@@ -1,7 +1,7 @@
 # Asteroids and Droids — game vision and Slice 1 design
 
 Date: 2026-12-22
-Status: awaiting approval
+Status: approved by Luke on 2026-12-22
 
 This document has two parts. Part 1 is the whole-game vision, kept short, so
 that Slice 1 is built pointing in the right direction. Part 2 is the design
@@ -172,10 +172,14 @@ future port beyond the two rules under Constraints that keep one cheap.
   calls at runtime. The only untrusted input is a saved game read back from
   browser storage, which is validated on load and discarded if invalid.
 - **Desktop browser, keyboard and mouse.** Current Chrome or Edge on Windows.
-- **Luke's standing workflow.** Work happens on branches and goes through
-  pull requests with review; lint, typecheck, format check and tests pass
-  before anything is called done. Behaviour of libraries is checked against
-  current documentation or by running it, not recalled from memory.
+- **Prototype workflow.** **Decided:** this is a prototype, and speed matters
+  more than process. There is no pull request review and no hosted checks for
+  now; Luke will revisit both once there is something to play. The builder
+  runs lint, typecheck, format check and tests locally before calling
+  anything done. Behaviour of libraries is checked against current
+  documentation or by running it, not recalled from memory.
+- **Public repository.** **Decided:** the repository is public. Nothing in it
+  needs to be private.
 
 ### Design
 
@@ -322,7 +326,6 @@ directives. Whether there is any sound at all in this slice.
 
 ### Open items outside this slice
 
-- There is no remote repository yet. Luke's pull request workflow needs one,
-  along with the automatic review and checks it relies on.
+- Hosted checks and pull request review: revisit once Slice 1 is playable.
 - Stay on A or port to Godot: decide after Slice 1 is played.
 - Everything under "Proposed, not yet decided" in Part 1.
