@@ -27,6 +27,7 @@ const MOVE_KEYS: Record<string, Vec2> = {
   ArrowRight: { x: 1, z: 0 },
 };
 const INTERACT_KEY = 'KeyE';
+const DROP_KEY = 'KeyQ';
 
 /** Keyboard and mouse for walking and looking. Holds no game state. */
 export class Controls {
@@ -36,6 +37,7 @@ export class Controls {
   pitch = 0;
   onInteract: (() => void) | null = null;
   onEscape: (() => void) | null = null;
+  onDrop: (() => void) | null = null;
   /** The pointer was released or the window lost focus while it was held. */
   onLockLost: (() => void) | null = null;
 
@@ -107,6 +109,7 @@ export class Controls {
     }
     this.held.add(code);
     if (code === INTERACT_KEY && !repeat) this.onInteract?.();
+    if (code === DROP_KEY && !repeat) this.onDrop?.();
   }
 
   private mouseMove(event: Event): void {

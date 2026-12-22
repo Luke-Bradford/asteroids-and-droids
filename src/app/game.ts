@@ -82,6 +82,7 @@ export class Game {
 
     this.controls.onInteract = () => this.interact();
     this.controls.onEscape = () => this.escape();
+    this.controls.onDrop = () => this.drop();
     this.controls.onLockLost = () => {
       if (this.currentMode === 'walk') this.openMenu();
     };
@@ -325,6 +326,13 @@ export class Game {
     if (!result.ok) this.flash(REJECT_MESSAGES[result.reason]);
   }
 
+  /** Put down whatever is held, where the droid stands. */
+  private drop(): void {
+    if (this.currentMode !== 'walk') return;
+    const result = this.dispatch({ type: 'drop' });
+    if (!result.ok) this.flash(REJECT_MESSAGES[result.reason]);
+  }
+
   private escape(): void {
     if (this.currentMode === 'terminal') this.leaveTerminal();
     else if (this.currentMode === 'walk') this.openMenu();
@@ -353,7 +361,7 @@ export class Game {
       const detail = parts.length > 0 ? `: ${parts.join(', ')}` : '';
       return `Hopper ${total}/${this.content.hopperCapacity}${detail}`;
     }
-    return me.hand === null ? '' : `Holding: ${ITEM_LABELS[me.hand]}`;
+    return me.hand === null ? '' : `Holding: ${ITEM_LABELS[me.hand]}  [Q] put down`;
   }
 
   // --- state and saving ---------------------------------------------------

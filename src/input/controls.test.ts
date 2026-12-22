@@ -141,3 +141,13 @@ test('nothing is reported after dispose', () => {
   surface.keys.dispatchEvent(key('keydown', 'KeyW'));
   expect(controls.moveIntent()).toEqual({ x: 0, z: 0 });
 });
+
+test('Q asks to drop what is held, once per press', () => {
+  const surface = fakeSurface();
+  const controls = new Controls(surface);
+  let drops = 0;
+  controls.onDrop = () => drops++;
+  surface.keys.dispatchEvent(key('keydown', 'KeyQ'));
+  surface.keys.dispatchEvent(key('keydown', 'KeyQ', true));
+  expect(drops).toBe(1);
+});

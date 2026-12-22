@@ -60,7 +60,14 @@ function takeFrom(state: GameState, content: Content, from: TakeSource): GameSta
 }
 
 export const itemHandlers: Handlers<
-  'openContainer' | 'take' | 'drop' | 'installFuse' | 'repairDroid' | 'transfer' | 'setFeed'
+  | 'openContainer'
+  | 'take'
+  | 'drop'
+  | 'installFuse'
+  | 'repairDroid'
+  | 'transfer'
+  | 'setFeed'
+  | 'viewFeeds'
 > = {
   openContainer(state, command, content) {
     const cell = content.deck.containers[command.container].cell;
@@ -132,6 +139,20 @@ export const itemHandlers: Handlers<
     const next = draft(state);
     next.feedSlots[command.slot] = command.camera;
     if (command.camera === 'camLaunchBay') next.progress.launchCamViewed = true;
+    return accept(next);
+  },
+
+  /** The player looks at the feed monitors. Seeing the launch bay shows them the fallen droid. */
+  viewFeeds(state, _command, content) {
+    const terminal = content.deck.terminals.bridgeConsole;
+    if (!inReach(state, content, state.activeDroid, terminal.cell)) return reject('outOfReach');
+    if (!terminalLive(state, content, 'bridgeConsole')) return reject('noPower');
+    if (!state.breakers.network) return reject('networkOffline');
+    if (state.progress.launchCamViewed || !state.feedSlots.includes('camLaunchBay')) {
+      return accept(state);
+    }
+    const next = draft(state);
+    next.progress.launchCamViewed = true;
     return accept(next);
   },
 };

@@ -36,7 +36,10 @@ export function createInitialState(content: Content): GameState {
     seenContainers: [],
     floorItems: [],
     trays: { smelterTray: {}, fabricatorTray: {} },
-    feedSlots: Array.from({ length: FEED_SLOT_COUNT }, (): CameraId | null => null),
+    feedSlots: Array.from(
+      { length: FEED_SLOT_COUNT },
+      (_, slot): CameraId | null => content.defaultFeeds[slot] ?? null,
+    ),
     scan: { done: false, tagged: [] },
     deposits: fromIds(DEPOSIT_IDS, (id) => content.deposits[id].units),
     smelter: { ore: 0, running: false, progress: 0 },

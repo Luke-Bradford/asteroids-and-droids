@@ -8,6 +8,13 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
+    // Node scripts that also hand small functions to a browser page.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: { window: 'readonly', document: 'readonly', console: 'readonly' },
+    },
+  },
+  {
     // Game rules and content must stay free of graphics and browser code.
     files: ['src/sim/**/*.ts', 'src/content/**/*.ts'],
     rules: {

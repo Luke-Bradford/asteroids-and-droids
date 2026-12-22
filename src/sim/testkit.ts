@@ -237,7 +237,11 @@ class Solver {
         return;
       case 'checkFeeds':
         this.atBridge(['bridge', 'network']);
-        this.do({ type: 'setFeed', slot: 0, camera: 'camLaunchBay' });
+        // Put the launch bay on a monitor if it is not already, then look.
+        if (!this.state.feedSlots.includes('camLaunchBay')) {
+          this.do({ type: 'setFeed', slot: 0, camera: 'camLaunchBay' });
+        }
+        this.do({ type: 'viewFeeds' });
         return;
       case 'repairMiner':
         if (!this.fetch('powerCell')) throw new Error('solver: no power cell anywhere');

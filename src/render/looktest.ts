@@ -6,7 +6,7 @@ import type { Look } from './looks';
 import { createCamera, createRenderer, fitToWindow } from './renderer';
 import { World } from './world';
 
-export const LOOKTEST_SHOTS = ['bay', 'corridor', 'lit'] as const;
+export const LOOKTEST_SHOTS = ['bay', 'corridor', 'lit', 'door'] as const;
 export type LookTestShot = (typeof LOOKTEST_SHOTS)[number];
 
 interface Shot {
@@ -48,6 +48,15 @@ const SHOTS: Record<LookTestShot, Shot> = {
     pitch: -0.05,
     arrange(state) {
       state.breakers.lighting = true;
+      state.breakers.doors = true;
+    },
+  },
+  // From the corridor toward the bridge door: lintel sign, status light, door leaf.
+  door: {
+    eye: { x: 15.9, z: 8.8 },
+    yaw: -0.3,
+    pitch: 0.2,
+    arrange(state) {
       state.breakers.doors = true;
     },
   },

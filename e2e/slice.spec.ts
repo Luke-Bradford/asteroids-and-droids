@@ -242,7 +242,7 @@ test('the whole slice can be played to the end in the browser', async ({ page })
   // Second droid: power cell from locker B into the fallen mining unit.
   await use(page, deck.containers.lockerB.cell);
   await use(page, deck.containers.lockerB.cell);
-  await expect(page.getByTestId('carried')).toHaveText('Holding: power cell');
+  await expect(page.getByTestId('carried')).toContainText('Holding: power cell');
   await use(page, deck.droidStarts.miner1.cell);
   expect((await state(page)).droids.miner1.functional).toBe(true);
   await expect(page.getByTestId('directive')).toHaveText(CONTENT.directives.transfer);
@@ -292,7 +292,7 @@ test('the whole slice can be played to the end in the browser', async ({ page })
   await page.keyboard.press('Escape');
   for (let plate = 1; plate <= 3; plate++) {
     await use(page, deck.fixtures.smelterTray);
-    await expect(page.getByTestId('carried')).toHaveText('Holding: iron plate');
+    await expect(page.getByTestId('carried')).toContainText('Holding: iron plate');
     await use(page, deck.fixtures.fabricatorTray);
     expect((await state(page)).fabricator.plates).toBe(plate);
   }
@@ -305,7 +305,7 @@ test('the whole slice can be played to the end in the browser', async ({ page })
 
   // Door: carry the servo to the sealed bulkhead and fit it.
   await use(page, deck.fixtures.fabricatorTray);
-  await expect(page.getByTestId('carried')).toHaveText('Holding: bulkhead servo');
+  await expect(page.getByTestId('carried')).toContainText('Holding: bulkhead servo');
   await use(page, deck.fixtures.bulkheadMount);
   expect((await state(page)).doors.bulkhead).toBe('open');
   await expect(page.getByTestId('end-card')).toBeVisible();

@@ -104,6 +104,7 @@ export const CONTROLS_HELP: readonly [string, string][] = [
   ['W A S D', 'move'],
   ['Mouse', 'look'],
   ['E', 'use, take, fit. Hold to cut'],
+  ['Q', 'put down what is held'],
   ['Esc', 'system menu, or unplug from a terminal'],
 ];
 

@@ -220,3 +220,31 @@ test('a feed slot outside 0 to 3 is invalid', () => {
     expect(reasonOf(result), String(slot)).toBe('invalid');
   }
 });
+
+test('the feed wall starts on a useful set of cameras, the launch bay among them', () => {
+  expect(fresh().feedSlots).toEqual(CONTENT.defaultFeeds);
+  expect(CONTENT.defaultFeeds).toHaveLength(4);
+  expect(CONTENT.defaultFeeds).toContain('camLaunchBay');
+});
+
+test('looking at the feeds with the launch bay on screen records it as seen', () => {
+  const state = breakersOn(at(fresh(), 'maint1', byConsole), 'bridge', 'network');
+  const next = run(state, { type: 'viewFeeds' });
+  expect(next.progress.launchCamViewed).toBe(true);
+});
+
+test('looking at the feeds needs the live bridge console and the network', () => {
+  const atConsole = at(fresh(), 'maint1', byConsole);
+  expect(reasonOf(applyCommand(atConsole, { type: 'viewFeeds' }, CONTENT))).toBe('noPower');
+  const bridgeOnly = breakersOn(atConsole, 'bridge');
+  expect(reasonOf(applyCommand(bridgeOnly, { type: 'viewFeeds' }, CONTENT))).toBe('networkOffline');
+  const far = breakersOn(fresh(), 'bridge', 'network');
+  expect(reasonOf(applyCommand(far, { type: 'viewFeeds' }, CONTENT))).toBe('outOfReach');
+});
+
+test('looking at feeds that do not include the launch bay records nothing', () => {
+  const state = breakersOn(at(fresh(), 'maint1', byConsole), 'bridge', 'network');
+  state.feedSlots = ['camCorridor', null, null, null];
+  const next = run(state, { type: 'viewFeeds' });
+  expect(next.progress.launchCamViewed).toBe(false);
+});

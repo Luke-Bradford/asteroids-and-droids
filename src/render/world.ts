@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TERMINAL_LABELS } from '../content/labels';
+import { ROOM_LABELS, TERMINAL_LABELS } from '../content/labels';
 import {
   CONTAINER_IDS,
   DEPOSIT_IDS,
@@ -18,7 +18,7 @@ import {
   type RoomId,
   type TerminalId,
 } from '../sim/ids';
-import { cellKind, centre, forward } from '../sim/nav';
+import { cellKind, centre, forward, roomAt } from '../sim/nav';
 import { terminalLive } from '../sim/power';
 import type { Cell, Content, GameState, ItemCounts, Vec2 } from '../sim/types';
 import { buildHull } from './hull';
@@ -28,6 +28,7 @@ import {
   CELL_METRES,
   coupling,
   door,
+  DOOR_HEIGHT,
   droid,
   EYE_METRES,
   item,
@@ -293,9 +294,50 @@ export class World {
     // The kit door spans x. Turn it when the way through runs east-west.
     const northOpen = cellKind(this.content, { x: cell.x, z: cell.z - 1 }) !== 'wall';
     const southOpen = cellKind(this.content, { x: cell.x, z: cell.z + 1 }) !== 'wall';
-    if (!(northOpen && southOpen)) piece.group.rotation.y = Math.PI / 2;
+    const alongZ = northOpen && southOpen;
+    if (!alongZ) piece.group.rotation.y = Math.PI / 2;
+    // A sign on each face, naming what lies through the door from that side. The kit
+    // door's +z face looks south, or east once turned.
+    const plus = alongZ ? { x: cell.x, z: cell.z + 1 } : { x: cell.x + 1, z: cell.z };
+    const minus = alongZ ? { x: cell.x, z: cell.z - 1 } : { x: cell.x - 1, z: cell.z };
+    piece.group.add(this.doorSign(this.signText(minus), 1), this.doorSign(this.signText(plus), -1));
     this.scene.add(piece.group);
     return piece;
+  }
+
+  private signText(cell: Cell): string {
+    const room = roomAt(this.content, cell);
+    if (room === null) return '';
+    return room === 'beyond' ? 'SEALED' : ROOM_LABELS[room].toUpperCase();
+  }
+
+  /** A lettered plate on a door lintel. `side` is +1 for the +z face, -1 for the other. */
+  private doorSign(text: string, side: 1 | -1): THREE.Mesh {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 40;
+    const context = canvas.getContext('2d');
+    if (context !== null) {
+      const { screen } = this.look;
+      context.fillStyle = screen.background;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = screen.text;
+      context.font = 'bold 28px monospace';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.28, 0.2),
+      new THREE.MeshBasicMaterial({ map: texture }),
+    );
+    // Hung at the mouth of the doorway, flush with the wall of the room it faces, so it
+    // can be read from along that room rather than only from square in front.
+    sign.position.set(0, DOOR_HEIGHT + 0.42, side * (C / 2 + 0.01));
+    if (side === -1) sign.rotation.y = Math.PI;
+    return sign;
   }
 
   private addTerminal(id: TerminalId): ScreenFace {

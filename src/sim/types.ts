@@ -85,6 +85,8 @@ export interface Content {
   recipes: { smeltSeconds: number; fabricatePlates: number; fabricateSeconds: number };
   hopperCapacity: number;
   reach: number;
+  /** What the bridge's four feed monitors show before the player chooses. */
+  defaultFeeds: (CameraId | null)[];
   logs: Record<LogId, { terminal: TerminalId; title: string; body: string }>;
   directives: Record<DirectiveId, string>;
 }
@@ -143,6 +145,7 @@ export type Command =
   | { type: 'repairDroid'; droid: DroidId }
   | { type: 'transfer'; terminal: TerminalId; to: DroidId }
   | { type: 'setFeed'; slot: number; camera: CameraId | null }
+  | { type: 'viewFeeds' }
   | { type: 'runScan' }
   | { type: 'toggleTag'; deposit: DepositId }
   | { type: 'cut'; deposit: DepositId }

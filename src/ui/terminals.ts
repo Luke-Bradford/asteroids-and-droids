@@ -18,7 +18,7 @@ export function buildTerminalRegistry(): TerminalRegistry {
       tabs: [
         { id: 'map', label: 'Map', screen: mapScreen },
         { id: 'stores', label: 'Stores', screen: storesScreen },
-        { id: 'feeds', label: 'Feeds', screen: feedsScreen },
+        { id: 'feeds', label: 'Feeds', screen: feedsScreen, opens: { type: 'viewFeeds' } },
         { id: 'scan', label: 'Scan', screen: scanScreen },
       ],
     },

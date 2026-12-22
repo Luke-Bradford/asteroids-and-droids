@@ -3,12 +3,13 @@ import type { Game } from '../app/game';
 import { REJECT_MESSAGES, TERMINAL_LABELS } from '../content/labels';
 import type { TerminalId } from '../sim/ids';
 import type { Command } from '../sim/types';
-import { button, esc, sets, type Screen } from './screens/common';
+import { button, esc, sends, sets, type Screen } from './screens/common';
 import { transferScreen } from './screens/transfer';
 
 /** The tabs a terminal offers besides Transfer, and the screen behind each. */
 export interface TerminalDef {
-  tabs: readonly { id: string; label: string; screen: Screen }[];
+  /** `opens` is a command sent when the tab is chosen, for tabs where looking is an act. */
+  tabs: readonly { id: string; label: string; screen: Screen; opens?: Command }[];
 }
 
 export type TerminalRegistry = Record<TerminalId, TerminalDef>;
@@ -177,8 +178,15 @@ export class TerminalMode {
     };
     const open = def.tabs.find((candidate) => candidate.id === tab);
     const body = open !== undefined ? open.screen(context) : transferScreen(context);
-    const tabs = [...def.tabs, { id: TRANSFER_TAB, label: 'Transfer' }]
-      .map((t) => button(t.label, `tab-${t.id}`, sets('tab', t.id), { on: t.id === tab }))
+    const allTabs: TerminalDef['tabs'] = [
+      ...def.tabs,
+      { id: TRANSFER_TAB, label: 'Transfer', screen: transferScreen },
+    ];
+    const tabs = allTabs
+      .map((t) => {
+        const attributes = `${sets('tab', t.id)}${t.opens ? ` ${sends(t.opens)}` : ''}`;
+        return button(t.label, `tab-${t.id}`, attributes, { on: t.id === tab });
+      })
       .join('');
     const html =
       `<div class="term-head"><span class="term-title">${esc(TERMINAL_LABELS[terminal])}</span>` +

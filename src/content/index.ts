@@ -55,6 +55,7 @@ export const CONTENT: Content = {
   recipes: { smeltSeconds: 3, fabricatePlates: 3, fabricateSeconds: 5 },
   hopperCapacity: 3,
   reach: 1.6,
+  defaultFeeds: ['camCorridor', 'camLaunchBay', 'camForge', 'camDroidMaint1'],
   logs: LOGS,
   directives: DIRECTIVES,
 };
