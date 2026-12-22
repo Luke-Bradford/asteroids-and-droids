@@ -239,9 +239,9 @@
   display: none;
   flex-direction: column;
   box-sizing: border-box;
-  padding: 0.7em 0.9em;
-  gap: 0.5em;
-  overflow: hidden;
+  padding: 0.6em 0.9em;
+  gap: 0.4em;
+  overflow: clip;
   background: var(--bg);
   color: var(--text);
   text-transform: uppercase;
@@ -263,13 +263,19 @@
   display: flex;
   align-items: center;
   gap: 0.5em;
-  padding-bottom: 0.45em;
+}
+.term-tabs {
+  display: flex;
+  gap: 0.35em;
+  padding-bottom: 0.4em;
   border-bottom: 1px solid var(--dim);
 }
 .term-title {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
   font-weight: bold;
-  font-size: 1.15em;
+  font-size: 1.1em;
   white-space: nowrap;
 }
 .term-body {
@@ -394,4 +400,139 @@
 }
 .terminal .list {
   gap: 0.16em;
+}
+
+/* --- bridge console --- */
+.terminal .deck-map {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.deck-map .floor {
+  fill: var(--dim);
+  opacity: 0.45;
+}
+.deck-map .outside {
+  fill: var(--dim);
+  opacity: 0.2;
+}
+.deck-map .door {
+  stroke: var(--text);
+  stroke-width: 0.08;
+  fill: var(--text);
+}
+.deck-map .door.open {
+  fill: none;
+}
+.deck-map text {
+  fill: var(--text);
+  font-size: 0.58px;
+  letter-spacing: 0;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.deck-map text.tag {
+  text-anchor: start;
+  font-weight: bold;
+}
+.deck-map .droid {
+  fill: var(--ok);
+  stroke: var(--bg);
+  stroke-width: 0.1;
+}
+.deck-map .droid.idle {
+  fill: var(--text);
+}
+.deck-map .droid.dead {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 0.12;
+}
+.terminal .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+  font-size: 0.7em;
+}
+.terminal .chip {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--dim);
+  color: var(--dim);
+}
+.terminal .chip.on {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.terminal .feeds {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 0.4em;
+}
+.terminal .feed {
+  position: relative;
+  min-height: 0;
+  border: 1px solid var(--dim);
+  background: #000;
+}
+.terminal .feed canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+.terminal .feed select {
+  position: absolute;
+  top: 0.2em;
+  left: 0.2em;
+  font-size: 0.7em;
+  pointer-events: auto;
+}
+.terminal .deposit {
+  font-size: 0.86em;
+}
+.terminal .spectrum {
+  display: flex;
+  gap: 0.6em;
+}
+.terminal .spectrum .line {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  flex: 1;
+}
+.terminal .spectrum em {
+  font-style: normal;
+  color: var(--dim);
+}
+.terminal .spectrum i {
+  flex: 1;
+  height: 0.7em;
+  border: 1px solid var(--dim);
+}
+.terminal .spectrum u {
+  display: block;
+  height: 100%;
+  background: var(--text);
+}
+.terminal .spectrum b {
+  min-width: 1.6em;
+  text-align: right;
+  font-weight: normal;
+}
+
+/* Plugged in, the directive shrinks to one line clear of the screen. */
+.hud.hidden .hud-directive {
+  top: 6px;
+  left: 6px;
+  padding: 3px 10px;
+  max-width: none;
+  font-size: 13px;
+}
+.hud.hidden .hud-directive .hud-tag {
+  display: none;
 }

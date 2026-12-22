@@ -9,11 +9,6 @@ import { transferScreen } from './screens/transfer';
 /** The tabs a terminal offers besides Transfer, and the screen behind each. */
 export interface TerminalDef {
   tabs: readonly { id: string; label: string; screen: Screen }[];
-  /**
-   * An optional wider subject to frame instead of the terminal's own monitor, for tabs
-   * that are about something physical nearby. Given the open tab; null means the monitor.
-   */
-  frame?: (tab: string) => THREE.Box3 | null;
 }
 
 export type TerminalRegistry = Record<TerminalId, TerminalDef>;
@@ -103,8 +98,7 @@ export class TerminalMode {
     const screen = world.screenMesh(terminal);
     screen.updateWorldMatrix(true, false);
 
-    // Frame the monitor, or a wider subject when the open tab asks for one.
-    const subject = def.frame?.(this.ui.tab ?? '') ?? new THREE.Box3().setFromObject(screen);
+    const subject = new THREE.Box3().setFromObject(screen);
     const centre = subject.getCenter(new THREE.Vector3());
     const size = subject.getSize(new THREE.Vector3());
     const outward = new THREE.Vector3(0, 0, 1).transformDirection(screen.matrixWorld);
@@ -157,6 +151,12 @@ export class TerminalMode {
       top = Math.min(top, y);
       bottom = Math.max(bottom, y);
     }
+    // Grow by a couple of rendered pixels so the chunky 3D screen never peeks out.
+    const bleed = this.game.world.look.pixelScale + 1;
+    left = Math.floor(left - bleed);
+    top = Math.floor(top - bleed);
+    right = Math.ceil(right + bleed);
+    bottom = Math.ceil(bottom + bleed);
     this.currentRect = new DOMRect(left, top, right - left, bottom - top);
     const style = this.panel.style;
     style.left = `${left}px`;
@@ -182,7 +182,8 @@ export class TerminalMode {
       .join('');
     const html =
       `<div class="term-head"><span class="term-title">${esc(TERMINAL_LABELS[terminal])}</span>` +
-      `${tabs}${button('Disconnect', 'terminal-disconnect', 'data-act="disconnect"')}</div>` +
+      `${button('Disconnect', 'terminal-disconnect', 'data-act="disconnect"')}</div>` +
+      `<div class="term-tabs">${tabs}</div>` +
       `<div class="term-body">${body}</div>` +
       `<div class="term-foot" data-testid="terminal-message">${esc(this.message)}</div>`;
     // Safe to set as HTML: every piece is either fixed text from this game's own screens,

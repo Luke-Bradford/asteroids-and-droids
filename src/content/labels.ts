@@ -106,3 +106,17 @@ export const CONTROLS_HELP: readonly [string, string][] = [
   ['E', 'use, take, fit. Hold to cut'],
   ['Esc', 'system menu, or unplug from a terminal'],
 ];
+
+/** Room names short enough to fit on the bridge's deck map. */
+export const ROOM_MAP_LABELS: Record<RoomId, string> = {
+  droidBay: 'BAY',
+  corridor: 'CORRIDOR',
+  breakerRoom: 'PWR',
+  stores: 'STORES',
+  bridge: 'BRIDGE',
+  launchBay: 'LAUNCH',
+  forge: 'FORGE',
+  gantry: '',
+  asteroid: 'ROCK',
+  beyond: '',
+};

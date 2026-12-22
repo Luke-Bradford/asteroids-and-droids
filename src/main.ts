@@ -2,6 +2,7 @@ import { installDebugHook } from './app/debug';
 import { Game } from './app/game';
 import { browserStorage, safeStorage } from './app/storage';
 import { CONTENT } from './content';
+import { FeedWall } from './render/feeds';
 import { DEFAULT_LOOK, getLook, isLookId } from './render/looks';
 import { LOOKTEST_SHOTS, runLookTest, type LookTestShot } from './render/looktest';
 import { TerminalMode } from './ui/terminalMode';
@@ -32,6 +33,8 @@ function boot(root: HTMLElement): void {
   game.enterTerminal = (terminal) => terminals.enter(terminal);
   game.leaveTerminal = () => terminals.leave();
   game.onFrame((seconds) => terminals.update(seconds));
+  const feeds = new FeedWall(game);
+  game.onFrame((_seconds, nowMs) => feeds.update(nowMs));
 
   if (import.meta.env.DEV || params.get('debug') === '1') {
     installDebugHook(game, () => terminals.rect);

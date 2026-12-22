@@ -5,9 +5,11 @@ import {
   DEPOSIT_IDS,
   DOOR_IDS,
   DROID_IDS,
+  FEED_SLOT_COUNT,
   ITEM_KINDS,
   ROOM_IDS,
   TERMINAL_IDS,
+  type CameraId,
   type ContainerId,
   type DepositId,
   type DoorId,
@@ -74,6 +76,7 @@ export class World {
   private readonly coupling: CouplingPiece;
   private readonly deposits: Record<DepositId, { lump: THREE.Mesh; marker: THREE.Mesh }>;
   private readonly looseItems = new THREE.Group();
+  private readonly feedMonitors: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
   private readonly ambient = new THREE.AmbientLight(0xffffff, 1);
   private readonly headlamp = new THREE.SpotLight(0xffffff, 0);
   private readonly roomLamps: THREE.Mesh[] = [];
@@ -115,6 +118,8 @@ export class World {
     });
 
     this.deposits = fromIds(DEPOSIT_IDS, (id) => this.addDeposit(id));
+    this.addFeedWall();
+    this.addCameras();
   }
 
   /** Bring the scene up to date with the game. Cheap to call every frame. */
@@ -201,6 +206,37 @@ export class World {
 
   screenMesh(terminalId: TerminalId): THREE.Mesh {
     return this.screens[terminalId].piece.screen;
+  }
+
+  /** One of the four wall monitors on the bridge. Its picture is set by the feed wall. */
+  feedMonitor(slot: number): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+    const monitor = this.feedMonitors[slot];
+    if (monitor === undefined) throw new Error(`no feed monitor ${slot}`);
+    return monitor;
+  }
+
+  /** Where a ship camera or a droid's eye is, and which way it looks. */
+  feedCameraPose(
+    camera: CameraId,
+    state: GameState,
+  ): { position: THREE.Vector3; yaw: number; pitch: number } {
+    const def = this.content.deck.cameras[camera];
+    if ('droid' in def) {
+      const droidState = state.droids[def.droid];
+      // A fallen droid's eye is near the floor, looking along it.
+      const height = droidState.functional ? EYE_METRES : 0.5;
+      return {
+        position: new THREE.Vector3(droidState.pos.x * C, height, droidState.pos.z * C),
+        yaw: droidState.facing,
+        pitch: 0,
+      };
+    }
+    const mid = centre(def.cell);
+    return {
+      position: new THREE.Vector3(mid.x * C, CEILING_METRES - 0.35, mid.z * C),
+      yaw: def.facing,
+      pitch: -0.42,
+    };
   }
 
   /** Put a camera at a droid's eye. Yaw 0 looks north (-z); positive yaw turns left. */
@@ -325,6 +361,50 @@ export class World {
     marker.visible = false;
     this.scene.add(marker);
     return { lump, marker };
+  }
+
+  /** Four monitors in a block on the bridge wall, above the console. */
+  private addFeedWall(): void {
+    const { palette } = this.look;
+    const wall = new THREE.Group();
+    for (let slot = 0; slot < FEED_SLOT_COUNT; slot++) {
+      const x = slot % 2 === 0 ? 0.34 : -0.34;
+      const y = slot < 2 ? 2.66 : 2.14;
+      wall.add(box(this.materials, [0.66, 0.5, 0.08], palette.propDark, [x, y - 0.25, -0.04]));
+      const monitor = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.6, 0.45),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      );
+      monitor.position.set(x, y, -0.085);
+      monitor.rotation.y = Math.PI;
+      wall.add(monitor);
+      this.feedMonitors.push(monitor);
+    }
+    this.mountOnWall(wall, this.content.deck.fixtures.feedWall);
+  }
+
+  /** A small housing with a red light wherever a ship camera watches a room. */
+  private addCameras(): void {
+    const { palette } = this.look;
+    for (const def of Object.values(this.content.deck.cameras)) {
+      if ('droid' in def) continue;
+      const mid = centre(def.cell);
+      const housing = new THREE.Group();
+      housing.add(box(this.materials, [0.2, 0.16, 0.3], palette.propDark, [0, -0.08, 0]));
+      housing.add(
+        box(
+          this.materials,
+          [0.05, 0.05, 0.03],
+          this.materials.glow(palette.emergency),
+          [0.06, -0.02, -0.16],
+        ),
+      );
+      // Just above and behind where the feed looks from, so it never sees its own housing.
+      housing.position.set(mid.x * C, CEILING_METRES - 0.1, mid.z * C);
+      housing.rotation.y = def.facing;
+      housing.translateZ(0.25);
+      this.scene.add(housing);
+    }
   }
 
   private addLighting(): void {

@@ -1,4 +1,5 @@
 import { breakerScreen } from './screens/breaker';
+import { feedsScreen, mapScreen, scanScreen, storesScreen } from './screens/bridge';
 import type { Screen } from './screens/common';
 import { fabricatorScreen } from './screens/fabricator';
 import { logScreen } from './screens/log';
@@ -9,13 +10,18 @@ const single = (label: string, screen: Screen): TerminalDef => ({
   tabs: [{ id: 'main', label, screen }],
 });
 
-const bridgePlaceholder: Screen = () => `<div class="note">Bridge systems starting.</div>`;
-
 /** Which screens each terminal in the ship shows. */
 export function buildTerminalRegistry(): TerminalRegistry {
   return {
     breakerPanel: single('Breakers', breakerScreen),
-    bridgeConsole: single('Bridge', bridgePlaceholder),
+    bridgeConsole: {
+      tabs: [
+        { id: 'map', label: 'Map', screen: mapScreen },
+        { id: 'stores', label: 'Stores', screen: storesScreen },
+        { id: 'feeds', label: 'Feeds', screen: feedsScreen },
+        { id: 'scan', label: 'Scan', screen: scanScreen },
+      ],
+    },
     smelterTerminal: single('Smelter', smelterScreen),
     fabricatorTerminal: single('Fabricator', fabricatorScreen),
     logDroidBay: single('Logs', logScreen),
