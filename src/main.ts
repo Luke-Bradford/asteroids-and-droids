@@ -1,15 +1,36 @@
+import { installDebugHook } from './app/debug';
+import { Game } from './app/game';
+import { browserStorage, safeStorage } from './app/storage';
+import { CONTENT } from './content';
 import { DEFAULT_LOOK, getLook, isLookId } from './render/looks';
 import { LOOKTEST_SHOTS, runLookTest, type LookTestShot } from './render/looktest';
+import './ui/ui.css';
 
 function isShot(value: string | null): value is LookTestShot {
   return value !== null && (LOOKTEST_SHOTS as readonly string[]).includes(value);
 }
 
-const root = document.getElementById('app');
-if (root !== null) {
+function boot(root: HTMLElement): void {
   const params = new URLSearchParams(window.location.search);
   const lookParam = params.get('look');
   const look = getLook(isLookId(lookParam) ? lookParam : DEFAULT_LOOK);
-  const shotParam = params.get('shot');
-  runLookTest(root, look, isShot(shotParam) ? shotParam : 'bay');
+
+  if (params.get('scene') === 'looktest') {
+    const shot = params.get('shot');
+    runLookTest(root, look, isShot(shot) ? shot : 'bay');
+    return;
+  }
+
+  const game = new Game(root, {
+    look,
+    content: CONTENT,
+    store: safeStorage(browserStorage()),
+  });
+  if (import.meta.env.DEV || params.get('debug') === '1') {
+    installDebugHook(game, () => null);
+  }
+  game.start();
 }
+
+const root = document.getElementById('app');
+if (root !== null) boot(root);

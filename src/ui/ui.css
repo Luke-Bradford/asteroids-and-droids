@@ -1,0 +1,234 @@
+/* Everything drawn over the 3D view: the droid's own display and terminal screens. */
+.aad {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  color: var(--text);
+  user-select: none;
+}
+.aad canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* --- droid heads-up display --- */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 15px;
+  text-shadow:
+    0 0 6px var(--bg),
+    0 0 2px var(--bg);
+}
+.hud-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.hud-scan {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, 0.14) 3px 4px);
+}
+.hud-scan.off {
+  display: none;
+}
+.hud-corner {
+  position: absolute;
+  padding: 10px 14px;
+  border: 1px solid var(--dim);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  max-width: 44ch;
+}
+.hud-tag {
+  color: var(--dim);
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.hud-directive {
+  top: 18px;
+  left: 18px;
+}
+.hud-droid {
+  top: 18px;
+  right: 18px;
+  text-align: right;
+}
+.hud-carried {
+  bottom: 18px;
+  left: 18px;
+}
+.hud-carried:empty,
+.hud-prompt:empty {
+  display: none;
+}
+.hud-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -4px 0 0 -4px;
+  border: 1px solid var(--text);
+  opacity: 0.8;
+}
+.hud-prompt {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border: 1px solid var(--dim);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  white-space: nowrap;
+}
+.hud-prompt.idle {
+  color: var(--dim);
+}
+.hud-prompt.warn {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.hud-cut {
+  position: absolute;
+  left: 50%;
+  top: 64%;
+  width: 180px;
+  height: 8px;
+  margin-left: -90px;
+  border: 1px solid var(--text);
+  display: none;
+}
+.hud-cut.on {
+  display: block;
+}
+.hud-cut-fill {
+  height: 100%;
+  width: 0;
+  background: var(--text);
+}
+.hud-end {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 30px;
+  letter-spacing: 0.14em;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 1.2s ease,
+    visibility 0s linear 1.2s;
+}
+.hud-end.on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1.2s ease;
+}
+.hud.hidden > :not(.menu):not(.hud-end) {
+  display: none;
+}
+
+/* --- system menu: the droid's own system screen --- */
+.menu {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+  text-transform: uppercase;
+}
+.menu.on {
+  display: flex;
+}
+.menu-panel {
+  min-width: 420px;
+  padding: 26px 30px;
+  border: 1px solid var(--text);
+  background: var(--bg);
+}
+.menu-title {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+.menu-sub {
+  color: var(--dim);
+  font-size: 12px;
+  margin-bottom: 22px;
+}
+.aad button {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 10px 12px;
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--dim);
+  cursor: pointer;
+}
+.aad button:hover:not(:disabled),
+.aad button:focus-visible {
+  background: var(--text);
+  color: var(--bg);
+  outline: none;
+}
+.aad button:disabled {
+  color: var(--dim);
+  cursor: default;
+}
+.aad button.danger {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.aad button.danger:hover {
+  background: var(--warn);
+  color: var(--bg);
+}
+.menu-controls {
+  margin: 14px 0;
+  font-size: 13px;
+  color: var(--dim);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  text-transform: none;
+}
+.menu-controls b {
+  color: var(--text);
+  font-weight: normal;
+}
+.menu-status {
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.menu-status.warn {
+  color: var(--warn);
+}
+.no-webgl {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  text-align: center;
+  color: #ffb347;
+  background: #050404;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 18px;
+  line-height: 1.6;
+}

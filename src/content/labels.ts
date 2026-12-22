@@ -8,6 +8,7 @@ import type {
   RoomId,
   TerminalId,
 } from '../sim/ids';
+import type { RejectReason } from '../sim/types';
 
 // Names shown to the player. Rules never read these.
 
@@ -76,3 +77,32 @@ export const CAMERA_LABELS: Record<CameraId, string> = {
   camDroidMaint1: 'M-1 EYE',
   camDroidMiner1: 'K-1 EYE',
 };
+
+/** What the droid reports when an action is refused. */
+export const REJECT_MESSAGES: Record<RejectReason, string> = {
+  outOfReach: 'Out of reach',
+  noPower: 'No power',
+  insufficientSupply: 'Insufficient supply',
+  blocked: 'Blocked',
+  notOutsideRated: 'Unit not rated for vacuum',
+  noHands: 'No manipulators on this unit',
+  noCutter: 'No cutter on this unit',
+  handFull: 'Hands full',
+  handEmpty: 'Nothing held',
+  wrongItem: 'Wrong part',
+  notFunctional: 'Unit not responding',
+  networkOffline: 'Network offline',
+  hopperFull: 'Hopper full',
+  hopperEmpty: 'Hopper empty',
+  depleted: 'Worked out',
+  nothingToDo: 'Nothing to do',
+  alreadyDone: 'Already done',
+  invalid: 'Fault',
+};
+
+export const CONTROLS_HELP: readonly [string, string][] = [
+  ['W A S D', 'move'],
+  ['Mouse', 'look'],
+  ['E', 'use, take, fit. Hold to cut'],
+  ['Esc', 'system menu, or unplug from a terminal'],
+];
