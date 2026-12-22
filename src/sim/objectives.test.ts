@@ -84,3 +84,44 @@ test('fitServo once the servo is made', () => {
 test('complete once the bulkhead is open', () => {
   expect(currentDirective(stateWith(afterDoor))).toBe('complete');
 });
+
+// The player is free to skip steps. The directive must follow what they have done,
+// not wait for a step they no longer need.
+
+test('complete when the bulkhead is open, even if the bridge was never used', () => {
+  const state = stateWith((s) => {
+    afterBreaker(s);
+    s.droids.miner1.functional = true;
+    s.progress.transferred = true;
+    s.progress.ironDelivered = 3;
+    s.progress.servoMade = true;
+    s.doors.bulkhead = 'open';
+  });
+  expect(currentDirective(state)).toBe('complete');
+});
+
+test('fitServo once a servo exists, even if the asteroid was never scanned', () => {
+  const state = stateWith((s) => {
+    afterTransfer(s);
+    s.progress.ironDelivered = 3;
+    s.progress.servoMade = true;
+  });
+  expect(currentDirective(state)).toBe('fitServo');
+});
+
+test('make once 3 iron ore are delivered, even if the asteroid was never scanned', () => {
+  const state = stateWith((s) => (afterTransfer(s), void (s.progress.ironDelivered = 3)));
+  expect(currentDirective(state)).toBe('make');
+});
+
+test('mine, not scan, once any iron has been cut without a scan', () => {
+  const inHopper = stateWith((s) => (afterTransfer(s), void (s.droids.miner1.hopper.ironOre = 1)));
+  expect(currentDirective(inHopper)).toBe('mine');
+  const delivered = stateWith((s) => (afterTransfer(s), void (s.progress.ironDelivered = 1)));
+  expect(currentDirective(delivered)).toBe('mine');
+});
+
+test('transfer when the miner was repaired without ever using the bridge', () => {
+  const state = stateWith((s) => (afterBreaker(s), void (s.droids.miner1.functional = true)));
+  expect(currentDirective(state)).toBe('transfer');
+});

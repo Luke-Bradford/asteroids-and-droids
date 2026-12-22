@@ -1,7 +1,7 @@
 # Asteroids and Droids — game vision and Slice 1 design
 
 Date: 2026-12-22
-Status: approved by Luke on 2026-12-22
+Status: approved by Luke on 2026-12-22. Built; see "As built" at the end.
 
 This document has two parts. Part 1 is the whole-game vision, kept short, so
 that Slice 1 is built pointing in the right direction. Part 2 is the design
@@ -329,3 +329,56 @@ directives. Whether there is any sound at all in this slice.
 - Hosted checks and pull request review: revisit once Slice 1 is playable.
 - Stay on A or port to Godot: decide after Slice 1 is played.
 - Everything under "Proposed, not yet decided" in Part 1.
+
+---
+
+## As built
+
+Slice 1 was built on 2026-12-22. Where the build departs from the design above, or
+settles something the design left open, it is recorded here for whoever designs the
+next slice.
+
+**Changes to what the player meets**
+
+- Wall-mounted fittings (terminals, lockers, machines, the coupling) only ever sit on
+  walls with no room behind them. Reach is plain distance, so a fitting on a shared wall
+  could be used from the next room. A content test enforces this.
+- The fabricator and its tray are on the forge's south wall beside the smelter; the
+  coupling is beside the breaker panel; the stores log terminal is on the stores' south
+  wall.
+- The bridge's four feed monitors start on four cameras, the launch bay among them.
+  Opening the feeds screen is what tells the droid about the fallen mining unit.
+- Q puts down what the droid is holding. Without it, taking the fuse first blocked
+  taking the power cell.
+- Every doorway carries a sign naming what is through it.
+- The directive follows what the player has done, not a fixed order. The bridge and the
+  scan can be skipped, and the directive moves on rather than waiting for them.
+- The game opens on the droid's own system menu, because a browser only hands over the
+  mouse after a click.
+- On the console, feeds are shown large on the screen itself as well as on the wall
+  monitors.
+
+**Changes under the surface**
+
+- Saved games are refused unless they could have come from play: known ids only, droids
+  with room to stand, power within supply, machines in a possible state, and iron, the
+  fuse and the power cell all accounted for. A future rule that creates or destroys an
+  item must update that last check.
+- Saves are filed under a fingerprint of the content, so changing the deck starts a
+  fresh game instead of loading an old save into a new layout.
+- Library versions are one major release behind the newest, because the newest need a
+  later Node than the 22.11 installed.
+
+**Art direction**
+
+Three looks were built (amber, blueprint, grit); stills are in `docs/looktest`. Amber
+is the default pending Luke's choice.
+
+**Not done**
+
+- No sound.
+- Frame rate is measured only on a dedicated graphics card (60 frames a second, the
+  display's limit, with four feeds live).
+- Nobody has yet walked the whole route by hand with keyboard and mouse. Interactions,
+  held-key walking and mouse turning are each tested in a real browser, but the feel of
+  the route is for Luke's playtest.

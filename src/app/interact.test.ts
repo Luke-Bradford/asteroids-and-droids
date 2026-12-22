@@ -168,3 +168,27 @@ test('an item on the floor at the droid’s feet can be picked up', () => {
     from: { floorIndex: 0 },
   });
 });
+
+test('an item dropped at a locker does not hide what the locker offers', () => {
+  const state = fresh();
+  state.seenContainers.push('lockerB');
+  const yaw = facing(state, deck.containers.lockerB.cell);
+  // The droid put the fuse down where it stands, to free its hands for the power cell.
+  state.floorItems.push({ kind: 'fuse', pos: { ...state.droids.maint1.pos } });
+  expect(pickInteraction(state, CONTENT, yaw)?.command).toEqual({
+    type: 'take',
+    from: { container: 'lockerB', item: 'powerCell' },
+  });
+});
+
+test('an item underfoot is offered when what is in front has nothing to do', () => {
+  const state = fresh();
+  state.seenContainers.push('lockerA');
+  state.containers.lockerA = {};
+  const yaw = facing(state, deck.containers.lockerA.cell);
+  state.floorItems.push({ kind: 'fuse', pos: { ...state.droids.maint1.pos } });
+  expect(pickInteraction(state, CONTENT, yaw)?.command).toEqual({
+    type: 'take',
+    from: { floorIndex: 0 },
+  });
+});

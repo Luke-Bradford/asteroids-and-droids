@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { SAVE_KEY } from '../src/app/storage';
+import { saveKey } from '../src/app/storage';
 import { CONTENT } from '../src/content';
+import { contentFingerprint } from '../src/sim/save';
 import { approach, engage, openFresh, state, waitUntilReady, watchForProblems } from './helpers';
 
 const deck = CONTENT.deck;
+const SAVE_KEY = saveKey(contentFingerprint(CONTENT));
 
 test('the terminal overlay follows the monitor when the window is resized', async ({ page }) => {
   const problems = watchForProblems(page);
@@ -157,6 +159,15 @@ test('the mouse turns the view once the pointer is captured', async ({ page }) =
   await page.waitForTimeout(200);
   const after = (await state(page)).droids.maint1.facing;
   expect(after).toBeLessThan(before); // Mouse right turns right.
+
+  // Plugging into a terminal frees the mouse; unplugging must capture it again,
+  // or the player is left walking with a dead mouse.
+  await approach(page, deck.terminals.breakerPanel.cell);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('[data-terminal="breakerPanel"]')).toBeVisible();
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
 });
 
 test('Q puts down what the droid is holding, and it can be picked up again', async ({ page }) => {
@@ -191,5 +202,16 @@ test('Q puts down what the droid is holding, and it can be picked up again', asy
   await page.keyboard.press('KeyE');
   await expect(page.getByTestId('carried')).toContainText('Holding: coupling fuse');
   await page.screenshot({ path: 'test-results/stores-lockers.png' });
+
+  // The reason to put something down: hands full at the other locker. Once the fuse is
+  // on the floor there, the locker must be what E acts on, not the fuse underfoot.
+  await approach(page, deck.containers.lockerB.cell);
+  await page.waitForTimeout(80);
+  await page.keyboard.press('KeyE'); // Opens the locker; that needs no free hand.
+  await expect(page.getByTestId('prompt')).toHaveText('Hands full');
+  await page.keyboard.press('KeyQ');
+  await expect(page.getByTestId('prompt')).toHaveText('[E] Take power cell');
+  await page.keyboard.press('KeyE');
+  await expect(page.getByTestId('carried')).toContainText('Holding: power cell');
   expect(problems).toEqual([]);
 });

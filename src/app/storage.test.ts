@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { SAVE_KEY, safeStorage } from './storage';
+import { safeStorage, saveKey } from './storage';
+
+const KEY = saveKey('test');
 
 /** The parts of browser storage the game uses, backed by a map. */
 function workingStorage(): Storage {
@@ -35,11 +37,12 @@ function brokenStorage(): Storage {
 
 test('a working store saves and loads under the save key', () => {
   const backing = workingStorage();
-  const store = safeStorage(backing);
+  const store = safeStorage(backing, KEY);
   expect(store.available).toBe(true);
   expect(store.load()).toBeNull();
   expect(store.save('hello')).toBe(true);
-  expect(backing.getItem(SAVE_KEY)).toBe('hello');
+  expect(KEY).toBe('aad.save.v1.test');
+  expect(backing.getItem(KEY)).toBe('hello');
   expect(store.load()).toBe('hello');
   store.clear();
   expect(store.load()).toBeNull();
@@ -47,12 +50,12 @@ test('a working store saves and loads under the save key', () => {
 
 test('the availability probe leaves nothing behind', () => {
   const backing = workingStorage();
-  safeStorage(backing);
+  safeStorage(backing, KEY);
   expect(backing.length).toBe(0);
 });
 
 test('a store that throws reports unavailable and never throws', () => {
-  const store = safeStorage(brokenStorage());
+  const store = safeStorage(brokenStorage(), KEY);
   expect(store.available).toBe(false);
   expect(store.save('hello')).toBe(false);
   expect(store.load()).toBeNull();
@@ -60,7 +63,7 @@ test('a store that throws reports unavailable and never throws', () => {
 });
 
 test('no storage at all behaves the same', () => {
-  const store = safeStorage(undefined);
+  const store = safeStorage(undefined, KEY);
   expect(store.available).toBe(false);
   expect(store.save('hello')).toBe(false);
   expect(store.load()).toBeNull();

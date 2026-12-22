@@ -1,8 +1,9 @@
 import { installDebugHook } from './app/debug';
 import { Game } from './app/game';
-import { browserStorage, safeStorage } from './app/storage';
+import { browserStorage, safeStorage, saveKey } from './app/storage';
 import { CONTENT } from './content';
 import { FeedWall } from './render/feeds';
+import { contentFingerprint } from './sim/save';
 import { DEFAULT_LOOK, getLook, isLookId } from './render/looks';
 import { LOOKTEST_SHOTS, runLookTest, type LookTestShot } from './render/looktest';
 import { webglAvailable } from './render/renderer';
@@ -43,7 +44,7 @@ function boot(root: HTMLElement): void {
   const game = new Game(root, {
     look,
     content: CONTENT,
-    store: safeStorage(browserStorage()),
+    store: safeStorage(browserStorage(), saveKey(contentFingerprint(CONTENT))),
   });
   const terminals = new TerminalMode(game, buildTerminalRegistry());
   game.enterTerminal = (terminal) => terminals.enter(terminal);

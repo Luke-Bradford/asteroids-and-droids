@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CONTENT } from '../content';
 import { centre } from './nav';
-import { parseSave, serialize } from './save';
+import { contentFingerprint, parseSave, serialize } from './save';
 import { createInitialState } from './state';
 import { CHECKPOINTS, checkpointState } from './testkit';
 
@@ -90,9 +90,47 @@ describe('a save is rejected when', () => {
     ],
     ['a boolean is a string', tampered((raw) => (raw.couplingRepaired = 'yes'))],
     ['a droid changed kind', tampered((raw) => (raw.droids.maint1.kind = 'mining'))],
+    // States no play can produce. Some would freeze the game or corrupt later saves.
+    [
+      'the smelter holds an absurd amount of ore',
+      tampered((raw) => (raw.smelter.ore = 9007199254740991)),
+    ],
+    [
+      'the smelter is running with nothing in it',
+      tampered((raw) => (raw.smelter = { ore: 0, running: true, progress: 0 })),
+    ],
+    [
+      'smelter progress is beyond one melt',
+      tampered((raw) => (raw.smelter = { ore: raw.smelter.ore, running: true, progress: 1e300 })),
+    ],
+    [
+      'an idle machine carries progress',
+      tampered((raw) => (raw.fabricator = { plates: 0, running: false, progress: 2 })),
+    ],
+    [
+      'the fabricator is running without enough plates',
+      tampered((raw) => (raw.fabricator = { plates: 0, running: true, progress: 0 })),
+    ],
+    ['a tray holds a billion plates', tampered((raw) => (raw.trays.smelterTray = { plate: 1e9 }))],
+    ['iron has appeared from nowhere', tampered((raw) => (raw.smelter.ore += 1))],
+    ['iron has vanished', tampered((raw) => (raw.deposits.dep4 -= 1))],
+    ['there is a second fuse', tampered((raw) => (raw.droids.maint1.hand = 'fuse'))],
+    ['the power cell has vanished', tampered((raw) => (raw.droids.miner1.functional = false))],
+    [
+      'a droid is wedged against a wall with no room to stand',
+      tampered((raw) => (raw.droids.maint1.pos = { x: 5.05, z: 3.5 })),
+    ],
+    ['a count is fractional', tampered((raw) => (raw.progress.ironDelivered = 2.5))],
   ];
 
   test.each(cases)('%s', (_name, text) => {
     expect(parseSave(text, CONTENT)).toBeNull();
   });
+});
+
+test('the save key changes when the content changes, so old saves are not loaded into a new deck', () => {
+  const changed = structuredClone(CONTENT);
+  changed.deck.doors.storesDoor.cell = { x: 7, z: 9 };
+  expect(contentFingerprint(changed)).not.toBe(contentFingerprint(CONTENT));
+  expect(contentFingerprint(structuredClone(CONTENT))).toBe(contentFingerprint(CONTENT));
 });

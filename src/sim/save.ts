@@ -10,8 +10,9 @@ import {
   LOG_IDS,
   ORE_KINDS,
   TRAY_IDS,
+  type ItemKind,
 } from './ids';
-import { blockReason, cellOf } from './nav';
+import { hasClearance } from './nav';
 import { load, supply } from './power';
 import type { Content, GameState } from './types';
 
@@ -169,13 +170,80 @@ function hasValidShape(raw: unknown, content: Content): raw is GameState {
   );
 }
 
-/** Checks that need the rules: the state has the right shape but could it exist? */
+/** How many of an item exist anywhere a droid could have left one. */
+function countItem(state: GameState, kind: ItemKind): number {
+  let total = 0;
+  for (const id of CONTAINER_IDS) total += state.containers[id][kind] ?? 0;
+  for (const id of TRAY_IDS) total += state.trays[id][kind] ?? 0;
+  for (const id of DROID_IDS) if (state.droids[id].hand === kind) total += 1;
+  for (const loose of state.floorItems) if (loose.kind === kind) total += 1;
+  return total;
+}
+
+/**
+ * Nothing in the game is created or destroyed, only moved and turned into something else.
+ * So three sums never change, and a save where they have is not one this game wrote:
+ * the iron (as rock, ore, plate, servo, or the fitted bulkhead), the fuse, the power cell.
+ */
+function mattersConserved(state: GameState, content: Content): boolean {
+  const perServo = content.recipes.fabricatePlates;
+  const ironDeposits = DEPOSIT_IDS.filter((id) => content.deposits[id].yields === 'ironOre');
+  const ironAtStart = ironDeposits.reduce((sum, id) => sum + content.deposits[id].units, 0);
+  const ironNow =
+    ironDeposits.reduce((sum, id) => sum + state.deposits[id], 0) +
+    DROID_IDS.reduce((sum, id) => sum + state.droids[id].hopper.ironOre, 0) +
+    state.smelter.ore +
+    state.fabricator.plates +
+    countItem(state, 'plate') +
+    perServo * countItem(state, 'servo') +
+    (state.doors.bulkhead === 'open' ? perServo : 0);
+
+  const atStart = (kind: ItemKind): number =>
+    CONTAINER_IDS.reduce((sum, id) => sum + (content.deck.containers[id].holds[kind] ?? 0), 0);
+  const fusesNow = countItem(state, 'fuse') + (state.couplingRepaired ? 1 : 0);
+  const revived = DROID_IDS.filter(
+    (id) => state.droids[id].functional && !content.deck.droidStarts[id].functional,
+  ).length;
+  const cellsNow = countItem(state, 'powerCell') + revived;
+
+  return (
+    ironNow === ironAtStart &&
+    state.progress.ironDelivered <= ironAtStart &&
+    fusesNow === atStart('fuse') &&
+    cellsNow === atStart('powerCell')
+  );
+}
+
+/** A machine is either idle with no progress, or part-way through work it has the input for. */
+function machinesPlausible(state: GameState, content: Content): boolean {
+  const { smelter, fabricator } = state;
+  const { smeltSeconds, fabricatePlates, fabricateSeconds } = content.recipes;
+  const smelterOk = smelter.running
+    ? smelter.ore > 0 && smelter.progress < smeltSeconds
+    : smelter.progress === 0;
+  const fabricatorOk = fabricator.running
+    ? fabricator.plates >= fabricatePlates && fabricator.progress < fabricateSeconds
+    : fabricator.progress === 0;
+  return smelterOk && fabricatorOk;
+}
+
+/** Checks that need the rules: the state has the right shape, but could play produce it? */
 function isConsistent(state: GameState, content: Content): boolean {
   if (!state.droids[state.activeDroid].functional) return false;
   if (load(state, content) > supply(state, content)) return false;
-  return DROID_IDS.every(
-    (id) => blockReason(state, content, id, cellOf(state.droids[id].pos)) === null,
-  );
+  if (!mattersConserved(state, content) || !machinesPlausible(state, content)) return false;
+  return DROID_IDS.every((id) => hasClearance(state, content, id, state.droids[id].pos));
+}
+
+/**
+ * A short code that changes whenever the deck, recipes or any other content changes.
+ * Saves are filed under it, so a save made on one layout is never loaded into another.
+ */
+export function contentFingerprint(content: Content): string {
+  const text = JSON.stringify(content);
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+  return hash.toString(36);
 }
 
 export function serialize(state: GameState): string {

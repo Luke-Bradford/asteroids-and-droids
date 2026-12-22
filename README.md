@@ -5,7 +5,8 @@ emergency power, bring the deck back to life, repair a second droid, mine the as
 alongside, and make the part that opens a sealed bulkhead.
 
 This is a prototype: one deck, about 20 to 30 minutes, built to find out whether the idea
-is fun. Nothing in it is on a clock. There is no way to get stuck.
+is fun. Nothing in it is on a clock, and it is built and tested so that you cannot get
+stuck: no door closes behind you and nothing you need can be used up.
 
 ## Play it
 

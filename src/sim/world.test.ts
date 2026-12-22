@@ -139,3 +139,14 @@ test('a command this build does not handle yet is refused as invalid', () => {
   const result = applyCommand(state, { type: 'selfDestruct' }, CONTENT);
   expect(reasonOf(result)).toBe('invalid');
 });
+
+test('a move that would leave the droid overlapping a wall is blocked', () => {
+  const state = createInitialState(CONTENT);
+  // Inside a floor cell of the droid bay, but closer to its west wall than the droid is wide.
+  const result = applyCommand(
+    state,
+    { type: 'move', pos: { x: 5.05, z: 3.5 }, facing: 0 },
+    CONTENT,
+  );
+  expect(reasonOf(result)).toBe('blocked');
+});

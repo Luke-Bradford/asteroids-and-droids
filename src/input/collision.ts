@@ -1,9 +1,6 @@
 import type { DroidId } from '../sim/ids';
-import { walkable } from '../sim/nav';
+import { DROID_RADIUS, hasClearance } from '../sim/nav';
 import type { Content, GameState, Vec2 } from '../sim/types';
-
-/** Half the width of a droid, in cell units. */
-export const DROID_RADIUS = 0.3;
 
 /** Longest distance moved in one piece. Shorter than a cell, so nothing can be skipped over. */
 const MAX_STEP = 0.2;
@@ -12,17 +9,6 @@ const MAX_STEP = 0.2;
 const SKIN = 1e-4;
 
 type Axis = 'x' | 'z';
-
-/** Whether a droid-sized square centred here stands only on cells the droid may enter. */
-function fits(state: GameState, content: Content, droid: DroidId, pos: Vec2): boolean {
-  for (const dx of [-DROID_RADIUS, DROID_RADIUS]) {
-    for (const dz of [-DROID_RADIUS, DROID_RADIUS]) {
-      const cell = { x: Math.floor(pos.x + dx), z: Math.floor(pos.z + dz) };
-      if (!walkable(state, content, droid, cell)) return false;
-    }
-  }
-  return true;
-}
 
 /** Move along one axis; when something is in the way, stop against it. */
 function moveAxis(
@@ -35,7 +21,7 @@ function moveAxis(
 ): Vec2 {
   if (amount === 0) return pos;
   const target = { ...pos, [axis]: pos[axis] + amount };
-  if (fits(state, content, droid, target)) return target;
+  if (hasClearance(state, content, droid, target)) return target;
 
   // Blocked. Find the cell boundary the leading edge would cross and stop just short.
   let stop: number;
@@ -51,7 +37,7 @@ function moveAxis(
     stop = boundary + DROID_RADIUS + SKIN;
   }
   const clamped = { ...pos, [axis]: stop };
-  return fits(state, content, droid, clamped) ? clamped : pos;
+  return hasClearance(state, content, droid, clamped) ? clamped : pos;
 }
 
 /**
@@ -78,3 +64,5 @@ export function resolveMove(
   }
   return pos;
 }
+
+export { DROID_RADIUS };

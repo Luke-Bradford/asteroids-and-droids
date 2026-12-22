@@ -1,4 +1,4 @@
-import { blockReason, cellOf, inReach } from '../nav';
+import { blockReason, cellOf, hasClearance, inReach } from '../nav';
 import { load, supply, terminalLive } from '../power';
 import type { GameState } from '../types';
 import { accept, draft, reject, type Handlers } from './common';
@@ -9,6 +9,8 @@ export const worldHandlers: Handlers<
   move(state, command, content) {
     const blocked = blockReason(state, content, state.activeDroid, cellOf(command.pos));
     if (blocked !== null) return reject(blocked);
+    // Standing on a legal cell is not enough: the droid's body must not overlap a wall.
+    if (!hasClearance(state, content, state.activeDroid, command.pos)) return reject('blocked');
     // Runs every frame, so copy only what changes.
     const droid = state.droids[state.activeDroid];
     const next: GameState = {

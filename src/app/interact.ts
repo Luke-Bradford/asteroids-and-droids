@@ -206,23 +206,37 @@ export function pickInteraction(
 ): Interaction | null {
   const from = state.droids[state.activeDroid].pos;
   const ahead = forward(yaw);
-  let best: Interaction | null = null;
-  let bestScore = Infinity;
+  // Two contenders: the thing most squarely in front, and the nearest thing underfoot.
+  let aimed: Interaction | null = null;
+  let aimedScore = Infinity;
+  let underfoot: Interaction | null = null;
+  let underfootGap = Infinity;
   for (const [at, offer] of candidates(state, content)) {
     if (offer === null) continue;
     const gap = distance(from, at);
     if (gap > content.reach) continue;
-    let offCentre = 0;
-    if (gap > UNDERFOOT) {
-      const cos = ((at.x - from.x) * ahead.x + (at.z - from.z) * ahead.z) / gap;
-      offCentre = Math.acos(Math.max(-1, Math.min(1, cos)));
-      if (offCentre > VIEW_HALF_ANGLE) continue;
+    if (gap <= UNDERFOOT) {
+      if (gap < underfootGap) {
+        underfoot = offer;
+        underfootGap = gap;
+      }
+      continue;
     }
+    const cos = ((at.x - from.x) * ahead.x + (at.z - from.z) * ahead.z) / gap;
+    const offCentre = Math.acos(Math.max(-1, Math.min(1, cos)));
+    if (offCentre > VIEW_HALF_ANGLE) continue;
     const score = gap + offCentre * ANGLE_WEIGHT;
-    if (score < bestScore) {
-      best = offer;
-      bestScore = score;
+    if (score < aimedScore) {
+      aimed = offer;
+      aimedScore = score;
     }
   }
-  return best;
+  // What the droid is looking at wins, so an item just put down cannot hide the locker
+  // it was put down to use. But if the thing in front has nothing to offer, an item at
+  // the droid's feet that can be picked up is the more useful answer.
+  const canAct = (offer: Interaction | null): boolean =>
+    offer !== null && (offer.command !== undefined || offer.terminal !== undefined);
+  if (canAct(aimed)) return aimed;
+  if (canAct(underfoot)) return underfoot;
+  return aimed ?? underfoot;
 }

@@ -109,3 +109,25 @@ export function findPath(
 export function inReach(state: GameState, content: Content, droid: DroidId, cell: Cell): boolean {
   return distance(state.droids[droid].pos, centre(cell)) <= content.reach;
 }
+
+/** Half the width of a droid, in cell units. */
+export const DROID_RADIUS = 0.3;
+
+/**
+ * Whether a droid-sized square centred on a position stands only on cells the droid may
+ * enter: not overlapping a wall, a closed door, or ground it is not rated for.
+ */
+export function hasClearance(
+  state: GameState,
+  content: Content,
+  droid: DroidId,
+  pos: Vec2,
+): boolean {
+  for (const dx of [-DROID_RADIUS, DROID_RADIUS]) {
+    for (const dz of [-DROID_RADIUS, DROID_RADIUS]) {
+      const cell = { x: Math.floor(pos.x + dx), z: Math.floor(pos.z + dz) };
+      if (!walkable(state, content, droid, cell)) return false;
+    }
+  }
+  return true;
+}

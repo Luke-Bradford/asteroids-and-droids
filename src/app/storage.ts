@@ -1,4 +1,9 @@
-export const SAVE_KEY = 'aad.save.v1';
+const SAVE_KEY_PREFIX = 'aad.save.v1';
+
+/** Where a game is saved. The fingerprint keeps saves from one deck out of another. */
+export function saveKey(contentFingerprint: string): string {
+  return `${SAVE_KEY_PREFIX}.${contentFingerprint}`;
+}
 const PROBE_KEY = 'aad.probe';
 
 /** Saving that cannot throw. When the browser has no usable storage, play carries on unsaved. */
@@ -21,13 +26,13 @@ function probe(storage: Storage | undefined): boolean {
   }
 }
 
-export function safeStorage(storage: Storage | undefined): SaveStore {
+export function safeStorage(storage: Storage | undefined, key: string): SaveStore {
   const available = probe(storage);
   return {
     available,
     load() {
       try {
-        return storage?.getItem(SAVE_KEY) ?? null;
+        return storage?.getItem(key) ?? null;
       } catch {
         return null;
       }
@@ -35,7 +40,7 @@ export function safeStorage(storage: Storage | undefined): SaveStore {
     save(text) {
       if (storage === undefined) return false;
       try {
-        storage.setItem(SAVE_KEY, text);
+        storage.setItem(key, text);
         return true;
       } catch {
         return false;
@@ -43,7 +48,7 @@ export function safeStorage(storage: Storage | undefined): SaveStore {
     },
     clear() {
       try {
-        storage?.removeItem(SAVE_KEY);
+        storage?.removeItem(key);
       } catch {
         // Nothing to clear if storage cannot be reached.
       }
