@@ -1,9 +1,11 @@
 import { reject, type Handler } from './rules/common';
+import { itemHandlers } from './rules/items';
 import { worldHandlers } from './rules/world';
 import type { Command, CommandType, Content, GameState, Result } from './types';
 
 const HANDLERS: { [K in CommandType]?: Handler<K> } = {
   ...worldHandlers,
+  ...itemHandlers,
 };
 
 /** Apply one player command. Never changes the state it is given. */
