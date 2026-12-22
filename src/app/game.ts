@@ -1,5 +1,11 @@
 import type * as THREE from 'three';
-import { DROID_LABELS, ITEM_LABELS, ORE_LABELS, REJECT_MESSAGES } from '../content/labels';
+import {
+  DRAG_LOOK_NOTICE,
+  DROID_LABELS,
+  ITEM_LABELS,
+  ORE_LABELS,
+  REJECT_MESSAGES,
+} from '../content/labels';
 import { resolveMove } from '../input/collision';
 import { browserSurface, Controls } from '../input/controls';
 import type { Look } from '../render/looks';
@@ -32,6 +38,8 @@ export const MAX_FRAME_SECONDS = 0.1;
 export const CUT_SECONDS = 1.5;
 /** How long the closing message stays up when the slice is finished. */
 const END_CARD_MS = 6000;
+/** How long a notice the player needs to read stays up. */
+const NOTICE_MS = 7000;
 /** How often the droid's position is written to the save while walking. */
 const POSITION_SAVE_MS = 2000;
 
@@ -91,6 +99,13 @@ export class Game {
     });
     this.hud.onResume = () => this.resume();
     this.hud.onWipe = () => this.reset();
+    this.controls.onCaptureFailed = () => {
+      this.hud.flash(DRAG_LOOK_NOTICE, performance.now(), NOTICE_MS);
+    };
+    this.hud.onToggleLook = () => {
+      this.controls.setLookMode(this.controls.lookMode === 'drag' ? 'captured' : 'drag');
+      this.hud.setLookMode(this.controls.lookMode);
+    };
 
     this.openMenu();
   }
@@ -140,12 +155,14 @@ export class Game {
     this.currentMode = mode;
     // Whatever was held belongs to the mode that just ended.
     this.controls.clear();
+    this.controls.dragEnabled = mode === 'walk';
     this.hud.setWalkingDisplay(mode !== 'terminal');
   }
 
   openMenu(): void {
     this.setMode('menu');
     this.controls.releaseLock();
+    this.hud.setLookMode(this.controls.lookMode);
     this.hud.showMenu({
       started: this.started,
       droidName: DROID_LABELS[this.current.activeDroid],
@@ -294,6 +311,7 @@ export class Game {
   }
 
   private walk(seconds: number): void {
+    this.controls.turnWithKeys(seconds);
     const intent = this.controls.moveIntent();
     const yaw = this.controls.yaw;
     const from = this.me.pos;

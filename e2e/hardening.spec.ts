@@ -215,3 +215,33 @@ test('Q puts down what the droid is holding, and it can be picked up again', asy
   await expect(page.getByTestId('carried')).toContainText('Holding: power cell');
   expect(problems).toEqual([]);
 });
+
+test('with drag chosen in the menu, dragging looks around and arrow keys turn', async ({
+  page,
+}) => {
+  const problems = watchForProblems(page);
+  await openFresh(page);
+  await expect(page.getByTestId('menu-look')).toHaveText('Mouse: captured');
+  await page.getByTestId('menu-look').click();
+  await expect(page.getByTestId('menu-look')).toHaveText('Mouse: hold and drag to look');
+  await engage(page);
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
+
+  const facing = async () => (await state(page)).droids.maint1.facing;
+  const start = await facing();
+  await page.mouse.move(500, 360);
+  await page.mouse.move(700, 360, { steps: 5 });
+  await page.waitForTimeout(100);
+  expect(await facing()).toBe(start); // Moving without the button does nothing.
+  await page.mouse.down();
+  await page.mouse.move(900, 360, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(facing).toBeCloseTo(start - 200 * 0.004, 3);
+
+  const dragged = await facing();
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(300);
+  await page.keyboard.up('ArrowLeft');
+  await expect.poll(facing).toBeGreaterThan(dragged + 0.2);
+  expect(problems).toEqual([]);
+});

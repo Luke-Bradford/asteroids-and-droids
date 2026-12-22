@@ -21,17 +21,22 @@ Then open <http://localhost:5173> in a current Chrome or Edge.
 
 ## Controls
 
-| Key     | Does                                   |
-| ------- | -------------------------------------- |
-| W A S D | Move                                   |
-| Mouse   | Look                                   |
-| E       | Use, take, fit. Hold to cut rock       |
-| Q       | Put down what you are holding          |
-| Esc     | System menu, or unplug from a terminal |
+| Key        | Does                                   |
+| ---------- | -------------------------------------- |
+| W A S D    | Move                                   |
+| Mouse      | Look                                   |
+| Arrow keys | Look                                   |
+| E          | Use, take, fit. Hold to cut rock       |
+| Q          | Put down what you are holding          |
+| Esc        | System menu, or unplug from a terminal |
 
 Click **Engage** to start. The line at the top left is the droid's current directive, and
 it is the only guidance: there are no tutorial pop-ups. Terminals are screens in the ship;
 plug into one with E and use it with the mouse.
+
+Over Remote Desktop, and in some virtual machines, a browser cannot capture the mouse
+properly. The game notices and switches to drag: hold the left button and drag to look.
+The system menu has a toggle for this. Playing on the machine in front of you is better.
 
 Your progress is saved in the browser as you go. To start again, open the system menu
 with Esc and choose **Wipe memory and reboot**.

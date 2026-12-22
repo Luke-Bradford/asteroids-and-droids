@@ -11,20 +11,37 @@ export interface ControlSurface {
   requestLock(): void;
   releaseLock(): void;
   isLocked(): boolean;
+  /** The size of the window, to judge whether a movement is plausible. */
+  size(): { width: number; height: number };
 }
 
+/**
+ * How the mouse turns the view. `captured`: the mouse is hidden and any movement turns.
+ * `drag`: the cursor stays free and holding the left button turns.
+ */
+export type LookMode = 'captured' | 'drag';
+
 const MOUSE_SENSITIVITY = 0.0022;
+/** Dragging turns further per pixel, since each drag is limited by the size of the window. */
+const DRAG_SENSITIVITY = 0.004;
+/** Turning speed on the arrow keys, in radians per second. */
+const KEY_TURN_SPEED = 1.8;
 const PITCH_LIMIT = 1.45;
+
+// Over Remote Desktop, and in some virtual machines, the mouse reports where it is rather
+// than how far it moved. When the browser re-centres the hidden cursor, it is put straight
+// back, and every movement from then on reads as a jump from the middle of the window.
+// No hand moves a mouse a quarter of the window between two events, again and again.
+const JUMP_FRACTION = 0.25;
+const JUMP_MINIMUM = 150;
+const JUMPS_TO_GIVE_UP = 3;
+const JUMP_WINDOW_MS = 500;
 
 const MOVE_KEYS: Record<string, Vec2> = {
   KeyW: { x: 0, z: 1 },
   KeyS: { x: 0, z: -1 },
   KeyA: { x: -1, z: 0 },
   KeyD: { x: 1, z: 0 },
-  ArrowUp: { x: 0, z: 1 },
-  ArrowDown: { x: 0, z: -1 },
-  ArrowLeft: { x: -1, z: 0 },
-  ArrowRight: { x: 1, z: 0 },
 };
 const INTERACT_KEY = 'KeyE';
 const DROP_KEY = 'KeyQ';
@@ -40,9 +57,18 @@ export class Controls {
   onDrop: (() => void) | null = null;
   /** The pointer was released or the window lost focus while it was held. */
   onLockLost: (() => void) | null = null;
+  /** Capturing the mouse does not work on this setup, so looking has switched to drag. */
+  onCaptureFailed: (() => void) | null = null;
+  /** Whether dragging turns the view. On only while the player is walking. */
+  dragEnabled = false;
 
   private readonly held = new Set<string>();
   private wasLocked = false;
+  private mode: LookMode = 'captured';
+  /** The player picked a mode themselves, so do not change it for them. */
+  private modeChosen = false;
+  private jumpTimes: number[] = [];
+  private cursor: Vec2 | null = null;
   private readonly listeners: [EventTarget, string, EventListener][] = [];
 
   constructor(private readonly surface: ControlSurface) {
@@ -74,8 +100,30 @@ export class Controls {
     return this.held.has(INTERACT_KEY);
   }
 
+  get lookMode(): LookMode {
+    return this.mode;
+  }
+
+  /** The player's own choice of how to look around. It is kept even if it works badly. */
+  setLookMode(mode: LookMode): void {
+    this.mode = mode;
+    this.modeChosen = true;
+    this.jumpTimes = [];
+    this.cursor = null;
+  }
+
+  /** Turn the view with the arrow keys, for a stretch of time. */
+  turnWithKeys(seconds: number): void {
+    const step = KEY_TURN_SPEED * seconds;
+    const pressed = (code: string): number => (this.held.has(code) ? 1 : 0);
+    const sideways = pressed('ArrowLeft') - pressed('ArrowRight');
+    const upward = pressed('ArrowUp') - pressed('ArrowDown');
+    if (sideways !== 0 || upward !== 0) this.turn(sideways * step, upward * step);
+  }
+
+  /** Capture the mouse, when that is how the player looks around. */
   requestLock(): void {
-    this.surface.requestLock();
+    if (this.mode === 'captured') this.surface.requestLock();
   }
 
   releaseLock(): void {
@@ -112,12 +160,57 @@ export class Controls {
     if (code === DROP_KEY && !repeat) this.onDrop?.();
   }
 
+  private turn(yaw: number, pitch: number): void {
+    this.yaw += yaw;
+    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + pitch));
+  }
+
   private mouseMove(event: Event): void {
+    if (this.mode === 'drag') {
+      this.drag(event as MouseEvent);
+      return;
+    }
     if (!this.surface.isLocked()) return;
     const { movementX = 0, movementY = 0 } = event as MouseEvent;
-    this.yaw -= movementX * MOUSE_SENSITIVITY;
-    this.pitch -= movementY * MOUSE_SENSITIVITY;
-    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch));
+    if (this.isJump(movementX, movementY)) {
+      this.jumped(event.timeStamp);
+      return;
+    }
+    this.turn(-movementX * MOUSE_SENSITIVITY, -movementY * MOUSE_SENSITIVITY);
+  }
+
+  /** Turn by how far the cursor has moved across the page while the left button is down. */
+  private drag(event: MouseEvent): void {
+    const from = this.cursor;
+    this.cursor = { x: event.clientX, z: event.clientY };
+    const leftHeld = (event.buttons & 1) !== 0;
+    if (!this.dragEnabled || !leftHeld || from === null) return;
+    this.turn(
+      -(event.clientX - from.x) * DRAG_SENSITIVITY,
+      -(event.clientY - from.z) * DRAG_SENSITIVITY,
+    );
+  }
+
+  private isJump(movementX: number, movementY: number): boolean {
+    const { width, height } = this.surface.size();
+    return (
+      Math.abs(movementX) > Math.max(JUMP_MINIMUM, width * JUMP_FRACTION) ||
+      Math.abs(movementY) > Math.max(JUMP_MINIMUM, height * JUMP_FRACTION)
+    );
+  }
+
+  /** One jump is a stray and is ignored. Several together mean capture does not work here. */
+  private jumped(nowMs: number): void {
+    this.jumpTimes = this.jumpTimes.filter((time) => nowMs - time < JUMP_WINDOW_MS);
+    this.jumpTimes.push(nowMs);
+    if (this.modeChosen || this.jumpTimes.length < JUMPS_TO_GIVE_UP) return;
+    this.mode = 'drag';
+    this.jumpTimes = [];
+    this.cursor = null;
+    // Letting go on purpose is not losing the mouse, so do not report it as that.
+    this.wasLocked = false;
+    this.surface.releaseLock();
+    this.onCaptureFailed?.();
   }
 
   private lockChanged(): void {
@@ -157,6 +250,9 @@ export function browserSurface(canvas: HTMLElement): ControlSurface {
     },
     isLocked() {
       return document.pointerLockElement === canvas;
+    },
+    size() {
+      return { width: window.innerWidth, height: window.innerHeight };
     },
   };
 }

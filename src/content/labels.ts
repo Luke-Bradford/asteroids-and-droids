@@ -100,9 +100,13 @@ export const REJECT_MESSAGES: Record<RejectReason, string> = {
   invalid: 'Fault',
 };
 
+/** Shown when the mouse cannot be captured, as over Remote Desktop. */
+export const DRAG_LOOK_NOTICE = 'Mouse capture not working here. Hold left button and drag to look';
+
 export const CONTROLS_HELP: readonly [string, string][] = [
   ['W A S D', 'move'],
-  ['Mouse', 'look'],
+  ['Mouse', 'look. In drag mode, hold the left button'],
+  ['Arrow keys', 'look'],
   ['E', 'use, take, fit. Hold to cut'],
   ['Q', 'put down what is held'],
   ['Esc', 'system menu, or unplug from a terminal'],

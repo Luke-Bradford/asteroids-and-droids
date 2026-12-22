@@ -1,4 +1,5 @@
 import { CONTROLS_HELP } from '../content/labels';
+import type { LookMode } from '../input/controls';
 import type { Look } from '../render/looks';
 
 /** What the heads-up display shows this frame. */
@@ -50,6 +51,7 @@ export class Hud {
   readonly element = el('div', 'hud');
   onResume: (() => void) | null = null;
   onWipe: (() => void) | null = null;
+  onToggleLook: (() => void) | null = null;
 
   private readonly directive = el('div', '', 'directive');
   private readonly droidName = el('div', '', 'droid-name');
@@ -61,6 +63,7 @@ export class Hud {
   private readonly menu = el('div', 'menu', 'system-menu');
   private readonly menuTitle = el('div', 'menu-title');
   private readonly resume = button('', 'menu-resume', () => this.onResume?.());
+  private readonly look = button('', 'menu-look', () => this.onToggleLook?.());
   private readonly controlsList = el('div', 'menu-controls');
   private readonly wipe = button('Wipe memory and reboot', 'menu-wipe', () => this.askWipe());
   private readonly wipeConfirm = button(
@@ -102,6 +105,7 @@ export class Hud {
       this.menuTitle,
       sub,
       this.resume,
+      this.look,
       this.controlsList,
       this.wipe,
       this.wipeConfirm,
@@ -142,14 +146,19 @@ export class Hud {
   }
 
   /** Briefly replace the prompt with a message, such as why an action was refused. */
-  flash(message: string, nowMs: number): void {
+  flash(message: string, nowMs: number, forMs = 1600): void {
     this.flashText = message;
-    this.flashUntil = nowMs + 1600;
+    this.flashUntil = nowMs + forMs;
   }
 
   /** Hide the walking display while the player is at a terminal. */
   setWalkingDisplay(visible: boolean): void {
     this.element.classList.toggle('hidden', !visible);
+  }
+
+  /** Show which way of looking around is in use on the menu's toggle. */
+  setLookMode(mode: LookMode): void {
+    setText(this.look, mode === 'drag' ? 'Mouse: hold and drag to look' : 'Mouse: captured');
   }
 
   showMenu(view: MenuView): void {

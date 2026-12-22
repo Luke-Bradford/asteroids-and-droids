@@ -17,6 +17,7 @@ function fakeSurface(): ControlSurface & { locked: boolean } {
     isLocked() {
       return this.locked;
     },
+    size: () => ({ width: 1184, height: 705 }),
   };
 }
 
@@ -129,7 +130,7 @@ test('looking up and down is limited short of straight up or down', () => {
   const surface = fakeSurface();
   const controls = new Controls(surface);
   surface.locked = true;
-  surface.pointer.dispatchEvent(mouse(0, -100000));
+  for (let i = 0; i < 50; i++) surface.pointer.dispatchEvent(mouse(0, -100));
   expect(controls.pitch).toBeLessThan(Math.PI / 2);
   expect(controls.pitch).toBeGreaterThan(1);
 });
@@ -150,4 +151,112 @@ test('Q asks to drop what is held, once per press', () => {
   surface.keys.dispatchEvent(key('keydown', 'KeyQ'));
   surface.keys.dispatchEvent(key('keydown', 'KeyQ', true));
   expect(drops).toBe(1);
+});
+
+/** A mouse move in drag mode: where the cursor is, and whether the left button is down. */
+function cursor(clientX: number, clientY: number, buttons: number): Event {
+  return Object.assign(new Event('mousemove'), { clientX, clientY, buttons });
+}
+
+// Recorded from Chrome over Remote Desktop: the cursor moving right 10 px at a time.
+// Once Chrome re-centres the hidden cursor, Remote Desktop puts it straight back, and
+// every step reads as a jump from the middle of the window.
+const REMOTE_DESKTOP_SWEEP = [
+  10, 10, 10, 10, 20, 10, 10, 10, 0, 430, 0, 440, 0, 450, 0, 460, 0, 470, 0, 480, 0, 586, 0, 586,
+];
+
+test('a mouse that cannot be captured is noticed, does not spin the view, and switches to drag', () => {
+  const surface = fakeSurface();
+  const controls = new Controls(surface);
+  let failures = 0;
+  let lost = 0;
+  controls.onCaptureFailed = () => failures++;
+  controls.onLockLost = () => lost++;
+  controls.requestLock();
+  surface.lockEvents.dispatchEvent(new Event('pointerlockchange'));
+  for (const dx of REMOTE_DESKTOP_SWEEP) surface.pointer.dispatchEvent(mouse(dx, 0));
+  surface.lockEvents.dispatchEvent(new Event('pointerlockchange'));
+
+  // Only the 90 px of true movement turned the view.
+  expect(controls.yaw).toBeCloseTo(-90 * 0.0022, 6);
+  expect(controls.lookMode).toBe('drag');
+  expect(failures).toBe(1);
+  expect(surface.locked).toBe(false);
+  expect(lost).toBe(0); // The switch must not throw the player into the menu.
+});
+
+test('fast but real mouse movement stays captured', () => {
+  const surface = fakeSurface();
+  const controls = new Controls(surface);
+  controls.requestLock();
+  for (let i = 0; i < 40; i++) surface.pointer.dispatchEvent(mouse(160, 40));
+  expect(controls.lookMode).toBe('captured');
+  expect(controls.yaw).toBeCloseTo(-40 * 160 * 0.0022, 6);
+});
+
+test('a single stray jump is ignored without giving up on capture', () => {
+  const surface = fakeSurface();
+  const controls = new Controls(surface);
+  controls.requestLock();
+  surface.pointer.dispatchEvent(mouse(-576, 0));
+  for (let i = 0; i < 10; i++) surface.pointer.dispatchEvent(mouse(10, 0));
+  expect(controls.lookMode).toBe('captured');
+  expect(controls.yaw).toBeCloseTo(-100 * 0.0022, 6);
+});
+
+test('choosing captured by hand is respected: it is not switched away again', () => {
+  const surface = fakeSurface();
+  const controls = new Controls(surface);
+  controls.setLookMode('drag');
+  controls.setLookMode('captured');
+  controls.requestLock();
+  for (const dx of REMOTE_DESKTOP_SWEEP) surface.pointer.dispatchEvent(mouse(dx, 0));
+  expect(controls.lookMode).toBe('captured');
+});
+
+test('in drag mode the view turns only while the left button is held', () => {
+  const surface = fakeSurface();
+  const controls = new Controls(surface);
+  controls.setLookMode('drag');
+  controls.dragEnabled = true;
+  controls.requestLock();
+  expect(surface.locked).toBe(false);
+  surface.pointer.dispatchEvent(cursor(100, 100, 0));
+  surface.pointer.dispatchEvent(cursor(300, 100, 0));
+  expect(controls.yaw).toBe(0);
+  surface.pointer.dispatchEvent(cursor(400, 150, 1));
+  const turned = controls.yaw;
+  expect(turned).toBeLessThan(0); // Right turns right, as with a captured mouse.
+  expect(controls.pitch).toBeLessThan(0);
+  // Let go, bring the cursor back, and drag again: there is no edge to run out at.
+  surface.pointer.dispatchEvent(cursor(100, 150, 0));
+  expect(controls.yaw).toBe(turned);
+  surface.pointer.dispatchEvent(cursor(200, 150, 1));
+  expect(controls.yaw).toBeCloseTo(turned * 2, 6);
+});
+
+test('dragging does nothing when the player is not walking', () => {
+  const surface = fakeSurface();
+  const controls = new Controls(surface);
+  controls.setLookMode('drag');
+  surface.pointer.dispatchEvent(cursor(100, 100, 1));
+  surface.pointer.dispatchEvent(cursor(500, 100, 1));
+  expect(controls.yaw).toBe(0);
+});
+
+test('the arrow keys turn the view and do not walk', () => {
+  const surface = fakeSurface();
+  const controls = new Controls(surface);
+  surface.keys.dispatchEvent(key('keydown', 'ArrowRight'));
+  expect(controls.moveIntent()).toEqual({ x: 0, z: 0 });
+  controls.turnWithKeys(0.5);
+  expect(controls.yaw).toBeLessThan(0);
+  surface.keys.dispatchEvent(key('keyup', 'ArrowRight'));
+  const yaw = controls.yaw;
+  controls.turnWithKeys(0.5);
+  expect(controls.yaw).toBe(yaw);
+  surface.keys.dispatchEvent(key('keydown', 'ArrowUp'));
+  controls.turnWithKeys(100);
+  expect(controls.pitch).toBeGreaterThan(1);
+  expect(controls.pitch).toBeLessThan(Math.PI / 2);
 });
