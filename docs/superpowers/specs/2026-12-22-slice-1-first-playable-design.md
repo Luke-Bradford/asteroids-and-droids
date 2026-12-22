@@ -142,7 +142,7 @@ Steam packaging.
 ### Approaches considered
 
 | | A. Browser 3D, TypeScript and Three.js | B. Godot 4 | C. Screens only |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Player sees | First-person lo-fi 3D with live feeds on in-world monitors | Same | No 3D world: schematic, terminals, feeds |
 | World building | Grid kit of pieces described in data | Hand-placed in a visual editor | Maps as data |
 | Release later | Wrap as a desktop app | Simplest export to Steam | Wrap as a desktop app |
@@ -198,7 +198,7 @@ the only guidance; there are no tutorial pop-ups.
 coupling can be repaired with a fuse found in stores, raising supply to 5.
 
 | Circuit | Cost |
-|---|---|
+| --- | --- |
 | Deck lighting | 1 |
 | Door servos | 1 |
 | Camera and droid network | 1 |
@@ -235,7 +235,7 @@ repair. Capabilities are data per droid type, so this is cheap to change
 after Luke has played it.
 
 | | Maintenance droid | Mining droid |
-|---|---|---|
+| --- | --- | --- |
 | Use any terminal, including transfer | Yes | Yes |
 | Carry an item by hand, fit parts, repair | Yes | No |
 | Go outside | No | Yes |
