@@ -54,3 +54,63 @@ test('wiping memory from the system menu starts the slice again', async ({ page 
 
   expect(problems).toEqual([]);
 });
+
+test('the breaker panel works as a screen in the ship and reports no errors', async ({ page }) => {
+  const problems = watchForProblems(page);
+  await openFresh(page);
+  await engage(page);
+  await approach(page, deck.terminals.breakerPanel.cell);
+  await page.keyboard.press('KeyE');
+
+  const terminal = page.locator('[data-terminal="breakerPanel"]');
+  await expect(terminal).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__aad?.mode())).toBe('terminal');
+  await expect(page.getByTestId('supply')).toHaveText('0 / 3');
+
+  await page.getByTestId('breaker-doors').click();
+  await page.getByTestId('breaker-bridge').click();
+  expect((await state(page)).breakers).toMatchObject({ doors: true, bridge: true });
+  await expect(page.getByTestId('supply')).toHaveText('3 / 3');
+
+  await page.getByTestId('breaker-network').click();
+  await expect(page.getByTestId('terminal-message')).toHaveText('Insufficient supply');
+  expect((await state(page)).breakers.network).toBe(false);
+
+  await page.screenshot({ path: 'test-results/terminal-breaker.png' });
+
+  await page.keyboard.press('Escape');
+  await expect(terminal).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.__aad?.mode())).toBe('walk');
+  expect(problems).toEqual([]);
+});
+
+test('a log terminal lists its logs and records one as read when opened', async ({ page }) => {
+  const problems = watchForProblems(page);
+  await openFresh(page);
+  await engage(page);
+  await approach(page, deck.terminals.logDroidBay.cell);
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('[data-terminal="logDroidBay"]')).toBeVisible();
+  await page.getByTestId('log-log1').click();
+  await expect(page.getByTestId('log-body')).toContainText('Okafor');
+  expect((await state(page)).logsRead).toEqual(['log1']);
+  await page.getByTestId('terminal-disconnect').click();
+  await expect.poll(() => page.evaluate(() => window.__aad?.mode())).toBe('walk');
+  expect(problems).toEqual([]);
+});
+
+test('the transfer tab reports the network offline until its breaker is on', async ({ page }) => {
+  const problems = watchForProblems(page);
+  await openFresh(page);
+  await engage(page);
+  await approach(page, deck.terminals.breakerPanel.cell);
+  await page.keyboard.press('KeyE');
+  await page.getByTestId('tab-transfer').click();
+  await expect(page.getByTestId('transfer-status')).toHaveText('Network offline');
+  await page.getByTestId('tab-main').click();
+  await page.getByTestId('breaker-network').click();
+  await page.getByTestId('tab-transfer').click();
+  await expect(page.getByTestId('transfer-status')).toHaveText('Network live');
+  await expect(page.getByTestId('transfer-miner1')).toBeDisabled();
+  expect(problems).toEqual([]);
+});

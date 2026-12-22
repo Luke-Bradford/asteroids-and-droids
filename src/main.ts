@@ -4,6 +4,8 @@ import { browserStorage, safeStorage } from './app/storage';
 import { CONTENT } from './content';
 import { DEFAULT_LOOK, getLook, isLookId } from './render/looks';
 import { LOOKTEST_SHOTS, runLookTest, type LookTestShot } from './render/looktest';
+import { TerminalMode } from './ui/terminalMode';
+import { buildTerminalRegistry } from './ui/terminals';
 import './ui/ui.css';
 
 function isShot(value: string | null): value is LookTestShot {
@@ -26,8 +28,13 @@ function boot(root: HTMLElement): void {
     content: CONTENT,
     store: safeStorage(browserStorage()),
   });
+  const terminals = new TerminalMode(game, buildTerminalRegistry());
+  game.enterTerminal = (terminal) => terminals.enter(terminal);
+  game.leaveTerminal = () => terminals.leave();
+  game.onFrame((seconds) => terminals.update(seconds));
+
   if (import.meta.env.DEV || params.get('debug') === '1') {
-    installDebugHook(game, () => null);
+    installDebugHook(game, () => terminals.rect);
   }
   game.start();
 }

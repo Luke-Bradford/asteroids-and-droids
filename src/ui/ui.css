@@ -132,7 +132,7 @@
   visibility: visible;
   transition: opacity 1.2s ease;
 }
-.hud.hidden > :not(.menu):not(.hud-end) {
+.hud.hidden > :not(.menu):not(.hud-end):not(.hud-directive) {
   display: none;
 }
 
@@ -231,4 +231,167 @@
   font-family: 'Consolas', 'Courier New', monospace;
   font-size: 18px;
   line-height: 1.6;
+}
+
+/* --- terminal screens: laid exactly over a monitor in the ship --- */
+.terminal {
+  position: absolute;
+  display: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 0.7em 0.9em;
+  gap: 0.5em;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  cursor: default;
+}
+.terminal.on {
+  display: flex;
+}
+.terminal.scan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, 0.2) 3px 4px);
+}
+.term-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding-bottom: 0.45em;
+  border-bottom: 1px solid var(--dim);
+}
+.term-title {
+  flex: 1;
+  font-weight: bold;
+  font-size: 1.15em;
+  white-space: nowrap;
+}
+.term-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+.term-foot {
+  min-height: 1.3em;
+  color: var(--warn);
+  border-top: 1px solid var(--dim);
+  padding-top: 0.35em;
+}
+.terminal button {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 0.3em 0.6em;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.terminal button.on {
+  background: var(--text);
+  color: var(--bg);
+}
+.terminal .row {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+.terminal .grow {
+  flex: 1;
+}
+.terminal .dim,
+.terminal .note {
+  color: var(--dim);
+}
+.terminal .note {
+  font-size: 0.85em;
+  text-transform: none;
+}
+.terminal .ok {
+  color: var(--ok);
+}
+.terminal .warn {
+  color: var(--warn);
+}
+.terminal .list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+.terminal button.breaker {
+  display: flex;
+  gap: 0.8em;
+  width: 100%;
+  text-align: left;
+  font-size: 1em;
+}
+.terminal .switch {
+  min-width: 3.2em;
+  font-weight: bold;
+}
+.terminal .blocks {
+  display: inline-flex;
+  gap: 0.15em;
+}
+.terminal .blocks i {
+  width: 0.9em;
+  height: 0.9em;
+  border: 1px solid var(--text);
+  box-sizing: border-box;
+}
+.terminal .blocks i.on {
+  background: var(--text);
+}
+.terminal .progress {
+  flex: 1;
+  height: 0.8em;
+  border: 1px solid var(--text);
+}
+.terminal .progress i {
+  display: block;
+  height: 100%;
+  background: var(--text);
+}
+.terminal .prose {
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.4;
+  overflow: auto;
+}
+.terminal .prose p {
+  margin: 0 0 0.7em;
+}
+.terminal select {
+  font: inherit;
+  font-size: 0.9em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--dim);
+  padding: 0.2em;
+}
+/* On a terminal, a filled button means "on". Hovering only brightens the border. */
+.terminal button:hover:not(:disabled),
+.terminal button:focus-visible {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--text);
+}
+.terminal button.on,
+.terminal button.on:hover:not(:disabled) {
+  background: var(--text);
+  color: var(--bg);
+}
+.terminal button.breaker {
+  padding: 0.16em 0.6em;
+}
+.terminal .list {
+  gap: 0.16em;
 }

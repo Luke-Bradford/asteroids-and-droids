@@ -213,6 +213,7 @@ export class Game {
     );
     this.lastFrameMs = nowMs;
 
+    fitToWindow(this.renderer, this.camera);
     if (this.currentMode === 'walk') this.walk(seconds);
 
     const advanced = advance(this.current, seconds, this.content);
@@ -233,7 +234,6 @@ export class Game {
     }
     for (const hook of this.frameHooks) hook(seconds, nowMs);
 
-    fitToWindow(this.renderer, this.camera);
     this.world.hideDroid(this.current.activeDroid);
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.world.scene, this.camera);
