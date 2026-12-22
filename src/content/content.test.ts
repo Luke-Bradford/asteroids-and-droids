@@ -60,6 +60,26 @@ describe('content', () => {
     }
   });
 
+  test('nothing wall-mounted can be reached from the far side of its wall', () => {
+    const mounted: [string, Cell][] = [
+      ...TERMINAL_IDS.map((id): [string, Cell] => [id, CONTENT.deck.terminals[id].cell]),
+      ...CONTAINER_IDS.map((id): [string, Cell] => [id, CONTENT.deck.containers[id].cell]),
+      ...Object.entries(CONTENT.deck.fixtures).filter(([name]) => name !== 'bulkheadMount'),
+    ];
+    for (const [name, cell] of mounted) {
+      const rooms = new Set<string | null>();
+      for (let z = cell.z - 2; z <= cell.z + 2; z++) {
+        for (let x = cell.x - 2; x <= cell.x + 2; x++) {
+          const other = { x, z };
+          if (isWalkableKind(other) && distance(centre(other), centre(cell)) <= CONTENT.reach) {
+            rooms.add(roomAt(CONTENT, other));
+          }
+        }
+      }
+      expect([...rooms], name).toHaveLength(1);
+    }
+  });
+
   test('every door cell is a door', () => {
     for (const id of DOOR_IDS) {
       const { cell } = CONTENT.deck.doors[id];

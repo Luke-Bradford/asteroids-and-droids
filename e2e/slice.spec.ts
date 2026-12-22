@@ -5,7 +5,9 @@ import {
   command,
   engage,
   openFresh,
+  power,
   state,
+  use,
   waitUntilReady,
   watchForProblems,
 } from './helpers';
@@ -207,5 +209,115 @@ test('the bridge console shows the map, stores, live feeds and the asteroid scan
   });
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'test-results/bridge-wall.png' });
+  expect(problems).toEqual([]);
+});
+
+test('the whole slice can be played to the end in the browser', async ({ page }) => {
+  test.setTimeout(180_000);
+  const problems = watchForProblems(page);
+  const panel = deck.terminals.breakerPanel.cell;
+  const mode = () => page.evaluate(() => window.__aad?.mode());
+  await openFresh(page);
+  await engage(page);
+
+  // Power. Open every door that needs the door circuit while it is on.
+  await power(page, panel, ['doors']);
+  for (const door of ['bridgeDoor', 'storesDoor', 'launchBayDoor', 'forgeDoor'] as const) {
+    await use(page, deck.doors[door].cell);
+    await expect.poll(async () => (await state(page)).doors[door]).toBe('open');
+  }
+
+  // Bridge: plug in, look at the launch bay, scan the rock and tag the iron.
+  await power(page, panel, ['bridge', 'network']);
+  await use(page, deck.terminals.bridgeConsole.cell);
+  await expect(page.locator('[data-terminal="bridgeConsole"]')).toBeVisible();
+  await page.getByTestId('tab-feeds').click();
+  await page.getByTestId('feed-slot-0').selectOption('camLaunchBay');
+  await page.getByTestId('tab-scan').click();
+  await page.getByTestId('scan-run').click();
+  for (const deposit of ['dep1', 'dep3', 'dep4']) await page.getByTestId(`tag-${deposit}`).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('directive')).toHaveText(CONTENT.directives.repairMiner);
+
+  // Second droid: power cell from locker B into the fallen mining unit.
+  await use(page, deck.containers.lockerB.cell);
+  await use(page, deck.containers.lockerB.cell);
+  await expect(page.getByTestId('carried')).toHaveText('Holding: power cell');
+  await use(page, deck.droidStarts.miner1.cell);
+  expect((await state(page)).droids.miner1.functional).toBe(true);
+  await expect(page.getByTestId('directive')).toHaveText(CONTENT.directives.transfer);
+
+  // Transfer into it from the breaker panel, with the airlock powered.
+  await power(page, panel, ['network', 'launchBay']);
+  await page.keyboard.press('KeyE');
+  await page.getByTestId('tab-transfer').click();
+  await page.getByTestId('transfer-miner1').click();
+  await expect.poll(mode).toBe('walk');
+  await expect(page.getByTestId('droid-name')).toHaveText('K-1 MINING');
+  await expect(page.getByTestId('directive')).toHaveText(CONTENT.directives.mine);
+
+  // Mine: out through the airlock, hold the cutter on a tagged outcrop until the hopper is full.
+  await use(page, deck.doors.airlock.cell);
+  await approach(page, CONTENT.deposits.dep1.cell);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/outside-deposit.png' });
+  await expect(page.getByTestId('prompt')).toHaveText('[hold E] Cut');
+  await page.keyboard.down('KeyE');
+  await expect(page.getByTestId('cut-progress')).toBeVisible();
+  await expect
+    .poll(async () => (await state(page)).droids.miner1.hopper.ironOre, { timeout: 15_000 })
+    .toBe(3);
+  await page.keyboard.up('KeyE');
+  await expect(page.getByTestId('carried')).toHaveText('Hopper 3/3: 3 iron ore');
+  // Look back at the ship from the rock.
+  await page.evaluate((cell) => window.__aad?.approach(cell), deck.doors.airlock.cell);
+  await page.evaluate((cell) => window.__aad?.walkTo(cell), { x: 26, z: 12 });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/outside-ship.png' });
+
+  // Back inside: empty the hopper into the smelter.
+  await use(page, deck.fixtures.smelterIntake);
+  expect((await state(page)).smelter.ore).toBe(3);
+  await expect(page.getByTestId('directive')).toHaveText(CONTENT.directives.make);
+
+  // Make: back into the maintenance unit, smelt, carry three plates across, fabricate.
+  await power(page, panel, ['network', 'smelter']);
+  await page.keyboard.press('KeyE');
+  await page.getByTestId('tab-transfer').click();
+  await page.getByTestId('transfer-maint1').click();
+  await expect(page.getByTestId('droid-name')).toHaveText('M-1 MAINTENANCE');
+  await use(page, deck.terminals.smelterTerminal.cell);
+  await page.getByTestId('smelter-start').click();
+  await expect(page.getByTestId('smelter-plates')).toHaveText('3', { timeout: 20_000 });
+  await page.keyboard.press('Escape');
+  for (let plate = 1; plate <= 3; plate++) {
+    await use(page, deck.fixtures.smelterTray);
+    await expect(page.getByTestId('carried')).toHaveText('Holding: iron plate');
+    await use(page, deck.fixtures.fabricatorTray);
+    expect((await state(page)).fabricator.plates).toBe(plate);
+  }
+  await power(page, panel, ['fabricator']);
+  await use(page, deck.terminals.fabricatorTerminal.cell);
+  await page.getByTestId('fabricator-start').click();
+  await expect(page.getByTestId('fabricator-servos')).toHaveText('1', { timeout: 20_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('directive')).toHaveText(CONTENT.directives.fitServo);
+
+  // Door: carry the servo to the sealed bulkhead and fit it.
+  await use(page, deck.fixtures.fabricatorTray);
+  await expect(page.getByTestId('carried')).toHaveText('Holding: bulkhead servo');
+  await use(page, deck.fixtures.bulkheadMount);
+  expect((await state(page)).doors.bulkhead).toBe('open');
+  await expect(page.getByTestId('end-card')).toBeVisible();
+  await expect(page.getByTestId('end-card')).toHaveText(CONTENT.directives.complete);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'test-results/bulkhead-open.png' });
+
+  // The finished slice survives a reload, and play carries on.
+  await page.reload();
+  await waitUntilReady(page);
+  expect((await state(page)).doors.bulkhead).toBe('open');
+  await engage(page);
+  await expect(page.getByTestId('directive')).toHaveText(CONTENT.directives.complete);
   expect(problems).toEqual([]);
 });

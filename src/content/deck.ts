@@ -73,14 +73,15 @@ export const DECK: Deck = {
     bulkhead: { cell: { x: 3, z: 8 }, power: 'servo', initial: 'closed' },
   },
   // Terminals, lockers and machines are wall-mounted: `cell` is the wall cell they
-  // sit in and `facing` points out of the wall toward the room.
+  // sit in and `facing` points out of the wall toward the room. They are only ever put
+  // on walls with no room behind them, so nothing can be used through a wall.
   terminals: {
     breakerPanel: { cell: { x: 11, z: 3 }, facing: SOUTH, circuit: null },
     bridgeConsole: { cell: { x: 16, z: 1 }, facing: SOUTH, circuit: 'bridge' },
     smelterTerminal: { cell: { x: 11, z: 14 }, facing: NORTH, circuit: 'smelter' },
-    fabricatorTerminal: { cell: { x: 15, z: 11 }, facing: WEST, circuit: 'fabricator' },
+    fabricatorTerminal: { cell: { x: 13, z: 14 }, facing: NORTH, circuit: 'fabricator' },
     logDroidBay: { cell: { x: 7, z: 2 }, facing: SOUTH, circuit: null },
-    logStores: { cell: { x: 9, z: 11 }, facing: WEST, circuit: null },
+    logStores: { cell: { x: 7, z: 14 }, facing: NORTH, circuit: null },
     logLaunchBay: { cell: { x: 18, z: 14 }, facing: NORTH, circuit: null },
   },
   containers: {
@@ -97,10 +98,10 @@ export const DECK: Deck = {
     camDroidMiner1: { droid: 'miner1' },
   },
   fixtures: {
-    coupling: { x: 13, z: 5 },
+    coupling: { x: 12, z: 3 },
     smelterIntake: { x: 10, z: 14 },
     smelterTray: { x: 12, z: 14 },
-    fabricatorTray: { x: 15, z: 12 },
+    fabricatorTray: { x: 14, z: 14 },
     bulkheadMount: { x: 3, z: 8 },
     feedWall: { x: 16, z: 1 },
   },

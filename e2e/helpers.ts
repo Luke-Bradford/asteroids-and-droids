@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { CIRCUIT_IDS, type CircuitId } from '../src/sim/ids';
 import type { Cell, Command, GameState } from '../src/sim/types';
 
 /** Collects console errors and uncaught exceptions so a test can assert there were none. */
@@ -46,4 +47,26 @@ export async function command(page: Page, cmd: Command): Promise<void> {
 export async function approach(page: Page, cell: Cell): Promise<void> {
   const arrived = await page.evaluate((c) => window.__aad?.approach(c), cell);
   expect(arrived, `approach ${cell.x},${cell.z}`).toBe(true);
+}
+
+/** At the breaker panel, switch on exactly these circuits (others off first, to free supply). */
+export async function power(page: Page, panel: Cell, wanted: CircuitId[]): Promise<void> {
+  await approach(page, panel);
+  const { breakers } = await state(page);
+  for (const id of CIRCUIT_IDS) {
+    if (breakers[id] && !wanted.includes(id))
+      await command(page, { type: 'toggleBreaker', circuit: id });
+  }
+  for (const id of CIRCUIT_IDS) {
+    if (!breakers[id] && wanted.includes(id))
+      await command(page, { type: 'toggleBreaker', circuit: id });
+  }
+}
+
+/** Face a thing and press the interact key, as a player would. */
+export async function use(page: Page, cell: Cell): Promise<void> {
+  await approach(page, cell);
+  // Let a frame pass so the prompt reflects the new position before the key lands.
+  await page.waitForTimeout(80);
+  await page.keyboard.press('KeyE');
 }

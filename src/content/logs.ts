@@ -18,7 +18,7 @@ export const LOGS: Record<LogId, { terminal: TerminalId; title: string; body: st
       'Second reactor coupling blew its fuse again. We are running the deck off one coupling,',
       'which is why you cannot have the smelter, the bay and the lights at the same time.',
       'Spare fuse is in locker A. Spare power cell in locker B. Fit the fuse at the coupling',
-      'in the breaker room, east wall. I keep meaning to. — Ines',
+      'beside the breaker panel. I keep meaning to. — Ines',
     ].join(' '),
   },
   log3: {

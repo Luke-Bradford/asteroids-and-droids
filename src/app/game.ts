@@ -28,6 +28,10 @@ export interface GameOptions {
 export const WALK_SPEED = 2.2;
 /** The longest stretch of time one frame may cover. Stops a stalled tab from lurching. */
 export const MAX_FRAME_SECONDS = 0.1;
+/** How long the cutter must be held on an outcrop to free one unit of ore. */
+export const CUT_SECONDS = 1.5;
+/** How long the closing message stays up when the slice is finished. */
+const END_CARD_MS = 6000;
 /** How often the droid's position is written to the save while walking. */
 const POSITION_SAVE_MS = 2000;
 
@@ -52,6 +56,7 @@ export class Game {
   private lastPositionSaveMs = 0;
   private interaction: Interaction | null = null;
   private frameCount = 0;
+  private cutSeconds = 0;
   /** Extra work done each frame by parts added on top of the core loop. */
   private readonly frameHooks: ((seconds: number, nowMs: number) => void)[] = [];
   private readonly stateHooks: ((next: GameState, previous: GameState) => void)[] = [];
@@ -214,7 +219,13 @@ export class Game {
     this.lastFrameMs = nowMs;
 
     fitToWindow(this.renderer, this.camera);
-    if (this.currentMode === 'walk') this.walk(seconds);
+    if (this.currentMode === 'walk') {
+      this.walk(seconds);
+      this.holdAction(seconds);
+    } else {
+      this.cutSeconds = 0;
+      this.cutProgress = null;
+    }
 
     const advanced = advance(this.current, seconds, this.content);
     if (advanced !== this.current) {
@@ -258,8 +269,28 @@ export class Game {
     if (this.frameCount === 3) window.__aadReady = true;
   }
 
-  /** How far through a held action the player is, for the display. Set by the mining layer. */
+  /** How far through a held action the player is, 0..1, or null when none is under way. */
   cutProgress: number | null = null;
+
+  /**
+   * Held actions, such as cutting: progress builds while the key is held on the target
+   * and the command is sent each time it fills. Letting go just stops; nothing is lost.
+   */
+  private holdAction(seconds: number): void {
+    const found = pickInteraction(this.current, this.content, this.controls.yaw);
+    if (found?.hold !== true || found.command === undefined || !this.controls.interactHeld) {
+      this.cutSeconds = 0;
+      this.cutProgress = null;
+      return;
+    }
+    this.cutSeconds += seconds;
+    if (this.cutSeconds >= CUT_SECONDS) {
+      this.cutSeconds = 0;
+      const result = this.dispatch(found.command);
+      if (!result.ok) this.flash(REJECT_MESSAGES[result.reason]);
+    }
+    this.cutProgress = this.cutSeconds / CUT_SECONDS;
+  }
 
   private walk(seconds: number): void {
     const intent = this.controls.moveIntent();
@@ -336,6 +367,9 @@ export class Game {
     if (next === previous) return;
     this.current = next;
     if (next.activeDroid !== previous.activeDroid) this.faceAs(next);
+    if (currentDirective(next) === 'complete' && currentDirective(previous) !== 'complete') {
+      this.hud.showEndCard(this.content.directives.complete, END_CARD_MS);
+    }
     for (const hook of this.stateHooks) hook(next, previous);
   }
 

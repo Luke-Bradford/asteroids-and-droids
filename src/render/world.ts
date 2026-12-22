@@ -350,14 +350,14 @@ export class World {
     const { palette } = this.look;
     const mid = centre(this.content.deposits[id].cell);
     const seed = mid.x * 3.1 + mid.z * 7.7;
-    const lump = rock(this.materials, 0.95, palette.ore, seed);
-    lump.position.set(mid.x * C, 0.45, mid.z * C);
+    const lump = rock(this.materials, 0.7, palette.ore, seed);
+    lump.position.set(mid.x * C, 0.4, mid.z * C);
     this.scene.add(lump);
     const marker = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.16),
       new THREE.MeshBasicMaterial({ color: palette.accent, fog: false }),
     );
-    marker.position.set(mid.x * C, 2.1, mid.z * C);
+    marker.position.set(mid.x * C, 1.7, mid.z * C);
     marker.visible = false;
     this.scene.add(marker);
     return { lump, marker };
