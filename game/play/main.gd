@@ -80,6 +80,17 @@ func _ready() -> void:
 	menu.resumed.connect(_resume); menu.restarted.connect(_restart); menu.changed.connect(_apply)
 	_bind(); _apply(); _place_player()
 	menu.open(false)
+	if sandbox and OS.has_environment("AAD_STILL"): _still(OS.get_environment("AAD_STILL"))
+
+
+## For checking a finished build: start, restart the reactor, save one picture, and close.
+func _still(path: String) -> void:
+	_resume(); sim.restart_reactor(); me().at = Vector2(0, 21.6); me().facing = 0.0; _place_player()
+	await get_tree().create_timer(6.0).timeout
+	await RenderingServer.frame_post_draw
+	var saved := get_viewport().get_texture().get_image().save_png(path)
+	print("STILL ", error_string(saved), " | ", RenderingServer.get_video_adapter_name(), " | fps ", Engine.get_frames_per_second())
+	get_tree().quit()
 
 
 # --- starting, saving --------------------------------------------------------
