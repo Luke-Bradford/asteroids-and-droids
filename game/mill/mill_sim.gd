@@ -107,11 +107,13 @@ func saw(n: int, at: Vector3, dt: float) -> Array[int]:
 	var k: int = _saw[1]; var x: float = _saw[2]; var p: Dictionary = s.parts[k]; var turn: Quaternion = items[n].turn; var here: Vector3 = items[n].at + turn * (p.at + p.turn * Vector3(x, 0, 0)); var went: bool = p.full; _saw = [-1, 0, 0.0, 0.0]
 	# One hole empties the whole run of pipe, and one short kills the whole lead.
 	if went: for q: Dictionary in s.parts: if q.p == p.p: q.full = false
-	items[n].where = "gone"
-	for m in MillSteel.cut(s, k, x): var i := add("Steel", items[n].at + turn * m.shift); items[i].turn = turn; items[i].steel = m.steel; made.append(i)
+	items[n].where = "gone"; var tore := false
+	for m in MillSteel.cut(s, k, x):
+		var i := add("Steel", items[n].at + turn * m.shift); items[i].turn = turn; items[i].steel = m.steel; made.append(i)
+		for q: Dictionary in m.steel.parts: if m.tore and q.p == "lead": tore = tore or q.full; q.full = false
 	_say("sawn", {"item": n, "made": made, "at": here})
 	if went and p.p == "pipe": _say("burst", {"at": here, "way": turn * (p.turn as Quaternion) * Vector3.RIGHT})
-	if went and p.p == "lead" and working("hall"): on_bang(here)
+	if (tore or went and p.p == "lead") and working("hall"): on_bang(here)
 	return made
 
 
@@ -237,13 +239,14 @@ func uncuttable(n: int) -> String:
 	var kind: String = items[n].kind
 	if kind == "Canister": return "Hydride, under pressure. Not with a torch."
 	if kind == "Husk": return "The ship could learn from that, whole."
+	if kind == "Steel": return ""
 	return "" if kind.begins_with("Junk") or kind.begins_with("Skip") or MillMap.INTO.has(kind) else "That still works."
 
 
 ## The cutter on something lying about. True once it has come apart: into other things, or into
 ## half of what the grinder would have had from it.
 func apart(n: int, dt: float) -> bool:
-	if items[n].where != "world" or uncuttable(n) != "": return false
+	if items[n].where != "world" or uncuttable(n) != "" or items[n].has("steel"): return false
 	torn[n] = torn.get(n, 0.0) + dt; var kind: String = items[n].kind; var what: Array = MillMap.ITEMS[kind]
 	if torn[n] < 0.6 + minf(what[1], 120.0) / 40.0: return false
 	torn.erase(n); items[n].where = "gone"; var got := {}; var made: Array[int] = []

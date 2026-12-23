@@ -6,8 +6,8 @@ const LOCK := 97.4
 const CREW := 108.0
 ## Which way a screen that lies back faces.
 const LEAN := Vector3(0, 0.469, 0.883)
-const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.641), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
-const PANELS: Array[String] = ["balcony", "hall", "blast", "commons"]
+const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.641), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
+const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons"]
 
 var hall := MillHall.new()
 var crew := Commons.new()
@@ -46,7 +46,7 @@ var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
 func build() -> void:
-	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces)
+	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
 	for s: float in [-1.0, 1.0]:
 		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)
@@ -240,7 +240,7 @@ func _write(sim: MillSim) -> void:
 				"grinder", "grinder2": var bay := bays[MillMap.BAYS.find(id)]; text = "%s\n\nWAITING %2d" % [("UNMAKING" if bay.eating >= 0 else "READY") if sim.on[id] else "OFF", bay.waiting.size()]
 				_:
 					text = (MillMap.MACHINES[id].name as String).to_upper() + "\n"; bad = sim.lacks(id) != "" or (id == "blast" and not sim.clear("car2"))
-					text += "NO FUSE" if sim.lacks(id) != "" else ("TRACK BLOCKED" if bad else (("OPEN" if sim.open >= 1.0 else ("OPENING" if sim.on.blast else "SHUT")) if id == "blast" else ("ON" if sim.on[id] else "OFF")))
+					text += "NO FUSE" if sim.lacks(id) != "" else ("TRACK BLOCKED" if bad else (("OPEN" if sim.open >= 1.0 else ("OPENING" if sim.on.blast else "SHUT")) if id == "blast" else (("HOLDS" if sim.jammed else "WINDING") if id == "hoist" and sim.on[id] else ("HOME" if id == "hoist" and sim.raised >= MillSim.WINDS else ("ON" if sim.on[id] else "OFF")))))
 		elif id == "burner" and sim.tripped: text = "BREAKER OPEN\nRESET"; bad = true
 		elif id == "burner" and not sim.on.burner: text = "OFF" if sim.fuel_in(0) >= 0 or sim.fuel_in(1) >= 0 else "NO FUEL"
 		l.text = text; l.modulate = (Color(1.0, 0.62, 0.2) if bad else Color(0.6, 0.92, 1.0)) * 1.5

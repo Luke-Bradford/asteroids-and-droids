@@ -24,6 +24,8 @@ var store_shown := 0.0
 var progress := -1.0
 var title := ""
 var quiet := false
+## The eyes shut, 0 to 1.
+var dark := 0.0
 ## The printer's list while it is open: [{name, why, cost: [[material, need, have]], can}]
 var list: Array[Dictionary] = []
 var picked := 0
@@ -90,6 +92,7 @@ func _key(at: Vector2, name: String, what: String, u: float) -> void:
 func _paint() -> void:
 	if quiet: return
 	var s := canvas.size; var u := k()
+	if dark > 0.0: canvas.draw_rect(Rect2(Vector2.ZERO, s), Color(0.002, 0.004, 0.005, minf(1.0, dark * 1.4)))
 	# The aim: up when it is new or asked for, then out of the way.
 	var fresh := 1.0 - smoothstep(AIM_STAYS, AIM_STAYS + 2.0, _aim_age)
 	if fresh > 0.0: _goal(u, fresh)

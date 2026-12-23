@@ -1,0 +1,126 @@
+extends "res://tests/mill_play.gd"
+## Plays the rescue of H-4 with real keys, more than one way.
+## AAD_SANDBOX=1 PART=climb|cut|hoist|cold|fix godot --path game -s tests/rescue_play.gd
+
+func _initialize() -> void:
+	OS.add_logger(_errors); root.size = Vector2i(960, 540); await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
+	while not g.ready_to_play: await process_frame
+	await frames(20); var part := OS.get_environment("PART"); var t := Time.get_ticks_msec(); g.sim.plug(0, 1, "balcony", 0)
+	if has_method("_" + part): await call("_" + part)
+	else: check(false, "no such part: " + part)
+	check(_errors.count == 0, "no script or shader errors"); check(g.body.position.y > -0.5, "still in the world"); print("RESCUE PLAYED %s, %d failed, in %d s" % [part, _failed, (Time.get_ticks_msec() - t) / 1000.0]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left behind"); OS.remove_logger(_errors); quit(_failed)
+
+
+func small(at: Vector3) -> void: g.sim.flags.climber = true; g.sim.shape = "climber"; await put(at); g._be("climber"); await frames(20)
+func where() -> String: return "at %s up %s" % [g.body.position.snapped(Vector3.ONE * 0.1), g.climb.frame.y.snapped(Vector3.ONE * 0.1)]
+
+
+## Hold forward until something is so.
+func ahead(what: Callable, seconds: float) -> bool:
+	key(KEY_W, true); var t := g.sim.time; var said := t; var ok := false
+	while g.sim.time - t < seconds:
+		if what.call(): ok = true; break
+		if g.sim.time - said > 1.0: said = g.sim.time; print("    ", where(), " grips ", g.climb.grips)
+		await process_frame
+	key(KEY_W, false); await frames(4); return ok
+
+
+## Six feet: up a wall, along under the walkway, over an edge, and off again.
+func _climb() -> void:
+	await small(Vector3(-13.6, 0.05, 45.0)); await idle(0.6); check(g.climb.grips and g.climb.frame.y.y > 0.95, "on the floor: " + where()); check(g.camera.position.y < 0.8, "low down: %.2f" % g.camera.position.y); _still("floor")
+	g.yaw = PI / 2; g.pitch = 0.0; check(await ahead(func() -> bool: return g.body.position.y > 3.5, 9.0), "up the wall: " + where()); check(g.climb.frame.y.x > 0.6, "standing out from it: " + where()); await idle(0.4); _still("wall")
+	var here := g.body.position; await idle(1.5); check(g.body.position.distance_to(here) < 0.08, "and it stays put: %.2f" % g.body.position.distance_to(here))
+	check(await ahead(func() -> bool: return g.body.position.y > 7.0, 6.0), "to the walkway: " + where()); check(await ahead(func() -> bool: return g.climb.frame.y.y < -0.6 or g.body.position.y > 8.4, 6.0), "out along its underside, or up past it: " + where()); _still("under")
+	await tap(KEY_SPACE); check(await until(func() -> bool: return g.climb.grips and g.body.position.y < 2.5, 5.0) , "let go, and land: " + where()); await idle(0.7); check(g.climb.frame.y.y > 0.8, "right way up: " + where())
+	# Up the fallen girder, and round it.
+	await put(Vector3(-9.0, 0.05, 54.5)); await idle(0.5); var wreck: MillLength = g.things[g.sim.wreck()]; g.yaw = PI / 2; check(await ahead(func() -> bool: return g.stands_on() == wreck, 4.0), "on to the girder: " + where()); check(await ahead(func() -> bool: return g.body.position.y > 4.0, 6.0), "and up it: " + where()); _still("girder"); check(wreck.worst > 0.0, "it feels the weight: %.2f" % wreck.worst)
+
+
+## Burn through whatever steel is at a place. True if something came apart.
+func burn(at: Vector3, stand: Vector3) -> bool:
+	if stand != Vector3.INF: await put(stand)
+	await face(at); var p := g.camera.position; var q := PhysicsRayQueryParameters3D.create(p, at + (at - p) * 0.2, 2); q.exclude = [g.body.get_rid()]; var h := root.get_world_3d().direct_space_state.intersect_ray(q); var on: MillLength = h.get("collider") as MillLength
+	if on == null: print("  no steel at ", at, " from ", p, ": ", h.get("collider")); return false
+	var id := on.id; key(KEY_Q, true); var ok := await until(func() -> bool: return g.sim.items[id].where == "gone", 4.0); key(KEY_Q, false); await frames(3); return ok
+
+
+func tally(when: String) -> void:
+	print("  ", when, ":"); for t in g.yard.lengths(): if t.pinned() or t.global_position.distance_to(MillMap.H4_AT) < 4.0: print("    %d %s %.0f kg, %d pins, %s, worst %.2f, at %s" % [t.id, g.sim.called(t.id), t.mass, t.steel.pins.size(), "held" if t.held else "loose", t.worst, t.global_position.snapped(Vector3.ONE * 0.1)])
+	print("    on H-4: ", g.yard.weighs_on_hauler().map(func(t: MillItem) -> String: return "%d" % t.id))
+
+
+## Where on the girder it is at some x, on its near face.
+func on_girder(x: float) -> Vector3: var a := Vector3(-17.0, 7.1, 55.4); var b := Vector3(-10.05, 0.32, 54.5); return a.lerp(b, (x - a.x) / (b.x - a.x))
+
+
+## With the torch alone, on two feet: cut it down and drag it clear.
+func _cut() -> void:
+	check(g.yard.weighs_on_hauler().size() == 1 and not g.sim.flags.has("hauler"), "H-4 is under it"); tally("whole")
+	check(await burn(on_girder(-10.25), Vector3(-9.0, 0.05, 53.4)), "through the girder's foot"); await idle(2.5); tally("foot cut"); _still("foot")
+	check(await burn(on_girder(-13.1), Vector3(-13.4, 0.05, 53.0)), "and above H-4"); await idle(3.0); tally("top cut"); _still("top"); g._be("walker")
+	# Now whatever lies on it goes, a piece at a time: cut what is too much, drag what is not.
+	for go in 14:
+		if g.sim.flags.has("hauler"): break
+		var over := g.yard.weighs_on_hauler(); if over.is_empty(): await idle(1.2); continue
+		var t: MillLength = over[0]; var best := Vector3.INF; var from := Vector3.INF
+		if not t.pinned() and t.mass < 260.0:
+			var grip := t.global_position; var least := INF
+			for p: Dictionary in t.steel.parts: for e in 5: var q: Vector3 = t.to_global(p.at + p.turn * Vector3(p.l * (e * 0.24 - 0.48), 0, 0)); var d := absf(q.y - 1.1) + absf(q.x + 9.6) * 0.5; if d < least: least = d; grip = q
+			var side := -1.0 if grip.x < -11.4 else 1.0; await put(Vector3(-11.4 + side * 2.1, 0.05, clampf(grip.z, 52.0, 56.6))); await face(grip); await frames(4)
+			if g.look.get("item", -1) == t.id: await click(); key(KEY_S, true); await idle(3.0); key(KEY_S, false); if g.carrying >= 0: await click()
+			await idle(0.6); tally("dragged %d" % t.id); continue
+		for p: Dictionary in t.steel.parts:
+			for e in 7:
+				var q: Vector3 = t.to_global(p.at + p.turn * Vector3(p.l * (e * 0.15 - 0.45), 0, 0)); if q.y > 3.4 or q.y < 0.3 or Vector2(q.x + 11.4, q.z - 54.0).length() > 2.6: continue
+				if best == Vector3.INF or absf(q.x + 11.4) > absf(best.x + 11.4): best = q
+		if best == Vector3.INF: break
+		var way := Vector3(best.x + 11.4, 0, best.z - 54.0).normalized(); from = best + (way if way.length() > 0.5 else Vector3.RIGHT) * 1.3; from.y = 0.05; await burn(best, from); await idle(1.6); tally("cut again")
+	check(await until(func() -> bool: return g.sim.flags.has("hauler"), 2.0), "H-4 is free"); check(g.hauler.awake, "and up"); await idle(4.0); _still("free")
+
+
+func _power() -> void: give("burner", "Canister"); give("burner", "Canister"); g.sim.lever("burner"); join("burner", "hoist"); join("burner", "printer")
+
+
+## With the hoist: free one end, and let the ship lift the rest.
+func _hoist() -> void:
+	_power(); await put(MillMap.place("hoist", Vector3(0.1, 0.05, 1.5))); await face(MillMap.place("hoist", Vector3(0.1, 1.2, 0.25))); check(g.look.get("machine", "") == "hoist", "the hoist's panel"); await tap(KEY_E); check(g.sim.on.hoist, "it pulls"); _still("panel"); check(await until(func() -> bool: return not g.sim.on.hoist, 7.0), "and slips, for the other end is held")
+	check(await burn(on_girder(-10.25), Vector3(-9.0, 0.05, 53.4)), "through the foot"); check(await burn(on_girder(-13.1), Vector3(-13.4, 0.05, 53.0)), "and the high side"); await idle(0.5); tally("before")
+	var on: MillLength = null
+	for t in g.yard.lengths(): if t.on_winch(): on = t
+	# What still pins the beam: its stay, and the prop if it kept it.
+	for go in 5:
+		if not on.held or not (on.steel.pins as Array).any(func(p: Dictionary) -> bool: return p.to == "hull"): break
+		var at := Vector3.INF
+		for p: Dictionary in on.steel.pins: if p.to == "hull" and on.to_global(p.at).y < 1.0: at = on.to_global(p.at)
+		if at == Vector3.INF: break
+		var foot := MillSteel.nearest(on.steel, on.to_local(at)); var part: Dictionary = on.steel.parts[foot[0]]; var spot: Vector3 = on.to_global(part.at + part.turn * Vector3(foot[1] - signf(foot[1]) * 0.45, 0, 0)); await burn(spot, Vector3(spot.x + 1.1, 0.05, spot.z + 0.9)); await idle(0.6)
+		for t in g.yard.lengths(): if t.on_winch(): on = t
+	tally("legs gone"); var high := on.global_position.y; await put(MillMap.place("hoist", Vector3(0.1, 0.05, 1.5))); await face(MillMap.place("hoist", Vector3(0.1, 1.2, 0.25))); await tap(KEY_E); check(g.sim.on.hoist, "the hoist again"); await idle(6.0); _still("up"); await idle(5.0)
+	for t in g.yard.lengths(): if t.on_winch(): on = t
+	check(on not in g.yard.weighs_on_hauler() and on.global_position.y > high and not on.steel.pins.any(func(p: Dictionary) -> bool: return p.to == "hull"), "it hangs from the chain, off H-4: %.1f from %.1f" % [on.global_position.y, high]); tally("raised"); print("  raised ", g.sim.raised, " flags ", g.sim.flags.keys())
+
+
+## With the ship's own cold: burst the pipe on the wreck and what it blows on goes brittle.
+func _cold() -> void:
+	_power(); give("hall", "PartFuse"); join("printer", "hall"); g.sim.lever("hall"); await idle(0.5); var w: MillLength = g.things[g.sim.wreck()]; var was := w.worst
+	await small(Vector3(-13.6, 0.05, 50.0)); await put(on_girder(-15.0) + Vector3(0, 0.35, 0)); await until(func() -> bool: return g.climb.grips, 2.0); await idle(0.5); print("  ", where())
+	var tore := on_girder(-15.7) + Vector3(0.1, 0.1, -0.2); await aim_at(tore + Vector3(0, 0, -0.55)); _still("pipe"); var id := g.sim.wreck(); key(KEY_Q, true); var ok := await until(func() -> bool: return g.sim.items[id].where == "gone", 5.0); key(KEY_Q, false); check(ok, "through the pipe from up on the girder"); await frames(8); _still("burst"); check(not g.yard._jets.is_empty(), "it blows"); await idle(2.0); var cold := 0.0; var worst := 0.0
+	for t in g.yard.lengths(): worst = maxf(worst, t.worst); for p: Dictionary in t.steel.parts: if p.p == "girder": cold = maxf(cold, p.cold)
+	check(cold > 0.9, "the girder is white with it: %.2f" % cold); print("  worst was %.2f, is %.2f" % [was, worst]); _still("frost"); await idle(6.0); check(g.yard._jets.is_empty() or g.yard._jets[0].left < 0.0, "and runs dry")
+
+
+## Look at a place from whichever way up.
+func aim_at(p: Vector3) -> void:
+	for k in 3: var d := g.climb.frame.inverse() * (p - g.camera.position); g.yaw = atan2(-d.x, -d.z); g.pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.4, 1.4); await frames(8)
+
+
+## Building: a loose length fixed to the deck, another to it, and what it bears.
+func _fix() -> void:
+	await put(Vector3(-9.0, 0.05, 47.0)); var id := -1
+	for t in g.yard.lengths(): if not t.pinned() and t.mass < 30.0 and (id < 0 or t.mass > g.things[id].mass): id = t.id
+	var t: MillLength = g.things[id]; await put(t.global_position + Vector3(1.4, 0.05 - t.global_position.y, 0.4)); await face(t.global_position); await click(); check(g.carrying == id, "a strut in hand: %.0f kg" % t.mass); g.pitch = -0.75; await idle(1.2); check(not g.yard.touching.is_empty(), "it is up against the deck"); print("  keys ", g.hud.keys); check(["E", "Fix"] in g.hud.keys, "one word for it"); await tap(KEY_E); await idle(0.4)
+	check(g.carrying < 0 and g.things[id].held and g.things[id].pinned(), "fixed: %d pins" % g.things[id].steel.pins.size()); _still("fixed"); check(g.sim.take(id) == "It is fixed.", "and not to be picked up")
+	var two := g.sim.add_steel(MillSteel.whole([MillSteel.part("beam", 1.6)]), g.body.position + Vector3(0, 0.4, 1.2)); g._embody(two); await idle(0.5); await face(g.things[two].global_position); await click(); check(g.carrying == two, "a second one"); await put(Vector3(g.things[id].global_position.x + 0.9, 0.05, g.things[id].global_position.z + 0.5)); await face(g.things[id].global_position); await idle(1.4); var on: Variant = g.yard.touching.any(func(f: Array) -> bool: return f[2] == id); print("  touching ", g.yard.touching); if not on: key(KEY_W, true); await idle(0.8); key(KEY_W, false); await idle(0.4)
+	await tap(KEY_E); await idle(0.4); check(g.sim.items[two].where == "gone" or g.things[two].pinned(), "it holds to something"); tally("built"); _still("built")
+	# And a load put on a thin arm of it tells.
+	var arm := MillSteel.between("tube", Vector3(0, 1.0, 0), Vector3(3.2, 1.0, 0)); var s := MillSteel.whole([arm], [], MillSteel.weld(Vector3(0, 1.0, 0), Vector3.RIGHT)); var three := g.sim.add_steel(s, Vector3(-9.6, 0, 46.0)); g._embody(three); var t3: MillLength = g.things[three]; check(t3.held, "an arm stands out"); await put(Vector3(-7.6, 1.2, 46.0)); check(await until(func() -> bool: return not g.things[three].held, 6.0), "until somebody stands on the end of it"); await idle(1.0); _still("gave")

@@ -385,11 +385,20 @@ func _fold(m: MeshInstance3D, collar: Transform3D) -> void:
 	m.transform = Transform3D(aimed, hinge)
 
 
+var _torch: Node3D
+
+
+## The arms put away, and the torch somewhere else: another body has its own.
+func bare(away: bool, torch: Node3D) -> void: _all.visible = not away; _torch = torch
+## The cutter gone from the right wrist, or back.
+func lose(gone: bool) -> void: (_arms[1].parts.cutter as Node3D).visible = not gone
+
+
 func _cutter(dt: float) -> void:
 	for n in _parts_of(dt): var h := dt / _parts_of(dt); _outing += (((1.0 if _cutting else 0.0) - _out) * 480.0 - _outing * 27.0) * h; _out = clampf(_out + _outing * h, -0.04, 1.08)
 	var on := _cutting and _out > 0.8; beam.visible = on; flash.visible = on; sparks.emitting = on
 	if not on: return
-	var from := _all.global_transform * ((_arms[1].parts.cutter as MeshInstance3D).transform * Vector3(0, -0.006, -0.130)); var way := _bite - from
+	var from := _all.global_transform * ((_arms[1].parts.cutter as MeshInstance3D).transform * Vector3(0, -0.006, -0.130)) if _torch == null else _torch.global_transform * Vector3(0, -0.01, -0.08); var way := _bite - from
 	if way.length() < 0.01: return
 	beam.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), from + way * 0.5); sparks.global_position = _bite; flash.global_position = _bite - way.normalized() * 0.15; flash.light_energy = randf_range(1.5, 4.5)
 

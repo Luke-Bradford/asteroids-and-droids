@@ -136,7 +136,7 @@ func show_as(sim: MillSim, things: Dictionary, dt: float) -> void:
 	_pushed = Vector3(where.x, where.y, lerpf(_pushed.z, push, minf(1.0, dt * (9.0 if push > _pushed.z else 2.5)))); _veil.set_shader_parameter("through", _pushed); _veil.set_shader_parameter("power", lerpf(float(_veil.get_shader_parameter("power")) if _veil.get_shader_parameter("power") != null else 0.0, 1.0 if on else (0.3 if live else 0.0), minf(1.0, dt * 3.0)))
 	for s in _skins: s.set_shader_parameter("gone", gone)
 	for e: Array in _bare: if is_instance_valid(e[0]) and gone > 0.3: (e[0] as MeshInstance3D).set_surface_override_material(e[1], _nothing())
-	var got: Dictionary = MillMap.ITEMS[(things[eating] as MillItem).kind][3] if busy else {}
+	var got: Dictionary = sim.gets(eating) if busy else {}
 	for k in 4: _streams[k].emitting = gone > 0.02 and gone < 0.97 and got.has(MillMap.MATERIALS[k])
 	_aim(things, busy and gone > 0.0 and gone < 0.98)
 

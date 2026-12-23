@@ -1,0 +1,131 @@
+class_name MillLength
+extends MillItem
+## Steel as a thing in the hall: as long as it is, held where it is pinned, and coming down when it is not.
+
+## Seconds a pin is asked for more than it has before it lets go: time to hear it, and to step back.
+const NOTICE := 1.3
+const HOT := 7.0
+
+var steel: Dictionary
+## Whether its pins hold it dead still, and how near the hardest worked one is to its limit.
+var held := false
+var worst := 0.0
+var _hardest := -1
+var _over := 0.0
+var _creak := 0.0
+var _joints: Array[Node] = []
+var _anchor: AnimatableBody3D
+var _anchored := 0.0
+var _hot: Array = []
+var _chains: Array = []
+var _skins: Array[ShaderMaterial] = []
+
+
+func setup(_hall: MillHall, n: int, what: Dictionary) -> void:
+	id = n; kind = what.kind; steel = what.steel; model = MeshInstance3D.new(); model.mesh = SteelMesh.build(steel); model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(model)
+	for k in model.mesh.get_surface_count(): model.set_surface_override_material(k, Hall.paint(model.mesh.surface_get_material(k).resource_name, true, 0.55))
+	for p: Dictionary in steel.parts:
+		var c := CollisionShape3D.new(); var h := MillSteel.half(p) * 2.0; c.transform = Transform3D(Basis(p.turn as Quaternion), p.at)
+		if p.p in ["girder", "beam"]: var b := BoxShape3D.new(); b.size = h; c.shape = b
+		else: var r := CylinderShape3D.new(); r.radius = h.y * 0.5; r.height = p.l; c.shape = r; c.transform.basis *= Basis(Vector3.BACK, PI / 2)
+		add_child(c)
+		if p.p == "chain": var m := MultiMeshInstance3D.new(); m.multimesh = SteelMesh.chain(p); m.material_override = Hall.paint("iron", true, 0.4); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m); _chains.append([m, p])
+	size = 0.0
+	for p: Dictionary in steel.parts: size = maxf(size, (p.at as Vector3).length() + p.l * 0.5)
+	mass = maxf(0.5, MillSteel.weigh(steel)); collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 4; continuous_cd = size < 0.25; linear_damp = 0.12; angular_damp = 0.7
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3.ZERO; var g := PhysicsMaterial.new(); g.friction = 0.8; g.bounce = 0.04; physics_material_override = g
+	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched)
+
+
+func _exit_tree() -> void: _unpin()
+func pinned() -> bool: return not (steel.pins as Array).is_empty()
+
+
+## Hang it as its pins say: dead still if they hold it every way, swinging if they do not, loose if there are none.
+func hang(raised: float) -> void:
+	_unpin(); var hull := _fixed(); held = MillSteel.loads(hull, global_basis).held; freeze = held
+	if held: linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; _judge([]); return
+	sleeping = false; _judge([])
+	for p: Dictionary in steel.pins:
+		var j := PinJoint3D.new(); get_parent().add_child(j); j.global_position = to_global(p.at)
+		if p.to == "winch":
+			_anchor = AnimatableBody3D.new(); _anchor.sync_to_physics = false; _anchor.collision_layer = 0; _anchor.collision_mask = 0; get_parent().add_child(_anchor); _anchor.global_position = j.global_position; _anchored = raised; _joints.append(_anchor); j.node_a = j.get_path_to(_anchor); j.node_b = j.get_path_to(self)
+		else: j.node_a = j.get_path_to(self)
+		_joints.append(j)
+
+
+## Only what is fixed to the ship. A chain that hangs from the hoist holds nothing still.
+func _fixed() -> Dictionary: return MillSteel.whole(steel.parts, steel.joins, (steel.pins as Array).filter(func(p: Dictionary) -> bool: return p.to == "hull"))
+func on_winch() -> bool: return (steel.pins as Array).any(func(p: Dictionary) -> bool: return p.to == "winch")
+
+
+func _unpin() -> void:
+	for j in _joints: if is_instance_valid(j): j.queue_free()
+	_joints.clear(); _anchor = null
+
+
+func _judge(extra: Array) -> void:
+	var l := MillSteel.loads(steel, global_basis, extra); worst = 0.0; _hardest = -1
+	for k: int in (steel.pins as Array).size(): var f: float = l.each[k] / MillSteel.bears(steel, steel.pins[k]); if f > worst: worst = f; _hardest = k
+
+
+## What stands on it is [place in its own space, kilograms]. A pin that has had more than it can bear for
+## long enough is told: its number, or -1. `heard` gets the sounds of it on the way there.
+func bear(extra: Array, raised: float, dt: float, heard: Array) -> int:
+	if _anchor != null: _anchor.position.y += raised - _anchored; if raised != _anchored: sleeping = false
+	_anchored = raised
+	if not pinned(): return -1
+	if held: _judge(extra)
+	else:
+		# Swinging, a hard stop pulls more than hanging does.
+		var hangs := mass * MillSteel.G; for e: Array in extra: hangs += e[1] * MillSteel.G
+		var per := hangs * (1.0 + linear_velocity.length() * 0.5) / (steel.pins as Array).size(); worst = 0.0
+		for k: int in (steel.pins as Array).size(): var f := per / MillSteel.bears(steel, steel.pins[k]); if f > worst: worst = f; _hardest = k
+		# Wound in against something that will not follow, whatever holds it down is what gives.
+		if _anchor != null:
+			for k: int in (steel.pins as Array).size():
+				if steel.pins[k].to != "winch": continue
+				var pulled := to_global(steel.pins[k].at).distance_to(_anchor.global_position); if pulled < 0.12: continue
+				for j: int in (steel.pins as Array).size(): if steel.pins[j].to == "hull": worst = maxf(worst, 1.0 + pulled * 4.0); _hardest = j
+	_creak -= dt
+	if worst > 0.72 and _creak <= 0.0: _creak = randf_range(0.5, 1.1) if worst > 1.0 else randf_range(2.5, 6.0); heard.append(["groan%d" % randi_range(1, 4), to_global(steel.pins[_hardest].at), clampf(worst * 0.55, 0.3, 1.0), randf_range(1.1, 1.5), 16.0])
+	_over = _over + dt if worst > 1.0 else 0.0
+	if _over < NOTICE / clampf(worst, 1.0, 4.0): return -1
+	_over = 0.0; return _hardest
+
+
+## The ends nearest a cut glow for a while.
+func glow(at: Vector3) -> void:
+	var near := to_local(at)
+	for p: Dictionary in steel.parts:
+		if p.p == "chain": continue
+		for e in 2:
+			var end: Vector3 = p.at + p.turn * Vector3(p.l * (e - 0.5), 0, 0); if end.distance_to(near) > 0.12: continue
+			var m := MeshInstance3D.new(); m.mesh = SteelMesh.face(p, e == 1); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var heat := heat_skin(); m.material_override = heat; add_child(m); _hot.append([m, heat, HOT])
+
+
+static func heat_skin() -> StandardMaterial3D:
+	var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.albedo_color = Color(0, 0, 0); return s
+static func heat_colour(t: float) -> Color: return Color(3.2 * t, 1.15 * t * t, 0.35 * t * t * t * t) * (0.4 + t)
+
+
+## Each drawn frame: hot ends cool, cold steel is white with frost, and a chain wound in is no longer there.
+func show_as(winch: Vector3, dt: float) -> void:
+	for h: Array in _hot: h[2] -= dt; (h[1] as StandardMaterial3D).albedo_color = heat_colour(clampf(h[2] / HOT, 0.0, 1.0)); if h[2] <= 0.0: (h[0] as Node).queue_free()
+	_hot = _hot.filter(func(h: Array) -> bool: return h[2] > 0.0)
+	for c: Array in _chains:
+		var m: MultiMesh = (c[0] as MultiMeshInstance3D).multimesh; var p: Dictionary = c[1]
+		if _anchor == null: continue
+		var top := to_global(p.at + p.turn * Vector3(p.l * 0.5, 0, 0)); m.visible_instance_count = clampi(m.instance_count - int(maxf(0.0, top.y - winch.y) / (SteelMesh.LINK - 0.002)), 1, m.instance_count)
+	var cold := 0.0; for p: Dictionary in steel.parts: cold = maxf(cold, p.cold)
+	_frost(cold)
+
+
+var _frosted := 0.0
+func _frost(cold: float) -> void:
+	if absf(cold - _frosted) < 0.02 and not (cold == 0.0 and _frosted > 0.0): return
+	_frosted = cold
+	for k in model.mesh.get_surface_count():
+		if cold == 0.0: model.set_surface_override_material(k, Hall.paint(model.mesh.surface_get_material(k).resource_name, true, 0.55)); continue
+		var m := model.get_surface_override_material(k) as ShaderMaterial; if m == Hall.paint(model.mesh.surface_get_material(k).resource_name, true, 0.55): m = m.duplicate(); model.set_surface_override_material(k, m)
+		m.set_shader_parameter("frost", cold)

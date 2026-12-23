@@ -15,6 +15,7 @@ uniform float chips = 0.35;    // below -0.5: not paint at all, never chips or r
 uniform float worn = 0.0;
 uniform float dirt = 0.6;
 uniform float filth = 0.0;     // ore dust: thick on ledges, caked round the foot of things
+uniform float frost = 0.0;     // sprayed with coolant: white in patches, most of it at edges
 uniform bool in_world = true;
 #ifdef STRIP
 // Taken apart: how much of it has gone. Whole parts loosen one after another, eaten from their edges, hot where they part.
@@ -84,6 +85,7 @@ void fragment() {
 	float foot = in_world ? smoothstep(2.2, 0.0, pos.y + (fine - 0.5) * 1.2) * step(-0.4, pos.y) : 0.25;
 	float cake = clamp(foot * 0.55 * upright + shut * 0.7 + streak * 0.35, 0.0, 1.0) * filth; col = mix(col, col * vec3(0.34, 0.27, 0.22) + vec3(0.016, 0.010, 0.006), cake * 0.85); r = mix(r, 0.93, cake * 0.7); m *= 1.0 - cake * 0.8;
 	float lay = ledge * clamp(0.10 + smoothstep(0.15, 0.95, broad) * 0.55 + shut * 0.9 + (grit - 0.5) * 0.25 - lum * 0.35, 0.0, 1.0) * filth; col = mix(col, vec3(0.17, 0.125, 0.095) * (0.85 + grit * 0.3), lay * 0.85); r = mix(r, 1.0, lay); m *= 1.0 - lay; bent = normalize(mix(bent, n + (vec3(fine, broad, lum) - 0.5) * 0.3, lay * 0.8));
+	if (frost > 0.0) { float ice = smoothstep(1.05 - frost, 1.35 - frost, fine * 0.55 + grit * 0.35 + rim * 0.25 + broad * 0.15); col = mix(col, vec3(0.74, 0.82, 0.88), ice * 0.85); r = mix(r, 0.55 + grit * 0.3, ice); m *= 1.0 - ice; }
 	NORMAL = normalize((VIEW_MATRIX * (in_world ? vec4(bent, 0.0) : MODEL_MATRIX * vec4(bent, 0.0))).xyz);
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.08, 1.0); METALLIC = m; AO = a.r * mix(0.25, 1.0, open); AO_LIGHT_AFFECT = 0.35;
 }

@@ -144,3 +144,11 @@ func test_shapes() -> void:
 	var h := g.add("Husk", Vector3.ZERO); g.on.grinder = true; var c := g.add("Canister", Vector3.ZERO); g.fit("burner", c); g.lever("burner"); var line := g.new_cable("power", 15.0); g.plug(line, 0, "burner", 0); g.plug(line, 1, "grinder", 0); g.step(0.1); check(g.grind(h), "the dead one goes into the ship"); check("climber" in g.shapes(), "which knows its shape now")
 	var on := g.new_cable("power", 15.0); g.plug(on, 0, "grinder", 1); g.plug(on, 1, "printer", 0); check(g.become("climber") == "" and g.shape == "climber", "and gives it to you"); check(g.lifts() < MillMap.LIFTS, "it lifts less"); check(g.become("walker") == "" and g.lifts() == MillMap.LIFTS, "and back again")
 	g.become("climber"); var b := MillSim.new_game(); check(b.restore(JSON.parse_string(JSON.stringify(g.save()))) and b.shape == "climber" and "climber" in b.shapes(), "remembered")
+
+
+func test_a_lead_tears() -> void:
+	# A lead laid along a girder does not hold it up: it tears.
+	var g := MillSteel.whole([MillSteel.part("girder", 4.0), MillSteel.part("lead", 4.0, Vector3(0, 0.3, 0), Quaternion.IDENTITY, true)], [[0, 1, Vector3(-1.5, 0.25, 0)], [0, 1, Vector3(1.5, 0.25, 0)]])
+	var halves := MillSteel.cut(g, 0, 0.0); check(halves.size() == 2, "a lead across a cut does not hold the halves together: %d" % halves.size()); check(halves.any(func(h: Dictionary) -> bool: return h.get("tore", false)), "it tears, and says so")
+	check(halves.map(func(h: Dictionary) -> int: return h.steel.parts.size()).reduce(func(a: int, b: int) -> int: return a + b) == 3, "and goes with one of them")
+	var kept := MillSteel.cut(MillSteel.whole([MillSteel.part("girder", 4.0), MillSteel.part("lead", 4.0, Vector3(0, 0.3, 0))], [[0, 1, Vector3(-1.5, 0.25, 0)]]), 0, 0.0); check(not kept.any(func(h: Dictionary) -> bool: return h.get("tore", false)), "one that crosses nothing is left alone")

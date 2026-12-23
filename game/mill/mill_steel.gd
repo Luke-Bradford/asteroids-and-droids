@@ -103,6 +103,27 @@ static func cut(s: Dictionary, k: int, x: float) -> Array[Dictionary]:
 
 ## Sort parts into bodies by what is still joined.
 static func _apart(parts: Array, joins: Array, pins: Array) -> Array[Dictionary]:
+	# A lead holds itself up and nothing else: of the things it runs between it stays with the first, and is torn from the rest.
+	var body := _bodies(parts, joins.filter(func(j: Array) -> bool: return parts[j[0]].p != "lead" and parts[j[1]].p != "lead")); var goes := {}; var strands := _bodies(parts, joins.filter(func(j: Array) -> bool: return parts[j[0]].p == "lead" and parts[j[1]].p == "lead")); var tore := {}; var left: Array = []
+	for j: Array in joins:
+		if (parts[j[0]].p == "lead") == (parts[j[1]].p == "lead"): left.append(j); continue
+		var lead: int = j[0] if parts[j[0]].p == "lead" else j[1]; var other: int = j[1] if lead == j[0] else j[0]; var strand := strands[lead]
+		if not goes.has(strand): goes[strand] = body[other]
+		if goes[strand] == body[other]: left.append(j)
+		else: tore[strand] = true
+	joins = left; body = _bodies(parts, joins); var count: int = 0 if body.is_empty() else (body.max() as int) + 1
+	var out: Array[Dictionary] = []
+	for b in count:
+		var index := {}; var s := whole([])
+		for k in parts.size(): if body[k] == b: index[k] = s.parts.size(); s.parts.append(parts[k])
+		for j: Array in joins: if index.has(j[0]): s.joins.append([index[j[0]], index[j[1]], j[2]])
+		for p: Dictionary in pins: if index.has(p.on): var q := p.duplicate(); q.erase("on"); s.pins.append(q)
+		out.append({"steel": s, "shift": centre(s), "tore": range(parts.size()).any(func(k: int) -> bool: return body[k] == b and parts[k].p == "lead" and tore.has(strands[k]))})
+	return out
+
+
+## Which body each part is in, going by the joins given.
+static func _bodies(parts: Array, joins: Array) -> Array[int]:
 	var body: Array[int] = []; body.resize(parts.size()); body.fill(-1); var count := 0
 	for k in parts.size():
 		if body[k] >= 0: continue
@@ -115,14 +136,7 @@ static func _apart(parts: Array, joins: Array, pins: Array) -> Array[Dictionary]
 				if j[0] == i: todo.append(j[1])
 				elif j[1] == i: todo.append(j[0])
 		count += 1
-	var out: Array[Dictionary] = []
-	for b in count:
-		var index := {}; var s := whole([])
-		for k in parts.size(): if body[k] == b: index[k] = s.parts.size(); s.parts.append(parts[k])
-		for j: Array in joins: if index.has(j[0]): s.joins.append([index[j[0]], index[j[1]], j[2]])
-		for p: Dictionary in pins: if index.has(p.on): var q := p.duplicate(); q.erase("on"); s.pins.append(q)
-		out.append({"steel": s, "shift": centre(s)})
-	return out
+	return body
 
 
 ## Move everything so that the middle is at nought. How far it was.

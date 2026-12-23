@@ -22,6 +22,8 @@ gdscript/warnings/untyped_declaration=1
 
 [physics]
 
+3d/physics_engine="Jolt Physics"
+
 ; The eye is drawn between one tick and the next. Godot's own jitter fix bends the clock that needs.
 common/physics_jitter_fix=0.0
 
