@@ -8,6 +8,10 @@ signal changed
 
 const CONTROLS := "WALKING   W A S D move    Shift hurry    Mouse look    E use    Tab wireless link\nSEATED    A D or 1-5 choose a station    Click to work it    Wheel lean    F stand\nNO MOUSE LOOK?   Hold the right button and drag, or use the arrow keys"
 var settings: Settings
+var controls := CONTROLS
+var subtitle := "Demo"
+## Another scene that can be opened from here: {label, scene}.
+var other := {}
 var _panel := PanelContainer.new()
 var _box := VBoxContainer.new()
 var _started := false
@@ -32,14 +36,15 @@ func close() -> void: visible = false
 
 func _fill() -> void:
 	for c in _box.get_children(): _box.remove_child(c); c.queue_free()
-	_label("ASTEROIDS AND DROIDS", 34, true); _label("Demo", 17)
+	_label("ASTEROIDS AND DROIDS", 34, true); _label(subtitle, 17)
 	_button("Resume" if _started else "Wake up", func() -> void: resumed.emit(), 24)
-	_label(CONTROLS, 15)
+	_label(controls, 15)
 	_choice("Graphics", Settings.QUALITY, settings.quality, func(k: int) -> void: settings.quality = k; settings.quality_chosen = true)
 	_choice("Window", ["Windowed", "Full screen"], int(settings.fullscreen), func(k: int) -> void: settings.fullscreen = k == 1)
 	_choice("Mouse speed", ["Slow", "Normal", "Fast"], 0 if settings.sensitivity < 0.8 else (2 if settings.sensitivity > 1.3 else 1), func(k: int) -> void: settings.sensitivity = [0.5, 1.0, 1.8][k])
 	_choice("Camera damage", ["Light", "Medium", "Full"], roundi(settings.damage * 2.0), func(k: int) -> void: settings.damage = k / 2.0)
 	_choice("Sound", ["Off", "Half", "Full"], roundi(settings.volume * 2.0 / 0.8), func(k: int) -> void: settings.volume = [0.0, 0.35, 0.8][k])
+	if not other.is_empty(): _button(other.label, func() -> void: get_tree().change_scene_to_file(other.scene), 17)
 	_button("Start again from the beginning" if not _sure else "Press again to lose this game and start over", func() -> void:
 		if _sure: restarted.emit()
 		else: _sure = true; _fill(), 17)

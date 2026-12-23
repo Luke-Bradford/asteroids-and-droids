@@ -8,6 +8,7 @@ var scan := 0.1
 var loss := 0.0
 var glitch := 0.0
 var calm := 0.0
+var lamp_reach := 0.0
 var _scan_mat := ShaderMaterial.new()
 var _cam_mat := ShaderMaterial.new()
 var _quad := MeshInstance3D.new()
@@ -37,6 +38,7 @@ func set_state(new_wear: float, new_scan: float, new_loss: float) -> void:
 func _push() -> void:
 	_scan_mat.set_shader_parameter("amount", scan)
 	_scan_mat.set_shader_parameter("camera_loss", loss)
+	_scan_mat.set_shader_parameter("lamp_reach", lamp_reach)
 	_scan_mat.set_shader_parameter("edge_scan", clampf(0.15 + wear, 0.0, 1.0) * (1.0 - calm * 0.8))
 	_cam_mat.set_shader_parameter("wear", wear)
 	_cam_mat.set_shader_parameter("glitch", glitch)

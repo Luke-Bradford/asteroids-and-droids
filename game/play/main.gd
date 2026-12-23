@@ -7,8 +7,6 @@ enum Mode { MENU, WALK, SEAT }
 const SAVE := "user://game.json"
 const EYE_HEIGHT := 1.42
 const WALK := 2.3
-## Milliseconds a frame may take before the graphics are lowered: about 45 a second.
-const TOO_SLOW_MS := 22.0
 const NONE := -1
 const STATION_NAMES: Array[String] = ["Droids", "Scanner", "Mining", "Helm", "Ship systems"]
 
@@ -54,9 +52,7 @@ var _sight_cam := Camera3D.new()
 var _eye_view := SubViewport.new()
 var _eye_cam := Camera3D.new()
 var _panes: Array[ShaderMaterial] = []
-var _slow := 0.0
-var _frames := 0
-var _slow_time := 0.0
+var _tune := AutoTune.new()
 var _card_time := 0.0
 ## Set by tests and the still-picture tool, so nothing touches the real save or window.
 var sandbox := OS.has_environment("AAD_SANDBOX")
@@ -86,7 +82,7 @@ func _ready() -> void:
 	body.add_child(shape); body.floor_snap_length = 0.2; add_child(body)
 	camera.fov = 78.0; camera.near = 0.04; camera.far = 4000.0; camera.rotation_order = EULER_ORDER_YXZ; camera.cull_mask = 0xFFFFF & ~2; add_child(camera); camera.make_current()
 	add_child(vision); vision.attach(camera)
-	add_child(sounds); add_child(hud); menu.settings = settings; add_child(menu)
+	add_child(sounds); add_child(hud); menu.settings = settings; menu.subtitle = "The bridge: an earlier demo"; menu.other = {"label": "Go to the Works", "scene": "res://works/works.tscn"}; add_child(menu)
 	menu.resumed.connect(_resume); menu.restarted.connect(_restart); menu.changed.connect(_apply)
 	_bind(); _apply(); _place_player()
 	menu.open(false)
@@ -379,21 +375,8 @@ func _process(delta: float) -> void:
 		while left > 0.0: sim.step(minf(left, 0.034)); left -= 0.034
 		_saved += dt
 		if _saved > 20.0: _saved = 0.0; save()
-		_autotune(delta)
+		if not sandbox: _tune.watch(delta, get_viewport(), settings, func() -> void: _apply(); hud.tell("Graphics set to %s for this machine. Change it in the menu." % Settings.QUALITY[settings.quality].to_lower(), ""))
 	_show(dt)
-
-
-## On first run, step the graphics down until this machine keeps up. It goes by the work
-## each frame takes, not the frame rate: a display or a remote session may simply be slow.
-func _autotune(delta: float) -> void:
-	if settings.quality_chosen or sandbox or settings.quality == 0: return
-	var view := get_viewport().get_viewport_rid()
-	RenderingServer.viewport_set_measure_render_time(view, true)
-	_slow_time += delta; _frames += 1; _slow += maxf(RenderingServer.viewport_get_measured_render_time_gpu(view), RenderingServer.viewport_get_measured_render_time_cpu(view))
-	if _slow_time < 5.0: return
-	var cost := _slow / _frames; _slow = 0.0; _slow_time = 0.0; _frames = 0
-	if cost > TOO_SLOW_MS:
-		settings.quality -= 1; settings.store(); _apply(); hud.tell("Graphics set to %s for this machine. Change it in the menu." % Settings.QUALITY[settings.quality].to_lower(), "")
 
 
 func _walk(dt: float) -> void:

@@ -7,6 +7,7 @@ uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest, re
 uniform sampler2D colour_tex : hint_screen_texture, filter_nearest, repeat_disable;
 uniform float amount = 0.2;       // overall presence of the scan
 uniform float camera_loss = 0.0;  // 1: cameras dead, only the scan remains
+uniform float lamp_reach = 0.0;   // within this many metres the droid's own lamp gives a true picture
 uniform float edge_scan = 0.7;    // scan showing at the edges of view
 uniform vec3 near_col : source_color = vec3(1.0, 0.62, 0.25);
 uniform vec3 far_col : source_color = vec3(0.2, 0.65, 0.75);
@@ -54,10 +55,11 @@ void fragment() {
 	float shape = 0.35 + 0.65 * max(dot(n, normalize(eye - here)), 0.0) + min(seen, 1.0) * 0.8;
 	float far_fade = exp(-dist * 0.018) * step(0.00001, depth);
 	float light = (glow * shape + edge * 1.1 + pulse * (0.12 + glow * 1.8)) * far_fade;
+	float lost = camera_loss * (lamp_reach > 0.0 ? smoothstep(lamp_reach * 0.45, lamp_reach, dist + length((SCREEN_UV - 0.5) * vec2(1.7, 1.0)) * lamp_reach * 0.9) : 1.0);
 	vec2 from_mid = (SCREEN_UV - 0.5) * vec2(1.0, 0.92);
 	float rim = smoothstep(0.34, 0.60, length(from_mid)) * edge_scan;
 	float reach = clamp(amount + rim + pulse * 0.5, 0.0, 1.0);
-	float cover = max(camera_loss, rim * 0.75);
-	ALBEDO = col * light * mix(reach, 1.0, camera_loss) * 1.3;
-	ALPHA = clamp(cover + light * mix(reach, 1.0, camera_loss), 0.0, 1.0);
+	float cover = max(lost, rim * 0.75);
+	ALBEDO = col * light * mix(reach, 1.0, lost) * 1.3;
+	ALPHA = clamp(cover + light * mix(reach, 1.0, lost), 0.0, 1.0);
 }

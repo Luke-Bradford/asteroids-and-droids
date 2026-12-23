@@ -3,8 +3,8 @@ config_version=5
 [application]
 
 config/name="Asteroids and Droids"
-config/version="0.2.1"
-run/main_scene="res://main.tscn"
+config/version="0.3.0"
+run/main_scene="res://works/works.tscn"
 config/icon="res://icon.png"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0, 0, 0, 1)

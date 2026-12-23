@@ -2,7 +2,7 @@ extends SceneTree
 ## Loads every script and shader so mistakes show up at once. Exit code 1 if any fail.
 func _initialize() -> void:
 	var bad := 0
-	for dir: String in ["kit", "ship", "space", "vision", "ui", "sim", "play", "tests", "dev"]:
+	for dir: String in ["kit", "ship", "space", "works", "vision", "ui", "sim", "play", "tests", "dev"]:
 		for f in DirAccess.get_files_at("res://" + dir):
 			if f.ends_with(".gd"):
 				var s := load("res://%s/%s" % [dir, f]) as GDScript
