@@ -4,35 +4,35 @@ extends Node3D
 
 const PAINTS := {
 	# colour, metres of scan, gloss, metal, bump, chips, worn, dirt, scan
-	"liner": [Color(0.70, 0.71, 0.67), 2.2, 0.42, 0.0, 0.5, 0.02, 0.0, 0.42, "metal_plate_02"],
-	"liner_dark": [Color(0.46, 0.50, 0.50), 2.2, 0.40, 0.0, 0.5, 0.05, 0.0, 0.8, "metal_plate_02"],
-	"frame": [Color(0.24, 0.31, 0.36), 1.8, 0.45, 0.0, 0.5, 0.12, 0.0, 0.7, "metal_plate_02"],
-	"accent": [Color(0.78, 0.40, 0.06), 1.6, 0.45, 0.0, 0.5, 0.2, 0.0, 0.7, "metal_plate_02"],
-	"drum": [Color(0.72, 0.33, 0.07), 3.0, 0.40, 0.0, 0.7, 0.25, 0.0, 0.8, "metal_plate_02"],
-	"drum_dark": [Color(0.42, 0.18, 0.05), 2.0, 0.40, 0.0, 0.6, 0.25, 0.0, 0.7, "metal_plate_02"],
-	"grinder": [Color(0.78, 0.60, 0.12), 1.6, 0.42, 0.0, 0.6, 0.4, 0.0, 0.8, "metal_plate_02"],
-	"motor": [Color(0.16, 0.34, 0.33), 1.4, 0.5, 0.0, 0.5, 0.1, 0.0, 0.7, "metal_plate_02"],
-	"pipe": [Color(0.55, 0.58, 0.58), 1.4, 0.5, 0.0, 0.4, 0.35, 0.0, 0.8, "metal_plate_02"],
+	"liner": [Color(0.70, 0.71, 0.67), 3.6, 0.42, 0.0, 0.5, 0.02, 0.0, 0.42, "blue_metal_plate"],
+	"liner_dark": [Color(0.46, 0.50, 0.50), 3.6, 0.40, 0.0, 0.5, 0.05, 0.0, 0.8, "blue_metal_plate"],
+	"frame": [Color(0.24, 0.31, 0.36), 1.8, 0.45, 0.0, 0.5, 0.12, 0.0, 0.7, "green_metal_rust"],
+	"accent": [Color(0.78, 0.40, 0.06), 1.6, 0.45, 0.0, 0.5, 0.2, 0.0, 0.7, "green_metal_rust"],
+	"drum": [Color(0.72, 0.33, 0.07), 3.0, 0.40, 0.0, 0.7, 0.25, 0.0, 0.8, "green_metal_rust"],
+	"drum_dark": [Color(0.42, 0.18, 0.05), 2.0, 0.40, 0.0, 0.6, 0.25, 0.0, 0.7, "green_metal_rust"],
+	"grinder": [Color(0.78, 0.60, 0.12), 1.6, 0.42, 0.0, 0.6, 0.4, 0.0, 0.8, "green_metal_rust"],
+	"motor": [Color(0.16, 0.34, 0.33), 1.4, 0.5, 0.0, 0.5, 0.1, 0.0, 0.7, "green_metal_rust"],
+	"pipe": [Color(0.55, 0.58, 0.58), 1.4, 0.5, 0.0, 0.4, 0.35, 0.0, 0.8, "green_metal_rust"],
 	"steel": [Color(0.42, 0.42, 0.42), 1.1, 0.55, 0.85, 0.5, 0.2, 0.0, 0.6, "rusty_metal_02"],
 	"edge": [Color(0.45, 0.45, 0.44), 1.1, 0.5, 0.3, 0.3, 0.6, 0.85, 0.5, "rusty_metal_02"],
 	"deck": [Color(0.25, 0.26, 0.265), 1.4, 0.50, 0.55, 1.0, -0.6, 0.0, 0.4, "metal_plate"],
 	"plinth": [Color(0.46, 0.45, 0.42), 2.4, 0.2, 0.0, 0.8, 0.0, 0.0, 0.9, "concrete_floor_painted"],
-	"line": [Color(0.86, 0.66, 0.12), 1.4, 0.3, 0.0, 0.6, 0.3, 0.0, 0.8, "metal_plate_02"],
+	"line": [Color(0.86, 0.66, 0.12), 1.4, 0.3, 0.0, 0.6, 0.3, 0.0, 0.8, "green_metal_rust"],
 	"rubber": [Color(0.045, 0.045, 0.048), 0.8, 0.2, 0.0, 0.8, 0.0, 0.0, 0.7, "rubber_tiles"],
 	"ore": [Color(0.20, 0.13, 0.10), 0.9, 0.12, 0.25, 1.4, -1.0, 0.0, 0.2, "rock_boulder_cracked"],
 	"dust": [Color(0.25, 0.17, 0.125), 1.2, 0.02, 0.0, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],
-	"red": [Color(0.70, 0.05, 0.03), 0.5, 0.6, 0.0, 0.2, 0.0, 0.0, 0.3, "metal_plate_02"],
-	"ceramic": [Color(0.74, 0.735, 0.70), 2.6, 0.66, 0.0, 0.12, -0.05, 0.0, 0.62, "metal_plate_02"],
-	"bronze": [Color(0.20, 0.17, 0.14), 1.2, 0.65, 0.8, 0.2, -0.2, 0.0, 0.5, "metal_plate_02"],
+	"red": [Color(0.70, 0.05, 0.03), 0.5, 0.6, 0.0, 0.2, 0.0, 0.0, 0.3, "green_metal_rust"],
+	"ceramic": [Color(0.74, 0.735, 0.70), 2.6, 0.66, 0.0, 0.12, -0.05, 0.0, 0.62, "green_metal_rust"],
+	"bronze": [Color(0.20, 0.17, 0.14), 1.2, 0.65, 0.8, 0.2, -0.2, 0.0, 0.5, "green_metal_rust"],
 	"stone": [Color(0.44, 0.43, 0.41), 3.0, 0.80, 0.0, 0.10, -1.0, 0.0, 0.5, "concrete_floor_painted"],
 	"cloth": [Color(0.30, 0.36, 0.38), 0.6, 0.05, 0.0, 0.8, -1.0, 0.0, 0.9, "fabric_leather_02"],
 	"soil": [Color(0.09, 0.065, 0.045), 0.8, 0.05, 0.0, 1.5, -1.0, 0.0, 0.9, "rock_boulder_cracked"],
 	"leaf": [Color(0.27, 0.25, 0.10), 0.3, 0.15, 0.0, 0.6, -1.0, 0.0, 0.3, "fabric_leather_02"],
 	"bark": [Color(0.30, 0.25, 0.20), 0.6, 0.05, 0.0, 1.5, -1.0, 0.0, 0.8, "rock_boulder_cracked"],
-	"shell": [Color(0.80, 0.78, 0.70), 0.7, 0.55, 0.0, 0.25, 0.1, 0.0, 0.6, "metal_plate_02"],
-	"shell_dark": [Color(0.10, 0.11, 0.12), 0.7, 0.6, 0.0, 0.25, 0.1, 0.0, 0.5, "metal_plate_02"],
-	"copper": [Color(0.66, 0.30, 0.15), 0.5, 0.62, 0.9, 0.2, -0.2, 0.0, 0.5, "metal_plate_02"],
-	"green": [Color(0.035, 0.17, 0.10), 0.4, 0.5, 0.0, 0.1, -1.0, 0.0, 0.4, "metal_plate_02"],
+	"shell": [Color(0.80, 0.78, 0.70), 0.7, 0.55, 0.0, 0.25, 0.1, 0.0, 0.6, "green_metal_rust"],
+	"shell_dark": [Color(0.10, 0.11, 0.12), 0.7, 0.6, 0.0, 0.25, 0.1, 0.0, 0.5, "green_metal_rust"],
+	"copper": [Color(0.66, 0.30, 0.15), 0.5, 0.62, 0.9, 0.2, -0.2, 0.0, 0.5, "green_metal_rust"],
+	"green": [Color(0.035, 0.17, 0.10), 0.4, 0.5, 0.0, 0.1, -1.0, 0.0, 0.4, "green_metal_rust"],
 	"cable": [Color(0.035, 0.037, 0.042), 0.3, 0.42, 0.0, 0.2, -1.0, 0.0, 0.5, "rubber_tiles"],
 	"sprout": [Color(0.16, 0.42, 0.07), 0.3, 0.45, 0.0, 0.1, -1.0, 0.0, 0.0, "fabric_leather_02"],
 	"wet": [Color(0.03, 0.024, 0.018), 0.4, 0.95, 0.0, 0.05, -1.0, 0.0, 0.0, "rock_boulder_cracked"],
@@ -61,7 +61,7 @@ static func paint(name: String, moves := false, filth := 0.0) -> ShaderMaterial:
 		var img := n.get_seamless_image(1024, 1024); img.generate_mipmaps(); _grime = NoiseTexture2D.new(); _grime.width = 1024; _grime.height = 1024; _grime.seamless = true; _grime.generate_mipmaps = true; _grime.noise = n
 	var s: Array = PAINTS[name]; var m := ShaderMaterial.new(); m.shader = load("res://kit/plate.gdshader"); var dir := "res://assets/textures/%s/" % s[8]
 	for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
-	m.set_shader_parameter("grime", _grime); m.set_shader_parameter("paint", s[0]); m.set_shader_parameter("in_world", not moves); m.set_shader_parameter("filth", filth)
+	m.set_shader_parameter("grime", _grime); m.set_shader_parameter("rusted", load("res://assets/textures/rusty_metal_02/diff.jpg")); m.set_shader_parameter("paint", s[0]); m.set_shader_parameter("in_world", not moves); m.set_shader_parameter("filth", filth)
 	for k in 7: m.set_shader_parameter(["metres", "gloss", "metal", "bump", "chips", "worn", "dirt"][k], s[k + 1])
 	_made[key] = m; return m
 

@@ -286,7 +286,7 @@ def end(name="End", way_in=False):
 
 
 if __name__ == "__main__":
-    start()
+    start(soft=0.045, grid=0.5, near=0.9)
     rib(), shell("ShellSolid", False), shell("ShellWindow", True), floor(), balcony(), halo(), tree(), litter(), creeper()
     seat(), doorway(), doorway("PortalFrame", False), wreck(), end(), end("EndOpen", True)
     export(sys.argv[sys.argv.index("--") + 1])

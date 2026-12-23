@@ -1,15 +1,22 @@
 """Shapes for modelling the ship in Blender by script.
 
 Everything is written in the game's own axes: metres, x right, y up, z toward the viewer.
-A Piece gathers many shapes into one mesh, one surface to each material. Each edge is
-bevelled, and the bevel gets the material "edge", so paint wears where hands and boots
-would wear it.
+A Piece gathers many shapes into one mesh, one surface to each material. Edges are rounded
+to suit the size of the part, and every point of the finished mesh carries three numbers in
+its colour for the paint shader: red, how open it is to the room (dirt gathers where it is
+not); green, how far it sticks out as an edge (paint rubs off there); blue, a number of its
+own for each separate part, so no two are quite the same shade.
 """
 import math
 
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+# Set by start(): how soft edges are, how fine big faces are cut so shade can vary across
+# them, and how far away a neighbour still shades a surface. Metres.
+SOFT, GRID, NEAR = 0.022, 0.16, 0.35
 
 TO_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
@@ -40,16 +47,19 @@ class Piece:
     def _finish(self, faces, mat, bevel, edge, segments=1, smooth=False, sharp=35.0):
         slot = self._slot(mat)
         for f in faces:
-            f.material_index, f.smooth = slot, smooth
+            f.material_index, f.smooth = slot, True
         if bevel <= 0:
             return
         edges = [e for e in {e for f in faces for e in f.edges}
                  if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(sharp)]
         if edges:
-            out = bmesh.ops.bevel(self.bm, geom=edges, offset=bevel, segments=segments, affect="EDGES",
-                                  profile=0.5, clamp_overlap=True, material=self._slot(edge))
-            for f in out["faces"]:
-                f.smooth = segments > 1
+            self._round(edges, bevel, slot if edge == "edge" else self._slot(edge))
+
+    def _round(self, edges, r, slot):
+        out = bmesh.ops.bevel(self.bm, geom=edges, offset=r, segments=3 if r >= 0.009 else (2 if r >= 0.004 else 1),
+                              affect="EDGES", profile=0.5, clamp_overlap=True, material=slot)
+        for f in out["faces"]:
+            f.smooth = True
 
     def box(self, mat, where, size, bevel=0.015, edge="edge"):
         x, y, z = (s / 2 for s in size)
@@ -57,10 +67,13 @@ class Piece:
              for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
         faces = [self.bm.faces.new([v[i] for i in q]) for q in
                  ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
-        self._finish(faces, mat, min(bevel, min(size) * 0.4), edge)
+        r = min(max(bevel, min(min(size) * 0.24, SOFT)), min(size) * 0.45) if bevel > 0 else 0
+        self._finish(faces, mat, r, edge)
 
     def lathe(self, mat, where, profile, sides=32, bevel=0.0, edge="edge", sharp=25.0):
         """Turn a line of (radius, height) about y. Close it by starting and ending at radius 0."""
+        if sides >= 12:
+            sides = max(int(sides * 1.4), 40 if max(r for r, _ in profile) > 0.2 else 0)
         rings = []
         for r, h in profile:
             if r <= 1e-6:
@@ -81,10 +94,7 @@ class Piece:
             edges = [e for e in {e for f in faces for e in f.edges}
                      if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(sharp)]
             if edges:
-                out = bmesh.ops.bevel(self.bm, geom=edges, offset=bevel, segments=1, affect="EDGES", profile=0.5,
-                                      clamp_overlap=True, material=self._slot(edge))
-                for f in out["faces"]:
-                    f.smooth = True
+                self._round(edges, bevel * 1.35, self._slot(mat) if edge == "edge" else self._slot(edge))
 
     def cyl(self, mat, where, r, h, sides=24, bevel=0.012, edge="edge"):
         self.lathe(mat, where, [(0, -h / 2), (r, -h / 2), (r, h / 2), (0, h / 2)], sides, bevel, edge)
@@ -147,21 +157,84 @@ class Piece:
                     q = [front[a], back[a], back[b], front[b]]
                     made.append(self.bm.faces.new(q if f.normal.z > 0 else list(reversed(q))))
         tmp.free()
-        self._finish(made, mat, bevel, edge, sharp=40.0)
+        self._finish(made, mat, min(max(bevel, min(depth * 0.24, SOFT)), depth * 0.45) if bevel > 0 else 0, edge, sharp=40.0)
 
     def bolts(self, mat, places, r=0.03, h=0.025):
         """Six-sided bolt heads at the given places, standing along each one's y."""
         for w in places:
             self.lathe(mat, w, [(r, 0), (r, h * 0.8), (r * 0.8, h), (0, h)], 6)
 
+    def _cut_fine(self):
+        """Cut faces much bigger than GRID, so that shade has somewhere to change."""
+        spans = [[q.co[a] for q in self.bm.verts] for a in range(3)]
+        grid = max(GRID, max(max(v) - min(v) for v in spans) / 16)
+        for axis, v in enumerate(spans):
+            low, n = min(v), int((max(v) - min(v)) / grid)
+            for k in range(1, n + 1):
+                c = low + k * (max(v) - low) / (n + 1)
+                faces = [f for f in self.bm.faces if min(q.co[axis] for q in f.verts) < c - grid * 0.3 and max(q.co[axis] for q in f.verts) > c + grid * 0.3]
+                if not faces:
+                    continue
+                point, up = Vector((0, 0, 0)), Vector((0, 0, 0))
+                point[axis], up[axis] = c, 1
+                geom = faces + list({e for f in faces for e in f.edges}) + list({q for f in faces for q in f.verts})
+                bmesh.ops.bisect_plane(self.bm, geom=geom, dist=1e-5, plane_co=point, plane_no=up)
+
+    def _measure(self):
+        """Openness, edge and part number for every point: see the top of this file."""
+        bm = self.bm
+        bm.verts.ensure_lookup_table()
+        bm.normal_update()
+        tree = BVHTree.FromBMesh(bm)
+        n = 18
+        ways = []
+        for k in range(n):  # spread over the half sphere, thicker toward straight up
+            r, a = math.sqrt((k + 0.5) / n), k * 2.399963
+            ways.append(Vector((r * math.cos(a), r * math.sin(a), math.sqrt(max(0.0, 1 - r * r)))))
+        part, seen = [0.0] * len(bm.verts), [False] * len(bm.verts)
+        count = 0
+        for v in bm.verts:
+            if seen[v.index]:
+                continue
+            count += 1
+            number, todo = (count * 0.618034) % 1.0, [v]
+            seen[v.index] = True
+            while todo:
+                q = todo.pop()
+                part[q.index] = number
+                for e in q.link_edges:
+                    o = e.other_vert(q)
+                    if not seen[o.index]:
+                        seen[o.index] = True
+                        todo.append(o)
+        paint = bm.verts.layers.float_color.new("Color")
+        for v in bm.verts:
+            up = v.normal if v.normal.length > 0.5 else Vector((0, 1, 0))
+            turn = up.to_track_quat("Z", "Y")
+            start_at, shut = v.co + up * NEAR * 0.02, 0.0
+            for w in ways:
+                hit = tree.ray_cast(start_at, turn @ w, NEAR)
+                if hit[0] is not None:
+                    shut += 1.0 - hit[3] / NEAR * 0.6
+            bend = 0.0
+            for e in v.link_edges:
+                if len(e.link_faces) == 2:
+                    bend = max(bend, math.degrees(e.calc_face_angle_signed(0)))
+            v[paint] = (1.0 - shut / n, min(1.0, max(0.0, (bend - 10.0) / 14.0)), part[v.index], 1.0)
+
     def done(self, scene_collection=None):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        self._cut_fine()
+        self._measure()
+        for e in self.bm.edges:
+            e.smooth = e.calc_face_angle(0) < math.radians(50) if len(e.link_faces) == 2 else True
         for f, to in self.inward:
             if f.normal.dot(to - f.calc_center_median()) < 0:
                 f.normal_flip()
         self.bm.transform(TO_BLENDER)
         me = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(me)
+        me.color_attributes.active_color = me.color_attributes["Color"]
         self.bm.free()
         for m in self.mats:
             me.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
@@ -172,12 +245,15 @@ class Piece:
         return ob
 
 
-def start():
+def start(soft=0.022, grid=0.16, near=0.35):
+    global SOFT, GRID, NEAR
+    SOFT, GRID, NEAR = soft, grid, near
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def export(path):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_texcoords=False,
-                              export_materials="EXPORT", export_yup=True, export_animations=False)
+                              export_materials="EXPORT", export_vertex_color="NAME", export_vertex_color_name="Color",
+                              export_all_vertex_colors=False, export_active_vertex_color_when_no_material=False, export_yup=True, export_animations=False)
     tris = sum(len(p.vertices) - 2 for m in bpy.data.meshes for p in m.polygons)
     print(f"wrote {path}: {len(bpy.data.objects)} pieces, {tris} triangles before modifiers")

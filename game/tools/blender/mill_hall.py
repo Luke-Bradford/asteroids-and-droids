@@ -866,7 +866,7 @@ def clutter():
 
 
 if __name__ == "__main__":
-    start()
+    start(soft=0.045, grid=0.5, near=0.9)
     frame()
     for k in range(3):
         wall_lower(f"WallLower{k}", 20 + k)

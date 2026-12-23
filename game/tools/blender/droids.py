@@ -169,6 +169,6 @@ def hauler():
 
 
 if __name__ == "__main__":
-    start()
+    start(soft=0.018, grid=0.10, near=0.22)
     repair(), hauler()
     export(sys.argv[sys.argv.index("--") + 1])
