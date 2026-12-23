@@ -18,18 +18,18 @@ uniform float worn = 0.0;
 uniform float dirt = 0.6;
 uniform float filth = 0.0;     // ore dust: thick on ledges, caked round the foot of things
 uniform bool in_world = true;
-varying vec3 pos; varying vec3 nrm; varying vec3 made;
+varying vec3 pos; varying vec3 nrm; varying vec3 made; varying float mirrored;
 void vertex() {
 	pos = in_world ? (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz : VERTEX;
 	nrm = in_world ? normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz) : NORMAL;
-	made = COLOR.rgb; made.b = fract(made.b + sin(dot(MODEL_MATRIX[3].xyz, vec3(12.99, 78.23, 37.72))) * 43.7);
+	mirrored = sign(determinant(mat3(MODEL_MATRIX))); made = COLOR.rgb; made.b = fract(made.b + sin(dot(MODEL_MATRIX[3].xyz, vec3(12.99, 78.23, 37.72))) * 43.7);
 }
 vec3 tri_d(vec3 p, vec3 w) { return texture(diff, p.zy).rgb * w.x + texture(diff, p.xz).rgb * w.y + texture(diff, p.xy).rgb * w.z; }
 vec3 tri_a(vec3 p, vec3 w) { return texture(arm, p.zy).rgb * w.x + texture(arm, p.xz).rgb * w.y + texture(arm, p.xy).rgb * w.z; }
 vec3 tri_r(vec3 p, vec3 w) { return texture(rusted, p.zy).rgb * w.x + texture(rusted, p.xz).rgb * w.y + texture(rusted, p.xy).rgb * w.z; }
 vec3 tri_g(vec3 p, vec3 w) { return texture(grime, p.zy).rgb * w.x + texture(grime, p.xz).rgb * w.y + texture(grime, p.xy).rgb * w.z; }
 void fragment() {
-	vec3 n = normalize(nrm) * (FRONT_FACING ? 1.0 : -1.0); vec3 w = pow(abs(n), vec3(8.0)); w /= w.x + w.y + w.z; vec3 p = pos / metres;
+	vec3 n = normalize(nrm) * (FRONT_FACING ? mirrored : -mirrored); vec3 w = pow(abs(n), vec3(8.0)); w /= w.x + w.y + w.z; vec3 p = pos / metres;
 	float open = made.r; float shut = 1.0 - open; float rim = made.g;
 	vec3 scan = tri_d(p, w); float lum = dot(scan, vec3(0.33)); vec3 a = tri_a(p, w);
 	vec2 bx = texture(nor, p.zy).xy * 2.0 - 1.0; vec2 by = texture(nor, p.xz).xy * 2.0 - 1.0; vec2 bz = texture(nor, p.xy).xy * 2.0 - 1.0;

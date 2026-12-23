@@ -14,8 +14,8 @@ const MACHINES := {
 	"grinder2": {"name": "Far grinder", "piece": "Shredder", "at": Vector3(-13.6, 0, 78.0), "yaw": 0.0, "draws": 6.0, "ports": [[Vector3(2.12, 0.85, 1.25), 90.0], [Vector3(2.12, 0.85, 1.65), 90.0]], "about": "It feeds the same silos through a line in the wall."},
 	"printer": {"name": "Printer", "piece": "Printer", "at": Vector3(-16.2, 0, 35.6), "yaw": 90.0, "draws": 3.0, "ports": [[Vector3(1.105, 0.55, 0.20), 90.0], [Vector3(1.105, 0.55, -0.10), 90.0]], "about": "Makes parts from what the silos hold."},
 	"hall": {"name": "Hall lights", "piece": "Panel", "stand": true, "at": Vector3(-15.4, 0, 42.4), "yaw": 90.0, "draws": 4.0, "ports": PANEL_PORTS, "part": "PartFuse", "slot": Vector3(-0.17, 1.02, 0.29), "about": "Twelve banks of lamps, all the way down the hall."},
-	"coolant": {"name": "Coolant rack", "piece": "Coolant", "at": Vector3(4.5, 0, 21.4), "yaw": 180.0, "draws": 3.0, "ports": [[Vector3(-2.45, 0.78, 0.13), 0.0], [Vector3(-2.25, 0.78, 0.13), 0.0]], "part": "Wheel", "slot": Vector3(-1.0, 1.0, 0.40), "about": "Shares cold between the mill's two bearings. Both needles belong in the green."},
-	"drive": {"name": "Mill 1 drive", "piece": "Drive", "at": Vector3(8.6, 0, 43.4), "yaw": 180.0, "draws": 12.0, "ports": [[Vector3(0.835, 0.55, 0.12), 90.0], [Vector3(0.835, 0.55, -0.12), 90.0]], "part": "PartRelay", "slot": Vector3(0.41, 1.60, 0.42), "about": "Turns the ring that turns the mill."},
+	"coolant": {"name": "Coolant rack", "piece": "Coolant", "at": Vector3(3.0, 0, 25.2), "yaw": 180.0, "draws": 3.0, "ports": [[Vector3(-2.45, 0.78, 0.13), 0.0], [Vector3(-2.25, 0.78, 0.13), 0.0]], "part": "Wheel", "slot": Vector3(-1.0, 1.0, 0.40), "about": "Shares cold between the mill's two bearings. Both needles belong in the green."},
+	"drive": {"name": "Mill 1 drive", "piece": "Drive", "at": Vector3(3.2, 0, 37.55), "yaw": 0.0, "draws": 12.0, "ports": [[Vector3(0.835, 0.55, 0.12), 90.0], [Vector3(0.835, 0.55, -0.12), 90.0]], "part": "PartRelay", "slot": Vector3(0.41, 1.60, 0.42), "about": "Turns the ring that turns the mill."},
 	"post1": {"name": "Bus post 1", "piece": "Post", "at": Vector3(-5.4, 0, 43.0), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"post2": {"name": "Bus post 2", "piece": "Post", "at": Vector3(-11.6, 0, 66.0), "yaw": 90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"post3": {"name": "Bus post 3", "piece": "Post", "at": Vector3(-11.6, 0, 88.0), "yaw": 90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
@@ -90,7 +90,7 @@ const RECIPES := {
 }
 ## The flywheel somebody left down the hall, and how much is still in it. It stays out of the game
 ## until there is a piece called "Gyre" to show it with and a way to put it in a socket.
-const GYRE_READY := false
+const GYRE_READY := true
 const GYRE_AT := Vector3(-12.6, 0.4, 63.0)
 const GYRE_LEFT := 0.35
 

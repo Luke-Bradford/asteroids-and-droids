@@ -13,50 +13,124 @@ var _lit: Array[Array] = []
 
 
 static func make(what: String) -> DroidModel:
-	var d := DroidModel.new(); d.kind = what
-	if _pieces.is_empty():
-		var from := (load(PATH) as PackedScene).instantiate()
-		for n in from.find_children("*", "MeshInstance3D", true, false): _pieces[String(n.name)] = (n as MeshInstance3D).mesh
-		from.free()
+	var d := DroidModel.new(); d.kind = what; ready_pieces()
 	if what == "repair": d._repair()
 	else: d._hauler()
 	return d
 
 
-func _part(name: String, on: Node3D, at := Vector3.ZERO, flip := false) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.mesh = _pieces[name]; m.position = at
+static func ready_pieces() -> void:
+	if not _pieces.is_empty(): return
+	var from := (load(PATH) as PackedScene).instantiate()
+	for n in from.find_children("*", "MeshInstance3D", true, false): _pieces[String(n.name)] = (n as MeshInstance3D).mesh
+	from.free()
+
+
+## One painted piece, not yet put anywhere. Lit surfaces are noted in `lit` as [piece, surface, lamp].
+static func piece(name: String, filth := 0.45, lit: Array[Array] = []) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); m.mesh = _pieces[name]; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	for k in m.mesh.get_surface_count():
-		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, Hall.lamp(what) if Hall.LAMPS.has(what) else Hall.paint(what, true, 0.45))
-		if Hall.LAMPS.has(what): _lit.append([m, k, what])
+		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, lamp(what, true) if Hall.LAMPS.has(what) else Hall.paint(what, true, filth))
+		if Hall.LAMPS.has(what): lit.append([m, k, what])
+	return m
+
+
+## A droid's lamps are small and close by: the bright ones burn at a third of what a hall lamp does.
+static func lamp(what: String, on: bool) -> StandardMaterial3D:
+	var m := Hall.lamp(what, on)
+	if what in ["beam", "lamp"]: m.emission_energy_multiplier *= 0.35
+	return m
+
+
+func _part(name: String, on: Node3D, at := Vector3.ZERO, flip := false) -> MeshInstance3D:
+	var m := piece(name, 0.45, _lit); m.position = at
 	if flip: m.scale.x = -1.0
-	m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m); return m
+	on.add_child(m); return m
 
 
 func _repair() -> void:
-	var body := Node3D.new(); body.name = "Body"; body.position.y = 0.615; add_child(body); _part("M1_Body", body); head = _part("M1_Head", body, Vector3(0.0, 0.18, -0.42))
+	var body := Node3D.new(); body.name = "Body"; body.position.y = 0.615; add_child(body); _part("M1_Body", body); head = _part("M1_Head", body, Vector3(0.0, 0.18, -0.42)); _name("M-1", body, Vector3(-0.2235, 0.075, 0.10), -90, 0.05)
 	for z: float in [-0.40, 0.40]:
 		for s: float in [-1.0, 1.0]:
-			var hip := Node3D.new(); hip.position = Vector3(s * 0.17, -0.03, z); body.add_child(hip); _part("M1_Hip", hip, Vector3(s * 0.05, 0, 0), s < 0)
-			var thigh := Node3D.new(); thigh.position = Vector3(s * 0.20, 0, 0); hip.add_child(thigh); _part("M1_Thigh", thigh, Vector3.ZERO, s < 0)
+			var l := "" if s > 0.0 else "L"; var hip := Node3D.new(); hip.position = Vector3(s * 0.17, -0.03, z); body.add_child(hip); _part("M1_Hip" + l, hip, Vector3(s * 0.05, 0, 0))
+			var thigh := Node3D.new(); thigh.position = Vector3(s * 0.20, 0, 0); hip.add_child(thigh); _part("M1_Thigh" + l, thigh)
 			var shin := Node3D.new(); shin.position = Vector3(0, -0.30, 0); thigh.add_child(shin); _part("M1_Shin", shin)
 			legs.append({"hip": hip, "thigh": thigh, "shin": shin, "front": z < 0})
+	# The same arms the player sees, a little smaller.
 	for s: float in [-1.0, 1.0]:
-		var upper := Node3D.new(); upper.position = Vector3(s * 0.15, 0.03, -0.52); body.add_child(upper); _part("M1_Arm", upper, Vector3.ZERO, s < 0); var fore := Node3D.new(); fore.position = Vector3(0, 0, -0.27); upper.add_child(fore); _part("M1_Fore", fore); arms.append({"upper": upper, "fore": fore})
+		var l := "" if s > 0.0 else "L"; var upper := Node3D.new(); upper.position = Vector3(s * 0.155, 0.03, -0.52); upper.scale = Vector3.ONE * 0.86; body.add_child(upper); _part("M1_Arm" + l, upper); var fore := Node3D.new(); fore.position = Vector3(0, 0, -MillArms.UPPER); upper.add_child(fore)
+		_part("M1_Fore" + l, fore); _part("M1_Ram1", fore, Vector3(0, 0, -0.02)); _part("M1_Collar" + l, fore, Vector3(0, 0, -0.318)); _part("M1_Wrist", fore, Vector3(0, 0, -0.328)); var palm := Node3D.new(); palm.position = Vector3(0, 0, -MillArms.FORE); palm.rotation = Vector3(-0.5, 0, s * -1.1); fore.add_child(palm); _part("M1_Palm" + l, palm); arms.append({"upper": upper, "fore": fore, "palm": palm})
+		for k in MillArms.FINGERS:
+			var bones := MillArms.finger(k, 0.45); var flip := Basis.from_scale(Vector3(s, 1, 1))
+			for b in 2: _part(["M1_Finger", "M1_Tip"][b], palm).transform = Transform3D(flip * bones[b].basis * flip, flip * bones[b].origin)
 	pose(0.0, 0.0)
 
 
+# --- the hauler --------------------------------------------------------------------------------
+
+const SHOULDER := Vector3(0.98, 1.08, -1.04)
+const ARM := 0.72
+const FOREARM := 0.605
+const HAND := 0.30
+const HUB := 0.42
+## Everything that rides on the springs. Wheels and their swing arms stay with the ground.
+var rig: Node3D
+var eye: MeshInstance3D
+var ears: Array[MeshInstance3D] = []
+var pulse: MeshInstance3D
+## Each wheel stands in a node that steers; the wheel itself turns in that.
+var steers: Array[Node3D] = []
+var _links: Array[MeshInstance3D] = []
+var _body: MeshInstance3D
+
+
 func _hauler() -> void:
-	_part("H4_Body", self); head = _part("H4_Head", self, Vector3(-0.28, 1.27, -0.98))
+	rig = Node3D.new(); rig.name = "Body"; add_child(rig); _body = _part("H4_Body", rig); pulse = _part("H4_Pulse", rig, Vector3(0, 1.205, -1.345)); head = Node3D.new(); head.position = Vector3(0, 1.36, -0.92); head.scale = Vector3.ONE * 1.18; head.rotation_order = EULER_ORDER_YXZ; rig.add_child(head); _part("H4_Head", head); eye = _part("H4_Eye", head, Vector3(0, 0.283, -0.294))
+	for s: float in [-1.0, 1.0]: ears.append(_part("H4_Ear" if s > 0.0 else "H4_EarL", head, Vector3(s * 0.292, 0.285, -0.08))); _name("H-4", rig, Vector3(s * 0.682, 1.035, 0.60), s * 90, 0.15)
 	for z: float in [-0.72, 0.36, 1.18]:
-		for s: float in [-1.0, 1.0]: wheels.append(_part("H4_Tyre", self, Vector3(s * 0.80, 0.42, z), s < 0))
+		for s: float in [-1.0, 1.0]:
+			var hub := Node3D.new(); hub.position = Vector3(s * 0.80, HUB, z); add_child(hub); steers.append(hub); wheels.append(_part("H4_Tyre", hub)); _links.append(_part("H4_Link", self))
 	for s: float in [-1.0, 1.0]:
-		var upper := Node3D.new(); upper.position = Vector3(s * 0.98, 1.08, -1.04); add_child(upper); _part("H4_Arm", upper, Vector3.ZERO, s < 0); var fore := Node3D.new(); fore.position = Vector3(0, 0, -0.72); upper.add_child(fore); _part("H4_Fore", fore); arms.append({"upper": upper, "fore": fore})
-		upper.rotation = Vector3(-0.35, 0, 0); fore.rotation = Vector3(-0.55 - s * 0.15, 0, 0)
+		var a := {"side": s, "upper": _part("H4_Arm", rig), "fore": _part("H4_Fore", rig), "hand": _part("H4_Hand", rig), "cyl": _part("M1_Cyl", rig), "rod": _part("M1_Rod", rig), "claws": []}
+		for k in 3: a.claws.append([_part("H4_Claw", rig), _part("H4_Tip", rig)])
+		arms.append(a); reach(arms.size() - 1, Vector3(s * 0.72, 0.46, -1.78), Vector3(-s * 0.15, -0.85, -0.5), 0.55)
+	settle()
+
+
+## Put a hand's grip at `to` (in the body's own space), pointing along `way`, 0 open to 1 shut. The elbow stands up and out.
+func reach(k: int, to: Vector3, way: Vector3, shut: float) -> void:
+	var a := arms[k]; var s: float = a.side; var from := SHOULDER * Vector3(s, 1, 1); way = way.normalized(); var wrist := to - way * HAND; var line := wrist - from; var far := clampf(line.length(), 0.30, (ARM + FOREARM) * 0.985); var n := line.normalized()
+	var along := (ARM * ARM - FOREARM * FOREARM + far * far) / (2.0 * far); var off := sqrt(maxf(0.0, ARM * ARM - along * along)); var out := Vector3(s * 1.0, 0.68, 0.20); out = (out - n * out.dot(n)).normalized(); var elbow := from + n * along + out * off; wrist = from + n * far
+	var hinge := out.cross(-n).normalized(); var upper := _bone(from, elbow, hinge); var fore := _bone(elbow, wrist, hinge); (a.upper as Node3D).transform = upper; (a.fore as Node3D).transform = fore
+	var one := upper * Vector3(0, -0.175, -0.23); var two := fore * Vector3(0, -0.150, -0.23); var big := Vector3.ONE * 2.7; (a.cyl as Node3D).transform = _bone(one, two, hinge) * Transform3D(Basis.from_scale(big * Vector3(1, 1, 0.8)), Vector3.ZERO); (a.rod as Node3D).transform = _bone(two, one, hinge) * Transform3D(Basis.from_scale(big * Vector3(1, 1, 0.7)), Vector3.ZERO)
+	var hand := _bone(wrist, wrist + way, hinge); (a.hand as Node3D).transform = hand
+	for c in 3:
+		var root := hand * Transform3D(Basis(Vector3.BACK, c * TAU / 3.0), Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, lerpf(0.62, -0.42, shut)), Vector3(0, 0.098, -0.118)); (a.claws[c][0] as Node3D).transform = root; (a.claws[c][1] as Node3D).transform = root * Transform3D(Basis(Vector3.RIGHT, -lerpf(0.35, 0.95, shut)), Vector3(0, 0, -0.17))
+
+
+static func _bone(from: Vector3, to: Vector3, hinge: Vector3) -> Transform3D:
+	var z := (from - to).normalized(); var x := hinge - z * hinge.dot(z); x = x.normalized() if x.length_squared() > 0.0001 else z.cross(Vector3.UP).normalized(); return Transform3D(Basis(x, z.cross(x), z), from)
+
+
+## Swing the wheels' arms to wherever the body has sunk or leaned to.
+func settle() -> void:
+	for k in _links.size(): var hub := steers[k].position; var s := signf(hub.x); var from := rig.transform * Vector3(s * 0.575, 0.60, hub.z + 0.30); var to := Vector3(s * 0.60, hub.y, hub.z); var way := from - to; _links[k].transform = Transform3D(_bone(from, to, Vector3.RIGHT).basis.scaled_local(Vector3(1, 1, way.length() / 0.33)), from)
+
+
+## One set of lamps on one piece, on or off.
+func light(on: bool, part: Node, what: String) -> void:
+	for e in _lit: if e[0] == part and e[2] == what: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(what, on))
+func body_lamps(on: bool) -> void: light(on, _body, "beam")
+func tail_lamps(on: bool) -> void: light(on, _body, "lamp")
+
+
+func _name(text: String, on: Node3D, at: Vector3, yaw: float, high: float) -> void:
+	var l := Label3D.new(); l.text = text; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 96; l.pixel_size = high / 96.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.80, 0.78, 0.70, 0.9); l.double_sided = false; l.position = at; l.rotation_degrees.y = yaw; on.add_child(l)
 
 
 ## Eyes and lamps open, or shut.
 func wake(on: bool) -> void:
-	for e in _lit: (e[0] as MeshInstance3D).set_surface_override_material(e[1], Hall.lamp(e[2], on))
+	for e in _lit: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(e[2], on))
 
 
 ## Where it is in its stride, 0 to 1, and how hard it is walking.
@@ -64,4 +138,4 @@ func pose(stride: float, effort: float) -> void:
 	for k in legs.size():
 		var l := legs[k]; var t := fposmod(stride + (0.0 if k in [0, 3] else 0.5), 1.0) * TAU; var swing := sin(t) * 0.38 * effort; var lift := maxf(0.0, cos(t)) * 0.5 * effort; var fold: float = 1.0
 		(l.hip as Node3D).rotation.z = 0.05 * (1 if k % 2 else -1); (l.thigh as Node3D).rotation.x = -0.62 * fold + swing - lift * 0.5; (l.shin as Node3D).rotation.x = 1.16 * fold + lift
-	for k in arms.size(): (arms[k].upper as Node3D).rotation = Vector3(-0.75, 0, 0); (arms[k].fore as Node3D).rotation = Vector3(0.95 + 0.25 * k, 0, 0)
+	for k in arms.size(): (arms[k].upper as Node3D).rotation = Vector3(-1.15 - 0.1 * k + 0.12 * sin(stride * TAU + k * PI) * effort, 0, 0); (arms[k].fore as Node3D).rotation = Vector3(1.75 + 0.15 * k, 0, 0)

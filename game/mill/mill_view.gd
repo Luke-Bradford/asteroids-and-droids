@@ -79,6 +79,7 @@ func _machine(id: String) -> void:
 	if m.has("stand"): MillSolid.like(hall.put("Stand", m.at, m.yaw)); hall._small(MillMap.place(id, Vector3(0, 1.8, 0.7)), Color(0.8, 0.92, 1.0), 1.2, 3.0)
 	hall.group = ""
 	bodies[id] = MillSolid.like(body); bodies[id].set_meta("machine", id)
+	if id in PANELS and not m.has("part"): hall.put("PanelLid", m.at, m.yaw)
 	if id in PANELS: var l := hall.put("Lever", MillMap.place(id, Vector3(0.18, 1.02, 0.25)), m.yaw, true); levers[id] = l
 	for k in MillMap.ports(id): _port(id, k)
 	if SCREENS.has(id):

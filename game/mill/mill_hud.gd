@@ -16,7 +16,7 @@ var keys: Array = []
 var lines: Array[Dictionary] = []
 ## The thing being looked at: {title, about, rows: [[text, good]], load: [asked, given] or missing}
 ## Seconds the aim stays up after it changes or is asked for.
-const AIM_STAYS := 12.0
+const AIM_STAYS := 7.0
 var recall := false
 var tray: Array[String] = []
 var store := {}
@@ -27,7 +27,6 @@ var quiet := false
 ## The printer's list while it is open: [{name, why, cost: [[material, need, have]], can}]
 var list: Array[Dictionary] = []
 var picked := 0
-var foot := ""
 var hot := false
 var _aim_age := 0.0
 var _aim_was := ""
@@ -81,10 +80,11 @@ func _wrap(text: String, high: int, wide: float) -> PackedStringArray:
 	out.append(line); return out
 
 
-func _key(at: Vector2, name: String, what: String, u: float) -> float:
-	var h := int(15 * u); var w := maxf(_wide(name, h, true) + 14 * u, 26 * u); var r := Rect2(at + Vector2(0, -18 * u), Vector2(w, 25 * u))
-	canvas.draw_rect(r, Color(0.02, 0.05, 0.06, 0.6)); canvas.draw_rect(r, Color(PALE, 0.7), false, 1.5 * u); _say(at + Vector2((w - _wide(name, h, true)) / 2, 0), name, h, PALE, true)
-	return w + 9 * u + _say(at + Vector2(w + 9 * u, 0), what, h, PALE) + 22 * u
+## One thing that can be done to what is in view: its key, and a word. Down the right-hand side.
+func _key(at: Vector2, name: String, what: String, u: float) -> void:
+	var h := int(14 * u); var w := maxf(_wide(name, h, true) + 12 * u, 26 * u); var r := Rect2(at + Vector2(-w, -18 * u), Vector2(w, 25 * u)); var word := _wide(what, h)
+	_shade(Rect2(at.x - w - word - 46 * u, at.y - 24 * u, w + word + 90 * u, 37 * u), 0.5); canvas.draw_rect(r, Color(0.02, 0.05, 0.06, 0.55)); canvas.draw_rect(r, Color(PALE, 0.55), false, 1.3 * u)
+	_say(at + Vector2(-(w + _wide(name, h, true)) / 2, 0), name, h, PALE, true); _say(at + Vector2(-w - word - 10 * u, 0), what, h, Color(PALE, 0.9))
 
 
 func _paint() -> void:
@@ -95,25 +95,23 @@ func _paint() -> void:
 	if fresh > 0.0: _goal(u, fresh)
 	for n in lines.size():
 		var l := lines[lines.size() - 1 - n]; var col: Color = {"good": GOOD, "warn": WARM}.get(l.kind, PALE); var seen := clampf(7.0 - l.age, 0.0, 1.0); _shade(Rect2(-30 * u, s.y - (96 + n * 25) * u, _wide(l.text, int(16 * u)) + 150 * u, 32 * u), 0.62 * seen); _say(Vector2(30 * u, s.y - (74 + n * 25) * u), l.text, int(16 * u), Color(col, seen))
-	if foot != "": _shade(Rect2(-30 * u, s.y - 48 * u, _wide(foot, int(13 * u)) + 130 * u, 30 * u), 0.55); _say(Vector2(30 * u, s.y - 28 * u), foot, int(13 * u), Color(PALE, 0.72))
 	_trays(s, u)
 	if store_shown > 0.0 and list.is_empty(): _stores(Vector2(s.x - 30 * u, 46 * u), u, minf(1.0, store_shown))
 	if not list.is_empty(): _menu(s, u); return
 	canvas.draw_circle(s / 2, (3.2 if hot else 2.0) * u, Color(COOL if hot else PALE, 0.9 if hot else 0.55))
 	if progress >= 0.0: canvas.draw_arc(s / 2, 17 * u, -PI / 2, -PI / 2 + TAU * clampf(progress, 0, 1), 40, WARM, 3.5 * u, true); canvas.draw_arc(s / 2, 17 * u, 0, TAU, 40, Color(PALE, 0.18), 1.5 * u, true)
-	if not keys.is_empty():
-		var wide := 0.0
-		for e: Array in keys: wide += maxf(_wide(e[0], int(15 * u), true) + 14 * u, 26 * u) + 31 * u + _wide(e[1], int(15 * u))
-		var x := s.x / 2 - (wide - 22 * u) / 2; _shade(Rect2(x - 40 * u, s.y * 0.60 - 30 * u, wide + 58 * u, 48 * u), 0.55)
-		for e: Array in keys: x += _key(Vector2(x, s.y * 0.60), e[0], e[1], u)
+	for n in keys.size(): _key(Vector2(s.x - 30 * u, s.y * 0.5 + (n - (keys.size() - 1) * 0.5) * 36 * u), keys[n][0], keys[n][1], u)
 	if title != "":
 		var h := int(38 * u); var at := s.y * 0.72
 		for line in title.split("\n"): _say(Vector2(s.x / 2 - _wide(line, h, true) / 2, at), line, h, PALE, true); at += 46 * u; h = int(18 * u)
 
 
+## A line saying what is wanted. How, only when it is asked for.
 func _goal(u: float, fresh: float) -> void:
-	var about := _wrap(aim[1], int(15 * u), 560 * u); _shade(Rect2(-40 * u, -10 * u, 760 * u, (92 + about.size() * 20) * u), 0.72 * fresh); canvas.draw_rect(Rect2(30 * u, 27 * u, 3 * u, 50 * u), Color(COOL, fresh)); _say(Vector2(44, 46) * u, aim[0], int(21 * u), Color(PALE, fresh), true); var y := 70.0
-	for l in about: _say(Vector2(44, y) * u, l, int(15 * u), Color(PALE, 0.9 * fresh)); y += 20
+	_shade(Rect2(-40 * u, 18 * u, _wide(aim[0], int(18 * u), true) + 170 * u, 44 * u), 0.55 * fresh); canvas.draw_rect(Rect2(30 * u, 30 * u, 3 * u, 20 * u), Color(COOL, fresh)); _say(Vector2(44, 46) * u, aim[0], int(18 * u), Color(PALE, fresh), true)
+	if not recall: return
+	var y := 72.0; var about := _wrap(aim[1], int(15 * u), 560 * u); _shade(Rect2(-40 * u, 50 * u, 720 * u, (36 + about.size() * 20) * u), 0.6)
+	for l in about: _say(Vector2(44, y) * u, l, int(15 * u), Color(PALE, 0.9)); y += 20
 
 
 func _trays(s: Vector2, u: float) -> void:
@@ -144,4 +142,4 @@ func _menu(s: Vector2, u: float) -> void:
 		var r := row_rect(n); var e := list[n]; var on := n == picked; canvas.draw_rect(r, Color(COOL, 0.16) if on else Color(1, 1, 1, 0.03)); if on: canvas.draw_rect(r, Color(COOL, 0.8), false, 1.5 * u)
 		_say(r.position + Vector2(14, 25) * u, "%d  %s" % [n + 1, e.name], int(17 * u), PALE if e.can else Color(PALE, 0.5), true); _say(r.position + Vector2(44, 45) * u, e.why, int(13 * u), WARM if e.wanted else Color(PALE, 0.55)); var x := r.end.x - 14 * u
 		for c: Array in (e.cost as Array): var text := "%s %d/%d" % [c[0], c[2], c[1]]; x -= _wide(text, int(15 * u)); _say(Vector2(x, r.position.y + 33 * u), text, int(15 * u), GOOD if c[2] >= c[1] else WARM); x -= 20 * u
-	_say(Vector2(all.position.x + 20 * u, all.end.y - 0 * u + 24 * u), "1-6 or click to make    W S choose    E make    Esc close", int(13 * u), Color(PALE, 0.6))
+	_say(Vector2(all.position.x + 20 * u, all.end.y - 0 * u + 24 * u), "1-%d or click" % list.size(), int(13 * u), Color(PALE, 0.6))
