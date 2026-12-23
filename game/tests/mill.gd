@@ -20,6 +20,7 @@ func join(s: MillSim, a: String, b: String) -> int:
 
 func _initialize() -> void:
 	_first_light(); _burner(); _trips(); _flow(); _ports(); _grind_and_print(); _coolant(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _apart(); _enough()
+	_opening(); _sags(); _sheds(); _wheel(); _hot_lines(); _sticks(); _troubles(); _power_saves(); _idle()
 	print("MILL RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
 
 func _first_light() -> void:
@@ -39,7 +40,10 @@ func _burner() -> void:
 func _trips() -> void:
 	var s := MillSim.new_game(); s.fit("burner", item(s, "Canister")); s.lever("burner"); s.fit("drive", item(s, "PartRelay")); join(s, "burner", "grinder"); join(s, "grinder", "printer"); join(s, "printer", "hall"); s.fit("hall", item(s, "PartFuse")); s.lever("hall"); s.lever("grinder"); run(s, 3)
 	ok(s.working("grinder") and s.working("hall"), "10 of 12 kW holds"); for m in MillMap.MATERIALS: s.store[m] = 20
-	ok(s.make("PartFuse") == "", "printer starts"); run(s, 3); ok(s.tripped and not s.live("grinder"), "13 of 12 opens the breaker"); ok(s.lever("burner") == "" and not s.tripped, "reset it"); s.lever("grinder"); run(s, 8); ok(not s.tripped, "with the grinder off it holds"); ok(s.printing == "", "and the print finishes")
+	ok(s.make("PartFuse") == "", "printer starts"); run(s, 9); ok(not s.tripped and s.working("grinder") and s.working("hall"), "13 of 12 only sags"); ok(s.printing == "", "and the print finishes")
+	# Nothing left to let go of: the breaker is the last thing there is.
+	s = MillSim.new_game(); s.fit("burner", item(s, "Canister")); s.items[s.fuel_in(0)].fuel = 0.0; s.lever("burner"); join(s, "burner", "printer"); s.unplug(0, 0); s.plug(0, 1, "balcony", 0); var c := s.new_cable("power", 15.0); s.plug(c, 0, "cell", 0); s.plug(c, 1, "printer", 1); run(s, 2)
+	ok(s.live("printer") and not s.tripped, "cell and burner together"); s._trip(s.net_of("burner")); ok(s.tripped and s.gives("burner") == 0.0, "the breaker opens"); ok(s.lever("burner") == "" and not s.tripped and s.gives("burner") == 6.0, "and is put back with its own switch")
 
 func _flow() -> void:
 	var s := MillSim.new_game(); s.fit("burner", item(s, "Canister")); s.lever("burner"); var a := join(s, "burner", "grinder"); var b := join(s, "printer", "grinder"); s.lever("grinder"); run(s, 1)
@@ -75,9 +79,10 @@ func _phases() -> void:
 		way[str(p)] = s.phase()
 	ok(way.values() == [1, 1, 1, -1, -1, -1], "three orders run it forward and three back")
 
-func _ready_mill(s: MillSim) -> void:
-	for k in 2: s.fit("burner", s.add("Canister", Vector3.ZERO))
-	s.lever("burner"); join(s, "burner", "coolant"); s.fit("coolant", s.add("Wheel", Vector3.ZERO)); s.lever("coolant"); s.valves = [4, 2, 0]; s.fit("drive", s.add("PartRelay", Vector3.ZERO)); join(s, "burner", "post1"); join(s, "post1", "drive")
+func _ready_mill(s: MillSim, fuel := true) -> void:
+	if fuel: for k in 2: s.fit("burner", s.add("Canister", Vector3.ZERO))
+	if fuel: s.lever("burner")
+	join(s, "burner", "coolant"); s.fit("coolant", s.add("Wheel", Vector3.ZERO)); s.lever("coolant"); s.valves = [4, 2, 0]; s.fit("drive", s.add("PartRelay", Vector3.ZERO)); join(s, "burner", "post1"); join(s, "post1", "drive")
 	for k in 3: s.unplug(1 + k, 1)
 	for k in 3: s.plug(1 + k, 1, "ring", k)
 	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0)
@@ -126,7 +131,7 @@ func _saves() -> void:
 	var s := MillSim.new_game(); _ready_mill(s); s.lever("drive"); run(s, 20); s.items[5].at = Vector3(1, 2, 3); s.me.at = Vector3(4, 0, 50); var text := JSON.stringify(s.save()); var t := MillSim.new_game(); ok(t.restore(JSON.parse_string(text)), "loads"); ok(JSON.stringify(t.save(), "", true) == JSON.stringify(s.save(), "", true), "saving again gives the same file"); run(t, 1)
 	ok(t.flags.has("mill") and t.spin > 0.9 and t.items[5].at.is_equal_approx(Vector3(1, 2, 3)) and t.me.at.is_equal_approx(Vector3(4, 0, 50)), "as it was"); ok(t.cables.size() == s.cables.size() and t.live("post3"), "cables too")
 	var had := t.items.keys(); var n := t.add("Wheel", Vector3.ZERO); ok(n not in had, "new things get new numbers")
-	for broken: Variant in [null, 4, [], {}, {"v": 6}, {"v": 6, "items": 3, "cables": "x"}, {"v": 6, "items": {"a": {"kind": "Bomb"}}, "cables": {}, "store": {"metal": "lots"}}, {"v": 6, "items": {"1": {"kind": "JunkFan", "where": "world", "at": [NAN, 0, 0]}}, "cables": {}}]:
+	for broken: Variant in [null, 4, [], {}, {"v": 7}, {"v": 8}, {"v": 8, "items": 3, "cables": "x"}, {"v": 8, "items": {"a": {"kind": "Bomb"}}, "cables": {}, "store": {"metal": "lots"}}, {"v": 8, "items": {"1": {"kind": "JunkFan", "where": "world", "at": [NAN, 0, 0]}}, "cables": {}}]:
 		var u := MillSim.new_game(); var was := u.items.size(); ok(not u.restore(broken) and u.items.size() == was, "a broken save changes nothing: " + str(broken).left(40))
 
 ## Whatever is ground up first, there is enough lying about to finish.
@@ -140,3 +145,191 @@ func _enough() -> void:
 	for m: String in need: ok(have[m] >= need[m] * 1.5, "%s: %d lying about, %d needed" % [m, have[m], need[m]])
 	for r: String in MillMap.RECIPES:
 		var back: Dictionary = MillMap.ITEMS[r][3]; for m: String in back: ok(back[m] <= MillMap.RECIPES[r][0].get(m, 0), "no free %s from grinding a %s" % [m, r])
+
+# --- the power economy --------------------------------------------------------------------------
+
+## A burner with this many full canisters, lit, and a machine or more hung on it.
+func _fed(cans: int, on_it: Array) -> MillSim:
+	var s := MillSim.new_game(true); s.power.luck.seed = 7
+	for k in cans: s.fit("burner", s.add("Canister", Vector3.ZERO))
+	s.lever("burner")
+	for id: String in on_it:
+		if s.lacks(id) != "": s.fit(id, s.add(s.lacks(id), Vector3.ZERO))
+	return s
+
+func said(s: MillSim, what: String) -> int: return s.events.filter(func(e: Dictionary) -> bool: return e.what == what).size()
+
+## Up to the moment the hall is lit, nothing is different from before: no sag, no trouble, no wheel.
+func _opening() -> void:
+	var s := MillSim.new_game(); ok(s.wanted().size() == 6 and s.make("Gyre") != "", "the printer knows six things"); var aims: Array[String] = [s.aim()[0]]; var see := func() -> void: run(s, 30); if s.aim()[0] != aims.back(): aims.append(s.aim()[0])
+	s.plug(0, 1, "balcony", 0); see.call(); s.fit("burner", item(s, "Canister")); see.call(); s.lever("burner"); see.call(); join(s, "burner", "grinder"); see.call(); s.lever("grinder"); run(s, 1); for kind: String in ["JunkCoil", "JunkCase"]: s.grind(item(s, kind))
+	see.call(); join(s, "grinder", "printer"); see.call(); ok(s.make("PartFuse") == "", "a fuse"); run(s, 5.1); var f := s.in_place("tray_out"); ok(f >= 0, "in five seconds, as ever"); s.take(f); see.call(); s.fit("hall", f); see.call(); join(s, "printer", "hall")
+	# However long it is left like this, the ship leaves a newcomer alone.
+	for k in 2400: s.step(1.0)
+	ok(aims == (["Get some light", "Wake the burner", "Light the burner", "Power the grinder", "Feed the grinder", "Power the printer", "Make a fuse", "Fit the hall fuse", "Light the hall"] as Array[String]), "the same aims in the same order: %s" % [aims])
+	var odd := s.events.filter(func(e: Dictionary) -> bool: return e.what not in ["plug", "fit", "lever", "ground", "print", "printed", "first", "spent"]); ok(odd.is_empty(), "and nothing new has happened: %s" % [odd]); ok(s.power.ailing(s).is_empty() and s.sag("grinder") == 0.0, "nothing ails")
+	ok(s.lever("hall") == "", "the switch"); run(s, 1); ok(s.flags.has("hall") and s.working("hall") and s.sag("hall") == 0.0, "and the hall is lit, at full brightness")
+
+func _sags() -> void:
+	var s := _fed(1, ["hall"]); var c := join(s, "burner", "grinder"); join(s, "grinder", "printer"); join(s, "printer", "hall"); s.lever("grinder"); s.lever("hall"); run(s, 1)
+	ok(s.sag("hall") == 0.0 and s.pace("grinder") == 1.0, "10 of 12 is full brightness"); for m in MillMap.MATERIALS: s.store[m] = 20
+	s.make("PartRelay"); run(s, 1); ok(absf(s.sag("hall") - 1.0 / 13.0) < 0.001, "13 of 12 dims by a thirteenth: %.3f" % s.sag("hall")); ok(is_equal_approx(s.sag("hall"), s.sag("grinder")), "everything on it alike"); ok(is_equal_approx(s.flow[c], 12.0), "the cable carries what there is")
+	run(s, 6.2); ok(s.printing != "", "a print takes longer"); run(s, 0.6); ok(s.printing == "", "but not much"); run(s, 0.2); ok(s.sag("hall") == 0.0, "and the lamps come back up"); ok(said(s, "shed") == 0 and not s.tripped, "nothing was lost by it")
+	ok(s.sag("blast") == 0.0 and s.pace("blast") == 0.0, "a dead machine does not sag, it stands")
+	# One canister starts the mill, if the hall goes dark for it.
+	s = _fed(1, ["hall"]); for f: String in ["balcony", "ground", "hall"]: s.flags[f] = true
+	_ready_mill(s, false); join(s, "drive", "hall"); s.lever("hall"); run(s, 1); ok("less" in s.aim()[1] or "off" in s.aim()[1], "it says there is not enough: " + s.aim()[1]); s.lever("drive"); run(s, 6); ok(not s.on.drive and s.on.hall, "19 of 12: it lets go of the drive")
+	s.lever("hall"); ok(s.aim()[1].begins_with("Everything is ready"), "with the lamps off it will do"); s.lever("drive"); run(s, 13); ok(not s.flags.has("mill") and s.spin > 0.7, "slower than it was"); run(s, 4); ok(s.flags.has("mill"), "but it turns")
+
+## Too much by half, and the ship lets go of the last thing that came on. Never the lot.
+func _sheds() -> void:
+	var s := _fed(1, ["hall", "coolant"]); join(s, "burner", "grinder"); join(s, "grinder", "printer"); join(s, "printer", "hall"); join(s, "burner", "coolant"); s.lever("coolant"); s.lever("hall"); s.lever("grinder"); run(s, 10); ok(s.on.grinder and s.on.hall, "13 holds")
+	s.lever("hall"); s.lever("hall"); for m in MillMap.MATERIALS: s.store[m] = 20
+	join(s, "burner", "commons"); s.make("PartCell"); run(s, 2); ok(s.strain("hall") > 0.3 and s.on.commons and s.sag("hall") > 0.33, "21 of 12: it groans first"); run(s, 3); ok(not s.on.commons and s.on.hall and s.on.grinder and s.on.coolant, "then lets go of what was plugged in last"); ok(said(s, "shed") == 1 and not s.tripped, "one thing, once"); run(s, 60); ok(said(s, "shed") == 1 and s.strain("hall") == 0.0, "and no more")
+	ok(s.lever("commons") == "", "it can be put back"); s.lever("grinder"); run(s, 30); ok(s.on.commons and s.on.hall, "once something else is off")
+	# The cell cannot run a grinder, and does not go dark for trying.
+	s = MillSim.new_game(); s.plug(0, 1, "balcony", 0); join(s, "balcony", "grinder"); s.lever("grinder"); run(s, 6); ok(s.working("balcony") and not s.on.grinder, "the balcony stays lit")
+	# A mill that feeds the bus is what everything hangs on, so it is never the thing let go.
+	s = MillSim.new_game(); _ready_mill(s); s.lever("drive"); run(s, 20); ok(s.power._last_on(s, s.net_of("drive")) == "coolant", "not the running mill")
+
+func _wheel() -> void:
+	ok(not MillSim.new_game(false).items.values().any(func(i: Dictionary) -> bool: return i.kind == "Gyre"), "no wheel without its model"); var s := MillSim.new_game(true); var w := -1
+	for n: int in s.items: if s.items[n].kind == "Gyre": w = n
+	ok(w >= 0 and s.items[w].fuel > 0.2 and s.items[w].at.z > 45.0, "one lies down the hall, still turning after a century"); var had: float = s.items[w].fuel; run(s, 600); ok(s.items[w].fuel == had, "and it never runs down by itself"); ok(s.stow(w) != "" and s.uncuttable(w) != "", "not for the tray, nor the torch")
+	ok(s.dock(w, "ring", 0) != "" and s.dock(w, "grinder", 9) != "" and s.dock(w, "nowhere", 0) != "" and s.dock(item(s, "JunkFan"), "grinder", 0) != "", "only a wheel, only in a socket"); ok(s.dock(w, "cell", 0) != "", "not one that is taken")
+	# Power where no cable reaches: the far door, before any mill has turned.
+	for k in MillMap.CAR.size(): s.cut("car2", k, 9.0)
+	for f: String in ["balcony", "ground", "hall"]: s.flags[f] = true
+	s.items[w].fuel = 1.0; ok(not s.live("blast") and s.dock(w, "blast", 0) == "", "it docks at the door"); ok(s.live("blast") and s.docked("blast", 0) == w and s.free_port("blast") == 1, "and the panel wakes"); run(s, 60); ok(s.items[w].fuel == 1.0, "nothing asked, nothing spent"); var c := s.new_cable("power", 15.0); ok(s.plug(c, 0, "blast", 0) != "", "its socket is taken")
+	ok(s.lever("blast") == "", "throw it"); run(s, 15); ok(s.open >= 1.0 and s.flags.has("open"), "the door opens"); ok(s.items[w].fuel > 0.3 and s.items[w].fuel < 0.45, "for about two thirds of a wheel: %.2f" % s.items[w].fuel); ok(s.aim()[0] == "Start Mill 1", "and the mill still wants starting"); ok(s.take(w) == "" and not s.live("blast") and s.docked("blast", 0) < 0, "take it away and the panel is dark")
+	# Not enough in it: the door stops where it is, and goes on from there.
+	s = MillSim.new_game(true); w = s.add("Gyre", Vector3.ZERO); s.items[w].fuel = 0.3; for k in MillMap.CAR.size(): s.cut("car2", k, 9.0)
+	s.dock(w, "blast", 0); s.lever("blast"); run(s, 60); ok(s.open > 0.3 and s.open < 0.7 and s.items[w].fuel == 0.0 and not s.live("blast"), "half open: %.2f" % s.open); ok(said(s, "still") == 1, "the wheel stands"); s.take(w); s.items[w].fuel = 1.0; s.dock(w, "blast", 1); run(s, 20); ok(s.open >= 1.0, "and on from there")
+	# Filled only from what is spare, fast at the burner and slowly at the cell.
+	s = MillSim.new_game(true); w = s.add("Gyre", Vector3.ZERO); s.items[w].fuel = 0.0; s.plug(0, 1, "balcony", 0); s.dock(w, "balcony", 1); run(s, 90); ok(absf(s.items[w].fuel - 0.5) < 0.02, "1 kW to spare at the cell: %.2f" % s.items[w].fuel); ok(s.sag("balcony") == 0.0 and is_equal_approx(s.flow[0], 2.0), "and no dimmer for it"); run(s, 100); ok(s.items[w].fuel == 1.0 and said(s, "full") == 1 and is_equal_approx(s.flow[0], 1.0), "full, and it stops asking")
+	s = _fed(1, []); w = s.add("Gyre", Vector3.ZERO); s.items[w].fuel = 0.0; s.dock(w, "burner", 2); run(s, 46); ok(s.items[w].fuel == 1.0, "45 seconds at the burner"); ok(s.items[s.fuel_in(0)].fuel < 1.0, "paid for in fuel")
+	# Docked where it is short, it carries the peaks.
+	join(s, "burner", "grinder"); join(s, "grinder", "printer"); join(s, "printer", "hall"); s.fit("hall", s.add("PartFuse", Vector3.ZERO)); s.lever("grinder"); s.lever("hall"); for m in MillMap.MATERIALS: s.store[m] = 20
+	s.make("PartRelay"); run(s, 1); ok(s.sag("hall") < 0.01 and s.items[w].fuel < 1.0, "13 of 12 with a wheel on it: no sag"); run(s, 30); ok(s.items[w].fuel == 1.0, "and it fills again after")
+	# Ground down by mistake, another can be made. It comes out still.
+	var n := s.add("Gyre", Vector3.ZERO); ok(s.grind(n), "the grinder is not particular"); s.take(s.in_place("tray_out")); ok(s.make("Gyre") == "", "but there is a pattern for it"); run(s, 20); ok(s.items[s.in_place("tray_out")].kind == "Gyre" and s.items[s.in_place("tray_out")].fuel == 0.0, "a new one, standing still")
+
+func _hot_lines() -> void:
+	# Too much down one line: what is beyond it goes dim. A second beside it is the cure.
+	var s := _fed(2, ["hall"]); var a := join(s, "burner", "post1"); join(s, "post1", "hall"); join(s, "post1", "grinder"); join(s, "grinder", "commons"); s.lever("hall"); s.lever("grinder"); s.power.calm = 9999.0
+	run(s, 60); ok(s.heat(a) > 0.2 and s.heat(a) < 0.3, "15 kW warms a sound cable: %.2f" % s.heat(a)); ok(s.sag("hall") > 0.05 and s.sag("burner") == 0.0, "it is dim beyond, not before"); var b := -1
+	s = _fed(2, ["hall", "coolant"]); a = join(s, "burner", "post1"); join(s, "post1", "hall"); join(s, "post1", "grinder"); join(s, "grinder", "coolant"); join(s, "hall", "commons"); s.lever("hall"); s.lever("grinder"); s.lever("coolant"); s.power.calm = 9999.0; run(s, 60); ok(s.heat(a) > 0.4, "18 kW: hotter, %.2f" % s.heat(a)); ok(said(s, "hot") == 1, "said once")
+	s = _fed(2, ["hall"]); a = join(s, "burner", "grinder"); s.lever("grinder"); s.power.tired[a] = true; s.power.calm = 9999.0; run(s, 90); ok(s.heat(a) == 1.0 and absf(s.pace("grinder") - (1.0 - MillPower.DROP)) < 0.001, "a tired line starves what is beyond it"); ok(s.working("grinder"), "but never cuts it off"); b = join(s, "grinder", "burner"); run(s, 1); ok(is_equal_approx(s.flow[a], 3.0) and is_equal_approx(s.flow[b], -3.0), "two side by side share it"); run(s, 60); ok(s.heat(a) == 0.0 and s.pace("grinder") == 1.0, "and it runs cool")
+	# Wound up and laid again it is no better; ground up it is copper.
+	s.unplug(a, 0); s.unplug(a, 1); var coil := s.coil(a); ok(coil >= 0 and s.power.tired.is_empty(), "wound up"); var again := s.uncoil(coil); ok(s.power.tired.has(again), "still tired"); s.plug(again, 0, "grinder", s.free_port("grinder")); s.unplug(again, 0); ok(s.grind(s.coil(again)) and s.store.copper == 2, "good copper, though")
+
+## A machine that sticks asks for more, and dims all that shares with it. Off and on again frees it.
+func _sticks() -> void:
+	var s := _fed(1, ["hall", "coolant"]); join(s, "burner", "grinder"); join(s, "burner", "coolant"); join(s, "grinder", "hall"); s.lever("grinder"); s.lever("hall"); run(s, 1); s.power.stuck.grinder = 0.0; s.power.calm = 9999.0; run(s, 60)
+	ok(s.stuck("grinder") == 1.0 and s.net_of("grinder").demand > 12.5, "it labours"); ok(s.sag("hall") > 0.0 and s.on.hall, "and the lamps show it"); s.lever("grinder"); run(s, 0.2); ok(s.stuck("grinder") == 0.0 and said(s, "eased") == 1, "off"); s.lever("grinder"); run(s, 60); ok(s.stuck("grinder") == 0.0 and s.sag("hall") == 0.0, "and on again")
+	# What the ship does to itself never makes it let go of anything.
+	s = _fed(1, ["hall", "coolant"]); join(s, "burner", "grinder"); join(s, "burner", "coolant"); join(s, "grinder", "hall"); join(s, "hall", "commons"); s.lever("grinder"); s.lever("hall"); s.lever("coolant"); s.power.stuck.grinder = 1.0; s.power.calm = 99999.0; run(s, 120); ok(s.on.commons and s.on.hall and s.on.coolant and s.on.grinder and said(s, "shed") == 0, "18 and a sticking grinder on 12: slow, but all of it on")
+
+## The trouble comes late, one at a time, tells of itself first, goes elsewhere once mended, and stays away a good while.
+func _troubles() -> void:
+	var s := _fed(2, ["hall", "coolant"]); join(s, "burner", "grinder"); join(s, "grinder", "hall"); join(s, "burner", "coolant"); s.lever("grinder"); s.lever("hall"); s.lever("coolant"); run(s, 1); var lit := s.time; var seen: Array[String] = []; var most := 0; var gaps: Array[float] = []; var clear := lit; var soft := true
+	while seen.size() < 8 and s.time < 40000.0:
+		for k in 2: s.items[s.fuel_in(k)].fuel = 1.0
+		s.step(1.0); var bad := s.power.ailing(s); most = maxi(most, bad.size())
+		if bad.is_empty(): continue
+		gaps.append(s.time - clear); soft = soft and s.sag("hall") < 0.03 and s.sag("grinder") < 0.03
+		for k in 120: s.step(1.0)
+		bad = s.power.ailing(s); most = maxi(most, bad.size()); if bad.is_empty(): continue
+		var t: Dictionary = bad[0]
+		if t.has("machine"): seen.append(t.machine); s.lever(t.machine); s.lever(t.machine)
+		else:
+			seen.append("line"); var ends: Array = s.cables[t.cable].ends.duplicate(true); for e in 2: s.unplug(t.cable, e)
+			ok(s.grind(s.coil(t.cable)) or not s.working("grinder"), "the old line is scrap"); var fresh := s.new_cable("power", 15.0); for e in 2: s.plug(fresh, e, ends[e].machine, ends[e].port)
+		run(s, 60); ok(s.power.ailing(s).is_empty(), "mended: " + seen.back()); clear = s.time
+	ok(seen.size() == 8 and most == 1, "eight in a row, never two at once: %s" % [seen]); ok("line" in seen and seen.any(func(x: String) -> bool: return x != "line"), "not always the same"); ok(gaps[0] >= 200.0 and gaps.slice(1).all(func(g: float) -> bool: return g >= 500.0), "with long quiet between: %s" % [gaps]); ok(soft, "and each begins too gently to matter")
+	# Left alone it stays one trouble, for ever.
+	s = _fed(2, ["hall"]); join(s, "burner", "grinder"); join(s, "grinder", "hall"); s.lever("grinder"); s.lever("hall")
+	for k in 4000: s.step(5.0); most = maxi(most, s.power.ailing(s).size())
+	ok(most == 1 and s.power.tired.size() <= MillPower.TIRED_MOST and s.working("hall") and s.working("grinder"), "five hours untended: one trouble, everything still on")
+
+func _power_saves() -> void:
+	var s := _fed(1, ["hall", "coolant"]); var a := join(s, "burner", "grinder"); join(s, "burner", "coolant"); join(s, "grinder", "hall"); s.lever("grinder"); s.lever("hall"); s.lever("coolant"); var w := s.add("Gyre", Vector3.ZERO); s.items[w].fuel = 0.4; s.dock(w, "coolant", 1); s.power.tired[a] = true; s.power.stuck.coolant = 0.2; s.power.calm = 321.0; run(s, 20)
+	var old := s.new_cable("power", 15.0); s.power.tired[old] = true; var coil := s.coil(old); var text := JSON.stringify(s.save()); var t := MillSim.new_game(); ok(t.restore(JSON.parse_string(text)), "loads"); ok(JSON.stringify(t.save(), "", true) == JSON.stringify(s.save(), "", true), "the same file again")
+	ok(t.power.tired.has(a) and t.heat(a) > 0.1 and absf(t.heat(a) - s.heat(a)) < 0.001 and t.stuck("coolant") > 0.2 and t.power.order == s.power.order and is_equal_approx(t.power.calm, s.power.calm), "heat, tiredness, what sticks and what came on when"); ok(t.docked("coolant", 1) == w and absf(t.items[w].fuel - s.items[w].fuel) < 0.001 and is_equal_approx(t.sag("hall"), s.sag("hall")) or absf(t.sag("hall") - s.sag("hall")) < 0.01, "the wheel in its socket"); ok(t.power.tired.has(t.uncoil(coil)), "and the old coil is still old")
+	# A save is a file anyone can edit.
+	var bad := {
+		"no power": func(d: Dictionary) -> void: d.erase("power"), "power is a list": func(d: Dictionary) -> void: d.power = [],
+		"heat on no cable": func(d: Dictionary) -> void: d.power.heat["999"] = 0.5, "heat on a lead": func(d: Dictionary) -> void: d.power.heat["1"] = 0.5, "heat in words": func(d: Dictionary) -> void: d.power.heat[str(a)] = "hot", "heat without end": func(d: Dictionary) -> void: d.power.heat[str(a)] = INF, "heat under a name": func(d: Dictionary) -> void: d.power.heat["x"] = 0.5,
+		"tired what": func(d: Dictionary) -> void: d.power.tired = ["all"], "tired nothing": func(d: Dictionary) -> void: d.power.tired = [999], "tired a bit": func(d: Dictionary) -> void: d.power.tired = [a + 0.5], "stuck cell": func(d: Dictionary) -> void: d.power.stuck["cell"] = 1.0, "stuck list": func(d: Dictionary) -> void: d.power.stuck["grinder"] = [],
+		"order of strangers": func(d: Dictionary) -> void: d.power.order = ["bomb"], "order twice": func(d: Dictionary) -> void: d.power.order = ["hall", "hall"], "order of numbers": func(d: Dictionary) -> void: d.power.order = [4], "calm words": func(d: Dictionary) -> void: d.power.calm = "very", "calm forever": func(d: Dictionary) -> void: d.power.calm = NAN,
+		"docked nowhere": func(d: Dictionary) -> void: d.items[str(w)].where = "dock:moon:0", "docked in the ring": func(d: Dictionary) -> void: d.items[str(w)].where = "dock:ring:0", "docked too far along": func(d: Dictionary) -> void: d.items[str(w)].where = "dock:coolant:7", "docked oddly": func(d: Dictionary) -> void: d.items[str(w)].where = "dock:coolant:01", "docked badly": func(d: Dictionary) -> void: d.items[str(w)].where = "dock:", "docked over a plug": func(d: Dictionary) -> void: d.items[str(w)].where = "dock:coolant:0", "docked chair": func(d: Dictionary) -> void: d.items["2"].where = "dock:post4:0",
+		"two docked as one": func(d: Dictionary) -> void: d.items["2"] = d.items[str(w)].duplicate(),
+	}
+	for what: String in bad: var d: Dictionary = JSON.parse_string(text); (bad[what] as Callable).call(d); var u := MillSim.new_game(); var was := JSON.stringify(u.save()); ok(not u.restore(d) and JSON.stringify(u.save()) == was, "refused, and nothing changed: " + what)
+	var wild: Dictionary = JSON.parse_string(text); wild.power.heat[str(a)] = 50.0; wild.power.stuck["coolant"] = -3.0; wild.power.calm = 1e30; ok(t.restore(wild) and t.heat(a) <= 1.0 and t.stuck("coolant") >= 0.0 and t.power.calm <= MillPower.CALM * 2.0, "numbers out of range are brought into it")
+
+# --- left alone ---------------------------------------------------------------------------------
+
+## A thing of this kind that is really there to be had: lying about this side of the far door, or
+## printed from rubbish. Nothing is conjured up.
+func _find(s: MillSim, kind: String) -> int:
+	for n: int in s.items:
+		if s.items[n].kind == kind and s.items[n].where == "world" and (s.items[n].at.z < 96.0 or s.open >= 1.0): return n
+	if not s.affords(kind): _put(s, "grinder", true)
+	for n: int in s.items.keys():
+		if s.affords(kind): break
+		if (s.items[n].kind as String).begins_with("Junk") and s.items[n].where == "world" and s.items[n].at.z < 96.0: s.grind(n)
+	if s.in_place("tray_out") >= 0: s.take(s.in_place("tray_out"))
+	var why := s.make(kind); if why != "": ok(false, "no %s to be had: %s" % [kind, why]); return -1
+	for k in 1200:
+		s.step(0.1); if s.printing == "": break
+	var made := s.in_place("tray_out"); s.take(made); return made
+
+func _wire(s: MillSim, a: String, b: String) -> void: var c := s.uncoil(_find(s, "CableCoil")); s.plug(c, 0, a, s.free_port(a)); s.plug(c, 1, b, s.free_port(b))
+func _put(s: MillSim, id: String, want: bool) -> void: if s.on[id] != want: s.lever(id)
+
+## Finish the hall from however it was left, with nothing but what a player could do and find.
+func _finish(s: MillSim) -> bool:
+	if not s.bus():
+		for c: int in s.cables.keys():
+			if s.cables[c].kind == "power" and s.cables[c].length >= 15.0: for e in 2: s.unplug(c, e)
+			s.coil(c)
+		for n: int in s.items: if (s.items[n].where as String).begins_with("dock"): s.take(n)
+		for id: String in ["hall", "grinder", "coolant", "drive"]: _put(s, id, false)
+		s.plug(0, 1, "balcony", s.free_port("balcony"))
+		for k in 2: if s.fuel_in(k) < 0: s.fit("burner", _find(s, "Canister"))
+		if s.gives("burner") <= 0.0: s.lever("burner")
+		_wire(s, "burner", "grinder"); _put(s, "grinder", true); _wire(s, "grinder", "printer"); s.step(0.1); s.grind(item(s, "JunkPanel")); if s.lacks("hall") != "": s.fit("hall", _find(s, "PartFuse"))
+		_wire(s, "printer", "hall"); _put(s, "hall", true); run(s, 2)
+		for k: String in ["coolant", "drive"]: if s.lacks(k) != "": s.fit(k, _find(s, "Wheel" if k == "coolant" else "PartRelay"))
+		_wire(s, "burner", "coolant"); _wire(s, "burner", "post1"); _wire(s, "post1", "drive"); _put(s, "coolant", true); while s.valves != ([4, 2, 0] as Array[int]): for k in 3: if s.valves[k] != [4, 2, 0][k]: s.turn(k)
+		for k in 3: s.unplug(1 + k, 1); s.unplug(1 + k, 0)
+		for k in 3: s.plug(1 + k, 0, "phases", k); s.plug(1 + k, 1, "ring", k)
+		for k in MillMap.CAR.size(): s.cut("car1", k, 9.0)
+		_put(s, "grinder", false); _put(s, "hall", false); run(s, 10); s.lever("drive"); run(s, 60)
+	for k in MillMap.CAR.size(): s.cut("car2", k, 9.0)
+	if not s.live("blast"): _wire(s, "post3", "blast")
+	if s.open < 1.0: _put(s, "blast", true)
+	run(s, 60); if not s.live("commons"): _wire(s, "post4", "commons")
+	_put(s, "commons", true); run(s, 2); return s.flags.has("hall") and s.flags.has("mill") and s.flags.has("open") and s.flags.has("commons") and s.working("commons")
+
+## Left alone for half a day from all sorts of places, everything can still be won.
+func _idle() -> void:
+	var from := {
+		"just woken": func(_s: MillSim) -> void: pass,
+		"one canister, everything on": func(s: MillSim) -> void: s.fit("burner", _find(s, "Canister")); s.lever("burner"); _wire(s, "burner", "grinder"); s.lever("grinder"); _wire(s, "grinder", "printer"); s.fit("hall", _find(s, "PartFuse")); _wire(s, "printer", "hall"); s.lever("hall"); _wire(s, "burner", "coolant"); s.fit("coolant", _find(s, "Wheel")); s.lever("coolant"),
+		"all the good cable tired": func(s: MillSim) -> void:
+			for k in 2: s.fit("burner", _find(s, "Canister"))
+			s.lever("burner"); _wire(s, "burner", "grinder"); _wire(s, "grinder", "hall"); s.lever("grinder"); s.grind(item(s, "JunkCoil")); for c: int in s.cables: if s.cables[c].kind == "power": s.power.tired[c] = true
+			for n: int in s.items: if s.items[n].kind == "CableCoil": s.items[n].fuel = 0.0
+			s.flags.hall = true,
+		"a wheel left in the door": func(s: MillSim) -> void:
+			for k in MillMap.CAR.size(): s.cut("car2", k, 9.0)
+			s.dock(_find(s, "Gyre"), "blast", 0); s.lever("blast"),
+		"ten minutes after the mill": func(s: MillSim) -> void: _ready_mill(s); s.lever("drive"); run(s, 30); s.fit("hall", _find(s, "PartFuse") if s.live("printer") else s.add("PartFuse", Vector3.ZERO)); join(s, "post2", "hall"); s.lever("hall"),
+	}
+	for what: String in from:
+		var s := MillSim.new_game(true); s.power.luck.seed = 3; (from[what] as Callable).call(s); var lamps: Dictionary = s.on.duplicate(); var most := 0
+		for k in 7200: s.step(6.0); if k % 10 == 0: most = maxi(most, s.power.ailing(s).size())
+		ok(most <= 1, "%s: never more than one trouble" % what); ok(not s.tripped and s.items.size() < 400, "%s: quiet" % what); if what != "a wheel left in the door": ok(s.on == lamps or what == "one canister, everything on", "%s: nothing went off by itself" % what)
+		ok(_finish(s), "%s, left for twelve hours, and still won: %s %s" % [what, s.aim(), s.faults()])

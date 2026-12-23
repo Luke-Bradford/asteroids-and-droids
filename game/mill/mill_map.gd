@@ -57,6 +57,7 @@ const ITEMS := {
 	"Table": ["Table", 85.0, false, {"metal": 3}, "Shut"],
 	"Canister": ["Hydride canister", 12.0, false, {"metal": 3}, "Fuel for the burner"],
 	"CableCoil": ["Cable, 15 m", 5.0, true, {"copper": 2, "resin": 1}, "Joins one socket to another"],
+	"Gyre": ["Flywheel", 22.0, false, {"metal": 2, "copper": 2}, "Carries power by hand. Fits any socket"],
 	"PartFuse": ["Hall fuse", 1.0, true, {"copper": 1}, "For the hall lights"],
 	"Wheel": ["Valve wheel", 2.0, true, {"metal": 1}, "For the coolant rack"],
 	"PartRelay": ["Phase relay", 1.5, true, {"chips": 1}, "For a mill drive"],
@@ -81,7 +82,13 @@ const RECIPES := {
 	"CableCoil": [{"copper": 2, "resin": 2}, 6.0],
 	"PartCell": [{"chips": 2, "copper": 2}, 8.0],
 	"Canister": [{"metal": 4}, 8.0],
+	"Gyre": [{"metal": 3, "copper": 3, "chips": 1}, 12.0],
 }
+## The flywheel somebody left down the hall, and how much is still in it. It stays out of the game
+## until there is a piece called "Gyre" to show it with and a way to put it in a socket.
+const GYRE_READY := false
+const GYRE_AT := Vector3(-12.6, 0.4, 63.0)
+const GYRE_LEFT := 0.35
 
 ## Everything lying about when M-1 wakes: kind, place, yaw.
 const LYING: Array = [
