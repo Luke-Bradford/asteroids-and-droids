@@ -24,6 +24,20 @@ func _rope(long: float, a: Vector3, b: Vector3) -> MillRope:
 	for k in 90: r.step(1.0 / 60.0, root.world_3d.direct_space_state)
 	return r
 
+## Lay one between two sockets, leave it, and see that it comes to rest and keeps still.
+func _rest(what: String, a: Vector3, b: Vector3) -> void:
+	var r := MillRope.new(); root.add_child(r); r.setup(15.0, a, b); r.hold(0, Transform3D(Basis.IDENTITY, a)); r.hold(1, Transform3D(Basis.IDENTITY, b)); var space := root.world_3d.direct_space_state; var slept := -1.0; var quick := 0.0; var creep := PackedVector3Array()
+	for k in 480:
+		var last := r.at.duplicate(); r.step(1.0 / 60.0, space)
+		if k == 180: creep = r.at.duplicate()
+		if k > 180: for j in last.size(): quick = maxf(quick, last[j].distance_to(r.at[j]) * 60.0)
+		if slept < 0.0 and r.asleep(): slept = k / 60.0
+	var far := 0.0; var low := 0; for j in creep.size(): far = maxf(far, creep[j].distance_to(r.at[j])); low += int(r.at[j].y < 0.06)
+	ok(slept > 0.0 and slept < 5.0, "%s: at rest after %.1f s" % [what, slept]); ok(quick < 0.12, "%s: still quick after 3 s, %.3f m/s" % [what, quick]); ok(far < 0.03, "%s: crept %.3f m after 3 s" % [what, far]); ok(r.strain() < 1.02, "%s: stretched to %.3f lying there" % [what, r.strain()])
+	if what in ["open floor", "short run, much slack"]: ok(low > r.at.size() * 0.7, "%s: only %d of %d points on the floor" % [what, low, r.at.size()])
+	var tight := 9.0; for j in range(1, r.at.size() - 1): tight = minf(tight, r.at[j - 1].distance_to(r.at[j + 1]))
+	ok(tight > MillRope.LINK * 1.1, "%s: folded sharp, %.2f" % [what, tight]); r.free()
+
 func _initialize() -> void:
 	root.add_child(place); await process_frame
 	_solid(Vector3(60, 1, 60), Vector3(0, -0.5, 0))
@@ -31,6 +45,12 @@ func _initialize() -> void:
 	for s: float in [-1.0, 1.0]: _solid(Vector3(1.6, 1.0, 0.05), Vector3(0, 0.5, 2.4 + s * 0.6)); _solid(Vector3(0.05, 1.0, 1.25), Vector3(s * 0.8, 0.5, 2.4))
 	_solid(Vector3(1.8, 0.05, 0.08), Vector3(0, 0.98, 1.76))
 	await physics_frame; await physics_frame
-	var r := _rope(15.0, Vector3(0, 0.55, 0), Vector3(0.6, 1.1, 0.6)); var bad := _drag(r, [Vector3(0.1, 1.15, 3.6), Vector3(0.1, 1.15, 9.0)] as Array[Vector3]); ok(bad < 1.03, "slack comes over a bin: stretched to %.3f" % bad); r.free()
-	r = _rope(15.0, Vector3(6, 0.55, 0), Vector3(6.6, 1.1, 0.6)); bad = _drag(r, [Vector3(6, 1.15, 12.0)] as Array[Vector3]); ok(bad < 1.03, "and across open floor: %.3f" % bad); bad = _drag(r, [Vector3(6, 1.15, 16.5)] as Array[Vector3]); ok(bad > 1.03, "but it does end: %.3f" % bad); r.free()
+	var r := _rope(15.0, Vector3(0, 0.55, 0), Vector3(0.6, 1.1, 0.6)); var bad := _drag(r, [Vector3(0.1, 1.15, 3.6), Vector3(0.1, 1.15, 9.0)] as Array[Vector3]); ok(bad < MillRope.TAUT, "slack comes over a bin: stretched to %.3f" % bad); r.free()
+	r = _rope(15.0, Vector3(6, 0.55, 0), Vector3(6.6, 1.1, 0.6)); bad = _drag(r, [Vector3(6, 1.15, 12.0)] as Array[Vector3]); ok(bad < MillRope.TAUT, "and across open floor: %.3f" % bad); bad = _drag(r, [Vector3(6, 1.15, 16.5)] as Array[Vector3]); ok(bad > MillRope.TAUT, "but it does end: %.3f" % bad); r.free()
+	# Left alone it drops, lies flat and stays there: on open floor, over a step, and among rocks.
+	for x: float in [-4.0, -4.6]: _solid(Vector3(0.5, 0.3, 0.6), Vector3(x, 0.15, 6.0 + x))
+	for k in 24: MillSolid.box(place, Vector3(0.35, 0.2, 0.3), Vector3(-12.0 + (k % 6) * 0.5, 0.04 + 0.03 * (k % 4), 2.0 + (k / 6) * 0.7), Vector3(k * 0.4, k, k * 0.7))
+	await physics_frame; await physics_frame
+	for w: Array in [["open floor", Vector3(16, 0.6, 0), Vector3(20, 0.6, 7)], ["short run, much slack", Vector3(16, 0.6, 12), Vector3(17.5, 0.6, 12)], ["over a step", Vector3(-4.2, 0.7, -2), Vector3(-4.2, 0.7, 6)], ["among rocks", Vector3(-10.8, 0.7, 0), Vector3(-10.8, 0.7, 7)], ["high to low", Vector3(24, 3.0, 0), Vector3(27, 0.5, 6)]]:
+		_rest(w[0], w[1], w[2])
 	print("ROPE %d good, %d wrong" % [good, wrong]); quit(1 if wrong else 0)

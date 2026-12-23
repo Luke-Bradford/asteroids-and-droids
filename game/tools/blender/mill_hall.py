@@ -11,8 +11,8 @@ import bmesh
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector, noise  # noqa: E402
-from parts import (FACE, bend, bumper, clamp, eye, gauge, grab, handrail, hatch, hoop, hose, loft, moved, octagon, onto,  # noqa: E402
-                   pressed, rounded, shell, soften, stud, sunk, vent)
+from parts import (FACE, bend, bumper, clamp, eye, grab, handrail, hatch, hoop, hose, lofted, moved, octagon, onto,  # noqa: E402
+                   moulded, rounded, shell, soften, bolt_head, sunk, vent)
 import shapes  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
@@ -54,7 +54,7 @@ def flange(p, a, b, r, mat="steel"):
     t = min(0.10, 0.05 + r * 0.12)
     p.lathe(mat, w, [(r * 0.98, -t), (r * 1.32, -t * 0.85), (r * 1.36, -t * 0.2), (r * 1.22, -t * 0.08), (r * 1.22, t * 0.08), (r * 1.36, t * 0.2), (r * 1.32, t * 0.85), (r * 0.98, t)], 15)
     for k in range(6):
-        stud(p, w @ at(0, t * 0.84, 0, k * 60) @ at(r * 1.17, 0, 0), max(0.011, min(0.03, r * 0.085)), "steel", 7)
+        bolt_head(p, w @ at(0, t * 0.84, 0, k * 60) @ at(r * 1.17, 0, 0), max(0.011, min(0.03, r * 0.085)), "steel", 7)
 
 
 def valve(p, where, r=0.2, mat="motor"):
@@ -72,7 +72,7 @@ def sleeve(p, where, r, mat="frame"):
     """Where a pipe goes through a floor or a wall: a thick collar round it, `where`'s y pointing out along the pipe."""
     p.lathe(mat, where, [(r + 0.15, -0.06), (r + 0.15, 0.05), (r + 0.11, 0.10), (r + 0.05, 0.12), (r + 0.03, 0.17), (r * 0.98, 0.18)], 22)
     for k in range(6):
-        stud(p, where @ at(0, 0.05, 0, k * 60 + 30) @ at(r + 0.115, 0, 0), 0.018, "steel", 7)
+        bolt_head(p, where @ at(0, 0.05, 0, k * 60 + 30) @ at(r + 0.115, 0, 0), 0.018, "steel", 7)
 
 
 def in_wall(p, x, y, r):
@@ -110,7 +110,7 @@ def tread(p, where, w, d, across=3, rows=2, mat="steel"):
     for j in range(rows):
         for i in range(across):
             slots.append(moved(rounded(wide * 0.60, gap * 0.50, gap * 0.24, 3), (i + 0.5) * wide - w / 2, (j * 2 + 1.5) * gap - d / 2))
-    pressed(p, mat, where @ at(0, -0.03, 0, 0, UP), rounded(w, d, 0.05, 3), 0.06, slots, 0.009)
+    moulded(p, mat, where @ at(0, -0.03, 0, 0, UP), rounded(w, d, 0.05, 3), 0.06, slots, 0.009)
     for j in range(rows + 1):
         n = across * 2 - j % 2
         for i in range(n):
@@ -160,7 +160,7 @@ def frame():
         p.box("steel", at(s * 19.2, 0.07, 0), (2.6, 0.14, 1.22), 0.05)
         for u in (-1.12, -0.5):
             for v in (-0.50, 0.50):
-                stud(p, at(s * (19.2 + u), 0.13, v), 0.055)
+                bolt_head(p, at(s * (19.2 + u), 0.13, v), 0.055)
     return p.done()
 
 
@@ -191,7 +191,7 @@ def wall_plate(p, r, where, w, h, mat, kind=None, deep=0.18):
 
 def service_bay(p, where, w, h, what):
     """A bay let into the wall, facing +z: a thick rolled surround, a dark box behind, and the works in it."""
-    pressed(p, "motor", where @ at(0, 0, 0.20), octagon(w, h, 0.22, 0.09), 0.40, [octagon(w - 0.34, h - 0.34, 0.16, 0.08)], 0.05)
+    moulded(p, "motor", where @ at(0, 0, 0.20), octagon(w, h, 0.22, 0.09), 0.40, [octagon(w - 0.34, h - 0.34, 0.16, 0.08)], 0.05)
     p.box("shadow", where @ at(0, 0, 0.03), (w - 0.2, h - 0.2, 0.04), 0)
     a, b, q = (w - 0.34) / 2, (h - 0.34) / 2, where @ at(0, 0, 0.05)
     if what == "breakers":
@@ -229,7 +229,7 @@ def vessel(p, x, z, y0, y1, r, mat, seed):
     p.lathe(mat, c, [(r * 0.965, mid + 0.03), (r, mid + 0.06)] + dome(True), 34)
     p.lathe("frame", at(x, 0, z), [(r * 1.18, 0), (r * 1.18, 0.10), (r * 1.10, 0.16), (r * 1.0, 0.2), (r * 1.0, y0 + r * 0.36), (r * 1.07, y0 + r * 0.42), (r * 1.07, y0 + r * 0.58), (r * 0.98, y0 + r * 0.64)], 34)
     for k in range(6):
-        stud(p, at(x, 0.10, z, 30 + k * 60) @ at(r * 1.12, 0, 0), 0.034, "steel", 8)
+        bolt_head(p, at(x, 0.10, z, 30 + k * 60) @ at(r * 1.12, 0, 0), 0.034, "steel", 8)
     for t in (0.30, 0.70):
         clamp(p, at(x, y0 + h * t, z, -62), r, 0.15, "steel")
     # The manway: a thick lid on dogs, with a bar to haul on.
@@ -328,7 +328,7 @@ def wall_lower(name, seed, other=False):
         p.lathe("frame", c, [(1.56, -0.3), (2.0, -0.3), (2.04, 0.18), (2.0, 0.46), (1.88, 0.62), (1.72, 0.62), (1.60, 0.50), (1.56, 0.2), (1.56, -0.3)], 40)
         p.lathe("steel", c, [(1.99, 0.28), (2.09, 0.31), (2.09, 0.42), (1.98, 0.45)], 40)
         for k in range(12):
-            stud(p, c @ at(0, 0.60, 0, k * 30 + 15) @ at(1.80, 0, 0), 0.045)
+            bolt_head(p, c @ at(0, 0.60, 0, k * 30 + 15) @ at(1.80, 0, 0), 0.045)
         p.lathe("motor", c, [(0, 0.60), (0.16, 0.58), (0.30, 0.50), (0.40, 0.34), (0.42, 0.0), (0, 0.0)], 28)
         for k in range(7):  # broad blades, curved like a scoop
 
@@ -421,7 +421,7 @@ def shoulder_window():
     # Local: x along the hall, y up the slope, z in toward the hall. One casting, its openings rolled.
     y0, y1, high = n * 0.28, n * 0.72, n * 0.40
     holes = [moved(rounded(1.9, high, 0.42, 5), x, y - n / 2) for x in (-1.68, 1.68) for y in (y0, y1)]
-    pressed(p, "frame", at(0, n / 2, -0.08), [(-4.0, -n / 2 - 0.3), (4.0, -n / 2 - 0.3), (4.0, n / 2 + 0.3), (-4.0, n / 2 + 0.3)], 0.70, holes, 0.11)
+    moulded(p, "frame", at(0, n / 2, -0.08), [(-4.0, -n / 2 - 0.3), (4.0, -n / 2 - 0.3), (4.0, n / 2 + 0.3), (-4.0, n / 2 + 0.3)], 0.70, holes, 0.11)
     for x in (-1.68, 1.68):
         for y in (y0, y1):
             p.box("glass", at(x, y, -0.2), (1.94, high + 0.04, 0.04), 0)
@@ -487,7 +487,7 @@ def deck(name, seed):
         # A solid plate, a rim standing a finger's width proud round it, big sunk fixings and two lifting slots.
         q = at(x, 0, z, 0, UP)
         shell(p, "deck", q @ at(0, 0, -0.075), (w - 0.05, d - 0.05, 0.13), 0.10, 0.022)
-        pressed(p, "deck", q @ at(0, 0, -0.006), rounded(w - 0.09, d - 0.09, 0.09, 3), 0.024, [octagon(w - 0.50, d - 0.50, 0.30, 0.06)], 0.009)
+        moulded(p, "deck", q @ at(0, 0, -0.006), rounded(w - 0.09, d - 0.09, 0.09, 3), 0.024, [octagon(w - 0.50, d - 0.50, 0.30, 0.06)], 0.009)
         sunk(p, q @ at(0, 0, 0.0055), [(sx * (w / 2 - 0.17), sy * (d / 2 - 0.17)) for sx in (-1, 1) for sy in (-1, 1)], 0.042)
         for s in (-1, 1):
             shell(p, "shadow", q @ at(0, s * (d / 2 - 0.40), -0.0095), (0.26, 0.075, 0.003), 0.036, 0)
@@ -505,7 +505,7 @@ def deck(name, seed):
             a, b = min(w - 0.7, 2.6), min(d - 0.9, 1.5)
             n = max(3, int(a / 0.36))
             shell(p, "shadow", q @ at(0, 0, 0.001), (a, b, 0.004), 0.08, 0)
-            pressed(p, "steel", q @ at(0, 0, 0.004), rounded(a, b, 0.10, 4), 0.032, [moved(rounded(a / n * 0.52, b - 0.30, a / n * 0.25, 4), (k + 0.5) * a / n * 0.94 - a * 0.47, 0) for k in range(n)], 0.0088)
+            moulded(p, "steel", q @ at(0, 0, 0.004), rounded(a, b, 0.10, 4), 0.032, [moved(rounded(a / n * 0.52, b - 0.30, a / n * 0.25, 4), (k + 0.5) * a / n * 0.94 - a * 0.47, 0) for k in range(n)], 0.0088)
         elif kind == "patch":  # a plate laid over a hole, a little crooked, and held with whatever was to hand
             a, b, turn = r.uniform(0.9, max(1.0, min(2.2, w - 0.8))), r.uniform(0.8, max(0.9, min(1.9, d - 0.9))), r.uniform(-9, 9)
             o = q @ at(r.uniform(-0.2, 0.2), r.uniform(-0.3, 0.3), 0.004, 0, 0, turn)
@@ -539,12 +539,12 @@ def deck(name, seed):
         for s in (-1, 1):
             p.box("frame", at(x + s * (w / 2 - 0.05), -0.055, 0), (0.12, 0.13, BAY), 0.02)
         for k in range(8):
-            pressed(p, "steel", at(x, -0.055, k - 3.5, 0, UP), rounded(w - 0.26, 0.95, 0.07, 3), 0.11, [moved(rounded(w - 0.62, 0.10, 0.049, 3), 0, u * 0.20) for u in (-1.5, -0.5, 0.5, 1.5)], 0.0088)
+            moulded(p, "steel", at(x, -0.055, k - 3.5, 0, UP), rounded(w - 0.26, 0.95, 0.07, 3), 0.11, [moved(rounded(w - 0.62, 0.10, 0.049, 3), 0, u * 0.20) for u in (-1.5, -0.5, 0.5, 1.5)], 0.0088)
     # The cable trough, with lids that lift.
     p.box("shadow", at(0.6, -0.2, 0), (0.8, 0.04, BAY), 0)
     for k in range(5):
         q = at(0.6, -0.04, k * 1.6 - 3.2, 0, UP)
-        pressed(p, "liner_dark", q, rounded(0.70, 1.54, 0.08, 3), 0.10, [moved(rounded(0.24, 0.09, 0.044, 4), 0, s * 0.60) for s in (-1, 1)], 0.02)
+        moulded(p, "liner_dark", q, rounded(0.70, 1.54, 0.08, 3), 0.10, [moved(rounded(0.24, 0.09, 0.044, 4), 0, s * 0.60) for s in (-1, 1)], 0.02)
         shell(p, "liner_dark", q @ at(0, 0, 0.05), (0.44, 0.86, 0.012), 0.10, 0.005)
     for x in (-10.7, -9.3):  # rails: a broad foot, a round head, held by clips
         p.slab("steel", at(x, 0, 0), soften([(-0.13, -0.02), (0.13, -0.02), (0.13, 0.022), (0.05, 0.04), (0.06, 0.09), (0.03, 0.105), (-0.03, 0.105), (-0.06, 0.09), (-0.05, 0.04), (-0.13, 0.022)], 0.02, 2), BAY, 0)
@@ -682,7 +682,7 @@ def rail(p, a, b, z):
         m = 1 if w < 0.8 else (2 if w < 1.4 else 3)
         each = (w - 0.12 * (m + 1)) / m
         q = at(a + step * (k + 0.5), 0.485, z + 0.035, 0, 3.0)
-        pressed(p, "liner_dark", q, rounded(w, 0.93, 0.07, 3), 0.055, [moved(rounded(each, 0.40, 0.10, 4), (i - (m - 1) / 2) * (each + 0.12), 0.17) for i in range(m)], 0.017)
+        moulded(p, "liner_dark", q, rounded(w, 0.93, 0.07, 3), 0.055, [moved(rounded(each, 0.40, 0.10, 4), (i - (m - 1) / 2) * (each + 0.12), 0.17) for i in range(m)], 0.017)
         shell(p, "liner_dark", q @ at(0, -0.26, 0), (w - 0.24, 0.20, 0.085), 0.07, 0.02)
 
 
@@ -733,7 +733,7 @@ def stairs():
     n = 36
     for k in range(n):
         y, z = -(k + 1) * 8.0 / (n + 1), 0.1 + k * 8.0 / n
-        pressed(p, "steel", at(0, y - 0.03, z + 0.12, 0, UP), rounded(1.02, 0.27, 0.04, 3), 0.06, [moved(rounded(0.24, 0.085, 0.042, 3), u * 0.31, 0.02) for u in (-1, 0, 1)], 0.009)
+        moulded(p, "steel", at(0, y - 0.03, z + 0.12, 0, UP), rounded(1.02, 0.27, 0.04, 3), 0.06, [moved(rounded(0.24, 0.085, 0.042, 3), u * 0.31, 0.02) for u in (-1, 0, 1)], 0.009)
         p.box("line", at(0, y - 0.022, z + 0.255), (1.02, 0.075, 0.06), 0.02)
     for s in (-1, 1):
         x = s * 0.565
@@ -747,7 +747,7 @@ def stairs():
             p.lathe("frame", aim((x, 0.93 - z + 0.04, z - 0.04), (x, 0.93 - z - 0.06, z + 0.06)), [(0.045, -0.055), (0.062, -0.045), (0.062, 0.045), (0.045, 0.055)], 16)
             if k < 5:
                 z0, z1 = z + 0.10, z + 1.42
-                pressed(p, "liner_dark", at(x, 0, 0, 90), soften([(-z0, -z0 + 0.17), (-z1, -z1 + 0.17), (-z1, -z1 + 0.80), (-z0, -z0 + 0.80)], 0.07), 0.05, [soften([(-z0 - 0.16, -z0 + 0.22), (-z1 + 0.16, -z1 + 0.54), (-z1 + 0.16, -z1 + 0.82), (-z0 - 0.16, -z0 + 0.50)], 0.09)], 0.016)
+                moulded(p, "liner_dark", at(x, 0, 0, 90), soften([(-z0, -z0 + 0.17), (-z1, -z1 + 0.17), (-z1, -z1 + 0.80), (-z0, -z0 + 0.80)], 0.07), 0.05, [soften([(-z0 - 0.16, -z0 + 0.22), (-z1 + 0.16, -z1 + 0.54), (-z1 + 0.16, -z1 + 0.82), (-z0 - 0.16, -z0 + 0.50)], 0.09)], 0.016)
     return p.done()
 
 
@@ -776,7 +776,7 @@ def mill():
     for h, wide in ((-half, 0.36), (-1.72, 0.22), (half, 0.36)):
         p.lathe("drum_dark", w, [(core, h - wide), (r + 0.20, h - wide), (r + 0.34, h - wide * 0.55), (r + 0.34, h + wide * 0.55), (r + 0.20, h + wide), (core, h + wide)], 68, 0.05)
         for a in range(24 if wide > 0.3 else 0):
-            stud(p, at(h, 0, 0, 0, a * 15) @ at(0, r + 0.335, 0), 0.115)
+            bolt_head(p, at(h, 0, 0, 0, a * 15) @ at(0, r + 0.335, 0), 0.115)
     # Armour: thick curved plates over the dark core, with an even gap round each.
     n = 8
     around = math.tau * r / n - 0.16
@@ -801,7 +801,7 @@ def mill():
                     continue
                 for v in (-1, 0, 1):
                     if not hole or v:
-                        stud(p, at(h + v * (wide / 2 - 0.42), 0, 0, 0, math.degrees(turn + u * (around / 2 - 0.42) / r)) @ at(0, core + (0.18 if u else 0.27), 0), 0.105)
+                        bolt_head(p, at(h + v * (wide / 2 - 0.42), 0, 0, 0, math.degrees(turn + u * (around / 2 - 0.42) / r)) @ at(0, core + (0.18 if u else 0.27), 0), 0.105)
     # The rotor: a smooth dark band with magnets let into it. The ring around it does the turning.
     p.lathe("steel", w, [(core, -1.42), (r + 0.16, -1.42), (r + 0.26, -1.30), (r + 0.26, 1.60), (r + 0.16, 1.72), (core, 1.72)], 72, 0.03)
     for t in range(32):
@@ -815,7 +815,7 @@ def mill():
             onto(p, [at(0, 0, 0, 0, t * 36 + 18 - e * s * d) @ Vector((e * (half + x), rad, 0)) for s, d, x, rad in ((1, 9, 1.16, 2.75), (-1, 9, 1.16, 2.75), (-1, 13.5, 0.24, 5.05), (1, 13.5, 0.24, 5.05))],
                  lambda w0, h0: shell(p, "drum", at(0, 0, 0.02), (w0, h0, 0.16), 0.24, 0.05))
         for t in range(12):
-            stud(p, at(e * (half + 1.40), 0, 0, 0, t * 30) @ at(0, 2.08, 0, 0, 0, -90 * e), 0.10)
+            bolt_head(p, at(e * (half + 1.40), 0, 0, 0, t * 30) @ at(0, 2.08, 0, 0, 0, -90 * e), 0.10)
     p.done()
 
     p = Piece("MillBase")
@@ -825,14 +825,14 @@ def mill():
         p.box("frame", at(x, 0.12, 0), (2.7, 0.26, 7.4), 0.06)
         for u in (-1, 1):
             for v in (-3.4, -2.6, 2.6, 3.4):
-                stud(p, at(x + u * 1.08, 0.25, v), 0.12)
+                bolt_head(p, at(x + u * 1.08, 0.25, v), 0.12)
         # The pedestal: one casting, broad at the foot, an arch through it you could crawl in, thick cheeks either side.
         cast = [(-3.0, 0.2), (3.0, 0.2), (3.0, 0.85), (2.05, 2.5), (1.95, 4.1), (-1.95, 4.1), (-2.05, 2.5), (-3.0, 0.85)]
         arch = moved(rounded(1.7, 1.9, (0.80, 0.80, 0.2, 0.2), 7), 0, 1.45)
-        pressed(p, "frame", at(x, 0, 0, 90), soften(cast, [0.1, 0.1, 0.6, 0.9, 0.2, 0.2, 0.9, 0.6], 6), 1.30, [arch], 0.12)
+        moulded(p, "frame", at(x, 0, 0, 90), soften(cast, [0.1, 0.1, 0.6, 0.9, 0.2, 0.2, 0.9, 0.6], 6), 1.30, [arch], 0.12)
         for u in (-1, 1):
             rim = moved(rounded(2.2, 2.35, (1.0, 1.0, 0.3, 0.3), 7), 0, 1.50)
-            pressed(p, "frame", at(x + u * 0.68, 0, 0, 90), rim, 0.20, [arch], 0.07)
+            moulded(p, "frame", at(x + u * 0.68, 0, 0, 90), rim, 0.20, [arch], 0.07)
             for v in (-1.72, 1.72):
                 hatch(p, "liner_dark", at(x + u * 0.65, 1.30, v, 90 * u), 0.62, 1.0, 0.14, 0.014, 0.05)
         p.box("frame", at(x, 4.15, 0), (1.9, 0.46, 4.9), 0.12)
@@ -846,7 +846,7 @@ def mill():
             for y in (-0.24, 0.24):
                 p.box("motor", at(x, 6.2 + y, v * 2.70), (1.56, 0.42, 0.78), 0.10)
             for u in (-0.5, 0, 0.5):
-                stud(p, at(x + u, 6.60, v * 2.80), 0.13)
+                bolt_head(p, at(x + u, 6.60, v * 2.80), 0.13)
             p.slab("frame", at(x, 0, 0, 90), soften([(v * 1.6, 4.2), (v * 2.4, 4.2), (v * 2.95, 5.72), (v * 2.1, 5.72)], 0.12), 1.5, 0.08)
         for u in (-0.4, 0.4):
             eye(p, at(x + u, 8.86, 0, 90), 0.17)
@@ -854,7 +854,7 @@ def mill():
         f = at(x + e * 0.80, 6.2, 0, 0, 0, -90 * e)
         p.lathe("steel", f, [(1.10, -0.10), (1.10, 0.14), (1.22, 0.20), (1.88, 0.20), (2.02, 0.12), (2.02, -0.10)], 44)
         for a in range(12):
-            stud(p, f @ at(0, 0.19, 0, a * 30 + 15) @ at(1.62, 0, 0), 0.085)
+            bolt_head(p, f @ at(0, 0.19, 0, a * 30 + 15) @ at(1.62, 0, 0), 0.085)
         # Oil: a pump on the plinth, one hose up to each side of the bearing.
         shell(p, "motor", at(x - 0.1, 0.62, 3.42), (0.80, 0.76, 0.50), 0.12, 0.05)
         hatch(p, "motor", at(x - 0.1, 0.62, 3.67), 0.52, 0.48, 0.07, 0.01, 0.02)
@@ -899,10 +899,10 @@ def mill():
     for a in (15, 30, 45, 60, 75, 90):  # and round the bend, into the drum
         q = at(-8.12, 7.85, 0, 0, 0, a)
         skin.append([q @ Vector((-1.50 + a0 * 0.92, 0, b0 * 0.92)) for a0, b0 in circle])
-    loft(p, "liner", skin)
+    lofted(p, "liner", skin)
     for t, h in ((0.03, 0.30), (0.34, 0.24)):
         w, d, x, y, _ = mouth(t)
-        pressed(p, "frame", at(x, y, 0, 0, UP), rounded(w + 0.26, d + 0.26, 0.26, 4), h, [rounded(w - 0.06, d - 0.06, 0.2, 4)], 0.07)
+        moulded(p, "frame", at(x, y, 0, 0, UP), rounded(w + 0.26, d + 0.26, 0.26, 4), h, [rounded(w - 0.06, d - 0.06, 0.2, 4)], 0.07)
     p.lathe("frame", at(-9.62, 8.02, 0), [(0.90, -0.16), (1.06, -0.13), (1.09, 0.0), (1.06, 0.13), (0.90, 0.16)], 36)
     for w0 in (-1, 1):
         hatch(p, "liner", at(-10.36, 11.78, w0 * 0.93, 0 if w0 > 0 else 180), 0.8, 0.9, 0.12, 0.012, 0.035, "bar")
@@ -913,7 +913,7 @@ def mill():
         p.box("steel", at(-10.3, -1.14, w0), (0.76, 0.12, 0.76), 0.04)
         for u in (-0.27, 0.27):
             for v in (-0.27, 0.27):
-                stud(p, at(-10.3 + u, -1.09, w0 + v), 0.045)
+                bolt_head(p, at(-10.3 + u, -1.09, w0 + v), 0.045)
         p.box("frame", aim((-10.3, 7.4, w0), (-10.6, 11.0, w0)), (0.30, 3.8, 0.24), 0.07)
         p.box("frame", aim((-10.3, 6.9, w0 * 0.98), (-9.62, 8.0, w0 * 1.02)), (0.24, 1.4, 0.20), 0.07)
     for y in (0.6, 4.0):
@@ -951,7 +951,7 @@ def stator():
         a = step / 2 - 0.017
         p.slab("ceramic", q @ at(0, 0, 0, 90), soften(wedge(a, r0, r1 + lift), 0.15), 1.94, 0.11)
         for s in (-1, 1):  # a rolled surround each side, a dark well in it, and the lit seam at the bottom of the well
-            pressed(p, "ceramic", q @ at(s * 1.0, 0, 0, 90), soften(wedge(a * 0.90, r0 + 0.10, r1 - 0.09), 0.16), 0.20, [soften(wedge(a * 0.60, r0 + 0.34, r1 - 0.34), 0.12)], 0.045)
+            moulded(p, "ceramic", q @ at(s * 1.0, 0, 0, 90), soften(wedge(a * 0.90, r0 + 0.10, r1 - 0.09), 0.16), 0.20, [soften(wedge(a * 0.60, r0 + 0.34, r1 - 0.34), 0.12)], 0.045)
             p.slab("liner_dark", q @ at(s * 0.98, 0, 0, 90), wedge(a * 0.70, r0 + 0.26, r1 - 0.26), 0.06, 0)
             p.box("seam", q @ at(s * 1.03, (r0 + r1) / 2, 0), (0.05, 0.56, 0.09), 0.018)
             for u in (-1, 1):
@@ -978,7 +978,7 @@ def stator():
         p.box("steel", at(x, -7.33, s * 4.4), (2.6, 0.16, 4.4), 0.06)
         for u in (-1.12, 1.12):
             for v in (-1.8, 0.0, 1.8):
-                stud(p, at(x + u, -7.26, s * 4.4 + v), 0.08)
+                bolt_head(p, at(x + u, -7.26, s * 4.4 + v), 0.08)
         hose(p, [(x, -7.3, s * 6.5), (x, -6.6, s * 6.5), (x, -4.6, s * 6.1), (x, -3.5, s * 5.9)], 0.16, "rubber", False, "steel", 0.6)
         sleeve(p, at(x, -7.4, s * 6.5), 0.17)
     # The terminal box. Its face is flat at z 8.2 where the three leads come in.
@@ -1080,13 +1080,13 @@ def belt():
     """Eight metres of ore belt over the mills: two deep pressed girders, fat rollers, and hangers up to the ring frame at one end."""
     p = Piece("Belt")
     for s in (-1, 1):
-        pressed(p, "frame", at(s * 1.3, 0.72, 0, 90), [(-BAY / 2, -0.80), (BAY / 2, -0.80), (BAY / 2, 0.80), (-BAY / 2, 0.80)], 0.14, [moved(rounded(1.34, 0.78, 0.28, 4), -3 + k * 2, 0.05) for k in range(4)], 0.04)
+        moulded(p, "frame", at(s * 1.3, 0.72, 0, 90), [(-BAY / 2, -0.80), (BAY / 2, -0.80), (BAY / 2, 0.80), (-BAY / 2, 0.80)], 0.14, [moved(rounded(1.34, 0.78, 0.28, 4), -3 + k * 2, 0.05) for k in range(4)], 0.04)
         for y in (-0.08, 1.52):
             p.box("frame", at(s * 1.3, y, 0), (0.32, 0.20, BAY), 0.05)
         p.box("frame", at(s * 1.3, 8.5, -4), (0.18, 14.0, 0.30), 0.05)
         p.box("frame", at(s * 1.3, 1.70, -4), (0.44, 0.34, 0.6), 0.07)
     for k in range(4):
-        pressed(p, "liner_dark", at(0, 0.04, -3 + k * 2, 0, UP), rounded(2.5, 1.94, 0.12, 3), 0.10, [rounded(1.3, 0.62, 0.26, 4)], 0.03)
+        moulded(p, "liner_dark", at(0, 0.04, -3 + k * 2, 0, UP), rounded(2.5, 1.94, 0.12, 3), 0.10, [rounded(1.3, 0.62, 0.26, 4)], 0.03)
         z = -3 + k * 2
         p.cyl("steel", at(0, 1.50, z, 0, 0, 90), 0.11, 0.9, 16, 0.02)
         for s in (-1, 1):
@@ -1134,7 +1134,7 @@ def flue_duct():
     y, r, wall = 10.2, 0.32, -16.0
     p.lathe("frame", at(0, 7.60, 0), [(0, 0.0), (0.295, 0.0), (0.295, 0.055), (0.27, 0.07), (0.25, 0.10)], 30)
     for k in range(8):
-        stud(p, at(0, 7.66, 0, k * 45) @ at(0.262, 0, 0), 0.016, "steel", 7)
+        bolt_head(p, at(0, 7.66, 0, k * 45) @ at(0.262, 0, 0), 0.016, "steel", 7)
     p.lathe("liner", at(0, 7.60, 0), [(0.235, 0.05), (0.24, 0.16), (0.30, 0.42), (r, 0.52), (r, 0.60)], 30)
     p.pipe("liner", [(0, 8.18, 0), (0, y, 0), (wall - 0.2, y, 0)], r, 1.0, 30)
     for q in ((0, 8.35, 0), (-1.15, y, 0), (-5.4, y, 0), (-9.4, y, 0), (-13.7, y, 0)):
@@ -1167,7 +1167,7 @@ def cabin():
     # Walls: a knee wall with pressed panels, tall windows between round pillars.
     for a, b, long in ((at(0, 0, d - 0.05), 3, w), (at(-w / 2 + 0.05, 0, d / 2, -90), 2, d), (at(w / 2 - 0.05, 0, d / 2, 90), 2, d)):
         pane = (long - 0.5) / b
-        pressed(p, "liner", a @ at(0, 1.45, 0), rounded(long - 0.1, 2.75, 0.06, 2), 0.20, [moved(rounded(pane - 0.22, 1.32, 0.20, 5), (k - (b - 1) / 2) * pane, 0.32) for k in range(b)], 0.05)
+        moulded(p, "liner", a @ at(0, 1.45, 0), rounded(long - 0.1, 2.75, 0.06, 2), 0.20, [moved(rounded(pane - 0.22, 1.32, 0.20, 5), (k - (b - 1) / 2) * pane, 0.32) for k in range(b)], 0.05)
         for k in range(b):
             x = (k - (b - 1) / 2) * pane
             p.box("window", a @ at(x, 1.77, -0.04), (pane - 0.18, 1.36, 0.03), 0)
@@ -1188,9 +1188,9 @@ def door():
     """A person's door: 1.1 by 2.2, set in a deep soft-cornered frame that reaches back into the wall, with a lamp over it."""
     p = Piece("Door")
     hole = moved(rounded(1.16, 2.24, 0.16, 5), 0, 1.13)
-    pressed(p, "frame", at(0, 0, -0.14), moved(rounded(1.72, 2.80, 0.26, 5), 0, 1.30), 0.76, [hole], 0.06)
+    moulded(p, "frame", at(0, 0, -0.14), moved(rounded(1.72, 2.80, 0.26, 5), 0, 1.30), 0.76, [hole], 0.06)
     p.box("shadow", at(0, 1.13, -0.30), (1.3, 2.3, 0.05), 0)
-    pressed(p, "liner", at(0, 1.13, -0.10), rounded(1.12, 2.20, 0.14, 5), 0.16, [moved(rounded(0.40, 0.46, 0.12, 4), 0, 0.60)], 0.035)
+    moulded(p, "liner", at(0, 1.13, -0.10), rounded(1.12, 2.20, 0.14, 5), 0.16, [moved(rounded(0.40, 0.46, 0.12, 4), 0, 0.60)], 0.035)
     p.box("window", at(0, 1.73, -0.11), (0.44, 0.50, 0.03), 0)
     shell(p, "liner", at(0, 0.62, -0.01), (0.80, 0.70, 0.05), 0.12, 0.02)
     shell(p, "liner_dark", at(0, 0.16, -0.01), (1.0, 0.18, 0.05), 0.05, 0.02)
@@ -1235,7 +1235,7 @@ def flood():
     p.pipe("frame", [(-0.27, 0.34, 0), (-0.27, 0.12, 0), (0.27, 0.12, 0), (0.27, 0.34, 0)], 0.022, 0.07, 12)
     q = at(0, 0.34, 0, 0, -24)
     p.slab("motor", q, rounded(0.48, 0.36, 0.08, 5), 0.15, 0.035)
-    pressed(p, "frame", q @ at(0, 0, 0.075), rounded(0.50, 0.38, 0.09, 5), 0.05, [rounded(0.39, 0.27, 0.05, 4)], 0.014)
+    moulded(p, "frame", q @ at(0, 0, 0.075), rounded(0.50, 0.38, 0.09, 5), 0.05, [rounded(0.39, 0.27, 0.05, 4)], 0.014)
     for k in range(5):
         p.box("motor", q @ at(-0.16 + k * 0.08, 0, -0.095), (0.035, 0.28, 0.07), 0.012)
     p.slab("bulb", q @ at(0, 0, 0.072), rounded(0.40, 0.28, 0.05, 4), 0.01, 0)
@@ -1333,100 +1333,9 @@ def lockers():
     return p.done()
 
 
-# --- the old grinder: goes when the reclaim bays stand in its place ----------------------------
-
-def grinder():
-    """Where scrap goes: a ribbed hopper, two toothed rollers, and a chute out to the bins."""
-    p = Piece("Grinder")
-    # Legs of channel section, braced, on feet.
-    for x in (-1.75, 1.75):
-        for z in (-1.1, 1.1):
-            p.box("frame", at(x, 0.72, z), (0.06, 1.4, 0.24), 0.01)
-            for t in (-0.10, 0.10):
-                p.box("frame", at(x, 0.72, z + t), (0.22, 1.4, 0.035), 0.008)
-            p.box("steel", at(x, 0.03, z), (0.46, 0.06, 0.46), 0.012)
-            p.bolts("steel", [at(x + u, 0.06, z + v) for u in (-0.17, 0.17) for v in (-0.17, 0.17)], 0.03, 0.05)
-        p.box("frame", aim((x, 0.15, -1.0), (x, 1.35, 1.0)), (0.07, 2.3, 0.09), 0.01)
-        p.box("frame", at(x, 0.3, 0), (0.09, 0.09, 2.1), 0.01)
-    # The bed: a rolled-section frame, not a slab.
-    for z in (-1.28, 1.28):
-        p.box("frame", at(0, 1.55, z), (3.9, 0.30, 0.05), 0.01)
-        for y in (1.42, 1.68):
-            p.box("frame", at(0, y, z), (3.9, 0.04, 0.18), 0.008)
-        p.bolts("steel", [at(-1.7 + k * 0.425, 1.55, z + (0.03 if z > 0 else -0.03), 0, 90 if z > 0 else -90) for k in range(9)], 0.022, 0.02)
-    for x in (-1.9, 1.9):
-        p.box("frame", at(x, 1.55, 0), (0.10, 0.30, 2.5), 0.012)
-    # The hopper: thin plate held out by ribs, a rolled lip all round, liners worn bright.
-    lo, hi = [(-1.6, -0.75), (1.6, -0.75), (1.6, 0.75), (-1.6, 0.75)], [(-2.0, -1.55), (2.0, -1.55), (2.0, 1.35), (-2.0, 1.35)]
-    tops = [3.2, 3.2, 2.45, 2.45]
-    for k in range(4):
-        a, b = Vector((lo[k][0], 1.7, lo[k][1])), Vector((lo[(k + 1) % 4][0], 1.7, lo[(k + 1) % 4][1]))
-        c, d = Vector((hi[(k + 1) % 4][0], tops[(k + 1) % 4], hi[(k + 1) % 4][1])), Vector((hi[k][0], tops[k], hi[k][1]))
-        plate(p, "grinder", (a, b, c, d), 0.03)
-        inner = [q + (Vector((0, 2.2, 0)) - q).normalized() * 0.05 for q in (a, b, b.lerp(c, 0.45), a.lerp(d, 0.45))]
-        plate(p, "steel", inner, 0.012)
-        n = 6 if k % 2 == 0 else 5
-        out = (b - a).cross(d - a).normalized()
-        if out.dot((a + c) / 2 - Vector((0, 2.2, 0))) < 0:
-            out = -out
-        for t in range(n):
-            u = (t + 0.5) / n
-            f, g = a.lerp(b, u) + out * 0.05, d.lerp(c, u) + out * 0.05
-            p.box("grinder", aim(f, g), (0.045 if k % 2 == 0 else 0.10, (g - f).length - 0.05, 0.10 if k % 2 == 0 else 0.045), 0.006)
-        p.tube("line" if k == 2 else "grinder", d, c, 0.045, 12)
-        p.box("grinder", aim(a.lerp(d, 0.55) + out * 0.06, b.lerp(c, 0.55) + out * 0.06), (0.09, (b.lerp(c, 0.55) - a.lerp(d, 0.55)).length, 0.09), 0.01)
-    # Drive end: two geared motors, a belt guard with a mesh face, a junction box.
-    for z in (-0.42, 0.42):
-        p.lathe("motor", at(-2.42, 1.98, z, 0, 0, 90), [(0, -0.42), (0.18, -0.42), (0.24, -0.36), (0.30, -0.34), (0.30, 0.22), (0.34, 0.24), (0.34, 0.42), (0, 0.42)], 32, 0.008)
-        for t in range(20):
-            p.box("motor", at(-2.36, 1.98, z, 0, t * 18) @ at(0, 0.315, 0), (0.5, 0.05, 0.012), 0)
-        p.box("motor", at(-2.36, 2.36, z), (0.22, 0.12, 0.2), 0.02)
-    p.slab("line", at(2.16, 1.98, 0, 90), [(-0.80, -0.36), (0.80, -0.36), (0.90, 0.0), (0.80, 0.36), (-0.80, 0.36), (-0.90, 0.0)], 0.30, 0.03)
-    for k in range(9):
-        p.box("shadow", at(2.315, 1.98, -0.56 + k * 0.14), (0.012, 0.44, 0.07), 0)
-    p.bolts("steel", [at(2.31, 1.98 + v, u, 0, 0, -90) for u in (-0.72, 0.72) for v in (-0.24, 0.24)], 0.025, 0.02)
-    # The control post: a red mushroom, a green push, a lamp, and a lead to the deck.
-    p.tube("frame", (-1.55, 0.0, 1.75), (-1.55, 1.05, 1.75), 0.035, 12)
-    p.box("steel", at(-1.55, 0.02, 1.75), (0.26, 0.04, 0.26), 0.01)
-    p.box("liner", at(-1.55, 1.18, 1.75, 0, -20), (0.26, 0.34, 0.14), 0.02)
-    p.lathe("red", at(-1.55, 1.24, 1.82, 0, 70), [(0, 0.02), (0.02, 0.02), (0.02, 0.05), (0.045, 0.055), (0.045, 0.075), (0, 0.085)], 20)
-    p.lathe("motor", at(-1.61, 1.10, 1.79, 0, 70), [(0, 0), (0.022, 0), (0.022, 0.05), (0, 0.052)], 16)
-    p.lathe("lamp", at(-1.49, 1.10, 1.79, 0, 70), [(0, 0), (0.018, 0), (0.018, 0.045), (0, 0.05)], 16)
-    p.pipe("rubber", [(-1.55, 0.95, 1.70), (-1.55, 0.05, 1.62), (-1.75, 0.05, 1.3), (-2.3, 0.05, 0.9), (-2.4, 1.6, 0.5)], 0.02, 0.15, 8)
-    # Out of the bottom: a throat, then a sloped chute with a lip.
-    t0, t1 = 1.40, 0.92
-    for s in (-1, 1):
-        plate(p, "liner_dark", (Vector((s * 1.45, t0, -0.7)), Vector((s * 1.45, t0, 0.7)), Vector((s * 0.55, t1, 0.55)), Vector((s * 0.55, t1, -0.75))), 0.03)
-        plate(p, "liner_dark", (Vector((-1.45, t0, s * 0.7)), Vector((1.45, t0, s * 0.7)), Vector((0.55, t1, s * 0.65 - 0.1)), Vector((-0.55, t1, s * 0.65 - 0.1))), 0.03)
-        plate(p, "steel", (Vector((s * 0.55, 1.12, -0.2)), Vector((s * 0.55, 0.92, -0.2)), Vector((s * 0.55, 0.92 - 0.32, -1.75)), Vector((s * 0.55, 1.12 - 0.32, -1.75))), 0.02)
-    plate(p, "steel", (Vector((-0.55, 0.94, 0.4)), Vector((0.55, 0.94, 0.4)), Vector((0.55, 0.60, -1.75)), Vector((-0.55, 0.60, -1.75))), 0.02)
-    p.done()
-    p = Piece("Roller")
-    w = at(0, 0, 0, 0, 0, 90)
-    p.lathe("steel", w, [(0, -1.62), (0.3, -1.62), (0.3, 1.62), (0, 1.62)], 28, 0.01)
-    for k in range(9):
-        h = -1.4 + k * 0.35
-        p.lathe("steel", w, [(0.3, h - 0.09), (0.36, h - 0.09), (0.36, h + 0.09), (0.3, h + 0.09)], 28, 0.01)
-        for t in range(6):
-            q = w @ at(0, h, 0, t * 60 + k * 21)
-            p.slab("steel", q @ at(0, 0, 0, 0, 90), [(0.34, -0.12), (0.52, 0.0), (0.5, 0.07), (0.34, 0.14)], 0.12, 0.008)
-    p.done()
-
-
-def plate(p, mat, corners, thick):
-    """A flat plate through four corners."""
-    a, b, c, d = corners
-    n = (b - a).cross(d - a).normalized() * thick / 2
-    f = [p.bm.verts.new(q + n) for q in corners]
-    g = [p.bm.verts.new(q - n) for q in corners]
-    faces = [p.bm.faces.new(f), p.bm.faces.new(list(reversed(g)))]
-    faces += [p.bm.faces.new([f[k], g[k], g[(k + 1) % 4], f[(k + 1) % 4]]) for k in range(4)]
-    p._finish(faces, mat, thick * 0.3, "edge")
-
-
 if __name__ == "__main__":
     start(soft=0.045, grid=0.5, near=0.9)
-    ore(), catwalk(), platform(), railing(), stairs(), bridge(), cabin(), door(), highbay(), lightbar(), flood(), grinder(), crate(), bin_(), lockers()
+    ore(), catwalk(), platform(), railing(), stairs(), bridge(), cabin(), door(), highbay(), lightbar(), flood(), crate(), bin_(), lockers()
     shapes.GRID = 1.2  # the great things: fewer cuts, there are many of them and most are seen from far off
     for k in range(4):
         deck(f"Deck{k}", 40 + k)

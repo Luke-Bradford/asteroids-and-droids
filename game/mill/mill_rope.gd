@@ -3,11 +3,19 @@ extends Node3D
 ## One cable: a string of points that hang, drag, pile up and catch on things, drawn as a thin
 ## tube. An end is held at a place, or left to fall where it likes.
 
-const THICK := 0.0125
+const THICK := 0.017
 const LINK := 0.32
-const SIDES := 6
+const SIDES := 8
+const PASSES := 16
+## How hard the ground holds it lying and dragged, how open its tightest bend is, and how slow counts as still.
+const GRIP := 0.9
+const SLIDE := 0.2
+const BEND := 1.45
+const STILL := 0.05
 ## A link stretched this many times its length comes free of what it is caught on.
 const SLIP := 1.3
+## Stretched this much, all of it is out and it pulls back. Less is only the drag of its own weight.
+const TAUT := 1.05
 const HUES: Array[Color] = [Color(0.25, 0.85, 1.0), Color(1.0, 0.62, 0.12), Color(1.0, 0.16, 0.08)]
 
 var length := 15.0
@@ -21,25 +29,42 @@ var tint := Color(0, 0, 0)
 var skin := ShaderMaterial.new()
 var _mesh := ArrayMesh.new()
 var _still := 0.0
+var _age := 0.0
+## What each point lies on, and what it leans against: a place, and the way the surface faces.
+var _floor := PackedVector3Array()
+var _rise := PackedVector3Array()
+var _side := PackedVector3Array()
+var _face := PackedVector3Array()
 var _run := 0.0
 var _live := 0.0
 var _amount := 0.0
 
 
-func setup(long: float, a: Vector3, b: Vector3, colour := Color(0, 0, 0)) -> void:
+## Laid from a to b. Spare length lies in a loose coil a step out from the first end, the way
+## somebody would have dropped it. `out` is the way the first end's socket faces.
+func setup(long: float, a: Vector3, b: Vector3, colour := Color(0, 0, 0), out := Vector3.ZERO) -> void:
 	length = long; tint = colour; skin.shader = load("res://kit/cable.gdshader"); var n := maxi(4, int(long / LINK) + 1)
 	var m := MeshInstance3D.new(); m.mesh = _mesh; m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.extra_cull_margin = 2.0; add_child(m)
-	# Laid in slow bends, so the slack has somewhere to be.
-	var way := b - a; var side := way.cross(Vector3.UP).normalized() if way.length() > 0.1 else Vector3.RIGHT; var spare := maxf(0.0, long - way.length())
+	var line: Array[Vector3] = [a]; var way := b - a; way.y = 0.0; var ahead := out if out != Vector3.ZERO else (way.normalized() if way.length() > 0.1 else Vector3.RIGHT); var low := minf(a.y, b.y); var c := a + ahead * 0.75; c.y = low; var spare := long - a.distance_to(c) - c.distance_to(b)
+	if spare > 1.2:
+		var turns := maxf(1.0, roundf(spare / (TAU * 0.42))); var wide := spare / (TAU * turns); var toward := b - c; toward.y = 0.0; toward = toward.normalized() if toward.length() > 0.1 else ahead; var side := toward.cross(Vector3.UP); var count := int(turns * 16.0)
+		for k in count + 1: var t := k / 16.0; var w := wide * (1.0 + 0.12 * sin(t * 2.3)); line.append(c + side * w + (-side * cos(t * TAU) + toward * sin(t * TAU)) * w + Vector3(0, t * 0.035, 0))
+	else:
+		var side := way.cross(Vector3.UP).normalized() if way.length() > 0.1 else Vector3.RIGHT; var bow := sqrt(maxf(0.0, long * long - a.distance_squared_to(b))) * 0.6
+		for k in range(1, 12): var t := k / 12.0; line.append(a.lerp(b, t) + side * sin(t * PI) * bow * 0.9)
+	line.append(b); var total := 0.0
+	for k in line.size() - 1: total += line[k].distance_to(line[k + 1])
+	var seg := 0; var gone := 0.0
 	for k in n:
-		var t := k / float(n - 1); var p := a.lerp(b, t) + side * sin(t * TAU * maxf(1.0, spare / 3.0)) * minf(spare * 0.16, 0.9) * sin(t * PI) + Vector3(0, 0.05 * sin(t * PI), 0)
-		at.append(p); was.append(p)
+		var want := total * k / float(n - 1)
+		while seg < line.size() - 2 and gone + line[seg].distance_to(line[seg + 1]) < want: gone += line[seg].distance_to(line[seg + 1]); seg += 1
+		var p := line[seg].move_toward(line[seg + 1], want - gone); at.append(p); was.append(p)
 	for e in 2:
 		var p := Node3D.new(); add_child(p); plugs.append(p)
 
 
-func wake() -> void: _still = 0.0
-func asleep() -> bool: return _still > 0.8
+func wake() -> void: _still = 0.0; _age = 0.0
+func asleep() -> bool: return _still > 0.4
 
 
 ## How far the cable is stretched past its length. Above 1 it is pulling back.
@@ -59,38 +84,64 @@ func hold(end: int, where: Variant) -> void:
 	held[end] = where; wake()
 
 
+## Each step the points fall, find what they are lying on, and then links, bends and ground are
+## settled together, so that none of them undoes another. Ground grips: a rubber lead stays put.
 func step(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 	if asleep(): return
-	var n := at.size(); var rest := length / (n - 1); var fall := Vector3(0, -9.8 * dt * dt, 0); var from := at.duplicate(); var moved := 0.0
-	for k in n:
-		var v := (at[k] - was[k]) * 0.985; was[k] = at[k]; at[k] += v.limit_length(0.35) + fall
-	for pass_no in 14:
+	_age += dt; var n := at.size(); var rest := length / (n - 1); var fall := Vector3(0, -9.8 * dt * dt, 0); var from := at.duplicate(); var moved := 0.0
+	# Rubber soaks up its own swing: the longer since it was touched, the quicker it settles.
+	var keep := lerpf(0.98, 0.80, smoothstep(0.5, 2.6, _age)); var first := 1 if held[0] != null else 0; var last := n - 2 if held[1] != null else n - 1
+	var ask := PhysicsRayQueryParameters3D.new(); ask.collision_mask = 1; _floor.resize(n); _rise.resize(n); _side.resize(n); _face.resize(n)
+	for k in range(first, last + 1):
+		at[k] += ((at[k] - was[k]) * keep).limit_length(0.35) + fall; _rise[k] = Vector3.ZERO; _face[k] = Vector3.ZERO
+		ask.from = from[k] + Vector3(0, 0.03, 0); ask.to = from[k] - Vector3(0, THICK + 0.04, 0); var met := space.intersect_ray(ask)
+		if not met.is_empty(): _floor[k] = met.position; _rise[k] = met.normal
+		var go := at[k] - from[k]; go.y = 0.0
+		if go.length_squared() > 0.000025:
+			ask.from = from[k]; ask.to = at[k] + go.normalized() * THICK; met = space.intersect_ray(ask)
+			if not met.is_empty() and met.normal.y < 0.7: _side[k] = met.position; _face[k] = met.normal
+	for pass_no in PASSES:
 		for e in 2:
-			if held[e] != null: at[(n - 1) * e] = (held[e] as Transform3D).origin
+			if held[e] == null: continue
+			# The sleeve on a plug holds the first of the cable straight.
+			var t: Transform3D = held[e]; at[(n - 1) * e] = t.origin; var next := 1 if e == 0 else n - 2; at[next] = at[next].lerp(t.origin + t.basis.z * rest * 0.9, 0.12)
 		for j in n - 1:
 			var k := j if pass_no % 2 == 0 else n - 2 - j; var d := at[k + 1] - at[k]; var far := d.length()
-			if far < 0.0001: continue
-			var fix := d * (0.5 * (far - rest) / far); at[k] += fix; at[k + 1] -= fix
-		# A little stiffness: it will not fold flat on itself.
-		if pass_no % 4 == 0:
-			for k in range(1, n - 1): var mid := (at[k - 1] + at[k + 1]) * 0.5; at[k] = at[k].lerp(mid, 0.035)
-	for e in 2:
-		if held[e] != null: at[(n - 1) * e] = (held[e] as Transform3D).origin
-	var ask := PhysicsRayQueryParameters3D.new(); ask.collision_mask = 1
-	for k in n:
-		if (k == 0 and held[0] != null) or (k == n - 1 and held[1] != null): continue
-		var go := at[k] - from[k]
-		if go.length_squared() > 0.0000001:
-			ask.from = from[k]; ask.to = at[k] + go.normalized() * THICK * 1.5; var met := space.intersect_ray(ask)
-			if not met.is_empty():
-				# Caught on something and pulled hard: let it slip past, as a person would flick it free.
-				var tight := _pulled(from, k - 1) or _pulled(from, k)
-				if tight and met.normal.y < 0.7: continue
-				var up: Vector3 = met.normal; var on: Vector3 = met.position + up * THICK * 1.6; var slide := at[k] - on; slide -= up * slide.dot(up)
-				at[k] = on + slide * (0.9 if tight else 0.35); was[k] = at[k].lerp(from[k], 0.25)
-		moved = maxf(moved, at[k].distance_squared_to(from[k]))
-	_still = _still + dt if moved < 0.0000025 else 0.0
+			if far > 0.0001: var fix := d * (0.5 * (far - rest) / far); at[k] += fix; at[k + 1] -= fix
+		# It will not fold tighter than rubber can.
+		for k in range(1, n - 1):
+			var d := at[k + 1] - at[k - 1]; var far := d.length(); var lack := rest * BEND - far
+			if lack <= 0.0: continue
+			var fix := (d / far if far > 0.0001 else Vector3.RIGHT) * lack * 0.25; at[k - 1] -= fix; at[k + 1] += fix
+		for k in range(first, last + 1):
+			if _rise[k] != Vector3.ZERO: at[k] = _rest_on(at[k], from[k], _floor[k], _rise[k])
+			if _face[k] != Vector3.ZERO and not (pass_no > 3 and (_pulled(at, k - 1) or _pulled(at, k))): at[k] = _rest_on(at[k], from[k], _side[k], _face[k])
+	for e in 2: if held[e] != null: at[(n - 1) * e] = (held[e] as Transform3D).origin
+	# Left alone for a while, it takes a set where it lies.
+	var ease_off := 1.0 - smoothstep(2.2, 4.2, _age)
+	for k in range(first, last + 1):
+		var go := (at[k] - from[k]) * ease_off; at[k] = from[k] + go
+		if go.length_squared() > 0.000016:
+			ask.from = from[k]; ask.to = at[k] + go.normalized() * THICK; var met := space.intersect_ray(ask)
+			# Caught on something and pulled hard: let it slip past, as a person would flick it free.
+			if not met.is_empty() and (met.normal.y >= 0.7 or not (_pulled(from, k - 1) or _pulled(from, k))):
+				var up: Vector3 = met.normal; var slide: Vector3 = at[k] - met.position; at[k] = met.position + up * THICK + (slide - up * slide.dot(up)) * 0.5
+				if _rise[k] == Vector3.ZERO: _rise[k] = up
+			go = at[k] - from[k]
+		# What lies on something does not bounce off it.
+		var on := _rise[k] if _rise[k] != Vector3.ZERO and (from[k] - _floor[k]).dot(_rise[k]) < THICK * 1.5 else _face[k]
+		if on != Vector3.ZERO: go = (go - on * go.dot(on)) * 0.6
+		was[k] = at[k] - go; moved = maxf(moved, at[k].distance_squared_to(from[k]))
+	_still = _still + dt if moved < STILL * STILL * dt * dt else 0.0
 	_draw()
+
+
+## A point kept outside a surface, and gripped by it.
+func _rest_on(p: Vector3, from: Vector3, on: Vector3, up: Vector3) -> Vector3:
+	var deep := THICK - (p - on).dot(up)
+	if deep < 0.0: return p
+	p += up * deep; var slid := p - from; slid -= up * slid.dot(up); var far := slid.length(); var grip := (GRIP if _age > 0.2 else SLIDE) * (deep + 0.0008)
+	return p - slid if far <= grip else p - slid * (grip / far)
 
 
 ## Is the link after this point stretched far past its length?
@@ -123,7 +174,7 @@ func _draw() -> void:
 
 
 ## Show what it carries: kW from the first end to the second, and how hard the source works.
-func show_flow(live: bool, kw: float, strain_on: float, dt: float) -> void:
-	_live = move_toward(_live, 1.0 if live else 0.0, dt * 4.0); var much := clampf(absf(kw) / 12.0, 0.0, 1.0); _amount = lerpf(_amount, sqrt(much), minf(1.0, dt * 4.0)); _run += signf(kw) * (0.5 + 3.0 * much) * dt if absf(kw) > 0.01 else 0.0; _run = fposmod(_run, 0.55 * 64.0)
+func show_flow(live: bool, kw: float, strain_on: float, dt: float, heat := 0.0) -> void:
+	_live = move_toward(_live, 1.0 if live else 0.0, dt * 4.0); var much := clampf(absf(kw) / 12.0, 0.0, 1.0); _amount = lerpf(_amount, sqrt(much), minf(1.0, dt * 4.0)); _run += signf(kw) * (0.5 + 3.0 * much) * dt if absf(kw) > 0.01 else 0.0; _run = fposmod(_run, 0.9 * 64.0)
 	var hue := HUES[0].lerp(HUES[1], smoothstep(0.72, 0.92, strain_on)).lerp(HUES[2], smoothstep(0.98, 1.05, strain_on)) if tint.a == 0.0 or tint == Color(0, 0, 0) else tint
-	skin.set_shader_parameter("live", _live); skin.set_shader_parameter("amount", _amount); skin.set_shader_parameter("run", _run); skin.set_shader_parameter("hue", hue)
+	skin.set_shader_parameter("live", _live); skin.set_shader_parameter("amount", _amount); skin.set_shader_parameter("run", _run); skin.set_shader_parameter("hue", hue); skin.set_shader_parameter("heat", heat)

@@ -36,6 +36,11 @@ const PAINTS := {
 	"cable": [Color(0.035, 0.037, 0.042), 0.3, 0.42, 0.0, 0.2, -1.0, 0.0, 0.5, "rubber_tiles"],
 	"sprout": [Color(0.16, 0.42, 0.07), 0.3, 0.45, 0.0, 0.1, -1.0, 0.0, 0.0, "fabric_leather_02"],
 	"wet": [Color(0.03, 0.024, 0.018), 0.4, 0.95, 0.0, 0.05, -1.0, 0.0, 0.0, "rock_boulder_cracked"],
+	# The reclaim bay: conveyor plates (the scan repeats every 0.2 m, so a wrap of one plate does not show), the curtain, what the silos hold, the metal silo's collar.
+	"slat": [Color(0.20, 0.205, 0.21), 0.2, 0.52, 0.75, 0.7, -1.0, 0.0, 0.0, "metal_plate_02"],
+	"curtain": [Color(0.075, 0.071, 0.067), 0.9, 0.30, 0.0, 0.9, -1.0, 0.0, 0.8, "fabric_leather_02"],
+	"silo_fill": [Color(0.62, 0.52, 0.38), 0.25, 0.25, 0.1, 1.6, -1.0, 0.0, 0.2, "moon_meteor_01"],
+	"silo_blue": [Color(0.13, 0.27, 0.46), 1.6, 0.45, 0.0, 0.5, 0.12, 0.0, 0.7, "green_metal_rust"],
 	"shadow": [Color(0.05, 0.055, 0.06), 2.0, 0.2, 0.0, 0.3, 0.0, 0.0, 0.5, "metal_plate_02"],
 }
 const LAMPS := {"screen": [Color(0.3, 0.8, 1.0), 2.0], "window": [Color(1.0, 0.72, 0.40), 2.2], "lamp": [Color(1.0, 0.66, 0.34), 9.0], "bulb": [Color(1.0, 0.93, 0.82), 16.0], "beam": [Color(1.0, 0.95, 0.86), 14.0], "strip": [Color(0.93, 0.96, 1.0), 3.6], "seam": [Color(0.25, 0.85, 1.0), 5.0], "lens": [Color(0.25, 0.75, 1.0), 0.22]}
@@ -121,6 +126,16 @@ func light(name: String, on: bool) -> bool:
 	return true
 
 
+## How brightly one switch's lamps burn, 0 to 1. Short of power they dim and go orange.
+func dim(name: String, to: float) -> void:
+	var g := _of(name)
+	if is_equal_approx(g.get("bright", 1.0), to): return
+	g.bright = to
+	for l: Light3D in g.lights:
+		if not l.has_meta("full"): l.set_meta("full", [l.light_energy, l.light_color])
+		var full: Array = l.get_meta("full"); l.light_energy = full[0] * to * to; l.light_color = (full[1] as Color).lerp(Color(1.0, 0.45, 0.16), (1.0 - to) * 0.9)
+
+
 func all_dark() -> void: for name: String in groups: light(name, false)
 
 
@@ -151,9 +166,9 @@ static func environment(with_power: bool) -> Environment:
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.15; e.tonemap_white = 10.0
 	e.ssao_enabled = true; e.ssao_radius = 1.4; e.ssao_intensity = 2.4; e.ssil_enabled = true; e.ssil_radius = 5.0; e.ssil_intensity = 0.8
 	e.ssr_enabled = true; e.ssr_max_steps = 64
-	e.glow_enabled = true; e.glow_intensity = 0.55; e.glow_bloom = 0.03; e.glow_hdr_threshold = 1.2
-	e.volumetric_fog_enabled = true; e.volumetric_fog_density = 0.0045; e.volumetric_fog_length = 110.0; e.volumetric_fog_detail_spread = 1.6; e.volumetric_fog_anisotropy = 0.35; e.volumetric_fog_albedo = Color(0.86, 0.88, 0.90); e.volumetric_fog_ambient_inject = 0.0; e.volumetric_fog_gi_inject = 0.6
-	e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = 1.08
+	e.glow_enabled = true; e.glow_intensity = 0.7; e.glow_bloom = 0.04; e.glow_hdr_threshold = 1.1
+	e.volumetric_fog_enabled = true; e.volumetric_fog_density = 0.0045; e.volumetric_fog_length = 110.0; e.volumetric_fog_detail_spread = 1.6; e.volumetric_fog_anisotropy = 0.55; e.volumetric_fog_albedo = Color(0.86, 0.88, 0.90); e.volumetric_fog_ambient_inject = 0.0; e.volumetric_fog_gi_inject = 0.18
+	e.adjustment_enabled = true; e.adjustment_contrast = 1.12; e.adjustment_saturation = 1.12
 	return e
 
 

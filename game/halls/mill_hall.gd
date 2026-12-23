@@ -8,11 +8,10 @@ const BAYS := 12
 const LEVEL := 8.0
 const MILLS: Array[float] = [30.0, 54.0, 78.0]
 const MILL_X := 3.0
-const GRINDER := Vector3(-13.6, 0, 26.0)
-## Floor kept clear of ore for the reclaim bays, in x and z.
-const CLEAR: Array[Rect2] = [Rect2(-17.3, 16, 6.3, 20), Rect2(-17.3, 70, 6.3, 14)]
+## Floor kept clear of ore, in x and z: the two reclaim bays and the coolant rack.
+const CLEAR: Array[Rect2] = [Rect2(-17.3, 16, 6.3, 20), Rect2(-17.3, 70, 6.3, 14), Rect2(4.4, 21.5, 5.2, 4.3)]
 ## Wall bays with a door in the middle, by side and number.
-const DOORS := {-1.0: [4], 1.0: [2, 8]}
+const DOORS := {-1.0: [5], 1.0: [2, 8]}
 ## Which piece goes in each bay. Written out by hand, so that no piece has its own kind beside it and no run comes round again.
 ## Walls 3 to 5 are 0 to 2 the other way about: 0 vessels, 1 pipes, 2 air plant. Above: 0 accumulator, 1 and 2 ducts.
 const DECKS: Array[int] = [2, 0, 3, 1, 0, 2, 1, 3, 2, 0, 1, 3]
@@ -22,12 +21,11 @@ var banks: Array[Array] = []
 var drums: Array[Node3D] = []
 var leaves: Array[Node3D] = []
 var names: Array[Node3D] = []
-var rollers: Array[Node3D] = []
 var stators: Array[MeshInstance3D] = []
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights()
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/reclaim/reclaim.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights()
 
 
 func _shell() -> void:
@@ -75,16 +73,16 @@ func _machines() -> void:
 	for k in BAYS: put("Belt", Vector3(MILL_X - 10.4, 14.0, (k + 0.5) * BAY))
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
 	group = "cabin"; put("Cabin", Vector3(18.4, LEVEL, 38), -90)
-	group = "grinder"; put("Grinder", GRINDER, 180); put("Ramp", Vector3(-13.9, 0, 24.45))
-	for k in 2: rollers.append(put("Roller", GRINDER + Vector3(0, 1.95, (k - 0.5) * 0.84), 0, true)); rollers[-1].rotation.x = k * 0.5
-	put("Flood", Vector3(-10.4, 0.0, 22.6), 215); put("Flood", Vector3(-16.9, 0.0, 22.6), 150)
-	if powered: _small(Vector3(-10.9, 1.4, 23.0), Color(1.0, 0.88, 0.72), 4.0, 8.0); _small(Vector3(-16.2, 1.6, 23.0), Color(1.0, 0.88, 0.72), 2.5, 7.0); _small(GRINDER + Vector3(0, 3.6, 0.2), Color(1.0, 0.88, 0.72), 3.0, 5.0)
-	group = ""; put("Tray", GRINDER + Vector3(0, 0, 2.2))
-	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(19.6, 0, 20), -90], [Vector3(-19.6, 0, 36), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
+	# Work light over each reclaim bay: one on the belt, one on the controls, one in the works.
+	for id: String in MillMap.BAYS:
+		var at: Vector3 = MillMap.MACHINES[id].at; group = "m_" + id; _painted("RECLAIM", at + Vector3(0.03, 2.99, -2.322), 180, 0.16)
+		if powered: _small(at + Vector3(1.2, 3.4, -4.6), Color(1.0, 0.88, 0.72), 5.0, 8.0); _small(at + Vector3(3.2, 2.6, 1.4), Color(1.0, 0.88, 0.72), 3.0, 6.0); _small(at + Vector3(0.9, 2.3, -0.3), Color(1.0, 0.62, 0.30), 1.6, 2.6); _small(at + Vector3(-0.9, 2.3, 0.2), Color(1.0, 0.62, 0.30), 1.6, 2.6)
+	group = ""
+	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(19.6, 0, 20), -90], [Vector3(-19.6, 0, 44), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.
 	for k in MILLS.size():
 		var z := MILLS[k]; _ore("Heap%d" % k, Vector3(MILL_X - 9.6, 0, z + 2.6), z * 7); _ore("Spill%d" % k, Vector3(MILL_X - 10.0, 0, z - 2.4), z * 2)
-		_ore("Spill%d" % ((k + 2) % 4), Vector3(MILL_X + 1.5, 0, z - 6.8), z * 3); _ore("Mound%d" % ((k + 1) % 4), Vector3(MILL_X + 6.4, 0, z - 6.4), z * 5)
+		_ore("Spill%d" % ((k + 2) % 4), Vector3(MILL_X + (1.5 if k else -1.6), 0, z - 6.8), z * 3); _ore("Mound%d" % ((k + 1) % 4), Vector3(MILL_X + 6.4, 0, z - 6.4), z * 5)
 	for k in BAYS:
 		for s: float in [-1.0, 1.0]:
 			# Along the walls each drift is turned end for end half the time, and never falls at the same step.
@@ -98,7 +96,7 @@ func _machines() -> void:
 	for k in 4: _painted("F%d" % (k * 3 + 1), Vector3(-18.33, 5.3, (k * 3 + 1) * BAY), 90, 0.42)
 
 
-## Ore on the deck, unless it would lie where a reclaim bay stands. MillSolid makes the first few kinds solid; the rest are done here.
+## Ore on the deck, unless it would lie where a machine stands. MillSolid makes the first few kinds solid; the rest are done here.
 func _ore(name: String, at: Vector3, yaw: float) -> void:
 	var b := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at) * (pieces[name] as Mesh).get_aabb(); var on := Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
 	if CLEAR.any(func(r: Rect2) -> bool: return r.intersects(on)): return
@@ -125,7 +123,7 @@ func _lights() -> void:
 		for s: float in [-1.0, 1.0]:
 			_small(Vector3(s * 18.0, LEVEL - 0.6, z), Color(1.0, 0.74, 0.48), 3.0, 9.0)
 	group = ""
-	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 36), Vector3(19.0, 2.6, 68), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 3.0, 7.0)
+	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(19.0, 2.6, 68), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 3.0, 7.0)
 	group = "cabin"
 	if powered: _small(Vector3(16.6, LEVEL + 2.2, 38), Color(1.0, 0.70, 0.42), 5.0, 9.0)
 	# Work lights clamped to the rails, one to each end of each mill, thrown across the machine.

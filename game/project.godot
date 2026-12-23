@@ -3,8 +3,8 @@ config_version=5
 [application]
 
 config/name="Asteroids and Droids"
-config/version="0.5.0"
-run/main_scene="res://works/works.tscn"
+config/version="0.6.0"
+run/main_scene="res://mill/mill.tscn"
 config/icon="res://icon.png"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0, 0, 0, 1)
@@ -27,3 +27,14 @@ rendering_device/driver.windows="vulkan"
 textures/vram_compression/import_s3tc_bptc=true
 anti_aliasing/quality/screen_space_aa=1
 lights_and_shadows/positional_shadow/atlas_size=4096
+
+[importer_defaults]
+
+; The editor turns these on when it first sees a picture used in 3D. This project is imported from
+; the command line, where that never happens, so they are asked for outright.
+texture={
+"compress/high_quality": true,
+"compress/mode": 2,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": true
+}

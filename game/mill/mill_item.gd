@@ -11,6 +11,7 @@ var kind := ""
 var model: MeshInstance3D
 var size := 0.3
 var carried := false
+var wheel: MeshInstance3D
 var _speed := 0.0
 var _rang := 0.0
 
@@ -21,6 +22,7 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	var c := CollisionShape3D.new(); c.shape = _hulls[kind]; add_child(c); size = model.mesh.get_aabb().size.length() * 0.5
 	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = model.mesh.get_aabb().get_center(); var p := PhysicsMaterial.new(); p.friction = 0.75; p.bounce = 0.06; physics_material_override = p
+	if kind == "Gyre": wheel = hall.put("GyreWheel", Vector3.ZERO, 0, true); wheel.reparent(model, false); wheel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched)
 
 

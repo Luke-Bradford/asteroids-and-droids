@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector  # noqa: E402
-from parts import bend, grab, hatch, loft, moved, pressed, rounded, shell, soften, stud  # noqa: E402
+from parts import bend, grab, hatch, lofted, moved, moulded, rounded, shell, soften, bolt_head  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 BAY, WIDE, HIGH = 5.0, 14.0, 15.0
@@ -63,16 +63,16 @@ def rib():
     joints = [0.0, LONG * 0.18, LONG * 0.39, LONG * 0.61, LONG * 0.82, LONG]
     for a, b in zip(joints, joints[1:]):  # in lengths, so each joint shows as a fine seam
         n = 18
-        loft(p, "ceramic", [section(a + 0.012 + (b - a - 0.024) * k / n) for k in range(n + 1)])
+        lofted(p, "ceramic", [section(a + 0.012 + (b - a - 0.024) * k / n) for k in range(n + 1)])
     for a in joints[1:-1]:
-        loft(p, "shadow", [section(a + k * 0.06, -0.02) for k in (-1, 0, 1)])
+        lofted(p, "shadow", [section(a + k * 0.06, -0.02) for k in (-1, 0, 1)])
     n = 84
     for z in (-1, 1):
         rows = []
         for k in range(n + 1):
             s = 2.4 + (LONG - 4.8) * k / n
             rows.append([on(s, d, z * w) for w, d in ((0.30, 0.505), (0.343, 0.505), (0.343, 0.555), (0.30, 0.555))])
-        loft(p, "strip", rows)
+        lofted(p, "strip", rows)
     return p.done()
 
 
@@ -98,7 +98,7 @@ def skin(name, window):
     niche = rounded(0.62, 2.6, 0.30, 7)
 
     def low(h):
-        pressed(p, "ceramic", at(0, 0, 0.09), rounded(h, HALF * 2 - 0.05, 0.34, 6), 0.18, [moved(niche, 0.02, 0)], 0.055)
+        moulded(p, "ceramic", at(0, 0, 0.09), rounded(h, HALF * 2 - 0.05, 0.34, 6), 0.18, [moved(niche, 0.02, 0)], 0.055)
         shell(p, "stone", at(0.02, 0, -0.02), (0.74, 2.72, 0.02), 0.30, 0)
         for y, r, tall, mat in ((-0.88, 0.055, 0.24, "ceramic"), (-0.70, 0.045, 0.13, "copper"), (-0.10, 0.065, 0.17, "ceramic"), (0.62, 0.040, 0.10, "ceramic"), (0.74, 0.040, 0.10, "ceramic")):
             p.lathe(mat, at(-0.29, y, 0.07, 0, 0, -90), [(0, 0), (r * 0.8, 0), (r, tall * 0.3), (r * 0.9, tall * 0.8), (r * 0.6, tall), (0, tall)], 18)
@@ -126,10 +126,10 @@ def skin(name, window):
 
     def frame(_):
         holes = [moved(rounded(tall, HALF * 2 - 0.42, 0.62, 8), x, 0) for x in (-(tall + 0.22) / 2, (tall + 0.22) / 2)]
-        pressed(p, "ceramic", at(0, 0, 0.12), rounded(h, HALF * 2 + 0.06, 0.08, 3), 0.30, holes, 0.085)
+        moulded(p, "ceramic", at(0, 0, 0.12), rounded(h, HALF * 2 + 0.06, 0.08, 3), 0.30, holes, 0.085)
         for hole in holes:  # a dark seal round each pane
             inner = [(sum(q[0] for q in hole) / len(hole) + (x - sum(q[0] for q in hole) / len(hole)) * 0.975, y * 0.97) for x, y in hole]
-            pressed(p, "shadow", at(0, 0, 0.02), [(x * 1.0, y * 1.0) for x, y in hole], 0.06, [inner], 0.012)
+            moulded(p, "shadow", at(0, 0, 0.02), [(x * 1.0, y * 1.0) for x, y in hole], 0.06, [inner], 0.012)
         p.box("glass", at(0, 0, 0.02), (h - 0.2, HALF * 2 - 0.2, 0.02), 0)
     laid(p, a, b, frame, 0.3)
     return p.done()
@@ -298,14 +298,14 @@ def seat():
     p.lathe("ceramic", at(), [(0.31, 0.0), (0.31, 0.03), (0.24, 0.055), (0.12, 0.12), (0.075, 0.28), (0.07, 0.48), (0.13, 0.62), (0.32, 0.685), (0.58, 0.70), (0.635, 0.715), (0.645, 0.733), (0.63, 0.748), (0.60, 0.75), (0, 0.75)], 52)
     p.lathe("bronze", at(), [(0.0, 0.0), (0.35, 0.0), (0.35, 0.014), (0.30, 0.02)], 36)
     for k in range(6):
-        stud(p, at(0, 0.012, 0, k * 60) @ at(0.33, 0, 0), 0.009, "bronze")
+        bolt_head(p, at(0, 0.012, 0, k * 60) @ at(0.33, 0, 0), 0.009, "bronze")
     p.lathe("cloth", at(0.2, 0.75, 0.1), [(0, 0.005), (0.030, 0.0), (0.036, 0.012), (0.041, 0.09), (0.037, 0.09), (0.030, 0.015), (0, 0.015)], 22)
     p.done()
 
 
 def round_box(p, mat, where, w, d, corner, line):
     """A tub or a plinth of round-cornered plan: line gives (how far outside w by d, height) from the bottom up."""
-    loft(p, mat, [[where @ Vector((x, y, z)) for x, z in rounded(w + o * 2, d + o * 2, max(0.02, corner + o), 8)] for o, y in line], True, None)
+    lofted(p, mat, [[where @ Vector((x, y, z)) for x, z in rounded(w + o * 2, d + o * 2, max(0.02, corner + o), 8)] for o, y in line], True, None)
 
 
 def furniture():
@@ -313,9 +313,9 @@ def furniture():
     p = Piece("Planter")
     round_box(p, "bronze", at(), 2.2, 0.62, 0.30, [(0.0, 0.0), (0.0, 0.09)])
     outside = [(0.0, 0.06), (0.05, 0.08), (0.11, 0.16), (0.15, 0.34), (0.17, 0.48), (0.165, 0.53), (0.13, 0.555), (0.08, 0.55), (0.05, 0.51), (0.04, 0.42)]
-    loft(p, "ceramic", [[Vector((x, y, z)) for x, z in rounded(2.2 + o * 2, 0.62 + o * 2, 0.30 + o, 8)] for o, y in outside])
+    lofted(p, "ceramic", [[Vector((x, y, z)) for x, z in rounded(2.2 + o * 2, 0.62 + o * 2, 0.30 + o, 8)] for o, y in outside])
     rows = [[Vector((x, y, z)) for x, z in rounded(2.3 * k, 0.72 * k, 0.35 * k, 8)] for k, y in ((1.0, 0.45), (0.6, 0.50), (0.1, 0.52))]
-    loft(p, "soil", rows, True, (0, 50, 0))
+    lofted(p, "soil", rows, True, (0, 50, 0))
     slot = p._slot("leaf")
     for k in range(15):  # what it grew, dry on the stem
         x, z, h = rnd.uniform(-1.0, 1.0), rnd.uniform(-0.2, 0.2), rnd.uniform(0.3, 0.95)
@@ -334,7 +334,7 @@ def furniture():
         round_box(p, "bronze", at(x, 0, 0), 0.32, 0.44, 0.10, [(0.0, 0.0), (0.0, 0.012)])
         for u in (-0.13, 0.13):
             for v in (-0.18, 0.18):
-                stud(p, at(x + u, 0.01, v), 0.009, "bronze")
+                bolt_head(p, at(x + u, 0.01, v), 0.009, "bronze")
     p.done()
     # The galley: four metres of counter at 0.9, a basin, a tap, cupboards you would want to open.
     p = Piece("Counter")
@@ -342,9 +342,9 @@ def furniture():
     p.box("bronze", at(0, 0.05, -0.05), (wide - 0.2, 0.10, 0.50), 0.01)
     p.slab("ceramic", at(0, 0.47, 0, 0, UP), rounded(wide, 0.66, 0.12, 6), 0.76, 0.05)
     bowl = moved(rounded(0.62, 0.38, 0.16, 7), -0.9, -0.02)
-    pressed(p, "stone", at(0, 0.875, 0, 0, UP), rounded(wide + 0.05, 0.72, 0.14, 7), 0.05, [bowl], 0.02)
+    moulded(p, "stone", at(0, 0.875, 0, 0, UP), rounded(wide + 0.05, 0.72, 0.14, 7), 0.05, [bowl], 0.02)
     rows = [[Vector((-0.9 + x, y, 0.02 + z)) for x, z in rounded(0.62 * k, 0.38 * k, 0.16 * k, 7)] for k, y in ((1.0, 0.89), (0.97, 0.80), (0.88, 0.735), (0.5, 0.725), (0.06, 0.72))]
-    loft(p, "steel", rows, True, (-0.9, 60, 0))
+    lofted(p, "steel", rows, True, (-0.9, 60, 0))
     p.lathe("steel", at(-0.9, 0.90, -0.27), [(0.04, 0.0), (0.04, 0.02), (0.022, 0.035)], 18)
     p.pipe("steel", [(-0.9, 0.90, -0.27), (-0.9, 1.22, -0.27), (-0.9, 1.22, -0.06), (-0.9, 1.13, -0.06)], 0.018, 0.09, 16)
     for k in range(4):
