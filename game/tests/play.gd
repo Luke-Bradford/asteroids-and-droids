@@ -39,6 +39,7 @@ func click(at: Vector2) -> void: mouse(at); await frames(2); button(at, true); a
 
 ## Where in the window a point on a station's screen appears, through the droid's lens.
 func on_glass(k: int, pixel: Vector2) -> Vector2:
+	if g.linked: return g.hud.panel().position + pixel / Vector2(g.ship.screens[k].viewport.size) * g.hud.panel().size
 	var s := g.ship.screens[k]; var uv := pixel / Vector2(s.viewport.size)
 	var seen := g.camera.unproject_position(s.global_transform * Vector3((uv.x - 0.5) * s.size.x, (0.5 - uv.y) * s.size.y, 0))
 	var size := Vector2(root.size); var want := seen / size - Vector2(0.5, 0.5); var c := want
@@ -124,6 +125,10 @@ func _initialize() -> void:
 	await press("SET COURSE"); Engine.time_scale = 10.0; check(await until(func() -> bool: return g.sim.flags.has("wreck"), 90), "reaches the other ship")
 	Engine.time_scale = 1.0; await press("HAIL"); check(g.hud.speech == Story.HAIL, "HAIL is answered")
 	await tap(KEY_E); await tap(KEY_E); check(g.hud.speech == "" and g.hud.card.begins_with("END OF DEMO"), "and the demo ends")
-	await tap(KEY_1); await frames(60); await press("BECOME"); check(g.sim.player != 0 and g.mode == Main.Mode.WALK, "BECOME moves the player into another droid")
+	await tap(KEY_1); await frames(40); check(g.camera.global_position.distance_to(g.ship.screens[0].global_position) < 0.6, "the chair turns to a far station within a moment")
+	await tap(KEY_F); await tap(KEY_TAB); await frames(10); check(g.linked and g.mode == Main.Mode.WALK, "Tab opens the wireless link away from the chair")
+	await click(g.hud.tab_rect(4).get_center()); check(g.station == 4, "its tabs can be clicked")
+	var before: int = g.sim.power["scanner"]; await press("-", 1); check(g.sim.power["scanner"] == before - 1, "and the ship can be worked through it")
+	await tap(KEY_1); await frames(10); await press("BECOME"); check(g.sim.player != 0 and g.mode == Main.Mode.WALK, "BECOME moves the player into another droid")
 	await tap(KEY_ESCAPE); check(g.mode == Main.Mode.MENU, "Escape opens the menu"); var back := Sim.from_save(g.sim.to_save()); check(back != null and back.player == g.sim.player, "the finished game can be saved and loaded")
 	check(_errors.count == 0, "no script or shader errors"); print("PLAYED %d failed" % _failed); quit(1 if _failed else 0)

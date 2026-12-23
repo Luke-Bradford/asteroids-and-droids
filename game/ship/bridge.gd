@@ -11,7 +11,11 @@ const PLAN: Array[Vector2] = [Vector2(-3.7, -1.5), Vector2(-1.75, -3.4), Vector2
 const STATION_ANGLES: Array[float] = [-74.0, -37.0, 0.0, 37.0, 74.0]
 
 
+static var _pane := 0
+
+
 static func build(parent: Node3D, contents: Array[Control]) -> Array[ShipScreen]:
+	_pane = 0
 	var rng := RandomNumberGenerator.new(); rng.seed = 11
 	var hull := Batch.new(); var fit := Batch.new()
 	_floor(hull, rng)
@@ -61,9 +65,22 @@ static func _window_wall(b: Batch, fit: Batch, wall: Transform3D, w: float, rng:
 		b.box(Kit.worn(), wall * Transform3D(basis, foot + lean / 2), Vector3(0.085, lean.length(), 0.13), Kit.PAINT * 0.9, 0.014)
 		for t: float in [0.12, 0.5, 0.88]:
 			b.cyl(Kit.bare(), wall * Transform3D(basis, foot + lean * t) * Kit.at(0, 0, 0.066, 0, 90), 0.011, 0.012, Kit.STEEL, 6, 0.002)
-	var g := Batch.new()
-	g.quad(Kit.glass(), wall * Vector3(0, 1.0, -0.1), wall * Vector3(w, 1.0, -0.1), wall * (Vector3(w, 1.0, -0.1) + lean), wall * (Vector3(0, 1.0, -0.1) + lean), Color.WHITE)
-	parent.add_child(g.build("Glass", false))
+	# There is no glass this deep in a hull. Each pane is a display fed by a hull camera.
+	for k in panes:
+		var x0 := w * k / panes; var x1 := w * (k + 1) / panes
+		var mesh := ImmediateMesh.new(); var foot := Vector3(0, 1.0, -0.1)
+		var ends: Array[Vector3] = [wall * (foot + Vector3(x0, 0, 0)), wall * (foot + Vector3(x1, 0, 0)), wall * (foot + Vector3(x1, 0, 0) + lean), wall * (foot + Vector3(x0, 0, 0) + lean)]
+		var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i: int in [0, 2, 1, 0, 3, 2]: mesh.surface_set_uv(uvs[i]); mesh.surface_add_vertex(ends[i])
+		mesh.surface_end()
+		var pane := MeshInstance3D.new(); pane.name = "Pane"; pane.mesh = mesh; pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := ShaderMaterial.new(); mat.shader = load("res://ship/hull_feed.gdshader"); mat.set_shader_parameter("pane", float(_pane)); mat.set_shader_parameter("shape", Vector2(w / panes, lean.length()))
+		pane.material_override = mat; parent.add_child(pane)
+		var tag := Label3D.new(); tag.font = FillerScreen.FONT; tag.font_size = 30; tag.pixel_size = 0.001; tag.outline_size = 0; tag.modulate = Color(1, 0.7, 0.34, 0.8)
+		tag.text = "HULL %02d  %s" % [11 + _pane * 3, ["PORT", "PORT", "FWD", "FWD", "FWD", "STBD", "STBD"][_pane]]; tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tag.transform = wall * Transform3D(Basis(Vector3.RIGHT, lean.normalized(), Vector3.RIGHT.cross(lean.normalized())), foot + Vector3(x0 + 0.09, 0, 0) + lean * 0.05 + Vector3(0, 0, 0.012)); tag.render_priority = 3; parent.add_child(tag)
+		_pane += 1
 	# The low desk under the glass, crowded with old controls.
 	var side := Basis(wall.basis.z, Vector3.UP, wall.basis.z.cross(Vector3.UP))
 	var profile := PackedVector2Array([Vector2(0, 0.05), Vector2(0.34, 0.05), Vector2(0.4, 0.55), Vector2(0.6, 0.64), Vector2(0.6, 0.7), Vector2(0.16, 0.9), Vector2(0, 0.92)])

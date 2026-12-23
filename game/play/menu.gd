@@ -6,7 +6,7 @@ signal resumed
 signal restarted
 signal changed
 
-const CONTROLS := "WALKING   W A S D move    Shift hurry    Mouse look    E use    F take a seat or stand\nSEATED    1-5 choose a station    Click to work it    Wheel lean in or out    F stand\nNO MOUSE LOOK?   Hold the right button and drag, or use the arrow keys"
+const CONTROLS := "WALKING   W A S D move    Shift hurry    Mouse look    E use    Tab wireless link\nSEATED    A D or 1-5 choose a station    Click to work it    Wheel lean    F stand\nNO MOUSE LOOK?   Hold the right button and drag, or use the arrow keys"
 var settings: Settings
 var _panel := PanelContainer.new()
 var _box := VBoxContainer.new()

@@ -150,6 +150,15 @@ func test_taking_over_a_droid_leaves_the_old_one_working() -> void:
 	check(s.droids[1].job.is_empty() and not s.droids[0].job.is_empty(), "old body works, new one waits for the player")
 
 
+func test_walking_the_spine_opens_no_side_doors() -> void:
+	for z in range(40, 225, 5):
+		for facing: float in [0.0, PI]:
+			for id: String in Layout.DOORS:
+				if not Layout.DOORS[id][2]: check(not Ship.wants_door(id, Vector2(0, z / 10.0), facing), "%s stays shut for someone walking past" % id)
+	check(Ship.wants_door("forge", Vector2(-0.2, 16.0), PI / 2), "but opens for someone turning to it")
+	check(Ship.wants_door("forge", Vector2(-2.2, 16.0), -PI / 2), "and for someone coming back out")
+
+
 func test_ore_is_never_created_or_lost() -> void:
 	var s := fixed(); s.set_power("forge", 0)
 	s.hold["iron"] = 30.0; s.hold["nickel"] = 12.0; s.hold["crystal"] = 8.0

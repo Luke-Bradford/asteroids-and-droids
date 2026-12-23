@@ -60,6 +60,8 @@ func _initialize() -> void:
 	g.set_process(true)
 	g.sim.rocks[-1].known = 2; g.sim.pos = g.sim.rocks[-1].pos + Vector2(20, 118); g.sim.heading = 0.0; g.sim.fire(aim, false)
 	await shot("18-other-ship", 60)
+	g.stand(); g.me().at = Vector2(-2.6, 16.0); g.me().facing = 0.9; g._place_player(); g._seen = g.sim.sight(); g.open_link(); g.focus(0)
+	await shot("19-link", 40)
 	print("fps ", Performance.get_monitor(Performance.TIME_FPS), " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " prims ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	quit()
 

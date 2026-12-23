@@ -425,12 +425,23 @@ func _door(id: String) -> void:
 	node.set_meta("open", 0.0)
 
 
-## Open doors near anyone walking, close the rest. Returns doors that began to move.
-func run_doors(walkers: Array[Vector2], dt: float) -> Array[Vector3]:
+## Whether someone here, facing this way, means to go through a door rather than past it.
+static func wants_door(id: String, at: Vector2, facing: float) -> bool:
+	var spec: Array = Layout.DOORS[id]; var to := Vector2(spec[0], spec[1]) - at
+	if to.length() < 0.7: return true
+	if to.length() > 1.7: return false
+	var through := Vector2(0, 1) if spec[2] else Vector2(1, 0)
+	var ahead := Vector2(-sin(facing), -cos(facing))
+	return absf(ahead.dot(through)) > 0.7 and ahead.dot(to.normalized()) > 0.6
+
+
+## Open doors for anyone going through them, close the rest. Walkers are {at, facing}.
+## Returns doors that began to move.
+func run_doors(walkers: Array[Dictionary], dt: float) -> Array[Vector3]:
 	var moved: Array[Vector3] = []
 	for id: String in doors:
-		var node := doors[id]; var at := Vector2(node.position.x, node.position.z)
-		var want := 1.0 if walkers.any(func(w: Vector2) -> bool: return w.distance_to(at) < 1.5) else 0.0
+		var node := doors[id]
+		var want := 1.0 if walkers.any(func(w: Dictionary) -> bool: return wants_door(id, w.at, w.facing)) else 0.0
 		var open: float = node.get_meta("open")
 		if open == want: continue
 		if open == 0.0 or open == 1.0: moved.append(node.global_position + Vector3(0, 1, 0))

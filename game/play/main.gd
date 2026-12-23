@@ -7,6 +7,8 @@ enum Mode { MENU, WALK, SEAT }
 const SAVE := "user://game.json"
 const EYE_HEIGHT := 1.42
 const WALK := 2.3
+## Milliseconds a frame may take before the graphics are lowered: about 45 a second.
+const TOO_SLOW_MS := 22.0
 const NONE := -1
 const STATION_NAMES: Array[String] = ["Droids", "Scanner", "Mining", "Helm", "Ship systems"]
 
@@ -27,6 +29,10 @@ var before_menu := Mode.WALK
 var station := NONE
 ## 0 sitting back with the windows in view, 1 leaning in to read the screen.
 var lean := 1.0
+## True while a droid on foot is using the ship over the wireless link.
+var linked := false
+var _swing := 0.0
+var _near := 0.0
 var yaw := PI
 var pitch := 0.0
 var seat_look := Vector2.ZERO
@@ -40,13 +46,16 @@ var _clock := 0.0
 var _step := 0.0
 var _saved := 0.0
 var _mouse := Vector2.ZERO
+var _last_station := 0
 var _drag_look := false
 var _jumps: Array[float] = []
 var _sight_view := SubViewport.new()
 var _sight_cam := Camera3D.new()
 var _eye_view := SubViewport.new()
 var _eye_cam := Camera3D.new()
+var _panes: Array[ShaderMaterial] = []
 var _slow := 0.0
+var _frames := 0
 var _slow_time := 0.0
 var _card_time := 0.0
 ## Set by tests and the still-picture tool, so nothing touches the real save or window.
@@ -59,6 +68,7 @@ func _ready() -> void:
 		stations.append((load("res://ui/station_%s.gd" % path) as GDScript).new() as Station)
 	var contents: Array[Control] = []; contents.assign(stations)
 	add_child(ship); ship.build(contents)
+	for p in ship.find_children("Pane*", "MeshInstance3D", true, false): _panes.append((p as MeshInstance3D).material_override as ShaderMaterial)
 	_load_or_new()
 	add_child(space); space.setup(sim, ship.turrets)
 	for v: Array in [[_sight_view, _sight_cam, Vector2i(960, 470)], [_eye_view, _eye_cam, Vector2i(380, 238)]]:
@@ -85,11 +95,12 @@ func _ready() -> void:
 
 ## For checking a finished build: start, restart the reactor, save one picture, and close.
 func _still(path: String) -> void:
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	_resume(); sim.restart_reactor(); me().at = Vector2(0, 21.6); me().facing = 0.0; _place_player()
 	await get_tree().create_timer(6.0).timeout
 	await RenderingServer.frame_post_draw
 	var saved := get_viewport().get_texture().get_image().save_png(path)
-	print("STILL ", error_string(saved), " | ", RenderingServer.get_video_adapter_name(), " | fps ", Engine.get_frames_per_second())
+	print("STILL ", error_string(saved), " | ", RenderingServer.get_video_adapter_name(), " | fps ", Engine.get_frames_per_second(), " | frame ms ", snappedf(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), 0.1))
 	get_tree().quit()
 
 
@@ -182,6 +193,7 @@ func _place_player() -> void:
 
 func take_over(id: int) -> void:
 	if mode == Mode.SEAT: me().at = Layout.NODES["chair"]
+	linked = false
 	if not sim.take_over(id): return
 	_glitch = 1.2; sounds.play("static", 0.5); station = NONE
 	for s in stations: s.leave()
@@ -190,24 +202,43 @@ func take_over(id: int) -> void:
 
 
 func sit() -> void:
-	mode = Mode.SEAT; station = NONE; lean = 1.0; seat_look = Vector2.ZERO; sim.flags["seated"] = true
+	if not sim.flags.has("seated"): hud.tell("Wireless link paired. Press Tab anywhere aboard to use the ship from where you stand.", "alert")
+	mode = Mode.SEAT; station = NONE; lean = 1.0; _near = 0.0; _swing = 0.0; seat_look = Vector2.ZERO; sim.flags["seated"] = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; sounds.play("collect", 0.3); _glitch = 0.3
 	me().at = Layout.NODES["chair"]; _mouse = get_viewport().get_visible_rect().size / 2
 
 
 func stand() -> void:
 	for s in stations: s.leave()
-	station = NONE; mode = Mode.WALK; me().at = Layout.NODES["chair"]; me().facing = PI; _place_player(); _capture()
+	station = NONE; linked = false; mode = Mode.WALK; me().at = Layout.NODES["chair"]; me().facing = PI; _place_player(); _capture()
 
 
 func focus(k: int) -> void:
 	if station >= 0: stations[station].leave()
-	station = k; lean = 1.0; seat_look = Vector2.ZERO
+	station = k; _last_station = k; lean = 1.0; seat_look = Vector2.ZERO
 	if k == 2: stations[2].call("point_at_target")
 	sounds.play("click", 0.5, 0.8)
 
 
 func hail() -> void: sim.hail()
+
+
+## Reach the ship's systems from anywhere aboard. Needs the pairing made at the bridge,
+## and the network that carries it.
+func open_link() -> void:
+	if not sim.flags.has("seated"): hud.tell("No link. Pair with the ship at the command chair first.", "warn"); return
+	if not sim.online("network"): hud.tell("No link. The camera network that carries it is offline.", "warn"); return
+	linked = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; _mouse = get_viewport().get_visible_rect().size / 2
+	body.velocity = Vector3.ZERO; focus(maxi(_last_station, 0))
+
+
+func close_link() -> void:
+	if station >= 0: stations[station].leave()
+	station = NONE; linked = false; _capture()
+
+
+## At a station, whether from the chair or over the link.
+func plugged() -> bool: return station >= 0 and (mode == Mode.SEAT or linked)
 
 
 # --- input -------------------------------------------------------------------
@@ -235,17 +266,28 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _key(code: Key) -> void:
 	if code == KEY_ESCAPE:
-		if mode == Mode.SEAT and station >= 0: stations[station].leave(); station = NONE
+		if linked: close_link()
+		elif mode == Mode.SEAT and station >= 0: stations[station].leave(); station = NONE
 		else: open_menu()
+	elif linked:
+		if code >= KEY_1 and code <= KEY_5: focus(code - KEY_1)
+		elif code == KEY_TAB or code == KEY_F: close_link()
+		elif code == KEY_Q or code == KEY_E: focus(posmod(station + (1 if code == KEY_E else -1), 5))
 	elif mode == Mode.SEAT:
 		if code >= KEY_1 and code <= KEY_5: focus(code - KEY_1)
 		elif code == KEY_F or code == KEY_E and station < 0: stand()
 		elif code == KEY_SPACE: lean = 0.0 if lean > 0.5 else 1.0
+		elif code == KEY_A or code == KEY_LEFT: focus(maxi(0, station - 1) if station >= 0 else 1)
+		elif code == KEY_D or code == KEY_RIGHT: focus(mini(4, station + 1) if station >= 0 else 3)
+		elif code == KEY_W or code == KEY_UP: focus(2 if station < 0 else station)
+		elif code == KEY_S or code == KEY_DOWN: lean = 0.0
+	elif code == KEY_TAB: open_link()
 	elif code == KEY_E or code == KEY_F: _use(code == KEY_F)
 
 
 func _mouse_moved(e: InputEventMouseMotion) -> void:
-	if mode == Mode.WALK:
+	if linked: stations[station].pointer = _pointer_on(station)
+	elif mode == Mode.WALK:
 		var dragging := (e.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0
 		if _drag_look and not dragging: return
 		if not _drag_look and _is_jump(e.relative): return
@@ -271,7 +313,8 @@ func _turn(by: Vector2) -> void:
 
 
 func _mouse_pressed(e: InputEventMouseButton) -> void:
-	if mode != Mode.SEAT: return
+	if mode != Mode.SEAT and not linked: return
+	if e.button_index == MOUSE_BUTTON_LEFT and e.pressed and hud.tab_at(e.position) >= 0: focus(hud.tab_at(e.position)); return
 	if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed: lean = minf(1.0, lean + 0.2)
 	elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: lean = maxf(0.0, lean - 0.2)
 	elif e.button_index == MOUSE_BUTTON_LEFT:
@@ -279,6 +322,7 @@ func _mouse_pressed(e: InputEventMouseButton) -> void:
 			if station >= 0: stations[station].release()
 			return
 		for k in stations.size():
+			if linked and k != station: continue
 			var at := _pointer_on(k)
 			if at.x < 0.0: continue
 			if k == station: stations[k].press(at)
@@ -288,6 +332,9 @@ func _mouse_pressed(e: InputEventMouseButton) -> void:
 
 ## Where the mouse is on one of the screens, allowing for the bend of the droid's lens.
 func _pointer_on(k: int) -> Vector2:
+	if linked:
+		var r := hud.panel()
+		return (_mouse - r.position) / r.size * Vector2(ship.screens[k].viewport.size) if r.has_point(_mouse) else Vector2(-1, -1)
 	var s := get_viewport().get_visible_rect().size
 	var c := _mouse / s - Vector2(0.5, 0.5)
 	var p := (Vector2(0.5, 0.5) + c * (1.0 + c.length_squared() * 0.07 * (0.5 + vision.wear))) * s
@@ -325,7 +372,8 @@ func _use(chair_only: bool) -> void:
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.1); _clock += dt
 	if mode != Mode.MENU and hud.speech == "":
-		if mode == Mode.WALK: _walk(dt)
+		if linked: _sit(dt)
+		elif mode == Mode.WALK: _walk(dt)
 		else: _sit(dt)
 		var left := dt
 		while left > 0.0: sim.step(minf(left, 0.034)); left -= 0.034
@@ -335,13 +383,16 @@ func _process(delta: float) -> void:
 	_show(dt)
 
 
-## On first run, step the graphics down until this machine keeps up.
+## On first run, step the graphics down until this machine keeps up. It goes by the work
+## each frame takes, not the frame rate: a display or a remote session may simply be slow.
 func _autotune(delta: float) -> void:
 	if settings.quality_chosen or sandbox or settings.quality == 0: return
-	_slow_time += delta; _slow += 1.0
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	_slow_time += delta; _frames += 1; _slow += maxf(RenderingServer.viewport_get_measured_render_time_gpu(view), RenderingServer.viewport_get_measured_render_time_cpu(view))
 	if _slow_time < 5.0: return
-	var fps := _slow / _slow_time; _slow = 0.0; _slow_time = 0.0
-	if fps < 38.0:
+	var cost := _slow / _frames; _slow = 0.0; _slow_time = 0.0; _frames = 0
+	if cost > TOO_SLOW_MS:
 		settings.quality -= 1; settings.store(); _apply(); hud.tell("Graphics set to %s for this machine. Change it in the menu." % Settings.QUALITY[settings.quality].to_lower(), "")
 
 
@@ -387,9 +438,11 @@ func _show(dt: float) -> void:
 				if not v is Light3D: (v as VisualInstance3D).layers = hidden
 	space.follow(sim, dt)
 	_camera(dt)
-	var walkers: Array[Vector2] = []
+	var walkers: Array[Dictionary] = []
 	for d in sim.droids:
-		if d.awake: walkers.append(d.at)
+		if d.awake: walkers.append(d)
+	for pane in _panes:
+		pane.set_shader_parameter("health", clampf(sim.condition["network"] / 100.0, 0.15, 0.9)); pane.set_shader_parameter("live", _power)
 	for at in ship.run_doors(walkers, dt):
 		if at.distance_to(camera.position) < 9.0: sounds.play("door", 0.5 * clampf(2.0 / at.distance_to(camera.position), 0.1, 1.0))
 	_power = move_toward(_power, 1.0 if sim.online("reactor") else 0.0, dt * 0.35)
@@ -397,17 +450,17 @@ func _show(dt: float) -> void:
 	ship.set_power_level(_power * flicker, _clock); ship.show_ore(sim.hold)
 	ship.forge_light.light_energy = 2.2 * _power * (1.0 + 0.3 * sin(_clock * 7.0)) * (1.0 if sim.strength("forge") > 0 else 0.25)
 	_see(dt)
-	_sight_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if mode == Mode.SEAT and station == 2 else SubViewport.UPDATE_DISABLED
-	var watching := mode == Mode.SEAT and station == 0 and sim.online("reactor")
+	_sight_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if plugged() and station == 2 else SubViewport.UPDATE_DISABLED
+	var watching := plugged() and station == 0 and sim.online("reactor")
 	_eye_view.render_target_update_mode = SubViewport.UPDATE_ONCE if watching and Engine.get_frames_drawn() % 3 == 0 else SubViewport.UPDATE_DISABLED
 	if watching:
 		var d := sim.droids[int(stations[0].get("chosen"))]
 		_eye_cam.position = Vector3(d.at.x, 1.15, d.at.y) - Vector3(sin(d.facing), 0, cos(d.facing)) * 0.3; _eye_cam.rotation = Vector3(-0.12, d.facing, 0)
-	for k in stations.size(): stations[k].watched = mode == Mode.SEAT and k == station
+	for k in stations.size(): stations[k].watched = plugged() and k == station
 	sounds.level("hum", 0.16 + 0.24 * _power); sounds.level("engine", 0.35 * clampf(sim.speed / 30.0, 0.0, 1.0)); sounds.level("laser", 0.45 if sim.beam_hit.on and mode != Mode.MENU else 0.0); sounds.level("static", 0.05 * (1.0 - _seen) + 0.2 * minf(_glitch, 1.0))
-	hud.quiet = mode == Mode.MENU; hud.reticle = mode == Mode.WALK; hud.aside = mode == Mode.SEAT and station >= 0 and lean > 0.5; hud.directive = sim.directive()
+	hud.quiet = mode == Mode.MENU; hud.reticle = mode == Mode.WALK; hud.aside = plugged() and lean > 0.5; hud.tabs.assign(STATION_NAMES if mode == Mode.SEAT or linked else []); hud.tab = station; hud.link = ship.screens[station].viewport.get_texture() if linked else null; hud.directive = sim.directive()
 	hud.unit = me().name + ("" if mode != Mode.SEAT else "  at the chair" if station < 0 else "  " + STATION_NAMES[station].to_lower())
-	hud.help = "WASD move   E use   Esc menu" if mode == Mode.WALK else ("1-5 or click: choose a station   F stand   Esc menu" if station < 0 else "1-5 stations   Wheel or Space: lean back to the windows   Esc sit back   F stand")
+	hud.help = "Tab or Esc: close the link   Q E or 1-5: change station" if linked else ("WASD move   E use%s   Esc menu" % ("   Tab link" if sim.flags.has("seated") else "")) if mode == Mode.WALK else ("A D, 1-5 or click: choose a station   F stand   Esc menu" if station < 0 else "A D or 1-5: next station   Wheel or Space: lean back   Esc sit back   F stand")
 	if hud.card != "":
 		_card_time -= dt
 		if _card_time <= 0.0: hud.card = ""
@@ -416,17 +469,26 @@ func _show(dt: float) -> void:
 func _camera(dt: float) -> void:
 	var to: Transform3D; var fov := 78.0
 	if mode == Mode.SEAT or (mode == Mode.MENU and before_menu == Mode.SEAT):
+		# The chair swivels and the droid leans, as two separate easy movements. Changing
+		# station while leaning in draws the head back a little, turns, and leans in again.
 		var mouse := _mouse / get_viewport().get_visible_rect().size - Vector2(0.5, 0.5)
-		var turn := Vector2(-mouse.x * 0.35, -mouse.y * 0.16) if station < 0 and not sandbox else Vector2.ZERO
-		var back := Transform3D(Basis.from_euler(Vector3(-0.17 + turn.y + seat_look.y, turn.x + seat_look.x, 0)), Bridge.EYE)
+		var aim := deg_to_rad(-Bridge.STATION_ANGLES[station]) if station >= 0 else 0.0
+		var ease := minf(1.0, dt * 9.0) if not sandbox else 1.0
+		_swing = lerp_angle(_swing, aim, ease)
+		var facing := clampf(1.0 - absf(angle_difference(_swing, aim)) * 2.2, 0.0, 1.0)
+		_near = lerpf(_near, lean * facing if station >= 0 else 0.0, ease)
+		var glance := Vector2(-mouse.x * 0.30, -mouse.y * 0.14) if station < 0 and not sandbox else Vector2.ZERO
+		var turned := Basis.from_euler(Vector3(-0.17 + glance.y + seat_look.y, _swing + glance.x + seat_look.x, 0))
+		to = Transform3D(turned, Bridge.EYE)
+		# The nearest screen's own axis is where a lean goes, so the path is always straight in.
+		var reach := Kit.at(Bridge.SEAT.x, 0.0, Bridge.SEAT.z) * Transform3D(Basis(Vector3.UP, _swing), Vector3.ZERO)
+		var face := reach.affine_inverse() * Transform3D.IDENTITY
+		if station >= 0: face = Transform3D(Basis(Vector3.UP, _swing - aim), Vector3.ZERO) * (Kit.at(Bridge.SEAT.x, 0.0, Bridge.SEAT.z, rad_to_deg(aim)).affine_inverse() * ship.screens[station].global_transform)
 		if station >= 0:
-			var face := ship.screens[station].global_transform
-			var near := Transform3D(face.basis, face.origin + face.basis.z * 0.47)
-			var rest := Transform3D(Basis.from_euler(Vector3(-0.2 + seat_look.y, deg_to_rad(-Bridge.STATION_ANGLES[station]) * 0.8 + seat_look.x, 0)), Bridge.EYE)
-			to = rest.interpolate_with(near, lean); fov = lerpf(74.0, 55.0, lean)
-		else: to = back
-		var k := minf(1.0, dt * 7.0)
-		camera.transform = camera.transform.interpolate_with(to, k if not sandbox else 1.0); camera.fov = lerpf(camera.fov, fov, k if not sandbox else 1.0)
+			var s := Transform3D(Basis(Vector3.UP, aim), Bridge.SEAT * Vector3(1, 0, 1)) * face
+			to = to.interpolate_with(Transform3D(s.basis, s.origin + s.basis.z * 0.47), smoothstep(0.0, 1.0, _near))
+		fov = lerpf(78.0, 55.0, _near)
+		camera.transform = to; camera.fov = fov
 	else:
 		var sway := sin(_step * TAU / 0.95) * 0.006 * clampf(body.velocity.length(), 0.0, 2.0)
 		camera.position = body.position + Vector3(0, EYE_HEIGHT + sway, 0); camera.rotation = Vector3(pitch, yaw, 0); camera.fov = 78.0

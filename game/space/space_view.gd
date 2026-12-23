@@ -64,7 +64,7 @@ func _show_beams(sim: Sim) -> void:
 		var t := _turrets[k]; var to := at - t.position
 		if to.length() > 1.0: t.basis = t.basis.orthonormalized().slerp(Basis.looking_at(to.normalized()), 0.35)
 		_beams[k].visible = on
-		if on: Look.place_beam(_beams[k], t.position + t.basis * Vector3(0, 0.04, -2.35), at, 0.17 + 0.02 * sin(_clock * 50.0 + k))
+		if on: Look.place_beam(_beams[k], t.position + t.basis * Vector3(0, 0.04, -2.35), at, 0.09 + 0.01 * sin(_clock * 50.0 + k))
 	var cutting: bool = on and sim.beam_hit.rock >= 0
 	_spark.emitting = cutting; _glare.visible = cutting
 	if cutting:
