@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector  # noqa: E402
 
-from shapes import aim, at  # noqa: E402
+from shapes import Piece, aim, at  # noqa: E402
 
 FACE = 90  # pitch that turns a lathe's y to face +z
 
@@ -117,3 +117,199 @@ def gauge(p, where, r=0.07):
         a = math.radians(-120 + k * 30)
         p.box("shadow", where @ at(r * 0.66 * math.sin(a), r * 0.375, -r * 0.66 * math.cos(a), -math.degrees(a)), (r * 0.05, r * 0.02, r * 0.17), 0)
     p.box("red", where @ at(r * 0.12, r * 0.40, -r * 0.22, -28), (r * 0.05, r * 0.02, r * 0.72), 0)
+
+
+# --- soft bodies: forms drawn through outlines -------------------------------------------------
+
+def up(x=0.0, y=0.0, z=0.0, yaw=0.0):
+    """A place whose +z points at the ceiling: for a body drawn from the floor up. Its x stays x; its y runs to -z."""
+    return at(x, y, z, yaw, -90)
+
+
+class Painted(Piece):
+    """A Piece whose paint rubs off only where a hand or a boot would find an edge. The plain Piece counts every
+    turn of a thin pipe as an edge, and lets the wear of a sharp corner run right across the flat beside it."""
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.bm.verts.layers.float.new("plain")
+
+    def smooth_from(self, first):
+        """Everything made since the `first`th point is one long curve: no edges on it."""
+        plain = self.bm.verts.layers.float["plain"]
+        for v in list(self.bm.verts)[first:]:
+            v[plain] = 1.0
+
+    def pipe(self, mat, points, r, bend=None, sides=14):
+        n = len(self.bm.verts)
+        if bend == 0 and len(points) > 2:  # points close together already make the curve: one ring each is enough
+            pts, side, rings = [Vector(q) for q in points], None, []
+            for k, c in enumerate(pts):
+                way = (pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]).normalized()
+                side = way.cross(Vector((0, 1, 0)) if abs(way.y) < 0.9 else Vector((1, 0, 0))) if side is None else side
+                side = (side - way * side.dot(way)).normalized()
+                rings.append([c + (side * math.cos(t * math.tau / sides) + way.cross(side) * math.sin(t * math.tau / sides)) * r for t in range(sides)])
+            skin(self, mat, rings, ends=False)
+        else:
+            super().pipe(mat, points, r, bend, sides)
+        self.smooth_from(n)
+
+    def tube(self, *args, **more):
+        n = len(self.bm.verts)
+        super().tube(*args, **more)
+        self.smooth_from(n)
+
+    def lathe(self, mat, where, profile, sides=32, *args, **more):
+        fine = 10 if max(r for r, _ in profile) < 0.025 else max(12, int(sides * 0.66))
+        super().lathe(mat, where, profile, min(sides, fine), *args, **more)
+
+    def _measure(self):
+        super()._measure()
+        plain, paint = self.bm.verts.layers.float["plain"], self.bm.verts.layers.float_color["Color"]
+        broad = {f: f.calc_area() / max(e.calc_length() for e in f.edges) for f in self.bm.faces}
+        for v in self.bm.verts:
+            flat = min(1.0, max(0.0, (max((broad[f] for f in v.link_faces), default=0.0) - 0.015) / 0.03))
+            c = v[paint]
+            v[paint] = (c[0], c[1] * (1 - 0.8 * flat) * (1 - 0.85 * v[plain]), c[2], 1.0)
+        self.bm.verts.layers.float.remove(plain)
+
+
+def skin(p, mat, rings, ends=True, loop=False, smooth=False):
+    """A surface stretched over closed outlines, each a list of the same number of points. `smooth`: it is one long
+    curve, a hose or a hoop, with no edges to wear."""
+    first = len(p.bm.verts)
+    vs = [[p.bm.verts.new(q) for q in r] for r in rings]
+    faces = []
+    for a, b in list(zip(vs, vs[1:])) + ([(vs[-1], vs[0])] if loop else []):
+        for k in range(len(a)):
+            j = (k + 1) % len(a)
+            faces.append(p.bm.faces.new((a[k], a[j], b[j], b[k])))
+    if ends and not loop:
+        faces += [p.bm.faces.new(list(reversed(vs[0]))), p.bm.faces.new(vs[-1])]
+    p._finish(faces, mat, 0, "edge")
+    if smooth and hasattr(p, "smooth_from"):
+        p.smooth_from(first)
+
+
+def bar(p, mat, where, size, corner=0.02):
+    """A solid length of rolled steel, x by y by z, its long edges and its ends well rounded."""
+    k = max(range(3), key=lambda a: size[a])
+    turn = (at(yaw=90), at(pitch=-90), at())[k]
+    w, h = ((size[2], size[1]), (size[0], size[2]), (size[0], size[1]))[k]
+    long, r = size[k], min(corner, w * 0.45, h * 0.45)
+    loft(p, mat, where @ turn, roll(w, h, r, -long / 2, r * 0.6, 3, True) + roll(w, h, r, long / 2, r * 0.6, 3), n=4)
+
+
+def loft(p, mat, where, sections, ends=True, loop=False, n=6):
+    """A body drawn along z through rounded outlines: each (wide, high, corner, z) or (wide, high, corner, z, x, y).
+    n is how finely corners turn; 1 cuts them straight, the ship's octagon plate."""
+    skin(p, mat, [[where @ Vector((x + s[4] if len(s) > 4 else x, y + s[5] if len(s) > 4 else y, s[3])) for x, y in rounded(s[0], s[1], s[2], n)]
+                  for s in sections], ends, loop)
+
+
+def roll(w, h, r, z, soft, turns=5, back=False):
+    """The outlines that round a rim over by `soft`, ending flat at z. For loft."""
+    out = []
+    for t in range(turns + 1):
+        a = math.pi / 2 * t / turns
+        i = soft * (1 - math.cos(a))
+        out.append((w - i * 2, h - i * 2, max(r - i, 0.004), z + (-soft + soft * math.sin(a)) * (-1 if back else 1)))
+    return out[::-1] if back else out
+
+
+def pod(p, mat, where, size, corner=0.06, soft=0.03, back=0.006, n=6, turns=5):
+    """A swelling body: flat at `where`, x by y, standing z proud, its front rim rolled over by `soft`."""
+    w, h, d = size
+    soft = min(soft, d * 0.95 - back, w * 0.45, h * 0.45)
+    loft(p, mat, where, [(w - back * 2, h - back * 2, max(corner - back, 0.004), 0)] + [(w, h, corner, back)] + roll(w, h, corner, d, soft, turns), n=n)
+
+
+def bezel(p, mat, where, outer, inner, depth, soft=0.02, shift=(0.0, 0.0), n=6, lip=None):
+    """A deep frame round an opening: outer and inner are (wide, high, corner). Its front is rolled both ways."""
+    lip = min(soft, 0.012) if lip is None else lip
+    (w, h, r), (a, b, c) = outer, inner
+    out = [(w, h, r, 0)] + roll(w, h, r, depth, soft, 4)
+    turn = [(a + i * 2, b + i * 2, c + i, depth - lip + lip * math.sin(t), *shift) for t, i in ((math.pi / 2 * (1 - k / 3), lip * (1 - math.cos(math.pi / 2 * (1 - k / 3)))) for k in range(4))]
+    loft(p, mat, where, out + turn + [(a, b, c, 0, *shift)], loop=True, n=n)
+
+
+def curve(points, step):
+    """Points along a smooth line through `points`, about `step` apart."""
+    q = [Vector(v) for v in points]
+    q = [q[0] * 2 - q[1]] + q + [q[-1] * 2 - q[-2]]
+    out = []
+    for a, b, c, d in zip(q, q[1:], q[2:], q[3:]):
+        n = max(2, round((c - b).length / step))
+        for k in range(n):
+            t = k / n
+            out.append(0.5 * (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t * t * t))
+    return out + [q[-2]]
+
+
+def flex(p, points, r=0.025, mat="rubber", rib=True, ends="steel", sides=12):
+    """A hose that bends smoothly through every point, ribbed all the way, with a crimped collar at each end."""
+    line = curve(points, r * 0.74 if rib else r * 1.6)
+    side, rings = None, []
+    for k, c in enumerate(line):
+        way = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
+        if side is None:
+            side = way.cross(Vector((0, 1, 0)) if abs(way.y) < 0.9 else Vector((1, 0, 0)))
+        side = (side - way * side.dot(way)).normalized()
+        over, big = way.cross(side), r * ((1.10 if k % 2 else 0.90) if rib else 1.0)
+        rings.append([c + (side * math.cos(t * math.tau / sides) + over * math.sin(t * math.tau / sides)) * big for t in range(sides)])
+    skin(p, mat, rings, smooth=True)
+    if ends:
+        for a, b in ((line[0], line[2]), (line[-1], line[-3])):
+            p.lathe(ends, aim(a, a + (b - a).normalized() * 0.02) @ at(0, -0.01, 0), [(0, -0.004), (r * 1.45, -0.004), (r * 1.5, r * 0.3), (r * 1.5, r * 0.9), (r * 1.28, r * 1.2), (r * 1.28, r * 2.4), (r * 1.05, r * 2.7)], 14)
+
+
+def gland(p, where, r=0.03, mat="steel"):
+    """Where a cable or conduit goes into a body, standing along y: a hexagon seat, a round nut and a rubber neck."""
+    p.lathe(mat, where, [(0, -0.004), (r * 1.75, -0.004), (r * 1.75, r * 0.45), (r * 1.5, r * 0.62), (0, r * 0.62)], 6, 0.002)
+    p.lathe(mat, where, [(r * 1.4, r * 0.6), (r * 1.4, r * 1.3), (r * 1.2, r * 1.6), (r, r * 1.6)], 18)
+    p.lathe("rubber", where, [(r * 1.16, r * 1.5), (r * 1.10, r * 2.1), (r * 1.0, r * 2.5)], 16)
+
+
+def isolator(p, where, r=0.07, turn=-35.0, plate="line"):
+    """The switch you turn by hand: a fat red bow handle on a round boss, on a plate let into the machine. Faces +z."""
+    pod(p, "shadow", where, (r * 2.75, r * 2.75, 0.006), r * 0.7, 0.003, 0.001)
+    pod(p, plate, where @ at(0, 0, 0.004), (r * 2.55, r * 2.55, 0.012), r * 0.62, 0.006, 0.001)
+    screws(p, where @ at(0, 0, 0.016), [(sx * r * 0.98, sy * r * 0.98) for sx in (-1, 1) for sy in (-1, 1)], 0.006)
+    p.lathe("shell_dark", where @ at(0, 0, 0.012, 0, FACE), [(r * 1.02, 0), (r * 1.02, 0.008), (r * 0.94, 0.014), (r * 0.80, 0.010), (0, 0.010)], 32)
+    h = where @ at(0, 0, 0.020, 0, 0, turn)
+    p.lathe("red", h @ at(0, 0, 0, 0, FACE), [(r * 0.74, 0), (r * 0.74, 0.012), (r * 0.66, 0.020), (0, 0.022)], 30)
+    loft(p, "red", h, [(r * 0.60, r * 1.36, r * 0.29, 0.012), (r * 0.50, r * 1.40, r * 0.24, 0.028), (r * 0.52, r * 1.46, r * 0.25, 0.044)] + roll(r * 0.54, r * 1.50, r * 0.26, 0.060, 0.012, 4))
+    p.box("ceramic", h @ at(0, r * 0.50, 0.0605), (r * 0.12, r * 0.36, 0.002), 0)
+
+
+def knob(p, where, r=0.03, mat="red", seat="line"):
+    """A round push button on a collar. Red for hands. Faces +z."""
+    w = where @ at(0, 0, 0, 0, FACE)
+    p.lathe(seat, w, [(0, 0), (r * 1.7, 0), (r * 1.7, 0.004), (r * 1.55, 0.008), (0, 0.008)], 26)
+    p.lathe("steel", w, [(r * 1.22, 0.007), (r * 1.22, 0.018), (r * 1.05, 0.022), (r * 0.98, 0.014), (0, 0.014)], 24)
+    p.lathe(mat, w, [(r * 0.92, 0.012), (r * 0.92, 0.026), (r * 0.84, 0.033), (r * 0.6, 0.037), (0, 0.039)], 24)
+
+
+def pad(p, x, z, r=0.07, high=0.10, y=0.0):
+    """A foot to stand a machine on: a rubber sole, a steel dish and a stout leg."""
+    w = at(x, y, z)
+    p.lathe("rubber", w, [(0, 0), (r, 0), (r * 1.02, 0.012), (r * 0.94, 0.020), (0, 0.020)], 20)
+    p.lathe("steel", w, [(r * 0.90, 0.019), (r * 0.86, 0.030), (r * 0.52, 0.046), (r * 0.46, 0.055), (r * 0.46, high), (0, high)], 20)
+
+
+def joint(p, a, to, r, mat="steel", wide=0.05, n=6):
+    """A bolted pipe joint at `a`, facing along to `to`: two thick rounded flanges with a dark gasket between."""
+    a, to = Vector(a), Vector(to)
+    w = aim(a, a + (to - a).normalized() * 0.02) @ at(0, -0.01, 0)
+    for s in (-1, 1):
+        h = [0.004 * s, wide * s]
+        p.lathe(mat, w, [(r * 1.40, h[0]), (r * 1.50, h[0] + 0.005 * s), (r * 1.50, h[1] - 0.010 * s), (r * 1.42, h[1]), (r * 1.18, h[1]), (r * 0.99, h[1] + 0.019 * s)], 20)
+        p.bolts("steel", [w @ at(0, h[1], 0, k * 360 / n + 11, 0 if s > 0 else 180) @ at(r * 1.31, -0.002, 0) for k in range(n)], max(0.009, r * 0.10), max(0.012, r * 0.13))
+    p.lathe("rubber", w, [(r * 1.41, -0.006), (r * 1.41, 0.006)], 20)
+
+
+def flame(p, where, s=0.05, plate="ceramic", mat="shell_dark"):
+    """The hydride mark: a flame on a pale round plate. On a canister, and on whatever takes one. Faces +z."""
+    p.lathe(plate, where @ at(0, 0, 0, 0, FACE), [(0, 0), (s, 0), (s, 0.003), (s * 0.94, 0.006), (0, 0.006)], 30)
+    drop = [(0.05, 0.78), (0.20, 0.42), (0.44, 0.14), (0.52, -0.18), (0.42, -0.46), (0.20, -0.62), (-0.08, -0.64), (-0.34, -0.52), (-0.50, -0.24), (-0.44, 0.06), (-0.26, 0.24), (-0.20, 0.02), (-0.06, 0.34)]
+    p.slab(mat, where @ at(0, 0, 0.0065), [(x * s * 1.05, y * s * 1.05) for x, y in drop], 0.003, 0)
