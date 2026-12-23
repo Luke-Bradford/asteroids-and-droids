@@ -13,6 +13,11 @@ const GRINDER := Vector3(-13.6, 0, 26.0)
 const CLEAR: Array[Rect2] = [Rect2(-17.3, 16, 6.3, 20), Rect2(-17.3, 70, 6.3, 14)]
 ## Wall bays with a door in the middle, by side and number.
 const DOORS := {-1.0: [4], 1.0: [2, 8]}
+## Which piece goes in each bay. Written out by hand, so that no piece has its own kind beside it and no run comes round again.
+## Walls 3 to 5 are 0 to 2 the other way about: 0 vessels, 1 pipes, 2 air plant. Above: 0 accumulator, 1 and 2 ducts.
+const DECKS: Array[int] = [2, 0, 3, 1, 0, 2, 1, 3, 2, 0, 1, 3]
+const LOWER := {-1.0: [0, 1, 5, 3, 0, 2, 4, 0, 5, 1, 3, 2], 1.0: [4, 2, 0, 1, 3, 5, 4, 0, 0, 2, 1, 3]}
+const UPPER := {-1.0: [0, 2, 4, 3, 5, 1, 0, 4, 2, 3, 1, 5], 1.0: [5, 3, 1, 2, 0, 4, 5, 1, 3, 2, 4, 0]}
 var banks: Array[Array] = []
 var drums: Array[Node3D] = []
 var leaves: Array[Node3D] = []
@@ -22,18 +27,18 @@ var stators: Array[MeshInstance3D] = []
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _shell(); _walks(); _machines(); _lights()
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights()
 
 
 func _shell() -> void:
 	for k in BAYS + 1: put("Frame", Vector3(0, 0, k * BAY))
 	for k in BAYS:
 		var z := (k + 0.5) * BAY
-		put("Deck", Vector3(0, 0, z)); put("Crown", Vector3(0, 0, z))
+		put("Deck%d" % DECKS[k], Vector3(0, 0, z)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; put("Crown", Vector3(0, 0, z))
 		for s: float in [-1.0, 1.0]:
-			put("WallDoor" if k in DOORS[s] else "WallLower%d" % ((k + int(s > 0)) % 3), Vector3(s * 19.9, 0, z), -90 * s)
-			# The upper door, on the left at bay 7, needs a wall with nothing running across it.
-			put("WallUpper%d" % (1 if s < 0 and k == 7 else (k * 2 + int(s > 0)) % 3), Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
+			put("WallDoor" if k in DOORS[s] else "WallLower%d" % LOWER[s][k], Vector3(s * 19.9, 0, z), -90 * s)
+			# The upper door, on the left at bay 7, and the flue at bay 2 need a wall with nothing running across it: 1 or 4.
+			put("WallUpper%d" % UPPER[s][k], Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
 			var open := s < 0 and k in [1, 2, 4, 5, 7, 8, 10]
 			var slope := put("ShoulderWindow" if open else "ShoulderSolid", Vector3(s * 20.0, 19.0, z))
 			# Up the slope, facing in and down.
@@ -59,7 +64,7 @@ func _walks() -> void:
 		for k in 8: put("Bridge", Vector3(-14.0 + k * 4.0, y, z)); put("Railing", Vector3(-14.0 + k * 4.0, y, z + 0.05), 180)
 		put("BridgeEnd", Vector3(16, y, z)); put("BridgeEnd", Vector3(-16, y, z + 1.62), 180)
 		for x: float in [-11.97, -2.87, 2.87, 11.97]: put("BridgeHanger", Vector3(x, y, z))
-	put("FlueDuct", Vector3(-5.0, 0, 17.5))
+	put("FlueDuct", Vector3(-3.95, 0, 18.2))
 
 
 func _machines() -> void:
@@ -77,23 +82,28 @@ func _machines() -> void:
 	group = ""; put("Tray", GRINDER + Vector3(0, 0, 2.2))
 	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(19.6, 0, 20), -90], [Vector3(-19.6, 0, 36), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.
-	for z in MILLS:
-		_ore("Heap0", Vector3(MILL_X - 9.6, 0, z + 2.6), z); _ore("Spill", Vector3(MILL_X - 10.0, 0, z - 2.4), z * 2); _ore("Spill", Vector3(MILL_X + 1.5, 0, z - 6.8), z); _ore("Heap1", Vector3(MILL_X + 6.4, 0, z - 6.4), z * 3)
+	for k in MILLS.size():
+		var z := MILLS[k]; _ore("Heap%d" % k, Vector3(MILL_X - 9.6, 0, z + 2.6), z * 7); _ore("Spill%d" % k, Vector3(MILL_X - 10.0, 0, z - 2.4), z * 2)
+		_ore("Spill%d" % ((k + 2) % 4), Vector3(MILL_X + 1.5, 0, z - 6.8), z * 3); _ore("Mound%d" % ((k + 1) % 4), Vector3(MILL_X + 6.4, 0, z - 6.4), z * 5)
 	for k in BAYS:
 		for s: float in [-1.0, 1.0]:
-			if s > 0 or k not in [4, 5]: _ore("Drift", Vector3(s * 17.0, 0, (k + 0.5) * BAY + s), 90 + (k * 37) % 24 - 12)
-			if k % 3 == int(s > 0) and (s > 0 or k != 3): _ore("Heap1", Vector3(s * 16.2, 0, (k + 0.2) * BAY), k * 50)
-			if k % 4 == 2 and (s > 0 or k != 2): _ore("Spill", Vector3(s * 13.0, 0, (k + 0.6) * BAY), k * 70)
+			# Along the walls each drift is turned end for end half the time, and never falls at the same step.
+			var n := k * 5 + int(s > 0) * 3
+			if s > 0 or k not in [4, 5]: _ore("Drift%d" % (n % 6), Vector3(s * 17.0, 0, (k + 0.5) * BAY + s + (n * 7 % 5 - 2) * 0.35), 90 + 180 * (n / 6 % 2) + (k * 37) % 24 - 12)
+			if k % 3 == int(s > 0) and (s > 0 or k != 3): _ore("Mound%d" % ((k + int(s > 0) * 2) % 4), Vector3(s * 16.2, 0, (k + 0.2) * BAY), k * 77)
+			if k % 4 == 2 and (s > 0 or k != 2): _ore("Spill%d" % ((k / 4 + int(s > 0) * 2) % 4), Vector3(s * 13.0, 0, (k + 0.6) * BAY), k * 70)
 	for k in BAYS: put("Swag%d" % (k % 3), Vector3(0, 0, (k + 0.5) * BAY), 180 * (k % 2))
 	for k in 3: _painted("%d" % (k + 1), Vector3(MILL_X - 7.45, 3.05, MILLS[k] - 3.37), 180, 1.25)
 	_painted("MILL HALL", Vector3(0, 14.05, 0.62), 0, 1.7); names.append(_painted("ORE", Vector3(4.1, 9.0, BAYS * BAY + 0.42), 180, 3.0)); names.append(_painted("4", Vector3(-4.1, 9.0, BAYS * BAY + 0.42), 180, 5.0))
 	for k in 4: _painted("F%d" % (k * 3 + 1), Vector3(-18.33, 5.3, (k * 3 + 1) * BAY), 90, 0.42)
 
 
-## Ore on the deck, unless it would lie where a reclaim bay stands.
+## Ore on the deck, unless it would lie where a reclaim bay stands. MillSolid makes the first few kinds solid; the rest are done here.
 func _ore(name: String, at: Vector3, yaw: float) -> void:
 	var b := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at) * (pieces[name] as Mesh).get_aabb(); var on := Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
-	if not CLEAR.any(func(r: Rect2) -> bool: return r.intersects(on)): put(name, at, yaw)
+	if CLEAR.any(func(r: Rect2) -> bool: return r.intersects(on)): return
+	var m := put(name, at, yaw)
+	if name not in ["Heap0", "Heap1", "Drift0", "Spill0"]: MillSolid.like(m)
 
 
 ## A turning drum would have every lamp near it redraw its shadows each frame. It is round, so

@@ -6,24 +6,36 @@ const BAY := 5.0
 const BAYS := 10
 ## The ribs whose lights still work.
 const LIT: Array[int] = [1, 4, 5, 8, 9]
+## The bays with glass on the left-hand side.
+const WINDOWS: Array[int] = [2, 3, 4, 5, 6, 7]
 
 
 func build(with_power := true) -> void:
 	powered = with_power; group = "commons"; _load("res://assets/models/commons/commons.glb")
 	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT)
 	for k in BAYS:
-		var z := (k + 0.5) * BAY; put("ShellWindow" if k in [2, 3, 4, 5, 6, 7] else "ShellSolid", Vector3(0, 0, z)); put("Floor", Vector3(0, 0, z)); put("Balcony", Vector3(13.4, 5.2, z), 180, false, k % 3 != 1)
+		var z := (k + 0.5) * BAY; put("ShellWindow" if k in WINDOWS else "ShellSolid", Vector3(0, 0, z)); put("Floor", Vector3(0, 0, z)); put("Balcony", Vector3(13.4, 5.2, z), 180, false, k % 3 != 1)
 		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180)
 		if powered and k % 3 != 1: _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
 		for s: float in ([-1.0, 1.0] if powered and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)
+		if k in WINDOWS: MillSolid.like(put("Sill", Vector3(0, 0, z)))
+	_furniture()
 	put("EndOpen", Vector3(0, 0, 0.1)); put("End", Vector3(0, 0, BAYS * BAY - 0.1), 180)
 	put("Halo", Vector3(0, 10.4, 27)); put("Garden", Vector3(0, 0, 27)); put("Litter", Vector3(0, 0, 27)); put("Creeper", Vector3(0, 0, 27))
 	put("PortalFrame", Vector3(0, 0, 0.25)); put("Portal", Vector3(0, 0, BAYS * BAY - 0.25), 180)
-	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.1, 11.6), 20)
+	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.80, 11.6), 20)
 	if powered:
 		for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)
-		var l := SpotLight3D.new(); l.position = Vector3(0, 13.6, 27); l.rotation_degrees.x = -90; l.spot_angle = 50; l.spot_range = 18; l.light_color = Color(0.97, 0.98, 1.0); l.light_energy = 7.0; l.shadow_enabled = true; l.light_size = 0.6; hang(l)
+		# Wide soft light down onto the floor at either end, which the sun does not reach.
+		for z: float in [7.0, 16.0, 43.0]: var f := SpotLight3D.new(); f.position = Vector3(0, 13.8, z); f.rotation_degrees.x = -90; f.spot_angle = 62; f.spot_range = 20; f.spot_attenuation = 0.7; f.light_color = Color(1.0, 0.95, 0.88); f.light_energy = 5.0; f.light_specular = 0.3; hang(f)
+		var l := SpotLight3D.new(); l.position = Vector3(0, 13.6, 27); l.rotation_degrees.x = -90; l.spot_angle = 50; l.spot_range = 18; l.light_color = Color(0.97, 0.98, 1.0); l.light_energy = 16.0; l.shadow_enabled = true; l.light_size = 0.6; hang(l)
 	var w := SpotLight3D.new(); w.position = Vector3(3.2, 13.0, 11.6); w.rotation_degrees.x = -90; w.spot_angle = 24; w.spot_range = 16; w.light_color = Color(1.0, 0.6, 0.3); w.light_energy = 4.0 if powered else 0.0; hang(w); group = ""
+
+
+## Along the walls and out of the way: a galley under the gallery, planters, benches. All of it is fixed down, so it is solid to its own shape.
+func _furniture() -> void:
+	for d: Array in [["Counter", 12.98, 4, -90], ["Bench", 12.3, 3, 90], ["Planter", 12.5, 2, 90], ["Bench", 12.3, 6, 90], ["Planter", 12.5, 7, 90], ["Planter", -12.5, 1, 90], ["Bench", -12.3, 8, 90], ["Planter", -12.5, 9, 90]]:
+		MillSolid.like(put(d[0], Vector3(d[1], 0, (d[2] + 0.5) * BAY), d[3]))
 
 
 func probes() -> void:
