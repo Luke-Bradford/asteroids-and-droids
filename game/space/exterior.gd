@@ -17,8 +17,8 @@ static func build(parent: Node3D) -> Array[Node3D]:
 		b.box(Kit.painted() if k % 3 else Kit.worn(), Kit.at(rng.randf_range(-5.2, 5.2), -1.55 + size.y / 2, rng.randf_range(-22, -6)), size, Kit.PAINT * rng.randf_range(0.5, 1.2), 0.04)
 	for x: float in [-1.4, -1.1, 1.2]:
 		b.pipe(Kit.bare(), PackedVector3Array([Vector3(x, -1.35, -5), Vector3(x, -1.35, -11), Vector3(x * 1.8, -1.35, -13), Vector3(x * 1.8, -1.35, -22)]), 0.11, Kit.STEEL, 12)
-	b.pipe(Kit.bare(), PackedVector3Array([Vector3(0, -1.6, -19), Vector3(0, 2.2, -19)]), 0.05, Kit.STEEL, 8)
-	b.box(Kit.glow(Color(1, 0.15, 0.08), 6.0), Kit.at(0, 2.25, -19), Vector3(0.12, 0.12, 0.12), Color.WHITE, 0.02)
+	b.pipe(Kit.bare(), PackedVector3Array([Vector3(-5.6, -1.6, -20), Vector3(-5.6, 1.4, -20)]), 0.05, Kit.STEEL, 8)
+	b.box(Kit.glow(Color(1, 0.15, 0.08), 6.0), Kit.at(-5.6, 1.45, -20), Vector3(0.12, 0.12, 0.12), Color.WHITE, 0.02)
 	parent.add_child(b.build("Foredeck"))
 	var out: Array[Node3D] = []
 	for at in TURRETS:

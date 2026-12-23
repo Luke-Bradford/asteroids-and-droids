@@ -1,0 +1,129 @@
+extends SceneTree
+## Plays the demo through real key presses and mouse clicks in a real window.
+## Run: AAD_SANDBOX=1 godot --path game -s tests/play.gd   (about a minute)
+
+class ErrorCounter extends Logger:
+	var count := 0
+	func _log_error(_f: String, _file: String, _line: int, code: String, why: String, _n: bool, type: int, trace: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_SCRIPT or type == ERROR_TYPE_SHADER: count += 1; print("  error: ", code, " ", why, " ", trace[0].format() if trace.size() else "")
+
+var g: Main
+var _errors := ErrorCounter.new()
+var _failed := 0
+
+func check(ok: bool, what: String) -> bool:
+	print("%s %s" % ["ok  " if ok else "FAIL", what])
+	if not ok: _failed += 1
+	return ok
+
+
+func key(code: Key, down: bool) -> void:
+	var e := InputEventKey.new(); e.physical_keycode = code; e.keycode = code; e.pressed = down; Input.parse_input_event(e)
+
+
+func tap(code: Key) -> void: key(code, true); await frames(2); key(code, false); await frames(2)
+func frames(n: int) -> void: for k in n: await process_frame
+
+
+func mouse(at: Vector2) -> void:
+	var e := InputEventMouseMotion.new(); e.position = at; e.global_position = at; Input.parse_input_event(e)
+
+
+func button(at: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = at; e.global_position = at
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0; Input.parse_input_event(e)
+
+
+func click(at: Vector2) -> void: mouse(at); await frames(2); button(at, true); await frames(2); button(at, false); await frames(3)
+
+
+## Where in the window a point on a station's screen appears, through the droid's lens.
+func on_glass(k: int, pixel: Vector2) -> Vector2:
+	var s := g.ship.screens[k]; var uv := pixel / Vector2(s.viewport.size)
+	var seen := g.camera.unproject_position(s.global_transform * Vector3((uv.x - 0.5) * s.size.x, (0.5 - uv.y) * s.size.y, 0))
+	var size := Vector2(root.size); var want := seen / size - Vector2(0.5, 0.5); var c := want
+	for n in 12: c = want / (1.0 + c.length_squared() * 0.07 * (0.5 + g.vision.wear))
+	return (c + Vector2(0.5, 0.5)) * size
+
+
+func press(label: String, nth := 0) -> bool:
+	await frames(3)
+	var hits := g.stations[g.station]._hot.filter(func(h: Dictionary) -> bool: return h.label == label)
+	if hits.size() <= nth: return check(false, "found no working button %s at %s" % [label, Main.STATION_NAMES[g.station]])
+	await click(on_glass(g.station, (hits[nth].rect as Rect2).get_center())); return true
+
+
+func until(what: Callable, seconds: float) -> bool:
+	var t := g.sim.time
+	while g.sim.time - t < seconds:
+		if what.call(): return true
+		await process_frame
+	return what.call()
+
+
+## Walk to a place on the ship by holding W and turning toward each corner of the route.
+func walk(node: String) -> bool:
+	for p in Layout.route(Layout.nearest(g.me().at), node):
+		var t := g.sim.time
+		key(KEY_W, true)
+		while (g.me().at as Vector2).distance_to(p) > 0.25:
+			var to: Vector2 = p - g.me().at; g.yaw = atan2(-to.x, -to.y); await process_frame
+			if g.sim.time - t > 14.0: key(KEY_W, false); print("  stuck at ", g.me().at, " heading for ", p); return false
+		key(KEY_W, false)
+	return true
+
+
+func _initialize() -> void:
+	OS.add_logger(_errors); await process_frame
+	g = (load("res://main.tscn") as PackedScene).instantiate() as Main; root.add_child(g); await frames(8)
+	var wake := g.menu.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Wake up")[0] as Button
+	await click(wake.get_global_rect().get_center())
+	check(g.mode == Main.Mode.WALK, "the menu starts the game")
+	Engine.time_scale = 3.0
+	check(await walk("reactor"), "walks from the bay, through four doors, to the reactor")
+	check((g.hud.prompt as String).contains("Restart"), "is offered the restart"); key(KEY_E, true)
+	check(await until(func() -> bool: return g.sim.online("reactor"), 8), "holding E starts it"); key(KEY_E, false)
+	for place: String in ["forge", "core", "quarters", "laser"]: check(await walk(place), "can walk into the %s" % Layout.room_name(place).to_lower())
+	check(await walk("bridge"), "and forward to the bridge"); await walk("chair"); key(KEY_W, true); g.yaw = 0.0; await until(func() -> bool: return (g.hud.prompt as String).contains("chair"), 3); key(KEY_W, false)
+	await tap(KEY_E); check(g.mode == Main.Mode.SEAT, "sits in the command chair")
+	Engine.time_scale = 1.0; await frames(40)
+	await click(on_glass(1, Vector2(500, 330))); check(g.station == 1, "clicking a screen chooses it")
+	await tap(KEY_1); await frames(60); check(g.station == 0, "number keys choose stations")
+	await press("WAKE"); await press("WAKE"); check(g.sim.droids[1].awake and g.sim.droids[2].awake, "WAKE wakes both droids")
+	Engine.time_scale = 12.0
+	check(await until(func() -> bool: return g.sim.online("scanner") and g.sim.online("lasers") and g.sim.online("tractor"), 200), "the droids mend the ship by themselves")
+	Engine.time_scale = 1.0; await tap(KEY_2); await frames(60)
+	await press("SWEEP"); Engine.time_scale = 6.0; check(await until(func() -> bool: return g.sim.flags.has("scanned"), 20), "SWEEP scans the field")
+	Engine.time_scale = 1.0; await tap(KEY_5); await frames(60); var was: int = g.sim.power["engines"]; await press("+", 0); check(g.sim.power["engines"] == was + 1, "power can be turned up")
+	await tap(KEY_4); await frames(60); var row := g.stations[3]._hot.filter(func(h: Dictionary) -> bool: return h.label == "" and h.rect.position.x > 440)[0] as Dictionary
+	await click(on_glass(3, (row.rect as Rect2).get_center())); await press("SET COURSE"); check(g.sim.course >= 0, "SET COURSE sets one")
+	Engine.time_scale = 12.0; check(await until(func() -> bool: return g.sim.flags.has("arrived"), 200), "and the ship gets there")
+	Engine.time_scale = 1.0; await tap(KEY_3); await frames(70)
+	var cut := false
+	for turn in 40:
+		var r := g.sim.rocks[g.sim.target]; var eye := g._sight_cam
+		for s: Dictionary in r.seams:
+			var p: Vector3 = g.sim.rock_offset(r) + g.sim.rock_basis(r) * RockShape.variant(r.shape).surface(s.dir) * r.radius
+			if s.left < 2.0 or eye.is_position_behind(p): continue
+			var at: Vector2 = eye.unproject_position(p) + Vector2(24, 66); var hit := g.sim.trace(Vector3(0, 0, -14), g.stations[2].call("direction", at))
+			if not Rect2(180, 150, 650, 300).has_point(at) or hit.get("rock", -1) != r.id or g.sim.seam_at(r, hit.local) < 0: continue
+			var had := g.sim.stock(s.ore); var where := on_glass(2, at); mouse(where); await frames(3); button(where, true); await frames(20)
+			check(g.sim.beam_hit.on and g.sim.beam_hit.ore == s.ore, "holding the button on a vein cuts that ore (%s)" % s.ore)
+			Engine.time_scale = 4.0; await until(func() -> bool: return g.sim.overheated or g.sim.chunks.size() > 3, 12); button(where, false); await until(func() -> bool: return g.sim.stock(s.ore) > had, 60); Engine.time_scale = 1.0
+			cut = check(g.sim.stock(s.ore) > had, "and the tractor brings it aboard"); break
+		if cut: break
+		if g.sim.circling == 0: await press("LEFT")
+		Engine.time_scale = 5.0; await until(func() -> bool: return false, 2.5); Engine.time_scale = 1.0
+	check(cut, "found a vein to cut")
+	# The rule tests mine every ore for real; here it is given, to keep this short.
+	g.sim.hold.merge({"iron": 30.0, "nickel": 12.0, "crystal": 10.0}, true)
+	await tap(KEY_5); await frames(60); await press("MAKE", g.stations[4]._hot.filter(func(h: Dictionary) -> bool: return h.label == "MAKE").size() - 1); check(g.sim.queue.size() == 1 and g.sim.queue[0].id == "array", "MAKE orders the deep-range array")
+	Engine.time_scale = 14.0; check(await until(func() -> bool: return g.sim.built.has("array"), 400), "droids haul the ore and it is built")
+	Engine.time_scale = 1.0; await tap(KEY_2); await frames(60); await press("DEEP SWEEP"); Engine.time_scale = 6.0; check(await until(func() -> bool: return g.sim.flags.has("signal"), 20), "DEEP SWEEP finds the transponder")
+	var w := g.sim.rocks[-1]; g.sim.pos = w.pos + Vector2(0, 260); g.sim.heading = 0.0; g.sim.target = w.id; Engine.time_scale = 1.0; await frames(5)
+	await press("SET COURSE"); Engine.time_scale = 10.0; check(await until(func() -> bool: return g.sim.flags.has("wreck"), 90), "reaches the other ship")
+	Engine.time_scale = 1.0; await press("HAIL"); check(g.hud.speech == Story.HAIL, "HAIL is answered")
+	await tap(KEY_E); await tap(KEY_E); check(g.hud.speech == "" and g.hud.card.begins_with("END OF DEMO"), "and the demo ends")
+	await tap(KEY_1); await frames(60); await press("BECOME"); check(g.sim.player != 0 and g.mode == Main.Mode.WALK, "BECOME moves the player into another droid")
+	await tap(KEY_ESCAPE); check(g.mode == Main.Mode.MENU, "Escape opens the menu"); var back := Sim.from_save(g.sim.to_save()); check(back != null and back.player == g.sim.player, "the finished game can be saved and loaded")
+	check(_errors.count == 0, "no script or shader errors"); print("PLAYED %d failed" % _failed); quit(1 if _failed else 0)

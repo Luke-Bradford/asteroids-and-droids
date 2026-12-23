@@ -9,7 +9,7 @@ signal said(text: String, kind: String)
 signal happened(what: String, where: Vector3)
 
 const SYSTEMS: Array[String] = ["reactor", "engines", "scanner", "network", "lasers", "tractor", "forge"]
-const SYSTEM_NAMES := {"reactor": "Reactor", "engines": "Engines", "scanner": "Scanner", "network": "Camera network", "lasers": "Mining lasers", "tractor": "Tractor", "forge": "Forge"}
+const SYSTEM_NAMES := {"reactor": "Reactor", "engines": "Engines", "scanner": "Scanner", "network": "Cameras", "lasers": "Mining lasers", "tractor": "Tractor", "forge": "Forge"}
 ## Systems that take a share of the reactor's output.
 const POWERED: Array[String] = ["engines", "scanner", "lasers", "tractor", "forge"]
 const MAX_PIPS := 4
@@ -182,6 +182,15 @@ func restart_reactor() -> bool:
 	flags["reactor"] = true
 	_say("Reactor critical. Main bus live.", "good")
 	happened.emit("reactor", Vector3.ZERO)
+	return true
+
+
+## The player mending something with its own hands.
+func mend(id: String, dt: float) -> bool:
+	if not SYSTEMS.has(id) or condition[id] >= 100.0 or (id == "reactor" and not online("reactor")): return false
+	var was := online(id)
+	condition[id] = minf(100.0, condition[id] + REPAIR_RATE * 1.6 * dt)
+	if not was and online(id): _say("%s back online." % SYSTEM_NAMES[id], "good"); happened.emit("online", Vector3.ZERO)
 	return true
 
 

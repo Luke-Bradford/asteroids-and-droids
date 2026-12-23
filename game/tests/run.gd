@@ -229,3 +229,32 @@ func test_broken_saves_are_refused() -> void:
 	for k in edits.size():
 		var d: Dictionary = JSON.parse_string(good); edits[k].call(d)
 		check(Sim.from_save(JSON.stringify(d)) == null, "edit %d refused" % k)
+
+
+## Godot draws only the side of a face whose corners run clockwise. Anything wound the
+## other way shows its inside, which looks nearly right and is wrong everywhere.
+func faces_out(mesh: ArrayMesh) -> bool:
+	for k in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(k); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var i: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var wrong := 0
+		for t in range(0, i.size(), 3):
+			var face := (v[i[t + 2]] - v[i[t]]).cross(v[i[t + 1]] - v[i[t]])
+			if face.length() > 0.000001 and face.dot(n[i[t]] + n[i[t + 1]] + n[i[t + 2]]) < 0.0: wrong += 1
+		if wrong > 0: printerr("   %d of %d faces wrong" % [wrong, i.size() / 3]); return false
+	return true
+
+
+func test_every_shape_is_the_right_way_out() -> void:
+	var m := StandardMaterial3D.new()
+	var shapes := {"box": func(b: Batch) -> void: b.box(m, Kit.at(1, 2, 3, 20, 30, 40), Vector3(1, 2, 3), Color.WHITE),
+		"cylinder": func(b: Batch) -> void: b.cyl(m, Kit.at(0, 1, 0, 0, 90), 0.5, 1.0, Color.WHITE),
+		"pipe": func(b: Batch) -> void: b.pipe(m, PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 2), Vector3(1, 1, 3)]), 0.1, Color.WHITE),
+		"extrusion": func(b: Batch) -> void: b.extrude(m, Transform3D.IDENTITY, PackedVector2Array([Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)]), 0.0, 1.0, Color.WHITE)}
+	for name: String in shapes:
+		var b := Batch.new(); (shapes[name] as Callable).call(b); var node := b.build(name)
+		check(faces_out(node.mesh as ArrayMesh), name); node.free()
+	for k in RockShape.VARIANTS:
+		var mesh := RockView.mesh_of(k); check(faces_out(mesh), "rock %d" % k)
+		var a := mesh.surface_get_arrays(0); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var out := 0
+		for i in p.size(): out += 1 if n[i].dot(p[i]) > 0.0 else 0
+		check(out > p.size() * 0.97, "rock %d faces outward" % k)

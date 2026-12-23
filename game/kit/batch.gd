@@ -137,7 +137,7 @@ func pipe(mat: Material, points: PackedVector3Array, radius: float, col: Color, 
 		for s in sides:
 			var q := base + p * (sides + 1) + s
 			var r := q + sides + 1
-			buf.i.append_array([q, q + 1, r, r, q + 1, r + 1])
+			buf.i.append_array([q, r, q + 1, r, r + 1, q + 1])
 
 
 ## Two bolted collars, for where a pipe meets a wall or another pipe.

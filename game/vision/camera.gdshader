@@ -6,6 +6,7 @@ uniform float wear = 0.35;     // 0 factory new, 1 barely working
 uniform float glitch = 0.0;    // short bursts of corruption
 uniform float feed = 0.0;      // 1: a remote feed, coarser and greener
 uniform float dead = 0.0;
+uniform float calm = 0.0;      // 1: plugged into a station, so the good sensor covers more
 
 float h1(float x) { return fract(sin(x * 91.345) * 47453.5453); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -17,8 +18,8 @@ void fragment() {
 	// Lens: a slight bulge.
 	uv = 0.5 + c * (1.0 + dot(c, c) * 0.07 * (0.5 + wear));
 	// The three sensors: centre (good), left (soft, warm), right (coarse, cold).
-	float left = step(uv.x, 0.235 + 0.01 * step(0.5, uv.y));
-	float right = step(0.782 - 0.012 * step(0.4, uv.y), uv.x);
+	float left = step(uv.x, mix(0.235, 0.10, calm) + 0.01 * step(0.5, uv.y));
+	float right = step(mix(0.782, 0.90, calm) - 0.012 * step(0.4, uv.y), uv.x);
 	float side = max(left, right);
 	uv += (left * vec2(0.0022, -0.0030) + right * vec2(-0.0028, 0.0024)) * (0.4 + wear);
 	// Torn lines and knocked-out blocks, more of them when worn.
@@ -53,6 +54,8 @@ void fragment() {
 	// Few brightness steps on the poor sensors.
 	float steps = mix(96.0, 22.0, max(right * wear, feed * 0.7));
 	col = mix(col, floor(col * steps + h2(at * res + TIME)) / steps, max(right, max(feed, 0.4)));
+	// Deepen the blacks the sensors lift.
+	col = max(col - 0.045, 0.0) * 1.09;
 	// Noise, stronger in the dark, with a fixed pattern of stuck pixels.
 	float n = h2(floor(uv * res / 1.5) + fract(TIME) * 61.0) - 0.5;
 	col += n * (0.022 + 0.075 * wear + 0.04 * side) * (1.25 - grey);
@@ -62,7 +65,7 @@ void fragment() {
 	// Read-out lines, a slow rolling bar, seams between sensors, dark corners.
 	col *= 1.0 - (0.05 + 0.07 * wear) * step(0.5, fract(uv.y * res.y / 3.0));
 	col *= 1.0 + 0.05 * wear * smoothstep(0.12, 0.0, abs(fract(uv.y - TIME * 0.09) - 0.5));
-	float seam = smoothstep(0.0011, 0.0, abs(SCREEN_UV.x - 0.235)) + smoothstep(0.0011, 0.0, abs(SCREEN_UV.x - 0.782));
+	float seam = smoothstep(0.0011, 0.0, abs(SCREEN_UV.x - mix(0.235, 0.10, calm))) + smoothstep(0.0011, 0.0, abs(SCREEN_UV.x - mix(0.782, 0.90, calm)));
 	col *= 1.0 - 0.35 * seam;
 	col *= 1.0 - smoothstep(0.35, 0.95, length(c * vec2(1.05, 1.15))) * 0.85;
 	col = mix(col, vec3(n * 0.12 + 0.02), dead);

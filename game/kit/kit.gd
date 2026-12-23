@@ -13,6 +13,7 @@ const RED := Color(0.5, 0.07, 0.05)
 
 static var _mats: Dictionary[String, Material] = {}
 static var _scenes: Dictionary[String, PackedScene] = {}
+static var _middles: Dictionary[String, Vector3] = {}
 
 
 ## A real scanned surface, wrapped by position so parts of any size share it.
@@ -80,7 +81,18 @@ static func model(id: String, xf: Transform3D, part := "") -> Node3D:
 		_scenes[id] = load("res://assets/models/%s/%s.gltf" % [id, id])
 	var scene := _scenes[id].instantiate() as Node3D
 	var out := scene
-	if part != "":
+	if part == "":
+		# Some models sit well away from their own origin. Stand every one on its middle.
+		if not _middles.has(id):
+			var box := AABB(); var first := true
+			for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+				var turn := Transform3D.IDENTITY; var node: Node = m
+				while node is Node3D and node != scene: turn = (node as Node3D).transform * turn; node = node.get_parent()
+				var b := turn * m.get_aabb()
+				box = b if first else box.merge(b); first = false
+			_middles[id] = Vector3(box.get_center().x, box.position.y, box.get_center().z)
+		out = Node3D.new(); out.add_child(scene); scene.position = -_middles[id]
+	else:
 		var found := scene.find_child(part, true, false) as Node3D
 		if found == null:
 			push_error("no part %s in %s" % [part, id])

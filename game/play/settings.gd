@@ -1,0 +1,42 @@
+class_name Settings
+extends RefCounted
+## The player's choices, kept between sessions.
+
+const PATH := "user://settings.cfg"
+const QUALITY: Array[String] = ["Low", "Medium", "High"]
+var quality := 2
+var quality_chosen := false
+var fullscreen := true
+var sensitivity := 1.0
+var volume := 0.8
+var damage := 1.0
+
+
+static func load_or_new() -> Settings:
+	var s := Settings.new(); var f := ConfigFile.new()
+	if f.load(PATH) != OK: return s
+	s.quality = clampi(int(f.get_value("video", "quality", 2)), 0, 2); s.quality_chosen = bool(f.get_value("video", "chosen", false))
+	s.fullscreen = bool(f.get_value("video", "fullscreen", true)); s.sensitivity = clampf(float(f.get_value("input", "sensitivity", 1.0)), 0.2, 3.0)
+	s.volume = clampf(float(f.get_value("audio", "volume", 0.8)), 0.0, 1.0); s.damage = clampf(float(f.get_value("video", "damage", 1.0)), 0.0, 1.0)
+	return s
+
+
+func store() -> void:
+	var f := ConfigFile.new()
+	f.set_value("video", "quality", quality); f.set_value("video", "chosen", quality_chosen); f.set_value("video", "fullscreen", fullscreen); f.set_value("video", "damage", damage)
+	f.set_value("input", "sensitivity", sensitivity); f.set_value("audio", "volume", volume)
+	f.save(PATH)
+
+
+func apply(view: Viewport, env: Environment, sun: Light3D) -> void:
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+	# Very large windows are drawn smaller and scaled up; the damaged cameras hide it.
+	var fit := minf(1.0, 1500.0 / maxf(1.0, view.get_visible_rect().size.y))
+	view.scaling_3d_scale = [0.6, 0.8, 1.0][quality] * fit
+	env.ssil_enabled = quality == 2; env.ssr_enabled = quality == 2; env.ssao_enabled = quality >= 1; env.volumetric_fog_enabled = quality >= 1
+	view.positional_shadow_atlas_size = [1024, 2048, 4096][quality]
+	sun.shadow_enabled = quality >= 1
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, volume)))
+	if DisplayServer.get_name() != "headless":
+		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+		if DisplayServer.window_get_mode() != want: DisplayServer.window_set_mode(want)

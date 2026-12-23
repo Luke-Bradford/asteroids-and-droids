@@ -6,7 +6,7 @@ static func environment(sun_dir: Vector3) -> Environment:
 	var e := Environment.new()
 	var sky := Sky.new(); var mat := ShaderMaterial.new(); mat.shader = load("res://space/sky.gdshader")
 	mat.set_shader_parameter("sun_dir", sun_dir.normalized())
-	sky.sky_material = mat; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	sky.sky_material = mat; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	e.background_mode = Environment.BG_SKY; e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.42, 0.5, 0.58); e.ambient_light_energy = 0.10
