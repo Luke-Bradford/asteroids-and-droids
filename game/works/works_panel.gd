@@ -79,14 +79,19 @@ func _make() -> void:
 	text(Vector2(24, y + 16), ("At the " + works.spec(bench).name.to_lower() if bench != "" and works.near(works.player, bench) else ("Workshop fabricator, over the link" if bench != "" else "No bench in reach, or it has no power")), 18, TEAL if bench != "" else BAD)
 	for k in 3:
 		var r := WorksSim.RAW[k]; text(Vector2(500 + k * 164, y + 16), "%s %d" % [WorksSim.RAW_NAMES[r], works.bag[r]], 20, AMBER)
-	y += 36.0
+	var held: Array[String] = []; var count := 0
+	for i: String in works.items:
+		if works.items[i] > 0: count += works.items[i]; held.append("%d x %s" % [works.items[i], (WorksPieces.ITEMS[i].name as String).to_lower()])
+	text(Vector2(24, y + 50), ("Brought in: " + ", ".join(held)).left(84) if count > 0 else "Nothing to grind up. Pieces off wreckage go in here.", 15, AMBER if count > 0 else DIM)
+	button(Rect2(824, y + 26, 150, 36), "FEED IN %d" % count if count > 0 else "FEED IN", func() -> void: works.feed(works.player), false, bench != "" and count > 0, 17)
+	y += 68.0
 	for id: String in WorksSim.PARTS:
-		var p: Dictionary = WorksSim.PARTS[id]; draw_rect(Rect2(24, y, 960, 78), FAINT, false, 2.0)
-		text(Vector2(40, y + 30), p.name, 23, AMBER, true); text(Vector2(40, y + 58), p.about, 16, DIM); var cx := 404.0
-		for r: String in p.cost: text(Vector2(cx, y + 45), "%s %d" % [WorksSim.RAW_NAMES[r], p.cost[r]], 17, AMBER if works.bag[r] >= p.cost[r] else BAD); cx += 92.0
-		text_right(752, y + 45, "%d m" % int(works.cable) if id == "cable" else "have %d" % works.parts[id], 18, TEAL)
-		button(Rect2(768, y + 14, 98, 50), "MAKE", func() -> void: works.make(works.player, id), false, bench != "" and works.can_make(id), 20)
-		button(Rect2(876, y + 14, 98, 50), "BREAK", func() -> void: works.unmake(works.player, id), false, bench != "" and (works.cable >= 20.0 if id == "cable" else works.parts[id] > 0), 18); y += 88.0
+		var p: Dictionary = WorksSim.PARTS[id]; draw_rect(Rect2(24, y, 960, 58), FAINT, false, 2.0)
+		text(Vector2(40, y + 25), p.name, 21, AMBER, true); text(Vector2(40, y + 47), p.about, 15, DIM); var cx := 404.0
+		for r: String in p.cost: text(Vector2(cx, y + 36), "%s %d" % [WorksSim.RAW_NAMES[r], p.cost[r]], 17, AMBER if works.bag[r] >= p.cost[r] else BAD); cx += 92.0
+		text_right(752, y + 36, "%d m" % int(works.cable) if id == "cable" else "have %d" % works.parts[id], 18, TEAL)
+		button(Rect2(768, y + 8, 98, 42), "MAKE", func() -> void: works.make(works.player, id), false, bench != "" and works.can_make(id), 20)
+		button(Rect2(876, y + 8, 98, 42), "BREAK", func() -> void: works.unmake(works.player, id), false, bench != "" and (works.cable >= 20.0 if id == "cable" else works.parts[id] > 0), 17); y += 63.0
 
 
 func _crusher() -> void:

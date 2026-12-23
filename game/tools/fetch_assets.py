@@ -16,16 +16,8 @@ HEADERS = {"User-Agent": "asset-fetch/1.0"}
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 MODELS = """
-modular_industrial_pipes_01 modular_airduct_circular_01 modular_airduct_rectangular_01
-modular_electric_cables modular_pipes security_camera_01 security_camera_02 power_box_01
-utility_box_01 utility_box_02 metal_tool_chest tool_cart industrial_storage_cart
-vintage_spacecraft_instrument industrial_caged_sconce caged_hanging_light
-mounted_fluorescent_lights barrel_03 propane_tank fire_alarm korean_fire_extinguisher_01
-old_military_compressor portable_generator steel_frame_shelves_01 vintage_radio_transceiver
-overhead_crane ladder_sectioned_01 exterior_aircon_unit metal_toolbox plastic_crate_03
-old_military_crate ammo_box flood_lights BarberShopChair_01 retro_multimeter
-industrial_microscope old_gas_mask Drill_01 crowbar_01
-moon_rock_01 moon_rock_02 moon_rock_03 moon_rock_04 moon_rock_05 moon_rock_06 moon_rock_07
+security_camera_01 vintage_spacecraft_instrument
+moon_rock_02 moon_rock_03 moon_rock_05 moon_rock_07
 """.split()
 
 TEXTURES = """

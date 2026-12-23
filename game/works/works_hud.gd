@@ -16,8 +16,12 @@ func _paint() -> void:
 	var s := _canvas.size; var k := clampf(s.y / 900.0, 0.75, 2.0); var amber := Color(1, 0.7, 0.34); var dim := Color(0.85, 0.55, 0.25, 0.75)
 	if link == null and speech == "" and card == "":
 		var x := s.x - 300 * k; var y := s.y - 150 * k; var me := works.droids[works.player]
-		_canvas.draw_rect(Rect2(x - 14 * k, y - 26 * k, 286 * k, 148 * k), Color(0, 0, 0, 0.4))
+		_canvas.draw_rect(Rect2(x - 14 * k, y - 26 * k - (42 * k if works.items.values().any(func(n: int) -> bool: return n > 0) else 0.0), 286 * k, 148 * k + (42 * k if works.items.values().any(func(n: int) -> bool: return n > 0) else 0.0)), Color(0, 0, 0, 0.4))
 		_say(Vector2(x, y), "%d / %d  carried" % [works.carried(), int(works.capacity())], int(15 * k), dim)
+		var pieces: Array[String] = []
+		for i: String in works.items:
+			if works.items[i] > 0: pieces.append("%d %s" % [works.items[i], i])
+		_say(Vector2(x, y - 48 * k), ", ".join(pieces.slice(0, 4)), int(15 * k), amber); _say(Vector2(x, y - 30 * k), ", ".join(pieces.slice(4, 8)), int(15 * k), amber)
 		for n in 3: _say(Vector2(x + n * 90 * k, y + 26 * k), "%s %d" % [WorksSim.RAW_NAMES[WorksSim.RAW[n]], works.bag[WorksSim.RAW[n]]], int(16 * k), amber)
 		_say(Vector2(x, y + 50 * k), "Cable %d m   Fuel %d L" % [int(works.cable), int(works.can)], int(16 * k), amber)
 		var have: Array[String] = []
@@ -30,5 +34,4 @@ func _paint() -> void:
 			var at := Vector2(s.x * 0.56, s.y * 0.47); _say(at, focus_name, int(21 * k), amber, true)
 			for n in focus_lines.size(): _say(at + Vector2(0, (25 + n * 21) * k), focus_lines[n][0], int(15 * k), focus_lines[n][1])
 			for n in actions.size(): _say(at + Vector2(0, (32 + (focus_lines.size() + n) * 21 + 6) * k), actions[n], int(17 * k), Color(0.98, 0.92, 0.8))
-			if progress >= 0.0: _canvas.draw_rect(Rect2(at + Vector2(0, 8 * k), Vector2(220 * k, 4 * k)), Color(dim, 0.4)); _canvas.draw_rect(Rect2(at + Vector2(0, 8 * k), Vector2(220 * k * clampf(progress, 0, 1), 4 * k)), Color(0.5, 0.9, 1))
 		if held_line != "": _say(Vector2(s.x / 2 - 150 * k, s.y - 40 * k), held_line, int(17 * k), Color(0.5, 0.9, 1))

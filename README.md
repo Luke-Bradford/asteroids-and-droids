@@ -1,9 +1,10 @@
 # Asteroids and Droids
 
 You are a small repair droid on a dead mining ship nine hundred metres long, built mostly
-for machines. Bring it back a section at a time: cut up wreckage, make parts, lay cable by
-hand, feed the generators, and wake other bodies to do what yours cannot. You see by
-damaged cameras and a ranging scan, and colour returns to the ship as you restore it.
+for machines. Bring it back a section at a time: take wreckage apart piece by piece, use
+what is still sound, feed the rest to the bench, lay cable by hand, fuel the generators,
+and wake other bodies to do what yours cannot. You see by damaged cameras and a ranging
+scan, and colour returns to the ship as you restore it.
 
 The current build is one stretch of it at true scale, the Works. An earlier demo, set on
 the bridge, can be opened from the menu.
@@ -19,7 +20,7 @@ card that supports Vulkan. Controls are in the menu.
 The game is a [Godot 4.8](https://godotengine.org) project in `game/`.
 
 ```
-python game/tools/fetch_assets.py       # models and textures (about 150 MB, not stored here)
+python game/tools/fetch_assets.py       # models and textures (not stored here)
 godot --headless --path game --import   # first time only
 godot --path game                       # run it
 ```
@@ -29,8 +30,11 @@ godot --path game                       # run it
   same split for the bridge demo. `kit`, `space`, `vision` and `ui` are shared.
 - `godot --headless --path game -s tests/works.gd` tests the rules of the Works, including a
   bot that restores all of it. `tests/run.gd` does the same for the bridge demo.
+- `godot --headless --path game -s tests/solid.gd` checks that nothing in the Works stands
+  inside anything else.
 - `AAD_SANDBOX=1 godot --path game -s tests/works_play.gd` plays the Works through real key
-  presses and clicks, in all four bodies. `tests/play.gd` does the bridge demo.
+  presses and clicks, in all four bodies. `tests/play.gd` does the bridge demo. Both are cut into parts that
+  can run side by side: see the top of each file.
 - `godot --headless --path game --export-release Windows` builds the program.
 
 Models and textures are CC0 from [Poly Haven](https://polyhaven.com). The font is B612 Mono

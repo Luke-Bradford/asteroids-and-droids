@@ -105,6 +105,6 @@ func _build_wreck() -> Node3D:
 	node.add_child(b.build("WreckHull"))
 	var lamp := OmniLight3D.new(); lamp.light_color = Color(1, 0.2, 0.1); lamp.light_energy = 14.0; lamp.omni_range = 22.0; lamp.position = Vector3(0, 9.5, -20); node.add_child(lamp)
 	for k in 26:
-		var m := MeshInstance3D.new(); var piece := Batch.new(); piece.box(paint, Transform3D.IDENTITY, Vector3(rng.randf_range(0.5, 3), rng.randf_range(0.1, 0.5), rng.randf_range(0.5, 3)), Kit.PAINT * 0.6, 0.05)
-		m = piece.build("Scrap"); m.position = Vector3(rng.randf_range(-24, 24), rng.randf_range(-16, 16), rng.randf_range(-22, 26)); m.rotation = Vector3(rng.randf() * 6, rng.randf() * 6, 0); node.add_child(m)
+		var piece := Batch.new(); piece.box(paint, Transform3D.IDENTITY, Vector3(rng.randf_range(0.5, 3), rng.randf_range(0.1, 0.5), rng.randf_range(0.5, 3)), Kit.PAINT * 0.6, 0.05)
+		var m := piece.build("Scrap"); m.position = Vector3(rng.randf_range(-24, 24), rng.randf_range(-16, 16), rng.randf_range(-22, 26)); m.rotation = Vector3(rng.randf() * 6, rng.randf() * 6, 0); node.add_child(m)
 	return node

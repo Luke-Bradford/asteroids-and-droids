@@ -1,6 +1,7 @@
 extends SceneTree
 ## Plays the demo through real key presses and mouse clicks in a real window.
-## Run: AAD_SANDBOX=1 godot --path game -s tests/play.gd   (about a minute)
+## Run: AAD_SANDBOX=1 PART=n godot --path game -s tests/play.gd   for n = 1 to 4. The four
+## parts do not depend on each other and can run side by side; without PART all are played.
 
 class ErrorCounter extends Logger:
 	var count := 0
@@ -80,6 +81,27 @@ func _initialize() -> void:
 	var wake := g.menu.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Wake up")[0] as Button
 	await click(wake.get_global_rect().get_center())
 	check(g.mode == Main.Mode.WALK, "the menu starts the game")
+	var part := OS.get_environment("PART")
+	if part in ["", "1"]: await wake_the_ship()
+	else: mended()
+	if part == "4": g.sim.built["array"] = 1
+	if part in ["", "2"]: await cut_a_vein()
+	if part in ["", "3"]: await find_the_other_ship()
+	if part in ["", "4"]: await to_the_end()
+	# A node left out of the tree is only a leak here, but corrupts memory as the released build closes.
+	var stray := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT); check(stray == 0.0, "no node is left out of the tree"); if stray > 0.0: Node.print_orphan_nodes()
+	check(_errors.count == 0, "no script or shader errors"); print("PLAYED %s %d failed" % [part, _failed]); quit(1 if _failed else 0)
+
+
+## Where the first part leaves things, for the parts that start later.
+func mended() -> void:
+	for id: String in g.sim.condition: g.sim.condition[id] = 90.0
+	for id: String in Sim.POWERED: g.sim.power[id] = 1 if id in ["engines", "tractor"] else 2
+	for d in g.sim.droids: d.awake = true
+	g.sit()
+
+
+func wake_the_ship() -> void:
 	Engine.time_scale = 3.0
 	check(await walk("reactor"), "walks from the bay, through four doors, to the reactor")
 	check((g.hud.prompt as String).contains("Restart"), "is offered the restart"); key(KEY_E, true)
@@ -93,6 +115,9 @@ func _initialize() -> void:
 	await press("WAKE"); await press("WAKE"); check(g.sim.droids[1].awake and g.sim.droids[2].awake, "WAKE wakes both droids")
 	Engine.time_scale = 12.0
 	check(await until(func() -> bool: return g.sim.online("scanner") and g.sim.online("lasers") and g.sim.online("tractor"), 200), "the droids mend the ship by themselves")
+
+
+func cut_a_vein() -> void:
 	Engine.time_scale = 1.0; await tap(KEY_2); await frames(60)
 	await press("SWEEP"); Engine.time_scale = 6.0; check(await until(func() -> bool: return g.sim.flags.has("scanned"), 20), "SWEEP scans the field")
 	Engine.time_scale = 1.0; await tap(KEY_5); await frames(60); var was: int = g.sim.power["engines"]; await press("+", 0); check(g.sim.power["engines"] == was + 1, "power can be turned up")
@@ -116,10 +141,17 @@ func _initialize() -> void:
 		if g.sim.circling == 0: await press("LEFT")
 		Engine.time_scale = 5.0; await until(func() -> bool: return false, 2.5); Engine.time_scale = 1.0
 	check(cut, "found a vein to cut")
+
+
+## Everything after the first ore: building, the other ship, and the wireless link.
+func find_the_other_ship() -> void:
 	# The rule tests mine every ore for real; here it is given, to keep this short.
 	g.sim.hold.merge({"iron": 30.0, "nickel": 12.0, "crystal": 10.0}, true)
 	await tap(KEY_5); await frames(60); await press("MAKE", g.stations[4]._hot.filter(func(h: Dictionary) -> bool: return h.label == "MAKE").size() - 1); check(g.sim.queue.size() == 1 and g.sim.queue[0].id == "array", "MAKE orders the deep-range array")
 	Engine.time_scale = 14.0; check(await until(func() -> bool: return g.sim.built.has("array"), 400), "droids haul the ore and it is built")
+
+
+func to_the_end() -> void:
 	Engine.time_scale = 1.0; await tap(KEY_2); await frames(60); await press("DEEP SWEEP"); Engine.time_scale = 6.0; check(await until(func() -> bool: return g.sim.flags.has("signal"), 20), "DEEP SWEEP finds the transponder")
 	var w := g.sim.rocks[-1]; g.sim.pos = w.pos + Vector2(0, 260); g.sim.heading = 0.0; g.sim.target = w.id; Engine.time_scale = 1.0; await frames(5)
 	await press("SET COURSE"); Engine.time_scale = 10.0; check(await until(func() -> bool: return g.sim.flags.has("wreck"), 90), "reaches the other ship")
@@ -131,4 +163,3 @@ func _initialize() -> void:
 	var before: int = g.sim.power["scanner"]; await press("-", 1); check(g.sim.power["scanner"] == before - 1, "and the ship can be worked through it")
 	await tap(KEY_1); await frames(10); await press("BECOME"); check(g.sim.player != 0 and g.mode == Main.Mode.WALK, "BECOME moves the player into another droid")
 	await tap(KEY_ESCAPE); check(g.mode == Main.Mode.MENU, "Escape opens the menu"); var back := Sim.from_save(g.sim.to_save()); check(back != null and back.player == g.sim.player, "the finished game can be saved and loaded")
-	check(_errors.count == 0, "no script or shader errors"); print("PLAYED %d failed" % _failed); quit(1 if _failed else 0)

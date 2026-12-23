@@ -258,6 +258,7 @@ func test_every_shape_is_the_right_way_out() -> void:
 	var shapes := {"box": func(b: Batch) -> void: b.box(m, Kit.at(1, 2, 3, 20, 30, 40), Vector3(1, 2, 3), Color.WHITE),
 		"cylinder": func(b: Batch) -> void: b.cyl(m, Kit.at(0, 1, 0, 0, 90), 0.5, 1.0, Color.WHITE),
 		"pipe": func(b: Batch) -> void: b.pipe(m, PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 2), Vector3(1, 1, 3)]), 0.1, Color.WHITE),
+		"turned": func(b: Batch) -> void: b.lathe(m, Transform3D.IDENTITY, PackedVector2Array([Vector2(0.2, 0), Vector2(0.5, 0.3), Vector2(0.5, 1), Vector2(0.1, 1.2)]), Color.WHITE),
 		"extrusion": func(b: Batch) -> void: b.extrude(m, Transform3D.IDENTITY, PackedVector2Array([Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)]), 0.0, 1.0, Color.WHITE)}
 	for name: String in shapes:
 		var b := Batch.new(); (shapes[name] as Callable).call(b); var node := b.build(name)

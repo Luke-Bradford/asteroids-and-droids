@@ -113,6 +113,18 @@ func cyl(mat: Material, xf: Transform3D, radius: float, height: float, col: Colo
 				buf.i.append_array([base, base + s + 2, base + s + 1])
 
 
+## A shape turned on a lathe about the transform's Y axis, from (radius, height) points
+## listed bottom to top.
+func lathe(mat: Material, xf: Transform3D, points: PackedVector2Array, col: Color, sides := 20) -> void:
+	var buf := _buffer(mat)
+	for k in points.size() - 1:
+		var a := points[k]; var b := points[k + 1]; var base := buf.v.size(); var lean := Vector2(b.y - a.y, a.x - b.x).normalized()
+		for s in sides + 1:
+			var out := Vector3(cos(TAU * s / sides), 0, sin(TAU * s / sides)); var normal := (xf.basis * (out * lean.x + Vector3(0, lean.y, 0))).normalized()
+			buf.v.append(xf * (out * a.x + Vector3(0, a.y, 0))); buf.v.append(xf * (out * b.x + Vector3(0, b.y, 0))); buf.n.append(normal); buf.n.append(normal); buf.c.append(col); buf.c.append(col)
+		for s in sides: var q := base + s * 2; buf.i.append_array([q, q + 2, q + 1, q + 1, q + 2, q + 3])
+
+
 ## A pipe or cable through a list of points, with rounded corners.
 func pipe(mat: Material, points: PackedVector3Array, radius: float, col: Color, sides := 10, bend := -1.0) -> void:
 	var path := _round_corners(points, bend if bend >= 0.0 else radius * 2.5)

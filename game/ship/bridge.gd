@@ -154,7 +154,8 @@ static func _equipment_wall(b: Batch, fit: Batch, wall: Transform3D, w: float, r
 				fit.pipe(Kit.bare(), PackedVector3Array([face * Vector3(sx * (width / 2 - 0.075), -tray * 0.3, 0.012), face * Vector3(sx * (width / 2 - 0.075), -tray * 0.3, 0.05), face * Vector3(sx * (width / 2 - 0.075), tray * 0.3, 0.05), face * Vector3(sx * (width / 2 - 0.075), tray * 0.3, 0.012)]), 0.005, Kit.STEEL, 6, 0.012)
 			y += tray
 		if tall < 1.5:
-			parent.add_child(Kit.model("vintage_spacecraft_instrument" if starboard else "vintage_radio_transceiver", rack * Kit.at(0, tall + 0.02, 0)))
+			if starboard: parent.add_child(Kit.model("vintage_spacecraft_instrument", rack * Kit.at(0, tall + 0.02, 0)))
+			else: var top := Batch.new(); Props.fitting(top, "case"); var on_top := top.build("ToolCase"); on_top.transform = rack * Kit.at(0, tall + 0.02, 0); parent.add_child(on_top)
 		x += width + rng.randf_range(0.04, 0.3)
 	Kit.pipe_run(b, wall * Vector3(0.1, 2.3, 0.1), wall * Vector3(w - 0.1, 2.3, 0.1), wall.basis.y, [0.045, 0.03, 0.055], [Kit.STEEL, Kit.RED, Kit.PAINT_PALE])
 

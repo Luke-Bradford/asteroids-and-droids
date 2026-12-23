@@ -16,13 +16,15 @@ const PARTS := {
 	"cell": {"name": "Droid cell", "cost": {"metal": 4, "wire": 3, "chips": 3}, "about": "A heart for a dead droid."},
 	"plate": {"name": "Hull plate", "cost": {"metal": 5}, "about": "Seals splits and breaches."},
 	"board": {"name": "Relay board", "cost": {"wire": 3, "chips": 4}, "about": "Joins a section to your link."},
+	"pipe": {"name": "Coolant pipe", "cost": {"metal": 3}, "about": "Pumps, plant, burst mains."},
+	"sensor": {"name": "Sensor head", "cost": {"wire": 2, "chips": 2}, "about": "Doors and relays see with these."},
 }
 const RAW: Array[String] = ["metal", "wire", "chips"]
 const RAW_NAMES := {"metal": "Metal", "wire": "Wire", "chips": "Chips"}
 const REACH := 2.1
 const MAX_CABLE := 90.0
-const CUT_SECONDS := 1.6
-const CUT_CHARGE := 3.0
+const CUT_SECONDS := 2.2
+const CUT_CHARGE := 1.0
 const BURN := 0.012
 const TANK_START := {"tram_tank": 90.0, "main_tank": 260.0}
 const TANK_FLOOR := 25.0
@@ -33,7 +35,9 @@ const ORDER_NAMES := {"follow": "Follow me", "gather": "Gather scrap", "stay": "
 
 var time := 0.0
 var bag := {"metal": 2, "wire": 3, "chips": 0}
-var parts := {"fuse": 0, "coil": 0, "cell": 0, "plate": 0, "board": 0}
+## Pieces brought back whole but no good as they are: a bench grinds them to metal, wire and chips.
+var items := {}
+var parts := {"fuse": 0, "coil": 0, "cell": 0, "plate": 0, "board": 0, "pipe": 0, "sensor": 0}
 var cable := 20.0
 var can := 0.0
 var things := {}
@@ -58,7 +62,10 @@ func _init() -> void:
 		things[id] = {"fitted": not t.has("parts"), "on": t.get("on", false) or t.kind == "source", "open": false, "done": false, "work": 0.0, "fuel": 0.0}
 	for id: String in TANK_START: things[id].fuel = TANK_START[id]
 	scrap = WorksMap.scrap()
-	for s in scrap: s["left"] = true
+	for id: String in WorksPieces.BLOCKS: scrap.append({"at": spec(id).at, "model": id, "thing": id, "gives": WorksPieces.yields(id)})
+	for s in scrap:
+		s["left"] = true; s["pieces"] = WorksPieces.of(s.model).map(func(_p: Dictionary) -> bool: return true); s["holds"] = WorksPieces.of(s.model).map(func(p: Dictionary) -> Array: return p.holds.map(func(_h: Dictionary) -> float: return 0.0))
+	for i: String in WorksPieces.ITEMS: items[i] = 0
 	_droid("M-1", "repair", "dock", true); _droid("H-4", "hauler", "shop_c", false); _droid("W-2", "welder", "nest", false); _droid("P-9", "canary", "gal_b", false)
 
 
@@ -83,6 +90,8 @@ func open_doors() -> Dictionary:
 func carried() -> int:
 	var n := 0
 	for r in RAW: n += bag[r]
+	for i: String in items:
+		for r: String in WorksPieces.ITEMS[i].raw: n += items[i] * WorksPieces.ITEMS[i].raw[r]
 	return n
 
 
@@ -226,19 +235,75 @@ func scrap_near(who: int) -> int:
 	return best
 
 
-## Hold a cutter to wreckage. True when a piece comes apart.
+## Whether anything still lies on a piece.
+func covered(k: int, p: int) -> bool: return (WorksPieces.of(scrap[k].model)[p].on as Array).any(func(o: int) -> bool: return scrap[k].pieces[o])
+
+
+## How many of a piece's fixings still hold.
+func holding(k: int, p: int) -> int: return (scrap[k].holds[p] as Array).reduce(func(n: int, v: float) -> int: return n + (1 if v < 1.0 else 0), 0)
+
+
+## Work at one fixing for a while. `effort` is seconds of steady work. True as it gives.
+func undo(who: int, k: int, p: int, h: int, effort: float) -> bool:
+	var d := droids[who]; var held: Array = scrap[k].holds[p]
+	if not d.kind in ["repair", "hauler"] or not scrap[k].pieces[p] or held[h] >= 1.0: return false
+	var fixing: Dictionary = WorksPieces.FIXINGS[WorksPieces.of(scrap[k].model)[p].holds[h].kind]
+	if d.charge < fixing.charge: _say("Charge too low. Find a live socket.", "warn"); return false
+	held[h] = minf(1.0, held[h] + effort / fixing.seconds)
+	if held[h] < 1.0: return false
+	d.charge -= fixing.charge; return true
+
+
+## Why a piece cannot be lifted away yet, or "" if it can.
+func stuck(who: int, k: int, p: int) -> String:
+	if covered(k, p): return "Something is lying on it"
+	if holding(k, p) > 0: return "Still held"
+	if WorksPieces.of(scrap[k].model)[p].heavy and droids[who].kind != "hauler": return "Too heavy. It wants the hauler"
+	if not droids[who].kind in ["repair", "hauler"]: return "Needs hands"
+	return "No room to carry it" if carried() >= capacity() else ""
+
+
+## Lift a freed piece away. Returns what it turned out to be: a part's id if it is still
+## sound, an item's if it is only good for the bench, or "".
+func lift(who: int, k: int, p: int) -> String:
+	if not scrap[k].pieces[p] or stuck(who, k, p) != "": return ""
+	var item: String = WorksPieces.of(scrap[k].model)[p].item; scrap[k].pieces[p] = false; flags["cut"] = true; var got := item
+	if WorksPieces.sound(k, p, item): got = WorksPieces.ITEMS[item]["as"]; parts[got] += 1
+	else: items[item] += 1
+	happened.emit("lifted", scrap[k].at)
+	if not (scrap[k].pieces as Array).has(true):
+		scrap[k].left = false
+		if scrap[k].has("thing"):
+			things[scrap[k].thing].done = true; happened.emit("forced", scrap[k].at)
+			_say({"grille": "Grille off.", "debris": "Way clear.", "jam": "The slab is out. The jaws are free."}[scrap[k].thing], "good")
+	return got
+
+
+## The next piece a droid could take off by itself, or -1.
+func next_piece(who: int, k: int) -> int:
+	for p in (scrap[k].pieces as Array).size():
+		if scrap[k].pieces[p] and not covered(k, p) and (droids[who].kind == "hauler" or not WorksPieces.of(scrap[k].model)[p].heavy): return p
+	return -1
+
+
+## A droid working on its own takes wreckage apart a piece at a time. True as one comes off.
 func cut(who: int, k: int, dt: float) -> bool:
 	var d := droids[who]
 	if k < 0 or not scrap[k].left or not d.kind in ["repair", "hauler"]: return false
-	if carried() >= capacity(): _say("No room. Build something, or wake a hauler.", "warn"); d.work = 0.0; return false
+	if carried() >= capacity(): _say("No room. Take it to a bench, or wake a hauler.", "warn"); d.work = 0.0; return false
 	if d.charge < CUT_CHARGE: _say("Charge too low to cut. Find a live socket.", "warn"); return false
+	var p := next_piece(who, k)
+	if p < 0: d.goal = -1; return false
 	if d.goal != k: d.goal = k; d.work = 0.0
 	d.work += dt / CUT_SECONDS
 	if d.work < 1.0: return false
-	d.work = 0.0; d.goal = -1; d.charge -= CUT_CHARGE; scrap[k].left = false
-	for r: String in scrap[k].gives: bag[r] += scrap[k].gives[r]
-	flags["cut"] = true; happened.emit("cut", scrap[k].at)
+	d.work = 0.0; d.charge -= CUT_CHARGE; (scrap[k].holds[p] as Array).fill(1.0); lift(who, k, p)
+	if not scrap[k].left: d.goal = -1
 	return true
+
+
+## Where in the list of wreckage a blockage is.
+func block(id: String) -> int: return scrap.find_custom(func(s: Dictionary) -> bool: return s.get("thing", "") == id)
 
 
 ## A bench within reach that is running, or the workshop over the link once it has joined.
@@ -246,6 +311,18 @@ func bench_for(who: int) -> String:
 	for id: String in ["bench", "fab"]:
 		if working(id) and near(who, id): return id
 	return "fab" if joined().has("annex") and working("fab") else ""
+
+
+## Put everything carried that is not a working part through the bench. Returns how many.
+func feed(who: int) -> int:
+	if bench_for(who) == "": return 0
+	var n := 0
+	for i: String in items:
+		n += items[i]
+		for r: String in WorksPieces.ITEMS[i].raw: bag[r] += items[i] * WorksPieces.ITEMS[i].raw[r]
+		items[i] = 0
+	if n > 0: flags["fed"] = true; happened.emit("fed", droids[who].at)
+	return n
 
 
 func can_make(id: String) -> bool:
@@ -297,18 +374,6 @@ func fit(who: int, id: String) -> bool:
 	return true
 
 
-## Force something by hand: a grille, a fallen ceiling, a wedged slab.
-func force(who: int, id: String, dt: float) -> bool:
-	var s := spec(id); var t: Dictionary = things[id]
-	if s.kind != "force" or t.done or not near(who, id): return false
-	if droids[who].kind != s.get("who", "repair"): return false
-	if droids[who].charge < s.get("charge", 0.0) and t.work == 0.0: _say("Not enough charge for this. Find a live socket.", "warn"); return false
-	t.work += dt / s.seconds
-	if t.work < 1.0: return false
-	t.done = true; droids[who].charge = maxf(0.0, droids[who].charge - s.get("charge", 0.0)); happened.emit("forced", s.at); _say({"grille": "Grille off.", "debris": "Way clear.", "jam": "The slab shifts. The jaws are free."}[id], "good")
-	return true
-
-
 func recharge(who: int, dt: float) -> bool:
 	for id: String in things:
 		if spec(id).has("at") and spec(id).has("bus") and near(who, id) and net_of(id).supply > 0.0:
@@ -355,7 +420,7 @@ func _run(d: Dictionary, dt: float) -> void:
 		elif d.order == "gather" and d.kind in ["repair", "hauler"] and d.goal < 0 and carried() < capacity() and d.charge >= CUT_CHARGE:
 			var best := INF
 			for k in scrap.size():
-				if not scrap[k].left or droids.any(func(o: Dictionary) -> bool: return o.id != d.id and o.goal == k): continue
+				if not scrap[k].left or scrap[k].has("thing") or next_piece(d.id, k) < 0 or droids.any(func(o: Dictionary) -> bool: return o.id != d.id and o.goal == k): continue
 				var node := WorksMap.nearest(scrap[k].at); var path := WorksMap.route(here, node, ways, open_doors())
 				if path.is_empty() or (scrap[k].at as Vector3).distance_to(WorksMap.NODES[node]) > 14.0: continue
 				var far := WorksMap.length(path)
@@ -472,14 +537,14 @@ func directive() -> Array[String]:
 	if flags.has("ending"): return ["The Works is yours", "Keep it running, or look around."]
 	if flags.has("crushing"): return ["Look at what it is crushing", "From the gallery rail, crusher hall."]
 	if not things.hatch.open: return ["Open the lane hatch", "Run a line from the isotope cell to the hatch: R at one, then R at the other."]
-	if not things.grille.done: return ["Follow the droid lane", "There is a loose grille at the far end."]
-	if not things.street_box.fitted: return ["Mend the street junction", "It needs a fuse. Cut up wreckage, then make one at the dock's bench."]
+	if not things.grille.done: return ["Follow the droid lane", "The grille at the far end is held by four bolts."]
+	if not things.street_box.fitted: return ["Mend the street junction", "It needs a fuse. Strip wreckage, feed the pieces to a bench, and make one."]
 	if not lit("street"): return ["Light Main Street", "Fuel the generator cart from the tram, start it, and run a line to the junction."]
-	if not things.annex_door.open: return ["Open Annex 4", "Its door motor needs a coil."]
+	if not things.annex_door.open: return ["Open Annex 4", "Its door needs a motor coil and a sensor."]
 	if not things.annex_box.fitted or not net_of("annex_box").supply > 0.0: return ["Power the annex", "Fuse its junction, and bring a line in from the street."]
 	if not things.relay.done: return ["Join the annex to your link", "The relay in the passage needs a board."]
 	if not droids[1].awake: return ["Wake the hauler", "Workshop. Its cradle needs a cell."]
-	if not things.plant.fitted: return ["Restart the plant generator", "Across from the workshop. A coil and a fuse, then fuel from the main line."]
+	if not things.plant.fitted: return ["Restart the plant generator", "Across from the workshop. A coil, a fuse and a pipe, then fuel from the main line."]
 	if not things.hall_door.open: return ["Open the crusher hall", "Aft end of Main Street. The door needs a coil and 4 kW."]
 	if flags.has("saw_crusher") and not crusher_faults().is_empty(): return ["Bring the crusher back", crusher_faults()[0] + "."]
 	if not flags.has("saw_crusher"): return ["Find the crusher's controls", "On the gallery, at the rail."]
@@ -495,7 +560,7 @@ func to_save() -> String:
 	var d2: Array = []
 	for d in droids: d2.append({"at": [d.at.x, d.at.y, d.at.z], "yaw": d.yaw, "awake": d.awake, "charge": d.charge, "order": d.order})
 	var c2: Array = cables.map(func(c: Dictionary) -> Dictionary: return {"a": c.a, "b": c.b, "long": c.long, "path": c.path})
-	return JSON.stringify({"works": 1, "time": time, "bag": bag, "parts": parts, "cable": cable, "can": can, "things": things, "cables": c2, "scrap": scrap.map(func(s: Dictionary) -> bool: return s.left), "droids": d2, "player": player, "flags": flags.keys()})
+	return JSON.stringify({"works": 2, "time": time, "bag": bag, "items": items, "parts": parts, "cable": cable, "can": can, "things": things, "cables": c2, "scrap": scrap.map(func(s: Dictionary) -> Array: return s.pieces), "droids": d2, "player": player, "flags": flags.keys()})
 
 
 static func from_save(text: String) -> WorksSim:
@@ -504,8 +569,8 @@ static func from_save(text: String) -> WorksSim:
 	var r: Dictionary = json.data; var s := WorksSim.new()
 	var num := func(v: Variant) -> bool: return v is float and is_finite(v) and v >= 0.0 and v < 1e7
 	var same := func(v: Variant, like: Dictionary) -> bool: return v is Dictionary and v.size() == like.size() and like.keys().all(func(k: String) -> bool: return v.has(k))
-	if r.get("works") != 1.0 or not same.call(r.get("bag"), s.bag) or not same.call(r.get("parts"), s.parts) or not same.call(r.get("things"), s.things): return null
-	if not (r.bag.values() + r.parts.values() + [r.get("time"), r.get("cable"), r.get("can"), r.get("player")]).all(num): return null
+	if r.get("works") != 2.0 or not same.call(r.get("items"), s.items) or not same.call(r.get("bag"), s.bag) or not same.call(r.get("parts"), s.parts) or not same.call(r.get("things"), s.things): return null
+	if not (r.bag.values() + r.items.values() + r.parts.values() + [r.get("time"), r.get("cable"), r.get("can"), r.get("player")]).all(num): return null
 	if not r.get("scrap") is Array or r.scrap.size() != s.scrap.size() or not r.get("droids") is Array or r.droids.size() != s.droids.size() or not r.get("cables") is Array or not r.get("flags") is Array: return null
 	for id: String in r.things:
 		var t: Variant = r.things[id]
@@ -516,13 +581,14 @@ static func from_save(text: String) -> WorksSim:
 	for d: Variant in r.droids:
 		if not d is Dictionary or not d.get("at") is Array or d.at.size() != 3 or not d.at.all(func(v: Variant) -> bool: return v is float and is_finite(v)) or not d.get("awake") is bool or not num.call(d.get("charge")) or not ORDERS.has(d.get("order")) or not d.get("yaw") is float: return null
 		if WorksMap.section_at(Vector3(d.at[0], d.at[1], d.at[2])) == "": return null
-	if int(r.player) >= s.droids.size() or not r.droids[int(r.player)].awake or not r.scrap.all(func(v: Variant) -> bool: return v is bool): return null
+	if int(r.player) >= s.droids.size() or not r.droids[int(r.player)].awake or not range(s.scrap.size()).all(func(k: int) -> bool: return r.scrap[k] is Array and r.scrap[k].size() == s.scrap[k].pieces.size() and r.scrap[k].all(func(v: Variant) -> bool: return v is bool)): return null
 	s.time = r.time; s.cable = r.cable; s.can = minf(r.can, CAN); s.player = int(r.player)
 	for k: String in s.bag: s.bag[k] = int(r.bag[k])
+	for k: String in s.items: s.items[k] = int(r.items[k])
 	for k: String in s.parts: s.parts[k] = int(r.parts[k])
 	s.things = r.things
 	for c: Dictionary in r.cables: var p: Array[String] = []; p.assign(c.path); s.cables.append({"a": c.a, "b": c.b, "long": c.long, "path": p})
-	for k in s.scrap.size(): s.scrap[k].left = r.scrap[k]
+	for k in s.scrap.size(): s.scrap[k].pieces = r.scrap[k]; s.scrap[k].left = r.scrap[k].has(true)
 	for k in s.droids.size(): var d: Dictionary = r.droids[k]; s.droids[k].merge({"at": Vector3(d.at[0], d.at[1], d.at[2]), "yaw": d.yaw, "awake": d.awake, "charge": minf(d.charge, 100.0), "order": d.order}, true)
 	for f: Variant in r.flags: s.flags[str(f)] = true
 	if s.flags.has("crushing"): s.spin = 1.0

@@ -42,19 +42,22 @@ func to_thing(s: WorksSim, who: int, id: String) -> bool:
 func gather(s: WorksSim, cost: Dictionary) -> bool:
 	for tries in 60:
 		if cost.keys().all(func(r: String) -> bool: return s.bag[r] >= cost[r]): return true
+		if s.items.keys().any(func(i: String) -> bool: return s.items[i] > 0) and (s.carried() >= s.capacity() or cost.keys().all(func(r: String) -> bool: return s.bag[r] + s.items.keys().reduce(func(n: int, i: String) -> int: return n + s.items[i] * WorksPieces.ITEMS[i].raw.get(r, 0), 0) >= cost[r])):
+			if s.bench_for(0) == "" and not to_thing(s, 0, "bench"): return false
+			s.feed(0); continue
 		if s.droids[0].charge < 5.0:
 			if not go(s, 0, "dock_r"): return false
 			while s.recharge(0, 0.1): tick(s, 0.1)
 		var best := -1; var far := INF
 		for k in s.scrap.size():
-			if not s.scrap[k].left: continue
+			if not s.scrap[k].left or s.scrap[k].has("thing"): continue
 			if not cost.keys().any(func(r: String) -> bool: return s.bag[r] < cost[r] and s.scrap[k].gives.has(r)): continue
 			var path := WorksMap.route(WorksMap.nearest(s.droids[0].at), WorksMap.nearest(s.scrap[k].at), s.kind_of(0).ways, s.open_doors())
 			if not path.is_empty() and WorksMap.length(path) < far: far = WorksMap.length(path); best = k
 		if best < 0 or not go(s, 0, WorksMap.nearest(s.scrap[best].at)): return false
 		s.droids[0].at = s.scrap[best].at
-		while not s.cut(0, best, 0.1):
-			tick(s, 0.1)
+		while s.scrap[best].left:
+			s.cut(0, best, 0.1); tick(s, 0.1)
 			if s.carried() >= s.capacity() or s.droids[0].charge < 3.0: break
 	return false
 
@@ -93,7 +96,7 @@ func to_street(s: WorksSim) -> bool:
 
 
 func hold(s: WorksSim, who: int, id: String) -> bool:
-	return tick(s, 20, func() -> bool: s.force(who, id, 0.1); return s.things[id].done)
+	return tick(s, 90, func() -> bool: s.cut(who, s.block(id), 0.1); return s.things[id].done)
 
 
 func test_none() -> void: pass
@@ -110,7 +113,7 @@ func works_the_whole_stretch_can_be_brought_back() -> void:
 	check(mend(s, "plant") and fuel(s, "main_tank", "plant", 100) and s.net_of("plant").supply > 40.0, "the plant runs")
 	check(to_thing(s, 1, "debris") and hold(s, 1, "debris"), "the hauler clears the passage")
 	check(mend(s, "welder_dock") and tick(s, 8, func() -> bool: return s.droids[2].awake), "the welder wakes")
-	check(need(s, "plate", 2) and to_thing(s, 2, "leak") and s.fit(2, "leak"), "and seals the main, out of anyone else's reach")
+	check(need(s, "plate", 1) and need(s, "pipe", 1) and to_thing(s, 2, "leak") and s.fit(2, "leak"), "and seals the main, out of anyone else's reach")
 	check(mend(s, "pump") and s.toggle("pump") and s.working("pump"), "the pump runs")
 	check(mend(s, "hall_door") and tick(s, 8, func() -> bool: return s.things.hall_door.open), "the hall opens")
 	check(mend(s, "hall_box") and line(s, "hall_door", "hall_box") and s.live("hall_box"), "the hall has power")
@@ -180,7 +183,7 @@ func works_each_body_can_do_what_the_others_cannot() -> void:
 	for d in s.droids: d.awake = true
 	check(WorksMap.route("st_60", "lane_c", s.kind_of(1).ways, all).is_empty(), "the hauler does not fit the lanes")
 	check(WorksMap.route("gal", "deck", s.kind_of(0).ways, all).is_empty(), "only the probe crosses the gap")
-	s.droids[0].at = WorksMap.NODES.sp_d; check(not s.force(0, "debris", 9.0), "the repair unit cannot shift the ceiling")
+	s.droids[0].at = WorksMap.NODES.sp_d; check(not hold(s, 0, "debris") and s.scrap[s.block("debris")].pieces.count(false) >= 3, "the repair unit strips the ceiling, but cannot shift its beams"); s.droids[1].at = WorksMap.NODES.sp_d; check(hold(s, 1, "debris"), "and the hauler can")
 	s.droids[1].at = WorksMap.NODES.st_70; s.parts.fuse = 1; check(not s.fit(1, "street_box"), "the hauler cannot fit a fuse")
 
 
@@ -198,6 +201,26 @@ func works_cable_comes_back_when_unplugged() -> void:
 func works_saves_come_back_and_broken_ones_do_not() -> void:
 	var s := WorksSim.new(); to_street(s); mend(s, "street_box"); fuel(s, "tram_tank", "cart", 60); line(s, "cart", "street_box"); s.become(0)
 	var text := s.to_save(); var b := WorksSim.from_save(text); check(b != null and b.lit("street") and JSON.stringify(JSON.parse_string(b.to_save())) == JSON.stringify(JSON.parse_string(text)), "a real save comes back the same")
-	for bad: String in ["", "{}", "[]", text.left(400), WorksSim.new().to_save().replace("\"works\":1", "\"works\":2")]: check(WorksSim.from_save(bad) == null, "refused: %s" % bad.left(14))
+	for bad: String in ["", "{}", "[]", text.left(400), WorksSim.new().to_save().replace("\"works\":2", "\"works\":3")]: check(WorksSim.from_save(bad) == null, "refused: %s" % bad.left(14))
 	for edit: Callable in [func(d: Dictionary) -> void: d.player = 3, func(d: Dictionary) -> void: d.bag.metal = -5, func(d: Dictionary) -> void: d.things.erase("cart"), func(d: Dictionary) -> void: d.cables = [{"a": "x"}], func(d: Dictionary) -> void: d.droids[0].at = [0], func(d: Dictionary) -> void: d.scrap = []]:
 		var d: Dictionary = JSON.parse_string(text); edit.call(d); check(WorksSim.from_save(JSON.stringify(d)) == null, "an edited save is refused")
+
+
+func works_things_come_apart_a_piece_at_a_time() -> void:
+	for model: String in WorksPieces.MODELS:
+		var list := WorksPieces.of(model); var off := {}
+		for turn in list.size():
+			for p in list.size():
+				if not off.has(p) and (list[p].on as Array).all(func(o: int) -> bool: return off.has(o)): off[p] = true
+		check(off.size() == list.size(), "%s can be taken apart completely (%d pieces, %d fixings)" % [model, list.size(), list.reduce(func(n: int, p: Dictionary) -> int: return n + p.holds.size(), 0)])
+	var s := WorksSim.new(); var k := s.scrap.find_custom(func(w: Dictionary) -> bool: return w.model == "rack"); s.droids[0].at = s.scrap[k].at
+	check(s.lift(0, k, 0) == "" and s.stuck(0, k, 0) == "Still held", "a clipped loom does not just lift off"); check(s.lift(0, k, 1) == "" and s.stuck(0, k, 1) == "Something is lying on it", "nor does what is under it")
+	check(not s.undo(0, k, 0, 0, 0.1), "a fixing takes work"); check(s.undo(0, k, 0, 0, 5.0) and s.undo(0, k, 0, 1, 5.0), "then gives")
+	var before := s.carried(); var got := s.lift(0, k, 0); check(got == "loom" and s.items.loom == 1 and s.carried() == before + 3, "and the loom is in hand, whole"); check(not s.covered(k, 1), "which uncovers the rest")
+	s.droids[0].at = WorksMap.NODES.st_80; check(s.feed(0) == 0, "nothing is ground up away from a bench"); s.droids[0].at = WorksMap.NODES.dock_b; check(s.feed(0) == 1 and s.items.loom == 0 and s.carried() == before + 3, "a bench turns it to wire")
+	var whole := 0
+	for j in s.scrap.size():
+		for p in WorksPieces.of(s.scrap[j].model).size():
+			if WorksPieces.sound(j, p, WorksPieces.of(s.scrap[j].model)[p].item): whole += 1
+	check(whole > 12 and whole < 50, "some pieces are still sound and can be used as they are (%d)" % whole)
+	var back := WorksSim.from_save(s.to_save()); check(back != null and not back.scrap[k].pieces[0] and back.scrap[k].pieces[1] and back.scrap[k].left, "half-stripped wreckage is saved as it stands")

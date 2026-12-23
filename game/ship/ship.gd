@@ -170,7 +170,6 @@ func _corridor(r: Rect2, index: int) -> void:
 		z += 2.7; n += 1
 	node.add_child(Look.air(Vector3(0, 1.2, r.get_center().y), Vector3(1.9, 2.6, r.size.y), 0.03))
 	if index == 0:
-		node.add_child(Kit.model("korean_fire_extinguisher_01", Kit.at(-0.72, 0, 10.9, 90)))
 		node.add_child(Kit.model("security_camera_01", Kit.at(0.62, 2.1, 3.9, 180)))
 
 
@@ -217,10 +216,11 @@ func _dial(node: Node3D, b: Batch, xf: Transform3D, size: Vector2, kind := -1, t
 	node.add_child(s)
 
 
-func _prop(node: Node3D, model: String, x: float, z: float, yaw := 0.0, y := 0.0, solid := Vector3.ZERO, scale := 1.0) -> void:
+## Stand something made for this ship in a room. Nothing here ever came off a street on Earth.
+func _prop(node: Node3D, what: String, x: float, z: float, yaw := 0.0, y := 0.0, solid := Vector3.ZERO, scale := 1.0) -> void:
 	var xf := Kit.at(x, y, z, yaw)
 	xf.basis = xf.basis.scaled(Vector3.ONE * scale)
-	node.add_child(Kit.model(model, xf))
+	var b := Batch.new(); Props.fitting(b, what); var made := b.build(what.to_pascal_case()); made.transform = xf; node.add_child(made)
 	if solid != Vector3.ZERO: _block(Vector3(x, y + solid.y / 2, z), solid, deg_to_rad(yaw))
 
 
@@ -238,8 +238,8 @@ func _dress_core(node: Node3D, b: Batch, r: Rect2, high: float) -> void:
 	var l := OmniLight3D.new(); l.position = Vector3(-3.2, 1.3, 7.7); l.light_color = Color(0.3, 0.8, 0.95); l.light_energy = 0.7; l.omni_range = 4.0; node.add_child(l)
 	_lamp(node, Vector3(-2.6, high - 0.15, 8.8), true, Color(0.75, 0.9, 1.0), 0.9, 5.0, true)
 	_red(node, Vector3(-3.4, high - 0.12, 6.0))
-	_prop(node, "metal_toolbox", -1.7, 9.9, 200)
-	_prop(node, "retro_multimeter", -2.1, 9.8, 30)
+	_prop(node, "case", -1.7, 9.9, 200)
+	_prop(node, "fuse", -2.1, 9.8, 30)
 
 
 func _dress_quarters(node: Node3D, b: Batch, r: Rect2, high: float) -> void:
@@ -264,9 +264,9 @@ func _dress_quarters(node: Node3D, b: Batch, r: Rect2, high: float) -> void:
 	b.box(Kit.worn(), Kit.at(2.4, 0.74, 9.55), Vector3(1.5, 0.05, 0.7), Kit.PAINT, 0.015)
 	b.box(Kit.bare(), Kit.at(2.4, 0.36, 9.7), Vector3(0.1, 0.72, 0.1), Kit.STEEL, 0.01)
 	_block(Vector3(2.4, 0.4, 9.55), Vector3(1.5, 0.8, 0.7))
-	_prop(node, "vintage_radio_transceiver", 2.75, 9.6, 180, 0.77)
-	_prop(node, "old_gas_mask", 1.9, 9.5, 40, 0.77)
-	_prop(node, "metal_toolbox", 4.1, 9.7, 180)
+	_prop(node, "case", 2.75, 9.6, 170, 0.77)
+	_prop(node, "cell", 1.9, 9.5, 40, 0.77)
+	_prop(node, "case", 4.1, 9.7, 180)
 	_lamp(node, Vector3(3.2, high - 0.12, 7.4), true, Color(1.0, 0.8, 0.55), 0.7, 5.0, true)
 	_red(node, Vector3(3.2, high - 0.1, 9.0), 0.5)
 
@@ -282,8 +282,7 @@ func _dress_laser(node: Node3D, b: Batch, r: Rect2, high: float) -> void:
 		b.pipe(Kit.rubber(), PackedVector3Array([at + Vector3(0, 2.4, 0), at + Vector3(0, 2.85, 0), at + Vector3(-1.4, 2.85, 0), at + Vector3(-1.4, 2.85, -1.0)]), 0.06, Kit.BLACK, 10)
 		_block(at + Vector3(0, 1.2, 0), Vector3(0.95, 2.4, 0.95))
 	_rack(node, b, Kit.at(2.2, 0, r.position.y + 0.32), 0.9, 2.0); _block(Vector3(2.2, 1, r.position.y + 0.3), Vector3(0.95, 2, 0.6))
-	_prop(node, "utility_box_02", 2.4, r.end.y - 0.3, 180, 0, Vector3(0.9, 1.1, 0.45))
-	_prop(node, "power_box_01", 3.9, r.end.y - 0.12, 180, 1.1)
+	_prop(node, "chest", 2.4, r.end.y - 0.3, 180, 0, Vector3(0.8, 0.8, 0.5)); _prop(node, "bottle", 3.5, r.end.y - 0.28, 0, 0, Vector3(0.4, 0.8, 0.4)); _prop(node, "bottle", 3.92, r.end.y - 0.28, 30, 0, Vector3(0.4, 0.8, 0.4))
 	_lamp(node, Vector3(3.0, high - 0.15, 13.2), true, Color(0.75, 0.9, 1.0), 0.9, 5.0, true)
 	_red(node, Vector3(3.0, high - 0.1, 11.8))
 
@@ -311,10 +310,10 @@ func _dress_forge(node: Node3D, b: Batch, r: Rect2, high: float) -> void:
 	b.box(Kit.painted(), Kit.at(-5.2, 1.85, 18.5), Vector3(0.3, 0.6, 0.3), Kit.PAINT, 0.03)
 	b.cyl(Kit.bare(), Kit.at(-5.2, 1.4, 18.5), 0.05, 0.4, Kit.STEEL, 10, 0.004, 0.02)
 	_block(Vector3(-5.6, 0.6, 18.5), Vector3(2.5, 1.2, 1.6))
-	_prop(node, "tool_cart", -2.2, 19.2, 90, 0, Vector3(1.3, 0.95, 0.75))
-	_prop(node, "metal_tool_chest", -2.2, 19.2, 90, 0.88)
-	_prop(node, "old_military_compressor", -1.9, 12.4, 0, 0, Vector3(0.7, 1.1, 1.6))
-	_prop(node, "propane_tank", -7.9, 19.3, 0, 0, Vector3(0.4, 0.6, 0.4)); _prop(node, "propane_tank", -7.4, 19.5, 70)
+	_prop(node, "chest", -2.2, 19.4, 180, 0, Vector3(0.8, 0.8, 0.5))
+	_prop(node, "case", -2.2, 19.4, 170, 0.66)
+	_prop(node, "converter", -1.9, 12.4, 0, 0, Vector3(0.7, 1.1, 1.6))
+	_prop(node, "bottle", -7.9, 19.3, 0, 0, Vector3(0.4, 0.6, 0.4)); _prop(node, "bottle", -7.4, 19.5, 70)
 	_rack(node, b, Kit.at(-3.2, 0, 19.72, 180), 0.8, 1.9); _block(Vector3(-3.2, 1, 19.7), Vector3(0.85, 1.9, 0.6))
 	_lamp(node, Vector3(-3.6, high - 0.15, 15.0), true, Color(0.8, 0.9, 1.0), 1.0, 6.0, true)
 	_red(node, Vector3(-3.0, high - 0.1, 17.6), 0.8, 6.0)
@@ -330,10 +329,10 @@ func _dress_bay(node: Node3D, b: Batch, r: Rect2, high: float) -> void:
 		b.box(Kit.glow(Color(1.0, 0.6, 0.2) if k else Color(0.3, 0.95, 0.6), 2.0), Kit.at(x, 2.15, r.end.y - 0.3), Vector3(0.6, 0.03, 0.03), Color.WHITE, 0.005)
 		Kit.cables(b, Vector3(x - 0.3, 2.3, r.end.y - 0.2), Vector3(x + 0.3, 1.2, r.end.y - 0.3), 4, 0.25, _rng)
 	_dial(node, b, Kit.at(6.97, 1.5, 19.2, -90), Vector2(0.7, 0.5), 3)
-	_prop(node, "industrial_storage_cart", 6.1, 17.1, 90, 0, Vector3(1.6, 1.3, 1.1))
-	_prop(node, "metal_tool_chest", 2.0, 16.75, 0, 0, Vector3(0.7, 0.65, 0.45))
-	_prop(node, "Drill_01", 2.0, 16.7, 40, 0.66); _prop(node, "crowbar_01", 2.8, 16.55, 0, 0)
-	_prop(node, "plastic_crate_03", 3.6, 16.75, 12); _prop(node, "plastic_crate_03", 3.62, 16.77, -8, 0.27)
+	_prop(node, "sled", 5.7, 17.1, 90, 0, Vector3(1.0, 1.15, 2.2))
+	_prop(node, "chest", 2.0, 16.75, 0, 0, Vector3(0.7, 0.65, 0.45))
+	_prop(node, "clamp", 2.0, 16.7, 40, 0.67); _prop(node, "plug", 2.8, 16.55, 0, 0)
+	_prop(node, "case", 3.6, 16.75, 12); _prop(node, "case", 3.62, 16.77, -8, 0.23)
 	_lamp(node, Vector3(4.2, high - 0.15, 18.4), false, Color(0.78, 0.9, 1.0), 1.0, 5.5, true)
 	_red(node, Vector3(4.6, high - 0.1, 20.9), 1.0, 5.0)
 
@@ -354,8 +353,8 @@ func _dress_hold(node: Node3D, b: Batch, r: Rect2, high: float) -> void:
 	b.cyl(Kit.bare(), Kit.at(0.9, high - 1.8, 29.5), 0.018, 0.9, Kit.STEEL, 6)
 	b.box(Kit.bare(), Kit.at(0.9, high - 2.3, 29.5), Vector3(0.2, 0.22, 0.12), Kit.STEEL, 0.03)
 	ore_heap = Node3D.new(); node.add_child(ore_heap)
-	_prop(node, "barrel_03", -1.9, 32.6, 20, 0, Vector3(0.6, 0.9, 0.6)); _prop(node, "barrel_03", -2.5, 32.7, 80, 0, Vector3(0.6, 0.9, 0.6))
-	_prop(node, "portable_generator", 2.1, 32.5, 15, 0, Vector3(0.8, 0.6, 0.6))
+	_prop(node, "bottle", -1.9, 32.6, 20, 0, Vector3(0.6, 0.9, 0.6)); _prop(node, "bottle", -2.5, 32.7, 80, 0, Vector3(0.6, 0.9, 0.6))
+	_prop(node, "drum", 2.1, 32.5, 15, 0, Vector3(0.8, 0.6, 0.6))
 	for z: float in [25.6, 30.4]:
 		for x: float in [-3.4, 3.4]: _lamp(node, Vector3(x, high - 0.2, z), true, Color(0.85, 0.92, 1.0), 1.5, 7.5, x < 0)
 	_red(node, Vector3(0, high - 0.2, 26.5), 1.4, 8.0); _red(node, Vector3(0, high - 0.2, 31.5), 1.4, 8.0)

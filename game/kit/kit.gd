@@ -42,12 +42,35 @@ static func surface(texture: String, metres := 1.2, metallic := 0.6, rough := 1.
 	return mat
 
 
-static func painted() -> Material: return surface("metal_plate_02", 1.6, 0.35, 0.95, 0.7)
-static func worn() -> Material: return surface("green_metal_rust", 1.7, 0.35, 0.95, 0.9)
-static func bare() -> Material: return surface("rusty_metal_02", 1.1, 0.85, 0.75, 0.7)
-static func tread() -> Material: return surface("metal_plate", 0.9, 0.7, 0.85, 1.2)
-static func rubber() -> Material: return surface("rubber_tiles", 0.8, 0.0, 1.0, 1.0)
-static func leather() -> Material: return surface("fabric_leather_02", 0.5, 0.0, 0.9, 1.0)
+static var _grime: NoiseTexture2D
+
+
+## A surface with wear and dirt built up on it. `world` false for anything that moves.
+static func worn_surface(texture: String, metres: float, metallic: float, rough := 1.0, bump := 0.9, dirt := 1.0, flatten := 0.55, world := true) -> ShaderMaterial:
+	var key := "worn|%s|%s|%s|%s|%s|%s|%s|%s" % [texture, metres, metallic, rough, bump, dirt, flatten, world]
+	if _mats.has(key): return _mats[key]
+	if _grime == null:
+		var n := FastNoiseLite.new(); n.seed = 12; n.frequency = 0.011; n.fractal_octaves = 5; n.fractal_gain = 0.55
+		_grime = NoiseTexture2D.new(); _grime.width = 512; _grime.height = 512; _grime.seamless = true; _grime.generate_mipmaps = true; _grime.noise = n
+	var dir := "res://assets/textures/%s/" % texture; var mat := ShaderMaterial.new(); mat.shader = load("res://kit/worn.gdshader")
+	for part: Array in [["diff", "diff.jpg"], ["nor", "nor.jpg"], ["arm", "arm.jpg"]]: mat.set_shader_parameter(part[0], load(dir + part[1]))
+	mat.set_shader_parameter("grime", _grime); mat.set_shader_parameter("metres", metres); mat.set_shader_parameter("metal", metallic); mat.set_shader_parameter("rough", rough); mat.set_shader_parameter("bump", bump); mat.set_shader_parameter("dirt", dirt); mat.set_shader_parameter("flatten", flatten); mat.set_shader_parameter("in_world", world)
+	_mats[key] = mat
+	return mat
+
+
+static func painted() -> Material: return worn_surface("metal_plate_02", 1.6, 0.3, 0.95, 0.6)
+static func worn() -> Material: return worn_surface("green_metal_rust", 1.7, 0.3, 0.95, 0.8, 1.0, 0.7)
+static func bare() -> Material: return worn_surface("rusty_metal_02", 1.1, 0.85, 0.75, 0.6)
+static func tread() -> Material: return worn_surface("metal_plate", 0.9, 0.7, 0.85, 1.1)
+static func rubber() -> Material: return worn_surface("rubber_tiles", 0.8, 0.0, 1.0, 0.9, 0.7)
+static func leather() -> Material: return worn_surface("fabric_leather_02", 0.5, 0.0, 0.9, 0.9, 0.8, 0.3)
+## The same for bodies and anything else that moves.
+static func skin() -> Material: return worn_surface("green_metal_rust", 0.9, 0.35, 0.95, 0.8, 1.0, 0.6, false)
+static func joint() -> Material: return worn_surface("rusty_metal_02", 0.6, 0.85, 0.7, 0.6, 0.7, 0.4, false)
+static func tyre() -> Material: return worn_surface("rubber_tiles", 0.4, 0.0, 1.0, 0.9, 0.8, 0.5, false)
+## Crumpled foil quilting, the inside of most real spacecraft.
+static func foil() -> Material: return worn_surface("fabric_leather_02", 0.8, 0.85, 0.42, 2.0, 0.9, 1.0)
 
 
 ## Something that shines by itself.
