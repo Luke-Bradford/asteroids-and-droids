@@ -51,6 +51,36 @@ content are ours.
 8. **Strangers.** One quiet presence to begin with: something else aboard repairs things while
    you are away, not always as you would. It never attacks and never hurries you.
 
+## Level design: Mill Hall 4
+
+The rule for every area: it is dark until you light it, each light shows you the next thing
+worth reaching, and each door is opened by something you mended and can still see working.
+
+| Step | What you want | What is in the way | What you learn |
+| --- | --- | --- | --- |
+| Balcony | Light | A cable end lying loose beside a cell that is still warm | Cables carry current, and you can see it |
+| Stairhead | The floor of the hall | A heap of rubbish | Things have weight; throw them, or cut them up |
+| Burner | More power than the cell gives | It has no fuel: carry a bottle down | Fuel, and that supply has a limit |
+| Grinder | Material | It is not cabled, and it must be fed from the ramp | Rubbish is what everything is made from |
+| Printer, hall lights | The whole hall lit | One missing fuse | Making the one thing you need; the banks come on down the hall |
+| Mill 1 | A supply that runs itself | An ore car under the drum, coolant out of balance, three phase leads in the wrong order | Three small puzzles, in any order, each shown on the drive's screen |
+| Far door | The rest of the ship | A second car on its track; it draws a lot | The mill now feeds posts the length of the hall |
+| Garden | To know who lived here | Nothing | Somebody has been watering it |
+
+Optional: H-4, a hauler asleep half way down. Give it a cell and it clears the hall for you.
+
+**Talking to the player.** No prompt follows the eye about. A button is taught the first two
+times it is wanted and then never again. What can be used says so by sight: red is for hands,
+a cyan ring takes a cable, a blinking amber ring is a missing part, screens name the fault. The
+aim shows when it changes and goes away; Tab brings it back.
+
+**The cutter** works on anything: loose scrap falls to half its worth on the spot, shut crates
+and lockers break open, plate only scorches. It refuses what still works. The grinder pays in
+full, so carrying is still worth it, and nothing that matters can be destroyed.
+
+**Finish.** Every edge is rounded to suit its part. The models measure themselves: how open each
+point is, and how far it stands out. Paint wears on edges, dirt and rust gather in corners.
+
 ## Kept
 
 Power, fuel, cables, droids you can become, the bridge, voxel asteroids and sensors.

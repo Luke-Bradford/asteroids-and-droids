@@ -84,7 +84,7 @@ func _ready() -> void:
 	body.add_child(shape); body.floor_snap_length = 0.2; add_child(body)
 	camera.fov = 78.0; camera.near = 0.04; camera.far = 4000.0; camera.rotation_order = EULER_ORDER_YXZ; camera.cull_mask = 0xFFFFF & ~2 & ~SpaceView.HEAT_LAYER; add_child(camera); camera.make_current()
 	add_child(vision); vision.attach(camera)
-	add_child(sounds); add_child(hud); menu.settings = settings; menu.subtitle = "The bridge, and the dark outside"; menu.other = {"label": "Go to the Works: repair and salvage", "scene": "res://works/works.tscn"}; add_child(menu)
+	add_child(sounds); add_child(hud); menu.settings = settings; menu.subtitle = "The bridge, and the dark outside"; menu.other = {"label": "Back to the mill hall", "scene": "res://mill/mill.tscn"}; add_child(menu)
 	menu.resumed.connect(_resume); menu.restarted.connect(_restart); menu.changed.connect(_apply)
 	_bind(); _apply(); _place_player()
 	menu.open(false)

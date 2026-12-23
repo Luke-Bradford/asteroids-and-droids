@@ -1,15 +1,13 @@
 # Asteroids and Droids
 
 You are a small repair droid on a dead mining ship nine hundred metres long, built mostly
-for machines. Bring it back a section at a time: take wreckage apart piece by piece, use
-what is still sound, feed the rest to the bench, lay cable by hand, fuel the generators,
-and wake other bodies to do what yours cannot. You see by damaged cameras and a ranging
-scan, and colour returns to the ship as you restore it.
+for machines. Bring it back a section at a time: lay power by hand, light one hall after
+another, cut up or grind down whatever is in the way, print the parts that are missing, and
+wake other droids to do what yours cannot.
 
-The current build has two parts, both in the menu. The Works is one stretch of the ship at
-true scale. The bridge flies her, in the dark, by instruments: radar says what is out there,
-lidar measures its shape, its pull gives its weight, and the colour it burns under the lasers
-tells what it is made of. Rock is voxels, so it can be bored into, undercut and sliced up.
+The current build opens in Mill Hall 4, a hundred metres of ore works with one lamp left
+burning, and ends in the crew's garden behind its far door. The bridge, an earlier demo, is
+in the menu: it flies the ship in the dark by instruments and cuts asteroids apart.
 
 ## Play the demo
 
@@ -25,12 +23,19 @@ The game is a [Godot 4.8](https://godotengine.org) project in `game/`.
 python game/tools/fetch_assets.py       # models and textures (not stored here)
 bash game/tools/build_models.sh         # halls and droids, needs Blender 5.3 (not stored here)
 godot --headless --path game --import   # first time only
+godot --path game -s dev/bake_light.gd  # bounce light: again after any change to the halls
 godot --path game                       # run it
 ```
 
-- `game/works` is the Works: `works_sim.gd` is every rule with no graphics, `works_map.gd`
-  the place as data, and the rest draws and plays it. `game/sim` and `game/play` are the
+- `game/mill` is the mill hall: `mill_sim.gd` is every rule with no graphics, `mill_map.gd`
+  the place as data, `mill_rope.gd` the cables, and the rest draws and plays it. `game/halls`
+  dresses the rooms; their models are Python scripts in `game/tools/blender`, with the
+  ship's shared details in `parts.py`.
+- `game/works` is the level before that, split the same way. `game/sim` and `game/play` are the
   same split for the bridge: `field.gd` is everything outside the hull, `voxel_rock.gd` one rock. `kit`, `space`, `vision` and `ui` are shared.
+- `godot --headless --path game -s tests/mill.gd` tests the rules of the mill hall, and
+  `tests/rope.gd` the cables. `AAD_SANDBOX=1 PART=1 godot --path game -s tests/mill_play.gd` plays it with real
+  keys and clicks, in five parts that can run side by side.
 - `godot --headless --path game -s tests/works.gd` tests the rules of the Works, including a
   bot that restores all of it. `tests/run.gd` does the same for the bridge,
   and `tests/space.gd` tests flying, the instruments and cutting (`PART=1` to `3`, side by side).
