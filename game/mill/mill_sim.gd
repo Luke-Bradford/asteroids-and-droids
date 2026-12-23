@@ -3,7 +3,7 @@ extends RefCounted
 ## The rules of the mill hall: power, cables, fuel, scrap, parts and what stops the mill.
 ## Knows nothing of pictures or physics. Things that happen are left in `events` for the game.
 
-const VERSION := 8
+const VERSION := 9
 const TRAY := 4
 const PILE := 60
 ## The green on each dial, out of ten.
@@ -28,7 +28,16 @@ var print_left := 0.0
 ## Seconds of cutting done on each piece of each wreck.
 var cuts := {}
 var me := {"at": Vector3(-5.4, 8, 2.3), "yaw": PI, "pitch": -0.1}
-var hauler := {"at": Vector3(-9.6, 0, 52.0), "yaw": 0.3}
+var hauler := {"at": MillMap.H4_AT, "yaw": MillMap.H4_YAW}
+## The body you are in, and whether it still has its cutter.
+var shape := "walker"
+var armed := true
+## How far the hoist has wound in, metres, and how long it has pulled at what will not come.
+var raised := 0.0
+var jammed := false
+var _pulling := 0.0
+## Where the torch is on a length of steel, and how long it has been there: [thing, part, x, seconds].
+var _saw: Array = [-1, 0, 0.0, 0.0]
 var time := 0.0
 var events: Array[Dictionary] = []
 var power := MillPower.new()
@@ -55,6 +64,8 @@ func start(gyre := MillMap.GYRE_READY) -> void:
 	plug(1, 1, "ring", 1)
 	for l: Array in MillMap.LYING: add(l[0], l[1], l[2])
 	for w: String in MillMap.WRECKS: cuts[w] = []; for k in MillMap.CAR.size(): cuts[w].append(0.0)
+	add_steel(MillMap.wreck(), Vector3.ZERO); add("Husk", MillMap.HUSK_AT, 40.0)
+	for l: Array in MillMap.LENGTHS: add_steel(MillSteel.whole([MillSteel.part(l[0], l[1])]), l[2], Quaternion(Vector3.UP, deg_to_rad(l[3])))
 	if gyre: flags.gyre = true; items[add("Gyre", MillMap.GYRE_AT)].fuel = MillMap.GYRE_LEFT
 	events.clear(); _solve()
 
@@ -66,6 +77,90 @@ func _say(what: String, more := {}) -> void: more.what = what; events.append(mor
 
 func add(kind: String, at: Vector3, yaw := 0.0) -> int:
 	var n := _next; _next += 1; items[n] = {"kind": kind, "where": "world", "at": at, "turn": Quaternion(Vector3.UP, deg_to_rad(yaw)), "fuel": 1.0}; return n
+
+
+## A steel, set about its own middle wherever that is. `at` and `turn` are of the space it was drawn in.
+func add_steel(s: Dictionary, at: Vector3, turn := Quaternion.IDENTITY) -> int:
+	var by := MillSteel.centre(s); var n := add("Steel", at + turn * by); items[n].turn = turn; items[n].steel = s; return n
+
+
+## The tangle on top of H-4, while it is in one piece: whatever the hoist's chain is part of, or the biggest.
+func wreck() -> int:
+	var best := -1
+	for n: int in items: if items[n].has("steel") and items[n].where == "world" and (best < 0 or weight(n) > weight(best)): best = n
+	return best
+
+
+func weight(n: int) -> float: return MillSteel.weigh(items[n].steel) if items[n].has("steel") else MillMap.ITEMS[items[n].kind][1]
+func gets(n: int) -> Dictionary: return {"metal": maxi(1, roundi(weight(n) / 12.0))} if items[n].has("steel") else MillMap.ITEMS[items[n].kind][3]
+func called(n: int) -> String: return MillSteel.NAMES[items[n].steel.parts[0].p] if items[n].has("steel") else MillMap.ITEMS[items[n].kind][0]
+func lifts() -> float: return MillMap.SHAPES[shape].lifts
+
+
+## The torch on a length of steel, at a place in the steel's own space. It goes through where it is held
+## steady, so it can be cut anywhere. What was made of it, or nothing yet.
+func saw(n: int, at: Vector3, dt: float) -> Array[int]:
+	var made: Array[int] = []; if items[n].where != "world" or not items[n].has("steel"): return made
+	var s: Dictionary = items[n].steel; var on := MillSteel.nearest(s, at)
+	if _saw[0] != n or _saw[1] != on[0] or absf(_saw[2] - on[1]) > 0.09: _saw = [n, on[0], on[1], 0.0]
+	_saw[3] += dt; if _saw[3] < MillSteel.takes(s, on[0]): return made
+	var k: int = _saw[1]; var x: float = _saw[2]; var p: Dictionary = s.parts[k]; var turn: Quaternion = items[n].turn; var here: Vector3 = items[n].at + turn * (p.at + p.turn * Vector3(x, 0, 0)); var went: bool = p.full; _saw = [-1, 0, 0.0, 0.0]
+	# One hole empties the whole run of pipe, and one short kills the whole lead.
+	if went: for q: Dictionary in s.parts: if q.p == p.p: q.full = false
+	items[n].where = "gone"
+	for m in MillSteel.cut(s, k, x): var i := add("Steel", items[n].at + turn * m.shift); items[i].turn = turn; items[i].steel = m.steel; made.append(i)
+	_say("sawn", {"item": n, "made": made, "at": here})
+	if went and p.p == "pipe": _say("burst", {"at": here, "way": turn * (p.turn as Quaternion) * Vector3.RIGHT})
+	if went and p.p == "lead" and working("hall"): on_bang(here)
+	return made
+
+
+## How far through the steel the torch is, 0 to 1.
+func sawn() -> float: return clampf(_saw[3] / MillSteel.takes(items[_saw[0]].steel, _saw[1]), 0.0, 1.0) if _saw[0] >= 0 and items[_saw[0]].where == "world" else 0.0
+func rest_saw() -> void: _saw = [-1, 0, 0.0, 0.0]
+func on_bang(at: Vector3) -> void: on.hall = false; _say("bang", {"at": at}); _solve()
+
+
+## Fix a length to whatever it touches: the ship itself, or other steel. The one thing it is now, or -1.
+func fix(n: int, at: Transform3D, where: Vector3, face: Vector3, other := -1) -> int:
+	if items[n].where != "world" or not items[n].has("steel"): return -1
+	var t := Transform3D(Basis(at.basis.get_rotation_quaternion()), at.origin); items[n].at = t.origin; items[n].turn = t.basis.get_rotation_quaternion()
+	if other < 0:
+		var into := t.affine_inverse(); for p: Dictionary in MillSteel.weld(where, face): p.at = into * p.at; items[n].steel.pins.append(p)
+		_say("fixed", {"item": n, "at": where}); return n
+	if other == n or not items[other].has("steel") or items[other].where != "world": return -1
+	var one := MillSteel.together(items[other].steel, Transform3D(Basis(items[other].turn as Quaternion), items[other].at), items[n].steel, t, where); items[n].where = "gone"; items[other].where = "gone"
+	var made := add("Steel", one.shift); items[made].steel = one.steel; _say("joined", {"item": made, "from": [n, other], "at": where}); return made
+
+
+## A pin has given way.
+func give(n: int, k: int) -> void:
+	var s: Dictionary = items[n].steel; if k < 0 or k >= s.pins.size(): return
+	var p: Dictionary = s.pins[k]; (s.pins as Array).remove_at(k); _say("gave", {"item": n, "at": items[n].at + (items[n].turn as Quaternion) * p.at})
+
+
+# --- bodies -------------------------------------------------------------------------------------
+
+func shapes() -> Array[String]:
+	var out: Array[String] = ["walker"]
+	if flags.has("climber"): out.append("climber")
+	return out
+
+
+## Be made again in another shape, where the ship makes things.
+func become(what: String) -> String:
+	if what not in shapes(): return "The ship does not know that shape."
+	if what == shape: return "That is what you are."
+	if not live("printer"): return "The printer has no power."
+	if printing != "" or in_place("tray_out") >= 0: return "It is busy."
+	shape = what; _say("became", {"shape": what}); return ""
+
+
+## Lose the cutter, and get it back or another like it.
+func disarm(at: Vector3) -> int: armed = false; var n := add("PartArm", at); _say("disarmed", {"item": n}); return n
+func rearm(n: int) -> bool:
+	if armed or items[n].kind != "PartArm" or items[n].where == "gone": return false
+	armed = true; items[n].where = "gone"; _say("rearmed", {"item": n}); return true
 
 
 func in_place(where: String) -> int:
@@ -91,7 +186,8 @@ func stow(n: int) -> String:
 ## Take a thing out of the tray, a cradle or the printer, into the hand.
 func take(n: int) -> String:
 	if items[n].where == "gone": return "Gone."
-	if MillMap.ITEMS[items[n].kind][1] > MillMap.LIFTS: return "Too heavy whole. Cut it up."
+	if items[n].has("steel") and not (items[n].steel.pins as Array).is_empty(): return "It is fixed."
+	if weight(n) > lifts(): return "Too heavy for this body." if weight(n) <= MillMap.LIFTS else "Too heavy whole. Cut it up."
 	var was: String = items[n].where; items[n].where = "world"
 	if was.begins_with("dock:"): _say("undock", {"machine": was.get_slice(":", 1), "item": n}); _solve()
 	return ""
@@ -123,16 +219,13 @@ func fit(id: String, n: int) -> String:
 		for k in 2:
 			if fuel_in(k) < 0: items[n].where = "burner%d" % k; _say("fit", {"machine": id}); return ""
 		return "Both cradles are full."
-	var needs: String = "PartCell" if id == "hauler" else MillMap.MACHINES[id].get("part", "")
+	var needs: String = MillMap.MACHINES.get(id, {}).get("part", "")
 	if needs == "" or fitted.get(id, false): return "Nothing to fit here."
 	if kind != needs: return "It needs a %s." % (MillMap.ITEMS[needs][0] as String).to_lower()
-	items[n].where = "gone"; fitted[id] = true; _say("fit", {"machine": id})
-	if id == "hauler": flags.hauler = true
-	return ""
+	items[n].where = "gone"; fitted[id] = true; _say("fit", {"machine": id}); return ""
 
 
 func lacks(id: String) -> String:
-	if id == "hauler": return "" if flags.has("hauler") else "PartCell"
 	var p: String = MillMap.MACHINES.get(id, {}).get("part", ""); return "" if p == "" or fitted.get(id, false) else p
 
 
@@ -143,6 +236,7 @@ func owned(kind: String) -> int: return items.values().filter(func(i: Dictionary
 func uncuttable(n: int) -> String:
 	var kind: String = items[n].kind
 	if kind == "Canister": return "Hydride, under pressure. Not with a torch."
+	if kind == "Husk": return "The ship could learn from that, whole."
 	return "" if kind.begins_with("Junk") or kind.begins_with("Skip") or MillMap.INTO.has(kind) else "That still works."
 
 
@@ -166,16 +260,19 @@ func apart(n: int, dt: float) -> bool:
 ## Too heavy to lift, light enough to drag. Why not, or "".
 func haul(n: int) -> String:
 	if items[n].where != "world": return "It is not lying loose."
+	if items[n].has("steel") and not (items[n].steel.pins as Array).is_empty(): return "It is fixed."
+	if not MillMap.SHAPES[shape].drags: return "Too heavy for this body."
 	return "" if heavy(n) else "That can be carried."
 
 
-func heavy(n: int) -> bool: return MillMap.ITEMS[items[n].kind][1] > MillMap.LIFTS
+func heavy(n: int) -> bool: return weight(n) > MillMap.LIFTS
 
 
 ## Into the rotors of one of the reclaim bays. False if they are still.
 func grind(n: int, bay := "grinder") -> bool:
 	if items[n].where == "gone" or bay not in MillMap.BAYS or not working(bay): return false
-	items[n].where = "gone"; var got: Dictionary = MillMap.ITEMS[items[n].kind][3]
+	items[n].where = "gone"; var got := gets(n)
+	if items[n].kind == "Husk" and not flags.has("climber"): flags.climber = true; _say("learned", {"shape": "climber"})
 	for m: String in got: store[m] += got[m]
 	flags.ground = true; _say("ground", {"item": n, "got": got}); return true
 
@@ -193,8 +290,9 @@ func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (kind != 
 
 ## The machine that is waiting for this part, or "".
 func needed(kind: String) -> String:
-	for id: String in ["hall", "coolant", "drive", "hauler"]:
+	for id: String in ["hall", "coolant", "drive"]:
 		if lacks(id) == kind: return id
+	if kind == "PartArm" and not armed: return "you"
 	return ""
 
 
@@ -398,7 +496,8 @@ func step(dt: float) -> void:
 		if print_left <= 0.0: var n := add(printing, Vector3.ZERO); items[n].where = "tray_out"; items[n].fuel = 0.0 if printing == "Gyre" else 1.0; _say("printed", {"item": n}); printing = ""; flags.printed = true
 	var want: Array[float] = aims() if pumping() else ([0.0, 0.0] as Array[float])
 	for k in 2: needles[k] = lerpf(needles[k], want[k], 1.0 - exp(-dt * 1.4))
-	_turn_mill(dt)
+	_turn_mill(dt); _wind(dt)
+	for n: int in items: if items[n].has("steel") and items[n].where == "world": MillSteel.thaw(items[n].steel, dt)
 	if on.blast and live("blast") and open < 1.0:
 		open = minf(1.0, open + dt / 14.0 * pace("blast"))
 		if open >= 1.0: on.blast = false; flags.open = true; _say("opened")
@@ -410,6 +509,19 @@ func step(dt: float) -> void:
 func _trip(net: Dictionary) -> void:
 	if "burner" in net.members and on.burner: tripped = true; _say("trip", {"asked": net.demand, "had": net.supply})
 	elif "cell" in net.members: _cell_rest = 5.0; _say("trip", {"asked": net.demand, "had": net.supply, "cell": true})
+
+
+## The hoist winds in until its chain is home. Against something that will not come it groans, then lets go.
+const WINDS := 3.4
+func _wind(dt: float) -> void:
+	if not working("hoist"): _pulling = 0.0; return
+	if jammed:
+		if _pulling == 0.0: _say("groan", {"machine": "hoist"})
+		_pulling += dt
+		if _pulling > 4.0: on.hoist = false; _pulling = 0.0; _say("slipped", {"machine": "hoist"}); _solve()
+		return
+	_pulling = 0.0; raised = minf(WINDS, raised + dt * 0.28 * pace("hoist"))
+	if raised >= WINDS: on.hoist = false; _solve()
 
 
 func _turn_mill(dt: float) -> void:
@@ -438,34 +550,25 @@ const MILL_OUT := Vector3(-7.6, 0.8, 24.6)
 
 # --- what to do next --------------------------------------------------------------------------
 
+## What is wanted, and a nudge for whoever asks. Never where to go and what to press.
 func aim() -> Array[String]:
-	if not flags.has("balcony"): return ["Get some light", "A cable runs from the isotope cell. Its loose end belongs in the panel by the stair."]
+	if not flags.has("balcony"): return ["Get some light", "One thing up here is still warm. Something used to be joined to it."]
 	if gives("burner") == 0.0 and not flags.has("ground"):
-		if tripped: return ["Reset the burner", "More was asked of it than it could give. Turn something off first."]
-		if fuel_in(0) < 0 and fuel_in(1) < 0: return ["Wake the burner", "Clear the stair and go down. The burner takes hydride canisters. There is one up here."]
-		return ["Light the burner", "It has fuel. Throw its switch."]
-	if not flags.has("ground"):
-		if not live("grinder"): return ["Power the grinder", "Run a cable to it from the burner. Coils of cable are lying about."]
-		return ["Feed the grinder", "Start it, then put rubbish on its belt. What is too heavy to lift can be dragged on. It waits its turn."]
-	if not flags.has("hall"):
-		if lacks("hall") != "":
-			if owned("PartFuse") > 0: return ["Fit the hall fuse", "The hall lights panel is past the printer, by the wall."]
-			if not live("printer"): return ["Power the printer", "The hall lights need a fuse and it can make one. Cable it to the grinder, which passes power on."]
-			return ["Make a fuse", "The hall lights have lost theirs. Two copper and one resin, at the printer beyond the silos."]
-		return ["Light the hall", "Cable the hall lights panel and throw its switch."]
+		if tripped: return ["Wake the burner", "It was asked for more than it had."]
+		return ["Wake the burner", "It stands on the floor below, and has nothing to burn."]
+	if not flags.has("ground"): return ["Feed the ship", "Its mouths are in the wall. They want power, and then anything at all."]
+	if not flags.has("hall"): return ["Light the hall", "Something is missing from its panel. The ship can make what it has the stuff for."]
+	if not flags.has("hauler") and not flags.has("mill"): return ["Something is alive under the wreck", "Nothing may lie on it. How is your own affair." if shape == "climber" or not flags.has("climber") and items.values().all(func(i: Dictionary) -> bool: return i.kind != "Husk" or i.where == "gone") else "It was not the only one here. The other was built to climb, and the ship can learn a shape."]
 	if not flags.has("mill"):
-		if tripped: return ["Reset the burner", "It gives 12 kW from each canister. Fit a second, or turn something off."]
-		if on.drive: return ["Stand clear", "Mill 1 is coming up to speed." if phase() > 0 else "That is the wrong way."]
-		var f := faults(); var n := net_of("drive")
-		if f.is_empty() and n.asked + MillMap.MACHINES.drive.draws > n.supply * MillPower.STRETCH: return ["Start Mill 1", "The drive asks for 12 kW and there is too little to spare. Turn something off, or give the burner another canister."]
-		return ["Start Mill 1", "Everything is ready. Throw the switch on the drive." if f.is_empty() else f[0] + ("" if f.size() == 1 else "  %d faults left." % f.size())]
-	if not flags.has("open"):
-		if not clear("car2"): return ["Open the blast door", "The mill feeds the hall now. Cut the ore car away from the far door."]
-		if open > 0.0: return ["Open the blast door", "It has not moved in a hundred years. Give it time."]
-		return ["Open the blast door", "Cable its panel to bus post 3 and throw the switch."]
-	if not flags.has("commons"): return ["See who lived here", "Bus post 4 is live, inside the lock. The commons has a panel of its own."]
+		if tripped: return ["Start Mill 1", "The burner was asked for more than it had."]
+		if on.drive: return ["Start Mill 1", "It is coming round." if phase() > 0 else "That is the wrong way."]
+		var n := net_of("drive"); if faults().is_empty() and n.asked + MillMap.MACHINES.drive.draws > n.supply * MillPower.STRETCH: return ["Start Mill 1", "There is less than it asks for. Something else must sleep."]
+		return ["Start Mill 1", "Nothing ails it now." if faults().is_empty() else "Its drive has a screen, and the screen knows what ails it."]
+	if not flags.has("open"): return ["Open the far door", "It wants power, and nothing on its track." if open <= 0.0 else "It has not moved in a hundred years."]
+	if not flags.has("commons"): return ["See who lived here", "It is dark in there too."]
 	if not flags.has("shoot"): return ["Look around", "Something here is not as it was left."]
-	return ["The works are yours", "Mills 2 and 3 are for another day." + ("" if flags.has("hauler") else " There is a hauler asleep in the hall. It wants a droid cell.")]
+	if not flags.has("hauler"): return ["Something is alive under the wreck", "Nothing may lie on it."]
+	return ["The works are yours", "Mills 2 and 3 are for another day."]
 
 
 # --- saving -----------------------------------------------------------------------------------
@@ -474,9 +577,9 @@ static func _v(p: Vector3) -> Array: return [snappedf(p.x, 0.001), snappedf(p.y,
 
 
 func save() -> Dictionary:
-	var things := {}; for n: int in items: if items[n].where != "gone": var q: Quaternion = items[n].turn; things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": [q.x, q.y, q.z, q.w], "fuel": items[n].fuel}
+	var things := {}; for n: int in items: if items[n].where != "gone": var q: Quaternion = items[n].turn; things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": [q.x, q.y, q.z, q.w], "fuel": items[n].fuel}; if items[n].has("steel"): things[str(n)].steel = MillSteel.packed(items[n].steel)
 	var lines := {}; for c: int in cables: lines[str(c)] = {"kind": cables[c].kind, "length": cables[c].length, "phase": cables[c].phase, "ends": cables[c].ends.map(func(e: Dictionary) -> Array: return [e.machine, e.port, _v(e.at)])}
-	return {"v": VERSION, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys(), "tripped": tripped, "valves": valves, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "me": [_v(me.at), me.yaw, me.pitch], "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save()}
+	return {"v": VERSION, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys(), "tripped": tripped, "valves": valves, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": shape, "armed": armed, "raised": raised, "me": [_v(me.at), me.yaw, me.pitch], "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save()}
 
 
 static func _num(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)
@@ -503,10 +606,14 @@ func restore(d: Variant) -> bool:
 		if not str(key).is_valid_int() or not i is Dictionary or not MillMap.ITEMS.has(i.get("kind")) or not i.get("where") is String or not _place(i.get("at")) or not _num(i.get("fuel")): return false
 		var q: Variant = i.get("turn"); if not q is Array or q.size() != 4 or not q.all(_num): return false
 		var turn := Quaternion(q[0], q[1], q[2], q[3]); if turn.length() < 0.5: return false
+		var steel := {}
+		if i.kind == "Steel":
+			steel = MillSteel.unpacked(i.get("steel")); if steel.is_empty() or i.where != "world": return false
 		if i.where != "world":
 			if places.has(i.where) or not (i.where in ["tray0", "tray1", "tray2", "tray3", "tray_out"] or (i.where in ["burner0", "burner1"] and i.kind == "Canister") or (i.kind == "Gyre" and _socket(i.where) != "")): return false
 			places[i.where] = true
-		things[int(str(key))] = {"kind": i.kind, "where": i.where, "at": _at(i.at), "turn": turn if turn.is_normalized() else turn.normalized(), "fuel": clampf(i.fuel, 0.0, 1.0)}; most = maxi(most, int(str(key)))
+		things[int(str(key))] = {"kind": i.kind, "where": i.where, "at": _at(i.at), "turn": turn if turn.is_normalized() else turn.normalized(), "fuel": clampf(i.fuel, 0.0, 1.0)}; if not steel.is_empty(): things[int(str(key))].steel = steel
+		most = maxi(most, int(str(key)))
 	var lines := {}; var last := 0; var taken := {}
 	for key: Variant in d.cables:
 		var c: Variant = d.cables[key]
@@ -526,12 +633,14 @@ func restore(d: Variant) -> bool:
 	for w: String in MillMap.WRECKS: if not d.cuts.get(w) is Array or d.cuts[w].size() != MillMap.CAR.size() or not d.cuts[w].all(_num): return false
 	if d.valves.size() != 3 or not d.valves.all(_num) or d.me.size() != 3 or not _place(d.me[0]) or not _num(d.me[1]) or not _num(d.me[2]) or d.hauler.size() != 2 or not _place(d.hauler[0]) or not _num(d.hauler[1]): return false
 	for part: String in ["spin", "open", "print_left", "time"]: if not _num(d.get(part)): return false
+	if not MillMap.SHAPES.has(d.get("shape")) or not d.get("armed") is bool or not _num(d.get("raised")): return false
 	if not d.get("tripped") is bool or not (d.get("printing") is String and (d.printing == "" or MillMap.RECIPES.has(d.printing))): return false
 	if not MillPower.sound(d.get("power"), lines): return false
 	items = things; cables = lines; _next = most + 1; _next_cable = last + 1; _cell_rest = 0.0; power.restore(d.power)
 	for m: String in store: store[m] = clampi(int(d.store[m]), 0, 9999)
 	for id: String in MillMap.MACHINES: on[id] = d.on[id]
-	fitted = {}; for id: Variant in d.fitted: if id is String and (id == "hauler" or MillMap.MACHINES.has(id)): fitted[id] = true
+	fitted = {}; for id: Variant in d.fitted: if id is String and MillMap.MACHINES.has(id): fitted[id] = true
+	shape = d.shape; armed = d.armed; raised = clampf(d.raised, 0.0, WINDS); rest_saw()
 	flags = {}; for f: Variant in d.flags: if f is String and (f as String).length() < 24: flags[f] = true
 	for w: String in MillMap.WRECKS: cuts[w] = d.cuts[w].map(func(x: float) -> float: return clampf(x, 0.0, 99.0))
 	valves = [0, 0, 0]; for k in 3: valves[k] = clampi(int(d.valves[k]), 0, 4)

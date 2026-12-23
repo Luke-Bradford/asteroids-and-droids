@@ -20,6 +20,7 @@ const MACHINES := {
 	"post1": {"name": "Bus post 1", "piece": "Post", "at": Vector3(-5.4, 0, 43.0), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"post2": {"name": "Bus post 2", "piece": "Post", "at": Vector3(-11.6, 0, 66.0), "yaw": 90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"post3": {"name": "Bus post 3", "piece": "Post", "at": Vector3(-11.6, 0, 88.0), "yaw": 90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
+	"hoist": {"name": "Hoist", "piece": "Panel", "stand": true, "at": Vector3(-7.4, 0, 48.4), "yaw": -90.0, "draws": 6.0, "ports": PANEL_PORTS, "about": "Winds in a chain that hangs from the belt frame."},
 	"blast": {"name": "Blast door", "piece": "Panel", "stand": true, "at": Vector3(-10.4, 0, 94.0), "yaw": 180.0, "draws": 8.0, "ports": PANEL_PORTS, "about": "Opens the works to the rest of the ship."},
 	"post4": {"name": "Bus post 4", "piece": "Post", "at": Vector3(4.2, 0, 105.6), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"commons": {"name": "Commons lights", "piece": "Panel", "stand": true, "at": Vector3(4.4, 0, 112.4), "yaw": 180.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Lights the crew's garden."},
@@ -68,7 +69,10 @@ const ITEMS := {
 	"PartFuse": ["Hall fuse", 1.0, true, {"copper": 1}, "For the hall lights"],
 	"Wheel": ["Valve wheel", 2.0, true, {"metal": 1}, "For the coolant rack"],
 	"PartRelay": ["Phase relay", 1.5, true, {"chips": 1}, "For a mill drive"],
-	"PartCell": ["Droid cell", 5.0, true, {"chips": 1, "copper": 1}, "Wakes a sleeping droid"],
+	"Husk": ["Dead climber", 21.0, false, {"metal": 2, "copper": 1, "chips": 2}, "Another make of droid"],
+	"PartArm": ["Cutter arm", 6.0, true, {"metal": 1, "chips": 1}, "Yours, or as good as"],
+	# Its weight and what it is worth go by how much of it there is: see MillSteel.
+	"Steel": ["Steel", 0.0, false, {}, "Holds something up, or could"],
 }
 ## Too heavy to lift: these are dragged to a belt, or cut open where they stand for what is inside. A list
 ## within the list is a choice, different from one to the next.
@@ -80,6 +84,8 @@ const INTO := {
 	"Table": ["JunkPanel", "JunkPipe"],
 }
 const LIFTS := 70.0
+## What each body can lift, and whether it can drag what it cannot.
+const SHAPES := {"walker": {"name": "Walker", "lifts": LIFTS, "drags": true, "weighs": 140.0, "about": "Lifts, drags and braces. Keeps to the floor."}, "climber": {"name": "Climber", "lifts": 22.0, "drags": false, "weighs": 38.0, "about": "Goes up walls and along the undersides of things. Lifts little."}}
 const MATERIALS: Array[String] = ["metal", "copper", "chips", "resin"]
 ## What the printer makes: cost, and seconds.
 const RECIPES := {
@@ -87,7 +93,7 @@ const RECIPES := {
 	"Wheel": [{"metal": 2}, 5.0],
 	"PartRelay": [{"chips": 2, "copper": 1}, 7.0],
 	"CableCoil": [{"copper": 2, "resin": 2}, 6.0],
-	"PartCell": [{"chips": 2, "copper": 2}, 8.0],
+	"PartArm": [{"metal": 2, "chips": 1}, 8.0],
 	"Canister": [{"metal": 4}, 8.0],
 	"Gyre": [{"metal": 3, "copper": 3, "chips": 1}, 12.0],
 }
@@ -120,6 +126,32 @@ const WRECKS := {
 }
 ## Each car's pieces: model, place, weight on the cutter in seconds.
 const CAR: Array = [["SkipLeft", Vector3.ZERO, 1.6], ["SkipRight", Vector3.ZERO, 1.6], ["SkipAxle", Vector3(-0.8, 0, 0), 1.2], ["SkipAxle", Vector3(0.8, 0, 0), 1.2], ["SkipFrame", Vector3.ZERO, 1.6]]
+
+
+## H-4, and what came down on it: the old crane, its trolley beam, the pipe and the power lead it tore
+## out on the way, and the hoist chain that never let go.
+const H4_AT := Vector3(-11.4, 0, 54.0)
+const H4_YAW := 0.0
+## Where the hoist winds its chain in.
+const WINCH := Vector3(-8.2, 13.3, 50.9)
+const HUSK_AT := Vector3(-14.0, 0.2, 51.6)
+
+
+static func wreck() -> Dictionary:
+	var top := Vector3(-17.0, 7.1, 55.4); var foot := Vector3(-10.05, 0.32, 54.5)
+	var on := func(x: float) -> Vector3: return top.lerp(foot, (x - top.x) / (foot.x - top.x))
+	var tore: Vector3 = on.call(-15.7)
+	var front := Vector3(-12.5, 2.45, 50.4); var back := Vector3(-11.0, 1.98, 57.6); var lies := front.lerp(back, 0.64); var prop := Vector3(-14.9, 0.03, 56.4); var stay := Vector3(-10.5, 0.03, 58.3); var drape := Vector3(-14.6, 5.0, 53.2); var over: Vector3 = on.call(-13.0) + Vector3(0, 0.34, 0)
+	var parts := [MillSteel.between("girder", top, foot), MillSteel.between("beam", front, back), MillSteel.between("tube", prop, on.call(-14.9)), MillSteel.between("tube", stay, back - Vector3(0, 0.06, 0.2)),
+		MillSteel.between("pipe", Vector3(-16.55, 6.75, 48.4), tore + Vector3(0.1, 0.1, -0.2), true), MillSteel.between("pipe", tore + Vector3(0.1, 0.1, 0.1), Vector3(-16.6, 6.7, 61.4), true), MillSteel.between("tube", Vector3(-16.6, 6.7, 48.7), Vector3(-16.95, 7.72, 48.7)), MillSteel.between("tube", Vector3(-16.6, 6.7, 61.1), Vector3(-16.95, 7.72, 61.1)),
+		MillSteel.between("chain", front + Vector3(0, 0.1, 0.15), WINCH), MillSteel.between("lead", Vector3(-16.9, 7.7, 51.2), drape, true), MillSteel.between("lead", drape, over, true), MillSteel.between("lead", over, front.lerp(back, 0.42) + Vector3(0, 0.15, 0), true)]
+	var joins := [[0, 1, lies], [0, 2, on.call(-14.9)], [1, 3, back], [0, 4, tore], [0, 5, tore], [4, 6, Vector3(-16.6, 6.7, 48.7)], [5, 7, Vector3(-16.6, 6.7, 61.1)], [1, 8, front], [9, 10, drape], [0, 10, over], [10, 11, over], [1, 11, front.lerp(back, 0.42)]]
+	var pins: Array = MillSteel.weld(top, Vector3.UP) + MillSteel.weld(foot - Vector3(0, 0.3, 0), Vector3.UP) + MillSteel.weld(prop, Vector3.UP) + MillSteel.weld(stay, Vector3.UP) + MillSteel.weld(Vector3(-16.95, 7.72, 48.7), Vector3.UP) + MillSteel.weld(Vector3(-16.95, 7.72, 61.1), Vector3.UP)
+	pins.append({"at": WINCH, "holds": 16000.0, "to": "winch"}); pins.append({"at": Vector3(-16.9, 7.7, 51.2), "holds": 900.0, "to": "hull"}); return MillSteel.whole(parts, joins, pins)
+
+
+## Lengths lying about that nobody has a use for yet: shape, metres, place, yaw.
+const LENGTHS: Array = [["beam", 2.6, Vector3(-14.8, 0.2, 60.6), 20.0], ["tube", 3.2, Vector3(-13.6, 0.1, 47.0), -35.0], ["beam", 1.8, Vector3(-8.6, 0.2, 59.4), 70.0], ["tube", 2.2, Vector3(-15.6, 0.1, 57.6), 80.0]]
 
 
 static func basis_of(id: String) -> Basis: return Basis(Vector3.UP, deg_to_rad(MACHINES[id].yaw))
