@@ -32,7 +32,7 @@ var _run := 0.0
 func build(hall: MillHall, name_: String) -> MeshInstance3D:
 	id = name_; position = MillMap.MACHINES[id].at; var shell := hall.put("Shredder", position); hall.put("ReclaimBelt", position); _slats = hall.put("BeltTop", position, 0, true)
 	for k in 6: var f := hall.put("Flap", position + Vector3((k - 2.5) * 0.48, 2.45, CURTAIN), 0, true); _flaps.append(f)
-	for k in 2: _rotors.append(hall.put("Rotor", position + Vector3(0, 1.05, 0.05 + k * 0.95), 0, true)); _rotors[-1].rotation.x = k * 0.5
+	for k in 2: _rotors.append(hall.put("Rotor", position + Vector3(0, 1.05, 0.05 + k * 0.95), 180.0 * k, true)); _rotors[-1].rotation.x = k * 0.5
 	if id == "grinder": hall.put("Silos", MillMap.SILOS); hall.put("FeedPipe", position)
 	else: hall.put("WallPipe", position)
 	_solid(); return shell
@@ -79,7 +79,7 @@ func step(things: Dictionary, sim: MillSim, dt: float) -> void:
 ## What moves on it, each drawn frame.
 func show_as(sim: MillSim, things: Dictionary, dt: float) -> void:
 	_slats.position.z = position.z + _run
-	if sim.working(id): for k in 2: _rotors[k].rotation.x += dt * (1.7 if k == 0 else -1.7) * sim.pace(id) * (0.55 if eating >= 0 else 1.0)
+	if sim.working(id): for k in 2: _rotors[k].rotation.x += dt * 1.7 * sim.pace(id) * (0.55 if eating >= 0 else 1.0)
 	for k in _flaps.size():
 		var push := 0.0; var x := (k - 2.5) * 0.48
 		for n: int in waiting + ([eating] if eating >= 0 else []):

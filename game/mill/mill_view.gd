@@ -145,7 +145,7 @@ static func burst(col: Color, energy: float, amount: int, life: float, speed: fl
 
 func _emitters() -> void:
 	for b in bays: var p := burst(Color(1.0, 0.62, 0.22), 6.0, 70, 0.5, 3.0, 9.0, 0.007); p.position = b.position + Vector3(0, 1.3, 0.1); add_child(p); sparks.append(p)
-	for k in 4: fills.append(hall.put("SiloFill", MillMap.SILOS + Vector3(0.52, 0.9, -1.65 + k * 1.1), 0, true))
+	for k in 4: fills.append(hall.put("SiloFill", MillMap.SILOS + Vector3(0.52, 0.9, -1.65 + k * 1.1), 90, true))
 	var m := ParticleProcessMaterial.new(); m.direction = Vector3(-0.35, 0.8, -0.5); m.spread = 11; m.initial_velocity_min = 2.0; m.initial_velocity_max = 3.6; m.gravity = Vector3(0, -1.2, 0); m.damping_min = 0.8; m.damping_max = 1.6; m.scale_min = 0.5; m.scale_max = 1.2; var grow := Curve.new(); grow.add_point(Vector2(0, 0.10)); grow.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = grow; m.scale_curve = ct
 	var fade := Gradient.new(); fade.colors = PackedColorArray([Color(1, 1, 1, 0.42), Color(1, 1, 1, 0.14), Color(1, 1, 1, 0)]); fade.offsets = PackedFloat32Array([0, 0.4, 1]); var ft := GradientTexture1D.new(); ft.gradient = fade; m.color_ramp = ft
 	spray.process_material = m; spray.amount = 70; spray.lifetime = 1.6; spray.emitting = false; spray.position = MillMap.place("coolant", Vector3(1.16, 1.71, 0.07)); spray.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

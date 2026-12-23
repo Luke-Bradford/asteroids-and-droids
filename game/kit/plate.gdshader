@@ -22,27 +22,44 @@ varying vec3 pos; varying vec3 nrm; varying vec3 made; varying float mirrored;
 void vertex() {
 	pos = in_world ? (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz : VERTEX;
 	nrm = in_world ? normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz) : NORMAL;
-	mirrored = sign(determinant(mat3(MODEL_MATRIX))); made = COLOR.rgb; made.b = fract(made.b + sin(dot(MODEL_MATRIX[3].xyz, vec3(12.99, 78.23, 37.72))) * 43.7);
+	mirrored = sign(determinant(mat3(MODEL_MATRIX))); made = COLOR.rgb;
+	// Two copies of one piece are not cut from the same place. What moves must not shimmer as it goes.
+	if (in_world) made.b = fract(made.b + sin(dot(MODEL_MATRIX[3].xyz, vec3(12.99, 78.23, 37.72))) * 43.7);
 }
-vec3 tri_d(vec3 p, vec3 w) { return texture(diff, p.zy).rgb * w.x + texture(diff, p.xz).rgb * w.y + texture(diff, p.xy).rgb * w.z; }
-vec3 tri_a(vec3 p, vec3 w) { return texture(arm, p.zy).rgb * w.x + texture(arm, p.xz).rgb * w.y + texture(arm, p.xy).rgb * w.z; }
-vec3 tri_r(vec3 p, vec3 w) { return texture(rusted, p.zy).rgb * w.x + texture(rusted, p.xz).rgb * w.y + texture(rusted, p.xy).rgb * w.z; }
-vec3 tri_g(vec3 p, vec3 w) { return texture(grime, p.zy).rgb * w.x + texture(grime, p.xz).rgb * w.y + texture(grime, p.xy).rgb * w.z; }
+vec2 shift(float k) { return fract(sin(vec2(k * 127.1 + 3.7, k * 311.7 + 9.2)) * 43758.5453); }
+struct Skin { vec3 scan; vec3 a; vec3 rs; vec2 b; float broad; float fine; float grit; };
+// The surface seen square on from one side. A picture laid edge to edge shows where it repeats, so
+// two copies are laid at random shifts and a slow noise wanders between them; and every separate
+// part is cut from its own place, one way up or the other.
+Skin plane(vec2 at, vec2 dx, vec2 dy, float part) {
+	Skin k; float turn = part > 0.5 ? -1.0 : 1.0; vec2 own = shift(floor(part * 211.0) + 1.0);
+	float slow = textureGrad(grime, at * 0.031 + 0.37, dx * 0.031, dy * 0.031).r; float n = slow * 9.0 + part * 5.0; float f = fract(n);
+	vec2 g = turn / metres * vec2(1.0); vec2 u = at * g + own; vec2 ux = dx * g; vec2 uy = dy * g; vec2 one = u + shift(floor(n)); vec2 two = u + shift(floor(n) + 1.0);
+	vec3 da = textureGrad(diff, one, ux, uy).rgb; vec3 db = textureGrad(diff, two, ux, uy).rgb; float mixed = smoothstep(0.25, 0.75, f - 0.25 * dot(da - db, vec3(1.0)));
+	k.scan = mix(da, db, mixed); bool second = mixed > 0.5; vec2 best = second ? two : one;
+	k.a = mixed < 0.02 || mixed > 0.98 ? textureGrad(arm, best, ux, uy).rgb : mix(textureGrad(arm, one, ux, uy).rgb, textureGrad(arm, two, ux, uy).rgb, mixed);
+	k.b = (mixed < 0.02 || mixed > 0.98 ? textureGrad(nor, best, ux, uy).xy : mix(textureGrad(nor, one, ux, uy).xy, textureGrad(nor, two, ux, uy).xy, mixed)) * 2.0 - 1.0; k.b *= turn;
+	k.rs = chips > -0.5 ? textureGrad(rusted, at * 0.85 + own * 3.0, dx * 0.85, dy * 0.85).rgb : vec3(0.0);
+	k.broad = clamp((mix(textureGrad(grime, at * 0.07, dx * 0.07, dy * 0.07).r, slow, 0.4) - 0.5) * 1.35 + 0.5, 0.0, 1.0);
+	vec2 v = at * mat2(vec2(0.921, 0.389), vec2(-0.389, 0.921)); vec2 vx = dx * mat2(vec2(0.921, 0.389), vec2(-0.389, 0.921)); vec2 vy = dy * mat2(vec2(0.921, 0.389), vec2(-0.389, 0.921));
+	k.fine = textureGrad(grime, v * 1.07 + own, vx * 1.07, vy * 1.07).r; k.grit = textureGrad(grime, at * 4.3 + own.yx, dx * 4.3, dy * 4.3).r; return k;
+}
 void fragment() {
-	vec3 n = normalize(nrm) * (FRONT_FACING ? mirrored : -mirrored); vec3 w = pow(abs(n), vec3(8.0)); w /= w.x + w.y + w.z; vec3 p = pos / metres;
+	vec3 n = normalize(nrm) * (FRONT_FACING ? mirrored : -mirrored); vec3 w = pow(abs(n), vec3(8.0)); w /= w.x + w.y + w.z; vec3 ddx = dFdx(pos); vec3 ddy = dFdy(pos);
 	float open = made.r; float shut = 1.0 - open; float rim = made.g;
-	vec3 scan = tri_d(p, w); float lum = dot(scan, vec3(0.33)); vec3 a = tri_a(p, w);
-	vec2 bx = texture(nor, p.zy).xy * 2.0 - 1.0; vec2 by = texture(nor, p.xz).xy * 2.0 - 1.0; vec2 bz = texture(nor, p.xy).xy * 2.0 - 1.0;
-	vec3 bent = normalize(n + (vec3(0.0, bx.y, bx.x) * w.x + vec3(by.x, 0.0, by.y) * w.y + vec3(bz.x, bz.y, 0.0) * w.z) * bump);
-	float broad = tri_g(pos * 0.07, w).r; float fine = tri_g(pos * 1.3 + 1.7, w).r;
-	vec3 rs = tri_r(pos * 0.85 + made.b * 7.0, w); float speck = clamp((rs.r - rs.b) * 1.9, 0.0, 1.0);
+	// Most of a ship is flat and faces one way: only a turn from one face to the next is looked at twice.
+	w = max(w - 0.06, 0.0); w /= w.x + w.y + w.z;
+	vec3 scan = vec3(0.0); vec3 a = vec3(0.0); vec3 rs = vec3(0.0); vec3 bend = vec3(0.0); float broad = 0.0; float fine = 0.0; float grit = 0.0;
+	if (w.x > 0.0) { Skin k = plane(pos.zy, ddx.zy, ddy.zy, made.b); scan += k.scan * w.x; a += k.a * w.x; rs += k.rs * w.x; bend += vec3(0.0, k.b.y, k.b.x) * w.x; broad += k.broad * w.x; fine += k.fine * w.x; grit += k.grit * w.x; }
+	if (w.y > 0.0) { Skin k = plane(pos.xz, ddx.xz, ddy.xz, made.b); scan += k.scan * w.y; a += k.a * w.y; rs += k.rs * w.y; bend += vec3(k.b.x, 0.0, k.b.y) * w.y; broad += k.broad * w.y; fine += k.fine * w.y; grit += k.grit * w.y; }
+	if (w.z > 0.0) { Skin k = plane(pos.xy, ddx.xy, ddy.xy, made.b); scan += k.scan * w.z; a += k.a * w.z; rs += k.rs * w.z; bend += vec3(k.b.x, k.b.y, 0.0) * w.z; broad += k.broad * w.z; fine += k.fine * w.z; grit += k.grit * w.z; }
+	vec3 bent = normalize(n + bend * bump); float lum = dot(scan, vec3(0.33)); float speck = clamp((rs.r - rs.b) * 1.9, 0.0, 1.0);
 	float upright = 1.0 - smoothstep(0.3, 0.75, abs(n.y)); float ledge = smoothstep(0.6, 0.95, n.y);
 	float painted = step(-0.5, chips);
 	// Paint: one colour, barely uneven, with the scan's own scuffs in how it shines.
 	vec3 col = paint * mix(0.93, 1.06, made.b) * mix(0.90, 1.10, smoothstep(0.05, 0.55, lum)) * mix(0.95, 1.04, broad);
 	float r = (1.0 - gloss) * mix(0.72, 1.30, a.g) + (fine - 0.5) * 0.12; float m = metal;
 	// Rubbed to bright steel along edges, more where the scan is scuffed.
-	float grit = tri_g(pos * 4.3 + 3.1, w).r;
 	float rub = smoothstep(0.66, 0.94, rim * (0.62 + worn * 0.3 + chips * 0.35) + (grit - 0.5) * 0.7 + (lum - 0.25) * 0.35) * painted * open * (1.0 - metal * 0.8);
 	// Rust starts at edges and in corners that hold water, and only then on the flat.
 	float hold = max(0.0, shut - 0.25) * 0.55 + rim * 0.20; float rot = smoothstep(0.0, 0.22, speck - (1.02 - chips * 0.55 - hold - (broad - 0.5) * 0.7)) * painted;

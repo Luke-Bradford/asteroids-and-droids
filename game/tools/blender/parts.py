@@ -9,6 +9,8 @@ import math
 import sys
 from pathlib import Path
 
+import bmesh
+
 sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector  # noqa: E402
 
@@ -441,3 +443,147 @@ def studs(p, mat, where, sections, spots, r=0.006):
             out = -out
         w = where @ aim((a.x, a.y, z), Vector((a.x, a.y, z)) + out)
         stud(p, w @ at(0, -0.5, 0, 0, -FACE), r, mat)
+
+
+# --- heavy plant -----------------------------------------------------------------------------
+
+def round_off(points, r=0.05, n=5):
+    """A closed outline with its corners rounded. A point may carry its own radius: (x, y, r)."""
+    v = [(Vector((q[0], q[1])), q[2] if len(q) > 2 else r) for q in points]
+    out = []
+    for k, (b, own) in enumerate(v):
+        a, c = v[k - 1][0], v[(k + 1) % len(v)][0]
+        d = min(own, (a - b).length * 0.48, (c - b).length * 0.48)
+        if d < 1e-4:
+            out.append(tuple(b))
+            continue
+        s, e = b + (a - b).normalized() * d, b + (c - b).normalized() * d
+        out += [tuple(s.lerp(b, t / n).lerp(b.lerp(e, t / n), t / n)) for t in range(n + 1)]
+    return out
+
+
+def shift(outline, x, y):
+    """An outline moved over by x and y."""
+    return [(a + x, b + y) for a, b in outline]
+
+
+def pierced(p, mat, where, outline, holes, depth, soft=0.018, edge="edge"):
+    """A plate in x and y, `depth` thick along z, with openings of any outline cut right through it."""
+    tmp, loops, front, back, made = bmesh.new(), [], {}, {}, []
+    for line in (outline, *holes):
+        vs = [tmp.verts.new((x, y, 0)) for x, y in line]
+        loops += [tmp.edges.new((vs[i], vs[(i + 1) % len(vs)])) for i in range(len(vs))]
+    bmesh.ops.triangle_fill(tmp, use_beauty=True, use_dissolve=False, edges=loops, normal=(0, 0, 1))
+    half = Vector((0, 0, depth / 2))
+    for v in tmp.verts:
+        front[v], back[v] = p.bm.verts.new(where @ (v.co + half)), p.bm.verts.new(where @ (v.co - half))
+    for f in tmp.faces:
+        made.append(p.bm.faces.new([front[v] for v in f.verts]))
+        made.append(p.bm.faces.new([back[v] for v in reversed(f.verts)]))
+    for e in loops:
+        a, b = e.verts
+        made.append(p.bm.faces.new([front[a], back[a], back[b], front[b]]))
+    tmp.free()
+    bmesh.ops.recalc_face_normals(p.bm, faces=made)
+    p._finish(made, mat, min(soft, depth * 0.45), edge, sharp=40.0)
+
+
+def hazard(p, where, w, h, step=0.22, lift=0.003):
+    """A warning edge facing +z: yellow with black bars leaning over it, w by h."""
+    shell(p, "line", where @ at(0, 0, lift / 2), (w, h, lift), min(0.012, h * 0.2), 0)
+    x = -w / 2 - h
+    while x < w / 2:
+        bar = [(x, -h / 2), (x + step / 2, -h / 2), (x + step / 2 + h, h / 2), (x + h, h / 2)]
+        for side in (-1, 1):  # cut the bar off where the band ends
+            kept = []
+            for a, b in zip(bar, bar[1:] + bar[:1]):
+                ia, ib = a[0] * side <= w / 2, b[0] * side <= w / 2
+                if ia:
+                    kept.append(a)
+                if ia != ib:
+                    t = (side * w / 2 - a[0]) / (b[0] - a[0])
+                    kept.append((side * w / 2, a[1] + (b[1] - a[1]) * t))
+            bar = kept
+            if len(bar) < 3:
+                break
+        if len(bar) >= 3:
+            p.slab("shell_dark", where @ at(0, 0, lift + 0.001), bar, 0.003, 0)
+        x += step
+
+
+def anchor(p, where, wide=0.24, out=0.17, high=0.20, mat="frame"):
+    """A foot that bolts a machine down: a thick shoe standing out along +z, two webs and two big nuts."""
+    p.box("steel", where @ at(0, 0.014, out / 2), (wide, 0.028, out), 0.008)
+    for s in (-1, 1):
+        p.slab(mat, where @ at(s * (wide / 2 - 0.03), 0.026, 0, -90), round_off([(0, 0), (out * 0.86, 0, 0.02), (out * 0.80, high * 0.18, 0.03), (0.035, high, 0.03), (0, high, 0.01)], 0.02, 2), 0.032, 0.007)
+    w = where @ at(0, 0.028, out * 0.52)
+    p.lathe("steel", w, [(0, 0), (0.044, 0), (0.044, 0.008), (0, 0.008)], 11)
+    p.lathe("steel", w, [(0.030, 0.006), (0.030, 0.034), (0.024, 0.040), (0.015, 0.040), (0.015, 0.062), (0, 0.064)], 6)
+
+
+def lifting_eye(p, where, r=0.085, thick=0.024, mat="steel"):
+    """A ring to lift a machine by, standing up along y on a stout collar. The hole looks along z."""
+    p.lathe(mat, where, [(0, 0), (r * 0.95, 0), (r * 0.95, r * 0.22), (r * 0.62, r * 0.42), (r * 0.45, r * 0.75), (0, r * 0.75)], 16, 0.003)
+    p.lathe(mat, where @ at(0, r * 1.55, 0, 0, FACE), [(r + thick * math.cos(k * math.tau / 9), thick * math.sin(k * math.tau / 9)) for k in range(10)], 20)
+
+
+def girder(p, mat, a, b, w, h, r=0.04, soft=0.008):
+    """A box beam from a to b, w by h, its long edges rounded right over so that it never looks sawn from a plank."""
+    p.slab(mat, aim(a, b) @ at(0, 0, 0, 0, -90), rounded(w, h, r, 4), (Vector(b) - Vector(a)).length, soft)
+
+
+def wear_rims(p, width=0.012, least=0.004):
+    """Call last, before done(): gives every flat face a narrow border of its own, so that paint rubs off
+    along its edges and stays on the middle of it. Without this a narrow part is worn all over.
+    least is the smallest face, in square metres, worth the trouble."""
+    p.bm.normal_update()
+    bare = {k for k, m in enumerate(p.mats) if m in ("shadow", "glass", "screen", "window", "strip", "beam", "rubber", "cable", "plinth", "edge")}
+    seen = set()
+    for first in list(p.bm.faces):
+        if first in seen or first.material_index in bare:
+            continue
+        group, todo, round_side = [], [first], False
+        seen.add(first)
+        while todo:  # everything that lies in one plane with it
+            f = todo.pop()
+            group.append(f)
+            for e in f.edges:
+                for o in e.link_faces:
+                    if o is f:
+                        continue
+                    turn = f.normal.angle(o.normal, 0)
+                    if turn < 0.01:
+                        if o not in seen and o.material_index == f.material_index:
+                            seen.add(o)
+                            todo.append(o)
+                    elif turn < 0.30 and o.calc_area() > 0.6 * f.calc_area():
+                        round_side = True  # one flat of a drum, not a flat
+        area = sum(f.calc_area() for f in group)
+        if round_side or area < least:
+            continue
+        rim = sum(e.calc_length() for f in group for e in f.edges if sum(o in group for o in e.link_faces) == 1) if len(group) < 200 else 1.0
+        if area / max(rim, 1e-6) > width * 1.3:
+            bmesh.ops.inset_region(p.bm, faces=group, use_boundary=False, use_even_offset=True, thickness=width, depth=0.0)
+
+
+def flanged(p, face, back, r, mat="steel", n=8):
+    """The end of a pipe that bolts to the next one: a thick flange whose flat face is at `face`, the pipe running off toward `back`."""
+    face, back = Vector(face), Vector(back)
+    w = aim(face, face + (back - face).normalized() * 0.02) @ at(0, -0.01, 0)
+    big, t = r * 1.36 + 0.012, max(0.024, r * 0.24)
+    p.lathe(mat, w, [(r * 0.98, 0.002), (big, 0.002), (big, t), (r * 1.10, t), (r * 1.06, t * 2.2), (r * 0.98, t * 2.4)], 28, 0.005)
+    for k in range(n):
+        p.lathe(mat, w @ at(0, 0, 0, (k + 0.5) * 360 / n) @ at((r + big) / 2 + 0.006, 0, 0), [(0.014, t), (0.014, t + 0.014), (0.008, t + 0.016), (0.008, t + 0.028), (0, t + 0.028)], 6)
+
+
+def coupling(p, a, to, r, mat="steel", n=8):
+    """A bolted pipe joint at `a`, looking toward `to`: two thick flanges with a dark gasket between them."""
+    a, to = Vector(a), Vector(to)
+    w = aim(a, a + (to - a).normalized() * 0.02) @ at(0, -0.01, 0)
+    big, t = r * 1.36 + 0.012, max(0.022, r * 0.22)
+    for s in (-1, 1):
+        lo, hi = sorted((s * 0.005, s * (0.005 + t)))
+        p.lathe(mat, w, [(r * 0.98, lo), (big, lo), (big, hi), (r * 0.98, hi)], 28, 0.005)
+    p.lathe("shadow", w, [(r, -0.006), (big * 0.96, -0.006), (big * 0.96, 0.006), (r, 0.006)], 24)
+    for k in range(n):
+        p.lathe(mat, w @ at(0, 0, 0, (k + 0.5) * 360 / n) @ at((r + big) / 2 + 0.004, 0, 0), [(0, -0.020 - t), (0.013, -0.020 - t), (0.013, 0.020 + t), (0, 0.020 + t)], 6)

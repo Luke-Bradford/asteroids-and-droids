@@ -59,9 +59,9 @@ func _machines() -> void:
 	group = "cabin"; put("Cabin", Vector3(18.4, LEVEL, 38), -90)
 	# Work light over each reclaim bay: one on the belt, one on the controls, one in the works.
 	for id: String in MillMap.BAYS:
-		var at: Vector3 = MillMap.MACHINES[id].at; group = "m_" + id; put("Flood", at + Vector3(2.0, 3.6, -2.0), 180)
-		if powered: _small(at + Vector3(1.2, 3.4, -4.6), Color(1.0, 0.88, 0.72), 5.0, 8.0); _small(at + Vector3(3.2, 2.6, 1.4), Color(1.0, 0.88, 0.72), 3.0, 6.0); _small(at + Vector3(0, 2.2, 0.2), Color(1.0, 0.62, 0.30), 2.5, 3.0)
-	group = ""; _painted("RECLAIM", Vector3(-18.9, 6.4, 24.0), 90, 1.1); _painted("RECLAIM", Vector3(-18.9, 6.4, 77.0), 90, 1.1)
+		var at: Vector3 = MillMap.MACHINES[id].at; group = "m_" + id; _painted("RECLAIM", at + Vector3(0.03, 2.99, -2.322), 180, 0.16)
+		if powered: _small(at + Vector3(1.2, 3.4, -4.6), Color(1.0, 0.88, 0.72), 5.0, 8.0); _small(at + Vector3(3.2, 2.6, 1.4), Color(1.0, 0.88, 0.72), 3.0, 6.0); _small(at + Vector3(0.9, 2.3, -0.3), Color(1.0, 0.62, 0.30), 1.6, 2.6); _small(at + Vector3(-0.9, 2.3, 0.2), Color(1.0, 0.62, 0.30), 1.6, 2.6)
+	group = ""
 	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(19.6, 0, 20), -90], [Vector3(-19.6, 0, 40.4), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.
 	for z in MILLS:
