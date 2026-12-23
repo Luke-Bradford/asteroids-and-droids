@@ -40,26 +40,8 @@ func _initialize() -> void:
 	var e := g.sim.droids[2]; e.job = {}; e.path = PackedVector2Array(); e.order = "hold"; e.at = Vector2(5.4, 20.0); e.facing = PI * 0.35
 	await walk("10-droids", Vector2(2.6, 18.9), -PI * 0.55)
 	g.sim.scan(); for k in 200: g.sim.step(0.05)
-	g.sim.set_course(0); for k in 900: g.sim.step(0.05)
-	g.sim.target = 0; g.sit()
+	g.sit()
 	await shot("11-chair", 60)
-	for k in 5: g.focus(k); await shot("%d-%s" % [12 + k, Main.STATION_NAMES[k].to_lower().replace(" ", "-")], 40)
-	g.focus(2); await wait(5)
-	var rock := g.sim.rocks[0]; var aim := Vector3(0, 0, -1)
-	for s: Dictionary in rock.seams:
-		var p: Vector3 = g.sim.rock_offset(rock) + g.sim.rock_basis(rock) * RockShape.variant(rock.shape).surface(s.dir) * rock.radius
-		var h := g.sim.trace(Vector3(0, 0, -14), (p - Vector3(0, 0, -14)).normalized())
-		if not h.is_empty() and g.sim.seam_at(rock, h.local) >= 0: aim = p - Vector3(0, 0, -14); break
-	g.stations[2].set_script(g.stations[2].get_script())
-	g.set_meta("aim", aim)
-	for k in 90: g.sim.fire(aim, true); g.sim.step(0.05); g.sim.heat = 0.4; g.space.follow(g.sim, 0.05)
-	g.station = -1; g.set_process(false)
-	for k in 50:
-		g.sim.fire(aim, true); g.sim.heat = 0.4; g.sim.step(0.03); g._show(0.03); await process_frame
-	await snap("17-firing")
-	g.set_process(true)
-	g.sim.rocks[-1].known = 2; g.sim.pos = g.sim.rocks[-1].pos + Vector2(20, 118); g.sim.heading = 0.0; g.sim.fire(aim, false)
-	await shot("18-other-ship", 60)
 	g.stand(); g.me().at = Vector2(-2.6, 16.0); g.me().facing = 0.9; g._place_player(); g._seen = g.sim.sight(); g.open_link(); g.focus(0)
 	await shot("19-link", 40)
 	print("fps ", Performance.get_monitor(Performance.TIME_FPS), " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " prims ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))

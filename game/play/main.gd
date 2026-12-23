@@ -53,6 +53,8 @@ var _eye_view := SubViewport.new()
 var _eye_cam := Camera3D.new()
 var _panes: Array[ShaderMaterial] = []
 var _tune := AutoTune.new()
+var _shake := 0.0
+var _tick := 0.0
 var _card_time := 0.0
 ## Set by tests and the still-picture tool, so nothing touches the real save or window.
 var sandbox := OS.has_environment("AAD_SANDBOX")
@@ -66,23 +68,23 @@ func _ready() -> void:
 	add_child(ship); ship.build(contents)
 	for p in ship.find_children("Pane*", "MeshInstance3D", true, false): _panes.append((p as MeshInstance3D).material_override as ShaderMaterial)
 	_load_or_new()
-	add_child(space); space.setup(sim, ship.turrets)
+	add_child(space); space.setup(sim.field, ship.turrets)
 	for v: Array in [[_sight_view, _sight_cam, Vector2i(960, 470)], [_eye_view, _eye_cam, Vector2i(380, 238)]]:
 		var view: SubViewport = v[0]; var cam: Camera3D = v[1]
 		view.size = v[2]; view.render_target_update_mode = SubViewport.UPDATE_DISABLED; view.world_3d = get_viewport().world_3d; view.own_world_3d = false
 		add_child(view); view.add_child(cam)
 		var e := space.env.duplicate() as Environment
 		e.ssao_enabled = false; e.ssil_enabled = false; e.ssr_enabled = false; e.volumetric_fog_enabled = false; e.tonemap_exposure = 1.1
-		cam.environment = e; cam.far = 4000.0; cam.near = 0.05; cam.current = true
+		cam.environment = e; cam.far = 4000.0; cam.near = 0.05; cam.current = true; cam.cull_mask = 0xFFFFF & ~SpaceView.HEAT_LAYER
 	_sight_cam.position = Vector3(0, 0.9, -13.4); _eye_cam.fov = 88.0
 	(stations[2] as Object).set("camera", _sight_cam); (stations[2] as Object).set("sight", _sight_view.get_texture())
 	(stations[0] as Object).set("feed", _eye_view.get_texture()); (stations[0] as Object).set("take_over", take_over); (stations[1] as Object).set("hail", hail)
 	for s in stations: s.clicked = func() -> void: sounds.play("click", 0.6)
 	var shape := CollisionShape3D.new(); var capsule := CapsuleShape3D.new(); capsule.radius = 0.27; capsule.height = 1.5; shape.shape = capsule; shape.position.y = 0.77
 	body.add_child(shape); body.floor_snap_length = 0.2; add_child(body)
-	camera.fov = 78.0; camera.near = 0.04; camera.far = 4000.0; camera.rotation_order = EULER_ORDER_YXZ; camera.cull_mask = 0xFFFFF & ~2; add_child(camera); camera.make_current()
+	camera.fov = 78.0; camera.near = 0.04; camera.far = 4000.0; camera.rotation_order = EULER_ORDER_YXZ; camera.cull_mask = 0xFFFFF & ~2 & ~SpaceView.HEAT_LAYER; add_child(camera); camera.make_current()
 	add_child(vision); vision.attach(camera)
-	add_child(sounds); add_child(hud); menu.settings = settings; menu.subtitle = "The bridge: an earlier demo"; menu.other = {"label": "Go to the Works", "scene": "res://works/works.tscn"}; add_child(menu)
+	add_child(sounds); add_child(hud); menu.settings = settings; menu.subtitle = "The bridge, and the dark outside"; menu.other = {"label": "Go to the Works: repair and salvage", "scene": "res://works/works.tscn"}; add_child(menu)
 	menu.resumed.connect(_resume); menu.restarted.connect(_restart); menu.changed.connect(_apply)
 	_bind(); _apply(); _place_player()
 	menu.open(false)
@@ -93,6 +95,7 @@ func _ready() -> void:
 func _still(path: String) -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	_resume(); sim.restart_reactor(); me().at = Vector2(0, 21.6); me().facing = 0.0; _place_player()
+	var f := sim.field; var r := f.rocks[0]; f.pos = f.place(r) + Vector3(0, 0, r.radius + 75.0); r.known = true; f.lamps = true; sit()
 	await get_tree().create_timer(6.0).timeout
 	await RenderingServer.frame_post_draw
 	var saved := get_viewport().get_texture().get_image().save_png(path)
@@ -125,7 +128,13 @@ func _on_event(what: String, _where: Vector3) -> void:
 	match what:
 		"reactor": sounds.play("reactor", 1.0); _glitch = 0.9
 		"ping": sounds.play("ping", 0.6)
-		"chunk": sounds.play("crack", 0.5)
+		"charge": sounds.play("charge", 0.7)
+		"fire": sounds.play("thump", 0.9); _shake = 0.5
+		"chunk": sounds.play("crack", 0.35, 0.8)
+		"freed": sounds.play("groan2", 0.8, 0.8); _shake = 1.0
+		"taste": sounds.play("good", 0.4, 1.3)
+		"contact": sounds.play("ping", 0.2, 1.6)
+		"overheat": sounds.play("steam", 0.7)
 		"collected": sounds.play("collect", 0.35)
 		"built": sounds.play("good", 0.7, 0.8)
 		"ending": hud.speak(Story.HAIL); sounds.play("static", 0.8); _glitch = 1.0
@@ -142,16 +151,13 @@ func save() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: save(); get_tree().quit()
+	elif what == NOTIFICATION_EXIT_TREE: space.close(); sim.field.close()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == Mode.WALK and not sandbox: open_menu()
 
 
 func _restart() -> void:
-	sim = Sim.new(); _started = false; station = NONE; hud.lines.clear(); hud.speech = ""; hud.card = ""
-	for v in space.rocks: v.queue_free()
-	space.rocks.clear()
-	for r in sim.rocks:
-		if r.kind == "wreck": continue
-		var v := RockView.new(); v.setup(r); space.add_child(v); space.rocks.append(v)
+	sim.field.close(); sim = Sim.new(); _started = false; station = NONE; hud.lines.clear(); hud.speech = ""; hud.card = ""
+	space.fill(sim.field)
 	_bind(); _place_player(); before_menu = Mode.WALK; save(); menu.open(false)
 
 
@@ -379,6 +385,16 @@ func _process(delta: float) -> void:
 	_show(dt)
 
 
+## Nothing outside can be heard. What the lasers do comes up through the frame: a deep
+## note while they burn, the coolant pumps working harder as they heat, and the patter of
+## grit on the plating.
+func _hull(dt: float) -> void:
+	var f := sim.field; var awake := mode != Mode.MENU; var burning: bool = f.beam.on and awake
+	sounds.level("lase", (0.55 if f.beam.rock >= 0 else 0.32) if burning else 0.0); sounds.level("pumps", clampf(f.heat * 1.1 - 0.05, 0.0, 0.7) if awake else 0.0); sounds.pitch("pumps", 0.75 + f.heat * 0.7)
+	_shake = maxf(0.0, _shake - dt * 1.6); _tick -= dt
+	if awake and f.grit > 0.15 and f.beam.rock >= 0 and _tick <= 0.0: _tick = randf_range(0.04, 0.5) / f.grit; sounds.play("grit%d" % randi_range(1, 3), randf_range(0.06, 0.22) * f.grit, randf_range(0.8, 1.4))
+
+
 func _walk(dt: float) -> void:
 	var keys := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_down", "ui_up"))
 	if keys != Vector2.ZERO: _turn(Vector2(-keys.x, keys.y) * 1.8 * dt)
@@ -406,7 +422,7 @@ func _sit(dt: float) -> void:
 	hud.prompt = ""; hud.progress = -1.0
 	seat_look = Vector2(clampf(seat_look.x, -2.2, 2.2), clampf(seat_look.y, -0.8, 0.9))
 	if station == 2: stations[2].pointer = _pointer_on(2); stations[2].call("drive", dt)
-	else: sim.fire(sim.aim, false)
+	else: sim.field.fire(sim.field.aim, false)
 
 
 func _show(dt: float) -> void:
@@ -419,7 +435,7 @@ func _show(dt: float) -> void:
 			droids[k].set_meta("layer", hidden)
 			for v: Node in droids[k].find_children("*", "VisualInstance3D", true, false):
 				if not v is Light3D: (v as VisualInstance3D).layers = hidden
-	space.follow(sim, dt)
+	space.follow(sim.field, _power, dt)
 	_camera(dt)
 	var walkers: Array[Dictionary] = []
 	for d in sim.droids:
@@ -440,7 +456,7 @@ func _show(dt: float) -> void:
 		var d := sim.droids[int(stations[0].get("chosen"))]
 		_eye_cam.position = Vector3(d.at.x, 1.15, d.at.y) - Vector3(sin(d.facing), 0, cos(d.facing)) * 0.3; _eye_cam.rotation = Vector3(-0.12, d.facing, 0)
 	for k in stations.size(): stations[k].watched = plugged() and k == station
-	sounds.level("hum", 0.16 + 0.24 * _power); sounds.level("engine", 0.35 * clampf(sim.speed / 30.0, 0.0, 1.0)); sounds.level("laser", 0.45 if sim.beam_hit.on and mode != Mode.MENU else 0.0); sounds.level("static", 0.05 * (1.0 - _seen) + 0.2 * minf(_glitch, 1.0))
+	sounds.level("hum", 0.16 + 0.24 * _power); sounds.level("engine", 0.35 * clampf(sim.field.speed() / 30.0, 0.0, 1.0)); _hull(dt); sounds.level("static", 0.05 * (1.0 - _seen) + 0.2 * minf(_glitch, 1.0))
 	hud.quiet = mode == Mode.MENU; hud.reticle = mode == Mode.WALK; hud.aside = plugged() and lean > 0.5; hud.tabs.assign(STATION_NAMES if mode == Mode.SEAT or linked else []); hud.tab = station; hud.link = ship.screens[station].viewport.get_texture() if linked else null; hud.directive = sim.directive()
 	hud.unit = me().name + ("" if mode != Mode.SEAT else "  at the chair" if station < 0 else "  " + STATION_NAMES[station].to_lower())
 	hud.help = "Tab or Esc: close the link   Q E or 1-5: change station" if linked else ("WASD move   E use%s   Esc menu" % ("   Tab link" if sim.flags.has("seated") else "")) if mode == Mode.WALK else ("A D, 1-5 or click: choose a station   F stand   Esc menu" if station < 0 else "A D or 1-5: next station   Wheel or Space: lean back   Esc sit back   F stand")
@@ -471,7 +487,7 @@ func _camera(dt: float) -> void:
 			var s := Transform3D(Basis(Vector3.UP, aim), Bridge.SEAT * Vector3(1, 0, 1)) * face
 			to = to.interpolate_with(Transform3D(s.basis, s.origin + s.basis.z * 0.47), smoothstep(0.0, 1.0, _near))
 		fov = lerpf(78.0, 55.0, _near)
-		camera.transform = to; camera.fov = fov
+		to.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * (_shake * _shake * 0.012 + (0.0006 if sim.field.beam.on else 0.0)); camera.transform = to; camera.fov = fov
 	else:
 		var sway := sin(_step * TAU / 0.95) * 0.006 * clampf(body.velocity.length(), 0.0, 2.0)
 		camera.position = body.position + Vector3(0, EYE_HEIGHT + sway, 0); camera.rotation = Vector3(pitch, yaw, 0); camera.fov = 78.0

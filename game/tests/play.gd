@@ -118,29 +118,35 @@ func wake_the_ship() -> void:
 
 
 func cut_a_vein() -> void:
+	var f := g.sim.field
 	Engine.time_scale = 1.0; await tap(KEY_2); await frames(60)
-	await press("SWEEP"); Engine.time_scale = 6.0; check(await until(func() -> bool: return g.sim.flags.has("scanned"), 20), "SWEEP scans the field")
+	await press("SWEEP"); Engine.time_scale = 6.0; check(await until(func() -> bool: return f.flags.has("scanned"), 20), "SWEEP finds what is out there")
 	Engine.time_scale = 1.0; await tap(KEY_5); await frames(60); var was: int = g.sim.power["engines"]; await press("+", 0); check(g.sim.power["engines"] == was + 1, "power can be turned up")
 	await tap(KEY_4); await frames(60); var row := g.stations[3]._hot.filter(func(h: Dictionary) -> bool: return h.label == "" and h.rect.position.x > 440)[0] as Dictionary
-	await click(on_glass(3, (row.rect as Rect2).get_center())); await press("SET COURSE"); check(g.sim.course >= 0, "SET COURSE sets one")
-	Engine.time_scale = 12.0; check(await until(func() -> bool: return g.sim.flags.has("arrived"), 200), "and the ship gets there")
-	Engine.time_scale = 1.0; await tap(KEY_3); await frames(70)
+	await click(on_glass(3, (row.rect as Rect2).get_center())); await press("SET COURSE"); check(f.course >= 0, "SET COURSE sets one")
+	Engine.time_scale = 12.0; check(await until(func() -> bool: return f.flags.has("arrived"), 200), "and the ship gets there")
+	Engine.time_scale = 1.0; await tap(KEY_2); await frames(60); await press("LIDAR", 1); check(f.lidar, "LIDAR starts measuring the rock")
+	Engine.time_scale = 6.0; check(await until(func() -> bool: return f.flags.has("ranged"), 60), "and maps the side she can see")
+	Engine.time_scale = 1.0; var view: Vector2 = g.stations[1].get("turn"); mouse(on_glass(1, Vector2(250, 350))); await frames(3); button(on_glass(1, Vector2(250, 350)), true); await frames(3); mouse(on_glass(1, Vector2(420, 380))); await frames(3); button(on_glass(1, Vector2(420, 380)), false); await frames(3)
+	check(absf((g.stations[1].get("turn") as Vector2).x - view.x) > 0.5, "the measured shape can be turned by dragging it"); await press("LIDAR ON"); check(not f.lidar, "and the lidar turned off")
+	await tap(KEY_3); await frames(60); await press("LAMPS"); check(f.lamps, "LAMPS lights the rock")
+	await press("HEAT"); await frames(20); check(g._sight_cam.cull_mask & SpaceView.HEAT_LAYER != 0, "HEAT shows how warm it is"); await press("HEAT"); await press("FIND"); await frames(40)
+	var around: Vector3 = f.pos - f.place(f.rocks[f.target]); await press("OVER"); check(f.circling == Vector2i(0, 1), "OVER takes her over the top"); Engine.time_scale = 5.0; await until(func() -> bool: return false, 6.0); Engine.time_scale = 1.0; await press("OVER")
+	check(f.circling == Vector2i.ZERO and rad_to_deg((f.pos - f.place(f.rocks[f.target])).angle_to(around)) > 3.0, "and stops where it is told"); await press("FIND"); await frames(40)
+	# Look for metal the way a player would: by eye, trying places on the lit face.
 	var cut := false
-	for turn in 40:
-		var r := g.sim.rocks[g.sim.target]; var eye := g._sight_cam
-		for s: Dictionary in r.seams:
-			var p: Vector3 = g.sim.rock_offset(r) + g.sim.rock_basis(r) * RockShape.variant(r.shape).surface(s.dir) * r.radius
-			if s.left < 2.0 or eye.is_position_behind(p): continue
-			var at: Vector2 = eye.unproject_position(p) + Vector2(24, 66); var hit := g.sim.trace(Vector3(0, 0, -14), g.stations[2].call("direction", at))
-			if not Rect2(180, 150, 650, 300).has_point(at) or hit.get("rock", -1) != r.id or g.sim.seam_at(r, hit.local) < 0: continue
-			var had := g.sim.stock(s.ore); var where := on_glass(2, at); mouse(where); await frames(3); button(where, true); await frames(20)
-			check(g.sim.beam_hit.on and g.sim.beam_hit.ore == s.ore, "holding the button on a vein cuts that ore (%s)" % s.ore)
-			Engine.time_scale = 4.0; await until(func() -> bool: return g.sim.overheated or g.sim.chunks.size() > 3, 12); button(where, false); await until(func() -> bool: return g.sim.stock(s.ore) > had, 60); Engine.time_scale = 1.0
-			cut = check(g.sim.stock(s.ore) > had, "and the tractor brings it aboard"); break
+	for turn in 8:
+		for k in 60:
+			var at := Vector2(504, 290) + Vector2.from_angle(k * 2.4) * Vector2(290, 150) * sqrt(k / 60.0); var hit := f.trace(Field.MUZZLE, g.stations[2].call("direction", at))
+			if hit.is_empty() or hit.ore == "gravel" or hit.rock != f.target: continue
+			var ore: String = hit.ore; var had := g.sim.hold_total(); var where := on_glass(2, at); mouse(where); await frames(3); button(where, true); await frames(10)
+			check(not f.beam.on and f.charge > 0.0, "holding the button charges the lasers first"); check(await until(func() -> bool: return f.beam.on and f.beam.rock == f.target, 4), "then they fire"); await until(func() -> bool: return f.rocks[f.target].tasted.has(ore), 6)
+			check(f.rocks[f.target].tasted.has(ore), "and the colour of the glow tells what is burning (%s)" % ore)
+			Engine.time_scale = 3.0; check(await until(func() -> bool: return f.chunks.size() > 0 or f.overheated, 30) and f.chunks.size() > 0, "cutting knocks lumps loose"); button(where, false); await frames(3); check(not f.beam.on, "letting go stops the beam")
+			Engine.time_scale = 6.0; cut = check(await until(func() -> bool: return g.sim.hold_total() > had, 90), "and the tractor brings them aboard"); break
 		if cut: break
-		if g.sim.circling == 0: await press("LEFT")
-		Engine.time_scale = 5.0; await until(func() -> bool: return false, 2.5); Engine.time_scale = 1.0
-	check(cut, "found a vein to cut")
+		await press("LEFT"); Engine.time_scale = 5.0; await until(func() -> bool: return false, 6.0); Engine.time_scale = 1.0; await press("LEFT"); await press("FIND"); await frames(40)
+	Engine.time_scale = 1.0; check(cut, "found metal to cut")
 
 
 ## Everything after the first ore: building, the other ship, and the wireless link.
@@ -152,9 +158,9 @@ func find_the_other_ship() -> void:
 
 
 func to_the_end() -> void:
-	Engine.time_scale = 1.0; await tap(KEY_2); await frames(60); await press("DEEP SWEEP"); Engine.time_scale = 6.0; check(await until(func() -> bool: return g.sim.flags.has("signal"), 20), "DEEP SWEEP finds the transponder")
-	var w := g.sim.rocks[-1]; g.sim.pos = w.pos + Vector2(0, 260); g.sim.heading = 0.0; g.sim.target = w.id; Engine.time_scale = 1.0; await frames(5)
-	await press("SET COURSE"); Engine.time_scale = 10.0; check(await until(func() -> bool: return g.sim.flags.has("wreck"), 90), "reaches the other ship")
+	Engine.time_scale = 1.0; await tap(KEY_2); await frames(60); await press("DEEP SWEEP"); Engine.time_scale = 6.0; check(await until(func() -> bool: return g.sim.field.flags.has("signal"), 20), "DEEP SWEEP finds the transponder")
+	var f := g.sim.field; var w: Dictionary = f.rocks[-1]; f.pos = f.place(w) + Vector3(0, 40, 260); f.vel = Vector3.ZERO; f.target = w.id; Engine.time_scale = 1.0; await frames(5)
+	await press("SET COURSE"); Engine.time_scale = 10.0; check(await until(func() -> bool: return g.sim.field.flags.has("wreck"), 90), "reaches the other ship")
 	Engine.time_scale = 1.0; await press("HAIL"); check(g.hud.speech == Story.HAIL, "HAIL is answered")
 	await tap(KEY_E); await tap(KEY_E); check(g.hud.speech == "" and g.hud.card.begins_with("END OF DEMO"), "and the demo ends")
 	await tap(KEY_1); await frames(40); check(g.camera.global_position.distance_to(g.ship.screens[0].global_position) < 0.6, "the chair turns to a far station within a moment")

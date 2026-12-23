@@ -4,6 +4,13 @@ extends Node3D
 
 const SUN := Vector3(0.62, 0.3, -0.35)
 
+## Heat, from the cold of the dark side to a fresh cut.
+const HEAT: Array[Color] = [Color(0.004, 0.006, 0.03), Color(0.05, 0.10, 0.40), Color(0.42, 0.10, 0.50), Color(0.86, 0.30, 0.14), Color(1.0, 0.76, 0.22), Color(1, 1, 0.96)]
+
+## What each ore looks like as it boils away: metals burn in their own colours.
+const GLOW := {"gravel": Color(1.0, 0.42, 0.2), "iron": Color(1.0, 0.72, 0.28), "nickel": Color(0.42, 1.0, 0.48), "crystal": Color(0.5, 0.55, 1.0)}
+const HEAT_LAYER := 1 << 11
+
 var rocks: Array[RockView] = []
 var sun: DirectionalLight3D
 var env: Environment
@@ -11,77 +18,120 @@ var wreck: Node3D
 var _chunks: Dictionary[int, MeshInstance3D] = {}
 var _beams: Array[MeshInstance3D] = []
 var _spark := GPUParticles3D.new()
+var _plume := GPUParticles3D.new()
+var _grit := GPUParticles3D.new()
+var _plume_mat := ParticleProcessMaterial.new()
 var _glare := OmniLight3D.new()
+var _lamps: Array[SpotLight3D] = []
 var _dust_mat := ShaderMaterial.new()
 var _turrets: Array[Node3D] = []
 var _clock := 0.0
+var _colour := Color.WHITE
 
 
-func setup(sim: Sim, turrets: Array[Node3D]) -> void:
+func setup(field: Field, turrets: Array[Node3D]) -> void:
 	_turrets = turrets
 	var we := WorldEnvironment.new(); env = Look.environment(SUN); we.environment = env; add_child(we)
-	sun = Look.sun(SUN); add_child(sun)
-	for r in sim.rocks:
-		if r.kind == "wreck": continue
-		var v := RockView.new(); v.setup(r); add_child(v); rocks.append(v)
+	sun = Look.sun(SUN); sun.light_energy = 0.9; add_child(sun)
+	fill(field)
 	wreck = _build_wreck(); add_child(wreck)
 	for k in 2:
 		var b := Look.beam(Vector3.ZERO, Vector3(0, 0, -10)); b.visible = false; add_child(b); _beams.append(b)
-	var m := ParticleProcessMaterial.new()
-	m.direction = Vector3(0, 0.3, 1); m.spread = 70.0; m.initial_velocity_min = 6.0; m.initial_velocity_max = 30.0; m.gravity = Vector3.ZERO; m.damping_min = 2.0; m.damping_max = 6.0; m.scale_min = 0.3; m.scale_max = 1.6
-	var ramp := Gradient.new(); ramp.colors = PackedColorArray([Color(1, 0.9, 0.7), Color(1, 0.45, 0.12), Color(0.3, 0.04, 0.0)]); ramp.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-	var tex := GradientTexture1D.new(); tex.gradient = ramp; m.color_ramp = tex
-	_spark.process_material = m; _spark.amount = 260; _spark.lifetime = 1.3; _spark.local_coords = false; _spark.emitting = false; _spark.visibility_aabb = AABB(Vector3.ONE * -60, Vector3.ONE * 120)
-	var bit := SphereMesh.new(); bit.radius = 0.13; bit.height = 0.26; bit.radial_segments = 6; bit.rings = 3
-	var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bm.vertex_color_use_as_albedo = true; bm.albedo_color = Color(5, 5, 5); bit.material = bm; _spark.draw_pass_1 = bit
-	add_child(_spark)
-	_glare.light_color = Color(1, 0.62, 0.3); _glare.omni_range = 60.0; _glare.visible = false; add_child(_glare)
-	var field := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-	var speck := BoxMesh.new(); mm.mesh = speck; mm.instance_count = 420
+	for x: float in [-3.4, 3.4]:
+		var l := SpotLight3D.new(); l.position = Vector3(x, 0.6, -18.0); l.spot_range = Field.LAMP_RANGE; l.spot_angle = 17.0; l.spot_angle_attenuation = 2.6; l.spot_attenuation = 0.35; l.light_energy = 9.0; l.light_color = Color(1.0, 0.95, 0.86); l.shadow_enabled = x > 0.0; l.shadow_bias = 0.2; l.visible = false; add_child(l); _lamps.append(l)
+	_particles(); add_child(_spark); add_child(_plume); add_child(_grit)
+	_glare.omni_range = 70.0; _glare.visible = false; add_child(_glare)
+	var field_of := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+	var speck := BoxMesh.new(); mm.mesh = speck; mm.instance_count = 700
 	var rng := RandomNumberGenerator.new(); rng.seed = 9
-	for k in 420: mm.set_instance_transform(k, Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(-80, 80), rng.randf_range(-24, 28), rng.randf_range(-80, 80))))
-	field.multimesh = mm; _dust_mat.shader = load("res://space/dust.gdshader"); field.material_override = _dust_mat; field.extra_cull_margin = 500.0
-	field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(field)
+	for k in 700: mm.set_instance_transform(k, Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(-80, 80), rng.randf_range(-80, 80), rng.randf_range(-80, 80))))
+	field_of.multimesh = mm; _dust_mat.shader = load("res://space/dust.gdshader"); field_of.material_override = _dust_mat; field_of.extra_cull_margin = 500.0
+	field_of.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(field_of)
 
 
-func follow(sim: Sim, dt: float) -> void:
-	_clock += dt
-	for v in rocks: v.follow(sim, dt)
-	env.sky_rotation = Vector3(0, sim.heading, 0)
-	sun.basis = Basis.looking_at(-(Basis(Vector3.UP, sim.heading) * SUN).normalized())
-	_dust_mat.set_shader_parameter("ship", sim.pos); _dust_mat.set_shader_parameter("heading", sim.heading)
-	var w := sim.rocks[-1]
-	wreck.transform = Transform3D(Basis(Vector3.UP, sim.heading) * Basis.from_euler(Vector3(0.12, 0.7 + _clock * 0.004, 0.2)), sim.rock_offset(w))
-	wreck.visible = sim.rock_range(w) < 1500.0
-	_show_beams(sim)
-	_show_chunks(sim, dt)
+## The same outside as a heat camera has it: how warm a thing is, in false colour.
+static func heat_environment(from: Environment) -> Environment:
+	var e := from.duplicate() as Environment; e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.tonemap_exposure = 1.0; e.glow_enabled = false
+	var g := Gradient.new(); g.colors = PackedColorArray(HEAT); g.offsets = PackedFloat32Array([0.0, 0.22, 0.42, 0.62, 0.82, 1.0]); var t := GradientTexture1D.new(); t.gradient = g
+	e.adjustment_enabled = true; e.adjustment_saturation = 0.0; e.adjustment_color_correction = t; return e
 
 
-func _show_beams(sim: Sim) -> void:
-	var on: bool = sim.beam_hit.on
-	var at: Vector3 = sim.beam_hit.point if on else sim.aim * 200.0
+## Make a view of every rock in a field, in place of any there before.
+func fill(field: Field) -> void:
+	for v in rocks: v.close(); v.queue_free()
+	rocks.clear()
+	for r in field.rocks:
+		if r.kind == "wreck": continue
+		var v := RockView.new(); v.setup(r); add_child(v); rocks.append(v)
+
+
+func close() -> void:
+	for v in rocks: v.close()
+
+
+func _particles() -> void:
+	var fade := Gradient.new(); fade.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.25), Color(1, 1, 1, 0)]); fade.offsets = PackedFloat32Array([0.0, 0.06, 0.4, 1.0]); var tex := GradientTexture1D.new(); tex.gradient = fade
+	var soft := GradientTexture2D.new(); var g := Gradient.new(); g.colors = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0)]); g.offsets = PackedFloat32Array([0.0, 0.45, 1.0]); soft.gradient = g; soft.fill = GradientTexture2D.FILL_RADIAL; soft.fill_from = Vector2(0.5, 0.5); soft.fill_to = Vector2(1.0, 0.5)
+	# Vapour: with no air to hold it, it fans out from the cut in straight lines and is gone.
+	var m := _plume_mat; m.direction = Vector3(0, 0, -1); m.spread = 24.0; m.initial_velocity_min = 14.0; m.initial_velocity_max = 40.0; m.gravity = Vector3.ZERO; m.scale_min = 0.8; m.scale_max = 1.8; m.color_ramp = tex
+	var grow := Curve.new(); grow.max_value = 5.0; grow.add_point(Vector2(0, 0.25)); grow.add_point(Vector2(1, 4.5)); var grown := CurveTexture.new(); grown.curve = grow; m.scale_curve = grown
+	_plume.process_material = m; _plume.amount = 260; _plume.lifetime = 1.0; _plume.draw_pass_1 = _card(soft, BaseMaterial3D.BLEND_MODE_ADD); _set_up(_plume)
+	# Grit: cold, slow, and it stays about, which is what makes the beam show.
+	var d := ParticleProcessMaterial.new(); d.direction = Vector3(0, 0, -1); d.spread = 70.0; d.initial_velocity_min = 1.0; d.initial_velocity_max = 9.0; d.gravity = Vector3.ZERO; d.scale_min = 2.0; d.scale_max = 6.0; d.color_ramp = tex; d.color = Color(0.5, 0.45, 0.4, 0.16); d.scale_curve = grown
+	_grit.process_material = d; _grit.amount = 150; _grit.lifetime = 9.0; var card := _card(soft, BaseMaterial3D.BLEND_MODE_MIX); (card.material as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX; _grit.draw_pass_1 = card; _set_up(_grit)
+	# Spall: red-hot chips on dead straight paths, cooling as they go.
+	var c := ParticleProcessMaterial.new(); c.direction = Vector3(0, 0, -1); c.spread = 62.0; c.initial_velocity_min = 5.0; c.initial_velocity_max = 38.0; c.gravity = Vector3.ZERO; c.scale_min = 0.4; c.scale_max = 1.7
+	var ramp := Gradient.new(); ramp.colors = PackedColorArray([Color(1, 0.95, 0.8), Color(1, 0.5, 0.14), Color(0.5, 0.08, 0.01), Color(0.05, 0.02, 0.01)]); ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.6, 1.0]); var hot := GradientTexture1D.new(); hot.gradient = ramp; c.color_ramp = hot
+	var bit := SphereMesh.new(); bit.radius = 0.10; bit.height = 0.2; bit.radial_segments = 6; bit.rings = 3; var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_OBJECT_DITHER; bm.distance_fade_min_distance = 14.0; bm.distance_fade_max_distance = 24.0; bm.vertex_color_use_as_albedo = true; bm.albedo_color = Color(3.5, 3.5, 3.5); bit.material = bm
+	_spark.process_material = c; _spark.amount = 420; _spark.lifetime = 3.2; _spark.draw_pass_1 = bit; _set_up(_spark)
+
+
+func _set_up(p: GPUParticles3D) -> void: p.local_coords = false; p.emitting = false; p.visibility_aabb = AABB(Vector3.ONE * -160, Vector3.ONE * 320); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _card(tex: Texture2D, blend: BaseMaterial3D.BlendMode) -> QuadMesh:
+	var q := QuadMesh.new(); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = blend; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.billboard_keep_scale = true; m.vertex_color_use_as_albedo = true; m.albedo_texture = tex; m.proximity_fade_enabled = true; m.proximity_fade_distance = 2.0; m.disable_fog = true; q.material = m; return q
+
+
+func follow(field: Field, power: float, dt: float) -> void:
+	_clock += dt; var inverse := field.facing().transposed(); var to_sun := inverse * SUN.normalized()
+	for v in rocks: v.follow(field, SUN.normalized(), dt)
+	env.sky_rotation = inverse.get_euler(); sun.basis = Basis.looking_at(-to_sun)
+	_dust_mat.set_shader_parameter("ship", field.pos); _dust_mat.set_shader_parameter("turn", inverse); _dust_mat.set_shader_parameter("light", 1.0 if field.lamps and power > 0.0 else 0.3)
+	var w := field.rocks[-1]; wreck.transform = field.pose(w); wreck.visible = field.distance(w) < 1800.0
+	for k in 2:
+		_lamps[k].visible = field.lamps and power > 0.0
+		if _lamps[k].visible: _lamps[k].basis = _lamps[k].basis.slerp(Basis.looking_at(field.aim), minf(1.0, dt * 3.0)).orthonormalized()
+	_show_beams(field)
+	_show_chunks(field, dt)
+
+
+func _show_beams(field: Field) -> void:
+	var beam := field.beam; var on: bool = beam.on; var at: Vector3 = beam.point if on else field.aim * 200.0; var surge := 0.82 + 0.18 * sin(_clock * 47.0) * sin(_clock * 13.0)
 	for k in 2:
 		var t := _turrets[k]; var to := at - t.position
 		if to.length() > 1.0: t.basis = t.basis.orthonormalized().slerp(Basis.looking_at(to.normalized()), 0.35)
 		_beams[k].visible = on
-		if on: Look.place_beam(_beams[k], t.position + t.basis * Vector3(0, 0.04, -2.35), at, 0.09 + 0.01 * sin(_clock * 50.0 + k))
-	var cutting: bool = on and sim.beam_hit.rock >= 0
-	_spark.emitting = cutting; _glare.visible = cutting
-	if cutting:
-		var out := -at.normalized()
-		_spark.position = at + out * 0.6; _spark.basis = Basis.looking_at(-out)
-		_glare.position = at + out * 5.0; _glare.light_energy = randf_range(14.0, 24.0)
+		if not on: continue
+		var from := t.position + t.basis * Vector3(0, 0.04, -2.35); Look.place_beam(_beams[k], from, at, 0.16); var m := _beams[k].material_override as ShaderMaterial; m.set_shader_parameter("grit", field.grit); m.set_shader_parameter("reach", from.distance_to(at)); m.set_shader_parameter("power", surge)
+	var cutting: bool = on and beam.rock >= 0
+	_spark.emitting = cutting; _plume.emitting = cutting; _grit.emitting = cutting; _glare.visible = cutting
+	if not cutting: return
+	var out: Vector3 = beam.normal; var glow: Color = GLOW.get(beam.ore, GLOW.gravel); _colour = _colour.lerp(glow, 0.2); _plume_mat.color = Color(_colour * 1.0, 1.0)
+	var lie := Basis.looking_at(out, Vector3.UP if absf(out.y) < 0.95 else Vector3.RIGHT)
+	for p: GPUParticles3D in [_spark, _plume, _grit]: p.position = at + out * 0.5; p.basis = lie
+	_glare.position = at + out * 4.5; _glare.light_color = _colour.lerp(Color.WHITE, 0.25); _glare.light_energy = randf_range(7.0, 11.0) * surge
 
 
-func _show_chunks(sim: Sim, dt: float) -> void:
+func _show_chunks(field: Field, dt: float) -> void:
 	var seen: Dictionary[int, bool] = {}
-	for c in sim.chunks:
+	for c in field.chunks:
 		seen[c.id] = true
 		if not _chunks.has(c.id):
-			var m := MeshInstance3D.new(); m.mesh = RockView.chunk_mesh(int(c.id) % 4); m.material_override = RockView.chunk_material(c.ore); m.scale = Vector3.ONE * (1.3 + (int(c.id) * 7 % 10) * 0.1)
+			var m := MeshInstance3D.new(); m.mesh = RockView.chunk_mesh(int(c.id) % 4); m.material_override = RockView.chunk_material(c.ore); m.scale = Vector3.ONE * c.size
 			add_child(m); _chunks[c.id] = m
-		_chunks[c.id].position = sim.to_ship(c.at)
-		_chunks[c.id].rotate(Vector3(sin(c.id), cos(c.id * 2.0), 0.4).normalized(), dt * 1.2)
+		_chunks[c.id].position = field.to_ship(c.at)
+		_chunks[c.id].rotate(Vector3(sin(c.id), cos(c.id * 2.0), 0.4).normalized(), dt * 1.2 / maxf(1.0, c.size * 0.5))
 	for id: int in _chunks.keys():
 		if not seen.has(id): _chunks[id].queue_free(); _chunks.erase(id)
 

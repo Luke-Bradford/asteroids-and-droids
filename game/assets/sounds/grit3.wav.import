@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://by16lrh7benp5"
-path="res://.godot/imported/laser.wav-22c22f54b80b354269aeeb4aba9c3d63.sample"
+uid="uid://dfrwfvb3tuj7k"
+path="res://.godot/imported/grit3.wav-debd957130650f9d3103954c39c94da7.sample"
 
 [deps]
 
-source_file="res://assets/sounds/laser.wav"
-dest_files=["res://.godot/imported/laser.wav-22c22f54b80b354269aeeb4aba9c3d63.sample"]
+source_file="res://assets/sounds/grit3.wav"
+dest_files=["res://.godot/imported/grit3.wav-debd957130650f9d3103954c39c94da7.sample"]
 
 [params]
 

@@ -110,6 +110,25 @@ def ship_sounds(sec):
         save(f"tread{k + 1}", [(0.8 * tone(f, i / RATE) + 0.4 * tone(f * 3.9, i / RATE)) * math.exp(-i / RATE * 30) + tap[i] * math.exp(-i / RATE * 55) for i in range(n)], 0.45)
 
 
+def laser_sounds(sec):
+    """The mining lasers as heard from inside: through the frame, never through the air."""
+    n = sec(0.75)
+    save("charge", [(0.6 * math.sin(2 * math.pi * (70 * (i / RATE) + 230 * (i / RATE) ** 2)) + 0.22 * math.sin(2 * math.pi * (420 * (i / RATE) + 1500 * (i / RATE) ** 2)) + 0.12 * tone(100, i / RATE)) * (i / n) ** 1.4 * min(1, (n - i) / (n * 0.04)) for i in range(n)], 0.55)
+    n = sec(1.3)
+    body = noise(n, 0.03)
+    save("thump", [(1.5 * math.sin(2 * math.pi * (58 * (i / RATE) - 14 * (i / RATE) ** 2)) + body[i] * 7) * math.exp(-i / RATE * 6.5) + 0.35 * tone(311, i / RATE) * math.exp(-i / RATE * 16) + 0.16 * tone(807, i / RATE) * math.exp(-i / RATE * 26) for i in range(n)], 0.95)
+    n = sec(4)
+    low, rough = noise(n, 0.02), noise(n, 0.14)
+    save("lase", loop([0.55 * tone(43, i / RATE) + 0.45 * tone(43.7, i / RATE) + 0.24 * tone(86.3, i / RATE) + 0.10 * tone(172, i / RATE) * (0.6 + 0.4 * tone(5.5, i / RATE)) + low[i] * 5 + rough[i] * 0.9 * (0.35 + 0.65 * abs(tone(9.2, i / RATE))) for i in range(n)], sec(0.6)), 0.8)
+    n = sec(2.4)
+    wet = noise(n, 0.09)
+    save("pumps", loop([(0.55 * tone(74, i / RATE) + 0.22 * tone(149, i / RATE) + wet[i] * 1.6) * (0.5 + 0.5 * tone(5, i / RATE)) + 0.10 * tone(596, i / RATE) for i in range(n)], sec(0.4)), 0.5)
+    for k, f in enumerate((1450, 2100, 2900)):
+        n = sec(0.16)
+        tick = noise(n, 0.5)
+        save(f"grit{k + 1}", [(0.5 * tone(f, i / RATE) + 0.3 * tone(f * 1.52, i / RATE) + tick[i]) * math.exp(-i / RATE * (70 + 22 * k)) + 0.35 * tone(240 + 60 * k, i / RATE) * math.exp(-i / RATE * 48) for i in range(n)], 0.5)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     sec = lambda s: int(RATE * s)
@@ -119,9 +138,6 @@ def main():
     n = sec(3)
     rumble = noise(n, 0.03)
     save("engine", loop([rumble[i] * 4 * (1 + 0.3 * tone(3, i / RATE)) + 0.3 * tone(38, i / RATE) for i in range(n)], sec(0.5)), 0.7)
-    n = sec(2)
-    hiss = noise(n, 0.5)
-    save("laser", loop([(tone(110, i / RATE) + 0.6 * tone(221, i / RATE) + 0.4 * tone(443 + 6 * tone(7, i / RATE), i / RATE)) * (0.8 + 0.2 * tone(23, i / RATE)) * 0.4 + hiss[i] * 0.25 for i in range(n)], sec(0.3)), 0.6)
     n = sec(1.2)
     crack = noise(n, 0.2)
     save("crack", [crack[i] * math.exp(-i / RATE * 7) + 0.7 * tone(62 - 20 * i / n, i / RATE) * math.exp(-i / RATE * 5) for i in range(n)])
@@ -148,6 +164,7 @@ def main():
     static = noise(n, 0.7)
     save("static", loop([static[i] * (0.5 + 0.5 * (random.random() > 0.02)) for i in range(n)], sec(0.2)), 0.35)
     ship_sounds(sec)
+    laser_sounds(sec)
     print(f"{len(list(OUT.glob('*.wav')))} sounds")
 
 

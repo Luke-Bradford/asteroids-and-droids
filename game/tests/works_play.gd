@@ -39,10 +39,15 @@ func until(what: Callable, seconds: float) -> bool:
 		await process_frame
 	return what.call()
 
+## Walk toward a place. Held up by something, step to one side and then the other, as a person would.
 func steer(p: Vector3, close: float, seconds := 16.0) -> bool:
-	var t := g.sim.time; key(KEY_W, true)
+	var t := g.sim.time; var best := INF; var since := t; var side := KEY_A; key(KEY_W, true)
 	while Vector2(g.body.position.x - p.x, g.body.position.z - p.z).length() > close:
 		g.yaw = atan2(-(p.x - g.body.position.x), -(p.z - g.body.position.z)); await process_frame
+		var left := Vector2(g.body.position.x - p.x, g.body.position.z - p.z).length()
+		if left < best - 0.05: best = left; since = g.sim.time
+		elif g.sim.time - since > 0.6 and close < 6.0:
+			key(side, true); await until(func() -> bool: return false, 0.7); key(side, false); side = KEY_D if side == KEY_A else KEY_A; since = g.sim.time; best = INF
 		if g.sim.time - t > seconds: key(KEY_W, false); print("  stuck at ", g.body.position.snappedf(0.1), " heading for ", p, " against ", range(g.body.get_slide_collision_count()).map(func(i: int) -> String: var c := g.body.get_slide_collision(i); return "%s of %s at %s" % [c.get_collider().get_class(), (c.get_collider() as Node).get_parent().name, c.get_position().snappedf(0.1)])); return false
 	key(KEY_W, false); return true
 

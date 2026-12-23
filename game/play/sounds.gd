@@ -8,7 +8,7 @@ var _pool: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
-	for name: String in ["hum", "engine", "laser", "static"]:
+	for name: String in ["hum", "engine", "lase", "pumps", "static"]:
 		var s := (load("res://assets/sounds/%s.wav" % name) as AudioStreamWAV).duplicate() as AudioStreamWAV
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_end = int(s.get_length() * s.mix_rate)
 		var p := AudioStreamPlayer.new(); p.stream = s; p.volume_db = -80.0; add_child(p); p.play(); _loops[name] = p; _want[name] = 0.0
@@ -17,6 +17,9 @@ func _ready() -> void:
 
 
 func level(name: String, amount: float) -> void: _want[name] = amount
+
+
+func pitch(name: String, amount: float) -> void: _loops[name].pitch_scale = amount
 
 
 func play(name: String, volume := 1.0, pitch := 1.0) -> void:

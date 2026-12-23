@@ -6,8 +6,10 @@ what is still sound, feed the rest to the bench, lay cable by hand, fuel the gen
 and wake other bodies to do what yours cannot. You see by damaged cameras and a ranging
 scan, and colour returns to the ship as you restore it.
 
-The current build is one stretch of it at true scale, the Works. An earlier demo, set on
-the bridge, can be opened from the menu.
+The current build has two parts, both in the menu. The Works is one stretch of the ship at
+true scale. The bridge flies her, in the dark, by instruments: radar says what is out there,
+lidar measures its shape, its pull gives its weight, and the colour it burns under the lasers
+tells what it is made of. Rock is voxels, so it can be bored into, undercut and sliced up.
 
 ## Play the demo
 
@@ -27,13 +29,14 @@ godot --path game                       # run it
 
 - `game/works` is the Works: `works_sim.gd` is every rule with no graphics, `works_map.gd`
   the place as data, and the rest draws and plays it. `game/sim` and `game/play` are the
-  same split for the bridge demo. `kit`, `space`, `vision` and `ui` are shared.
+  same split for the bridge: `field.gd` is everything outside the hull, `voxel_rock.gd` one rock. `kit`, `space`, `vision` and `ui` are shared.
 - `godot --headless --path game -s tests/works.gd` tests the rules of the Works, including a
-  bot that restores all of it. `tests/run.gd` does the same for the bridge demo.
+  bot that restores all of it. `tests/run.gd` does the same for the bridge,
+  and `tests/space.gd` tests flying, the instruments and cutting (`PART=1` to `3`, side by side).
 - `godot --headless --path game -s tests/solid.gd` checks that nothing in the Works stands
   inside anything else.
 - `AAD_SANDBOX=1 godot --path game -s tests/works_play.gd` plays the Works through real key
-  presses and clicks, in all four bodies. `tests/play.gd` does the bridge demo. Both are cut into parts that
+  presses and clicks, in all four bodies. `tests/play.gd` does the bridge. Both are cut into parts that
   can run side by side: see the top of each file.
 - `godot --headless --path game --export-release Windows` builds the program.
 

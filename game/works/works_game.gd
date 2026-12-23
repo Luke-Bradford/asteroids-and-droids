@@ -69,7 +69,8 @@ func _ready() -> void:
 	var ring := TorusMesh.new(); ring.inner_radius = 0.036; ring.outer_radius = 0.043; ring.rings = 24; ring.ring_segments = 6; _mark.mesh = ring; _mark.material_override = Kit.glow(Color(1, 0.62, 0.2), 3.0); _mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _mark.visible = false; add_child(_mark)
 	add_child(vision); vision.attach(camera); add_child(sounds); add_child(hud)
 	_screen.size = Vector2i(1008, 656); _screen.disable_3d = true; _screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(_screen); panel.set_anchors_preset(Control.PRESET_FULL_RECT); _screen.add_child(panel); panel.become = become; panel.clicked = func() -> void: sounds.play("click", 0.6)
-	menu.settings = settings; menu.controls = HELP; menu.subtitle = "The Works"; menu.other = {"label": "Play the earlier bridge demo", "scene": "res://main.tscn"}; add_child(menu)
+	menu.settings = settings; menu.controls = HELP; menu.subtitle = "The Works"; menu.other = {"label": "Go to the bridge: space and mining", "scene": "res://main.tscn"}; add_child(menu)
+	if sandbox and OS.has_environment("AAD_BRIDGE"): get_tree().change_scene_to_file.call_deferred("res://main.tscn"); return
 	menu.resumed.connect(_resume); menu.restarted.connect(func() -> void: _begin(WorksSim.new()); _started = false; save(); menu.open(false)); menu.changed.connect(_apply)
 	var old: WorksSim = null
 	if not sandbox and FileAccess.file_exists(SAVE): old = WorksSim.from_save(FileAccess.get_file_as_string(SAVE))
@@ -419,7 +420,7 @@ func _process(delta: float) -> void:
 		_card_time -= dt
 		if _card_time <= 0.0: hud.card = ""
 	var lit := sim.lit(WorksMap.section_at(me().at))
-	sounds.level("hum", 0.0 if lit else 0.0); sounds.level("engine", 0.0); sounds.level("laser", 0.12 if _pending and me().kind != "hauler" else 0.0); sounds.level("static", 0.05 * (1.0 - _seen) + 0.2 * minf(_glitch, 1.0))
+	sounds.level("hum", 0.0 if lit else 0.0); sounds.level("engine", 0.0); sounds.level("lase", 0.12 if _pending and me().kind != "hauler" else 0.0); sounds.level("static", 0.05 * (1.0 - _seen) + 0.2 * minf(_glitch, 1.0))
 
 
 func _move(dt: float) -> void:
