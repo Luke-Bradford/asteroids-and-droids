@@ -30,7 +30,7 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	for r: Array in [[-15.28, 1.4], [-12.72, 1.4], [-16.42, 0.86], [15.4, 2.9]]: box(on, Vector3(r[1], 1.15, 0.08), Vector3(r[0], 8.55, 5.84))
 	for s: float in [-1.0, 1.0]:
 		box(on, Vector3(1.75, 0.25, 90), Vector3(s * 17.65, 7.875, 50.8)); box(on, Vector3(0.08, 1.15, 88.2), Vector3(s * 16.86, 8.55, 49.9))
-	for z: float in [43.0, 67.0]: box(on, Vector3(34, 0.2, 1.7), Vector3(0, 13.9, z + 0.8))
+	for z: float in [43.0, 67.0]: box(on, Vector3(34, 0.2, 1.7), Vector3(0, MillHall.LEVEL + 3.3, z + 0.8))
 	box(on, Vector3(4.0, 6.2, 6.6), Vector3(16.75, 8.9, 38))
 	# The mills.
 	for z in MillHall.MILLS:

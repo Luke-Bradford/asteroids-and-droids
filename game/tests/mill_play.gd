@@ -93,6 +93,17 @@ func _one() -> void:
 		if check(await take(id), "pick up the " + kind): await steer(Vector3(-9.5, 8, 3.6), 0.6, 8.0); await face(Vector3(-4.5, 9.6, 3.2)); await tap(KEY_SPACE); check(g.carrying < 0, "and throw it"); await idle(0.4)
 	var c := near_item("Canister"); check(await take(c), "take the canister"); check(await walk([Vector3(-14, 8, 3.6), Vector3(-14, 8, 5.4), Vector3(-14, 0, 12.0), Vector3(-14, 0, 14.6)]), "down the stair with it"); check(g.body.position.y < 0.3 and g.carrying == c, "on the floor, still carrying: %.1f" % g.body.position.y)
 	check(await walk([Vector3(-9.2, 0, 16.2)]), "across to the burner"); check(await machine("burner", Vector3(-0.4, 0.9, 0.3), Vector3(-0.3, 0, 2.0)), "the burner"); await tap(KEY_E); check(g.sim.fuel_in(0) == c or g.sim.fuel_in(1) == c, "canister in its cradle"); g.settings.controls.bind("use", KEY_R); await frames(4); check(g.hud.keys == [["R", "On"]], "a changed key shows its new name: %s" % [g.hud.keys]); await tap(KEY_E); check(g.sim.gives("burner") == 0.0, "the old key does nothing"); await tap(KEY_R); check(g.sim.gives("burner") == 12.0, "the new one lights the burner"); g.settings.controls.reset()
+	# Walking: even down the stair, and even with something loose shoved along in front.
+	await put(Vector3(-14.0, 8.05, 6.4)); g.yaw = PI; var slow := await _pace(1.6); check(slow[0] < 0.12 and slow[1] > 2.0, "the stair is an even walk: %.0f%% uneven at %.1f m/s" % [slow[0] * 100.0, slow[1]])
+	await put(Vector3(-9.0, 0.05, 24.0)); var n := g.sim.add("JunkCase", Vector3(-9.0, 0.4, 25.6)); g._embody(n); await idle(0.8); g.yaw = PI; slow = await _pace(1.8); check(slow[2] < 4 and g.things[n].position.distance_to(Vector3(-9.0, 0, 25.6)) > 0.6, "a loose case is shoved along without stopping: %d ticks stood still, it went %.1f m" % [slow[2], g.things[n].position.distance_to(Vector3(-9.0, 0, 25.6))])
+
+## Walk ahead: [how uneven, how fast, ticks stood still], once up to speed.
+func _pace(seconds: float) -> Array:
+	key(KEY_W, true); for k in 30: await physics_frame
+	var was := g.body.position; var all: Array[float] = []; var stood := 0
+	for k in int(seconds * 60.0): await physics_frame; var v := g.body.position.distance_to(was) * 60.0; was = g.body.position; all.append(v); stood += int(v < 0.4)
+	key(KEY_W, false); var mean: float = all.reduce(func(a: float, b: float) -> float: return a + b) / all.size(); var dev := 0.0; for v in all: dev += (v - mean) ** 2
+	await frames(6); return [sqrt(dev / all.size()) / mean, mean, stood]
 
 ## Cable, grinder, printer, fuse, hall lights.
 func _two(fresh: bool) -> void:

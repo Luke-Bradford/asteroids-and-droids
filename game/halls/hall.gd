@@ -174,4 +174,4 @@ static func environment(with_power: bool) -> Environment:
 
 static func starlight() -> DirectionalLight3D:
 	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(Vector3(0.74, -0.60, 0.22).normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = 6.0; l.light_angular_distance = 0.4
-	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 3.4; return l
+	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.shadow_blur = 4.0; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 3.4; return l

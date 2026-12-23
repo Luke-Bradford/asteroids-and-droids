@@ -68,7 +68,7 @@ func _ready() -> void:
 	sim.start()
 	if not sandbox: _load()
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
-	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; c.shape = s; c.position.y = 0.67; body.add_child(c); add_child(body)
+	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; c.shape = s; c.position.y = 0.67; body.add_child(c); add_child(body)
 	camera.fov = 72; camera.near = 0.03; camera.far = 500; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
 	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.awake = sim.flags.has("hauler"); _people(); body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; menu.other = {"label": "Visit the bridge (the earlier demo)", "scene": "res://main.tscn"}; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); _apply(); hud.title = ""; ready_to_play = true; _started = sim.time > 1.0
@@ -463,13 +463,20 @@ func _walk(dt: float) -> void:
 			flat += back * minf(over * 14.0, 2.5)
 			if over > 0.0 and _tells <= 0.0: _tells = 6.0; hud.tell("That is all the cable there is. Join another through a post or a machine.")
 	_tells -= dt; body.velocity = Vector3(flat.x, body.velocity.y - 9.8 * dt if not body.is_on_floor() else maxf(body.velocity.y, 0.0), flat.z); var before := body.position; body.move_and_slide()
-	# Over a kerb or a cable tray.
-	if body.is_on_wall() and want.length() > 0.5 and body.velocity.y <= 0.1:
-		var up := body.global_transform.translated(Vector3(0, 0.3, 0))
-		if not body.test_move(body.global_transform, Vector3(0, 0.3, 0)) and not body.test_move(up, want.normalized() * 0.16): body.position += Vector3(0, 0.07, 0) + want.normalized() * 0.015
+	# What is loose is shoved along, slower the more it weighs, and you go at its pace: no stop and start.
+	var shoving := false
 	for i in body.get_slide_collision_count():
 		var h := body.get_slide_collision(i); var r := h.get_collider() as RigidBody3D
-		if r != null and not r.freeze: r.apply_impulse(-h.get_normal() * minf(r.mass, 20.0) * 0.12 * clampf(want.length(), 0.0, 4.0), h.get_position() - r.global_position)
+		if r == null or r.freeze or h.get_normal().y > 0.7: continue
+		var way := -h.get_normal(); way.y = 0.0; way = way.normalized(); var pace := want.dot(way) * clampf(1.0 - r.mass / 90.0, 0.0, 0.85)
+		if pace <= 0.0: continue
+		shoving = true; var short := pace - r.linear_velocity.dot(way)
+		if short > 0.0: r.apply_central_impulse(way * short * r.mass)
+		if body.velocity.dot(way) < pace: body.velocity += way * (pace - maxf(0.0, body.velocity.dot(way)))
+	# Over a kerb or a cable tray.
+	if body.is_on_wall() and not shoving and want.length() > 0.5 and body.velocity.y <= 0.1:
+		var up := body.global_transform.translated(Vector3(0, 0.3, 0))
+		if not body.test_move(body.global_transform, Vector3(0, 0.3, 0)) and not body.test_move(up, want.normalized() * 0.16): body.position += Vector3(0, 0.07, 0) + want.normalized() * 0.015
 	if body.position.y < -4.0: body.position = Vector3(-5.4, 8.1, 2.4); body.velocity = Vector3.ZERO
 	var moved := Vector2(body.position.x - before.x, body.position.z - before.z).length(); _stride += moved; _pad += moved
 	if _pad > 0.62: _pad = 0.0; if body.is_on_floor(): air.at("pad%d" % randi_range(1, 3), body.position, 0.16 if fast < 4.0 else 0.24, 1.15, 4.0)
@@ -558,8 +565,8 @@ func _process(dt: float) -> void:
 func _see(dt: float) -> void:
 	var smooth := _was_at.lerp(body.position, Engine.get_physics_interpolation_fraction()); var pace := Vector2(body.velocity.x, body.velocity.z).length(); var shake := air.tremor * air.tremor * 0.03 + absf(sim.spin) * 0.0006 * float(body.position.z < 60.0)
 	# Steps and lips are taken by the legs: the eye rises over them instead of jumping.
-	_eye = smooth.y if absf(_eye - smooth.y) > 0.6 or not body.is_on_floor() else lerpf(_eye, smooth.y, 1.0 - exp(-dt * 14.0)); var walked := lerpf(_stride_was, _stride, Engine.get_physics_interpolation_fraction()); _nod = lerpf(_nod, minf(pace, 3.6) * float(body.is_on_floor()), 1.0 - exp(-dt * 6.0))
-	camera.position = Vector3(smooth.x, _eye + EYE + sin(walked * 5.2) * 0.0055 * _nod, smooth.z) + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake; camera.rotation = Vector3(pitch, yaw, sin(walked * 2.6) * 0.0016 * _nod)
+	_eye = smooth.y if absf(_eye - smooth.y) > 0.9 else lerpf(_eye, smooth.y, 1.0 - exp(-dt * (14.0 if body.is_on_floor() else 26.0))); var walked := lerpf(_stride_was, _stride, Engine.get_physics_interpolation_fraction()); _nod = lerpf(_nod, minf(pace, 3.6) * float(body.is_on_floor()), 1.0 - exp(-dt * 6.0))
+	camera.position = Vector3(smooth.x, _eye + EYE + sin(walked * 5.2) * 0.0055 * _nod, smooth.z) + Vector3(sin(sim.time * 41.0) + sin(sim.time * 29.3), sin(sim.time * 37.1) + sin(sim.time * 23.9), 0) * 0.5 * shake; camera.rotation = Vector3(pitch, yaw, sin(walked * 2.6) * 0.0016 * _nod)
 	# Eyes open to the dark, and close again when the lamps come up.
 	var e := world.environment; _lit = move_toward(_lit, 1.0 if sim.working("hall") else 0.0, dt * 0.25); _crew = move_toward(_crew, 1.0 if camera.position.z > 104.0 else 0.0, dt * 0.7); e.ambient_light_energy = lerpf(lerpf(0.09, 0.08, _lit), 0.05, _crew); e.tonemap_exposure = lerpf(lerpf(1.45, 1.25, _lit), 1.0, _crew); e.volumetric_fog_density = lerpf(lerpf(0.0042, 0.0026, _lit), 0.0018, _crew); lamp.light_energy = lerpf(5.0, 2.2, maxf(_lit, _crew * float(sim.working("commons"))))
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)

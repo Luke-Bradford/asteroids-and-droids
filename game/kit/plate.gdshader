@@ -60,7 +60,7 @@ void fragment() {
 	vec3 col = paint * mix(0.93, 1.06, made.b) * mix(0.90, 1.10, smoothstep(0.05, 0.55, lum)) * mix(0.95, 1.04, broad);
 	float r = (1.0 - gloss) * mix(0.72, 1.30, a.g) + (fine - 0.5) * 0.12; float m = metal;
 	// Rubbed to bright steel along edges, more where the scan is scuffed.
-	float rub = smoothstep(0.66, 0.94, rim * (0.62 + worn * 0.3 + chips * 0.35) + (grit - 0.5) * 0.7 + (lum - 0.25) * 0.35) * painted * open * (1.0 - metal * 0.8);
+	float rub = smoothstep(0.62, 0.98, rim * rim * (0.60 + worn * 0.3 + chips * 0.35) + (grit - 0.5) * 0.28 + (fine - 0.5) * 0.30 + (lum - 0.25) * 0.35) * painted * open * (1.0 - metal * 0.8);
 	// Rust starts at edges and in corners that hold water, and only then on the flat.
 	float hold = max(0.0, shut - 0.25) * 0.55 + rim * 0.20; float rot = smoothstep(0.0, 0.22, speck - (1.02 - chips * 0.55 - hold - (broad - 0.5) * 0.7)) * painted;
 	vec3 steel = vec3(0.52, 0.51, 0.49) * mix(0.75, 1.1, lum); vec3 rust = rs * vec3(0.50, 0.36, 0.30);

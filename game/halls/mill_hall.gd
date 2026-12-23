@@ -10,6 +10,8 @@ const MILLS: Array[float] = [30.0, 54.0, 78.0]
 const MILL_X := 3.0
 ## Floor kept clear of ore, in x and z: the two reclaim bays and the coolant rack.
 const CLEAR: Array[Rect2] = [Rect2(-17.3, 16, 6.3, 20), Rect2(-17.3, 70, 6.3, 14), Rect2(4.4, 21.5, 5.2, 4.3)]
+## Where metal has been cut, dropped and oiled: the bays, the printer, the drive, the burner, the landing.
+const WORKS: Array[Vector3] = [Vector3(-11.0, 0, 20.0), Vector3(-10.8, 0, 26.5), Vector3(-11.0, 0, 74.0), Vector3(-10.8, 0, 79.5), Vector3(-13.6, 0, 36.6), Vector3(3.6, 0, 39.4), Vector3(-6.6, 0, 18.4), Vector3(7.0, 0, 23.6), Vector3(-5.0, 0, 62.6), Vector3(2.0, 0, 90.0)]
 ## Wall bays with a door in the middle, by side and number.
 const DOORS := {-1.0: [5], 1.0: [2, 8]}
 ## Which piece goes in each bay. Written out by hand, so that no piece has its own kind beside it and no run comes round again.
@@ -22,10 +24,12 @@ var drums: Array[Node3D] = []
 var leaves: Array[Node3D] = []
 var names: Array[Node3D] = []
 var stators: Array[MeshInstance3D] = []
+## Where ore has been spilt, for the crumbs round it.
+var spilt: Array[Vector3] = []
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/reclaim/reclaim.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights()
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/reclaim/reclaim.glb"); _load("res://assets/models/litter/litter.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:
@@ -98,6 +102,7 @@ func _machines() -> void:
 
 ## Ore on the deck, unless it would lie where a machine stands. MillSolid makes the first few kinds solid; the rest are done here.
 func _ore(name: String, at: Vector3, yaw: float) -> void:
+	spilt.append(at)
 	var b := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at) * (pieces[name] as Mesh).get_aabb(); var on := Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
 	if CLEAR.any(func(r: Rect2) -> bool: return r.intersects(on)): return
 	var m := put(name, at, yaw)
