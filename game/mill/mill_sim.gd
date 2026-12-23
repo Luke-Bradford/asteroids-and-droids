@@ -1,0 +1,490 @@
+class_name MillSim
+extends RefCounted
+## The rules of the mill hall: power, cables, fuel, scrap, parts and what stops the mill.
+## Knows nothing of pictures or physics. Things that happen are left in `events` for the game.
+
+const VERSION := 6
+const TRAY := 4
+const PILE := 60
+## The green on each dial, out of ten.
+const GREEN: Array = [Vector2(4.9, 6.3), Vector2(2.4, 3.5)]
+const GRACE := 1.2
+
+var items: Dictionary = {}
+var cables: Dictionary = {}
+var store := {"metal": 0, "copper": 0, "chips": 0, "resin": 0}
+## Switches: true is on.
+var on := {}
+var fitted := {}
+var flags := {}
+var tripped := false
+var valves: Array[int] = [1, 4, 3]
+var needles: Array[float] = [0.0, 0.0]
+var spin := 0.0
+var open := 0.0
+var printing := ""
+var print_left := 0.0
+## Seconds of cutting done on each piece of each wreck.
+var cuts := {}
+var me := {"at": Vector3(-5.4, 8, 2.3), "yaw": PI, "pitch": -0.1}
+var hauler := {"at": Vector3(-9.6, 0, 52.0), "yaw": 0.3}
+var time := 0.0
+var events: Array[Dictionary] = []
+## kW along each cable, from its first end to its second.
+var flow := {}
+var _nets: Array[Dictionary] = []
+var _net := {}
+var _over := 0.0
+var _cell_rest := 0.0
+var _next := 1
+var _next_cable := 0
+var _yield := 0.0
+var _bottle := 0.0
+var _unwell := 0.0
+
+
+static func new_game() -> MillSim: var s := MillSim.new(); s.start(); return s
+
+
+func start() -> void:
+	for id: String in MillMap.MACHINES: on[id] = id in ["balcony", "commons"]
+	var c := new_cable("power", 9.0); cables[c].ends[0] = {"machine": "cell", "port": 0, "at": MillMap.port("cell", 0).origin}; cables[c].ends[1].at = Vector3(-8.6, 8.05, 3.4)
+	for k in 3:
+		var p := new_cable("phase", 7.0); cables[p].phase = k; cables[p].ends[0] = {"machine": "phases", "port": k, "at": MillMap.port("phases", k).origin}; cables[p].ends[1].at = Vector3(7.4 + k * 0.7, 0.05, 40.4 - k * 0.5)
+	# Whoever was here last had got one of them in, and in the wrong place.
+	plug(1, 1, "ring", 1)
+	for l: Array in MillMap.LYING: add(l[0], l[1], l[2])
+	for w: String in MillMap.WRECKS: cuts[w] = []; for k in MillMap.CAR.size(): cuts[w].append(0.0)
+	events.clear(); _solve()
+
+
+func _say(what: String, more := {}) -> void: more.what = what; events.append(more)
+
+
+# --- things ------------------------------------------------------------------------------------
+
+func add(kind: String, at: Vector3, yaw := 0.0) -> int:
+	var n := _next; _next += 1; items[n] = {"kind": kind, "where": "world", "at": at, "turn": Quaternion(Vector3.UP, deg_to_rad(yaw)), "fuel": 1.0}; return n
+
+
+func in_place(where: String) -> int:
+	for n: int in items:
+		if items[n].where == where: return n
+	return -1
+
+
+func tray() -> Array[int]:
+	var out: Array[int] = []
+	for k in TRAY:
+		var n := in_place("tray%d" % k); if n >= 0: out.append(n)
+	return out
+
+
+func stow(n: int) -> String:
+	if not MillMap.ITEMS[items[n].kind][2]: return "Too big for the tray."
+	for k in TRAY:
+		if in_place("tray%d" % k) < 0: items[n].where = "tray%d" % k; _say("stow", {"item": n}); return ""
+	return "The tray is full."
+
+
+## Take a thing out of the tray, a cradle or the printer, into the hand.
+func take(n: int) -> String:
+	if items[n].where == "gone": return "Gone."
+	items[n].where = "world"; return ""
+
+
+func fuel_in(k: int) -> int: return in_place("burner%d" % k)
+
+
+## Put a part where it belongs.
+func fit(id: String, n: int) -> String:
+	var kind: String = items[n].kind
+	if items[n].where == "gone": return "Gone."
+	if id == "burner":
+		if kind != "Canister": return "It burns hydride canisters."
+		for k in 2:
+			if fuel_in(k) < 0: items[n].where = "burner%d" % k; _say("fit", {"machine": id}); return ""
+		return "Both cradles are full."
+	var needs: String = "PartCell" if id == "hauler" else MillMap.MACHINES[id].get("part", "")
+	if needs == "" or fitted.get(id, false): return "Nothing to fit here."
+	if kind != needs: return "It needs a %s." % (MillMap.ITEMS[needs][0] as String).to_lower()
+	items[n].where = "gone"; fitted[id] = true; _say("fit", {"machine": id})
+	if id == "hauler": flags.hauler = true
+	return ""
+
+
+func lacks(id: String) -> String:
+	if id == "hauler": return "" if flags.has("hauler") else "PartCell"
+	var p: String = MillMap.MACHINES.get(id, {}).get("part", ""); return "" if p == "" or fitted.get(id, false) else p
+
+
+func owned(kind: String) -> int: return items.values().filter(func(i: Dictionary) -> bool: return i.kind == kind and i.where != "gone" and not (i.where as String).begins_with("burner")).size()
+
+
+## Into the rollers. False if they are still.
+func grind(n: int) -> bool:
+	if items[n].where == "gone" or not working("grinder"): return false
+	items[n].where = "gone"; var got: Dictionary = MillMap.ITEMS[items[n].kind][3]
+	for m: String in got: store[m] += got[m]
+	flags.ground = true; _say("ground", {"item": n, "got": got}); return true
+
+
+## Recipes, with those that something is waiting for first.
+func wanted() -> Array[String]:
+	var first: Array[String] = []; var rest: Array[String] = []
+	for r: String in MillMap.RECIPES: (first if needed(r) != "" else rest).append(r)
+	first.append_array(rest); return first
+
+
+## The machine that is waiting for this part, or "".
+func needed(kind: String) -> String:
+	for id: String in ["hall", "coolant", "drive", "hauler"]:
+		if lacks(id) == kind: return id
+	return ""
+
+
+func affords(kind: String) -> bool:
+	var cost: Dictionary = MillMap.RECIPES[kind][0]; return cost.keys().all(func(m: String) -> bool: return store[m] >= cost[m])
+
+
+func make(kind: String) -> String:
+	if not MillMap.RECIPES.has(kind): return "It has no pattern for that."
+	if printing != "": return "It is still making the last one."
+	if in_place("tray_out") >= 0: return "Take the last one out first."
+	if not affords(kind): return "Not enough material. Feed the grinder."
+	if not live("printer"): return "The printer has no power."
+	for m: String in MillMap.RECIPES[kind][0]: store[m] -= MillMap.RECIPES[kind][0][m]
+	printing = kind; print_left = MillMap.RECIPES[kind][1]; _say("print"); return ""
+
+
+## Cut at one piece of a wreck. True when it comes away.
+func cut(wreck: String, piece: int, dt: float) -> bool:
+	var need: float = MillMap.CAR[piece][2]
+	if cuts[wreck][piece] >= need: return false
+	cuts[wreck][piece] += dt
+	if cuts[wreck][piece] < need: return false
+	_say("cut", {"wreck": wreck, "piece": piece})
+	if clear(wreck): _say("clear", {"wreck": wreck})
+	return true
+
+
+func attached(wreck: String, piece: int) -> bool: return cuts[wreck][piece] < MillMap.CAR[piece][2]
+func clear(wreck: String) -> bool: return range(MillMap.CAR.size()).all(func(k: int) -> bool: return not attached(wreck, k))
+
+
+# --- cables ------------------------------------------------------------------------------------
+
+func new_cable(kind: String, length: float) -> int:
+	var n := _next_cable; _next_cable += 1; cables[n] = {"kind": kind, "length": length, "phase": -1, "ends": [{"machine": "", "port": 0, "at": Vector3.ZERO}, {"machine": "", "port": 0, "at": Vector3.ZERO}]}; return n
+
+
+## Whose plug is in this port: [cable, end], or [].
+func in_port(id: String, port: int) -> Array:
+	for c: int in cables:
+		for e in 2:
+			if cables[c].ends[e].machine == id and cables[c].ends[e].port == port: return [c, e]
+	return []
+
+
+func free_port(id: String) -> int:
+	for k in MillMap.ports(id):
+		if in_port(id, k).is_empty(): return k
+	return 99
+
+
+func plug(c: int, end: int, id: String, port: int) -> String:
+	var lead: bool = cables[c].kind == "phase"
+	if id not in ["ring", "phases"] and not MillMap.MACHINES.has(id): return "Nothing there."
+	if lead != (id in ["ring", "phases"]): return "That is a phase lead. It runs between the drive and the ring." if lead else "The ring takes phase leads, not power cable."
+	if port < 0 or port >= MillMap.ports(id): return "No such socket."
+	if not in_port(id, port).is_empty(): return "That socket is taken."
+	if cables[c].ends[1 - end].machine == id: return "The other end is already in there."
+	cables[c].ends[end] = {"machine": id, "port": port, "at": MillMap.port(id, port).origin}; _say("plug", {"machine": id, "cable": c}); _solve(); return ""
+
+
+func unplug(c: int, end: int) -> void:
+	if cables[c].ends[end].machine == "": return
+	_say("unplug", {"machine": cables[c].ends[end].machine, "cable": c}); cables[c].ends[end].machine = ""; _solve()
+
+
+func uncoil(n: int) -> int:
+	if items[n].kind != "CableCoil": return -1
+	items[n].where = "gone"; var c := new_cable("power", MillMap.CABLE)
+	for e in 2: cables[c].ends[e].at = items[n].at
+	return c
+
+
+## Wind a loose cable up again. The new coil, or -1 if it cannot be.
+func coil(c: int) -> int:
+	var k: Dictionary = cables[c]
+	if k.kind != "power" or k.length < MillMap.CABLE or k.ends[0].machine != "" or k.ends[1].machine != "": return -1
+	cables.erase(c); flow.erase(c); return add("CableCoil", k.ends[1].at)
+
+
+## 1 when the leads run the ring forward, -1 backward, 0 when any is loose.
+func phase() -> int:
+	var order: Array[int] = []
+	for p in 3:
+		var e: Dictionary = cables[p + 1].ends[1]
+		if e.machine != "ring" or cables[p + 1].ends[0].machine != "phases": return 0
+		order.append((e.port as int) - (cables[p + 1].ends[0].port as int))
+	# Every lead shifted by the same amount is only a late start. Two crossed is a reversal.
+	return 1 if posmod(order[0], 3) == posmod(order[1], 3) and posmod(order[1], 3) == posmod(order[2], 3) else -1
+
+
+# --- power ------------------------------------------------------------------------------------
+
+func gives(id: String) -> float:
+	match id:
+		"cell": return 0.0 if _cell_rest > 0.0 else 2.0
+		"burner":
+			if not on.burner or tripped: return 0.0
+			var kw := 0.0
+			for k in 2:
+				var n := fuel_in(k)
+				if n >= 0: kw += 12.0 if items[n].fuel > 0.0 else 6.0
+			return kw
+		"drive": return MillMap.BUS_GIVES if bus() else 0.0
+	return 0.0
+
+
+## The mill is turning and feeding the hall's own bus.
+func bus() -> bool: return flags.has("mill") and on.drive and spin > 0.5
+
+
+func draws(id: String) -> float:
+	var kw: float = MillMap.MACHINES[id].get("draws", 0.0)
+	if id == "printer": return kw if printing != "" else 0.0
+	return kw if on[id] and lacks(id) == "" else 0.0
+
+
+func _solve() -> void:
+	var next := {}
+	for id: String in MillMap.MACHINES: next[id] = []
+	for c: int in cables:
+		var e: Array = cables[c].ends; flow[c] = 0.0
+		if cables[c].kind == "power" and e[0].machine != "" and e[1].machine != "": next[e[0].machine].append([e[1].machine, c, 1.0]); next[e[1].machine].append([e[0].machine, c, -1.0])
+	if bus():
+		for id in MillMap.BUS:
+			if id != "drive": next.drive.append([id, -1, 1.0]); next[id].append(["drive", -1, -1.0])
+	_nets.clear(); _net.clear()
+	# Start each net from its strongest source, so the current runs outward from there.
+	var order: Array = MillMap.MACHINES.keys(); order.sort_custom(func(a: String, b: String) -> bool: return gives(a) > gives(b))
+	for root: String in order:
+		if _net.has(root): continue
+		var net := {"supply": 0.0, "demand": 0.0, "members": [root]}; var from := {root: []}; _net[root] = _nets.size(); var k := 0
+		while k < net.members.size():
+			var id: String = net.members[k]; k += 1; net.supply += gives(id); net.demand += draws(id)
+			for n: Array in next[id]:
+				if not from.has(n[0]): from[n[0]] = [id, n[1], n[2]]; _net[n[0]] = _nets.size(); net.members.append(n[0])
+		_nets.append(net)
+		if net.supply <= 0.0: continue
+		var part := {}
+		for j in range(net.members.size() - 1, 0, -1):
+			var id: String = net.members[j]; var kw: float = part.get(id, 0.0) + draws(id) - net.demand * gives(id) / net.supply; var up: Array = from[id]
+			part[up[0]] = part.get(up[0], 0.0) + kw
+			if up[1] >= 0: flow[up[1]] = kw * up[2]
+
+
+func net_of(id: String) -> Dictionary: return _nets[_net[id]]
+func load_of(id: String) -> float: var n := net_of(id); return n.demand / n.supply if n.supply > 0.0 else 0.0
+func live(id: String) -> bool: return net_of(id).supply > 0.0
+## Switched on, complete and supplied.
+func working(id: String) -> bool:
+	if id == "printer": return printing != "" and live(id)
+	return on[id] and lacks(id) == "" and live(id)
+
+
+## Throw a machine's switch. Says why not, or "".
+func lever(id: String) -> String:
+	if on[id]:
+		if id == "burner" and tripped: tripped = false; _over = 0.0; _say("lever", {"machine": id, "on": true}); _solve(); return ""
+		on[id] = false; _say("lever", {"machine": id, "on": false}); _solve(); return ""
+	if id == "blast" and open >= 1.0: return "It is open. Leave it."
+	if id == "burner" and fuel_in(0) < 0 and fuel_in(1) < 0: return "No canister in either cradle."
+	if lacks(id) != "": return "It needs a %s." % (MillMap.ITEMS[lacks(id)][0] as String).to_lower()
+	if id == "drive" and not faults().is_empty(): return faults()[0]
+	if id != "burner" and not live(id): return "No power here."
+	if id == "blast" and not clear("car2"): return "An ore car is across the track."
+	on[id] = true
+	if id == "burner": tripped = false; _over = 0.0
+	_say("lever", {"machine": id, "on": true}); _solve(); return ""
+
+
+# --- the mill ---------------------------------------------------------------------------------
+
+func turn(k: int) -> String:
+	if k == 0 and lacks("coolant") != "": return "The wheel is missing."
+	valves[k] = (valves[k] + 1) % 5; _say("valve", {"valve": k}); return ""
+
+
+## What each dial would settle at. The pump's flow is shared among whatever is open.
+func aims() -> Array[float]: var all := valves[0] + valves[1] + valves[2] + 1.0; return [10.0 * valves[0] / all, 10.0 * valves[1] / all]
+func _green(v: Array[float]) -> bool: return v[0] >= GREEN[0].x and v[0] <= GREEN[0].y and v[1] >= GREEN[1].x and v[1] <= GREEN[1].y
+func settled() -> bool: return _green(aims())
+func cool() -> bool: return pumping() and _green(needles)
+func pumping() -> bool: return on.coolant and live("coolant")
+func leaking() -> float: return valves[2] / 4.0 if pumping() else 0.0
+
+
+## Everything that keeps the mill from turning, in the order it is best met.
+func faults() -> Array[String]:
+	var out: Array[String] = []
+	if not clear("car1"): out.append("An ore car is jammed under the mill.")
+	if lacks("drive") != "": out.append("The drive has lost its phase relay.")
+	if not live("drive"): out.append("No power at the drive.")
+	if phase() == 0: out.append("A phase lead is loose.")
+	if not cool(): out.append("The bearings have no coolant.")
+	return out
+
+
+func step(dt: float) -> void:
+	time += dt; _solve()
+	for net in _nets:
+		if net.supply <= 0.0 or net.demand <= net.supply + 0.01: continue
+		_over += dt
+		if _over < GRACE: break
+		_over = 0.0
+		if "burner" in net.members and on.burner: tripped = true; _say("trip", {"asked": net.demand, "had": net.supply})
+		else: _cell_rest = 5.0; _say("trip", {"asked": net.demand, "had": net.supply, "cell": true})
+		_solve(); break
+	if not _nets.any(func(n: Dictionary) -> bool: return n.supply > 0.0 and n.demand > n.supply + 0.01): _over = 0.0
+	_cell_rest = maxf(0.0, _cell_rest - dt)
+	# Fuel goes by what is asked of it.
+	var burns: float = gives("burner")
+	if burns > 0.0:
+		var n := net_of("burner"); var kw: Variant = minf(n.demand, n.supply) * burns / n.supply
+		for k in 2:
+			var c := fuel_in(k)
+			if c >= 0 and items[c].fuel > 0.0:
+				items[c].fuel = maxf(0.0, items[c].fuel - kw * 12.0 / burns * dt / 18000.0)
+				if items[c].fuel == 0.0: _say("spent", {"item": c})
+	if printing != "" and live("printer"):
+		print_left -= dt
+		if print_left <= 0.0: var n := add(printing, Vector3.ZERO); items[n].where = "tray_out"; _say("printed", {"item": n}); printing = ""; flags.printed = true
+	var want: Array[float] = aims() if pumping() else ([0.0, 0.0] as Array[float])
+	for k in 2: needles[k] = lerpf(needles[k], want[k], 1.0 - exp(-dt * 1.4))
+	_turn_mill(dt)
+	if on.blast and live("blast") and open < 1.0:
+		open = minf(1.0, open + dt / 14.0)
+		if open >= 1.0: on.blast = false; flags.open = true; _say("opened")
+	for id: String in ["balcony", "hall", "commons"]:
+		if working(id) and not flags.has(id): flags[id] = true; _say("first", {"machine": id})
+
+
+func _turn_mill(dt: float) -> void:
+	var way := phase() if working("drive") else 0
+	if way < 0:
+		spin = move_toward(spin, -0.12, dt * 0.05)
+		if spin <= -0.12: on.drive = false; _say("backwards")
+	elif way > 0: spin = move_toward(spin, 1.0, dt / 12.0)
+	else: spin = move_toward(spin, 0.0, dt / 9.0)
+	if spin >= 1.0 and not flags.has("mill"): flags.mill = true; _solve(); _say("mill")
+	if on.drive and way >= 0:
+		_unwell = _unwell + dt if not faults().is_empty() else 0.0
+		if _unwell > 8.0: var why := faults()[0]; on.drive = false; _unwell = 0.0; _say("stopped", {"why": why})
+	if not bus(): return
+	_yield += dt; _bottle += dt
+	if _yield > 8.0:
+		_yield = 0.0
+		for m: String in {"metal": 1, "copper": 0 if randf() < 0.6 else 1}: store[m] = mini(maxi(store[m], PILE), store[m] + (1 if m == "metal" or randf() < 0.4 else 0))
+	if _bottle > 120.0:
+		_bottle = 0.0
+		if owned("Canister") < 8: _say("bottle", {"item": add("Canister", MILL_OUT)})
+
+
+const MILL_OUT := Vector3(-7.6, 0.8, 24.6)
+
+
+# --- what to do next --------------------------------------------------------------------------
+
+func aim() -> Array[String]:
+	if not flags.has("balcony"): return ["Get some light", "A cable runs from the isotope cell. Its loose end belongs in the panel by the stair."]
+	if gives("burner") == 0.0 and not flags.has("ground"):
+		if tripped: return ["Reset the burner", "More was asked of it than it could give. Turn something off first."]
+		if fuel_in(0) < 0 and fuel_in(1) < 0: return ["Wake the burner", "Clear the stair and go down. The burner takes hydride canisters. There is one up here."]
+		return ["Light the burner", "It has fuel. Throw its switch."]
+	if not flags.has("ground"):
+		if not live("grinder"): return ["Power the grinder", "Run a cable to it from the burner. Coils of cable are lying about."]
+		return ["Feed the grinder", "Start it, then carry rubbish up the ramp and drop it in."]
+	if not flags.has("hall"):
+		if lacks("hall") != "":
+			if owned("PartFuse") > 0: return ["Fit the hall fuse", "The hall lights panel is past the printer, on the left."]
+			if not live("printer"): return ["Power the printer", "The hall lights need a fuse and it can make one. Cable it to the grinder, which passes power on."]
+			return ["Make a fuse", "The hall lights have lost theirs. Two copper and one resin, at the printer beyond the grinder."]
+		return ["Light the hall", "Cable the hall lights panel and throw its switch."]
+	if not flags.has("mill"):
+		if tripped: return ["Reset the burner", "It gives 12 kW from each canister. Fit a second, or turn something off."]
+		if on.drive: return ["Stand clear", "Mill 1 is coming up to speed." if phase() > 0 else "That is the wrong way."]
+		var f := faults(); return ["Start Mill 1", "Everything is ready. Throw the switch on the drive." if f.is_empty() else f[0] + ("" if f.size() == 1 else "  %d faults left." % f.size())]
+	if not flags.has("open"):
+		if not clear("car2"): return ["Open the blast door", "The mill feeds the hall now. Cut the ore car away from the far door."]
+		if open > 0.0: return ["Open the blast door", "It has not moved in a hundred years. Give it time."]
+		return ["Open the blast door", "Cable its panel to bus post 3 and throw the switch."]
+	if not flags.has("commons"): return ["See who lived here", "Bus post 4 is live, inside the lock. The commons has a panel of its own."]
+	if not flags.has("shoot"): return ["Look around", "Something here is not as it was left."]
+	return ["The works are yours", "Mills 2 and 3 are for another day." + ("" if flags.has("hauler") else " There is a hauler asleep in the hall. It wants a droid cell.")]
+
+
+# --- saving -----------------------------------------------------------------------------------
+
+static func _v(p: Vector3) -> Array: return [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)]
+
+
+func save() -> Dictionary:
+	var things := {}; for n: int in items: if items[n].where != "gone": var q: Quaternion = items[n].turn; things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": [q.x, q.y, q.z, q.w], "fuel": items[n].fuel}
+	var lines := {}; for c: int in cables: lines[str(c)] = {"kind": cables[c].kind, "length": cables[c].length, "phase": cables[c].phase, "ends": cables[c].ends.map(func(e: Dictionary) -> Array: return [e.machine, e.port, _v(e.at)])}
+	return {"v": VERSION, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys(), "tripped": tripped, "valves": valves, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "me": [_v(me.at), me.yaw, me.pitch], "hauler": [_v(hauler.at), hauler.yaw], "time": time}
+
+
+static func _num(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)
+static func _place(v: Variant) -> bool: return v is Array and v.size() == 3 and v.all(_num) and Vector3(v[0], v[1], v[2]).length() < 400.0
+static func _at(v: Array) -> Vector3: return Vector3(v[0], v[1], v[2])
+
+
+## Take up a saved game. A save is a file anyone can edit, so nothing in it is trusted, and
+## nothing here changes unless all of it makes sense.
+func restore(d: Variant) -> bool:
+	if not d is Dictionary or not _num(d.get("v")) or int(d.v) != VERSION: return false
+	for part: String in ["items", "cables", "store", "on", "cuts"]: if not d.get(part) is Dictionary: return false
+	for part: String in ["fitted", "flags", "valves", "me", "hauler"]: if not d.get(part) is Array: return false
+	var things := {}; var most := 0; var places := {}
+	for key: Variant in d.items:
+		var i: Variant = d.items[key]
+		if not str(key).is_valid_int() or not i is Dictionary or not MillMap.ITEMS.has(i.get("kind")) or not i.get("where") is String or not _place(i.get("at")) or not _num(i.get("fuel")): return false
+		var q: Variant = i.get("turn"); if not q is Array or q.size() != 4 or not q.all(_num): return false
+		var turn := Quaternion(q[0], q[1], q[2], q[3]); if turn.length() < 0.5: return false
+		if i.where != "world":
+			if places.has(i.where) or not (i.where in ["tray0", "tray1", "tray2", "tray3", "tray_out"] or (i.where in ["burner0", "burner1"] and i.kind == "Canister")): return false
+			places[i.where] = true
+		things[int(str(key))] = {"kind": i.kind, "where": i.where, "at": _at(i.at), "turn": turn if turn.is_normalized() else turn.normalized(), "fuel": clampf(i.fuel, 0.0, 1.0)}; most = maxi(most, int(str(key)))
+	var lines := {}; var last := 0; var taken := {}
+	for key: Variant in d.cables:
+		var c: Variant = d.cables[key]
+		if not str(key).is_valid_int() or not c is Dictionary or c.get("kind") not in ["power", "phase"] or not _num(c.get("length")) or not _num(c.get("phase")) or not c.get("ends") is Array or c.ends.size() != 2: return false
+		var ends: Array = []
+		for e: Variant in c.ends:
+			if not e is Array or e.size() != 3 or not e[0] is String or not _num(e[1]) or not _place(e[2]): return false
+			if e[0] != "":
+				if (e[0] in ["ring", "phases"]) != (c.kind == "phase") or (c.kind == "power" and not MillMap.MACHINES.has(e[0])) or int(e[1]) < 0 or int(e[1]) >= MillMap.ports(e[0]) or taken.has("%s%d" % [e[0], int(e[1])]): return false
+				taken["%s%d" % [e[0], int(e[1])]] = true
+			ends.append({"machine": e[0], "port": int(e[1]), "at": _at(e[2])})
+		lines[int(str(key))] = {"kind": c.kind, "length": clampf(c.length, 2.0, 60.0), "phase": clampi(int(c.phase), -1, 2), "ends": ends}; last = maxi(last, int(str(key)))
+	for k in 3: if not lines.has(k + 1) or lines[k + 1].kind != "phase": return false
+	for m: String in store: if not _num(d.store.get(m)): return false
+	for id: String in MillMap.MACHINES: if not d.on.get(id) is bool: return false
+	for w: String in MillMap.WRECKS: if not d.cuts.get(w) is Array or d.cuts[w].size() != MillMap.CAR.size() or not d.cuts[w].all(_num): return false
+	if d.valves.size() != 3 or not d.valves.all(_num) or d.me.size() != 3 or not _place(d.me[0]) or not _num(d.me[1]) or not _num(d.me[2]) or d.hauler.size() != 2 or not _place(d.hauler[0]) or not _num(d.hauler[1]): return false
+	for part: String in ["spin", "open", "print_left", "time"]: if not _num(d.get(part)): return false
+	if not d.get("tripped") is bool or not (d.get("printing") is String and (d.printing == "" or MillMap.RECIPES.has(d.printing))): return false
+	items = things; cables = lines; _next = most + 1; _next_cable = last + 1; flow = {}
+	for m: String in store: store[m] = clampi(int(d.store[m]), 0, 9999)
+	for id: String in MillMap.MACHINES: on[id] = d.on[id]
+	fitted = {}; for id: Variant in d.fitted: if id is String and (id == "hauler" or MillMap.MACHINES.has(id)): fitted[id] = true
+	flags = {}; for f: Variant in d.flags: if f is String and (f as String).length() < 24: flags[f] = true
+	for w: String in MillMap.WRECKS: cuts[w] = d.cuts[w].map(func(x: float) -> float: return clampf(x, 0.0, 99.0))
+	valves = [0, 0, 0]; for k in 3: valves[k] = clampi(int(d.valves[k]), 0, 4)
+	tripped = d.tripped; spin = clampf(d.spin, -1.0, 1.0); open = clampf(d.open, 0.0, 1.0); printing = d.printing; print_left = clampf(d.print_left, 0.0, 60.0); time = maxf(0.0, d.time)
+	me = {"at": _at(d.me[0]), "yaw": float(d.me[1]), "pitch": clampf(d.me[2], -1.4, 1.4)}; hauler = {"at": _at(d.hauler[0]), "yaw": float(d.hauler[1])}
+	events.clear(); _solve(); if pumping(): needles = aims()
+	return true

@@ -9,6 +9,7 @@ var head: Node3D
 var legs: Array[Dictionary] = []
 var arms: Array[Dictionary] = []
 var wheels: Array[Node3D] = []
+var _lit: Array[Array] = []
 
 
 static func make(what: String) -> DroidModel:
@@ -26,6 +27,7 @@ func _part(name: String, on: Node3D, at := Vector3.ZERO, flip := false) -> MeshI
 	var m := MeshInstance3D.new(); m.mesh = _pieces[name]; m.position = at
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, Hall.lamp(what) if Hall.LAMPS.has(what) else Hall.paint(what, true, 0.45))
+		if Hall.LAMPS.has(what): _lit.append([m, k, what])
 	if flip: m.scale.x = -1.0
 	m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m); return m
 
@@ -50,6 +52,11 @@ func _hauler() -> void:
 	for s: float in [-1.0, 1.0]:
 		var upper := Node3D.new(); upper.position = Vector3(s * 0.98, 1.08, -1.04); add_child(upper); _part("H4_Arm", upper, Vector3.ZERO, s < 0); var fore := Node3D.new(); fore.position = Vector3(0, 0, -0.72); upper.add_child(fore); _part("H4_Fore", fore); arms.append({"upper": upper, "fore": fore})
 		upper.rotation = Vector3(-0.35, 0, 0); fore.rotation = Vector3(-0.55 - s * 0.15, 0, 0)
+
+
+## Eyes and lamps open, or shut.
+func wake(on: bool) -> void:
+	for e in _lit: (e[0] as MeshInstance3D).set_surface_override_material(e[1], Hall.lamp(e[2], on))
 
 
 ## Where it is in its stride, 0 to 1, and how hard it is walking.

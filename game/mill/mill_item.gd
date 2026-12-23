@@ -1,0 +1,35 @@
+class_name MillItem
+extends RigidBody3D
+## One thing that can be picked up. It has weight, knocks against what it hits, and can be
+## stood somewhere by the rules (a cradle, the tray, the printer) instead of lying about.
+
+signal knocked(item: MillItem, speed: float)
+
+static var _hulls := {}
+var id := 0
+var kind := ""
+var model: MeshInstance3D
+var size := 0.3
+var carried := false
+var _speed := 0.0
+var _rang := 0.0
+
+
+func setup(hall: MillHall, n: int, what: Dictionary) -> void:
+	id = n; kind = what.kind; model = hall.put(kind, Vector3.ZERO, 0, true); model.reparent(self, false); model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if not _hulls.has(kind): _hulls[kind] = model.mesh.create_convex_shape(true, true)
+	var c := CollisionShape3D.new(); c.shape = _hulls[kind]; add_child(c); size = model.mesh.get_aabb().size.length() * 0.5
+	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = model.mesh.get_aabb().get_center(); var p := PhysicsMaterial.new(); p.friction = 0.75; p.bounce = 0.06; physics_material_override = p
+	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched)
+
+
+## Stand it somewhere, still, or let it go.
+func stand(at: Transform3D, seen := true) -> void: freeze = true; transform = at; visible = seen; collision_layer = 2 if seen else 0; linear_velocity = Vector3.ZERO
+func loose() -> void: freeze = false; visible = true; collision_layer = 2; sleeping = false
+
+
+func _physics_process(dt: float) -> void: _speed = maxf(linear_velocity.length(), _speed * 0.8); _rang -= dt
+func _touched(_other: Node) -> void:
+	if _rang > 0.0 or _speed < 0.7 or freeze: return
+	_rang = 0.14; knocked.emit(self, _speed)

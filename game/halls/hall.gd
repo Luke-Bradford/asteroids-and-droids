@@ -31,6 +31,11 @@ const PAINTS := {
 	"bark": [Color(0.30, 0.25, 0.20), 0.6, 0.05, 0.0, 1.5, -1.0, 0.0, 0.8, "rock_boulder_cracked"],
 	"shell": [Color(0.80, 0.78, 0.70), 0.7, 0.55, 0.0, 0.25, 0.1, 0.0, 0.6, "metal_plate_02"],
 	"shell_dark": [Color(0.10, 0.11, 0.12), 0.7, 0.6, 0.0, 0.25, 0.1, 0.0, 0.5, "metal_plate_02"],
+	"copper": [Color(0.66, 0.30, 0.15), 0.5, 0.62, 0.9, 0.2, -0.2, 0.0, 0.5, "metal_plate_02"],
+	"green": [Color(0.035, 0.17, 0.10), 0.4, 0.5, 0.0, 0.1, -1.0, 0.0, 0.4, "metal_plate_02"],
+	"cable": [Color(0.035, 0.037, 0.042), 0.3, 0.42, 0.0, 0.2, -1.0, 0.0, 0.5, "rubber_tiles"],
+	"sprout": [Color(0.16, 0.42, 0.07), 0.3, 0.45, 0.0, 0.1, -1.0, 0.0, 0.0, "fabric_leather_02"],
+	"wet": [Color(0.03, 0.024, 0.018), 0.4, 0.95, 0.0, 0.05, -1.0, 0.0, 0.0, "rock_boulder_cracked"],
 	"shadow": [Color(0.05, 0.055, 0.06), 2.0, 0.2, 0.0, 0.3, 0.0, 0.0, 0.5, "metal_plate_02"],
 }
 const LAMPS := {"screen": [Color(0.3, 0.8, 1.0), 2.0], "window": [Color(1.0, 0.72, 0.40), 2.2], "lamp": [Color(1.0, 0.66, 0.34), 9.0], "bulb": [Color(1.0, 0.93, 0.82), 16.0], "beam": [Color(1.0, 0.95, 0.86), 14.0], "strip": [Color(0.93, 0.96, 1.0), 3.6], "seam": [Color(0.25, 0.85, 1.0), 5.0], "lens": [Color(0.25, 0.75, 1.0), 0.22]}
@@ -40,6 +45,10 @@ var powered := true
 var pieces := {}
 static var _grime: NoiseTexture2D
 static var _made := {}
+## Lights and lit surfaces by the switch they hang on. Whatever is put down while `group` is
+## set belongs to it; with no group it is always lit.
+var groups := {}
+var group := ""
 ## How thick the ore dust lies, 0 to 1. The crew kept it out of their own rooms.
 var filth := 0.0
 
@@ -58,7 +67,7 @@ static func paint(name: String, moves := false, filth := 0.0) -> ShaderMaterial:
 
 
 static func lamp(name: String, on := true) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 0.5, 0.48) if name not in ["window", "seam"] else Color(0.03, 0.035, 0.04); m.roughness = 0.12
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 0.5, 0.48) if name not in ["window", "seam"] else Color(0.03, 0.035, 0.04); m.roughness = 0.12 if name != "screen" else 0.55; m.metallic_specular = 0.5 if name != "screen" else 0.12
 	if on: m.emission_enabled = true; m.emission = LAMPS[name][0]; m.emission_energy_multiplier = LAMPS[name][1]
 	return m
 
@@ -79,16 +88,46 @@ func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) 
 		var what := m.mesh.surface_get_material(k).resource_name
 		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, filth)))
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if group != "" and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
 	add_child(m); return m
 
 
-func _painted(text: String, at: Vector3, yaw: float, high: float) -> void:
-	var l := Label3D.new(); l.text = text; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 160; l.pixel_size = high / 160.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.78, 0.77, 0.70, 0.85); l.double_sided = false; l.position = at; l.rotation_degrees.y = yaw; add_child(l)
+func _painted(text: String, at: Vector3, yaw: float, high: float) -> Label3D:
+	var l := Label3D.new(); l.text = text; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 160; l.pixel_size = high / 160.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.78, 0.77, 0.70, 0.85); l.double_sided = false; l.position = at; l.rotation_degrees.y = yaw; add_child(l); return l
 
 
 func _small(at: Vector3, col: Color, energy: float, reach: float) -> void:
 	if energy <= 0.0: return
-	var l := OmniLight3D.new(); l.position = at; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.3; l.light_size = 0.12; l.light_specular = 0.15; l.shadow_enabled = false; add_child(l)
+	var l := OmniLight3D.new(); l.position = at; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.3; l.light_size = 0.12; l.light_specular = 0.15; l.shadow_enabled = false; hang(l)
+
+
+func _of(name: String) -> Dictionary:
+	if not groups.has(name): groups[name] = {"lamps": [], "lights": [], "on": true}
+	return groups[name]
+
+
+func hang(l: Light3D) -> void:
+	add_child(l)
+	if group != "": _of(group).lights.append(l)
+
+
+## Throw one switch. True if anything changed.
+func light(name: String, on: bool) -> bool:
+	var g := _of(name)
+	if g.on == on: return false
+	g.on = on
+	for l: Light3D in g.lights: l.visible = on
+	for e: Array in g.lamps: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(e[2], on))
+	return true
+
+
+func all_dark() -> void: for name: String in groups: light(name, false)
+
+
+## Bounce light kept from an earlier bake if there is one, or baked now.
+func bounce(kept: String, middle: Vector3, size: Vector3) -> VoxelGI:
+	if ResourceLoader.exists(kept): var v := VoxelGI.new(); v.size = size; v.position = middle; v.subdiv = VoxelGI.SUBDIV_256; v.data = load(kept); add_child(v); return v
+	return bake(middle, size)
 
 
 ## Bounce light. The baker cannot read our own shaders, so for the moment of baking every

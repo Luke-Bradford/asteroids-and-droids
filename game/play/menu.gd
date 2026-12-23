@@ -10,6 +10,8 @@ const CONTROLS := "WALKING   W A S D move    Shift hurry    Mouse look    E use 
 var settings: Settings
 var controls := CONTROLS
 var subtitle := "Demo"
+## The mill hall has no damaged camera to adjust.
+var clear_sight := false
 ## Another scene that can be opened from here: {label, scene}.
 var other := {}
 var _panel := PanelContainer.new()
@@ -42,7 +44,7 @@ func _fill() -> void:
 	_choice("Graphics", Settings.QUALITY, settings.quality, func(k: int) -> void: settings.quality = k; settings.quality_chosen = true)
 	_choice("Window", ["Windowed", "Full screen"], int(settings.fullscreen), func(k: int) -> void: settings.fullscreen = k == 1)
 	_choice("Mouse speed", ["Slow", "Normal", "Fast"], 0 if settings.sensitivity < 0.8 else (2 if settings.sensitivity > 1.3 else 1), func(k: int) -> void: settings.sensitivity = [0.5, 1.0, 1.8][k])
-	_choice("Camera damage", ["Light", "Medium", "Full"], roundi(settings.damage * 2.0), func(k: int) -> void: settings.damage = k / 2.0)
+	if not clear_sight: _choice("Camera damage", ["Light", "Medium", "Full"], roundi(settings.damage * 2.0), func(k: int) -> void: settings.damage = k / 2.0)
 	_choice("Sound", ["Off", "Half", "Full"], roundi(settings.volume * 2.0 / 0.8), func(k: int) -> void: settings.volume = [0.0, 0.35, 0.8][k])
 	if not other.is_empty(): _button(other.label, func() -> void: get_tree().change_scene_to_file(other.scene), 17)
 	_button("Start again from the beginning" if not _sure else "Press again to lose this game and start over", func() -> void:

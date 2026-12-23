@@ -1,0 +1,240 @@
+class_name MillView
+extends Node3D
+## The mill hall as the rules say it is: what stands in it, what is lit, what turns.
+
+const LOCK := 97.4
+const CREW := 108.0
+const SCREENS := {"balcony": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.656), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.398), 0.0, 0.036], "printer": [Vector3(0.83, 1.325, 0.436), -20.1, 0.036], "cell": [Vector3(0.10, 0.44, 0.4365), 0.0, 0.020]}
+const PANELS: Array[String] = ["balcony", "hall", "blast", "commons"]
+
+var hall := MillHall.new()
+var crew := Commons.new()
+var bodies := {}
+var rings := {}
+var screens := {}
+var levers := {}
+var wheels: Array[Node3D] = []
+var needles: Array[Node3D] = []
+var parts := {}
+## wreck name -> its pieces, each a StaticBody3D or null once cut.
+var cars := {}
+## Sounds asked for by what moved: [name, place, volume, pitch, reach].
+var heard: Array[Array] = []
+var chewing := 0.0
+var spray := GPUParticles3D.new()
+var sparks: GPUParticles3D
+var head: Node3D
+var printed_ghost: MeshInstance3D
+var shoot: Node3D
+var _seam := ShaderMaterial.new()
+var _ragged := 0.0
+var _seam_turn := 0.0
+var _bank := 0.0
+var _leaf_solids: Array[AnimatableBody3D] = []
+var _crew_doors: Array[Node3D] = []
+var _crew_solid: StaticBody3D
+var _crew_open := 0.0
+var _probes: Array = []
+var _relight := -1.0
+var _probe := 0
+var _slow := 0.0
+var _clock := 0.0
+var _turned: Array[float] = [0.0, 0.0, 0.0]
+
+
+func build() -> void:
+	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true)
+	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
+	for s: float in [-1.0, 1.0]:
+		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)
+		hall._small(Vector3(s * 6.0, 5.0, LOCK + 4.0), Color(0.90, 0.95, 1.0), 4.0, 12.0); hall._small(Vector3(s * 3.0, 3.4, LOCK + 8.4), Color(0.95, 0.97, 1.0), 3.0, 8.0)
+	hall.group = ""; hall.filth = 1.0
+	for id: String in MillMap.MACHINES: _machine(id)
+	hall.put("Cradle", Vector3(-5.4, 8, 1.2)); MillSolid.like(hall.get_child(-1)); hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0)
+	hall.put("RingPort", MillMap.RING_AT); for k in 3: _port("ring", k)
+	for k in 3: _port("phases", k)
+	_dials(); _wrecks(); _crew_side(); MillSolid.build(self, hall, crew)
+	for s: float in [-1.0, 1.0]:
+		var b := AnimatableBody3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(8, 15, 0.6); c.shape = x; b.add_child(c); b.sync_to_physics = false; b.collision_mask = 0; b.position = Vector3(-s * 4.0, 7.5, 96.8); add_child(b); _leaf_solids.append(b)
+	_crew_solid = MillSolid.box(self, Vector3(3.0, 3.2, 0.2), Vector3(0, 1.6, LOCK + 10.05))
+	for b: Node in hall.find_children("*", "StaticBody3D", true, false):
+		if (b.get_parent() as MeshInstance3D).mesh == hall.pieces.Grinder: b.set_meta("machine", "grinder"); bodies.grinder = b
+	_seam.shader = load("res://kit/seam.gdshader"); var ring := hall.stators[0]
+	for k in ring.mesh.get_surface_count():
+		if ring.mesh.surface_get_material(k).resource_name == "seam": ring.set_surface_override_material(k, _seam)
+	hall.groups.mill0.lamps = (hall.groups.mill0.lamps as Array).filter(func(e: Array) -> bool: return e[0] != ring)
+	head = hall.put("PrintHead", Vector3.ZERO, 90, true); head.position = MillMap.place("printer", Vector3(-0.3, 1.84, 0)); _emitters()
+	hall.all_dark(); crew.all_dark()
+
+
+func light_up() -> void:
+	hall.bounce("res://assets/models/mill_hall/bounce.res", Vector3(0, 16.2, 53), Vector3(42, 35, 112)); var v := crew.bounce("res://assets/models/commons/bounce.res", Vector3(0, 7, 25), Vector3(32, 19, 54)); v.data.energy = 1.3
+	hall.probes(); crew.probes(); _probes = hall.find_children("*", "ReflectionProbe", false, false) + crew.find_children("*", "ReflectionProbe", false, false)
+
+
+func _machine(id: String) -> void:
+	var m: Dictionary = MillMap.MACHINES[id]; hall.group = "m_" + id; var body: MeshInstance3D
+	if id == "grinder":
+		for n: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if n.mesh == hall.pieces.Grinder: body = n
+	else: body = hall.put(m.piece, m.at, m.yaw)
+	if m.has("stand"): MillSolid.like(hall.put("Stand", m.at, m.yaw)); hall._small(MillMap.place(id, Vector3(0, 1.8, 0.7)), Color(0.8, 0.92, 1.0), 1.2, 3.0)
+	hall.group = ""
+	if id != "grinder": bodies[id] = MillSolid.like(body); bodies[id].set_meta("machine", id)
+	if id in PANELS: var l := hall.put("Lever", MillMap.place(id, Vector3(0.18, 1.02, 0.25)), m.yaw, true); levers[id] = l
+	for k in MillMap.ports(id): _port(id, k)
+	if SCREENS.has(id):
+		var s: Array = SCREENS[id]; var l := Label3D.new(); l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 64; l.pixel_size = s[2] / 64.0; l.outline_size = 0; l.shaded = false; l.modulate = Color(0.75, 0.95, 1.0) * 1.6; l.double_sided = false; l.line_spacing = 6; hall.add_child(l)
+		l.transform = Transform3D(MillMap.basis_of(id) * Basis(Vector3.RIGHT, deg_to_rad(s[1])), MillMap.place(id, s[0])); screens[id] = l
+	# Screens are dark glass with writing on them, not lamps.
+	for k in body.mesh.get_surface_count():
+		if body.mesh.surface_get_material(k).resource_name == "screen":
+			var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.008, 0.02, 0.026); glass.roughness = 0.12; body.set_surface_override_material(k, glass); (hall._of("m_" + id).lamps as Array).assign((hall._of("m_" + id).lamps as Array).filter(func(e: Array) -> bool: return e[2] != "screen"))
+	if m.has("part"):
+		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p
+
+
+func _port(id: String, k: int) -> void:
+	var t := MillMap.port(id, k); var s := hall.put("Socket", t.origin, 0); s.basis = t.basis; var r := hall.put("SocketRing", t.origin, 0, true); r.basis = t.basis; r.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; rings["%s:%d" % [id, k]] = r
+	r.set_surface_override_material(0, _ring(Color(0.25, 0.85, 1.0), 0.0))
+
+
+static var _ring_made := {}
+static func _ring(col: Color, bright: float) -> StandardMaterial3D:
+	var key := "%s%.1f" % [col.to_html(), bright]
+	if not _ring_made.has(key): var m := StandardMaterial3D.new(); m.albedo_color = Color(0.03, 0.035, 0.04); m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = bright; _ring_made[key] = m
+	return _ring_made[key]
+
+
+func _dials() -> void:
+	for k in 3: var w := hall.put("Wheel", MillMap.place("coolant", Vector3(-1.0 + k, 1.0, 0.40)), 180, true); wheels.append(w)
+	for k in 2:
+		var n := hall.put("Needle", MillMap.place("coolant", Vector3(-1.0 + k, 1.52, 0.212)), 180, true); needles.append(n)
+		# The green on the dial.
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var g: Vector2 = MillSim.GREEN[k]
+		for j in 10:
+			var q: Array[Vector3] = []
+			for u: Vector2 in [Vector2(0, 0.118), Vector2(1, 0.118), Vector2(1, 0.142), Vector2(0, 0.142)]: var a := deg_to_rad(-120.0 + 24.0 * lerpf(g.x, g.y, (j + u.x) / 10.0)); q.append(Vector3(sin(a), cos(a), 0) * u.y)
+			for i: int in [0, 1, 2, 0, 2, 3]: st.set_normal(Vector3.BACK); st.add_vertex(q[i])
+		var m := MeshInstance3D.new(); m.mesh = st.commit(); var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.05, 0.45, 0.14); mat.emission_enabled = true; mat.emission = Color(0.05, 0.8, 0.25); mat.emission_energy_multiplier = 0.5; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; m.material_override = mat; m.transform = Transform3D(MillMap.basis_of("coolant"), MillMap.place("coolant", Vector3(-1.0 + k, 1.52, 0.206))); add_child(m)
+
+
+func _wrecks() -> void:
+	for w: String in MillMap.WRECKS:
+		var s: Dictionary = MillMap.WRECKS[w]; var root := Node3D.new(); root.position = s.at; root.rotation_degrees = Vector3(0, s.yaw, s.roll); add_child(root); cars[w] = []
+		for k in MillMap.CAR.size():
+			var c: Array = MillMap.CAR[k]; var b := StaticBody3D.new(); b.position = c[1]; b.collision_mask = 0; b.set_meta("wreck", w); b.set_meta("piece", k); root.add_child(b); var m := hall.put(c[0], Vector3.ZERO, 0, true); m.reparent(b, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			var shape := CollisionShape3D.new(); shape.shape = m.mesh.create_trimesh_shape(); (shape.shape as ConcavePolygonShape3D).backface_collision = true; b.add_child(shape); cars[w].append(b)
+
+
+## Take one piece off a wreck. Where it was.
+func cut_away(w: String, k: int) -> Transform3D:
+	var b: StaticBody3D = cars[w][k]; if b == null: return Transform3D.IDENTITY
+	var t := b.global_transform; b.queue_free(); cars[w][k] = null; return t
+
+
+func _crew_side() -> void:
+	shoot = Node3D.new(); crew.add_child(shoot); shoot.position = Vector3(-1.5, 0.44, 25.3); var m := hall.put("Shoot", Vector3.ZERO, 0, true); m.reparent(shoot, false); m.scale = Vector3.ONE * 1.25
+	var l := OmniLight3D.new(); l.position = Vector3(0, 0.7, 0.1); l.light_color = Color(1.0, 0.95, 0.8); l.light_energy = 0.5; l.omni_range = 1.6; shoot.add_child(l)
+
+
+static func burst(col: Color, energy: float, amount: int, life: float, speed: float, fall: float, size: float) -> GPUParticles3D:
+	var p := GPUParticles3D.new(); var m := ParticleProcessMaterial.new(); m.direction = Vector3(0, 1, 0); m.spread = 70; m.initial_velocity_min = speed * 0.4; m.initial_velocity_max = speed; m.gravity = Vector3(0, -fall, 0); m.collision_mode = ParticleProcessMaterial.COLLISION_DISABLED
+	p.process_material = m; p.amount = amount; p.lifetime = life; p.emitting = false; p.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+	var q := BoxMesh.new(); q.size = Vector3(size, size * 7.0, size); var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = col * energy; q.material = mat; p.draw_pass_1 = q; return p
+
+
+func _emitters() -> void:
+	sparks = burst(Color(1.0, 0.62, 0.22), 6.0, 90, 0.7, 5.0, 9.0, 0.007); sparks.position = MillHall.GRINDER + Vector3(0, 2.1, 0); add_child(sparks)
+	var m := ParticleProcessMaterial.new(); m.direction = Vector3(-0.35, 0.8, -0.5); m.spread = 11; m.initial_velocity_min = 2.0; m.initial_velocity_max = 3.6; m.gravity = Vector3(0, -1.2, 0); m.damping_min = 0.8; m.damping_max = 1.6; m.scale_min = 0.5; m.scale_max = 1.2; var grow := Curve.new(); grow.add_point(Vector2(0, 0.10)); grow.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = grow; m.scale_curve = ct
+	var fade := Gradient.new(); fade.colors = PackedColorArray([Color(1, 1, 1, 0.42), Color(1, 1, 1, 0.14), Color(1, 1, 1, 0)]); fade.offsets = PackedFloat32Array([0, 0.4, 1]); var ft := GradientTexture1D.new(); ft.gradient = fade; m.color_ramp = ft
+	spray.process_material = m; spray.amount = 70; spray.lifetime = 1.6; spray.emitting = false; spray.position = MillMap.place("coolant", Vector3(1.16, 1.71, 0.07)); spray.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var q := QuadMesh.new(); q.size = Vector2(0.8, 0.8); var mat := StandardMaterial3D.new(); mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.vertex_color_use_as_albedo = true; mat.albedo_texture = _puff(); mat.roughness = 1.0; mat.proximity_fade_enabled = true; mat.proximity_fade_distance = 0.4; q.material = mat; spray.draw_pass_1 = q; add_child(spray)
+
+
+static func _puff() -> Texture2D:
+	var g := Gradient.new(); g.colors = PackedColorArray([Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.25), Color(1, 1, 1, 0)]); g.offsets = PackedFloat32Array([0, 0.45, 1]); var t := GradientTexture2D.new(); t.gradient = g; t.fill = GradientTexture2D.FILL_RADIAL; t.fill_from = Vector2(0.5, 0.5); t.fill_to = Vector2(1, 0.5); t.width = 64; t.height = 64; return t
+
+
+func _sound(name: String, at: Vector3, volume := 1.0, pitch := 1.0, reach := 10.0) -> void: heard.append([name, at, volume, pitch, reach])
+
+
+func _switch(h: Hall, name: String, on: bool) -> bool:
+	if not h.light(name, on): return false
+	_relight = 0.7; return true
+
+
+## Bring everything to where the rules have it. `ear` is where the player is.
+func follow(sim: MillSim, ear: Vector3, dt: float) -> void:
+	_clock += dt; _slow -= dt
+	for id: String in MillMap.MACHINES: _switch(hall, "m_" + id, sim.live(id) or id == "cell")
+	# The balcony comes on at once. The hall comes on a bank at a time, walking away from you.
+	_switch(hall, "balcony", sim.working("balcony")); var lit := sim.working("hall"); _bank = minf(_bank + dt / 0.42, 13.0) if lit else 0.0
+	for k in MillHall.BAYS:
+		if _switch(hall, "bank%d" % k, (lit and _bank > k + 1.0) or (k == 0 and sim.working("balcony"))) and lit: _sound("bank", Vector3(9.0 if k % 2 else -9.0, 24.0, (k + 0.5) * 8.0), 1.0, 1.0 - k * 0.012, 30.0)
+	_switch(hall, "grinder", sim.live("grinder")); _switch(hall, "mill0", sim.live("drive") and sim.lacks("drive") == "")
+	for k: int in [1, 2]: _switch(hall, "mill%d" % k, sim.bus())
+	if _switch(hall, "lock", sim.bus()) and sim.bus() and sim.open > 0.0: _sound("bank", Vector3(0, 8, LOCK + 5), 0.8, 1.2, 20.0)
+	if _switch(crew, "commons", sim.working("commons")) and sim.working("commons"): _sound("bank", Vector3(0, 9, CREW + 14), 1.0, 1.3, 30.0)
+	if ear.y > 6.0 and ear.x > 8.0 and ear.z > 12.0 and lit and not sim.flags.has("cabin"): sim.flags.cabin = true; sim.events.append({"what": "cabin"}); _sound("click", Vector3(16.6, 10, 38), 1.0, 0.8, 24.0)
+	_switch(hall, "cabin", _bank >= 13.0 and not sim.flags.has("cabin"))
+	for id: String in levers: (levers[id] as Node3D).rotation.x = lerpf((levers[id] as Node3D).rotation.x, -0.75 if sim.on[id] else 0.75, minf(1.0, dt * 14.0))
+	for id: String in parts: (parts[id] as Node3D).visible = sim.lacks(id) == "" and id != "coolant"
+	for k in 3: wheels[k].visible = k > 0 or sim.lacks("coolant") == ""; wheels[k].rotation.z = lerp_angle(wheels[k].rotation.z, -sim.valves[k] * PI / 4.0 + PI / 2.0, minf(1.0, dt * 7.0))
+	for k in 2: needles[k].rotation.z = -deg_to_rad(-120.0 + 24.0 * (sim.needles[k] + (sin(_clock * 21.0 + k) * 0.05 if sim.needles[k] > 0.2 else 0.0)))
+	spray.emitting = sim.leaking() > 0.0; spray.amount_ratio = maxf(0.05, sim.leaking())
+	# The grinder's rollers turn against each other, and labour when they have something.
+	chewing = maxf(0.0, chewing - dt); sparks.emitting = chewing > 0.0
+	if sim.working("grinder"):
+		for k in 2: hall.rollers[k].rotation.x += dt * (1.5 if k else -1.5) * (0.55 if chewing > 0.0 else 1.0)
+	hall.drums[0].rotation.x += sim.spin * dt * 0.85; var trying: Variant = sim.on.drive and sim.live("drive"); var way := sim.phase()
+	_ragged = move_toward(_ragged, 1.0 if trying and way < 0 else 0.0, dt * 2.0); _seam_turn += dt * (sim.spin * 1.6 + (0.25 if trying and way > 0 else 0.0) - (0.8 if trying and way < 0 else 0.0))
+	_seam.set_shader_parameter("glow", (1.0 if trying else (0.12 if sim.live("drive") else 0.0)) * 3.0); _seam.set_shader_parameter("turn", _seam_turn); _seam.set_shader_parameter("ragged", _ragged)
+	for k in 2: hall.leaves[k].position.x = (-1.0 if k == 1 else 1.0) * sim.open * 4.3; hall.names[k].position.x = (1.0 if k == 0 else -1.0) * (4.1 + sim.open * 4.3); _leaf_solids[k].position.x = (4.0 + sim.open * 4.3) * (1.0 if k == 0 else -1.0)
+	crew.visible = sim.open > 0.0
+	var near := Vector2(ear.x, ear.z - LOCK - 10.0).length() < 4.0 and sim.open >= 1.0 and sim.bus()
+	if near and _crew_open == 0.0: _sound("door", Vector3(0, 1.5, LOCK + 10), 0.8, 1.2, 12.0)
+	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * 1.1); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
+	(_crew_solid.get_child(0) as CollisionShape3D).disabled = _crew_open > 0.55
+	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 if busy else 0.0; head.position = head.position.lerp(MillMap.place("printer", Vector3(-0.3 + sin(t) * 0.42, 1.84, 0)), minf(1.0, dt * 9.0))
+	_print_ghost(sim)
+	if _slow <= 0.0: _slow = 0.2; _write(sim)
+	# Mirrors are taken again once the lights have settled, one a frame.
+	if _relight > 0.0: _relight -= dt; if _relight <= 0.0: _probe = _probes.size()
+	if _probe > 0 and not _probes.is_empty(): _probe -= 1; (_probes[_probe] as ReflectionProbe).position.y += 0.001 if fmod(_clock, 0.02) < 0.01 else -0.001
+
+
+## The part taking shape under the printer's head.
+func _print_ghost(sim: MillSim) -> void:
+	if sim.printing == "":
+		if printed_ghost != null: printed_ghost.queue_free(); printed_ghost = null
+		return
+	if printed_ghost == null: printed_ghost = hall.put(sim.printing, Vector3.ZERO, 0, true); printed_ghost.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	var done := clampf(1.0 - sim.print_left / float(MillMap.RECIPES[sim.printing][1]), 0.03, 1.0); var box := printed_ghost.mesh.get_aabb(); printed_ghost.scale = Vector3(1, done, 1); printed_ghost.position = MillMap.place("printer", Vector3(-0.3, 0.91 - box.position.y * done, 0))
+
+
+func _write(sim: MillSim) -> void:
+	for id: String in screens:
+		var l: Label3D = screens[id]; var text := ""; var bad := false
+		if sim.live(id):
+			match id:
+				"cell": text = "2 kW"
+				"burner":
+					var kw := sim.gives("burner"); text = "OUT %2.0f / %2.0f kW\n" % [minf(sim.net_of("burner").demand, 99), kw]
+					for k in 2: var c := sim.fuel_in(k); text += "%s  %s\n" % ["AB"[k], "--" if c < 0 else ("%3.0f%%" % (sim.items[c].fuel * 100.0))]
+				"drive":
+					var row := func(name: String, good: bool) -> String: return "%-8s%s\n" % [name, "ok" if good else "FAULT"]
+					bad = not sim.faults().is_empty(); text = "MILL 1\n" + row.call("DRUM", sim.clear("car1")) + row.call("RELAY", sim.lacks("drive") == "") + row.call("PHASES", sim.phase() != 0) + row.call("COOLANT", sim.cool())
+					if sim.on.drive: text = "MILL 1\n\n%3.0f%%\n%s" % [absf(sim.spin) * 100.0, "REVERSED" if sim.phase() < 0 else "RUNNING"]; bad = sim.phase() < 0
+				"printer": text = "MAKING\n%s\n%2.0f s" % [(MillMap.ITEMS[sim.printing][0] as String).to_upper(), ceilf(sim.print_left)] if sim.printing != "" else ("TAKE IT" if sim.in_place("tray_out") >= 0 else "READY") + "\n\nMETAL  %3d\nCOPPER %3d\nCHIPS  %3d\nRESIN  %3d" % [sim.store.metal, sim.store.copper, sim.store.chips, sim.store.resin]
+				_:
+					text = (MillMap.MACHINES[id].name as String).to_upper() + "\n"; bad = sim.lacks(id) != "" or (id == "blast" and not sim.clear("car2"))
+					text += "NO FUSE" if sim.lacks(id) != "" else ("TRACK BLOCKED" if bad else (("OPEN" if sim.open >= 1.0 else ("OPENING" if sim.on.blast else "SHUT")) if id == "blast" else ("ON" if sim.on[id] else "OFF")))
+		elif id == "burner" and sim.tripped: text = "BREAKER OPEN\nRESET"; bad = true
+		elif id == "burner" and not sim.on.burner: text = "OFF" if sim.fuel_in(0) >= 0 or sim.fuel_in(1) >= 0 else "NO FUEL"
+		l.text = text; l.modulate = (Color(1.0, 0.62, 0.2) if bad else Color(0.6, 0.92, 1.0)) * 1.5
+	for key: String in rings:
+		var id := key.get_slice(":", 0); var k := int(key.get_slice(":", 1)); var col := Color(0.25, 0.85, 1.0); var bright := 0.0
+		if id == "phases": col = MillMap.PHASE_COLOURS[k]; bright = 3.0 if sim.live("drive") else 0.7
+		elif id == "ring": col = Color(0.8, 0.85, 0.9); bright = 0.6 if sim.live("drive") else 0.15
+		elif sim.live(id): bright = 3.5; col = MillRope.HUES[0] if sim.load_of(id) < 0.75 else MillRope.HUES[1]
+		(rings[key] as MeshInstance3D).set_surface_override_material(0, _ring(col, bright))

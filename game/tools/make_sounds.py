@@ -6,6 +6,7 @@ Run: python game/tools/make_sounds.py
 import math
 import random
 import struct
+import sys
 import wave
 from pathlib import Path
 
@@ -129,9 +130,64 @@ def laser_sounds(sec):
         save(f"grit{k + 1}", [(0.5 * tone(f, i / RATE) + 0.3 * tone(f * 1.52, i / RATE) + tick[i]) * math.exp(-i / RATE * (70 + 22 * k)) + 0.35 * tone(240 + 60 * k, i / RATE) * math.exp(-i / RATE * 48) for i in range(n)], 0.5)
 
 
+def mill_sounds(sec):
+    """The mill hall: big machines a long way off, and a small one moving among them."""
+    random.seed(11)
+    # A droid walking is a motor under load, not a footstep: a soft two-note whine with a flutter.
+    n = sec(2.0)
+    air = noise(n, 0.2)
+    save("motion", loop([0.42 * tone(118, i / RATE) + 0.20 * tone(236.5, i / RATE) + 0.10 * tone(355, i / RATE) * (0.6 + 0.4 * tone(7, i / RATE)) + 0.05 * tone(947, i / RATE) + air[i] * 0.5 for i in range(n)], sec(0.4)), 0.4)
+    for k in range(3):
+        n = sec(0.16)
+        soft = noise(n, 0.09)
+        save(f"pad{k + 1}", [(soft[i] * 3.0 + 0.35 * tone(74 + 9 * k, i / RATE)) * min(1, i / RATE * 260) * math.exp(-i / RATE * 42) for i in range(n)], 0.5)
+    for k in range(3):
+        f = 150 + 60 * k
+        body, grit = ring([(f, 1, 16), (f * 2.3, 0.4, 26), (f * 4.1, 0.16, 38)], 0.5, sec), noise(sec(0.5), 0.2)
+        save(f"bump{k + 1}", [body[i] + grit[i] * 2 * math.exp(-i / RATE * 60) for i in range(len(body))], 0.6)
+    n = sec(0.6)
+    save("plugin", [(0.9 * tone(140, i / RATE) + 0.5 * tone(1720, i / RATE)) * math.exp(-i / RATE * 48) + (0.8 * tone(96, i / RATE) * math.exp(-(i / RATE - 0.08) * 26) + 0.12 * sum(tone(100 * h, i / RATE) / h for h in (1, 2, 3, 5)) * math.exp(-(i / RATE - 0.08) * 7) if i / RATE > 0.08 else 0) for i in range(n)], 0.6)
+    # A bank of lamps the size of a bus: contactor, the hall's answer, then the hum coming up.
+    n = sec(2.6)
+    hit, back = noise(n, 0.12), ring([(61, 1, 2.2), (92, 0.6, 2.8), (147, 0.35, 3.6), (231, 0.18, 5)], 2.6, sec)
+    save("bank", [hit[i] * 5 * math.exp(-i / RATE * 22) + back[i] * 0.9 + 0.10 * sum(tone(100 * h, i / RATE) / h for h in (1, 2, 3)) * min(1, i / RATE * 3) * math.exp(-i / RATE * 1.6) for i in range(n)], 0.85)
+    n = sec(2.5)
+    low = noise(n, 0.05)
+    save("grind", loop([0.5 * tone(37, i / RATE) + 0.3 * tone(74.4, i / RATE) + 0.16 * tone(222, i / RATE) * (0.5 + 0.5 * tone(6, i / RATE)) + low[i] * 2.2 * (0.6 + 0.4 * tone(3, i / RATE)) for i in range(n)], sec(0.4)), 0.7)
+    n = sec(2.4)
+    rough, bite, out = noise(n, 0.35), 0.0, []
+    for i in range(n):
+        if random.random() < 0.0016:
+            bite = random.uniform(0.5, 1.0)
+        bite *= 0.9993
+        out.append(rough[i] * bite * 2.2 + bite * 0.5 * (1 if tone(83, i / RATE) > 0 else -1) * (random.random() > 0.25) + 0.25 * bite * tone(1130, i / RATE))
+    save("chew", loop(out, sec(0.3)), 0.8)
+    n = sec(3)
+    roar, hiss = noise(n, 0.06), noise(n, 0.5)
+    save("burn", loop([roar[i] * 2.6 * (0.8 + 0.2 * tone(11, i / RATE)) + hiss[i] * 0.14 + 0.22 * tone(64, i / RATE) + 0.10 * tone(410, i / RATE) for i in range(n)], sec(0.5)), 0.6)
+    n = sec(0.7)
+    save("valve", [(0.5 * tone(640 + 90 * tone(5, i / RATE), i / RATE) + 0.3 * tone(1290 + 160 * tone(5, i / RATE), i / RATE) + random.uniform(-0.12, 0.12)) * math.sin(math.pi * i / n) ** 1.5 * (0.6 + 0.4 * (random.random() > 0.3)) for i in range(n)], 0.3)
+    n = sec(2.4)
+    save("print", loop([(0.4 * tone([330, 392, 262, 440][int(i / RATE * 5) % 4], i / RATE) + 0.2 * tone([660, 784, 524, 880][int(i / RATE * 5) % 4], i / RATE)) * (0.5 + 0.5 * (1 if (i / RATE * 40) % 1 < 0.5 else 0)) + 0.16 * tone(100, i / RATE) for i in range(n)], sec(0.2)), 0.3)
+    # Eleven metres of drum with a century of ore in it, falling over itself.
+    n = sec(6)
+    deep, tumble, falls = noise(n, 0.010), noise(n, 0.10), 0.0
+    out = []
+    for i in range(n):
+        if random.random() < 0.0009:
+            falls = random.uniform(0.4, 1.0)
+        falls *= 0.99965
+        out.append(deep[i] * 6 * (0.75 + 0.25 * tone(0.5, i / RATE)) + tumble[i] * 1.6 * (0.35 + falls) + 0.26 * tone(29, i / RATE) + 0.14 * tone(58.3, i / RATE) + 0.05 * tone(696, i / RATE) * (0.6 + 0.4 * tone(4, i / RATE)))
+    save("mill", loop(out, sec(1.0)), 0.9)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     sec = lambda s: int(RATE * s)
+    mill_sounds(sec)
+    if sys.argv[1:] == ["mill"]:
+        return
+    random.seed(4)
     n = sec(5)
     rumble, air = noise(n, 0.012), noise(n, 0.25)
     save("hum", loop([rumble[i] * 5 + 0.16 * tone(50, i / RATE) + 0.08 * tone(100.4, i / RATE) + 0.05 * tone(151, i / RATE) + air[i] * 0.05 for i in range(n)], sec(0.8)), 0.6)

@@ -220,9 +220,9 @@ def seat():
     p.done()
 
 
-def doorway():
+def doorway(name="Portal", leaves=True):
     """A door for people: a tall soft-cornered portal, light all round it."""
-    p = Piece("Portal")
+    p = Piece(name)
 
     def soft(w, h, r, n=8):
         pts = [(-w, 0), (w, 0)]
@@ -236,6 +236,8 @@ def doorway():
         d = math.hypot(b[m][0] - b[k][0], b[m][1] - b[k][1])
         if k >= 1 and d > 0.01:
             p.box("strip", aim((b[k][0], b[k][1], 0.33), (b[m][0], b[m][1], 0.33)), (0.05, d, 0.02), 0)
+    if not leaves:
+        return p.done()
     p.slab("ceramic", at(-0.68, 0, -0.02), [(-0.66, 0), (0.665, 0), (0.665, 3.04), (-0.05, 3.04), (-0.66, 2.4)], 0.12, 0.02)
     p.slab("ceramic", at(0.68, 0, -0.02), [(0.66, 0), (0.66, 2.4), (0.05, 3.04), (-0.665, 3.04), (-0.665, 0)], 0.12, 0.02)
     for s in (-1, 1):
@@ -265,10 +267,12 @@ def wreck():
     p.done()
 
 
-def end():
-    p = Piece("End")
+def end(name="End", way_in=False):
+    p = Piece(name)
     n = 48
     pts = [curve(k / n) for k in range(n + 1)]
+    if way_in:
+        pts = pts + [(-1.4, 0), (-1.4, 3.1), (1.4, 3.1), (1.4, 0)]
     p.slab("ceramic", at(0, 0, -0.3), pts, 0.2, 0)
     for k in range(-3, 4):
         x = k * 3.7
@@ -284,5 +288,5 @@ def end():
 if __name__ == "__main__":
     start()
     rib(), shell("ShellSolid", False), shell("ShellWindow", True), floor(), balcony(), halo(), tree(), litter(), creeper()
-    seat(), doorway(), wreck(), end()
+    seat(), doorway(), doorway("PortalFrame", False), wreck(), end(), end("EndOpen", True)
     export(sys.argv[sys.argv.index("--") + 1])
