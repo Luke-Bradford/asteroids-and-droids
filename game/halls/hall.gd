@@ -151,9 +151,9 @@ static func environment(with_power: bool) -> Environment:
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.15; e.tonemap_white = 10.0
 	e.ssao_enabled = true; e.ssao_radius = 1.4; e.ssao_intensity = 2.4; e.ssil_enabled = true; e.ssil_radius = 5.0; e.ssil_intensity = 0.8
 	e.ssr_enabled = true; e.ssr_max_steps = 64
-	e.glow_enabled = true; e.glow_intensity = 0.55; e.glow_bloom = 0.03; e.glow_hdr_threshold = 1.2
-	e.volumetric_fog_enabled = true; e.volumetric_fog_density = 0.0045; e.volumetric_fog_length = 110.0; e.volumetric_fog_detail_spread = 1.6; e.volumetric_fog_anisotropy = 0.35; e.volumetric_fog_albedo = Color(0.86, 0.88, 0.90); e.volumetric_fog_ambient_inject = 0.0; e.volumetric_fog_gi_inject = 0.6
-	e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = 1.08
+	e.glow_enabled = true; e.glow_intensity = 0.7; e.glow_bloom = 0.04; e.glow_hdr_threshold = 1.1
+	e.volumetric_fog_enabled = true; e.volumetric_fog_density = 0.0045; e.volumetric_fog_length = 110.0; e.volumetric_fog_detail_spread = 1.6; e.volumetric_fog_anisotropy = 0.55; e.volumetric_fog_albedo = Color(0.86, 0.88, 0.90); e.volumetric_fog_ambient_inject = 0.0; e.volumetric_fog_gi_inject = 0.18
+	e.adjustment_enabled = true; e.adjustment_contrast = 1.12; e.adjustment_saturation = 1.12
 	return e
 
 
