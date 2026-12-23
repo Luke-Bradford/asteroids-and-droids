@@ -4,7 +4,7 @@ extends Node3D
 
 const LOCK := 97.4
 const CREW := 108.0
-const SCREENS := {"balcony": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.656), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.398), 0.0, 0.036], "printer": [Vector3(0.83, 1.325, 0.436), -20.1, 0.036], "cell": [Vector3(0.10, 0.44, 0.4365), 0.0, 0.020]}
+const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.641), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(0.83, 1.325, 0.436), -20.1, 0.036], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020]}
 const PANELS: Array[String] = ["balcony", "hall", "blast", "commons"]
 
 var hall := MillHall.new()
