@@ -14,6 +14,27 @@ from parts import _swell, bumper, grab, hatch, hose, joint, loft, louvres, press
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 SIDE = (0, 0, 0, 0, 0, 90)  # a lathe lying along x
+# How much of each piece's mesh is kept. What the player sees at arm's length keeps most, what there are six of least, and a face or a lamp must stay round.
+KEEP = {"M1_Body": 0.55, "M1_Head": 0.85, "M1_Hip": 0.55, "M1_Thigh": 0.45, "M1_Shin": 0.42, "M1_Arm": 0.60, "M1_Fore": 0.80, "M1_Palm": 0.75, "M1_Finger": 0.75, "M1_Tip": 0.75,
+        "H4_Body": 0.58, "H4_Head": 0.85, "H4_Ear": 0.85, "H4_Link": 0.36, "H4_Tyre": 0.30, "H4_Arm": 0.50, "H4_Fore": 0.50, "H4_Hand": 0.65, "H4_Claw": 0.55, "H4_Tip": 0.55}
+
+
+def lean(p):
+    """Finish a piece, then thin its mesh where the surface hardly bends: rolled rims and drums stay round, flat runs give up their cuts."""
+    keep = KEEP.get(p.name.removesuffix("L"), 1.0)
+    ob = p.done()
+    if keep < 1.0:
+        thin = ob.modifiers.new("thin", "DECIMATE")
+        thin.ratio = keep
+        # The clean points beside a worn rim stay, or the wear would run right across the panel.
+        worn, held = [c.color[1] > 0.05 for c in ob.data.color_attributes["Color"].data], set()
+        for e in ob.data.edges:
+            i, j = e.vertices
+            if worn[i] != worn[j]:
+                held.add(j if worn[i] else i)
+        ob.vertex_groups.new(name="held").add(list(held), 1.0, "REPLACE")
+        thin.vertex_group, thin.invert_vertex_group, thin.vertex_group_factor = "held", True, 10.0
+        ob.modifiers.move(len(ob.modifiers) - 1, 0)  # before the normals are weighed
 
 
 def repair():
@@ -52,7 +73,7 @@ def repair():
     grab(p, at(0, 0.115, 0.468, 0, -40), 0.13, 0.040, 0.0095)
     for k in range(3):
         loft(p, "lamp", at((k - 1) * 0.030, 0.1615, -0.205), [(-0.008, 0.018, 0.010, 3), (0.008, 0.018, 0.010, 3)], 0.003, 12, 1)
-    p.done()
+    lean(p)
 
     p = Piece("M1_Head")  # the neck pivots at the origin
     joint(p, at(0, 0, 0), 0.052, 0.066)
@@ -81,13 +102,13 @@ def repair():
     p.lathe("red", at(0.120, 0.444, 0.031), [(0, -0.009), (0.007, -0.007), (0.009, 0), (0.007, 0.007), (0, 0.009)], 14)
     pressed(p, "motor", h, [(-0.052, 0.325, 0.154, 3), (0.018, 0.324, 0.1545, 2.95)], 96, 142, 0.006, 12, 1)
     studs(p, "steel", h, [(-0.052, 0.329, 0.158, 3), (0.018, 0.328, 0.1585, 2.95)], [(a, z) for a in (101, 137) for z in (-0.041, 0.007)], 0.0046)
-    p.done()
+    lean(p)
 
     for name in ("M1_Hip", "M1_HipL"):  # swings the leg out; the origin is on the body's side
         p = Piece(name)
         loft(p, "frame", at(0.012, 0, 0, 90), [(-0.045, 0.090, 0.090, 2.4), (0.045, 0.075, 0.075, 2.4)], 0.012, 20, 1)
         joint(p, at(0.082, 0, 0, *SIDE[3:]), 0.076, 0.092, "frame")
-        (left(p) if name.endswith("L") else p).done()
+        lean(left(p) if name.endswith("L") else p)
     down = at(0.012, 0, 0, 0, -90)  # -z of a shape runs down the leg, its top to the front
     for name in ("M1_Thigh", "M1_ThighL"):
         p = Piece(name)
@@ -98,7 +119,7 @@ def repair():
         studs(p, "steel", down, [(-0.05, 0.082, 0.108, 2.8), (-0.246, 0.066, 0.078, 2.8)], [(0, -0.075), (0, -0.215)], 0.006)
         joint(p, at(0.004, -0.30, 0, *SIDE[3:]), 0.049, 0.082)
         hose(p, [(-0.018, -0.030, 0.046), (-0.022, -0.120, 0.074), (-0.018, -0.235, 0.050)], 0.0085)
-        (left(p) if name.endswith("L") else p).done()
+        lean(left(p) if name.endswith("L") else p)
     p = Piece("M1_Shin")
     down = at(0, 0, 0, 0, -90)
     loft(p, "frame", down, [(-0.018, 0.036, 0.046), (-0.10, 0.044, 0.052), (-0.20, 0.036, 0.040)], 0.006, 18, 2)
@@ -108,7 +129,7 @@ def repair():
         p.lathe("rubber", at(0, -0.262 - k * 0.0135, 0), [(0, -0.0075), (0.0215, -0.0075), (0.0265, -0.002), (0.0265, 0.002), (0.0215, 0.0075), (0, 0.0075)], 18)
     p.lathe("rubber", at(0, -0.36, 0), [(0, -0.036), (0.022, -0.034), (0.038, -0.024), (0.044, -0.008), (0.043, 0.006), (0.034, 0.022), (0.022, 0.030), (0, 0.032)], 26)
     p.lathe("frame", at(0, -0.36, 0), [(0.0425, 0.006), (0.0455, 0.008), (0.0455, 0.015), (0.038, 0.020)], 26)
-    p.done()
+    lean(p)
 
 
 # M-1's forearm, wrist and hand. The player sees these every second of the game.
@@ -143,7 +164,7 @@ def finger(name, long, w, h, tip, plate="shell"):
         loft(p, "shell_dark", at(), [(-0.004, w * 0.66, h * 0.66), (-long + 0.004, w * 0.62, h * 0.62)], 0.004, 10, 1)
         pressed(p, plate, at(), [(-0.012, w * 1.00, h * 1.02), (-long * 0.5, w * 1.06, h * 1.10), (-long + 0.012, w * 0.98, h * 1.00)], -18, 198, 0.0042, 14, 1)
         p.tube("steel", (0, -h * 0.42, -0.008), (0, -h * 0.40, -long + 0.008), 0.0026, 8)
-    p.done()
+    lean(p)
 
 
 def arm():
@@ -156,16 +177,16 @@ def arm():
         for s in (-1, 1):  # the fork the elbow turns in
             loft(p, "frame", at(s * 0.036, 0, 0), [(-0.215, 0.014, 0.044, 4), (-0.262, 0.015, 0.062, 3), (-0.298, 0.014, 0.040, 2.4)], 0.005, 16, 2)
         loft(p, "steel", at(0.050, 0.020, -0.080, 0, 0, 0), [(-0.016, 0.024, 0.024, 2.2), (0.016, 0.024, 0.024, 2.2)], 0.005, 14, 1)
-        (left(p) if name.endswith("L") else p).done()
+        lean(left(p) if name.endswith("L") else p)
 
     p = Piece("M1_Cyl")  # the elbow's ram: a cylinder on the upper arm, along -z
     p.lathe("motor", at(0, 0, -0.050, 0, -90), [(0, -0.052), (0.013, -0.052), (0.0155, -0.049), (0.0155, 0.036), (0.0175, 0.038), (0.0175, 0.050), (0.0150, 0.053), (0.0085, 0.053)], 18)
     p.lathe("steel", at(0, 0, 0, *SIDE[3:]), [(0, -0.011), (0.011, -0.011), (0.012, -0.009), (0.012, 0.009), (0.011, 0.011), (0, 0.011)], 16)
-    p.done()
+    lean(p)
     p = Piece("M1_Rod")  # and its bright rod on the forearm
     p.lathe("steel", at(0, 0, -0.055, 0, -90), [(0.0078, -0.055), (0.0078, 0.055), (0, 0.055)], 14)
     p.lathe("steel", at(0, 0, 0, *SIDE[3:]), [(0, -0.010), (0.012, -0.010), (0.013, -0.008), (0.013, 0.008), (0.012, 0.010), (0, 0.010)], 16)
-    p.done()
+    lean(p)
 
     for name, cover, cuff, patch in (("M1_Fore", "shell", "accent", "motor"), ("M1_ForeL", "shell", "motor", "accent")):
         p = Piece(name)  # elbow to the mouth of the ram
@@ -191,14 +212,14 @@ def arm():
         p.lathe("steel", at(0, 0, -0.292, 0, -90), [(0.033, -0.012), (0.0375, -0.012), (0.0395, -0.009), (0.0395, 0.004), (0.036, 0.008), (0.0345, 0.008)], 28)
         p.lathe("rubber", at(0, 0, -0.300, 0, -90), [(0.0335, -0.004), (0.0345, 0.0), (0.0340, 0.005), (0.0328, 0.005)], 28)
         p.lathe("steel", aim((0.040, -0.028, -0.185), (0.056, -0.040, -0.215)), [(0, -0.020), (0.0125, -0.020), (0.0125, 0.004), (0.0145, 0.006), (0.0145, 0.014), (0.0115, 0.018), (0, 0.018)], 16)
-        (left(p) if name.endswith("L") else p).done()
+        lean(left(p) if name.endswith("L") else p)
 
     # Three stages of a telescoping ram, each sliding out of the last. They start at their own back end.
     for k, r in enumerate((0.0325, 0.0280, 0.0235)):
         p = Piece(f"M1_Ram{k + 1}")
         p.lathe("steel", at(0, 0, -REACH / 2, 0, -90), [(r, -REACH / 2), (r, REACH / 2 - 0.016)], 24)
         p.lathe("bronze", at(0, 0, -REACH, 0, -90), [(r, -0.018), (r + 0.0022, -0.016), (r + 0.0022, 0.0), (r - 0.001, 0.002), (0, 0.002)], 24)
-        p.done()
+        lean(p)
 
     for name in ("M1_Collar", "M1_CollarL"):  # rides on the end of the ram: carries the cutter's hinge and the hose
         p = Piece(name)
@@ -206,14 +227,14 @@ def arm():
         p.lathe("steel", at(0, 0, 0, 0, -90), [(0.034, -0.018), (0.0385, -0.017), (0.0385, -0.003), (0.034, -0.002)], 26)
         loft(p, "steel", at(0, 0.040, 0.010), [(0.008, 0.030, 0.022, 3), (-0.012, 0.030, 0.022, 3)], 0.004, 16, 1)
         p.lathe("steel", aim((0.028, -0.020, 0.012), (0.048, -0.036, 0.036)), [(0, -0.018), (0.0115, -0.018), (0.0115, 0.006), (0.0135, 0.008), (0.0135, 0.015), (0.011, 0.018), (0, 0.018)], 16)
-        (left(p) if name.endswith("L") else p).done()
+        lean(left(p) if name.endswith("L") else p)
 
     p = Piece("M1_Wrist")  # the wrist's own motor: this whole drum turns
     p.lathe("motor", at(0, 0, 0, 0, -90), [(0, 0.004), (0.030, 0.004), (0.035, 0.007), (0.037, 0.011), (0.037, 0.038), (0.034, 0.043), (0.024, 0.045), (0, 0.045)], 30)
     for k in range(12):
         p.box("motor", at(0, 0, -0.0245, 0, 0, k * 30) @ at(0.0372, 0, 0), (0.004, 0.0085, 0.020), 0.0014)
     p.box("line", at(0, 0.0385, -0.0245), (0.0085, 0.0040, 0.021), 0.0012)
-    p.done()
+    lean(p)
 
     for name in ("M1_Palm", "M1_PalmL"):  # from the wrist's ball to the knuckles, palm down, thumb to -x
         p = Piece(name)
@@ -228,7 +249,7 @@ def arm():
             for s in (-1, 1):
                 loft(p, "steel", at(x + s * 0.0145, 0, -0.098), [(0.010, 0.0036, 0.026, 3), (-0.004, 0.0036, 0.022, 2.6), (-0.010, 0.0036, 0.012, 2.4)], 0.0012, 12, 1)
         p.lathe("motor", at(-0.041, -0.008, -0.036, 0, 0, 14), [(0, -0.017), (0.0125, -0.017), (0.0155, -0.013), (0.0155, 0.013), (0.0125, 0.017), (0, 0.017)], 18)
-        (left(p) if name.endswith("L") else p).done()
+        lean(left(p) if name.endswith("L") else p)
 
     finger("M1_Finger", 0.052, 0.0268, 0.0270, False)
     finger("M1_Tip", 0.050, 0.0262, 0.0250, True)
@@ -239,10 +260,10 @@ def arm():
     for k in range(4):
         p.lathe("shell_dark", at(0, -0.006, -0.032 - k * 0.0095, 0, -90), [(0.0150, -0.0022), (0.0188, -0.0018), (0.0188, 0.0018), (0.0150, 0.0022)], 20)
     p.lathe("copper", at(0, -0.006, -0.080, 0, -90), [(0.0125, -0.004), (0.0125, 0.010), (0.0105, 0.013), (0.0105, 0.018), (0.0118, 0.020), (0.0118, 0.026), (0.0085, 0.034), (0.0065, 0.050), (0.0048, 0.050), (0.0048, 0.044), (0, 0.044)], 20)
-    p.done()
+    lean(p)
     p = Piece("M1_Link")
     rib(p, at(), 0.0092)
-    p.done()
+    lean(p)
 
 
 def arch(p, mat, where, r, thick, wide, start, stop, n=18, soft=0.016, long=0.0):
@@ -333,12 +354,12 @@ def hauler():
     louvres(p, at(0.27, 1.375, -0.428), 0.22, 0.10, 3, "frame")
     p.lathe("steel", at(-0.36, 1.30, -0.56), [(0.085, 0), (0.085, 0.03), (0.062, 0.045), (0.062, 0.20), (0.074, 0.21), (0.074, 0.30), (0.066, 0.31), (0.052, 0.31), (0.048, 0.22), (0, 0.22)], 28)
     pressed(p, "shell", at(-0.36, 1.60, -0.56, 0, 90), [(-0.055, 0.19, 0.19, 2), (-0.035, 0.14, 0.14, 2), (-0.028, 0.03, 0.03, 2)], 0, 360, 0.010, 24, 1)
-    p.done()
+    lean(p)
 
     p = Piece("H4_Pulse")  # the one light that never goes out
     p.lathe("frame", at(0, 0, 0, 0, -90), [(0, -0.02), (0.044, -0.02), (0.048, 0.0), (0.044, 0.012), (0.034, 0.013), (0.032, 0.004)], 24)
     p.lathe("lamp", at(0, 0, 0, 0, -90), [(0.032, 0.004), (0.026, 0.016), (0.012, 0.022), (0, 0.023)], 20)
-    p.done()
+    lean(p)
 
     p = Piece("H4_Head")  # the neck pivots at the origin
     joint(p, at(0, 0.02, 0), 0.150, 0.10)
@@ -361,11 +382,11 @@ def hauler():
     pressed(p, "motor", h, [(-0.10, 0.578, 0.279, 3), (0.03, 0.560, 0.272, 2.9)], 52, 84, 0.010, 12, 1)
     for s in (-1, 1):
         p.lathe("motor", h @ at(s * 0.275, 0.02, -0.02, *SIDE[3:]), [(0, -0.03), (0.046, -0.03), (0.056, -0.020), (0.056, 0.020), (0.046, 0.03), (0, 0.03)], 22)
-    p.done()
+    lean(p)
 
     p = Piece("H4_Eye")  # what shows in the slit: it slides to where H-4 looks, and shuts
     loft(p, "window", at(), [(-0.006, 0.125, 0.040, 3), (0.006, 0.125, 0.040, 3)], 0.004, 20, 1)
-    p.done()
+    lean(p)
 
     for name in ("H4_Ear", "H4_EarL"):  # a lamp on a stalk either side of the head, like horns
         p = Piece(name)
@@ -374,12 +395,12 @@ def hauler():
         p.lathe("accent", w, [(0, -0.105), (0.040, -0.102), (0.068, -0.080), (0.078, -0.045), (0.080, 0.020)], 28)
         p.lathe("rubber", w, [(0.076, 0.012), (0.090, 0.016), (0.094, 0.028), (0.090, 0.042), (0.078, 0.046), (0.068, 0.040), (0.066, 0.022)], 28)
         p.lathe("beam", w, [(0.068, 0.022), (0.048, 0.034), (0, 0.042)], 26)
-        (left(p) if name.endswith("L") else p).done()
+        lean(left(p) if name.endswith("L") else p)
 
     p = Piece("H4_Link")  # a swing arm from the frame to a hub, 0.33 along -z
     loft(p, "frame", at(), [(0.04, 0.075, 0.12, 3), (-0.16, 0.085, 0.13, 3), (-0.36, 0.075, 0.12, 3)], 0.02, 20, 2)
     joint(p, at(0.02, 0, -0.33, *SIDE[3:]), 0.125, 0.16)
-    p.done()
+    lean(p)
 
     p = Piece("H4_Tyre")
     w = at(0, 0, 0, 0, 0, 90)
@@ -391,7 +412,7 @@ def hauler():
         p.lathe("accent", w, [(0.242, s * 0.118), (0.252, s * 0.128), (0.238, s * 0.134), (0.222, s * 0.122), (0.205, s * 0.075), (0.150, s * 0.062)], 24)
         p.lathe("shell", w, [(0.155, s * 0.058), (0.150, s * 0.085), (0.135, s * 0.098), (0.085, s * 0.100), (0.075, s * 0.125), (0.062, s * 0.134), (0, s * 0.134)], 20)
         p.bolts("steel", [w @ at(0, s * 0.097, 0, a * 60) @ at(0.112, 0, 0, 0, 0 if s > 0 else 180) for a in range(6)], 0.016, 0.018)
-    p.done()
+    lean(p)
 
     p = Piece("H4_Arm")  # shoulder to elbow, 0.72 along -z
     joint(p, at(0, 0, 0, *SIDE[3:]), 0.190, 0.21)
@@ -403,7 +424,7 @@ def hauler():
     for s in (-1, 1):
         loft(p, "frame", at(s * 0.098, 0, 0), [(-0.58, 0.036, 0.11, 4), (-0.70, 0.040, 0.16, 3), (-0.80, 0.036, 0.10, 2.4)], 0.014, 18, 2)
     loft(p, "steel", at(0, -0.150, -0.23), [(0.050, 0.085, 0.085, 3), (-0.050, 0.085, 0.085, 3)], 0.014, 18, 1)
-    p.done()
+    lean(p)
     p = Piece("H4_Fore")  # elbow to wrist, 0.60 along -z
     joint(p, at(0, 0, 0, *SIDE[3:]), 0.120, 0.150)
     loft(p, "frame", at(), [(-0.05, 0.14, 0.15), (-0.30, 0.16, 0.16), (-0.56, 0.13, 0.13)], 0.02, 16, 1)
@@ -414,7 +435,7 @@ def hauler():
     loft(p, "steel", at(0, -0.125, -0.23), [(0.050, 0.080, 0.080, 3), (-0.050, 0.080, 0.080, 3)], 0.014, 18, 1)
     p.lathe("steel", at(0, 0, -0.565, 0, -90), [(0, -0.02), (0.075, -0.02), (0.085, -0.010), (0.085, 0.020), (0.075, 0.035), (0, 0.035)], 28)
     hose(p, [(0.085, -0.085, -0.10), (0.150, -0.150, -0.22), (0.140, -0.130, -0.44), (0.070, -0.070, -0.55)], 0.022)
-    p.done()
+    lean(p)
     p = Piece("H4_Hand")  # the wrist's motor and three knuckles round it
     p.lathe("motor", at(0, 0, 0, 0, -90), [(0, -0.012), (0.095, -0.012), (0.118, 0.0), (0.124, 0.015), (0.124, 0.070), (0.112, 0.085), (0.080, 0.090), (0, 0.090)], 34)
     for k in range(12):
@@ -424,19 +445,19 @@ def hauler():
     for a in (90, 210, 330):
         for s in (-1, 1):
             loft(p, "steel", at(0, 0, 0, 0, 0, a - 90) @ at(s * 0.043, 0.098, 0), [(-0.150, 0.016, 0.050, 2.6), (-0.115, 0.018, 0.068, 3), (-0.070, 0.016, 0.050, 3)], 0.005, 14, 1)
-    p.done()
+    lean(p)
     p = Piece("H4_Claw")  # one finger's first bone, 0.17 along -z, its back to +y
     p.lathe("motor", at(0, 0, 0, *SIDE[3:]), [(0, -0.034), (0.020, -0.034), (0.030, -0.028), (0.030, 0.028), (0.020, 0.034), (0, 0.034)], 12)
     loft(p, "shell_dark", at(), [(-0.01, 0.046, 0.048), (-0.165, 0.044, 0.046)], 0.008, 16, 1)
     pressed(p, "shell", at(), [(-0.036, 0.072, 0.076, 2.8), (-0.09, 0.080, 0.084, 2.8), (-0.140, 0.070, 0.072, 2.8)], -30, 210, 0.012, 16, 1)
-    p.done()
+    lean(p)
     p = Piece("H4_Tip")
     p.lathe("motor", at(0, 0, 0, *SIDE[3:]), [(0, -0.032), (0.018, -0.032), (0.027, -0.027), (0.027, 0.027), (0.018, 0.032), (0, 0.032)], 12)
     loft(p, "rubber", at(), [(-0.012, 0.050, 0.050), (-0.10, 0.062, 0.058, 2.8, 0, -0.004), (-0.155, 0.050, 0.040, 2.6, 0, -0.010), (-0.178, 0.034, 0.024, 2.4, 0, -0.012)], 0.0115, 14, 1)
     for k in range(4):
         p.lathe("rubber", at(0, -0.031, -0.052 - k * 0.028, *SIDE[3:]), [(0, -0.026), (0.008, -0.024), (0.010, -0.018), (0.010, 0.018), (0.008, 0.024), (0, 0.026)], 7)
     pressed(p, "steel", at(), [(-0.030, 0.066, 0.066, 2.8), (-0.09, 0.072, 0.066, 2.8, 0, -0.002), (-0.135, 0.062, 0.052, 2.8, 0, -0.005)], 10, 170, 0.010, 14, 1)
-    p.done()
+    lean(p)
 
 
 if __name__ == "__main__":
