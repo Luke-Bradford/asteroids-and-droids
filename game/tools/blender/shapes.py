@@ -180,6 +180,16 @@ class Piece:
                 geom = faces + list({e for f in faces for e in f.edges}) + list({q for f in faces for q in f.verts})
                 bmesh.ops.bisect_plane(self.bm, geom=geom, dist=1e-5, plane_co=point, plane_no=up)
 
+    def _hem(self):
+        """Wear is kept at the corners of faces and shaded between them, so a broad face with
+        corners only at its rim would look worn right across. Give such a face a narrow border."""
+        self.bm.normal_update()
+        rim = {v for v in self.bm.verts if any(len(e.link_faces) == 2 and e.calc_face_angle_signed(0) > math.radians(12) for e in v.link_edges)}
+        for f in [f for f in self.bm.faces if all(v in rim for v in f.verts)]:
+            across = 2 * f.calc_area() / max(e.calc_length() for e in f.edges) / (1 if len(f.verts) == 3 else 2)
+            if across > 0.16:
+                bmesh.ops.inset_individual(self.bm, faces=[f], thickness=min(0.04, across * 0.2), use_even_offset=True)
+
     def _measure(self):
         """Openness, edge and part number for every point: see the top of this file."""
         bm = self.bm
@@ -225,6 +235,7 @@ class Piece:
     def done(self, scene_collection=None):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         self._cut_fine()
+        self._hem()
         self._measure()
         for e in self.bm.edges:
             e.smooth = e.calc_face_angle(0) < math.radians(50) if len(e.link_faces) == 2 else True
