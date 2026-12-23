@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'node_modules', 'playwright-report', 'test-results', '.superpowers'],
+    ignores: ['game', 'dist', 'node_modules', 'playwright-report', 'test-results', '.superpowers'],
   },
   js.configs.recommended,
   ...tseslint.configs.strict,

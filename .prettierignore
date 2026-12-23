@@ -5,3 +5,4 @@ package-lock.json
 .superpowers
 test-results
 playwright-report
+game
