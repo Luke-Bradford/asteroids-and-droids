@@ -101,7 +101,7 @@ func _stand(id: int) -> void:
 
 
 func _string(c: int) -> void:
-	var k: Dictionary = sim.cables[c]; var r := MillRope.new(); add_child(r); r.setup(k.length, k.ends[0].at, k.ends[1].at, MillMap.PHASE_COLOURS[k.phase] if k.phase >= 0 else Color(0, 0, 0)); ropes[c] = r
+	var k: Dictionary = sim.cables[c]; var r := MillRope.new(); add_child(r); r.setup(k.length, k.ends[0].at, k.ends[1].at, MillMap.PHASE_COLOURS[k.phase] if k.phase >= 0 else Color(0, 0, 0), MillMap.port(k.ends[0].machine, k.ends[0].port).basis.z if k.ends[0].machine != "" else Vector3.ZERO); ropes[c] = r
 	for p in r.plugs:
 		var m := view.hall.put("Plug", Vector3.ZERO, 0, true); m.reparent(p, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if k.phase >= 0:
@@ -424,7 +424,7 @@ func _walk(dt: float) -> void:
 	var want := Basis(Vector3.UP, yaw) * Vector3(go.x, 0, go.y) * fast; var flat := Vector3(body.velocity.x, 0, body.velocity.z).lerp(want, minf(1.0, dt * (10.0 if body.is_on_floor() else 2.5)))
 	# A cable run out to its end holds you back.
 	if not holding.is_empty():
-		var r: MillRope = ropes[holding[0]]; var over := r.strain() - 1.03
+		var r: MillRope = ropes[holding[0]]; var over := r.strain() - MillRope.TAUT
 		if over > 0.0:
 			var back := r.pull(holding[1]); back.y = 0.0; back = back.normalized(); var out := -flat.dot(back)
 			if out > 0.0: flat += back * out
