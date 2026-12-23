@@ -56,8 +56,14 @@ func named(id: String) -> String: return key_name(binds[id][0])
 func store(f: ConfigFile) -> void: for id: String in binds: f.set_value("keys", id, binds[id])
 
 
-## A settings file can be edited by hand: anything odd in it leaves that key as it was.
+## A settings file can be edited by hand: anything odd in it leaves that key as it was, and if two
+## actions end up on one key they all go back to how they started.
 func restore(f: ConfigFile) -> void:
 	for id: String in ACTIONS:
 		var v: Variant = f.get_value("keys", id, null)
 		if v is Array and v.size() in [1, 2] and v.all(func(c: Variant) -> bool: return c is int and c != 0 and c not in FIXED and (c > 0 or MOUSE.has(-c))): binds[id] = v.duplicate()
+	var seen := {}
+	for id: String in binds:
+		for c: int in binds[id]:
+			if seen.has(c): reset(); return
+			seen[c] = true
