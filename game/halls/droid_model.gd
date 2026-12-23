@@ -13,23 +13,32 @@ var _lit: Array[Array] = []
 
 
 static func make(what: String) -> DroidModel:
-	var d := DroidModel.new(); d.kind = what
-	if _pieces.is_empty():
-		var from := (load(PATH) as PackedScene).instantiate()
-		for n in from.find_children("*", "MeshInstance3D", true, false): _pieces[String(n.name)] = (n as MeshInstance3D).mesh
-		from.free()
+	var d := DroidModel.new(); d.kind = what; ready_pieces()
 	if what == "repair": d._repair()
 	else: d._hauler()
 	return d
 
 
-func _part(name: String, on: Node3D, at := Vector3.ZERO, flip := false) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.mesh = _pieces[name]; m.position = at
+static func ready_pieces() -> void:
+	if not _pieces.is_empty(): return
+	var from := (load(PATH) as PackedScene).instantiate()
+	for n in from.find_children("*", "MeshInstance3D", true, false): _pieces[String(n.name)] = (n as MeshInstance3D).mesh
+	from.free()
+
+
+## One painted piece, not yet put anywhere. Lit surfaces are noted in `lit` as [piece, surface, lamp].
+static func piece(name: String, filth := 0.45, lit: Array[Array] = []) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); m.mesh = _pieces[name]; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	for k in m.mesh.get_surface_count():
-		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, Hall.lamp(what) if Hall.LAMPS.has(what) else Hall.paint(what, true, 0.45))
-		if Hall.LAMPS.has(what): _lit.append([m, k, what])
+		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, Hall.lamp(what) if Hall.LAMPS.has(what) else Hall.paint(what, true, filth))
+		if Hall.LAMPS.has(what): lit.append([m, k, what])
+	return m
+
+
+func _part(name: String, on: Node3D, at := Vector3.ZERO, flip := false) -> MeshInstance3D:
+	var m := piece(name, 0.45, _lit); m.position = at
 	if flip: m.scale.x = -1.0
-	m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m); return m
+	on.add_child(m); return m
 
 
 func _repair() -> void:
