@@ -45,6 +45,7 @@ func _fill() -> void:
 	_choice("Window", ["Windowed", "Full screen"], int(settings.fullscreen), func(k: int) -> void: settings.fullscreen = k == 1)
 	_choice("Mouse speed", ["Slow", "Normal", "Fast"], 0 if settings.sensitivity < 0.8 else (2 if settings.sensitivity > 1.3 else 1), func(k: int) -> void: settings.sensitivity = [0.5, 1.0, 1.8][k])
 	if not clear_sight: _choice("Camera damage", ["Light", "Medium", "Full"], roundi(settings.damage * 2.0), func(k: int) -> void: settings.damage = k / 2.0)
+	if clear_sight: _choice("Button hints", ["Never", "Until learnt", "Always"], settings.hints, func(k: int) -> void: settings.hints = k)
 	_choice("Sound", ["Off", "Half", "Full"], roundi(settings.volume * 2.0 / 0.8), func(k: int) -> void: settings.volume = [0.0, 0.35, 0.8][k])
 	if not other.is_empty(): _button(other.label, func() -> void: get_tree().change_scene_to_file(other.scene), 17)
 	_button("Start again from the beginning" if not _sure else "Press again to lose this game and start over", func() -> void:

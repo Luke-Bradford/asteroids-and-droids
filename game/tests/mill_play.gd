@@ -49,7 +49,7 @@ func walk(points: Array) -> bool:
 
 func near_item(kind: String) -> int:
 	var best := -1
-	for id: int in g.things: if g.sim.items[id].kind == kind and g.sim.items[id].where == "world" and (best < 0 or g.things[id].position.distance_to(g.body.position) < g.things[best].position.distance_to(g.body.position)): best = id
+	for id: int in g.things: if g.sim.items[id].kind == kind and g.sim.items[id].where == "world" and absf(g.things[id].position.y - g.body.position.y) < 2.5 and (best < 0 or g.things[id].position.distance_to(g.body.position) < g.things[best].position.distance_to(g.body.position)): best = id
 	return best
 func take(id: int) -> bool:
 	var t: MillItem = g.things[id]; var p := t.to_global(t.center_of_mass); if g.body.position.distance_to(p) > 1.9: await steer(p, 1.35)
@@ -104,6 +104,9 @@ func _two(fresh: bool) -> void:
 		var id := near_item(kind); if g.things[id].position.y > 3.0: continue
 		if not check(await take(id), "pick up " + kind): continue
 		check(await walk([Vector3(-9.8, 0, 17.4), Vector3(-13.9, 0, 17.6), Vector3(-13.9, 1.4, 23.6)]), "up the ramp"); await face(Vector3(-13.7, 3.6, 26.0)); await idle(0.7); await tap(KEY_SPACE); check(await until(func() -> bool: return g.sim.items[id].where == "gone", 9.0), kind + " is ground down"); await walk([Vector3(-13.9, 0, 17.6), Vector3(-9.8, 0, 17.4)])
+	# The cutter: scrap comes apart where it lies, a shut bin breaks open, what works is left alone.
+	var box := near_item("JunkCase"); await steer(g.things[box].position, 1.6); await face(g.things[box].to_global(g.things[box].center_of_mass)); var resin: int = g.sim.store.resin; key(KEY_Q, true); check(await until(func() -> bool: return g.sim.items[box].where == "gone", 4.0), "Q cuts up a case"); key(KEY_Q, false); check(g.sim.store.resin == resin + 2, "for half of what is in it: %d" % (g.sim.store.resin - resin))
+	var can := near_item("Canister"); await steer(g.things[can].position, 1.6); await face(g.things[can].to_global(g.things[can].center_of_mass)); key(KEY_Q, true); await idle(1.6); key(KEY_Q, false); check(g.sim.items[can].where == "world" and not g.hud.lines.is_empty(), "but not a full canister, and it says why"); await frames(4); check(g._knows("carry") and g._knows("throw") and g.hud.keys.is_empty(), "what has been learnt is not told again: %s" % [g.hud.keys])
 	check(g.sim.store.copper >= 2 and g.sim.store.resin >= 1, "enough for a fuse: " + str(g.sim.store)); await idle(1.0); _still("ramp")
 
 ## Printer, fuse, hall lights.

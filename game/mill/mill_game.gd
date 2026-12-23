@@ -5,8 +5,8 @@ extends Node3D
 const SAVE := "user://mill.save"
 const REACH := 2.7
 const EYE := 1.34
-const HELP := "Click carry    E use    F stow    Space throw or hop    L lamp    Esc menu"
-const CONTROLS := "MOVE   W A S D    Shift hurry    Space hop\nHANDS  Click to pick up and put down, or hold to drag    Space throw    Wheel nearer or further\n       E use, fit or plug in    F stow on your back    1-4 take from your back    L lamp\nNO MOUSE LOOK?   Hold the right button and drag, or use the arrow keys"
+const HELP := "Click carry    Right button cut    E use    F stow    Space throw or hop    Tab what next    L lamp    Esc menu"
+const CONTROLS := "MOVE   W A S D    Shift hurry    Space hop\nHANDS  Click to pick up and put down, or hold to drag    Space throw    Wheel nearer or further\n       Hold the right button or Q to cut: anything loose, anything broken\n       E use, fit or plug in    F stow on your back    1-4 take from your back    L lamp    Tab what next\nNO MOUSE LOOK?   Hold the right button and drag, or use the arrow keys. Q cuts."
 
 var sim := MillSim.new()
 var view := MillView.new()
@@ -53,6 +53,7 @@ var _was_at := Vector3.ZERO
 var _lit := 0.0
 var _crew := 0.0
 var _cutting := false
+var _refused := -1
 var _hopper := 0
 var _tells := 0.0
 
@@ -230,7 +231,7 @@ func _release() -> void:
 func grab(id: int) -> void:
 	var t: MillItem = things[id]; var why := sim.take(id)
 	if why != "": hud.tell(why, "warn"); return
-	remove_meta("had"); carrying = id; _latched = false; _far = 0.0; _strain = 0.0; t.loose(); t.carried = true; t.gravity_scale = 0.0; t.add_collision_exception_with(body); _grip = Basis(Vector3.UP, yaw).inverse() * t.basis; air.at("grab", t.global_position, 0.5, 1.1)
+	_did("carry"); remove_meta("had"); carrying = id; _latched = false; _far = 0.0; _strain = 0.0; t.loose(); t.carried = true; t.gravity_scale = 0.0; t.add_collision_exception_with(body); _grip = Basis(Vector3.UP, yaw).inverse() * t.basis; air.at("grab", t.global_position, 0.5, 1.1)
 
 
 ## What was just let go of may be touched again once it is clear of the droid. It may also have
@@ -242,26 +243,28 @@ func _part_from(id: int) -> void:
 func let_go() -> void:
 	remove_meta("had"); _latched = false
 	if carrying >= 0:
+		_did("drop")
 		var t: MillItem = things[carrying]; t.carried = false; t.gravity_scale = 1.0; t.linear_velocity = t.linear_velocity.limit_length(6.0); carrying = -1
 		get_tree().create_timer(0.6).timeout.connect(_part_from.bind(t.id))
 	if not holding.is_empty(): var c: int = holding[0]; holding = []; _seat(c)
 
 
-func _hold_cable(c: int, e: int) -> void: remove_meta("had"); sim.unplug(c, e); holding = [c, e]; _latched = false; (ropes[c] as MillRope).wake()
+func _hold_cable(c: int, e: int) -> void: _did("cable"); remove_meta("had"); sim.unplug(c, e); holding = [c, e]; _latched = false; (ropes[c] as MillRope).wake()
 
 
 func _plug_in() -> void:
 	var c: int = holding[0]; var e: int = holding[1]; var why := sim.plug(c, e, look.machine, look.port)
 	if why != "": hud.tell(why, "warn"); air.at("click", camera.position, 0.5, 0.6); return
-	holding = []; remove_meta("had"); _latched = false; _seat(c)
+	_did("plug"); holding = []; remove_meta("had"); _latched = false; _seat(c)
 
 
 func _throw_or_hop() -> void:
-	if carrying >= 0: var t: MillItem = things[carrying]; let_go(); t.linear_velocity = -camera.basis.z * clampf(110.0 / (t.mass + 8.0), 1.6, 7.0) + body.velocity * 0.6; air.at("motion", camera.position, 0.3, 1.8)
+	if carrying >= 0: var t: MillItem = things[carrying]; let_go(); _did("throw"); t.linear_velocity = -camera.basis.z * clampf(110.0 / (t.mass + 8.0), 1.6, 7.0) + body.velocity * 0.6; air.at("motion", camera.position, 0.3, 1.8)
 	elif body.is_on_floor(): body.velocity.y = 3.6
 
 
 func _stow() -> void:
+	if not holding.is_empty() or carrying >= 0: _did("stow")
 	if not holding.is_empty():
 		var c: int = holding[0]; var e: int = holding[1]; var n := sim.coil(c)
 		if n < 0: hud.tell("Free the other end first." if sim.cables[c].kind == "power" else "That lead belongs to the drive.", "warn"); return
@@ -339,7 +342,7 @@ func use() -> void:
 	if look.get("what", "") == "item" and carrying < 0: grab(look.item); _latched = true; set_meta("had", true); return
 	var id: String = look.get("machine", "")
 	if id in ["", "ring", "phases"]: return
-	var part := _spare(id)
+	_did("use"); var part := _spare(id)
 	if part >= 0:
 		var why := sim.fit(id, part)
 		if why == "":
@@ -449,11 +452,31 @@ func _carry(dt: float) -> void:
 	if _strain > 0.45: let_go()
 
 
+## One tool for all of it. Whatever the beam touches sparks and scorches; what is loose or
+## broken comes apart, and what still works is left alone.
 func _cut(dt: float) -> void:
-	_cutting = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _pressed >= 0.0 and carrying < 0 and holding.is_empty() and look.get("what", "") == "piece" and hud.list.is_empty(); arms.cut(_cutting, look.where if _cutting else Vector3.ZERO)
-	if not _cutting: return
-	var w: String = look.wreck; var k: int = look.piece
-	if sim.cut(w, k, dt): _part(w, k)
+	var asked := Input.is_physical_key_pressed(KEY_Q) or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not _drag_look); var click: Variant = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _pressed >= 0.0 and look.get("what", "") == "piece"
+	_cutting = false; hud.progress = -1.0
+	if (asked or click) and carrying < 0 and holding.is_empty() and hud.list.is_empty():
+		var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * (REACH + 0.5), 3); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+		if not hit.is_empty(): _cutting = true; _bite(hit, dt)
+		arms.cut(_cutting, hit.get("position", Vector3.ZERO))
+	else: arms.cut(false, Vector3.ZERO); _refused = -1
+
+
+func _bite(hit: Dictionary, dt: float) -> void:
+	var on: Node = hit.collider
+	if on is MillItem:
+		var why := sim.uncuttable(on.id)
+		if why != "":
+			if _refused != on.id: _refused = on.id; hud.tell(why, "warn")
+			return
+		if (on as MillItem).freeze: (on as MillItem).loose()
+		(on as MillItem).sleeping = false
+		if sim.apart(on.id, dt): _did("cut")
+	elif on.has_meta("wreck"):
+		if sim.cut(on.get_meta("wreck"), on.get_meta("piece"), dt): _did("cut"); _part(on.get_meta("wreck"), on.get_meta("piece"))
+	else: arms.scorch(hit.position, hit.normal)
 
 
 func _part(w: String, k: int) -> void:
@@ -480,7 +503,7 @@ func _bits(dt: float) -> void:
 	for b in _billets:
 		b.wait -= dt
 		if b.node == null and b.wait <= 0.0:
-			var r := RigidBody3D.new(); var m := view.hall.put({"metal": "Billet", "copper": "BilletCopper", "chips": "BilletChip", "resin": "BilletResin"}[b.what], Vector3.ZERO, 0, true); m.reparent(r, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = m.mesh.get_aabb().size; c.shape = s; r.add_child(c); r.collision_layer = 8; r.collision_mask = 1 | 8; r.mass = 1.5; add_child(r); r.position = MillHall.GRINDER + Vector3(randf_range(-0.3, 0.3), 1.02, 0.9); r.rotation = Vector3(randf(), randf(), randf()) * TAU; r.linear_velocity = Vector3(0, -0.3, 1.3); b.node = r; b.left = 9.0; air.at("bump%d" % randi_range(1, 3), r.position, 0.4, 1.6, 9.0)
+			var r := RigidBody3D.new(); var m := view.hall.put({"metal": "Billet", "copper": "BilletCopper", "chips": "BilletChip", "resin": "BilletResin"}[b.what], Vector3.ZERO, 0, true); m.reparent(r, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = m.mesh.get_aabb().size; c.shape = s; r.add_child(c); r.collision_layer = 8; r.collision_mask = 1 | 8; r.mass = 1.5; add_child(r); r.position = b.get("at", MillHall.GRINDER + Vector3(0, 1.02, 0.9)) + Vector3(randf_range(-0.3, 0.3), 0, 0); r.rotation = Vector3(randf(), randf(), randf()) * TAU; r.linear_velocity = Vector3(randf_range(-0.8, 0.8), 1.2, randf_range(-0.8, 0.8)) if b.has("at") else Vector3(0, -0.3, 1.3); b.node = r; b.left = 9.0; air.at("bump%d" % randi_range(1, 3), r.position, 0.4, 1.6, 9.0)
 		elif b.node != null:
 			b.left -= dt; if b.left < 0.6: for m in (b.node as Node).get_children(): if m is MeshInstance3D: m.scale = Vector3.ONE * maxf(0.02, b.left / 0.6)
 			if b.left <= 0.0: (b.node as Node).queue_free(); b.done = true
@@ -543,6 +566,10 @@ func _news() -> void:
 				for x: String in e.got:
 					said.append("%d %s" % [e.got[x], x]); for k in int(e.got[x]): _billets.append({"what": x, "wait": 0.5 + _billets.size() * 0.28, "node": null})
 				hud.tell("Ground down: " + ", ".join(said) + ".")
+			"apart":
+				var was: MillItem = things.get(e.item); var here: Vector3 = was.to_global(was.center_of_mass) if was != null else camera.position; _forget(e.item); air.at("clank%d" % randi_range(1, 3), here, 0.8, 0.8, 18.0); air.at("strike", here, 0.6, 1.2, 14.0)
+				for n: int in e.made: sim.items[n].at = here + ((sim.items[n].at as Vector3) - (sim.items[e.item].at as Vector3)) + Vector3(0, -0.3, 0); _embody(n)
+				for x: String in e.got: hud.store_shown = 6.0; for k in int(e.got[x]): _billets.append({"what": x, "wait": k * 0.08, "node": null, "at": here})
 			"trip": hud.tell("The cell cannot carry that. It asks for %.0f kW and there are 2." % e.asked if e.has("cell") else "Breaker open. %.0f kW asked, %.0f kW given. Turn something off or add a canister, then reset the burner." % [e.asked, e.had], "warn"); air.at("breaker", at, 1.0, 0.7, 40.0)
 			"spent": hud.tell("A canister is spent. It still gives half.", "warn")
 			"clear": hud.tell("That is out of the way.", "good")
@@ -557,66 +584,32 @@ func _news() -> void:
 
 
 func _write(dt: float) -> void:
-	hud.aim = sim.aim(); hud.store = sim.store; hud.foot = HELP if sim.time < 240.0 else ""; hud.tray = []
+	hud.aim = sim.aim(); hud.store = sim.store; hud.foot = HELP if sim.time < 45.0 and settings.hints > 0 else ""; hud.recall = Input.is_physical_key_pressed(KEY_TAB); hud.tray = []
 	for k in MillSim.TRAY: var n := sim.in_place("tray%d" % k); hud.tray.append(MillMap.ITEMS[sim.items[n].kind][0] if n >= 0 else "")
 	if hud.tray.all(func(t: String) -> bool: return t == ""): hud.tray = []
 	if _title_left > 0.0: _title_left -= dt; if _title_left <= 0.0: hud.title = ""
 	if not hud.list.is_empty(): _fill_list()
-	hud.hot = not look.is_empty(); hud.progress = -1.0; hud.keys = []; hud.card = {}
+	hud.hot = not look.is_empty(); hud.progress = -1.0; hud.keys = []
 	if not playing or not hud.list.is_empty() or hud.title != "": return
 	if body.position.distance_to(MillHall.GRINDER) < 6.0 or body.position.distance_to(MillMap.MACHINES.printer.at) < 5.0: hud.store_shown = maxf(hud.store_shown, 1.0)
 	_offer()
 
 
-## What can be done from here, and what this is.
+## A verb is taught until it has been used twice. After that the world has to speak for itself.
+func _knows(verb: String) -> bool: return settings.hints == 0 or (settings.hints == 1 and sim.flags.has("knows_" + verb))
+func _did(verb: String) -> void: sim.flags[("knows_" if sim.flags.has("tried_" + verb) else "tried_") + verb] = true
+
+
 func _offer() -> void:
-	var keys: Array = []; var what: String = look.get("what", ""); var id: String = look.get("machine", "")
+	var what: String = look.get("what", ""); var id: String = look.get("machine", ""); var can: Array = []
 	if not holding.is_empty():
-		if what == "port": keys.append(["Click", "plug in" if look.plug.is_empty() else "taken"])
-		else: keys.append(["Click", "drop it"])
-		if sim.cables[holding[0]].kind == "power" and sim.cables[holding[0]].ends[1 - holding[1]].machine == "": keys.append(["F", "wind it up"])
+		if what == "port" and look.plug.is_empty(): can.append(["plug", "Click", "plug in"])
+		can.append(["stow", "F", "wind up"])
 	elif carrying >= 0:
-		var i: Dictionary = sim.items[carrying]; var spare := _spare(id) if id not in ["", "ring", "phases"] else -1
-		if spare >= 0: keys.append(["E", "fit the " + (MillMap.ITEMS[i.kind][0] as String).to_lower()])
-		elif what == "port" and look.plug.is_empty(): keys.append(["E", "plug one end in"])
-		if MillMap.ITEMS[i.kind][2]: keys.append(["F", "stow"])
-		keys.append(["Click", "let go"]); keys.append(["Space", "throw"])
-	else:
-		match what:
-			"plug": keys.append(["Click", "take the cable"])
-			"item": keys.append(["Click", "carry"]); if MillMap.ITEMS[sim.items[look.item].kind][2]: keys.append(["F", "stow"])
-			"piece": keys.append(["Hold click", "cut it free"]); hud.progress = sim.cuts[look.wreck][look.piece] / MillMap.CAR[look.piece][2] if _cutting else -1.0
-			"valve": keys.append(["E", "turn" if sim.lacks("coolant") == "" or look.valve > 0 else "needs a wheel"])
-			"port": keys.append(["Click", "pull the plug"] if not look.plug.is_empty() else (["E", "plug a cable in"] if sim.tray().any(func(n: int) -> bool: return sim.items[n].kind == "CableCoil") else ["", "empty socket"]))
-			"machine":
-				if _spare(id) >= 0: keys.append(["E", "fit the " + (MillMap.ITEMS[sim.items[_spare(id)].kind][0] as String).to_lower()])
-				elif id == "hauler": keys.append(["E", ("send to work" if hauler.resting else "stand down") if hauler.awake else "asleep"])
-				elif id == "printer": keys.append(["E", "make something"])
-				elif id == "burner" and sim.tripped: keys.append(["E", "reset"])
-				elif MillMap.MACHINES[id].has("draws") or id == "burner": keys.append(["E", "switch off" if sim.on[id] else ("open the door" if id == "blast" else "switch on")])
-	hud.keys = keys; var card := {}
-	if what == "item" or carrying >= 0:
-		var kind: String = sim.items[carrying if carrying >= 0 else look.item].kind; var i: Array = MillMap.ITEMS[kind]; var gives: Array[String] = []; for m: String in i[3]: gives.append("%d %s" % [i[3][m], m])
-		if carrying < 0: card = {"title": i[0], "about": i[4] + ". Grinds down to " + ", ".join(gives) + "."}; if kind == "Canister": card.rows = [["%.0f%% full" % (sim.items[look.item].fuel * 100.0), sim.items[look.item].fuel > 0.0]]
-	elif what == "piece": card = {"title": "Wrecked ore car", "about": "Too heavy to shift whole. Cut it where the pieces meet and drag them off."}
-	elif id == "hauler": card = {"title": "H-4, hauler", "about": "Clears scrap into the grinder by itself.", "rows": [["Has a cell", true] if hauler.awake else ["Needs a droid cell", false]]}
-	elif id == "ring" or id == "phases": card = {"title": "Mill 1 ring", "about": "Three phase leads, drive to ring. Their order sets which way it turns.", "rows": [["All three in" if sim.phase() != 0 else "A lead is loose", sim.phase() != 0]]}
-	elif id != "": card = _about(id)
-	hud.card = card
-
-
-func _about(id: String) -> Dictionary:
-	var m: Dictionary = MillMap.MACHINES[id]; var rows: Array = []; var live := sim.live(id); var needs := sim.lacks(id)
-	if needs != "": rows.append(["Needs a %s (%s)" % [(MillMap.ITEMS[needs][0] as String).to_lower(), "you have one" if sim.owned(needs) > 0 else "the printer can make one"], false])
-	if id == "burner":
-		var n := int(sim.fuel_in(0) >= 0) + int(sim.fuel_in(1) >= 0); rows.append(["%d of 2 canisters" % n, n > 0]); rows.append(["Breaker open: reset it", false] if sim.tripped else ["Burning" if sim.on.burner else "Switched off", sim.on.burner])
-	elif id == "cell": rows.append(["2 kW, always", true])
-	else: rows.append(["Has power" if live else "No power", live])
-	if id == "coolant" and live:
-		rows.append(["Pump running" if sim.on.coolant else "Pump off", sim.on.coolant])
-		if sim.leaking() > 0.0: rows.append(["Third branch is broken and spraying", false])
-		rows.append(["Both bearings cool" if sim.cool() else "Needles belong in the green", sim.cool()])
-	if id == "drive": for f in sim.faults(): if not f.begins_with("The drive has lost") and not f.begins_with("No power"): rows.append([f, false])
-	if id == "blast" and not sim.clear("car2"): rows.append(["An ore car lies across the track", false])
-	var out := {"title": m.name, "about": m.about + (" Draws %.0f kW." % m.draws if m.has("draws") else ""), "rows": rows}; var net := sim.net_of(id); if net.supply > 0.0: out.load = [net.demand, net.supply]
-	return out
+		if id not in ["", "ring", "phases"] and (_spare(id) >= 0 or sim.items[carrying].kind == "CableCoil"): can.append(["use", "E", "fit"])
+		can.append(["drop", "Click", "let go"]); can.append(["throw", "Space", "throw"]); if MillMap.ITEMS[sim.items[carrying].kind][2]: can.append(["stow", "F", "on your back"])
+	elif what == "plug" or (what == "port" and not look.plug.is_empty()): can.append(["cable", "Click", "take the cable"])
+	elif what == "piece" or (what == "item" and MillMap.ITEMS[sim.items[look.item].kind][1] > MillMap.LIFTS): can.append(["cut", "Hold right button or Q", "cut"])
+	elif what == "item": can.append(["carry", "Click", "carry"]); if sim.uncuttable(look.item) == "" and sim.flags.has("knows_carry"): can.append(["cut", "Hold right button or Q", "cut up"])
+	elif what == "valve" or (what == "machine" and id not in ["cell", "post1", "post2", "post3", "post4"]): can.append(["use", "E", "use"])
+	for c: Array in can: if not _knows(c[0]): hud.keys.append([c[1], c[2]])

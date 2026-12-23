@@ -10,6 +10,8 @@ var fullscreen := true
 var sensitivity := 1.0
 var volume := 0.8
 var damage := 1.0
+## Button hints: never, only until each is learnt, or always.
+var hints := 1
 
 
 static func load_or_new() -> Settings:
@@ -18,13 +20,14 @@ static func load_or_new() -> Settings:
 	s.quality = clampi(int(f.get_value("video", "quality", 2)), 0, 2); s.quality_chosen = bool(f.get_value("video", "chosen", false))
 	s.fullscreen = bool(f.get_value("video", "fullscreen", true)); s.sensitivity = clampf(float(f.get_value("input", "sensitivity", 1.0)), 0.2, 3.0)
 	s.volume = clampf(float(f.get_value("audio", "volume", 0.8)), 0.0, 1.0); s.damage = clampf(float(f.get_value("video", "damage", 1.0)), 0.0, 1.0)
+	s.hints = clampi(int(f.get_value("play", "hints", 1)), 0, 2)
 	return s
 
 
 func store() -> void:
 	var f := ConfigFile.new()
 	f.set_value("video", "quality", quality); f.set_value("video", "chosen", quality_chosen); f.set_value("video", "fullscreen", fullscreen); f.set_value("video", "damage", damage)
-	f.set_value("input", "sensitivity", sensitivity); f.set_value("audio", "volume", volume)
+	f.set_value("input", "sensitivity", sensitivity); f.set_value("audio", "volume", volume); f.set_value("play", "hints", hints)
 	f.save(PATH)
 
 

@@ -11,6 +11,9 @@ var flash := OmniLight3D.new()
 var sparks: GPUParticles3D
 var _arms: Array[Dictionary] = []
 var _clock := 0.0
+var _burns: Array[Decal] = []
+var _burn: ImageTexture
+var _last := 0
 
 
 func setup() -> void:
@@ -46,6 +49,18 @@ func _aim(m: MeshInstance3D, from: Vector3, to: Vector3, long: float) -> void:
 	var way := to - from
 	if way.length() < 0.01: return
 	m.transform = Transform3D(Basis.looking_at(way.normalized(), Vector3.UP if absf(way.normalized().y) < 0.96 else Vector3.RIGHT) * Basis.from_scale(Vector3(SCALE, SCALE, long)), from)
+
+
+## A burn left on something the cutter will not go through. The oldest is used again.
+func scorch(where: Vector3, up: Vector3) -> void:
+	if _burns.size() > 0 and _burns[_last].global_position.distance_to(where) < 0.03: return
+	if _burn == null:
+		var i := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		for y in 32: for x in 32: i.set_pixel(x, y, Color(0.01, 0.008, 0.006, smoothstep(1.0, 0.25, Vector2(x - 15.5, y - 15.5).length() / 15.5) * 0.85))
+		_burn = ImageTexture.create_from_image(i)
+	if _burns.size() < 90: var d := Decal.new(); d.texture_albedo = _burn; d.size = Vector3(0.06, 0.08, 0.06); d.top_level = true; add_child(d); _burns.append(d); _last = _burns.size() - 1
+	else: _last = (_last + 1) % _burns.size()
+	_burns[_last].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), where)
 
 
 ## The cutter, from the right wrist to where it bites.

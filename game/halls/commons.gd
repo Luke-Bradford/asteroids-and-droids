@@ -19,8 +19,6 @@ func build(with_power := true) -> void:
 	put("EndOpen", Vector3(0, 0, 0.1)); put("End", Vector3(0, 0, BAYS * BAY - 0.1), 180)
 	put("Halo", Vector3(0, 10.4, 27)); put("Garden", Vector3(0, 0, 27)); put("Litter", Vector3(0, 0, 27)); put("Creeper", Vector3(0, 0, 27))
 	put("PortalFrame", Vector3(0, 0, 0.25)); put("Portal", Vector3(0, 0, BAYS * BAY - 0.25), 180)
-	for c: Array in [[Vector3(-8.6, 0, 16), 0], [Vector3(-8.6, 0, 34), 4], [Vector3(6.6, 0, 18), 172], [Vector3(6.4, 0, 36), 200], [Vector3(-5.0, 0, 17.2), 176]]: put("Couch", c[0], c[1])
-	for c: Array in [[Vector3(-6.8, 0, 16.4), 20], [Vector3(-6.9, 0, 34.2), 90], [Vector3(4.9, 0, 17.4), 0]]: put("Table", c[0], c[1])
 	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.1, 11.6), 20)
 	if powered:
 		for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)

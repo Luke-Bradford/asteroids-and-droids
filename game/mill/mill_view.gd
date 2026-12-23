@@ -26,6 +26,7 @@ var sparks: GPUParticles3D
 var head: Node3D
 var printed_ghost: MeshInstance3D
 var shoot: Node3D
+var slots := {}
 var _seam := ShaderMaterial.new()
 var _ragged := 0.0
 var _seam_turn := 0.0
@@ -43,7 +44,7 @@ var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
 func build() -> void:
-	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true)
+	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces)
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
 	for s: float in [-1.0, 1.0]:
 		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)
@@ -90,7 +91,7 @@ func _machine(id: String) -> void:
 		if body.mesh.surface_get_material(k).resource_name == "screen":
 			var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.008, 0.02, 0.026); glass.roughness = 0.12; body.set_surface_override_material(k, glass); (hall._of("m_" + id).lamps as Array).assign((hall._of("m_" + id).lamps as Array).filter(func(e: Array) -> bool: return e[2] != "screen"))
 	if m.has("part"):
-		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p
+		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p; var ring := hall.put("SocketRing", MillMap.place(id, m.slot), m.yaw, true); ring.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; ring.set_surface_override_material(0, _ring(Color(1.0, 0.55, 0.08), 5.0)); slots[id] = ring
 
 
 func _port(id: String, k: int) -> void:
@@ -213,6 +214,8 @@ func _print_ghost(sim: MillSim) -> void:
 
 
 func _write(sim: MillSim) -> void:
+	# A slot with nothing in it blinks amber, power or no power: each has a little cell of its own.
+	for id: String in slots: (slots[id] as MeshInstance3D).visible = sim.lacks(id) != "" and fmod(_clock, 1.4) < 0.8
 	for id: String in screens:
 		var l: Label3D = screens[id]; var text := ""; var bad := false
 		if sim.live(id):

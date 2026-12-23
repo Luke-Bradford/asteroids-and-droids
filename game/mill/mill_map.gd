@@ -50,6 +50,11 @@ const ITEMS := {
 	"SkipRight": ["Half an ore car", 60.0, false, {"metal": 5}, "Heavy scrap"],
 	"SkipFrame": ["Ore car frame", 48.0, false, {"metal": 4}, "Heavy scrap"],
 	"SkipAxle": ["Ore car axle", 40.0, false, {"metal": 4}, "Heavy scrap"],
+	"Crate": ["Supply crate", 120.0, false, {"metal": 4}, "Shut"],
+	"Bin": ["Offcut bin", 110.0, false, {"metal": 4}, "Shut"],
+	"Lockers": ["Lockers", 130.0, false, {"metal": 5}, "Shut"],
+	"Couch": ["Couch", 90.0, false, {"metal": 1, "resin": 4}, "Shut"],
+	"Table": ["Table", 85.0, false, {"metal": 3}, "Shut"],
 	"Canister": ["Hydride canister", 12.0, false, {"metal": 3}, "Fuel for the burner"],
 	"CableCoil": ["Cable, 15 m", 5.0, true, {"copper": 2, "resin": 1}, "Joins one socket to another"],
 	"PartFuse": ["Hall fuse", 1.0, true, {"copper": 1}, "For the hall lights"],
@@ -57,6 +62,16 @@ const ITEMS := {
 	"PartRelay": ["Phase relay", 1.5, true, {"chips": 1}, "For a mill drive"],
 	"PartCell": ["Droid cell", 5.0, true, {"chips": 1, "copper": 1}, "Wakes a sleeping droid"],
 }
+## Too heavy to lift: these are cut open where they stand, and this is what is left. A list
+## within the list is a choice, different from one to the next.
+const INTO := {
+	"Crate": ["JunkPanel", ["JunkMotor", "JunkCase", "CableCoil", "JunkBox", "JunkCoil"]],
+	"Bin": ["JunkPanel", "JunkPipe", ["JunkCoil", "JunkBeam"]],
+	"Lockers": ["JunkPanel", "JunkPanel", ["JunkBox", "JunkCase"]],
+	"Couch": ["JunkChair", "JunkChair"],
+	"Table": ["JunkPanel", "JunkPipe"],
+}
+const LIFTS := 70.0
 const MATERIALS: Array[String] = ["metal", "copper", "chips", "resin"]
 ## What the printer makes: cost, and seconds.
 const RECIPES := {
@@ -79,6 +94,9 @@ const LYING: Array = [
 	["JunkBeam", Vector3(-9.6, 0.3, 34.0), 80.0], ["JunkRack", Vector3(-13.6, 0.8, 38.4), 190.0], ["JunkCoil", Vector3(-12.4, 0.4, 45.0), 10.0], ["Canister", Vector3(-9.0, 0.4, 47.6), 0.0], ["CableCoil", Vector3(-3.6, 0.15, 41.4), 0.0], ["CableCoil", Vector3(2.4, 0.15, 42.0), 0.0],
 	["JunkBox", Vector3(11.6, 0.4, 40.6), 130.0], ["JunkMotor", Vector3(12.4, 0.4, 38.2), 60.0], ["JunkPipe", Vector3(13.6, 0.4, 30.0), 10.0], ["JunkCase", Vector3(14.2, 0.4, 25.8), 50.0],
 	["JunkFan", Vector3(-12.8, 0.5, 58.0), 20.0], ["JunkDrum", Vector3(-9.4, 0.6, 71.0), 0.0], ["CableCoil", Vector3(-10.4, 0.15, 85.6), 0.0], ["JunkRack", Vector3(9.6, 0.8, 91.0), 100.0], ["JunkCoil", Vector3(-4.0, 0.4, 90.4), 30.0], ["Canister", Vector3(8.0, 0.4, 88.6), 0.0],
+	["Crate", Vector3(15.5, 0.02, 15), 8.0], ["Crate", Vector3(16.6, 0.02, 16.7), 80.0], ["Crate", Vector3(15.4, 1.02, 15.1), 20.0], ["Crate", Vector3(-16.5, 0.02, 49), 4.0], ["Crate", Vector3(-16.3, 0.02, 50.6), -8.0], ["Crate", Vector3(14.6, 0.02, 58), 30.0], ["Bin", Vector3(-16.6, 0.02, 28.9), 8.0], ["Lockers", Vector3(12.8, 8.02, 1.3), 0.0],
+	["Couch", Vector3(-8.6, 0.02, 124), 0.0], ["Couch", Vector3(-8.6, 0.02, 142), 4.0], ["Couch", Vector3(6.6, 0.02, 126), 172.0], ["Couch", Vector3(6.4, 0.02, 144), 200.0], ["Couch", Vector3(-5.0, 0.02, 125.2), 176.0],
+	["Table", Vector3(-6.8, 0.02, 124.4), 20.0], ["Table", Vector3(-6.9, 0.02, 142.2), 90.0], ["Table", Vector3(4.9, 0.02, 125.4), 0.0],
 	["CableCoil", Vector3(2.6, 0.15, 103.6), 0.0], ["JunkCase", Vector3(-3.8, 0.4, 101.0), 0.0],
 ]
 ## Two ore cars that left the rails: place, yaw, roll, and what they are in the way of.

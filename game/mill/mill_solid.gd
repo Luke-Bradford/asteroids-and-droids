@@ -39,7 +39,7 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	box(on, Vector3(3.0, 0.3, run.length() + 0.1), Vector3(-13.9, 0.7 - 0.14, 20.5 + 0.03), Vector3(-atan2(run.y, run.x), 0, 0))
 	for x: float in [-15.46, -12.34]: box(on, Vector3(0.07, 1.1, 1.95), Vector3(x, 1.9, 23.5)); box(on, Vector3(0.07, 1.1, run.length()), Vector3(x, 1.15, 20.5), Vector3(-atan2(run.y, run.x), 0, 0))
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["MillBase", "Stator", "Grinder", "Tray", "Bin", "Crate", "Lockers", "Heap0", "Heap1", "Spill", "Drift"]:
+		for name: String in ["MillBase", "Stator", "Grinder", "Tray", "Heap0", "Heap1", "Spill", "Drift"]:
 			if m.mesh == hall.pieces[name]: like(m)
 	# The crew's side.
 	var z := crew.position.z
@@ -47,5 +47,5 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	for s: float in [-1.0, 1.0]: box(on, Vector3(1, 16, 52), Vector3(s * 13.9, 8, z + 25)); box(on, Vector3(12.7, 16, 0.9), Vector3(s * 7.75, 8, z - 0.35))
 	box(on, Vector3(3.0, 12.6, 0.9), Vector3(0, 9.4, z - 0.35)); box(on, Vector3(3.6, 0.8, 50), Vector3(12.0, 4.8, z + 25))
 	for m: MeshInstance3D in crew.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["Garden", "Couch", "Table", "FallenPanel"]:
+		for name: String in ["Garden", "FallenPanel"]:
 			if m.mesh == crew.pieces[name]: like(m)

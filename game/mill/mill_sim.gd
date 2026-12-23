@@ -3,7 +3,7 @@ extends RefCounted
 ## The rules of the mill hall: power, cables, fuel, scrap, parts and what stops the mill.
 ## Knows nothing of pictures or physics. Things that happen are left in `events` for the game.
 
-const VERSION := 6
+const VERSION := 7
 const TRAY := 4
 const PILE := 60
 ## The green on each dial, out of ten.
@@ -20,6 +20,8 @@ var flags := {}
 var tripped := false
 var valves: Array[int] = [1, 4, 3]
 var needles: Array[float] = [0.0, 0.0]
+## Seconds the cutter has been on each thing so far.
+var torn := {}
 var spin := 0.0
 var open := 0.0
 var printing := ""
@@ -90,6 +92,7 @@ func stow(n: int) -> String:
 ## Take a thing out of the tray, a cradle or the printer, into the hand.
 func take(n: int) -> String:
 	if items[n].where == "gone": return "Gone."
+	if MillMap.ITEMS[items[n].kind][1] > MillMap.LIFTS: return "Too heavy whole. Cut it up."
 	items[n].where = "world"; return ""
 
 
@@ -119,6 +122,30 @@ func lacks(id: String) -> String:
 
 
 func owned(kind: String) -> int: return items.values().filter(func(i: Dictionary) -> bool: return i.kind == kind and i.where != "gone" and not (i.where as String).begins_with("burner")).size()
+
+
+## Why the cutter should leave this alone, or "".
+func uncuttable(n: int) -> String:
+	var kind: String = items[n].kind
+	if kind == "Canister": return "Hydride, under pressure. Not with a torch."
+	return "" if kind.begins_with("Junk") or kind.begins_with("Skip") or MillMap.INTO.has(kind) else "That still works."
+
+
+## The cutter on something lying about. True once it has come apart: into other things, or into
+## half of what the grinder would have had from it.
+func apart(n: int, dt: float) -> bool:
+	if items[n].where != "world" or uncuttable(n) != "": return false
+	torn[n] = torn.get(n, 0.0) + dt; var kind: String = items[n].kind; var what: Array = MillMap.ITEMS[kind]
+	if torn[n] < 0.6 + minf(what[1], 120.0) / 40.0: return false
+	torn.erase(n); items[n].where = "gone"; var got := {}; var made: Array[int] = []
+	if MillMap.INTO.has(kind):
+		for k: int in MillMap.INTO[kind].size():
+			var e: Variant = MillMap.INTO[kind][k]; made.append(add(e[n % (e as Array).size()] if e is Array else e, (items[n].at as Vector3) + Vector3((k - 1) * 0.35, 0.35 + k * 0.4, 0.1 * k), k * 70.0))
+	else:
+		var left := maxi(1, floori(what[3].values().reduce(func(a: int, b: int) -> int: return a + b, 0) * 0.5))
+		for m: String in what[3]:
+			var g := mini(left, ceili(what[3][m] * 0.5)); left -= g; if g > 0: got[m] = g; store[m] += g
+	_say("apart", {"item": n, "got": got, "made": made}); return true
 
 
 ## Into the rollers. False if they are still.

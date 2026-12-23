@@ -63,10 +63,8 @@ func _machines() -> void:
 	for k in 2: rollers.append(put("Roller", GRINDER + Vector3(0, 1.95, (k - 0.5) * 0.84), 0, true)); rollers[-1].rotation.x = k * 0.5
 	put("Flood", Vector3(-10.4, 0.0, 22.6), 215); put("Flood", Vector3(-16.9, 0.0, 22.6), 150)
 	if powered: _small(Vector3(-10.9, 1.4, 23.0), Color(1.0, 0.88, 0.72), 4.0, 8.0); _small(Vector3(-16.2, 1.6, 23.0), Color(1.0, 0.88, 0.72), 2.5, 7.0); _small(GRINDER + Vector3(0, 3.6, 0.2), Color(1.0, 0.88, 0.72), 3.0, 5.0)
-	group = ""; put("Tray", GRINDER + Vector3(0, 0, 2.2)); put("Bin", Vector3(-16.6, 0, 28.9), 8)
+	group = ""; put("Tray", GRINDER + Vector3(0, 0, 2.2))
 	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(19.6, 0, 20), -90], [Vector3(-19.6, 0, 36), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
-	for c: Array in [[Vector3(15.5, 0, 15), 8], [Vector3(16.6, 0, 16.6), 80], [Vector3(15.4, 0.98, 15.1), 20], [Vector3(-16.5, 0, 49), 4], [Vector3(-16.3, 0, 50.4), -8], [Vector3(14.6, 0, 58), 30]]: put("Crate", c[0], c[1])
-	put("Lockers", Vector3(12.8, LEVEL, 1.3))
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.
 	for z in MILLS:
 		put("Heap0", Vector3(MILL_X - 9.6, 0, z + 2.6), z); put("Spill", Vector3(MILL_X - 11.5, 0, z - 2.4), z * 2); put("Spill", Vector3(MILL_X + 1.5, 0, z - 6.8), z); put("Heap1", Vector3(MILL_X + 6.4, 0, z - 6.4), z * 3)

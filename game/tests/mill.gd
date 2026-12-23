@@ -19,7 +19,7 @@ func join(s: MillSim, a: String, b: String) -> int:
 	var c := s.new_cable("power", MillMap.CABLE); ok(s.plug(c, 0, a, s.free_port(a)) == "", "plug into " + a); ok(s.plug(c, 1, b, s.free_port(b)) == "", "plug into " + b); return c
 
 func _initialize() -> void:
-	_first_light(); _burner(); _trips(); _flow(); _ports(); _grind_and_print(); _coolant(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _enough()
+	_first_light(); _burner(); _trips(); _flow(); _ports(); _grind_and_print(); _coolant(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _apart(); _enough()
 	print("MILL RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
 
 func _first_light() -> void:
@@ -98,6 +98,21 @@ func _tray() -> void:
 	var s := MillSim.new_game(); ok(s.stow(item(s, "JunkMotor")) != "", "a motor does not fit the tray"); for k in MillSim.TRAY: ok(s.stow(s.add("PartFuse", Vector3.ZERO)) == "", "stow")
 	ok(s.stow(s.add("PartFuse", Vector3.ZERO)) != "", "full"); ok(s.tray().size() == MillSim.TRAY, "four on the back"); ok(s.fit("hall", s.tray()[0]) == "", "fit straight from the tray"); ok(s.tray().size() == MillSim.TRAY - 1, "one fewer")
 	var c := item(s, "CableCoil"); var n := s.uncoil(c); ok(n >= 0 and s.items[c].where == "gone" and is_equal_approx(s.cables[n].length, 15.0), "a coil becomes a cable"); var back := s.coil(n); ok(back >= 0 and s.items[back].kind == "CableCoil" and not s.cables.has(n), "and back"); ok(s.coil(0) < 0, "not while it is plugged in"); ok(s.coil(1) < 0, "nor a phase lead")
+
+## Anything that is not working gear can be cut up where it lies, for half of what the grinder gives.
+func _apart() -> void:
+	var s := MillSim.new_game()
+	for kind: String in MillMap.ITEMS:
+		var n := s.add(kind, Vector3(1, 0, 1)); var had := s.store.duplicate(); var count := s.items.size(); var why := s.uncuttable(n); var works := not (kind.begins_with("Junk") or kind.begins_with("Skip") or MillMap.INTO.has(kind))
+		ok((why != "") == works, "%s: %s" % [kind, why]); var secs := 0.0
+		while secs < 12.0 and not s.apart(n, 0.1): secs += 0.1
+		if works: ok(s.items[n].where == "world" and s.store == had, kind + " is left whole"); continue
+		ok(secs >= 0.5 and secs <= 5.0 and s.items[n].where == "gone", "%s comes apart in %.1f s" % [kind, secs])
+		if MillMap.INTO.has(kind): ok(s.items.size() >= count + 1 and s.store == had, kind + " breaks into things"); continue
+		var got := 0; var whole := 0
+		for m: String in s.store: got += s.store[m] - had[m]; whole += MillMap.ITEMS[kind][3].get(m, 0); ok(s.store[m] - had[m] <= MillMap.ITEMS[kind][3].get(m, 0), "never more than is in it")
+		ok(got >= 1 and got <= ceili(whole * 0.5), "%s: %d of %d" % [kind, got, whole])
+	ok(not s.flags.has("ground"), "which is not the same as the grinder"); ok(s.take(s.add("Crate", Vector3.ZERO)) != "", "a crate is too heavy to lift")
 
 ## There is always something to aim at, whatever has been done and in whatever order.
 func _aims() -> void:

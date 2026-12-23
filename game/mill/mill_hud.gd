@@ -15,7 +15,9 @@ var aim: Array[String] = ["", ""]
 var keys: Array = []
 var lines: Array[Dictionary] = []
 ## The thing being looked at: {title, about, rows: [[text, good]], load: [asked, given] or missing}
-var card := {}
+## Seconds the aim stays up after it changes or is asked for.
+const AIM_STAYS := 12.0
+var recall := false
 var tray: Array[String] = []
 var store := {}
 var store_shown := 0.0
@@ -29,7 +31,6 @@ var foot := ""
 var hot := false
 var _aim_age := 0.0
 var _aim_was := ""
-var _card_in := 0.0
 
 
 func _ready() -> void:
@@ -44,8 +45,9 @@ func tell(text: String, kind := "") -> void:
 
 func _process(dt: float) -> void:
 	for l in lines: l.age += dt
-	lines = lines.filter(func(l: Dictionary) -> bool: return l.age < 7.0); store_shown = maxf(0.0, store_shown - dt); _aim_age += dt; _card_in = move_toward(_card_in, 0.0 if card.is_empty() else 1.0, dt * 6.0)
+	lines = lines.filter(func(l: Dictionary) -> bool: return l.age < 7.0); store_shown = maxf(0.0, store_shown - dt); _aim_age += dt;
 	if aim[0] != _aim_was: _aim_was = aim[0]; _aim_age = 0.0
+	if recall: _aim_age = minf(_aim_age, AIM_STAYS - 1.0)
 	canvas.queue_redraw()
 
 
@@ -88,9 +90,9 @@ func _key(at: Vector2, name: String, what: String, u: float) -> float:
 func _paint() -> void:
 	if quiet: return
 	var s := canvas.size; var u := k()
-	# The aim, brightest when it is new.
-	var fresh := lerpf(1.0, 0.86, smoothstep(6.0, 10.0, _aim_age)); var about := _wrap(aim[1], int(15 * u), 560 * u); _shade(Rect2(-40 * u, -10 * u, 760 * u, (92 + about.size() * 20) * u), 0.72); canvas.draw_rect(Rect2(30 * u, 27 * u, 3 * u, 50 * u), Color(COOL, fresh)); _say(Vector2(44, 46) * u, aim[0], int(21 * u), Color(PALE, fresh), true); var y := 70.0
-	for l in about: _say(Vector2(44, y) * u, l, int(15 * u), Color(PALE, 0.9 * fresh)); y += 20
+	# The aim: up when it is new or asked for, then out of the way.
+	var fresh := 1.0 - smoothstep(AIM_STAYS, AIM_STAYS + 2.0, _aim_age)
+	if fresh > 0.0: _goal(u, fresh)
 	for n in lines.size():
 		var l := lines[lines.size() - 1 - n]; var col: Color = {"good": GOOD, "warn": WARM}.get(l.kind, PALE); var seen := clampf(7.0 - l.age, 0.0, 1.0); _shade(Rect2(-30 * u, s.y - (96 + n * 25) * u, _wide(l.text, int(16 * u)) + 150 * u, 32 * u), 0.62 * seen); _say(Vector2(30 * u, s.y - (74 + n * 25) * u), l.text, int(16 * u), Color(col, seen))
 	if foot != "": _shade(Rect2(-30 * u, s.y - 48 * u, _wide(foot, int(13 * u)) + 130 * u, 30 * u), 0.55); _say(Vector2(30 * u, s.y - 28 * u), foot, int(13 * u), Color(PALE, 0.72))
@@ -104,24 +106,14 @@ func _paint() -> void:
 		for e: Array in keys: wide += maxf(_wide(e[0], int(15 * u), true) + 14 * u, 26 * u) + 31 * u + _wide(e[1], int(15 * u))
 		var x := s.x / 2 - (wide - 22 * u) / 2; _shade(Rect2(x - 40 * u, s.y * 0.60 - 30 * u, wide + 58 * u, 48 * u), 0.55)
 		for e: Array in keys: x += _key(Vector2(x, s.y * 0.60), e[0], e[1], u)
-	if not card.is_empty(): _card(Vector2(s.x / 2 + 150 * u, s.y * 0.40), u)
 	if title != "":
 		var h := int(38 * u); var at := s.y * 0.72
 		for line in title.split("\n"): _say(Vector2(s.x / 2 - _wide(line, h, true) / 2, at), line, h, PALE, true); at += 46 * u; h = int(18 * u)
 
 
-func _card(at: Vector2, u: float) -> void:
-	var a := _card_in; var wide := 330 * u
-	for r: Array in card.get("rows", []): wide = maxf(wide, _wide(r[0], int(14 * u)) + 50 * u)
-	var about := _wrap(card.get("about", ""), int(14 * u), wide - 28 * u); var rows: Array = card.get("rows", []); var high := (44 + about.size() * 19 + rows.size() * 22 + (34 if card.has("load") else 0)) * u
-	at.x += (1.0 - a) * 14 * u; canvas.draw_rect(Rect2(at, Vector2(wide, high)), Color(0.012, 0.03, 0.038, 0.80 * a)); canvas.draw_rect(Rect2(at, Vector2(3 * u, high)), Color(COOL, a)); _say(at + Vector2(15, 27) * u, card.title, int(17 * u), Color(PALE, a), true); var y := 48.0
-	for l in about: _say(at + Vector2(15, y) * u, l, int(14 * u), Color(PALE, 0.75 * a)); y += 19
-	for r: Array in rows: canvas.draw_circle(at + Vector2(20, y - 1) * u, 3.5 * u, Color(GOOD if r[1] else WARM, a)); _say(at + Vector2(32, y + 4) * u, r[0], int(14 * u), Color(PALE if r[1] else WARM, a)); y += 22
-	if card.has("load"):
-		var asked: float = card.load[0]; var given: float = card.load[1]; var bar := Rect2(at + Vector2(15, y + 2) * u, Vector2(wide - 30 * u, 7 * u)); var full := maxf(given, asked); var col := COOL if asked < given * 0.76 else WARM
-		canvas.draw_rect(bar, Color(PALE, 0.16 * a))
-		if full > 0.0: canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * asked / full, bar.size.y)), Color(col, a))
-		_say(at + Vector2(15, y + 26) * u, "%.0f of %.0f kW in use on this line" % [asked, given], int(12 * u), Color(PALE, 0.7 * a))
+func _goal(u: float, fresh: float) -> void:
+	var about := _wrap(aim[1], int(15 * u), 560 * u); _shade(Rect2(-40 * u, -10 * u, 760 * u, (92 + about.size() * 20) * u), 0.72 * fresh); canvas.draw_rect(Rect2(30 * u, 27 * u, 3 * u, 50 * u), Color(COOL, fresh)); _say(Vector2(44, 46) * u, aim[0], int(21 * u), Color(PALE, fresh), true); var y := 70.0
+	for l in about: _say(Vector2(44, y) * u, l, int(15 * u), Color(PALE, 0.9 * fresh)); y += 20
 
 
 func _trays(s: Vector2, u: float) -> void:
