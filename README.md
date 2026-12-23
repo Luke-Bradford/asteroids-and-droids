@@ -23,6 +23,7 @@ The game is a [Godot 4.8](https://godotengine.org) project in `game/`.
 
 ```
 python game/tools/fetch_assets.py       # models and textures (not stored here)
+bash game/tools/build_models.sh         # halls and droids, needs Blender 5.3 (not stored here)
 godot --headless --path game --import   # first time only
 godot --path game                       # run it
 ```

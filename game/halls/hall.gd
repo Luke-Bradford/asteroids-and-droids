@@ -1,0 +1,123 @@
+class_name Hall
+extends Node3D
+## What every hall is made with: paint, lamps, pieces from Blender, bounce light and air.
+
+const PAINTS := {
+	# colour, metres of scan, gloss, metal, bump, chips, worn, dirt, scan
+	"liner": [Color(0.70, 0.71, 0.67), 2.2, 0.42, 0.0, 0.5, 0.02, 0.0, 0.42, "metal_plate_02"],
+	"liner_dark": [Color(0.46, 0.50, 0.50), 2.2, 0.40, 0.0, 0.5, 0.05, 0.0, 0.8, "metal_plate_02"],
+	"frame": [Color(0.24, 0.31, 0.36), 1.8, 0.45, 0.0, 0.5, 0.12, 0.0, 0.7, "metal_plate_02"],
+	"accent": [Color(0.78, 0.40, 0.06), 1.6, 0.45, 0.0, 0.5, 0.2, 0.0, 0.7, "metal_plate_02"],
+	"drum": [Color(0.72, 0.33, 0.07), 3.0, 0.40, 0.0, 0.7, 0.25, 0.0, 0.8, "metal_plate_02"],
+	"drum_dark": [Color(0.42, 0.18, 0.05), 2.0, 0.40, 0.0, 0.6, 0.25, 0.0, 0.7, "metal_plate_02"],
+	"grinder": [Color(0.78, 0.60, 0.12), 1.6, 0.42, 0.0, 0.6, 0.4, 0.0, 0.8, "metal_plate_02"],
+	"motor": [Color(0.16, 0.34, 0.33), 1.4, 0.5, 0.0, 0.5, 0.1, 0.0, 0.7, "metal_plate_02"],
+	"pipe": [Color(0.55, 0.58, 0.58), 1.4, 0.5, 0.0, 0.4, 0.35, 0.0, 0.8, "metal_plate_02"],
+	"steel": [Color(0.42, 0.42, 0.42), 1.1, 0.55, 0.85, 0.5, 0.2, 0.0, 0.6, "rusty_metal_02"],
+	"edge": [Color(0.45, 0.45, 0.44), 1.1, 0.5, 0.3, 0.3, 0.6, 0.85, 0.5, "rusty_metal_02"],
+	"deck": [Color(0.25, 0.26, 0.265), 1.4, 0.50, 0.55, 1.0, -0.6, 0.0, 0.4, "metal_plate"],
+	"plinth": [Color(0.46, 0.45, 0.42), 2.4, 0.2, 0.0, 0.8, 0.0, 0.0, 0.9, "concrete_floor_painted"],
+	"line": [Color(0.86, 0.66, 0.12), 1.4, 0.3, 0.0, 0.6, 0.3, 0.0, 0.8, "metal_plate_02"],
+	"rubber": [Color(0.045, 0.045, 0.048), 0.8, 0.2, 0.0, 0.8, 0.0, 0.0, 0.7, "rubber_tiles"],
+	"ore": [Color(0.20, 0.13, 0.10), 0.9, 0.12, 0.25, 1.4, -1.0, 0.0, 0.2, "rock_boulder_cracked"],
+	"dust": [Color(0.25, 0.17, 0.125), 1.2, 0.02, 0.0, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],
+	"red": [Color(0.70, 0.05, 0.03), 0.5, 0.6, 0.0, 0.2, 0.0, 0.0, 0.3, "metal_plate_02"],
+	"ceramic": [Color(0.74, 0.735, 0.70), 2.6, 0.66, 0.0, 0.12, -0.05, 0.0, 0.62, "metal_plate_02"],
+	"bronze": [Color(0.20, 0.17, 0.14), 1.2, 0.65, 0.8, 0.2, -0.2, 0.0, 0.5, "metal_plate_02"],
+	"stone": [Color(0.44, 0.43, 0.41), 3.0, 0.80, 0.0, 0.10, -1.0, 0.0, 0.5, "concrete_floor_painted"],
+	"cloth": [Color(0.30, 0.36, 0.38), 0.6, 0.05, 0.0, 0.8, -1.0, 0.0, 0.9, "fabric_leather_02"],
+	"soil": [Color(0.09, 0.065, 0.045), 0.8, 0.05, 0.0, 1.5, -1.0, 0.0, 0.9, "rock_boulder_cracked"],
+	"leaf": [Color(0.27, 0.25, 0.10), 0.3, 0.15, 0.0, 0.6, -1.0, 0.0, 0.3, "fabric_leather_02"],
+	"bark": [Color(0.30, 0.25, 0.20), 0.6, 0.05, 0.0, 1.5, -1.0, 0.0, 0.8, "rock_boulder_cracked"],
+	"shell": [Color(0.80, 0.78, 0.70), 0.7, 0.55, 0.0, 0.25, 0.1, 0.0, 0.6, "metal_plate_02"],
+	"shell_dark": [Color(0.10, 0.11, 0.12), 0.7, 0.6, 0.0, 0.25, 0.1, 0.0, 0.5, "metal_plate_02"],
+	"shadow": [Color(0.05, 0.055, 0.06), 2.0, 0.2, 0.0, 0.3, 0.0, 0.0, 0.5, "metal_plate_02"],
+}
+const LAMPS := {"screen": [Color(0.3, 0.8, 1.0), 2.0], "window": [Color(1.0, 0.72, 0.40), 2.2], "lamp": [Color(1.0, 0.66, 0.34), 9.0], "bulb": [Color(1.0, 0.93, 0.82), 16.0], "beam": [Color(1.0, 0.95, 0.86), 14.0], "strip": [Color(0.93, 0.96, 1.0), 3.6], "seam": [Color(0.25, 0.85, 1.0), 5.0], "lens": [Color(0.25, 0.75, 1.0), 0.22]}
+
+## Whether the hall has power. Without it only the sun and a few cells burn.
+var powered := true
+var pieces := {}
+static var _grime: NoiseTexture2D
+static var _made := {}
+## How thick the ore dust lies, 0 to 1. The crew kept it out of their own rooms.
+var filth := 0.0
+
+
+static func paint(name: String, moves := false, filth := 0.0) -> ShaderMaterial:
+	var key := name + ("*" if moves else "") + str(filth)
+	if _made.has(key): return _made[key]
+	if _grime == null:
+		var n := FastNoiseLite.new(); n.seed = 12; n.frequency = 0.011; n.fractal_octaves = 6; n.fractal_gain = 0.58
+		var img := n.get_seamless_image(1024, 1024); img.generate_mipmaps(); _grime = NoiseTexture2D.new(); _grime.width = 1024; _grime.height = 1024; _grime.seamless = true; _grime.generate_mipmaps = true; _grime.noise = n
+	var s: Array = PAINTS[name]; var m := ShaderMaterial.new(); m.shader = load("res://kit/plate.gdshader"); var dir := "res://assets/textures/%s/" % s[8]
+	for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
+	m.set_shader_parameter("grime", _grime); m.set_shader_parameter("paint", s[0]); m.set_shader_parameter("in_world", not moves); m.set_shader_parameter("filth", filth)
+	for k in 7: m.set_shader_parameter(["metres", "gloss", "metal", "bump", "chips", "worn", "dirt"][k], s[k + 1])
+	_made[key] = m; return m
+
+
+static func lamp(name: String, on := true) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 0.5, 0.48) if name not in ["window", "seam"] else Color(0.03, 0.035, 0.04); m.roughness = 0.12
+	if on: m.emission_enabled = true; m.emission = LAMPS[name][0]; m.emission_energy_multiplier = LAMPS[name][1]
+	return m
+
+
+static func glass() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.5, 0.6, 0.65, 0.06); m.roughness = 0.08; m.metallic_specular = 0.9; return m
+
+
+func _load(path: String) -> void:
+	var from := (load(path) as PackedScene).instantiate()
+	for n in from.find_children("*", "MeshInstance3D", true, false): pieces[String(n.name)] = (n as MeshInstance3D).mesh
+	from.free()
+
+
+func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
+	for k in m.mesh.get_surface_count():
+		var what := m.mesh.surface_get_material(k).resource_name
+		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, filth)))
+		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m); return m
+
+
+func _painted(text: String, at: Vector3, yaw: float, high: float) -> void:
+	var l := Label3D.new(); l.text = text; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 160; l.pixel_size = high / 160.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.78, 0.77, 0.70, 0.85); l.double_sided = false; l.position = at; l.rotation_degrees.y = yaw; add_child(l)
+
+
+func _small(at: Vector3, col: Color, energy: float, reach: float) -> void:
+	if energy <= 0.0: return
+	var l := OmniLight3D.new(); l.position = at; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.3; l.light_size = 0.12; l.light_specular = 0.15; l.shadow_enabled = false; add_child(l)
+
+
+## Bounce light. The baker cannot read our own shaders, so for the moment of baking every
+## surface wears a plain colour that matches it.
+func bake(middle: Vector3, size: Vector3) -> VoxelGI:
+	var v := VoxelGI.new(); v.size = size; v.position = middle; v.subdiv = VoxelGI.SUBDIV_256; add_child(v)
+	var kept: Array = []
+	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		for k in m.mesh.get_surface_count():
+			var what := m.mesh.surface_get_material(k).resource_name; kept.append([m, k, m.get_surface_override_material(k)])
+			if PAINTS.has(what): var s := StandardMaterial3D.new(); s.albedo_color = PAINTS[what][0]; m.set_surface_override_material(k, s)
+	v.bake(self); v.data.energy = 2.6; v.data.normal_bias = 1.2; v.data.bias = 1.2; v.data.interior = true; v.data.use_two_bounces = true; v.data.propagation = 0.75
+	for e: Array in kept: (e[0] as MeshInstance3D).set_surface_override_material(e[1], e[2])
+	return v
+
+
+static func environment(with_power: bool) -> Environment:
+	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.004, 0.005, 0.008)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.55, 0.68, 0.80); e.ambient_light_energy = 0.16 if with_power else 0.07
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.15; e.tonemap_white = 10.0
+	e.ssao_enabled = true; e.ssao_radius = 1.4; e.ssao_intensity = 2.4; e.ssil_enabled = true; e.ssil_radius = 5.0; e.ssil_intensity = 0.8
+	e.ssr_enabled = true; e.ssr_max_steps = 64
+	e.glow_enabled = true; e.glow_intensity = 0.55; e.glow_bloom = 0.03; e.glow_hdr_threshold = 1.2
+	e.volumetric_fog_enabled = true; e.volumetric_fog_density = 0.0045; e.volumetric_fog_length = 110.0; e.volumetric_fog_detail_spread = 1.6; e.volumetric_fog_anisotropy = 0.35; e.volumetric_fog_albedo = Color(0.86, 0.88, 0.90); e.volumetric_fog_ambient_inject = 0.0; e.volumetric_fog_gi_inject = 0.6
+	e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = 1.08
+	return e
+
+
+static func starlight() -> DirectionalLight3D:
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(Vector3(0.74, -0.60, 0.22).normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = 6.0; l.light_angular_distance = 0.4
+	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 3.4; return l
