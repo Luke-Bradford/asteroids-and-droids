@@ -8,12 +8,14 @@ const BAYS := 12
 const LEVEL := 8.0
 const MILLS: Array[float] = [30.0, 54.0, 78.0]
 const MILL_X := 3.0
-## Floor kept clear of ore, in x and z: the two reclaim bays and the coolant rack.
-const CLEAR: Array[Rect2] = [Rect2(-17.3, 16, 6.3, 20), Rect2(-17.3, 70, 6.3, 14), Rect2(4.4, 21.5, 5.2, 4.3)]
+## Floor kept clear of ore, in x and z: the ship's two mouths, the altar beside the first, and the coolant rack.
+const CLEAR: Array[Rect2] = [Rect2(-20, 24.6, 9.2, 6.8), Rect2(-20, 31.4, 5.4, 8.2), Rect2(-20, 72.6, 9.2, 6.8), Rect2(4.4, 21.5, 5.2, 4.3)]
 ## Where metal has been cut, dropped and oiled: the bays, the printer, the drive, the burner, the landing.
-const WORKS: Array[Vector3] = [Vector3(-11.0, 0, 20.0), Vector3(-10.8, 0, 26.5), Vector3(-11.0, 0, 74.0), Vector3(-10.8, 0, 79.5), Vector3(-13.6, 0, 36.6), Vector3(3.6, 0, 39.4), Vector3(-6.6, 0, 18.4), Vector3(7.0, 0, 23.6), Vector3(-5.0, 0, 62.6), Vector3(2.0, 0, 90.0)]
+const WORKS: Array[Vector3] = [Vector3(-10.6, 0, 28.0), Vector3(-14.6, 0, 25.4), Vector3(-10.6, 0, 76.0), Vector3(-14.6, 0, 73.4), Vector3(-15.6, 0, 35.4), Vector3(3.6, 0, 39.4), Vector3(-6.6, 0, 18.4), Vector3(7.0, 0, 23.6), Vector3(-5.0, 0, 62.6), Vector3(2.0, 0, 90.0)]
 ## Wall bays with a door in the middle, by side and number.
 const DOORS := {-1.0: [5], 1.0: [2, 8]}
+## Bays of the left wall that are the ship's own works: they are put in with the machines.
+const WORKING: Array[int] = [3, 4, 9]
 ## Which piece goes in each bay. Written out by hand, so that no piece has its own kind beside it and no run comes round again.
 ## Walls 3 to 5 are 0 to 2 the other way about: 0 vessels, 1 pipes, 2 air plant. Above: 0 accumulator, 1 and 2 ducts.
 const DECKS: Array[int] = [2, 0, 3, 1, 0, 2, 1, 3, 2, 0, 1, 3]
@@ -29,7 +31,7 @@ var spilt: Array[Vector3] = []
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/reclaim/reclaim.glb"); _load("res://assets/models/litter/litter.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:
@@ -38,7 +40,7 @@ func _shell() -> void:
 		var z := (k + 0.5) * BAY
 		put("Deck%d" % DECKS[k], Vector3(0, 0, z)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; put("Crown", Vector3(0, 0, z))
 		for s: float in [-1.0, 1.0]:
-			put("WallDoor" if k in DOORS[s] else "WallLower%d" % LOWER[s][k], Vector3(s * 19.9, 0, z), -90 * s)
+			if s > 0 or k not in WORKING: put("WallDoor" if k in DOORS[s] else "WallLower%d" % LOWER[s][k], Vector3(s * 19.9, 0, z), -90 * s)
 			# The upper door, on the left at bay 7, and the flue at bay 2 need a wall with nothing running across it: 1 or 4.
 			put("WallUpper%d" % UPPER[s][k], Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
 			var open := s < 0 and k in [1, 2, 4, 5, 7, 8, 10]
@@ -77,10 +79,15 @@ func _machines() -> void:
 	for k in BAYS: put("Belt", Vector3(MILL_X - 10.4, 14.0, (k + 0.5) * BAY))
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
 	group = "cabin"; put("Cabin", Vector3(18.4, LEVEL, 38), -90)
-	# Work light over each reclaim bay: one on the belt, one on the controls, one in the works.
-	for id: String in MillMap.BAYS:
-		var at: Vector3 = MillMap.MACHINES[id].at; group = "m_" + id; _painted("RECLAIM", at + Vector3(0.03, 2.99, -2.322), 180, 0.16)
-		if powered: _small(at + Vector3(1.2, 3.4, -4.6), Color(1.0, 0.88, 0.72), 5.0, 8.0); _small(at + Vector3(3.2, 2.6, 1.4), Color(1.0, 0.88, 0.72), 3.0, 6.0); _small(at + Vector3(0.9, 2.3, -0.3), Color(1.0, 0.62, 0.30), 1.6, 2.6); _small(at + Vector3(-0.9, 2.3, 0.2), Color(1.0, 0.62, 0.30), 1.6, 2.6)
+	# One lamp in the lintel of each bay does the work and throws the shadows; the rest is a glimmer to read by.
+	for id: String in MillMap.BAYS + ["printer"]:
+		group = "m_" + id; var eats := id != "printer"
+		if powered:
+			var l := SpotLight3D.new(); l.position = MillMap.place(id, Vector3(0, 5.2, 1.65) if eats else Vector3(0, 3.02, 2.12)); l.light_color = Color(1.0, 0.84, 0.64); l.light_energy = 9.0 if eats else 7.0; l.spot_range = 10.0 if eats else 4.5; l.spot_angle = 52.0 if eats else 64.0; l.spot_attenuation = 0.9; l.spot_angle_attenuation = 1.3; l.light_size = 0.12; l.shadow_enabled = true; l.light_volumetric_fog_energy = 1.0; hang(l); l.look_at(MillMap.place(id, Vector3(0, 0, 5.0) if eats else Vector3(0.2, 0, 3.0)))
+			_small(MillMap.place(id, Vector3(2.94, 2.3, 3.5) if eats else Vector3(1.52, 2.1, 2.7)), Color(1.0, 0.84, 0.64), 0.35, 2.2); (get_child(-1) as OmniLight3D).light_specular = 0.0
+			if not eats: _small(MillMap.place(id, Vector3(0, 2.3, 1.2)), Color(0.86, 0.94, 1.0), 0.6, 2.2); (get_child(-1) as OmniLight3D).light_specular = 0.0
+			if not eats: for g in MillMap.GLASSES: _small(MillMap.place(id, g + Vector3(0.0, 1.9, 0.24)), Color(1.0, 0.80, 0.55), 0.55, 2.3); (get_child(-1) as OmniLight3D).light_specular = 0.0
+		_painted(("RECLAIM %d" % (MillMap.BAYS.find(id) + 1)) if eats else "FABRICATION", MillMap.place(id, Vector3(0, 6.36, 2.194) if eats else Vector3(0, 6.30, 2.094)), 90, 0.30).modulate = Color(0.50, 0.48, 0.42, 0.8)
 	group = ""
 	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(19.6, 0, 20), -90], [Vector3(-19.6, 0, 44), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.

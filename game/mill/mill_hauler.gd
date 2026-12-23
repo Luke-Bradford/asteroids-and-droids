@@ -1,12 +1,12 @@
 class_name MillHauler
 extends Node3D
 ## H-4. Asleep until it is given a cell. Then it clears the hall by itself: finds scrap, carries it
-## to the nearest bay that is running and sets it down on the belt. It keeps to the aisles and waits for anyone standing in them.
+## to the nearest mouth that is awake and lays it on the tongue. It keeps to the aisles and waits for anyone standing in them.
 
-const NODES: Array[Vector3] = [Vector3(-9.6, 0, 13.6), Vector3(-9.6, 0, 21.0), Vector3(-10.5, 0, 18.8), Vector3(-10.5, 0, 71.8), Vector3(-9.6, 0, 30.0), Vector3(-10.4, 0, 38.0), Vector3(-10.2, 0, 50.0), Vector3(-9.8, 0, 60.0), Vector3(-9.8, 0, 72.0), Vector3(-9.6, 0, 84.0), Vector3(-3.0, 0, 90.6), Vector3(7.0, 0, 90.6), Vector3(0.0, 0, 14.6), Vector3(8.0, 0, 15.0), Vector3(14.0, 0, 20.0), Vector3(14.6, 0, 29.0), Vector3(13.8, 0, 39.0), Vector3(-1.0, 0, 41.6)]
-const LINKS: Array = [[0, 1], [0, 2], [3, 8], [1, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [0, 12], [12, 13], [13, 14], [14, 15], [15, 16], [5, 17], [1, 2]]
+const NODES: Array[Vector3] = [Vector3(-9.6, 0, 13.6), Vector3(-9.6, 0, 21.0), Vector3(-10.4, 0, 28.0), Vector3(-10.4, 0, 76.0), Vector3(-9.6, 0, 30.0), Vector3(-10.4, 0, 38.0), Vector3(-10.2, 0, 50.0), Vector3(-9.8, 0, 60.0), Vector3(-9.8, 0, 72.0), Vector3(-9.6, 0, 84.0), Vector3(-3.0, 0, 90.6), Vector3(7.0, 0, 90.6), Vector3(0.0, 0, 14.6), Vector3(8.0, 0, 15.0), Vector3(14.0, 0, 20.0), Vector3(14.6, 0, 29.0), Vector3(13.8, 0, 39.0), Vector3(-1.0, 0, 41.6)]
+const LINKS: Array = [[0, 1], [4, 2], [3, 8], [3, 9], [1, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [0, 12], [12, 13], [13, 14], [14, 15], [15, 16], [5, 17], [1, 2]]
 const SPEED := 2.0
-## Where it stands to load each bay's belt.
+## Where it stands to lay a thing on each mouth's tongue.
 const DOCKS: Array[int] = [2, 3]
 
 var model: DroidModel

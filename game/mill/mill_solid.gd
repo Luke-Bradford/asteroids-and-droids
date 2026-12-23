@@ -20,7 +20,10 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	# The hall: floor, walls, ends.
 	box(on, Vector3(46, 1, 104), Vector3(0, -0.5, 46))
 	for s: float in [-1.0, 1.0]:
-		box(on, Vector3(3, 34, 100), Vector3(s * 19.95, 16, 48)); box(on, Vector3(12.4, 32, 0.6), Vector3(s * 14.2, 16, 95.7)); box(on, Vector3(1, 15, 14), Vector3(s * 8.95, 7.5, 103.4))
+		box(on, Vector3(12.4, 32, 0.6), Vector3(s * 14.2, 16, 95.7)); box(on, Vector3(1, 15, 14), Vector3(s * 8.95, 7.5, 103.4))
+	# The left wall stands open to eight metres where the ship's mouths and altar are; those are solid to their own shape.
+	box(on, Vector3(3, 34, 100), Vector3(19.95, 16, 48)); box(on, Vector3(3, 26, 100), Vector3(-19.95, 20.5, 48))
+	for r: Array in [[-2.0, 24.6], [39.4, 72.6], [79.4, 98.0]]: box(on, Vector3(3, 8.6, r[1] - r[0]), Vector3(-19.95, 3.4, (r[0] + r[1]) * 0.5))
 	box(on, Vector3(40, 34, 1), Vector3(0, 16, 0.05)); box(on, Vector3(18, 18, 0.6), Vector3(0, 23.9, 95.7)); box(on, Vector3(20, 1, 14), Vector3(0, -0.5, 104)); box(on, Vector3(18, 0.4, 14), Vector3(0, 15.0, 103))
 	# Balcony, stair, walkways.
 	box(on, Vector3(40, 0.3, 5.1), Vector3(0, 7.85, 3.35)); var slope := atan2(8.0, 8.0); var long := 8.0 * sqrt(2.0)
@@ -36,7 +39,7 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	for z in MillHall.MILLS:
 		var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X, 7.4, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = 5.7; s.height = 11.4; (c.get_child(0) as CollisionShape3D).shape = s
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["MillBase", "Stator", "Silos", "FeedPipe", "WallPipe", "Heap0", "Heap1", "Spill", "Drift"]:
+		for name: String in ["MillBase", "Stator", "Heap0", "Heap1", "Spill", "Drift"]:
 			if m.mesh == hall.pieces[name]: like(m)
 	# The crew's side.
 	var z := crew.position.z

@@ -6,8 +6,8 @@ another, cut up or grind down whatever is in the way, print the parts that are m
 wake other droids to do what yours cannot.
 
 The current build opens in Mill Hall 4, a hundred metres of ore works with one lamp left
-burning, and ends in the crew's garden behind its far door. The bridge, an earlier demo, is
-in the menu: it flies the ship in the dark by instruments and cuts asteroids apart.
+burning, and ends in the crew's garden behind its far door. The bridge
+and the Works, two earlier demos, are still in the source but the game no longer leads to them.
 
 ## Play the demo
 

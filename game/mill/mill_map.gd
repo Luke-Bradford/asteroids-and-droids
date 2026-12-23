@@ -5,14 +5,15 @@ extends RefCounted
 
 const PANEL_PORTS: Array = [[Vector3(0.26, 0.72, 0.24), 0.0], [Vector3(0.05, 0.72, 0.24), 0.0]]
 const POST_PORTS: Array = [[Vector3(-0.045, 0.70, 0.134), 0.0], [Vector3(0.045, 0.60, 0.134), 0.0], [Vector3(-0.142, 0.62, 0.0), -90.0]]
+const MAW_PORTS: Array = [[Vector3(2.94, 0.62, 2.94), 0.0], [Vector3(-2.94, 0.62, 2.94), 0.0]]
 
 const MACHINES := {
 	"cell": {"name": "Isotope cell", "piece": "Cell", "at": Vector3(-6.9, 8, 1.6), "yaw": 0.0, "gives": 2.0, "ports": [[Vector3(-0.08, 0.36, 0.43), 0.0]], "about": "Warm for a century and good for centuries more. 2 kW, never less, never more."},
 	"balcony": {"name": "Balcony lights", "piece": "Panel", "at": Vector3(-11.7, 8, 0.66), "yaw": 0.0, "draws": 1.0, "ports": PANEL_PORTS, "about": "Lights the balcony and the stair."},
 	"burner": {"name": "Burner", "piece": "Burner", "at": Vector3(-5.0, 0, 17.5), "yaw": -90.0, "gives": 12.0, "ports": [[Vector3(0.80, 0.58, 0.64), 0.0], [Vector3(0.80, 0.38, 0.64), 0.0], [Vector3(0.58, 0.45, 0.64), 0.0]], "about": "Burns hydride. 12 kW from each full canister, 6 from a spent one."},
-	"grinder": {"name": "Grinder", "piece": "Shredder", "at": Vector3(-13.6, 0, 25.0), "yaw": 0.0, "draws": 6.0, "ports": [[Vector3(2.12, 0.85, 1.25), 90.0], [Vector3(2.12, 0.85, 1.65), 90.0]], "about": "Rubbish rides the belt in and goes to the silos as metal, copper, chips and resin."},
-	"grinder2": {"name": "Far grinder", "piece": "Shredder", "at": Vector3(-13.6, 0, 78.0), "yaw": 0.0, "draws": 6.0, "ports": [[Vector3(2.12, 0.85, 1.25), 90.0], [Vector3(2.12, 0.85, 1.65), 90.0]], "about": "It feeds the same silos through a line in the wall."},
-	"printer": {"name": "Printer", "piece": "Printer", "at": Vector3(-16.2, 0, 35.6), "yaw": 90.0, "draws": 3.0, "ports": [[Vector3(1.105, 0.55, 0.20), 90.0], [Vector3(1.105, 0.55, -0.10), 90.0]], "about": "Makes parts from what the silos hold."},
+	"grinder": {"name": "Grinder", "piece": "Maw", "at": Vector3(-19.9, 0, 28.0), "yaw": 90.0, "draws": 6.0, "ports": MAW_PORTS, "about": "Rubbish rides the tongue in. The ship takes it apart and keeps the metal, copper, chips and resin."},
+	"grinder2": {"name": "Far grinder", "piece": "Maw", "at": Vector3(-19.9, 0, 76.0), "yaw": 90.0, "draws": 6.0, "ports": MAW_PORTS, "about": "Another mouth of the same ship. It fills the same store."},
+	"printer": {"name": "Printer", "piece": "Give", "at": Vector3(-19.9, 0, 36.0), "yaw": 90.0, "draws": 3.0, "ports": [[Vector3(1.64, 0.60, 2.158), 0.0], [Vector3(1.40, 0.60, 2.158), 0.0]], "about": "Ask here, and the ship makes it from what its stores hold."},
 	"hall": {"name": "Hall lights", "piece": "Panel", "stand": true, "at": Vector3(-15.4, 0, 42.4), "yaw": 90.0, "draws": 4.0, "ports": PANEL_PORTS, "part": "PartFuse", "slot": Vector3(-0.17, 1.02, 0.29), "about": "Twelve banks of lamps, all the way down the hall."},
 	"coolant": {"name": "Coolant rack", "piece": "Coolant", "at": Vector3(6.95, 0, 25.2), "yaw": 180.0, "draws": 3.0, "ports": [[Vector3(-2.45, 0.78, 0.13), 0.0], [Vector3(-2.25, 0.78, 0.13), 0.0]], "part": "Wheel", "slot": Vector3(-1.0, 1.0, 0.40), "about": "Shares cold between the mill's two bearings. Both needles belong in the green."},
 	"drive": {"name": "Mill 1 drive", "piece": "Drive", "at": Vector3(3.2, 0, 37.55), "yaw": 0.0, "draws": 12.0, "ports": [[Vector3(0.835, 0.55, 0.12), 90.0], [Vector3(0.835, 0.55, -0.12), 90.0]], "part": "PartRelay", "slot": Vector3(0.41, 1.60, 0.42), "about": "Turns the ring that turns the mill."},
@@ -23,9 +24,11 @@ const MACHINES := {
 	"post4": {"name": "Bus post 4", "piece": "Post", "at": Vector3(4.2, 0, 105.6), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"commons": {"name": "Commons lights", "piece": "Panel", "stand": true, "at": Vector3(4.4, 0, 112.4), "yaw": 180.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Lights the crew's garden."},
 }
-## The reclaim bays: belt, shredder, and a line to the silos.
+## The mouths. What they take goes into the hull and is seen again in the four slots beside the printer.
 const BAYS: Array[String] = ["grinder", "grinder2"]
-const SILOS := Vector3(-14.9, 0, 30.0)
+const GLASSES: Array[Vector3] = [Vector3(-2.86, 1.22, 1.62), Vector3(-2.14, 1.22, 1.62), Vector3(2.14, 1.22, 1.62), Vector3(2.86, 1.22, 1.62)]
+## Where the printer holds what it makes.
+const DISH := Vector3(0, 0.962, 1.50)
 ## The three leads between the drive and the ring: [place on the machine, yaw].
 const PHASE_OUT: Array = [[Vector3(-0.45, 0.80, 0.394), 0.0], [Vector3(0.0, 0.80, 0.394), 0.0], [Vector3(0.45, 0.80, 0.394), 0.0]]
 const RING_AT := Vector3(6.0, 1.02, 38.20)
@@ -100,7 +103,7 @@ const LYING: Array = [
 	["JunkRack", Vector3(-14.2, 8.75, 5.3), 12.0], ["JunkPanel", Vector3(-13.6, 8.5, 4.6), 70.0], ["JunkBeam", Vector3(-13.9, 8.3, 4.2), 8.0], ["JunkChair", Vector3(-14.8, 8.6, 4.5), 150.0], ["JunkCase", Vector3(-13.3, 8.3, 5.1), 30.0],
 	["Canister", Vector3(-16.6, 8.4, 2.4), 0.0], ["JunkBox", Vector3(-3.2, 8.3, 2.0), 20.0], ["JunkFan", Vector3(3.0, 8.5, 2.2), 40.0], ["CableCoil", Vector3(-10.3, 8.1, 1.7), 0.0],
 	# The floor by the burner and the grinder.
-	["Canister", Vector3(-7.6, 0.4, 20.2), 0.0], ["CableCoil", Vector3(-7.4, 0.15, 15.6), 0.0], ["CableCoil", Vector3(-11.0, 0.15, 30.6), 0.0], ["JunkCoil", Vector3(-9.2, 0.4, 22.6), 60.0], ["JunkMotor", Vector3(-10.0, 0.4, 24.2), 25.0], ["JunkDrum", Vector3(-17.0, 0.6, 12.4), 0.0], ["JunkDrum", Vector3(-16.7, 0.6, 13.4), 40.0], ["Crate", Vector3(-10.6, 0.02, 15.6), 12.0],
+	["Canister", Vector3(-7.6, 0.4, 20.2), 0.0], ["CableCoil", Vector3(-7.4, 0.15, 15.6), 0.0], ["CableCoil", Vector3(-11.0, 0.15, 30.6), 0.0], ["JunkCoil", Vector3(-9.2, 0.4, 22.6), 60.0], ["JunkMotor", Vector3(-10.0, 0.4, 24.2), 25.0], ["JunkDrum", Vector3(-17.0, 0.6, 12.4), 0.0], ["JunkDrum", Vector3(-16.7, 0.6, 13.4), 40.0], ["Crate", Vector3(-12.6, 0.02, 21.4), 12.0],
 	["JunkPipe", Vector3(-10.6, 0.4, 14.2), 100.0], ["JunkCase", Vector3(-8.8, 0.4, 12.6), 15.0], ["JunkBox", Vector3(-2.2, 0.4, 13.4), 200.0], ["JunkPanel", Vector3(1.2, 0.5, 15.4), 20.0], ["JunkFan", Vector3(6.2, 0.5, 13.8), 70.0], ["JunkChair", Vector3(9.4, 0.5, 17.2), 220.0],
 	["JunkBeam", Vector3(-9.6, 0.3, 34.0), 80.0], ["JunkRack", Vector3(-13.6, 0.8, 38.4), 190.0], ["JunkCoil", Vector3(-12.4, 0.4, 45.0), 10.0], ["Canister", Vector3(-9.0, 0.4, 47.6), 0.0], ["CableCoil", Vector3(-3.6, 0.15, 41.4), 0.0], ["CableCoil", Vector3(2.4, 0.15, 42.0), 0.0],
 	["JunkBox", Vector3(11.6, 0.4, 40.6), 130.0], ["JunkMotor", Vector3(12.4, 0.4, 38.2), 60.0], ["JunkPipe", Vector3(13.6, 0.4, 30.0), 10.0], ["JunkCase", Vector3(14.2, 0.4, 25.8), 50.0],

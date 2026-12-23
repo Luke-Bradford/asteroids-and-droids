@@ -11,9 +11,9 @@ var _motes := GPUParticles3D.new()
 var _groan := 9.0
 ## loop: sound, place, loudness, how far it carries
 var _places := {
-	"cell": ["buzz", MillMap.MACHINES.cell.at + Vector3(0, 0.7, 0), 0.10, 3.0], "burner": ["burn", MillMap.MACHINES.burner.at + Vector3(0, 1, 0), 0.8, 11.0], "grinder": ["grind", MillMap.MACHINES.grinder.at + Vector3(0, 1.6, 0), 0.8, 13.0], "chew": ["chew", MillMap.MACHINES.grinder.at + Vector3(0, 1.2, -1), 1.0, 16.0],
-	"grinder2": ["grind", MillMap.MACHINES.grinder2.at + Vector3(0, 1.6, 0), 0.8, 13.0], "chew2": ["chew", MillMap.MACHINES.grinder2.at + Vector3(0, 1.2, -1), 1.0, 16.0],
-	"printer": ["print", MillMap.MACHINES.printer.at + Vector3(0, 1.4, 0), 0.45, 6.0], "coolant": ["pump", MillMap.MACHINES.coolant.at + Vector3(2.2, 0.5, 0), 0.6, 8.0], "leak": ["steam", MillMap.MACHINES.coolant.at + Vector3(-1.1, 1.7, 0), 0.7, 8.0], "mill": ["mill", Vector3(3, 6, 30), 1.0, 46.0], "ring": ["reactor", Vector3(3, 6, 30), 0.0, 20.0], "blast": ["crush", Vector3(0, 5, 96), 0.9, 40.0],
+	"cell": ["buzz", MillMap.MACHINES.cell.at + Vector3(0, 0.7, 0), 0.10, 3.0], "burner": ["burn", MillMap.MACHINES.burner.at + Vector3(0, 1, 0), 0.8, 11.0], "grinder": ["grind", MillMap.place("grinder", Vector3(0, 2.4, 0)), 0.8, 13.0], "chew": ["chew", MillMap.place("grinder", Vector3(0, 2.4, 0.5)), 1.0, 16.0],
+	"grinder2": ["grind", MillMap.place("grinder2", Vector3(0, 2.4, 0)), 0.8, 13.0], "chew2": ["chew", MillMap.place("grinder2", Vector3(0, 2.4, 0.5)), 1.0, 16.0],
+	"printer": ["print", MillMap.place("printer", Vector3(0, 1.4, 1.6)), 0.45, 6.0], "coolant": ["pump", MillMap.MACHINES.coolant.at + Vector3(2.2, 0.5, 0), 0.6, 8.0], "leak": ["steam", MillMap.MACHINES.coolant.at + Vector3(-1.1, 1.7, 0), 0.7, 8.0], "mill": ["mill", Vector3(3, 6, 30), 1.0, 46.0], "ring": ["reactor", Vector3(3, 6, 30), 0.0, 20.0], "blast": ["crush", Vector3(0, 5, 96), 0.9, 40.0],
 	"hauler": ["motor", Vector3.ZERO, 0.35, 6.0],
 }
 

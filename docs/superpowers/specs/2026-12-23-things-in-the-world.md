@@ -13,14 +13,17 @@ If an object cannot answer all four, it goes.
 
 ## The reclaim bay
 
-A mining ship cannot send for spares, so it eats its own rubbish. A reclaim bay is a fixed plant, one line you can read from end to end:
+Changed the same evening, after the owner asked what year the machines came from: "the grinders should be coming from the ship, part of the ship. All elements should go INTO the ship, we can pull from the ship", and then "it's a futuristic space barge, not a church, I was hoping for the ambience not the architecture of 40k".
 
-**belt → shredder → four silos → printer**
+So there are no machines standing on the floor. The hull itself opens:
 
-- **Belt.** Floor level, 2.6 m wide, 5 m long, with a sloped steel lip so that heavy things can be dragged on. Whatever is on it waits its turn. The belt *is* the queue.
-- **Shredder.** A closed housing taller than two people. Things pass under a heavy rubber curtain and are gone. The rotors are seen only through a barred window in the side, with work light behind. Nothing toothed is ever outside the shell.
-- **Silos.** Metal, copper, chips, resin. Each has a sight glass showing how full it is: the ship's store is a place, not a number.
-- **Printer.** Fed by pipe from the silos. A closed cabinet with a window and a hatch at hand height, not an open hood.
+- **The mouth.** An armoured opening through the hull with a plated tongue run out on to the deck. Whatever lies on the tongue waits its turn. Magnet rings lift a thing into the air and turn it; beams strip it to nothing; what it was made of streams away through four ports. No teeth, no rotors, no curtain.
+- **The stores.** Four slots of thick glass sunk in the hull: metal, copper, chips, resin. The ship's store is a place, not a number.
+- **The printer.** The same act backwards: a chamber let into the hull, where a ring lays a thing down in the air above a dish at hand height.
+
+**The mood** is dark, heavy, huge and old: the ship is the machine and you live in it. **Never** arches, buttresses, organ pipes, spires, mottoes, or anybody else's symbols. Light comes from real fittings and casts shadows; colour is dull and dirty; glow is rare and means heat or current.
+
+**Every working thing in the ship follows this rule**, not only these: built into the hull, fed from inside it, with no rivets, dials, hand wheels or lorry grilles from our own century.
 
 There are two in Mill Hall 4: one at the foot of the stair and one by the blast door, where the second wreck lies. Both fill the same store through a line in the wall. Later halls have their own.
 

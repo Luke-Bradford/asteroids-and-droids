@@ -1,0 +1,355 @@
+"""Where the ship eats and where it gives: two bays of the hull itself, not machines stood against it.
+
+blender --background --factory-startup --python tools/blender/maw.py -- <out.glb>
+Each bay is drawn as the wall pieces are: x along the wall, y up, z out into the hall, z 0 on the line of the
+wall. It fits between two hull frames, under the walkway: 6.7 wide, 7.2 high. Things ride the tongue toward -z.
+
+The Maw: armoured frames, each set deeper than the last, round a bore that runs back through the hull. Nothing in
+it bites. Rings of magnets hold a thing in the air, and light takes it apart; what it was made of goes on into the
+ship by four ports round a furnace. The Give: a chamber let into the hull with a shelf at hand height, where the
+ship makes what it is asked for, and four slots of thick glass that show what it has left.
+"""
+import math
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import shapes  # noqa: E402
+from parts import FACE, grab, hatch, louvres, octagon, pierced, rounded, shell, soften, sunk, vent, wear_rims  # noqa: E402
+from shapes import Piece, at, export, start  # noqa: E402
+
+WIDE, HIGH = 3.36, 7.18  # half width and top of a bay
+BORE = (0.0, 2.55, 2.20)  # middle of the bore, x and y, and its radius
+VEINS = ("fill_metal", "fill_copper", "fill_chips", "fill_resin")
+LEAN = 28  # how far a screen lies back
+
+
+def gate(half, low, high, cut, foot=0.18):
+    """The ship's own opening: upright sides, the top corners cut well back, the bottom ones only a little."""
+    return soften([(half - foot, low), (half, low + foot), (half, high - cut), (half - cut, high),
+                   (-half + cut, high), (-half, high - cut), (-half, low + foot), (-half + foot, low)], 0.07)
+
+
+def frame(p, mat, inner, outer, z0, z1, soft=0.05):
+    pierced(p, mat, at(0, 0, (z0 + z1) / 2), outer, [inner], z1 - z0, soft)
+
+
+def armour(p, mat, where, w, h, d=0.10, cut=0.16, fixings=True):
+    """One plate of the hull's own armour, its corners cut, standing d proud of `where`."""
+    p.slab(mat, where @ at(0, 0, d / 2), octagon(w, h, cut, 0.04), d, 0.022)
+    if fixings:
+        sunk(p, where @ at(0, 0, d), [(sx * (w / 2 - 0.10), sy * (h / 2 - cut - 0.05)) for sx in (-1, 1) for sy in (-1, 1)], 0.022)
+
+
+def shut_out(p, holes=()):
+    """The dark behind a bay, right out to its frames: no starlight comes in round the edges."""
+    pierced(p, "shadow", at(0, 0, -0.38), [(4.0, 0.0), (4.0, 8.0), (-4.0, 8.0), (-4.0, 0.0)], holes, 0.10, 0)
+    for s in (-1, 1):
+        p.box("iron", at(s * 3.68, 4.0, 0.42), (0.60, 8.0, 1.5), 0.03)
+    p.box("iron", at(0, 7.62, -0.05), (7.9, 0.80, 0.55), 0.04)
+
+
+def screen(p, x, y, z, w, h):
+    """A dark glass in a thick rolled frame, lying back. Its middle is at x, y, z."""
+    q = at(x, y, z, 0, -LEAN)
+    pierced(p, "iron", q, rounded(w + 0.12, h + 0.12, 0.05), [rounded(w - 0.02, h - 0.02, 0.025)], 0.07, 0.02)
+    p.box("screen", q @ at(0, 0, -0.008), (w, h, 0.004), 0)
+
+
+def push(p, x, y, z):
+    """The switch: a worn red plunger in a deep guard."""
+    w = at(x, y, z, 0, FACE)
+    p.lathe("steel", w, [(0, -0.03), (0.115, -0.03), (0.115, 0.030), (0.100, 0.050), (0.082, 0.050), (0.076, 0.012), (0, 0.012)], 28)
+    p.lathe("red", w, [(0, 0), (0.062, 0), (0.062, 0.028), (0.052, 0.038), (0, 0.040)], 28)
+
+
+def socket_well(p, x, y, z, w):
+    shell(p, "iron", at(x, y, z), (w, 0.32, 0.07), 0.06, 0.022)
+    sunk(p, at(x, y, z + 0.035), [(sx * (w / 2 - 0.045), sy * 0.115) for sx in (-1, 1) for sy in (-1, 1)], 0.012)
+
+
+def shoulder(p, s):
+    """The thick of the hull to one side of the mouth. It slopes back from waist height, and the slope is where you read the ship."""
+    side = [(-2.90, 0.0), (-2.90, 1.18), (-2.45, 2.03), (-2.30, 4.30), (-1.95, 4.90), (-1.3, 4.90), (-1.3, 0.0)]
+    p.slab("hull", at(s * 2.94, 0, 0, 90), soften(side, 0.06), 0.80, 0.04)
+    p.box("iron", at(s * 2.94, 0.13, 2.25), (0.90, 0.26, 1.46), 0.04)
+    q = at(s * 2.94, 3.15, 2.392, 0, -3.8)
+    armour(p, "hull", q @ at(0, 0, -0.02), 0.62, 1.85, 0.07, 0.10)
+    louvres(p, q @ at(0, -0.42, 0.05), 0.40, 0.62, 6)
+    p.box("steel", q @ at(0, 0.42, 0.055), (0.34, 0.05, 0.02), 0.006)
+    # Conduit on the inner side, down out of the hull and into the deck.
+    for k, r in enumerate((0.060, 0.042)):
+        x, z = s * 2.46, 1.98 + k * 0.17
+        p.pipe("rubber" if k else "pipe", [(x, 0.0, z), (x, 3.7 + k * 0.25, z), (x + s * 0.22, 4.05 + k * 0.25, z)], r, 0.2, 14)
+        for y in (0.7, 1.9, 3.1):
+            p.box("iron", at(x + s * 0.03, y, z), (0.16, 0.09, r * 2 + 0.05), 0.02)
+
+
+# --- the maw ---------------------------------------------------------------------------------
+
+def maw():
+    p = Piece("Maw")
+    shut_out(p, [[(BORE[0] + 2.3 * math.cos(k * math.tau / 40), BORE[1] + 2.3 * math.sin(k * math.tau / 40)) for k in range(40)]])
+    whole = [(WIDE, 0.0), (WIDE, HIGH), (-WIDE, HIGH), (-WIDE, 0.0)]
+    # Three frames, each deeper and tighter. The hull's own face, a dark throat-piece, and the collar the magnets sit in.
+    frame(p, "hull", gate(2.52, 0.10, 5.45, 1.30), whole, 1.45, 2.00)
+    frame(p, "iron", gate(2.16, 0.16, 5.02, 1.12), gate(2.85, 0.02, 5.85, 1.35), 0.86, 1.48)
+    frame(p, "hull", gate(1.80, 0.28, 4.62, 0.96), gate(2.50, 0.10, 5.35, 1.20), 0.10, 0.90)
+    # The face is plated: a deep lintel over the mouth, gussets across the cut corners.
+    armour(p, "hull", at(0, 6.36, 2.00), 3.60, 1.22, 0.16, 0.26)
+    armour(p, "iron", at(0, 6.36, 2.14), 2.30, 0.46, 0.05, 0.10, False)
+    for s in (-1, 1):
+        armour(p, "hull", at(s * 2.62, 6.36, 2.00), 1.36, 1.22, 0.10, 0.22)
+        vent(p, at(s * 2.62, 6.36, 2.10), 0.86, 0.62, 4)
+        w = at(s * 2.16, 4.98, 1.98, 0, 0, -s * 45)
+        p.box("iron", w @ at(0, 0.10, 0.06), (1.55, 0.30, 0.20), 0.05)
+        sunk(p, w @ at(0, 0.10, 0.16), [(k * 0.52, 0) for k in (-1, 0, 1)], 0.030)
+        shoulder(p, s)
+        # The two leaves of the shutter that closes it, drawn back into the hull: interlocking steps, a worn warning edge.
+        step = [(2.60, 0.42), (2.60, 4.30), (1.98, 4.10), (1.98, 3.20), (2.10, 3.10), (2.10, 1.75), (1.98, 1.65), (1.98, 0.42)]
+        p.slab("steel", at(0, 0, 1.17), soften([(s * a, b) for a, b in (step if s > 0 else step[::-1])], 0.03), 0.20, 0.03)
+        p.slab("line", at(0, 0, 1.275), soften([(s * a, b) for a, b in (((2.13, 1.80), (2.13, 3.05), (2.17, 3.05), (2.17, 1.80)) if s > 0 else ((2.13, 1.80), (2.17, 1.80), (2.17, 3.05), (2.13, 3.05)))], 0.004), 0.012, 0)
+    p.box("steel", at(0, 5.32, 1.60), (1.9, 0.10, 0.20), 0.03)
+    p.box("window", at(0, 5.265, 1.60), (1.5, 0.012, 0.07), 0)  # a work lamp let into the lintel, looking down
+    # Magnet shoes let into the collar. They keep the hall's air out and everything else in.
+    for s in (-1, 1):
+        for y in (0.95, 1.75, 2.55, 3.35):
+            w = at(s * 1.80, y, 0.50, -s * 90)
+            shell(p, "bone", w @ at(0, 0, 0.02), (0.46, 0.56, 0.12), 0.07, 0.03)
+            p.box("seam", w @ at(0, 0, 0.082), (0.016, 0.34, 0.004), 0)
+        w = at(s * 1.32, 4.14, 0.50, 0, 0, -s * 45) @ at(0, 0, 0, 0, FACE)
+        shell(p, "bone", w @ at(0, 0, 0.02), (0.80, 0.46, 0.12), 0.07, 0.03)
+        p.box("seam", w @ at(0, 0, 0.082), (0.46, 0.016, 0.004), 0)
+    shell(p, "bone", at(0, 4.62, 0.50, 0, FACE) @ at(0, 0, 0.02), (1.10, 0.46, 0.12), 0.07, 0.03)
+    p.box("seam", at(0, 4.62, 0.50, 0, FACE) @ at(0, 0, 0.082), (0.70, 0.016, 0.004), 0)
+    # The bore, ribbed, and at its end a furnace.
+    cx, cy, r = BORE
+    w = at(cx, cy, 0, 0, FACE)  # y of this frame points out into the hall
+    p.lathe("shadow", w, [(r, 0.12), (r, -6.3), (r + 0.22, -6.3), (r + 0.22, 0.12), (r, 0.12)], 44)
+    for z in (-0.50, -1.60, -2.70, -3.80, -4.60):
+        p.lathe("iron", w, [(r + 0.02, z + 0.17), (r - 0.13, z + 0.13), (r - 0.17, z + 0.10), (r - 0.17, z - 0.10), (r - 0.13, z - 0.13), (r + 0.02, z - 0.17)], 44)
+    for t in range(12):  # long plates between the ribs, scorched
+        for z0, z1 in ((-0.70, -1.40), (-1.80, -2.50), (-2.90, -3.60)):
+            p.box("oxide" if t % 4 == 0 else "hull", w @ at(0, 0, 0, t * 30 + 15) @ at(r - 0.02, (z0 + z1) / 2, 0), (0.06, z0 - z1, 0.96), 0.02)
+    p.box("iron", at(0, 0.17, 0.35), (2.95, 0.30, 0.70), 0.02)
+    p.box("steel", at(0, 0.335, -0.02), (2.70, 0.05, 0.10), 0.016)
+    z = -5.05
+    p.lathe("heart", w, [(0, z - 0.34), (0.45, z - 0.37), (0.86, z - 0.44), (0.86, z - 0.52), (0, z - 0.52)], 32)
+    for t in range(12):
+        leaf = [(0.62, -0.20), (1.95, -0.62), (2.12, 0.0), (1.95, 0.62), (0.70, 0.34)]
+        p.slab("iron" if t % 2 else "steel", at(cx, cy, z - 0.24 + (t % 2) * 0.05, 0, 0, t * 30) @ at(0, 0, 0, 0, 9), soften(leaf, 0.05), 0.05, 0.015)
+    p.lathe("bronze", w, [(0.74, z - 0.18), (0.70, z - 0.08), (0.60, z - 0.08), (0.56, z - 0.20), (0.62, z - 0.32), (0.74, z - 0.30), (0.74, z - 0.18)], 36)
+    for t, vein in enumerate(VEINS):
+        q = at(cx, cy, z, 0, 0, 45 + t * 90) @ at(1.42, 0, 0, 0, FACE)
+        p.lathe("bronze", q, [(0.20, -0.25), (0.23, 0.10), (0.36, 0.34), (0.40, 0.36), (0.40, 0.31), (0.27, 0.08), (0.24, -0.02), (0, -0.02)], 26)
+        p.lathe(vein, q, [(0.25, 0.02), (0, 0.02)], 22)
+    # The right shoulder is where a hand comes. The left has the other socket, and a tally the crew scratched.
+    screen(p, 2.94, 1.60, 2.70, 0.54, 0.42)
+    push(p, 2.94, 0.98, 2.90)
+    for s in (-1, 1):  # one to each side of the tongue, so that no lead need cross it
+        socket_well(p, s * 2.94, 0.62, 2.90, 0.40)
+    q0, r_ = at(-2.94, 1.605, 2.678, 0, -LEAN), random.Random(3)
+    shell(p, "bone", q0, (0.58, 0.62, 0.03), 0.04, 0.010)
+    for row in range(5):
+        for k in range(5 if row < 4 else 2):
+            q = q0 @ at(-0.21 + (k * 0.036 if k < 4 else 0.054) + (row % 2) * 0.20 + r_.uniform(-0.003, 0.003), 0.21 - row * 0.105, 0.0155, 0, 0, r_.uniform(-5, 5) if k < 4 else 64)
+            p.box("shadow", q, (0.008, 0.066 if k < 4 else 0.150, 0.002), 0)
+    wear_rims(p, 0.014, 0.02)
+    return p.done()
+
+
+def maw_ring():
+    """A ring of magnets that turns in the bore about z: pale shoes, and copper wound between them. It touches nothing."""
+    p = Piece("MawRing")
+    w = at(0, 0, 0, 0, FACE)
+    p.lathe("iron", w, [(1.86, -0.17), (1.92, -0.10), (1.92, 0.10), (1.86, 0.17), (1.66, 0.17), (1.61, 0.12), (1.61, -0.12), (1.66, -0.17), (1.86, -0.17)], 44)
+    for k in range(8):
+        q = at(0, 0, 0, 0, 0, k * 45)
+        p.slab("bone", q, soften([(1.68, -0.30), (1.68, 0.30), (1.44, 0.24), (1.36, 0.12), (1.36, -0.12), (1.44, -0.24)], 0.05), 0.42, 0.05)
+        p.box("seam", q @ at(1.354, 0, 0), (0.008, 0.10, 0.018), 0)
+        for s in (-1, 1):
+            p.box("seam", q @ at(1.53, 0, s * 0.212), (0.012, 0.26, 0.004), 0)
+        for j in range(5):  # windings
+            a = math.radians(-9 + j * 4.5)
+            c = q @ at(0, 0, 0, 0, 0, 22.5) @ at(1.70 * math.cos(a), 1.70 * math.sin(a), 0, 0, 0, math.degrees(a))
+            p.box("copper", c, (0.34, 0.095, 0.42), 0.03)
+    far = max(math.hypot(v.co.x, v.co.y) for v in p.bm.verts)
+    assert far < BORE[2] - 0.19, f"the ring would touch the bore: {far:.3f}"
+    wear_rims(p, 0.012, 0.01)
+    return p.done()
+
+
+# --- the tongue ------------------------------------------------------------------------------
+
+def tongue():
+    """The bed of the belt, let into the deck: out of the mouth, down the hall, ending in a slope to drag things up."""
+    p = Piece("Tongue")
+    p.box("shadow", at(0, 0.14, 4.0), (2.56, 0.26, 6.9), 0)
+    fall = math.degrees(math.atan2(0.352, 1.02))
+    for k in range(3):
+        x = (k - 1) * 0.868
+        p.slab("steel", at(x, 0, 0, 90), [(-8.42, 0.0), (-8.30, 0.0), (-7.40, 0.02), (-7.40, 0.352)], 0.855, 0.007)
+        for j in range(4):  # low bars a boot can grip
+            q = at(x, 0.176, 7.91, 0, -90 + fall) @ at(0, -0.36 + j * 0.22, 0.004)
+            p.box("line" if j == 0 else "iron", q, (0.66, 0.045, 0.014), 0.005)
+    p.box("steel", at(0, 0.346, 7.36), (2.60, 0.030, 0.10), 0.010)
+    long0, long1, n = 2.05, 7.36, 4
+    each = (long1 - long0) / n
+    side = soften([(-0.13, 0), (0.24, 0), (0.24, 0.10), (0.10, 0.43), (-0.10, 0.43), (-0.13, 0.36)], 0.03)
+    for s in (-1, 1):
+        for k in range(n):
+            z = long0 + (k + 0.5) * each
+            p.slab("hull", at(s * 1.42, 0, z, 0 if s > 0 else 180), side, each - 0.03, 0.03)
+            face = at(s * 1.592, 0.265, z, s * 90, -23)
+            shell(p, "iron", face, (each - 0.36, 0.17, 0.03), 0.04, 0.010)
+            p.box("ember" if k in (0, 2) else "shadow", face @ at(0, 0, 0.0165), (0.46, 0.016, 0.003), 0)
+            sunk(p, face @ at(0, 0, 0.015), [(a * (each / 2 - 0.26), 0) for a in (-1, 1)], 0.014)
+        p.tube("steel", (s * 1.42, 0.435, long0), (s * 1.42, 0.435, long1), 0.030, 14)
+        p.slab("iron", at(s * 1.445, 0, 0, 90), soften([(-long1 - 0.62, 0), (-long1 - 0.62, 0.05), (-long1 + 0.02, 0.45), (-long1 + 0.02, 0)], 0.02), 0.40, 0.025)
+    wear_rims(p, 0.012, 0.01)
+    return p.done()
+
+
+def tongue_top():
+    """The plates alone, one every 0.4 m. The game slides them on by one plate and starts again, so all are the same."""
+    p = Piece("TongueTop")
+    for k in range(18):
+        z = 7.35 - (k + 0.5) * 0.4
+        p.box("slat", at(0, 0.322, z), (2.56, 0.036, 0.385), 0.009)
+        p.box("slat", at(0, 0.343, z + 0.13), (2.30, 0.020, 0.045), 0.008)
+        for s in (-1, 1):
+            p.box("steel", at(s * 1.20, 0.342, z), (0.09, 0.014, 0.20), 0.006)
+    ob = p.done()
+    for q in ob.data.color_attributes["Color"].data:
+        q.color = (max(0.75, q.color[0]), q.color[1], 0.5, 1.0)
+    return ob
+
+
+def veil():
+    """The skin of held air across the mouth, drawn by a shader of its own."""
+    p = Piece("Veil")
+    slot = p._slot("veil")
+    mid = p.bm.verts.new((0, 2.4, 0))
+    ring = [p.bm.verts.new((x, y, 0)) for x, y in gate(1.78, 0.34, 4.60, 0.95)]
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        p.bm.faces.new([mid, a, b]).material_index = slot
+    return p.done()
+
+
+# --- the give --------------------------------------------------------------------------------
+
+def store_mark(p, q, kind):
+    """What a slot holds, by shape as well as colour, on a plate facing +z."""
+    shell(p, "iron", q, (0.30, 0.30, 0.03), 0.05, 0.010)
+    f = q @ at(0, 0, 0.020)
+    if kind == 0:
+        p.slab("bone", f, [(-0.08, -0.038), (0.08, -0.038), (0.053, 0.038), (-0.053, 0.038)], 0.010, 0.003)
+    elif kind == 1:
+        for r in (0.030, 0.064):
+            p.lathe("bone", f @ at(0, 0, 0, 0, FACE), [(r, -0.005), (r + 0.016, -0.005), (r + 0.016, 0.005), (r, 0.005)], 24)
+    elif kind == 2:
+        p.box("bone", f, (0.082, 0.082, 0.010), 0.003)
+        for k in (-1, 0, 1):
+            p.box("bone", f @ at(k * 0.028, 0, -0.001), (0.012, 0.132, 0.008), 0.002)
+            p.box("bone", f @ at(0, k * 0.028, -0.001), (0.132, 0.012, 0.008), 0.002)
+    else:
+        p.slab("bone", f, [(0.05 * math.cos(a), -0.018 + 0.05 * math.sin(a)) for a in [math.radians(-215 + k * 250 / 18) for k in range(19)]] + [(0.0, 0.08)], 0.010, 0.003)
+
+
+SLOTS = (-2.86, -2.14, 2.14, 2.86)
+
+
+def give():
+    p = Piece("Give")
+    shut_out(p)
+    whole = [(WIDE, 0.0), (WIDE, HIGH), (-WIDE, HIGH), (-WIDE, 0.0)]
+    mouth = octagon(2.10, 1.80, 0.42, 0.06)
+    mouth = [(x, y + 1.86) for x, y in mouth]
+    slot = [[(x + sx, y + 2.86) for x, y in octagon(0.40, 3.30, 0.10, 0.03)] for sx in SLOTS]
+    pierced(p, "hull", at(0, 0, 1.60), whole, [mouth, *slot], 0.70, 0.045)
+    p.box("shadow", at(0, HIGH / 2, 0.55), (WIDE * 2, HIGH, 0.10), 0)
+    # The chamber: two tighter frames, then a room with light let into its corners. Its back is a bank of field fins.
+    for w, h, z0, z1, mat in ((1.86, 1.62, 1.30, 1.72, "iron"), ):
+        frame(p, mat, [(x, y + 1.86) for x, y in octagon(w, h, 0.38, 0.05)], [(x, y + 1.86) for x, y in octagon(2.30, 2.00, 0.44, 0.05)], z0, z1, 0.04)
+    p.box("slat", at(0, 1.86, 0.66), (1.95, 1.75, 0.08), 0.02)
+    for k in range(13):
+        p.box("iron", at(0, 1.14 + k * 0.12, 0.745), (1.74, 0.045, 0.09), 0.010)
+    for s in (-1, 1):
+        p.box("bone", at(s * 0.97, 1.86, 1.0), (0.08, 1.75, 0.66), 0.02)
+        p.box("strip", at(s * 0.915, 1.95, 0.76), (0.014, 1.10, 0.030), 0)
+    p.box("bone", at(0, 2.70, 1.0), (1.95, 0.08, 0.66), 0.02)
+    # The shelf comes out of the hull to meet the hand. The dish it grows on is let into it.
+    p.slab("hull", at(0, 0, 0, 90), soften([(-2.42, 0.62), (-2.42, 0.90), (-2.36, 0.95), (-0.65, 0.95), (-0.65, 0.40), (-1.95, 0.40)], 0.03), 2.30, 0.03)
+    p.lathe("steel", at(0, 0.95, 1.50), [(0, 0), (0.62, 0), (0.62, 0.010), (0.58, 0.022), (0.54, 0.012), (0, 0.008)], 36)
+    p.lathe("iron", at(0, 0.959, 1.50), [(0.535, 0.0), (0.0, 0.0)], 36)
+    p.box("steel", at(0, 0.80, 2.428), (1.70, 0.07, 0.02), 0.008)
+    # Below it, the feed: panels a hand can lift off, and hoses that go straight back in.
+    for s in (-1, 1):
+        hatch(p, "hull", at(s * 0.52, 0.30, 1.955), 0.94, 0.42, 0.05, 0.012, 0.020, "bar")
+    # To the right, where you ask. To the left, a service hatch.
+    p.slab("hull", at(1.52, 0, 0, 90), soften([(-2.02, 0.0), (-2.02, 0.22), (-2.12, 0.30), (-2.12, 1.20), (-1.92, 1.80), (-1.70, 1.90), (-1.70, 0.0)], 0.03), 0.64, 0.03)
+    screen(p, 1.52, 1.47, 2.075, 0.46, 0.36)
+    push(p, 1.52, 1.00, 2.12)
+    socket_well(p, 1.52, 0.60, 2.12, 0.54)
+    armour(p, "hull", at(-1.52, 1.20, 1.95), 0.56, 1.90, 0.07, 0.10)
+    louvres(p, at(-1.52, 0.75, 2.02), 0.36, 0.56, 5)
+    grab(p, at(-1.52, 1.62, 2.02), 0.26, 0.05, 0.014)
+    # The stores: slots of thick glass sunk in the hull, a lamp up one side of each.
+    for k, (x, col) in enumerate(zip(SLOTS, ("steel", "copper", "motor", "line"))):
+        pierced(p, "iron", at(x, 2.86, 1.965), octagon(0.58, 3.48, 0.13, 0.03), [octagon(0.36, 3.26, 0.09, 0.02)], 0.09, 0.025)
+        p.box("glass", at(x, 2.86, 1.90), (0.38, 3.28, 0.02), 0)
+        p.box("shadow", at(x, 2.86, 1.30), (0.50, 3.4, 0.06), 0)
+        p.box("window", at(x + 0.17, 2.86, 1.42), (0.012, 3.0, 0.030), 0)
+        for j in range(9):
+            p.box("bone", at(x - 0.145 + (0 if j % 2 else 0.012), 1.40 + j * 0.365, 1.915), (0.030 if j % 2 else 0.054, 0.010, 0.003), 0)
+        p.box(col, at(x, 1.03, 1.965), (0.44, 0.035, 0.04), 0.010)
+        store_mark(p, at(x, 0.80, 1.965), k)
+        armour(p, "hull", at(x, 0.36, 1.95), 0.60, 0.44, 0.05, 0.08, False)
+    # Overhead: the hull closes over it. A trunk of feed lines crosses behind a cut-away and is gone.
+    armour(p, "hull", at(0, 6.30, 1.95), 3.70, 1.36, 0.14, 0.26)
+    for s in (-1, 1):
+        armour(p, "hull", at(s * 2.64, 6.30, 1.95), 1.36, 1.36, 0.09, 0.22)
+        vent(p, at(s * 2.64, 6.30, 2.04), 0.90, 0.70, 4)
+    pierced(p, "iron", at(0, 4.20, 1.99), octagon(3.10, 1.50, 0.34, 0.05), [octagon(2.74, 1.14, 0.26, 0.04)], 0.14, 0.03)
+    p.box("shadow", at(0, 4.20, 1.94), (2.80, 1.2, 0.03), 0)
+    for k, (mat, r) in enumerate((("pipe", 0.115), ("steel", 0.085), ("copper", 0.070), ("pipe", 0.095))):
+        y = 4.60 - k * 0.27
+        p.tube(mat, (-1.42, y, 2.03), (1.42, y, 2.03), r, 20)
+        for x in (-0.85, 0.15, 0.95):
+            p.lathe("iron", at(x + k * 0.06, y, 2.03, 0, 0, 90), [(r, -0.05), (r + 0.024, -0.04), (r + 0.024, 0.04), (r, 0.05)], 20)
+    p.box("steel", at(0, 3.12, 2.06), (1.70, 0.09, 0.22), 0.03)
+    p.box("window", at(0, 3.072, 2.07), (1.30, 0.010, 0.06), 0)
+    wear_rims(p, 0.012, 0.015)
+    return p.done()
+
+
+def give_ring():
+    """The ring of light a part is drawn out of. The game lifts it as the part grows, and turns it about y."""
+    p = Piece("GiveRing")
+    p.lathe("bone", at(), [(0.60, -0.030), (0.66, -0.040), (0.69, -0.02), (0.69, 0.02), (0.66, 0.040), (0.60, 0.030), (0.590, 0.0), (0.60, -0.030)], 44)
+    p.lathe("seam", at(), [(0.591, -0.005), (0.586, 0), (0.591, 0.005)], 44)
+    for k in range(6):
+        p.box("iron", at(0, 0, 0, k * 60) @ at(0.645, 0, 0), (0.11, 0.095, 0.12), 0.020)
+    return p.done()
+
+
+def fills():
+    """What stands in each slot: a column of it one metre tall, its top heaped, its foot at the origin."""
+    for k, mat in enumerate(VEINS):
+        r = random.Random(k)
+        p = Piece(f"Fill{k}")
+        p.lathe(mat, at(), [(0, 0), (0.200, 0), (0.200, 0.2), (0.200, 0.4), (0.200, 0.6), (0.200, 0.8), (0.200, 0.975), (0.15, 0.985), (0.08, 0.995), (0, 1.0)], 24)
+        for v in p.bm.verts:
+            if v.co.y > 0.9:
+                v.co.y += r.uniform(-0.006, 0.004)
+        p.done()
+
+
+if __name__ == "__main__":
+    start(soft=0.03, grid=0.9, near=0.5)
+    for make, fine in ((maw, 0.9), (maw_ring, 0.6), (tongue, 0.8), (tongue_top, 0.9), (give, 0.8), (give_ring, 0.5), (fills, 0.5), (veil, 9.0)):
+        shapes.GRID = fine
+        make()
+    export(sys.argv[sys.argv.index("--") + 1])
