@@ -140,9 +140,18 @@ class Painted(Piece):
         for v in list(self.bm.verts)[first:]:
             v[plain] = 1.0
 
-    def pipe(self, *args, **more):
+    def pipe(self, mat, points, r, bend=None, sides=14):
         n = len(self.bm.verts)
-        super().pipe(*args, **more)
+        if bend == 0 and len(points) > 2:  # points close together already make the curve: one ring each is enough
+            pts, side, rings = [Vector(q) for q in points], None, []
+            for k, c in enumerate(pts):
+                way = (pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]).normalized()
+                side = way.cross(Vector((0, 1, 0)) if abs(way.y) < 0.9 else Vector((1, 0, 0))) if side is None else side
+                side = (side - way * side.dot(way)).normalized()
+                rings.append([c + (side * math.cos(t * math.tau / sides) + way.cross(side) * math.sin(t * math.tau / sides)) * r for t in range(sides)])
+            skin(self, mat, rings, ends=False)
+        else:
+            super().pipe(mat, points, r, bend, sides)
         self.smooth_from(n)
 
     def tube(self, *args, **more):
@@ -151,7 +160,8 @@ class Painted(Piece):
         self.smooth_from(n)
 
     def lathe(self, mat, where, profile, sides=32, *args, **more):
-        super().lathe(mat, where, profile, max(12, int(sides * 0.8)) if sides >= 12 else sides, *args, **more)
+        fine = 10 if max(r for r, _ in profile) < 0.025 else max(12, int(sides * 0.66))
+        super().lathe(mat, where, profile, min(sides, fine), *args, **more)
 
     def _measure(self):
         super()._measure()
@@ -238,7 +248,7 @@ def curve(points, step):
 
 def flex(p, points, r=0.025, mat="rubber", rib=True, ends="steel", sides=12):
     """A hose that bends smoothly through every point, ribbed all the way, with a crimped collar at each end."""
-    line = curve(points, r * 0.62 if rib else r * 1.6)
+    line = curve(points, r * 0.74 if rib else r * 1.6)
     side, rings = None, []
     for k, c in enumerate(line):
         way = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
@@ -287,15 +297,15 @@ def pad(p, x, z, r=0.07, high=0.10, y=0.0):
     p.lathe("steel", w, [(r * 0.90, 0.019), (r * 0.86, 0.030), (r * 0.52, 0.046), (r * 0.46, 0.055), (r * 0.46, high), (0, high)], 20)
 
 
-def joint(p, a, to, r, mat="steel", wide=0.05, n=8):
+def joint(p, a, to, r, mat="steel", wide=0.05, n=6):
     """A bolted pipe joint at `a`, facing along to `to`: two thick rounded flanges with a dark gasket between."""
     a, to = Vector(a), Vector(to)
     w = aim(a, a + (to - a).normalized() * 0.02) @ at(0, -0.01, 0)
     for s in (-1, 1):
         h = [0.004 * s, wide * s]
-        p.lathe(mat, w, [(r * 0.98, h[0]), (r * 1.46, h[0]), (r * 1.50, h[0] + 0.006 * s), (r * 1.50, h[1] - 0.010 * s), (r * 1.42, h[1]), (r * 1.18, h[1]), (r * 1.06, h[1] + 0.018 * s), (r * 0.98, h[1] + 0.02 * s)], 26)
+        p.lathe(mat, w, [(r * 1.40, h[0]), (r * 1.50, h[0] + 0.005 * s), (r * 1.50, h[1] - 0.010 * s), (r * 1.42, h[1]), (r * 1.18, h[1]), (r * 0.99, h[1] + 0.019 * s)], 20)
         p.bolts("steel", [w @ at(0, h[1], 0, k * 360 / n + 11, 0 if s > 0 else 180) @ at(r * 1.31, -0.002, 0) for k in range(n)], max(0.009, r * 0.10), max(0.012, r * 0.13))
-    p.lathe("rubber", w, [(r * 1.3, -0.006), (r * 1.40, -0.006), (r * 1.40, 0.006), (r * 1.3, 0.006)], 24)
+    p.lathe("rubber", w, [(r * 1.41, -0.006), (r * 1.41, 0.006)], 20)
 
 
 def flame(p, where, s=0.05, plate="ceramic", mat="shell_dark"):
