@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 from shapes import aim, at  # noqa: E402
@@ -117,3 +119,137 @@ def gauge(p, where, r=0.07):
         a = math.radians(-120 + k * 30)
         p.box("shadow", where @ at(r * 0.66 * math.sin(a), r * 0.375, -r * 0.66 * math.cos(a), -math.degrees(a)), (r * 0.05, r * 0.02, r * 0.17), 0)
     p.box("red", where @ at(r * 0.12, r * 0.40, -r * 0.22, -28), (r * 0.05, r * 0.02, r * 0.72), 0)
+
+
+# --- big shapes: walls, floors and heavy machines --------------------------------------------
+
+def soften(outline, r, n=4):
+    """Any outline with each corner rounded to about r. One r, or one to each corner."""
+    pts, out = [Vector((x, y)) for x, y in outline], []
+    rs = [r] * len(pts) if isinstance(r, (int, float)) else r
+    for k, q in enumerate(pts):
+        a, b = pts[k - 1], pts[(k + 1) % len(pts)]
+        d = min(rs[k], (a - q).length * 0.48, (b - q).length * 0.48)
+        s, e = q + (a - q).normalized() * d, q + (b - q).normalized() * d
+        out += [tuple(s.lerp(q, t / n).lerp(q.lerp(e, t / n), t / n)) for t in range(n + 1)] if d > 0.001 else [(q.x, q.y)]
+    return out
+
+
+def octagon(w, h, cut=0.2, r=0.06, n=3):
+    """The house shape for a plate: a w by h rectangle, corners cut off, and what is left of them rounded."""
+    x, y, c = w / 2, h / 2, min(cut, w * 0.4, h * 0.4)
+    return soften([(x - c, y), (-x + c, y), (-x, y - c), (-x, -y + c), (-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c)], r, n)
+
+
+def moved(outline, x, y):
+    return [(a + x, b + y) for a, b in outline]
+
+
+def pressed(p, mat, where, outline, depth, openings=(), soft=0.014):
+    """A plate `depth` thick along z with openings of any outline cut right through, every rim rolled."""
+    tmp, loops, sides = bmesh.new(), [], []
+    for ring in [outline, *openings]:
+        vs = [tmp.verts.new((x, y, 0)) for x, y in ring]
+        loops += [tmp.edges.new((vs[i], vs[(i + 1) % len(vs)])) for i in range(len(vs))]
+        sides.append(vs)
+    bmesh.ops.triangle_fill(tmp, use_beauty=True, use_dissolve=True, edges=loops, normal=(0, 0, 1))
+    up, front, back, made = Vector((0, 0, depth / 2)), {}, {}, []
+    for v in tmp.verts:
+        front[v], back[v] = p.bm.verts.new(where @ (v.co + up)), p.bm.verts.new(where @ (v.co - up))
+    for f in tmp.faces:
+        vs = f.verts[:] if f.normal.z > 0 else f.verts[::-1]
+        made += [p.bm.faces.new([front[v] for v in vs]), p.bm.faces.new([back[v] for v in reversed(vs)])]
+    for vs in sides:
+        for a, b in zip(vs, vs[1:] + vs[:1]):
+            made.append(p.bm.faces.new([front[a], back[a], back[b], front[b]]))
+    tmp.free()
+    p._finish(made, mat, min(soft, depth * 0.45), "edge", sharp=40.0)
+
+
+def loft(p, mat, rows, ring=True, faces_to=None):
+    """A skin over rows of points, each row the same count. ring: every row closes on itself. An open
+    sheet must say which point it faces."""
+    slot, vs = p._slot(mat), [[p.bm.verts.new(q) for q in row] for row in rows]
+    for a, b in zip(vs, vs[1:]):
+        for i in range(len(a) if ring else len(a) - 1):
+            j = (i + 1) % len(a)
+            f = p.bm.faces.new([a[i], a[j], b[j], b[i]])
+            f.material_index, f.smooth = slot, True
+            if faces_to is not None:
+                p.inward.append((f, Vector(faces_to)))
+    if ring and faces_to is None:
+        for row in (vs[0], vs[-1]):
+            f = p.bm.faces.new(row)
+            f.material_index, f.smooth = slot, True
+
+
+def bend(p, draw, to, every=0.0):
+    """Whatever solid shapes draw() makes, moved point by point through to(point). every: first cut across x this fine, so they can curve."""
+    whole, p.bm = p.bm, bmesh.new()
+    draw()
+    if every > 0:
+        low, high = min(v.co.x for v in p.bm.verts), max(v.co.x for v in p.bm.verts)
+        n = int((high - low) / every)
+        for k in range(1, n + 1):
+            bmesh.ops.bisect_plane(p.bm, geom=p.bm.verts[:] + p.bm.edges[:] + p.bm.faces[:], dist=1e-4, plane_co=(low + (high - low) * k / (n + 1), 0, 0), plane_no=(1, 0, 0))
+    for v in p.bm.verts:
+        v.co = to(v.co)
+    me = bpy.data.meshes.new("bent")
+    p.bm.to_mesh(me)
+    p.bm.free()
+    p.bm = whole
+    p.bm.from_mesh(me)
+    bpy.data.meshes.remove(me)
+
+
+def onto(p, corners, draw):
+    """draw(w, h) works on a flat sheet round 0, 0, with z standing out of it; it is then laid over the four
+    corners: a to b along the bottom, d to c along the top, facing the side they run anticlockwise from."""
+    a, b, c, d = (Vector(q) for q in corners)
+    w, h = max((b - a).length, (c - d).length), ((d - a).length + (c - b).length) / 2
+
+    def to(q):
+        u, v = q.x / w + 0.5, q.y / h + 0.5
+        across, up = (b - a).lerp(c - d, v), (d - a).lerp(c - b, u)
+        return a.lerp(b, u).lerp(d.lerp(c, u), v) + across.cross(up).normalized() * q.z
+    bend(p, lambda: draw(w, h), to)
+
+
+def stud(p, where, r=0.03, mat="steel", sides=9):
+    """A domed nut on its washer, standing along y. Cheap enough to use by the hundred."""
+    p.lathe(mat, where, [(r * 1.7, -0.002), (r * 1.62, r * 0.28), (r * 1.05, r * 0.36), (r * 0.86, r * 1.08), (0, r * 1.38)], sides)
+
+
+def sunk(p, where, places, r=0.03, mat="steel"):
+    """Big flush fixings on a plate facing +z of `where`: a dark ring round a low dome."""
+    for x, y in places:
+        w = where @ at(x, y, 0, 0, FACE)
+        p.lathe("shadow", w, [(r * 1.7, -0.001), (r * 1.7, 0.0015), (0, 0.0015)], 11)
+        p.lathe(mat, w, [(r * 1.2, 0.001), (r * 0.95, r * 0.36), (0, r * 0.48)], 9)
+
+
+def hoop(p, mat, where, r, thick, sides=24, n=8):
+    """A round bar bent into a ring about `where`'s y."""
+    p.lathe(mat, where, [(r + thick * math.cos(k * math.tau / n), thick * math.sin(k * math.tau / n)) for k in range(n + 1)], sides)
+
+
+def eye(p, where, r=0.09, mat="steel"):
+    """A lifting eye standing along y: a fat ring on a collar. The ring lies across x."""
+    p.lathe(mat, where, [(r * 0.95, 0), (r * 0.95, r * 0.25), (r * 0.6, r * 0.4), (r * 0.5, r * 0.8), (0, r * 0.8)], 16)
+    hoop(p, mat, where @ at(0, r * 1.6, 0, 0, 90), r * 0.95, r * 0.3, 16)
+
+
+def handrail(p, points, r=0.045, mat="line"):
+    """A rail a big hand closes on, with round ends."""
+    pts = [Vector(q) for q in points]
+    p.pipe(mat, pts, r, r * 3, 24)
+    for a, b in ((pts[0], pts[1]), (pts[-1], pts[-2])):
+        p.lathe(mat, aim(a, a + (a - b).normalized() * 0.01), [(r, -0.008), (r * 0.8, r * 0.5), (0, r * 0.75)], 17)
+
+
+def vent(p, where, w, h, n=4, mat="liner_dark"):
+    """A big vent facing +z: a rolled frame, a dark hole, and few fat blades."""
+    pressed(p, mat, where @ at(0, 0, 0.03), rounded(w, h, min(w, h) * 0.18, 4), 0.06, [rounded(w - 0.12, h - 0.12, min(w, h) * 0.12, 4)], 0.02)
+    shell(p, "shadow", where @ at(0, 0, 0.006), (w - 0.06, h - 0.06, 0.008), min(w, h) * 0.12, 0)
+    for k in range(n):
+        p.box(mat, where @ at(0, (h - 0.12) * (0.5 - (k + 0.5) / n), 0.03, 0, 38), (w - 0.10, (h - 0.12) / n * 0.72, 0.022), 0.009)

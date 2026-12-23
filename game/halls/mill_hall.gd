@@ -9,6 +9,10 @@ const LEVEL := 8.0
 const MILLS: Array[float] = [30.0, 54.0, 78.0]
 const MILL_X := 3.0
 const GRINDER := Vector3(-13.6, 0, 26.0)
+## Floor kept clear of ore for the reclaim bays, in x and z.
+const CLEAR: Array[Rect2] = [Rect2(-17.3, 16, 6.3, 20), Rect2(-17.3, 70, 6.3, 14)]
+## Wall bays with a door in the middle, by side and number.
+const DOORS := {-1.0: [4], 1.0: [2, 8]}
 var banks: Array[Array] = []
 var drums: Array[Node3D] = []
 var leaves: Array[Node3D] = []
@@ -27,7 +31,9 @@ func _shell() -> void:
 		var z := (k + 0.5) * BAY
 		put("Deck", Vector3(0, 0, z)); put("Crown", Vector3(0, 0, z))
 		for s: float in [-1.0, 1.0]:
-			put("WallLower%d" % ((k + int(s > 0)) % 3), Vector3(s * 19.9, 0, z), -90 * s); put("WallUpper%d" % ((k * 2 + int(s > 0)) % 3), Vector3(s * 19.9, 0, z), -90 * s)
+			put("WallDoor" if k in DOORS[s] else "WallLower%d" % ((k + int(s > 0)) % 3), Vector3(s * 19.9, 0, z), -90 * s)
+			# The upper door, on the left at bay 7, needs a wall with nothing running across it.
+			put("WallUpper%d" % (1 if s < 0 and k == 7 else (k * 2 + int(s > 0)) % 3), Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
 			var open := s < 0 and k in [1, 2, 4, 5, 7, 8, 10]
 			var slope := put("ShoulderWindow" if open else "ShoulderSolid", Vector3(s * 20.0, 19.0, z))
 			# Up the slope, facing in and down.
@@ -42,13 +48,18 @@ func _walks() -> void:
 	for k in 10:
 		if k not in [0, 1, 9]: put("Railing", Vector3(-18 + k * 4, LEVEL, 5.8))
 	# Short lengths close the gaps beside the stair, and leave the walkways open.
-	for r: Array in [[-15.28, 0.35], [-12.72, 0.35], [-16.42, 0.21], [16.42, 0.21]]: put("Railing", Vector3(r[0], LEVEL, 5.8)).scale.x = r[1]
+	for r: Array in [[-15.28, "RailingShort"], [-12.72, "RailingShort"], [-16.42, "RailingStub"], [16.42, "RailingStub"]]: put(r[1], Vector3(r[0], LEVEL, 5.8))
 	put("Stairs", Vector3(-14.0, LEVEL, 5.9))
 	for s: float in [-1.0, 1.0]:
 		for k in 22: put("Catwalk", Vector3(s * 18.45, LEVEL, 7.9 + k * 4), -90 * s)
-	# Bridges across, between the mills.
+	put("DoorStep", Vector3(-19.17, LEVEL, 60), 90)
+	# Bridges across, between the mills: under the ore belt with room to stand, a ladder down to each wall walk.
 	for z: float in [43.0, 67.0]:
-		for k in 8: put("Catwalk", Vector3(-14.8 + k * 4.0 + 0.8, LEVEL + 6.0, z)); put("Railing", Vector3(-14.8 + k * 4.0 + 0.8, LEVEL + 6.0, z + 0.05))
+		var y := LEVEL + 3.4
+		for k in 8: put("Bridge", Vector3(-14.0 + k * 4.0, y, z)); put("Railing", Vector3(-14.0 + k * 4.0, y, z + 0.05), 180)
+		put("BridgeEnd", Vector3(16, y, z)); put("BridgeEnd", Vector3(-16, y, z + 1.62), 180)
+		for x: float in [-11.97, -2.87, 2.87, 11.97]: put("BridgeHanger", Vector3(x, y, z))
+	put("FlueDuct", Vector3(-5.0, 0, 17.5))
 
 
 func _machines() -> void:
@@ -67,16 +78,22 @@ func _machines() -> void:
 	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(19.6, 0, 20), -90], [Vector3(-19.6, 0, 36), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.
 	for z in MILLS:
-		put("Heap0", Vector3(MILL_X - 9.6, 0, z + 2.6), z); put("Spill", Vector3(MILL_X - 11.5, 0, z - 2.4), z * 2); put("Spill", Vector3(MILL_X + 1.5, 0, z - 6.8), z); put("Heap1", Vector3(MILL_X + 6.4, 0, z - 6.4), z * 3)
+		_ore("Heap0", Vector3(MILL_X - 9.6, 0, z + 2.6), z); _ore("Spill", Vector3(MILL_X - 10.0, 0, z - 2.4), z * 2); _ore("Spill", Vector3(MILL_X + 1.5, 0, z - 6.8), z); _ore("Heap1", Vector3(MILL_X + 6.4, 0, z - 6.4), z * 3)
 	for k in BAYS:
 		for s: float in [-1.0, 1.0]:
-			if s > 0 or k not in [4, 5]: put("Drift", Vector3(s * 17.0, 0, (k + 0.5) * BAY + s), 90 + (k * 37) % 24 - 12)
-			if k % 3 == int(s > 0) and (s > 0 or k != 3): put("Heap1", Vector3(s * 16.2, 0, (k + 0.2) * BAY), k * 50)
-			if k % 4 == 2 and (s > 0 or k != 2): put("Spill", Vector3(s * 13.0, 0, (k + 0.6) * BAY), k * 70)
-	for k in BAYS: put("Swag%d" % (k % 3), Vector3(0, 28.6 - (k % 2), (k + 0.5) * BAY), 180 * (k % 2))
-	for k in 3: _painted("%d" % (k + 1), Vector3(MILL_X - 5.0, 2.6 + 0.0, MILLS[k] - 4.45), 180, 1.7)
-	_painted("MILL HALL", Vector3(0, 13.0, 0.62), 0, 1.4); names.append(_painted("ORE", Vector3(4.1, 9.0, BAYS * BAY + 0.42), 180, 3.0)); names.append(_painted("4", Vector3(-4.1, 9.0, BAYS * BAY + 0.42), 180, 5.0))
-	for k in 4: _painted("F%d" % (k * 3 + 1), Vector3(-19.62, 6.8, 4 + k * 24), 90, 0.9)
+			if s > 0 or k not in [4, 5]: _ore("Drift", Vector3(s * 17.0, 0, (k + 0.5) * BAY + s), 90 + (k * 37) % 24 - 12)
+			if k % 3 == int(s > 0) and (s > 0 or k != 3): _ore("Heap1", Vector3(s * 16.2, 0, (k + 0.2) * BAY), k * 50)
+			if k % 4 == 2 and (s > 0 or k != 2): _ore("Spill", Vector3(s * 13.0, 0, (k + 0.6) * BAY), k * 70)
+	for k in BAYS: put("Swag%d" % (k % 3), Vector3(0, 0, (k + 0.5) * BAY), 180 * (k % 2))
+	for k in 3: _painted("%d" % (k + 1), Vector3(MILL_X - 7.45, 3.05, MILLS[k] - 3.37), 180, 1.25)
+	_painted("MILL HALL", Vector3(0, 14.05, 0.62), 0, 1.7); names.append(_painted("ORE", Vector3(4.1, 9.0, BAYS * BAY + 0.42), 180, 3.0)); names.append(_painted("4", Vector3(-4.1, 9.0, BAYS * BAY + 0.42), 180, 5.0))
+	for k in 4: _painted("F%d" % (k * 3 + 1), Vector3(-18.33, 5.3, (k * 3 + 1) * BAY), 90, 0.42)
+
+
+## Ore on the deck, unless it would lie where a reclaim bay stands.
+func _ore(name: String, at: Vector3, yaw: float) -> void:
+	var b := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at) * (pieces[name] as Mesh).get_aabb(); var on := Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
+	if not CLEAR.any(func(r: Rect2) -> bool: return r.intersects(on)): put(name, at, yaw)
 
 
 ## A turning drum would have every lamp near it redraw its shadows each frame. It is round, so
@@ -111,7 +128,7 @@ func _lights() -> void:
 				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
 	for z in MILLS: group = "mill%d" % MILLS.find(z); _small(Vector3(MILL_X + 1.0, 2.6, z + 10.5), Color(0.72, 0.88, 1.0), 6.0 if powered else 0.0, 10.0)
 	# The stair has a lamp of its own.
-	group = "balcony"; put("LightBar", Vector3(-14.0, LEVEL + 3.6, 2.4), 90).scale = Vector3(0.6, 0.35, 0.6)
+	group = "balcony"; put("LampArm", Vector3(-14.0, LEVEL + 3.6, 2.4))
 	if powered:
 		var l := SpotLight3D.new(); l.position = Vector3(-13.4, LEVEL + 3.4, 2.4); l.spot_angle = 62; l.spot_range = 17; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.88, 0.70); l.light_energy = 11.0; l.shadow_enabled = true; l.light_size = 0.2; hang(l); l.look_at(Vector3(-13.6, 3.0, 9.6)); _small(Vector3(-9.0, LEVEL + 2.8, 3.0), Color(1.0, 0.88, 0.70), 3.5, 9.0)
 	group = ""
