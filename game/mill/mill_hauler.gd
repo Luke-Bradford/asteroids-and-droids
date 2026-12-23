@@ -9,8 +9,12 @@ const SPEED := 2.0
 
 var model: DroidModel
 var solid := AnimatableBody3D.new()
+## Given a cell it wakes. Set before its first step, it was awake already.
 var awake := false:
-	set(on): awake = on; if model != null: model.wake(on)
+	set(on):
+		if on and not awake and _lived: _woke = 0.0
+		elif on: _woke = WAKING
+		awake = on; _lamps_are = -1
 var resting := false
 var load_id := -1
 var moves := 0.0
@@ -20,10 +24,44 @@ var _path: Array[Vector3] = []
 var _wait := 0.0
 var _lift := 0.0
 var _speed := 0.0
+# How it carries itself. None of this decides what it does, only how that looks.
+const WAKING := 4.4
+const PICKING := 2.2
+var _lived := false
+var _woke := WAKING
+var _lamps_are := -1
+var _clock := 0.0
+var _was := Vector3.ZERO
+var _turned := 0.0
+var _turning := 0.0
+var _ran := 0.0
+## Heave, pitch and lean of the body on its springs, and how fast each is moving.
+var _sits := Vector3.ZERO
+var _sinking := Vector3.ZERO
+var _head := Vector2.ZERO
+var _heading := Vector2.ZERO
+var _glance := 5.0
+var _blink := 3.0
+var _ear := [0.0, 0.0]
+var _hands: Array[Dictionary] = []
+## Since it took hold of something: 0 as it begins to reach, 1 with it borne.
+var _pick := 1.0
+var _squaring := 0.0
+var _from := Transform3D.IDENTITY
+var _holds: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _deep := 0.0
+var _middle := Vector3.ZERO
+var _weight := 0.0
+var _beam := SpotLight3D.new()
 
 
 func setup(at: Vector3, yaw: float) -> void:
 	model = DroidModel.make("hauler"); add_child(model); position = at; rotation.y = yaw; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1.8, 1.3, 2.7); c.shape = s; c.position = Vector3(0, 0.85, 0.1); solid.add_child(c); solid.sync_to_physics = false; solid.collision_layer = 1; solid.collision_mask = 0; solid.set_meta("machine", "hauler"); add_child(solid); model.wake(false)
+	_beam.position = Vector3(0, 0.30, -0.36); _beam.spot_range = 9.0; _beam.spot_angle = 38.0; _beam.light_color = Color(1.0, 0.93, 0.80); _beam.light_energy = 0.0; _beam.light_volumetric_fog_energy = 0.4; model.head.add_child(_beam); _was = at; _turned = yaw
+	for s_: float in [-1.0, 1.0]: _hands.append({"at": Vector3(s_ * 0.74, 0.20, -1.62), "speed": Vector3.ZERO, "way": Vector3(0, -1, -0.35), "shut": 0.35})
+	_sits = Vector3(-0.055, -0.035, 0.0); _head = Vector2(0.18, -0.42)
+	# It is moved on the physics clock, so let the picture run smooth between.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 
 
 static func nearest(p: Vector3) -> int:
@@ -56,15 +94,10 @@ func _look_for(things: Dictionary, busy: int) -> int:
 
 ## One step of its day. Gives back the id of anything it has just let go over the grinder, or -1.
 func follow(things: Dictionary, hopper_full: bool, carrying: int, player: Vector3, dt: float) -> int:
-	moves = lerpf(moves, _speed / SPEED, minf(1.0, dt * 5.0))
-	for w in model.wheels: w.rotation.x -= _speed * dt / 0.42
-	model.head.rotation.y = lerpf(model.head.rotation.y, sin(Time.get_ticks_msec() * 0.0007) * 0.6 if awake else 0.0, dt * 2.0); model.head.rotation.x = lerpf(model.head.rotation.x, 0.0 if awake else -0.5, dt * 2.0)
-	for k in model.arms.size(): var a := model.arms[k]; (a.upper as Node3D).rotation.x = lerpf(-0.35, 0.55, _lift); (a.fore as Node3D).rotation.x = lerpf(-0.7, 0.1, _lift)
-	_speed = 0.0
-	if load_id >= 0:
-		if not things.has(load_id): load_id = -1; state = "idle"
-		else: (things[load_id] as MillItem).stand(global_transform * Transform3D(Basis.IDENTITY, Vector3(0, lerpf(0.75, 2.2, _lift), -1.75)))
-	if not awake or (resting and load_id < 0): return -1
+	moves = lerpf(moves, _speed / SPEED, minf(1.0, dt * 5.0)); _bear(things, player, dt); _speed = 0.0
+	if load_id >= 0 and not things.has(load_id): load_id = -1; state = "idle"
+	if not awake or _woke < WAKING or (resting and load_id < 0) or (load_id >= 0 and _pick < 1.0 and not _square_up(things[load_id], player, dt)): return -1
+	if load_id >= 0 and _pick < 1.0: return -1
 	match state:
 		"idle":
 			_lift = move_toward(_lift, 0.0, dt); _wait -= dt
@@ -75,7 +108,7 @@ func follow(things: Dictionary, hopper_full: bool, carrying: int, player: Vector
 			var i: MillItem = things.get(_goal)
 			if i == null or i.freeze or i.carried: state = "idle"; return -1
 			if _path.size() == 1: _path[0] = Vector3(i.position.x, 0, i.position.z)
-			if _drive(player, dt, 1.9 if _path.size() == 1 else 0.6): load_id = _goal; i.stand(i.transform); state = "bring"; _path = route(nearest(position), 3)
+			if _drive(player, dt, 1.9 if _path.size() == 1 else 0.6): load_id = _goal; i.stand(i.transform); _grasp(i); state = "bring"; _path = route(nearest(position), 3)
 		"bring":
 			_lift = move_toward(_lift, 0.35 if _path.size() > 1 else 1.0, dt * 0.8)
 			if _drive(player, dt, 0.35):
@@ -114,3 +147,132 @@ func _settle() -> void:
 	var up := 0.0
 	if absf(position.x + 13.9) < 1.6: up = clampf((position.z - 18.45) / 4.1, 0.0, 1.0) * 1.4 if position.z < 25.0 else 0.0
 	position.y = lerpf(position.y, up, 0.2); rotation.x = lerpf(rotation.x, (0.33 if -global_basis.z.z > 0.0 else -0.33) if up > 0.02 and up < 1.38 else 0.0, 0.1)
+
+# --- how it carries itself ----------------------------------------------------------------------
+
+func _spring(at: float, speed: float, to: float, quick: float, loose: float, dt: float) -> Vector2:
+	speed += ((to - at) * quick * quick - speed * 2.0 * loose * quick) * dt; return Vector2(at + speed * dt, speed)
+
+
+func _bear(things: Dictionary, player: Vector3, dt: float) -> void:
+	_lived = true; _clock += dt; var up := awake and _woke >= WAKING; var here := position; var gone := here - _was; var ahead := -global_basis.z; var ran := gone.dot(ahead) / dt; _was = here
+	var turn := wrapf(rotation.y - _turned, -PI, PI) / dt; _turned = rotation.y; _turning = lerpf(_turning, turn, minf(1.0, dt * 6.0)); var push := clampf((ran - _ran) / dt, -9.0, 9.0); _ran = lerpf(_ran, ran, minf(1.0, dt * 9.0))
+	if gone.length() > 2.0: _ran = 0.0; push = 0.0; _turning = 0.0
+	# Wheels: each runs as fast as the ground under it, and the ends steer against each other.
+	for k in model.wheels.size():
+		var hub := model.steers[k]; model.wheels[k].rotation.x -= (_ran + _turning * hub.position.x) * dt / DroidModel.HUB; var steer := 0.0 if hub.position.z > 0.0 and hub.position.z < 1.0 else clampf(_turning * (0.42 if _ran >= -0.05 else -0.42), -0.5, 0.5) * (1.0 if hub.position.z < 0.0 else -0.7); hub.rotation.y = lerpf(hub.rotation.y, steer, minf(1.0, dt * 7.0))
+	_wake_up(dt); _stoop(things, push, up, dt); _look_at(things, player, up, dt); _handle(things, up, dt); model.settle()
+
+
+## Asleep there is one faint light, breathing. Given a cell the rest come up in turn.
+func _wake_up(dt: float) -> void:
+	if awake and _woke < WAKING: _woke += dt
+	var step := 0
+	if awake: step = 6 if _woke >= WAKING else int(_woke > 0.7) + int(_woke > 1.05) + int(_woke > 1.35 and not (_woke > 1.42 and _woke < 1.50)) + int(_woke > 1.6) + int(_woke > 2.0)
+	if awake and resting and load_id < 0 and step == 6: step = 2
+	if step != _lamps_are:
+		_lamps_are = step; model.tail_lamps(step >= 1); model.body_lamps(step >= 2 and not (resting and step == 2)); model.light(step >= 3, model.ears[1], "beam"); model.light(step >= 4, model.ears[0], "beam"); model.light(step >= 5 or (resting and awake), model.eye, "window")
+	var glow := 0.25 + 0.75 * pow(maxf(0.0, sin(_clock * 0.95)), 3.0) if not awake else (2.0 if _woke > 0.7 else 2.2 * float(fmod(_woke, 0.23) < 0.12)); model.light(true, model.pulse, "lamp"); (model.pulse.get_surface_override_material(model.pulse.mesh.get_surface_count() - 1) as StandardMaterial3D).emission_energy_multiplier = glow
+	_beam.light_energy = move_toward(_beam.light_energy, 2.4 if step >= 4 else 0.0, dt * 6.0)
+
+
+## The body on its springs: it squats to a stop, leans out of a turn, sinks under a load, slumps asleep.
+func _stoop(things: Dictionary, push: float, up: bool, dt: float) -> void:
+	var i: MillItem = things.get(load_id); _weight = lerpf(_weight, clampf((i.mass if i != null else 0.0) / 60.0, 0.0, 1.0) * smoothstep(0.42, 0.6, _pick), minf(1.0, dt * 9.0)); var asleep := not awake or _woke < 2.1; var low := asleep or (resting and load_id < 0)
+	var want := Vector3(-0.055 if asleep else (-0.035 if low else 0.012), -0.035 if asleep else 0.0, 0.0); var bow := smoothstep(0.0, 0.25, _pick) * smoothstep(0.75, 0.5, _pick) if load_id >= 0 else 0.0
+	want += Vector3(-0.030 * _weight - 0.030 * bow, -0.030 * _weight - 0.045 * bow + clampf(push * 0.010, -0.05, 0.05), clampf(_turning * maxf(0.25, absf(_ran)) * 0.045, -0.06, 0.06))
+	if up: want += Vector3(sin(_clock * 1.3) * 0.004, 0, sin(_clock * 5.1) * 0.006 * absf(_ran)) + Vector3(sin(_clock * 23.0), sin(_clock * 19.0), 0) * 0.0012
+	for axis in 3: var r := _spring(_sits[axis], _sinking[axis], want[axis], 7.5, 0.30 if up else 0.42, dt); _sits[axis] = clampf(r.x, -0.09, 0.09); _sinking[axis] = r.y
+	model.rig.position.y = _sits.x; model.rig.rotation = Vector3(_sits.y, 0, _sits.z)
+
+
+## The head goes to what matters: its work, whoever is near, or the way ahead. The eye gets there first.
+func _look_at(things: Dictionary, player: Vector3, up: bool, dt: float) -> void:
+	var want := Vector2(sin(_clock * 0.5) * 0.35, -0.10 + sin(_clock * 0.33) * 0.05); var perk := 0.10; var near := player.distance_to(position) < 6.0; var seen := false
+	if not up:
+		want = Vector2(0.18, -0.42); perk = -0.75
+		if awake:
+			perk = -0.75 if _woke < 1.4 else 0.25
+			if _woke > 3.5: want = _toward(player + Vector3(0, 1.1, 0)); seen = true
+			elif _woke > 2.9: want = Vector2(-0.75, 0.05)
+			elif _woke > 2.3: want = Vector2(0.75, 0.08)
+			elif _woke > 1.9: want = Vector2(0.0, 0.12)
+	elif resting and load_id < 0: want = Vector2(0.10, -0.30); perk = -0.35
+	else:
+		_glance -= dt
+		if _glance < 0.0: _glance = randf_range(5.0, 10.0)
+		var i: MillItem = things.get(load_id if load_id >= 0 else _goal)
+		if i != null and (load_id >= 0 and _pick < 1.0 or state == "fetch" and _path.size() <= 1): want = _toward(i.global_position); perk = 0.0
+		elif i != null and load_id >= 0: want = _toward(i.global_position) * Vector2(1, 0.4) + Vector2(sin(_clock * 0.8) * 0.4, 0)
+		if near and (_blocked(player, ahead_of()) or (_glance < 1.7 and _pick >= 1.0)): want = _toward(player + Vector3(0, 1.1, 0)); seen = true; perk = 0.35
+	want = Vector2(clampf(want.x, -1.15, 1.15), clampf(want.y, -0.55, 0.45))
+	for axis in 2: var r := _spring(_head[axis], _heading[axis], want[axis], 5.5 if up or _woke > 1.8 else 3.0, 0.62, dt); _head[axis] = r.x; _heading[axis] = r.y
+	# A tilt of the head for company.
+	var tilt := 0.13 * float(seen) * signf(want.x + 0.01); model.head.rotation = Vector3(_head.y - _sits.y * 0.8, _head.x, lerpf(model.head.rotation.z, tilt - _sits.z * 0.8, minf(1.0, dt * 4.0)))
+	var lead := clampf((want.x - _head.x) * 0.16 + want.x * 0.03, -0.085, 0.085); model.eye.position.x = lerpf(model.eye.position.x, -lead, minf(1.0, dt * 14.0)); _blink -= dt
+	if _blink < -0.13: _blink = randf_range(2.5, 6.5) if randf() > 0.25 else 0.12
+	var open := 0.12 if _blink < 0.0 and up else 1.0; if awake and not up: open = smoothstep(2.0, 2.5, _woke) * (0.1 if _woke > 2.7 and _woke < 2.8 else 1.0)
+	model.eye.scale.y = lerpf(model.eye.scale.y, clampf(open if not (resting and up and load_id < 0) else 0.35, 0.1, 1.0), minf(1.0, dt * 30.0))
+	for k in 2: _ear[k] = lerpf(_ear[k], perk + (0.10 * sin(_clock * 2.1 + k * 2.0) if up else 0.0), minf(1.0, dt * (7.0 if k == 0 else 5.0))); model.ears[k].rotation.z = _ear[k] * (-1.0 if k == 0 else 1.0)
+
+
+func ahead_of() -> Vector3: return -global_basis.z
+## Yaw and pitch of the head to face a place in the hall.
+func _toward(p: Vector3) -> Vector2:
+	var d := (global_transform * model.rig.transform).affine_inverse() * p - model.head.position - Vector3(0, 0.3, 0); return Vector2(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+
+
+func _grasp(i: MillItem) -> void: _pick = 0.0; _squaring = 2.5; _from = i.global_transform; _feel_sides(i)
+
+
+## Where each hand will go, found by feeling in from the sides.
+func _feel_sides(i: MillItem) -> void:
+	var mesh := i.model.mesh
+	if not MillArms._solid.has(mesh): MillArms._solid[mesh] = mesh.generate_triangle_mesh()
+	var solid_: TriangleMesh = MillArms._solid[mesh]; var box := mesh.get_aabb(); _middle = box.get_center(); var into := (global_basis.inverse() * i.global_basis).orthonormalized().inverse(); _deep = 0.0
+	for c in 8: _deep = maxf(_deep, (into.inverse() * (box.get_endpoint(c) - _middle)).z)
+	for k in 2:
+		var side := into * Vector3(-1.0 if k == 0 else 1.0, 0, 0); _holds[k] = _middle + side * minf(0.3, box.size.length() * 0.3)
+		for high: float in [0.0, 0.06, -0.06, 0.14, -0.14]:
+			var hit := solid_.intersect_ray(_middle + side * 3.0 + into * Vector3(0, high, 0.02), -side)
+			if not hit.is_empty(): _holds[k] = hit.position; break
+
+
+## Before it reaches it stands off: the thing has to lie before it, within the arms' reach and not under its wheels.
+func _square_up(i: MillItem, player: Vector3, dt: float) -> bool:
+	if _squaring <= 0.0: return true
+	_squaring -= dt; var middle := i.global_transform * _middle; var to := middle - position; to.y = 0.0; var ahead := ahead_of()
+	if to.length() > 0.5 and to.dot(ahead) > 0.0: _face(middle, dt)
+	var near := 1.55 + _deep * 0.6 - to.dot(ahead)
+	if near > 0.05 and not _blocked(player, -ahead): _speed = -minf(1.0, near * 2.5 + 0.2); position += ahead * _speed * dt; _settle()
+	elif absf(to.normalized().dot(global_basis.x)) < 0.14 or near > 0.05: _squaring = 0.0
+	if _squaring <= 0.0: _feel_sides(i)
+	return false
+
+
+## Where a load is borne: against its chest, or up over the lip of the grinder.
+func _bears() -> Transform3D: return model.rig.transform * Transform3D(Basis.IDENTITY, Vector3(0, lerpf(0.75, 2.2, _lift), -maxf(1.75, 1.50 + _deep)) - _middle * Vector3(1, 0, 1))
+
+
+func _handle(things: Dictionary, up: bool, dt: float) -> void:
+	var i: MillItem = things.get(load_id)
+	if i != null:
+		# Down to it, close, and only then up: the thing itself never moves until it is held.
+		if _squaring <= 0.0: _pick = minf(1.0, _pick + dt / PICKING)
+		var t := smoothstep(0.50, 1.0, _pick); var to := global_transform * _bears()
+		if t < 1.0: to = _from.interpolate_with(to, t); to.origin.y += sin(t * PI) * 0.08
+		i.stand(to)
+	var into := (global_transform * model.rig.transform).affine_inverse()
+	for k in 2:
+		var s := -1.0 if k == 0 else 1.0; var h := _hands[k]; var want := Vector3(s * 0.72, 0.46 + sin(_clock * 1.2 + k) * 0.012, -1.78); var way := Vector3(-s * 0.15, -0.85, -0.5); var shut := 0.55; var quick := 6.0; var loose := 0.62
+		if not up and (not awake or _woke < 2.2): want = Vector3(s * 0.74, 0.20, -1.62); way = Vector3(0, -1, -0.35); shut = 0.35
+		elif not up and _woke > 2.2 and _woke < 3.0: want = Vector3(s * 0.95, 0.75, -1.85); way = Vector3(-s * 0.1, -0.1, -1); shut = 0.0
+		elif resting and load_id < 0: want = Vector3(s * 0.72, 0.30, -1.66); way = Vector3(0, -1, -0.25)
+		elif i != null:
+			var spot := into * i.global_transform * _holds[k]; way = Vector3(-s * 0.75, -0.25 if _pick > 0.6 else -0.6, -0.55).normalized(); var clear := 0.30 * smoothstep(0.32, 0.18, _pick); want = spot - way * (clear - 0.02); shut = 0.0 if _pick < 0.34 else 0.62; quick = 7.5; loose = 0.8
+			if _pick == 0.0: want = Vector3(s * 0.85, 0.75, -1.80); way = Vector3(-s * 0.1, -0.45, -0.9)
+			if _pick > 0.42: h.at = (h.at as Vector3).lerp(want, minf(1.0, smoothstep(0.42, 0.5, _pick) * dt * 60.0)); h.speed = Vector3.ZERO
+		elif state == "back": want = Vector3(s * 1.05, 1.75, -1.75); way = Vector3(-s * 0.3, -0.2, -1); shut = -0.1
+		elif _speed != 0.0: want += Vector3(0, 0.02 * sin(_clock * 6.0 + k * PI), -0.03 * _ran * 0.5)
+		for n in 2: h.speed += ((want - h.at) * quick * quick - h.speed * 2.0 * loose * quick) * dt * 0.5; h.at += h.speed * dt * 0.5
+		h.way = (h.way as Vector3).lerp(way, minf(1.0, dt * 7.0)).normalized(); h.shut = lerpf(h.shut, shut, minf(1.0, dt * 9.0)); model.reach(k, h.at, h.way, h.shut)

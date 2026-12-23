@@ -149,7 +149,7 @@ def _spot(sec, angle, inset=0.0):
 
 def _rolled(sections, roll):
     """Sections with their two ends rounded off: [section, how far to pull it in]."""
-    n = 4 if roll < 0.012 else 6
+    n = 3 if roll < 0.0045 else (4 if roll < 0.012 else 6)
     way = 1 if sections[-1][0] > sections[0][0] else -1
     turn = [(roll * (1 - math.sin(math.pi / 2 * t / n)), roll * (1 - math.cos(math.pi / 2 * t / n))) for t in range(n + 1)]
     inside = [s for s in sections[1:-1] if abs(s[0] - sections[0][0]) > roll * 1.2 and abs(s[0] - sections[-1][0]) > roll * 1.2]
@@ -159,10 +159,13 @@ def _rolled(sections, roll):
     return out + [((last[0] - way * d,) + last[1:], pull) for pull, d in reversed(turn)]
 
 
-def _join(p, mat, rings, closed=True):
+def _join(p, mat, rings, unseen=None):
+    """Skin over rings of points. `unseen` says of (ring, point) whether to leave that square out."""
     slot, faces = p._slot(mat), []
-    for a, b in zip(rings, rings[1:]):
-        for t in range(len(a) if closed else len(a) - 1):
+    for k, (a, b) in enumerate(zip(rings, rings[1:])):
+        for t in range(len(a)):
+            if unseen and unseen(k, t):
+                continue
             u = (t + 1) % len(a)
             faces.append(p.bm.faces.new([a[t], a[u], b[u], b[t]]))
     for f in faces:
@@ -180,7 +183,7 @@ def loft(p, mat, where, sections, roll=0.006, around=28, along=3):
 
 def pressed(p, mat, where, sections, start=-20, stop=200, thick=0.008, around=22, along=3):
     """A thick pressed cover lying over a loft of the same kind: it runs round from `start` to `stop`
-    degrees and all its rims are rolled. 0 to 360 makes a sleeve."""
+    degrees and all its rims are rolled. 0 to 360 makes a sleeve. Its inside is left open but for the rims."""
     whole = stop - start >= 360
     rings = []
     for s, pull in _rolled(_swell(sections, along), thick * 0.46):
@@ -192,11 +195,15 @@ def pressed(p, mat, where, sections, start=-20, stop=200, thick=0.008, around=22
         lip = [] if whole else [[p.bm.verts.new(where @ _spot(s, a + way * lean * bulge, pull + t * d)) for d, bulge in order]
                                 for a, way, order in ((stop, 1, ((0.12, 0.6), (0.5, 0.95), (0.88, 0.6))), (start, -1, ((0.88, 0.6), (0.5, 0.95), (0.12, 0.6))))]
         rings.append((outer, inner, lip))
+    edge = 4
     if whole:
         _join(p, mat, [r[0] for r in rings])
-        _join(p, mat, [r[1] for r in rings])
+        _join(p, mat, [r[1] for r in rings], lambda k, t: edge < k < len(rings) - 2 - edge)
     else:
-        _join(p, mat, [r[0] + r[2][0] + r[1][::-1] + r[2][1] for r in rings])
+        _join(p, mat, [r[0] + r[2][0] + r[1][::-1] + r[2][1] for r in rings],
+              lambda k, t: edge < k < len(rings) - 2 - edge and around + 5 <= t <= around * 2 + 2)
+    for v in [v for r in rings for v in r[1] if not v.link_faces]:
+        p.bm.verts.remove(v)
     slot = p._slot(mat)
     for outer, inner, lip in (rings[0], rings[-1]):
         pairs = list(zip(outer, inner))
@@ -204,20 +211,27 @@ def pressed(p, mat, where, sections, start=-20, stop=200, thick=0.008, around=22
             (a, b), (c, d) = pairs[k], pairs[(k + 1) % len(pairs)]
             f = p.bm.faces.new([a, c, d, b])
             f.material_index, f.smooth = slot, True
-        for (a, b), edge in () if whole else ((pairs[-1], lip[0]), (pairs[0], lip[1][::-1])):
-            f = p.bm.faces.new([a, *edge, b])
+        for (a, b), rim in () if whole else ((pairs[-1], lip[0]), (pairs[0], lip[1][::-1])):
+            f = p.bm.faces.new([a, *rim, b])
             f.material_index, f.smooth = slot, True
 
 
-def joint(p, where, r, w, mat="motor", cap="steel"):
+def joint(p, where, r, w, mat="motor", cap="steel", sides=17):
     """A limb's motor lying along y: two rolled drums with a dark waist between, and a deep dish with its bolt at each end."""
     h, q, g = w / 2, r * 0.16, w * 0.07
     side = [(r * 0.50, h - r * 0.20), (r * 0.56, h - q * 0.3), (r * 0.62, h), (r - q, h), (r - q * 0.3, h - q * 0.3), (r, h - q), (r, g * 1.6), (r * 0.97, g * 1.1)]
-    p.lathe(mat, where, [(0, -h + r * 0.20)] + [(a, -b) for a, b in side] + [(a, b) for a, b in reversed(side)] + [(0, h - r * 0.20)], 24)
-    p.lathe("shadow", where, [(r * 0.985, -g * 1.05), (r * 0.90, -g * 0.6), (r * 0.90, g * 0.6), (r * 0.985, g * 1.05)], 24)
+    p.lathe(mat, where, [(0, -h + r * 0.20)] + [(a, -b) for a, b in side] + [(a, b) for a, b in reversed(side)] + [(0, h - r * 0.20)], sides)
+    p.lathe("shadow", where, [(r * 0.985, -g * 1.05), (r * 0.90, -g * 0.6), (r * 0.90, g * 0.6), (r * 0.985, g * 1.05)], sides)
     for s in (-1, 1):
         end = where @ at(0, s * (h - r * 0.20), 0, 0, 0 if s > 0 else 180)
-        p.lathe(cap, end, [(r * 0.34, 0), (r * 0.34, r * 0.10), (r * 0.27, r * 0.16), (r * 0.17, r * 0.16), (r * 0.15, r * 0.05), (0, r * 0.05)], 14)
+        p.lathe(cap, end, [(r * 0.34, 0), (r * 0.34, r * 0.10), (r * 0.27, r * 0.16), (r * 0.17, r * 0.16), (r * 0.15, r * 0.05), (0, r * 0.05)], 11)
+
+
+def stud(p, where, r=0.009, mat="steel"):
+    """One sunk screw facing +z of `where`, made of little: for things that need many."""
+    w = where @ at(0, 0, 0, 0, FACE)
+    p.lathe("shadow", w, [(r * 1.9, -0.001), (r * 1.9, 0.0008), (0, 0.0008)], 11)
+    p.lathe(mat, w, [(r, 0), (r, r * 0.55), (r * 0.5, r * 0.7), (r * 0.42, r * 0.2), (0, r * 0.2)], 9)
 
 
 def studs(p, mat, where, sections, spots, r=0.006):
@@ -230,5 +244,4 @@ def studs(p, mat, where, sections, spots, r=0.006):
         if out.dot(a - c) < 0:
             out = -out
         w = where @ aim((a.x, a.y, z), Vector((a.x, a.y, z)) + out)
-        screw = w @ at(0, -0.5, 0, 0, -FACE)
-        screws(p, screw, [(0, 0)], r, mat)
+        stud(p, w @ at(0, -0.5, 0, 0, -FACE), r, mat)

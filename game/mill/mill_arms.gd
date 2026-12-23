@@ -292,8 +292,9 @@ func _perform(a: Arm, k: int) -> void:
 			if t < 0.14: a.to = Vector3(0.36, -0.10, -0.42); _set_curl(a, 0.6)
 			elif t < 0.40: a.to = Vector3(0.46, -0.02, 0.14); a.to_turn = _palm_on(Vector3(0.8, -0.2, -0.5), Vector3(-0.1, 0.8, 0.5)).get_rotation_quaternion(); _set_curl(a, 0.6 if t < 0.32 else -0.1)
 		"refuse":
+			# An open hand, palm out, waved from side to side: no.
 			if not right: return
-			a.to = Vector3(0.19, -0.255, -0.50); a.quick = 19.0; a.to_turn = (Basis(Vector3.UP, sin(t * 19.0) * 0.42 * smoothstep(0.75, 0.45, t)) * _palm_on(Vector3(0.75, 0.2, 0.6), Vector3(-0.1, 1.0, -0.35))).get_rotation_quaternion(); _set_curl(a, 0.9); a.to_curl[1] = 0.0
+			a.to = Vector3(0.19, -0.255, -0.50); a.quick = 19.0; a.to_turn = (Basis(Vector3.UP, sin(t * 19.0) * 0.42 * smoothstep(0.75, 0.45, t)) * _palm_on(Vector3(0.15, 0.25, 1.0), Vector3(-0.1, 1.0, -0.25))).get_rotation_quaternion(); _set_curl(a, -0.05)
 		"idle":
 			# One hand comes up, runs its fingers through, and the wrist goes once right round.
 			if not right: return
