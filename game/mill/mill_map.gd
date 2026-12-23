@@ -10,8 +10,9 @@ const MACHINES := {
 	"cell": {"name": "Isotope cell", "piece": "Cell", "at": Vector3(-6.9, 8, 1.6), "yaw": 0.0, "gives": 2.0, "ports": [[Vector3(-0.08, 0.36, 0.43), 0.0]], "about": "Warm for a century and good for centuries more. 2 kW, never less, never more."},
 	"balcony": {"name": "Balcony lights", "piece": "Panel", "at": Vector3(-11.7, 8, 0.66), "yaw": 0.0, "draws": 1.0, "ports": PANEL_PORTS, "about": "Lights the balcony and the stair."},
 	"burner": {"name": "Burner", "piece": "Burner", "at": Vector3(-5.0, 0, 17.5), "yaw": -90.0, "gives": 12.0, "ports": [[Vector3(0.80, 0.58, 0.64), 0.0], [Vector3(0.80, 0.38, 0.64), 0.0], [Vector3(0.58, 0.45, 0.64), 0.0]], "about": "Burns hydride. 12 kW from each full canister, 6 from a spent one."},
-	"grinder": {"name": "Grinder", "piece": "Grinder", "at": Vector3(-13.6, 0, 26.0), "yaw": 180.0, "draws": 6.0, "ports": [[Vector3(-1.86, 1.55, 1.31), 0.0], [Vector3(1.80, 1.55, 1.31), 0.0]], "about": "Anything thrown in comes out as metal, copper, chips or resin."},
-	"printer": {"name": "Printer", "piece": "Printer", "at": Vector3(-16.6, 0, 33.4), "yaw": 90.0, "draws": 3.0, "ports": [[Vector3(1.105, 0.55, 0.20), 90.0], [Vector3(1.105, 0.55, -0.10), 90.0]], "about": "Makes parts from what the grinder has given."},
+	"grinder": {"name": "Grinder", "piece": "Shredder", "at": Vector3(-13.6, 0, 25.0), "yaw": 0.0, "draws": 6.0, "ports": [[Vector3(2.12, 0.85, 1.25), 90.0], [Vector3(2.12, 0.85, 1.65), 90.0]], "about": "Rubbish rides the belt in and goes to the silos as metal, copper, chips and resin."},
+	"grinder2": {"name": "Far grinder", "piece": "Shredder", "at": Vector3(-13.6, 0, 78.0), "yaw": 0.0, "draws": 6.0, "ports": [[Vector3(2.12, 0.85, 1.25), 90.0], [Vector3(2.12, 0.85, 1.65), 90.0]], "about": "It feeds the same silos through a line in the wall."},
+	"printer": {"name": "Printer", "piece": "Printer", "at": Vector3(-16.2, 0, 35.6), "yaw": 90.0, "draws": 3.0, "ports": [[Vector3(1.105, 0.55, 0.20), 90.0], [Vector3(1.105, 0.55, -0.10), 90.0]], "about": "Makes parts from what the silos hold."},
 	"hall": {"name": "Hall lights", "piece": "Panel", "stand": true, "at": Vector3(-15.4, 0, 42.4), "yaw": 90.0, "draws": 4.0, "ports": PANEL_PORTS, "part": "PartFuse", "slot": Vector3(-0.17, 1.02, 0.29), "about": "Twelve banks of lamps, all the way down the hall."},
 	"coolant": {"name": "Coolant rack", "piece": "Coolant", "at": Vector3(4.5, 0, 21.4), "yaw": 180.0, "draws": 3.0, "ports": [[Vector3(-2.45, 0.78, 0.13), 0.0], [Vector3(-2.25, 0.78, 0.13), 0.0]], "part": "Wheel", "slot": Vector3(-1.0, 1.0, 0.40), "about": "Shares cold between the mill's two bearings. Both needles belong in the green."},
 	"drive": {"name": "Mill 1 drive", "piece": "Drive", "at": Vector3(8.6, 0, 43.4), "yaw": 180.0, "draws": 12.0, "ports": [[Vector3(0.835, 0.55, 0.12), 90.0], [Vector3(0.835, 0.55, -0.12), 90.0]], "part": "PartRelay", "slot": Vector3(0.41, 1.60, 0.42), "about": "Turns the ring that turns the mill."},
@@ -22,6 +23,9 @@ const MACHINES := {
 	"post4": {"name": "Bus post 4", "piece": "Post", "at": Vector3(4.2, 0, 105.6), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"commons": {"name": "Commons lights", "piece": "Panel", "stand": true, "at": Vector3(4.4, 0, 112.4), "yaw": 180.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Lights the crew's garden."},
 }
+## The reclaim bays: belt, shredder, and a line to the silos.
+const BAYS: Array[String] = ["grinder", "grinder2"]
+const SILOS := Vector3(-14.9, 0, 30.0)
 ## The three leads between the drive and the ring: [place on the machine, yaw].
 const PHASE_OUT: Array = [[Vector3(-0.45, 0.80, 0.394), 0.0], [Vector3(0.0, 0.80, 0.394), 0.0], [Vector3(0.45, 0.80, 0.394), 0.0]]
 const RING_AT := Vector3(6.0, 1.02, 38.20)
@@ -63,7 +67,7 @@ const ITEMS := {
 	"PartRelay": ["Phase relay", 1.5, true, {"chips": 1}, "For a mill drive"],
 	"PartCell": ["Droid cell", 5.0, true, {"chips": 1, "copper": 1}, "Wakes a sleeping droid"],
 }
-## Too heavy to lift: these are cut open where they stand, and this is what is left. A list
+## Too heavy to lift: these are dragged to a belt, or cut open where they stand for what is inside. A list
 ## within the list is a choice, different from one to the next.
 const INTO := {
 	"Crate": ["JunkPanel", ["JunkMotor", "JunkCase", "CableCoil", "JunkBox", "JunkCoil"]],
@@ -96,12 +100,12 @@ const LYING: Array = [
 	["JunkRack", Vector3(-14.2, 8.75, 5.3), 12.0], ["JunkPanel", Vector3(-13.6, 8.5, 4.6), 70.0], ["JunkBeam", Vector3(-13.9, 8.3, 4.2), 8.0], ["JunkChair", Vector3(-14.8, 8.6, 4.5), 150.0], ["JunkCase", Vector3(-13.3, 8.3, 5.1), 30.0],
 	["Canister", Vector3(-16.6, 8.4, 2.4), 0.0], ["JunkBox", Vector3(-3.2, 8.3, 2.0), 20.0], ["JunkFan", Vector3(3.0, 8.5, 2.2), 40.0], ["CableCoil", Vector3(-10.3, 8.1, 1.7), 0.0],
 	# The floor by the burner and the grinder.
-	["Canister", Vector3(-7.6, 0.4, 20.2), 0.0], ["CableCoil", Vector3(-7.4, 0.15, 15.6), 0.0], ["CableCoil", Vector3(-11.0, 0.15, 30.6), 0.0], ["JunkCoil", Vector3(-9.2, 0.4, 22.6), 60.0], ["JunkMotor", Vector3(-10.0, 0.4, 24.2), 25.0], ["JunkDrum", Vector3(-17.2, 0.6, 20.6), 0.0], ["JunkDrum", Vector3(-16.6, 0.6, 21.4), 40.0],
+	["Canister", Vector3(-7.6, 0.4, 20.2), 0.0], ["CableCoil", Vector3(-7.4, 0.15, 15.6), 0.0], ["CableCoil", Vector3(-11.0, 0.15, 30.6), 0.0], ["JunkCoil", Vector3(-9.2, 0.4, 22.6), 60.0], ["JunkMotor", Vector3(-10.0, 0.4, 24.2), 25.0], ["JunkDrum", Vector3(-17.0, 0.6, 12.4), 0.0], ["JunkDrum", Vector3(-16.7, 0.6, 13.4), 40.0], ["Crate", Vector3(-10.6, 0.02, 15.6), 12.0],
 	["JunkPipe", Vector3(-10.6, 0.4, 14.2), 100.0], ["JunkCase", Vector3(-8.8, 0.4, 12.6), 15.0], ["JunkBox", Vector3(-2.2, 0.4, 13.4), 200.0], ["JunkPanel", Vector3(1.2, 0.5, 15.4), 20.0], ["JunkFan", Vector3(6.2, 0.5, 13.8), 70.0], ["JunkChair", Vector3(9.4, 0.5, 17.2), 220.0],
 	["JunkBeam", Vector3(-9.6, 0.3, 34.0), 80.0], ["JunkRack", Vector3(-13.6, 0.8, 38.4), 190.0], ["JunkCoil", Vector3(-12.4, 0.4, 45.0), 10.0], ["Canister", Vector3(-9.0, 0.4, 47.6), 0.0], ["CableCoil", Vector3(-3.6, 0.15, 41.4), 0.0], ["CableCoil", Vector3(2.4, 0.15, 42.0), 0.0],
 	["JunkBox", Vector3(11.6, 0.4, 40.6), 130.0], ["JunkMotor", Vector3(12.4, 0.4, 38.2), 60.0], ["JunkPipe", Vector3(13.6, 0.4, 30.0), 10.0], ["JunkCase", Vector3(14.2, 0.4, 25.8), 50.0],
 	["JunkFan", Vector3(-12.8, 0.5, 58.0), 20.0], ["JunkDrum", Vector3(-9.4, 0.6, 71.0), 0.0], ["CableCoil", Vector3(-10.4, 0.15, 85.6), 0.0], ["JunkRack", Vector3(9.6, 0.8, 91.0), 100.0], ["JunkCoil", Vector3(-4.0, 0.4, 90.4), 30.0], ["Canister", Vector3(8.0, 0.4, 88.6), 0.0],
-	["Crate", Vector3(15.5, 0.02, 15), 8.0], ["Crate", Vector3(16.6, 0.02, 16.7), 80.0], ["Crate", Vector3(15.4, 1.02, 15.1), 20.0], ["Crate", Vector3(-16.5, 0.02, 49), 4.0], ["Crate", Vector3(-16.3, 0.02, 50.6), -8.0], ["Crate", Vector3(14.6, 0.02, 58), 30.0], ["Bin", Vector3(-16.6, 0.02, 28.9), 8.0], ["Lockers", Vector3(12.8, 8.02, 1.3), 0.0],
+	["Crate", Vector3(15.5, 0.02, 15), 8.0], ["Crate", Vector3(16.6, 0.02, 16.7), 80.0], ["Crate", Vector3(15.4, 1.02, 15.1), 20.0], ["Crate", Vector3(-16.5, 0.02, 49), 4.0], ["Crate", Vector3(-16.3, 0.02, 50.6), -8.0], ["Crate", Vector3(14.6, 0.02, 58), 30.0], ["Bin", Vector3(-16.8, 0.02, 45.2), 8.0], ["Lockers", Vector3(12.8, 8.02, 1.3), 0.0],
 	["Couch", Vector3(-8.6, 0.02, 124), 0.0], ["Couch", Vector3(-8.6, 0.02, 142), 4.0], ["Couch", Vector3(6.6, 0.02, 126), 172.0], ["Couch", Vector3(6.4, 0.02, 144), 200.0], ["Couch", Vector3(-5.0, 0.02, 125.2), 176.0],
 	["Table", Vector3(-6.8, 0.02, 124.4), 20.0], ["Table", Vector3(-6.9, 0.02, 142.2), 90.0], ["Table", Vector3(4.9, 0.02, 125.4), 0.0],
 	["CableCoil", Vector3(2.6, 0.15, 103.6), 0.0], ["JunkCase", Vector3(-3.8, 0.4, 101.0), 0.0],

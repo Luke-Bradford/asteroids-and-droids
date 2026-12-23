@@ -4,7 +4,7 @@ extends Node3D
 
 const LOCK := 97.4
 const CREW := 108.0
-const SCREENS := {"balcony": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.656), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.398), 0.0, 0.036], "printer": [Vector3(0.83, 1.325, 0.436), -20.1, 0.036], "cell": [Vector3(0.10, 0.44, 0.4365), 0.0, 0.020]}
+const SCREENS := {"balcony": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.256), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.656), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.398), 0.0, 0.036], "printer": [Vector3(0.83, 1.325, 0.436), -20.1, 0.036], "cell": [Vector3(0.10, 0.44, 0.4365), 0.0, 0.020], "grinder": [Vector3(2.135, 1.55, 1.45), 0.0, 0.036, 90.0], "grinder2": [Vector3(2.135, 1.55, 1.45), 0.0, 0.036, 90.0]}
 const PANELS: Array[String] = ["balcony", "hall", "blast", "commons"]
 
 var hall := MillHall.new()
@@ -20,9 +20,10 @@ var parts := {}
 var cars := {}
 ## Sounds asked for by what moved: [name, place, volume, pitch, reach].
 var heard: Array[Array] = []
-var chewing := 0.0
+var bays: Array[MillReclaim] = []
+var fills: Array[Node3D] = []
 var spray := GPUParticles3D.new()
-var sparks: GPUParticles3D
+var sparks: Array[GPUParticles3D] = []
 var head: Node3D
 var printed_ghost: MeshInstance3D
 var shoot: Node3D
@@ -58,8 +59,6 @@ func build() -> void:
 	for s: float in [-1.0, 1.0]:
 		var b := AnimatableBody3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(8, 15, 0.6); c.shape = x; b.add_child(c); b.sync_to_physics = false; b.collision_mask = 0; b.position = Vector3(-s * 4.0, 7.5, 96.8); add_child(b); _leaf_solids.append(b)
 	_crew_solid = MillSolid.box(self, Vector3(3.0, 3.2, 0.2), Vector3(0, 1.6, LOCK + 10.05))
-	for b: Node in hall.find_children("*", "StaticBody3D", true, false):
-		if (b.get_parent() as MeshInstance3D).mesh == hall.pieces.Grinder: b.set_meta("machine", "grinder"); bodies.grinder = b
 	_seam.shader = load("res://kit/seam.gdshader"); var ring := hall.stators[0]
 	for k in ring.mesh.get_surface_count():
 		if ring.mesh.surface_get_material(k).resource_name == "seam": ring.set_surface_override_material(k, _seam)
@@ -75,17 +74,16 @@ func light_up() -> void:
 
 func _machine(id: String) -> void:
 	var m: Dictionary = MillMap.MACHINES[id]; hall.group = "m_" + id; var body: MeshInstance3D
-	if id == "grinder":
-		for n: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if n.mesh == hall.pieces.Grinder: body = n
+	if id in MillMap.BAYS: var bay := MillReclaim.new(); add_child(bay); body = bay.build(hall, id); bays.append(bay)
 	else: body = hall.put(m.piece, m.at, m.yaw)
 	if m.has("stand"): MillSolid.like(hall.put("Stand", m.at, m.yaw)); hall._small(MillMap.place(id, Vector3(0, 1.8, 0.7)), Color(0.8, 0.92, 1.0), 1.2, 3.0)
 	hall.group = ""
-	if id != "grinder": bodies[id] = MillSolid.like(body); bodies[id].set_meta("machine", id)
+	bodies[id] = MillSolid.like(body); bodies[id].set_meta("machine", id)
 	if id in PANELS: var l := hall.put("Lever", MillMap.place(id, Vector3(0.18, 1.02, 0.25)), m.yaw, true); levers[id] = l
 	for k in MillMap.ports(id): _port(id, k)
 	if SCREENS.has(id):
 		var s: Array = SCREENS[id]; var l := Label3D.new(); l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 64; l.pixel_size = s[2] / 64.0; l.outline_size = 0; l.shaded = false; l.modulate = Color(0.75, 0.95, 1.0) * 1.6; l.double_sided = false; l.line_spacing = 6; hall.add_child(l)
-		l.transform = Transform3D(MillMap.basis_of(id) * Basis(Vector3.RIGHT, deg_to_rad(s[1])), MillMap.place(id, s[0])); screens[id] = l
+		l.transform = Transform3D(MillMap.basis_of(id) * Basis(Vector3.UP, deg_to_rad(s[3] if s.size() > 3 else 0.0)) * Basis(Vector3.RIGHT, deg_to_rad(s[1])), MillMap.place(id, s[0])); screens[id] = l
 	# Screens are dark glass with writing on them, not lamps.
 	for k in body.mesh.get_surface_count():
 		if body.mesh.surface_get_material(k).resource_name == "screen":
@@ -145,11 +143,17 @@ static func burst(col: Color, energy: float, amount: int, life: float, speed: fl
 
 
 func _emitters() -> void:
-	sparks = burst(Color(1.0, 0.62, 0.22), 6.0, 90, 0.7, 5.0, 9.0, 0.007); sparks.position = MillHall.GRINDER + Vector3(0, 2.1, 0); add_child(sparks)
+	for b in bays: var p := burst(Color(1.0, 0.62, 0.22), 6.0, 70, 0.5, 3.0, 9.0, 0.007); p.position = b.position + Vector3(0, 1.3, 0.1); add_child(p); sparks.append(p)
+	for k in 4: fills.append(hall.put("SiloFill", MillMap.SILOS + Vector3(0.52, 0.9, -1.65 + k * 1.1), 0, true))
 	var m := ParticleProcessMaterial.new(); m.direction = Vector3(-0.35, 0.8, -0.5); m.spread = 11; m.initial_velocity_min = 2.0; m.initial_velocity_max = 3.6; m.gravity = Vector3(0, -1.2, 0); m.damping_min = 0.8; m.damping_max = 1.6; m.scale_min = 0.5; m.scale_max = 1.2; var grow := Curve.new(); grow.add_point(Vector2(0, 0.10)); grow.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = grow; m.scale_curve = ct
 	var fade := Gradient.new(); fade.colors = PackedColorArray([Color(1, 1, 1, 0.42), Color(1, 1, 1, 0.14), Color(1, 1, 1, 0)]); fade.offsets = PackedFloat32Array([0, 0.4, 1]); var ft := GradientTexture1D.new(); ft.gradient = fade; m.color_ramp = ft
 	spray.process_material = m; spray.amount = 70; spray.lifetime = 1.6; spray.emitting = false; spray.position = MillMap.place("coolant", Vector3(1.16, 1.71, 0.07)); spray.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var q := QuadMesh.new(); q.size = Vector2(0.8, 0.8); var mat := StandardMaterial3D.new(); mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.vertex_color_use_as_albedo = true; mat.albedo_texture = _puff(); mat.roughness = 1.0; mat.proximity_fade_enabled = true; mat.proximity_fade_distance = 0.4; q.material = mat; spray.draw_pass_1 = q; add_child(spray)
+
+
+## A thread of smoke where a cable has run too hot.
+func smoulder(at: Vector3) -> void:
+	var p := burst(Color(0.5, 0.5, 0.52), 0.35, 14, 1.8, 0.7, -0.5, 0.02); p.one_shot = true; p.explosiveness = 0.2; p.position = at; add_child(p); p.emitting = true; p.finished.connect(p.queue_free)
 
 
 static func _puff() -> Texture2D:
@@ -172,21 +176,25 @@ func follow(sim: MillSim, ear: Vector3, dt: float) -> void:
 	_switch(hall, "balcony", sim.working("balcony")); var lit := sim.working("hall"); _bank = minf(_bank + dt / 0.42, 13.0) if lit else 0.0
 	for k in MillHall.BAYS:
 		if _switch(hall, "bank%d" % k, (lit and _bank > k + 1.0) or (k == 0 and sim.working("balcony"))) and lit: _sound("bank", Vector3(9.0 if k % 2 else -9.0, 24.0, (k + 0.5) * 8.0), 1.0, 1.0 - k * 0.012, 30.0)
-	_switch(hall, "grinder", sim.live("grinder")); _switch(hall, "mill0", sim.live("drive") and sim.lacks("drive") == "")
+	_switch(hall, "mill0", sim.live("drive") and sim.lacks("drive") == "")
 	for k: int in [1, 2]: _switch(hall, "mill%d" % k, sim.bus())
 	if _switch(hall, "lock", sim.bus()) and sim.bus() and sim.open > 0.0: _sound("bank", Vector3(0, 8, LOCK + 5), 0.8, 1.2, 20.0)
 	if _switch(crew, "commons", sim.working("commons")) and sim.working("commons"): _sound("bank", Vector3(0, 9, CREW + 14), 1.0, 1.3, 30.0)
 	if ear.y > 6.0 and ear.x > 8.0 and ear.z > 12.0 and lit and not sim.flags.has("cabin"): sim.flags.cabin = true; sim.events.append({"what": "cabin"}); _sound("click", Vector3(16.6, 10, 38), 1.0, 0.8, 24.0)
 	_switch(hall, "cabin", _bank >= 13.0 and not sim.flags.has("cabin"))
+	# Short of power they burn low, and a supply near its limit makes them flutter.
+	for id: String in ["balcony", "hall", "commons"]:
+		var full := (1.0 - sim.sag(id)) * (1.0 - sim.strain(id) * (0.05 + 0.10 * absf(sin(_clock * 17.0) * sin(_clock * 6.3)))); var to := snappedf(clampf(full, 0.25, 1.0), 0.02)
+		if id == "hall": for k in MillHall.BAYS: hall.dim("bank%d" % k, to)
+		else: (hall if id == "balcony" else crew).dim(id, to)
 	for id: String in levers: (levers[id] as Node3D).rotation.x = lerpf((levers[id] as Node3D).rotation.x, -0.75 if sim.on[id] else 0.75, minf(1.0, dt * 14.0))
 	for id: String in parts: (parts[id] as Node3D).visible = sim.lacks(id) == "" and id != "coolant"
 	for k in 3: wheels[k].visible = k > 0 or sim.lacks("coolant") == ""; wheels[k].rotation.z = lerp_angle(wheels[k].rotation.z, -sim.valves[k] * PI / 4.0 + PI / 2.0, minf(1.0, dt * 7.0))
-	for k in 2: needles[k].rotation.z = -deg_to_rad(-120.0 + 24.0 * (sim.needles[k] + (sin(_clock * 21.0 + k) * 0.05 if sim.needles[k] > 0.2 else 0.0)))
+	for k in 2: needles[k].rotation.z = -deg_to_rad(-120.0 + 24.0 * (sim.needles[k] + (sin(_clock * 21.0 + k) * (0.05 + 0.5 * sim.stuck("coolant")) if sim.needles[k] > 0.2 else 0.0)))
 	spray.emitting = sim.leaking() > 0.0; spray.amount_ratio = maxf(0.05, sim.leaking())
-	# The grinder's rollers turn against each other, and labour when they have something.
-	chewing = maxf(0.0, chewing - dt); sparks.emitting = chewing > 0.0
-	if sim.working("grinder"):
-		for k in 2: hall.rollers[k].rotation.x += dt * (1.5 if k else -1.5) * (0.55 if chewing > 0.0 else 1.0)
+	for k in bays.size(): sparks[k].emitting = bays[k].eating >= 0 and sim.working(bays[k].id)
+	# The store is a place: each silo shows how full it is.
+	for k in fills.size(): var full := 1.0 - exp(-float(sim.store[MillMap.MATERIALS[k]]) / 14.0); fills[k].scale.y = lerpf(fills[k].scale.y, maxf(0.02, full * 1.4), minf(1.0, dt * 1.5))
 	hall.drums[0].rotation.x += sim.spin * dt * 0.85; var trying: Variant = sim.on.drive and sim.live("drive"); var way := sim.phase()
 	_ragged = move_toward(_ragged, 1.0 if trying and way < 0 else 0.0, dt * 2.0); _seam_turn += dt * (sim.spin * 1.6 + (0.25 if trying and way > 0 else 0.0) - (0.8 if trying and way < 0 else 0.0))
 	_seam.set_shader_parameter("glow", (1.0 if trying else (0.12 if sim.live("drive") else 0.0)) * 3.0); _seam.set_shader_parameter("turn", _seam_turn); _seam.set_shader_parameter("ragged", _ragged)
@@ -196,7 +204,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float) -> void:
 	if near and _crew_open == 0.0: _sound("door", Vector3(0, 1.5, LOCK + 10), 0.8, 1.2, 12.0)
 	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * 1.1); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
 	(_crew_solid.get_child(0) as CollisionShape3D).disabled = _crew_open > 0.55
-	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 if busy else 0.0; head.position = head.position.lerp(MillMap.place("printer", Vector3(-0.3 + sin(t) * 0.42, 1.84, 0)), minf(1.0, dt * 9.0))
+	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.position = head.position.lerp(MillMap.place("printer", Vector3(-0.3 + sin(t) * 0.42, 1.84, 0)), minf(1.0, dt * 9.0))
 	_print_ghost(sim)
 	if _slow <= 0.0: _slow = 0.2; _write(sim)
 	# Mirrors are taken again once the lights have settled, one a frame.
@@ -229,6 +237,7 @@ func _write(sim: MillSim) -> void:
 					bad = not sim.faults().is_empty(); text = "MILL 1\n" + row.call("DRUM", sim.clear("car1")) + row.call("RELAY", sim.lacks("drive") == "") + row.call("PHASES", sim.phase() != 0) + row.call("COOLANT", sim.cool())
 					if sim.on.drive: text = "MILL 1\n\n%3.0f%%\n%s" % [absf(sim.spin) * 100.0, "REVERSED" if sim.phase() < 0 else "RUNNING"]; bad = sim.phase() < 0
 				"printer": text = "MAKING\n%s\n%2.0f s" % [(MillMap.ITEMS[sim.printing][0] as String).to_upper(), ceilf(sim.print_left)] if sim.printing != "" else ("TAKE IT" if sim.in_place("tray_out") >= 0 else "READY") + "\n\nMETAL  %3d\nCOPPER %3d\nCHIPS  %3d\nRESIN  %3d" % [sim.store.metal, sim.store.copper, sim.store.chips, sim.store.resin]
+				"grinder", "grinder2": var bay := bays[MillMap.BAYS.find(id)]; text = "%s\n\nON BELT %2d" % [("GRINDING" if bay.eating >= 0 else "READY") if sim.on[id] else "OFF", bay.waiting.size()]
 				_:
 					text = (MillMap.MACHINES[id].name as String).to_upper() + "\n"; bad = sim.lacks(id) != "" or (id == "blast" and not sim.clear("car2"))
 					text += "NO FUSE" if sim.lacks(id) != "" else ("TRACK BLOCKED" if bad else (("OPEN" if sim.open >= 1.0 else ("OPENING" if sim.on.blast else "SHUT")) if id == "blast" else ("ON" if sim.on[id] else "OFF")))

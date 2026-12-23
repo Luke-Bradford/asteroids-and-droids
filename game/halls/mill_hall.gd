@@ -8,17 +8,15 @@ const BAYS := 12
 const LEVEL := 8.0
 const MILLS: Array[float] = [30.0, 54.0, 78.0]
 const MILL_X := 3.0
-const GRINDER := Vector3(-13.6, 0, 26.0)
 var banks: Array[Array] = []
 var drums: Array[Node3D] = []
 var leaves: Array[Node3D] = []
 var names: Array[Node3D] = []
-var rollers: Array[Node3D] = []
 var stators: Array[MeshInstance3D] = []
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _shell(); _walks(); _machines(); _lights()
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/reclaim/reclaim.glb"); _shell(); _walks(); _machines(); _lights()
 
 
 func _shell() -> void:
@@ -59,12 +57,12 @@ func _machines() -> void:
 	for k in BAYS: put("Belt", Vector3(MILL_X - 10.4, 14.0, (k + 0.5) * BAY))
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
 	group = "cabin"; put("Cabin", Vector3(18.4, LEVEL, 38), -90)
-	group = "grinder"; put("Grinder", GRINDER, 180); put("Ramp", Vector3(-13.9, 0, 24.45))
-	for k in 2: rollers.append(put("Roller", GRINDER + Vector3(0, 1.95, (k - 0.5) * 0.84), 0, true)); rollers[-1].rotation.x = k * 0.5
-	put("Flood", Vector3(-10.4, 0.0, 22.6), 215); put("Flood", Vector3(-16.9, 0.0, 22.6), 150)
-	if powered: _small(Vector3(-10.9, 1.4, 23.0), Color(1.0, 0.88, 0.72), 4.0, 8.0); _small(Vector3(-16.2, 1.6, 23.0), Color(1.0, 0.88, 0.72), 2.5, 7.0); _small(GRINDER + Vector3(0, 3.6, 0.2), Color(1.0, 0.88, 0.72), 3.0, 5.0)
-	group = ""; put("Tray", GRINDER + Vector3(0, 0, 2.2))
-	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(19.6, 0, 20), -90], [Vector3(-19.6, 0, 36), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
+	# Work light over each reclaim bay: one on the belt, one on the controls, one in the works.
+	for id: String in MillMap.BAYS:
+		var at: Vector3 = MillMap.MACHINES[id].at; group = "m_" + id; put("Flood", at + Vector3(2.0, 3.6, -2.0), 180)
+		if powered: _small(at + Vector3(1.2, 3.4, -4.6), Color(1.0, 0.88, 0.72), 5.0, 8.0); _small(at + Vector3(3.2, 2.6, 1.4), Color(1.0, 0.88, 0.72), 3.0, 6.0); _small(at + Vector3(0, 2.2, 0.2), Color(1.0, 0.62, 0.30), 2.5, 3.0)
+	group = ""; _painted("RECLAIM", Vector3(-18.9, 6.4, 24.0), 90, 1.1); _painted("RECLAIM", Vector3(-18.9, 6.4, 77.0), 90, 1.1)
+	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(19.6, 0, 20), -90], [Vector3(-19.6, 0, 40.4), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.
 	for z in MILLS:
 		put("Heap0", Vector3(MILL_X - 9.6, 0, z + 2.6), z); put("Spill", Vector3(MILL_X - 11.5, 0, z - 2.4), z * 2); put("Spill", Vector3(MILL_X + 1.5, 0, z - 6.8), z); put("Heap1", Vector3(MILL_X + 6.4, 0, z - 6.4), z * 3)
@@ -98,7 +96,7 @@ func _lights() -> void:
 		for s: float in [-1.0, 1.0]:
 			_small(Vector3(s * 18.0, LEVEL - 0.6, z), Color(1.0, 0.74, 0.48), 3.0, 9.0)
 	group = ""
-	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 36), Vector3(19.0, 2.6, 68), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 3.0, 7.0)
+	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(19.0, 2.6, 68), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 3.0, 7.0)
 	group = "cabin"
 	if powered: _small(Vector3(16.6, LEVEL + 2.2, 38), Color(1.0, 0.70, 0.42), 5.0, 9.0)
 	# Work lights clamped to the rails, one to each end of each mill, thrown across the machine.

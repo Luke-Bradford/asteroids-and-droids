@@ -5,6 +5,7 @@ shader_type spatial;
 uniform float live = 0.0;     // 0 dead, 1 has a supply
 uniform float run = 0.0;      // how far the pulses have travelled, metres
 uniform float amount = 0.0;   // 0 to 1, how much it carries
+uniform float heat = 0.0;     // 0 to 1, how near it is to giving up
 uniform vec3 hue : source_color = vec3(0.25, 0.85, 1.0);
 varying float up;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
@@ -19,5 +20,7 @@ void fragment() {
 	ALBEDO = mix(mix(rubber, vec3(0.13, 0.115, 0.10), dust), vec3(0.09, 0.10, 0.11), line_ * (1.0 - dust * 0.6));
 	ROUGHNESS = mix(mix(0.50, 0.72, worn), 0.22, line_); SPECULAR = 0.42;
 	float pulse = pow(0.5 + 0.5 * cos((UV.y - run) * 6.2831853 / 0.9), 3.0);
-	EMISSION = hue * line_ * live * (0.22 + amount * (0.5 + pulse * 3.2)) * (1.0 - dust * 0.5);
+	// Too much through it: the jacket itself begins to glow, unevenly.
+	float glow = heat * heat * (0.35 + 0.65 * grain(vec2(UV.x * 2.0, UV.y * 6.0)));
+	EMISSION = vec3(1.0, 0.10, 0.02) * glow * 1.6 + hue * line_ * live * (0.22 + amount * (0.5 + pulse * 3.2)) * (1.0 - dust * 0.5);
 }

@@ -19,7 +19,7 @@ func join(s: MillSim, a: String, b: String) -> int:
 	var c := s.new_cable("power", MillMap.CABLE); ok(s.plug(c, 0, a, s.free_port(a)) == "", "plug into " + a); ok(s.plug(c, 1, b, s.free_port(b)) == "", "plug into " + b); return c
 
 func _initialize() -> void:
-	_first_light(); _burner(); _trips(); _flow(); _ports(); _grind_and_print(); _coolant(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _apart(); _enough()
+	_first_light(); _burner(); _trips(); _flow(); _ports(); _grind_and_print(); _reclaim(); _coolant(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _apart(); _enough()
 	_opening(); _sags(); _sheds(); _wheel(); _hot_lines(); _sticks(); _troubles(); _power_saves(); _idle()
 	print("MILL RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
 
@@ -62,6 +62,13 @@ func _grind_and_print() -> void:
 	s.grind(item(s, "JunkCase")); ok(s.make("PartFuse") != "", "the printer needs power"); join(s, "grinder", "printer"); run(s, 0.2); ok(s.make("PartFuse") == "", "now it prints"); ok(s.store.copper == 1 and s.store.resin == 2, "paid for"); ok(s.make("PartFuse") != "", "one at a time"); run(s, 6)
 	ok(s.items.values().any(func(i: Dictionary) -> bool: return i.kind == "PartFuse" and i.where == "tray_out"), "a fuse in the chamber"); ok(s.wanted()[0] == "PartFuse", "what is wanted comes first")
 	ok(s.fit("grinder", j) != "", "scrap is not a part"); var f := item(s, "PartRelay"); ok(s.fit("hall", f) != "", "the wrong part is refused")
+
+## Two bays, one store. What is too heavy to lift can be dragged, and only that.
+func _reclaim() -> void:
+	var s := MillSim.new_game(); s.fit("burner", item(s, "Canister")); s.fit("burner", item(s, "Canister")); s.lever("burner"); join(s, "burner", "grinder2"); var crate := item(s, "Crate"); var pipe := item(s, "JunkPipe")
+	ok(s.lever("grinder2") == "" and s.working("grinder2") and not s.working("grinder"), "the far bay runs by itself"); ok(not s.grind(pipe), "the near one is still"); ok(s.grind(pipe, "grinder2") and s.store.metal == 2, "the far one feeds the same store")
+	ok(s.take(crate) != "" and s.haul(crate) == "", "a crate is dragged, not lifted"); ok(s.haul(item(s, "JunkMotor")) != "", "a motor is lifted, not dragged"); ok(s.grind(crate, "grinder2") and s.store.metal == 6, "and goes in whole"); ok(s.haul(crate) != "", "once gone it is gone")
+	ok(not s.grind(item(s, "JunkFan"), "printer") and not s.grind(item(s, "JunkFan"), "nowhere"), "only a grinder grinds")
 
 func _coolant() -> void:
 	var s := MillSim.new_game(); ok(s.turn(0) != "", "no wheel on the first valve"); ok(s.fit("coolant", item(s, "Wheel")) == "", "fit one"); ok(not s.cool(), "no flow without power"); s.fit("burner", item(s, "Canister")); s.lever("burner"); join(s, "burner", "coolant"); s.lever("coolant"); run(s, 6)

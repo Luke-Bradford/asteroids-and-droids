@@ -163,9 +163,18 @@ func apart(n: int, dt: float) -> bool:
 	_say("apart", {"item": n, "got": got, "made": made}); return true
 
 
-## Into the rollers. False if they are still.
-func grind(n: int) -> bool:
-	if items[n].where == "gone" or not working("grinder"): return false
+## Too heavy to lift, light enough to drag. Why not, or "".
+func haul(n: int) -> String:
+	if items[n].where != "world": return "It is not lying loose."
+	return "" if heavy(n) else "That can be carried."
+
+
+func heavy(n: int) -> bool: return MillMap.ITEMS[items[n].kind][1] > MillMap.LIFTS
+
+
+## Into the rotors of one of the reclaim bays. False if they are still.
+func grind(n: int, bay := "grinder") -> bool:
+	if items[n].where == "gone" or bay not in MillMap.BAYS or not working(bay): return false
 	items[n].where = "gone"; var got: Dictionary = MillMap.ITEMS[items[n].kind][3]
 	for m: String in got: store[m] += got[m]
 	flags.ground = true; _say("ground", {"item": n, "got": got}); return true
@@ -437,12 +446,12 @@ func aim() -> Array[String]:
 		return ["Light the burner", "It has fuel. Throw its switch."]
 	if not flags.has("ground"):
 		if not live("grinder"): return ["Power the grinder", "Run a cable to it from the burner. Coils of cable are lying about."]
-		return ["Feed the grinder", "Start it, then carry rubbish up the ramp and drop it in."]
+		return ["Feed the grinder", "Start it, then put rubbish on its belt. What is too heavy to lift can be dragged on. It waits its turn."]
 	if not flags.has("hall"):
 		if lacks("hall") != "":
-			if owned("PartFuse") > 0: return ["Fit the hall fuse", "The hall lights panel is past the printer, on the left."]
+			if owned("PartFuse") > 0: return ["Fit the hall fuse", "The hall lights panel is past the printer, by the wall."]
 			if not live("printer"): return ["Power the printer", "The hall lights need a fuse and it can make one. Cable it to the grinder, which passes power on."]
-			return ["Make a fuse", "The hall lights have lost theirs. Two copper and one resin, at the printer beyond the grinder."]
+			return ["Make a fuse", "The hall lights have lost theirs. Two copper and one resin, at the printer beyond the silos."]
 		return ["Light the hall", "Cable the hall lights panel and throw its switch."]
 	if not flags.has("mill"):
 		if tripped: return ["Reset the burner", "It gives 12 kW from each canister. Fit a second, or turn something off."]

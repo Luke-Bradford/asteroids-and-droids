@@ -121,6 +121,16 @@ func light(name: String, on: bool) -> bool:
 	return true
 
 
+## How brightly one switch's lamps burn, 0 to 1. Short of power they dim and go orange.
+func dim(name: String, to: float) -> void:
+	var g := _of(name)
+	if is_equal_approx(g.get("bright", 1.0), to): return
+	g.bright = to
+	for l: Light3D in g.lights:
+		if not l.has_meta("full"): l.set_meta("full", [l.light_energy, l.light_color])
+		var full: Array = l.get_meta("full"); l.light_energy = full[0] * to * to; l.light_color = (full[1] as Color).lerp(Color(1.0, 0.45, 0.16), (1.0 - to) * 0.9)
+
+
 func all_dark() -> void: for name: String in groups: light(name, false)
 
 

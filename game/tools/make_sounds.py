@@ -221,6 +221,14 @@ def main():
     save("static", loop([static[i] * (0.5 + 0.5 * (random.random() > 0.02)) for i in range(n)], sec(0.2)), 0.35)
     ship_sounds(sec)
     laser_sounds(sec)
+    # Something heavy dragged by one end over deck plate: it catches, shudders and slides again.
+    n = sec(2.2)
+    rasp, deep, grab, out = noise(n, 0.28), noise(n, 0.04), 0.6, []
+    for i in range(n):
+        if random.random() < 0.0009:
+            grab = random.uniform(0.35, 1.0)
+        out.append((rasp[i] * 1.6 + deep[i] * 3.0) * (0.45 + grab * (0.55 + 0.45 * tone(23 + 9 * grab, i / RATE))) + 0.10 * grab * tone(310, i / RATE) * (0.5 + 0.5 * tone(41, i / RATE)))
+    save("scrape", loop(out, sec(0.3)), 0.6)
     print(f"{len(list(OUT.glob('*.wav')))} sounds")
 
 

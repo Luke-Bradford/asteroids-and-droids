@@ -32,14 +32,11 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 		box(on, Vector3(1.75, 0.25, 90), Vector3(s * 17.65, 7.875, 50.8)); box(on, Vector3(0.08, 1.15, 88.2), Vector3(s * 16.86, 8.55, 49.9))
 	for z: float in [43.0, 67.0]: box(on, Vector3(34, 0.2, 1.7), Vector3(0, 13.9, z + 0.8))
 	box(on, Vector3(4.0, 6.2, 6.6), Vector3(16.75, 8.9, 38))
-	# The mills, the grinder and its ramp.
+	# The mills.
 	for z in MillHall.MILLS:
 		var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X, 7.4, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = 5.7; s.height = 11.4; (c.get_child(0) as CollisionShape3D).shape = s
-	var g := MillHall.GRINDER; box(on, Vector3(3.3, 0.5, 1.6), g + Vector3(0, 1.62, 0)); box(on, Vector3(3.0, 0.3, 1.95), Vector3(-13.9, 1.25, 23.5)); var run := Vector2(4.1, 1.4)
-	box(on, Vector3(3.0, 0.3, run.length() + 0.1), Vector3(-13.9, 0.7 - 0.14, 20.5 + 0.03), Vector3(-atan2(run.y, run.x), 0, 0))
-	for x: float in [-15.46, -12.34]: box(on, Vector3(0.07, 1.1, 1.95), Vector3(x, 1.9, 23.5)); box(on, Vector3(0.07, 1.1, run.length()), Vector3(x, 1.15, 20.5), Vector3(-atan2(run.y, run.x), 0, 0))
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["MillBase", "Stator", "Grinder", "Tray", "Heap0", "Heap1", "Spill", "Drift"]:
+		for name: String in ["MillBase", "Stator", "Silos", "FeedPipe", "WallPipe", "Heap0", "Heap1", "Spill", "Drift"]:
 			if m.mesh == hall.pieces[name]: like(m)
 	# The crew's side.
 	var z := crew.position.z

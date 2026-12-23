@@ -174,7 +174,7 @@ func _draw() -> void:
 
 
 ## Show what it carries: kW from the first end to the second, and how hard the source works.
-func show_flow(live: bool, kw: float, strain_on: float, dt: float) -> void:
+func show_flow(live: bool, kw: float, strain_on: float, dt: float, heat := 0.0) -> void:
 	_live = move_toward(_live, 1.0 if live else 0.0, dt * 4.0); var much := clampf(absf(kw) / 12.0, 0.0, 1.0); _amount = lerpf(_amount, sqrt(much), minf(1.0, dt * 4.0)); _run += signf(kw) * (0.5 + 3.0 * much) * dt if absf(kw) > 0.01 else 0.0; _run = fposmod(_run, 0.9 * 64.0)
 	var hue := HUES[0].lerp(HUES[1], smoothstep(0.72, 0.92, strain_on)).lerp(HUES[2], smoothstep(0.98, 1.05, strain_on)) if tint.a == 0.0 or tint == Color(0, 0, 0) else tint
-	skin.set_shader_parameter("live", _live); skin.set_shader_parameter("amount", _amount); skin.set_shader_parameter("run", _run); skin.set_shader_parameter("hue", hue)
+	skin.set_shader_parameter("live", _live); skin.set_shader_parameter("amount", _amount); skin.set_shader_parameter("run", _run); skin.set_shader_parameter("hue", hue); skin.set_shader_parameter("heat", heat)
