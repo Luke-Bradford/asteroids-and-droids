@@ -343,7 +343,7 @@ func _see_what() -> Dictionary:
 			var s: float = 0.45 if hit.get("collider") == t and wall < REACH else off.call(t.position, minf(t.size, 0.3) * 0.7 + 0.06) + 0.1
 			if s < score: score = s; best = {"what": "item", "item": id, "where": t.position}
 		for k in 3:
-			var s: float = off.call(MillMap.place("coolant", Vector3(-1.0 + k, 1.0, 0.4)), 0.21)
+			var s: float = off.call(MillMap.place("coolant", Vector3(-1.0 + k, 1.0, 0.4)), 0.27)
 			if s < score: score = s; best = {"what": "valve", "valve": k, "machine": "coolant", "where": MillMap.place("coolant", Vector3(-1.0 + k, 1.0, 0.4))}
 	if best.is_empty() and not hit.is_empty() and wall < REACH + 0.2:
 		var on: Node = hit.collider

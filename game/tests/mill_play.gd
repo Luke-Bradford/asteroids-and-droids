@@ -85,14 +85,14 @@ func _initialize() -> void:
 
 ## Light, the stair, the burner.
 func _one() -> void:
-	var r: MillRope = g.ropes[0]; await steer(r.plugs[1].position, 1.0); await face(r.plugs[1].position); check(g.look.get("what", "") == "plug", "the loose end is in view"); await click(); check(g.holding == [0, 1], "and in hand")
-	check(await port("balcony", 0), "the panel's socket is in view"); await click(); check(g.holding.is_empty() and g.sim.working("balcony"), "light on the balcony"); await idle(0.5); check(r.strain() < 1.05, "the cable is not stretched: %.2f" % r.strain()); check(g.view.hall.groups.bank0.on, "lamps lit")
+	var r: MillRope = g.ropes[0]; await steer(r.plugs[1].position, 1.0); await face(r.plugs[1].position); check(g.look.get("what", "") == "plug", "the loose end is in view"); check(g.hud.keys == [["LMB", "Take"]], "one word and its key: %s" % [g.hud.keys]); _still("prompt"); await click(); check(g.holding == [0, 1], "and in hand")
+	check(await port("balcony", 0), "the panel's socket is in view"); check(g.hud.keys == [["LMB", "Plug"], ["F", "Wind"]], "two words now: %s" % [g.hud.keys]); await click(); check(g.holding.is_empty() and g.sim.working("balcony"), "light on the balcony"); await idle(0.5); check(r.strain() < 1.05, "the cable is not stretched: %.2f" % r.strain()); check(g.view.hall.groups.bank0.on, "lamps lit")
 	# The rubbish in the stairhead has weight: shift it.
 	for kind: String in ["JunkCase", "JunkPanel", "JunkBeam", "JunkRack", "JunkChair"]:
 		var id := near_item(kind)
 		if check(await take(id), "pick up the " + kind): await steer(Vector3(-9.5, 8, 3.6), 0.6, 8.0); await face(Vector3(-4.5, 9.6, 3.2)); await tap(KEY_SPACE); check(g.carrying < 0, "and throw it"); await idle(0.4)
 	var c := near_item("Canister"); check(await take(c), "take the canister"); check(await walk([Vector3(-14, 8, 3.6), Vector3(-14, 8, 5.4), Vector3(-14, 0, 12.0), Vector3(-14, 0, 14.6)]), "down the stair with it"); check(g.body.position.y < 0.3 and g.carrying == c, "on the floor, still carrying: %.1f" % g.body.position.y)
-	check(await walk([Vector3(-9.2, 0, 16.2)]), "across to the burner"); check(await machine("burner", Vector3(-0.4, 0.9, 0.3), Vector3(-0.3, 0, 2.0)), "the burner"); await tap(KEY_E); check(g.sim.fuel_in(0) == c or g.sim.fuel_in(1) == c, "canister in its cradle"); await tap(KEY_E); check(g.sim.gives("burner") == 12.0, "the burner is lit")
+	check(await walk([Vector3(-9.2, 0, 16.2)]), "across to the burner"); check(await machine("burner", Vector3(-0.4, 0.9, 0.3), Vector3(-0.3, 0, 2.0)), "the burner"); await tap(KEY_E); check(g.sim.fuel_in(0) == c or g.sim.fuel_in(1) == c, "canister in its cradle"); g.settings.controls.bind("use", KEY_R); await frames(4); check(g.hud.keys == [["R", "On"]], "a changed key shows its new name: %s" % [g.hud.keys]); await tap(KEY_E); check(g.sim.gives("burner") == 0.0, "the old key does nothing"); await tap(KEY_R); check(g.sim.gives("burner") == 12.0, "the new one lights the burner"); g.settings.controls.reset()
 
 ## Cable, grinder, printer, fuse, hall lights.
 func _two(fresh: bool) -> void:
@@ -113,8 +113,8 @@ func _two(fresh: bool) -> void:
 	await steer(Vector3(-13.6, 0, 13.6), 0.5, 20.0); await steer(Vector3(-13.6, 0, 17.6), 0.5, 20.0); check(await until(func() -> bool: return g.view.bays[0].waiting.has(crate), 1.0), "up the lip and on the belt: %s" % g.things[crate].position); if g.carrying >= 0: await click()
 	var metal: int = g.sim.store.metal; await walk([Vector3(-13.6, 0, 14.6), Vector3(-9.8, 0, 17.0)]); check(await until(func() -> bool: return g.sim.items[crate].where == "gone", 25.0), "it goes in whole"); check(g.sim.store.metal == metal + 4, "for all its metal"); _still("crate")
 	# The cutter: scrap comes apart where it lies, a shut bin breaks open, what works is left alone.
-	var box := near_item("JunkCase"); await steer(g.things[box].position, 1.6); await face(g.things[box].to_global(g.things[box].center_of_mass)); var resin: int = g.sim.store.resin; key(KEY_Q, true); check(await until(func() -> bool: return g.sim.items[box].where == "gone", 4.0), "Q cuts up a case"); key(KEY_Q, false); check(g.sim.store.resin == resin + 1, "for half of what is in it: %d" % (g.sim.store.resin - resin))
-	var can := near_item("Canister"); await steer(g.things[can].position, 1.6); await face(g.things[can].to_global(g.things[can].center_of_mass)); key(KEY_Q, true); await idle(1.6); key(KEY_Q, false); check(g.sim.items[can].where == "world" and not g.hud.lines.is_empty(), "but not a full canister, and it says why"); await frames(4); check(g._knows("carry") and g._knows("throw") and g.hud.keys.is_empty(), "what has been learnt is not told again: %s" % [g.hud.keys])
+	var box := g.sim.add("JunkCase", g.body.position + Vector3(1.6, 0.5, -1.2)); g._embody(box); await idle(0.8); await steer(g.things[box].position, 1.6); await face(g.things[box].to_global(g.things[box].center_of_mass)); var resin: int = g.sim.store.resin; key(KEY_Q, true); check(await until(func() -> bool: return g.sim.items[box].where == "gone", 4.0), "Q cuts up a case"); key(KEY_Q, false); check(g.sim.store.resin == resin + 1, "for half of what is in it: %d" % (g.sim.store.resin - resin))
+	var can := near_item("Canister"); await steer(g.things[can].position, 1.6); await face(g.things[can].to_global(g.things[can].center_of_mass)); key(KEY_Q, true); await idle(1.6); key(KEY_Q, false); check(g.sim.items[can].where == "world" and not g.hud.lines.is_empty(), "but not a full canister, and it says why"); await frames(4); check(g.hud.keys == [["LMB", "Take"]], "and only offers to take it: %s" % [g.hud.keys])
 	check(g.sim.store.copper >= 2 and g.sim.store.resin >= 1, "enough for a fuse: " + str(g.sim.store)); await idle(1.0); _still("enough")
 
 ## Printer, fuse, hall lights.
@@ -131,16 +131,17 @@ func _lit() -> void:
 
 ## The three faults and the mill.
 func _three(fresh: bool) -> void:
-	if fresh: _lit(); await put(Vector3(3.0, 0.05, 18.0))
+	if fresh: _lit(); await put(Vector3(6.5, 0.05, 19.0))
 	var w := g.sim.add("Wheel", g.body.position + Vector3(1.0, 0.4, 0.6)); g._embody(w); check(await take(w), "a valve wheel"); check(await machine("coolant", Vector3(-1.0, 1.0, 0.35), Vector3(-1.0, 0, 1.7)), "the bare valve"); await tap(KEY_E); check(g.sim.lacks("coolant") == "", "fits"); await face(MillMap.place("coolant", Vector3(-2.3, 0.45, 0.2))); await tap(KEY_E); check(g.sim.pumping(), "the pump runs"); await idle(1.0); check(g.view.spray.emitting, "the broken branch sprays"); _still("spray")
 	for v: Array in [[2, 0], [1, 2], [0, 4]]:
-		await steer(MillMap.place("coolant", Vector3(-1.0 + v[0], 0, 1.5)), 0.35); await face(MillMap.place("coolant", Vector3(-1.0 + v[0], 1.0, 0.4))); check(g.look.get("valve", -1) == v[0], "valve %d" % v[0]); for k in 6: if g.sim.valves[v[0]] != v[1]: await tap(KEY_E)
+		await steer(MillMap.place("coolant", Vector3(-1.0 + v[0], 0, 1.5)), 0.35); for k in 5: if g.look.get("valve", -1) != v[0]: await face(MillMap.place("coolant", Vector3(-1.0 + v[0], 1.0, 0.4)))
+		check(g.look.get("valve", -1) == v[0], "valve %d" % v[0]); for k in 6: if g.sim.valves[v[0]] != v[1]: await tap(KEY_E)
 	check(await until(func() -> bool: return g.sim.cool(), 6.0), "both needles in the green"); _still("green")
 	check(await walk([Vector3(0.0, 0, 21.4)]), "to the wreck")
 	for k: int in [0, 1, 4, 2, 3]:
 		await _cut_piece("car1", k)
 	check(g.sim.clear("car1"), "the ore car is in pieces"); await idle(0.5); var half := near_item("SkipLeft"); check(await take(half), "drag half of it"); await steer(g.body.position + Vector3(0, 0, -3.0), 0.5, 6.0); check(g.things[half].position.z < 24.0, "off it comes"); await click(); check(g.carrying < 0, "and down")
-	await put(Vector3(6.4, 0.05, 40.9)); var relay := g.sim.add("PartRelay", Vector3.ZERO); g._embody(relay); g.sim.stow(relay); g._stand(relay); check(await machine("drive", Vector3(0.3, 1.5, 0.35), Vector3(0.0, 0, 1.6)), "the drive"); await tap(KEY_E); check(g.sim.lacks("drive") == "", "relay fitted from my back")
+	await put(MillMap.place("drive", Vector3(0.4, 0.05, 3.2))); var relay := g.sim.add("PartRelay", Vector3.ZERO); g._embody(relay); g.sim.stow(relay); g._stand(relay); check(await machine("drive", Vector3(0.3, 1.5, 0.35), Vector3(0.0, 0, 1.6)), "the drive"); await tap(KEY_E); check(g.sim.lacks("drive") == "", "relay fitted from my back")
 	# Wrong way round first: that must teach, not punish.
 	for p: Array in [[1, 1], [2, 0], [3, 2]]: await _lead(p[0], p[1])
 	check(g.sim.phase() == -1, "leads crossed"); await machine("drive", Vector3(0.0, 1.3, 0.35), Vector3(0.0, 0, 1.6)); await tap(KEY_E); check(g.sim.on.drive, "it tries"); check(await until(func() -> bool: return not g.sim.on.drive, 9.0), "turns backward and stops itself")
@@ -162,7 +163,7 @@ func _lead(cable: int, slot: int) -> void:
 		await port("ring", e.port); await click()
 	else: var p: Vector3 = (g.ropes[cable] as MillRope).plugs[1].position; await steer(p, 1.1); await face((g.ropes[cable] as MillRope).plugs[1].position); await click()
 	if g.holding != [cable, 1]: check(false, "lead %d in hand" % cable); return
-	if slot < 0: await steer(Vector3(7.6, 0, 40.6), 0.4); await click(); return
+	if slot < 0: await steer(MillMap.RING_AT * Vector3(1, 0, 1) + Vector3(0.8, 0, 2.4), 0.4); await click(); return
 	await port("ring", slot); await click(); check(g.sim.cables[cable].ends[1].machine == "ring" and g.sim.cables[cable].ends[1].port == slot, "lead %d in %d" % [cable, slot])
 
 ## The far door, the lock, the garden; H-4; saving.

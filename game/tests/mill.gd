@@ -19,7 +19,7 @@ func join(s: MillSim, a: String, b: String) -> int:
 	var c := s.new_cable("power", MillMap.CABLE); ok(s.plug(c, 0, a, s.free_port(a)) == "", "plug into " + a); ok(s.plug(c, 1, b, s.free_port(b)) == "", "plug into " + b); return c
 
 func _initialize() -> void:
-	_first_light(); _burner(); _trips(); _flow(); _ports(); _grind_and_print(); _reclaim(); _coolant(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _apart(); _enough()
+	_first_light(); _burner(); _trips(); _flow(); _ports(); _grind_and_print(); _reclaim(); _keys(); _coolant(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _apart(); _enough()
 	_opening(); _sags(); _sheds(); _wheel(); _hot_lines(); _sticks(); _troubles(); _power_saves(); _idle()
 	print("MILL RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
 
@@ -168,7 +168,7 @@ func said(s: MillSim, what: String) -> int: return s.events.filter(func(e: Dicti
 
 ## Up to the moment the hall is lit, nothing is different from before: no sag, no trouble, no wheel.
 func _opening() -> void:
-	var s := MillSim.new_game(); ok(s.wanted().size() == 6 and s.make("Gyre") != "", "the printer knows six things"); var aims: Array[String] = [s.aim()[0]]; var see := func() -> void: run(s, 30); if s.aim()[0] != aims.back(): aims.append(s.aim()[0])
+	var s := MillSim.new_game(); ok(s.wanted().size() == MillMap.RECIPES.size() and MillMap.RECIPES.has("Gyre"), "the printer offers all it can make"); var aims: Array[String] = [s.aim()[0]]; var see := func() -> void: run(s, 30); if s.aim()[0] != aims.back(): aims.append(s.aim()[0])
 	s.plug(0, 1, "balcony", 0); see.call(); s.fit("burner", item(s, "Canister")); see.call(); s.lever("burner"); see.call(); join(s, "burner", "grinder"); see.call(); s.lever("grinder"); run(s, 1); for kind: String in ["JunkCoil", "JunkCase"]: s.grind(item(s, kind))
 	see.call(); join(s, "grinder", "printer"); see.call(); ok(s.make("PartFuse") == "", "a fuse"); run(s, 5.1); var f := s.in_place("tray_out"); ok(f >= 0, "in five seconds, as ever"); s.take(f); see.call(); s.fit("hall", f); see.call(); join(s, "printer", "hall")
 	# However long it is left like this, the ship leaves a newcomer alone.
@@ -340,3 +340,14 @@ func _idle() -> void:
 		for k in 7200: s.step(6.0); if k % 10 == 0: most = maxi(most, s.power.ailing(s).size())
 		ok(most <= 1, "%s: never more than one trouble" % what); ok(not s.tripped and s.items.size() < 400, "%s: quiet" % what); if what != "a wheel left in the door": ok(s.on == lamps or what == "one canister, everything on", "%s: nothing went off by itself" % what)
 		ok(_finish(s), "%s, left for twelve hours, and still won: %s %s" % [what, s.aim(), s.faults()])
+
+
+## Any key can be changed; what is shown on screen follows; a spoilt settings file does no harm.
+func _keys() -> void:
+	var c := Controls.new(); ok(c.named("use") == "E" and c.named("hands") == "LMB", "keys as they start"); ok(c.bind("use", KEY_R) and c.named("use") == "R", "a new key, and its new name")
+	ok(c.bind("stow", KEY_R) and c.binds.stow == [KEY_R] and c.binds.use == [KEY_F], "a key in use is swapped, so nothing is left without one"); ok(not c.bind("use", KEY_ESCAPE) and not c.bind("use", 0) and not c.bind("fly", KEY_G), "some keys are not for changing")
+	var f := ConfigFile.new(); c.store(f); var d := Controls.new(); d.restore(f); ok(d.binds == c.binds, "kept in the settings")
+	for junk: Variant in ["R", [], [0], [KEY_ESCAPE], ["R"], [KEY_A, KEY_B, KEY_C], [-99], {"a": 1}, 7.5, [1.5]]: var g := ConfigFile.new(); g.set_value("keys", "use", junk); var e := Controls.new(); e.restore(g); ok(e.binds.use == [KEY_E], "junk is passed over: %s" % [junk])
+	var twice := ConfigFile.new(); twice.set_value("keys", "use", [KEY_W]); var h := Controls.new(); h.restore(twice); var all: Array = []; for id: String in h.binds: all.append_array(h.binds[id])
+	var once := {}; for k: int in all: once[k] = true
+	ok(once.size() == all.size(), "no key does two things, even if the file says so")
