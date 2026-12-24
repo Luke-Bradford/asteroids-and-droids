@@ -55,12 +55,15 @@ func _shell() -> void:
 func _walks() -> void:
 	for k in 5: put("Platform", Vector3(-16 + k * 8, LEVEL, 3.4))
 	for k in 10:
-		if k not in [0, 1, 9]: put("Railing", Vector3(-18 + k * 4, LEVEL, 5.8))
+		if k not in [0, 1, 9]: put("Railing" if k != 2 else "RailingTorn", Vector3(-18 + k * 4, LEVEL, 5.8))
 	# Short lengths close the gaps beside the stair, and leave the walkways open.
-	for r: Array in [[-15.28, "RailingShort"], [-12.72, "RailingShort"], [-16.42, "RailingStub"], [16.42, "RailingStub"]]: put(r[1], Vector3(r[0], LEVEL, 5.8))
+	for r: Array in [[-15.60, "RailingStub"], [-12.42, "RailingStub"], [-16.42, "RailingStub"], [16.42, "RailingStub"]]: put(r[1], Vector3(r[0], LEVEL, 5.8))
 	put("Stairs", Vector3(-14.0, LEVEL, 5.9))
 	for s: float in [-1.0, 1.0]:
 		for k in 22: put("Catwalk", Vector3(s * 18.45, LEVEL, 7.9 + k * 4), -90 * s)
+	# Way lamps on cells of their own, one to a bay: with everything else dark they still say how long the hall is.
+	for s: float in [-1.0, 1.0]:
+		for k in BAYS - 1: put("WayMark", Vector3(s * 16.80, LEVEL - 0.16, (k + 1.5) * BAY), -90 * s)
 	put("DoorStep", Vector3(-19.17, LEVEL, 60), 90)
 	# Bridges across, between the mills: under the ore belt with room to stand, a ladder down to each wall walk.
 	for z: float in [43.0, 67.0]:
@@ -136,6 +139,8 @@ func _lights() -> void:
 			_small(Vector3(s * 18.0, LEVEL - 0.6, z), Color(1.0, 0.74, 0.48), 3.0, 9.0)
 	group = ""
 	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(19.0, 2.6, 68), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 3.0, 7.0)
+	# Over the far door, on its own cell: the first thing seen down the hall, and where it all leads.
+	for x: float in [-10.6, 0.0]: put("WayMark", Vector3(x, 9.4, BAYS * BAY - 0.9), 180).scale = Vector3(4, 3, 2); _small(Vector3(x, 8.6, BAYS * BAY - 2.6), Color(1.0, 0.52, 0.22), 9.0, 17.0)
 	group = "cabin"
 	if powered: _small(Vector3(16.6, LEVEL + 2.2, 38), Color(1.0, 0.70, 0.42), 5.0, 9.0)
 	# Work lights clamped to the rails, one to each end of each mill, thrown across the machine.

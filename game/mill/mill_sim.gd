@@ -27,7 +27,7 @@ var printing := ""
 var print_left := 0.0
 ## Seconds of cutting done on each piece of each wreck.
 var cuts := {}
-var me := {"at": Vector3(-5.4, 8, 2.3), "yaw": PI, "pitch": -0.1}
+var me := {"at": Vector3(-9.8, 8, 4.0), "yaw": PI - 0.05, "pitch": -0.07}
 var hauler := {"at": MillMap.H4_AT, "yaw": MillMap.H4_YAW}
 ## The body you are in, and whether it still has its cutter.
 var shape := "walker"

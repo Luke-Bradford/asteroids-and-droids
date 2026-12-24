@@ -727,16 +727,39 @@ def railing():
         p.done()
 
 
+def torn():
+    """Four metres of the same rail where something heavy went through it, a long time ago. The way past is open."""
+    p = Piece("RailingTorn")
+    rail(p, -2.0, -1.25, 0.0)
+    rail(p, 1.30, 2.0, 0.0)
+    p.pipe("line", [(-1.25, 1.07, 0.07), (-0.98, 1.05, 0.12), (-0.74, 0.92, 0.30), (-0.60, 0.62, 0.48), (-0.56, 0.34, 0.52)], 0.047, 0.12, 20)
+    p.pipe("line", [(1.30, 1.07, 0.07), (1.12, 1.09, 0.13), (0.98, 1.20, 0.30)], 0.047, 0.08, 20)
+    q = at(0.45, -0.62, 0.17, 0, -8, 14)
+    moulded(p, "liner_dark", q, rounded(1.70, 0.93, 0.07, 3), 0.055, [moved(rounded(0.42, 0.40, 0.10, 4), (i - 1) * 0.54, 0.17) for i in range(3)], 0.017)
+    for x in (-0.62, 0.66):
+        p.slab("frame", at(x, 0, 0, 90), soften([(0.055, -0.2), (-0.075, -0.2), (-0.085, 0.10), (-0.02, 0.17), (0.045, 0.12)], 0.02, 2), 0.10)
+    return p.done()
+
+
+def waymark():
+    """A lamp the size of a hand with its own cell, screwed to the edge of the walkways so that a crew could find the way out in the dark."""
+    p = Piece("WayMark")
+    shell(p, "frame", at(0, 0, 0.02), (1.10, 0.17, 0.06), 0.05, 0.015)
+    shell(p, "lamp", at(0, 0, 0.048), (0.94, 0.070, 0.02), 0.025, 0.008)
+    return p.done()
+
+
 def stairs():
     """Down eight metres in two flights would be kind. This is a ship: one flight, 45 degrees."""
     p = Piece("Stairs")
     n = 36
     for k in range(n):
         y, z = -(k + 1) * 8.0 / (n + 1), 0.1 + k * 8.0 / n
-        moulded(p, "steel", at(0, y - 0.03, z + 0.12, 0, UP), rounded(1.02, 0.27, 0.04, 3), 0.06, [moved(rounded(0.24, 0.085, 0.042, 3), u * 0.31, 0.02) for u in (-1, 0, 1)], 0.009)
-        p.box("line", at(0, y - 0.022, z + 0.255), (1.02, 0.075, 0.06), 0.02)
+        moulded(p, "steel", at(0, y - 0.03, z + 0.12, 0, UP), rounded(2.06, 0.27, 0.04, 3), 0.06, [moved(rounded(0.24, 0.085, 0.042, 3), u * 0.32, 0.02) for u in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5)], 0.009)
+        p.box("line", at(0, y - 0.022, z + 0.255), (2.06, 0.075, 0.06), 0.02)
+    p.box("frame", aim((0, -0.34, 0.1), (0, -8.1, 7.9)), (0.16, 11.0, 0.22), 0.035)
     for s in (-1, 1):
-        x = s * 0.565
+        x = s * 1.085
         p.box("frame", aim((x, -0.10, 0), (x, -8.0, 7.9)), (0.11, 11.35, 0.40), 0.035)
         for q in (at(x, -0.12, -0.02), at(x, -7.98, 7.98)):
             p.box("frame", q, (0.13, 0.36, 0.34), 0.05)
@@ -1335,7 +1358,7 @@ def lockers():
 
 if __name__ == "__main__":
     start(soft=0.045, grid=0.5, near=0.9)
-    ore(), catwalk(), platform(), railing(), stairs(), bridge(), cabin(), door(), highbay(), lightbar(), flood(), crate(), bin_(), lockers()
+    ore(), catwalk(), platform(), railing(), torn(), waymark(), stairs(), bridge(), cabin(), door(), highbay(), lightbar(), flood(), crate(), bin_(), lockers()
     shapes.GRID = 1.2  # the great things: fewer cuts, there are many of them and most are seen from far off
     for k in range(4):
         deck(f"Deck{k}", 40 + k)

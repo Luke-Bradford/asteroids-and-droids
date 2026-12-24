@@ -27,10 +27,11 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	box(on, Vector3(40, 34, 1), Vector3(0, 16, 0.05)); box(on, Vector3(18, 18, 0.6), Vector3(0, 23.9, 95.7)); box(on, Vector3(20, 1, 14), Vector3(0, -0.5, 104)); box(on, Vector3(18, 0.4, 14), Vector3(0, 15.0, 103))
 	# Balcony, stair, walkways.
 	box(on, Vector3(40, 0.3, 5.1), Vector3(0, 7.85, 3.35)); var slope := atan2(8.0, 8.0); var long := 8.0 * sqrt(2.0)
-	box(on, Vector3(1.15, 0.2, long), Vector3(-14, 4.0 - 0.10, 9.95 - 0.05), Vector3(slope, 0, 0))
-	for x: float in [-14.60, -13.40]: box(on, Vector3(0.06, 1.35, long), Vector3(x, 4.55, 10.0), Vector3(slope, 0, 0))
-	box(on, Vector3(26.0, 1.15, 0.08), Vector3(1.0, 8.55, 5.84))
-	for r: Array in [[-15.28, 1.4], [-12.72, 1.4], [-16.42, 0.86], [15.4, 2.9]]: box(on, Vector3(r[1], 1.15, 0.08), Vector3(r[0], 8.55, 5.84))
+	box(on, Vector3(2.20, 0.2, long), Vector3(-14, 4.0 - 0.10, 9.95 - 0.05), Vector3(slope, 0, 0))
+	for x: float in [-15.12, -12.88]: box(on, Vector3(0.06, 1.35, long), Vector3(x, 4.55, 10.0), Vector3(slope, 0, 0))
+	# The rail, with a gap where it is torn: -11.25 to -8.70.
+	box(on, Vector3(0.75, 1.15, 0.08), Vector3(-11.625, 8.55, 5.84)); box(on, Vector3(22.70, 1.15, 0.08), Vector3(2.65, 8.55, 5.84))
+	for r: Array in [[-15.60, 0.86], [-12.42, 0.86], [-16.42, 0.86], [15.4, 2.9]]: box(on, Vector3(r[1], 1.15, 0.08), Vector3(r[0], 8.55, 5.84))
 	for s: float in [-1.0, 1.0]:
 		box(on, Vector3(1.75, 0.25, 90), Vector3(s * 17.65, 7.875, 50.8)); box(on, Vector3(0.08, 1.15, 88.2), Vector3(s * 16.86, 8.55, 49.9))
 	for z: float in [43.0, 67.0]: box(on, Vector3(34, 0.2, 1.7), Vector3(0, MillHall.LEVEL + 3.3, z + 0.8))
