@@ -19,4 +19,5 @@ func _initialize() -> void:
 	print("hung %d, hopper %s, jams %d, metal %d, belt %d" % [s.intake.hung.size(), s.intake.hopper, s.intake.jams(s), s.store.metal, g.feed._belt.size()])
 	await shot("f1-mouth", Vector3(9.0, 0, 48.5), Vector3(19.5, 3.0, 43.6)); await shot("f2-teeth", Vector3(14.6, 0, 44.6), Vector3(19.4, 1.7, 44.0)); await shot("f3-through", Vector3(15.2, 0.5, 43.0), Vector3(30.0, 5.4, 45.4)); await shot("f4-belt", Vector3(7.0, 0, 43.4), Vector3(15.4, 4.6, 35.4)); await shot("f5-panels", Vector3(12.4, 0, 49.6), Vector3(17.0, 1.1, 49.4))
 	await shot("f6-out", Vector3(27.0, -0.3, 55.0), Vector3(31.0, 6.5, 44.0)); await shot("f7-lance", Vector3(33.0, 0.0, 36.0), Vector3(24.0, 8.0, 45.0)); await shot("f8-chaff", Vector3(31.0, -0.2, 41.0), Vector3(23.6, 5.0, 49.0)); await shot("f9-mill", Vector3(12.4, 8.1, 43.8), Vector3(12.0, 8.0, 31.0))
+	await shot("w1-across", Vector3(-15.0, 0, 40.0), Vector3(18.0, 5.0, 46.0))
 	g._sight(true); await wait(60); await shot("fa-sight", Vector3.INF, Vector3.INF); g._sight(false); print("fps ", Performance.get_monitor(Performance.TIME_FPS)); quit()
