@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector  # noqa: E402
 
-from parts import (FACE, Painted, bar, bezel, flame, flex, gauge, gland, grab, hatch, isolator, joint, knob,  # noqa: E402
+from parts import (FACE, Painted, bar, bezel, flame, flex, gland, grab, hatch, isolator, joint, knob,  # noqa: E402
                    loft, louvres, pod, roll, rounded, screws, shell, skin, up)
 from shapes import aim, at, export, start  # noqa: E402
 
@@ -272,118 +272,6 @@ def post():
     p.done()
 
 
-def dome(r0, y0, r1, y1, n=6):
-    """A quarter round from the rim (r0, y0) in to (r1, y1) on top."""
-    return [(r1 + (r0 - r1) * math.cos(math.pi / 2 * k / n), y0 + (y1 - y0) * math.sin(math.pi / 2 * k / n)) for k in range(n + 1)]
-
-
-def burner():
-    """The burner: a fat orange pressure drum on a sled, with a hot teal end and a muffler. Two canisters stand in the
-    seats in front, and everything you touch is on the pale console beside them."""
-    p = Piece("Burner")
-    # An island in the aisle: a kerbed block, with a bollard at each corner that a hauler could catch. The side with
-    # the canisters and the sockets is left open.
-    plinth(p, 0.0, -0.26, 3.5, 2.5)
-    for x, z in ((-1.52, -1.28), (1.52, -1.28), (1.52, 0.70)):
-        p.lathe("frame", at(x, 0.10, z), [(0, 0), (0.125, 0), (0.130, 0.010), (0.125, 0.030), (0.090, 0.045), (0, 0.045)], 28)
-        p.lathe("line", at(x, 0.14, z), [(0.080, 0), (0.080, 0.70), (0.074, 0.735), (0.058, 0.760), (0.030, 0.775), (0, 0.778)], 28)
-        for y in (0.50, 0.64):
-            p.lathe("shell_dark", at(x, y, z), [(0.0795, -0.028), (0.0825, -0.025), (0.0825, 0.025), (0.0795, 0.028)], 28)
-    for z in (-0.52, 0.32):  # the bearers the drum was lifted in on
-        p.slab("frame", at(0, 0, z), [(-1.00, 0.11), (1.10, 0.11), (1.12, 0.13), (1.12, 0.21), (1.09, 0.24), (-0.99, 0.24), (-1.02, 0.21), (-1.02, 0.13)], 0.14, 0.020)
-        for x in (-0.90, -0.30, 0.55, 1.03):
-            anchor(p, x, 0.236, z, 0.028)
-    # The drum, along x: a dark core, two thick orange shells with a gap between, pale domed cap at the cold end.
-    d = at(-0.25, 0.98, -0.16, 0, 0, -90)
-    p.lathe("shell_dark", d, [(0, -0.78), (0.30, -0.78), (0.485, -0.60), (0.485, 0.78), (0.36, 0.86), (0, 0.86)], 44)
-    p.lathe("liner", d, [(0, -0.815)] + [(r, -h) for r, h in reversed(dome(0.525, 0.565, 0.10, 0.812))] + [(0.532, -0.555), (0.532, -0.515), (0.520, -0.500), (0.480, -0.500)], 44)
-    for a, b in ((-0.478, 0.045), (0.067, 0.515)):
-        p.lathe("accent", d, [(0.480, a), (0.516, a), (0.530, a + 0.014), (0.533, a + 0.05), (0.533, b - 0.05), (0.530, b - 0.014), (0.516, b), (0.480, b)], 48)
-    for h in (-0.489, 0.056):
-        p.box("steel", d @ at(0, h, 0) @ at(0, 0, 0, -58) @ at(0.535, 0, 0), (0.045, 0.075, 0.09), 0.010)
-        p.lathe("steel", d @ at(0, h, 0), [(0.505, -0.019), (0.523, -0.019), (0.527, -0.013), (0.527, 0.013), (0.523, 0.019), (0.505, 0.019)], 48)
-    for t in range(18):  # the hot end's fins
-        p.slab("motor", d @ at(0, 0, 0, t * 20), [(0.44, 0.535), (0.532, 0.535), (0.545, 0.55), (0.545, 0.72), (0.52, 0.77), (0.44, 0.79)], 0.030, 0.010)
-    for x in (-0.80, 0.18):  # saddles
-        p.slab("frame", at(x, 0, -0.16, 90), [(-0.44, 0.12), (0.44, 0.12), (0.47, 0.20), (0.46, 0.66)] + [(0.54 * math.cos(a), 0.98 + 0.54 * math.sin(a)) for a in [math.radians(v) for v in range(-32, -149, -13)]] + [(-0.46, 0.66), (-0.47, 0.20)], 0.10, 0.022)
-    p.slab("frame", at(0.90, 0, -0.16, 90), [(-0.38, 0.12), (0.38, 0.12), (0.40, 0.20), (0.36, 0.72)] + [(0.405 * math.cos(a), 0.98 + 0.405 * math.sin(a)) for a in [math.radians(v) for v in range(-40, -141, -20)]] + [(-0.36, 0.72), (-0.40, 0.20)], 0.09, 0.022)
-    # On its back: a manhole cover, a relief valve and a lifting eye.
-    p.lathe("liner", at(-0.55, 1.49, -0.16), [(0, 0), (0.20, 0), (0.205, 0.02), (0.205, 0.05), (0.19, 0.068), (0, 0.075)], 36)
-    p.bolts("steel", [at(-0.55 + 0.165 * math.cos(a), 1.555, -0.16 + 0.165 * math.sin(a)) for a in [k * math.tau / 8 for k in range(8)]], 0.016, 0.022)
-    grab(p, at(-0.55, 1.562, -0.16, 0, -90), 0.16, 0.05, 0.012)
-    p.lathe("bronze", at(-0.12, 1.49, -0.16), [(0, 0), (0.055, 0), (0.055, 0.03), (0.034, 0.045), (0.034, 0.10), (0.046, 0.11), (0.046, 0.17), (0.03, 0.19), (0, 0.195)], 20)
-    # The pressure dial, on the drum where it can be read from anywhere in front.
-    g = at(-0.86, 1.17, 0.31, 0, FACE - 18)
-    p.lathe("shell_dark", g, [(0, -0.05), (0.10, -0.05), (0.115, -0.03), (0.115, 0.004), (0, 0.004)], 32)
-    gauge(p, g, 0.105)
-    # The turbine housing at the hot end, its fan behind a stout guard.
-    e = at(0.72, 0.98, -0.16, 0, 0, -90)
-    p.lathe("motor", e, [(0.20, -0.16), (0.37, -0.15), (0.40, -0.10), (0.405, 0.02), (0.385, 0.10), (0.33, 0.17), (0.315, 0.26), (0.33, 0.33), (0.375, 0.38), (0.39, 0.42), (0.39, 0.50), (0.375, 0.53), (0.35, 0.53), (0.335, 0.50), (0.33, 0.36), (0, 0.36)], 44)
-    p.lathe("frame", e, [(0.32, 0.20), (0.352, 0.205), (0.358, 0.225), (0.352, 0.245), (0.32, 0.25)], 40)
-    p.lathe("shadow", e, [(0.325, 0.365), (0, 0.365)], 36)
-    for k in range(9):
-        p.slab("steel", e @ at(0, 0.42, 0, k * 40) @ at(0.19, 0, 0, 0, 38), [(-0.10, -0.045), (0.12, -0.075), (0.13, 0.06), (-0.10, 0.045)], 0.012, 0.004)
-    p.lathe("accent", e, [(0, 0.36), (0.085, 0.36), (0.085, 0.46), (0.07, 0.50), (0.035, 0.52), (0, 0.523)], 26)
-    ring(p, "frame", e @ at(0, 0.522, 0), 0.215, 0.014, 32, 8)
-    for k in range(3):
-        q = e @ at(0, 0.525, 0, k * 120 + 30)
-        p.tube("frame", q @ Vector((0.07, 0, 0)), q @ Vector((0.365, 0, 0)), 0.016, 10)
-    # The flue: a bolted cast foot behind the hot end, then a lagged stack straight up to the duct overhead.
-    fx, fz, r = 0.70, -1.05, 0.205
-    p.pipe("pipe", [(fx, 1.16, -0.30), (fx, 1.30, -0.52), (fx, 1.30, fz)], 0.125, 0.16, 26)
-    joint(p, (fx, 1.30, -0.70), (fx, 1.30, -1.0), 0.125, wide=0.032)
-    loft(p, "frame", up(fx, 0.10, fz), [(0.60, 0.60, 0.10, 0), (0.62, 0.62, 0.11, 0.01), (0.62, 0.62, 0.11, 0.04), (0.58, 0.58, 0.10, 0.055), (0.48, 0.48, 0.10, 0.075), (0.46, 0.46, 0.10, 0.50), (0.47, 0.47, 0.20, 0.62)])
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            anchor(p, fx + sx * 0.255, 0.150, fz + sz * 0.255)
-    pod(p, "liner", at(fx - 0.228, 0.42, fz, -90), (0.30, 0.34, 0.035), 0.07, 0.012)
-    screws(p, at(fx - 0.263, 0.42, fz, -90), [(sx * 0.11, sy * 0.13) for sx in (-1, 1) for sy in (-1, 1)], 0.011)
-    p.lathe("shell_dark", at(fx, 0.68, fz), [(0.20, 0), (r - 0.016, 0.05), (r - 0.016, 6.88), (0, 6.88)], 40)
-    rows = [0.76, 1.62] + [1.64 + (7.42 - 1.64) * k / 4 for k in range(1, 5)]
-    for lo, hi in zip(rows, rows[1:]):
-        p.lathe("liner", at(fx, 0, fz), [(r - 0.018, lo + 0.012), (r - 0.004, lo + 0.012), (r, lo + 0.022), (r, hi - 0.022), (r - 0.004, hi - 0.012), (r - 0.018, hi - 0.012)], 40)
-        p.lathe("steel", at(fx, hi, fz), [(r - 0.012, -0.030), (r + 0.010, -0.028), (r + 0.013, -0.02), (r + 0.013, 0.02), (r + 0.010, 0.028), (r - 0.012, 0.030)], 40)
-        p.box("steel", at(fx, hi, fz, 160) @ at(r + 0.022, 0, 0), (0.040, 0.044, 0.060), 0.008)
-    p.lathe("steel", at(fx, 0, fz), [(r - 0.02, 7.500), (r * 1.40, 7.500), (r * 1.44, 7.508), (r * 1.44, 7.542), (r * 1.40, 7.548), (r * 1.40, 7.552), (r * 1.44, 7.558), (r * 1.44, 7.592), (r * 1.40, 7.600), (0, 7.600)], 40)
-    p.bolts("steel", [at(fx + r * 1.25 * math.cos(q), 7.598, fz + r * 1.25 * math.sin(q)) for q in [k * math.tau / 10 for k in range(10)]], 0.018, 0.026)
-    # A damper on the stack, with its quadrant: set once, by the start-up crew.
-    p.lathe("frame", at(fx, 1.95, fz + r - 0.01, 0, FACE), [(0, 0), (0.065, 0), (0.065, 0.030), (0.045, 0.045), (0, 0.045)], 24)
-    p.slab("steel", at(fx, 1.95, fz + r + 0.045, 0, 0, 35), [(-0.02, -0.03), (0.02, -0.03), (0.015, 0.20), (-0.015, 0.20)], 0.016, 0.006)
-    # A seat for each canister: a deep cup, a back that hugs it, a padded arm, and the hose that drinks from it.
-    for x in (-0.62, -0.12):
-        c = at(x, 0.140, 0.60)
-        p.lathe("frame", c, [(0, 0), (0.205, 0), (0.222, 0.018), (0.222, 0.135), (0.212, 0.150), (0.192, 0.150), (0.184, 0.136), (0.178, 0.08), (0, 0.08)], 36)
-        p.lathe("rubber", c, [(0.180, 0.150), (0.190, 0.158), (0.204, 0.158), (0.212, 0.149)], 36)
-        p.slab("liner", up(x, 0.55, 0.60), arc(0.186, 0.230, 28, 152, 12), 0.50, 0.018)
-        p.slab("rubber", up(x, 0.66, 0.60), arc(0.176, 0.192, 14, 166, 14), 0.07, 0.006)
-        bar(p, "frame", at(x, 0.52, 0.355), (0.16, 0.56, 0.06), 0.022)
-        flame(p, at(x, 0.52, 0.413), 0.055)
-        for s in (-1, 1):
-            p.lathe("frame", at(x + s * 0.194, 0.66, 0.555), [(0, -0.045), (0.022, -0.045), (0.026, -0.038), (0.026, 0.038), (0.022, 0.045), (0, 0.045)], 16)
-        pod(p, "frame", at(x, 0.865, 0.335), (0.15, 0.12, 0.075), 0.035, 0.018)
-        p.lathe("bronze", at(x, 0.865, 0.405, 0, FACE), [(0, 0), (0.042, 0), (0.042, 0.022), (0.030, 0.030), (0.030, 0.050), (0, 0.050)], 6, 0.003)
-        flex(p, [(x, 0.925, 0.375), (x, 1.03, 0.40), (x + 0.02, 1.13, 0.37), (x + 0.03, 1.19, 0.30)], 0.027)
-        p.lathe("frame", aim((x + 0.03, 1.18, 0.33), (x + 0.03, 1.19, 0.28)), [(0, -0.03), (0.055, -0.03), (0.060, 0), (0.060, 0.03), (0, 0.03)], 20)
-    loft(p, "frame", up(-0.37, 0.11, 0.58), [(1.06, 0.44, 0.20, 0), (1.10, 0.48, 0.22, 0.015), (1.10, 0.48, 0.22, 0.04), (1.06, 0.44, 0.20, 0.055)])
-    # The console.
-    loft(p, "frame", up(0.70, 0.10, 0.50), [(0.74, 0.26, 0.07, 0), (0.80, 0.30, 0.08, 0.02), (0.76, 0.26, 0.07, 0.14)])
-    loft(p, "liner", at(0.70, 0.655, 0.37), [(0.84, 0.80, 0.10, 0), (0.88, 0.84, 0.12, 0.03), (0.88, 0.84, 0.12, 0.19)] + roll(0.88, 0.84, 0.12, 0.245, 0.055, 6))
-    bezel(p, "shell_dark", at(0.50, 0.84, 0.605), (0.385, 0.275, 0.055), (0.290, 0.185, 0.025), 0.058, 0.020)
-    p.box("shadow", at(0.50, 0.84, 0.624), (0.31, 0.21, 0.016), 0)
-    p.box("screen", at(0.50, 0.84, 0.634), (0.286, 0.181, 0.004), 0)
-    loft(p, "accent", at(0.50, 0.984, 0.57), [(0.40, 0.05, 0.022, 0), (0.42, 0.055, 0.025, 0.04), (0.415, 0.05, 0.023, 0.105), (0.39, 0.026, 0.012, 0.125)])
-    isolator(p, at(0.905, 0.845, 0.614), 0.082)
-    pod(p, "frame", at(0.695, 0.480, 0.600), (0.425, 0.385, 0.030), 0.085, 0.014)
-    for q in ((0.80, 0.58), (0.80, 0.38), (0.58, 0.45)):
-        port(p, *q, 0.640, wide=0.158)
-    louvres(p, at(0.375, 0.46, 0.612), 0.135, 0.28, 7)
-    grab(p, at(1.02, 0.45, 0.605, 0, 0, 90), 0.24, 0.05, 0.013)
-    for k, z in enumerate((0.44, 0.36)):
-        gland(p, at(1.13, 0.62 + k * 0.10, z + 0.05, 0, 0, -90), 0.026)
-        flex(p, [(1.17, 0.62 + k * 0.10, z + 0.05), (1.26, 0.66 + k * 0.10, z), (1.24, 0.80 + k * 0.08, 0.26), (1.12, 0.92 + k * 0.05, 0.19)], 0.024)
-    p.done()
-
-
 def canister():
     """Hydride fuel: a soft square bottle in an orange jacket split down the sides, with a boot, a pale crown and a red bail."""
     p = Piece("Canister")
@@ -460,122 +348,6 @@ def printer():
     p.box("liner", at(0, -0.06, 0), (0.18, 0.16, 0.16), 0.02)
     p.lathe("bronze", at(0, -0.14, 0, 0, 180), [(0, 0), (0.035, 0), (0.035, 0.03), (0.008, 0.075), (0, 0.075)], 16, 0.002)
     p.lathe("bulb", at(0, -0.218, 0), [(0, -0.006), (0.007, 0), (0, 0.006)], 8)
-    p.done()
-
-
-def coolant():
-    """The coolant rack: supply up out of the deck, a pump, one fat header, three risers. Each riser turns back
-    through a common plate that bolts flat against the mill's base, 0.45 behind. Two dials big enough to read from
-    the valves. The third riser has burst: both its torn ends are still there."""
-    p = Piece("Coolant")
-    r, top = 0.092, 2.16
-    # A skid under all of it, bolted down.
-    for z in (-0.30, 0.24):
-        bar(p, "frame", at(-0.60, 0.085, z), (4.60, 0.15, 0.13), 0.028)
-    for x in (-2.84, -1.62, -0.5, 0.5, 1.64):
-        bar(p, "frame", at(x, 0.08, -0.03), (0.12, 0.14, 0.50), 0.022)
-        for z in (-0.40, 0.34):
-            loft(p, "frame", up(x, 0, z), [(0.16, 0.15, 0.03, 0), (0.16, 0.15, 0.03, 0.022)], n=3)
-            anchor(p, x, 0.020, z + (0.02 if z > 0 else -0.02), 0.028)
-    # The plate: a slate slab the height of the mill's base, a pale octagon over each riser's way in.
-    pod(p, "frame", at(0, 1.29, -0.45), (3.30, 2.30, 0.09), 0.26, 0.022, n=1)
-    screws(p, at(0, 1.29, -0.36), [(sx * x, sy * 1.06) for sx in (-1, 1) for sy in (-1, 1) for x in (0.50, 1.32)] + [(sx * 1.56, y) for sx in (-1, 1) for y in (-0.45, 0.45)], 0.018)
-    for x in (-1.0, 0.0, 1.0):
-        pod(p, "liner", at(x, 1.30, -0.365), (0.94, 1.96, 0.055), 0.17, 0.026, n=1)
-        p.lathe("steel", at(x, top, -0.312, 0, FACE), [(0, 0), (r * 1.95, 0), (r * 2.0, 0.008), (r * 2.0, 0.026), (r * 1.9, 0.036), (r, 0.036)], 34)
-        p.bolts("steel", [at(x, top, -0.278, 0, FACE) @ at(r * 1.6 * math.cos(q), 0, r * 1.6 * math.sin(q)) for q in [k * math.tau / 8 + 0.2 for k in range(8)]], 0.015, 0.020)
-    # Header on its saddles, blanked at the far end.
-    p.lathe("pipe", at(0, 0.45, 0, 0, 0, -90), [(0.128, -1.62), (0.128, 1.44), (0, 1.44)], 32)
-    p.lathe("frame", at(1.46, 0.45, 0, 0, 0, -90), [(0, -0.03), (0.150, -0.03), (0.165, -0.02), (0.165, 0.03), (0.150, 0.045), (0.10, 0.065), (0, 0.075)], 32)
-    p.bolts("steel", [at(1.50, 0.45, 0, 0, 0, -90) @ at(0.135 * math.cos(a), 0, 0.135 * math.sin(a)) for a in [k * math.tau / 8 for k in range(8)]], 0.014, 0.022)
-    for x in (-0.5, 0.5, 1.28):
-        loft(p, "frame", up(x, 0.13, 0), [(0.18, 0.34, 0.05, 0), (0.12, 0.26, 0.045, 0.06), (0.12, 0.26, 0.045, 0.24)])
-        p.lathe("steel", at(x, 0.45, 0, 0, 0, 90), [(0.127, -0.035), (0.139, -0.032), (0.139, 0.032), (0.127, 0.035)], 32)
-    for x in (-1.0, 0.0):
-        p.pipe("pipe", [(x, 0.50, 0), (x, top, 0), (x, top, -0.30)], r, 0.20, 26)
-        joint(p, (x, 1.86, 0), (x, 2.5, 0), r, wide=0.030)
-    p.pipe("pipe", [(1.0, 0.50, 0), (1.0, 1.50, 0), (1.12, 1.66, 0.05)], r, 0.10, 26)
-    p.pipe("pipe", [(1.0, top, -0.30), (1.0, top, -0.02), (0.985, 1.98, 0.005)], r, 0.17, 26)
-    for x in (-1.0, 0.0, 1.0):
-        p.lathe("pipe", at(x, 0.45, 0), [(0.128, 0.0), (0.118, 0.10), (0.104, 0.145), (r, 0.17)], 28)
-        joint(p, (x, 0.685, 0), (x, 1.0, 0), r, wide=0.030)
-        # The valve: a round teal body, a bonnet out to the front, and the stem's stepped boss a wheel hides.
-        p.lathe("motor", at(x, 1.0, 0), [(0.08, -0.215), (0.125, -0.215), (0.130, -0.205), (0.130, -0.180), (0.122, -0.168), (0.105, -0.160), (0.128, -0.125), (0.155, -0.07), (0.163, 0), (0.155, 0.07), (0.128, 0.125), (0.105, 0.160), (0.122, 0.168), (0.130, 0.180), (0.130, 0.205), (0.125, 0.215), (0.08, 0.215)], 32)
-        b = at(x, 1.0, 0.0, 0, FACE)
-        p.lathe("motor", b, [(0.10, 0.10), (0.105, 0.150), (0.135, 0.156), (0.140, 0.164), (0.140, 0.182), (0.132, 0.190), (0.095, 0.196), (0.080, 0.225), (0.060, 0.262), (0.052, 0.285), (0, 0.285)], 32)
-        p.bolts("steel", [b @ at(0.117 * math.cos(a), 0.188, 0.117 * math.sin(a)) for a in [k * math.pi / 4 for k in range(6)]], 0.012, 0.016)
-        p.lathe("bronze", b, [(0, 0.280), (0.042, 0.280), (0.042, 0.300), (0.032, 0.306), (0.032, 0.345), (0, 0.345)], 6, 0.003)
-        p.lathe("steel", b, [(0.026, 0.34), (0.026, 0.372), (0.048, 0.380), (0.066, 0.386), (0.068, 0.392), (0.068, 0.4275), (0.054, 0.4275), (0.050, 0.420), (0.030, 0.420), (0.030, 0.436), (0.024, 0.442), (0, 0.442)], 32)
-        for t in range(5):  # five settings, marked round the bonnet on a yellow quadrant
-            a = -90 + t * 45
-            pod(p, "line", at(x, 1.0, 0.183, 0, 0, -a) @ at(0, 0.176, 0), (0.026, 0.050, 0.014), 0.010, 0.005, 0.001, 4, 3)
-        p.slab("frame", at(x, 1.0, 0.176), arc(0.136, 0.212, -8, 188, 16), 0.014, 0.004)
-    # Where the third riser burst: petals of torn pipe, scorched pale.
-    for foot, tip, count, turn in (((1.075, 1.60, 0.031), (1.13, 1.675, 0.054), 7, 0), ((0.992, 2.02, 0.0), (0.983, 1.95, 0.007), 6, 20)):
-        b = aim(foot, tip)
-        p.lathe("steel", b, [(r, -0.03), (r + 0.010, -0.02), (r + 0.012, 0.0), (r + 0.004, 0.012), (r - 0.012, 0.012), (r - 0.012, -0.05), (0, -0.05)], 26)
-        for k in range(count):
-            t, long = k * 360 / count + turn, (0.075, 0.05, 0.085, 0.04, 0.07, 0.09, 0.055)[k]
-            p.slab("steel", b @ at(0, 0.0, 0, t) @ at(0, 0, r - 0.004) @ at(0, 0, 0, 0, 12 + k * 7 % 24), [(-0.036, 0), (0.036, 0), (0.024, long * 0.6), (0.004, long), (-0.020, long * 0.7)], 0.012, 0.003)
-    # The pump: a teal motor with a cowl, a snail of a casing, a pale terminal box with the ports and a red switch.
-    loft(p, "frame", up(-2.24, 0.14, 0), [(1.02, 0.54, 0.10, 0), (1.06, 0.58, 0.12, 0.012), (1.06, 0.58, 0.12, 0.03), (0.92, 0.42, 0.09, 0.05), (0.92, 0.42, 0.09, 0.08)])
-    for x in (-2.68, -1.80):
-        for z in (-0.235, 0.235):
-            anchor(p, x, 0.165, z, 0.026)
-    m = at(-2.05, 0.45, 0, 0, 0, -90)
-    p.lathe("motor", m, [(0, -0.60)] + [(0.20 * k / 4 + 0.0, -0.66 + 0.012 * k) for k in (1, 2, 3)] + [(0.20, -0.62), (0.245, -0.60), (0.262, -0.575), (0.262, -0.42), (0.252, -0.405), (0.225, -0.40), (0.225, -0.06), (0.26, -0.05), (0.27, -0.035), (0.27, 0.0), (0, 0.0)], 40)
-    p.lathe("shell_dark", at(-2.713, 0.45, 0, 0, 0, 90), [(0.17, -0.02), (0.17, 0.003), (0.05, 0.010), (0, 0.010)], 28)
-    for k in range(3):
-        ring(p, "motor", at(-2.722, 0.45, 0, 0, 0, 90), 0.055 + k * 0.052, 0.012, 28, 8)
-    for t in range(16):
-        if t not in (3, 4, 5, 11, 12, 13):
-            p.slab("motor", at(-2.28, 0.45, 0, 0, t * 22.5), [(-0.165, 0.215), (0.165, 0.215), (0.165, 0.250), (0.145, 0.262), (-0.145, 0.262), (-0.165, 0.250)], 0.028, 0.009)
-    p.lathe("pipe", m, [(0, 0.0), (0.22, 0.0), (0.29, 0.02), (0.325, 0.06), (0.335, 0.115), (0.325, 0.17), (0.29, 0.21), (0.22, 0.232), (0.165, 0.245), (0.150, 0.29), (0.150, 0.33), (0, 0.33)], 40)
-    joint(p, (-1.67, 0.45, 0), (-1.0, 0.45, 0), 0.128, wide=0.036, n=10)
-    # Supply: up through the deck behind the pump and over into its casing.
-    p.pipe("pipe", [(-1.93, 0.0, -0.42), (-1.93, 0.98, -0.42), (-1.93, 0.98, -0.10), (-1.93, 0.62, -0.10)], 0.092, 0.17, 26)
-    sleeve(p, -1.93, -0.42, 0.092)
-    joint(p, (-1.93, 0.46, -0.42), (-1.93, 1.0, -0.42), 0.092, wide=0.030)
-    p.lathe("pipe", at(-1.93, 0.60, -0.10), [(0.150, 0.0), (0.150, 0.13), (0.138, 0.15), (0.092, 0.155)], 28)
-    loft(p, "frame", up(-2.35, 0.64, -0.02), [(0.30, 0.18, 0.05, 0), (0.30, 0.18, 0.05, 0.10)])
-    loft(p, "liner", at(-2.35, 0.915, -0.13), [(0.42, 0.46, 0.08, 0), (0.46, 0.50, 0.10, 0.025), (0.46, 0.50, 0.10, 0.19)] + roll(0.46, 0.50, 0.10, 0.238, 0.045, 6))
-    pod(p, "frame", at(-2.35, 0.785, 0.10), (0.405, 0.205, 0.030), 0.07, 0.012)
-    for x in (-2.45, -2.25):
-        port(p, x, 0.78, 0.130, wide=0.158)
-    isolator(p, at(-2.35, 1.015, 0.107), 0.064)
-    gland(p, at(-2.35, 1.16, -0.03), 0.030)
-    p.pipe("frame", [(-2.35, 1.20, -0.03), (-2.35, 1.38, -0.03), (-1.72, 1.38, -0.28), (-1.60, 1.38, -0.37)], 0.030, 0.12, 14)
-    # Dials: two deep hooded faces, each on a stout neck from the riser it reads.
-    for x in (-1.0, 0.0):
-        p.tube("frame", (x, 1.52, 0.02), (x, 1.52, 0.13), 0.062, 20)
-        w = at(x, 1.52, 0.17, 0, FACE)
-        p.lathe("frame", w, [(0, -0.085), (0.11, -0.085), (0.165, -0.065), (0.198, -0.030), (0.205, 0.0), (0.205, 0.050), (0.198, 0.064), (0.186, 0.070), (0.178, 0.064), (0.175, 0.032), (0, 0.032)], 48)
-        p.lathe("ceramic", w, [(0.1745, 0.0335), (0, 0.0335)], 44)
-        p.slab("accent", at(x, 1.52, 0.225), arc(0.192, 0.222, 28, 152, 14), 0.12, 0.012)
-        for t in range(11):
-            a = math.radians(-120 + t * 24)
-            p.box("shell_dark", at(x + 0.158 * math.sin(a), 1.52 + 0.158 * math.cos(a), 0.2045, 0, 0, -math.degrees(a)), (0.007 if t % 5 else 0.014, 0.020, 0.002), 0)
-    p.done()
-
-    p = Piece("Needle")  # turns about z, points up at rest
-    p.slab("red", at(0, 0, 0), [(-0.013, -0.045), (0.013, -0.045), (0.009, 0.0), (0.004, 0.128), (-0.004, 0.128), (-0.009, 0.0)], 0.006, 0.0015)
-    p.lathe("shell_dark", at(0, 0, 0, 0, FACE), [(0, 0), (0.024, 0), (0.024, 0.010), (0.019, 0.015), (0, 0.016)], 22)
-    p.done()
-
-    p = Piece("Wheel")  # a valve wheel, facing +z: a fat lobed rim, three webbed spokes and a deep hub that swallows the boss
-    w = at(0, 0, 0, 0, FACE)
-    rows = []
-    for k in range(60):
-        a = k * math.tau / 60
-        big = 0.0215 + 0.0035 * math.cos(a * 10)
-        rows.append([w @ Vector(((0.150 + big * math.cos(b)) * math.cos(a), big * 0.95 * math.sin(b), (0.150 + big * math.cos(b)) * math.sin(a))) for b in [j * math.tau / 10 for j in range(10)]])
-    skin(p, "red", rows, loop=True)
-    for k in range(3):
-        p.slab("red", at(0, 0, 0.004, 0, 0, k * 120 + 180), [(-0.036, 0.055), (0.036, 0.055), (0.021, 0.095), (0.024, 0.142), (-0.024, 0.142), (-0.021, 0.095)], 0.024, 0.009)
-    p.lathe("red", w, [(0.0715, -0.020), (0.080, -0.020), (0.0825, -0.014), (0.0825, 0.020), (0.076, 0.036), (0.060, 0.047), (0.036, 0.050), (0.034, 0.047), (0, 0.047)], 34)
-    p.lathe("shell_dark", w, [(0.0712, -0.019), (0.0700, 0.030), (0, 0.030)], 28)
-    p.lathe("steel", w, [(0.026, 0.047), (0.026, 0.056), (0.020, 0.060), (0, 0.060)], 6, 0.002)
-    pod(p, "ceramic", at(0, 0.150, 0.0185), (0.022, 0.032, 0.008), 0.008, 0.004, 0.001, 4, 3)
     p.done()
 
 
@@ -1277,6 +1049,6 @@ def shoot():
 
 if __name__ == "__main__":
     start()
-    for make in (socket, plug, cell, panel, post, burner, canister, gyre, printer, coolant, drive, cradle, ramp, junk, parts, way_out, shoot, winch):
+    for make in (socket, plug, cell, panel, post, canister, gyre, printer, drive, cradle, ramp, junk, parts, way_out, shoot, winch):
         make()
     export(sys.argv[sys.argv.index("--") + 1])

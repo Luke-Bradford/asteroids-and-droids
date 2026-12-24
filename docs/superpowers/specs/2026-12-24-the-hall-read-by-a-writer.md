@@ -272,9 +272,11 @@ Wheels, a tipping bucket, loose rock, an engine.
 **As built, 24 December 2026.** This card first had two mistakes, now corrected above: the sled floated a hand high, and the rail needed power.
 
 - The run goes down the aisle beside the drums and bends in to the middle of the big door. The old rails never led to the door.
-- A flask stands by the coolant rack and fills while the coolant runs. One flask fills one sled.
+- A flask stands by the cold windows and fills while the coolant runs. One flask fills one sled.
 - The door sled carries two bundles of twelve bars, 211 kg each. They ride along with it.
 - Walk into it to push it, or hold it and walk backwards to draw it. Nothing slows it but the stops at the ends of the run, you, or H-4.
+
+- The words over the big door were ORE 4. Bars leave there and no ore ever came that way, so it now says METAL 4.
 
 Not built yet: getting H-4 to haul it, and a way to lift the slewed one back on to the run.
 
@@ -287,14 +289,17 @@ The cold windows.
 It shares cold between the two ends of the drum, and shows you how much by where the frost stands.
 
 **HOW**
-1. A slush of frozen gas comes up through the floor from the coolant plant. Fine iron is mixed into it.
-2. Magnets in the wall squeeze the slush along the pipe. Nothing touches it, so nothing can freeze solid.
-3. One line feeds the cold face, where the bars grow. The other feeds the far end, which holds the drum afloat.
-4. Behind each of two tall glass strips is a plate chilled by its line. Frost climbs the plate as the cold increases.
+1. A slush of nitrogen, part frozen and part liquid, comes up through the floor from the coolant plant. Fine iron is mixed into it.
+2. Magnets in the wall squeeze the slush along the pipe. No pump part touches it.
+3. The drum floats on cold magnets, one set at each end. Each line feeds one end.
+4. Each line runs behind a tall strip of thick glass, lit from its edges. The damp of the hall freezes on the face of the glass, as high as the line is cold. Light inside the glass only gets out where frost touches it, so the frost shines and bare glass stays black.
 5. Warm slush goes back down to the plant. A little is always lost as white breath along the deck.
 
+**REAL TRADE**
+Sharing coolant between two loads and reading the level at a glance. On an ordinary gas tank the line of frost really does show how far up the cold reaches ([one](https://www.slashgear.com/2345099/why-propane-tanks-get-frost-on-them/), [two](https://www.hunker.com/12505316/what-causes-a-propane-tank-to-frost-up)). Slush nitrogen, at about 63 K, has been studied as a coolant for superconductors ([one](https://iifiir.org/en/fridoc/study-of-refrigeration-characteristics-of-slush-nitrogen-in-flow-system-28727), [two](https://bura.brunel.ac.uk/bitstream/2438/17148/1/Fulltext.pdf)). Invented: iron in the slush so that magnets can pump it. No source was found for that.
+
 **WHY SO**
-Dials iced over and lied. Metal wheels took the skin off people's hands. Frost cannot lie.
+Dials iced over and lied. Metal wheels took the skin off people's hands. Frost on the glass is the cold itself, where anyone can see it.
 
 **WHO MINDED IT**
 The drum's minder, standing at the foot of the drum. They slid thick padded grips in and out of the wall, twice a shift.
@@ -330,30 +335,46 @@ Dials, needles, hand wheels, a pump on a frame, pipe bends in a row.
 
 **Fit with the rules:** it is the same puzzle. Two needles become two frost lines, and the missing wheel becomes a missing grip.
 
+**As built, 24 December 2026.** This card first had two mistakes, now corrected above. The frost was behind the glass, where there is no damp air to make it. And one line fed the bars, when both feed the magnets that float the drum.
+
+- Hold a grip and pull it out or push it in. What one window gains the other loses.
+- The third line has burst its cover. Open it while the coolant runs and it sprays.
+- The hand print comes once: the hall has been lit, the cold is steady, and you have been far away for a while.
+
+Not built yet: steel that turns brittle in the white breath.
+
 ### Card 5: in place of the burner
 
 **NAME**
 The pilot.
 
 **WHAT IT DOES**
-It turns a canister of gas and a little air into power and clean water, with no fire.
+It turns a canister of gas, and air, into power and clean water, with no fire.
 
 **HOW**
 1. It is one of the ship's own pillars, deck to roof, with two holes at knee height.
 2. You push a canister in. The pillar grips it and gives it a quarter turn.
 3. The canister is full of grey powder that holds gas the way a sponge holds water. A little warmth lets the gas go.
-4. The gas seeps into one side of a stack of thin plates, and air into the other. Where they meet inside the plate they become water, and that pushes out a current.
+4. The gas seeps past one side of a stack of thin ceramic plates, and air past the other. Oxygen crosses through the hot plate to reach the gas. They become water, and that pushes out a current. The plates have to be hot to work, so they glow.
 5. The warmth goes up the pillar. The water runs down inside it to a dish at the foot.
 6. The spent canister goes back to the drum's foot to be filled again.
 
 **WHY SO**
-An open flame in a shut hall eats the air people breathe. And something small has to wake the drums, because they cannot start themselves.
+Something small has to wake the drums, because they cannot start themselves. A flame would use the same air for each canister and give far less power. It would also give fumes, and lose the water.
+
+**REAL TRADE**
+A black-start generator: the small one that wakes a big works. This one is a solid oxide fuel cell fed from a metal hydride store. Both are real.
+- Metal powders that soak up hydrogen hold 1 to 2 % of their own weight. Magnesium types hold more but need about 300 °C to let it go ([Fraunhofer](https://www.ifam.fraunhofer.de/content/dam/ifam/en/documents/dd/h2/FRAUNHOFER_IFAM_WHITE_PAPER_Solid_Hydrogen_Carriers.pdf)). The heat of the plates can do that.
+- The sum: a canister gives 18 MJ (12 kW for 25 minutes). At about 55 % that is 0.27 kg of hydrogen, which makes 2.45 kg of water and uses about 2.2 kg of oxygen. That fits a 12 kg canister with a magnesium type of powder. The dish fills by the same sum.
+- Cells of this kind have run on methanol and ammonia ([methanol](https://cris.iucc.ac.il/en/publications/performance-of-solid-oxide-fuel-cells-operating-with-different-su/), [ammonia](https://repository.tudelft.nl/file/File_4e05fc80-b942-4cc5-b922-8e1adfbc7905)). Both are found in comet ice ([comets](https://arxiv.org/pdf/1409.2473)). So the "dirty ice" that feeds it is ice with alcohol and ammonia frozen in. Water alone is no fuel.
+- The same powders are used to clean hydrogen ([patent](https://patents.justia.com/patent/4108605)). A spent canister still gives 6 kW because its powder cleans the last foul gas seeping up from the ship's own main.
+- Stretched: full power the moment a canister goes in. Tube-shaped cells start fast and stand repeated heating ([Cardiff](https://orca.cardiff.ac.uk/id/eprint/178771/1/67fca24aaf778.pdf)), but not in a second. The energy in a lump of dirty ice is also generous.
 
 **WHO MINDED IT**
 The first person in after a shutdown. They knelt, fed it, and filled a flask from the dish while they waited.
 
 **A HUNDRED YEARS LATER**
-Some of the plates have cracked, so it gives less than it once did. The dish is dry, with rings of scale. A tin cup still hangs beside it.
+Some of the plates have cracked, so it gives less than it once did. The dish is dry, with brown rings from the old pipe. A tin cup still hangs beside it.
 
 **THE PLAYER**
 - They carry a canister, feel the pillar take it, and see the first lamp come on.
@@ -366,8 +387,8 @@ One pillar with a tall slit of dull orange in it. What moves: the orange climbin
 
 **SEEN FROM 1 M**
 - The lip of each hole polished by a thousand canisters.
-- Two hollows in the deck where people knelt.
-- White rings in the dish, one for each time it dried.
+- A rubber mat worn through in two places where people knelt.
+- Brown rings in the dish, one for each time it dried.
 
 **SOUND**
 - Asleep: nothing.
@@ -379,9 +400,18 @@ Flame, smoke, a tank on its side, a pressure dial, posts round it, a plinth.
 
 **Passage**
 
-> The pillar was as cold as all the others. The walker found the hole at knee height by touch and slid the canister in. The pillar took it out of its hands and turned it once, like a key. Nothing roared. In the tall slit above, a line of orange lit and began to climb. Behind the glass, water ran down, thin as a curtain, and gathered in the dish at the foot. Far up the hall a lamp came on. The walker went to look for a second canister. When it came back the pillar was warm, the slit was bright and the dish was dry. Wet marks led away from it across the deck. They stopped at the wall.
+> The pillar was as cold as all the others. The walker found the hole at knee height by touch and slid the canister in. The pillar took it out of its hands and turned it once, like a key. Nothing roared. In the tall slit above, a line of orange lit and began to climb. At the foot, water began to drip into a dish. Far up the hall a lamp came on. The walker went to look for a second canister. When it came back the pillar was warm, the slit was bright and the dish was dry. Wet marks led away from it across the deck. They stopped at the wall.
 
 **Fit with the rules:** the place, the two canisters and the 12 kW and 6 kW can stay. The big upright duct beside the burner can become the pillar.
+
+**As built, 24 December 2026.** This card first said that a flame eats the crew's air and a cell does not. For each canister they use the same. It is corrected above.
+
+- The pillar stands under the old duct. The canister is drawn in and turned by the pillar.
+- The glow climbs with the load, and some plates are cracked and stay dark.
+- Water comes in drops, or as a thread when it works hard. The dish holds 2.4 litres.
+- Go far away for a while and the dish is dry when you come back, with wet prints to the wall. They dry as you look.
+
+Not built yet: drinking from the dish or filling anything from it, and whatever drinks it.
 
 ## 5. What I could not tell from the pictures
 

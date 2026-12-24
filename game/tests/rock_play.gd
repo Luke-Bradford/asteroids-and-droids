@@ -5,7 +5,7 @@ extends "res://tests/rescue_play.gd"
 
 ## The way the crew went: power the port, walk out along the hull, find the sounder, and come home with ore.
 func _port() -> void:
-	give("burner", "Canister"); g.sim.lever("burner"); join("burner", "coolant"); join("coolant", "port"); await put(Vector3(12.0, 0.05, 23.6))
+	give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "coolant"); join("coolant", "port"); await put(Vector3(12.0, 0.05, 23.6))
 	check(await machine("port", Vector3(0.1, 1.2, 0.25), Vector3(0.1, 0, 1.6)), "its panel"); await tap(KEY_E); check(g.sim.on.port, "it is asked"); check(await until(func() -> bool: return g.sim.port >= 1.0, 16.0), "and rolls back"); _still("port")
 	check(await walk([Vector3(15.6, 0, 20.0), Vector3(19.0, 0, 20.0), Vector3(23.6, 0, 20.0)]), "through it on foot: " + where()); check(g.rock.outside(g.body.position) and g.sim.flags.has("rock"), "and outside"); check(g.rock._claim != null, "with somebody's light on the rock"); _still("out")
 	var y := g.body.position.y; await tap(KEY_SPACE); var top := y; var t := g.sim.time
@@ -31,7 +31,7 @@ func _over() -> void:
 ## A mill that turns, and nothing yet to put in it. H-4 is up, so that nothing else is wanted.
 func _running() -> void:
 	var s := g.sim; for f: String in ["balcony", "ground", "hall", "hauler"]: s.flags[f] = true
-	give("burner", "Canister"); give("burner", "Canister"); s.lever("burner"); give("coolant", "Wheel"); give("drive", "PartRelay"); join("burner", "coolant"); join("burner", "drive"); s.valves = [4, 2, 0]; s.lever("coolant")
+	give("pilot", "Canister"); give("pilot", "Canister"); s.lever("pilot"); give("coolant", "Grip"); give("drive", "PartRelay"); join("pilot", "coolant"); join("pilot", "drive"); s.valves = [4.0, 2.0, 0.0]; s.lever("coolant")
 	for k in 3: s.unplug(1 + k, 1)
 	for k in 3: s.plug(1 + k, 1, "ring", k)
 	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0); g.view.cut_away("car1", k)
@@ -83,19 +83,19 @@ func _jam() -> void:
 	g._be("walker"); s.shape = "walker"; await put(Vector3(13.2, 0.05, 43.4)); var ore := s.add("OreCopper", Vector3(13.2, 0.6, 45.0)); g._embody(ore); await idle(0.6); var had := s.intake.hopper[2]; check(await take(ore), "copper in hand"); await face(Vector3(14.6, 3.6, 44.0)); await tap(KEY_SPACE); check(await until(func() -> bool: return s.items[ore].where == "gone", 6.0), "let go of between the rings, it is taken: %s" % [s.items[ore]]); check(s.intake.hopper[2] > had, "into the hopper")
 
 
-## Ore in the grinder and ice in the burner: the reason to go.
+## Ore in the grinder and ice in the pilot: the reason to go.
 func _feed() -> void:
-	give("burner", "Canister"); g.sim.items[g.sim.fuel_in(0)].fuel = 0.1; g.sim.lever("burner"); join("burner", "grinder"); g.sim.lever("grinder"); var ice := g.sim.add("OreIce", Vector3(-3.4, 0.5, 20.6)); var ore := g.sim.add("OreIron", Vector3(-12.6, 0.6, 28.0)); g._embody(ice); g._embody(ore); await put(Vector3(-4.4, 0.05, 21.6)); await idle(0.8)
-	check(await take(ice), "ice in hand"); check(await machine("burner", Vector3(-0.4, 0.9, 0.3), Vector3(-0.3, 0, 2.0)), "to the burner"); await tap(KEY_E); check(g.sim.items[ice].where == "gone" and g.sim.items[g.sim.fuel_in(0)].fuel > 0.5, "it melts into the canister: %.2f" % g.sim.items[g.sim.fuel_in(0)].fuel)
+	give("pilot", "Canister"); g.sim.items[g.sim.fuel_in(0)].fuel = 0.1; g.sim.lever("pilot"); join("pilot", "grinder"); g.sim.lever("grinder"); var ice := g.sim.add("OreIce", Vector3(-3.4, 0.5, 20.6)); var ore := g.sim.add("OreIron", Vector3(-12.6, 0.6, 28.0)); g._embody(ice); g._embody(ore); await put(Vector3(-4.4, 0.05, 21.6)); await idle(0.8)
+	check(await take(ice), "ice in hand"); check(await machine("pilot", Vector3(0.70, 1.15, -0.45), Vector3(0.7, 0, 1.0)), "to the pilot"); await tap(KEY_E); check(g.sim.items[ice].where == "gone" and g.sim.items[g.sim.fuel_in(0)].fuel > 0.5, "it melts into the canister: %.2f" % g.sim.items[g.sim.fuel_in(0)].fuel)
 	var had: int = g.sim.store.metal; await put(Vector3(-10.8, 0.05, 28.0)); check(await take(ore), "ore in hand"); await steer(Vector3(-13.0, 0, 28.0), 0.5); await face(MillMap.place("grinder", Vector3(0, 1.4, 1.0))); await tap(KEY_SPACE); check(await until(func() -> bool: return g.sim.items[ore].where == "gone", 14.0), "the ship eats it"); check(g.sim.store.metal >= had + 4, "and is richer: %d" % g.sim.store.metal)
 
 
 ## Whatever lands on the plates before the mouth slides in: thrown hard, or lying half off them. Without power it stays where it is.
 func _lean() -> void:
-	give("burner", "Canister"); give("burner", "Canister"); g.sim.lever("burner"); var ids: Array[int] = []; var b := g.view.bays[0]
+	give("pilot", "Canister"); give("pilot", "Canister"); g.sim.lever("pilot"); var ids: Array[int] = []; var b := g.view.bays[0]
 	for r: Array in [["JunkCoil", 27.2, 3.0], ["JunkMotor", 26.7, 3.0], ["JunkCase", 26.75, 0.0], ["JunkCase", 29.3, 0.0], ["JunkFan", 28.0, -2.0], ["JunkDrum", 28.1, 0.0]]: var n := g.sim.add(r[0], Vector3([-15.6, -14.9, -14.2, -13.5, -13.0, -12.4][ids.size()], 0.9, r[1])); g._embody(n); g.things[n].linear_velocity = Vector3(0, 0.5, r[2]); ids.append(n); await idle(0.4)
 	await idle(1.5); var lay := ids.map(func(n: int) -> Vector3: return g.things[n].position); await idle(1.0); check(b.waiting.size() == 6, "all six lie there: %d" % b.waiting.size()); check(range(6).all(func(k: int) -> bool: return g.things[ids[k]].position.distance_to(lay[k]) < 0.05), "and stay where they are"); check(b.tipped.max() == 0.0, "the plates are level")
-	join("burner", "grinder"); g.sim.lever("grinder"); check(g.sim.working("grinder"), "with power"); await put(Vector3(-12.4, 0.05, 28.0)); g.yaw = PI / 2; var at := g.body.position; var felt := 0.0; for k in 14: await idle(0.1); felt = maxf(felt, g._tip.length())
+	join("pilot", "grinder"); g.sim.lever("grinder"); check(g.sim.working("grinder"), "with power"); await put(Vector3(-12.4, 0.05, 28.0)); g.yaw = PI / 2; var at := g.body.position; var felt := 0.0; for k in 14: await idle(0.1); felt = maxf(felt, g._tip.length())
 	check(b.tipped.max() > 0.9, "down tips"); check(felt > 0.3 and g.body.position.x < at.x - 0.05, "and is felt underfoot: %.2f, drifted %.2f" % [felt, at.x - g.body.position.x]); _still("tips"); await put(Vector3(-9.0, 0.05, 31.0)); await face(Vector3(-16.0, 1.0, 27.6))
 	check(await until(func() -> bool: return ids.all(func(n: int) -> bool: return g.sim.items[n].where == "gone"), 45.0), "and every one goes in: %s left" % [b.waiting]); await idle(1.0); check(b.tipped.max() == 0.0, "then they are level again")
 

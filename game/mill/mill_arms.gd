@@ -16,7 +16,7 @@ const GRIP := Vector3(0.0, -0.031, -0.074)
 const HOSE := 150
 const FINGERS := 4
 ## Seconds each quick movement takes. While one runs it has the hands.
-const ACTS := {"use": 0.62, "valve": 0.85, "plug": 0.50, "fit": 0.46, "throw": 0.30, "drop": 0.20, "stow": 0.62, "bring": 0.10, "refuse": 0.75, "idle": 2.6, "dust": 1.9, "shake": 1.3}
+const ACTS := {"use": 0.62, "plug": 0.50, "fit": 0.46, "throw": 0.30, "drop": 0.20, "stow": 0.62, "bring": 0.10, "refuse": 0.75, "idle": 2.6, "dust": 1.9, "shake": 1.3}
 
 class Arm:
 	var side := 1.0
@@ -292,16 +292,14 @@ func bore(on: bool, where: Vector3) -> void:
 func _perform(a: Arm, k: int) -> void:
 	var t := _since; var right := k == 1; var where := global_transform.affine_inverse() * _act_at if _act_at != Vector3.INF else Vector3(0.05, -0.12, -0.75); where = where.limit_length(2.0); var way := (where - a.shoulder).normalized()
 	match _act:
-		"use", "valve":
+		"use":
 			if not right: return
-			var wheel := _act == "valve"; var face := _palm_on(Vector3(0.55, 0.85, 0.1), way) if not wheel else _palm_on(Vector3(0.15, 1.0, 0.0), way); a.quick = 21.0; a.loose = 0.68
+			var face := _palm_on(Vector3(0.55, 0.85, 0.1), way); a.quick = 21.0; a.loose = 0.68
 			if t < 0.07: a.to = a.at + Vector3(0.01, -0.02, 0.05); _set_curl(a, 0.05); a.to_turn = face.get_rotation_quaternion()
-			elif not wheel:
+			else:
 				var pull := smoothstep(0.25, 0.36, t) - smoothstep(0.44, 0.50, t)
 				if t < 0.48: a.to = where - way * (0.015 if t > 0.2 else 0.04) + Vector3(0, -0.085, 0.02) * pull; a.to_turn = (Basis(Vector3.RIGHT, -0.45 * pull) * face).get_rotation_quaternion(); _set_curl(a, 0.0 if t < 0.19 else 0.72)
 				else: _set_curl(a, 0.05)
-			elif t < 0.68: var twist := smoothstep(0.24, 0.56, t) * 1.9 - 0.6; a.to = where - way * 0.03; a.to_turn = (Basis(way, twist) * face).get_rotation_quaternion(); _set_curl(a, 0.12 if t < 0.2 else 0.58); a.quick = 24.0
-			else: _set_curl(a, 0.0)
 		"plug":
 			if not right: return
 			var push := smoothstep(0.05, 0.15, t); a.quick = 26.0; a.loose = 0.7

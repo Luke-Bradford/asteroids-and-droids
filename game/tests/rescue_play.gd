@@ -97,7 +97,7 @@ func _bring(at: Vector3) -> void:
 
 ## A sled chilled from the flask, drawn off the door, shoved, ridden into, and one that has no rail under it.
 func _sled() -> void:
-	_power(); give("coolant", "Wheel"); join("burner", "coolant"); g.sim.lever("coolant"); g.sim.on.printer = false; var f := g.sim.in_place("rack"); await put(MillMap.place("coolant", MillMap.FLASK_AT + Vector3(0.1, 0.05, 1.3))); check(await until(func() -> bool: return g.sim.items[f].fuel == 1.0, 14.0), "the flask fills at the rack"); await face(g.things[f].to_global(g.things[f].center_of_mass)); _still("rack")
+	_power(); give("coolant", "Grip"); join("pilot", "coolant"); g.sim.lever("coolant"); g.sim.on.printer = false; var f := g.sim.in_place("rack"); await put(MillMap.place("coolant", MillMap.FLASK_AT + Vector3(0.1, 0.05, 1.3))); check(await until(func() -> bool: return g.sim.items[f].fuel == 1.0, 14.0), "the flask fills at the rack"); await face(g.things[f].to_global(g.things[f].center_of_mass)); _still("rack")
 	check(await take(f), "and comes away in the hand"); var at := func(w: String, p: Vector3) -> Vector3: return (g.view.sleds[w] as Node3D).to_global(p)
 	# The one under the drum has nothing to hang from.
 	await _bring(at.call("car1", Vector3(0, 0, 1.7)) + Vector3(0, 0.05, 0)); check(g.carrying == f, "flask still in hand"); await face(at.call("car1", Vector3(0, 0.27, 0.6))); check(g.look.get("what", "") == "piece" and [g.settings.controls.named("use"), "Fill"] in g.hud.keys, "a word for it: %s" % [g.hud.keys]); await tap(KEY_E); check(g.sim.sleds.cold.car1 > 0.9 and not g.sim.clear("car1"), "cold, and still in the way"); await idle(0.6); _still("off")
@@ -114,7 +114,7 @@ func _sled() -> void:
 	check(await until(func() -> bool: return run.speed > -0.9, 40.0), "the far stop turns it"); await idle(0.5); print("  load left: ", load.call()); _still("stop"); var free: float = g.things.values().reduce(func(m: float, t: MillItem) -> float: return maxf(m, t.linear_velocity.length()) if t.kind == "Bars" else m, 0.0); check(free < 5.0, "nothing flung: %.1f" % free)
 
 
-func _power() -> void: give("burner", "Canister"); give("burner", "Canister"); g.sim.lever("burner"); join("burner", "hoist"); join("burner", "printer")
+func _power() -> void: give("pilot", "Canister"); give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "hoist"); join("pilot", "printer")
 
 
 ## With the hoist: free one end, and let the ship lift the rest.
@@ -190,4 +190,4 @@ func _shape() -> void:
 
 ## H-4 at work, watched from beside the plates.
 func _haul() -> void:
-	give("burner", "Canister"); give("burner", "Canister"); g.sim.lever("burner"); join("burner", "grinder"); join("grinder", "hall"); give("hall", "PartFuse"); g.sim.lever("hall"); g.sim.flags.ground = true; await _freed(); Engine.time_scale = 1.0
+	give("pilot", "Canister"); give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "grinder"); join("grinder", "hall"); give("hall", "PartFuse"); g.sim.lever("hall"); g.sim.flags.ground = true; await _freed(); Engine.time_scale = 1.0

@@ -122,7 +122,7 @@ func _jet(dt: float) -> void:
 	_look -= dt
 	if _look <= 0.0:
 		_look = 0.4; var spots: Array[Vector3] = []
-		if sim.leaking() > 0.2: for k in 3: spots.append(MillMap.place("coolant", Vector3(1.16 - 0.35 * k, 1.75 + 0.35 * k, 0.1 - 0.4 * k)))
+		if sim.leaking() > 0.2: for k in 3: spots.append(MillMap.place("coolant", MillWindows.SPLIT + MillWindows.JET * 0.5 * k))
 		for j: Dictionary in _jets: if j.left > 1.0: for k in 5: spots.append(j.at + j.way * (0.2 + k * 0.6))
 		if not spots.is_empty(): for t in lengths(): for p in spots: MillSteel.chill(t.steel, t.to_local(p), 0.55)
 	for j: Dictionary in _jets:

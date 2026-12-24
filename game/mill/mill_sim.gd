@@ -3,14 +3,22 @@ extends RefCounted
 ## The rules of the mill hall: power, cables, fuel, scrap, parts and what stops the mill.
 ## Knows nothing of pictures or physics. Things that happen are left in `events` for the game.
 
-const VERSION := 13
+const VERSION := 14
 ## Seconds a flask takes to fill at the rack, and to boil dry away from it.
 const FILLS := 10.0
 const BOILS := 600.0
 const TRAY := 4
 const PILE := 90
-## The green on each dial, out of ten.
-const GREEN: Array = [Vector2(4.9, 6.3), Vector2(2.4, 3.5)]
+## Litres of water a canister leaves behind it, and what the dish at the pilot's foot will hold. Eighteen megajoules out of a cell
+## that makes good a little over half its gas is 0.27 kg of hydrogen, and that is 2.45 kg of water.
+const WATERS := 2.45
+const DISH := 2.4
+const FULL := 18000.0
+## How far each line's grip pulls out, and how quickly frost follows it.
+const PULLS := 4.0
+const FROSTS := 0.7
+## Between which heights the frost on each window is scratched, out of ten.
+const MARKS: Array = [Vector2(4.9, 6.3), Vector2(2.4, 3.5)]
 
 var items: Dictionary = {}
 var cables: Dictionary = {}
@@ -20,8 +28,12 @@ var on := {}
 var fitted := {}
 var flags := {}
 var tripped := false
-var valves: Array[int] = [1, 4, 3]
-var needles: Array[float] = [0.0, 0.0]
+## How far out the grip of each cold line stands: the near end of the drum, the far end, and one that has split.
+var valves: Array[float] = [1.0, 4.0, 3.0]
+## How high the frost stands on each window.
+var frost: Array[float] = [0.0, 0.0]
+## Water in the dish at the pilot's foot, litres.
+var dish := 0.0
 ## Seconds the cutter has been on each thing so far.
 var torn := {}
 var spin := 0.0
@@ -264,22 +276,22 @@ func dock(n: int, id: String, port: int) -> String:
 func docked(id: String, port: int) -> int: return in_place("dock:%s:%d" % [id, port])
 
 
-func fuel_in(k: int) -> int: return in_place("burner%d" % k)
+func fuel_in(k: int) -> int: return in_place("pilot%d" % k)
 
 
 ## Put a part where it belongs.
 func fit(id: String, n: int) -> String:
 	var kind: String = items[n].kind
 	if items[n].where == "gone": return "Gone."
-	if id == "burner":
+	if id == "pilot":
 		if kind == "OreIce":
 			for k in 2:
 				var c := fuel_in(k); if c >= 0 and items[c].fuel <= 0.75: items[c].fuel = minf(1.0, items[c].fuel + 0.5); items[n].where = "gone"; _say("melt", {"machine": id}); return ""
-			return "It melts into a canister that has room for it."
-		if kind != "Canister": return "It burns hydride canisters."
+			return "What burns in it needs a canister with room."
+		if kind != "Canister": return "It takes canisters."
 		for k in 2:
-			if fuel_in(k) < 0: items[n].where = "burner%d" % k; _say("fit", {"machine": id}); return ""
-		return "Both cradles are full."
+			if fuel_in(k) < 0: items[n].where = "pilot%d" % k; _say("fit", {"machine": id}); return ""
+		return "Both mouths are full."
 	if id == "coolant" and kind == "Flask":
 		if in_place("rack") >= 0: return "There is one standing there."
 		items[n].where = "rack"; _say("fit", {"machine": id}); return ""
@@ -293,7 +305,7 @@ func lacks(id: String) -> String:
 	var p: String = MillMap.MACHINES.get(id, {}).get("part", ""); return "" if p == "" or fitted.get(id, false) else p
 
 
-func owned(kind: String) -> int: return items.values().filter(func(i: Dictionary) -> bool: return i.kind == kind and i.where != "gone" and not (i.where as String).begins_with("burner")).size()
+func owned(kind: String) -> int: return items.values().filter(func(i: Dictionary) -> bool: return i.kind == kind and i.where != "gone" and not (i.where as String).begins_with("pilot")).size()
 
 
 ## Why the cutter should leave this alone, or "".
@@ -468,8 +480,8 @@ func phase() -> int:
 func gives(id: String) -> float:
 	match id:
 		"cell": return 0.0 if _cell_rest > 0.0 else 2.0
-		"burner":
-			if not on.burner or tripped: return 0.0
+		"pilot":
+			if not on.pilot or tripped: return 0.0
 			var kw := 0.0
 			for k in 2:
 				var n := fuel_in(k)
@@ -515,33 +527,36 @@ func working(id: String) -> bool:
 ## Throw a machine's switch. Says why not, or "".
 func lever(id: String) -> String:
 	if on[id]:
-		if id == "burner" and tripped: tripped = false; _say("lever", {"machine": id, "on": true}); _solve(); return ""
+		if id == "pilot" and tripped: tripped = false; _say("lever", {"machine": id, "on": true}); _solve(); return ""
 		on[id] = false; _say("lever", {"machine": id, "on": false}); _solve(); return ""
 	if (id == "blast" and open >= 1.0) or (id == "port" and port >= 1.0): return "It is open. Leave it."
-	if id == "burner" and fuel_in(0) < 0 and fuel_in(1) < 0: return "No canister in either cradle."
+	if id == "pilot" and fuel_in(0) < 0 and fuel_in(1) < 0: return "There is nothing in either mouth."
 	if lacks(id) != "": return "It needs a %s." % (MillMap.ITEMS[lacks(id)][0] as String).to_lower()
 	if id == "drive" and not faults().is_empty(): return faults()[0]
-	if id != "burner" and not live(id): return "No power here."
+	if id != "pilot" and not live(id): return "No power here."
 	if id == "blast" and not clear("car2"): return "There is a sled standing at the door."
 	on[id] = true
-	if id == "burner": tripped = false
+	if id == "pilot": tripped = false
 	_say("lever", {"machine": id, "on": true}); _solve(); return ""
 
 
 # --- the mill ---------------------------------------------------------------------------------
 
-func turn(k: int) -> String:
-	if k == 0 and lacks("coolant") != "": return "The wheel is missing."
-	valves[k] = (valves[k] + 1) % 5; _say("valve", {"valve": k}); return ""
+## Draw a line's grip out, or push it home. Heard only when it comes up against its end.
+func slide(k: int, by: float) -> String:
+	if k == 0 and lacks("coolant") != "": return "The grip is gone."
+	var was := valves[k]; valves[k] = clampf(was + by, 0.0, PULLS)
+	if valves[k] != was and (valves[k] == 0.0 or valves[k] == PULLS): _say("valve", {"valve": k, "machine": "coolant"})
+	return ""
 
 
-## What each dial would settle at. The pump's flow is shared among whatever is open.
+## Where each frost would settle. There is only so much cold, shared among whatever is open.
 func aims() -> Array[float]: var all := valves[0] + valves[1] + valves[2] + 1.0; return [10.0 * valves[0] / all, 10.0 * valves[1] / all]
-func _green(v: Array[float]) -> bool: return v[0] >= GREEN[0].x and v[0] <= GREEN[0].y and v[1] >= GREEN[1].x and v[1] <= GREEN[1].y
+func _green(v: Array[float]) -> bool: return v[0] >= MARKS[0].x and v[0] <= MARKS[0].y and v[1] >= MARKS[1].x and v[1] <= MARKS[1].y
 func settled() -> bool: return _green(aims())
-func cool() -> bool: return pumping() and _green(needles)
+func cool() -> bool: return pumping() and _green(frost)
 func pumping() -> bool: return on.coolant and live("coolant")
-func leaking() -> float: return valves[2] / 4.0 if pumping() else 0.0
+func leaking() -> float: return valves[2] / PULLS if pumping() else 0.0
 
 
 ## Everything that keeps the mill from turning, in the order it is best met.
@@ -551,7 +566,7 @@ func faults() -> Array[String]:
 	if lacks("drive") != "": out.append("The drive has lost its phase relay.")
 	if not live("drive"): out.append("No power at the drive.")
 	if phase() == 0: out.append("A phase lead is loose.")
-	if not cool(): out.append("The bearings have no coolant.")
+	if not cool(): out.append("The magnets that float the drum are warm.")
 	return out
 
 
@@ -559,19 +574,19 @@ func step(dt: float) -> void:
 	time += dt; _solve(); power.step(self, dt)
 	_cell_rest = maxf(0.0, _cell_rest - dt)
 	# Fuel goes by what is asked of it.
-	var burns: float = gives("burner")
+	var burns: float = gives("pilot")
 	if burns > 0.0:
-		var n := net_of("burner"); var kw: float = n.out * burns / n.own
+		var n := net_of("pilot"); var kw: float = n.out * burns / n.own; dish = minf(DISH, dish + kw * dt * WATERS / FULL)
 		for k in 2:
 			var c := fuel_in(k)
 			if c >= 0 and items[c].fuel > 0.0:
-				items[c].fuel = maxf(0.0, items[c].fuel - kw * 12.0 / burns * dt / 18000.0)
+				items[c].fuel = maxf(0.0, items[c].fuel - kw * 12.0 / burns * dt / FULL)
 				if items[c].fuel == 0.0: _say("spent", {"item": c})
 	if printing != "" and live("printer"):
 		print_left -= dt * pace("printer")
 		if print_left <= 0.0: var n := add(printing, Vector3.ZERO); items[n].where = "tray_out"; items[n].fuel = 0.0 if printing == "Gyre" else 1.0; _say("printed", {"item": n}); printing = ""; flags.printed = true
 	var want: Array[float] = aims() if pumping() else ([0.0, 0.0] as Array[float])
-	for k in 2: needles[k] = lerpf(needles[k], want[k], 1.0 - exp(-dt * 1.4))
+	for k in 2: frost[k] = lerpf(frost[k], want[k], 1.0 - exp(-dt * FROSTS))
 	_turn_mill(dt); intake.step(self, dt); _wind(dt); sleds.step(self, dt)
 	for n: int in items:
 		if items[n].kind != "Flask" or items[n].where == "gone" or not (items[n].fuel > 0.0 or items[n].where == "rack"): continue
@@ -591,7 +606,7 @@ func step(dt: float) -> void:
 
 ## The breaker itself, when there is nothing left that could be let go of.
 func _trip(net: Dictionary) -> void:
-	if "burner" in net.members and on.burner: tripped = true; _say("trip", {"asked": net.demand, "had": net.supply})
+	if "pilot" in net.members and on.pilot: tripped = true; _say("trip", {"asked": net.demand, "had": net.supply})
 	elif "cell" in net.members: _cell_rest = 5.0; _say("trip", {"asked": net.demand, "had": net.supply, "cell": true})
 
 
@@ -630,15 +645,15 @@ const MILL_OUT := Vector3(-7.6, 0.8, 24.6)
 ## What is wanted, and a nudge for whoever asks. Never where to go and what to press.
 func aim() -> Array[String]:
 	if not flags.has("balcony"): return ["Get some light", "One thing up here is still warm. Something used to be joined to it."]
-	if gives("burner") == 0.0 and not flags.has("ground"):
-		if tripped: return ["Wake the burner", "It was asked for more than it had."]
-		return ["Wake the burner", "It stands on the floor below, and has nothing to burn."]
+	if gives("pilot") == 0.0 and not flags.has("ground"):
+		if tripped: return ["Wake the pilot", "It was asked for more than it had."]
+		return ["Wake the pilot", "It is a pillar on the floor below, and has nothing to live on."]
 	if not flags.has("ground"): return ["Feed the ship", "Its mouths are in the wall. They want power, and then anything at all."]
 	if not flags.has("hall"): return ["Light the hall", "Something is missing from its panel. The ship can make what it has the stuff for."]
 	if not armed: return ["Find your cutter", "Something has it, over on the dark side. The ship could make you another."]
 	if not flags.has("hauler") and not flags.has("mill"): return ["Something is alive under the wreck", "Nothing may lie on it. How is your own affair." if shape == "climber" or not flags.has("climber") and items.values().all(func(i: Dictionary) -> bool: return i.kind != "Husk" or i.where == "gone") else "It was not the only one here. The other was built to climb, and the ship can learn a shape."]
 	if not flags.has("mill"):
-		if tripped: return ["Start Mill 1", "The burner was asked for more than it had."]
+		if tripped: return ["Start Mill 1", "The pilot was asked for more than it had."]
 		if on.drive: return ["Start Mill 1", "It is coming round." if phase() > 0 else "That is the wrong way."]
 		var n := net_of("drive"); if faults().is_empty() and n.asked + MillMap.MACHINES.drive.draws > n.supply * MillPower.STRETCH: return ["Start Mill 1", "There is less than it asks for. Something else must sleep."]
 		return ["Start Mill 1", "Nothing ails it now." if faults().is_empty() else "Its drive has a screen, and the screen knows what ails it."]
@@ -668,7 +683,7 @@ static func _v(p: Vector3) -> Array: return [snappedf(p.x, 0.001), snappedf(p.y,
 func save() -> Dictionary:
 	var things := {}; for n: int in items: if items[n].where != "gone": var q: Quaternion = items[n].turn; things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": [q.x, q.y, q.z, q.w], "fuel": items[n].fuel}; if items[n].has("steel"): things[str(n)].steel = MillSteel.packed(items[n].steel)
 	var lines := {}; for c: int in cables: lines[str(c)] = {"kind": cables[c].kind, "length": cables[c].length, "phase": cables[c].phase, "ends": cables[c].ends.map(func(e: Dictionary) -> Array: return [e.machine, e.port, _v(e.at)])}
-	return {"v": VERSION, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys(), "tripped": tripped, "valves": valves, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": shape, "armed": armed, "raised": raised, "port": port, "worn": worn, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "me": [_v(me.at), me.yaw, me.pitch], "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save()}
+	return {"v": VERSION, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys(), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": shape, "armed": armed, "raised": raised, "port": port, "worn": worn, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "me": [_v(me.at), me.yaw, me.pitch], "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save()}
 
 
 func _cut_rocks() -> Dictionary:
@@ -704,7 +719,7 @@ func restore(d: Variant) -> bool:
 		if i.kind == "Steel":
 			steel = MillSteel.unpacked(i.get("steel")); if steel.is_empty() or i.where != "world": return false
 		if i.where != "world":
-			if places.has(i.where) or not (i.where in ["tray0", "tray1", "tray2", "tray3", "tray_out"] or (i.where in ["burner0", "burner1"] and i.kind == "Canister") or (i.where == "rack" and i.kind == "Flask") or (i.kind == "Gyre" and _socket(i.where) != "") or (i.kind == "Rubble" and i.where in range(MillIntake.SLOTS).map(func(k: int) -> String: return "grate:%d" % k))): return false
+			if places.has(i.where) or not (i.where in ["tray0", "tray1", "tray2", "tray3", "tray_out"] or (i.where in ["pilot0", "pilot1"] and i.kind == "Canister") or (i.where == "rack" and i.kind == "Flask") or (i.kind == "Gyre" and _socket(i.where) != "") or (i.kind == "Rubble" and i.where in range(MillIntake.SLOTS).map(func(k: int) -> String: return "grate:%d" % k))): return false
 			places[i.where] = true
 		things[int(str(key))] = {"kind": i.kind, "where": i.where, "at": _at(i.at), "turn": turn if turn.is_normalized() else turn.normalized(), "fuel": clampf(i.fuel, 0.0, 1.0)}; if not steel.is_empty(): things[int(str(key))].steel = steel
 		most = maxi(most, int(str(key)))
@@ -726,7 +741,7 @@ func restore(d: Variant) -> bool:
 	for id: String in MillMap.MACHINES: if not d.on.get(id) is bool: return false
 	for w: String in MillMap.WRECKS: if not d.cuts.get(w) is Array or d.cuts[w].size() != MillMap.CAR.size() or not d.cuts[w].all(_num): return false
 	if d.valves.size() != 3 or not d.valves.all(_num) or d.me.size() != 3 or not _place(d.me[0]) or not _num(d.me[1]) or not _num(d.me[2]) or d.hauler.size() != 2 or not _place(d.hauler[0]) or not _num(d.hauler[1]): return false
-	for part: String in ["spin", "open", "print_left", "time"]: if not _num(d.get(part)): return false
+	for part: String in ["spin", "open", "print_left", "time", "dish"]: if not _num(d.get(part)): return false
 	if not MillMap.SHAPES.has(d.get("shape")) or not d.get("armed") is bool or not _num(d.get("raised")): return false
 	if not _num(d.get("port")) or not d.get("rocks") is Dictionary or not d.get("dug") is Array or d.dug.size() != 4 or not d.dug.all(_num) or not d.get("worn") is Array or d.worn.size() > WEARS: return false
 	for k: int in d.worn.size(): if d.worn[k] not in MillMap.WORN or d.worn.find(d.worn[k]) != k: return false
@@ -743,8 +758,9 @@ func restore(d: Variant) -> bool:
 	for k in 4: dug[k] = clampf(d.dug[k], 0.0, 999.0)
 	flags = {}; for f: Variant in d.flags: if f is String and (f as String).length() < 24: flags[f] = true
 	for w: String in MillMap.WRECKS: cuts[w] = d.cuts[w].map(func(x: float) -> float: return clampf(x, 0.0, 99.0))
-	valves = [0, 0, 0]; for k in 3: valves[k] = clampi(int(d.valves[k]), 0, 4)
+	for k in 3: valves[k] = clampf(d.valves[k], 0.0, PULLS)
+	dish = clampf(d.dish, 0.0, DISH)
 	tripped = d.tripped; spin = clampf(d.spin, -1.0, 1.0); open = clampf(d.open, 0.0, 1.0); printing = d.printing; print_left = clampf(d.print_left, 0.0, 60.0); time = maxf(0.0, d.time)
 	me = {"at": _at(d.me[0]), "yaw": float(d.me[1]), "pitch": clampf(d.me[2], -1.4, 1.4)}; hauler = {"at": _at(d.hauler[0]), "yaw": float(d.hauler[1])}
-	events.clear(); _solve(); if pumping(): needles = aims()
+	events.clear(); _solve(); if pumping(): frost = aims()
 	return true

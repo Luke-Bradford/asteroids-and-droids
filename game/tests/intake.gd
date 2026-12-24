@@ -18,8 +18,8 @@ func _initialize() -> void:
 ## A game with the mill turning and the intake wired to its bus. `on` is what is switched on.
 func fed(on: Array = ["lance", "intake"]) -> MillSim:
 	var s := MillSim.new_game(); s.flags.mill = true; s.on.drive = true; s.spin = 1.0; s.fitted.drive = true; s.fitted.coolant = true
-	for k in 2: s.fit("burner", s.add("Canister", Vector3.ZERO))
-	s.lever("burner"); join(s, "burner", "coolant"); s.valves = [4, 2, 0]; s.lever("coolant"); join(s, "burner", "drive"); for k in 3: s.unplug(1 + k, 1)
+	for k in 2: s.fit("pilot", s.add("Canister", Vector3.ZERO))
+	s.lever("pilot"); join(s, "pilot", "coolant"); s.valves = [4.0, 2.0, 0.0]; s.lever("coolant"); join(s, "pilot", "drive"); for k in 3: s.unplug(1 + k, 1)
 	for k in 3: s.plug(1 + k, 1, "ring", k)
 	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0)
 	run(s, 6.0); s.on.drive = true; s.spin = 1.0; run(s, 1.0); join(s, "post5", "lance"); join(s, "post5", "intake"); for id: String in on: ok(s.lever(id) == "", "%s comes on" % id)

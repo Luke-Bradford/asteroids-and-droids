@@ -82,7 +82,7 @@ func _initialize() -> void:
 	if part in ["", "4"]: await _four(part != "")
 	check(_errors.count == 0, "no script or shader errors"); check(g.body.position.y > -0.5, "still in the world"); print("MILL PLAYED part %s, %d failed, in %d s" % [part, _failed, (Time.get_ticks_msec() - t) / 1000.0]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
-## Light, the stair, the burner.
+## Light, the stair, the pilot.
 func _one() -> void:
 	var r: MillRope = g.ropes[0]; await steer(r.plugs[1].position, 1.0); await face(r.plugs[1].position); check(g.look.get("what", "") == "plug", "the loose end is in view"); check(g.hud.keys == [["LMB", "Take"]], "one word and its key: %s" % [g.hud.keys]); _still("prompt"); await click(); check(g.holding == [0, 1], "and in hand")
 	check(await port("balcony", 0), "the panel's socket is in view"); check(g.hud.keys == [["LMB", "Plug"], ["F", "Wind"]], "two words now: %s" % [g.hud.keys]); await click(); check(g.holding.is_empty() and g.sim.working("balcony"), "light on the balcony"); await idle(0.5); check(r.strain() < 1.05, "the cable is not stretched: %.2f" % r.strain()); check(g.view.hall.groups.bank0.on, "lamps lit")
@@ -91,7 +91,7 @@ func _one() -> void:
 		var id := near_item(kind)
 		if check(await take(id), "pick up the " + kind): await steer(Vector3(-9.5, 8, 3.6), 0.6, 8.0); await face(Vector3(-4.5, 9.6, 3.2)); await tap(KEY_SPACE); check(g.carrying < 0, "and throw it"); await idle(0.4)
 	var c := near_item("Canister"); check(await take(c), "take the canister"); check(await walk([Vector3(-14, 8, 3.6), Vector3(-14, 8, 5.4), Vector3(-14, 0, 12.0), Vector3(-14, 0, 14.6)]), "down the stair with it"); check(g.body.position.y < 0.3 and g.carrying == c, "on the floor, still carrying: %.1f" % g.body.position.y)
-	check(await walk([Vector3(-9.2, 0, 16.2)]), "across to the burner"); check(await machine("burner", Vector3(-0.4, 0.9, 0.3), Vector3(-0.3, 0, 2.0)), "the burner"); await tap(KEY_E); check(g.sim.fuel_in(0) == c or g.sim.fuel_in(1) == c, "canister in its cradle"); g.settings.controls.bind("use", KEY_R); await frames(4); check(g.hud.keys == [["R", "On"]], "a changed key shows its new name: %s" % [g.hud.keys]); await tap(KEY_E); check(g.sim.gives("burner") == 0.0, "the old key does nothing"); await tap(KEY_R); check(g.sim.gives("burner") == 12.0, "the new one lights the burner"); g.settings.controls.reset()
+	check(await walk([Vector3(-9.2, 0, 16.2)]), "across to the pilot"); check(await machine("pilot", Vector3(0.70, 1.15, -0.45), Vector3(0.7, 0, 1.0)), "the pilot"); await tap(KEY_E); check(g.sim.fuel_in(0) == c or g.sim.fuel_in(1) == c, "canister in its mouth"); g.settings.controls.bind("use", KEY_R); await frames(4); check(g.hud.keys == [["R", "On"]], "a changed key shows its new name: %s" % [g.hud.keys]); await tap(KEY_E); check(g.sim.gives("pilot") == 0.0, "the old key does nothing"); await tap(KEY_R); check(g.sim.gives("pilot") == 12.0, "the new one lights the pilot"); g.settings.controls.reset()
 	# Walking: even down the stair, and even with something loose shoved along in front.
 	await put(Vector3(-14.0, 8.05, 6.4)); g.yaw = PI; var slow := await _pace(1.6); check(slow[0] < 0.12 and slow[1] > 2.0, "the stair is an even walk: %.0f%% uneven at %.1f m/s" % [slow[0] * 100.0, slow[1]])
 	await put(Vector3(-9.0, 0.05, 24.0)); var n := g.sim.add("JunkCase", Vector3(-9.0, 0.4, 25.6)); g._embody(n); await idle(0.8); g.yaw = PI; slow = await _pace(1.8); check(slow[2] < 4 and g.things[n].position.distance_to(Vector3(-9.0, 0, 25.6)) > 0.6, "a loose case is shoved along without stopping: %d ticks stood still, it went %.1f m" % [slow[2], g.things[n].position.distance_to(Vector3(-9.0, 0, 25.6))])
@@ -106,8 +106,8 @@ func _pace(seconds: float) -> Array:
 
 ## Cable, grinder, printer, fuse, hall lights.
 func _two(fresh: bool) -> void:
-	if fresh: g.sim.plug(0, 1, "balcony", 0); give("burner", "Canister"); g.sim.lever("burner"); await put(Vector3(-8.0, 0.05, 14.0))
-	var coil := near_item("CableCoil"); check(await take(coil), "a coil of cable"); check(await port("burner", 0), "the burner's socket"); await tap(KEY_E); check(g.holding.size() == 2, "one end in, the other in hand"); await idle(0.6)
+	if fresh: g.sim.plug(0, 1, "balcony", 0); give("pilot", "Canister"); g.sim.lever("pilot"); await put(Vector3(-8.0, 0.05, 14.0))
+	var coil := near_item("CableCoil"); check(await take(coil), "a coil of cable"); check(await port("pilot", 0), "the pilot's socket"); await tap(KEY_E); check(g.holding.size() == 2, "one end in, the other in hand"); await idle(0.6)
 	check(await walk([Vector3(-10.4, 0, 21.0)]), "walk it over"); check(await port("grinder", 0), "the grinder's socket"); await tap(KEY_E); check(g.sim.live("grinder"), "the grinder has power"); await idle(1.0); var c: int = g.holding[0] if g.holding.size() else g.ropes.keys().back(); check((g.ropes[c] as MillRope).strain() < 1.08, "slack left in it")
 	check(await machine("grinder", Vector3(2.94, 0.98, 2.9), Vector3(2.94, 0, 4.3)), "its switch"); await tap(KEY_E); check(g.sim.working("grinder"), "it turns"); check(absf(g.sim.flow[c]) > 5.9, "and the cable shows 6 kW")
 	for kind: String in ["JunkCoil", "JunkMotor", "JunkCase"]:
@@ -129,7 +129,7 @@ func _two(fresh: bool) -> void:
 
 ## Printer, fuse, hall lights.
 func _five(fresh: bool) -> void:
-	if fresh: g.sim.plug(0, 1, "balcony", 0); give("burner", "Canister"); g.sim.lever("burner"); join("burner", "grinder"); g.sim.flags.ground = true; g.sim.store.copper = 3; g.sim.store.resin = 3; await put(Vector3(-9.8, 0.05, 17.4))
+	if fresh: g.sim.plug(0, 1, "balcony", 0); give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "grinder"); g.sim.flags.ground = true; g.sim.store.copper = 3; g.sim.store.resin = 3; await put(Vector3(-9.8, 0.05, 17.4))
 	var second := -1
 	for id: int in g.things: if g.sim.items[id].kind == "CableCoil" and g.things[id].position.distance_to(Vector3(-11, 0, 30.6)) < 1.5: second = id
 	check(second >= 0, "a coil by the printer"); check(await walk([Vector3(-9.6, 0, 20.0), Vector3(-9.6, 0, 30.0)]), "past the mouth to the printer"); check(await take(second), "another coil"); check(await port("printer", 0), "the printer's socket"); await tap(KEY_E); check(await walk([Vector3(-14.4, 0, 33.0)]), "back to the mouth"); check(await port("grinder", 1), "the grinder's other socket"); await tap(KEY_E); check(g.sim.live("printer"), "the printer has power")
@@ -137,16 +137,26 @@ func _five(fresh: bool) -> void:
 	await frames(4); var fuse := g.sim.in_place("tray_out"); check(await take(fuse), "take it out"); await tap(KEY_F); check(g.sim.items[fuse].where == "tray0", "on my back"); check(await walk([Vector3(-12.6, 0, 37.4), Vector3(-12.8, 0, 42.4)]), "to the hall lights"); check(await machine("hall", Vector3(-0.17, 1.0, 0.25), Vector3(0, 0, 1.5)), "their panel"); await tap(KEY_E); check(g.sim.lacks("hall") == "", "the fuse is in"); join("printer", "hall"); await idle(0.3); await tap(KEY_E); check(await until(func() -> bool: return g.view.hall.groups.bank11.on, 9.0), "the hall lights up to the far end"); _still("lit")
 
 func _lit() -> void:
-	g.sim.plug(0, 1, "balcony", 0); give("burner", "Canister"); give("burner", "Canister"); g.sim.lever("burner"); give("hall", "PartFuse"); join("burner", "printer"); join("printer", "hall"); g.sim.lever("hall"); join("burner", "coolant"); join("hall", "post1"); join("post1", "drive")
+	g.sim.plug(0, 1, "balcony", 0); give("pilot", "Canister"); give("pilot", "Canister"); g.sim.lever("pilot"); give("hall", "PartFuse"); join("pilot", "printer"); join("printer", "hall"); g.sim.lever("hall"); join("pilot", "coolant"); join("hall", "post1"); join("post1", "drive")
+
+## Take hold of a grip and walk it to where it should be, by the button or by a key. The body stays where it is.
+func _draw(k: int, to: float, by: Key) -> bool:
+	var stood := g.body.position; var out := g.sim.valves[k] < to; var way := KEY_S if out else KEY_W
+	if by == KEY_NONE: button(true)
+	else: key(by, true)
+	await frames(4); check(g.grasp == k, "in hand"); key(way, true); await until(func() -> bool: return g.sim.valves[k] >= to - 0.05 if out else g.sim.valves[k] <= to + 0.05, 6.0); key(way, false)
+	if by == KEY_NONE: button(false)
+	else: key(by, false)
+	await frames(4); return g.grasp == -1 and absf(g.sim.valves[k] - to) < 0.25 and g.body.position.distance_to(stood) < 0.1
 
 ## The three faults and the mill.
 func _three(fresh: bool) -> void:
 	if fresh: _lit(); await put(Vector3(6.5, 0.05, 19.0))
-	var w := g.sim.add("Wheel", g.body.position + Vector3(1.0, 0.4, 0.6)); g._embody(w); check(await take(w), "a valve wheel"); check(await machine("coolant", Vector3(-1.0, 1.0, 0.35), Vector3(-1.0, 0, 1.7)), "the bare valve"); await tap(KEY_E); check(g.sim.lacks("coolant") == "", "fits"); await face(MillMap.place("coolant", Vector3(-2.3, 0.45, 0.2))); await tap(KEY_E); check(g.sim.pumping(), "the pump runs"); await idle(1.0); check(g.view.spray.emitting, "the broken branch sprays"); _still("spray")
-	for v: Array in [[2, 0], [1, 2], [0, 4]]:
-		await steer(MillMap.place("coolant", Vector3(-1.0 + v[0], 0, 1.5)), 0.35); for k in 5: if g.look.get("valve", -1) != v[0]: await face(MillMap.place("coolant", Vector3(-1.0 + v[0], 1.0, 0.4)))
-		check(g.look.get("valve", -1) == v[0], "valve %d" % v[0]); for k in 6: if g.sim.valves[v[0]] != v[1]: await tap(KEY_E)
-	check(await until(func() -> bool: return g.sim.cool(), 6.0), "both needles in the green"); _still("green")
+	var w := g.sim.add("Grip", g.body.position + Vector3(1.0, 0.4, 0.6)); g._embody(w); check(await take(w), "the missing grip"); check(await machine("coolant", Vector3(-1.0, 0.95, 0.0), Vector3(-1.0, 0, 1.5)), "two empty holes"); await tap(KEY_E); check(g.sim.lacks("coolant") == "", "fits"); await face(MillMap.place("coolant", Vector3(-1.86, 0.78, 0.12))); await tap(KEY_E); check(g.sim.pumping(), "the pump runs"); await idle(1.0); check(g.view.spray.emitting, "the split line sprays"); _still("spray")
+	for v: Array in [[2, 0.0], [1, 2.0], [0, 4.0]]:
+		await steer(MillMap.place("coolant", Vector3(-1.0 + v[0], 0, 1.5)), 0.35); for k in 5: if g.look.get("valve", -1) != v[0]: await face(g.view.windows.bar_at(v[0]))
+		check(g.look.get("valve", -1) == v[0], "grip %d" % v[0]); check(await _draw(v[0], v[1], KEY_E if v[0] == 1 else KEY_NONE), "slid to %.1f: %.2f" % [v[1], g.sim.valves[v[0]]])
+	check(await until(func() -> bool: return g.sim.cool(), 6.0), "both frosts at their marks"); _still("frost")
 	check(await walk([Vector3(0.0, 0, 21.4)]), "to the wreck")
 	for k: int in [0, 1, 4, 2, 3]:
 		await _cut_piece("car1", k)
@@ -192,7 +202,7 @@ func _lead(cable: int, slot: int) -> void:
 ## The far door, the lock, the garden; H-4; saving.
 func _four(fresh: bool) -> void:
 	if fresh:
-		_lit(); give("coolant", "Wheel"); give("drive", "PartRelay"); g.sim.valves = [4, 2, 0]; g.sim.lever("coolant")
+		_lit(); give("coolant", "Grip"); give("drive", "PartRelay"); g.sim.valves = [4.0, 2.0, 0.0]; g.sim.lever("coolant")
 		for k in 5: g.sim.cuts.car1[k] = 9.0; g.view.cut_away("car1", k)
 		for k in 3: g.sim.unplug(1 + k, 1)
 		for k in 3: g.sim.plug(1 + k, 1, "ring", k)
@@ -211,7 +221,7 @@ func _four(fresh: bool) -> void:
 func _freed() -> void:
 	await put(Vector3(-6.0, 0.05, 50.0)); check(g.look.get("machine", "") != "hauler" and not g.hauler.awake, "H-4 lies still")
 	for t in g.yard.lengths(): g.sim.items[t.id].where = "gone"; g._forget(t.id)
-	check(await until(func() -> bool: return g.hauler.awake, 3.0), "nothing on it, and it is up"); if not g.sim.live("grinder"): join("burner", "grinder")
+	check(await until(func() -> bool: return g.hauler.awake, 3.0), "nothing on it, and it is up"); if not g.sim.live("grinder"): join("pilot", "grinder")
 	if not g.sim.on.grinder: g.sim.lever("grinder")
 	Engine.time_scale = 3.0; var most := [0]; var gone := g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size()
 	check(await until(func() -> bool: return g.hauler.state == "load" and g.hauler._toss > 0.55, 60.0), "over its shoulder"); await _watch("toss", Vector3(-3.4, 2.0, -2.4)); await _watch("toss2", Vector3(3.0, 2.6, 1.8))

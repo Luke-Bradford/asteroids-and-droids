@@ -33,10 +33,10 @@ There are two in Mill Hall 4: one at the foot of the stair and one by the blast 
 
 | Thing | Who used it | Holds it there | Joins to |
 |---|---|---|---|
-| Burner | Start-up crew, to wake a dead hall | A kerbed plinth with bollards, an island in the aisle | Flue up into an overhead duct; canister cradles at knee height |
+| Pilot (was the burner) | Start-up crew, to wake a dead hall | It is one of the ship's own pillars | Its warmth goes up inside it to the overhead duct; two mouths for canisters at knee height |
 | Isotope cell | Nobody; it keeps the locks alive | Bolted into a wall frame on the balcony | Heavy lead into the wall |
 | Wall panels | Hall crew | Wall or column, or a braced steel back-frame bolted to the deck | Conduit up or down into the structure |
-| Coolant rack | Mill fitters | Skid bolted hard against the mill's base | Supply from a floor sleeve; each riser turns into the mill's bearing housing |
+| Cold windows (were the coolant rack) | Mill fitters | They are the foot of the drum, carried down to the deck | Slush up through the deck inside the wall; one line to the magnets at each end of the drum |
 | Mill drive | Electricians | Plinth against the mill's base | Busbar duct up to the mill; three short leads to the ring |
 | Bus posts | Anyone needing a tap | Deck plate | Conduit in the floor |
 

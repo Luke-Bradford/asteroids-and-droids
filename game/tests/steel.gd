@@ -131,8 +131,8 @@ func test_live_and_full() -> void:
 	var g := MillSim.new_game(); g.plug(0, 1, "balcony", 0); var n := g.add_steel(MillSteel.whole([MillSteel.part("lead", 3.0, Vector3.ZERO, Quaternion.IDENTITY, true)]), Vector3(0, 1, 0)); g.events.clear()
 	while g.items[n].where != "gone": g.saw(n, Vector3.ZERO, 0.05)
 	check(not g.events.any(func(e: Dictionary) -> bool: return e.what == "bang"), "a dead lead just parts")
-	g.flags.hall = true; g.fitted.hall = true; for k in 2: var c := g.add("Canister", Vector3.ZERO); g.fit("burner", c)
-	g.lever("burner"); var line := g.new_cable("power", 15.0); g.plug(line, 0, "burner", 0); g.plug(line, 1, "hall", 0); check(g.lever("hall") == "" and g.working("hall"), "the hall is lit")
+	g.flags.hall = true; g.fitted.hall = true; for k in 2: var c := g.add("Canister", Vector3.ZERO); g.fit("pilot", c)
+	g.lever("pilot"); var line := g.new_cable("power", 15.0); g.plug(line, 0, "pilot", 0); g.plug(line, 1, "hall", 0); check(g.lever("hall") == "" and g.working("hall"), "the hall is lit")
 	n = g.add_steel(MillSteel.whole([MillSteel.part("lead", 3.0, Vector3.ZERO, Quaternion.IDENTITY, true)]), Vector3(0, 1, 0)); g.events.clear(); while g.items[n].where != "gone": g.saw(n, Vector3.ZERO, 0.05)
 	check(g.events.any(func(e: Dictionary) -> bool: return e.what == "bang"), "a live one goes off"); check(not g.working("hall"), "and takes the lights with it"); check(g.lever("hall") == "" and g.working("hall"), "which come back at the switch")
 	n = g.add_steel(MillSteel.whole([MillSteel.part("pipe", 3.0, Vector3.ZERO, Quaternion.IDENTITY, true)]), Vector3(0, 1, 0)); g.events.clear(); var made: Array = []; while made.is_empty(): made = g.saw(n, Vector3.ZERO, 0.05)
@@ -141,7 +141,7 @@ func test_live_and_full() -> void:
 
 func test_shapes() -> void:
 	var g := MillSim.new_game(); check(g.shape == "walker" and g.shapes() == ["walker"], "one body to begin with"); check(g.become("climber") != "", "and no other until it is learned")
-	var h := g.add("Husk", Vector3.ZERO); g.on.grinder = true; var c := g.add("Canister", Vector3.ZERO); g.fit("burner", c); g.lever("burner"); var line := g.new_cable("power", 15.0); g.plug(line, 0, "burner", 0); g.plug(line, 1, "grinder", 0); g.step(0.1); check(g.grind(h), "the dead one goes into the ship"); check("climber" in g.shapes(), "which knows its shape now")
+	var h := g.add("Husk", Vector3.ZERO); g.on.grinder = true; var c := g.add("Canister", Vector3.ZERO); g.fit("pilot", c); g.lever("pilot"); var line := g.new_cable("power", 15.0); g.plug(line, 0, "pilot", 0); g.plug(line, 1, "grinder", 0); g.step(0.1); check(g.grind(h), "the dead one goes into the ship"); check("climber" in g.shapes(), "which knows its shape now")
 	var on := g.new_cable("power", 15.0); g.plug(on, 0, "grinder", 1); g.plug(on, 1, "printer", 0); check(g.become("climber") == "" and g.shape == "climber", "and gives it to you"); check(g.lifts() < MillMap.LIFTS, "it lifts less"); check(g.become("walker") == "" and g.lifts() == MillMap.LIFTS, "and back again")
 	g.become("climber"); var b := MillSim.new_game(); check(b.restore(JSON.parse_string(JSON.stringify(g.save()))) and b.shape == "climber" and "climber" in b.shapes(), "remembered")
 

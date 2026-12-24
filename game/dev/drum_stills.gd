@@ -16,8 +16,8 @@ func wake() -> void:
 	await wait(20); g.hud.title = ""; var s := g.sim
 	for f: String in ["balcony", "ground", "hauler", "hall", "mill"]: s.flags[f] = true
 	s.fitted.drive = true; s.fitted.coolant = true; s.fitted.hall = true
-	for k in 2: s.fit("burner", s.add("Canister", Vector3.ZERO))
-	s.lever("burner"); _wire("burner", "coolant"); s.valves = [4, 2, 0]; s.lever("coolant"); _wire("post1", "hall"); _wire("post5", "lance"); _wire("post5", "intake")
+	for k in 2: s.fit("pilot", s.add("Canister", Vector3.ZERO))
+	s.lever("pilot"); _wire("pilot", "coolant"); s.valves = [4.0, 2.0, 0.0]; s.lever("coolant"); _wire("post1", "hall"); _wire("post5", "lance"); _wire("post5", "intake")
 	for k in 3: s.unplug(1 + k, 1)
 	for k in 3: s.plug(1 + k, 1, "ring", k)
 	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0)
@@ -26,5 +26,5 @@ func wake() -> void:
 
 func _initialize() -> void:
 	await wake(); var s := g.sim; await round_it("da")
-	s.on.drive = true; s.spin = 1.0; s.needles = s.aims(); await wait(4); s.lever("lance"); s.lever("intake"); for k in [1, 2]: s.intake.hopper[k] = 2.0
+	s.on.drive = true; s.spin = 1.0; s.frost = s.aims(); await wait(4); s.lever("lance"); s.lever("intake"); for k in [1, 2]: s.intake.hopper[k] = 2.0
 	await wait(500); await round_it("db"); quit()

@@ -12,7 +12,7 @@ const MILL_X := 3.0
 const DRUM_UP := 7.4
 ## Floor kept clear of ore, in x and z: the ship's two mouths, the altar beside the first, the coolant rack, all that belongs to the intake, and the run metal leaves by.
 const CLEAR: Array[Rect2] = [Rect2(9.4, 38.6, 10.6, 16.8), Rect2(10.6, 28.4, 8.6, 12.4), Rect2(-20, 24.6, 9.2, 6.8), Rect2(-20, 31.4, 5.4, 8.2), Rect2(-20, 72.6, 9.2, 6.8), Rect2(4.4, 21.5, 5.2, 4.3), Rect2(-6.95, 20.6, 1.3, 65.0)]
-## Where metal has been cut, dropped and oiled: the bays, the printer, the drive, the burner, the landing.
+## Where metal has been cut, dropped and oiled: the bays, the printer, the drive, the pilot, the landing.
 const WORKS: Array[Vector3] = [Vector3(-10.6, 0, 28.0), Vector3(-14.6, 0, 25.4), Vector3(-10.6, 0, 76.0), Vector3(-14.6, 0, 73.4), Vector3(-15.6, 0, 35.4), Vector3(3.6, 0, 39.4), Vector3(-6.6, 0, 18.4), Vector3(7.0, 0, 23.6), Vector3(-5.0, 0, 62.6), Vector3(2.0, 0, 90.0)]
 ## Wall bays with a door in the middle, by side and number.
 const DOORS := {-1.0: [5], 1.0: [8]}
@@ -38,7 +38,7 @@ var spilt: Array[Vector3] = []
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:
@@ -121,7 +121,7 @@ func _machines() -> void:
 			if k % 4 == 2 and (s > 0 or k != 2): _ore("Spill%d" % ((k / 4 + int(s > 0) * 2) % 4), Vector3(s * 13.0, 0, (k + 0.6) * BAY), k * 70)
 	for k in BAYS: put("Swag%d" % (k % 3), Vector3(0, 0, (k + 0.5) * BAY), 180 * (k % 2))
 	for k in 3: _painted("%d" % (k + 1), Vector3(MILL_X - 2.05, 1.55, MILLS[k] - 4.45), 180, 1.25)
-	_painted("MILL HALL", Vector3(0, 14.05, 0.62), 0, 1.7); names.append(_painted("ORE", Vector3(4.1, 9.0, BAYS * BAY + 0.42), 180, 3.0)); names.append(_painted("4", Vector3(-4.1, 9.0, BAYS * BAY + 0.42), 180, 5.0))
+	_painted("MILL HALL", Vector3(0, 14.05, 0.62), 0, 1.7); names.append(_painted("METAL", Vector3(4.4, 9.0, BAYS * BAY + 0.42), 180, 2.1)); names.append(_painted("4", Vector3(-4.1, 9.0, BAYS * BAY + 0.42), 180, 5.0))
 	for k in 4: _painted("F%d" % (k * 3 + 1), Vector3(-18.33, 5.3, (k * 3 + 1) * BAY), 90, 0.42)
 
 

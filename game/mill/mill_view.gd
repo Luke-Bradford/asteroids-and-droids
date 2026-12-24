@@ -6,7 +6,7 @@ const LOCK := 97.4
 const CREW := 108.0
 ## Which way a screen that lies back faces.
 const LEAN := Vector3(0, 0.469, 0.883)
-const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.641), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
+const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "pilot": [Vector3(1.18, 1.52, -0.443), 0.0, 0.024], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
 const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons", "port", "lance", "intake"]
 
 var hall := MillHall.new()
@@ -15,8 +15,8 @@ var bodies := {}
 var rings := {}
 var screens := {}
 var levers := {}
-var wheels: Array[Node3D] = []
-var needles: Array[Node3D] = []
+var windows := MillWindows.new()
+var pilot := MillPilot.new()
 var parts := {}
 ## wreck name -> its pieces, each a StaticBody3D or null once cut.
 ## The sleds, whole, and the pieces of each.
@@ -62,7 +62,7 @@ func build() -> void:
 	hall.put("Cradle", Vector3(-5.4, 8, 1.2)); MillSolid.like(hall.get_child(-1)); hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0)
 	hall.put("RingPort", MillMap.RING_AT); for k in 3: _port("ring", k)
 	for k in 3: _port("phases", k)
-	_dials(); _wrecks(); _crew_side(); MillSolid.build(self, hall, crew)
+	add_child(windows); windows.build(hall); add_child(pilot); pilot.build(); _wrecks(); _crew_side(); MillSolid.build(self, hall, crew)
 	for s: float in [-1.0, 1.0]:
 		var b := AnimatableBody3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(8, 15, 0.6); c.shape = x; b.add_child(c); b.sync_to_physics = false; b.collision_mask = 0; b.position = Vector3(-s * 4.0, 7.5, 96.8); add_child(b); _leaf_solids.append(b)
 	_crew_solid = MillSolid.box(self, Vector3(3.0, 3.2, 0.2), Vector3(0, 1.6, LOCK + 10.05))
@@ -114,19 +114,6 @@ static func _ring(col: Color, bright: float) -> StandardMaterial3D:
 	return _ring_made[key]
 
 
-func _dials() -> void:
-	for k in 3: var w := hall.put("Wheel", MillMap.place("coolant", Vector3(-1.0 + k, 1.0, 0.40)), 180, true); wheels.append(w)
-	for k in 2:
-		var n := hall.put("Needle", MillMap.place("coolant", Vector3(-1.0 + k, 1.52, 0.212)), 180, true); needles.append(n)
-		# The green on the dial.
-		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var g: Vector2 = MillSim.GREEN[k]
-		for j in 10:
-			var q: Array[Vector3] = []
-			for u: Vector2 in [Vector2(0, 0.118), Vector2(1, 0.118), Vector2(1, 0.142), Vector2(0, 0.142)]: var a := deg_to_rad(-120.0 + 24.0 * lerpf(g.x, g.y, (j + u.x) / 10.0)); q.append(Vector3(sin(a), cos(a), 0) * u.y)
-			for i: int in [0, 1, 2, 0, 2, 3]: st.set_normal(Vector3.BACK); st.add_vertex(q[i])
-		var m := MeshInstance3D.new(); m.mesh = st.commit(); var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.05, 0.45, 0.14); mat.emission_enabled = true; mat.emission = Color(0.05, 0.8, 0.25); mat.emission_energy_multiplier = 0.5; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; m.material_override = mat; m.transform = Transform3D(MillMap.basis_of("coolant"), MillMap.place("coolant", Vector3(-1.0 + k, 1.52, 0.206))); add_child(m)
-
-
 func _wrecks() -> void:
 	for w: String in MillMap.WRECKS:
 		var s: Dictionary = MillMap.WRECKS[w]; var root := Node3D.new(); root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON; sleds[w] = root; root.position = s.at; root.rotation_degrees = Vector3(0, s.yaw, s.roll); add_child(root); cars[w] = []
@@ -156,9 +143,9 @@ static func burst(col: Color, energy: float, amount: int, life: float, speed: fl
 
 func _emitters() -> void:
 	for k in 4: fills.append(hall.put("Fill%d" % k, MillMap.place("printer", MillMap.GLASSES[k]), 0, true))
-	var m := ParticleProcessMaterial.new(); m.direction = Vector3(-0.35, 0.8, -0.5); m.spread = 11; m.initial_velocity_min = 2.0; m.initial_velocity_max = 3.6; m.gravity = Vector3(0, -1.2, 0); m.damping_min = 0.8; m.damping_max = 1.6; m.scale_min = 0.5; m.scale_max = 1.2; var grow := Curve.new(); grow.add_point(Vector2(0, 0.10)); grow.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = grow; m.scale_curve = ct
+	var m := ParticleProcessMaterial.new(); m.direction = MillMap.basis_of("coolant") * MillWindows.JET; m.spread = 11; m.initial_velocity_min = 2.0; m.initial_velocity_max = 3.6; m.gravity = Vector3(0, -1.2, 0); m.damping_min = 0.8; m.damping_max = 1.6; m.scale_min = 0.5; m.scale_max = 1.2; var grow := Curve.new(); grow.add_point(Vector2(0, 0.10)); grow.add_point(Vector2(1, 1)); var ct := CurveTexture.new(); ct.curve = grow; m.scale_curve = ct
 	var fade := Gradient.new(); fade.colors = PackedColorArray([Color(1, 1, 1, 0.42), Color(1, 1, 1, 0.14), Color(1, 1, 1, 0)]); fade.offsets = PackedFloat32Array([0, 0.4, 1]); var ft := GradientTexture1D.new(); ft.gradient = fade; m.color_ramp = ft
-	spray.process_material = m; spray.amount = 70; spray.lifetime = 1.6; spray.emitting = false; spray.position = MillMap.place("coolant", Vector3(1.16, 1.71, 0.07)); spray.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spray.process_material = m; spray.amount = 70; spray.lifetime = 1.6; spray.emitting = false; spray.position = MillMap.place("coolant", MillWindows.SPLIT); spray.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var q := QuadMesh.new(); q.size = Vector2(0.8, 0.8); var mat := StandardMaterial3D.new(); mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.vertex_color_use_as_albedo = true; mat.albedo_texture = _puff(); mat.roughness = 1.0; mat.proximity_fade_enabled = true; mat.proximity_fade_distance = 0.4; q.material = mat; spray.draw_pass_1 = q; add_child(spray)
 
 
@@ -201,8 +188,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float) -> void:
 		else: (hall if id == "balcony" else crew).dim(id, to)
 	for id: String in levers: (levers[id] as Node3D).rotation.x = lerpf((levers[id] as Node3D).rotation.x, -0.75 if sim.on[id] else 0.75, minf(1.0, dt * 14.0))
 	for id: String in parts: (parts[id] as Node3D).visible = sim.lacks(id) == "" and id != "coolant"
-	for k in 3: wheels[k].visible = k > 0 or sim.lacks("coolant") == ""; wheels[k].rotation.z = lerp_angle(wheels[k].rotation.z, -sim.valves[k] * PI / 4.0 + PI / 2.0, minf(1.0, dt * 7.0))
-	for k in 2: needles[k].rotation.z = -deg_to_rad(-120.0 + 24.0 * (sim.needles[k] + (sin(_clock * 21.0 + k) * (0.05 + 0.5 * sim.stuck("coolant")) if sim.needles[k] > 0.2 else 0.0)))
+	windows.follow(sim, ear, _clock, dt); pilot.follow(sim, ear, dt); heard.append_array(pilot.heard); pilot.heard.clear()
 	spray.emitting = sim.leaking() > 0.0; spray.amount_ratio = maxf(0.05, sim.leaking())
 	# The store is a place: each slot shows how full it is.
 	for k in fills.size(): var full := 1.0 - exp(-float(sim.store[MillMap.MATERIALS[k]]) / 14.0); fills[k].scale.y = lerpf(fills[k].scale.y, maxf(0.03, full * 3.15), minf(1.0, dt * 1.5))
@@ -241,8 +227,8 @@ func _write(sim: MillSim) -> void:
 		if sim.live(id):
 			match id:
 				"cell": text = "2 kW"
-				"burner":
-					var kw := sim.gives("burner"); text = "OUT %2.0f / %2.0f kW\n" % [minf(sim.net_of("burner").demand, 99), kw]
+				"pilot":
+					var kw := sim.gives("pilot"); text = "OUT %2.0f / %2.0f kW\n" % [minf(sim.net_of("pilot").demand, 99), kw]
 					for k in 2: var c := sim.fuel_in(k); text += "%s  %s\n" % ["AB"[k], "--" if c < 0 else ("%3.0f%%" % (sim.items[c].fuel * 100.0))]
 				"drive":
 					var row := func(name: String, good: bool) -> String: return "%-8s%s\n" % [name, "ok" if good else "FAULT"]
@@ -259,8 +245,8 @@ func _write(sim: MillSim) -> void:
 				_:
 					text = (MillMap.MACHINES[id].name as String).to_upper() + "\n"; bad = sim.lacks(id) != "" or (id == "blast" and not sim.clear("car2"))
 					text += "NO FUSE" if sim.lacks(id) != "" else ("TRACK BLOCKED" if bad else (("OPEN" if sim.open >= 1.0 else ("OPENING" if sim.on.blast else "SHUT")) if id == "blast" else (("HOLDS" if sim.jammed else "WINDING") if id == "hoist" and sim.on[id] else ("HOME" if id == "hoist" and sim.raised >= MillSim.WINDS else ("ON" if sim.on[id] else "OFF")))))
-		elif id == "burner" and sim.tripped: text = "BREAKER OPEN\nRESET"; bad = true
-		elif id == "burner" and not sim.on.burner: text = "OFF" if sim.fuel_in(0) >= 0 or sim.fuel_in(1) >= 0 else "NO FUEL"
+		elif id == "pilot" and sim.tripped: text = "BREAKER OPEN\nRESET"; bad = true
+		elif id == "pilot" and not sim.on.pilot: text = "OFF" if sim.fuel_in(0) >= 0 or sim.fuel_in(1) >= 0 else "NO FUEL"
 		l.text = text; l.modulate = (Color(1.0, 0.62, 0.2) if bad else Color(0.6, 0.92, 1.0)) * 1.5
 	for key: String in rings:
 		var id := key.get_slice(":", 0); var k := int(key.get_slice(":", 1)); var col := Color(0.25, 0.85, 1.0); var bright := 0.0

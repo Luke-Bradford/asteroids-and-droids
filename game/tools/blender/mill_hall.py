@@ -58,14 +58,12 @@ def flange(p, a, b, r, mat="steel"):
 
 
 def valve(p, where, r=0.2, mat="motor"):
-    """A handwheel on a bonnet, standing along y. Never red: these are the hall's, not ours to turn."""
-    p.lathe("motor", where, [(0, -0.05), (r * 0.8, -0.05), (r * 0.86, 0.0), (r * 0.8, 0.07), (r * 0.5, 0.12), (r * 0.45, 0.3), (r * 0.3, 0.34), (0, 0.34)], 20)
-    p.cyl("steel", where @ at(0, 0.41, 0), 0.026, 0.18, 12, 0.004)
-    hoop(p, mat, where @ at(0, 0.48, 0), r, max(0.022, r * 0.14))
-    p.lathe(mat, where @ at(0, 0.48, 0), [(0, -0.04), (r * 0.28, -0.04), (r * 0.34, 0.0), (r * 0.26, 0.045), (0, 0.055)], 16)
-    for k in range(3):
-        a = k * math.tau / 3
-        p.box(mat, where @ at(0, 0.475, 0, math.degrees(a)) @ at(r * 0.62, 0, 0), (r * 0.8, 0.026, r * 0.24), 0.01)
+    """A gate worked by magnets inside the pipe: a sealed block standing along y, with a folded pull for the day the power is off.
+    Nothing on it is red: these are the hall's, not ours to move."""
+    p.lathe("motor", where, [(0, -0.05), (r * 0.8, -0.05), (r * 0.86, 0.0), (r * 0.8, 0.07), (r * 0.62, 0.10), (0, 0.10)], 20)
+    p.slab(mat, where @ at(0, 0.17, 0, 0, -FACE), octagon(r * 1.75, r * 1.45, r * 0.38, r * 0.10), 0.17, 0.02)
+    p.box("shadow", where @ at(0, 0.257, 0), (r * 1.15, 0.004, r * 0.62), 0)
+    p.pipe("steel", [where @ Vector(q) for q in ((-r * 0.42, 0.24, r * 0.16), (-r * 0.42, 0.285, -r * 0.10), (r * 0.42, 0.285, -r * 0.10), (r * 0.42, 0.24, r * 0.16))], max(0.010, r * 0.065), 0.03, 10)
 
 
 def sleeve(p, where, r, mat="frame"):
@@ -81,13 +79,11 @@ def in_wall(p, x, y, r):
 
 
 def dial(p, where, r=0.12):
-    """A gauge of the hall's own, up `where`'s y: pale face, dark needle. Nothing on it is red: it is not for us."""
-    p.lathe("frame", where, [(0, 0), (r, 0), (r * 1.08, r * 0.2), (r * 1.08, r * 0.5), (r * 0.98, r * 0.62), (r * 0.86, r * 0.56), (r * 0.84, r * 0.36), (0, r * 0.36)], 24)
-    p.lathe("ceramic", where, [(r * 0.83, r * 0.38), (0, r * 0.38)], 24)
-    for k in range(7):
-        a = math.radians(-120 + k * 40)
-        p.box("shadow", where @ at(r * 0.66 * math.sin(a), r * 0.39, -r * 0.66 * math.cos(a), -math.degrees(a)), (r * 0.07, r * 0.02, r * 0.18), 0)
-    p.box("shadow", where @ at(-r * 0.14, r * 0.42, -r * 0.2, 35), (r * 0.07, r * 0.03, r * 0.7), 0)
+    """A cold sight, up `where`'s y: a dark eye of thick glass in a deep collar. What frost there was has left its line."""
+    p.lathe("frame", where, [(0, 0), (r, 0), (r * 1.08, r * 0.2), (r * 1.08, r * 0.5), (r * 0.98, r * 0.62), (r * 0.80, r * 0.56), (r * 0.76, r * 0.30), (0, r * 0.30)], 24)
+    p.lathe("liner_dark", where, [(r * 0.76, r * 0.33), (r * 0.5, r * 0.38), (0, r * 0.40)], 24)
+    line = [(r * 0.72 * math.cos(a), r * 0.72 * math.sin(a)) for a in [math.radians(200 + 14 * k) for k in range(11)]]
+    p.slab("bone", where @ at(0, r * 0.385, 0, 0, -FACE), line, r * 0.03, 0)
 
 
 def trunk(p, a, b, sag, n, r=0.05, mats=("rubber", "rubber", "frame")):
@@ -1140,8 +1136,8 @@ def bridge():
 
 
 def flue_duct():
-    """Takes the burner's smoke away. x and z 0 are the middle of the burner's flue, y the deck: a collar bolted face to
-    face on the flue's own at 7.60, up, across under the ore belt and out through the wall sixteen metres off."""
+    """Takes the pilot's warmth away. x and z 0 are the middle of its pillar, y the deck: a collar bolted face to
+    face on the pillar's own at 7.60, up, across under the ore belt and out through the wall sixteen metres off."""
     p = Piece("FlueDuct")
     y, r, wall = 10.2, 0.32, -16.0
     p.lathe("frame", at(0, 7.60, 0), [(0, 0.0), (0.295, 0.0), (0.295, 0.055), (0.27, 0.07), (0.25, 0.10)], 30)

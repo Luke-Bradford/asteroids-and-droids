@@ -27,8 +27,8 @@ func flask(s: MillSim, full := 1.0) -> int: var n := s.add("Flask", Vector3.ZERO
 
 ## The coolant plant running.
 func cold(s: MillSim) -> void:
-	for k in 2: s.fit("burner", s.add("Canister", Vector3.ZERO))
-	s.lever("burner"); var c := s.new_cable("power", MillMap.CABLE); s.plug(c, 0, "burner", s.free_port("burner")); s.plug(c, 1, "coolant", s.free_port("coolant")); s.fitted.coolant = true; s.lever("coolant"); s.step(0.05)
+	for k in 2: s.fit("pilot", s.add("Canister", Vector3.ZERO))
+	s.lever("pilot"); var c := s.new_cable("power", MillMap.CABLE); s.plug(c, 0, "pilot", s.free_port("pilot")); s.plug(c, 1, "coolant", s.free_port("coolant")); s.fitted.coolant = true; s.lever("coolant"); s.step(0.05)
 
 
 func _line() -> void:
