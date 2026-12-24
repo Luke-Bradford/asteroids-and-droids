@@ -68,9 +68,8 @@ func machine(id: String, spot: Vector3, stand: Vector3) -> bool:
 func put(at: Vector3) -> void: g.body.position = at; g._was_at = at; g.body.velocity = Vector3.ZERO; await frames(10)
 func join(a: String, b: String) -> void: var c := g.sim.new_cable("power", 15.0); g.sim.plug(c, 0, a, g.sim.free_port(a)); g.sim.plug(c, 1, b, g.sim.free_port(b)); g._string(c)
 func give(id: String, kind: String) -> void:
-	var n := g.sim.add(kind, Vector3.ZERO); g._embody(n); g.sim.fit(id, n)
-	if g.sim.items[n].where == "gone": g._forget(n)
-	else: g._stand(n)
+	# Fitted first: a thing made and thrown away in one frame upsets the engine.
+	var n := g.sim.add(kind, Vector3.ZERO); g.sim.fit(id, n); g._embody(n)
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g

@@ -15,6 +15,7 @@ var menu := Menu.new()
 var hauler := MillHauler.new()
 var yard := MillYard.new()
 var climb := MillClimb.new()
+var dread := MillDread.new()
 var settings := Settings.load_or_new()
 var sandbox := OS.has_environment("AAD_SANDBOX")
 var body := CharacterBody3D.new()
@@ -77,7 +78,7 @@ func _ready() -> void:
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb)
 	camera.fov = 72; camera.near = 0.03; camera.far = 500; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
-	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); _people(); body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed)
+	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); _people(); body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed)
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); _apply(); hud.title = ""; ready_to_play = true; _started = sim.time > 1.0
 	if sandbox: menu.close(); _resume()
 	else: open_menu()
@@ -441,6 +442,8 @@ func free_hauler() -> void: hauler.awake = true; hud.tell("H-4 is up.", "good");
 ## The ship takes you in and gives you back another way: dark, and the ring going round, and light.
 func _become(what: String) -> void:
 	_shaping = 3.2; hud.dark = 1.0; air.at("servo", view.head.global_position, 0.9, 0.5, 14.0); air.at("print", view.head.global_position, 0.8, 0.7, 10.0); var t := create_tween(); t.tween_interval(0.5); t.tween_callback(_step_out.bind(what))
+## Blind for so many seconds, and a second more of seeing badly.
+func shut_eyes(seconds: float) -> void: _shaping = maxf(_shaping, seconds + 1.0)
 func _step_out(what: String) -> void: _be(what); body.position = MillMap.place("printer", Vector3(0.0, 0.05, 3.3)); _was_at = body.position; yaw = MillMap.MACHINES.printer.yaw * PI / 180.0 + PI; pitch = 0.0
 
 
@@ -482,7 +485,7 @@ func _physics_process(dt: float) -> void:
 	for c: int in ropes: (ropes[c] as MillRope).step(dt, space)
 	if not playing: return
 	for b in view.bays: b.step(things, sim, dt)
-	yard.step(dt)
+	yard.step(dt); dread.step(dt)
 	_bits(dt); hauler.follow(things, view.bays, sim, carrying, body.position, dt)
 	for id: int in things:
 		var t: MillItem = things[id]
@@ -604,7 +607,7 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.1); _clock += dt; _see(dt); _news()
 	view.follow(sim, camera.position, dt)
 	for h: Array in view.heard: air.at(h[0], h[1], h[2], h[3], h[4])
-	view.heard.clear(); yard.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
+	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
 	for id: int in things: var t: MillItem = things[id]; if t.wheel != null: t.wheel.rotation.z += sim.items[id].fuel * 38.0 * dt
 	air.follow(sim, camera.position, view.bays, hauler.position, hauler.moves, dt); air.own("cutting", 0.35 if _cutting else 0.0, 1.0, dt)
 	for c: int in ropes:
@@ -684,8 +687,8 @@ func _news() -> void:
 			"gave": air.at("strike", e.at, 1.0, 0.7, 22.0); air.at("bump%d" % randi_range(1, 3), e.at, 0.9, 0.6, 22.0); air.tremor = maxf(air.tremor, 0.3); view.smoulder(e.at)
 			"became": _become(e.shape)
 			"learned": _title("CLIMBER\nThe ship knows its shape now.", 6.0); air.at("good", MillMap.MACHINES.printer.at, 0.8, 0.7, 40.0)
-			"disarmed": _embody(e.item); arms.lose(true); air.at("strike", camera.position, 1.0, 0.8, 8.0)
-			"rearmed": _forget(e.item); arms.lose(false); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.8); hud.tell("Whole again.", "good")
+			"disarmed": arms.lose(true); climb.lit_torch(false); air.at("strike", camera.position, 1.0, 0.8, 8.0)
+			"rearmed": _forget(e.item); arms.lose(false); climb.lit_torch(true); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.8); hud.tell("Whole again.", "good")
 			"slipped": air.at("breaker", at, 0.9, 0.7, 24.0); hud.tell("The hoist slips. Something still holds the other end.", "warn")
 			"trip": hud.tell("The cell cannot carry that. It asks for %.0f kW and there are 2." % e.asked if e.has("cell") else "Breaker open. %.0f kW asked, %.0f kW given. Turn something off or add a canister, then reset the burner." % [e.asked, e.had], "warn"); air.at("breaker", at, 1.0, 0.7, 40.0)
 			"groan": air.at("groan%d" % randi_range(1, 4), at, 1.0, 0.8, 30.0); air.tremor = maxf(air.tremor, 0.25); if not sim.flags.has("told_groan"): sim.flags.told_groan = true; hud.tell("Too much is asked of it. Something will let go.", "warn")

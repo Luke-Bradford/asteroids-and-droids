@@ -515,7 +515,7 @@ func _trip(net: Dictionary) -> void:
 
 
 ## The hoist winds in until its chain is home. Against something that will not come it groans, then lets go.
-const WINDS := 3.4
+const WINDS := 5.2
 func _wind(dt: float) -> void:
 	if not working("hoist"): _pulling = 0.0; return
 	if jammed:
@@ -523,7 +523,7 @@ func _wind(dt: float) -> void:
 		_pulling += dt
 		if _pulling > 4.0: on.hoist = false; _pulling = 0.0; _say("slipped", {"machine": "hoist"}); _solve()
 		return
-	_pulling = 0.0; raised = minf(WINDS, raised + dt * 0.28 * pace("hoist"))
+	_pulling = 0.0; raised = minf(WINDS, raised + dt * 0.36 * pace("hoist"))
 	if raised >= WINDS: on.hoist = false; _solve()
 
 
@@ -561,6 +561,7 @@ func aim() -> Array[String]:
 		return ["Wake the burner", "It stands on the floor below, and has nothing to burn."]
 	if not flags.has("ground"): return ["Feed the ship", "Its mouths are in the wall. They want power, and then anything at all."]
 	if not flags.has("hall"): return ["Light the hall", "Something is missing from its panel. The ship can make what it has the stuff for."]
+	if not armed: return ["Find your cutter", "Something has it, over on the dark side. The ship could make you another."]
 	if not flags.has("hauler") and not flags.has("mill"): return ["Something is alive under the wreck", "Nothing may lie on it. How is your own affair." if shape == "climber" or not flags.has("climber") and items.values().all(func(i: Dictionary) -> bool: return i.kind != "Husk" or i.where == "gone") else "It was not the only one here. The other was built to climb, and the ship can learn a shape."]
 	if not flags.has("mill"):
 		if tripped: return ["Start Mill 1", "The burner was asked for more than it had."]

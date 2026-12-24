@@ -9,7 +9,7 @@ extends Node3D
 const CLING := 32
 const HIGH := 0.23
 const ROUND := 0.15
-const EYE := Vector3(0, 0.46, -0.05)
+const EYE := Vector3(0, 0.50, -0.20)
 const PACE := 2.7
 const HURRY := 4.4
 const STEP_AT := 0.24
@@ -33,6 +33,8 @@ var _seen := Basis.IDENTITY
 var _was := Basis.IDENTITY
 var _turn_next := 0
 var _built := false
+## Only the way of moving, with no body of S-6 to show for it.
+var plain := false
 static var _clung := false
 
 
@@ -42,9 +44,13 @@ func setup(b: CharacterBody3D) -> void:
 
 ## Be it, or stop. The feet start where they find themselves.
 func be(on: bool) -> void:
-	if on and not _built: _built = true; model.build(); model.own_view(true); model.wake(true); for k in ClimberModel.LEGS: _feet.append({"at": Vector3.ZERO, "up": Vector3.UP, "from": Vector3.ZERO, "from_up": Vector3.UP, "to": Vector3.ZERO, "to_up": Vector3.UP, "t": 1.0})
-	visible = on; ball.set_deferred("disabled", not on); frame = Basis.IDENTITY; _seen = frame; _was = frame; grips = false; _lost = 9.0; _free = 0.0
+	if on and not _built and not plain: _built = true; model.build(); model.own_view(true); model.wake(true); for k in ClimberModel.LEGS: _feet.append({"at": Vector3.ZERO, "up": Vector3.UP, "from": Vector3.ZERO, "from_up": Vector3.UP, "to": Vector3.ZERO, "to_up": Vector3.UP, "t": 1.0})
+	visible = on and not plain; ball.set_deferred("disabled", not on); frame = Basis.IDENTITY; _seen = frame; _was = frame; grips = false; _lost = 9.0; _free = 0.0
 	if on: for k in _feet.size(): _plant(k, body.position + model.rest(k), Vector3.UP, true)
+
+
+## The torch under its chin, or the place where it was.
+func lit_torch(there: bool) -> void: if model.torch != null: model.torch.visible = there
 
 
 ## The hall's own pieces made solid for feet. Done once, the first time anything climbs.

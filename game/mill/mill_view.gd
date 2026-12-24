@@ -41,6 +41,8 @@ var _probes: Array = []
 var _relight := -1.0
 var _probe := 0
 var _slow := 0.0
+## Banks of lamps that something has put out: number to seconds left.
+var out := {}
 var _clock := 0.0
 var _turned: Array[float] = [0.0, 0.0, 0.0]
 
@@ -175,8 +177,9 @@ func follow(sim: MillSim, ear: Vector3, dt: float) -> void:
 	for id: String in MillMap.MACHINES: _switch(hall, "m_" + id, sim.live(id) or id == "cell")
 	# The balcony comes on at once. The hall comes on a bank at a time, walking away from you.
 	_switch(hall, "balcony", sim.working("balcony")); var lit := sim.working("hall"); _bank = minf(_bank + dt / 0.42, 13.0) if lit else 0.0
+	for k: int in out.keys(): out[k] -= dt; if out[k] <= 0.0: out.erase(k)
 	for k in MillHall.BAYS:
-		if _switch(hall, "bank%d" % k, (lit and _bank > k + 1.0) or (k == 0 and sim.working("balcony"))) and lit: _sound("bank", Vector3(9.0 if k % 2 else -9.0, 24.0, (k + 0.5) * 8.0), 1.0, 1.0 - k * 0.012, 30.0)
+		if _switch(hall, "bank%d" % k, (lit and _bank > k + 1.0 and not out.has(k)) or (k == 0 and sim.working("balcony"))) and lit: _sound("bank", Vector3(9.0 if k % 2 else -9.0, 24.0, (k + 0.5) * 8.0), 1.0, 1.0 - k * 0.012, 30.0)
 	_switch(hall, "mill0", sim.live("drive") and sim.lacks("drive") == "")
 	for k: int in [1, 2]: _switch(hall, "mill%d" % k, sim.bus())
 	if _switch(hall, "lock", sim.bus()) and sim.bus() and sim.open > 0.0: _sound("bank", Vector3(0, 8, LOCK + 5), 0.8, 1.2, 20.0)

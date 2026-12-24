@@ -389,7 +389,7 @@ var _torch: Node3D
 
 
 ## The arms put away, and the torch somewhere else: another body has its own.
-func bare(away: bool, torch: Node3D) -> void: _all.visible = not away; _torch = torch
+func bare(away: bool, torch: Node3D) -> void: _all.visible = not away; _torch = torch; var m := sparks.process_material as ParticleProcessMaterial; m.scale_min = 0.35 if away else 1.0; m.scale_max = 0.5 if away else 1.0; beam.scale = Vector3.ONE
 ## The cutter gone from the right wrist, or back.
 func lose(gone: bool) -> void: (_arms[1].parts.cutter as Node3D).visible = not gone
 
