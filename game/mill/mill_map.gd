@@ -59,15 +59,17 @@ const ITEMS := {
 	"JunkRack": ["Control rack", 34.0, false, {"metal": 2, "chips": 3}, "Scrap"],
 	"JunkCase": ["Supply case", 7.0, false, {"resin": 3}, "Scrap"],
 	"JunkBeam": ["Walkway beam", 18.0, false, {"metal": 3}, "Scrap"],
-	"SkipLeft": ["Half an ore car", 60.0, false, {"metal": 5}, "Heavy scrap"],
-	"SkipRight": ["Half an ore car", 60.0, false, {"metal": 5}, "Heavy scrap"],
-	"SkipFrame": ["Ore car frame", 48.0, false, {"metal": 4}, "Heavy scrap"],
-	"SkipAxle": ["Ore car axle", 40.0, false, {"metal": 4}, "Heavy scrap"],
+	"SledLeft": ["Half a sled", 60.0, false, {"metal": 5}, "Heavy scrap"],
+	"SledRight": ["Half a sled", 60.0, false, {"metal": 5}, "Heavy scrap"],
+	"SledKeel": ["Sled keel", 48.0, false, {"metal": 4}, "Heavy scrap"],
+	"SledCell": ["Cold tray", 40.0, false, {"metal": 4}, "Heavy scrap"],
 	"Crate": ["Supply crate", 120.0, false, {"metal": 4}, "Shut"],
 	"Bin": ["Offcut bin", 110.0, false, {"metal": 4}, "Shut"],
 	"Lockers": ["Lockers", 130.0, false, {"metal": 5}, "Shut"],
 	"Couch": ["Couch", 90.0, false, {"metal": 1, "resin": 4}, "Shut"],
 	"Table": ["Table", 85.0, false, {"metal": 3}, "Shut"],
+	"Bars": ["Bundle of bars", 211.0, false, {"metal": 12}, "What the ship was built to make"],
+	"Flask": ["Cold flask", 14.0, false, {"metal": 2}, "Carries cold from the coolant rack"],
 	"Canister": ["Hydride canister", 12.0, false, {"metal": 3}, "Fuel for the burner"],
 	"CableCoil": ["Cable, 15 m", 5.0, true, {"copper": 2, "resin": 1}, "Joins one socket to another"],
 	"Gyre": ["Flywheel", 22.0, false, {"metal": 2, "copper": 2}, "Carries power by hand. Fits any socket"],
@@ -134,13 +136,17 @@ const LYING: Array = [
 	["PartSounder", Vector3(24.4, 0.5, 29.0), 40.0], ["JunkCase", Vector3(23.4, 0.4, 33.0), 10.0], ["Canister", Vector3(23.6, 0.6, 26.8), 0.0], ["CableCoil", Vector3(24.0, 0.4, 17.4), 0.0], ["JunkMotor", Vector3(24.8, 0.6, 50.8), 60.0], ["OreIron", Vector3(24.6, 0.4, 41.2), 30.0], ["OreCopper", Vector3(23.6, 0.4, 47.4), 110.0], ["OreIron", Vector3(25.0, 0.3, 45.6), 210.0],
 	["CableCoil", Vector3(2.6, 0.15, 103.6), 0.0], ["JunkCase", Vector3(-3.8, 0.4, 101.0), 0.0],
 ]
-## Two ore cars that left the rails: place, yaw, roll, and what they are in the way of.
+## Two sleds, warm since the power went: place, yaw, roll, and what they are in the way of. The first slid off the run. The second is
+## still on it, at the door, and MillSleds says where.
 const WRECKS := {
 	"car1": {"at": Vector3(-1.2, 0.0, 25.0), "yaw": 24.0, "roll": 0.0, "blocks": "drive"},
-	"car2": {"at": Vector3(1.6, 0.0, 93.2), "yaw": -12.0, "roll": 0.0, "blocks": "blast"},
+	"car2": {"at": Vector3(0.0, 0.0, 93.88), "yaw": -90.0, "roll": 0.0, "blocks": "blast"},
 }
-## Each car's pieces: model, place, weight on the cutter in seconds.
-const CAR: Array = [["SkipLeft", Vector3.ZERO, 1.6], ["SkipRight", Vector3.ZERO, 1.6], ["SkipAxle", Vector3(-0.8, 0, 0), 1.2], ["SkipAxle", Vector3(0.8, 0, 0), 1.2], ["SkipFrame", Vector3.ZERO, 1.6]]
+## Each sled's pieces: model, place, weight on the cutter in seconds.
+const CAR: Array = [["SledLeft", Vector3.ZERO, 1.6], ["SledRight", Vector3.ZERO, 1.6], ["SledCell", Vector3(-0.60, 0, 0), 1.2], ["SledCell", Vector3(0.60, 0, 0), 1.2], ["SledKeel", Vector3.ZERO, 1.6]]
+## Where a flask stands to be filled, beside the rack, and where the last load lay on the sled at the door.
+const FLASK_AT := Vector3(2.35, 0.0, 0.40)
+const LOADED: Array[Vector3] = [Vector3(0.0, 0.440, 93.32), Vector3(0.0, 0.440, 94.44)]
 
 
 ## H-4, and what came down on it: the old crane, its trolley beam, the pipe and the power lead it tore

@@ -5,6 +5,12 @@ extends RigidBody3D
 
 signal knocked(item: MillItem, speed: float)
 
+## Things with holes one can see and reach through: solid only where their bars are, [middle, size].
+const OPEN := {"SledKeel": [
+	[Vector3(0, 0.262, 0.52), Vector3(2.40, 0.085, 0.12)], [Vector3(0, 0.262, -0.52), Vector3(2.40, 0.085, 0.12)],
+	[Vector3(1.19, 0.265, 0), Vector3(0.10, 0.26, 1.22)], [Vector3(-1.19, 0.265, 0), Vector3(0.10, 0.26, 1.22)],
+	[Vector3(-0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)]]}
+
 static var _hulls := {}
 var id := 0
 var kind := ""
@@ -18,8 +24,12 @@ var _rang := 0.0
 
 func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true); model.reparent(self, false); model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	if not _hulls.has(look): _hulls[look] = model.mesh.create_convex_shape(true, true)
-	var c := CollisionShape3D.new(); c.shape = _hulls[look]; add_child(c); size = model.mesh.get_aabb().size.length() * 0.5
+	if OPEN.has(look):
+		for bar: Array in OPEN[look]: var s := BoxShape3D.new(); s.size = bar[1]; var part := CollisionShape3D.new(); part.shape = s; part.position = bar[0]; add_child(part)
+	else:
+		if not _hulls.has(look): _hulls[look] = model.mesh.create_convex_shape(true, true)
+		var c := CollisionShape3D.new(); c.shape = _hulls[look]; add_child(c)
+	size = model.mesh.get_aabb().size.length() * 0.5
 	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = model.mesh.get_aabb().get_center(); var p := PhysicsMaterial.new(); p.friction = 0.75; p.bounce = 0.06; physics_material_override = p
 	if kind == "Gyre": wheel = hall.put("GyreWheel", Vector3.ZERO, 0, true); wheel.reparent(model, false); wheel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED

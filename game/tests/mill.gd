@@ -117,7 +117,7 @@ func _apart() -> void:
 	var s := MillSim.new_game()
 	for kind: String in MillMap.ITEMS:
 		if kind == "Steel": continue
-		var n := s.add(kind, Vector3(1, 0, 1)); var had := s.store.duplicate(); var count := s.items.size(); var why := s.uncuttable(n); var works := not (kind.begins_with("Junk") or kind.begins_with("Ore") or kind.begins_with("Skip") or kind == "Rubble" or MillMap.INTO.has(kind))
+		var n := s.add(kind, Vector3(1, 0, 1)); var had := s.store.duplicate(); var count := s.items.size(); var why := s.uncuttable(n); var works := not (kind.begins_with("Junk") or kind.begins_with("Ore") or kind.begins_with("Sled") or kind == "Rubble" or MillMap.INTO.has(kind))
 		ok((why != "") == works, "%s: %s" % [kind, why]); var secs := 0.0
 		while secs < 12.0 and not s.apart(n, 0.1): secs += 0.1
 		if works: ok(s.items[n].where == "world" and s.store == had, kind + " is left whole"); continue

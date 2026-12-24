@@ -476,7 +476,7 @@ def crown():
 # --- the deck --------------------------------------------------------------------------------
 
 def deck(name, seed):
-    """Eight metres of deck: heavy plates with raised rims, a covered drain down each side, a cable trough, the ore car rails.
+    """Eight metres of deck: heavy plates with raised rims, a covered drain down each side, a cable trough.
     What runs the length of the hall is the same in every one; how the plates are cut, and what is let into them, is not."""
     p, r = Piece(name), random.Random(seed)
     p.box("shadow", at(0, -0.4, 0), (42, 0.2, BAY + 0.1), 0)
@@ -546,11 +546,6 @@ def deck(name, seed):
         q = at(0.6, -0.04, k * 1.6 - 3.2, 0, UP)
         moulded(p, "liner_dark", q, rounded(0.70, 1.54, 0.08, 3), 0.10, [moved(rounded(0.24, 0.09, 0.044, 4), 0, s * 0.60) for s in (-1, 1)], 0.02)
         shell(p, "liner_dark", q @ at(0, 0, 0.05), (0.44, 0.86, 0.012), 0.10, 0.005)
-    for x in (-10.7, -9.3):  # rails: a broad foot, a round head, held by clips
-        p.slab("steel", at(x, 0, 0), soften([(-0.13, -0.02), (0.13, -0.02), (0.13, 0.022), (0.05, 0.04), (0.06, 0.09), (0.03, 0.105), (-0.03, 0.105), (-0.06, 0.09), (-0.05, 0.04), (-0.13, 0.022)], 0.02, 2), BAY, 0)
-        for k in range(4):
-            for s in (-1, 1):
-                p.box("frame", at(x + s * 0.13, 0.025, k * 2 - 3), (0.13, 0.05, 0.16), 0.014)
     for x in (-7.6, 11.4):
         for k in range(2):
             shell(p, "line", at(x, 0.001, k * 4 - 2, 0, UP), (0.20, 3.55, 0.010), 0.08, 0.003)
@@ -785,7 +780,7 @@ def ladder(p, x, z, y0, y1, face):
 # --- the mills -------------------------------------------------------------------------------
 
 R, FACE_X = 5.6, -6.20  # the drum's own radius; where the plate stands that the metal is drawn out through, from the middle of the drum
-IRON_DIES, COPPER_DIES = ((4.72, 44), (4.30, 40)), ((3.10, 30),)  # radius and how many. mill_cold.gd has the same
+IRON_DIES, COPPER_DIES = ((4.46, 24),), ((3.05, 24),)  # radius and how many. mill_cold.gd has the same
 
 
 def cog(r0, r1, turn, spread, n=5):
@@ -904,15 +899,20 @@ def mill():
 
     # The dies, one to a bar: a piece of their own, for nobody can walk into them.
     p = Piece("MillDies")
-    for rings, mat in ((IRON_DIES, "steel"), (COPPER_DIES, "bronze")):
+    for rings, mat, half, wide in ((IRON_DIES, "bronze", 0.040, 0.44), (COPPER_DIES, "steel", 0.025, 0.30)):
         for rad, many in rings:
             for k in range(many):
-                a = math.radians(-90 + (k + 0.5) * 360 / many)
-                q = f @ at(0, 0, 0)
-                q = at(FACE_X, mid + rad * math.sin(a), rad * math.cos(a), 0, 0, 90)
-                p.lathe("iron", q, [(0.112, 0.03), (0.104, 0.075), (0.080, 0.095), (0.062, 0.095)], 14)
-                p.lathe(mat, q, [(0.064, 0.098), (0.050, 0.098), (0.036, 0.050)], 14)
-                p.lathe("shadow", q, [(0.037, 0.052), (0, 0.052)], 8)
+                a = -90 + (k + 0.5) * 360 / many
+                # A mould: a thick iron block, a ring of something softer let into it, and the hole the bar comes by. Cold is piped to each.
+                m = at(FACE_X, mid, 0, -FACE) @ at(0, 0, 0, 0, 0, a) @ at(rad, 0, 0.09)
+                p.slab("iron", m, octagon(wide, wide, wide * 0.20, 0.03), 0.10, 0.022)
+                q = m @ at(0, 0, 0.05, 0, FACE)
+                p.lathe(mat, q, [(wide * 0.38, -0.01), (wide * 0.37, 0.022), (wide * 0.27, 0.034), (half + 0.026, 0.026), (half + 0.008, 0.004), (half + 0.004, -0.04)], 28)
+                p.lathe("shadow", q, [(half + 0.005, -0.035), (0, -0.035)], 14)
+                if rad > 4:
+                    p.pipe("bone", [tuple(m @ Vector((-wide * 0.42, 0, 0.02))), tuple(m @ Vector((-wide * 0.42 - 0.36, 0, 0.02)))], 0.032, 0, 12)
+    line = [(FACE_X - 0.115, mid + 3.86 * math.sin(k * math.tau / 96), 3.86 * math.cos(k * math.tau / 96)) for k in range(97)]
+    p.pipe("bone", line, 0.050, 0, 14)
     p.done()
 
 

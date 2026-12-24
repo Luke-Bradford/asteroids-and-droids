@@ -113,7 +113,7 @@ func _look_for(things: Dictionary, bays: Array[MillReclaim], busy: int) -> int:
 	var best := -1; var score := 60.0
 	for id: int in things:
 		var i: MillItem = things[id]
-		if i.freeze or i.carried or id == busy or _leave.get(id, 0.0) > _clock or not (i.kind.begins_with("Junk") or i.kind.begins_with("Skip") or i.kind in ["OreIron", "OreCopper", "Rubble"]) or i.position.y > 1.6 or i.position.x > 18.0 or i.position.z > 95.0 or bays.any(func(b: MillReclaim) -> bool: return b.holds(i.position)): continue
+		if i.freeze or i.carried or id == busy or _leave.get(id, 0.0) > _clock or not (i.kind.begins_with("Junk") or i.kind.begins_with("Sled") or i.kind in ["OreIron", "OreCopper", "Rubble"]) or i.position.y > 1.6 or i.position.x > 18.0 or i.position.z > 95.0 or bays.any(func(b: MillReclaim) -> bool: return b.holds(i.position)): continue
 		var n := NODES[nearest(i.position)]; if Vector2(n.x - i.position.x, n.z - i.position.z).length() > 5.5: continue
 		var far := i.position.distance_to(position); if far < score: score = far; best = id
 	return best

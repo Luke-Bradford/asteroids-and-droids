@@ -10,8 +10,8 @@ const MILLS: Array[float] = [30.0, 54.0, 78.0]
 const MILL_X := 3.0
 ## How high the middle of a drum is.
 const DRUM_UP := 7.4
-## Floor kept clear of ore, in x and z: the ship's two mouths, the altar beside the first, the coolant rack, and all that belongs to the intake.
-const CLEAR: Array[Rect2] = [Rect2(9.4, 38.6, 10.6, 16.8), Rect2(10.6, 28.4, 8.6, 12.4), Rect2(-20, 24.6, 9.2, 6.8), Rect2(-20, 31.4, 5.4, 8.2), Rect2(-20, 72.6, 9.2, 6.8), Rect2(4.4, 21.5, 5.2, 4.3)]
+## Floor kept clear of ore, in x and z: the ship's two mouths, the altar beside the first, the coolant rack, all that belongs to the intake, and the run metal leaves by.
+const CLEAR: Array[Rect2] = [Rect2(9.4, 38.6, 10.6, 16.8), Rect2(10.6, 28.4, 8.6, 12.4), Rect2(-20, 24.6, 9.2, 6.8), Rect2(-20, 31.4, 5.4, 8.2), Rect2(-20, 72.6, 9.2, 6.8), Rect2(4.4, 21.5, 5.2, 4.3), Rect2(-6.95, 20.6, 1.3, 65.0)]
 ## Where metal has been cut, dropped and oiled: the bays, the printer, the drive, the burner, the landing.
 const WORKS: Array[Vector3] = [Vector3(-10.6, 0, 28.0), Vector3(-14.6, 0, 25.4), Vector3(-10.6, 0, 76.0), Vector3(-14.6, 0, 73.4), Vector3(-15.6, 0, 35.4), Vector3(3.6, 0, 39.4), Vector3(-6.6, 0, 18.4), Vector3(7.0, 0, 23.6), Vector3(-5.0, 0, 62.6), Vector3(2.0, 0, 90.0)]
 ## Wall bays with a door in the middle, by side and number.
@@ -38,7 +38,7 @@ var spilt: Array[Vector3] = []
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:
@@ -106,7 +106,8 @@ func _machines() -> void:
 	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(-19.6, 0, 44), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.
 	for k in MILLS.size():
-		var z := MILLS[k]; _ore("Heap%d" % k, Vector3(MILL_X - 9.9, 0, z + 3.9), z * 7); _ore("Spill%d" % k, Vector3(MILL_X - 10.0, 0, z - 2.4), z * 2)
+		var z := MILLS[k]; _ore("Mound%d" % ([2, 0, 3][k]), Vector3(MILL_X - 6.7, 0, z + 4.6), 90 + z * 180)
+		if k > 0: _ore("Mound%d" % (3 - k), Vector3(MILL_X - 6.0, 0, z - 5.4), 90 + k * 180)
 		_ore("Spill%d" % ((k + 2) % 4), Vector3(MILL_X + (1.5 if k else -1.6), 0, z - 6.8), z * 3); _ore("Mound%d" % ((k + 1) % 4), Vector3(MILL_X + 6.4, 0, z - 6.4), z * 5)
 	# Under the throat, what shook loose and was never swept.
 	for o: Array in [["Spill1", Vector3(13.4, 0, 45.6), 20.0], ["Spill2", Vector3(17.9, 0, 42.4), 200.0], ["Mound2", Vector3(9.0, 0, 47.6), 75.0], ["Spill3", Vector3(12.8, 0, 38.9), 130.0]]: MillSolid.like(put(o[0], o[1], o[2]))

@@ -19,6 +19,8 @@ var wheels: Array[Node3D] = []
 var needles: Array[Node3D] = []
 var parts := {}
 ## wreck name -> its pieces, each a StaticBody3D or null once cut.
+## The sleds, whole, and the pieces of each.
+var sleds := {}
 var cars := {}
 ## Sounds asked for by what moved: [name, place, volume, pitch, reach].
 var heard: Array[Array] = []
@@ -127,9 +129,9 @@ func _dials() -> void:
 
 func _wrecks() -> void:
 	for w: String in MillMap.WRECKS:
-		var s: Dictionary = MillMap.WRECKS[w]; var root := Node3D.new(); root.position = s.at; root.rotation_degrees = Vector3(0, s.yaw, s.roll); add_child(root); cars[w] = []
+		var s: Dictionary = MillMap.WRECKS[w]; var root := Node3D.new(); root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON; sleds[w] = root; root.position = s.at; root.rotation_degrees = Vector3(0, s.yaw, s.roll); add_child(root); cars[w] = []
 		for k in MillMap.CAR.size():
-			var c: Array = MillMap.CAR[k]; var b := StaticBody3D.new(); b.position = c[1]; b.collision_mask = 0; b.set_meta("wreck", w); b.set_meta("piece", k); root.add_child(b); var m := hall.put(c[0], Vector3.ZERO, 0, true); m.reparent(b, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			var c: Array = MillMap.CAR[k]; var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.position = c[1]; b.collision_mask = 0; b.set_meta("wreck", w); b.set_meta("piece", k); root.add_child(b); var m := hall.put(c[0], Vector3.ZERO, 0, true); m.reparent(b, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			var shape := CollisionShape3D.new(); shape.shape = m.mesh.create_trimesh_shape(); (shape.shape as ConcavePolygonShape3D).backface_collision = true; b.add_child(shape); cars[w].append(b)
 
 

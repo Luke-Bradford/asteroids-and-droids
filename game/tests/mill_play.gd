@@ -150,7 +150,7 @@ func _three(fresh: bool) -> void:
 	check(await walk([Vector3(0.0, 0, 21.4)]), "to the wreck")
 	for k: int in [0, 1, 4, 2, 3]:
 		await _cut_piece("car1", k)
-	check(g.sim.clear("car1"), "the ore car is in pieces"); await idle(0.5); var half := near_item("SkipLeft"); check(await take(half), "drag half of it"); await steer(g.body.position + Vector3(0, 0, -3.0), 0.5, 6.0); check(g.things[half].position.z < 24.0, "off it comes"); if g.carrying >= 0: await click()
+	check(g.sim.clear("car1"), "the sled is in pieces"); await idle(0.5); var half := near_item("SledLeft"); check(await take(half), "drag half of it"); await steer(g.body.position + Vector3(0, 0, -3.0), 0.5, 6.0); check(g.things[half].position.z < 24.0, "off it comes"); if g.carrying >= 0: await click()
 	check(g.carrying < 0, "and down")
 	await put(MillMap.place("drive", Vector3(0.4, 0.05, 3.2))); var relay := g.sim.add("PartRelay", Vector3.ZERO); g._embody(relay); g.sim.stow(relay); g._stand(relay); check(await machine("drive", Vector3(0.3, 1.5, 0.35), Vector3(0.0, 0, 1.6)), "the drive"); await tap(KEY_E); check(g.sim.lacks("drive") == "", "relay fitted from my back")
 	# Wrong way round first: that must teach, not punish.
@@ -159,7 +159,19 @@ func _three(fresh: bool) -> void:
 	for p: Array in [[1, -1], [2, 1], [1, 0]]: await _lead(p[0], p[1])
 	check(g.sim.phase() == 1, "leads right"); await machine("drive", Vector3(0.0, 1.3, 0.35), Vector3(0.0, 0, 1.6)); await tap(KEY_E); check(await until(func() -> bool: return g.sim.flags.has("mill"), 16.0), "the mill turns"); check(g.sim.live("post3"), "and feeds the bus"); _still("mill")
 
+## Cut one piece away. What is already off may lie over it, so go round to the next side.
 func _cut_piece(car: String, k: int) -> void:
+	for side in 4:
+		if g.view.cars[car][k] == null: return
+		# Off with whatever lies on it, or round to where it shows.
+		var over: int = g.look.get("item", -1)
+		if side > 0 and over >= 0 and str(g.sim.items[over].kind).begins_with("Sled"):
+			await click(); var back := g.body.position - (g.view.cars[car][k] as Node3D).global_position; back.y = 0.0; await steer(g.body.position + back.normalized() * 2.2, 0.4, 5.0)
+			if g.carrying >= 0: await click()
+			await steer((g.view.cars[car][k] as Node3D).global_position, 2.1, 5.0); await _cut_from_here(car, k)
+		elif side > 0: var b: Node3D = g.view.cars[car][k]; var from := g.body.position - b.global_position; from.y = 0.0; await steer(b.global_position + from.normalized().rotated(Vector3.UP, PI / 2) * 2.1, 0.5, 4.0)
+		await _cut_from_here(car, k)
+func _cut_from_here(car: String, k: int) -> void:
 	var b: StaticBody3D = g.view.cars[car][k]; if b == null: return
 	var box := (b.get_child(0) as MeshInstance3D).mesh.get_aabb(); var middle := b.to_global(box.get_center()); var out := g.body.position - middle; out.y = 0.0; await steer(middle + out.normalized() * 1.9, 0.4, 5.0)
 	for spot: Vector3 in [Vector3.ZERO, Vector3(0, 0, 0.45), Vector3(0, 0, -0.45), Vector3(0, 0.3, 0.7), Vector3(0, 0.3, -0.7), Vector3(0.4, 0, 0.3), Vector3(-0.4, 0, -0.3), Vector3(0.9, 0, 0.35), Vector3(-0.9, 0, -0.35)]:
@@ -188,7 +200,7 @@ func _four(fresh: bool) -> void:
 		check(g.sim.lever("drive") == "", "mill started"); for k in 160: g.sim.step(0.1)
 		await put(Vector3(-9.6, 0.05, 84.0))
 	check(await take(near_item("CableCoil")), "cable by the last post"); check(await port("post3", 0), "the post"); await tap(KEY_E); check(await walk([Vector3(-9.6, 0, 90.4)]) and await port("blast", 0), "the door's panel"); await tap(KEY_E); check(g.sim.live("blast"), "has power")
-	check(await walk([Vector3(-3.0, 0, 91.0), Vector3(1.0, 0, 90.4)]), "to the car on the track"); for k: int in [0, 1, 4, 2, 3]: await _cut_piece("car2", k)
+	check(await walk([Vector3(-3.0, 0, 91.0), Vector3(1.0, 0, 90.4)]), "to the sled on the run"); for k: int in [0, 1, 4, 2, 3]: await _cut_piece("car2", k)
 	check(g.sim.clear("car2"), "cut away"); check(await walk([Vector3(-4.0, 0, 90.4), Vector3(-9.4, 0, 91.4)]) and await machine("blast", Vector3(0.1, 1.2, 0.25), Vector3(0, 0, 1.5)), "back to the panel"); await tap(KEY_E); check(await until(func() -> bool: return g.sim.flags.has("open"), 18.0), "the door opens"); _still("door")
 	check(await walk([Vector3(-3.0, 0, 92.0), Vector3(-1.0, 0, 97.0), Vector3(1.4, 0, 102.6)]), "through it"); check(await take(near_item("CableCoil")), "cable in the lock"); check(await port("post4", 0), "post 4"); await tap(KEY_E); check(await walk([Vector3(0, 0, 104.6), Vector3(0, 0, 106.0)]), "to the crew's door"); await idle(1.2); check(await walk([Vector3(0, 0, 110.4)]), "it lets me in"); check(await port("commons", 0), "the commons panel"); await tap(KEY_E); check(g.sim.working("commons"), "light in the garden"); await idle(0.6); _still("garden")
 	check(await walk([Vector3(-1.0, 0, 118.0), Vector3(-4.6, 0, 125.0), Vector3(-3.3, 0, 130.6)]), "to the tree"); await face(g.view.shoot.global_position + Vector3(0, 0.15, 0)); check(await until(func() -> bool: return g.sim.flags.has("shoot"), 3.0), "something is growing"); await idle(1.0); _still("shoot")

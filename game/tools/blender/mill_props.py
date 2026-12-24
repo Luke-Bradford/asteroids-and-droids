@@ -1133,69 +1133,6 @@ def ingot(p, mat, w, d, h):
     pod(p, mat, up(0, h / 2 - 0.009, 0), (w * 0.30, d * 0.22, 0.006), 0.006, 0.003, 0.001, 3, 2)
 
 
-def wreck():
-    """An ore car that left the rails: four pieces that fit together, cut apart where they meet."""
-    def cup(y, long, deep, r, s, thick):
-        """Half a tub at height y: out along one side, round the far end and back, then the same again inside."""
-        def line(l, d, q):
-            pts = [(0.02, -d)]
-            for cx, cy, a0 in ((l - q, -d + q, -90), (l - q, d - q, 0)):
-                pts += [(cx + q * math.cos(math.radians(a0 + 90 * k / 6)), cy + q * math.sin(math.radians(a0 + 90 * k / 6))) for k in range(7)]
-            return pts + [(0.02, d)]
-        return [Vector((x * s, y, z)) for x, z in line(long, deep, r) + line(long - thick, deep - thick, max(r - thick, 0.02))[::-1]]
-
-    def tub(name, s):
-        p = Piece(name)
-        skin(p, "grinder", [cup(0.70, 0.92, 0.36, 0.13, s, 0.05), cup(0.72, 0.96, 0.40, 0.15, s, 0.05), cup(1.56, 1.22, 0.74, 0.22, s, 0.05), cup(1.60, 1.235, 0.755, 0.23, s, 0.05)])
-        lip = cup(1.615, 1.265, 0.785, 0.24, s, 0.05)[:16]
-        skin(p, "grinder", [[q + Vector((0, 0.055 * math.cos(b), 0)) + (q - Vector((0.6 * s, q.y, 0))).normalized() * 0.045 * math.sin(b)
-                             for b in [j * math.tau / 10 for j in range(10)]] for q in lip])
-        # The floor, and pressed ribs up the sides.
-        inside = cup(0.735, 0.93, 0.37, 0.12, s, 0.05)[:16]
-        skin(p, "steel", [inside, [q + Vector((0, 0.03, 0)) for q in inside]])
-        for z in (-1, 1):
-            for x in (0.24, 0.70):
-                a, b = Vector((x * 0.95 * s, 0.78, z * 0.435)), Vector((x * 1.10 * s, 1.52, z * 0.735))
-                turn = math.degrees(math.atan2(0.30, 0.74)) * z
-                pod(p, "grinder", at(*((a + b) / 2), 0 if z > 0 else 180, 0, 0) @ at(0, 0, 0, 0, abs(turn)) @ at(0, 0, -0.03), (0.17, 0.74, 0.085), 0.06, 0.030)
-        w = at(1.085 * s, 1.15, 0, 90 * s) @ at(0, 0, 0, 0, 17.2)
-        pod(p, "grinder", w @ at(0, 0, -0.02), (0.72, 0.52, 0.055), 0.12, 0.026)
-        grab(p, w @ at(0, 0.02, 0.034), 0.34, 0.07, 0.018, "frame")
-        w = at(0.47 * s, 1.17, 0.605) @ at(0, 0, 0, 0, 22)
-        pod(p, "shell_dark", w, (0.21, 0.30, 0.018), 0.05, 0.008)
-        for k in range(3):  # its number, in bars
-            pod(p, "ceramic", w @ at(0, 0.075 - k * 0.075, 0.017), (0.13, (0.040, 0.040, 0.018)[k], 0.005), 0.008, 0.002, 0.001, 3, 2)
-        random.seed(3 if s > 0 else 8)
-        for k in range(24):  # what is left of the load
-            r = random.uniform(0.10, 0.20)
-            where = at(random.uniform(0.17, 0.84) * s, 0.80 + random.uniform(0, 0.26), random.uniform(-0.34, 0.34), random.uniform(0, 360), random.uniform(0, 360))
-            q = [random.uniform(0.78, 1.12) for _ in range(5)]
-            p.lathe("ore", where, [(0, -r * q[0]), (r * 0.62, -r * 0.74 * q[1]), (r * q[2], -r * 0.2), (r * 0.94 * q[3], r * 0.34), (r * 0.52, r * 0.76 * q[4]), (0, r * 0.84)], 8, 0.010)
-        p.done()
-    tub("SkipLeft", -1)
-    tub("SkipRight", 1)
-    p = Piece("SkipFrame")
-    for z in (-0.36, 0.36):
-        p.slab("frame", at(0, 0, z), [(-1.22, 0.52), (-0.98, 0.49), (-0.60, 0.50), (-0.40, 0.55), (0.40, 0.55), (0.60, 0.50), (0.98, 0.49), (1.22, 0.52), (1.25, 0.56), (1.25, 0.62), (1.22, 0.665), (-1.22, 0.665), (-1.25, 0.62), (-1.25, 0.56)], 0.13, 0.024)
-    for x in (-1.02, -0.36, 0.36, 1.02):
-        p.lathe("frame", at(x, 0.59, 0, 0, FACE), [(0.060, -0.34), (0.060, 0.34)], 18)
-    for s in (-1, 1):
-        loft(p, "frame", at(s * 1.18, 0.585, 0, s * 90), [(0.80, 0.14, 0.05, 0), (0.86, 0.17, 0.07, 0.02), (0.86, 0.17, 0.07, 0.08), (0.80, 0.12, 0.05, 0.10)])
-        for z in (-0.27, 0.27):
-            p.lathe("steel", at(s * 1.27, 0.585, z, 0, 0, -90 * s), [(0, 0), (0.060, 0), (0.060, 0.03), (0.045, 0.04), (0.045, 0.09), (0.085, 0.10), (0.095, 0.115), (0.090, 0.140), (0.05, 0.155), (0, 0.158)], 26)
-        loft(p, "steel", at(s * 1.27, 0.575, 0, s * 90), [(0.13, 0.15, 0.04, 0), (0.11, 0.12, 0.04, 0.05), (0.11, 0.12, 0.04, 0.12), (0.17, 0.12, 0.05, 0.15), (0.16, 0.11, 0.05, 0.21), (0.10, 0.08, 0.035, 0.235)])
-    p.done()
-    p = Piece("SkipAxle")
-    p.lathe("steel", at(0, 0.30, 0, 0, FACE), [(0.052, -0.46), (0.052, -0.20), (0.042, -0.16), (0.042, 0.16), (0.052, 0.20), (0.052, 0.46)], 22)
-    for s in (-1, 1):
-        p.lathe("steel", at(0, 0.30, s * 0.50, 0, 90 * s), [(0, -0.050), (0.275, -0.050), (0.296, -0.044), (0.300, -0.034), (0.292, -0.022), (0.268, -0.012), (0.262, 0.0), (0.262, 0.052), (0.252, 0.062), (0.222, 0.062), (0.210, 0.050), (0.195, 0.018), (0.120, 0.004), (0.098, 0.012), (0.090, 0.062), (0.078, 0.074), (0, 0.078)], 44)
-        for k in range(5):
-            pod(p, "shadow", at(0, 0.30, s * 0.5085, 0 if s > 0 else 180, 0, k * 72) @ at(0, 0.157, -0.002), (0.066, 0.052, 0.006), 0.024, 0.002, 0.001, 4, 2)
-        p.lathe("accent", at(0, 0.30, s * 0.572, 0, 90 * s), [(0, 0), (0.058, 0), (0.058, 0.010), (0.048, 0.022), (0, 0.026)], 24)
-        loft(p, "frame", up(0, 0.20, s * 0.35), [(0.20, 0.10, 0.03, 0), (0.24, 0.13, 0.045, 0.02), (0.24, 0.13, 0.045, 0.17), (0.17, 0.12, 0.04, 0.22), (0.17, 0.12, 0.04, 0.29)])
-    p.done()
-
-
 # --- the way out -----------------------------------------------------------------------------
 
 def way_out():
@@ -1340,6 +1277,6 @@ def shoot():
 
 if __name__ == "__main__":
     start()
-    for make in (socket, plug, cell, panel, post, burner, canister, gyre, printer, coolant, drive, cradle, ramp, junk, parts, wreck, way_out, shoot, winch):
+    for make in (socket, plug, cell, panel, post, burner, canister, gyre, printer, coolant, drive, cradle, ramp, junk, parts, way_out, shoot, winch):
         make()
     export(sys.argv[sys.argv.index("--") + 1])

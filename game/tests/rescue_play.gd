@@ -1,6 +1,6 @@
 extends "res://tests/mill_play.gd"
 ## Plays the rescue of H-4 with real keys, more than one way.
-## AAD_SANDBOX=1 PART=climb|cut|hoist|cold|fix godot --path game -s tests/rescue_play.gd
+## AAD_SANDBOX=1 PART=climb|cut|hoist|cold|fix|dread|shape|haul|sled godot --path game -s tests/rescue_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -88,6 +88,30 @@ func _cut() -> void:
 		if best == Vector3.INF: break
 		var way := Vector3(best.x + 11.4, 0, best.z - 54.0).normalized(); from = best + (way if way.length() > 0.5 else Vector3.RIGHT) * 1.3; from.y = 0.05; await burn(best, from); await idle(1.6); tally("cut again")
 	check(await until(func() -> bool: return g.sim.flags.has("hauler"), 2.0), "H-4 is free"); check(g.hauler.awake, "and up"); await idle(4.0); _still("free")
+
+
+## Go somewhere with what you are holding; left to itself it would be dropped on the way.
+func _bring(at: Vector3) -> void:
+	var t: MillItem = g.things[g.carrying]; t.position += at - g.body.position; t.linear_velocity = Vector3.ZERO; await put(at)
+
+
+## A sled chilled from the flask, drawn off the door, shoved, ridden into, and one that has no rail under it.
+func _sled() -> void:
+	_power(); give("coolant", "Wheel"); join("burner", "coolant"); g.sim.lever("coolant"); g.sim.on.printer = false; var f := g.sim.in_place("rack"); await put(MillMap.place("coolant", MillMap.FLASK_AT + Vector3(0.1, 0.05, 1.3))); check(await until(func() -> bool: return g.sim.items[f].fuel == 1.0, 14.0), "the flask fills at the rack"); await face(g.things[f].to_global(g.things[f].center_of_mass)); _still("rack")
+	check(await take(f), "and comes away in the hand"); var at := func(w: String, p: Vector3) -> Vector3: return (g.view.sleds[w] as Node3D).to_global(p)
+	# The one under the drum has nothing to hang from.
+	await _bring(at.call("car1", Vector3(0, 0, 1.7)) + Vector3(0, 0.05, 0)); check(g.carrying == f, "flask still in hand"); await face(at.call("car1", Vector3(0, 0.27, 0.6))); check(g.look.get("what", "") == "piece" and [g.settings.controls.named("use"), "Fill"] in g.hud.keys, "a word for it: %s" % [g.hud.keys]); await tap(KEY_E); check(g.sim.sleds.cold.car1 > 0.9 and not g.sim.clear("car1"), "cold, and still in the way"); await idle(0.6); _still("off")
+	# The one at the door has.
+	g.sim.items[f].fuel = 1.0; var run := g.sim.sleds; await _bring(at.call("car2", Vector3(0, 0, 1.7)) + Vector3(0, 0.05, 0)); await face(at.call("car2", Vector3(0, 0.27, 0.6))); await tap(KEY_E); check(g.run.rides(), "filled, it hangs"); await click(); await idle(1.4); check(g.carrying < 0, "flask down"); _still("hangs")
+	var load := func() -> int: return g.things.values().filter(func(t: MillItem) -> bool: return t.kind == "Bars" and MillRun._aboard(g.run.root.global_transform.affine_inverse() * t.global_position)).size()
+	check(load.call() == 2, "with its load on"); var was := run.along; await put(at.call("car2", Vector3(-2.1, 0, 0)) + Vector3(0, 0.05, 0)); await face(at.call("car2", Vector3(-1.2, 0.3, 0.1))); check([g.settings.controls.named("hands"), "Drag"] in g.hud.keys, "it can be drawn: %s" % [g.hud.keys])
+	button(true); await frames(4); check(g.run.held, "in hand"); key(KEY_S, true); await idle(2.6); key(KEY_S, false); button(false); await frames(3); print("  drawn %.2f m, going %.2f m/s" % [was - run.along, run.speed]); check(was - run.along > 0.6 and run.speed < -0.2, "and it comes"); check(not g.run.held, "let go")
+	var v := run.speed; await put(at.call("car2", Vector3(0, 0, 2.6)) + Vector3(0, 0.05, 0)); await idle(2.0); check(absf(run.speed - v) < 0.02, "it does not slow down"); check(await until(func() -> bool: return g.sim.clear("car2"), 30.0), "and is out of the door's way"); check(load.call() == 2, "its load still on"); _still("goes")
+	# From behind, with all your weight.
+	v = run.speed; await put(at.call("car2", Vector3(1.8, 0, 0)) + Vector3(0, 0.05, 0)); await face(at.call("car2", Vector3(-4.0, 0.9, 0))); key(KEY_W, true); await idle(3.0); key(KEY_W, false); print("  shoved to %.2f m/s" % run.speed); check(run.speed < v - 0.5, "shoved, it goes quicker"); check(g.body.position.y < 0.2, "and is not climbed: %.2f" % g.body.position.y)
+	# In front of it.
+	run.speed = -3.0; run.along = maxf(run.along, 40.0); await put(MillSleds.on_run(run.along - 4.5).origin + Vector3(0, 0.05, 0)); var stood := g.body.position; await idle(1.8); check(g.body.position.distance_to(stood) > 0.8, "it does not stop for you: %.1f m" % g.body.position.distance_to(stood)); check(run.speed > -3.0 and run.speed < -1.0, "and is a little slower for it: %.2f" % run.speed); check(g.body.position.y > -0.2 and g.body.position.y < 1.0, "no harm done")
+	check(await until(func() -> bool: return run.speed > -0.9, 40.0), "the far stop turns it"); await idle(0.5); print("  load left: ", load.call()); _still("stop"); var free: float = g.things.values().reduce(func(m: float, t: MillItem) -> float: return maxf(m, t.linear_velocity.length()) if t.kind == "Bars" else m, 0.0); check(free < 5.0, "nothing flung: %.1f" % free)
 
 
 func _power() -> void: give("burner", "Canister"); give("burner", "Canister"); g.sim.lever("burner"); join("burner", "hoist"); join("burner", "printer")

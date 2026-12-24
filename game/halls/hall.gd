@@ -186,6 +186,8 @@ static func environment(with_power: bool) -> Environment:
 	return e
 
 
+## A hard sun: far off, with no air to soften it. Given a wide disc and a heavy blur, its
+## shadow leaks, and daylight comes up speckled through solid hull.
 static func starlight() -> DirectionalLight3D:
-	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(Vector3(0.74, -0.60, 0.22).normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = 4.4; l.light_angular_distance = 0.4
-	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.shadow_blur = 4.0; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 1.7; return l
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(Vector3(0.74, -0.60, 0.22).normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = 4.4; l.light_angular_distance = 0.0
+	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.shadow_blur = 1.5; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 1.7; return l

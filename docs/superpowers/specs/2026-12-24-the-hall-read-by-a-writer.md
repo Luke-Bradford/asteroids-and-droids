@@ -149,6 +149,7 @@ Copper is the stretch: asteroids are not known for it. The game needs wire, so i
 
 - The bars are not grown inside behind glass. They are drawn out through the cold plate towards the aisle, root glowing and tip grey, as rod is cast today. The bar itself stops the hole.
 - Each finished bar drops into a gutter, rolls round to the bottom and goes down under the deck. One bar is one metal, or one copper from the inner ring.
+- Iron bars are 8 cm thick and copper ones 5 cm, each 45 cm long. An iron bar weighs about 18 kg. One every seven seconds takes about 3.3 MW to melt, which one small reactor could give.
 - Frost spreads over the plate while the coolant runs.
 - An eye in the middle shows the metal floating.
 - The belt and hopper on the aisle side are gone. The throat's duct already came in at the far end. The old belt frame is now the rail that lifts the cold plates in and out.
@@ -223,9 +224,13 @@ It floats finished bars down the hall and out through the big door.
 **HOW**
 1. It is a flat slab, as long as a bed, with no wheels.
 2. Each morning it was filled with cold from the line beside the drum.
-3. When the slab is cold and the rail is live, the two lock together with a hand's height of air between them.
-4. It will not tip or wander, and it slides at a touch.
-5. The cold slowly boils off as white breath. When it is gone, the sled settles on the deck.
+3. The run in the deck is plain magnets set in iron. It takes no power, then or now.
+4. The slab is chilled while it stands on its feet, square over the run. It locks to the magnets at the height it was chilled at, a few centimetres up. Then the feet fold away.
+5. It will not tip or wander, and it slides at a touch.
+6. The cold slowly boils off as white breath. When it is gone, the feet drop and the sled stands on the deck again.
+
+**REAL TRADE**
+Taking the cast bars away. In a real works they go by roller table, crane or truck. Only the sled is new, and it is a stretch of something already built: cold superconductors locked above a track of permanent magnets have carried loads on test tracks in Dresden ([SupraTrans](https://typeset.io/pdf/guideway-and-turnout-switch-for-the-supratrans-project-2jpc9hisaq.pdf)) and Rio ([MagLev-Cobra](https://journals.eco-vector.com/transsyst/article/view/10734), chilled 35 mm above its track). Two things are guesses: that the magnets are still strong after a hundred years, and that a flask of cold lasts four minutes in a slab this size.
 
 **WHY SO**
 Wheels picked up dust and jammed. A loaded truck that jams in a narrow aisle stops the whole hall.
@@ -237,10 +242,8 @@ Two people, one at each end. They laid bars across it in rows and walked it to t
 Both sleds ran warm the day the power went and dropped where they were. One slewed under Drum 1. One lies against the door with its last load still on it.
 
 **THE PLAYER**
-There are three ways past it:
-- Fill it with cold and give the rail power, and it floats away.
-- Get H-4 to haul it.
-- Cut it up and drag the pieces. This is slow and always possible.
+- The one at the door still stands on the run. Fill it with cold from the flask and it floats away. Or cut it up and drag the pieces, which is slow and always possible.
+- The one under Drum 1 slewed off the run. Cold does nothing for it, because there is nothing under it to lock to. It has to be cut.
 
 Afterwards it is yours to use for heavy loads. The danger is that nothing slows it down.
 
@@ -262,9 +265,18 @@ Wheels, a tipping bucket, loose rock, an engine.
 
 **Passage**
 
-> It lay across the rails like a slab fallen off a wall. The walker pushed. It might as well have pushed the ship. Then it found the small round mouth in the slab's side, and thought of the cold line by the drum. It filled the slab until white breath ran out along the deck. It gave the rail power. The slab stirred, rose the height of a hand, and hung there without a wobble. The walker touched it with two fingers. Half a tonne moved off down the hall in silence. It did not slow down. It passed Drum 2, then Drum 3. The walker began to run. The slab reached the great orange door and stopped, with a boom that went on for a long time on the other side.
+> It lay across the rails like a slab fallen off a wall. The walker pushed. It might as well have pushed the ship. Then it found the small round mouth in the slab's side, and thought of the cold line by the drum. It filled the slab until white breath ran out along the deck. The feet folded up into its sides. The slab stayed where it was, two fingers off the deck, and hung there without a wobble. The walker touched it with two fingers. Half a tonne moved off down the hall in silence. It did not slow down. It passed Drum 2, then Drum 3. The walker began to run. The slab reached the great orange door and stopped, with a boom that went on for a long time on the other side.
 
 **Fit with the rules:** it lies in the same two places, blocks the same two things and can still be cut into pieces.
+
+**As built, 24 December 2026.** This card first had two mistakes, now corrected above: the sled floated a hand high, and the rail needed power.
+
+- The run goes down the aisle beside the drums and bends in to the middle of the big door. The old rails never led to the door.
+- A flask stands by the coolant rack and fills while the coolant runs. One flask fills one sled.
+- The door sled carries two bundles of twelve bars, 211 kg each. They ride along with it.
+- Walk into it to push it, or hold it and walk backwards to draw it. Nothing slows it but the stops at the ends of the run, you, or H-4.
+
+Not built yet: getting H-4 to haul it, and a way to lift the slewed one back on to the run.
 
 ### Card 4: in place of the coolant rack
 
