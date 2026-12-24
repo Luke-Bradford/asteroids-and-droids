@@ -23,7 +23,7 @@ var _smoke_wait := 0.0
 
 
 func setup(g: MillGame) -> void:
-	game = g; sim = g.sim; _band.material_override = _band_skin; _band.visible = false; _band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _band.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_band)
+	game = g; sim = g.sim; g.view.hall.put("Winch", MillMap.WINCH); _band.material_override = _band_skin; _band.visible = false; _band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _band.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_band)
 
 
 func lengths() -> Array[MillLength]:

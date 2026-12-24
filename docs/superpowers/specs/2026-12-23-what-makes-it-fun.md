@@ -1,6 +1,6 @@
 # What makes it worth playing
 
-Status: proposed, waiting for the owner. Nothing here is built.
+Status: approved by the owner on 23 December 2026 ("go with what you see is a good challenge here"). The first test, H-4 under the wreck, is built. See "What was built" at the end.
 
 The owner asked, 23 December 2026: what feels fun, what is a clever challenge, what feels like an abandoned ship, what is frightening when you are left alone, how do building and salvage balance, how should challenge grow, and what lets a player build and take apart "without handholding and telling someone where specifically they need to cut?"
 
@@ -62,6 +62,25 @@ Not levels, and not collecting. Each hall gives four things:
 
 By hand, then easier, then a droid does it while you do something new. Power stays short enough that you choose what sleeps. The far goal is always in view: the bridge, and the ship mining again.
 
+### You change shape
+
+The owner's idea: "what if you are also a droid who can change your own shape, from spider to humanoid, to short to tall?" It is now how the game grows.
+
+You are one droid. The other droids are crew with minds of their own, and you never become them. A shape is learned from a dead droid of that make, fed whole to the ship. It is always the same metal rearranged, so every shape gives something up.
+
+| Shape | Good at | Bad at |
+|---|---|---|
+| Walker | Carrying, dragging, steady work | Climbing |
+| Climber | Walls, undersides, small gaps | Lifts little |
+| Upright | Reaching high, human doors and controls | Slow and easily toppled |
+| Squat | Pushing, bracing, standing in a leak | Cannot reach up |
+
+- **Early**, you are stuck as a walker and see places you cannot get to.
+- **In the middle**, you learn shapes and change at a printer, so each trip out is a choice.
+- **Late**, you change anywhere, and mix the parts of one with another.
+
+A new shape opens the old halls again. That is worth more than a bigger number.
+
 ## 5. An abandoned ship
 
 - **People stopped in the middle of things.** A meal, a half-changed bearing with the tools laid out, a queue of boots by a lock. Each room answers: what was happening here on the last day?
@@ -81,7 +100,7 @@ Something lives in the dark parts. It obeys rules that can be learned:
 
 It is not simply an enemy. It has been watering the garden. Whether you drive it off, avoid it or feed it is yours to settle.
 
-**The owner's choice, how far it goes:**
+**How far it goes.** B was built, in a milder form: it takes a part of you, the cutter, and leaves it in its nest. Nothing you built is lost. The choices put to the owner were:
 
 - *A. It never touches you.* Unease only.
 - *B. It can take the droid you are in* (recommended). The lights go, something has hold of you, and you wake in another body. Your old one is somewhere in the dark, to be fetched. Nothing built is lost.
@@ -102,6 +121,19 @@ Tests by script show that it works, not that it is fun. For that:
 - A play log, kept only on the player's machine: where they stood still for long, when they asked for help, what they cut that nobody expected, where they stopped.
 - After each session, five questions. What were you trying to do? When were you bored? When did you feel clever? When were you uneasy? What did you want to do that the game would not let you?
 - **It passes if** two people get H-4 out in different ways, neither is told how, and either one wants to see the next hall.
+
+## What was built
+
+Mill Hall 4, December 2026. Walker and climber only.
+
+- **Steel:** the wreck is one structure of girder, beam, tubes, pipe, chain and lead. It can be cut anywhere. What still holds, and how hard it works, is computed from what is left. It creaks before it goes.
+- **Ways to free H-4:** cut it down and drag it clear; cut its ends and lift it with the hoist; burst the coolant pipe so that the steel turns brittle; climb it and cut from above. H-4 gets up when nothing lies on it, however that came about.
+- **Building:** a length held against the deck, a wall or other steel can be fixed there, and bears what it can.
+- **The climber:** learned by feeding the dead one in the aisle to the ship whole. Changed into at the printer.
+- **The other thing aboard:** nothing until the hall has been lit once. Then steps overhead, lamps failing at the far end, things moved to its nest, and now and then a sight of it. In the dark for long enough, it takes your cutter.
+- **H-4:** throws scrap over its shoulder on to its bed, backs up to the grinder and tips it out. Steel left fixed across its way stops it.
+
+Not built: the play log, upright and squat, Tab for a nudge, steel anywhere but the wreck, doors it closes and things it mends.
 
 ## Where this comes from
 

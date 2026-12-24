@@ -78,7 +78,7 @@ func _ready() -> void:
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb)
 	camera.fov = 72; camera.near = 0.03; camera.far = 500; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
-	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); _people(); body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed)
+	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); _people(); body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed)
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); _apply(); hud.title = ""; ready_to_play = true; _started = sim.time > 1.0
 	if sandbox: menu.close(); _resume()
 	else: open_menu()
@@ -360,7 +360,7 @@ func _see_what() -> Dictionary:
 				if s < score: score = s; best = {"what": "plug", "cable": c, "end": e, "where": (ropes[c] as MillRope).plugs[e].position}
 		for id: int in things:
 			var t: MillItem = things[id]
-			if (t.position.distance_squared_to(p) > 12.0 and hit.get("collider") != t) or not t.visible or view.bays.any(func(b: MillReclaim) -> bool: return b.eating == id) or hauler.load_id == id: continue
+			if (t.position.distance_squared_to(p) > 12.0 and hit.get("collider") != t) or not t.visible or view.bays.any(func(b: MillReclaim) -> bool: return b.eating == id) or hauler.load_id == id or (hauler.has(id) and hauler.state == "tip"): continue
 			var s: float = 0.45 if hit.get("collider") == t and wall < REACH else (INF if t is MillLength else off.call(t.position, minf(t.size, 0.3) * 0.7 + 0.06) + 0.1)
 			if s < score: score = s; best = {"what": "item", "item": id, "where": t.position}
 		for k in 3:

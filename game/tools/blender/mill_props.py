@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector  # noqa: E402
 
 from parts import (FACE, Painted, bar, bezel, flame, flex, gauge, gland, grab, hatch, isolator, joint, knob,  # noqa: E402
-                   loft, louvres, pod, roll, rounded, screws, skin, up)
+                   loft, louvres, pod, roll, rounded, screws, shell, skin, up)
 from shapes import aim, at, export, start  # noqa: E402
 
 Piece = Painted  # everything here is made of these
@@ -1029,6 +1029,23 @@ def junk():
     p.done()
 
 
+def winch():
+    """The hoist's winch, under the belt frame. The chain goes in at the origin."""
+    p = Piece("Winch")
+    p.box("frame", at(0.8, 0.56, 0), (2.90, 0.16, 0.44), 0.05)
+    p.box("frame", at(0, 0.44, 0), (0.86, 0.12, 0.62), 0.04)
+    for s in (-1, 1):
+        shell(p, "accent", at(0, 0.18, s * 0.17), (0.66, 0.52, 0.06), 0.16, 0.02)
+        p.lathe("steel", at(0, 0.18, s * 0.20, 0, 90 * s), [(0, 0), (0.105, 0), (0.105, 0.022), (0.090, 0.034), (0.045, 0.036), (0.040, 0.050), (0, 0.050)], 28)
+        p.bolts("steel", [at(x, 0.18 + y, s * 0.202, 0, 90 * s) for x in (-0.25, 0.25) for y in (-0.17, 0.17)], 0.020, 0.018)
+    p.lathe("iron", at(0, 0.18, 0, 0, 90), [(0, -0.14), (0.215, -0.14), (0.215, -0.105), (0.150, -0.075), (0.150, 0.075), (0.215, 0.105), (0.215, 0.14), (0, 0.14)], 32)
+    p.lathe("motor", at(0.50, 0.20, 0, 0, 0, 90), [(0, -0.30), (0.150, -0.30), (0.165, -0.28), (0.165, 0.10), (0.150, 0.13), (0, 0.13)], 28)
+    for k in range(5):
+        p.lathe("motor", at(0.50, 0.20, 0, 0, 0, 90), [(0.16, -0.075 * k + 0.045), (0.186, -0.075 * k + 0.045), (0.186, -0.075 * k + 0.015), (0.16, -0.075 * k + 0.015)], 28)
+    p.lathe("frame", at(0, 0.0, 0), [(0.055, -0.05), (0.105, -0.05), (0.125, -0.03), (0.125, 0.0), (0.085, 0.05), (0.055, 0.05)], 24)
+    p.done()
+
+
 def parts():
     p = Piece("PartFuse")  # a fat pale barrel in two brass cups, with a tab to pull it by and an amber band
     p.lathe("ceramic", at(), [(0, -0.095), (0.036, -0.095), (0.036, -0.078), (0.043, -0.072), (0.0455, -0.060), (0.0455, 0.060), (0.043, 0.072), (0.036, 0.078), (0.036, 0.095), (0, 0.095)], 32)
@@ -1323,6 +1340,6 @@ def shoot():
 
 if __name__ == "__main__":
     start()
-    for make in (socket, plug, cell, panel, post, burner, canister, gyre, printer, coolant, drive, cradle, ramp, junk, parts, wreck, way_out, shoot):
+    for make in (socket, plug, cell, panel, post, burner, canister, gyre, printer, coolant, drive, cradle, ramp, junk, parts, wreck, way_out, shoot, winch):
         make()
     export(sys.argv[sys.argv.index("--") + 1])

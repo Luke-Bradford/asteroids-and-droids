@@ -104,7 +104,7 @@ func _put_out_lamp() -> bool:
 func _take_something() -> bool:
 	var best := -1; var score := 0.0
 	for id: int in game.things:
-		var t: MillItem = game.things[id]; if t.freeze or t.carried or t is MillLength or t.mass > 30.0 or sim.items[id].where != "world" or game.hauler.load_id == id or t.position.z > 94.0: continue
+		var t: MillItem = game.things[id]; if t.freeze or t.carried or t is MillLength or t.mass > 30.0 or sim.items[id].where != "world" or game.hauler.has(id) or t.position.z > 94.0: continue
 		var d := t.position.distance_to(game.body.position); if d < 16.0 or t.position.distance_to(NEST) < 6.0 or sees(t.position): continue
 		var s := randf() + (2.0 if sim.items[id].kind in ["Canister", "CableCoil", "PartFuse", "PartRelay"] else 0.0); if s > score: score = s; best = id
 	if best < 0 or sees(NEST) or game.body.position.distance_to(NEST) < 14.0: return false

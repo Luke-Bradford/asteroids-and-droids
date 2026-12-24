@@ -34,7 +34,8 @@ godot --path game                       # run it
 - `game/works` is the level before that, split the same way. `game/sim` and `game/play` are the
   same split for the bridge: `field.gd` is everything outside the hull, `voxel_rock.gd` one rock. `kit`, `space`, `vision` and `ui` are shared.
 - `godot --headless --path game -s tests/mill.gd` tests the rules of the mill hall, and
-  `tests/rope.gd` the cables. `AAD_SANDBOX=1 PART=1 godot --path game -s tests/mill_play.gd` plays it with real
+  `tests/rope.gd` the cables and `tests/steel.gd` what holds what. `AAD_SANDBOX=1 PART=climb godot --path game -s
+  tests/rescue_play.gd` plays freeing H-4, each way (`climb`, `cut`, `hoist`, `cold`, `fix`, `dread`, `shape`, `haul`). `AAD_SANDBOX=1 PART=1 godot --path game -s tests/mill_play.gd` plays the rest of the hall with real
   keys and clicks, in five parts that can run side by side.
 - `godot --headless --path game -s tests/works.gd` tests the rules of the Works, including a
   bot that restores all of it. `tests/run.gd` does the same for the bridge,

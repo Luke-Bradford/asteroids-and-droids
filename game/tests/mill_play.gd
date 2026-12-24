@@ -150,7 +150,8 @@ func _three(fresh: bool) -> void:
 	check(await walk([Vector3(0.0, 0, 21.4)]), "to the wreck")
 	for k: int in [0, 1, 4, 2, 3]:
 		await _cut_piece("car1", k)
-	check(g.sim.clear("car1"), "the ore car is in pieces"); await idle(0.5); var half := near_item("SkipLeft"); check(await take(half), "drag half of it"); await steer(g.body.position + Vector3(0, 0, -3.0), 0.5, 6.0); check(g.things[half].position.z < 24.0, "off it comes"); await click(); check(g.carrying < 0, "and down")
+	check(g.sim.clear("car1"), "the ore car is in pieces"); await idle(0.5); var half := near_item("SkipLeft"); check(await take(half), "drag half of it"); await steer(g.body.position + Vector3(0, 0, -3.0), 0.5, 6.0); check(g.things[half].position.z < 24.0, "off it comes"); if g.carrying >= 0: await click()
+	check(g.carrying < 0, "and down")
 	await put(MillMap.place("drive", Vector3(0.4, 0.05, 3.2))); var relay := g.sim.add("PartRelay", Vector3.ZERO); g._embody(relay); g.sim.stow(relay); g._stand(relay); check(await machine("drive", Vector3(0.3, 1.5, 0.35), Vector3(0.0, 0, 1.6)), "the drive"); await tap(KEY_E); check(g.sim.lacks("drive") == "", "relay fitted from my back")
 	# Wrong way round first: that must teach, not punish.
 	for p: Array in [[1, 1], [2, 0], [3, 2]]: await _lead(p[0], p[1])
@@ -191,7 +192,22 @@ func _four(fresh: bool) -> void:
 	check(g.sim.clear("car2"), "cut away"); check(await walk([Vector3(-4.0, 0, 90.4), Vector3(-9.4, 0, 91.4)]) and await machine("blast", Vector3(0.1, 1.2, 0.25), Vector3(0, 0, 1.5)), "back to the panel"); await tap(KEY_E); check(await until(func() -> bool: return g.sim.flags.has("open"), 18.0), "the door opens"); _still("door")
 	check(await walk([Vector3(-3.0, 0, 92.0), Vector3(-1.0, 0, 97.0), Vector3(1.4, 0, 102.6)]), "through it"); check(await take(near_item("CableCoil")), "cable in the lock"); check(await port("post4", 0), "post 4"); await tap(KEY_E); check(await walk([Vector3(0, 0, 104.6), Vector3(0, 0, 106.0)]), "to the crew's door"); await idle(1.2); check(await walk([Vector3(0, 0, 110.4)]), "it lets me in"); check(await port("commons", 0), "the commons panel"); await tap(KEY_E); check(g.sim.working("commons"), "light in the garden"); await idle(0.6); _still("garden")
 	check(await walk([Vector3(-1.0, 0, 118.0), Vector3(-4.6, 0, 125.0), Vector3(-3.3, 0, 130.6)]), "to the tree"); await face(g.view.shoot.global_position + Vector3(0, 0.15, 0)); check(await until(func() -> bool: return g.sim.flags.has("shoot"), 3.0), "something is growing"); await idle(1.0); _still("shoot")
-	await put(Vector3(-11.6, 0.05, 54.6)); var cell := g.sim.add("PartCell", g.body.position + Vector3(0.6, 0.4, -0.8)); g._embody(cell); check(await take(cell), "a droid cell"); await steer(g.hauler.position, 2.4); await face(g.hauler.position + Vector3(0, 0.9, 0)); check(g.look.get("machine", "") == "hauler", "H-4"); await tap(KEY_E); check(g.hauler.awake, "wakes")
-	await put(Vector3(-6.0, 0.05, 50.0)); join("burner", "grinder"); if not g.sim.on.grinder: g.sim.lever("grinder")
-	var before := g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size(); Engine.time_scale = 3.0; check(await until(func() -> bool: return g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size() > before, 90.0), "and grinds something by itself: %s at %s" % [g.hauler.state, g.hauler.position]); Engine.time_scale = 1.0
 	g.save(); var text := JSON.stringify(g.sim.save()); var t := MillSim.new_game(); check(t.restore(JSON.parse_string(text)) and t.flags.has("shoot") and t.items.size() > 20, "the game saves and loads (%d KB)" % (text.length() / 1024))
+
+
+## H-4 with nothing left on it, however that came about: it fills its bed, and tips it out on the tongue.
+func _freed() -> void:
+	await put(Vector3(-6.0, 0.05, 50.0)); check(g.look.get("machine", "") != "hauler" and not g.hauler.awake, "H-4 lies still")
+	for t in g.yard.lengths(): g.sim.items[t.id].where = "gone"; g._forget(t.id)
+	check(await until(func() -> bool: return g.hauler.awake, 3.0), "nothing on it, and it is up"); if not g.sim.live("grinder"): join("burner", "grinder")
+	if not g.sim.on.grinder: g.sim.lever("grinder")
+	Engine.time_scale = 3.0; var most := [0]; var gone := g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size()
+	check(await until(func() -> bool: return g.hauler.state == "load" and g.hauler._toss > 0.55, 60.0), "over its shoulder"); await _watch("toss", Vector3(-3.4, 2.0, -2.4)); await _watch("toss2", Vector3(3.0, 2.6, 1.8))
+	check(await until(func() -> bool: most[0] = maxi(most[0], g.hauler.bed.size()); return g.hauler.state == "tip" and g.hauler._tilt > 0.6, 120.0), "a load on its bed, and up it goes: %d" % most[0]); check(most[0] >= 2, "more than one at a time"); await _watch("tip", Vector3(-2.8, 2.6, 1.6))
+	check(await until(func() -> bool: return g.hauler._slid > 0.5, 30.0), "the load slides"); await _watch("slide", Vector3(-3.0, 2.2, 2.4))
+	check(await until(func() -> bool: return g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size() > gone, 40.0), "the ship has some of it: %s at %s" % [g.hauler.state, g.hauler.position]); Engine.time_scale = 1.0
+
+
+## A picture of H-4 from a place beside it, with the clock stopped.
+func _watch(name: String, from: Vector3) -> void:
+	var c := Camera3D.new(); root.add_child(c); c.fov = 62; var was := Engine.time_scale; Engine.time_scale = 0.02; c.look_at_from_position(g.hauler.to_global(from), g.hauler.to_global(Vector3(0, 1.1, 0.2))); c.current = true; await frames(8); _still(name); g.camera.current = true; Engine.time_scale = was; c.queue_free(); await frames(2)

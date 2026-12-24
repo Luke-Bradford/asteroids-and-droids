@@ -1,7 +1,11 @@
 class_name MillHauler
 extends Node3D
-## H-4. Asleep until it is given a cell. Then it clears the hall by itself: finds scrap, carries it
-## to the nearest mouth that is awake and lays it on the tongue. It keeps to the aisles and waits for anyone standing in them.
+## H-4. Pinned until nothing lies on it. Then it clears the hall by itself: finds scrap and throws it over its
+## shoulder on to its bed, and with a load on backs up to the nearest mouth that is awake and tips it on to the tongue.
+## What is too big for the bed it carries there in its arms. It keeps to the aisles and waits for anyone standing in them.
+
+## Steel fixed across its way.
+signal barred
 
 const NODES: Array[Vector3] = [Vector3(-9.6, 0, 13.6), Vector3(-9.6, 0, 21.0), Vector3(-10.4, 0, 28.0), Vector3(-10.4, 0, 76.0), Vector3(-9.6, 0, 30.0), Vector3(-10.4, 0, 38.0), Vector3(-10.2, 0, 50.0), Vector3(-9.8, 0, 60.0), Vector3(-9.8, 0, 72.0), Vector3(-9.6, 0, 84.0), Vector3(-3.0, 0, 90.6), Vector3(7.0, 0, 90.6), Vector3(0.0, 0, 14.6), Vector3(8.0, 0, 15.0), Vector3(14.0, 0, 20.0), Vector3(14.6, 0, 29.0), Vector3(13.8, 0, 39.0), Vector3(-1.0, 0, 41.6)]
 const LINKS: Array = [[0, 1], [4, 2], [3, 8], [3, 9], [1, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [0, 12], [12, 13], [13, 14], [14, 15], [15, 16], [5, 17], [1, 2]]
@@ -57,10 +61,29 @@ var _deep := 0.0
 var _middle := Vector3.ZERO
 var _weight := 0.0
 var _beam := SpotLight3D.new()
+# The bed, in the body's own space: where its floor is, how far it goes from the bedroll to the gate, and how wide it is.
+const FLOOR := 0.965
+const BED := Vector2(-0.10, 1.44)
+const WIDE := 1.16
+const LOAD := 4
+const TIPS := 0.74
+const TOSS := 1.5
+## What lies on it, rearmost first: {id, at (a place in the body's space, bed down), half (of its length)}.
+var bed: Array[Dictionary] = []
+var _slot := {}
+var _toss := 0.0
+var _tilt := 0.0
+var _slid := 0.0
+var _fast := 0.0
+var _look := 0.0
+var _shut := false
+var _shut_for := 0.0
+var _leave := {}
 
 
 func setup(at: Vector3, yaw: float) -> void:
-	model = DroidModel.make("hauler"); add_child(model); position = at; rotation.y = yaw; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1.8, 1.3, 2.7); c.shape = s; c.position = Vector3(0, 0.85, 0.1); solid.add_child(c); solid.sync_to_physics = false; solid.collision_layer = 1; solid.collision_mask = 0; solid.set_meta("machine", "hauler"); add_child(solid); model.wake(false)
+	model = DroidModel.make("hauler"); add_child(model); position = at; rotation.y = yaw; for b: Array in [[Vector3(1.8, 1.3, 1.0), Vector3(0, 0.85, -0.85)], [Vector3(1.8, 0.75, 1.95), Vector3(0, 0.575, 0.62)]]: var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = b[0]; c.shape = s; c.position = b[1]; solid.add_child(c)
+	solid.sync_to_physics = false; solid.collision_layer = 1; solid.collision_mask = 0; solid.set_meta("machine", "hauler"); add_child(solid); model.wake(false)
 	_beam.position = Vector3(0, 0.30, -0.36); _beam.spot_range = 9.0; _beam.spot_angle = 38.0; _beam.light_color = Color(1.0, 0.93, 0.80); _beam.light_energy = 0.0; _beam.light_volumetric_fog_energy = 0.4; model.head.add_child(_beam); _was = at; _turned = yaw
 	for s_: float in [-1.0, 1.0]: _hands.append({"at": Vector3(s_ * 0.74, 0.20, -1.62), "speed": Vector3.ZERO, "way": Vector3(0, -1, -0.35), "shut": 0.35})
 	_sits = Vector3(-0.055, -0.035, 0.0); _head = Vector2(0.18, -0.42)
@@ -90,7 +113,7 @@ func _look_for(things: Dictionary, bays: Array[MillReclaim], busy: int) -> int:
 	var best := -1; var score := 60.0
 	for id: int in things:
 		var i: MillItem = things[id]
-		if i.freeze or i.carried or id == busy or not (i.kind.begins_with("Junk") or i.kind.begins_with("Skip")) or i.position.y > 1.6 or i.position.z > 95.0 or bays.any(func(b: MillReclaim) -> bool: return b.holds(i.position)): continue
+		if i.freeze or i.carried or id == busy or _leave.get(id, 0.0) > _clock or not (i.kind.begins_with("Junk") or i.kind.begins_with("Skip")) or i.position.y > 1.6 or i.position.z > 95.0 or bays.any(func(b: MillReclaim) -> bool: return b.holds(i.position)): continue
 		var n := NODES[nearest(i.position)]; if Vector2(n.x - i.position.x, n.z - i.position.z).length() > 5.5: continue
 		var far := i.position.distance_to(position); if far < score: score = far; best = id
 	return best
@@ -105,7 +128,9 @@ func _choose(bays: Array[MillReclaim], sim: MillSim) -> int:
 
 ## One step of its day.
 func follow(things: Dictionary, bays: Array[MillReclaim], sim: MillSim, carrying: int, player: Vector3, dt: float) -> void:
-	moves = lerpf(moves, _speed / SPEED, minf(1.0, dt * 5.0)); _bear(things, player, dt); _speed = 0.0
+	if not _lived: _find_load(things)
+	_keep_load(things); moves = lerpf(moves, maxf(absf(_speed) / SPEED, 0.5 if state == "tip" else 0.0), minf(1.0, dt * 5.0)); _bear(things, player, dt); _speed = 0.0; _feel_ahead(dt)
+	if state != "tip": _tilt = move_toward(_tilt, 0.0, dt * 0.5)
 	if load_id >= 0 and not things.has(load_id): load_id = -1; state = "idle"
 	if not awake or _woke < WAKING or (resting and load_id < 0) or (load_id >= 0 and _pick < 1.0 and not _square_up(things[load_id], player, dt)): return
 	if load_id >= 0 and _pick < 1.0: return
@@ -114,12 +139,23 @@ func follow(things: Dictionary, bays: Array[MillReclaim], sim: MillSim, carrying
 			_lift = move_toward(_lift, 0.0, dt); _wait -= dt
 			if _wait <= 0.0:
 				_wait = 2.0; _goal = _look_for(things, bays, carrying)
-				if _goal >= 0: var to: Vector3 = (things[_goal] as Node3D).position; _path = route(nearest(position), nearest(to)); to.y = 0.0; _path.append(to); state = "fetch"
+				# With something on its bed it takes more only if there is room and it is not far.
+				if not bed.is_empty() and (_goal < 0 or bed.size() >= LOAD or position.distance_to((things[_goal] as Node3D).position) > 16.0 or _room_for(things[_goal]).is_empty()): _goal = -1; _bay = _choose(bays, sim); _path = route(nearest(position), DOCKS[_bay]); state = "haul"
+				elif _goal >= 0: var to: Vector3 = (things[_goal] as Node3D).position; _path = route(nearest(position), nearest(to)); to.y = 0.0; _path.append(to); state = "fetch"
 		"fetch":
 			var i: MillItem = things.get(_goal)
 			if i == null or i.freeze or i.carried: state = "idle"; return
+			if _shut_for > 6.0: _leave[_goal] = _clock + 60.0; state = "idle"; barred.emit(); return
 			if _path.size() == 1: _path[0] = Vector3(i.position.x, 0, i.position.z)
-			if _drive(player, dt, 1.9 if _path.size() == 1 else 0.6): load_id = _goal; i.stand(i.transform); _grasp(i); state = "bring"; _bay = _choose(bays, sim); _path = route(nearest(position), DOCKS[_bay])
+			if _drive(player, dt, 1.9 if _path.size() == 1 else 0.6): load_id = _goal; i.stand(i.transform); _grasp(i); _slot = _room_for(i); _toss = 0.0; state = "load"
+		"load":
+			if _slot.is_empty(): state = "bring"; _bay = _choose(bays, sim); _path = route(nearest(position), DOCKS[_bay]); return
+			if _tilt > 0.0: return
+			_toss += dt / TOSS
+			if _toss >= 1.0: var i: MillItem = things[load_id]; load_id = -1; bed.append(_slot); _sinking.x -= 0.14 + i.mass * 0.004; i.knocked.emit(i, 1.4 + i.mass * 0.05); state = "idle"; _wait = 0.4
+		"haul":
+			if _drive(player, dt, 0.10) and _face(Vector3(20, 0, position.z), dt): state = "tip"; _slid = 0.0; _fast = 0.0
+		"tip": _tip_out(things, bays[_bay], dt)
 		"bring":
 			_lift = move_toward(_lift, 0.45, dt * 0.5)
 			if _drive(player, dt, 0.25):
@@ -135,6 +171,76 @@ func follow(things: Dictionary, bays: Array[MillReclaim], sim: MillSim, carrying
 			if _away > 1.0: _away = 0.0; state = "idle"; _wait = 0.0
 
 
+# --- its bed ------------------------------------------------------------------------------------------------
+
+func has(id: int) -> bool: return id == load_id or bed.any(func(b: Dictionary) -> bool: return b.id == id)
+
+
+## Where on the bed a thing would lie, or nothing. Rearmost first, the way that takes least of its length.
+func _room_for(i: MillItem) -> Dictionary:
+	if i is MillLength: return {}
+	var box := i.model.mesh.get_aabb(); var end := BED.y; var best := {}
+	for b in bed: end = minf(end, b.at.z - b.half)
+	for turn: float in [0.0, PI / 2]:
+		var wide := box.size.x if turn == 0.0 else box.size.z; var long := box.size.z if turn == 0.0 else box.size.x
+		if wide > WIDE or end - long < BED.x or box.size.y > 1.0 or (not best.is_empty() and best.half * 2.0 < long): continue
+		best = {"id": i.id, "at": Vector3(0, FLOOR + box.size.y * 0.5, end - long * 0.5 - 0.01), "half": long * 0.5, "turn": Basis(Vector3.UP, turn), "middle": box.get_center()}
+	return best
+
+
+## Where that is in the hall, slid so far toward the gate.
+func _lies(b: Dictionary, slid := 0.0) -> Transform3D:
+	var t := Transform3D(b.turn as Basis, (b.at as Vector3) + Vector3(0, 0, slid)); return global_transform * model.rig.transform * DroidModel.tipped(_tilt) * t.translated_local(-(b.middle as Vector3))
+
+
+## What is on the bed goes where the bed goes, until somebody takes it off.
+func _keep_load(things: Dictionary) -> void:
+	bed = bed.filter(func(b: Dictionary) -> bool: return things.has(b.id) and (things[b.id] as MillItem).freeze and not things[b.id].carried)
+	model.tip(_tilt)
+	for b in bed: (things[b.id] as MillItem).stand(_lies(b, _slid if state == "tip" else 0.0))
+
+
+## Coming back to a saved game: what lies on it was its load.
+func _find_load(things: Dictionary) -> void:
+	for id: int in things:
+		var i: MillItem = things[id]; var p := to_local(i.to_global(i.center_of_mass)); if i.freeze or i.carried or not awake or absf(p.x) > 0.7 or p.y < 0.9 or p.y > 2.0 or p.z < BED.x or p.z > BED.y: continue
+		var b := _room_for(i); if not b.is_empty(): i.stand(i.transform); bed.append(b)
+
+
+## Up over its shoulder and let go: where the load is at some part of that, in the body's own space.
+func _thrown(from: Transform3D) -> Transform3D:
+	var high := Transform3D(Basis(), Vector3(0, 2.42, -0.62) - _middle); var to := Transform3D(_slot.turn as Basis, _slot.at).translated_local(-(_slot.middle as Vector3))
+	if _toss < LETS_GO: var u := smoothstep(0.0, 1.0, _toss / LETS_GO); var over := Vector3(0, 2.55, -2.05) - _middle; return Transform3D(Basis(), from.origin.lerp(over, u).lerp(over.lerp(high.origin, u), u))
+	var v := (_toss - LETS_GO) / (1.0 - LETS_GO); var out := high.interpolate_with(to, v); out.origin.y = lerpf(high.origin.y, to.origin.y, v * v) + 0.35 * v * (1.0 - v); return out
+const LETS_GO := 0.64
+
+
+## The bed goes up and the load slides out over the gate, one at a time, as the tongue has room for it.
+func _tip_out(things: Dictionary, bay: MillReclaim, dt: float) -> void:
+	if bed.is_empty():
+		_wait -= dt
+		if _wait <= 0.0: state = "idle"; _wait = 1.0
+		return
+	_wait = 0.8; var clear := bay.room(things); _tilt = move_toward(_tilt, TIPS if clear or _slid > 0.0 else 0.34, dt * 0.34)
+	if _tilt < TIPS * 0.9 or (_slid == 0.0 and not clear): return
+	_fast = minf(1.7, _fast + dt * 2.2); _slid += _fast * dt; var b := bed[0]
+	if (b.at as Vector3).z + _slid < 1.52 + b.half: return
+	var i: MillItem = things[b.id]; var down := (global_basis * Basis(Vector3.RIGHT, _tilt)).z; bed.pop_front(); i.loose(); i.linear_velocity = down * _fast; i.angular_velocity = global_basis.x * 0.6
+	# The rest have come down after it, and wait.
+	for r in bed: r.at.z += _slid
+	_slid = 0.0; _fast = 0.0; var over := 0.0
+	for r in bed: over = maxf(over, r.at.z + r.half - BED.y)
+	for r in bed: r.at.z -= over
+
+
+## Steel that somebody or the wreck has left fixed across its way stops it. What is loose it shoves.
+func _feel_ahead(dt: float) -> void:
+	_look -= dt; _shut_for = _shut_for + dt if _shut else 0.0
+	if _look > 0.0 or not awake: return
+	_look = 0.3; var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = Vector3(1.7, 0.95, 1.1); q.shape = b; q.transform = global_transform * Transform3D(Basis(), Vector3(0, 1.1, -2.1)); q.collision_mask = 2
+	_shut = get_world_3d().direct_space_state.intersect_shape(q, 12).any(func(h: Dictionary) -> bool: return h.collider is MillLength and h.collider.held)
+
+
 func _blocked(player: Vector3, way: Vector3) -> bool: var d := player - position; return absf(d.y) < 1.8 and d.length() < 3.2 and Vector2(d.x, d.z).normalized().dot(Vector2(way.x, way.z)) > 0.45
 func _face(p: Vector3, dt: float) -> bool: var want := atan2(-(p.x - position.x), -(p.z - position.z)); var off := wrapf(want - rotation.y, -PI, PI); rotation.y += clampf(off, -dt * 1.3, dt * 1.3); return absf(off) < 0.12
 
@@ -146,7 +252,7 @@ func _drive(player: Vector3, dt: float, close: float) -> bool:
 		if _path.size() == 1: return true
 		_path.pop_front(); return false
 	var facing := _face(_path[0], dt); var way := -global_basis.z
-	if _blocked(player, way): return false
+	if _blocked(player, way) or _shut: return false
 	var off := absf(wrapf(atan2(-to.x, -to.z) - rotation.y, -PI, PI))
 	if facing or off < 0.7: _speed = SPEED * (1.0 - off); position += way * _speed * dt
 	return false
@@ -180,7 +286,7 @@ func _wake_up(dt: float) -> void:
 
 ## The body on its springs: it squats to a stop, leans out of a turn, sinks under a load, slumps asleep.
 func _stoop(things: Dictionary, push: float, up: bool, dt: float) -> void:
-	var i: MillItem = things.get(load_id); _weight = lerpf(_weight, clampf((i.mass if i != null else 0.0) / 60.0, 0.0, 1.0) * smoothstep(0.42, 0.6, _pick), minf(1.0, dt * 9.0)); var asleep := not awake or _woke < 2.1; var low := asleep or (resting and load_id < 0)
+	var i: MillItem = things.get(load_id); _weight = lerpf(_weight, clampf((i.mass if i != null else 0.0) / 60.0 * smoothstep(0.42, 0.6, _pick) + bed.size() * 0.2, 0.0, 1.0), minf(1.0, dt * 9.0)); var asleep := not awake or _woke < 2.1; var low := asleep or (resting and load_id < 0)
 	var want := Vector3(-0.055 if asleep else (-0.035 if low else 0.012), -0.035 if asleep else 0.0, 0.0); var bow := smoothstep(0.0, 0.25, _pick) * smoothstep(0.75, 0.5, _pick) if load_id >= 0 else 0.0
 	want += Vector3(-0.030 * _weight - 0.030 * bow, -0.030 * _weight - 0.045 * bow + clampf(push * 0.010, -0.05, 0.05), clampf(_turning * maxf(0.25, absf(_ran)) * 0.045, -0.06, 0.06))
 	if up: want += Vector3(sin(_clock * 1.3) * 0.004, 0, sin(_clock * 5.1) * 0.006 * absf(_ran)) + Vector3(sin(_clock * 23.0), sin(_clock * 19.0), 0) * 0.0012
@@ -263,7 +369,9 @@ func _handle(things: Dictionary, up: bool, dt: float) -> void:
 		if _squaring <= 0.0: _pick = minf(1.0, _pick + dt / PICKING)
 		var t := smoothstep(0.50, 1.0, _pick); var to := global_transform * _bears()
 		if t < 1.0: to = _from.interpolate_with(to, t); to.origin.y += sin(t * PI) * 0.08
+		if state == "load" and _pick >= 1.0: to = global_transform * model.rig.transform * _thrown(model.rig.transform.affine_inverse() * _bears())
 		i.stand(to)
+	if state == "load" and _toss > LETS_GO: i = null
 	var into := (global_transform * model.rig.transform).affine_inverse()
 	for k in 2:
 		var s := -1.0 if k == 0 else 1.0; var h := _hands[k]; var want := Vector3(s * 0.72, 0.46 + sin(_clock * 1.2 + k) * 0.012, -1.78); var way := Vector3(-s * 0.15, -0.85, -0.5); var shut := 0.55; var quick := 6.0; var loose := 0.62
@@ -274,7 +382,8 @@ func _handle(things: Dictionary, up: bool, dt: float) -> void:
 			var spot := into * i.global_transform * _holds[k]; way = Vector3(-s * 0.75, -0.25 if _pick > 0.6 else -0.6, -0.55).normalized(); var clear := 0.30 * smoothstep(0.32, 0.18, _pick); want = spot - way * (clear - 0.02); shut = 0.0 if _pick < 0.34 else 0.62; quick = 7.5; loose = 0.8
 			if _pick == 0.0: want = Vector3(s * 0.85, 0.75, -1.80); way = Vector3(-s * 0.1, -0.45, -0.9)
 			if _pick > 0.42: h.at = (h.at as Vector3).lerp(want, minf(1.0, smoothstep(0.42, 0.5, _pick) * dt * 60.0)); h.speed = Vector3.ZERO
+		elif state == "load": want = Vector3(s * 0.62, 1.95, -0.95); way = Vector3(-s * 0.2, 0.75, 0.6); shut = 0.0; quick = 9.0
 		elif state == "back": want = Vector3(s * 1.05, 1.75, -1.75); way = Vector3(-s * 0.3, -0.2, -1); shut = -0.1
-		elif _speed != 0.0: want += Vector3(0, 0.02 * sin(_clock * 6.0 + k * PI), -0.03 * _ran * 0.5)
+		elif _speed != 0.0 and state != "tip": want += Vector3(0, 0.02 * sin(_clock * 6.0 + k * PI), -0.03 * _ran * 0.5)
 		for n in 2: h.speed += ((want - h.at) * quick * quick - h.speed * 2.0 * loose * quick) * dt * 0.5; h.at += h.speed * dt * 0.5
 		h.way = (h.way as Vector3).lerp(way, minf(1.0, dt * 7.0)).normalized(); h.shut = lerpf(h.shut, shut, minf(1.0, dt * 9.0)); model.reach(k, h.at, h.way, h.shut)

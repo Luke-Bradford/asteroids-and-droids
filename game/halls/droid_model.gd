@@ -82,11 +82,17 @@ var pulse: MeshInstance3D
 var steers: Array[Node3D] = []
 var _links: Array[MeshInstance3D] = []
 var _body: MeshInstance3D
+## The bed tips back on its hinge, and the gate at its end falls open. Both stand at their hinges.
+const HINGE := Vector3(0, 0.90, 1.50)
+const GATE := Vector3(0, 0.885, 1.585)
+var bed: MeshInstance3D
+var gate: MeshInstance3D
+var _rams: Array[MeshInstance3D] = []
 
 
 func _hauler() -> void:
-	rig = Node3D.new(); rig.name = "Body"; add_child(rig); _body = _part("H4_Body", rig); pulse = _part("H4_Pulse", rig, Vector3(0, 1.205, -1.345)); head = Node3D.new(); head.position = Vector3(0, 1.36, -0.92); head.scale = Vector3.ONE * 1.18; head.rotation_order = EULER_ORDER_YXZ; rig.add_child(head); _part("H4_Head", head); eye = _part("H4_Eye", head, Vector3(0, 0.283, -0.294))
-	for s: float in [-1.0, 1.0]: ears.append(_part("H4_Ear" if s > 0.0 else "H4_EarL", head, Vector3(s * 0.292, 0.285, -0.08))); _name("H-4", rig, Vector3(s * 0.682, 1.035, 0.60), s * 90, 0.15)
+	rig = Node3D.new(); rig.name = "Body"; add_child(rig); _body = _part("H4_Body", rig); bed = _part("H4_Bed", rig, HINGE); gate = _part("H4_Gate", bed, GATE - HINGE); pulse = _part("H4_Pulse", rig, Vector3(0, 1.205, -1.345)); head = Node3D.new(); head.position = Vector3(0, 1.36, -0.92); head.scale = Vector3.ONE * 1.18; head.rotation_order = EULER_ORDER_YXZ; rig.add_child(head); _part("H4_Head", head); eye = _part("H4_Eye", head, Vector3(0, 0.283, -0.294))
+	for s: float in [-1.0, 1.0]: ears.append(_part("H4_Ear" if s > 0.0 else "H4_EarL", head, Vector3(s * 0.292, 0.285, -0.08))); _name("H-4", bed, Vector3(s * 0.682, 1.035, 0.60) - HINGE, s * 90, 0.15)
 	for z: float in [-0.72, 0.36, 1.18]:
 		for s: float in [-1.0, 1.0]:
 			var hub := Node3D.new(); hub.position = Vector3(s * 0.80, HUB, z); add_child(hub); steers.append(hub); wheels.append(_part("H4_Tyre", hub)); _links.append(_part("H4_Link", self))
@@ -94,7 +100,20 @@ func _hauler() -> void:
 		var a := {"side": s, "upper": _part("H4_Arm", rig), "fore": _part("H4_Fore", rig), "hand": _part("H4_Hand", rig), "cyl": _part("M1_Cyl", rig), "rod": _part("M1_Rod", rig), "claws": []}
 		for k in 3: a.claws.append([_part("H4_Claw", rig), _part("H4_Tip", rig)])
 		arms.append(a); reach(arms.size() - 1, Vector3(s * 0.72, 0.46, -1.78), Vector3(-s * 0.15, -0.85, -0.5), 0.55)
-	settle()
+	for s: float in [-0.24, 0.24]: for k in 3: _rams.append(_part("H4_Ram%d" % k, rig, Vector3(s, 0, 0)))
+	tip(0.0); settle()
+
+
+## Where a place on the bed is, in the body's own space, tipped so far.
+static func tipped(by: float) -> Transform3D: return Transform3D(Basis(), HINGE) * Transform3D(Basis(Vector3.RIGHT, by), Vector3.ZERO) * Transform3D(Basis(), -HINGE)
+
+
+## Tip the bed, in radians. The gate opens until it carries on the slope of the floor.
+func tip(by: float) -> void:
+	bed.rotation.x = by; gate.rotation.x = smoothstep(0.02, 0.45, by) * PI / 2
+	for k in _rams.size():
+		var x := _rams[k].position.x; var from := Vector3(x, 0.78, 0.42); var to := tipped(by) * Vector3(x, 0.88, -0.05); var way := to - from; var far := way.length(); var on := way / far
+		_rams[k].transform = Transform3D(_bone(from, to, Vector3.RIGHT).basis, from + on * maxf(0.0, far - 0.42) * (k % 3) * 0.5)
 
 
 ## Put a hand's grip at `to` (in the body's own space), pointing along `way`, 0 open to 1 shut. The elbow stands up and out.
@@ -121,7 +140,7 @@ func settle() -> void:
 func light(on: bool, part: Node, what: String) -> void:
 	for e in _lit: if e[0] == part and e[2] == what: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(what, on))
 func body_lamps(on: bool) -> void: light(on, _body, "beam")
-func tail_lamps(on: bool) -> void: light(on, _body, "lamp")
+func tail_lamps(on: bool) -> void: light(on, gate, "lamp")
 
 
 func _name(text: String, on: Node3D, at: Vector3, yaw: float, high: float) -> void:

@@ -149,3 +149,8 @@ func _shape() -> void:
 	check(await machine("printer", Vector3(1.52, 1.0, 2.12), Vector3(1.0, 0, 3.4)), "at the printer"); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "climber", "it offers the shape: %s" % [g.hud.list[0].name if g.hud.list.size() else "nothing"]); await frames(6); _still("offer"); await tap(KEY_1); check(g.sim.shape == "climber", "asked for"); await idle(4.0); check(g.climbing() and g.climb.grips, "six feet"); _still("shape")
 	g.save(); var t := MillSim.new_game(); check(t.restore(JSON.parse_string(JSON.stringify(g.sim.save()))) and t.shape == "climber", "saved so")
 	var heavy := near_item("JunkMotor"); if heavy >= 0: g.grab(heavy); check(g.carrying < 0, "a motor is too much for it"); await aim_at(MillMap.place("printer", Vector3(1.52, 1.0, 2.12))); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "walker", "and back again"); await tap(KEY_1); await idle(4.0); check(not g.climbing() and g.body.is_on_floor(), "on two feet")
+
+
+## H-4 at work, watched from beside the tongue.
+func _haul() -> void:
+	give("burner", "Canister"); give("burner", "Canister"); g.sim.lever("burner"); join("burner", "grinder"); join("grinder", "hall"); give("hall", "PartFuse"); g.sim.lever("hall"); g.sim.flags.ground = true; await _freed(); Engine.time_scale = 1.0
