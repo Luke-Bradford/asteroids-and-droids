@@ -20,9 +20,12 @@ const SHADE := 1 << 10
 ## The rocks have a sun of their own, on this layer: the same one, but from a little further along the ship, so that they show a
 ## dark side. The ship stands between the sun and whoever looks, so the two are never seen together.
 const ADRIFT := 1 << 11
-const SIDELONG := Vector3(0.46, -0.44, -0.77)
+const SIDELONG := Vector3(0.22, -0.50, -0.84)
 ## How coarsely a rock is worked out that is only to be looked at.
 const COARSE := 2.0
+const SMALL := 340
+## Where the crew left a light burning on the first rock, as seen from the lance, off the middle of it.
+const CLAIM := Vector2(0.05, 0.24)
 
 var game: MillGame
 ## The one it is at, whole: `ground` holds what is drawn of it.
@@ -51,6 +54,12 @@ var _echo := MultiMeshInstance3D.new()
 var _echo_skin := ShaderMaterial.new()
 var _echo_age := 99.0
 var _was_port := 0.0
+## The held air at the port and in the throat: where, and how wide; and what last went through each.
+const HELD: Array[Vector4] = [Vector4(21.0, 1.62, MillGround.PORT, 1.62), Vector4(21.5, 4.5, MillGround.MOUTH, 3.05)]
+var _skins: Array[MeshInstance3D] = []
+var _air: Array[ShaderMaterial] = []
+var _stirred: Array[Vector3] = []
+var _claim: Node3D
 ## Where the ship's lance last bit, in the hall's space.
 var struck := MillIntake.MARK
 ## Rock the lance has cut being drawn again on other threads, so that no frame waits for it: the task, which blocks, what came of
@@ -72,7 +81,7 @@ func setup(g: MillGame) -> void:
 	skin.set_shader_parameter("cracks", load(dir % "rock_boulder_cracked" + "nor.jpg")); _hot.resize(12)
 	var b := g.sim.belt; body = MillGround.make(b.here); if not body.restore(g.sim.rocks.get(b.here, "")): g.sim.rocks.erase(b.here)
 	var made := _all_of(body, false); ground = _hold(b.here, body); for k in made.size(): _show(ground, _spot(body, k), made[k])
-	body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); if b.going(): _ready_next(b.bound)
+	body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
 	# Beyond the hull the pull is less, for everything.
 	var a := Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(90, 90, 160); c.shape = x; a.add_child(c); a.position = Vector3(23.2 + 45.0, 0, 36); a.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; a.gravity = 9.8 * PULL; a.gravity_direction = Vector3.DOWN; a.collision_mask = 2 | 8; a.collision_layer = 0; add_child(a); _drift(0.0)
 
@@ -111,12 +120,12 @@ func _others() -> void:
 	for k in MillBelt.ROCKS.size(): var m := _adrift_one(_whole(MillGround.make(k, COARSE))); _far.append(m); few.append(m.mesh)
 	var rng := RandomNumberGenerator.new(); rng.seed = 77
 	# Too far to come any nearer for all that the ship can do.
-	for k in 46:
+	for k in 26:
 		var far := 420.0 + 2400.0 * pow(rng.randf(), 1.4); var m := _adrift_one(few[k % few.size()]); var at := Vector3(far * rng.randf_range(0.55, 1.0), rng.randfn(0.02, 0.20) * far, far * rng.randf_range(-1.25, 1.25))
 		m.transform = Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU).scaled(Vector3.ONE * (0.15 + 1.5 * pow(rng.randf(), 3.5)) * (1.0 + far / 1100.0)), at); m.set_meta("at", at); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var stone := MillGround.new({"seed": 31, "size": 5.0, "copper": 0.0, "rich": 0.0, "ice": 0.0}); var small := VoxelRock.blank(Vector3i(15, 15, 15), 1.0); for z in 15: for y in 15: for x in 15: small.depth.append(stone.depth(Vector3(x - 7, y - 7, z - 7)))
-	small.ore.resize(small.count()); small.lone(); var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; pebble = _whole(small); pebble.surface_set_material(0, skin); many.mesh = pebble; many.instance_count = 900; var n := 0
-	while n < 900:
+	small.ore.resize(small.count()); small.lone(); var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; pebble = _whole(small); pebble.surface_set_material(0, skin); many.mesh = pebble; many.instance_count = SMALL; var n := 0
+	while n < SMALL:
 		var at := Vector3(rng.randf_range(-60, 260), rng.randfn(0.0, 42.0), rng.randf_range(-1100, 1100)); if MillBelt.ROCKS.any(func(o: Dictionary) -> bool: return at.distance_to(o.at) < o.size * 1.2): continue
 		many.set_instance_transform(n, Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU).scaled(Vector3.ONE * (0.02 + 0.30 * pow(rng.randf(), 5.0))), at)); n += 1
 	var i := MultiMeshInstance3D.new(); i.multimesh = many; i.material_override = skin; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = ADRIFT; i.name = "Small"; _adrift.add_child(i)
@@ -171,6 +180,7 @@ func _drift(clock: float) -> void:
 		var at := b.middle(k); var off := b.ship.distance_to(MillBelt.berth(k)); var turn := Basis(Vector3(sin(k * 2.1), cos(k * 1.3), sin(k * 0.7)).normalized(), (off * 0.0035 + sin(clock * 0.011 + k) * 0.6 * smoothstep(20.0, 160.0, off))); _far[k].transform = Transform3D(turn, at); var fine: Node3D = _fine[k].node if _fine.has(k) else null
 		if fine != null: fine.transform = _far[k].transform
 		_far[k].visible = fine == null or not fine.visible
+	if _claim != null: _claim.transform = _far[0].transform * Transform3D(Basis.IDENTITY, _claim.get_meta("at")); (_claim.get_node("Bulb") as Node3D).visible = fmod(clock, 2.6) < 0.35
 	(_adrift.get_node("Small") as Node3D).position = -b.ship
 	for m in _adrift.get_children(): if m.has_meta("at"): (m as Node3D).position = (m.get_meta("at") as Vector3) - b.ship * 0.9
 
@@ -196,7 +206,7 @@ func _hull() -> void:
 	for r: Array in [[-420.0, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, 500.0, -60.0, 78.0], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(Vector3(0.7, r[3] - r[2], r[1] - r[0]), Vector3(OUT_X + 0.1, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
 	# The deck the crew worked from, out along her side.
 	for k: int in DECK: _set_out("Apron%d" % ([0, 0, 1, 0, 2, 1, 0][k]), Vector3(OUT_X, 0, (k + 0.5) * SPAN), 90, true)
-	_set_out("ApronEnd", Vector3(OUT_X, 0, DECK[0] * SPAN), 90, true); _set_out("ApronEnd", Vector3(OUT_X, 0, (DECK.back() + 1) * SPAN), 90, true); _set_out("Trolley", Vector3(25.6, 0.02, 30.4), 96, true)
+	_set_out("ApronEnd", Vector3(OUT_X, 0, DECK[0] * SPAN), 90, true); _set_out("ApronEnd", Vector3(OUT_X, 0, (DECK.back() + 1) * SPAN), 90, true)
 
 
 func _plates(what: String, at: Array) -> void:
@@ -223,6 +233,34 @@ func _lights() -> void:
 
 func _wash(at: Vector3, to: Vector3, col: Color, energy: float, reach: float, wide: float, fog: float) -> void:
 	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_angle = wide; l.spot_attenuation = 0.8; l.light_size = 0.15; l.shadow_enabled = true; l.light_volumetric_fog_energy = fog; _outside.add_child(l); l.look_at_from_position(at, to)
+
+
+## The hall's air stops at both ways out, and nothing is there to be seen stopping it but its rim.
+func _held_air() -> void:
+	for k in 2:
+		var d := QuadMesh.new(); d.size = Vector2.ONE * 2.0 * HELD[k].w; var m := ShaderMaterial.new(); m.shader = load("res://kit/held.gdshader"); m.set_shader_parameter("radius", HELD[k].w); d.material = m; _air.append(m); _stirred.append(Vector3.ZERO)
+		var i := MeshInstance3D.new(); i.mesh = d; i.position = Vector3(HELD[k].x, HELD[k].y, HELD[k].z); i.rotation.y = PI / 2; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(i); _skins.append(i)
+
+
+## Something has come through the throat's.
+func stir(at: Vector2) -> void: _stirred[1] = Vector3(at.x, at.y, 1.0)
+
+
+func _breathe(dt: float) -> void:
+	_skins[0].visible = game.sim.port > 0.05
+	var p := _skins[0].to_local(game.body.position + Vector3(0, 0.8, 0)); var near := clampf(1.0 - absf(p.z) / 0.9, 0.0, 1.0) if Vector2(p.x, p.y).length() < HELD[0].w else 0.0; if near > _stirred[0].z: _stirred[0] = Vector3(p.x, p.y, near)
+	for k in 2: _air[k].set_shader_parameter("through", _stirred[k]); _stirred[k].z = move_toward(_stirred[k].z, 0.0, dt * 0.8)
+
+
+## Whoever claimed the rock left a light on it, that has blinked ever since. It is the one thing out there of a size anybody knows.
+func _claimed() -> void:
+	var from := (MillBelt.berth(0) - (MillBelt.ROCKS[0].at as Vector3)) + MillIntake.SEAT; var way := (-from).normalized(); var side := way.cross(Vector3.UP).normalized()
+	# As near the top edge of it, as the ship sees it, as there is rock to stand on.
+	var whole := MillGround.make(0) if game.sim.belt.here != 0 else body; var t := -1.0; var aim := way
+	for k in 12: aim = (way + (side * CLAIM.x + side.cross(way) * CLAIM.y) * (1.0 - k / 12.0)).normalized(); t = whole.raycast(from, aim, REACHES); if t >= 0.0: break
+	_claim = Node3D.new(); _claim.position = from + aim * t; add_child(_claim); _claim.set_meta("at", _claim.position); var post := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 0.05; c.bottom_radius = 0.07; c.height = 2.4; post.mesh = c; post.layers = ADRIFT; post.material_override = Hall.paint("line", false, 0.4); _claim.add_child(post)
+	var bulb := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.26; s.height = 0.52; bulb.mesh = s; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(6.0, 0.9, 0.35); bulb.material_override = m; bulb.position.y = 1.3; bulb.name = "Bulb"; _claim.add_child(bulb)
+	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.28, 0.12); l.omni_range = 9.0; l.light_energy = 6.0; l.position.y = 1.4; bulb.add_child(l)
 
 
 func _bits() -> void:
@@ -330,7 +368,7 @@ func ready_to_listen() -> bool: return _echo_age > 3.0
 # --- each frame -----------------------------------------------------------------------------------
 
 func show_as(dt: float) -> void:
-	_drift(game._clock); _echo_age += dt; if _echo.visible: _echo_skin.set_shader_parameter("age", _echo_age); if _echo_age > 9.0: _echo.visible = false
+	_drift(game._clock); _breathe(dt); _echo_age += dt; if _echo.visible: _echo_skin.set_shader_parameter("age", _echo_age); if _echo_age > 9.0: _echo.visible = false
 	for k in _hot.size(): _hot[k].w = maxf(0.0, _hot[k].w - dt * 0.12)
 	skin.set_shader_parameter("hot", _hot); var t := game._clock; var bad := 0.35 if sin(t * 1.3) + sin(t * 3.1) > 1.55 and sin(t * 47.0) > 0.0 else 1.0
 	for k in _flicker.size(): if not _flicker[k].has_meta("full"): _flicker[k].set_meta("full", _flicker[k].light_energy)

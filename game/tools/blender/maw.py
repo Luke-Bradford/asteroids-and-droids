@@ -17,8 +17,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from mathutils import Matrix  # noqa: E402
+
 import shapes  # noqa: E402
-from parts import FACE, grab, hatch, louvres, octagon, pierced, rounded, shell, soften, sunk, vent, wear_rims  # noqa: E402
+from parts import FACE, grab, hatch, loft, louvres, octagon, pierced, rounded, shell, soften, sunk, vent, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
 
 WIDE, HIGH = 3.36, 7.18  # half width and top of a bay
@@ -189,13 +191,17 @@ EACH = (FAR - NEAR) / 4
 
 
 def boot(p, w):
-    """One boot, lying on its side. Nobody knows whose."""
-    side = [(-0.13, 0.0), (0.15, 0.0), (0.165, 0.03), (0.155, 0.075), (0.09, 0.105), (0.02, 0.135), (0.0, 0.27), (-0.115, 0.275), (-0.13, 0.12)]
-    p.slab("cloth", w, soften(side, 0.03), 0.095, 0.034)
-    p.slab("rubber", w @ at(0, -0.006, 0), soften([(-0.137, -0.012), (0.158, -0.012), (0.172, 0.022), (-0.137, 0.022)], 0.008), 0.106, 0.010)
-    p.lathe("shadow", w @ at(-0.058, 0.277, 0), [(0.036, 0), (0, 0)], 14)
-    for k in range(3):
-        p.box("rubber", w @ at(0.012 - k * 0.008, 0.150 + k * 0.045, 0, 0, 0, -8), (0.030, 0.018, 0.099), 0.005)
+    """One boot, standing where somebody stepped out of it. Nobody knows whose."""
+    up = w @ Matrix.Scale(1.25, 4) @ at(0, 0, 0, 0, -FACE)  # drawn in slices from the sole up: x is towards the toe
+    cut = [(0.030, 0.160, 0.096), (0.045, 0.167, 0.100), (0.062, 0.166, 0.100), (0.078, 0.157, 0.098), (0.092, 0.138, 0.096), (0.104, 0.110, 0.094), (0.116, 0.080, 0.092), (0.132, 0.054, 0.090),
+           (0.155, 0.034, 0.090), (0.185, 0.022, 0.094), (0.220, 0.018, 0.100), (0.260, 0.020, 0.106), (0.296, 0.026, 0.110), (0.306, 0.022, 0.104), (0.306, 0.012, 0.086), (0.270, 0.008, 0.080)]
+    back = [-0.128, -0.131, -0.132, -0.131, -0.129, -0.126, -0.124, -0.122, -0.121, -0.121, -0.122, -0.124, -0.128, -0.124, -0.112, -0.108]
+    loft(p, "cloth", up, [(f - k, h, h * 0.46, z, (f + k) / 2, 0) for (z, f, h), k in zip(cut, back)])
+    loft(p, "shadow", up, [(0.112, 0.078, 0.034, 0.2705, -0.050, 0), (0.112, 0.078, 0.034, 0.2715, -0.050, 0)])
+    loft(p, "rubber", up, [(0.300, 0.104, 0.050, 0.000, 0.016, 0), (0.312, 0.114, 0.054, 0.006, 0.016, 0), (0.312, 0.114, 0.054, 0.028, 0.016, 0), (0.300, 0.104, 0.050, 0.036, 0.016, 0)])
+    loft(p, "steel", up, [(0.094, 0.108, 0.050, 0.034, 0.126, 0), (0.092, 0.108, 0.050, 0.058, 0.126, 0), (0.078, 0.102, 0.046, 0.076, 0.122, 0), (0.050, 0.080, 0.036, 0.087, 0.118, 0)])
+    for x, z, tip in ((0.080, 0.122, -40), (0.046, 0.146, -58), (0.032, 0.178, -78), (0.026, 0.214, -88), (0.029, 0.250, -92)):  # its straps
+        p.box("rubber", up @ at(x - 0.018, 0, z, 0, 0, 0) @ at(0, 0, 0, tip + 90), (0.050, 0.104, 0.014), 0.005)
 
 
 def lean():
@@ -208,51 +214,48 @@ def lean():
         # One of them never lay quite level again.
         q = at(0, 0.004, z, 0, 0.35 if k == 1 else 0, 0.5 if k == 1 else 0)
         p.slab("iron", q @ at(0, -0.011, 0, 0, -FACE), octagon(2.58, EACH - 0.035, 0.12, 0.03), 0.045, 0.010)
-        for x in (-0.86, 0.0, 0.86):  # the coils under it show as three shallow long rounds, rubbed bright
-            pierced(p, "steel", q @ at(x, 0.0125, 0, 0, -FACE), rounded(0.62, EACH - 0.34, 0.16), [rounded(0.585, EACH - 0.375, 0.145)], 0.004, 0.001)
         for s in (-1, 1):
             w = at(s * 1.42, 0, z)
             p.slab("hull", w @ at(0, -0.02, 0, 0, -FACE), octagon(0.24, EACH - 0.02, 0.04, 0.015), 0.08, 0.014)
-            shell(p, "bone", w @ at(0, 0.026, 0, 0, -FACE), (0.15, 0.52, 0.03), 0.05, 0.010)
-            p.box("seam", w @ at(0, 0.0425, 0), (0.014, 0.004, 0.34), 0)
             sunk(p, w @ at(0, 0.020, 0, 0, -FACE), [(0, a * (EACH / 2 - 0.12)) for a in (-1, 1)], 0.016)
     p.slab("hull", at(0, -0.02, FAR + 0.10, 0, -FACE), octagon(3.08, 0.20, 0.04, 0.015), 0.08, 0.014)
     # Scratches, all one way, closing a little on the mouth; and dust combed into streaks with them.
     for k in range(130):
         z, x, long = r.uniform(NEAR + 0.2, FAR - 0.3), r.gauss(0, 0.52), r.uniform(0.15, 1.1)
         if abs(x) < 1.22 and z + long / 2 < FAR and z - long / 2 > NEAR:
-            p.box("steel", at(x, 0.0172, z, x * 7 + r.uniform(-2.5, 2.5)), (r.choice((0.0025, 0.004, 0.007)), 0.0016, long), 0)
-    for k in range(34):
-        z, x, long, wide = r.uniform(NEAR + 0.3, FAR - 0.5), r.uniform(-1.2, 1.2), r.uniform(0.3, 0.9), r.uniform(0.010, 0.034)
-        p.slab("dust", at(x, 0.0165, z, x * 7, -FACE), [(-wide, -long / 2), (wide, -long / 2), (wide * 0.2, long / 2), (-wide * 0.2, long / 2)], 0.003, 0)
-    # The sill: a worn ramp up into the frames, and what lies against it.
-    p.slab("steel", at(0, 0, 0, 90), [(-NEAR - 0.02, 0.0), (-NEAR - 0.02, 0.02), (-1.02, 0.30), (-0.90, 0.30), (-0.90, 0.0)], 2.70, 0.012)
+            p.box("steel", at(x, 0.0172, z, x * 7 + r.uniform(-2.5, 2.5)), (r.choice((0.0015, 0.0025, 0.004)), 0.0016, long), 0)
+    for k in range(90):
+        z, x, long, wide = r.uniform(NEAR + 0.2, FAR - 0.5), r.uniform(-1.2, 1.2), r.uniform(0.08, 0.34), r.uniform(0.0015, 0.0045)
+        p.slab("dust", at(x, 0.0135, z, x * 7 + r.uniform(-4, 4), -FACE), [(-wide, -long / 2), (wide, -long / 2), (wide * 0.1, long / 2), (-wide * 0.1, long / 2)], 0.003, 0)
+    # What lies along the sill, sorted by a hundred years of creeping: dust, grit, and everything anybody ever dropped.
     for k in range(420):
         x = r.uniform(-1.28, 1.28)
         out = abs(r.gauss(0, 0.17)) * (1.1 + 0.6 * math.sin(x * 3.1 + 1))
-        z, big = NEAR + 0.03 + out, r.uniform(0.006, 0.020) * (1.5 if out < 0.10 else 1)
+        z, big = NEAR + 0.03 + out, 0.005 + 0.030 * r.random() ** 2.4
         w = at(x, 0.018 + big * 0.4 + max(0, 0.055 - out * 0.35) * r.random(), z, r.uniform(0, 360), r.uniform(-40, 40), r.uniform(-40, 40))
         kind = r.random()
-        if kind < 0.70:
+        if kind < 0.56:
             p.box(r.choice(("rubble", "dust", "ore")), w, (big * 2, big * 1.3, big * 1.6), big * 0.3)
-        elif kind < 0.84:  # a washer
+        elif kind < 0.78:  # a washer
+            big = r.uniform(0.012, 0.030)
             p.lathe(r.choice(("steel", "bronze")), w, [(big * 0.6, -0.0015), (big * 1.2, -0.0015), (big * 1.2, 0.0015), (big * 0.6, 0.0015), (big * 0.6, -0.0015)], 12)
-        elif kind < 0.95:  # a screw
+        elif kind < 0.94:  # a screw
+            big = r.uniform(0.012, 0.030)
             p.lathe("steel", w @ at(0, 0, 0, 0, 90), [(0, -big * 1.4), (big * 0.25, -big * 1.3), (big * 0.25, big), (big * 0.6, big), (big * 0.6, big * 1.4), (0, big * 1.4)], 7)
         else:
             p.box(r.choice(("red", "line", "copper")), w, (big * 2.4, big * 0.5, big), 0.002)
     for t in range(26):  # and under them the finer stuff, drifted
         x = -1.25 + t * 0.10
         p.lathe("dust", at(x, 0.010, NEAR + r.uniform(0.02, 0.10), r.uniform(0, 90)), [(0, 0.030 + 0.03 * r.random()), (0.05, 0.022), (0.10, 0.008), (r.uniform(0.13, 0.20), 0)], 11)
-    boot(p, at(0.72, 0.075, NEAR + 0.30, 118, 90, 8))
+    boot(p, at(0.80, 0.030, NEAR + 0.27, 72, 0, 3))
     # The lamp on its cord has hung a little towards the wall for as long as anybody remembers.
-    p.pipe("iron", [(-1.75, 6.62, 1.9), (-1.75, 6.62, 3.55), (-1.75, 6.50, 3.62)], 0.030, 0.12, 12)
-    p.box("iron", at(-1.75, 6.62, 2.10), (0.22, 0.22, 0.10), 0.03)
-    a, b = (-1.75, 6.50, 3.62), (-1.66, 5.42, 3.12)
-    p.pipe("rubber", [a, b], 0.011, 0.2, 8)
+    p.pipe("iron", [(-1.95, 6.55, 1.9), (-1.95, 6.55, 4.35), (-1.95, 6.40, 4.45)], 0.045, 0.14, 12)
+    p.box("iron", at(-1.95, 6.55, 2.10), (0.30, 0.30, 0.12), 0.03)
+    a, b = (-1.95, 6.40, 4.45), (-1.80, 4.75, 3.50)
+    p.pipe("rubber", [a, b], 0.018, 0.2, 8)
     w = at(*b, 0, math.degrees(math.atan2(a[2] - b[2], a[1] - b[1])))
-    p.lathe("bone", w, [(0, 0.02), (0.035, 0.02), (0.045, -0.02), (0.10, -0.06), (0.17, -0.17), (0.165, -0.175), (0.09, -0.07), (0, -0.05)], 28)
-    p.lathe("window", w, [(0.0, -0.165), (0.045, -0.15), (0.062, -0.115), (0.045, -0.075), (0, -0.07)], 18)
+    p.lathe("bone", w, [(0, 0.03), (0.06, 0.03), (0.08, -0.03), (0.18, -0.10), (0.31, -0.31), (0.30, -0.32), (0.16, -0.12), (0, -0.09)], 30)
+    p.lathe("window", w, [(0.0, -0.30), (0.08, -0.275), (0.115, -0.21), (0.08, -0.135), (0, -0.125)], 20)
     wear_rims(p, 0.010, 0.012)
     return p.done()
 

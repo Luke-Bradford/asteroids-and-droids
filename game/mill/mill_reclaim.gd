@@ -80,7 +80,6 @@ func _glow() -> void:
 
 func _solid() -> void:
 	var slick := PhysicsMaterial.new(); slick.friction = GRIP; MillSolid.box(self, Vector3(2.66, 0.3, SILL - START), Vector3(0, TOP - 0.15, -(SILL + START) * 0.5)).physics_material_override = slick
-	var up := Vector2(1.15, 0.28); MillSolid.box(self, Vector3(2.66, 0.2, up.length()), Vector3(0, TOP + up.y * 0.5 - 0.1, -SILL - up.x * 0.5), Vector3(atan2(up.y, up.x), 0, 0)).physics_material_override = slick
 	var keep := MillSolid.box(self, Vector3(3.7, 4.6, 0.2), Vector3(0, 2.3, 0.98)); keep.collision_layer = KEEP_OUT
 
 

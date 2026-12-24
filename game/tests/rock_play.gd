@@ -7,12 +7,12 @@ extends "res://tests/rescue_play.gd"
 func _port() -> void:
 	give("burner", "Canister"); g.sim.lever("burner"); join("burner", "coolant"); join("coolant", "port"); await put(Vector3(12.0, 0.05, 23.6))
 	check(await machine("port", Vector3(0.1, 1.2, 0.25), Vector3(0.1, 0, 1.6)), "its panel"); await tap(KEY_E); check(g.sim.on.port, "it is asked"); check(await until(func() -> bool: return g.sim.port >= 1.0, 16.0), "and rolls back"); _still("port")
-	check(await walk([Vector3(15.6, 0, 20.0), Vector3(19.0, 0, 20.0), Vector3(23.6, 0, 20.0)]), "through it on foot: " + where()); check(g.rock.outside(g.body.position) and g.sim.flags.has("rock"), "and outside"); _still("out")
+	check(await walk([Vector3(15.6, 0, 20.0), Vector3(19.0, 0, 20.0), Vector3(23.6, 0, 20.0)]), "through it on foot: " + where()); check(g.rock.outside(g.body.position) and g.sim.flags.has("rock"), "and outside"); check(g.rock._claim != null, "with somebody's light on the rock"); _still("out")
 	var y := g.body.position.y; await tap(KEY_SPACE); var top := y; var t := g.sim.time
 	while g.sim.time - t < 1.2: top = maxf(top, g.body.position.y); await process_frame
 	check(top - y > 1.1, "a hop goes high out here: %.2f" % (top - y)); await idle(0.6); check(absf(g.body.position.y - y) < 0.1, "and comes down on the deck")
 	var s := near_item("PartSounder"); check(s >= 0, "something further along"); check(await steer(g.things[s].position, 1.3), "to it: " + where()); await face(g.things[s].position); check(g.look.get("item", -1) == s, "seen"); await tap(KEY_E); check(g.sim.wears("PartSounder"), "and worn"); await idle(0.3)
-	check(await walk([Vector3(23.4, 0, 36.0), Vector3(23.4, 0, 41.0)]), "past the trolley and on, to the throat: " + where()); _still("throat")
+	check(await walk([Vector3(23.4, 0, 36.0), Vector3(23.4, 0, 41.0)]), "past the hatch and on, to the throat: " + where()); _still("throat")
 	var ore := near_item("OreIron"); check(ore >= 0 and await steer(g.things[ore].position, 1.3), "a lump somebody dropped"); check(await take(ore), "in the hands")
 	check(await walk([Vector3(23.4, 0, 36.0), Vector3(23.4, 0, 28.0), Vector3(23.6, 0, 20.0), Vector3(19.0, 0, 20.0), Vector3(15.0, 0, 20.0)]), "and all the way home: " + where()); check(g.carrying == ore, "with it"); _still("home")
 
@@ -95,7 +95,8 @@ func _lean() -> void:
 	give("burner", "Canister"); give("burner", "Canister"); g.sim.lever("burner"); var ids: Array[int] = []; var b := g.view.bays[0]
 	for r: Array in [["JunkCoil", 27.2, 3.0], ["JunkMotor", 26.7, 3.0], ["JunkCase", 26.75, 0.0], ["JunkCase", 29.3, 0.0], ["JunkFan", 28.0, -2.0], ["JunkDrum", 28.1, 0.0]]: var n := g.sim.add(r[0], Vector3([-15.6, -14.9, -14.2, -13.5, -13.0, -12.4][ids.size()], 0.9, r[1])); g._embody(n); g.things[n].linear_velocity = Vector3(0, 0.5, r[2]); ids.append(n); await idle(0.4)
 	await idle(1.5); var lay := ids.map(func(n: int) -> Vector3: return g.things[n].position); await idle(1.0); check(b.waiting.size() == 6, "all six lie there: %d" % b.waiting.size()); check(range(6).all(func(k: int) -> bool: return g.things[ids[k]].position.distance_to(lay[k]) < 0.05), "and stay where they are"); check(b.tipped.max() == 0.0, "the plates are level")
-	join("burner", "grinder"); g.sim.lever("grinder"); check(g.sim.working("grinder"), "with power"); await put(Vector3(-12.4, 0.05, 28.0)); g.yaw = PI / 2; var at := g.body.position; await idle(1.4); check(b.tipped.max() > 0.9, "down tips"); check(g._tip.length() > 0.3 and g.body.position.x < at.x - 0.05, "and is felt underfoot: %.2f, drifted %.2f" % [g._tip.length(), at.x - g.body.position.x]); _still("tips"); await put(Vector3(-9.0, 0.05, 31.0)); await face(Vector3(-16.0, 1.0, 27.6))
+	join("burner", "grinder"); g.sim.lever("grinder"); check(g.sim.working("grinder"), "with power"); await put(Vector3(-12.4, 0.05, 28.0)); g.yaw = PI / 2; var at := g.body.position; var felt := 0.0; for k in 14: await idle(0.1); felt = maxf(felt, g._tip.length())
+	check(b.tipped.max() > 0.9, "down tips"); check(felt > 0.3 and g.body.position.x < at.x - 0.05, "and is felt underfoot: %.2f, drifted %.2f" % [felt, at.x - g.body.position.x]); _still("tips"); await put(Vector3(-9.0, 0.05, 31.0)); await face(Vector3(-16.0, 1.0, 27.6))
 	check(await until(func() -> bool: return ids.all(func(n: int) -> bool: return g.sim.items[n].where == "gone"), 45.0), "and every one goes in: %s left" % [b.waiting]); await idle(1.0); check(b.tipped.max() == 0.0, "then they are level again")
 
 

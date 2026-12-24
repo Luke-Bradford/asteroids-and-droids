@@ -16,7 +16,7 @@ from mathutils import Vector  # noqa: E402
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import (FACE, bezel, bolt_head, flex, limb, loft, octagon, pierced, pod,  # noqa: E402
+from parts import (FACE, bezel, bolt_head, curve, flex, girder, limb, loft, octagon, pierced, pod,  # noqa: E402
                    shell, soften, wear_rims)
 from rock_side import duct, hull_out, lump, marker, moulded, over, spine, tie  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
@@ -59,30 +59,45 @@ def fork():
 
 
 def lance():
-    """The cutting lance: a breech like a boiler, a long barrel in a cage of cooling rods, and a throat of glass."""
+    """The lance: an open cradle of heavy rings round an empty middle, kin to the throat below it. The light is gathered in the dish at the
+    back and drawn thin through the rings; nothing touches it. What the rock throws back has scoured the faces that look at the rock."""
     p, w = Piece("Lance"), at(0, 0, 0, 0, -FACE)  # y of this runs forward
-    p.lathe("iron", w, [(0, -1.30), (0.46, -1.30), (0.58, -1.20), (0.62, -1.02), (0.62, 0.62), (0.54, 0.76), (0.38, 0.86), (0, 0.86)], 44)
-    for a, b, mat in ((-1.02, -0.52, "oxide"), (-0.47, 0.10, "drum"), (0.15, 0.58, "drum")):
-        for k in range(3):  # armour in thirds round it
-            q = at(0, 0, 0, 0, 0, k * 120 + 90)
-            limb(p, mat, q @ at(0, 0.50, -(a + b) / 2), [(-(b - a) / 2, 0.86, 0.36, 4), (0, 0.90, 0.40, 4), ((b - a) / 2, 0.84, 0.35, 4)], 0.03, 26, 2)
-    p.lathe("steel", at(0, 0, 0, 0, 0, 90), [(0, -0.84), (0.26, -0.84), (0.26, 0.84), (0, 0.84)], 28)
-    p.lathe("motor", w, [(0.40, 0.80), (0.40, 0.98), (0.33, 1.06), (0.25, 1.10), (0.25, 3.05), (0.30, 3.12), (0.36, 3.20), (0.36, 3.52), (0.30, 3.60), (0.20, 3.60), (0.17, 3.44)], 36)
-    p.lathe("seam", w, [(0.172, 3.45), (0.10, 3.41), (0, 3.40)], 28)
-    for h in (1.35, 1.85, 2.35, 2.85):  # rings that hold the rods
-        p.lathe("frame", w, [(0.24, h - 0.06), (0.45, h - 0.06), (0.47, h - 0.03), (0.47, h + 0.03), (0.45, h + 0.06), (0.24, h + 0.06)], 36)
-    for k in range(6):
-        a = math.radians(k * 60 + 30)
-        x, y = 0.385 * math.cos(a), 0.385 * math.sin(a)
-        p.lathe(("copper", "steel")[k % 2], w @ at(x, 1.98, -y), [(0, -1.12), (0.052, -1.12), (0.052, 1.06), (0.036, 1.12), (0, 1.12)], 16)
-    for k in range(9):  # fins at the root of the barrel
-        p.lathe("iron", w, [(0.25, 1.08 + k * 0.024), (0.31, 1.082 + k * 0.024), (0.31, 1.092 + k * 0.024), (0.25, 1.094 + k * 0.024)], 30)
-    p.lathe("frame", w, [(0, -1.46), (0.30, -1.46), (0.36, -1.40), (0.36, -1.28), (0, -1.28)], 30)
+    # The dish it is gathered in, thick as a boiler end, and the hot eye in the bottom of it.
+    p.lathe("iron", w, [(0, -0.98), (0.44, -0.98), (0.66, -0.84), (0.80, -0.52), (0.84, 0.06), (0.80, 0.20), (0.70, 0.26), (0.58, 0.14), (0.40, -0.10), (0.20, -0.20), (0, -0.22)], 48)
+    p.lathe("ember", w, [(0.17, -0.205), (0.09, -0.19), (0, -0.185)], 28)
+    p.lathe("steel", w, [(0.80, 0.18), (0.82, 0.215), (0.70, 0.285), (0.685, 0.255)], 48)
+    for k in range(3):  # armour in thirds round the back of it, unevenly kept
+        q = at(0, 0, 0, 0, 0, k * 120 + 90)
+        limb(p, ("oxide", "hull", "hull")[k], q @ at(0, 0.62, 0.42), [(-0.30, 1.02, 0.40, 4), (0, 1.12, 0.46, 4), (0.30, 1.10, 0.44, 4)], 0.03, 26, 2)
+    p.lathe("steel", at(0, 0, 0, 0, 0, 90), [(0, -0.86), (0.26, -0.86), (0.26, -0.70), (0, -0.70)], 28)
+    p.lathe("steel", at(0, 0, 0, 0, 0, 90), [(0, 0.70), (0.26, 0.70), (0.26, 0.86), (0, 0.86)], 28)
+    # Three rails carry the rings, one under and two at the sides, so that the eye on top sees between them.
+    for t in (-90, 32, 148):
+        a = math.radians(t)
+        x, y = math.cos(a), math.sin(a)
+        girder(p, "frame", (x * 0.86, y * 0.86, 0.35), (x * 0.70, y * 0.70, -3.42), 0.15, 0.20, 0.03, 0.012)
+        for h in (0.75, 1.72, 2.62, 3.32):
+            bolt_head(p, at(x * (0.95 - h * 0.042), y * (0.95 - h * 0.042), -h, 0, 0, t - 90), 0.045, "steel", 8)
+    # The rings, tighter towards the front: an iron core, pale blocks let into it and copper wound between them.
+    for h, r, thick, n in ((0.92, 0.70, 0.17, 10), (2.02, 0.62, 0.15, 10), (3.10, 0.54, 0.17, 8)):
+        p.lathe("iron", w, [(r - 0.06, h - thick), (r + 0.10, h - thick), (r + 0.15, h - thick + 0.05), (r + 0.15, h + thick - 0.05), (r + 0.10, h + thick), (r - 0.06, h + thick), (r - 0.06, h - thick)], 44)
+        p.lathe("steel", w, [(r - 0.03, h + thick - 0.004), (r + 0.09, h + thick + 0.012), (r + 0.12, h + thick - 0.012)], 44)  # scoured
+        for k in range(n):
+            q = at(0, 0, -h, 0, 0, k * 360 / n)
+            p.slab("bone", q @ at(r - 0.075, 0, 0, 0, 0, 90), octagon(0.21, 0.11, 0.03, 0.01), thick * 2 + 0.05, 0.02)
+            if not (h > 3 and k == 5):  # one is gone
+                p.box("seam", q @ at(r - 0.134, 0, 0), (0.006, 0.012, thick * 1.1), 0)
+            c = q @ at(0, 0, 0, 0, 0, 180 / n)
+            for j in range(4):
+                p.box("copper", c @ at(r - 0.055, 0, (j - 1.5) * thick * 0.44), (0.055, 0.19, thick * 0.34), 0.012)
+    # What feeds it: two ribbed hoses to the dish, and a thin line along a rail to each ring.
     for s in (-1, 1):
-        flex(p, [(s * 0.16, 0.10, 1.44), (s * 0.24, 0.05, 1.80), (s * 0.52, -0.40, 1.86), (s * 0.60, -1.0, 1.40), (s * 0.45, -1.35, 0.95)], 0.085, "rubber", True, "steel", 14)
-    pod(p, "liner_dark", at(0, 0.70, 0.12, 0, -90), (0.36, 0.72, 0.16), 0.07, 0.04, 0.0, 4, 4)  # its own eye rides on top
-    p.lathe("frame", w @ at(0, 0.10, -0.90), [(0, -0.42), (0.10, -0.42), (0.13, -0.36), (0.13, 0.24), (0.15, 0.28), (0.15, 0.40), (0.11, 0.42), (0.10, 0.36)], 24)
-    p.lathe("lens", w @ at(0, 0.10, -0.90), [(0.10, 0.36), (0.06, 0.39), (0, 0.40)], 20)
+        flex(p, [(s * 0.22, 0.10, 0.92), (s * 0.30, 0.04, 1.30), (s * 0.56, -0.40, 1.45), (s * 0.62, -1.0, 1.20), (s * 0.45, -1.35, 0.95)], 0.085, "rubber", True, "steel", 14)
+        x, y = s * 0.86 * math.cos(math.radians(32)), 0.86 * math.sin(math.radians(32))
+        p.pipe("rubber", curve([(x * 1.02, y * 0.72, 0.30), (x * 0.98, y * 0.66, -0.70), (x * 0.93, y * 0.60, -1.90), (x * 0.86, y * 0.56, -3.0), (x * 0.76, y * 0.62, -3.08)], 0.12), 0.024, 0.05, 10)
+    pod(p, "liner_dark", at(0, 0.88, 0.12, 0, -90), (0.36, 0.72, 0.16), 0.07, 0.04, 0.0, 4, 4)  # its own eye rides on top
+    p.lathe("frame", w @ at(0, 0.10, -1.04), [(0, -0.42), (0.10, -0.42), (0.13, -0.36), (0.13, 0.24), (0.15, 0.28), (0.15, 0.40), (0.11, 0.42), (0.10, 0.36)], 24)
+    p.lathe("lens", w @ at(0, 0.10, -1.04), [(0.10, 0.36), (0.06, 0.39), (0, 0.40)], 20)
     wear_rims(p, 0.014, 0.04)
     return lean(p)
 

@@ -16,8 +16,8 @@ No rock is carried aboard to be mined. All that gets in is ore, and the odd ston
 
 ## The chain, as built
 
-1. **Lance.** On the hull above the throat. Cuts whatever it is pointed at, up to 320 m off. 8 kW.
-2. **Pull.** Draws what comes loose home along the beam. 6 kW, shared with the throat.
+1. **Lance.** On the hull above the throat: an open cradle of three heavy rings round an empty middle, kin to the throat, so that it reads as a tool and not a gun. Cuts whatever it is pointed at, up to 320 m off. 8 kW.
+2. **Pull.** Draws what comes loose home. You see it come: grains and lumps leave the cut glowing, cool, and stream across the gap into the ship. 6 kW, shared with the throat.
 3. **Throat.** Two rings of magnets in the hull. The first stops each piece in the air, and a sheet of light reads it. Waste goes back out the way it came. Ore goes on to the second ring, which shakes it to sand. Now and then a stone welds itself there. Each one slows the pull by a sixth, and six stop it.
 4. **Mill 1.** Iron becomes metal, copper becomes copper, ice becomes fuel canisters.
 
@@ -58,7 +58,11 @@ Two ways out are built so far:
 | **The port**, a round door | Any body | 5 kW, so something else goes dark |
 | **The throat**, through the rings | Climber | Must be the climber |
 
-Outside is a deck of plates and gratings bolted along 48 m of hull, with a slack cable for a rail and the crew's lamps still lit. It has less than half the ship's gravity. The beam goes out over your head. The rock sounder and a few lumps of ore lie where somebody left them. Go too far over the side and the ship loses you: you wake where you last stood.
+Outside is a deck of plates and gratings bolted along 48 m of hull, with a slack cable for a rail and the crew's lamps still lit. It has less than half the ship's gravity. The beam goes out over your head. The hall's air stops at the port and the throat, held by a skin of blue you can see, with frost round its rim. It gives as you step through it and ripples when ore does.
+
+On top of the first asteroid somebody's claim light still blinks, on a post a little taller than a person. It is the one thing out there whose size you know.
+
+The rock sounder and a few lumps of ore lie where somebody left them. Go too far over the side and the ship loses you: you wake where you last stood.
 
 ## Upgrades
 

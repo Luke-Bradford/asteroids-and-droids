@@ -38,6 +38,6 @@ void fragment() {
 	col = mix(col, col * vec3(1.35, 0.95, 0.75), smoothstep(0.1, 0.7, COLOR.r)); col = mix(col, col * vec3(0.72, 1.02, 0.92) + vec3(0.0, 0.004, 0.003), smoothstep(0.1, 0.7, COLOR.g)); col = mix(col, col * 1.2 + vec3(0.01, 0.016, 0.022), smoothstep(0.1, 0.7, COLOR.b));
 	col = mix(col, vec3(0.36, 0.31, 0.28), vein.r); col = mix(col, vec3(0.62, 0.30, 0.16), vein.g); col = mix(col, vec3(0.30, 0.40, 0.47), vein.b);
 	float metal = max(vein.r * 0.85, vein.g * 0.95);
-	ALBEDO = col; AO = rough.r; AO_LIGHT_AFFECT = 0.5; METALLIC = metal; ROUGHNESS = mix(mix(clamp(rough.g * 1.05, 0.55, 1.0), 0.34, metal), 0.10, vein.b); SPECULAR = mix(0.35, 0.6, max(metal, vein.b)); EMISSION = ember(glow);
+	ALBEDO = col; AO = rough.r * 0.30; AO_LIGHT_AFFECT = 0.0; METALLIC = metal; ROUGHNESS = mix(mix(clamp(rough.g * 1.05, 0.55, 1.0), 0.34, metal), 0.10, vein.b); SPECULAR = mix(0.35, 0.6, max(metal, vein.b)); EMISSION = ember(glow);
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(local, 0.0)).xyz);
 }
