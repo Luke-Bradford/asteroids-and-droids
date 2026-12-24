@@ -77,7 +77,7 @@ func _fill() -> void:
 
 
 func _style(c: Control, height: int, bold := false) -> void:
-	c.add_theme_font_override("font", Hud.BOLD if bold else Hud.FONT); c.add_theme_font_size_override("font_size", height); c.add_theme_color_override("font_color", Color(1, 0.7, 0.34))
+	c.add_theme_font_override("font", MillHud.BOLD if bold else MillHud.FONT); c.add_theme_font_size_override("font_size", height); c.add_theme_color_override("font_color", Color(1, 0.7, 0.34))
 
 
 func _label(text: String, height: int, bold := false) -> void:

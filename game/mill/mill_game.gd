@@ -78,7 +78,6 @@ var _assayed := 0.0
 
 
 func _ready() -> void:
-	if sandbox and OS.has_environment("AAD_BRIDGE"): get_tree().change_scene_to_file.call_deferred("res://main.tscn"); return
 	get_tree().auto_accept_quit = false; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; get_tree().physics_interpolation = true
 	add_child(hud); hud.title = "HARROW\nWaking"; hud.quiet = false; await get_tree().process_frame; await get_tree().process_frame
 	sim.start()

@@ -16,14 +16,13 @@ HEADERS = {"User-Agent": "asset-fetch/1.0"}
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 MODELS = """
-security_camera_01 vintage_spacecraft_instrument
 moon_rock_02 moon_rock_03 moon_rock_05 moon_rock_07
 """.split()
 
 TEXTURES = """
-metal_plate metal_plate_02 blue_metal_plate green_metal_rust rusty_painted_metal rusty_metal_02
-metal_grate_rusty rubber_tiles rusty_metal_grid box_profile_metal_sheet moon_meteor_01
-moon_meteor_02 rock_boulder_cracked concrete_floor_painted fabric_leather_02 dark_rock rock_ground
+metal_plate metal_plate_02 blue_metal_plate green_metal_rust rusty_metal_02
+rubber_tiles moon_meteor_01
+rock_boulder_cracked concrete_floor_painted fabric_leather_02 dark_rock rock_ground
 """.split()
 # Seen from arm's length, over whole cliffs.
 SHARP = {"dark_rock", "rock_ground"}

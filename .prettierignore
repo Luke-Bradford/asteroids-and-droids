@@ -1,8 +1,0 @@
-dist
-node_modules
-docs
-package-lock.json
-.superpowers
-test-results
-playwright-report
-game
