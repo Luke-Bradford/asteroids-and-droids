@@ -143,7 +143,9 @@ func _crew_side() -> void:
 static func burst(col: Color, energy: float, amount: int, life: float, speed: float, fall: float, size: float) -> GPUParticles3D:
 	var p := GPUParticles3D.new(); var m := ParticleProcessMaterial.new(); m.direction = Vector3(0, 1, 0); m.spread = 70; m.initial_velocity_min = speed * 0.4; m.initial_velocity_max = speed; m.gravity = Vector3(0, -fall, 0); m.collision_mode = ParticleProcessMaterial.COLLISION_DISABLED
 	p.process_material = m; p.amount = amount; p.lifetime = life; p.emitting = false; p.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
-	var q := BoxMesh.new(); q.size = Vector3(size, size * 7.0, size); var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = col * energy; q.material = mat; p.draw_pass_1 = q; return p
+	var q := BoxMesh.new(); q.size = Vector3(size, size * 7.0, size); var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = col * energy
+	# One right in front of the eye would be a glowing stick, so they fade out before they get there.
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; mat.distance_fade_min_distance = 0.35; mat.distance_fade_max_distance = 1.3; q.material = mat; p.draw_pass_1 = q; return p
 
 
 func _emitters() -> void:

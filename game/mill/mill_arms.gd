@@ -45,6 +45,10 @@ class Arm:
 	var quick := 15.0
 	var loose := 0.62
 
+## What is worn on the forearms: the drill on the left, the sounder on the right.
+var _worn := {}
+var _worn_at: Node3D
+var _boring := false
 var beam := MeshInstance3D.new()
 var flash := OmniLight3D.new()
 var sparks: GPUParticles3D
@@ -84,6 +88,7 @@ func setup() -> void:
 		var a := Arm.new(); a.side = s; a.shoulder = Vector3(s * 0.30, -0.31, 0.02); _arms.append(a); var l := "" if s > 0 else "L"; var names := {"upper": "M1_Arm" + l, "cyl": "M1_Cyl", "rod": "M1_Rod", "fore": "M1_Fore" + l, "ram1": "M1_Ram1", "ram2": "M1_Ram2", "ram3": "M1_Ram3", "collar": "M1_Collar" + l, "wrist": "M1_Wrist", "palm": "M1_Palm" + l}
 		for k in FINGERS: names["bone%d" % k] = "M1_Finger"; names["tip%d" % k] = "M1_Tip"
 		if s > 0: names["cutter"] = "M1_Cutter"
+		else: _worn_at = _all
 		for n: String in names: var m := DroidModel.piece(names[n], 0.25); m.layers = OWN; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _all.add_child(m); a.parts[n] = m
 		a.hose = MultiMesh.new(); a.hose.transform_format = MultiMesh.TRANSFORM_3D; a.hose.mesh = DroidModel._pieces["M1_Link"]; a.hose.instance_count = HOSE; a.hose.visible_instance_count = 0
 		var h := MultiMeshInstance3D.new(); h.multimesh = a.hose; h.material_override = Hall.paint("rubber", true, 0.25); h.layers = OWN; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; h.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8)); _all.add_child(h)
@@ -108,6 +113,7 @@ func follow(left: Vector3, right: Vector3, pace: float, dt: float, held: Node3D 
 		elif held == null and want != Vector3.INF and not _cutting: _touch(a, want)
 		else: a.stuck = 0.0; _rest(a, k)
 		if k == 1 and _cutting: _aim_cutter(a)
+		if k == 0 and _boring: _aim_drill(a)
 		if _act != "" and (held == null or _act == "bring"): _perform(a, k)
 		_move(a, dt); _pose(a)
 	_cutter(dt)
@@ -139,7 +145,9 @@ func _strain(dt: float) -> void:
 
 ## Left alone for long enough, it fidgets.
 func _wander(dt: float, free: bool) -> void:
-	if not free or _pace > 0.05 or _cutting: _bored = maxf(_bored, 6.0); if _act in ["idle", "dust", "shake"]: _act = ""
+	if not free or _pace > 0.05 or _cutting:
+		_bored = maxf(_bored, 6.0)
+		if _act in ["idle", "dust", "shake"]: _act = ""
 	else:
 		_bored -= dt
 		if _bored < 0.0 and _act == "": gesture(["idle", "dust", "shake"][_chance.randi_range(0, 2)])
@@ -259,6 +267,27 @@ func _aim_cutter(a: Arm) -> void:
 	a.to = Vector3(0.25, -0.30, -0.60) + to * 0.03 + Vector3(to.x, to.y, 0) * 0.10 + shake; a.to_turn = _palm_on(Vector3(0.35, 1.0, -0.25), Vector3(-0.12, -0.45, -1)).get_rotation_quaternion(); _set_curl(a, 0.92); a.quick = 18.0; a.loose = 0.66
 
 
+## The whole left arm behind the drill, elbow in, and all of it shaking.
+func _aim_drill(a: Arm) -> void:
+	var to := (global_transform.affine_inverse() * _bite).normalized(); var shake := Vector3(sin(_clock * 97.0), sin(_clock * 83.0 + 1.0), sin(_clock * 111.0)) * 0.005
+	a.to = Vector3(-0.21, -0.33, -0.50) + to * 0.05 + Vector3(to.x, to.y, 0) * 0.12 + shake; a.to_turn = _palm_on(Vector3(-0.5, 0.85, 0.1), (to * 2.0 - a.to).normalized()).get_rotation_quaternion(); _set_curl(a, 0.95); a.quick = 19.0; a.loose = 0.62
+
+
+## Put on, or take off, what the rules say is worn.
+func wear(kinds: Array[String]) -> void:
+	for kind: String in _worn.keys(): if kind not in kinds: (_worn[kind] as Node).queue_free(); _worn.erase(kind)
+	var hall: MillHall = (get_parent().get_parent() as MillGame).view.hall
+	for kind in kinds:
+		if _worn.has(kind): continue
+		var m := hall.put(kind, Vector3.ZERO, 0, true); m.reparent(_worn_at, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = OWN; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _worn[kind] = m
+
+
+func boring() -> bool: return _boring
+func bore(on: bool, where: Vector3) -> void:
+	_boring = on
+	if on: _bite = where
+
+
 ## The quick movements. Each writes over where the hand wants to be, for as long as it lasts.
 func _perform(a: Arm, k: int) -> void:
 	var t := _since; var right := k == 1; var where := global_transform.affine_inverse() * _act_at if _act_at != Vector3.INF else Vector3(0.05, -0.12, -0.75); where = where.limit_length(2.0); var way := (where - a.shoulder).normalized()
@@ -355,6 +384,9 @@ func _pose(a: Arm) -> void:
 	for k in FINGERS: var b := finger(k, a.curl[k]); p["bone%d" % k].transform = hf * b[0] * flipped; p["tip%d" % k].transform = hf * b[1] * flipped
 	_hang(a, ff, collar)
 	if a.side > 0.0: _fold(p.cutter, collar)
+	# Clamped over the end of the ram, clear of the wrist.
+	if a.side < 0.0 and _worn.has("PartDrill"): (_worn.PartDrill as Node3D).transform = collar * Transform3D(Basis.from_scale(Vector3.ONE * 0.70), Vector3(0, 0.075, -0.06 + (sin(_clock * 88.0) * 0.006 if _boring else 0.0)))
+	if a.side > 0.0 and _worn.has("PartSounder"): (_worn.PartSounder as Node3D).transform = collar * Transform3D(Basis.from_scale(Vector3.ONE * 0.45), Vector3(0.075, 0.02, 0.05))
 
 
 ## A limb from here to there, bending about `hinge`.

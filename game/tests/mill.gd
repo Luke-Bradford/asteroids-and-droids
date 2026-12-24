@@ -20,7 +20,7 @@ func join(s: MillSim, a: String, b: String) -> int:
 
 func _initialize() -> void:
 	_first_light(); _burner(); _trips(); _flow(); _ports(); _grind_and_print(); _reclaim(); _keys(); _coolant(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _apart(); _enough()
-	_opening(); _sags(); _sheds(); _wheel(); _hot_lines(); _sticks(); _troubles(); _power_saves(); _idle()
+	_opening(); _sags(); _sheds(); _wheel(); _hot_lines(); _sticks(); _troubles(); _power_saves(); _idle(); _port(); _digs(); _wears(); _ice(); _rock_saves()
 	print("MILL RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
 
 func _first_light() -> void:
@@ -116,7 +116,7 @@ func _apart() -> void:
 	var s := MillSim.new_game()
 	for kind: String in MillMap.ITEMS:
 		if kind == "Steel": continue
-		var n := s.add(kind, Vector3(1, 0, 1)); var had := s.store.duplicate(); var count := s.items.size(); var why := s.uncuttable(n); var works := not (kind.begins_with("Junk") or kind.begins_with("Skip") or MillMap.INTO.has(kind))
+		var n := s.add(kind, Vector3(1, 0, 1)); var had := s.store.duplicate(); var count := s.items.size(); var why := s.uncuttable(n); var works := not (kind.begins_with("Junk") or kind.begins_with("Ore") or kind.begins_with("Skip") or MillMap.INTO.has(kind))
 		ok((why != "") == works, "%s: %s" % [kind, why]); var secs := 0.0
 		while secs < 12.0 and not s.apart(n, 0.1): secs += 0.1
 		if works: ok(s.items[n].where == "world" and s.store == had, kind + " is left whole"); continue
@@ -354,3 +354,41 @@ func _keys() -> void:
 	var twice := ConfigFile.new(); twice.set_value("keys", "use", [KEY_W]); var h := Controls.new(); h.restore(twice); var all: Array = []; for id: String in h.binds: all.append_array(h.binds[id])
 	var once := {}; for k: int in all: once[k] = true
 	ok(once.size() == all.size(), "no key does two things, even if the file says so")
+
+
+# --- the rock ----------------------------------------------------------------------------------
+
+func _port() -> void:
+	var s := MillSim.new_game(); ok(s.lever("port") != "", "no power, no port"); ok(s.port == 0.0, "shut"); s.fit("burner", item(s, "Canister")); s.lever("burner"); join(s, "burner", "port"); ok(s.lever("port") == "", "powered, it opens"); run(s, 3); ok(s.port > 0.1 and s.port < 1.0, "slowly: %.2f" % s.port); run(s, 12)
+	ok(s.port == 1.0 and not s.on.port and s.flags.has("port"), "and stays open, asking for nothing"); ok(said(s, "port") == 1, "said once"); ok(s.lever("port") != "", "and is left alone")
+	s = MillSim.new_game(); s.fit("burner", item(s, "Canister")); s.lever("burner"); var c := join(s, "burner", "port"); s.lever("port"); run(s, 3); s.unplug(c, 0); var half := s.port; run(s, 5); ok(s.port == half, "half open without power it stops there")
+
+
+func _digs() -> void:
+	var s := MillSim.new_game(); s.events.clear(); ok(s.dig([1.0, 0.1, 0.0, 0.0], Vector3(30, 1, 20)).is_empty(), "a little ore is dust"); var made := s.dig([1.0, 0.25, 0.0, 0.0], Vector3(30, 1, 20)); ok(made.size() == 1 and s.items[made[0]].kind == "OreIron", "enough makes a lump"); ok(s.flags.has("ore"), "and the ship's people would have been pleased")
+	ok(s.dig([9.0, 0.0, 0.0, 0.0], Vector3.ZERO).is_empty(), "plain rock is worth nothing"); ok(s.dig([0.0, 0.0, 0.7, 0.35], Vector3.ZERO).size() == 3, "each kind counts for itself")
+	for k in 60: s.dig([0.0, MillSim.LUMP, 0.0, 0.0], Vector3(30, 1, 20))
+	var lying := s.items.values().filter(func(i: Dictionary) -> bool: return (i.kind as String).begins_with("Ore") and i.where == "world").size(); ok(lying <= MillSim.LUMPS, "no more lie about than the floor will bear: %d" % lying); var owed: float = s.dug[1]; ok(owed > 1.0, "the rest is not lost: %.1f" % owed)
+	for i: int in s.items: if (s.items[i].kind as String).begins_with("Ore"): s.items[i].where = "gone"
+	ok(s.dig([0.0, 0.01, 0.0, 0.0], Vector3.ZERO).size() >= 1, "it comes with the next bite"); ok(s.gets(s.add("OreCopper", Vector3.ZERO)).copper >= 3, "copper ore is mostly copper")
+	ok(s.dig([NAN, INF, -4.0, 0.0], Vector3.ZERO).is_empty() and is_finite(s.dug[1]), "nonsense is not ore")
+
+
+func _wears() -> void:
+	var s := MillSim.new_game(); var d := s.add("PartDrill", Vector3.ZERO); var e := s.add("PartSounder", Vector3.ZERO); ok(s.bite() == MillSim.CHIP, "a cutter only chips at rock"); ok(s.wear(d) == "", "the drill goes on"); ok(s.items[d].where == "gone" and s.wears("PartDrill"), "and is worn"); ok(s.bite() == MillSim.BORE, "and bores")
+	ok(s.wear(s.add("PartDrill", Vector3.ZERO)) != "", "one is enough"); ok(s.wear(e) == "", "a second thing"); ok(s.worn.size() == MillSim.WEARS, "that is all there is room for"); ok(s.wear(s.add("JunkFan", Vector3.ZERO)) != "", "a fan is no part of a droid")
+	var off := s.shed("PartDrill", Vector3(1, 2, 3)); ok(off >= 0 and s.items[off].kind == "PartDrill" and s.items[off].at == Vector3(1, 2, 3) and not s.wears("PartDrill"), "it comes off again"); ok(s.shed("PartDrill", Vector3.ZERO) == -1, "once"); ok(s.wear(off) == "", "and back on")
+	s.shape = "climber"; ok(s.bite() == MillSim.CHIP, "the climber has not the weight to drive it"); ok(s.wears("PartSounder"), "but hears as well"); s.armed = false; ok(s.bite() == {}, "no cutter, no drill: nothing to dig with"); s.shape = "walker"; ok(s.bite() == MillSim.BORE, "the drill has its own arm")
+	ok(s.uncuttable(d) != "" and s.uncuttable(s.add("OreIron", Vector3.ZERO)) == "", "parts are not for cutting, ore may be")
+
+
+func _ice() -> void:
+	var s := MillSim.new_game(); var i := s.add("OreIce", Vector3.ZERO); ok(s.fit("burner", i) != "", "ice alone does not burn"); var c := item(s, "Canister"); s.fit("burner", c); ok(s.fit("burner", i) != "", "nor go into a full one"); s.items[c].fuel = 0.2
+	ok(s.fit("burner", i) == "" and s.items[i].where == "gone", "a tired canister takes it"); ok(absf(s.items[c].fuel - 0.7) < 0.001, "and is half filled: %.2f" % s.items[c].fuel); ok(s.fit("burner", s.add("OreIce", Vector3.ZERO)) == "" and s.items[c].fuel == 1.0, "and never more than full")
+
+
+func _rock_saves() -> void:
+	var s := MillSim.new_game(); s.wear(s.add("PartDrill", Vector3.ZERO)); s.dig([0.0, 0.2, 0.0, 0.0], Vector3.ZERO); s.port = 0.4; s.rock = "abc"; var kept: Variant = JSON.parse_string(JSON.stringify(s.save())); var t := MillSim.new_game()
+	ok(t.restore(kept) and t.wears("PartDrill") and absf(t.dug[1] - 0.2) < 0.001 and absf(t.port - 0.4) < 0.001 and t.rock == "abc", "all of it is kept")
+	for bad: Array in [["worn", ["PartDrill", "PartDrill"]], ["worn", ["JunkFan"]], ["worn", 4], ["worn", ["PartDrill", "PartSounder", "PartDrill"]], ["dug", [0, 1]], ["dug", [0, "x", 0, 0]], ["port", "open"], ["rock", 7]]:
+		var b: Dictionary = (kept as Dictionary).duplicate(true); b[bad[0]] = bad[1]; ok(not MillSim.new_game().restore(b), "not taken: %s" % [bad])

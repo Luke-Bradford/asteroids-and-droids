@@ -37,6 +37,11 @@ godot --path game                       # run it
   `tests/rope.gd` the cables and `tests/steel.gd` what holds what. `AAD_SANDBOX=1 PART=climb godot --path game -s
   tests/rescue_play.gd` plays freeing H-4, each way (`climb`, `cut`, `hoist`, `cold`, `fix`, `dread`, `shape`, `haul`). `AAD_SANDBOX=1 PART=1 godot --path game -s tests/mill_play.gd` plays the rest of the hall with real
   keys and clicks, in five parts that can run side by side.
+- `godot --headless --path game -s tests/rock.gd` tests the asteroid the ship is clamped to, and
+  `AAD_SANDBOX=1 PART=port godot --path game -s tests/rock_play.gd` plays each way out to it (`port`, `over`,
+  `through`), with `feed` and `lost`.
+- `godot --headless --path game -s dev/check.gd` compiles every script, and refuses a one-line `if` that would
+  steal the `else` below it.
 - `godot --headless --path game -s tests/works.gd` tests the rules of the Works, including a
   bot that restores all of it. `tests/run.gd` does the same for the bridge,
   and `tests/space.gd` tests flying, the instruments and cutting (`PART=1` to `3`, side by side).

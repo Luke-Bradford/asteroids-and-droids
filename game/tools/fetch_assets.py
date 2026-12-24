@@ -23,8 +23,10 @@ moon_rock_02 moon_rock_03 moon_rock_05 moon_rock_07
 TEXTURES = """
 metal_plate metal_plate_02 blue_metal_plate green_metal_rust rusty_painted_metal rusty_metal_02
 metal_grate_rusty rubber_tiles rusty_metal_grid box_profile_metal_sheet moon_meteor_01
-moon_meteor_02 rock_boulder_cracked concrete_floor_painted fabric_leather_02
+moon_meteor_02 rock_boulder_cracked concrete_floor_painted fabric_leather_02 dark_rock rock_ground
 """.split()
+# Seen from arm's length, over whole cliffs.
+SHARP = {"dark_rock", "rock_ground"}
 MAPS = {"Diffuse": "diff", "nor_gl": "nor", "arm": "arm"}
 
 
@@ -60,7 +62,7 @@ def jobs_for(kind: str, name: str) -> list[tuple[str, str, Path]]:
     return [
         (item["url"], item["md5"], ASSETS / "textures" / name / f"{short}.jpg")
         for key, short in MAPS.items()
-        if (item := files.get(key, {}).get("1k", {}).get("jpg"))
+        if (item := files.get(key, {}).get("2k" if name in SHARP else "1k", {}).get("jpg"))
     ]
 
 

@@ -56,7 +56,7 @@ func lit_torch(there: bool) -> void: if model.torch != null: model.torch.visible
 ## The hall's own pieces made solid for feet. Done once, the first time anything climbs.
 static func make_solid(hall: MillHall) -> void:
 	if hall.has_meta("clung"): return
-	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "ShoulderSolid", "ShoulderWindow", "WallDoor", "LampArm", "HighBay"]
+	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "ShoulderSolid", "ShoulderWindow", "WallDoor", "WallPort", "Breach", "LampArm", "HighBay"]
 	for k in 6: names.append("WallLower%d" % k); names.append("WallUpper%d" % k)
 	var want := {}; for n in names: if hall.pieces.has(n): want[hall.pieces[n]] = true
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if want.has(m.mesh): var b := MillSolid.like(m); b.collision_layer = CLING

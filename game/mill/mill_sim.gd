@@ -3,7 +3,7 @@ extends RefCounted
 ## The rules of the mill hall: power, cables, fuel, scrap, parts and what stops the mill.
 ## Knows nothing of pictures or physics. Things that happen are left in `events` for the game.
 
-const VERSION := 9
+const VERSION := 10
 const TRAY := 4
 const PILE := 60
 ## The green on each dial, out of ten.
@@ -29,6 +29,14 @@ var print_left := 0.0
 var cuts := {}
 var me := {"at": Vector3(-9.8, 8, 4.0), "yaw": PI - 0.05, "pitch": -0.07}
 var hauler := {"at": MillMap.H4_AT, "yaw": MillMap.H4_YAW}
+## How far the port in the hull has rolled back.
+var port := 0.0
+## What is worn, of MillMap.WORN.
+var worn: Array[String] = []
+## Ore broken out and not yet enough for a lump, in cubic metres, as MillGround.ORES counts kinds.
+var dug: Array[float] = [0.0, 0.0, 0.0, 0.0]
+## What has been dug out of the rock, as the rock itself writes it down.
+var rock := ""
 ## The body you are in, and whether it still has its cutter.
 var shape := "walker"
 var armed := true
@@ -141,6 +149,48 @@ func give(n: int, k: int) -> void:
 	var p: Dictionary = s.pins[k]; (s.pins as Array).remove_at(k); _say("gave", {"item": n, "at": items[n].at + (items[n].turn as Quaternion) * p.at})
 
 
+# --- the rock -----------------------------------------------------------------------------------
+
+## So much ore to a lump, and so many lumps lying about at once.
+const LUMP := 0.32
+const LUMPS := 40
+const WEARS := 2
+## How big a bite each tool takes, metres across the half, and how long it takes over one.
+const CHIP := {"wide": 0.52, "every": 0.34}
+const BORE := {"wide": 0.78, "every": 0.26}
+
+
+func wears(kind: String) -> bool: return kind in worn
+
+
+## Put on something found.
+func wear(n: int) -> String:
+	var kind: String = items[n].kind
+	if kind not in MillMap.WORN or items[n].where == "gone": return "That is no part of a droid."
+	if wears(kind): return "One is enough."
+	if worn.size() >= WEARS: return "Nowhere left to put it."
+	items[n].where = "gone"; worn.append(kind); _say("wore", {"item": n, "kind": kind}); return ""
+
+
+func shed(kind: String, at: Vector3) -> int:
+	if not wears(kind): return -1
+	worn.erase(kind); return add(kind, at)
+
+
+## What there is to dig with: nothing at all, a cutter to chip with, or a drill.
+func bite() -> Dictionary: return BORE if shape == "walker" and wears("PartDrill") else (CHIP if armed else {})
+
+
+## Rock broken out, cubic metres of each kind. What lumps of ore that makes.
+func dig(got: Array, at: Vector3) -> Array[int]:
+	var made: Array[int] = []; var lying := items.values().filter(func(i: Dictionary) -> bool: return i.where == "world" and (i.kind as String).begins_with("Ore")).size()
+	for k in range(1, 4):
+		if is_finite(got[k]) and got[k] > 0.0: dug[k] += got[k]
+		while dug[k] >= LUMP and lying < LUMPS: dug[k] -= LUMP; lying += 1; made.append(add(MillGround.ORES[k], at, randf() * 360.0))
+	if not made.is_empty(): flags.ore = true; _say("ore", {"made": made, "at": at})
+	return made
+
+
 # --- bodies -------------------------------------------------------------------------------------
 
 func shapes() -> Array[String]:
@@ -217,6 +267,10 @@ func fit(id: String, n: int) -> String:
 	var kind: String = items[n].kind
 	if items[n].where == "gone": return "Gone."
 	if id == "burner":
+		if kind == "OreIce":
+			for k in 2:
+				var c := fuel_in(k); if c >= 0 and items[c].fuel <= 0.75: items[c].fuel = minf(1.0, items[c].fuel + 0.5); items[n].where = "gone"; _say("melt", {"machine": id}); return ""
+			return "It melts into a canister that has room for it."
 		if kind != "Canister": return "It burns hydride canisters."
 		for k in 2:
 			if fuel_in(k) < 0: items[n].where = "burner%d" % k; _say("fit", {"machine": id}); return ""
@@ -240,7 +294,7 @@ func uncuttable(n: int) -> String:
 	if kind == "Canister": return "Hydride, under pressure. Not with a torch."
 	if kind == "Husk": return "The ship could learn from that, whole."
 	if kind == "Steel": return ""
-	return "" if kind.begins_with("Junk") or kind.begins_with("Skip") or MillMap.INTO.has(kind) else "That still works."
+	return "" if kind.begins_with("Junk") or kind.begins_with("Ore") or kind.begins_with("Skip") or MillMap.INTO.has(kind) else "That still works."
 
 
 ## The cutter on something lying about. True once it has come apart: into other things, or into
@@ -444,7 +498,7 @@ func lever(id: String) -> String:
 	if on[id]:
 		if id == "burner" and tripped: tripped = false; _say("lever", {"machine": id, "on": true}); _solve(); return ""
 		on[id] = false; _say("lever", {"machine": id, "on": false}); _solve(); return ""
-	if id == "blast" and open >= 1.0: return "It is open. Leave it."
+	if (id == "blast" and open >= 1.0) or (id == "port" and port >= 1.0): return "It is open. Leave it."
 	if id == "burner" and fuel_in(0) < 0 and fuel_in(1) < 0: return "No canister in either cradle."
 	if lacks(id) != "": return "It needs a %s." % (MillMap.ITEMS[lacks(id)][0] as String).to_lower()
 	if id == "drive" and not faults().is_empty(): return faults()[0]
@@ -504,6 +558,9 @@ func step(dt: float) -> void:
 	if on.blast and live("blast") and open < 1.0:
 		open = minf(1.0, open + dt / 14.0 * pace("blast"))
 		if open >= 1.0: on.blast = false; flags.open = true; _say("opened")
+	if on.port and live("port") and port < 1.0:
+		port = minf(1.0, port + dt / 9.0 * pace("port"))
+		if port >= 1.0: on.port = false; flags.port = true; _say("port", {"machine": "port"}); _solve()
 	for id: String in ["balcony", "hall", "commons"]:
 		if working(id) and not flags.has(id): flags[id] = true; _say("first", {"machine": id})
 
@@ -572,6 +629,8 @@ func aim() -> Array[String]:
 	if not flags.has("commons"): return ["See who lived here", "It is dark in there too."]
 	if not flags.has("shoot"): return ["Look around", "Something here is not as it was left."]
 	if not flags.has("hauler"): return ["Something is alive under the wreck", "Nothing may lie on it."]
+	if not flags.has("rock"): return ["There is rock in the wall", "It came through the hull and stopped there. This ship was built to eat it."]
+	if not flags.has("ore"): return ["Break some ore loose", "Metal shows where the stone is cut. Something out there was made for the work."]
 	return ["The works are yours", "Mills 2 and 3 are for another day."]
 
 
@@ -583,7 +642,7 @@ static func _v(p: Vector3) -> Array: return [snappedf(p.x, 0.001), snappedf(p.y,
 func save() -> Dictionary:
 	var things := {}; for n: int in items: if items[n].where != "gone": var q: Quaternion = items[n].turn; things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": [q.x, q.y, q.z, q.w], "fuel": items[n].fuel}; if items[n].has("steel"): things[str(n)].steel = MillSteel.packed(items[n].steel)
 	var lines := {}; for c: int in cables: lines[str(c)] = {"kind": cables[c].kind, "length": cables[c].length, "phase": cables[c].phase, "ends": cables[c].ends.map(func(e: Dictionary) -> Array: return [e.machine, e.port, _v(e.at)])}
-	return {"v": VERSION, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys(), "tripped": tripped, "valves": valves, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": shape, "armed": armed, "raised": raised, "me": [_v(me.at), me.yaw, me.pitch], "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save()}
+	return {"v": VERSION, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys(), "tripped": tripped, "valves": valves, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": shape, "armed": armed, "raised": raised, "port": port, "worn": worn, "dug": dug, "rock": rock, "me": [_v(me.at), me.yaw, me.pitch], "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save()}
 
 
 static func _num(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)
@@ -638,6 +697,8 @@ func restore(d: Variant) -> bool:
 	if d.valves.size() != 3 or not d.valves.all(_num) or d.me.size() != 3 or not _place(d.me[0]) or not _num(d.me[1]) or not _num(d.me[2]) or d.hauler.size() != 2 or not _place(d.hauler[0]) or not _num(d.hauler[1]): return false
 	for part: String in ["spin", "open", "print_left", "time"]: if not _num(d.get(part)): return false
 	if not MillMap.SHAPES.has(d.get("shape")) or not d.get("armed") is bool or not _num(d.get("raised")): return false
+	if not _num(d.get("port")) or not d.get("rock") is String or not d.get("dug") is Array or d.dug.size() != 4 or not d.dug.all(_num) or not d.get("worn") is Array or d.worn.size() > WEARS: return false
+	for k: int in d.worn.size(): if d.worn[k] not in MillMap.WORN or d.worn.find(d.worn[k]) != k: return false
 	if not d.get("tripped") is bool or not (d.get("printing") is String and (d.printing == "" or MillMap.RECIPES.has(d.printing))): return false
 	if not MillPower.sound(d.get("power"), lines): return false
 	items = things; cables = lines; _next = most + 1; _next_cable = last + 1; _cell_rest = 0.0; power.restore(d.power)
@@ -645,6 +706,7 @@ func restore(d: Variant) -> bool:
 	for id: String in MillMap.MACHINES: on[id] = d.on[id]
 	fitted = {}; for id: Variant in d.fitted: if id is String and MillMap.MACHINES.has(id): fitted[id] = true
 	shape = d.shape; armed = d.armed; raised = clampf(d.raised, 0.0, WINDS); rest_saw()
+	port = clampf(d.port, 0.0, 1.0); worn.assign(d.worn); rock = d.rock; for k in 4: dug[k] = clampf(d.dug[k], 0.0, 999.0)
 	flags = {}; for f: Variant in d.flags: if f is String and (f as String).length() < 24: flags[f] = true
 	for w: String in MillMap.WRECKS: cuts[w] = d.cuts[w].map(func(x: float) -> float: return clampf(x, 0.0, 99.0))
 	valves = [0, 0, 0]; for k in 3: valves[k] = clampi(int(d.valves[k]), 0, 4)

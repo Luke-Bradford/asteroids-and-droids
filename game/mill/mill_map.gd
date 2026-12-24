@@ -22,6 +22,7 @@ const MACHINES := {
 	"post3": {"name": "Bus post 3", "piece": "Post", "at": Vector3(-11.6, 0, 88.0), "yaw": 90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"hoist": {"name": "Hoist", "piece": "Panel", "stand": true, "at": Vector3(-7.4, 0, 48.4), "yaw": -90.0, "draws": 6.0, "ports": PANEL_PORTS, "about": "Winds in a chain that hangs from the belt frame."},
 	"blast": {"name": "Blast door", "piece": "Panel", "stand": true, "at": Vector3(-10.4, 0, 94.0), "yaw": 180.0, "draws": 8.0, "ports": PANEL_PORTS, "about": "Opens the works to the rest of the ship."},
+	"port": {"name": "Port", "piece": "Panel", "stand": true, "at": Vector3(16.9, 0, 23.6), "yaw": -90.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Opens the hull on the rock side."},
 	"post4": {"name": "Bus post 4", "piece": "Post", "at": Vector3(4.2, 0, 105.6), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"commons": {"name": "Commons lights", "piece": "Panel", "stand": true, "at": Vector3(4.4, 0, 112.4), "yaw": 180.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Lights the crew's garden."},
 }
@@ -70,6 +71,11 @@ const ITEMS := {
 	"Wheel": ["Valve wheel", 2.0, true, {"metal": 1}, "For the coolant rack"],
 	"PartRelay": ["Phase relay", 1.5, true, {"chips": 1}, "For a mill drive"],
 	"Husk": ["Dead climber", 21.0, false, {"metal": 2, "copper": 1, "chips": 2}, "Another make of droid"],
+	"OreIron": ["Iron ore", 19.0, false, {"metal": 4}, "What the ship was built to eat"],
+	"OreCopper": ["Copper ore", 18.0, false, {"copper": 4}, "What the ship was built to eat"],
+	"OreIce": ["Dirty ice", 9.0, false, {"resin": 1}, "Half of it is hydride. The burner will take it"],
+	"PartDrill": ["Rock drill", 9.0, true, {"metal": 2, "copper": 1}, "Goes on a walker's arm. Bores where a cutter only chips"],
+	"PartSounder": ["Rock sounder", 3.0, true, {"chips": 2, "copper": 1}, "Hears what is inside the rock"],
 	"PartArm": ["Cutter arm", 6.0, true, {"metal": 1, "chips": 1}, "Yours, or as good as"],
 	# Its weight and what it is worth go by how much of it there is: see MillSteel.
 	"Steel": ["Steel", 0.0, false, {}, "Holds something up, or could"],
@@ -86,6 +92,8 @@ const INTO := {
 const LIFTS := 70.0
 ## What each body can lift, and whether it can drag what it cannot.
 const SHAPES := {"walker": {"name": "Walker", "lifts": LIFTS, "drags": true, "weighs": 140.0, "about": "Lifts, drags and braces. Keeps to the floor."}, "climber": {"name": "Climber", "lifts": 22.0, "drags": false, "weighs": 38.0, "about": "Goes up walls and along the undersides of things. Lifts little."}}
+## What a droid can wear beside its own arms, and only so many at once. Each is a thing it could not do before.
+const WORN: Array[String] = ["PartDrill", "PartSounder"]
 const MATERIALS: Array[String] = ["metal", "copper", "chips", "resin"]
 ## What the printer makes: cost, and seconds.
 const RECIPES := {
@@ -117,6 +125,8 @@ const LYING: Array = [
 	["Crate", Vector3(15.5, 0.02, 15), 8.0], ["Crate", Vector3(16.6, 0.02, 16.7), 80.0], ["Crate", Vector3(15.4, 1.02, 15.1), 20.0], ["Crate", Vector3(-16.5, 0.02, 49), 4.0], ["Crate", Vector3(-16.3, 0.02, 50.6), -8.0], ["Crate", Vector3(14.6, 0.02, 58), 30.0], ["Bin", Vector3(-16.8, 0.02, 45.2), 8.0], ["Lockers", Vector3(12.8, 8.02, 1.3), 0.0],
 	["Couch", Vector3(-8.6, 0.02, 124), 0.0], ["Couch", Vector3(-8.6, 0.02, 142), 4.0], ["Couch", Vector3(6.6, 0.02, 126), 172.0], ["Couch", Vector3(6.4, 0.02, 144), 200.0], ["Couch", Vector3(-5.0, 0.02, 125.2), 176.0],
 	["Table", Vector3(-6.8, 0.02, 124.4), 20.0], ["Table", Vector3(-6.9, 0.02, 142.2), 90.0], ["Table", Vector3(4.9, 0.02, 125.4), 0.0],
+	# On the rock side: beside the crew's last work, and with the one that never came back from the chamber.
+	["PartSounder", Vector3(31.6, 1.4, 28.2), 40.0], ["PartDrill", Vector3(52.4, 0.6, 38.4), 200.0], ["JunkCase", Vector3(29.6, 0.6, 26.2), 10.0], ["Canister", Vector3(33.0, 0.8, 31.6), 0.0], ["CableCoil", Vector3(28.6, 0.4, 22.4), 0.0], ["JunkMotor", Vector3(47.6, 0.6, 36.4), 60.0],
 	["CableCoil", Vector3(2.6, 0.15, 103.6), 0.0], ["JunkCase", Vector3(-3.8, 0.4, 101.0), 0.0],
 ]
 ## Two ore cars that left the rails: place, yaw, roll, and what they are in the way of.

@@ -7,6 +7,9 @@ var _pool: Array[AudioStreamPlayer3D] = []
 var _loops := {}
 var _own := {}
 var _reverb := AudioEffectReverb.new()
+## Out where there is no air, only what comes up through the feet is heard.
+var _thin := AudioEffectLowPassFilter.new()
+var _out := 0.0
 var _motes := GPUParticles3D.new()
 var _groan := 9.0
 ## loop: sound, place, loudness, how far it carries
@@ -19,12 +22,12 @@ var _places := {
 
 
 func setup() -> void:
-	if AudioServer.get_bus_index("Hall") < 0: AudioServer.add_bus(); var i := AudioServer.bus_count - 1; AudioServer.set_bus_name(i, "Hall"); AudioServer.set_bus_send(i, "Master"); AudioServer.add_bus_effect(i, _reverb)
-	else: _reverb = AudioServer.get_bus_effect(AudioServer.get_bus_index("Hall"), 0)
+	if AudioServer.get_bus_index("Hall") < 0: AudioServer.add_bus(); var i := AudioServer.bus_count - 1; AudioServer.set_bus_name(i, "Hall"); AudioServer.set_bus_send(i, "Master"); AudioServer.add_bus_effect(i, _reverb); AudioServer.add_bus_effect(i, _thin)
+	else: _reverb = AudioServer.get_bus_effect(AudioServer.get_bus_index("Hall"), 0); _thin = AudioServer.get_bus_effect(AudioServer.get_bus_index("Hall"), 1)
 	_reverb.room_size = 0.96; _reverb.damping = 0.35; _reverb.wet = 0.30; _reverb.dry = 0.9; _reverb.predelay_msec = 60.0
 	for k in 16: var p := AudioStreamPlayer3D.new(); p.bus = "Hall"; p.attenuation_filter_cutoff_hz = 6000; add_child(p); _pool.append(p)
 	for id: String in _places: var s: Array = _places[id]; var p := AudioStreamPlayer3D.new(); p.bus = "Hall"; p.stream = _loop(s[0]); p.position = s[1]; p.unit_size = s[3] * 0.45; p.max_distance = s[3] * 6.0; p.volume_db = -80; add_child(p); p.play(randf()); _loops[id] = p
-	for name: String in ["void", "hum", "motion", "cutting", "scrape"]: var p := AudioStreamPlayer.new(); p.stream = _loop(name); p.volume_db = -80; add_child(p); p.play(); _own[name] = p
+	for name: String in ["void", "hum", "motion", "cutting", "scrape", "grind"]: var p := AudioStreamPlayer.new(); p.stream = _loop(name); p.volume_db = -80; add_child(p); p.play(); _own[name] = p
 	_dust()
 
 
@@ -39,6 +42,9 @@ func at(name: String, where: Vector3, volume := 1.0, pitch := 1.0, far := 10.0) 
 
 func own(name: String, amount: float, pitch: float, dt: float) -> void:
 	var p: AudioStreamPlayer = _own[name]; p.volume_db = linear_to_db(maxf(0.0001, lerpf(db_to_linear(p.volume_db), amount, minf(1.0, dt * 9.0)))); p.pitch_scale = lerpf(p.pitch_scale, pitch, minf(1.0, dt * 7.0))
+
+
+func outside(how: float, dt: float) -> void: _out = move_toward(_out, how, dt * 1.6); _thin.cutoff_hz = lerpf(18000.0, 420.0, sqrt(_out)); _reverb.wet = minf(_reverb.wet, lerpf(0.30, 0.02, _out)); _motes.emitting = _out < 0.5
 
 
 func _dust() -> void:

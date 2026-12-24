@@ -274,7 +274,9 @@ func _describe() -> void:
 		elif s.kind == "tank": hud.focus_lines.append(["%d L left" % int(t.fuel), amber]); hud.actions.append("Hold E  drain into your can (%d of %d L)" % [int(sim.can), int(WorksSim.CAN)])
 		elif s.kind == "bench": hud.focus_lines.append(["Running" if sim.working(id) else "No power", good if sim.working(id) else bad]); hud.actions.append("E  work at it")
 		elif s.kind == "crusher": hud.actions.append("E  take the controls")
-		elif s.kind == "door": hud.focus_lines.append(["Open" if t.open else ("Has power" if sim.net_of(id).supply > 0.0 else "No power"), good if t.open or sim.net_of(id).supply > 0.0 else bad]); if not t.open: hud.actions.append("E  open")
+		elif s.kind == "door":
+			hud.focus_lines.append(["Open" if t.open else ("Has power" if sim.net_of(id).supply > 0.0 else "No power"), good if t.open or sim.net_of(id).supply > 0.0 else bad])
+			if not t.open: hud.actions.append("E  open")
 		else:
 			hud.focus_lines.append(["Has power" if sim.net_of(id).supply > 0.0 and sim.live(id) else ("Line overloaded" if sim.net_of(id).supply > 0.0 else "No power"), good if sim.live(id) else bad]); if s.has("kw"): hud.focus_lines.append(["Draws %d kW" % int(s.kw), amber])
 			if id == "pump" and not sim.things.leak.done: hud.focus_lines.append(["The coolant main is split, high on the far wall", bad])

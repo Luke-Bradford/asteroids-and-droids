@@ -6,7 +6,7 @@ extends RefCounted
 ## id: [what it does, in a word or two, and what it starts as]
 const ACTIONS := {
 	"forward": ["Forward", [KEY_W]], "back": ["Back", [KEY_S]], "left": ["Left", [KEY_A]], "right": ["Right", [KEY_D]], "hurry": ["Hurry", [KEY_SHIFT]], "hop": ["Hop, throw", [KEY_SPACE]],
-	"hands": ["Take, drop", [-MOUSE_BUTTON_LEFT]], "cut": ["Cut", [-MOUSE_BUTTON_RIGHT, KEY_Q]], "use": ["Use", [KEY_E]], "stow": ["Stow", [KEY_F]], "lamp": ["Lamp", [KEY_L]], "aim": ["What next", [KEY_TAB]],
+	"hands": ["Take, drop", [-MOUSE_BUTTON_LEFT]], "cut": ["Cut", [-MOUSE_BUTTON_RIGHT, KEY_Q]], "use": ["Use", [KEY_E]], "stow": ["Stow", [KEY_F]], "lamp": ["Lamp", [KEY_L]], "listen": ["Listen", [KEY_R]], "aim": ["What next", [KEY_TAB]],
 }
 const MOUSE := {MOUSE_BUTTON_LEFT: "LMB", MOUSE_BUTTON_RIGHT: "RMB", MOUSE_BUTTON_MIDDLE: "MMB", MOUSE_BUTTON_XBUTTON1: "M4", MOUSE_BUTTON_XBUTTON2: "M5"}
 ## These keep their meaning whatever else is changed.

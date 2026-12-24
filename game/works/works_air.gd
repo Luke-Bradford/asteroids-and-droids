@@ -92,7 +92,9 @@ func follow(sim: WorksSim, ear: Vector3, dt: float) -> void:
 		else: at("clank%d" % randi_range(1, 3), away, 0.55, randf_range(0.6, 0.9), 26.0)
 	for k in SPARKS.size():
 		_spark_wait[k] -= dt; _flash[k].visible = _spark_wait[k] > 100.0
-		if _spark_wait[k] > 100.0: _flash[k].light_energy = randf_range(0.5, 7.0); if _spark_wait[k] < 100.05: _spark_wait[k] = randf_range(2.5, 11.0)
+		if _spark_wait[k] > 100.0:
+			_flash[k].light_energy = randf_range(0.5, 7.0)
+			if _spark_wait[k] < 100.05: _spark_wait[k] = randf_range(2.5, 11.0)
 		elif _spark_wait[k] <= 0.0: _spark_wait[k] = 100.0 + randf_range(0.15, 0.4); _sparks[k].restart(); at("spark", SPARKS[k], 0.8, 1.0, 9.0)
 	for k in DRIPS.size():
 		_drip_at[k] += dt; var fall := DRIPS[k].y - 4.9 * _drip_at[k] * _drip_at[k]; _drops[k].visible = _drip_at[k] > 0.0 and fall > 0.02; _drops[k].position.y = maxf(fall, 0.02)

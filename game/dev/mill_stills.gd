@@ -7,7 +7,8 @@ func wait(n: int) -> void: for k in n: await process_frame
 func shot(name: String, at: Vector3, to: Vector3, settle := 30) -> void:
 	var only := OS.get_environment("ONLY")
 	if only != "" and not Array(only.split(",")).any(func(o: String) -> bool: return name.contains(o)): return
-	g.body.position = at; g.body.velocity = Vector3.ZERO; g._was_at = at; var d := to - at - Vector3(0, MillGame.EYE, 0); g.yaw = atan2(-d.x, -d.z); g.pitch = atan2(d.y, Vector2(d.x, d.z).length()); await wait(settle)
+	if at != Vector3.INF: g.body.position = at; g.body.velocity = Vector3.ZERO; g._was_at = at; var d := to - at - Vector3(0, MillGame.EYE, 0); g.yaw = atan2(-d.x, -d.z); g.pitch = atan2(d.y, Vector2(d.x, d.z).length());
+	await wait(settle)
 	var a := Time.get_ticks_usec(); await wait(20); print(name, " fps ", snappedf(20e6 / (Time.get_ticks_usec() - a), 0.1)); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/mill-%s.png" % [OS.get_environment("SHOTS"), name])
 
 func run(seconds: float) -> void: for k in int(seconds * 10): g.sim.step(0.1)
