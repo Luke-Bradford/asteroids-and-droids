@@ -213,8 +213,8 @@ func _touch(lo: Vector3i, hi: Vector3i) -> void:
 
 ## Groups of points no longer joined to the main body, each a list of grid indices. Takes
 ## the depths as an argument so that a thread can work on them while cutting goes on.
-static func loose(from: PackedFloat32Array) -> Array[PackedInt32Array]:
-	var seen := PackedByteArray(); seen.resize(from.size()); var groups: Array[PackedInt32Array] = []; var steps := PackedInt32Array([1, -1, N, -N, N * N, -N * N]); var most := 0
+static func loose(from: PackedFloat32Array, wide := Vector3i(N, N, N)) -> Array[PackedInt32Array]:
+	var seen := PackedByteArray(); seen.resize(from.size()); var groups: Array[PackedInt32Array] = []; var steps := PackedInt32Array([1, -1, wide.x, -wide.x, wide.x * wide.y, -wide.x * wide.y]); var most := 0
 	for start in from.size():
 		if from[start] <= 0.0 or seen[start] == 1: continue
 		var group := PackedInt32Array([start]); seen[start] = 1; var at := 0
@@ -259,6 +259,13 @@ func release(group: PackedInt32Array) -> Dictionary:
 		var g := Vector3i(i % wide.x, i / wide.x % wide.y, i / (wide.x * wide.y)); lo = lo.min(g); hi = hi.max(g); mid += Vector3(g); n += 1; got[ore[i]] += each; _set_depth(i, -cell * 0.5)
 	if n == 0: return {}
 	_touch(lo, hi); return {"at": (mid / n - _half) * cell, "size": pow(n * each, 1.0 / 3.0), "got": got}
+
+
+## The same for a grid of any shape: nothing at its edge, and one body only.
+func lone() -> void:
+	var w := wide; var nxy := w.x * w.y
+	for z in w.z: for y in w.y: for x: int in ([0, w.x - 1] if y > 0 and y < w.y - 1 and z > 0 and z < w.z - 1 else range(w.x)): var i := x + w.x * y + nxy * z; depth[i] = minf(depth[i], -cell * 0.5)
+	for group in loose(depth, wide): for i in group: depth[i] = -cell * 0.5
 
 
 ## Nothing is left hanging in space beside a new rock, nor touching the edge of its grid.

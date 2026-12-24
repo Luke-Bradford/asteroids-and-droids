@@ -5,8 +5,9 @@ for machines. Bring it back a section at a time: lay power by hand, light one ha
 another, cut up or grind down whatever is in the way, print the parts that are missing, and
 wake other droids to do what yours cannot.
 
-She was a mining ship and she still can be. Her lance cuts the asteroid she is clamped to, she
-draws the ore in by a mouth in her side, blows the waste back out, and feeds what is left to the mill.
+She was a mining ship and she still can be. She drifts among asteroids. Her lance cuts
+one from a hundred metres off, she draws the ore home along the beam, a throat of magnets parts it
+from the waste, and what is left feeds the mill. Then she moves on to the next.
 
 The current build opens in Mill Hall 4, a hundred metres of ore works with one lamp left
 burning, and ends in the crew's garden behind its far door.
@@ -34,15 +35,16 @@ godot --path game                       # run it
   dresses the rooms; their models are Python scripts in `game/tools/blender`, with the
   ship's shared details in `parts.py`.
 - `game/sim/field.gd` is a field of drifting asteroids with no graphics, and `game/space` draws it;
-  the mill hall does not use them yet. `voxel_rock.gd` is one rock that can be dug. `game/play` is the menu, settings and keys.
+  the mill hall does not use them. `voxel_rock.gd` is one rock that can be cut, `game/mill/mill_ground.gd`
+  what each asteroid is made of, and `mill_belt.gd` where they lie. `game/play` is the menu, settings and keys.
 - `godot --headless --path game -s tests/space.gd` tests the field and the cutting (`PART=1` to `3`, side by side).
 - `godot --headless --path game -s tests/mill.gd` tests the rules of the mill hall, and
   `tests/rope.gd` the cables and `tests/steel.gd` what holds what. `AAD_SANDBOX=1 PART=climb godot --path game -s
   tests/rescue_play.gd` plays freeing H-4, each way (`climb`, `cut`, `hoist`, `cold`, `fix`, `dread`, `shape`, `haul`). `AAD_SANDBOX=1 PART=1 godot --path game -s tests/mill_play.gd` plays the rest of the hall with real
   keys and clicks, in five parts that can run side by side.
-- `godot --headless --path game -s tests/rock.gd` tests the asteroid the ship is clamped to, and
-  `AAD_SANDBOX=1 PART=port godot --path game -s tests/rock_play.gd` plays the ways out to it (`port`, `over`),
-  the ship feeding itself (`eat`, `jam`), and `feed` and `lost`. `tests/intake.gd` tests the rules of the feeding.
+- `godot --headless --path game -s tests/rock.gd` tests the asteroids and how the ship moves among them, and
+  `AAD_SANDBOX=1 PART=port godot --path game -s tests/rock_play.gd` plays the ways out of the ship (`port`, `over`),
+  the ship feeding itself (`eat`, `jam`), going to another asteroid (`away`), and `feed` and `lost`. `tests/intake.gd` tests the rules of the feeding.
 - `godot --headless --path game -s dev/check.gd` compiles every script, and refuses a one-line `if` that would
   steal the `else` below it.
 - `godot --headless --path game --export-release Windows` builds the program.

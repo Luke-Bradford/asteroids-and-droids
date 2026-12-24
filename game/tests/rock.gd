@@ -1,5 +1,5 @@
 extends SceneTree
-## The rock the ship is clamped to: its shape, what is in it, and what digging does.
+## The rocks the ship lies among: their shapes, what is in them, what digging does, and getting from one to the next.
 ## godot --headless --path game -s tests/rock.gd
 var _bad := 0
 var _good := 0
@@ -11,114 +11,83 @@ func ok(is_so: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	var t := Time.get_ticks_msec(); var r := MillGround.make(); print("  made in %d ms, %d points" % [Time.get_ticks_msec() - t, r.count()]); ok(Time.get_ticks_msec() - t < 6000, "made while the game loads")
-	_lie(r); _shut(r); _inside(r); _ore(r); _dig(r); _hang(); _keeps(r)
+	var t := Time.get_ticks_msec(); var r := MillGround.make(0); print("  made in %d ms, %d points" % [Time.get_ticks_msec() - t, r.count()]); ok(Time.get_ticks_msec() - t < 6000, "made while the game loads")
+	_shapes(); _faces(r); _dig(r); _hang(); _keeps(r); _belt(); _lays(); _ways(); _belt_saves()
 	print("ROCK %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
-## Rock that ran past the ship's edge of the grid would have no face there, and be seen into like a shell.
-func _shut(r: VoxelRock) -> void:
-	var bare := 0
-	for z in r.wide.z: for y in range(ceili(-MillGround.LOW.y / r.cell), r.wide.y): if r.depth[r.wide.x * (y + r.wide.y * z)] > 0.0: bare += 1
-	ok(bare == 0, "the rock is closed on the ship's side: %d open points" % bare)
-
-
-func solid(r: VoxelRock, p: Vector3) -> bool: return r.depth_at(p - MillGround.MIDDLE) > 0.0
-## The height of the ground under a place.
-func ground(r: VoxelRock, x: float, z: float, from := 2.6) -> float:
-	var y := from
-	while y > MillGround.LOW.y and not solid(r, Vector3(x, y, z)): y -= 0.1
-	return y
-
-
-## Room for a droid standing: as high and as wide as its body.
-func room(r: VoxelRock, p: Vector3, wide := 0.3, high := 1.4) -> bool:
-	for o: Vector3 in [Vector3.ZERO, Vector3(wide, 0, 0), Vector3(-wide, 0, 0), Vector3(0, 0, wide), Vector3(0, 0, -wide)]:
-		for k in 5: if solid(r, p + o + Vector3(0, high * (k + 0.5) / 5.0, 0)): return false
-	return true
-
-
-func _lie(r: VoxelRock) -> void:
-	# The ship cuts it and takes what it wants. The rock itself stays outside.
-	var stray := 0
-	for z in range(1, 72): for y in range(0, 16): for x: float in [6.0, 12.0, 16.0, 18.0, 20.0, 21.5]: if solid(r, Vector3(x, y + 0.3, z)): stray += 1
-	ok(stray == 0, "none of it is aboard: %d" % stray)
-	var out := ground(r, 25.0, MillGround.PORT); ok(out > -0.9 and out < 0.1, "a step down from the port: %.1f" % out)
-	var worst := 0.0; for k in 20: var x := 25.0 + k * 0.5; var z := lerpf(MillGround.PORT, MillGround.DRIFT[0].z, smoothstep(26.0, 35.0, x)); var on := lerpf(MillGround.PORT, MillGround.DRIFT[0].z, smoothstep(26.0, 35.0, x + 0.5)); worst = maxf(worst, absf(ground(r, x, z) - ground(r, x + 0.5, on))); ok(worst < 0.55, "and a way that can be walked from there to the drift: %.2f" % worst)
-	# Between the mouth and the face there is nothing in the way of what is pulled in.
-	var clear := 0; for k in 24: var p := MillIntake.GAPE.lerp(MillIntake.MARK, 0.04 + k * 0.036); clear += int(room(r, p - Vector3(0, 0.7, 0), 0.8, 1.4))
-	ok(clear == 24, "the way in is open: %d of 24" % clear); _faces(r)
-	ok(solid(r, Vector3(46, 6, 20)), "a wall beyond"); ok(ground(r, 29.0, 3.0, 25.0) > 6.0 and ground(r, 29.0, 71.0, 25.0) > 6.0, "shut at both ends: %.1f %.1f" % [ground(r, 29.0, 3.0, 25.0), ground(r, 29.0, 71.0, 25.0)])
+## Each is a rock on its own, about the size it says, and of what it says.
+func _shapes() -> void:
+	for k in MillBelt.ROCKS.size():
+		var about: Dictionary = MillBelt.ROCKS[k]; var t := Time.get_ticks_msec(); var r := MillGround.make(k, 2.0); var took := Time.get_ticks_msec() - t; var least := INF; var most := 0.0; ok(r.depth_at(Vector3.ZERO) > about.size * 0.3, "rock %d is solid in the middle" % k)
+		for j in 200: var d := Vector3(cos(j * 2.4) * sqrt(1.0 - pow(j / 100.0 - 1.0, 2.0)), j / 100.0 - 1.0, sin(j * 2.4) * sqrt(1.0 - pow(j / 100.0 - 1.0, 2.0))); var far := r.raycast(d * 200.0, -d); if far > 0.0: least = minf(least, 200.0 - far); most = maxf(most, 200.0 - far)
+		ok(most < about.size * 1.25 and most > about.size * 0.85 and least > about.size * 0.22 and least < about.size * 0.75, "and no ball: %.0f to %.0f" % [least, most]); ok(VoxelRock.loose(r.depth, r.wide).is_empty(), "all in one piece")
+		var v := r.volumes(); var all := v[0] + v[1] + v[2] + v[3]; print("  rock %d in %d ms: iron %.1f%% copper %.1f%% ice %.1f%%" % [k, took, v[1] / all * 100, v[2] / all * 100, v[3] / all * 100])
+		ok((v[2] > v[1]) == (about.copper > 0.5) or absf(about.copper - 0.5) < 0.06, "copper or iron, as it says"); ok(v[1] + v[2] + v[3] < all * 0.5 and v[1] + v[2] > all * 0.03, "most of it only rock"); ok((v[3] / all > 0.015) == (about.ice > 0.12), "ice where there should be")
 
 
 ## What the lance can be laid on: iron where it was left, copper and ice for whoever turns it.
 func _faces(r: VoxelRock) -> void:
-	var it := MillIntake.new(); var from := MillIntake.SEAT - MillGround.MIDDLE; var best := {1: 0.0, 2: 0.0, 3: 0.0}; var where := {}; var t := r.raycast(from, it.way(), 70.0); ok(t > 8.0 and t < 24.0, "it is laid on rock, %.0f m off" % t)
-	var at := func(a: Vector2) -> Dictionary:
-		it.laid = a; var d := it.way(); var far := r.raycast(from, d, 70.0); var n := {1: 0, 2: 0, 3: 0}; if far < 0.0: return n
-		for k in 60: var p := from + d * (far + 0.3) + Vector3(sin(k * 2.4), cos(k * 1.7), sin(k * 0.9)) * (0.3 + 0.02 * k); if r.depth_at(p) > 0.0 and r.ore_at(p) > 0: n[r.ore_at(p)] += 1
-		return n
-	var first: Dictionary = at.call(MillIntake.aim_of(MillIntake.MARK)); ok(first[1] >= 6, "on iron: %d of 60" % first[1])
-	for y in 24:
-		for x in 40:
-			var a := Vector2(lerpf(-MillIntake.SIDE, MillIntake.SIDE, x / 39.0), lerpf(MillIntake.DOWN, MillIntake.UP, y / 23.0)); var n: Dictionary = at.call(a); for k: int in best: if n[k] > best[k]: best[k] = n[k]; where[k] = a
-	print("  best to be had, of 60: ", best, " at ", where); ok(best[1] >= 10 and best[2] >= 10, "iron and copper within its reach"); ok(best[3] >= 8, "and ice")
-
-
-func _inside(r: VoxelRock) -> void:
-	# The drift the crew cut can be walked, end to end.
-	var way: Array = MillGround.DRIFT; var worst := 0
-	for k in way.size() - 1:
-		for s in 12: var p: Vector3 = (way[k] as Vector3).lerp(way[k + 1], s / 12.0); p.y = ground(r, p.x, p.z, p.y) + 0.15; if not room(r, p): worst += 1; print("    shut at ", p)
-	ok(worst == 0, "the drift is open: %d shut" % worst); ok(room(r, MillGround.CHAMBER + Vector3(0, -1.0, 0), 1.2, 2.0), "and comes to a chamber")
-	var narrow := 0; var open := 0; way = MillGround.BURROW
-	for k in way.size() - 1:
-		for s in 10:
-			var p: Vector3 = (way[k] as Vector3).lerp(way[k + 1], (s + 0.5) / 10.0)
-			if solid(r, p): narrow += 1
-			elif not room(r, p - Vector3(0, 0.67, 0)): open += 1
-	ok(narrow == 0, "something's burrow runs on from there: %d shut" % narrow); ok(open >= 10, "and a walker does not fit it: %d" % open)
-	ok(not solid(r, MillGround.GEODE), "there is a hollow nobody has opened"); var shut := true
-	for k in 200: var d := Vector3(cos(k * 2.4) * sqrt(1.0 - pow(k / 100.0 - 1.0, 2.0)), k / 100.0 - 1.0, sin(k * 2.4) * sqrt(1.0 - pow(k / 100.0 - 1.0, 2.0))); shut = shut and range(14).any(func(s: int) -> bool: return solid(r, MillGround.GEODE + d * s * 0.4))
-	ok(shut, "shut all round")
-
-
-func _ore(r: VoxelRock) -> void:
-	var v := r.volumes(); print("  m3: ", v); for k in range(1, 4): ok(v[k] > 200.0, "enough %s: %.0f" % [MillGround.ORES[k], v[k]])
-	ok(v[1] + v[2] + v[3] < v[0] * 0.25, "most of it is only rock")
-	# Some of it shows where anyone would walk.
-	var seen := {}
-	for z in range(14, 60):
-		for k in range(1, 9):
-			var y := k * 0.4; var x := 24.0
-			while x < 50.0 and not solid(r, Vector3(x, y, z)): x += 0.25
-			if x < 50.0: seen[r.ore_at(Vector3(x + 0.3, y, z) - MillGround.MIDDLE)] = true
-	ok(seen.has(1) and seen.has(2), "iron and copper show in the face: %s" % seen)
-	var ice := 0; for k in 60: var d := Vector3(sin(k * 1.7), cos(k * 2.3), sin(k * 0.9 + 1.0)).normalized(); ice += _lined(r, d)
-	ok(ice > 40, "the hollow is lined with ice: %d of 60" % ice)
-
-
-func _lined(r: VoxelRock, d: Vector3) -> int:
-	for s in 14: if solid(r, MillGround.GEODE + d * s * 0.4): return int(r.ore_at(MillGround.GEODE + d * (s * 0.4 + 0.2) - MillGround.MIDDLE) == 3)
-	return 0
+	var it := MillIntake.new(); var from := MillIntake.SEAT - MillBelt.new().middle(0); var t := r.raycast(from, it.way(), 300.0); ok(t > 80.0 and t < 125.0, "it is laid on rock, %.0f m off" % t); var seen := {0: 0, 1: 0, 2: 0, 3: 0}; var best := Vector2.ZERO; var near := INF
+	for y in 60:
+		for x in 60:
+			it.laid = Vector2(lerpf(-0.26, 0.26, x / 59.0), lerpf(-0.22, 0.24, y / 59.0)); var d := it.way(); var far := r.raycast(from, d, 300.0); if far < 0.0: continue
+			var kind := r.ore_at(from + d * (far + 0.5)); seen[kind] += 1; if kind == 1 and it.laid.length() < near and [Vector2(0.008, 0), Vector2(-0.008, 0), Vector2(0, 0.008), Vector2(0, -0.008)].all(func(o: Vector2) -> bool: var e := it.way(o); var f := r.raycast(from, e, 300.0); return f > 0.0 and r.ore_at(from + e * (f + 0.5)) == 1): near = it.laid.length(); best = it.laid
+	it.laid = best; print("  of what faces the ship: ", seen, "; iron nearest the middle at ", MillIntake.SEAT + it.way() * r.raycast(from, it.way(), 300.0))
+	ok(seen[1] > 40 and seen[2] > 25 and seen[3] > 25 and seen[0] > 600, "iron, copper and ice all show"); var on := 0; it.laid = MillIntake.aim_of(MillIntake.MARK); for k in 12: var d := it.way(Vector2(sin(k * 2.4), cos(k * 1.7)) * 0.008); var far := r.raycast(from, d, 300.0); on += int(far > 0.0 and r.ore_at(from + d * (far + 0.5)) == 1)
+	ok(on >= 7, "it was left on iron: %d of 12" % on)
 
 
 func _dig(r: VoxelRock) -> void:
-	var at := Vector3(44.0, 1.0, 20.0) - MillGround.MIDDLE; ok(r.depth_at(at) > 0.6, "inside the wall"); r.dirty.clear(); var got := r.carve(at, 0.6); var all := got[0] + got[1] + got[2] + got[3]
-	ok(absf(all - 4.0 / 3.0 * PI * 0.216) < 0.25, "a bite takes what a bite should: %.2f" % all); ok(r.depth_at(at) < 0.0, "and is gone"); ok(r.dirty.size() >= 1 and r.dirty.size() <= 8, "few pieces to draw again: %d" % r.dirty.size())
+	var at := Vector3(0, 0, 0); r.dirty.clear(); var got := r.carve(at, MillIntake.WIDE); var all := got[0] + got[1] + got[2] + got[3]
+	ok(absf(all - 4.0 / 3.0 * PI * pow(MillIntake.WIDE, 3.0)) < 3.0, "a bite takes what a bite should: %.1f" % all); ok(r.depth_at(at) < 0.0, "and is gone"); ok(r.dirty.size() >= 1 and r.dirty.size() <= 8, "few pieces to draw again: %d" % r.dirty.size())
 	var t := Time.get_ticks_usec(); var tris := 0; for b: Vector3i in r.dirty: var a := r.mesh_block(b.x, b.y, b.z); if not a.is_empty(): tris += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	print("  %d pieces drawn in %.1f ms, %d triangles" % [r.dirty.size(), (Time.get_ticks_usec() - t) / 1000.0, tris]); ok(tris > 20, "with a hole in them")
 
 
-## Rock cut all round falls.
+## Rock cut all round comes loose.
 func _hang() -> void:
 	var r := VoxelRock.blank(Vector3i(33, 33, 49), 0.5); r.depth.resize(r.count()); r.ore.resize(r.count()); var i := 0
 	for z in 49: for y in 33: for x in 33: r.depth[i] = maxf(4.0 - y * 0.5, 1.2 - (Vector3(x, y, z) * 0.5 - Vector3(8, 8, 12)).length()); i += 1
-	var at := (Vector3(8, 8, 12) - Vector3(8, 8, 12)); var t := Time.get_ticks_usec(); var g := r.loose_near(at, 5.0); print("  looked for loose rock in %.1f ms" % ((Time.get_ticks_usec() - t) / 1000.0)); ok(g.size() == 1, "one lump hangs in the air: %d" % g.size())
-	if g.size() == 1: var fell := r.release(g[0]); ok(fell.got[0] > 4.0 and fell.got[0] < 9.0, "and falls whole: %.1f" % fell.got[0]); ok((fell.at as Vector3).length() < 0.3, "from where it was"); ok(r.loose_near(at, 5.0).is_empty(), "leaving none")
-	ok(r.blocks() == Vector3i(2, 2, 3), "in pieces to suit: %s" % r.blocks())
+	var at := Vector3.ZERO; var g := r.loose_near(at, 5.0); ok(g.size() == 1, "one lump hangs by itself: %d" % g.size())
+	if g.size() == 1: var fell := r.release(g[0]); ok(fell.got[0] > 4.0 and fell.got[0] < 9.0, "and comes away whole: %.1f" % fell.got[0]); ok((fell.at as Vector3).length() < 0.3, "from where it was"); ok(r.loose_near(at, 5.0).is_empty(), "leaving none")
 
 
 func _keeps(r: VoxelRock) -> void:
-	var text := r.cuts(); print("  one bite kept in %d letters" % text.length()); var again := MillGround.make(); var at := Vector3(44.0, 1.0, 20.0) - MillGround.MIDDLE; ok(again.depth_at(at) > 0.6, "the same rock every time"); ok(again.restore(text) and again.depth_at(at) < 0.0, "and the same hole in it")
+	var text := r.cuts(); print("  one bite kept in %d letters" % text.length()); var again := MillGround.make(0); ok(again.depth_at(Vector3.ZERO) > 0.6, "the same rock every time"); ok(again.restore(text) and again.depth_at(Vector3.ZERO) < 0.0, "and the same hole in it")
 	ok(not again.restore("nonsense"), "not cuts"); ok(not again.restore(Marshalls.raw_to_base64(PackedByteArray([1, 2, 3]).compress(FileAccess.COMPRESSION_ZSTD))), "nor cuts of some other rock")
+
+
+func _belt() -> void:
+	var b := MillBelt.new(); ok(not b.going() and b.here == 0, "it lies at the first")
+	for k in MillBelt.ROCKS.size(): b.ship = MillBelt.berth(k); var m := b.middle(k); ok(absf(m.x - float(MillBelt.ROCKS[k].size) - MillGround.HULL - MillBelt.GAP) < 0.01 and absf(m.z - MillGround.MOUTH) < 0.01, "rock %d stands off the throat" % k)
+	b = MillBelt.new(); ok(b.go(0) != "" and b.go(-1) != "" and b.go(99) != "", "nowhere to go"); ok(b.go(1) == "" and b.going(), "off to another"); ok(b.go(2) != "", "one at a time"); var t := 0.0; var fast := 0.0; var was := b.ship; var came := 0
+	while b.going() and t < 400.0: came += int(b.step(0.1)); fast = maxf(fast, was.distance_to(b.ship) / 0.1); was = b.ship; t += 0.1
+	ok(b.here == 1 and came == 1 and t > 20.0 and t < 90.0, "there in %.0f s" % t); ok(fast <= MillBelt.PACE * 1.01, "gently: %.1f m a second" % fast); ok(b.ship == MillBelt.berth(1), "and lies still")
+	var sees := b.along(MillIntake.SEAT, Vector3.RIGHT); ok(sees.get("rock", -1) == 1 and absf(sees.far - MillBelt.GAP) < 12.0, "straight out is the one it is at"); var next := b.along(MillIntake.SEAT, (b.middle(2) - MillIntake.SEAT).normalized()); ok(next.get("rock", -1) == 2 and next.far > 150.0, "and beyond it the next: %s" % next); ok(b.along(MillIntake.SEAT, Vector3.LEFT).is_empty(), "nothing the other way")
+
+
+## The ship turns its lance on what it has come to.
+func _lays() -> void:
+	var s := MillSim.new_game(); s.belt.go(1); s.intake.laid = MillIntake.aim_of(s.belt.middle(1)); var k := 0; while s.belt.going() and k < 4000: s.step(0.1); k += 1
+	ok(s.belt.here == 1 and s.flags.has("moved") and s.events.any(func(e: Dictionary) -> bool: return e.what == "berthed"), "it says it is there"); ok(s.intake.laid.is_equal_approx(MillIntake.aim_of(s.belt.middle(1))), "and the lance is laid on it: %s" % s.intake.laid)
+
+
+## Wherever it goes from wherever it is, no rock comes near the ship; and from each some other can be pointed at.
+func _ways() -> void:
+	var near := INF; var reach := {}; var b := MillBelt.new()
+	for a in MillBelt.ROCKS.size():
+		b.ship = MillBelt.berth(a); reach[a] = []
+		for k in MillBelt.ROCKS.size(): var w := MillIntake.aim_of(b.middle(k)); if k != a and absf(w.x) < MillIntake.SIDE and w.y > MillIntake.DOWN and w.y < MillIntake.UP and b.along(MillIntake.SEAT, (b.middle(k) - MillIntake.SEAT).normalized()).rock == k: reach[a].append(k)
+		for c in MillBelt.ROCKS.size():
+			for s in 41: b.ship = MillBelt.berth(a).lerp(MillBelt.berth(c), s / 40.0); for k in MillBelt.ROCKS.size(): near = minf(near, b.middle(k).x - float(MillBelt.ROCKS[k].size) * 1.25 - MillGround.HULL)
+	ok(near > 20.0, "nothing passes nearer than %.0f m" % near); print("  to be pointed at from each: ", reach); var got := {0: true}; var todo: Array = [0]
+	while not todo.is_empty(): for k: int in reach[todo.pop_back()]: if not got.has(k): got[k] = true; todo.append(k)
+	ok(got.size() == MillBelt.ROCKS.size(), "every rock can be come to: %d" % got.size()); ok(reach.values().all(func(l: Array) -> bool: return not l.is_empty()), "and left")
+
+
+func _belt_saves() -> void:
+	var b := MillBelt.new(); b.go(4); for k in 100: b.step(0.1)
+	var d: Variant = JSON.parse_string(JSON.stringify(b.save())); var c := MillBelt.new(); ok(MillBelt.sound(d), "kept"); c.restore(d); ok(c.bound == 4 and c.here == 0 and c.ship.distance_to(b.ship) < 0.01, "half way there still")
+	for bad: Array in [["here", -1], ["here", 99], ["bound", 1.5], ["bound", "x"], ["went", NAN], ["went", null]]: var e: Dictionary = (d as Dictionary).duplicate(); e[bad[0]] = bad[1]; ok(not MillBelt.sound(e), "refused: %s" % [bad])
+	ok(not MillBelt.sound([]) and not MillBelt.sound(null), "nor what is no belt at all")

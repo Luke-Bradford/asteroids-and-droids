@@ -1,31 +1,33 @@
-# The ship eats the asteroid
+# The ship feeds on asteroids
 
-Status: direction approved by the owner on 24 December 2026. The first piece is built.
+Status: direction approved by the owner on 24 December 2026. Built, and changed twice since at the owner's word.
 
-The owner asked for a game "along the line of asteroids and droids", with more to the map, more ways through it, and different skills and upgrades. Shown a first version in which the rock had broken into the hall, the owner corrected it: "assumed no rock would be in the ship, just tractoring in the minerals, expelling the chaff. We might still clear rubble that might build up."
+The owner asked for a game "along the line of asteroids and droids", with more to the map, more ways through it, and different skills and upgrades. What they said about the first versions settled the rest:
+
+- "assumed no rock would be in the ship, just tractoring in the minerals, expelling the chaff"
+- the mining should be like that of EVE Online: whole asteroids, far off, and beams. The idea only; nothing of its look or names.
+- of the toothed grinder: it "doesn't look right". Of a throat of magnets in its place: "kinda, but dirty and industrial, future tech"
 
 ## The idea
 
-The *Harrow* is a mining ship, so the ship does the mining. She lies clamped to an asteroid she was cutting when everyone died. A lance on her hull cuts it, she pulls the minerals in through a mouth in her side, and the waste rock goes straight back out. You are a droid. You bring that chain back to life, keep it clear, and decide what it cuts.
+The *Harrow* is a mining ship, so the ship does the mining. She drifts among asteroids. A lance on her hull reaches out a hundred metres to one of them and cuts it. She draws the ore home along the beam and throws the waste back out. You are a droid. You bring that chain back to life, keep it clear, and decide what it cuts and where she goes next.
 
-No rock is ever carried aboard to be mined. All that gets in is ore, and the odd stone too big for the teeth.
+No rock is carried aboard to be mined. All that gets in is ore, and the odd stone that welds itself where it should not.
 
 ## The chain, as built
 
-1. **Lance.** On the hull above the mouth. Cuts whatever it is pointed at. 8 kW.
-2. **Pull.** Draws what comes loose into the mouth. 6 kW, shared with the teeth.
-3. **Teeth.** Ore drops through to a hopper. Plain rock is blown out along the hull. Now and then a stone jams. Each one slows the pull by a sixth, and six stop it.
-4. **Belt.** Carries ore up to Mill 1.
-5. **Mill.** Iron becomes metal, copper becomes copper, ice becomes fuel canisters.
+1. **Lance.** On the hull above the throat. Cuts whatever it is pointed at, up to 320 m off. 8 kW.
+2. **Pull.** Draws what comes loose home along the beam. 6 kW, shared with the throat.
+3. **Throat.** Two rings of magnets in the hull. The first stops each piece in the air, and a sheet of light reads it. Waste goes back out the way it came. Ore goes on to the second ring, which shakes it to sand. Now and then a stone welds itself there. Each one slows the pull by a sixth, and six stop it.
+4. **Mill 1.** Iron becomes metal, copper becomes copper, ice becomes fuel canisters.
 
 What this asks of the player:
 
 - **Power.** The chain runs off what Mill 1 makes, and shares it with everything else.
-- **Attention.** A stone in the teeth can be pulled out by hand, burned up where it lies, or left while the chain runs slower.
-- **Judgement.** The sight shows the rock as the lance sees it, with how much of each ore is under the mark. Need fuel? Look for ice.
-- **Waiting costs nothing.** With the hopper full of all it is cutting, the lance rests. Nothing breaks while you are away.
-
-Hand digging stays, for small jobs outside and for what the lance cannot reach.
+- **Attention.** A welded stone can be pulled out by hand, burned up where it lies, or left while the chain runs slower.
+- **Judgement.** The sight shows how much of each ore is under the mark. Need fuel? Look for ice.
+- **Choice.** Seven asteroids are within reach of the ship. Each has its own shape and its own share of iron, copper and ice. Point the sight at another and tell the ship to go. She takes about a minute to the nearest, on her own, and lays the lance on what she comes to.
+- **Waiting costs nothing.** With the hopper full, the lance rests. Nothing breaks while you are away.
 
 ## The map
 
@@ -36,11 +38,11 @@ Hand digging stays, for small jobs outside and for what the lance cannot reach.
                 |
  MILL HALL 4 ---+--- COOLANT PLANT
     |  (built)
- MOUTH, PORT and HULL, outside
-    |
- JAWS, clamped on the asteroid
-    |
- THE CUT ---- OLD TUNNELS
+ PORT, THROAT and the DECK along the hull, outside
+    :
+    :  a hundred metres of nothing
+    :
+ THE ASTEROIDS
 ```
 
 Rules for every place:
@@ -54,9 +56,9 @@ Two ways out are built so far:
 | Way out | Who | Cost |
 |---|---|---|
 | **The port**, a round door | Any body | 5 kW, so something else goes dark |
-| **The mouth**, over the teeth | Climber | Must be the climber |
+| **The throat**, through the rings | Climber | Must be the climber |
 
-Outside is a canyon between the hull and a benched rock face, two of the ship's jaws biting into it, the crew's last rigs still lit, and less than half the ship's gravity. The crew's own drift leads to a chamber where the drill lies. Something else has dug a narrower way out of that chamber.
+Outside is a deck of plates and gratings bolted along 48 m of hull, with a slack cable for a rail and the crew's lamps still lit. It has less than half the ship's gravity. The beam goes out over your head. The rock sounder and a few lumps of ore lie where somebody left them. Go too far over the side and the ship loses you: you wake where you last stood.
 
 ## Upgrades
 
@@ -64,8 +66,8 @@ Parts found lying where somebody left them, or taken from dead droids. You fit t
 
 | Part | What it lets you do | State |
 |---|---|---|
-| Rock drill | Bore through rock three times as fast as the cutter, walker only | Built |
-| Rock sounder | Hear metal, ice and hollows through stone | Built |
+| Rock sounder | Hear metal, ice and hollows through stone. From the lance's sight it reaches the asteroid | Built |
+| Rock drill | Bore through stone three times as fast as the cutter, walker only | Built, but lies nowhere: there is no longer any rock to stand on |
 | Tether | Jump and be pulled back; haul from a distance | Planned |
 | Magnet feet | The walker stands on the hull, any way up | Planned |
 | Quiet joints | Whatever is aboard does not hear you | Planned |
@@ -74,14 +76,15 @@ Parts found lying where somebody left them, or taken from dead droids. You fit t
 
 - Saved games from before this are refused, not converted. The old file is kept beside the new one with `.bad` on the end.
 - Metal, copper and canisters no longer come from nowhere once Mill 1 turns. They come from what the ship has eaten.
-- What the lance cuts is really gone from the rock, and stays gone between visits.
-- What is in flight between the rock and the mouth when you save is lost. It is a few seconds' worth.
-- At most forty lumps cut by hand lie about at once.
-- The rock ends at a coarse outer shell that cannot be dug.
+- What the lance cuts is really gone from the rock. Each asteroid remembers what was cut from it, also when the ship has left.
+- What is in flight between the rock and the throat when you save is lost. It is a few seconds' worth.
+- Nobody can walk on an asteroid yet, and hand digging went with the rock that stood at the hull.
+- The asteroids have a sun of their own, turned a little from the ship's, so that they show a dark side. The ship always stands between you and the sun, so the two are never seen together.
 
 ## Next
 
-1. Droids that clear the teeth themselves, once you have repaired one that can.
-2. Letting go: scan from the bridge, fly to another asteroid, clamp on. Each has different ore, and different things left on it.
-3. The coolant plant: what flows where, a second droid, and pipes the climber can go inside.
-4. The tether, with a gap in the jaws made for it.
+1. Catching ore makes power: the rings brake what comes in, and the good catches feed the bus.
+2. Droids that clear the throat themselves, once you have repaired one that can.
+3. Things on the asteroids that are not rock. One day the light in the throat reads a piece and stops.
+4. The bridge: where she goes, and beyond these seven.
+5. The tether, and a way over to a rock on foot.

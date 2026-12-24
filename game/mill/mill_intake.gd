@@ -8,17 +8,19 @@ extends RefCounted
 const SEAT := Vector3(24.9, 10.4, MillGround.MOUTH)
 const GAPE := Vector3(21.6, 4.5, MillGround.MOUTH)
 ## Where it was laid when everyone died: on iron.
-const MARK := Vector3(39.0, 6.6, 47.6)
+const MARK := Vector3(123.5, 7.2, 39.2)
 ## How far it turns, each side and up and down.
-const SIDE := 0.58
-const UP := 0.34
-const DOWN := -0.62
-## Seconds to a bite, metres across the half of one, and how fast the ship pulls, metres a second.
+const SIDE := 1.35
+const UP := 0.40
+const DOWN := -0.45
+## Seconds to a bite, metres across the half of one, how fast the ship pulls, metres a second, and how much of what it cuts is worth the pull:
+## the rest is vapour, and dust too fine to hold.
 const EVERY := 1.1
-const WIDE := 0.46
-const PULLS := 8.0
+const WIDE := 1.5
+const PULLS := 15.0
+const KEEPS := 0.035
 ## So much may hang out there before the lance waits for it.
-const HANGS := 14
+const HANGS := 22
 ## Plain rock taken in, in cubic metres, for each piece that welds itself to the ring, and how many of those stop it altogether.
 const GRIT := 11.0
 const SLOTS := 6
@@ -42,6 +44,7 @@ var milled: Array[float] = [0.0, 0.0, 0.0, 0.0]
 ## Nothing it cuts is wanted.
 var resting := false
 var _beat := 0.0
+var _missed := false
 ## Bites since each kind last came.
 var _since: Array[int] = [99, 99, 99, 99]
 
@@ -51,7 +54,11 @@ func way(off := Vector2.ZERO) -> Vector3: var a := laid + off; return Vector3(co
 
 
 func turn(by: Vector2) -> void:
-	laid = Vector2(clampf(laid.x + by.x, -SIDE, SIDE), clampf(laid.y + by.y, DOWN, UP)); _since = [99, 99, 99, 99]; resting = false
+	laid = Vector2(clampf(laid.x + by.x, -SIDE, SIDE), clampf(laid.y + by.y, DOWN, UP)); fresh()
+
+
+## Something else is in front of it.
+func fresh() -> void: _since = [99, 99, 99, 99]; resting = false; _missed = false
 
 
 ## Where in the second ring a piece welds itself: low down, on the near face or the far one.
@@ -59,7 +66,9 @@ static func slot(k: int) -> Vector3: var a := deg_to_rad([11.0, -13.0, 27.0, -11
 func jams(s: MillSim) -> int: return s.items.values().filter(func(i: Dictionary) -> bool: return (i.where as String).begins_with("grate:")).size()
 ## How hard the ship pulls, 0 to 1.
 func pull(s: MillSim) -> float: return s.pace("intake") * (1.0 - float(jams(s)) / SLOTS)
-func cutting(s: MillSim) -> bool: return s.working("lance") and not resting and hung.size() < HANGS
+func cutting(s: MillSim) -> bool: return s.working("lance") and not resting and not _missed and not s.belt.going() and hung.size() < HANGS
+## There is nothing where it points. It waits to be turned.
+func wide() -> void: _missed = true
 
 
 func step(s: MillSim, dt: float) -> void:

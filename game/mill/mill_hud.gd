@@ -115,8 +115,9 @@ func _paint() -> void:
 ## The lance's own marks: a cross that leaves the middle clear, how far off it is, and what is there.
 func _scope(s: Vector2, u: float) -> void:
 	var c := s / 2; for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]: canvas.draw_line(c + d * 34 * u, c + d * 74 * u, Color(COOL, 0.75), 1.6 * u, true)
-	canvas.draw_arc(c, 118 * u, 0, TAU, 72, Color(COOL, 0.22), 1.3 * u, true); if not sight.has("far"): return
-	_shade(Rect2(c.x + 104 * u, c.y - 62 * u, 260 * u, 124 * u), 0.5); _say(c + Vector2(136, -34) * u, "%.0f m" % sight.far, int(15 * u), Color(PALE, 0.8))
+	canvas.draw_arc(c, 118 * u, 0, TAU, 72, Color(COOL, 0.22), 1.3 * u, true); if sight.has("going"): canvas.draw_arc(c, 118 * u, -PI / 2, -PI / 2 + TAU * float(sight.going), 72, Color(COOL, 0.8), 2.6 * u, true)
+	if not sight.has("far"): return
+	_shade(Rect2(c.x + 104 * u, c.y - 62 * u, 260 * u, 124 * u), 0.5); _say(c + Vector2(136, -34) * u, "%.0f m" % sight.far, int(15 * u), Color(PALE, 0.8)); if not sight.has("ore"): return
 	for k in range(1, 4):
 		var at := c + Vector2(136, -34 + k * 23) * u; var much: float = sight.ore[k]; var col := [PALE, Color(0.92, 0.72, 0.62), Color(1.0, 0.62, 0.34), Color(0.55, 0.85, 1.0)][k] as Color; _say(at, ["", "Iron", "Copper", "Ice"][k], int(14 * u), Color(col, 0.4 + 0.6 * minf(1.0, much * 8.0)))
 		canvas.draw_rect(Rect2(at + Vector2(66, -9) * u, Vector2(90, 7) * u), Color(PALE, 0.10)); canvas.draw_rect(Rect2(at + Vector2(66, -9) * u, Vector2(90 * minf(1.0, much * 1.6), 7) * u), col)

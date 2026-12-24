@@ -1,5 +1,5 @@
-"""Where the ship meets the asteroid: the round port in the hall's wall, the hull as it looks from
-outside, one of the clamps that hold it there, and what is carried about in the diggings.
+"""The ship's outside: the round port in the hall's wall, the hull as it looks from
+outside, the deck the crew worked from along her side, and what is carried about out there.
 
 blender --background --factory-startup --python tools/blender/rock_side.py -- <out.glb>
 WallPort is drawn as the hall's WallLower pieces are: x along the wall, y up, +z into the hall, and
@@ -24,7 +24,7 @@ import parts  # noqa: E402
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
 from mill_hall import BAY, flange, in_wall, rock, sleeve, trunk, wall_plate  # noqa: E402
-from parts import (FACE, bend, bezel, bolt_head, curve, flex, gland, grab, hatch, hoop, knuckle, limb,  # noqa: E402
+from parts import (FACE, bend, girder, hazard, bezel, bolt_head, curve, flex, gland, grab, hatch, hoop, knuckle, limb,  # noqa: E402
                    loft, moved, octagon, pierced, pod, pressed, rounded, shell, skin, soften, stud, sunk, up, vent)
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
@@ -34,7 +34,7 @@ CLEAR, BORE, LEAF = 1.50, 1.62, 1.60  # radius: what is kept clear, the bore, th
 TEETH, PITCH = 48, 1.56  # of the door, and the radius it rolls on
 SLOT = (-1.12, -0.66)  # the door's place in the thickness of the wall
 # How much of each mesh is kept: thinned as the droids are, rims and rounds last.
-KEEP |= {"WallPort": 0.68, "HullOut0": 0.88, "HullOut1": 0.88, "HullOut2": 0.92, "HullOutPort": 0.80, "PortLeaf": 0.50, "Jaw": 0.92, "Rig": 0.56, "Trolley": 0.62, "PartDrill": 0.78}
+KEEP |= {"WallPort": 0.68, "HullOut0": 0.88, "HullOut1": 0.88, "HullOut2": 0.92, "HullOutPort": 0.80, "PortLeaf": 0.50, "Apron0": 0.9, "Apron1": 0.9, "Apron2": 0.9, "ApronEnd": 0.8, "Rig": 0.56, "Trolley": 0.62, "PartDrill": 0.78}
 STRAKES = ((-1.75, 0.80), (8.55, 1.05), (15.9, 0.70))  # rubbing courses along the hull: middle and height
 
 
@@ -582,131 +582,109 @@ def hull_outs():
 
 
 
-# --- the clamp -------------------------------------------------------------------------------
 
-def jaw():
-    """One of the hands the ship holds on with. Its fingers went into the rock a hundred years ago and have not moved."""
-    p = Piece("Jaw")
-    side = at(0, 0, 0, 0, 0, 90)  # a drum lying along x
-    # The root: a foot on the hull, a dark casting, armour round it, open in front for the boom to swing in.
-    p.slab("iron", at(0, 0, 0.16), octagon(4.0, 4.1, 0.95, 0.16), 0.36, 0.08)
-    for x, y in [(sx * 1.05, sy * 1.86) for sx in (-1, 0, 1) for sy in (-1, 1)] + [(sx * 1.80, sy * 0.72) for sx in (-1, 1) for sy in (-1, 1)]:
-        bolt_head(p, at(x * 0.98, y * 0.98, 0.33, 0, FACE), 0.10, "steel", 9)
-    loft(p, "frame", at(), [(3.30, 3.40, 0.62, 0.30), (3.36, 3.46, 0.70, 0.42), (3.26, 3.30, 0.74, 1.30), (3.02, 2.96, 0.72, 1.62), (2.80, 2.70, 0.60, 1.68)], n=2)
-    for s in (-1, 1):
-        cheek = soften([(-0.5, -1.45), (-2.2, -1.45), (-3.55, -0.62), (-3.72, 0.25), (-3.40, 1.05), (-2.6, 1.42), (-0.5, 1.55)], [0.1, 0.4, 0.5, 0.5, 0.5, 0.4, 0.1], 4)
-        p.slab("frame", at(s * 1.30, 0, 0, 90), cheek, 0.52, 0.12)
-        inner = soften([(-1.2, -1.05), (-2.1, -1.05), (-2.35, -0.9), (-2.35, 0.95), (-1.2, 1.12)], 0.22, 3)
-        p.slab("hull", at(s * 1.60, 0, 0, 90), inner, 0.20, 0.06)
-        p.lathe("steel", at(s * 1.52, 0.10, 2.78, 0, 0, -90 * s), [(0.86, -0.02), (0.86, 0.10), (0.78, 0.18), (0.56, 0.18), (0.52, 0.12), (0.30, 0.12), (0.26, 0.24), (0, 0.26)], 34)
-        for k in range(8):
-            bolt_head(p, at(s * 1.69, 0.10, 2.78, 0, 0, -90 * s) @ at(0, 0, 0, k * 45 + 12) @ at(0.67, 0, 0), 0.062, "steel", 8)
-        # Its armour: two broad shells over the casting and a brow.
-        shell(p, "hull", at(s * 1.70, 0.08, 0.80, 90 * s), (0.72, 2.3, 0.22), 0.20, 0.07)
-    shell(p, "hull", at(0, 1.72, 1.00, 0, -90) @ at(0, 0, 0.02), (2.5, 1.15, 0.24), 0.26, 0.08)
-    shell(p, "oxide", at(0, -1.72, 1.00, 0, 90) @ at(0, 0, 0.02), (2.4, 1.15, 0.22), 0.26, 0.08)
-    # The boom: a dark core, bowed, with plate laid along it in lengths.
-    line = curve([(0, 0.10, 2.4), (0, 0.55, 3.8), (0, 1.12, 5.6), (0, 1.42, 7.4), (0, 1.32, 9.0)], 0.45)
-    n = len(line) - 1
+# --- the deck along the hull -----------------------------------------------------------------
 
-    def girth(t, grow=0.0):
-        w, h = 1.86 - 0.42 * t, 1.55 + 0.50 * math.sin(math.pi * min(1, t * 1.15)) - 0.35 * t
-        return w + grow, h + grow, 0.30
-    sweep(p, "iron", line, [girth(k / n) for k in range(n + 1)], n=3)
-    p.lathe("iron", at(0, 0.10, 2.78) @ side, [(0, -1.10), (0.92, -1.10), (1.00, -1.02), (1.00, 1.02), (0.92, 1.10), (0, 1.10)], 34)
-    for a, b, mat in ((0.12, 0.36, "drum"), (0.385, 0.66, "drum"), (0.685, 0.90, "oxide")):
-        m = 9
-        got = []
-        for k in range(m + 1):
-            t = a + (b - a) * k / m
-            i = min(n - 1, int(t * n))
-            got.append(line[i].lerp(line[i + 1], t * n - i))
-        first, last = got[0], got[-1]
-        got = [first, first.lerp(got[1], 0.16), *got[1:-1], last.lerp(got[-2], 0.16), last]
-        grow = [0.04, 0.16, *[0.20] * (m - 1), 0.16, 0.04]
-        ts = [a, a + 0.004, *[a + (b - a) * k / m for k in range(1, m)], b - 0.004, b]
-        sweep(p, mat, got, [girth(t, g) for t, g in zip(ts, grow)], n=4)
-        mid = got[len(got) // 2]
-        way = (got[len(got) // 2 + 1] - got[len(got) // 2 - 1]).normalized()
-        tilt = math.degrees(math.atan2(way.y, way.z))
-        w, h, _ = girth((a + b) / 2, 0.20)
-        for s in (-1, 1):  # a stiffener let into each cheek, bolts round it
-            q = at(s * w / 2, mid.y, mid.z, 90 * s) @ at(0, 0, 0, 0, 0, tilt * s)
-            long = (last - first).length
-            pod(p, mat, q @ at(0, 0, -0.02), (long * 0.66, h * 0.46, 0.13), 0.20, 0.06, 0.01, 3, 4)
-            for u in (-1, 1):
-                for v in (-1, 1):
-                    bolt_head(p, q @ at(u * long * 0.40, v * h * 0.30, 0.0, 0, FACE), 0.055, "steel", 8)
-    # Four rams: two thick ones below that lift, two above that hold it down.
-    def ram(a, b, r, share=0.56, mat="grinder"):
-        a, b = Vector(a), Vector(b)
-        w, long = aim(a, b), (b - a).length
-        cut = long * (share - 0.5)
-        p.lathe(mat, w, [(0, -long / 2), (r * 0.9, -long / 2), (r, -long / 2 + r * 0.3), (r, cut - r * 0.5), (r * 0.9, cut - r * 0.35)], 24)
-        for h in (-long / 2 + r * 0.9, cut - r * 0.6):
-            p.lathe("iron", w @ at(0, h, 0), [(r * 0.98, -r * 0.34), (r * 1.16, -r * 0.28), (r * 1.16, r * 0.28), (r * 0.98, r * 0.34)], 24)
-        p.lathe("steel", w, [(r * 0.80, cut - r * 0.4), (r * 0.84, cut), (r * 0.60, cut + r * 0.06), (r * 0.60, long / 2), (0, long / 2)], 24)
-        for q in (a, b):
-            p.lathe("iron", at(*q) @ side, [(0, -r * 1.05), (r * 1.05, -r * 1.05), (r * 1.20, -r * 0.9), (r * 1.20, r * 0.9), (r * 1.05, r * 1.05), (0, r * 1.05)], 24)
-            p.lathe("steel", at(*q) @ side, [(0, -r * 1.35), (r * 0.5, -r * 1.35), (r * 0.5, r * 1.35), (0, r * 1.35)], 16)
-        return w, cut
-    for s in (-1, 1):
-        ram((s * 1.22, -1.30, 2.35), (s * 1.12, 0.22, 6.35), 0.30)
-        for y, z, t in ((-1.30, 2.35, 0), (0.22, 6.35, 1)):  # the lugs they pull on
-            p.slab("iron", at(s * (0.82 if t == 0 else 0.74), 0, 0, 90), soften([(-z - 0.42, y + (0.1 if t == 0 else 0.75)), (-z + 0.42, y + (0.1 if t == 0 else 0.75)), (-z + 0.34, y - 0.26), (-z - 0.34, y - 0.26)], 0.16, 3), 0.40, 0.06)
-        flex(p, [(s * 1.30, -0.4, 1.7), (s * 1.55, -0.9, 2.2), (s * 1.58, -0.62, 3.2), (s * 1.48, -0.55, 4.0)], 0.085, "rubber", True, "steel", 12)
-        flex(p, [(s * 0.62, 1.72, 1.4), (s * 0.66, 2.05, 2.5), (s * 0.62, 1.85, 3.7), (s * 0.5, 1.86, 4.4)], 0.10, "rubber", True, "steel", 12)
-        flex(p, [(s * 0.50, 2.26, 7.1), (s * 0.54, 2.52, 7.5), (s * 0.62, 2.72, 8.4), (s * 0.66, 2.50, 9.2), (s * 0.66, 2.02, 9.7)], 0.085, "rubber", True, "steel", 12)
-    # The wrist: a drum in a fork, and a block that carries the fingers.
-    hub = Vector((0, 1.30, 9.20))
-    p.lathe("iron", at(*hub) @ side, [(0, -1.22), (0.90, -1.22), (1.02, -1.10), (1.02, 1.10), (0.90, 1.22), (0, 1.22)], 36)
-    for s in (-1, 1):
-        w = at(s * 1.18, hub.y, hub.z, 0, 0, -90 * s)
-        p.lathe("frame", w, [(0.98, -0.42), (1.12, -0.36), (1.12, 0.06), (1.02, 0.16), (0.74, 0.16), (0.70, 0.10), (0.42, 0.10), (0.36, 0.24), (0, 0.26)], 34)
-        for k in range(8):
-            bolt_head(p, w @ at(0, 0.15, 0, k * 45) @ at(0.88, 0, 0), 0.060, "steel", 8)
-    palm = at(0, 1.12, 10.15, 0, 10)
-    loft(p, "frame", palm, [(2.5, 1.5, 0.45, -0.75), (3.1, 1.66, 0.50, -0.45), (3.4, 1.60, 0.50, 0.10), (3.3, 1.35, 0.45, 0.42), (3.0, 1.10, 0.36, 0.50)], n=3)
-    shell(p, "hull", palm @ at(0, 0.80, -0.10, 0, -90), (2.6, 0.78, 0.20), 0.22, 0.07)
-    tie(p, palm @ at(0, 0.92, -0.10, 0, -90) @ at(0, 0.2, 0), 0.24)
-    # Three fingers: a knuckle, a first length in armour, a second knuckle, and a hook that thins to a worn point.
-    for x, yaw, long, seed in ((-1.18, -9, 0.94, 0), (0.0, 0, 1.0, 1), (1.18, 9, 0.94, 2)):
-        q = at(x, 0, 10.35, yaw)
+WALK, EDGE = 0.75, 5.85  # where the deck begins and ends, out from the hull
+EVERY = BAY / 4
 
-        def put(points):
-            return [q @ Vector((0, y, z * long)) for y, z in points]
-        wide = q.to_3x3() @ Vector((1, 0, 0))
-        w1 = q @ at(0, 1.00, 0.38 * long) @ side
-        p.lathe("steel", w1, [(0, -0.52), (0.46, -0.52), (0.52, -0.46), (0.52, 0.46), (0.46, 0.52), (0, 0.52)], 26)
-        bone = curve(put([(1.00, 0.38), (1.16, 0.95), (0.94, 1.52), (0.46, 1.98)]), 0.16)
-        m = len(bone) - 1
-        sweep(p, "iron", bone, [(0.74 - 0.10 * k / m, 0.80 - 0.10 * k / m, 0.18) for k in range(m + 1)], wide)
-        cover = bone[2:-2]
-        m = len(cover) - 1
-        sweep(p, "hull", cover, [(0.94 - 0.10 * k / m - (0.12 if k in (0, m) else 0), 1.00 - 0.12 * k / m - (0.12 if k in (0, m) else 0), 0.24) for k in range(m + 1)], wide, 4)
-        w2 = q @ at(0, 0.46, 1.98 * long)
-        p.lathe("steel", w2 @ side, [(0, -0.48), (0.40, -0.48), (0.46, -0.42), (0.46, 0.42), (0.40, 0.48), (0, 0.48)], 26)
-        for s in (-1, 1):
-            p.lathe("frame", w2 @ at(s * 0.46, 0, 0, 0, 0, -90 * s), [(0.42, -0.10), (0.42, 0.06), (0.34, 0.12), (0.18, 0.12), (0.14, 0.06), (0, 0.06)], 22)
-        hook = curve(put([(0.50, 1.86), (0.24, 2.28), (-0.42, 2.62), (-1.30, 2.78), (-2.20, 2.74), (-3.05, 2.52)]), 0.24)
-        m = len(hook) - 1
-        sweep(p, "iron", hook[:int(m * 0.75)], [((0.70 - 0.52 * (k / m) ** 1.5), (0.86 - 0.70 * (k / m) ** 1.6), 0.16 - 0.10 * k / m) for k in range(int(m * 0.75))], wide, 3)
-        top = hook[1:int(m * 0.56)]
-        t = len(top) - 1
-        sweep(p, ("drum", "oxide", "drum")[seed], top, [(0.88 - 0.18 * k / t - (0.14 if k in (0, t) else 0), 1.02 - 0.20 * k / t - (0.14 if k in (0, t) else 0), 0.24) for k in range(t + 1)], wide, 4)
-        point = hook[int(m * 0.60):]
-        t = len(point) - 1
-        sweep(p, "steel", point, [((0.62 - 0.52 * (k / t) ** 1.25) - (0.08 if k == 0 else 0), (0.72 - 0.60 * (k / t) ** 1.3) - (0.08 if k == 0 else 0), 0.13 - 0.10 * k / t) for k in range(t + 1)], wide, 3)
-        # The short ram on its back that closes it.
-        a, b = q @ Vector((0, 1.86, 0.30 * long)), q @ Vector((0, 1.10, 1.98 * long))
-        ram(a, b, 0.15, 0.55, "motor")
-        for u, y in ((0.30, 1.52), (1.98, 0.86)):
-            p.slab("iron", q @ at(0, 0, 0, 90), soften([(-u * long - 0.22, y - 0.35), (-u * long + 0.22, y - 0.35), (-u * long + 0.15, y + 0.42), (-u * long - 0.15, y + 0.42)], 0.08, 2), 0.16, 0.03)
-    wear_rims(p, 0.030, 0.06)
+
+def grid(p, x0, x1, z0, z1, y=-0.05, mat="steel"):
+    """A panel of open grating: bars on edge, with rods across them, in a frame."""
+    w, d = x1 - x0, z1 - z0
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    for a, b in (((x0, y, z0), (x1, y, z0)), ((x1, y, z0), (x1, y, z1)), ((x1, y, z1), (x0, y, z1)), ((x0, y, z1), (x0, y, z0))):
+        girder(p, "frame", a, b, 0.045, 0.09, 0.01, 0.005)
+    for k in range(1, int(w / 0.095)):
+        p.box(mat, at(x0 + k * 0.095, y, cz), (0.014, 0.075, d), 0.003)
+    for k in range(1, int(d / 0.30)):
+        p.box(mat, at(cx, y + 0.022, z0 + k * 0.30), (w, 0.012, 0.016), 0.003)
+
+
+def apron(name, seed, gone=(), torn=False, way=False):
+    """Eight metres of the deck the crew worked from, drawn as the hull's plates are. Deep brackets grow out of the hull and carry two
+    beams; pressed plates and gratings lie on those; a rail of slack cable keeps people on. `gone`: which gratings are not there.
+    `way`: there is a way through the hull behind it, so nothing runs along that."""
+    p, r = Piece(name), random.Random(seed)
+    for z, w, h in ((WALK + 0.35, 0.22, 0.34), ((WALK + EDGE) / 2, 0.16, 0.26), (EDGE - 0.10, 0.26, 0.42)):
+        girder(p, "frame", (-4, -0.10 - h / 2, z), (4, -0.10 - h / 2, z), w, h, 0.04, 0.012)
+    for s in (-2.0, 2.0):  # a bracket: a shoe bolted through the hull, a deep web that tapers outwards, holes to lighten it
+        moulded(p, "iron", at(s, -1.10, 0.36), octagon(0.95, 2.30, 0.18, 0.05), 0.30, (), 0.05)
+        for x in (-0.34, 0.34):
+            for y in (-1.98, -1.5, -0.7, -0.22):
+                bolt_head(p, at(s + x, y, 0.51, 0, FACE), 0.055, "steel", 8)
+        web = [(-0.42, -2.15), (-0.42, -0.50), (-EDGE + 0.05, -0.50), (-EDGE + 0.05, -0.82), (-3.2, -1.02), (-1.2, -1.9)]
+        pierced(p, "hull", at(s, 0, 0, 90), soften(web, 0.10, 3), [moved(ringed(0, 0, q, 18), x, y) for x, y, q in ((-1.05, -1.22, 0.36), (-2.05, -0.98, 0.25), (-3.0, -0.82, 0.16))], 0.10, 0.014)
+        for a, b in (((s, -2.18, 0.44), (s, -1.93, 1.2)), ((s, -1.93, 1.2), (s, -1.05, 3.2)), ((s, -1.05, 3.2), (s, -0.84, EDGE - 0.05))):
+            girder(p, "frame", a, b, 0.30, 0.07, 0.015, 0.006)
+    n = 0
+    for k in range(4):
+        x = -4 + (k + 0.5) * EVERY
+        for z0, z1, kind in ((WALK, 2.55, "plate"), (2.61, 4.25, "grid"), (4.31, EDGE - 0.22, "plate" if (k + seed) % 3 else "grid")):
+            if kind == "plate":
+                d, t = z1 - z0, r.uniform(-0.25, 0.25)
+                moulded(p, r.choice(("deck", "deck", "hull", "oxide")), at(x, -0.055 + r.uniform(-0.006, 0.006), (z0 + z1) / 2, t * 0.6, -FACE + t * 0.3), rounded(EVERY - 0.045, d - 0.04, 0.05, 3), 0.09, (), 0.016)
+                for sx in (-1, 1):
+                    for sz in (-1, 1):
+                        bolt_head(p, at(x + sx * (EVERY / 2 - 0.13), -0.012, (z0 + z1) / 2 + sz * (d / 2 - 0.13)), 0.026, "steel", 8)
+                for q in range(5):  # raised bars, for boots
+                    p.box("steel", at(x + (q - 2) * 0.30, -0.006, (z0 + z1) / 2, r.uniform(-1, 1)), (0.05, 0.022, d - 0.62), 0.008)
+            else:
+                if n not in gone:
+                    grid(p, x - EVERY / 2 + 0.03, x + EVERY / 2 - 0.03, z0, z1)
+                n += 1
+    # The kerb along the edge: worn yellow, dented, and what the posts are stepped in.
+    for k in range(2):
+        moulded(p, "line", at(-2 + k * 4.0, 0.03, EDGE + 0.02, r.uniform(-0.3, 0.3)), rounded(3.94, 0.30, 0.05, 3), 0.10, (), 0.02)
+    tops = []
+    for k in range(4):
+        x, out = -4 + (k + 0.5) * EVERY, 0.0
+        if torn and k in (1, 2):
+            if k == 1:  # bent flat outward by something that came past
+                p.pipe("frame", [(x, -0.1, EDGE - 0.10), (x, 0.24, EDGE - 0.08), (x + 0.10, 0.40, EDGE + 0.16), (x + 0.24, 0.46, EDGE + 0.72)], 0.042, 0.14, 12)
+            tops.append(None)
+            continue
+        p.lathe("iron", at(x, -0.02, EDGE - 0.14), [(0.13, -0.02), (0.13, 0.04), (0.075, 0.09), (0.062, 0.20), (0, 0.20)], 14)
+        p.pipe("frame", [(x, 0.0, EDGE - 0.14), (x, 1.02, EDGE - 0.14 + out)], 0.036, 0.1, 12)
+        for y in (0.56, 1.04):
+            p.lathe("steel", at(x, y, EDGE - 0.14, 0, 0, 90), [(0, -0.05), (0.052, -0.05), (0.060, -0.03), (0.060, 0.03), (0.052, 0.05), (0, 0.05)], 14)
+        tops.append(x)
+    for y in (0.56, 1.04):  # the cable runs on into the next bay, slack between the posts
+        xs = [-4.0, *tops, 4.0]
+        for a, b in zip(xs, xs[1:]):
+            if a is None or b is None:
+                if a is not None and abs(a) < 4:  # its end hangs
+                    p.pipe("steel", curve([(a, y, EDGE - 0.14), (a + 0.35, y - 0.28, EDGE - 0.06), (a + 0.45, y * 0.35, EDGE + 0.02), (a + 0.62, -0.25, EDGE + 0.14)], 0.12), 0.013, 0.03, 8)
+                continue
+            half = abs(a) == 4 or abs(b) == 4
+            sag = 0.02 if half else 0.09
+            end = lambda v: y - (0.05 if abs(v) == 4 else 0)
+            p.pipe("steel", [(a + (b - a) * t / 6, end(a) + (end(b) - end(a)) * t / 6 - sag * math.sin(math.pi * t / 6), EDGE - 0.14) for t in range(7)], 0.013, 0.02, 8)
+    # Against the hull: a tray of cable, a rail to hook a line to, and a lashing point or two in the deck.
+    trunk(p, (-3.98, -0.22, WALK - 0.16), (3.98, -0.22, WALK - 0.16), 0.05, 4)
+    for a, b in ((-4, -2.55), (2.55, 4)) if way else ((-4, 4),):
+        p.pipe("steel", [(a, 1.12, 0.98), (b, 1.12, 0.98)], 0.024, 0.05, 10)
+    for x in (-2.75, 2.75) if way else (-3.0, -1.0, 1.0, 3.0):
+        girder(p, "iron", (x, 1.12, 0.62), (x, 1.12, 0.98), 0.05, 0.09, 0.015, 0.006)
+    for x, z in ((-1.0, 5.1), (2.9, 1.6)):
+        tie(p, at(x, 0.0, z, r.uniform(0, 90), -90) @ at(0, 0, -0.02), 0.13)
+    wear_rims(p, 0.012, 0.006)
     return lean(p)
 
 
-# --- what lies about in the diggings ---------------------------------------------------------
+def apron_end():
+    """What shuts the deck off at either end: a gate of bars, chained."""
+    p = Piece("ApronEnd")
+    for z in (WALK + 0.2, (WALK + EDGE) / 2, EDGE - 0.14):
+        p.lathe("iron", at(0, -0.02, z), [(0.13, -0.02), (0.13, 0.04), (0.075, 0.09), (0.062, 0.20), (0, 0.20)], 14)
+        p.pipe("frame", [(0, 0, z), (0, 1.12, z)], 0.040, 0.1, 12)
+    for y in (0.40, 0.76, 1.12):
+        p.pipe("line" if y > 1 else "frame", [(0, y, WALK + 0.1), (0, y, EDGE - 0.06)], 0.034, 0.1, 12)
+    moulded(p, "line", at(0.05, 0.78, 3.1, 90), rounded(0.86, 0.52, 0.06, 3), 0.02, (), 0.006)
+    hazard(p, at(0.062, 0.78, 3.1, 90), 0.78, 0.44, 0.16)
+    wear_rims(p, 0.010, 0.004)
+    return lean(p)
+
 
 def rig():
     """A work lamp the miners stood in the cut: a fat head on a short stout tripod."""
@@ -964,7 +942,7 @@ def check():
 
 
 if __name__ == "__main__":
-    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (wall_port, hull_outs, jaw)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley))):
+    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (wall_port, hull_outs)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley, lambda: apron("Apron0", 1), lambda: apron("Apron1", 2, (2,), True, True), lambda: apron("Apron2", 3), apron_end))):
         if makes[0] is wall_port:
             start(soft=soft, grid=fine, near=near)
         shapes.SOFT, shapes.GRID, shapes.NEAR = soft, fine, near

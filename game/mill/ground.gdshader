@@ -1,5 +1,5 @@
 shader_type spatial;
-// The rock the ship is clamped to, seen from arm's length, in metres: black broken stone where it stands,
+// An asteroid, in metres: black broken stone where it stands,
 // gravel where it lies flat, and metal where a vein comes to the surface.
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -31,11 +31,11 @@ void fragment() {
 	float low = smoothstep(0.50, 0.82, flat_n.y + (0.5 - a.r) * 0.35 + (dot(far, vec3(0.33)) - 0.12) * 0.8);
 	vec3 gravel = three(low_diff, pos / 2.3, w, 0.3); vec3 heap = normalize(flat_n + lean(low_nor, pos / 2.3, w, 0.3) * 0.9);
 	float grey = dot(near, vec3(0.33)) * mix(0.75, 1.35, smoothstep(0.03, 0.16, dot(far, vec3(0.33))));
-	vec3 col = mix(grey * vec3(1.05, 1.0, 0.95) * 1.9 + 0.016, dot(gravel, vec3(0.33)) * vec3(0.62, 0.58, 0.53), low); local = normalize(mix(local, heap, low)); vec3 rough = mix(a, three(low_arm, pos / 2.3, w, 0.3), low);
+	vec3 col = mix(grey * vec3(1.05, 1.0, 0.95) * 1.9 + 0.016, dot(gravel, vec3(0.33)) * vec3(0.62, 0.58, 0.53), low); float tone = dot(three(diff, pos / 41.0 + 0.13, w, 0.5), vec3(0.33)); col *= 0.62 * mix(0.55, 1.45, smoothstep(0.04, 0.17, tone)); local = normalize(mix(local, heap, low)); vec3 rough = mix(a, three(low_arm, pos / 2.3, w, 0.3), low);
 	// Ore is not paint: it sits in the stone in grains and threads, thickest in the middle of the vein.
 	float grain = dot(three(diff, pos / 0.85, w, 1.7), vec3(0.33)) * 5.0 + dot(bump, vec3(0.5)) * 0.5; vec3 vein = smoothstep(vec3(0.42), vec3(0.85), COLOR.rgb * 0.85 + vec3(grain - 0.42) * COLOR.rgb * 1.3); vein *= mix(1.0, 0.45, low);
-	float glow = 0.0; for (int k = 0; k < 12; k++) { if (hot[k].w <= 0.0) continue; float d = distance(pos, hot[k].xyz); glow = max(glow, hot[k].w * exp(-d * d * 14.0)); }
-	col = mix(col, col * vec3(1.35, 0.95, 0.75), smoothstep(0.1, 0.7, COLOR.r)); col = mix(col, col * vec3(0.72, 1.12, 1.0) + vec3(0.0, 0.010, 0.008), smoothstep(0.1, 0.7, COLOR.g)); col = mix(col, col * 1.2 + vec3(0.01, 0.016, 0.022), smoothstep(0.1, 0.7, COLOR.b));
+	float glow = 0.0; for (int k = 0; k < 12; k++) { if (hot[k].w <= 0.0) continue; float d = distance(pos, hot[k].xyz); glow = max(glow, hot[k].w * exp(-d * d * 1.5)); }
+	col = mix(col, col * vec3(1.35, 0.95, 0.75), smoothstep(0.1, 0.7, COLOR.r)); col = mix(col, col * vec3(0.72, 1.02, 0.92) + vec3(0.0, 0.004, 0.003), smoothstep(0.1, 0.7, COLOR.g)); col = mix(col, col * 1.2 + vec3(0.01, 0.016, 0.022), smoothstep(0.1, 0.7, COLOR.b));
 	col = mix(col, vec3(0.36, 0.31, 0.28), vein.r); col = mix(col, vec3(0.62, 0.30, 0.16), vein.g); col = mix(col, vec3(0.30, 0.40, 0.47), vein.b);
 	float metal = max(vein.r * 0.85, vein.g * 0.95);
 	ALBEDO = col; AO = rough.r; AO_LIGHT_AFFECT = 0.5; METALLIC = metal; ROUGHNESS = mix(mix(clamp(rough.g * 1.05, 0.55, 1.0), 0.34, metal), 0.10, vein.b); SPECULAR = mix(0.35, 0.6, max(metal, vein.b)); EMISSION = ember(glow);

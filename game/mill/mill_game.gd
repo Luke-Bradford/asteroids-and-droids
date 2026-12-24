@@ -84,7 +84,7 @@ func _ready() -> void:
 	if not sandbox: _load()
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb)
-	camera.fov = 72; camera.near = 0.03; camera.far = 500; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
+	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
 	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(rock); rock.setup(self); add_child(feed); feed.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); _apply(); hud.title = ""; ready_to_play = true; _started = sim.time > 1.0
 	if sandbox: menu.close(); _resume()
@@ -238,7 +238,8 @@ func _act(event: InputEvent) -> void:
 	if not hud.list.is_empty(): return
 	if c.is_for(event, "listen") and sim.wears("PartSounder") and rock.ready_to_listen(): rock.listen(rock.assay(sim.intake.way()).get("at", camera.position) if sighting else camera.position); return
 	if sighting:
-		if c.is_for(event, "use") or c.is_for(event, "hop"): _sight(false)
+		if c.is_for(event, "use"): _sight(false)
+		elif c.is_for(event, "hop") and hud.sight.has("rock"): _go(hud.sight.rock)
 	elif c.is_for(event, "use"): use()
 	elif c.is_for(event, "stow"): _stow()
 	elif c.is_for(event, "lamp"): lamp.visible = not lamp.visible; air.at("click", camera.position, 0.4)
@@ -384,7 +385,6 @@ func _see_what() -> Dictionary:
 	if best.is_empty() and not hit.is_empty() and wall < REACH + 0.2:
 		var on: Node = hit.collider
 		if on.has_meta("wreck"): return {"what": "piece", "wreck": on.get_meta("wreck"), "piece": on.get_meta("piece"), "where": hit.position}
-		if on.has_meta("rock"): return {"what": "rock", "where": hit.position}
 		if on.has_meta("machine"): return {"what": "machine", "machine": on.get_meta("machine"), "where": hit.position}
 	return best
 
@@ -447,6 +447,12 @@ func _sight(on: bool) -> void:
 	if on and not sim.live("lance"): hud.tell("Dark. The lance has no power.", "warn"); air.at("click", camera.position, 0.5, 0.6); return
 	if on == sighting: return
 	sighting = on; arms.visible = not on; camera.fov = 48.0 if on else 72.0; hud.sight = {"on": true} if on else {}; _assayed = 0.0; body.velocity = Vector3.ZERO; _was_at = body.position; air.at("servo", camera.position, 0.4, 1.4)
+
+
+## Tell the ship to lie by another rock.
+func _go(k: int) -> void:
+	var no := rock.go(k); if no != "": hud.tell(no, "warn"); return
+	hud.sight = {"on": true}; air.at("groan%d" % randi_range(1, 4), camera.position, 0.9, 0.5, 60.0); air.at("thump", camera.position, 0.8, 0.5, 60.0); air.tremor = maxf(air.tremor, 0.35)
 
 
 ## A coil brought to a socket: one end goes in, the other is in your hand.
@@ -524,7 +530,7 @@ func _physics_process(dt: float) -> void:
 	for id: int in things:
 		var t: MillItem = things[id]
 		if sim.items[id].where != "world" or not (rock.lost(t.position) or (t.position.x < 21.0 and t.position.y < -3.0)): continue
-		t.position = Vector3(-8.6, 1.5, 16.0) if t.position.x < 21.0 else Vector3(26.0, 1.5, MillGround.PORT); t.linear_velocity = Vector3.ZERO
+		t.position = Vector3(-8.6, 1.5, 16.0) if t.position.x < 21.0 else Vector3(24.4, 1.5, MillGround.PORT); t.linear_velocity = Vector3.ZERO
 
 
 ## Standing at the sight: the keys that walk turn the lance instead.
@@ -532,7 +538,10 @@ func _steer(dt: float) -> void:
 	if not sim.live("lance") or _shaping > 0.0: _sight(false); return
 	var down := func(id: String) -> float: return float(settings.controls.down(id))
 	var go := Vector2(down.call("right") - down.call("left") + Input.get_axis("ui_left", "ui_right"), down.call("forward") - down.call("back") + Input.get_axis("ui_down", "ui_up")).limit_length(1.0)
-	if go != Vector2.ZERO: sim.intake.turn(go * dt * 0.22)
+	if sim.belt.going():
+		# It keeps its eye on where it is going.
+		var to := MillIntake.aim_of(sim.belt.middle(sim.belt.bound)) - sim.intake.laid; sim.intake.turn(to * minf(1.0, dt * 0.8)); hud.sight = {"on": true, "going": sim.belt.went}; return
+	if go != Vector2.ZERO: sim.intake.turn(go * dt * 0.16)
 	_assayed -= dt; if _assayed <= 0.0: _assayed = 0.2; hud.sight = rock.assay(Basis.looking_at(-feed.sees().basis.z) * Vector3.FORWARD); hud.sight.on = true
 
 
@@ -618,8 +627,7 @@ func _cut(dt: float) -> void:
 	var boring := false
 	if (asked or click) and (sim.armed or not sim.bite().is_empty()) and carrying < 0 and holding.is_empty() and hud.list.is_empty():
 		var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * (REACH + 0.5), 3); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
-		if not hit.is_empty() and (hit.collider as Node).has_meta("rock"): boring = sim.bite() == MillSim.BORE; _cutting = not boring; rock.bite(hit.position, hit.normal, dt)
-		elif not hit.is_empty() and sim.armed: _cutting = true; _bite(hit, dt)
+		if not hit.is_empty() and sim.armed: _cutting = true; _bite(hit, dt)
 		arms.cut(_cutting, hit.get("position", Vector3.ZERO)); arms.bore(boring, hit.get("position", Vector3.ZERO))
 	else: arms.cut(false, Vector3.ZERO); arms.bore(false, Vector3.ZERO); _refused = -1 if not asked else _refused; sim.rest_saw()
 
@@ -750,6 +758,7 @@ func _news() -> void:
 			"ore": for n: int in e.made: _embody(n); var lump: MillItem = things[n]; lump.linear_velocity = Vector3(randf_range(-0.7, 0.7), 0.9, randf_range(-0.7, 0.7)); lump.angular_velocity = Vector3(randf(), randf(), randf()) * 3.0
 			"wore": _forget(e.item); _dress(); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.7); _title(_WORN[e.kind] % settings.controls.named("cut" if e.kind == "PartDrill" else "listen"), 5.0)
 			"melt": air.at("steam", at, 0.7, 1.2, 12.0)
+			"berthed": rock.arrived(); air.tremor = maxf(air.tremor, 0.3); air.at("thump", camera.position, 0.7, 0.45, 60.0)
 			"port": air.at("thump", MillRock.PORT_AT, 1.0, 0.7, 40.0); air.tremor = maxf(air.tremor, 0.3)
 			"became": _become(e.shape)
 			"learned": _title("CLIMBER\nThe ship knows its shape now.", 6.0); air.at("good", MillMap.MACHINES.printer.at, 0.8, 0.7, 40.0)
@@ -808,6 +817,7 @@ func _offer() -> void:
 	var what: String = look.get("what", ""); var id: String = look.get("machine", ""); var can: Array = []
 	if sighting:
 		can.append(["hands", "Stop" if sim.on.lance else "Cut"]); if sim.wears("PartSounder"): can.append(["listen", "Listen"])
+		if hud.sight.has("rock"): can.append(["hop", "Go"])
 		can.append(["use", "Leave"])
 	elif not holding.is_empty():
 		if what == "port" and look.plug.is_empty(): can.append(["hands", "Plug"])
@@ -822,7 +832,6 @@ func _offer() -> void:
 	elif what == "plug": can.append(["hands", "Take"])
 	elif what == "port": can.append(["use", "Plug"] if look.plug.is_empty() else ["hands", "Unplug"])
 	elif what == "piece": can.append(["cut", "Cut"])
-	elif what == "rock" and not sim.bite().is_empty(): can.append(["cut", "Dig"])
 	elif what == "item":
 		if not sim.items[look.item].has("steel") or not yard.fixed(look.item): can.append(["hands", "Drag" if sim.heavy(look.item) else "Take"])
 		if MillMap.ITEMS[sim.items[look.item].kind][2]: can.append(["stow", "Stow"])

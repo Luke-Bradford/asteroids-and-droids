@@ -24,7 +24,7 @@ const MACHINES := {
 	"blast": {"name": "Blast door", "piece": "Panel", "stand": true, "at": Vector3(-10.4, 0, 94.0), "yaw": 180.0, "draws": 8.0, "ports": PANEL_PORTS, "about": "Opens the works to the rest of the ship."},
 	"port": {"name": "Port", "piece": "Panel", "stand": true, "at": Vector3(16.9, 0, 23.6), "yaw": -90.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Opens the hull on the rock side."},
 	"post5": {"name": "Bus post 5", "piece": "Post", "at": Vector3(16.7, 0, 54.2), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
-	"lance": {"name": "Cutting lance", "piece": "Panel", "stand": true, "at": Vector3(16.9, 0, 50.5), "yaw": -90.0, "draws": 8.0, "ports": PANEL_PORTS, "about": "Cuts the rock the ship is clamped to."},
+	"lance": {"name": "Cutting lance", "piece": "Panel", "stand": true, "at": Vector3(16.9, 0, 50.5), "yaw": -90.0, "draws": 8.0, "ports": PANEL_PORTS, "about": "Reaches out to the rock the ship lies by, and cuts it."},
 	"intake": {"name": "Intake", "piece": "Panel", "stand": true, "at": Vector3(16.9, 0, 52.2), "yaw": -90.0, "draws": 6.0, "ports": PANEL_PORTS, "about": "Pulls in what the lance cuts, keeps the ore and throws out the rest."},
 	"sight": {"name": "Lance sight", "piece": "Sight", "at": Vector3(14.4, 0, 49.9), "yaw": -90.0, "ports": [], "about": "Look through the lance, and lay it on something else."},
 	"post4": {"name": "Bus post 4", "piece": "Post", "at": Vector3(4.2, 0, 105.6), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
@@ -130,8 +130,8 @@ const LYING: Array = [
 	["Crate", Vector3(15.5, 0.02, 15), 8.0], ["Crate", Vector3(16.6, 0.02, 16.7), 80.0], ["Crate", Vector3(15.4, 1.02, 15.1), 20.0], ["Crate", Vector3(-16.5, 0.02, 49), 4.0], ["Crate", Vector3(-16.3, 0.02, 50.6), -8.0], ["Crate", Vector3(14.6, 0.02, 58), 30.0], ["Bin", Vector3(-16.8, 0.02, 45.2), 8.0], ["Lockers", Vector3(12.8, 8.02, 1.3), 0.0],
 	["Couch", Vector3(-8.6, 0.02, 124), 0.0], ["Couch", Vector3(-8.6, 0.02, 142), 4.0], ["Couch", Vector3(6.6, 0.02, 126), 172.0], ["Couch", Vector3(6.4, 0.02, 144), 200.0], ["Couch", Vector3(-5.0, 0.02, 125.2), 176.0],
 	["Table", Vector3(-6.8, 0.02, 124.4), 20.0], ["Table", Vector3(-6.9, 0.02, 142.2), 90.0], ["Table", Vector3(4.9, 0.02, 125.4), 0.0],
-	# On the rock side: beside the crew's last work, and with the one that never came back from the chamber.
-	["PartSounder", Vector3(31.6, 1.4, 28.2), 40.0], ["PartDrill", Vector3(52.4, 0.6, 38.4), 200.0], ["JunkCase", Vector3(29.6, 0.6, 26.2), 10.0], ["Canister", Vector3(33.0, 0.8, 31.6), 0.0], ["CableCoil", Vector3(28.6, 0.4, 22.4), 0.0], ["JunkMotor", Vector3(47.6, 0.6, 36.4), 60.0],
+	# Out along the hull, where the crew left it.
+	["PartSounder", Vector3(24.4, 0.5, 29.0), 40.0], ["JunkCase", Vector3(23.4, 0.4, 33.0), 10.0], ["Canister", Vector3(23.6, 0.6, 26.8), 0.0], ["CableCoil", Vector3(24.0, 0.4, 17.4), 0.0], ["JunkMotor", Vector3(24.8, 0.6, 50.8), 60.0], ["OreIron", Vector3(24.6, 0.4, 41.2), 30.0], ["OreCopper", Vector3(23.6, 0.4, 47.4), 110.0], ["OreIron", Vector3(25.0, 0.3, 45.6), 210.0],
 	["CableCoil", Vector3(2.6, 0.15, 103.6), 0.0], ["JunkCase", Vector3(-3.8, 0.4, 101.0), 0.0],
 ]
 ## Two ore cars that left the rails: place, yaw, roll, and what they are in the way of.

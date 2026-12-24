@@ -389,7 +389,7 @@ func _ice() -> void:
 
 
 func _rock_saves() -> void:
-	var s := MillSim.new_game(); s.wear(s.add("PartDrill", Vector3.ZERO)); s.dig([0.0, 0.2, 0.0, 0.0], Vector3.ZERO); s.port = 0.4; s.rock = "abc"; var kept: Variant = JSON.parse_string(JSON.stringify(s.save())); var t := MillSim.new_game()
-	ok(t.restore(kept) and t.wears("PartDrill") and absf(t.dug[1] - 0.2) < 0.001 and absf(t.port - 0.4) < 0.001 and t.rock == "abc", "all of it is kept")
-	for bad: Array in [["worn", ["PartDrill", "PartDrill"]], ["worn", ["JunkFan"]], ["worn", 4], ["worn", ["PartDrill", "PartSounder", "PartDrill"]], ["dug", [0, 1]], ["dug", [0, "x", 0, 0]], ["port", "open"], ["rock", 7]]:
+	var s := MillSim.new_game(); s.wear(s.add("PartDrill", Vector3.ZERO)); s.dig([0.0, 0.2, 0.0, 0.0], Vector3.ZERO); s.port = 0.4; s.rocks = {2: "abc"}; s.belt.go(1); s.belt.step(5.0); var kept: Variant = JSON.parse_string(JSON.stringify(s.save())); var t := MillSim.new_game()
+	ok(t.restore(kept) and t.wears("PartDrill") and absf(t.dug[1] - 0.2) < 0.001 and absf(t.port - 0.4) < 0.001 and t.rocks == {2: "abc"} and t.belt.bound == 1 and t.belt.ship.is_equal_approx(s.belt.ship), "all of it is kept")
+	for bad: Array in [["worn", ["PartDrill", "PartDrill"]], ["worn", ["JunkFan"]], ["worn", 4], ["worn", ["PartDrill", "PartSounder", "PartDrill"]], ["dug", [0, 1]], ["dug", [0, "x", 0, 0]], ["port", "open"], ["rocks", 7], ["rocks", {"x": ""}], ["rocks", {"99": ""}], ["rocks", {"0": 3}], ["belt", {}], ["belt", {"here": 0, "bound": 99, "went": 0.5}], ["belt", {"here": 0.5, "bound": 1, "went": 0.5}], ["belt", {"here": 0, "bound": 1, "went": "x"}]]:
 		var b: Dictionary = (kept as Dictionary).duplicate(true); b[bad[0]] = bad[1]; ok(not MillSim.new_game().restore(b), "not taken: %s" % [bad])

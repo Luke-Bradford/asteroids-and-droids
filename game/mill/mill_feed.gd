@@ -55,12 +55,12 @@ var _draws: GPUParticles3D
 
 func setup(g: MillGame) -> void:
 	game = g; laid = g.sim.intake.laid; _fork = _hang("LanceFork"); _head = _hang("Lance")
-	for b: Array in [[_beam, 0.028, Color(1.0, 0.93, 0.80), 1.0], [_halo, 0.11, Color(1.0, 0.55, 0.22), 0.16]]:
-		var c := CylinderMesh.new(); c.top_radius = b[1]; c.bottom_radius = b[1]; c.height = 1.0; c.radial_segments = 12; c.rings = 0; c.cap_top = false; c.cap_bottom = false; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.albedo_color = Color(b[2], b[3]); m.emission_enabled = true; m.emission = b[2]; m.emission_energy_multiplier = 3.0 * b[3]; m.disable_receive_shadows = true; c.material = m
+	for b: Array in [[_beam, 0.045, Color(1.0, 0.90, 0.74), 7.0, 0.8], [_halo, 0.34, Color(1.0, 0.46, 0.15), 0.55, 3.0]]:
+		var c := CylinderMesh.new(); c.top_radius = b[1]; c.bottom_radius = b[1]; c.height = 1.0; c.radial_segments = 20; c.rings = 0; c.cap_top = false; c.cap_bottom = false; var m := ShaderMaterial.new(); m.shader = preload("res://mill/beam.gdshader"); m.set_shader_parameter("tint", b[2]); m.set_shader_parameter("strong", b[3]); m.set_shader_parameter("soft", b[4]); c.material = m
 		(b[0] as MeshInstance3D).mesh = c; (b[0] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (b[0] as MeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED; (b[0] as MeshInstance3D).visible = false; add_child(b[0])
-	_glare.light_color = Color(1.0, 0.62, 0.32); _glare.omni_range = 13.0; _glare.omni_attenuation = 1.2; _glare.light_size = 0.2; _glare.visible = false; add_child(_glare)
+	_glare.light_color = Color(1.0, 0.62, 0.32); _glare.omni_range = 34.0; _glare.omni_attenuation = 1.2; _glare.light_size = 0.2; _glare.visible = false; add_child(_glare)
 	_sparks = MillView.burst(Color(1.0, 0.62, 0.26), 6.0, 70, 0.9, 7.0, 3.0, 0.014); _sparks.visibility_aabb = AABB(Vector3.ONE * -8, Vector3.ONE * 16); add_child(_sparks); _waste()
-	_lamp.light_color = Color(0.90, 0.95, 1.0); _lamp.light_energy = 38.0; _lamp.spot_range = 44.0; _lamp.spot_angle = 31.0; _lamp.spot_attenuation = 0.75; _lamp.spot_angle_attenuation = 0.8; _lamp.light_size = 0.12; _lamp.shadow_enabled = true; _lamp.light_volumetric_fog_energy = 0.4; _lamp.visible = false; add_child(_lamp)
+	_lamp.light_color = Color(0.90, 0.95, 1.0); _lamp.light_energy = 38.0; _lamp.spot_range = 170.0; _lamp.spot_angle = 11.0; _lamp.spot_attenuation = 0.75; _lamp.spot_angle_attenuation = 0.8; _lamp.light_size = 0.12; _lamp.shadow_enabled = true; _lamp.light_volumetric_fog_energy = 0.4; _lamp.visible = false; add_child(_lamp)
 	_by_spout.light_color = Color(1.0, 0.74, 0.46); _by_spout.light_energy = 3.0; _by_spout.omni_range = 10.0; _by_spout.position = SPOUT + Vector3(1.4, 1.6, -0.6); _by_spout.visible = false; add_child(_by_spout); _drawn()
 	var hall := g.view.hall; _throat()
 	for k in LUMPS.size(): _flying.append(_many(hall, LUMPS[k]))
@@ -71,9 +71,9 @@ func _hang(what: String) -> MeshInstance3D: var m := game.view.hall.put(what, Mi
 
 ## Any number of one lump, drawn at once.
 func _many(hall: Hall, what: String) -> MultiMesh:
-	var mesh := (hall.pieces[what] as ArrayMesh).duplicate() as ArrayMesh; 
+	var mesh := (hall.pieces[what] as ArrayMesh).duplicate() as ArrayMesh
 	for k in mesh.get_surface_count(): var name := (hall.pieces[what] as Mesh).surface_get_material(k).resource_name; mesh.surface_set_material(k, Hall.lamp(name) if Hall.LAMPS.has(name) else Hall.paint(name, true, 0.0))
-	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = mesh; m.instance_count = ROOM; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(8, -4, 24), Vector3(45, 26, 40)); var i := MultiMeshInstance3D.new(); i.multimesh = m; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(i); return m
+	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = mesh; m.instance_count = ROOM; m.visible_instance_count = 0; m.custom_aabb = AABB(Vector3(8, -60, -30), Vector3(150, 130, 150)); var i := MultiMeshInstance3D.new(); i.multimesh = m; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(i); return m
 
 
 ## What works in the throat that no model shows.
@@ -88,8 +88,8 @@ func _throat() -> void:
 
 
 func _waste() -> void:
-	_chaff = MillView.burst(Color.WHITE, 1.0, 110, 4.5, 15.0, 0.5, 0.02); _chaff.transform_align = GPUParticles3D.TRANSFORM_ALIGN_DISABLED; _chaff.draw_pass_1 = MillRock._splinter(); _chaff.position = SPOUT; (_chaff.process_material as ParticleProcessMaterial).emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; (_chaff.process_material as ParticleProcessMaterial).emission_sphere_radius = 1.6; _chaff.visibility_aabb = AABB(Vector3.ONE * -60, Vector3.ONE * 120); var p := _chaff.process_material as ParticleProcessMaterial; p.direction = OUT; p.spread = 9.0; p.initial_velocity_min = 9.0; p.scale_min = 3.0; p.scale_max = 13.0; p.angle_max = 360.0; add_child(_chaff)
-	_smoke = game.view.spray.duplicate() as GPUParticles3D; var m := (_smoke.process_material as ParticleProcessMaterial).duplicate() as ParticleProcessMaterial; m.direction = OUT; m.spread = 12.0; m.initial_velocity_min = 6.0; m.initial_velocity_max = 10.0; m.damping_min = 0.0; m.damping_max = 0.4; m.gravity = Vector3.ZERO; m.color = Color(0.40, 0.36, 0.32, 0.5); m.scale_min = 0.7; m.scale_max = 2.6; _smoke.process_material = m; _smoke.amount = 46; _smoke.amount_ratio = 1.0; _smoke.lifetime = 1.8; _smoke.position = SPOUT; _smoke.emitting = false; _smoke.visibility_aabb = AABB(Vector3.ONE * -24, Vector3.ONE * 48); add_child(_smoke)
+	_chaff = MillView.burst(Color.WHITE, 1.0, 110, 4.5, 15.0, 0.5, 0.02); _chaff.transform_align = GPUParticles3D.TRANSFORM_ALIGN_DISABLED; _chaff.draw_pass_1 = game.rock.pebble; _chaff.position = SPOUT; (_chaff.process_material as ParticleProcessMaterial).emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; (_chaff.process_material as ParticleProcessMaterial).emission_sphere_radius = 1.6; _chaff.visibility_aabb = AABB(Vector3.ONE * -60, Vector3.ONE * 120); var p := _chaff.process_material as ParticleProcessMaterial; p.direction = OUT; p.spread = 9.0; p.initial_velocity_min = 9.0; p.scale_min = 0.004; p.scale_max = 0.034; p.angle_max = 360.0; add_child(_chaff)
+	_smoke = game.view.spray.duplicate() as GPUParticles3D; var m := (_smoke.process_material as ParticleProcessMaterial).duplicate() as ParticleProcessMaterial; m.direction = OUT; m.spread = 12.0; m.initial_velocity_min = 6.0; m.initial_velocity_max = 10.0; m.damping_min = 0.0; m.damping_max = 0.4; m.gravity = Vector3.ZERO; m.color = Color(0.15, 0.135, 0.12, 0.22); m.scale_min = 0.9; m.scale_max = 3.4; _smoke.process_material = m; _smoke.amount = 46; _smoke.amount_ratio = 1.0; _smoke.lifetime = 1.8; _smoke.position = SPOUT; _smoke.emitting = false; _smoke.visibility_aabb = AABB(Vector3.ONE * -24, Vector3.ONE * 48); add_child(_smoke)
 
 
 func _drawn() -> void:
@@ -165,7 +165,7 @@ func _hang_there(dt: float, pull: float, n: Array[int]) -> void:
 		elif t < LEAVES: reading = true
 		elif e.kind == 0:
 			at.x += pow(t - LEAVES, 2.0) * 6.0; if not e.was: e.was = true; _spits = minf(_spits + 1.6, 3.0); game.air.at("motion", Vector3(17.0, 4.0, MillGround.MOUTH), 0.5, 0.45, 26.0)
-			if at.x > 46.0: e.t = GONE
+			if at.x > 70.0: e.t = GONE
 		else:
 			var s := smoothstep(LEAVES, THERE, t); at = at.lerp(MillHall.BREAK + Vector3(0, off.y, off.z) * 0.35, s)
 			if t > SHAKES: var u := (t - SHAKES) / (GONE - SHAKES); shaking = true; at += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.035; size *= 1.0 - u * u
