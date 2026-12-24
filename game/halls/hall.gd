@@ -37,7 +37,7 @@ const PAINTS := {
 	"cable": [Color(0.035, 0.037, 0.042), 0.3, 0.42, 0.0, 0.2, -1.0, 0.0, 0.5, "rubber_tiles"],
 	"sprout": [Color(0.16, 0.42, 0.07), 0.3, 0.45, 0.0, 0.1, -1.0, 0.0, 0.0, "fabric_leather_02"],
 	"wet": [Color(0.03, 0.024, 0.018), 0.4, 0.95, 0.0, 0.05, -1.0, 0.0, 0.0, "rock_boulder_cracked"],
-	# The plates of the ship's tongue. The scan repeats every 0.2 m, so a wrap of one plate does not show.
+	# Fine plate, for what is seen close. The scan repeats every 0.2 m, so a wrap of one plate does not show.
 	"slat": [Color(0.16, 0.162, 0.165), 0.2, 0.52, 0.75, 0.7, -1.0, 0.0, 0.0, "metal_plate_02"],
 	# Where the ship eats and gives: the hull's own dark plate, older iron behind it, the pale stuff its magnets are cast in, and what the slots hold.
 	"hull": [Color(0.215, 0.222, 0.226), 2.6, 0.44, 0.35, 0.8, 0.10, 0.0, 0.8, "blue_metal_plate"],

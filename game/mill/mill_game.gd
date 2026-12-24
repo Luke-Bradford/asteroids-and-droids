@@ -74,6 +74,8 @@ var _firm := Vector3.ZERO
 var _bare := 0.0
 ## Looking through the lance, and not out of your own eyes.
 var sighting := false
+## How far down is felt to have tipped, eased.
+var _tip := Vector3.ZERO
 var _assayed := 0.0
 
 
@@ -562,7 +564,7 @@ func _walk(dt: float) -> void:
 			if out > 0.0: flat += back * out
 			flat += back * minf(over * 14.0, 2.5)
 			if over > 0.0 and _tells <= 0.0: _tells = 6.0; hud.tell("That is all the cable there is. Join another through a post or a machine.")
-	_tells -= dt; body.velocity = Vector3(flat.x, body.velocity.y - 9.8 * rock.pull(body.position) * dt if not body.is_on_floor() else maxf(body.velocity.y, 0.0), flat.z); var before := body.position; body.move_and_slide()
+	flat += _tipping() * 2.6 * dt; _tells -= dt; body.velocity = Vector3(flat.x, body.velocity.y - 9.8 * rock.pull(body.position) * dt if not body.is_on_floor() else maxf(body.velocity.y, 0.0), flat.z); var before := body.position; body.move_and_slide()
 	# What is loose is shoved along, slower the more it weighs, and you go at its pace: no stop and start.
 	var shoving := false
 	for i in body.get_slide_collision_count():
@@ -581,6 +583,12 @@ func _walk(dt: float) -> void:
 	var moved := Vector2(body.position.x - before.x, body.position.z - before.z).length(); _stride += moved; _pad += moved
 	if _pad > 0.62: _pad = 0.0; if body.is_on_floor(): air.at("pad%d" % randi_range(1, 3), body.position, 0.16 if fast < 4.0 else 0.24, 1.15, 4.0)
 	air.own("motion", clampf(moved / dt / 5.6, 0.0, 1.0) * 0.16 + (0.05 if carrying >= 0 else 0.0), 0.75 + moved / dt * 0.09 - (0.12 if carrying >= 0 else 0.0), dt)
+
+
+## Which way down has tipped where you stand, and how far.
+func _tipping() -> Vector3:
+	for b in view.bays: var much := b.tips(body.position); if much > 0.0: return b.inward() * much
+	return Vector3.ZERO
 
 
 ## Out of the ship's hearing there is no droid, only a body. You wake where you last stood.
@@ -691,6 +699,8 @@ func _see(dt: float) -> void:
 	# Steps and lips are taken by the legs: the eye rises over them instead of jumping.
 	_eye = smooth.y if absf(_eye - smooth.y) > 0.9 else lerpf(_eye, smooth.y, 1.0 - exp(-dt * (14.0 if body.is_on_floor() else 26.0))); var walked := lerpf(_stride_was, _stride, Engine.get_physics_interpolation_fraction()); _nod = lerpf(_nod, minf(pace, 3.6) * float(body.is_on_floor()), 1.0 - exp(-dt * 6.0))
 	camera.position = Vector3(smooth.x, _eye + EYE + sin(walked * 5.2) * 0.0055 * _nod, smooth.z) + Vector3(sin(sim.time * 41.0) + sin(sim.time * 29.3), sin(sim.time * 37.1) + sin(sim.time * 23.9), 0) * 0.5 * shake; camera.rotation = Vector3(pitch, yaw, sin(walked * 2.6) * 0.0016 * _nod)
+	# On plates that tip which way is down, the eye takes the floor to be a slope.
+	_tip = _tip.lerp(_tipping(), 1.0 - exp(-dt * 3.0)); if _tip.length() > 0.004: camera.basis = Basis(Vector3.UP.cross(-_tip).normalized(), _tip.length() * 0.10) * camera.basis
 	_stance = Basis(Vector3.UP, yaw); _open_eyes(dt)
 
 

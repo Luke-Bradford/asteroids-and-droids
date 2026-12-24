@@ -44,7 +44,7 @@ godot --path game                       # run it
   keys and clicks, in five parts that can run side by side.
 - `godot --headless --path game -s tests/rock.gd` tests the asteroids and how the ship moves among them, and
   `AAD_SANDBOX=1 PART=port godot --path game -s tests/rock_play.gd` plays the ways out of the ship (`port`, `over`),
-  the ship feeding itself (`eat`, `jam`), going to another asteroid (`away`), and `feed` and `lost`. `tests/intake.gd` tests the rules of the feeding.
+  the ship feeding itself (`eat`, `jam`), going to another asteroid (`away`), what slides into the grinder (`lean`), and `feed` and `lost`. `tests/intake.gd` tests the rules of the feeding.
 - `godot --headless --path game -s dev/check.gd` compiles every script, and refuses a one-line `if` that would
   steal the `else` below it.
 - `godot --headless --path game --export-release Windows` builds the program.

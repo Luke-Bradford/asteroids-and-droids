@@ -2,8 +2,9 @@
 
 blender --background --factory-startup --python tools/blender/maw.py -- <out.glb>
 Each bay is drawn as the wall pieces are: x along the wall, y up, z out into the hall, z 0 on the line of the
-wall. It fits between two hull frames, under the walkway: 6.7 wide, 7.2 high. Things ride the tongue toward -z.
+wall. It fits between two hull frames, under the walkway: 6.7 wide, 7.2 high. Things go toward -z.
 
+The Lean: four plates in the deck before the mouth that tip which way is down.
 The Maw: armoured frames, each set deeper than the last, round a bore that runs back through the hull. Nothing in
 it bites. Rings of magnets hold a thing in the air, and light takes it apart; what it was made of goes on into the
 ship by four ports round a furnace. The Give: a chamber let into the hull with a shelf at hand height, where the
@@ -148,7 +149,7 @@ def maw():
     # The right shoulder is where a hand comes. The left has the other socket, and a tally the crew scratched.
     screen(p, 2.94, 1.60, 2.70, 0.54, 0.42)
     push(p, 2.94, 0.98, 2.90)
-    for s in (-1, 1):  # one to each side of the tongue, so that no lead need cross it
+    for s in (-1, 1):  # one to each side of the plates, so that no lead need cross it
         socket_well(p, s * 2.94, 0.62, 2.90, 0.40)
     q0, r_ = at(-2.94, 1.605, 2.678, 0, -LEAN), random.Random(3)
     shell(p, "bone", q0, (0.58, 0.62, 0.03), 0.04, 0.010)
@@ -181,50 +182,86 @@ def maw_ring():
     return p.done()
 
 
-# --- the tongue ------------------------------------------------------------------------------
+# --- the lean --------------------------------------------------------------------------------
 
-def tongue():
-    """The bed of the belt, let into the deck: out of the mouth, down the hall, ending in a slope to drag things up."""
-    p = Piece("Tongue")
-    p.box("shadow", at(0, 0.14, 4.0), (2.56, 0.26, 6.9), 0)
-    fall = math.degrees(math.atan2(0.352, 1.02))
+NEAR, FAR = 2.12, 8.40  # where the plates begin, at the sill, and where they end
+EACH = (FAR - NEAR) / 4
+
+
+def boot(p, w):
+    """One boot, lying on its side. Nobody knows whose."""
+    side = [(-0.13, 0.0), (0.15, 0.0), (0.165, 0.03), (0.155, 0.075), (0.09, 0.105), (0.02, 0.135), (0.0, 0.27), (-0.115, 0.275), (-0.13, 0.12)]
+    p.slab("cloth", w, soften(side, 0.03), 0.095, 0.034)
+    p.slab("rubber", w @ at(0, -0.006, 0), soften([(-0.137, -0.012), (0.158, -0.012), (0.172, 0.022), (-0.137, 0.022)], 0.008), 0.106, 0.010)
+    p.lathe("shadow", w @ at(-0.058, 0.277, 0), [(0.036, 0), (0, 0)], 14)
     for k in range(3):
-        x = (k - 1) * 0.868
-        p.slab("steel", at(x, 0, 0, 90), [(-8.42, 0.0), (-8.30, 0.0), (-7.40, 0.02), (-7.40, 0.352)], 0.855, 0.007)
-        for j in range(4):  # low bars a boot can grip
-            q = at(x, 0.176, 7.91, 0, -90 + fall) @ at(0, -0.36 + j * 0.22, 0.004)
-            p.box("line" if j == 0 else "iron", q, (0.66, 0.045, 0.014), 0.005)
-    p.box("steel", at(0, 0.346, 7.36), (2.60, 0.030, 0.10), 0.010)
-    long0, long1, n = 2.05, 7.36, 4
-    each = (long1 - long0) / n
-    side = soften([(-0.13, 0), (0.24, 0), (0.24, 0.10), (0.10, 0.43), (-0.10, 0.43), (-0.13, 0.36)], 0.03)
-    for s in (-1, 1):
-        for k in range(n):
-            z = long0 + (k + 0.5) * each
-            p.slab("hull", at(s * 1.42, 0, z, 0 if s > 0 else 180), side, each - 0.03, 0.03)
-            face = at(s * 1.592, 0.265, z, s * 90, -23)
-            shell(p, "iron", face, (each - 0.36, 0.17, 0.03), 0.04, 0.010)
-            p.box("ember" if k in (0, 2) else "shadow", face @ at(0, 0, 0.0165), (0.46, 0.016, 0.003), 0)
-            sunk(p, face @ at(0, 0, 0.015), [(a * (each / 2 - 0.26), 0) for a in (-1, 1)], 0.014)
-        p.tube("steel", (s * 1.42, 0.435, long0), (s * 1.42, 0.435, long1), 0.030, 14)
-        p.slab("iron", at(s * 1.445, 0, 0, 90), soften([(-long1 - 0.62, 0), (-long1 - 0.62, 0.05), (-long1 + 0.02, 0.45), (-long1 + 0.02, 0)], 0.02), 0.40, 0.025)
-    wear_rims(p, 0.012, 0.01)
+        p.box("rubber", w @ at(0.012 - k * 0.008, 0.150 + k * 0.045, 0, 0, 0, -8), (0.030, 0.018, 0.099), 0.005)
+
+
+def lean():
+    """Four plates let into the deck in front of the mouth. What is heavy on them can be made to weigh a little sideways, towards the
+    wall: they never move, and there is nothing on them to catch. What has crept in for a hundred years lies along the sill."""
+    p, r = Piece("Lean"), random.Random(11)
+    p.box("shadow", at(0, -0.02, (NEAR + FAR) / 2), (2.72, 0.05, FAR - NEAR), 0)
+    for k in range(4):
+        z = NEAR + (k + 0.5) * EACH
+        # One of them never lay quite level again.
+        q = at(0, 0.004, z, 0, 0.35 if k == 1 else 0, 0.5 if k == 1 else 0)
+        p.slab("iron", q @ at(0, -0.011, 0, 0, -FACE), octagon(2.58, EACH - 0.035, 0.12, 0.03), 0.045, 0.010)
+        for x in (-0.86, 0.0, 0.86):  # the coils under it show as three shallow long rounds, rubbed bright
+            pierced(p, "steel", q @ at(x, 0.0125, 0, 0, -FACE), rounded(0.62, EACH - 0.34, 0.16), [rounded(0.585, EACH - 0.375, 0.145)], 0.004, 0.001)
+        for s in (-1, 1):
+            w = at(s * 1.42, 0, z)
+            p.slab("hull", w @ at(0, -0.02, 0, 0, -FACE), octagon(0.24, EACH - 0.02, 0.04, 0.015), 0.08, 0.014)
+            shell(p, "bone", w @ at(0, 0.026, 0, 0, -FACE), (0.15, 0.52, 0.03), 0.05, 0.010)
+            p.box("seam", w @ at(0, 0.0425, 0), (0.014, 0.004, 0.34), 0)
+            sunk(p, w @ at(0, 0.020, 0, 0, -FACE), [(0, a * (EACH / 2 - 0.12)) for a in (-1, 1)], 0.016)
+    p.slab("hull", at(0, -0.02, FAR + 0.10, 0, -FACE), octagon(3.08, 0.20, 0.04, 0.015), 0.08, 0.014)
+    # Scratches, all one way, closing a little on the mouth; and dust combed into streaks with them.
+    for k in range(130):
+        z, x, long = r.uniform(NEAR + 0.2, FAR - 0.3), r.gauss(0, 0.52), r.uniform(0.15, 1.1)
+        if abs(x) < 1.22 and z + long / 2 < FAR and z - long / 2 > NEAR:
+            p.box("steel", at(x, 0.0172, z, x * 7 + r.uniform(-2.5, 2.5)), (r.choice((0.0025, 0.004, 0.007)), 0.0016, long), 0)
+    for k in range(34):
+        z, x, long, wide = r.uniform(NEAR + 0.3, FAR - 0.5), r.uniform(-1.2, 1.2), r.uniform(0.3, 0.9), r.uniform(0.010, 0.034)
+        p.slab("dust", at(x, 0.0165, z, x * 7, -FACE), [(-wide, -long / 2), (wide, -long / 2), (wide * 0.2, long / 2), (-wide * 0.2, long / 2)], 0.003, 0)
+    # The sill: a worn ramp up into the frames, and what lies against it.
+    p.slab("steel", at(0, 0, 0, 90), [(-NEAR - 0.02, 0.0), (-NEAR - 0.02, 0.02), (-1.02, 0.30), (-0.90, 0.30), (-0.90, 0.0)], 2.70, 0.012)
+    for k in range(420):
+        x = r.uniform(-1.28, 1.28)
+        out = abs(r.gauss(0, 0.17)) * (1.1 + 0.6 * math.sin(x * 3.1 + 1))
+        z, big = NEAR + 0.03 + out, r.uniform(0.006, 0.020) * (1.5 if out < 0.10 else 1)
+        w = at(x, 0.018 + big * 0.4 + max(0, 0.055 - out * 0.35) * r.random(), z, r.uniform(0, 360), r.uniform(-40, 40), r.uniform(-40, 40))
+        kind = r.random()
+        if kind < 0.70:
+            p.box(r.choice(("rubble", "dust", "ore")), w, (big * 2, big * 1.3, big * 1.6), big * 0.3)
+        elif kind < 0.84:  # a washer
+            p.lathe(r.choice(("steel", "bronze")), w, [(big * 0.6, -0.0015), (big * 1.2, -0.0015), (big * 1.2, 0.0015), (big * 0.6, 0.0015), (big * 0.6, -0.0015)], 12)
+        elif kind < 0.95:  # a screw
+            p.lathe("steel", w @ at(0, 0, 0, 0, 90), [(0, -big * 1.4), (big * 0.25, -big * 1.3), (big * 0.25, big), (big * 0.6, big), (big * 0.6, big * 1.4), (0, big * 1.4)], 7)
+        else:
+            p.box(r.choice(("red", "line", "copper")), w, (big * 2.4, big * 0.5, big), 0.002)
+    for t in range(26):  # and under them the finer stuff, drifted
+        x = -1.25 + t * 0.10
+        p.lathe("dust", at(x, 0.010, NEAR + r.uniform(0.02, 0.10), r.uniform(0, 90)), [(0, 0.030 + 0.03 * r.random()), (0.05, 0.022), (0.10, 0.008), (r.uniform(0.13, 0.20), 0)], 11)
+    boot(p, at(0.72, 0.075, NEAR + 0.30, 118, 90, 8))
+    # The lamp on its cord has hung a little towards the wall for as long as anybody remembers.
+    p.pipe("iron", [(-1.75, 6.62, 1.9), (-1.75, 6.62, 3.55), (-1.75, 6.50, 3.62)], 0.030, 0.12, 12)
+    p.box("iron", at(-1.75, 6.62, 2.10), (0.22, 0.22, 0.10), 0.03)
+    a, b = (-1.75, 6.50, 3.62), (-1.66, 5.42, 3.12)
+    p.pipe("rubber", [a, b], 0.011, 0.2, 8)
+    w = at(*b, 0, math.degrees(math.atan2(a[2] - b[2], a[1] - b[1])))
+    p.lathe("bone", w, [(0, 0.02), (0.035, 0.02), (0.045, -0.02), (0.10, -0.06), (0.17, -0.17), (0.165, -0.175), (0.09, -0.07), (0, -0.05)], 28)
+    p.lathe("window", w, [(0.0, -0.165), (0.045, -0.15), (0.062, -0.115), (0.045, -0.075), (0, -0.07)], 18)
+    wear_rims(p, 0.010, 0.012)
     return p.done()
 
 
-def tongue_top():
-    """The plates alone, one every 0.4 m. The game slides them on by one plate and starts again, so all are the same."""
-    p = Piece("TongueTop")
-    for k in range(18):
-        z = 7.35 - (k + 0.5) * 0.4
-        p.box("slat", at(0, 0.322, z), (2.56, 0.036, 0.385), 0.009)
-        p.box("slat", at(0, 0.343, z + 0.13), (2.30, 0.020, 0.045), 0.008)
-        for s in (-1, 1):
-            p.box("steel", at(s * 1.20, 0.342, z), (0.09, 0.014, 0.20), 0.006)
-    ob = p.done()
-    for q in ob.data.color_attributes["Color"].data:
-        q.color = (max(0.75, q.color[0]), q.color[1], 0.5, 1.0)
-    return ob
+def crumb():
+    """One of the crumbs that creep across it."""
+    p, r = Piece("Crumb"), random.Random(5)
+    p.box("rubble", at(0, 0.4, 0, 20, 25, 10), (1.0, 0.8, 1.2), 0.22)
+    return p.done()
 
 
 def veil():
@@ -349,7 +386,7 @@ def fills():
 
 if __name__ == "__main__":
     start(soft=0.03, grid=0.9, near=0.5)
-    for make, fine in ((maw, 0.9), (maw_ring, 0.6), (tongue, 0.8), (tongue_top, 0.9), (give, 0.8), (give_ring, 0.5), (fills, 0.5), (veil, 9.0)):
+    for make, fine in ((maw, 0.9), (maw_ring, 0.6), (lean, 0.8), (crumb, 0.5), (give, 0.8), (give_ring, 0.5), (fills, 0.5), (veil, 9.0)):
         shapes.GRID = fine
         make()
     export(sys.argv[sys.argv.index("--") + 1])

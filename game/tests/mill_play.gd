@@ -113,14 +113,14 @@ func _two(fresh: bool) -> void:
 	for kind: String in ["JunkCoil", "JunkMotor", "JunkCase"]:
 		var id := near_item(kind); if g.things[id].position.y > 3.0: continue
 		if not check(await take(id), "pick up " + kind): continue
-		check(await walk([Vector3(-10.0, 0, 24.4), Vector3(-13.6, 0, 25.6)]), "to the side of the tongue"); await face(Vector3(-13.8, 0.9, 28.0)); await idle(0.6); await tap(KEY_SPACE); check(await until(func() -> bool: return g.view.bays[0].waiting.has(id), 2.0), kind + " lies on the tongue"); await walk([Vector3(-10.0, 0, 24.4)])
-	check(await until(func() -> bool: return g.sim.store.copper >= 3 and g.sim.store.resin >= 2, 30.0), "they ride in and are taken apart: %s" % [g.sim.store]); _still("belt")
+		check(await walk([Vector3(-10.0, 0, 24.4), Vector3(-13.6, 0, 25.6)]), "to the side of the plates"); await face(Vector3(-13.8, 0.9, 28.0)); await idle(0.6); await tap(KEY_SPACE); check(await until(func() -> bool: return g.view.bays[0].waiting.has(id), 2.0), kind + " lies on the plates"); await walk([Vector3(-10.0, 0, 24.4)])
+	check(await until(func() -> bool: return g.sim.store.copper >= 3 and g.sim.store.resin >= 2, 30.0), "they slide in and are taken apart: %s, left lying: %s" % [g.sim.store, g.view.bays[0].waiting.map(func(n: int) -> Array: return [g.sim.items[n].kind, g.view.bays[0]._along(g.things[n]).snappedf(0.01), g.things[n].linear_velocity.length(), g.sim.pace("grinder")])]); _still("lean")
 	# Too heavy to lift: drag it on by one end, and it waits its turn behind what is there.
 	var crate := -1
 	for id: int in g.things: if g.sim.items[id].kind == "Crate" and g.things[id].position.distance_to(Vector3(-12.6, 0, 21.4)) < 1.5: crate = id
 	check(crate >= 0, "a crate by the mouth"); await walk([Vector3(-10.6, 0, 22.4)]); await steer(g.things[crate].position, 1.35); await face(g.things[crate].to_global(g.things[crate].center_of_mass + Vector3(0, 0.2, 0))); await click(); check(g.carrying == crate and g._tow != null, "take hold of it"); var stood: Vector3 = g.things[crate].position; _still("tow")
 	key(KEY_S, true); await idle(1.5); key(KEY_S, false); check(g.things[crate].position.distance_to(stood) > 0.5, "it comes along: %.2f m" % g.things[crate].position.distance_to(stood)); check(g.things[crate].position.y < 0.5, "on the floor, not in the air: %.2f" % g.things[crate].position.y)
-	await steer(Vector3(-8.4, 0, 28.0), 0.5, 20.0); await steer(Vector3(-12.5, 0, 28.0), 0.5, 20.0); check(await until(func() -> bool: return g.view.bays[0].waiting.has(crate), 1.0), "up the slope and on the tongue: %s" % g.things[crate].position); if g.carrying >= 0: await click()
+	await steer(Vector3(-8.4, 0, 28.0), 0.5, 20.0); await steer(Vector3(-12.5, 0, 28.0), 0.5, 20.0); check(await until(func() -> bool: return g.view.bays[0].waiting.has(crate), 1.0), "on to the plates: %s" % g.things[crate].position); if g.carrying >= 0: await click()
 	var metal: int = g.sim.store.metal; await walk([Vector3(-9.5, 0, 28.0), Vector3(-11.9, 0, 24.4)]); check(await until(func() -> bool: return g.sim.items[crate].where == "gone", 25.0), "it goes in whole"); check(g.sim.store.metal == metal + 4, "for all its metal"); _still("crate")
 	# The cutter: scrap comes apart where it lies, a shut bin breaks open, what works is left alone.
 	var box := g.sim.add("JunkCase", g.body.position + Vector3(1.6, 0.5, -1.2)); g._embody(box); await idle(0.8); await steer(g.things[box].position, 1.6); await face(g.things[box].to_global(g.things[box].center_of_mass)); var resin: int = g.sim.store.resin; key(KEY_Q, true); check(await until(func() -> bool: return g.sim.items[box].where == "gone", 4.0), "Q cuts up a case"); key(KEY_Q, false); check(g.sim.store.resin == resin + 1, "for half of what is in it: %d" % (g.sim.store.resin - resin))
@@ -195,7 +195,7 @@ func _four(fresh: bool) -> void:
 	g.save(); var text := JSON.stringify(g.sim.save()); var t := MillSim.new_game(); check(t.restore(JSON.parse_string(text)) and t.flags.has("shoot") and t.items.size() > 20, "the game saves and loads (%d KB)" % (text.length() / 1024))
 
 
-## H-4 with nothing left on it, however that came about: it fills its bed, and tips it out on the tongue.
+## H-4 with nothing left on it, however that came about: it fills its bed, and tips it out before the mouth.
 func _freed() -> void:
 	await put(Vector3(-6.0, 0.05, 50.0)); check(g.look.get("machine", "") != "hauler" and not g.hauler.awake, "H-4 lies still")
 	for t in g.yard.lengths(): g.sim.items[t.id].where = "gone"; g._forget(t.id)
@@ -205,7 +205,7 @@ func _freed() -> void:
 	check(await until(func() -> bool: return g.hauler.state == "load" and g.hauler._toss > 0.55, 60.0), "over its shoulder"); await _watch("toss", Vector3(-3.4, 2.0, -2.4)); await _watch("toss2", Vector3(3.0, 2.6, 1.8))
 	check(await until(func() -> bool: most[0] = maxi(most[0], g.hauler.bed.size()); return g.hauler.state == "tip" and g.hauler._tilt > 0.6, 120.0), "a load on its bed, and up it goes: %d" % most[0]); check(most[0] >= 2, "more than one at a time"); await _watch("tip", Vector3(-2.8, 2.6, 1.6))
 	check(await until(func() -> bool: return g.hauler._slid > 0.5, 30.0), "the load slides"); await _watch("slide", Vector3(-3.0, 2.2, 2.4))
-	check(await until(func() -> bool: return g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size() > gone, 40.0), "the ship has some of it: %s at %s" % [g.hauler.state, g.hauler.position]); Engine.time_scale = 1.0
+	check(await until(func() -> bool: return g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size() > gone, 40.0), "the ship has some of it: %s at %s, tilt %.2f, slid %.2f, works %s, tripped %s, eats %d, tipped %s, on the plates %s" % [g.hauler.state, g.hauler.position, g.hauler._tilt, g.hauler._slid, [g.sim.on.grinder, g.sim.live("grinder"), g.sim.pace("grinder")], g.sim.tripped, g.view.bays[0].eating, g.view.bays[0].tipped, g.view.bays[0].waiting.map(func(n: int) -> Array: return [g.sim.items[n].kind, g.view.bays[0]._along(g.things[n]).snappedf(0.01), g.things[n].linear_velocity.length(), g.things[n].carried])]); Engine.time_scale = 1.0
 
 
 ## A picture of H-4 from a place beside it, with the clock stopped.

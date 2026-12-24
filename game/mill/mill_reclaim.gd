@@ -1,18 +1,27 @@
 class_name MillReclaim
 extends Node3D
-## Where the ship eats: a mouth in the hull with its tongue out along the deck. Whatever lies on the tongue
-## waits its turn there, so the tongue is the queue. Past the skin of held air a thing is lifted, and light
-## takes it apart. Nothing touches it. The node stands as the wall does, z out into the hall; "along" is how
-## far in a thing has come, so it is minus z.
+## Where the ship eats: a mouth in the hull, and before it four plates let into the deck. The ship's decks are what give
+## things their weight, and these can tip which way is down: what lies on them slides to the sill by itself, over a floor that
+## stays level, and waits its turn there. Then it is lifted past the skin of held air, and light takes it apart. Nothing
+## touches it. The node stands as the wall does, z out into the hall; "along" is how far in a thing has come, so it is minus z.
 
 signal bitten(item: MillItem)
 signal eaten(id: int)
 
-const TOP := 0.35
+const TOP := 0.018
+## The plates: where they start, and where they stop at the sill.
 const START := -8.4
-const LIPS := -0.95
-const PLATE := 0.4
+const SILL := -2.12
+const PLATES := 4
+const EACH := (SILL - START) / PLATES
+## How far down turns, how fast a thing is let slide, and how well the plates hold what lies on them.
+## What is only half on them still comes, off the rougher deck: the more a thing weighs sideways, the less it weighs on the floor.
+const TURNS := deg_to_rad(52.0)
 const PACE := 0.7
+const GRIP := 0.5
+## Room left between one thing and the next.
+const GAP := 0.2
+const CRUMBS := 90
 ## Where a thing is held while it is taken apart.
 const HELD := Vector3(0, 2.45, 1.75)
 const RINGS: Array[float] = [-1.05, -2.15, -3.25]
@@ -23,16 +32,18 @@ const GLOWS: Array[Color] = [Color(0.70, 0.82, 1.0), Color(1.0, 0.45, 0.16), Col
 const KEEP_OUT := 16
 
 var id := ""
-## What it has hold of, or -1, and what is on the tongue behind that.
+## What it has hold of, or -1, and what is on the plates behind that, the nearest first.
 var eating := -1
 var waiting: Array[int] = []
-var moving := false
+## How far each plate has tipped, 0 to 1, from the far one to the one at the sill.
+var tipped: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _asked: Array[float] = [0.0, 0.0, 0.0, 0.0]
+## How long the first in line has lain against the sill without getting any nearer.
+var _stuck := 0.0
+var _crumbs := MultiMesh.new()
+var _creep: Array[Vector3] = []
 var _done := 0.0
 var _takes := 1.0
-var _belt: StaticBody3D
-var _lip: StaticBody3D
-var _plates: Node3D
-var _plates_at := Vector3.ZERO
 var _rings: Array[Node3D] = []
 var _veil := ShaderMaterial.new()
 var _pushed := Vector3.ZERO
@@ -44,15 +55,14 @@ var _glare := SpotLight3D.new()
 var _streams: Array[GPUParticles3D] = []
 var _skins: Array[ShaderMaterial] = []
 var _bare: Array = []
-var _run := 0.0
 var _clock := 0.0
 
 
 func build(hall: MillHall, name_: String) -> MeshInstance3D:
-	id = name_; var m: Dictionary = MillMap.MACHINES[id]; position = m.at; rotation_degrees.y = m.yaw; var shell := hall.put("Maw", position, m.yaw); hall.put("Tongue", position, m.yaw); _plates = hall.put("TongueTop", position, m.yaw, true); _plates_at = position
+	id = name_; var m: Dictionary = MillMap.MACHINES[id]; position = m.at; rotation_degrees.y = m.yaw; var shell := hall.put("Maw", position, m.yaw); hall.put("Lean", position, m.yaw)
 	for k in 3: _rings.append(hall.put("MawRing", MillMap.place(id, Vector3(0, 2.55, RINGS[k])), m.yaw, true)); (_rings[-1] as MeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	var veil := MeshInstance3D.new(); veil.mesh = hall.pieces.Veil; _veil.shader = load("res://kit/veil.gdshader"); veil.material_override = _veil; veil.position = Vector3(0, 0, 0.92); veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; veil.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(veil)
-	_glow(); _solid(); return shell
+	_glow(); _solid(); _grit(hall); return shell
 
 
 func _glow() -> void:
@@ -69,42 +79,67 @@ func _glow() -> void:
 
 
 func _solid() -> void:
-	_belt = MillSolid.box(self, Vector3(2.62, 0.3, 7.6), Vector3(0, TOP - 0.15, 3.6)); var grip := PhysicsMaterial.new(); grip.friction = 0.9; _belt.physics_material_override = grip
-	var run := Vector2(1.0, TOP); _lip = MillSolid.box(self, Vector3(2.62, 0.2, run.length() + 0.04), Vector3(0, TOP * 0.5 - 0.1, -START - 0.5), Vector3(atan2(run.y, run.x), 0, 0))
-	for s: float in [-1.0, 1.0]: MillSolid.box(self, Vector3(0.34, TOP + 0.11, 5.3), Vector3(s * 1.47, (TOP + 0.11) * 0.5, 4.7))
+	var slick := PhysicsMaterial.new(); slick.friction = GRIP; MillSolid.box(self, Vector3(2.66, 0.3, SILL - START), Vector3(0, TOP - 0.15, -(SILL + START) * 0.5)).physics_material_override = slick
+	var up := Vector2(1.15, 0.28); MillSolid.box(self, Vector3(2.66, 0.2, up.length()), Vector3(0, TOP + up.y * 0.5 - 0.1, -SILL - up.x * 0.5), Vector3(atan2(up.y, up.x), 0, 0)).physics_material_override = slick
 	var keep := MillSolid.box(self, Vector3(3.7, 4.6, 0.2), Vector3(0, 2.3, 0.98)); keep.collision_layer = KEEP_OUT
+
+
+## Crumbs that creep over the plates when they tip, so that it can be seen which way is down there.
+func _grit(hall: MillHall) -> void:
+	_crumbs.transform_format = MultiMesh.TRANSFORM_3D; _crumbs.mesh = (hall.pieces.Crumb as Mesh).duplicate(); (_crumbs.mesh as ArrayMesh).surface_set_material(0, Hall.paint("rubble", true, 0.0)); _crumbs.instance_count = CRUMBS
+	var i := MultiMeshInstance3D.new(); i.multimesh = _crumbs; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(i)
+	var rng := RandomNumberGenerator.new(); rng.seed = hash(id)
+	for k in CRUMBS: _creep.append(Vector3(clampf(rng.randfn(0.0, 0.6), -1.25, 1.25), 0.004 + 0.012 * pow(rng.randf(), 3.0), rng.randf_range(START, SILL)))
+	_scatter()
+
+
+func _scatter() -> void:
+	for k in CRUMBS: var c := _creep[k]; _crumbs.set_instance_transform(k, Transform3D(Basis(Vector3.UP, k * 2.4 + c.z * 3.0).scaled(Vector3.ONE * c.y * smoothstep(START, START + 0.4, c.z)), Vector3(c.x, TOP, -c.z)))
 
 
 ## Where on it something is: across, up, along.
 func _along(t: MillItem) -> Vector3: var p := to_local(t.to_global(t.center_of_mass)); return Vector3(p.x, p.y, -p.z)
 func holds(at: Vector3) -> bool: var p := to_local(at); return absf(p.x) < 1.6 and -p.z > START - 0.2 and -p.z < 5.0 and p.y > 0.0 and p.y < 5.0
-## Room to put something down on the near end.
+## Room to put something down on the far end.
 func room(things: Dictionary) -> bool: return waiting.all(func(n: int) -> bool: return not things.has(n) or _along(things[n]).z > -4.4)
+static func _plate(z: float) -> int: return clampi(int((z - START) / EACH), 0, PLATES - 1)
+## How far down has tipped for somebody standing there, 0 to 1, and which way that is.
+func tips(at: Vector3) -> float: var p := to_local(at); return tipped[_plate(-p.z)] if absf(p.x) < 1.35 and -p.z > START and -p.z < SILL and p.y < 1.6 and p.y > -0.2 else 0.0
+func inward() -> Vector3: return -basis.z
 
 
 func step(things: Dictionary, sim: MillSim, dt: float) -> void:
-	waiting.clear(); var first := INF; var next := -1
+	waiting.clear()
 	for n: int in things:
 		var t: MillItem = things[n]; if n == eating or t.freeze or not holds(t.to_global(t.center_of_mass)): continue
-		var p := _along(t); if p.y < TOP or p.z < START + 0.3: continue
+		var p := _along(t); if p.y - t.size > TOP + 0.4 or p.z < START + 0.1: continue
 		waiting.append(n)
-		if not t.carried and LIPS - p.z < first: first = LIPS - p.z; next = n
 	waiting.sort_custom(func(a: int, b: int) -> bool: return _along(things[a]).z > _along(things[b]).z)
-	# While it has hold of something the tongue brings up the next as far as the lips, and waits.
-	var on := sim.working(id); moving = on and next >= 0 and (eating < 0 or first > (things[next] as MillItem).size + 0.25); var pace := PACE * (sim.pace(id) if on else 0.0)
-	# The slope is driven too, or a heavy thing would hang half on.
-	_belt.constant_linear_velocity = basis * Vector3(0, 0, -pace) if moving else Vector3.ZERO; _lip.constant_linear_velocity = basis * Vector3(0, TOP, -1.0) * pace if moving else Vector3.ZERO
-	if moving:
-		_run = fposmod(_run + pace * dt, PLATE)
-		for n in waiting: (things[n] as MillItem).sleeping = false
-	if on and eating < 0 and next >= 0 and first < 0.15: eating = next; _done = 0.0; var t: MillItem = things[next]; _takes = 2.4 + t.mass / 22.0; t.stand(t.transform); _dress(t); bitten.emit(t)
+	# Each goes on as long as the one before it does, or there is room behind that; the first goes up to the sill, where it waits for
+	# the light to be done. What leans on another so goes along with it, and does not pin it to the floor.
+	var on := sim.working(id); var pace := sim.pace(id) if on else 0.0; var ahead := INF; var goes := false; _asked.fill(0.0); var next := -1
+	for n in waiting:
+		var t: MillItem = things[n]; var p := _along(t); var half := t.size * 0.5; var to_sill := SILL - half - p.z; var way := to_sill if ahead == INF else ahead - half - GAP - p.z
+		if t.carried: ahead = p.z - half; goes = false; continue
+		if ahead == INF: next = n; _stuck = _stuck + dt if on and eating < 0 and to_sill < 1.3 and t.linear_velocity.length() < 0.08 else 0.0; if _stuck > 0.6: way = 0.0
+		ahead = p.z - half
+		goes = on and ((way > 0.0 and (eating < 0 or way > 0.3)) if n == next else (goes or way > 0.0))
+		if goes: _draw_in(t, p, pace)
+		if n == next and on and eating < 0 and way < 0.12: eating = n; _done = 0.0; _stuck = 0.0; _takes = 2.4 + t.mass / 22.0; t.stand(t.transform); _dress(t); bitten.emit(t)
+	for k in PLATES: tipped[k] = move_toward(tipped[k], _asked[k] * pace, dt * 1.6)
 	if eating >= 0 and not things.has(eating): eating = -1
 	if eating < 0: return
-	# Held in the middle of the rings and turned over slowly. With no power it sinks, whole or not, until there is some.
-	var t: MillItem = things[eating]; var p := _along(t); var to := HELD if on else Vector3(HELD.x, 0.8, HELD.z); var by := (to - p) * minf(1.0, dt * (2.6 if on else 0.8)); t.global_position += basis * Vector3(by.x, by.y, -by.z)
+	# Up over the sill first, and then in, to be held in the middle of the rings and turned over slowly. With no power it sinks, whole
+	# or not, until there is some.
+	var t: MillItem = things[eating]; var p := _along(t); var to := HELD if on else Vector3(HELD.x, 0.8, HELD.z); var by := (to - p) * minf(1.0, dt * (2.6 if on else 0.8)); by.y = minf(absf(by.y) * 2.2, absf(to.y - p.y)) * signf(by.y); by.z *= smoothstep(0.1, 1.2, p.y - t.size * 0.3) if p.z < -1.0 and on else 1.0; t.global_position += basis * Vector3(by.x, by.y, -by.z)
 	if not on: return
 	_done += dt * sim.pace(id); var middle := t.to_global(t.center_of_mass); var turned := Basis(basis * Vector3(0.35, 1.0, 0.2).normalized(), dt * 0.9); t.global_transform = Transform3D(turned * t.global_basis, middle + turned * (t.global_position - middle))
 	if _done >= _takes: var gone := eating; eating = -1; _skins.clear(); _bare.clear(); eaten.emit(gone)
+
+
+## A thing weighs mostly sideways, and a little to the middle, where it is steadied. It is let slide no faster than so.
+func _draw_in(t: MillItem, p: Vector3, pace: float) -> void:
+	var way := (basis * Vector3(-clampf(p.x, -1.0, 1.0) * 0.4, 0, -1)).normalized(); _asked[_plate(p.z)] = 1.0; t.sleeping = false; t.apply_central_force(t.mass * 9.8 * (way * sin(TURNS) * clampf((PACE * pace - t.linear_velocity.dot(way)) * 6.0, 0.0, 1.0) + Vector3.UP * (1.0 - cos(TURNS))) - basis.x * t.linear_velocity.dot(basis.x) * t.mass * 3.0)
 
 
 ## How much of what it holds has been taken, 0 to 1. The first part of the time goes on lifting it.
@@ -124,7 +159,9 @@ func _dress(t: MillItem) -> void:
 ## What moves on it, each drawn frame.
 func show_as(sim: MillSim, things: Dictionary, dt: float) -> void:
 	var on := sim.working(id); var live := sim.live(id); var pace := sim.pace(id) if on else 0.0; var gone := _gone(); var busy := eating >= 0 and things.has(eating) and on; _clock += dt
-	_plates.position = _plates_at - basis.z * _run
+	if tipped.max() > 0.01:
+		for k in CRUMBS: var c := _creep[k]; c.z += dt * tipped[_plate(c.z)] * PACE * (0.35 + 0.5 * fmod(k * 0.618, 1.0)); _creep[k] = c if c.z < SILL else Vector3(c.x, c.y, START)
+		_scatter()
 	for k in 3: _rings[k].rotate_object_local(Vector3.BACK, dt * pace * [0.35, -0.55, 0.8][k] * (2.4 if busy else 1.0))
 	var flick := 0.82 + 0.18 * sin(_clock * 31.0) * sin(_clock * 13.7) if gone > 0.0 else 1.0
 	_light.light_energy = lerpf(_light.light_energy, (1.5 if busy else (0.5 if on else (0.15 if live else 0.0))) * flick, minf(1.0, dt * 6.0)); _heart.light_energy = lerpf(_heart.light_energy, (3.0 if busy else (1.6 if on else (0.4 if live else 0.0))) * (0.94 + 0.06 * sin(_clock * 2.3)), minf(1.0, dt * 2.5)); _glare.light_energy = _heart.light_energy * 4.0; _glare.visible = _glare.light_energy > 0.05

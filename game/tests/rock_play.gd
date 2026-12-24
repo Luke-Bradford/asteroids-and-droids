@@ -1,6 +1,6 @@
 extends "res://tests/rescue_play.gd"
 ## Plays the rock side with real keys: each way out of the ship, what lies there, and the ship feeding itself from the rocks.
-## AAD_SANDBOX=1 PART=port|over|eat|away|jam|feed|lost godot --path game -s tests/rock_play.gd
+## AAD_SANDBOX=1 PART=port|over|eat|away|jam|feed|lean|lost godot --path game -s tests/rock_play.gd
 
 
 ## The way the crew went: power the port, walk out along the hull, find the sounder, and come home with ore.
@@ -88,6 +88,15 @@ func _feed() -> void:
 	give("burner", "Canister"); g.sim.items[g.sim.fuel_in(0)].fuel = 0.1; g.sim.lever("burner"); join("burner", "grinder"); g.sim.lever("grinder"); var ice := g.sim.add("OreIce", Vector3(-3.4, 0.5, 20.6)); var ore := g.sim.add("OreIron", Vector3(-12.6, 0.6, 28.0)); g._embody(ice); g._embody(ore); await put(Vector3(-4.4, 0.05, 21.6)); await idle(0.8)
 	check(await take(ice), "ice in hand"); check(await machine("burner", Vector3(-0.4, 0.9, 0.3), Vector3(-0.3, 0, 2.0)), "to the burner"); await tap(KEY_E); check(g.sim.items[ice].where == "gone" and g.sim.items[g.sim.fuel_in(0)].fuel > 0.5, "it melts into the canister: %.2f" % g.sim.items[g.sim.fuel_in(0)].fuel)
 	var had: int = g.sim.store.metal; await put(Vector3(-10.8, 0.05, 28.0)); check(await take(ore), "ore in hand"); await steer(Vector3(-13.0, 0, 28.0), 0.5); await face(MillMap.place("grinder", Vector3(0, 1.4, 1.0))); await tap(KEY_SPACE); check(await until(func() -> bool: return g.sim.items[ore].where == "gone", 14.0), "the ship eats it"); check(g.sim.store.metal >= had + 4, "and is richer: %d" % g.sim.store.metal)
+
+
+## Whatever lands on the plates before the mouth slides in: thrown hard, or lying half off them. Without power it stays where it is.
+func _lean() -> void:
+	give("burner", "Canister"); give("burner", "Canister"); g.sim.lever("burner"); var ids: Array[int] = []; var b := g.view.bays[0]
+	for r: Array in [["JunkCoil", 27.2, 3.0], ["JunkMotor", 26.7, 3.0], ["JunkCase", 26.75, 0.0], ["JunkCase", 29.3, 0.0], ["JunkFan", 28.0, -2.0], ["JunkDrum", 28.1, 0.0]]: var n := g.sim.add(r[0], Vector3([-15.6, -14.9, -14.2, -13.5, -13.0, -12.4][ids.size()], 0.9, r[1])); g._embody(n); g.things[n].linear_velocity = Vector3(0, 0.5, r[2]); ids.append(n); await idle(0.4)
+	await idle(1.5); var lay := ids.map(func(n: int) -> Vector3: return g.things[n].position); await idle(1.0); check(b.waiting.size() == 6, "all six lie there: %d" % b.waiting.size()); check(range(6).all(func(k: int) -> bool: return g.things[ids[k]].position.distance_to(lay[k]) < 0.05), "and stay where they are"); check(b.tipped.max() == 0.0, "the plates are level")
+	join("burner", "grinder"); g.sim.lever("grinder"); check(g.sim.working("grinder"), "with power"); await put(Vector3(-12.4, 0.05, 28.0)); g.yaw = PI / 2; var at := g.body.position; await idle(1.4); check(b.tipped.max() > 0.9, "down tips"); check(g._tip.length() > 0.3 and g.body.position.x < at.x - 0.05, "and is felt underfoot: %.2f, drifted %.2f" % [g._tip.length(), at.x - g.body.position.x]); _still("tips"); await put(Vector3(-9.0, 0.05, 31.0)); await face(Vector3(-16.0, 1.0, 27.6))
+	check(await until(func() -> bool: return ids.all(func(n: int) -> bool: return g.sim.items[n].where == "gone"), 45.0), "and every one goes in: %s left" % [b.waiting]); await idle(1.0); check(b.tipped.max() == 0.0, "then they are level again")
 
 
 ## Past where the ship can hear, you are back where you last stood; and what goes over the edge is found by the port.

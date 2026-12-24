@@ -11,7 +11,7 @@ const MACHINES := {
 	"cell": {"name": "Isotope cell", "piece": "Cell", "at": Vector3(-6.9, 8, 1.6), "yaw": 0.0, "gives": 2.0, "ports": [[Vector3(-0.08, 0.36, 0.43), 0.0]], "about": "Warm for a century and good for centuries more. 2 kW, never less, never more."},
 	"balcony": {"name": "Balcony lights", "piece": "Panel", "at": Vector3(-11.7, 8, 0.66), "yaw": 0.0, "draws": 1.0, "ports": PANEL_PORTS, "about": "Lights the balcony and the stair."},
 	"burner": {"name": "Burner", "piece": "Burner", "at": Vector3(-5.0, 0, 17.5), "yaw": -90.0, "gives": 12.0, "ports": [[Vector3(0.80, 0.58, 0.64), 0.0], [Vector3(0.80, 0.38, 0.64), 0.0], [Vector3(0.58, 0.45, 0.64), 0.0]], "about": "Burns hydride. 12 kW from each full canister, 6 from a spent one."},
-	"grinder": {"name": "Grinder", "piece": "Maw", "at": Vector3(-19.9, 0, 28.0), "yaw": 90.0, "draws": 6.0, "ports": MAW_PORTS, "about": "Rubbish rides the tongue in. The ship takes it apart and keeps the metal, copper, chips and resin."},
+	"grinder": {"name": "Grinder", "piece": "Maw", "at": Vector3(-19.9, 0, 28.0), "yaw": 90.0, "draws": 6.0, "ports": MAW_PORTS, "about": "Rubbish on the plates slides in. The ship takes it apart and keeps the metal, copper, chips and resin."},
 	"grinder2": {"name": "Far grinder", "piece": "Maw", "at": Vector3(-19.9, 0, 76.0), "yaw": 90.0, "draws": 6.0, "ports": MAW_PORTS, "about": "Another mouth of the same ship. It fills the same store."},
 	"printer": {"name": "Printer", "piece": "Give", "at": Vector3(-19.9, 0, 36.0), "yaw": 90.0, "draws": 3.0, "ports": [[Vector3(1.64, 0.60, 2.158), 0.0], [Vector3(1.40, 0.60, 2.158), 0.0]], "about": "Ask here, and the ship makes it from what its stores hold."},
 	"hall": {"name": "Hall lights", "piece": "Panel", "stand": true, "at": Vector3(-15.4, 0, 42.4), "yaw": 90.0, "draws": 4.0, "ports": PANEL_PORTS, "part": "PartFuse", "slot": Vector3(-0.17, 1.02, 0.29), "about": "Twelve banks of lamps, all the way down the hall."},
@@ -85,7 +85,7 @@ const ITEMS := {
 	# Its weight and what it is worth go by how much of it there is: see MillSteel.
 	"Steel": ["Steel", 0.0, false, {}, "Holds something up, or could"],
 }
-## Too heavy to lift: these are dragged to a belt, or cut open where they stand for what is inside. A list
+## Too heavy to lift: these are dragged to a mouth, or cut open where they stand for what is inside. A list
 ## within the list is a choice, different from one to the next.
 const INTO := {
 	"Crate": ["JunkPanel", ["JunkMotor", "JunkCase", "CableCoil", "JunkBox", "JunkCoil"]],

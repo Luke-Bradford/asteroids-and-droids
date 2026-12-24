@@ -1,7 +1,7 @@
 class_name MillHauler
 extends Node3D
 ## H-4. Pinned until nothing lies on it. Then it clears the hall by itself: finds scrap and throws it over its
-## shoulder on to its bed, and with a load on backs up to the nearest mouth that is awake and tips it on to the tongue.
+## shoulder on to its bed, and with a load on backs up to the nearest mouth that is awake and tips it on to the plates before it.
 ## What is too big for the bed it carries there in its arms. It keeps to the aisles and waits for anyone standing in them.
 
 ## Steel fixed across its way.
@@ -10,7 +10,7 @@ signal barred
 const NODES: Array[Vector3] = [Vector3(-9.6, 0, 13.6), Vector3(-9.6, 0, 21.0), Vector3(-10.4, 0, 28.0), Vector3(-10.4, 0, 76.0), Vector3(-9.6, 0, 30.0), Vector3(-10.4, 0, 38.0), Vector3(-10.2, 0, 50.0), Vector3(-9.8, 0, 60.0), Vector3(-9.8, 0, 72.0), Vector3(-9.6, 0, 84.0), Vector3(-3.0, 0, 90.6), Vector3(7.0, 0, 90.6), Vector3(0.0, 0, 14.6), Vector3(8.0, 0, 15.0), Vector3(14.0, 0, 20.0), Vector3(14.6, 0, 29.0), Vector3(13.8, 0, 39.0), Vector3(-1.0, 0, 41.6)]
 const LINKS: Array = [[0, 1], [4, 2], [3, 8], [3, 9], [1, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [0, 12], [12, 13], [13, 14], [14, 15], [15, 16], [5, 17], [1, 2]]
 const SPEED := 2.0
-## Where it stands to lay a thing on each mouth's tongue.
+## Where it stands to lay a thing before each mouth.
 const DOCKS: Array[int] = [2, 3]
 
 var model: DroidModel
@@ -159,7 +159,7 @@ func follow(things: Dictionary, bays: Array[MillReclaim], sim: MillSim, carrying
 		"bring":
 			_lift = move_toward(_lift, 0.45, dt * 0.5)
 			if _drive(player, dt, 0.25):
-				# It waits for a clear end of belt, then sets the thing down and lets go.
+				# It waits for room on the far plate, then sets the thing down and lets go.
 				if not _face(Vector3(-20, 0, position.z), dt) or _lift < 0.45 or not bays[_bay].room(things): return
 				var t: MillItem = things[load_id]; load_id = -1; t.loose(); t.linear_velocity = Vector3.ZERO; state = "back"; _wait = 1.0
 		"back":
@@ -215,7 +215,7 @@ func _thrown(from: Transform3D) -> Transform3D:
 const LETS_GO := 0.64
 
 
-## The bed goes up and the load slides out over the gate, one at a time, as the tongue has room for it.
+## The bed goes up and the load slides out over the gate, one at a time, as there is room for it.
 func _tip_out(things: Dictionary, bay: MillReclaim, dt: float) -> void:
 	if bed.is_empty():
 		_wait -= dt
