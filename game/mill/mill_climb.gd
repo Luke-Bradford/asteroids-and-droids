@@ -14,6 +14,8 @@ const PACE := 2.7
 const HURRY := 4.4
 const STEP_AT := 0.24
 const STEPS := 0.13
+## How far it edges back from a drop beside it, for each metre along.
+const KEEPS := 0.35
 
 var body: CharacterBody3D
 var ball := CollisionShape3D.new()
@@ -56,7 +58,7 @@ func lit_torch(there: bool) -> void: if model.torch != null: model.torch.visible
 ## The hall's own pieces made solid for feet. Done once, the first time anything climbs.
 static func make_solid(hall: MillHall) -> void:
 	if hall.has_meta("clung"): return
-	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "ShoulderSolid", "ShoulderWindow", "WallDoor", "WallPort", "Breach", "LampArm", "HighBay"]
+	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "ShoulderSolid", "ShoulderWindow", "WallDoor", "WallPort", "Mouth", "Sorter", "Feeder", "LampArm", "HighBay"]
 	for k in 6: names.append("WallLower%d" % k); names.append("WallUpper%d" % k)
 	var want := {}; for n in names: if hall.pieces.has(n): want[hall.pieces[n]] = true
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if want.has(m.mesh): var b := MillSolid.like(m); b.collision_layer = CLING
@@ -80,10 +82,12 @@ func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: floa
 	if not grips: return _fall(want, yaw, dt)
 	if hop: grips = false; _free = 0.22; _lost = 0.0; body.velocity = up * 3.4 + want * 0.9; return yaw
 	var c := body.position + up * HIGH; var aim := Vector3.ZERO; var gap := 0.0; var found := 0; var side := up.cross(_way).normalized()
-	# What is underneath, felt in five places so that a rivet is not a hill.
+	# What is underneath, felt in five places so that a rivet is not a hill. Air on one side only: keep to the other.
+	var keep := 0.0
 	for o: Vector3 in [Vector3.ZERO, _way * 0.15, -_way * 0.15, side * 0.13, -side * 0.13]:
 		var h := _ray(c + o, c + o - up * (HIGH + 0.24)); if h.is_empty(): continue
 		var w := 1.6 if o == Vector3.ZERO else 1.0; aim += (h.normal as Vector3) * w; gap += (c + o).distance_to(h.position) - HIGH; found += 1
+		if absf(o.dot(side)) > 0.05: keep += signf(o.dot(side))
 	if found > 0: gap /= found; aim = aim.normalized()
 	else: aim = up
 	if want.length() > 0.05:
@@ -101,7 +105,7 @@ func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: floa
 	else: _lost = 0.0
 	var turning := up.angle_to(aim); var moved := want * dt * clampf(1.15 - turning * 0.9, 0.18, 1.0)
 	var before := body.position; _lifts -= dt; if _lifts > 0.0: _shift(up * 0.9 * dt); gap = 0.0; aim = up
-	_shift(moved); _shift(-up * clampf(gap, -0.08, 0.12) * minf(1.0, dt * 14.0)); c = body.position + up * HIGH
+	_shift(moved); _shift(side * keep * KEEPS * moved.length()); _shift(-up * clampf(gap, -0.08, 0.12) * minf(1.0, dt * 14.0)); c = body.position + up * HIGH
 	# A lip too small to go round is stepped over: up off the feet, and on.
 	if moved.length() > 0.004 and (body.position - before).dot(_way) < moved.length() * 0.25 and turning < 0.3: _stall += dt
 	else: _stall = maxf(0.0, _stall - dt * 2.0)

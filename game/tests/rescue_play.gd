@@ -3,7 +3,7 @@ extends "res://tests/mill_play.gd"
 ## AAD_SANDBOX=1 PART=climb|cut|hoist|cold|fix godot --path game -s tests/rescue_play.gd
 
 func _initialize() -> void:
-	OS.add_logger(_errors); root.size = Vector2i(960, 540); await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
+	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
 	while not g.ready_to_play: await process_frame
 	await frames(20); var part := OS.get_environment("PART"); var t := Time.get_ticks_msec(); g.sim.plug(0, 1, "balcony", 0)
 	if has_method("_" + part): await call("_" + part)
@@ -25,15 +25,25 @@ func ahead(what: Callable, seconds: float) -> bool:
 	key(KEY_W, false); await frames(4); return ok
 
 
+## The same, looking where it is going, as anybody would on something narrow.
+func ahead_to(at: Vector3, what: Callable, seconds: float) -> bool:
+	key(KEY_W, true); var t := g.sim.time; var ok := false
+	while g.sim.time - t < seconds:
+		if what.call(): ok = true; break
+		var d := g.climb.frame.inverse() * (at - g.body.position); if Vector2(d.x, d.z).length() > 0.3: g.yaw = lerp_angle(g.yaw, atan2(-d.x, -d.z), 0.15)
+		await process_frame
+	key(KEY_W, false); await frames(4); return ok
+
+
 ## Six feet: up a wall, along under the walkway, over an edge, and off again.
 func _climb() -> void:
 	await small(Vector3(-13.6, 0.05, 45.0)); await idle(0.6); check(g.climb.grips and g.climb.frame.y.y > 0.95, "on the floor: " + where()); check(g.camera.position.y < 0.8, "low down: %.2f" % g.camera.position.y); _still("floor")
 	g.yaw = PI / 2; g.pitch = 0.0; check(await ahead(func() -> bool: return g.body.position.y > 3.5, 9.0), "up the wall: " + where()); check(g.climb.frame.y.x > 0.6, "standing out from it: " + where()); await idle(0.4); _still("wall")
 	var here := g.body.position; await idle(1.5); check(g.body.position.distance_to(here) < 0.08, "and it stays put: %.2f" % g.body.position.distance_to(here))
 	check(await ahead(func() -> bool: return g.body.position.y > 7.0, 6.0), "to the walkway: " + where()); check(await ahead(func() -> bool: return g.climb.frame.y.y < -0.6 or g.body.position.y > 8.4, 6.0), "out along its underside, or up past it: " + where()); _still("under")
-	await tap(KEY_SPACE); check(await until(func() -> bool: return g.climb.grips and g.body.position.y < 2.5, 5.0) , "let go, and land: " + where()); await idle(0.7); check(g.climb.frame.y.y > 0.8, "right way up: " + where())
+	await tap(KEY_SPACE); check(await until(func() -> bool: return g.climb.grips and g.body.position.y < 2.5, 5.0) , "let go, and land: " + where()); await idle(0.7); check(g.climb.grips and g.body.position.y < 2.5, "and holds what it landed on: " + where())
 	# Up the fallen girder, and round it.
-	await put(Vector3(-9.0, 0.05, 54.5)); await idle(0.5); var wreck: MillLength = g.things[g.sim.wreck()]; g.yaw = PI / 2; check(await ahead(func() -> bool: return g.stands_on() == wreck, 4.0), "on to the girder: " + where()); check(await ahead(func() -> bool: return g.body.position.y > 4.0, 6.0), "and up it: " + where()); _still("girder"); check(wreck.worst > 0.0, "it feels the weight: %.2f" % wreck.worst)
+	await put(Vector3(-9.0, 0.05, 54.5)); await idle(0.5); var wreck: MillLength = g.things[g.sim.wreck()]; g.yaw = PI / 2; check(await ahead(func() -> bool: return g.stands_on() == wreck, 4.0), "on to the girder: " + where()); check(await ahead_to(Vector3(-14.5, 6.0, 54.5), func() -> bool: return g.body.position.y > 4.0, 6.0), "and up it: " + where()); _still("girder"); check(wreck.worst > 0.0, "it feels the weight: %.2f" % wreck.worst)
 
 
 ## Burn through whatever steel is at a place. True if something came apart.

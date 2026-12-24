@@ -37,6 +37,14 @@ var _echo := MultiMeshInstance3D.new()
 var _echo_skin := ShaderMaterial.new()
 var _echo_age := 99.0
 var _was_port := 0.0
+## Where the ship's lance last bit, in the hall's space.
+var struck := MillIntake.MARK
+## Rock the lance has cut being drawn again on other threads, so that no frame waits for it: the task, which blocks, what came of
+## them, and what was left hanging.
+var _job := -1
+var _job_at: Array = []
+var _job_made: Array = []
+var _job_loose: Array[PackedInt32Array] = []
 ## Everything that need not be drawn from deep in the hall.
 var _outside := Node3D.new()
 
@@ -111,8 +119,9 @@ func _set_out(name: String, at: Vector3, yaw := 0.0, solid := false) -> MeshInst
 func _hull() -> void:
 	for k in range(-4, 14):
 		var z := (k + 0.5) * SPAN; var what := "HullOut%d" % posmod(k * 2 + k / 3, 3); if k == 2: what = "HullOutPort"
-		elif k == 5: what = "HullOutBreach"
-		_set_out(what, Vector3(OUT_X, 0, z), 90, k >= 0 and k < 9); _set_out("HullOut%d" % posmod(k + 1, 3), Vector3(OUT_X, 26, z), 90)
+		elif k == 5: what = "HullOutMouth"
+		var hall := game.view.hall; if k == 5: hall.group = "m_intake"; hall._of(hall.group).on = true
+		_set_out(what, Vector3(OUT_X, 0, z), 90, k >= 0 and k < 9); hall.group = ""; _set_out("HullOut%d" % posmod(k + 1, 3), Vector3(OUT_X, 26, z), 90)
 	# Solid behind the plates, but for the two ways through.
 	for r: Array in [[-60.0, 18.4, -30.0, 60.0], [21.6, 40.6, -30.0, 60.0], [47.4, 140.0, -30.0, 60.0], [18.4, 21.6, 3.2, 60.0], [18.4, 21.6, -30.0, -0.05], [40.6, 47.4, 6.9, 60.0], [40.6, 47.4, -30.0, -0.05]]: _backing(Vector3(0.7, r[3] - r[2], r[1] - r[0]), Vector3(OUT_X + 0.1, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
 	for at in JAWS: _set_out("Jaw", at, 90, true)
@@ -133,11 +142,11 @@ func _on_ground(x: float, z: float, from := 5.0) -> Vector3:
 
 ## Lamps somebody left burning on cells of their own, each pointed at its work.
 func _lights() -> void:
-	for r: Array in [[Vector3(27.6, 0, 24.6), Vector3(36.0, 1.6, 30.0), 11.0, 46.0], [Vector3(30.6, 0, 50.0), Vector3(17.5, 5.9, 43.4), 14.0, 24.0], [Vector3(48.8, 0, 40.0), Vector3(53.5, 1.4, 37.4), 5.0, 52.0], [Vector3(33.6, 0, 40.0), Vector3(38.5, 5.0, 47.0), 7.0, 50.0]]:
+	for r: Array in [[Vector3(27.6, 0, 24.6), Vector3(36.0, 1.6, 30.0), 11.0, 46.0], [Vector3(30.6, 0, 50.0), Vector3(22.4, 6.0, 44.4), 9.0, 34.0], [Vector3(48.8, 0, 40.0), Vector3(53.5, 1.4, 37.4), 5.0, 52.0], [Vector3(33.6, 0, 40.0), Vector3(38.5, 5.0, 47.0), 7.0, 50.0]]:
 		var at := _on_ground(r[0].x, r[0].z, 9.0 if r[0].z > 45.0 else 3.0); var to: Vector3 = r[1]; var yaw := rad_to_deg(atan2(to.x - at.x, to.z - at.z)); _set_out("Rig", at, yaw, true); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.86, 0.66); l.light_energy = r[2]; l.spot_range = 24.0; l.spot_angle = r[3]; l.spot_attenuation = 1.0; l.spot_angle_attenuation = 1.2; l.light_size = 0.1; l.shadow_enabled = true; l.light_volumetric_fog_energy = 0.8
 		add_child(l); l.look_at_from_position(at + Vector3(0, 1.7, 0) + (to - at).normalized() * 0.5, to); _flicker.append(l)
-	# One hung under the nearer jaw, turned on the hole: from inside the hall it is the light over the rock.
-	_wash(Vector3(31.0, 8.3, 35.6), Vector3(18.4, 5.4, 45.6), Color(0.86, 0.93, 1.0), 26.0, 40.0, 27.0, 1.5); _set_out("HighBay", Vector3(31.0, 8.5, 35.6))
+	# One hung under the nearer jaw, turned on what the lance cuts: from the hall it is the light beyond the mouth.
+	_wash(Vector3(31.0, 8.3, 35.6), Vector3(39.0, 6.0, 46.5), Color(0.86, 0.93, 1.0), 30.0, 34.0, 40.0, 0.8); _set_out("HighBay", Vector3(31.0, 8.5, 35.6))
 	# Floods up the hull, those that still burn.
 	_wash(Vector3(27.5, 1.0, 12.0), Vector3(22.5, 13.0, 19.0), Color(1.0, 0.80, 0.58), 16.0, 30.0, 48.0, 0.6); _wash(Vector3(28.5, 1.4, 55.0), Vector3(22.4, 15.0, 52.0), Color(0.72, 0.86, 1.0), 14.0, 34.0, 50.0, 0.6); _wash(Vector3(26.4, 17.0, 33.0), Vector3(23.6, 2.0, 30.0), Color(0.80, 0.90, 1.0), 16.0, 30.0, 44.0, 0.6)
 	# What the hull itself still shows.
@@ -171,6 +180,7 @@ func lost(p: Vector3) -> bool: return p.y < -4.0 if p.x < 21.0 else not HEARS.ha
 
 
 func step(dt: float) -> void:
+	if _job >= 0 and WorkerThreadPool.is_group_task_completed(_job): _finish()
 	_since += dt; if game.sim.port != _was_port: _was_port = game.sim.port; _roll()
 	if outside(game.body.position) and not game.sim.flags.has("rock"): game.sim.flags.rock = true
 	for k in range(_fell.size() - 1, -1, -1):
@@ -183,10 +193,47 @@ func bite(at: Vector3, normal: Vector3, dt: float) -> void:
 	var tool := game.sim.bite(); if tool.is_empty(): return
 	var here := at - MillGround.MIDDLE; _heat(here, dt)
 	if _since < tool.every: return
-	_since = 0.0; var wide: float = tool.wide * randf_range(0.9, 1.1); var got := body.carve(here - normal * wide * 0.35, wide); _again()
+	_finish(); _since = 0.0; var wide: float = tool.wide * randf_range(0.9, 1.1); var got := body.carve(here - normal * wide * 0.35, wide); _again()
 	var bores: bool = tool == MillSim.BORE; _chips.position = at + normal * 0.1; (_chips.process_material as ParticleProcessMaterial).direction = normal; _chips.restart(); _chips.emitting = true; _chips.one_shot = true; _puff(at + normal * 0.2, 0.35 if not bores else 0.7)
 	game.air.at("grit%d" % randi_range(1, 3), at, 0.6 if bores else 0.3, 0.7 if bores else 1.2, 9.0); if bores: game.air.tremor = maxf(game.air.tremor, 0.16)
 	game.sim.dig(got, at + normal * 0.35); for g in body.loose_near(here, 4.5): _fall(g)
+
+
+## The ship's own lance: one bite near where it is laid, of ore if there is any to be had, and the nearest first.
+func lance() -> void:
+	_finish(); var it := game.sim.intake; it.due = false; var from := MillIntake.SEAT - MillGround.MIDDLE; var best := -INF; var at := Vector3.ZERO; var along := Vector3.ZERO
+	for k in 7:
+		var d := it.way(Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 0.05 if k else Vector2.ZERO); var t := body.raycast(from, d, 70.0); if t < 0.0: continue
+		var q := from + d * t; if MillGround.JAWS.any(func(j: Vector3) -> bool: return j.distance_to(q + MillGround.MIDDLE) < 6.0): continue
+		var worth := (1.0 if body.ore_at(q + d * 0.3) > 0 else 0.0) + randf() * 0.3 - t * 0.05; if worth > best: best = worth; at = q; along = d
+	if best == -INF: return
+	var got := body.carve(at + along * 0.12, MillIntake.WIDE * randf_range(0.9, 1.1)); struck = at + MillGround.MIDDLE; it.bit(got, struck); _hot_next = (_hot_next + 1) % _hot.size(); _hot[_hot_next] = Vector4(at.x + along.x * 0.4, at.y + along.y * 0.4, at.z + along.z * 0.4, 1.0); _puff(struck - along * 0.3, 0.5)
+	_job_at = body.dirty.keys(); body.dirty.clear(); _job_made = []; _job_made.resize(_job_at.size()); _job_loose = []; _job = WorkerThreadPool.add_group_task(_redraw.bind(at), _job_at.size() + 1)
+
+
+func _redraw(k: int, at: Vector3) -> void:
+	if k < _job_at.size(): _job_made[k] = _work_out(_job_at[k])
+	else: _job_loose = body.loose_near(at, 3.0)
+
+
+## Wait for that, and show it. What the cut left hanging goes the way of the rest.
+func _finish() -> void:
+	if _job < 0: return
+	WorkerThreadPool.wait_for_group_task_completion(_job); _job = -1; for k in _job_at.size(): _show(_job_at[k], _job_made[k])
+	for g in _job_loose: var fell := body.release(g); if not fell.is_empty(): game.sim.intake.bit(fell.got, (fell.at as Vector3) + MillGround.MIDDLE)
+	if not body.dirty.is_empty(): _again()
+
+
+func _exit_tree() -> void: if _job >= 0: WorkerThreadPool.wait_for_group_task_completion(_job); _job = -1
+
+
+## What there is where the lance looks: how far off, and how much of each kind is in a boulder's worth of it, 0 to 1.
+func assay(way: Vector3) -> Dictionary:
+	var from := MillIntake.SEAT - MillGround.MIDDLE; var t := body.raycast(from, way, 70.0); if t < 0.0: return {}
+	var ore: Array[float] = [0.0, 0.0, 0.0, 0.0]; var all := 0; var at := from + way * (t + 0.8)
+	for k in 90: var p := at + Vector3(sin(k * 2.4) * sqrt(1.0 - pow(k / 45.0 - 1.0, 2.0)), k / 45.0 - 1.0, cos(k * 2.4) * sqrt(1.0 - pow(k / 45.0 - 1.0, 2.0))) * (0.4 + 0.4 * (k % 4)); if body.depth_at(p) > 0.0: all += 1; ore[body.ore_at(p)] += 1.0
+	for k in 4: ore[k] /= maxf(1.0, all)
+	return {"far": t, "ore": ore, "at": from + way * t + MillGround.MIDDLE}
 
 
 ## One chip of stone: a lopsided splinter, no two sides alike.

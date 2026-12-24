@@ -72,7 +72,7 @@ func give(id: String, kind: String) -> void:
 	var n := g.sim.add(kind, Vector3.ZERO); g.sim.fit(id, n); g._embody(n)
 
 func _initialize() -> void:
-	OS.add_logger(_errors); root.size = Vector2i(960, 540); await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
+	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
 	while not g.ready_to_play: await process_frame
 	await frames(20); var part := OS.get_environment("PART"); var t := Time.get_ticks_msec()
 	if part in ["", "1"]: await _one()

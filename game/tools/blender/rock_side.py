@@ -1,9 +1,9 @@
-"""Where the ship meets the asteroid: the torn bay and the round port in the hall's wall, the hull as it looks from
+"""Where the ship meets the asteroid: the round port in the hall's wall, the hull as it looks from
 outside, one of the clamps that hold it there, and what is carried about in the diggings.
 
 blender --background --factory-startup --python tools/blender/rock_side.py -- <out.glb>
-Breach and WallPort are drawn as the hall's WallLower pieces are: x along the wall, y up, +z into the hall, and
-they take the place of one. Behind z -0.43, where those stop, these two go on through the hull to z -1.70.
+WallPort is drawn as the hall's WallLower pieces are: x along the wall, y up, +z into the hall, and
+takes the place of one. Behind z -0.43, where those stop, it goes on through the hull to z -1.70.
 HullOut* are eight metres of the ship's skin seen from outside, their back at z 0, facing +z away from the ship;
 the courses at STRAKES run through them all, so that any two stand side by side.
 """
@@ -24,8 +24,8 @@ import parts  # noqa: E402
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
 from mill_hall import BAY, flange, in_wall, rock, sleeve, trunk, wall_plate  # noqa: E402
-from parts import (FACE, bend, bezel, bolt_head, clamp, curve, eye, flex, gland, grab, handrail, hatch, hoop, knuckle, limb,  # noqa: E402
-                   loft, moved, octagon, pierced, pod, pressed, roll, rounded, shell, skin, soften, stud, sunk, up, vent)
+from parts import (FACE, bend, bezel, bolt_head, curve, flex, gland, grab, hatch, hoop, knuckle, limb,  # noqa: E402
+                   loft, moved, octagon, pierced, pod, pressed, rounded, shell, skin, soften, stud, sunk, up, vent)
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 OUT = -1.70  # the back of a wall piece that goes right through the hull
@@ -113,98 +113,9 @@ def disc(r, n=14):
     return [(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n)) for k in range(n)]
 
 
-def petal(p, mat, base, along, into, wide, long, thick, lean, seed, taper=0.3, rows=9, cols=6, drift=0.0, back=None, rim="steel"):
-    """A tongue of plate torn loose at one edge and pushed in toward the hall. It starts at `base`, its root lying
-    along `along`; `into` is the way the plate used to run on. lean: (how far along, 0 to 1; degrees away from
-    `into`, 90 straight into the hall) as many as wanted. Where it tore, the metal is bare."""
-    r = random.Random(seed)
-    base, along, into, hall = Vector(base), Vector(along).normalized(), Vector(into).normalized(), Vector((0, 0, 1))
-    o = Vector((seed * 1.7, seed * 0.6, 3.1))
-    slant, tip = r.uniform(-0.16, 0.16), [r.choice((-0.10, -0.04, 0.05, 0.16)) + r.uniform(-0.03, 0.03) for _ in range(cols + 1)]
-    crease = r.uniform(-0.5, 0.5)  # it folds along one line rather than bulging
-    notch = [[r.uniform(-0.07, 0.07) * (1 if k % 2 else 0.3) for k in range(rows + 1)] for _ in range(2)]
-
-    def angle(t):
-        for (t0, a0), (t1, a1) in zip(lean, lean[1:]):
-            if t <= t1:
-                return a0 + (a1 - a0) * (t - t0) / (t1 - t0)
-        return lean[-1][1]
-    fine, spine = 30, [base]
-    for k in range(fine):
-        a = math.radians(angle((k + 0.5) / fine))
-        spine.append(spine[-1] + (into * math.cos(a) + hall * math.sin(a)) * long / fine)
-
-    def place(t, u, k):
-        n = min(fine - 1e-4, max(0.0, t * fine))
-        i = int(n)
-        c, a = spine[i].lerp(spine[i + 1], n - i), math.radians(angle(t))
-        face = hall * math.cos(a) - into * math.sin(a)  # out of the side that faced the hall
-        edge = 1 - taper * t + (notch[u > 0][k] * min(1, t * 4) if abs(u) == 1 else 0)
-        fold = -0.16 * wide * abs(u - crease) * min(1.0, t * 1.6) + 0.035 * wide * noise.noise(Vector((u * 1.6, t * 2.6, 5)) + o) * min(1.0, t * 3)
-        return c + along * (u * wide / 2 * edge + drift * t * t) + face * fold, face
-    grid = []
-    for k in range(rows + 1):
-        row = []
-        for c in range(cols + 1):
-            u = c / cols * 2 - 1
-            q, face = place(min(1.0, k / rows * (1 - (tip[c] + slant * u) * (k / rows) ** 2)), u, k)
-            half = thick / 2 * (1 - 0.30 * k / rows)
-            row.append((p.bm.verts.new(q + face * half), p.bm.verts.new(q - face * half)))
-        grid.append(row)
-    front, behind, bare = p._slot(mat), p._slot(back or mat), p._slot(rim)
-
-    def face(slot, *vs):
-        f = p.bm.faces.new(vs)
-        f.material_index, f.smooth = slot, True
-    for a, b in zip(grid, grid[1:]):
-        for c in range(cols):
-            face(front, a[c][0], a[c + 1][0], b[c + 1][0], b[c][0])
-            face(behind, a[c][1], b[c][1], b[c + 1][1], a[c + 1][1])
-        face(bare, a[0][0], b[0][0], b[0][1], a[0][1])
-        face(bare, a[-1][0], a[-1][1], b[-1][1], b[-1][0])
-    for row in (grid[0], grid[-1]):
-        for a, b in zip(row, row[1:]):
-            face(bare, a[0], b[0], b[1], a[1])
-
-
 # The hole, up its left side, across the top and down the right. Nothing stands inside this but what is bent into it.
 HOLE = [(-3.30, 0.0), (-3.24, 0.9), (-3.46, 1.7), (-3.26, 2.5), (-3.24, 3.5), (-3.50, 4.3), (-3.22, 5.0), (-2.86, 5.5), (-2.74, 6.1), (-2.30, 6.62), (-1.5, 6.68), (-0.9, 7.12), (0.1, 6.76), (1.2, 6.70),
         (1.9, 7.20), (2.35, 7.10), (2.62, 6.40), (3.02, 6.05), (3.24, 5.1), (3.52, 4.4), (3.24, 3.6), (3.22, 2.6), (3.48, 1.9), (3.26, 1.0), (3.30, 0.0)]
-
-
-def ragged(seed, back=0.0, rough=0.16, step=0.36):
-    """The hole's own line, torn afresh for each layer: never inside HOLE, `back` further off."""
-    r, out = random.Random(seed), []
-    for (ax, ay), (bx, by) in zip(HOLE, HOLE[1:]):
-        long = math.hypot(bx - ax, by - ay)
-        n = max(1, round(long / step * r.uniform(0.8, 1.25)))
-        nx, ny = -(by - ay) / long, (bx - ax) / long  # away from the hole
-        for k in range(n):
-            t = (k + (r.uniform(-0.35, 0.35) if k else 0)) / n
-            d = back + rough * (r.uniform(0.55, 1.0) if len(out) % 2 else r.uniform(0.0, 0.4))
-            out.append((ax + (bx - ax) * t + nx * d, max(0.0, ay + (by - ay) * t + ny * d)))
-    out[0] = (out[0][0], 0.0)
-    return [(max(-3.70, min(3.70, a)), min(7.45, b)) for a, b in out] + [(min(3.70, 3.30 + back), 0.0)]
-
-
-def layer(p, mat, line, z0, z1, x=4.0, top=8.0, soft=0.014):
-    """One thickness of the hull round the hole."""
-    moulded(p, mat, at(0, 0, (z0 + z1) / 2), [(-x, 0.0), *line, (x, 0.0), (x, top), (-x, top)], z1 - z0, (), soft)
-
-
-def between(line, axis, a, b):
-    """The part of a line where x (0) or y (1) goes from a to b, cut clean at both ends."""
-    out = []
-    for q, w in zip(line, line[1:]):
-        lo, hi = sorted((q[axis], w[axis]))
-        if hi < a or lo > b or hi == lo:
-            continue
-        cut = [min(1, max(0, (v - q[axis]) / (w[axis] - q[axis]))) for v in ((a, b) if w[axis] > q[axis] else (b, a))]
-        for t in cut:
-            s = (q[0] + (w[0] - q[0]) * t, q[1] + (w[1] - q[1]) * t)
-            if not out or math.hypot(s[0] - out[-1][0], s[1] - out[-1][1]) > 0.02:
-                out.append(s)
-    return out
 
 
 def posts(p):
@@ -212,93 +123,6 @@ def posts(p):
     for x in (-3.88, 3.88):
         p.box("frame", at(x, 4.0, -0.14), (0.30, 8.0, 0.36), 0.05)
     p.box("frame", at(0, 7.95, 0.0), (BAY, 0.30, 0.62), 0.06)
-
-
-def breach():
-    """Something came through the hull here, from outside, and took the wall with it."""
-    p = Piece("Breach")
-    # The hull is a sandwich: armour, a second skin, a hand's breadth of cast shield, a tight steel plate, then a gap with the ribs in it.
-    layer(p, "hull", ragged(1, 0.00, 0.20, 0.50), OUT, -1.52, soft=0.03)
-    layer(p, "iron", ragged(2, 0.05, 0.22), -1.51, -1.42)
-    layer(p, "plinth", ragged(3, 0.10, 0.20, 0.22), -1.41, -1.16, soft=0.02)
-    layer(p, "steel", ragged(4, 0.04, 0.22, 0.42), -1.15, -1.09)
-    for s in (-1, 1):
-        p.box("shadow", at(s * 3.96, 4.0, -0.77), (0.06, 8.0, 0.72), 0)
-        p.box("frame", at(s * 3.80, 4.0, -0.95), (0.16, 8.0, 0.24), 0.03)
-    p.box("shadow", at(0, 7.95, -0.77), (BAY, 0.08, 0.72), 0)
-    p.box("iron", at(0, -0.04, -0.85), (BAY, 0.10, 1.70), 0.02)
-    # Inside, the skin of the hall: the plates that hung here, each torn off short.
-    line = ragged(5, 0.10, 0.22, 0.30)
-    layer(p, "shadow", ragged(6, 0.24, 0.10), -0.43, -0.33)
-    r, turn = random.Random(12), max(range(len(line)), key=lambda k: line[k][1])
-    left, right = line[:turn], line[turn:][::-1]
-    for side, s, rows in ((left, -1, ((0.16, 1.70), (1.76, 3.95), (4.01, 5.75))), (right, 1, ((0.16, 2.35), (2.41, 3.80), (3.86, 5.85)))):
-        for k, (y0, y1) in enumerate(rows):
-            tear = between(side, 1, y0, y1)
-            if len(tear) > 1:
-                shape = [(s * 3.72, y0), *[(s * min(3.62, abs(a)), b) for a, b in tear], (s * 3.72, y1)]
-                moulded(p, ("liner", "liner_dark", "liner")[k], at(0, 0, -0.22), shape, 0.22, (), 0.03)
-    for x0, x1, mat, deep in ((-3.70, -1.42, "liner", 0.24), (-1.36, 0.94, "liner_dark", 0.20), (1.00, 3.70, "liner", 0.26)):
-        tear = [(a, min(b, 7.2)) for a, b in between(line, 0, x0, x1) if b > 5.92]
-        tear = [(x0, max(5.92, tear[0][1])), *tear[1:-1], (x1, max(5.92, tear[-1][1]))]
-        moulded(p, mat, at(0, 0, -0.33 + deep / 2), [*tear, (x1, 7.74), (x0, 7.74)], deep, (), 0.035)
-        sunk(p, at(0, 0, -0.33 + deep), [(x0 + 0.22, 7.52), (x1 - 0.22, 7.52), ((x0 + x1) / 2, 7.52)], 0.032)
-    # Tongues of the outer armour, driven in through the hole and laid back over the wall inside. Between them the layers show.
-    bent = ((0, 62), (0.16, 86), (0.60, 95), (0.72, 128), (1, 140))
-    far = ((0, 62), (0.14, 88), (0.70, 95), (0.80, 128), (1, 146))
-    for k, (x, y, wide, long, mat, way, drift) in enumerate((
-            (-3.42, 0.95, 0.95, 1.95, "hull", bent, -0.12), (-3.36, 2.62, 1.45, 2.65, "hull", far, 0.30), (-3.44, 4.55, 0.80, 1.80, "oxide", bent, 0.05),
-            (3.40, 1.30, 1.55, 2.45, "hull", far, -0.15), (3.44, 3.02, 0.75, 1.75, "oxide", bent, 0.10), (3.42, 4.60, 1.30, 2.60, "hull", far, 0.32))):
-        petal(p, mat, (x, y, -1.60), (0, 1, 0), (-math.copysign(1, x), 0, 0), wide, long, 0.15, way, 20 + k, 0.24, drift=drift)
-    for k, (x, y, wide, long, mat, way, drift) in enumerate((
-            (-1.75, 6.92, 1.50, 2.35, "hull", far, -0.30), (0.32, 6.98, 1.05, 1.85, "oxide", ((0, 44), (0.2, 72), (0.6, 88), (0.75, 116), (1, 124)), 0.10), (1.55, 7.02, 0.95, 2.50, "hull", far, 0.10))):
-        petal(p, mat, (x, y, -1.60), (1, 0, 0), (0, -1, 0), wide, long, 0.15, way, 40 + k, 0.28, drift=drift)
-    # And of the hall's own thinner plate: painted one side, bare iron behind.
-    out, flap = ((0, 40), (0.25, 78), (0.55, 92), (0.70, 135), (1, 150)), ((0, 25), (0.3, 40), (0.45, 84), (1, 96))
-    for k, (x, y, wide, long, mat, way) in enumerate(((-3.50, 1.72, 0.55, 0.80, "liner_dark", flap), (-3.40, 5.30, 0.80, 1.15, "liner", out), (3.50, 0.42, 0.62, 0.85, "liner", out), (3.50, 3.70, 0.60, 0.95, "liner_dark", out))):
-        petal(p, mat, (x, y, -0.22), (0, 1, 0), (-math.copysign(1, x), 0, 0), wide, long, 0.07, way, 60 + k, 0.2, 8, 4, 0.1, "iron")
-    for k, (x, y, wide, long, mat, way) in enumerate(((-0.62, 7.12, 0.72, 1.15, "liner_dark", ((0, 8), (0.3, 16), (0.42, 52), (1, 66))), (2.52, 7.05, 0.70, 1.05, "liner", out))):
-        petal(p, mat, (x, y, -0.22), (1, 0, 0), (0, -1, 0), wide, long, 0.07, way, 70 + k, 0.15, 8, 4, 0.12, "iron")
-    for v in p.bm.verts:  # none of it may foul the ring frames to either side
-        v.co.x = max(-3.88, min(3.88, v.co.x)) if v.co.z > 0.05 else v.co.x
-    # Ribs and stringers, snapped where the hole took them.
-    beam = rounded(0.20, 0.34, 0.05, 2)
-    for k, (s, y, x, z) in enumerate(((-1, 1.62, 3.12, -0.52), (-1, 5.02, 3.00, -0.44), (1, 3.02, 3.10, -0.40), (1, 5.62, 2.92, -0.56))):
-        torn_end(p, "frame", curve([(s * 3.95, y, -0.80), (s * 3.62, y, -0.80), (s * (x + 0.18), y - 0.02, -0.72), (s * x, y - 0.06, z)], 0.14), beam, 80 + k, 0.14, 1.12, side=(0, 1, 0))
-    for k, (x, y, z) in enumerate(((-1.45, 6.24, -0.34), (0.55, 6.40, -0.30), (2.35, 6.12, -0.46))):
-        torn_end(p, "frame", curve([(x, 7.95, -0.80), (x, 7.2, -0.80), (x + 0.03, y + 0.35, -0.70), (x + 0.10, y, z)], 0.16), beam, 90 + k, 0.16, 1.15)
-    # Two pipes that ran across, burst.
-    for q, d, mat, seed in (([(-3.95, 3.32, -0.78), (-3.45, 3.32, -0.78), (-3.10, 3.30, -0.66), (-2.98, 3.24, -0.36)], 0.17, "pipe", 5), ([(3.52, 7.10, -0.10), (3.52, 7.10, 0.30), (3.40, 6.65, 0.34), (3.16, 6.2, 0.42), (3.04, 5.72, 0.56)], 0.13, "motor", 9)):
-        torn_end(p, mat, curve(q, 0.10), disc(d), seed, d * 0.9, 1.55, 0.022, side=(0, 0, 1))
-    in_wall(p, 3.52, 7.10, 0.13)
-    p.pipe("motor", [(3.52, -0.02, 0.30), (3.52, 0.42, 0.30)], 0.13, 0, 18)
-    torn_end(p, "motor", [(3.52, 0.40, 0.30), (3.53, 0.62, 0.31), (3.50, 0.84, 0.35)], disc(0.13), 13, 0.10, 1.4, 0.022)
-    sleeve(p, at(3.52, 0, 0.30), 0.13)
-    # Leads: the trunk overhead still holds on one side; on the other its cables came down.
-    trunk(p, (0.6, 7.50, 0.42), (3.9, 7.50, 0.42), 0.15, 3)
-    p.box("frame", at(-3.80, 7.50, 0.42), (0.12, 0.135, 0.44), 0.03)
-    for k, (z, pts) in enumerate(((0.31, [(0.62, 7.50, 0), (-0.3, 7.40, 0.03), (-0.9, 7.12, 0.12), (-1.12, 6.7, 0.20), (-1.10, 6.24, 0.22)]), (0.42, [(-3.82, 7.50, 0), (-3.4, 7.42, 0.02), (-3.08, 7.0, 0.10), (-2.98, 6.0, 0.14), (-2.96, 4.6, 0.12), (-3.02, 3.62, 0.18)]),
-                                 (0.54, [(-3.82, 7.50, 0), (-3.5, 7.35, 0.05), (-3.32, 6.8, 0.12), (-3.30, 6.1, 0.16), (-3.22, 5.52, 0.22)]))):
-        pts = [Vector((x, y, z + dz)) for x, y, dz in pts]
-        flex(p, pts, 0.050, ("rubber", "rubber", "frame")[k], False, None, 12)
-        w = aim(pts[-1], pts[-1] + (pts[-1] - pts[-2]).normalized() * 0.02)
-        p.lathe("copper", w, [(0.034, -0.05), (0.034, 0.05), (0.022, 0.09), (0, 0.10)], 8)
-        p.lathe("bone", w, [(0.0505, -0.03), (0.043, 0.012), (0.034, 0.014)], 12)
-    # What is left at the foot of it: here and there a stub of one layer, low enough to step over.
-    r = random.Random(31)
-    for mat, z0, z1, high, runs in (("hull", OUT, -1.52, 0.20, ((-3.4, -1.9), (-0.7, 0.9), (2.3, 3.4))), ("iron", -1.51, -1.42, 0.15, ((-3.4, -2.5), (-1.2, 1.7), (2.7, 3.4))),
-                                   ("plinth", -1.41, -1.16, 0.13, ((-3.4, -1.1), (1.0, 3.4))), ("steel", -1.15, -1.09, 0.10, ((-3.4, -2.2), (0.2, 2.0))), ("liner", -0.36, -0.16, 0.18, ((-3.4, -2.0), (1.5, 3.4)))):
-        for a, b in runs:
-            x, line = a, [(a, high * (1.0 if a < -3.3 else 0.2))]
-            while x < b - 0.5:
-                x += r.uniform(0.12, 0.5)
-                line.append((x, high * r.uniform(0.25, 1.0)))
-                x += r.uniform(0.10, 0.6)
-                line.append((min(x, b - 0.05), line[-1][1] * r.uniform(0.75, 1.0)))
-            moulded(p, mat, at(0, 0, (z0 + z1) / 2, 0, r.uniform(-5, 5)), [(a, -0.03), *line, (b, high * (1.0 if b > 3.3 else 0.15)), (b, -0.03)], z1 - z0, (), 0.014)
-    posts(p)
-    wear_rims(p, 0.020, 0.05)
-    return lean(p)
 
 
 # --- the port --------------------------------------------------------------------------------
@@ -756,29 +580,6 @@ def hull_outs():
                                  (-4, 1.0, 16.3, 20.0, H, "plain", 0.24), (1.0, 4, 16.3, 18.6, H, "ribs", 0.20), (1.0, 4, 18.6, 20.0, F, "plain", 0.22)],
              fit_port, [ring], ((-2.7, 2.7), (-2.2, 0.8, 2.6), (-1.8, 1.4)))
 
-    # Round the breach: the plates that stood there are gone, and what is left of them leans into the hole.
-    def fit_breach(p, r):
-        for k, (x, y, wide, long) in enumerate(((-3.72, 1.2, 1.3, 0.55), (-3.74, 3.0, 1.4, 0.70), (-3.70, 5.1, 1.6, 0.60), (3.72, 0.9, 1.2, 0.60), (3.74, 2.7, 1.6, 0.55), (3.70, 4.9, 1.7, 0.72))):
-            s = math.copysign(1, x)
-            petal(p, ("hull", "oxide", "hull")[k % 3], (x + s * 0.20, y, 0.34), (0, 1, 0), (-s, 0, 0), wide, long * 0.62, 0.16, ((0, -20), (0.4, -48), (1, -78)), 120 + k, 0.35, 6)
-        for k, (x, wide, long) in enumerate(((-2.7, 1.7, 0.8), (-0.9, 1.9, 1.0), (1.1, 1.7, 0.7), (2.7, 1.6, 0.9))):
-            petal(p, ("hull", "hull", "oxide", "hull")[k], (x, 7.52, 0.34), (1, 0, 0), (0, -1, 0), wide, long * 0.6, 0.17, ((0, -15), (0.4, -45), (1, -80)), 130 + k, 0.35, 6)
-        for v in p.bm.verts:  # clear of the hole, and of the next bay
-            v.co.z = max(0.0, v.co.z)
-            if -0.05 < v.co.y < 6.9 and abs(v.co.x) > 3.0:
-                v.co.x = math.copysign(min(4.0, max(3.60, abs(v.co.x))), v.co.x)
-            elif abs(v.co.x) < 3.6 and v.co.y > 6.9:
-                v.co.y = max(7.0, v.co.y)
-        tie(p, at(-2.4, 10.8, 0.40))
-        spine(p, 1.55, 9.2, 15.4, 0.66, 0.66, F, (0.42,))
-        marker(p, at(-2.9, 18.9, 0.38))
-        over(p, 0.2, -4.0, 3.2, 2.7, 0.42, "hull", 9)
-    gap = [(-3.62, -0.02)] + [(-3.62 - q, 0.5 + k * 0.62) for k, q in enumerate((0.16, 0.02, 0.20, 0.06, 0.24, 0.03, 0.18, 0.05, 0.14, 0.02))] + [(-3.72, 6.62), (-3.63, 7.16)] + [(-3.4 + k * 0.62, 7.03 + q) for k, q in enumerate((0.10, 0.32, 0.06, 0.26, 0.10, 0.36, 0.04, 0.24, 0.08, 0.30, 0.05, 0.12))] + [(3.66, 7.04), (3.78, 6.7)] + [(3.62 + q, 6.2 - k * 0.62) for k, q in enumerate((0.05, 0.20, 0.03, 0.17, 0.06, 0.24, 0.02, 0.16, 0.05, 0.12))] + [(3.62, -0.02)]
-    hull_out("HullOutBreach", 23, [(-4, -1.6, -6.0, -2.2, H, "plain", 0.24), (-1.6, 1.4, -6.0, -3.8, H, "patch", 0.24), (-1.6, 1.4, -3.8, -2.2, H, "ribs", 0.18), (1.4, 4, -6.0, -2.2, H, "step", 0.24),
-                                   (-4, 0.3, -1.3, -0.12, H, "plain", 0.20), (0.3, 4, -1.3, -0.12, H, "plain", 0.24), (-4, -0.6, 7.72, 8.0, H, "plain", 0.24), (-0.6, 4, 7.72, 8.0, H, "plain", 0.20),
-                                   (-4, -0.8, 9.1, 12.4, H, "plain", 0.24), (-4, -0.8, 12.4, 15.5, H, "vent", 0.22), (-0.8, 0.95, 9.1, 15.5, H, "step", 0.22), (2.15, 4, 9.1, 11.9, O, "plain", 0.24), (2.15, 4, 11.9, 15.5, H, "hatch", 0.24),
-                                   (-4, -1.8, 16.3, 20.0, H, "plain", 0.24), (-1.8, 4, 16.3, 18.1, H, "plain", 0.24), (-1.8, 1.2, 18.1, 20.0, H, "step", 0.20), (1.2, 4, 18.1, 20.0, H, "plain", 0.22)],
-             fit_breach, [gap], ((-1.9, 0.9), (-2.4, 1.0), (-0.4, 2.2)))
 
 
 # --- the clamp -------------------------------------------------------------------------------
@@ -1152,8 +953,7 @@ def check():
         reach, side = max(abs(c) for v in ob.data.vertices for c in v.co), max(abs(v.co.x) for v in ob.data.vertices)
         assert reach < 20.2 and side < 4.1, f"{ob.name} reaches {reach:.2f}, {side:.2f} to the side"
     cx, cy = PORT
-    for name, free in (("Breach", lambda x, y: abs(x) < 2.6 and 0.25 < y < 5.8), ("HullOutBreach", lambda x, y: abs(x) < 3.59 and 0.0 < y < 6.98),
-                       ("WallPort", lambda x, y: math.hypot(x - cx, y - cy) < CLEAR - 0.005 and y > 0.125), ("HullOutPort", lambda x, y: math.hypot(x - cx, y - cy) < 1.74)):
+    for name, free in (("WallPort", lambda x, y: math.hypot(x - cx, y - cy) < CLEAR - 0.005 and y > 0.125), ("HullOutPort", lambda x, y: math.hypot(x - cx, y - cy) < 1.74)):
         me = bpy.data.objects[name].data
         tree = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(q.vertices) for q in me.polygons])
         for x in range(-360, 361, 4):
@@ -1164,8 +964,8 @@ def check():
 
 
 if __name__ == "__main__":
-    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (breach, wall_port, hull_outs, jaw)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley))):
-        if makes[0] is breach:
+    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (wall_port, hull_outs, jaw)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley))):
+        if makes[0] is wall_port:
             start(soft=soft, grid=fine, near=near)
         shapes.SOFT, shapes.GRID, shapes.NEAR = soft, fine, near
         for make in makes:

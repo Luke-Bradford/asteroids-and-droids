@@ -6,8 +6,8 @@ const LOCK := 97.4
 const CREW := 108.0
 ## Which way a screen that lies back faces.
 const LEAN := Vector3(0, 0.469, 0.883)
-const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.641), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
-const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons"]
+const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "burner": [Vector3(0.50, 0.84, 0.641), 0.0, 0.025], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
+const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons", "port", "lance", "intake"]
 
 var hall := MillHall.new()
 var crew := Commons.new()
@@ -176,7 +176,7 @@ func _switch(h: Hall, name: String, on: bool) -> bool:
 ## Bring everything to where the rules have it. `ear` is where the player is.
 func follow(sim: MillSim, ear: Vector3, dt: float) -> void:
 	_clock += dt; _slow -= dt
-	for id: String in MillMap.MACHINES: _switch(hall, "m_" + id, sim.live(id) or id == "cell")
+	for id: String in MillMap.MACHINES: _switch(hall, "m_" + id, sim.live("lance" if id == "sight" else id) or id == "cell")
 	# The balcony comes on at once. The hall comes on a bank at a time, walking away from you.
 	_switch(hall, "balcony", sim.working("balcony")); var lit := sim.working("hall"); _bank = minf(_bank + dt / 0.42, 13.0) if lit else 0.0
 	for k: int in out.keys(): out[k] -= dt; if out[k] <= 0.0: out.erase(k)
@@ -242,6 +242,12 @@ func _write(sim: MillSim) -> void:
 					bad = not sim.faults().is_empty(); text = "MILL 1\n" + row.call("DRUM", sim.clear("car1")) + row.call("RELAY", sim.lacks("drive") == "") + row.call("PHASES", sim.phase() != 0) + row.call("COOLANT", sim.cool())
 					if sim.on.drive: text = "MILL 1\n\n%3.0f%%\n%s" % [absf(sim.spin) * 100.0, "REVERSED" if sim.phase() < 0 else "RUNNING"]; bad = sim.phase() < 0
 				"printer": text = "MAKING\n%s\n%2.0f s" % [(MillMap.ITEMS[sim.printing][0] as String).to_upper(), ceilf(sim.print_left)] if sim.printing != "" else ("TAKE IT" if sim.in_place("tray_out") >= 0 else "READY") + "\n\nMETAL  %3d\nCOPPER %3d\nCHIPS  %3d\nRESIN  %3d" % [sim.store.metal, sim.store.copper, sim.store.chips, sim.store.resin]
+				"lance": text = "LANCE\n\n" + ("OFF" if not sim.on.lance else ("ALL FULL" if sim.intake.resting else ("WAITING" if sim.intake.hung.size() >= MillIntake.HANGS else "CUTTING")))
+				"intake":
+					var stuck := sim.intake.jams(sim); bad = stuck > 0; text = "INTAKE %s\n" % ("OFF" if not sim.on.intake else "%3.0f%%" % (sim.intake.pull(sim) * 100.0))
+					for k in range(1, 4): text += "%-6s %3.0f%%\n" % [["", "IRON", "COPPER", "ICE"][k], sim.intake.hopper[k] / MillIntake.HOLDS * 100.0]
+					if stuck > 0: text += "CAUGHT %d" % stuck
+				"port": text = "PORT\n\n" + ("OPEN" if sim.port >= 1.0 else ("OPENING" if sim.on.port else "SHUT"))
 				"grinder", "grinder2": var bay := bays[MillMap.BAYS.find(id)]; text = "%s\n\nWAITING %2d" % [("UNMAKING" if bay.eating >= 0 else "READY") if sim.on[id] else "OFF", bay.waiting.size()]
 				_:
 					text = (MillMap.MACHINES[id].name as String).to_upper() + "\n"; bad = sim.lacks(id) != "" or (id == "blast" and not sim.clear("car2"))

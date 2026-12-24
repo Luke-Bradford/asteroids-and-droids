@@ -30,6 +30,8 @@ var dark := 0.0
 var list: Array[Dictionary] = []
 var picked := 0
 var hot := false
+## Looking through the lance: {far, ore}, or empty.
+var sight := {}
 var _aim_age := 0.0
 var _aim_was := ""
 
@@ -101,12 +103,23 @@ func _paint() -> void:
 	_trays(s, u)
 	if store_shown > 0.0 and list.is_empty(): _stores(Vector2(s.x - 30 * u, 46 * u), u, minf(1.0, store_shown))
 	if not list.is_empty(): _menu(s, u); return
+	if not sight.is_empty(): _scope(s, u)
 	canvas.draw_circle(s / 2, (3.2 if hot else 2.0) * u, Color(COOL if hot else PALE, 0.9 if hot else 0.55))
 	if progress >= 0.0: canvas.draw_arc(s / 2, 17 * u, -PI / 2, -PI / 2 + TAU * clampf(progress, 0, 1), 40, WARM, 3.5 * u, true); canvas.draw_arc(s / 2, 17 * u, 0, TAU, 40, Color(PALE, 0.18), 1.5 * u, true)
 	for n in keys.size(): _key(Vector2(s.x - 30 * u, s.y * 0.5 + (n - (keys.size() - 1) * 0.5) * 36 * u), keys[n][0], keys[n][1], u)
 	if title != "":
 		var h := int(38 * u); var at := s.y * 0.72
 		for line in title.split("\n"): _say(Vector2(s.x / 2 - _wide(line, h, true) / 2, at), line, h, PALE, true); at += 46 * u; h = int(18 * u)
+
+
+## The lance's own marks: a cross that leaves the middle clear, how far off it is, and what is there.
+func _scope(s: Vector2, u: float) -> void:
+	var c := s / 2; for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]: canvas.draw_line(c + d * 34 * u, c + d * 74 * u, Color(COOL, 0.75), 1.6 * u, true)
+	canvas.draw_arc(c, 118 * u, 0, TAU, 72, Color(COOL, 0.22), 1.3 * u, true); if not sight.has("far"): return
+	_shade(Rect2(c.x + 104 * u, c.y - 62 * u, 260 * u, 124 * u), 0.5); _say(c + Vector2(136, -34) * u, "%.0f m" % sight.far, int(15 * u), Color(PALE, 0.8))
+	for k in range(1, 4):
+		var at := c + Vector2(136, -34 + k * 23) * u; var much: float = sight.ore[k]; var col := [PALE, Color(0.92, 0.72, 0.62), Color(1.0, 0.62, 0.34), Color(0.55, 0.85, 1.0)][k] as Color; _say(at, ["", "Iron", "Copper", "Ice"][k], int(14 * u), Color(col, 0.4 + 0.6 * minf(1.0, much * 8.0)))
+		canvas.draw_rect(Rect2(at + Vector2(66, -9) * u, Vector2(90, 7) * u), Color(PALE, 0.10)); canvas.draw_rect(Rect2(at + Vector2(66, -9) * u, Vector2(90 * minf(1.0, much * 1.6), 7) * u), col)
 
 
 ## A line saying what is wanted. How, only when it is asked for.

@@ -76,7 +76,7 @@ func walk(node: String) -> bool:
 
 
 func _initialize() -> void:
-	OS.add_logger(_errors); await process_frame
+	OS.add_logger(_errors); root.title = "OLD DEMO (the bridge), being tested"; await process_frame
 	g = (load("res://main.tscn") as PackedScene).instantiate() as Main; root.add_child(g); await frames(8)
 	var wake := g.menu.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Wake up")[0] as Button
 	await click(wake.get_global_rect().get_center())

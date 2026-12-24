@@ -1,6 +1,6 @@
 extends "res://tests/rescue_play.gd"
 ## Plays the rock side with real keys: each way out to it, digging, what is found there, and getting back.
-## AAD_SANDBOX=1 PART=port|over|through|feed|lost godot --path game -s tests/rock_play.gd
+## AAD_SANDBOX=1 PART=port|over|eat|jam|feed|lost godot --path game -s tests/rock_play.gd
 
 
 ## The way the crew went: power the port, walk out, find the sounder and the drill, and come home with ore.
@@ -35,34 +35,52 @@ func _bore_for(seconds: float) -> void:
 	await steer(best, 1.7); await face(best); key(KEY_Q, true); await idle(seconds); key(KEY_Q, false); await frames(4)
 
 
-## The climber goes over the top of it, where there is a gap, and out on to the hull.
+## The climber goes out by the ship's own mouth, over the teeth, and up the hull.
 func _over() -> void:
-	await small(Vector3(13.4, 0.05, 44.0)); g.yaw = -PI / 2; g.pitch = 0.0; await idle(0.4); check(await ahead(func() -> bool: return g.body.position.y > 2.0, 9.0), "up the rock: " + where()); _still("up")
-	check(await ahead(func() -> bool: return g.body.position.x > 24.0, 14.0), "through the gap: " + where()); check(g.sim.flags.has("rock"), "and outside"); _still("gap")
+	await small(Vector3(15.0, 0.05, 44.6)); g.yaw = -PI / 2; g.pitch = 0.0; await idle(0.4); check(await ahead(func() -> bool: return g.body.position.y > 1.3, 6.0), "up the front of the sorter: " + where()); _still("up")
+	check(await ahead(func() -> bool: return g.body.position.x > 22.6, 14.0), "through the mouth: " + where()); await idle(0.3); check(g.sim.flags.has("rock"), "and outside"); _still("gap")
 	await put(Vector3(24.4, 0.3, 12.0)); await idle(1.0); g.yaw = PI / 2; check(await ahead(func() -> bool: return g.body.position.y > 6.0, 12.0), "up the outside of the ship: " + where()); check(g.climb.frame.y.x > 0.6, "standing out from it"); await idle(0.4); _still("hull")
+	await small(Vector3(12.0, 0.05, 44.6)); g._be("walker"); g.yaw = -PI / 2; key(KEY_W, true); for k in 5: await idle(0.5); await tap(KEY_SPACE)
+	key(KEY_W, false); check(g.body.position.x < 17.6, "a walker does not get over the sill: " + where())
 
 
-## The walker goes through it, slowly, with nothing but the cutter.
-func _through() -> void:
-	await put(Vector3(13.0, 0.05, 44.0)); var began := g.sim.time; var out := false; var way := PackedVector3Array(); key(KEY_Q, true); key(KEY_W, true)
-	while g.sim.time - began < 85.0:
-		_aim_at_what_blocks(); await process_frame; way.append(g.body.position + Vector3(0, 0.9, 0))
-		if g.body.position.x > 23.2: out = true; break
-	key(KEY_Q, false); key(KEY_W, false); check(out, "dug through in %.0f s: %s" % [g.sim.time - began, where()]); _still("through"); g.yaw = PI / 2; g.pitch = 0.0; await idle(0.5); _still("back")
-	# And the hole is kept.
-	g.save(); var kept := g.sim.save(); var t := MillSim.new_game(); check(t.restore(JSON.parse_string(JSON.stringify(kept))), "the save is sound: %d kB of digging" % (t.rock.length() / 1024)); var r := MillGround.make(); check(r.restore(t.rock) and way.size() > 100 and Array(way).all(func(p: Vector3) -> bool: return r.depth_at(p - MillGround.MIDDLE) < 0.0), "with the way it walked still open, all of it")
+## A mill that turns, and nothing yet to put in it. H-4 is up, so that nothing else is wanted.
+func _running() -> void:
+	var s := g.sim; for f: String in ["balcony", "ground", "hall", "hauler"]: s.flags[f] = true
+	give("burner", "Canister"); give("burner", "Canister"); s.lever("burner"); give("coolant", "Wheel"); give("drive", "PartRelay"); join("burner", "coolant"); join("burner", "drive"); s.valves = [4, 2, 0]; s.lever("coolant")
+	for k in 3: s.unplug(1 + k, 1)
+	for k in 3: s.plug(1 + k, 1, "ring", k)
+	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0); g.view.cut_away("car1", k)
+	for k in 90: s.step(0.1)
+	check(s.lever("drive") == "", "the mill: %s" % [s.faults()]); for k in 200: s.step(0.1)
+	check(s.bus() and s.aim()[0] == "Let the ship eat", "it turns, and is hungry: " + s.aim()[0])
 
 
-## Look at the nearest rock standing where the body wants to go, or straight on if there is none.
-func _aim_at_what_blocks() -> void:
-	var p := g.body.position; var eye := g.camera.position
-	for s in 14:
-		for up: float in [1.0, 1.6, 0.5, 0.2, 1.9]:
-			for side: float in [0.0, 0.35, -0.35]:
-				var at := Vector3(p.x + 0.3 + s * 0.15, p.y + up, 44.0 + side)
-				if g.rock.body.depth_at(at - MillGround.MIDDLE) <= 0.0: continue
-				var d := at - eye; g.yaw = atan2(-d.x, -d.z); g.pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.3, 1.3); return
-	g.yaw = atan2(-(p.x + 2.0 - eye.x), -(44.0 - eye.z)); g.pitch = -0.1
+## Everything by hand: wire the lance and the intake to the bus, throw both, and see metal come of it. Then look through the lance.
+func _eat() -> void:
+	_running(); var s := g.sim
+	for id: String in ["lance", "intake"]:
+		var coil := s.add("CableCoil", Vector3(14.6, 0.3, 51.0)); g._embody(coil); await put(Vector3(15.0, 0.05, 52.3)); check(await take(coil), "a coil"); await face(MillMap.port("post5", s.free_port("post5")).origin); check(g.look.get("machine", "") == "post5", "the post: %s" % [g.look]); await tap(KEY_E)
+		await steer(MillMap.place(id, Vector3(0.1, 0, 1.4)), 0.35); await face(MillMap.port(id, 0).origin); await tap(KEY_E); check(s.live(id), "%s has power" % id)
+		check(await machine(id, Vector3(0.1, 1.2, 0.25), Vector3(0.1, 0, 1.5)), "its panel"); await tap(KEY_E); check(s.on[id], "%s is on" % id)
+	_still("wired"); check(await until(func() -> bool: return not s.intake.hung.is_empty(), 6.0), "it cuts"); check(await until(func() -> bool: return s.intake.hopper[1] > 0.05, 12.0), "and ore comes in"); await put(Vector3(12.6, 0.05, 46.0)); await face(Vector3(20.0, 3.6, 44.0)); _still("eats")
+	var had: int = s.store.metal; check(await until(func() -> bool: return s.store.metal > had, 25.0), "and is metal: %d" % s.store.metal); check(s.flags.has("fed") and s.aim()[0] != "Let the ship eat", "it has eaten")
+	# Turn it on something else.
+	check(await machine("sight", Vector3(0, 1.33, 0.1), Vector3(0, 0, 1.0)), "the sight"); await tap(KEY_E); check(g.sighting and g.camera.position.x > 24.0, "looking through the lance"); await idle(0.4); check(g.hud.sight.has("far"), "it says what is there: %s" % g.hud.sight); _still("sight")
+	var was := s.intake.laid; var stood := g.body.position; key(KEY_D, true); await idle(1.0); key(KEY_D, false); check(s.intake.laid.x > was.x + 0.1, "it turns right"); check(-g.camera.basis.z.z > 0.3, "and the eye with it"); key(KEY_W, true); await idle(1.0); key(KEY_W, false); check(s.intake.laid.y > was.y + 0.1, "and up"); await idle(1.0); check(g.body.position.distance_to(stood) < 0.05, "while the feet stay put")
+	s.intake.turn(MillIntake.aim_of(MillGround.FROST) - s.intake.laid); await idle(2.4); check(await until(func() -> bool: return g.hud.sight.ore[3] > 0.2, 4.0), "ice up there: %s" % [g.hud.sight.ore]); _still("ice"); check(await until(func() -> bool: return s.intake.hopper[3] > 0.05, 14.0), "and it comes in too")
+	await click(); check(not s.on.lance, "a click stops it"); await click(); check(s.on.lance, "and starts it"); await tap(KEY_E); check(not g.sighting and g.camera.position.distance_to(g.body.position) < 2.0 and g.arms.visible, "back in your own head")
+	g.save(); var t := MillSim.new_game(); check(t.restore(JSON.parse_string(JSON.stringify(s.save()))) and t.intake.laid.is_equal_approx(s.intake.laid), "it is kept: %d kB of digging" % (t.rock.length() / 1024))
+
+
+## Stone in the ship's teeth, cleared by each body its own way; and what is thrown on the grate.
+func _jam() -> void:
+	_running(); var s := g.sim; join("post5", "lance"); join("post5", "intake"); s.lever("intake"); s.lever("lance"); await idle(1.5); s.intake.grit = MillIntake.GRIT * 0.99
+	check(await until(func() -> bool: return s.intake.jams(s) == 1, 12.0), "one is caught"); await frames(5); var n := s.in_place("grate:0"); check(g.things.has(n) and g.things[n].position.distance_to(MillIntake.slot(0)) < 0.3 and g.things[n].freeze, "and lies there"); var slow := s.intake.pull(s); check(slow < 0.9, "it goes slower: %.2f" % slow); s.lever("lance"); await put(Vector3(16.5, 0.05, 42.0)); await face(g.things[n].position + Vector3(0, 0.12, 0)); _still("stuck")
+	check(g.look.get("item", -1) == n, "within reach: %s" % [g.look]); await tap(KEY_E); check(g.carrying == n and s.intake.jams(s) == 0, "pulled out by hand"); check(s.intake.pull(s) > slow, "and it runs free"); g.yaw = PI / 2; await idle(0.6); await click(); await idle(1.0); check(s.items[n].where == "world" and g.things[n].position.y < 1.0, "and thrown down"); g.things[n].position = Vector3(6.0, 0.6, 40.0)
+	s.lever("lance"); await idle(1.5); s.intake.grit = MillIntake.GRIT * 0.99; check(await until(func() -> bool: return s.intake.jams(s) == 1, 12.0), "another"); n = s.in_place("grate:0"); await small(Vector3(15.6, 0.05, 42.2)); g.yaw = -PI / 2; await ahead(func() -> bool: return g.body.position.y > 1.55, 6.0); await idle(0.4); await aim_at(g.things[n].position + Vector3(0, 0.12, 0)); check(g.look.get("item", -1) == n, "the climber sees it too: %s" % [g.look]); key(KEY_Q, true)
+	check(await until(func() -> bool: return s.items[n].where == "gone", 5.0), "and burns it up where it lies"); key(KEY_Q, false); check(s.intake.jams(s) == 0, "clear"); _still("clear")
+	g._be("walker"); s.shape = "walker"; await put(Vector3(14.6, 0.05, 44.0)); var ore := s.add("OreCopper", Vector3(13.4, 0.6, 44.0)); g._embody(ore); await idle(0.6); var had := s.intake.hopper[2]; check(await take(ore), "copper in hand"); await steer(Vector3(16.6, 0, 44.0), 0.3); await face(Vector3(18.8, 3.2, 44.0)); await tap(KEY_SPACE); check(await until(func() -> bool: return s.items[ore].where == "gone", 6.0), "thrown on the grate, it is swallowed: %s" % [s.items[ore]]); check(s.intake.hopper[2] > had, "into the hopper")
 
 
 ## Ore in the grinder and ice in the burner: the reason to go.

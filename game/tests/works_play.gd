@@ -111,7 +111,7 @@ func hold(id: String, done: Callable, seconds := 14.0) -> bool:
 
 
 func _initialize() -> void:
-	OS.add_logger(_errors); await process_frame; g = (load("res://works/works.tscn") as PackedScene).instantiate() as WorksGame; root.add_child(g); await frames(8); var s := g.sim
+	OS.add_logger(_errors); root.title = "OLD DEMO (the Works), being tested"; await process_frame; g = (load("res://works/works.tscn") as PackedScene).instantiate() as WorksGame; root.add_child(g); await frames(8); var s := g.sim
 	await click((g.menu.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Wake up")[0] as Button).get_global_rect().get_center()); check(g.playing, "the menu starts the game")
 	Engine.time_scale = 3.0; var part := OS.get_environment("PART")
 	if part in ["", "1"]: await to_the_annex(s)

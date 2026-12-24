@@ -17,7 +17,7 @@ var _places := {
 	"cell": ["buzz", MillMap.MACHINES.cell.at + Vector3(0, 0.7, 0), 0.10, 3.0], "burner": ["burn", MillMap.MACHINES.burner.at + Vector3(0, 1, 0), 0.8, 11.0], "grinder": ["grind", MillMap.place("grinder", Vector3(0, 2.4, 0)), 0.8, 13.0], "chew": ["chew", MillMap.place("grinder", Vector3(0, 2.4, 0.5)), 1.0, 16.0],
 	"grinder2": ["grind", MillMap.place("grinder2", Vector3(0, 2.4, 0)), 0.8, 13.0], "chew2": ["chew", MillMap.place("grinder2", Vector3(0, 2.4, 0.5)), 1.0, 16.0],
 	"printer": ["print", MillMap.place("printer", Vector3(0, 1.4, 1.6)), 0.45, 6.0], "coolant": ["pump", MillMap.MACHINES.coolant.at + Vector3(2.2, 0.5, 0), 0.6, 8.0], "leak": ["steam", MillMap.MACHINES.coolant.at + Vector3(-1.1, 1.7, 0), 0.7, 8.0], "mill": ["mill", Vector3(3, 6, 30), 1.0, 46.0], "ring": ["reactor", Vector3(3, 6, 30), 0.0, 20.0], "blast": ["crush", Vector3(0, 5, 96), 0.9, 40.0],
-	"hauler": ["motor", Vector3.ZERO, 0.35, 6.0],
+	"hauler": ["motor", Vector3.ZERO, 0.35, 6.0], "lance": ["lase", MillIntake.SEAT, 0.55, 26.0], "intake": ["crush", Vector3(18.4, 1.6, MillGround.MOUTH), 0.45, 13.0], "feeder": ["motor", Vector3(14.6, 5.2, 35.4), 0.22, 9.0],
 }
 
 
@@ -56,7 +56,7 @@ func _dust() -> void:
 
 func follow(sim: MillSim, ear: Vector3, bays: Array[MillReclaim], hauler: Vector3, hauler_moves: float, dt: float) -> void:
 	_motes.position = ear; tremor = maxf(0.0, tremor - dt * 0.4); (_loops.hauler as Node3D).position = hauler
-	var want := {"cell": 1.0, "burner": 0.0, "grinder": sim.pace("grinder"), "grinder2": sim.pace("grinder2"), "chew": sim.pace("grinder") if bays[0].eating >= 0 else 0.0, "chew2": sim.pace("grinder2") if bays[1].eating >= 0 else 0.0, "printer": 1.0 if sim.working("printer") else 0.0, "coolant": 1.0 if sim.pumping() else 0.0, "leak": sim.leaking(), "mill": clampf(absf(sim.spin) * 1.6, 0.0, 1.0), "ring": 0.0, "blast": 1.0 if sim.on.blast and sim.open < 1.0 else 0.0, "hauler": hauler_moves}
+	var want := {"cell": 1.0, "burner": 0.0, "grinder": sim.pace("grinder"), "grinder2": sim.pace("grinder2"), "chew": sim.pace("grinder") if bays[0].eating >= 0 else 0.0, "chew2": sim.pace("grinder2") if bays[1].eating >= 0 else 0.0, "printer": 1.0 if sim.working("printer") else 0.0, "coolant": 1.0 if sim.pumping() else 0.0, "leak": sim.leaking(), "mill": clampf(absf(sim.spin) * 1.6, 0.0, 1.0), "ring": 0.0, "blast": 1.0 if sim.on.blast and sim.open < 1.0 else 0.0, "hauler": hauler_moves, "lance": 1.0 if sim.intake.cutting(sim) else 0.0, "intake": sim.intake.pull(sim), "feeder": sim.intake.pull(sim)}
 	if sim.gives("burner") > 0.0: want.burner = 0.35 + 0.65 * clampf(sim.net_of("burner").demand / 14.0, 0.0, 1.0)
 	for id: String in _loops:
 		var p: AudioStreamPlayer3D = _loops[id]; var loud: float = want[id] * _places[id][2]; p.volume_db = linear_to_db(maxf(0.0001, lerpf(db_to_linear(p.volume_db), loud, minf(1.0, dt * 2.2)))); var pitch := 1.0 if want[id] > 0.0 else 0.5

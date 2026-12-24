@@ -17,6 +17,7 @@ var yard := MillYard.new()
 var climb := MillClimb.new()
 var dread := MillDread.new()
 var rock := MillRock.new()
+var feed := MillFeed.new()
 var settings := Settings.load_or_new()
 var sandbox := OS.has_environment("AAD_SANDBOX")
 var body := CharacterBody3D.new()
@@ -71,6 +72,9 @@ var _tells := 0.0
 ## Where the feet were last on something solid.
 var _firm := Vector3.ZERO
 var _bare := 0.0
+## Looking through the lance, and not out of your own eyes.
+var sighting := false
+var _assayed := 0.0
 
 
 func _ready() -> void:
@@ -82,7 +86,7 @@ func _ready() -> void:
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb)
 	camera.fov = 72; camera.near = 0.03; camera.far = 500; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
-	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(rock); rock.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
+	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(rock); rock.setup(self); add_child(feed); feed.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); _apply(); hud.title = ""; ready_to_play = true; _started = sim.time > 1.0
 	if sandbox: menu.close(); _resume()
 	else: open_menu()
@@ -120,6 +124,7 @@ func _stand(id: int) -> void:
 	if where.begins_with("burner"): var k := int(where.right(1)); t.stand(Transform3D(MillMap.basis_of("burner"), MillMap.place("burner", MillMap.CRADLES[k])))
 	elif where == "tray_out": var box := t.model.mesh.get_aabb(); t.stand(Transform3D(Basis.IDENTITY, MillMap.place("printer", MillMap.DISH - Vector3(0, box.position.y, 0))))
 	elif where.begins_with("dock:"): var p := MillMap.port(where.get_slice(":", 1), int(where.get_slice(":", 2))); t.stand(Transform3D(p.basis, p.origin + p.basis.z * 0.195))
+	elif where.begins_with("grate:"): t.stand(Transform3D(Basis(sim.items[id].turn as Quaternion), MillIntake.slot(int(where.get_slice(":", 1)))))
 	elif where.begins_with("tray"): t.stand(Transform3D(Basis.IDENTITY, Vector3(0, -20, 0)), false)
 
 
@@ -210,7 +215,9 @@ func _is_jump(moved: Vector2) -> bool:
 	return true
 
 
-func _turn(by: Vector2) -> void: yaw = wrapf(yaw + by.x, -PI, PI); pitch = clampf(pitch + by.y, -1.45, 1.45)
+func _turn(by: Vector2) -> void:
+	if sighting: sim.intake.turn(Vector2(-by.x, by.y) * 0.3); return
+	yaw = wrapf(yaw + by.x, -PI, PI); pitch = clampf(pitch + by.y, -1.45, 1.45)
 
 
 func _key(event: InputEventKey) -> void:
@@ -221,6 +228,7 @@ func _key(event: InputEventKey) -> void:
 		elif code == KEY_DOWN or settings.controls.is_for(event, "back"): hud.picked = posmod(hud.picked + 1, hud.list.size())
 		elif code == KEY_ENTER or settings.controls.is_for(event, "use"): _make(hud.picked)
 		elif code >= KEY_1 and code <= KEY_9: _make(code - KEY_1)
+	elif code == KEY_ESCAPE and sighting: _sight(false)
 	elif code == KEY_ESCAPE: open_menu()
 	elif code >= KEY_1 and code <= KEY_4: _take(code - KEY_1)
 	else: _act(event)
@@ -229,11 +237,13 @@ func _key(event: InputEventKey) -> void:
 func _act(event: InputEvent) -> void:
 	var c := settings.controls
 	if not hud.list.is_empty(): return
-	if c.is_for(event, "use"): use()
+	if c.is_for(event, "listen") and sim.wears("PartSounder") and rock.ready_to_listen(): rock.listen(rock.assay(sim.intake.way()).get("at", camera.position) if sighting else camera.position); return
+	if sighting:
+		if c.is_for(event, "use") or c.is_for(event, "hop"): _sight(false)
+	elif c.is_for(event, "use"): use()
 	elif c.is_for(event, "stow"): _stow()
 	elif c.is_for(event, "lamp"): lamp.visible = not lamp.visible; air.at("click", camera.position, 0.4)
 	elif c.is_for(event, "hop"): _throw_or_hop()
-	elif c.is_for(event, "listen") and sim.wears("PartSounder") and rock.ready_to_listen(): rock.listen(camera.position)
 
 
 func _press() -> void:
@@ -241,6 +251,7 @@ func _press() -> void:
 		var n := hud.row_at(_mouse)
 		if n >= 0: _make(n)
 		return
+	if sighting: var no := sim.lever("lance"); if no != "": hud.tell(no, "warn"); return
 	_pressed = _clock
 	if carrying >= 0 or not holding.is_empty(): _latched = false; return
 	match look.get("what", ""):
@@ -426,9 +437,17 @@ func use() -> void:
 		if hauler.awake: hauler.resting = not hauler.resting; hud.tell("H-4 stands down." if hauler.resting else "H-4 goes back to work."); air.at("servo", hauler.position, 0.7, 0.7)
 		else: hud.tell("It cannot get up under that.", "warn"); air.at("servo", hauler.position, 0.4, 0.5)
 	elif id == "printer": _open_list()
+	elif id == "sight": _sight(true)
 	elif MillMap.MACHINES[id].has("draws") or id == "burner":
 		var no := sim.lever(id)
 		if no != "": hud.tell(no, "warn"); air.at("click", look.where, 0.6, 0.6)
+
+
+## Put your eyes to the lance's, or take them away.
+func _sight(on: bool) -> void:
+	if on and not sim.live("lance"): hud.tell("Dark. The lance has no power.", "warn"); air.at("click", camera.position, 0.5, 0.6); return
+	if on == sighting: return
+	sighting = on; arms.visible = not on; camera.fov = 48.0 if on else 72.0; hud.sight = {"on": true} if on else {}; _assayed = 0.0; body.velocity = Vector3.ZERO; _was_at = body.position; air.at("servo", camera.position, 0.4, 1.4)
 
 
 ## A coil brought to a socket: one end goes in, the other is in your hand.
@@ -492,18 +511,30 @@ func _physics_process(dt: float) -> void:
 	if not ready_to_play: return
 	_was_at = body.position; _stride_was = _stride
 	_shaping = maxf(0.0, _shaping - dt); hud.dark = clampf(_shaping - 1.0, 0.0, 1.0) if _shaping < 2.7 else 1.0
-	if playing: sim.step(dt); _walk(dt); _carry(dt); _cut(dt)
+	if playing:
+		sim.step(dt); if sighting: _steer(dt)
+		else: _walk(dt)
+		_carry(dt); _cut(dt)
 	var space := get_world_3d().direct_space_state
 	if not holding.is_empty(): var hand := camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.20, -0.17, -0.52)); (ropes[holding[0]] as MillRope).hold(holding[1], hand)
 	for c: int in ropes: (ropes[c] as MillRope).step(dt, space)
 	if not playing: return
 	for b in view.bays: b.step(things, sim, dt)
-	yard.step(dt); dread.step(dt); rock.step(dt)
+	yard.step(dt); dread.step(dt); rock.step(dt); feed.step(dt)
 	_bits(dt); hauler.follow(things, view.bays, sim, carrying, body.position, dt)
 	for id: int in things:
 		var t: MillItem = things[id]
 		if sim.items[id].where != "world" or not (rock.lost(t.position) or (t.position.x < 21.0 and t.position.y < -3.0)): continue
 		t.position = Vector3(-8.6, 1.5, 16.0) if t.position.x < 21.0 else Vector3(26.0, 1.5, MillGround.PORT); t.linear_velocity = Vector3.ZERO
+
+
+## Standing at the sight: the keys that walk turn the lance instead.
+func _steer(dt: float) -> void:
+	if not sim.live("lance") or _shaping > 0.0: _sight(false); return
+	var down := func(id: String) -> float: return float(settings.controls.down(id))
+	var go := Vector2(down.call("right") - down.call("left") + Input.get_axis("ui_left", "ui_right"), down.call("forward") - down.call("back") + Input.get_axis("ui_down", "ui_up")).limit_length(1.0)
+	if go != Vector2.ZERO: sim.intake.turn(go * dt * 0.22)
+	_assayed -= dt; if _assayed <= 0.0: _assayed = 0.2; hud.sight = rock.assay(Basis.looking_at(-feed.sees().basis.z) * Vector3.FORWARD); hud.sight.on = true
 
 
 func _walk(dt: float) -> void:
@@ -583,7 +614,7 @@ func _carry(dt: float) -> void:
 ## broken comes apart, and what still works is left alone.
 func _cut(dt: float) -> void:
 	var asked := (settings.controls.down("cut") and not (_drag_look and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))); var click: Variant = settings.controls.down("hands") and _pressed >= 0.0 and look.get("what", "") == "piece"
-	_cutting = false; hud.progress = -1.0
+	_cutting = false; hud.progress = -1.0; asked = asked and not sighting
 	if asked and not sim.armed and sim.bite().is_empty() and carrying < 0 and _refused != -2: _refused = -2; hud.tell("Your cutter is gone.", "warn"); arms.gesture("refuse")
 	var boring := false
 	if (asked or click) and (sim.armed or not sim.bite().is_empty()) and carrying < 0 and holding.is_empty() and hud.list.is_empty():
@@ -602,7 +633,7 @@ func _bite(hit: Dictionary, dt: float) -> void:
 		if why != "":
 			if _refused != on.id: _refused = on.id; hud.tell(why, "warn")
 			return
-		if (on as MillItem).freeze: (on as MillItem).loose()
+		if (on as MillItem).freeze and not (sim.items[on.id].where as String).begins_with("grate:"): (on as MillItem).loose()
 		(on as MillItem).sleeping = false
 		if sim.apart(on.id, dt): pass
 	elif on.has_meta("wreck"):
@@ -631,14 +662,14 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.1); _clock += dt; _see(dt); _news()
 	view.follow(sim, camera.position, dt)
 	for h: Array in view.heard: air.at(h[0], h[1], h[2], h[3], h[4])
-	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
+	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); feed.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
 	for id: int in things: var t: MillItem = things[id]; if t.wheel != null: t.wheel.rotation.z += sim.items[id].fuel * 38.0 * dt
 	air.follow(sim, camera.position, view.bays, hauler.position, hauler.moves, dt); air.own("cutting", 0.35 if _cutting else 0.0, 1.0, dt); air.own("grind", 0.5 if arms.boring() else 0.0, 1.5, dt); air.outside(1.0 if rock.outside(camera.position) else 0.0, dt)
 	for c: int in ropes:
 		var k: Dictionary = sim.cables[c]; var r: MillRope = ropes[c]
 		if k.kind == "phase": var on: Variant = sim.on.drive and sim.live("drive") and k.ends[1].machine != ""; r.show_flow(sim.live("drive"), 5.0 if on else 0.0, 0.0, dt)
 		else: var id: String = k.ends[0].machine if k.ends[0].machine != "" else k.ends[1].machine; r.show_flow(id != "" and sim.live(id), sim.flow.get(c, 0.0), sim.load_of(id) if id != "" else 0.0, dt, sim.heat(c))
-	if playing: look = _see_what() if hud.list.is_empty() else {}
+	if playing: look = _see_what() if hud.list.is_empty() and not sighting else {}
 	_reach(dt); _write(dt)
 	if playing:
 		_saved += dt
@@ -648,6 +679,7 @@ func _process(dt: float) -> void:
 
 func _see(dt: float) -> void:
 	var smooth := _was_at.lerp(body.position, Engine.get_physics_interpolation_fraction()); var pace := Vector2(body.velocity.x, body.velocity.z).length(); var shake := air.tremor * air.tremor * 0.03 + absf(sim.spin) * 0.0006 * float(body.position.z < 60.0)
+	if sighting: camera.transform = feed.sees(); camera.position += Vector3(sin(sim.time * 41.0), sin(sim.time * 37.1), sin(sim.time * 29.3)) * (0.004 if sim.intake.cutting(sim) else 0.0); _open_eyes(dt); return
 	if climbing(): _peer(smooth, shake, dt); _open_eyes(dt); return
 	# Steps and lips are taken by the legs: the eye rises over them instead of jumping.
 	_eye = smooth.y if absf(_eye - smooth.y) > 0.9 else lerpf(_eye, smooth.y, 1.0 - exp(-dt * (14.0 if body.is_on_floor() else 26.0))); var walked := lerpf(_stride_was, _stride, Engine.get_physics_interpolation_fraction()); _nod = lerpf(_nod, minf(pace, 3.6) * float(body.is_on_floor()), 1.0 - exp(-dt * 6.0))
@@ -666,7 +698,7 @@ func _open_eyes(dt: float) -> void:
 	# Eyes open to the dark, and close again when the lamps come up.
 	var e := world.environment; _lit = move_toward(_lit, 1.0 if sim.working("hall") else 0.0, dt * 0.25); _crew = move_toward(_crew, 1.0 if camera.position.z > 104.0 else 0.0, dt * 0.7); e.ambient_light_energy = lerpf(lerpf(0.13, 0.10, _lit), 0.05, _crew); e.tonemap_exposure = lerpf(lerpf(1.30, 1.10, _lit), 0.95, _crew); e.volumetric_fog_density = lerpf(lerpf(0.0042, 0.0026, _lit), 0.0018, _crew); lamp.light_energy = lerpf(5.0, 2.2, maxf(_lit, _crew * float(sim.working("commons")))) * (0.6 if climbing() else 1.0)
 	# Out there it is hard black and hard light: nothing hangs in it.
-	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12, _bare); e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare)
+	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12, _bare); e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting)
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)
 
 
@@ -737,8 +769,10 @@ func _news() -> void:
 			"clear": hud.tell("That is out of the way.", "good")
 			"backwards": hud.tell("The mill turned the wrong way and shut itself off. Swap any two of the phase leads.", "warn"); air.at("breaker", Vector3(8, 1, 43), 1.0, 0.6, 40.0); air.tremor = 0.6
 			"stopped": hud.tell("Mill 1 has stopped. " + e.why, "warn")
-			"mill": _title("MILL 1 IS TURNING\nIt feeds the hall now, and presses its own fuel.", 6.0); air.at("bank", Vector3(3, 6, 30), 1.0, 0.7, 60.0)
+			"mill": _title("MILL 1 IS TURNING\nIt feeds the hall now, and has nothing to grind.", 6.0); air.at("bank", Vector3(3, 6, 30), 1.0, 0.7, 60.0)
 			"bottle": _embody(e.item)
+			"came": feed.came(e.kind, e.much)
+			"jam": feed.jammed(e.item)
 			"cabin": hud.tell("The light in the control cabin has gone out.")
 			"first": if m == "hall": _title("MILL HALL 4", 5.5)
 			"opened": air.at("thump", Vector3(0, 4, 96), 1.0, 0.6, 60.0); air.tremor = 0.8
@@ -773,7 +807,10 @@ func _write(dt: float) -> void:
 func _offer() -> void:
 	if settings.hints == 0: return
 	var what: String = look.get("what", ""); var id: String = look.get("machine", ""); var can: Array = []
-	if not holding.is_empty():
+	if sighting:
+		can.append(["hands", "Stop" if sim.on.lance else "Cut"]); if sim.wears("PartSounder"): can.append(["listen", "Listen"])
+		can.append(["use", "Leave"])
+	elif not holding.is_empty():
 		if what == "port" and look.plug.is_empty(): can.append(["hands", "Plug"])
 		can.append(["stow", "Wind"])
 	elif _tow != null: can.append(["hands", "Drop"])
@@ -795,6 +832,7 @@ func _offer() -> void:
 	elif what == "valve": can.append(["use", "Turn"])
 	elif id != "" and _spare(id) >= 0: can.append(["use", "Fit"])
 	elif id == "printer": can.append(["use", "Make"])
+	elif id == "sight": can.append(["use", "Look"])
 	elif id == "hauler": can.append(["use", "Rest" if not hauler.resting else "Work"]) if hauler.awake else null
 	elif id == "burner" or MillMap.MACHINES.get(id, {}).has("draws"): can.append(["use", "Off" if sim.on[id] else "On"])
 	for c: Array in can: hud.keys.append([settings.controls.named(c[0]), c[1]])

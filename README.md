@@ -5,6 +5,9 @@ for machines. Bring it back a section at a time: lay power by hand, light one ha
 another, cut up or grind down whatever is in the way, print the parts that are missing, and
 wake other droids to do what yours cannot.
 
+She was a mining ship and she still can be. Her lance cuts the asteroid she is clamped to, she
+draws the ore in by a mouth in her side, blows the waste back out, and feeds what is left to the mill.
+
 The current build opens in Mill Hall 4, a hundred metres of ore works with one lamp left
 burning, and ends in the crew's garden behind its far door. The bridge
 and the Works, two earlier demos, are still in the source but the game no longer leads to them.
@@ -38,8 +41,8 @@ godot --path game                       # run it
   tests/rescue_play.gd` plays freeing H-4, each way (`climb`, `cut`, `hoist`, `cold`, `fix`, `dread`, `shape`, `haul`). `AAD_SANDBOX=1 PART=1 godot --path game -s tests/mill_play.gd` plays the rest of the hall with real
   keys and clicks, in five parts that can run side by side.
 - `godot --headless --path game -s tests/rock.gd` tests the asteroid the ship is clamped to, and
-  `AAD_SANDBOX=1 PART=port godot --path game -s tests/rock_play.gd` plays each way out to it (`port`, `over`,
-  `through`), with `feed` and `lost`.
+  `AAD_SANDBOX=1 PART=port godot --path game -s tests/rock_play.gd` plays the ways out to it (`port`, `over`),
+  the ship feeding itself (`eat`, `jam`), and `feed` and `lost`. `tests/intake.gd` tests the rules of the feeding.
 - `godot --headless --path game -s dev/check.gd` compiles every script, and refuses a one-line `if` that would
   steal the `else` below it.
 - `godot --headless --path game -s tests/works.gd` tests the rules of the Works, including a

@@ -22,7 +22,7 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	for s: float in [-1.0, 1.0]:
 		box(on, Vector3(12.4, 32, 0.6), Vector3(s * 14.2, 16, 95.7)); box(on, Vector3(1, 15, 14), Vector3(s * 8.95, 7.5, 103.4))
 	# The left wall stands open to eight metres where the ship's mouths and altar are; those are solid to their own shape.
-	# The right wall has two ways through it: the port, and the breach. Each is solid to its own shape round the hole.
+	# The right wall has two ways through it: the port, and the mouth. Each is solid to its own shape round the hole.
 	for r: Array in [[-2.0, 18.45, 0.0, 33.0], [21.55, 40.6, 0.0, 33.0], [47.4, 98.0, 0.0, 33.0], [18.45, 21.55, 3.2, 33.0], [40.6, 47.4, 7.0, 33.0]]: box(on, Vector3(3, r[3] - r[2], r[1] - r[0]), Vector3(19.95, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
 	box(on, Vector3(3, 26, 100), Vector3(-19.95, 20.5, 48))
 	for r: Array in [[-2.0, 24.6], [39.4, 72.6], [79.4, 98.0]]: box(on, Vector3(3, 8.6, r[1] - r[0]), Vector3(-19.95, 3.4, (r[0] + r[1]) * 0.5))
@@ -42,8 +42,10 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	for z in MillHall.MILLS:
 		var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X, 7.4, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = 5.7; s.height = 11.4; (c.get_child(0) as CollisionShape3D).shape = s
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["MillBase", "Stator", "Heap0", "Heap1", "Spill", "Drift", "WallPort", "Breach"]:
+		for name: String in ["MillBase", "Stator", "Heap0", "Heap1", "Spill", "Drift", "WallPort", "Mouth", "Sorter", "Feeder"]:
 			if m.mesh == hall.pieces[name]: like(m)
+	var teeth := box(on, Vector3.ONE, Vector3(17.92, 1.5, MillGround.MOUTH), Vector3(PI / 2, 0, 0)); var round := CylinderShape3D.new(); round.radius = 0.36; round.height = 5.0; (teeth.get_child(0) as CollisionShape3D).shape = round
+	box(on, Vector3(1.66, 0.5, 5.2), Vector3(18.94, 1.74, MillGround.MOUTH) + Vector3(0.545, -0.838, 0) * 0.28, Vector3(0, 0, 0.577))  # nothing gets in under the bars
 	# The crew's side.
 	var z := crew.position.z
 	box(on, Vector3(30, 1, 52), Vector3(0, -0.5, z + 25)); box(on, Vector3(30, 16, 0.6), Vector3(0, 8, z + 49.8))

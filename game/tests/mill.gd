@@ -100,7 +100,8 @@ func _mill() -> void:
 	s.unplug(1, 1); s.unplug(2, 1); s.plug(1, 1, "ring", 1); s.plug(2, 1, "ring", 0); ok(s.lever("drive") == "", "starts"); run(s, 2); ok(s.spin < 0.0, "backwards"); run(s, 5); ok(not s.on.drive and not s.flags.has("mill"), "and stops itself")
 	s.unplug(1, 1); s.unplug(2, 1); s.plug(1, 1, "ring", 0); s.plug(2, 1, "ring", 1); run(s, 5); ok(s.lever("drive") == "", "again"); while not s.flags.has("mill") and s.time < 9999.0: s.step(0.05)
 	ok(s.live("post3"), "the bus is live on the very step the mill comes up"); run(s, 20); ok(s.spin > 0.99 and s.flags.has("mill"), "turning"); ok(s.live("post3") and s.live("post4"), "the bus is live the length of the hall")
-	var m: int = s.store.metal; run(s, 60); ok(s.store.metal > m, "and it gives metal"); s.lever("burner"); run(s, 5); ok(s.spin > 0.99, "it feeds itself now"); run(s, 900); ok(s.store.metal <= MillSim.PILE, "to a limit")
+	var m: int = s.store.metal; run(s, 60); ok(s.store.metal == m, "it gives nothing for nothing"); s.intake.hopper[1] = 2.0; run(s, 60); ok(s.store.metal > m, "and metal once it is fed"); s.lever("burner"); run(s, 5); ok(s.spin > 0.99, "it feeds itself now"); for k in 30: s.intake.hopper[1] = 2.0; run(s, 30)
+	ok(s.store.metal == MillSim.PILE, "to a limit: %d" % s.store.metal)
 
 func _way_out() -> void:
 	var s := MillSim.new_game(); _ready_mill(s); s.lever("drive"); run(s, 20); ok(s.lever("blast") != "", "no power at the door"); join(s, "post3", "blast"); run(s, 1); ok(s.lever("blast") != "", "a wreck on the track"); for k in MillMap.CAR.size(): s.cut("car2", k, 9.0)
@@ -116,7 +117,7 @@ func _apart() -> void:
 	var s := MillSim.new_game()
 	for kind: String in MillMap.ITEMS:
 		if kind == "Steel": continue
-		var n := s.add(kind, Vector3(1, 0, 1)); var had := s.store.duplicate(); var count := s.items.size(); var why := s.uncuttable(n); var works := not (kind.begins_with("Junk") or kind.begins_with("Ore") or kind.begins_with("Skip") or MillMap.INTO.has(kind))
+		var n := s.add(kind, Vector3(1, 0, 1)); var had := s.store.duplicate(); var count := s.items.size(); var why := s.uncuttable(n); var works := not (kind.begins_with("Junk") or kind.begins_with("Ore") or kind.begins_with("Skip") or kind == "Rubble" or MillMap.INTO.has(kind))
 		ok((why != "") == works, "%s: %s" % [kind, why]); var secs := 0.0
 		while secs < 12.0 and not s.apart(n, 0.1): secs += 0.1
 		if works: ok(s.items[n].where == "world" and s.store == had, kind + " is left whole"); continue
@@ -130,18 +131,18 @@ func _apart() -> void:
 ## There is always something to aim at, whatever has been done and in whatever order.
 func _aims() -> void:
 	var s := MillSim.new_game(); var last := ""; var changed := 0
-	for f: String in ["balcony", "ground", "hall", "mill", "open", "commons", "shoot", "hauler"]:
+	for f: String in ["balcony", "ground", "hall", "mill", "fed", "open", "commons", "shoot", "hauler"]:
 		s.flags[f] = true; var a: Array[String] = s.aim(); ok(a.size() == 2 and a[0] != "" and a[1] != "", "an aim after " + f); changed += int(str(a) != last); last = str(a)
-	ok(changed == 8, "a new one each time: %d" % changed)
+	ok(changed == 9, "a new one each time: %d" % changed)
 	s = MillSim.new_game(); s.flags.balcony = true; s.flags.ground = true; s.store.copper = 2; s.store.resin = 1; ok(s.aim()[0] == "Light the hall", "what is wanted, not the steps to it")
-	for f: String in ["balcony", "ground", "hall", "climber", "hauler", "mill", "open", "commons"]:
+	for f: String in ["balcony", "ground", "hall", "climber", "hauler", "mill", "fed", "open", "commons"]:
 		s.flags[f] = true; ok(s.aim().all(func(t: String) -> bool: return not ["cut the", "cable it", "plug", "throw the switch", "coil"].any(func(w: String) -> bool: return w in t.to_lower())), "it does not say how: %s" % [s.aim()])
 
 func _saves() -> void:
 	var s := MillSim.new_game(); _ready_mill(s); s.lever("drive"); run(s, 20); s.items[5].at = Vector3(1, 2, 3); s.me.at = Vector3(4, 0, 50); var text := JSON.stringify(s.save()); var t := MillSim.new_game(); ok(t.restore(JSON.parse_string(text)), "loads"); ok(JSON.stringify(t.save(), "", true) == JSON.stringify(s.save(), "", true), "saving again gives the same file"); run(t, 1)
 	ok(t.flags.has("mill") and t.spin > 0.9 and t.items[5].at.is_equal_approx(Vector3(1, 2, 3)) and t.me.at.is_equal_approx(Vector3(4, 0, 50)), "as it was"); ok(t.cables.size() == s.cables.size() and t.live("post3"), "cables too")
 	var had := t.items.keys(); var n := t.add("Wheel", Vector3.ZERO); ok(n not in had, "new things get new numbers")
-	for broken: Variant in [null, 4, [], {}, {"v": 7}, {"v": 9}, {"v": 9, "items": 3, "cables": "x"}, {"v": 9, "items": {"a": {"kind": "Bomb"}}, "cables": {}, "store": {"metal": "lots"}}, {"v": 9, "items": {"1": {"kind": "JunkFan", "where": "world", "at": [NAN, 0, 0]}}, "cables": {}}]:
+	for broken: Variant in [null, 4, [], {}, {"v": 7}, {"v": 9}, {"v": 10}, {"v": 11}, {"v": 9, "items": 3, "cables": "x"}, {"v": 9, "items": {"a": {"kind": "Bomb"}}, "cables": {}, "store": {"metal": "lots"}}, {"v": 9, "items": {"1": {"kind": "JunkFan", "where": "world", "at": [NAN, 0, 0]}}, "cables": {}}]:
 		var u := MillSim.new_game(); var was := u.items.size(); ok(not u.restore(broken) and u.items.size() == was, "a broken save changes nothing: " + str(broken).left(40))
 
 ## Whatever is ground up first, there is enough lying about to finish.

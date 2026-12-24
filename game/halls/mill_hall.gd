@@ -8,14 +8,14 @@ const BAYS := 12
 const LEVEL := 8.0
 const MILLS: Array[float] = [30.0, 54.0, 78.0]
 const MILL_X := 3.0
-## Floor kept clear of ore, in x and z: the ship's two mouths, the altar beside the first, and the coolant rack.
-const CLEAR: Array[Rect2] = [Rect2(-20, 24.6, 9.2, 6.8), Rect2(-20, 31.4, 5.4, 8.2), Rect2(-20, 72.6, 9.2, 6.8), Rect2(4.4, 21.5, 5.2, 4.3)]
+## Floor kept clear of ore, in x and z: the ship's two mouths, the altar beside the first, the coolant rack, and all that belongs to the intake.
+const CLEAR: Array[Rect2] = [Rect2(14.2, 40, 5.8, 13.4), Rect2(10.6, 28.4, 8.6, 12.4), Rect2(-20, 24.6, 9.2, 6.8), Rect2(-20, 31.4, 5.4, 8.2), Rect2(-20, 72.6, 9.2, 6.8), Rect2(4.4, 21.5, 5.2, 4.3)]
 ## Where metal has been cut, dropped and oiled: the bays, the printer, the drive, the burner, the landing.
 const WORKS: Array[Vector3] = [Vector3(-10.6, 0, 28.0), Vector3(-14.6, 0, 25.4), Vector3(-10.6, 0, 76.0), Vector3(-14.6, 0, 73.4), Vector3(-15.6, 0, 35.4), Vector3(3.6, 0, 39.4), Vector3(-6.6, 0, 18.4), Vector3(7.0, 0, 23.6), Vector3(-5.0, 0, 62.6), Vector3(2.0, 0, 90.0)]
 ## Wall bays with a door in the middle, by side and number.
 const DOORS := {-1.0: [5], 1.0: [8]}
-## Bays of the right wall that open on the rock: the port the crew used, and where the rock came in.
-const OUTWARD := {2: "WallPort", 5: "Breach"}
+## Bays of the right wall that open on the rock: the port the crew used, and the mouth the ship takes its ore in by.
+const OUTWARD := {2: "WallPort", 5: "Mouth"}
 ## Bays of the left wall that are the ship's own works: they are put in with the machines.
 const WORKING: Array[int] = [3, 4, 9]
 ## Which piece goes in each bay. Written out by hand, so that no piece has its own kind beside it and no run comes round again.
@@ -23,6 +23,8 @@ const WORKING: Array[int] = [3, 4, 9]
 const DECKS: Array[int] = [2, 0, 3, 1, 0, 2, 1, 3, 2, 0, 1, 3]
 const LOWER := {-1.0: [0, 1, 5, 3, 0, 2, 4, 0, 5, 1, 3, 2], 1.0: [4, 2, 0, 1, 3, 5, 4, 0, 0, 2, 1, 3]}
 const UPPER := {-1.0: [0, 2, 4, 3, 5, 1, 0, 4, 2, 3, 1, 5], 1.0: [5, 3, 1, 2, 0, 4, 5, 1, 3, 2, 4, 0]}
+## The belt from the sorter to the end of Mill 1: where its low end stands, and which way it climbs.
+static var FEEDER := Transform3D(Basis(Vector3.UP, atan2(-6.2, -10.2)), Vector3(17.6, 0, 40.2))
 var banks: Array[Array] = []
 var drums: Array[Node3D] = []
 var leaves: Array[Node3D] = []
@@ -33,7 +35,7 @@ var spilt: Array[Vector3] = []
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/intake/intake.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:
@@ -42,7 +44,9 @@ func _shell() -> void:
 		var z := (k + 0.5) * BAY
 		put("Deck%d" % DECKS[k], Vector3(0, 0, z)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; put("Crown", Vector3(0, 0, z))
 		for s: float in [-1.0, 1.0]:
+			if s > 0 and k == 5: group = "m_intake"; _small(Vector3(20.6, 4.6, z), Color(0.42, 0.80, 1.0), 2.4, 6.5); _small(Vector3(17.2, 3.6, z), Color(1.0, 0.84, 0.64), 1.6, 5.0)
 			if s > 0 or k not in WORKING: put(OUTWARD[k] if s > 0 and OUTWARD.has(k) else "WallDoor" if k in DOORS[s] else "WallLower%d" % LOWER[s][k], Vector3(s * 19.9, 0, z), -90 * s)
+			group = ""
 			# The upper door, on the left at bay 7, and the flue at bay 2 need a wall with nothing running across it: 1 or 4.
 			put("WallUpper%d" % UPPER[s][k], Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
 			var open := s < 0 and k in [1, 2, 4, 5, 7, 8, 10]
@@ -82,6 +86,7 @@ func _machines() -> void:
 		put("MillBase", Vector3(MILL_X, 1.2, z)); drums.append(put("MillDrum", Vector3(MILL_X, 7.4, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, 7.4, z)))
 		if powered: _small(Vector3(MILL_X + 2.4, 12.6, z - 5.0), Color(0.3, 0.85, 1.0), 2.5, 7.0); _small(Vector3(MILL_X - 1.4, 3.0, z - 6.4), Color(0.3, 0.85, 1.0), 2.5, 7.0)
 	for k in BAYS: put("Belt", Vector3(MILL_X - 10.4, 14.0, (k + 0.5) * BAY))
+	put("Sorter", Vector3(19.9, 0, MillGround.MOUTH), -90); put("Feeder", FEEDER.origin, rad_to_deg(FEEDER.basis.get_euler().y))
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
 	group = "cabin"; put("Cabin", Vector3(18.4, LEVEL, 38), -90)
 	# One lamp in the lintel of each bay does the work and throws the shadows; the rest is a glimmer to read by.
