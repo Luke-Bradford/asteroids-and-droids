@@ -924,6 +924,11 @@ def way_out():
         loft(p, "frame", up(x, 14 - tall / 2, 0), [(0.62, 0.84, 0.16, 0), (0.62, 0.84, 0.16, tall)], n=3)
     loft(p, "frame", at(-8.8, 15.6, 0.1, 90), [(1.24, 1.44, 0.30, 0), (1.24, 1.44, 0.30, 17.6)], n=3)
     p.box("steel", at(0, 0.01, -0.55), (17.0, 0.06, 0.9), 0.01)
+    # The channel the leaves hang and run in. It laps over their tops, or the hall would not hold its air.
+    p.box("frame", at(0, 14.86, -0.70), (17.0, 1.02, 0.32), 0.05)
+    p.box("shadow", at(0, 15.10, -1.20), (17.0, 0.50, 0.90), 0)
+    for k in range(9):
+        p.box("steel", at(-7.6 + k * 1.9, 14.62, -0.52), (0.42, 0.34, 0.07), 0.02)
     p.done()
 
     p = Piece("BlastLeaf")  # one of two, 8 wide, meeting at x = 0; this one lies to +x
