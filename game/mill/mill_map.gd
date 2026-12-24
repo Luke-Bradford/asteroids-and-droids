@@ -20,7 +20,7 @@ const MACHINES := {
 	"post1": {"name": "Bus post 1", "piece": "Post", "at": Vector3(-5.4, 0, 43.0), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"post2": {"name": "Bus post 2", "piece": "Post", "at": Vector3(-11.6, 0, 66.0), "yaw": 90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"post3": {"name": "Bus post 3", "piece": "Post", "at": Vector3(-11.6, 0, 88.0), "yaw": 90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
-	"hoist": {"name": "Hoist", "piece": "Panel", "stand": true, "at": Vector3(-7.4, 0, 48.4), "yaw": -90.0, "draws": 6.0, "ports": PANEL_PORTS, "about": "Winds in a chain that hangs from the belt frame."},
+	"hoist": {"name": "Hoist", "piece": "Panel", "stand": true, "at": Vector3(-7.4, 0, 48.4), "yaw": -90.0, "draws": 6.0, "ports": PANEL_PORTS, "about": "Winds in a chain that hangs from the rail over the aisle."},
 	"blast": {"name": "Blast door", "piece": "Panel", "stand": true, "at": Vector3(-10.4, 0, 94.0), "yaw": 180.0, "draws": 8.0, "ports": PANEL_PORTS, "about": "Opens the works to the rest of the ship."},
 	"port": {"name": "Port", "piece": "Panel", "stand": true, "at": Vector3(16.9, 0, 23.6), "yaw": -90.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Opens the hull on the rock side."},
 	"post5": {"name": "Bus post 5", "piece": "Post", "at": Vector3(16.7, 0, 54.2), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},

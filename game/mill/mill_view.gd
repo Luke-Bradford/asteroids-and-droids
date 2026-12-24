@@ -30,6 +30,8 @@ var printed_ghost: MeshInstance3D
 var shoot: Node3D
 var slots := {}
 var _seam := ShaderMaterial.new()
+## The cold ends of the three drums. Only the first is ever at work.
+var cold_ends: Array[MillCold] = []
 var _ragged := 0.0
 var _seam_turn := 0.0
 var _bank := 0.0
@@ -62,6 +64,8 @@ func build() -> void:
 	for s: float in [-1.0, 1.0]:
 		var b := AnimatableBody3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(8, 15, 0.6); c.shape = x; b.add_child(c); b.sync_to_physics = false; b.collision_mask = 0; b.position = Vector3(-s * 4.0, 7.5, 96.8); add_child(b); _leaf_solids.append(b)
 	_crew_solid = MillSolid.box(self, Vector3(3.0, 3.2, 0.2), Vector3(0, 1.6, LOCK + 10.05))
+	for k in MillHall.MILLS.size(): cold_ends.append(MillCold.of(hall, k))
+	cold_ends[1].leave_warm(); cold_ends[0].fell.connect(func(at: Vector3, metal: int) -> void: _sound("clank%d" % randi_range(1, 3), at, 0.16, 1.9 if metal == 1 else 1.5, 18.0))
 	_seam.shader = load("res://kit/seam.gdshader"); var ring := hall.stators[0]
 	for k in ring.mesh.get_surface_count():
 		if ring.mesh.surface_get_material(k).resource_name == "seam": ring.set_surface_override_material(k, _seam)
@@ -200,6 +204,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float) -> void:
 	spray.emitting = sim.leaking() > 0.0; spray.amount_ratio = maxf(0.05, sim.leaking())
 	# The store is a place: each slot shows how full it is.
 	for k in fills.size(): var full := 1.0 - exp(-float(sim.store[MillMap.MATERIALS[k]]) / 14.0); fills[k].scale.y = lerpf(fills[k].scale.y, maxf(0.03, full * 3.15), minf(1.0, dt * 1.5))
+	var eats := sim.intake; cold_ends[0].show_as([eats.milled[1] / MillIntake.WORTH, eats.milled[2] / MillIntake.WORTH], [eats.making(sim, 1), eats.making(sim, 2)], 1.0 if sim.cool() and sim.live("coolant") else 0.0, dt)
 	hall.drums[0].rotation.x += sim.spin * dt * 0.85; var trying: Variant = sim.on.drive and sim.live("drive"); var way := sim.phase()
 	_ragged = move_toward(_ragged, 1.0 if trying and way < 0 else 0.0, dt * 2.0); _seam_turn += dt * (sim.spin * 1.6 + (0.25 if trying and way > 0 else 0.0) - (0.8 if trying and way < 0 else 0.0))
 	_seam.set_shader_parameter("glow", (1.0 if trying else (0.12 if sim.live("drive") else 0.0)) * 3.0); _seam.set_shader_parameter("turn", _seam_turn); _seam.set_shader_parameter("ragged", _ragged)

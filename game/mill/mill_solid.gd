@@ -40,7 +40,8 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	box(on, Vector3(4.0, 6.2, 6.6), Vector3(16.75, 8.9, 38))
 	# The mills.
 	for z in MillHall.MILLS:
-		var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X, 7.4, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = 5.7; s.height = 11.4; (c.get_child(0) as CollisionShape3D).shape = s
+		# The drum, and the rim of its cold end. Solid right through, for things are swung against them.
+		for r: Array in [[0.0, 5.7, 11.4], [-5.65, 6.04, 2.0]]: var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X + r[0], MillHall.DRUM_UP, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = r[1]; s.height = r[2]; (c.get_child(0) as CollisionShape3D).shape = s
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
 		for name: String in ["MillBase", "Stator", "Heap0", "Heap1", "Spill", "Drift", "WallPort", "Mouth", "RingHold", "RingBreak", "Trunk"]:
 			if m.mesh == hall.pieces[name]: like(m)

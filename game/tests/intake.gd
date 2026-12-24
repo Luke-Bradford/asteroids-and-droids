@@ -71,8 +71,8 @@ func _full() -> void:
 
 ## The mill gives what it is fed, and nothing else.
 func _mills() -> void:
-	var s := fed([]); s.store.metal = 5; run(s, 200.0); ok(s.store.metal == 5 and s.store.copper == 0, "no metal out of nothing"); ok(not s.flags.has("fed"), "not fed yet"); s.intake.hopper = [0.0, 1.0, 1.0, 0.0] as Array[float]; run(s, 200.0); ok(s.store.metal >= 16 and s.store.metal <= 18, "iron becomes metal: %d" % s.store.metal); ok(s.store.copper >= 11 and s.store.copper <= 13, "copper becomes copper: %d" % s.store.copper); ok(s.flags.has("fed"), "fed")
-	ok(s.intake.hopper[1] == 0.0, "and is gone"); s.store.metal = MillSim.PILE; s.intake.hopper[1] = 1.0; run(s, 60.0); ok(s.store.metal == MillSim.PILE and s.intake.hopper[1] == 1.0, "it keeps what the store cannot hold"); s.store.metal = 0; s.on.drive = false; s.spin = 0.0; s.flags.erase("mill"); run(s, 60.0); ok(s.store.metal == 0, "a still mill grinds nothing")
+	var s := fed([]); s.store.metal = 5; run(s, 200.0); ok(s.store.metal == 5 and s.store.copper == 0, "no metal out of nothing"); ok(not s.flags.has("fed"), "not fed yet"); ok(not s.intake.making(s, 1), "and makes none"); s.intake.hopper = [0.0, 1.0, 1.0, 0.0] as Array[float]; ok(s.intake.making(s, 1) and s.intake.making(s, 2), "fed, it makes both"); run(s, 200.0); ok(s.store.metal >= 16 and s.store.metal <= 18, "iron becomes metal: %d" % s.store.metal); ok(s.store.copper >= 11 and s.store.copper <= 13, "copper becomes copper: %d" % s.store.copper); ok(s.flags.has("fed"), "fed")
+	ok(s.intake.hopper[1] == 0.0, "and is gone"); s.store.metal = MillSim.PILE; s.intake.hopper[1] = 1.0; run(s, 60.0); ok(s.store.metal == MillSim.PILE and s.intake.hopper[1] == 1.0, "it keeps what the store cannot hold"); ok(not s.intake.making(s, 1), "and makes no more"); s.store.metal = 0; s.on.drive = false; s.spin = 0.0; s.flags.erase("mill"); run(s, 60.0); ok(s.store.metal == 0, "a still mill grinds nothing")
 
 
 func _ice() -> void:

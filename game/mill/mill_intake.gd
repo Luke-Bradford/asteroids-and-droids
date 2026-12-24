@@ -124,6 +124,10 @@ func mill(s: MillSim, dt: float) -> void:
 	_eat(3, dt); if milled[3] >= GAS: milled[3] -= GAS; s.flags.fed = true; s._say("bottle", {"item": s.add("Canister", MillSim.MILL_OUT)})
 
 
+## Is the mill turning this kind into anything just now?
+func making(s: MillSim, k: int) -> bool: return s.bus() and hopper[k] > 0.0 and s.store[MAKES[k]] < MillSim.PILE
+
+
 func _eat(k: int, dt: float) -> void: var much := minf(hopper[k], MILLS * dt); hopper[k] -= much; milled[k] = maxf(0.0, milled[k] + much)
 
 

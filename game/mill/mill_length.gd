@@ -47,9 +47,10 @@ func hang(raised: float) -> void:
 	if held: linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; _judge([]); return
 	sleeping = false; _judge([])
 	for p: Dictionary in steel.pins:
-		var j := PinJoint3D.new(); get_parent().add_child(j); j.global_position = to_global(p.at)
+		# Put in where it belongs, never moved there: to the physics a thing set down at the hall's end and moved has flown the distance in a tick.
+		var j := PinJoint3D.new(); j.position = (get_parent() as Node3D).to_local(to_global(p.at)); get_parent().add_child(j)
 		if p.to == "winch":
-			_anchor = AnimatableBody3D.new(); _anchor.sync_to_physics = false; _anchor.collision_layer = 0; _anchor.collision_mask = 0; get_parent().add_child(_anchor); _anchor.global_position = j.global_position; _anchored = raised; _joints.append(_anchor); j.node_a = j.get_path_to(_anchor); j.node_b = j.get_path_to(self)
+			_anchor = AnimatableBody3D.new(); _anchor.sync_to_physics = false; _anchor.collision_layer = 0; _anchor.collision_mask = 0; _anchor.position = (get_parent() as Node3D).to_local(j.global_position); get_parent().add_child(_anchor); _anchored = raised; _joints.append(_anchor); j.node_a = j.get_path_to(_anchor); j.node_b = j.get_path_to(self)
 		else: j.node_a = j.get_path_to(self)
 		_joints.append(j)
 

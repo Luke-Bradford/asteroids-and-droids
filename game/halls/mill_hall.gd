@@ -8,6 +8,8 @@ const BAYS := 12
 const LEVEL := 8.0
 const MILLS: Array[float] = [30.0, 54.0, 78.0]
 const MILL_X := 3.0
+## How high the middle of a drum is.
+const DRUM_UP := 7.4
 ## Floor kept clear of ore, in x and z: the ship's two mouths, the altar beside the first, the coolant rack, and all that belongs to the intake.
 const CLEAR: Array[Rect2] = [Rect2(9.4, 38.6, 10.6, 16.8), Rect2(10.6, 28.4, 8.6, 12.4), Rect2(-20, 24.6, 9.2, 6.8), Rect2(-20, 31.4, 5.4, 8.2), Rect2(-20, 72.6, 9.2, 6.8), Rect2(4.4, 21.5, 5.2, 4.3)]
 ## Where metal has been cut, dropped and oiled: the bays, the printer, the drive, the burner, the landing.
@@ -84,9 +86,10 @@ func _walks() -> void:
 func _machines() -> void:
 	for z in MILLS:
 		group = "mill%d" % MILLS.find(z)
-		put("MillBase", Vector3(MILL_X, 1.2, z)); drums.append(put("MillDrum", Vector3(MILL_X, 7.4, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, 7.4, z)))
+		put("MillBase", Vector3(MILL_X, 1.2, z)); put("MillDies", Vector3(MILL_X, 1.2, z)); drums.append(put("MillDrum", Vector3(MILL_X, DRUM_UP, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, DRUM_UP, z)))
 		if powered: _small(Vector3(MILL_X + 2.4, 12.6, z - 5.0), Color(0.3, 0.85, 1.0), 2.5, 7.0); _small(Vector3(MILL_X - 1.4, 3.0, z - 6.4), Color(0.3, 0.85, 1.0), 2.5, 7.0)
 	for k in BAYS: put("Belt", Vector3(MILL_X - 10.4, 14.0, (k + 0.5) * BAY))
+	put("Feed", Vector3.ZERO)
 	group = "m_intake"; put("RingHold", Vector3(HOLD.x, 0, HOLD.z), -90); put("RingBreak", Vector3(BREAK.x, 0, BREAK.z), -90); put("Trunk", Vector3(19.9, 0, MillGround.MOUTH), -90); group = ""
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
 	group = "cabin"; put("Cabin", Vector3(18.4, LEVEL, 38), -90)
@@ -103,7 +106,7 @@ func _machines() -> void:
 	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(-19.6, 0, 44), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.
 	for k in MILLS.size():
-		var z := MILLS[k]; _ore("Heap%d" % k, Vector3(MILL_X - 9.6, 0, z + 2.6), z * 7); _ore("Spill%d" % k, Vector3(MILL_X - 10.0, 0, z - 2.4), z * 2)
+		var z := MILLS[k]; _ore("Heap%d" % k, Vector3(MILL_X - 9.9, 0, z + 3.9), z * 7); _ore("Spill%d" % k, Vector3(MILL_X - 10.0, 0, z - 2.4), z * 2)
 		_ore("Spill%d" % ((k + 2) % 4), Vector3(MILL_X + (1.5 if k else -1.6), 0, z - 6.8), z * 3); _ore("Mound%d" % ((k + 1) % 4), Vector3(MILL_X + 6.4, 0, z - 6.4), z * 5)
 	# Under the throat, what shook loose and was never swept.
 	for o: Array in [["Spill1", Vector3(13.4, 0, 45.6), 20.0], ["Spill2", Vector3(17.9, 0, 42.4), 200.0], ["Mound2", Vector3(9.0, 0, 47.6), 75.0], ["Spill3", Vector3(12.8, 0, 38.9), 130.0]]: MillSolid.like(put(o[0], o[1], o[2]))
@@ -116,7 +119,7 @@ func _machines() -> void:
 			if k % 3 == int(s > 0) and (s > 0 or k != 3): _ore("Mound%d" % ((k + int(s > 0) * 2) % 4), Vector3(s * 16.2, 0, (k + 0.2) * BAY), k * 77)
 			if k % 4 == 2 and (s > 0 or k != 2): _ore("Spill%d" % ((k / 4 + int(s > 0) * 2) % 4), Vector3(s * 13.0, 0, (k + 0.6) * BAY), k * 70)
 	for k in BAYS: put("Swag%d" % (k % 3), Vector3(0, 0, (k + 0.5) * BAY), 180 * (k % 2))
-	for k in 3: _painted("%d" % (k + 1), Vector3(MILL_X - 7.45, 3.05, MILLS[k] - 3.37), 180, 1.25)
+	for k in 3: _painted("%d" % (k + 1), Vector3(MILL_X - 2.05, 1.55, MILLS[k] - 4.45), 180, 1.25)
 	_painted("MILL HALL", Vector3(0, 14.05, 0.62), 0, 1.7); names.append(_painted("ORE", Vector3(4.1, 9.0, BAYS * BAY + 0.42), 180, 3.0)); names.append(_painted("4", Vector3(-4.1, 9.0, BAYS * BAY + 0.42), 180, 5.0))
 	for k in 4: _painted("F%d" % (k * 3 + 1), Vector3(-18.33, 5.3, (k * 3 + 1) * BAY), 90, 0.42)
 
@@ -133,7 +136,7 @@ func _ore(name: String, at: Vector3, yaw: float) -> void:
 ## A turning drum would have every lamp near it redraw its shadows each frame. It is round, so
 ## a still cylinder can cast the same shadow.
 func _still_shadow(drum: MeshInstance3D) -> void:
-	drum.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var c := CylinderMesh.new(); c.top_radius = 5.65; c.bottom_radius = 5.65; c.height = 11.2; c.radial_segments = 48; c.material = StandardMaterial3D.new(); c.material.resource_name = "shadow"; var m := MeshInstance3D.new(); m.mesh = c; m.position = drum.position; m.rotation.z = PI / 2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m)
+	drum.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var c := CylinderMesh.new(); c.top_radius = 5.65; c.bottom_radius = 5.65; c.height = 10.4; c.radial_segments = 48; c.material = StandardMaterial3D.new(); c.material.resource_name = "shadow"; var m := MeshInstance3D.new(); m.mesh = c; m.position = drum.position; m.rotation.z = PI / 2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m)
 
 
 func _lights() -> void:
@@ -161,7 +164,7 @@ func _lights() -> void:
 			for side: float in [-1.0, 1.0]:
 				var at := Vector3(s * 16.85, LEVEL + 1.05, z + side * 6.0); var f := put("Flood", at); f.look_at_from_position(at, Vector3(MILL_X + s * 5.0, at.y, z), Vector3.UP, true)
 				if not powered: continue
-				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
+				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; l.shadow_normal_bias = 2.5; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
 	for z in MILLS: group = "mill%d" % MILLS.find(z); _small(Vector3(MILL_X + 1.0, 2.6, z + 10.5), Color(0.72, 0.88, 1.0), 6.0 if powered else 0.0, 10.0)
 	# The stair has a lamp of its own.
 	group = "balcony"; put("LampArm", Vector3(-14.0, LEVEL + 3.6, 2.4))

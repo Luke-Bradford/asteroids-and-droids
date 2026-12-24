@@ -126,7 +126,7 @@ Boiler plate, rows of bolts, tumbling rock, anything toothed, any chute.
 
 **Fit with the rules:**
 - 12 kW to start and 40 kW given can stay.
-- Melting iron takes about 550 to 600 kWh a tonne in a good furnace today. On 12 kW that is some 40 g every seven seconds. So a bar is the size of a finger, not a girder.
+- The sums: a bar as built is 5 cm through and 36 cm long, about 6 kg. Melting iron takes at least 1.3 MJ a kilogram, so one bar every seven seconds needs about a megawatt. That is the invented part: a sealed reactor no bigger than a pillar that gives a megawatt, where NASA's planned one gives 40 kW of current. What the drum hands to the ship, 40 kW, is only what it has to spare.
 - The owner agreed on 24 December 2026 to the reactor in place of a "warm heart", and set the rule for all of it: the science fiction stays, but it must be believable, and anything that is a standard process, like mining, keeps the steps of the real one.
 
 **Held against the real trade**
@@ -140,10 +140,22 @@ Boiler plate, rows of bolts, tumbling rock, anything toothed, any chute.
 | Sort | Magnets take iron, a moving field shoves copper | Yes, both |
 | Smelt | Melted while it floats, touching nothing | Yes, in small drops |
 | Refine | Not needed for iron that is already metal. What will not stick to the cold face goes out with the dust | Partly |
-| Cast | Drops freeze on the cold face into bars | Yes, metal is sprayed on to cold plates |
+| Cast | Metal freezes in cold dies and is drawn out through them as bars | Yes, this is how rod is cast |
 | Waste | Dust pan, then out by the throat | Yes |
 
 Copper is the stretch: asteroids are not known for it. The game needs wire, so it stays.
+
+**As built, 24 December 2026.** Changed from the card above where the real trade does it better:
+
+- The bars are not grown inside behind glass. They are drawn out through the cold plate towards the aisle, root glowing and tip grey, as rod is cast today. The bar itself stops the hole.
+- Each finished bar drops into a gutter, rolls round to the bottom and goes down under the deck. One bar is one metal, or one copper from the inner ring.
+- Frost spreads over the plate while the coolant runs.
+- An eye in the middle shows the metal floating.
+- The belt and hopper on the aisle side are gone. The throat's duct already came in at the far end. The old belt frame is now the rail that lifts the cold plates in and out.
+- The drum rests on two cradles of magnets, not on bearings.
+- Drum 2 has no power and never had any from the player, yet its eye still glows a little.
+
+Not built yet: pulling a bar early, bars that sag when the cold fails, steel that leans towards the ring.
 
 ### Card 2: in place of the Reclaim tongue
 

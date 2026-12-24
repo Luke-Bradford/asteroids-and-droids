@@ -80,9 +80,11 @@ func _cut() -> void:
 			if g.look.get("item", -1) == t.id: await click(); key(KEY_S, true); await idle(3.0); key(KEY_S, false); if g.carrying >= 0: await click()
 			await idle(0.6); tally("dragged %d" % t.id); continue
 		for p: Dictionary in t.steel.parts:
+			if p.p == "chain": continue
+			# Through the middle, as anybody would: halves can be dragged, and slices off the end take all day.
 			for e in 7:
 				var q: Vector3 = t.to_global(p.at + p.turn * Vector3(p.l * (e * 0.15 - 0.45), 0, 0)); if q.y > 3.4 or q.y < 0.3 or Vector2(q.x + 11.4, q.z - 54.0).length() > 2.6: continue
-				if best == Vector3.INF or absf(q.x + 11.4) > absf(best.x + 11.4): best = q
+				if best == Vector3.INF or q.distance_to(t.global_position) < best.distance_to(t.global_position): best = q
 		if best == Vector3.INF: break
 		var way := Vector3(best.x + 11.4, 0, best.z - 54.0).normalized(); from = best + (way if way.length() > 0.5 else Vector3.RIGHT) * 1.3; from.y = 0.05; await burn(best, from); await idle(1.6); tally("cut again")
 	check(await until(func() -> bool: return g.sim.flags.has("hauler"), 2.0), "H-4 is free"); check(g.hauler.awake, "and up"); await idle(4.0); _still("free")
@@ -95,7 +97,8 @@ func _power() -> void: give("burner", "Canister"); give("burner", "Canister"); g
 func _hoist() -> void:
 	_power(); await put(MillMap.place("hoist", Vector3(0.1, 0.05, 1.5))); await face(MillMap.place("hoist", Vector3(0.1, 1.2, 0.25))); check(g.look.get("machine", "") == "hoist", "the hoist's panel"); await tap(KEY_E); check(g.sim.on.hoist, "it pulls"); _still("panel"); check(await until(func() -> bool: return not g.sim.on.hoist, 7.0), "and slips, for the other end is held")
 	check(await burn(on_girder(-10.25), Vector3(-9.0, 0.05, 53.4)), "through the foot"); check(await burn(on_girder(-13.1), Vector3(-13.4, 0.05, 53.0)), "and the high side"); await idle(0.5); tally("before")
-	var on: MillLength = null
+	var on: MillLength = null; var fast := [0.0]; var watch := func() -> void: for t in g.yard.lengths(): fast[0] = maxf(fast[0], t.linear_velocity.length())
+	physics_frame.connect(watch)
 	for t in g.yard.lengths(): if t.on_winch(): on = t
 	# What still pins the beam: its stay, and the prop if it kept it.
 	for go in 5:
@@ -108,7 +111,7 @@ func _hoist() -> void:
 		for t in g.yard.lengths(): if t.on_winch(): on = t
 	tally("legs gone"); await put(MillMap.place("hoist", Vector3(0.1, 0.05, 1.5))); await face(MillMap.place("hoist", Vector3(0.1, 1.2, 0.25))); await tap(KEY_E); check(g.sim.on.hoist, "the hoist again"); await idle(6.0); _still("up"); await until(func() -> bool: return not g.sim.on.hoist, 20.0); await idle(1.0)
 	for t in g.yard.lengths(): if t.on_winch(): on = t
-	check(on != null and on not in g.yard.weighs_on_hauler() and on.on_winch() and not on.steel.pins.any(func(p: Dictionary) -> bool: return p.to == "hull"), "it hangs from the chain alone, off H-4: %s" % on.global_position); tally("raised"); print("  raised ", g.sim.raised, " flags ", g.sim.flags.keys())
+	check(on != null and on not in g.yard.weighs_on_hauler() and on.on_winch() and not on.steel.pins.any(func(p: Dictionary) -> bool: return p.to == "hull"), "it hangs from the chain alone, off H-4: %s" % on.global_position); physics_frame.disconnect(watch); check(fast[0] < 15.0, "and nothing was flung: %.1f m/s at the most" % fast[0]); tally("raised"); print("  raised ", g.sim.raised, " flags ", g.sim.flags.keys())
 
 
 ## With the ship's own cold: burst the pipe on the wreck and what it blows on goes brittle.
