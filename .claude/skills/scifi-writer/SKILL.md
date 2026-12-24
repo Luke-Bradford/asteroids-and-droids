@@ -29,7 +29,11 @@ Read before judging: `docs/superpowers/specs/`, newest first. A decision there b
 - one watt, from what makes it to what uses it;
 - one crew member's last ordinary shift, and what that spot has done since.
 
-Mark **BREAK** wherever the picture cannot carry the story: it vanishes, teleports, has no way in or out, needs gravity or air it would not have, or there is no reason for anyone to have built it so.
+Then **hold it against the real trade.** Whatever is done ashore today (mining, smelting, power, water, air, growing food) has steps that physics put there. List the real steps in order, and beside each the thing aboard that does it. Future technology may do a step in a new way; it may not leave one out. For ore the steps are: survey, cut, haul, crush, sort, smelt, refine, cast, and get rid of the waste.
+
+Do the sums for anything that makes or uses power, heat or metal: how much goes in, how much can come out, how fast, and what is still true of it after a hundred years. Look the real figures up; do not trust memory.
+
+Mark **BREAK** wherever the picture cannot carry the story: it vanishes, teleports, skips a step of the real trade, gives out more than it takes in, has no way in or out, needs gravity or air it would not have, or there is no reason for anyone to have built it so.
 
 **3. Give each thing a verdict**, starting with whatever BREAKS and whatever is largest on screen:
 
@@ -47,6 +51,7 @@ To tell REDRESS from RETHINK, finish this sentence: "It looks like a ___ from th
 ```
 NAME          what the crew called it
 WHAT IT DOES  one sentence a child could follow
+REAL TRADE    the real process this is, its steps, and which part is invented
 HOW           the physics, in the order it happens; what is never touched, what is lost, where the waste goes
 WHY SO        what earlier or simpler way failed aboard a ship like this
 WHO MINDED IT what hands or droids did to it each day, and where they stood

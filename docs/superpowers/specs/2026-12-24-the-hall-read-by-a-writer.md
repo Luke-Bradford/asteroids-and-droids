@@ -78,13 +78,13 @@ It sorts sand into iron, copper, ice and dust, and grows the metal into bars.
 1. Sand from the throat drifts in through the hub at the far end. There is no air inside.
 2. The ring of white blocks spins a magnetic pull round and round the drum.
 3. Iron is dragged out to the wall. Copper will not stick, but the moving pull shoves it along, so it gathers in a second hoop further in.
-4. Ice does neither. It hangs in the middle, near a sealed warm heart, and turns to gas.
+4. Ice does neither. It hangs in the middle, where the reactor's waste heat reaches it, and turns to gas.
 5. The gas leaves by the fat pale pipe at the hub. It is pressed into canisters at the drum's foot.
 6. At the last moment the pull quickens and melts the metal while it floats. It never touches the wall.
 7. The drops fly to the cold face, a still, round wall at the aisle end. They freeze there, one on another, into bars. Iron grows round the rim and copper in an inner circle.
 8. A full bar lets go, sinks into a slot in the deck, and slides under the grating to the glass columns.
 9. Plain dust answers to nothing. It settles in a pan below and is sent back out through the throat.
-10. The power comes from the heart. Heat runs from the warm heart to the cold face, the turning drum carries it, and the ring takes its share as current. It needs a push to start.
+10. The power comes from a small sealed reactor behind the far end. It makes several times more heat than current, so it needs the coolant plant. It sleeps when it is shut down, and needs current from outside for its pumps and to set the drum turning.
 
 **WHY SO**
 The first mills crushed rock with steel. The whole ship rang with it, the steel wore away, and the dust got into people's lungs. Once the beam was cutting rock to grains there was nothing left to crush.
@@ -95,7 +95,7 @@ One person a shift stood in the aisle before the cold face. They watched the bar
 **A HUNDRED YEARS LATER**
 - The dust pans went first. Nobody emptied them, so dust spilled over and spread. Those are the brown heaps.
 - Half-grown bars still stand on the cold face from the last shift.
-- The hearts never went out, so sleeping drums are faintly warm. Behind Drum 2 there is a patch with no dust on it, the size of something curled up.
+- A drum asleep for a hundred years is stone cold. Drum 2 is not. Something has been running it.
 
 **THE PLAYER**
 - They give it cold, power and the three leads, and watch the first bar grow.
@@ -113,7 +113,7 @@ A drum the size of a house, hung in a ring of white blocks. Its near end is a da
 - Steel washers stuck to the casing beside the ring, all pointing the same way.
 
 **SOUND**
-- Asleep: a slow tick from the warm heart.
+- Asleep: nothing at all.
 - Working: sand hushing round, one low note, and a soft knock as each bar lies down.
 - In trouble: the hush turns to a rattle and the note wavers.
 
@@ -125,8 +125,25 @@ Boiler plate, rows of bolts, tumbling rock, anything toothed, any chute.
 > The walker came down the aisle and stopped. Behind the glass of the round wall, short bars stood out of the dark like candles laid on their sides. The outer ring was grey. The inner ring was red. None had grown in a hundred years. The walker pushed its cable home. For a while there was only frost, creeping. Then the great drum shivered, rose a finger's width and began to turn, and something inside it hushed like sand on a beach. A grey bar grew by a hair. It grew again. When it was as long as the walker's forearm it let go of the cold, sank, and lay down in the slot in the deck. It slid away under the grating towards the stores, ticking with heat. Far down the hall, Drum 2 gave one knock. Nobody had woken Drum 2.
 
 **Fit with the rules:**
-- 12 kW to start, 40 kW given and today's rate of metal can all stay. At that rate one bar means one metal, with a bar about every seven seconds.
-- The warm heart is my invention. The owner should agree to it.
+- 12 kW to start and 40 kW given can stay.
+- Melting iron takes about 550 to 600 kWh a tonne in a good furnace today. On 12 kW that is some 40 g every seven seconds. So a bar is the size of a finger, not a girder.
+- The owner agreed on 24 December 2026 to the reactor in place of a "warm heart", and set the rule for all of it: the science fiction stays, but it must be believable, and anything that is a standard process, like mining, keeps the steps of the real one.
+
+**Held against the real trade**
+
+| Real step | Aboard | Real today? |
+|---|---|---|
+| Survey | The sight and the sounder | Yes, by other means |
+| Cut | The lance | Lasers cut rock; not at 100 m |
+| Haul | The pull | Invented |
+| Crush | The second ring in the throat shakes it to sand | Invented |
+| Sort | Magnets take iron, a moving field shoves copper | Yes, both |
+| Smelt | Melted while it floats, touching nothing | Yes, in small drops |
+| Refine | Not needed for iron that is already metal. What will not stick to the cold face goes out with the dust | Partly |
+| Cast | Drops freeze on the cold face into bars | Yes, metal is sprayed on to cold plates |
+| Waste | Dust pan, then out by the throat | Yes |
+
+Copper is the stretch: asteroids are not known for it. The game needs wire, so it stays.
 
 ### Card 2: in place of the Reclaim tongue
 
