@@ -35,13 +35,15 @@ func _bore_for(seconds: float) -> void:
 	await steer(best, 1.7); await face(best); key(KEY_Q, true); await idle(seconds); key(KEY_Q, false); await frames(4)
 
 
-## The climber goes out by the ship's own mouth, over the teeth, and up the hull.
+## The climber goes out by the ship's own throat, up a ring and along it, and up the hull.
 func _over() -> void:
-	await small(Vector3(15.0, 0.05, 44.6)); g.yaw = -PI / 2; g.pitch = 0.0; await idle(0.4); check(await ahead(func() -> bool: return g.body.position.y > 1.3, 6.0), "up the front of the sorter: " + where()); _still("up")
-	check(await ahead(func() -> bool: return g.body.position.x > 22.6, 14.0), "through the mouth: " + where()); await idle(0.3); check(g.sim.flags.has("rock"), "and outside"); _still("gap")
+	await small(Vector3(13.2, 0.05, 44.0)); g.yaw = -PI / 2; g.pitch = 0.0; await idle(0.4); check(await ahead(func() -> bool: return g.body.position.y > 1.3, 6.0), "up the front of the ring: " + where()); _still("up")
+	g.pitch = 0.0
+	for p: Vector3 in [Vector3(16.2, 1.4, 44.0), Vector3(17.6, -0.6, 44.0), Vector3(19.2, 0.6, 44.0), Vector3(20.6, 3.4, 44.0)]: await ahead_to(p, func() -> bool: return g.body.position.x > p.x - 0.3, 6.0); print("   ", where())
+	check(await ahead_to(Vector3(24.0, 1.2, 44.0), func() -> bool: return g.body.position.x > 21.95, 6.0), "through the mouth: " + where()); await idle(0.3); _still("gap")
 	await put(Vector3(24.4, 0.3, 12.0)); await idle(1.0); g.yaw = PI / 2; check(await ahead(func() -> bool: return g.body.position.y > 6.0, 12.0), "up the outside of the ship: " + where()); check(g.climb.frame.y.x > 0.6, "standing out from it"); await idle(0.4); _still("hull")
-	await small(Vector3(12.0, 0.05, 44.6)); g._be("walker"); g.yaw = -PI / 2; key(KEY_W, true); for k in 5: await idle(0.5); await tap(KEY_SPACE)
-	key(KEY_W, false); check(g.body.position.x < 17.6, "a walker does not get over the sill: " + where())
+	await small(Vector3(13.2, 0.05, 44.0)); g._be("walker"); g.yaw = -PI / 2; key(KEY_W, true); for k in 5: await idle(0.5); await tap(KEY_SPACE)
+	key(KEY_W, false); check(g.body.position.x < 17.6, "a walker does not get up into it: " + where())
 
 
 ## A mill that turns, and nothing yet to put in it. H-4 is up, so that nothing else is wanted.
@@ -60,27 +62,27 @@ func _running() -> void:
 func _eat() -> void:
 	_running(); var s := g.sim
 	for id: String in ["lance", "intake"]:
-		var coil := s.add("CableCoil", Vector3(14.6, 0.3, 51.0)); g._embody(coil); await put(Vector3(15.0, 0.05, 52.3)); check(await take(coil), "a coil"); await face(MillMap.port("post5", s.free_port("post5")).origin); check(g.look.get("machine", "") == "post5", "the post: %s" % [g.look]); await tap(KEY_E)
+		var coil := s.add("CableCoil", Vector3(14.6, 0.3, 52.8)); g._embody(coil); await put(Vector3(15.0, 0.05, 54.1)); check(await take(coil), "a coil"); await face(MillMap.port("post5", s.free_port("post5")).origin); check(g.look.get("machine", "") == "post5", "the post: %s" % [g.look]); await tap(KEY_E)
 		await steer(MillMap.place(id, Vector3(0.1, 0, 1.4)), 0.35); await face(MillMap.port(id, 0).origin); await tap(KEY_E); check(s.live(id), "%s has power" % id)
 		check(await machine(id, Vector3(0.1, 1.2, 0.25), Vector3(0.1, 0, 1.5)), "its panel"); await tap(KEY_E); check(s.on[id], "%s is on" % id)
-	_still("wired"); check(await until(func() -> bool: return not s.intake.hung.is_empty(), 6.0), "it cuts"); check(await until(func() -> bool: return s.intake.hopper[1] > 0.05, 12.0), "and ore comes in"); await put(Vector3(12.6, 0.05, 46.0)); await face(Vector3(20.0, 3.6, 44.0)); _still("eats")
+	_still("wired"); check(await until(func() -> bool: return not s.intake.hung.is_empty(), 6.0), "it cuts"); check(await until(func() -> bool: return s.intake.hopper[1] > 0.05, 12.0), "and ore comes in"); await put(Vector3(6.6, 0.05, 44.6)); await face(Vector3(15.0, 4.5, 44.0)); _still("eats")
 	var had: int = s.store.metal; check(await until(func() -> bool: return s.store.metal > had, 25.0), "and is metal: %d" % s.store.metal); check(s.flags.has("fed") and s.aim()[0] != "Let the ship eat", "it has eaten")
 	# Turn it on something else.
-	check(await machine("sight", Vector3(0, 1.33, 0.1), Vector3(0, 0, 1.0)), "the sight"); await tap(KEY_E); check(g.sighting and g.camera.position.x > 24.0, "looking through the lance"); await idle(0.4); check(g.hud.sight.has("far"), "it says what is there: %s" % g.hud.sight); _still("sight")
+	await put(Vector3(13.4, 0.05, 50.6)); check(await machine("sight", Vector3(0, 1.33, 0.1), Vector3(0, 0, 1.0)), "the sight"); await tap(KEY_E); check(g.sighting and g.camera.position.x > 24.0, "looking through the lance"); await idle(0.4); check(g.hud.sight.has("far"), "it says what is there: %s" % g.hud.sight); _still("sight")
 	var was := s.intake.laid; var stood := g.body.position; key(KEY_D, true); await idle(1.0); key(KEY_D, false); check(s.intake.laid.x > was.x + 0.1, "it turns right"); check(-g.camera.basis.z.z > 0.3, "and the eye with it"); key(KEY_W, true); await idle(1.0); key(KEY_W, false); check(s.intake.laid.y > was.y + 0.1, "and up"); await idle(1.0); check(g.body.position.distance_to(stood) < 0.05, "while the feet stay put")
 	s.intake.turn(MillIntake.aim_of(MillGround.FROST) - s.intake.laid); await idle(2.4); check(await until(func() -> bool: return g.hud.sight.ore[3] > 0.2, 4.0), "ice up there: %s" % [g.hud.sight.ore]); _still("ice"); check(await until(func() -> bool: return s.intake.hopper[3] > 0.05, 14.0), "and it comes in too")
 	await click(); check(not s.on.lance, "a click stops it"); await click(); check(s.on.lance, "and starts it"); await tap(KEY_E); check(not g.sighting and g.camera.position.distance_to(g.body.position) < 2.0 and g.arms.visible, "back in your own head")
 	g.save(); var t := MillSim.new_game(); check(t.restore(JSON.parse_string(JSON.stringify(s.save()))) and t.intake.laid.is_equal_approx(s.intake.laid), "it is kept: %d kB of digging" % (t.rock.length() / 1024))
 
 
-## Stone in the ship's teeth, cleared by each body its own way; and what is thrown on the grate.
+## Stone welded in the ship's throat, cleared by each body its own way; and what is let go of between the rings.
 func _jam() -> void:
 	_running(); var s := g.sim; join("post5", "lance"); join("post5", "intake"); s.lever("intake"); s.lever("lance"); await idle(1.5); s.intake.grit = MillIntake.GRIT * 0.99
-	check(await until(func() -> bool: return s.intake.jams(s) == 1, 12.0), "one is caught"); await frames(5); var n := s.in_place("grate:0"); check(g.things.has(n) and g.things[n].position.distance_to(MillIntake.slot(0)) < 0.3 and g.things[n].freeze, "and lies there"); var slow := s.intake.pull(s); check(slow < 0.9, "it goes slower: %.2f" % slow); s.lever("lance"); await put(Vector3(16.5, 0.05, 42.0)); await face(g.things[n].position + Vector3(0, 0.12, 0)); _still("stuck")
-	check(g.look.get("item", -1) == n, "within reach: %s" % [g.look]); await tap(KEY_E); check(g.carrying == n and s.intake.jams(s) == 0, "pulled out by hand"); check(s.intake.pull(s) > slow, "and it runs free"); g.yaw = PI / 2; await idle(0.6); await click(); await idle(1.0); check(s.items[n].where == "world" and g.things[n].position.y < 1.0, "and thrown down"); g.things[n].position = Vector3(6.0, 0.6, 40.0)
-	s.lever("lance"); await idle(1.5); s.intake.grit = MillIntake.GRIT * 0.99; check(await until(func() -> bool: return s.intake.jams(s) == 1, 12.0), "another"); n = s.in_place("grate:0"); await small(Vector3(15.6, 0.05, 42.2)); g.yaw = -PI / 2; await ahead(func() -> bool: return g.body.position.y > 1.55, 6.0); await idle(0.4); await aim_at(g.things[n].position + Vector3(0, 0.12, 0)); check(g.look.get("item", -1) == n, "the climber sees it too: %s" % [g.look]); key(KEY_Q, true)
+	check(await until(func() -> bool: return s.intake.jams(s) == 1, 12.0), "one is caught"); await frames(5); var n := s.in_place("grate:0"); check(g.things.has(n) and g.things[n].position.distance_to(MillIntake.slot(0)) < 0.3 and g.things[n].freeze, "and lies there"); var slow := s.intake.pull(s); check(slow < 0.9, "it goes slower: %.2f" % slow); s.lever("lance"); await put(Vector3(13.2, 0.05, 44.2)); await face(g.things[n].position + Vector3(0, 0.12, 0)); _still("stuck")
+	check(g.look.get("item", -1) == n, "within reach: %s" % [g.look]); await tap(KEY_E); check(g.carrying == n and s.intake.jams(s) == 0, "pulled out by hand"); check(s.intake.pull(s) > slow, "and it runs free"); g.yaw = 0.0; await idle(0.6); await click(); await idle(1.0); check(s.items[n].where == "world" and g.things[n].position.y < 1.0, "and thrown down"); g.things[n].position = Vector3(6.0, 0.6, 40.0)
+	s.lever("lance"); await idle(1.5); s.intake.grit = MillIntake.GRIT * 0.99; check(await until(func() -> bool: return s.intake.jams(s) == 1, 12.0), "another"); n = s.in_place("grate:0"); await small(Vector3(13.2, 0.05, 44.0)); g.yaw = -PI / 2; await ahead(func() -> bool: return g.body.position.x > 14.35 and g.climb.frame.y.y > 0.7, 6.0); await idle(0.4); await aim_at(g.things[n].position + Vector3(0, 0.12, 0)); check(g.look.get("item", -1) == n, "the climber sees it too: %s from %s, eye %s, it is at %s" % [g.look, where(), g.camera.position, g.things[n].position]); _still("small"); key(KEY_Q, true)
 	check(await until(func() -> bool: return s.items[n].where == "gone", 5.0), "and burns it up where it lies"); key(KEY_Q, false); check(s.intake.jams(s) == 0, "clear"); _still("clear")
-	g._be("walker"); s.shape = "walker"; await put(Vector3(14.6, 0.05, 44.0)); var ore := s.add("OreCopper", Vector3(13.4, 0.6, 44.0)); g._embody(ore); await idle(0.6); var had := s.intake.hopper[2]; check(await take(ore), "copper in hand"); await steer(Vector3(16.6, 0, 44.0), 0.3); await face(Vector3(18.8, 3.2, 44.0)); await tap(KEY_SPACE); check(await until(func() -> bool: return s.items[ore].where == "gone", 6.0), "thrown on the grate, it is swallowed: %s" % [s.items[ore]]); check(s.intake.hopper[2] > had, "into the hopper")
+	g._be("walker"); s.shape = "walker"; await put(Vector3(13.2, 0.05, 43.4)); var ore := s.add("OreCopper", Vector3(13.2, 0.6, 45.0)); g._embody(ore); await idle(0.6); var had := s.intake.hopper[2]; check(await take(ore), "copper in hand"); await face(Vector3(14.6, 3.6, 44.0)); await tap(KEY_SPACE); check(await until(func() -> bool: return s.items[ore].where == "gone", 6.0), "let go of between the rings, it is taken: %s" % [s.items[ore]]); check(s.intake.hopper[2] > had, "into the hopper")
 
 
 ## Ore in the grinder and ice in the burner: the reason to go.

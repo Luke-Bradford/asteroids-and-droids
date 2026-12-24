@@ -58,7 +58,7 @@ func lit_torch(there: bool) -> void: if model.torch != null: model.torch.visible
 ## The hall's own pieces made solid for feet. Done once, the first time anything climbs.
 static func make_solid(hall: MillHall) -> void:
 	if hall.has_meta("clung"): return
-	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "ShoulderSolid", "ShoulderWindow", "WallDoor", "WallPort", "Mouth", "Sorter", "Feeder", "LampArm", "HighBay"]
+	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "ShoulderSolid", "ShoulderWindow", "WallDoor", "WallPort", "Mouth", "RingHold", "RingBreak", "Trunk", "LampArm", "HighBay"]
 	for k in 6: names.append("WallLower%d" % k); names.append("WallUpper%d" % k)
 	var want := {}; for n in names: if hall.pieces.has(n): want[hall.pieces[n]] = true
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if want.has(m.mesh): var b := MillSolid.like(m); b.collision_layer = CLING
@@ -162,7 +162,7 @@ func show_as(at: Vector3, stance: Basis, pace: float, dt: float) -> int:
 		var f := _feet[k]; var home := model.transform * model.rest(k) + ahead
 		if not grips: f.at = (f.at as Vector3).lerp(model.transform * (model.rest(k) * 0.8 - Vector3(0, 0.10, 0)), minf(1.0, dt * 10.0)); f.up = up; f.t = 1.0; f.to = f.at; continue
 		if f.t < 1.0:
-			f.t = minf(1.0, f.t + dt / STEPS * (1.0 + pace * 0.25)); var t := smoothstep(0.0, 1.0, f.t); f.at = (f.from as Vector3).lerp(f.to, t) + up * sin(t * PI) * 0.075; f.up = (f.from_up as Vector3).slerp(f.to_up, t) if (f.from_up as Vector3).dot(f.to_up) > -0.95 else f.to_up
+			f.t = minf(1.0, f.t + dt / STEPS * (1.0 + pace * 0.25)); var t := smoothstep(0.0, 1.0, f.t); f.at = (f.from as Vector3).lerp(f.to, t) + up * sin(t * PI) * 0.075; f.up = (f.from_up as Vector3).lerp(f.to_up, t).normalized() if (f.from_up as Vector3).dot(f.to_up) > -0.95 else f.to_up
 			if f.t >= 1.0: steps += 1
 			continue
 		var off: float = (f.at as Vector3).distance_to(home); if off > far and not busy[1 - _gang(k)]: far = off; worst = k

@@ -1,12 +1,12 @@
 class_name MillIntake
 extends RefCounted
 ## How the ship feeds itself. A lance on the hull cuts the asteroid, the ship pulls what comes away in by the mouth in the
-## wall, teeth let the ore through to a hopper, and plain rock goes back out. Knows nothing of pictures, nor what the rock
+## wall, a ring holds it still and tells ore from rock, plain rock goes back out, and ore is shaken to sand for the hopper. Knows nothing of pictures, nor what the rock
 ## is made of: whoever does the cutting says what came away. Kinds count as MillGround.ORES does, 0 being plain rock.
 
 ## What the lance turns about, and the mouth it all comes in by.
 const SEAT := Vector3(24.9, 10.4, MillGround.MOUTH)
-const GAPE := Vector3(21.6, 3.7, MillGround.MOUTH)
+const GAPE := Vector3(21.6, 4.5, MillGround.MOUTH)
 ## Where it was laid when everyone died: on iron.
 const MARK := Vector3(39.0, 6.6, 47.6)
 ## How far it turns, each side and up and down.
@@ -19,7 +19,7 @@ const WIDE := 0.46
 const PULLS := 8.0
 ## So much may hang out there before the lance waits for it.
 const HANGS := 14
-## Plain rock taken in, in cubic metres, for each piece too big for the teeth, and how many of those stop it altogether.
+## Plain rock taken in, in cubic metres, for each piece that welds itself to the ring, and how many of those stop it altogether.
 const GRIT := 11.0
 const SLOTS := 6
 ## What the hopper holds of each kind, what the mill takes in a second, and how much of it makes one of anything, or a canister.
@@ -54,8 +54,8 @@ func turn(by: Vector2) -> void:
 	laid = Vector2(clampf(laid.x + by.x, -SIDE, SIDE), clampf(laid.y + by.y, DOWN, UP)); _since = [99, 99, 99, 99]; resting = false
 
 
-## Where on the grate a piece sticks.
-static func slot(k: int) -> Vector3: return Vector3(18.36 + 0.08 * (k % 2), 2.12, MillGround.MOUTH - 2.0 + k * 0.8)
+## Where in the second ring a piece welds itself: low down, on the near face or the far one.
+static func slot(k: int) -> Vector3: var a := deg_to_rad([11.0, -13.0, 27.0, -11.0, 13.0, -28.0][k]); return Vector3(14.75 if k < 3 else 16.05, 4.5 - 2.86 * cos(a), MillGround.MOUTH + 2.86 * sin(a))
 func jams(s: MillSim) -> int: return s.items.values().filter(func(i: Dictionary) -> bool: return (i.where as String).begins_with("grate:")).size()
 ## How hard the ship pulls, 0 to 1.
 func pull(s: MillSim) -> float: return s.pace("intake") * (1.0 - float(jams(s)) / SLOTS)

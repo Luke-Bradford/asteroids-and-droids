@@ -630,7 +630,7 @@ func aim() -> Array[String]:
 func _hungry() -> String:
 	if not working("lance"): return "There is ore a stone's throw from the hull, and a lance that has not moved in a century."
 	if not working("intake"): return "It hangs out there with nothing to bring it in."
-	if intake.jams(self) >= MillIntake.SLOTS: return "Its teeth are full of stone."
+	if intake.jams(self) >= MillIntake.SLOTS: return "Its throat is full of stone."
 	return "It is coming."
 
 

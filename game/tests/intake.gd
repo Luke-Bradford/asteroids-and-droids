@@ -52,7 +52,7 @@ func _pull() -> void:
 	ok(s.intake.hung.all(func(h: Dictionary) -> bool: return h.left == h.whole) and was > 0.5, "none of it nearer"); s.lever("intake"); run(s, 8.0, [0.1, 0.05, 0.0, 0.0]); ok(s.intake.hopper[1] > 0.3, "then in it comes: %.2f" % s.intake.hopper[1])
 
 
-## Now and then a piece is too big for the teeth. Each one slows it, and enough of them stop it.
+## Now and then a piece is too hot to let go, and welds itself to the ring. Each one slows it, and enough of them stop it.
 func _grate() -> void:
 	var s := fed(); var t := 0.0; while s.intake.jams(s) == 0 and t < 600.0: run(s, 1.0, [0.2, 0.001, 0.0, 0.0]); s.intake.hopper[1] = 0.0; t += 1.0
 	ok(t > 40.0 and t < 240.0, "one sticks after %d s" % t); var n := s.in_place("grate:0"); ok(n >= 0 and s.items[n].kind == "Rubble", "a real lump, on the grate"); ok(s.events.any(func(e: Dictionary) -> bool: return e.what == "jam" and e.item == n), "and it is told")
