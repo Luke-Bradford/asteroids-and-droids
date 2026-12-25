@@ -136,6 +136,21 @@ func step(things: Dictionary, sim: MillSim, dt: float) -> void:
 	if _done >= _takes: var gone := eating; eating = -1; _skins.clear(); _bare.clear(); eaten.emit(gone)
 
 
+## What it is about, for another machine to show: what it holds, how long for and of how much, how far each plate has tipped, and what waits.
+func tell() -> PackedFloat32Array: var f := PackedFloat32Array([eating, _done, _takes]); f.append_array(tipped); f.append_array(waiting.slice(0, 24)); return f
+
+
+## Show what it is about elsewhere.
+func shadow(f: Variant, things: Dictionary) -> void:
+	if not f is PackedFloat32Array or f.size() < 7 or f.size() > 40 or not Array(f).all(func(v: float) -> bool: return is_finite(v) and absf(v) < 1.0e6): return
+	var now := int(f[0]) if things.has(int(f[0])) else -1; _done = maxf(f[1], 0.0); _takes = maxf(f[2], 0.1); waiting.clear()
+	if now != eating:
+		eating = now; _skins.clear(); _bare.clear()
+		if now >= 0: _dress(things[now])
+	for k in PLATES: tipped[k] = clampf(f[3 + k], 0.0, 1.0)
+	for k in range(7, f.size()): if things.has(int(f[k])): waiting.append(int(f[k]))
+
+
 ## A thing weighs mostly sideways, and a little to the middle, where it is steadied. It is let slide no faster than so.
 func _draw_in(t: MillItem, p: Vector3, pace: float) -> void:
 	var way := (basis * Vector3(-clampf(p.x, -1.0, 1.0) * 0.4, 0, -1)).normalized(); _asked[_plate(p.z)] = 1.0; t.sleeping = false; t.apply_central_force(t.mass * 9.8 * (way * sin(TURNS) * clampf((PACE * pace - t.linear_velocity.dot(way)) * 6.0, 0.0, 1.0) + Vector3.UP * (1.0 - cos(TURNS))) - basis.x * t.linear_velocity.dot(basis.x) * t.mass * 3.0)

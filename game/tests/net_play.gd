@@ -1,0 +1,180 @@
+extends "res://tests/mill_play.gd"
+## Two machines and one ship, played for real: two of these side by side on one machine, which wait for each other through files.
+## AAD_SANDBOX=1 PART=n ROLE=host|guest NET=<empty folder> AT=<port it answers at> CALLS=<port it is called at> godot --path game -s tests/net_play.gd
+
+var _host := false
+var _dir := ""
+
+func _initialize() -> void:
+	_host = OS.get_environment("ROLE") == "host"; _dir = OS.get_environment("NET"); MillLink.answers_on = "127.0.0.1"; if OS.has_environment("AT"): MillLink.answers_at = OS.get_environment("AT").to_int()
+	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, two droids, being tested on low graphics: %s" % OS.get_environment("ROLE"); await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
+	while not g.ready_to_play: await process_frame
+	await frames(20); var part := OS.get_environment("PART"); var t := Time.get_ticks_msec()
+	if _host: await call("_host_%s" % part)
+	else: await call("_guest_%s" % part)
+	check(_errors.count == 0, "no script or shader errors"); print("NET PLAYED %s part %s, %d failed, in %d s" % [OS.get_environment("ROLE"), part, _failed, (Time.get_ticks_msec() - t) / 1000.0]); MillLink.shut(); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
+
+func _still(name: String) -> void:
+	if OS.has_environment("SHOTS"): root.get_texture().get_image().save_png("%s/net%s-%s-%s.png" % [OS.get_environment("SHOTS"), OS.get_environment("PART"), OS.get_environment("ROLE"), name])
+
+# --- waiting for each other ---------------------------------------------------------------------------------------
+
+func tell(name: String, what := "x") -> void: var f := FileAccess.open(_dir + "/" + name + ".new", FileAccess.WRITE); f.store_string(what); f.close(); DirAccess.rename_absolute(_dir + "/" + name + ".new", _dir + "/" + name)
+func hear(name: String, seconds := 60.0) -> String:
+	var t := Time.get_ticks_msec()
+	while not FileAccess.file_exists(_dir + "/" + name):
+		if Time.get_ticks_msec() - t > seconds * 1000.0: check(false, "waited for " + name); return ""
+		await process_frame
+	return FileAccess.get_file_as_string(_dir + "/" + name)
+func real(what: Callable, seconds: float) -> bool:
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < seconds * 1000.0:
+		if what.call(): return true
+		await process_frame
+	return what.call()
+
+## Until another hall stands here than the one there was, and can be played in.
+func _elsewhere(was: int, follows: bool) -> bool:
+	var ok: bool = await real(func() -> bool: return current_scene is MillGame and current_scene.get_instance_id() != was and (current_scene as MillGame).ready_to_play and (current_scene as MillGame).follows() == follows, 40.0)
+	if current_scene is MillGame: g = current_scene
+	return ok
+
+func _open() -> void:
+	check(g.open_ship() == "", "the ship is open"); tell("word", g.net.link.word); check(await real(func() -> bool: return not g.net.alone(), 50.0), "another droid is aboard"); await idle(0.5)
+func _aboard(first := true) -> void:
+	var word := await hear("word"); var was := g.get_instance_id(); check(g.board("127.0.0.1:%s" % (OS.get_environment("CALLS") if OS.has_environment("CALLS") else str(MillLink.PORT)), word) == "", "calling"); check(await _elsewhere(was, true), "the ship is handed over and built"); check(g.follows() and g.sim.acting == 1, "aboard as the other droid"); var id := g.get_instance_id(); await frames(20); if not is_instance_id_valid(id) or current_scene != instance_from_id(id): check(false, "sent home: %s" % MillGame._left); await _elsewhere(id, false); return
+	if first: check(g.net.mate.here and g.net.mate.at.distance_to(g.body.position) < 3.0, "beside the first: %.1f m" % g.net.mate.at.distance_to(g.body.position))
+
+## Both say how the ship is; what differs, but for how things lie to the millimetre.
+func _same(name: String) -> void:
+	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish"]: d.erase(part)
+	if _host: tell(name, var_to_str(d)); return
+	var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
+	for part: String in o:
+		if part not in ["items", "cables"]: if d[part] != o[part]: out.append([part, d[part], o[part]])
+	for id: String in o.items:
+		if not d.items.has(id): out.append(["missing", id, o.items[id].kind]); continue
+		if d.items[id].where != o.items[id].where or d.items[id].kind != o.items[id].kind: out.append([id, d.items[id], o.items[id]])
+		if o.items[id].where == "world": var a: Array = d.items[id].at; var b: Array = o.items[id].at; var off := Vector3(a[0], a[1], a[2]).distance_to(Vector3(b[0], b[1], b[2])); far = maxf(far, off); if off > 0.12: out.append(["lies elsewhere", id, o.items[id].kind, off])
+	for id: String in d.items: if not o.items.has(id): out.append(["too much", id, d.items[id].kind])
+	for c: String in o.cables: for e in 2: if not d.cables.has(c) or d.cables[c].ends[e][0] != o.cables[c].ends[e][0]: out.append(["cable", c, e])
+	check(out.is_empty(), "%s: both have the same ship, nothing lies more than %.3f m elsewhere %s" % [name, far, out.slice(0, 8)])
+
+# --- 1: hands, power, cable, torch --------------------------------------------------------------------------------
+
+func _host_1() -> void:
+	g.sim.plug(0, 1, "balcony", 0); g.sim.flags.ground = true; await put(Vector3(-9.0, 0.05, 15.0)); g.yaw = PI; await _open(); var n := g.net; check(n.mate.at.distance_to(g.body.position) < 2.5, "it stands beside: %.1f m" % n.mate.at.distance_to(g.body.position)); await face(n.mate.at + Vector3(0, 1.0, 0)); await idle(0.6); _still("met"); tell("met")
+	var id := int(await hear("lifts")); check(await until(func() -> bool: return n.hands.item == id, 2.0), "it has the case in its hands"); await idle(0.5); var t: MillItem = g.things[id]; check(t.freeze and t.position.distance_to(n.mate.eye().origin) < 2.2, "and the case is there: %.1f m" % t.position.distance_to(n.mate.eye().origin)); await face(n.mate.at + Vector3(0, 0.9, 0)); await idle(0.4); _still("holds"); await put(n.mate.at + Vector3(-1.6, 0.05, 0.1)); await face(t.position); await idle(0.3); _still("holds-side"); await put(Vector3(-9.0, 0.05, 15.0)); print("  case at ", t.position, " seen ", t.visible, ", its eye ", n.mate.eye().origin, " looking ", -n.mate.eye().basis.z, ", me ", g.camera.position); check((t.position - n.mate.eye().origin).normalized().dot(-n.mate.eye().basis.z) > 0.5, "before its eyes"); g.grab(id); check(g.carrying != id, "which cannot be taken from it"); tell("held")
+	await hear("threw"); check(n.hands.item < 0 and not t.freeze, "thrown, and loose"); await _same("first")
+	await hear("fed"); check(g.sim.gives("pilot") > 0.0, "it has fed the pilot and woken it: %.0f kW" % g.sim.gives("pilot")); await face(n.mate.at + Vector3(0, 0.9, 0)); await idle(0.3); _still("pilot"); tell("seen")
+	await hear("strung"); check(g.sim.live("grinder"), "it has strung a cable to the grinder"); await _same("second")
+	await hear("cuts"); await face(n.mate.at + Vector3(0, 0.8, 0)); check(await until(func() -> bool: return n.mate.is_at("cut") != null, 3.0), "its torch is lit"); await frames(3); _still("torch"); await hear("cut"); await _same("third")
+	# And the other way about: what is done here is seen there.
+	await put(MillMap.place("grinder", Vector3(2.94, 0.05, 4.3))); if g.sim.lever("grinder") != "": check(false, "the grinder starts")
+	var case := g.sim.add("JunkCase", Vector3(-12.6, 0.5, 28.0)); g._embody(case); tell("eats", str(case)); check(await until(func() -> bool: return g.sim.items[case].where == "gone", 25.0), "it eats"); await _same("fourth"); tell("done"); await hear("away"); check(await real(func() -> bool: return n.alone(), 15.0), "it has gone"); check(g.sim.items.values().all(func(i: Dictionary) -> bool: return not (i.where as String).begins_with("tray") or i.where == "tray_out"), "and what it had on its back is here"); check(not g.net.mate.visible and g.net.link.word != "", "the ship is open still")
+	print("  %.1f kB/s out, %.1f in" % [n.link.sent / 1000.0 / maxf(g.sim.time, 1.0), n.link.heard / 1000.0 / maxf(g.sim.time, 1.0)]); await _again()
+
+## It comes back.
+func _again() -> void: tell("open again"); check(await real(func() -> bool: return not g.net.alone(), 40.0), "it comes back"); await idle(1.0); g.close_ship(); await idle(0.5); check(g.net == null and not g.follows(), "and the ship is shut"); check(await until(func() -> bool: return true, 0.5), "and goes on")
+
+func _guest_1() -> void:
+	await _aboard(); var n := g.net; await hear("met"); await face(n.mate.at + Vector3(0, 1.0, 0)); _still("met"); var id := near_item("JunkCase"); if not check(id >= 0, "a case"): return
+	await put((g.things[id] as MillItem).position + Vector3(1.4, 0.05, 0.6)); check(await take(id), "take it"); await steer(n.mate.at, 2.2, 8.0); g.pitch = 0.0; await frames(8); tell("lifts", str(id)); await hear("held"); check(g.carrying == id, "still in hand"); g.yaw = -PI / 2; g.pitch = 0.1; await frames(4); await tap(KEY_SPACE); check(g.carrying < 0, "thrown"); await idle(1.5); tell("threw"); check(g.things[id].position.distance_to(g.body.position) > 1.2, "it went %.1f m" % g.things[id].position.distance_to(g.body.position)); await _same("first")
+	for k in 1:
+		var c := near_item("Canister"); if c < 0: c = g.sim.items.keys().filter(func(q: int) -> bool: return g.sim.items[q].kind == "Canister" and g.sim.items[q].where == "world")[0]
+		await put((g.things[c] as MillItem).position + Vector3(1.2, 0.05, 0.3)); check(await take(c), "a canister"); await put(MillMap.place("pilot", Vector3(0.7, 0.05, 1.3))); check(await machine("pilot", Vector3(0.70, 1.15, -0.45), Vector3(0.7, 0, 1.0)), "the pilot"); await tap(KEY_E); check(g.carrying < 0, "in"); await idle(0.6)
+	await tap(KEY_E); await idle(0.8); check(g.sim.gives("pilot") > 0.0, "and on"); tell("fed"); await hear("seen")
+	var coil := near_item("CableCoil"); await put((g.things[coil] as MillItem).position + Vector3(1.2, 0.05, 0.0)); check(await take(coil), "a coil"); await put(Vector3(-8.0, 0.05, 14.0)); check(await port("pilot", 0), "the pilot's socket"); await tap(KEY_E); check(await until(func() -> bool: return g.holding.size() == 2, 2.0), "one end in, the other in hand, once the ship has made it a cable"); _still("cable"); await walk([Vector3(-10.4, 0, 21.0)]); check(await port("grinder", 0), "the grinder's socket"); await tap(KEY_E); check(await until(func() -> bool: return g.sim.live("grinder") and g.holding.is_empty(), 2.0), "the grinder has power"); await idle(0.5); tell("strung"); await _same("second")
+	var junk := near_item("JunkMotor"); if junk < 0: junk = near_item("JunkCoil")
+	await put((g.things[junk] as MillItem).position + Vector3(1.6, 0.05, 0.0)); await steer(g.things[junk].position, 1.6); await face(g.things[junk].to_global(g.things[junk].center_of_mass)); key(KEY_Q, true); tell("cuts"); check(await until(func() -> bool: return not g.sim.items.has(junk) or g.sim.items[junk].where == "gone", 9.0), "Q cuts it up, there and here"); key(KEY_Q, false); await idle(0.4); check(not g.things.has(junk), "and it is gone"); tell("cut"); await _same("third")
+	var case := int(await hear("eats")); check(await until(func() -> bool: return g.view.bays[0].eating == case, 20.0), "the grinder has hold of it here too"); await put(Vector3(-10.0, 0.05, 25.0)); await face(MillMap.place("grinder", Vector3(0, 2.4, 0))); await idle(0.6); _still("eats"); await _same("fourth"); await hear("done")
+	var c := near_item("CableCoil")
+	check(c >= 0, "something small")
+	if c >= 0: await put((g.things[c] as MillItem).position + Vector3(1.2, 0.05, 0.2)); check(await take(c), "take the %s" % g.sim.items[c].kind); await tap(KEY_F); var at_once := g.sim.tray().size(); await idle(0.6); check(g.sim.tray().size() == 1 and at_once == 1, "something on its back: %d, %d, %s %s" % [at_once, g.sim.tray().size(), g.sim.items[c].where, g.hud.lines]); await idle(1.0)
+	var was := g.get_instance_id(); tell("away"); g.go_home("Back again."); check(await _elsewhere(was, false), "home"); check(not g.follows() and g.sim.acting == 0, "to its own ship"); await hear("open again"); await _aboard(false); check(await _elsewhere(g.get_instance_id(), false), "and is home once more when the ship shuts"); await frames(10)
+
+
+# --- 2: H-4, whatever else is aboard, steel, shapes, the lance --------------------------------------------------------
+
+func _lit() -> void:
+	give("pilot", "Canister"); give("pilot", "Canister"); g.sim.plug(0, 1, "balcony", 0); g.sim.lever("pilot"); join("pilot", "grinder"); join("grinder", "printer"); join("printer", "hall"); give("hall", "PartFuse"); g.sim.lever("hall"); g.sim.flags.ground = true; g.sim.flags.climber = true; g.sim.lever("grinder"); await idle(0.5)
+
+func _host_2() -> void:
+	await _lit(); await put(Vector3(-9.6, 0.05, 40.0)); g.yaw = PI; await _open(); var n := g.net; g.sim.flags.hauler = true; for t in g.yard.weighs_on_hauler(): t.loose(); t.position = Vector3(-4.0, 0.6, 56.0)
+	g.free_hauler(); g.hauler.position = Vector3(-9.6, 0, 50.0); tell("up"); await hear("sees it"); var way: Array = []; for k in 12: way.append([g.hauler.position, g.hauler.state]); await idle(0.5)
+	check((way[0][0] as Vector3).distance_to(way[-1][0]) > 0.5, "H-4 is about its work: %s" % [way.map(func(w: Array) -> String: return w[1])]); tell("worked", var_to_str([g.hauler.position, g.hauler.rotation.y, g.hauler.state]))
+	# Something shows itself to the other droid, not to this one.
+	await hear("looks"); g.dread._on = 1; var ok := false; for k in 6: if not ok: ok = g.dread.begin("glimpse"); await idle(0.3)
+	check(ok, "something shows itself to the other one"); tell("shown", var_to_str(g.dread._still_at.origin)); await hear("saw"); check(g.sim.bodies[1].armed, "it has its cutter"); await until(func() -> bool: return g.dread.act == "", 12.0); g.dread._on = 1; g.dread.steal(); check(await until(func() -> bool: return not g.sim.bodies[1].armed, 6.0), "and then it has not"); check(g.sim.armed, "this one still has"); check(near_arm() >= 0, "it lies aboard"); await until(func() -> bool: return g.dread.act == "", 12.0); tell("robbed", str(near_arm())); await hear("rearmed"); check(g.sim.bodies[1].armed, "it has it back"); await _same("whole")
+	var id := int(await hear("fixed")); check(g.yard.fixed(id), "it has fixed a strut: %d pins" % (g.sim.items[id].steel.pins as Array).size()); await _same("built"); tell("go on")
+	await hear("small"); check(g.sim.bodies[1].shape == "climber" and g.sim.shape == "walker", "it is six feet, and this one two"); await face(n.mate.at + Vector3(0, 0.3, 0)); await idle(0.4); _still("small"); await hear("up the wall"); check(n.mate.at.y > 1.5, "it is up the wall: %.1f m" % n.mate.at.y); await put(Vector3(-12.6, 0.05, 45.0)); await face(n.mate.at); await idle(0.5); _still("wall"); tell("seen up there"); await hear("end")
+
+func near_arm() -> int:
+	for id: int in g.things: if g.sim.items[id].kind == "PartArm" and g.sim.items[id].where == "world": return id
+	return -1
+
+func _guest_2() -> void:
+	await _aboard(); var n := g.net; await hear("up"); check(await until(func() -> bool: return g.hauler.awake, 2.0), "H-4 is up here too"); await put(Vector3(-7.0, 0.05, 46.0)); await face(g.hauler.position + Vector3(0, 1.0, 0)); tell("sees it"); await idle(2.0); _still("hauler"); var was: Array = str_to_var(await hear("worked")); check(g.hauler.position.distance_to(was[0]) < 1.6 and absf(wrapf(g.hauler.rotation.y - was[1], -PI, PI)) < 0.6, "and where it is there: %.2f m off, %s" % [g.hauler.position.distance_to(was[0]), was[2]])
+	await put(Vector3(-9.6, 0.05, 42.0)); g.yaw = PI; g.pitch = 0.1; await idle(1.0); tell("looks"); var at: Vector3 = str_to_var(await hear("shown")); check(await until(func() -> bool: return g.dread.model.visible, 2.0), "it is there to be seen"); check(g.dread.model.global_position.distance_to(at) < 1.0, "in the same place: %.2f m" % g.dread.model.global_position.distance_to(at)); await face(at); _still("glimpse"); check(await until(func() -> bool: return not g.dread.model.visible, 12.0), "and off when it is looked at"); tell("saw")
+	check(await until(func() -> bool: return not g.sim.armed, 25.0), "something has the cutter"); _still("robbed"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return l.text == "Your cutter is gone.") or await until(func() -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return l.text == "Your cutter is gone."), 3.0), "and that is felt"); var arm := int(await hear("robbed")); check(g.things.has(arm), "it lies here as well"); if not g.things.has(arm): return
+	await idle(1.0); await put((g.things[arm] as MillItem).position * Vector3(1, 0, 1) + Vector3(-1.5, 0.05, 0.9)); check(await take(arm), "there it is"); await tap(KEY_E); await idle(0.8); check(g.sim.armed and g.carrying < 0, "and on again"); tell("rearmed"); await _same("whole")
+	var id := -1
+	for t in g.yard.lengths(): if not t.pinned() and t.mass < 30.0 and t.position.y < 1.5 and (id < 0 or t.mass > g.things[id].mass): id = t.id
+	var t: MillLength = g.things[id]; await put(t.global_position + Vector3(1.4, 0.05 - t.global_position.y, 0.4)); await face(t.global_position); await click(); check(g.carrying == id, "a strut in hand"); g.pitch = -0.75; await idle(1.4); check(not g.yard.touching.is_empty(), "against the deck"); await tap(KEY_E); await idle(1.0); check(g.carrying < 0 and g.things[id].pinned() and g.things[id].held, "fixed"); _still("fixed"); tell("fixed", str(id)); await _same("built"); await hear("go on")
+	await put(Vector3(-13.0, 0.05, 40.0)); check(await machine("printer", Vector3(1.52, 1.0, 2.12), Vector3(1.0, 0, 3.4)), "at the printer"); await tap(KEY_E); await frames(6); await tap(KEY_1); await idle(4.5); check(g.climbing() and g.climb.grips, "six feet"); tell("small"); await idle(1.5); await put(Vector3(-13.6, 0.05, 45.0)); await idle(0.6); g.yaw = PI / 2; g.pitch = 0.0; key(KEY_W, true); check(await until(func() -> bool: return g.body.position.y > 2.6, 9.0), "up the wall: %s" % g.body.position); key(KEY_W, false); await idle(0.5); tell("up the wall"); await hear("seen up there"); _still("wall"); tell("end")
+
+
+# --- 3: the end, for two -------------------------------------------------------------------------------------------------
+
+func _dark() -> void:
+	for f: String in ["commons", "shoot", "row", "door"]: g.sim.flags[f] = true
+	for id: String in ["lance", "intake", "commons"]: if g.sim.on[id]: g.sim.lever(id)
+
+func _host_3() -> void:
+	var s := g.sim; for id: String in ["hall", "coolant", "drive"]: s.fitted[id] = true
+	for f: String in ["balcony", "ground", "hall", "mill", "fed", "open", "cabin", "hand"]: s.flags[f] = true
+	for w: String in MillMap.WRECKS: for k in MillMap.CAR.size(): s.cut(w, k, 9.0); g.view.cut_away(w, k)
+	s.open = 1.0; g.hud.memories.clear(); s.events.clear(); await put(Vector3(-0.4, 0.05, 124.6)); await _dark(); if g.lamp.visible: await tap(KEY_L)
+	await _open(); var v := g.vigil; await face(Vector3(0.8, 1.6, 150.0)); await idle(12.0); check(v.act == "" and g.net.mate.lit, "it does not come while the other has a lamp lit"); tell("out"); check(await until(func() -> bool: return v.act == "comes", 16.0), "both dark and still, and it comes"); tell("comes"); check(await until(func() -> bool: return v.act == "looks", 40.0), "it comes to look"); tell("looks"); var near := v._whom(); print("  at the ", "other" if near.k == 1 else "first"); check(await until(func() -> bool: return v.act == "knocks", 60.0), "it knocks"); tell("knocks"); check(await until(func() -> bool: return g.sim.flags.has("ended"), 20.0), "the door answers"); tell("ended"); await hear("end")
+
+func _guest_3() -> void:
+	await _aboard(); var v := g.vigil; await put(Vector3(2.6, 0.05, 121.6)); await face(Vector3(0.8, 1.6, 150.0)); if not g.lamp.visible: await tap(KEY_L)
+	await hear("out"); await tap(KEY_L); check(not g.lamp.visible, "lamp out"); await hear("comes"); check(await until(func() -> bool: return v.act == "comes" and v.model.visible, 3.0), "it is seen here too"); await face(v.model.global_position); await idle(3.0); _still("comes"); await hear("looks"); check(await real(func() -> bool: return v.act == "looks", 2.0), "looking: %s" % v.act); await face(v.model.global_position + Vector3(0, 0.3, 0)); await idle(0.8); _still("looks"); await hear("knocks", 90.0); check(await real(func() -> bool: return v.act == "knocks", 2.0), "at the door: %s" % v.act); await face(v.model.global_position + Vector3(0, 0.3, 0)); _still("knocks"); check(v.cup.visible, "the cup stands there"); await hear("ended"); check(await until(func() -> bool: return g.hud.title.begins_with("HARROW"), 8.0), "and the end is the same end: %s" % g.hud.title); _still("end"); tell("end")
+
+
+# --- 4: the sled together, the coolant, a crate, the lance ---------------------------------------------------------------
+
+func _running() -> void:
+	var s := g.sim; for f: String in ["balcony", "ground", "hall", "hauler"]: s.flags[f] = true
+	give("pilot", "Canister"); give("pilot", "Canister"); s.lever("pilot"); give("coolant", "Grip"); give("drive", "PartRelay"); join("pilot", "coolant"); join("pilot", "drive"); s.valves = [4.0, 2.0, 0.0]; s.lever("coolant")
+	for k in 3: s.unplug(1 + k, 1)
+	for k in 3: s.plug(1 + k, 1, "ring", k)
+	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0); g.view.cut_away("car1", k)
+	for k in 90: s.step(0.1)
+	s.lever("drive"); for k in 200: s.step(0.1)
+	check(s.bus(), "the mill turns"); s.sleds.cold.car2 = 1.0; join("post5", "lance"); join("post5", "intake"); s.lever("intake")
+
+func _host_4() -> void:
+	await _running(); await put(Vector3(-9.6, 0.05, 60.0)); await _open(); var run := g.sim.sleds; var was := run.along; check(g.run.rides(), "the sled hangs"); tell("hangs", str(was)); await hear("drew"); check(was - run.along > 0.5, "it has drawn the sled %.2f m, at %.2f m/s" % [was - run.along, run.speed])
+	# And then both at once: one draws, and one shoves from behind.
+	run.speed = 0.0; tell("again"); var own := run.along; await put((g.view.sleds.car2 as Node3D).to_global(Vector3(1.8, 0.05, 0))); await face((g.view.sleds.car2 as Node3D).to_global(Vector3(-4.0, 0.9, 0))); await hear("draws"); key(KEY_W, true); await idle(2.4); key(KEY_W, false); _still("sled"); print("  together %.2f m/s after %.2f m" % [run.speed, own - run.along]); check(run.speed < -0.5, "together it goes"); tell("both", str(run.speed)); await hear("slid"); check(absf(g.sim.valves[2] - 1.0) < 0.3, "it has slid a grip: %.2f" % g.sim.valves[2]); g.sim.valves = [4.0, 2.0, 0.0]; tell("grip")
+	var crate := int(await hear("tows")); var t: MillItem = g.things[crate]; var stood := str_to_var(await hear("towed")) as Vector3; check(g.net.hands.item == -1 and t.position.distance_to(stood) > 0.5, "it has towed a crate %.2f m" % t.position.distance_to(stood)); await idle(1.0); tell("crate", var_to_str(t.position))
+	# Both at one crate: hers is the far side, and it goes quicker than for one.
+	await hear("alone"); await put(t.position * Vector3(1, 0, 1) + Vector3(0.2, 0.05, 1.5)); await face(t.to_global(t.center_of_mass + Vector3(0, 0.2, 0))); await click(); check(g.net.both(crate) and g._tow != null and not t.freeze, "both have hold of it: %s %s" % [g.carrying, g.net.hands.item]); tell("both hold"); await hear("pulls"); var lay := t.position; await _along(lay + Vector3(4.5, 0, 0)); print("  together %.2f m in the time" % t.position.distance_to(lay)); tell("moved", var_to_str(t.position)); check(t.position.distance_to(lay) > 1.2, "together it goes %.2f m" % t.position.distance_to(lay)); await click(); check(g.carrying < 0, "this one lets go"); await idle(0.4); check(t.freeze and g.net.hands.item == crate, "and the other has it still"); tell("one lets go"); await hear("down"); await idle(0.4); check(not t.freeze and g.net.hands.item < 0, "and then nobody")
+	await hear("sights"); check(g.net.sight_taken(), "it is at the sight"); g._sight(true); check(not g.sighting, "and nobody else can be"); await hear("lays"); check(g.sim.intake.laid.length() > 0.1 or g.feed.laid.length() > 0.1, "it has turned the lance: %s" % g.sim.intake.laid); check(await until(func() -> bool: return g.sim.on.lance, 3.0), "and lit it"); await until(func() -> bool: return g.sim.intake.hopper.any(func(v: float) -> bool: return v > 0.0), 30.0); g.sim.lever("lance"); await idle(3.0); g.rock.keep(); tell("rock", g.sim.rocks.get(g.sim.belt.here, "")); check(g.sim.rocks.has(g.sim.belt.here), "the rock is cut"); await hear("end")
+
+func _guest_4() -> void:
+	await _aboard(); var run := g.sim.sleds; var from := float(await hear("hangs")); check(absf(run.along - from) < 0.02 and g.run.rides(), "the sled hangs here too"); var at := func(p: Vector3) -> Vector3: return (g.view.sleds.car2 as Node3D).to_global(p)
+	await put(at.call(Vector3(-2.1, 0.05, 0))); await face(at.call(Vector3(-1.2, 0.3, 0.1))); button(true); await frames(4); check(g.run.held, "in hand"); key(KEY_S, true); await idle(2.6); key(KEY_S, false); button(false); await frames(3); check(from - run.along > 0.5, "drawn %.2f m" % (from - run.along)); tell("drew")
+	await hear("again"); await idle(0.4); await put(at.call(Vector3(-2.1, 0.05, 0))); await face(at.call(Vector3(-1.2, 0.3, 0.1))); button(true); await frames(4); check(g.run.held, "again"); key(KEY_S, true); tell("draws"); await hear("both"); _still("sled"); key(KEY_S, false); button(false); await frames(4)
+	await put(MillMap.place("coolant", Vector3(1.0, 0.05, 1.5))); for k in 5: if g.look.get("valve", -1) != 2: await face(g.view.windows.bar_at(2))
+	check(g.look.get("valve", -1) == 2, "a grip"); button(true); await frames(4); check(g.grasp == 2, "in hand"); key(KEY_S, true); await until(func() -> bool: return g.sim.valves[2] >= 0.95, 6.0); key(KEY_S, false); button(false); await frames(4); check(absf(g.sim.valves[2] - 1.0) < 0.3, "slid: %.2f" % g.sim.valves[2]); await idle(0.4); tell("slid"); await hear("grip"); await idle(0.5); check(g.sim.valves[2] < 0.05, "and slid back by somebody else")
+	var crate := -1
+	for id: int in g.things: if g.sim.items[id].kind == "Crate" and g.things[id].position.distance_to(Vector3(-12.6, 0, 21.4)) < 1.5: crate = id
+	await put(Vector3(-10.6, 0.05, 22.4)); await steer(g.things[crate].position, 1.35); await face(g.things[crate].to_global(g.things[crate].center_of_mass + Vector3(0, 0.2, 0))); await click(); check(g.carrying == crate and g._tow != null, "hold of a crate"); var stood: Vector3 = g.things[crate].position; tell("tows", str(crate)); await idle(0.5); key(KEY_S, true); await idle(1.8); key(KEY_S, false); check(g.things[crate].position.distance_to(stood) > 0.5, "it comes: %.2f m" % g.things[crate].position.distance_to(stood)); await click(); check(g.carrying < 0, "let go"); await idle(0.6); tell("towed", var_to_str(stood)); var lies: Vector3 = str_to_var(await hear("crate")); await idle(0.5); check(g.things[crate].position.distance_to(lies) < 0.03, "and lies in the same place: %.3f m" % g.things[crate].position.distance_to(lies))
+	await put(g.things[crate].position * Vector3(1, 0, 1) + Vector3(0.2, 0.05, -1.5)); await face(g.things[crate].to_global(g.things[crate].center_of_mass + Vector3(0, 0.2, 0))); await click(); check(g.carrying == crate, "hold of it again"); await idle(0.3); tell("alone"); await hear("both hold"); await idle(0.3); check(g.net.both(crate) and g.things[crate].freeze, "and here too both have it"); _still("both"); tell("pulls"); var lay: Vector3 = g.things[crate].position; await _along(lay + Vector3(4.5, 0, 0)); check(g.things[crate].position.distance_to(lay) > 1.2, "it goes %.2f m here" % g.things[crate].position.distance_to(lay)); await hear("one lets go"); check(g.carrying == crate and not g.things[crate].freeze, "mine alone again"); await idle(0.4); await click(); await idle(0.5); tell("down")
+	await put(Vector3(13.4, 0.05, 50.6)); check(await machine("sight", Vector3(0, 1.33, 0.1), Vector3(0, 0, 1.0)), "the sight"); await tap(KEY_E); check(g.sighting, "looking through the lance"); await idle(0.6); tell("sights"); await idle(1.5); key(KEY_D, true); await idle(1.0); key(KEY_D, false); check(g.sim.intake.laid.x > 0.1, "it turns: %s" % g.sim.intake.laid); await idle(0.5); await click(); await idle(0.4); check(g.sim.on.lance, "lit"); tell("lays"); await idle(2.5); _still("lance"); var rock := await hear("rock", 90.0); await idle(1.5); await tap(KEY_E); g.rock.keep(); var mine: String = g.sim.rocks.get(g.sim.belt.here, ""); check(mine != "" and mine == rock, "both cut the same rock: %d letters, %d there" % [mine.length(), rock.length()]); tell("end")
+
+
+## Sideways, looking where one looks: what is held comes along.
+func _along(to: Vector3) -> void: var side := KEY_D if (g.camera.basis.x).dot(to - g.body.position) > 0.0 else KEY_A; key(side, true); await idle(1.8); key(side, false); await frames(4)

@@ -1,0 +1,96 @@
+extends SceneTree
+## Two droids in one set of rules, and what may be said between two machines, without any pictures. godot --headless -s tests/net.gd
+var _bad := 0
+var _good := 0
+
+func ok(is_so: bool, what: String) -> void:
+	if is_so: _good += 1
+	else: _bad += 1; print("FAIL ", what)
+
+func _initialize() -> void:
+	_bodies(); _kept(); _asks(); _poses(); _news(); _moves(); _changes(); _packs(); await _line(); print("NET RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
+
+
+# --- two bodies, one ship -----------------------------------------------------------------------------------------
+
+func _bodies() -> void:
+	var s := MillSim.new_game(); var a := s.add("Canister", Vector3.ZERO); var b := s.add("PartFuse", Vector3.ZERO); ok(s.stow(b) == "", "the ship's own droid puts a fuse on its back"); s.acting = 1; ok(s.tray().is_empty(), "the other has nothing on its back"); ok(s.stow(a) == "" or s.items[a].where == "world", "and its own room"); var c := s.add("PartRelay", Vector3.ZERO); ok(s.stow(c) == "", "it can put a relay there"); ok(c in s.tray() and not b in s.tray(), "where only it can get at it"); s.acting = 0; ok(b in s.tray() and not c in s.tray(), "and the first still has its fuse")
+	s.acting = 1; s.disarm(Vector3.ZERO); ok(not s.armed, "one loses its cutter"); s.acting = 0; ok(s.armed, "and the other does not"); ok(s.events.back().by == 1, "and it is said whose it was")
+	s.acting = 1; s.worn.append("PartDrill"); s.shape = "climber"; s.acting = 0; ok(s.worn.is_empty() and s.shape == "walker", "nor do they share a shape or what they wear")
+	var n := s.sawn(); s.acting = 1; ok(s.sawn() == n, "each cuts at its own cut"); s.acting = 0
+
+
+## The other droid is in the saved game, and nonsense about it is not let in.
+func _kept() -> void:
+	var s := MillSim.new_game(); s.acting = 1; s.shape = "climber"; s.armed = false; s.me = {"at": Vector3(1, 2, 3), "yaw": 0.5, "pitch": 0.1}; var c := s.add("PartRelay", Vector3.ZERO); s.stow(c); s.acting = 0; var d := s.save(); var t := MillSim.new(); t.start(); ok(t.restore(JSON.parse_string(JSON.stringify(d))), "a game with two in it is read back"); ok(t.bodies[1].shape == "climber" and not t.bodies[1].armed and t.bodies[1].me.at.is_equal_approx(Vector3(1, 2, 3)), "and the other is as it was"); t.acting = 1; ok(t.tray() == [c], "with what it carried")
+	var old := d.duplicate(true); old.erase("mate"); t = MillSim.new(); t.start(); ok(t.restore(old), "a game from before there were two is still read")
+	for bad: Variant in [{}, 7, {"shape": "tank", "armed": true, "worn": [], "me": [[0, 0, 0], 0, 0]}, {"shape": "walker", "armed": 1, "worn": [], "me": [[0, 0, 0], 0, 0]}, {"shape": "walker", "armed": true, "worn": ["Rubble"], "me": [[0, 0, 0], 0, 0]}, {"shape": "walker", "armed": true, "worn": [], "me": [[0, NAN, 0], 0, 0]}]:
+		var e := d.duplicate(true); e.mate = bad; t = MillSim.new(); t.start(); ok(not t.restore(e), "but not one with nonsense for a mate: %s" % [bad])
+
+
+# --- what may be said ---------------------------------------------------------------------------------------------
+
+func _asks() -> void:
+	var s := MillSim.new_game(); var n := s.add("Canister", Vector3.ZERO); var here := Transform3D(Basis(), Vector3(1, 1, 20))
+	for good: Array in [["lever", ["pilot"]], ["plug", [0, 1, "balcony", 0]], ["unplug", [0, 1]], ["free", []], ["fit", ["pilot", n]], ["stow", [n]], ["drop", [n, here, Vector3(0, 1, 4)]], ["become", ["climber"]], ["make", ["PartFuse"]], ["fix", [n, here, [[Vector3.ZERO, Vector3.UP, -1]]]], ["go", [0]], ["notice", ["row"]]]: ok(MillWire.may_ask(good[0], good[1], s), "may be asked: %s" % good[0])
+	for bad: Array in [["quit", []], ["free", [1]], [7, []], ["lever", "pilot"], ["lever", ["../x"]], ["lever", [4]], ["plug", [0, 2, "balcony", 0]], ["plug", [99, 0, "balcony", 0]], ["plug", [0, 1, "balcony", -1]], ["fit", ["pilot", 999999]], ["fit", ["pilot", 1.0]], ["drop", [n, Transform3D(Basis(), Vector3(NAN, 0, 0)), Vector3.ZERO]], ["drop", [n, Transform3D(Basis().scaled(Vector3.ONE * 5), Vector3.ZERO), Vector3.ZERO]], ["drop", [n, here, Vector3(0, 900, 0)]], ["become", ["god"]], ["make", ["Crate"]], ["go", [77]], ["notice", ["ended"]], ["fix", [n, here, [[Vector3.ZERO, Vector3.ZERO, -1]]]], ["fix", [n, here, [[Vector3.ZERO, Vector3.UP, 999999]]]], ["save", []], ["restore", [{}]]]: ok(not MillWire.may_ask(bad[0], bad[1], s), "may not: %s %s" % bad)
+
+
+func _poses() -> void:
+	var s := MillSim.new_game(); var p := MillWire.pose_of(Vector3(1, 0, 20), 0.4, 0.1, Basis.IDENTITY, true); ok(MillWire.is_pose(p, s), "a droid stands")
+	for k: Array in [["at", Vector3(INF, 0, 0)], ["at", [1, 2, 3]], ["yaw", NAN], ["yaw", "north"], ["up", Quaternion(0, 0, 0, 0)], ["lamp", 1], ["hold", [1]], ["hold", ["x", Transform3D()]], ["end", [0, 5, Transform3D()]], ["end", [99, 0, Transform3D()]], ["cut", ["wall", 0, Vector3.ZERO, 0]], ["cut", ["steel", 0, Vector3(NAN, 0, 0), 0]], ["grip", [9, 1.0]], ["push", [1, Vector3(9, 0, 0), 1.0]], ["lay", Vector2(NAN, 0)], ["sled", [1, 2]]]: var q := p.duplicate(); q[k[0]] = k[1]; ok(not MillWire.is_pose(q, s), "but not with %s for %s" % [k[1], k[0]])
+
+
+func _news() -> void:
+	var s := MillSim.new_game(); var n := s.add("Canister", Vector3.ZERO); var told := MillWire.news([{"what": "lever", "machine": "pilot", "by": 1}, {"what": "apart", "item": 5000, "got": {"metal": 2}, "made": [n]}, {"what": "remember", "id": "wake", "text": "Anything at all"}, {"what": "trip", "asked": 9.0, "had": 6}], s); ok(told.size() == 4 and told[0].by == 1, "news is told: %d" % told.size()); ok(told[2].text == MillStory.LINES.wake, "and a memory is in the ship's own words, not in the other machine's")
+	ok(MillWire.news([{"what": "format"}, {"what": "lever"}, {"what": "lever", "machine": "x"}, 4, {"what": "apart", "item": 1, "got": {"gold": 2}, "made": []}, {"what": "gave", "at": Vector3(NAN, 0, 0)}, {"what": "halted", "why": "x".repeat(9000)}], s).is_empty(), "nonsense is not")
+	ok(MillWire.news("x", s).is_empty() and MillWire.sounds_in([["../../x", Vector3.ZERO, 1.0, 1.0, 9.0], ["clank1", Vector3.ZERO, 1.0, 0.0, 9.0]]).is_empty() and MillWire.sounds_in([["clank1", Vector3.ZERO, 1.0, 1.0, 9.0]]).size() == 1, "nor sounds that are none")
+	# Whatever the rules may say has to be known to the line, or be known not to matter there.
+	var said := {}; var r := RegEx.create_from_string("_say\\(\"(\\w+)\""); for f in ["mill_sim", "mill_power", "mill_belt", "mill_sleds", "mill_story", "mill_intake"]: for m in r.search_all(FileAccess.get_file_as_string("res://mill/%s.gd" % f)): said[m.get_string(1)] = true
+	ok(said.size() > 30, "the rules have a good deal to say: %d" % said.size()); var shown := FileAccess.get_file_as_string("res://mill/mill_game.gd"); for what: String in said: if shown.contains("\t\t\t\"%s\"" % what) or shown.contains(", \"%s\"" % what): ok(MillWire.NEWS.has(what), "and the line can carry it: %s" % what)
+
+
+func _moves() -> void:
+	var f := PackedFloat32Array(); var t := Transform3D(Basis(Vector3(0.6, 0.8, 0), 1.1), Vector3(3, 4, 50)); MillWire.add_move(f, 41, t); MillWire.add_move(f, MillWire.end_code(7, 1), t); var got := MillWire.moves_in(f); ok(got.size() == 2 and got[41].is_equal_approx(t) and got.has(-16), "places go over as they are"); ok((-1 - -16) / 2 == 7 and (-1 - -16) % 2 == 1, "and an end is known by its code"); f[1] = NAN; ok(MillWire.moves_in(f).size() == 1 and MillWire.moves_in([1, 2]).is_empty() and MillWire.moves_in(PackedFloat32Array([1, 2, 3])).is_empty(), "nonsense does not")
+
+
+## What one says in changes the other puts together again, whatever goes on.
+func _changes() -> void:
+	var s := MillSim.new_game(); var known := s.save().duplicate(true); var far := known.duplicate(true); var other := MillSim.new(); other.start(); var most := 0; var rng := RandomNumberGenerator.new(); rng.seed = 4
+	var acts: Array[Callable] = [func() -> void: s.plug(0, 1, "balcony", 0), func() -> void: s.fit("pilot", s.add("Canister", Vector3.ZERO)), func() -> void: s.lever("pilot"), func() -> void: s.uncoil(s.add("CableCoil", Vector3.ZERO)), func() -> void: s.stow(s.add("PartFuse", Vector3.ZERO)), func() -> void: s.fit("hall", s.add("PartFuse", Vector3.ZERO)), func() -> void: s.apart(s.add("JunkCase", Vector3.ZERO), 9.0), func() -> void: s.cut("car1", 0, 9.0), func() -> void: s.unplug(0, 1), func() -> void: s.grind(s.add("JunkMotor", Vector3.ZERO))]
+	for k in 60:
+		acts[rng.randi_range(0, acts.size() - 1)].call(); for j in 5: s.step(0.1)
+		var d := MillWire.changes(s.save(), known); d = bytes_to_var(var_to_bytes(d)); MillWire.merge(known, d.duplicate(true)); most = maxi(most, MillLink.pack({"k": "state", "d": d}).size()); if not MillWire.merge(far, d): ok(false, "changes make sense")
+		far.rocks = s._cut_rocks(); far.time = s.time
+		if k % 6 == 5: ok(other.restore(far), "what has been put together is a ship, %d" % k); var a := other.save(); var b := s.save(); a.erase("time"); b.erase("time"); ok(a == b, "and the same ship: %s" % [MillWire.changes(b, a)])
+	ok(most < 8000, "a change is small: %d bytes at the most" % most)
+	for bad: Variant in [5, {"v": 3}, {"rocks": {}}, {"nothing": 1}, {"items": 5}, {"items": {7: {}}}]: ok(not MillWire.merge(known.duplicate(true), bad), "nonsense is no change: %s" % [bad])
+	var t := Time.get_ticks_usec(); for k in 20: s.save()
+	var saves := (Time.get_ticks_usec() - t) / 20000.0; var whole := s.save().duplicate(true); whole.rocks = s._cut_rocks(); t = Time.get_ticks_usec(); for k in 20: other.restore(whole)
+	print("  saying it all takes %.2f ms, taking it up %.2f ms" % [saves, (Time.get_ticks_usec() - t) / 20000.0])
+
+
+# --- the line -----------------------------------------------------------------------------------------------------
+
+func _packs() -> void:
+	var big := {"k": "whole", "x": "abc".repeat(20000)}; var b := MillLink.pack(big); ok(b.size() < 3000 and MillLink.unpack(b, 1 << 20) == big, "a long message is squeezed and comes out the same"); ok(MillLink.unpack(b, 9000).is_empty(), "too long a one is not read: a small one cannot unfold into it either")
+	ok(MillLink.unpack(PackedByteArray(), 999).is_empty() and MillLink.unpack(PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8]), 999).is_empty() and MillLink.unpack(PackedByteArray([0]) + var_to_bytes([1, 2]), 999).is_empty() and MillLink.unpack(PackedByteArray([0]) + var_to_bytes({"x": 1}), 999).is_empty(), "nor what is no message")
+
+
+func _until(what: Callable, seconds: float) -> bool:
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < seconds * 1000.0:
+		if what.call(): return true
+		await process_frame
+	return what.call()
+
+
+func _line() -> void:
+	MillLink.answers_on = "127.0.0.1"
+	var port := 24700 + randi() % 200; var host := MillLink.new(); root.add_child(host); ok(host.serve(port) == "" and host.word.length() == 6, "a ship is open"); var heard: Array = []; host.said.connect(func(m: Dictionary) -> void: heard.append(m)); var let_in := [0]; host.joined.connect(func() -> void: let_in[0] += 1)
+	var bad := MillLink.new(); root.add_child(bad); var why := [""]; bad.lost.connect(func(w: String) -> void: why[0] = w); var told := [0]; bad.said.connect(func(_m: Dictionary) -> void: told[0] += 1); bad.call_up("127.0.0.1", "WRONG1", port); ok(await _until(func() -> bool: return why[0] != "", 5.0), "the wrong word is turned away: %s" % why[0]); bad.send({"k": "ask"}); ok(let_in[0] == 0 and heard.is_empty() and told[0] == 0 and not host.up, "and hears nothing, and is not heard"); bad.queue_free()
+	var guest := MillLink.new(); root.add_child(guest); var got: Array = []; guest.said.connect(func(m: Dictionary) -> void: got.append(m)); guest.call_up("127.0.0.1", " %s " % host.word.to_lower(), port); ok(await _until(func() -> bool: return host.up, 5.0), "the right one is let in, however it is typed"); host.send({"k": "whole", "save": MillSim.new_game().save()}); ok(await _until(func() -> bool: return got.size() == 1, 5.0) and got[0].save.has("items"), "and is handed the ship"); guest.send({"k": "ask", "n": 1}); guest.send({"k": "pose"}, false); ok(await _until(func() -> bool: return heard.size() == 2, 5.0), "and can ask"); ok(guest.up, "and knows that it is in")
+	var third := MillLink.new(); root.add_child(third); third.call_up("127.0.0.1", host.word, port); await _until(func() -> bool: return false, 1.0); ok(let_in[0] == 1, "there is no room for a third"); third._peer.close(); third.queue_free()
+	guest.send({"k": "x", "x": var_to_bytes(range(20000))}); await _until(func() -> bool: return false, 0.5); ok(heard.size() == 2, "a guest cannot send too much at once")
+	var gone := [""]; host.lost.connect(func(w: String) -> void: gone[0] = w); guest._peer.close(); ok(await _until(func() -> bool: return gone[0] != "", 8.0), "and when it goes, that is noticed: %s" % gone[0]); ok(not host.up, "and the ship is on its own"); guest.queue_free()
+	var again := MillLink.new(); root.add_child(again); again.call_up("127.0.0.1", host.word, port); ok(await _until(func() -> bool: return let_in[0] == 2, 5.0), "it can come back"); again._peer.close(); again.queue_free(); host._peer.close(); host.queue_free()

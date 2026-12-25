@@ -167,7 +167,7 @@ func _switch(h: Hall, name: String, on: bool) -> bool:
 
 
 ## Bring everything to where the rules have it. `ear` is where the player is.
-func follow(sim: MillSim, ear: Vector3, dt: float) -> void:
+func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	_clock += dt; _slow -= dt
 	for id: String in MillMap.MACHINES: _switch(hall, "m_" + id, sim.live("lance" if id == "sight" else id) or id == "cell")
 	# The balcony comes on at once. The hall comes on a bank at a time, walking away from you.
@@ -198,7 +198,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float) -> void:
 	_seam.set_shader_parameter("glow", (1.0 if trying else (0.12 if sim.live("drive") else 0.0)) * 3.0); _seam.set_shader_parameter("turn", _seam_turn); _seam.set_shader_parameter("ragged", _ragged)
 	for k in 2: hall.leaves[k].position.x = (-1.0 if k == 1 else 1.0) * sim.open * 4.3; hall.names[k].position.x = (1.0 if k == 0 else -1.0) * (4.1 + sim.open * 4.3); _leaf_solids[k].position.x = (4.0 + sim.open * 4.3) * (1.0 if k == 0 else -1.0)
 	crew.visible = sim.open > 0.0
-	var near := Vector2(ear.x, ear.z - LOCK - 10.0).length() < 4.0 and sim.open >= 1.0 and sim.bus()
+	var near := ([ear] + others).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z - LOCK - 10.0).length() < 4.0) and sim.open >= 1.0 and sim.bus()
 	if near and _crew_open == 0.0: _sound("door", Vector3(0, 1.5, LOCK + 10), 0.8, 1.2, 12.0)
 	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * 1.1); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
 	(_crew_solid.get_child(0) as CollisionShape3D).disabled = _crew_open > 0.55

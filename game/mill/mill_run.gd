@@ -45,7 +45,8 @@ func _cold(many: int, life: float) -> GPUParticles3D:
 func weighs() -> float:
 	var out := MillSleds.WEIGHS; var into := root.global_transform.affine_inverse()
 	for t: MillItem in game.things.values(): if _aboard(into * t.global_position) and not t.carried: out += t.mass
-	return out + (MillMap.SHAPES[game.sim.shape].weighs if _aboard(into * game.body.position) else 0.0)
+	for f in game.folk(): if _aboard(into * (f.at as Vector3)): out += MillMap.SHAPES[game.sim.bodies[f.k].shape].weighs
+	return out
 static func _aboard(p: Vector3) -> bool: return absf(p.x) < 1.3 and absf(p.z) < 0.7 and p.y > 0.3 and p.y < 2.2
 
 
@@ -61,19 +62,25 @@ func take(on: bool) -> void:
 
 
 func step(dt: float) -> void:
-	var sim := game.sim; var run := sim.sleds; _hit -= dt
+	var sim := game.sim; var run := sim.sleds; _hit -= dt; if game.follows(): game.net.sled = []
 	if rides():
 		var way := root.basis.x; var much: float = PUSHES[sim.shape]
 		if held:
 			if game.body.position.distance_to(root.position) > HOLDS + 0.6: take(false)
-			else: run.shove(sim, MillSleds.RUNS, clampf((_from() - _off) * 1400.0 - (run.speed - game.body.velocity.dot(way)) * 260.0, -much, much), weighs(), dt)
+			else: _shove(clampf((_from() - _off) * 1400.0 - (run.speed - game.body.velocity.dot(way)) * 260.0, -much, much), dt)
 		else:
 			for i in game.body.get_slide_collision_count():
 				var h := game.body.get_slide_collision(i); if not ours(h.get_collider()) or h.get_normal().y > 0.7: continue
-				run.shove(sim, MillSleds.RUNS, -h.get_normal().dot(way) * much, weighs(), dt); break
+				_shove(-h.get_normal().dot(way) * much, dt); break
 		_in_the_way(run)
 	elif held: take(false)
 	root.transform = MillSleds.on_run(run.along)
+
+
+## So many newtons along the run: on somebody else's ship, only asked for.
+func _shove(newtons: float, dt: float) -> void:
+	if game.follows(): game.net.sled = [held, newtons]
+	else: game.sim.sleds.shove(game.sim, MillSleds.RUNS, newtons, weighs(), dt)
 
 
 ## Whoever stands before it is knocked aside, and it is slower for it. H-4 stops it dead.

@@ -3,6 +3,9 @@ extends Node3D
 ## Sound that comes from places, how the hall answers it, and dust in the light.
 
 var tremor := 0.0
+## While this is set, what sounds here is kept to be told to somebody listening on another machine.
+var passing := false
+var passed: Array = []
 var _pool: Array[AudioStreamPlayer3D] = []
 var _loops := {}
 var _own := {}
@@ -35,6 +38,7 @@ func _loop(name: String) -> AudioStreamWAV: var s := (load("res://assets/sounds/
 
 
 func at(name: String, where: Vector3, volume := 1.0, pitch := 1.0, far := 10.0) -> void:
+	if passing and passed.size() < 60: passed.append([name, where, volume, pitch, far])
 	for p in _pool:
 		if p.playing: continue
 		p.stream = load("res://assets/sounds/%s.wav" % name); p.position = where; p.volume_db = linear_to_db(maxf(volume, 0.0001)); p.pitch_scale = pitch * randf_range(0.95, 1.05); p.unit_size = far * 0.45; p.max_distance = far * 8.0; p.play(); return

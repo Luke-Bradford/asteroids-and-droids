@@ -38,10 +38,12 @@ func keep(id: int) -> void: var t: MillItem = game.things[id]; sim.items[id].at 
 
 func step(dt: float) -> void:
 	# The droid's own weight counts, wherever on the steel it stands.
-	var on := game.stands_on(); var here := game.body.position; var weighs: float = MillMap.SHAPES[sim.shape].weighs + (game.things[game.carrying].mass if game.carrying >= 0 and game._tow == null else 0.0); var chained := false
+	if game.follows(): _feel(dt); return
+	var on := game.stands_on(); var other: MillLength = game.net.mate.stands_on() if game.net != null else null; var here := game.body.position; var weighs: float = MillMap.SHAPES[sim.shape].weighs + (game.things[game.carrying].mass if game.carrying >= 0 and game._tow == null else 0.0); var chained := false
 	for t in lengths():
 		if not is_instance_valid(t) or not game.things.has(t.id): continue
-		var k := t.bear([[t.to_local(here), weighs]] if on == t else [], sim.raised, dt, _heard); if t.on_winch() and t.held: chained = true
+		var bears: Array = [[t.to_local(here), weighs]] if on == t else []; if other == t: bears.append([t.to_local(game.net.mate.at), MillMap.SHAPES[sim.bodies[1].shape].weighs])
+		var k := t.bear(bears, sim.raised, dt, _heard); if t.on_winch() and t.held: chained = true
 		if k >= 0: keep(t.id); sim.give(t.id, k); t.hang(sim.raised)
 	sim.jammed = chained
 	for h: Array in _heard: game.air.at(h[0], h[1], h[2], h[3], h[4])
@@ -94,14 +96,21 @@ func _feel(dt: float) -> void:
 func fix() -> bool:
 	if touching.is_empty() or not game.things.get(game.carrying) is MillLength: return false
 	if not sim.armed: game.hud.tell("No cutter, no weld.", "warn"); return true
-	var id := game.carrying; var t: MillLength = game.things[id]; var at := t.global_transform; game.let_go(); keep(id); var last := id; var spots := touching.duplicate(); touching = []
+	var id := game.carrying; var t: MillLength = game.things[id]; var at := t.global_transform; game.let_go(); var spots := touching.duplicate(); touching = []
+	for f: Array in spots: game.arms.scorch(f[0], f[1])
+	if game.follows(): game.net.ask("fix", [id, at.orthonormalized(), spots]); return true
+	weld(id, at, spots); return true
+
+
+## A length made fast where it lies to all that it touches: each a place, the way it faces, and the other steel or -1 for the ship.
+func weld(id: int, at: Transform3D, spots: Array) -> void:
+	keep(id); var last := id
 	for f: Array in spots: if f[2] < 0: sim.fix(id, at, f[0], f[1])
 	for f: Array in spots:
 		if f[2] < 0 or not game.things.has(f[2]) or f[2] == last: continue
 		keep(f[2]); var one := sim.fix(last, Transform3D(Basis(sim.items[last].turn as Quaternion), sim.items[last].at), f[0], f[1], f[2]); if one >= 0: last = one
-	for f: Array in spots: game.arms.scorch(f[0], f[1]); game.air.at("spark", f[0], 0.7, 0.9, 12.0); game.view.smoulder(f[0])
+	for f: Array in spots: game.air.at("spark", f[0], 0.7, 0.9, 12.0); game.view.smoulder(f[0])
 	if last == id: rehang(id)
-	return true
 
 
 func fixed(id: int) -> bool: return not (sim.items[id].steel.pins as Array).is_empty()

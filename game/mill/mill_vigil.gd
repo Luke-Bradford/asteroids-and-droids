@@ -51,6 +51,10 @@ var _drops := GPUParticles3D.new()
 var cup: Node3D
 ## How far it is leaning into a knock.
 var _lean := 0.0
+## Shown by somebody else's word: where it is to be next, and where the cup is.
+var _to := Transform3D.IDENTITY
+var _has := 0
+const ACTS: Array[String] = ["", "comes", "waters", "nears", "looks", "round", "sets", "rears", "knocks", "waits", "hears", "leaves"]
 
 
 func setup(g: MillGame) -> void:
@@ -60,8 +64,30 @@ func setup(g: MillGame) -> void:
 	cup = game.view.crew.put("Cup", Vector3.ZERO); cup.reparent(self, false); cup.visible = false; if sim.flags.has("ended"): _stand()
 
 
+## Whoever is in the commons, and which of them it has come to look at: the nearest.
+func _there() -> Array[Dictionary]: return game.folk().filter(func(f: Dictionary) -> bool: return f.at.z > MillView.CREW)
+func _whom() -> Dictionary:
+	var best := {}; for f in _there(): if best.is_empty() or model.global_position.distance_to(f.at) < model.global_position.distance_to(best.at): best = f
+	return best if not best.is_empty() else game.folk()[0]
+
+
+func tell() -> Dictionary: return {"act": act, "at": _at, "look": model._look if model._look != null else Vector3.INF, "lean": _lean, "cup": 0 if not cup.visible else (1 if model._held == cup else 2), "wet": _drops.emitting, "shook": game.air.tremor if act == "hears" else 0.0}
+
+
+## Show what it does elsewhere.
+func shadow(d: Variant) -> void:
+	if not d is Dictionary or not d.get("act") is String or not d.act in ACTS or not MillWire.stands(d.get("at")) or not MillWire.num(d.get("lean")) or not MillWire.whole(d.get("cup"), 0, 2) or not d.get("wet") is bool or not MillWire.num(d.get("shook")) or not d.get("look") is Vector3: return
+	if act == "" and d.act != "": _to = d.at; _at = d.at; model.move(global_transform * _at, 0.016, _ground); model.visible = true
+	elif d.act == "" and act != "": model.visible = false
+	if d.cup != _has:
+		_has = d.cup
+		if _has == 1: cup.visible = true; model.hold(cup)
+		else: _stand(); cup.visible = _has == 2
+	act = d.act; _to = d.at; _lean = clampf(d.lean, 0.0, 1.0); _drops.emitting = d.wet; model.still(act in ["waits", "hears"]); model.look_at_point(d.look); game.air.tremor = maxf(game.air.tremor, clampf(d.shook, 0.0, 0.2))
+
+
 func step(dt: float) -> void:
-	if game.body.position.z < MillView.CREW and act == "": return
+	if act == "" and _there().is_empty(): return
 	_notice(); wait -= dt
 	if act == "":
 		_still = _still + dt if sim.story.may_come(sim) and _hidden() and wait <= 0.0 else 0.0
@@ -73,10 +99,10 @@ func step(dt: float) -> void:
 		"comes": if _walk(WALKS, dt): _do("waters")
 		"waters":
 			model.look_at_point(to_global(SHOOT)); _drops.emitting = _since > 1.2 and _since < 5.2; if _drops.emitting and _tick(0.9): _sound("drip", SHOOT, 0.5, randf_range(0.9, 1.2), 8.0)
-			if _since > 6.0: _go(_to_see()); _do("nears"); model.look_at_point(game.camera.position)
+			if _since > 6.0: _go(_to_see()); _do("nears"); model.look_at_point(_whom().eye.origin)
 		"nears": if _walk(WALKS, dt): _do("looks")
 		"looks": 
-			model.look_at_point(game.camera.position)
+			model.look_at_point(_whom().eye.origin)
 			if _since > 4.5: _go(_to_door()); _do("round"); sim.story.seen = true; model.look_at_point(null)
 		"round": if _walk(WALKS, dt): _do("sets"); model.look_at_point(to_global(CUP))
 		"sets":
@@ -120,11 +146,11 @@ func _sees(p: Vector3, near: float) -> bool: var to := to_global(p) - game.camer
 # --- coming and going --------------------------------------------------------------------------------------------
 
 ## Nobody showing a light, and nobody moving.
-func _hidden() -> bool: return not game.lamp.visible and game.body.velocity.length() < 0.15 and game.body.position.z > MillView.CREW
+func _hidden() -> bool: var all := _there(); return not all.is_empty() and all.all(func(f: Dictionary) -> bool: return not f.lamp and f.pace < 0.15)
 
 
 func _startled() -> bool:
-	return not sim.story.may_come(sim) or game.lamp.visible or game.body.velocity.length() > (HOLD if act in ["nears", "looks"] else 4.0) or game.body.position.distance_to(model.global_position) < NEAR
+	return not sim.story.may_come(sim) or _there().any(func(f: Dictionary) -> bool: return f.lamp or f.pace > (HOLD if act in ["nears", "looks"] else 4.0) or f.at.distance_to(model.global_position) < NEAR)
 
 
 func _begin() -> void: _go(COMES); _do("comes"); _still = 0.0; model.look_at_point(null); _at = _pose(0.0); _lean = 0.0; cup.visible = true; model.hold(cup); model.move(global_transform * _at, 0.016, _ground); model.visible = true
@@ -132,7 +158,7 @@ func _begin() -> void: _go(COMES); _do("comes"); _still = 0.0; model.look_at_poi
 
 ## Down off the garden and across to whoever is there, round the garden and not over it, stopping short.
 func _to_see() -> Array:
-	var you := to_local(game.body.global_position); var way: Array = [model.position, Vector3(-2.3, SEAT + R, 24.0), Vector3(-3.4, R, 22.7)]; way.append_array(_about(way.back(), you)); var last: Vector3 = way.back(); var to := Vector3(you.x, R, you.z); var short := last.distance_to(to) - LOOKS
+	var you := to_local(_whom().at); var way: Array = [model.position, Vector3(-2.3, SEAT + R, 24.0), Vector3(-3.4, R, 22.7)]; way.append_array(_about(way.back(), you)); var last: Vector3 = way.back(); var to := Vector3(you.x, R, you.z); var short := last.distance_to(to) - LOOKS
 	if short > 0.5: var stop := last.move_toward(to, short); way.append(Vector3(clampf(stop.x, FLOOR.position.x, FLOOR.end.x), R, clampf(stop.z, FLOOR.position.y, FLOOR.end.y)))
 	return way
 
@@ -153,7 +179,7 @@ static func _about(from: Vector3, to: Vector3) -> Array:
 ## Off, by the way it came, round whichever side of the garden is nearer.
 func _off() -> void:
 	if act in ["", "leaves"]: return
-	why = "stopped" if not sim.story.may_come(sim) else ("lamp" if game.lamp.visible else ("moved" if game.body.position.distance_to(model.global_position) >= NEAR else "near"))
+	why = "stopped" if not sim.story.may_come(sim) else ("lamp" if _there().any(func(f: Dictionary) -> bool: return f.lamp) else ("moved" if _whom().at.distance_to(model.global_position) >= NEAR else "near"))
 	sim.story.seen = false; _lean = 0.0; model.look_at_point(null)
 	var from := model.position; var way: Array = [from]; if from.y > R + 0.3: way.append_array(LEAVES.slice(2) if from.y < 4.0 else LEAVES.slice(4))
 	else:
@@ -203,7 +229,10 @@ func _ground(from: Vector3, way: Vector3) -> Variant:
 
 
 ## Drawn between the steps of the physics.
-func show_as(dt: float) -> void: if act != "": model.move(global_transform * _at.translated_local(Vector3(0, -0.09 * _lean, -0.03 * _lean)), dt, _ground)
+func show_as(dt: float) -> void:
+	if act == "": return
+	if game.follows(): _at = _at.interpolate_with(_to, 1.0 - exp(-dt * 9.0)) if _at.origin.distance_to(_to.origin) < 2.0 else _to
+	model.move(global_transform * _at.translated_local(Vector3(0, -0.09 * _lean, -0.03 * _lean)), dt, _ground)
 
 
 func _knock(at: Vector3, loud: float, pitch: float) -> void: _sound("knock", at, loud, pitch, 26.0)

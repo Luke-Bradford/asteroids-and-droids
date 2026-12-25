@@ -32,6 +32,8 @@ var _done := {}
 var _pads := 0.0
 var _solid := false
 var _still_at := Transform3D.IDENTITY
+## Whom it is after just now: which of the bodies aboard.
+var _on := 0
 
 
 func setup(g: MillGame) -> void:
@@ -43,8 +45,8 @@ func step(dt: float) -> void:
 	if not sim.flags.has("hall"): return
 	if not _solid: _solid = true; MillClimb.make_solid(game.view.hall); return
 	dark_for = 0.0 if sim.working("hall") else dark_for + dt
-	if game.body.position.z > 98.0: return
-	if act == "": _choose(dt); return
+	var near := game.folk().filter(func(f: Dictionary) -> bool: return f.at.z <= 98.0); if near.is_empty(): return
+	if act == "": _on = near[0].k if near.size() < 2 or fmod(wait, 40.0) < 20.0 else near[1].k; _choose(dt); return
 	_since += dt
 	match act:
 		"steps": _overhead()
@@ -52,10 +54,35 @@ func step(dt: float) -> void:
 		"gone": _flee(dt)
 
 
+## Whoever it is after: where they are and what they see. Whoever plays here, if the other has gone.
+func _prey() -> Dictionary:
+	var all := game.folk(); for f in all: if f.k == _on: return f
+	return all[0]
+## Is there nothing in their hands, and nothing they are choosing?
+func _idle() -> bool:
+	if _on == sim.acting: return game.carrying < 0 and game.holding.is_empty() and game.hud.list.is_empty()
+	return game.net != null and game.net.hands.item < 0 and (game.net.hands.end as Array).is_empty()
+
+
+func tell() -> Dictionary: return {"act": act if act in ["glimpse", "gone"] and model.visible else "", "at": _still_at if act == "glimpse" else _front(), "look": model._look if model._look != null else Vector3.INF}
+
+
+## Show it where it is said to be.
+func shadow(d: Variant) -> void:
+	if not d is Dictionary or not d.get("act") in ["", "glimpse", "gone"] or not d.get("look") is Vector3 or not MillWire.stands(d.get("at")): return
+	if not _solid: _solid = true; MillClimb.make_solid(game.view.hall)
+	if act in ["glimpse", "gone"] and d.act == "" or model.visible and d.act == "": model.visible = false
+	elif d.act != "" and not model.visible: _still_at = d.at; model.visible = true; model.move(_still_at, 0.016, _ground)
+	act = d.act; _shown = d.at; model.still(act == "glimpse"); model.look_at_point(d.look)
+
+
+var _shown := Transform3D.IDENTITY
+
+
 func _choose(dt: float) -> void:
 	# Its patience runs out sooner in the dark.
 	wait -= dt * (1.0 if dark_for == 0.0 else 2.5)
-	if dark_for > DARES and sim.armed and wait < REST.y * 0.6 and game.carrying < 0 and game.holding.is_empty() and game.hud.list.is_empty(): steal(); return
+	if dark_for > DARES and sim.bodies[_on].armed and wait < REST.y * 0.6 and _idle(): steal(); return
 	if wait > 0.0: return
 	var can: Array[String] = ["steps", "steps", "glimpse", "take", "lamp"]
 	if not _done.has("steps"): can = ["steps"]
@@ -83,7 +110,7 @@ func _rest() -> void: act = ""; _since = 0.0; model.visible = false; model.hold(
 
 ## Feet that are not yours, along the walkway over your head, going the other way.
 func _plan_steps() -> bool:
-	var me := game.body.position; if me.y > 5.0: return false
+	var me: Vector3 = _prey().at; if me.y > 5.0: return false
 	_steps.clear(); var side := -1.0 if me.x < 0.0 else 1.0; var z := me.z - 9.0; var t := 0.0
 	for k in 11: _steps.append([t, Vector3(side * 17.6, 8.0, z + k * 1.6), 0.10 + 0.012 * k]); t += randf_range(0.16, 0.24) if k != 6 else 1.7
 	act = "steps"; _since = 0.0; return true
@@ -97,7 +124,7 @@ func _overhead() -> void:
 ## A bank of lamps at the far end goes out, and a while later comes back by itself.
 func _put_out_lamp() -> bool:
 	if not sim.working("hall"): return false
-	var far := 11 if game.body.position.z < 52.0 else 0; game.view.out[far] = 48.0; game.view.out[absi(far - 1)] = 47.0; game.air.at("breaker", Vector3(9, 20, (far + 0.5) * 8.0), 0.8, 0.8, 40.0); return true
+	var far := 11 if _prey().at.z < 52.0 else 0; game.view.out[far] = 48.0; game.view.out[absi(far - 1)] = 47.0; game.air.at("breaker", Vector3(9, 20, (far + 0.5) * 8.0), 0.8, 0.8, 40.0); return true
 
 
 ## Something you left lying is not where you left it.
@@ -105,9 +132,9 @@ func _take_something() -> bool:
 	var best := -1; var score := 0.0
 	for id: int in game.things:
 		var t: MillItem = game.things[id]; if t.freeze or t.carried or t is MillLength or t.mass > 30.0 or sim.items[id].where != "world" or game.hauler.has(id) or t.position.z > 94.0: continue
-		var d := t.position.distance_to(game.body.position); if d < 16.0 or t.position.distance_to(NEST) < 6.0 or sees(t.position): continue
+		var d := t.position.distance_to(game.nearest(t.position)); if d < 16.0 or t.position.distance_to(NEST) < 6.0 or sees(t.position): continue
 		var s := randf() + (2.0 if sim.items[id].kind in ["Canister", "CableCoil", "PartFuse", "PartRelay"] else 0.0); if s > score: score = s; best = id
-	if best < 0 or sees(NEST) or game.body.position.distance_to(NEST) < 14.0: return false
+	if best < 0 or sees(NEST) or game.nearest(NEST).distance_to(NEST) < 14.0: return false
 	leave_at_nest(game.things[best]); return true
 
 
@@ -117,14 +144,19 @@ func leave_at_nest(t: MillItem) -> void: t.loose(); t.position = NEST + Vector3(
 # --- seen ---------------------------------------------------------------------------------------------------
 
 func _line(from: Vector3, to: Vector3) -> Dictionary: return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1 | MillClimb.CLING))
-func sees(p: Vector3) -> bool: return game.camera.is_position_in_frustum(p) and (func() -> bool: var h := _line(game.camera.position, p); return h.is_empty() or (h.position as Vector3).distance_to(p) < 0.7).call()
+## Can anybody see that place? Whoever plays elsewhere is taken to see as widely as this window does, and a little more.
+func sees(p: Vector3) -> bool:
+	for f in game.folk():
+		var eye: Transform3D = f.eye; if not (game.camera.is_position_in_frustum(p) if f.k == sim.acting else (p - eye.origin).normalized().dot(-eye.basis.z) > 0.55): continue
+		var h := _line(eye.origin, p); if h.is_empty() or (h.position as Vector3).distance_to(p) < 0.7: return true
+	return false
 
 
 ## It is on something, a good way off, at the edge of what you are looking at, and it is looking at you.
 func _show_itself() -> bool:
-	var eye := game.camera.position; var best := {}; var most := 0.0
+	var from: Transform3D = _prey().eye; var eye := from.origin; var best := {}; var most := 0.0
 	for go in 90:
-		var way := (game.camera.basis * Basis(Vector3.UP, randf_range(0.25, 0.62) * [-1.0, 1.0].pick_random()) * Basis(Vector3.RIGHT, randf_range(-0.08, 0.42))) * Vector3.FORWARD; var h := _line(eye, eye + way * NEAR.y)
+		var way := (from.basis * Basis(Vector3.UP, randf_range(0.25, 0.62) * [-1.0, 1.0].pick_random()) * Basis(Vector3.RIGHT, randf_range(-0.08, 0.42))) * Vector3.FORWARD; var h := _line(eye, eye + way * NEAR.y)
 		if h.is_empty() or eye.distance_to(h.position) < NEAR.x or (h.position as Vector3).z > 94.0 or not open_to_view(h.position, h.normal): continue
 		# Near rather than far, and off the floor rather than on it.
 		var worth := 1.0 / eye.distance_to(h.position) * (1.6 if (h.normal as Vector3).y < 0.5 else 1.0); if worth > most: most = worth; best = h
@@ -134,7 +166,7 @@ func _show_itself() -> bool:
 
 ## Room for the whole length of it on a surface, and nothing between it and the eye.
 func open_to_view(at: Vector3, up: Vector3) -> bool:
-	var eye := game.camera.position; var middle := at + up * StalkerModel.RIDE; var along := up.cross(eye - middle).normalized()
+	var eye: Vector3 = _prey().eye.origin; var middle := at + up * StalkerModel.RIDE; var along := up.cross(eye - middle).normalized()
 	for s: float in [-0.8, 0.0, 0.8]:
 		var p := middle + along * s; if not _line(eye, p).is_empty() or _line(p, p - up * 0.75).is_empty(): return false
 	return true
@@ -143,7 +175,8 @@ func open_to_view(at: Vector3, up: Vector3) -> bool:
 ## Put it on a surface, side on to whoever is looking.
 func appear(at: Vector3, up: Vector3) -> bool:
 	if up.y < -0.98: return false
-	body.position = at; legs.be(true); legs.frame = MillClimb.turn_between(Vector3.UP, up); legs.grips = true; var to := legs.frame.inverse() * (game.camera.position - at); _yaw = atan2(-to.x, -to.z) + PI * 0.45 * [-1.0, 1.0].pick_random(); model.visible = true; _still_at = _front(); model.still(false); model.move(_still_at, 0.016, _ground); model.look_at_point(game.camera.position); return true
+	var eye: Vector3 = _prey().eye.origin
+	body.position = at; legs.be(true); legs.frame = MillClimb.turn_between(Vector3.UP, up); legs.grips = true; var to := legs.frame.inverse() * (eye - at); _yaw = atan2(-to.x, -to.z) + PI * 0.45 * [-1.0, 1.0].pick_random(); model.visible = true; _still_at = _front(); model.still(false); model.move(_still_at, 0.016, _ground); model.look_at_point(eye); return true
 
 
 func _front() -> Transform3D: var f := legs.frame * Basis(Vector3.UP, _yaw); return Transform3D(f, body.position + f.y * StalkerModel.RIDE)
@@ -151,7 +184,7 @@ func _ground(from: Vector3, way: Vector3) -> Variant: var h := _line(from, from 
 
 
 func _watch(dt: float) -> void:
-	model.look_at_point(game.camera.position); model.still(true); model.move(_still_at, dt, _ground); var to := model.global_position - game.camera.position; var looked := to.normalized().dot(-game.camera.basis.z) > 0.965 and sees(model.global_position)
+	var eye: Transform3D = _prey().eye; model.look_at_point(eye.origin); model.still(true); model.move(_still_at, dt, _ground); var to := model.global_position - eye.origin; var looked := to.normalized().dot(-eye.basis.z) > 0.965 and sees(model.global_position)
 	if looked: _seen += dt
 	# Looked at, come near to or simply bored, it goes.
 	if _seen > 0.9 or to.length() < 9.0 or _since > 16.0: _go(_seen > 0.0)
@@ -164,7 +197,7 @@ func _go(noisy: bool) -> void:
 
 ## Away from you over whatever there is, and once out of sight it is not there.
 func _flee(dt: float) -> void:
-	var off := body.position - game.camera.position; var local := legs.frame.inverse() * off; var want := atan2(-local.x, -local.z) + sin(_since * 1.7) * 0.5; _yaw += clampf(wrapf(want - _yaw, -PI, PI), -dt * 6.0, dt * 6.0); var was := body.position
+	var off: Vector3 = body.position - (_prey().eye as Transform3D).origin; var local := legs.frame.inverse() * off; var want := atan2(-local.x, -local.z) + sin(_since * 1.7) * 0.5; _yaw += clampf(wrapf(want - _yaw, -PI, PI), -dt * 6.0, dt * 6.0); var was := body.position
 	_yaw = legs.step(Vector2(0, -1), true, false, _yaw, FLEES, dt, RID()); model.look_at_point(null); _pads += body.position.distance_to(was)
 	if _pads > 0.9: _pads = 0.0; game.air.at("tread%d" % randi_range(1, 4), body.position, 0.35, 1.6, 12.0)
 	if (_since > 1.2 and not sees(body.position + legs.frame.y * 0.3)) or _since > 7.0 or body.position.y < -2.0: _gone_to_ground()
@@ -176,23 +209,39 @@ func _gone_to_ground() -> void:
 
 
 ## Drawn between the steps of the physics.
-func show_as(dt: float) -> void: if act == "gone": model.move(_front(), dt, _ground)
+func show_as(dt: float) -> void:
+	if game.follows():
+		if model.visible: _still_at = _still_at.interpolate_with(_shown, 1.0 - exp(-dt * 12.0)) if _still_at.origin.distance_to(_shown.origin) < 2.0 else _shown; model.move(_still_at, dt, _ground)
+	elif act == "gone": model.move(_front(), dt, _ground)
 
 
 # --- felt ----------------------------------------------------------------------------------------------------
 
 ## In the dark, after long enough: your lamp fails, something has hold of you, and your cutter is gone with it.
 func steal() -> void:
-	wait = randf_range(REST.x, REST.y); act = "steal"; var lamp := game.lamp.visible; var air := game.air; var t := create_tween()
+	wait = randf_range(REST.x, REST.y); act = "steal"
+	# Whoever plays elsewhere feels it there, and it is only taken from them here.
+	if _on != sim.acting: game.net.link.send({"k": "grab"}); create_tween().tween_callback(_with_it).set_delay(3.2)
+	else: _felt(true)
+
+
+## Told that it is these hands it has come for.
+func grabbed() -> void: if sim.armed: _felt(false)
+
+
+func _felt(takes: bool) -> void:
+	var lamp := game.lamp.visible; var air := game.air; var t := create_tween()
 	air.at("grit%d" % randi_range(1, 3), game.camera.position + game.camera.basis.z * 2.2, 0.5, 0.8, 8.0); t.tween_interval(1.5)
 	for k in 5: t.tween_callback(func() -> void: game.lamp.visible = lamp and k % 2 == 1); t.tween_interval(0.07 + 0.05 * k)
 	t.tween_callback(func() -> void: game.lamp.visible = false; game.hud.dark = 1.0; game.shut_eyes(1.5); air.at("strike", game.camera.position, 1.0, 0.7, 10.0); air.at("clank1", game.camera.position, 0.9, 1.3, 10.0); air.tremor = 1.0)
-	t.tween_interval(0.5); t.tween_callback(_with_it); t.tween_interval(0.9); t.tween_callback(func() -> void: game.lamp.visible = lamp; game.hud.tell("Your cutter is gone.", "warn"))
+	t.tween_interval(0.5); if takes: t.tween_callback(_with_it)
+	t.tween_interval(0.9); t.tween_callback(func() -> void: game.lamp.visible = lamp; game.hud.tell("Your cutter is gone.", "warn"))
 
 
 func _with_it() -> void:
-	var n := sim.disarm(NEST + Vector3(0, 0.4, 0)); sim.flags.robbed = true; game._embody(n); _held = game.things[n]
+	if not sim.bodies[_on].armed: _rest(); return
+	var me := sim.acting; sim.acting = _on; var n := sim.disarm(NEST + Vector3(0, 0.4, 0)); sim.acting = me; sim.flags.robbed = true; game._embody(n); _held = game.things[n]
 	# It is still near, and going, if you are quick with your lamp.
-	var ahead := -game.camera.basis.z; ahead.y = 0.0; var spot := game.body.position + ahead.normalized() * 4.5 + Vector3(0, 1.5, 0); var h := _line(spot, spot - Vector3(0, 6, 0))
+	var prey := _prey(); var ahead: Vector3 = -(prey.eye as Transform3D).basis.z; ahead.y = 0.0; var spot: Vector3 = prey.at + ahead.normalized() * 4.5 + Vector3(0, 1.5, 0); var h := _line(spot, spot - Vector3(0, 6, 0))
 	if h.is_empty() or not appear(h.position, h.normal): _rest(); leave_at_nest(game.things[n]); return
 	_held.stand(model.global_transform); model.hold(_held); _go(true)

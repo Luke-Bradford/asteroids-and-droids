@@ -81,6 +81,13 @@ func step(s: MillSim, dt: float) -> void:
 	hung = hung.filter(func(e: Dictionary) -> bool: return e.left > 0.0)
 
 
+## What is in the air goes on through it, on a machine that only follows the rules. What arrives is told of by the other.
+func drift(s: MillSim, dt: float) -> void:
+	if hung.is_empty(): return
+	var by := dt * pull(s); for h in hung: h.left -= by
+	hung = hung.filter(func(e: Dictionary) -> bool: return e.left > 0.0)
+
+
 ## When there is room for none of what it is cutting it stops, until there is a fair bit of room again.
 func _rest() -> void:
 	var some := false

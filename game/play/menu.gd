@@ -5,6 +5,11 @@ extends CanvasLayer
 signal resumed
 signal restarted
 signal changed
+## The ship is to be opened to another droid, shut again, or left for another ship.
+signal opened
+signal shut
+signal boarded(address: String, word: String)
+signal left
 
 const CONTROLS := "WALKING   W A S D move    Shift hurry    Mouse look    E use    Tab wireless link\nSEATED    A D or 1-5 choose a station    Click to work it    Wheel lean    F stand\nNO MOUSE LOOK?   Hold the right button and drag, or use the arrow keys"
 var settings: Settings
@@ -21,6 +26,12 @@ var _sure := false
 ## Showing the keys, and the one waiting to be pressed.
 var _keys := false
 var _asking := ""
+## How things stand with other droids, asked for whenever the page is drawn: {open, aboard, mate, word, at}. Nothing without it.
+var together := Callable()
+var _company := false
+var _said := ""
+var _address := ""
+var _word := ""
 
 
 func _ready() -> void:
@@ -33,10 +44,36 @@ func _ready() -> void:
 
 
 func open(started: bool) -> void:
-	_started = started; _sure = false; _keys = false; _asking = ""; visible = true; _fill()
+	_started = started; _sure = false; _keys = false; _asking = ""; _company = false; _said = ""; visible = true; _fill()
 
 
 func close() -> void: visible = false
+func refresh() -> void: if visible and _asking == "": _fill()
+## Why something came to nothing.
+func say(what: String) -> void: _said = what; refresh()
+
+
+## Letting another droid aboard, or going aboard another ship.
+func _company_page() -> void:
+	var now: Dictionary = together.call(); _label("TWO DROIDS", 30, true); if _said != "": _label(_said, 17)
+	if now.aboard:
+		_label("You are aboard somebody else's ship. It is kept there, not here.", 17); _button("Go back to your own", func() -> void: left.emit(), 20)
+	elif now.open:
+		_label("The other droid is aboard." if now.mate else "Whoever wants to come aboard needs both of these:", 17)
+		if not now.mate:
+			var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 30); _box.add_child(row); for t: Array in [["Word", now.word], ["Address", now.at[0] if now.at.size() else "none"]]: var l := Label.new(); l.text = "%s   %s" % t; _style(l, 24, true); row.add_child(l)
+			if now.at.size() > 1: _label("If that does not answer: %s" % ", ".join(now.at.slice(1)), 14)
+			_label("From another house they need this house's outside address instead, and\nport %d (UDP) let through to this machine." % MillLink.PORT, 14)
+		_button("Shut the ship again", func() -> void: shut.emit(); _fill(), 17)
+	else:
+		_label("Your ship, with another droid in it", 20, true); _button("Let another droid aboard", func() -> void: _said = ""; opened.emit(); _fill(), 20); _label("Somebody else's ship", 20, true); _field("Address", _address, func(t: String) -> void: _address = t); _field("Word", _word, func(t: String) -> void: _word = t)
+		_button("Go aboard", func() -> void: _said = "Calling..."; boarded.emit(_address, _word); _fill(), 20)
+	_button("Back", func() -> void: _company = false; _said = ""; _fill(), 20)
+
+
+func _field(name: String, now: String, told: Callable) -> void:
+	var row := HBoxContainer.new(); _box.add_child(row); var l := Label.new(); l.text = name; l.custom_minimum_size.x = 190; _style(l, 17); row.add_child(l)
+	var f := LineEdit.new(); f.text = now; f.max_length = 80; f.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _style(f, 18); f.add_theme_stylebox_override("normal", _flat(false)); f.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); f.text_changed.connect(told); row.add_child(f)
 
 
 ## While a key is being asked for, the next one pressed is it.
@@ -59,9 +96,11 @@ func _key_page() -> void:
 func _fill() -> void:
 	for c in _box.get_children(): _box.remove_child(c); c.queue_free()
 	if _keys: _key_page(); return
+	if _company: _company_page(); return
 	_label("ASTEROIDS AND DROIDS", 34, true); _label(subtitle, 17)
 	_button("Resume" if _started else "Wake up", func() -> void: resumed.emit(), 24)
 	if controls != "": _label(controls, 15)
+	if together.is_valid(): _button("Two droids", func() -> void: _company = true; _fill(), 17)
 	if clear_sight: _button("Keys", func() -> void: _keys = true; _fill(), 17)
 	_choice("Graphics", Settings.QUALITY, settings.quality, func(k: int) -> void: settings.quality = k; settings.quality_chosen = true)
 	_choice("Window", ["Windowed", "Full screen"], int(settings.fullscreen), func(k: int) -> void: settings.fullscreen = k == 1)

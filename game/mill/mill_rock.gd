@@ -169,6 +169,10 @@ func go(k: int) -> String:
 	_finish(); keep(); _ready_next(k); return ""
 
 
+## The ship is on its way there, by somebody else's word.
+func follow_to(k: int) -> void: _finish(); _ready_next(k)
+
+
 ## It has come to rest by a rock.
 func arrived() -> void: _bring_next(true); body = _fine[game.sim.belt.here].body; ground = _fine[game.sim.belt.here].node; _hot.fill(Vector4.ZERO); _echo.reparent(ground, false); struck = MillIntake.SEAT + game.sim.intake.way() * MillBelt.GAP
 
@@ -297,7 +301,13 @@ func lance() -> void:
 		var d := it.way(Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 0.026 if k else Vector2.ZERO); var t := body.raycast(from, d, REACHES); if t < 0.0: continue
 		var q := from + d * t; var worth := (1.0 if body.ore_at(q + d * 0.5) > 0 else 0.0) + randf() * 0.3 - t * 0.02; if worth > best: best = worth; at = q; along = d
 	if best == -INF: it.wide(); return
-	var got := body.carve(at + along * 0.3, MillIntake.WIDE * randf_range(0.8, 1.15)); struck = at + ground.position; it.bit(_worth(got), struck); _hot_next = (_hot_next + 1) % _hot.size(); _hot[_hot_next] = Vector4(at.x + along.x * 1.1, at.y + along.y * 1.1, at.z + along.z * 1.1, 1.0); _puff(struck - along * 0.8, 0.7)
+	var wide := MillIntake.WIDE * randf_range(0.8, 1.15); if game.net != null: game.net.heard({"what": "bite", "at": at, "along": along, "wide": wide})
+	bite(at, along, wide)
+
+
+## One bite out of it, at a place in the rock's own space. The same bite out of the same rock leaves the same behind, on any machine.
+func bite(at: Vector3, along: Vector3, wide: float) -> void:
+	_finish(); var it := game.sim.intake; var got := body.carve(at + along * 0.3, wide); struck = at + ground.position; it.bit(_worth(got), struck); _hot_next = (_hot_next + 1) % _hot.size(); _hot[_hot_next] = Vector4(at.x + along.x * 1.1, at.y + along.y * 1.1, at.z + along.z * 1.1, 1.0); _puff(struck - along * 0.8, 0.7)
 	_job_at = body.dirty.keys(); body.dirty.clear(); _job_made = []; _job_made.resize(_job_at.size()); _job_loose = []; _job = WorkerThreadPool.add_group_task(_redraw.bind(at), _job_at.size() + 1)
 
 

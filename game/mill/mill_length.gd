@@ -43,7 +43,7 @@ func pinned() -> bool: return not (steel.pins as Array).is_empty()
 
 ## Hang it as its pins say: dead still if they hold it every way, swinging if they do not, loose if there are none.
 func hang(raised: float) -> void:
-	_unpin(); var hull := _fixed(); held = MillSteel.loads(hull, global_basis).held; freeze = held
+	_unpin(); var hull := _fixed(); held = is_held(); freeze = held
 	if held: linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; _judge([]); return
 	sleeping = false; _judge([])
 	for p: Dictionary in steel.pins:
@@ -116,7 +116,7 @@ func show_as(winch: Vector3, dt: float) -> void:
 	_hot = _hot.filter(func(h: Array) -> bool: return h[2] > 0.0)
 	for c: Array in _chains:
 		var m: MultiMesh = (c[0] as MultiMeshInstance3D).multimesh; var p: Dictionary = c[1]
-		if _anchor == null: continue
+		if not on_winch() or held: continue
 		var top := to_global(p.at + p.turn * Vector3(p.l * 0.5, 0, 0)); m.visible_instance_count = clampi(m.instance_count - int(maxf(0.0, top.y - winch.y) / (SteelMesh.LINK - 0.002)), 1, m.instance_count)
 	var cold := 0.0; for p: Dictionary in steel.parts: cold = maxf(cold, p.cold)
 	_frost(cold)
@@ -130,3 +130,7 @@ func _frost(cold: float) -> void:
 		if cold == 0.0: model.set_surface_override_material(k, Hall.paint(model.mesh.surface_get_material(k).resource_name, true, 0.55)); continue
 		var m := model.get_surface_override_material(k) as ShaderMaterial; if m == Hall.paint(model.mesh.surface_get_material(k).resource_name, true, 0.55): m = m.duplicate(); model.set_surface_override_material(k, m)
 		m.set_shader_parameter("frost", cold)
+
+
+## Do its pins to the ship bear it, wherever its weight pulls?
+func is_held() -> bool: return MillSteel.loads(_fixed(), global_basis).held

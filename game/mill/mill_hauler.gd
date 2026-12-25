@@ -79,6 +79,10 @@ var _look := 0.0
 var _shut := false
 var _shut_for := 0.0
 var _leave := {}
+## It is another machine that says what it does, and where it is to be next.
+var _told := false
+var _to := Transform3D.IDENTITY
+const STATES: Array[String] = ["idle", "fetch", "load", "haul", "tip", "bring", "back", "leave"]
 
 
 func setup(at: Vector3, yaw: float) -> void:
@@ -169,6 +173,31 @@ func follow(things: Dictionary, bays: Array[MillReclaim], sim: MillSim, carrying
 			if _blocked(player, way): _speed = 0.0; _away -= SPEED * 0.5 * dt
 			else: position += way * SPEED * 0.5 * dt
 			if _away > 1.0: _away = 0.0; state = "idle"; _wait = 0.0
+
+
+# --- told of, and shown elsewhere ---------------------------------------------------------------------------------
+
+func tell() -> Dictionary: return {"at": position, "yaw": rotation.y, "is": [awake, resting], "state": state, "f": PackedFloat32Array([load_id, _goal, _pick, _squaring, _toss, _tilt, _slid, _lift, _speed, _path.size(), moves]), "bed": bed.map(func(b: Dictionary) -> int: return b.id)}
+
+
+## Take up what it is said to be doing. Only how it looks comes of this.
+func shadow(d: Variant) -> void:
+	if not d is Dictionary or not MillWire.place(d.get("at")) or not MillWire.num(d.get("yaw")) or not d.get("state") is String or not d.state in STATES or not d.get("f") is PackedFloat32Array or d.f.size() != 11 or not Array(d.f).all(func(v: float) -> bool: return is_finite(v)) or not d.get("bed") is Array or d.bed.size() > 16: return
+	var s: Variant = d.get("is"); if not s is Array or s.size() != 2 or not s.all(func(v: Variant) -> bool: return v is bool): return
+	if not _told: position = d.at; rotation.y = d.yaw; reset_physics_interpolation()
+	_told = true; _to = Transform3D(Basis(Vector3.UP, d.yaw), d.at); if s[0] != awake: awake = s[0]
+	resting = s[1]; state = d.state; var f: PackedFloat32Array = d.f; var had := load_id; load_id = int(f[0]); _goal = int(f[1]); _squaring = clampf(f[3], 0.0, 3.0); _toss = clampf(f[4], 0.0, 1.0); _tilt = clampf(f[5], 0.0, 1.0); _slid = f[6]; _lift = f[7]; _speed = clampf(f[8], -4.0, 4.0); _path.resize(clampi(int(f[9]), 0, 30)); moves = clampf(f[10], 0.0, 1.0)
+	_pick = clampf(f[2], 0.0, 1.0); if load_id != had: _felt = false
+	bed.assign(d.bed.filter(func(n: Variant) -> bool: return n is int).map(func(n: int) -> Dictionary: return {"id": n}))
+
+
+var _felt := false
+## A step of that: on to where it was last said to be.
+func shade(things: Dictionary, player: Vector3, dt: float) -> void:
+	if not _told: return
+	var k := 1.0 - exp(-dt * 10.0); position = position.lerp(_to.origin, k) if position.distance_to(_to.origin) < 3.0 else _to.origin; rotation.y = lerp_angle(rotation.y, _to.basis.get_euler().y, k)
+	if load_id >= 0 and not _felt and things.has(load_id): _felt = true; _feel_sides(things[load_id])
+	model.tip(_tilt); _bear(things, player, dt)
 
 
 # --- its bed ------------------------------------------------------------------------------------------------
@@ -369,8 +398,8 @@ func _handle(things: Dictionary, up: bool, dt: float) -> void:
 		if _squaring <= 0.0: _pick = minf(1.0, _pick + dt / PICKING)
 		var t := smoothstep(0.50, 1.0, _pick); var to := global_transform * _bears()
 		if t < 1.0: to = _from.interpolate_with(to, t); to.origin.y += sin(t * PI) * 0.08
-		if state == "load" and _pick >= 1.0: to = global_transform * model.rig.transform * _thrown(model.rig.transform.affine_inverse() * _bears())
-		i.stand(to)
+		if state == "load" and _pick >= 1.0 and not _told: to = global_transform * model.rig.transform * _thrown(model.rig.transform.affine_inverse() * _bears())
+		if not _told: i.stand(to)
 	if state == "load" and _toss > LETS_GO: i = null
 	var into := (global_transform * model.rig.transform).affine_inverse()
 	for k in 2:
