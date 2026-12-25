@@ -67,6 +67,7 @@ var events: Array[Dictionary] = []
 var power := MillPower.new()
 var intake := MillIntake.new()
 var sleds := MillSleds.new()
+var story := MillStory.new()
 ## kW along each cable, from its first end to its second.
 var flow: Dictionary:
 	get: return power.flow
@@ -91,6 +92,7 @@ func start(gyre := MillMap.GYRE_READY) -> void:
 	add_steel(MillMap.wreck(), Vector3.ZERO); add("Husk", MillMap.HUSK_AT, 40.0)
 	for l: Array in MillMap.LENGTHS: add_steel(MillSteel.whole([MillSteel.part(l[0], l[1])]), l[2], Quaternion(Vector3.UP, deg_to_rad(l[3])))
 	var f := add("Flask", MillMap.place("coolant", MillMap.FLASK_AT)); items[f].where = "rack"; items[f].fuel = 0.0; for at in MillMap.LOADED: add("Bars", at, 90.0)
+	for k: Array in MillMap.KEPT: var n := add(k[0], Vector3(0, 0, 108.0) + Commons.COUNTER + Basis(Vector3.UP, -PI / 2) * (k[1] as Vector3)); items[n].turn = Quaternion(Vector3.UP, -PI / 2 + deg_to_rad(k[2])) * (Quaternion.IDENTITY if k[0] == "Grip" else Quaternion(Vector3.RIGHT, -PI / 2))
 	if gyre: flags.gyre = true; items[add("Gyre", MillMap.GYRE_AT)].fuel = MillMap.GYRE_LEFT
 	events.clear(); _solve()
 
@@ -587,7 +589,7 @@ func step(dt: float) -> void:
 		if print_left <= 0.0: var n := add(printing, Vector3.ZERO); items[n].where = "tray_out"; items[n].fuel = 0.0 if printing == "Gyre" else 1.0; _say("printed", {"item": n}); printing = ""; flags.printed = true
 	var want: Array[float] = aims() if pumping() else ([0.0, 0.0] as Array[float])
 	for k in 2: frost[k] = lerpf(frost[k], want[k], 1.0 - exp(-dt * FROSTS))
-	_turn_mill(dt); intake.step(self, dt); _wind(dt); sleds.step(self, dt)
+	_turn_mill(dt); intake.step(self, dt); _wind(dt); sleds.step(self, dt); story.step(self)
 	for n: int in items:
 		if items[n].kind != "Flask" or items[n].where == "gone" or not (items[n].fuel > 0.0 or items[n].where == "rack"): continue
 		if items[n].where != "rack": items[n].fuel = maxf(0.0, items[n].fuel - dt / BOILS)
@@ -660,7 +662,7 @@ func aim() -> Array[String]:
 	if not flags.has("fed"): return ["Let the ship eat", _hungry()]
 	if not flags.has("open"): return ["Open the far door", "It wants power, and nothing on its track." if open <= 0.0 else "It has not moved in a hundred years."]
 	if not flags.has("commons"): return ["See who lived here", "It is dark in there too."]
-	if not flags.has("shoot"): return ["Look around", "Something here is not as it was left."]
+	var told := story.aim(self); if not told.is_empty(): return told
 	if not flags.has("hauler"): return ["Something is alive under the wreck", "Nothing may lie on it."]
 	if not flags.has("rock"): return ["Go outside", "The crew went out along the hull by a round door in the wall."]
 	if not flags.has("moved"): return ["Find a better rock", "The lance has eyes, and there are others out there."]

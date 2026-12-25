@@ -137,6 +137,8 @@ const LYING: Array = [
 	["PartSounder", Vector3(24.4, 0.5, 29.0), 40.0], ["JunkCase", Vector3(23.4, 0.4, 33.0), 10.0], ["Canister", Vector3(23.6, 0.6, 26.8), 0.0], ["CableCoil", Vector3(24.0, 0.4, 17.4), 0.0], ["JunkMotor", Vector3(24.8, 0.6, 50.8), 60.0], ["OreIron", Vector3(24.6, 0.4, 41.2), 30.0], ["OreCopper", Vector3(23.6, 0.4, 47.4), 110.0], ["OreIron", Vector3(25.0, 0.3, 45.6), 210.0],
 	["CableCoil", Vector3(2.6, 0.15, 103.6), 0.0], ["JunkCase", Vector3(-3.8, 0.4, 101.0), 0.0],
 ]
+## What stopped the works, laid out on a cloth on the crew's counter: kind, place on the counter, yaw on it.
+const KEPT: Array = [["PartFuse", Vector3(-0.31, 0.965, 0.06), 4.0], ["PartRelay", Vector3(-0.07, 0.965, 0.07), -3.0], ["Grip", Vector3(0.26, 0.960, 0.02), 8.0]]
 ## Two sleds, warm since the power went: place, yaw, roll, and what they are in the way of. The first slid off the run. The second is
 ## still on it, at the door, and MillSleds says where.
 const WRECKS := {

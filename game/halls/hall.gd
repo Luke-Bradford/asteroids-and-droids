@@ -92,7 +92,7 @@ static func lamp(name: String, on := true) -> StandardMaterial3D:
 
 
 static func glass() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.5, 0.6, 0.65, 0.06); m.roughness = 0.08; m.metallic_specular = 0.9; return m
+	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.06, 0.075, 0.08, 0.06); m.roughness = 0.08; m.metallic_specular = 0.9; return m
 
 
 func _load(path: String) -> void:

@@ -148,9 +148,9 @@ func _apart() -> void:
 ## There is always something to aim at, whatever has been done and in whatever order.
 func _aims() -> void:
 	var s := MillSim.new_game(); var last := ""; var changed := 0
-	for f: String in ["balcony", "ground", "hall", "mill", "fed", "open", "commons", "shoot", "hauler"]:
+	for f: String in ["balcony", "ground", "hall", "mill", "fed", "open", "commons", "shoot", "row", "door", "ended", "hauler"]:
 		s.flags[f] = true; var a: Array[String] = s.aim(); ok(a.size() == 2 and a[0] != "" and a[1] != "", "an aim after " + f); changed += int(str(a) != last); last = str(a)
-	ok(changed == 9, "a new one each time: %d" % changed)
+	ok(changed == 12, "a new one each time: %d" % changed)
 	s = MillSim.new_game(); s.flags.balcony = true; s.flags.ground = true; s.store.copper = 2; s.store.resin = 1; ok(s.aim()[0] == "Light the hall", "what is wanted, not the steps to it")
 	for f: String in ["balcony", "ground", "hall", "climber", "hauler", "mill", "fed", "open", "commons"]:
 		s.flags[f] = true; ok(s.aim().all(func(t: String) -> bool: return not ["cut the", "cable it", "plug", "throw the switch", "coil"].any(func(w: String) -> bool: return w in t.to_lower())), "it does not say how: %s" % [s.aim()])
@@ -195,7 +195,7 @@ func _opening() -> void:
 	# However long it is left like this, the ship leaves a newcomer alone.
 	for k in 2400: s.step(1.0)
 	ok(aims == (["Get some light", "Wake the pilot", "Feed the ship", "Light the hall"] as Array[String]), "the same aims in the same order: %s" % [aims])
-	var odd := s.events.filter(func(e: Dictionary) -> bool: return e.what not in ["plug", "fit", "lever", "ground", "print", "printed", "first", "spent"]); ok(odd.is_empty(), "and nothing new has happened: %s" % [odd]); ok(s.power.ailing(s).is_empty() and s.sag("grinder") == 0.0, "nothing ails")
+	var odd := s.events.filter(func(e: Dictionary) -> bool: return e.what not in ["plug", "fit", "lever", "ground", "print", "printed", "first", "spent", "remember"]); ok(odd.is_empty(), "and nothing new has happened: %s" % [odd]); ok(s.power.ailing(s).is_empty() and s.sag("grinder") == 0.0, "nothing ails")
 	ok(s.lever("hall") == "", "the switch"); run(s, 1); ok(s.flags.has("hall") and s.working("hall") and s.sag("hall") == 0.0, "and the hall is lit, at full brightness")
 
 func _sags() -> void:

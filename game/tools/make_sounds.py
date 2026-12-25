@@ -229,6 +229,14 @@ def main():
             grab = random.uniform(0.35, 1.0)
         out.append((rasp[i] * 1.6 + deep[i] * 3.0) * (0.45 + grab * (0.55 + 0.45 * tone(23 + 9 * grab, i / RATE))) + 0.10 * grab * tone(310, i / RATE) * (0.5 + 0.5 * tone(41, i / RATE)))
     save("scrape", loop(out, sec(0.3)), 0.6)
+    # A knuckle on a thick shut door: the dull give of the plate, and the room behind it answering.
+    n = sec(0.9)
+    tap = noise(n, 0.35)
+    save("knock", [(1.0 * tone(118, i / RATE) + 0.5 * tone(203, i / RATE) + 0.25 * tone(341, i / RATE)) * math.exp(-i / RATE * 16) + tap[i] * 0.8 * math.exp(-i / RATE * 120) + 0.10 * tone(61, i / RATE) * math.exp(-i / RATE * 4) for i in range(n)], 0.7)
+    # A cup stood down on a hard floor: a small bright ring, twice, for it rocks once.
+    n = sec(0.5)
+    ring = lambda t: (tone(1870, t) + 0.6 * tone(3140, t) + 0.35 * tone(4720, t)) * math.exp(-t * 34) if t > 0 else 0.0
+    save("cup", [ring(i / RATE) + 0.4 * ring(i / RATE - 0.085) for i in range(n)], 0.5)
     print(f"{len(list(OUT.glob('*.wav')))} sounds")
 
 

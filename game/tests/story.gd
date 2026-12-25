@@ -1,0 +1,81 @@
+extends SceneTree
+## What the ship remembers, and how the demo ends, without any pictures. godot --headless -s tests/story.gd
+var _bad := 0
+var _good := 0
+
+func ok(is_so: bool, what: String) -> void:
+	if is_so: _good += 1
+	else: _bad += 1; print("FAIL ", what)
+
+func run(s: MillSim, seconds: float) -> void: for k in int(seconds * 10.0): s.step(0.1)
+func said(s: MillSim) -> Array: return s.events.filter(func(e: Dictionary) -> bool: return e.what == "remember").map(func(e: Dictionary) -> String: return e.text)
+func link(s: MillSim, a: String, b: String) -> void: var c := s.new_cable("power", 15.0); s.plug(c, 0, a, s.free_port(a)); s.plug(c, 1, b, s.free_port(b))
+func line(id: String) -> String: return MillStory.LINES[id]
+
+func _initialize() -> void:
+	_order(); _once(); _any_order(); _hush(); _ends(); _aims(); print("STORY RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
+
+
+## Each thing made whole brings its own line back, when it is done and not before.
+func _order() -> void:
+	var s := MillSim.new_game(); run(s, 2); ok(said(s).is_empty(), "nothing is remembered in the dark")
+	s.plug(0, 1, "balcony", 0); run(s, 0.5); ok(said(s) == [line("wake")], "light, and the first line: %s" % [said(s)])
+	for k in 2: s.fit("pilot", s.add("Canister", Vector3.ZERO))
+	run(s, 0.5); ok(said(s).size() == 1, "a cold pilot says nothing"); s.lever("pilot"); run(s, 0.5); ok(said(s).back() == line("crew"), "the pilot wakes")
+	s.fit("hall", s.add("PartFuse", Vector3.ZERO)); run(s, 0.5); ok(said(s).back() == line("fuse"), "the fuse"); s.fit("coolant", s.add("Grip", Vector3.ZERO)); run(s, 0.5); ok(said(s).back() == line("grip"), "the grip")
+	s.fit("drive", s.add("PartRelay", Vector3.ZERO)); run(s, 0.5); ok(said(s).back() == line("relay"), "the relay")
+	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0)
+	run(s, 0.5); ok(said(s).back() == line("sled"), "the sled")
+	for k in 3: s.unplug(1 + k, 1)
+	run(s, 0.5); var n := said(s).size(); for k in 3: s.plug(1 + k, 1, "ring", k)
+	run(s, 0.5); ok(said(s).size() == n + 1 and said(s).back() == line("leads"), "the leads")
+	for f: Array in [["hauler", "hauler"], ["mill", "mill"], ["fed", "eats"], ["commons", "feeds"], ["row", "row"]]: s.flags[f[0]] = true; run(s, 0.5); ok(said(s).back() == line(f[1]), "then %s: %s" % [f[1], said(s).back()])
+	# Here the works never ran, so the last two come together. With the ship eating, the last one waits: see _hush.
+	s.flags.door = true; run(s, 0.5); ok(said(s).slice(-2) == [line("door"), line("quiet")] and said(s).size() == MillStory.LINES.size(), "and all of it is told: %d of %d" % [said(s).size(), MillStory.LINES.size()])
+	# The ship does not say "I" until it has eaten again. That is where it turns out who you are.
+	var i_am := RegEx.create_from_string("\\b(I|me|my)\\b"); for t: String in MillStory.LINES: var early: bool = t in ["wake", "crew", "fuse", "grip", "relay", "sled", "leads", "hauler", "mill"]; if early: ok(i_am.search(line(t)) == null, "no I in " + t)
+	ok(i_am.search(line("eats")) != null, "and then there is")
+
+
+func _once() -> void:
+	var s := MillSim.new_game(); s.plug(0, 1, "balcony", 0); run(s, 1); s.events.clear(); s.unplug(0, 1); run(s, 1); s.plug(0, 1, "balcony", 0); run(s, 1); ok(said(s).is_empty(), "said once only")
+	var t := MillSim.new(); ok(t.restore(JSON.parse_string(JSON.stringify(s.save()))), "saved"); run(t, 1); ok(said(t).is_empty(), "and not again after loading")
+
+
+## Whatever comes first is remembered first, and nothing waits on anything else.
+func _any_order() -> void:
+	var s := MillSim.new_game(); s.fit("drive", s.add("PartRelay", Vector3.ZERO)); run(s, 0.5); ok(said(s) == [line("relay")], "the relay before there is any light")
+
+
+## The works are quiet when nothing that eats is at work. Lamps and the mill itself are not loud.
+func _hush() -> void:
+	var s := _late(); ok(not s.story.hushed(s), "loud while the ship eats"); for id: String in ["lance", "intake", "grinder"]: ok(not s.story.hushed(s), "and still, with %s on" % id); s.lever(id)
+	run(s, 0.5); ok(s.story.hushed(s) and s.working("commons") and s.bus(), "quiet, with the mill turning and the garden lit")
+	ok(said(s).count(line("quiet")) == 1, "it says so once: %s" % [said(s)]); ok(not s.story.may_come(s), "but not with the garden lit"); s.lever("commons"); ok(s.story.may_come(s), "in the dark it may come")
+	s.lever("lance"); ok(not s.story.may_come(s), "not while anything eats")
+	var early := MillSim.new_game(); run(early, 1); ok(early.story.hushed(early) and said(early).is_empty() and not early.story.may_come(early), "a ship that has never been woken is quiet, and that is not the same")
+
+
+func _ends() -> void:
+	var s := _late(); for id: String in ["lance", "intake", "grinder", "commons"]: s.lever(id)
+	run(s, 0.5); s.events.clear(); s.story.end(s); ok(s.flags.has("ended"), "it ends"); ok(s.events.any(func(e: Dictionary) -> bool: return e.what == "ended"), "and is told"); ok(not s.story.may_come(s), "and does not end twice"); s.events.clear(); s.story.end(s); ok(s.events.is_empty(), "not even when asked")
+	ok(s.lever("lance") == "" and s.working("lance"), "the works start up again")
+
+
+func _aims() -> void:
+	var s := _late(); s.flags.erase("row"); s.flags.erase("door"); var a := s.aim()[0]; s.flags.row = true; var b := s.aim()[0]; s.flags.door = true; var c := s.aim()[0]; ok(a != b and b != c and c == "Stop the works", "%s, %s, %s" % [a, b, c])
+	for id: String in ["lance", "intake", "grinder"]: s.lever(id)
+	var d := s.aim()[0]; s.lever("commons"); ok(d != c and s.aim()[0] == "Keep still", "%s, %s" % [d, s.aim()[0]]); s.flags.ended = true; ok(s.aim()[0] not in [c, d, "Keep still"], "and on: " + s.aim()[0])
+
+
+## The hall as it is once everything has been done but the last thing.
+func _late() -> MillSim:
+	var s := MillSim.new_game(); s.plug(0, 1, "balcony", 0); for id: String in ["hall", "coolant", "drive"]: s.fitted[id] = true
+	for f: String in ["balcony", "ground", "hall", "hauler", "mill", "fed", "open", "commons", "shoot", "row", "door"]: s.flags[f] = true
+	for w: String in MillMap.WRECKS: for k in MillMap.CAR.size(): s.cut(w, k, 9.0)
+	for k in 3: s.unplug(1 + k, 1)
+	for k in 3: s.plug(1 + k, 1, "ring", k)
+	for k in 2: s.fit("pilot", s.add("Canister", Vector3.ZERO))
+	s.lever("pilot"); link(s, "pilot", "coolant"); s.valves = [4.0, 2.0, 0.0]; s.lever("coolant"); link(s, "post1", "drive"); s.on.drive = true; s.spin = 1.0; s.open = 1.0; run(s, 4); link(s, "post5", "lance"); link(s, "post5", "intake"); link(s, "post1", "grinder"); link(s, "post4", "commons")
+	ok(s.working("commons"), "the garden lights come on with the power"); for id: String in ["lance", "intake", "grinder"]: var no := s.lever(id); ok(no == "", "%s on %s" % [id, no])
+	run(s, 1); return s

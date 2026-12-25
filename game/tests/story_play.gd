@@ -1,0 +1,59 @@
+extends "res://tests/mill_play.gd"
+## The end of the demo, played for real: what is found in the garden, the works stopped by hand, and who comes.
+## AAD_SANDBOX=1 PART=found|vigil|shy godot --path game -s tests/story_play.gd
+
+func _initialize() -> void:
+	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
+	while not g.ready_to_play: await process_frame
+	await frames(20); var part := OS.get_environment("PART"); await _late()
+	if part in ["", "found"]: await _found()
+	if part in ["", "vigil"]: await _vigil()
+	if part == "shy": await _shy()
+	check(_errors.count == 0, "no script or shader errors"); print("STORY PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
+
+
+## Everything done but the garden.
+func _late() -> void:
+	var s := g.sim; for id: String in ["hall", "coolant", "drive"]: s.fitted[id] = true
+	for f: String in ["balcony", "ground", "hall", "hauler", "mill", "fed", "open", "cabin", "hand"]: s.flags[f] = true
+	for w: String in MillMap.WRECKS: for k in MillMap.CAR.size(): s.cut(w, k, 9.0); g.view.cut_away(w, k)
+	for k in 3: s.unplug(1 + k, 1)
+	for k in 3: s.plug(1 + k, 1, "ring", k)
+	give("pilot", "Canister"); give("pilot", "Canister"); s.lever("pilot"); join("pilot", "coolant"); s.valves = [4.0, 2.0, 0.0]; s.lever("coolant"); s.on.drive = true; s.spin = 1.0; s.open = 1.0; s.frost = s.aims(); join("post5", "lance"); join("post5", "intake"); s.lever("lance"); s.lever("intake")
+	await idle(1.0); g.hud.memories.clear(); s.events.clear(); await put(Vector3(0.0, 0.05, 104.0))
+
+
+func _found() -> void:
+	join("post4", "commons"); await idle(1.5); check(g.sim.working("commons"), "the garden is lit"); check(await walk([Vector3(0, 0, 110.0), Vector3(-1.8, 0, 121.0), Vector3(-1.6, 0, 130.6)]), "in to the garden"); await face(g.view.shoot.global_position); check(await until(func() -> bool: return g.sim.flags.has("shoot"), 2.0), "somebody waters it"); await idle(6.5); check(g.sim.aim()[0] == "See how they lived", g.sim.aim()[0])
+	check(await walk([Vector3(4.6, 0, 130.0), Vector3(11.0, 0, 130.6)]), "over to the counter"); await face(Vector3(12.9, 0.95, 130.5)); check(await until(func() -> bool: return g.sim.flags.has("row"), 2.0), "what is on the counter is noticed"); _still("row"); await idle(1.0); _still("memory"); check(not g.hud.memories.is_empty() or g.hud._said > 0.0, "and something comes back")
+	var lie: Array = MillMap.KEPT.map(func(k: Array) -> bool: return g.things.values().any(func(t: MillItem) -> bool: return t.kind == k[0] and t.position.distance_to(Vector3(12.95, 0.95, 130.5)) < 0.6)); check(lie == [true, true, true], "fuse, relay and grip lie there still: %s" % [lie])
+	var fuse := near_item("PartFuse"); check(await take(fuse), "and can be picked up"); await click()
+	check(await walk([Vector3(6.4, 0, 137.0), Vector3(1.4, 0, 146.0), Vector3(0.5, 0, 154.6)]), "on to the last door"); await face(Vector3(0.2, 1.4, 157.7)); check(await until(func() -> bool: return g.sim.flags.has("door"), 2.0), "the last door"); _still("door"); check(g.sim.aim()[0] == "Stop the works", g.sim.aim()[0]); await idle(1.0)
+
+
+## The works off, the lamps off, and then wait.
+func _dark() -> void:
+	for f: String in ["commons", "shoot", "row", "door"]: g.sim.flags[f] = true
+	for id: String in ["lance", "intake"]: if g.sim.on[id]: g.sim.lever(id)
+	if g.sim.on.commons: g.sim.lever("commons")
+	await put(Vector3(-0.4, 0.05, 124.6)); if g.lamp.visible: await tap(KEY_L)
+	check(not g.lamp.visible, "lamp out"); await face(Vector3(0.8, 1.6, 150.0)); g.hud.memories.clear()
+
+
+func _vigil() -> void:
+	await _dark(); var v := g.vigil; check(g.sim.aim()[0] == "Keep still", g.sim.aim()[0]); check(await until(func() -> bool: return v.act == "comes", 14.0), "somebody comes"); await idle(4.0); _still("comes")
+	for a: Array in [["waters", 30.0], ["looks", 16.0], ["round", 7.0], ["sets", 34.0], ["knocks", 8.0], ["waits", 5.0], ["hears", 9.0]]:
+		var ok: bool = await until(func() -> bool: return v.act == a[0], a[1]); if a[0] == "looks": check(v.model.global_position.distance_to(g.body.position) < 3.6, "it comes over, to %.1f m" % v.model.global_position.distance_to(g.body.position))
+		check(ok, "it %s, at %s" % [a[0], v.model.position.snapped(Vector3.ONE * 0.1)]); if not ok: return
+		if a[0] == "round": check(g.sim.aim()[0] == "See where it goes", g.sim.aim()[0]); await _follow(v)
+		await face(v.model.global_position + Vector3(0, 0.3, 0)); await idle(1.0 if a[0] == "sets" else 1.4); _still(a[0])
+	check(await until(func() -> bool: return g.sim.flags.has("ended"), 8.0), "the door answers"); check(await until(func() -> bool: return g.hud.title.begins_with("HARROW"), 4.0), "and that is the end"); await idle(1.0); _still("end"); check(await until(func() -> bool: return g.hud.title == "" and g.hud.dark == 0.0, 12.0), "and then it is yours again"); check(v.act == "" and not v.model.visible, "it has gone"); check(v.cup.visible and v.cup.position == MillVigil.CUP, "and left the cup"); await face(v.cup.global_position); _still("cup"); await idle(2.0); check(v.act == "", "and does not come twice")
+
+
+## After it, at a distance, as anyone would.
+func _follow(v: MillVigil) -> void: check(await walk([Vector3(-7.6, 0, 126.0), Vector3(-8.4, 0, 136.0), Vector3(-5.0, 0, 145.0), Vector3(-3.4, 0, 151.6)]), "it can be followed"); check(v.act in ["round", "sets"], "and does not mind: %s, %s" % [v.act, v.why])
+
+
+func _shy() -> void:
+	await _dark(); var v := g.vigil; key(KEY_A, true); await idle(2.0); key(KEY_A, false); check(v.act == "" and v._still < 2.5, "it does not come while somebody moves"); check(await until(func() -> bool: return v.act == "waters", 50.0), "it comes when nobody does"); await idle(1.0); await tap(KEY_L); await idle(0.3); check(v.act == "leaves", "a lamp, and it is off"); await face(v.model.global_position); _still("off"); check(await until(func() -> bool: return v.act == "", 14.0), "and gone"); check(not g.sim.flags.has("ended"), "that was not the end")
+	await tap(KEY_L); v.wait = 0.0; check(await until(func() -> bool: return v.act == "comes", 14.0), "it comes again"); await idle(3.0); g.sim.lever("lance"); await idle(0.3); check(v.act == "leaves", "and is off again when the ship begins to eat: %s" % v.act)

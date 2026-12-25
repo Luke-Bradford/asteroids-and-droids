@@ -195,7 +195,9 @@ func _lead(cable: int, slot: int) -> void:
 		if e.port == slot: return
 		await port("ring", e.port); await click()
 	else: var p: Vector3 = (g.ropes[cable] as MillRope).plugs[1].position; await steer(p, 1.1); await face((g.ropes[cable] as MillRope).plugs[1].position); await click()
-	if g.holding != [cable, 1]: check(false, "lead %d in hand" % cable); return
+	# Something may have rolled in the way: anybody would step round it and try once more.
+	if g.holding != [cable, 1] and e.machine != "ring": var p: Vector3 = (g.ropes[cable] as MillRope).plugs[1].position; await steer(p + Vector3(1.3, 0, 0.6), 0.4); await face((g.ropes[cable] as MillRope).plugs[1].position); await click()
+	if g.holding != [cable, 1]: check(false, "lead %d in hand: at %s, sees %s, plug at %s" % [cable, g.body.position, g.look, (g.ropes[cable] as MillRope).plugs[1].position]); return
 	if slot < 0: await steer(MillMap.RING_AT * Vector3(1, 0, 1) + Vector3(0.8, 0, 2.4), 0.4); await click(); return
 	await port("ring", slot); await click(); check(g.sim.cables[cable].ends[1].machine == "ring" and g.sim.cables[cable].ends[1].port == slot, "lead %d in %d" % [cable, slot])
 

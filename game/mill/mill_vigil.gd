@@ -1,0 +1,210 @@
+class_name MillVigil
+extends Node3D
+## What happens in the garden. The things the crew left to be found there, and the last scene: once the works are stopped, the
+## lights out, and nobody moves, whoever waters the garden comes down and does the rounds it was taught. It carries the one cup that
+## is not on its hook, waters the shoot from it, stands it at the welded door, knocks three times, and waits. Frightened off, it comes another time. Places are in the commons' own space.
+
+## The end wall as it is seen, and the ground: what its feet find.
+const WALL := 49.93
+const R := StalkerModel.RIDE
+const SHOOT := Vector3(-1.5, 0.6, 25.3)
+## Where on the door it knocks: where the paint is worn away.
+const PATCH := Vector3(0.62, 0.72, 49.6)
+## The leaves of the door stand out from the wall this far down the room, and the cup is left at the foot of them.
+const LEAF := 49.7
+const CUP := Vector3(0.24, 0.004, 48.95)
+## The garden's middle, and how high its white seat, its lip and its soil stand, by how far out: what it walks on there.
+const BED := Vector3(0, 0, 27)
+const SEAT := 0.49
+const COMES: Array = [Vector3(11.8, 7.9, WALL - R), Vector3(9.4, 7.3, WALL - R), Vector3(8.3, 4.2, WALL - R), Vector3(8.0, 1.5, WALL - R), Vector3(7.7, R, WALL - 1.5), Vector3(4.2, R, 43.0), Vector3(-1.2, R, 37.4), Vector3(-3.6, R, 32.2), Vector3(-3.2, SEAT + R, 29.3), Vector3(-3.45, SEAT + R, 27.0), Vector3(-2.85, SEAT + R, 25.0), Vector3(-1.85, 1.10, 24.7)]
+const REARS: Array = [Vector3(0.40, R, 48.3), Vector3(0.56, 0.46, 49.0), Vector3(0.62, 1.02, LEAF - R - 0.04)]
+const LEAVES: Array = [Vector3(5.0, R, 45.6), Vector3(7.7, R, WALL - 1.5), Vector3(8.0, 1.5, WALL - R), Vector3(8.6, 4.4, WALL - R), Vector3(9.6, 7.4, WALL - R), Vector3(12.0, 8.0, WALL - R)]
+## How long nobody must have moved, seconds, and how long it stays away once frightened.
+const STILL := 9.0
+const SHY := 35.0
+## How near is too near, how near it comes of itself to have a look, and how fast somebody may move while it is looking.
+const NEAR := 2.3
+const LOOKS := 3.1
+const HOLD := 0.5
+## The widest it goes round the garden, and the part of the floor it keeps to: clear of whatever stands along the walls.
+const ROUNDS := 5.3
+const FLOOR := Rect2(-9.5, 9.0, 19.0, 37.0)
+const WALKS := 1.6
+const RUNS := 5.0
+
+var game: MillGame
+var sim: MillSim
+var model := StalkerModel.new()
+## What it is about: "", comes, waters, nears, looks, round, sets, rears, knocks, waits, hears, leaves.
+var act := ""
+var wait := 0.0
+## What last sent it off.
+var why := ""
+var _still := 0.0
+var _since := 0.0
+var _path := Curve3D.new()
+var _gone := 0.0
+var _pads := 0.0
+var _beat := 0
+var _at := Transform3D.IDENTITY
+var _drops := GPUParticles3D.new()
+var cup: Node3D
+## How far it is leaning into a knock.
+var _lean := 0.0
+
+
+func setup(g: MillGame) -> void:
+	game = g; sim = g.sim; position = Vector3(0, 0, MillView.CREW); add_child(model); model.build(); model.visible = false
+	var p := ParticleProcessMaterial.new(); p.direction = Vector3(0, -1, 0); p.spread = 10; p.initial_velocity_min = 0.2; p.initial_velocity_max = 0.5; p.gravity = Vector3(0, -9.8, 0); _drops.process_material = p; _drops.amount = 14; _drops.lifetime = 0.3; _drops.emitting = false; _drops.position = SHOOT + Vector3(0, 0.55, 0); _drops.visibility_aabb = AABB(Vector3.ONE * -2, Vector3.ONE * 4)
+	var ball := SphereMesh.new(); ball.radius = 0.006; ball.height = 0.018; ball.radial_segments = 6; ball.rings = 3; var wet := StandardMaterial3D.new(); wet.albedo_color = Color(0.55, 0.62, 0.66); wet.roughness = 0.05; wet.metallic_specular = 0.9; ball.material = wet; _drops.draw_pass_1 = ball; add_child(_drops)
+	cup = game.view.crew.put("Cup", Vector3.ZERO); cup.reparent(self, false); cup.visible = false; if sim.flags.has("ended"): _stand()
+
+
+func step(dt: float) -> void:
+	if game.body.position.z < MillView.CREW and act == "": return
+	_notice(); wait -= dt
+	if act == "":
+		_still = _still + dt if sim.story.may_come(sim) and _hidden() and wait <= 0.0 else 0.0
+		if _still > STILL: _begin()
+		return
+	_since += dt
+	if act not in ["hears", "leaves"] and _startled(): _off(); return
+	match act:
+		"comes": if _walk(WALKS, dt): _do("waters")
+		"waters":
+			model.look_at_point(to_global(SHOOT)); _drops.emitting = _since > 1.2 and _since < 5.2; if _drops.emitting and _tick(0.9): _sound("drip", SHOOT, 0.5, randf_range(0.9, 1.2), 8.0)
+			if _since > 6.0: _go(_to_see()); _do("nears"); model.look_at_point(game.camera.position)
+		"nears": if _walk(WALKS, dt): _do("looks")
+		"looks": 
+			model.look_at_point(game.camera.position)
+			if _since > 4.5: _go(_to_door()); _do("round"); sim.story.seen = true; model.look_at_point(null)
+		"round": if _walk(WALKS, dt): _do("sets"); model.look_at_point(to_global(CUP))
+		"sets":
+			if _beat == 0 and _since > 0.7: _beat = 1; _stand(); _sound("cup", CUP, 0.7, 1.0, 14.0)
+			if _since > 1.6: _go(REARS); _do("rears")
+		"rears": if _walk(WALKS * 0.6, dt): _do("knocks")
+		"knocks": 
+			model.look_at_point(to_global(PATCH)); _lean = move_toward(_lean, 0.0, dt * 4.0); if _tick(0.62): _knock(PATCH, 0.8, 1.0); _lean = 1.0
+			if _beat == 3: _do("waits")
+		"waits": if _since > 6.5: _do("hears")
+		# From the other side. It has done this every day for sixty years, and nothing ever answered.
+		"hears":
+			if _beat < 3 and _tick(0.95): _knock(PATCH + Vector3(0, 0.6, 1.2), 1.0, 0.62); game.air.tremor = maxf(game.air.tremor, 0.10)
+			if _beat == 3 and _since > 4.6: _go([model.position] + LEAVES); _do("leaves"); _sound("tread2", PATCH, 0.7, 1.4, 16.0); sim.story.end(sim)
+		"leaves": if _walk(RUNS, dt): act = ""; model.visible = false; model.still(false); cup.visible = sim.flags.has("ended")
+
+
+## The cup, put down where it is always put down.
+func _stand() -> void: model.hold(null); cup.transform = Transform3D(Basis(Vector3.UP, 2.4), CUP); cup.visible = true
+
+
+func _do(what: String) -> void: act = what; _since = 0.0; _beat = 0; _drops.emitting = false; model.still(what in ["waits", "hears"])
+
+
+## True once each so many seconds of what it is doing.
+func _tick(every: float) -> bool:
+	if _since <= _beat * every + (1.0 if act == "knocks" else 0.0): return false
+	_beat += 1; return true
+
+
+# --- what is there to be found ---------------------------------------------------------------------------------
+
+func _notice() -> void:
+	if not sim.flags.has("row") and _sees(Commons.COUNTER + Vector3(-0.1, 0.95, 0), 3.2): sim.flags.row = true
+	if not sim.flags.has("door") and _sees(Commons.LAST, 4.6): sim.flags.door = true
+
+
+func _sees(p: Vector3, near: float) -> bool: var to := to_global(p) - game.camera.position; return to.length() < near and to.normalized().dot(-game.camera.basis.z) > 0.88
+
+
+# --- coming and going --------------------------------------------------------------------------------------------
+
+## Nobody showing a light, and nobody moving.
+func _hidden() -> bool: return not game.lamp.visible and game.body.velocity.length() < 0.15 and game.body.position.z > MillView.CREW
+
+
+func _startled() -> bool:
+	return not sim.story.may_come(sim) or game.lamp.visible or game.body.velocity.length() > (HOLD if act in ["nears", "looks"] else 4.0) or game.body.position.distance_to(model.global_position) < NEAR
+
+
+func _begin() -> void: _go(COMES); _do("comes"); _still = 0.0; model.look_at_point(null); _at = _pose(0.0); _lean = 0.0; cup.visible = true; model.hold(cup); model.move(global_transform * _at, 0.016, _ground); model.visible = true
+
+
+## Down off the garden and across to whoever is there, round the garden and not over it, stopping short.
+func _to_see() -> Array:
+	var you := to_local(game.body.global_position); var way: Array = [model.position, Vector3(-2.3, SEAT + R, 24.0), Vector3(-3.4, R, 22.7)]; way.append_array(_about(way.back(), you)); var last: Vector3 = way.back(); var to := Vector3(you.x, R, you.z); var short := last.distance_to(to) - LOOKS
+	if short > 0.5: var stop := last.move_toward(to, short); way.append(Vector3(clampf(stop.x, FLOOR.position.x, FLOOR.end.x), R, clampf(stop.z, FLOOR.position.y, FLOOR.end.y)))
+	return way
+
+
+func _to_door() -> Array: var way: Array = [model.position]; way.append_array(_about(model.position, Vector3(0, R, 41.0))); way.append_array([Vector3(0.0, R, 43.0), REARS[0]]); return way
+
+
+## The corners to turn on the way from one place on the floor to another, so as to keep outside the garden: by the shorter way round it.
+static func _about(from: Vector3, to: Vector3) -> Array:
+	var a := Vector2(from.x - BED.x, from.z - BED.z); var b := Vector2(to.x - BED.x, to.z - BED.z); var out: Array = []
+	if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, a, b).length() > ROUNDS - 0.6: return out
+	var turn := a.angle_to(b); var n := maxi(1, ceili(absf(turn) / 0.6))
+	for k in range(1, n + 1):
+		var q := a.normalized().rotated(turn * k / n) * ROUNDS; out.append(Vector3(q.x + BED.x, R, q.y + BED.z)); if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, q, b).length() > ROUNDS - 0.6: break
+	return out
+
+
+## Off, by the way it came, round whichever side of the garden is nearer.
+func _off() -> void:
+	if act in ["", "leaves"]: return
+	why = "stopped" if not sim.story.may_come(sim) else ("lamp" if game.lamp.visible else ("moved" if game.body.position.distance_to(model.global_position) >= NEAR else "near"))
+	sim.story.seen = false; _lean = 0.0; model.look_at_point(null)
+	var from := model.position; var way: Array = [from]; if from.y > R + 0.3: way.append_array(LEAVES.slice(2) if from.y < 4.0 else LEAVES.slice(4))
+	else:
+		if from.z < 32.0: way.append(Vector3(-5.6 if from.x < 0.0 else 5.6, R, 27.0)); way.append(Vector3(-2.0 if from.x < 0.0 else 4.0, R, 37.5))
+		way.append_array(LEAVES)
+	_go(way); _do("leaves"); wait = SHY; _sound("tread1", from, 0.7, 1.5, 16.0)
+
+
+# --- walking ------------------------------------------------------------------------------------------------------
+
+func _go(points: Array) -> void:
+	_path = Curve3D.new(); _path.bake_interval = 0.1; _gone = 0.0
+	for k in points.size():
+		var before: Vector3 = points[maxi(0, k - 1)]; var after: Vector3 = points[mini(points.size() - 1, k + 1)]; var here: Vector3 = points[k]; var lean := (after - before).normalized() * minf(here.distance_to(before) if k > 0 else 1.0, here.distance_to(after) if k < points.size() - 1 else 1.0) * 0.33
+		_path.add_point(here, -lean, lean)
+
+
+## Up is out from the wall while it is on the wall, and comes round to plain up where the two meet.
+static func up_at(p: Vector3) -> Vector3: return Vector3(0, 0, -1).slerp(Vector3.UP, smoothstep(0.0, 1.1, WALL - R - p.z)) if p.z > WALL - R - 1.1 else Vector3.UP
+
+
+func _pose(d: float) -> Transform3D:
+	var p := _path.sample_baked(d); var on := _path.sample_baked(minf(d + 0.3, _path.get_baked_length())) - _path.sample_baked(maxf(0.0, d - 0.3)); var up := up_at(p); if absf(on.normalized().dot(up)) > 0.98: on = Vector3.DOWN if up.y < 0.5 else Vector3.BACK
+	return Transform3D(Basis.looking_at(on, up), p)
+
+
+## On along the path. True at the end of it.
+func _walk(pace: float, dt: float) -> bool:
+	var long := _path.get_baked_length(); var slow := clampf(minf(_gone + 0.25, long - _gone + 0.12) / 0.8, 0.15, 1.0); _gone = minf(long, _gone + pace * slow * dt); _pads += pace * slow * dt; _at = _pose(_gone)
+	if _pads > 0.62: _pads = 0.0; _sound("tread%d" % randi_range(1, 4), _at.origin, 0.16 if pace < 3.0 else 0.4, 1.7, 9.0)
+	return _gone >= long - 0.01
+
+
+## How high the ground is under a place: the floor, or the garden.
+static func high_at(p: Vector3) -> float: var out := Vector2(p.x - BED.x, p.z - BED.z).length(); return 0.0 if out > 3.69 else (SEAT if out > 2.98 else (0.62 if out > 2.72 else lerpf(0.60, 0.42, out / 2.72)))
+
+
+## A line from its feet to the garden, the floor, the end wall or the door in it, whichever it meets first.
+func _ground(from: Vector3, way: Vector3) -> Variant:
+	var p := to_local(from); var best := 2.0; var wall := LEAF if absf(p.x) < 1.2 and p.y < 2.6 else WALL
+	if Vector2(p.x - BED.x, p.z - BED.z).length() < 5.5:
+		for k in range(0, 25): var q := p + way * (k / 24.0); if q.y <= high_at(q): return to_global(Vector3(q.x, high_at(q), q.z))
+		return null
+	if way.y < -0.0001: best = minf(best, p.y / -way.y)
+	if way.z > 0.0001: best = minf(best, (wall - p.z) / way.z)
+	return from + way * best if best >= 0.0 and best <= 1.0 else null
+
+
+## Drawn between the steps of the physics.
+func show_as(dt: float) -> void: if act != "": model.move(global_transform * _at.translated_local(Vector3(0, -0.09 * _lean, -0.03 * _lean)), dt, _ground)
+
+
+func _knock(at: Vector3, loud: float, pitch: float) -> void: _sound("knock", at, loud, pitch, 26.0)
+func _sound(name: String, at: Vector3, loud: float, pitch: float, far: float) -> void: game.air.at(name, to_global(at), loud, pitch, far)

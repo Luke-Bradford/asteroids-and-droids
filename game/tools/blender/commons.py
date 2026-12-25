@@ -299,7 +299,6 @@ def seat():
     p.lathe("bronze", at(), [(0.0, 0.0), (0.35, 0.0), (0.35, 0.014), (0.30, 0.02)], 36)
     for k in range(6):
         bolt_head(p, at(0, 0.012, 0, k * 60) @ at(0.33, 0, 0), 0.009, "bronze")
-    p.lathe("cloth", at(0.2, 0.75, 0.1), [(0, 0.005), (0.030, 0.0), (0.036, 0.012), (0.041, 0.09), (0.037, 0.09), (0.030, 0.015), (0, 0.015)], 22)
     p.done()
 
 
@@ -382,6 +381,111 @@ def doorway(name="Portal", leaves=True):
     return p.done()
 
 
+def kept():
+    """What the crew left behind on purpose. Forty-one hooks and forty cups, all furred with dust; a cloth folded on the counter with the
+    ring of a wet cup beside it. Drawn where the counter stands, bay 4: Cups in the room's own space, Kept on the counter's."""
+    keep = random.Random(41)
+    p = Piece("Cups")
+
+    def rail(h):
+        for row in range(3):
+            x = -0.20 + row * 0.20
+            p.box("bronze", at(x + 0.050, 0, 0.196), (0.030, 2.52, 0.014), 0.004)
+            for k in range(14 - (row == 2)):
+                y = (k - 6.5) * 0.178
+                p.pipe("bronze", [(x + 0.052, y, 0.20), (x + 0.050, y, 0.226), (x + 0.066, y, 0.240)], 0.0035, 0.006, 8)
+                if (row, k) == (1, 4):
+                    continue  # the one that was still in use
+                swing = keep.uniform(-13, 13)
+                w = at(x - 0.036, y, 0.252, 0, 0, -90) @ at(0, 0, 0, keep.uniform(-24, 24), 0, swing)
+                p.lathe("bone", w, [(0, -0.044), (0.026, -0.044), (0.034, -0.030), (0.037, 0.040), (0.033, 0.040), (0.029, -0.026), (0, -0.030)], 18)
+                p.pipe("bone", [w @ Vector((-0.033, 0.024, 0)), w @ Vector((-0.062, 0.018, 0)), w @ Vector((-0.062, -0.016, 0)), w @ Vector((-0.033, -0.022, 0))], 0.0055, 0.016, 8)
+    laid(p, 0.94, 1.60, rail, 0.3)
+    p.done()
+    p = Piece("Kept")
+    top = 0.902
+    shell(p, "cloth", at(0.02, top + 0.005, 0.08, 3, 0, 0) @ at(0, 0, 0, 0, UP), (0.80, 0.40, 0.010), 0.03, 0.004)
+    shell(p, "cloth", at(0.21, top + 0.014, 0.08, 3, 0, 0) @ at(0, 0, 0, 0, UP), (0.40, 0.39, 0.009), 0.03, 0.004)
+    p.lathe("bone", at(-0.47, top + 0.0006, 0.12), [(0.024, 0.0), (0.027, 0.0008), (0.031, 0.0008), (0.034, 0.0)], 32)
+    p.done()
+    # The last cup is not here: whoever waters the garden has it.
+    p = Piece("Cup")
+    p.lathe("ceramic", at(), [(0, 0.0), (0.030, 0.0), (0.040, 0.016), (0.044, 0.100), (0.039, 0.100), (0.034, 0.021), (0, 0.016)], 28)
+    p.pipe("ceramic", [(-0.039, 0.081, 0), (-0.074, 0.074, 0), (-0.074, 0.033, 0), (-0.039, 0.026, 0)], 0.0065, 0.019, 10)
+    return p.done()
+
+
+def weld():
+    """The last door, seen from the side it was not welded on: paint boiled off along every joint, the bead come through in lumps, what ran
+    down and froze. Low on one leaf a patch no bigger than a hand is worn to bright metal. Laid over a Portal, in its space."""
+    burn = random.Random(19)
+    p = Piece("Weld")
+    edge = [(1.325, 0.02), (1.325, 2.34), (1.13, 2.81), (0.645, 3.018), (0.0, 3.018), (-0.645, 3.018), (-1.13, 2.81), (-1.325, 2.34), (-1.325, 0.02)]
+
+    def fine(line, step=0.035):
+        out = []
+        for a, b in zip(line, line[1:]):
+            a, b = Vector((*a, 0)), Vector((*b, 0))
+            n = max(1, int((b - a).length / step))
+            out += [a.lerp(b, k / n) for k in range(n)]
+        return out + [Vector((*line[-1], 0))]
+
+    def scorch(line, z, wide, mat, thick):
+        """A ragged ribbon along a line, in short lengths so that its shade can vary."""
+        q = fine(line)
+        left, right, w = [], [], wide
+        for k, c in enumerate(q):
+            way = (q[min(k + 1, len(q) - 1)] - q[max(k - 1, 0)]).normalized()
+            out = Vector((-way.y, way.x, 0))
+            w = max(wide * 0.5, min(wide * 1.7, w + burn.uniform(-0.4, 0.4) * wide))
+            left.append(c + out * w)
+            right.append(c - out * w * burn.uniform(0.75, 1.2))
+        for k in range(0, len(q) - 1, 6):
+            e = min(k + 7, len(q))
+            p.slab(mat, at(0, 0, z), [(v.x, v.y) for v in right[k:e]] + [(v.x, v.y) for v in reversed(left[k:e])], thick, 0)
+
+    def bead(line, z, r):
+        """Metal that came through hot: a lumpy cord, broken here and there, with runs hanging from it."""
+        q = fine(line, 0.03)
+        k = 0
+        while k < len(q) - 3:
+            n = burn.randint(7, 26)
+            part = q[k:k + n]
+            if len(part) > 2:
+                rows = []
+                for c in part:
+                    t = r * burn.uniform(0.7, 1.35)
+                    rows.append((c + Vector((burn.uniform(-0.003, 0.003), 0, z)), t))
+                for (a, ra), (b, _) in zip(rows, rows[1:]):
+                    p.tube("steel", a, b, ra, 8)
+                for c, t in rows:
+                    if burn.random() < 0.10:
+                        long = burn.uniform(0.03, 0.13)
+                        p.pipe("steel", [c, c + Vector((0, -long * 0.6, 0.004)), c + Vector((burn.uniform(-0.004, 0.004), -long, 0.003))], t * 0.55, 0.02, 7)
+                        p.lathe("steel", at(c.x, c.y - long, c.z + 0.003), [(0, -t * 0.9), (t * 0.75, -t * 0.4), (t * 0.75, t * 0.3), (0, t * 0.9)], 10)
+            k += n + burn.choice((0, 0, 1, 3))
+    seam = [(0.0, 0.03), (0.0, 3.0)]
+    for line, wide in ((seam, 0.050), (edge, 0.045)):
+        scorch(line, 0.0345, wide * 1.7, "oxide", 0.002)
+        scorch(line, 0.0360, wide, "shadow", 0.002)
+    bead(seam, 0.041, 0.012)
+    bead(edge, 0.041, 0.011)
+    for _ in range(34):  # beads of it on the sill
+        r = burn.uniform(0.003, 0.009)
+        p.lathe("steel", at(burn.gauss(0, 0.45), 0, 0.16 + abs(burn.gauss(0, 0.13))), [(0, 0), (r, r * 0.3), (r * 0.8, r * 1.2), (0, r * 1.5)], 9)
+
+    def patch(r, seed):
+        q = random.Random(seed)
+        n = 22
+        return [(r * (1 + 0.16 * math.sin(k * 0.9 + seed) + q.uniform(-0.05, 0.05)) * math.cos(math.tau * k / n), r * 0.82 * (1 + q.uniform(-0.05, 0.05)) * math.sin(math.tau * k / n)) for k in range(n)]
+    for r, z, mat, seed in ((0.120, 0.0612, "shadow", 3), (0.098, 0.0622, "frame", 5), (0.078, 0.0632, "steel", 7)):
+        p.slab(mat, at(-0.62, 0.72, z), patch(r, seed), 0.002, 0)
+    # Over the frame, the one lamp in here that never went out: it is fed from the far side.
+    shell(p, "bronze", at(0, 3.70, -0.10, 0, 0, 0), (0.62, 0.17, 0.20), 0.05, 0.03)
+    shell(p, "lamp", at(0, 3.655, 0.004, 0, 0, 0), (0.50, 0.055, 0.03), 0.025, 0.01)
+    return p.done()
+
+
 def wreck():
     """A ceiling pad that let go, and the works hanging out of the place it came from."""
     p = Piece("FallenPanel")
@@ -451,5 +555,5 @@ def end(name="End", way_in=False):
 if __name__ == "__main__":
     start(soft=0.045, grid=0.5, near=0.9)
     rib(), skin("ShellSolid", False), skin("ShellWindow", True), sill(), furniture(), floor(), balcony(), halo(), tree(), litter(), creeper()
-    seat(), doorway(), doorway("PortalFrame", False), wreck(), end(), end("EndOpen", True)
+    seat(), doorway(), doorway("PortalFrame", False), kept(), weld(), wreck(), end(), end("EndOpen", True)
     export(sys.argv[sys.argv.index("--") + 1])

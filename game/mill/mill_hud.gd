@@ -24,6 +24,9 @@ var store_shown := 0.0
 var progress := -1.0
 var title := ""
 var quiet := false
+## What the ship has remembered and not yet said. One at a time, low in the middle, and never over a title.
+var memories: Array[String] = []
+var _said := 0.0
 ## The eyes shut, 0 to 1.
 var dark := 0.0
 ## The printer's list while it is open: [{name, why, cost: [[material, need, have]], can}]
@@ -46,9 +49,17 @@ func tell(text: String, kind := "") -> void:
 	if lines.size() > 4: lines.pop_front()
 
 
+func remember(text: String) -> void: memories.append(text)
+## How long one stays, by how much there is to read.
+static func _reads(text: String) -> float: return 2.6 + text.length() * 0.062
+
+
 func _process(dt: float) -> void:
+	if not memories.is_empty() and title == "" and not quiet and list.is_empty():
+		_said += dt
+		if _said > _reads(memories[0]) + 0.8: memories.pop_front(); _said = 0.0
 	for l in lines: l.age += dt
-	lines = lines.filter(func(l: Dictionary) -> bool: return l.age < 7.0); store_shown = maxf(0.0, store_shown - dt); _aim_age += dt;
+	lines = lines.filter(func(l: Dictionary) -> bool: return l.age < 7.0); store_shown = maxf(0.0, store_shown - dt); if title == "": _aim_age += dt
 	if aim[0] != _aim_was: _aim_was = aim[0]; _aim_age = 0.0
 	if recall: _aim_age = minf(_aim_age, AIM_STAYS - 1.0)
 	canvas.queue_redraw()
@@ -97,7 +108,7 @@ func _paint() -> void:
 	if dark > 0.0: canvas.draw_rect(Rect2(Vector2.ZERO, s), Color(0.002, 0.004, 0.005, minf(1.0, dark * 1.4)))
 	# The aim: up when it is new or asked for, then out of the way.
 	var fresh := 1.0 - smoothstep(AIM_STAYS, AIM_STAYS + 2.0, _aim_age)
-	if fresh > 0.0: _goal(u, fresh)
+	if fresh > 0.0 and title == "": _goal(u, fresh)
 	for n in lines.size():
 		var l := lines[lines.size() - 1 - n]; var col: Color = {"good": GOOD, "warn": WARM}.get(l.kind, PALE); var seen := clampf(7.0 - l.age, 0.0, 1.0); _shade(Rect2(-30 * u, s.y - (96 + n * 25) * u, _wide(l.text, int(16 * u)) + 150 * u, 32 * u), 0.62 * seen); _say(Vector2(30 * u, s.y - (74 + n * 25) * u), l.text, int(16 * u), Color(col, seen))
 	_trays(s, u)
@@ -107,9 +118,19 @@ func _paint() -> void:
 	canvas.draw_circle(s / 2, (3.2 if hot else 2.0) * u, Color(COOL if hot else PALE, 0.9 if hot else 0.55))
 	if progress >= 0.0: canvas.draw_arc(s / 2, 17 * u, -PI / 2, -PI / 2 + TAU * clampf(progress, 0, 1), 40, WARM, 3.5 * u, true); canvas.draw_arc(s / 2, 17 * u, 0, TAU, 40, Color(PALE, 0.18), 1.5 * u, true)
 	for n in keys.size(): _key(Vector2(s.x - 30 * u, s.y * 0.5 + (n - (keys.size() - 1) * 0.5) * 36 * u), keys[n][0], keys[n][1], u)
+	if not memories.is_empty() and title == "": _memory(s, u)
 	if title != "":
 		var h := int(38 * u); var at := s.y * 0.72
 		for line in title.split("\n"): _say(Vector2(s.x / 2 - _wide(line, h, true) / 2, at), line, h, PALE, true); at += 46 * u; h = int(18 * u)
+
+
+## The ship remembering. It comes a letter at a time, as such a thing would, and goes all at once.
+func _memory(s: Vector2, u: float) -> void:
+	var text := memories[0]; var h := int(20 * u); var seen := clampf((_reads(text) - _said) / 0.7, 0.0, 1.0); var shown := text.substr(0, int(_said * 38.0)); var y := s.y * 0.80; if seen <= 0.0: return
+	var rows := _wrap(text, h, s.x * 0.62); var left := shown.length()
+	for row in rows:
+		var x := (s.x - _wide(row, h, true)) / 2; for twice in 2: _shade(Rect2(x - 130 * u, y - 38 * u, _wide(row, h, true) + 260 * u, 62 * u), 0.72 * seen)
+		_say(Vector2(x, y), row.substr(0, maxi(0, left)), h, Color(PALE, seen), true); left -= row.length() + 1; y += 28 * u
 
 
 ## The lance's own marks: a cross that leaves the middle clear, how far off it is, and what is there.

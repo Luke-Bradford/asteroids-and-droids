@@ -8,6 +8,9 @@ const BAYS := 10
 const LIT: Array[int] = [1, 4, 5, 8, 9]
 ## The bays with glass on the left-hand side.
 const WINDOWS: Array[int] = [2, 3, 4, 5, 6, 7]
+## Where the galley counter stands, and the last door, which the crew welded from the far side.
+const COUNTER := Vector3(12.98, 0, 22.5)
+const LAST := Vector3(0, 1.5, BAYS * BAY - 0.3)
 
 
 func build(with_power := true) -> void:
@@ -23,6 +26,10 @@ func build(with_power := true) -> void:
 	put("EndOpen", Vector3(0, 0, 0.1)); put("End", Vector3(0, 0, BAYS * BAY - 0.1), 180)
 	put("Halo", Vector3(0, 10.4, 27)); put("Garden", Vector3(0, 0, 27)); put("Litter", Vector3(0, 0, 27)); put("Creeper", Vector3(0, 0, 27))
 	put("PortalFrame", Vector3(0, 0, 0.25)); put("Portal", Vector3(0, 0, BAYS * BAY - 0.25), 180)
+	# What they left on purpose, over the counter and on it, and what they did to the last door.
+	put("Cups", Vector3(0, 0, COUNTER.z)); put("Kept", COUNTER, -90)
+	# The lamp over that door burns whether this room has power or not: it is not this room that feeds it.
+	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 1.3, 7.5); group = "commons"
 	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.80, 11.6), 20)
 	if powered:
 		for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)
@@ -34,7 +41,7 @@ func build(with_power := true) -> void:
 
 ## Along the walls and out of the way: a galley under the gallery, planters, benches. All of it is fixed down, so it is solid to its own shape.
 func _furniture() -> void:
-	for d: Array in [["Counter", 12.98, 4, -90], ["Bench", 12.3, 3, 90], ["Planter", 12.5, 2, 90], ["Bench", 12.3, 6, 90], ["Planter", 12.5, 7, 90], ["Planter", -12.5, 1, 90], ["Bench", -12.3, 8, 90], ["Planter", -12.5, 9, 90]]:
+	for d: Array in [["Counter", COUNTER.x, 4, -90], ["Bench", 12.3, 3, 90], ["Planter", 12.5, 2, 90], ["Bench", 12.3, 6, 90], ["Planter", 12.5, 7, 90], ["Planter", -12.5, 1, 90], ["Bench", -12.3, 8, 90], ["Planter", -12.5, 9, 90]]:
 		MillSolid.like(put(d[0], Vector3(d[1], 0, (d[2] + 0.5) * BAY), d[3]))
 
 
