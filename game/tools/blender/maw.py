@@ -139,7 +139,12 @@ def maw():
     p.box("iron", at(0, 0.17, 0.35), (2.95, 0.30, 0.70), 0.02)
     p.box("steel", at(0, 0.335, -0.02), (2.70, 0.05, 0.10), 0.016)
     z = -5.05
-    p.lathe("heart", w, [(0, z - 0.34), (0.45, z - 0.37), (0.86, z - 0.44), (0.86, z - 0.52), (0, z - 0.52)], 32)
+    p.lathe("shadow", w, [(0, z - 0.46), (0.86, z - 0.46), (0.86, z - 0.54), (0, z - 0.54)], 32)
+    for t in range(9):  # nine throats round an iron boss, and the fire behind them
+        q = at(cx, cy, z - 0.42, 0, 0, t * 40)
+        p.slab("heart", q, soften([(0.30, -0.055), (0.80, -0.19), (0.80, 0.19), (0.30, 0.055)], 0.04), 0.05, 0)
+        p.slab("iron", q @ at(0, 0, 0.04, 0, 0, 20), [(0.20, -0.030), (0.86, -0.055), (0.86, 0.055), (0.20, 0.030)], 0.10, 0.02)
+    p.lathe("iron", w, [(0, z - 0.24), (0.10, z - 0.25), (0.22, z - 0.31), (0.27, z - 0.40), (0.27, z - 0.46), (0, z - 0.46)], 24)
     for t in range(12):
         leaf = [(0.62, -0.20), (1.95, -0.62), (2.12, 0.0), (1.95, 0.62), (0.70, 0.34)]
         p.slab("iron" if t % 2 else "steel", at(cx, cy, z - 0.24 + (t % 2) * 0.05, 0, 0, t * 30) @ at(0, 0, 0, 0, 9), soften(leaf, 0.05), 0.05, 0.015)
@@ -223,7 +228,7 @@ def lean():
     for k in range(130):
         z, x, long = r.uniform(NEAR + 0.2, FAR - 0.3), r.gauss(0, 0.52), r.uniform(0.15, 1.1)
         if abs(x) < 1.22 and z + long / 2 < FAR and z - long / 2 > NEAR:
-            p.box("steel", at(x, 0.0172, z, x * 7 + r.uniform(-2.5, 2.5)), (r.choice((0.0015, 0.0025, 0.004)), 0.0016, long), 0)
+            p.box("steel", at(x, 0.0179, z, x * 7 + r.uniform(-2.5, 2.5)), (r.choice((0.0015, 0.0025, 0.004)), 0.0016, long), 0)
     for k in range(90):
         z, x, long, wide = r.uniform(NEAR + 0.2, FAR - 0.5), r.uniform(-1.2, 1.2), r.uniform(0.08, 0.34), r.uniform(0.0015, 0.0045)
         p.slab("dust", at(x, 0.0135, z, x * 7 + r.uniform(-4, 4), -FACE), [(-wide, -long / 2), (wide, -long / 2), (wide * 0.1, long / 2), (-wide * 0.1, long / 2)], 0.003, 0)

@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector  # noqa: E402
 
 from parts import (FACE, Painted, bar, bezel, flame, flex, gland, grab, hatch, isolator, joint, knob,  # noqa: E402
-                   loft, louvres, pod, roll, rounded, screws, shell, skin, up)
+                   loft, louvres, moved, octagon, pierced, pod, roll, rounded, screws, shell, skin, soften, sunk, up)
 from shapes import aim, at, export, start  # noqa: E402
 
 Piece = Painted  # everything here is made of these
@@ -351,73 +351,54 @@ def printer():
     p.done()
 
 
+def belt(p, where, w, h, corner, z, lever="red", n=1):
+    """How everything aboard that must keep dust out is shut: a steel belt drawn tight over the joint by one lever. `where` looks along
+    the case, z is how far along the joint is."""
+    loft(p, "steel", where, [(w, h, corner, z - 0.034), (w + 0.030, h + 0.030, corner + 0.010, z - 0.026), (w + 0.030, h + 0.030, corner + 0.010, z - 0.006), (w + 0.018, h + 0.018, corner + 0.006, z),
+                             (w + 0.030, h + 0.030, corner + 0.010, z + 0.006), (w + 0.030, h + 0.030, corner + 0.010, z + 0.026), (w, h, corner, z + 0.034)], ends=False, n=n)
+
+
 def drive():
-    """The drive cabinet for a ring motor. Read it from the floor up: air in, three leads out on an orange belt, then
-    a screen and a switch on the left and a deep bay for its relay on the right. What it makes leaves by the
-    busbar duct on its roof, back to the mill."""
+    """What feeds the ring: a shoulder of the mill's own foot, brought forward and hollowed out where hands have business. Read from
+    the floor up: the trough three leads leave from, then what it says and its switch on the left, and the seat for its relay on the right."""
     p = Piece("Drive")
-    plinth(p, 0, -0.02, 2.06, 1.14, 0.10)
-    loft(p, "frame", up(), [(1.62, 0.68, 0.10, 0.08), (1.66, 0.72, 0.12, 0.09), (1.66, 0.72, 0.12, 0.115), (1.58, 0.64, 0.10, 0.13), (1.58, 0.64, 0.10, 0.15)])
-    loft(p, "shell_dark", up(), [(1.56, 0.60, 0.10, 0.13), (1.56, 0.60, 0.10, 2.0)])
-    # Pressed covers over the dark core, with a finger's gap between each.
-    pod(p, "ceramic", at(0, 0.385, 0.18), (1.60, 0.465, 0.185), 0.10, 0.060)
-    for s in (-1, 1):
-        louvres(p, at(s * 0.37, 0.385, 0.363), 0.60, 0.27, 7, "frame")
-    screws(p, at(0, 0.385, 0.365), [(x, y) for x in (-0.72, 0, 0.72) for y in (-0.15, 0.15)], 0.011)
-    loft(p, "accent", at(0, 0.80, 0.15), [(1.62, 0.30, 0.09, 0), (1.70, 0.33, 0.11, 0.05), (1.70, 0.33, 0.11, 0.17)] + roll(1.70, 0.33, 0.11, 0.232, 0.052, 6))
-    pod(p, "frame", at(0, 0.80, 0.375), (1.30, 0.215, 0.0165), 0.09, 0.008)
+    # One casting, wider at the floor, that runs back under the drum.
+    loft(p, "hull", up(), [(2.02, 1.44, 0.20, 0.0, 0, 0.30), (2.02, 1.44, 0.20, 0.22, 0, 0.30), (1.66, 1.16, 0.16, 0.50, 0, 0.37), (1.66, 1.16, 0.16, 2.02, 0, 0.37), (1.36, 0.92, 0.16, 2.40, 0, 0.47), (1.24, 0.80, 0.16, 2.52, 0, 0.53)], n=1)
+    face = soften([(-0.83, 0.44), (0.83, 0.44), (0.83, 1.90), (0.68, 2.05), (-0.68, 2.05), (-0.83, 1.90)], 0.05)
+    holes = [moved(octagon(0.56, 0.42, 0.06, 0.02), -0.41, 1.62), moved(octagon(0.40, 0.46, 0.07, 0.02), 0.41, 1.60), moved(octagon(1.36, 0.27, 0.08, 0.02), 0, 0.80)]
+    pierced(p, "hull", at(0, 0, 0.285), face, holes, 0.15, 0.028)
+    for s in (-1, 1):  # two ribs carry the drum's weight down past it
+        p.slab("hull", at(s * 0.90, 0, 0, 90), soften([(-0.52, 0.0), (-0.52, 0.34), (-0.41, 0.52), (-0.41, 2.02), (-0.10, 2.62), (0.95, 2.62), (0.95, 0.0)], 0.05), 0.17, 0.03)
+        for y in (0.72, 1.30, 1.88):
+            sunk(p, at(s * 0.90, y, 0.412), [(0, 0)], 0.026)
+    # The trough: each lead has its own colour, and the plate behind them is scorched.
+    p.box("iron", at(0, 0.80, 0.35), (1.40, 0.31, 0.06), 0)
     for x in (-0.45, 0.0, 0.45):
         port(p, x, 0.80, 0.394, wide=0.19)
-    # Left: the screen under its brow, and the main switch below.
-    pod(p, "ceramic", at(-0.405, 1.50, 0.18), (0.79, 1.03, 0.180), 0.11, 0.055)
-    bezel(p, "shell_dark", at(-0.41, 1.62, 0.345), (0.64, 0.50, 0.075), (0.515, 0.375, 0.035), 0.070, 0.024)
-    p.box("shadow", at(-0.41, 1.62, 0.352), (0.54, 0.40, 0.02), 0)
-    p.box("screen", at(-0.41, 1.62, 0.3655), (0.508, 0.368, 0.004), 0)
-    loft(p, "accent", at(-0.41, 1.868, 0.30), [(0.66, 0.065, 0.030, 0), (0.69, 0.075, 0.034, 0.04), (0.68, 0.066, 0.030, 0.155), (0.65, 0.034, 0.016, 0.180)])
-    isolator(p, at(-0.545, 1.165, 0.359), 0.092)
-    for k in range(3):
-        p.lathe(("frame", "shell_dark", "liner_dark")[k], at(-0.31 + k * 0.085, 1.20, 0.359, 0, FACE), [(0, 0), (0.028, 0), (0.028, 0.012), (0.022, 0.018), (0, 0.018)], 20)
-    pod(p, "liner_dark", at(-0.225, 1.115, 0.359), (0.25, 0.045, 0.006), 0.018, 0.003, 0.001)
+    # Left: what it says, sunk behind an iron lip, and the main switch.
+    p.box("shadow", at(-0.41, 1.62, 0.33), (0.58, 0.44, 0.02), 0)
+    pierced(p, "iron", at(-0.41, 1.62, 0.355), octagon(0.66, 0.52, 0.09, 0.02), [octagon(0.50, 0.36, 0.05, 0.015)], 0.045, 0.014)
+    p.box("screen", at(-0.41, 1.62, 0.3635), (0.51, 0.37, 0.004), 0)
+    isolator(p, at(-0.545, 1.165, 0.361), 0.092)
+    louvres(p, at(-0.24, 1.165, 0.361), 0.26, 0.17, 3, "iron")
     # Right: the bay. A dark well with a round seat at the back that comes through the middle of the relay.
-    bezel(p, "ceramic", at(0.405, 1.50, 0.18), (0.79, 1.03, 0.11), (0.40, 0.46, 0.065), 0.180, 0.055, (0.005, 0.10), lip=0.014)
-    bezel(p, "frame", at(0.41, 1.60, 0.35), (0.50, 0.56, 0.095), (0.352, 0.412, 0.055), 0.085, 0.030, lip=0.016)
-    bezel(p, "shell_dark", at(0.41, 1.60, 0.20), (0.42, 0.48, 0.07), (0.340, 0.400, 0.050), 0.16, 0.004, lip=0.004)
-    p.box("shadow", at(0.41, 1.60, 0.226), (0.40, 0.46, 0.03), 0)
+    pierced(p, "iron", at(0.41, 1.60, 0.375), octagon(0.52, 0.58, 0.10, 0.02), [octagon(0.352, 0.412, 0.055, 0.015)], 0.07, 0.020)
+    p.box("shadow", at(0.41, 1.60, 0.226), (0.42, 0.48, 0.03), 0)
     p.lathe("frame", at(0.41, 1.60, 0.24, 0, FACE), [(0, 0), (0.105, 0), (0.105, 0.112), (0.098, 0.128), (0.088, 0.138), (0.071, 0.140), (0.071, 0.2085), (0.0515, 0.2085), (0.0515, 0.080), (0, 0.080)], 40)
     for s in (-1, 1):
         for y in (-0.13, 0.13):
             p.box("bronze", at(0.41 + s * 0.115, 1.60 + y, 0.262), (0.05, 0.10, 0.045), 0.008)
-    hatch(p, "liner", at(0.41, 1.165, 0.359), 0.52, 0.235, 0.05, handle=None)
-    # The flanks: ports low on one side, a grip and a vent on both.
-    for s in (-1, 1):
-        pod(p, "ceramic", at(s * 0.765, 1.29, 0, s * 90), (0.56, 1.42, 0.065), 0.10, 0.026)
-        pod(p, "frame", at(s * 0.765, 0.375, 0, s * 90), (0.58, 0.40, 0.045), 0.10, 0.020)
-        louvres(p, at(s * 0.830, 1.62, 0, s * 90), 0.36, 0.44, 8, "frame")
-        grab(p, at(s * 0.829, 1.10, 0, s * 90), 0.26, 0.055, 0.014)
-    pod(p, "shell_dark", at(0.765, 0.55, 0, 90), (0.46, 0.22, 0.058), 0.08, 0.012)
+    shell(p, "oxide", at(0.41, 1.165, 0.366, 0, 0, 1.2), (0.50, 0.20, 0.012), 0.03, 0.004)  # a repair, not quite straight
+    screws(p, at(0.41, 1.165, 0.373), [(sx * 0.215, sy * 0.07) for sx in (-1, 1) for sy in (-1, 1)], 0.011)
+    # Two ports low on its flank, in a well of their own.
+    pod(p, "iron", at(0.80, 0.55, 0, 90), (0.50, 0.26, 0.032), 0.08, 0.012)
     for z in (0.12, -0.12):
         port(p, 0.835, 0.55, z, 90, wide=0.17)
-    for s in (-1, 1):  # two doors behind, for whoever came to change the coils
-        w = at(s * 0.385, 1.10, -0.29, 180)
-        pod(p, "ceramic", w, (0.745, 1.70, 0.07), 0.12, 0.030)
-        louvres(p, w @ at(0, 0.45, 0.070), 0.44, 0.40, 7, "frame")
-        louvres(p, w @ at(0, -0.52, 0.070), 0.44, 0.30, 5, "frame")
-        grab(p, w @ at(s * 0.27, 0.02, 0.070, 0, 0, 90), 0.30, 0.05, 0.013)
-        screws(p, w @ at(0, 0, 0.070), [(a * 0.30, b * 0.77) for a in (-1, 1) for b in (-1, 1)], 0.011)
-    # The roof leans out over the face. The duct stands on it, turns, and ends in a flange 0.95 behind.
-    loft(p, "frame", up(0, 2.0, 0.0), [(1.56, 0.62, 0.10, 0), (1.70, 0.79, 0.14, 0.018, 0, -0.005), (1.70, 0.79, 0.14, 0.050, 0, -0.005), (1.64, 0.73, 0.13, 0.080, 0, -0.005), (1.40, 0.50, 0.10, 0.100, 0, 0.0)])
-    loft(p, "frame", up(0, 2.085, -0.03), [(0.88, 0.44, 0.08, 0), (0.90, 0.46, 0.09, 0.008), (0.90, 0.46, 0.09, 0.028), (0.88, 0.44, 0.08, 0.036)])
-    for x in (-0.40, 0.0, 0.40):
-        for z in (-0.225, 0.165):
-            p.bolts("steel", [at(x, 2.118, z - 0.0)], 0.017, 0.020)
-    turn, mid = 0.24, Vector((0, 2.235, -0.27))
-    path = [((0, 2.11, -0.03), 0)] + [((0, mid.y + turn * math.sin(q), mid.z + turn * math.cos(q)), math.degrees(q)) for q in [math.pi / 2 * k / 7 for k in range(8)]] + [((0, 2.475, -0.93), 90)]
-    skin(p, "liner", [[at(*c, 0, -90 - q) @ Vector((x, y, 0)) for x, y in rounded(0.72, 0.30, 0.085, 5)] for c, q in path])
-    for z in (-0.42, -0.70):
-        bezel(p, "frame", at(0, 2.475, z - 0.035), (0.78, 0.36, 0.11), (0.70, 0.28, 0.075), 0.07, 0.016)
-    pod(p, "shell_dark", at(0, 2.50, -0.56, 0, -90) @ at(0, 0, 0.115), (0.52, 0.16, 0.022), 0.04, 0.008)
-    bezel(p, "steel", at(0, 2.475, -0.95), (0.92, 0.48, 0.12), (0.69, 0.27, 0.07), 0.055, 0.012)
-    p.bolts("steel", [at(x, 2.475 + y, -0.898, 0, FACE) for x in (-0.40, -0.20, 0.0, 0.20, 0.40) for y in (-0.195, 0.195)], 0.016, 0.020)
+    # And what it makes goes back into the mill: three flat bars, a hand apart, out of its shoulder and up behind.
+    for x in (-0.36, 0.0, 0.36):
+        p.slab("bronze", at(x, 0, 0, 90), soften([(0.30, 2.30), (0.30, 2.64), (0.62, 2.86), (1.02, 2.86), (1.02, 2.78), (0.66, 2.78), (0.40, 2.60), (0.40, 2.30)], 0.03), 0.055, 0.010)
+        for z, y in ((-0.58, 2.80), (-0.86, 2.82)):
+            p.lathe("ceramic", at(x, y - 0.16, z), [(0.075, -0.16), (0.075, -0.06), (0.095, -0.05), (0.075, -0.02), (0.095, 0.0), (0.075, 0.03), (0.095, 0.05), (0.070, 0.10), (0.070, 0.14)], 20)
     p.done()
 
     p = Piece("RingPort")  # three ports on the ring's junction box
@@ -691,28 +672,24 @@ def junk():
     p.lathe("shadow", at(0.24, 0.380, 0), [(0.080, -0.004), (0.080, 0.003), (0, 0.003)], 24)
     p.done()
 
-    p = Piece("JunkBox")  # an instrument case with its lid gone: thick cards in a rack, a coil, a dead dial
-    bezel(p, "liner_dark", at(0, 0, -0.195), (0.52, 0.34, 0.075), (0.445, 0.265, 0.040), 0.36, 0.032)
-    pod(p, "liner_dark", at(0, 0, -0.205), (0.48, 0.30, 0.10), 0.06, 0.01)
-    p.box("shadow", at(0, 0, -0.085), (0.46, 0.28, 0.02), 0)
-    for k in range(4):
-        x = -0.175 + k * 0.062
-        pod(p, "green", at(x, 0, -0.075, 90) @ at(-0.12, 0, -0.006), (0.24, 0.235, 0.014), 0.012, 0.004, 0.002, 3, 2)
-        p.box("ceramic", at(x, 0.0, 0.150), (0.024, 0.20, 0.018), 0.005)
-        for y in (-0.06, 0.06):
-            p.box("shell_dark", at(x + 0.012, y, 0.105), (0.020, 0.07, 0.045), 0.004)
-    pod(p, "liner", at(0.135, 0.0, 0.08), (0.155, 0.250, 0.075), 0.03, 0.014)
-    p.lathe("frame", at(0.135, 0.050, 0.154, 0, FACE), [(0, 0), (0.054, 0), (0.054, 0.010), (0.046, 0.016), (0.042, 0.006), (0, 0.006)], 26)
-    p.lathe("ceramic", at(0.135, 0.050, 0.154, 0, FACE), [(0.041, 0.0065), (0, 0.0065)], 24)
-    p.box("shell_dark", at(0.147, 0.062, 0.1615, 0, 0, -40), (0.006, 0.040, 0.002), 0)
-    for x in (0.10, 0.17):
-        p.lathe("shell_dark", at(x, -0.070, 0.153, 0, FACE), [(0, 0), (0.021, 0), (0.021, 0.016), (0.016, 0.022), (0, 0.022)], 18)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            p.lathe("rubber", at(sx * 0.205, sy * 0.125, -0.206, 0, -FACE), [(0, 0), (0.024, 0), (0.024, 0.010), (0.018, 0.016), (0, 0.016)], 14)
-    p.pipe("rubber", [(-0.11, 0.165, -0.02), (-0.11, 0.215, -0.02), (0.11, 0.215, -0.02), (0.11, 0.165, -0.02)], 0.016, 0.045, 12)
-    for k in range(2):
-        flex(p, [(-0.05 + k * 0.05, -0.10, 0.12), (-0.04 + k * 0.06, -0.15, 0.20), (0.03 + k * 0.08, -0.20, 0.23), (0.10 + k * 0.09, -0.185, 0.17 + k * 0.04)], 0.0105, rib=False, ends="bronze")
+    p = Piece("JunkBox")  # one of the ship's cores: sealed, so finned all round to lose its heat; its cap gone, a slab half drawn out
+    loft(p, "iron", at(0, 0, -0.205), [(0.34, 0.20, 0.05, 0), (0.42, 0.27, 0.07, 0.018), (0.42, 0.27, 0.07, 0.36)], n=1)
+    for k in range(9):
+        z = -0.165 + k * 0.034
+        loft(p, "frame", at(), [(0.40, 0.25, 0.065, z - 0.007), (0.505, 0.340, 0.095, z - 0.005), (0.511, 0.346, 0.097, z), (0.505, 0.340, 0.095, z + 0.005), (0.40, 0.25, 0.065, z + 0.007)], ends=False, n=1)
+    bezel(p, "hull", at(0, 0, 0.140), (0.505, 0.340, 0.095), (0.350, 0.195, 0.045), 0.062, 0.016, n=1)
+    p.box("shadow", at(0, 0, 0.150), (0.37, 0.215, 0.006), 0)
+    for k in range(5):
+        y, out = -0.066 + k * 0.033, 0.085 if k == 3 else 0.0
+        bar(p, "shell_dark", at(-0.045, y, 0.115 + out), (0.235, 0.020, 0.150), 0.004)
+        p.box("green", at(-0.045, y + 0.0115, 0.112 + out), (0.215, 0.003, 0.140), 0)
+        p.box("bronze", at(-0.045, y, 0.1915 + out), (0.150, 0.008, 0.004), 0)
+    for y in (-0.045, 0.045):  # where the ship talked to it
+        p.lathe("steel", at(0.122, y, 0.150, 0, FACE), [(0.024, 0), (0.036, 0), (0.036, 0.034), (0.031, 0.040), (0.026, 0.040), (0.026, 0.008), (0, 0.008)], 22)
+    p.pipe("red", [(-0.150, 0.150, 0.150), (-0.150, 0.150, 0.232), (0.150, 0.150, 0.232), (0.150, 0.150, 0.150)], 0.0125, 0.030, 12)
+    for s in (-1, 1):  # the runners it slid home on
+        bar(p, "steel", at(s * 0.13, -0.180, -0.03), (0.045, 0.026, 0.33), 0.006)
+    flex(p, [(0.122, -0.045, 0.185), (0.135, -0.075, 0.245), (0.175, -0.150, 0.250), (0.235, -0.186, 0.190)], 0.017, rib=False, ends="bronze")
     p.done()
 
     p = Piece("JunkDrum")  # a keg of resin, long since set: square-shouldered, with a clamped lid and a dribble down one side
@@ -732,59 +709,64 @@ def junk():
     p.done()
 
     p = Piece("JunkCoil")  # the winding out of a transformer: fat turns, clamped between pale blocks
-    w = at(0, 0, 0, 0, FACE)
+    lie = at(0, 0, 0, 0, -90)  # flat, as anything that shape ends up
+    w = lie @ at(0, 0, 0, 0, FACE)
     for k in range(4):
         for j in range(2):
             ring(p, "copper", w @ at(0, -0.081 + k * 0.054, 0), 0.190 + j * 0.054, 0.0285, 40, 9)
     p.lathe("shell_dark", w, [(0.166, -0.10), (0.166, 0.10), (0.186, 0.10), (0.186, -0.10), (0.166, -0.10)], 40)
     for k in range(4):
-        q = at(0, 0, 0, 0, 0, k * 90 + 20)
+        q = lie @ at(0, 0, 0, 0, 0, k * 90 + 20)
         for s in (-1, 1):
             pod(p, "ceramic", q @ at(0, 0.219, s * 0.098, 0 if s > 0 else 180), (0.066, 0.150, 0.034), 0.018, 0.010, 0.002, 4, 3)
         pod(p, "ceramic", q @ at(0, 0.262, 0, 0, -90), (0.060, 0.205, 0.028), 0.016, 0.010, 0.002, 4, 3)
         p.lathe("steel", q @ at(0, 0.255, 0.130, 0, FACE), [(0, 0), (0.014, 0), (0.014, 0.010), (0, 0.012)], 6)
-    p.pipe("copper", [(0.20, -0.10, 0.075), (0.29, -0.17, 0.10), (0.37, -0.13, 0.05)], 0.024, 0.08, 12)
-    p.lathe("bronze", aim((0.37, -0.13, 0.05), (0.392, -0.118, 0.036)), [(0, -0.01), (0.030, -0.01), (0.030, 0.022), (0, 0.022)], 6, 0.002)
+    p.pipe("copper", [lie @ Vector(v) for v in ((0.20, -0.10, 0.075), (0.29, -0.17, 0.10), (0.37, -0.13, 0.05))], 0.024, 0.08, 12)
+    p.lathe("bronze", lie @ aim((0.37, -0.13, 0.05), (0.392, -0.118, 0.036)), [(0, -0.01), (0.030, -0.01), (0.030, 0.022), (0, 0.022)], 6, 0.002)
     p.done()
 
-    p = Piece("JunkRack")  # a control rack, heavy, half its trays gone
-    bezel(p, "liner_dark", at(0, 0, -0.27), (0.66, 1.41, 0.10), (0.555, 1.290, 0.045), 0.525, 0.040)
-    pod(p, "frame", at(0, 0, -0.275), (0.62, 1.36, 0.03), 0.08, 0.01)
-    p.box("shadow", at(0, 0, -0.225), (0.57, 1.31, 0.02), 0)
-    for x in (-0.262, 0.262):
-        bar(p, "frame", at(x, 0, 0.205), (0.036, 1.29, 0.03), 0.022)
-    for y, high, out in ((-0.545, 0.180, 0.0), (-0.345, 0.180, 0.0), (0.30, 0.180, 0.055), (0.535, 0.200, 0.0)):
-        z = 0.02 + out
-        pod(p, "liner", at(0, y, z - 0.15), (0.535, high, 0.360), 0.030, 0.014)
-        pod(p, "shell_dark", at(-0.085, y, z + 0.209), (0.29, high * 0.56, 0.007), 0.022, 0.003, 0.001)
-        for j in range(3):
-            p.lathe("frame", at(0.115 + j * 0.042, y - high * 0.12, z + 0.208, 0, FACE), [(0, 0), (0.014, 0), (0.014, 0.010), (0.010, 0.014), (0, 0.014)], 14)
-        for s in (-1, 1):
-            grab(p, at(s * 0.238, y, z + 0.208, 0, 0, 90), high * 0.62, 0.038, 0.0095)
-    for k in range(4):  # what the missing trays were wired to
-        x = -0.18 + k * 0.12
-        flex(p, [(x, 0.17, -0.10), (x + 0.02, 0.06, 0.06), (x - 0.02, -0.06, 0.14 + k * 0.02), (x + 0.03, -0.18 - (k % 2) * 0.05, 0.12)], 0.0135, rib=False, ends="bronze")
-    pod(p, "liner", at(0.10, -0.185, 0.03, 0, -90, 8), (0.30, 0.34, 0.03), 0.02, 0.010)
-    for sx in (-1, 1):
-        for z in (-0.18, 0.16):
-            p.lathe("rubber", at(sx * 0.25, -0.702, z, 0, 180), [(0, 0), (0.034, 0), (0.034, 0.014), (0.026, 0.022), (0, 0.022)], 16)
-    p.done()
-
-    p = Piece("JunkCase")  # a supply case: two pressed halves, corner bumpers, toggles
-    loft(p, "shell", up(), [(0.52, 0.34, 0.07, -0.195), (0.58, 0.39, 0.09, -0.186), (0.605, 0.415, 0.10, -0.160), (0.615, 0.425, 0.10, 0.052)], n=5)
-    loft(p, "shell_dark", up(), [(0.590, 0.400, 0.09, 0.050), (0.590, 0.400, 0.09, 0.072)], n=5)
-    loft(p, "shell", up(), [(0.615, 0.425, 0.10, 0.070), (0.605, 0.415, 0.10, 0.155), (0.58, 0.39, 0.09, 0.182), (0.52, 0.34, 0.07, 0.192)], n=5)
-    for y, h in ((-0.075, 0.105), (0.122, 0.040)):
-        pod(p, "shell", at(0, y, 0.200), (0.36, h, 0.020), 0.03, 0.010)
-        pod(p, "shell", at(0, y, -0.200, 180), (0.36, h, 0.020), 0.03, 0.010)
+    p = Piece("JunkRack")  # a stack of the ship's cores in the frame that held them, two of them taken
+    for y, h in ((-0.655, 0.10), (0.660, 0.10)):
+        loft(p, "iron", up(0, y, 0), [(0.60, 0.52, 0.09, -h / 2), (0.66, 0.58, 0.11, -h / 2 + 0.018), (0.66, 0.58, 0.11, h / 2 - 0.018), (0.60, 0.52, 0.09, h / 2)], n=1)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            for y, h in ((-0.115, 0.13), (0.130, 0.09)):
-                loft(p, "rubber", up(sx * 0.256, y, sz * 0.160), [(0.100, 0.100, 0.045, -h / 2), (0.122, 0.122, 0.055, -h / 2 + 0.012), (0.122, 0.122, 0.055, h / 2 - 0.012), (0.100, 0.100, 0.045, h / 2)], n=5)
-    for x in (-0.13, 0.13):
-        pod(p, "steel", at(x, 0.062, 0.205), (0.062, 0.115, 0.024), 0.018, 0.009, 0.002, 4, 3)
-        p.box("steel", at(x, 0.035, 0.232), (0.046, 0.046, 0.012), 0.004)
-    p.pipe("rubber", [(-0.105, 0.185, 0), (-0.105, 0.232, 0), (0.105, 0.232, 0), (0.105, 0.185, 0)], 0.017, 0.042, 12)
+            loft(p, "hull", up(sx * 0.285, 0, sz * 0.245), [(0.075, 0.075, 0.022, -0.62), (0.075, 0.075, 0.022, 0.62)], n=1)
+    pod(p, "hull", at(0, 0, -0.262, 180), (0.50, 1.24, 0.022), 0.04, 0.008, n=1)
+    for k, y in enumerate((-0.505, -0.285, 0.155, 0.375, 0.555)):
+        h = 0.20 if k < 4 else 0.12
+        if k == 2:
+            continue
+        z = 0.075 if k == 3 else 0.0
+        loft(p, "iron", at(0, y, z - 0.23), [(0.46, h - 0.045, 0.03, 0), (0.46, h - 0.045, 0.03, 0.46)], n=1)
+        for j in range(11):
+            u = z - 0.20 + j * 0.036
+            loft(p, "frame", at(0, y, 0), [(0.45, h - 0.05, 0.03, u - 0.006), (0.500, h - 0.014, 0.04, u - 0.004), (0.500, h - 0.014, 0.04, u + 0.004), (0.45, h - 0.05, 0.03, u + 0.006)], ends=False, n=1)
+        pod(p, "hull", at(0, y, z + 0.215), (0.495, h - 0.012, 0.036), 0.035, 0.010, n=1)
+        grab(p, at(-0.10, y, z + 0.251), 0.22, 0.036, 0.011, "red" if k != 1 else "steel")
+        p.lathe("steel", at(0.145, y, z + 0.249, 0, FACE), [(0.022, 0), (0.034, 0), (0.034, 0.026), (0.025, 0.030), (0.025, 0.006), (0, 0.006)], 20)
+        if k in (0, 3):
+            p.box("bone", at(0.145, y + 0.058, z + 0.2515), (0.10, 0.028, 0.003), 0)
+    for k in range(3):  # what the missing ones were wired to
+        x = -0.14 + k * 0.13
+        flex(p, [(x, 0.10, -0.20), (x + 0.02, 0.04, 0.02), (x - 0.02, -0.06, 0.12 + k * 0.03), (x + 0.03, -0.155 - (k % 2) * 0.02, 0.20)], 0.0155, rib=False, ends="bronze")
+    for sx in (-1, 1):
+        for z in (-0.19, 0.19):
+            p.lathe("rubber", at(sx * 0.24, -0.702, z, 0, 180), [(0, 0), (0.040, 0), (0.040, 0.010), (0.032, 0.016), (0, 0.016)], 16)
+    p.done()
+
+    p = Piece("JunkCase")  # a stores flask: a short barrel with flats to stack it by, one end shut with a belt
+    q = at(0, 0, 0, 90)  # it lies along x
+    loft(p, "bone", q, [(0.30, 0.30, 0.085, -0.305), (0.375, 0.375, 0.110, -0.285), (0.395, 0.395, 0.116, -0.255), (0.395, 0.395, 0.116, 0.120)], n=1)
+    for z in (-0.215, -0.045):  # two ribs pressed out of it
+        loft(p, "bone", q, [(0.392, 0.392, 0.115, z - 0.030), (0.425, 0.425, 0.125, z - 0.018), (0.425, 0.425, 0.125, z + 0.018), (0.392, 0.392, 0.115, z + 0.030)], ends=False, n=1)
+    loft(p, "rubber", q, [(0.385, 0.385, 0.112, 0.118), (0.385, 0.385, 0.112, 0.142)], n=1)
+    loft(p, "hull", q, [(0.395, 0.395, 0.116, 0.140), (0.395, 0.395, 0.116, 0.245), (0.370, 0.370, 0.108, 0.285), (0.290, 0.290, 0.080, 0.305)], n=1)
+    belt(p, q, 0.398, 0.398, 0.117, 0.130)
+    bar(p, "steel", at(0.130, 0.105, 0.228), (0.075, 0.085, 0.040), 0.010)  # what draws the belt tight
+    p.slab("red", at(0.130, -0.020, 0.246), soften([(-0.022, -0.105), (0.022, -0.105), (0.017, 0.115), (-0.017, 0.115)], 0.008), 0.018, 0.005)
+    p.pipe("steel", [(-0.215, 0.196, 0), (-0.215, 0.232, 0), (-0.045, 0.232, 0), (-0.045, 0.196, 0)], 0.0125, 0.028, 12)
+    pod(p, "accent", at(-0.130, 0.0, 0.1955), (0.105, 0.170, 0.006), 0.010, 0.003, 0.001)
+    p.lathe("steel", at(-0.302, 0, 0, 0, 0, 90), [(0, 0), (0.045, 0), (0.045, 0.014), (0.030, 0.022), (0, 0.022)], 20)
     p.done()
 
     p = Piece("JunkBeam")  # a length of walkway frame, sawn at one end and torn at the other

@@ -250,7 +250,7 @@ def handrail(p, points, r=0.045, mat="line"):
 def vent(p, where, w, h, n=4, mat="liner_dark"):
     """A big vent facing +z: a rolled frame, a dark hole, and few fat blades."""
     moulded(p, mat, where @ at(0, 0, 0.03), rounded(w, h, min(w, h) * 0.18, 4), 0.06, [rounded(w - 0.12, h - 0.12, min(w, h) * 0.12, 4)], 0.02)
-    shell(p, "shadow", where @ at(0, 0, 0.006), (w - 0.06, h - 0.06, 0.008), min(w, h) * 0.12, 0)
+    shell(p, "shadow", where @ at(0, 0, 0.0085), (w - 0.06, h - 0.06, 0.008), min(w, h) * 0.12, 0)
     for k in range(n):
         p.box(mat, where @ at(0, (h - 0.12) * (0.5 - (k + 0.5) / n), 0.03, 0, 38), (w - 0.10, (h - 0.12) / n * 0.72, 0.022), 0.009)
 

@@ -175,7 +175,7 @@ func bake(middle: Vector3, size: Vector3) -> VoxelGI:
 
 static func environment(with_power: bool) -> Environment:
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.004, 0.005, 0.008)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.55, 0.68, 0.80); e.ambient_light_energy = 0.16 if with_power else 0.07
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.55, 0.68, 0.80); e.ambient_light_energy = 0.24 if with_power else 0.11
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.0; e.tonemap_white = 10.0
 	e.ssao_enabled = true; e.ssao_radius = 1.4; e.ssao_intensity = 2.4; e.ssil_enabled = true; e.ssil_radius = 5.0; e.ssil_intensity = 0.8
@@ -190,4 +190,4 @@ static func environment(with_power: bool) -> Environment:
 ## shadow leaks, and daylight comes up speckled through solid hull.
 static func starlight() -> DirectionalLight3D:
 	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(Vector3(0.74, -0.60, 0.22).normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = 4.4; l.light_angular_distance = 0.0
-	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.shadow_blur = 1.5; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 1.7; return l
+	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.directional_shadow_split_1 = 0.07; l.directional_shadow_split_2 = 0.18; l.directional_shadow_split_3 = 0.45; l.shadow_blur = 1.5; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 1.7; return l

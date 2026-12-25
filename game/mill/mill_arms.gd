@@ -50,8 +50,7 @@ var _worn := {}
 var _worn_at: Node3D
 var _boring := false
 var beam := MeshInstance3D.new()
-var flash := OmniLight3D.new()
-var sparks: GPUParticles3D
+var sparks := MillSparks.new()
 ## How far a heavy thing pulls the hands down just now, metres. The game may lower what is carried by it.
 var sag := 0.0
 var _all := Node3D.new()
@@ -94,8 +93,8 @@ func setup() -> void:
 		var h := MultiMeshInstance3D.new(); h.multimesh = a.hose; h.material_override = Hall.paint("rubber", true, 0.25); h.layers = OWN; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; h.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8)); _all.add_child(h)
 		_rest(a, 0); a.at = a.to; a.turn = a.to_turn; a.elbow = _outward(a)
 	var own := OmniLight3D.new(); own.position = Vector3(0.0, 0.15, -0.1); own.omni_range = 1.3; own.light_energy = 0.35; own.light_cull_mask = OWN; own.light_specular = 0.2; add_child(own)
-	var c := CylinderMesh.new(); c.top_radius = 0.004; c.bottom_radius = 0.004; c.height = 1.0; c.radial_segments = 6; beam.mesh = c; var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = Color(1.0, 0.75, 0.5) * 9.0; beam.material_override = mat; beam.visible = false; beam.top_level = true; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(beam)
-	sparks = MillView.burst(Color(1.0, 0.6, 0.25), 7.0, 80, 0.6, 4.5, 9.0, 0.006); sparks.top_level = true; sparks.emitting = false; add_child(sparks); flash.light_color = Color(1.0, 0.7, 0.4); flash.omni_range = 5.0; flash.visible = false; flash.top_level = true; add_child(flash)
+	var c := CylinderMesh.new(); c.top_radius = 0.0022; c.bottom_radius = 0.0022; c.height = 1.0; c.radial_segments = 6; beam.mesh = c; var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = Color(1.0, 0.78, 0.55) * 3.2; beam.material_override = mat; beam.visible = false; beam.top_level = true; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(beam)
+	add_child(sparks); sparks.setup()
 	_was = global_transform
 
 
@@ -416,26 +415,28 @@ func _fold(m: MeshInstance3D, collar: Transform3D) -> void:
 
 
 var _torch: Node3D
+var _off := Vector3.ZERO
 
 
 ## The arms put away, and the torch somewhere else: another body has its own.
-func bare(away: bool, torch: Node3D) -> void: _all.visible = not away; _torch = torch; var m := sparks.process_material as ParticleProcessMaterial; m.scale_min = 0.35 if away else 1.0; m.scale_max = 0.5 if away else 1.0; beam.scale = Vector3.ONE
+func bare(away: bool, torch: Node3D) -> void: _all.visible = not away; _torch = torch; beam.scale = Vector3.ONE
 ## The cutter gone from the right wrist, or back.
 func lose(gone: bool) -> void: (_arms[1].parts.cutter as Node3D).visible = not gone
 
 
 func _cutter(dt: float) -> void:
 	for n in _parts_of(dt): var h := dt / _parts_of(dt); _outing += (((1.0 if _cutting else 0.0) - _out) * 480.0 - _outing * 27.0) * h; _out = clampf(_out + _outing * h, -0.04, 1.08)
-	var on := _cutting and _out > 0.8; beam.visible = on; flash.visible = on; sparks.emitting = on
-	if not on: return
+	var on := _cutting and _out > 0.8; beam.visible = on
+	if not on: sparks.stop(); return
 	var from := _all.global_transform * ((_arms[1].parts.cutter as MeshInstance3D).transform * Vector3(0, -0.006, -0.130)) if _torch == null else _torch.global_transform * Vector3(0, -0.01, -0.08); var way := _bite - from
 	if way.length() < 0.01: return
-	beam.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), from + way * 0.5); sparks.global_position = _bite; flash.global_position = _bite - way.normalized() * 0.15; flash.light_energy = randf_range(1.5, 4.5)
+	beam.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), from + way * 0.5); sparks.work(_bite, _off - way.normalized() * 0.7, dt)
 
 
 ## The cutter, from the right wrist to where it bites. It swings out first.
-func cut(on: bool, where: Vector3) -> void:
-	_cutting = on
+## `off` is the way the surface there faces.
+func cut(on: bool, where: Vector3, off := Vector3.ZERO) -> void:
+	_cutting = on; _off = off
 	if on: _bite = where
 
 

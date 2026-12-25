@@ -61,7 +61,7 @@ def cold_wall():
         for y in (0.95, 1.75, 2.45):
             sunk(p, face(x, y, 0.128), [(0, 0)], 0.022)
     p.slab("iron", at(0, 0, 0, 90), soften([(-0.17, 0.0), (-0.17, 0.16), (-0.06, 0.30), (0.40, 0.30), (0.40, 0.0)], 0.03), 3.10, 0.02)
-    p.slab("iron", at(0, 0, 0, 90), soften([(0.13, 2.60), (0.13, 2.80), (0.26, 2.92), (0.47, 2.92), (0.47, 2.60)], 0.03), 3.10, 0.02)
+    p.slab("iron", at(0, 0, 0, 90), soften([(0.13, 2.60), (0.13, 2.80), (0.26, 2.92), (0.478, 2.92), (0.478, 2.60)], 0.03), 3.10, 0.02)
     for x in LINES:
         # Where the glass sits: a thick iron surround, a dark well. Two threads of light run up its edges, and only frost shows them.
         whole = x < 0.5
@@ -69,7 +69,7 @@ def cold_wall():
         pierced(p, "iron", w @ at(0, 0, 0.035), octagon(GLASS[0] + 0.28, GLASS[1] + 0.26, 0.11, 0.03), [octagon(GLASS[0], GLASS[1], 0.06, 0.02)], 0.11, 0.022)
         sunk(p, w @ at(0, 0, 0.09), [(sx * (GLASS[0] / 2 + 0.07), y) for sx in (-1, 1) for y in (-0.52, 0.0, 0.52)], 0.015)
         if whole:
-            p.box("shadow", w @ at(0, 0, 0.001), (GLASS[0] + 0.02, GLASS[1] + 0.02, 0.004), 0)
+            p.box("shadow", w @ at(0, 0, 0.0035), (GLASS[0] + 0.02, GLASS[1] + 0.02, 0.006), 0)
             for s in (-1, 1):
                 p.box("seam", w @ at(s * (GLASS[0] / 2 - 0.004), 0, 0.045), (0.006, GLASS[1] - 0.16, 0.010), 0)
             # Which end of the drum it is for: a small pale drum, one end of it filled in.
@@ -101,7 +101,7 @@ def cold_wall():
     # The shoulder beside them, with the switch and the sockets.
     x0 = -2.17
     p.slab("hull", at(x0, 0, 0, 90), soften([(-0.09, 0.0), (-0.09, 1.02), (0.12, 1.30), (0.47, 1.30), (0.47, 0.0)], 0.04), 1.16, 0.035)
-    p.slab("iron", at(x0, 0, 0, 90), soften([(-0.17, 0.0), (-0.17, 0.16), (-0.06, 0.30), (0.40, 0.30), (0.40, 0.0)], 0.03), 1.24, 0.02)
+    p.slab("iron", at(x0 - 0.004, 0, 0, 90), soften([(-0.176, 0.0), (-0.176, 0.166), (-0.066, 0.306), (0.40, 0.306), (0.40, 0.0)], 0.03), 1.24, 0.02)
     socket_well(p, -2.35, 0.78, 0.095, 0.52)
     push(p, -1.86, 0.78, 0.095)
     louvres(p, at(-1.86, 0.48, 0.095), 0.30, 0.16, 3)
@@ -158,7 +158,7 @@ def pilot():
     for x in MOUTHS:
         w = at(x, MOUTH_AT, FRONT)
         pierced(p, "steel", w @ at(0, 0, 0.006), rounded(MOUTH + 0.10, MOUTH + 0.10, 0.15), [rounded(MOUTH - 0.012, MOUTH - 0.012, 0.115)], 0.05, 0.020)
-        p.box("shadow", at(x, MOUTH_AT, FRONT - 0.505), (MOUTH + 0.03, MOUTH + 0.03, 0.01), 0)
+        p.box("shadow", at(x, MOUTH_AT, FRONT - 0.497), (MOUTH + 0.03, MOUTH + 0.03, 0.01), 0)
         for k in range(4):
             q = at(x, MOUTH_AT, FRONT - 0.16, 0, 0, k * 90) @ at(0, MOUTH / 2 - 0.008, 0)
             p.box("bone", q, (0.12, 0.022, 0.16), 0.006)

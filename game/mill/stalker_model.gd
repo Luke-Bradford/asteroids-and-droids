@@ -51,7 +51,7 @@ var _to_bones := Transform3D.IDENTITY
 func build() -> void:
 	if skeleton: return
 	var from := (load(PATH) as PackedScene).instantiate(); skeleton = from.find_children("*", "Skeleton3D", true, false)[0]; skeleton.get_parent().remove_child(skeleton); skeleton.owner = null; skeleton.transform = Transform3D.IDENTITY; add_child(skeleton); from.free()
-	skin = skeleton.find_children("*", "MeshInstance3D", true, false)[0]; skin.owner = null; skin.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; skin.lod_bias = 3.0
+	skin = skeleton.find_children("*", "MeshInstance3D", true, false)[0]; skin.owner = null; skin.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; skin.lod_bias = 128.0
 	var m := ShaderMaterial.new(); m.shader = load("res://kit/hide.gdshader"); skin.material_override = m
 	for i in skeleton.get_bone_count():
 		var at := skeleton.get_bone_global_rest(i); _rest[skeleton.get_bone_name(i)] = at.origin; _bones[skeleton.get_bone_name(i)] = i
@@ -62,7 +62,7 @@ func build() -> void:
 		var l := _chain("L%d_" % k); l.side = signf((l.root as Vector3).x); l.rear = k / 2; l.reach.append((l.root as Vector3).distance_to(_rest["L%d_d0" % k]) - l.reach[0] - l.reach[1])
 		l.fingers = [_bones["L%d_d0" % k], _bones["L%d_d1" % k], _bones["L%d_d2" % k]]; l.merge({"tip": Vector3.ZERO, "from": Vector3.ZERO, "goal": Vector3.ZERO, "up": Vector3.UP, "goal_up": Vector3.UP, "t": 1.0, "time": 0.5, "lift": 0.1, "high": 0.0}); _limbs.append(l)
 	for k in 2: var h := _chain("A%d_" % k); h.side = signf((h.root as Vector3).x); h.reach.append(0.15); h.at = Vector3.ZERO; _hands.append(h)
-	while _rest.has("F%d_0" % _feelers.size()): var f := _chain("F%d_" % _feelers.size()); f.reach.append(f.reach[1]); f.turn = atan2((f.root as Vector3).y, (f.root as Vector3).x); f.out = Vector2((f.root as Vector3).x, (f.root as Vector3).y).length() / 0.0175; _feelers.append(f)
+	while _rest.has("F%d_0" % _feelers.size()): var f := _chain("F%d_" % _feelers.size()); f.reach.append(f.reach[1]); f.turn = atan2((f.root as Vector3).y, (f.root as Vector3).x); f.out = Vector2((f.root as Vector3).x, (f.root as Vector3).y).length() / 0.036; _feelers.append(f)
 
 
 ## A row of three bones: which they are, where the first is rooted, and the first two lengths.

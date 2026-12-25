@@ -1,7 +1,8 @@
 shader_type spatial;
 // The skin of the thing in the dark. Nearly black, dry in its folds and wet on its high spots, with
 // ore grown out of its back. tools/blender/stalker.py says where: COLOR.r is how open a spot is,
-// COLOR.g how much mineral is on it, COLOR.b a number of its own up to a half, or one for an eye.
+// COLOR.g how much mineral is on it, COLOR.b a number of its own up to a half, or one for an eye,
+// COLOR.a how firmly it is held: the hems of its loose skin hang and stir.
 // The two UVs hold where a point lay before anything bent, so nothing swims as it moves.
 uniform float wet = 0.45;         // how much of it shines
 uniform float shine = 70.0;      // how hard the eyes throw a lamp back
@@ -12,6 +13,7 @@ varying vec3 rest;
 
 void vertex() {
 	eye = step(0.75, COLOR.b); rest = vec3(UV.x, UV.y, UV2.x) + step(COLOR.b, 0.7) * COLOR.b * vec3(7.3, 3.1, 5.7);
+	float loose = 1.0 - COLOR.a; VERTEX += vec3(sin(TIME * 1.1 + UV2.x * 8.0 + UV.x * 5.0), 0.35 * sin(TIME * 0.8 + UV2.x * 5.0), cos(TIME * 0.9 + UV2.x * 6.0)) * loose * loose * 0.014;
 	// Far away an eye would be smaller than a dot of the screen and flicker: it is never let get that small.
 	VERTEX += NORMAL * eye * clamp((length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz) - 2.0) * 0.0019, 0.0, 0.03);
 }
@@ -38,7 +40,7 @@ void fragment() {
 	float bloom = smoothstep(0.35, 0.65, lump(rest * 19.0 + 11.0) * 0.7 + grain * 0.3);
 	vec3 mineral = mix(vec3(0.036, 0.040, 0.046), vec3(0.092, 0.042, 0.025), bloom) * mix(0.35, 1.35, COLOR.r * grain);
 	ALBEDO = mix(skin, mineral, ore) * (1.0 - eye * 0.7);
-	float slick = smoothstep(0.56, 0.74, high) * wet * COLOR.r;
+	float slick = smoothstep(0.56, 0.74, high) * wet * COLOR.r * (0.35 + 0.65 * COLOR.a);
 	ROUGHNESS = mix(mix(mix(0.82, 0.62, grain), 0.20, slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(ROUGHNESS, 0.12, eye);
 	METALLIC = 0.0; SPECULAR = mix(mix(0.20, 0.85, slick), 0.2, ore); AO = mix(0.25, 1.0, COLOR.r); AO_LIGHT_AFFECT = 0.5;
 }

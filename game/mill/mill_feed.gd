@@ -65,7 +65,7 @@ func setup(g: MillGame) -> void:
 		var c := CylinderMesh.new(); c.top_radius = b[1]; c.bottom_radius = b[1]; c.height = 1.0; c.radial_segments = 20; c.rings = 0; c.cap_top = false; c.cap_bottom = false; var m := ShaderMaterial.new(); m.shader = preload("res://mill/beam.gdshader"); m.set_shader_parameter("tint", b[2]); m.set_shader_parameter("strong", b[3]); m.set_shader_parameter("soft", b[4]); c.material = m
 		(b[0] as MeshInstance3D).mesh = c; (b[0] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (b[0] as MeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED; (b[0] as MeshInstance3D).visible = false; add_child(b[0])
 	_glare.light_color = Color(1.0, 0.62, 0.32); _glare.omni_range = 34.0; _glare.omni_attenuation = 1.2; _glare.light_size = 0.2; _glare.visible = false; add_child(_glare)
-	_sparks = MillView.burst(Color(1.0, 0.62, 0.26), 6.0, 70, 0.9, 7.0, 3.0, 0.014); _sparks.visibility_aabb = AABB(Vector3.ONE * -8, Vector3.ONE * 16); add_child(_sparks); _waste()
+	_sparks = MillSparks.throw(260, 2.2, 9.0, 76.0, 0.045); _sparks.visibility_aabb = AABB(Vector3.ONE * -24, Vector3.ONE * 48); var m0 := _sparks.process_material as ShaderMaterial; m0.set_shader_parameter("pull", Vector3.ZERO); m0.set_shader_parameter("drag", 0.0); m0.set_shader_parameter("heavy", 0.25); m0.set_shader_parameter("wide", 0.12); add_child(_sparks); _waste()
 	_lamp.light_color = Color(0.90, 0.95, 1.0); _lamp.light_energy = 38.0; _lamp.spot_range = 170.0; _lamp.spot_angle = 11.0; _lamp.spot_attenuation = 0.75; _lamp.spot_angle_attenuation = 0.8; _lamp.light_size = 0.12; _lamp.shadow_enabled = true; _lamp.light_volumetric_fog_energy = 0.4; _lamp.visible = false; add_child(_lamp)
 	_by_spout.light_color = Color(1.0, 0.74, 0.46); _by_spout.light_energy = 3.0; _by_spout.omni_range = 10.0; _by_spout.position = SPOUT + Vector3(1.4, 1.6, -0.6); _by_spout.visible = false; add_child(_by_spout); _drawn(); _grains()
 	var hall := g.view.hall; _throat()
@@ -156,7 +156,7 @@ func _shine(cuts: bool, way: Vector3) -> void:
 	_beam.visible = cuts; _halo.visible = cuts; _glare.visible = cuts; _sparks.emitting = cuts; if not cuts: return
 	var a := MillIntake.SEAT + way * MUZZLE; var end := _spot + way * 1.1; var d := end - a; var long := d.length(); var flick := 0.8 + 0.2 * sin(_clock * 61.0) * sin(_clock * 23.0); var y := d / long; var x := y.cross(Vector3.UP).normalized()
 	for b: MeshInstance3D in [_beam, _halo]: b.transform = Transform3D(Basis(x * flick, y * long, x.cross(y) * flick), (a + end) * 0.5)
-	_glare.position = _spot - y * 0.5; _glare.light_energy = 9.0 * flick; _sparks.position = _spot - y * 0.15; (_sparks.process_material as ParticleProcessMaterial).direction = -y
+	_glare.position = _spot - y * 0.5; _glare.light_energy = 9.0 * flick; _sparks.position = _spot - y * 0.15; (_sparks.process_material as ShaderMaterial).set_shader_parameter("aim", -y)
 
 
 ## Every lump there is to see just now, by kind.

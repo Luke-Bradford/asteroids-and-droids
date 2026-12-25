@@ -178,7 +178,7 @@ def wall_port():
         p.box("window", at(cx, cy, 0, 0, 0, a) @ at(1.588, 0, -0.36), (0.02, 0.34, 0.05), 0.006)  # and one more on the bore's own wall
     # A floor to walk on, both sides of the slot, and between them the rack the door rolls on.
     for a, b in ((OUT, z0 - 0.02), (z1 + 0.02, 0.40)):
-        p.box("shadow", at(0, 0.0, (a + b) / 2), (1.40, 0.10, b - a), 0)
+        p.box("shadow", at(0, 0.0, (a + b) / 2 + 0.02), (1.40, 0.10, b - a), 0)
         n = 3
         for k in range(n):
             w = (b - a) / n
@@ -197,7 +197,7 @@ def wall_port():
     pierced(p, "iron", at(0, 0, OUT + 0.06), rect(-4, 4, -0.1, 8.0), [ringed(cx, cy, 1.95)], 0.12, 0.02)
     pierced(p, "shadow", at(0, 0, -0.38), rect(-4, 4, -0.1, 8.0), [ringed(cx, cy, 2.0)], 0.10, 0)
     for s in (-1, 1):
-        for a, b in ((OUT, z0), (z1, -0.40)):
+        for a, b in ((OUT + 0.03, z0), (z1, -0.40)):
             p.box("shadow", at(s * 3.96, 4.0, (a + b) / 2), (0.06, 8.0, b - a), 0)
     # Armour round it, cut to the ring: six plates, no two the same width.
     for a0, a1, mat, deep in ((-37, 8, "liner", 0.24), (9.6, 40, "liner_dark", 0.18), (41.6, 88, "liner", 0.26), (89.6, 131, "liner", 0.20), (132.6, 176, "liner_dark", 0.24), (177.6, 217, "liner", 0.20)):

@@ -149,10 +149,10 @@ def sill():
 
 def floor():
     p = Piece("Floor")
-    p.box("shadow", at(0, -0.114, 0), (28, 0.2, BAY), 0)  # close under the tiles: a deep joint shows teeth in low sun
+    p.box("frame", at(0, -0.1030, 0), (28, 0.2, BAY), 0)  # grouted nearly flush: a deep joint gathers dust, and shows teeth in low sun
     for ix in range(-6, 6):
         for iz in (-1, 1):
-            p.box("stone", at(ix * 2.2 + 1.1, -0.05, iz * BAY / 4), (2.172, 0.1, BAY / 2 - 0.028), 0.010, "stone")
+            p.box("stone", at(ix * 2.2 + 1.1, -0.05, iz * BAY / 4), (2.190, 0.1, BAY / 2 - 0.010), 0.004, "stone")
     for s in (-1, 1):
         p.box("stone", at(s * 13.6, -0.05, 0), (0.78, 0.1, BAY), 0.0, "stone")
         p.box("bronze", at(s * 9.0, -0.002, 0), (0.24, 0.02, BAY), 0)
@@ -395,7 +395,7 @@ def kept():
                 y = (k - 6.5) * 0.178
                 p.pipe("bronze", [(x + 0.052, y, 0.20), (x + 0.050, y, 0.226), (x + 0.066, y, 0.240)], 0.0035, 0.006, 8)
                 if (row, k) == (1, 4):
-                    continue  # the one that was still in use
+                    continue  # the one that stands at the last door
                 swing = keep.uniform(-13, 13)
                 w = at(x - 0.036, y, 0.252, 0, 0, -90) @ at(0, 0, 0, keep.uniform(-24, 24), 0, swing)
                 p.lathe("bone", w, [(0, -0.044), (0.026, -0.044), (0.034, -0.030), (0.037, 0.040), (0.033, 0.040), (0.029, -0.026), (0, -0.030)], 18)
@@ -408,10 +408,11 @@ def kept():
     shell(p, "cloth", at(0.21, top + 0.014, 0.08, 3, 0, 0) @ at(0, 0, 0, 0, UP), (0.40, 0.39, 0.009), 0.03, 0.004)
     p.lathe("bone", at(-0.47, top + 0.0006, 0.12), [(0.024, 0.0), (0.027, 0.0008), (0.031, 0.0008), (0.034, 0.0)], 32)
     p.done()
-    # The last cup is not here: whoever waters the garden has it.
+    # The last cup stands at the foot of the welded door, clean, and full to the brim.
     p = Piece("Cup")
-    p.lathe("ceramic", at(), [(0, 0.0), (0.030, 0.0), (0.040, 0.016), (0.044, 0.100), (0.039, 0.100), (0.034, 0.021), (0, 0.016)], 28)
-    p.pipe("ceramic", [(-0.039, 0.081, 0), (-0.074, 0.074, 0), (-0.074, 0.033, 0), (-0.039, 0.026, 0)], 0.0065, 0.019, 10)
+    p.lathe("shell", at(), [(0, 0.0), (0.030, 0.0), (0.040, 0.016), (0.044, 0.100), (0.039, 0.100), (0.034, 0.021), (0, 0.016)], 28)
+    p.lathe("wet", at(), [(0, 0.080), (0.0384, 0.080), (0.0386, 0.0915), (0, 0.0915)], 28)
+    p.pipe("shell", [(-0.039, 0.081, 0), (-0.074, 0.074, 0), (-0.074, 0.033, 0), (-0.039, 0.026, 0)], 0.0065, 0.019, 10)
     return p.done()
 
 

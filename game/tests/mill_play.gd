@@ -228,7 +228,9 @@ func _freed() -> void:
 	Engine.time_scale = 3.0; var most := [0]; var gone := g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size()
 	check(await until(func() -> bool: return g.hauler.state == "load" and g.hauler._toss > 0.55, 60.0), "over its shoulder"); await _watch("toss", Vector3(-3.4, 2.0, -2.4)); await _watch("toss2", Vector3(3.0, 2.6, 1.8))
 	check(await until(func() -> bool: most[0] = maxi(most[0], g.hauler.bed.size()); return g.hauler.state == "tip" and g.hauler._tilt > 0.6, 120.0), "a load on its bed, and up it goes: %d" % most[0]); check(most[0] >= 2, "more than one at a time"); await _watch("tip", Vector3(-2.8, 2.6, 1.6))
-	check(await until(func() -> bool: return g.hauler._slid > 0.5, 30.0), "the load slides"); await _watch("slide", Vector3(-3.0, 2.2, 2.4))
+	# A piece is over the gate once it has slid its own length and a little, so a short one never slides far.
+	var had := g.hauler.bed.size(); var last := g.hauler.bed[0].half * 2.0 as float if had > 0 else 0.0
+	check(await until(func() -> bool: return g.hauler._slid > 0.12 or g.hauler.bed.size() < had, 30.0), "the load slides: the last piece is %.2f m long" % last); await _watch("slide", Vector3(-3.0, 2.2, 2.4))
 	check(await until(func() -> bool: return g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size() > gone, 40.0), "the ship has some of it: %s at %s, tilt %.2f, slid %.2f, works %s, tripped %s, eats %d, tipped %s, on the plates %s" % [g.hauler.state, g.hauler.position, g.hauler._tilt, g.hauler._slid, [g.sim.on.grinder, g.sim.live("grinder"), g.sim.pace("grinder")], g.sim.tripped, g.view.bays[0].eating, g.view.bays[0].tipped, g.view.bays[0].waiting.map(func(n: int) -> Array: return [g.sim.items[n].kind, g.view.bays[0]._along(g.things[n]).snappedf(0.01), g.things[n].linear_velocity.length(), g.things[n].carried])]); Engine.time_scale = 1.0
 
 

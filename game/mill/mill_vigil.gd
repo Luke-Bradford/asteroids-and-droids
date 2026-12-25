@@ -1,8 +1,9 @@
 class_name MillVigil
 extends Node3D
 ## What happens in the garden. The things the crew left to be found there, and the last scene: once the works are stopped, the
-## lights out, and nobody moves, whoever waters the garden comes down and does the rounds it was taught. It carries the one cup that
-## is not on its hook, waters the shoot from it, stands it at the welded door, knocks three times, and waits. Frightened off, it comes another time. Places are in the commons' own space.
+## lights out, and nobody moves, whoever waters the garden comes down and does the rounds it was taught. It carries nothing: the air
+## is damp, and the wet gathers on its feelers as it goes. It lets that run down on the shoot, and what is left into the one cup that is not on its hook,
+## which stands full at the foot of the welded door. Then it knocks three times, and waits. Frightened off, it comes another time. Places are in the commons' own space.
 
 ## The end wall as it is seen, and the ground: what its feet find.
 const WALL := 49.93
@@ -10,7 +11,7 @@ const R := StalkerModel.RIDE
 const SHOOT := Vector3(-1.5, 0.6, 25.3)
 ## Where on the door it knocks: where the paint is worn away.
 const PATCH := Vector3(0.62, 0.72, 49.6)
-## The leaves of the door stand out from the wall this far down the room, and the cup is left at the foot of them.
+## The leaves of the door stand out from the wall this far down the room, and the cup stands at the foot of them.
 const LEAF := 49.7
 const CUP := Vector3(0.24, 0.004, 48.95)
 ## The garden's middle, and how high its white seat, its lip and its soil stand, by how far out: what it walks on there.
@@ -35,7 +36,7 @@ const RUNS := 5.0
 var game: MillGame
 var sim: MillSim
 var model := StalkerModel.new()
-## What it is about: "", comes, waters, nears, looks, round, sets, rears, knocks, waits, hears, leaves.
+## What it is about: "", comes, waters, nears, looks, round, fills, rears, knocks, waits, hears, leaves.
 var act := ""
 var wait := 0.0
 ## What last sent it off.
@@ -51,17 +52,16 @@ var _drops := GPUParticles3D.new()
 var cup: Node3D
 ## How far it is leaning into a knock.
 var _lean := 0.0
-## Shown by somebody else's word: where it is to be next, and where the cup is.
+## Shown by somebody else's word: where it is to be next.
 var _to := Transform3D.IDENTITY
-var _has := 0
-const ACTS: Array[String] = ["", "comes", "waters", "nears", "looks", "round", "sets", "rears", "knocks", "waits", "hears", "leaves"]
+const ACTS: Array[String] = ["", "comes", "waters", "nears", "looks", "round", "fills", "rears", "knocks", "waits", "hears", "leaves"]
 
 
 func setup(g: MillGame) -> void:
 	game = g; sim = g.sim; position = Vector3(0, 0, MillView.CREW); add_child(model); model.build(); model.visible = false
 	var p := ParticleProcessMaterial.new(); p.direction = Vector3(0, -1, 0); p.spread = 10; p.initial_velocity_min = 0.2; p.initial_velocity_max = 0.5; p.gravity = Vector3(0, -9.8, 0); _drops.process_material = p; _drops.amount = 14; _drops.lifetime = 0.3; _drops.emitting = false; _drops.position = SHOOT + Vector3(0, 0.55, 0); _drops.visibility_aabb = AABB(Vector3.ONE * -2, Vector3.ONE * 4)
 	var ball := SphereMesh.new(); ball.radius = 0.006; ball.height = 0.018; ball.radial_segments = 6; ball.rings = 3; var wet := StandardMaterial3D.new(); wet.albedo_color = Color(0.55, 0.62, 0.66); wet.roughness = 0.05; wet.metallic_specular = 0.9; ball.material = wet; _drops.draw_pass_1 = ball; add_child(_drops)
-	cup = game.view.crew.put("Cup", Vector3.ZERO); cup.reparent(self, false); cup.visible = false; if sim.flags.has("ended"): _stand()
+	cup = game.view.crew.put("Cup", Vector3.ZERO); cup.reparent(self, false); cup.transform = Transform3D(Basis(Vector3.UP, 2.4), CUP)
 
 
 ## Whoever is in the commons, and which of them it has come to look at: the nearest.
@@ -71,19 +71,15 @@ func _whom() -> Dictionary:
 	return best if not best.is_empty() else game.folk()[0]
 
 
-func tell() -> Dictionary: return {"act": act, "at": _at, "look": model._look if model._look != null else Vector3.INF, "lean": _lean, "cup": 0 if not cup.visible else (1 if model._held == cup else 2), "wet": _drops.emitting, "shook": game.air.tremor if act == "hears" else 0.0}
+func tell() -> Dictionary: return {"act": act, "at": _at, "look": model._look if model._look != null else Vector3.INF, "lean": _lean, "wet": _drops.emitting, "shook": game.air.tremor if act == "hears" else 0.0}
 
 
 ## Show what it does elsewhere.
 func shadow(d: Variant) -> void:
-	if not d is Dictionary or not d.get("act") is String or not d.act in ACTS or not MillWire.stands(d.get("at")) or not MillWire.num(d.get("lean")) or not MillWire.whole(d.get("cup"), 0, 2) or not d.get("wet") is bool or not MillWire.num(d.get("shook")) or not d.get("look") is Vector3: return
+	if not d is Dictionary or not d.get("act") is String or not d.act in ACTS or not MillWire.stands(d.get("at")) or not MillWire.num(d.get("lean")) or not d.get("wet") is bool or not MillWire.num(d.get("shook")) or not d.get("look") is Vector3: return
 	if act == "" and d.act != "": _to = d.at; _at = d.at; model.move(global_transform * _at, 0.016, _ground); model.visible = true
 	elif d.act == "" and act != "": model.visible = false
-	if d.cup != _has:
-		_has = d.cup
-		if _has == 1: cup.visible = true; model.hold(cup)
-		else: _stand(); cup.visible = _has == 2
-	act = d.act; _to = d.at; _lean = clampf(d.lean, 0.0, 1.0); _drops.emitting = d.wet; model.still(act in ["waits", "hears"]); model.look_at_point(d.look); game.air.tremor = maxf(game.air.tremor, clampf(d.shook, 0.0, 0.2))
+	act = d.act; _to = d.at; _lean = clampf(d.lean, 0.0, 1.0); _drip(d.wet); model.still(act in ["waits", "hears"]); model.look_at_point(d.look); game.air.tremor = maxf(game.air.tremor, clampf(d.shook, 0.0, 0.2))
 
 
 func step(dt: float) -> void:
@@ -98,16 +94,17 @@ func step(dt: float) -> void:
 	match act:
 		"comes": if _walk(WALKS, dt): _do("waters")
 		"waters":
-			model.look_at_point(to_global(SHOOT)); _drops.emitting = _since > 1.2 and _since < 5.2; if _drops.emitting and _tick(0.9): _sound("drip", SHOOT, 0.5, randf_range(0.9, 1.2), 8.0)
+			model.look_at_point(to_global(SHOOT)); _drip(_since > 1.2 and _since < 5.2); if _drops.emitting and _tick(0.9): _sound("drip", SHOOT, 0.5, randf_range(0.9, 1.2), 8.0)
 			if _since > 6.0: _go(_to_see()); _do("nears"); model.look_at_point(_whom().eye.origin)
 		"nears": if _walk(WALKS, dt): _do("looks")
 		"looks": 
 			model.look_at_point(_whom().eye.origin)
 			if _since > 4.5: _go(_to_door()); _do("round"); sim.story.seen = true; model.look_at_point(null)
-		"round": if _walk(WALKS, dt): _do("sets"); model.look_at_point(to_global(CUP))
-		"sets":
-			if _beat == 0 and _since > 0.7: _beat = 1; _stand(); _sound("cup", CUP, 0.7, 1.0, 14.0)
-			if _since > 1.6: _go(REARS); _do("rears")
+		"round": if _walk(WALKS, dt): _do("fills"); model.look_at_point(to_global(CUP))
+		"fills":
+			_drip(_since > 1.0 and _since < 3.0); if _beat == 0 and _since > 0.7: _beat = 1; _sound("cup", CUP, 0.35, 1.25, 14.0)
+			if _beat > 0 and _since > 0.7 + _beat * 0.55 and _beat < 5: _beat += 1; _sound("drip", CUP, 0.6, randf_range(1.3, 1.6), 10.0)
+			if _since > 3.6: _go(REARS); _do("rears")
 		"rears": if _walk(WALKS * 0.6, dt): _do("knocks")
 		"knocks": 
 			model.look_at_point(to_global(PATCH)); _lean = move_toward(_lean, 0.0, dt * 4.0); if _tick(0.62): _knock(PATCH, 0.8, 1.0); _lean = 1.0
@@ -117,11 +114,11 @@ func step(dt: float) -> void:
 		"hears":
 			if _beat < 3 and _tick(0.95): _knock(PATCH + Vector3(0, 0.6, 1.2), 1.0, 0.62); game.air.tremor = maxf(game.air.tremor, 0.10)
 			if _beat == 3 and _since > 4.6: _go([model.position] + LEAVES); _do("leaves"); _sound("tread2", PATCH, 0.7, 1.4, 16.0); sim.story.end(sim)
-		"leaves": if _walk(RUNS, dt): act = ""; model.visible = false; model.still(false); cup.visible = sim.flags.has("ended")
+		"leaves": if _walk(RUNS, dt): act = ""; model.visible = false; model.still(false)
 
 
-## The cup, put down where it is always put down.
-func _stand() -> void: model.hold(null); cup.transform = Transform3D(Basis(Vector3.UP, 2.4), CUP); cup.visible = true
+## What has gathered on it, let run down: on the shoot, or at the door into the cup.
+func _drip(on: bool) -> void: _drops.emitting = on; _drops.position = (CUP + Vector3(0, 0.34, 0)) if act == "fills" else SHOOT + Vector3(0, 0.55, 0)
 
 
 func _do(what: String) -> void: act = what; _since = 0.0; _beat = 0; _drops.emitting = false; model.still(what in ["waits", "hears"])
@@ -153,7 +150,7 @@ func _startled() -> bool:
 	return not sim.story.may_come(sim) or _there().any(func(f: Dictionary) -> bool: return f.lamp or f.pace > (HOLD if act in ["nears", "looks"] else 4.0) or f.at.distance_to(model.global_position) < NEAR)
 
 
-func _begin() -> void: _go(COMES); _do("comes"); _still = 0.0; model.look_at_point(null); _at = _pose(0.0); _lean = 0.0; cup.visible = true; model.hold(cup); model.move(global_transform * _at, 0.016, _ground); model.visible = true
+func _begin() -> void: _go(COMES); _do("comes"); _still = 0.0; model.look_at_point(null); _at = _pose(0.0); _lean = 0.0; model.move(global_transform * _at, 0.016, _ground); model.visible = true
 
 
 ## Down off the garden and across to whoever is there, round the garden and not over it, stopping short.

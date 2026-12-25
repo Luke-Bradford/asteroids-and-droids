@@ -153,8 +153,9 @@ func _stand(id: int) -> void:
 	elif where.begins_with("tray"): t.stand(Transform3D(Basis.IDENTITY, Vector3(0, -20, 0)), false)
 
 
+func _faces(end: Dictionary) -> Vector3: return MillMap.port(end.machine, end.port).basis.z if end.machine != "" else Vector3.ZERO
 func _string(c: int) -> void:
-	var k: Dictionary = sim.cables[c]; var r := MillRope.new(); add_child(r); r.setup(k.length, k.ends[0].at, k.ends[1].at, MillMap.PHASE_COLOURS[k.phase] if k.phase >= 0 else Color(0, 0, 0), MillMap.port(k.ends[0].machine, k.ends[0].port).basis.z if k.ends[0].machine != "" else Vector3.ZERO); ropes[c] = r
+	var k: Dictionary = sim.cables[c]; var r := MillRope.new(); add_child(r); r.setup(k.length, k.ends[0].at, k.ends[1].at, MillMap.PHASE_COLOURS[k.phase] if k.phase >= 0 else Color(0, 0, 0), _faces(k.ends[0]), _faces(k.ends[1])); ropes[c] = r
 	for p in r.plugs:
 		var m := view.hall.put("Plug", Vector3.ZERO, 0, true); m.reparent(p, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if k.phase >= 0:
@@ -277,7 +278,7 @@ func _capture() -> void: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _drag_lo
 
 func _apply() -> void:
 	if sandbox: settings.fullscreen = false; settings.quality = int(OS.get_environment("AAD_QUALITY")) if OS.has_environment("AAD_QUALITY") else 2
-	settings.apply(get_viewport(), world.environment, sun); world.environment.ssr_enabled = false; sun.shadow_enabled = true; get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]
+	settings.apply(get_viewport(), world.environment, sun); world.environment.ssr_enabled = false; sun.shadow_enabled = true; get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][settings.quality], settings.quality < 2)
 	RenderingServer.environment_set_volumetric_fog_volume_size([48, 96, 160][settings.quality], [48, 64, 128][settings.quality]); RenderingServer.voxel_gi_set_quality(RenderingServer.VOXEL_GI_QUALITY_HIGH if settings.quality == 2 else RenderingServer.VOXEL_GI_QUALITY_LOW); RenderingServer.gi_set_use_half_resolution(settings.quality < 2)
 
 
@@ -815,7 +816,7 @@ func _cut(dt: float) -> void:
 	if (asked or click) and (sim.armed or not sim.bite().is_empty()) and carrying < 0 and holding.is_empty() and hud.list.is_empty():
 		var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * (REACH + 0.5), 3); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 		if not hit.is_empty() and sim.armed: _cutting = true; _bite(hit, dt)
-		arms.cut(_cutting, hit.get("position", Vector3.ZERO)); arms.bore(boring, hit.get("position", Vector3.ZERO))
+		arms.cut(_cutting, hit.get("position", Vector3.ZERO), hit.get("normal", Vector3.ZERO)); arms.bore(boring, hit.get("position", Vector3.ZERO))
 	else: arms.cut(false, Vector3.ZERO); arms.bore(false, Vector3.ZERO); _refused = -1 if not asked else _refused; sim.rest_saw()
 
 
@@ -999,7 +1000,7 @@ func _news() -> void:
 ## A live lead cut through.
 func _bang(at: Vector3) -> void:
 	air.at("bank", at, 1.0, 1.5, 40.0); air.at("spark", at, 1.0, 0.7, 30.0); air.tremor = maxf(air.tremor, 0.6); view.smoulder(at); var l := OmniLight3D.new(); l.light_color = Color(0.6, 0.8, 1.0); l.light_energy = 30.0; l.omni_range = 16.0; add_child(l); l.position = at; var w := create_tween(); w.tween_property(l, "light_energy", 0.0, 0.35); w.tween_callback(l.queue_free)
-	var p := MillView.burst(Color(0.8, 0.9, 1.0), 9.0, 70, 1.1, 6.0, 9.0, 0.008); p.one_shot = true; p.explosiveness = 0.95; add_child(p); p.position = at; p.emitting = true; p.finished.connect(p.queue_free); hud.tell("That lead was live. The hall lights are off.", "warn")
+	MillSparks.pop(self, at, Color(0.8, 0.9, 1.0) * 1.7); hud.tell("That lead was live. The hall lights are off.", "warn")
 
 
 ## The place an event tells of: a machine, or the worse end of a cable.

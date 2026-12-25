@@ -100,18 +100,20 @@ def trunk(p, a, b, sag, n, r=0.05, mats=("rubber", "rubber", "frame")):
 
 
 def tread(p, where, w, d, across=3, rows=2, mat="steel"):
-    """Moulded floor plate, its top at y 0: big drain slots in rows, fat raised grips between them, worn bright by boots."""
-    slots, gap = [], d / (rows * 2 + 1)
-    wide = w / across
-    for j in range(rows):
-        for i in range(across):
-            slots.append(moved(rounded(wide * 0.60, gap * 0.50, gap * 0.24, 3), (i + 0.5) * wide - w / 2, (j * 2 + 1.5) * gap - d / 2))
-    moulded(p, mat, where @ at(0, -0.03, 0, 0, UP), rounded(w, d, 0.05, 3), 0.06, slots, 0.009)
-    for j in range(rows + 1):
+    """Solid floor plate, its top at y 0, with fat raised grips worn bright by boots. No holes: what falls through a grating falls on
+    whoever is under it, and here everything that falls is ore dust."""
+    gap = d / (rows * 2 + 1)
+    p.slab(mat, where @ at(0, -0.03, 0, 0, UP), rounded(w, d, 0.012, 2), 0.06, 0.005)
+    for j in range(rows * 2 + 1):
         n = across * 2 - j % 2
         for i in range(n):
-            q = where @ at((i + 0.5) * w / n - w / 2, 0.0, d / 2 - (j * 2 + 0.5) * gap, 45 if (i + j) % 2 else -45, UP)
-            p.slab(mat, q, [(-0.075, 0), (-0.05, -0.017), (0.05, -0.017), (0.075, 0), (0.05, 0.017), (-0.05, 0.017)], 0.026, 0.006)
+            q = where @ at((i + 0.5) * w / n - w / 2, 0.0, d / 2 - (j + 0.5) * gap, 45 if (i + j) % 2 else -45, UP)
+            p.slab(mat, q, [(-0.085, 0), (-0.055, -0.017), (0.055, -0.017), (0.085, 0), (0.055, 0.017), (-0.055, 0.017)], 0.022, 0.006)
+
+
+def seal(p, x, z, w, d, y=-0.012):
+    """Black rubber laid between plates that meet, a little below their tops, so that nothing goes down between them."""
+    p.box("rubber", at(x, y - 0.02, z), (w, 0.04, d), 0)
 
 
 def number_plate(p, where, w, h):
@@ -472,79 +474,79 @@ def crown():
 # --- the deck --------------------------------------------------------------------------------
 
 def deck(name, seed):
-    """Eight metres of deck: heavy plates with raised rims, a covered drain down each side, a cable trough.
-    What runs the length of the hall is the same in every one; how the plates are cut, and what is let into them, is not."""
+    """Eight metres of deck: one skin, welded tight. Ore dust gets into every gap there is, wears what turns, shorts what carries current
+    and burns when it is fine enough; so a floor in a place like this has none. Plates meet at a weld ground nearly flush. Whatever
+    has to lift sits down on a gasket, proud of the floor. Dust is hosed and drawn to a gutter along each wall, under solid covers.
+    What runs the length of the hall is the same in every one; how the plates are cut, and what stands on them, is not."""
     p, r = Piece(name), random.Random(seed)
     p.box("shadow", at(0, -0.4, 0), (42, 0.2, BAY + 0.1), 0)
-    for x in (-20.5, 20.5):
-        p.box("shadow", at(x, 0.1, 0), (0.5, 1.2, BAY + 0.1), 0)
+    p.box("deck", at(0, -0.05, 0), (41.0, 0.10, BAY), 0)
+    for s in (-1, 1):  # the skin turns up at the ship's side in a round corner: nothing to sweep out of
+        p.slab("deck", at(s * 20.5, 0, 0), [(-s * 0.42, -0.02), (-s * 0.30, 0.012), (-s * 0.19, 0.045), (-s * 0.09, 0.115), (-s * 0.03, 0.22), (0, 0.36), (0, 0.70), (s * 0.25, 0.70), (s * 0.25, -0.02)][::s], BAY, 0)
 
-    def plate_at(x, z, w, d):
-        # A solid plate, a rim standing a finger's width proud round it, big sunk fixings and two lifting slots.
-        q = at(x, 0, z, 0, UP)
-        shell(p, "deck", q @ at(0, 0, -0.075), (w - 0.05, d - 0.05, 0.13), 0.10, 0.022)
-        moulded(p, "deck", q @ at(0, 0, -0.006), rounded(w - 0.09, d - 0.09, 0.09, 3), 0.024, [octagon(w - 0.50, d - 0.50, 0.30, 0.06)], 0.009)
-        sunk(p, q @ at(0, 0, 0.0055), [(sx * (w / 2 - 0.17), sy * (d / 2 - 0.17)) for sx in (-1, 1) for sy in (-1, 1)], 0.042)
-        for s in (-1, 1):
-            shell(p, "shadow", q @ at(0, s * (d / 2 - 0.40), -0.0095), (0.26, 0.075, 0.003), 0.036, 0)
+    def weld(x0, z0, x1, z1):
+        """A bead laid by hand and ground back: low, soft-edged, never quite the same width."""
+        n = max(2, round(max(abs(x1 - x0), abs(z1 - z0)) / 0.5))
+        p.pipe("steel", [(x0 + (x1 - x0) * t / n + r.uniform(-0.004, 0.004), -0.0155, z0 + (z1 - z0) * t / n + r.uniform(-0.004, 0.004)) for t in range(n + 1)], 0.0215, None, 8)
 
-    def let_in(x, z, w, d, kind):
-        """Something in the middle of a plate: a way down, a grating over the pipes, or a repair."""
+    def standing(x, z, w, d, kind):
+        """What stands on a plate: a way down, a doubler where the floor was wearing thin, or a repair."""
         q = at(x, 0, z, 0, UP)
-        if kind == "round":  # a round hatch on a thick ring, two sunk grips
-            a = min(w, d) * 0.29
-            p.lathe("frame", at(x, 0, z), [(a + 0.13, -0.02), (a + 0.13, 0.010), (a + 0.10, 0.018), (a + 0.02, 0.018), (a + 0.01, -0.012)], 34)
-            p.lathe("steel", at(x, 0, z), [(a, -0.012), (a, 0.008), (a - 0.03, 0.016), (0, 0.016)], 34)
-            for u in (-1, 1):
-                shell(p, "shadow", q @ at(u * a * 0.55, 0, 0.016), (0.09, 0.26, 0.003), 0.04, 0)
-        elif kind == "grating":
-            a, b = min(w - 0.7, 2.6), min(d - 0.9, 1.5)
-            n = max(3, int(a / 0.36))
-            shell(p, "shadow", q @ at(0, 0, 0.001), (a, b, 0.004), 0.08, 0)
-            moulded(p, "steel", q @ at(0, 0, 0.004), rounded(a, b, 0.10, 4), 0.032, [moved(rounded(a / n * 0.52, b - 0.30, a / n * 0.25, 4), (k + 0.5) * a / n * 0.94 - a * 0.47, 0) for k in range(n)], 0.0088)
-        elif kind == "patch":  # a plate laid over a hole, a little crooked, and held with whatever was to hand
-            a, b, turn = r.uniform(0.9, max(1.0, min(2.2, w - 0.8))), r.uniform(0.8, max(0.9, min(1.9, d - 0.9))), r.uniform(-9, 9)
-            o = q @ at(r.uniform(-0.2, 0.2), r.uniform(-0.3, 0.3), 0.004, 0, 0, turn)
-            p.slab(r.choice(("frame", "liner_dark", "steel")), o, octagon(a, b, r.uniform(0.10, 0.28), 0.04), 0.026, 0.0088)
-            for sx in (-1, 0, 1):
-                for sy in (-1, 1):
-                    if r.random() < 0.85:
-                        sunk(p, o @ at(0, 0, 0.012), [(sx * (a / 2 - 0.15), sy * (b / 2 - 0.13 if sx == 0 else b / 2 - 0.30))], 0.028)
-        elif kind == "lid":  # a square lift-out lid with a bar across it
+        if kind == "round":  # a way down, screwed tight on a gasket: a domed lid, and three lugs to turn it by
+            a = min(w, d) * 0.27
+            p.lathe("frame", at(x, 0, z), [(a + 0.15, -0.01), (a + 0.145, 0.010), (a + 0.12, 0.018), (a + 0.012, 0.018), (a + 0.012, -0.01)], 40)
+            p.lathe("rubber", at(x, 0, z), [(a + 0.014, 0.013), (a - 0.012, 0.013)], 40)
+            p.lathe("steel", at(x, 0, z), [(a, 0.0), (a - 0.004, 0.020), (a - 0.03, 0.028), (a * 0.6, 0.036), (0, 0.038)], 40)
+            for k in range(3):
+                shell(p, "frame", q @ at(0, 0, 0.034, 0, 0, k * 120 + 20) @ at(a * 0.70, 0, 0), (0.15, 0.06, 0.036), 0.02, 0.010)
+        elif kind == "worn":  # a doubler: a second skin welded on where everything is dragged
+            a, b = w - r.uniform(0.5, 0.9), d - r.uniform(0.6, 1.2)
+            p.slab("deck", q @ at(0, 0, 0.002), octagon(a, b, 0.22, 0.05), 0.026, 0.010)
+        elif kind == "patch":  # a plate laid over a hole, a little crooked, with a fat weld all round it
+            a, b, turn = r.uniform(0.7, max(0.8, min(1.7, w - 0.8))), r.uniform(0.6, max(0.7, min(1.5, d - 0.9))), r.uniform(-9, 9)
+            o = q @ at(r.uniform(-0.2, 0.2), r.uniform(-0.3, 0.3), 0.002, 0, 0, turn)
+            line = octagon(a, b, r.uniform(0.10, 0.24), 0.04)
+            p.slab(r.choice(("frame", "steel", "oxide")), o, line, 0.026, 0.006)
+            ring = [o @ Vector((x_, y_, 0.004)) for x_, y_ in line]
+            p.pipe("steel", ring + ring[:1], 0.013, None, 6)
+        elif kind == "lid":  # a lid over a pump or a valve: lifted by two eyes, held by eight fat screws
             a, b = min(1.5, w - 0.7), min(1.3, d - 0.9)
-            shell(p, "shadow", q @ at(0, 0, 0.001), (a + 0.05, b + 0.05, 0.004), 0.16, 0)
-            shell(p, "liner_dark", q @ at(0, 0, 0.004), (a, b, 0.028), 0.14, 0.0088)
-            shell(p, "frame", q @ at(0, 0, 0.016), (a * 0.7, 0.16, 0.016), 0.05, 0.006)
-            sunk(p, q @ at(0, 0, 0.018), [(sx * (a / 2 - 0.16), sy * (b / 2 - 0.16)) for sx in (-1, 1) for sy in (-1, 1)], 0.03)
-    cuts = ((4.0, 4.0), (2.6, 5.4), (5.2, 2.8), (3.0, 2.0, 3.0), (2.4, 3.2, 2.4), (3.4, 4.6))
-    for x, w in ((-18.0, 4.0), (-15.25, 1.5), (-11.85, 2.3), (-10.0, 1.4), (-8.35, 1.9), (-5.5, 3.8), (-1.7, 3.8), (3.5, 5.0), (7.95, 3.9), (11.4, 3.0), (15.25, 1.5), (18.0, 4.0)):
-        z, railed = -BAY / 2, x == -10.0
+            shell(p, "rubber", q @ at(0, 0, 0.002), (a + 0.03, b + 0.03, 0.020), 0.13, 0)
+            shell(p, "liner_dark", q @ at(0, 0, 0.014), (a, b, 0.036), 0.12, 0.010)
+            shell(p, "frame", q @ at(0, 0, 0.032), (a * 0.62, 0.20, 0.014), 0.05, 0.006)
+            sunk(p, q @ at(0, 0, 0.031), [(sx * (a / 2 - 0.10), sy * (b / 2 - 0.10)) for sx in (-1, 0, 1) for sy in (-1, 1)] + [(sx * (a / 2 - 0.10), 0) for sx in (-1, 1)], 0.028)
+    cuts = ((4.0, 4.0), (2.6, 5.4), (5.2, 2.8), (8.0,), (3.4, 4.6))
+    for x, w, use in ((-17.2, 5.6, True), (-11.6, 2.8, True), (-8.6, 3.2, False), (-3.4, 7.2, True), (4.9, 7.6, True), (10.6, 3.8, True), (17.4, 5.2, True)):
+        z = -BAY / 2
+        weld(x - w / 2, -BAY / 2, x - w / 2, BAY / 2)
         for d in r.choice(cuts):
-            halves = [(x, w)]
-            if w > 3.5 and r.random() < 0.45:  # some of the wide ones are two plates, not cut in the middle
-                a = w * r.choice((0.36, 0.44, 0.60))
-                halves = [(x - w / 2 + a / 2, a), (x + a / 2, w - a)]
-            for u, v in halves:
-                plate_at(u, z + d / 2, v, d)
-                if not railed and v > 1.7 and r.random() < 0.42:
-                    let_in(u, z + d / 2, v, d, r.choice(("round", "grating", "patch", "patch", "lid")))
+            if z > -BAY / 2 + 0.1:
+                weld(x - w / 2, z, x + w / 2, z)
+            if use and r.random() < 0.55:
+                u = max(0.0, w / 2 - 1.5)
+                standing(x + r.uniform(-u, u) * 0.7, z + d / 2, min(w, 3.4), d, r.choice(("round", "worn", "worn", "patch", "patch", "lid")))
             z += d
-    # The drains: a channel under thick cast covers, five fat slots to each.
+    # The gutters: a dark channel under solid covers, each on its gasket and lapped over the next, with two eyes to lift it by.
     for x, w in ((-13.75, 1.5), (13.7, 1.6)):
-        p.box("shadow", at(x, -0.28, 0), (w, 0.04, BAY), 0)
         for s in (-1, 1):
-            p.box("frame", at(x + s * (w / 2 - 0.05), -0.055, 0), (0.12, 0.13, BAY), 0.02)
-        for k in range(8):
-            moulded(p, "steel", at(x, -0.055, k - 3.5, 0, UP), rounded(w - 0.26, 0.95, 0.07, 3), 0.11, [moved(rounded(w - 0.62, 0.10, 0.049, 3), 0, u * 0.20) for u in (-1.5, -0.5, 0.5, 1.5)], 0.0088)
-    # The cable trough, with lids that lift.
-    p.box("shadow", at(0.6, -0.2, 0), (0.8, 0.04, BAY), 0)
+            p.box("rubber", at(x + s * (w / 2 - 0.02), 0.002, 0), (0.05, 0.012, BAY), 0)
+        for k in range(4):
+            q = at(x, 0.004, k * 2 - 3, 0, UP)
+            shell(p, "steel", q, (w - 0.07, 1.975, 0.028), 0.03, 0.008)
+            shell(p, "rubber", q @ at(0, -1.0, -0.002), (w - 0.07, 0.05, 0.016), 0.01, 0)
+            for s in (-1, 1):
+                shell(p, "frame", q @ at(0, s * 0.72, 0.012), (0.46, 0.13, 0.014), 0.05, 0.005)
+                sunk(p, q @ at(0, s * 0.72, 0.0185), [(-0.16, 0), (0.16, 0)], 0.022)
+    # The cable way down the middle: lids that lift, butted on rubber.
+    p.box("rubber", at(0.6, 0.0, 0), (0.80, 0.012, BAY), 0)
     for k in range(5):
-        q = at(0.6, -0.04, k * 1.6 - 3.2, 0, UP)
-        moulded(p, "liner_dark", q, rounded(0.70, 1.54, 0.08, 3), 0.10, [moved(rounded(0.24, 0.09, 0.044, 4), 0, s * 0.60) for s in (-1, 1)], 0.02)
-        shell(p, "liner_dark", q @ at(0, 0, 0.05), (0.44, 0.86, 0.012), 0.10, 0.005)
+        q = at(0.6, 0.004, k * 1.6 - 3.2, 0, UP)
+        shell(p, "liner_dark", q, (0.74, 1.575, 0.032), 0.05, 0.010)
+        shell(p, "liner_dark", q @ at(0, 0, 0.017), (0.44, 0.90, 0.014), 0.10, 0.006)
+    # Two lines of paint to walk between. Paint has a thickness: laid level with the plate it would fight it for the light.
     for x in (-7.6, 11.4):
         for k in range(2):
-            shell(p, "line", at(x, 0.001, k * 4 - 2, 0, UP), (0.20, 3.55, 0.010), 0.08, 0.003)
+            shell(p, "line", at(x, 0.001, k * 4 - 2, 0, UP), (0.20, 3.55, 0.006), 0.08, 0)
     return p.done()
 
 
@@ -681,7 +683,8 @@ def catwalk():
     """Four metres of walkway, 1.6 wide, hung from the wall. z 0 is the wall side."""
     p = Piece("Catwalk")
     for x in (-1.335, 0.0, 1.335):
-        tread(p, at(x, 0, 0.81), 1.30, 1.40)
+        tread(p, at(x, 0, 0.81), 1.32, 1.42)
+    seal(p, 0, 0.81, 3.98, 1.5)
     for z in (0.045, 1.575):
         p.box("frame", at(0, -0.15, z), (4.0, 0.31, 0.11), 0.03)
     for x in (-1.88, -0.667, 0.667, 1.88):
@@ -696,7 +699,8 @@ def platform():
     p = Piece("Platform")
     for i in range(5):
         for j in range(3):
-            tread(p, at(-3.12 + i * 1.56, 0, -1.58 + j * 1.58), 1.52, 1.54)
+            tread(p, at(-3.12 + i * 1.56, 0, -1.58 + j * 1.58), 1.545, 1.565)
+    seal(p, 0, 0, 7.8, 4.8)
     for z in (-2.44, 2.44):
         p.box("frame", at(0, -0.155, z), (8.0, 0.34, 0.14), 0.035)
     for x in (-3.93, 3.93):
@@ -725,6 +729,11 @@ def torn():
     rail(p, 1.30, 2.0, 0.0)
     p.pipe("line", [(-1.25, 1.07, 0.07), (-0.98, 1.05, 0.12), (-0.74, 0.92, 0.30), (-0.60, 0.62, 0.48), (-0.56, 0.34, 0.52)], 0.047, 0.12, 20)
     p.pipe("line", [(1.30, 1.07, 0.07), (1.12, 1.09, 0.13), (0.98, 1.20, 0.30)], 0.047, 0.08, 20)
+    for q, way in (((-0.56, 0.34, 0.52), (0.04, -0.28, 0.04)), ((0.98, 1.20, 0.30), (-0.14, 0.11, 0.17))):  # where it parted: bright, thin and ragged
+        w = aim(q, tuple(a + b for a, b in zip(q, way)))
+        p.lathe("steel", w, [(0.044, -0.035), (0.050, -0.030), (0.055, 0.010), (0.046, 0.014), (0.036, -0.030), (0.036, -0.035), (0.044, -0.035)], 20)
+        for t in range(7):
+            p.slab("steel", w @ at(0, 0, 0, t * 51.4) @ at(0, 0.010, 0.050, 0, (12, 34, 20, 48, 8, 28, 40)[t]), [(-0.024, -0.012), (0.024, -0.012), (0.004 * (t - 3), 0.030 + 0.012 * (t % 3))], 0.006, 0)
     q = at(0.45, -0.62, 0.17, 0, -8, 14)
     moulded(p, "liner_dark", q, rounded(1.70, 0.93, 0.07, 3), 0.055, [moved(rounded(0.42, 0.40, 0.10, 4), (i - 1) * 0.54, 0.17) for i in range(3)], 0.017)
     for x in (-0.62, 0.66):
@@ -746,8 +755,10 @@ def stairs():
     n = 36
     for k in range(n):
         y, z = -(k + 1) * 8.0 / (n + 1), 0.1 + k * 8.0 / n
-        moulded(p, "steel", at(0, y - 0.03, z + 0.12, 0, UP), rounded(2.06, 0.27, 0.04, 3), 0.06, [moved(rounded(0.24, 0.085, 0.042, 3), u * 0.32, 0.02) for u in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5)], 0.009)
-        p.box("line", at(0, y - 0.022, z + 0.255), (2.06, 0.075, 0.06), 0.02)
+        p.slab("steel", at(0, y - 0.03, z + 0.12, 0, UP), rounded(2.055, 0.27, 0.02, 2), 0.06, 0.009)
+        for u in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5):  # raised, not cut: a stair with holes in it rains dust on whoever is below
+            shell(p, "steel", at(u * 0.32, y, z + 0.10, 0, UP), (0.22, 0.045, 0.016), 0.02, 0.005)
+        p.box("line", at(0, y - 0.022, z + 0.255), (2.05, 0.075, 0.06), 0.02)
     p.box("frame", aim((0, -0.34, 0.1), (0, -8.1, 7.9)), (0.16, 11.0, 0.22), 0.035)
     for s in (-1, 1):
         x = s * 1.085
@@ -849,6 +860,19 @@ def mill():
     # What it stands on, and the pan that plain dust comes down into.
     foot = soften([(-3.3, -1.2), (3.3, -1.2), (3.0, -0.2), (3.35, 0.95), (2.3, 0.62), (1.1, 0.36), (-1.1, 0.36), (-2.3, 0.62), (-3.35, 0.95), (-3.0, -0.2)], 0.14, 4)
     p.slab("hull", at(FACE_X + 0.45, 0, 0, -FACE), foot, 1.50, 0.12)
+    for s in (-1, 1):  # and behind, under the drum, where the coils' leads come in
+        q = at(FACE_X + 1.20, -0.55, s * 1.45, FACE)
+        shell(p, "frame", q @ at(0, 0, 0.02), (2.30, 0.98, 0.10), 0.16, 0.03)
+        shell(p, "liner", q @ at(-0.42, 0, 0.06), (1.20, 0.74, 0.10), 0.10, 0.03)
+        vent(p, q @ at(0.66, 0, 0.09), 0.62, 0.66)
+        sunk(p, q @ at(-0.42, 0, 0.105), [(i * 0.50, j * 0.28) for i in (-1, 1) for j in (-1, 1)], 0.028)
+    p.pipe("rubber", [(FACE_X + 1.24, -1.2, 0), (FACE_X + 1.30, -0.4, 0.02), (FACE_X + 1.22, 0.34, 0)], 0.07, 0.3, 16)
+    for s in (-1, 1):  # its two flanks: a cast frame, a cover held by four bolts, and an eye to lift it by
+        q = at(FACE_X + 0.45, -0.70, s * 3.15, 0 if s > 0 else 180, -16.7)
+        shell(p, "frame", q @ at(0, 0, 0.02), (1.26, 0.90, 0.10), 0.14, 0.03)
+        shell(p, "liner", q @ at(0, 0, 0.06), (1.02, 0.66, 0.10), 0.10, 0.03)
+        sunk(p, q @ at(0, 0, 0.105), [(i * 0.42, j * 0.24) for i in (-1, 1) for j in (-1, 1)], 0.028)
+        shell(p, "iron", q @ at(0, 0.02, 0.11), (0.44, 0.09, 0.08), 0.04, 0.025)
     for s in (-1, 1):
         shell(p, "shadow", at(FACE_X - 0.29, -0.52, s * 1.62, -FACE), (1.96, 0.86, 0.06), 0.20, 0.01)
         shell(p, "liner", at(FACE_X - 0.40, -0.54, s * 1.62, -FACE), (1.76, 0.66, 0.24), 0.15, 0.05)
@@ -876,6 +900,13 @@ def mill():
                 shell(p, "liner_dark", at(x + u * 0.62, 0.05, v * 2.7, 90 * u), (1.8, 0.9, 0.10), 0.26, 0.04)
                 shell(p, "iron", at(x + u * 0.68, 0.05, v * 2.7, 90 * u), (1.2, 0.16, 0.08), 0.07, 0.03)
             p.box("seam", at(x + u * 0.632, -0.62, 0, 90 * u), (1.5, 0.035, 0.012), 0.004)
+        for v in (-1, 1):
+            if (x, v) != (-2.05, -1):  # the ends that carry no number: a cover on four bolts, and a bar to lift it by
+                q = at(x, -0.10, v * 4.165, 0 if v > 0 else 180, 11)
+                shell(p, "liner_dark", q @ at(0, 0, 0.02), (1.00, 1.70, 0.10), 0.14, 0.03)
+                shell(p, "liner", q @ at(0, 0.18, 0.06), (0.78, 1.04, 0.08), 0.10, 0.025)
+                sunk(p, q @ at(0, 0.18, 0.095), [(i * 0.31, j * 0.43) for i in (-1, 1) for j in (-1, 1)], 0.026)
+                shell(p, "iron", q @ at(0, 0.18, 0.11), (0.40, 0.09, 0.08), 0.04, 0.025)
     number_plate(p, at(-2.05, 0.35, -4.36, 180), 1.10, 1.30)
     # The far end: a still collar round the hub, where sand comes in from above, standing on what gives the drum its power. Nothing opens it.
     x = 8.22
@@ -1108,7 +1139,8 @@ def bridge():
     """The way across between two mills: a walkway on hangers from the roof, and at each end a ladder down to the wall walk."""
     p = Piece("Bridge")  # four metres of it
     for x in (-1.335, 0.0, 1.335):
-        tread(p, at(x, 0, 0.81), 1.30, 1.40)
+        tread(p, at(x, 0, 0.81), 1.32, 1.42)
+    seal(p, 0, 0.81, 3.98, 1.5)
     for z in (0.045, 1.575):
         p.box("frame", at(0, -0.17, z), (4.0, 0.36, 0.13), 0.04)
     for x in (-1.88, -0.667, 0.667, 1.88):
@@ -1210,7 +1242,7 @@ def door():
     p = Piece("DoorStep")  # from an upper door across to the wall walk
     tread(p, at(0, 0, 0), 1.7, 1.3)
     for x in (-0.80, 0.80):
-        p.box("frame", at(x, -0.17, 0), (0.13, 0.34, 1.5), 0.04)
+        p.box("frame", at(x, -0.182, 0), (0.13, 0.34, 1.5), 0.04)
         handrail(p, [(x, 0.0, 0.60), (x, 1.07, 0.60), (x, 1.07, -0.62)], 0.045)
     return p.done()
 
@@ -1276,68 +1308,78 @@ def end_wall():
 
 # --- things people left ----------------------------------------------------------------------
 
+def ribbed(p, mat, sections):
+    """A case drawn up from the floor through eight-sided outlines: (wide, deep, corner cut off, height)."""
+    rows = []
+    for w, d, c, y in sections:
+        a, b = w / 2, d / 2
+        rows.append([Vector((x, y, z)) for x, z in ((-a + c, b), (a - c, b), (a, b - c), (a, -b + c), (a - c, -b), (-a + c, -b), (-a, -b + c), (-a, b - c))])
+    vs = [[p.bm.verts.new(q) for q in r] for r in rows]
+    made = [p.bm.faces.new((a[k], a[(k + 1) % 8], b[(k + 1) % 8], b[k])) for a, b in zip(vs, vs[1:]) for k in range(8)]
+    made += [p.bm.faces.new(list(reversed(vs[0]))), p.bm.faces.new(vs[-1])]
+    p._finish(made, mat, 0.012, "edge")
+
+
+def strap(p, w, d, c, y):
+    """The steel belt that shuts it, and the lever that draws it tight."""
+    ribbed(p, "steel", [(w, d, c, y - 0.050), (w + 0.05, d + 0.05, c + 0.012, y - 0.036), (w + 0.05, d + 0.05, c + 0.012, y + 0.036), (w, d, c, y + 0.050)])
+    p.slab("frame", at(0, y, d / 2 + 0.035), octagon(0.30, 0.17, 0.03, 0.01), 0.07, 0.014)
+    p.slab("red", at(0, y - 0.15, d / 2 + 0.066), soften([(-0.045, -0.20), (0.045, -0.20), (0.030, 0.17), (-0.030, 0.17)], 0.02), 0.030, 0.010)
+
+
 def crate():
-    """A supply crate: a moulded case, a lid on two big clasps, buffers at every corner, handles let into the ends."""
+    """A stores flask, the big size: an eight-sided case that dust cannot get into, shut by a belt. Iron feet with a slot through them for
+    a carrier's forks, and iron shoes on the lid that the feet of the next one stand in."""
     p = Piece("Crate")
-    p.box("shadow", at(0, 0.50, 0), (1.38, 0.80, 0.90), 0.04)
-    for y, h in ((0.36, 0.56), (0.82, 0.29)):  # body and lid, with a dark gap where they part
-        p.slab("shell", at(0, y, 0, 0, UP), rounded(1.44, 0.98, 0.12, 5), h, 0.045)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            for y, h in ((0.17, 0.30), (0.86, 0.26)):
-                p.slab("frame", at(sx * 0.605, y, sz * 0.375, 0, UP), rounded(0.27, 0.27, 0.125, 6), h, 0.04)
-        q = at(sx * 0.725, 0.42, 0, 90 * sx)
-        shell(p, "shadow", q @ at(0, 0, 0.0), (0.40, 0.20, 0.016), 0.06, 0.005)
-        grab(p, q @ at(0, 0.02, 0.0), 0.27, 0.045, 0.017, "red")
-    for x in (-0.36, 0.36):
+    ribbed(p, "bone", [(1.36, 0.92, 0.15, 0.12), (1.42, 0.98, 0.17, 0.17), (1.42, 0.98, 0.17, 0.66)])
+    ribbed(p, "rubber", [(1.38, 0.94, 0.16, 0.65), (1.38, 0.94, 0.16, 0.69)])
+    ribbed(p, "hull", [(1.42, 0.98, 0.17, 0.68), (1.42, 0.98, 0.17, 0.83), (1.24, 0.80, 0.13, 0.895)])
+    strap(p, 1.425, 0.985, 0.171, 0.67)
+    for x in (-0.44, 0.44):  # ribs, folded round it
         for z in (-1, 1):
-            q = at(x, 0.655, z * 0.49, 0 if z > 0 else 180)
-            shell(p, "steel", q @ at(0, 0.0, 0.012), (0.17, 0.30, 0.05), 0.04, 0.014)
-            shell(p, "red" if z > 0 else "steel", q @ at(0, -0.03, 0.04), (0.10, 0.16, 0.03), 0.03, 0.01)
-        p.box("shell", at(x, 0.975, 0), (0.34, 0.05, 0.70), 0.02)
-    shell(p, "shadow", at(0, 0.34, 0.492), (0.42, 0.30, 0.012), 0.05, 0.004)
-    shell(p, "liner_dark", at(0, 0.34, 0.498), (0.38, 0.26, 0.014), 0.04, 0.005)
-    p.box("strip", at(0, 0.655, 0.497), (0.22, 0.035, 0.014), 0.005)
+            p.slab("bone", at(x, 0.385, z * 0.505, 0 if z > 0 else 180), octagon(0.16, 0.42, 0.04, 0.012), 0.05, 0.014)
+        for z in (-0.36, 0.36):
+            p.box("iron", at(x, 0.065, z), (0.30, 0.13, 0.20), 0.025)
+            p.slab("iron", at(x, 0.900, z * 0.80, 0, UP), octagon(0.30, 0.20, 0.04, 0.012), 0.080, 0.014)
+            p.slab("shadow", at(x, 0.9415, z * 0.80, 0, UP), octagon(0.20, 0.10, 0.02, 0.008), 0.003, 0)
+    for s in (-1, 1):  # an eye at each end to drag it by
+        q = at(s * 0.715, 0.36, 0, 90 * s)
+        p.slab("iron", q @ at(0, 0, 0.004), octagon(0.34, 0.26, 0.05, 0.015), 0.036, 0.012)
+        grab(p, q @ at(0, 0.0, 0.020), 0.20, 0.050, 0.019, "steel")
+    p.slab("accent", at(0.0, 0.31, 0.4915), octagon(0.44, 0.20, 0.03, 0.01), 0.008, 0)
     p.done()
 
 
 def bin_():
-    """An offcut bin: a deep pressed tub on skids, a hinged lid, a bar to haul it by."""
+    """An offcut tub: thick pressed plate, wider at the top, a rolled lip, a lid that lies on it, and two bars it is dragged and tipped by."""
     p = Piece("Bin")
-    outline = rounded(1.26, 1.22, 0.20, 5)
-
-    def tub(q):  # narrower at the foot
-        k = 0.86 + 0.14 * min(1.0, max(0.0, (q.z + 0.42) / 0.84))
-        return Vector((q.x * k, 0.56 + q.z, -q.y * k))
-    bend(p, lambda: p.slab("grinder", at(), outline, 0.84, 0.05), tub)
+    ribbed(p, "grinder", [(0.96, 0.92, 0.16, 0.10), (1.02, 0.98, 0.18, 0.15), (1.20, 1.16, 0.22, 0.88)])
+    ribbed(p, "frame", [(1.19, 1.15, 0.22, 0.84), (1.30, 1.26, 0.25, 0.865), (1.30, 1.26, 0.25, 0.925), (1.22, 1.18, 0.23, 0.945)])
+    ribbed(p, "hull", [(1.20, 1.16, 0.22, 0.930), (1.20, 1.16, 0.22, 0.975), (0.86, 0.82, 0.16, 1.010)])
     for s in (-1, 1):
-        p.box("frame", at(s * 0.38, 0.07, 0), (0.20, 0.14, 1.16), 0.045)
-        for v in (-0.30, 0.0, 0.30):
-            p.box("grinder", aim((v * 0.94, 0.22, s * 0.545), (v, 0.88, s * 0.612)), (0.13, 0.62, 0.06), 0.028)
-            p.box("grinder", aim((s * 0.562, 0.22, v * 0.94), (s * 0.632, 0.88, v)), (0.06, 0.62, 0.13), 0.028)
-    p.slab("frame", at(0, 0.945, 0, 0, UP), rounded(1.34, 1.30, 0.22, 5), 0.075, 0.03)
-    p.slab("grinder", at(0, 1.0, 0, 0, UP), rounded(1.24, 1.20, 0.20, 5), 0.06, 0.028)
-    shell(p, "shadow", at(0, 0.945, 0.642), (0.30, 0.06, 0.02), 0.02, 0.005)
-    shell(p, "red", at(0, 0.945, 0.652), (0.20, 0.05, 0.03), 0.02, 0.01)
-    p.box("strip", at(0.24, 0.945, 0.652), (0.10, 0.022, 0.012), 0.004)
+        p.box("iron", at(s * 0.32, 0.055, 0), (0.20, 0.11, 1.00), 0.025)
+        # One broad rib down each face, and a bar in two stout ears.
+        p.slab("grinder", at(0, 0.50, s * 0.545, 0 if s > 0 else 180, -7.0), octagon(0.40, 0.56, 0.08, 0.02), 0.07, 0.02)
+        for u in (-0.27, 0.27):
+            p.slab("iron", at(s * 0.60, 0.62, u), soften([(-0.09, -0.10), (0.02 + 0.09 * s, -0.05), (0.02 + 0.09 * s, 0.05), (-0.09, 0.10)] if s > 0 else [(0.09, 0.10), (-0.11, 0.05), (-0.11, -0.05), (0.09, -0.10)], 0.02), 0.05, 0.012)
+        p.tube("steel", (s * 0.655, 0.62, -0.30), (s * 0.655, 0.62, 0.30), 0.024, 16)
+    grab(p, at(0, 1.005, 0, 0, UP), 0.30, 0.05, 0.018, "steel")
     p.done()
 
 
 def lockers():
-    """Four lockers in one moulded bank, soft-cornered doors, a handle and a number plate to each."""
+    """Four lockers let into one casting: narrow eight-cornered doors, each with a lever that lies flat."""
     p = Piece("Lockers")
-    p.slab("liner_dark", at(0, 1.02, -0.02), rounded(2.40, 1.92, 0.10, 5), 0.44, 0.04)
-    p.box("frame", at(0, 0.055, -0.02), (2.28, 0.11, 0.38), 0.03)
+    p.slab("hull", at(0, 1.02, -0.02), octagon(2.40, 1.92, 0.14, 0.03), 0.40, 0.03)
+    p.box("iron", at(0, 0.055, -0.02), (2.28, 0.11, 0.38), 0.03)
     for k in range(4):
-        q = at(-0.87 + k * 0.58, 1.02, 0.20)
-        shell(p, "shadow", q, (0.56, 1.80, 0.012), 0.08, 0)
-        shell(p, "liner", q @ at(0, 0, 0.028), (0.53, 1.77, 0.055), 0.07, 0.018)
-        shell(p, "liner", q @ at(0, -0.42, 0.056), (0.37, 0.74, 0.03), 0.06, 0.012)
-        for j in range(3):
-            shell(p, "shadow", q @ at(0, 0.56 + j * 0.075, 0.057), (0.27, 0.032, 0.006), 0.016, 0)
-        shell(p, "liner_dark", q @ at(-0.08, 0.40, 0.058), (0.17, 0.085, 0.012), 0.02, 0.004)
-        shell(p, "shadow", q @ at(0.15, 0.10, 0.057), (0.11, 0.26, 0.008), 0.04, 0.003)
-        p.box("red", q @ at(0.15, 0.10, 0.073), (0.042, 0.19, 0.030), 0.013)
+        q = at(-0.87 + k * 0.58, 1.02, 0.18)
+        p.slab("rubber", q @ at(0, 0, 0.004), octagon(0.55, 1.76, 0.10, 0.02), 0.012, 0)
+        p.slab("liner" if k != 2 else "liner_dark", q @ at(0, 0, 0.030), octagon(0.52, 1.73, 0.10, 0.02), 0.055, 0.016)
+        p.slab("hull", q @ at(0, 0.50, 0.060), octagon(0.34, 0.40, 0.07, 0.02), 0.016, 0.005)
+        p.slab("bone", q @ at(0, 0.60, 0.0695), rounded(0.20, 0.075, 0.012, 2), 0.004, 0)
+        p.slab("iron", q @ at(0.14, -0.06, 0.060), octagon(0.12, 0.34, 0.03, 0.01), 0.018, 0.006)
+        p.slab("red", q @ at(0.14, -0.04, 0.076), soften([(-0.022, -0.12), (0.022, -0.12), (0.028, 0.13), (-0.028, 0.13)], 0.012), 0.022, 0.007)
     return p.done()
 
 

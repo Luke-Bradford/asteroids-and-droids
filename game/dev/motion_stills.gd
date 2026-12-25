@@ -1,0 +1,37 @@
+extends "res://dev/mill_stills.gd"
+## What moves, frame after frame, so that it can be judged as it moves and not from one lucky picture: the cutter in steel, the
+## ship eating a motor, a lead dropped and dragged. AAD_SANDBOX=1 SHOTS=<folder> [ONLY=cut,eat,lead] godot -s dev/motion_stills.gd
+const FRAMES := 6
+
+func _wanted(what: String) -> bool: var only := OS.get_environment("ONLY"); return only == "" or what in only.split(",")
+func _look_from(at: Vector3, to: Vector3) -> void: g.body.position = at; g.body.velocity = Vector3.ZERO; g._was_at = at; var d := to - at - Vector3(0, MillGame.EYE, 0); g.yaw = atan2(-d.x, -d.z); g.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+func _key(code: Key, down: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = code; e.keycode = code; e.pressed = down; Input.parse_input_event(e)
+
+
+## Six frames, `gap` apart, laid out two by three.
+func _strip(name: String, gap: int, each := Callable()) -> void:
+	var sheet := Image.create(1920, 1620, false, Image.FORMAT_RGB8)
+	for k in FRAMES:
+		for n in gap:
+			if each.is_valid(): each.call()
+			await process_frame
+		await RenderingServer.frame_post_draw; var i := root.get_texture().get_image(); i.convert(Image.FORMAT_RGB8); i.resize(960, 540, Image.INTERPOLATE_LANCZOS); sheet.blit_rect(i, Rect2i(0, 0, 960, 540), Vector2i(k % 2 * 960, k / 2 * 540))
+	sheet.save_png("%s/motion-%s.png" % [OS.get_environment("SHOTS"), name]); print(name)
+
+
+func _initialize() -> void:
+	root.size = Vector2i(1600, 900); await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
+	while not g.ready_to_play: await process_frame
+	await wait(40); g.sim.plug(0, 1, "balcony", 0); for n in 2: give("pilot", "Canister")
+	g.sim.lever("pilot"); join("pilot", "grinder"); join("grinder", "printer"); g.sim.lever("grinder"); g.sim.armed = true; join("printer", "hall"); give("hall", "PartFuse"); g.sim.lever("hall"); run(1); g.sim.events.clear(); await wait(420); g.hud.title = ""; g.playing = true
+	if _wanted("lead"):
+		_look_from(Vector3(-10.6, 0.05, 12.6), Vector3(-8.2, 0.3, 15.4)); var c := g.sim.new_cable("power", 15.0); g.sim.plug(c, 0, "pilot", g.sim.free_port("pilot")); g.sim.cables[c].ends[1].at = Vector3(-8.7, 1.5, 14.7); g._string(c); await _strip("lead-falls", 7)
+		await wait(200); await _strip("lead-lies", 6); var r: MillRope = g.ropes[c]; var s := {"at": r.at[-1] + Vector3(0, 0.9, 0)}; await _strip("lead-dragged", 8, func() -> void: s.at += Vector3(0.05, 0, -0.012); r.hold(1, Transform3D(Basis(Vector3.UP, PI * 0.5), s.at)))
+		r.hold(1, null)
+	if _wanted("cut"):
+		_look_from(Vector3(-1.9, 0.05, 20.3), Vector3(-5.2, 0.9, 17.4)); await wait(30); _key(KEY_Q, true); await wait(70); await _strip("cut", 5); await wait(10); print("cut held: ", g._cutting); _key(KEY_Q, false)
+	if _wanted("eat"):
+		var n := g.sim.add("JunkMotor", Vector3(-17.2, 0.7, 28.1)); g._embody(n); _look_from(Vector3(-15.4, 0.05, 28.6), Vector3(-20.6, 2.3, 27.9)); var t := 0
+		while g.view.bays[0]._gone() < 0.12 and t < 2400: await wait(1); t += 1
+		await _strip("eat", 9)
+	quit()

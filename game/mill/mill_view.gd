@@ -151,7 +151,7 @@ func _emitters() -> void:
 
 ## A thread of smoke where a cable has run too hot.
 func smoulder(at: Vector3) -> void:
-	var p := burst(Color(0.5, 0.5, 0.52), 0.35, 14, 1.8, 0.7, -0.5, 0.02); p.one_shot = true; p.explosiveness = 0.2; p.position = at; add_child(p); p.emitting = true; p.finished.connect(p.queue_free)
+	var p := MillSparks.smoke(16, 2.4); p.one_shot = true; p.explosiveness = 0.2; p.position = at; add_child(p); p.emitting = true; p.finished.connect(p.queue_free)
 
 
 static func _puff() -> Texture2D:

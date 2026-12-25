@@ -39,8 +39,7 @@ var _bears := 0.0
 var _hold := Vector3.ZERO
 var _wide := 0.15
 var _beam := MeshInstance3D.new()
-var _flash := OmniLight3D.new()
-var _sparks: GPUParticles3D
+var _sparks := MillSparks.new()
 var _spits := 0.0
 
 
@@ -49,8 +48,8 @@ func setup(g: MillGame, which: int) -> void:
 	walker = DroidModel.make("repair"); walker.name = "Walker"; walker.scale = Vector3.ONE * MillArms.SIZE; add_child(walker); walker.wake(true); for l: Label3D in walker.find_children("*", "Label3D", true, false): l.text = "M-%d" % (which + 1)
 	legs.setup(body); add_child(legs)
 	lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 4.0; lamp.shadow_enabled = true; lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; add_child(lamp)
-	var c := CylinderMesh.new(); c.top_radius = 0.004; c.bottom_radius = 0.004; c.height = 1.0; c.radial_segments = 6; var hot := StandardMaterial3D.new(); hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; hot.albedo_color = Color(1.0, 0.75, 0.5) * 9.0; c.material = hot; _beam.mesh = c; _beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _beam.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_beam)
-	_flash.light_color = Color(1.0, 0.7, 0.4); _flash.omni_range = 6.0; add_child(_flash); _sparks = MillView.burst(Color(1.0, 0.6, 0.25), 7.0, 80, 0.6, 4.5, 9.0, 0.006); _sparks.emitting = false; add_child(_sparks); leave()
+	var c := CylinderMesh.new(); c.top_radius = 0.0022; c.bottom_radius = 0.0022; c.height = 1.0; c.radial_segments = 6; var hot := StandardMaterial3D.new(); hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; hot.albedo_color = Color(1.0, 0.78, 0.55) * 3.2; c.material = hot; _beam.mesh = c; _beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _beam.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_beam)
+	add_child(_sparks); _sparks.setup(); leave()
 
 
 func arrive(where: Vector3) -> void: here = true; at = where; body.position = where; _was = where; visible = true; said = {}; _age = 0.0; _shape = ""
@@ -113,7 +112,7 @@ func _reach(a: Dictionary, to: Vector3) -> void:
 
 
 func _torch(dt: float, from: Vector3) -> void:
-	var cut: Variant = is_at("cut"); var on := cut != null; _beam.visible = on; _flash.visible = on; _sparks.emitting = on; if not on: return
+	var cut: Variant = is_at("cut"); var on := cut != null; _beam.visible = on; if not on: _sparks.stop(); return
 	var to: Vector3 = cut[2]; var way := to - from; if way.length() < 0.02: return
-	_beam.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), from + way * 0.5); _sparks.position = to; _flash.position = to - way.normalized() * 0.15; _flash.light_energy = randf_range(1.5, 4.5); _spits -= dt
+	_beam.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), from + way * 0.5); _sparks.work(to, Vector3.UP * 0.4 - way.normalized(), dt); _spits -= dt
 	if _spits <= 0.0: _spits = randf_range(0.10, 0.22); game.air.at("spark", to, 0.22, randf_range(1.2, 1.7), 9.0)

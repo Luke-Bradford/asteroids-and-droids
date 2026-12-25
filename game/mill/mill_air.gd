@@ -55,7 +55,10 @@ func _dust() -> void:
 	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = Vector3(8, 3.5, 8); m.gravity = Vector3(0, -0.012, 0); m.initial_velocity_max = 0.05; m.spread = 180
 	var fade := Gradient.new(); fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]); fade.offsets = PackedFloat32Array([0, 0.3, 1]); var tex := GradientTexture1D.new(); tex.gradient = fade; m.color_ramp = tex
 	_motes.process_material = m; _motes.amount = 700; _motes.lifetime = 9.0; _motes.preprocess = 6.0; _motes.visibility_aabb = AABB(Vector3.ONE * -12, Vector3.ONE * 24)
-	var q := QuadMesh.new(); q.size = Vector2(0.009, 0.009); var mat := StandardMaterial3D.new(); mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.vertex_color_use_as_albedo = true; mat.albedo_color = Color(0.9, 0.86, 0.78, 0.55); q.material = mat; _motes.draw_pass_1 = q; _motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_motes)
+	var q := QuadMesh.new(); q.size = Vector2(0.009, 0.009); var mat := StandardMaterial3D.new(); mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.vertex_color_use_as_albedo = true; mat.albedo_color = Color(0.9, 0.86, 0.78, 0.7)
+	# Round and soft, and gone before it is close enough to see that it is flat.
+	var soft := Gradient.new(); soft.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)]); var spot := GradientTexture2D.new(); spot.gradient = soft; spot.width = 32; spot.height = 32; spot.fill = GradientTexture2D.FILL_RADIAL; spot.fill_from = Vector2(0.5, 0.5); spot.fill_to = Vector2(0.5, 0.0); mat.albedo_texture = spot
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; mat.distance_fade_min_distance = 0.5; mat.distance_fade_max_distance = 1.4; q.material = mat; _motes.draw_pass_1 = q; _motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_motes)
 
 
 func follow(sim: MillSim, ear: Vector3, bays: Array[MillReclaim], hauler: Vector3, hauler_moves: float, dt: float) -> void:

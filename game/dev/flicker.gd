@@ -1,0 +1,64 @@
+extends SceneTree
+## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
+## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
+## AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+const SIZE := Vector2i(960, 540)
+const LEVELS := 24
+const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
+var numbers: Array = []
+var skins := {}
+var places: Array[Vector3] = []
+
+
+func _initialize() -> void:
+	await process_frame; var g: MillGame = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
+	while not g.ready_to_play: await process_frame
+	for k in 60: await process_frame
+	g.process_mode = Node.PROCESS_MODE_DISABLED; g.view.crew.visible = true; g.hud.visible = false; _paint(root)
+	for l in root.find_children("*", "Light3D", true, false): (l as Light3D).visible = false
+	for l in root.find_children("*", "VoxelGI", true, false): (l as Node3D).visible = false
+	for l in root.find_children("*", "ReflectionProbe", true, false) + root.find_children("*", "FogVolume", true, false) + root.find_children("*", "Decal", true, false): (l as Node3D).visible = false
+	root.size = SIZE; root.msaa_3d = Viewport.MSAA_DISABLED; root.use_taa = false; root.use_debanding = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED; root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; root.scaling_3d_scale = 1.0
+	var plain := Environment.new(); plain.background_mode = Environment.BG_COLOR; plain.background_color = Color.BLACK; plain.tonemap_mode = Environment.TONE_MAPPER_LINEAR; var c := Camera3D.new(); c.environment = plain; c.near = g.camera.near; c.far = g.camera.far; c.fov = g.camera.fov; physics_interpolation = false; c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; root.add_child(c); c.make_current()
+	for z in range(6, 98, 8):
+		for x: float in [-15.0, -8.0, 0.6, 8.0, 15.0]: places.append(Vector3(x if z != 46 or x < 10.0 else 11.0, 1.0, z))
+	for x: float in [-15.0, -6.0, 4.0, 14.0]: places.append(Vector3(x, 9.0, 3.4))
+	for z in range(10, 96, 14): places.append(Vector3(-17.6, 9.0, z)); places.append(Vector3(17.6, 9.0, z))
+	for z in range(101, 156, 6): places.append(Vector3(-4.0, 1.0, z)); if z > 112: places.append(Vector3(6.0, 1.0, z + 3))
+	for z in range(12, 56, 8): places.append(Vector3(25.0, 1.0, z))
+	var out := FileAccess.open(OS.get_environment("OUT") + "/views.bin", FileAccess.WRITE); var seen: Array = []
+	for p in places:
+		for look in 9:
+			var turn := Basis.from_euler(Vector3(-0.42 if look < 6 else 0.35, look * TAU / 6.0 if look < 6 else look * TAU / 3.0 + 0.5, 0))
+			for k in 3:
+				c.global_transform = Transform3D(turn, p + NUDGE[k])
+				for f in 2: await process_frame
+				await RenderingServer.frame_post_draw; var i := root.get_texture().get_image(); i.convert(Image.FORMAT_RGB8); var b := i.get_data().compress(FileAccess.COMPRESSION_DEFLATE); seen.append([b.size(), p.x, p.y, p.z, look]); out.store_buffer(b)
+	out.close(); var f := FileAccess.open(OS.get_environment("OUT") + "/views.json", FileAccess.WRITE); f.store_string(JSON.stringify({"size": [SIZE.x, SIZE.y], "levels": LEVELS, "numbers": numbers, "views": seen})); f.close(); print("surfaces ", numbers.size(), " views ", seen.size()); quit()
+
+
+func _skin(name: String, paint: String) -> Material:
+	numbers.append([name, paint]); var n := numbers.size(); var m := ShaderMaterial.new(); m.shader = _flat()
+	m.set_shader_parameter("tint", Vector3(n % LEVELS, (n / LEVELS) % LEVELS, n / LEVELS / LEVELS) / float(LEVELS - 1)); return m
+
+
+var _shader: Shader
+func _flat() -> Shader:
+	if _shader == null: _shader = Shader.new(); _shader.code = "shader_type spatial; render_mode unshaded, fog_disabled, shadows_disabled; uniform vec3 tint; void fragment() { ALBEDO = mix(tint / 12.92, pow((tint + 0.055) / 1.055, vec3(2.4)), step(0.04045, tint)); }"
+	return _shader
+
+
+func _paint(n: Node) -> void:
+	if n is GeometryInstance3D:
+		var g := n as GeometryInstance3D; var mesh: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh != null else null)
+		if mesh == null: g.visible = false
+		else:
+			var was: Material = g.material_override if g.material_override != null else (g.get_active_material(0) if n is MeshInstance3D and mesh.get_surface_count() > 0 else null)
+			if g.material_override != null and not (was is ShaderMaterial and (was as ShaderMaterial).shader.resource_path.contains("surface")) and g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: g.visible = false
+			g.material_override = null
+			if not skins.has(mesh):
+				skins[mesh] = true
+				for k in mesh.get_surface_count():
+					var m := mesh.surface_get_material(k); mesh.surface_set_material(k, _skin("%s (%s)" % [mesh.resource_name, n.name], m.resource_name if m != null else "?")) if not mesh is PrimitiveMesh else (mesh as PrimitiveMesh).set_material(_skin("%s" % n.name, "?"))
+			if n is MeshInstance3D: for k in mesh.get_surface_count(): (n as MeshInstance3D).set_surface_override_material(k, null)
+	for c in n.get_children(): _paint(c)

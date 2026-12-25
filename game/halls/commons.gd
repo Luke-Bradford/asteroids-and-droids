@@ -18,7 +18,7 @@ func build(with_power := true) -> void:
 	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT)
 	for k in BAYS:
 		var z := (k + 0.5) * BAY; put("ShellWindow" if k in WINDOWS else "ShellSolid", Vector3(0, 0, z)); put("Floor", Vector3(0, 0, z)); put("Balcony", Vector3(13.4, 5.2, z), 180, false, k % 3 != 1)
-		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180)
+		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # so small and so near the wall that they only smear it
 		if powered and k % 3 != 1: _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
 		for s: float in ([-1.0, 1.0] if powered and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)
 		if k in WINDOWS: MillSolid.like(put("Sill", Vector3(0, 0, z)))
@@ -29,7 +29,9 @@ func build(with_power := true) -> void:
 	# What they left on purpose, over the counter and on it, and what they did to the last door.
 	put("Cups", Vector3(0, 0, COUNTER.z)); put("Kept", COUNTER, -90)
 	# The lamp over that door burns whether this room has power or not: it is not this room that feeds it.
-	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 1.3, 7.5); group = "commons"
+	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 1.3, 7.5)
+	# And down on the step, where the cup stands.
+	var step := SpotLight3D.new(); step.position = LAST + Vector3(0.1, 1.9, -1.75); step.rotation_degrees = Vector3(-72, 180, 0); step.spot_angle = 22; step.spot_range = 5; step.spot_angle_attenuation = 1.6; step.light_color = Color(1.0, 0.72, 0.44); step.light_energy = 5.0; step.shadow_enabled = true; hang(step); group = "commons"
 	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.80, 11.6), 20)
 	if powered:
 		for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)

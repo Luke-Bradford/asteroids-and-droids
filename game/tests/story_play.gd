@@ -42,16 +42,16 @@ func _dark() -> void:
 
 func _vigil() -> void:
 	await _dark(); var v := g.vigil; check(g.sim.aim()[0] == "Keep still", g.sim.aim()[0]); check(await until(func() -> bool: return v.act == "comes", 14.0), "somebody comes"); await idle(4.0); _still("comes")
-	for a: Array in [["waters", 30.0], ["looks", 16.0], ["round", 7.0], ["sets", 34.0], ["knocks", 8.0], ["waits", 5.0], ["hears", 9.0]]:
+	for a: Array in [["waters", 30.0], ["looks", 16.0], ["round", 7.0], ["fills", 34.0], ["knocks", 8.0], ["waits", 5.0], ["hears", 9.0]]:
 		var ok: bool = await until(func() -> bool: return v.act == a[0], a[1]); if a[0] == "looks": check(v.model.global_position.distance_to(g.body.position) < 3.6, "it comes over, to %.1f m" % v.model.global_position.distance_to(g.body.position))
 		check(ok, "it %s, at %s" % [a[0], v.model.position.snapped(Vector3.ONE * 0.1)]); if not ok: return
 		if a[0] == "round": check(g.sim.aim()[0] == "See where it goes", g.sim.aim()[0]); await _follow(v)
-		await face(v.model.global_position + Vector3(0, 0.3, 0)); await idle(1.0 if a[0] == "sets" else 1.4); _still(a[0])
-	check(await until(func() -> bool: return g.sim.flags.has("ended"), 8.0), "the door answers"); check(await until(func() -> bool: return g.hud.title.begins_with("HARROW"), 4.0), "and that is the end"); await idle(1.0); _still("end"); check(await until(func() -> bool: return g.hud.title == "" and g.hud.dark == 0.0, 12.0), "and then it is yours again"); check(v.act == "" and not v.model.visible, "it has gone"); check(v.cup.visible and v.cup.position == MillVigil.CUP, "and left the cup"); await face(v.cup.global_position); _still("cup"); await idle(2.0); check(v.act == "", "and does not come twice")
+		await face(v.model.global_position + Vector3(0, 0.3, 0)); await idle(1.0 if a[0] == "fills" else 1.4); _still(a[0])
+	check(await until(func() -> bool: return g.sim.flags.has("ended"), 8.0), "the door answers"); check(await until(func() -> bool: return g.hud.title.begins_with("HARROW"), 4.0), "and that is the end"); await idle(1.0); _still("end"); check(await until(func() -> bool: return g.hud.title == "" and g.hud.dark == 0.0, 12.0), "and then it is yours again"); check(v.act == "" and not v.model.visible, "it has gone"); check(v.cup.visible and v.cup.position == MillVigil.CUP, "and the cup is where it was"); await face(v.cup.global_position); _still("cup"); await idle(2.0); check(v.act == "", "and does not come twice")
 
 
 ## After it, at a distance, as anyone would.
-func _follow(v: MillVigil) -> void: check(await walk([Vector3(-7.6, 0, 126.0), Vector3(-8.4, 0, 136.0), Vector3(-5.0, 0, 145.0), Vector3(-3.4, 0, 151.6)]), "it can be followed"); check(v.act in ["round", "sets"], "and does not mind: %s, %s" % [v.act, v.why])
+func _follow(v: MillVigil) -> void: check(await walk([Vector3(-7.6, 0, 126.0), Vector3(-8.4, 0, 136.0), Vector3(-5.0, 0, 145.0), Vector3(-3.4, 0, 151.6)]), "it can be followed"); check(v.act in ["round", "fills"], "and does not mind: %s, %s" % [v.act, v.why])
 
 
 func _shy() -> void:

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode depth_draw_never, shadows_disabled, cull_back;
+render_mode depth_draw_never, cull_back;
 // Frost on a cold plate, creeping in from the rim and out from the gaps as the cold is let on. Thin round every die, where the metal is.
 uniform float cold = 0.0; uniform float wide = 5.0; uniform sampler2D grain : repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec2 at;

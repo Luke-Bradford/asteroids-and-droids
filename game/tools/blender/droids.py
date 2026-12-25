@@ -296,20 +296,18 @@ def hauler():
     studs(p, "steel", at(), HUMP, [(a, z) for a in (4, 176, 48, 132) for z in (-1.04, -0.73)], 0.013)
     pressed(p, "motor", at(), between(HUMP, -1.03, -0.80, 0.014), 98, 128, 0.014, 14, 1)  # a patch
     studs(p, "steel", at(), [(z, w + 0.02, h + 0.02, *r) for z, w, h, *r in HUMP], [(a, z) for a in (101, 125) for z in (-0.995, -0.835)], 0.010)
-    # Its breast: a deep grille of thick bars, two lamps sunk beside it, a buffer below that has met many walls.
-    shell(p, "shadow", at(0, 0.985, -1.352), (0.70, 0.30, 0.03), 0.10, 0.008)
-    line = [Vector((x, y + 0.985, -1.366)) for x, y in rounded(0.74, 0.34, 0.12, 6)]
-    p.pipe("frame", line + line[:1], 0.026, 0.0, 12)
-    for k in range(4):
-        p.lathe("steel", at(0, 0.886 + k * 0.066, -1.372, *SIDE[3:]), [(0, -0.335), (0.014, -0.332), (0.020, -0.32), (0.020, 0.32), (0.014, 0.332), (0, 0.335)], 14)
+    # Its breast: it pushes, so it has a plate to push with. One thick casting, cut back at the corners, worn bright low down where it has
+    # leaned on a hundred thousand sleds, with a slot of light let in behind each edge where nothing can knock it out.
+    limb(p, "frame", at(0, 0.985, 0), [(-1.40, 0.80, 0.30, 5), (-1.20, 0.96, 0.44, 5)], 0.02, 24, 1)
+    plate = [(-0.40, -0.31), (0.40, -0.31), (0.56, -0.16), (0.50, 0.12), (0.30, 0.235), (-0.30, 0.235), (-0.50, 0.12), (-0.56, -0.16)]
+    p.slab("hull", at(0, 0.985, -1.43), plate, 0.085, 0.022)
+    p.slab("steel", at(0, 0.795, -1.478), [(-0.36, -0.085), (0.36, -0.085), (0.44, -0.01), (0.42, 0.075), (-0.42, 0.075), (-0.44, -0.01)], 0.022, 0.008)
     for s in (-1, 1):
-        w = at(s * 0.455, 1.035, -1.335, 0, -90)
-        p.lathe("frame", w, [(0, -0.03), (0.080, -0.03), (0.090, 0.0), (0.090, 0.040), (0.082, 0.052), (0.070, 0.050), (0.064, 0.024), (0, 0.024)], 28)
-        p.lathe("beam", w, [(0.064, 0.024), (0.045, 0.036), (0, 0.042)], 24)
+        p.box("rubber", at(s * 0.20, 1.075, -1.480), (0.10, 0.19, 0.030), 0.012)
+        w = at(s * 0.505, 1.045, -1.395, 180 - s * 14, 0, s * 9)
+        p.box("frame", w, (0.075, 0.27, 0.07), 0.012)
+        p.box("beam", w @ at(0, 0, 0.037), (0.028, 0.20, 0.008), 0.003)
         limb(p, "frame", at(s * 0.42, 0.665, 0), [(-1.38, 0.10, 0.10, 3), (-1.16, 0.15, 0.16, 3)], 0.02, 14, 1)
-    bumper(p, at(0, 0.655, -1.385), 1.34, 0.088)
-    for x in (-0.42, 0.42):
-        p.lathe("steel", at(x, 0.655, -1.385, *SIDE[3:]), [(0.087, -0.042), (0.094, -0.036), (0.094, 0.036), (0.087, 0.042)], 28)
     # The bed: a tread floor in a tub with rolled sides, a rail round it, hatches along it. It tips, on a hinge at the back.
     b, g = Piece("H4_Bed"), Piece("H4_Gate")
     b.box("deck", at(0, 0.915, 0.60), (1.14, 0.05, 1.92), 0.012)
@@ -351,7 +349,7 @@ def hauler():
         limb(g, "lamp", at(s * 0.50, 1.055, 1.632), [(-0.012, 0.11, 0.042, 4), (0.012, 0.11, 0.042, 4)], 0.006, 16, 1)
         knuckle(b, at(s * 0.40, 0.885, 1.555, *SIDE[3:]), 0.040, 0.20)
     bumper(p, at(0, 0.74, 1.58), 1.10, 0.060)
-    # Its own few things: a bedroll nobody has unrolled for a century, a power pack, a stack with a cowl.
+    # Its own few things: a bedroll nobody has unrolled for a century, a power pack.
     b.lathe("cloth", at(0, 1.075, -0.255, *SIDE[3:]), [(0, -0.44), (0.030, -0.455), (0.060, -0.445), (0.088, -0.462), (0.118, -0.445), (0.130, -0.41), (0.124, -0.27), (0.132, 0), (0.124, 0.27), (0.130, 0.41), (0.118, 0.445), (0.088, 0.462), (0.060, 0.445), (0.030, 0.455), (0, 0.44)], 26)
     for x in (-0.27, 0.27):
         b.lathe("rubber", at(x, 1.075, -0.255, *SIDE[3:]), [(0.120, -0.026), (0.132, -0.024), (0.132, 0.024), (0.120, 0.026)], 28)
@@ -359,8 +357,6 @@ def hauler():
     limb(p, "motor", at(0.27, 1.385, -0.60), [(-0.17, 0.32, 0.15, 3.4), (-0.10, 0.38, 0.19, 3.4), (0.12, 0.38, 0.19, 3.4), (0.17, 0.33, 0.15, 3.4)], 0.03, 22, 1)
     grab(p, at(0.27, 1.470, -0.60, 0, -90), 0.22, 0.05, 0.014, "red")
     louvres(p, at(0.27, 1.375, -0.428), 0.22, 0.10, 3, "frame")
-    p.lathe("steel", at(-0.36, 1.30, -0.56), [(0.085, 0), (0.085, 0.03), (0.062, 0.045), (0.062, 0.20), (0.074, 0.21), (0.074, 0.30), (0.066, 0.31), (0.052, 0.31), (0.048, 0.22), (0, 0.22)], 28)
-    pressed(p, "shell", at(-0.36, 1.60, -0.56, 0, 90), [(-0.055, 0.19, 0.19, 2), (-0.035, 0.14, 0.14, 2), (-0.028, 0.03, 0.03, 2)], 0, 360, 0.010, 24, 1)
     lean(p)
     for q, y, z in ((b, 0.90, 1.50), (g, 0.885, 1.585)):
         q.bm.transform(Matrix.Translation((0, -y, -z)))
