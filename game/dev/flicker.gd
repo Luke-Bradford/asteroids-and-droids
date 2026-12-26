@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=tender] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -28,6 +28,9 @@ func _initialize() -> void:
 	for z in range(12, 80, 8): places.append(Vector3(25.0, 1.0, z))
 	for z in range(90, 120, 8): places.append(Vector3(25.0, 1.0, z))
 	places.append(Vector3(17.8, 1.2, 115.4))
+	if OS.get_environment("ONLY") == "tender": places.clear()
+	# The tender: her hold, the plant's room, the cabin, and along her outside.
+	for q: Vector3 in [Vector3(0, 1.4, 1.0), Vector3(0.3, 1.4, -3.4), Vector3(-1.8, 1.4, -1.6), Vector3(1.6, 1.4, 3.0), Vector3(0, 1.3, -6.6), Vector3(0, 1.4, 5.6), Vector3(1.4, 1.4, 6.4), Vector3(-5.4, 1.4, 1.3), Vector3(-6.0, 0.4, -5.0), Vector3(-6.0, 1.4, 7.0), Vector3(6.0, 1.4, 1.0), Vector3(6.0, 1.4, -8.0), Vector3(0, 6.4, 0), Vector3(0, -4.2, 0)]: places.append(MillTender.AT + q)
 	var out := FileAccess.open(OS.get_environment("OUT") + "/views.bin", FileAccess.WRITE); var seen: Array = []
 	for p in places:
 		for look in 9:

@@ -10,7 +10,7 @@ signal said(message: Dictionary)
 
 const PORT := 24642
 ## Both must speak the same way: raised whenever a message changes.
-const SPEAKS := 2
+const SPEAKS := 3
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 ## The most a message may be, sent and unpacked: a guest has little to say, a host may send the whole ship.
 const FROM_GUEST := 64 * 1024

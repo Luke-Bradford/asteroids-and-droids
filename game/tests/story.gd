@@ -31,9 +31,9 @@ func _order() -> void:
 	run(s, 0.5); ok(said(s).size() == n + 1 and said(s).back() == line("leads"), "the leads")
 	for f: Array in [["hauler", "hauler"], ["mill", "mill"], ["fed", "eats"], ["commons", "feeds"], ["row", "row"]]: s.flags[f[0]] = true; run(s, 0.5); ok(said(s).back() == line(f[1]), "then %s: %s" % [f[1], said(s).back()])
 	# Here the works never ran, so the last two come together. With the ship eating, the last one waits: see _hush.
-	s.flags.gap = true; s.flags.crewlock = true; run(s, 0.5); s.flags.door = true; run(s, 0.5); ok(said(s).slice(-2) == [line("door"), line("quiet")] and said(s).size() == MillStory.LINES.size(), "and all of it is told: %d of %d" % [said(s).size(), MillStory.LINES.size()])
+	s.flags.gap = true; s.flags.crewlock = true; s.flags.dray = true; s.flags.ticker = true; run(s, 0.5); s.flags.door = true; run(s, 0.5); ok(said(s).slice(-2) == [line("door"), line("quiet")] and said(s).size() == MillStory.LINES.size(), "and all of it is told: %d of %d" % [said(s).size(), MillStory.LINES.size()])
 	# The ship does not say "I" until it has eaten again. That is where it turns out who you are.
-	var i_am := RegEx.create_from_string("\\b(I|me|my)\\b"); for t: String in MillStory.LINES: var early: bool = t in ["wake", "crew", "fuse", "grip", "relay", "sled", "leads", "hauler", "mill", "gap", "crewlock"]; if early: ok(i_am.search(line(t)) == null, "no I in " + t)
+	var i_am := RegEx.create_from_string("\\b(I|me|my)\\b"); for t: String in MillStory.LINES: var early: bool = t in ["wake", "crew", "fuse", "grip", "relay", "sled", "leads", "hauler", "mill", "gap", "crewlock", "dray", "ticker"]; if early: ok(i_am.search(line(t)) == null, "no I in " + t)
 	ok(i_am.search(line("eats")) != null, "and then there is")
 
 

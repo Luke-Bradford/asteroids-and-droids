@@ -38,7 +38,7 @@ var spilt: Array[Vector3] = []
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:

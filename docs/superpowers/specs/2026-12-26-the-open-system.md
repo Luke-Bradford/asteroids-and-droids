@@ -1,6 +1,6 @@
 # The open system: what lies beyond the hall
 
-Status: written 26 December 2026. The direction is the owner's; the shape below is the builder's and open to correction. Approved the same day. The way out is built, except for the line; nothing beyond it is.
+Status: written 26 December 2026. The direction is the owner's; the shape below is the builder's and open to correction. Approved the same day. The way out and the tender are built; nothing beyond them is.
 
 The owner: "Was thinking repeatability like an open sandbox. There is a vastness to space, space wrecks, abandoned stations. Could have been years since any humans were in this area. Warp drive might be out and we can only move around the system, but places out there we need to find, like valheim bosses, to progress to the next area."
 
@@ -94,11 +94,61 @@ The tick is the pistons. Real ones beat many times a second. This one is large a
 
 **What it is good for now.** It has a cradle at home, in the garden by the crew's lock, where it was always drawn for servicing. Set there it gives 5 kW for good, with no fuel: the garden's lights, whether or not the mill runs. Later it is what lights the great plant.
 
-**Moving without weight.** Within reach of anything, your hands take you where you look. Out of reach you drift, and nothing you do changes that. Push off, and you go where you pushed. The line can be taken hold of, and followed either way.
+**Moving without weight.** Within reach of anything, your hands take you where you look. Out of reach you drift, and nothing you do changes that. Push off, and you go where you pushed. Throw something, and you go the other way. The line can be taken hold of, and followed either way. Out of reach and hardly moving, you are lost for a few seconds and come to on the line where your hands last were. A heavy thing let go of out there fetches up on the line too.
 
-**Two ways past the load.** Somebody cut the straps and the bars slid across the passage. Drag them clear, which her small pull makes easy, or go over the top as something smaller.
+**Two ways past the load.** Somebody cut the straps and the bars slid across the passage. Drag them clear, which her small pull makes easy, or go over the top as something smaller. A small body cannot draw the plant while there is weight, but her pull has a switch beside it.
 
 **Left for later.** Winding her in with the ship's power, and the line parting. Going aboard has to be fun first. She also keeps her place beside the ship as the ship moves, which a slack line would not manage.
+
+## The next one: the card
+
+Small wrecks have to be somewhere, and nothing stays put in space for a hundred years unless something holds it. So the first of them are pinned to the asteroids the ship already lies among.
+
+```
+NAME          A pick. The crew called anyone who lived in one a pick too.
+WHAT IT DOES  Sat on a rock, bored into it to see what it held, and put a light on it that said: mine.
+REAL TRADE    Prospecting: survey, claim, bore a core, test the core, sell the claim to a ship that can cut it. Invented: a boat small enough for one.
+HOW           Feet of a thousand small hooks grip the rock, because it has no weight to stand with. A hollow drill between them takes the core.
+WHY SO        A mining ship costs too much to send to a rock on a guess.
+WHO MINDED IT One person, for months. They sold to the Harrow, and some of them ate aboard her.
+A HUNDRED YEARS LATER   Still gripped where it sat. How it ended is different each time, and can be read from what is left.
+THE PLAYER    Sees a light blink where nothing should. Takes a line across to it, makes fast, and cuts it up or saves what is good.
+SEEN FROM 20 M   A lamp on a post, a round cab no bigger than a van, and thin legs holding a rock. The lamp blinks.
+SEEN FROM 1 M    Cores racked and numbered in chalk. One pair of gloves. A tally of days scratched by the hatch.
+SOUND         Asleep: nothing. The line hums when somebody is on it.
+LEAVES OUT    Bodies, treasure, a list of what is aboard.
+```
+
+> The light had been blinking since before the walker woke. It tied the line to its waist, looked at the light, and jumped. For half a minute there was nothing to do. Then rock came up out of the dark, and thin legs, and a round door standing open. Inside were a cup, a coat, and forty grey rods in a rack, each with a number. The last rod had no number. The drill was still in the hole.
+
+### The sums
+
+| Question | Figure |
+|---|---|
+| Would it stay there by its own weight? | No. A rock 30 m to its middle pulls about 400,000 times more weakly than Earth. Anything leaving at 4 cm a second never comes back |
+| How is anything held to a rock, then? | By gripping it. A drill tested for NASA holds on with hundreds of tiny hooks that each find a ledge, and drills against its own grip ([NASA Tech Briefs](https://www.techbriefs.com/component/content/article/16782-npo-48316)) |
+| How far is it to go across? | About 95 m. Pushing off at 3 m a second, half a minute |
+| Do people go about on lines? | Yes. Those on the space station are given as 55 feet, or 17 m ([HowStuffWorks](https://science.howstuffworks.com/spacewalk4.htm)) |
+| What is stretched? | The length of ours, 130 m |
+
+### The line you carry
+
+The tender had a line already. Everything after her needs you to bring one.
+
+1. Take the end from the reel on the deck.
+2. Look, and push off. It pays out behind you. Nothing steers you.
+3. Miss, and you are not lost. Take hold of your own line and go back along it.
+4. Reach the other side and make the end fast to whatever will hold. Now it is a way over, for you, for a friend, and for what you bring home.
+5. It stays until you take it in. The ship will not leave a rock while a line is on it.
+
+With two, one can jump with the end while the other minds the reel, and stop them short with its brake.
+
+### How one is made
+
+- **Parts:** a cab, legs, drill, a rack of cores, a tank, a cell, a hold. Each new game picks which are there and which rock each boat is on. Never the rock the ship wakes beside: its light is already there, and the boat that left it is what you go looking for.
+- **How it ended** decides the rest, so a wreck can be read before it is touched. *The tank went:* the cab is open like a flower, and small pieces lie along one line from it. *A foot let go:* she hangs by two legs, and cutting the wrong one sends her off with you. *Sold up:* swept clean, the cores gone, only the light left on. *Waiting:* whole, tidy, everything switched off by hand.
+- **The hall's rules hold.** Legs are steel and hold or let go as the hall's does. A tank is still full of something. What is cut loose drifts, and a big piece takes some stopping.
+- **Worth going for:** her cell, a drill head, and the cores. A core tells what is inside that rock without cutting it.
 
 ## Two droids
 
@@ -114,9 +164,9 @@ The tick is the pistons. Real ones beat many times a second. This one is large a
 
 ## Order of work
 
-1. **The way out.** The deck and the crew's lock are done. The line goes in with the tender it holds.
-2. **The tender**, by hand. Being built. If going aboard her is not fun, more places will not help, and this is the cheapest way to find out.
-3. **A small wreck made fresh from parts**, using the hall's cutting rules, with the instruments to find it.
+1. **The way out.** Built: the deck, the crew's lock and the line.
+2. **The tender**, by hand. Built, and not yet played by the owner. If going aboard her is not fun, more places will not help, and this is the cheapest way to find out.
+3. **The line you carry, then a small wreck made fresh from parts**, using the hall's cutting rules, found by its light.
 4. **The great plant, the engines and the sleep.** The Shoal becomes a whole region.
 5. **The Yards**, and from there one region at a time.
 

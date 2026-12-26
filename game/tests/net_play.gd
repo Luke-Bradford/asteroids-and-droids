@@ -1,4 +1,4 @@
-extends "res://tests/mill_play.gd"
+extends "res://tests/dray_play.gd"
 ## Two machines and one ship, played for real: two of these side by side on one machine, which wait for each other through files.
 ## AAD_SANDBOX=1 PART=n ROLE=host|guest NET=<empty folder> AT=<port it answers at> CALLS=<port it is called at> godot --path game -s tests/net_play.gd
 
@@ -45,14 +45,14 @@ func _aboard(first := true) -> void:
 	var word := await hear("word"); var was := g.get_instance_id(); check(g.board("127.0.0.1:%s" % (OS.get_environment("CALLS") if OS.has_environment("CALLS") else str(MillLink.PORT)), word) == "", "calling"); check(await _elsewhere(was, true), "the ship is handed over and built"); check(g.follows() and g.sim.acting == 1, "aboard as the other droid"); var id := g.get_instance_id(); await frames(20); if not is_instance_id_valid(id) or current_scene != instance_from_id(id): check(false, "sent home: %s" % MillGame._left); await _elsewhere(id, false); return
 	if first: check(g.net.mate.here and g.net.mate.at.distance_to(g.body.position) < 3.0, "beside the first: %.1f m" % g.net.mate.at.distance_to(g.body.position))
 
-## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock, which is told in
+## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are told in
 ## short numbers many times a second, to a thousandth.
 func _same(name: String) -> void:
 	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish"]: d.erase(part)
 	if _host: tell(name, var_to_str(d)); return
 	var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
 	for part: String in o:
-		if part == "lock": if absf(float(d[part]) - float(o[part])) < 0.001: continue
+		if part in ["lock", "tender"]: if absf(float(d[part]) - float(o[part])) < 0.001: continue
 		if part not in ["items", "cables"]: if d[part] != o[part]: out.append([part, d[part], o[part]])
 	for id: String in o.items:
 		if not d.items.has(id): out.append(["missing", id, o.items[id].kind]); continue
@@ -200,3 +200,29 @@ func _guest_5() -> void:
 	var l: MillLock; await _aboard(); l = g.sim.lock; await put(Vector3(24.7, 0.05, 117.4)); tell("aboard"); await hear("in"); await _hold(0); check(g.winding == 0, "hands on the wheel"); check(await until(func() -> bool: return l.outer() >= 1.0, 24.0), "it winds here too: %.2f" % l.wound); await _drop(); check(l.air() == 0.0, "the air is out")
 	await put(Vector3(21.1, 0.05, 115.5)); await idle(0.6); tell("stands"); await hear("mind"); check(l.outer() == 1.0, "it did not shut"); check(await walk([Vector3(19.2, 0, 115.6)]), "in"); await idle(0.4); tell("inside"); await hear("through"); await idle(0.4); check(l.inner() >= 1.0 and l.outer() == 0.0, "it shows the same doors: %.2f" % l.wound); _still("through")
 	await put(Vector3(6.6, 0.05, 100.0)); tell("ready"); await hear("alone"); await _hold(4); await idle(0.5); tell("both"); _still("both"); await hear("done"); await _drop(); tell("off"); await hear("nearly"); await _hold(4); check(await until(func() -> bool: return g.sim.flags.has("open"), 6.0), "home, by this one's hands"); await _drop(); check(g.sim.open >= 1.0, "open"); tell("end")
+
+
+# --- 6: the tender, with two: the line, the hatch, her pull gone for both, one plant in four hands ---------------------------
+
+func _lit_up() -> bool: return g.sim.tender.alive(g.sim)
+
+func _host_6() -> void:
+	var s := g.sim; var n := plant(); await on_line(60.0); await _open(); var m := g.net.mate; await hear("aboard"); check(m.eye().origin.distance_to(MillTender.line(MillTender.nearest(m.eye().origin))) < 0.8, "it has the line: %s" % m.at); await face(m.at + Vector3(0, 1.0, 0)); await idle(0.6); _still("line"); tell("seen"); await hear("gone up"); check(MillTender.nearest(m.at) > 66.0, "it has gone on ahead: %.1f" % MillTender.nearest(m.at))
+	# The hatch, by one and then by both.
+	await put(at(Vector3(-4.7, 0.6, 2.3))); await idle(0.6); await hear("winds"); var t := s.time; var was := s.tender.hatch; await idle(1.5); var one := (s.tender.hatch - was) / (s.time - t); check(one > 0.0, "it winds her hatch"); await _hold(5); check(g.winding == 5, "both hands of both"); _still("wheel"); t = s.time; was = s.tender.hatch; await idle(1.0); var two := (s.tender.hatch - was) / (s.time - t); print("  one %.3f a second, two %.3f" % [one, two]); check(two > one * 1.7, "it goes twice as fast"); check(await until(func() -> bool: return s.tender.hatch >= 1.0, 14.0), "open"); await _drop(); tell("open")
+	# Her pull goes for both of them when one draws the plant, and comes back.
+	await put(at(Vector3(0.4, 0.05, 0.6))); await idle(1.0); check(g.body.is_on_floor(), "a floor: " + rel()); tell("stands"); await hear("drawn"); check(await until(func() -> bool: return not _lit_up() and g.floats.loose(), 3.0), "the other draws the plant, and the floor goes from under this one"); await face(m.at + Vector3(0, 0.9, 0)); await idle(0.8); _still("dark"); tell("dark"); await hear("back"); check(await until(func() -> bool: return _lit_up() and not g.floats.loose(), 3.0), "and back with it"); tell("lit")
+	await hear("off"); check(await until(func() -> bool: return g.floats.loose(), 3.0) and _lit_up(), "off by its switch, with the lamps still lit")
+	# One plant, four hands.
+	await hear("out with it"); await put(at(Vector3(0.0, 0.5, 0.4))); await idle(0.3); var p: MillItem = g.things[n]; print("  the plant is at ", p.position - MillTender.AT, ", held by it: ", g.net.hands.item == n); await go(p.position + Vector3(0, 0.4, 0), KEY_W, func() -> bool: return g.camera.position.distance_to(p.position) < 1.9, 6.0); await face(p.to_global(p.center_of_mass)); await click(); await idle(0.4); check(g.net.both(n), "both have hold of it: %s %s" % [g.carrying, g.net.hands.item]); _still("both"); tell("both"); await hear("sees both")
+	var lay := p.position; await go(at(Vector3(0.0, 1.3, 3.4)), KEY_W, func() -> bool: return p.position.distance_to(lay) > 1.2, 6.0); await idle(1.2); check(p.position.distance_to(lay) > 0.8, "it goes where this one goes: %.2f m" % p.position.distance_to(lay)); tell("moved", var_to_str(p.position)); await hear("lets go"); await idle(0.4); check(g.carrying == n and g.net.hands.item != n, "and is this one's alone"); await click(); await idle(0.3); check(s.fit("dray", n) == "", "put back"); if not s.on.dray: s.lever("dray")
+	await idle(4.0); tell("settled"); await _same("tender"); tell("end"); await hear("bye")
+
+func _guest_6() -> void:
+	await _aboard(); var n := plant(); var s := g.sim; await idle(0.4); check(g.floats.on > 50.0, "come to on the line, by the other: %.1f" % g.floats.on); tell("aboard"); await hear("seen"); await face(g.net.mate.at + Vector3(0, 1.0, 0)); await idle(0.4); _still("line"); key(KEY_SHIFT, true); check(await go(at(Vector3.ZERO), KEY_W, func() -> bool: return g.floats.on > 70.0, 9.0), "up it: " + rel()); key(KEY_SHIFT, false); await idle(0.4); tell("gone up")
+	await put(at(Vector3(-4.6, 0.8, 1.9))); await idle(0.6); await _hold(5); check(g.winding == 5, "hands on her wheel: %s" % [g.look]); tell("winds"); await hear("open", 40.0); await _drop(); check(await until(func() -> bool: return s.tender.hatch >= 0.999, 2.0), "open here too: %.3f" % s.tender.hatch)
+	await hear("stands"); await put(at(Vector3(0.0, 0.05, -6.5))); await idle(0.8); await face(g.things[n].to_global(Vector3(0, 0.5, 0))); await click(); check(await until(func() -> bool: return not _lit_up() and g.carrying == n, 3.0), "drawn, once the ship has said so"); tell("drawn"); await idle(0.6); check(g.floats.loose(), "nothing falls"); _still("dark"); await hear("dark"); await face(MillMap.place("dray", Vector3(0.0, 0.5, 0.2))); await idle(0.4); check(word("Fit"), "it can go back: %s %s" % [g.look, g.hud.keys]); await tap(KEY_E); check(await until(func() -> bool: return _lit_up(), 3.0), "and does"); tell("back"); await hear("lit")
+	await idle(0.8); await face(MillMap.place("dray", Vector3(0.72, 0.95, 0.12))); check(word("Off"), "its switch: %s %s" % [g.look, g.hud.keys]); await tap(KEY_E); check(await until(func() -> bool: return not s.on.dray and g.floats.loose(), 3.0), "off"); tell("off"); await idle(1.0)
+	await face(g.things[n].to_global(Vector3(0, 0.45, 0.2))); await click(); check(await until(func() -> bool: return g.carrying == n and not _lit_up(), 3.0), "out it comes again"); check(await go(at(Vector3(0.0, 1.2, -2.0)), KEY_W, func() -> bool: return g.body.position.z > MillTender.AT.z - 4.4, 16.0), "and through the door with it: " + rel()); await idle(0.5); tell("out with it"); await hear("both"); await idle(0.3); check(g.net.both(n) and g.things[n].freeze, "both have it here too"); _still("both"); tell("sees both")
+	var to: Vector3 = str_to_var(await hear("moved")); await idle(0.4); check((g.things[n] as MillItem).position.distance_to(to) < 0.6, "it went where the other took it: %.2f m off" % (g.things[n] as MillItem).position.distance_to(to)); if g.carrying == n: await click()
+	await idle(0.3); tell("lets go"); await hear("settled"); await _same("tender"); await hear("end"); tell("bye")

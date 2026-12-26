@@ -85,8 +85,7 @@ func setup(g: MillGame) -> void:
 	var b := g.sim.belt; body = MillGround.make(b.here); if not body.restore(g.sim.rocks.get(b.here, "")): g.sim.rocks.erase(b.here)
 	var made := _all_of(body, false); ground = _hold(b.here, body); for k in made.size(): _show(ground, _spot(body, k), made[k])
 	body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
-	# Beyond the hull the pull is less, for everything.
-	var a := Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(90, 90, 220); c.shape = x; a.add_child(c); a.position = Vector3(23.2 + 45.0, 0, 56); a.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; a.gravity = 9.8 * PULL; a.gravity_direction = Vector3.DOWN; a.collision_mask = 2 | 8; a.collision_layer = 0; add_child(a); _drift(0.0)
+	_drift(0.0)
 
 
 static func _spot(r: VoxelRock, k: int) -> Vector3i: var n := r.blocks(); return Vector3i(k % n.x, k / n.x % n.y, k / (n.x * n.y))
@@ -218,11 +217,11 @@ func _hull() -> void:
 	_set_out("ApronEnd", Vector3(OUT_X, 0, DECK.keys().min() * SPAN), 90, true); _set_out("ApronEnd", Vector3(OUT_X, 0, (DECK.keys().max() + 1) * SPAN), 90, true)
 
 
-func _plates(what: String, at: Array) -> void:
+func _plates(what: String, at: Array) -> MultiMeshInstance3D:
 	var mesh := (game.view.hall.pieces[what] as ArrayMesh).duplicate() as ArrayMesh
 	for k in mesh.get_surface_count(): var name := (game.view.hall.pieces[what] as Mesh).surface_get_material(k).resource_name; mesh.surface_set_material(k, Hall.lamp(name) if Hall.LAMPS.has(name) else Hall.paint(name, true, 0.0))
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = mesh; m.instance_count = at.size(); for k in at.size(): m.set_instance_transform(k, at[k])
-	var i := MultiMeshInstance3D.new(); i.multimesh = m; i.layers = SHADE; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _outside.add_child(i)
+	var i := MultiMeshInstance3D.new(); i.multimesh = m; i.layers = SHADE; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _outside.add_child(i); return i
 
 
 ## Solid, and dark: no sun comes between the plates.
@@ -292,8 +291,8 @@ func _roll() -> void:
 
 func outside(p: Vector3) -> bool: return p.x > MillGround.HULL
 ## How hard things fall there, beside inside the ship.
-func pull(p: Vector3) -> float: return lerpf(1.0, PULL, smoothstep(21.0, 24.5, p.x))
-func lost(p: Vector3) -> bool: return p.y < -4.0 if p.x < 21.0 else not HEARS.has_point(p)
+func pull(p: Vector3) -> float: return game.sim.tender.pull(game.sim, p, lerpf(1.0, PULL, smoothstep(21.0, 24.5, p.x)))
+func lost(p: Vector3) -> bool: return p.y < -4.0 or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p))
 
 
 func step(_dt: float) -> void:

@@ -1,0 +1,90 @@
+class_name MillTender
+extends RefCounted
+## The tender, still on her mooring line: how far her hatch has been wound, what her plant does for her, and what it does once it is
+## home. Where she lies, and where the line runs, are here too, for the rules ask about both. No pictures here.
+
+## The middle of her hold's floor. She lies level with the ship, her nose along the ship's own length and her hatch towards it.
+const AT := Vector3(100, 138, 165)
+## What she was built round, and how high it stands in a seat.
+const PLANT := "Ticker"
+const STANDS := Vector3(0, 0.13, 0)
+## What is loose in her: kind, place, yaw. Somebody cut the straps, and the load slid back against the plant's door.
+const ABOARD: Array = [
+	["Pallet", Vector3(0.05, 0.02, -5.28), 3.0], ["Pallet", Vector3(-0.08, 0.76, -5.22), -6.0], ["Pallet", Vector3(1.32, 0.02, -5.05), 14.0],
+	["JunkCase", Vector3(1.9, 0.25, 2.9), 30.0], ["Canister", Vector3(-2.0, 0.36, -4.6), 0.0], ["CableCoil", Vector3(2.1, 0.1, 1.4), 0.0], ["JunkBox", Vector3(1.6, 0.25, 7.4), 160.0],
+]
+## The ways through in her: the middle of the sill, and which way one goes over it.
+const WAYS: Array = [[Vector3(-3.0, 0.12, 1.30), Vector3.RIGHT], [Vector3(0, 0.12, -6.0), Vector3.BACK], [Vector3(0, 0.12, 4.20), Vector3.BACK]]
+## Everything of her there is, and how much of that has a floor under it.
+const HULL := AABB(Vector3(-4.6, -2.4, -16), Vector3(9.2, 8.2, 30))
+const INSIDE := AABB(Vector3(-2.95, -0.4, -9.4), Vector3(5.9, 4.0, 17.8))
+## The line, from the post on the ship's deck to the cleat below her hatch, and how far it hangs out of true half way: it is slack.
+const FROM := Vector3(26.35, 1.02, 119.0)
+const CLEAT := Vector3(-3.44, -0.44, 1.3)
+const BOW := Vector3(3.2, -4.6, 2.4)
+const LONG := 162.0
+## How near its ends hands can go.
+const ENDS := Vector2(0.9, 161.0)
+## Seconds of winding to open her, and the wheel that does it, of MillLock.WHEELS.
+const OPENS := 9.0
+const WHEEL := 5
+## What her plant gives, kW, and how hard her floor pulls while it feeds her.
+const GIVES := 5.0
+const PULL := 0.2
+## The two places her plant can stand: aboard her, and in the garden by the crew's lock, where it was drawn for servicing.
+const SEATS: Array[String] = ["dray", "cradle"]
+## Between which distances from the ship's side its own pull lets go.
+const FADES := Vector2(28.0, 36.0)
+## How far off the line, and off her, the ship still hears its droids.
+const HEARS := 18.0
+
+## How far the hatch stands open.
+var hatch := 0.0
+
+
+## Where the line is, so many metres along it from the ship.
+static func line(t: float) -> Vector3: var u := t / LONG; return FROM.lerp(AT + CLEAT, u) + BOW * 4.0 * u * (1.0 - u)
+static func along(t: float) -> Vector3: return (line(t + 0.05) - line(t - 0.05)).normalized()
+
+
+## The metre of the line nearest to a place.
+static func nearest(p: Vector3) -> float:
+	var a := FROM; var b := AT + CLEAT; var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0) * LONG
+	for k in 4: t = clampf(t + (p - line(t)).dot(along(t)), 0.0, LONG)
+	return t
+
+
+static func aboard(p: Vector3) -> bool: return INSIDE.has_point(p - AT)
+## Near enough to her or to her line to be heard by the ship.
+static func heard(p: Vector3) -> bool: return HULL.grow(HEARS).has_point(p - AT) or p.distance_to(line(nearest(p))) < HEARS
+
+
+## Her plant is in its seat.
+func alive(s: MillSim) -> bool: return s.in_place(seat("dray")) >= 0
+## Her floor pulls.
+func holds(s: MillSim) -> bool: return s.on.dray and alive(s)
+## How hard things fall at a place out of the ship, beside how they fall in it. `near` is what the ship itself does close by.
+func pull(s: MillSim, p: Vector3, near: float) -> float:
+	if aboard(p): return PULL if holds(s) else 0.0
+	return near * (1.0 - smoothstep(FADES.x, FADES.y, p.x))
+## Nothing falls here at all.
+func adrift(s: MillSim, p: Vector3) -> bool: return p.x > FADES.x and pull(s, p, 1.0) < 0.05
+
+
+## Going so at a way through her, how fast to be drawn to the middle of it, as hands on its rim would: for feet at a place.
+static func guided(feet: Vector3, going: Vector3) -> Vector3:
+	for w: Array in WAYS:
+		var to: Vector3 = AT + w[0] - feet; var way: Vector3 = w[1]; var off := to - way * to.dot(way); if absf(to.dot(way)) > 1.7 or off.length() > 1.6 or absf(going.dot(way)) < 0.55 * going.length() or going.length() < 0.2: continue
+		return (off * 2.6).limit_length(1.5)
+	return Vector3.ZERO
+
+
+static func seat(id: String) -> String: return "seat:" + id
+
+
+## Wind the hatch for so long. Why not, or nothing.
+func why() -> String: return MillLock.DONE if hatch >= 1.0 else ""
+func wind(s: MillSim, dt: float) -> String:
+	if hatch >= 1.0: return MillLock.DONE
+	hatch = minf(1.0, hatch + dt / OPENS); if hatch >= 1.0: s._say("hatch")
+	return ""

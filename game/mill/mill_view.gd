@@ -90,6 +90,7 @@ func _machine(id: String) -> void:
 	bodies[id] = MillSolid.like(body); bodies[id].set_meta("machine", id)
 	if id in PANELS and not m.has("part"): hall.put("PanelLid", m.at, m.yaw)
 	if id in PANELS: var l := hall.put("Lever", MillMap.place(id, Vector3(0.18, 1.02, 0.25)), m.yaw, true); levers[id] = l
+	if id == "dray": levers[id] = hall.put("SeatSwitch", MillMap.place(id, Vector3(0.72, 0.99, 0.165)), m.yaw, true)
 	for k in MillMap.ports(id): _port(id, k)
 	if SCREENS.has(id):
 		var s: Array = SCREENS[id]; var l := Label3D.new(); l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 64; l.pixel_size = s[2] / 64.0; l.outline_size = 0; l.shaded = false; l.modulate = Color(0.75, 0.95, 1.0) * 1.6; l.double_sided = false; l.line_spacing = 6; hall.add_child(l)

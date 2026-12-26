@@ -92,16 +92,23 @@ func _be(what: String) -> void:
 func show_as(dt: float) -> void:
 	if not here: return
 	var k := 1.0 - exp(-dt * CHASE); _yaw = lerp_angle(_yaw, yaw, k); _pitch = lerpf(_pitch, pitch, k); _up = _up.slerp(up, k); var p := body.position; var went := p.distance_to(_was); _was = p; var stance := Basis(_up) * Basis(Vector3.UP, _yaw)
-	if went < 1.0: _stride += went; _pads += went
-	_effort = lerpf(_effort, clampf(went / dt / 4.0, 0.0, 1.0), minf(1.0, dt * 8.0)); var holds: Variant = is_at("hold"); _bears = move_toward(_bears, 1.0 if holds != null or is_at("end") != null else 0.0, dt * 4.0)
+	var hangs := game.floats.at_loose(p + Vector3(0, 0.7, 0)); if went < 1.0 and not hangs: _stride += went; _pads += went
+	_effort = lerpf(_effort, clampf(went / dt / 4.0, 0.0, 1.0) * float(not hangs), minf(1.0, dt * 8.0)); var holds: Variant = is_at("hold"); _bears = move_toward(_bears, 1.0 if holds != null or is_at("end") != null else 0.0, dt * 4.0)
 	if climbs(): legs.frame = Basis(_up); body.velocity = pace; legs.show_as(p, stance, pace.length(), dt); legs.lit_torch(game.sim.bodies[who].armed)
 	else:
 		walker.transform = Transform3D(Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * MillArms.SIZE), p); walker.pose(_stride / 1.5, _effort); walker.head.rotation = Vector3(clampf(_pitch, -0.7, 0.7), 0, 0)
 		if holds != null: _hold = holds[1].origin; _wide = clampf((game.things[holds[0]] as MillItem).size * 0.4, 0.08, 0.26) if game.things.has(holds[0]) else 0.15
 		elif is_at("end") != null: _hold = is_at("end")[2].origin; _wide = 0.05
+		elif hangs: _on_line(p, dt)
 		if _bears > 0.0: for a in walker.arms: _reach(a, _hold + stance * Vector3(_wide * signf((a.upper as Node3D).position.x), 0, 0.05))
 	if _pads > (0.35 if climbs() else 0.8): _pads = 0.0; game.air.at("pad%d" % randi_range(1, 3), p, 0.10 if climbs() else 0.35, 1.7 if climbs() else 1.0, 7.0)
 	var look := stance * Basis(Vector3.RIGHT, _pitch); lamp.visible = lit; lamp.transform = Transform3D(look, p + (stance * Vector3(0, 0.36, -0.34) if climbs() else Vector3(0, 1.12, 0) + stance * Vector3(0, 0, -0.78))); _torch(dt, lamp.position + look * Vector3(0.10, -0.08, -0.05))
+
+
+## With empty hands beside the tender's line, it has hold of it.
+func _on_line(p: Vector3, dt: float) -> void:
+	var eye_ := p + Vector3(0, MillGame.EYE, 0); var t := MillTender.nearest(eye_); if MillTender.line(t).distance_to(eye_) > 0.8: return
+	_bears = move_toward(_bears, 1.0, dt * 8.0); _hold = MillTender.line(snappedf(t + 0.2, MillFloat.GRIPS * 0.5)); _wide = 0.10
 
 
 ## Put a hand to a place, as far as the arm goes: the elbow out and down.

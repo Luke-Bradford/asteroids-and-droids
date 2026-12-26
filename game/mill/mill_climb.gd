@@ -38,6 +38,8 @@ var _built := false
 ## Only the way of moving, with no body of S-6 to show for it.
 var plain := false
 static var _clung := false
+## How hard things fall where it is, beside inside the ship.
+var pull := 1.0
 
 
 func setup(b: CharacterBody3D) -> void:
@@ -80,7 +82,7 @@ func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: floa
 	var up := frame.y; var look := frame * Basis(Vector3.UP, yaw); var want := (look * Vector3(go.x, 0, go.y)) * (HURRY if hurry else PACE) * slow; _free -= dt; landed = 0.0
 	if want.length() > 0.05: _way = want.normalized()
 	if not grips: return _fall(want, yaw, dt)
-	if hop: grips = false; _free = 0.22; _lost = 0.0; body.velocity = up * 3.4 + want * 0.9; return yaw
+	if hop: grips = false; _free = 0.22 if pull > 0.05 else 0.6; _lost = 0.0; body.velocity = up * 3.4 + want * 0.9; return yaw
 	var c := body.position + up * HIGH; var aim := Vector3.ZERO; var gap := 0.0; var found := 0; var side := up.cross(_way).normalized()
 	# What is underneath, felt in five places so that a rivet is not a hill. Air on one side only: keep to the other.
 	var keep := 0.0
@@ -114,10 +116,14 @@ func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: floa
 
 
 func _fall(want: Vector3, yaw: float, dt: float) -> float:
-	var c := body.position + frame.y * HIGH; body.velocity += Vector3(want.x * dt * 1.5, -9.8 * dt, want.z * dt * 1.5); _set_ball(); var hit := body.move_and_collide(body.velocity * dt); c = body.position + frame.y * HIGH
-	yaw = _lean(Vector3.UP if _free < -0.15 else frame.y, 1.0 - exp(-dt * 4.0), yaw); body.position = c - frame.y * HIGH
+	var c := body.position + frame.y * HIGH; body.velocity += Vector3(want.x * dt * 1.5, -9.8 * dt, want.z * dt * 1.5) * pull; _set_ball(); var hit := body.move_and_collide(body.velocity * dt); c = body.position + frame.y * HIGH
+	yaw = _lean(Vector3.UP if _free < -0.15 and pull > 0.05 else frame.y, 1.0 - exp(-dt * 4.0), yaw); body.position = c - frame.y * HIGH
 	if hit != null and (_free <= 0.0 or hit.get_normal().dot(frame.y) < 0.5): landed = maxf(0.5, -body.velocity.dot(hit.get_normal())); grips = true; _lost = 0.0; yaw = _lean(hit.get_normal(), 0.5, yaw); body.position = c - frame.y * HIGH; body.velocity = Vector3.ZERO
-	elif _free <= 0.0: var near := _nearest(c); if not near.is_empty() and c.distance_to(near.position) < HIGH + 0.12: grips = true; landed = 0.5; body.velocity = Vector3.ZERO
+	elif _free <= 0.0:
+		var near := _nearest(c); if near.is_empty(): return yaw
+		if c.distance_to(near.position) < HIGH + 0.12: grips = true; landed = 0.5; body.velocity = Vector3.ZERO
+		# With nothing to pull it down, it draws itself in to whatever a foot can reach.
+		elif pull < 0.05: body.velocity = body.velocity.lerp((near.position - c).normalized() * 1.4, 1.0 - exp(-dt * 6.0))
 	return yaw
 
 

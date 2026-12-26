@@ -35,6 +35,7 @@ const PAINTS := {
 	"copper": [Color(0.66, 0.30, 0.15), 0.5, 0.62, 0.9, 0.2, -0.2, 0.0, 0.5, "green_metal_rust"],
 	"green": [Color(0.035, 0.17, 0.10), 0.4, 0.5, 0.0, 0.1, -1.0, 0.0, 0.4, "green_metal_rust"],
 	"cable": [Color(0.035, 0.037, 0.042), 0.3, 0.42, 0.0, 0.2, -1.0, 0.0, 0.5, "rubber_tiles"],
+	"rope": [Color(0.150, 0.134, 0.108), 0.22, 0.04, 0.0, 1.8, -1.0, 0.0, 0.6, "fabric_leather_02"],
 	"sprout": [Color(0.16, 0.42, 0.07), 0.3, 0.45, 0.0, 0.1, -1.0, 0.0, 0.0, "fabric_leather_02"],
 	"wet": [Color(0.03, 0.024, 0.018), 0.4, 0.95, 0.0, 0.05, -1.0, 0.0, 0.0, "rock_boulder_cracked"],
 	# Fine plate, for what is seen close. The scan repeats every 0.2 m, so a wrap of one plate does not show.

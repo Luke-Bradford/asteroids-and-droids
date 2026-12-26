@@ -29,6 +29,8 @@ const MACHINES := {
 	"sight": {"name": "Lance sight", "piece": "Sight", "at": Vector3(14.4, 0, 49.9), "yaw": -90.0, "ports": [], "about": "Look through the lance, and lay it on something else."},
 	"post4": {"name": "Bus post 4", "piece": "Post", "at": Vector3(4.2, 0, 105.6), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"commons": {"name": "Commons lights", "piece": "Panel", "stand": true, "at": Vector3(4.4, 0, 112.4), "yaw": 180.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Lights the crew's garden."},
+	"dray": {"name": "Tender's plant", "piece": "PlantSeat", "at": Vector3(100, 138, 156.9), "yaw": 0.0, "ports": [], "about": "Lights the tender, and makes her floor pull."},
+	"cradle": {"name": "Plant cradle", "piece": "PlantSeat", "at": Vector3(12.2, 0, 112.6), "yaw": -90.0, "ports": [[Vector3(0.62, 0.66, 0.155), 0.0], [Vector3(0.82, 0.66, 0.155), 0.0]], "about": "Where the tender's plant was stood to be serviced. Whatever it gives, it gives here."},
 }
 ## The mouths. What they take goes into the hull and is seen again in the four slots beside the printer.
 const BAYS: Array[String] = ["grinder", "grinder2"]
@@ -81,6 +83,8 @@ const ITEMS := {
 	"OreIron": ["Iron ore", 19.0, false, {"metal": 4}, "What the ship was built to eat"],
 	"OreCopper": ["Copper ore", 18.0, false, {"copper": 4}, "What the ship was built to eat"],
 	"OreIce": ["Dirty ice", 9.0, false, {"resin": 1}, "Alcohol and ammonia are frozen in it. The pilot can live on those"],
+	"Pallet": ["Pallet of bars", 420.0, false, {"metal": 24}, "Was on its way to somebody"],
+	"Ticker": ["Ticker", 260.0, false, {"metal": 6}, "Warm for a century, and good for four more"],
 	"Rubble": ["Rubble", 30.0, false, {"metal": 1}, "Welded itself to the ship's throat"],
 	"PartDrill": ["Rock drill", 9.0, true, {"metal": 2, "copper": 1}, "Goes on a walker's arm. Bores where a cutter only chips"],
 	"PartSounder": ["Rock sounder", 3.0, true, {"chips": 2, "copper": 1}, "Hears what is inside the rock"],
