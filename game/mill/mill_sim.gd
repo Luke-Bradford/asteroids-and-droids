@@ -85,6 +85,7 @@ var tender := MillTender.new()
 var reel := MillReel.new()
 var story := MillStory.new()
 var picks := MillPick.new()
+var sleep := MillSleep.new()
 ## kW along each cable, from its first end to its second.
 var flow: Dictionary:
 	get: return power.flow
@@ -637,7 +638,7 @@ func step(dt: float) -> void:
 		if print_left <= 0.0: var n := add(printing, Vector3.ZERO); items[n].where = "tray_out"; items[n].fuel = 0.0 if printing == "Gyre" else 1.0; _say("printed", {"item": n}); printing = ""; flags.printed = true
 	var want: Array[float] = aims() if pumping() else ([0.0, 0.0] as Array[float])
 	for k in 2: frost[k] = lerpf(frost[k], want[k], 1.0 - exp(-dt * FROSTS))
-	reel.step(dt); _turn_mill(dt); intake.step(self, dt); _wind(dt); sleds.step(self, dt); picks.step(self); story.step(self)
+	reel.step(dt); _turn_mill(dt); intake.step(self, dt); _wind(dt); sleds.step(self, dt); picks.step(self); story.step(self); sleep.step(self, dt)
 	for n: int in items:
 		if items[n].kind != "Flask" or items[n].where == "gone" or not (items[n].fuel > 0.0 or items[n].where == "rack"): continue
 		if items[n].where != "rack": items[n].fuel = maxf(0.0, items[n].fuel - dt / BOILS)
@@ -682,6 +683,17 @@ func reel_free() -> String:
 	reel.let_go(reel.hand); return ""
 func reel_in() -> String: return reel.call_in()
 func reel_mind(what: int) -> String: return reel.mind(acting, what)
+
+
+## Into a stall, out of it, for how long, and off to sleep. Why not, or nothing.
+func lie(stall: int) -> String:
+	var no := sleep.lie(acting, stall); if no == "": flags.lain = true
+	return no
+func rise() -> String: return sleep.rise(acting)
+func span_to(k: int) -> String:
+	if sleep.asleep or sleep.lies[acting] < 0: return "Not now."
+	sleep.span = clampi(k, 0, MillSleep.SPANS.size() - 1); sleep.willing = [false, false]; return ""
+func doze() -> String: return sleep.doze(self, acting)
 
 
 ## The great door stands open, whoever opened it.
@@ -770,7 +782,7 @@ func save() -> Dictionary:
 	var things := {}; for n: int in items: if items[n].where != "gone": things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": MillSteel.turned(items[n].turn), "fuel": items[n].fuel}; if items[n].has("steel"): things[str(n)].steel = MillSteel.packed(items[n].steel)
 	for n: int in items: if items[n].where != "gone" and items[n].has("of"): things[str(n)].of = items[n].of
 	var lines := {}; for c: int in cables: lines[str(c)] = {"kind": cables[c].kind, "length": cables[c].length, "phase": cables[c].phase, "ends": cables[c].ends.map(func(e: Dictionary) -> Array: return [e.machine, e.port, _v(e.at)])}
-	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save()}
+	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save(), "sleep": sleep.save()}
 
 
 func _stood(k: int) -> Array: var m: Dictionary = bodies[k].me; return [_v(m.at), m.yaw, m.pitch]
@@ -847,7 +859,7 @@ func restore(d: Variant) -> bool:
 	if not _num(d.get("raised")) or not _num(d.get("port")) or not _num(d.get("lock")) or not _num(d.get("tender")) or not d.get("rocks") is Dictionary or not d.get("dug") is Array or d.dug.size() != 4 or not d.dug.all(_num): return false
 	for k: Variant in d.rocks: if not str(k).is_valid_int() or int(str(k)) < 0 or int(str(k)) >= MillBelt.ROCKS.size() or not d.rocks[k] is String: return false
 	if d.has("picks") and (not _num(d.picks) or d.picks != floorf(d.picks) or d.picks < 0 or d.picks > 0xffffffff): return false
-	if not MillBelt.sound(d.get("belt")) or (d.has("reel") and not MillReel.sound(d.reel)): return false
+	if not MillBelt.sound(d.get("belt")) or (d.has("reel") and not MillReel.sound(d.reel)) or (d.has("sleep") and not MillSleep.sound(d.sleep)): return false
 	if not d.get("tripped") is bool or not (d.get("printing") is String and (d.printing == "" or MillMap.RECIPES.has(d.printing))): return false
 	if not MillPower.sound(d.get("power"), lines) or not MillIntake.sound(d.get("intake")) or not MillSleds.sound(d.get("sleds")): return false
 	items = things; cables = lines; _next = most + 1; _next_cable = last + 1; _cell_rest = 0.0; power.restore(d.power); intake.restore(d.intake); sleds.restore(d.sleds)
@@ -856,6 +868,7 @@ func restore(d: Variant) -> bool:
 	fitted = {}; for id: Variant in d.fitted: if id is String and MillMap.MACHINES.has(id): fitted[id] = true
 	bodies[0] = _as_body(d); bodies[1] = _as_body(d.mate) if d.has("mate") else _new_body(); raised = clampf(d.raised, 0.0, WINDS)
 	port = clampf(d.port, 0.0, 1.0); lock.wound = clampf(d.lock, -1.0, 1.0); tender.hatch = clampf(d.tender, 0.0, 1.0); reel = MillReel.new(); if d.has("reel"): reel.restore(d.reel)
+	if d.has("sleep"): sleep.restore(d.sleep)
 	belt.restore(d.belt); rocks = {}; for k: Variant in d.rocks: rocks[int(str(k))] = d.rocks[k]
 	for k in 4: dug[k] = clampf(d.dug[k], 0.0, 999.0)
 	flags = {}; for f: Variant in d.flags: if f is String and (f as String).length() < 24: flags[f] = true

@@ -57,6 +57,8 @@ godot --path game                       # run it
 - `godot --headless --path game -s tests/pick.gd` tests the small boats left on the asteroids, and `AAD_SANDBOX=1 AAD_DEALS=3 PART=visit godot
   --path game -s tests/pick_play.gd` plays going to one (`visit`, `loose`, `bore`, `stay`). `AAD_DEALS` says which boats a sandbox game has.
   `dev/pick_stills.gd` takes their pictures.
+- `godot --headless --path game -s tests/sleep.gd` tests days going by, and `AAD_SANDBOX=1 PART=lit godot --path game -s tests/sleep_play.gd`
+  plays lying down (`lit`, `dark`, `woken`). Two droids do it in part 9 of `tests/net_play.gd`.
 - `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `8`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game

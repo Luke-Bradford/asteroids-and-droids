@@ -113,12 +113,17 @@ static func route(a: int, b: int) -> Array[Vector3]:
 	return out
 
 
+## Is that rubbish, and where it goes? It keeps to its aisles and reaches a little way out of them.
+static func wants(kind: String, at: Vector3) -> bool:
+	if not (kind.begins_with("Junk") or kind.begins_with("Sled") or kind in ["OreIron", "OreCopper", "Rubble"]) or at.y > 1.6 or at.x > 18.0 or at.z > 95.0: return false
+	var n := NODES[nearest(at)]; return Vector2(n.x - at.x, n.z - at.z).length() <= 5.5
+
+
 func _look_for(things: Dictionary, bays: Array[MillReclaim], busy: int) -> int:
 	var best := -1; var score := 60.0
 	for id: int in things:
 		var i: MillItem = things[id]
-		if i.freeze or i.carried or id == busy or _leave.get(id, 0.0) > _clock or not (i.kind.begins_with("Junk") or i.kind.begins_with("Sled") or i.kind in ["OreIron", "OreCopper", "Rubble"]) or i.position.y > 1.6 or i.position.x > 18.0 or i.position.z > 95.0 or bays.any(func(b: MillReclaim) -> bool: return b.holds(i.position)): continue
-		var n := NODES[nearest(i.position)]; if Vector2(n.x - i.position.x, n.z - i.position.z).length() > 5.5: continue
+		if i.freeze or i.carried or id == busy or _leave.get(id, 0.0) > _clock or not wants(i.kind, i.position) or bays.any(func(b: MillReclaim) -> bool: return b.holds(i.position)): continue
 		var far := i.position.distance_to(position); if far < score: score = far; best = id
 	return best
 
@@ -351,6 +356,12 @@ func _look_at(things: Dictionary, player: Vector3, up: bool, dt: float) -> void:
 	var open := 0.12 if _blink < 0.0 and up else 1.0; if awake and not up: open = smoothstep(2.0, 2.5, _woke) * (0.1 if _woke > 2.7 and _woke < 2.8 else 1.0)
 	model.eye.scale.y = lerpf(model.eye.scale.y, clampf(open if not (resting and up and load_id < 0) else 0.35, 0.1, 1.0), minf(1.0, dt * 30.0))
 	for k in 2: _ear[k] = lerpf(_ear[k], perk + (0.10 * sin(_clock * 2.1 + k * 2.0) if up else 0.0), minf(1.0, dt * (7.0 if k == 0 else 5.0))); model.ears[k].rotation.z = _ear[k] * (-1.0 if k == 0 else 1.0)
+
+
+## Be found somewhere on its rounds, by somebody who has not been looking.
+func turn_up() -> void:
+	if not awake or resting or load_id >= 0 or not bed.is_empty(): return
+	position = NODES[randi_range(0, 11)]; rotation.y = randf() * TAU; state = "idle"; _wait = 0.5; _path.clear(); reset_physics_interpolation()
 
 
 func ahead_of() -> Vector3: return -global_basis.z

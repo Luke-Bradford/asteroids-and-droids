@@ -59,7 +59,8 @@ func build() -> void:
 		hall._small(Vector3(s * 6.0, 5.0, LOCK + 4.0), Color(0.90, 0.95, 1.0), 4.0, 12.0); hall._small(Vector3(s * 3.0, 3.4, LOCK + 8.4), Color(0.95, 0.97, 1.0), 3.0, 8.0)
 	hall.group = ""; hall.filth = 1.0
 	for id: String in MillMap.MACHINES: _machine(id)
-	hall.put("Cradle", Vector3(-5.4, 8, 1.2)); MillSolid.like(hall.get_child(-1)); hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0)
+	for at in MillSleep.STALLS: hall.put("Cradle", at); MillSolid.like(hall.get_child(-1))
+	hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0)
 	hall.put("RingPort", MillMap.RING_AT); for k in 3: _port("ring", k)
 	for k in 3: _port("phases", k)
 	add_child(windows); windows.build(hall); add_child(pilot); pilot.build(); _wrecks(); _crew_side(); MillSolid.build(self, hall, crew)

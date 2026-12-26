@@ -427,8 +427,18 @@ func lance() -> void:
 
 ## One bite out of it, at a place in the rock's own space. The same bite out of the same rock leaves the same behind, on any machine.
 func bite(at: Vector3, along: Vector3, wide: float) -> void:
-	_finish(); var it := game.sim.intake; var got := body.carve(at + along * 0.3, wide); struck = at + ground.position; it.bit(_worth(got), struck); _hot_next = (_hot_next + 1) % _hot.size(); _hot[_hot_next] = Vector4(at.x + along.x * 1.1, at.y + along.y * 1.1, at.z + along.z * 1.1, 1.0); _puff(struck - along * 0.8, 0.7)
-	_job_from = at; _job_at = body.dirty.keys(); body.dirty.clear(); _job_made = []; _job_made.resize(_job_at.size()); _job_loose = []; _job = WorkerThreadPool.add_group_task(_redraw.bind(at), _job_at.size() + 1)
+	_finish(); var it := game.sim.intake; var got := body.carve(at + along * 0.3, wide); struck = at + ground.position; it.bit(_worth(got), struck); _job_from = at; if game.sim.sleep.asleep: _unseen = true; return
+	_hot_next = (_hot_next + 1) % _hot.size(); _hot[_hot_next] = Vector4(at.x + along.x * 1.1, at.y + along.y * 1.1, at.z + along.z * 1.1, 1.0); _puff(struck - along * 0.8, 0.7)
+	_redo(at)
+
+
+var _unseen := false
+## Draw what was cut while nobody looked.
+func mend() -> void: if _unseen: _unseen = false; _finish(); _redo(_job_from)
+
+
+func _redo(at: Vector3) -> void:
+	_job_at = body.dirty.keys(); body.dirty.clear(); _job_made = []; _job_made.resize(_job_at.size()); _job_loose = []; _job = WorkerThreadPool.add_group_task(_redraw.bind(at), _job_at.size() + 1)
 
 
 static func _worth(got: PackedFloat32Array) -> Array: return Array(got).map(func(v: float) -> float: return v * MillIntake.KEEPS)
