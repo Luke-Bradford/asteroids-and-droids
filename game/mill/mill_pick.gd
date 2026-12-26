@@ -20,8 +20,15 @@ const SHOE := 0.14
 const KNEE := Vector3(1.95, 2.0, 1.95)
 const MAST := 1.8
 ## How far from the middle of an end its rounded planks lie.
-const GORE := 0.58
-## Which stave is left out, for a door.
+const GORE := 0.62
+## How long a gas bottle is, without its round ends; how far out it is strapped; and round which way, the two of them.
+const FLASK := 1.3
+const STRAPPED := 1.33
+const BOTTLES: Array[float] = [4.6, 5.6]
+## How far the door stands open, in degrees up from shut: thrown right back, or as somebody left it who meant to come home.
+const OPEN := 112.0
+const AJAR := 66.0
+## Which stave is the door. It swings up from its top edge.
 const DOOR := 2
 ## How fast one lets go of its rock when the last foot is cut: the legs were holding it down against their own spring.
 const SPRINGS := 0.22
@@ -78,7 +85,7 @@ static func spot(k: int, by: int) -> Transform3D:
 	var key := [k, by]; if _found.has(key): return _found[key]
 	var g := MillGround.new(MillBelt.ROCKS[k]); var rng := RandomNumberGenerator.new(); rng.seed = hash([by, k, "spot"]); var size: float = MillBelt.ROCKS[k].size
 	var eye := MillReel.EYE - Vector3(MillGround.HULL + MillBelt.GAP + size, MillBelt.HIGH, MillGround.MOUTH); var best := Transform3D.IDENTITY; var least := INF
-	for tries in 60:
+	for tries in 90:
 		# Off to one side of where the ship cuts.
 		var a := rng.randf() * TAU; var off := deg_to_rad(rng.randf_range(30.0, 46.0)); var way := (Vector3.LEFT * cos(off) + (Vector3.UP * sin(a) + Vector3.BACK * cos(a)) * sin(off)).normalized()
 		var far := _down(g, way * size * 1.25, -way, size); if far < 0.0: continue
@@ -99,12 +106,26 @@ static func spot(k: int, by: int) -> Transform3D:
 static func _filled(g: MillGround, t: Transform3D) -> bool:
 	for lean: Transform3D in [Transform3D.IDENTITY, leaning()]:
 		for x: float in [-1.0, 0.0, 1.0]: for a in 8: if g.solid(t * lean * (Vector3(x * (HALF + 0.2), HIGH, 0) + _out(PI / 4 * a) * (ROUND + 0.15))) > -0.1: return true
-		for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]: if g.solid(t * lean * Vector3(KNEE.x * x, KNEE.y + 0.35, KNEE.z * z)) > -0.1: return true
+		for x: float in [-1.0, 1.0]:
+			if g.solid(t * lean * Vector3(x, HIGH + 0.7, 2.0)) > -0.1: return true
+			for z: float in [-1.0, 1.0]: if g.solid(t * lean * Vector3(KNEE.x * x, KNEE.y + 0.35, KNEE.z * z)) > -0.1: return true
+	for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]: for down: float in [0.3, 0.55, 0.75]: if g.solid(t * Vector3(lerpf(KNEE.x, STANCE, down) * x, lerpf(KNEE.y + 0.35, 0.0, down), lerpf(KNEE.z, STANCE, down) * z)) > -0.08: return true
 	return false
 
 
 ## How she lies when the feet on one side have let go: heeled over about the two that have not.
 static func leaning() -> Transform3D: var hold_ := Vector3(STANCE, 0, 0); var turn := Basis(Vector3.BACK, deg_to_rad(-19.0)); return Transform3D(turn, hold_ - turn * hold_)
+
+
+## The loose stones of a rock without those that were in the way of a leg or a drill: whoever set one down there kicked them clear.
+static func cleared(all: Array[Transform3D], k: int, by: int) -> Array[Transform3D]:
+	var end: String = dealt(by).get(k, "")
+	if end == "": return all
+	var t := spot(k, by); var lines: Array = []
+	for p: Dictionary in drawn(k, by, end).steel.parts: if p.p in ["tube", "pipe", "shoe", "chuck"]: var half: Vector3 = p.turn * Vector3(p.l * 0.5, 0, 0); lines.append([t * (p.at - half), t * (p.at + half)])
+	return all.filter(func(e: Transform3D) -> bool:
+		if e.origin.distance_to(t.origin) > 6.0: return true
+		return lines.all(func(l: Array) -> bool: return Geometry3D.get_closest_point_to_segment(e.origin, l[0], l[1]).distance_to(e.origin) > e.basis.x.length() * 0.8 + 0.2))
 
 
 # --- what one is made of ------------------------------------------------------------------------------
@@ -135,24 +156,39 @@ static func drawn(k: int, by: int, end: String) -> Dictionary:
 		for j in 8: var a := PI / 4 * j; rings[e].append(f.add(MillSteel.between("tube", mid + Vector3(HALF * (e * 2 - 1), 0, 0) + _out(a - PI / 8) * 1.028, mid + Vector3(HALF * (e * 2 - 1), 0, 0) + _out(a + PI / 8) * 1.028)))
 		for j in 8: f.join(rings[e][j], rings[e][(j + 1) % 8], mid + Vector3(HALF * (e * 2 - 1), 0, 0) + _out(PI / 4 * (j + 0.5)) * 1.028)
 	for j in 8:
-		if j == DOOR: continue
+		# Whoever bought her cargo had the door too.
+		if j == DOOR and end == "sold": continue
 		var a := PI / 4 * j; var out := _out(a); var bent := 0.0
-		if end == "tank" and j in [5, 6, 7]: bent = deg_to_rad([9.0, 58.0, 34.0][j - 5])
+		if j == DOOR:
+			var edge := mid + _out(a - PI / 8) * ROUND; var swing := Quaternion(Vector3.RIGHT, -deg_to_rad(AJAR if end == "waiting" else OPEN)); var door := f.add(MillSteel.part("stave", HALF * 2.0 + 0.16, edge + swing * (mid + out * ROUND - edge), swing * Quaternion(Vector3.RIGHT, a)))
+			for e in 2: f.join(door, rings[e][j], edge + Vector3(HALF * (e * 2 - 1), 0, 0))
+			continue
+		if end == "tank" and j in [6, 7]: bent = deg_to_rad([58.0, 34.0][j - 6])
 		var lies := Quaternion(Vector3.RIGHT, a); var hinge := mid + out * ROUND + Vector3(-HALF, 0, 0); if bent > 0.0: lies = Quaternion(Vector3.RIGHT.cross(out).normalized(), bent) * lies
 		var long := HALF * 2.0 + 0.16; var n := f.add(MillSteel.part("stave", long, hinge + lies * Vector3(long * 0.5 - 0.08, 0, 0), lies)); f.join(n, rings[0][j], hinge - out * 0.04); if bent == 0.0: f.join(n, rings[1][j], hinge + Vector3(HALF * 2.0, 0, 0) - out * 0.04)
+		if end != "sold" and j in [5, 6]:
+			# Strapped under her at the back. Where one has burst, half of it has gone out with the stave it was on.
+			var by_ := _out(PI / 4 * BOTTLES[j - 5]) * STRAPPED; var torn := bent > 0.0; var l := FLASK * 0.42 if torn else FLASK; var run := (l - FLASK) * 0.5; var pushed := Quaternion(Vector3.RIGHT.cross(out).normalized(), bent) if torn else Quaternion.IDENTITY
+			var bottle := MillSteel.part("flask", l, hinge + pushed * (mid + by_ + Vector3(run, 0, 0) - hinge), pushed); bottle.run = run; var b := f.add(bottle); f.join(b, n, hinge + pushed * (mid + by_ * 0.85 + Vector3(-0.45, 0, 0) - hinge))
+			if not torn: f.join(b, n, mid + by_ * 0.85 + Vector3(0.45, 0, 0))
 		if j == 4 and end != "sold":
 			var deep := 1.75 - ground(g, spot, 0, 0) if end == "waiting" else 0.0; var foot := mid + out * (ROUND + (deep if deep > 0.0 else 0.85)); var d := f.add(MillSteel.between("pipe", mid + out * (ROUND - 0.9 if end == "waiting" else ROUND - 0.7), foot)); f.join(d, n, mid + out * ROUND)
+			var c := f.add(MillSteel.between("chuck", mid + out * (ROUND - 0.44), mid + out * (ROUND - 0.08))); f.join(c, d, mid + out * (ROUND - 0.26)); f.join(c, n, mid + out * (ROUND - 0.06)); if deep <= 0.0: f.join(f.add(MillSteel.between("bit", foot, foot + out * 0.22)), d, foot)
 			if end == "waiting": f.pin(Vector3(0, ground(g, spot, 0, 0) - 0.1, 0))
 		if j == 0: var at := mid + out * ROUND + Vector3(0.6, 0, 0); f.join(f.add(MillSteel.between("mast", at, at + Vector3(0, MAST, 0), true)), n, at)
 	# The ends: three planks across the back, two across the front, with a window between.
+	var rounds: Array = []
 	for r: Array in [[-1, GORE], [-1, 0.0], [-1, -GORE], [1, GORE], [1, -GORE]]:
-		var at := mid + Vector3((HALF + 0.10) * r[0], r[1], 0); var up := -1.0 if r[1] < 0.0 else 1.0; var n := f.add(MillSteel.part("plank" if r[1] == 0.0 else "gore", 1.97, at, Basis(Vector3.BACK * up, Vector3.RIGHT, Vector3.UP * up).get_rotation_quaternion())); var on: Array = rings[int(r[0] > 0)]
+		var at := mid + Vector3((HALF + 0.10) * r[0], r[1], 0); var up := -1.0 if r[1] < 0.0 else 1.0; var n := f.add(MillSteel.part("plank" if r[1] == 0.0 else "gore", 1.97, at, Basis(Vector3.BACK * up, Vector3.RIGHT, Vector3.UP * up).get_rotation_quaternion())); var on: Array = rings[int(r[0] > 0)]; if r[0] > 0: rounds.append([n, up])
 		for s: float in [-1.0, 1.0]: f.join(n, on[(2 if s > 0 else 6) if r[1] == 0.0 else ((1 if s > 0 else 7) if r[1] > 0.0 else (3 if s > 0 else 5))], at + (Vector3(0, 0, s * 0.95) if r[1] == 0.0 else Vector3(0, up * 0.13, s * 0.71)))
+	# Two bars across the window.
+	for s: float in [-1.0, 1.0]: var at := mid + Vector3(HALF + 0.10, 0, s * 0.34); var n := f.add(MillSteel.between("rail", at - Vector3(0, 0.36, 0), at + Vector3(0, 0.36, 0))); for p: Array in rounds: f.join(n, p[0], at + Vector3(0, 0.33 * p[1], 0))
 	# Where a foot let go she has heeled over about the two that did not.
 	var heel := leaning() if end == "foot" else Transform3D.IDENTITY
 	var legs: Array = []
 	for s: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-		var hip := mid + Vector3(HALF * s.x, 0, 0) + _out(PI / 4 * (3 if s.y > 0 else 5)) * 1.0; var knee := Vector3(KNEE.x * s.x, KNEE.y + 0.35, KNEE.z * s.y); var on: int = rings[int(s.x > 0)][3 if s.y > 0 else 5]; var n := f.add(MillSteel.between("beam", hip, knee)); f.join(n, on, hip); legs.append([n, knee, s])
+		var root := mid + Vector3(HALF * s.x, 0, 0) + _out(PI / 4 * (3 if s.y > 0 else 5)) * 0.98; var hip := root + Vector3(0.24 * s.x, 0, 0); var knee := Vector3(KNEE.x * s.x, KNEE.y + 0.35, KNEE.z * s.y); var on: int = rings[int(s.x > 0)][3 if s.y > 0 else 5]; var n := f.add(MillSteel.between("beam", hip, knee)); var joint := f.add(MillSteel.between("pivot", root, root + Vector3(0.38 * s.x, 0, 0))); f.join(joint, on, root); f.join(n, joint, hip)
+		var pin := (knee - hip).cross(Vector3.UP).normalized() * 0.15; var bends := f.add(MillSteel.between("pivot", knee - pin, knee + pin)); f.join(bends, n, knee); legs.append([bends, knee, s])
 	f.turn(heel)
 	for l: Array in legs:
 		var s: Vector2 = l[2]; var knee: Vector3 = heel * l[1]; var holds: bool = end != "foot" or s.x > 0.0; var foot := hold(g, spot, STANCE * s.x, STANCE * s.y)
@@ -168,13 +204,15 @@ static func drawn(k: int, by: int, end: String) -> Dictionary:
 	return {"steel": MillSteel.whole(f.parts, f.joins, f.pins), "things": things}
 
 
+## The days somebody spent in one, scratched on a plate and hung on the end wall, by the chair.
+const TALLY: Array = ["Tally", Vector3(-1.066, 0.10, 0.16), PI / 2]
 ## What is still in the cab, from its middle.
 static func _aboard(end: String, rng: RandomNumberGenerator) -> Array:
 	match end:
-		"waiting": return [["Cores", Vector3(-0.55, -0.45, -0.40), 0.0], ["Canister", Vector3(0.62, -0.50, -0.45), 0.3], ["Canister", Vector3(0.20, -0.50, -0.50), 1.1], ["JunkChair", Vector3(0.35, -0.30, 0.25), PI / 2]]
-		"foot": return [["Cores", Vector3(0.40, -0.35, 0.10), rng.randf() * TAU], ["Canister", Vector3(0.62, -0.10, -0.40), rng.randf() * TAU], ["PartDrill", Vector3(0.55, 0.42, -0.20), rng.randf() * TAU], ["JunkBox", Vector3(-0.30, 0.10, -0.25), rng.randf() * TAU]]
-		"tank": return [["Cores", Vector3(-0.50, -0.45, 0.0), rng.randf() * TAU], ["PartSounder", Vector3(0.45, -0.45, 0.20), rng.randf() * TAU]]
-	return [["JunkChair", Vector3(0.35, -0.30, 0.0), PI / 2]]
+		"waiting": return [["Cores", Vector3(-0.55, -0.45, -0.40), 0.0], ["Canister", Vector3(0.62, -0.36, -0.42), 0.3], ["Canister", Vector3(0.14, -0.36, -0.46), 1.1], ["JunkChair", Vector3(0.52, -0.20, 0.28), PI / 2], ["Gloves", Vector3(-0.22, 0.40, 0.34), 0.5], ["Cup", Vector3(-0.42, -0.10, -0.62), 0.4], TALLY]
+		"foot": return [["Cores", Vector3(0.40, -0.35, 0.10), rng.randf() * TAU], ["Canister", Vector3(0.62, -0.10, -0.40), rng.randf() * TAU], ["PartDrill", Vector3(0.55, 0.42, -0.20), rng.randf() * TAU], ["JunkBox", Vector3(-0.30, 0.10, -0.25), rng.randf() * TAU], ["Gloves", Vector3(-0.55, 0.45, 0.25), rng.randf() * TAU], TALLY]
+		"tank": return [["Cores", Vector3(-0.42, -0.35, 0.05), rng.randf() * TAU], ["PartSounder", Vector3(0.50, -0.30, 0.15), rng.randf() * TAU]]
+	return [["JunkChair", Vector3(0.35, -0.24, 0.0), PI / 2], TALLY]
 
 
 # --- in the game ------------------------------------------------------------------------------------------

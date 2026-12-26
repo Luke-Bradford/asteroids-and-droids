@@ -4,7 +4,7 @@ extends RefCounted
 ## place along the length as it was first made, so they stay where they were when it is cut.
 ## Vertex colours say what the paint needs to know: red how open, green how much of an edge, blue which part.
 
-const PAINT := {"girder": "accent", "beam": "motor", "tube": "steel", "pipe": "pipe", "chain": "iron", "lead": "cable", "stave": "liner", "plank": "accent", "gore": "accent", "shoe": "steel", "mast": "line"}
+const PAINT := {"girder": "accent", "beam": "motor", "tube": "steel", "pipe": "pipe", "chain": "iron", "lead": "cable", "stave": "liner", "plank": "accent", "gore": "accent", "shoe": "steel", "mast": "line", "flask": "line", "chuck": "motor", "bit": "iron", "pivot": "steel", "rail": "steel"}
 ## Metres between one ring of points and the next: enough for a bend to show.
 const STEP := 0.22
 const LINK := 0.082
@@ -35,7 +35,8 @@ static func build(s: Dictionary) -> ArrayMesh:
 		if p.p == "chain": continue
 		var name: String = PAINT[p.p]; if not skins.has(name): skins[name] = Faces.new()
 		if not skins.has("steel"): skins.steel = Faces.new()
-		_length(p, skins[name], skins.steel)
+		if not skins.has("cloth"): skins.cloth = Faces.new()
+		_length(p, skins[name], skins.steel, skins.cloth)
 	var mesh := ArrayMesh.new()
 	for name: String in skins:
 		var skin: Faces = skins[name]; if skin.at.is_empty(): continue
@@ -125,7 +126,8 @@ static func _around(shape: String, h: float, w: float) -> Array:
 		"girder": return _eye(h, w)
 		"beam": return _channel(h, w, 0.022, "beam")
 		"plank", "gore": return _channel(h, w, 0.0, "plank")
-		"shoe": return _circle(h, 24)
+		"shoe", "flask", "chuck": return _circle(h, 24)
+		"bit", "pivot": return _circle(h, 18)
 		"stave": return _arc(h * 2.0)
 		"tube": return _circle(h, 14)
 		"pipe": return _circle(h, 20)
@@ -157,7 +159,7 @@ static func _dent(shape: String, run: float, v: Vector2, w: float) -> Vector2:
 	var hit := maxf(0.0, sin(run * 1.9 + signf(v.y) * 2.1 + signf(v.x)) - 0.72) * 3.0; return v + Vector2(-signf(v.x) * 0.010, -signf(v.y) * 0.030) * hit * (absf(v.x) / w)
 
 
-static func _length(p: Dictionary, skin: Faces, bare: Faces) -> void:
+static func _length(p: Dictionary, skin: Faces, bare: Faces, soft: Faces) -> void:
 	var shape: String = p.p; var h: float = MillSteel.SHAPES[shape][1] * 0.5; var w: float = MillSteel.SHAPES[shape][2] * 0.5; var from: float = p.run - p.l * 0.5; var to: float = p.run + p.l * 0.5; var own := fposmod(p.run * 0.37 + p.l, 1.0) * 0.9
 	var put := func(run: float, v: Vector2) -> Vector3:
 		# The outer planks of a boat's ends are cut to the round of it.
@@ -176,11 +178,11 @@ static func _length(p: Dictionary, skin: Faces, bare: Faces) -> void:
 	# The ends are bare: the cut face, or a pipe's bore.
 	for e in 2:
 		var x: float = [from, to][e]; var way: Vector3 = p.turn * Vector3([-1.0, 1.0][e], 0, 0)
-		if shape in ["pipe", "tube"]: _bore(put, x, [1.0, -1.0][e], h, h * (0.80 if shape == "pipe" else 0.70), way, bare, own)
+		if shape in ["pipe", "tube", "flask"]: _bore(put, x, [1.0, -1.0][e], h, h * {"pipe": 0.80, "tube": 0.70, "flask": 0.94}[shape], way, bare, own)
 		else:
 			var tris := Geometry2D.triangulate_polygon(made[1])
 			for t in tris: var v := _dent(shape, x, made[1][t], w); (bare if shape != "lead" else skin).corner(put.call(x, v), way, 1.0, 0.75, own)
-	_fittings(p, from, to, put, skin, bare, own)
+	_fittings(p, from, to, put, skin, bare, soft, own)
 
 
 static func _bore(put: Callable, x: float, inward: float, r: float, hole: float, way: Vector3, bare: Faces, own: float) -> void:
@@ -231,7 +233,7 @@ static func _bolt(put: Callable, x: float, v: Vector2, n: Vector2, r: float, tur
 
 
 ## What is bolted, clamped and welded along it, at the same places however it is cut.
-static func _fittings(p: Dictionary, from: float, to: float, put: Callable, skin: Faces, bare: Faces, own: float) -> void:
+static func _fittings(p: Dictionary, from: float, to: float, put: Callable, skin: Faces, bare: Faces, soft: Faces, own: float) -> void:
 	var h: float = MillSteel.SHAPES[p.p][1] * 0.5; var w: float = MillSteel.SHAPES[p.p][2] * 0.5; var turn: Quaternion = p.turn
 	var every := func(gap: float, start: float, clear: float) -> Array[float]:
 		var out: Array[float] = []; var x := ceilf((from + clear - start) / gap) * gap + start
@@ -258,21 +260,46 @@ static func _fittings(p: Dictionary, from: float, to: float, put: Callable, skin
 		"stave":
 			# Blankets over the shell, laced down; bolts where it is sealed to the hoops; and on the way in, a rail to hold.
 			for x: float in every.call(1.04, -0.52, 0.30):
-				for z: float in [-1.0, 1.0]: _slab(put, x, Vector2(z * 0.20, h - 0.030), Vector2(z * 0.19, 1.0).normalized(), Vector3(0.43, 0.017, 0.155), turn, skin, own + 0.13 * z + 0.2)
+				for z: float in [-1.0, 1.0]: _slab(put, x, Vector2(z * 0.20, h - 0.030), Vector2(z * 0.19, 1.0).normalized(), Vector3(0.43, 0.017, 0.155), turn, soft, own + 0.13 * z + 0.2)
 			for x: float in every.call(0.17, 0.0, 0.05):
 				for z: float in [-1.0, 1.0]: var v := Vector2.from_angle(PI / 2 - deg_to_rad(19.0) * z); _bolt(put, x, v * (MillPick.ROUND + h) - Vector2(0, MillPick.ROUND + 0.002), v, 0.011, turn, bare, own)
-			for x: float in every.call(0.95, 0.475, 0.12): for z: float in [-1.0, 1.0]: _slab(put, x, Vector2(z * 0.18, -0.050), Vector2(-z * 0.17, -1.0).normalized(), Vector3(0.36, 0.012, 0.13), turn, skin, own + 0.4)
+			for x: float in every.call(0.95, 0.475, 0.12): for z: float in [-1.0, 1.0]: _slab(put, x, Vector2(z * 0.18, -0.050), Vector2(-z * 0.17, -1.0).normalized(), Vector3(0.36, 0.012, 0.13), turn, soft, own + 0.4)
 		"plank":
 			for x: float in every.call(0.52, 0.0, 0.16): for s: float in [-1.0, 1.0]: _slab(put, x, Vector2(0, s * (h - 0.001)), Vector2(0, s), Vector3(0.21, 0.007, w - 0.075), turn, skin, own + 0.05)
-			for x: float in every.call(0.26, 0.13, 0.04): for z: float in [-1.0, 1.0]: _bolt(put, x, Vector2(z * (w - 0.036), h), Vector2(0, 1), 0.011, turn, bare, own)
+			# Straps that seal it to the ones above and below.
+			for x: float in every.call(0.46, 0.0, 0.18): for s: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]: _slab(put, x, Vector2(z * w, s * (h - 0.002)), Vector2(0, s), Vector3(0.2285, 0.0055, 0.026), turn, skin, own + 0.3)
+			for x: float in every.call(0.26, 0.13, 0.04): for z: float in [-1.0, 1.0]: _bolt(put, x, Vector2(z * (w - 0.050), h), Vector2(0, 1), 0.011, turn, bare, own)
 		"gore":
 			for s: float in [-1.0, 1.0]: _slab(put, 0.0, Vector2(-0.02, s * (h - 0.001)), Vector2(0, s), Vector3(0.52, 0.007, w - 0.075), turn, skin, own + 0.05)
-			for x: float in every.call(0.26, 0.13, 0.14): _bolt(put, x, Vector2(0.036 - w, h), Vector2(0, 1), 0.011, turn, bare, own)
+			for x: float in every.call(0.26, 0.13, 0.14): _bolt(put, x, Vector2(0.050 - w, h), Vector2(0, 1), 0.011, turn, bare, own)
 		"shoe":
 			# A ball in a cup, and round the rim the hooks that find a ledge, each on its own spring.
 			_collar(put, from + 0.05, h - 0.03, 0.045, 0.026, 24, skin, own); _turned(put, to, [[-0.004, h * 0.9], [0.035, h * 0.52], [0.075, h * 0.40], [0.105, h * 0.22]], 18, skin, own + 0.2)
-			for k in 14: var v := Vector2.from_angle(TAU * k / 14) * (h + 0.012); _slab(put, from + 0.022, v, v.normalized(), Vector3(0.050, 0.014, 0.017), turn, skin, own + 0.1 * (k % 3))
+			for k in 48: var v := Vector2.from_angle(TAU * k / 48) * (h - 0.004 * (k % 2)); _slab(put, from + 0.012 + 0.006 * (k % 3), v, v.normalized(), Vector3(0.052, 0.006, 0.0045), turn, skin, own + 0.1 * (k % 3))
+		"flask":
+			# Round ends, but where it has been cut or torn; and the straps it hangs by.
+			for x: float in every.call(0.45, -0.45, 0.04): _collar(put, x, h, 0.010, 0.032, 24, bare, own)
+			var end := MillPick.FLASK * 0.5; var dome := [[-0.004, h], [0.055, h * 0.94], [0.105, h * 0.76], [0.140, h * 0.48], [0.152, h * 0.20], [0.215, h * 0.18], [0.220, 0.0]]
+			if to > end - 0.02: _turned(put, to, dome, 24, skin, own)
+			if from < 0.02 - end: var back := dome.map(func(r: Array) -> Array: return [-r[0], r[1]]); back.reverse(); _turned(put, from, back, 24, skin, own)
+		"chuck":
+			# What turns the drill, clamped round it in three jaws.
+			_collar(put, from + 0.03, h, 0.030, 0.026, 24, bare, own); _collar(put, to - 0.03, h, 0.030, 0.026, 24, bare, own)
+			for k in 3: var v := Vector2.from_angle(TAU * k / 3 + 0.5) * (h - 0.002); _slab(put, (from + to) * 0.5, v, v.normalized(), Vector3((to - from) * 0.5 - 0.075, 0.030, 0.062), turn, skin, own + 0.1); for z: float in [-0.07, 0.07]: _bolt(put, (from + to) * 0.5 + z, v + v.normalized() * 0.058, v.normalized(), 0.017, turn, bare, own)
+			for k in 12: var v := Vector2.from_angle(TAU * k / 12) * h; if k % 4 != 1: _slab(put, (from + to) * 0.5, v, v.normalized(), Vector3((to - from) * 0.5 - 0.09, 0.013, 0.007), turn, skin, own)
+		"bit":
+			# A hollow crown, set with hard studs: it goes in round the core and leaves it standing.
+			_collar(put, from + 0.02, h * 0.92, 0.02, 0.022, 18, bare, own)
+			for r in 3: for k in 11: var v := Vector2.from_angle(TAU * (k + r * 0.33) / 11) * h; _slab(put, to - 0.022 - r * 0.036, v, v.normalized(), Vector3(0.010, 0.008, 0.012), turn, bare, own + 0.3)
+		"pivot":
+			for s: float in [from + 0.035, to - 0.035]: _collar(put, s, h, 0.022, 0.022, 18, skin, own + 0.05)
+			for k in 8: var v := Vector2.from_angle(TAU * k / 8) * (h + 0.020); _bolt(put, (from + to) * 0.5, v - v.normalized() * 0.022, v.normalized(), 0.012, turn, bare, own)
 		"mast":
+			# The cell that has fed it all this while, finned to lose what it does not use, and a lead up the post.
+			var foot := -MillPick.MAST * 0.5; if from < foot + 0.05 and to > foot + 0.4:
+				for k in 4: var v := Vector2.from_angle(TAU * k / 4) * (h - 0.004); _slab(put, foot + 0.20, v, v.normalized(), Vector3(0.125, 0.026, 0.046), turn, bare, own + 0.2)
+				for x in 7: _collar(put, foot + 0.10 + x * 0.034, h, 0.062, 0.005, 12, bare, own)
+			_slab(put, (from + to) * 0.5, Vector2(0.0, h - 0.002), Vector2(0, 1), Vector3((to - from) * 0.5 - 0.004, 0.005, 0.006), turn, soft, own)
 			# Bands on it at a hand's width, to be seen by; and at its head the cage the lamp sits in.
 			for x: float in every.call(0.30, 0.0, 0.03): _collar(put, x, h, 0.004, 0.05, 12, bare, own)
 			var head := MillPick.MAST * 0.5; if to > head - 0.05 and to < head + 0.01:

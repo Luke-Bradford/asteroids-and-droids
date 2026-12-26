@@ -86,7 +86,7 @@ func setup(g: MillGame) -> void:
 	_loose = skin.duplicate(); _loose.set_shader_parameter("loose", true)
 	var b := g.sim.belt; body = MillGround.make(b.here); var lie_ := MillGround.new(MillBelt.ROCKS[b.here]).stones(body); if not body.restore(g.sim.rocks.get(b.here, "")): g.sim.rocks.erase(b.here)
 	var made := _all_of(body, false); ground = _hold(b.here, body); for k in made.size(): _show(ground, _spot(body, k), made[k])
-	_strew(ground, body, lie_); body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
+	_strew(ground, b.here, body, lie_); body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
 	_drift(0.0)
 
 
@@ -97,8 +97,8 @@ static func _spot(r: VoxelRock, k: int) -> Vector3i: var n := r.blocks(); return
 var _stone: Array[ArrayMesh] = []
 var _loose: ShaderMaterial
 const SOLID := 0.34
-func _strew(on: Node3D, r: VoxelRock, all: Array[Transform3D]) -> void:
-	var lying: Array = []
+func _strew(on: Node3D, k_: int, r: VoxelRock, every: Array[Transform3D]) -> void:
+	var lying: Array = []; var all := MillPick.cleared(every, k_, game.sim.picks.deals)
 	for s in _stone.size():
 		var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = _stone[s]; var these: Array[Transform3D] = []; for k in range(s, all.size(), _stone.size()): if MillGround.rests(r, all[k]): these.append(all[k])
 		many.instance_count = these.size(); for k in these.size(): many.set_instance_transform(k, these[k]); lying.append([many, k, these[k], s])
@@ -211,12 +211,13 @@ func _others() -> void:
 var _side: DirectionalLight3D
 func shade_finely(yes: bool) -> void:
 	if _side == null: return
-	_side.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if yes else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; _side.directional_shadow_split_1 = 0.018 if yes else 0.09; _side.directional_shadow_split_2 = 0.07; _side.directional_shadow_split_3 = 0.27
+	_side.shadow_blur = 1.4 if yes else 0.7
 
 
+## Its shadows are drawn with one edge everywhere: given a width, as the real sun has, Godot frays every shadow this near into teeth.
 func _sidelight() -> void:
-	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SIDELONG.normalized()); l.light_color = game.sun.light_color; l.light_energy = game.sun.light_energy * 2.1; l.light_angular_distance = 0.4; l.light_cull_mask = ADRIFT; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; l.light_volumetric_fog_energy = 0.0
-	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; _side = l; shade_finely(true); l.shadow_blur = 1.4; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.2; l.shadow_normal_bias = 1.5; add_child(l)
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SIDELONG.normalized()); l.light_color = game.sun.light_color; l.light_energy = game.sun.light_energy * 2.1; l.light_cull_mask = ADRIFT; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; l.light_volumetric_fog_energy = 0.0
+	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; _side = l; shade_finely(true); l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; l.directional_shadow_split_1 = 0.012; l.directional_shadow_split_2 = 0.05; l.directional_shadow_split_3 = 0.2; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.03; l.shadow_normal_bias = 1.8; add_child(l)
 
 
 func _adrift_one(mesh: ArrayMesh) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = ADRIFT; _adrift.add_child(m); return m
@@ -240,7 +241,7 @@ func _bring_next(all := false) -> void:
 		if not all and not WorkerThreadPool.is_task_completed(_next_task): return
 		WorkerThreadPool.wait_for_task_completion(_next_task); _next_task = -1
 		for k: int in _fine.keys(): if k != game.sim.belt.here: (_fine[k].node as Node).queue_free(); _fine.erase(k)
-		_hold(_next, _next_body).visible = false; _strew(_fine[_next].node, _next_body, _next_lying); _drift(0.0)
+		_hold(_next, _next_body).visible = false; _strew(_fine[_next].node, _next, _next_body, _next_lying); _drift(0.0)
 	var on: Node3D = _fine[_next].node; var till := _next_made.size() if all else mini(_next_shown + 12, _next_made.size())
 	for k in range(_next_shown, till): _show(on, _spot(_next_body, k), _next_made[k])
 	_next_shown = till; if till == _next_made.size(): on.visible = true; _next_made = []; _next = -1

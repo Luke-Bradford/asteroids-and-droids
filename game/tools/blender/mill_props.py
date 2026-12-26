@@ -604,9 +604,66 @@ def cores():
             # The number, in three or four strokes.
             face = at(end - 0.0012, y, z, 90)
             for n in range(chance.randint(2, 4)):
-                p.box("bone", face @ at(chance.uniform(-0.009, 0.009), chance.uniform(-0.007, 0.007), 0, 0, 0, chance.choice((0, 0, 90, 35, -30))), (0.0028, chance.uniform(0.010, 0.017), 0.0012), 0)
+                p.box("bone", face @ at(chance.uniform(-0.010, 0.010), chance.uniform(-0.006, 0.006), 0, 0, 0, chance.choice((0, 0, 90, 35, -30))), (0.0042, chance.uniform(0.013, 0.021), 0.0014), 0)
     # Carried by a strap that has gone hard.
     flex(p, [(-0.155, 0.132, 0), (-0.13, 0.185, 0.004), (-0.05, 0.207, 0.010), (0.05, 0.205, 0.008), (0.13, 0.183, 0.0), (0.155, 0.132, 0)], 0.0095, mat="cloth", rib=False, ends="steel")
+    p.done()
+
+
+def glove(p, where, hand):
+    """One pressure glove, fingers along +z, a little curled as the last hand left it. hand: 1 right, -1 left."""
+    def on(*q):
+        return where @ at(*q)
+    # The ring that locks to a sleeve, then the gauntlet, then the hand.
+    p.lathe("steel", on(0, 0, -0.150, 0, FACE), [(0.046, 0), (0.058, 0), (0.061, 0.003), (0.061, 0.012), (0.055, 0.015), (0.055, 0.020), (0.061, 0.023), (0.061, 0.031), (0.056, 0.034), (0.046, 0.034), (0.046, 0)], 26)
+    p.lathe("liner_dark", on(0, 0, -0.128, 0, FACE), [(0, 0), (0.047, 0)], 20)
+    loft(p, "cloth", where, [(0.106, 0.106, 0.052, -0.122), (0.112, 0.112, 0.054, -0.108), (0.098, 0.094, 0.046, -0.092), (0.106, 0.098, 0.047, -0.078), (0.090, 0.080, 0.039, -0.062), (0.094, 0.078, 0.038, -0.048), (0.086, 0.064, 0.031, -0.030),
+                             (0.096, 0.062, 0.030, -0.010), (0.106, 0.060, 0.029, 0.018), (0.110, 0.056, 0.027, 0.046), (0.104, 0.048, 0.023, 0.066), (0.084, 0.030, 0.014, 0.076)], n=5)
+    pod(p, "rubber", on(0, -0.026, 0.022, 0, 90), (0.076, 0.070, 0.009), 0.022, 0.006, 0.001, 5, 3)  # the palm's grip
+    bar(p, "rubber", on(0, 0.004, -0.040), (0.098, 0.074, 0.016), 0.034)  # the strap at the wrist
+    for k in range(4):
+        x, long, r = (-0.040 + k * 0.0265) * hand, (0.066, 0.080, 0.075, 0.058)[k], (0.0125, 0.0135, 0.0130, 0.0115)[k]
+        a, b, c = (x, 0.004, 0.060), (x * 1.06, 0.000, 0.066 + long * 0.55), (x * 1.08, -0.026, 0.066 + long * 0.98)
+        p.pipe("cloth", [where @ Vector(q) for q in (a, b, c)], r, 0.022, 10)
+        for q in (0.35, 0.62):  # where it folds
+            p.tube("cloth", where @ Vector(a).lerp(Vector(b), q), where @ Vector(a).lerp(Vector(b), q + 0.09), r + 0.0016, 10)
+        d = (Vector(c) - Vector(b)).normalized()
+        p.lathe("rubber", where @ aim(Vector(c) - d * 0.012, Vector(c)), [(r + 0.0012, 0), (r + 0.0016, 0.012), (r * 0.86, 0.020), (r * 0.5, 0.025), (0, 0.0265)], 12)
+    a, b, c = (-0.044 * hand, -0.004, 0.004), (-0.070 * hand, -0.016, 0.036), (-0.066 * hand, -0.030, 0.068)
+    p.pipe("cloth", [where @ Vector(q) for q in (a, b, c)], 0.0145, 0.022, 10)
+    p.lathe("rubber", where @ aim(Vector(c), Vector(c) + Vector((0.01 * hand, -0.35, 1.0)) * 0.02), [(0.0158, -0.012), (0.0160, 0.002), (0.012, 0.010), (0, 0.0145)], 12)
+
+
+def small():
+    """What one person kept by them."""
+    p = Piece("Gloves")
+    glove(p, at(-0.066, 0.006, 0.0, 6, 0, 8), -1)
+    glove(p, at(0.066, -0.004, -0.006, -8, 4, -10), 1)
+    flex(p, [(-0.052, 0.058, -0.132), (-0.03, 0.082, -0.137), (0.02, 0.086, -0.142), (0.046, 0.056, -0.138)], 0.0045, mat="accent", rib=False)
+    p.done()
+
+    p = Piece("Cup")  # a lid that drinks, a soft grip, and a magnet in its foot
+    p.lathe("rubber", at(0, -0.062, 0), [(0, 0), (0.033, 0), (0.036, 0.003), (0.036, 0.011), (0.034, 0.013)], 26)
+    p.lathe("ceramic", at(0, -0.062, 0), [(0.033, 0.012), (0.0365, 0.018), (0.0385, 0.050), (0.0400, 0.092), (0.0415, 0.096), (0.0415, 0.101), (0.038, 0.103)], 30)
+    p.lathe("accent", at(0, -0.062, 0), [(0.0375, 0.030), (0.0392, 0.031), (0.0400, 0.046), (0.0388, 0.047)], 30)
+    p.lathe("shell_dark", at(0, 0.038, 0), [(0.0425, 0), (0.0435, 0.003), (0.0435, 0.012), (0.039, 0.017), (0.018, 0.019), (0, 0.019)], 30)
+    p.lathe("shell_dark", at(0.022, 0.055, 0, 0, 0, -14), [(0.0085, 0), (0.0070, 0.006), (0.0075, 0.019), (0.0055, 0.021), (0.0045, 0.012), (0, 0.012)], 12)
+    p.pipe("ceramic", [(-0.037, 0.022, 0), (-0.070, 0.020, 0), (-0.066, -0.032, 0), (-0.036, -0.036, 0)], 0.0055, 0.016, 10)
+    p.done()
+
+    p = Piece("Tally")  # a cover plate off something, hung on two bolts; days scratched through its paint in fives
+    p.slab("line", at(0, 0, 0), rounded(0.44, 0.30, 0.022, 4), 0.004, 0.0015)
+    chance = random.Random(131)
+    for x in (-0.195, 0.195):
+        p.lathe("steel", at(x, 0.125, 0.002, 0, FACE), [(0.013, 0), (0.013, 0.003), (0.008, 0.004), (0.008, 0.010), (0.006, 0.012), (0, 0.012)], 6)
+    left = 128
+    for row in range(5):
+        for five in range(6):
+            x0, y = -0.168 + five * 0.060 + chance.uniform(-0.003, 0.003), 0.088 - row * 0.050 + chance.uniform(-0.002, 0.002)
+            for n in range(min(left, 5)):
+                w, long = (at(x0 + n * 0.0095, y, 0.0026, 0, 0, chance.uniform(-7, 5)), chance.uniform(0.026, 0.034)) if n < 4 else (at(x0 + 0.014, y, 0.0028, 0, 0, chance.uniform(-66, -56)), 0.044)
+                p.box("ceramic", w, (chance.uniform(0.0022, 0.0036), long, 0.0008), 0)
+            left -= min(left, 5)
     p.done()
 
 
@@ -1069,6 +1126,6 @@ def shoot():
 
 if __name__ == "__main__":
     start()
-    for make in (socket, plug, cell, panel, post, canister, gyre, printer, drive, cradle, ramp, cores, junk, parts, way_out, shoot, winch):
+    for make in (socket, plug, cell, panel, post, canister, gyre, printer, drive, cradle, ramp, cores, small, junk, parts, way_out, shoot, winch):
         make()
     export(sys.argv[sys.argv.index("--") + 1])

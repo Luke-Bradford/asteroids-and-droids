@@ -14,14 +14,20 @@ const SHAPES := {
 	"pipe": [15.0, 0.21, 0.21, 1.1],
 	"chain": [5.0, 0.07, 0.07, 0.5],
 	"lead": [3.0, 0.06, 0.06, 0.35],
-	# What a small boat is built of: a stave of its round side, a plank and a rounded plank of its ends, the shoes it grips with, and the post its light is on.
+	# What a small boat is built of: a stave of its round side, a plank and a rounded plank of its ends, the bottles it burns from,
+	# the clamp and the head of its drill, the joints of its legs, a rail to hold, the shoes it grips with, and the post its light is on.
 	"stave": [22.0, 0.12, 0.86, 1.1],
 	"plank": [15.0, 0.05, 0.585, 0.9],
-	"gore": [15.0, 0.05, 0.585, 0.9],
+	"gore": [16.5, 0.05, 0.66, 0.9],
+	"flask": [14.0, 0.40, 0.40, 0.6],
+	"chuck": [40.0, 0.46, 0.46, 0.8],
+	"bit": [60.0, 0.24, 0.24, 0.8],
+	"pivot": [26.0, 0.24, 0.24, 0.9],
+	"rail": [3.0, 0.05, 0.05, 0.4],
 	"shoe": [30.0, 0.44, 0.44, 0.3],
 	"mast": [4.0, 0.07, 0.07, 0.5],
 }
-const NAMES := {"girder": "Girder", "beam": "Beam", "tube": "Strut", "pipe": "Coolant pipe", "chain": "Hoist chain", "lead": "Power lead", "stave": "Hull plate", "plank": "Bulkhead", "gore": "Bulkhead", "shoe": "Foot", "mast": "Lamp post"}
+const NAMES := {"girder": "Girder", "beam": "Beam", "tube": "Strut", "pipe": "Coolant pipe", "chain": "Hoist chain", "lead": "Power lead", "stave": "Hull plate", "plank": "Bulkhead", "gore": "Bulkhead", "shoe": "Foot", "flask": "Gas bottle", "chuck": "Drill clamp", "bit": "Drill head", "pivot": "Joint", "rail": "Rail", "mast": "Lamp post"}
 ## The width of a cut, and the shortest end worth keeping. Metres.
 const KERF := 0.02
 const SLIVER := 0.10

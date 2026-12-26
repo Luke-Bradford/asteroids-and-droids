@@ -36,7 +36,7 @@ func setup(_hall: MillHall, n: int, what: Dictionary) -> void:
 	for p: Dictionary in steel.parts: size = maxf(size, (p.at as Vector3).length() + p.l * 0.5)
 	mass = maxf(0.5, MillSteel.weigh(steel)); collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 4; continuous_cd = size < 0.25; _damps = Vector2(0.12, 0.7); linear_damp = _damps.x; angular_damp = _damps.y
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3.ZERO; var g := PhysicsMaterial.new(); g.friction = 0.8; g.bounce = 0.04; physics_material_override = g
-	MillBoats.lamps(self, steel); freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit()
+	MillBoats.lamps(self, steel); freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
 
 
 func _exit_tree() -> void: _unpin()

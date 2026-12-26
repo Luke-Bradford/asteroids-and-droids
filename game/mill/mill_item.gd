@@ -35,12 +35,17 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = model.mesh.get_aabb().get_center(); var p := PhysicsMaterial.new(); p.friction = 0.75; p.bounce = 0.06; physics_material_override = p
 	if kind == "Gyre": wheel = hall.put("GyreWheel", Vector3.ZERO, 0, true); wheel.reparent(model, false); wheel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit()
+	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
 
 
 ## Stand it somewhere, still, or let it go.
 func stand(at: Transform3D, seen := true) -> void: freeze = true; transform = at; visible = seen; collision_layer = 2 if seen else 0; linear_velocity = Vector3.ZERO
 func loose() -> void: freeze = false; visible = true; collision_layer = 2; sleeping = false
+
+
+## What is new knows of no space it is in for a tick or two, and would be pulled down by the whole world's weight. Out there that is a push.
+var _new := 0
+func afloat() -> void: _new = 3; gravity_scale = 0.0
 
 
 ## What is out among the rocks is lit as they are, and nothing slows it.
@@ -51,6 +56,8 @@ func _lit() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if _new > 0:
+		_new -= 1; if _new == 0 and not carried: gravity_scale = 1.0
 	if MillPick.out(position) != _out: _lit()
 	_speed = maxf(linear_velocity.length(), _speed * 0.8); _rang -= dt
 

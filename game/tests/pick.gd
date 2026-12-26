@@ -11,7 +11,7 @@ func ok(is_so: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	_dealt(); _sits(); _built(); _ends(); _laid(); _goes(); _stays(); _cut(); _told(); _saves()
+	_dealt(); _sits(); _built(); _ends(); _legs(); _laid(); _goes(); _stays(); _cut(); _told(); _saves()
 	print("PICK %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
@@ -68,6 +68,25 @@ func _ends() -> void:
 	var far: Array[Vector3] = []; for i: Array in of.tank.things: if (i[1] as Vector3).distance_to(Vector3(0, MillPick.HIGH, 0)) > 4.0: far.append(((i[1] as Vector3) - Vector3(0, MillPick.HIGH, 0)).normalized())
 	ok(far.size() >= 4 and far.all(func(v: Vector3) -> bool: return v.dot(far[0]) > 0.95), "in a line from it: %d" % far.size())
 	ok(of.foot.steel.pins.size() == 6 and of.waiting.steel.pins.size() >= 12, "a foot let go, it hangs by two")
+
+
+## No leg stands through a boulder, nothing aboard one is pressed into anything, whatever the game dealt.
+func _legs() -> void:
+	for by in 9:
+		var of := MillPick.dealt(by)
+		for k: int in of:
+			var g := MillGround.new(MillBelt.ROCKS[k]); var t := MillPick.spot(k, by); var made := MillPick.drawn(k, by, of[k]); var worst := -9.0
+			for p: Dictionary in made.steel.parts:
+				if p.p != "tube" or p.l < 1.2: continue
+				for j in range(1, 9): var way: Vector3 = p.turn * Vector3.RIGHT; var up := way if way.y > 0.0 else -way; worst = maxf(worst, g.solid(t * (p.at + up * p.l * (j / 8.0 - 0.5))))
+			ok(worst < 0.03, "game %d rock %d %s: a leg is %.2f m into stone" % [by, k, of[k], worst])
+	# Nor through one of the stones that lie about.
+	var by := 3; for k: int in MillPick.dealt(by):
+		var g := MillGround.new(MillBelt.ROCKS[k]); var all := g.stones(MillGround.make(k)); var left := MillPick.cleared(all, k, by); ok(left.size() < all.size() and left.size() > all.size() - 60, "rock %d: %d stones of %d were in the way" % [k, all.size() - left.size(), all.size()])
+		var t := MillPick.spot(k, by); var near := 0
+		for p: Dictionary in MillPick.drawn(k, by, MillPick.dealt(by)[k]).steel.parts:
+			if p.p == "shoe": for e in left: near += int(e.origin.distance_to(t * p.at) < e.basis.x.length() * 0.6 + 0.15)
+		ok(near == 0, "rock %d: no foot stands in one: %d" % [k, near])
 
 
 ## They are there from the first, each on its rock, and the hall's own wreck is still the hall's.
