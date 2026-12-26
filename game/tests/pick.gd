@@ -38,6 +38,7 @@ func _sits() -> void:
 
 ## Whatever its end, it is sound steel, small enough to send, and the cab is clear of the ground.
 func _built() -> void:
+	for d in range(100, 108): for k: int in MillPick.dealt(d): ok(MillPick.spot(k, d).origin.length() > 10.0, "a place for one on rock %d in game %d" % [k, d])
 	for end in MillPick.ENDS:
 		for k: int in [1, 4, 6]:
 			var made := MillPick.drawn(k, 3, end); var s: Dictionary = made.steel; var t := MillPick.spot(k, 3); var g := MillGround.new(MillBelt.ROCKS[k]); var name := "%s on %d" % [end, k]
@@ -45,6 +46,10 @@ func _built() -> void:
 			var back := MillSteel.unpacked(JSON.parse_string(JSON.stringify(MillSteel.packed(s)))); ok(not back.is_empty() and back.parts.size() == s.parts.size(), "%s: it keeps" % name)
 			var twin := s.duplicate(true); var whole := MillSteel._apart(twin.parts, twin.joins, []); ok(whole.size() == 1, "%s: it is one thing, in %d" % [name, whole.size()])
 			ok(MillSteel.loads(s, Basis.IDENTITY, [], 0.0).held, "%s: it is held" % name); ok(MillSteel.weigh(s) > 500.0 and MillSteel.weigh(s) < 1300.0, "%s: %.0f kg" % [name, MillSteel.weigh(s)])
+			for p: Dictionary in s.parts:
+				# Only what stands on the stone or was driven into it may be in it.
+				if p.p not in ["shoe", "tube", "pipe"]:
+					for e: float in [-0.5, 0.0, 0.5]: var deep := g.solid(t * (p.at + p.turn * Vector3(p.l * e, 0, 0))); ok(deep < 0.05, "%s: its %s is clear of the rock: %.2f" % [name, p.p, deep])
 			for p: Dictionary in s.pins: var d := g.solid(t * p.at); ok(d > -0.35, "%s: a foot is on stone: %.2f" % [name, d])
 			var worst := -9.0; for p: Dictionary in s.parts: if p.p in ["stave", "plank"]: worst = maxf(worst, g.solid(t * p.at))
 			ok(worst < 0.1, "%s: the cab is out of the stone: %.2f" % [name, worst])

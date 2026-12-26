@@ -207,9 +207,16 @@ func _others() -> void:
 	var i := MultiMeshInstance3D.new(); i.multimesh = many; i.material_override = skin; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = ADRIFT; i.name = "Small"; _adrift.add_child(i)
 
 
+## How closely the sun's shadows are drawn out there: in four steps from the eye outward, or, where the machine is slow, in two.
+var _side: DirectionalLight3D
+func shade_finely(yes: bool) -> void:
+	if _side == null: return
+	_side.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if yes else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; _side.directional_shadow_split_1 = 0.018 if yes else 0.09; _side.directional_shadow_split_2 = 0.07; _side.directional_shadow_split_3 = 0.27
+
+
 func _sidelight() -> void:
 	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SIDELONG.normalized()); l.light_color = game.sun.light_color; l.light_energy = game.sun.light_energy * 2.1; l.light_angular_distance = 0.4; l.light_cull_mask = ADRIFT; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; l.light_volumetric_fog_energy = 0.0
-	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; l.directional_shadow_split_1 = 0.09; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.2; l.shadow_normal_bias = 1.5; add_child(l)
+	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; _side = l; shade_finely(true); l.shadow_blur = 1.4; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.2; l.shadow_normal_bias = 1.5; add_child(l)
 
 
 func _adrift_one(mesh: ArrayMesh) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = ADRIFT; _adrift.add_child(m); return m
@@ -241,9 +248,9 @@ func _bring_next(all := false) -> void:
 
 ## Let go of this rock and make for another. Why not, or nothing.
 func go(k: int) -> String:
-	var no := game.sim.leaves(); if no == "": no = game.sim.belt.go(k)
+	game.keep(); var no := game.sim.cast_off(k)
 	if no != "": return no
-	_finish(); keep(); _ready_next(k); return ""
+	_finish(); _ready_next(k); game.leave_behind(); return ""
 
 
 ## The ship is on its way there, by somebody else's word.
@@ -252,6 +259,10 @@ func follow_to(k: int) -> void: _finish(); _ready_next(k)
 
 ## It has come to rest by a rock.
 func arrived() -> void: _bring_next(true); body = _fine[game.sim.belt.here].body; ground = _fine[game.sim.belt.here].node; _hot.fill(Vector4.ZERO); _echo.reparent(ground, false); struck = MillIntake.SEAT + game.sim.intake.way() * MillBelt.GAP
+
+
+## Where a rock is just now, and how it lies.
+func lies(k: int) -> Transform3D: return _far[k].transform
 
 
 ## Everything adrift where it is now. A rock the ship is beside lies still; the others turn a little, the farther the more.
@@ -373,6 +384,9 @@ func outside(p: Vector3) -> bool: return p.x > MillGround.HULL
 func pull(p: Vector3) -> float: return game.sim.tender.pull(game.sim, p, 1.0)
 ## Is this part of what is solid out there rock, and not steel?
 func is_stone(c: Object) -> bool: return c is Node and ground != null and ground.is_ancestor_of(c)
+## Near enough to the rock that what drifts there is left to drift.
+const STRAYS := 45.0
+func keeps(p: Vector3) -> bool: return p.x > MillReel.OVER and not game.sim.belt.going() and p.distance_to(ground.position) < body.radius + STRAYS
 func lost(p: Vector3) -> bool: return p.y < -4.0 or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p) or game.sim.reel.heard(p))
 
 

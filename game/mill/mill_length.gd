@@ -7,6 +7,8 @@ const NOTICE := 1.3
 const HOT := 7.0
 
 var steel: Dictionary
+## How hard things fall where it is, beside in the hall.
+var falls := 1.0
 ## Whether its pins hold it dead still, and how near the hardest worked one is to its limit.
 var held := false
 var worst := 0.0
@@ -26,7 +28,7 @@ func setup(_hall: MillHall, n: int, what: Dictionary) -> void:
 	for k in model.mesh.get_surface_count(): model.set_surface_override_material(k, Hall.paint(model.mesh.surface_get_material(k).resource_name, true, 0.55))
 	for p: Dictionary in steel.parts:
 		var c := CollisionShape3D.new(); var h := MillSteel.half(p) * 2.0; c.transform = Transform3D(Basis(p.turn as Quaternion), p.at)
-		if p.p in ["girder", "beam"]: var b := BoxShape3D.new(); b.size = h; c.shape = b
+		if p.p in ["girder", "beam", "stave", "plank", "gore"]: var b := BoxShape3D.new(); b.size = h; c.shape = b
 		else: var r := CylinderShape3D.new(); r.radius = h.y * 0.5; r.height = p.l; c.shape = r; c.transform.basis *= Basis(Vector3.BACK, PI / 2)
 		add_child(c)
 		if p.p == "chain": var m := MultiMeshInstance3D.new(); m.multimesh = SteelMesh.chain(p); m.material_override = Hall.paint("iron", true, 0.4); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m); _chains.append([m, p])
@@ -34,7 +36,7 @@ func setup(_hall: MillHall, n: int, what: Dictionary) -> void:
 	for p: Dictionary in steel.parts: size = maxf(size, (p.at as Vector3).length() + p.l * 0.5)
 	mass = maxf(0.5, MillSteel.weigh(steel)); collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 4; continuous_cd = size < 0.25; linear_damp = 0.12; angular_damp = 0.7
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3.ZERO; var g := PhysicsMaterial.new(); g.friction = 0.8; g.bounce = 0.04; physics_material_override = g
-	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched)
+	MillBoats.lamps(self, steel); freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit()
 
 
 func _exit_tree() -> void: _unpin()
@@ -43,7 +45,9 @@ func pinned() -> bool: return not (steel.pins as Array).is_empty()
 
 ## Hang it as its pins say: dead still if they hold it every way, swinging if they do not, loose if there are none.
 func hang(raised: float) -> void:
-	_unpin(); var hull := _fixed(); held = is_held(); freeze = held
+	_unpin(); held = is_held(); freeze = held
+	# What is fast to a rock can be held to, and stood on, as the ship can.
+	collision_layer = 2 | 1 if held and _out else 2
 	if held: linear_velocity = Vector3.ZERO; angular_velocity = Vector3.ZERO; _judge([]); return
 	sleeping = false; _judge([])
 	for p: Dictionary in steel.pins:
@@ -66,7 +70,7 @@ func _unpin() -> void:
 
 
 func _judge(extra: Array) -> void:
-	var l := MillSteel.loads(steel, global_basis, extra); worst = 0.0; _hardest = -1
+	var l := MillSteel.loads(steel, global_basis, extra, MillSteel.G * falls); worst = 0.0; _hardest = -1
 	for k: int in (steel.pins as Array).size(): var f: float = l.each[k] / MillSteel.bears(steel, steel.pins[k]); if f > worst: worst = f; _hardest = k
 
 
@@ -75,11 +79,12 @@ func _judge(extra: Array) -> void:
 func bear(extra: Array, raised: float, dt: float, heard: Array) -> int:
 	if _anchor != null: _anchor.position.y += raised - _anchored; if raised != _anchored: sleeping = false
 	_anchored = raised
-	if not pinned(): return -1
+	if not pinned() or falls <= 0.0: worst = 0.0; _over = 0.0; return -1
 	if held: _judge(extra)
 	else:
 		# Swinging, a hard stop pulls more than hanging does.
 		var hangs := mass * MillSteel.G; for e: Array in extra: hangs += e[1] * MillSteel.G
+		hangs *= falls
 		var per := hangs * (1.0 + linear_velocity.length() * 0.5) / (steel.pins as Array).size(); worst = 0.0
 		for k: int in (steel.pins as Array).size(): var f := per / MillSteel.bears(steel, steel.pins[k]); if f > worst: worst = f; _hardest = k
 		# Wound in against something that will not follow, whatever holds it down is what gives.

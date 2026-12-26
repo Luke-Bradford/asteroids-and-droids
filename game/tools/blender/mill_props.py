@@ -577,6 +577,39 @@ def gyre():
     p.done()
 
 
+def cores():
+    """A prospector's cores: rods of rock as the drill gave them, broken where they broke, racked in the order they came up.
+    Each has its number in chalk on its end. One place is empty."""
+    p = Piece("Cores")
+    chance = random.Random(40)
+    for x in (-0.155, 0.155):  # the two combs they lie in
+        loft(p, "hull", at(x - 0.011, 0, 0, 90), [(0.36, 0.268, 0.03, 0), (0.372, 0.28, 0.034, 0.004), (0.372, 0.28, 0.034, 0.018), (0.36, 0.268, 0.03, 0.022)], n=3)
+    for s in (-1, 1):  # what joins them, and what it stands on
+        bar(p, "frame", at(0, -0.132, s * 0.168), (0.45, 0.026, 0.030), 0.007)
+        bar(p, "frame", at(0, 0.130, s * 0.168), (0.34, 0.018, 0.022), 0.005)
+    for j in range(4):
+        for k in range(6):
+            y, z = -0.090 + j * 0.056, -0.135 + k * 0.054
+            if (j, k) == (3, 5):
+                continue
+            x, end = -0.235 + chance.uniform(0, 0.012), 0.235 + chance.uniform(-0.03, 0.012)
+            mat = chance.choice(("ore", "rubble", "rubble"))
+            while x < end - 0.02:  # rock comes up in lengths
+                to = min(end, x + chance.uniform(0.09, 0.30))
+                if end - to < 0.05:
+                    to = end
+                r = 0.0205 + chance.uniform(-0.0008, 0.0005)
+                p.lathe(mat, at(x, y, z, 0, 0, -90), [(0, 0), (r - 0.003, 0), (r, 0.004), (r, to - x - 0.006), (r - 0.004, to - x - 0.002), (0, to - x - 0.002)], 13)
+                x = to
+            # The number, in three or four strokes.
+            face = at(end - 0.0012, y, z, 90)
+            for n in range(chance.randint(2, 4)):
+                p.box("bone", face @ at(chance.uniform(-0.009, 0.009), chance.uniform(-0.007, 0.007), 0, 0, 0, chance.choice((0, 0, 90, 35, -30))), (0.0028, chance.uniform(0.010, 0.017), 0.0012), 0)
+    # Carried by a strap that has gone hard.
+    flex(p, [(-0.155, 0.132, 0), (-0.13, 0.185, 0.004), (-0.05, 0.207, 0.010), (0.05, 0.205, 0.008), (0.13, 0.183, 0.0), (0.155, 0.132, 0)], 0.0095, mat="cloth", rib=False, ends="steel")
+    p.done()
+
+
 def junk():
     p = Piece("JunkChair")  # an operator's seat, torn off its post
     base = up(0, -0.155, 0.02)
@@ -1036,6 +1069,6 @@ def shoot():
 
 if __name__ == "__main__":
     start()
-    for make in (socket, plug, cell, panel, post, canister, gyre, printer, drive, cradle, ramp, junk, parts, way_out, shoot, winch):
+    for make in (socket, plug, cell, panel, post, canister, gyre, printer, drive, cradle, ramp, cores, junk, parts, way_out, shoot, winch):
         make()
     export(sys.argv[sys.argv.index("--") + 1])

@@ -4,7 +4,7 @@ extends RefCounted
 ## place along the length as it was first made, so they stay where they were when it is cut.
 ## Vertex colours say what the paint needs to know: red how open, green how much of an edge, blue which part.
 
-const PAINT := {"girder": "accent", "beam": "motor", "tube": "steel", "pipe": "pipe", "chain": "iron", "lead": "cable"}
+const PAINT := {"girder": "accent", "beam": "motor", "tube": "steel", "pipe": "pipe", "chain": "iron", "lead": "cable", "stave": "liner", "plank": "accent", "gore": "accent", "shoe": "steel", "mast": "line"}
 ## Metres between one ring of points and the next: enough for a bend to show.
 const STEP := 0.22
 const LINK := 0.082
@@ -102,6 +102,36 @@ static func _circle(r: float, sides: int) -> Array:
 	return _round[name]
 
 
+## A stave of a boat's round side: a slice of the shell, its outside turned to +y, with a lip along each edge where it is sealed to the next.
+static func _arc(thick: float) -> Array:
+	if not _round.has("arc"):
+		var out := MillPick.ROUND + thick * 0.5; var into := out - 0.075; var wide := deg_to_rad(22.6); var lip := deg_to_rad(1.9); var n := 10; var q := PackedVector2Array(); var line: Array = []; var ways: Array[Vector2] = []
+		var ring := func(r: float, from: float, to: float, side: float) -> void: for k in n + 1: var v := Vector2.from_angle(PI / 2 - lerpf(from, to, float(k) / n)); q.append(v * r - Vector2(0, MillPick.ROUND)); ways.append(v * side)
+		ring.call(out, -wide + lip, wide - lip, 1.0)
+		for a: float in [wide - lip * 0.6, wide]: var v := Vector2.from_angle(PI / 2 - a); q.append(v * (out + 0.016) - Vector2(0, MillPick.ROUND)); ways.append((v + Vector2(v.y, -v.x) * (1.0 if a == wide else -0.6)).normalized())
+		ring.call(into, wide, -wide, -1.0)
+		for a: float in [-wide, -wide + lip * 0.6]: var v := Vector2.from_angle(PI / 2 - a); q.append(v * (out + 0.016) - Vector2(0, MillPick.ROUND)); ways.append((v + Vector2(-v.y, v.x) * (1.0 if a == -wide else -0.6)).normalized())
+		for k in q.size():
+			var e := (k + 1) % q.size(); var d := (q[e] - q[k]).normalized(); var face := Vector2(d.y, -d.x); if face.dot(ways[k] + ways[e]) < 0.0: face = -face
+			var edge := q[k].distance_to(q[e]) < 0.05
+			for j: int in [k, e]: line.append([q[j], face if absf(face.dot(ways[j])) < 0.93 else ways[j], 0.9 if edge or ways[j].y > 0.0 else 0.5, 0.7 if edge else 0.0])
+		_round.arc = [line, q]
+	return _round.arc
+
+
+## The outline a shape is drawn from, h and w its half height and half width.
+static func _around(shape: String, h: float, w: float) -> Array:
+	match shape:
+		"girder": return _eye(h, w)
+		"beam": return _channel(h, w, 0.022, "beam")
+		"plank", "gore": return _channel(h, w, 0.0, "plank")
+		"shoe": return _circle(h, 24)
+		"stave": return _arc(h * 2.0)
+		"tube": return _circle(h, 14)
+		"pipe": return _circle(h, 20)
+	return _circle(h, 9)
+
+
 static func _area(q: PackedVector2Array) -> float:
 	var a := 0.0
 	for k in q.size(): a += q[k].cross(q[(k + 1) % q.size()])
@@ -129,16 +159,13 @@ static func _dent(shape: String, run: float, v: Vector2, w: float) -> Vector2:
 
 static func _length(p: Dictionary, skin: Faces, bare: Faces) -> void:
 	var shape: String = p.p; var h: float = MillSteel.SHAPES[shape][1] * 0.5; var w: float = MillSteel.SHAPES[shape][2] * 0.5; var from: float = p.run - p.l * 0.5; var to: float = p.run + p.l * 0.5; var own := fposmod(p.run * 0.37 + p.l, 1.0) * 0.9
-	var put := func(run: float, v: Vector2) -> Vector3: return p.at + p.turn * (Vector3(run - p.run, v.y, v.x) + _bend(shape, run))
+	var put := func(run: float, v: Vector2) -> Vector3:
+		# The outer planks of a boat's ends are cut to the round of it.
+		if shape == "gore": var far := sqrt(maxf(0.01, 1.065 - pow(MillPick.GORE + v.x, 2.0))); run = clampf(run, -far, far)
+		return p.at + p.turn * (Vector3(run - p.run, v.y, v.x) + _bend(shape, run))
 	var along: PackedFloat32Array = [from]; var next := ceilf(from / STEP + 0.02) * STEP
 	while next < to - 0.02: along.append(next); next += STEP
-	along.append(to); var made: Array
-	match shape:
-		"girder": made = _eye(h, w)
-		"beam": made = _channel(h, w, 0.022, "beam")
-		"tube": made = _circle(h, 14)
-		"pipe": made = _circle(h, 20)
-		_: made = _circle(h, 9)
+	along.append(to); var made := _around(shape, h, w)
 	var line: Array = made[0]
 	for k in along.size() - 1:
 		for j in range(0, line.size(), 2):
@@ -228,6 +255,29 @@ static func _fittings(p: Dictionary, from: float, to: float, put: Callable, skin
 			for x: float in every.call(1.9, 0.5, 0.07):
 				for s: float in [-0.017, 0.017]: _collar(put, x + s, h, 0.044, 0.014, 20, skin, own + 0.05)
 				for k in 8: var v := Vector2.from_angle(TAU * (k + 0.5) / 8) * (h + 0.026); _bolt(put, x + 0.031, v, v.normalized(), 0.012, turn, bare, own)
+		"stave":
+			# Blankets over the shell, laced down; bolts where it is sealed to the hoops; and on the way in, a rail to hold.
+			for x: float in every.call(1.04, -0.52, 0.30):
+				for z: float in [-1.0, 1.0]: _slab(put, x, Vector2(z * 0.20, h - 0.030), Vector2(z * 0.19, 1.0).normalized(), Vector3(0.43, 0.017, 0.155), turn, skin, own + 0.13 * z + 0.2)
+			for x: float in every.call(0.17, 0.0, 0.05):
+				for z: float in [-1.0, 1.0]: var v := Vector2.from_angle(PI / 2 - deg_to_rad(19.0) * z); _bolt(put, x, v * (MillPick.ROUND + h) - Vector2(0, MillPick.ROUND + 0.002), v, 0.011, turn, bare, own)
+			for x: float in every.call(0.95, 0.475, 0.12): for z: float in [-1.0, 1.0]: _slab(put, x, Vector2(z * 0.18, -0.050), Vector2(-z * 0.17, -1.0).normalized(), Vector3(0.36, 0.012, 0.13), turn, skin, own + 0.4)
+		"plank":
+			for x: float in every.call(0.52, 0.0, 0.16): for s: float in [-1.0, 1.0]: _slab(put, x, Vector2(0, s * (h - 0.001)), Vector2(0, s), Vector3(0.21, 0.007, w - 0.075), turn, skin, own + 0.05)
+			for x: float in every.call(0.26, 0.13, 0.04): for z: float in [-1.0, 1.0]: _bolt(put, x, Vector2(z * (w - 0.036), h), Vector2(0, 1), 0.011, turn, bare, own)
+		"gore":
+			for s: float in [-1.0, 1.0]: _slab(put, 0.0, Vector2(-0.02, s * (h - 0.001)), Vector2(0, s), Vector3(0.52, 0.007, w - 0.075), turn, skin, own + 0.05)
+			for x: float in every.call(0.26, 0.13, 0.14): _bolt(put, x, Vector2(0.036 - w, h), Vector2(0, 1), 0.011, turn, bare, own)
+		"shoe":
+			# A ball in a cup, and round the rim the hooks that find a ledge, each on its own spring.
+			_collar(put, from + 0.05, h - 0.03, 0.045, 0.026, 24, skin, own); _turned(put, to, [[-0.004, h * 0.9], [0.035, h * 0.52], [0.075, h * 0.40], [0.105, h * 0.22]], 18, skin, own + 0.2)
+			for k in 14: var v := Vector2.from_angle(TAU * k / 14) * (h + 0.012); _slab(put, from + 0.022, v, v.normalized(), Vector3(0.050, 0.014, 0.017), turn, skin, own + 0.1 * (k % 3))
+		"mast":
+			# Bands on it at a hand's width, to be seen by; and at its head the cage the lamp sits in.
+			for x: float in every.call(0.30, 0.0, 0.03): _collar(put, x, h, 0.004, 0.05, 12, bare, own)
+			var head := MillPick.MAST * 0.5; if to > head - 0.05 and to < head + 0.01:
+				_collar(put, head - 0.02, h, 0.055, 0.018, 12, skin, own); _collar(put, head + 0.155, 0.0, 0.085, 0.008, 12, skin, own)
+				for k in 4: var v := Vector2.from_angle(TAU * k / 4 + 0.4) * 0.078; _slab(put, head + 0.07, v, v.normalized(), Vector3(0.082, 0.004, 0.006), turn, skin, own)
 		"lead": for x: float in every.call(0.42, 0.0, 0.03): _collar(put, x, h, 0.006, 0.016, 9, skin, own + 0.05)
 
 
@@ -257,7 +307,7 @@ static func chain(p: Dictionary) -> MultiMesh:
 
 ## A band just outside a length at one place, for where it is hot. `x` is along the part.
 static func band(p: Dictionary, x: float, half: float, proud := 0.004) -> ArrayMesh:
-	var skin := Faces.new(); var h: float = MillSteel.SHAPES[p.p][1] * 0.5; var w: float = MillSteel.SHAPES[p.p][2] * 0.5; var made: Array = _eye(h, w) if p.p == "girder" else (_channel(h, w, 0.022, "beam") if p.p == "beam" else _circle(h, 12)); var run: float = p.run + x
+	var skin := Faces.new(); var h: float = MillSteel.SHAPES[p.p][1] * 0.5; var w: float = MillSteel.SHAPES[p.p][2] * 0.5; var made := _around(p.p, h, w); var run: float = p.run + x
 	for side in [[-half, half]]:
 		for j in range(0, (made[0] as Array).size(), 2):
 			var a: Array = made[0][j]; var b: Array = made[0][j + 1]; var q: Array[Vector3] = []
@@ -268,6 +318,6 @@ static func band(p: Dictionary, x: float, half: float, proud := 0.004) -> ArrayM
 
 ## The face of an end, for while it is still hot.
 static func face(p: Dictionary, last: bool) -> ArrayMesh:
-	var h: float = MillSteel.SHAPES[p.p][1] * 0.5; var w: float = MillSteel.SHAPES[p.p][2] * 0.5; var made: Array = _eye(h, w) if p.p == "girder" else (_channel(h, w, 0.022, "beam") if p.p == "beam" else _circle(h, 12)); var skin := Faces.new(); var x: float = p.l * (0.5 if last else -0.5); var run: float = p.run + x; var out := 0.003 if last else -0.003
+	var h: float = MillSteel.SHAPES[p.p][1] * 0.5; var w: float = MillSteel.SHAPES[p.p][2] * 0.5; var made := _around(p.p, h, w); var skin := Faces.new(); var x: float = p.l * (0.5 if last else -0.5); var run: float = p.run + x; var out := 0.003 if last else -0.003
 	for t in Geometry2D.triangulate_polygon(made[1]): var v := _dent(p.p, run, made[1][t], w); skin.corner(p.at + p.turn * (Vector3(x + out, v.y, v.x) + _bend(p.p, run)), Vector3.UP, 1, 0, 0)
 	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, skin.arrays()); return mesh

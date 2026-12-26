@@ -43,7 +43,7 @@ func step(dt: float) -> void:
 	for t in lengths():
 		if not is_instance_valid(t) or not game.things.has(t.id): continue
 		var bears: Array = [[t.to_local(here), weighs]] if on == t else []; if other == t: bears.append([t.to_local(game.net.mate.at), MillMap.SHAPES[sim.bodies[1].shape].weighs])
-		var k := t.bear(bears, sim.raised, dt, _heard); if t.on_winch() and t.held: chained = true
+		t.falls = game.rock.pull(t.position); var k := t.bear(bears, sim.raised, dt, _heard); if t.on_winch() and t.held: chained = true
 		if k >= 0: keep(t.id); sim.give(t.id, k); t.hang(sim.raised)
 	sim.jammed = chained
 	for h: Array in _heard: game.air.at(h[0], h[1], h[2], h[3], h[4])

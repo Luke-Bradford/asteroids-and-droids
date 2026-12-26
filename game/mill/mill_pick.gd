@@ -16,8 +16,11 @@ const HIGH := 2.35
 const ROUND := 1.06
 const HALF := 1.02
 const STANCE := 2.6
+const SHOE := 0.14
 const KNEE := Vector3(1.95, 2.0, 1.95)
 const MAST := 1.8
+## How far from the middle of an end its rounded planks lie.
+const GORE := 0.58
 ## Which stave is left out, for a door.
 const DOOR := 2
 ## How fast one lets go of its rock when the last foot is cut: the legs were holding it down against their own spring.
@@ -75,7 +78,7 @@ static func spot(k: int, by: int) -> Transform3D:
 	var key := [k, by]; if _found.has(key): return _found[key]
 	var g := MillGround.new(MillBelt.ROCKS[k]); var rng := RandomNumberGenerator.new(); rng.seed = hash([by, k, "spot"]); var size: float = MillBelt.ROCKS[k].size
 	var eye := MillReel.EYE - Vector3(MillGround.HULL + MillBelt.GAP + size, MillBelt.HIGH, MillGround.MOUTH); var best := Transform3D.IDENTITY; var least := INF
-	for tries in 30:
+	for tries in 60:
 		# Off to one side of where the ship cuts.
 		var a := rng.randf() * TAU; var off := deg_to_rad(rng.randf_range(30.0, 46.0)); var way := (Vector3.LEFT * cos(off) + (Vector3.UP * sin(a) + Vector3.BACK * cos(a)) * sin(off)).normalized()
 		var far := _down(g, way * size * 1.25, -way, size); if far < 0.0: continue
@@ -85,9 +88,23 @@ static func spot(k: int, by: int) -> Transform3D:
 		for c: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
 			var h := ground(g, t, c.x * STANCE, c.y * STANCE)
 			high = maxf(high, h); low = minf(low, h)
+		# No boulder may stand where the cab is, whichever way it came to lie.
+		if _filled(g, t.translated_local(Vector3(0, maxf(0.0, high - 0.5), 0))): continue
 		if high - low < least: least = high - low; best = t.translated_local(Vector3(0, maxf(0.0, high - 0.5), 0))
 		if least < 0.7: break
 	_found[key] = best; return best
+
+
+## Is there stone in the way of a cab here, or of its knees, as it stood or as it leans with two feet gone?
+static func _filled(g: MillGround, t: Transform3D) -> bool:
+	for lean: Transform3D in [Transform3D.IDENTITY, leaning()]:
+		for x: float in [-1.0, 0.0, 1.0]: for a in 8: if g.solid(t * lean * (Vector3(x * (HALF + 0.2), HIGH, 0) + _out(PI / 4 * a) * (ROUND + 0.15))) > -0.1: return true
+		for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]: if g.solid(t * lean * Vector3(KNEE.x * x, KNEE.y + 0.35, KNEE.z * z)) > -0.1: return true
+	return false
+
+
+## How she lies when the feet on one side have let go: heeled over about the two that have not.
+static func leaning() -> Transform3D: var hold_ := Vector3(STANCE, 0, 0); var turn := Basis(Vector3.BACK, deg_to_rad(-19.0)); return Transform3D(turn, hold_ - turn * hold_)
 
 
 # --- what one is made of ------------------------------------------------------------------------------
@@ -128,11 +145,11 @@ static func drawn(k: int, by: int, end: String) -> Dictionary:
 			if end == "waiting": f.pin(Vector3(0, ground(g, spot, 0, 0) - 0.1, 0))
 		if j == 0: var at := mid + out * ROUND + Vector3(0.6, 0, 0); f.join(f.add(MillSteel.between("mast", at, at + Vector3(0, MAST, 0), true)), n, at)
 	# The ends: three planks across the back, two across the front, with a window between.
-	for r: Array in [[-1, 0.58, 1.2], [-1, 0.0, 2.0], [-1, -0.58, 1.2], [1, 0.58, 1.2], [1, -0.58, 1.2]]:
-		var at := mid + Vector3((HALF + 0.10) * r[0], r[1], 0); var n := f.add(MillSteel.part("plank", r[2], at, Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP).get_rotation_quaternion())); var on: Array = rings[int(r[0] > 0)]
-		for s: float in [-1.0, 1.0]: f.join(n, on[(2 if s > 0 else 6) if r[1] == 0.0 else ((1 if s > 0 else 7) if r[1] > 0.0 else (3 if s > 0 else 5))], at + Vector3(0, 0, s * r[2] * 0.45))
+	for r: Array in [[-1, GORE], [-1, 0.0], [-1, -GORE], [1, GORE], [1, -GORE]]:
+		var at := mid + Vector3((HALF + 0.10) * r[0], r[1], 0); var up := -1.0 if r[1] < 0.0 else 1.0; var n := f.add(MillSteel.part("plank" if r[1] == 0.0 else "gore", 1.97, at, Basis(Vector3.BACK * up, Vector3.RIGHT, Vector3.UP * up).get_rotation_quaternion())); var on: Array = rings[int(r[0] > 0)]
+		for s: float in [-1.0, 1.0]: f.join(n, on[(2 if s > 0 else 6) if r[1] == 0.0 else ((1 if s > 0 else 7) if r[1] > 0.0 else (3 if s > 0 else 5))], at + (Vector3(0, 0, s * 0.95) if r[1] == 0.0 else Vector3(0, up * 0.13, s * 0.71)))
 	# Where a foot let go she has heeled over about the two that did not.
-	var heel := Transform3D.IDENTITY; if end == "foot": var hold := Vector3(STANCE, 0, 0); heel = Transform3D(Basis(Vector3.BACK, deg_to_rad(-19.0)), Vector3.ZERO); heel.origin = hold - heel.basis * hold
+	var heel := leaning() if end == "foot" else Transform3D.IDENTITY
 	var legs: Array = []
 	for s: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
 		var hip := mid + Vector3(HALF * s.x, 0, 0) + _out(PI / 4 * (3 if s.y > 0 else 5)) * 1.0; var knee := Vector3(KNEE.x * s.x, KNEE.y + 0.35, KNEE.z * s.y); var on: int = rings[int(s.x > 0)][3 if s.y > 0 else 5]; var n := f.add(MillSteel.between("beam", hip, knee)); f.join(n, on, hip); legs.append([n, knee, s])
@@ -141,7 +158,7 @@ static func drawn(k: int, by: int, end: String) -> Dictionary:
 		var s: Vector2 = l[2]; var knee: Vector3 = heel * l[1]; var holds: bool = end != "foot" or s.x > 0.0; var foot := hold(g, spot, STANCE * s.x, STANCE * s.y)
 		if foot.y < -2.6: foot.y = -2.6; holds = false
 		if not holds: foot = heel * (Vector3(STANCE * s.x, 0.1, STANCE * s.y))
-		var n := f.add(MillSteel.between("tube", knee, foot)); f.join(n, l[0], knee); if holds: f.pin(foot)
+		var sole := foot + (heel.basis.y if not holds else Vector3.UP) * SHOE; var n := f.add(MillSteel.between("tube", knee, sole)); f.join(n, l[0], knee); f.join(f.add(MillSteel.between("shoe", foot, sole)), n, sole); if holds: f.pin(foot)
 	var things: Array = []
 	for i: Array in _aboard(end, rng): things.append([i[0], heel * (mid + i[1]), heel.basis.get_rotation_quaternion() * Quaternion(Vector3.UP, i[2])])
 	if end == "tank":

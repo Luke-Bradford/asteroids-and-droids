@@ -391,11 +391,15 @@ func _look() -> void:
 	for id: int in sim.items: if sim.items[id].where != "gone": _where[id] = sim.items[id].where; if sim.items[id].has("steel"): _pins[id] = (sim.items[id].steel.pins as Array).size()
 
 
+## Is it anywhere that it needs a body?
+func _there(id: int) -> bool: return sim.items[id].where != "gone" and MillPick.rock_of(sim.items[id].where) < 0
+
+
 ## See that everything there is has a body and stands where the rules keep it, whoever put it there.
 func _match() -> void:
-	for id: int in game.things.keys(): if not sim.items.has(id) or sim.items[id].where == "gone": game.lost(id); game._forget(id); _where.erase(id); _pins.erase(id); _to.erase(id); _mine.erase(id)
+	for id: int in game.things.keys(): if not sim.items.has(id) or not _there(id): game.lost(id); game._forget(id); _where.erase(id); _pins.erase(id); _to.erase(id); _mine.erase(id)
 	for id: int in sim.items:
-		var i: Dictionary = sim.items[id]; if i.where == "gone": continue
+		var i: Dictionary = sim.items[id]; if not _there(id): continue
 		if not game.things.has(id): game._embody(id); _where[id] = i.where; if i.has("steel"): _pins[id] = (i.steel.pins as Array).size()
 		var t: MillItem = game.things[id]
 		if t is MillLength and not host: t.steel = i.steel; if _pins.get(id, 0) != (i.steel.pins as Array).size(): _pins[id] = (i.steel.pins as Array).size(); game._forget(id); game._embody(id); t = game.things[id]
