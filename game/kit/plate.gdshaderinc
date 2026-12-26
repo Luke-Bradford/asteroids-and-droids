@@ -17,6 +17,7 @@ uniform float dirt = 0.6;
 uniform float filth = 0.0;     // ore dust: thick on ledges, caked round the foot of things
 uniform float frost = 0.0;     // sprayed with coolant: white in patches, most of it at edges
 uniform bool in_world = true;
+instance uniform float which = 0.0; // for what moves: which of its kind it is
 #ifdef STRIP
 // Taken apart: how much of it has gone. Whole parts loosen one after another, eaten from their edges, hot where they part.
 uniform float gone = 0.0;
@@ -27,7 +28,7 @@ void vertex() {
 	nrm = in_world ? normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz) : NORMAL;
 	mirrored = sign(determinant(mat3(MODEL_MATRIX))); made = COLOR.rgb;
 	// Two copies of one piece are not cut from the same place. What moves must not shimmer as it goes.
-	if (in_world) made.b = fract(made.b + sin(dot(MODEL_MATRIX[3].xyz, vec3(12.99, 78.23, 37.72))) * 43.7);
+	made.b = fract(made.b + which); if (in_world) made.b = fract(made.b + sin(dot(MODEL_MATRIX[3].xyz, vec3(12.99, 78.23, 37.72))) * 43.7);
 }
 vec2 shift(float k) { return fract(sin(vec2(k * 127.1 + 3.7, k * 311.7 + 9.2)) * 43758.5453); }
 struct Skin { vec3 scan; vec3 a; vec3 rs; vec2 b; float broad; float fine; float grit; };
@@ -67,11 +68,22 @@ void fragment() {
 	// Paint: one colour, barely uneven, with the scan's own scuffs in how it shines.
 	vec3 col = paint * mix(0.93, 1.06, made.b) * mix(0.90, 1.10, smoothstep(0.05, 0.55, lum)) * mix(0.95, 1.04, broad);
 	float r = (1.0 - gloss) * mix(0.72, 1.30, a.g) + (fine - 0.5) * 0.12; float m = metal;
+	// A century of it. The sun and the scrubbing have taken the colour out in patches and left it chalky; where neither came it is still
+	// deep and shines. The brighter the colour was, the more of it has gone.
+	float loud = max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b)); float tired = smoothstep(0.30, 0.78, broad * 0.70 + fine * 0.42 + (made.b - 0.5) * 0.22) * open * painted * (1.0 - metal);
+	float pale = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(pale), col, 0.62) * 1.12 + 0.012, tired * (0.35 + min(loud, 0.45) * 1.3)); col *= mix(1.0, 0.87 + 0.24 * fine, painted * clamp(filth + 0.10, 0.12, 0.8));
+	r = mix(r * mix(1.0, 0.72, painted), mix(r, 0.86, 0.75), tired);
+	// Things have been dragged along it: fine lines, in places, most of them only through the shine.
+	vec2 lie = abs(n.y) > 0.6 ? pos.xz : vec2(mix(pos.x, pos.z, step(abs(n.z), abs(n.x))), pos.y); float slope = floor(made.b * 5.0) * 0.35 - 0.7; lie = vec2(lie.x + lie.y * slope, lie.y - lie.x * slope);
+	float near = smoothstep(9.0, 2.5, -VERTEX.z); float line = near > 0.0 ? smoothstep(0.66, 0.80, texture(grime, vec2(lie.x * 0.35, lie.y * 21.0)).r) * smoothstep(0.50, 0.72, texture(grime, lie * vec2(0.55, 0.9) + 0.3).r) * near * painted * open : 0.0;
+	col = mix(col, col * 1.35 + 0.02, line * 0.55); r = mix(r, 0.42, line * 0.6);
 	// Rubbed to bright steel along edges, more where the scan is scuffed.
 	float rub = smoothstep(0.62, 0.98, rim * rim * (0.60 + worn * 0.3 + chips * 0.35) + (grit - 0.5) * 0.28 + (fine - 0.5) * 0.30 + (lum - 0.25) * 0.35) * painted * open * (1.0 - metal * 0.8);
 	// Rust starts at edges and in corners that hold water, and only then on the flat.
 	float hold = max(0.0, shut - 0.25) * 0.55 + rim * 0.20; float rot = smoothstep(0.0, 0.22, speck - (1.02 - chips * 0.55 - hold - (broad - 0.5) * 0.7)) * painted;
 	vec3 steel = vec3(0.52, 0.51, 0.49) * mix(0.75, 1.1, lum); vec3 rust = rs * vec3(0.50, 0.36, 0.30);
+	// What lies under the top coat shows round every place that has gone through it.
+	float under = smoothstep(0.38, 0.62, rim * rim * (0.60 + worn * 0.3 + chips * 0.35) + (grit - 0.5) * 0.34 + (fine - 0.5) * 0.44 + (lum - 0.25) * 0.35) * smoothstep(0.40, 0.75, rim) * smoothstep(0.4, 2.0, fwidth(rim) / max(length(fwidth(pos)), 0.00001)) * painted * open * (1.0 - metal * 0.8); col = mix(col, vec3(0.105, 0.075, 0.062) * (0.7 + grit * 0.6), under * 0.80); r = mix(r, 0.80, under * 0.7);
 	col = mix(col, steel, rub); r = mix(r, 0.34, rub); m = mix(m, 0.92, rub);
 	col = mix(col, rust, rot); r = mix(r, 0.90, rot); m = mix(m, 0.05, rot);
 	// What has run down from above: narrow, faint, broken up.

@@ -3,10 +3,8 @@ extends Node3D
 ## Outside: the rock the ship is cutting, the others adrift beyond it, the hull as it looks from out there, the deck that runs
 ## along it and the port that leads to it. What a rock is made of is MillGround's business, and where each lies is MillBelt's.
 
-## How hard the ship's decks pull beyond the hull, beside inside it.
-const PULL := 0.42
 ## How far out the ship still hears its droids: past this one is lost and wakes where it last stood.
-const HEARS := AABB(Vector3(-22, -13, -14), Vector3(66, 62, 146))
+const HEARS := AABB(Vector3(-22, -13, -14), Vector3(84, 62, 146))
 const SPAN := 8.0
 const OUT_X := 21.7
 ## The bays of hull that have the deck along them, and which of its lengths each is. Out of one, most has been cut away.
@@ -44,6 +42,8 @@ var _next := -1
 var _next_task := -1
 var _next_body: VoxelRock
 var _next_made: Array = []
+var _next_lying: Array[Transform3D] = []
+var _job_from := Vector3.ZERO
 var _next_shown := 0
 ## One small stone, five metres to its middle, for whatever there is a lot of.
 var pebble: ArrayMesh
@@ -82,13 +82,36 @@ func setup(g: MillGame) -> void:
 	game = g; add_child(_outside); skin.shader = load("res://mill/ground.gdshader"); var dir := "res://assets/textures/%s/"
 	for m: String in ["diff", "nor", "arm"]: skin.set_shader_parameter(m, load(dir % "dark_rock" + m + ".jpg")); skin.set_shader_parameter("low_" + m, load(dir % "rock_ground" + m + ".jpg"))
 	skin.set_shader_parameter("cracks", load(dir % "rock_boulder_cracked" + "nor.jpg")); _hot.resize(12)
-	var b := g.sim.belt; body = MillGround.make(b.here); if not body.restore(g.sim.rocks.get(b.here, "")): g.sim.rocks.erase(b.here)
+	for s in 4: _stone.append(_whole(MillGround.stone(s + 3)))
+	_loose = skin.duplicate(); _loose.set_shader_parameter("loose", true)
+	var b := g.sim.belt; body = MillGround.make(b.here); var lie_ := MillGround.new(MillBelt.ROCKS[b.here]).stones(body); if not body.restore(g.sim.rocks.get(b.here, "")): g.sim.rocks.erase(b.here)
 	var made := _all_of(body, false); ground = _hold(b.here, body); for k in made.size(): _show(ground, _spot(body, k), made[k])
-	body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
+	_strew(ground, body, lie_); body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
 	_drift(0.0)
 
 
 static func _spot(r: VoxelRock, k: int) -> Vector3i: var n := r.blocks(); return Vector3i(k % n.x, k / n.x % n.y, k / (n.x * n.y))
+
+
+## The loose stones on a rock: four shapes of them, each as many times over as it is wanted. The bigger ones are solid.
+var _stone: Array[ArrayMesh] = []
+var _loose: ShaderMaterial
+const SOLID := 0.34
+func _strew(on: Node3D, r: VoxelRock, all: Array[Transform3D]) -> void:
+	var lying: Array = []
+	for s in _stone.size():
+		var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = _stone[s]; var these: Array[Transform3D] = []; for k in range(s, all.size(), _stone.size()): if MillGround.rests(r, all[k]): these.append(all[k])
+		many.instance_count = these.size(); for k in these.size(): many.set_instance_transform(k, these[k]); lying.append([many, k, these[k], s])
+		var i := MultiMeshInstance3D.new(); i.multimesh = many; i.material_override = _loose; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.layers = ADRIFT; on.add_child(i)
+	on.set_meta("lying", lying)
+
+
+## Whatever lay where there is no ground any more goes with it.
+func _sweep(at: Vector3, far: float) -> void:
+	var lying: Array = ground.get_meta("lying")
+	for k in range(lying.size() - 1, -1, -1):
+		var e: Transform3D = lying[k][2]; if e.origin.distance_to(at) > far or MillGround.rests(body, e): continue
+		(lying[k][0] as MultiMesh).set_instance_transform(lying[k][1], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), e.origin)); lying.remove_at(k)
 
 
 ## Every block of a rock, as a mesh is made from.
@@ -108,7 +131,58 @@ func _show(on: Node3D, at: Vector3i, arrays: Array) -> void:
 	if arrays.is_empty(): if blocks.has(at): (blocks[at] as Node).queue_free(); blocks.erase(at)
 	if arrays.is_empty(): return
 	if not blocks.has(at): var m := MeshInstance3D.new(); m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = ADRIFT; on.add_child(m); blocks[at] = m
-	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); (blocks[at] as MeshInstance3D).mesh = mesh
+	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays); (blocks[at] as MeshInstance3D).mesh = mesh; _soften(blocks[at])
+
+
+## How near a droid has to be for a part of the rock to be made solid, and how far off it is known to be out of reach of all of it.
+const TOUCH := 9.0
+const CLEAR := 60.0
+## The part of the rock drawn by this has changed, or is new: it is not solid until somebody is near it.
+static func _soften(m: MeshInstance3D) -> void: if m.has_meta("solid"): (m.get_meta("solid") as Node).queue_free(); m.remove_meta("solid")
+
+
+## Make what somebody is about to touch solid, a part of it at a time.
+func _harden() -> void:
+	var who: Array[Vector3] = [game.body.position]; if game.net != null and game.net.mate.here: who.append(game.net.mate.at)
+	if who.all(func(p: Vector3) -> bool: return p.x < CLEAR) or game.sim.belt.going(): return
+	var blocks: Dictionary = ground.get_meta("blocks")
+	for at: Vector3i in blocks:
+		var m: MeshInstance3D = blocks[at]; if m.has_meta("solid"): continue
+		var box := m.mesh.get_aabb().grow(TOUCH); if not who.any(func(p: Vector3) -> bool: return box.has_point(p - ground.position)): continue
+		var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = m.mesh.create_trimesh_shape(); (c.shape as ConcavePolygonShape3D).backface_collision = true; b.add_child(c); b.collision_mask = 0; b.set_meta("rock", true); _stones_in(b, m.mesh.get_aabb()); m.add_child(b); m.set_meta("solid", b); return
+
+
+## The bigger stones that lie in this part of the rock, solid with it.
+func _stones_in(b: StaticBody3D, box: AABB) -> void:
+	for e: Array in ground.get_meta("lying"):
+		var t: Transform3D = e[2]; if t.basis.x.length() < SOLID or not box.has_point(t.origin): continue
+		var c := CollisionShape3D.new(); var s := ConvexPolygonShape3D.new(); s.points = t * (_stone[e[3]].create_convex_shape(true, true) as ConvexPolygonShape3D).points; c.shape = s; b.add_child(c)
+
+
+## Which way is out of the rock at a place on it.
+func out_of(p: Vector3) -> Vector3:
+	var q := p - ground.position; var d := func(v: Vector3) -> float: return body.depth_at(q - v) - body.depth_at(q + v)
+	var n := Vector3(d.call(Vector3.RIGHT * 0.6), d.call(Vector3.UP * 0.6), d.call(Vector3.BACK * 0.6)); return n.normalized() if n.length_squared() > 1e-6 else Vector3.UP
+
+
+## Has the rock been made solid here?
+func solid_at(p: Vector3) -> bool: var blocks: Dictionary = ground.get_meta("blocks"); return blocks.values().any(func(m: MeshInstance3D) -> bool: return m.has_meta("solid") and m.mesh.get_aabb().grow(0.05).has_point(p - ground.position))
+
+
+## How a small thing so many metres across lies at a place on the rock: where it touches, and which way is up from there.
+func lie(p: Vector3, wide: float) -> Array[Vector3]:
+	var out := out_of(p); var x := out.cross(Vector3.RIGHT if absf(out.x) < 0.7 else Vector3.UP).normalized(); var y := out.cross(x); var on: Array[Vector3] = []
+	for t: Vector3 in [x, -x, y, -y]:
+		# As it is drawn, where it is solid; as it is known to be, where nobody has come near it yet.
+		var from := p + out * 0.8 + t * wide * 0.5; var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - out * 1.8, 1)); if hit: on.append(hit.position); continue
+		var far := body.raycast(from - ground.position, -out, 1.8); if far < 0.0 or far >= 1.8: return [p, out]
+		on.append(from - out * far)
+	var up := (on[0] - on[1]).cross(on[2] - on[3]).normalized(); if up.dot(out) < 0.0: up = -up
+	return [(on[0] + on[1] + on[2] + on[3]) * 0.25, up]
+
+
+## Is there rock at this place, within a hand's breadth or so?
+func touches(p: Vector3) -> bool: return absf(body.depth_at(p - ground.position)) < 1.2
 
 
 static func _whole(r: VoxelRock) -> ArrayMesh:
@@ -134,8 +208,8 @@ func _others() -> void:
 
 
 func _sidelight() -> void:
-	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SIDELONG.normalized()); l.light_color = game.sun.light_color; l.light_energy = game.sun.light_energy * 1.15; l.light_angular_distance = 0.4; l.light_cull_mask = ADRIFT; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; l.light_volumetric_fog_energy = 0.0
-	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.2; l.shadow_normal_bias = 1.5; add_child(l)
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SIDELONG.normalized()); l.light_color = game.sun.light_color; l.light_energy = game.sun.light_energy * 2.1; l.light_angular_distance = 0.4; l.light_cull_mask = ADRIFT; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; l.light_volumetric_fog_energy = 0.0
+	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; l.directional_shadow_split_1 = 0.09; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.2; l.shadow_normal_bias = 1.5; add_child(l)
 
 
 func _adrift_one(mesh: ArrayMesh) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = ADRIFT; _adrift.add_child(m); return m
@@ -144,7 +218,7 @@ func _adrift_one(mesh: ArrayMesh) -> MeshInstance3D: var m := MeshInstance3D.new
 ## Work out the next rock while the ship is on its way. Seen from so far off nobody can tell when the fine one takes over.
 func _ready_next(k: int) -> void:
 	_drop_next(); _next = k; _next_shown = 0; _next_made = []; var kept: String = game.sim.rocks.get(k, "")
-	_next_task = WorkerThreadPool.add_task(func() -> void: var r := MillGround.make(k, MillGround.CELL, true); r.restore(kept); r.dirty.clear(); _next_made = _all_of(r, true); _next_body = r)
+	_next_task = WorkerThreadPool.add_task(func() -> void: var r := MillGround.make(k, MillGround.CELL, true); _next_lying = MillGround.new(MillBelt.ROCKS[k]).stones(r); r.restore(kept); r.dirty.clear(); _next_made = _all_of(r, true); _next_body = r)
 
 
 func _drop_next() -> void:
@@ -159,7 +233,7 @@ func _bring_next(all := false) -> void:
 		if not all and not WorkerThreadPool.is_task_completed(_next_task): return
 		WorkerThreadPool.wait_for_task_completion(_next_task); _next_task = -1
 		for k: int in _fine.keys(): if k != game.sim.belt.here: (_fine[k].node as Node).queue_free(); _fine.erase(k)
-		_hold(_next, _next_body).visible = false; _drift(0.0)
+		_hold(_next, _next_body).visible = false; _strew(_fine[_next].node, _next_body, _next_lying); _drift(0.0)
 	var on: Node3D = _fine[_next].node; var till := _next_made.size() if all else mini(_next_shown + 12, _next_made.size())
 	for k in range(_next_shown, till): _show(on, _spot(_next_body, k), _next_made[k])
 	_next_shown = till; if till == _next_made.size(): on.visible = true; _next_made = []; _next = -1
@@ -167,7 +241,8 @@ func _bring_next(all := false) -> void:
 
 ## Let go of this rock and make for another. Why not, or nothing.
 func go(k: int) -> String:
-	var no := game.sim.belt.go(k); if no != "": return no
+	var no := game.sim.leaves(); if no == "": no = game.sim.belt.go(k)
+	if no != "": return no
 	_finish(); keep(); _ready_next(k); return ""
 
 
@@ -227,9 +302,10 @@ func _plates(what: String, at: Array) -> MultiMeshInstance3D:
 	var i := MultiMeshInstance3D.new(); i.multimesh = m; i.layers = SHADE; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _outside.add_child(i); return i
 
 
-## Solid, and dark: no sun comes between the plates.
+## Solid out to the face of the plates, and dark behind them, where no sun comes between. What is seen of it ends short of the hull line:
+## the plates begin there.
 func _backing(size: Vector3, at: Vector3) -> void:
-	var b := MillSolid.box(_outside, size, at); var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = size; m.mesh = x; m.material_override = Hall.paint("iron", false, 0.6); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; b.add_child(m)
+	var b := MillSolid.box(_outside, size, at); var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(0.24, size.y, size.z); m.mesh = x; m.position.x = OUT_X - 0.13 - at.x; m.material_override = Hall.paint("iron", false, 0.6); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; b.add_child(m)
 
 
 ## Lamps somebody left burning along the deck on cells of their own, and the floods up the hull, those that still burn.
@@ -294,12 +370,17 @@ func _roll() -> void:
 
 func outside(p: Vector3) -> bool: return p.x > MillGround.HULL
 ## How hard things fall there, beside inside the ship.
-func pull(p: Vector3) -> float: return game.sim.tender.pull(game.sim, p, lerpf(1.0, PULL, smoothstep(21.0, 24.5, p.x)))
-func lost(p: Vector3) -> bool: return p.y < -4.0 or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p))
+func pull(p: Vector3) -> float: return game.sim.tender.pull(game.sim, p, 1.0)
+## Is this part of what is solid out there rock, and not steel?
+func is_stone(c: Object) -> bool: return c is Node and ground != null and ground.is_ancestor_of(c)
+func lost(p: Vector3) -> bool: return p.y < -4.0 or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p) or game.sim.reel.heard(p))
 
 
 func step(_dt: float) -> void:
 	if _job >= 0 and WorkerThreadPool.is_group_task_completed(_job): _finish()
+	_harden(); var line := game.sim.reel
+	# What it was fast to has been cut away.
+	if line.fast and not game.follows() and body.depth_at(line.end - ground.position) < -1.2: line.let_go(line.end)
 	_bring_next(); if game.sim.port != _was_port: _was_port = game.sim.port; _roll()
 	if outside(game.body.position) and not game.sim.flags.has("rock"): game.sim.flags.rock = true
 
@@ -318,7 +399,7 @@ func lance() -> void:
 ## One bite out of it, at a place in the rock's own space. The same bite out of the same rock leaves the same behind, on any machine.
 func bite(at: Vector3, along: Vector3, wide: float) -> void:
 	_finish(); var it := game.sim.intake; var got := body.carve(at + along * 0.3, wide); struck = at + ground.position; it.bit(_worth(got), struck); _hot_next = (_hot_next + 1) % _hot.size(); _hot[_hot_next] = Vector4(at.x + along.x * 1.1, at.y + along.y * 1.1, at.z + along.z * 1.1, 1.0); _puff(struck - along * 0.8, 0.7)
-	_job_at = body.dirty.keys(); body.dirty.clear(); _job_made = []; _job_made.resize(_job_at.size()); _job_loose = []; _job = WorkerThreadPool.add_group_task(_redraw.bind(at), _job_at.size() + 1)
+	_job_from = at; _job_at = body.dirty.keys(); body.dirty.clear(); _job_made = []; _job_made.resize(_job_at.size()); _job_loose = []; _job = WorkerThreadPool.add_group_task(_redraw.bind(at), _job_at.size() + 1)
 
 
 static func _worth(got: PackedFloat32Array) -> Array: return Array(got).map(func(v: float) -> float: return v * MillIntake.KEEPS)
@@ -335,7 +416,7 @@ func _finish() -> void:
 	WorkerThreadPool.wait_for_group_task_completion(_job); _job = -1; for k in _job_at.size(): _show(ground, _job_at[k], _job_made[k])
 	for g in _job_loose: var fell := body.release(g); if not fell.is_empty(): game.sim.intake.bit(_worth(fell.got), (fell.at as Vector3) + ground.position)
 	for b: Vector3i in body.dirty.keys(): _show(ground, b, body.mesh_block(b.x, b.y, b.z))
-	body.dirty.clear()
+	body.dirty.clear(); _sweep(_job_from, 16.0)
 
 
 func _exit_tree() -> void:

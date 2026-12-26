@@ -191,3 +191,15 @@ func _shape() -> void:
 ## H-4 at work, watched from beside the plates.
 func _haul() -> void:
 	give("pilot", "Canister"); give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "grinder"); join("grinder", "hall"); give("hall", "PartFuse"); g.sim.lever("hall"); g.sim.flags.ground = true; await _freed(); Engine.time_scale = 1.0
+
+
+## A mill that turns, and nothing yet to put in it. H-4 is up, so that nothing else is wanted.
+func _running() -> void:
+	var s := g.sim; for f: String in ["balcony", "ground", "hall", "hauler"]: s.flags[f] = true
+	give("pilot", "Canister"); give("pilot", "Canister"); s.lever("pilot"); give("coolant", "Grip"); give("drive", "PartRelay"); join("pilot", "coolant"); join("pilot", "drive"); s.valves = [4.0, 2.0, 0.0]; s.lever("coolant")
+	for k in 3: s.unplug(1 + k, 1)
+	for k in 3: s.plug(1 + k, 1, "ring", k)
+	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0); g.view.cut_away("car1", k)
+	for k in 90: s.step(0.1)
+	check(s.lever("drive") == "", "the mill: %s" % [s.faults()]); for k in 200: s.step(0.1)
+	check(s.bus() and s.aim()[0] == "Let the ship eat", "it turns, and is hungry: " + s.aim()[0])

@@ -1,8 +1,8 @@
 class_name MillFloat
 extends RefCounted
 ## Getting about where nothing falls. Within reach of anything the hands take you where you look, and never let you past that reach
-## unless you push off. Out of reach you go on as you were going, and nothing you do changes that but a push or a throw. The tender's line can be held, and gone along either way, whether or not
-## there is weight.
+## unless you push off. Out of reach you go on as you were going, and nothing you do changes that but a push or a throw. A line can be
+## held, and gone along either way, whether or not there is weight: the tender's, the one that is carried, and the jib that leads out to it.
 
 ## How far hands reach for a hold, metres from the middle of the body.
 const REACHES := 1.15
@@ -17,37 +17,98 @@ const OFF := 0.44
 const UNDER := 0.11
 ## How far apart the hands take hold.
 const GRIPS := 0.80
-## Adrift and as good as still for so long, a droid is lost.
-const STRANDED := 7.0
+## Adrift and as good as still for so long, with gas and without, or on the way to nowhere for so long without, the ship fetches a droid.
+const STRANDED := 20.0
+const HELPLESS := 3.0
+const SPENT := 12.0
+## A walker's feet are magnets. How near steel has to be for them to draw it in, how near they keep it, and how hard, metres a second each second.
+const FEET := 0.8
+const STANDS := 0.35
+const GRIPS_AT := 5.0
+const SOLE := 0.16
 ## Seconds something heavy may lag far behind the hands, with no weight, before they lose it.
 const CLINGS := 4.0
 const CREEPS := 0.25
 
 var game: MillGame
-## Where on the line the hands are, metres from the ship, or -1.
+## Where on a line the hands are, metres from the ship, or -1, and which line that is.
 var on := -1.0
+var rope: MillSpan = MillTender.ROPE
 ## How fast along it.
 var pace := 0.0
 ## Something is in reach to take hold of, and nothing falls.
 var near := false
 ## How far what is held is from where the hands want it.
 var lags := Vector3.ZERO
+## A walker's feet hold to steel where nothing falls.
+var footed := false
+## Where feet last held to the ship's own steel out there: where one is brought back to.
+var stood := Vector3(24.4, 0.05, MillGround.PORT)
+var jets := MillJets.new()
 var _way := 1.0
+var _dry := 0.0
+var _snag := 0.0
 ## How long hands keep off after a push, and how long it has been going nowhere.
 var _off := 0.0
 var _idle := 0.0
 var _settles := 0.0
 var _feels := PhysicsShapeQueryParameters3D.new()
+var _sole := PhysicsShapeQueryParameters3D.new()
 
 
-func _init(g: MillGame) -> void: game = g; var s := SphereShape3D.new(); s.radius = REACHES; _feels.shape = s; _feels.collision_mask = 1
+func _init(g: MillGame) -> void: game = g; var s := SphereShape3D.new(); s.radius = REACHES; _feels.shape = s; _feels.collision_mask = 1; var o := SphereShape3D.new(); o.radius = SOLE; _sole.shape = o; _sole.collision_mask = 1; _sole.margin = 0.02
 
 
-## Does nothing fall at the middle of this body?
-func loose() -> bool: return at_loose(middle())
+## Does nothing fall at the middle of this body, nor its feet hold it?
+func loose() -> bool: return not footed and at_loose(middle())
 func at_loose(p: Vector3) -> bool: return game.sim.tender.adrift(game.sim, p)
 func middle() -> Vector3: return game.body.position + (game.climb.frame.y * MillClimb.HIGH if game.climbing() else Vector3(0, 0.75, 0))
-func stranded() -> bool: return _idle > STRANDED
+## With a line in hand there is always a way back.
+func stranded() -> bool: return not tied() and on < 0.0 and not near and loose() and (_idle > (STRANDED if jets.gas > 0.0 else HELPLESS) or _dry > SPENT)
+
+
+## The steel under a place that magnets would hold to, or nothing. Rock is no use to them, nor the tender's lining.
+func steel_under(p: Vector3, far: float) -> bool:
+	if _within(p + Vector3(0, 0.75, 0)): return false
+	# Felt with a sole and not at a point, which would slip between the bars of a grating.
+	var space := game.get_world_3d().direct_space_state; _sole.transform.origin = p + Vector3(0, SOLE + 0.10, 0); _sole.motion = Vector3(0, -far - 0.10, 0); var on_way := space.cast_motion(_sole); if on_way[1] >= 1.0: return false
+	_sole.transform.origin += _sole.motion * on_way[1]; _sole.motion = Vector3.ZERO; var h := space.get_rest_info(_sole); return not h.is_empty() and (h.normal as Vector3).y > 0.6 and not game.rock.is_stone(instance_from_id(h.collider_id))
+
+
+## Each step, before anything else: what the feet are on, and gas taken on beside a way out.
+func feet(dt: float) -> void:
+	jets.hiss = 0.0; var p := middle(); if jets.gas < MillJets.FULL and MillJets.fills_at(p): jets.fill(dt)
+	if game.climbing(): footed = false
+	elif on >= 0.0 or jets.brought != MillJets.NOT or _off > 0.0 or not at_loose(p) or (not footed and game.body.velocity.y > 0.35): footed = false
+	else: footed = steel_under(game.body.position, STANDS if footed else FEET)
+	if (footed and p.x < MillReel.OVER) or (game.climbing() and climbs_ship()): stood = game.body.position
+	if footed or not at_loose(p): _off = 0.0; _idle = 0.0; _dry = 0.0
+
+
+func climbs_ship() -> bool: var p := game.body.position; return game.climb.grips and at_loose(middle()) and p.x < MillReel.OVER and p.y > -0.2 and p.y < 4.0 and game.climb.frame.y.y > 0.7
+
+
+## A jump off the deck: where one looks, and clear of it. Feet do not take hold again at once.
+func leap() -> void:
+	var look := Basis(Vector3.UP, game.yaw) * Basis(Vector3.RIGHT, game.pitch) * Vector3.FORWARD; look.y = maxf(look.y, 0.06); var b := game.body; var ran := Vector3(b.velocity.x, 0, b.velocity.z)
+	b.velocity = look.normalized() * maxf(PUSH * _share(), 0.9) + ran * 0.5; footed = false; _off = 0.6; game.air.at("pad1", b.position, 0.4, 0.8, 5.0)
+
+
+## Out of hearing or out of gas, the ship comes for you: by the beam, if it has power, and else with a line.
+func fetched() -> void:
+	if jets.brought != MillJets.NOT: return
+	var beam := game.sim.intake.pull(game.sim) > 0.0; leave(game.body.velocity); footed = false; _snag = 0.0; jets.bring(beam); game.climb.grips = false; game.air.at("motion" if beam else "servo", middle(), 0.6, 0.5, 10.0); game.hud.tell("The ship has you." if beam or not game.sim.reel.is_home() else "A line from the ship has you.")
+
+
+## The ride home. Who still has gas may let go of it.
+func ride(hop: bool, dt: float) -> void:
+	var b := game.body; feel(dt); _idle = 0.0; _dry = 0.0; if hop and jets.gas > 0.0 and not game.rock.lost(b.position): jets.leave(); _off = 0.8; return
+	var body := game.rock.body; var at := game.rock.ground.position; var lumps: Array[Vector4] = [Vector4(at.x, at.y, at.z, body.radius * 1.1), Vector4(MillTender.AT.x, MillTender.AT.y, MillTender.AT.z, 9.0)]
+	b.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; b.velocity = jets.drawn(b.position, b.velocity, stood, lumps, dt); var was := b.position; var asked := b.velocity.length() * dt; b.move_and_slide()
+	# Caught on something, with no way round it: that is when the lights go out for a moment.
+	_snag = _snag + dt if b.position.distance_to(was) < asked * 0.3 and b.position.distance_to(stood) > 1.0 else maxf(0.0, _snag - dt)
+	if _snag > 3.0: jets.leave(); game.wake_at(stood)
+	if jets.brought == MillJets.NOT: _off = 0.0
 
 
 ## How quickly hands bring it to the pace asked for: a load is slow to get going and to stop, but never gets away from them.
@@ -60,20 +121,46 @@ func _share() -> float: return BODY / (BODY + (float((game.things[game.carrying]
 static func side(t: float) -> Vector3: var d := MillTender.along(t); return (Vector3.UP - d * d.y).normalized()
 
 
-## The metre of the line that is looked at, or -1, and how far from the middle of the eye it is in `off`.
-func seen(p: Vector3, way: Vector3, far: float) -> float:
-	if on >= 0.0 or p.x < MillRock.OUT_X: return -1.0
-	var t := MillTender.nearest(p); if MillTender.line(t).distance_to(p) > far: return -1.0
-	var best := -1.0; var least := 0.22
-	for k in range(-12, 13):
-		var u := clampf(t + k * 0.2, MillTender.ENDS.x, MillTender.ENDS.y); var q := MillTender.line(u); var ahead := (q - p).dot(way); if ahead < 0.05 or ahead > far: continue
-		var wide := (p + way * ahead).distance_to(q); if wide < least: least = wide; best = u
+## Is the end of the line that is carried in this droid's hand?
+func tied() -> bool: return game.sim.reel.by == game.sim.acting
+## Is it in the other's, so that whoever is at the reel can mind it for them?
+func minds() -> bool: return game.sim.reel.by == 1 - game.sim.acting
+## May it be untied? Not by anybody with nothing else to hold.
+func unties() -> bool: return tied() and game.carrying < 0 and (on >= 0.0 or near or not loose())
+## The lines there are to take hold of just now.
+func lines() -> Array[MillSpan]:
+	var out: Array[MillSpan] = [MillTender.ROPE, MillReel.JIB]; if game.sim.reel.fast or tied(): out.append(game.sim.reel.span(middle()))
+	return out
+
+
+## The line nearest to a place, how far along that is, and how far off: [line, metre, metres].
+func by_line(p: Vector3) -> Array:
+	var best: Array = []
+	for l in lines(): var t := l.nearest(p); var off := l.at(t).distance_to(p); if best.is_empty() or off < best[2]: best = [l, t, off]
 	return best
 
 
-func take(t: float) -> void:
-	on = clampf(t, MillTender.ENDS.x, MillTender.ENDS.y); _settles = 0.35; _idle = 0.0; pace = game.body.velocity.dot(MillTender.along(on)); var look := -game.camera.global_basis.z
-	_way = 1.0 if look.dot(MillTender.along(on)) > -0.1 else -1.0; game.air.at("grab", MillTender.line(on), 0.5, 0.7)
+## The line that is looked at and the metre of it: {rope, t}, or nothing.
+func seen(p: Vector3, way: Vector3, far: float) -> Dictionary:
+	if on >= 0.0 or p.x < MillRock.OUT_X: return {}
+	var best := {}; var least := 0.22; var all := lines()
+	for l in all:
+		# One's own line is tied at the waist and always to be found, by anybody who has nothing else and looks about back along it.
+		if l == all[-1] and tied() and not near and best.is_empty(): least = 0.80
+		var t := l.nearest(p); if l.at(t).distance_to(p) > far: continue
+		for k in range(-12, 13):
+			var u := clampf(t + k * 0.2, l.first(), l.last()); var q := l.at(u); var ahead := (q - p).dot(way); if ahead < 0.05 or ahead > far: continue
+			var wide := (p + way * ahead).distance_to(q); if wide < least: least = wide; best = {"rope": l, "t": u}
+	return best
+
+
+func take(t: float, l: MillSpan = MillTender.ROPE) -> void:
+	rope = l; on = clampf(t, l.first(), l.last()); _settles = 0.35; _idle = 0.0; pace = game.body.velocity.dot(l.along(on)); var look := -game.camera.global_basis.z
+	_way = 1.0 if look.dot(l.along(on)) > -0.1 else -1.0; game.air.at("grab", l.at(on), 0.5, 0.7)
+
+
+## From the end of one straight on to the next, with no letting go.
+func _over_to(t: float, l: MillSpan) -> void: var was := pace; take(t, l); pace = was
 
 
 ## Let go of the line, going so fast.
@@ -85,12 +172,12 @@ func leave(going := Vector3.ZERO) -> void:
 ## Somebody comes to: on the line, if that is where they were.
 func woke() -> void:
 	on = -1.0; pace = 0.0; _idle = 0.0; _off = 0.0; var p := middle(); if p.x < MillRock.OUT_X + 4.0: return
-	var t := MillTender.nearest(p); if t > MillTender.ENDS.x and MillTender.line(t).distance_to(p) < 1.0: take(t); _settles = 0.0
+	var l := by_line(p); if l[1] > (l[0] as MillSpan).first() and l[2] < 1.0: take(l[1], l[0]); _settles = 0.0
 
 
 ## Where another droid comes to when this one hangs out here: on the line, a little way from it.
 func berth() -> Vector3:
-	var t := MillTender.nearest(middle()); t += 1.8 if t < MillTender.ENDS.y - 4.0 else -1.8; return MillTender.line(t) + side(t) * OFF - Vector3(0, MillGame.EYE, 0)
+	var near_ := by_line(middle()); var l: MillSpan = near_[0]; var t: float = near_[1]; t += 1.8 if t < l.last() - 4.0 else -1.8; return l.at(t) + l.side(t) * OFF - Vector3(0, MillGame.EYE, 0)
 
 
 ## What is held and lags behind, caught on something or only slow to follow, holds the body back. Hands do not lose it for that.
@@ -101,21 +188,29 @@ func _held_back() -> void:
 
 ## Along the line, for whichever body it is.
 func climb_along(go: Vector2, hurry: bool, hop: bool, dt: float) -> void:
-	var b := game.body; var d := MillTender.along(on); var look := -game.camera.global_basis.z; if absf(look.dot(d)) > 0.2: _way = signf(look.dot(d))
+	var b := game.body; var d := rope.along(on); var look := -game.camera.global_basis.z; if absf(look.dot(d)) > 0.2: _way = signf(look.dot(d))
 	if hop: leave(look * PUSH * _share() if loose() else Vector3.ZERO); return
 	pace = lerpf(pace, -go.y * _way * (ALONG.y if hurry else ALONG.x) * lerpf(1.0, _share(), 0.45), 1.0 - exp(-dt * 6.0 * _share())); on += pace * dt
 	# At either end there is something better to stand on or hold to.
-	if on <= MillTender.ENDS.x and pace < -0.2: on = MillTender.ENDS.x; pace = 0.0; leave(Vector3(-0.6, 0, 0)); return
-	if on >= MillTender.ENDS.y: on = MillTender.ENDS.y; if pace > 0.4: pace = 0.0; leave((d + Vector3.UP * 0.6).normalized() * 0.9 * _share()); return
-	on = maxf(on, MillTender.ENDS.x); var up := side(on); var to := MillTender.line(on) + up * UNDER
+	var jib := MillReel.JIB; var carried := rope != MillTender.ROPE and rope != jib
+	if on <= rope.first() and pace < -0.2:
+		if carried: _over_to(jib.last(), jib); return
+		# From the jib one swings in over the rail, and down beside the reel.
+		on = rope.first(); pace = 0.0; leave(Vector3(-0.6, -0.3, 0) if rope != jib else Vector3(-1.3, -0.9, 2.7)); _off = 0.35; return
+	if on >= rope.last():
+		on = rope.last(); var over := pace > 0.4; if over: pace = 0.0
+		if over and rope == jib and game.sim.reel.fast: var l := game.sim.reel.span(middle()); _over_to(l.first(), l); return
+		# The end of the jib, and of a line that leads to nowhere but oneself, is where one stops.
+		if over and rope != jib and not (carried and tied()): leave((d + Vector3.UP * 0.6 * float(not carried)).normalized() * 0.9 * _share()); return
+	on = maxf(on, rope.first()); var up := rope.side(on); var to := rope.at(on) + up * UNDER
 	if game.climbing(): game.climb.grips = true; game.yaw = game.climb._lean(up, 1.0 - exp(-dt * 9.0), game.yaw); game.climb._set_ball()
-	else: to = MillTender.line(on) + up * OFF - Vector3(0, MillGame.EYE, 0)
+	else: to = rope.at(on) + up * OFF - Vector3(0, MillGame.EYE, 0)
 	_settles -= dt; var was := b.position; b.position = to if _settles <= 0.0 else b.position.lerp(to, 1.0 - exp(-dt * 14.0)); b.velocity = (b.position - was) / dt
 
 
 ## Where the two hands are on it: each stays where it took hold until the body has gone by.
 func hands() -> Array[Vector3]:
-	var t := on + 0.28 * _way; return [MillTender.line(snappedf(t, GRIPS)), MillTender.line(snappedf(t + GRIPS * 0.5, GRIPS) - GRIPS * 0.5)]
+	var t := on + 0.28 * _way; return [rope.at(minf(snappedf(t, GRIPS), rope.long)), rope.at(minf(snappedf(t + GRIPS * 0.5, GRIPS) - GRIPS * 0.5, rope.long))]
 
 
 ## On two legs with nothing under them.
@@ -123,13 +218,32 @@ func drift(go: Vector2, hurry: bool, hop: bool, dt: float) -> void:
 	var b := game.body; var look := Basis(Vector3.UP, game.yaw) * Basis(Vector3.RIGHT, game.pitch); feel(dt); b.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	if near and hop: b.velocity = look * Vector3.FORWARD * maxf(PUSH * _share(), 0.9); _off = 0.8; game.air.at("pad1", b.position, 0.3, 0.8, 5.0)
 	elif near and _off <= 0.0: var want := look * Vector3(go.x, 0, go.y) * (BY_HAND.y if hurry else BY_HAND.x) * lerpf(1.0, _share(), 0.75); b.velocity = b.velocity.lerp(want + MillTender.guided(b.position, want), 1.0 - exp(-dt * _firmly())); _keep_hold(dt)
-	_held_back(); b.move_and_slide()
+	elif not near and _off <= 0.0: b.velocity = jets.burn(b.velocity, look * Vector3(go.x, 0, go.y), _share(), dt)
+	_held_back(); _taut(dt); var asked := b.velocity; b.move_and_slide()
+	# An edge or a rail in the way, that there is room to go over: arms draw one up.
+	if near and _off <= 0.0 and go.y < -0.3 and b.get_slide_collision_count() > 0 and b.get_real_velocity().length() < asked.length() * 0.5:
+		var up := Vector3(0, 1.1, 0); var ahead := Vector3(asked.x, 0, asked.z).normalized()
+		for back: float in [0.08, 0.30, 0.55]:
+			var by := b.global_transform.translated(-ahead * back); if b.test_move(by, up) or b.test_move(by.translated(up), ahead * (back + 0.4)): continue
+			b.velocity = (Vector3.UP - ahead * (0.7 if back > 0.1 else 0.0)) * BY_HAND.x * _share(); break
 
 
 ## The same for six feet that have hold of nothing.
 func paddle(go: Vector2, dt: float) -> void:
-	if game.climb.grips or game.climb._free > 0.0 or not near or not loose() or go.length() < 0.05: return
-	var b := game.body; b.velocity = b.velocity.lerp(game.camera.global_basis * Vector3(go.x, 0, go.y) * BY_HAND.x, 1.0 - exp(-dt * _firmly())); _keep_hold(dt)
+	if loose() and not game.climb.grips: _taut(dt)
+	if game.climb.grips or game.climb._free > 0.0 or not loose() or go.length() < 0.05: return
+	var b := game.body; if not near: b.velocity = jets.burn(b.velocity, game.camera.global_basis * Vector3(go.x, 0, go.y), _share(), dt); return
+	b.velocity = b.velocity.lerp(game.camera.global_basis * Vector3(go.x, 0, go.y) * BY_HAND.x, 1.0 - exp(-dt * _firmly())); _keep_hold(dt)
+
+
+## The line in one's own hand gives nothing past its end.
+func _taut(dt: float) -> void: if tied(): game.body.velocity = game.sim.reel.held(middle(), game.body.velocity, dt)
+
+
+## Where this droid has the end of it. Nobody takes it indoors.
+func tether() -> void:
+	if not tied(): return
+	game.sim.reel.hand = middle(); if middle().x < MillRock.OUT_X: game.ask("reel_free", []); game.hud.tell("The line runs back to its reel.")
 
 
 ## Hands do not carry a body further than they reach.
@@ -146,7 +260,7 @@ static func _within(p: Vector3) -> bool: return MillTender.INSIDE.has_point(p - 
 ## Is there anything to take hold of?
 func feel(dt: float) -> void:
 	_off -= dt; _feels.transform = Transform3D(Basis.IDENTITY, middle()); near = _within(middle()) or not game.get_world_3d().direct_space_state.intersect_shape(_feels, 1).is_empty()
-	_idle = _idle + dt if not near and game.body.velocity.length() < CREEPS else 0.0
+	_idle = _idle + dt if not near and game.body.velocity.length() < CREEPS else 0.0; _dry = _dry + dt if not near and jets.gas <= 0.0 else 0.0
 
 
 ## Throw a thing with nothing to stand on, and you go the other way.

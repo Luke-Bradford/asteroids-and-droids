@@ -11,13 +11,13 @@ const HIGH := 12.0
 const PACE := 8.0
 const LEAST := 20.0
 ## Each rock: what grows its shape, how big it is to its middle, where it lies, how much of its veins are copper and not iron,
-## how thick they are, and how much ice there is. 0 to 1, the last three.
+## how thick they are, and how much ice there is. 0 to 1, the last three. `lode`, where it is said, is what lays its veins.
 const ROCKS: Array[Dictionary] = [
-	{"seed": 4101, "size": 30.0, "at": Vector3(0, 0, 0), "copper": 0.30, "rich": 0.55, "ice": 0.25},
+	{"seed": 4101, "lode": 18, "size": 30.0, "at": Vector3(0, 0, 0), "copper": 0.30, "rich": 0.55, "ice": 0.25},
 	{"seed": 5203, "size": 26.0, "at": Vector3(28, 34, 246), "copper": 0.10, "rich": 0.90, "ice": 0.0},
 	{"seed": 6307, "size": 33.0, "at": Vector3(-14, -30, 530), "copper": 0.45, "rich": 0.30, "ice": 0.95},
 	{"seed": 7411, "size": 24.0, "at": Vector3(40, 22, 770), "copper": 0.95, "rich": 0.70, "ice": 0.10},
-	{"seed": 8513, "size": 28.0, "at": Vector3(20, -38, -252), "copper": 0.85, "rich": 0.50, "ice": 0.15},
+	{"seed": 8513, "size": 28.0, "at": Vector3(20, -38, -252), "copper": 0.85, "rich": 0.50, "ice": 0.22},
 	{"seed": 9601, "size": 22.0, "at": Vector3(-10, 30, -500), "copper": 0.20, "rich": 0.35, "ice": 0.80},
 	{"seed": 1709, "size": 34.0, "at": Vector3(34, -8, -770), "copper": 0.50, "rich": 1.0, "ice": 0.40},
 ]

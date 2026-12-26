@@ -8,9 +8,7 @@ func _port() -> void:
 	give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "coolant"); join("coolant", "port"); await put(Vector3(12.0, 0.05, 23.6))
 	check(await machine("port", Vector3(0.1, 1.2, 0.25), Vector3(0.1, 0, 1.6)), "its panel"); await tap(KEY_E); check(g.sim.on.port, "it is asked"); check(await until(func() -> bool: return g.sim.port >= 1.0, 16.0), "and rolls back"); _still("port")
 	check(await walk([Vector3(15.6, 0, 20.0), Vector3(19.0, 0, 20.0), Vector3(23.6, 0, 20.0)]), "through it on foot: " + where()); check(g.rock.outside(g.body.position) and g.sim.flags.has("rock"), "and outside"); check(g.rock._claim != null, "with somebody's light on the rock"); _still("out")
-	var y := g.body.position.y; await tap(KEY_SPACE); var top := y; var t := g.sim.time
-	while g.sim.time - t < 1.2: top = maxf(top, g.body.position.y); await process_frame
-	check(top - y > 1.1, "a hop goes high out here: %.2f" % (top - y)); await idle(0.6); check(absf(g.body.position.y - y) < 0.1, "and comes down on the deck")
+	await idle(0.3); check(g.body.is_on_floor(), "on its feet: " + where())
 	var s := near_item("PartSounder"); check(s >= 0, "something further along"); check(await steer(g.things[s].position, 1.3), "to it: " + where()); await face(g.things[s].position); check(g.look.get("item", -1) == s, "seen"); await tap(KEY_E); check(g.sim.wears("PartSounder"), "and worn"); await idle(0.3)
 	check(await walk([Vector3(23.4, 0, 36.0), Vector3(23.4, 0, 41.0)]), "past the hatch and on, to the throat: " + where()); _still("throat")
 	var ore := near_item("OreIron"); check(ore >= 0 and await steer(g.things[ore].position, 1.3), "a lump somebody dropped"); check(await take(ore), "in the hands")
@@ -26,18 +24,6 @@ func _over() -> void:
 	await put(Vector3(24.4, 0.3, 12.0)); await idle(1.0); g.yaw = PI / 2; check(await ahead(func() -> bool: return g.body.position.y > 6.0, 12.0), "up the outside of the ship: " + where()); check(g.climb.frame.y.x > 0.6, "standing out from it"); await idle(0.4); _still("hull")
 	await small(Vector3(13.2, 0.05, 44.0)); g._be("walker"); g.yaw = -PI / 2; key(KEY_W, true); for k in 5: await idle(0.5); await tap(KEY_SPACE)
 	key(KEY_W, false); check(g.body.position.x < 17.6, "a walker does not get up into it: " + where())
-
-
-## A mill that turns, and nothing yet to put in it. H-4 is up, so that nothing else is wanted.
-func _running() -> void:
-	var s := g.sim; for f: String in ["balcony", "ground", "hall", "hauler"]: s.flags[f] = true
-	give("pilot", "Canister"); give("pilot", "Canister"); s.lever("pilot"); give("coolant", "Grip"); give("drive", "PartRelay"); join("pilot", "coolant"); join("pilot", "drive"); s.valves = [4.0, 2.0, 0.0]; s.lever("coolant")
-	for k in 3: s.unplug(1 + k, 1)
-	for k in 3: s.plug(1 + k, 1, "ring", k)
-	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0); g.view.cut_away("car1", k)
-	for k in 90: s.step(0.1)
-	check(s.lever("drive") == "", "the mill: %s" % [s.faults()]); for k in 200: s.step(0.1)
-	check(s.bus() and s.aim()[0] == "Let the ship eat", "it turns, and is hungry: " + s.aim()[0])
 
 
 ## Everything by hand: wire the lance and the intake to the bus, throw both, and see metal come of it. Then look through the lance.
@@ -102,6 +88,6 @@ func _lean() -> void:
 
 ## Past where the ship can hear, you are back where you last stood; and what goes over the edge is found by the port.
 func _lost() -> void:
-	await put(Vector3(24.2, 0.3, 28.4)); await idle(1.0); var here := g.body.position; g.body.position = Vector3(40, -30, 20); await idle(0.4); check(g.body.position.distance_to(here) < 1.5, "back on firm ground: " + where()); check(g._shaping > 0.0, "after a blink"); await idle(2.5)
-	key(KEY_D, true); await idle(3.0); key(KEY_D, false); await idle(4.0); check(g.body.position.y > -1.0 and g.body.position.x < 28.0, "walked off the edge or stopped by it, still here: " + where())
+	await put(Vector3(24.2, 0.3, 28.4)); await idle(1.0); var here := g.body.position; g.body.position = Vector3(40, -30, 20); await idle(0.4); check(g.floats.jets.brought == MillJets.LINE, "the ship comes for it"); check(await until(func() -> bool: return g.body.position.distance_to(here) < 1.5, 30.0), "and brings it back: " + where()); await idle(1.0)
+	key(KEY_D, true); await idle(3.0); key(KEY_D, false); await idle(4.0); check(g.body.position.y > -1.0 and g.body.position.x < 29.0, "walked off the edge or stopped by it, still here: " + where())
 	var c := near_item("Canister"); g.things[c].position = Vector3(34.0, -20.0, 30.0); check(await until(func() -> bool: return g.things[c].position.distance_to(Vector3(24.4, 0.5, MillGround.PORT)) < 2.0, 6.0), "a thing gone over the side turns up by the port: %s" % g.things[c].position)

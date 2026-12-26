@@ -11,7 +11,7 @@ import bmesh
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector, noise  # noqa: E402
-from parts import (FACE, bend, bumper, clamp, eye, grab, handrail, hatch, hoop, hose, lofted, moved, octagon, onto,  # noqa: E402
+from parts import (FACE, bend, broken, bumper, clamp, eye, grab, handrail, hatch, hoop, hose, lofted, moved, octagon, onto,  # noqa: E402
                    moulded, rounded, shell, soften, bolt_head, sunk, vent)
 import shapes  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
@@ -99,16 +99,10 @@ def trunk(p, a, b, sag, n, r=0.05, mats=("rubber", "rubber", "frame")):
         p.box("frame", w, (r * 2.7, 0.12, r * 2.3 * n + 0.10) if abs((b - a).normalized().x) > 0.7 else (r * 2.3 * n + 0.10, 0.12, r * 2.7), 0.03)
 
 
-def tread(p, where, w, d, across=3, rows=2, mat="steel"):
-    """Solid floor plate, its top at y 0, with fat raised grips worn bright by boots. No holes: what falls through a grating falls on
-    whoever is under it, and here everything that falls is ore dust."""
-    gap = d / (rows * 2 + 1)
+def tread(p, where, w, d, mat="deck"):
+    """Solid floor plate, its top at y 0. Its grips are the size of a fingertip, so they are in the scan and not in the shape. No holes:
+    what falls through a grating falls on whoever is under it, and here everything that falls is ore dust."""
     p.slab(mat, where @ at(0, -0.03, 0, 0, UP), rounded(w, d, 0.012, 2), 0.06, 0.005)
-    for j in range(rows * 2 + 1):
-        n = across * 2 - j % 2
-        for i in range(n):
-            q = where @ at((i + 0.5) * w / n - w / 2, 0.0, d / 2 - (j + 0.5) * gap, 45 if (i + j) % 2 else -45, UP)
-            p.slab(mat, q, [(-0.085, 0), (-0.055, -0.017), (0.055, -0.017), (0.085, 0), (0.055, 0.017), (-0.055, 0.017)], 0.022, 0.006)
 
 
 def seal(p, x, z, w, d, y=-0.012):
@@ -729,11 +723,8 @@ def torn():
     rail(p, 1.30, 2.0, 0.0)
     p.pipe("line", [(-1.25, 1.07, 0.07), (-0.98, 1.05, 0.12), (-0.74, 0.92, 0.30), (-0.60, 0.62, 0.48), (-0.56, 0.34, 0.52)], 0.047, 0.12, 20)
     p.pipe("line", [(1.30, 1.07, 0.07), (1.12, 1.09, 0.13), (0.98, 1.20, 0.30)], 0.047, 0.08, 20)
-    for q, way in (((-0.56, 0.34, 0.52), (0.04, -0.28, 0.04)), ((0.98, 1.20, 0.30), (-0.14, 0.11, 0.17))):  # where it parted: bright, thin and ragged
-        w = aim(q, tuple(a + b for a, b in zip(q, way)))
-        p.lathe("steel", w, [(0.044, -0.035), (0.050, -0.030), (0.055, 0.010), (0.046, 0.014), (0.036, -0.030), (0.036, -0.035), (0.044, -0.035)], 20)
-        for t in range(7):
-            p.slab("steel", w @ at(0, 0, 0, t * 51.4) @ at(0, 0.010, 0.050, 0, (12, 34, 20, 48, 8, 28, 40)[t]), [(-0.024, -0.012), (0.024, -0.012), (0.004 * (t - 3), 0.030 + 0.012 * (t % 3))], 0.006, 0)
+    for foot, tip, seed in (((-0.56, 0.34, 0.52), (-0.55, 0.12, 0.54), 5), ((0.98, 1.20, 0.30), (0.90, 1.27, 0.42), 2)):  # where it parted
+        broken(p, "line", foot, tip, 0.047, seed, 0.55, 0.005)
     q = at(0.45, -0.62, 0.17, 0, -8, 14)
     moulded(p, "liner_dark", q, rounded(1.70, 0.93, 0.07, 3), 0.055, [moved(rounded(0.42, 0.40, 0.10, 4), (i - 1) * 0.54, 0.17) for i in range(3)], 0.017)
     for x in (-0.62, 0.66):
@@ -755,10 +746,10 @@ def stairs():
     n = 36
     for k in range(n):
         y, z = -(k + 1) * 8.0 / (n + 1), 0.1 + k * 8.0 / n
-        p.slab("steel", at(0, y - 0.03, z + 0.12, 0, UP), rounded(2.055, 0.27, 0.02, 2), 0.06, 0.009)
+        p.slab("steel", at(0, y - 0.03, z + 0.12, 0, UP), rounded(2.10, 0.27, 0.02, 2), 0.06, 0.009)
         for u in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5):  # raised, not cut: a stair with holes in it rains dust on whoever is below
             shell(p, "steel", at(u * 0.32, y, z + 0.10, 0, UP), (0.22, 0.045, 0.016), 0.02, 0.005)
-        p.box("line", at(0, y - 0.022, z + 0.255), (2.05, 0.075, 0.06), 0.02)
+        p.box("line", at(0, y - 0.022, z + 0.255), (2.10, 0.075, 0.06), 0.02)
     p.box("frame", aim((0, -0.34, 0.1), (0, -8.1, 7.9)), (0.16, 11.0, 0.22), 0.035)
     for s in (-1, 1):
         x = s * 1.085
@@ -768,7 +759,7 @@ def stairs():
         handrail(p, [(x, 0.62, -0.10), (x, 0.99, 0.06), (x, -6.90, 7.95), (x, -7.55, 8.05)])
         for k in range(6):  # posts, and between them solid panels with one long opening
             z = 0.12 + k * 1.52
-            p.slab("frame", at(x, 0, 0, 90), soften([(-z + 0.07, -z), (-z - 0.07, -z), (-z - 0.055, -z + 0.93), (-z + 0.055, -z + 0.93)], 0.02, 2), 0.09, 0.024)
+            p.slab("frame", at(x, 0, 0, 90), soften([(-z + 0.07, -z), (-z - 0.07, -z), (-z - 0.055, -z + 0.93), (-z + 0.055, -z + 0.93)], 0.02, 2), 0.074, 0.020)
             p.lathe("frame", aim((x, 0.93 - z + 0.04, z - 0.04), (x, 0.93 - z - 0.06, z + 0.06)), [(0.045, -0.055), (0.062, -0.045), (0.062, 0.045), (0.045, 0.055)], 16)
             if k < 5:
                 z0, z1 = z + 0.10, z + 1.42
@@ -1153,7 +1144,7 @@ def bridge():
     p.box("frame", at(0, -0.44, 0.81), (0.34, 0.24, 2.2), 0.06)
     p.done()
     p = Piece("BridgeEnd")  # x 0 meets the bridge, +x is toward the wall
-    tread(p, at(0.47, 0, 0.81), 0.90, 1.40, 2)
+    tread(p, at(0.47, 0, 0.81), 0.90, 1.40)
     for z in (0.045, 1.575):
         p.box("frame", at(0.47, -0.17, z), (0.96, 0.36, 0.13), 0.04)
         p.box("frame", at(0.90, -1.62, z), (0.20, 3.5, 0.20), 0.05)

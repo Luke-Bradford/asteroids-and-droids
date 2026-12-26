@@ -30,7 +30,7 @@ func _line() -> void:
 
 func _pull() -> void:
 	var s := MillSim.new_game(); var t := s.tender; var hold := MillTender.AT + Vector3(0, 1, 0)
-	ok(t.pull(s, Vector3(25, 0, 40), 0.42) == 0.42, "the deck pulls as it did"); ok(t.pull(s, Vector3(40, 20, 120), 0.42) == 0.0, "and nothing does out there")
+	ok(t.pull(s, Vector3(20, 0, 40), 1.0) == 1.0, "things fall in the ship"); ok(t.pull(s, Vector3(25, 0, 40), 1.0) == 0.0 and t.pull(s, Vector3(40, 20, 120), 1.0) == 0.0, "and nowhere out of her")
 	ok(t.pull(s, hold, 0.42) == MillTender.PULL, "her own floor pulls a little"); ok(not t.adrift(s, hold) and t.adrift(s, MillTender.line(80.0)) and not t.adrift(s, Vector3(0, 0, 40)), "adrift is only outside")
 	ok(s.lever("dray") == "" and t.pull(s, hold, 0.42) == 0.0 and t.adrift(s, hold), "until it is switched off"); ok(t.alive(s), "which leaves her lights on"); ok(s.lever("dray") == "" and not t.adrift(s, hold), "and on again")
 

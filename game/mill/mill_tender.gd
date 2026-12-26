@@ -23,6 +23,7 @@ const FROM := Vector3(26.35, 1.02, 119.0)
 const CLEAT := Vector3(-3.46, -0.68, 1.3)
 const BOW := Vector3(3.2, -4.6, 2.4)
 const LONG := 162.0
+static var ROPE := MillSpan.new(FROM, AT + CLEAT, BOW, LONG)
 ## How near its ends hands can go.
 const ENDS := Vector2(0.9, 161.0)
 ## Seconds of winding to open her, and the wheel that does it, of MillLock.WHEELS.
@@ -33,8 +34,9 @@ const GIVES := 5.0
 const PULL := 0.2
 ## The two places her plant can stand: aboard her, and in the garden by the crew's lock, where it was drawn for servicing.
 const SEATS: Array[String] = ["dray", "cradle"]
-## Between which distances from the ship's side its own pull lets go.
-const FADES := Vector2(28.0, 36.0)
+## Between which places the ship's floors let go of who goes out through her side, and from where on a thing is no longer beside her.
+const FADES := Vector2(22.4, 24.0)
+const AWAY := 36.0
 ## How far off the line, and off her, the ship still hears its droids.
 const HEARS := 18.0
 
@@ -43,15 +45,12 @@ var hatch := 0.0
 
 
 ## Where the line is, so many metres along it from the ship.
-static func line(t: float) -> Vector3: var u := t / LONG; return FROM.lerp(AT + CLEAT, u) + BOW * 4.0 * u * (1.0 - u)
-static func along(t: float) -> Vector3: return (line(t + 0.05) - line(t - 0.05)).normalized()
+static func line(t: float) -> Vector3: return ROPE.at(t)
+static func along(t: float) -> Vector3: return ROPE.along(t)
 
 
 ## The metre of the line nearest to a place.
-static func nearest(p: Vector3) -> float:
-	var a := FROM; var b := AT + CLEAT; var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0) * LONG
-	for k in 4: t = clampf(t + (p - line(t)).dot(along(t)), 0.0, LONG)
-	return t
+static func nearest(p: Vector3) -> float: return ROPE.nearest(p)
 
 
 static func aboard(p: Vector3) -> bool: return INSIDE.has_point(p - AT)
@@ -63,7 +62,7 @@ static func heard(p: Vector3) -> bool: return HULL.grow(HEARS).has_point(p - AT)
 func alive(s: MillSim) -> bool: return s.in_place(seat("dray")) >= 0
 ## Her floor pulls.
 func holds(s: MillSim) -> bool: return s.on.dray and alive(s)
-## How hard things fall at a place out of the ship, beside how they fall in it. `near` is what the ship itself does close by.
+## How hard things fall at a place, beside how they fall in the ship. `near` is what her own floors do close by: out of her, nothing falls.
 func pull(s: MillSim, p: Vector3, near: float) -> float:
 	if aboard(p): return PULL if holds(s) else 0.0
 	return near * (1.0 - smoothstep(FADES.x, FADES.y, p.x))

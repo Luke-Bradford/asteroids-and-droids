@@ -4,35 +4,35 @@ extends Node3D
 
 const PAINTS := {
 	# colour, metres of scan, gloss, metal, bump, chips, worn, dirt, scan
-	"liner": [Color(0.50, 0.505, 0.48), 3.6, 0.42, 0.0, 0.5, 0.02, 0.0, 0.42, "blue_metal_plate"],
+	"liner": [Color(0.43, 0.43, 0.4), 3.6, 0.42, 0.0, 0.5, 0.02, 0.0, 0.42, "blue_metal_plate"],
 	"liner_dark": [Color(0.32, 0.345, 0.345), 3.6, 0.40, 0.0, 0.5, 0.05, 0.0, 0.8, "blue_metal_plate"],
 	"frame": [Color(0.17, 0.205, 0.23), 1.8, 0.45, 0.0, 0.5, 0.12, 0.0, 0.7, "green_metal_rust"],
-	"accent": [Color(0.52, 0.26, 0.065), 1.6, 0.45, 0.0, 0.5, 0.2, 0.0, 0.7, "green_metal_rust"],
-	"drum": [Color(0.42, 0.185, 0.06), 3.0, 0.40, 0.0, 0.7, 0.25, 0.0, 0.8, "green_metal_rust"],
-	"drum_dark": [Color(0.27, 0.12, 0.045), 2.0, 0.40, 0.0, 0.6, 0.25, 0.0, 0.7, "green_metal_rust"],
-	"grinder": [Color(0.78, 0.60, 0.12), 1.6, 0.42, 0.0, 0.6, 0.4, 0.0, 0.8, "green_metal_rust"],
-	"motor": [Color(0.115, 0.20, 0.195), 1.4, 0.5, 0.0, 0.5, 0.1, 0.0, 0.7, "green_metal_rust"],
+	"accent": [Color(0.36, 0.175, 0.062), 1.6, 0.45, 0.0, 0.5, 0.2, 0.0, 0.7, "green_metal_rust"],
+	"drum": [Color(0.335, 0.15, 0.058), 3.0, 0.40, 0.0, 0.7, 0.25, 0.0, 0.8, "green_metal_rust"],
+	"drum_dark": [Color(0.2, 0.095, 0.045), 2.0, 0.40, 0.0, 0.6, 0.25, 0.0, 0.7, "green_metal_rust"],
+	"grinder": [Color(0.5, 0.375, 0.105), 1.6, 0.42, 0.0, 0.6, 0.4, 0.0, 0.8, "green_metal_rust"],
+	"motor": [Color(0.08, 0.118, 0.118), 1.4, 0.5, 0.0, 0.5, 0.1, 0.0, 0.7, "green_metal_rust"],
 	"pipe": [Color(0.38, 0.395, 0.39), 1.4, 0.5, 0.0, 0.4, 0.35, 0.0, 0.8, "green_metal_rust"],
 	"steel": [Color(0.42, 0.42, 0.42), 1.1, 0.55, 0.85, 0.5, 0.2, 0.0, 0.6, "rusty_metal_02"],
 	"edge": [Color(0.45, 0.45, 0.44), 1.1, 0.5, 0.3, 0.3, 0.6, 0.85, 0.5, "rusty_metal_02"],
 	"deck": [Color(0.25, 0.26, 0.265), 1.4, 0.50, 0.55, 1.0, -0.6, 0.0, 0.4, "metal_plate"],
 	"plinth": [Color(0.46, 0.45, 0.42), 2.4, 0.2, 0.0, 0.8, 0.0, 0.0, 0.9, "concrete_floor_painted"],
-	"line": [Color(0.58, 0.44, 0.12), 1.4, 0.3, 0.0, 0.6, 0.3, 0.0, 0.8, "green_metal_rust"],
+	"line": [Color(0.43, 0.32, 0.105), 1.4, 0.3, 0.0, 0.6, 0.3, 0.0, 0.8, "green_metal_rust"],
 	"rubber": [Color(0.045, 0.045, 0.048), 0.8, 0.2, 0.0, 0.8, 0.0, 0.0, 0.7, "rubber_tiles"],
 	"rubble": [Color(0.17, 0.155, 0.14), 0.8, 0.10, 0.0, 1.4, -1.0, 0.0, 0.1, "rock_boulder_cracked"],
 	"ore": [Color(0.150, 0.142, 0.135), 0.9, 0.12, 0.25, 1.4, -1.0, 0.0, 0.2, "rock_boulder_cracked"],
 	"dust": [Color(0.205, 0.190, 0.175), 1.2, 0.02, 0.0, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],
-	"red": [Color(0.36, 0.028, 0.018), 0.5, 0.6, 0.0, 0.2, 0.0, 0.0, 0.3, "green_metal_rust"],
-	"ceramic": [Color(0.60, 0.595, 0.565), 2.6, 0.66, 0.0, 0.12, -0.05, 0.0, 0.62, "green_metal_rust"],
+	"red": [Color(0.255, 0.032, 0.024), 0.5, 0.6, 0.0, 0.2, 0.0, 0.0, 0.3, "green_metal_rust"],
+	"ceramic": [Color(0.5, 0.485, 0.445), 2.6, 0.66, 0.0, 0.12, -0.05, 0.0, 0.62, "green_metal_rust"],
 	"bronze": [Color(0.20, 0.17, 0.14), 1.2, 0.65, 0.8, 0.2, -0.2, 0.0, 0.5, "green_metal_rust"],
 	"stone": [Color(0.44, 0.43, 0.41), 3.0, 0.80, 0.0, 0.10, -1.0, 0.0, 0.5, "concrete_floor_painted"],
 	"cloth": [Color(0.30, 0.36, 0.38), 0.6, 0.05, 0.0, 0.8, -1.0, 0.0, 0.9, "fabric_leather_02"],
 	"soil": [Color(0.09, 0.065, 0.045), 0.8, 0.05, 0.0, 1.5, -1.0, 0.0, 0.9, "rock_boulder_cracked"],
 	"leaf": [Color(0.27, 0.25, 0.10), 0.3, 0.15, 0.0, 0.6, -1.0, 0.0, 0.3, "fabric_leather_02"],
 	"bark": [Color(0.30, 0.25, 0.20), 0.6, 0.05, 0.0, 1.5, -1.0, 0.0, 0.8, "rock_boulder_cracked"],
-	"shell": [Color(0.60, 0.585, 0.53), 0.7, 0.55, 0.0, 0.25, 0.1, 0.0, 0.6, "green_metal_rust"],
+	"shell": [Color(0.47, 0.45, 0.395), 0.7, 0.55, 0.0, 0.25, 0.1, 0.0, 0.6, "green_metal_rust"],
 	"shell_dark": [Color(0.10, 0.11, 0.12), 0.7, 0.6, 0.0, 0.25, 0.1, 0.0, 0.5, "green_metal_rust"],
-	"copper": [Color(0.66, 0.30, 0.15), 0.5, 0.62, 0.9, 0.2, -0.2, 0.0, 0.5, "green_metal_rust"],
+	"copper": [Color(0.5, 0.245, 0.135), 0.5, 0.62, 0.9, 0.2, -0.2, 0.0, 0.5, "green_metal_rust"],
 	"green": [Color(0.035, 0.17, 0.10), 0.4, 0.5, 0.0, 0.1, -1.0, 0.0, 0.4, "green_metal_rust"],
 	"cable": [Color(0.035, 0.037, 0.042), 0.3, 0.42, 0.0, 0.2, -1.0, 0.0, 0.5, "rubber_tiles"],
 	"rope": [Color(0.150, 0.134, 0.108), 0.22, 0.04, 0.0, 1.8, -1.0, 0.0, 0.6, "fabric_leather_02"],
@@ -57,6 +57,7 @@ const LAMPS := {"screen": [Color(0.3, 0.8, 1.0), 2.0], "window": [Color(1.0, 0.7
 var powered := true
 var pieces := {}
 static var _grime: NoiseTexture2D
+static var _dim: ImageTexture
 static var _made := {}
 ## Lights and lit surfaces by the switch they hang on. Whatever is put down while `group` is
 ## set belongs to it; with no group it is always lit.
@@ -69,8 +70,18 @@ var filth := 0.0
 static func _dirt() -> NoiseTexture2D:
 	if _grime == null:
 		var n := FastNoiseLite.new(); n.seed = 12; n.frequency = 0.011; n.fractal_octaves = 6; n.fractal_gain = 0.58
-		var img := n.get_seamless_image(1024, 1024); img.generate_mipmaps(); _grime = NoiseTexture2D.new(); _grime.width = 1024; _grime.height = 1024; _grime.seamless = true; _grime.generate_mipmaps = true; _grime.noise = n
+		_grime = NoiseTexture2D.new(); _grime.width = 1024; _grime.height = 1024; _grime.seamless = true; _grime.generate_mipmaps = true; _grime.noise = n
 	return _grime
+
+
+## The same dirt lying thin on glass that has light behind it: it dims, it does not hide.
+static func _film() -> ImageTexture:
+	if _dim == null:
+		var n := FastNoiseLite.new(); n.seed = 12; n.frequency = 0.02; n.fractal_octaves = 5; n.fractal_gain = 0.55
+		var img := n.get_seamless_image(256, 256); img.convert(Image.FORMAT_L8); var d := img.get_data()
+		for k in d.size(): d[k] = 170 + d[k] / 4
+		var out := Image.create_from_data(256, 256, false, Image.FORMAT_L8, d); out.generate_mipmaps(); _dim = ImageTexture.create_from_image(out)
+	return _dim
 
 
 static func paint(name: String, moves := false, filth := 0.0) -> ShaderMaterial:
@@ -88,7 +99,7 @@ static func lamp(name: String, on := true) -> StandardMaterial3D:
 	if on:
 		m.emission_enabled = true; m.emission = LAMPS[name][0]; m.emission_energy_multiplier = LAMPS[name][1]
 		# A century of dirt on the glass: no lamp here is one flat brightness from edge to edge.
-		if name not in ["screen", "lens"]: m.emission_energy_multiplier *= 1.5; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = _dirt(); m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE * 0.45
+		if name not in ["screen", "lens"]: m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = _film(); m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE * 0.45
 	return m
 
 
@@ -102,13 +113,19 @@ func _load(path: String) -> void:
 	from.free()
 
 
+## Places people went through in clean clothes, in a hall that is not clean: how much of its dirt got there.
+const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35}
+
+
 func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name
-		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, filth)))
+		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth))))
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if group != "" and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
+	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.
+	if moves: m.set_instance_shader_parameter("which", fposmod(at.dot(Vector3(0.1299, 0.7823, 0.3772)) * 7.3, 1.0))
 	add_child(m); return m
 
 

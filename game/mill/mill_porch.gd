@@ -12,8 +12,8 @@ const TALL := 2.50
 ## How far a door goes along to be out of the way.
 const SLIDES := 2.32
 ## Whole turns of a wheel from door to door, and for the great door from shut to open.
-const TURNS := 9.0
-const GREAT := 24.0
+const TURNS := 6.0
+const GREAT := 16.0
 ## Where the gear stands that draws the great door, how wide it is, how far each leaf goes, and where the back of the door is.
 const DRIVEN := Vector3(5.6, 1.06, 97.60)
 const PITCH := 0.26
@@ -54,8 +54,8 @@ func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance
 
 ## How far round a wheel has been wound, in turns, the way it is wound to open its own door.
 func round_of(k: int) -> float: var to: int = MillLock.WHEELS[k][2]; return game.sim.open * GREAT if to == 0 else game.sim.lock.wound * to * TURNS * 0.5
-## Where the two hands go on a wheel: one on its handle, the other where the rim comes past.
-func hands(k: int) -> Array[Vector3]: var h := _wheels[k]; return [h.global_position - h.global_basis.x.normalized() * 0.235 + h.global_basis.z * 0.03, h.to_global(Vector3(0.235, 0, 0.12))]
+## The rim of a wheel, for whoever winds it: its middle, square on to them however far round it is.
+func rim(k: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, deg_to_rad(MillLock.WHEELS[k][1])), MillLock.grip(k))
 
 
 ## In the room between the doors.

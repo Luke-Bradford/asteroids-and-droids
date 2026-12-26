@@ -49,7 +49,12 @@ godot --path game                       # run it
   tests/porch_play.gd` plays the way round to it (`out`, `lock`, `leave`, `crawl`, `great`, `shut`). `dev/porch_stills.gd` takes its pictures.
 - `godot --headless --path game -s tests/tender.gd` tests the rules of the tender on her line, and `AAD_SANDBOX=1 PART=over godot --path
   game -s tests/dray_play.gd` plays going aboard her (`over`, `load`, `home`, `six`, `switch`, `lost`). `dev/dray_stills.gd` takes her pictures.
-- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `6`) and the
+- `godot --headless --path game -s tests/reel.gd` tests the rules of the line that is carried, and `AAD_SANDBOX=1 PART=across godot --path
+  game -s tests/reel_play.gd` plays going to an asteroid on it (`across`, `miss`, `small`). `dev/reel_stills.gd` takes its pictures.
+- `godot --headless --path game -s tests/jets.gd` tests getting about outside, where nothing falls, and `AAD_SANDBOX=1 PART=deck godot
+  --path game -s tests/out_play.gd` plays it (`deck`, `gas`, `line`, `beam`, `six`). `dev/ground_stills.gd` takes pictures of the
+  asteroids close to, and `dev/wind_stills.gd` of hands on a wheel.
+- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `7`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
   -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number.

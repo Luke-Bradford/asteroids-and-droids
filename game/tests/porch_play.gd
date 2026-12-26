@@ -15,8 +15,8 @@ func _out() -> void:
 	# Over it at an ordinary run.
 	await put(Vector3(24.6, 0.05, 76.0)); g.yaw = PI; g.pitch = 0.0; key(KEY_SHIFT, true); key(KEY_W, true); await until(func() -> bool: return g.body.position.z > 81.2, 5.0); await tap(KEY_SPACE); check(await until(func() -> bool: return g.body.position.z > 87.2 and g.body.is_on_floor(), 5.0), "and jumped: " + where()); key(KEY_W, false); key(KEY_SHIFT, false); check(g.body.position.y > -0.1, "and stood on")
 	check(await walk([Vector3(24.4, 0, 100.0), Vector3(24.4, 0, 110.5)]), "on to the lock: " + where()); await face(Vector3(22.0, 1.6, 115.5)); await idle(0.5); _still("lock")
-	# Short of a jump it is a long way down, and the ship gives you back.
-	await put(Vector3(24.6, 0.05, 79.0)); g.yaw = PI; key(KEY_W, true); await until(func() -> bool: return g.body.position.y < -3.0, 4.0); key(KEY_W, false); check(await until(func() -> bool: return g.body.position.y > -0.2 and g.body.is_on_floor(), 9.0), "who walks off it wakes on the deck: " + where())
+	# Who walks off it does not fall: hands keep hold of the edge, and it is there to come back to.
+	await put(Vector3(24.6, 0.05, 78.0)); await idle(0.4); g.yaw = PI; g.pitch = 0.0; key(KEY_W, true); await until(func() -> bool: return not g.floats.footed, 4.0); await idle(1.5); key(KEY_W, false); await idle(0.5); check(g.floats.near and g.body.position.y > -1.5 and g.body.position.z < 84.0, "who walks off it hangs on by the hands: " + where()); await face(Vector3(24.6, 1.2, 76.0)); key(KEY_W, true); check(await until(func() -> bool: return g.floats.footed, 5.0), "and gets back: " + where()); key(KEY_W, false)
 
 
 ## In through the lock, with the air let out and in again, and shut behind you.

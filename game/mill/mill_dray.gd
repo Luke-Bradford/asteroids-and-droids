@@ -6,7 +6,7 @@ extends Node3D
 ## Where her hatch stands when it is shut, from the middle of her hold's floor, how far it goes along, and how many turns of the wheel that is.
 const HATCH := Vector3(-2.75, 0, 1.30)
 const SLIDES := 1.84
-const TURNS := 6.0
+const TURNS := 4.5
 ## Seconds from tick to tick, and how far off that is heard through whatever one has hold of.
 const TICKS := 1.7
 const FELT := 26.0
@@ -141,8 +141,7 @@ func _ship() -> void:
 # --- what falls, and how hard ----------------------------------------------------------------------------
 
 func _weights() -> void:
-	var by := MillTender.FADES; var edge := (by.x + by.y) * 0.5
-	_field(AABB(Vector3(23.2, -80, -120), Vector3(edge - 23.2, 400, 460)), 9.8 * MillRock.PULL, 0); _field(AABB(Vector3(edge, -120, -200), Vector3(200, 440, 620)), 0.0, 1); _aboard_pull = _field(AABB(MillTender.AT + MillTender.INSIDE.position, MillTender.INSIDE.size), 0.0, 2); _pulls()
+	_field(AABB(Vector3(23.2, -120, -200), Vector3(240, 440, 620)), 0.0, 1); _aboard_pull = _field(AABB(MillTender.AT + MillTender.INSIDE.position, MillTender.INSIDE.size), 0.0, 2); _pulls()
 
 
 func _field(box: AABB, much: float, over: int) -> Area3D:
@@ -170,7 +169,7 @@ func step(_dt: float) -> void:
 
 
 func _show() -> void: _wheel.basis = Basis(Vector3.UP, deg_to_rad(MillLock.WHEELS[MillTender.WHEEL][1])) * Basis(Vector3.BACK, -game.sim.tender.hatch * TURNS * TAU)
-func hands() -> Array[Vector3]: return [_wheel.global_position - _wheel.global_basis.x.normalized() * 0.235 + _wheel.global_basis.z * 0.03, _wheel.to_global(Vector3(0.235, 0, 0.12))]
+func turns() -> float: return game.sim.tender.hatch * TURNS
 
 
 func show_as(dt: float) -> void:
@@ -179,7 +178,7 @@ func show_as(dt: float) -> void:
 	if now != _was: _was = now; _show()
 	# The plant ticks wherever it is, and through anything that touches it.
 	_tick -= dt; if _tick > 0.0: return
-	_tick = TICKS; var at := _plant(); var held := game.floats.on; if held >= 0.0 and alive: at = ear + MillTender.along(held) * 1.5
+	_tick = TICKS; var at := _plant(); var held := game.floats.on if game.floats.rope == MillTender.ROPE else -1.0; if held >= 0.0 and alive: at = ear + MillTender.along(held) * 1.5
 	if at.distance_to(ear) < FELT: game.air.at("knock", at, 0.16 + (0.22 * held / MillTender.LONG if held >= 0.0 and alive else 0.0), 0.55, 9.0)
 
 

@@ -12,7 +12,7 @@ func ok(is_so: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	_wheels(); _through(); _never_both(); _stops_anywhere(); _blocked(); _great_door(); _saves(); _tells()
+	_wheels(); _hands(); _through(); _never_both(); _stops_anywhere(); _blocked(); _great_door(); _saves(); _tells()
 	print("LOCK %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
@@ -27,6 +27,21 @@ func _wheels() -> void:
 	ok(MillLock.WHEELS.size() == 6, "five wheels, and the tender's"); var outer := MillLock.WHEELS.filter(func(w: Array) -> bool: return w[2] == -1); var inner := MillLock.WHEELS.filter(func(w: Array) -> bool: return w[2] == 1)
 	ok(outer.size() == 2 and inner.size() == 2, "one each side of each door")
 	for k in 5: ok(MillLock.grip(k).y > 0.9 and MillLock.grip(k).y < 1.3, "wheel %d is at a hand's height" % k)
+
+
+## Hand over hand: neither ever comes across the other, and the wheel is never left with no hand on it.
+func _hands() -> void:
+	var held := 0; var least := INF; var slip := 0.0; var jump := 0.0; var bare := 0; var n := 2400; var step := 6.0 / n
+	for way: float in [1.0, -1.0]:
+		var was: Array[Vector2] = [MillArms.over(0.0, -1.0), MillArms.over(0.0, 1.0)]
+		for k in range(1, n):
+			var on := 0
+			for j in 2:
+				var side := j * 2.0 - 1.0; var h := MillArms.over(way * k * step, side); least = minf(least, cos(h.x) * side); var went := wrapf(h.x - was[j].x, -PI, PI); jump = maxf(jump, absf(went)); on += int(h.y == 0.0)
+				if h.y == 0.0 and was[j].y == 0.0: slip = maxf(slip, absf(went + way * step * TAU)); held += 1
+				was[j] = h
+			bare += int(on == 0)
+	ok(least > 0.4, "each hand keeps to its own side: %.2f" % least); ok(bare == 0, "one of them always has hold"); ok(slip < 0.0001 and held > n, "and goes round with the rim: %.5f" % slip); ok(jump < 0.06, "neither jumps: %.3f" % jump)
 
 
 func _through() -> void:

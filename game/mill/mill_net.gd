@@ -231,6 +231,11 @@ func _perform(verb: String, args: Array) -> void:
 		"rest": if _near("hauler", ARM + 1.0) and game.hauler.awake: game.hauler.resting = not game.hauler.resting
 		"go": if _near("sight", ARM): game.set_out(args[0])
 		"notice": sim.flags[args[0]] = true
+		"reel_take": if mate.reaches(sim.reel.end if sim.reel.fast else MillReel.GRIP, ARM): sim.reel_take()
+		"reel_fast": if mate.reaches(args[0], ARM) and game.rock.touches(args[0]): sim.reel_fast(args[0])
+		"reel_free": sim.reel_free()
+		"reel_in": if mate.reaches(MillReel.GRIP, ARM): sim.reel_in()
+		"reel_mind": if mate.reaches(MillReel.GRIP, ARM): sim.reel_mind(args[0])
 
 
 ## A step before its eyes.
@@ -257,6 +262,7 @@ func _put_down(at: Transform3D, going: Vector3) -> void:
 
 ## It is gone: what it held lies where it stood, and so does what was on its back.
 func _put_all_down() -> void:
+	if sim.reel.by == 1: sim.reel.let_go(sim.reel.hand)
 	hands.end = []; if hands.item >= 0: _put_down((game.things[hands.item] as MillItem).transform, Vector3.ZERO)
 	sim.acting = 1; for n in sim.tray(): sim.items[n].where = "world"; var t: MillItem = game.things[n]; t.position = mate.at + Vector3(randf_range(-0.4, 0.4), 0.6, randf_range(-0.4, 0.4)); t.loose()
 	sim.rest_saw(); sim.acting = 0; for c: int in game.ropes: game._seat(c)
@@ -265,6 +271,7 @@ func _put_all_down() -> void:
 ## What it is at, a step of it: what it bears goes where it says, and its torch, its shoulder and its hands do what they do.
 func _hands_of_mate(dt: float) -> void:
 	sim.bodies[1].me = {"at": mate.at, "yaw": mate.yaw, "pitch": mate.pitch}
+	if sim.reel.by == 1: sim.reel.hand = mate.waist()
 	if hands.item >= 0:
 		if not game.things.has(hands.item) or sim.items[hands.item].where != "world": _gives(hands.item)
 		elif both(hands.item):
@@ -319,6 +326,7 @@ func _take_up() -> void:
 	var last: Dictionary = _due.back(); var all: Array = []; for m in _due: all.append_array(MillWire.sounds_in(m.get("sounds")))
 	var kept := {"frost": sim.frost.duplicate(), "hung": sim.intake.hung, "saw": sim._saw, "valve": sim.valves[game.grasp] if game.grasp >= 0 else 0.0, "laid": sim.intake.laid, "is": [sim.intake.resting, sim.intake._missed], "along": sim.sleds.along, "speed": sim.sleds.speed, "spin": sim.spin, "open": sim.open, "port": sim.port, "raised": sim.raised, "wound": sim.lock.wound, "hatch": sim.tender.hatch}
 	_kept.rocks = sim._cut_rocks(); _kept.time = last.time if MillWire.num(last.get("time")) else sim.time; if not sim.restore(_kept): game.go_home("What the ship says makes no sense."); return
+	if _kept.has("reel"): sim.reel.restore(_kept.reel, true)
 	sim.frost = kept.frost; sim.intake.hung = kept.hung; sim._saw = kept.saw if sim.items.has(kept.saw[0]) else [-1, 0, 0.0, 0.0]; sim.intake.laid = kept.laid; sim.intake.resting = kept.is[0]; sim.intake._missed = kept.is[1]; sim.sleds.along = kept.along; sim.sleds.speed = kept.speed; sim.spin = kept.spin; sim.open = maxf(sim.open, kept.open); sim.port = maxf(sim.port, kept.port); sim.raised = kept.raised; sim.lock.wound = kept.wound; sim.tender.hatch = maxf(sim.tender.hatch, kept.hatch)
 	if game.grasp >= 0: sim.valves[game.grasp] = kept.valve
 	for f: String in _noticed.keys():

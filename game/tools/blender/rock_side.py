@@ -947,7 +947,7 @@ def check():
 
 
 if __name__ == "__main__":
-    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (wall_port, hull_outs)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley, lambda: apron("Apron0", 1), lambda: apron("Apron1", 2, (2,), True, True), lambda: apron("Apron2", 3), apron_end))):
+    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (wall_port, hull_outs)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley, lambda: apron("Apron0", 1), lambda: apron("Apron1", 2, (), True, True), lambda: apron("Apron2", 3), apron_end))):
         if makes[0] is wall_port:
             start(soft=soft, grid=fine, near=near)
         shapes.SOFT, shapes.GRID, shapes.NEAR = soft, fine, near

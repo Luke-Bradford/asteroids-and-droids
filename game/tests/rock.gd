@@ -12,7 +12,7 @@ func ok(is_so: bool, what: String) -> void:
 
 func _initialize() -> void:
 	var t := Time.get_ticks_msec(); var r := MillGround.make(0); print("  made in %d ms, %d points" % [Time.get_ticks_msec() - t, r.count()]); ok(Time.get_ticks_msec() - t < 6000, "made while the game loads")
-	_shapes(); _faces(r); _dig(r); _hang(); _keeps(r); _belt(); _lays(); _ways(); _belt_saves()
+	_shapes(); _broken(); _faces(r); _dig(r); _hang(); _keeps(r); _belt(); _lays(); _ways(); _belt_saves()
 	print("ROCK %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
@@ -24,6 +24,18 @@ func _shapes() -> void:
 		ok(most < about.size * 1.25 and most > about.size * 0.85 and least > about.size * 0.22 and least < about.size * 0.75, "and no ball: %.0f to %.0f" % [least, most]); ok(VoxelRock.loose(r.depth, r.wide).is_empty(), "all in one piece")
 		var v := r.volumes(); var all := v[0] + v[1] + v[2] + v[3]; print("  rock %d in %d ms: iron %.1f%% copper %.1f%% ice %.1f%%" % [k, took, v[1] / all * 100, v[2] / all * 100, v[3] / all * 100])
 		ok((v[2] > v[1]) == (about.copper > 0.5) or absf(about.copper - 0.5) < 0.06, "copper or iron, as it says"); ok(v[1] + v[2] + v[3] < all * 0.5 and v[1] + v[2] > all * 0.03, "most of it only rock"); ok((v[3] / all > 0.015) == (about.ice > 0.12), "ice where there should be")
+
+
+## Broken stone and no cloud: boulders stand out of it, and stones lie on it that go when the ground does.
+func _broken() -> void:
+	var r := MillGround.make(1)
+	var g := MillGround.new(MillBelt.ROCKS[1]); ok(g.boulders.size() > 40, "%d boulders" % g.boulders.size()); var proud := 0
+	for b in g.boulders: proud += int(r.depth_at(b.at + b.at.normalized() * b.size * 0.35) > 0.0)
+	ok(proud > g.boulders.size() * 0.7, "that stand out of it: %d" % proud)
+	var t := Time.get_ticks_msec(); var s := g.stones(r); print("  %d stones in %d ms" % [s.size(), Time.get_ticks_msec() - t]); ok(s.size() > 1500, "and stones: %d" % s.size()); var off := 0; var big := 0
+	for e: Transform3D in s: off += int(absf(r.depth_at(e.origin)) > 0.6); big += int(e.basis.get_scale().x > 0.4)
+	ok(off < s.size() * 0.02, "all of them on it: %d are not" % off); ok(big > 20 and big < s.size() / 3, "more small than big: %d" % big)
+	var at: Vector3 = s[0].origin; var near := s.filter(func(e: Transform3D) -> bool: return e.origin.distance_to(at) < 2.0).size(); r.carve(at, 3.0); ok(near > 0 and s.filter(func(e: Transform3D) -> bool: return e.origin.distance_to(at) < 2.0 and MillGround.rests(r, e)).is_empty(), "cut the ground from under %d, and they are gone" % near)
 
 
 ## What the lance can be laid on: iron where it was left, copper and ice for whoever turns it.

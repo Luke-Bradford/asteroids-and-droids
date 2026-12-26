@@ -155,15 +155,14 @@ def windlass():
 
 
 def wheel():
-    """Its middle is where the shaft comes out, and it turns about z. Red, since it is for hands."""
+    """Its middle is where the shaft comes out, and it turns about z. Red, since it is for hands: they go over one
+    another round the rim, so nothing stands out from it."""
     p = Piece("Wheel")
     p.lathe("steel", at(0, 0, 0, 0, FACE), [(0, -0.05), (0.034, -0.05), (0.034, -0.02), (0.052, -0.012), (0.052, 0.030), (0.038, 0.042), (0, 0.042)], 22)
     hoop(p, "red", at(0, 0, 0.030, 0, FACE), 0.235, 0.0175, 44, 12)
     for k in range(3):
         q = at(0, 0, 0, 0, 0, k * 120 + 90)
         p.pipe("red", [q @ shapes.Vector(v) for v in ((0.040, 0, 0.008), (0.12, 0, 0.012), (0.232, 0, 0.030))], 0.0125, 0.05, 10)
-    p.lathe("red", at(0.235, 0, 0.030, 0, FACE), [(0, -0.026), (0.026, -0.026), (0.031, -0.018), (0.031, 0.022), (0.024, 0.032), (0, 0.032)], 18)
-    p.lathe("shell_dark", at(0.235, 0, 0.030, 0, FACE), [(0, 0.030), (0.020, 0.030), (0.025, 0.052), (0.024, 0.100), (0.015, 0.118), (0, 0.121)], 18)
     return lean(p)
 
 

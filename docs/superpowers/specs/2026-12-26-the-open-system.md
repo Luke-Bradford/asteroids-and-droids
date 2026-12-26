@@ -94,7 +94,21 @@ The tick is the pistons. Real ones beat many times a second. This one is large a
 
 **What it is good for now.** It has a cradle at home, in the garden by the crew's lock, where it was always drawn for servicing. Set there it gives 5 kW for good, with no fuel: the garden's lights, whether or not the mill runs. Later it is what lights the great plant.
 
-**Moving without weight.** Within reach of anything, your hands take you where you look. Out of reach you drift, and nothing you do changes that. Push off, and you go where you pushed. Throw something, and you go the other way. The line can be taken hold of, and followed either way. Out of reach and hardly moving, you are lost for a few seconds and come to on the line where your hands last were. A heavy thing let go of out there fetches up on the line too.
+**Moving without weight.** The ship's floors pull only inside her. Past the hull nothing falls, on the deck or off it.
+
+- *Feet.* A walker's feet are magnets. On steel they hold, so the deck can be walked. They do not hold to rock. A climber's feet hook on to anything.
+- *Hands.* Within reach of anything, your hands take you where you look.
+- *Pushing off.* A jump goes where you look, and you go on going. Throw something, and you go the other way.
+- *Gas.* Out of reach, small jets move you the way you walk. A full bottle changes your pace by 8 metres a second in all, and less with a load in your arms. It fills beside either way out.
+- *Being brought home.* Past where the ship hears you, or with no gas and nothing in reach, the ship comes for you. If her ore beam has power it draws you in, as it draws in ore. If not, a line runs out from the reel and winds you in, more slowly. Either sets you down where your feet last held steel. You see and ride the whole way. With gas left, you can push off again on the way.
+- *The line.* It can be taken hold of, and followed either way. Whoever is tied to it is never brought home by anything else.
+
+| Question | Figure |
+|---|---|
+| What astronauts carry | The SAFER jet pack: 24 nitrogen jets, 1.4 kg of gas, about 3 m/s of change in all, for rescue only |
+| What that is for a droid of 75 kg | Cold nitrogen leaves at about 650 m/s. 0.9 kg of it changes 75 kg by about 8 m/s |
+| Why it cannot fill from the air aboard | Pressing 0.9 kg to 200 times the air's pressure takes about 400 kJ, which in ten seconds is 40 kW. It fills from bottles that were filled slowly |
+| Stretched | That a beam made for grains of ore can draw a droid |
 
 **Two ways past the load.** Somebody cut the straps and the bars slid across the passage. Drag them clear, which her small pull makes easy, or go over the top as something smaller. A small body cannot draw the plant while there is weight, but her pull has a switch beside it.
 
@@ -131,17 +145,19 @@ LEAVES OUT    Bodies, treasure, a list of what is aboard.
 | Do people go about on lines? | Yes. Those on the space station are given as 55 feet, or 17 m ([HowStuffWorks](https://science.howstuffworks.com/spacewalk4.htm)) |
 | What is stretched? | The length of ours, 130 m |
 
-### The line you carry
+### The line you carry (built)
 
 The tender had a line already. Everything after her needs you to bring one.
 
-1. Take the end from the reel on the deck.
+1. Take the end from the reel on the deck, and go out hand over hand along its jib. The jib reaches past the ship's pull. Pushed off from the deck itself, you would only fall back to it.
 2. Look, and push off. It pays out behind you. Nothing steers you.
-3. Miss, and you are not lost. Take hold of your own line and go back along it.
+3. Miss, and you are not lost. The line stops you at its end. Take hold of it and go back along it.
 4. Reach the other side and make the end fast to whatever will hold. Now it is a way over, for you, for a friend, and for what you bring home.
 5. It stays until you take it in. The ship will not leave a rock while a line is on it.
 
-With two, one can jump with the end while the other minds the reel, and stop them short with its brake.
+With two, one can jump with the end while the other minds the reel, stops them short with its brake, and winds them home. Nobody can do that for themselves.
+
+**What is stretched.** On a real line, a small drift to one side grows as the line is wound in, until you are flung round the post. Ours is steadied. The foot on the end takes hold of bare rock at a touch, where the real drill needs time to bite.
 
 ### How one is made
 
@@ -166,7 +182,7 @@ With two, one can jump with the end while the other minds the reel, and stop the
 
 1. **The way out.** Built: the deck, the crew's lock and the line.
 2. **The tender**, by hand. Built, and not yet played by the owner. If going aboard her is not fun, more places will not help, and this is the cheapest way to find out.
-3. **The line you carry, then a small wreck made fresh from parts**, using the hall's cutting rules, found by its light.
+3. **The line you carry** is built. **Next: a small wreck made fresh from parts**, using the hall's cutting rules, found by its light.
 4. **The great plant, the engines and the sleep.** The Shoal becomes a whole region.
 5. **The Yards**, and from there one region at a time.
 

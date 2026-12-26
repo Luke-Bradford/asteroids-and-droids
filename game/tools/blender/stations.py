@@ -18,7 +18,7 @@ import bmesh  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 from maw import armour, push, socket_well  # noqa: E402
-from parts import FACE, loft, louvres, moved, octagon, pierced, rounded, shell, soften, sunk, up, wear_rims  # noqa: E402
+from parts import FACE, broken, loft, louvres, moved, octagon, pierced, rounded, shell, soften, sunk, up, wear_rims  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 # --- the cold windows. mill/mill_windows.gd has the same numbers.
@@ -88,13 +88,10 @@ def cold_wall():
     p.box("shadow", w @ at(0, 0, 0.002), (GLASS[0] + 0.02, GLASS[1] + 0.02, 0.004), 0)
     low, high = w @ Vector((0.02, -0.64, 0.055)), w @ Vector((-0.02, 0.64, 0.045))
     a, b = w @ Vector((0.02, -0.22, 0.055)), w @ Vector((-0.02, 0.16, 0.045))
-    for foot, tip, n, turn in ((low, a, 7, 0), (high, b, 6, 20)):
-        p.tube("bone", foot, tip, 0.078, 26)
-        q = aim(tip, tip + (tip - foot).normalized() * 0.02)
-        p.lathe("steel", q, [(0.052, -0.10), (0.052, 0.012), (0.046, 0.012), (0.046, -0.02), (0, -0.02)], 24)
-        for k in range(n):
-            long = (0.095, 0.06, 0.11, 0.05, 0.085, 0.12, 0.07)[k]
-            p.slab("bone", q @ at(0, 0, 0, k * 360 / n + turn) @ at(0, -0.01, 0.074) @ at(0, 0, 0, 0, 18 + k * 9 % 30), [(-0.034, 0), (0.034, 0), (0.022, long * 0.6), (0.004, long), (-0.020, long * 0.7)], 0.008, 0.002)
+    for foot, tip, seed, squash in ((low, a, 3, 0.25), (high, b, 8, 0.40)):
+        near = foot + (tip - foot) * 0.55
+        p.tube("bone", foot, near, 0.078, 26)
+        broken(p, "bone", near, tip, 0.078, seed, squash, 0.012)
     p.slab("hull", w @ at(0.205, 0, 0.09, 104) @ at(-0.19, 0, 0), soften([(-0.19, -0.63), (0.19, -0.63), (0.19, 0.58), (0.10, 0.63), (-0.12, 0.56), (-0.19, 0.40)], 0.02), 0.024, 0.006)
     for y in (-0.40, 0.36):
         p.lathe("steel", w @ at(0.205, y, 0.09), [(0, -0.05), (0.018, -0.05), (0.018, 0.05), (0, 0.05)], 14)

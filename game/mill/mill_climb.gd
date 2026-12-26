@@ -40,6 +40,8 @@ var plain := false
 static var _clung := false
 ## How hard things fall where it is, beside inside the ship.
 var pull := 1.0
+## Where whoever it is looks.
+var aim := Vector3.FORWARD
 
 
 func setup(b: CharacterBody3D) -> void:
@@ -82,7 +84,7 @@ func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: floa
 	var up := frame.y; var look := frame * Basis(Vector3.UP, yaw); var want := (look * Vector3(go.x, 0, go.y)) * (HURRY if hurry else PACE) * slow; _free -= dt; landed = 0.0
 	if want.length() > 0.05: _way = want.normalized()
 	if not grips: return _fall(want, yaw, dt)
-	if hop: grips = false; _free = 0.22 if pull > 0.05 else 0.6; _lost = 0.0; body.velocity = up * 3.4 + want * 0.9; return yaw
+	if hop: grips = false; _free = 0.22 if pull > 0.05 else 0.6; _lost = 0.0; body.velocity = up * 3.4 + want * 0.9 if pull > 0.05 else (aim + up * maxf(0.0, 0.12 - aim.dot(up))).normalized() * MillFloat.PUSH + want * 0.5; return yaw
 	var c := body.position + up * HIGH; var aim := Vector3.ZERO; var gap := 0.0; var found := 0; var side := up.cross(_way).normalized()
 	# What is underneath, felt in five places so that a rivet is not a hill. Air on one side only: keep to the other.
 	var keep := 0.0

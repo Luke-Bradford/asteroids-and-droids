@@ -5,8 +5,8 @@ extends RefCounted
 
 ## What a guest may ask for, and what goes with it, a letter each:
 ## m a machine, c a cable, e one of its ends, p a socket, i a thing, k something that can be made or worn, s a shape, w a wreck,
-## r a rock, f something noticed, v a speed, t a place and a turn, l places to weld.
-const VERBS := {"lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f"}
+## r a rock, f something noticed, v a speed, a a place, t a place and a turn, l places to weld.
+const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f"}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
 const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray"]
@@ -56,6 +56,7 @@ static func _fits(kind: String, v: Variant, sim: MillSim) -> bool:
 		"r": return whole(v, 0, MillBelt.ROCKS.size() - 1)
 		"f": return v is String and v in NOTICED
 		"v": return place(v, 12.0)
+		"a": return place(v)
 		"t": return stands(v)
 		"l": return v is Array and v.size() <= 8 and v.all(func(s: Variant) -> bool: return s is Array and s.size() == 3 and place(s[0]) and place(s[1], 1.1) and s[1].length() > 0.9 and (s[2] is int and (s[2] == -1 or thing(s[2], sim))))
 	return false
@@ -134,6 +135,8 @@ static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 		if part == "items":
 			for id: String in d.items:
 				var now: Variant = d.items[id]; var was: Variant = known.items.get(id); if now == null or was == null or now.where != was.where or now.has("steel") and now.steel.get("pins") != was.get("steel", {}).get("pins"): return false
+		elif part == "reel":
+			if d.reel.by != known.reel.by or d.reel.fast != known.reel.fast or d.reel.minds != known.reel.minds: return false
 		elif part not in SLOW: return false
 	return true
 

@@ -6,6 +6,7 @@ an even gap between them, then handles, clamps and hoses. Fixings sit in recesse
 hands. Nothing is a plain box.
 """
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -334,6 +335,30 @@ def bar(p, mat, where, size, corner=0.02):
     w, h = ((size[2], size[1]), (size[0], size[2]), (size[0], size[1]))[k]
     long, r = size[k], min(corner, w * 0.45, h * 0.45)
     loft(p, mat, where @ turn, roll(w, h, r, -long / 2, r * 0.6, 3, True) + roll(w, h, r, long / 2, r * 0.6, 3), n=4)
+
+
+def broken(p, mat, foot, tip, r, seed, squash=0.45, wall=0.006, inside="shadow", n=26):
+    """The end of a pipe that was torn off, not cut: pressed out of round, longer on one side than the other, its lip ragged and bright."""
+    foot, tip, q = Vector(foot), Vector(tip), random.Random(seed)
+    way = (tip - foot).normalized()
+    x = way.orthogonal().normalized()
+    x = x * math.cos(seed) + way.cross(x) * math.sin(seed)
+    y, long, turn = way.cross(x), (tip - foot).length, q.uniform(0, math.tau)
+    rag = [0.45 * math.cos(k * math.tau / n - turn) + 0.30 * math.sin(3 * k * math.tau / n + seed) + q.uniform(-0.16, 0.16) for k in range(n)]
+    def ring(t, thin=0.0, back=0.0):
+        s = t * t * (3 - 2 * t)
+        out = []
+        for k in range(n):
+            a = k * math.tau / n
+            flare = 1 + 0.16 * s * s * math.sin(2 * a + turn)
+            u, v = (r * flare * (1 + 0.38 * squash * s) - thin) * math.cos(a), (r * flare * (1 - squash * s) - thin) * math.sin(a)
+            out.append(foot + way * (long * t + r * rag[k] * t ** 3 - back) + x * u + y * (v + 0.22 * squash * r * s * math.cos(a) ** 2))
+        return out
+    skin(p, mat, [ring(t) for t in (0.0, 0.25, 0.5, 0.7, 0.85, 0.95, 1.0)], ends=False, smooth=True)
+    skin(p, "steel", [ring(1.0), ring(1.0, wall, 0.001), ring(0.97, wall)], ends=False)
+    rows = [ring(0.97, wall), ring(0.7, wall), ring(0.3, wall)]
+    skin(p, inside, rows, ends=False)
+    p.bm.faces.new([p.bm.verts.new(v) for v in rows[-1]]).material_index = p._slot("shadow")
 
 
 def loft(p, mat, where, sections, ends=True, loop=False, n=6):

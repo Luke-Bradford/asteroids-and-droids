@@ -8,7 +8,7 @@ extends RefCounted
 const SEAT := Vector3(24.9, 10.4, MillGround.MOUTH)
 const GAPE := Vector3(21.6, 4.5, MillGround.MOUTH)
 ## Where it was laid when everyone died: on iron.
-const MARK := Vector3(123.5, 7.2, 39.2)
+const MARK := Vector3(124.92, 11.01, 39.15)
 ## How far it turns, each side and up and down.
 const SIDE := 1.35
 const UP := 0.40

@@ -54,6 +54,11 @@ var sparks := MillSparks.new()
 ## How far a heavy thing pulls the hands down just now, metres. The game may lower what is carried by it.
 var sag := 0.0
 var _all := Node3D.new()
+## The wheel it is winding: the middle of its rim in the world, square on to whoever winds it, and how many turns it has been wound.
+## `follow` is told of it afresh every frame.
+var rim := Transform3D()
+var turned := 0.0
+var round := false
 var _arms: Array[Arm] = []
 var _clock := 0.0
 var _burns: Array[Decal] = []
@@ -109,6 +114,7 @@ func follow(left: Vector3, right: Vector3, pace: float, dt: float, held: Node3D 
 	for k in 2:
 		var a := _arms[k]; var want: Vector3 = [left, right][k]
 		if held != null and a.holds: _hold(a, held, dt)
+		elif held == null and round: _wind(a)
 		elif held == null and want != Vector3.INF and not _cutting: _touch(a, want)
 		else: a.stuck = 0.0; _rest(a, k)
 		if k == 1 and _cutting: _aim_cutter(a)
@@ -247,6 +253,28 @@ func _rest(a: Arm, k: int) -> void:
 ## Straight to a place, for a thing we were told nothing about.
 func _touch(a: Arm, want: Vector3) -> void:
 	a.to = want; a.to_turn = _palm_on(Vector3(a.side, 0.15, 0.1), Vector3(-a.side * 0.1, 0.08, -1)).get_rotation_quaternion(); _set_curl(a, 0.32); a.quick = 20.0; a.loose = 0.75
+
+
+## How far out from the middle of a wheel its rim is, and how thick that is.
+const RIM := Vector2(0.235, 0.0175)
+## Half of what one hand takes a wheel round before it lets go, and the part of each half turn it has hold for. The rest it spends
+## reaching back, while the other hand holds.
+const PULLS := deg_to_rad(54.0)
+const HOLDS := 0.6
+## Hand over hand. Where one hand is round a wheel that has been wound so many turns, as an angle from its right, and how far it has let
+## go: 0 has hold, 1 is halfway back for more. Each keeps to its own side, so that they never meet.
+static func over(turns: float, side: float) -> Vector2:
+	var u := fposmod(turns * 2.0 + 0.05 + (0.0 if side > 0.0 else 0.5), 1.0); var from := PULLS if side > 0.0 else PI + PULLS
+	if u < HOLDS: return Vector2(from - u / HOLDS * 2.0 * PULLS, 0.0)
+	var v := (u - HOLDS) / (1.0 - HOLDS); return Vector2(from - 2.0 * PULLS * (1.0 - smoothstep(0.0, 1.0, v)), maxf(sin(v * PI), 0.0001))
+
+
+## Round the rim, palm on the outside of it and fingers behind; or clear of it, open, on the way back for another pull.
+func _wind(a: Arm) -> void:
+	var h := over(turned, a.side); var t := global_transform.affine_inverse() * rim; var out := t.basis * Vector3(cos(h.x), sin(h.x), 0.0); var front := t.basis.z; var off := smoothstep(0.0, 0.7, h.y)
+	a.to = t.origin + out * (RIM.x + RIM.y + 0.055 * off) + front * 0.055 * off; a.to_turn = _palm_on(out + front * 0.35, -front + out * 0.30 * off).get_rotation_quaternion(); _set_curl(a, lerpf(0.86, 0.12, off)); a.quick = 24.0; a.loose = 0.8
+	# Hold is hold: once it is there it moves with the rim and with nothing else.
+	a.stuck = 1.0 if off == 0.0 and (a.stuck > 0.0 or a.at.distance_to(a.to) < 0.06) else 0.0; a.close.fill(0.86)
 
 
 func _hold(a: Arm, held: Node3D, dt: float) -> void:
