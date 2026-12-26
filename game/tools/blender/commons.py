@@ -169,11 +169,18 @@ def sill():
     return p.done()
 
 
-def floor():
-    p = Piece("Floor")
-    p.box("frame", at(0, -0.1030, 0), (28, 0.2, BAY), 0)  # grouted nearly flush: a deep joint gathers dust, and shows teeth in low sun
+def floor(name="Floor", way=None):
+    """`way`: which column of tiles is left out, for a way down."""
+    p = Piece(name)
+    for a, b in ([(-14, 14)] if way is None else [(-14, way * 2.2), (way * 2.2 + 2.2, 14)]):
+        p.box("frame", at((a + b) / 2, -0.1030, 0), (b - a, 0.2, BAY), 0)  # grouted nearly flush: a deep joint gathers dust, and shows teeth in low sun
+    if way is not None:  # a lip of steel round the hole
+        for x in (way * 2.2, way * 2.2 + 2.2):
+            p.box("steel", at(x, -0.10, 0), (0.05, 0.21, BAY), 0.004)
+        for z in (-BAY / 2, BAY / 2):
+            p.box("steel", at(way * 2.2 + 1.1, -0.10, z), (2.2, 0.21, 0.05), 0.004)
     for ix in range(-6, 6):
-        for iz in (-1, 1):
+        for iz in (-1, 1) if ix != way else ():
             p.box("stone", at(ix * 2.2 + 1.1, -0.05, iz * BAY / 4), (2.190, 0.1, BAY / 2 - 0.010), 0.004, "stone")
     for s in (-1, 1):
         p.box("stone", at(s * 13.6, -0.05, 0), (0.78, 0.1, BAY), 0.0, "stone")
@@ -577,6 +584,6 @@ def end(name="End", way_in=False):
 
 if __name__ == "__main__":
     start(soft=0.045, grid=0.5, near=0.9)
-    rib(), skin("ShellSolid", False), skin("ShellDoor", False, True), skin("ShellWindow", True), sill(), furniture(), floor(), balcony(), halo(), tree(), litter(), creeper()
+    rib(), skin("ShellSolid", False), skin("ShellDoor", False, True), skin("ShellWindow", True), sill(), furniture(), floor(), floor("FloorOpen", 3), balcony(), halo(), tree(), litter(), creeper()
     seat(), doorway(), doorway("PortalFrame", False), kept(), weld(), wreck(), end(), end("EndOpen", True)
     export(sys.argv[sys.argv.index("--") + 1])

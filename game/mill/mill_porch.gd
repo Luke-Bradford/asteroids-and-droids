@@ -41,7 +41,7 @@ func setup(g: MillGame) -> void:
 	for x in DOORS:
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.collision_layer = 1; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.18, TALL + 0.16, WIDE + 0.24); c.shape = s; c.position.y = TALL * 0.5 + 0.06; b.add_child(c); b.position = Vector3(x, 0, AT.z); add_child(b); _put("LockDoor", Vector3.ZERO, 0.0, true).reparent(b, false); _doors.append(b)
 	for k in MillLock.WHEELS.size():
-		if k == MillTender.WHEEL: continue
+		if k >= MillTender.WHEEL: continue
 		var at: Vector3 = MillLock.WHEELS[k][0]; var yaw: float = MillLock.WHEELS[k][1]; MillSolid.like(_put("Windlass", at, yaw)); var hub := Node3D.new(); hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(k)).translated_local(Vector3(0, 0, -0.03)); add_child(hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(hub, false); _wheels.append(hub)
 	for s: float in [1.0, -1.0]:
 		var leaf := _put("LeafBack", Vector3(0, 0, BACK), 0.0, true); leaf.scale.x = s; _backs.append(leaf); MillSolid.like(_put("Winch", Vector3(s * DRIVEN.x, 0, MillLock.WHEELS[4][0].z))); _gears.append(_put("Pinion", DRIVEN * Vector3(s, 1, 1), 0.0, true))

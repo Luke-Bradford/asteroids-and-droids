@@ -9,7 +9,7 @@ extends RefCounted
 const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "rise": "", "span_to": "p", "doze": ""}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
-const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray"]
+const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under"]
 ## Far enough for anything aboard and all that is cut outside.
 const FAR := 700.0
 
@@ -22,6 +22,7 @@ const NEWS := {
 	"wore": {"item": "q", "kind": "y"}, "chilled": {"wreck": "w"}, "settled": {"wreck": "w"}, "stopped": {"hard": "x", "at": "v"}, "filled": {}, "melt": {"machine": "m"}, "berthed": {}, "port": {}, "became": {"shape": "s"}, "learned": {}, "disarmed": {"item": "i"}, "rearmed": {"item": "q"},
 	"slipped": {"machine": "m"}, "trip": {"asked": "x", "had": "x", "cell": "B"}, "groan": {"machine": "M"}, "shed": {"machine": "m", "asked": "x", "had": "x"}, "ail": {"machine": "M", "cable": "C"}, "hot": {"machine": "M", "cable": "C"}, "eased": {"machine": "M", "cable": "C"},
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
+	"drawn_stop": {"which": "o"}, "down": {}, "brim": {}, "sank": {},
 	"bite": {"at": "v", "along": "v", "wide": "x"},
 }
 ## These happen to one body and not to the ship: only whoever's it is hears of them.
@@ -129,7 +130,7 @@ static func changes(now: Dictionary, known: Dictionary) -> Dictionary:
 
 
 ## These run on by themselves, and it is enough to hear of them now and then.
-const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler"]
+const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels"]
 static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 	for part: String in d:
 		if part == "items":

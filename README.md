@@ -59,11 +59,14 @@ godot --path game                       # run it
   `dev/pick_stills.gd` takes their pictures.
 - `godot --headless --path game -s tests/sleep.gd` tests days going by, and `AAD_SANDBOX=1 PART=lit godot --path game -s tests/sleep_play.gd`
   plays lying down (`lit`, `dark`, `woken`). Two droids do it in part 9 of `tests/net_play.gd`.
-- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `8`) and the
+- `godot --headless --path game -s tests/wheels.gd` tests the three great wheels under the garden, and `AAD_SANDBOX=1 PART=down godot --path
+  game -s tests/deep_play.gd` plays going down to them and filling them (`down`, `fill`). Two droids do it in part 10 of
+  `tests/net_play.gd`. `dev/deep_stills.gd` takes their pictures.
+- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `10`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
   -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number
-  (`ONLY=tank AAD_DEALS=3` looks round a boat instead).
+  (`ONLY=tank AAD_DEALS=3` looks round a boat instead, and `ONLY=deep` round the wheel room).
   `AAD_SANDBOX=1 SHOTS=<folder> godot --path game -s dev/motion_stills.gd` takes sparks and cables six frames in a row, and
   `dev/mill_stills.gd` every part of the hall. Then somebody who did not make it looks at the pictures and lists what is wrong.
 - `godot --headless --path game -s dev/check.gd` compiles every script, and refuses a one-line `if` that would

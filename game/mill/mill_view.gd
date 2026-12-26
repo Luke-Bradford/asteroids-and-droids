@@ -6,8 +6,8 @@ const LOCK := 97.4
 const CREW := 108.0
 ## Which way a screen that lies back faces.
 const LEAN := Vector3(0, 0.469, 0.883)
-const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "pilot": [Vector3(1.18, 1.52, -0.443), 0.0, 0.024], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
-const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons", "port", "lance", "intake"]
+const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "bearings": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "wheels": [Vector3(0, 2.40, 0.334), 0.0, 0.062], "pilot": [Vector3(1.18, 1.52, -0.443), 0.0, 0.024], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
+const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons", "port", "lance", "intake", "bearings"]
 
 var hall := MillHall.new()
 var crew := Commons.new()
@@ -52,7 +52,7 @@ var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
 func build() -> void:
-	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
+	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
 	for s: float in [-1.0, 1.0]:
 		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)
@@ -86,7 +86,7 @@ func _machine(id: String) -> void:
 	var m: Dictionary = MillMap.MACHINES[id]; hall.group = "m_" + id; var body: MeshInstance3D
 	if id in MillMap.BAYS: var bay := MillReclaim.new(); add_child(bay); body = bay.build(hall, id); bays.append(bay)
 	else: body = hall.put(m.piece, m.at, m.yaw)
-	if m.has("stand"): MillSolid.like(hall.put("Stand", m.at, m.yaw)); hall._small(MillMap.place(id, Vector3(0, 1.8, 0.7)), Color(0.8, 0.92, 1.0), 1.2, 3.0)
+	if m.has("stand"): MillSolid.like(hall.put("Stand", m.at, m.yaw)); hall._small(MillMap.place(id, Vector3(0, 1.8, 0.7)), Color(0.8, 0.92, 1.0), 1.2, 3.0); (hall.get_child(-1) as Light3D).light_specular = 0.0 # or it stands in the screen as a white blot
 	hall.group = ""
 	bodies[id] = MillSolid.like(body); bodies[id].set_meta("machine", id)
 	if id in PANELS and not m.has("part"): hall.put("PanelLid", m.at, m.yaw)
@@ -221,6 +221,14 @@ func _print_ghost(sim: MillSim) -> void:
 	var done := clampf(1.0 - sim.print_left / float(MillMap.RECIPES[sim.printing][1]), 0.03, 1.0); var box := printed_ghost.mesh.get_aabb(); printed_ghost.scale = Vector3(1, done, 1); printed_ghost.position = MillMap.place("printer", MillMap.DISH - Vector3(0, box.position.y * done, 0))
 
 
+## How much is in the wheels, of ten thousand, and how it goes.
+func _store(sim: MillSim) -> String:
+	var w := sim.wheels; var kw := w.taking(sim) - float(sim.net_of("wheels").get("deep", 0.0)); var text := "%5.0f / 10000 MJ\n" % (w.kilojoules() / 1000.0)
+	if not sim.on.wheels: return text + "OUT"
+	if w.full(): return text + "FULL"
+	return text + ("%+.0f kW" % kw if absf(kw) >= 0.5 else "NOTHING SPARE") + ("  " + MillSleep.days_of(w.eta(sim) / MillSleep.DAY).to_upper() if w.eta(sim) < INF else "")
+
+
 func _write(sim: MillSim) -> void:
 	# A slot with nothing in it blinks amber, power or no power: each has a little cell of its own.
 	for id: String in slots: (slots[id] as MeshInstance3D).visible = sim.lacks(id) != "" and fmod(_clock, 1.4) < 0.8
@@ -242,6 +250,8 @@ func _write(sim: MillSim) -> void:
 					var stuck := sim.intake.jams(sim); bad = stuck > 0; text = "INTAKE %s\n" % ("OFF" if not sim.on.intake else "%3.0f%%" % (sim.intake.pull(sim) * 100.0))
 					for k in range(1, 4): text += "%-6s %3.0f%%\n" % [["", "IRON", "COPPER", "ICE"][k], sim.intake.hopper[k] / MillIntake.HOLDS * 100.0]
 					if stuck > 0: text += "CAUGHT %d" % stuck
+				"bearings": bad = sim.on.bearings and not sim.wheels.up; text = "WHEEL\nBEARINGS\n" + ("OFF" if not sim.on.bearings else ("AFLOAT" if sim.wheels.up else "FEED MAY\nSTOP"))
+				"wheels": text = _store(sim)
 				"port": text = "PORT\n\n" + ("OPEN" if sim.port >= 1.0 else ("OPENING" if sim.on.port else "SHUT"))
 				"grinder", "grinder2": var bay := bays[MillMap.BAYS.find(id)]; text = "%s\n\nWAITING %2d" % [("UNMAKING" if bay.eating >= 0 else "READY") if sim.on[id] else "OFF", bay.waiting.size()]
 				_:

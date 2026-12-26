@@ -49,6 +49,8 @@ var _last := ""
 
 
 func net_of(id: String) -> Dictionary: return _nets[_net[id]]
+## Has it been worked out yet who feeds this?
+func knows(id: String) -> bool: return _net.has(id)
 func full(id: String) -> float: return _full.get(id, 1.0)
 func strain(id: String) -> float: return clampf(_over / GRACE, 0.0, 1.0) if _groaning >= 0 and _net[id] == _groaning else 0.0
 func _wheel(s: MillSim, n: int) -> bool: return s.items[n].kind == "Gyre" and (s.items[n].where as String).begins_with("dock:")
@@ -70,7 +72,7 @@ func solve(s: MillSim) -> void:
 	var next := {}; var pairs := {}; var wheels := {}
 	for id: String in MillMap.MACHINES: next[id] = []
 	# The bus is thicker than any cable, so it comes first.
-	if s.bus():
+	if s.bus() or s.wheels.carries(s):
 		for id in MillMap.BUS:
 			if id != "drive": next.drive.append([id, ""]); next[id].append(["drive", ""])
 	for c: int in s.cables:
@@ -87,6 +89,7 @@ func solve(s: MillSim) -> void:
 	for id: String in MillMap.MACHINES: force[id] = s.gives(id); for n: int in wheels.get(id, []): force[id] += 0.001 + s.items[n].fuel * 0.001
 	var first: Array = MillMap.MACHINES.keys(); first.sort_custom(func(a: String, b: String) -> bool: return force[a] > force[b])
 	for root: String in first: if not _net.has(root): _one_net(s, root, next, pairs, wheels)
+	s.wheels.up = s.wheels.floats(s)
 	for id: String in stuck.keys(): if not s.on[id]: stuck.erase(id); s._say("eased", {"machine": id})
 	for id: String in s.on:
 		if not s.on[id]: order.erase(id)
@@ -94,7 +97,7 @@ func solve(s: MillSim) -> void:
 
 
 func _one_net(s: MillSim, root: String, next: Dictionary, pairs: Dictionary, wheels: Dictionary) -> void:
-	var net := {"supply": 0.0, "demand": 0.0, "members": [root], "own": 0.0, "asked": 0.0, "lean": 0.0, "fill": 0.0, "out": 0.0, "turning": [], "hungry": []}
+	var net := {"supply": 0.0, "demand": 0.0, "members": [root], "own": 0.0, "asked": 0.0, "lean": 0.0, "fill": 0.0, "out": 0.0, "turning": [], "hungry": [], "store": 0.0, "deep": 0.0}
 	var from := {root: []}; var mine := _nets.size(); var members: Array = net.members; _net[root] = mine; _nets.append(net); var k := 0
 	while k < members.size():
 		var id: String = members[k]; k += 1; net.own += s.gives(id); net.asked += s.draws(id); net.demand += s.draws(id) + _asks_more(s, id)
@@ -104,9 +107,13 @@ func _one_net(s: MillSim, root: String, next: Dictionary, pairs: Dictionary, whe
 		for n: Array in next[id]:
 			if not from.has(n[0]): from[n[0]] = [id, n[1]]; _net[n[0]] = mine; members.append(n[0])
 	# A wheel gives only what the sources cannot, and takes only what nothing else wants.
-	net.supply = net.own + WHEEL_GIVES * net.turning.size()
+	# The great wheels come before those carried by hand, both ways: a ship that leans leans on them.
+	var great := "wheels" in members; var deep := s.wheels.offers(s) if great else 0.0; net.supply = net.own + WHEEL_GIVES * net.turning.size() + deep
 	if net.supply <= 0.0: return
-	net.lean = clampf(net.demand - net.own, 0.0, net.supply - net.own); net.fill = clampf(net.own - net.demand, 0.0, WHEEL_TAKES * net.hungry.size()); net.out = minf(net.demand, net.own) + net.fill
+	net.lean = clampf(net.demand - net.own, 0.0, net.supply - net.own); net.deep = minf(net.lean, deep); net.lean -= net.deep; net.fill = clampf(net.own - net.demand, 0.0, WHEEL_TAKES * net.hungry.size())
+	# What the pilot could still burn is not spare.
+	if great: net.store = clampf(net.own - (s.gives("pilot") if "pilot" in members else 0.0) - net.demand - net.fill, 0.0, s.wheels.wants(s))
+	net.out = minf(net.demand, net.own) + net.fill + net.store
 	var share := minf(1.0, net.supply / net.demand) if net.demand > 0.0 else 1.0; _full[root] = share
 	for id: String in members:
 		var up: Array = from[id]
@@ -117,6 +124,7 @@ func _one_net(s: MillSim, root: String, next: Dictionary, pairs: Dictionary, whe
 	for j in range(members.size() - 1, 0, -1):
 		var id: String = members[j]; var up: Array = from[id]; var kw: float = part.get(id, 0.0) + share * (s.draws(id) + _asks_more(s, id))
 		if net.own > 0.0: kw -= net.out * s.gives(id) / net.own
+		if id == "wheels": kw += net.store - net.deep
 		for n: int in wheels.get(id, []):
 			if n in net.turning: kw -= net.lean / net.turning.size()
 			if n in net.hungry: kw += net.fill / net.hungry.size()
@@ -177,10 +185,10 @@ func _warm(s: MillSim, dt: float) -> void:
 
 
 ## The ship's own troubles. One at a time, never before the hall is lit, and gone for a good
-## while once seen to.
+## while once seen to. Nor does one begin while everybody is asleep: there would be no hands to mend it.
 func _ail(s: MillSim, dt: float) -> void:
 	for id: String in stuck: if s.working(id): stuck[id] = minf(1.0, stuck[id] + dt / WARMS)
-	if not s.flags.has("hall") or not ailing(s).is_empty() or (s.on.drive and not s.flags.has("mill")): return
+	if s.sleep.asleep or not s.flags.has("hall") or not ailing(s).is_empty() or (s.on.drive and not s.flags.has("mill")): return
 	calm -= dt
 	if calm > 0.0: return
 	var could: Array[Dictionary] = []; var worn := tired.size() + s.items.values().filter(func(i: Dictionary) -> bool: return i.kind == "CableCoil" and i.where != "gone" and i.fuel < 0.5).size()

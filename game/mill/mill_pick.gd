@@ -31,7 +31,7 @@ const HERS := ["stave", "plank", "gore", "shoe", "mast", "flask", "chuck", "bit"
 const SEAT := Vector3(0.52, -0.62, 0.20)
 ## How far the door stands open, in degrees up from shut: thrown right back, or as somebody left it who meant to come home.
 const OPEN := 112.0
-const AJAR := 66.0
+const AJAR := 88.0
 ## Which stave is the door. It swings up from its top edge.
 const DOOR := 2
 ## How fast one lets go of its rock when the last foot is cut: the legs were holding it down against their own spring.

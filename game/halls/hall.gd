@@ -18,7 +18,10 @@ const PAINTS := {
 	"deck": [Color(0.25, 0.26, 0.265), 1.4, 0.50, 0.55, 1.0, -0.6, 0.0, 0.4, "metal_plate"],
 	"plinth": [Color(0.46, 0.45, 0.42), 2.4, 0.2, 0.0, 0.8, 0.0, 0.0, 0.9, "concrete_floor_painted"],
 	"line": [Color(0.43, 0.32, 0.105), 1.4, 0.3, 0.0, 0.6, 0.3, 0.0, 0.8, "green_metal_rust"],
-	"rubber": [Color(0.045, 0.045, 0.048), 0.8, 0.2, 0.0, 0.8, 0.0, 0.0, 0.7, "rubber_tiles"],
+	"rubber": [Color(0.045, 0.045, 0.048), 0.8, 0.2, 0.0, 0.35, -1.0, 0.0, 0.7, "rubber_tiles"],
+	# A floor nobody drove on: painted, and worn dull down the middle by boots. And black fibre wound in resin, that has never met the air.
+	"sole": [Color(0.155, 0.165, 0.172), 3.4, 0.34, 0.0, 0.5, -1.0, 0.0, 0.3, "concrete_floor_painted"],
+	"fibre": [Color(0.012, 0.013, 0.015), 0.6, 0.86, 0.0, 0.05, -1.0, 0.0, 0.0, "rubber_tiles"],
 	"rubble": [Color(0.17, 0.155, 0.14), 0.8, 0.10, 0.0, 1.4, -1.0, 0.0, 0.1, "rock_boulder_cracked"],
 	"ore": [Color(0.150, 0.142, 0.135), 0.9, 0.12, 0.25, 1.4, -1.0, 0.0, 0.2, "rock_boulder_cracked"],
 	"dust": [Color(0.205, 0.190, 0.175), 1.2, 0.02, 0.0, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],
