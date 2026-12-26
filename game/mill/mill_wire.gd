@@ -6,16 +6,16 @@ extends RefCounted
 ## What a guest may ask for, and what goes with it, a letter each:
 ## m a machine, c a cable, e one of its ends, p a socket, i a thing, k something that can be made or worn, s a shape, w a wreck,
 ## r a rock, f something noticed, v a speed, a a place, t a place and a turn, l places to weld.
-const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "rise": "", "span_to": "p", "doze": ""}
+const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "rise": "", "span_to": "p", "doze": ""}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
-const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under"]
+const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under", "gallery", "fuel"]
 ## Far enough for anything aboard and all that is cut outside.
 const FAR := 700.0
 
 ## What the host may tell of, and what must come with it: i a thing, n several things, q one that is no more, z several of those, c a
 ## cable, m a machine, w a wreck, v a place or a way, x a number, g what was got, y a kind of thing, s a shape, t a memory. A capital
-## may be missing.
+## may be missing. u is a number up to fifteen.
 const NEWS := {
 	"plug": {"machine": "m", "cable": "c"}, "unplug": {"machine": "m", "cable": "c"}, "fit": {"machine": "m"}, "lever": {"machine": "m"}, "valve": {"machine": "m"}, "print": {}, "printed": {"item": "i"}, "ground": {"got": "g"}, "stow": {}, "cut": {},
 	"apart": {"item": "q", "got": "g", "made": "n"}, "sawn": {"item": "q", "made": "n", "at": "v"}, "burst": {"at": "v", "way": "v"}, "bang": {"at": "v"}, "joined": {"item": "i", "from": "z"}, "fixed": {}, "sprung": {}, "gave": {"at": "v"}, "ore": {"made": "n", "at": "v"},
@@ -23,6 +23,7 @@ const NEWS := {
 	"slipped": {"machine": "m"}, "trip": {"asked": "x", "had": "x", "cell": "B"}, "groan": {"machine": "M"}, "shed": {"machine": "m", "asked": "x", "had": "x"}, "ail": {"machine": "M", "cable": "C"}, "hot": {"machine": "M", "cable": "C"}, "eased": {"machine": "M", "cable": "C"},
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
 	"drawn_stop": {"which": "o"}, "down": {}, "brim": {}, "sank": {},
+	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "struck": {}, "died": {},
 	"bite": {"at": "v", "along": "v", "wide": "x"},
 }
 ## These happen to one body and not to the ship: only whoever's it is hears of them.
@@ -91,6 +92,7 @@ static func _is_news(kind: String, v: Variant, sim: MillSim) -> bool:
 		"g": return v is Dictionary and v.size() <= 4 and v.keys().all(func(m: Variant) -> bool: return sim.store.has(m) and whole(v[m], 0, 9999))
 		"y": return v is String and MillMap.ITEMS.has(v)
 		"o": return whole(v, 0, 3)
+		"u": return whole(v, 0, 15)
 		"t": return v is String and MillStory.LINES.has(v)
 		"h": return v is String and v.length() < 160
 	return _fits(kind, v, sim)
@@ -130,7 +132,7 @@ static func changes(now: Dictionary, known: Dictionary) -> Dictionary:
 
 
 ## These run on by themselves, and it is enough to hear of them now and then.
-const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels"]
+const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels", "fire"]
 static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 	for part: String in d:
 		if part == "items":

@@ -71,7 +71,9 @@ func _pane(lid: MeshInstance3D) -> void:
 
 ## What a droid walks on down there. The stair is a slope to its feet, as every stair aboard is.
 func _solid() -> void:
-	var at := MillWheels.AT; MillSolid.box(self, Vector3(15.4, 1, 20.8), at - Vector3(0, 0.5, 0)); for s: float in [-1.0, 1.0]: MillSolid.box(self, Vector3(0.8, 9.0, 21), at + Vector3(s * 7.72, 4.5, 0)); MillSolid.box(self, Vector3(15, 9.0, 0.8), at + Vector3(0, 4.5, s * 10.42))
+	var at := MillWheels.AT; MillSolid.box(self, Vector3(15.4, 1, 20.8), at - Vector3(0, 0.5, 0)); for s: float in [-1.0, 1.0]: MillSolid.box(self, Vector3(0.8, 9.0, 21), at + Vector3(s * 7.72, 4.5, 0)); MillSolid.box(self, Vector3(15, 9.0 if s < 0.0 else 9.0 - MillGallery.TALL, 0.8), at + Vector3(0, 4.5 if s < 0.0 else 4.5 + MillGallery.TALL * 0.5, s * 10.42))
+	# Either side of the way through to the long fire.
+	var way := MillGallery.WAY.x - at.x; for r: Array in [[-7.5, way - MillGallery.HALF], [way + MillGallery.HALF, 7.5]]: MillSolid.box(self, Vector3(r[1] - r[0], MillGallery.TALL, 0.8), at + Vector3((r[0] + r[1]) * 0.5, MillGallery.TALL * 0.5, 10.42))
 	var fall := MillWheels.AT.y; var slope := -PI / 4; var long := -fall * sqrt(2.0); var mid := Vector3(WAY.x, fall * 0.5, WAY.z + LONG * 0.5 + fall * 0.5)
 	MillSolid.box(self, Vector3(WIDE - 0.1, 0.2, long), mid - Vector3(0, 0.14, 0), Vector3(slope, 0, 0))
 	for x: float in [-1.02, 0.84]: MillSolid.box(self, Vector3(0.08, 1.2, long - 4.2), mid + Vector3(x, -1.0, -1.5), Vector3(slope, 0, 0))
@@ -106,7 +108,7 @@ func _show() -> void:
 
 
 func show_as(dt: float) -> void:
-	var w := game.sim.wheels; var ear := game.camera.position; var near := MillWheels.ROOM.grow(1.0).has_point(ear) or (w.hatch > 0.0 and ear.distance_to(WAY) < SEEN and MillPorch.aboard(ear)); var moved := false
+	var w := game.sim.wheels; var ear := game.camera.position; var near := MillWheels.ROOM.grow(1.0).has_point(ear) or (game.sim.fire.door > 0.0 and MillFire.within(ear)) or (w.hatch > 0.0 and ear.distance_to(WAY) < SEEN and MillPorch.aboard(ear)); var moved := false
 	for m in _parts: m.visible = near
 	for k in 4:
 		var now := _wound(k); if now == _went[k]: continue

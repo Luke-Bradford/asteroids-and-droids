@@ -49,7 +49,7 @@ func _aboard(first := true) -> void:
 ## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are told in
 ## short numbers many times a second, to a thousandth.
 func _same(name: String) -> void:
-	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels"]: d.erase(part)
+	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire"]: d.erase(part)
 	if _host: tell(name, var_to_str(d)); return
 	d = str_to_var(var_to_str(d)); var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
 	for part: String in o:
@@ -314,3 +314,29 @@ func _guest_10() -> void:
 	await _turn_it(8, func() -> bool: return s.wheels.loose[1] >= 1.0); await face(g.net.mate.at + Vector3(0, 0.9, 0)); _still("mate"); tell("second"); await hear("drawn"); check(await walk([Vector3(3.9, -9, 140.5), Vector3(4.4, -9, 136.6)]), "to the switch"); await face(MillMap.place("wheels", Vector3(0, 1.5, 0.5))); await tap(KEY_E); check(await real(func() -> bool: return s.on.wheels, 10.0), "thrown"); await hear("turning")
 	await idle(1.0); check(s.wheels.held[0] > 0.0 and s.wheels.taking(s) > 1.0, "seen to fill: %.1f kW, %.0f kJ" % [s.wheels.taking(s), s.wheels.kilojoules()]); check(s.wheels.up and g.view.hall._of("wheels").on, "and lit"); print("  sees ", (g.view.screens.wheels as Label3D).text.replace("\n", " | ")); await put(Vector3(3.4, -8.95, 141.0)); await face(Vector3(-2.6, -7.4, 138.0)); _still("turning"); tell("seen"); await _same("wheels")
 	await put(Vector3(8.4, 0.05, 110.9)); await face(MillMap.place("bearings", Vector3(0.18, 1.02, 0.25))); check(g.look.get("machine", "") == "bearings", "the bearings' panel: %s" % [g.look.get("machine", "")]); await tap(KEY_E); await hear("sunk"); await idle(1.0); check(not s.on.wheels and not s.wheels.up, "and is told of it"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return l.text.contains("stops")), "in so many words"); tell("bye")
+
+
+# --- 11: the long fire, by two --------------------------------------------------------------------------------------
+func _gallery(x: float, z: float) -> Vector3: return MillFire.AT + Vector3(x, 0.05, z)
+
+
+func _link(k: int) -> void:
+	await put(MillFire.hoop(k) + Vector3(4.0, 0.05, 0.5)); await face(g.gallery.grip(k)); check(g.look.get("link", -1) == k, "the link on hoop %d is seen: %s" % [k, g.look.get("what", "")]); await tap(KEY_E); check(await real(func() -> bool: return g.sim.fire.out[k], 5.0), "hoop %d is passed by" % k)
+
+
+func _host_11() -> void:
+	var s := g.sim; _running(); await idle(1.0)
+	for n: int in s.items: if s.items[n].kind == MillTender.PLANT: s.items[n].where = MillTender.seat("cradle"); g._stand(n)
+	for n: int in s.items: if s.items[n].where == "world" and MillWheels.within(s.items[n].at): s.items[n].at = Vector3(6.4, -8.4, 136.0 + (n % 6) * 0.6); g.things[n].position = s.items[n].at
+	s.flags.open = true; s.open = 1.0; s.flags.commons = true; s.flags.under = true; s.wheels.hatch = 1.0; s.wheels.loose = [1.0, 1.0, 1.0]; join("cradle", "bearings"); join("post4", "commons"); join("commons", "cradle"); join("post6", "chill"); await idle(0.5)
+	check(s.lever("bearings") == "" and s.lever("wheels") == "", "the wheels are on the bus"); check(await real(func() -> bool: return s.fire.door >= 1.0, 20.0), "and the way on stands open"); check(s.lever("chill") == "", "the pumps run"); await _open(); await hear("in"); tell("open")
+	await _link(MillFire.BURNT); await hear("linked"); check(s.fire.out[MillFire.SPLIT], "the other did the second"); g.ask("link", [0]); await idle(0.5); check(not s.fire.out[0], "a third is refused")
+	check(await real(func() -> bool: return s.fire.cover >= 1.0, 40.0), "the other winds the cover shut"); await _turn_it(11, func() -> bool: return s.fire.vent >= 1.0, _gallery(4.0, 30.1)); s.fire.air = 0.0; for k in MillFire.HOOPS: s.fire.cold[k] = 1.0
+	for k in 3: s.wheels.held[k] = 1.0
+	await put(_gallery(3.9, -2.4)); await face(_gallery(1.0, -12.0) + Vector3(0, 2.6, 0)); await idle(1.0); tell("ready"); check(await real(func() -> bool: return s.fire.lit, 40.0), "the other strikes it"); await idle(8.0); _still("lit"); check(g.gallery._glows[4].light_energy > 1.0 and s.net_of("post1").supply > 3999.0, "it burns, and feeds the ship"); tell("lit"); await _same("fire"); await hear("bye")
+
+
+func _guest_11() -> void:
+	await _aboard(); var s := g.sim; tell("in"); await hear("open"); await put(Vector3(4.1, -8.95, 149.6)); await idle(0.8); check(s.fire.door >= 1.0 and g.gallery._leaf.position.x < 2.0, "the door is open here too"); check(await walk([Vector3(4.1, -9, 155.4), _gallery(3.9, -30.0)]), "through, at %s" % g.body.position); g.ask("link", [MillFire.SPLIT]); await idle(0.8); check(not s.fire.out[MillFire.SPLIT], "not from here"); await _link(MillFire.SPLIT); tell("linked")
+	await put(_gallery(3.3, -3.68)); await _turn_it(10, func() -> bool: return s.fire.cover >= 1.0); await idle(0.4); check(absf(g.gallery._lid.rotation.y) < 0.01, "the cover is seen to lie in the hole"); await put(_gallery(7.2, 0.7)); await hear("ready"); await idle(1.0); print("  sees ", (g.view.screens.strike as Label3D).text.replace("\n", " | ")); await face(MillMap.place("strike", MillGallery.HANGS)); check(g.look.get("machine", "") == "strike", "the desk is seen")
+	await tap(KEY_E); check(await real(func() -> bool: return s.fire.lit, 10.0), "struck, by the second droid"); await put(_gallery(3.9, -1.0)); await face(g.net.mate.at + Vector3(0, 0.9, 0)); await idle(3.0); _still("catching"); await hear("lit"); check(g.gallery._glows[4].light_energy > 1.0, "it burns here too"); check(g.hud.title == "" or g.hud.title.contains("LONG FIRE"), g.hud.title); await _same("fire"); check(s.fire.out[MillFire.BURNT] and s.fire.out[MillFire.SPLIT] and s.fire.vent >= 1.0 and s.net_of("post1").supply > 3999.0, "and all the rest is as the first has it"); tell("bye")

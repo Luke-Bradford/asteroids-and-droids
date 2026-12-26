@@ -189,7 +189,7 @@ func said(s: MillSim, what: String) -> int: return s.events.filter(func(e: Dicti
 
 ## Up to the moment the hall is lit, nothing is different from before: no sag, no trouble, no wheel.
 func _opening() -> void:
-	var s := MillSim.new_game(); ok(s.wanted().size() == MillMap.RECIPES.size() and MillMap.RECIPES.has("Gyre"), "the printer offers all it can make"); var aims: Array[String] = [s.aim()[0]]; var see := func() -> void: run(s, 30); if s.aim()[0] != aims.back(): aims.append(s.aim()[0])
+	var s := MillSim.new_game(); ok(s.wanted().size() == MillMap.RECIPES.size() - 2 and MillMap.RECIPES.has("Gyre"), "the printer offers all it can make"); var aims: Array[String] = [s.aim()[0]]; var see := func() -> void: run(s, 30); if s.aim()[0] != aims.back(): aims.append(s.aim()[0])
 	s.plug(0, 1, "balcony", 0); see.call(); s.fit("pilot", item(s, "Canister")); see.call(); s.lever("pilot"); see.call(); join(s, "pilot", "grinder"); see.call(); s.lever("grinder"); run(s, 1); for kind: String in ["JunkCoil", "JunkCase"]: s.grind(item(s, kind))
 	see.call(); join(s, "grinder", "printer"); see.call(); ok(s.make("PartFuse") == "", "a fuse"); run(s, 5.1); var f := s.in_place("tray_out"); ok(f >= 0, "in five seconds, as ever"); s.take(f); see.call(); s.fit("hall", f); see.call(); join(s, "printer", "hall")
 	# However long it is left like this, the ship leaves a newcomer alone.

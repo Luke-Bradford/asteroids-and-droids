@@ -15,6 +15,7 @@ const WHEELS: Array = [
 	[Vector3(23.05, 0, 117.80), 90.0, -1], [Vector3(20.05, 0, 116.72), 180.0, -1], [Vector3(15.75, 0, 116.72), 180.0, 1], [Vector3(12.95, 0, 117.22), -90.0, 1], [Vector3(5.6, 0, 98.6), 0.0, 0],
 	[Vector3(96.55, 138.03, 167.65), -90.0, 2],
 	[Vector3(5.6, 0, 150.5), -90.0, 3], [Vector3(2.25, -9, 137.2), 90.0, 4], [Vector3(2.25, -9, 143.3), 90.0, 5], [Vector3(2.25, -9, 149.4), 90.0, 6],
+	[Vector3(2.2, -9, 186.32), 90.0, 7], [Vector3(3.15, -9, 220.1), 90.0, 8],
 ]
 ## Said of a wheel that has nothing more to wind.
 const DONE := "It is open."
@@ -39,6 +40,7 @@ func why(s: MillSim, k: int) -> String:
 	var to: int = WHEELS[k][2]
 	if to == 2: return s.tender.why()
 	if to == MillWheels.HATCH: return DONE if s.wheels.hatch >= 1.0 else ""
+	if to >= MillFire.COVER: return s.fire.why(s, to)
 	if to >= MillWheels.STOP: return s.wheels.why(s, to - MillWheels.STOP)
 	if to == 0:
 		if s.open >= 1.0: return DONE
@@ -52,6 +54,7 @@ func turn(s: MillSim, k: int, dt: float) -> String:
 	var no := why(s, k); if no != "": return no
 	var to: int = WHEELS[k][2]; if to == 2: return s.tender.wind(s, dt)
 	if to == MillWheels.HATCH: s.wheels.open(s, dt); return ""
+	if to >= MillFire.COVER: return s.fire.wind(s, to, dt)
 	if to >= MillWheels.STOP: return s.wheels.wind(s, to - MillWheels.STOP, dt)
 	if to != 0: wound = move_toward(wound, to, dt * 2.0 / TAKES); return ""
 	s.open = minf(1.0, s.open + dt / HEAVES); if s.open >= 1.0: s.wide()

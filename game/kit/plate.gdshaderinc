@@ -17,6 +17,8 @@ uniform float dirt = 0.6;
 uniform float aired = 1.0;    // 0: never had air to rust in, so what shows under the paint is primer
 uniform float filth = 0.0;     // ore dust: thick on ledges, caked round the foot of things
 uniform float frost = 0.0;     // sprayed with coolant: white in patches, most of it at edges
+uniform float rime = 0.0;      // how far ice has grown out of the air on something very cold, from the two places it is coldest
+uniform vec3 rime_from = vec3(0.0); uniform vec3 rime_too = vec3(0.0); uniform float rime_reach = 1.5;
 uniform bool in_world = true;
 instance uniform float which = 0.0; // for what moves: which of its kind it is
 #ifdef STRIP
@@ -99,6 +101,14 @@ void fragment() {
 	float cake = clamp(foot * 0.55 * upright + shut * 0.7 + streak * 0.35, 0.0, 1.0) * filth; col = mix(col, col * vec3(0.34, 0.27, 0.22) + vec3(0.016, 0.010, 0.006), cake * 0.85); r = mix(r, 0.93, cake * 0.7); m *= 1.0 - cake * 0.8;
 	float lay = ledge * clamp(0.10 + smoothstep(0.15, 0.95, broad) * 0.55 + shut * 0.9 + (grit - 0.5) * 0.25 - lum * 0.35, 0.0, 1.0) * filth; col = mix(col, vec3(0.17, 0.125, 0.095) * (0.85 + grit * 0.3), lay * 0.85); r = mix(r, 1.0, lay); m *= 1.0 - lay; bent = normalize(mix(bent, n + (vec3(fine, broad, lum) - 0.5) * 0.3, lay * 0.8));
 	if (frost > 0.0) { float ice = smoothstep(1.12 - frost * 0.72, 1.50 - frost * 0.72, fine * 0.55 + grit * 0.35 + rim * 0.25 + broad * 0.15); col = mix(col, vec3(0.42, 0.49, 0.54), ice * 0.8); r = mix(r, 0.55 + grit * 0.3, ice); m *= 1.0 - ice; }
+	if (rime > 0.0) {
+		float off = min(distance(pos, rime_from), distance(pos, rime_too) * 1.35) + (broad - 0.5) * 0.9 + (fine - 0.5) * 0.55; float reach = rime_reach * rime;
+		float thick = clamp(1.0 - off / max(reach, 0.01), 0.0, 1.0); float ice = smoothstep(0.02, 0.22, thick + (grit - 0.5) * 0.10 + (rim + shut) * 0.05 * step(0.01, thick));
+		// It stands up off the steel in lumps: the slope of how thick it lies turns the light.
+		float lump = ice * (0.008 + 0.034 * smoothstep(0.1, 0.6, thick)) * (fine * 0.88 + grit * 0.12) + ice * 0.006; vec3 a1 = cross(ddy, n); vec3 a2 = cross(n, ddx); float d1 = dot(ddx, a1);
+		vec3 swell = normalize(abs(d1) * n - sign(d1) * (dFdx(lump) * a1 + dFdy(lump) * a2) + n * 1e-12);
+		col = mix(col, mix(vec3(0.33, 0.39, 0.44), vec3(0.58, 0.64, 0.69), smoothstep(0.05, 0.45, thick) * (0.75 + grit * 0.5)), ice); r = mix(r, 0.55 + grit * 0.3, ice); m *= 1.0 - ice; bent = normalize(mix(bent, swell, ice));
+	}
 	NORMAL = normalize((VIEW_MATRIX * (in_world ? vec4(bent, 0.0) : MODEL_MATRIX * vec4(bent, 0.0))).xyz);
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.08, 1.0); METALLIC = m; AO = a.r * mix(0.25, 1.0, open); AO_LIGHT_AFFECT = 0.35;
 }

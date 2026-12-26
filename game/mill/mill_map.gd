@@ -31,6 +31,12 @@ const MACHINES := {
 	"commons": {"name": "Commons lights", "piece": "Panel", "stand": true, "at": Vector3(4.4, 0, 112.4), "yaw": 180.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Lights the crew's garden."},
 	"bearings": {"name": "Wheel bearings", "piece": "Panel", "stand": true, "at": Vector3(8.2, 0, 112.4), "yaw": 180.0, "draws": 1.0, "ports": PANEL_PORTS, "about": "Floats the great wheels under the garden. It wants a feed that never stops."},
 	"wheels": {"name": "Great switch", "piece": "GreatSwitch", "at": Vector3(4.4, -9, 134.2), "yaw": 0.0, "ports": [], "about": "Puts the three wheels on the bus. They take whatever nobody else wants, and give it back when it is asked for."},
+	"post6": {"name": "Bus post 6", "piece": "Post", "at": Vector3(5.05, -9, 161.2), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once the great switch is closed."},
+	"chill": {"name": "Cold pumps", "piece": "ColdPump", "at": Vector3(-4.8, -9, 160), "yaw": 90.0, "draws": 3.0, "ports": [[Vector3(0.12, 0.62, 0.38), 0.0], [Vector3(-0.12, 0.62, 0.38), 0.0]], "about": "Send the cold round the hoops. It is made for nothing, on the side of the hull that never sees the sun."},
+	"lead": {"name": "Fourth hoop", "piece": "HoopBurnt", "at": Vector3(0.2, -9, 180), "yaw": 0.0, "ports": [], "part": "PartLead", "slot": Vector3(2.667, 1.573, 0.27), "about": "One of eleven that hold the fire off everything."},
+	"coldline": {"name": "Cold line", "piece": "ColdFeedCut", "at": Vector3(0.2, -9, 200), "yaw": 0.0, "ports": [], "part": "PartPipe", "slot": Vector3(-3.99, 1.62, -0.16), "about": "Takes the cold to the eighth hoop."},
+	"tanks": {"name": "Fuel", "piece": "Tanks", "at": Vector3(5.2, -9, 216.4), "yaw": -90.0, "ports": [], "about": "What it burned."},
+	"strike": {"name": "The watch's desk", "piece": "StrikeDesk", "at": Vector3(8.6, -9, 190), "yaw": -90.0, "ports": [], "about": "Gives the fire all the wheels have, at once."},
 	"dray": {"name": "Tender's plant", "piece": "PlantSeat", "at": Vector3(100, 138, 156.9), "yaw": 0.0, "ports": [], "about": "Lights the tender, and makes her floor pull."},
 	"cradle": {"name": "Plant cradle", "piece": "PlantSeat", "at": Vector3(12.2, 0, 112.6), "yaw": -90.0, "ports": [[Vector3(0.945, 0.46, 0.02), 90.0], [Vector3(0.945, 0.46, -0.18), 90.0]], "about": "Where the tender's plant was stood to be serviced. Whatever it gives, it gives here."},
 }
@@ -47,7 +53,9 @@ const PHASE_COLOURS: Array[Color] = [Color(0.25, 0.85, 1.0), Color(1.0, 0.62, 0.
 ## Where a canister lies in each of the pilot's mouths.
 const MOUTHS: Array[Vector3] = [Vector3(0.36, 0.76, -0.62), Vector3(1.04, 0.76, -0.62)]
 ## Which of the things in play belong to the mill's own bus once it runs.
-const BUS: Array[String] = ["drive", "post1", "post2", "post3", "post4", "post5", "wheels"]
+const BUS: Array[String] = ["drive", "post1", "post2", "post3", "post4", "post5", "wheels", "post6", "strike", "tanks"]
+## And which of those only come to life with the great switch, or the fire itself.
+const BELOW: Array[String] = ["post6", "strike", "tanks"]
 const BUS_GIVES := 40.0
 const CABLE := 15.0
 
@@ -88,6 +96,8 @@ const ITEMS := {
 	"Pallet": ["Pallet of bars", 420.0, false, {"metal": 24}, "Was on its way to somebody"],
 	"Ticker": ["Ticker", 260.0, false, {"metal": 6}, "Warm for a century, and good for four more"],
 	"Rubble": ["Rubble", 30.0, false, {"metal": 1}, "Welded itself to the ship's throat"],
+	"PartLead": ["Braided lead", 7.0, true, {"copper": 3}, "Carries what a great magnet runs on"],
+	"PartPipe": ["Cold pipe", 6.0, true, {"metal": 2}, "For a cold line with a length gone"],
 	"PartDrill": ["Rock drill", 9.0, true, {"metal": 2, "copper": 1}, "Goes on a walker's arm. Bores where a cutter only chips"],
 	"PartSounder": ["Rock sounder", 3.0, true, {"chips": 2, "copper": 1}, "Hears what is inside the rock"],
 	"PartArm": ["Cutter arm", 6.0, true, {"metal": 1, "chips": 1}, "Yours, or as good as"],
@@ -122,6 +132,8 @@ const RECIPES := {
 	"PartArm": [{"metal": 2, "chips": 1}, 8.0],
 	"Canister": [{"metal": 4}, 8.0],
 	"Gyre": [{"metal": 3, "copper": 3, "chips": 1}, 12.0],
+	"PartLead": [{"copper": 4, "resin": 1}, 9.0],
+	"PartPipe": [{"metal": 3}, 7.0],
 }
 ## The flywheel somebody left down the hall, and how much is still in it. It stays out of the game
 ## until there is a piece called "Gyre" to show it with and a way to put it in a socket.

@@ -16,7 +16,7 @@ const BRIM := "The wheels are full."
 const NEAR := 1.0
 const FAR := 120.0
 ## What a droid is woken for. The ship says what happened, and then that.
-const WAKES: Array[String] = ["shed", "trip", "halted", "backwards", "slipped", "sank"]
+const WAKES: Array[String] = ["shed", "trip", "halted", "backwards", "slipped", "sank", "died"]
 const SAID := "I woke you."
 ## Seconds H-4 takes over one thing: to find it, fetch it, and see it swallowed.
 const CLEARS := 600.0
@@ -142,6 +142,8 @@ func says(s: MillSim) -> String:
 	if s.wheels.full(): out.append(BRIM)
 	elif s.wheels.eta(s) < INF: out.append("The wheels are filling: %s to go." % days_of(s.wheels.eta(s) / DAY))
 	elif s.wheels.joined(s): out.append("Nothing is left over for the wheels.")
+	if s.fire.lit: out.append("The long fire is burning.")
+	elif s.fire.fed(s, 0): out.append("The hoops are cold." if s.fire.ready_hoops() else ("The hoops will not get colder as they are." if s.fire.eta(s) == INF else "The hoops are cold in %s." % days_of(s.fire.eta(s) / DAY)))
 	if s.flags.has("hauler") and not rests: out.append("H-4 is at work." if MillMap.BAYS.any(s.working) else "H-4 has nowhere to take anything.")
 	return " ".join(out)
 

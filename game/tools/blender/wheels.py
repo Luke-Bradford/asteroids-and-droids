@@ -36,6 +36,8 @@ def ring_of(r, x=0.0, y=0.0, n=56):
     return [(x + r * math.cos(k * math.tau / n), y + r * math.sin(k * math.tau / n)) for k in range(n)]
 
 
+# The middle of the way through the aft wall to the long fire. fire.py has the rest of it.
+WAY = 2.3
 KINDS = (("plain", "door", "swage", "vent", "duct"), ("plain", "plain", "swage", "press", "vent"))
 
 
@@ -68,9 +70,15 @@ def field(p, q, w, kind, r):
             p.box("steel", q @ at(x, y, 0.05), (0.44, 0.05, 0.25), 0.01)
 
 
-def wall(p, place, long, stops, r):
-    """A length of wall drawn along x, facing +z: ribs with a foot and a head, and between them pads that swell. `stops`: where the ribs are."""
-    p.box("shadow", place @ at(0, H / 2, -0.32), (long, H + 0.3, 0.08), 0)
+def wall(p, place, long, stops, r, way=None):
+    """A length of wall drawn along x, facing +z: ribs with a foot and a head, and between them pads that swell. `stops`: where the ribs are.
+    `way`: the middle, half width and height of a doorway in it. What is beside that has nothing on it, for a door slides over it."""
+    if way:
+        a, b = way[0] - way[1], way[0] + way[1]
+        for x0, x1, y0 in ((-long / 2, a, -0.15), (a, b, way[2]), (b, long / 2, -0.15)):
+            p.box("shadow", place @ at((x0 + x1) / 2, (y0 + H + 0.15) / 2, -0.32), (x1 - x0, H + 0.15 - y0, 0.08), 0)
+    else:
+        p.box("shadow", place @ at(0, H / 2, -0.32), (long, H + 0.3, 0.08), 0)
     for x in stops:
         loft(p, "frame", place @ up(x, 0, -0.10), [(0.74, 0.62, 0.10, 0.0), (0.72, 0.60, 0.10, 0.34), (0.40, 0.44, 0.08, 0.62), (0.40, 0.44, 0.08, H - 0.75), (0.62, 0.70, 0.10, H - 0.35), (0.62, 0.70, 0.10, H)], n=4)
         for y in (0.17, H - 0.17):
@@ -80,11 +88,16 @@ def wall(p, place, long, stops, r):
         w, x = b - a - 0.44, (a + b) / 2
         if w < 0.5:
             continue
-        shell(p, "iron", place @ at(x, 0.36, -0.20), (w, 0.66, 0.22), 0.08, 0.05)
-        shell(p, "hull", place @ at(x, 1.86, -0.20), (w, 2.28, 0.20), 0.26, 0.08)
+        if way and a < way[0] < b:
+            shell(p, "hull", place @ at(x, (way[2] + 3.14) / 2, -0.20), (w, 2.86 - way[2], 0.20), 0.05, 0.04)
+        else:
+            shell(p, "iron", place @ at(x, 0.36, -0.20), (w, 0.66, 0.22), 0.08, 0.05)
+            shell(p, "hull", place @ at(x, 1.86, -0.20), (w, 2.28, 0.20), 0.26, 0.08)
         shell(p, "hull", place @ at(x, 4.22, -0.20), (w, 2.36, 0.20), 0.26, 0.08)
         shell(p, "bone", place @ at(x, 6.46, -0.20), (w, 2.02, 0.20), 0.26, 0.08)
         for y in (1.86, 4.22):
+            if way and way[0] - way[1] * 1.5 < x < way[0] + way[1] * 5:
+                continue
             if w > 1.4 and not (place.translation.z < 0 and x > 4 and y < 2):  # not behind the watch's seat
                 field(p, place @ at(x, y, -0.105), w, r.choice(KINDS[y > 3]), r)
 
@@ -109,7 +122,7 @@ def room():
     wall(p, at(W - 0.30, 0, 0, -90), L * 2, RIBS, r)
     ends = [-7.0, -3.4, 0.6, 4.0, 7.0]
     wall(p, at(0, 0, -L + 0.30, 0), W * 2, ends, r)
-    wall(p, at(0, 0, L - 0.30, 180), W * 2, [-x for x in reversed(ends)], r)
+    wall(p, at(0, 0, L - 0.30, 180), W * 2, [-x for x in reversed(ends)], r, (-WAY, 1.10, 2.62))
     # Overhead: a beam from rib to rib, plates between, and the hole.
     pierced(p, "iron", up(0, H + 0.06, 0), [(-W, -L), (W, -L), (W, L), (-W, L)], [[(x0 - 0.05, -z1 - 0.05), (x1 + 0.05, -z1 - 0.05), (x1 + 0.05, -z0 + 0.05), (x0 - 0.05, -z0 + 0.05)]], 0.12, 0.01)
     for z in RIBS[1:-1]:
