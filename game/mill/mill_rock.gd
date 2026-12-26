@@ -258,7 +258,10 @@ func follow_to(k: int) -> void: _finish(); _ready_next(k)
 
 
 ## It has come to rest by a rock.
-func arrived() -> void: _bring_next(true); body = _fine[game.sim.belt.here].body; ground = _fine[game.sim.belt.here].node; _hot.fill(Vector4.ZERO); _echo.reparent(ground, false); struck = MillIntake.SEAT + game.sim.intake.way() * MillBelt.GAP
+func arrived() -> void:
+	# Over a bad line, word of coming can overtake word of having set out.
+	if _next != game.sim.belt.here and not _fine.has(game.sim.belt.here): _finish(); _ready_next(game.sim.belt.here)
+	_bring_next(true); body = _fine[game.sim.belt.here].body; ground = _fine[game.sim.belt.here].node; _hot.fill(Vector4.ZERO); _echo.reparent(ground, false); struck = MillIntake.SEAT + game.sim.intake.way() * MillBelt.GAP
 
 
 ## Where a rock is just now, and how it lies.

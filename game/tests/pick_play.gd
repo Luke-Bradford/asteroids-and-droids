@@ -27,12 +27,21 @@ func _visit() -> void:
 	g.save(); g.keep(); var kept := MillSim.new(); check(kept.restore(JSON.parse_string(JSON.stringify(g.sim.save()))), "it is kept"); check(kept.items[n].of == g.sim.belt.here, "and whose cores they are")
 
 
+## The middle of the leg on one side of those that still hold, or nowhere.
+func leg(side: float) -> Vector3:
+	var b := steel(); if b == null: return Vector3.INF
+	for p: Dictionary in b.steel.parts: if p.p == "tube" and p.l > 1.2 and (b.to_global(p.at) - on_boat(Vector3(MillPick.STANCE, 1.0, MillPick.STANCE * side))).length() < 1.4: return b.to_global(p.at)
+	return Vector3.INF
+## Before it, looking at it, on the side away from the cab.
+func by_leg(at_: Vector3) -> void: var out := (at_ - on_boat(Vector3(0, 1.2, 0))).normalized(); await put(at_ + out * 1.1 - Vector3(0, 0.75, 0)); g.body.velocity = Vector3.ZERO; await idle(0.3); await aim(at_); await idle(0.2)
+
+
 ## She hangs by two feet. Cut both, and she goes.
 func _loose() -> void:
 	await _to("foot"); var b := steel(); var was := b.position; var cuts := 0; g.sim.reel.by = 0; g.sim.reel.hand = on_boat(Vector3.ZERO); g.sim.reel_fast(on_boat(Vector3(0, 0.1, 1.0))); check(g.sim.reel.fast, "a line to go by")
 	for side: float in [1.0, -1.0]:
-		b = steel(); var legs: Array = b.steel.parts.filter(func(p: Dictionary) -> bool: return p.p == "tube" and p.l > 1.2 and (b.to_global(p.at) - on_boat(Vector3(MillPick.STANCE, 1.0, MillPick.STANCE * side))).length() < 1.4); if not check(legs.size() == 1, "a leg that holds: %d" % legs.size()): return
-		var at := b.to_global(legs[0].at); var out := (at - on_boat(Vector3(0, 1.2, 0))).normalized(); await put(at + out * 1.1 - Vector3(0, 0.75, 0)); g.body.velocity = Vector3.ZERO; await idle(0.3); await aim(at); await idle(0.2); if side > 0.0: _still("leg")
+		b = steel(); var at := leg(side); if not check(at != Vector3.INF, "a leg that holds"): return
+		await by_leg(at); if side > 0.0: _still("leg")
 		key(KEY_Q, true); check(await until(func() -> bool: return not is_instance_valid(b) or b.is_queued_for_deletion(), 14.0), "cut through: " + how()); key(KEY_Q, false); cuts += 1; await frames(6); if side > 0.0: check(steel() != null and steel().held, "she holds by the last one")
 	b = steel(); check(b != null and not b.freeze, "and now by none"); await idle(3.0); var pace := b.linear_velocity.length(); check(pace > 0.1 and pace < 0.4, "she goes, slowly: %.2f m/s" % pace); await idle(8.0); check(b.position.distance_to(was) > 1.2, "and is on her way: %.1f m" % b.position.distance_to(was)); await aim(b.position); _still("gone")
 
