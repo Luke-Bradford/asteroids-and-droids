@@ -24,7 +24,7 @@ func wind(s: MillSim, k: int, most := 60.0) -> float:
 
 
 func _wheels() -> void:
-	ok(MillLock.WHEELS.size() == 12, "five wheels, the tender's, four for the wheels under the garden and two for the fire"); var outer := MillLock.WHEELS.filter(func(w: Array) -> bool: return w[2] == -1); var inner := MillLock.WHEELS.filter(func(w: Array) -> bool: return w[2] == 1)
+	ok(MillLock.WHEELS.size() == 13, "five wheels, the tender's, four for the wheels under the garden, two for the fire and one at Long Tom"); var outer := MillLock.WHEELS.filter(func(w: Array) -> bool: return w[2] == -1); var inner := MillLock.WHEELS.filter(func(w: Array) -> bool: return w[2] == 1)
 	ok(outer.size() == 2 and inner.size() == 2, "one each side of each door")
 	for k in 5: ok(MillLock.grip(k).y > 0.9 and MillLock.grip(k).y < 1.3, "wheel %d is at a hand's height" % k)
 

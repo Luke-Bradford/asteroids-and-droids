@@ -395,6 +395,9 @@ func _press() -> void:
 		"valve": _take_grip(look.valve)
 		"wheel": _take_wheel(look.wheel)
 		"line": floats.take(look.t, look.rope)
+		"hook": _tom_does("hook", 0)
+		"winding": _tom_does("winding", -1)
+		"machine": if look.machine == "winch": _tom_does("winding", -1)
 		"reel": _press_reel()
 		"foot": _take_line()
 		"piece": if look.wreck == MillSleds.RUNS: run.take(true)
@@ -567,6 +570,10 @@ func _see_what() -> Dictionary:
 			for k in MillFire.HOOPS:
 				var s: float = off.call(gallery.grip(k), 0.24)
 				if s < score: score = s; best = {"what": "link", "link": k, "where": gallery.grip(k)}
+		if yards.here() and yards._built:
+			for e: Array in yards.pour.offers():
+				var s: float = off.call(e[1], e[2])
+				if s < score: score = s; best = {"what": e[0], "where": e[1]}
 		for k in MillSleep.STALLS.size():
 			var s: float = off.call(MillSleep.STALLS[k] + Vector3(0, 1.05, 0.12), 0.55)
 			if s < score: score = s; best = {"what": "stall", "stall": k, "where": MillSleep.STALLS[k] + MillDream.EYE}
@@ -605,6 +612,16 @@ func _use_reel() -> void:
 	else: _line_does("reel_take" if sim.reel.is_home() else "reel_in", [])
 
 
+## At the furnace: the hook put on or taken off, the winch, up or down, and the lever that lets go.
+func _tom_does(what: String, way: int) -> void:
+	var at: Vector3 = look.get("where", camera.position); var no := ""
+	match what:
+		"hook": no = ask("hook_off" if sim.pot.hooked else "hook_on", [])
+		"throw": no = ask("let_go_pot", [])
+		"winding": no = ask("winch", [way + 1])
+	arms.gesture("refuse" if no != "" else "use", at); if no != "": hud.tell(no, "warn")
+
+
 ## Something done with that line, and what it looks and sounds like.
 func _line_does(verb: String, args: Array) -> void:
 	var at: Vector3 = look.get("where", camera.position); var no := ask(verb, args); arms.gesture("refuse" if no != "" else "use", at); if no != "": hud.tell(no, "warn"); return
@@ -620,6 +637,7 @@ func use() -> void:
 		"link": var no := ask("link", [look.link]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
 		"rock": _line_does("reel_fast", [look.where]); return
 	if look.get("what", "") == "link": return
+	if look.get("what", "") in ["hook", "throw", "winding"] or look.get("machine", "") == "winch" and look.what == "machine": _tom_does(look.what if look.what != "machine" else "winding", 0 if sim.pot.run != 0 else 1); return
 	if look.get("what", "") == "port":
 		if not holding.is_empty(): _plug_in(); return
 		if carrying >= 0 and yard.fix(): return
@@ -993,6 +1011,10 @@ func _bite(hit: Dictionary, dt: float) -> void:
 	elif on.has_meta("wreck"):
 		cuts = ["piece", MillMap.WRECKS.keys().find(on.get_meta("wreck")), hit.position, on.get_meta("piece")]; if follows(): return
 		if sim.cut(on.get_meta("wreck"), on.get_meta("piece"), dt): _part(on.get_meta("wreck"), on.get_meta("piece"))
+	elif on.has_meta("jaw") or on.has_meta("bent"):
+		var jaw := on.has_meta("jaw"); var k: int = on.get_meta("jaw" if jaw else "bent"); cuts = ["jaw" if jaw else "bent", k, hit.position, 0]; if follows(): return
+		if jaw: sim.pot.saw(sim, k, dt)
+		else: sim.pot.shear(sim, k, dt)
 	else: arms.scorch(hit.position, hit.normal)
 
 
@@ -1077,7 +1099,7 @@ func _title(text: String, seconds: float) -> void: hud.title = text; _title_left
 
 
 ## A wheel as whoever winds it has it: the rim square on to them, and how many turns it has been wound.
-func wheel(k: int) -> Array: return [porch.rim(k), dray.turns() if k == MillTender.WHEEL else (gallery.round_of(k) if k >= MillFire.FIRST else deep.round_of(k) if k > MillTender.WHEEL else porch.round_of(k))]
+func wheel(k: int) -> Array: return [porch.rim(k), dray.turns() if k == MillTender.WHEEL else (yards.pour.round_of() if k == MillPour.WHEEL else gallery.round_of(k) if k >= MillFire.FIRST else deep.round_of(k) if k > MillTender.WHEEL else porch.round_of(k))]
 
 
 func _reach(dt: float) -> void:
@@ -1159,6 +1181,17 @@ func _news() -> void:
 			"link": air.at("breaker", MillFire.grip(e.which), 0.9, 0.6 if e.out else 0.8, 16.0); air.at("clank2", MillFire.grip(e.which), 0.5, 0.8)
 			"struck": gallery.struck(); air.at("breaker", MillMap.MACHINES.strike.at + Vector3(0, 1, 0), 1.0, 0.4, 60.0); air.at("charge", MillFire.AT + Vector3(0, 3, 0), 1.0, 0.35, 90.0); air.at("bank", MillFire.AT + Vector3(0, 3, 0), 1.0, 0.4, 90.0); air.tremor = 1.0; get_tree().create_timer(MillGallery.CATCHES).timeout.connect(func() -> void: if sim.fire.lit: _title("THE LONG FIRE IS LIT", 7.0); air.at("thump", camera.position, 1.0, 0.4, 60.0))
 			"died": hud.tell("The fire is out. The hoops were too warm to hold it.", "warn"); air.at("groan2", MillFire.AT, 1.0, 0.4, 90.0)
+			"jaw": air.at("strike", MillTurn.STILL + MillPour._jaw_at(e.which), 1.0, 0.6, 30.0); air.tremor = maxf(air.tremor, 0.2)
+			"bar": air.at("strike", MillTurn.STILL + Vector3(3.0, MillPot.BENT[e.which], 0), 1.0, 0.7, 30.0); air.at("clank2", MillTurn.STILL + Vector3(2.4, MillPot.BENT[e.which] - 4.0, 0), 0.8, 0.6, 30.0)
+			"hung": air.at("clank2", MillPour.hook_at(sim.pot), 0.9, 0.7 if e.on else 0.9, 24.0)
+			"winch": air.at("breaker", look.get("where", MillTurn.STILL + Vector3(0, MillPour.FLOOR, -9.0)), 0.6, 0.8, 20.0)
+			"snags": air.at("groan2", sim.pot.at(), 1.0, 0.7, 90.0); air.at("bump1", sim.pot.at(), 1.0, 0.5, 90.0); air.tremor = maxf(air.tremor, 0.3); hud.tell(sim.pot.stuck, "warn")
+			"slips": air.at("groan1", sim.pot.at(), 1.0, 0.6, 60.0)
+			"landed": air.at("thump", sim.pot.at(), 1.0, 0.35, 90.0); air.at("bump2", sim.pot.at(), 1.0, 0.4, 90.0); air.tremor = maxf(air.tremor, 0.8)
+			"letting": air.at("door", MillTurn.STILL + MillPour.LEAF, 0.9, 0.5, 40.0)
+			"thrown": yards.pour.threw(); air.at("breaker", MillPour.lever_at(), 1.0, 0.6, 30.0); air.at("groan1", MillPour.lever_at(), 0.8, 0.5, 60.0); air.tremor = maxf(air.tremor, 0.4)
+			"missed": hud.tell("It went by me. I have it marked. It is a day away.", "warn")
+			"pot_home": hud.tell("I have it. Four tonnes, and still cold.", "good")
 			"undock": air.at("click", at, 0.9, 0.5)
 			"spent": hud.tell("A canister is spent. It still gives half.", "warn")
 			"clear": hud.tell("That is out of the way.", "good")
@@ -1232,6 +1265,9 @@ func _offer() -> void:
 		else: can.append(["hands", "Take"] if sim.reel.is_home() else ["use", "Call in"])
 	elif what == "foot": can.append(["hands", "Take"])
 	elif what == "stall": can.append(["use", "Rest"])
+	elif what == "hook": can.append(["use", "Unhook" if sim.pot.hooked else "Hook"])
+	elif what == "throw": can.append(["use", "Let go"])
+	elif what == "winding" or (id == "winch" and what == "machine"): can.append(["use", "Stop" if sim.pot.run != 0 else "Up"]); can.append(["hands", "Down"])
 	elif what == "link": can.append(["use", "Join" if sim.fire.out[look.link] else "Bypass"])
 	elif what == "plug": can.append(["hands", "Take"])
 	elif what == "port": can.append(["use", "Plug"] if look.plug.is_empty() else ["hands", "Unplug"])

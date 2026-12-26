@@ -12,12 +12,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import bar, bezel, bolt_head, hoop as round_bar, loft, pierced, pod, rounded, shell, soften, up, wear_rims  # noqa: E402
+from parts import moved, bar, bezel, bolt_head, hoop as round_bar, loft, pierced, pod, rounded, shell, soften, up, wear_rims  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 BAY = 12.0
+OUT = 2.35  # the line the works' own hook goes up and down by
 HALF = 4.0  # from the shaft's line to the inside of a wall
-KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomHoist": 0.8, "TomHouse": 0.9, "TomHomes": 0.9, "TomRopes": 0.8, "FarShip": 0.9}
+KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomWheel": 0.8, "TomHook": 0.7, "TomRope": 0.9, "TomHouse": 0.9, "TomHomes": 0.9, "TomRopes": 0.8, "FarShip": 0.9}
 
 
 def side(k, out=0.0, y=0.0):
@@ -140,21 +141,25 @@ def torn():
 
 
 def foot():
-    """The floor at the bottom of the shaft, with a round way through into the furnace house that is shut."""
+    """The floor at the bottom of the shaft, with a round way through into the furnace house. Its lid was thrown right back, and left."""
     p = Piece("TomFoot")
-    pierced(p, "sole", up(0, -0.20, 0), rounded(HALF * 2 + 0.4, HALF * 2 + 0.4, 0.1, 2), [rounded(3.2, 3.2, 1.59, 14)], 0.40, 0.04)
-    p.lathe("iron", at(0, -0.25, 0), [(0, 0.16), (0.5, 0.18), (1.35, 0.10), (1.50, 0.02), (1.50, -0.10), (0, -0.10)], 64)
-    p.lathe("steel", at(0, 0, 0), [(1.56, -0.2), (1.56, 0.03), (1.62, 0.07), (1.86, 0.07), (1.92, 0.03), (1.92, -0.1)], 72)
+    pierced(p, "sole", up(0, -0.20, 0), rounded(HALF * 2 + 0.4, HALF * 2 + 0.4, 0.1, 2), [moved(rounded(3.2, 3.2, 1.59, 14), OUT, 0)], 0.40, 0.04)
+    p.lathe("iron", at(OUT - 3.75, 0.16, 0), [(0, 0.13), (0.5, 0.15), (1.35, 0.09), (1.50, 0.02), (1.50, -0.14), (0, -0.14)], 64)
+    for z in (-0.8, 0.8):  # what it turned on
+        pod(p, "frame", at(OUT - 1.95, 0.10, z), (0.62, 0.22, 0.34), 0.07, 0.04, 0.01, 4, 3)
+    p.lathe("steel", at(OUT, 0, 0), [(1.56, -0.2), (1.56, 0.03), (1.62, 0.07), (1.86, 0.07), (1.92, 0.03), (1.92, -0.1)], 72)
     for k in range(16):
         a = (k + 0.5) * math.tau / 16
-        bolt_head(p, at(1.74 * math.cos(a), 0.07, 1.74 * math.sin(a), 0, -90), 0.05, "steel", 8)
+        bolt_head(p, at(OUT + 1.74 * math.cos(a), 0.07, 1.74 * math.sin(a), 0, -90), 0.05, "steel", 8)
     wear_rims(p, 0.012, 0.012)
     return lean(p)
 
 
-def block(p, r, mat, x, y, z, w, h, d, corner=1.2, plate=5.5):
-    """A great plain mass of ship: a rounded body, and plates over it with gaps between."""
-    loft(p, "shadow", up(x, y, z), [(w, d, corner, 0.0), (w, d, corner, h)], n=5)
+def block(p, r, mat, x, y, z, w, h, d, corner=1.2, plate=5.5, hollow=None):
+    """A great plain mass of ship: a rounded body, and plates over it with gaps between. `hollow` has no body, only plates, but for those over a hole
+    in it: each a place, how wide, how high."""
+    if hollow is None:
+        loft(p, "shadow", up(x, y, z), [(w, d, corner, 0.0), (w, d, corner, h)], n=5)
     for k, (wide, off) in enumerate(((w, d / 2), (d, w / 2), (w, d / 2), (d, w / 2))):
         n, rows = max(2, round(wide / plate)), max(1, round(h / plate * 1.1))
         for i in range(n):
@@ -163,6 +168,9 @@ def block(p, r, mat, x, y, z, w, h, d, corner=1.2, plate=5.5):
                     continue
                 a = [0, 90, 180, 270][k]
                 m = at(x, y, z, a) @ at((i + 0.5) * wide / n - wide / 2, (j + 0.5) * h / rows, off + 0.05)
+                q = m.to_translation()
+                if any(math.dist(q, c[:3]) < 30 and abs(q.x - c[0]) < 1.5 and abs(q.y - c[1]) < (h / rows + c[4]) / 2 and abs(q.z - c[2]) < (wide / n + c[3]) / 2 for c in hollow or ()):
+                    continue
                 shell(p, mat, m, (wide / n - 0.22, h / rows - 0.22, 0.5 + r.uniform(0, 0.25)), 0.5, 0.14)
 
 
@@ -170,7 +178,12 @@ def house():
     """The furnace house from outside, hung under the shaft: its top at 0."""
     p, r = Piece("TomHouse"), random.Random(5)
     block(p, r, "hull", 0, -7, 0, 22, 6.6, 20)
-    block(p, r, "iron", 0, -24, 0, 42, 16.6, 30, 2.4)
+    # The great body is hollow: the hall is in it. Open below where they let go of things, above to the shaft, and ahead where they aimed.
+    block(p, r, "iron", 0, -24, 0, 42, 16.6, 30, 2.4, hollow=[(20.9, -18.0, 0.0, 9.5, 4.4)])
+    pierced(p, "shadow", up(0, -23.9, 0), rounded(41.6, 29.6, 1.0, 2), [moved(rounded(5.5, 5.5, 0.6, 4), OUT, 0)], 0.20, 0.03)
+    pierced(p, "shadow", up(0, -7.5, 0), rounded(41.6, 29.6, 1.0, 2), [moved(rounded(3.9, 3.9, 1.94, 10), OUT, 0)], 0.20, 0.03)
+    for m, wide, cut in ((at(20.8, -15.7, 0, 90), 29.6, [moved(rounded(8.6, 3.6, 0.5, 5), 0, -2.2)]), (at(-20.8, -15.7, 0, 90), 29.6, []), (at(0, -15.7, 14.8), 41.6, []), (at(0, -15.7, -14.8), 41.6, [])):
+        pierced(p, "shadow", m, rounded(wide, 16.4, 0.5, 2), cut, 0.20, 0.03)
     block(p, r, "hull", 15, -33, 4, 14, 9, 16)
     block(p, r, "hull", -13, -29, -3, 12, 5, 18)
     for x, z in ((-14, 9), (-9, 9), (-14, -8)):  # what it breathed out by
@@ -200,23 +213,38 @@ def ropes():
     return lean(p)
 
 
-def hoist():
-    """The works' own hoist: a rope from a wheel in the corner of the still bay to a hook that hangs at the foot. Its top at 0, by the shaft's corner."""
-    p = Piece("TomHoist")
-    long = 106.6
-    for j in range(3):
-        a = j * math.tau / 3
-        p.pipe("steel", [(0.026 * math.cos(a + t * 2.6), -t, 0.026 * math.sin(a + t * 2.6)) for t in [0.3 + i * 0.36 for i in range(int((long - 1.2) / 0.36))]], 0.029, None, 6)
-    # The wheel it runs over, between two cheeks, on an arm out of the corner column.
+def wheel_over():
+    """The wheel the works' own rope runs over, on an arm out of the wall of the still bay. Where the rope meets it is 0."""
+    p = Piece("TomWheel")
     p.lathe("steel", at(0.42, 0.0, 0.0, 0, 90), [(0.10, -0.09), (0.46, -0.09), (0.47, -0.06), (0.40, -0.02), (0.40, 0.02), (0.47, 0.06), (0.46, 0.09), (0.10, 0.09)], 48)
     for s in (-1, 1):
         shell(p, "hull", at(0.46, 0.02, s * 0.16), (1.16, 1.20, 0.07), 0.38, 0.025)
         p.lathe("steel", at(0.42, 0, s * 0.18, 0, 90 * s), [(0.15, -0.02), (0.15, 0.05), (0.11, 0.07), (0, 0.07)], 24)
     loft(p, "frame", at(0.86, 0.10, 0.0, 90), [(0.40, 0.90, 0.10, 0.0), (0.44, 1.05, 0.10, 0.45), (0.70, 1.30, 0.12, 0.95)], n=5)
-    # The hook: a heavy block, so that the rope hangs straight with nothing on it.
-    y = -long + 0.55
-    loft(p, "accent", up(0, y, 0), [(0.20, 0.16, 0.05, 0.0), (0.44, 0.26, 0.09, 0.12), (0.46, 0.28, 0.09, 0.52), (0.18, 0.16, 0.05, 0.74)], n=6)
-    p.lathe("steel", up(0, y - 0.13, 0), [(0.0, 0.0), (0.085, 0.0), (0.085, 0.15), (0, 0.15)], 20)
+    # A second switch for the winch, let into the wall beside it.
+    pod(p, "hull", at(1.62, -2.8, 1.9, -90), (0.34, 0.46, 0.20), 0.07, 0.04, 0.01, 5, 4)
+    for y, mat in ((0.10, "line"), (-0.10, "line")):
+        pod(p, mat, at(1.50, -2.8 + y, 1.9, -90), (0.13, 0.12, 0.06), 0.04, 0.02, 0.0, 5, 4)
+    wear_rims(p, 0.008, 0.010)
+    return lean(p)
+
+
+def rope():
+    """Six metres of that rope, its foot at 0: three strands, laid so that the next length goes on from this one."""
+    p = Piece("TomRope")
+    twist = math.tau / 3 * 7 / 6
+    for j in range(3):
+        a = j * math.tau / 3
+        p.pipe("steel", [(0.026 * math.cos(a + t * twist), t, 0.026 * math.sin(a + t * twist)) for t in [i * 6 / 18 for i in range(19)]], 0.029, None, 6)
+    return lean(p)
+
+
+def hook():
+    """The hook: a heavy block, so that the rope hangs straight with nothing on it. What it carries has its eye round 0."""
+    p = Piece("TomHook")
+    y = 0.583
+    loft(p, "accent", up(0, y - 0.03, 0), [(0.20, 0.16, 0.05, 0.0), (0.44, 0.26, 0.09, 0.05), (0.46, 0.28, 0.09, 0.22), (0.18, 0.16, 0.05, 0.30)], n=6)
+    p.lathe("steel", up(0, y - 0.13, 0), [(0.0, 0.0), (0.085, 0.0), (0.085, 0.12), (0, 0.12)], 20)
     p.pipe("steel", [(0, y - 0.10, 0), (0, y - 0.24, 0), (0.09, y - 0.33, 0), (0.12, y - 0.44, 0), (0.04, y - 0.55, 0), (-0.08, y - 0.54, 0), (-0.14, y - 0.44, 0)], 0.042, 0.08, 14)
     wear_rims(p, 0.008, 0.010)
     return lean(p)
@@ -238,7 +266,7 @@ if __name__ == "__main__":
     start(soft=0.05, grid=2.4, near=1.4)
     bay("TomBay", False), bay("TomBayB", True), still(), torn(), foot()
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.03, 1.4, 0.8
-    deck(), hoist()
+    deck(), wheel_over(), rope(), hook()
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.2, 9.0, 4.0
     house(), homes(), ropes(), far_ship()
     export(sys.argv[sys.argv.index("--") + 1])

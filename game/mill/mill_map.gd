@@ -37,6 +37,8 @@ const MACHINES := {
 	"coldline": {"name": "Cold line", "piece": "ColdFeedCut", "at": Vector3(0.2, -9, 200), "yaw": 0.0, "ports": [], "part": "PartPipe", "slot": Vector3(-3.99, 1.62, -0.16), "about": "Takes the cold to the eighth hoop."},
 	"tanks": {"name": "Fuel", "piece": "Tanks", "at": Vector3(5.2, -9, 216.4), "yaw": -90.0, "ports": [], "about": "What it burned."},
 	"strike": {"name": "The watch's desk", "piece": "StrikeDesk", "at": Vector3(8.6, -9, 190), "yaw": -90.0, "ports": [], "about": "Gives the fire all the wheels have, at once."},
+	"suns": {"name": "Sun cells", "piece": "Panel", "stand": true, "at": MillTurn.STILL + Vector3(-6.0, -122.0, -8.6), "yaw": 0.0, "ports": PANEL_PORTS, "about": "Lets through what the cells outside make, while the sun is square to them."},
+	"winch": {"name": "Winch", "piece": "Panel", "stand": true, "at": MillTurn.STILL + Vector3(-2.2, -122.0, -8.6), "yaw": 0.0, "draws": MillPot.DRAWS, "ports": PANEL_PORTS, "about": "Winds the works' own hook, all the way up the shaft."},
 	"dray": {"name": "Tender's plant", "piece": "PlantSeat", "at": Vector3(100, 138, 156.9), "yaw": 0.0, "ports": [], "about": "Lights the tender, and makes her floor pull."},
 	"cradle": {"name": "Plant cradle", "piece": "PlantSeat", "at": Vector3(12.2, 0, 112.6), "yaw": -90.0, "ports": [[Vector3(0.945, 0.46, 0.02), 90.0], [Vector3(0.945, 0.46, -0.18), 90.0]], "about": "Where the tender's plant was stood to be serviced. Whatever it gives, it gives here."},
 }

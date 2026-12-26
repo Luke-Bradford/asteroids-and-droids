@@ -8,6 +8,8 @@ extends RefCounted
 
 ## The still point, a long way from the ship and from everything else.
 const STILL := Vector3(3000, 0, 0)
+## Where that point is from the ship when she lies beside it: straight out from her mouth.
+const PLACE := Vector3(470, 40, 44)
 ## How far the furnace house and the homes are from it, in metres, and what each weighs, in kg.
 const LOW := 117.0
 const HIGH := 233.0
@@ -26,6 +28,8 @@ var fast := FAST
 var angle := 0.0
 
 
+## Is that a place at all: no further than so far from the ship, or from the still point? Saved games and what comes over the wire are held to it.
+static func somewhere(p: Vector3, far: float) -> bool: return p.is_finite() and (p.length() < far or p.distance_to(STILL) < far)
 static func within(p: Vector3) -> bool: var d := (p - STILL).abs(); return d.x < REACH.x and d.y < REACH.y and d.z < REACH.z
 ## Seconds for one turn.
 func round_in() -> float: return TAU / fast if fast > 0.0 else INF

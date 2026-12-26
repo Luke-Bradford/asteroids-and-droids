@@ -12,7 +12,7 @@ func ok(is_so: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	_weight(); _straight(); _falls(); _aims(); _slows(); _saves()
+	_weight(); _straight(); _falls(); _aims(); _slows(); _saves(); _far_away()
 	print("TURN %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
@@ -57,3 +57,11 @@ func _saves() -> void:
 	var t := MillTurn.new(); t.step(20.0); t.brake(4000.0, 3600.0); var d: Variant = JSON.parse_string(JSON.stringify(t.save())); ok(MillTurn.sound(d), "what it saves is sound"); var u := MillTurn.new(); u.restore(d); ok(absf(u.fast - t.fast) < 0.00001 and absf(u.angle - t.angle) < 0.0001, "and comes back")
 	for bad: Variant in [null, {}, {"fast": "x", "angle": 0.0}, {"fast": NAN, "angle": 0.0}, []]: ok(not MillTurn.sound(bad), "not sound: %s" % [bad])
 	u.restore({"fast": 90.0, "angle": 1e9}); ok(u.fast <= MillTurn.FAST and u.angle < TAU, "nor faster than it was found")
+
+
+## What lies at Long Tom, and who stands there, is as good in a saved game and over the wire as what lies aboard. What lies nowhere is not.
+func _far_away() -> void:
+	var s := MillSim.new_game(); var n := s.add("CableCoil", rel(-4, -122)); s.me = {"at": rel(1, -122), "yaw": 0.5, "pitch": 0.1}; var u := MillSim.new(); ok(u.restore(JSON.parse_string(JSON.stringify(s.save()))), "a game saved at Long Tom comes back")
+	ok(u.items.has(n) and u.items[n].at.distance_to(s.items[n].at) < 0.01, "with what lay there"); ok(MillWire.place(rel(-4, -122)) and MillWire.stands(Transform3D(Basis.IDENTITY, rel(0, 117))), "it can be told of over the wire")
+	for p: Vector3 in [Vector3(1500, 0, 0), Vector3(-3000, 0, 0), Vector3(3000, 0, 3000), Vector3(9000, 0, 0)]:
+		s.items[n].at = p; ok(not MillSim.new().restore(JSON.parse_string(JSON.stringify(s.save()))), "but nothing lies at %s" % p); ok(not MillWire.place(p), "nor is it told of")

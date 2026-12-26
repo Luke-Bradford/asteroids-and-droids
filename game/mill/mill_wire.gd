@@ -6,7 +6,7 @@ extends RefCounted
 ## What a guest may ask for, and what goes with it, a letter each:
 ## m a machine, c a cable, e one of its ends, p a socket, i a thing, k something that can be made or worn, s a shape, w a wreck,
 ## r a rock, f something noticed, v a speed, a a place, t a place and a turn, l places to weld.
-const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "rise": "", "span_to": "p", "doze": ""}
+const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "hook_on": "", "hook_off": "", "let_go_pot": "", "winch": "p", "rise": "", "span_to": "p", "doze": ""}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
 const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under", "gallery", "fuel"]
@@ -23,7 +23,7 @@ const NEWS := {
 	"slipped": {"machine": "m"}, "trip": {"asked": "x", "had": "x", "cell": "B"}, "groan": {"machine": "M"}, "shed": {"machine": "m", "asked": "x", "had": "x"}, "ail": {"machine": "M", "cable": "C"}, "hot": {"machine": "M", "cable": "C"}, "eased": {"machine": "M", "cable": "C"},
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
 	"drawn_stop": {"which": "o"}, "down": {}, "brim": {}, "sank": {},
-	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "struck": {}, "died": {},
+	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {},
 	"bite": {"at": "v", "along": "v", "wide": "x"},
 }
 ## These happen to one body and not to the ship: only whoever's it is hears of them.
@@ -32,9 +32,11 @@ const OWN: Array[String] = ["became", "disarmed", "rearmed", "wore", "stow"]
 
 static func num(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)
 static func whole(v: Variant, least: int, most: int) -> bool: return v is int and v >= least and v <= most
-static func place(v: Variant, far := FAR) -> bool: return v is Vector3 and (v as Vector3).is_finite() and (v as Vector3).length() < far
+static func place(v: Variant) -> bool: return v is Vector3 and MillTurn.somewhere(v, FAR)
+## A way or a push: a small thing, which stands nowhere.
+static func small(v: Variant, most: float) -> bool: return v is Vector3 and (v as Vector3).is_finite() and (v as Vector3).length() < most
 static func turned(v: Variant) -> bool: return v is Quaternion and (v as Quaternion).is_finite() and absf((v as Quaternion).length() - 1.0) < 0.05
-static func stands(v: Variant) -> bool: return v is Transform3D and (v as Transform3D).is_finite() and (v as Transform3D).origin.length() < FAR and absf(absf((v as Transform3D).basis.determinant()) - 1.0) < 0.1
+static func stands(v: Variant) -> bool: return v is Transform3D and (v as Transform3D).is_finite() and MillTurn.somewhere((v as Transform3D).origin, FAR) and absf(absf((v as Transform3D).basis.determinant()) - 1.0) < 0.1
 static func thing(v: Variant, sim: MillSim) -> bool: return v is int and sim.items.has(v)
 
 
@@ -57,10 +59,10 @@ static func _fits(kind: String, v: Variant, sim: MillSim) -> bool:
 		"w": return v is String and v in MillMap.WRECKS
 		"r": return whole(v, 0, MillBelt.ROCKS.size() - 1)
 		"f": return v is String and v in NOTICED
-		"v": return place(v, 12.0)
+		"v": return small(v, 12.0)
 		"a": return place(v)
 		"t": return stands(v)
-		"l": return v is Array and v.size() <= 8 and v.all(func(s: Variant) -> bool: return s is Array and s.size() == 3 and place(s[0]) and place(s[1], 1.1) and s[1].length() > 0.9 and (s[2] is int and (s[2] == -1 or thing(s[2], sim))))
+		"l": return v is Array and v.size() <= 8 and v.all(func(s: Variant) -> bool: return s is Array and s.size() == 3 and place(s[0]) and small(s[1], 1.1) and s[1].length() > 0.9 and (s[2] is int and (s[2] == -1 or thing(s[2], sim))))
 	return false
 
 
@@ -101,18 +103,18 @@ static func _is_news(kind: String, v: Variant, sim: MillSim) -> bool:
 ## How somebody stands and what they are at, as it is sent twenty times a second.
 static func pose_of(at: Vector3, yaw: float, pitch: float, frame: Basis, lamp: bool) -> Dictionary: return {"k": "pose", "at": at, "yaw": yaw, "pitch": pitch, "up": frame.get_rotation_quaternion(), "lamp": lamp}
 ## What the torch is on: steel, a loose thing, a piece of a sled, or only the ship.
-const CUTS: Array[String] = ["steel", "thing", "piece", "ship"]
+const CUTS: Array[String] = ["steel", "thing", "piece", "ship", "jaw", "bent"]
 
 
 static func is_pose(m: Dictionary, sim: MillSim) -> bool:
-	if not place(m.get("at"), 400.0) or not num(m.get("yaw")) or not num(m.get("pitch")) or not turned(m.get("up")) or not m.get("lamp") is bool: return false
+	if not small(m.get("at"), 400.0) or not num(m.get("yaw")) or not num(m.get("pitch")) or not turned(m.get("up")) or not m.get("lamp") is bool: return false
 	if m.has("hold") and not (m.hold is Array and m.hold.size() == 2 and m.hold[0] is int and stands(m.hold[1])): return false
-	if m.has("tow") and not (m.tow is Array and m.tow.size() == 2 and place(m.tow[0], 20.0) and place(m.tow[1])): return false
+	if m.has("tow") and not (m.tow is Array and m.tow.size() == 2 and small(m.tow[0], 20.0) and place(m.tow[1])): return false
 	if m.has("end") and not (m.end is Array and m.end.size() == 3 and m.end[0] is int and sim.cables.has(m.end[0]) and whole(m.end[1], 0, 1) and stands(m.end[2])): return false
 	if m.has("cut") and not (m.cut is Array and m.cut.size() == 4 and m.cut[0] is String and m.cut[0] in CUTS and m.cut[1] is int and place(m.cut[2]) and whole(m.cut[3], 0, 63)): return false
 	if m.has("grip") and not (m.grip is Array and m.grip.size() == 2 and whole(m.grip[0], 0, 2) and num(m.grip[1])): return false
 	if m.has("wheel") and not whole(m.wheel, 0, MillLock.WHEELS.size() - 1): return false
-	if m.has("push") and not (m.push is Array and m.push.size() == 3 and m.push[0] is int and place(m.push[1], 1.1) and num(m.push[2])): return false
+	if m.has("push") and not (m.push is Array and m.push.size() == 3 and m.push[0] is int and small(m.push[1], 1.1) and num(m.push[2])): return false
 	if m.has("lay") and not (m.lay is Vector2 and (m.lay as Vector2).is_finite()): return false
 	return not m.has("sled") or (m.sled is Array and m.sled.size() == 2 and m.sled[0] is bool and num(m.sled[1]))
 
@@ -132,7 +134,7 @@ static func changes(now: Dictionary, known: Dictionary) -> Dictionary:
 
 
 ## These run on by themselves, and it is enough to hear of them now and then.
-const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels", "fire"]
+const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels", "fire", "turn", "pot"]
 static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 	for part: String in d:
 		if part == "items":
