@@ -207,7 +207,10 @@ func _hull() -> void:
 		_set_out(what, Vector3(OUT_X, 0, z), 90, k >= 0 and k < NEAR); hall.group = ""
 	# The rest of her is only looked at: every plate of a kind at once.
 	var runs: Array = [[], [], []]
-	for row in range(-2, 3): for k in range(-52, 62): if row != 0 or k < -1 or k > NEAR: (runs[posmod(k * 2 + k / 3 + row, 3)] as Array).append(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(OUT_X, row * 26.0, (k + 0.5) * SPAN)))
+	for row in range(-2, 3): for k in range(-52, 62): if row != 0 or k < -1 or k > NEAR:
+		# Some lengths of her were hung the other way up. A plate runs from 6 m below its own foot to 20 m above it, so it turns about 7.
+		var turned := row != 0 and hash([floori(k / 5.0), row]) % 2 == 0
+		(runs[posmod(k * 2 + k / 3 + row, 3)] as Array).append(Transform3D(Basis(Vector3.UP, PI / 2) * Basis(Vector3.BACK, PI if turned else 0.0), Vector3(OUT_X, row * 26.0 + (14.0 if turned else 0.0), (k + 0.5) * SPAN)))
 	for j in 3: _plates("HullOut%d" % j, runs[j])
 	# Solid behind the plates, but for the three ways through.
 	var way := MillPorch.AT.z; var half := MillPorch.WIDE * 0.5

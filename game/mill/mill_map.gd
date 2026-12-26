@@ -30,7 +30,7 @@ const MACHINES := {
 	"post4": {"name": "Bus post 4", "piece": "Post", "at": Vector3(4.2, 0, 105.6), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"commons": {"name": "Commons lights", "piece": "Panel", "stand": true, "at": Vector3(4.4, 0, 112.4), "yaw": 180.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Lights the crew's garden."},
 	"dray": {"name": "Tender's plant", "piece": "PlantSeat", "at": Vector3(100, 138, 156.9), "yaw": 0.0, "ports": [], "about": "Lights the tender, and makes her floor pull."},
-	"cradle": {"name": "Plant cradle", "piece": "PlantSeat", "at": Vector3(12.2, 0, 112.6), "yaw": -90.0, "ports": [[Vector3(0.62, 0.66, 0.155), 0.0], [Vector3(0.82, 0.66, 0.155), 0.0]], "about": "Where the tender's plant was stood to be serviced. Whatever it gives, it gives here."},
+	"cradle": {"name": "Plant cradle", "piece": "PlantSeat", "at": Vector3(12.2, 0, 112.6), "yaw": -90.0, "ports": [[Vector3(0.945, 0.46, 0.02), 90.0], [Vector3(0.945, 0.46, -0.18), 90.0]], "about": "Where the tender's plant was stood to be serviced. Whatever it gives, it gives here."},
 }
 ## The mouths. What they take goes into the hull and is seen again in the four slots beside the printer.
 const BAYS: Array[String] = ["grinder", "grinder2"]

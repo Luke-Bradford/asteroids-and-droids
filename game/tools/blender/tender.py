@@ -23,7 +23,7 @@ X, LOW, TOP, AFT, FORE = 3.07, -0.57, 3.67, -9.7, 8.4  # the box she is built ro
 HATCH = (1.30, 1.70, 2.30, 0.36)  # where along her, how wide, how high, its corners
 PANE = (6.2, 1.62, 1.50, 0.74, 0.26)  # the cabin's window: along, up, wide, high, corners
 DOOR = (1.24, 1.98, 0.22)
-KEEP |= {"DrayHull": 0.75, "DrayInside": 0.85, "RoofFar": 0.7, "BowFar": 0.8, "HouseFar": 0.8, "Pallet": 0.6, "Ticker": 0.75}
+KEEP |= {"DrayHull": 0.75, "DrayInside": 0.85, "RoofFar0": 0.7, "RoofFar1": 0.7, "RoofFar2": 0.7, "RoofTrunk": 0.8, "RoofTanks": 0.8, "RoofWell": 0.8, "BowFar": 0.8, "HouseFar": 0.8, "Pallet": 0.6, "Ticker": 0.75}
 
 
 def hatch_hole(grow=0.0):
@@ -54,29 +54,29 @@ def hull():
     p.box("iron", at(X - 0.06, (LOW + TOP) / 2, (AFT + FORE) / 2), (0.12, TOP - LOW, FORE - AFT), 0.02)
     for y in (LOW + 0.06, TOP - 0.06):
         p.box("iron", at(0, y, (AFT + FORE) / 2), (X * 2, 0.12, FORE - AFT), 0.02)
-    # Plate over it, in lengths between the ribs. Pale once, where she was kept white to be seen.
+    # Plate over it, in lengths between the ribs: dark, but for the few that were changed late and never painted to match.
     say = lambda where, *a, **k: set_down(p, where, lambda: scale(p, r, *a, **k))
     spans = [(a + 0.20, b - 0.20) for a, b in zip(RIBS, RIBS[1:])]
     for n, (a, b) in enumerate(spans):
         if n == 2:  # the hatch
-            say(left(), a, 0.12, -0.42, 1.55, "bone", 0.18, "plain")
-            say(left(), a, 0.12, 1.55, 3.55, "hull", 0.18, "ribs")
+            say(left(), a, 0.12, -0.42, 1.55, "hull", 0.18, "plain")
+            say(left(), a, 0.12, 1.55, 3.55, "iron", 0.18, "ribs")
             say(left(), 0.16, 2.46, 2.62, 3.55, "bone", 0.18, "plain")
-            say(left(), 2.42, b, 1.75, 3.55, "bone", 0.16, "plain")
+            say(left(), 2.42, b, 1.75, 3.55, "hull", 0.16, "plain")
             say(left(), 2.42, b, -0.42, 0.55, "oxide", 0.16, "plain")
         elif n == 3:  # the cabin
-            say(left(), a, 5.22, -0.42, 1.45, "bone", 0.18, "plain")
-            say(left(), a, 5.22, 1.45, 3.55, "bone", 0.18, "step")
-            say(left(), 5.22, b, -0.42, 1.02, "bone", 0.18, "plain")
+            say(left(), a, 5.22, -0.42, 1.45, "hull", 0.18, "plain")
+            say(left(), a, 5.22, 1.45, 3.55, "frame", 0.18, "step")
+            say(left(), 5.22, b, -0.42, 1.02, "iron", 0.18, "plain")
             say(left(), 5.22, b, 2.22, 3.55, "hull", 0.18, "plain")
-            say(left(), 7.20, b, 1.02, 2.22, "bone", 0.16, "plain")
+            say(left(), 7.20, b, 1.02, 2.22, "hull", 0.16, "plain")
         else:
-            say(left(), a, b, -0.42, 1.62, r.choice(("bone", "hull")), 0.20, ("ribs", "plain")[n % 2])
-            say(left(), a, b, 1.62, 3.55, "bone", 0.20, ("patch", "step")[n % 2])
-        say(right(), -b, -a, -0.42, 1.60, ("bone", "hull", "bone", "bone")[n], 0.20, ("plain", "ribs", "step", "plain")[n])
-        say(right(), -b, -a, 1.60, 3.55, ("bone", "bone", "hull", "bone")[n], 0.20, ("ribs", "plain", "plain", "patch")[n])
+            say(left(), a, b, -0.42, 1.62, ("iron", "hull")[n % 2], 0.20, ("ribs", "plain")[n % 2])
+            say(left(), a, b, 1.62, 3.55, ("frame", "hull")[n % 2], 0.20, ("patch", "step")[n % 2])
+        say(right(), -b, -a, -0.42, 1.60, ("hull", "iron", "bone", "hull")[n], 0.20, ("plain", "ribs", "step", "plain")[n])
+        say(right(), -b, -a, 1.60, 3.55, ("frame", "hull", "hull", "iron")[n], 0.20, ("ribs", "plain", "plain", "patch")[n])
         for x0, x1 in ((-2.85, 0.0), (0.0, 2.85)):
-            say(at(0, TOP, 0, 0, UP), x0, x1, -b, -a, r.choice(("bone", "bone", "hull")), 0.18, r.choice(("plain", "step", "ribs")))
+            say(at(0, TOP, 0, 0, UP), x0, x1, -b, -a, r.choice(("hull", "frame", "hull", "iron")), 0.18, r.choice(("plain", "step", "ribs")))
             say(at(0, LOW, 0, 0, -UP), x0, x1, a, b, r.choice(("hull", "oxide", "hull")), 0.18, "plain")
     # Ribs all the way round, and a beam down each corner.
     for z in RIBS:
@@ -90,7 +90,14 @@ def hull():
         for y in (LOW, TOP):
             p.lathe("frame", at(sx * X, y, (AFT + FORE) / 2, 0, FACE), [(0, -9.0), (0.25, -9.0), (0.27, -8.96), (0.27, 8.96), (0.25, 9.0), (0, 9.0)], 18)
     # Her nose: the ring she came alongside by, and the round door in it.
-    loft(p, "bone", at(), [(6.0, 4.1, 0.55, 8.3, 0, 1.55), (6.2, 4.3, 0.6, 8.5, 0, 1.55), (6.0, 4.1, 0.7, 9.6, 0, 1.55), (5.0, 3.4, 0.9, 10.9, 0, 1.45), (3.7, 2.9, 1.1, 11.7, 0, 1.35), (3.5, 2.7, 1.1, 11.8, 0, 1.35)], n=6)
+    nose = []
+    for k in range(17):
+        e = 1 - (1 - (k / 16) ** 1.9) ** 0.62 if k < 16 else 0.62
+        e = min(e, 0.62) / 0.62
+        nose.append((6.1 - 2.5 * e, 4.2 - 1.45 * e, 0.62 + 0.72 * e, 8.35 + 3.4 * k / 16, 0, 1.55 - 0.20 * e))
+    loft(p, "hull", at(), nose, n=16)
+    for z0, big in ((8.75, 1.0), (9.75, 0.985)):  # two bands round it, let in where its plates meet
+        loft(p, "frame", at(), [(6.02 * big, 4.13 * big, 0.66, z0 - 0.09, 0, 1.55), (6.16 * big, 4.27 * big, 0.70, z0 - 0.06, 0, 1.55), (6.16 * big, 4.27 * big, 0.70, z0 + 0.06, 0, 1.55), (6.02 * big, 4.13 * big, 0.66, z0 + 0.09, 0, 1.55)], n=14)
     p.lathe("frame", at(0, 1.35, 11.7, 0, FACE), [(0.95, 0), (1.42, 0), (1.42, 0.50), (1.32, 0.62), (1.08, 0.62), (0.95, 0.48)], 40)
     p.lathe("liner_dark", at(0, 1.35, 11.7, 0, FACE), [(0, 0.05), (0.96, 0.05), (0.96, 0.22), (0.80, 0.30), (0, 0.32)], 36)
     for k in range(10):
@@ -112,7 +119,7 @@ def hull():
     # Two long tanks under her, strapped up.
     for sx in (-1, 1):
         dome = [(math.sin(t * math.pi / 12) * 0.72, -6.3 - math.cos(t * math.pi / 12) * 0.5) for t in range(7)]
-        p.lathe("bone", at(sx * 1.45, LOW - 0.98, -0.6, 0, FACE), dome + [(0.72, 6.3)] + [(math.cos(t * math.pi / 12) * 0.72, 6.3 + math.sin(t * math.pi / 12) * 0.5) for t in range(1, 7)], 40)
+        p.lathe("hull", at(sx * 1.45, LOW - 0.98, -0.6, 0, FACE), dome + [(0.72, 6.3)] + [(math.cos(t * math.pi / 12) * 0.72, 6.3 + math.sin(t * math.pi / 12) * 0.5) for t in range(1, 7)], 40)
         for z in (-5.6, -2.0, 2.0, 4.9):
             p.lathe("frame", at(sx * 1.45, LOW - 0.98, z, 0, FACE), [(0.72, -0.10), (0.78, -0.10), (0.78, 0.10), (0.72, 0.10)], 40)
             p.box("frame", at(sx * 1.45, LOW - 0.22, z), (0.72, 0.44, 0.26), 0.05)
@@ -139,22 +146,20 @@ def hull():
     z, w, h, c = HATCH
     moulded(p, "frame", left(0, 0, 0.12), moved(rounded(w + 0.62, h + 0.50, c + 0.26, 7), z, h / 2), 0.30, [hatch_hole(0.02)], 0.05)
     moulded(p, "line", left(0, 0, 0.285), moved(rounded(w + 0.40, h + 0.30, c + 0.15, 7), z, h / 2), 0.05, [hatch_hole(0.05)], 0.016)
-    for s in (-1, 1):
-        grab(p, left(z + s * 1.42, 1.12, 0.30) @ at(0, 0, 0, 0, 0, 90), 1.5, 0.13, 0.028, "line")
+    grab(p, left(z - 1.42, 1.12, 0.30) @ at(0, 0, 0, 0, 0, 90), 1.5, 0.13, 0.028, "line")
+    grab(p, left(z + 1.62, 2.20, 0.30) @ at(0, 0, 0, 0, 0, 90), 0.8, 0.13, 0.028, "line")
     p.pipe("line", [(-X - 0.10, 0.72, 3.6), (-X - 0.46, 0.72, 3.6), (-X - 0.46, 0.72, 7.9), (-X - 0.10, 0.72, 7.9)], 0.028, 0.10, 12)
     for q in (4.7, 5.8, 6.9):
         girder(p, "iron", (-X - 0.20, 0.72, q), (-X - 0.46, 0.72, q), 0.06, 0.08, 0.015, 0.006)
-    # Boots, coming in. None goes the other way.
-    for k in range(9):
-        a, b = z + r.uniform(-0.62, 0.62), -0.15 - 0.10 * r.random()
-        q = left(a, b - 0.28 * (k % 3), 0.315 if b > -0.2 else 0.30) @ at(0, 0, 0, 0, 0, r.uniform(-14, 14))
-        shell(p, "shell_dark", q @ at(0, 0.09, 0), (0.095, 0.15, 0.004), 0.045, 0)
-        shell(p, "shell_dark", q @ at(0, -0.06, 0), (0.075, 0.08, 0.004), 0.03, 0)
+    # A plate over the foot of it, for boots: bare steel, and bolted on because the paint never lasted.
+    shell(p, "steel", left(z, -0.1025, 0.332), (0.92, 0.085, 0.014), 0.03, 0.004)
+    for x in (-0.40, 0.0, 0.40):
+        bolt_head(p, left(z + x, -0.1025, 0.339) @ at(0, 0, 0, 0, FACE), 0.014, "iron", 8)
     # The window, deep in its frame.
     pz, py, pw, ph, pc = PANE
     moulded(p, "frame", left(0, 0, 0.10), moved(rounded(pw + 0.44, ph + 0.44, pc + 0.18, 7), pz, py), 0.26, [pane_hole(0.02)], 0.05)
     # What the line is fast to, and the two like it that hold nothing.
-    tie(p, left(z, -0.08, 0.10), 0.34)
+    tie(p, left(z, -0.36, 0.22), 0.30)
     for q in (-7.7, 5.9):
         tie(p, left(q, -0.10, 0.34), 0.26)
     marker(p, left(-4.4, 3.0, 0.32), 0.9)
@@ -196,25 +201,29 @@ def bulkhead(p, z, mat, deep=0.18):
 
 
 def stand(p, x, z):
-    """She was flown standing, in a hard suit: an open frame to back into, webbing across it, and two padded arms that came down over the
-    shoulders. One was left up."""
-    q = at(x, 0.0, z, 0, -5)
+    """She was flown standing, in a hard suit: a post out of the floor with a padded back on it to lean against, a ledge to take the weight,
+    and two bands over the shoulders."""
+    q = at(x, 0.0, z, 0, -8)
+    post = at(x, 0, z, 0, UP)
+    loft(p, "iron", post, [(0.40, 0.40, 0.16, 0.0, 0, 0.14), (0.34, 0.34, 0.14, 0.04, 0, 0.14), (0.17, 0.19, 0.07, 0.14, 0, 0.17), (0.13, 0.15, 0.06, 0.40, 0, 0.21), (0.14, 0.16, 0.06, 0.72, 0, 0.25), (0.20, 0.12, 0.05, 0.98, 0, 0.27), (0.18, 0.09, 0.04, 1.20, 0, 0.275), (0.15, 0.07, 0.03, 1.27, 0, 0.27), (0.08, 0.03, 0.012, 1.30, 0, 0.26)], n=8)
+    pod(p, "iron", q @ at(0, 1.02, -0.075, 180), (0.22, 0.52, 0.075), 0.09, 0.055, 0.006, 7, 6)  # where the post is let into it
+    # The back: a dished shell, wider at the shoulder, its rim turned forward.
+    shape = [(0.17, 0.74), (0.20, 0.80), (0.20, 0.96), (0.215, 1.12), (0.26, 1.28), (0.275, 1.40), (0.24, 1.49), (0.13, 1.53)]
+    outline = soften([(a, b) for a, b in shape] + [(-a, b) for a, b in reversed(shape)], 0.05, 4)
+    moulded(p, "frame", q @ at(0, 0, -0.03), outline, 0.055, (), 0.024)
+    for y, w, h in ((0.86, 0.32, 0.19), (1.08, 0.33, 0.20), (1.33, 0.42, 0.24)):
+        pod(p, "cloth", q @ at(0, y, -0.005), (w, h, 0.075), 0.08, 0.055, 0.010, 7, 6)
+        for s in (-1, 1):  # what holds it on, from behind
+            bolt_head(p, q @ at(s * w * 0.34, y, -0.055, 180, FACE), 0.016, "steel", 8)
+    pod(p, "cloth", q @ at(0, 0.70, 0.05, 0, UP), (0.34, 0.20, 0.07), 0.08, 0.045, 0.010, 7, 5)  # the ledge
+    # The harness: two bands made fast low on the back, up over the shoulder, and set in the curl they were dropped in.
     for s in (-1, 1):
-        p.pipe("frame", [q @ shapes.Vector(v) for v in ((s * 0.30, 0.0, 0.02), (s * 0.29, 0.40, -0.02), (s * 0.20, 0.92, -0.05), (s * 0.31, 1.36, -0.09), (s * 0.25, 1.62, -0.08), (s * 0.10, 1.70, -0.07))], 0.030, 0.14, 16)
-        pod(p, "iron", at(x + s * 0.30, 0.0, z + 0.02, 0, UP), (0.16, 0.24, 0.05), 0.04, 0.02, 0.006, 4, 3)
-        lift = 62 if s * x > 0 and x > 0 else 0
-        arm = q @ at(s * 0.235, 1.56, -0.08, 0, -lift)
-        p.pipe("steel", [arm @ shapes.Vector(v) for v in ((0, 0, 0), (0, 0.05, 0.16), (0, -0.04, 0.32), (0, -0.30, 0.37))], 0.019, 0.09, 12)
-        pod(p, "cloth", arm @ at(0, -0.02, 0.15, 0, UP), (0.10, 0.24, 0.07), 0.045, 0.03, 0.01, 4, 4)
-        p.lathe("iron", q @ at(s * 0.20, 1.56, -0.08, 0, 0, 90), [(0, -0.035), (0.045, -0.035), (0.045, 0.035), (0, 0.035)], 18)
-    for y, w in ((0.52, 0.50), (0.74, 0.42), (0.96, 0.40), (1.18, 0.50), (1.38, 0.60)):  # it gives where a back does
-        sag = 0.045
-        for a, b in (((-w / 2, 0.03), (-w / 6, -sag)), ((-w / 6, -sag), (w / 6, -sag)), ((w / 6, -sag), (w / 2, 0.03))):
-            girder(p, "line", q @ shapes.Vector((a[0], y, a[1] - 0.05)), q @ shapes.Vector((b[0], y, b[1] - 0.05)), 0.085, 0.010, 0.004, 0.002)
-    pod(p, "cloth", q @ at(0, 1.70, -0.06), (0.26, 0.17, 0.10), 0.06, 0.04, 0.012, 5, 4)
-    p.pipe("steel", [(x - 0.29, 0.12, z + 0.20), (x + 0.29, 0.12, z + 0.20)], 0.02, 0.04, 12)
-    for s in (-1, 1):
-        girder(p, "iron", (x + s * 0.27, 0.0, z + 0.20), (x + s * 0.27, 0.13, z + 0.20), 0.04, 0.06, 0.01, 0.004)
+        end = 0.34 if s * x > 0 else 0.20
+        path = ((1.20, -0.066), (1.44, -0.070), (1.515, -0.058), (1.545, -0.025), (1.545, 0.030), (1.50, 0.078), (1.36, 0.105), (1.36 - end * 0.5, 0.112), (1.36 - end, 0.10 + 0.03 * s))
+        for (y0, z0), (y1, z1) in zip(path, path[1:]):
+            p.box("line", q @ at(s * 0.115, (y0 + y1) / 2, (z0 + z1) / 2, 0, math.degrees(math.atan2(z1 - z0, y1 - y0))), (0.052, math.hypot(y1 - y0, z1 - z0) + 0.006, 0.007), 0.002)
+        bolt_head(p, q @ at(s * 0.115, 1.22, -0.070, 180, FACE), 0.013, "steel", 8)
+        pod(p, "steel", q @ at(s * 0.115, 1.36 - end, 0.11 + 0.03 * s), (0.07, 0.09, 0.02), 0.012, 0.008, 0.002, 3, 2)
 
 
 def inside():
@@ -254,8 +263,9 @@ def inside():
     for k, (x, y, z, long) in enumerate(((2.60, 1.95, -3.4, 0.9), (2.60, 0.95, -1.8, 0.55), (2.60, 1.95, -0.2, 1.3), (2.60, 0.95, 1.4, 0.6), (-2.60, 1.95, -3.5, 1.1), (-2.60, 0.95, -2.0, 0.5))):
         s = -1 if x > 0 else 1
         hoop(p, "steel", at(x, y, z, 90, FACE), 0.052, 0.009, 18, 6)
-        low = max(0.03, y - 0.06 - long)
-        strap(p, [(x + s * 0.01, y - 0.05, z), (x + s * 0.03, y - 0.05 - long * 0.5, z + 0.02), (x + s * 0.05, low, z + 0.03)] + ([(x + s * 0.5, 0.012, z + 0.10)] if low < 0.1 else []))
+        # A century has set the webbing in whatever curl it had: it stands off the wall, weight or none.
+        out = [(0.01, 0.0), (0.05, 0.16), (0.13, 0.33), (0.20, 0.52), (0.21, 0.70), (0.14, 0.86), (0.03, 0.97)]
+        strap(p, [(x + s * (0.02 + o * 1.15), max(0.04, y - 0.05 - long * d), z + 0.05 * math.sin(d * 5 + k)) for o, d in out])
         pod(p, "steel", at(x + s * 0.02, y - 0.22, z, 90 * s), (0.075, 0.11, 0.025), 0.012, 0.008, 0.002, 3, 2)
     for x, z, turn, long in ((-0.72, -0.5, 12, 1.1), (0.72, 0.9, -20, 0.8), (2.05, -2.4, 40, 0.9), (-0.72, 2.6, -8, 0.7)):  # and what lay on the floor of the same
         q = at(x, 0.008, z, turn)
@@ -271,12 +281,13 @@ def inside():
         p.box("strip", at(x, 3.325, -0.95), (0.085, 0.03, 8.2), 0.010)
     for x, q, m in ((2.35, 0.075, "pipe"), (2.16, 0.045, "copper"), (-2.35, 0.060, "pipe")):
         p.pipe(m, [(x, 3.24, -6.0), (x, 3.24, 4.2)], q, 0.1, 16)
+        for z0 in (-5.855, 4.085):  # a collar where it goes through each wall
+            p.lathe("iron", at(x, 3.24, z0, 0, FACE), [(q * 0.9, -0.03), (q * 1.9, -0.03), (q * 1.9, 0.03), (q * 0.9, 0.03)], 20)
         for z in (-4.9, -2.65, -0.4, 1.85, 3.6):
             p.box("iron", at(x, 3.32, z), (q * 2.6, 0.12, 0.07), 0.012)
     # The two walls across her.
     bulkhead(p, -6.0, "hull", 0.24)
     hazard(p, at(0, 2.36, -5.872), 1.5, 0.16, 0.20)
-    flame(p, at(1.02, 1.52, -5.875), 0.10)
     bulkhead(p, 4.20, "liner_dark")
     # The plant's own room: thick pale blocks to stop what comes off it, and pipes that carried its heat up to the fins.
     for s in (-1, 1):
@@ -290,7 +301,9 @@ def inside():
     p.box("liner_dark", at(0, 2.58, -7.7), (3.9, 0.12, 3.4), 0.02)
     p.box("strip", at(0, 2.50, -6.55), (1.1, 0.03, 0.07), 0.01)
     for s in (-1, 1):
-        p.pipe("copper", [(s * 0.62, 0.40, -8.95), (s * 0.62, 1.70, -8.95), (s * 1.30, 1.95, -8.95), (s * 1.30, 2.55, -8.95)], 0.055, 0.16, 16)
+        # Each ends in a cup that the drum is pushed back into, and drawn out of.
+        p.lathe("bronze", at(s * 0.17, 0.42, -8.63, 0, FACE), [(0.0, 0.0), (0.075, 0.0), (0.085, 0.02), (0.085, 0.13), (0.110, 0.16), (0.110, 0.19), (0.060, 0.19), (0.055, 0.10), (0.0, 0.10)], 24)
+        p.pipe("copper", [(s * 0.17, 0.42, -8.58), (s * 0.17, 0.42, -8.86), (s * 0.62, 0.42, -8.95), (s * 0.62, 1.70, -8.95), (s * 1.30, 1.95, -8.95), (s * 1.30, 2.55, -8.95)], 0.055, 0.16, 16)
         for y in (0.75, 1.40):
             p.lathe("bronze", at(s * 0.62, y, -8.95), [(0.055, -0.05), (0.085, -0.05), (0.085, 0.05), (0.055, 0.05)], 18)
     # Where the crew sat. Clean, or it was.
@@ -310,15 +323,27 @@ def inside():
             shell(p, "liner", at(x, 2.58, z, 0, 90), (2.76, 1.86, 0.10), 0.14, 0.03)
     p.box("window", at(-0.02, 2.545, 6.2), (0.10, 0.03, 2.4), 0.010)
     p.box("liner_dark", at(0, 1.32, 8.36), (5.8, 2.7, 0.10), 0.01)
-    # What she was flown by: one band of glass bent round whoever stood there, dead now, on a sill that grows out of her nose.
-    for k in range(-3, 4):
-        x, z = 2.55 * math.sin(k * 0.29) * 0.98, 8.28 - 0.98 * (1 - math.cos(k * 0.29)) * 1.1
-        q = at(x, 1.40, z, 180 + k * 16.6, -10)
-        pod(p, "liner_dark", q @ at(0, 0, -0.04), (0.80, 0.86, 0.10), 0.05, 0.03, 0.008, 4, 3)
-        p.box("wet", q @ at(0, 0.02, 0.064), (0.745, 0.66, 0.008), 0.003)
-        loft(p, "liner", at(x, 0.0, z - 0.02, 180 + k * 16.6) @ at(0, 0, 0, 0, UP), [(0.86, 0.20, 0.03, 0), (0.80, 0.20, 0.03, 0.55), (0.80, 0.44, 0.05, 0.84), (0.80, 0.44, 0.05, 0.92), (0.80, 0.24, 0.04, 0.98)], n=3)
-    for x in (-0.98, -0.46, 0.46, 0.98):  # a grip for each hand
-        p.lathe("rubber", at(x, 0.92, 7.80 - abs(x) * 0.10), [(0, 0), (0.055, 0), (0.045, 0.025), (0.014, 0.05), (0.013, 0.11), (0.026, 0.13), (0.030, 0.17), (0.022, 0.21), (0, 0.22)], 16)
+    # What she was flown by: one band of glass bent round whoever stood there, dead now, in one long casting that grows out of her nose.
+    def along(rows, mat, turns=26, reach=2.66):
+        """The same section carried round the bend from wall to wall. Each of rows: (deep, high, corner, in, up)."""
+        deep, high, corner, into, y = rows
+        cuts = []
+        for k in range(turns + 1):
+            x = -reach + 2 * reach * k / turns
+            back = 8.28 - 0.34 * (x / reach) ** 2 - 0.10 * (x / reach) ** 6
+            cuts.append((deep, high, corner, x, -(back - into), y))
+        loft(p, mat, at(0, 0, 0, 90), cuts, n=5)
+    along((0.34, 0.80, 0.10, 0.20, 0.42), "liner_dark")  # its foot, set back
+    along((0.78, 0.17, 0.08, 0.40, 0.90), "liner")       # the sill, as deep as a forearm
+    along((0.16, 0.62, 0.06, 0.16, 1.32), "shell_dark")  # what the glass is let into
+    along((0.05, 0.46, 0.02, 0.25, 1.34), "shadow")      # the glass
+    along((0.42, 0.13, 0.06, 0.24, 1.70), "liner")       # and a brow over it, to keep the lamp off
+    along((0.05, 0.05, 0.02, 0.80, 0.93), "rubber")      # the lip hands lay on
+    for s in (-1, 1):  # a cheek at each end of it, that takes it into the wall
+        loft(p, "liner", at(s * 2.70, 0, 0, 90 * s), [(1.10, 1.92, 0.16, 0.0, -s * 7.92, 0.93), (1.10, 1.92, 0.16, 0.10, -s * 7.92, 0.93), (1.06, 1.88, 0.14, 0.13, -s * 7.92, 0.93)], n=8)
+    for x in (-0.98, -0.46, 0.46, 0.98):  # a hollow for each hand, pressed into the sill
+        pod(p, "rubber", at(x, 0.975, 7.78, 0, UP), (0.20, 0.27, 0.030), 0.09, 0.024, 0.004, 6, 5)
+        pod(p, "liner_dark", at(x, 1.000, 7.79, 0, UP), (0.11, 0.17, 0.022), 0.05, 0.018, 0.003, 5, 4)
     stand(p, -0.72, 6.95)
     stand(p, 0.72, 6.95)
     # A bench, the locker under it, and by the window a hook. It is the size of the ring on a cup.
@@ -375,10 +400,14 @@ def plant_seat():
         bolt_head(p, at(c * 0.55, 0.092, s * 0.55), 0.026, "steel", 8)
     # The post, and the thick lead that joins the two under a plate.
     p.box("iron", at(0.68, 0.035, 0), (0.42, 0.07, 0.30), 0.02)
-    loft(p, "hull", at(0.72, 0.0, 0.0, 0, UP), [(0.46, 0.34, 0.08, 0.0), (0.44, 0.32, 0.08, 0.06), (0.40, 0.24, 0.06, 0.12), (0.40, 0.24, 0.06, 1.14), (0.36, 0.20, 0.05, 1.18)], n=4)
-    pod(p, "liner_dark", at(0.72, 0.66, 0.115), (0.35, 0.20, 0.035), 0.04, 0.014, 0.003, 4, 3)
+    # It is the end of a rib of the ship herself: deep at its foot, running back along the floor to the wall.
+    loft(p, "hull", at(0.72, 0.0, 0.0, 0, UP), [(0.47, 1.16, 0.10, 0.0, 0, 0.460), (0.46, 1.14, 0.10, 0.06, 0, 0.455), (0.45, 0.98, 0.10, 0.20, 0, 0.375), (0.44, 0.70, 0.10, 0.38, 0, 0.235), (0.43, 0.46, 0.10, 0.56, 0, 0.115),
+                                               (0.42, 0.32, 0.09, 0.74, 0, 0.045), (0.41, 0.26, 0.09, 0.92, 0, 0.015), (0.40, 0.24, 0.09, 1.08, 0, 0.010), (0.37, 0.19, 0.08, 1.16, 0, 0.025), (0.28, 0.10, 0.04, 1.19, 0, 0.04)], n=9)
+    for y, back in ((0.30, 0.80), (0.16, 0.98)):
+        pod(p, "iron", at(0.72, y, -0.10 - back * 0.5, 90), (0.10, 0.05, 0.236), 0.02, 0.01, 0.004, 3, 3)
+    pod(p, "liner_dark", at(0.72, 0.66, 0.108), (0.26, 0.40, 0.040), 0.05, 0.014, 0.003, 4, 3)
     pod(p, "shell_dark", at(0.72, 0.99, 0.115), (0.30, 0.26, 0.05), 0.04, 0.018, 0.004, 4, 3)
-    louvres(p, at(0.72, 0.36, 0.118), 0.26, 0.22, 5, "liner_dark")
+    p.pipe("rubber", [(0.72, 0.10, -0.90), (0.72, 0.10, -1.45)], 0.055, 0.12, 16)
     wear_rims(p, 0.007, 0.006)
     return lean(p)
 
@@ -397,13 +426,14 @@ def ticker():
     touch nothing, and three hoops to take hold of."""
     p = Piece("Ticker")
     p.lathe("bronze", at(), [(0, 0), (0.33, 0), (0.35, 0.02), (0.35, 0.10), (0.27, 0.13), (0.27, 0.62), (0.34, 0.65), (0.34, 0.71), (0.24, 0.76), (0, 0.76)], 44)
-    for k in range(30):
-        if k % 10 in (0,):
-            continue
-        q = at(0, 0, 0, k * 12)
-        p.slab("shell_dark", q @ at(0, 0.375, 0.298), soften([(-0.004, -0.235), (0.004, -0.235), (0.004, 0.235), (-0.004, 0.235)], 0.001, 1), 0.075, 0.002)
-    p.lathe("ceramic", at(), [(0, 0.75), (0.23, 0.75), (0.23, 0.80), (0.19, 0.86), (0.10, 0.885), (0, 0.885)], 36)
-    p.lathe("heart", at(), [(0.232, 0.757), (0.238, 0.757), (0.238, 0.772), (0.232, 0.772)], 40)
+    rib = [(0.255, 0.105), (0.318, 0.115), (0.350, 0.20), (0.366, 0.33), (0.362, 0.45), (0.338, 0.56), (0.300, 0.635), (0.255, 0.655)]
+    for k in range(40):
+        p.slab("shell_dark", at(0, 0, 0, k * 9) @ at(0.005, 0, 0, -90) @ at(0, 0, 0), soften([(a, b) for a, b in rib], 0.012, 2), 0.010, 0.002)
+    p.lathe("frame", at(), [(0, 0.74), (0.225, 0.74), (0.235, 0.755), (0.235, 0.80), (0.205, 0.83), (0.205, 0.87), (0.17, 0.89), (0, 0.89)], 40)
+    for k in range(9):
+        a = k * math.tau / 9
+        bolt_head(p, at(0.219 * math.cos(a), 0.812, 0.219 * math.sin(a)), 0.012, "steel", 8)
+    p.lathe("heart", at(), [(0.236, 0.762), (0.241, 0.762), (0.241, 0.774), (0.236, 0.774)], 40)
     flame(p, at(0, 0.67, 0.335), 0.05)
     for s in (-1, 1):  # the pistons, in their bottles
         q = at(s * 0.12, 0.88, 0)
@@ -415,7 +445,7 @@ def ticker():
     for k in range(3):
         q = at(0, 0, 0, k * 120)
         p.pipe("red", [q @ shapes.Vector(v) for v in ((-0.17, 0.68, 0.30), (-0.17, 0.72, 0.42), (0.17, 0.72, 0.42), (0.17, 0.68, 0.30))], 0.017, 0.05, 12)
-        girder(p, "frame", q @ shapes.Vector((0, 0.06, 0.325)), q @ shapes.Vector((0, 0.68, 0.325)), 0.07, 0.05, 0.012, 0.005)
+        girder(p, "frame", q @ shapes.Vector((0, 0.06, 0.345)), q @ shapes.Vector((0, 0.68, 0.345)), 0.06, 0.05, 0.012, 0.005)
     wear_rims(p, 0.005, 0.004)
     return lean(p)
 
@@ -430,14 +460,21 @@ def pallet():
     for j in range(3):  # each layer across the one below
         turn, n = (0, 90)[j % 2], 6
         for k in range(n):
-            q = at(0, 0.225 + j * 0.172, 0, turn) @ at(-0.46 + k * 0.184 + r.uniform(-0.006, 0.006), 0, r.uniform(-0.018, 0.018), r.uniform(-1.2, 1.2), 0, 180 * (k % 2))
+            if j == 2 and k == 1:  # gone from the top, and its neighbour slewed into the room
+                continue
+            loose = j == 2 and k == 0
+            q = at(0, 0.225 + j * 0.172, 0, turn) @ at(-0.46 + k * 0.184 + r.uniform(-0.006, 0.006) + (0.07 if loose else 0), 0, r.uniform(-0.05, 0.05) - (0.16 if loose else 0), 9 if loose else r.uniform(-1.6, 1.6), 0, 180 * (k % 2))
             p.slab("steel" if r.random() < 0.8 else "iron", q, soften([(-0.106, -0.080), (0.106, -0.080), (0.068, 0.080), (-0.068, 0.080)], 0.022, 3), 1.05, 0.024)
             for z in (-0.36, 0.36):  # the notch it was lifted by
                 p.box("shadow", q @ at(0, 0.079, z), (0.07, 0.006, 0.05), 0.002)
-    for z in (-0.30, 0.30):
-        for a, b in (((-0.575, 0.06, z), (-0.575, 0.668, z)), ((0.575, 0.06, z), (0.575, 0.668, z)), ((-0.575, 0.668, z), (0.575, 0.668, z))):
-            girder(p, "rubber", a, b, 0.012 if a[0] == b[0] else 0.055, 0.055 if a[0] == b[0] else 0.012, 0.003, 0.002)
-        pod(p, "steel", at(0.30, 0.674, z, 0, UP), (0.12, 0.09, 0.03), 0.015, 0.01, 0.002, 3, 2)
+    for a, b in (((-0.575, 0.06, 0.30), (-0.575, 0.668, 0.30)), ((0.575, 0.06, 0.30), (0.575, 0.668, 0.30)), ((-0.575, 0.668, 0.30), (0.575, 0.668, 0.30))):
+        girder(p, "rubber", a, b, 0.012 if a[0] == b[0] else 0.055, 0.055 if a[0] == b[0] else 0.012, 0.003, 0.002)
+    pod(p, "steel", at(0.30, 0.674, 0.30, 0, UP), (0.12, 0.09, 0.03), 0.015, 0.01, 0.002, 3, 2)
+    # The other band was cut, and sprang.
+    for s, path in ((-1, ((0.575, 0.06), (0.60, 0.26), (0.66, 0.44), (0.76, 0.56), (0.86, 0.58))), (1, ((0.575, 0.06), (0.59, 0.34), (0.60, 0.56), (0.53, 0.72), (0.40, 0.80), (0.27, 0.79)))):
+        for a, b in zip(path, path[1:]):  # flat to the way it bends, all along
+            run, rise = b[0] - a[0], b[1] - a[1]
+            p.box("rubber", at(s * (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -0.30 + 0.01 * s, 0, 0, s * math.degrees(math.atan2(rise, run))), (math.hypot(run, rise) + 0.012, 0.012, 0.075), 0.003)
     wear_rims(p, 0.006, 0.004)
     return lean(p)
 
@@ -450,72 +487,142 @@ def bollard():
         p.lathe("frame", at(0, 0, s * 0.27), [(0, 0.05), (0.19, 0.05), (0.155, 0.12), (0.145, 0.95), (0.20, 1.02), (0.20, 1.10), (0.14, 1.15), (0, 1.15)], 30)
         for x in (-1, 1):
             bolt_head(p, at(x * 0.22, 0.086, s * 0.44), 0.032, "steel", 8)
-    for k in range(4):  # figure of eight, laid one on another
-        y, d = 0.36 + k * 0.165, 1 if k % 2 else -1
-        pts = []
-        for t in range(29):
-            a = t / 28 * math.tau
-            pts.append((d * 0.245 * math.sin(a * 2) * 0.98, y + 0.02 * math.sin(a), 0.50 * math.cos(a)))
-        p.pipe("bone" if k == 2 else "rubber", pts, 0.078, 0.05, 14)
+    pts, turns = [], 4.5  # one line, laid in a figure of eight from the foot up, each turn on the last
+    for t in range(int(turns * 30) + 1):
+        a = t / 30 * math.tau
+        pts.append((0.252 * math.sin(a * 2), 0.27 + 0.158 * t / 30 + 0.012 * math.sin(a * 3), 0.505 * math.cos(a)))
+    p.pipe("rope", pts, 0.074, 0.05, 16)
     wear_rims(p, 0.008, 0.006)
     return lean(p)
 
 
 def roof():
-    """A broad piece of the ship as it is seen from a long way off: 32 by 26."""
-    p, r = Piece("RoofFar"), random.Random(77)
-    p.box("iron", at(0, 0, 0), (32, 26, 0.5), 0)
-    xs, ys = (-16, -7.5, 1.2, 9.0, 16), (-13, -4.6, 3.6, 13)
-    for i, (a, b) in enumerate(zip(xs, xs[1:])):
-        for j, (c, d) in enumerate(zip(ys, ys[1:])):
-            q, w, h = at((a + b) / 2, (c + d) / 2, 0.5), b - a - 0.35, d - c - 0.35
-            p.slab(r.choice(("hull", "hull", "frame", "oxide", "bone")), q, octagon(w, h, r.uniform(0.6, 1.6), 0.2), 0.6, 0.14)
+    """Broad pieces of the ship as she is seen from a long way off, 32 by 26: three of them, no two plates of a size."""
+    for n in range(3):
+        p, r = Piece("RoofFar%d" % n), random.Random(77 + n * 13)
+        p.box("iron", at(0, 0, 0), (32, 26, 0.5), 0)
+
+        def split(a, b, c, d, deep=0):
+            """Cut a field in two again and again, never in the middle, till what is left is a plate."""
+            w, h = b - a, d - c
+            if deep > 1 and w * h < 150 and (max(w, h) < 9 or r.random() < 0.38) or max(w, h) < 5.5:
+                return [(a, b, c, d)]
+            f = r.uniform(0.24, 0.44) if r.random() < 0.5 else r.uniform(0.56, 0.76)
+            if w > h * r.uniform(0.7, 1.5):
+                return split(a, a + w * f, c, d, deep + 1) + split(a + w * f, b, c, d, deep + 1)
+            return split(a, b, c, c + h * f, deep + 1) + split(a, b, c + h * f, d, deep + 1)
+
+        for a, b, c, d in split(-16, 16, -13, 13):
+            q, w, h = at((a + b) / 2, (c + d) / 2, 0.5), b - a - 0.22, d - c - 0.22
+            p.slab(r.choice(("hull", "hull", "hull", "iron", "hull", "frame")), q, octagon(w, h, r.uniform(0.3, 0.9), 0.15), r.uniform(0.35, 0.7), 0.10)
             kind = r.random()
-            if kind < 0.35:
-                for k in range(5):
-                    p.box("iron", q @ at(0, (k - 2) * h / 6.5, 0.4), (w * 0.7, h / 14, 0.5), 0.08)
-            elif kind < 0.6:
-                p.slab("frame", q @ at(w * 0.1, -h * 0.08, 0.5), octagon(w * 0.55, h * 0.55, 0.6, 0.2), 0.7, 0.14)
-            elif kind < 0.75:
-                p.lathe("iron", q @ at(0, 0, 0.2, 0, FACE), [(0, 0), (w * 0.28, 0), (w * 0.28, 0.9), (w * 0.22, 1.2), (w * 0.20, 0.7), (0, 0.7)], 28)
-    p.box("frame", at(0, -12.6, 0.9), (32, 0.8, 1.6), 0.15)
-    p.pipe("pipe", [(-16, 11.6, 1.3), (16, 11.6, 1.3)], 0.45, 0.2, 14)
-    return lean(p)
+            if kind < 0.16 and min(w, h) > 3.5:
+                many = int(h / 1.3)
+                for k in range(many):
+                    p.box("iron", q @ at(0, (k - (many - 1) / 2) * h * 0.8 / many, 0.35), (w * 0.78, h * 0.34 / many, 0.4), 0.06)
+            elif kind < 0.26 and min(w, h) > 4:
+                sx, sy = r.choice((-1, 1)), r.choice((-1, 1))
+                p.slab("oxide" if r.random() < 0.3 else "hull", q @ at(sx * w * 0.16, sy * h * 0.14, 0.45), octagon(w * 0.58, h * 0.6, 0.5, 0.15), 0.4, 0.10)
+            elif kind < 0.34:
+                for k in range(r.randint(2, 6)):
+                    p.box(r.choice(("frame", "iron")), q @ at(r.uniform(-0.36, 0.36) * w, r.uniform(-0.36, 0.36) * h, 0.5), (r.uniform(0.5, 2.2), r.uniform(0.5, 1.6), r.uniform(0.5, 1.5)), 0.12)
+        lean(p)
+
+
+def roof_gear():
+    """What stands on her back and breaks it up, each put down where it is and nowhere else. They lie along z, their foot at 0."""
+    # A trunk that carried heat from one end of her to the other, on trestles, with a stretch of its lagging gone.
+    p, r = Piece("RoofTrunk"), random.Random(21)
+    p.pipe("frame", [(0, 5, -60), (0, 5, 60)], 3.2, 1, 28)
+    p.pipe("pipe", [(5.2, 2.6, -60), (5.2, 2.6, 34), (8.5, 2.6, 40), (8.5, -1, 44)], 1.0, 2.5, 16)
+    z = -57
+    while z < 58:
+        p.lathe("iron", at(0, 5, z, 0, FACE), [(3.1, -0.5), (3.65, -0.5), (3.65, 0.5), (3.1, 0.5)], 28)
+        p.box("frame", at(0, 1.2, z), (8.5, 2.6, 1.3), 0.2)
+        z += r.uniform(6, 15)
+    for k in range(13):
+        p.lathe("oxide", at(0, 5, 12 + k * 1.15, 0, FACE), [(3.0, -0.2), (3.5, -0.2), (3.5, 0.2), (3.0, 0.2)], 28)
+    lean(p)
+    # Long tanks in a cradle, one of them split.
+    p, r = Piece("RoofTanks"), random.Random(22)
+    for k, x in enumerate((-14.5, -4.8, 4.9, 14.6)):
+        long = (27, 27, 19, 27)[k]
+        dome = [(math.sin(u * math.pi / 16) * 4.3, -long - math.cos(u * math.pi / 16) * 3.0) for u in range(9)]
+        p.lathe(("frame", "iron", "oxide", "frame")[k], at(x, 4.6, (0, 0, -8, 0)[k], 0, FACE), dome + [(4.3, long)] + [(math.cos(u * math.pi / 16) * 4.3, long + math.sin(u * math.pi / 16) * 3.0) for u in range(1, 9)], 40)
+    for z in (-24, -9, 8, 23):
+        p.box("iron", at(0, 1.0, z), (40, 3.0, 1.8), 0.3)
+        p.box("frame", at(0, 4.6, z), (40.5, 0.9, 1.0), 0.15)
+    for k, x in enumerate((-14.5, -4.8, 4.9, 14.6)):
+        z = -25.0
+        while z < (26, 26, 10, 26)[k]:
+            p.lathe("iron", at(x, 4.6, z, 0, FACE), [(4.25, -0.22), (4.5, -0.22), (4.5, 0.22), (4.25, 0.22)], 40)
+            if r.random() < 0.4:
+                p.box("hull", at(x + r.uniform(-2, 2), 8.7, z + 2), (r.uniform(1, 2.4), 0.9, r.uniform(1.2, 3)), 0.15)
+            z += r.uniform(3.6, 8.0)
+    p.pipe("pipe", [(-18, 9.6, -30), (18, 9.6, -30), (21, 6, -30), (21, -1, -30)], 0.7, 1.5, 14)
+    lean(p)
+    # A well going down into her, its two leaves long since stuck half open, and the arm that reached into it.
+    p, r = Piece("RoofWell"), random.Random(23)
+    for sx in (-1, 1):
+        p.box("frame", at(sx * 17, 1.4, 0), (4.5, 3.4, 52), 0.5)
+        p.box("hull", at(sx * 11.4, 2.0, -5 * sx), (9.4, 0.9, 44), 0.25)
+        for k in range(6):
+            p.box("iron", at(sx * 11.4, 2.6, -5 * sx - 18 + k * 7.2), (8.0, 0.6, 0.9), 0.12)
+    for z in (-24.5, 24.5):
+        p.box("frame", at(0, 1.4, z), (30, 3.4, 4.0), 0.5)
+    p.box("shadow", at(0, 0.6, 0), (30, 0.3, 46), 0)
+    p.lathe("iron", at(17, 3, 14), [(0, 0), (3.4, 0), (3.4, 1.6), (2.6, 2.4), (2.6, 5.5), (0, 5.5)], 32)
+    girder(p, "hull", (17, 7.5, 14), (5, 18, -4), 2.6, 2.2, 0.4, 0.15)
+    girder(p, "hull", (5, 18, -4), (-9, 6.5, -10), 2.0, 1.7, 0.3, 0.12)
+    p.lathe("iron", at(5, 18, -4, 90, FACE), [(0, -1.6), (1.9, -1.6), (1.9, 1.6), (0, 1.6)], 28)
+    lean(p)
 
 
 def bow():
     """The end of her: 118 across, 150 high, drawn with its flat back at z = 0 and its nose at +z."""
-    p = Piece("BowFar")
-    loft(p, "hull", at(), [(118, 150, 14, 0), (118, 150, 14, 22), (104, 118, 18, 46), (70, 66, 16, 66), (66, 60, 16, 67)], n=2)
-    for y, h in ((-44, 9), (-12, 6), (26, 11), (54, 5)):
-        loft(p, "frame", at(0, y, 0), [(121, h, 1.5, 0), (121, h, 1.5, 21), (108, h * 0.8, 1.5, 40)], n=2)
-    for x in (-38, 0, 38):
-        loft(p, "oxide" if x else "iron", at(x, 0, 0), [(9, 152.5, 1.5, 0), (9, 152.5, 1.5, 21.5), (7, 124, 1.5, 43)], n=2)
+    p, r = Piece("BowFar"), random.Random(9)
+    cuts = []
+    for k in range(13):
+        e = k / 12
+        bulge = 1 - e ** 2.4
+        cuts.append((60 + 58 * bulge, 58 + 92 * bulge, 15 + 6 * e, 20 + 48 * e))
+    loft(p, "hull", at(), [(118, 150, 14, 0)] + cuts, n=8)
+    for y, h in ((-47, 8), (-15, 5), (29, 10), (57, 4)):
+        loft(p, "frame", at(0, y, 0), [(121, h, 1.5, 0), (121, h, 1.5, 21), (112, h * 0.8, 1.5, 38)], n=2)
+    for x, w in ((-41, 8), (6, 5), (37, 11)):
+        loft(p, "iron", at(x, 0, 0), [(w, 152.5, 1.5, 0), (w, 152.5, 1.5, 21.5), (w * 0.8, 136, 1.5, 38)], n=2)
     p.lathe("iron", at(0, 0, 66, 0, FACE), [(0, 0), (24, 0), (24, 7), (20, 9), (16, 4), (0, 4)], 48)
     return lean(p)
 
 
 def house():
-    """What stands on her back: a block of it with rows of dark windows, and masts. 44 long by 26 by 20 high, its foot at 0."""
+    """Where she was steered from: a long low back that rises out of the hull toward her bow and ends in a head that looks out over it, one
+    band of dark windows round its brow. 96 long, 24 high, its foot at 0; it faces +z."""
     p, r = Piece("HouseFar"), random.Random(5)
-    for w, d, y0, y1, m in ((26, 44, 0, 7, "hull"), (22, 36, 7, 13, "bone"), (17, 24, 13, 18, "hull"), (11, 14, 18, 21, "frame")):
-        loft(p, m, at(0, y0, 0, 0, UP), [(w, d, 2.2, 0), (w, d, 2.2, y1 - y0 - 0.6), (w - 1.2, d - 1.2, 1.8, y1 - y0)], n=2)
-    for w, d, y in ((22, 36, 10.2), (17, 24, 15.6)):
-        for s in (-1, 1):
-            p.box("shadow", at(s * w / 2, y, 0), (0.3, 1.1, d - 6), 0.1)
-            for k in range(int((d - 6) / 2.4)):
-                p.box("frame", at(s * w / 2, y, -d / 2 + 4 + k * 2.4), (0.5, 1.5, 0.35), 0.05)
-        p.box("shadow", at(0, y, d / 2), (w - 6, 1.1, 0.3), 0.1)
-    for x, z, h in ((3, -4, 22), (-4, 3, 13), (0, 17, 12), (-8, -15, 16)):
-        p.pipe("steel", [(x, 6, z), (x, 20 + h, z)], 0.28, 0.1, 10)
+    # The back: wide, high, corner, along; its middle rises as it goes.
+    back = [(10, 2, 0.9, -52), (17, 5, 2.0, -44), (22, 8, 3.2, -30), (24, 10.5, 4.2, -14), (25, 13, 5.0, 2), (25, 15, 5.4, 16), (23, 15.5, 5.6, 26), (19, 14, 5.4, 32), (12, 9, 4.0, 36)]
+    loft(p, "hull", at(), [(w, h + 3, c, z, 0, h / 2 - 1.5) for w, h, c, z in back], n=10)
+    # Its ribs, each a hoop over the back, and the plates between two of them gone dark.
+    for w, h, z in ((21.5, 7.7, -31), (23.6, 10.1, -16), (24.7, 12.6, 0), (25.3, 14.8, 14)):
+        loft(p, "iron", at(), [(w + 0.8, h + 3.8, 4.6, z - 0.7, 0, h / 2 - 1.5), (w + 0.8, h + 3.8, 4.6, z + 0.7, 0, h / 2 - 1.5)], n=10)
+    # The head, carried forward of its neck and wider than it.
+    loft(p, "frame", at(0, 0, 0), [(15, 8, 3.4, 8, 0, 16.5), (20, 9, 4.0, 14, 0, 18.0), (31, 8.6, 4.1, 21, 0, 19.0), (35, 8.0, 3.9, 29, 0, 19.2), (33, 7.4, 3.6, 36, 0, 19.0), (26, 5.6, 2.7, 41, 0, 18.6), (17, 3.4, 1.6, 43.5, 0, 18.3)], n=10)
+    loft(p, "shadow", at(0, 0, 0), [(31.3, 1.9, 0.9, 22, 0, 19.9), (35.25, 1.9, 0.9, 29, 0, 20.0), (33.4, 1.9, 0.9, 36, 0, 19.8), (27.0, 1.9, 0.9, 41, 0, 19.4), (18.6, 1.7, 0.8, 43.7, 0, 19.0)], n=6)
+    loft(p, "hull", at(0, 0, 0), [(32.5, 1.2, 0.5, 21, 0, 21.9), (36.6, 1.2, 0.5, 29, 0, 22.0), (35.0, 1.2, 0.5, 37, 0, 21.7), (28.5, 1.1, 0.5, 42.4, 0, 21.2), (19.5, 1.0, 0.4, 45.2, 0, 20.8)], n=5)
+    # What was hung on her later: a flue each side, a fin that lost its end, masts, and one dish that still faces home.
+    for s in (-1, 1):
+        p.pipe("pipe", [(s * 13.4, 2, -34), (s * 13.6, 4.5, -10), (s * 13.6, 5.5, 14), (s * 10.5, 11, 22)], 1.1, 6, 16)
+    p.slab("iron", at(0, 14, -14, 90), [(-13, -6), (12, -3), (9, 8), (1, 9.5), (-3, 6.2), (-7, 6.8)], 0.9, 0.2)
+    for x, z, y, h in ((6, 18, 20, 15), (-9, 24, 21, 9), (3, -4, 12, 11)):
+        p.pipe("steel", [(x, y, z), (x, y + h, z)], 0.26, 0.1, 10)
         for k in range(2):
-            p.pipe("steel", [(x - 2.5 + k, 14 + h * (0.6 + 0.3 * k), z), (x + 2.5 - k, 14 + h * (0.6 + 0.3 * k), z)], 0.16, 0.1, 8)
-    p.lathe("bone", at(6, 21, 6, 40, -50), [(0, 0), (1.0, 0.2), (3.6, 1.4), (4.6, 2.5), (4.4, 2.6), (3.4, 1.7), (0.8, 0.6), (0, 0.5)], 32)
+            p.pipe("steel", [(x - 2.4 + k, y + h * (0.55 + 0.3 * k), z), (x + 2.4 - k, y + h * (0.55 + 0.3 * k), z)], 0.15, 0.1, 8)
+    p.lathe("bone", at(-3, 23, 14, 40, -50), [(0, 0), (1.0, 0.2), (3.6, 1.4), (4.6, 2.5), (4.4, 2.6), (3.4, 1.7), (0.8, 0.6), (0, 0.5)], 32)
     return lean(p)
 
 
 if __name__ == "__main__":
-    for k, (soft, fine, near, makes) in enumerate(((0.02, 1.0, 0.6, (hull,)), (0.012, 0.6, 0.35, (inside, door)), (0.010, 0.3, 0.12, (boss, plant_seat, switch, ticker, pallet, bollard)), (0.1, 6.0, 5.0, (roof, bow, house)))):
+    for k, (soft, fine, near, makes) in enumerate(((0.02, 1.0, 0.6, (hull,)), (0.012, 0.6, 0.35, (inside, door)), (0.010, 0.3, 0.12, (boss, plant_seat, switch, ticker, pallet, bollard)), (0.1, 6.0, 5.0, (roof, roof_gear, bow, house)))):
         if k == 0:
             start(soft=soft, grid=fine, near=near)
         shapes.SOFT, shapes.GRID, shapes.NEAR = soft, fine, near

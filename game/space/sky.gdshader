@@ -59,10 +59,10 @@ void sky() {
 	if (t > 0.0 && t < hit) {
 		vec3 p = d * t - c; float rad = length(p) / r;
 		if (rad > 1.25 && rad < 2.35) {
-			float lanes = noise(vec3(rad * 60.0, 1.0, 1.0)) * 0.6 + noise(vec3(rad * 14.0, 4.0, 2.0)) * 0.6;
+			float lanes = noise(vec3(rad * 60.0, 1.0, 1.0)) * 0.6 + noise(vec3(rad * 14.0, 4.0, 2.0)) * 0.6; float fine = noise(vec3(rad * 210.0, 7.0, 3.0));
 			float dense = smoothstep(1.25, 1.4, rad) * smoothstep(2.35, 2.2, rad) * lanes * (1.0 - 0.85 * smoothstep(0.03, 0.0, abs(rad - 1.93)));
-			float shadow = (dot(p, s) < 0.0 && length(p - s * dot(p, s)) < r) ? 0.06 : 1.0;
-			col = mix(col, vec3(0.55, 0.45, 0.36) * 0.18 * shadow, clamp(dense, 0.0, 0.85));
+			float shadow = dot(p, s) < 0.0 ? mix(0.06, 1.0, smoothstep(0.93 * r, 1.05 * r, length(p - s * dot(p, s)))) : 1.0;
+			col = mix(col, mix(vec3(0.42, 0.33, 0.27), vec3(0.58, 0.50, 0.42), lanes) * 0.18 * (0.45 + 0.35 * lanes + 0.40 * fine) * shadow, clamp(dense * (0.80 + 0.25 * fine), 0.0, 0.92));
 		}
 	}
 	COLOR = col;

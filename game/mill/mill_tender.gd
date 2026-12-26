@@ -10,7 +10,7 @@ const PLANT := "Ticker"
 const STANDS := Vector3(0, 0.13, 0)
 ## What is loose in her: kind, place, yaw. Somebody cut the straps, and the load slid back against the plant's door.
 const ABOARD: Array = [
-	["Pallet", Vector3(0.05, 0.02, -5.28), 3.0], ["Pallet", Vector3(-0.08, 0.76, -5.22), -6.0], ["Pallet", Vector3(1.32, 0.02, -5.05), 14.0],
+	["Pallet", Vector3(0.03, 0.02, -5.22), 7.0], ["Pallet", Vector3(0.12, 0.76, -5.10), -19.0], ["Pallet", Vector3(1.62, 0.02, -4.60), 33.0],
 	["JunkCase", Vector3(1.9, 0.25, 2.9), 30.0], ["Canister", Vector3(-2.0, 0.36, -4.6), 0.0], ["CableCoil", Vector3(2.1, 0.1, 1.4), 0.0], ["JunkBox", Vector3(1.6, 0.25, 7.4), 160.0],
 ]
 ## The ways through in her: the middle of the sill, and which way one goes over it.
@@ -20,7 +20,7 @@ const HULL := AABB(Vector3(-4.6, -2.4, -16), Vector3(9.2, 8.2, 30))
 const INSIDE := AABB(Vector3(-2.95, -0.4, -9.4), Vector3(5.9, 4.0, 17.8))
 ## The line, from the post on the ship's deck to the cleat below her hatch, and how far it hangs out of true half way: it is slack.
 const FROM := Vector3(26.35, 1.02, 119.0)
-const CLEAT := Vector3(-3.44, -0.44, 1.3)
+const CLEAT := Vector3(-3.46, -0.68, 1.3)
 const BOW := Vector3(3.2, -4.6, 2.4)
 const LONG := 162.0
 ## How near its ends hands can go.

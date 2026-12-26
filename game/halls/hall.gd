@@ -88,7 +88,7 @@ static func lamp(name: String, on := true) -> StandardMaterial3D:
 	if on:
 		m.emission_enabled = true; m.emission = LAMPS[name][0]; m.emission_energy_multiplier = LAMPS[name][1]
 		# A century of dirt on the glass: no lamp here is one flat brightness from edge to edge.
-		if name not in ["screen", "lens"]: m.emission_energy_multiplier *= 1.5; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = _dirt(); m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE * 1.7
+		if name not in ["screen", "lens"]: m.emission_energy_multiplier *= 1.5; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = _dirt(); m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE * 0.45
 	return m
 
 

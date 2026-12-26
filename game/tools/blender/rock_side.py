@@ -633,6 +633,11 @@ def apron(name, seed, gone=(), torn=False, way=False):
                 if n not in gone:
                     grid(p, x - EVERY / 2 + 0.03, x + EVERY / 2 - 0.03, z0, z1)
                 n += 1
+    # What every joint lands on, so that nothing falls through: a bearer in the groove, a hand's breadth down.
+    for z, w in ((2.58, 0.13), (4.28, 0.13), (EDGE - 0.17, 0.16)):
+        p.box("iron", at(0, -0.078, z), (8.0, 0.05, w), 0.004)
+    for k in range(1, 5):  # the last is the joint with the next length of deck
+        p.box("iron", at(-4 + k * EVERY, -0.080, (WALK + EDGE - 0.2) / 2), (0.10, 0.05, EDGE - WALK - 0.2), 0.004)
     # The kerb along the edge: worn yellow, dented, and what the posts are stepped in.
     for k in range(2):
         moulded(p, "line", at(-2 + k * 4.0, 0.03, EDGE + 0.02, r.uniform(-0.3, 0.3)), rounded(3.94, 0.30, 0.05, 3), 0.10, (), 0.02)

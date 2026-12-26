@@ -39,7 +39,8 @@ func _send(code: Key, down: bool) -> void: var e := InputEventKey.new(); e.physi
 func frames(n: int) -> void: for k in n: await process_frame
 func tap(code: Key) -> void: key(code, true); await frames(3); key(code, false); await frames(3)
 func button(down: bool) -> void: var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0; Input.parse_input_event(e)
-func click() -> void: button(true); await frames(3); button(false); await frames(4)
+## Down for one frame and no more: held for a quarter of a second it is no click, and three frames can take that long while other windows open.
+func click() -> void: button(true); await frames(1); button(false); await frames(6)
 func until(what: Callable, seconds: float) -> bool:
 	var t := g.sim.time
 	while g.sim.time - t < seconds:
@@ -188,7 +189,8 @@ func _three(fresh: bool) -> void:
 func _cut_piece(car: String, k: int) -> void:
 	for side in 4:
 		if g.view.cars[car][k] == null: return
-		# Off with whatever lies on it, or round to where it shows.
+		# Look straight at it. Off with whatever lies on it, or round to where it shows.
+		if side > 0: var hid: Node3D = g.view.cars[car][k]; await face(hid.to_global((hid.get_child(0) as MeshInstance3D).mesh.get_aabb().get_center()))
 		var over: int = g.look.get("item", -1)
 		if side > 0 and over >= 0 and str(g.sim.items[over].kind).begins_with("Sled"):
 			await click(); var back := g.body.position - (g.view.cars[car][k] as Node3D).global_position; back.y = 0.0; await steer(g.body.position + back.normalized() * 2.2, 0.4, 5.0)
