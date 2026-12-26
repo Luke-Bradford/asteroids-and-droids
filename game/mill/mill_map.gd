@@ -89,6 +89,7 @@ const ITEMS := {
 	"PartDrill": ["Rock drill", 9.0, true, {"metal": 2, "copper": 1}, "Goes on a walker's arm. Bores where a cutter only chips"],
 	"PartSounder": ["Rock sounder", 3.0, true, {"chips": 2, "copper": 1}, "Hears what is inside the rock"],
 	"PartArm": ["Cutter arm", 6.0, true, {"metal": 1, "chips": 1}, "Yours, or as good as"],
+	"Cores": ["Rack of cores", 16.0, false, {"metal": 1, "copper": 1, "resin": 1}, "Rods of rock, each with a number in chalk"],
 	# Its weight and what it is worth go by how much of it there is: see MillSteel.
 	"Steel": ["Steel", 0.0, false, {}, "Holds something up, or could"],
 }

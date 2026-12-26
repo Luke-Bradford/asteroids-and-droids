@@ -157,6 +157,13 @@ func depth(p: Vector3) -> float:
 	return d
 
 
+## The same, with the great stones that lie on it.
+func solid(p: Vector3) -> float:
+	var d := depth(p)
+	for b in boulders: if p.distance_squared_to(b.at) < b.size * b.size * 1.6: d = maxf(d, b.depth(p))
+	return d
+
+
 ## What it is made of there: a place in ORES. Ore lies in sheets where the noise crosses its middle, so a vein can be followed.
 func ore(p: Vector3) -> int:
 	if absf(_veins.get_noise_3dv(p)) < 0.022 + 0.045 * _rich: return 2 if 0.5 + 1.1 * _which.get_noise_3dv(p) < _copper else 1

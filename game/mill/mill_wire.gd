@@ -18,7 +18,7 @@ const FAR := 700.0
 ## may be missing.
 const NEWS := {
 	"plug": {"machine": "m", "cable": "c"}, "unplug": {"machine": "m", "cable": "c"}, "fit": {"machine": "m"}, "lever": {"machine": "m"}, "valve": {"machine": "m"}, "print": {}, "printed": {"item": "i"}, "ground": {"got": "g"}, "stow": {}, "cut": {},
-	"apart": {"item": "q", "got": "g", "made": "n"}, "sawn": {"item": "q", "made": "n", "at": "v"}, "burst": {"at": "v", "way": "v"}, "bang": {"at": "v"}, "joined": {"item": "i", "from": "z"}, "fixed": {}, "gave": {"at": "v"}, "ore": {"made": "n", "at": "v"},
+	"apart": {"item": "q", "got": "g", "made": "n"}, "sawn": {"item": "q", "made": "n", "at": "v"}, "burst": {"at": "v", "way": "v"}, "bang": {"at": "v"}, "joined": {"item": "i", "from": "z"}, "fixed": {}, "sprung": {}, "gave": {"at": "v"}, "ore": {"made": "n", "at": "v"},
 	"wore": {"item": "q", "kind": "y"}, "chilled": {"wreck": "w"}, "settled": {"wreck": "w"}, "stopped": {"hard": "x", "at": "v"}, "filled": {}, "melt": {"machine": "m"}, "berthed": {}, "port": {}, "became": {"shape": "s"}, "learned": {}, "disarmed": {"item": "i"}, "rearmed": {"item": "q"},
 	"slipped": {"machine": "m"}, "trip": {"asked": "x", "had": "x", "cell": "B"}, "groan": {"machine": "M"}, "shed": {"machine": "m", "asked": "x", "had": "x"}, "ail": {"machine": "M", "cable": "C"}, "hot": {"machine": "M", "cable": "C"}, "eased": {"machine": "M", "cable": "C"},
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
