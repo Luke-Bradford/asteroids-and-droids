@@ -90,6 +90,7 @@ var picks := MillPick.new()
 var sleep := MillSleep.new()
 var wheels := MillWheels.new()
 var fire := MillFire.new()
+var turn := MillTurn.new()
 ## kW along each cable, from its first end to its second.
 var flow: Dictionary:
 	get: return power.flow
@@ -629,7 +630,7 @@ func faults() -> Array[String]:
 
 
 func step(dt: float) -> void:
-	time += dt; _solve(); power.step(self, dt); wheels.step(self, dt); fire.step(self, dt)
+	time += dt; _solve(); power.step(self, dt); wheels.step(self, dt); fire.step(self, dt); turn.step(dt)
 	_cell_rest = maxf(0.0, _cell_rest - dt)
 	# Fuel goes by what is asked of it.
 	var burns: float = gives("pilot")

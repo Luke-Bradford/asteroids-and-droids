@@ -25,6 +25,8 @@ const SPENT := 12.0
 const FEET := 0.8
 const STANDS := 0.35
 const GRIPS_AT := 5.0
+## Looking this steeply up or down, whoever pulls itself along by hand does not want its feet to take hold of every sill it goes by.
+const STEEP := 0.6
 const SOLE := 0.16
 ## Seconds something heavy may lag far behind the hands, with no weight, before they lose it.
 const CLINGS := 4.0
@@ -76,10 +78,10 @@ func steel_under(p: Vector3, far: float) -> bool:
 
 
 ## Each step, before anything else: what the feet are on, and gas taken on beside a way out.
-func feet(dt: float) -> void:
+func feet(go: Vector2, dt: float) -> void:
 	jets.hiss = 0.0; var p := middle(); if jets.gas < MillJets.FULL and MillJets.fills_at(p): jets.fill(dt)
 	if game.climbing(): footed = false
-	elif on >= 0.0 or jets.brought != MillJets.NOT or _off > 0.0 or not at_loose(p) or (not footed and game.body.velocity.y > 0.35): footed = false
+	elif on >= 0.0 or jets.brought != MillJets.NOT or _off > 0.0 or not at_loose(p) or (not footed and (game.body.velocity.y > 0.35 or (go.y != 0.0 and absf(game.pitch) > STEEP))): footed = false
 	else: footed = steel_under(game.body.position, STANDS if footed else FEET)
 	if (footed and p.x < MillReel.OVER) or (game.climbing() and climbs_ship()): stood = game.body.position
 	if footed or not at_loose(p): _off = 0.0; _idle = 0.0; _dry = 0.0
@@ -129,6 +131,7 @@ func minds() -> bool: return game.sim.reel.by == 1 - game.sim.acting
 func unties() -> bool: return tied() and game.carrying < 0 and (on >= 0.0 or near or not loose())
 ## The lines there are to take hold of just now.
 func lines() -> Array[MillSpan]:
+	if MillTurn.within(middle()): return [MillYards.HOIST]
 	var out: Array[MillSpan] = [MillTender.ROPE, MillReel.JIB]; if game.sim.reel.fast or tied(): out.append(game.sim.reel.span(middle()))
 	return out
 
@@ -149,8 +152,8 @@ func seen(p: Vector3, way: Vector3, far: float) -> Dictionary:
 		if l == all[-1] and tied() and not near and best.is_empty(): least = 0.80
 		var t := l.nearest(p); if l.at(t).distance_to(p) > far: continue
 		for k in range(-12, 13):
-			var u := clampf(t + k * 0.2, l.first(), l.last()); var q := l.at(u); var ahead := (q - p).dot(way); if ahead < 0.05 or ahead > far: continue
-			var wide := (p + way * ahead).distance_to(q); if wide < least: least = wide; best = {"rope": l, "t": u}
+			var u := clampf(t + k * 0.2, 0.0, l.long); var q := l.at(u); var ahead := (q - p).dot(way); if ahead < 0.05 or ahead > far: continue
+			var wide := (p + way * ahead).distance_to(q); if wide < least: least = wide; best = {"rope": l, "t": clampf(u, l.first(), l.last())}
 	return best
 
 
@@ -225,7 +228,17 @@ func drift(go: Vector2, hurry: bool, hop: bool, dt: float) -> void:
 		var up := Vector3(0, 1.1, 0); var ahead := Vector3(asked.x, 0, asked.z).normalized()
 		for back: float in [0.08, 0.30, 0.55]:
 			var by := b.global_transform.translated(-ahead * back); if b.test_move(by, up) or b.test_move(by.translated(up), ahead * (back + 0.4)): continue
-			b.velocity = (Vector3.UP - ahead * (0.7 if back > 0.1 else 0.0)) * BY_HAND.x * _share(); break
+			b.velocity = (Vector3.UP - ahead * (0.7 if back > 0.1 else 0.0)) * BY_HAND.x * _share(); return
+		_round(asked.normalized())
+
+
+## Any other lip: out and round it, whichever way there is room for.
+func _round(way: Vector3) -> void:
+	var b := game.body; var a := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized(); var c := way.cross(a)
+	for far: float in [0.45, 0.9]:
+		for k in 8:
+			var out := (a * cos(k * PI / 4) + c * sin(k * PI / 4)) * far
+			if not b.test_move(b.global_transform, out) and not b.test_move(b.global_transform.translated(out), way * 0.4): b.velocity = out.normalized() * BY_HAND.x * _share(); return
 
 
 ## The same for six feet that have hold of nothing.
