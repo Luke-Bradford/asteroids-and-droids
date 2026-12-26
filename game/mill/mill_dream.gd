@@ -6,7 +6,7 @@ extends Node3D
 ## Seconds the lids take, how long they stay up, how many times they open in a sleep of each length, and how long a frame may be kept.
 const LIDS := 0.7
 const OPENS := 2.4
-const TIMES: Array[int] = [2, 3, 5]
+const TIMES: Array[int] = [2, 3, 5, 4]
 const BUSY := 9000
 ## Where the eye is in a stall and the feet are, how far the head turns in there, and where one steps out to.
 const EYE := Vector3(0, 1.42, 0.30)
@@ -62,7 +62,7 @@ func key(event: InputEvent) -> void:
 	if c.is_for(event, "hop") or s.asleep and c.is_for(event, "use"): rise(); return
 	if s.asleep: return
 	for way: Array in [["forward", 1], ["back", -1]]:
-		if c.is_for(event, way[0]): game.ask("span_to", [clampi(s.span + way[1], 0, MillSleep.SPANS.size() - 1)]); game.air.at("click", eye(), 0.3)
+		if c.is_for(event, way[0]): game.ask("span_to", [clampi(s.span + way[1], 0, s.choices(sim) - 1)]); game.air.at("click", eye(), 0.3)
 	if not c.is_for(event, "use"): return
 	var no := game.ask("doze", []); if no != "": game.hud.tell(no, "warn")
 	elif not s.asleep: game.hud.tell("The other droid is still up.")
@@ -82,7 +82,7 @@ func aim() -> Array[String]:
 func step(dt: float) -> void:
 	var s := sim.sleep; s.company = 2 if game.net != null and not game.net.alone() else 1; s.rests = game.hauler.resting
 	if lying(): game.body.position = MillSleep.STALLS[stall()] + FEET; game.body.velocity = Vector3.ZERO; game._was_at = game.body.position
-	if s.asleep and not _slept: _slept = true; _phase = "shuts"; _age = 0.0; _part = s.left / TIMES[s.span]
+	if s.asleep and not _slept: _slept = true; _phase = "shuts"; _age = 0.0; _part = minf(s.left, s.lasts(sim) * MillSleep.DAY) / TIMES[s.span]
 	elif _slept and not s.asleep: _slept = false; _phase = ""; _woken()
 	if game.follows(): return
 	if not s.asleep: shut = move_toward(shut, 0.0, dt / LIDS); return
@@ -126,9 +126,9 @@ func _leave() -> void: if game.dread.over: game.dread.over = false; game.dread._
 
 func _woken() -> void:
 	var s := sim.sleep; _visited = false; game.dread.over = false; game.dread.wait = maxf(game.dread.wait, 90.0); game.air.at("good", game.camera.position, 0.35, 0.7)
-	if s.gone > 0.02: var n := roundi(s.gone); game._title(MillSleep.NAMES[s.span].to_upper() if absf(s.gone - MillSleep.SPANS[s.span]) < 0.01 else ("%d DAYS" % n if n > 1 else ("ONE DAY" if n == 1 else ("%d HOURS" % roundi(s.gone * 24.0) if s.gone > 1.5 / 24.0 else "AN HOUR"))), 3.5)
+	if s.gone > 0.02: var n := roundi(s.gone); game._title(MillSleep.NAMES[s.span].to_upper() if s.span != MillSleep.TILL and absf(s.gone - MillSleep.SPANS[s.span]) < 0.01 else ("%d DAYS" % n if n > 1 else ("ONE DAY" if n == 1 else ("%d HOURS" % roundi(s.gone * 24.0) if s.gone > 1.5 / 24.0 else "AN HOUR"))), 3.5)
 	if game.follows(): return
-	settle(); if s.why != "": game.get_tree().create_timer(0.8).timeout.connect(game.hud.tell.bind(s.why, "warn"))
+	settle(); if s.why != "": game.get_tree().create_timer(0.8).timeout.connect(game.hud.tell.bind(s.why, "good" if s.why == MillSleep.BRIM else "warn"))
 	if s.cleared > 0: game.hud.tell("H-4 has cleared %d thing%s away." % [s.cleared, "" if s.cleared == 1 else "s"])
 	# Whoever waters the garden has been by.
 	if s.dark and s.gone > 0.4 and sim.flags.has("ended"): sim.flags.cup = true

@@ -1,6 +1,6 @@
 # The great plant, the engines and the sleep
 
-Status: design, written 26 December 2026. Not built. It is step 4 of [the open system](2026-12-26-the-open-system.md).
+Status: design, written 26 December 2026. The sleep and the wheels are built; the gallery and the strike are not. It is step 4 of [the open system](2026-12-26-the-open-system.md).
 
 ## The idea
 
@@ -30,9 +30,12 @@ To light it: 10,000 MJ, in three wheels.
 
 | Fed by | Time to fill |
 |---|---|
-| The Ticker alone, 5 kW | 23 days |
-| Mill 1 with everything else off, 40 kW | 3 days |
-| Both, with the garden and the cold left on | about 4 days |
+| Mill 1 with everything turned off that can be, 29 kW spare | 4 days |
+| With the hall still lit | 4.6 days |
+| With the hall and the garden lit | 5.8 days |
+| With everything the hall can run | never |
+
+The Ticker is not in the sum: 1 of its 5 kW holds the wheels up, and that feed has to stand apart from the mill.
 
 So lighting it is not a matter of finding a part. It is a question about the whole ship: **what do you leave switched on while you sleep?** Everything left on makes the sleep longer. Everything turned off is dark until you wake.
 
@@ -94,6 +97,16 @@ The stalls are on the balcony, where the droid first woke. There are two. One, t
 - The first time the hall is dark, somebody is standing over you when your eyes open. Get up and it runs.
 - The garden comes up in twelve days of light.
 
+## The wheels, as built
+
+- **The way down** is a length of the garden's own floor beside its last door. A hand wheel winds it down and back under itself. There is no shaft and no lift: a stair does.
+- **What holds them up** is a panel in the garden that draws 1 kW. It is only trusted on a feed that never stops: the Ticker, or the cell. On the mill's bus the ship says why not.
+- **Three stops**, one to a wheel. Each is a bar as thick as a wrist through the lid. Wound out, it stands up bright, and can be seen from the stair. A stop will not be drawn while its wheel has nothing else to stand on, or while something is lying on its lid. Any one wheel is enough to begin with.
+- **The great switch** puts them on the bus. They take only what nobody else wants, never make the pilot burn fuel, and give it back the moment the bus is short, so the mill can stop and the hall stay lit.
+- **If the feed to the bearings is lost** they sink on to their stops, and half of what is in them is gone in an hour.
+- **Sleep until they are full** is a fourth choice in the stalls, and says how many days that is with the lamps as they stand. If it would never happen, it says so.
+- **What the watch left:** a seat let down out of the wall, and nine strokes scratched over it. The wheels are what kept the works going for nine days after everybody had gone.
+
 ## What it wins
 
 - **Power** by the megawatt. Every hall can be lit. Scarcity moves on: from *what can I run* to *what have I got to build with*.
@@ -102,12 +115,12 @@ The stalls are on the balcony, where the droid first woke. There are two. One, t
 
 ## Where it goes in the ship
 
-Aft of the garden's hull, reached two ways, as everything is: by the outside, along the deck past the tender's line, or by the inside, down a shaft from the garden that needs its lift freed.
+Aft of the garden's hull, reached two ways, as everything is: by the outside, along the deck past the tender's line, or by the inside, down the stair from the garden and through the wheel room.
 
 | Part | Size | Why |
 |---|---|---|
 | The gallery | 62 m long, 11 m across | Eleven hoops at 5 m, and a plug at each end |
-| The wheel room | 18 by 14 m, 9 m high | Three wheels lying flat, in pits, so that one that broke would stay there |
+| The wheel room (built) | 20 by 14.6 m, 9 m high | Three wheels lying flat, in pits, so that one that broke would stay there |
 | The watch | 6 by 4 m | Three chairs. The only warm room |
 
 ## To settle by building it

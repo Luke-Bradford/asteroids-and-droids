@@ -181,9 +181,20 @@ def mill_sounds(sec):
     save("mill", loop(out, sec(1.0)), 0.9)
 
 
+def wheel_sounds(sec):
+    """A great weight going round on nothing: one pure low note, its octaves, and two of it that beat against each other. Whole turns in the loop, so it has no seam."""
+    n = sec(4)
+    air = noise(n, 0.05)
+    save("wheel", loop([0.50 * tone(98, i / RATE) + 0.30 * tone(98.5, i / RATE) + 0.22 * tone(196, i / RATE) + 0.10 * tone(294.25, i / RATE) + 0.05 * tone(686, i / RATE) * (0.7 + 0.3 * tone(1.5, i / RATE)) + air[i] * 0.5 for i in range(n)], sec(0.5)), 0.6)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     sec = lambda s: int(RATE * s)
+    if sys.argv[1:] == ["wheel"]:
+        random.seed(9)
+        return wheel_sounds(sec)
+    wheel_sounds(sec)
     mill_sounds(sec)
     if sys.argv[1:] == ["mill"]:
         return

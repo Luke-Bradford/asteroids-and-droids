@@ -29,6 +29,8 @@ const MACHINES := {
 	"sight": {"name": "Lance sight", "piece": "Sight", "at": Vector3(14.4, 0, 49.9), "yaw": -90.0, "ports": [], "about": "Look through the lance, and lay it on something else."},
 	"post4": {"name": "Bus post 4", "piece": "Post", "at": Vector3(4.2, 0, 105.6), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
 	"commons": {"name": "Commons lights", "piece": "Panel", "stand": true, "at": Vector3(4.4, 0, 112.4), "yaw": 180.0, "draws": 5.0, "ports": PANEL_PORTS, "about": "Lights the crew's garden."},
+	"bearings": {"name": "Wheel bearings", "piece": "Panel", "stand": true, "at": Vector3(8.2, 0, 112.4), "yaw": 180.0, "draws": 1.0, "ports": PANEL_PORTS, "about": "Floats the great wheels under the garden. It wants a feed that never stops."},
+	"wheels": {"name": "Great switch", "piece": "GreatSwitch", "at": Vector3(4.4, -9, 134.2), "yaw": 0.0, "ports": [], "about": "Puts the three wheels on the bus. They take whatever nobody else wants, and give it back when it is asked for."},
 	"dray": {"name": "Tender's plant", "piece": "PlantSeat", "at": Vector3(100, 138, 156.9), "yaw": 0.0, "ports": [], "about": "Lights the tender, and makes her floor pull."},
 	"cradle": {"name": "Plant cradle", "piece": "PlantSeat", "at": Vector3(12.2, 0, 112.6), "yaw": -90.0, "ports": [[Vector3(0.945, 0.46, 0.02), 90.0], [Vector3(0.945, 0.46, -0.18), 90.0]], "about": "Where the tender's plant was stood to be serviced. Whatever it gives, it gives here."},
 }
@@ -45,7 +47,7 @@ const PHASE_COLOURS: Array[Color] = [Color(0.25, 0.85, 1.0), Color(1.0, 0.62, 0.
 ## Where a canister lies in each of the pilot's mouths.
 const MOUTHS: Array[Vector3] = [Vector3(0.36, 0.76, -0.62), Vector3(1.04, 0.76, -0.62)]
 ## Which of the things in play belong to the mill's own bus once it runs.
-const BUS: Array[String] = ["drive", "post1", "post2", "post3", "post4", "post5"]
+const BUS: Array[String] = ["drive", "post1", "post2", "post3", "post4", "post5", "wheels"]
 const BUS_GIVES := 40.0
 const CABLE := 15.0
 
@@ -144,6 +146,8 @@ const LYING: Array = [
 	# Out along the hull, where the crew left it.
 	["PartSounder", Vector3(24.4, 0.5, 29.0), 40.0], ["JunkCase", Vector3(23.4, 0.4, 33.0), 10.0], ["Canister", Vector3(23.6, 0.6, 26.8), 0.0], ["CableCoil", Vector3(24.0, 0.4, 17.4), 0.0], ["JunkMotor", Vector3(24.8, 0.6, 50.8), 60.0], ["OreIron", Vector3(24.6, 0.4, 41.2), 30.0], ["OreCopper", Vector3(23.6, 0.4, 47.4), 110.0], ["OreIron", Vector3(25.0, 0.3, 45.6), 210.0],
 	["CableCoil", Vector3(2.6, 0.15, 103.6), 0.0], ["JunkCase", Vector3(-3.8, 0.4, 101.0), 0.0],
+	# Under the garden: what was stowed on the last of the wheels once nobody meant to turn it again.
+	["Crate", Vector3(-2.65, -8.1, 148.9), 14.0], ["Crate", Vector3(0.35, -8.1, 148.7), 62.0], ["JunkMotor", Vector3(-0.7, -8.2, 150.95), 30.0], ["CableCoil", Vector3(6.0, -8.85, 135.4), 0.0], ["Canister", Vector3(-4.6, -8.6, 134.6), 0.0],
 ]
 ## What stopped the works, laid out on a cloth on the crew's counter: kind, place on the counter, yaw on it.
 const KEPT: Array = [["PartFuse", Vector3(-0.31, 0.965, 0.06), 4.0], ["PartRelay", Vector3(-0.07, 0.965, 0.07), -3.0], ["Grip", Vector3(0.26, 0.960, 0.02), 8.0]]
@@ -183,7 +187,7 @@ static func wreck() -> Dictionary:
 
 
 ## Lengths lying about that nobody has a use for yet: shape, metres, place, yaw.
-const LENGTHS: Array = [["beam", 2.6, Vector3(-14.8, 0.2, 60.6), 20.0], ["tube", 3.2, Vector3(-13.6, 0.1, 47.0), -35.0], ["beam", 1.8, Vector3(-8.6, 0.2, 59.4), 70.0], ["tube", 2.2, Vector3(-15.6, 0.1, 57.6), 80.0]]
+const LENGTHS: Array = [["beam", 2.6, Vector3(-14.8, 0.2, 60.6), 20.0], ["tube", 3.2, Vector3(-13.6, 0.1, 47.0), -35.0], ["beam", 1.8, Vector3(-8.6, 0.2, 59.4), 70.0], ["tube", 2.2, Vector3(-15.6, 0.1, 57.6), 80.0], ["beam", 3.6, Vector3(-0.9, -7.55, 149.5), 35.0]]
 
 
 static func basis_of(id: String) -> Basis: return Basis(Vector3.UP, deg_to_rad(MACHINES[id].yaw))
