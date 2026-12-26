@@ -418,6 +418,7 @@ func grab(id: int) -> void:
 func in_hand(id: int) -> void:
 	var t: MillItem = things[id]; if follows(): net.took(id)
 	if sim.heavy(id) and not _unweighed(t): _tow = t.center_of_mass
+	if t.kind == "Cores": hud.tell(MillPick.reads(sim.items[id].of))
 	remove_meta("had"); carrying = id; _latched = false; _far = 0.0; _strain = 0.0; t.loose(); t.carried = true; t.gravity_scale = 0.0; t.add_collision_exception_with(body); _grip = stance().inverse() * t.basis; air.at("grab", t.global_position, 0.5, 1.1)
 
 

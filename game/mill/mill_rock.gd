@@ -384,13 +384,14 @@ func outside(p: Vector3) -> bool: return p.x > MillGround.HULL
 func pull(p: Vector3) -> float: return game.sim.tender.pull(game.sim, p, 1.0)
 ## Is this part of what is solid out there rock, and not steel?
 func is_stone(c: Object) -> bool: return c is Node and ground != null and ground.is_ancestor_of(c)
-## Near enough to the rock that what drifts there is left to drift.
+## Near enough to the rock that what drifts there is left to drift, and that a droid is heard all over it while a line is fast to it.
 const STRAYS := 45.0
 func keeps(p: Vector3) -> bool: return p.x > MillReel.OVER and not game.sim.belt.going() and p.distance_to(ground.position) < body.radius + STRAYS
-func lost(p: Vector3) -> bool: return p.y < -4.0 or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p) or game.sim.reel.heard(p))
+func lost(p: Vector3) -> bool: return p.y < -4.0 or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p) or game.sim.reel.heard(p) or game.sim.reel.fast and keeps(p))
 
 
-func step(_dt: float) -> void:
+func step(dt: float) -> void:
+	_read_cores(dt)
 	if _job >= 0 and WorkerThreadPool.is_group_task_completed(_job): _finish()
 	_harden(); var line := game.sim.reel
 	# What it was fast to has been cut away.
@@ -399,11 +400,21 @@ func step(_dt: float) -> void:
 	if outside(game.body.position) and not game.sim.flags.has("rock"): game.sim.flags.rock = true
 
 
+## Cores bored out of this very rock have been brought aboard: the lance knows where in it to look, and tries this many places for each bite.
+const KNOWN := 30
+var cored := false
+var _cores_wait := 0.0
+func _read_cores(dt: float) -> void:
+	_cores_wait -= dt; if _cores_wait > 0.0: return
+	_cores_wait = 1.0; var was := cored; cored = not game.sim.belt.going() and game.things.values().any(func(t: MillItem) -> bool: return t.kind == "Cores" and t.position.x < 21.0 and game.sim.items[t.id].get("of", -1) == game.sim.belt.here)
+	if cored and not was: game.hud.tell("The ship has read the cores. The lance knows where to look in this rock now.", "good"); game.air.at("good", game.camera.position, 0.4)
+
+
 ## The ship's own lance: one bite near where it is laid, of ore if there is any to be had.
 func lance() -> void:
 	_finish(); var it := game.sim.intake; it.due = false; var from := MillIntake.SEAT - ground.position; var best := -INF; var at := Vector3.ZERO; var along := Vector3.ZERO
-	for k in 7:
-		var d := it.way(Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 0.026 if k else Vector2.ZERO); var t := body.raycast(from, d, REACHES); if t < 0.0: continue
+	for k in (KNOWN if cored else 7):
+		var d := it.way(Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * (0.045 if cored else 0.026) if k else Vector2.ZERO); var t := body.raycast(from, d, REACHES); if t < 0.0: continue
 		var q := from + d * t; var worth := (1.0 if body.ore_at(q + d * 0.5) > 0 else 0.0) + randf() * 0.3 - t * 0.02; if worth > best: best = worth; at = q; along = d
 	if best == -INF: it.wide(); return
 	var wide := MillIntake.WIDE * randf_range(0.8, 1.15); if game.net != null: game.net.heard({"what": "bite", "at": at, "along": along, "wide": wide})

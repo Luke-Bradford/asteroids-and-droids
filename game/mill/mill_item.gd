@@ -20,6 +20,8 @@ var carried := false
 var wheel: MeshInstance3D
 var _speed := 0.0
 var _rang := 0.0
+## How the hall's air and floor slow it.
+var _damps := Vector2(0.15, 0.6)
 
 
 func setup(hall: MillHall, n: int, what: Dictionary) -> void:
@@ -41,9 +43,11 @@ func stand(at: Transform3D, seen := true) -> void: freeze = true; transform = at
 func loose() -> void: freeze = false; visible = true; collision_layer = 2; sleeping = false
 
 
-## What is out among the rocks is lit as they are.
+## What is out among the rocks is lit as they are, and nothing slows it.
 var _out := false
-func _lit() -> void: _out = MillPick.out(position); for m: Node in find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = MillRock.ADRIFT if _out else 1
+func _lit() -> void:
+	_out = MillPick.out(position); linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE if _out else RigidBody3D.DAMP_MODE_COMBINE; angular_damp_mode = linear_damp_mode as int as RigidBody3D.DampMode; linear_damp = 0.0 if _out else _damps.x; angular_damp = 0.02 if _out else _damps.y
+	for m: Node in find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = MillRock.ADRIFT if _out else 1
 
 
 func _physics_process(dt: float) -> void:
