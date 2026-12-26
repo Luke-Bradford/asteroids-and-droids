@@ -65,7 +65,7 @@ func setup(g: MillGame) -> void:
 
 
 ## Whoever is in the commons, and which of them it has come to look at: the nearest.
-func _there() -> Array[Dictionary]: return game.folk().filter(func(f: Dictionary) -> bool: return f.at.z > MillView.CREW)
+func _there() -> Array[Dictionary]: return game.folk().filter(func(f: Dictionary) -> bool: return f.at.z > MillView.CREW and f.at.x < MillPorch.AT.x)
 func _whom() -> Dictionary:
 	var best := {}; for f in _there(): if best.is_empty() or model.global_position.distance_to(f.at) < model.global_position.distance_to(best.at): best = f
 	return best if not best.is_empty() else game.folk()[0]

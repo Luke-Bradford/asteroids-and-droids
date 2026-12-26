@@ -172,7 +172,7 @@ func _tell_moves() -> void:
 
 func _pulse() -> Dictionary:
 	var i := sim.intake; var bays: Array = []; for b in game.view.bays: bays.append(b.tell())
-	return {"k": "pulse", "f": PackedFloat32Array([sim.spin, sim.open, sim.port, sim.raised, sim.sleds.along, sim.sleds.speed, sim.frost[0], sim.frost[1], i.laid.x, i.laid.y]), "is": [i.resting, i._missed, sim.jammed, game.sighting, sim.story.seen], "bays": bays, "hauler": game.hauler.tell(), "vigil": game.vigil.tell(), "dread": game.dread.tell(), "out": game.view.out.duplicate()}
+	return {"k": "pulse", "f": PackedFloat32Array([sim.spin, sim.open, sim.port, sim.raised, sim.sleds.along, sim.sleds.speed, sim.frost[0], sim.frost[1], i.laid.x, i.laid.y, sim.lock.wound]), "is": [i.resting, i._missed, sim.jammed, game.sighting, sim.story.seen], "bays": bays, "hauler": game.hauler.tell(), "vigil": game.vigil.tell(), "dread": game.dread.tell(), "out": game.view.out.duplicate()}
 
 
 ## A thing the other droid has asked to have done.
@@ -278,6 +278,7 @@ func _hands_of_mate(dt: float) -> void:
 	var shove: Variant = mate.is_at("push"); if shove != null: _shove(shove)
 	var grip: Variant = mate.is_at("grip"); if grip != null and mate.reaches(game.view.windows.bar_at(grip[0]), ARM) and game.grasp != grip[0]:
 		var from := sim.events.size(); sim.slide(grip[0], grip[1] - sim.valves[grip[0]]); for k in range(from, sim.events.size()): sim.events[k].foreseen = true
+	var wheel: Variant = mate.is_at("wheel"); if wheel != null and mate.reaches(MillLock.grip(wheel), ARM): sim.acting = 1; sim.lock.turn(sim, wheel, dt); sim.acting = 0
 	var lay: Variant = mate.is_at("lay"); if lay != null and not game.sighting and _near("sight", ARM) and sim.live("lance") and not sim.belt.going(): sim.intake.turn(lay - sim.intake.laid)
 	var on: Variant = mate.is_at("sled"); if on != null and mate.reaches(game.run.root.position, MillRun.HOLDS + 1.5): var much: float = MillRun.PUSHES[shape]; sim.sleds.shove(sim, MillSleds.RUNS, clampf(on[1], -much, much), game.run.weighs(), dt)
 
@@ -314,9 +315,9 @@ func _heard_moves(m: Dictionary) -> void: for code: int in m: _to[code] = m[code
 ## The ship has answered: take up what it says as a whole, and hear what happened.
 func _take_up() -> void:
 	var last: Dictionary = _due.back(); var all: Array = []; for m in _due: all.append_array(MillWire.sounds_in(m.get("sounds")))
-	var kept := {"frost": sim.frost.duplicate(), "hung": sim.intake.hung, "saw": sim._saw, "valve": sim.valves[game.grasp] if game.grasp >= 0 else 0.0, "laid": sim.intake.laid, "is": [sim.intake.resting, sim.intake._missed], "along": sim.sleds.along, "speed": sim.sleds.speed, "spin": sim.spin, "open": sim.open, "port": sim.port, "raised": sim.raised}
+	var kept := {"frost": sim.frost.duplicate(), "hung": sim.intake.hung, "saw": sim._saw, "valve": sim.valves[game.grasp] if game.grasp >= 0 else 0.0, "laid": sim.intake.laid, "is": [sim.intake.resting, sim.intake._missed], "along": sim.sleds.along, "speed": sim.sleds.speed, "spin": sim.spin, "open": sim.open, "port": sim.port, "raised": sim.raised, "wound": sim.lock.wound}
 	_kept.rocks = sim._cut_rocks(); _kept.time = last.time if MillWire.num(last.get("time")) else sim.time; if not sim.restore(_kept): game.go_home("What the ship says makes no sense."); return
-	sim.frost = kept.frost; sim.intake.hung = kept.hung; sim._saw = kept.saw if sim.items.has(kept.saw[0]) else [-1, 0, 0.0, 0.0]; sim.intake.laid = kept.laid; sim.intake.resting = kept.is[0]; sim.intake._missed = kept.is[1]; sim.sleds.along = kept.along; sim.sleds.speed = kept.speed; sim.spin = kept.spin; sim.open = maxf(sim.open, kept.open); sim.port = maxf(sim.port, kept.port); sim.raised = kept.raised
+	sim.frost = kept.frost; sim.intake.hung = kept.hung; sim._saw = kept.saw if sim.items.has(kept.saw[0]) else [-1, 0, 0.0, 0.0]; sim.intake.laid = kept.laid; sim.intake.resting = kept.is[0]; sim.intake._missed = kept.is[1]; sim.sleds.along = kept.along; sim.sleds.speed = kept.speed; sim.spin = kept.spin; sim.open = maxf(sim.open, kept.open); sim.port = maxf(sim.port, kept.port); sim.raised = kept.raised; sim.lock.wound = kept.wound
 	if game.grasp >= 0: sim.valves[game.grasp] = kept.valve
 	for f: String in _noticed.keys():
 		if sim.flags.has(f): _noticed.erase(f)
@@ -345,8 +346,8 @@ func _follow(dt: float) -> void:
 
 
 func _take_pulse(m: Dictionary) -> void:
-	var f: Variant = m.get("f"); if not f is PackedFloat32Array or f.size() != 10 or not Array(f).all(func(v: float) -> bool: return is_finite(v)): return
-	sim.spin = clampf(f[0], -1.0, 1.0); sim.open = clampf(f[1], 0.0, 1.0); sim.port = clampf(f[2], 0.0, 1.0); sim.raised = clampf(f[3], 0.0, MillSim.WINDS); sim.sleds.along = clampf(f[4], MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF); sim.sleds.speed = clampf(f[5], -MillSleds.FASTEST, MillSleds.FASTEST); for k in 2: sim.frost[k] = clampf(f[6 + k], 0.0, 10.0)
+	var f: Variant = m.get("f"); if not f is PackedFloat32Array or f.size() != 11 or not Array(f).all(func(v: float) -> bool: return is_finite(v)): return
+	sim.spin = clampf(f[0], -1.0, 1.0); sim.open = clampf(f[1], 0.0, 1.0); sim.port = clampf(f[2], 0.0, 1.0); sim.raised = clampf(f[3], 0.0, MillSim.WINDS); sim.lock.wound = clampf(f[10], -1.0, 1.0); sim.sleds.along = clampf(f[4], MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF); sim.sleds.speed = clampf(f[5], -MillSleds.FASTEST, MillSleds.FASTEST); for k in 2: sim.frost[k] = clampf(f[6 + k], 0.0, 10.0)
 	var s: Variant = m.get("is"); if s is Array and s.size() == 5 and s.all(func(v: Variant) -> bool: return v is bool): sim.intake.resting = s[0]; sim.intake._missed = s[1]; sim.jammed = s[2]; theirs_sight = s[3]; sim.story.seen = s[4]
 	if not game.sighting: sim.intake.laid = Vector2(clampf(f[8], -MillIntake.SIDE, MillIntake.SIDE), clampf(f[9], MillIntake.DOWN, MillIntake.UP))
 	var bays: Variant = m.get("bays"); if bays is Array and bays.size() == game.view.bays.size(): for k: int in bays.size(): game.view.bays[k].shadow(bays[k], game.things)
@@ -370,6 +371,7 @@ func _pose() -> Dictionary:
 	if host: return m
 	if not push.is_empty(): m.push = push; push = []
 	if game.grasp >= 0: m.grip = [game.grasp, sim.valves[game.grasp]]
+	if game.winding >= 0: m.wheel = game.winding
 	if game.sighting: m.lay = sim.intake.laid
 	if not sled.is_empty(): m.sled = sled
 	return m

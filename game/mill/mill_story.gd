@@ -19,10 +19,12 @@ const LINES := {
 	"feeds": "Forty kilowatts will feed four. There were forty-one.",
 	"row": "The fuse. The relay. The grip. They kept them where I had no hands.",
 	"door": "It is welded, from the other side. The lamp is not mine. Behind it: nineteen degrees.",
+	"gap": "The deck out there did not tear. It was cut, from the far side.",
+	"crewlock": "The crew's own lock. No power goes to it, and no word comes from it.",
 	"quiet": "They asked me to stop. I have stopped.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
-const FLAGS := {"wake": "balcony", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door"}
+const FLAGS := {"wake": "balcony", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock"}
 ## What makes a noise that is heard in the garden. The mill itself only hums.
 const LOUD: Array[String] = ["lance", "intake", "grinder", "grinder2"]
 

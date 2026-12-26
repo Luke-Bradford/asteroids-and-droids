@@ -45,12 +45,14 @@ func _aboard(first := true) -> void:
 	var word := await hear("word"); var was := g.get_instance_id(); check(g.board("127.0.0.1:%s" % (OS.get_environment("CALLS") if OS.has_environment("CALLS") else str(MillLink.PORT)), word) == "", "calling"); check(await _elsewhere(was, true), "the ship is handed over and built"); check(g.follows() and g.sim.acting == 1, "aboard as the other droid"); var id := g.get_instance_id(); await frames(20); if not is_instance_id_valid(id) or current_scene != instance_from_id(id): check(false, "sent home: %s" % MillGame._left); await _elsewhere(id, false); return
 	if first: check(g.net.mate.here and g.net.mate.at.distance_to(g.body.position) < 3.0, "beside the first: %.1f m" % g.net.mate.at.distance_to(g.body.position))
 
-## Both say how the ship is; what differs, but for how things lie to the millimetre.
+## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock, which is told in
+## short numbers many times a second, to a thousandth.
 func _same(name: String) -> void:
 	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish"]: d.erase(part)
 	if _host: tell(name, var_to_str(d)); return
 	var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
 	for part: String in o:
+		if part == "lock": if absf(float(d[part]) - float(o[part])) < 0.001: continue
 		if part not in ["items", "cables"]: if d[part] != o[part]: out.append([part, d[part], o[part]])
 	for id: String in o.items:
 		if not d.items.has(id): out.append(["missing", id, o.items[id].kind]); continue
@@ -178,3 +180,23 @@ func _guest_4() -> void:
 
 ## Sideways, looking where one looks: what is held comes along.
 func _along(to: Vector3) -> void: var side := KEY_D if (g.camera.basis.x).dot(to - g.body.position) > 0.0 else KEY_A; key(side, true); await idle(1.8); key(side, false); await frames(4)
+
+
+# --- 5: the crew's lock and the great door, wound by two --------------------------------------------------------------------
+
+func _hold(k: int) -> void: await face(MillLock.grip(k)); key(KEY_E, true); await frames(4)
+func _drop() -> void: key(KEY_E, false); await frames(4)
+
+func _host_5() -> void:
+	var s := g.sim; var l := s.lock; for k in MillMap.CAR.size(): s.cut("car2", k, 9.0); g.view.cut_away("car2", k)
+	s.port = 1.0; await put(Vector3(16.6, 0.05, 115.3)); await _open(); await hear("aboard"); tell("in")
+	# The other has the wheel outside; this one is in the room, and goes from the sound of it.
+	check(await until(func() -> bool: return l.outer() >= 1.0, 24.0), "it winds the outer door from the deck: %.2f" % l.wound); check(l.blocked == [false, false], "nobody in the way"); await hear("stands"); check(l.blocked[0], "it stands in the door"); await _hold(2); check(g.winding == -1 and l.outer() == 1.0, "which will not shut on it"); await _drop(); tell("mind"); await hear("inside"); check(not l.blocked[0], "it has come in")
+	check(s.flags.has("crewlock"), "known"); await _hold(2); check(await until(func() -> bool: return l.inner() >= 1.0, 18.0), "wound through by this one: %.2f" % l.wound); await _drop(); tell("through")
+	# The great door, one alone and then both.
+	s.open = 0.0; await put(Vector3(5.0, 0.05, 100.2)); await hear("ready"); await _hold(4); var t := s.time; var was := s.open; await idle(3.0); var one := (s.open - was) / (s.time - t); tell("alone"); await hear("both"); t = s.time; was = s.open; await idle(3.0); var two := (s.open - was) / (s.time - t); await _drop(); print("  one %.4f a second, two %.4f" % [one, two]); check(two > one * 1.7, "with two on it, it goes twice as fast"); tell("done"); await hear("off"); was = s.open; await idle(0.6); check(s.open == was, "and stops when both let go"); s.open = 0.99; tell("nearly"); check(await until(func() -> bool: return s.flags.has("open"), 6.0), "the other winds it home"); await hear("end")
+
+func _guest_5() -> void:
+	var l: MillLock; await _aboard(); l = g.sim.lock; await put(Vector3(24.7, 0.05, 117.4)); tell("aboard"); await hear("in"); await _hold(0); check(g.winding == 0, "hands on the wheel"); check(await until(func() -> bool: return l.outer() >= 1.0, 24.0), "it winds here too: %.2f" % l.wound); await _drop(); check(l.air() == 0.0, "the air is out")
+	await put(Vector3(21.1, 0.05, 115.5)); await idle(0.6); tell("stands"); await hear("mind"); check(l.outer() == 1.0, "it did not shut"); check(await walk([Vector3(19.2, 0, 115.6)]), "in"); await idle(0.4); tell("inside"); await hear("through"); await idle(0.4); check(l.inner() >= 1.0 and l.outer() == 0.0, "it shows the same doors: %.2f" % l.wound); _still("through")
+	await put(Vector3(6.6, 0.05, 100.0)); tell("ready"); await hear("alone"); await _hold(4); await idle(0.5); tell("both"); _still("both"); await hear("done"); await _drop(); tell("off"); await hear("nearly"); await _hold(4); check(await until(func() -> bool: return g.sim.flags.has("open"), 6.0), "home, by this one's hands"); await _drop(); check(g.sim.open >= 1.0, "open"); tell("end")

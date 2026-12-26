@@ -48,7 +48,10 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	# The crew's side.
 	var z := crew.position.z
 	box(on, Vector3(30, 1, 52), Vector3(0, -0.5, z + 25)); box(on, Vector3(30, 16, 0.6), Vector3(0, 8, z + 49.8))
-	for s: float in [-1.0, 1.0]: box(on, Vector3(1, 16, 52), Vector3(s * 13.9, 8, z + 25)); box(on, Vector3(12.7, 16, 0.9), Vector3(s * 7.75, 8, z - 0.35))
+	# The right wall has the way to the crew's lock through it.
+	box(on, Vector3(1, 16, 52), Vector3(-13.9, 8, z + 25)); var way := MillPorch.AT.z; var half := MillPorch.WIDE * 0.5
+	for r: Array in [[z - 1.0, way - half, 0.0], [way + half, z + 51.0, 0.0], [way - half, way + half, MillPorch.TALL]]: box(on, Vector3(1, 16.0 - r[2], r[1] - r[0]), Vector3(13.9, (16.0 + r[2]) * 0.5, (r[0] + r[1]) * 0.5))
+	for s: float in [-1.0, 1.0]: box(on, Vector3(12.7, 16, 0.9), Vector3(s * 7.75, 8, z - 0.35))
 	box(on, Vector3(3.0, 12.6, 0.9), Vector3(0, 9.4, z - 0.35)); box(on, Vector3(3.6, 0.8, 50), Vector3(12.0, 4.8, z + 25))
 	for m: MeshInstance3D in crew.find_children("*", "MeshInstance3D", false, false):
 		for name: String in ["Garden", "FallenPanel"]:

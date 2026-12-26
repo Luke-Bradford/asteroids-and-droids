@@ -76,15 +76,21 @@ def rib():
     return p.done()
 
 
-def skirt(p, x):
+def skirt(p, x, z0=-9.0, z1=9.0):
     """Where a wall comes down: the wall turned out in one sweep to the floor, a line of light lying in the turn. x: 1 or -1."""
     line = [(13.95, 0.0), (13.16, 0.0), (13.16, 0.09), (13.34, 0.15), (13.52, 0.30), (13.60, 0.33), (13.70, 0.30), (13.95, 0.30)]
     line = soften([(x * a, b) for a, b in line], [0.0, 0.03, 0.04, 0.16, 0.05, 0.03, 0.03, 0.0], 5)
-    p.slab("ceramic", at(), line, HALF * 2, 0.03)
-    p.box("strip", at(x * 13.70, 0.315, 0), (0.07, 0.02, HALF * 2 - 0.2), 0.006)
+    z0, z1 = max(z0, -HALF), min(z1, HALF)
+    p.slab("ceramic", at(0, 0, (z0 + z1) / 2), line, z1 - z0, 0.03)
+    p.box("strip", at(x * 13.70, 0.315, (z0 + z1) / 2), (0.07, 0.02, z1 - z0 - 0.2), 0.006)
 
 
-def skin(name, window):
+# Where the crew's lock opens off the garden: how far off the middle of its bay on either side, and how high.
+DOOR = (-1.36, 1.36)
+LINTEL = 3.30
+
+
+def skin(name, window, way=False):
     """The skin between two ribs: broad soft pads with a dark gap between, and on one side glass from the seat to the shoulder."""
     p = Piece(name)
 
@@ -93,7 +99,12 @@ def skin(name, window):
         for k in range(wide):
             laid(p, s0 + 0.025, s1 - 0.025, lambda h, k=k: shell(p, "ceramic", at(0, (k + 0.5) * w - HALF, deep / 2), (h, w - 0.05, deep), corner, 0.07))
     top = LONG - GLASS if window else LONG
-    laid(p, 0, top, lambda h: p.box("shadow", at(0, 0, -0.15), (h, BAY, 0.1), 0), 0.6)
+    if way:
+        laid(p, LINTEL, top, lambda h: p.box("shadow", at(0, 0, -0.15), (h, BAY, 0.1), 0), 0.6)
+        for a, b in ((-BAY / 2, DOOR[0] + 0.1), (DOOR[1] - 0.1, BAY / 2)):
+            laid(p, 0, LINTEL, lambda h, a=a, b=b: p.box("shadow", at(0, (a + b) / 2, -0.15), (h, b - a, 0.1), 0), 0.6)
+    else:
+        laid(p, 0, top, lambda h: p.box("shadow", at(0, 0, -0.15), (h, BAY, 0.1), 0), 0.6)
     # The right-hand wall. Under the gallery there is a shelf let into it, lit from above.
     niche = rounded(0.62, 2.6, 0.30, 7)
 
@@ -105,10 +116,21 @@ def skin(name, window):
         for k in range(5):  # books, one fallen against the rest
             p.box("cloth" if k % 2 else "bronze", at(-0.19 + (k * 7 % 3) * 0.008, 0.18 + k * 0.045 + (0.035 if k == 4 else 0), 0.07, 0, 0, 14 if k == 4 else 0), (0.20 + (k * 7 % 3) * 0.016, 0.034, 0.13), 0.004)
         p.box("strip", at(0.29, 0, 0.03), (0.03, 2.0, 0.05), 0.01)
-    laid(p, 0.36, 3.62, low, 0.3)
+    if way:  # a pad each side of the way through, one over it, and a deep soft frame round it with a light let into its head
+        for a, b in ((-HALF, DOOR[0]), (DOOR[1], HALF)):
+            laid(p, 0.385, 3.595, lambda h, a=a, b=b: shell(p, "ceramic", at(0, (a + b) / 2, 0.075), (h, b - a - 0.05, 0.15), 0.20, 0.06), 0.3)
+        moulded(p, "ceramic", at(13.80, 0, 0, -90), moved(rounded(2.70, 2.98, 0.62, 8), 0, 1.35), 0.50, [moved(rounded(2.10, 2.50, 0.42, 7), 0, 1.25)], 0.09)
+        # A tread across its foot, dished by sixty years of one pair of boots after another.
+        p.slab("steel", at(13.62, 0, 0), soften([(-0.52, -0.02), (0.60, -0.02), (0.60, 0.035), (-0.40, 0.035), (-0.52, 0.0)], 0.01, 2), 2.26, 0.006)
+        laid(p, 2.86, 3.62, lambda h: shell(p, "ceramic", at(0, 0, 0.075), (h, 2.6, 0.15), 0.20, 0.06), 0.2)
+    else:
+        laid(p, 0.36, 3.62, low, 0.3)
     pad(5.24, 9.2, 2)
     pad(9.2, 13.2, 2)
-    skirt(p, 1)
+    if way:
+        skirt(p, 1, -HALF, DOOR[0]), skirt(p, 1, DOOR[1], HALF)
+    else:
+        skirt(p, 1)
     # Overhead, in wide shallow pads: a soft ceiling.
     end, n = LONG - 13.2 if not window else LONG - GLASS, 5
     for k in range(n):
@@ -555,6 +577,6 @@ def end(name="End", way_in=False):
 
 if __name__ == "__main__":
     start(soft=0.045, grid=0.5, near=0.9)
-    rib(), skin("ShellSolid", False), skin("ShellWindow", True), sill(), furniture(), floor(), balcony(), halo(), tree(), litter(), creeper()
+    rib(), skin("ShellSolid", False), skin("ShellDoor", False, True), skin("ShellWindow", True), sill(), furniture(), floor(), balcony(), halo(), tree(), litter(), creeper()
     seat(), doorway(), doorway("PortalFrame", False), kept(), weld(), wreck(), end(), end("EndOpen", True)
     export(sys.argv[sys.argv.index("--") + 1])

@@ -6,11 +6,14 @@ extends Node3D
 ## How hard the ship's decks pull beyond the hull, beside inside it.
 const PULL := 0.42
 ## How far out the ship still hears its droids: past this one is lost and wakes where it last stood.
-const HEARS := AABB(Vector3(-22, -13, -14), Vector3(66, 62, 102))
+const HEARS := AABB(Vector3(-22, -13, -14), Vector3(66, 62, 146))
 const SPAN := 8.0
 const OUT_X := 21.7
-## The bays of hull that have the deck along them.
-const DECK := [1, 2, 3, 4, 5, 6]
+## The bays of hull that have the deck along them, and which of its lengths each is. Out of one, most has been cut away.
+const DECK := {1: "Apron0", 2: "Apron1", 3: "Apron0", 4: "Apron2", 5: "Apron1", 6: "Apron0", 7: "Apron2", 8: "Apron0", 9: "Apron1", 10: "ApronCut", 11: "Apron1", 12: "Apron0", 13: "Apron2", 14: "ApronDoor"}
+## The bay the crew's lock comes out of, and the last that is more than a picture.
+const LOCK := 14
+const NEAR := 16
 const PORT_AT := Vector3(20.55, 1.62, MillGround.PORT)
 const HEARD := 26.0
 ## How far the lance reaches.
@@ -83,7 +86,7 @@ func setup(g: MillGame) -> void:
 	var made := _all_of(body, false); ground = _hold(b.here, body); for k in made.size(): _show(ground, _spot(body, k), made[k])
 	body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
 	# Beyond the hull the pull is less, for everything.
-	var a := Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(90, 90, 160); c.shape = x; a.add_child(c); a.position = Vector3(23.2 + 45.0, 0, 36); a.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; a.gravity = 9.8 * PULL; a.gravity_direction = Vector3.DOWN; a.collision_mask = 2 | 8; a.collision_layer = 0; add_child(a); _drift(0.0)
+	var a := Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(90, 90, 220); c.shape = x; a.add_child(c); a.position = Vector3(23.2 + 45.0, 0, 56); a.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; a.gravity = 9.8 * PULL; a.gravity_direction = Vector3.DOWN; a.collision_mask = 2 | 8; a.collision_layer = 0; add_child(a); _drift(0.0)
 
 
 static func _spot(r: VoxelRock, k: int) -> Vector3i: var n := r.blocks(); return Vector3i(k % n.x, k / n.x % n.y, k / (n.x * n.y))
@@ -197,20 +200,22 @@ func _set_out(name: String, at: Vector3, yaw := 0.0, solid := false) -> MeshInst
 
 ## The ship from out here: a wall of armour that runs on both ways out of sight.
 func _hull() -> void:
-	for k in range(-1, 10):
+	for k in range(-1, NEAR + 1):
 		var z := (k + 0.5) * SPAN; var what := "HullOut%d" % posmod(k * 2 + k / 3, 3); if k == 2: what = "HullOutPort"
 		elif k == 5: what = "HullOutMouth"
+		elif k == LOCK: what = "HullOutLock"
 		var hall := game.view.hall; if k == 5: hall.group = "m_intake"; hall._of(hall.group).on = true
-		_set_out(what, Vector3(OUT_X, 0, z), 90, k >= 0 and k < 9); hall.group = ""
+		_set_out(what, Vector3(OUT_X, 0, z), 90, k >= 0 and k < NEAR); hall.group = ""
 	# The rest of her is only looked at: every plate of a kind at once.
 	var runs: Array = [[], [], []]
-	for row in range(-2, 3): for k in range(-52, 62): if row != 0 or k < -1 or k > 9: (runs[posmod(k * 2 + k / 3 + row, 3)] as Array).append(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(OUT_X, row * 26.0, (k + 0.5) * SPAN)))
+	for row in range(-2, 3): for k in range(-52, 62): if row != 0 or k < -1 or k > NEAR: (runs[posmod(k * 2 + k / 3 + row, 3)] as Array).append(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(OUT_X, row * 26.0, (k + 0.5) * SPAN)))
 	for j in 3: _plates("HullOut%d" % j, runs[j])
-	# Solid behind the plates, but for the two ways through.
-	for r: Array in [[-420.0, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, 500.0, -60.0, 78.0], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(Vector3(0.7, r[3] - r[2], r[1] - r[0]), Vector3(OUT_X + 0.1, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
+	# Solid behind the plates, but for the three ways through.
+	var way := MillPorch.AT.z; var half := MillPorch.WIDE * 0.5
+	for r: Array in [[-420.0, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, way - half, -60.0, 78.0], [way + half, 500.0, -60.0, 78.0], [way - half, way + half, MillPorch.TALL, 78.0], [way - half, way + half, -60.0, -0.05], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(Vector3(0.7, r[3] - r[2], r[1] - r[0]), Vector3(OUT_X + 0.1, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
 	# The deck the crew worked from, out along her side.
-	for k: int in DECK: _set_out("Apron%d" % ([0, 0, 1, 0, 2, 1, 0][k]), Vector3(OUT_X, 0, (k + 0.5) * SPAN), 90, true)
-	_set_out("ApronEnd", Vector3(OUT_X, 0, DECK[0] * SPAN), 90, true); _set_out("ApronEnd", Vector3(OUT_X, 0, (DECK.back() + 1) * SPAN), 90, true)
+	for k: int in DECK: for part: String in (["ApronCutA", "ApronCutB"] if DECK[k] == "ApronCut" else [DECK[k]]): _set_out(part, Vector3(OUT_X, 0, (k + 0.5) * SPAN), 90, true)
+	_set_out("ApronEnd", Vector3(OUT_X, 0, DECK.keys().min() * SPAN), 90, true); _set_out("ApronEnd", Vector3(OUT_X, 0, (DECK.keys().max() + 1) * SPAN), 90, true)
 
 
 func _plates(what: String, at: Array) -> void:
@@ -231,6 +236,9 @@ func _lights() -> void:
 		var at: Vector3 = r[0]; var to: Vector3 = r[1]; var yaw := rad_to_deg(atan2(to.x - at.x, to.z - at.z)); _set_out("Rig", at, yaw, true); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.86, 0.66); l.light_energy = r[2]; l.spot_range = 22.0; l.spot_angle = r[3]; l.spot_attenuation = 1.0; l.spot_angle_attenuation = 1.2; l.light_size = 0.1; l.shadow_enabled = true; l.light_volumetric_fog_energy = 0.8
 		add_child(l); l.look_at_from_position(at + Vector3(0, 1.7, 0) + (to - at).normalized() * 0.5, to); _flicker.append(l)
 	_wash(Vector3(26.6, 0.4, 11.0), Vector3(22.5, 13.0, 19.0), Color(1.0, 0.80, 0.58), 16.0, 34.0, 50.0, 0.6); _wash(Vector3(26.8, 0.4, 55.0), Vector3(22.4, 15.0, 50.0), Color(0.72, 0.86, 1.0), 14.0, 38.0, 50.0, 0.6); _wash(Vector3(27.4, 17.0, 33.0), Vector3(23.6, 2.0, 30.0), Color(0.80, 0.90, 1.0), 16.0, 30.0, 50.0, 0.6)
+	# Over the crew's lock two burn yet, on a cell of their own: from the port they are one speck, a long way along.
+	for s: float in [-1.0, 1.0]: var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.62, 0.26); l.light_energy = 7.0; l.spot_range = 13.0; l.spot_angle = 58.0; l.spot_attenuation = 1.1; l.shadow_enabled = s > 0.0; l.light_volumetric_fog_energy = 0.4; _outside.add_child(l); l.look_at_from_position(Vector3(OUT_X + 0.72, 3.12, MillPorch.AT.z + s * 0.86), Vector3(OUT_X + 2.6, 0.0, MillPorch.AT.z + s * 1.6))
+	_wash(Vector3(27.0, 0.4, 91.5), Vector3(22.4, 1.0, 84.0), Color(0.78, 0.88, 1.0), 9.0, 30.0, 52.0, 0.4)
 	# What the hull itself still shows, a long way off both ways.
 	for k in range(-9, 14): var o := OmniLight3D.new(); o.light_color = Color(1.0, 0.30, 0.12) if k % 2 else Color(0.55, 0.80, 1.0); o.light_energy = 1.1; o.omni_range = 9.0; o.position = Vector3(23.8, 12.5 + posmod(k, 3) * 2.0, 6.0 + k * 21.0); o.distance_fade_enabled = true; o.distance_fade_begin = 200.0; o.distance_fade_length = 60.0; _outside.add_child(o)
 
@@ -384,7 +392,7 @@ func show_as(dt: float) -> void:
 	for k in _flicker.size(): if not _flicker[k].has_meta("full"): _flicker[k].set_meta("full", _flicker[k].light_energy)
 	_flicker[0].light_energy = _flicker[0].get_meta("full") * bad
 	# From most of the hall there is no seeing out.
-	var eye := game.camera.position; _outside.visible = eye.z < 100.0
+	var eye := game.camera.position; _outside.visible = eye.z < 100.0 or eye.x > 8.0
 
 
 ## What has been cut out of it, for when it is come back to.

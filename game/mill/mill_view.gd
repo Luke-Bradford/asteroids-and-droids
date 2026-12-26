@@ -64,7 +64,7 @@ func build() -> void:
 	for k in 3: _port("phases", k)
 	add_child(windows); windows.build(hall); add_child(pilot); pilot.build(); _wrecks(); _crew_side(); MillSolid.build(self, hall, crew)
 	for s: float in [-1.0, 1.0]:
-		var b := AnimatableBody3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(8, 15, 0.6); c.shape = x; b.add_child(c); b.sync_to_physics = false; b.collision_mask = 0; b.position = Vector3(-s * 4.0, 7.5, 96.8); add_child(b); _leaf_solids.append(b)
+		var b := AnimatableBody3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(8, 15, 0.86); c.shape = x; b.add_child(c); b.sync_to_physics = false; b.collision_mask = 0; b.position = Vector3(-s * 4.0, 7.5, 96.93); add_child(b); _leaf_solids.append(b)
 	_crew_solid = MillSolid.box(self, Vector3(3.0, 3.2, 0.2), Vector3(0, 1.6, LOCK + 10.05))
 	for k in MillHall.MILLS.size(): cold_ends.append(MillCold.of(hall, k))
 	cold_ends[1].leave_warm(); cold_ends[0].fell.connect(func(at: Vector3, metal: int) -> void: _sound("clank%d" % randi_range(1, 3), at, 0.16, 1.9 if metal == 1 else 1.5, 18.0))
@@ -196,9 +196,9 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	hall.drums[0].rotation.x += sim.spin * dt * 0.85; var trying: Variant = sim.on.drive and sim.live("drive"); var way := sim.phase()
 	_ragged = move_toward(_ragged, 1.0 if trying and way < 0 else 0.0, dt * 2.0); _seam_turn += dt * (sim.spin * 1.6 + (0.25 if trying and way > 0 else 0.0) - (0.8 if trying and way < 0 else 0.0))
 	_seam.set_shader_parameter("glow", (1.0 if trying else (0.12 if sim.live("drive") else 0.0)) * 3.0); _seam.set_shader_parameter("turn", _seam_turn); _seam.set_shader_parameter("ragged", _ragged)
-	for k in 2: hall.leaves[k].position.x = (-1.0 if k == 1 else 1.0) * sim.open * 4.3; hall.names[k].position.x = (1.0 if k == 0 else -1.0) * (4.1 + sim.open * 4.3); _leaf_solids[k].position.x = (4.0 + sim.open * 4.3) * (1.0 if k == 0 else -1.0)
-	crew.visible = sim.open > 0.0
-	var near := ([ear] + others).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z - LOCK - 10.0).length() < 4.0) and sim.open >= 1.0 and sim.bus()
+	for k in 2: hall.leaves[k].position.x = (-1.0 if k == 1 else 1.0) * sim.open * MillPorch.OPENS; hall.names[k].position.x = (1.0 if k == 0 else -1.0) * (4.1 + sim.open * MillPorch.OPENS); _leaf_solids[k].position.x = (4.0 + sim.open * MillPorch.OPENS) * (1.0 if k == 0 else -1.0)
+	crew.visible = sim.open > 0.0 or (ear.z > 98.0 and (MillPorch.aboard(ear) or ear.distance_to(MillPorch.AT) < 14.0))
+	var near := ([ear] + others).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z - LOCK - 10.0).length() < 4.0) and ((sim.open >= 1.0 and sim.bus()) or sim.flags.has("crewlock"))
 	if near and _crew_open == 0.0: _sound("door", Vector3(0, 1.5, LOCK + 10), 0.8, 1.2, 12.0)
 	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * 1.1); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
 	(_crew_solid.get_child(0) as CollisionShape3D).disabled = _crew_open > 0.55

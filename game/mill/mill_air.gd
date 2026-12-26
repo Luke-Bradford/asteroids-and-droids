@@ -73,6 +73,6 @@ func follow(sim: MillSim, ear: Vector3, bays: Array[MillReclaim], hauler: Vector
 		elif id == "printer" and want[id] > 0.0: pitch = 0.6 + 0.4 * sim.pace(id)
 		elif id == "coolant" and want[id] > 0.0: pitch = 0.34 + 0.16 * sim.pace(id)
 		p.pitch_scale = maxf(0.05, lerpf(p.pitch_scale, pitch, minf(1.0, dt * 2.5)))
-	var small := ear.z > 98.0; _reverb.room_size = lerpf(_reverb.room_size, 0.72 if small else 0.96, dt); _reverb.wet = lerpf(_reverb.wet, 0.2 if small else 0.30, dt)
+	var small := ear.z > 98.0 and MillPorch.aboard(ear); _reverb.room_size = lerpf(_reverb.room_size, 0.72 if small else 0.96, dt); _reverb.wet = lerpf(_reverb.wet, 0.2 if small else 0.30, dt)
 	own("void", 0.34 if not small else 0.16, 1.0, dt); own("hum", 0.12 if sim.working("hall") and not small else (0.06 if sim.working("commons") and small else 0.0), 1.0, dt); _groan -= dt
 	if _groan <= 0.0: _groan = randf_range(24, 60); at("groan%d" % randi_range(1, 4), ear + Vector3(randf_range(-1, 1), randf_range(0.2, 0.9), randf_range(-1, 1)).normalized() * randf_range(18, 40), 0.6, randf_range(0.7, 1.0), 30.0); tremor = maxf(tremor, 0.12)

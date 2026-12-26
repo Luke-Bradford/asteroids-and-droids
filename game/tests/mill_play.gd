@@ -20,7 +20,22 @@ func check(ok: bool, what: String) -> bool:
 func _still(name: String) -> void:
 	if OS.has_environment("SHOTS"): root.get_texture().get_image().save_png("%s/play%s-%s.png" % [OS.get_environment("SHOTS"), OS.get_environment("PART"), name])
 
-func key(code: Key, down: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = code; e.keycode = code; e.pressed = down; Input.parse_input_event(e)
+## Every key held, and since when. Another window opening takes the keyboard from this one, and the engine lets go of all that was held:
+## what has been down for a while is pressed again, or whoever is walking would stop dead.
+var _held := {}
+func _press_again() -> void:
+	await process_frame
+	for code: Key in _held: if Time.get_ticks_msec() - int(_held[code]) > 250 and not Input.is_physical_key_pressed(code): _send(code, true)
+
+
+func key(code: Key, down: bool) -> void:
+	if not root.focus_exited.is_connected(_press_again): root.focus_exited.connect(_press_again)
+	if down: _held[code] = Time.get_ticks_msec()
+	else: _held.erase(code)
+	_send(code, down)
+
+
+func _send(code: Key, down: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = code; e.keycode = code; e.pressed = down; Input.parse_input_event(e)
 func frames(n: int) -> void: for k in n: await process_frame
 func tap(code: Key) -> void: key(code, true); await frames(3); key(code, false); await frames(3)
 func button(down: bool) -> void: var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0; Input.parse_input_event(e)

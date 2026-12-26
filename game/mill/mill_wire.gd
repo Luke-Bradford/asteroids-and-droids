@@ -9,7 +9,7 @@ extends RefCounted
 const VERBS := {"lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f"}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
-const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin"]
+const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock"]
 ## Far enough for anything aboard and all that is cut outside.
 const FAR := 700.0
 
@@ -107,6 +107,7 @@ static func is_pose(m: Dictionary, sim: MillSim) -> bool:
 	if m.has("end") and not (m.end is Array and m.end.size() == 3 and m.end[0] is int and sim.cables.has(m.end[0]) and whole(m.end[1], 0, 1) and stands(m.end[2])): return false
 	if m.has("cut") and not (m.cut is Array and m.cut.size() == 4 and m.cut[0] is String and m.cut[0] in CUTS and m.cut[1] is int and place(m.cut[2]) and whole(m.cut[3], 0, 63)): return false
 	if m.has("grip") and not (m.grip is Array and m.grip.size() == 2 and whole(m.grip[0], 0, 2) and num(m.grip[1])): return false
+	if m.has("wheel") and not whole(m.wheel, 0, MillLock.WHEELS.size() - 1): return false
 	if m.has("push") and not (m.push is Array and m.push.size() == 3 and m.push[0] is int and place(m.push[1], 1.1) and num(m.push[2])): return false
 	if m.has("lay") and not (m.lay is Vector2 and (m.lay as Vector2).is_finite()): return false
 	return not m.has("sled") or (m.sled is Array and m.sled.size() == 2 and m.sled[0] is bool and num(m.sled[1]))
@@ -127,7 +128,7 @@ static func changes(now: Dictionary, known: Dictionary) -> Dictionary:
 
 
 ## These run on by themselves, and it is enough to hear of them now and then.
-const SLOW: Array[String] = ["dish", "spin", "open", "port", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler"]
+const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler"]
 static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 	for part: String in d:
 		if part == "items":

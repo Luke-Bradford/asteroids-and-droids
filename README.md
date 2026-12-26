@@ -45,6 +45,8 @@ godot --path game                       # run it
 - `godot --headless --path game -s tests/rock.gd` tests the asteroids and how the ship moves among them, and
   `AAD_SANDBOX=1 PART=port godot --path game -s tests/rock_play.gd` plays the ways out of the ship (`port`, `over`),
   the ship feeding itself (`eat`, `jam`), going to another asteroid (`away`), what slides into the grinder (`lean`), and `feed` and `lost`. `tests/intake.gd` tests the rules of the feeding.
+- `godot --headless --path game -s tests/lock.gd` tests the crew's lock, and `AAD_SANDBOX=1 PART=out godot --path game -s
+  tests/porch_play.gd` plays the way round to it (`out`, `lock`, `leave`, `crawl`, `great`, `shut`). `dev/porch_stills.gd` takes its pictures.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
   -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number.
   `AAD_SANDBOX=1 SHOTS=<folder> godot --path game -s dev/motion_stills.gd` takes sparks and cables six frames in a row, and

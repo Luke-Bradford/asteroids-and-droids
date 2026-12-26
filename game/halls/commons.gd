@@ -8,6 +8,8 @@ const BAYS := 10
 const LIT: Array[int] = [1, 4, 5, 8, 9]
 ## The bays with glass on the left-hand side.
 const WINDOWS: Array[int] = [2, 3, 4, 5, 6, 7]
+## The bay whose right-hand wall has the way to the crew's lock in it.
+const WAY := 1
 ## Where the galley counter stands, and the last door, which the crew welded from the far side.
 const COUNTER := Vector3(12.98, 0, 22.5)
 const LAST := Vector3(0, 1.5, BAYS * BAY - 0.3)
@@ -17,7 +19,7 @@ func build(with_power := true) -> void:
 	powered = with_power; group = "commons"; _load("res://assets/models/commons/commons.glb")
 	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT)
 	for k in BAYS:
-		var z := (k + 0.5) * BAY; put("ShellWindow" if k in WINDOWS else "ShellSolid", Vector3(0, 0, z)); put("Floor", Vector3(0, 0, z)); put("Balcony", Vector3(13.4, 5.2, z), 180, false, k % 3 != 1)
+		var z := (k + 0.5) * BAY; put("ShellWindow" if k in WINDOWS else ("ShellDoor" if k == WAY else "ShellSolid"), Vector3(0, 0, z)); put("Floor", Vector3(0, 0, z)); put("Balcony", Vector3(13.4, 5.2, z), 180, false, k % 3 != 1)
 		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # so small and so near the wall that they only smear it
 		if powered and k % 3 != 1: _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
 		for s: float in ([-1.0, 1.0] if powered and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)

@@ -25,7 +25,9 @@ func _initialize() -> void:
 	for x: float in [-15.0, -6.0, 4.0, 14.0]: places.append(Vector3(x, 9.0, 3.4))
 	for z in range(10, 96, 14): places.append(Vector3(-17.6, 9.0, z)); places.append(Vector3(17.6, 9.0, z))
 	for z in range(101, 156, 6): places.append(Vector3(-4.0, 1.0, z)); if z > 112: places.append(Vector3(6.0, 1.0, z + 3))
-	for z in range(12, 56, 8): places.append(Vector3(25.0, 1.0, z))
+	for z in range(12, 80, 8): places.append(Vector3(25.0, 1.0, z))
+	for z in range(90, 120, 8): places.append(Vector3(25.0, 1.0, z))
+	places.append(Vector3(17.8, 1.2, 115.4))
 	var out := FileAccess.open(OS.get_environment("OUT") + "/views.bin", FileAccess.WRITE); var seen: Array = []
 	for p in places:
 		for look in 9:
