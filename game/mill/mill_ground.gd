@@ -164,6 +164,17 @@ func solid(p: Vector3) -> float:
 	return d
 
 
+## The same as it is drawn and walked on: worked out at the corners of the rock's own grid and evened between them, which rounds off
+## whatever is smaller than that. What must stand on the stone goes by this one.
+var _corners := {}
+func shown(p: Vector3) -> float:
+	var at_ := p / CELL + Vector3.ONE * (ceilf(_size * ROOM * 2.0 / CELL) * 0.5); var lo := at_.floor(); var f := at_ - lo; var d: Array[float] = []
+	for k in 8:
+		var c := Vector3i(lo) + Vector3i(k & 1, k >> 1 & 1, k >> 2); if not _corners.has(c): _corners[c] = solid((Vector3(c) - Vector3.ONE * (ceilf(_size * ROOM * 2.0 / CELL) * 0.5)) * CELL)
+		d.append(_corners[c])
+	return lerpf(lerpf(lerpf(d[0], d[1], f.x), lerpf(d[2], d[3], f.x), f.y), lerpf(lerpf(d[4], d[5], f.x), lerpf(d[6], d[7], f.x), f.y), f.z)
+
+
 ## What it is made of there: a place in ORES. Ore lies in sheets where the noise crosses its middle, so a vein can be followed.
 func ore(p: Vector3) -> int:
 	if absf(_veins.get_noise_3dv(p)) < 0.022 + 0.045 * _rich: return 2 if 0.5 + 1.1 * _which.get_noise_3dv(p) < _copper else 1

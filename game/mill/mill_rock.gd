@@ -211,13 +211,13 @@ func _others() -> void:
 var _side: DirectionalLight3D
 func shade_finely(yes: bool) -> void:
 	if _side == null: return
-	_side.shadow_blur = 1.4 if yes else 0.7
+	_side.shadow_blur = 1.9 if yes else 0.7
 
 
 ## Its shadows are drawn with one edge everywhere: given a width, as the real sun has, Godot frays every shadow this near into teeth.
 func _sidelight() -> void:
 	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SIDELONG.normalized()); l.light_color = game.sun.light_color; l.light_energy = game.sun.light_energy * 2.1; l.light_cull_mask = ADRIFT; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; l.light_volumetric_fog_energy = 0.0
-	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; _side = l; shade_finely(true); l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; l.directional_shadow_split_1 = 0.012; l.directional_shadow_split_2 = 0.05; l.directional_shadow_split_3 = 0.2; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.03; l.shadow_normal_bias = 1.8; add_child(l)
+	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; _side = l; shade_finely(true); l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; l.directional_shadow_split_1 = 0.012; l.directional_shadow_split_2 = 0.05; l.directional_shadow_split_3 = 0.2; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.03; l.shadow_normal_bias = 2.0; add_child(l)
 
 
 func _adrift_one(mesh: ArrayMesh) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = ADRIFT; _adrift.add_child(m); return m

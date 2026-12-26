@@ -25,6 +25,10 @@ const GORE := 0.62
 const FLASK := 1.3
 const STRAPPED := 1.33
 const BOTTLES: Array[float] = [4.6, 5.6]
+## Shapes that only she is made of.
+const HERS := ["stave", "plank", "gore", "shoe", "mast", "flask", "chuck", "bit", "pivot"]
+## Where the seat stands on its post.
+const SEAT := Vector3(0.52, -0.62, 0.20)
 ## How far the door stands open, in degrees up from shut: thrown right back, or as somebody left it who meant to come home.
 const OPEN := 112.0
 const AJAR := 66.0
@@ -51,12 +55,12 @@ static func dealt(by: int) -> Dictionary:
 static func _down(g: MillGround, from: Vector3, way: Vector3, reach: float) -> float:
 	var t := 0.0
 	while t < reach:
-		var d := g.solid(from + way * t)
+		var d := g.shown(from + way * t)
 		if d >= 0.0:
 			var lo := t - 0.25; var hi := t
 			for k in 5:
 				var m := (lo + hi) * 0.5
-				if g.solid(from + way * m) >= 0.0: hi = m
+				if g.shown(from + way * m) >= 0.0: hi = m
 				else: lo = m
 			return hi
 		t += 0.25
@@ -72,11 +76,18 @@ static func ground(g: MillGround, t: Transform3D, x: float, z: float) -> float: 
 static func hold(g: MillGround, t: Transform3D, x: float, z: float) -> Vector3:
 	var best := Vector3(x, -9.0, z); var most := -INF
 	for c: Vector2 in [Vector2.ZERO, Vector2(0.3, 0), Vector2(-0.3, 0), Vector2(0, 0.3), Vector2(0, -0.3), Vector2(0.45, 0.45), Vector2(0.45, -0.45), Vector2(-0.45, 0.45), Vector2(-0.45, -0.45)]:
-		var p := Vector3(x + c.x, 0, z + c.y); p.y = ground(g, t, p.x, p.z) - 0.06; var least := INF
-		for w: Vector2 in [Vector2(0.18, 0.18), Vector2(0.18, -0.18), Vector2(-0.18, 0.18), Vector2(-0.18, -0.18)]: least = minf(least, g.solid(t * (p + Vector3(w.x, 0, w.y))))
+		var p := Vector3(x + c.x, 0, z + c.y); p.y = ground(g, t, p.x, p.z) - 0.05; var least := INF
+		for w: Vector2 in [Vector2(0.18, 0.18), Vector2(0.18, -0.18), Vector2(-0.18, 0.18), Vector2(-0.18, -0.18)]: least = minf(least, g.shown(t * (p + Vector3(w.x, 0, w.y))))
 		if least > most: most = least; best = p
 		if most > -0.12: break
 	return best
+
+
+## Which way the stone faces where a foot is, near enough: a shoe turns on its ball to lie flat, but no more than half way over.
+static func slope(g: MillGround, t: Transform3D, at: Vector3) -> Vector3:
+	var n := Vector3((g.shown(t * (at + Vector3(0.2, 0, 0))) - g.shown(t * (at - Vector3(0.2, 0, 0)))) * -1.0, (g.shown(t * (at + Vector3(0, 0.2, 0))) - g.shown(t * (at - Vector3(0, 0.2, 0)))) * -1.0, (g.shown(t * (at + Vector3(0, 0, 0.2))) - g.shown(t * (at - Vector3(0, 0, 0.2)))) * -1.0)
+	if n.length() < 0.001: return Vector3.UP
+	n = n.normalized(); var over := n.angle_to(Vector3.UP); return n if over < 0.75 else Vector3.UP.slerp(n, 0.75 / over)
 
 
 ## Where on a rock one sits, in the rock's own space: y is out of the stone, and the door, +z, is toward the ship. The flattest of a few
@@ -89,7 +100,7 @@ static func spot(k: int, by: int) -> Transform3D:
 		# Off to one side of where the ship cuts.
 		var a := rng.randf() * TAU; var off := deg_to_rad(rng.randf_range(30.0, 46.0)); var way := (Vector3.LEFT * cos(off) + (Vector3.UP * sin(a) + Vector3.BACK * cos(a)) * sin(off)).normalized()
 		var far := _down(g, way * size * 1.25, -way, size); if far < 0.0: continue
-		var p := way * (size * 1.25 - far); var n := -Vector3(g.solid(p + Vector3(2.5, 0, 0)) - g.solid(p - Vector3(2.5, 0, 0)), g.solid(p + Vector3(0, 2.5, 0)) - g.solid(p - Vector3(0, 2.5, 0)), g.solid(p + Vector3(0, 0, 2.5)) - g.solid(p - Vector3(0, 0, 2.5))).normalized()
+		var p := way * (size * 1.25 - far); var n := -Vector3(g.shown(p + Vector3(2.5, 0, 0)) - g.shown(p - Vector3(2.5, 0, 0)), g.shown(p + Vector3(0, 2.5, 0)) - g.shown(p - Vector3(0, 2.5, 0)), g.shown(p + Vector3(0, 0, 2.5)) - g.shown(p - Vector3(0, 0, 2.5))).normalized()
 		if n.dot((eye - p).normalized()) < 0.45 or p.distance_to(eye) > MillReel.LONG - 12.0 or Vector2(p.y, p.z).length() < 9.0: continue
 		var z := eye - p; z = (z - n * z.dot(n)).normalized(); var t := Transform3D(Basis(n.cross(z), n, z), p); var high := -INF; var low := INF
 		for c: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
@@ -105,11 +116,11 @@ static func spot(k: int, by: int) -> Transform3D:
 ## Is there stone in the way of a cab here, or of its knees, as it stood or as it leans with two feet gone?
 static func _filled(g: MillGround, t: Transform3D) -> bool:
 	for lean: Transform3D in [Transform3D.IDENTITY, leaning()]:
-		for x: float in [-1.0, 0.0, 1.0]: for a in 8: if g.solid(t * lean * (Vector3(x * (HALF + 0.2), HIGH, 0) + _out(PI / 4 * a) * (ROUND + 0.15))) > -0.1: return true
+		for x: float in [-1.0, 0.0, 1.0]: for a in 8: if g.shown(t * lean * (Vector3(x * (HALF + 0.2), HIGH, 0) + _out(PI / 4 * a) * (ROUND + 0.15))) > -0.1: return true
 		for x: float in [-1.0, 1.0]:
-			if g.solid(t * lean * Vector3(x, HIGH + 0.7, 2.0)) > -0.1: return true
-			for z: float in [-1.0, 1.0]: if g.solid(t * lean * Vector3(KNEE.x * x, KNEE.y + 0.35, KNEE.z * z)) > -0.1: return true
-	for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]: for down: float in [0.3, 0.55, 0.75]: if g.solid(t * Vector3(lerpf(KNEE.x, STANCE, down) * x, lerpf(KNEE.y + 0.35, 0.0, down), lerpf(KNEE.z, STANCE, down) * z)) > -0.08: return true
+			if g.shown(t * lean * Vector3(x, HIGH + 0.7, 2.0)) > -0.1: return true
+			for z: float in [-1.0, 1.0]: if g.shown(t * lean * Vector3(KNEE.x * x, KNEE.y + 0.35, KNEE.z * z)) > -0.1: return true
+	for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]: for down: float in [0.3, 0.55, 0.75]: if g.shown(t * Vector3(lerpf(KNEE.x, STANCE, down) * x, lerpf(KNEE.y + 0.35, 0.0, down), lerpf(KNEE.z, STANCE, down) * z)) > -0.08: return true
 	return false
 
 
@@ -125,6 +136,7 @@ static func cleared(all: Array[Transform3D], k: int, by: int) -> Array[Transform
 	for p: Dictionary in drawn(k, by, end).steel.parts: if p.p in ["tube", "pipe", "shoe", "chuck"]: var half: Vector3 = p.turn * Vector3(p.l * 0.5, 0, 0); lines.append([t * (p.at - half), t * (p.at + half)])
 	return all.filter(func(e: Transform3D) -> bool:
 		if e.origin.distance_to(t.origin) > 6.0: return true
+		if Geometry3D.get_closest_point_to_segment(e.origin, t * Vector3(-HALF, HIGH, 0), t * Vector3(HALF, HIGH, 0)).distance_to(e.origin) < e.basis.x.length() * 0.8 + 1.5: return false
 		return lines.all(func(l: Array) -> bool: return Geometry3D.get_closest_point_to_segment(e.origin, l[0], l[1]).distance_to(e.origin) > e.basis.x.length() * 0.8 + 0.2))
 
 
@@ -165,7 +177,11 @@ static func drawn(k: int, by: int, end: String) -> Dictionary:
 			continue
 		if end == "tank" and j in [6, 7]: bent = deg_to_rad([58.0, 34.0][j - 6])
 		var lies := Quaternion(Vector3.RIGHT, a); var hinge := mid + out * ROUND + Vector3(-HALF, 0, 0); if bent > 0.0: lies = Quaternion(Vector3.RIGHT.cross(out).normalized(), bent) * lies
-		var long := HALF * 2.0 + 0.16; var n := f.add(MillSteel.part("stave", long, hinge + lies * Vector3(long * 0.5 - 0.08, 0, 0), lies)); f.join(n, rings[0][j], hinge - out * 0.04); if bent == 0.0: f.join(n, rings[1][j], hinge + Vector3(HALF * 2.0, 0, 0) - out * 0.04)
+		var long := (HALF * 2.0 + 0.16) * (0.55 if bent > 0.0 else 1.0); var n := f.add(MillSteel.part("stave", long, hinge + lies * Vector3(long * 0.5 - 0.08, 0, 0), lies))
+		if bent > 0.0:
+			# Burst, it tore across and the end of it went on over.
+			var tip := hinge + lies * Vector3(long - 0.09, 0, 0); var on := Quaternion(Vector3.RIGHT.cross(out).normalized(), deg_to_rad(38.0)) * lies; f.join(f.add(MillSteel.part("stave", long * 0.62, tip + on * Vector3(long * 0.31, 0, 0), on)), n, tip)
+		f.join(n, rings[0][j], hinge - out * 0.04); if bent == 0.0: f.join(n, rings[1][j], hinge + Vector3(HALF * 2.0, 0, 0) - out * 0.04)
 		if end != "sold" and j in [5, 6]:
 			# Strapped under her at the back. Where one has burst, half of it has gone out with the stave it was on.
 			var by_ := _out(PI / 4 * BOTTLES[j - 5]) * STRAPPED; var torn := bent > 0.0; var l := FLASK * 0.42 if torn else FLASK; var run := (l - FLASK) * 0.5; var pushed := Quaternion(Vector3.RIGHT.cross(out).normalized(), bent) if torn else Quaternion.IDENTITY
@@ -175,6 +191,9 @@ static func drawn(k: int, by: int, end: String) -> Dictionary:
 			var deep := 1.75 - ground(g, spot, 0, 0) if end == "waiting" else 0.0; var foot := mid + out * (ROUND + (deep if deep > 0.0 else 0.85)); var d := f.add(MillSteel.between("pipe", mid + out * (ROUND - 0.9 if end == "waiting" else ROUND - 0.7), foot)); f.join(d, n, mid + out * ROUND)
 			var c := f.add(MillSteel.between("chuck", mid + out * (ROUND - 0.44), mid + out * (ROUND - 0.08))); f.join(c, d, mid + out * (ROUND - 0.26)); f.join(c, n, mid + out * (ROUND - 0.06)); if deep <= 0.0: f.join(f.add(MillSteel.between("bit", foot, foot + out * 0.22)), d, foot)
 			if end == "waiting": f.pin(Vector3(0, ground(g, spot, 0, 0) - 0.1, 0))
+		if j == 4:
+			var under := mid + SEAT; f.join(f.add(MillSteel.between("tube", Vector3(under.x, mid.y - 0.985, under.z), under)), n, Vector3(under.x, mid.y - 0.98, under.z))
+			if end == "sold": f.join(f.add(MillSteel.between("chuck", mid + out * (ROUND - 0.44), mid + out * (ROUND - 0.08))), n, mid + out * (ROUND - 0.06))
 		if j == 0: var at := mid + out * ROUND + Vector3(0.6, 0, 0); f.join(f.add(MillSteel.between("mast", at, at + Vector3(0, MAST, 0), true)), n, at)
 	# The ends: three planks across the back, two across the front, with a window between.
 	var rounds: Array = []
@@ -194,7 +213,7 @@ static func drawn(k: int, by: int, end: String) -> Dictionary:
 		var s: Vector2 = l[2]; var knee: Vector3 = heel * l[1]; var holds: bool = end != "foot" or s.x > 0.0; var foot := hold(g, spot, STANCE * s.x, STANCE * s.y)
 		if foot.y < -2.6: foot.y = -2.6; holds = false
 		if not holds: foot = heel * (Vector3(STANCE * s.x, 0.1, STANCE * s.y))
-		var sole := foot + (heel.basis.y if not holds else Vector3.UP) * SHOE; var n := f.add(MillSteel.between("tube", knee, sole)); f.join(n, l[0], knee); f.join(f.add(MillSteel.between("shoe", foot, sole)), n, sole); if holds: f.pin(foot)
+		var sole := foot + (heel.basis.y if not holds else slope(g, spot, foot)) * SHOE; var n := f.add(MillSteel.between("tube", knee, sole)); f.join(n, l[0], knee); f.join(f.add(MillSteel.between("shoe", foot, sole)), n, sole); if holds: f.pin(foot)
 	var things: Array = []
 	for i: Array in _aboard(end, rng): things.append([i[0], heel * (mid + i[1]), heel.basis.get_rotation_quaternion() * Quaternion(Vector3.UP, i[2])])
 	if end == "tank":
@@ -209,10 +228,10 @@ const TALLY: Array = ["Tally", Vector3(-1.066, 0.10, 0.16), PI / 2]
 ## What is still in the cab, from its middle.
 static func _aboard(end: String, rng: RandomNumberGenerator) -> Array:
 	match end:
-		"waiting": return [["Cores", Vector3(-0.55, -0.45, -0.40), 0.0], ["Canister", Vector3(0.62, -0.36, -0.42), 0.3], ["Canister", Vector3(0.14, -0.36, -0.46), 1.1], ["JunkChair", Vector3(0.52, -0.20, 0.28), PI / 2], ["Gloves", Vector3(-0.22, 0.40, 0.34), 0.5], ["Cup", Vector3(-0.42, -0.10, -0.62), 0.4], TALLY]
+		"waiting": return [["Cores", Vector3(-0.55, -0.45, -0.40), 0.0], ["Canister", Vector3(0.62, -0.36, -0.42), 0.3], ["Canister", Vector3(0.14, -0.36, -0.46), 1.1], ["JunkChair", SEAT + Vector3(0, 0.44, 0), PI / 2], ["Gloves", Vector3(-0.22, 0.40, 0.34), 0.5], ["Cup", Vector3(-0.42, -0.10, -0.62), 0.4], TALLY]
 		"foot": return [["Cores", Vector3(0.40, -0.35, 0.10), rng.randf() * TAU], ["Canister", Vector3(0.62, -0.10, -0.40), rng.randf() * TAU], ["PartDrill", Vector3(0.55, 0.42, -0.20), rng.randf() * TAU], ["JunkBox", Vector3(-0.30, 0.10, -0.25), rng.randf() * TAU], ["Gloves", Vector3(-0.55, 0.45, 0.25), rng.randf() * TAU], TALLY]
 		"tank": return [["Cores", Vector3(-0.42, -0.35, 0.05), rng.randf() * TAU], ["PartSounder", Vector3(0.50, -0.30, 0.15), rng.randf() * TAU]]
-	return [["JunkChair", Vector3(0.35, -0.24, 0.0), PI / 2], TALLY]
+	return [["JunkChair", SEAT + Vector3(0, 0.44, 0), PI / 2], TALLY]
 
 
 # --- in the game ------------------------------------------------------------------------------------------

@@ -259,11 +259,14 @@ static func _fittings(p: Dictionary, from: float, to: float, put: Callable, skin
 				for k in 8: var v := Vector2.from_angle(TAU * (k + 0.5) / 8) * (h + 0.026); _bolt(put, x + 0.031, v, v.normalized(), 0.012, turn, bare, own)
 		"stave":
 			# Blankets over the shell, laced down; bolts where it is sealed to the hoops; and on the way in, a rail to hold.
-			for x: float in every.call(1.04, -0.52, 0.30):
-				for z: float in [-1.0, 1.0]: _slab(put, x, Vector2(z * 0.20, h - 0.030), Vector2(z * 0.19, 1.0).normalized(), Vector3(0.43, 0.017, 0.155), turn, soft, own + 0.13 * z + 0.2)
+			for x: float in [-0.52, 0.52]:
+				var a := maxf(from + 0.05, x - 0.43); var b := minf(to - 0.05, x + 0.43)
+				if b - a > 0.12: for z: float in [-1.0, 1.0]: _slab(put, (a + b) * 0.5, Vector2(z * 0.20, h - 0.030), Vector2(z * 0.19, 1.0).normalized(), Vector3((b - a) * 0.5, 0.017, 0.155), turn, soft, own + 0.13 * z + 0.2)
 			for x: float in every.call(0.17, 0.0, 0.05):
 				for z: float in [-1.0, 1.0]: var v := Vector2.from_angle(PI / 2 - deg_to_rad(19.0) * z); _bolt(put, x, v * (MillPick.ROUND + h) - Vector2(0, MillPick.ROUND + 0.002), v, 0.011, turn, bare, own)
-			for x: float in every.call(0.95, 0.475, 0.12): for z: float in [-1.0, 1.0]: _slab(put, x, Vector2(z * 0.18, -0.050), Vector2(-z * 0.17, -1.0).normalized(), Vector3(0.36, 0.012, 0.13), turn, soft, own + 0.4)
+			for x: float in [-0.475, 0.475]:
+				var a := maxf(from + 0.09, x - 0.36); var b := minf(to - 0.09, x + 0.36)
+				if b - a > 0.12: for z: float in [-1.0, 1.0]: _slab(put, (a + b) * 0.5, Vector2(z * 0.18, -0.050), Vector2(-z * 0.17, -1.0).normalized(), Vector3((b - a) * 0.5, 0.012, 0.13), turn, soft, own + 0.4)
 		"plank":
 			for x: float in every.call(0.52, 0.0, 0.16): for s: float in [-1.0, 1.0]: _slab(put, x, Vector2(0, s * (h - 0.001)), Vector2(0, s), Vector3(0.21, 0.007, w - 0.075), turn, skin, own + 0.05)
 			# Straps that seal it to the ones above and below.

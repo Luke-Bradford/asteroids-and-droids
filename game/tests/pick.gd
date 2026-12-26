@@ -33,7 +33,7 @@ func _sits() -> void:
 			var t := MillPick.spot(k, by); var g := MillGround.new(MillBelt.ROCKS[k]); var size: float = MillBelt.ROCKS[k].size; var eye := MillReel.EYE - Vector3(MillGround.HULL + MillBelt.GAP + size, MillBelt.HIGH, MillGround.MOUTH); var name := "rock %d game %d" % [k, by]
 			ok(eye.distance_to(t.origin) < MillReel.LONG - 5.0, "%s: the line reaches: %.0f" % [name, eye.distance_to(t.origin)]); ok(t.basis.y.dot((eye - t.origin).normalized()) > 0.4, "%s: it is on the near side" % name)
 			ok(Vector2(t.origin.y, t.origin.z).length() > 8.0, "%s: aside of where the ship cuts" % name); ok(absf(t.basis.determinant() - 1.0) < 0.001, "%s: the right way round" % name)
-			var under := g.solid(t * Vector3(0, -1.6, 0)); ok(under > 0.0, "%s: stone under it: %.2f" % [name, under])
+			var under := g.shown(t * Vector3(0, -1.6, 0)); ok(under > 0.0, "%s: stone under it: %.2f" % [name, under])
 
 
 ## Whatever its end, it is sound steel, small enough to send, and the cab is clear of the ground.
@@ -42,18 +42,18 @@ func _built() -> void:
 	for end in MillPick.ENDS:
 		for k: int in [1, 4, 6]:
 			var made := MillPick.drawn(k, 3, end); var s: Dictionary = made.steel; var t := MillPick.spot(k, 3); var g := MillGround.new(MillBelt.ROCKS[k]); var name := "%s on %d" % [end, k]
-			ok(s.parts.size() <= 60 and s.joins.size() <= 120, "%s: %d parts, %d joins" % [name, s.parts.size(), s.joins.size()])
+			ok(s.parts.size() <= 70 and s.joins.size() <= 120, "%s: %d parts, %d joins" % [name, s.parts.size(), s.joins.size()])
 			var back := MillSteel.unpacked(JSON.parse_string(JSON.stringify(MillSteel.packed(s)))); ok(not back.is_empty() and back.parts.size() == s.parts.size(), "%s: it keeps" % name)
 			var twin := s.duplicate(true); var whole := MillSteel._apart(twin.parts, twin.joins, []); ok(whole.size() == 1, "%s: it is one thing, in %d" % [name, whole.size()])
 			ok(MillSteel.loads(s, Basis.IDENTITY, [], 0.0).held, "%s: it is held" % name); ok(MillSteel.weigh(s) > 500.0 and MillSteel.weigh(s) < 1300.0, "%s: %.0f kg" % [name, MillSteel.weigh(s)])
 			for p: Dictionary in s.parts:
 				# Only what stands on the stone or was driven into it may be in it.
 				if p.p not in ["shoe", "tube", "pipe"]:
-					for e: float in [-0.5, 0.0, 0.5]: var deep := g.solid(t * (p.at + p.turn * Vector3(p.l * e, 0, 0))); ok(deep < 0.05, "%s: its %s is clear of the rock: %.2f" % [name, p.p, deep])
-			for p: Dictionary in s.pins: var d := g.solid(t * p.at); ok(d > -0.35, "%s: a foot is on stone: %.2f" % [name, d])
-			var worst := -9.0; for p: Dictionary in s.parts: if p.p in ["stave", "plank"]: worst = maxf(worst, g.solid(t * p.at))
+					for e: float in [-0.5, 0.0, 0.5]: var deep := g.shown(t * (p.at + p.turn * Vector3(p.l * e, 0, 0))); ok(deep < 0.05, "%s: its %s is clear of the rock: %.2f" % [name, p.p, deep])
+			for p: Dictionary in s.pins: var d := g.shown(t * p.at); ok(d > -0.35, "%s: a foot is on stone: %.2f" % [name, d])
+			var worst := -9.0; for p: Dictionary in s.parts: if p.p in ["stave", "plank"]: worst = maxf(worst, g.shown(t * p.at))
 			ok(worst < 0.1, "%s: the cab is out of the stone: %.2f" % [name, worst])
-			for i: Array in made.things: ok(MillMap.ITEMS.has(i[0]) and g.solid(t * i[1]) < 0.0, "%s: %s lies clear" % [name, i[0]])
+			for i: Array in made.things: ok(MillMap.ITEMS.has(i[0]) and g.shown(t * i[1]) < 0.0, "%s: %s lies clear" % [name, i[0]])
 
 
 ## Each tells how it went.
@@ -78,7 +78,7 @@ func _legs() -> void:
 			var g := MillGround.new(MillBelt.ROCKS[k]); var t := MillPick.spot(k, by); var made := MillPick.drawn(k, by, of[k]); var worst := -9.0
 			for p: Dictionary in made.steel.parts:
 				if p.p != "tube" or p.l < 1.2: continue
-				for j in range(1, 9): var way: Vector3 = p.turn * Vector3.RIGHT; var up := way if way.y > 0.0 else -way; worst = maxf(worst, g.solid(t * (p.at + up * p.l * (j / 8.0 - 0.5))))
+				for j in range(1, 9): var way: Vector3 = p.turn * Vector3.RIGHT; var up := way if way.y > 0.0 else -way; worst = maxf(worst, g.shown(t * (p.at + up * p.l * (j / 8.0 - 0.5))))
 			ok(worst < 0.03, "game %d rock %d %s: a leg is %.2f m into stone" % [by, k, of[k], worst])
 	# Nor through one of the stones that lie about.
 	var by := 3; for k: int in MillPick.dealt(by):

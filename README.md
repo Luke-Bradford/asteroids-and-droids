@@ -54,10 +54,14 @@ godot --path game                       # run it
 - `godot --headless --path game -s tests/jets.gd` tests getting about outside, where nothing falls, and `AAD_SANDBOX=1 PART=deck godot
   --path game -s tests/out_play.gd` plays it (`deck`, `gas`, `line`, `beam`, `six`). `dev/ground_stills.gd` takes pictures of the
   asteroids close to, and `dev/wind_stills.gd` of hands on a wheel.
-- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `7`) and the
+- `godot --headless --path game -s tests/pick.gd` tests the small boats left on the asteroids, and `AAD_SANDBOX=1 AAD_DEALS=3 PART=visit godot
+  --path game -s tests/pick_play.gd` plays going to one (`visit`, `loose`, `bore`, `stay`). `AAD_DEALS` says which boats a sandbox game has.
+  `dev/pick_stills.gd` takes their pictures.
+- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `8`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
-  -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number.
+  -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number
+  (`ONLY=tank AAD_DEALS=3` looks round a boat instead).
   `AAD_SANDBOX=1 SHOTS=<folder> godot --path game -s dev/motion_stills.gd` takes sparks and cables six frames in a row, and
   `dev/mill_stills.gd` every part of the hall. Then somebody who did not make it looks at the pictures and lists what is wrong.
 - `godot --headless --path game -s dev/check.gd` compiles every script, and refuses a one-line `if` that would
