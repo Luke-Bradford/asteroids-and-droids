@@ -83,6 +83,17 @@ Any droid can lie down in a cradle and let time go by. It is the ship's way of t
 - **With two:** both must lie down. Either can get up, and that wakes both.
 - **Never:** a death, a lost ship, or a thing that had to be known beforehand. Waking to a loss that could not have been guessed is not a surprise, it is a cheat.
 
+### As built
+
+The stalls are on the balcony, where the droid first woke. There are two. One, three or ten days, chosen with the keys that walk.
+
+- Time goes by under the same rules as ever, in strides of two minutes, and of one second while the lance is cutting.
+- What needs hands stops, and the ship wakes you for it: a canister run out, the mill stopped. So nobody sleeps long before the mill carries the hall.
+- H-4 clears one thing every ten minutes if a grinder is awake. The throat clogs with stone, since nobody is there to knock it clean.
+- In a dark hall, one thing is carried off every seventeen hours, and all of it is found in one place. In a lit hall nothing is.
+- The first time the hall is dark, somebody is standing over you when your eyes open. Get up and it runs.
+- The garden comes up in twelve days of light.
+
 ## What it wins
 
 - **Power** by the megawatt. Every hall can be lit. Scarcity moves on: from *what can I run* to *what have I got to build with*.

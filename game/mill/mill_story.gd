@@ -13,6 +13,7 @@ const LINES := {
 	"relay": "The relay was taken, and the cover closed again after it.",
 	"sled": "That sled did not slide. Its cold was poured away, and it was pushed.",
 	"leads": "Two leads were crossed. It takes somebody who knows mills to stop one that way.",
+	"slept": "You hung here for 36,891 days. Nobody asked me to wake you.",
 	"hauler": "H-4 was sent to put the leads right. The crane was let down on it.",
 	"mill": "Standing order 1: the works come first.",
 	"eats": "The great plant failed, and the works ran on for nine days. They asked me to stop on the first.",
@@ -30,7 +31,7 @@ const LINES := {
 	"quiet": "They asked me to stop. I have stopped.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
-const FLAGS := {"wake": "balcony", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting"}
+const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting"}
 ## What makes a noise that is heard in the garden. The mill itself only hums.
 const LOUD: Array[String] = ["lance", "intake", "grinder", "grinder2"]
 

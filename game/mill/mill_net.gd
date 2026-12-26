@@ -172,7 +172,7 @@ func _tell_moves() -> void:
 
 func _pulse() -> Dictionary:
 	var i := sim.intake; var bays: Array = []; for b in game.view.bays: bays.append(b.tell())
-	return {"k": "pulse", "f": PackedFloat32Array([sim.spin, sim.open, sim.port, sim.raised, sim.sleds.along, sim.sleds.speed, sim.frost[0], sim.frost[1], i.laid.x, i.laid.y, sim.lock.wound, sim.tender.hatch]), "is": [i.resting, i._missed, sim.jammed, game.sighting, sim.story.seen], "bays": bays, "hauler": game.hauler.tell(), "vigil": game.vigil.tell(), "dread": game.dread.tell(), "out": game.view.out.duplicate()}
+	return {"k": "pulse", "f": PackedFloat32Array([sim.spin, sim.open, sim.port, sim.raised, sim.sleds.along, sim.sleds.speed, sim.frost[0], sim.frost[1], i.laid.x, i.laid.y, sim.lock.wound, sim.tender.hatch]), "is": [i.resting, i._missed, sim.jammed, game.sighting, sim.story.seen], "bays": bays, "hauler": game.hauler.tell(), "vigil": game.vigil.tell(), "dread": game.dread.tell(), "out": game.view.out.duplicate(), "shut": game.dream.shut}
 
 
 ## A thing the other droid has asked to have done.
@@ -233,6 +233,10 @@ func _perform(verb: String, args: Array) -> void:
 		"notice": sim.flags[args[0]] = true
 		"reel_take": if mate.reaches(sim.reel.end if sim.reel.fast else MillReel.GRIP, ARM): sim.reel_take()
 		"reel_fast": if mate.reaches(args[0], ARM) and game.rock.touches(args[0]): sim.reel_fast(args[0])
+		"lie": if hands.item < 0 and hands.end.is_empty() and args[0] < MillSleep.STALLS.size() and mate.reaches(MillSleep.STALLS[args[0]] + MillDream.EYE, ARM): sim.lie(args[0])
+		"rise": sim.rise()
+		"span_to": sim.span_to(args[0])
+		"doze": sim.doze()
 		"reel_free": sim.reel_free()
 		"reel_in": if mate.reaches(MillReel.GRIP, ARM): sim.reel_in()
 		"reel_mind": if mate.reaches(MillReel.GRIP, ARM): sim.reel_mind(args[0])
@@ -263,6 +267,7 @@ func _put_down(at: Transform3D, going: Vector3) -> void:
 ## It is gone: what it held lies where it stood, and so does what was on its back.
 func _put_all_down() -> void:
 	if sim.reel.by == 1: sim.reel.let_go(sim.reel.hand)
+	sim.sleep.rise(1)
 	hands.end = []; if hands.item >= 0: _put_down((game.things[hands.item] as MillItem).transform, Vector3.ZERO)
 	sim.acting = 1; for n in sim.tray(): sim.items[n].where = "world"; var t: MillItem = game.things[n]; t.position = mate.at + Vector3(randf_range(-0.4, 0.4), 0.6, randf_range(-0.4, 0.4)); t.loose()
 	sim.rest_saw(); sim.acting = 0; for c: int in game.ropes: game._seat(c)
@@ -327,6 +332,7 @@ func _take_up() -> void:
 	var kept := {"frost": sim.frost.duplicate(), "hung": sim.intake.hung, "saw": sim._saw, "valve": sim.valves[game.grasp] if game.grasp >= 0 else 0.0, "laid": sim.intake.laid, "is": [sim.intake.resting, sim.intake._missed], "along": sim.sleds.along, "speed": sim.sleds.speed, "spin": sim.spin, "open": sim.open, "port": sim.port, "raised": sim.raised, "wound": sim.lock.wound, "hatch": sim.tender.hatch}
 	_kept.rocks = sim._cut_rocks(); _kept.time = last.time if MillWire.num(last.get("time")) else sim.time; if not sim.restore(_kept): game.go_home("What the ship says makes no sense."); return
 	if _kept.has("reel"): sim.reel.restore(_kept.reel, true)
+	if _kept.has("sleep"): sim.sleep.restore(_kept.sleep, true)
 	sim.frost = kept.frost; sim.intake.hung = kept.hung; sim._saw = kept.saw if sim.items.has(kept.saw[0]) else [-1, 0, 0.0, 0.0]; sim.intake.laid = kept.laid; sim.intake.resting = kept.is[0]; sim.intake._missed = kept.is[1]; sim.sleds.along = kept.along; sim.sleds.speed = kept.speed; sim.spin = kept.spin; sim.open = maxf(sim.open, kept.open); sim.port = maxf(sim.port, kept.port); sim.raised = kept.raised; sim.lock.wound = kept.wound; sim.tender.hatch = maxf(sim.tender.hatch, kept.hatch)
 	if game.grasp >= 0: sim.valves[game.grasp] = kept.valve
 	for f: String in _noticed.keys():
@@ -362,6 +368,7 @@ func _take_pulse(m: Dictionary) -> void:
 	if not game.sighting: sim.intake.laid = Vector2(clampf(f[8], -MillIntake.SIDE, MillIntake.SIDE), clampf(f[9], MillIntake.DOWN, MillIntake.UP))
 	var bays: Variant = m.get("bays"); if bays is Array and bays.size() == game.view.bays.size(): for k: int in bays.size(): game.view.bays[k].shadow(bays[k], game.things)
 	game.hauler.shadow(m.get("hauler")); game.vigil.shadow(m.get("vigil")); game.dread.shadow(m.get("dread"))
+	if MillWire.num(m.get("shut")): game.dream.shut = clampf(m.shut, 0.0, 1.0)
 	if m.get("out") is Dictionary: game.view.out.clear(); for k: Variant in m.out: if MillWire.whole(k, 0, MillHall.BAYS - 1) and MillWire.num(m.out[k]): game.view.out[k] = clampf(m.out[k], 0.0, 60.0)
 
 

@@ -6,7 +6,7 @@ extends RefCounted
 ## What a guest may ask for, and what goes with it, a letter each:
 ## m a machine, c a cable, e one of its ends, p a socket, i a thing, k something that can be made or worn, s a shape, w a wreck,
 ## r a rock, f something noticed, v a speed, a a place, t a place and a turn, l places to weld.
-const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f"}
+const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "rise": "", "span_to": "p", "doze": ""}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
 const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray"]
@@ -137,6 +137,8 @@ static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 				var now: Variant = d.items[id]; var was: Variant = known.items.get(id); if now == null or was == null or now.where != was.where or now.has("steel") and now.steel.get("pins") != was.get("steel", {}).get("pins"): return false
 		elif part == "reel":
 			if d.reel.by != known.reel.by or d.reel.fast != known.reel.fast or d.reel.minds != known.reel.minds: return false
+		elif part == "sleep":
+			if ["lies", "willing", "asleep", "span"].any(func(k: String) -> bool: return d.sleep[k] != known.sleep[k]): return false
 		elif part not in SLOW: return false
 	return true
 

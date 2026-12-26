@@ -49,7 +49,7 @@ func _aboard(first := true) -> void:
 ## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are told in
 ## short numbers many times a second, to a thousandth.
 func _same(name: String) -> void:
-	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish"]: d.erase(part)
+	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep"]: d.erase(part)
 	if _host: tell(name, var_to_str(d)); return
 	d = str_to_var(var_to_str(d)); var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
 	for part: String in o:
@@ -273,3 +273,21 @@ func _guest_8() -> void:
 	var n: int = g.things.values().filter(func(i: MillItem) -> bool: return i.kind == "Cores" and s.items[i.id].of == k)[0].id; var c: MillItem = g.things[n]; await put(c.position + Vector3(0, -0.6, 1.4)); await idle(0.3); await aim(c.position); await idle(0.2); print("  cores: ", g.look.get("item", -1) == n, " ", how()); if g.look.get("item", -1) != n: g.grab(n); g.latch()
 	else: await click()
 	check(await until(func() -> bool: return g.carrying == n, 3.0), "the cores in hand"); await idle(0.6); tell("has them"); await hear("home"); await put(Vector3(24.4, 0.05, 62.0)); await idle(0.6); tell("on deck"); await hear("gone", 40.0); await idle(0.6); check(steel() == null and g.boats._on.has(k), "left behind here too"); check(g.things.has(n), "but not the cores"); await _same("pick"); tell("bye")
+
+# --- 9: a sleep for two: both must lie down, days go by for both, and one who gets up wakes the other --------------------------------
+
+func _stall(k: int) -> void: await put(MillSleep.STALLS[k] + Vector3(0.3, 0.05, 2.3)); await idle(0.6); await face(MillSleep.STALLS[k] + Vector3(0, 1.05, 0.2)); check(g.look.get("what", "") == "stall", "a stall"); await tap(KEY_E)
+
+func _host_9() -> void:
+	var s := g.sim; _running(); await idle(1.0); join("post2", "hall"); s.fitted["hall"] = true; s.lever("hall"); s.flags.hauler = true; g.hauler.awake = true; join("post1", "grinder"); s.lever("grinder"); await idle(1.0); check(s.working("hall") and s.bus(), "a hall at work"); await _open(); await hear("from afar"); check(s.sleep.lies[1] < 0, "nobody lies down from across the hall")
+	await _stall(0); await tap(KEY_E); await idle(0.5); check(g.dream.lying() and not s.sleep.asleep, "one waits for the other"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return l.text.contains("still up")), "and is told so"); tell("waits"); await hear("ready"); check(s.sleep.span == 1 and not s.sleep.willing[0], "the other would sleep longer: this one is asked again"); await tap(KEY_E); check(await real(func() -> bool: return s.sleep.asleep, 30.0), "both would, and it begins"); var t := s.time; check(await real(func() -> bool: return not s.sleep.asleep, 60.0), "awake"); check(absf((s.time - t) / 86400.0 - 3.0) < 0.1, "three days: %.2f" % ((s.time - t) / 86400.0)); check(s.sleep.cleared > 0, "H-4 cleared %d" % s.sleep.cleared); await idle(1.0); await face(g.net.mate.at + Vector3(0, 1.2, 0)); _still("beside"); await _same("slept"); await hear("seen")
+	# Again, and this time the other gets up.
+	await tap(KEY_E); check(await real(func() -> bool: return s.sleep.asleep, 30.0), "again"); check(await real(func() -> bool: return not s.sleep.asleep, 40.0), "woken"); check(s.sleep.gone < 2.9 and g.dream.lying(), "by the other, after %.2f days" % s.sleep.gone); await idle(1.0); check(g.dream.shut == 0.0, "eyes open"); await tap(KEY_SPACE); await idle(0.4); check(not g.dream.lying(), "up"); await _same("up"); tell("end"); await hear("bye")
+
+func _guest_9() -> void:
+	await _aboard(); var s := g.sim; await put(Vector3(0, 0.05, 80.0)); await idle(0.8); g.ask("lie", [1]); await idle(1.0); check(not g.dream.lying(), "not from here"); tell("from afar"); await hear("waits"); await _stall(1); check(g.dream.lying(), "in the other one"); await idle(0.6); check(s.sleep.lies == ([0, 1] as Array[int]), "both lie: %s" % [s.sleep.lies])
+	await tap(KEY_W); await idle(0.5); check(s.sleep.span == 1, "three days"); tell("longer"); await tap(KEY_E); await idle(0.4); check(not s.sleep.asleep, "not before the other says so again"); tell("ready"); check(await real(func() -> bool: return s.sleep.asleep, 30.0), "asleep"); var shut := false; var opened := 0; var t := Time.get_ticks_msec()
+	while s.sleep.asleep and Time.get_ticks_msec() - t < 60000:
+		await process_frame; if g.dream.shut > 0.95: shut = true
+		elif g.dream.shut < 0.05 and shut: shut = false; opened += 1; _still("day%d" % opened)
+	check(opened >= 2, "eyes open between: %d" % opened); await idle(1.2); check(g.hud.title == "THREE DAYS", g.hud.title); check(g.dream.shut == 0.0, "and now"); await _same("slept"); tell("seen"); await tap(KEY_E); check(await real(func() -> bool: return s.sleep.asleep, 30.0), "again"); check(await real(func() -> bool: return g.dream.shut < 0.05 and s.sleep.gone > 0.5, 30.0), "a day on"); await tap(KEY_SPACE); check(not g.dream.lying(), "up"); check(await real(func() -> bool: return not s.sleep.asleep and g.dream.shut == 0.0, 6.0), "and awake"); await _same("up"); await hear("end"); tell("bye")

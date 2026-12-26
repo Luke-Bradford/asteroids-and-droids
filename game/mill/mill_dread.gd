@@ -34,6 +34,8 @@ var _solid := false
 var _still_at := Transform3D.IDENTITY
 ## Whom it is after just now: which of the bodies aboard.
 var _on := 0
+## Standing over somebody asleep. It does not go until their eyes shut, or they get up.
+var over := false
 
 
 func setup(g: MillGame) -> void:
@@ -46,8 +48,9 @@ func step(dt: float) -> void:
 	if not _solid: _solid = true; MillClimb.make_solid(game.view.hall); return
 	dark_for = 0.0 if sim.working("hall") else dark_for + dt
 	var near := game.folk().filter(func(f: Dictionary) -> bool: return f.at.z <= 98.0); if near.is_empty(): return
+	if act == "" and sim.sleep.asleep: return
 	if act == "": _on = near[0].k if near.size() < 2 or fmod(wait, 40.0) < 20.0 else near[1].k; _choose(dt); return
-	_since += dt
+	_since += dt; if over: model.look_at_point(_prey().eye.origin); model.still(true); model.move(_still_at, dt, _ground); return
 	match act:
 		"steps": _overhead()
 		"glimpse": _watch(dt)
@@ -101,6 +104,12 @@ func begin(what: String) -> bool:
 	wait = randf_range(REST.x, REST.y) if ok else 20.0
 	if ok: _done[what] = true
 	return ok
+
+
+## Come to look at somebody who sleeps, and be found at it. True if it could.
+func watch_over(at: Vector3) -> bool:
+	_on = sim.acting; var h := _line(at + Vector3(0, 1.0, 0), at - Vector3(0, 0.5, 0)); if act != "" or h.is_empty() or not appear(h.position, h.normal): return false
+	act = "glimpse"; _since = 0.0; _seen = 0.0; _runs = false; over = true; return true
 
 
 func _rest() -> void: act = ""; _since = 0.0; model.visible = false; model.hold(null); _held = null
