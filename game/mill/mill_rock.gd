@@ -86,7 +86,7 @@ func setup(g: MillGame) -> void:
 	_loose = skin.duplicate(); _loose.set_shader_parameter("loose", true)
 	var b := g.sim.belt; body = MillGround.make(b.here); var lie_ := MillGround.new(MillBelt.ROCKS[b.here]).stones(body); if not body.restore(g.sim.rocks.get(b.here, "")): g.sim.rocks.erase(b.here)
 	var made := _all_of(body, false); ground = _hold(b.here, body); for k in made.size(): _show(ground, _spot(body, k), made[k])
-	_strew(ground, body, lie_); body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
+	_strew(ground, b.here, body, lie_); body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
 	_drift(0.0)
 
 
@@ -97,8 +97,8 @@ static func _spot(r: VoxelRock, k: int) -> Vector3i: var n := r.blocks(); return
 var _stone: Array[ArrayMesh] = []
 var _loose: ShaderMaterial
 const SOLID := 0.34
-func _strew(on: Node3D, r: VoxelRock, all: Array[Transform3D]) -> void:
-	var lying: Array = []
+func _strew(on: Node3D, k_: int, r: VoxelRock, every: Array[Transform3D]) -> void:
+	var lying: Array = []; var all := MillPick.cleared(every, k_, game.sim.picks.deals)
 	for s in _stone.size():
 		var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = _stone[s]; var these: Array[Transform3D] = []; for k in range(s, all.size(), _stone.size()): if MillGround.rests(r, all[k]): these.append(all[k])
 		many.instance_count = these.size(); for k in these.size(): many.set_instance_transform(k, these[k]); lying.append([many, k, these[k], s])
@@ -207,9 +207,17 @@ func _others() -> void:
 	var i := MultiMeshInstance3D.new(); i.multimesh = many; i.material_override = skin; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.layers = ADRIFT; i.name = "Small"; _adrift.add_child(i)
 
 
+## How closely the sun's shadows are drawn out there: in four steps from the eye outward, or, where the machine is slow, in two.
+var _side: DirectionalLight3D
+func shade_finely(yes: bool) -> void:
+	if _side == null: return
+	_side.shadow_blur = 1.9 if yes else 0.7
+
+
+## Its shadows are drawn with one edge everywhere: given a width, as the real sun has, Godot frays every shadow this near into teeth.
 func _sidelight() -> void:
-	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SIDELONG.normalized()); l.light_color = game.sun.light_color; l.light_energy = game.sun.light_energy * 2.1; l.light_angular_distance = 0.4; l.light_cull_mask = ADRIFT; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; l.light_volumetric_fog_energy = 0.0
-	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; l.directional_shadow_split_1 = 0.09; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.2; l.shadow_normal_bias = 1.5; add_child(l)
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SIDELONG.normalized()); l.light_color = game.sun.light_color; l.light_energy = game.sun.light_energy * 2.1; l.light_cull_mask = ADRIFT; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; l.light_volumetric_fog_energy = 0.0
+	l.shadow_enabled = true; l.shadow_caster_mask = ADRIFT; _side = l; shade_finely(true); l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; l.directional_shadow_split_1 = 0.012; l.directional_shadow_split_2 = 0.05; l.directional_shadow_split_3 = 0.2; l.directional_shadow_max_distance = 420.0; l.directional_shadow_fade_start = 0.9; l.shadow_bias = 0.03; l.shadow_normal_bias = 2.0; add_child(l)
 
 
 func _adrift_one(mesh: ArrayMesh) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = ADRIFT; _adrift.add_child(m); return m
@@ -233,7 +241,7 @@ func _bring_next(all := false) -> void:
 		if not all and not WorkerThreadPool.is_task_completed(_next_task): return
 		WorkerThreadPool.wait_for_task_completion(_next_task); _next_task = -1
 		for k: int in _fine.keys(): if k != game.sim.belt.here: (_fine[k].node as Node).queue_free(); _fine.erase(k)
-		_hold(_next, _next_body).visible = false; _strew(_fine[_next].node, _next_body, _next_lying); _drift(0.0)
+		_hold(_next, _next_body).visible = false; _strew(_fine[_next].node, _next, _next_body, _next_lying); _drift(0.0)
 	var on: Node3D = _fine[_next].node; var till := _next_made.size() if all else mini(_next_shown + 12, _next_made.size())
 	for k in range(_next_shown, till): _show(on, _spot(_next_body, k), _next_made[k])
 	_next_shown = till; if till == _next_made.size(): on.visible = true; _next_made = []; _next = -1
@@ -241,9 +249,9 @@ func _bring_next(all := false) -> void:
 
 ## Let go of this rock and make for another. Why not, or nothing.
 func go(k: int) -> String:
-	var no := game.sim.leaves(); if no == "": no = game.sim.belt.go(k)
+	game.keep(); var no := game.sim.cast_off(k)
 	if no != "": return no
-	_finish(); keep(); _ready_next(k); return ""
+	_finish(); _ready_next(k); game.leave_behind(); return ""
 
 
 ## The ship is on its way there, by somebody else's word.
@@ -251,7 +259,14 @@ func follow_to(k: int) -> void: _finish(); _ready_next(k)
 
 
 ## It has come to rest by a rock.
-func arrived() -> void: _bring_next(true); body = _fine[game.sim.belt.here].body; ground = _fine[game.sim.belt.here].node; _hot.fill(Vector4.ZERO); _echo.reparent(ground, false); struck = MillIntake.SEAT + game.sim.intake.way() * MillBelt.GAP
+func arrived() -> void:
+	# Over a bad line, word of coming can overtake word of having set out.
+	if _next != game.sim.belt.here and not _fine.has(game.sim.belt.here): _finish(); _ready_next(game.sim.belt.here)
+	_bring_next(true); body = _fine[game.sim.belt.here].body; ground = _fine[game.sim.belt.here].node; _hot.fill(Vector4.ZERO); _echo.reparent(ground, false); struck = MillIntake.SEAT + game.sim.intake.way() * MillBelt.GAP
+
+
+## Where a rock is just now, and how it lies.
+func lies(k: int) -> Transform3D: return _far[k].transform
 
 
 ## Everything adrift where it is now. A rock the ship is beside lies still; the others turn a little, the farther the more.
@@ -373,10 +388,14 @@ func outside(p: Vector3) -> bool: return p.x > MillGround.HULL
 func pull(p: Vector3) -> float: return game.sim.tender.pull(game.sim, p, 1.0)
 ## Is this part of what is solid out there rock, and not steel?
 func is_stone(c: Object) -> bool: return c is Node and ground != null and ground.is_ancestor_of(c)
-func lost(p: Vector3) -> bool: return p.y < -4.0 or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p) or game.sim.reel.heard(p))
+## Near enough to the rock that what drifts there is left to drift, and that a droid is heard all over it while a line is fast to it.
+const STRAYS := 45.0
+func keeps(p: Vector3) -> bool: return p.x > MillReel.OVER and not game.sim.belt.going() and p.distance_to(ground.position) < body.radius + STRAYS
+func lost(p: Vector3) -> bool: return p.y < -4.0 or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p) or game.sim.reel.heard(p) or game.sim.reel.fast and keeps(p))
 
 
-func step(_dt: float) -> void:
+func step(dt: float) -> void:
+	_read_cores(dt)
 	if _job >= 0 and WorkerThreadPool.is_group_task_completed(_job): _finish()
 	_harden(); var line := game.sim.reel
 	# What it was fast to has been cut away.
@@ -385,11 +404,21 @@ func step(_dt: float) -> void:
 	if outside(game.body.position) and not game.sim.flags.has("rock"): game.sim.flags.rock = true
 
 
+## Cores bored out of this very rock have been brought aboard: the lance knows where in it to look, and tries this many places for each bite.
+const KNOWN := 30
+var cored := false
+var _cores_wait := 0.0
+func _read_cores(dt: float) -> void:
+	_cores_wait -= dt; if _cores_wait > 0.0: return
+	_cores_wait = 1.0; var was := cored; cored = not game.sim.belt.going() and game.things.values().any(func(t: MillItem) -> bool: return t.kind == "Cores" and t.position.x < 21.0 and game.sim.items[t.id].get("of", -1) == game.sim.belt.here)
+	if cored and not was: game.hud.tell("The ship has read the cores. The lance knows where to look in this rock now.", "good"); game.air.at("good", game.camera.position, 0.4)
+
+
 ## The ship's own lance: one bite near where it is laid, of ore if there is any to be had.
 func lance() -> void:
 	_finish(); var it := game.sim.intake; it.due = false; var from := MillIntake.SEAT - ground.position; var best := -INF; var at := Vector3.ZERO; var along := Vector3.ZERO
-	for k in 7:
-		var d := it.way(Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 0.026 if k else Vector2.ZERO); var t := body.raycast(from, d, REACHES); if t < 0.0: continue
+	for k in (KNOWN if cored else 7):
+		var d := it.way(Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * (0.045 if cored else 0.026) if k else Vector2.ZERO); var t := body.raycast(from, d, REACHES); if t < 0.0: continue
 		var q := from + d * t; var worth := (1.0 if body.ore_at(q + d * 0.5) > 0 else 0.0) + randf() * 0.3 - t * 0.02; if worth > best: best = worth; at = q; along = d
 	if best == -INF: it.wide(); return
 	var wide := MillIntake.WIDE * randf_range(0.8, 1.15); if game.net != null: game.net.heard({"what": "bite", "at": at, "along": along, "wide": wide})

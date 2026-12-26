@@ -23,10 +23,14 @@ const LINES := {
 	"crewlock": "The crew's own lock. No power goes to it, and no word comes from it.",
 	"dray": "The tender. There was air in her for forty-one, and nobody cast off.",
 	"ticker": "That could light the great plant again. It was put where the ship has no hands.",
+	"pick_tank": "It called to say a gauge was stuck. The works had the channel.",
+	"pick_foot": "It asked me to stand by for an hour. I do not stand by.",
+	"pick_sold": "Sold to me, signed for, and its owner taken aboard. That makes one of the forty-one.",
+	"pick_waiting": "Switched off by hand, in the right order. Somebody meant to come back.",
 	"quiet": "They asked me to stop. I have stopped.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
-const FLAGS := {"wake": "balcony", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker"}
+const FLAGS := {"wake": "balcony", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting"}
 ## What makes a noise that is heard in the garden. The mill itself only hums.
 const LOUD: Array[String] = ["lance", "intake", "grinder", "grinder2"]
 

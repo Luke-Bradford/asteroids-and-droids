@@ -166,6 +166,15 @@ With two, one can jump with the end while the other minds the reel, stops them s
 - **The hall's rules hold.** Legs are steel and hold or let go as the hall's does. A tank is still full of something. What is cut loose drifts, and a big piece takes some stopping.
 - **Worth going for:** her cell, a drill head, and the cores. A core tells what is inside that rock without cutting it.
 
+### What was built, and what was found out
+
+- Each new game deals three boats to three rocks, and not the same three endings. Their lamps blink from the ship, so there is something to steer by before anything is known.
+- A boat is steel by the hall's own rules, about sixty parts. It can be cut anywhere. When the last foot that holds is cut she comes away at 0.2 m a second, because her own legs were pushing.
+- **Cores pay for the trip.** Brought aboard, they tell the lance where the ore is in the rock they came from, and it cuts about a quarter more from it.
+- What is left on a rock stays on that rock when the ship moves on, and is there on the way back.
+- Cutting one, and sending one to a second player on a poor connection, are both quick enough. Both were in doubt.
+- **Not built:** her cell, which cannot be taken off whole yet; what is left in her bottles; and a coat.
+
 ## Two droids
 
 - One works the winch and the lights from the *Harrow*. One is out on the line.
@@ -182,13 +191,11 @@ With two, one can jump with the end while the other minds the reel, stops them s
 
 1. **The way out.** Built: the deck, the crew's lock and the line.
 2. **The tender**, by hand. Built, and not yet played by the owner. If going aboard her is not fun, more places will not help, and this is the cheapest way to find out.
-3. **The line you carry** is built. **Next: a small wreck made fresh from parts**, using the hall's cutting rules, found by its light.
-4. **The great plant, the engines and the sleep.** The Shoal becomes a whole region.
+3. **The line you carry**, and **the small wrecks** at the end of it. Built. Each new game puts three picks on three rocks, with three of the four endings.
+4. **Next: the great plant, the engines and the sleep.** The Shoal becomes a whole region.
 5. **The Yards**, and from there one region at a time.
 
 ## Not yet known
 
-- Whether cutting a whole wreck runs fast enough. The hall's is a few dozen lengths of steel.
 - Whether moving without weight feels good in a droid made to walk.
 - What a fusion plant needs to light it: look up real figures before building step 4.
-- Whether sending a whole wreck to a second player is quick enough.

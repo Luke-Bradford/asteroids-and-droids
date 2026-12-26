@@ -84,12 +84,13 @@ static func _film() -> ImageTexture:
 	return _dim
 
 
-static func paint(name: String, moves := false, filth := 0.0) -> ShaderMaterial:
-	var key := name + ("*" if moves else "") + str(filth)
+## `aired`: has it stood in air? Where there was none nothing rusts, and where the paint has gone there is primer.
+static func paint(name: String, moves := false, filth := 0.0, aired := true) -> ShaderMaterial:
+	var key := name + ("*" if moves else "") + str(filth) + ("" if aired else "-")
 	if _made.has(key): return _made[key]
 	var s: Array = PAINTS[name]; var m := ShaderMaterial.new(); m.shader = load("res://kit/plate.gdshader"); var dir := "res://assets/textures/%s/" % s[8]
 	for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
-	m.set_shader_parameter("grime", _dirt()); m.set_shader_parameter("rusted", load("res://assets/textures/rusty_metal_02/diff.jpg")); m.set_shader_parameter("paint", s[0]); m.set_shader_parameter("in_world", not moves); m.set_shader_parameter("filth", filth)
+	m.set_shader_parameter("grime", _dirt()); m.set_shader_parameter("rusted", load("res://assets/textures/rusty_metal_02/diff.jpg")); m.set_shader_parameter("paint", s[0]); m.set_shader_parameter("in_world", not moves); m.set_shader_parameter("filth", filth); m.set_shader_parameter("aired", 1.0 if aired else 0.0)
 	for k in 7: m.set_shader_parameter(["metres", "gloss", "metal", "bump", "chips", "worn", "dirt"][k], s[k + 1])
 	_made[key] = m; return m
 

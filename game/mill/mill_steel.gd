@@ -14,8 +14,20 @@ const SHAPES := {
 	"pipe": [15.0, 0.21, 0.21, 1.1],
 	"chain": [5.0, 0.07, 0.07, 0.5],
 	"lead": [3.0, 0.06, 0.06, 0.35],
+	# What a small boat is built of: a stave of its round side, a plank and a rounded plank of its ends, the bottles it burns from,
+	# the clamp and the head of its drill, the joints of its legs, a rail to hold, the shoes it grips with, and the post its light is on.
+	"stave": [22.0, 0.12, 0.86, 1.1],
+	"plank": [15.0, 0.05, 0.585, 0.9],
+	"gore": [16.5, 0.05, 0.66, 0.9],
+	"flask": [14.0, 0.40, 0.40, 0.6],
+	"chuck": [40.0, 0.46, 0.46, 0.8],
+	"bit": [60.0, 0.24, 0.24, 0.8],
+	"pivot": [26.0, 0.24, 0.24, 0.9],
+	"rail": [3.0, 0.05, 0.05, 0.4],
+	"shoe": [30.0, 0.44, 0.44, 0.3],
+	"mast": [4.0, 0.07, 0.07, 0.5],
 }
-const NAMES := {"girder": "Girder", "beam": "Beam", "tube": "Strut", "pipe": "Coolant pipe", "chain": "Hoist chain", "lead": "Power lead"}
+const NAMES := {"girder": "Girder", "beam": "Beam", "tube": "Strut", "pipe": "Coolant pipe", "chain": "Hoist chain", "lead": "Power lead", "stave": "Hull plate", "plank": "Bulkhead", "gore": "Bulkhead", "shoe": "Foot", "flask": "Gas bottle", "chuck": "Drill clamp", "bit": "Drill head", "pivot": "Joint", "rail": "Rail", "mast": "Lamp post"}
 ## The width of a cut, and the shortest end worth keeping. Metres.
 const KERF := 0.02
 const SLIVER := 0.10
@@ -163,12 +175,12 @@ static func together(a: Dictionary, at: Transform3D, b: Dictionary, bt: Transfor
 # --- what it bears ------------------------------------------------------------------------------------
 
 ## What each pin bears, in newtons, turned as it is and with `extra` standing on it: [place, kilograms].
-## `held` is false if it could still swing or roll; `worst` is the hardest worked pin, 1 being all it can take.
-static func loads(s: Dictionary, turned := Basis.IDENTITY, extra: Array = []) -> Dictionary:
+## `falls` is how hard things fall there. `held` is false if it could still swing or roll; `worst` is the hardest worked pin, 1 being all it can take.
+static func loads(s: Dictionary, turned := Basis.IDENTITY, extra: Array = [], falls := G) -> Dictionary:
 	var n: int = (s.pins as Array).size(); var each := PackedFloat32Array(); each.resize(n); var out := {"held": false, "each": each, "worst": 0.0}
 	if n == 0: return out
-	var kg := weigh(s); var push := Vector3(0, -kg * G, 0); var twist := Vector3.ZERO
-	for e: Array in extra: var f := Vector3(0, -e[1] * G, 0); push += f; twist += (turned * (e[0] as Vector3)).cross(f)
+	var kg := weigh(s); var push := Vector3(0, -kg * falls, 0); var twist := Vector3.ZERO
+	for e: Array in extra: var f := Vector3(0, -e[1] * falls, 0); push += f; twist += (turned * (e[0] as Vector3)).cross(f)
 	# The least effort that keeps it still, stronger pins doing more of it: six sums, one for each way it could go.
 	var at: Array[Vector3] = []; var share: Array[float] = []; var holds: Array[float] = []
 	for p: Dictionary in s.pins: at.append(turned * (p.at as Vector3)); holds.append(bears(s, p)); share.append(holds[-1] / PIN)
@@ -225,8 +237,12 @@ static func _num(v: Variant) -> bool: return (v is float or v is int) and is_fin
 static func _place(v: Variant) -> bool: return v is Array and v.size() == 3 and v.all(_num) and Vector3(v[0], v[1], v[2]).length() < 60.0
 
 
+## A turn as it is saved. Rounded: a number next to nothing does not come back from a file as it went in.
+static func turned(q: Quaternion) -> Array: return [snappedf(q.x, 0.000001), snappedf(q.y, 0.000001), snappedf(q.z, 0.000001), snappedf(q.w, 0.000001)]
+
+
 static func packed(s: Dictionary) -> Dictionary:
-	return {"parts": s.parts.map(func(p: Dictionary) -> Dictionary: var q: Quaternion = p.turn; return {"p": p.p, "l": snappedf(p.l, 0.0001), "at": _v(p.at), "turn": [q.x, q.y, q.z, q.w], "run": snappedf(p.run, 0.0001), "full": p.full, "cold": snappedf(p.cold, 0.001)}),
+	return {"parts": s.parts.map(func(p: Dictionary) -> Dictionary: return {"p": p.p, "l": snappedf(p.l, 0.0001), "at": _v(p.at), "turn": turned(p.turn), "run": snappedf(p.run, 0.0001), "full": p.full, "cold": snappedf(p.cold, 0.001)}),
 		"joins": s.joins.map(func(j: Array) -> Array: return [j[0], j[1], _v(j[2])]), "pins": s.pins.map(func(p: Dictionary) -> Dictionary: return {"at": _v(p.at), "holds": p.holds, "to": p.to})}
 
 

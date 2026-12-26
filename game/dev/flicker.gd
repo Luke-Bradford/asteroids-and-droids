@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=tender|reel] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=tender|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -14,12 +14,19 @@ func _initialize() -> void:
 	await process_frame; var g: MillGame = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
 	while not g.ready_to_play: await process_frame
 	for k in 60: await process_frame
+	var end := OS.get_environment("ONLY") if OS.get_environment("ONLY") in MillPick.ENDS else ""
+	if end != "":
+		var which := g.sim.picks.which(); var k: int = which.find_key(end); g.body.position = Vector3(24.4, 0.05, 24.0); g._was_at = g.body.position; print("goes ", g.rock.go(k)); g.sim.belt.went = 0.9999
+		for f in 120: await process_frame
+		var at := g.rock.lies(k) * MillPick.spot(k, g.sim.picks.deals) * (MillPick.leaning() if end == "foot" else Transform3D.IDENTITY)
+		for q: Vector3 in [Vector3(-0.35, 0.62, 0.0), Vector3(-0.7, 0.45, -0.35), Vector3(0.1, 0.72, 0.45), Vector3(0, 0.2, 2.2), Vector3(2.2, 0.3, 0), Vector3(-2.2, 0.3, 0.4), Vector3(0.4, 0.2, -2.2), Vector3(0, 2.0, 0.6), Vector3(0.5, -1.7, 0.8), Vector3(3.2, 1.2, 1.0), Vector3(-3.2, 1.2, -1.0), Vector3(-3.2, -1.2, 1.2)]: places.append(at * (Vector3(0, MillPick.HIGH, 0) + q))
 	g.process_mode = Node.PROCESS_MODE_DISABLED; g.view.crew.visible = true; g.hud.visible = false; _paint(root)
 	for l in root.find_children("*", "Light3D", true, false): (l as Light3D).visible = false
 	for l in root.find_children("*", "VoxelGI", true, false): (l as Node3D).visible = false
 	for l in root.find_children("*", "ReflectionProbe", true, false) + root.find_children("*", "FogVolume", true, false) + root.find_children("*", "Decal", true, false): (l as Node3D).visible = false
 	root.size = SIZE; root.msaa_3d = Viewport.MSAA_DISABLED; root.use_taa = false; root.use_debanding = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED; root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; root.scaling_3d_scale = 1.0
 	var plain := Environment.new(); plain.background_mode = Environment.BG_COLOR; plain.background_color = Color.BLACK; plain.tonemap_mode = Environment.TONE_MAPPER_LINEAR; var c := Camera3D.new(); c.environment = plain; c.near = g.camera.near; c.far = g.camera.far; c.fov = g.camera.fov; physics_interpolation = false; c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; root.add_child(c); c.make_current()
+	var boat := places.duplicate()
 	for z in range(6, 98, 8):
 		for x: float in [-15.0, -8.0, 0.6, 8.0, 15.0]: places.append(Vector3(x if z != 46 or x < 10.0 else 11.0, 1.0, z))
 	for x: float in [-15.0, -6.0, 4.0, 14.0]: places.append(Vector3(x, 9.0, 3.4))
@@ -35,6 +42,7 @@ func _initialize() -> void:
 	# The tender: her hold, the plant's room, the cabin, and along her outside.
 	else: places.append_array(reel)
 	if OS.get_environment("ONLY") != "reel": for q: Vector3 in [Vector3(0, 1.4, 1.0), Vector3(0.3, 1.4, -3.4), Vector3(-1.8, 1.4, -1.6), Vector3(1.6, 1.4, 3.0), Vector3(0, 1.3, -6.6), Vector3(0, 1.4, 5.6), Vector3(1.4, 1.4, 6.4), Vector3(-5.4, 1.4, 1.3), Vector3(-6.0, 0.4, -5.0), Vector3(-6.0, 1.4, 7.0), Vector3(6.0, 1.4, 1.0), Vector3(6.0, 1.4, -8.0), Vector3(0, 6.4, 0), Vector3(0, -4.2, 0)]: places.append(MillTender.AT + q)
+	if end != "": places = boat
 	var out := FileAccess.open(OS.get_environment("OUT") + "/views.bin", FileAccess.WRITE); var seen: Array = []
 	for p in places:
 		for look in 9:
