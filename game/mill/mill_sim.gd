@@ -5,7 +5,7 @@ extends RefCounted
 
 const VERSION := 16
 ## Machines an older game does not know of.
-const NEWER: Array[String] = ["bearings", "wheels"]
+const NEWER: Array[String] = ["bearings", "wheels", "post6", "chill", "lead", "coldline", "tanks", "strike"]
 ## Seconds a flask takes to fill at the rack, and to boil dry away from it.
 const FILLS := 10.0
 const BOILS := 600.0
@@ -89,6 +89,7 @@ var story := MillStory.new()
 var picks := MillPick.new()
 var sleep := MillSleep.new()
 var wheels := MillWheels.new()
+var fire := MillFire.new()
 ## kW along each cable, from its first end to its second.
 var flow: Dictionary:
 	get: return power.flow
@@ -416,12 +417,12 @@ func wanted() -> Array[String]:
 	first.append_array(rest); return first
 
 
-func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (kind != "Gyre" or flags.has("gyre"))
+func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (kind != "Gyre" or flags.has("gyre")) and (kind not in ["PartLead", "PartPipe"] or flags.has("gallery"))
 
 
 ## The machine that is waiting for this part, or "".
 func needed(kind: String) -> String:
-	for id: String in ["hall", "coolant", "drive"]:
+	for id: String in ["hall", "coolant", "drive"] + (["lead", "coldline"] if flags.has("gallery") else []):
 		if lacks(id) == kind: return id
 	if kind == "PartArm" and not armed: return "you"
 	return ""
@@ -541,6 +542,7 @@ func gives(id: String) -> float:
 				if n >= 0: kw += 12.0 if items[n].fuel > 0.0 else 6.0
 			return kw
 		"drive": return MillMap.BUS_GIVES if bus() else 0.0
+		"strike": return MillFire.GIVES if fire.lit else 0.0
 		"dray", "cradle": return MillTender.GIVES if in_place(MillTender.seat(id)) >= 0 else 0.0
 	return 0.0
 
@@ -588,6 +590,7 @@ func lever(id: String) -> String:
 	if lacks(id) != "": return "It needs a %s." % (MillMap.ITEMS[lacks(id)][0] as String).to_lower()
 	if id == "drive" and not faults().is_empty(): return faults()[0]
 	if id != "pilot" and not live(id): return "No power here."
+	if id == "strike": return fire.strike(self)
 	if id == "wheels" and wheels.refuses(self) != "": return wheels.refuses(self)
 	if id == "blast" and not clear("car2"): return "There is a sled standing at the door."
 	on[id] = true
@@ -626,7 +629,7 @@ func faults() -> Array[String]:
 
 
 func step(dt: float) -> void:
-	time += dt; _solve(); power.step(self, dt); wheels.step(self, dt)
+	time += dt; _solve(); power.step(self, dt); wheels.step(self, dt); fire.step(self, dt)
 	_cell_rest = maxf(0.0, _cell_rest - dt)
 	# Fuel goes by what is asked of it.
 	var burns: float = gives("pilot")
@@ -698,6 +701,8 @@ func span_to(k: int) -> String:
 	if sleep.asleep or sleep.lies[acting] < 0: return "Not now."
 	sleep.span = clampi(k, 0, sleep.choices(self) - 1); sleep.willing = [false, false]; return ""
 func doze() -> String: return sleep.doze(self, acting)
+## Take one of the great hoops out of the string, or put it back. Why not, or nothing.
+func link(k: int) -> String: return fire.link(self, k)
 
 
 ## The great door stands open, whoever opened it.
@@ -764,10 +769,13 @@ func aim() -> Array[String]:
 	if not flags.has("hauler"): return ["Something is alive under the wreck", "Nothing may lie on it."]
 	if not flags.has("rock"): return ["Go outside", "The crew went out along the hull by a round door in the wall."]
 	if not flags.has("moved"): return ["Find a better rock", "The lance has eyes, and there are others out there."]
-	if flags.has("brim"): return ["The works are yours", "There is enough put by now to light something great."]
+	if flags.has("lit"): return ["The works are yours", "There is power aboard for every hall she has." if fire.lit else "It went out, as they do. It can be lit again."]
 	if flags.has("under"):
 		if not wheels.up: return ["Wake the wheels", "They float, or they stand. What floats them must never stop, and one thing aboard never does."]
 		if wheels.loose.min() < 1.0 and not on.wheels: return ["Wake the wheels", "Each has its stop in."]
+		if fire.door > 0.0 and not flags.has("gallery"): return ["See what they were for", "Something woke when the great switch closed, past the last of them."]
+		var ails := fire.faults(self); if not ails.is_empty() and not fire.wants_only(self): return ["Light the long fire", ails[0]]
+		if ails.is_empty(): return ["Light the long fire", "Nothing stands in its way now."]
 		return ["Fill the wheels", "They take what nobody else wants. That is a matter of what is left on, and of days."]
 	if flags.has("ticker"): return ["Put something by", "There is a wheel by the last door, and a length of floor there that rings hollow."]
 	if not flags.has("dray"): return ["Something out there still runs", "A line goes up from the deck by the crew's lock. Lay a hand on it."]
@@ -791,7 +799,7 @@ func save() -> Dictionary:
 	var things := {}; for n: int in items: if items[n].where != "gone": things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": MillSteel.turned(items[n].turn), "fuel": items[n].fuel}; if items[n].has("steel"): things[str(n)].steel = MillSteel.packed(items[n].steel)
 	for n: int in items: if items[n].where != "gone" and items[n].has("of"): things[str(n)].of = items[n].of
 	var lines := {}; for c: int in cables: lines[str(c)] = {"kind": cables[c].kind, "length": cables[c].length, "phase": cables[c].phase, "ends": cables[c].ends.map(func(e: Dictionary) -> Array: return [e.machine, e.port, _v(e.at)])}
-	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save(), "wheels": wheels.save(), "sleep": sleep.save()}
+	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save(), "wheels": wheels.save(), "fire": fire.save(), "sleep": sleep.save()}
 
 
 func _stood(k: int) -> Array: var m: Dictionary = bodies[k].me; return [_v(m.at), m.yaw, m.pitch]
@@ -868,7 +876,7 @@ func restore(d: Variant) -> bool:
 	if not _num(d.get("raised")) or not _num(d.get("port")) or not _num(d.get("lock")) or not _num(d.get("tender")) or not d.get("rocks") is Dictionary or not d.get("dug") is Array or d.dug.size() != 4 or not d.dug.all(_num): return false
 	for k: Variant in d.rocks: if not str(k).is_valid_int() or int(str(k)) < 0 or int(str(k)) >= MillBelt.ROCKS.size() or not d.rocks[k] is String: return false
 	if d.has("picks") and (not _num(d.picks) or d.picks != floorf(d.picks) or d.picks < 0 or d.picks > 0xffffffff): return false
-	if not MillBelt.sound(d.get("belt")) or (d.has("reel") and not MillReel.sound(d.reel)) or (d.has("sleep") and not MillSleep.sound(d.sleep)) or (d.has("wheels") and not MillWheels.sound(d.wheels)): return false
+	if not MillBelt.sound(d.get("belt")) or (d.has("reel") and not MillReel.sound(d.reel)) or (d.has("sleep") and not MillSleep.sound(d.sleep)) or (d.has("wheels") and not MillWheels.sound(d.wheels)) or (d.has("fire") and not MillFire.sound(d.fire)): return false
 	if not d.get("tripped") is bool or not (d.get("printing") is String and (d.printing == "" or MillMap.RECIPES.has(d.printing))): return false
 	if not MillPower.sound(d.get("power"), lines) or not MillIntake.sound(d.get("intake")) or not MillSleds.sound(d.get("sleds")): return false
 	items = things; cables = lines; _next = most + 1; _next_cable = last + 1; _cell_rest = 0.0; power.restore(d.power); intake.restore(d.intake); sleds.restore(d.sleds)
@@ -878,7 +886,7 @@ func restore(d: Variant) -> bool:
 	bodies[0] = _as_body(d); bodies[1] = _as_body(d.mate) if d.has("mate") else _new_body(); raised = clampf(d.raised, 0.0, WINDS)
 	port = clampf(d.port, 0.0, 1.0); lock.wound = clampf(d.lock, -1.0, 1.0); tender.hatch = clampf(d.tender, 0.0, 1.0); reel = MillReel.new(); if d.has("reel"): reel.restore(d.reel)
 	if d.has("sleep"): sleep.restore(d.sleep)
-	wheels.restore(d.get("wheels", {"hatch": 0.0, "loose": [0.0, 0.0, 0.0], "held": [0.0, 0.0, 0.0]}))
+	wheels.restore(d.get("wheels", {"hatch": 0.0, "loose": [0.0, 0.0, 0.0], "held": [0.0, 0.0, 0.0]})); fire.restore(d.get("fire", MillFire.new().save()))
 	belt.restore(d.belt); rocks = {}; for k: Variant in d.rocks: rocks[int(str(k))] = d.rocks[k]
 	for k in 4: dug[k] = clampf(d.dug[k], 0.0, 999.0)
 	flags = {}; for f: Variant in d.flags: if f is String and (f as String).length() < 24: flags[f] = true

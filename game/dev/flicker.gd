@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|tender|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tender|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -21,6 +21,7 @@ func _initialize() -> void:
 		var at := g.rock.lies(k) * MillPick.spot(k, g.sim.picks.deals) * (MillPick.leaning() if end == "foot" else Transform3D.IDENTITY)
 		for q: Vector3 in [Vector3(-0.35, 0.62, 0.0), Vector3(-0.7, 0.45, -0.35), Vector3(0.1, 0.72, 0.45), Vector3(0, 0.2, 2.2), Vector3(2.2, 0.3, 0), Vector3(-2.2, 0.3, 0.4), Vector3(0.4, 0.2, -2.2), Vector3(0, 2.0, 0.6), Vector3(0.5, -1.7, 0.8), Vector3(3.2, 1.2, 1.0), Vector3(-3.2, 1.2, -1.0), Vector3(-3.2, -1.2, 1.2)]: places.append(at * (Vector3(0, MillPick.HIGH, 0) + q))
 	if OS.get_environment("ONLY") == "deep": g.sim.wheels.hatch = 1.0; g.body.position = MillWheels.AT + Vector3(3, 0.1, 0); g._was_at = g.body.position; for f in 20: await process_frame
+	if OS.get_environment("ONLY") in ["fire", ""]: for m in g.gallery._parts + g.deep._parts: m.visible = true
 	g.process_mode = Node.PROCESS_MODE_DISABLED; g.view.crew.visible = true; g.hud.visible = false; _paint(root)
 	for l in root.find_children("*", "Light3D", true, false): (l as Light3D).visible = false
 	for l in root.find_children("*", "VoxelGI", true, false): (l as Node3D).visible = false
@@ -41,13 +42,18 @@ func _initialize() -> void:
 	for z: float in [135.0, 138.0, 141.0, 144.0, 147.0, 150.0, 152.6]: deep.append(Vector3(3.6, -7.6, z + 0.6)); deep.append(Vector3(-4.3, -7.6, z))
 	for z: float in [134.4, 140.2, 146.4, 152.4]: deep.append(Vector3(-1.1, -7.2, z)); deep.append(Vector3(1.8, -4.0, z))
 	if OS.get_environment("ONLY") == "deep": places = deep
+	# The gallery: both walks, under the bottle, the ends, the watch and the way in.
+	var fire: Array[Vector3] = [Vector3(4.1, -7.6, 151.0), Vector3(4.1, -7.6, 155.3)]; for q: Vector3 in [Vector3(7.0, 1.5, 0.0), Vector3(7.8, 1.3, 1.4), Vector3(0, 1.0, 0.0), Vector3(3.4, 1.2, 26.4), Vector3(-3.4, 1.2, -29.0), Vector3(0, 1.0, -32.0), Vector3(3.6, 3.2, -3.4), Vector3(2.6, 1.9, 31.4)]: fire.append(MillFire.AT + q)
+	for z in range(-31, 32, 6): fire.append(MillFire.AT + Vector3(3.7, 1.4, z)); fire.append(MillFire.AT + Vector3(-3.6, 1.4, z + 1.5))
+	if OS.get_environment("ONLY") == "": places.append_array(fire)
+	if OS.get_environment("ONLY") == "fire": places = fire
 	if OS.get_environment("ONLY") == "tender": places.clear()
 	# The reel, its jib, and the far end of that.
 	var reel: Array[Vector3] = [MillReel.AT + Vector3(-1.3, 1.5, 0), MillReel.AT + Vector3(-0.6, 1.4, 1.2), MillReel.AT + Vector3(-0.4, 1.3, -1.3), MillReel.AT + Vector3(0.5, 2.2, 0.8), MillReel.JIB.at(4.0) + Vector3(0, 0.9, 0.5), MillReel.EYE + Vector3(-0.8, 0.7, 0.6), MillReel.EYE + Vector3(0.7, -0.5, -0.5)]
 	if OS.get_environment("ONLY") == "reel": places = reel
 	# The tender: her hold, the plant's room, the cabin, and along her outside.
-	elif OS.get_environment("ONLY") != "deep": places.append_array(reel)
-	if OS.get_environment("ONLY") not in ["reel", "deep"]: for q: Vector3 in [Vector3(0, 1.4, 1.0), Vector3(0.3, 1.4, -3.4), Vector3(-1.8, 1.4, -1.6), Vector3(1.6, 1.4, 3.0), Vector3(0, 1.3, -6.6), Vector3(0, 1.4, 5.6), Vector3(1.4, 1.4, 6.4), Vector3(-5.4, 1.4, 1.3), Vector3(-6.0, 0.4, -5.0), Vector3(-6.0, 1.4, 7.0), Vector3(6.0, 1.4, 1.0), Vector3(6.0, 1.4, -8.0), Vector3(0, 6.4, 0), Vector3(0, -4.2, 0)]: places.append(MillTender.AT + q)
+	elif OS.get_environment("ONLY") not in ["deep", "fire"]: places.append_array(reel)
+	if OS.get_environment("ONLY") not in ["reel", "deep", "fire"]: for q: Vector3 in [Vector3(0, 1.4, 1.0), Vector3(0.3, 1.4, -3.4), Vector3(-1.8, 1.4, -1.6), Vector3(1.6, 1.4, 3.0), Vector3(0, 1.3, -6.6), Vector3(0, 1.4, 5.6), Vector3(1.4, 1.4, 6.4), Vector3(-5.4, 1.4, 1.3), Vector3(-6.0, 0.4, -5.0), Vector3(-6.0, 1.4, 7.0), Vector3(6.0, 1.4, 1.0), Vector3(6.0, 1.4, -8.0), Vector3(0, 6.4, 0), Vector3(0, -4.2, 0)]: places.append(MillTender.AT + q)
 	if end != "": places = boat
 	var out := FileAccess.open(OS.get_environment("OUT") + "/views.bin", FileAccess.WRITE); var seen: Array = []
 	for p in places:

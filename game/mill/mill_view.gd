@@ -6,7 +6,7 @@ const LOCK := 97.4
 const CREW := 108.0
 ## Which way a screen that lies back faces.
 const LEAN := Vector3(0, 0.469, 0.883)
-const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "bearings": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "wheels": [Vector3(0, 2.40, 0.334), 0.0, 0.062], "pilot": [Vector3(1.18, 1.52, -0.443), 0.0, 0.024], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
+const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "bearings": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "wheels": [Vector3(0, 2.40, 0.334), 0.0, 0.062], "strike": [Vector3(0, 1.72, 0.318), 0.0, 0.046], "tanks": [Vector3(0, 1.30, 0.578), 0.0, 0.052], "pilot": [Vector3(1.18, 1.52, -0.443), 0.0, 0.024], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
 const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons", "port", "lance", "intake", "bearings"]
 
 var hall := MillHall.new()
@@ -52,7 +52,7 @@ var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
 func build() -> void:
-	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
+	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall._load(MillGallery.PATH); DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
 	for s: float in [-1.0, 1.0]:
 		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)
@@ -95,6 +95,7 @@ func _machine(id: String) -> void:
 	for k in MillMap.ports(id): _port(id, k)
 	if SCREENS.has(id):
 		var s: Array = SCREENS[id]; var l := Label3D.new(); l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 64; l.pixel_size = s[2] / 64.0; l.outline_size = 0; l.shaded = false; l.modulate = Color(0.75, 0.95, 1.0) * 1.6; l.double_sided = false; l.line_spacing = 6; hall.add_child(l)
+		if id == "strike": l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.offset.x = l.font.get_string_size("WANTS   10000 MJ", HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * -0.5  # so that it stands in columns
 		l.transform = Transform3D(MillMap.basis_of(id) * Basis(Vector3.UP, deg_to_rad(s[3] if s.size() > 3 else 0.0)) * Basis(Vector3.RIGHT, deg_to_rad(s[1])), MillMap.place(id, s[0])); screens[id] = l
 	# Screens are dark glass with writing on them, not lamps.
 	for k in body.mesh.get_surface_count():
@@ -229,6 +230,16 @@ func _store(sim: MillSim) -> String:
 	return text + ("%+.0f kW" % kw if absf(kw) >= 0.5 else "NOTHING SPARE") + ("  " + MillSleep.days_of(w.eta(sim) / MillSleep.DAY).to_upper() if w.eta(sim) < INF else "")
 
 
+## What the watch's desk says stands between here and a fire, a line to each thing.
+func _desk(sim: MillSim) -> String:
+	var f := sim.fire; if f.lit: return "BURNING\n\n%4.0f kW\nHELD BY %d" % [MillFire.GIVES, MillFire.HOOPS - f.short()]
+	var least := 1.0; var broken := false
+	for k in MillFire.HOOPS:
+		if f.out[k]: continue
+		least = minf(least, f.cold[k]); broken = broken or (k == MillFire.BURNT and not f.whole(sim, k))
+	return "VESSEL  %s\nHOOPS   %s\nCOLD    %3.0f%%\nFUEL    FULL\nWHEELS  %d\nWANTS   %d MJ" % ["OPEN" if f.cover < 1.0 else ("EMPTY" if f.empty() else "AIR %3.0f%%" % (f.air * 100.0)), "BROKEN" if broken else "%d OF %d" % [MillFire.HOOPS - f.short(), MillFire.HOOPS], floorf(least * 100.0), floori(sim.wheels.kilojoules() / 1000.0), roundi(f.shove())]
+
+
 func _write(sim: MillSim) -> void:
 	# A slot with nothing in it blinks amber, power or no power: each has a little cell of its own.
 	for id: String in slots: (slots[id] as MeshInstance3D).visible = sim.lacks(id) != "" and fmod(_clock, 1.4) < 0.8
@@ -252,6 +263,8 @@ func _write(sim: MillSim) -> void:
 					if stuck > 0: text += "CAUGHT %d" % stuck
 				"bearings": bad = sim.on.bearings and not sim.wheels.up; text = "WHEEL\nBEARINGS\n" + ("OFF" if not sim.on.bearings else ("AFLOAT" if sim.wheels.up else "FEED MAY\nSTOP"))
 				"wheels": text = _store(sim)
+				"strike": text = _desk(sim); bad = not sim.fire.lit and not sim.fire.faults(sim).is_empty()
+				"tanks": text = "FULL\nD 100%\nHE-3 99.6%  T 0.4%"
 				"port": text = "PORT\n\n" + ("OPEN" if sim.port >= 1.0 else ("OPENING" if sim.on.port else "SHUT"))
 				"grinder", "grinder2": var bay := bays[MillMap.BAYS.find(id)]; text = "%s\n\nWAITING %2d" % [("UNMAKING" if bay.eating >= 0 else "READY") if sim.on[id] else "OFF", bay.waiting.size()]
 				_:

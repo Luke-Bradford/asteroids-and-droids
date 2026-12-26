@@ -72,9 +72,9 @@ func solve(s: MillSim) -> void:
 	var next := {}; var pairs := {}; var wheels := {}
 	for id: String in MillMap.MACHINES: next[id] = []
 	# The bus is thicker than any cable, so it comes first.
-	if s.bus() or s.wheels.carries(s):
+	if s.bus() or s.wheels.carries(s) or s.fire.lit:
 		for id in MillMap.BUS:
-			if id != "drive": next.drive.append([id, ""]); next[id].append(["drive", ""])
+			if id != "drive" and (id not in MillMap.BELOW or s.on.wheels or s.fire.lit): next.drive.append([id, ""]); next[id].append(["drive", ""])
 	for c: int in s.cables:
 		var e: Array = s.cables[c].ends; flow[c] = 0.0
 		if s.cables[c].kind != "power" or e[0].machine == "" or e[1].machine == "": continue

@@ -1,6 +1,6 @@
 # The open system: what lies beyond the hall
 
-Status: written 26 December 2026. The direction is the owner's; the shape below is the builder's and open to correction. Approved the same day. The way out and the tender are built; nothing beyond them is.
+Status: written 26 December 2026. The direction is the owner's; the shape below is the builder's and open to correction. Approved the same day. The Shoal is built: the way out, the tender, the picks and the great plant. Nothing beyond it is.
 
 The owner: "Was thinking repeatability like an open sandbox. There is a vastness to space, space wrecks, abandoned stations. Could have been years since any humans were in this area. Warp drive might be out and we can only move around the system, but places out there we need to find, like valheim bosses, to progress to the next area."
 
@@ -192,8 +192,8 @@ With two, one can jump with the end while the other minds the reel, stops them s
 1. **The way out.** Built: the deck, the crew's lock and the line.
 2. **The tender**, by hand. Built, and not yet played by the owner. If going aboard her is not fun, more places will not help, and this is the cheapest way to find out.
 3. **The line you carry**, and **the small wrecks** at the end of it. Built. Each new game puts three picks on three rocks, with three of the four endings.
-4. **Next: the great plant, the engines and the sleep.** The Shoal becomes a whole region.
-5. **The Yards**, and from there one region at a time.
+4. **[The great plant](2026-12-26-the-great-plant.md) and the sleep.** Built, but for the first push of the engine.
+5. **Next: [The Yards](2026-12-26-the-yards.md)**, beginning with that push, and from there one region at a time.
 
 ## Not yet known
 

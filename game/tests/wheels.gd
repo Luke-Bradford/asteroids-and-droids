@@ -46,7 +46,7 @@ func said(s: MillSim, what: String) -> bool: return s.events.any(func(e: Diction
 func _place() -> void:
 	for at in MillWheels.PITS: ok(MillWheels.within(at + Vector3(0, 1, 0)), "each wheel is in the room")
 	ok(not MillWheels.within(Vector3(0, 1, 143)), "the garden is not"); ok(MillWheels.within(MillMap.MACHINES.wheels.at + Vector3.UP), "the great switch is"); ok(not MillWheels.within(MillMap.MACHINES.bearings.at), "what floats them is up in the garden")
-	var turns := MillLock.WHEELS.filter(func(w: Array) -> bool: return w[2] >= MillWheels.HATCH); ok(turns.size() == 4, "a hand wheel for the hatch and one for each")
+	var turns := MillLock.WHEELS.filter(func(w: Array) -> bool: return w[2] >= MillWheels.HATCH and w[2] < MillFire.COVER); ok(turns.size() == 4, "a hand wheel for the hatch and one for each")
 
 
 func _way() -> void:

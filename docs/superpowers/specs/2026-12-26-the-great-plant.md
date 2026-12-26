@@ -1,6 +1,6 @@
 # The great plant, the engines and the sleep
 
-Status: design, written 26 December 2026. The sleep and the wheels are built; the gallery and the strike are not. It is step 4 of [the open system](2026-12-26-the-open-system.md).
+Status: design, written 26 December 2026. The sleep, the wheels, the gallery and the strike are built. The first push of the engine is not: it comes with The Yards. This is step 4 of [the open system](2026-12-26-the-open-system.md).
 
 ## The idea
 
@@ -107,6 +107,22 @@ The stalls are on the balcony, where the droid first woke. There are two. One, t
 - **Sleep until they are full** is a fourth choice in the stalls, and says how many days that is with the lamps as they stand. If it would never happen, it says so.
 - **What the watch left:** a seat let down out of the wall, and nine strokes scratched over it. The wheels are what kept the works going for nine days after everybody had gone.
 
+## The gallery and the strike, as built
+
+- **The way in** is a slab in the wheel room's aft wall. It rolls aside the first time the great switch is thrown, for that is the first power it has had. It never shuts again.
+- **The post by the door** feeds the cold pumps. They draw 3 kW and are on nobody's list, so they are one more thing to leave on while you sleep.
+- **What ails it** can be met in any order. The vessel stands open where a cover was lifted off: a hand wheel swings that back. Another hand wheel, at the far end, opens the vessel to space, and it is empty in under a minute. It will not be opened while the cover is off, for the air down here would go too.
+- **The two bad hoops** each have two ways past them. The fourth has a burnt lead. The eighth has lost its cold line. A printer makes either part, once the place has been seen. Or a link is swung over the hoop's studs, and it is left out of the string.
+- **The price of going round** is in the shove. All eleven hoops want 7,000 MJ. Each one left out adds 1,500, and two is the most it will stand. So with no parts at all it wants every wheel full.
+- **The cold** takes a day and a half from start to finish, and only gets a third of the way while there is air in the vessel.
+- **The fuel** is only to be read, on the glass of the tanks. There are two: deuterium, which keeps, and what was tritium and is now helium-3. The two burn together ([paper](https://arxiv.org/pdf/2002.12686)).
+- **How the shove gets in.** A gun either side, just behind the fore plug, each fed by a trunk from the wheel room. They throw the fuel in as a beam. ITER is to have two of the kind, at 16.5 MW each ([ITER](https://www.iter.org/node/2753)); ours give everything in seconds.
+- **The ice** starts where the cold goes in and where the leads come out, and creeps. A sound magnet sits in a jacket with nothing in it, so most of each hoop stays black. The one whose line was sawn has let air into its jacket, and goes white all over.
+- **The watch** has one screen that says how each thing stands, and a bar for two hands. It says what is missing when it is pulled too soon, and nothing is spent.
+- **Once lit** it gives 4,000 kW. It needs its hoops kept cold: turn the pumps off and it goes out in about eighteen hours, and says so. It wakes anybody asleep.
+
+Two things here are ours and not the trade's. A real magnet of this kind is not passed by with a bar swung by hand. And 7,000 MJ in three wheels of this size is invented, as the table above says.
+
 ## What it wins
 
 - **Power** by the megawatt. Every hall can be lit. Scarcity moves on: from *what can I run* to *what have I got to build with*.
@@ -119,9 +135,9 @@ Aft of the garden's hull, reached two ways, as everything is: by the outside, al
 
 | Part | Size | Why |
 |---|---|---|
-| The gallery | 62 m long, 11 m across | Eleven hoops at 5 m, and a plug at each end |
+| The gallery (built) | 65 m long, 11 m across | Eleven hoops at 5 m, and a plug at each end |
 | The wheel room (built) | 20 by 14.6 m, 9 m high | Three wheels lying flat, in pits, so that one that broke would stay there |
-| The watch | 6 by 4 m | Three chairs. The only warm room |
+| The watch (built) | 4.6 by 3.5 m, beside the sixth hoop | Three chairs. The only warm room |
 
 ## To settle by building it
 
