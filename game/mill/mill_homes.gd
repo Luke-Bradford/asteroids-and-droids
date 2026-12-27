@@ -17,11 +17,15 @@ const TABLES: Array[float] = [-4.7, 4.7]
 const HOOKS: Array = [[Vector3(14.9, 0, -7.38), 0.0], [Vector3(14.9, 0, 7.38), 180.0], [Vector3(17.28, 0, -4.4), -90.0]]
 const PALM := Vector3(12.20, 1.16, 1.42)
 const SLIDES := 1.62
+## How far over the middle of the board its cord goes over the nail.
+const NAIL := 0.458
+## From one line on it to the next.
+const ROW := 0.052
 ## From the top of the stair to its foot.
 const STAIR := [Vector3(-2.35, 4.0, 0), Vector3(2.20, 0.0, 0)]
 const WIDE := 1.36
 const TICKS := 1.7
-const SAYS := "ALL OUT. DAY 212.\n \nBOAT 1   31 ABOARD\nBOAT 2   29 ABOARD\n \nTHE COLD, FOR WATER.\nTHEN THE GATE.\n \nTUCK WON'T COME. IT SAYS\nTHERE ARE BEDS TO MAKE.\nTHE LAMP IS LEFT ON."
+const SAYS := "ALL OUT. DAY 212.\n\nBOAT 1   31 ABOARD\nBOAT 2   29 ABOARD\n\nTHE COLD, FOR WATER.\nTHEN THE GATE.\n\nTUCK WON'T COME. IT SAYS\nTHERE ARE BEDS TO MAKE.\nTHE LAMP IS LEFT ON."
 const NAMES: Array[String] = ["OKAFOR", "LINDQVIST", "REYES", "HADDAD", "MBEKI", "TANAKA", "PRICE", "SORENSEN", "ACHTERBERG", "NOVAK", "DUARTE", "OYELARAN", "KIM", "FERRARI", "WALSH", "IBRAHIM", "PETROV", "CHAUDHRY", "LAMB", "ESTEVEZ", "NGUYEN", "BRANDT", "KAMARA", "SILVA", "DOYLE", "RAHMAN", "HOLT", "YILMAZ", "COHEN", "ABARA", "FOURNIER", "GILL", "MORITA", "SANTOS", "VANCE", "KOWALSKI", "ADEYEMI", "BLOM", "TORRES", "QUILL"]
 
 var game: MillGame
@@ -54,7 +58,7 @@ func setup(g: MillGame) -> void:
 	MillSolid.like(_put("HomeShell", Vector3.ZERO)); MillSolid.like(_put("HomeDeck", Vector3.ZERO)); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
 	for z in TABLES: MillSolid.like(_put("HomeTable", Vector3(PANE.x - 0.4, 0, z)))
 	MillSolid.like(_put("Counter", Vector3(PANE.x, 0, -7.02))); for e: Array in HOOKS: MillSolid.like(_put("HomeHooks", e[0], e[1]))
-	_beds(); _put("HomePalm", PALM, -90.0); _put("HomeLeaf", Vector3.ZERO, 0.0, true).reparent(_leaf, false)
+	_put("HomeNail", MillHome.HANGS + Vector3(-0.005, NAIL, 0), -90.0); _beds(); _put("HomePalm", PALM, -90.0); _put("HomeLeaf", Vector3.ZERO, 0.0, true).reparent(_leaf, false)
 	_leaf.sync_to_physics = false; _leaf.collision_mask = 0; _leaf.set_meta("leaf", true); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(0.12, 2.3, 1.72); c.shape = x; c.position.y = 1.13; _leaf.add_child(c); _leaf.position = Vector3(DOOR_X, 0, 0)
 	_house(); hall.filth = was
 	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = Color(1.0, 0.80, 0.55); _lamp.light_energy = 7.0; _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
@@ -100,7 +104,12 @@ func strings(c: int) -> void:
 
 ## Written where it can be read, and taken with the thing it is written on.
 static func written(t: MillItem) -> void:
-	var l := Label3D.new(); l.text = SAYS; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 72; l.pixel_size = 0.050 / 72.0; l.line_spacing = 2; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.10, 0.09, 0.09); l.double_sided = false; l.position = Vector3(0, -0.01, 0.0125); t.model.add_child(l)
+	# A label drops its empty lines, so each part of it is one of its own.
+	var parts := SAYS.split("\n\n"); var rows := parts.size() - 1.0; for one in parts: rows += one.count("\n") + 1
+	var y := (rows - 1.0) * 0.5
+	for one in parts:
+		var n := one.count("\n") + 1; var l := Label3D.new(); l.text = one; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 72; l.pixel_size = 0.040 / 72.0; l.line_spacing = 0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.10, 0.09, 0.09); l.double_sided = false
+		l.position = Vector3(0, (y - (n - 1) * 0.5) * ROW - 0.01, 0.0125); t.model.add_child(l); y -= n + 1.0
 
 
 # --- as it goes -------------------------------------------------------------------------------------

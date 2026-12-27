@@ -328,6 +328,14 @@ def skin(p, mat, rings, ends=True, loop=False, smooth=False):
         p.smooth_from(first)
 
 
+def tub(p, mat, where, foot, rim, high, thick=0.05, corner=0.08, n=4):
+    """Open at the top, cast in one: (x, z) of its foot and of its rim, outside. Its foot at 0. What it holds can be seen, and tipped out."""
+    t = min(thick, high * 0.4)
+    rows = [(foot[0], foot[1], corner, 0.0), (rim[0], rim[1], corner, high - t * 0.3), (rim[0] - t * 0.4, rim[1] - t * 0.4, corner, high),
+            (rim[0] - t * 1.6, rim[1] - t * 1.6, corner, high), (rim[0] - t * 2.0, rim[1] - t * 2.0, corner, high - t * 0.3), (foot[0] - t * 2.0, foot[1] - t * 2.0, corner, t)]
+    skin(p, mat, [[(where @ at(x, h, -y)).to_translation() for x, y in rounded(w, d, min(c, w * 0.45, d * 0.45), n)] for w, d, c, h in rows])
+
+
 def bar(p, mat, where, size, corner=0.02):
     """A solid length of rolled steel, x by y by z, its long edges and its ends well rounded."""
     k = max(range(3), key=lambda a: size[a])

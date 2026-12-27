@@ -51,7 +51,7 @@ func setup(g: MillGame) -> void:
 	var was := hall.filth; hall.filth = 0.55; var had := hall.group; hall.group = MillYards.LAMPS
 	MillSolid.like(_put("TomPour", Vector3(0, FLOOR, 0))); MillSolid.like(_put("TomNeck", Vector3(MillPot.OUT, FOOT, 0))); MillSolid.like(_put("TomSight", Vector3(13.2, FLOOR, 0))); MillSolid.like(_put("TomStand", Vector3(LEVER.x, FLOOR, LEVER.z)))
 	for x: float in [-8.2, -11.6]: MillSolid.like(_put("TomBars", Vector3(x, FLOOR, 9.6)))
-	_pot = AnimatableBody3D.new(); _pot.sync_to_physics = false; _pot.collision_mask = 0; _pot.set_meta("pot", true); add_child(_pot); _put("TomPot", Vector3.ZERO, 0.0, true).reparent(_pot, false)
+	_pot = AnimatableBody3D.new(); _pot.sync_to_physics = false; _pot.collision_mask = 0; _pot.set_meta("pot", true); add_child(_pot); for part: String in ["TomPot", "TomArch"]: _put(part, Vector3.ZERO, 0.0, true).reparent(_pot, false)
 	for e: Array in [[1.24, 1.92, -0.06], [0.14, 0.7, 1.35]]: var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = e[0]; s.height = e[1]; c.shape = s; c.position.y = e[2]; _pot.add_child(c)
 	for k in MillPot.JAWS:
 		var turn := Node3D.new(); turn.position = _jaw_at(k); turn.rotation.y = TAU * k / 3.0; add_child(turn); var j := Node3D.new(); turn.add_child(j); var m := _put("TomJaw", Vector3.ZERO, 0.0, true); m.reparent(j, false); var b := MillSolid.like(m); b.set_meta("jaw", k); _jaws.append(j)

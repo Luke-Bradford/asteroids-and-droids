@@ -16,6 +16,8 @@ const LAMPS := "tom"
 const ROPES := 2.7
 ## A length of them, as it is modelled.
 const ROPE := 110.13
+## How far from the middle line each of the four hangs, both ways.
+const SPREAD := 2.7
 const RUST := Color(1.0, 0.42, 0.16)
 
 var game: MillGame
@@ -65,7 +67,8 @@ func anybody() -> bool: return here() or game.net != null and game.net.mate.here
 
 func _build() -> void:
 	_built = true; var hall := game.view.hall; if not hall.pieces.has("TomBay"): hall._load(PATH)
-	var was := hall.filth; hall.filth = 0.5; var had := hall.group; hall.group = LAMPS
+	# It parted a hundred years ago, and the shaft has had no air in it since: bare metal and primer there, and no rust.
+	var was := hall.filth; hall.filth = 0.5; var had := hall.group; hall.group = LAMPS; hall.aired = false
 	for e: Array in pieces():
 		var over := e.size() > 3; var m := _put(e[0], e[1]); if over: m.basis = MillTurn.OVER
 		if e[2]: MillSolid.like(m)

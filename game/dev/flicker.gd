@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tender|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|homes|tender|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -21,6 +21,17 @@ func _initialize() -> void:
 		var at := g.rock.lies(k) * MillPick.spot(k, g.sim.picks.deals) * (MillPick.leaning() if end == "foot" else Transform3D.IDENTITY)
 		for q: Vector3 in [Vector3(-0.35, 0.62, 0.0), Vector3(-0.7, 0.45, -0.35), Vector3(0.1, 0.72, 0.45), Vector3(0, 0.2, 2.2), Vector3(2.2, 0.3, 0), Vector3(-2.2, 0.3, 0.4), Vector3(0.4, 0.2, -2.2), Vector3(0, 2.0, 0.6), Vector3(0.5, -1.7, 0.8), Vector3(3.2, 1.2, 1.0), Vector3(-3.2, 1.2, -1.0), Vector3(-3.2, -1.2, 1.2)]: places.append(at * (Vector3(0, MillPick.HIGH, 0) + q))
 	if OS.get_environment("ONLY") == "deep": g.sim.wheels.hatch = 1.0; g.body.position = MillWheels.AT + Vector3(3, 0.1, 0); g._was_at = g.body.position; for f in 20: await process_frame
+	# Long Tom: stood in it long enough for it to be built round whoever looks.
+	var tom: Array[Vector3] = []
+	if OS.get_environment("ONLY") == "tom":
+		g.body.position = MillTurn.STILL + Vector3(0, MillPour.FLOOR + 0.1, 0.6); g._was_at = g.body.position; for f in 60: await process_frame
+		for q: Vector3 in [Vector3(-1.6, 1.4, 3.2), Vector3(3.8, 1.4, 0.85), Vector3(12.4, 1.4, 0), Vector3(6.2, 1.4, 2.9), Vector3(-2.2, 1.4, -7.2), Vector3(5.0, 1.4, -4.0), Vector3(-5.0, 1.4, 4.5), Vector3(0, 5.0, 3.0), Vector3(9.0, 1.4, -2.5)]: tom.append(MillTurn.STILL + Vector3(q.x, MillPour.FLOOR + q.y, q.z))
+		for q: Vector3 in [Vector3(0, 0, 0), Vector3(0.2, -1.0, 0.8), Vector3(-1.5, -16.5, 2.0), Vector3(1.0, -40.5, -1.5), Vector3(-1.0, -64.5, 0), Vector3(0.2, -76.5, 0.6), Vector3(-0.2, -100.5, 1.8), Vector3(0.8, -112.0, 0.8), Vector3(0, -1.0, 13.0)]: tom.append(MillTurn.STILL + q)
+	if OS.get_environment("ONLY") == "homes":
+		g.body.position = MillHome.at(2.9, -3.6, 0.1); g._was_at = g.body.position; for f in 60: await process_frame
+		for q: Vector2 in [Vector2(2.9, -3.6), Vector2(4.6, 3.4), Vector2(8.8, -0.6), Vector2(11.4, 0.0), Vector2(13.2, 0.0), Vector2(13.3, -3.6), Vector2(15.6, 0.0), Vector2(15.0, 1.9), Vector2(-3.4, 0.0), Vector2(-6.6, -0.9), Vector2(-2.6, -1.6), Vector2(2.6, 1.6)]: tom.append(MillHome.at(q.x, q.y, 1.35))
+		for h: float in [4.0, 12.0, 30.0]: tom.append(MillHome.at(0.6, 0.4, h))
+	if OS.get_environment("ONLY") in ["tom", "homes"]: print("in it: ", g.yards.here(), " built ", g.yards._built, " the homes' side ", g.yards._tops)
 	if OS.get_environment("ONLY") in ["fire", ""]: for m in g.gallery._parts + g.deep._parts: m.visible = true
 	g.process_mode = Node.PROCESS_MODE_DISABLED; g.view.crew.visible = true; g.hud.visible = false; _paint(root)
 	for l in root.find_children("*", "Light3D", true, false): (l as Light3D).visible = false
@@ -55,6 +66,7 @@ func _initialize() -> void:
 	elif OS.get_environment("ONLY") not in ["deep", "fire"]: places.append_array(reel)
 	if OS.get_environment("ONLY") not in ["reel", "deep", "fire"]: for q: Vector3 in [Vector3(0, 1.4, 1.0), Vector3(0.3, 1.4, -3.4), Vector3(-1.8, 1.4, -1.6), Vector3(1.6, 1.4, 3.0), Vector3(0, 1.3, -6.6), Vector3(0, 1.4, 5.6), Vector3(1.4, 1.4, 6.4), Vector3(-5.4, 1.4, 1.3), Vector3(-6.0, 0.4, -5.0), Vector3(-6.0, 1.4, 7.0), Vector3(6.0, 1.4, 1.0), Vector3(6.0, 1.4, -8.0), Vector3(0, 6.4, 0), Vector3(0, -4.2, 0)]: places.append(MillTender.AT + q)
 	if end != "": places = boat
+	if not tom.is_empty(): places = tom
 	var out := FileAccess.open(OS.get_environment("OUT") + "/views.bin", FileAccess.WRITE); var seen: Array = []
 	for p in places:
 		for look in 9:

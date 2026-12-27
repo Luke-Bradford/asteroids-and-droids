@@ -25,11 +25,13 @@ WELLS = ((15.0, -1.95), (15.0, 1.95))
 WELL = 0.86
 STAIR = (-0.45, 3.9, 1.7)  # the way down through the roof: its middle, how long, how wide
 KEEP |= {n: 0.85 for n in ("HomeShell", "HomeDeck", "HomeStair", "HomeBunk", "HomeBunkB", "HomeBunkLast", "HomeTable", "HomePane", "HomeLamp", "HomePlant", "HomeStall", "HomeHooks", "HomeBoots", "HomeLeaf", "HomePalm", "HomeFold", "HomeSpread", "Board")}
+KEEP["HomeDeck"] = 1.0  # what is thinned out first is the flat of a wall, and that is where its shade is kept
 
 
 def holes(shift):
     x, z, w, d = PANE
-    return [moved(rounded(w, d, 0.5, 7), x - shift, 0)] + [moved(rounded(WELL * 2, WELL * 2, WELL - 0.002, 14), a - shift, -b) for a, b in WELLS]
+    # A little wider than what lines them, or plate and lining are in the same place.
+    return [moved(rounded(w + 0.10, d + 0.10, 0.54, 7), x - shift, 0)] + [moved(rounded(WELL * 2 + 0.12, WELL * 2 + 0.12, WELL + 0.058, 14), a - shift, -b) for a, b in WELLS]
 
 
 # --- outside ---------------------------------------------------------------------------------------------------------------------------------
@@ -40,7 +42,7 @@ def outer():
     a, b, h = X0 - 0.75, X1 + 0.75, HALF + 0.75
     mid, long = (a + b) / 2, b - a
     pierced(p, "hull", up(mid, -1.25, 0), rounded(long, h * 2, 1.2, 5), holes(mid), 0.40, 0.08)
-    pierced(p, "hull", up(mid, ROOF - 0.2, 0), rounded(long, h * 2, 1.2, 5), [moved(rounded(STAIR[1], STAIR[2], 0.35, 5), STAIR[0] - mid, 0)], 0.40, 0.08)
+    pierced(p, "hull", up(mid, ROOF - 0.2, 0), rounded(long, h * 2, 1.2, 5), [moved(rounded(STAIR[1] + 0.08, STAIR[2] + 0.08, 0.38, 5), STAIR[0] - mid, 0)], 0.40, 0.08)
     # The sides, in long plates with their corners pressed round.
     for s in (-1, 1):
         p.box("shadow", at(mid, 1.35, s * (h - 0.42)), (long - 1.6, 4.9, 0.12), 0)
@@ -90,6 +92,23 @@ def outer():
     shell(p, "hull", at(STAIR[0], ROOF + 0.95, -STAIR[2] / 2 - 0.50, 0, -14), (STAIR[1] + 0.2, 1.75, 0.13), 0.4, 0.05)
     for x in (-1.2, 1.2):
         pod(p, "frame", up(STAIR[0] + x, ROOF, -STAIR[2] / 2 - 0.40), (0.40, 0.34, 0.26), 0.07, 0.04, 0.01, 4, 3)
+    # The side that is furthest out, and the first of her that anybody saw: two keels, ribs across them, and between the ribs the black plates that
+    # gave off what sixty people and their lamps made. It goes round the window and the wells.
+    for s in (-1, 1):
+        loft(p, "frame", at(a + 0.6, -1.92, s * 4.9, 90), [(0.70, 0.30, 0.10, 0.0), (0.90, 1.10, 0.16, 1.4), (0.90, 1.10, 0.16, long - 2.6), (0.70, 0.30, 0.10, long - 1.2)], n=5)
+    for k, x in enumerate((-14.0, -10.6, -7.2, -3.8, -0.4, 3.0, 13.3, 17.0)):
+        for s in (-1, 1) if x > 10 else (0,):
+            z0, z1 = (-h + 0.5, h - 0.5) if s == 0 else sorted((s * 3.45, s * (h - 0.5)))
+            loft(p, "frame", at(x, -1.80, z0), [(0.34, 0.40, 0.08, 0.0), (0.44, 0.80, 0.10, 0.6), (0.44, 0.80, 0.10, z1 - z0 - 0.6), (0.34, 0.40, 0.08, z1 - z0)], n=4)
+    for x in (-12.3, -8.9, -5.5, -2.1, 1.3):
+        for z in (-6.55, -2.45, 2.45, 6.55):
+            shell(p, "burnt", at(x, -1.58, z, 0, 90), (2.75, 2.7 if abs(z) > 5 else 4.2, 0.24), 0.18, 0.06)
+    for z in (-6.5, 6.5):
+        shell(p, "burnt", at(8.2, -1.58, z, 0, 90), (8.4, 2.6, 0.24), 0.22, 0.06)
+        for x in (5.0, 8.2, 11.4):
+            pod(p, "accent", at(x, -1.86, z, 0, 90), (0.36, 2.2, 0.20), 0.08, 0.04, 0.01, 4, 3)
+    for s in (-1, 1):  # drains and air, both sides of the middle
+        p.pipe("bone", [(-14.4, -1.45, s * 0.42), (-14.4, -2.05, s * 0.42), (4.6, -2.05, s * 0.42), (4.6, -1.45, s * 0.42)], 0.17, 0.4, 16)
     # Under the floor: a sleeve down each well, and the four hooks that held a boat, all let go.
     for x, z in WELLS:
         p.lathe("frame", at(x, -1.45, z), [(WELL + 0.02, 0.30), (WELL + 0.02, -0.55), (WELL + 0.14, -0.62), (WELL + 0.34, -0.55), (WELL + 0.38, 0.05)], 64)
@@ -149,7 +168,7 @@ def deck():
             y = -0.30 - 0.32 * k
             p.pipe("steel", [(a - 0.20, y, b - WELL + 0.02), (a - 0.20, y, b - WELL + 0.14), (a + 0.20, y, b - WELL + 0.14), (a + 0.20, y, b - WELL + 0.02)], 0.018, 0.04, 10)
     # The ceiling: broad pads, and between them the lights they lived by.
-    pierced(p, "shadow", up(mid, HIGH + 0.20, 0), rounded(long, HALF * 2, 0.1, 2), [moved(rounded(STAIR[1], STAIR[2], 0.35, 5), STAIR[0] - mid, 0)], 0.10, 0)
+    pierced(p, "shadow", up(mid, HIGH + 0.20, 0), rounded(long, HALF * 2, 0.1, 2), [moved(rounded(STAIR[1] + 0.08, STAIR[2] + 0.08, 0.38, 5), STAIR[0] - mid, 0)], 0.10, 0)
     for a, b, n in ((X0, P1, 4), (P2, P3, 3), (P3, X1, 2)):
         w = (b - a - 0.3) / n
         for i in range(n):
@@ -189,7 +208,7 @@ def stair():
     long = math.hypot(top, x1 - x0)
     for s in (-1, 1):
         shell(p, "ceramic", at((x0 + x1) / 2, top / 2 - 0.10, s * 0.70, 0, 0, -slope), (long + 0.1, 0.36, 0.07), 0.12, 0.025)
-        rail = [(x0 + 0.35, top + 0.75, s * 0.70), (x0 + 0.85, top + 0.30, s * 0.70), (x1 - 0.35, 1.15, s * 0.70), (x1 - 0.02, 0.95, s * 0.70), (x1 - 0.02, 0.0, s * 0.70)]
+        rail = [(x0 + 0.35, top - 0.42, s * 0.70), (x0 + 0.35, top + 0.75, s * 0.70), (x0 + 0.85, top + 0.30, s * 0.70), (x1 - 0.35, 1.15, s * 0.70), (x1 - 0.02, 0.95, s * 0.70), (x1 - 0.02, 0.0, s * 0.70)]
         p.pipe("bronze", rail, 0.024, 0.16, 14)
     for k in range(n):
         t = (k + 0.5) / n
@@ -351,29 +370,36 @@ def lamp():
 
 
 def plant():
-    """What the mind gave them: a small plant of the sort that never goes out, carried up from the works on a hand cart, and roped where it stopped.
-    Faces +z, its foot at 0."""
-    p = Piece("HomePlant")
-    for s in (-1, 1):  # the cart
-        p.pipe("line", [(s * 0.30, 0.17, 0.44), (s * 0.30, 0.17, -0.42), (s * 0.30, 1.22, -0.58), (s * 0.18, 1.36, -0.62), (0, 1.36, -0.62)], 0.024, 0.14, 14)
-        for z in (0.30, -0.34):
-            p.lathe("rubber", at(s * 0.385, 0.13, z, 0, 0, 90), [(0.055, -0.032), (0.118, -0.032), (0.13, -0.018), (0.13, 0.018), (0.118, 0.032), (0.055, 0.032)], 32)
-            p.lathe("steel", at(s * 0.385, 0.13, z, 0, 0, 90), [(0, -0.038), (0.055, -0.038), (0.06, 0.0), (0.055, 0.038), (0, 0.038)], 20)
-    shell(p, "frame", up(0, 0.185, 0.0), (0.64, 0.92, 0.035), 0.06, 0.012)
-    # The plant: a warm drum in a ring of fins, and the cap it is lifted by.
-    p.lathe("ceramic", at(0, 0.21, 0), [(0, 0.0), (0.21, 0.0), (0.22, 0.02), (0.22, 0.66), (0.19, 0.72), (0.12, 0.75), (0, 0.75)], 44)
-    for k in range(18):
-        a = k * 360 / 18
-        shell(p, "motor", at(0, 0.54, 0, a) @ at(0, 0, 0.255, 90), (0.10, 0.54, 0.010), 0.03, 0.003)
-    for y in (0.29, 0.80):
-        p.lathe("steel", at(0, y, 0), [(0.222, -0.022), (0.312, -0.022), (0.318, 0.0), (0.312, 0.022), (0.222, 0.022)], 52)
-    p.pipe("steel", [(-0.10, 0.93, 0), (-0.10, 1.05, 0), (0.10, 1.05, 0), (0.10, 0.93, 0)], 0.015, 0.05, 12)
+    """What the mind gave them: a small plant of the sort that never goes out, taken out of the works and let into the wall here, where the pads were cut
+    away for it. A squat ribbed cask lying on its side, half of it in the wall. Faces +z, its foot at 0, the wall at z -0.55."""
+    p, r = Piece("HomePlant"), random.Random(9)
+    y, wall = 0.62, -0.50
+    # The place cut for it: a raw edge, dark behind, and the plate that was drilled down over the cut.
+    p.box("shadow", at(0, 0.66, wall + 0.012), (1.60, 1.12, 0.02), 0)
+    bezel(p, "frame", at(0, 0.66, wall), (1.92, 1.40, 0.16), (1.56, 1.06, 0.10), 0.09, 0.025, n=4)
+    for x in (-0.86, -0.30, 0.30, 0.86):
+        for q in (0.05, 1.27):
+            bolt_head(p, at(x, q, wall + 0.088), 0.022)
+    # The cask: a warm core in a ring of fins, a domed end either way.
+    turn = at(0, y, -0.20, 0, 0, 90)
+    p.lathe("ceramic", turn, [(0, -0.66), (0.14, -0.655), (0.27, -0.62), (0.335, -0.55), (0.345, -0.48), (0.345, 0.48), (0.335, 0.55), (0.27, 0.62), (0.14, 0.655), (0, 0.66)], 56)
+    for k in range(11):
+        x = -0.45 + 0.09 * k
+        p.lathe("motor", turn @ at(0, x, 0), [(0.34, -0.014), (0.425, -0.010), (0.432, 0.0), (0.425, 0.010), (0.34, 0.014)], 56)
+    for s in (-1, 1):
+        p.lathe("steel", turn @ at(0, s * 0.53, 0), [(0.335, -0.030), (0.455, -0.030), (0.465, 0.0), (0.455, 0.030), (0.335, 0.030)], 56)
+        # What it lies in: a cast foot each end, bolted to a deck that was never drilled for it.
+        loft(p, "frame", up(s * 0.53, 0.0, -0.18), [(0.24, 0.78, 0.05, 0.0), (0.22, 0.74, 0.05, 0.05), (0.13, 0.58, 0.05, 0.12), (0.12, 0.62, 0.05, 0.34)], n=4)
+        for z in (-0.46, 0.13):
+            bolt_head(p, at(s * 0.53, 0.052, z, 0, -90), 0.024)
+        p.pipe("steel", [(s * 0.53, y + 0.44, -0.27), (s * 0.53, y + 0.55, -0.27), (s * 0.53, y + 0.55, -0.13), (s * 0.53, y + 0.44, -0.13)], 0.020, 0.05, 12)
+    # A plate over the top of the fins, where hands were warmed on it. It is worn through to the metal.
+    loft(p, "steel", up(-0.02, y + 0.428, -0.20), [(0.62, 0.30, 0.07, 0.0), (0.62, 0.30, 0.07, 0.014), (0.59, 0.27, 0.06, 0.024)], n=5)
     # On the front, where lines go in: a box that was made for this by hand, its lid not quite square.
-    pod(p, "shell_dark", at(0, 0.60, 0.30, 0, 0, 1.2), (0.42, 0.30, 0.13), 0.04, 0.02, 0.0, 5, 4)
-    screws(p, at(0, 0.60, 0.432, 0, 0, 1.2), [(-0.17, 0.11), (0.17, 0.11), (-0.17, -0.11), (0.17, -0.11)], 0.008)
-    for q in range(4):  # rope, twice round cart and drum
-        y = 0.40 + 0.03 * (q % 2) + 0.30 * (q // 2)
-        p.pipe("paper", [(0.335 * math.cos(t), y + 0.012 * math.sin(2 * t + q), 0.335 * math.sin(t)) for t in [k * math.tau / 30 for k in range(31)]], 0.011, 0, 7)
+    pod(p, "shell_dark", at(0, 0.60, 0.30, 0, 0, 1.2), (0.46, 0.30, 0.13), 0.04, 0.02, 0.0, 5, 4)
+    bar(p, "frame", at(0, 0.60, 0.24), (0.30, 0.20, 0.10), 0.03)
+    screws(p, at(0, 0.60, 0.432, 0, 0, 1.2), [(-0.19, 0.11), (0.19, 0.11), (-0.19, -0.11), (0.19, -0.11)], 0.008)
+    p.pipe("rubber", [(-0.23, 0.56, 0.36), (-0.33, 0.50, 0.36), (-0.36, 0.30, 0.20), (-0.36, 0.20, -0.20), (-0.36, 0.16, wall + 0.02)], 0.020, 0.07, 12)
     wear_rims(p, 0.005, 0.006)
     return lean(p)
 
@@ -399,6 +425,14 @@ def stall():
 
 
 # --- the lock --------------------------------------------------------------------------------------------------------------------------------
+
+def nail():
+    """What the board hung on. Its head at 0, and the wall behind it."""
+    p = Piece("HomeNail")
+    p.cyl("steel", at(0, 0, -0.03, 0, FACE), 0.006, 0.07, 10, 0.001)
+    p.lathe("steel", at(0, 0, 0, 0, FACE), [(0, 0.008), (0.012, 0.006), (0.014, 0.0), (0, 0.0)], 14)
+    return lean(p)
+
 
 def hooks():
     """Two rows of ten, on a board as long as the wall. There was a coat on every one. Faces +z; its middle at 0, the deck at 0."""
@@ -456,8 +490,9 @@ def board():
 if __name__ == "__main__":
     start(soft=0.05, grid=2.4, near=1.4)
     outer()
-    shapes.SOFT, shapes.GRID, shapes.NEAR = 0.03, 1.2, 0.8
+    shapes.SOFT, shapes.GRID, shapes.NEAR, shapes.MOST = 0.03, 0.5, 0.7, 64  # finer than the shade reaches, or one dark corner makes a triangle
     deck()
+    shapes.MOST = 16
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.015, 0.6, 0.4
-    stair(), bunk("HomeBunk", 1), bunk("HomeBunkB", 2, ("cloth", "pad")), bunk("HomeBunkLast", 3, made=(False, True)), spread(), fold(), table(), pane(), lamp(), plant(), stall(), hooks(), leaf(), palm(), board()
+    stair(), bunk("HomeBunk", 1), bunk("HomeBunkB", 2, ("cloth", "pad")), bunk("HomeBunkLast", 3, made=(False, True)), spread(), fold(), table(), pane(), lamp(), plant(), stall(), hooks(), leaf(), palm(), nail(), board()
     export(sys.argv[sys.argv.index("--") + 1])

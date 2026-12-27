@@ -128,7 +128,7 @@ func _woken() -> void:
 	var s := sim.sleep; _visited = false; game.dread.over = false; game.dread.wait = maxf(game.dread.wait, 90.0); game.air.at("good", game.camera.position, 0.35, 0.7)
 	if s.gone > 0.02: var n := roundi(s.gone); game._title(MillSleep.NAMES[s.span].to_upper() if s.span != MillSleep.TILL and absf(s.gone - MillSleep.SPANS[s.span]) < 0.01 else ("%d DAYS" % n if n > 1 else ("ONE DAY" if n == 1 else ("%d HOURS" % roundi(s.gone * 24.0) if s.gone > 1.5 / 24.0 else "AN HOUR"))), 3.5)
 	if game.follows(): return
-	settle(); if s.why != "": game.get_tree().create_timer(0.8).timeout.connect(game.hud.tell.bind(s.why, "good" if s.why == MillSleep.BRIM else "warn"))
+	settle(); if s.why != "": game.get_tree().create_timer(0.8).timeout.connect(game.hud.tell.bind(s.why, "good" if s.why in [MillSleep.BRIM, MillVoyage.THERE] else "warn"))
 	if s.cleared > 0: game.hud.tell("H-4 has cleared %d thing%s away." % [s.cleared, "" if s.cleared == 1 else "s"])
 	# Whoever waters the garden has been by.
 	if s.dark and s.gone > 0.4 and sim.flags.has("ended"): sim.flags.cup = true

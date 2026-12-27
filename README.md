@@ -10,7 +10,9 @@ one from a hundred metres off, she draws the ore home along the beam, a throat o
 from the waste, and what is left feeds the mill. Then she moves on to the next.
 
 The current build opens in Mill Hall 4, a hundred metres of ore works with one lamp left
-burning, and ends in the crew's garden behind its far door.
+burning, and goes on behind its far door: the crew's garden, three great wheels under it, and the
+fire that moves the ship. Light that and she can leave. The first place she goes is the Yards, where
+the refinery that used to buy her metal still turns, end over end, on four ropes.
 
 ## Play the demo
 
@@ -65,7 +67,11 @@ godot --path game                       # run it
 - `godot --headless --path game -s tests/fire.gd` tests the ship's great plant beyond them, and `AAD_SANDBOX=1 PART=mend godot --path game
   -s tests/fire_play.gd` plays lighting it (`mend`, or `round` with no parts at all). Two droids do it in part 11 of `tests/net_play.gd`.
   `dev/fire_stills.gd` takes its pictures.
-- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `11`) and the
+- `godot --headless --path game -s tests/voyage.gd` tests the journey, `tests/turn.gd` the refinery that turns, `tests/pot.gd` its furnace,
+  `tests/over.gd` flying across, `tests/home.gd` the homes at its other end, and `tests/heart.gd` the furnace at work aboard. `AAD_SANDBOX=1
+  PART=sail godot --path game -s tests/voyage_play.gd` plays going there (`sail`, `cross`, `fall`), and `tests/yards_play.gd` the place
+  itself (`look`, `down`, `hall`, `heart`, `up`, `homes`, `over`, `tuck`, `given`, `board`, `cast`). Two droids do it in parts 12 to 14.
+- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `14`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
   -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number

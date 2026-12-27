@@ -41,7 +41,7 @@ def wall(p, k, window):
     """One side of a bay. `window`: a hole the height of three droids that the sun comes in by, or else plate and what is bolted to it."""
     m = side(k, 0.30, BAY / 2)
     if window:
-        pierced(p, "hull", m, rounded(HALF * 2 - 0.3, BAY - 0.9, 0.3, 3), [rounded(4.3, 7.2, 1.5, 9)], 0.42, 0.05)
+        pierced(p, "hull", m, rounded(HALF * 2 - 0.3, BAY - 0.9, 0.3, 3), [rounded(4.5, 7.4, 1.6, 9)], 0.42, 0.05)
         bezel(p, "iron", m @ at(0, 0, 0.0), (4.9, 7.8, 1.8), (4.3, 7.2, 1.5), 0.27, 0.05, n=9)
         for j in range(3):  # broad fins across it, tipped: they let the sun in as it goes by, and nobody out
             loft(p, "iron", m @ at(-2.35, -2.0 + 2.0 * j, -0.46, 90) @ at(roll=24), [(0.66, 0.14, 0.06, 0.0), (0.66, 0.14, 0.06, 4.7)], n=5)
@@ -115,7 +115,7 @@ def still():
                 loft(p, "frame", m @ up(0, -long / 2, 0), [(0.70, 0.70, 0.14, 0.0), (0.44, 0.44, 0.12, long * 0.4), (0.50, 0.50, 0.12, long)], n=5)
     for sx in (-1, 1):  # solid along two sides, so that it is a place and not a birdcage
         m = at(sx * (HALF + 0.30), BAY / 2, 0, -90 * sx)
-        pierced(p, "hull", m, rounded(HALF * 2 - 0.3, BAY - 0.9, 0.3, 3), [rounded(3.0, 3.0, 1.45, 9)], 0.42, 0.05)
+        pierced(p, "hull", m, rounded(HALF * 2 - 0.3, BAY - 0.9, 0.3, 3), [rounded(3.2, 3.2, 1.55, 9)], 0.42, 0.05)
         bezel(p, "iron", m @ at(0, 0, 0.0), (3.6, 3.6, 1.75), (3.0, 3.0, 1.45), 0.27, 0.05, n=9)
         for y in (-3.6, 3.6):
             shell(p, "hull", m @ at(0, y, 0.24), (7.0, 3.0, 0.14), 0.26, 0.06)

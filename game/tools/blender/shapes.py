@@ -17,6 +17,8 @@ from mathutils.bvhtree import BVHTree
 # Set by start(): how soft edges are, how fine big faces are cut so shade can vary across
 # them, and how far away a neighbour still shades a surface. Metres.
 SOFT, GRID, NEAR = 0.022, 0.16, 0.35
+# However fine GRID is, no piece is cut into more than so many along its length. A whole room in one piece wants more.
+MOST = 16
 
 TO_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 
@@ -167,7 +169,7 @@ class Piece:
     def _cut_fine(self):
         """Cut faces much bigger than GRID, so that shade has somewhere to change."""
         spans = [[q.co[a] for q in self.bm.verts] for a in range(3)]
-        grid = max(GRID, max(max(v) - min(v) for v in spans) / 16)
+        grid = max(GRID, max(max(v) - min(v) for v in spans) / MOST)
         for axis, v in enumerate(spans):
             low, n = min(v), int((max(v) - min(v)) / grid)
             for k in range(1, n + 1):

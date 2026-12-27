@@ -100,12 +100,6 @@ func _swallows(s: MillSim, n: int) -> void:
 	s.items[n].where = "gone"; s._say("sinks_in", {"item": n}); s._solve()
 
 
-## Where a thing is on its way in: up off the plate, over, and down into the mouth of it.
-static func on_way(from: Vector3, t: float) -> Vector3:
-	var over := AT + Vector3(0, MIDDLE + 2.1, 0); var into := AT + Vector3(0, MIDDLE - 0.2, 0)
-	return from.lerp(Vector3(from.x, over.y, from.z), smoothstep(0.0, 0.4, t)).lerp(over, smoothstep(0.25, 0.72, t)).lerp(into, smoothstep(0.72, 1.0, t))
-
-
 # --- saving ------------------------------------------------------------------------------------
 
 func save() -> Dictionary: return {"strong": strong, "casting": casting, "left": left, "melts": melts, "owes": owes.duplicate(), "lifts": [] if lifts.is_empty() else [lifts[0], lifts[1], [lifts[2].x, lifts[2].y, lifts[2].z]]}

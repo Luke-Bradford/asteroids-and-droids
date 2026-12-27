@@ -76,6 +76,8 @@ var groups := {}
 var group := ""
 ## How thick the ore dust lies, 0 to 1. The crew kept it out of their own rooms.
 var filth := 0.0
+## Has what is put in stood in air? See paint.
+var aired := true
 
 
 static func _dirt() -> NoiseTexture2D:
@@ -133,7 +135,7 @@ func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) 
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name
-		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth))))
+		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if group != "" and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
 	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.

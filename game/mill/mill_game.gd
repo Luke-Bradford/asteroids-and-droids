@@ -842,8 +842,8 @@ func _physics_process(dt: float) -> void:
 	for id: int in things:
 		var t: MillItem = things[id]
 		if sim.items[id].where != "world" or not (rock.lost(t.position) or (t.position.x < 21.0 and t.position.y < -3.0)) or rock.keeps(t.position) or MillWheels.within(t.position) or MillFire.within(t.position): continue
-		# Too much for anybody to have brought back: it hangs where it got to.
-		if t.position.x > MillReel.OVER and sim.heavy(id): t.linear_velocity = Vector3.ZERO; continue
+		# Too much for anybody to have brought back: it hangs where it got to. But what there is only one of is never lost.
+		if t.position.x > MillReel.OVER and sim.heavy(id) and t.kind not in MillMap.WHOLE: t.linear_velocity = Vector3.ZERO; continue
 		if t.position.x < 21.0 and t.position.y < 30.0: t.position = Vector3(-8.6, 1.5, 16.0)
 		# Whatever goes adrift out there is found again where it fouled the line.
 		elif t.position.x > MillTender.AWAY and t.position.y > MillRock.HEARS.end.y: t.position = MillTender.line(clampf(MillTender.nearest(t.position), 40.0, MillTender.LONG - 4.0)) - Vector3(0, 0.3 + t.size, 0)

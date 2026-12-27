@@ -12,27 +12,36 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import bar, bezel, bolt_head, broken, loft, moved, pierced, pod, rounded, shell, skin, up, wear_rims  # noqa: E402
+from parts import bar, bezel, bolt_head, broken, loft, moved, pierced, pod, rounded, shell, skin, tub, up, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
 
 X0, X1, HALF, TALL = -14.0, 19.6, 11.0, 12.6
 OUT = 2.35  # where the pot stands, and the line it goes up and down by
 PIT = 5.2
 SILL, SLIT, WIDE = 0.86, 1.36, 7.0  # the long window they aimed through: its foot, its height, its width
-KEEP |= {"TomPour": 0.75, "TomPot": 0.85, "TomJaw": 0.6, "TomDoor": 0.7, "TomBent": 0.6, "TomStub": 0.6, "TomBars": 0.62, "TomSight": 0.6, "TomLever": 0.6, "TomNeck": 0.8}
+KEEP |= {"TomPour": 0.75, "TomPot": 0.85, "TomArch": 0.85, "TomJaw": 0.75, "TomDoor": 0.7, "TomBent": 0.6, "TomStub": 0.6, "TomBars": 0.62, "TomSight": 0.6, "TomLever": 0.6, "TomNeck": 0.8}
 
 
 def ribbon(p, mat, points, w, h, ends=True):
     """A flat bar led along points, w wide across them and h thick, turning with them. The width stays level."""
-    rings = []
-    for i, q in enumerate(points):
+    ways = []
+    for i in range(len(points)):
         a, b = points[max(0, i - 1)], points[min(len(points) - 1, i + 1)]
         d = [b[k] - a[k] for k in range(3)]
         n = math.sqrt(sum(v * v for v in d))
-        d = [v / n for v in d]
-        side = (d[2], 0.0, -d[0])
-        m = math.hypot(side[0], side[2]) or 1.0
-        side = (side[0] / m, 0.0, side[2] / m)
+        ways.append([v / n for v in d])
+    # Where it stands upright there is no telling which way is level, and where it leans back past that the answer turns about: it keeps the
+    # side it had, or it would be wrung like a cloth.
+    lead = max(ways, key=lambda d: math.hypot(d[0], d[2]))
+    m = math.hypot(lead[0], lead[2])
+    side = (lead[2] / m, 0.0, -lead[0] / m)
+    rings = []
+    for q, d in zip(points, ways):
+        m = math.hypot(d[0], d[2])
+        if m > 0.05:
+            new = (d[2] / m, 0.0, -d[0] / m)
+            turned = -1 if new[0] * side[0] + new[2] * side[2] < 0 else 1
+            side = (new[0] * turned, 0.0, new[2] * turned)
         rise = (d[1] * side[2] - d[2] * side[1], d[2] * side[0] - d[0] * side[2], d[0] * side[1] - d[1] * side[0])
         ring = []
         for x, y in rounded(w, h, min(w, h) * 0.3, 3):
@@ -44,7 +53,7 @@ def ribbon(p, mat, points, w, h, ends=True):
 def long_wall(p, s):
     """One of the two long sides: ribs cast in one with the roof, heavy plate low down, and pale tiles over that where the heat went."""
     z = s * HALF
-    turn = 0 if s < 0 else 180
+    turn, r = 0 if s < 0 else 180, random.Random(11 + s)
     ribs = [X0 + 0.2 + k * (X1 - X0 - 0.4) / 6 for k in range(7)]
     for x in ribs:
         m = at(x, 0, z, turn)
@@ -55,9 +64,23 @@ def long_wall(p, s):
         p.box("shadow", m @ at(0, TALL / 2, -0.12), (w, TALL, 0.10), 0)
         shell(p, "hull", m @ at(0, 1.62, 0.10), (w - 0.9, 2.9, 0.34), 0.30, 0.09)
         shell(p, "iron", m @ at(0, 4.10, 0.06), (w - 0.9, 1.84, 0.26), 0.30, 0.08)
-        for j in range(3):
-            for i in range(2):
-                shell(p, "bone", m @ at((i - 0.5) * (w - 0.92) / 2, 5.92 + j * 1.76, 0.10), ((w - 0.92) / 2 - 0.07, 1.68, 0.30), 0.16, 0.06)
+        # The shields that took the heat: sheets as tall as two men, hung by their heads from the rail and each a little over the next, so that they
+        # can grow when they are hot. There is no air here to carry it: what they throw back is all that keeps the wall cold. A few were changed
+        # late and are still pale, some hang askew on one hook, and here and there one is gone.
+        full, n = w - 0.92, 5
+        for i in range(n):
+            x, luck = ((i + 0.5) / n - 0.5) * full, r.random()
+            for y in (5.55, 8.3, 10.6):
+                bar(p, "steel", m @ at(x, y, -0.02), (full / n, 0.12, 0.07), 0.02)
+            if luck < 0.10:
+                continue
+            slip = r.choice((-3.0, 2.4)) if luck < 0.18 else r.uniform(-0.15, 0.15)
+            q = m @ at(x, 10.72, 0.13, 7) @ at(0, 0, 0, 0, 0, slip)
+            shell(p, "bone" if luck > 0.88 else "liner", q @ at(0, -2.72, 0), (full / n + 0.05, 5.44, 0.05), 0.07, 0.015)
+            for y in (-1.8, -3.6):  # pressed across, for stiffness
+                bar(p, "bone" if luck > 0.88 else "liner", q @ at(0, y, 0.03), (full / n - 0.22, 0.10, 0.04), 0.015)
+            for t in (-1, 1):
+                p.cyl("steel", q @ at(t * full / n * 0.32, -0.16, 0.04, 0, 90), 0.05, 0.03, 12, 0.006)
         bar(p, "iron", m @ at(0, 11.4, 0.10), (w - 0.6, 1.1, 0.34), 0.10)
         # A cable run along the foot of it, and a rail to hold.
         for j in range(3):
@@ -82,7 +105,7 @@ def ends(p):
     # Ahead.
     m = at(X1, 0, 0, -90)
     mid = SILL + SLIT / 2
-    pierced(p, "hull", m @ at(0, TALL / 2, -0.20), rounded(HALF * 2, TALL, 0.1, 2), [moved(rounded(WIDE, SLIT, 0.30, 7), 0, mid - TALL / 2)], 0.40, 0.03)
+    pierced(p, "hull", m @ at(0, TALL / 2, -0.20), rounded(HALF * 2, TALL, 0.1, 2), [moved(rounded(WIDE + 0.2, SLIT + 0.2, 0.36, 7), 0, mid - TALL / 2)], 0.40, 0.03)
     bezel(p, "iron", m @ at(0, mid, 0.0), (WIDE + 0.74, SLIT + 0.74, 0.62), (WIDE, SLIT, 0.30), 0.16, 0.05, n=7)
     for y, tip, high in ((SILL + SLIT + 0.52, -24, 1), (SILL - 0.46, 18, 0)):  # its throat, above and below
         bar(p, "iron", m @ at(0, y, -0.98, 0, tip), (WIDE + 0.9, 0.24, 1.7), 0.06)
@@ -126,7 +149,7 @@ def hall():
         else:
             for s in (-1, 1):
                 bar(p, "frame", at(x, TALL - 0.35, s * 6.2), (0.86, 0.90, 7.0), 0.12)
-    pierced(p, "hull", up(mid, TALL + 0.10, 0), rounded(X1 - X0, HALF * 2, 0.05, 2), [moved(rounded(3.6, 3.6, 1.79, 12), OUT - mid, 0)], 0.30, 0.04)
+    pierced(p, "hull", up(mid, TALL + 0.10, 0), rounded(X1 - X0, HALF * 2, 0.05, 2), [moved(rounded(3.84, 3.84, 1.91, 12), OUT - mid, 0)], 0.30, 0.04)
     p.lathe("frame", at(OUT, TALL - 0.12, 0), [(1.80, 0.10), (1.80, -0.34), (1.92, -0.46), (2.30, -0.46), (2.44, -0.34), (2.44, 0.10)], 72)
     # The four great leads from the wall to the pot, each as thick as an arm, laid along the floor and up to a block on the ring.
     for k in range(4):
@@ -134,6 +157,24 @@ def hall():
         p.pipe("cable", [(X0 + 1.2, 0.9 + (k % 2) * 0.5, z * 4.2), (X0 + 2.6, 0.13, z * 2.6), (-6.5, 0.13, z + r.uniform(-0.3, 0.3)), (-2.4, 0.13, z), (-0.9, 0.13, z), (-0.35, 0.42, z), (0.18, 0.40, z)], 0.115, 0.7, 14)
         p.lathe("steel", at(0.30, 0.40, z, 0, 0, 90), [(0, -0.16), (0.15, -0.16), (0.15, 0.10), (0, 0.10)], 18)
     pod(p, "ceramic", at(0.46, 0.06, 0, 90), (2.0, 0.80, 0.36), 0.14, 0.05, 0.02, 5, 4)
+    # The moulds: three to a frame, run in under the nozzle on the rails and out again, and run aside when the pot was let go of.
+    q = at(OUT - 1.86, -2.93, 0)
+    for s in (-1, 1):
+        bar(p, "frame", q @ at(s * 0.46, 0.05, 0), (0.16, 0.20, 4.3), 0.04)
+        for z in (-2.22, 2.22):
+            p.lathe("steel", q @ at(s * 0.46, 0.0, z, 0, 90), [(0, -0.07), (0.13, -0.07), (0.15, -0.02), (0.12, 0.02), (0.12, 0.07), (0, 0.07)], 24)
+    for z in (-1.36, 0.0, 1.36):
+        tub(p, "burnt", q @ at(0, 0.16, z), (0.98, 0.92), (1.16, 1.16), 0.52, 0.09, 0.10)
+        if z:
+            pod(p, "fill_metal", q @ up(0, 0.30, z), (0.84, 0.80, 0.16), 0.10, 0.03, 0.01, 4, 3)
+    # What it was fed from: a basket with a bail, and the last of what was sent to be melted.
+    b = at(7.7, 0.0, -7.6, 24)
+    tub(p, "iron", b, (1.30, 1.30), (1.74, 1.74), 1.02, 0.07, 0.40, 6)
+    for k in range(8):
+        loft(p, "frame", b @ at(0, 0, 0, 22.5 + 45 * k) @ at(0, 0.02, 0.66, 0, -78), [(0.12, 0.06, 0.02, 0.0), (0.12, 0.06, 0.02, 0.98)], n=3)
+    for k in range(9):
+        w = r.uniform(0.09, 0.22)
+        loft(p, ("steel", "accent", "iron")[k % 3], b @ at(r.uniform(-0.25, 0.25), 0.45, r.uniform(-0.25, 0.25), r.uniform(0, 360), r.uniform(-80, -52)), [(w, w * 0.6, 0.02, 0.0), (w, w * 0.6, 0.02, r.uniform(0.7, 1.15))], n=3)
     skimmer(p), drum(p)
     wear_rims(p, 0.012, 0.014)
     return lean(p)
@@ -151,10 +192,10 @@ def skimmer(p):
     shell(p, "burnt", q @ at(0, -1.9, 4.45, 0, 12), (0.95, 0.46, 0.09), 0.10, 0.03)
     # The bin, and what is in it: grey crust, broken in slabs.
     b = at(-4.0, 0, 9.0 - 0.35)
-    for s in (-1, 1):
-        bar(p, "iron", b @ at(s * 1.24, 0.55, 0), (0.16, 1.0, 1.9), 0.05)
-        bar(p, "iron", b @ at(0, 0.55, s * 0.90), (2.4, 1.0, 0.16), 0.05)
-    p.box("shadow", b @ at(0, 0.12, 0), (2.4, 0.10, 1.8), 0)
+    tub(p, "burnt", b @ at(0, 0.10, 0), (1.90, 1.36), (2.56, 1.96), 0.98, 0.10, 0.34, 6)
+    for s in (-1, 1):  # what it stood on, and what it was tipped by
+        bar(p, "frame", b @ at(s * 0.62, 0.07, 0), (0.24, 0.14, 1.7), 0.04)
+        p.lathe("steel", b @ at(s * 1.24, 0.74, 0, 0, 0, -90 * s), [(0.20, -0.08), (0.20, 0.02), (0.11, 0.05), (0.11, 0.20), (0.15, 0.22), (0.15, 0.27), (0, 0.27)], 28)
     r = random.Random(3)
     for k in range(26):
         pod(p, "rubble" if k % 3 else "burnt", b @ at(r.uniform(-0.95, 0.95), 0.62 + r.uniform(0, 0.36), r.uniform(-0.65, 0.65), r.uniform(0, 360), r.uniform(-70, -20), r.uniform(-20, 20)), (r.uniform(0.3, 0.75), r.uniform(0.25, 0.55), r.uniform(0.08, 0.16)), 0.08, 0.04, 0.02, 2, 2)
@@ -175,7 +216,24 @@ def drum(p):
     pod(p, "motor", at(x - 2.35, 1.16, z, 90), (1.10, 1.10, 1.1), 0.40, 0.14, 0.03, 6, 6)
     for j in range(3):
         a = j * math.tau / 3
-        p.pipe("steel", [(x + 0.4 + 0.026 * math.cos(a + t * 2.6), 1.2 + t, z + 0.63 + 0.026 * math.sin(a + t * 2.6)) for t in [i * 0.36 for i in range(33)]], 0.029, None, 6)
+        p.pipe("steel", [(x + 0.4 + 0.026 * math.cos(a + t * 2.6), 1.2 + t, z + 0.63 + 0.026 * math.sin(a + t * 2.6)) for t in [i * 0.36 for i in range(30)]], 0.029, None, 6)
+    # Up under the roof it turns over one wheel, runs level, and over another goes up beside the way to the shaft.
+    a, b = (x + 0.4, TALL - 1.0, z + 0.63), (OUT - 0.55, TALL - 1.0, -2.75)
+    yaw = math.degrees(math.atan2(b[0] - a[0], b[2] - a[2]))
+    for (px, py, pz), way in ((a, 1), (b, -1)):
+        m = at(px, py, pz, yaw) @ at(0, 0, 0.34 * way)
+        p.lathe("steel", m @ at(0, 0, 0, 90, 90), [(0.08, -0.07), (0.38, -0.07), (0.39, -0.05), (0.33, -0.015), (0.33, 0.015), (0.39, 0.05), (0.38, 0.07), (0.08, 0.07)], 44)
+        for s in (-1, 1):
+            shell(p, "accent", m @ at(s * 0.12, 0.24, 0, 90 * s), (0.62, 1.06, 0.06), 0.22, 0.02)
+            p.lathe("steel", m @ at(s * 0.14, 0, 0, 90 * s, 90), [(0.12, 0.0), (0.12, 0.05), (0.08, 0.08), (0, 0.08)], 20)
+        bar(p, "frame", m @ at(0, 0.80, 0), (0.44, 0.22, 0.86), 0.05)
+    d = (math.sin(math.radians(yaw)), math.cos(math.radians(yaw)))
+    for j in range(3):
+        c = j * math.tau / 3
+        line = [(a[0] + d[0] * (0.34 + t), a[1] + 0.35, a[2] + d[1] * (0.34 + t)) for t in [i * (math.dist(a, b) - 0.68) / 12 for i in range(13)]]
+        p.pipe("steel", [(q[0] + 0.024 * math.cos(c + i * 0.9), q[1] + 0.024 * math.sin(c + i * 0.9), q[2]) for i, q in enumerate(line)], 0.029, None, 6)
+        p.pipe("steel", [(b[0] + 0.024 * math.cos(c + i * 0.9), b[1] + 0.1 + i * 0.22, b[2] + 0.024 * math.sin(c + i * 0.9)) for i in range(6)], 0.029, None, 6)
+    p.lathe("steel", at(b[0], TALL - 0.10, b[2]), [(0.09, 0.05), (0.09, -0.10), (0.16, -0.16), (0.24, -0.12), (0.26, 0.05)], 28)
 
 
 def pot():
@@ -202,11 +260,8 @@ def pot():
     p.lathe("steel", at(0, 0.80, 0), [(0.86, 0.0), (0.86, 0.10), (0.90, 0.14), (1.20, 0.14), (1.25, 0.10), (1.25, 0.02), (1.20, -0.02), (0.90, -0.02), (0.86, 0.0)], 72)
     for k in range(3):  # what the jaws had hold of
         pod(p, "steel", at(0, 0.87, 0, k * 120) @ at(0, 0, 1.26), (0.44, 0.20, 0.30), 0.06, 0.03, 0.01, 4, 3)
-    # What it is lifted by: two arms to an eye.
-    for s in (-1, 1):
-        ribbon(p, "accent", [(s * 1.06, 0.80, 0.0), (s * 1.09, 1.05, 0.0), (s * 0.92, 1.30, 0.0), (s * 0.50, 1.52, 0.0), (0.0, 1.60, 0.0)], 0.22, 0.10)
-        loft(p, "accent", up(s * 1.06, 0.90, 0.0), [(0.34, 0.36, 0.05, 0.0), (0.34, 0.36, 0.05, 0.12), (0.27, 0.29, 0.05, 0.20), (0.20, 0.24, 0.04, 0.24)], n=4)
-    p.lathe("steel", at(0, 1.70, 0, 0, 90), [(0.075, -0.05), (0.135, -0.07), (0.175, -0.05), (0.175, 0.05), (0.135, 0.07), (0.075, 0.05), (0.075, -0.05)], 28)
+    for s in (-1, 1):  # the two lugs that what lifts it is pinned to
+        loft(p, "steel", up(s * 1.06, 0.88, 0.0), [(0.16, 0.50, 0.05, 0.0), (0.16, 0.44, 0.05, 0.10), (0.13, 0.28, 0.05, 0.22), (0.12, 0.20, 0.05, 0.28)], n=4)
     # The last melt: tipped, wrinkled where the skin slid, thick over the lip on one side and down the coil.
     r = random.Random(12)
     rows = []
@@ -240,11 +295,26 @@ def pot():
     return lean(p)
 
 
+def arch():
+    """What the pot is lifted by: one forged bow from lug to lug, and an eye at the top of it. Drawn about the pot's middle, as it is when it is on."""
+    p = Piece("TomArch")
+    n = 16
+    bow = [(1.06 * math.cos(t), 0.98 + 0.62 * math.sin(t) ** 0.8, 0.0) for t in [math.pi * k / n for k in range(1, n)]]
+    skin(p, "accent", [[(q[0] + w[0], q[1] + w[1], y) for (x, y) in rounded(0.13 + 0.05 * abs(math.cos(math.pi * (k + 1) / n)), 0.24, 0.05, 3) for w in [(x * math.cos(math.pi * (k + 1) / n), x * math.sin(math.pi * (k + 1) / n))]] for k, q in enumerate(bow)])
+    for s in (-1, 1):  # its two ends, forked over the lugs, and the pins through them
+        for z in (-0.17, 0.17):
+            shell(p, "accent", at(s * 1.06, 1.04, z, 0 if z > 0 else 180), (0.27, 0.36, 0.09), 0.10, 0.02)
+        p.lathe("steel", at(s * 1.06, 1.02, 0, 0, 90), [(0, -0.27), (0.085, -0.27), (0.085, -0.22), (0.055, -0.21), (0.055, 0.21), (0.085, 0.22), (0.085, 0.27), (0, 0.27)], 20)
+    p.lathe("steel", at(0, 1.70, 0, 0, 90), [(0.075, -0.05), (0.135, -0.07), (0.175, -0.05), (0.175, 0.05), (0.135, 0.07), (0.075, 0.05), (0.075, -0.05)], 28)
+    wear_rims(p, 0.006, 0.007)
+    return lean(p)
+
+
 def jaw():
     """One of three that hold it down. Its foot at 0 on the ring, it reaches in along -z over the pot's rim."""
     p = Piece("TomJaw")
     pod(p, "steel", at(0, 0.10, 0.02, 90), (0.40, 0.26, 0.62), 0.10, 0.04, 0.01, 4, 4)
-    ribbon(p, "frame", [(0, 0.08, 0.02), (0, 0.45, 0.10), (0, 0.85, 0.07), (0, 1.12, -0.08), (0, 1.17, -0.30), (0, 1.08, -0.50)], 0.40, 0.22)
+    ribbon(p, "frame", [(0, 0.06, 0.03), (0, 0.26, 0.09), (0, 0.46, 0.12), (0, 0.66, 0.12), (0, 0.85, 0.08), (0, 1.01, 0.0), (0, 1.12, -0.11), (0, 1.17, -0.25), (0, 1.16, -0.38), (0, 1.09, -0.50)], 0.38, 0.24)
     pod(p, "steel", at(0, 1.02, -0.44, 0, 90), (0.36, 0.26, 0.16), 0.05, 0.03, 0.01, 4, 3)
     for s in (-1, 1):
         p.lathe("steel", at(s * 0.31, 0.10, 0.02, 0, 0, -90 * s), [(0.09, 0.0), (0.09, 0.05), (0, 0.05)], 20)
@@ -318,7 +388,7 @@ def sight():
 def lever():
     """What opens the hook, when that hangs outside. Drawn standing at rest, its pivot at 0."""
     p = Piece("TomLever")
-    loft(p, "steel", up(0, -0.05, 0), [(0.09, 0.05, 0.02, 0.0), (0.06, 0.035, 0.014, 0.10), (0.05, 0.03, 0.012, 0.52)], n=4)
+    loft(p, "steel", up(0, -0.05, 0), [(0.09, 0.05, 0.02, 0.0), (0.06, 0.035, 0.014, 0.10), (0.05, 0.03, 0.012, 0.66)], n=4)
     pod(p, "red", at(0, 0.60, 0.035), (0.085, 0.26, 0.07), 0.04, 0.03, 0.0, 6, 6)
     p.lathe("steel", at(0, 0, 0, 0, 90), [(0, -0.05), (0.075, -0.05), (0.075, 0.05), (0, 0.05)], 24)
     return lean(p)
@@ -349,5 +419,5 @@ if __name__ == "__main__":
     start(soft=0.04, grid=2.0, near=1.1)
     hall()
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.02, 0.8, 0.5
-    neck(), door(), pot(), jaw(), bent(), stub(), bars(), sight(), lever(), stand()
+    neck(), door(), pot(), arch(), jaw(), bent(), stub(), bars(), sight(), lever(), stand()
     export(sys.argv[sys.argv.index("--") + 1])
