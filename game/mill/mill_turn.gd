@@ -8,6 +8,10 @@ extends RefCounted
 
 ## The still point, a long way from the ship and from everything else.
 const STILL := Vector3(3000, 0, 0)
+## The same point again, for whoever is on the homes' side of it: told the other way up, so that there too what falls falls down.
+const HEAD := STILL + Vector3(0, 0, 400)
+## From the one way of telling to the other: half a turn.
+const OVER := Basis(Vector3(-1, 0, 0), Vector3(0, -1, 0), Vector3(0, 0, 1))
 ## Where that point is from the ship when she lies beside it: straight out from her mouth.
 const PLACE := Vector3(470, 40, 44)
 ## How far the furnace house and the homes are from it, in metres, and what each weighs, in kg.
@@ -30,13 +34,19 @@ var angle := 0.0
 
 ## Is that a place at all: no further than so far from the ship, or from the still point? Saved games and what comes over the wire are held to it.
 static func somewhere(p: Vector3, far: float) -> bool: return p.is_finite() and (p.length() < far or p.distance_to(STILL) < far)
-static func within(p: Vector3) -> bool: var d := (p - STILL).abs(); return d.x < REACH.x and d.y < REACH.y and d.z < REACH.z
+static func top(p: Vector3) -> bool: return p.z - STILL.z > (HEAD.z - STILL.z) * 0.5
+static func middle(p: Vector3) -> Vector3: return HEAD if top(p) else STILL
+## The same place told the other way.
+static func other(p: Vector3) -> Vector3: return (STILL if top(p) else HEAD) + OVER * (p - middle(p))
+static func within(p: Vector3) -> bool: var d := (p - middle(p)).abs(); return d.x < REACH.x and d.y < REACH.y and d.z < REACH.z
 ## Seconds for one turn.
 func round_in() -> float: return TAU / fast if fast > 0.0 else INF
+## How far round what is told from here is.
+func lies(p: Vector3) -> float: return angle + (PI if top(p) else 0.0)
 
 
 ## What a thing at rest there feels, metres a second each second: outwards, and more the further out.
-func weight(p: Vector3) -> Vector3: var d := p - STILL; return Vector3(d.x, d.y, 0) * fast * fast
+func weight(p: Vector3) -> Vector3: var d := p - middle(p); return Vector3(d.x, d.y, 0) * fast * fast
 ## How hard that is up and down, beside how things fall in the ship.
 func pull(p: Vector3) -> float: return absf(weight(p).y) / FALLS
 ## And what whatever moves is pushed by besides: at a right angle to how it goes.
@@ -53,7 +63,7 @@ func step(dt: float) -> void: angle = fposmod(angle + fast * dt, TAU)
 
 ## The same as seen from outside, where it is the station that turns: [where from the still point, how fast].
 func outside(p: Vector3, v: Vector3) -> Array[Vector3]:
-	var d := p - STILL; var b := Basis(Vector3.BACK, angle); return [b * d, b * (v + Vector3(-d.y, d.x, 0) * fast)]
+	var d := p - middle(p); var b := Basis(Vector3.BACK, lies(p)); return [b * d, b * (v + Vector3(-d.y, d.x, 0) * fast)]
 func inside(d: Vector3, v: Vector3) -> Array[Vector3]:
 	var b := Basis(Vector3.BACK, -angle); var p := b * d; return [STILL + p, b * v - Vector3(-p.y, p.x, 0) * fast]
 

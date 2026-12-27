@@ -115,7 +115,7 @@ func inward() -> Vector3: return -basis.z
 func step(things: Dictionary, sim: MillSim, dt: float) -> void:
 	waiting.clear()
 	for n: int in things:
-		var t: MillItem = things[n]; if n == eating or t.freeze or t.kind == MillTender.PLANT or not holds(t.to_global(t.center_of_mass)): continue
+		var t: MillItem = things[n]; if n == eating or t.freeze or t.kind in MillMap.WHOLE or not holds(t.to_global(t.center_of_mass)): continue
 		var p := _along(t); if p.y - t.size > TOP + 0.4 or p.z < START + 0.1: continue
 		waiting.append(n)
 	waiting.sort_custom(func(a: int, b: int) -> bool: return _along(things[a]).z > _along(things[b]).z)

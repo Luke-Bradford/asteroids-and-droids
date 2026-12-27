@@ -36,7 +36,7 @@ func out(t: MillTurn, from: Vector3, going: Vector3) -> void:
 
 ## Set out from somewhere in Long Tom, or fallen from it, told from inside.
 func home(t: MillTurn, from: Vector3, going: Vector3) -> void:
-	var o := t.outside(from, going); on = HOME; age = 0.0; _from = MillTurn.PLACE + o[0]; _going = o[1]; _lay = wrapf(t.angle, -PI, PI); takes = TAKES
+	var o := t.outside(from, going); on = HOME; age = 0.0; _from = MillTurn.PLACE + o[0]; _going = o[1]; _lay = wrapf(t.lies(from), -PI, PI); takes = TAKES
 
 
 func leave() -> void: on = NOT; age = 0.0

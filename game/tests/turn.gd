@@ -12,7 +12,7 @@ func ok(is_so: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	_weight(); _straight(); _falls(); _aims(); _slows(); _saves(); _far_away()
+	_weight(); _straight(); _falls(); _aims(); _slows(); _saves(); _far_away(); _heads()
 	print("TURN %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
@@ -46,6 +46,18 @@ func _aims() -> void:
 	var t := MillTurn.new(); var ship := Vector3(300, 0, 0); var best := t.due(ship, MillTurn.LOW); ok(best >= 0.0 and best < t.round_in(), "once in each turn: in %.1f s" % best); ok(t.misses(ship, MillTurn.LOW, best) < 0.5, "and then it hits: %.2f m" % t.misses(ship, MillTurn.LOW, best))
 	var wide := 0.0; while t.misses(ship, MillTurn.LOW, best + wide) < 15.0: wide += 0.01
 	ok(wide > 0.25 and wide < 0.60, "for so long either way it is good enough for the beam: %.2f s" % wide); ok(t.misses(ship, MillTurn.LOW, best + t.round_in() * 0.5) > 200.0, "half a turn late it goes the other way")
+
+
+## The homes are the other way out, where up is down. One goes there as the same place told the other way round, so that feet are always low.
+func _heads() -> void:
+	var t := MillTurn.new(); t.step(7.0); var top := MillTurn.HEAD
+	ok(MillTurn.top(top) and MillTurn.top(top - Vector3(0, 230, 0)) and not MillTurn.top(MillTurn.STILL) and not MillTurn.top(rel(3, -120, 9)) and not MillTurn.top(Vector3(24, 0, 40)), "which way round a place is told"); ok(MillTurn.middle(rel(1, -50)) == MillTurn.STILL and MillTurn.middle(top - Vector3(4, 90, 0)) == top, "and from which middle")
+	ok(MillTurn.within(top - Vector3(8, 231, 5)) and not MillTurn.within(top - Vector3(0, 300, 0)) and MillTurn.somewhere(top - Vector3(8, 231, 5), MillWire.FAR), "all of it is part of the place")
+	for p: Vector3 in [rel(2, 40, 1), rel(-3, 0.5, -4), top + Vector3(3, 12, 2)]:
+		var q := MillTurn.other(p); ok(MillTurn.top(q) != MillTurn.top(p), "told the other way"); ok(MillTurn.other(q).distance_to(p) < 0.001, "and back"); ok(absf((q - MillTurn.middle(q)).y + (p - MillTurn.middle(p)).y) < 0.001, "what was over the middle is under it")
+		var v := Vector3(0.4, 1.2, -0.7); var a := t.outside(p, v); var b := t.outside(q, MillTurn.OVER * v); ok(a[0].distance_to(b[0]) < 0.001 and a[1].distance_to(b[1]) < 0.001, "the same place to the ship, %s and %s" % [a[0], b[0]])
+	var deck := top - Vector3(0, 231, 0); ok(absf(t.pull(deck) - 0.36) < 0.01, "a third of its weight and a bit: %.3f" % t.pull(deck)); ok(t.weight(deck).y < 0.0, "downwards"); ok(t.sideways(Vector3(0, -1, 0)).x < 0.0, "and what falls goes to the same side")
+	var s := MillSim.new(); ok(absf(s.tender.pull(s, deck, 1.0) - t.pull(deck)) < 0.001 and s.tender.adrift(s, top - Vector3(0, 3, 0)) and s.tender.adrift(s, top + Vector3(0, 3, 0)), "and the ship's own reckoning has it so")
 
 
 func _slows() -> void:

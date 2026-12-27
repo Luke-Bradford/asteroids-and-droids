@@ -152,6 +152,10 @@ func _lean(to: Vector3, part: float, yaw: float) -> float:
 	var tilt := turn_between(Vector3.UP, frame.y); var own := tilt.inverse() * frame; var a := atan2(own.x.dot(Vector3.FORWARD), own.x.dot(Vector3.RIGHT)); frame = tilt; _was = tilt if angle < 0.0001 else _was; return wrapf(yaw + a, -PI, PI)
 
 
+## The whole world about it told another way round, and it with that.
+func turned(by: Basis) -> void: frame = by * frame; _seen = by * _seen; _way = by * _way; _set_ball()
+
+
 func _set_ball() -> void: ball.position = frame.y * HIGH
 
 

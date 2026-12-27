@@ -4,7 +4,7 @@ extends Node3D
 ## lights that turn about nothing. Built when she first makes for it.
 
 ## The lights at its two ends, each its colour, and how far off one is drawn bigger so as to stay a speck.
-const LIGHTS: Array = [[Vector3(0, -139.0, 0), Color(1.0, 0.42, 0.14), 1.0], [Vector3(0, 236.0, 0), Color(0.72, 0.86, 1.0), 1.0]]
+const LIGHTS: Array = [[Vector3(0, -139.0, 0), Color(1.0, 0.42, 0.14), 1.0], [Vector3(-7.5, 232.8, 0), Color(1.0, 0.80, 0.55), 1.0]]
 const SPECK := 260.0
 const FULL := 3600.0
 
@@ -23,7 +23,7 @@ func setup(g: MillGame) -> void:
 func _build() -> void:
 	_built = true; var hall := game.view.hall; if not hall.pieces.has("TomBay"): hall._load(MillYards.PATH)
 	var was := hall.filth; hall.filth = 0.5
-	for e: Array in MillYards.pieces(): _hang(e[0], e[1])
+	for e: Array in MillYards.pieces(): _hang(e[0], e[1]); if e.size() > 3: (_all.get_child(-1) as Node3D).basis = MillTurn.OVER
 	# The rope hangs in it whether anybody is there or not.
 	var top := Vector3(MillPot.OUT, MillPour.TOP_Y, 0); _hang("TomWheel", top); for k in int((MillPour.TOP_Y - MillPour.FLOOR) / MillPour.LENGTH): _hang("TomRope", top - Vector3(0, (k + 1) * MillPour.LENGTH, 0))
 	hall.filth = was
@@ -40,4 +40,6 @@ func show_as(_dt: float) -> void:
 	# Past what the eye is drawn to, along the same line and no farther.
 	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far))
+	# The upper one is somebody's lamp. It can be put out.
+	_bulbs[1].visible = game.sim.working("lamp")
 	for b in _bulbs: b.scale = Vector3.ONE * maxf(1.0, far / SPECK)

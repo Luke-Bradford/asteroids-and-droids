@@ -31,7 +31,7 @@ func _all_but_the_long() -> void:
 
 func _first_light() -> void:
 	var s := MillSim.new(); s.start(); run(s, 1)
-	ok(not s.live("balcony"), "dark to begin with"); ok(s.cables.size() == 4, "one loose cable and three phase leads")
+	ok(not s.live("balcony"), "dark to begin with"); ok(s.cables.size() == 5, "one loose cable, three phase leads and the line to a lamp a long way off")
 	ok(s.cables[0].ends[0].machine == "cell" and s.cables[0].ends[1].machine == "", "one end already in the cell")
 	ok(s.plug(0, 1, "balcony", 0) == "", "the other goes in the panel"); run(s, 1); ok(s.live("balcony") and s.working("balcony"), "and there is light")
 	ok(s.aim()[0] != MillSim.new_game().aim()[0], "and a new aim"); s.unplug(0, 1); run(s, 1); ok(not s.live("balcony"), "pull it and it is dark")

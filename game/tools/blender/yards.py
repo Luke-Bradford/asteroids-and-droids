@@ -18,7 +18,7 @@ from shapes import Piece, aim, at, export, start  # noqa: E402
 BAY = 12.0
 OUT = 2.35  # the line the works' own hook goes up and down by
 HALF = 4.0  # from the shaft's line to the inside of a wall
-KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomWheel": 0.8, "TomHook": 0.7, "TomRope": 0.9, "TomHouse": 0.9, "TomHomes": 0.9, "TomRopes": 0.8, "FarShip": 0.9}
+KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomWheel": 0.8, "TomHook": 0.7, "TomRope": 0.9, "TomHouse": 0.9, "TomRopes": 0.8, "FarShip": 0.9}
 
 
 def side(k, out=0.0, y=0.0):
@@ -191,24 +191,14 @@ def house():
     return lean(p)
 
 
-def homes():
-    """The homes, a long way over one's head: their floor away from here, their few windows this way. Its near side at 0, and it goes on up."""
-    p, r = Piece("TomHomes"), random.Random(9)
-    block(p, r, "bone", 0, 4, 0, 34, 12, 26, 2.6)
-    block(p, r, "bone", 0, 17, 0, 26, 9, 22, 2.2)
-    block(p, r, "hull", 0, 0, 0, 14, 4, 14)
-    for k in range(5):
-        p.box("window", at(-10 + 5 * k, 9.5, 13.42), (2.6, 1.5, 0.16), 0.05)
-    return lean(p)
-
-
 def ropes():
-    """Four hoist ropes from the torn end up to the homes: 100 m of each, its foot at 0."""
+    """Four hoist ropes from the torn end up to the homes: 110.13 m of each, its foot at 0. Laid so that the second goes on from the first."""
     p = Piece("TomRopes")
+    lay = math.tau / 3 * 47 / 110.13
     for sx in (-1, 1):
         for sz in (-1, 1):
             for j in range(3):  # laid of three strands
-                pts = [(sx * 2.7 + 0.075 * math.cos(j * math.tau / 3 + t * 0.9), t, sz * 2.7 + 0.075 * math.sin(j * math.tau / 3 + t * 0.9)) for t in [i * 1.4 for i in range(73)]]
+                pts = [(sx * 2.7 + 0.075 * math.cos(j * math.tau / 3 + t * lay), t, sz * 2.7 + 0.075 * math.sin(j * math.tau / 3 + t * lay)) for t in [i * 110.13 / 80 for i in range(81)]]
                 p.pipe("steel", pts, 0.085, None, 6)
     return lean(p)
 
@@ -268,5 +258,5 @@ if __name__ == "__main__":
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.03, 1.4, 0.8
     deck(), wheel_over(), rope(), hook()
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.2, 9.0, 4.0
-    house(), homes(), ropes(), far_ship()
+    house(), ropes(), far_ship()
     export(sys.argv[sys.argv.index("--") + 1])

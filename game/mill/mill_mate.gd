@@ -93,12 +93,13 @@ func _be(what: String) -> void:
 
 func show_as(dt: float) -> void:
 	if not here: return
-	var k := 1.0 - exp(-dt * CHASE); _yaw = lerp_angle(_yaw, yaw, k); _pitch = lerpf(_pitch, pitch, k); _up = _up.slerp(up, k); var p := body.position; var went := p.distance_to(_was); _was = p; var stance := Basis(_up) * Basis(Vector3.UP, _yaw)
+	var k := 1.0 - exp(-dt * CHASE); _yaw = lerp_angle(_yaw, yaw, k); _pitch = lerpf(_pitch, pitch, k); _up = _up.slerp(up, k); var p := body.position; var turn := Basis.IDENTITY; if MillTurn.within(p) and game.yards.here() and MillTurn.top(p) != MillTurn.top(game.body.position): p = MillTurn.other(p); turn = MillTurn.OVER  # on the other side of the still point, and so head down
+	var went := p.distance_to(_was); _was = p; var stance := turn * Basis(_up) * Basis(Vector3.UP, _yaw)
 	var hangs := game.floats.at_loose(p + Vector3(0, 0.7, 0)) and (climbs() or not game.floats.steel_under(p, MillFloat.STANDS)); if went < 1.0 and not hangs: _stride += went; _pads += went
 	_effort = lerpf(_effort, clampf(went / dt / 4.0, 0.0, 1.0) * float(not hangs), minf(1.0, dt * 8.0)); var holds: Variant = is_at("hold"); _bears = move_toward(_bears, 1.0 if holds != null or is_at("end") != null or is_at("wheel") != null else 0.0, dt * 4.0)
-	if climbs(): legs.frame = Basis(_up); body.velocity = pace; legs.show_as(p, stance, pace.length(), dt); legs.lit_torch(game.sim.bodies[who].armed)
+	if climbs(): legs.frame = turn * Basis(_up); body.velocity = pace; legs.show_as(p, stance, pace.length(), dt); legs.lit_torch(game.sim.bodies[who].armed)
 	else:
-		walker.transform = Transform3D(Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * MillArms.SIZE), p); walker.pose(_stride / 1.5, _effort); walker.head.rotation = Vector3(clampf(_pitch, -0.7, 0.7), 0, 0)
+		walker.transform = Transform3D((turn * Basis(Vector3.UP, _yaw)).scaled_local(Vector3.ONE * MillArms.SIZE), p); walker.pose(_stride / 1.5, _effort); walker.head.rotation = Vector3(clampf(_pitch, -0.7, 0.7), 0, 0)
 		if holds != null: _hold = holds[1].origin; _wide = clampf((game.things[holds[0]] as MillItem).size * 0.4, 0.08, 0.26) if game.things.has(holds[0]) else 0.15
 		elif is_at("end") != null: _hold = is_at("end")[2].origin; _wide = 0.05
 		elif hangs: _on_line(p, dt)
@@ -121,10 +122,11 @@ func _on_line(p: Vector3, dt: float) -> void:
 
 
 ## Put a hand to a place, as far as the arm goes: the elbow out and down.
-func _reach(a: Dictionary, to: Vector3) -> void:
+func _reach(a: Dictionary, to: Vector3) -> void: put_hand(a, to, _bears)
+static func put_hand(a: Dictionary, to: Vector3, much: float) -> void:
 	var upper: Node3D = a.upper; var fore: Node3D = a.fore; var size := upper.scale.x; var long := fore.position.length() * size; var last := MillArms.FORE * size; var line := (upper.get_parent() as Node3D).to_local(to) - upper.position; var far := clampf(line.length(), 0.12, (long + last) * 0.98); var way := line.normalized(); var out := way.cross(Vector3.UP).normalized(); if out.length() < 0.5: return
 	var bend := acos(clampf((long * long + far * far - last * last) / (2.0 * long * far), -1.0, 1.0)); var first := way.rotated(out, -bend); var second := (way * far - first * long).normalized(); if absf(first.dot(out.cross(way))) > 0.999 or absf(second.y) > 0.999 or absf(first.y) > 0.999: return
-	var hangs := Basis.looking_at(first, Vector3.UP); var on := hangs.inverse() * Basis.looking_at(second, Vector3.UP); upper.quaternion = upper.quaternion.slerp(hangs.get_rotation_quaternion(), _bears); fore.quaternion = fore.quaternion.slerp(on.get_rotation_quaternion(), _bears)
+	var hangs := Basis.looking_at(first, Vector3.UP); var on := hangs.inverse() * Basis.looking_at(second, Vector3.UP); upper.quaternion = upper.quaternion.slerp(hangs.get_rotation_quaternion(), much); fore.quaternion = fore.quaternion.slerp(on.get_rotation_quaternion(), much)
 
 
 func _torch(dt: float, from: Vector3) -> void:

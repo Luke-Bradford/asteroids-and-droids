@@ -1,6 +1,6 @@
 extends "res://tests/deep_play.gd"
 ## Long Tom, played for real: hold of the still point, down the shaft from landing to landing, and back up by the hoist's rope.
-## AAD_SANDBOX=1 PART=down|look|hall|heart|up godot --path game -s tests/yards_play.gd
+## AAD_SANDBOX=1 PART=down|look|hall|heart|up|homes|over|tuck|given|board godot --path game -s tests/yards_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -12,6 +12,11 @@ func _initialize() -> void:
 		"hall": await _hall()
 		"heart": await _heart()
 		"up": await _up()
+		"homes": await _homes()
+		"over": await _over()
+		"tuck": await _tuck()
+		"given": await _given()
+		"board": await _board()
 	check(_errors.count == 0, "no script or shader errors"); print("YARDS PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -87,3 +92,55 @@ func _up() -> void:
 	await put(at(-6.0, MillPour.FLOOR + 0.05, -7.4)); await face(MillMap.port("suns", 0).origin); await idle(0.3); check(g.look.get("what", "") == "port", "a socket on the cells: %s" % [g.look.get("what", "")]); await tap(KEY_E); await idle(0.4); check(not g.holding.is_empty(), "one end is in"); await walk([at(-3.6, MillPour.FLOOR, -6.8), at(-2.2, MillPour.FLOOR, -7.4)]); await idle(0.5); await face(MillMap.port("winch", 0).origin); await idle(0.3); await tap(KEY_E); await idle(0.4); check(s.net_of("winch").members.has("suns"), "and the other")
 	s.turn.angle = 0.0; await face(MillMap.place("winch", Vector3(0, 1.1, 0.25))); await idle(0.3); await tap(KEY_E); check(p.run > 0, "up"); await put(floor_at(2.35, 3.4)); await face(at(2.35, -119.0)); await until(func() -> bool: return p.high > 3.0, 40.0); check(p.high > 3.0, "it rises on what the sun gives: %.1f m" % p.high); _still("rises")
 	p.high = 43.0; p.hook = p.high; await until(func() -> bool: return p.stuck != "", 60.0); check(p.stuck != "", "it catches: " + p.stuck); await put(at(0.4, -77.95, 0.6)); await face(at(2.5, -76.2, -0.6)); await idle(0.4); _still("caught"); await put(at(0.62, -77.95, -0.3)); await idle(0.4); await face(at(1.9, -76.1, -0.86)); key(KEY_Q, true); await until(func() -> bool: return p.bent[0] >= 1.0, 9.0); key(KEY_Q, false); check(p.bent[0] >= 1.0, "the bar is cut: %.2f" % p.bent[0])
+
+
+# --- the homes ---------------------------------------------------------------------------------------
+
+## A place in them, from the middle of their deck.
+func up_at(x: float, z: float, y := 0.05) -> Vector3: return MillTurn.HEAD + Vector3(x, MillHome.DECK + y, z)
+
+
+## Every room as it is found, and again as it is left.
+func _homes() -> void:
+	var views: Array = [["roof", 3.3, 1.4, 4.05, -2.4, -1.0, 4.4], ["stair", -2.9, 0.0, 4.05, 3.0, 0, 1.0], ["bunks", -2.6, 0.5, 0.05, -14, 0, 1.0], ["bed", -5.6, 0.9, 0.05, -7.2, 3.2, 0.7], ["names", -6.9, -1.6, 0.05, -7.0, -3.2, 1.2], ["tuck", -5.9, -0.9, 0.05, -3.6, 1.4, 0.9], ["table", 3.9, 5.6, 0.05, 9.4, -2.0, 0.6], ["lamp", 11.4, -3.2, 0.05, 6.2, 0.4, 0.7], ["pane", 6.2, 2.6, 0.05, 8.6, 0, -0.4], ["leaf", 9.6, -0.6, 0.05, 12.4, 0.5, 1.1], ["plant", 2.4, 2.6, 0.05, 1.3, 5.6, 0.5], ["line", -1.6, 3.4, 0.05, 3.2, 0.9, 0.1]]
+	for k in views.size(): var v: Array = views[k]; g.sim.turn.angle = 0.6 + k * 0.05; await put(up_at(v[1], v[2], v[3])); await face(up_at(v[4], v[5], v[6])); await idle(0.7); await frames(6); _still("homes_%s" % v[0]); print("  %s: at %s, on the floor %s" % [v[0], g.body.position - up_at(0, 0, 0.0), g.body.is_on_floor()])
+	g.sim.home.lock = 1.0; await put(up_at(13.2, 0.0)); await face(up_at(17.2, 0.0, 1.5)); await idle(0.7); _still("homes_hooks"); await put(up_at(15.6, 0.0)); await face(up_at(17.24, 0.0, 1.62)); await idle(0.5); _still("homes_board"); await put(up_at(13.3, -3.6)); await face(up_at(15.0, 1.9, 0.0)); await idle(0.5); _still("homes_wells")
+	# With the sun under the floor, and with the lamp out.
+	await put(up_at(4.6, 3.4)); await face(up_at(8.8, -0.6, 0.2)); for k in 4: g.sim.turn.angle = k * PI / 2; await frames(10); _still("homes_sun%d" % k)
+
+
+## From the works to the homes by the rope, hand over hand, with the world changing over in the middle of it.
+func _over() -> void:
+	await put(at(2.4, -3.0, 2.0)); await face(at(2.7, 30.0, 2.7)); await idle(0.4); _still("over_below"); var rope: MillSpan = null
+	for l in g.floats.lines(): rope = l; print("  a rope from %s to %s" % [l.a - MillTurn.STILL, l.b - MillTurn.STILL])
+	for l in MillYards.UP: print("  above, from %s to %s" % [l.a - MillTurn.HEAD, l.b - MillTurn.HEAD])
+	key(KEY_W, true); var last := g.body.position; var jump := 0.0; var t := Time.get_ticks_msec()
+	while not MillTurn.top(g.body.position) and Time.get_ticks_msec() - t < 40000: last = g.camera.global_position; var way := -g.camera.global_basis.z; await process_frame; if MillTurn.top(g.body.position): await process_frame; jump = MillTurn.other(last).distance_to(g.camera.global_position); print("  over: eye moved %.2f m, look turned %.1f degrees, roll %.2f" % [jump, rad_to_deg((MillTurn.OVER * way).angle_to(-g.camera.global_basis.z)), g.loll]); break
+	key(KEY_W, false); check(MillTurn.top(g.body.position), "over the middle: %s" % (g.body.position - MillTurn.STILL)); check(jump < 0.6, "and nothing jumped"); _still("over_just"); await idle(3.0); check(absf(g.loll) < 0.1, "the head comes round: %.2f" % g.loll); _still("over_after")
+	# On down the ropes of that side, to the roof, and in by the stair.
+	var l: MillSpan = MillYards.UP[0]
+	for m in MillYards.UP: if m.at(m.nearest(g.body.position)).distance_to(g.body.position) < l.at(l.nearest(g.body.position)).distance_to(g.body.position): l = m
+	await put(l.at(12.0) + Vector3(0.75, -0.6, 0)); await face(l.at(12.0)); await idle(0.3); check(g.look.get("what", "") == "line", "the rope down is seen: %s" % [g.look.get("what", "")]); await tap(KEY_E); await idle(0.4); check(g.floats.on >= 0.0, "and in the hands"); var high := g.body.position.y; await face(l.at(60.0)); key(KEY_W, true); await idle(3.0); key(KEY_W, false); check(high - g.body.position.y > 4.0, "down it, %.1f m in three seconds" % (high - g.body.position.y)); _still("over_rope"); await tap(KEY_SPACE); g.floats.leave()
+	await put(up_at(-2.6, 1.8, 6.0)); await idle(2.5); check(g.body.is_on_floor() and absf(g.body.position.y - up_at(0, 0, 4.0).y) < 0.2, "on the roof: %s" % (g.body.position - up_at(0, 0, 0))); await put(up_at(-3.0, 0.0, 4.2)); await idle(0.4); await walk([up_at(2.7, 0.0)]); await idle(0.5); check(absf(g.body.position.y - up_at(0, 0, 0).y) < 0.2, "down the stair: %s" % (g.body.position - up_at(0, 0, 0))); await walk([up_at(-3.0, 0.0)]); await idle(0.5); check(absf(g.body.position.y - up_at(0, 0, 4.0).y) < 0.3, "and up it: %s" % (g.body.position - up_at(0, 0, 0)))
+
+
+## What the house droid does when somebody comes at last: its line is the lamp's.
+func _tuck() -> void:
+	var s := g.sim; var h := s.home; await put(up_at(4.55, 0.95)); var e: Array = s.in_port("lamp", 0); await face((g.ropes[e[0]] as MillRope).plugs[e[1]].position); await idle(0.6); check(s.working("lamp") and not h.awake, "the lamp is lit and it is asleep"); check(g.hud.keys.any(func(k: Array) -> bool: return k[1] == "Unplug"), "it can be unplugged: %s" % [g.hud.keys])
+	await click(); await idle(0.4); check(not g.holding.is_empty() and not s.working("lamp"), "out it goes"); _still("tuck_dark"); await walk([up_at(3.9, 0.5), up_at(2.8, 0.3), up_at(2.6, -1.6), up_at(-2.6, -1.6), up_at(-3.4, 0.0), up_at(-4.9, 0.55)]); await face(MillMap.port("stall", 0).origin); await idle(0.4); check(g.look.get("what", "") == "port", "a socket on its stall: %s" % [g.look.get("what", "")]); await click(); await idle(0.4); check(s.working("stall"), "it is fed")
+	await put(up_at(-6.6, -0.9)); await face(up_at(-5.2, 1.7, 0.9)); h.charge = 0.92; await until(func() -> bool: return h.awake, 10.0); check(h.awake, "awake"); await idle(0.6); _still("tuck_wakes"); await until(func() -> bool: return h.bed > 0.45, 20.0); await face(up_at(-6.98, 2.8, 0.6)); _still("tuck_lays"); await until(func() -> bool: return h.bed >= 1.0, 10.0); check(h.bed >= 1.0, "the bed is made"); await idle(1.2); _still("tuck_made")
+	await put(up_at(9.6, -2.9)); await until(func() -> bool: return h.there(MillHome.PALM), 45.0); await face(up_at(12.0, 1.2, 1.0)); await idle(0.9); _still("tuck_palm"); await until(func() -> bool: return h.lock >= 1.0, 8.0); check(h.lock >= 1.0, "the last door is open"); _still("tuck_open")
+
+
+## And then it thinks of the lamp.
+func _given() -> void:
+	var s := g.sim; var h := s.home; await put(up_at(-6.6, -0.6)); await idle(0.5); h.awake = true; h.charge = 1.0; h.bed = 1.0; h.knows = MillHome.KNOWS; h.lock = 1.0; h.along = h.metre(4); var e: Array = s.in_port("lamp", 0); s.unplug(e[0], e[1]); s.plug(e[0], e[1], "stall", 0); s._solve(); check(s.working("stall") and not s.working("lamp"), "its line is in and the lamp is out")
+	await until(func() -> bool: return not h.carries.is_empty(), 12.0); check(not h.carries.is_empty(), "it takes its own line out"); await face(h.stands() + Vector3(0, 0.8, 0)); await idle(0.5); _still("given_takes"); await put(up_at(7.2, 3.2)); await until(func() -> bool: return h.along > h.metre(8), 30.0); await face(h.stands() + Vector3(0, 0.8, 0)); _still("given_brings")
+	await until(func() -> bool: return s.working("lamp"), 15.0); check(s.working("lamp") and s.flags.has("given"), "and the lamp is lit"); await idle(0.5); _still("given_lit"); h.charge = 0.05; await until(func() -> bool: return not h.awake, 45.0); check(not h.awake and h.there(MillHome.REST), "and it goes back and sleeps")
+
+
+## The other way through that door, and what hangs behind it, brought home.
+func _board() -> void:
+	var s := g.sim; await put(up_at(11.5, 0.0)); await face(up_at(12.4, 0.0, 1.2)); await idle(0.4); key(KEY_Q, true); await idle(1.5); _still("board_cut"); await until(func() -> bool: return s.home.cut >= 1.0, 25.0); key(KEY_Q, false); check(s.home.cut >= 1.0, "cut, %.2f" % s.home.cut); await until(func() -> bool: return s.home.lock >= 1.0, 6.0)
+	await walk([up_at(12.4, 0.0), up_at(15.6, 0.0)]); check(g.body.position.x > up_at(15, 0).x, "through it"); await face(up_at(17.24, 0.0, 1.62)); await idle(0.4); g._press(); g._release(); await idle(0.8); check(g.carrying >= 0 and s.items[g.carrying].kind == MillHome.BOARD, "the board is in the hands"); await face(up_at(13.0, 0.0, 1.2)); await idle(0.4); _still("board_held")
+	var n := g.carrying; g.let_go(); await put(Vector3(4.4, 0.05, 150.5)); g.things[n].position = Vector3(4.4, 1.0, 149.0); await idle(0.8); check(s.flags.has("board"), "and it is home")

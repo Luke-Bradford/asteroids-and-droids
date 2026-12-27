@@ -23,7 +23,7 @@ const NEWS := {
 	"slipped": {"machine": "m"}, "trip": {"asked": "x", "had": "x", "cell": "B"}, "groan": {"machine": "M"}, "shed": {"machine": "m", "asked": "x", "had": "x"}, "ail": {"machine": "M", "cable": "C"}, "hot": {"machine": "M", "cable": "C"}, "eased": {"machine": "M", "cable": "C"},
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
 	"drawn_stop": {"which": "o"}, "down": {}, "brim": {}, "sank": {},
-	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {}, "course": {}, "sails": {}, "arrived": {},
+	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "tuck": {}, "made": {}, "lastlock": {"cut": "b"}, "given": {}, "sinks": {}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {}, "course": {}, "sails": {}, "arrived": {},
 	"bite": {"at": "v", "along": "v", "wide": "x"},
 }
 ## These happen to one body and not to the ship: only whoever's it is hears of them.
@@ -103,7 +103,7 @@ static func _is_news(kind: String, v: Variant, sim: MillSim) -> bool:
 ## How somebody stands and what they are at, as it is sent twenty times a second.
 static func pose_of(at: Vector3, yaw: float, pitch: float, frame: Basis, lamp: bool) -> Dictionary: return {"k": "pose", "at": at, "yaw": yaw, "pitch": pitch, "up": frame.get_rotation_quaternion(), "lamp": lamp}
 ## What the torch is on: steel, a loose thing, a piece of a sled, or only the ship.
-const CUTS: Array[String] = ["steel", "thing", "piece", "ship", "jaw", "bent"]
+const CUTS: Array[String] = ["steel", "thing", "piece", "ship", "jaw", "bent", "leaf"]
 
 
 static func is_pose(m: Dictionary, sim: MillSim) -> bool:
@@ -134,7 +134,7 @@ static func changes(now: Dictionary, known: Dictionary) -> Dictionary:
 
 
 ## These run on by themselves, and it is enough to hear of them now and then.
-const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels", "fire", "turn", "pot", "voyage"]
+const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels", "fire", "turn", "pot", "voyage", "home"]
 static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 	for part: String in d:
 		if part == "items":

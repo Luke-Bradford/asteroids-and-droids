@@ -80,6 +80,8 @@ var _hop := false
 var _capsule := CollisionShape3D.new()
 ## Which way up the player is, as drawn: nothing at all unless climbing.
 var _stance := Basis.IDENTITY
+## How far the head is still over to one side, once up and down have changed places.
+var loll := 0.0
 var _shaping := 0.0
 var _drag_look := false
 var _mouse := Vector2.ZERO
@@ -179,6 +181,7 @@ func _stand(id: int) -> void:
 	elif where == "rack": t.stand(Transform3D(MillMap.basis_of("coolant"), MillMap.place("coolant", MillMap.FLASK_AT + Vector3(0, 0.365, 0))))
 	elif where == "tray_out": var box := t.model.mesh.get_aabb(); t.stand(Transform3D(Basis.IDENTITY, MillMap.place("printer", MillMap.DISH - Vector3(0, box.position.y, 0))))
 	elif where.begins_with("dock:"): var p := MillMap.port(where.get_slice(":", 1), int(where.get_slice(":", 2))); t.stand(Transform3D(p.basis, p.origin + p.basis.z * 0.195))
+	elif where == MillHome.HUNG: t.stand(Transform3D(Basis(sim.items[id].turn as Quaternion), sim.items[id].at))
 	elif where.begins_with("grate:"): t.stand(Transform3D(Basis(sim.items[id].turn as Quaternion), MillIntake.slot(int(where.get_slice(":", 1)))))
 	elif where.begins_with("seat:"): var id_ := where.get_slice(":", 1); t.stand(Transform3D(MillMap.basis_of(id_), MillMap.place(id_, MillTender.STANDS)))
 	elif where.begins_with("tray"): t.stand(Transform3D(Basis.IDENTITY, Vector3(0, -20, 0)), false)
@@ -200,7 +203,7 @@ func _seat(c: int) -> void:
 	if not ropes.has(c): return
 	for e in 2:
 		var end: Dictionary = sim.cables[c].ends[e]
-		if holding == [c, e] or (net != null and net.taken_end(c, e)): continue
+		if holding == [c, e] or (net != null and net.taken_end(c, e)) or sim.home.has_end(c, e): continue
 		if end.machine == "":
 			if not follows(): (ropes[c] as MillRope).hold(e, null)
 		else: var t := MillMap.port(end.machine, end.port); (ropes[c] as MillRope).hold(e, Transform3D(t.basis, t.origin + t.basis.z * 0.085))
@@ -553,7 +556,7 @@ func _see_what() -> Dictionary:
 	if hands:
 		for c: int in ropes:
 			for e in 2:
-				if sim.cables[c].ends[e].machine != "" or (net != null and net.taken_end(c, e)): continue
+				if sim.cables[c].ends[e].machine != "" or (net != null and net.taken_end(c, e)) or sim.home.has_end(c, e): continue
 				var s: float = off.call((ropes[c] as MillRope).plugs[e].position, 0.2)
 				if s < score: score = s; best = {"what": "plug", "cable": c, "end": e, "where": (ropes[c] as MillRope).plugs[e].position}
 		for id: int in things:
@@ -814,7 +817,7 @@ func _physics_process(dt: float) -> void:
 		dream.step(dt)
 	var space := get_world_3d().direct_space_state
 	if not holding.is_empty(): (ropes[holding[0]] as MillRope).hold(holding[1], hand())
-	for c: int in ropes: (ropes[c] as MillRope).step(dt, space)
+	for c: int in ropes: if not yards.waits(ropes[c]): (ropes[c] as MillRope).step(dt, space)
 	if not runs(): return
 	air.passing = _passes(); if not led: for b in view.bays: b.step(things, sim, dt)
 	view.pilot.draw(things, sim, dt); yard.step(dt); rock.step(dt); porch.step(dt); dray.step(dt); deep.step(dt); gallery.step(dt); yards.step(dt); line.step(dt); gas.step(dt); run.step(dt); _bits(dt)
@@ -914,6 +917,12 @@ func _strayed() -> void:
 func moved_to(p: Vector3, turned: Basis) -> void:
 	if carrying >= 0: var t: MillItem = things[carrying]; t.transform = Transform3D(turned * t.basis, p + turned * (t.position - body.position)); t.linear_velocity = Vector3.ZERO; t.reset_physics_interpolation()
 	body.position = p; _was_at = p; _firm = p; body.reset_physics_interpolation()
+
+
+## What was up is down. One goes on looking at the same thing, and the head comes round to the right way up.
+func lolled(by: Basis) -> void:
+	var was := by * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var way := -was.z; pitch = clampf(asin(clampf(way.y, -1.0, 1.0)), -1.5, 1.5); yaw = atan2(-way.x, -way.z)
+	var now := (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)).inverse() * was; loll = atan2(now.x.y, now.x.x)
 
 
 ## Come to at a place, after a moment of nothing.
@@ -1021,6 +1030,8 @@ func _bite(hit: Dictionary, dt: float) -> void:
 	elif on.has_meta("wreck"):
 		cuts = ["piece", MillMap.WRECKS.keys().find(on.get_meta("wreck")), hit.position, on.get_meta("piece")]; if follows(): return
 		if sim.cut(on.get_meta("wreck"), on.get_meta("piece"), dt): _part(on.get_meta("wreck"), on.get_meta("piece"))
+	elif on.has_meta("leaf"):
+		cuts = ["leaf", 0, hit.position, 0]; if not follows(): sim.home.saw(sim, dt)
 	elif on.has_meta("jaw") or on.has_meta("bent"):
 		var jaw := on.has_meta("jaw"); var k: int = on.get_meta("jaw" if jaw else "bent"); cuts = ["jaw" if jaw else "bent", k, hit.position, 0]; if follows(): return
 		if jaw: sim.pot.saw(sim, k, dt)
@@ -1079,6 +1090,7 @@ func _see(dt: float) -> void:
 	# On plates that tip which way is down, the eye takes the floor to be a slope.
 	_tip = _tip.lerp(_tipping(), 1.0 - exp(-dt * 3.0)); if _tip.length() > 0.004: camera.basis = Basis(Vector3.UP.cross(-_tip).normalized(), _tip.length() * 0.10) * camera.basis
 	_stance = Basis(Vector3.UP, yaw); _rolled(smooth); _open_eyes(dt)
+	if loll != 0.0: loll = move_toward(loll * exp(-dt * 1.5), 0.0, dt * 0.05); camera.basis *= Basis(Vector3.BACK, loll)
 
 
 ## Turned along with what one is on the way to, head and all.
@@ -1207,6 +1219,9 @@ func _news() -> void:
 			"snags": air.at("groan2", sim.pot.at(), 1.0, 0.7, 90.0); air.at("bump1", sim.pot.at(), 1.0, 0.5, 90.0); air.tremor = maxf(air.tremor, 0.3); hud.tell(sim.pot.stuck, "warn")
 			"slips": air.at("groan1", sim.pot.at(), 1.0, 0.6, 60.0)
 			"landed": air.at("thump", sim.pot.at(), 1.0, 0.35, 90.0); air.at("bump2", sim.pot.at(), 1.0, 0.4, 90.0); air.tremor = maxf(air.tremor, 0.8)
+			"tuck": air.at("servo", sim.home.stands() + Vector3(0, 1, 0), 0.9, 0.6, 14.0)
+			"made": air.at("grab", sim.home.stands(), 0.4, 0.6, 9.0)
+			"lastlock": air.at("strike" if e.cut else "good", yards.homes.door_at(), 0.8, 0.7, 20.0); air.at("door", yards.homes.door_at(), 0.8, 0.8, 24.0)
 			"letting": air.at("door", MillTurn.STILL + MillPour.LEAF, 0.9, 0.5, 40.0)
 			"thrown": yards.pour.threw(); air.at("breaker", MillPour.lever_at(), 1.0, 0.6, 30.0); air.at("groan1", MillPour.lever_at(), 0.8, 0.5, 60.0); air.tremor = maxf(air.tremor, 0.4)
 			"missed": hud.tell("It went by me. I have it marked. It is a day away.", "warn")

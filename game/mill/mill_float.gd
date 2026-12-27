@@ -10,6 +10,8 @@ const REACHES := 1.15
 const BY_HAND := Vector2(2.2, 3.4)
 const ALONG := Vector2(3.0, 4.8)
 const PUSH := 3.2
+## How much faster along the two hundred metres of rope between the still point and the homes.
+const QUICK := 1.7
 ## What a droid weighs. Whatever it holds has to be got moving and stopped with it.
 const BODY := 75.0
 ## How far the eye is from the line, and a climber's feet.
@@ -110,7 +112,7 @@ func fetched() -> void:
 ## Whether the ship could take one across from here: to Long Tom, looking that way from her deck, or home from its still point.
 func crosses() -> int:
 	var s := game.sim; var p := middle(); if s.voyage.here != "yards" or s.voyage.going() or jets.brought != MillJets.NOT or on >= 0.0: return MillOver.NOT
-	if MillTurn.within(p): return MillOver.HOME if p.distance_to(MillTurn.STILL) < NIGH and at_loose(p) else MillOver.NOT
+	if MillTurn.within(p): return MillOver.HOME if p.distance_to(MillTurn.middle(p)) < NIGH and at_loose(p) else MillOver.NOT
 	return MillOver.OUT if game.rock.outside(p) and at_loose(p) and p.x < MillReel.OVER and (MillTurn.PLACE - p).normalized().dot(-game.camera.global_basis.z) > TOWARD else MillOver.NOT
 
 
@@ -126,7 +128,7 @@ func cross() -> String:
 
 
 ## From here on one is where the ship sees one to be.
-func _set_off() -> void: over.home(game.sim.turn, game.body.position, game.body.velocity); game.moved_to(over.at(game.sim.turn), Basis(Vector3.BACK, game.sim.turn.angle))
+func _set_off() -> void: var from := game.body.position; over.home(game.sim.turn, from, game.body.velocity); game.moved_to(over.at(game.sim.turn), Basis(Vector3.BACK, game.sim.turn.lies(from)))
 
 
 func _carried(hop: bool, dt: float) -> void:
@@ -166,7 +168,9 @@ func minds() -> bool: return game.sim.reel.by == 1 - game.sim.acting
 func unties() -> bool: return tied() and game.carrying < 0 and (on >= 0.0 or near or not loose())
 ## The lines there are to take hold of just now.
 func lines() -> Array[MillSpan]:
-	if MillTurn.within(middle()): return [MillYards.HOIST]
+	if MillTurn.within(middle()):
+		if MillTurn.top(middle()): return MillYards.UP
+		return [MillYards.HOIST]
 	var out: Array[MillSpan] = [MillTender.ROPE, MillReel.JIB]; if game.sim.reel.fast or tied(): out.append(game.sim.reel.span(middle()))
 	return out
 
@@ -228,13 +232,14 @@ func _held_back() -> void:
 func climb_along(go: Vector2, hurry: bool, hop: bool, dt: float) -> void:
 	var b := game.body; var d := rope.along(on); var look := -game.camera.global_basis.z; if absf(look.dot(d)) > 0.2: _way = signf(look.dot(d))
 	if hop: leave(look * PUSH * _share() if loose() else Vector3.ZERO); return
-	pace = lerpf(pace, -go.y * _way * (ALONG.y if hurry else ALONG.x) * lerpf(1.0, _share(), 0.45), 1.0 - exp(-dt * 6.0 * _share())); on += pace * dt
+	pace = lerpf(pace, -go.y * _way * (ALONG.y if hurry else ALONG.x) * (QUICK if MillTurn.top(b.position) else 1.0) * lerpf(1.0, _share(), 0.45), 1.0 - exp(-dt * 6.0 * _share())); on += pace * dt
 	# At either end there is something better to stand on or hold to.
 	var jib := MillReel.JIB; var carried := rope != MillTender.ROPE and rope != jib
 	if on <= rope.first() and pace < -0.2:
 		if carried: _over_to(jib.last(), jib); return
 		# From the jib one swings in over the rail, and down beside the reel.
-		on = rope.first(); pace = 0.0; leave(Vector3(-0.6, -0.3, 0) if rope != jib else Vector3(-1.3, -0.9, 2.7)); _off = 0.35; return
+		on = rope.first(); pace = 0.0; if MillTurn.top(b.position): leave(Vector3((MillTurn.HEAD.x - b.position.x) * 0.2, 1.4, (MillTurn.HEAD.z - b.position.z) * 0.2)); return
+		leave(Vector3(-0.6, -0.3, 0) if rope != jib else Vector3(-1.3, -0.9, 2.7)); _off = 0.35; return
 	if on >= rope.last():
 		on = rope.last(); var over := pace > 0.4; if over: pace = 0.0
 		if over and rope == jib and game.sim.reel.fast: var l := game.sim.reel.span(middle()); _over_to(l.first(), l); return
