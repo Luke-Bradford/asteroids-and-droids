@@ -123,7 +123,13 @@ def ends(p):
 def hall():
     p, r = Piece("TomPour"), random.Random(8)
     mid = (X0 + X1) / 2
-    pierced(p, "sole", up(mid, -0.14, 0), rounded(X1 - X0, HALF * 2, 0.05, 2), [moved(rounded(PIT, PIT, 0.55, 6), OUT - mid, 0)], 0.28, 0.03)
+    # The floor: rolled plate, each as big as two could lift in there, with the joints showing dark.
+    pierced(p, "shadow", up(mid, -0.24, 0), rounded(X1 - X0, HALF * 2, 0.05, 2), [moved(rounded(PIT, PIT, 0.2, 3), OUT - mid, 0)], 0.10, 0.01)
+    xs, zs = (X0, -9.6, -5.0, OUT - PIT / 2 - 0.02, OUT + PIT / 2 + 0.02, 9.8, 14.7, X1), (-HALF, -6.9, -PIT / 2 - 0.02, PIT / 2 + 0.02, 6.9, HALF)
+    for a, b in zip(xs, xs[1:]):
+        for c, d in zip(zs, zs[1:]):
+            if not (a < OUT < b and c < 0 < d):
+                pierced(p, "sole", up((a + b) / 2, -0.10, (c + d) / 2), rounded(b - a - 0.03, d - c - 0.03, 0.05, 2), [], 0.20, 0.012)
     # The pit under the pot, down to the letting door.
     for k in range(4):
         q = at(OUT, -2.35, 0, k * 90) @ at(0, 0, PIT / 2 + 0.16)
@@ -139,7 +145,7 @@ def hall():
     p.lathe("frame", at(OUT, -0.32, 0), [(1.30, 0.0), (1.30, 0.34), (1.38, 0.42), (1.86, 0.42), (1.94, 0.34), (1.94, 0.0), (1.30, 0.0)], 64)
     for k in range(4):
         q = at(OUT, -0.12, 0, 45 + k * 90)
-        loft(p, "frame", q @ at(0, 0, 1.80), [(0.56, 0.40, 0.10, 0.0), (0.44, 0.34, 0.10, 0.6), (0.60, 0.50, 0.12, 1.72)], n=5)
+        loft(p, "frame", q @ at(0, 0, 1.80), [(0.56, 0.40, 0.10, 0.0), (0.44, 0.34, 0.10, 0.6), (0.60, 0.40, 0.12, 1.72), (0.84, 0.36, 0.12, 2.12)], n=5)
     long_wall(p, -1), long_wall(p, 1), ends(p)
     # Roof: beams from rib to rib, plate between, and the round way up to the shaft.
     for k in range(7):
@@ -154,8 +160,10 @@ def hall():
     # The four great leads from the wall to the pot, each as thick as an arm, laid along the floor and up to a block on the ring.
     for k in range(4):
         z = -0.63 + k * 0.42
-        p.pipe("cable", [(X0 + 1.2, 0.9 + (k % 2) * 0.5, z * 4.2), (X0 + 2.6, 0.13, z * 2.6), (-6.5, 0.13, z + r.uniform(-0.3, 0.3)), (-2.4, 0.13, z), (-0.9, 0.13, z), (-0.35, 0.42, z), (0.18, 0.40, z)], 0.115, 0.7, 14)
+        p.pipe("cable", [(X0 + 1.3, 0.62, z * 2.4), (X0 + 1.9, 0.60, z * 2.4), (X0 + 3.2, 0.13, z * 2.2), (-6.5, 0.13, z + r.uniform(-0.3, 0.3)), (-2.4, 0.13, z), (-0.9, 0.13, z), (-0.35, 0.42, z), (0.18, 0.40, z)], 0.115, 0.7, 14)
+        p.lathe("steel", at(X0 + 1.52, 0.62, z * 2.4, 0, 0, -90), [(0, -0.16), (0.16, -0.16), (0.16, 0.10), (0.12, 0.14), (0, 0.14)], 18)
         p.lathe("steel", at(0.30, 0.40, z, 0, 0, 90), [(0, -0.16), (0.15, -0.16), (0.15, 0.10), (0, 0.10)], 18)
+    pod(p, "ceramic", at(X0 + 1.02, 0.62, 0, 90), (4.0, 0.84, 0.80), 0.16, 0.06, 0.02, 5, 4)
     pod(p, "ceramic", at(0.46, 0.06, 0, 90), (2.0, 0.80, 0.36), 0.14, 0.05, 0.02, 5, 4)
     # The moulds: three to a frame, run in under the nozzle on the rails and out again, and run aside when the pot was let go of.
     q = at(OUT - 1.86, -2.93, 0)
@@ -172,9 +180,20 @@ def hall():
     tub(p, "iron", b, (1.30, 1.30), (1.74, 1.74), 1.02, 0.07, 0.40, 6)
     for k in range(8):
         loft(p, "frame", b @ at(0, 0, 0, 22.5 + 45 * k) @ at(0, 0.02, 0.66, 0, -78), [(0.12, 0.06, 0.02, 0.0), (0.12, 0.06, 0.02, 0.98)], n=3)
-    for k in range(9):
-        w = r.uniform(0.09, 0.22)
-        loft(p, ("steel", "accent", "iron")[k % 3], b @ at(r.uniform(-0.25, 0.25), 0.45, r.uniform(-0.25, 0.25), r.uniform(0, 360), r.uniform(-80, -52)), [(w, w * 0.6, 0.02, 0.0), (w, w * 0.6, 0.02, r.uniform(0.7, 1.15))], n=3)
+    p.lathe("shadow", b @ at(0, 0.34, 0), [(0, 0.0), (0.72, 0.0), (0.72, -0.05), (0, -0.05)], 24)
+    for k in range(22):  # ends of joists, ends of pipe, and plate cut in squares, thrown in as they came
+        low = 0.42 + 0.50 * k / 21
+        q = b @ at(r.uniform(-0.32, 0.32), low, r.uniform(-0.32, 0.32), r.uniform(0, 360), r.uniform(-24, 24), r.uniform(-30, 30))
+        long, mat = r.uniform(0.50, 0.95), ("steel", "iron", "burnt", "frame")[k % 4]
+        if k % 3 == 0:
+            for y in (-0.085, 0.085):
+                p.box(mat, q @ at(0, y, 0), (long, 0.022, 0.15), 0.004)
+            p.box(mat, q, (long, 0.16, 0.018), 0.003)
+        elif k % 3 == 1:
+            w = r.uniform(0.045, 0.085)
+            p.lathe(mat, q @ at(0, 0, 0, 0, 0, 90), [(w, -long / 2), (w, long / 2), (w * 0.8, long / 2), (w * 0.8, -long / 2), (w, -long / 2)], 18)
+        else:
+            shell(p, mat, q @ at(0, 0, 0, 0, 90), (long * 0.75, r.uniform(0.30, 0.55), 0.03), 0.03, 0.008)
     skimmer(p), drum(p)
     wear_rims(p, 0.012, 0.014)
     return lean(p)
@@ -214,11 +233,17 @@ def drum(p):
     profile += [(0.62, 1.10), (0.88, 1.12), (0.88, 1.2), (0.0, 1.2)]
     p.lathe("steel", at(x, 1.16, z, 0, 0, 90), profile, 56)
     pod(p, "motor", at(x - 2.35, 1.16, z, 90), (1.10, 1.10, 1.1), 0.40, 0.14, 0.03, 6, 6)
+    # Off the front of the drum and straight up. It lies in its groove all the way round to there.
     for j in range(3):
-        a = j * math.tau / 3
-        p.pipe("steel", [(x + 0.4 + 0.026 * math.cos(a + t * 2.6), 1.2 + t, z + 0.63 + 0.026 * math.sin(a + t * 2.6)) for t in [i * 0.36 for i in range(30)]], 0.029, None, 6)
+        a, on, line = j * math.tau / 3, 0.685, []
+        for i in range(29):
+            f = math.radians(-250 + i * 250 / 28)
+            c = a + (f * on) * 2.6
+            line.append((x + 0.4 - 0.075 * (1 - i / 28) + 0.026 * math.cos(c), 1.16 + (on + 0.026 * math.sin(c)) * math.sin(f), z + (on + 0.026 * math.sin(c)) * math.cos(f)))
+        line += [(x + 0.4 + 0.026 * math.cos(a + t * 2.6), 1.16 + t, z + on + 0.026 * math.sin(a + t * 2.6)) for t in [i * 0.36 for i in range(1, 30)]]
+        p.pipe("steel", line, 0.029, None, 6)
     # Up under the roof it turns over one wheel, runs level, and over another goes up beside the way to the shaft.
-    a, b = (x + 0.4, TALL - 1.0, z + 0.63), (OUT - 0.55, TALL - 1.0, -2.75)
+    a, b = (x + 0.4, TALL - 1.0, z + 0.685), (OUT - 0.55, TALL - 1.0, -2.75)
     yaw = math.degrees(math.atan2(b[0] - a[0], b[2] - a[2]))
     for (px, py, pz), way in ((a, 1), (b, -1)):
         m = at(px, py, pz, yaw) @ at(0, 0, 0.34 * way)
@@ -226,7 +251,7 @@ def drum(p):
         for s in (-1, 1):
             shell(p, "accent", m @ at(s * 0.12, 0.24, 0, 90 * s), (0.62, 1.06, 0.06), 0.22, 0.02)
             p.lathe("steel", m @ at(s * 0.14, 0, 0, 90 * s, 90), [(0.12, 0.0), (0.12, 0.05), (0.08, 0.08), (0, 0.08)], 20)
-        bar(p, "frame", m @ at(0, 0.80, 0), (0.44, 0.22, 0.86), 0.05)
+        bar(p, "frame", m @ at(0, 0.84, 0), (0.44, 0.34, 0.86), 0.05)
     d = (math.sin(math.radians(yaw)), math.cos(math.radians(yaw)))
     for j in range(3):
         c = j * math.tau / 3

@@ -119,6 +119,11 @@ def still():
         bezel(p, "iron", m @ at(0, 0, 0.0), (3.6, 3.6, 1.75), (3.0, 3.0, 1.45), 0.27, 0.05, n=9)
         for y in (-3.6, 3.6):
             shell(p, "hull", m @ at(0, y, 0.24), (7.0, 3.0, 0.14), 0.26, 0.06)
+    # The three pipes out of the bay below stop here: a header across their ends, and what they turned aside into.
+    m = side(1, 0.46, 0.34)
+    pod(p, "iron", m, (2.3, 0.80, 0.84), 0.16, 0.06, 0.02, 5, 4)
+    for x in (-0.62, 0.0, 0.62):
+        p.lathe("steel", m @ at(x, 0, 0.40), [(0.25, 0.0), (0.25, 0.09), (0.17, 0.12), (0.10, 0.12), (0.08, 0.20), (0, 0.20)], 28)
     wear_rims(p, 0.014, 0.016)
     return lean(p)
 
@@ -177,17 +182,21 @@ def block(p, r, mat, x, y, z, w, h, d, corner=1.2, plate=5.5, hollow=None):
 def house():
     """The furnace house from outside, hung under the shaft: its top at 0."""
     p, r = Piece("TomHouse"), random.Random(5)
-    block(p, r, "hull", 0, -7, 0, 22, 6.6, 20)
+    # Hollow as well, for the way down goes through the middle of it: four walls and a lid, and nothing across the shaft.
+    block(p, r, "hull", 0, -7, 0, 22, 6.6, 20, hollow=[])
+    pierced(p, "shadow", up(0, -0.55, 0), rounded(21.8, 19.8, 1.0, 2), [moved(rounded(3.9, 3.9, 1.94, 10), OUT, 0)], 0.20, 0.03)
+    for m, wide in ((at(10.85, -3.6, 0, 90), 19.6), (at(-10.85, -3.6, 0, 90), 19.6), (at(0, -3.6, 9.85), 21.6), (at(0, -3.6, -9.85), 21.6)):
+        pierced(p, "shadow", m, rounded(wide, 6.4, 0.3, 2), [], 0.20, 0.03)
     # The great body is hollow: the hall is in it. Open below where they let go of things, above to the shaft, and ahead where they aimed.
-    block(p, r, "iron", 0, -24, 0, 42, 16.6, 30, 2.4, hollow=[(20.9, -18.0, 0.0, 9.5, 4.4)])
+    block(p, r, "iron", 0, -24, 0, 42, 17.3, 30, 2.4, hollow=[(20.9, -18.0, 0.0, 9.5, 4.4)])
     pierced(p, "shadow", up(0, -23.9, 0), rounded(41.6, 29.6, 1.0, 2), [moved(rounded(5.5, 5.5, 0.6, 4), OUT, 0)], 0.20, 0.03)
-    pierced(p, "shadow", up(0, -7.5, 0), rounded(41.6, 29.6, 1.0, 2), [moved(rounded(3.9, 3.9, 1.94, 10), OUT, 0)], 0.20, 0.03)
-    for m, wide, cut in ((at(20.8, -15.7, 0, 90), 29.6, [moved(rounded(8.6, 3.6, 0.5, 5), 0, -2.2)]), (at(-20.8, -15.7, 0, 90), 29.6, []), (at(0, -15.7, 14.8), 41.6, []), (at(0, -15.7, -14.8), 41.6, [])):
-        pierced(p, "shadow", m, rounded(wide, 16.4, 0.5, 2), cut, 0.20, 0.03)
+    pierced(p, "shadow", up(0, -6.55, 0), rounded(41.6, 29.6, 1.0, 2), [moved(rounded(3.9, 3.9, 1.94, 10), OUT, 0)], 0.20, 0.03)
+    for m, wide, cut in ((at(20.8, -15.25, 0, 90), 29.6, [moved(rounded(8.6, 3.6, 0.5, 5), 0, -2.65)]), (at(-20.8, -15.25, 0, 90), 29.6, []), (at(0, -15.25, 14.8), 41.6, []), (at(0, -15.25, -14.8), 41.6, [])):
+        pierced(p, "shadow", m, rounded(wide, 17.3, 0.5, 2), cut, 0.20, 0.03)
     block(p, r, "hull", 15, -33, 4, 14, 9, 16)
     block(p, r, "hull", -13, -29, -3, 12, 5, 18)
     for x, z in ((-14, 9), (-9, 9), (-14, -8)):  # what it breathed out by
-        p.lathe("iron", up(x, -7.6, z), [(1.9, 0.0), (1.9, 0.6), (1.5, 1.0), (1.4, 9.0), (1.7, 9.6), (1.7, 10.4), (1.35, 10.4), (1.3, 4.0)], 40)
+        p.lathe("iron", up(x, -6.7, z), [(1.9, 0.0), (1.9, 0.6), (1.5, 1.0), (1.4, 9.0), (1.7, 9.6), (1.7, 10.4), (1.35, 10.4), (1.3, 4.0)], 40)
     return lean(p)
 
 

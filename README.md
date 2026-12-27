@@ -67,6 +67,7 @@ godot --path game                       # run it
 - `godot --headless --path game -s tests/fire.gd` tests the ship's great plant beyond them, and `AAD_SANDBOX=1 PART=mend godot --path game
   -s tests/fire_play.gd` plays lighting it (`mend`, or `round` with no parts at all). Two droids do it in part 11 of `tests/net_play.gd`.
   `dev/fire_stills.gd` takes its pictures.
+- `godot --headless --path game -s tests/ice.gd` tests how ice walks from warm to cold, for a place not built yet.
 - `godot --headless --path game -s tests/voyage.gd` tests the journey, `tests/turn.gd` the refinery that turns, `tests/pot.gd` its furnace,
   `tests/over.gd` flying across, `tests/home.gd` the homes at its other end, and `tests/heart.gd` the furnace at work aboard. `AAD_SANDBOX=1
   PART=sail godot --path game -s tests/voyage_play.gd` plays going there (`sail`, `cross`, `fall`), and `tests/yards_play.gd` the place
