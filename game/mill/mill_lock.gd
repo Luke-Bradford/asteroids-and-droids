@@ -10,7 +10,8 @@ const SHUT := 0.36
 ## Seconds to wind the great door the whole way, and how much of that it takes before the ship's own bolts are drawn.
 const HEAVES := 34.0
 ## Every wheel: where it stands, which way it faces, and what it winds. -1 is the door to the outside, 1 the door to the garden, 0 the great
-## door, 2 the tender's hatch, 9 the letting door at Long Tom, and 10 the aft plug.
+## door, 2 the tender's hatch, 9 the letting door at Long Tom, 10 the aft plug, and
+## 11 and 12 the Kettle's hatch and her inner door, from either side.
 const WHEELS: Array = [
 	[Vector3(23.05, 0, 117.80), 90.0, -1], [Vector3(20.05, 0, 116.72), 180.0, -1], [Vector3(15.75, 0, 116.72), 180.0, 1], [Vector3(12.95, 0, 117.22), -90.0, 1], [Vector3(5.6, 0, 98.6), 0.0, 0],
 	[Vector3(96.55, 138.03, 167.65), -90.0, 2],
@@ -18,6 +19,7 @@ const WHEELS: Array = [
 	[Vector3(2.2, -9, 186.32), 90.0, 7], [Vector3(3.15, -9, 220.1), 90.0, 8],
 	[MillTurn.STILL + Vector3(7.2, -122, 2.9), -90.0, 9],
 	[Vector3(-3.2, -9, 220.1), -90.0, 10],
+	[MillKettle.AT + Vector3(0.90, 0, 0.0), 0.0, 11], [MillKettle.AT + Vector3(-0.90, 0, 0.0), 180.0, 11], [MillKettle.AT + Vector3(-0.90, 0, -12.0), 0.0, 12], [MillKettle.AT + Vector3(-0.90, 0, -12.2), 180.0, 12],
 ]
 const LETTING := 9
 ## Said of a wheel that has nothing more to wind.
@@ -44,6 +46,7 @@ func why(s: MillSim, k: int) -> String:
 	if to == 2: return s.tender.why()
 	if to == MillWheels.HATCH: return DONE if s.wheels.hatch >= 1.0 else ""
 	if to == LETTING: return s.pot.why()
+	if to >= MillKettle.WINDS_HATCH: return s.kettle.why(MillKettle.way_of(to))
 	if to == MillVoyage.PLUG: return s.voyage.why(s)
 	if to >= MillFire.COVER: return s.fire.why(s, to)
 	if to >= MillWheels.STOP: return s.wheels.why(s, to - MillWheels.STOP)
@@ -60,6 +63,7 @@ func turn(s: MillSim, k: int, dt: float) -> String:
 	var to: int = WHEELS[k][2]; if to == 2: return s.tender.wind(s, dt)
 	if to == MillWheels.HATCH: s.wheels.open(s, dt); return ""
 	if to == LETTING: return s.pot.open(s, dt)
+	if to >= MillKettle.WINDS_HATCH: s.kettle.wind(MillKettle.way_of(to), dt); return ""
 	if to == MillVoyage.PLUG: return s.voyage.wind(s, dt)
 	if to >= MillFire.COVER: return s.fire.wind(s, to, dt)
 	if to >= MillWheels.STOP: return s.wheels.wind(s, to - MillWheels.STOP, dt)

@@ -1,0 +1,63 @@
+extends "res://tests/deep_play.gd"
+## The Kettle, played for real: in by the hatch, a hot slug against the inner door, and what the hatch has done meanwhile.
+## AAD_SANDBOX=1 PART=look|door|chip godot --path game -s tests/kettle_play.gd
+
+func _initialize() -> void:
+	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
+	while not g.ready_to_play: await process_frame
+	await frames(20); g.dread.wait = 9999.0; g.sim.armed = true; var part := OS.get_environment("PART")
+	match part:
+		"look": await _look()
+		"door": await _door()
+		"chip": await _chip()
+	check(_errors.count == 0, "no script or shader errors"); print("KETTLE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
+
+
+func at(x: float, y: float, z: float) -> Vector3: return MillKettle.AT + Vector3(x, y, z)
+func ice(k: int) -> MillIce.Face: return g.sim.kettle.ice.faces[k]
+## A slug, as it comes from the mould.
+func slug(p: Vector3, hot := MillSteel.POURED) -> int:
+	var one := MillSteel.part("slug", 0.42); one.ours = true; one.hot = hot; var n := g.sim.add_steel(MillSteel.whole([one]), p); g._embody(n); return n
+
+
+## Each state of it, laid down by hand: what it is like to come on.
+func _look() -> void:
+	await put(at(0, 0.05, 1.7)); await face(at(0, 1.2, 0)); await idle(1.0); _still("well"); g.sim.kettle.leaf[0] = 1.0; await idle(0.4); _still("hatch_open")
+	await put(at(0.1, 0.05, -1.0)); await face(at(0, 1.2, -12)); await idle(0.6); _still("passage"); await put(at(0.2, 0.05, -9.4)); await face(at(0, 1.1, -12)); await idle(0.6); _still("door_found"); await put(at(0.35, 0.05, -10.9)); await face(at(-0.2, 1.3, -12)); await idle(0.4); _still("door_near")
+	g.sim.kettle.leaf[0] = 0.0; var n := slug(at(0, 0.75, -11.55)); await put(at(0.7, 0.05, -9.6)); await face(at(-0.1, 1.0, -12)); await idle(0.8); _still("slug_set"); await idle(14.0); _still("slug_works"); await put(at(0.3, 0.05, -5.2)); await face(at(0, 1.1, -12)); await idle(0.3); _still("grains"); await idle(12.0)
+	await put(at(0.7, 0.05, -9.6)); await face(at(-0.1, 1.0, -12)); await idle(0.4); _still("slug_later"); print("  door %.2f hatch %.2f steel %.0f K" % [g.sim.kettle.over(MillKettle.DOOR), g.sim.kettle.over(MillKettle.HATCH), MillSteel.hottest(g.sim.items[n].steel)])
+	ice(MillKettle.HATCH).ice = 9.6; ice(MillKettle.HATCH).white = 1.0; await put(at(-0.1, 0.05, -5.0)); await face(at(0, 1.2, 0)); await idle(0.5); _still("behind"); await put(at(0.2, 0.05, -2.0)); await face(at(0, 1.2, 0)); await idle(0.4); _still("behind_near"); await put(at(0.35, 0.05, -1.0)); await face(at(-0.4, 1.4, 0)); await idle(0.4); _still("feathers")
+	g.sim.kettle.leaf[1] = 1.0; await put(at(0, 0.05, -11.2)); await face(at(0.2, 1.2, -19)); await idle(0.6); _still("mess_door"); await put(at(1.6, 0.05, -13.4)); await face(at(-0.6, 1.2, -19)); await idle(0.4); _still("mess"); await put(at(0.6, 0.05, -17.9)); await face(at(-0.3, 1.5, -19.2)); await idle(0.4); _still("window"); await put(at(-1.0, 0.05, -17.6)); await face(at(0.5, 1.2, -12)); await idle(0.4); _still("mess_back")
+
+
+## All of it by hand, from the well.
+func _door() -> void:
+	var k := g.sim.kettle; var n := slug(at(0.55, 0.6, 1.3)); await put(at(0.35, 0.05, 1.5)); await idle(1.0); print("  stands %s, feet %s" % [g.body.position - MillKettle.AT, g.floats.footed]); await _winds(14, func() -> bool: return k.leaf[0] >= 1.0, "the hatch goes aside")
+	await _takes(n); await walk([at(0, 0.05, 0.6), at(0, 0.05, -3.0), at(0, 0.05, -10.4)]); await face(at(0, 0.8, -11.9)); await idle(2.0); key(KEY_W, true); var near := await _real(func() -> bool: return (g.things[n] as MillItem).position.z < at(0, 0, -11.55).z, 8.0); key(KEY_W, false); check(near and g.carrying == n, "the slug is brought up to the door: %d at %s, from %s" % [g.carrying, (g.things[n] as MillItem).position - MillKettle.AT, g.body.position - MillKettle.AT]); await idle(1.5); _still("held"); g._release(); await idle(0.3); print("  it lies %s" % ((g.things[n] as MillItem).position - MillKettle.AT))
+	check(k.leaf[0] <= 0.0 or k.idle[0] > 0.0, "nobody holds the hatch"); await put(at(-0.75, 0.05, -10.4)); await face(MillLock.grip(16)); await idle(0.4); await tap(KEY_E); await idle(0.3); check(k.leaf[1] == 0.0, "frozen in, it does not turn: %s" % [g.hud.lines.map(func(l: Dictionary) -> String: return l.text)])
+	var t := Time.get_ticks_msec(); var free := await _real(func() -> bool: return not k.shut(MillKettle.DOOR), 90.0); check(free, "the door is free in %.0f s: %.2f, hatch %.2f" % [(Time.get_ticks_msec() - t) / 1000.0, k.over(MillKettle.DOOR), k.over(MillKettle.HATCH)]); _still("free"); await _winds(16, func() -> bool: return k.leaf[1] >= 1.0, "and goes aside"); _still("aside")
+	await walk([at(0, 0.05, -11.0), at(0, 0.05, -13.2)]); check(MillKettle.room_of(g.body.position) == 1, "through, into the mess: %s" % (g.body.position - MillKettle.AT)); await face(at(0.2, 1.3, -19)); await idle(0.4); _still("in_mess"); check(await _real(func() -> bool: return k.leaf[1] <= 0.0, 30.0), "and it comes to behind")
+	await put(at(-0.35, 0.05, -13.4)); await _winds(17, func() -> bool: return k.leaf[1] >= 1.0, "it opens from here as well"); print("  hatch over %.2f, door over %.2f" % [k.over(MillKettle.HATCH), k.over(MillKettle.DOOR)])
+
+
+## Shut in, and out again.
+func _chip() -> void:
+	var k := g.sim.kettle; ice(MillKettle.HATCH).ice = 9.6; await put(at(0.1, 0.05, -1.5)); await face(MillLock.grip(15)); await idle(0.5); await tap(KEY_E); await idle(0.3); check(k.leaf[0] == 0.0, "it will not turn"); await face(at(0.1, 1.2, 0)); await idle(0.3); _still("shut_in"); key(KEY_Q, true); var t := Time.get_ticks_msec(); await idle(6.0); _still("chips"); check(await _real(func() -> bool: return not k.shut(MillKettle.HATCH), 60.0), "chipped free by hand in %.0f s" % ((Time.get_ticks_msec() - t) / 1000.0)); key(KEY_Q, false); await idle(0.4); _still("chipped")
+	await put(at(-0.35, 0.05, -1.2)); await _winds(15, func() -> bool: return k.leaf[0] >= 1.0, "and it opens"); await walk([at(0, 0.05, -0.9), at(0, 0.05, 1.4)]); check(g.body.position.z > at(0, 0, 0.5).z, "out: %s" % (g.body.position - MillKettle.AT)); _still("out")
+
+
+func _real(is_so: Callable, secs: float) -> bool:
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < secs * 1000.0:
+		if is_so.call(): return true
+		await process_frame
+	return is_so.call()
+
+
+## Hands on a wheel until it is done.
+func _winds(k: int, done: Callable, what: String) -> void:
+	await face(MillLock.grip(k)); await idle(0.4); check(g.look.get("what", "") == "wheel" and g.look.get("wheel", -1) == k, "wheel %d is seen: %s" % [k, g.look.get("what", "")]); key(KEY_E, true); var so := await _real(done, 15.0); _still("wheel%d" % k); key(KEY_E, false); check(so, what); await idle(0.2)
+
+
+func _takes(n: int) -> void:
+	await face((g.things[n] as MillItem).global_position); await idle(0.4); check(g.look.get("item", -1) == n, "the slug is seen: %s" % [g.look.get("what", "")]); g._press(); await idle(0.6); check(g.carrying == n, "and taken")

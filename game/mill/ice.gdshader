@@ -28,7 +28,8 @@ float lump(vec3 p) { return texture(lumps, p * 0.31).r * 0.65 + texture(lumps, p
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	float e = 0.07; vec3 side = normalize(abs(n.y) < 0.9 ? cross(n, vec3(0, 1, 0)) : cross(n, vec3(1, 0, 0))); vec3 up = cross(side, n);
-	float here = stands * (1.0 + uneven * 2.4 * (lump(p) - 0.5));
+	// Where it runs out to nothing at its rim is told by the colour of the corners.
+	float here = stands * (1.0 + uneven * 2.4 * (lump(p) - 0.5)) * COLOR.r;
 	float a = stands * (1.0 + uneven * 2.4 * (lump(p + side * e) - 0.5)); float b = stands * (1.0 + uneven * 2.4 * (lump(p + up * e) - 0.5));
 	vec3 bent = normalize(n - side * (a - here) / e - up * (b - here) / e);
 	VERTEX += NORMAL * here; NORMAL = normalize(transpose(mat3(MODEL_MATRIX)) * bent); world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; world_n = bent;
