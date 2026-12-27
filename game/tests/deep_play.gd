@@ -61,3 +61,12 @@ func _fill() -> void:
 	print("  faults ", s.faults(), " coolant ", s.on.coolant, s.live("coolant"), " pumping ", s.pumping()); print("  %.2f days in %.1f s: %s" % [s.sleep.gone, (Time.get_ticks_msec() - t) / 1000.0, s.sleep.why]); check(s.wheels.full() and s.sleep.why == MillSleep.BRIM, "full, and woken for it"); check(opened >= 2, "with a look at the hall in between"); await idle(1.5); _still("brim"); await idle(2.0); await tap(KEY_SPACE); await idle(0.3)
 	await put(Vector3(3.4, -8.95, 146.4)); await face(Vector3(-1.4, -7.6, 138.6)); await idle(0.5); _still("full"); for id: String in ["hall", "commons"]: if not s.on[id]: s.lever(id)
 	await idle(1.0); check(s.sag("hall") == 0.0, "and it is there to be used")
+
+
+## All that has to be so for the fire to burn, without the hour it takes to do.
+func _burning() -> void:
+	var s := g.sim; s.wheels.hatch = 1.0; s.flags.under = true; s.flags.gallery = true; s.on.bearings = true; s.wheels.loose = [1.0, 1.0, 1.0]; s.on.wheels = true; s.fire.door = 1.0; s.fire.cover = 1.0; s.fire.vent = 1.0; s.fire.air = 0.0; s.fit("lead", s.add("PartLead", Vector3.ZERO)); s.fit("coldline", s.add("PartPipe", Vector3.ZERO)); for k in MillFire.HOOPS: s.fire.cold[k] = 1.0
+	join("post6", "chill"); s.on.chill = true; s.fire.lit = true; s.flags.lit = true; s.on.lance = false; s.intake.hung.clear(); s.power.solve(s)
+
+
+func key_look() -> Array: return g.hud.keys.map(func(q: Array) -> String: return q[1])

@@ -105,8 +105,13 @@ func _wound() -> void:
 ## Eight leaves, each in two halves, folded up against her side.
 func _outside() -> void:
 	for k in MillAft.LEAVES:
-		var at := MillAft.root(k); var s := MillAft.side(k); var n := Node3D.new(); n.position = Vector3(at.x, HINGE.y, at.z + s * HINGE.x); n.rotation.y = 0.0 if s > 0.0 else PI; add_child(n)
+		var n := hinge(k); add_child(n)
 		var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, 0.0, true).reparent(near, false); var far := Node3D.new(); far.position = Vector3(0, 0, HALF); near.add_child(far); _put("GreatLeaf", Vector3.ZERO, 0.0, true).reparent(far, false); _leaves.append([near, far])
+
+
+## Where one of them is hung, and how far open it stands, 0 to 1: the near half goes down and the far one out.
+static func hinge(k: int) -> Node3D: var at := MillAft.root(k); var s := MillAft.side(k); var n := Node3D.new(); n.position = Vector3(at.x, HINGE.y, at.z + s * HINGE.x); n.rotation.y = 0.0 if s > 0.0 else PI; return n
+static func unfold(near: Node3D, far: Node3D, v: float) -> void: var u := smoothstep(0.0, 1.0, v); near.rotation.x = -PI * 0.5 * (1.0 - u); far.rotation.x = PI * (1.0 - u); far.position.y = -APART * (1.0 - u)
 
 
 ## What keeps the sun out of the hold but for the ports: only shadows of walls, for the walls themselves are plates with seams between them.
@@ -198,7 +203,7 @@ func show_as(dt: float) -> void:
 		_was[n] = v; _rims[n].rotation.z = -v * TURNS * TAU; var c := floori(v * TURNS * 3.0)
 		if c != _clicked[n]: _clicked[n] = c; room.game.air.at("click", MillLock.grip(FIRST + n), 0.35, 0.5, 8.0)
 		if n == 0: _door.position.z = MID + ASIDE * smoothstep(0.0, 1.0, v); continue
-		var u := smoothstep(0.0, 1.0, v); (_leaves[n - 1][0] as Node3D).rotation.x = -PI * 0.5 * (1.0 - u); var far: Node3D = _leaves[n - 1][1]; far.rotation.x = PI * (1.0 - u); far.position.y = -APART * (1.0 - u)
+		unfold(_leaves[n - 1][0], _leaves[n - 1][1], v)
 	_grows(k)
 
 

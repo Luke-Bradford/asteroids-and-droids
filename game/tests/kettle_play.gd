@@ -1,6 +1,6 @@
 extends "res://tests/deep_play.gd"
 ## The Kettle, played for real: in by the hatch, a hot slug against the inner door, and what the hatch has done meanwhile.
-## AAD_SANDBOX=1 PART=look|door|chip|cold|coat|long|hew|aft|leaves|night|mate godot --path game -s tests/kettle_play.gd
+## AAD_SANDBOX=1 PART=look|door|chip|cold|coat|long|hew|aft|leaves|night|mate|side|round godot --path game -s tests/kettle_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -18,6 +18,8 @@ func _initialize() -> void:
 		"leaves": await _leaves()
 		"night": await _night()
 		"mate": await _mate()
+		"side": await _side()
+		"round": await _round()
 	check(_errors.count == 0, "no script or shader errors"); print("KETTLE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -133,6 +135,33 @@ func _mate() -> void:
 	for x in [5, 6]: for y in 3: for z in [1, 2]: k.floe.full[MillFloe.number(Vector3i(x, y, z))] = 0
 	k.floe.turns += 1; await idle(0.6); check(f.free, "free"); _still("free"); await idle(1.4); _still("looks"); await put(at(13.0, 0.05, MID + 0.5)); await face(at(16, 0.9, MID)); await idle(3.0); _still("walks"); print("  at %.1f, way %.0f, block %d" % [f.x, f.way, f.at]); check(await _real(func() -> bool: return f.at >= 0, 40.0), "and finds something to scrape: block %d" % f.at)
 	await put(at(f.x + f.way * -2.2, 0.05, MID + 0.4)); await face(at(f.x, 0.8, MID)); await idle(0.7); _still("scrapes"); await idle(0.9); _still("scrapes2")
+
+
+## The ship lies beside her, with everything she needs to put somebody across.
+func _beside() -> void:
+	var s := g.sim; s.voyage.here = MillVoyage.OUTER; s.voyage.bound = MillVoyage.OUTER; s.flags.cold = true; s.flags.board = true; s.flags.sailed = true; s.belt.off = s.voyage.rocks()
+	await _late(); _plant(); _burning(); s.on.intake = true; s.power.solve(s); await idle(0.8); check(s.intake.pull(s) > 0.3, "the throat pulls: %.2f" % s.intake.pull(s))
+
+
+## Over to her with something heavy, and home again.
+func _side() -> void:
+	var s := g.sim; await _beside(); await put(Vector3(24.4, 0.05, 44.0)); await face(MillKettle.PLACE + Vector3(0, 0, 40)); await idle(1.2); _still("seen"); await face(MillKettle.PLACE); await idle(0.5); _still("hatch"); g.camera.fov = 22.0; await frames(3); _still("glass"); g.camera.fov = 75.0; check("Cross" in key_look(), "she offers to take one over: %s" % [key_look()])
+	g.sim.worn.append(MillMap.COAT); g._dress(); var n := s.add(MillFloe.BLOCK, Vector3(25.4, 1.0, 44.0)); g._embody(n); await idle(0.5); await _takes(n); await face(MillKettle.PLACE); await idle(0.4); await tap(KEY_E); check(g.floats.over.on == MillOver.OUT, "off it goes, with 200 kg: %s" % [key_look()]); var t := Time.get_ticks_msec(); var next := 0
+	while g.floats.over.on != MillOver.NOT and Time.get_ticks_msec() - t < 90000:
+		await process_frame; var o := g.floats.over; if o.on == MillOver.NOT: break
+		if o.age > 4.0 + next * 5.0: await face(MillKettle.PLACE + Vector3(0, 1.0, 0)); _still("over%d" % next); next += 1
+	await frames(3); _still("there"); print("  took %.0f s, at %s" % [(Time.get_ticks_msec() - t) / 1000.0, g.body.position - MillKettle.AT]); check(g.body.position.distance_to(MillKettle.AT + MillKettle.PORCH) < 1.0, "put down before the hatch"); check(s.flags.has("kettle"), "and is told of"); check(g.carrying == n and (g.things[n] as MillItem).position.distance_to(g.body.position) < 3.0, "with what it carried")
+	await idle(1.2); check(g.body.position.distance_to(MillKettle.AT + MillKettle.PORCH) < 1.5 and g.body.velocity.length() < 0.5, "and stays there: %s, %s" % [g.body.position - MillKettle.AT, g.body.velocity]); await face(at(0, 1.3, 0)); await idle(0.6); _still("porch"); g._release(); await idle(0.4); await face(MillKettle.inward(Vector3(-24, -10, 100))); await idle(0.6); _still("ship")
+	check("Cross" in key_look(), "and may go home: %s" % [key_look()]); await tap(KEY_E); await frames(2); check(g.floats.over.on == MillOver.HOME, "it does"); check(g.body.position.distance_to(MillKettle.outward(MillKettle.AT + MillKettle.PORCH)) < 4.0, "and is where the ship sees it"); _still("leaves"); t = Time.get_ticks_msec(); await idle(12.0); _still("back"); check(await _real(func() -> bool: return g.floats.jets.brought == MillJets.NOT, 75.0), "home in %.0f s" % ((Time.get_ticks_msec() - t) / 1000.0)); await idle(1.0); check(g.body.position.distance_to(g.floats.stood) < 3.0, "on the ship again: %s" % g.body.position)
+
+
+## All round the outside of her.
+func _round() -> void:
+	var s := g.sim; await _beside(); g.sim.worn.append(MillMap.COAT); s.flags.kettle = true
+	for e: Array in [["front", Vector3(3, 2, 15), Vector3(0, 1.3, 0)], ["long", Vector3(-8, 9, 12), Vector3(60, 0, -12)], ["trunk", Vector3(20, 6, -8), Vector3(34, 1, -16)], ["tanks", Vector3(4, -9, 0), Vector3(20, -4, -16)], ["waist", Vector3(40, 9, -8), Vector3(52, 5, -17)], ["side", Vector3(70, 6, 14), Vector3(84, 0, -8)], ["neck", Vector3(104, 9, 8), Vector3(124, 1, -16)], ["tent", Vector3(150, 16, 14), Vector3(134, 2, -16)], ["stern", Vector3(-30, 9, 12), Vector3(-38, 1, -10)], ["whole", Vector3(20, 20, 49), Vector3(50, 0, -16)], ["seam", Vector3(4.6, 2.2, 3.2), Vector3(2.2, 2.8, 1.2)]]:
+		var b := g.body; var c: Vector3 = MillKettle.AT + e[1]; g.floats.jets.gas = MillJets.FULL; b.position = c - Vector3(0, MillGame.EYE, 0); b.velocity = Vector3.ZERO; g._was_at = b.position; await frames(4); await face(MillKettle.AT + e[2]); await idle(0.35); b.position = c - Vector3(0, MillGame.EYE, 0); b.velocity = Vector3.ZERO; await frames(3); _still(e[0])
+	s.kettle.aft.leaves.fill(1.0); await idle(0.3); var p := at(70, 14, 16); g.body.position = p; g.body.velocity = Vector3.ZERO; await face(at(82, 0, -8)); await idle(0.2); _still("leaves_out")
+	await put(at(80, 9.7, -16)); await idle(1.0); check(g.floats.footed, "feet hold to her back: %s" % (g.body.position - MillKettle.AT)); await face(at(125, 4, -16)); await idle(0.4); _still("back_of"); await walk([at(86, 9.7, -16)]); check(g.body.position.distance_to(at(86, 9.65, -16)) < 0.6, "and one can walk there: %s" % (g.body.position - MillKettle.AT))
 
 
 func _real(is_so: Callable, secs: float) -> bool:

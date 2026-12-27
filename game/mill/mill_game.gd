@@ -26,6 +26,7 @@ var yards := MillYards.new()
 var kettle := MillKettleRoom.new()
 var caster := MillCaster.new()
 var tom := MillTom.new()
+var hull := MillKettleHull.new()
 var line := MillLine.new()
 var gas := MillGas.new()
 var dread := MillDread.new()
@@ -127,7 +128,7 @@ func _ready() -> void:
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
-	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
+	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
 	if sandbox or aboard: menu.close(); _resume()
@@ -846,10 +847,12 @@ func _physics_process(dt: float) -> void:
 	for c: int in ropes: if not yards.waits(ropes[c]): (ropes[c] as MillRope).step(dt, space)
 	if not runs(): return
 	air.passing = _passes(); if not led: for b in view.bays: b.step(things, sim, dt)
-	view.pilot.draw(things, sim, dt); yard.step(dt); rock.step(dt); porch.step(dt); dray.step(dt); deep.step(dt); gallery.step(dt); yards.step(dt); kettle.step(dt); caster.step(); line.step(dt); gas.step(dt); run.step(dt); _bits(dt)
+	view.pilot.draw(things, sim, dt); yard.step(dt); rock.step(dt); porch.step(dt); dray.step(dt); deep.step(dt); gallery.step(dt); yards.step(dt); hull.step(); kettle.step(dt); caster.step(); line.step(dt); gas.step(dt); run.step(dt); _bits(dt)
 	if led: vigil._notice(); return
 	dread.step(dt); feed.step(dt); vigil.step(dt); hauler.follow(things, view.bays, sim, carrying, nearest(hauler.position), dt); air.passing = false
 	for id: int in things:
+		# What somebody has hold of is not lost, however far off they are being taken.
+		if id == carrying or net != null and net.taken(id): continue
 		var t: MillItem = things[id]
 		if sim.items[id].where != "world" or not (rock.lost(t.position) or (t.position.x < 21.0 and t.position.y < -3.0)) or rock.keeps(t.position) or MillWheels.within(t.position) or MillFire.within(t.position): continue
 		# Too much for anybody to have brought back: it hangs where it got to. But what there is only one of is never lost.
@@ -1096,7 +1099,7 @@ func _process(dt: float) -> void:
 	_see(dt); _news(); if net != null: net.settle(dt)
 	view.follow(sim, camera.position, dt, folk().slice(1).map(func(f: Dictionary) -> Vector3: return f.at))
 	for h: Array in view.heard: air.at(h[0], h[1], h[2], h[3], h[4])
-	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); kettle.show_as(dt); caster.show_as(dt); tom.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
+	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); kettle.show_as(dt); caster.show_as(dt); tom.show_as(dt); hull.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
 	for id: int in things: var t: MillItem = things[id]; if t.wheel != null: t.wheel.rotation.z += sim.items[id].fuel * 38.0 * dt
 	air.follow(sim, camera.position, view.bays, hauler.position, hauler.moves, dt); air.own("cutting", 0.35 if _cutting else 0.0, 1.0, dt); air.own("grind", 0.5 if arms.boring() else 0.0, 1.5, dt); air.outside(1.0 if rock.outside(camera.position) else porch.thin(camera.position), dt)
 	for c: int in ropes:

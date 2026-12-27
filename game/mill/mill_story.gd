@@ -44,10 +44,19 @@ const LINES := {
 	"tuck": "It was told to keep the beds made. Nobody was left to tell it to stop. I know how that goes.",
 	"given": "It had enough for itself or for the window.",
 	"board": "Sixty of them. Its mind stopped the works, and sixty got away. Read me the last line again.",
+	"cold": "The Kettle. The last word I had from her was: hold full, all well.",
+	"kettle": "Her hatch is frozen from the inside. Nothing in the dark does that.",
+	"lamp": "There is a lamp in there. It is none of mine.",
+	"beds": "Sling over sling, on every wall. There were six in her crew.",
+	"rooms": "Both valves to the rooms. That is how the ice got out. She let her cargo go, and kept sixty-six people warm. She was asked once.",
+	"thaws": "It was told to keep that way clear, and lit its lamp when it could not.",
+	"ways": "Dry, from end to end. She could carry again. I would have liked to tell her so.",
 	"quiet": "They asked me to stop. I have stopped.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
-const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board"}
+const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board", "cold": "cold", "kettle": "kettle"}
+## What is only to be seen from one of the Kettle's rooms, by whichever droid is in it.
+const HERS := {"lamp": 1, "beds": 3, "rooms": 4}
 ## What makes a noise that is heard in the garden. The mill itself only hums.
 const LOUD: Array[String] = ["lance", "intake", "grinder", "grinder2"]
 
@@ -76,6 +85,9 @@ func _so(s: MillSim, id: String) -> bool:
 		"heart": return s.pot.jaws.any(func(j: float) -> bool: return j >= 1.0)
 		"dark": return not s.working("lamp")
 		"quiet": return ready(s) and hushed(s)
+		"thaws": return s.kettle.fellow.free
+		"ways": return s.flags.has("kettle") and s.kettle.dry()
+	if HERS.has(id): return s.about.any(func(p: Vector3) -> bool: return MillKettle.room_of(p) == HERS[id])
 	return s.flags.has(FLAGS[id])
 
 
@@ -90,6 +102,16 @@ func may_come(s: MillSim) -> bool: return ready(s) and hushed(s) and not s.worki
 func end(s: MillSim) -> void:
 	if s.flags.has("ended"): return
 	seen = false; s.flags.ended = true; s.events.append({"what": "ended"})
+
+
+## What is wanted at the Cold. It says what, and never how.
+func aim_cold(s: MillSim) -> Array[String]:
+	var k := s.kettle
+	if not s.flags.has("kettle"): return ["Get aboard the Kettle", "She lies off the deck, and the beam reaches as far as her porch." if s.wears(MillMap.COAT) else "It is colder over there than a bare droid can stand for long."]
+	if not s.flags.has("m_lamp"): return ["Get in", "It is only ice that holds her doors. Ice goes from where it is warm to where it is not."]
+	if not k.fellow.free: return ["See whose lamp that is", "It is fourteen metres in, and has not moved in a hundred years."]
+	if not k.dry(): return ["Clear her ways", "There is a season's work in it for two droids, or for her. She is set for something else."]
+	return ["The Kettle is clear", "All that was in her ways is in her hold, where she always meant it to be."]
 
 
 ## What is wanted once the ship is fed and the far door is open, or nothing if the rest of the works can say.

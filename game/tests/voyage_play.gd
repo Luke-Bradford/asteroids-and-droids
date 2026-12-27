@@ -13,15 +13,6 @@ func _initialize() -> void:
 	check(_errors.count == 0, "no script or shader errors"); print("VOYAGE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
-## All that has to be so for the fire to burn, without the hour it takes to do.
-func _burning() -> void:
-	var s := g.sim; s.wheels.hatch = 1.0; s.flags.under = true; s.flags.gallery = true; s.on.bearings = true; s.wheels.loose = [1.0, 1.0, 1.0]; s.on.wheels = true; s.fire.door = 1.0; s.fire.cover = 1.0; s.fire.vent = 1.0; s.fire.air = 0.0; s.fit("lead", s.add("PartLead", Vector3.ZERO)); s.fit("coldline", s.add("PartPipe", Vector3.ZERO)); for k in MillFire.HOOPS: s.fire.cold[k] = 1.0
-	join("post6", "chill"); s.on.chill = true; s.fire.lit = true; s.flags.lit = true; s.on.lance = false; s.intake.hung.clear(); s.power.solve(s)
-
-
-func key_look() -> Array: return g.hud.keys.map(func(q: Array) -> String: return q[1])
-
-
 func _sail() -> void:
 	var s := g.sim; await idle(0.6); check(s.fire.lit and s.working("chill"), "it burns, and is kept cold"); print("  aim ", s.aim()); await put(at(-3.0, 28.4)); await face(MillLock.grip(MillVoyage.WHEEL)); check(g.look.get("wheel", -1) == MillVoyage.WHEEL, "a wheel by the aft plug: %s" % [g.look]); _still("plug"); await tap(KEY_E); await idle(0.4); check(s.voyage.plug == 0.0, "it will not turn for nothing")
 	await put(at(7.2, 0.7)); await face(MillMap.place("strike", MillGallery.HANGS)); await idle(0.3); print("  ", (g.view.screens.strike as Label3D).text.replace("\n", " | "), "  ", key_look()); await tap(KEY_E); await idle(0.4); check(s.voyage.bound == "yards", "a course is laid"); print("  ", (g.view.screens.strike as Label3D).text.replace("\n", " | ")); _still("desk"); check(s.voyage.holds(s) == "", "nothing holds her: " + s.voyage.holds(s))

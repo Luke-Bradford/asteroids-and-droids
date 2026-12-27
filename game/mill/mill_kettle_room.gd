@@ -96,7 +96,7 @@ func _shell() -> void:
 
 ## Nothing in her falls.
 func _weightless() -> void:
-	var a := Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = MillKettle.HULL.size; c.shape = x; a.add_child(c); a.position = MillKettle.HULL.get_center(); a.priority = 3; a.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; a.gravity = 0.0; a.collision_mask = 2 | 8; a.collision_layer = 0; add_child(a)
+	var a := Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = MillKettle.SPACE.size; c.shape = x; a.add_child(c); a.position = MillKettle.SPACE.get_center(); a.priority = 3; a.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; a.gravity = 0.0; a.collision_mask = 2 | 8; a.collision_layer = 0; add_child(a)
 
 
 ## How near the rim of a leaf, 0 in the middle and 1 at the edge.

@@ -17,10 +17,14 @@ const TILL_DRY := "Until her ways are dry"
 const TILL := 3
 const LONGEST := 60.0
 const HER_LONGEST := 200.0
+const AWAY_LONGEST := 400.0
 const BRIM := "The wheels are full."
 ## Seconds to a stride: while the lance is cutting, one bite of its; else two minutes.
 const NEAR := 1.0
 const FAR := 120.0
+## And under way, with more than so many days still to go and nothing being cut.
+const YEARS := 3600.0
+const LONG_AWAY := 1.0
 ## What a droid is woken for. The ship says what happened, and then that.
 const WAKES: Array[String] = ["shed", "trip", "halted", "backwards", "slipped", "sank", "died", "arrived"]
 const SAID := "I woke you."
@@ -33,6 +37,8 @@ const DARES := 4.0 * 3600.0
 const TAKES := 17.0 * 3600.0
 const LIKES: Array[String] = ["Canister", "CableCoil", "PartFuse", "PartRelay"]
 const BEARS := 30.0
+## It has only so much room for them, and only so many it likes.
+const MOST := 14
 ## Days of light until the shoot is as big as it gets.
 const GROWN := 12.0
 
@@ -73,7 +79,7 @@ func lie(who: int, stall: int) -> String:
 static func stall(k: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, deg_to_rad(FACING[k])), STALLS[k])
 ## Is anybody lying down aboard the Kettle?
 func hers() -> bool: return lies[0] >= HERS or lies[1] >= HERS
-func longest() -> float: return HER_LONGEST if hers() else LONGEST
+func longest(s: MillSim) -> float: return HER_LONGEST if hers() else AWAY_LONGEST if s.voyage.going() else LONGEST
 ## Seconds until what the last of them waits for: dry ways, the end of the journey, if there is one, or full wheels.
 func till(s: MillSim) -> float: return s.kettle.eta() if hers() else s.voyage.left() * DAY if s.voyage.going() else s.wheels.eta(s)
 func named(s: MillSim) -> String: return NAMES[span] if span != TILL else TILL_DRY if hers() else TILL_THERE if s.voyage.going() else NAMES[TILL]
@@ -91,14 +97,14 @@ func doze(s: MillSim, who: int) -> String:
 	if s.belt.going(): return "The ship is under way."
 	if span == TILL and choices(s) <= TILL: span = 0; return "The wheels are not filling." if not s.voyage.going() and not hers() else "Not now."
 	willing[who] = true; if range(company).any(func(k: int) -> bool: return lies[k if company > 1 else who] < 0 or not willing[k if company > 1 else who]): return ""
-	asleep = true; left = (longest() if span == TILL else SPANS[span]) * DAY; gone = 0.0; why = ""; cleared = 0; moved = 0; dark = true; _haul = 0.0; _since = 0.0; return ""
+	asleep = true; left = (longest(s) if span == TILL else SPANS[span]) * DAY; gone = 0.0; why = ""; cleared = 0; moved = 0; dark = true; _haul = 0.0; _since = 0.0; return ""
 
 
 func wake(because: String) -> void: asleep = false; left = 0.0; why = because; willing = [false, false]
 
 
 ## How many lengths of sleep there are to choose from: the last only while the wheels are filling, and will be full before it is absurd.
-func choices(s: MillSim) -> int: return SPANS.size() + int(till(s) < longest() * DAY)
+func choices(s: MillSim) -> int: return SPANS.size() + int(till(s) < longest(s) * DAY)
 ## Days this one will last, as things stand.
 func lasts(s: MillSim) -> float: return till(s) / DAY if span == TILL else SPANS[span]
 
@@ -132,6 +138,7 @@ func _stride(s: MillSim) -> float:
 	# Nobody aboard the Kettle hears what goes on at home, so it need not be gone into so closely.
 	if hers() and not s.intake.cutting(s): return FAR * 4.0
 	var pull := s.intake.pull(s); if s.intake.cutting(s): return NEAR
+	if s.voyage.going() and s.voyage.left() > LONG_AWAY and s.intake.hung.is_empty(): return YEARS
 	if s.intake.hung.is_empty() or pull <= 0.0: return FAR
 	var soon := FAR; for h in s.intake.hung: soon = minf(soon, h.left / pull)
 	return clampf(soon, NEAR, FAR)
@@ -148,7 +155,7 @@ func _clear(s: MillSim, dt: float) -> void:
 
 func _prowl(s: MillSim, dt: float) -> void:
 	_since += dt; if s.working("hall") or not s.flags.has("hall"): _dark = 0.0; return
-	_dark += dt; if _dark < DARES or _since < TAKES: return
+	_dark += dt; if _dark < DARES or _since < TAKES or moved >= MOST: return
 	_since = 0.0; var best := -1; var most := -1.0
 	for n: int in s.items:
 		var i: Dictionary = s.items[n]; var at: Vector3 = i.at; if i.where != "world" or i.has("steel") or i.kind == MillTender.PLANT or s.weight(n) > BEARS or at.z > 94.0 or at.z < 0.0 or absf(at.x) > 18.0 or at.distance_to(MillDread.NEST) < 6.0: continue
@@ -192,4 +199,4 @@ static func sound(d: Variant) -> bool:
 func restore(d: Dictionary, live := false) -> void:
 	grown = clampf(d.grown, 0.0, GROWN); days = maxf(0.0, d.days); span = clampi(int(d.span), 0, TILL if live else TILL - 1); lies = [-1, -1]; willing = [false, false]; asleep = false; left = 0.0; if not live: return
 	for k in 2: lies[k] = int(d.lies[k]); willing[k] = d.willing[k]
-	asleep = d.asleep; left = clampf(d.left, 0.0, HER_LONGEST * DAY); gone = clampf(d.gone, 0.0, HER_LONGEST)
+	asleep = d.asleep; left = clampf(d.left, 0.0, AWAY_LONGEST * DAY); gone = clampf(d.gone, 0.0, AWAY_LONGEST)

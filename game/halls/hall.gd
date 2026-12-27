@@ -55,6 +55,9 @@ const PAINTS := {
 	"hull": [Color(0.215, 0.222, 0.226), 2.6, 0.44, 0.35, 0.8, 0.10, 0.0, 0.8, "blue_metal_plate"],
 	"iron": [Color(0.075, 0.077, 0.080), 1.8, 0.46, 0.55, 0.9, 0.04, 0.0, 0.6, "metal_plate_02"],
 	"oxide": [Color(0.15, 0.055, 0.035), 1.6, 0.38, 0.1, 0.8, 0.22, 0.0, 0.9, "green_metal_rust"],
+	# Water that came off as vapour and settled where it was cold; and thin bright cloth, gone dull with a hundred years of sun.
+	"rime": [Color(0.72, 0.77, 0.82), 0.7, 0.30, 0.0, 0.7, -1.0, 0.0, 0.0, "moon_meteor_01"],
+	"silver": [Color(0.42, 0.42, 0.41), 1.6, 0.55, 0.55, 0.8, -1.0, 0.0, 0.35, "fabric_leather_02"],
 	"bone": [Color(0.42, 0.41, 0.375), 1.4, 0.42, 0.0, 0.6, 0.02, 0.0, 0.9, "blue_metal_plate"],
 	"fill_metal": [Color(0.46, 0.49, 0.53), 0.3, 0.45, 0.7, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],
 	"fill_copper": [Color(0.42, 0.20, 0.10), 0.3, 0.50, 0.7, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],

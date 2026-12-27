@@ -437,7 +437,7 @@ func wanted() -> Array[String]:
 	first.append_array(rest); return first
 
 
-func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (kind != "Gyre" or flags.has("gyre")) and (kind not in ["PartLead", "PartPipe"] or flags.has("gallery")) and (kind != MillMap.COAT or flags.has("cold"))
+func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (kind != "Gyre" or flags.has("gyre")) and (kind not in ["PartLead", "PartPipe"] or flags.has("gallery")) and (kind != MillMap.COAT or voyage.knows(self, MillVoyage.OUTER))
 
 
 ## The machine that is waiting for this part, or "".
@@ -618,7 +618,7 @@ func lever(id: String) -> String:
 	if lacks(id) != "": return "It needs a %s." % (MillMap.ITEMS[lacks(id)][0] as String).to_lower()
 	if id == "drive" and not faults().is_empty(): return faults()[0]
 	if id != "pilot" and not live(id): return "No power here."
-	if id == "strike": return course((MillVoyage.PLACES.find(voyage.bound) + 1) % MillVoyage.PLACES.size()) if fire.lit else fire.strike(self)
+	if id == "strike": return course(voyage.next(self)) if fire.lit else fire.strike(self)
 	if id == "wheels" and wheels.refuses(self) != "": return wheels.refuses(self)
 	if id == "blast" and not clear("car2"): return "There is a sled standing at the door."
 	on[id] = true
@@ -791,6 +791,7 @@ const MILL_OUT := Vector3(-7.6, 0.8, 24.6)
 # --- what to do next --------------------------------------------------------------------------
 
 ## What is wanted, and a nudge for whoever asks. Never where to go and what to press.
+const FOLLOW: Array[String] = ["Follow the boats", "They went for water, to where it is cold. The desk can find it now."]
 func aim() -> Array[String]:
 	if not flags.has("balcony"): return ["Get some light", "One thing up here is still warm. Something used to be joined to it."]
 	if gives("pilot") == 0.0 and not flags.has("ground"):
@@ -814,7 +815,9 @@ func aim() -> Array[String]:
 	if not flags.has("moved"): return ["Find a better rock", "The lance has eyes, and there are others out there."]
 	if voyage.going() and fire.lit: return ["Sleep", "It is %s to %s, and nothing here needs a hand." % [MillSleep.days_of(voyage.left()), MillVoyage.NAMES[voyage.bound]]]
 	if flags.has("lit") and not fire.lit: return ["Light the long fire again", "It went out, as they do."]
-	if voyage.here == "yards": return ["Get aboard Long Tom", "All of it moves but one place."] if not flags.has("aboard") else (["Bring its heart home", "It is four tonnes, and down where things weigh."] if pot.where != MillPot.HOME else (["The Yards are yours", "There is steel enough here for every hall she has."] if flags.has("cast") else ["Cast something", "It stands on the deck by the mouth, and wants what only the fire gives."]))
+	if voyage.here == MillVoyage.OUTER: return story.aim_cold(self)
+	if voyage.here == "yards": return ["Get aboard Long Tom", "All of it moves but one place."] if not flags.has("aboard") else (["Bring its heart home", "It is four tonnes, and down where things weigh."] if pot.where != MillPot.HOME else ((["The Yards are yours", "There is steel enough here for every hall she has."] if not flags.has("board") else FOLLOW) if flags.has("cast") else ["Cast something", "It stands on the deck by the mouth, and wants what only the fire gives."]))
+	if flags.has("board") and not flags.has("cold"): return FOLLOW
 	if flags.has("lit"): return ["Find who is left", "She can go again. The watch's desk knows of one place that still turns."] if not flags.has("sailed") else ["The works are yours", "There is power aboard for every hall she has."]
 	if flags.has("under"):
 		if not wheels.up: return ["Wake the wheels", "They float, or they stand. What floats them must never stop, and one thing aboard never does."]

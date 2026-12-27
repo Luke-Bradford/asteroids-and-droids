@@ -1,0 +1,110 @@
+class_name MillKettleHull
+extends Node3D
+## The Kettle from outside: seen across the dark from the ship, and close to by whoever is there. It is the same hull either way, told from
+## the ship's side of things or from her own. Built when the ship first makes for her, or somebody comes to her.
+
+const PATH := "res://assets/models/kettle_hull/kettle_hull.glb"
+const PIECES: Array[String] = ["HullHead", "HullTrunk", "HullTanks", "HullWaist", "HullHold", "HullNeck", "HullTent", "HullStern", "HullRime"]
+## From this far off all of her is drawn; beyond, she is a speck with the sun on it.
+const FULL := 6000.0
+## The light the ship keeps on her porch: how far off it is hung, along the line to the ship, and what colour it is there.
+const HANGS := 70.0
+const GLOW := Color(1.0, 0.70, 0.44)
+## Where the ship's own lance is, that it comes from.
+const LANCE := Vector3(30, 14, 44)
+## Her name, on the side the ship lies on, under the leaves.
+const NAME_AT := Vector3(82.5, -5.35, MillLongWay.MID + 8.625)
+const NAME_HIGH := 2.3
+const MID := MillLongWay.MID
+
+var game: MillGame
+var _built := false
+var _all := Node3D.new()
+var _ship: Node3D
+var _lamp: SpotLight3D
+var _speck: MeshInstance3D
+var _leaves: Array[Array] = []
+var _was: Array[float] = []
+var _sun := Basis.IDENTITY
+var _here := false
+
+
+func setup(g: MillGame) -> void:
+	game = g; _sun = g.sun.basis; add_child(_all); visible = false; var ball := SphereMesh.new(); ball.radius = 6.0; ball.height = 12.0; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.9, 0.95, 1.0) * 2.0
+	_speck = MeshInstance3D.new(); _speck.mesh = ball; _speck.material_override = m; _speck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _speck.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_speck)
+
+
+func _put(name: String, at: Vector3, on: Node3D, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, 0.0, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(on, false); return m
+
+
+func _build() -> void:
+	_built = true; var hall := game.view.hall
+	for e: Array in [["HullHead", PATH], ["FarShip", MillYards.PATH], ["GreatLeaf", MillAftRoom.PATH]]: if not hall.pieces.has(e[0]): hall._load(e[1])
+	var was := hall.filth; hall.filth = 0.15; hall.aired = false
+	for name in PIECES: _put(name, Vector3.ZERO, _all)
+	hall.filth = 0.5; _ship = _put("FarShip", MillKettle.LIES.inverse() * (MillYards.SHIP - MillKettle.PLACE), _all); _ship.basis = MillKettle.LIES.inverse()
+	hall.filth = 0.0
+	for k in MillAft.LEAVES:
+		var n := MillAftRoom.hinge(k); _all.add_child(n); var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, near, true); var far := Node3D.new(); far.position = Vector3(0, 0, MillAftRoom.HALF); near.add_child(far); _put("GreatLeaf", Vector3.ZERO, far, true); _leaves.append([near, far, n]); _was.append(-1.0)
+	hall.filth = was; hall.aired = true
+	var l := Label3D.new(); l.text = "KETTLE"; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 160; l.pixel_size = NAME_HIGH / 160.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.07, 0.075, 0.085, 0.82); l.double_sided = false; l.position = NAME_AT; _all.add_child(l)
+	var way := (MillKettle.LIES.inverse() * (LANCE - MillKettle.PLACE)).normalized(); _lamp = SpotLight3D.new(); _lamp.position = MillKettle.PORCH + way * HANGS; _lamp.basis = Basis.looking_at(-way); _lamp.spot_range = HANGS * 1.5; _lamp.spot_angle = rad_to_deg(atan(MillKettle.LIT * 1.15 / HANGS)); _lamp.spot_angle_attenuation = 0.35; _lamp.spot_attenuation = 0.2; _lamp.light_color = GLOW; _lamp.light_energy = 5.0; _lamp.light_specular = 0.3; _lamp.shadow_enabled = game.settings.quality > 0; _all.add_child(_lamp)
+	_solids()
+
+
+## What is bumped into and walked on, all of it plain. Nothing of it stands where her rooms are.
+func _solids() -> void:
+	var solid := func(from: Vector3, to: Vector3) -> void: MillSolid.box(_all, (to - from).abs(), (from + to) * 0.5)
+	# Her head, but for the porch; and what goes on from it.
+	for s: float in [-1.0, 1.0]:
+		solid.call(Vector3(s * 1.96, -1.3, 0.75), Vector3(s * 5.0, 4.1, 1.28)); solid.call(Vector3(s * 4.55, -1.3, 1.0), Vector3(s * 5.15, 4.1, -13.6)); solid.call(Vector3(s * 1.1, -1.3, -20.2), Vector3(s * 5.0, 4.1, -20.7))
+		solid.call(Vector3(5.0, -0.9, MID + s * 1.95), Vector3(34.0, 3.6, MID + s * 2.35)); solid.call(Vector3(34.0, -0.9, MID + s * 3.45), Vector3(53.8, 4.0, MID + s * 3.95))
+		solid.call(Vector3(53.7, -7.5, MID + s * 8.44), Vector3(111.0, 9.6, MID + s * 8.62)); solid.call(Vector3(53.6, -7.5, MID + s * 3.7), Vector3(53.9, 9.5, MID + s * 8.6)); solid.call(Vector3(110.9, -7.5, MID + s * 5.0), Vector3(111.2, 9.5, MID + s * 8.6))
+		for x: float in [6.3, 20.4]: _drum(Vector3(x + 6.6, -4.9, MID + s * 4.0), 3.6, 13.0)
+	solid.call(Vector3(-4.6, -1.3, -13.6), Vector3(-5.1, 4.1, -20.4)); solid.call(Vector3(4.6, 3.7, -13.6), Vector3(5.1, 4.1, -20.4)); solid.call(Vector3(-2.0, 3.0, 0.75), Vector3(2.0, 4.1, 1.28)); solid.call(Vector3(-2.0, -1.3, 0.75), Vector3(2.0, -0.35, 1.28))
+	solid.call(Vector3(-1.2, -1.3, -20.2), Vector3(1.2, 0.6, -20.7)); solid.call(Vector3(-1.2, 2.4, -20.2), Vector3(1.2, 4.1, -20.7)); solid.call(Vector3(-1.2, 0.6, -20.3), Vector3(1.2, 2.4, -20.45))
+	for y: Array in [[3.75, 4.24], [-1.45, -1.0]]: solid.call(Vector3(-4.9, y[0], 1.2), Vector3(4.9, y[1], -20.6))
+	for y: Array in [[3.2, 3.62], [-0.92, -0.55]]: solid.call(Vector3(5.0, y[0], MID - 2.0), Vector3(34.0, y[1], MID + 2.0))
+	for y: Array in [[3.6, 4.08], [-1.08, -0.65]]: solid.call(Vector3(34.0, y[0], MID - 3.6), Vector3(53.8, y[1], MID + 3.6))
+	for y: Array in [[9.42, 9.60], [-7.60, -7.42]]: solid.call(Vector3(53.7, y[0], MID - 8.6), Vector3(111.0, y[1], MID + 8.6))
+	solid.call(Vector3(53.6, 4.0, MID - 3.7), Vector3(53.9, 9.5, MID + 3.7)); solid.call(Vector3(53.6, -7.5, MID - 3.7), Vector3(53.9, -1.1, MID + 3.7)); solid.call(Vector3(47.5, 4.1, MID - 2.8), Vector3(53.1, 6.7, MID + 2.8))
+	# The neck, the tent's ribs, the shield, the boom and the engine.
+	_drum(Vector3(113.2, 1.0, MID), 5.0, 4.4); _drum(Vector3(120.0, 1.0, MID), 3.4, 9.6); _drum(Vector3(-8.0, 1.4, MID + 6.8), 4.5, 5.6); _drum(Vector3(-41.2, 1.4, MID + 6.8), 3.4, 8.6); solid.call(Vector3(-37.0, -0.2, MID + 5.2), Vector3(-10.9, 3.0, MID + 8.4))
+	for k in RIBS: for i in 5: if RIBS_WHOLE[k] > i * 0.2: _rod(rib(k, i * 0.2), rib(k, minf((i + 1) * 0.2, RIBS_WHOLE[k])), 0.2)
+
+
+const RIBS := 12
+const RIBS_WHOLE: Array[float] = [1.0, 1.0, 1.0, 1.0, 0.55, 1.0, 1.0, 1.0, 1.0, 0.35, 1.0, 1.0]
+## A place on rib k of the tent, as the model has it.
+static func rib(k: int, u: float) -> Vector3: var a := deg_to_rad(360.0 / RIBS * k + 11.0); var out := 3.6 + 16.4 * pow(sin(u * PI * 0.5), 0.9); return Vector3(124.0 + 30.0 * pow(u, 1.35), 1.0 + out * sin(a), MID + out * cos(a))
+
+
+func _round(at: Transform3D, wide: float, long: float) -> void:
+	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = wide; s.height = long; c.shape = s; b.add_child(c); b.transform = at; b.collision_mask = 0; _all.add_child(b)
+func _drum(at: Vector3, wide: float, long: float) -> void: _round(Transform3D(Basis(Vector3.BACK, PI * 0.5), at), wide, long)
+func _rod(a: Vector3, b: Vector3, wide: float) -> void: _round(Transform3D(Basis(Quaternion(Vector3.UP, (b - a).normalized())), (a + b) * 0.5), wide, a.distance_to(b))
+
+
+## On the clock of the physics: there has to be something to stand on before anybody does.
+func step() -> void: if not _built and game.kettle.anybody(): _build()
+
+
+func show_as(_dt: float) -> void:
+	var v := game.sim.voyage; var here := game.kettle.here(); var off := v.kettle(); visible = here or not game.yards.here() and off.length() < MillVoyage.SEEN
+	if here != _here: _turned(here)
+	if not visible: return
+	var near := here or off.length() < FULL; if near and not _built: _build()
+	transform = Transform3D(Basis.IDENTITY, MillKettle.AT) if here else Transform3D(MillKettle.LIES, MillKettle.PLACE + off); _all.visible = near; _speck.visible = not near
+	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
+	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far)); _speck.scale = Vector3.ONE * maxf(1.0, far / 1500.0)
+	if not near: return
+	var there := v.here == MillVoyage.OUTER and not v.going(); _ship.visible = here and there; _lamp.visible = there and game.sim.intake.pull(game.sim) > 0.0
+	for k in _leaves.size():
+		# Those one can touch are drawn by the rooms they are wound from.
+		(_leaves[k][2] as Node3D).visible = not here; if _was[k] != game.sim.kettle.aft.leaves[k]: _was[k] = game.sim.kettle.aft.leaves[k]; MillAftRoom.unfold(_leaves[k][0], _leaves[k][1], _was[k])
+
+
+## The sky and the sun are the ship's, and she lies a quarter turn round from her.
+func _turned(here: bool) -> void:
+	_here = here; var sky := game.world.environment.sky.sky_material as ShaderMaterial; sky.set_shader_parameter("turn", MillKettle.LIES if here else Basis.IDENTITY)
+	game.sun.basis = MillKettle.LIES.inverse() * _sun if here else _sun; game.rock.visible = not here; game.boats.visible = not here

@@ -7,6 +7,14 @@ extends RefCounted
 ## Where the sill of her hatch is, a long way from everything else; and all of her there is, from there.
 const AT := Vector3(3000, 0, -3000)
 const HULL := AABB(Vector3(-8, -10, -28), Vector3(130, 22, 36))
+## All the room about her where a place is told from there, and nothing falls.
+const SPACE := AABB(Vector3(-75, -45, -75), Vector3(250, 95, 125))
+## Where her sill is as the ship sees it, when she lies beside her, and how her ways lie by the ship's: her hatch looks at the ship.
+const PLACE := Vector3(230, 12, 20)
+const LIES := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0))
+## Where the ship puts one down before the hatch, from her sill. The ship keeps its lance on that, turned down until it only warms, and so wide.
+const PORCH := Vector3(0, 0.1, 2.75)
+const LIT := 6.0
 const PASSAGE := AABB(Vector3(-1.2, 0, -12), Vector3(2.4, 2.5, 12))
 const MESS := AABB(Vector3(-3.5, 0, -19.2), Vector3(7, 2.8, 7))
 ## Out of the side of the mess, along +x, always open: thirty metres of bare steel, some of it full of ice.
@@ -97,8 +105,16 @@ func _init() -> void:
 	ice.faces[HATCH].white = 1.0; ice.way(1, 2, MOUTH); ice.way(2, 3, MOUTH); ice.way(3, 4, MOUTH); ice.way(4, 5, MOUTH, SEAM); ice.faces[BLOCKS].ice = floe.weighs()
 
 
-static func within(p: Vector3) -> bool: return HULL.has_point(p - AT)
+static func within(p: Vector3) -> bool: return SPACE.has_point(p - AT)
+## The same place as the ship would tell it, and back.
+static func outward(p: Vector3) -> Vector3: return PLACE + LIES * (p - AT)
+static func inward(p: Vector3) -> Vector3: return AT + LIES.inverse() * (p - PLACE)
+## All that is inside her, a little into the walls, with the hatch's own thickness: what is in none of these is out in the dark.
+static var ROOMS: Array[AABB] = [AABB(Vector3(-1.6, -0.8, -12.2), Vector3(3.2, 4.0, 12.6)), AABB(Vector3(-4.2, -0.8, -19.8), Vector3(8.4, 4.4, 8.0)), LONG_WAY.grow(0.4), MillAft.BEDS.grow(0.45), MillAft.PLANT.grow(0.45), MillAft.HOLD.grow(0.4)]
+const OUT := -1
+## Which of her rooms a place is in, or OUT.
 static func room_of(p: Vector3) -> int:
+	if not inside(p): return OUT
 	var x := p.x - AT.x
 	if x > LONG_WAY.position.x: return 2 if x < LONG_WAY.end.x + 0.25 else 3 if x < MillAft.BEDS.end.x + 0.2 else 4 if x < MillAft.PLANT.end.x + 0.2 else 5
 	return 1 if p.z - AT.z < PASSAGE.position.z else 0
@@ -144,7 +160,8 @@ static func _along(i: Dictionary, hot := false) -> Array[Vector3]:
 
 ## How much of what a hot thing gives off falls on each face. What it does not fall on in particular goes into the padding round it.
 func shares(at: Vector3) -> PackedFloat64Array:
-	var out := PackedFloat64Array(); out.resize(FACES.size()); var room := room_of(at); var p := at - AT; var left := 1.0
+	var out := PackedFloat64Array(); out.resize(FACES.size()); var room := room_of(at); if room == OUT: return out
+	var p := at - AT; var left := 1.0
 	for k in FACES.size():
 		if k == BLOCKS and room == 2: out[k] = _seen_by(p); left -= out[k]; continue
 		var f: Array = FACES[k]; if f[2] == Vector3.ZERO or (f[0] != room and k != DOOR): continue
@@ -259,18 +276,28 @@ func eta() -> float:
 	return (floe.weighs() + ice.faces[STEEL].ice) * MillIce.LATENT / (w * USES)
 
 
-## Inside her, and past the sill of the hatch. Outside it there is a boat, and that is warm.
-static func inside(p: Vector3) -> bool: return within(p) and p.z < AT.z
+static func inside(p: Vector3) -> bool: return ROOMS.any(func(r: AABB) -> bool: return r.has_point(p - AT))
+## In the light the ship keeps on her porch.
+static func lit(p: Vector3) -> bool: var q := p - AT; return q.z > 0.0 and q.z < 20.0 and Vector2(q.x, q.y - 1.3).length() < LIT
 
 
 ## Whoever is aboard gives off what warmth they have. `hot` is [where, watts] for all that is hot. When somebody stops, their line winds them in.
 func _cools(s: MillSim, dt: float, hot: Array[Array]) -> void:
 	for k in mini(s.about.size(), s.bodies.size()):
 		var p: Vector3 = s.about[k]; var c: MillChill = s.bodies[k].chill
-		if not inside(p): c.in_air(dt); continue
-		var room := room_of(p); var near: Array = []; for h in hot: if absi(room_of(h[0]) - room) <= int(room + room_of(h[0]) != 1) or leaf[1] > 0.0: near.append([p.distance_to(h[0]), h[1]])
+		if within(p) and not s.flags.has("kettle"): s.flags.kettle = true
+		if lit(p) or not within(p): c.in_air(dt); continue
+		var room := room_of(p); var near: Array = []
+		if room == OUT:
+			for h in hot: if room_of(h[0]) == OUT: near.append([p.distance_to(h[0]), h[1]])
+			c.out(dt * HASTE, DARK, near, MillMap.COAT in s.bodies[k].worn); if c.seized(): _seizes(s, k)
+			continue
+		for h in hot: if absi(room_of(h[0]) - room) <= int(room + room_of(h[0]) != 1) or leaf[1] > 0.0: near.append([p.distance_to(h[0]), h[1]])
 		c.out(dt * HASTE, ice.faces[ROUND[room]].warm, near, MillMap.COAT in s.bodies[k].worn)
-		if c.seized(): c.warm = MillChill.STIFF; var was := s.acting; s.acting = k; s._say("seized"); s.acting = was
+		if c.seized(): _seizes(s, k)
+
+
+func _seizes(s: MillSim, k: int) -> void: s.bodies[k].chill.warm = MillChill.STIFF; var was := s.acting; s.acting = k; s._say("seized"); s.acting = was
 
 
 ## Where the most heat is, from her sill.

@@ -33,6 +33,8 @@ const SOLE := 0.16
 ## How near the still point the ship can take one from, and how squarely one must look at it to be sent there.
 const NIGH := 13.0
 const TOWARD := 0.80
+## The places there are to be taken to, and where each stands off the ship.
+const FAR_SIDE := {"yards": MillTurn.PLACE, "cold": MillKettle.PLACE}
 ## Seconds something heavy may lag far behind the hands, with no weight, before they lose it.
 const CLINGS := 4.0
 const CREEPS := 0.25
@@ -105,37 +107,48 @@ func leap() -> void:
 ## Out of hearing or out of gas, the ship comes for you: by the beam, if it has power, and else with a line.
 func fetched() -> void:
 	if jets.brought != MillJets.NOT: return
-	if game.body.position.distance_to(MillTurn.STILL) < MillWire.FAR: _set_off(); jets.brought = MillJets.OVER; footed = false; game.climb.grips = false; game.hud.tell("You fell off it. The ship has you."); return
+	if MillKettle.within(game.body.position) or game.body.position.distance_to(MillTurn.STILL) < MillWire.FAR: _set_off(); jets.brought = MillJets.OVER; footed = false; game.climb.grips = false; game.hud.tell("You fell off it. The ship has you."); return
 	var beam := game.sim.intake.pull(game.sim) > 0.0; leave(game.body.velocity); footed = false; _snag = 0.0; jets.bring(beam); game.climb.grips = false; game.air.at("motion" if beam else "servo", middle(), 0.6, 0.5, 10.0); game.hud.tell("The ship has you." if beam or not game.sim.reel.is_home() else "A line from the ship has you.")
 
 
-## Whether the ship could take one across from here: to Long Tom, looking that way from her deck, or home from its still point.
+## Whether the ship could take one across from here: to Long Tom or the Kettle, looking that way from her deck, or home from the one's still
+## point or the other's porch.
 func crosses() -> int:
-	var s := game.sim; var p := middle(); if s.voyage.here != "yards" or s.voyage.going() or jets.brought != MillJets.NOT or on >= 0.0: return MillOver.NOT
+	var s := game.sim; var p := middle(); if s.voyage.here not in FAR_SIDE or s.voyage.going() or jets.brought != MillJets.NOT or on >= 0.0: return MillOver.NOT
 	if MillTurn.within(p): return MillOver.HOME if p.distance_to(MillTurn.middle(p)) < NIGH and at_loose(p) else MillOver.NOT
-	return MillOver.OUT if game.rock.outside(p) and at_loose(p) and p.x < MillReel.OVER and (MillTurn.PLACE - p).normalized().dot(-game.camera.global_basis.z) > TOWARD else MillOver.NOT
+	if MillKettle.within(p): return MillOver.HOME if MillKettle.lit(p) and at_loose(p) else MillOver.NOT
+	var to: Vector3 = FAR_SIDE[s.voyage.here]; return MillOver.OUT if game.rock.outside(p) and at_loose(p) and p.x < MillReel.OVER and (to - p).normalized().dot(-game.camera.global_basis.z) > TOWARD else MillOver.NOT
 
 
 ## Over, or home. Says why not, or nothing.
 func cross() -> String:
 	var way := crosses(); if way == MillOver.NOT: return "Not from here."
 	if tied() or not game.holding.is_empty(): return "Not with a line in your hand."
-	if game.carrying >= 0 and game._burdened(): return "That is too heavy to take along."
+	var hers := game.sim.voyage.here == MillVoyage.OUTER; if game.carrying >= 0 and game._burdened() and not hers: return "That is too heavy to take along."
 	if game.sim.intake.pull(game.sim) <= 0.0: return "The throat has no power. Nothing would draw you."
-	leave(game.body.velocity); if way == MillOver.OUT: over.out(game.sim.turn, game.body.position, game.body.velocity)
+	leave(game.body.velocity); if way == MillOver.OUT: over.out(game.sim.turn, game.body.position, game.body.velocity, hers)
 	else: _set_off()
 	jets.brought = MillJets.OVER; footed = false; _snag = 0.0; game.climb.grips = false; game.air.at("motion", middle(), 0.6, 0.5, 10.0); return ""
 
 
 ## From here on one is where the ship sees one to be.
-func _set_off() -> void: var from := game.body.position; over.home(game.sim.turn, from, game.body.velocity); game.moved_to(over.at(game.sim.turn), Basis(Vector3.BACK, game.sim.turn.lies(from)))
+func _set_off() -> void:
+	if MillKettle.within(game.body.position): var at := game.body.position; var way := MillKettle.LIES * game.body.velocity; over.home(game.sim.turn, at, game.body.velocity, true); _told_as(MillKettle.outward(at), MillKettle.LIES); game.body.velocity = way; return
+	var from := game.body.position; over.home(game.sim.turn, from, game.body.velocity); game.moved_to(over.at(game.sim.turn), Basis(Vector3.BACK, game.sim.turn.lies(from)))
+
+
+## The same place told the other way, and everything about one with it: which way one looks as well.
+func _told_as(p: Vector3, by: Basis) -> void:
+	game.moved_to(p, by); if game.climbing(): game.climb.turned(by)
+	else: game.yaw = wrapf(game.yaw + by.get_euler().y, -PI, PI)
 
 
 func _carried(hop: bool, dt: float) -> void:
 	var b := game.body; var t := game.sim.turn; var to := over.step(t, dt); b.velocity = (to - b.position) / dt; b.position = to
 	if over.on == MillOver.HOME and (over.done() or hop and jets.gas > 0.0 and not game.rock.lost(to)): var done := over.done(); over.leave(); jets.brought = MillJets.NOT; _off = 0.8; if done: fetched(); return
 	if not over.done(): return
-	over.leave(); jets.leave(); _off = 0.0; game.moved_to(MillTurn.STILL + MillOver.HOLD, Basis(Vector3.BACK, -t.angle)); b.velocity = Vector3.ZERO; game.sim.flags.aboard = true
+	var hers := over.still; over.leave(); jets.leave(); _off = 0.0; if hers: _told_as(MillKettle.AT + MillKettle.PORCH, MillKettle.LIES.inverse()); b.velocity = Vector3.ZERO; game.sim.flags.kettle = true; return
+	game.moved_to(MillTurn.STILL + MillOver.HOLD, Basis(Vector3.BACK, -t.angle)); b.velocity = Vector3.ZERO; game.sim.flags.aboard = true
 
 
 ## The ride home. Who still has gas may let go of it.

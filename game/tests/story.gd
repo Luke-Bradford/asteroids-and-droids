@@ -13,7 +13,7 @@ func link(s: MillSim, a: String, b: String) -> void: var c := s.new_cable("power
 func line(id: String) -> String: return MillStory.LINES[id]
 
 func _initialize() -> void:
-	_order(); _once(); _any_order(); _hush(); _ends(); _aims(); print("STORY RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
+	_order(); _once(); _any_order(); _hush(); _ends(); _aims(); _cold(); print("STORY RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
 
 
 ## Each thing made whole brings its own line back, when it is done and not before.
@@ -33,7 +33,7 @@ func _order() -> void:
 	# Here the works never ran, so the last two come together. With the ship eating, the last one waits: see _hush.
 	# What became of the boats is for whoever goes and looks: see tests/pick.gd.
 	var lines := MillStory.LINES.keys().filter(func(id: String) -> bool: return not id.begins_with("pick_")).size()
-	s.flags.gap = true; s.flags.crewlock = true; s.flags.dray = true; s.flags.ticker = true; s.flags.lain = true; s.flags.under = true; s.flags.brim = true; s.flags.gallery = true; s.flags.fuel = true; s.flags.lit = true; s.flags.sailed = true; s.flags.yards = true; s.flags.aboard = true; s.pot.jaws[0] = 1.0; s.flags.tuck = true; s.flags.given = true; s.flags.board = true; s.on.lamp = false; s.fire.cover = 1.0; s.fitted.lead = true; s.fire.out[MillFire.SPLIT] = true; run(s, 0.5); s.flags.door = true; run(s, 0.5); ok(said(s).slice(-2) == [line("door"), line("quiet")] and said(s).size() == lines, "and all of it is told: %d of %d" % [said(s).size(), lines])
+	s.flags.gap = true; s.flags.crewlock = true; s.flags.dray = true; s.flags.ticker = true; s.flags.lain = true; s.flags.under = true; s.flags.brim = true; s.flags.gallery = true; s.flags.fuel = true; s.flags.lit = true; s.flags.sailed = true; s.flags.yards = true; s.flags.aboard = true; s.pot.jaws[0] = 1.0; s.flags.tuck = true; s.flags.given = true; s.flags.board = true; s.on.lamp = false; s.fire.cover = 1.0; s.fitted.lead = true; s.fire.out[MillFire.SPLIT] = true; run(s, 0.5); _all_of_her(s); s.flags.door = true; run(s, 0.5); ok(said(s).slice(-2) == [line("door"), line("quiet")] and said(s).size() == lines, "and all of it is told: %d of %d" % [said(s).size(), lines])
 	# The ship does not say "I" until it has eaten again. That is where it turns out who you are.
 	var i_am := RegEx.create_from_string("\\b(I|me|my)\\b"); for t: String in MillStory.LINES: var early: bool = t in ["wake", "crew", "fuse", "grip", "relay", "sled", "leads", "hauler", "mill", "gap", "crewlock", "dray", "ticker"]; if early: ok(i_am.search(line(t)) == null, "no I in " + t)
 	ok(i_am.search(line("eats")) != null, "and then there is")
@@ -68,6 +68,35 @@ func _aims() -> void:
 	var s := _late(); s.flags.erase("row"); s.flags.erase("door"); var a := s.aim()[0]; s.flags.row = true; var b := s.aim()[0]; s.flags.door = true; var c := s.aim()[0]; ok(a != b and b != c and c == "Stop the works", "%s, %s, %s" % [a, b, c])
 	for id: String in ["lance", "intake", "grinder"]: s.lever(id)
 	var d := s.aim()[0]; s.lever("commons"); ok(d != c and s.aim()[0] == "Keep still", "%s, %s" % [d, s.aim()[0]]); s.flags.ended = true; ok(s.aim()[0] not in [c, d, "Keep still"], "and on: " + s.aim()[0])
+
+
+## Everything there is to be found out aboard the Kettle, one thing after another.
+func _all_of_her(s: MillSim) -> void:
+	s.flags.cold = true; for x: Vector3 in [Vector3(0, 0, 2.75), Vector3(0, 0, -15.0), Vector3(40, 0, -16.0), Vector3(50, 0, -16.0)]: s.about = [MillKettle.AT + x] as Array[Vector3]; run(s, 0.2)
+	s.about = [] as Array[Vector3]; s.kettle.floe.full.fill(0); s.kettle.ice.faces[MillKettle.STEEL].ice = 0.0; run(s, 0.2)
+
+
+func wants(s: MillSim) -> Array[String]: s.fire.lit = true; return s.aim()
+
+
+## The Cold: what the ship says as each thing there is come upon, and what is wanted next.
+func _cold() -> void:
+	var s := _late(); for f: String in ["ended", "rock", "moved", "lit", "sailed", "yards", "aboard", "cast"]: s.flags[f] = true
+	s.fire.lit = true; ok(wants(s)[0] != "Follow the boats", "nothing is known of where they went: %s" % [wants(s)]); s.flags.board = true; ok(wants(s)[0] == "Follow the boats", "and then it is: %s" % [wants(s)])
+	s.voyage.here = "yards"; s.voyage.bound = "yards"; s.pot.where = MillPot.HOME; ok(wants(s)[0] == "Follow the boats", "at the Yards too, with all done there: %s" % [wants(s)]); s.flags.erase("cast"); ok(wants(s)[0] == "Cast something", "but not before: %s" % [wants(s)]); s.flags.cast = true
+	s.voyage.here = MillVoyage.OUTER; s.voyage.bound = MillVoyage.OUTER; s.flags.cold = true; run(s, 0.5); ok(said(s).has(line("cold")), "it knows her"); ok(not said(s).has(line("kettle")), "and has not been aboard"); var a := wants(s); ok(a[0] == "Get aboard the Kettle", "%s" % [a])
+	s.worn.append(MillMap.COAT); ok(wants(s)[0] == a[0] and wants(s)[1] != a[1], "in a coat, that is not what is wanting: %s" % [wants(s)])
+	s.about = [MillKettle.AT + MillKettle.PORCH] as Array[Vector3]; run(s, 0.2); ok(s.flags.has("kettle") and said(s).back() == line("kettle"), "somebody at her hatch, whoever it is: %s" % [said(s).back()]); a = wants(s); ok(a[0] == "Get in", "%s" % [a])
+	s.about = [MillKettle.AT + Vector3(0, 0, -15.0)] as Array[Vector3]; run(s, 0.2); ok(said(s).back() == line("lamp"), "in her mess: %s" % [said(s).back()]); a = wants(s); ok(a[0] == "See whose lamp that is", "%s" % [a])
+	s.about = [MillKettle.AT + Vector3(40, 0, -16.0)] as Array[Vector3]; run(s, 0.2); ok(said(s).back() == line("beds"), "where they slept: %s" % [said(s).back()])
+	s.about = [MillKettle.AT + Vector3(50, 0, -16.0)] as Array[Vector3]; run(s, 0.2); ok(said(s).back() == line("rooms"), "at the valves: %s" % [said(s).back()])
+	for n in s.kettle.floe.full.size(): if MillFloe.holds(n): s.kettle.floe.full[n] = 0
+	s.kettle.floe.turns += 1; run(s, 0.2); ok(s.kettle.fellow.free and said(s).back() == line("thaws"), "it is let out: %s" % [said(s).back()]); a = wants(s); ok(a[0] == "Clear her ways", "%s" % [a])
+	s.kettle.floe.full.fill(0); s.kettle.ice.faces[MillKettle.STEEL].ice = 0.0; run(s, 0.2); ok(s.kettle.dry() and said(s).back() == line("ways"), "her ways are dry: %s" % [said(s).back()]); a = wants(s); ok(a[0] not in ["Clear her ways", "Look around"], "%s" % [a])
+	ok(said(s).size() == said(s).reduce(func(d: Dictionary, t: String) -> Dictionary: d[t] = true; return d, {}).size(), "none of it twice"); var t := MillSim.new(); ok(t.restore(JSON.parse_string(JSON.stringify(s.save()))) and t.flags.has("m_ways"), "and it is kept")
+	# Asleep at home, for as long as it takes to get there, nothing changes aboard her.
+	var far := MillSim.new_game(); var was := far.kettle.floe.left(); var had := far.kettle.ice.faces[MillKettle.HATCH].ice; far.sleep.asleep = true; for k in 24 * 355: far.kettle.step(far, 3600.0)
+	ok(far.kettle.floe.left() == was and not far.kettle.fellow.free and absf(far.kettle.ice.faces[MillKettle.HATCH].ice - had) < 5.0, "a year of nobody there is like any other: %d, %.2f and %.2f" % [far.kettle.floe.left(), had, far.kettle.ice.faces[MillKettle.HATCH].ice])
 
 
 ## The hall as it is once everything has been done but the last thing.

@@ -4,13 +4,19 @@ extends RefCounted
 ## its aft end, and no more than a ten-thousandth of what a thing weighs on Earth: at first nobody would know, and it goes on for a week.
 ## No pictures. See docs/superpowers/specs/2026-12-26-the-yards.md.
 
-const PLACES: Array[String] = ["shoal", "yards"]
-const NAMES := {"shoal": "The Shoal", "yards": "The Yards"}
+const PLACES: Array[String] = ["shoal", "yards", "cold"]
+const NAMES := {"shoal": "The Shoal", "yards": "The Yards", "cold": "The Cold"}
+## What has to be aboard before anybody knows of a place at all: the board from Long Tom says where its boats went.
+const KNOWN := {"cold": "board"}
 ## From one to the next, in metres and days. Half the way she gains, then turns round, and half the way she slows.
 const FAR := 1.0e8
 const DAYS := 7.5
 const LONG := DAYS * 86400.0
 const GAINS := 4.0 * FAR / (LONG * LONG)
+## The Cold is out where the sun is small: five times as far from it as Earth is, and the other two are three and a half. Pushed no harder,
+## that is a year.
+const OUTER := "cold"
+const FAR_OUT := 1.5 * 1.496e11
 ## Beyond this nothing is drawn, nor told apart from what is farther.
 const SEEN := 50000.0
 ## The hand wheel on the aft plug, which of MillLock.WHEELS it is and what that winds, and how long it takes.
@@ -28,20 +34,36 @@ var plug := 0.0
 
 func going() -> bool: return plug >= 1.0 and here != bound
 ## Days still to go.
-func left() -> float: return (1.0 - gone) * DAYS if going() else 0.0
+func left() -> float: return (1.0 - gone) * takes() if going() else 0.0
+## How far it is from one place to another, and how many days she takes over it.
+static func far(a: String, b: String) -> float: return FAR_OUT if (a == OUTER) != (b == OUTER) else FAR
+static func days(a: String, b: String) -> float: return 2.0 * sqrt(far(a, b) / GAINS) / 86400.0
+func takes() -> float: return days(here, bound)
+func _long() -> float: return takes() * 86400.0
 ## How many metres she has come.
 func off() -> float:
 	if not going(): return 0.0
-	var t := minf(gone, 1.0 - gone) * LONG; var x := 0.5 * GAINS * t * t; return x if gone < 0.5 else FAR - x
+	var t := minf(gone, 1.0 - gone) * _long(); var x := 0.5 * GAINS * t * t; return x if gone < 0.5 else far(here, bound) - x
 
 
 ## How far a place lies from where it is when she is there. What she leaves falls away aft. She comes in stern first, so what she makes for
 ## comes up from there too.
 func _away(place: String) -> Vector3:
 	if not going(): return Vector3.ZERO if place == here else Vector3(0, 0, SEEN)
-	var far := off() if place == here else (FAR - off() if place == bound else SEEN); return Vector3(0, 0, minf(far, SEEN))
+	var far := off() if place == here else (far(here, bound) - off() if place == bound else SEEN); return Vector3(0, 0, minf(far, SEEN))
 func rocks() -> Vector3: return _away("shoal")
 func stands() -> Vector3: return _away("yards")
+func kettle() -> Vector3: return _away(OUTER)
+
+
+func knows(s: MillSim, place: String) -> bool: return not KNOWN.has(place) or s.flags.has(KNOWN[place]) or s.flags.has(place)
+## The next place there is to choose, round and round.
+func next(s: MillSim) -> int:
+	var k := PLACES.find(bound)
+	for n in PLACES.size():
+		k = (k + 1) % PLACES.size()
+		if knows(s, PLACES[k]): return k
+	return 0
 
 
 ## What keeps her where she is, or nothing.
@@ -65,7 +87,7 @@ func wind(s: MillSim, dt: float) -> String:
 
 ## Another place to make for. Why not, or nothing.
 func course(s: MillSim, k: int) -> String:
-	if k < 0 or k >= PLACES.size(): return "There is nothing there."
+	if k < 0 or k >= PLACES.size() or not knows(s, PLACES[k]): return "There is nothing there."
 	if not s.fire.lit: return "The fire is out."
 	if going(): return "She is falling that way already."
 	if plug > 0.0: plug = 0.0
@@ -74,13 +96,13 @@ func course(s: MillSim, k: int) -> String:
 
 func step(s: MillSim, dt: float) -> void:
 	if going() and s.fire.lit:
-		gone = minf(1.0, gone + dt / LONG)
+		gone = minf(1.0, gone + dt / _long())
 		if gone >= 1.0: here = bound; plug = 0.0; gone = 0.0; s.flags[here] = true; s.belt.off = rocks(); s._say("arrived"); if here == "shoal": s.picks.come(s); s.intake.fresh()
 	s.belt.off = rocks()
 
 
 ## What goes on by itself on a machine that only follows. That she has come is told of by the other.
-func drift(s: MillSim, dt: float) -> void: if going() and s.fire.lit: gone = minf(0.9999, gone + dt / LONG); s.belt.off = rocks()
+func drift(s: MillSim, dt: float) -> void: if going() and s.fire.lit: gone = minf(0.9999, gone + dt / _long()); s.belt.off = rocks()
 
 
 # --- saving ---------------------------------------------------------------------------------------
