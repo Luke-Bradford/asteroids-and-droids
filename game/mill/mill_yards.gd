@@ -4,6 +4,8 @@ extends Node3D
 ## turn, for it is the station that stands still here. How it turns is MillTurn's business. Built the first time anybody comes near.
 
 const PATH := "res://assets/models/yards/yards.glb"
+## The ship herself, seen from here and from anywhere else she takes you.
+const SHIP_PATH := "res://assets/models/harrow/harrow.glb"
 const BAY := 12.0
 const BAYS := 8
 ## How much one can steer in the air: next to nothing, or the push to the side would never be felt.
@@ -31,6 +33,7 @@ var _tops := false
 ## How far past the middle one goes before the place is told the other way.
 const PAST := 2.2
 var _far := Node3D.new()
+var _ship: MeshInstance3D
 var _sun := Basis.IDENTITY
 var _here := false
 ## What the sun throws about inside, once it has come in at a window: hung in the bay one is in, and the two next to it.
@@ -67,6 +70,7 @@ func anybody() -> bool: return here() or game.net != null and game.net.mate.here
 
 func _build() -> void:
 	_built = true; var hall := game.view.hall; if not hall.pieces.has("TomBay"): hall._load(PATH)
+	if not hall.pieces.has("FarShip"): hall._load(SHIP_PATH)
 	# It parted a hundred years ago, and the shaft has had no air in it since: bare metal and primer there, and no rust.
 	var was := hall.filth; hall.filth = 0.5; var had := hall.group; hall.group = LAMPS; hall.aired = false
 	for e: Array in pieces():
@@ -76,7 +80,7 @@ func _build() -> void:
 		if over: continue
 		var n := _put(e[0], MillTurn.OVER * (e[1] as Vector3)); n.basis = MillTurn.OVER; n.reparent(_high, false); if e[0] in ["TomStill", "TomTorn"]: MillSolid.like(n)
 	for k in BAYS - 1: var l := OmniLight3D.new(); l.position = Vector3(-1.2, -BAY * (k + 1.5) - 1.0, 0); l.light_color = Color(0.93, 0.96, 1.0); l.light_energy = 3.4; l.omni_range = 11.5; l.omni_attenuation = 1.3; l.light_specular = 0.2; hall.hang(l); l.reparent(_low, false)
-	hall.filth = was; hall.group = had; var ship := _put("FarShip", SHIP - MillTurn.PLACE); ship.reparent(_far, false)
+	hall.filth = was; hall.group = had; _ship = _put("FarShip", SHIP - MillTurn.PLACE); _ship.reparent(_far, false)
 	for at: Vector3 in [Vector3.ZERO, MillTurn.HEAD - MillTurn.STILL]: _weightless(at)
 	for k in 3: var o := OmniLight3D.new(); o.omni_range = 9.5; o.light_color = Color(0.86, 0.90, 1.0); o.light_specular = 0.0; _low.add_child(o); _glow.append(o)
 	for e: Vector2 in [Vector2(-137.0, 12.0)]: var l := OmniLight3D.new(); l.position = Vector3(0, e.x, 14); l.light_color = RUST; l.omni_range = e.y; l.light_energy = 5.0; _low.add_child(l)
@@ -134,7 +138,15 @@ func _turn_over() -> void:
 	b.velocity = MillTurn.OVER * b.velocity
 
 
+## The *Harrow* from far off: somebody is at home behind her windows, or nobody is.
+static func home_lit(ship: MeshInstance3D, lit: bool) -> void:
+	if ship.get_meta("lit", not lit) == lit: return
+	ship.set_meta("lit", lit)
+	for k in ship.mesh.get_surface_count(): if ship.mesh.surface_get_material(k).resource_name == "window": ship.set_surface_override_material(k, Hall.lamp("window", lit))
+
+
 func show_as(_dt: float) -> void:
+	if _ship != null: home_lit(_ship, game.sim.on.commons)
 	var now := here(); var sky := game.world.environment.sky.sky_material as ShaderMaterial
 	if now:
 		var top := MillTurn.top(game.body.position); _low.visible = not top; _high.visible = top; _far.position = _high.position if top else Vector3.ZERO; if top != _tops or not _here: _tops = top; _fits(top)

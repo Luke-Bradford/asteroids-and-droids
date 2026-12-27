@@ -1,6 +1,6 @@
 # The open system: what lies beyond the hall
 
-Status: written 26 December 2026. The direction is the owner's; the shape below is the builder's and open to correction. Approved the same day. The Shoal is built: the way out, the tender, the picks and the great plant. Nothing beyond it is.
+Status: written 26 December 2026. The direction is the owner's; the shape below is the builder's and open to correction. Approved the same day. Built so far: the Shoal (the way out, the tender, the picks and the great plant), the Yards, and the Cold. The Bright is next.
 
 The owner: "Was thinking repeatability like an open sandbox. There is a vastness to space, space wrecks, abandoned stations. Could have been years since any humans were in this area. Warp drive might be out and we can only move around the system, but places out there we need to find, like valheim bosses, to progress to the next area."
 

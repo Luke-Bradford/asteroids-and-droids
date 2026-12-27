@@ -46,7 +46,12 @@ func _door() -> void:
 	await _takes(n); await walk([at(0, 0.05, 0.6), at(0, 0.05, -3.0), at(0, 0.05, -10.4)]); await face(at(0, 0.8, -11.9)); await idle(2.0); key(KEY_W, true); var near := await _real(func() -> bool: return (g.things[n] as MillItem).position.z < at(0, 0, -11.55).z, 8.0); key(KEY_W, false); check(near and g.carrying == n, "the slug is brought up to the door: %d at %s, from %s" % [g.carrying, (g.things[n] as MillItem).position - MillKettle.AT, g.body.position - MillKettle.AT]); await idle(1.5); _still("held"); g._release(); await idle(0.3); print("  it lies %s" % ((g.things[n] as MillItem).position - MillKettle.AT))
 	check(k.leaf[0] <= 0.0 or k.idle[0] > 0.0, "nobody holds the hatch"); await put(at(-0.75, 0.05, -10.4)); await face(MillLock.grip(16)); await idle(0.4); await tap(KEY_E); await idle(0.3); check(k.leaf[1] == 0.0, "frozen in, it does not turn: %s" % [g.hud.lines.map(func(l: Dictionary) -> String: return l.text)])
 	var t := Time.get_ticks_msec(); var free := await _real(func() -> bool: return not k.shut(MillKettle.DOOR), 90.0); check(free, "the door is free in %.0f s: %.2f, hatch %.2f" % [(Time.get_ticks_msec() - t) / 1000.0, k.over(MillKettle.DOOR), k.over(MillKettle.HATCH)]); _still("free"); await _winds(16, func() -> bool: return k.leaf[1] >= 1.0, "and goes aside"); _still("aside")
-	await walk([at(0, 0.05, -11.0), at(0, 0.05, -13.2)]); check(MillKettle.room_of(g.body.position) == 1, "through, into the mess: %s" % (g.body.position - MillKettle.AT)); await face(at(0.2, 1.3, -19)); await idle(0.4); _still("in_mess"); check(await _real(func() -> bool: return k.leaf[1] <= 0.0, 30.0), "and it comes to behind")
+	await walk([at(0, 0.05, -11.0), at(0, 0.05, -13.2)]); check(MillKettle.room_of(g.body.position) == 1, "through, into the mess: %s" % (g.body.position - MillKettle.AT)); await face(at(0.2, 1.3, -19)); await idle(0.4); _still("in_mess")
+	# It does not close on what floats in it, and does as soon as that is gone.
+	var s: MillItem = g.things[n]; var lies := func(to: Vector3) -> void: s.position = to; s.linear_velocity = Vector3.ZERO; s.angular_velocity = Vector3.ZERO
+	var t2 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t2 < 14000: lies.call(at(0.1, 1.0, -11.9)); await physics_frame
+	check(k.leaf[1] >= 1.0, "it does not close on the slug in it: %.2f" % k.leaf[1]); lies.call(at(0.3, 0.8, -8.5)); check(await _real(func() -> bool: return k.leaf[1] <= 0.0, 30.0), "and it comes to behind")
 	await put(at(-0.35, 0.05, -13.4)); await _winds(17, func() -> bool: return k.leaf[1] >= 1.0, "it opens from here as well"); print("  hatch over %.2f, door over %.2f" % [k.over(MillKettle.HATCH), k.over(MillKettle.DOOR)])
 
 

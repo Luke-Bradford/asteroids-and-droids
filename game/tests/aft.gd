@@ -71,6 +71,11 @@ func _hands() -> void:
 	var s := ship([false, false], 0, 0.0); var a := s.kettle.aft; var t := 0.0
 	while a.why(MillAft.WINDS_GATE) == "" and t < 60.0: a.wind(MillAft.WINDS_GATE, 0.1); t += 0.1
 	ok(a.gate == 1.0 and absf(t - MillAft.HEAVES) < 0.3, "the gate is wound aside: %.1f s" % t); a.wind(MillAft.WINDS_LEAF + 3, 4.5); ok(absf(a.open() - 0.5) < 0.01, "half a leaf is half a leaf"); a.wind(MillAft.WINDS_LEAF + 3, 9.0); ok(a.why(MillAft.WINDS_LEAF + 3) == MillLock.DONE, "and then it is out")
+	# Black, and flat to the sun, one would take in five times what it sheds. Open, each stands edge on to it.
+	for k in MillAft.LEAVES:
+		var n := MillAftRoom.hinge(k); var near := Node3D.new(); var far := Node3D.new(); MillAftRoom.unfold(k, near, far, 1.0); var sun := MillKettle.LIES.inverse() * -Hall.SUN
+		for m: Basis in [n.basis * near.basis, n.basis * near.basis * far.basis]: ok(absf(m.y.dot(sun)) < 0.001, "leaf %d stands edge on to the sun: %.3f" % [k, m.y.dot(sun)])
+		n.free(); near.free(); far.free()
 	ok(s.tap(0) == "" and a.ways[0] and not a.ways[1] and a.rooms_kept(), "one tap to the ways"); ok(s.tap(1) == "" and not a.rooms_kept(), "both"); ok(s.tap(0) == "" and not a.ways[0], "and back"); ok(s.tap(2) != "" and s.tap(-1) != "", "there are two")
 	var d: Dictionary = JSON.parse_string(JSON.stringify(s.save())); var u := MillSim.new(); ok(u.restore(d) and u.kettle.aft.ways == a.ways and u.kettle.aft.gate == 1.0 and u.kettle.aft.leaves == a.leaves, "all of it kept")
 	for junk: Variant in [null, 3, {}, {"ways": [1, 0], "gate": 0, "leaves": a.leaves}, {"ways": [true], "gate": 0, "leaves": a.leaves}, {"ways": [true, true], "gate": "x", "leaves": a.leaves}, {"ways": [true, true], "gate": 0, "leaves": [1]}]: var b := d.duplicate(true); b.kettle.aft = junk; ok(not MillSim.new().restore(b), "this is refused: %s" % str(junk).left(50))

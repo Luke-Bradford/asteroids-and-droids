@@ -256,7 +256,8 @@ def ticker():
     # The hot line up out of its shoulder and along to the taps, in a jacket; the cold one back in at its foot.
     a, b = BOARD
     run = 2.36
-    p.pipe("cloth", [(0.95, run, 0.12), (0.95, run, 0.20), (-b + 0.30 + PX, run, 0.20)], 0.062, 0.14, 22)
+    p.pipe("cloth", [(0.95, run, 0.12), (0.95, run, 0.20), (-b + 0.36 + PX, run, 0.20), (-b + 0.36 + PX, run, -0.06)], 0.062, 0.14, 22)
+    p.lathe("steel", at(-b + 0.36 + PX, run, 0.055, 0, FACE), [(0.06, -0.03), (0.125, -0.03), (0.125, 0.006), (0.105, 0.020), (0.06, 0.020)], 30)
     p.lathe("steel", at(1.05, run, 0.20, 0, 0, 90), [(0.06, -0.05), (0.10, -0.05), (0.10, -0.015), (0.075, 0.0), (0.075, 0.03), (0.06, 0.03)], 28)
     p.pipe("steel", [(0.95, 0.30, 0.10), (0.95, 0.30, 0.18), (-b + 0.30 + PX, 0.30, 0.18)], 0.034, 0.12, 18)
     for x in (1.35, 1.95, 2.50):
@@ -267,15 +268,17 @@ def ticker():
         x = -z + PX
         pod(p, "liner_dark", at(x, 1.34, 0.035), (0.72, 1.62, 0.05), 0.07, 0.018, 0.01, 6, 4)
         p.lathe("steel", at(x, 1.34, 0.17, 0, FACE), [(0, -0.12), (r * 2.1, -0.12), (r * 2.3, -0.09), (r * 2.3, 0.02), (r * 1.9, 0.05), (r * 0.9, 0.055), (r * 0.9, 0.09), (0, 0.09)], 36)
-        for s in (-1, 1):  # up to the rooms, down to the ways
-            p.pipe("cloth" if s > 0 else "steel", [(x, 1.34, 0.12), (x, 1.34 + s * 0.70, 0.12)], r if s < 0 else r * 1.15, None, 20)
+        # Up to the rooms and in through the wall over the plate; down to the ways and in under it. Each goes in through a collar.
+        for s in (-1, 1):
+            ends = [(x, 1.34, 0.12), (x, 1.34 + s * 0.70, 0.12), (x, 1.34 + s * 0.70, -0.06)]
+            p.pipe("cloth" if s > 0 else "steel", ends, r if s < 0 else r * 1.15, 0.07, 20)
+            p.lathe("steel", at(x, 1.34 + s * 0.70, 0.075, 0, FACE), [(r, -0.03), (r * 2.0, -0.03), (r * 2.0, 0.004), (r * 1.7, 0.016), (r, 0.016)], 28)
             flange = 1.34 + s * r * 3.0
             p.lathe("steel", at(x, flange, 0.12), [(r, -0.03), (r * 1.7, -0.03), (r * 1.7, -0.004), (r * 1.62, 0.0), (r * 1.7, 0.004), (r * 1.7, 0.03), (r, 0.03)], 30)
             for k in range(6):
                 q = math.radians(k * 60 + 30)
                 bolt_head(p, at(x + r * 1.38 * math.cos(q), flange + 0.031, 0.12 + r * 1.38 * math.sin(q)), 0.009, "steel", 6)
         p.pipe("cloth", [(x, run, 0.20), (x - 0.21, run, 0.20), (x - 0.21, 1.34, 0.16), (x, 1.34, 0.16)], r * 1.05, 0.08, 20)
-        p.pipe("steel", [(x, 0.64, 0.12), (x, 0.42, 0.12), (x + 0.14, 0.36, 0.12)], r, 0.06, 18)
         for s in (-1, 1):  # what the handle comes to rest against, and a plate for the word
             bar(p, "steel", at(x + 0.075, 1.34 + s * 0.30, 0.10), (0.03, 0.03, 0.14), 0.006)
             shell(p, "ceramic", at(x + 0.215, 1.34 + s * 0.42, 0.086), (0.235, 0.085, 0.014), 0.012, 0.004)
@@ -399,8 +402,8 @@ def hold_head():
     for i in range(4):
         pierced(p, "sole", up(-inner / 2 + (i + 0.5) * inner / 4, -0.036, -0.98), rounded(inner / 4 - 0.012, 1.86, 0.03, 2), [], 0.07, 0.012)
         loft(p, "frame", at(-inner / 2 + (i + 0.5) * inner / 4, -0.62, 0.0, 180), [(0.10, 0.55, 0.02, 0.0), (0.10, 0.10, 0.02, 1.80, 0.0, 0.50)], n=4)
-    p.pipe("steel", [(-inner / 2, 1.06, -1.88), (inner / 2, 1.06, -1.88)], 0.024, None, 16)
-    p.pipe("steel", [(-inner / 2, 0.56, -1.88), (inner / 2, 0.56, -1.88)], 0.010, None, 10)
+    p.pipe("steel", [(-HW / 2 - 0.05, 1.06, -1.88), (HW / 2 + 0.05, 1.06, -1.88)], 0.024, None, 16)
+    p.pipe("steel", [(-HW / 2 - 0.05, 0.56, -1.88), (HW / 2 + 0.05, 0.56, -1.88)], 0.010, None, 10)
     bar(p, "steel", at(0, 0.05, -1.88), (inner, 0.12, 0.02), 0.004)
     for k in range(8):
         x = -inner / 2 + k * inner / 7
@@ -439,8 +442,8 @@ def hold_end():
     for i in range(4):
         pierced(p, "sole", up(-inner / 2 + (i + 0.5) * inner / 4, -0.036, 0.98), rounded(inner / 4 - 0.012, 1.86, 0.03, 2), [], 0.07, 0.012)
     bar(p, "frame", at(0, -0.16, 0.98), (inner, 0.18, 0.12), 0.03)
-    p.pipe("steel", [(-inner / 2, 1.06, 1.88), (inner / 2, 1.06, 1.88)], 0.024, None, 16)
-    p.pipe("steel", [(-inner / 2, 0.56, 1.88), (inner / 2, 0.56, 1.88)], 0.010, None, 10)
+    p.pipe("steel", [(-HW / 2 - 0.05, 1.06, 1.88), (HW / 2 + 0.05, 1.06, 1.88)], 0.024, None, 16)
+    p.pipe("steel", [(-HW / 2 - 0.05, 0.56, 1.88), (HW / 2 + 0.05, 0.56, 1.88)], 0.010, None, 10)
     bar(p, "steel", at(0, 0.05, 1.88), (inner, 0.12, 0.02), 0.004)
     for k in range(8):
         x = -inner / 2 + k * inner / 7
@@ -468,23 +471,43 @@ def bank():
 
 
 def leaf():
-    """Half of one of the great leaves, ten metres by ten. Hinged along its edge at z 0, and going along +z. Black both sides, with the lines that
-    spread the heat standing out along it."""
-    p = Piece("GreatLeaf")
+    """Half of one of the great leaves, ten metres by ten. Hinged along its edge at z 0, and going along +z. A thin black skin on veins: the warm
+    line comes in fat at the root and parts, and parts again, and is hair-fine by the rim. Nothing in it is square but the hinge."""
+    p, r = Piece("GreatLeaf"), random.Random(23)
     size = 10.0
-    pierced(p, "fibre", up(0, 0, size / 2), rounded(size - 0.10, size - 0.24, 0.20, 5), [], 0.03, 0.006)
-    for e in (-1, 1):
-        bar(p, "frame", at(e * (size / 2 - 0.06), 0, size / 2), (0.14, 0.12, size - 0.10), 0.02)
-    for z in (0.10, size / 2, size - 0.10):
-        bar(p, "frame", at(0, 0, z), (size - 0.10, 0.11, 0.14), 0.02)
-    for k in range(11):
-        x = (k - 5) * 0.88
-        for y in (-0.03, 0.03):
-            p.pipe("steel", [(x, y, 0.16), (x, y, size - 0.16)], 0.020, None, 8)
+    pierced(p, "fibre", up(0, 0, size / 2), rounded(size - 0.10, size - 0.10, (0.9, 0.9, 0.35, 0.35), 8), [], 0.024, 0.006)
+    rim = [(-4.90, 0, 0.12), (-4.90, 0, 9.0), (-4.55, 0, 9.65), (-3.9, 0, 9.90), (3.9, 0, 9.90), (4.55, 0, 9.65), (4.90, 0, 9.0), (4.90, 0, 0.12)]
+    p.pipe("frame", rim, 0.055, 0.30, 12)
+    bar(p, "frame", at(0, 0, 0.10), (size - 0.10, 0.13, 0.16), 0.03)
+
+    def vein(x, z, ang, long, wide, left):
+        """One line, bending a little as it goes, with others coming off it by turns to either hand."""
+        n, pts = max(3, round(long / 0.8)), [(x, 0, z)]
+        a, off = ang, []
+        for k in range(n):
+            a += (0 - a) * 0.10 + r.uniform(-0.05, 0.05)
+            x, z = x + math.sin(a) * long / n, z + math.cos(a) * long / n
+            if abs(x) > 4.80 or z > 9.80:
+                break
+            pts.append((x, 0, z))
+            off.append((x, z, a))
+        if len(pts) < 3:
+            return
+        for k in range(len(pts) - 1):  # thinner as it goes
+            u = k / (len(pts) - 1)
+            p.pipe("copper" if wide > 0.03 else "steel", pts[k:k + 2], max(0.009, wide * (1 - 0.6 * u)), None, 8)
+        if left:
+            for k, (x, z, a) in enumerate(off[:-1]):
+                s = 1 if k % 2 else -1
+                vein(x, z, a + s * r.uniform(0.75, 1.0), long * r.uniform(0.34, 0.46) * (1 - 0.4 * k / len(off)) + 0.5, wide * 0.42, left - 1)
+
+    for x, ang, long in ((-3.3, -0.10, 9.0), (0.0, 0.0, 9.7), (3.3, 0.10, 9.0)):
+        p.lathe("steel", at(x, 0, 0.22, 0, 90), [(0, -0.22), (0.13, -0.22), (0.13, -0.10), (0.09, 0.0), (0.085, 0.20), (0, 0.20)], 20)
+        vein(x, 0.2, ang, long, 0.062, 2)
     for e in (-1, 1):  # knuckles
-        for x in (4.4, 2.2):
+        for x in (4.4, 1.7):
             p.lathe("steel", at(e * x, 0, 0, 0, 0, 90), [(0, -0.22), (0.10, -0.22), (0.10, 0.22), (0, 0.22)], 24)
-    wear_rims(p, 0.010, 0.012)
+    wear_rims(p, 0.008, 0.010)
     return lean(p)
 
 

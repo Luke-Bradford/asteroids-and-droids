@@ -111,8 +111,11 @@ func _outside() -> void:
 
 
 ## Where one of them is hung, and how far open it stands, 0 to 1: the near half goes down and the far one out.
-static func hinge(k: int) -> Node3D: var at := MillAft.root(k); var s := MillAft.side(k); var n := Node3D.new(); n.position = Vector3(at.x, HINGE.y, at.z + s * HINGE.x); n.rotation.y = 0.0 if s > 0.0 else PI; return n
-static func unfold(near: Node3D, far: Node3D, v: float) -> void: var u := smoothstep(0.0, 1.0, v); near.rotation.x = -PI * 0.5 * (1.0 - u); far.rotation.x = PI * (1.0 - u); far.position.y = -APART * (1.0 - u)
+static func hinge_turn(k: int) -> Basis: return Basis(Vector3.UP, 0.0 if MillAft.side(k) > 0.0 else PI)
+static func hinge(k: int) -> Node3D: var at := MillAft.root(k); var s := MillAft.side(k); var n := Node3D.new(); n.position = Vector3(at.x, HINGE.y, at.z + s * HINGE.x); n.basis = hinge_turn(k); return n
+## A leaf goes out until it is edge on to the sun and no further. Flat to it, it would take in more than it sheds.
+static func edge(k: int) -> float: var sun := hinge_turn(k).inverse() * (MillKettle.LIES.inverse() * -Hall.SUN); return -atan(sun.y / sun.z)
+static func unfold(k: int, near: Node3D, far: Node3D, v: float) -> void: var u := smoothstep(0.0, 1.0, v); near.rotation.x = lerpf(-PI * 0.5, edge(k), u); far.rotation.x = PI * (1.0 - u); far.position.y = -APART * (1.0 - u)
 
 
 ## What keeps the sun out of the hold but for the ports: only shadows of walls, for the walls themselves are plates with seams between them.
@@ -204,7 +207,7 @@ func show_as(dt: float) -> void:
 		_was[n] = v; _rims[n].rotation.z = -v * TURNS * TAU; var c := floori(v * TURNS * 3.0)
 		if c != _clicked[n]: _clicked[n] = c; room.game.air.at("click", MillLock.grip(FIRST + n), 0.35, 0.5, 8.0)
 		if n == 0: _door.position.z = MID + ASIDE * smoothstep(0.0, 1.0, v); continue
-		unfold(_leaves[n - 1][0], _leaves[n - 1][1], v)
+		unfold(n - 1, _leaves[n - 1][0], _leaves[n - 1][1], v)
 	_grows(k)
 
 

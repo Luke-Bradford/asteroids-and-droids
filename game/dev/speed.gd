@@ -1,0 +1,27 @@
+extends SceneTree
+## How long the graphics card takes over one picture, at set places looked at six ways round: the old rooms beside the new, so that a slow one
+## shows. AAD_SANDBOX=1 AAD_QUALITY=0|1|2 godot --disable-vsync --path game -s dev/speed.gd
+const FRAMES := 24
+
+var g: MillGame
+
+
+func _initialize() -> void:
+	root.size = Vector2i(1920, 1080); await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
+	while not g.ready_to_play: await process_frame
+	var s := g.sim; g.dread.wait = 9999.0; s.on.commons = true; for f: String in ["commons", "board", "cold", "kettle", "ground"]: s.flags[f] = true
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true); print("quality %d, %s" % [g.settings.quality, RenderingServer.get_video_adapter_name()])
+	await _at("hall", Vector3(0, 0.05, 40)); await _at("hall, far end", Vector3(8, 0.05, 90)); await _at("deck", Vector3(24, 0.05, 60)); await _at("garden, bare", Vector3(4, 0.05, 128))
+	s.garden.sown = true; s.garden.wet = MillGarden.NEEDS; s.garden.plots.fill(1.0); s.plug(0, 1, "balcony", 0); s.power.solve(s); await _at("garden, ripe", Vector3(4, 0.05, 128)); await _at("by the bed", Vector3(3.2, 0.05, 131.6))
+	s.voyage.here = MillVoyage.OUTER; s.voyage.bound = MillVoyage.OUTER; for b in s.bodies: b.worn.append(MillMap.COAT)
+	await _at("deck, by the Kettle", Vector3(24, 0.05, 60)); var k := MillKettle.AT; await _at("her mess", k + Vector3(0, 0.05, -17)); await _at("her long way, iced", k + Vector3(10.6, 0.05, -15.4)); await _at("her plant", k + Vector3(52.4, 0.05, -16)); await _at("her hold", k + Vector3(56, 0.05, -16.5)); await _at("over her back", k + Vector3(80, 14, -16)); quit()
+
+
+func _at(name: String, at: Vector3) -> void:
+	g.body.position = at; g._was_at = at; g.body.velocity = Vector3.ZERO; for f in 40: await process_frame
+	var most := 0.0; var all := 0.0; var draws := 0; var tris := 0
+	for look in 6:
+		g.yaw = look * TAU / 6.0; g.pitch = -0.1; for f in 8: await process_frame
+		var gpu: Array[float] = []; for f in FRAMES: await process_frame; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
+		gpu.sort(); var mid := gpu[FRAMES / 2]; most = maxf(most, mid); all += mid / 6.0; draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)); tris = maxi(tris, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	print("%-22s %5.1f ms, worst way %5.1f ms, %5d draws, %.1f M triangles" % [name, all, most, draws, tris / 1.0e6])

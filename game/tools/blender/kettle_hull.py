@@ -389,13 +389,18 @@ def stern():
 
 
 def rime():
-    """What got out by her seams and froze there: a lip of it along every joint, and feathers standing out of that, all leaning the way it blew."""
+    """What got out by her seams and froze there: a lip of it along every joint, and feathers standing out of that. It
+    took best where she is coldest: long in her shade, short where the sun gets at it, and all of it leaning away from the sun."""
     p, r = Piece("HullRime"), random.Random(33)
     verts, faces = [], []
-    away = (-0.55, 0.0, 0.0)  # the hold breathed it out, and it drifted forward
+    sun = (-0.22, 0.60, 0.74)  # towards it: the way she has lain these hundred years
 
     def feather(at_, out, long):
-        ox, oy, oz = (out[i] + away[i] + r.uniform(-0.28, 0.28) for i in range(3))
+        size = math.sqrt(sum(v * v for v in out))
+        flat = [v / size for v in out]
+        lit = max(0.0, sum(flat[i] * sun[i] for i in range(3)))
+        long *= 1 - 0.8 * lit
+        ox, oy, oz = (flat[i] + 0.75 * (lit * flat[i] - sun[i]) + r.uniform(-0.28, 0.28) for i in range(3))
         d = math.sqrt(ox * ox + oy * oy + oz * oz) or 1.0
         ox, oy, oz = ox / d, oy / d, oz / d
         sx, sy, sz = r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1)
@@ -440,7 +445,7 @@ def rime():
     # Round the porch, thick: the last way out of her that anybody used.
     z = 1.27
     for a, b, out in (((-2.2, -0.45, z), (-2.2, 3.0, z), (-0.7, 0, 1)), ((2.2, -0.45, z), (2.2, 3.0, z), (0.7, 0, 1)), ((-2.1, 3.12, z), (2.1, 3.12, z), (0, 0.7, 1)), ((-2.1, -0.56, z), (2.1, -0.56, z), (0, -0.7, 1))):
-        seam(a, b, out, 95, 0.55)
+        seam(a, b, out, 95, 0.20 if out[1] < 0 else 0.55)  # kept short below, or they are icicles, and nothing here ever dripped
     # Every hoop of the long way, and where it joins her head and the waist.
     for k in range(9):
         x = 5.0 + k * 29.0 / 8

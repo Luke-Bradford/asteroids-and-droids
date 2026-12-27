@@ -12,8 +12,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 import shapes  # noqa: E402
+from mathutils import Vector  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, loft, louvres, moved, pierced, pod, rounded, shell, up, wear_rims  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, loft, lofted, louvres, moved, pierced, pod, rounded, shell, up, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
 
 W, H, LONG = 2.4, 2.5, 12.0
@@ -145,6 +146,8 @@ def mess():
     end = -FAR - ML
     pw, ph = PANE
     pierced(p, "liner_dark", at(0, MH / 2, end), rounded(MW, MH, 0.1, 2), [moved(rounded(pw + 0.08, ph + 0.08, 0.28, 7), 0, 1.5 - MH / 2)], 0.10, 0.015)
+    # Dark behind the end wall and out to the sides, or the sun on her tanks shows down the corner.
+    pierced(p, "shadow", at(0, MH / 2, end - 0.09), rounded(MW + 0.56, MH + 0.5, 0.05, 1), [moved(rounded(pw + 0.30, ph + 0.30, 0.36, 6), 0, 1.5 - MH / 2)], 0.03, 0.0)
     bezel(p, "steel", at(0, 1.5, end + 0.05), (pw + 0.44, ph + 0.44, 0.42), (pw, ph, 0.24), 0.12, 0.04, n=7)
     shell(p, "glass", at(0, 1.5, end - 0.02), (pw + 0.04, ph + 0.04, 0.03), 0.26, 0)
     for s in (-1, 1):  # lockers either side of it
@@ -283,7 +286,7 @@ def mouth():
 
 def table():
     """Six places at it and nothing to sit on: a bar to hook a foot under, and a strap at each to be drawn in by."""
-    p = Piece("KettleTable")
+    p, r = Piece("KettleTable"), random.Random(60)
     shell(p, "stone", up(0, 0.98, 0), (2.7, 1.10, 0.05), 0.42, 0.018)
     shell(p, "steel", up(0, 0.945, 0), (2.5, 0.92, 0.03), 0.36, 0.01)
     for x in (-0.8, 0.8):
@@ -295,6 +298,33 @@ def table():
             for e in (-0.15, 0.15):
                 p.lathe("steel", at(x + e, 1.008, s * 0.47), [(0, -0.014), (0.026, -0.014), (0.026, 0.014), (0, 0.014)], 16)
             p.pipe("cloth", [(x - 0.15, 0.96, s * 0.56), (x - 0.13, 0.90, s * 0.66), (x, 0.87, s * 0.71), (x + 0.13, 0.90, s * 0.66), (x + 0.15, 0.96, s * 0.56)], 0.013, 0.05, 10)
+    # Six was what it was made for. Sixty ate at it: strap by strap round the foot bars, each with somebody's own knot, and its end left floating.
+    def ribbon(points, wide, along):
+        """A flat strap through some points, its width lying `along`; it turns over a little as it goes."""
+        rows = []
+        for k, q in enumerate(points):
+            way = (Vector(points[min(k + 1, len(points) - 1)]) - Vector(points[max(k - 1, 0)])).normalized()
+            over = (along + way.cross(along) * 0.25 * math.sin(k * 0.5)).normalized() * wide / 2
+            thick = way.cross(over).normalized() * 0.0016
+            rows.append([Vector(q) + a for a in (over + thick, -over + thick, -over - thick, over - thick)])
+        lofted(p, "cloth", rows)
+
+    for s in (-1, 1):
+        for k in range(21):
+            x = -1.22 + 2.44 * k / 20 + r.uniform(-0.03, 0.03)
+            ribbon([(x + 0.004 * j, 0.17 + 0.027 * math.sin(j * math.tau / 10), s * (0.72 + 0.027 * math.cos(j * math.tau / 10))) for j in range(24)], 0.036, Vector((1, 0, 0)))
+            shell(p, "cloth", at(x + 0.03, 0.20, s * 0.735, r.uniform(-30, 30), -60), (0.052, 0.044, 0.026), 0.016, 0.010)
+            if k % 2:
+                continue
+            q, way, turn, line = Vector((x + 0.03, 0.205, s * 0.75)), r.uniform(0.2, 1.2), r.uniform(-0.34, 0.34), []
+            for j in range(r.randrange(7, 15)):
+                line.append(tuple(q))
+                way += turn
+                q = q + Vector((0.010 * math.sin(j * 0.7), math.sin(way) * 0.036, s * math.cos(way) * 0.036))
+            ribbon(line, 0.034, Vector((1, 0, 0)))
+    # One cup still in its well, and what was in it stands out of it, the way it went.
+    p.lathe("ceramic", at(0.86, 1.006, 0.26), [(0, 0.004), (0.036, 0.004), (0.043, 0.050), (0.045, 0.092), (0.041, 0.092), (0.038, 0.050), (0.033, 0.012), (0, 0.012)], 28)
+    p.lathe("ice", at(0.86, 1.006, 0.26, 0, 4), [(0, 0.06), (0.039, 0.06), (0.040, 0.10), (0.034, 0.122), (0.018, 0.136), (0, 0.139)], 24)
     for k in range(6):  # wells that a cup was twisted into
         p.lathe("steel", at(-0.86 + 0.86 * (k % 3), 1.006, 0.26 if k < 3 else -0.26), [(0.050, -0.002), (0.050, 0.004), (0.040, 0.004), (0.038, -0.004), (0, -0.004)], 28)
     wear_rims(p, 0.005, 0.006)

@@ -20,7 +20,7 @@ const MID := MillLongWay.MID
 var game: MillGame
 var _built := false
 var _all := Node3D.new()
-var _ship: Node3D
+var _ship: MeshInstance3D
 var _lamp: SpotLight3D
 var _speck: MeshInstance3D
 var _leaves: Array[Array] = []
@@ -39,7 +39,7 @@ func _put(name: String, at: Vector3, on: Node3D, moves := false) -> MeshInstance
 
 func _build() -> void:
 	_built = true; var hall := game.view.hall
-	for e: Array in [["HullHead", PATH], ["FarShip", MillYards.PATH], ["GreatLeaf", MillAftRoom.PATH]]: if not hall.pieces.has(e[0]): hall._load(e[1])
+	for e: Array in [["HullHead", PATH], ["FarShip", MillYards.SHIP_PATH], ["GreatLeaf", MillAftRoom.PATH]]: if not hall.pieces.has(e[0]): hall._load(e[1])
 	var was := hall.filth; hall.filth = 0.15; hall.aired = false
 	for name in PIECES: _put(name, Vector3.ZERO, _all)
 	hall.filth = 0.5; _ship = _put("FarShip", MillKettle.LIES.inverse() * (MillYards.SHIP - MillKettle.PLACE), _all); _ship.basis = MillKettle.LIES.inverse()
@@ -98,10 +98,10 @@ func show_as(_dt: float) -> void:
 	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far)); _speck.scale = Vector3.ONE * maxf(1.0, far / 1500.0)
 	if not near: return
-	var there := v.here == MillVoyage.OUTER and not v.going(); _ship.visible = here and there; _lamp.visible = there and game.sim.intake.pull(game.sim) > 0.0
+	var there := v.here == MillVoyage.OUTER and not v.going(); _ship.visible = here and there; MillYards.home_lit(_ship, game.sim.on.commons); _lamp.visible = there and game.sim.intake.pull(game.sim) > 0.0
 	for k in _leaves.size():
 		# Those one can touch are drawn by the rooms they are wound from.
-		(_leaves[k][2] as Node3D).visible = not here; if _was[k] != game.sim.kettle.aft.leaves[k]: _was[k] = game.sim.kettle.aft.leaves[k]; MillAftRoom.unfold(_leaves[k][0], _leaves[k][1], _was[k])
+		(_leaves[k][2] as Node3D).visible = not here; if _was[k] != game.sim.kettle.aft.leaves[k]: _was[k] = game.sim.kettle.aft.leaves[k]; MillAftRoom.unfold(k, _leaves[k][0], _leaves[k][1], _was[k])
 
 
 ## The sky and the sun are the ship's, and she lies a quarter turn round from her.

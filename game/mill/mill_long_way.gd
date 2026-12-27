@@ -71,9 +71,12 @@ func _made() -> void:
 		for d in MillFloe.SIDES:
 			if not f._open(c + d): continue
 			var out := Vector3(d); var u := out.cross(Vector3.UP if d.y == 0 else Vector3.RIGHT); var v := out.cross(u); var mid := MillFloe.middle(n) + out * MillFloe.SIZE * 0.5
+			# Where the face goes on into the next block nothing changes. At any other edge the bend dies away, or what is behind is seen torn there.
+			var ends: Array[Vector3] = []; for w: Vector3 in [u, -u, v, -v]: var by := c + Vector3i(w.round()); if not (f.has(by) and f._open(by + d)): ends.append(w)
 			for j in FINE + 1: for i in FINE + 1:
 				var p := mid + (u * (float(i) / FINE - 0.5) + v * (float(j) / FINE - 0.5)) * MillFloe.SIZE; var a := _warp(p); var nor := (_warp(p + u * 0.03) - _warp(p - u * 0.03)).cross(_warp(p + v * 0.03) - _warp(p - v * 0.03)).normalized(); if nor.dot(out) < 0.0: nor = -nor
-				st.set_normal(nor); st.set_color(Color(1, 0, 0)); st.add_vertex(a)
+				st.set_normal(nor); var still := 1.0; for w in ends: still = minf(still, smoothstep(0.0, 0.42, 0.5 - (p - mid).dot(w) / MillFloe.SIZE))
+				st.set_color(Color(1, 0, 0, still)); st.add_vertex(a)
 			for j in FINE: for i in FINE:
 				var a := count + j * (FINE + 1) + i; for k: int in [a, a + FINE + 1, a + 1, a + 1, a + FINE + 1, a + FINE + 2]: st.add_index(k)
 			count += (FINE + 1) * (FINE + 1)

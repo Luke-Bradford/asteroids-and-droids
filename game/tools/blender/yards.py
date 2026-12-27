@@ -18,7 +18,7 @@ from shapes import Piece, aim, at, export, start  # noqa: E402
 BAY = 12.0
 OUT = 2.35  # the line the works' own hook goes up and down by
 HALF = 4.0  # from the shaft's line to the inside of a wall
-KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomWheel": 0.8, "TomHook": 0.7, "TomRope": 0.9, "TomHouse": 0.9, "TomRopes": 0.8, "FarShip": 0.9}
+KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomWheel": 0.8, "TomHook": 0.7, "TomRope": 0.9, "TomHouse": 0.9, "TomRopes": 0.8}
 
 
 def side(k, out=0.0, y=0.0):
@@ -251,23 +251,11 @@ def hook():
     return lean(p)
 
 
-def far_ship():
-    """The Harrow, from a kilometre off: nine hundred metres of her, drawn along z, her middle at 0."""
-    p, r = Piece("FarShip"), random.Random(2)
-    for z0, z1, w, h in ((-450, -380, 34, 30), (-380, -150, 66, 52), (-150, 120, 84, 64), (120, 330, 70, 56), (330, 450, 46, 40)):
-        block(p, r, "hull", 0, -h / 2, (z0 + z1) / 2, w, h, z1 - z0 - 3, 6.0, 30.0)
-    for z in range(-420, 430, 60):
-        p.box("frame", at(0, 34, z), (18 + r.uniform(0, 14), 8 + r.uniform(0, 12), 26), 1.5)
-    for k in range(9):
-        p.box("window", at(42.6, r.uniform(-12, 12), -140 + 26 * k), (0.5, 1.6, 5.0), 0.1)
-    return lean(p)
-
-
 if __name__ == "__main__":
     start(soft=0.05, grid=2.4, near=1.4)
     bay("TomBay", False), bay("TomBayB", True), still(), torn(), foot()
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.03, 1.4, 0.8
     deck(), wheel_over(), rope(), hook()
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.2, 9.0, 4.0
-    house(), ropes(), far_ship()
+    house(), ropes()
     export(sys.argv[sys.argv.index("--") + 1])

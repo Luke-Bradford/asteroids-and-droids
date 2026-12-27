@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|homes|tender|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|homes|kettle|garden|tender|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -31,6 +31,15 @@ func _initialize() -> void:
 		g.body.position = MillHome.at(2.9, -3.6, 0.1); g._was_at = g.body.position; for f in 60: await process_frame
 		for q: Vector2 in [Vector2(2.9, -3.6), Vector2(4.6, 3.4), Vector2(8.8, -0.6), Vector2(11.4, 0.0), Vector2(13.2, 0.0), Vector2(13.3, -3.6), Vector2(15.6, 0.0), Vector2(15.0, 1.9), Vector2(-3.4, 0.0), Vector2(-6.6, -0.9), Vector2(-2.6, -1.6), Vector2(2.6, 1.6)]: tom.append(MillHome.at(q.x, q.y, 1.35))
 		for h: float in [4.0, 12.0, 30.0]: tom.append(MillHome.at(0.6, 0.4, h))
+	# The Kettle: her hatch, the mess, the long way with its ice cut out, the hold with a leaf out and a leaf home, and along her outside.
+	if OS.get_environment("ONLY") == "kettle":
+		g.sim.voyage.here = MillVoyage.OUTER; g.sim.voyage.bound = MillVoyage.OUTER; g.sim.kettle.floe.full.fill(0); g.sim.kettle.floe.turns += 1; g.sim.kettle.leaf[1] = 1.0; g.sim.kettle.aft.gate = 1.0; g.sim.kettle.aft.leaves[0] = 1.0; g.sim.kettle.aft.leaves[5] = 0.5; g.body.position = MillKettle.AT + Vector3(0, 0.1, -3.0); g._was_at = g.body.position; for f in 90: await process_frame
+		for q: Vector3 in [Vector3(0.1, 1.4, -4.0), Vector3(0, 1.4, -8.0), Vector3(0, 1.4, -14.5), Vector3(0.6, 1.5, -18.0), Vector3(-1.8, 1.4, -17.0), Vector3(7.0, 1.4, -16.0), Vector3(16.0, 1.4, -16.0), Vector3(29.4, 1.5, -15.9), Vector3(43.0, 1.4, -15.8), Vector3(49.6, 1.4, -16.0), Vector3(51.0, 1.4, -18.0), Vector3(52.4, 1.4, -14.0), Vector3(55.3, 1.4, -16.0), Vector3(55.6, 1.4, -12.6), Vector3(60.0, 1.4, -23.3), Vector3(76.0, 1.4, -23.3), Vector3(98.0, 1.4, -23.3), Vector3(70.0, 1.4, -9.6), Vector3(104.0, 1.4, -9.6), Vector3(88.0, 4.0, -16.0), Vector3(60.0, 5.0, -16.0), Vector3(0, 1.4, 3.0), Vector3(4.0, 2.0, 5.0), Vector3(30.0, 2.0, -6.0), Vector3(63.0, 3.0, -2.0), Vector3(63.0, 2.0, -31.0), Vector3(90.0, 11.5, -16.0), Vector3(125.0, 5.0, -14.0), Vector3(90.0, -4.0, -16.0)]: tom.append(MillKettle.AT + q)
+	# The bed in the garden, grown.
+	if OS.get_environment("ONLY") == "garden":
+		g.sim.garden.sown = true; g.sim.garden.wet = MillGarden.NEEDS; for k in MillGarden.PLOTS: g.sim.garden.plots[k] = 1.0 - 0.1 * k
+		g.sim.kettle.fellow.free = true; g.sim.kettle.fellow.home = true; for f in 60: await process_frame
+		for a in 6: for r: float in [4.4, 6.5]: tom.append(MillGarden.MIDDLE + Vector3(cos(a * TAU / 6.0 + 0.3) * r, 1.6, sin(a * TAU / 6.0 + 0.3) * r))
 	if OS.get_environment("ONLY") in ["tom", "homes"]: print("in it: ", g.yards.here(), " built ", g.yards._built, " the homes' side ", g.yards._tops)
 	if OS.get_environment("ONLY") in ["fire", ""]: for m in g.gallery._parts + g.deep._parts: m.visible = true
 	g.process_mode = Node.PROCESS_MODE_DISABLED; g.view.crew.visible = true; g.hud.visible = false; _paint(root)

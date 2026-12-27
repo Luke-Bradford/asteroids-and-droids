@@ -28,6 +28,8 @@ uniform float block = 0.6;
 
 varying vec3 world;
 varying vec3 world_n;
+// How much is seen bent here: 1, or less where the maker of the mesh says so by the clearness of its corners.
+varying float swerves;
 
 float lump(vec3 p) { return texture(lumps, p * 0.31).r * 0.65 + texture(lumps, p * 1.13).r * 0.35; }
 
@@ -38,7 +40,7 @@ void vertex() {
 	float here = stands * (1.0 + uneven * 2.4 * (lump(p) - 0.5)) * COLOR.r;
 	float a = stands * (1.0 + uneven * 2.4 * (lump(p + side * e) - 0.5)); float b = stands * (1.0 + uneven * 2.4 * (lump(p + up * e) - 0.5));
 	vec3 bent = normalize(n - side * (a - here) / e - up * (b - here) / e);
-	VERTEX += NORMAL * here; NORMAL = normalize(transpose(mat3(MODEL_MATRIX)) * bent); world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; world_n = bent;
+	VERTEX += NORMAL * here; NORMAL = normalize(transpose(mat3(MODEL_MATRIX)) * bent); world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; world_n = bent; swerves = COLOR.a;
 }
 
 // What one lamp in the ice throws along a line of sight into the eye, from o along d for so far.
@@ -50,11 +52,14 @@ void fragment() {
 	vec3 look = normalize(world - CAMERA_POSITION_WORLD);
 	// Small unevenness, from the same lumps, much finer.
 	vec3 w = world * 2.6; float c = texture(lumps, w).r; vec3 fine = vec3(texture(lumps, w + vec3(0.02, 0, 0)).r, texture(lumps, w + vec3(0, 0.02, 0)).r, texture(lumps, w + vec3(0, 0, 0.02)).r) - c;
-	vec3 n = normalize(normalize(world_n) - fine * mix(0.35, 1.2, white)); vec3 seen = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); NORMAL = seen;
+	vec3 n = normalize(normalize(world_n) - fine * mix(0.35, 1.2, white)); vec3 seen = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// What is lit in clear ice is lit inside it, whichever way its face looks. So a face seen nearly along itself is lit as if it leaned this way.
+	NORMAL = normalize(seen + vec3(0.0, 0.0, (1.0 - max(0.0, seen.z)) * (1.0 - white)));
 
 	// How much ice there is behind this point, and what is seen through it.
 	float here = -VERTEX.z; vec4 q = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depths, SCREEN_UV).r, 1.0); float deep = max(0.0, -q.z / q.w - here) / max(0.2, -normalize(VERTEX).z);
-	vec2 to = SCREEN_UV - seen.xy * bends * min(1.0, deep) / max(1.0, here * 0.7);
+	// A face looked at along itself would have to show what is not in the picture, so it bends nothing.
+	vec2 to = SCREEN_UV - seen.xy * max(0.0, seen.z) * bends * swerves * min(1.0, deep) / max(1.0, here * 0.7);
 	// What stands before the ice is not seen through it: near its edge the bend dies away and leaves no torn rim.
 	vec4 r = INV_PROJECTION_MATRIX * vec4(to * 2.0 - 1.0, texture(depths, to).r, 1.0); float past = -r.z / r.w - here; float bent = smoothstep(0.0, 0.12 + 0.02 * here, past); to = mix(SCREEN_UV, to, bent); deep = mix(deep, max(0.0, past) / max(0.2, -normalize(VERTEX).z), bent);
 	deep = min(deep, 14.0);
