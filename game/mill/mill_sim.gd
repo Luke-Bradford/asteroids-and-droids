@@ -99,6 +99,7 @@ var voyage := MillVoyage.new()
 var home := MillHome.new()
 var heart := MillHeart.new()
 var kettle := MillKettle.new()
+var parasol := MillParasol.new()
 var garden := MillGarden.new()
 ## Where the droids that somebody walks about in are, for whatever has to go round them. Not saved.
 var about: Array[Vector3] = []
@@ -665,7 +666,7 @@ func faults() -> Array[String]:
 
 
 func step(dt: float) -> void:
-	time += dt; _solve(); power.step(self, dt); wheels.step(self, dt); fire.step(self, dt); turn.step(dt); pot.step(self, dt); voyage.step(self, dt); home.step(self, dt); heart.step(self, dt); kettle.step(self, dt); garden.step(self, dt)
+	time += dt; _solve(); power.step(self, dt); wheels.step(self, dt); fire.step(self, dt); turn.step(dt); pot.step(self, dt); voyage.step(self, dt); home.step(self, dt); heart.step(self, dt); kettle.step(self, dt); parasol.step(self, dt); garden.step(self, dt)
 	_cell_rest = maxf(0.0, _cell_rest - dt)
 	# Fuel goes by what is asked of it.
 	var burns: float = gives("pilot")
@@ -856,7 +857,7 @@ func save() -> Dictionary:
 	var things := {}; for n: int in items: if items[n].where != "gone": things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": MillSteel.turned(items[n].turn), "fuel": items[n].fuel}; if items[n].has("steel"): things[str(n)].steel = MillSteel.packed(items[n].steel)
 	for n: int in items: if items[n].where != "gone" and items[n].has("of"): things[str(n)].of = items[n].of
 	var lines := {}; for c: int in cables: lines[str(c)] = {"kind": cables[c].kind, "length": cables[c].length, "phase": cables[c].phase, "ends": cables[c].ends.map(func(e: Dictionary) -> Array: return [e.machine, e.port, _v(e.at)])}
-	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "warm": snappedf(bodies[0].chill.warm, 0.1), "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "warm": snappedf(bodies[1].chill.warm, 0.1), "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save(), "wheels": wheels.save(), "fire": fire.save(), "turn": turn.save(), "voyage": voyage.save(), "pot": pot.save(), "home": home.save(), "heart": heart.save(), "sleep": sleep.save(), "kettle": kettle.save(), "garden": garden.save()}
+	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "warm": snappedf(bodies[0].chill.warm, 0.1), "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "warm": snappedf(bodies[1].chill.warm, 0.1), "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save(), "wheels": wheels.save(), "fire": fire.save(), "turn": turn.save(), "voyage": voyage.save(), "pot": pot.save(), "home": home.save(), "heart": heart.save(), "sleep": sleep.save(), "parasol": parasol.save(), "kettle": kettle.save(), "garden": garden.save()}
 
 
 func _stood(k: int) -> Array: var m: Dictionary = bodies[k].me; return [_v(m.at), m.yaw, m.pitch]
@@ -933,7 +934,7 @@ func restore(d: Variant) -> bool:
 	if not _num(d.get("raised")) or not _num(d.get("port")) or not _num(d.get("lock")) or not _num(d.get("tender")) or not d.get("rocks") is Dictionary or not d.get("dug") is Array or d.dug.size() != 4 or not d.dug.all(_num): return false
 	for k: Variant in d.rocks: if not str(k).is_valid_int() or int(str(k)) < 0 or int(str(k)) >= MillBelt.ROCKS.size() or not d.rocks[k] is String: return false
 	if d.has("picks") and (not _num(d.picks) or d.picks != floorf(d.picks) or d.picks < 0 or d.picks > 0xffffffff): return false
-	if not MillBelt.sound(d.get("belt")) or (d.has("reel") and not MillReel.sound(d.reel)) or (d.has("sleep") and not MillSleep.sound(d.sleep)) or (d.has("wheels") and not MillWheels.sound(d.wheels)) or (d.has("fire") and not MillFire.sound(d.fire)) or (d.has("turn") and not MillTurn.sound(d.turn)) or (d.has("pot") and not MillPot.sound(d.pot)) or (d.has("voyage") and not MillVoyage.sound(d.voyage)) or (d.has("home") and not MillHome.sound(d.home, lines)) or not MillHeart.sound(d.get("heart", MillHeart.new().save()), things) or (d.has("kettle") and not MillKettle.sound(d.kettle)) or (d.has("garden") and not MillGarden.sound(d.garden)): return false
+	if not MillBelt.sound(d.get("belt")) or (d.has("reel") and not MillReel.sound(d.reel)) or (d.has("sleep") and not MillSleep.sound(d.sleep)) or (d.has("wheels") and not MillWheels.sound(d.wheels)) or (d.has("fire") and not MillFire.sound(d.fire)) or (d.has("turn") and not MillTurn.sound(d.turn)) or (d.has("pot") and not MillPot.sound(d.pot)) or (d.has("voyage") and not MillVoyage.sound(d.voyage)) or (d.has("home") and not MillHome.sound(d.home, lines)) or not MillHeart.sound(d.get("heart", MillHeart.new().save()), things) or (d.has("kettle") and not MillKettle.sound(d.kettle)) or (d.has("parasol") and not MillParasol.sound(d.parasol)) or (d.has("garden") and not MillGarden.sound(d.garden)): return false
 	if not d.get("tripped") is bool or not (d.get("printing") is String and (d.printing == "" or MillMap.RECIPES.has(d.printing))): return false
 	if not MillPower.sound(d.get("power"), lines) or not MillIntake.sound(d.get("intake")) or not MillSleds.sound(d.get("sleds")): return false
 	items = things; cables = lines; _next = most + 1; _next_cable = last + 1; _cell_rest = 0.0; power.restore(d.power); intake.restore(d.intake); sleds.restore(d.sleds)
@@ -947,7 +948,7 @@ func restore(d: Variant) -> bool:
 	wheels.restore(d.get("wheels", {"hatch": 0.0, "loose": [0.0, 0.0, 0.0], "held": [0.0, 0.0, 0.0]})); fire.restore(d.get("fire", MillFire.new().save())); turn.restore(d.get("turn", MillTurn.new().save())); pot.restore(d.get("pot", MillPot.new().save())); voyage.restore(d.get("voyage", MillVoyage.new().save())); belt.off = voyage.rocks()
 	home = MillHome.new(); if d.has("home"): home.restore(d.home)
 	else: _stock()
-	heart.restore(d.get("heart", MillHeart.new().save())); kettle.restore(d.get("kettle", MillKettle.new().save()))
+	heart.restore(d.get("heart", MillHeart.new().save())); kettle.restore(d.get("kettle", MillKettle.new().save())); parasol.restore(d.get("parasol", MillParasol.new().save()))
 	garden = MillGarden.new(); if d.has("garden"): garden.restore(d.garden)
 	else: _left_there()
 	belt.restore(d.belt); rocks = {}; for k: Variant in d.rocks: rocks[int(str(k))] = d.rocks[k]

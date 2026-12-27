@@ -286,6 +286,7 @@ func _cools(s: MillSim, dt: float, hot: Array[Array]) -> void:
 	for k in mini(s.about.size(), s.bodies.size()):
 		var p: Vector3 = s.about[k]; var c: MillChill = s.bodies[k].chill
 		if within(p) and not s.flags.has("kettle"): s.flags.kettle = true
+		if MillParasol.within(p): continue
 		if lit(p) or not within(p): c.in_air(dt); continue
 		var room := room_of(p); var near: Array = []
 		if room == OUT:

@@ -52,7 +52,7 @@ func afloat() -> void: _new = 3; gravity_scale = 0.0
 ## What is out among the rocks is lit as they are, and nothing slows it.
 var _out := false
 func _lit() -> void:
-	_out = MillPick.out(position) and not MillTurn.within(position); var aboard := MillKettle.within(position); linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE if _out else RigidBody3D.DAMP_MODE_COMBINE; angular_damp_mode = linear_damp_mode as int as RigidBody3D.DampMode; linear_damp = 0.0 if _out else _damps.x; angular_damp = 0.02 if _out else _damps.y
+	_out = MillPick.out(position) and not MillTurn.within(position); var aboard := MillKettle.within(position) or MillParasol.within(position); linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE if _out else RigidBody3D.DAMP_MODE_COMBINE; angular_damp_mode = linear_damp_mode as int as RigidBody3D.DampMode; linear_damp = 0.0 if _out else _damps.x; angular_damp = 0.02 if _out else _damps.y
 	for m: Node in find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = MillRock.ADRIFT if _out and not aboard else 1
 
 

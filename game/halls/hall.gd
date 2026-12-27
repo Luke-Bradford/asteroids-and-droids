@@ -115,6 +115,10 @@ static func paint(name: String, moves := false, filth := 0.0, aired := true) -> 
 
 
 ## Bright film with creases in it, the same wherever it is.
+## New foil, that light comes straight off. Whoever holds it up in the dark sees nothing in it.
+static func mirror() -> StandardMaterial3D:
+	if not _made.has("mirror"): var m := StandardMaterial3D.new(); m.albedo_color = Color(0.93, 0.93, 0.94); m.metallic = 1.0; m.roughness = 0.11; m.cull_mode = BaseMaterial3D.CULL_DISABLED; _made.mirror = m
+	return _made.mirror
 static func foil() -> ShaderMaterial:
 	if not _made.has("foil"): var m := ShaderMaterial.new(); m.shader = load("res://mill/foil.gdshader"); _made.foil = m
 	return _made.foil
@@ -155,7 +159,7 @@ func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) 
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name
-		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
+		m.set_surface_override_material(k, glass() if what == "glass" else mirror() if what == "mirror" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if group != "" and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
 	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.

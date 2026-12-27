@@ -1,6 +1,6 @@
 # The Bright: a shadow you can walk on
 
-Status: first design, 27 December 2026. The light exists as rules, with tests (step 1 below). Nothing of it can be seen yet. It is the fourth region of [the open system](2026-12-26-the-open-system.md), after [the Cold](2026-12-27-the-cold.md).
+Status: first design, 27 December 2026. The light exists as rules, and can be carried about in a bare room (steps 1 and 2 below). It was worth doing: go on. It is the fourth region of [the open system](2026-12-26-the-open-system.md), after [the Cold](2026-12-27-the-cold.md).
 
 ## The idea
 

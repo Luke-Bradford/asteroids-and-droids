@@ -32,8 +32,8 @@ var fast := FAST
 var angle := 0.0
 
 
-## Is that a place at all: no further than so far from the ship or the still point, or by the Kettle? Saved games and what comes over the wire are held to it.
-static func somewhere(p: Vector3, far: float) -> bool: return p.is_finite() and (p.length() < far or p.distance_to(STILL) < far or p.distance_to(MillKettle.AT) < MillKettle.REACH)
+## Is that a place at all: no further than so far from the ship or the still point, by the Kettle or by the Parasol? Saved games and what comes over the wire are held to it.
+static func somewhere(p: Vector3, far: float) -> bool: return p.is_finite() and (p.length() < far or p.distance_to(STILL) < far or p.distance_to(MillKettle.AT) < MillKettle.REACH or p.distance_to(MillParasol.AT) < MillParasol.REACH)
 static func top(p: Vector3) -> bool: return p.z - STILL.z > (HEAD.z - STILL.z) * 0.5
 static func middle(p: Vector3) -> Vector3: return HEAD if top(p) else STILL
 ## The same place told the other way.
