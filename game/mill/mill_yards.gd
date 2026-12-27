@@ -32,16 +32,23 @@ static var HOIST := MillSpan.new(MillTurn.STILL + Vector3(MillPot.OUT, 4.4, 0), 
 func setup(g: MillGame) -> void: game = g; _sun = g.sun.basis; position = MillTurn.STILL; add_child(_far); add_child(pour)
 
 
+## Every great piece of it and where that goes, from the still point: those that are solid first. MillTom hangs the same out for the ship to see.
+static func pieces() -> Array:
+	var out: Array = [["TomStill", Vector3(0, -BAY * 0.5, 0), true], ["TomTorn", Vector3(0, BAY * 0.5, 0), true]]
+	for k in BAYS: var y := -BAY * (k + 1.5); out.append_array([["TomBay" if k % 2 == 0 else "TomBayB", Vector3(0, y, 0), true], ["TomDeck" if k < BAYS - 1 else "TomFoot", Vector3(0, y, 0), true]])
+	return out + [["TomHouse", Vector3(0, -BAY * (BAYS + 0.5) - 0.6, 0), false], ["TomHomes", Vector3(0, 196, 0), false], ["TomRopes", Vector3(0, 6.5, 0), false], ["TomRopes", Vector3(0, 101.5, 0), false]]
+
+
 func here() -> bool: return MillTurn.within(game.body.position)
+## Somebody is, whichever of the two: then it is solid, and things there fall as they should.
+func anybody() -> bool: return here() or game.net != null and game.net.mate.here and MillTurn.within(game.net.mate.at)
 
 
 func _build() -> void:
 	_built = true; var hall := game.view.hall; if not hall.pieces.has("TomBay"): hall._load(PATH)
 	var was := hall.filth; hall.filth = 0.5; var had := hall.group; hall.group = LAMPS
-	MillSolid.like(_put("TomStill", Vector3(0, -BAY * 0.5, 0))); MillSolid.like(_put("TomTorn", Vector3(0, BAY * 0.5, 0)))
-	for k in BAYS:
-		var y := -BAY * (k + 1.5); MillSolid.like(_put("TomBay" if k % 2 == 0 else "TomBayB", Vector3(0, y, 0))); MillSolid.like(_put("TomDeck" if k < BAYS - 1 else "TomFoot", Vector3(0, y, 0)))
-	_put("TomHouse", Vector3(0, -BAY * (BAYS + 0.5) - 0.6, 0)); _put("TomHomes", Vector3(0, 196, 0)); for k in 2: _put("TomRopes", Vector3(0, 6.5 + k * 95.0, 0))
+	for e: Array in pieces():
+		var m := _put(e[0], e[1]); if e[2]: MillSolid.like(m)
 	for k in BAYS - 1: var l := OmniLight3D.new(); l.position = Vector3(-1.2, -BAY * (k + 1.5) - 1.0, 0); l.light_color = Color(0.93, 0.96, 1.0); l.light_energy = 3.4; l.omni_range = 11.5; l.omni_attenuation = 1.3; l.light_specular = 0.2; hall.hang(l); l.reparent(self, false)
 	hall.filth = was; hall.group = had; var ship := _put("FarShip", SHIP - MillTurn.PLACE); ship.reparent(_far, false)
 	_field = Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = MillTurn.REACH * 2.0; c.shape = x; _field.add_child(c); _field.priority = 3; _field.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; _field.gravity = 0.0; _field.collision_mask = 2 | 8; _field.collision_layer = 0; add_child(_field)
@@ -55,7 +62,7 @@ func _put(name: String, at: Vector3) -> MeshInstance3D: var m := game.view.hall.
 
 ## What falls here falls outwards, and is carried to the side as it goes.
 func step(dt: float) -> void:
-	if not here(): return
+	if not anybody(): return
 	if not _built: _build()
 	var t := game.sim.turn
 	for id: int in game.things:

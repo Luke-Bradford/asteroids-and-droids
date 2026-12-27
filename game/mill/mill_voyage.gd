@@ -1,0 +1,96 @@
+class_name MillVoyage
+extends RefCounted
+## Going somewhere: where the ship lies, where she is bound, and how far along she is. What pushes her is the long fire, let straight out of
+## its aft end, and no more than a ten-thousandth of what a thing weighs on Earth: at first nobody would know, and it goes on for a week.
+## No pictures. See docs/superpowers/specs/2026-12-26-the-yards.md.
+
+const PLACES: Array[String] = ["shoal", "yards"]
+const NAMES := {"shoal": "The Shoal", "yards": "The Yards"}
+## From one to the next, in metres and days. Half the way she gains, then turns round, and half the way she slows.
+const FAR := 1.0e8
+const DAYS := 7.5
+const LONG := DAYS * 86400.0
+const GAINS := 4.0 * FAR / (LONG * LONG)
+## Beyond this nothing is drawn, nor told apart from what is farther.
+const SEEN := 50000.0
+## The hand wheel on the aft plug, which of MillLock.WHEELS it is and what that winds, and how long it takes.
+const WHEEL := 13
+const PLUG := 10
+const HEAVES := 9.0
+const THERE := "We are there."
+
+var here := "shoal"
+var bound := "shoal"
+## 0 to 1: how much of the time has gone by, and how far the plug is open.
+var gone := 0.0
+var plug := 0.0
+
+
+func going() -> bool: return plug >= 1.0 and here != bound
+## Days still to go.
+func left() -> float: return (1.0 - gone) * DAYS if going() else 0.0
+## How many metres she has come.
+func off() -> float:
+	if not going(): return 0.0
+	var t := minf(gone, 1.0 - gone) * LONG; var x := 0.5 * GAINS * t * t; return x if gone < 0.5 else FAR - x
+
+
+## How far a place lies from where it is when she is there. What she leaves falls away aft. She comes in stern first, so what she makes for
+## comes up from there too.
+func _away(place: String) -> Vector3:
+	if not going(): return Vector3.ZERO if place == here else Vector3(0, 0, SEEN)
+	var far := off() if place == here else (FAR - off() if place == bound else SEEN); return Vector3(0, 0, minf(far, SEEN))
+func rocks() -> Vector3: return _away("shoal")
+func stands() -> Vector3: return _away("yards")
+
+
+## What keeps her where she is, or nothing.
+func holds(s: MillSim) -> String:
+	if not s.fire.lit: return "The fire is out."
+	if here == bound: return "She has nowhere to go."
+	if s.belt.going(): return "She is on her way to a rock."
+	if s.pot.where == MillPot.FLIES: return "The pot is still out there."
+	var no := s.leaves(); if no != "": return no
+	if s.intake.cutting(s): return "The lance is cutting."
+	return "Something is still on its way in." if not s.intake.hung.is_empty() else ""
+
+
+## Why the hand wheel on the plug will not turn, or nothing.
+func why(s: MillSim) -> String: return MillLock.DONE if going() else holds(s)
+func wind(s: MillSim, dt: float) -> String:
+	var no := why(s); if no != "": return no
+	plug = minf(1.0, plug + dt / HEAVES); if plug < 1.0: return ""
+	gone = 0.0; s.picks.part(s); s.flags.sailed = true; s._say("sails"); return ""
+
+
+## Another place to make for. Why not, or nothing.
+func course(s: MillSim, k: int) -> String:
+	if k < 0 or k >= PLACES.size(): return "There is nothing there."
+	if not s.fire.lit: return "The fire is out."
+	if going(): return "She is falling that way already."
+	if plug > 0.0: plug = 0.0
+	bound = PLACES[k]; s._say("course"); return ""
+
+
+func step(s: MillSim, dt: float) -> void:
+	if going() and s.fire.lit:
+		gone = minf(1.0, gone + dt / LONG)
+		if gone >= 1.0: here = bound; plug = 0.0; gone = 0.0; s.flags[here] = true; s.belt.off = rocks(); s._say("arrived"); if here == "shoal": s.picks.come(s); s.intake.fresh()
+	s.belt.off = rocks()
+
+
+## What goes on by itself on a machine that only follows. That she has come is told of by the other.
+func drift(s: MillSim, dt: float) -> void: if going() and s.fire.lit: gone = minf(0.9999, gone + dt / LONG); s.belt.off = rocks()
+
+
+# --- saving ---------------------------------------------------------------------------------------
+
+func save() -> Dictionary: return {"here": here, "bound": bound, "gone": gone, "plug": plug}
+
+
+## Does this part of a save make sense? Nothing in it is trusted.
+static func sound(d: Variant) -> bool: return d is Dictionary and d.get("here") is String and d.here in PLACES and d.get("bound") is String and d.bound in PLACES and MillSim._num(d.get("gone")) and MillSim._num(d.get("plug"))
+
+
+## Take up what `sound` has passed.
+func restore(d: Dictionary) -> void: here = d.here; bound = d.bound; gone = clampf(d.gone, 0.0, 1.0); plug = clampf(d.plug, 0.0, 1.0)

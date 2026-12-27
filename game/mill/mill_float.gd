@@ -28,6 +28,9 @@ const GRIPS_AT := 5.0
 ## Looking this steeply up or down, whoever pulls itself along by hand does not want its feet to take hold of every sill it goes by.
 const STEEP := 0.6
 const SOLE := 0.16
+## How near the still point the ship can take one from, and how squarely one must look at it to be sent there.
+const NIGH := 13.0
+const TOWARD := 0.80
 ## Seconds something heavy may lag far behind the hands, with no weight, before they lose it.
 const CLINGS := 4.0
 const CREEPS := 0.25
@@ -47,6 +50,7 @@ var footed := false
 ## Where feet last held to the ship's own steel out there: where one is brought back to.
 var stood := Vector3(24.4, 0.05, MillGround.PORT)
 var jets := MillJets.new()
+var over := MillOver.new()
 var _way := 1.0
 var _dry := 0.0
 var _snag := 0.0
@@ -99,11 +103,42 @@ func leap() -> void:
 ## Out of hearing or out of gas, the ship comes for you: by the beam, if it has power, and else with a line.
 func fetched() -> void:
 	if jets.brought != MillJets.NOT: return
+	if game.body.position.distance_to(MillTurn.STILL) < MillWire.FAR: _set_off(); jets.brought = MillJets.OVER; footed = false; game.climb.grips = false; game.hud.tell("You fell off it. The ship has you."); return
 	var beam := game.sim.intake.pull(game.sim) > 0.0; leave(game.body.velocity); footed = false; _snag = 0.0; jets.bring(beam); game.climb.grips = false; game.air.at("motion" if beam else "servo", middle(), 0.6, 0.5, 10.0); game.hud.tell("The ship has you." if beam or not game.sim.reel.is_home() else "A line from the ship has you.")
+
+
+## Whether the ship could take one across from here: to Long Tom, looking that way from her deck, or home from its still point.
+func crosses() -> int:
+	var s := game.sim; var p := middle(); if s.voyage.here != "yards" or s.voyage.going() or jets.brought != MillJets.NOT or on >= 0.0: return MillOver.NOT
+	if MillTurn.within(p): return MillOver.HOME if p.distance_to(MillTurn.STILL) < NIGH and at_loose(p) else MillOver.NOT
+	return MillOver.OUT if game.rock.outside(p) and at_loose(p) and p.x < MillReel.OVER and (MillTurn.PLACE - p).normalized().dot(-game.camera.global_basis.z) > TOWARD else MillOver.NOT
+
+
+## Over, or home. Says why not, or nothing.
+func cross() -> String:
+	var way := crosses(); if way == MillOver.NOT: return "Not from here."
+	if tied() or not game.holding.is_empty(): return "Not with a line in your hand."
+	if game.carrying >= 0 and game._burdened(): return "That is too heavy to take along."
+	if game.sim.intake.pull(game.sim) <= 0.0: return "The throat has no power. Nothing would draw you."
+	leave(game.body.velocity); if way == MillOver.OUT: over.out(game.sim.turn, game.body.position, game.body.velocity)
+	else: _set_off()
+	jets.brought = MillJets.OVER; footed = false; _snag = 0.0; game.climb.grips = false; game.air.at("motion", middle(), 0.6, 0.5, 10.0); return ""
+
+
+## From here on one is where the ship sees one to be.
+func _set_off() -> void: over.home(game.sim.turn, game.body.position, game.body.velocity); game.moved_to(over.at(game.sim.turn), Basis(Vector3.BACK, game.sim.turn.angle))
+
+
+func _carried(hop: bool, dt: float) -> void:
+	var b := game.body; var t := game.sim.turn; var to := over.step(t, dt); b.velocity = (to - b.position) / dt; b.position = to
+	if over.on == MillOver.HOME and (over.done() or hop and jets.gas > 0.0 and not game.rock.lost(to)): var done := over.done(); over.leave(); jets.brought = MillJets.NOT; _off = 0.8; if done: fetched(); return
+	if not over.done(): return
+	over.leave(); jets.leave(); _off = 0.0; game.moved_to(MillTurn.STILL + MillOver.HOLD, Basis(Vector3.BACK, -t.angle)); b.velocity = Vector3.ZERO; game.sim.flags.aboard = true
 
 
 ## The ride home. Who still has gas may let go of it.
 func ride(hop: bool, dt: float) -> void:
+	if jets.brought == MillJets.OVER: _carried(hop, dt); return
 	var b := game.body; feel(dt); _idle = 0.0; _dry = 0.0; if hop and jets.gas > 0.0 and not game.rock.lost(b.position): jets.leave(); _off = 0.8; return
 	var body := game.rock.body; var at := game.rock.ground.position; var lumps: Array[Vector4] = [Vector4(at.x, at.y, at.z, body.radius * 1.1), Vector4(MillTender.AT.x, MillTender.AT.y, MillTender.AT.z, 9.0)]
 	b.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; b.velocity = jets.drawn(b.position, b.velocity, stood, lumps, dt); var was := b.position; var asked := b.velocity.length() * dt; b.move_and_slide()

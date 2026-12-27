@@ -49,7 +49,7 @@ func _aboard(first := true) -> void:
 ## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are told in
 ## short numbers many times a second, to a thousandth.
 func _same(name: String) -> void:
-	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire"]: d.erase(part)
+	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn"]: d.erase(part)
 	if _host: tell(name, var_to_str(d)); return
 	d = str_to_var(var_to_str(d)); var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
 	for part: String in o:
@@ -322,6 +322,23 @@ func _gallery(x: float, z: float) -> Vector3: return MillFire.AT + Vector3(x, 0.
 
 func _link(k: int) -> void:
 	await put(MillFire.hoop(k) + Vector3(4.0, 0.05, 0.5)); await face(g.gallery.grip(k)); check(g.look.get("link", -1) == k, "the link on hoop %d is seen: %s" % [k, g.look.get("what", "")]); await tap(KEY_E); check(await real(func() -> bool: return g.sim.fire.out[k], 5.0), "hoop %d is passed by" % k)
+
+
+func _host_12() -> void:
+	var s := g.sim; _running(); s.on.intake = true; s.on.lance = false; s.intake.hung.clear(); s.fitted["hall"] = true; await idle(1.0); s.voyage.here = "yards"; s.voyage.bound = "yards"; s.flags.yards = true; s.flags.sailed = true; await _open(); await hear("in"); check(s.intake.pull(s) > 0.5, "the throat pulls: %.2f" % s.intake.pull(s)); await put(Vector3(24.4, 0.05, 40.0)); tell("open")
+	await hear("over"); check(g.yards._built and not g.yards.here(), "it is solid here for the other's sake"); check(MillTurn.within(g.net.mate.at), "who is there: %s" % (g.net.mate.at - MillTurn.STILL)); check(g.tom.visible, "and from here it still goes round"); _still("round")
+	await hear("jaw"); check(s.pot.jaws[0] >= 1.0, "a jaw is cut: %s" % [s.pot.jaws]); s.pot.jaws[1] = 1.0; tell("free"); await hear("hooked"); s.pot.saw(s, 2, 9.0); tell("loose"); await hear("low"); check(s.pot.where == MillPot.ROPE and s.pot.hook < MillPot.LOW + 1.0, "it hangs out under the house: %.1f" % s.pot.hook)
+	check(await real(func() -> bool: return s.pot.where == MillPot.HOME, 200.0), "let go of, and caught by the ship: %s" % s.pot.where); tell("home"); await _same("pot"); await hear("back"); check(g.net.mate.at.x < 60.0, "the other is home, at %s" % g.net.mate.at); await hear("bye")
+
+
+## Over there alone, with the other at the ship.
+func _guest_12() -> void:
+	await _aboard(); tell("in"); var s := g.sim; await hear("open"); check(s.voyage.here == "yards" and s.belt.middle(0).z > 1000.0, "she lies at the Yards here too"); await put(Vector3(24.4, 0.05, 36.0)); await face(MillTurn.PLACE); await idle(0.6); await tap(KEY_E); check(g.floats.over.on == MillOver.OUT, "over it goes"); check(await real(func() -> bool: return MillTurn.within(g.body.position), 80.0), "and is there"); await idle(1.0); tell("over")
+	var ring := MillTurn.STILL + Vector3(3.8, MillPour.FLOOR + 0.05, 0.85); await put(MillTurn.STILL + Vector3(2.35, MillPour.FLOOR + 0.05, 3.4)); await idle(1.2); check(g.body.is_on_floor(), "in the furnace house, on its floor"); await face(MillTurn.STILL + MillPour._jaw_at(0)); key(KEY_Q, true); check(await real(func() -> bool: return s.pot.jaws[0] >= 1.0, 16.0), "a jaw is cut: %s" % [s.pot.jaws]); key(KEY_Q, false); tell("jaw"); await hear("free"); await idle(0.6)
+	await put(ring); await idle(0.5); await face(MillPour.hook_at(s.pot)); check(g.look.get("what", "") == "hook", "the hook is seen: %s" % [g.look.get("what", "")]); await tap(KEY_E); check(await real(func() -> bool: return s.pot.hooked, 5.0), "and is on"); tell("hooked"); await hear("loose"); await put(MillTurn.STILL + Vector3(6.2, MillPour.FLOOR + 0.05, 2.9)); await idle(0.5); await _turn_it(12, func() -> bool: return s.pot.door >= 1.0)
+	g.ask("winch", [0]); await idle(0.5); check(s.pot.run == 0.0, "not from here"); await put(MillTurn.STILL + Vector3(-2.2, MillPour.FLOOR + 0.05, -7.2)); await idle(0.5); await face(MillMap.place("winch", Vector3(0, 1.1, 0.25))); g.ask("winch", [0]); check(await real(func() -> bool: return s.pot.hook <= MillPot.LOW + 0.2, 60.0), "down it goes: %.1f" % s.pot.hook); tell("low")
+	await put(MillTurn.STILL + Vector3(12.0, MillPour.FLOOR + 0.05, 2.0)); await idle(0.5); await face(MillPour.lever_at()); check(g.look.get("what", "") == "throw", "the lever is to hand: %s" % [g.look.get("what", "")]); check(await real(func() -> bool: var d := s.turn.due(MillPot.MOUTH, s.pot.down()); return d < 0.35 or d > s.turn.round_in() - 0.2, 120.0), "the ship comes round"); await tap(KEY_E); check(await real(func() -> bool: return s.pot.where != MillPot.ROPE, 3.0), "let go of"); await hear("home"); await idle(0.5); check(s.pot.where == MillPot.HOME, "and known to be home"); await _same("pot")
+	await put(MillTurn.STILL + Vector3(-5.0, 0, 0)); await face(MillTurn.STILL + Vector3(-60, 0, 0)); await idle(0.5); await tap(KEY_E); check(g.floats.over.on == MillOver.HOME, "home again"); check(await real(func() -> bool: return g.floats.jets.brought == MillJets.NOT, 80.0), "and is there"); await idle(1.0); check(g.body.position.distance_to(g.floats.stood) < 3.0, "at %s" % g.body.position); tell("back"); await idle(1.0); tell("bye")
 
 
 func _host_11() -> void:

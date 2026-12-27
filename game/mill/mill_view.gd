@@ -232,7 +232,11 @@ func _store(sim: MillSim) -> String:
 
 ## What the watch's desk says stands between here and a fire, a line to each thing.
 func _desk(sim: MillSim) -> String:
-	var f := sim.fire; if f.lit: return "BURNING\n\n%4.0f kW\nHELD BY %d" % [MillFire.GIVES, MillFire.HOOPS - f.short()]
+	var f := sim.fire; var v := sim.voyage
+	if f.lit:
+		if v.going(): return "UNDER WAY\n%s\n\n%.1f DAYS\n%d KM" % [MillVoyage.NAMES[v.bound].to_upper(), v.left(), roundi(v.off() / 1000.0)]
+		if v.bound != v.here: return "BOUND FOR\n%s\n%.1f DAYS\n\n%s" % [MillVoyage.NAMES[v.bound].to_upper(), MillVoyage.DAYS, "PLUG SHUT" if v.holds(sim) == "" else "SHE IS HELD"]
+		return "BURNING\n%4.0f kW\nHELD BY %d\n\nLYING AT\n%s" % [MillFire.GIVES, MillFire.HOOPS - f.short(), MillVoyage.NAMES[v.here].to_upper()]
 	var least := 1.0; var broken := false
 	for k in MillFire.HOOPS:
 		if f.out[k]: continue

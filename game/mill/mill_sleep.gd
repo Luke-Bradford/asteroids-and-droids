@@ -8,6 +8,7 @@ const DAY := 86400.0
 const STALLS: Array[Vector3] = [Vector3(-5.4, 8.0, 1.2), Vector3(-2.0, 8.0, 1.2)]
 const SPANS: Array[float] = [1.0, 3.0, 10.0]
 const NAMES: Array[String] = ["One day", "Three days", "Ten days", "Until the wheels are full"]
+const TILL_THERE := "Until we are there"
 ## Which of them has no length of its own, and the most days it may come to.
 const TILL := 3
 const LONGEST := 60.0
@@ -16,7 +17,7 @@ const BRIM := "The wheels are full."
 const NEAR := 1.0
 const FAR := 120.0
 ## What a droid is woken for. The ship says what happened, and then that.
-const WAKES: Array[String] = ["shed", "trip", "halted", "backwards", "slipped", "sank", "died"]
+const WAKES: Array[String] = ["shed", "trip", "halted", "backwards", "slipped", "sank", "died", "arrived"]
 const SAID := "I woke you."
 ## Seconds H-4 takes over one thing: to find it, fetch it, and see it swallowed.
 const CLEARS := 600.0
@@ -61,6 +62,11 @@ func lie(who: int, stall: int) -> String:
 	lies[who] = stall; willing[who] = false; return ""
 
 
+## Seconds until what the last of them waits for: the end of the journey, if there is one, or full wheels.
+func till(s: MillSim) -> float: return s.voyage.left() * DAY if s.voyage.going() else s.wheels.eta(s)
+func named(s: MillSim) -> String: return TILL_THERE if span == TILL and s.voyage.going() else NAMES[span]
+
+
 ## Out of the stall. If anybody slept, everybody is awake.
 func rise(who: int) -> String:
 	if lies[who] < 0: return "You are on your feet."
@@ -71,7 +77,7 @@ func rise(who: int) -> String:
 func doze(s: MillSim, who: int) -> String:
 	if lies[who] < 0: return "You are on your feet."
 	if s.belt.going(): return "The ship is under way."
-	if span == TILL and choices(s) <= TILL: span = 0; return "The wheels are not filling."
+	if span == TILL and choices(s) <= TILL: span = 0; return "The wheels are not filling." if not s.voyage.going() else "Not now."
 	willing[who] = true; if range(company).any(func(k: int) -> bool: return lies[k if company > 1 else who] < 0 or not willing[k if company > 1 else who]): return ""
 	asleep = true; left = (LONGEST if span == TILL else SPANS[span]) * DAY; gone = 0.0; why = ""; cleared = 0; moved = 0; dark = true; _haul = 0.0; _since = 0.0; return ""
 
@@ -80,9 +86,9 @@ func wake(because: String) -> void: asleep = false; left = 0.0; why = because; w
 
 
 ## How many lengths of sleep there are to choose from: the last only while the wheels are filling, and will be full before it is absurd.
-func choices(s: MillSim) -> int: return SPANS.size() + int(s.wheels.eta(s) < LONGEST * DAY)
+func choices(s: MillSim) -> int: return SPANS.size() + int(till(s) < LONGEST * DAY)
 ## Days this one will last, as things stand.
-func lasts(s: MillSim) -> float: return s.wheels.eta(s) / DAY if span == TILL else SPANS[span]
+func lasts(s: MillSim) -> float: return till(s) / DAY if span == TILL else SPANS[span]
 
 
 ## How far the shoot has got, 0 to 1.
@@ -101,8 +107,8 @@ func pass_by(s: MillSim, seconds: float) -> void:
 		if s.working("hall"): dark = false
 		_clear(s, dt); _prowl(s, dt)
 		for k in range(from, s.events.size()):
-			if asleep and s.events[k].what in WAKES: wake(SAID)
-			if asleep and span == TILL and s.events[k].what == "brim": wake(BRIM)
+			if asleep and s.events[k].what in WAKES: wake(MillVoyage.THERE if s.events[k].what == "arrived" else SAID)
+			if asleep and span == TILL and not s.voyage.going() and s.events[k].what == "brim": wake(BRIM)
 		if left <= 0.001 and asleep: wake("")
 	if not asleep and span == TILL and choices(s) <= TILL: span = 0
 
@@ -142,7 +148,8 @@ func says(s: MillSim) -> String:
 	if s.wheels.full(): out.append(BRIM)
 	elif s.wheels.eta(s) < INF: out.append("The wheels are filling: %s to go." % days_of(s.wheels.eta(s) / DAY))
 	elif s.wheels.joined(s): out.append("Nothing is left over for the wheels.")
-	if s.fire.lit: out.append("The long fire is burning.")
+	if s.voyage.going(): out.append("We are bound for %s: %s to go." % [MillVoyage.NAMES[s.voyage.bound], days_of(s.voyage.left())])
+	elif s.fire.lit: out.append("The long fire is burning.")
 	elif s.fire.fed(s, 0): out.append("The hoops are cold." if s.fire.ready_hoops() else ("The hoops will not get colder as they are." if s.fire.eta(s) == INF else "The hoops are cold in %s." % days_of(s.fire.eta(s) / DAY)))
 	if s.flags.has("hauler") and not rests: out.append("H-4 is at work." if MillMap.BAYS.any(s.working) else "H-4 has nowhere to take anything.")
 	return " ".join(out)

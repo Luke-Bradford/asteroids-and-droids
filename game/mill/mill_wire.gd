@@ -10,8 +10,8 @@ const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
 const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under", "gallery", "fuel"]
-## Far enough for anything aboard and all that is cut outside.
-const FAR := 700.0
+## Far enough for anything aboard, all that is cut outside, and the way over to Long Tom. A saved game is held to the same.
+const FAR := 1000.0
 
 ## What the host may tell of, and what must come with it: i a thing, n several things, q one that is no more, z several of those, c a
 ## cable, m a machine, w a wreck, v a place or a way, x a number, g what was got, y a kind of thing, s a shape, t a memory. A capital
@@ -23,7 +23,7 @@ const NEWS := {
 	"slipped": {"machine": "m"}, "trip": {"asked": "x", "had": "x", "cell": "B"}, "groan": {"machine": "M"}, "shed": {"machine": "m", "asked": "x", "had": "x"}, "ail": {"machine": "M", "cable": "C"}, "hot": {"machine": "M", "cable": "C"}, "eased": {"machine": "M", "cable": "C"},
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
 	"drawn_stop": {"which": "o"}, "down": {}, "brim": {}, "sank": {},
-	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {},
+	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {}, "course": {}, "sails": {}, "arrived": {},
 	"bite": {"at": "v", "along": "v", "wide": "x"},
 }
 ## These happen to one body and not to the ship: only whoever's it is hears of them.
@@ -107,7 +107,7 @@ const CUTS: Array[String] = ["steel", "thing", "piece", "ship", "jaw", "bent"]
 
 
 static func is_pose(m: Dictionary, sim: MillSim) -> bool:
-	if not small(m.get("at"), 400.0) or not num(m.get("yaw")) or not num(m.get("pitch")) or not turned(m.get("up")) or not m.get("lamp") is bool: return false
+	if not place(m.get("at")) or not num(m.get("yaw")) or not num(m.get("pitch")) or not turned(m.get("up")) or not m.get("lamp") is bool: return false
 	if m.has("hold") and not (m.hold is Array and m.hold.size() == 2 and m.hold[0] is int and stands(m.hold[1])): return false
 	if m.has("tow") and not (m.tow is Array and m.tow.size() == 2 and small(m.tow[0], 20.0) and place(m.tow[1])): return false
 	if m.has("end") and not (m.end is Array and m.end.size() == 3 and m.end[0] is int and sim.cables.has(m.end[0]) and whole(m.end[1], 0, 1) and stands(m.end[2])): return false
@@ -134,7 +134,7 @@ static func changes(now: Dictionary, known: Dictionary) -> Dictionary:
 
 
 ## These run on by themselves, and it is enough to hear of them now and then.
-const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels", "fire", "turn", "pot"]
+const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels", "fire", "turn", "pot", "voyage"]
 static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 	for part: String in d:
 		if part == "items":

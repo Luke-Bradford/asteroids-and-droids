@@ -76,7 +76,7 @@ func offers() -> Array:
 ## What the ship says to somebody lying there.
 func aim() -> Array[String]:
 	var s := sim.sleep; if s.asleep: return ["Day %d" % (int(s.gone) + 1), ""]
-	return [MillSleep.NAMES[s.span], s.says(sim)]
+	return [s.named(sim), s.says(sim)]
 
 
 func step(dt: float) -> void:

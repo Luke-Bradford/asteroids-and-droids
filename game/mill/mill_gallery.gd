@@ -15,7 +15,9 @@ const AXIS := 2.9
 const OPENED := 4
 const LID := Vector3(1.19, AXIS, 0.56)
 const AJAR := 104.0
-const TURNS: Array[float] = [8.0, 6.0]
+## Which of MillLock.WHEELS are down here, and how many turns each takes: the cover, the vent and the aft plug.
+const WHEELS: Array[int] = [MillFire.FIRST, MillFire.FIRST + 1, MillVoyage.WHEEL]
+const TURNS: Array[float] = [8.0, 6.0, 9.0]
 ## How far the ice gets round each hoop from where the cold goes in, in metres. The one whose line was sawn has let its jacket fill with
 ## air, and goes white all over: the others are still sound.
 const ICES: Array[float] = [2.1, 1.5, 2.8, 1.8, 3.3, 1.3, 2.4, 60.0, 1.6, 2.9, 2.0]
@@ -47,8 +49,8 @@ var _glows: Array[OmniLight3D] = []
 var _seen: OmniLight3D
 var _hum: Array[AudioStreamPlayer3D] = []
 var _pump: AudioStreamPlayer3D
-var _went: Array[float] = [0.0, 0.0]
-var _clicked: Array[int] = [0, 0]
+var _went: Array[float] = [0.0, 0.0, 0.0]
+var _clicked: Array[int] = [0, 0, 0]
 var _door := -1.0
 var _caught := CATCHES
 var _ticks := 3.0
@@ -73,8 +75,8 @@ func setup(g: MillGame) -> void:
 	# What the watch saw of it, with their backs turned: the wall before them going violet.
 	_seen = OmniLight3D.new(); _seen.position = at + Vector3(4.9, 2.3, 0); _seen.light_color = PINK; _seen.omni_range = 6.0; _seen.light_specular = 0.6; _seen.visible = false; add_child(_seen)
 	_lid = _put("Cover", MillFire.hoop(OPENED) + LID, 0.0, true); _handle = _put("StrikeHandle", MillMap.place("strike", HANGS), 0.0, true); _lights(); hall.group = ""
-	for k in 2:
-		var i := MillFire.FIRST + k; var stand: Vector3 = MillLock.WHEELS[i][0]; var yaw: float = MillLock.WHEELS[i][1]; MillSolid.like(_put("Windlass", stand, yaw)); var hub := Node3D.new(); hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(i)).translated_local(Vector3(0, 0, -0.03)); add_child(hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(hub, false); _hubs.append(hub); _went[k] = _wound(k)
+	for k in WHEELS.size():
+		var i := WHEELS[k]; var stand: Vector3 = MillLock.WHEELS[i][0]; var yaw: float = MillLock.WHEELS[i][1]; MillSolid.like(_put("Windlass", stand, yaw)); var hub := Node3D.new(); hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(i)).translated_local(Vector3(0, 0, -0.03)); add_child(hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(hub, false); _hubs.append(hub); _went[k] = _wound(k)
 	hall.filth = 0.45; _put("DoorRail", WAY, 0.0, false, false)
 	_leaf.sync_to_physics = false; _leaf.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(HALF * 2 + 0.34, TALL + 0.2, 0.36); c.shape = s; c.position.y = s.size.y * 0.5; _leaf.add_child(c); _leaf.position = WAY; add_child(_leaf); _put("FireDoor", Vector3.ZERO, 0.0, true, false).reparent(_leaf, false); hall.filth = was
 	for k in 3: _hum.append(_voice("reactor", MillFire.AT + Vector3(0, AXIS, (k - 1) * 20.0), 7.0, 70.0))
@@ -129,8 +131,8 @@ func _fill(at: Vector3, col: Color, energy: float, reach: float) -> void:
 
 # --- as it goes ------------------------------------------------------------------------------------
 
-func _wound(k: int) -> float: return game.sim.fire.cover if k == 0 else game.sim.fire.vent
-func round_of(wheel: int) -> float: var k := wheel - MillFire.FIRST; return _wound(k) * TURNS[k]
+func _wound(k: int) -> float: return game.sim.fire.cover if k == 0 else (game.sim.fire.vent if k == 1 else game.sim.voyage.plug)
+func round_of(wheel: int) -> float: var k := WHEELS.find(wheel); return _wound(k) * TURNS[k]
 ## Where a hand goes on a link, wherever it lies.
 func grip(k: int) -> Vector3: return _links[k].position + _links[k].basis * Vector3(0.02, 0.46, 0)
 
@@ -142,7 +144,7 @@ func step(_dt: float) -> void:
 
 func _show() -> void:
 	var f := game.sim.fire
-	for k in 2: _hubs[k].basis = Basis(Vector3.UP, deg_to_rad(MillLock.WHEELS[MillFire.FIRST + k][1])) * Basis(Vector3.BACK, -_wound(k) * TURNS[k] * TAU)
+	for k in WHEELS.size(): _hubs[k].basis = Basis(Vector3.UP, deg_to_rad(MillLock.WHEELS[WHEELS[k]][1])) * Basis(Vector3.BACK, -_wound(k) * TURNS[k] * TAU)
 	_lid.rotation.y = deg_to_rad(AJAR) * (1.0 - smoothstep(0.0, 1.0, f.cover))
 
 
@@ -158,9 +160,9 @@ func show_as(dt: float) -> void:
 	var near := MillFire.ROOM.grow(1.0).has_point(ear) or f.door > 0.0 and MillWheels.within(ear); for m in _parts: m.visible = near
 	if f.door != _door: _door = f.door; _leaf.position = WAY - Vector3(smoothstep(0.0, 1.0, _door) * ROLLS, 0, 0)
 	var moved := false
-	for k in 2:
+	for k in WHEELS.size():
 		var now := _wound(k); if now == _went[k]: continue
-		_went[k] = now; moved = true; var n := floori(now * TURNS[k] * 6.0); if n != _clicked[k]: _clicked[k] = n; game.air.at("click", MillLock.grip(MillFire.FIRST + k), 0.35, 0.5, 6.0)
+		_went[k] = now; moved = true; var n := floori(now * TURNS[k] * 6.0); if n != _clicked[k]: _clicked[k] = n; game.air.at("click", MillLock.grip(WHEELS[k]), 0.35, 0.5, 6.0)
 	if moved: _show()
 	hall.light(GROUP, s.live("post6")); hall.light(BURNS, f.lit); _caught = minf(CATCHES, _caught + dt) if f.lit else 0.0
 	hall.dim(GROUP, snappedf(0.35 + 0.65 * smoothstep(0.0, CATCHES, _caught), 0.02) if f.lit else 1.0)
@@ -169,7 +171,7 @@ func show_as(dt: float) -> void:
 		if near: _links[k].rotation.z = lerpf(_links[k].rotation.z, DOWN if f.out[k] else UP, minf(1.0, dt * 7.0)); for m: ShaderMaterial in _coils[k]: m.set_shader_parameter("rime", snappedf(f.cold[k], 0.01))
 	_seen.visible = _glows[5].visible; _seen.light_energy = _glows[5].light_energy * 0.9
 	_threw = move_toward(_threw, 0.0, dt * 0.45); _handle.basis = MillMap.basis_of("strike") * Basis(Vector3.RIGHT, THROWN * smoothstep(0.0, 0.8, _threw))
-	for k in 3: var loud := (_burning(5) if f.lit else 0.0) * (0.55 if MillFire.within(ear) else 0.18); _hum[k].volume_db = lerpf(_hum[k].volume_db, linear_to_db(maxf(0.0001, loud)), minf(1.0, dt * 2.5)); _hum[k].pitch_scale = 0.42 + k * 0.006
+	for k in 3: var loud := (_burning(5) if f.lit else 0.0) * ((0.8 if s.voyage.going() else 0.55) if MillFire.within(ear) else 0.18); _hum[k].volume_db = lerpf(_hum[k].volume_db, linear_to_db(maxf(0.0001, loud)), minf(1.0, dt * 2.5)); _hum[k].pitch_scale = (0.36 if s.voyage.going() else 0.42) + k * 0.006
 	_pump.volume_db = lerpf(_pump.volume_db, linear_to_db(0.5 if near and s.working("chill") else 0.0001), minf(1.0, dt * 3.0)); _pump.pitch_scale = 0.6
 	# Metal ticking as it takes the cold.
 	if near and s.working("chill") and not f.ready_hoops():
