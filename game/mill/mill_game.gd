@@ -13,6 +13,7 @@ var view := MillView.new()
 var air := MillAir.new()
 var arms := MillArms.new()
 var hud := MillHud.new()
+var eye := MillEye.new()
 var menu := Menu.new()
 var hauler := MillHauler.new()
 var yard := MillYard.new()
@@ -38,6 +39,7 @@ var feed := MillFeed.new()
 var run := MillRun.new()
 var vigil := MillVigil.new()
 var dream := MillDream.new()
+var panes := MillPanes.new()
 var settings := Settings.load_or_new()
 var sandbox := OS.has_environment("AAD_SANDBOX")
 var body := CharacterBody3D.new()
@@ -127,10 +129,10 @@ func _ready() -> void:
 	if aboard and link.whole.save.has("sleep"): sim.sleep.restore(link.whole.save.sleep, true)
 	if not aboard:
 		MillLink.shut(); if not sandbox: _load()
-	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
+	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); eye.setup(world); add_child(eye); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
-	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
+	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
 	if sandbox or aboard: menu.close(); _resume()
@@ -323,7 +325,7 @@ func _capture() -> void: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _drag_lo
 
 func _apply() -> void:
 	if sandbox: settings.fullscreen = false; settings.quality = int(OS.get_environment("AAD_QUALITY")) if OS.has_environment("AAD_QUALITY") else 2
-	settings.apply(get_viewport(), world.environment, sun); world.environment.ssr_enabled = false; sun.shadow_enabled = true; rock.shade_finely(settings.quality > 0); get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][settings.quality], settings.quality < 2)
+	settings.apply(get_viewport(), world.environment, sun); eye.tune(settings.eye, settings.quality); world.environment.ssr_enabled = false; sun.shadow_enabled = true; rock.shade_finely(settings.quality > 0); get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][settings.quality], settings.quality < 2)
 	RenderingServer.environment_set_volumetric_fog_volume_size([48, 96, 160][settings.quality], [48, 64, 128][settings.quality]); RenderingServer.voxel_gi_set_quality(RenderingServer.VOXEL_GI_QUALITY_HIGH if settings.quality == 2 else RenderingServer.VOXEL_GI_QUALITY_LOW); RenderingServer.gi_set_use_half_resolution(settings.quality < 2)
 
 
@@ -592,6 +594,9 @@ func _see_what() -> Dictionary:
 			for e: Array in yards.pour.offers():
 				var s: float = off.call(e[1], e[2])
 				if s < score: score = s; best = {"what": e[0], "where": e[1]}
+		if panes.more():
+			var s: float = off.call(MillPanes.at(), 0.55)
+			if s < score: score = s; best = {"what": "pane", "where": MillPanes.at()}
 		for k in MillSleep.STALLS.size():
 			var s: float = off.call(MillSleep.stall(k) * Vector3(0, 1.05, 0.12), 0.55)
 			if s < score: score = s; best = {"what": "stall", "stall": k, "where": MillSleep.stall(k) * MillDream.EYE}
@@ -652,6 +657,7 @@ func use() -> void:
 		"reel": _use_reel(); return
 		"foot": _take_line(); return
 		"stall": dream.lie(look.stall); return
+		"pane": panes.next(); return
 		"link": var no := ask("link", [look.link]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
 		"rock": _line_does("reel_fast", [look.where]); return
 		"tap": var no := ask("tap", [look.tap]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
@@ -1105,7 +1111,7 @@ func _process(dt: float) -> void:
 	_see(dt); _news(); if net != null: net.settle(dt)
 	view.follow(sim, camera.position, dt, folk().slice(1).map(func(f: Dictionary) -> Vector3: return f.at))
 	for h: Array in view.heard: air.at(h[0], h[1], h[2], h[3], h[4])
-	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); plot.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); kettle.show_as(dt); caster.show_as(dt); tom.show_as(dt); hull.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
+	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); plot.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); kettle.show_as(dt); caster.show_as(dt); tom.show_as(dt); hull.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); panes.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
 	for id: int in things: var t: MillItem = things[id]; if t.wheel != null: t.wheel.rotation.z += sim.items[id].fuel * 38.0 * dt
 	air.follow(sim, camera.position, view.bays, hauler.position, hauler.moves, dt); air.own("cutting", 0.35 if _cutting else 0.0, 1.0, dt); air.own("grind", 0.5 if arms.boring() else 0.0, 1.5, dt); air.outside(1.0 if rock.outside(camera.position) else porch.thin(camera.position), dt)
 	for c: int in ropes:
@@ -1151,7 +1157,7 @@ func _peer(smooth: Vector3, shake: float, dt: float) -> void:
 
 func _open_eyes(dt: float) -> void:
 	# Eyes open to the dark, and close again when the lamps come up.
-	var e := world.environment; _lit = move_toward(_lit, 1.0 if sim.working("hall") else 0.0, dt * 0.25); _crew = move_toward(_crew, 1.0 if camera.position.z > 104.0 and MillPorch.aboard(camera.position) else 0.0, dt * 0.7); e.ambient_light_energy = lerpf(lerpf(0.13, 0.10, _lit), 0.05, _crew); e.tonemap_exposure = lerpf(lerpf(1.30, 1.10, _lit), 0.95, _crew); e.volumetric_fog_density = lerpf(lerpf(0.0042, 0.0026, _lit), 0.0018, _crew); lamp.light_energy = lerpf(5.0, 2.2, maxf(_lit, _crew * float(sim.working("commons")))) * (0.6 if climbing() else 1.0)
+	var e := world.environment; _lit = move_toward(_lit, 1.0 if sim.working("hall") else 0.0, dt * 0.25); _crew = move_toward(_crew, 1.0 if camera.position.z > 104.0 and MillPorch.aboard(camera.position) else 0.0, dt * 0.7); e.ambient_light_energy = lerpf(lerpf(0.13, 0.10, _lit), 0.05, _crew); e.tonemap_exposure = lerpf(lerpf(1.30, 1.10, _lit), 0.95, _crew) * eye.gives(_lit, _crew * smoothstep(-4.0, -1.0, camera.position.y) * float(sim.working("commons"))); eye.show_as("lance" if sighting else sim.shape, dt); e.volumetric_fog_density = lerpf(lerpf(0.0042, 0.0026, _lit), 0.0018, _crew); lamp.light_energy = lerpf(5.0, 2.2, maxf(_lit, _crew * float(sim.working("commons")))) * (0.6 if climbing() else 1.0)
 	# Out there it is hard black and hard light: nothing hangs in it.
 	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting)
 	# In a room with a skin of its own, what moves about is lit by the light off that room's walls.
@@ -1359,6 +1365,7 @@ func _offer() -> void:
 		else: can.append(["hands", "Take"] if sim.reel.is_home() else ["use", "Call in"])
 	elif what == "foot": can.append(["hands", "Take"])
 	elif what == "stall": can.append(["use", "Rest"])
+	elif what == "pane": can.append(["use", "Next"])
 	elif what == "hook": can.append(["use", "Unhook" if sim.pot.hooked else "Hook"])
 	elif what == "throw": can.append(["use", "Let go"])
 	elif what == "winding" or (id == "winch" and what == "machine"): can.append(["use", "Stop" if sim.pot.run != 0 else "Up"]); can.append(["hands", "Down"])

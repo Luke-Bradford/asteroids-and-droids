@@ -45,7 +45,7 @@ var _aim_was := ""
 
 
 func _ready() -> void:
-	var m := ShaderMaterial.new(); m.shader = preload("res://mill/frosted.gdshader"); m.set_shader_parameter("ice", load("res://mill/frost_eye.png")); _ice.material = m; _ice.set_anchors_preset(Control.PRESET_FULL_RECT); _ice.mouse_filter = Control.MOUSE_FILTER_IGNORE; _ice.visible = false; add_child(_ice)
+	var m := ShaderMaterial.new(); m.shader = preload("res://mill/frosted.gdshader"); m.set_shader_parameter("ice", load("res://mill/frost_eye.png")); _ice.material = m; _ice.set_anchors_preset(Control.PRESET_FULL_RECT); _ice.mouse_filter = Control.MOUSE_FILTER_IGNORE; _ice.visible = false; var glass := CanvasLayer.new(); glass.layer = MillEye.LAYER - 1; glass.add_child(_ice); add_child(glass)  # on the front glass, so the lens sees it too
 	layer = 3; canvas.set_anchors_preset(Control.PRESET_FULL_RECT); canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE; canvas.draw.connect(_paint); add_child(canvas)
 
 
