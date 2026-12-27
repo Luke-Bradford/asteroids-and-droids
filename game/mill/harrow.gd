@@ -1,0 +1,113 @@
+class_name Harrow
+extends Node3D
+## The ship herself from outside, 900 m of her, as she is seen from anywhere she takes you: one of her for each place that can see her.
+## Her own space is the model's: bow at -z, the deck at +x. Made by tools/blender/harrow.py, painted by tools/harrow_skin.py.
+
+const PATH := "res://assets/models/harrow/harrow.glb"
+const SKIN := "res://assets/textures/harrow/"
+## What the small pieces and the thin ones are called after, and how far off they are still drawn.
+const SMALL := "Small"
+const FINE := "Fine"
+const SMALL_SEEN := 900.0
+const FINE_SEEN := 650.0
+## The red lamps: on for a breath, out for three.
+const SLOW := 4.2
+## Paint, and what is under it: colour, how it shines, how much of it is metal, and what else is told to its shader.
+const PAINTS := {
+	"hull": [Color(0.150, 0.150, 0.143), 0.42, 0.0, {"under": Color(0.115, 0.048, 0.036)}],
+	"works": [Color(0.245, 0.243, 0.225), 0.40, 0.0, {"under": Color(0.165, 0.098, 0.078)}],
+	"crew": [Color(0.500, 0.462, 0.385), 0.44, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(12.0, 2.8), "bow": 0.07, "frames": 0.2}],
+	"post": [Color(0.480, 0.445, 0.370), 0.44, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(60.0, 60.0), "bow": 0.0}],
+	"lid": [Color(0.200, 0.198, 0.182), 0.36, 0.0, {"plate": Vector2(8.0, 2.6)}],
+	"door": [Color(0.120, 0.125, 0.115), 0.4, 0.0, {"plate": Vector2(5.0, 2.0)}],
+	"stores": [Color(0.235, 0.232, 0.215), 0.4, 0.0, {"plate": Vector2(5.4, 2.7)}],
+	"guts": [Color(0.075, 0.072, 0.066), 0.3, 0.0, {}],
+	"bones": [Color(0.105, 0.062, 0.050), 0.3, 0.0, {}],
+	"edge": [Color(0.22, 0.20, 0.18), 0.4, 0.5, {}],
+	"girder": [Color(0.185, 0.182, 0.170), 0.38, 0.0, {"plate": Vector2(9.0, 60.0), "bow": 0.0}],
+	"frame": [Color(0.125, 0.126, 0.120), 0.4, 0.0, {}],
+	"ochre": [Color(0.46, 0.27, 0.045), 0.42, 0.0, {"plate": Vector2(7.0, 3.0), "bow": 0.02}],
+	"worn": [Color(0.200, 0.195, 0.185), 0.52, 0.55, {"peels": 0.0, "bow": 0.0}],
+	"scoured": [Color(0.300, 0.290, 0.275), 0.55, 0.7, {"bow": 0.02}],
+	"old": [Color(0.105, 0.108, 0.112), 0.5, 0.4, {"bow": 0.0}],
+	"blank": [Color(0.180, 0.172, 0.160), 0.4, 0.1, {"plate": Vector2(3.0, 5.0)}],
+	"coil": [Color(0.060, 0.052, 0.044), 0.5, 0.2, {"ribs": 0.42}],
+	"bell": [Color(0.135, 0.120, 0.112), 0.55, 0.6, {"plate": Vector2(9.0, 80.0), "bow": 0.0, "ribs": 0.55}],
+	"dark": [Color(0.012, 0.012, 0.012), 0.2, 0.0, {"bow": 0.0}],
+	"glass": [Color(0.012, 0.014, 0.015), 0.9, 0.0, {"bow": 0.0, "seam": 0.0}],
+	"dead": [Color(0.10, 0.10, 0.095), 0.7, 0.0, {}],
+	"rubber": [Color(0.026, 0.026, 0.026), 0.2, 0.0, {"bow": 0.0, "seam": 0.0}],
+	"rope": [Color(0.11, 0.10, 0.085), 0.2, 0.0, {"ribs": 0.12}],
+	"pipe": [Color(0.230, 0.226, 0.210), 0.48, 0.1, {"plate": Vector2(11.0, 90.0), "bow": 0.0}],
+	"lagging": [Color(0.420, 0.375, 0.290), 0.1, 0.0, {"plate": Vector2(1.6, 90.0), "seam": 0.10, "bow": 0.10, "cell": Vector2(1.6, 1.2)}],
+	"ingot": [Color(0.33, 0.33, 0.33), 0.55, 0.8, {"plate": Vector2(4.4, 1.1), "seam": 0.10, "bow": 0.0}],
+	"deck": [Color(0.080, 0.090, 0.082), 0.35, 0.1, {"plate": Vector2(6.0, 2.0)}],
+	"grate": [Color(0.105, 0.105, 0.100), 0.4, 0.4, {}],
+	"rail": [Color(0.33, 0.31, 0.26), 0.4, 0.0, {}],
+	"blanket": [Color(0.560, 0.495, 0.375), 0.12, 0.0, {"plate": Vector2(2.6, 3.45), "seam": 0.12, "cell": Vector2(2.6, 3.45), "bow": 0.26, "torn": 1.0, "crumple": 6.0, "uneven": 0.7}],
+	"cloth": [Color(0.480, 0.430, 0.330), 0.1, 0.0, {"peels": 0.0, "rubs": 0.0, "plate": Vector2(17.5, 3.1), "seam": 0.09, "cell": Vector2(3.0, 3.1), "bow": 0.12, "crumple": 6.0, "through": Color(0.055, 0.042, 0.026)}],
+	"leaf": [Color(0.020, 0.020, 0.021), 0.28, 0.0, {"peels": 0.0, "rubs": 0.0, "ribs": 0.36, "plate": Vector2(30.0, 40.0), "bow": 0.05, "cell": Vector2(4.0, 4.0)}],
+	"leaf_dead": [Color(0.115, 0.108, 0.098), 0.1, 0.0, {"peels": 0.0, "rubs": 0.0, "ribs": 0.36, "plate": Vector2(30.0, 40.0), "bow": 0.05, "cell": Vector2(4.0, 4.0)}],
+	"leaf_other": [Color(0.040, 0.040, 0.037), 0.3, 0.0, {"peels": 0.0, "rubs": 0.0, "ribs": 0.8, "plate": Vector2(30.0, 40.0), "bow": 0.05}],
+}
+const GLINTS := {"glint": [Color(1.0, 0.80, 0.56), 1.5], "glint_window": [Color(1.0, 0.7, 0.4), 1.0], "glint_red": [Color(1.0, 0.07, 0.025), 2.4]}
+const TELLS: Array[String] = ["power", "home", "red"]
+
+static var _pieces: Array[Mesh] = []
+static var _names: Array[String] = []
+
+## One of each skin, told again to every surface that has it.
+var _skins := {}
+var _lit := true
+var _powered := true
+var _age := 0.0
+
+
+func _init(lit := true, powered := true) -> void:
+	_lit = lit; _powered = powered; name = "FarShip"
+	if _pieces.is_empty():
+		var from := (load(PATH) as PackedScene).instantiate()
+		for n in from.find_children("*", "MeshInstance3D", true, false): _pieces.append((n as MeshInstance3D).mesh); _names.append(String(n.name))
+		from.free()
+	for k in _pieces.size(): _piece(_names[k], _pieces[k])
+	_tell("home", 1.0 if lit else 0.0); _tell("power", 1.0 if powered else 0.0)
+
+
+func _piece(what: String, mesh: Mesh) -> void:
+	var m := MeshInstance3D.new(); m.mesh = mesh; m.name = what; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	var kind := SMALL if what.ends_with(SMALL) else FINE if what.ends_with(FINE) else ""
+	for k in mesh.get_surface_count(): m.set_surface_override_material(k, _skin(mesh.surface_get_material(k).resource_name, kind))
+	if kind != "": m.visibility_range_end = SMALL_SEEN if kind == SMALL else FINE_SEEN; m.visibility_range_end_margin = 20.0
+	if what.begins_with("Glint"): m.extra_cull_margin = 40.0
+	add_child(m)
+
+
+func _skin(what: String, kind: String) -> Material:
+	var key := what + kind; if _skins.has(key): return _skins[key]
+	var m := ShaderMaterial.new(); _skins[key] = m
+	if GLINTS.has(what): m.shader = load("res://kit/harrow_glint.gdshader"); m.set_shader_parameter("colour", GLINTS[what][0]); m.set_shader_parameter("strong", GLINTS[what][1]); m.set_meta("strong", GLINTS[what][1]); return m
+	if what == "window": m.shader = load("res://kit/harrow_window.gdshader"); m.set_shader_parameter("grime", Hall._dirt()); return m
+	if what in ["lamp", "red"]:
+		var l := StandardMaterial3D.new(); l.albedo_color = Color(0.3, 0.3, 0.28); l.emission_enabled = true; l.emission = GLINTS.glint_red[0] if what == "red" else GLINTS.glint[0]; l.emission_energy_multiplier = 9.0; _skins[key] = l; return l
+	var set := func(p: String, v: Variant) -> void: m.set_shader_parameter(p, v)
+	if what == "marks": m.shader = load("res://kit/harrow_marks.gdshader"); set.call("marks", load(SKIN + "marks.png")); set.call("paint", Color(0.72, 0.685, 0.60)); return m
+	var s: Array = PAINTS[what]; m.shader = load("res://kit/harrow%s.gdshader" % ({"": "", SMALL: "_small", FINE: "_fine"}[kind]))
+	# The colours above are as light has them, not as a screen does.
+	set.call("paint", (s[0] as Color).linear_to_srgb()); set.call("gloss", s[1]); set.call("metal", s[2])
+	if kind != FINE:
+		set.call("scan", load(SKIN + "scan.jpg")); set.call("nor", load("res://assets/textures/blue_metal_plate/nor.jpg")); set.call("grime", Hall._dirt())
+		if kind == "": set.call("page", load(SKIN + "page.webp")); set.call("lamplight", load(SKIN + "light.webp"))
+		for p: String in s[3]: set.call(p, (s[3][p] as Color).linear_to_srgb() if s[3][p] is Color else s[3][p])
+	return m
+
+
+func _tell(what: String, much: float) -> void: for k: String in _skins: if _skins[k] is ShaderMaterial and not k.begins_with("glint"): (_skins[k] as ShaderMaterial).set_shader_parameter(what, much)
+
+
+## Somebody is at home behind her windows, or nobody is.
+func lit(on: bool) -> void: if on != _lit: _lit = on; _tell("home", 1.0 if on else 0.0)
+
+
+func _process(dt: float) -> void:
+	_age = fmod(_age + dt, SLOW); var u := _age / SLOW; var red := smoothstep(0.0, 0.08, u) * smoothstep(0.42, 0.14, u); _tell("red", red); (_skins["glint_red"] as ShaderMaterial).set_shader_parameter("strong", GLINTS.glint_red[1] * maxf(red, 0.02))
+	for k: String in ["red", "red" + SMALL]: if _skins.has(k): (_skins[k] as StandardMaterial3D).emission_energy_multiplier = 9.0 * maxf(red, 0.01)
