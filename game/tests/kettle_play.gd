@@ -1,6 +1,6 @@
 extends "res://tests/deep_play.gd"
 ## The Kettle, played for real: in by the hatch, a hot slug against the inner door, and what the hatch has done meanwhile.
-## AAD_SANDBOX=1 PART=look|door|chip|cold|coat|long|hew godot --path game -s tests/kettle_play.gd
+## AAD_SANDBOX=1 PART=look|door|chip|cold|coat|long|hew|aft|leaves|night|mate godot --path game -s tests/kettle_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -14,6 +14,10 @@ func _initialize() -> void:
 		"coat": await _coat()
 		"long": await _long()
 		"hew": await _hew()
+		"aft": await _aft()
+		"leaves": await _leaves()
+		"night": await _night()
+		"mate": await _mate()
 	check(_errors.count == 0, "no script or shader errors"); print("KETTLE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -90,6 +94,45 @@ func _hew() -> void:
 	for x in 12: f.full[MillFloe.number(Vector3i(x, 1, 0))] = 0; f.full[MillFloe.number(Vector3i(x, 0, 0))] = 0
 	f.turns += 1; await idle(0.3); check(f.through(1) and not f.through(3), "a way for a small one"); var z := MID - 0.90; await put(at(13.2, 0.05, z)); await walk([at(13.9, 0.05, z), at(16.0, 0.05, z)]); check(g.body.position.x < at(16.5, 0, 0).x, "a walker is stopped at the last of it"); print("  walker got to %s" % (g.body.position - MillKettle.AT))
 	g.sim.flags.climber = true; g.sim.shape = "climber"; await put(at(13.0, 0.05, z)); g._be("climber"); await frames(20); await face(at(20, 0.3, z)); await idle(0.4); _still("small"); await walk([at(15.0, 0.05, z), at(18.0, 0.05, z), at(23.4, 0.05, z)]); check(g.body.position.x > at(22.0, 0, 0).x, "and a climber is through: %s" % (g.body.position - MillKettle.AT)); _still("through")
+
+
+## Pictures of the after half as it is found.
+func _aft() -> void:
+	g.sim.worn.append(MillMap.COAT); await put(at(32.4, 0.05, MID)); await face(at(40, 1.3, MID)); await idle(1.5); _still("beds_door"); await put(at(35.2, 0.05, MID)); await face(at(46, 1.2, MID)); await idle(0.6); _still("beds"); await put(at(37.0, 0.05, MID + 0.7)); await face(at(39.6, 1.2, MID - 2.8)); await idle(0.4); _still("slings"); await put(at(40.4, 0.05, MID)); await face(at(39.6, 1.3, MID + 3.0)); await idle(0.4); _still("sling_near")
+	await put(at(45.9, 0.05, MID)); await face(at(52, 1.2, MID)); await idle(0.5); _still("plant_door"); await put(at(51.4, 0.05, MID + 1.2)); await face(at(49.0, 1.1, -19.6)); await idle(0.4); _still("plant"); await put(at(52.0, 0.05, -18.1)); await face(at(51.9, 1.3, -19.6)); await idle(0.4); _still("taps"); await put(at(50.0, 0.05, MID)); await face(at(46.9, 1.1, MID - 1.7)); await idle(0.4); _still("small_slings"); await face(at(46.9, 1.1, MID + 1.6)); await idle(0.4); _still("berths"); await put(at(50.6, 0.05, MID)); await face(at(54, 1.6, MID)); await idle(0.4); _still("gate")
+	g.sim.kettle.aft.gate = 1.0; await put(at(53.4, 0.05, MID)); await face(at(70, 1.0, MID)); await idle(0.6); _still("hold_door"); await put(at(55.3, 0.05, MID + 3)); await face(at(90, 0.0, MID - 3)); await idle(0.6); _still("hold"); await put(at(59.0, 0.05, -23.6)); await face(at(62.5, 1.4, -24.6)); await idle(0.4); _still("port"); await put(at(56.6, 0.05, -23.6)); await face(at(90, 2.4, -23.0)); await idle(0.4); _still("walk"); await put(at(72.0, 0.05, -9.6)); await face(at(75.5, 3.6, -24.6)); await idle(0.4); _still("banks")
+
+
+## The leaves wound out, and what is seen of it.
+func _leaves() -> void:
+	var a := g.sim.kettle.aft; g.sim.worn.append(MillMap.COAT); await put(at(51.9, 0.05, -18.3)); await face(MillAftRoom.grip(0)); await idle(1.0); check(g.look.get("what", "") == "tap" and g.look.get("tap", -1) == 0, "the tap is seen: %s" % [g.look]); await tap(KEY_E); await idle(0.9); check(a.ways[0] and not a.ways[1], "and turned"); _still("tap_turned"); await tap(KEY_E); await idle(0.4); check(not a.ways[0], "and back"); await tap(KEY_E); await idle(0.4)
+	await put(at(52.6, 0.05, -17.62)); await _winds(18, func() -> bool: return a.gate >= 1.0, "the gate is wound aside"); await walk([at(52.4, 0.05, MID), at(55.3, 0.05, MID)]); check(MillKettle.room_of(g.body.position) == 5, "and through it: %s" % (g.body.position - MillKettle.AT)); await walk([at(55.3, 0.05, -23.4), at(61.8, 0.05, -23.4)]); check(g.body.position.x > at(61.0, 0, 0).x, "along the walk: %s" % (g.body.position - MillKettle.AT))
+	await face(at(61.5, 1.62, -24.6)); await idle(0.5); _still("port_shut"); await put(at(63.0, 0.05, -23.3)); await face(MillLock.grip(19)); await idle(0.4); check(g.look.get("wheel", -1) == 19, "its wheel is seen: %s" % [g.look]); key(KEY_E, true); await _real(func() -> bool: return a.leaves[0] > 0.45, 15.0); await face(at(61.6, 1.62, -24.6)); _still("half"); key(KEY_E, false); await put(at(63.0, 0.05, -23.3)); await _winds(19, func() -> bool: return a.leaves[0] >= 1.0, "a leaf is out")
+	await put(at(61.2, 0.05, -23.2)); await face(at(61.5, 1.5, -24.6)); await idle(0.6); _still("port_open"); await put(at(60.7, 0.05, -23.9)); await face(at(64.0, 0.2, -36.0)); await idle(0.4); _still("leaf"); a.leaves.fill(1.0); await idle(0.4); _still("leaves"); await put(at(70.0, 0.05, -9.6)); await face(at(80, 1.0, -24.6)); await idle(0.4); _still("hold_open")
+	for kg: float in [900.0, 9000.0, 30000.0]: ice(MillKettle.PLATES).ice = kg; await idle(0.3); _still("ice%d" % int(kg))
+	await put(at(57.4, 0.05, -23.0)); await face(at(61.5, 4.0, -24.0)); await idle(0.4); _still("slabs"); ice(MillKettle.BEDS).ice = 3000.0; await put(at(36.2, 0.05, MID)); await face(at(42, 1.2, MID - 2)); await idle(0.4); _still("beds_cased")
+
+
+## Asleep in a sling, with everything set as it should be.
+func _night() -> void:
+	var k := g.sim.kettle; k.aft.ways = [true, false]; k.aft.gate = 1.0; k.aft.leaves.fill(1.0); await put(at(48.6, 0.05, -15.42)); await face(MillSleep.stall(2) * MillDream.EYE); await idle(1.0); check(g.look.get("what", "") == "stall" and g.look.get("stall", -1) == 2, "the sling is seen: %s" % [g.look]); await tap(KEY_E); await idle(0.8); check(g.dream.lying() and g.sim.sleep.lies[0] == 2, "and lain down in"); _still("lies"); print("  %s" % [g.dream.aim()])
+	for n in 6: if g.sim.sleep.span < MillSleep.TILL: await tap(KEY_W); await idle(0.15)
+	check(g.sim.sleep.span == MillSleep.TILL, "until her ways are dry: %s" % [g.dream.aim()]); _still("until"); await tap(KEY_E); await idle(0.2); check(g.sim.sleep.asleep, "and asleep"); var t := Time.get_ticks_msec(); var seen := 0; var up := false
+	while g.sim.sleep.asleep and Time.get_ticks_msec() - t < 200000:
+		await process_frame
+		if g.dream.shut < 0.05 and g.dream._phase == "opens" and not up: up = true; seen += 1; await idle(0.8); _still("opens%d" % seen); print("  day %d after %.0f s: blocks %d, plates %.0f" % [g.sim.sleep.gone, (Time.get_ticks_msec() - t) / 1000.0, k.floe.left(), ice(MillKettle.PLATES).ice])
+		if g.dream._phase != "opens": up = false
+	check(k.fellow.does(g.sim) == MillFellow.DONE, "and somebody is waiting"); check(k.dry(), "her ways are dry after %.0f days, in %.0f s: %s" % [g.sim.sleep.gone, (Time.get_ticks_msec() - t) / 1000.0, g.sim.sleep.why]); await idle(1.5); _still("woken"); g.yaw = g.dream.faces() - 0.0; await idle(1.0); await tap(KEY_SPACE); await idle(0.8); check(not g.dream.lying() and g.body.position.distance_to(at(48.6, 0, -15.42)) < 0.5, "up again: %s" % (g.body.position - MillKettle.AT)); await put(at(33.2, 0.05, MID)); await face(at(4, 1.1, MID)); await idle(0.6); _still("dry_way")
+
+
+## The one in the ice, let out by hand.
+func _mate() -> void:
+	var k := g.sim.kettle; var f := k.fellow; g.sim.worn.append(MillMap.COAT)
+	for x in 5: for y in 3: for z in [1, 2]: k.floe.full[MillFloe.number(Vector3i(x, y, z))] = 0
+	k.floe.full[MillFloe.number(Vector3i(5, 1, 1))] = 0; k.floe.full[MillFloe.number(Vector3i(5, 1, 2))] = 0; k.floe.full[MillFloe.number(Vector3i(5, 0, 1))] = 0; k.floe.full[MillFloe.number(Vector3i(5, 0, 2))] = 0; k.floe.turns += 1; await put(at(15.4, 0.05, MID)); await face(at(18, 0.9, MID)); await idle(1.0); _still("held"); check(not f.free, "still held")
+	for x in [5, 6]: for y in 3: for z in [1, 2]: k.floe.full[MillFloe.number(Vector3i(x, y, z))] = 0
+	k.floe.turns += 1; await idle(0.6); check(f.free, "free"); _still("free"); await idle(1.4); _still("looks"); await put(at(13.0, 0.05, MID + 0.5)); await face(at(16, 0.9, MID)); await idle(3.0); _still("walks"); print("  at %.1f, way %.0f, block %d" % [f.x, f.way, f.at]); check(await _real(func() -> bool: return f.at >= 0, 40.0), "and finds something to scrape: block %d" % f.at)
+	await put(at(f.x + f.way * -2.2, 0.05, MID + 0.4)); await face(at(f.x, 0.8, MID)); await idle(0.7); _still("scrapes"); await idle(0.9); _still("scrapes2")
 
 
 func _real(is_so: Callable, secs: float) -> bool:

@@ -726,13 +726,17 @@ func reel_mind(what: int) -> String: return reel.mind(acting, what)
 
 ## Into a stall, out of it, for how long, and off to sleep. Why not, or nothing.
 func lie(stall: int) -> String:
-	var no := sleep.lie(acting, stall); if no == "": flags.lain = true; if voyage.going() and not sleep.asleep: sleep.span = MillSleep.TILL
+	var no := sleep.lie(acting, stall); if no == "" and stall < MillSleep.HERS: flags.lain = true; if voyage.going() and not sleep.asleep: sleep.span = MillSleep.TILL
 	return no
 func rise() -> String: return sleep.rise(acting)
 func span_to(k: int) -> String:
 	if sleep.asleep or sleep.lies[acting] < 0: return "Not now."
 	sleep.span = clampi(k, 0, sleep.choices(self) - 1); sleep.willing = [false, false]; return ""
 func doze() -> String: return sleep.doze(self, acting)
+## Turn one of the taps at the Kettle's plant the other way.
+func tap(k: int) -> String:
+	if k < 0 or k > 1: return "There is no such tap."
+	kettle.aft.ways[k] = not kettle.aft.ways[k]; _say("tap", {"which": k, "out": kettle.aft.ways[k]}); return ""
 ## Take one of the great hoops out of the string, or put it back. Why not, or nothing.
 func link(k: int) -> String: return fire.link(self, k)
 ## At the watch's desk, with the fire lit: which place to make for.

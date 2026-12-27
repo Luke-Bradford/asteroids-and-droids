@@ -25,7 +25,7 @@ var _chips := GPUParticles3D.new()
 var _lumps := FastNoiseLite.new()
 ## Blocks on their way out of the hole they were in, and where that is: till then they do not knock on its sides.
 var _leaving := {}
-var frozen: DroidModel
+var fellow: MillFellowBody
 
 
 func setup(r: MillKettleRoom) -> void:
@@ -34,13 +34,11 @@ func setup(r: MillKettleRoom) -> void:
 	var solid := func(from: Vector3, to: Vector3) -> void: MillSolid.box(self, (to - from).abs(), (from + to) * 0.5)
 	solid.call(Vector3(l.position.x - 0.6, -0.3, l.position.z - 0.3), Vector3(l.end.x + 2.0, 0, l.end.z + 0.3)); solid.call(Vector3(l.position.x, l.end.y - 0.08, l.position.z - 0.3), Vector3(l.end.x, l.end.y + 0.3, l.end.z + 0.3))
 	for s: float in [-1.0, 1.0]: solid.call(Vector3(l.position.x, 0, MID + s * 1.17), Vector3(l.end.x, 2.6, MID + s * 1.6))
-	# What is beyond her far door is not there yet.
-	solid.call(Vector3(l.end.x + 0.6, 0, l.position.z), Vector3(l.end.x + 0.9, 2.6, l.end.z))
 	_ice = Hall.ice().duplicate(); _ice.set_shader_parameter("bends", 0.045); _ice.set_shader_parameter("fogs", 0.035); _ice.set_shader_parameter("throws", 0.07); _ice.set_shader_parameter("drinks", Vector3(0.26, 0.14, 0.11)); _lumps.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; _lumps.frequency = 0.55; _lumps.seed = 5
 	_mesh.material_override = _ice; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_mesh); _body.collision_mask = 0; _body.collision_layer = 1 | MillClimb.CLING; _body.set_meta("floe", true); add_child(_body)
 	# Whoever it is stands as they were when it met behind them, scraping, with their lamp lit.
-	frozen = DroidModel.make("repair"); frozen.scale = Vector3.ONE * MillArms.SIZE; frozen.position = Vector3(18.0, 0, MID); frozen.rotation.y = PI * 0.5; add_child(frozen); frozen.wake(false)
-	_glow.light_color = LAMP_HUE; _glow.light_energy = 0.9; _glow.omni_range = 4.5; _glow.omni_attenuation = 1.4; _glow.position = LAMP; _glow.light_specular = 0.2; add_child(_glow)
+	fellow = MillFellowBody.new(); add_child(fellow); fellow.setup(self)
+	_glow.light_color = LAMP_HUE; _glow.light_energy = 0.9; _glow.omni_range = 4.5; _glow.omni_attenuation = 1.4; _glow.position = LAMP; _glow.light_specular = 0.0; add_child(_glow)
 	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = Vector3.ONE * MillFloe.SIZE * 0.5; m.direction = Vector3.LEFT; m.spread = 70.0; m.initial_velocity_min = 0.1; m.initial_velocity_max = 0.9; m.gravity = Vector3.ZERO; m.scale_min = 0.3; m.scale_max = 1.6; m.angular_velocity_min = -90; m.angular_velocity_max = 90
 	var q := PrismMesh.new(); q.size = Vector3(0.012, 0.020, 0.004); var s := StandardMaterial3D.new(); s.albedo_color = Color(0.86, 0.93, 0.98); s.roughness = 0.25; q.material = s
 	_chips.process_material = m; _chips.draw_pass_1 = q; _chips.amount = 90; _chips.lifetime = 5.0; _chips.explosiveness = 0.96; _chips.one_shot = true; _chips.emitting = false; _chips.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); add_child(_chips)
@@ -92,15 +90,16 @@ func hears(at: Vector3) -> void:
 	room.game.air.at("crack", at, 0.9, 0.75, 26.0); room.game.air.at("strike", at, 0.35, 0.6, 14.0); room.game.air.tremor = maxf(room.game.air.tremor, 0.12); _chips.position = at - MillKettle.AT; _chips.restart(); _chips.emitting = true
 
 
-func show_as(_dt: float) -> void:
+func show_as(dt: float) -> void:
+	fellow.show_as(dt); _glow.position = fellow.lamp(); _glow.light_energy = 0.9 if not room.game.sim.kettle.fellow.free else 0.45
 	var f := room.game.sim.kettle.floe; if f.turns != _turns: _made()
 	for t: MillItem in _leaving.keys():
 		if not is_instance_valid(t): _leaving.erase(t)
 		elif _leaving[t][1] != Vector3.ZERO:
 			if not t.freeze: t.linear_velocity = _leaving[t][1]; _leaving[t][1] = Vector3.ZERO
 		elif t.position.distance_to(_leaving[t][0]) > MillFloe.SIZE * 1.1: t.remove_collision_exception_with(_body); _leaving.erase(t)
-	var eye := room.game.camera.global_position; var torch := Vector4(eye.x, eye.y, eye.z, 1.0 if room.game.lamp.visible else 0.0); var lamp := MillKettle.AT + LAMP
-	for m: ShaderMaterial in [_ice, Hall.ice()]: m.set_shader_parameter("torch", torch); m.set_shader_parameter("lamp", Vector4(lamp.x, lamp.y, lamp.z, 1.7)); m.set_shader_parameter("lamp_hue", LAMP_HUE)
+	var eye := room.game.camera.global_position; var torch := Vector4(eye.x, eye.y, eye.z, 1.0 if room.game.lamp.visible else 0.0); var lamp := MillKettle.AT + _glow.position
+	for m: ShaderMaterial in [_ice, Hall.ice()]: m.set_shader_parameter("torch", torch); m.set_shader_parameter("lamp", Vector4(lamp.x, lamp.y, lamp.z, 1.7 if not room.game.sim.kettle.fellow.free else 0.6)); m.set_shader_parameter("lamp_hue", LAMP_HUE)
 	var some: Array = f.worked.keys(); some.sort_custom(func(a: int, b: int) -> bool: return f.worked[a].length() > f.worked[b].length()); var told: Array[Vector4] = []
 	for k in 4: var w := Vector4.ZERO; if k < some.size(): var p := MillKettle.AT + MillFloe.middle(some[k]); w = Vector4(p.x, p.y, p.z, clampf(maxf(f.worked[some[k]].x, f.worked[some[k]].y), 0.0, 1.0)); told.append(w)
 	_ice.set_shader_parameter("worked", told)

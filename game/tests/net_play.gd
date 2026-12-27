@@ -12,7 +12,8 @@ func _initialize() -> void:
 	await frames(20); var part := OS.get_environment("PART"); var t := Time.get_ticks_msec()
 	if _host: await call("_host_%s" % part)
 	else: await call("_guest_%s" % part)
-	check(_errors.count == 0, "no script or shader errors"); print("NET PLAYED %s part %s, %d failed, in %d s" % [OS.get_environment("ROLE"), part, _failed, (Time.get_ticks_msec() - t) / 1000.0]); MillLink.shut(); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
+	check(_errors.count == 0, "no script or shader errors"); print("NET PLAYED %s part %s, %d failed, in %d s" % [OS.get_environment("ROLE"), part, _failed, (Time.get_ticks_msec() - t) / 1000.0]); MillLink.shut(); g.queue_free(); current_scene = null; await frames(3); if Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) != 0: Node.print_orphan_nodes()
+	check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 func _still(name: String) -> void:
 	if OS.has_environment("SHOTS"): root.get_texture().get_image().save_png("%s/net%s-%s-%s.png" % [OS.get_environment("SHOTS"), OS.get_environment("PART"), OS.get_environment("ROLE"), name])
@@ -419,3 +420,45 @@ func _guest_15() -> void:
 	check(await real(func() -> bool: return s.wears(MillMap.COAT), 4.0), "and put on"); await idle(1.0); tell("wears"); await put(_pot(-0.1, 0.05, -10.6)); await face(_pot(-0.1, 1.2, -12)); await idle(0.6); tell("near"); await hear("chip"); await face(_pot(0.0, 1.2, -12)); key(KEY_Q, true); check(await real(func() -> bool: return not s.kettle.shut(MillKettle.DOOR), 80.0), "the door is chipped free: %.2f" % s.kettle.over(MillKettle.DOOR)); _still("chips"); key(KEY_Q, false); tell("chipped")
 	await put(_pot(-0.75, 0.05, -10.4)); await face(MillLock.grip(16)); await idle(0.4); check(g.look.get("wheel", -1) == 16, "its wheel: %s" % [g.look.get("what", "")]); key(KEY_E, true); check(await real(func() -> bool: return s.kettle.leaf[1] >= 0.95, 20.0), "wound aside"); key(KEY_E, false); _still("wound"); var told := (await hear("slug")).split(" "); n = int(told[0]); check(await real(func() -> bool: return s.items.has(n) and g.things.has(n), 5.0), "a slug")
 	check(absf(MillSteel.hottest(s.items[n].steel) - float(told[1])) < 80.0, "as hot as the other says: %.0f of %s" % [MillSteel.hottest(s.items[n].steel), told[1]]); await put(_pot(0.4, 0.05, -5.2)); await face((g.things[n] as MillItem).global_position); await idle(1.0); _still("slug"); await idle(4.0); tell("seen"); await _same("kettle"); await idle(0.5); tell("bye")
+
+
+# --- 16: her after half, by two ----------------------------------------------------------------------------------------
+const LANE := MillLongWay.MID
+
+
+## What both must agree on, and how closely: what is drawn from it is the same to the eye.
+func _hers() -> Dictionary:
+	var k := g.sim.kettle; return {"ways": k.aft.ways, "gate": k.aft.gate, "leaves": k.aft.leaves, "blocks": k.floe.left(), "free": k.fellow.free, "at": k.fellow.x, "ice": range(k.ice.faces.size()).map(func(n: int) -> float: return k.ice.faces[n].ice)}
+func _hers_same(name: String) -> void:
+	await idle(1.5); var d := _hers(); if _host: tell(name, var_to_str(d)); return
+	var o: Dictionary = str_to_var(await hear(name)); var out: Array = []
+	for part in ["ways", "blocks", "free"]: if d[part] != o[part]: out.append([part, d[part], o[part]])
+	if absf(d.gate - o.gate) > 0.02: out.append(["gate", d.gate, o.gate])
+	if absf(d.at - o.at) > 0.6: out.append(["at", d.at, o.at])
+	for n in 8: if absf(d.leaves[n] - o.leaves[n]) > 0.02: out.append(["leaf", n, d.leaves[n], o.leaves[n]])
+	for n: int in d.ice.size(): if absf(d.ice[n] - o.ice[n]) > maxf(0.5, o.ice[n] * 0.01): out.append(["ice", n, d.ice[n], o.ice[n]])
+	check(out.is_empty(), "%s: both have the same Kettle %s" % [name, out])
+
+
+func _host_16() -> void:
+	var s := g.sim; var k := s.kettle; g.dread.wait = 9999.0; for b in s.bodies: if not MillMap.COAT in b.worn: b.worn.append(MillMap.COAT)
+	g._dress(); k.leaf[0] = 1.0; k.leaf[1] = 1.0; await put(_pot(10.6, 0.05, LANE + 0.7)); await _open(); if not MillMap.COAT in s.bodies[1].worn: s.bodies[1].worn.append(MillMap.COAT)
+	await hear("cuts"); await face(_pot(13.0, 1.0, LANE - 0.3)); await idle(1.0); _still("cuts"); var had := k.floe.left(); check(await real(func() -> bool: return k.floe.left() < had, 40.0), "the other cuts a block out"); await hear("cut")
+	for x in 7: for y in 3: for z in [1, 2]: k.floe.full[MillFloe.number(Vector3i(x, y, z))] = 0
+	k.floe.turns += 1; check(await real(func() -> bool: return k.fellow.free, 5.0), "the one in the ice is free"); tell("free"); await hear("seen")
+	await put(_pot(50.4, 0.05, LANE)); await face(_pot(51.9, 1.3, -19.4)); await hear("tap"); await idle(0.4); _still("tap"); check(k.aft.ways[0], "the other turns a tap"); tell("tapped"); await hear("gate"); check(k.aft.gate >= 1.0, "and winds the gate"); await put(_pot(59.4, 0.05, -23.2)); await face(_pot(62.6, 1.3, -23.6)); tell("watches")
+	check(await real(func() -> bool: return k.aft.leaves[0] > 0.4, 30.0), "a leaf goes out"); _still("leaf"); await hear("leaf"); check(k.aft.leaves[0] >= 1.0, "all the way: %.2f" % k.aft.leaves[0]); k.aft.leaves.fill(1.0); await _hers_same("wound")
+	await put(_pot(48.6, 0.05, -15.42)); await face(MillSleep.stall(2) * MillDream.EYE); await idle(0.8); await tap(KEY_E); check(await real(func() -> bool: return g.dream.lying(), 3.0), "lain down"); tell("lies"); await hear("lies2"); check(s.sleep.lies == [2, 3], "both lie in the slings: %s" % [s.sleep.lies]); await idle(0.5); g.yaw -= 1.0; await idle(0.6); _still("beside")
+	await tap(KEY_W); await idle(0.2); await tap(KEY_W); await idle(0.2); check(s.sleep.span == 2, "ten days"); await tap(KEY_E); await idle(0.5); check(not s.sleep.asleep, "not before the other will"); tell("will"); check(await real(func() -> bool: return s.sleep.asleep, 10.0), "both asleep"); check(await real(func() -> bool: return not s.sleep.asleep, 60.0), "and awake"); check(s.sleep.gone > 9.9, "after %.1f days" % s.sleep.gone); await idle(1.0); _still("woken")
+	await _hers_same("slept"); await hear("up"); check(s.sleep.lies[1] == -1, "the other is up"); await tap(KEY_SPACE); await idle(0.5); check(not g.dream.lying(), "and so is this one"); tell("up2"); await hear("bye")
+
+
+func _guest_16() -> void:
+	await _aboard(); var s := g.sim; var k := s.kettle; await put(_pot(12.6, 0.05, LANE - 0.3)); await face(_pot(14.0, 0.9, LANE - 0.3)); await idle(1.5); var had := k.floe.left(); key(KEY_Q, true); await idle(0.5); tell("cuts"); check(await real(func() -> bool: return k.floe.left() < had, 40.0), "a block comes away"); key(KEY_Q, false); await idle(0.4); _still("away"); check(g.things.values().any(func(t: MillItem) -> bool: return s.items.has(t.id) and s.items[t.id].kind == MillFloe.BLOCK), "and is a thing here too"); tell("cut")
+	await hear("free"); check(await real(func() -> bool: return k.fellow.free, 5.0), "it is seen to come free"); await put(_pot(11.0, 0.05, LANE + 0.5)); await face(_pot(16.0, 0.9, LANE)); await idle(2.0); _still("free"); tell("seen")
+	await put(_pot(51.9, 0.05, -18.3)); await face(MillAftRoom.grip(0)); await idle(1.0); check(g.look.get("what", "") == "tap", "the tap is seen: %s" % [g.look]); await tap(KEY_E); check(await real(func() -> bool: return k.aft.ways[0], 4.0), "and turned"); tell("tap"); await hear("tapped")
+	await put(_pot(52.6, 0.05, -17.62)); await face(MillLock.grip(18)); await idle(0.5); key(KEY_E, true); check(await real(func() -> bool: return k.aft.gate >= 1.0, 25.0), "the gate is aside: %.2f" % k.aft.gate); key(KEY_E, false); tell("gate"); await hear("watches")
+	await put(_pot(63.0, 0.05, -23.3)); await face(MillLock.grip(19)); await idle(0.5); key(KEY_E, true); check(await real(func() -> bool: return k.aft.leaves[0] >= 1.0, 25.0), "the leaf is out: %.2f" % k.aft.leaves[0]); key(KEY_E, false); await idle(0.3); tell("leaf"); await _hers_same("wound")
+	await hear("lies"); await put(_pot(48.6, 0.05, -14.56)); await face(_pot(47.05, 1.3, -15.42)); await idle(0.8); _still("lies"); await face(MillSleep.stall(3) * MillDream.EYE); await idle(0.6); check(g.look.get("stall", -1) == 3, "the other sling is seen: %s" % [g.look]); await tap(KEY_E); check(await real(func() -> bool: return g.dream.lying(), 4.0), "and lain down in"); tell("lies2")
+	await hear("will"); await tap(KEY_E); check(await real(func() -> bool: return s.sleep.asleep, 5.0), "asleep"); check(await real(func() -> bool: return g.dream.shut > 0.9, 10.0), "its eyes shut too"); check(await real(func() -> bool: return not s.sleep.asleep, 60.0), "and awake"); check(await real(func() -> bool: return g.dream.shut < 0.1, 5.0), "with them open"); await idle(1.0); _still("woken"); await _hers_same("slept")
+	await tap(KEY_SPACE); check(await real(func() -> bool: return not g.dream.lying(), 4.0), "up again: %s" % (g.body.position - MillKettle.AT)); tell("up"); await hear("up2"); tell("bye")

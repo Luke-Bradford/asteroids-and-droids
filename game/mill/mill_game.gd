@@ -358,7 +358,7 @@ func _is_jump(moved: Vector2) -> bool:
 func _turn(by: Vector2) -> void:
 	if sighting: sim.intake.turn(Vector2(-by.x, by.y) * 0.3); return
 	yaw = wrapf(yaw + by.x, -PI, PI); pitch = clampf(pitch + by.y, -1.45, 1.45)
-	if dream.lying(): yaw = PI + clampf(wrapf(yaw - PI, -PI, PI), -MillDream.TURNS.x, MillDream.TURNS.x); pitch = clampf(pitch, -MillDream.TURNS.y, MillDream.TURNS.y)
+	if dream.lying(): yaw = dream.faces() + clampf(wrapf(yaw - dream.faces(), -PI, PI), -MillDream.TURNS.x, MillDream.TURNS.x); pitch = clampf(pitch, -MillDream.TURNS.y, MillDream.TURNS.y)
 
 
 func _key(event: InputEventKey) -> void:
@@ -576,6 +576,10 @@ func _see_what() -> Dictionary:
 		for k in MillLock.WHEELS.size():
 			var s: float = off.call(MillLock.grip(k), 0.34)
 			if s < score: score = s; best = {"what": "wheel", "wheel": k, "where": MillLock.grip(k)}
+		if MillKettle.within(p):
+			for k in 2:
+				var s: float = off.call(MillAftRoom.grip(k), 0.26)
+				if s < score: score = s; best = {"what": "tap", "tap": k, "where": MillAftRoom.grip(k)}
 		if MillFire.within(p):
 			for k in MillFire.HOOPS:
 				var s: float = off.call(gallery.grip(k), 0.24)
@@ -585,8 +589,8 @@ func _see_what() -> Dictionary:
 				var s: float = off.call(e[1], e[2])
 				if s < score: score = s; best = {"what": e[0], "where": e[1]}
 		for k in MillSleep.STALLS.size():
-			var s: float = off.call(MillSleep.STALLS[k] + Vector3(0, 1.05, 0.12), 0.55)
-			if s < score: score = s; best = {"what": "stall", "stall": k, "where": MillSleep.STALLS[k] + MillDream.EYE}
+			var s: float = off.call(MillSleep.stall(k) * Vector3(0, 1.05, 0.12), 0.55)
+			if s < score: score = s; best = {"what": "stall", "stall": k, "where": MillSleep.stall(k) * MillDream.EYE}
 		for e: Array in ([["reel", MillReel.GRIP, 0.40]] if sim.reel.is_home() or sim.reel.fast or floats.minds() else []) + ([["foot", sim.reel.end, 0.24]] if sim.reel.fast else []):
 			var s: float = off.call(e[1], e[2])
 			if s < score: score = s; best = {"what": e[0], "where": e[1]}
@@ -646,7 +650,8 @@ func use() -> void:
 		"stall": dream.lie(look.stall); return
 		"link": var no := ask("link", [look.link]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
 		"rock": _line_does("reel_fast", [look.where]); return
-	if look.get("what", "") == "link": return
+		"tap": var no := ask("tap", [look.tap]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
+	if look.get("what", "") in ["link", "tap"]: return
 	if look.get("what", "") in ["hook", "throw", "winding"] or look.get("machine", "") == "winch" and look.what == "machine": _tom_does(look.what if look.what != "machine" else "winding", 0 if sim.pot.run != 0 else 1); return
 	if look.get("what", "") == "port":
 		if not holding.is_empty(): _plug_in(); return
@@ -1254,6 +1259,8 @@ func _news() -> void:
 			"slips": air.at("groan1", sim.pot.at(), 1.0, 0.6, 60.0)
 			"landed": air.at("thump", sim.pot.at(), 1.0, 0.35, 90.0); air.at("bump2", sim.pot.at(), 1.0, 0.4, 90.0); air.tremor = maxf(air.tremor, 0.8)
 			"latched", "froze", "freed": kettle.hears(e.what, e.which)
+			"tap": air.at("clank2", MillAftRoom.grip(e.which), 0.5, 0.7, 16.0); air.at("steam", MillAftRoom.grip(e.which), 0.35, 0.5, 20.0)
+			"thaws": kettle.long_way.fellow.thaws()
 			"hewn": kettle.long_way.hears(e.at)
 			"seized": wake_at(MillKettleRoom.WAKES, "You stopped. Your line wound you back to the hatch.")
 			"tuck": air.at("servo", sim.home.stands() + Vector3(0, 1, 0), 0.9, 0.6, 14.0)
@@ -1339,6 +1346,7 @@ func _offer() -> void:
 	elif what == "hook": can.append(["use", "Unhook" if sim.pot.hooked else "Hook"])
 	elif what == "throw": can.append(["use", "Let go"])
 	elif what == "winding" or (id == "winch" and what == "machine"): can.append(["use", "Stop" if sim.pot.run != 0 else "Up"]); can.append(["hands", "Down"])
+	elif what == "tap": can.append(["use", "Turn"])
 	elif what == "link": can.append(["use", "Join" if sim.fire.out[look.link] else "Bypass"])
 	elif what == "plug": can.append(["hands", "Take"])
 	elif what == "port": can.append(["use", "Plug"] if look.plug.is_empty() else ["hands", "Unplug"])

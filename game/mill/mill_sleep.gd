@@ -5,13 +5,18 @@ extends RefCounted
 
 const DAY := 86400.0
 ## Where the stalls stand, along the wall behind the balcony. A droid in one looks out over the hall.
-const STALLS: Array[Vector3] = [Vector3(-5.4, 8.0, 1.2), Vector3(-2.0, 8.0, 1.2)]
+## The last two are slings aboard the Kettle, by her small plant, and look out into her hold. Which way each faces, in degrees.
+const STALLS: Array[Vector3] = [Vector3(-5.4, 8.0, 1.2), Vector3(-2.0, 8.0, 1.2), MillKettle.AT + Vector3(47.05, 0.0, -15.42), MillKettle.AT + Vector3(47.05, 0.0, -14.56)]
+const FACING: Array[float] = [0.0, 0.0, 90.0, 90.0]
+const HERS := 2
 const SPANS: Array[float] = [1.0, 3.0, 10.0]
 const NAMES: Array[String] = ["One day", "Three days", "Ten days", "Until the wheels are full"]
 const TILL_THERE := "Until we are there"
+const TILL_DRY := "Until her ways are dry"
 ## Which of them has no length of its own, and the most days it may come to.
 const TILL := 3
 const LONGEST := 60.0
+const HER_LONGEST := 200.0
 const BRIM := "The wheels are full."
 ## Seconds to a stride: while the lance is cutting, one bite of its; else two minutes.
 const NEAR := 1.0
@@ -19,6 +24,8 @@ const FAR := 120.0
 ## What a droid is woken for. The ship says what happened, and then that.
 const WAKES: Array[String] = ["shed", "trip", "halted", "backwards", "slipped", "sank", "died", "arrived"]
 const SAID := "I woke you."
+## Aboard the Kettle nobody hears what goes on at home. These wake them there, and what is said of each.
+const HER_WAKES := {"dry": MillAft.DRY, "full": MillAft.FULL, "arrived": MillVoyage.THERE}
 ## Seconds H-4 takes over one thing: to find it, fetch it, and see it swallowed.
 const CLEARS := 600.0
 ## What walks about in the dark: how long it must have been dark, and how long between one thing taken and the next.
@@ -62,9 +69,14 @@ func lie(who: int, stall: int) -> String:
 	lies[who] = stall; willing[who] = false; return ""
 
 
-## Seconds until what the last of them waits for: the end of the journey, if there is one, or full wheels.
-func till(s: MillSim) -> float: return s.voyage.left() * DAY if s.voyage.going() else s.wheels.eta(s)
-func named(s: MillSim) -> String: return TILL_THERE if span == TILL and s.voyage.going() else NAMES[span]
+## Where a stall stands and which way it faces, along its z.
+static func stall(k: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, deg_to_rad(FACING[k])), STALLS[k])
+## Is anybody lying down aboard the Kettle?
+func hers() -> bool: return lies[0] >= HERS or lies[1] >= HERS
+func longest() -> float: return HER_LONGEST if hers() else LONGEST
+## Seconds until what the last of them waits for: dry ways, the end of the journey, if there is one, or full wheels.
+func till(s: MillSim) -> float: return s.kettle.eta() if hers() else s.voyage.left() * DAY if s.voyage.going() else s.wheels.eta(s)
+func named(s: MillSim) -> String: return NAMES[span] if span != TILL else TILL_DRY if hers() else TILL_THERE if s.voyage.going() else NAMES[TILL]
 
 
 ## Out of the stall. If anybody slept, everybody is awake.
@@ -77,16 +89,16 @@ func rise(who: int) -> String:
 func doze(s: MillSim, who: int) -> String:
 	if lies[who] < 0: return "You are on your feet."
 	if s.belt.going(): return "The ship is under way."
-	if span == TILL and choices(s) <= TILL: span = 0; return "The wheels are not filling." if not s.voyage.going() else "Not now."
+	if span == TILL and choices(s) <= TILL: span = 0; return "The wheels are not filling." if not s.voyage.going() and not hers() else "Not now."
 	willing[who] = true; if range(company).any(func(k: int) -> bool: return lies[k if company > 1 else who] < 0 or not willing[k if company > 1 else who]): return ""
-	asleep = true; left = (LONGEST if span == TILL else SPANS[span]) * DAY; gone = 0.0; why = ""; cleared = 0; moved = 0; dark = true; _haul = 0.0; _since = 0.0; return ""
+	asleep = true; left = (longest() if span == TILL else SPANS[span]) * DAY; gone = 0.0; why = ""; cleared = 0; moved = 0; dark = true; _haul = 0.0; _since = 0.0; return ""
 
 
 func wake(because: String) -> void: asleep = false; left = 0.0; why = because; willing = [false, false]
 
 
 ## How many lengths of sleep there are to choose from: the last only while the wheels are filling, and will be full before it is absurd.
-func choices(s: MillSim) -> int: return SPANS.size() + int(till(s) < LONGEST * DAY)
+func choices(s: MillSim) -> int: return SPANS.size() + int(till(s) < longest() * DAY)
 ## Days this one will last, as things stand.
 func lasts(s: MillSim) -> float: return till(s) / DAY if span == TILL else SPANS[span]
 
@@ -107,14 +119,18 @@ func pass_by(s: MillSim, seconds: float) -> void:
 		if s.working("hall"): dark = false
 		_clear(s, dt); _prowl(s, dt)
 		for k in range(from, s.events.size()):
-			if asleep and s.events[k].what in WAKES: wake(MillVoyage.THERE if s.events[k].what == "arrived" else SAID)
-			if asleep and span == TILL and not s.voyage.going() and s.events[k].what == "brim": wake(BRIM)
+			var what: String = s.events[k].what
+			if asleep and hers(): (wake(HER_WAKES[what]) if HER_WAKES.has(what) else null); continue
+			if asleep and what in WAKES: wake(MillVoyage.THERE if what == "arrived" else SAID)
+			if asleep and span == TILL and not s.voyage.going() and what == "brim": wake(BRIM)
 		if left <= 0.001 and asleep: wake("")
 	if not asleep and span == TILL and choices(s) <= TILL: span = 0
 
 
 ## How long a stride may be: a bite of the lance, or until the next of what hangs out there comes in.
 func _stride(s: MillSim) -> float:
+	# Nobody aboard the Kettle hears what goes on at home, so it need not be gone into so closely.
+	if hers() and not s.intake.cutting(s): return FAR * 4.0
 	var pull := s.intake.pull(s); if s.intake.cutting(s): return NEAR
 	if s.intake.hung.is_empty() or pull <= 0.0: return FAR
 	var soon := FAR; for h in s.intake.hung: soon = minf(soon, h.left / pull)
@@ -142,6 +158,7 @@ func _prowl(s: MillSim, dt: float) -> void:
 
 ## What the ship says of how things stand, to whoever is about to leave it to itself.
 func says(s: MillSim) -> String:
+	if hers(): return s.kettle.says()
 	var out: Array[String] = ["The hall is lit." if s.working("hall") else "The hall is dark."]
 	if s.flags.has("open") or s.flags.has("crewlock") or s.flags.has("commons"): out.append("The garden is lit." if s.working("commons") else "The garden is dark.")
 	if s.intake.cutting(s) and s.working("intake"): out.append("The lance is at work.")
@@ -175,4 +192,4 @@ static func sound(d: Variant) -> bool:
 func restore(d: Dictionary, live := false) -> void:
 	grown = clampf(d.grown, 0.0, GROWN); days = maxf(0.0, d.days); span = clampi(int(d.span), 0, TILL if live else TILL - 1); lies = [-1, -1]; willing = [false, false]; asleep = false; left = 0.0; if not live: return
 	for k in 2: lies[k] = int(d.lies[k]); willing[k] = d.willing[k]
-	asleep = d.asleep; left = clampf(d.left, 0.0, LONGEST * DAY); gone = clampf(d.gone, 0.0, LONGEST)
+	asleep = d.asleep; left = clampf(d.left, 0.0, HER_LONGEST * DAY); gone = clampf(d.gone, 0.0, HER_LONGEST)

@@ -234,8 +234,9 @@ func _perform(verb: String, args: Array) -> void:
 		"notice": sim.flags[args[0]] = true
 		"reel_take": if mate.reaches(sim.reel.end if sim.reel.fast else MillReel.GRIP, ARM): sim.reel_take()
 		"reel_fast": if mate.reaches(args[0], ARM) and game.rock.touches(args[0]): sim.reel_fast(args[0])
-		"lie": if hands.item < 0 and hands.end.is_empty() and args[0] < MillSleep.STALLS.size() and mate.reaches(MillSleep.STALLS[args[0]] + MillDream.EYE, ARM): sim.lie(args[0])
+		"lie": if hands.item < 0 and hands.end.is_empty() and args[0] < MillSleep.STALLS.size() and mate.reaches(MillSleep.stall(args[0]) * MillDream.EYE, ARM): sim.lie(args[0])
 		"link": if hands.item < 0 and hands.end.is_empty() and args[0] < MillFire.HOOPS and mate.reaches(MillFire.grip(args[0]), ARM): sim.link(args[0])
+		"tap": if hands.item < 0 and hands.end.is_empty() and args[0] < 2 and mate.reaches(MillAftRoom.grip(args[0]), ARM): sim.tap(args[0])
 		"hook_on": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_on()
 		"hook_off": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_off()
 		"let_go_pot": if mate.reaches(MillPour.lever_at(), ARM): sim.let_go_pot()
