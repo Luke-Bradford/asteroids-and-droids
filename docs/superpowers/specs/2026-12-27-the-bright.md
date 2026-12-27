@@ -1,0 +1,168 @@
+# The Bright: a shadow you can walk on
+
+Status: first design, 27 December 2026. The light exists as rules, with tests (step 1 below). Nothing of it can be seen yet. It is the fourth region of [the open system](2026-12-26-the-open-system.md), after [the Cold](2026-12-27-the-cold.md).
+
+## The idea
+
+Close to the sun lies a hospital ship. The trade called her the *Parasol*, because all you ever saw of her was the shade she held up. In front of that shade is all the power anybody could want. Behind it is all the cold. She was put there on purpose: she lit her wards with the one and kept her sleepers with the other.
+
+The shade is torn now, and it turns. Sunlight comes through the tear in one long shaft and goes round her, slowly, like the hand of a clock. Where it falls, a droid cooks. Where it does not, everything is as cold as the far end of the *Kettle*.
+
+So the place is one question: **where is the light, and where do you want it?**
+
+What is won here is not a thing. It is knowing how to wake somebody.
+
+## Is it believable?
+
+| Claim | Figure | In the game |
+|---|---|---|
+| Sunlight there is fierce | At three tenths of Earth's distance it is 15 kW on each square metre, eleven times what Earth gets. A black plate facing it settles near 600 K if it can shed from both sides, and over 700 K from one | The light is not a hazard laid over the place. It is a thing, with edges, that carries heat |
+| A shade is enough | The Parker probe goes far nearer still. Its shield runs at about 1,370 °C, and the instruments behind it sit near 29 °C ([NASA](https://svs.gsfc.nasa.gov/12992)). Webb's shade is five skins that never touch, 85 °C on one side and -233 °C on the other ([NASA](https://science.nasa.gov/mission/webb/webbs-sunshield)) | Five skins, held apart. Where two have come to touch, the heat walks through |
+| Sunlight can turn a ship | It pushes, very gently and for ever. The dead satellite TOPEX/Poseidon goes on spinning faster year by year with nothing but sunlight pushing on it ([Kucharski and others, 2017](https://doi.org/10.1002/2017EA000329)) | The torn edge of the shade sits askew, like the sail of a windmill. Nobody is driving it. It has gone round for ninety years |
+| It can turn for that long with nobody to grease it | A magnet will float over a superconductor and stay there by itself, with nothing to run, so long as it is kept colder than about 92 K ([Nature Index](https://www.nature.com/nature-index/topics/l4/superconducting-properties-and-performance-of-ybco-materials), [review](https://arxiv.org/pdf/cond-mat/0306442)). One test wheel hung like that lost under 2% of its energy an hour ([OSTI](https://www.osti.gov/biblio/390767)). So it would run down by itself, but slowly enough for a small push to make up | The shade floats on its mast, in its own shadow. **Let the sun get at that bearing and it sinks, drags and stops** |
+| Shadows go soft with distance | The sun is not a point. From there it is under two degrees across, so an edge blurs by 3 cm for each metre behind whatever throws it | Sixty metres behind the shade the edge of the light is two metres wide. Under your own hand it is a line. You can tell by looking how far off the thing in the way is |
+| The *Harrow* can come here | A shade 120 m across leaves full shadow for 3.9 km. 900 m back there is still 92 m of it. She is about 90 m wide | She lies end on, in the hospital's shadow, and only just fits. It is why you can still walk on your own deck |
+| People can be cooled right down and brought back | Heart surgeons do it on purpose: 18 °C, with the heart stopped, and about 25 to 30 minutes is reckoned safe ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC5940289)). By accident, one adult came back whole from 13.7 °C ([study](https://link.springer.com/10.1186/s13049-020-00723-y)) | Behind the welded door it is nineteen degrees. It has said so since the demo |
+| Waking is slow, and the middle comes first | Lie them flat, handle them gently, warm the trunk before the limbs ([MSD Manual](https://www.msdmanuals.com/professional/injuries-poisoning/cold-injury/hypothermia)). Machines can do 6 °C an hour, and going slower went with better recovery ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC8155640)) | Eighteen degrees at one an hour is eighteen hours. Somebody has to sit there |
+
+**What is stretched.** That a person can be kept that way for a hundred years, and not half an hour. That is the invention the whole story stands on, and it is the only one here. And the shade turns once in five minutes, which asks a good deal of a small push and a very good bearing.
+
+## The rule
+
+Light goes straight until something stops it. What stops it gets hot. What is behind it does not. A bright thing sends it on.
+
+That is all of it, and nothing on the screen explains it. **Up is towards the sun.** The shade hangs overhead like a ceiling with a slice out of it, the shaft falls straight down through that and walks across the floor, and over the edge the *Harrow* hangs below you, end on. What follows can be found out by hand:
+
+1. **A shadow is a path.** It has an edge you can see and stand at.
+2. **Anything you carry throws one.** Hold a sheet over your head and you can stand in the sun. Hold it over a friend and they can.
+3. **Foil sends it on.** A square metre of good mirror carries 13 kW wherever you look. It opens a door that runs off the sun, thaws a hinge, or cooks what you point it at.
+4. **Mirrors add up.** One on a steel plate makes it hot. Four make it glow. Sixteen would soften it. The same thing done on a hillside in France passes 3,000 °C ([PROMES](https://www.promes.cnrs.fr/?p=3895)).
+5. **Old mirrors are dull.** Those left out in the sun have blistered. Those left folded in the dark are as good as new. A dull one is not useless: it is gentle.
+6. **It is the skin that goes, not the middle.** All of a droid would take ten minutes to heat through. The plate over it is as thin as a coin, and in that light it gains three degrees a second. Bare, you have some forty seconds. In a coat, creased as coats are, two minutes or so. One pass of the shaft can be stood through, and is felt. Shade puts it right in a minute or two.
+
+The coat, the cold, and coming round again at the door all work as they did at the *Kettle*, with the same body and no new gauge. Heat shows as it would: paint darkens, joints tick, the picture swims.
+
+## What to do about the shaft
+
+Several ways, none of them named, and every one leaves the place different.
+
+| Way | What it is like | The price |
+|---|---|---|
+| Walk with it | Go when it has passed, and be somewhere by the time it comes round | You carry little, and wait a lot |
+| Carry a shade | Slow, sure, and better with two | Both hands |
+| Stop the shade | Wind the brake at the mast, or put sun on its bearing until it drops | It stops where it stops. Choose when |
+| Lace the tear shut | Dark everywhere. Safe | And no power anywhere either |
+| Cut a new hole | Light just where you want it, always | Always |
+
+None of these can shut the way on for good. A brake can be let off, a bearing gets cold again, a lacing can be cut, and a hole can be laced.
+
+## The place: the card
+
+```
+NAME          The Parasol.
+WHAT IT DOES  Took in people who were too badly hurt to mend out here, and kept them asleep until they could be taken where somebody could.
+REAL TRADE    A hospital ship: bring aboard, sort, cool, keep, wake, sit with, send home. Invented: how long they could be kept.
+HOW           A shade of five skins on a mast, and the ship hung behind it. In front, cells and mirrors for power. Behind, in the dark, the wards,
+              where cold costs nothing.
+WHY SO        A sleeper wants two things that never fail. Machines for cold do fail. A shadow does not.
+WHO MINDED IT Nine nurses and one droid. One of them was always sitting down.
+A HUNDRED YEARS LATER   The front of the shade has gone brown and let go along one seam. What is left turns. The wards are dark, dry and very cold,
+              and nobody has moved a thing.
+THE PLAYER    Learns to walk in shadow, then to carry light, then to give a very little of it to somebody, slowly.
+SEEN FROM 20 M   A black disc with a burning rim, and one blade of light going round behind it.
+SEEN FROM 1 M    A stool beside every bed. Chalk marks on the bed rails, in many hands. Foil gone brown and curled like leaves.
+SOUND         Asleep: metal ticking as the light arrives, and again as it leaves, going round her. In trouble: the mast, groaning.
+LEAVES OUT    Bodies. Red crosses. Tubes and jars. Any voice. A fire.
+```
+
+> It was dark, and then the wall was too bright to look at. The walker stepped back from it. The light went along the wall at the pace of somebody strolling, and the metal ticked behind it as it cooled. It crossed a door. It crossed a row of beds, and beside each bed a stool, and every stool was turned the same way. At the last bed somebody was sitting. Then it was dark again. The walker stood and counted. It had got to three hundred when the wall began to shine. The beds came, and the stools. Whoever it was had not moved. There was a blanket round them, and it had been tucked in.
+
+## Who they were
+
+Her standing order was: *keep them cold until relieved.* A hundred and sixty people. Nobody came to relieve her. As the mirrors went brown there was less power each month, and she worked out the day when there would not be enough to wake anybody.
+
+The *Harrow* had an order and kept it, and it cost her everybody. The *Parasol* broke hers. While she still could, she woke them.
+
+There were nine nurses, and waking takes one person eighteen hours beside each bed. So whoever was woken sat with the next. It can be read off the rails: under each bed's number are the hours, in chalk, one stroke for each, and a name. The name on each rail wrote the strokes on the next. The first hand is a nurse's, neat. By the middle there are miners, a cook, a child. It took four months. Then they all left in her boats.
+
+At the last bed, the one who sat was the droid, for by then everyone who could sit was needed to load. It was told to stay till she woke. It ran down first. She woke by herself and found it there, holding her wrist, cold. She could not carry it. She put her blanket round it, and went.
+
+On the ward door, at the height of a hand, the paint is worn through in one place, and above it are the words:
+
+*KNOCK THREE TIMES. WAIT. SOMEBODY MAY BE AWAKE.*
+
+That is where the knock at home comes from. The one who stayed awake on the *Harrow* learned her trade here.
+
+## The Sitter
+
+```
+NAME          The Sitter. S-1 on its back; nobody used it.
+WHAT IT DOES  Sat beside people while they woke.
+REAL TRADE    A ward nurse on nights: watch, turn, warm, count a pulse, call for help, be there. Invented: only that it is a droid.
+HOW           Its palms are warm: 37 degrees and never more, over a square foot. It can feel a pulse through a blanket.
+WHY SO        Nine people cannot sit with a hundred and sixty.
+WHO MINDED IT Whoever was awake.
+A HUNDRED YEARS LATER   Sitting where it stopped, at 90 K, one hand round a wrist that is not there. Every joint is as brittle as glass.
+THE PLAYER    Brings it round, the way it brought them round.
+SEEN FROM 20 M   Somebody sitting beside a bed with a blanket round them.
+SEEN FROM 1 M    Soft grey palms, worn smooth. A watch pinned to its front, upside down, so that it can be read from above. A darn in the blanket.
+SOUND         Asleep: none. Waking: one tick, a long wait, another. Awake: a hum, low, the same three notes.
+LEAVES OUT    A face that smiles. White plastic. Wheels.
+```
+
+**This is the great moment of the place, and it is also the lesson.** You have a mirror and a frozen droid, and nobody tells you anything. Its chest, head, arms and legs each have a temperature.
+
+- **Give it the full sun** and the steel outside swells while the middle is still stiff. It cracks aloud, and stops. Nothing is lost for good. It has to cool, and you begin again.
+- **Warm the arms first** and the hand closes, and pulls against a shoulder that will not go. The same.
+- **Warm the chest, a little, from far off or with a dull old mirror, and wait,** and the warmth goes outward by itself. The head lifts. The fingers open. That takes several minutes, and somebody has to stay there and hold the light still while the shaft goes round behind them.
+
+Everything you did, the droid did for them. Everything it needs, the forty at home will need. When you stand at the welded door you will know how, and no one will have told you.
+
+When it wakes it looks at the bed. It is empty. It looks at the blanket, for some time. Then it takes your wrist and counts. There is nothing to count. It goes on holding it.
+
+**What you carry home** is the Sitter, on its own feet, with the blanket. It goes to the welded door, as the small shy thing in the pipes does each day. It knocks three times, and waits. Somewhere above, something that has been doing that alone for sixty years goes quite still.
+
+## Two of you
+
+- **One holds the light and the other uses it.** A mirror in the hand goes where you look, so the one holding it cannot do anything else.
+- **One holds the shade over whoever is carrying.** The long way along her side is made for this.
+- **A chain of two mirrors turns a corner.** Alone you prop one and carry the other.
+- **At the last bed** one can hold the light while the other keeps the shaft off with a sheet. Or one of you can sit down on the next stool.
+
+Alone, every bit of it can be done with mirrors propped in place.
+
+## Walking through it
+
+| | Place | What is met | What it teaches |
+|---|---|---|---|
+| 1 | **The dark side** | A small round lock at the back of her, always in shadow. Cold as the *Kettle*. The coat is needed at once | It is cold *here*? |
+| 2 | **The stores** | Sheets of foil in racks, folded, bright as the day they were packed. A slit in the wall, and once in five minutes a blade of light through it | Pick one up in the light, once, and see where it goes |
+| 3 | **Her side** | Forty metres of deck outside, crossed by the shaft. A rail, two alcoves, and a trolley with a sheet still on it | A shadow is a path |
+| 4 | **The mast** | Brake, bearing, and the way out on to the back of the shade. Lacing needles, cord, and the start of somebody's repair | What to do about it |
+| 5 | **The ward door** | Three knocks. It runs off a dark plate beside it, which wants sun | Carry light round a corner |
+| 6 | **The ward** | Twenty-four beds in two rows, windows down one side | The chalk; then the last stool |
+| 7 | **The front** (not needed) | The sunward side: brown mirrors, dead cells, and the heat | Enough mirrors there still for whoever wants to melt something |
+
+## Going there
+
+Nobody has to be told. From the *Kettle* on, the ship's instruments pick up a light close to the sun that comes and goes every five minutes, and has done since before the droid woke. Once the bed at home is green, the ship thinks it could stand the journey: 700 million km, which is twenty months at the pace the long fire gives.
+
+She goes in stern first with her engine bells to the sun, and ends in the *Parasol's* shadow, a few hundred metres behind. The deck there brightens and dims, once every five minutes, for as long as she stays.
+
+## To build, in this order
+
+Each step can be played before the next is begun.
+
+1. **The light, as rules.** Where the shaft is, what stands in it, what a mirror sends on and where to. Bodies warm as they cooled. Tested without a picture.
+2. **One bare room and a mirror in the hand.** The light seen, its edge, its heat, and a door that runs off it. *If carrying light is not a delight here, stop and think again.*
+3. **Her side, the mast and the shade.** All the ways of dealing with the shaft.
+4. **The ward and the Sitter.** The waking, first with one droid, then two.
+5. **Her from outside, and the journey.**
+6. **Home.** The Sitter at the door. What is behind it is the next chapter, and gets its own design.
+
+## Not settled
+
+- Whether waiting for a shaft of light is calm or dull. Five minutes is what the design asks for; three may play better. To be tried in step 2.
+- Whether a mirror held in the hand should tremble. It would be true, and it might be maddening.
+- Whether the Sitter speaks. The guess is that it hums and never does.
+- What the woken left for the last to wake. There ought to be one thing on her pillow.
