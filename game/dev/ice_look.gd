@@ -47,7 +47,7 @@ func frost(count: int, size: float) -> MultiMeshInstance3D:
 		if rng.randf() < 0.62: var s := signf(u); u = s * (1.18 - 0.14 * rng.randf() * rng.randf()); at = [Vector3(W / 2, u, z), Vector3(-W / 2, u, z), Vector3(u, -H / 2, z), Vector3(u, H / 2, z)][side]
 		var grow := (n * rng.randf_range(0.5, 1.0) + (from - at).normalized() * 0.55 + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.22).normalized(); var x := grow.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized(); var s := size * exp(rng.randfn() * 0.45)
 		mm.set_instance_transform(k, Transform3D(Basis(x, grow, x.cross(grow)).scaled(Vector3.ONE * s), at))
-	var i := MultiMeshInstance3D.new(); i.multimesh = mm; var m := ShaderMaterial.new(); m.shader = load("res://mill/frost.gdshader"); i.material_override = m; return i
+	var i := MultiMeshInstance3D.new(); i.multimesh = mm; var m := ShaderMaterial.new(); m.shader = load("res://mill/hoar.gdshader"); i.material_override = m; return i
 
 func _init() -> void:
 	root.size = Vector2i(1280, 720); root.add_child(world); var e := WorldEnvironment.new(); var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color.BLACK; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.5, 0.6, 0.7); env.ambient_light_energy = 0.03; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.glow_enabled = true; env.glow_intensity = 0.35; e.environment = env; world.add_child(e)

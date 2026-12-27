@@ -242,8 +242,8 @@ def drum(p):
             line.append((x + 0.4 - 0.075 * (1 - i / 28) + 0.026 * math.cos(c), 1.16 + (on + 0.026 * math.sin(c)) * math.sin(f), z + (on + 0.026 * math.sin(c)) * math.cos(f)))
         line += [(x + 0.4 + 0.026 * math.cos(a + t * 2.6), 1.16 + t, z + on + 0.026 * math.sin(a + t * 2.6)) for t in [i * 0.36 for i in range(1, 30)]]
         p.pipe("steel", line, 0.029, None, 6)
-    # Up under the roof it turns over one wheel, runs level, and over another goes up beside the way to the shaft.
-    a, b = (x + 0.4, TALL - 1.0, z + 0.685), (OUT - 0.55, TALL - 1.0, -2.75)
+    # Up under the roof it turns over one wheel, runs level, and over another goes up the shaft. mill_pour.gd has the rest of it from there.
+    a, b = (x + 0.4, TALL - 1.0, z + 0.685), (OUT + 0.40, TALL - 1.0, -1.40)
     yaw = math.degrees(math.atan2(b[0] - a[0], b[2] - a[2]))
     for (px, py, pz), way in ((a, 1), (b, -1)):
         m = at(px, py, pz, yaw) @ at(0, 0, 0.34 * way)
@@ -257,8 +257,6 @@ def drum(p):
         c = j * math.tau / 3
         line = [(a[0] + d[0] * (0.34 + t), a[1] + 0.35, a[2] + d[1] * (0.34 + t)) for t in [i * (math.dist(a, b) - 0.68) / 12 for i in range(13)]]
         p.pipe("steel", [(q[0] + 0.024 * math.cos(c + i * 0.9), q[1] + 0.024 * math.sin(c + i * 0.9), q[2]) for i, q in enumerate(line)], 0.029, None, 6)
-        p.pipe("steel", [(b[0] + 0.024 * math.cos(c + i * 0.9), b[1] + 0.1 + i * 0.22, b[2] + 0.024 * math.sin(c + i * 0.9)) for i in range(6)], 0.029, None, 6)
-    p.lathe("steel", at(b[0], TALL - 0.10, b[2]), [(0.09, 0.05), (0.09, -0.10), (0.16, -0.16), (0.24, -0.12), (0.26, 0.05)], 28)
 
 
 def pot():

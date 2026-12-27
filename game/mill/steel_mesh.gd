@@ -4,7 +4,7 @@ extends RefCounted
 ## place along the length as it was first made, so they stay where they were when it is cut.
 ## Vertex colours say what the paint needs to know: red how open, green how much of an edge, blue which part.
 
-const PAINT := {"girder": "accent", "beam": "motor", "tube": "steel", "pipe": "pipe", "chain": "iron", "lead": "cable", "stave": "liner", "plank": "accent", "gore": "accent", "shoe": "steel", "mast": "line", "flask": "line", "chuck": "motor", "bit": "iron", "pivot": "steel", "rail": "steel"}
+const PAINT := {"girder": "accent", "beam": "motor", "tube": "steel", "pipe": "pipe", "chain": "iron", "lead": "cable", "stave": "liner", "plank": "accent", "gore": "accent", "shoe": "steel", "slug": "steel", "mast": "line", "flask": "line", "chuck": "motor", "bit": "iron", "pivot": "steel", "rail": "steel"}
 ## What was poured aboard: bare, and too new to have rusted.
 const OURS := "ours"
 ## Metres between one ring of points and the next: enough for a bend to show.
@@ -131,7 +131,7 @@ static func _around(shape: String, h: float, w: float) -> Array:
 		"girder": return _eye(h, w)
 		"beam": return _channel(h, w, 0.022, "beam")
 		"plank", "gore": return _channel(h, w, 0.0, "plank")
-		"shoe", "flask", "chuck": return _circle(h, 24)
+		"shoe", "flask", "chuck", "slug": return _circle(h, 32)
 		"bit", "pivot": return _circle(h, 18)
 		"stave": return _arc(h * 2.0)
 		"tube": return _circle(h, 14)

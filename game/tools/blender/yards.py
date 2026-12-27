@@ -152,10 +152,12 @@ def foot():
     p.lathe("iron", at(OUT - 3.75, 0.16, 0), [(0, 0.13), (0.5, 0.15), (1.35, 0.09), (1.50, 0.02), (1.50, -0.14), (0, -0.14)], 64)
     for z in (-0.8, 0.8):  # what it turned on
         pod(p, "frame", at(OUT - 1.95, 0.10, z), (0.62, 0.22, 0.34), 0.07, 0.04, 0.01, 4, 3)
+        bar(p, "steel", at(OUT - 2.62, 0.20, z), (1.60, 0.10, 0.20), 0.03)
+    pod(p, "frame", at(OUT + 1.66, 0.16, 0), (0.60, 0.60, 2.5), 0.10, 0.05, 0.01, 4, 3)  # what it closed against, where the ring runs into the wall
     p.lathe("steel", at(OUT, 0, 0), [(1.56, -0.2), (1.56, 0.03), (1.62, 0.07), (1.86, 0.07), (1.92, 0.03), (1.92, -0.1)], 72)
     for k in range(16):
         a = (k + 0.5) * math.tau / 16
-        bolt_head(p, at(OUT + 1.74 * math.cos(a), 0.07, 1.74 * math.sin(a), 0, -90), 0.05, "steel", 8)
+        bolt_head(p, at(OUT + 1.74 * math.cos(a), 0.07, 1.74 * math.sin(a)), 0.05, "steel", 10)
     wear_rims(p, 0.012, 0.012)
     return lean(p)
 
@@ -196,7 +198,7 @@ def house():
     block(p, r, "hull", 15, -33, 4, 14, 9, 16)
     block(p, r, "hull", -13, -29, -3, 12, 5, 18)
     for x, z in ((-14, 9), (-9, 9), (-14, -8)):  # what it breathed out by
-        p.lathe("iron", up(x, -6.7, z), [(1.9, 0.0), (1.9, 0.6), (1.5, 1.0), (1.4, 9.0), (1.7, 9.6), (1.7, 10.4), (1.35, 10.4), (1.3, 4.0)], 40)
+        p.lathe("iron", at(x, -6.6, z), [(1.9, 0.0), (1.9, 0.6), (1.5, 1.0), (1.4, 9.0), (1.7, 9.6), (1.7, 10.4), (1.35, 10.4), (1.3, 4.0)], 40)
     return lean(p)
 
 

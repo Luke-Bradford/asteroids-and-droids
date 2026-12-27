@@ -672,7 +672,7 @@ func step(dt: float) -> void:
 		if items[n].where != "rack": items[n].fuel = maxf(0.0, items[n].fuel - dt / BOILS)
 		elif pumping() and items[n].fuel < 1.0: items[n].fuel = minf(1.0, items[n].fuel + dt / FILLS); if items[n].fuel == 1.0: _say("filled", {"machine": "coolant"})
 	if belt.step(dt): flags.moved = true; picks.come(self); intake.laid = MillIntake.aim_of(belt.middle(belt.here)); intake.fresh(); _say("berthed", {"rock": belt.here})
-	for n: int in items: if items[n].has("steel") and items[n].where == "world": MillSteel.thaw(items[n].steel, dt)
+	for n: int in items: if items[n].has("steel") and items[n].where == "world": MillSteel.thaw(items[n].steel, dt); MillSteel.dims(items[n].steel, dt)
 	if on.blast and live("blast") and open < 1.0:
 		open = minf(1.0, open + dt / 14.0 * pace("blast"))
 		if open >= 1.0: wide()

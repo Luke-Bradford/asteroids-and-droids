@@ -21,6 +21,8 @@ var _anchored := 0.0
 var _hot: Array = []
 var _chains: Array = []
 var _skins: Array[ShaderMaterial] = []
+var _shines: ShaderMaterial
+var _throws: OmniLight3D
 
 
 func setup(_hall: MillHall, n: int, what: Dictionary) -> void:
@@ -125,7 +127,20 @@ func show_as(winch: Vector3, dt: float) -> void:
 		if not on_winch() or held: continue
 		var top := to_global(p.at + p.turn * Vector3(p.l * 0.5, 0, 0)); m.visible_instance_count = clampi(m.instance_count - int(maxf(0.0, top.y - winch.y) / (SteelMesh.LINK - 0.002)), 1, m.instance_count)
 	var cold := 0.0; for p: Dictionary in steel.parts: cold = maxf(cold, p.cold)
-	_frost(cold)
+	_frost(cold); _burns(MillSteel.hottest(steel))
+
+
+## Steel shines from about 800 K up, and lights what is round it well before it stops.
+const SHINES := 780.0
+func _burns(hot: float) -> void:
+	var warm := clampf(inverse_lerp(SHINES, MillSteel.POURED, hot), 0.0, 1.0)
+	if warm <= 0.0:
+		if _shines != null: model.material_overlay = null; _shines = null; _throws.queue_free(); _throws = null
+		return
+	if _shines == null:
+		_shines = ShaderMaterial.new(); _shines.shader = preload("res://mill/hot.gdshader"); _shines.set_shader_parameter("grime", Hall._dirt()); _shines.set_shader_parameter("half_long", model.mesh.get_aabb().get_longest_axis_size() * 0.5); model.material_overlay = _shines
+		_throws = OmniLight3D.new(); _throws.omni_range = 9.0; _throws.light_specular = 0.2; add_child(_throws)
+	_shines.set_shader_parameter("warm", warm); _throws.light_energy = 3.5 * pow(warm, 1.6); _throws.light_color = Color(1.0, 0.30, 0.08).lerp(MillCaster.HOT, smoothstep(0.2, 0.8, warm)); _throws.position = global_basis.inverse() * Vector3(0, 0.7, 0)
 
 
 var _frosted := 0.0
@@ -133,8 +148,8 @@ func _frost(cold: float) -> void:
 	if absf(cold - _frosted) < 0.02 and not (cold == 0.0 and _frosted > 0.0): return
 	_frosted = cold
 	for k in model.mesh.get_surface_count():
-		if cold == 0.0: model.set_surface_override_material(k, Hall.paint(model.mesh.surface_get_material(k).resource_name, true, 0.55)); continue
-		var m := model.get_surface_override_material(k) as ShaderMaterial; if m == Hall.paint(model.mesh.surface_get_material(k).resource_name, true, 0.55): m = m.duplicate(); model.set_surface_override_material(k, m)
+		if cold == 0.0: model.set_surface_override_material(k, SteelMesh.skin(model.mesh.surface_get_material(k).resource_name, 0.55)); continue
+		var m := model.get_surface_override_material(k) as ShaderMaterial; if m == SteelMesh.skin(model.mesh.surface_get_material(k).resource_name, 0.55): m = m.duplicate(); model.set_surface_override_material(k, m)
 		m.set_shader_parameter("frost", cold)
 
 

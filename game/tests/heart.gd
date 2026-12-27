@@ -61,12 +61,27 @@ func _refuses() -> void:
 	var off := s.add("JunkBeam", on + Vector3(-3.5, 0, 0)); run(s, 0.3); ok(s.items[off].where == "world", "nor what only lies near")
 
 
+## What it pours is white hot, and gives that off to the dark: a thin thing in a minute or two, a lump in half an hour. Nothing is lost on the way.
+func _warm() -> void:
+	var beam := MillSteel.whole([MillSteel.part("beam", 4.0)]); beam.parts[0].hot = MillSteel.POURED; var lump := MillSteel.whole([MillSteel.part("slug", 0.42)]); lump.parts[0].hot = MillSteel.POURED
+	var gave := 0.0; for k in 90: gave += MillSteel.dims(beam, 1.0)
+	var kg := MillSteel.weigh(beam); ok(absf(gave - kg * MillSteel.HOLDS * (MillSteel.POURED - beam.parts[0].hot)) < 1.0, "what it lost is what it gave"); ok(beam.parts[0].hot < 1050.0, "a beam is down to a dull red after a minute and a half: %.0f K" % beam.parts[0].hot)
+	var twin := lump.duplicate(true); MillSteel.dims(lump, 600.0); for k in 600: MillSteel.dims(twin, 1.0)
+	ok(absf(lump.parts[0].hot - twin.parts[0].hot) < 0.5, "ten minutes at once is ten minutes one by one"); ok(lump.parts[0].hot > 1200.0, "and the lump is still bright: %.0f K" % lump.parts[0].hot)
+	ok(MillSteel.cut(lump, 0, 0.0).all(func(e: Dictionary) -> bool: return e.steel.parts[0].get("hot", 0.0) > 1200.0), "cut in two, both are")
+	var back := MillSteel.unpacked(JSON.parse_string(JSON.stringify(MillSteel.packed(lump)))); ok(absf(back.parts[0].hot - lump.parts[0].hot) <= 5.0, "it is saved as warm as it is")
+	for wrong: Variant in ["hot", INF, []]: var d: Dictionary = MillSteel.packed(lump); d.parts[0].hot = wrong; ok(MillSteel.unpacked(d).is_empty(), "nonsense for how hot is refused: %s" % [wrong])
+	var far: Dictionary = MillSteel.packed(lump); far.parts[0].hot = 1.0e9; ok(MillSteel.unpacked(far).parts[0].hot == MillSteel.POURED, "and nothing is hotter than it was poured")
+	MillSteel.dims(lump, 1.0e6); ok(not lump.parts[0].has("hot") and not MillSteel.packed(lump).parts[0].has("hot"), "in the end it is only steel")
+
+
 ## What it pours was never painted, and stays so cut, welded and saved.
 func _ours() -> void:
 	var s := works(); s.store.metal = 40; s.heart.cast(s, "beam"); run(s, 400.0); var n := s.heart.in_bed(s); ok(n >= 0 and s.items[n].steel.parts[0].get("ours", false), "it is marked as made here")
 	var both := MillSteel.cut(s.items[n].steel, 0, 0.4); ok(both.size() == 2 and both.all(func(e: Dictionary) -> bool: return e.steel.parts[0].get("ours", false)), "both ends of it are")
 	var old := MillSteel.whole([MillSteel.part("girder", 2.0)]); var one := MillSteel.together(both[0].steel, Transform3D.IDENTITY, old, Transform3D(Basis.IDENTITY, Vector3(0, 0.3, 0)), Vector3(0, 0.15, 0)).steel as Dictionary
 	var back := MillSteel.unpacked(JSON.parse_string(JSON.stringify(MillSteel.packed(one)))); ok(back.parts[0].get("ours", false) and not back.parts[1].has("ours"), "welded to an old one, each keeps its own"); ok(not MillSteel.packed(old).parts[0].has("ours"), "and an old one says nothing of it")
+	_warm()
 	var bad: Dictionary = MillSteel.packed(one); bad.parts[0].ours = "yes"; ok(MillSteel.unpacked(bad).is_empty(), "nonsense is refused")
 	s.items[n].at = MillHeart.BED + Vector3(-1.5, 0, 0); ok(s.heart.in_bed(s) < 0 and s.heart.wants(s) == "", "hauled out, the bed is free")
 

@@ -18,8 +18,8 @@ const BED := Vector3(26.6, 0.64, 61.3)
 ## Where the middle of a thing is while it is still in the bed.
 const LIES := AABB(Vector3(26.15, 0.2, 60.1), Vector3(0.9, 0.9, 2.4))
 ## What it can cast, and how long. No longer than its bed.
-const CASTS := {"beam": 4.0, "girder": 3.0, "tube": 4.0, "stave": 2.4}
-const ABOUT := {"beam": "Carries a floor, or a door that wants to close.", "girder": "Carries anything there is aboard.", "tube": "Light. Props and braces.", "stave": "Closes a gap."}
+const CASTS := {"beam": 4.0, "girder": 3.0, "tube": 4.0, "stave": 2.4, "slug": 0.42}
+const ABOUT := {"beam": "Carries a floor, or a door that wants to close.", "girder": "Carries anything there is aboard.", "tube": "Light. Props and braces.", "stave": "Closes a gap.", "slug": "A lump, for its heat. It keeps it half an hour."}
 ## Kilograms of a melt that come to one of what the stores count.
 const WORTH := 12.0
 ## Seconds for the ship to lift a thing from the plate into the pot, and the most that lies there waiting to be melted.
@@ -88,7 +88,7 @@ func step(s: MillSim, dt: float) -> void:
 	var kg := dt * s.power.full(ID) / SECONDS
 	if casting != "":
 		left -= kg; if left > 0.0: return
-		var shape := casting; casting = ""; left = 0.0; var new := MillSteel.part(shape, CASTS[shape]); new.ours = true; var one := MillSteel.whole([new]); var n := s.add_steel(one, BED, Quaternion(Vector3.UP, PI * 0.5)); s.flags.cast = true; s._say("poured", {"item": n}); s._solve(); return
+		var shape := casting; casting = ""; left = 0.0; var new := MillSteel.part(shape, CASTS[shape]); new.ours = true; new.hot = MillSteel.POURED; var one := MillSteel.whole([new]); var n := s.add_steel(one, BED, Quaternion(Vector3.UP, PI * 0.5)); s.flags.cast = true; s._say("poured", {"item": n}); s._solve(); return
 	melts -= kg
 	if melts <= 0.0: melts = 0.0; for m: String in owes: s.store[m] += owes[m]
 	if melts <= 0.0: s._say("melted", {"got": owes}); owes = {}; s._solve()

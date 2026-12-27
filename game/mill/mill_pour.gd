@@ -18,6 +18,9 @@ const EYE := 1.70
 ## The wheel at the top that the rope runs over, and how long a piece of rope is.
 const TOP_Y := 5.0
 const LENGTH := 6.0
+## Where the winch's own end of the rope leaves the last of its wheels under the roof, and where it comes to the one at the top.
+const UP_FROM := Vector3(2.75, FLOOR + 11.66, -1.40)
+const OVER_WHEEL := Vector3(3.19, TOP_Y, 0)
 ## Where the lever is that opens the hook, and the second switch of the winch, up at the still point.
 const LEVER := Vector3(12.6, FLOOR + 1.02, 1.15)
 const CALL := Vector3(3.78, 2.2, 1.9)
@@ -59,6 +62,9 @@ func setup(g: MillGame) -> void:
 		var y: float = MillPot.BENT[k] + DIPS; _put("TomStub", Vector3(4.0, y, 0)); var m := _put("TomBent", Vector3(4.0, y, 0)); var b := MillSolid.like(m); b.set_meta("bent", k); _bent.append(b)
 	_hook = _put("TomHook", Vector3(MillPot.OUT, 0, 0), 0.0, true); for k in ceili((TOP_Y - FLOOR) / LENGTH) + 3: _ropes.append(_put("TomRope", Vector3(MillPot.OUT, 0, 0), 0.0, true))
 	_put("TomWheel", Vector3(MillPot.OUT, TOP_Y, 0))
+	# The other fall of it: from the winch's last wheel up the shaft to the far side of the one at the top.
+	var way := OVER_WHEEL - UP_FROM; var turned := Basis(Quaternion(Vector3.UP, way.normalized())); var many := ceili(way.length() / LENGTH)
+	for k in many: _put("TomRope", Vector3.ZERO).transform = Transform3D(turned * Basis.from_scale(Vector3(1, way.length() / (many * LENGTH), 1)), UP_FROM + way * (float(k) / many))
 	for s: float in [1.0, -1.0]:
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.position = LEAF; b.rotation.y = 0.0 if s > 0.0 else PI; add_child(b); _put("TomDoor", Vector3.ZERO, 0.0, true).reparent(b, false); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.65, 0.30, 5.2); c.shape = x; c.position = Vector3(1.32, -0.14, 0); b.add_child(c); _leaves.append(b)
 	var stand: Vector3 = MillLock.WHEELS[WHEEL][0]; var yaw: float = MillLock.WHEELS[WHEEL][1]; MillSolid.like(_put("Windlass", stand - MillTurn.STILL, yaw)); _hub = Node3D.new(); _hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(WHEEL) - MillTurn.STILL).translated_local(Vector3(0, 0, -0.03)); add_child(_hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(_hub, false)
