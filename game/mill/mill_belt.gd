@@ -28,13 +28,15 @@ var bound := 0
 ## Where the ship is among them, and how far through its going, 0 to 1.
 var ship := berth(0)
 var went := 1.0
+## How far off all of them are, when the ship has gone somewhere else.
+var off := Vector3.ZERO
 var _from := berth(0)
 
 
 ## Where the ship must be for a rock to stand off its throat.
 static func berth(k: int) -> Vector3: return (ROCKS[k].at as Vector3) - Vector3(MillGround.HULL + GAP + float(ROCKS[k].size), HIGH, MillGround.MOUTH)
 ## Where the middle of a rock is just now.
-func middle(k: int) -> Vector3: return (ROCKS[k].at as Vector3) - ship
+func middle(k: int) -> Vector3: return (ROCKS[k].at as Vector3) - ship + off
 func going() -> bool: return here != bound
 func long() -> float: return maxf(LEAST, _from.distance_to(berth(bound)) / PACE * 1.5)
 
@@ -55,7 +57,7 @@ func step(dt: float) -> bool:
 
 ## The nearest rock along a line, and how far to its skin, as near as a ball tells it: {rock, far}, or nothing.
 func along(from: Vector3, way: Vector3) -> Dictionary:
-	var best := {}
+	var best := {}; if off.length() > 500.0: return best
 	for k in ROCKS.size():
 		var m := middle(k) - from; var b := m.dot(way); var r: float = ROCKS[k].size; var off := m.length_squared() - b * b
 		if b > 0.0 and off < r * r and (best.is_empty() or b - sqrt(r * r - off) < best.far): best = {"rock": k, "far": b - sqrt(r * r - off)}

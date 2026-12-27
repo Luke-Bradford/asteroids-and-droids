@@ -4,7 +4,7 @@ extends RefCounted
 ## anywhere and what is no longer joined parts company; what is no longer held comes down. Nothing
 ## here is marked as the place to cut: where the pins are is all there is to know.
 ##
-## A steel is {parts, joins, pins}, about its own middle. A part runs along its own x.
+## A steel is {parts, joins, pins}, about its own middle. A part runs along its own x. One poured aboard has "ours" set: it was never painted.
 
 ## kilograms a metre, high, wide, seconds to cut through
 const SHAPES := {
@@ -26,8 +26,9 @@ const SHAPES := {
 	"rail": [3.0, 0.05, 0.05, 0.4],
 	"shoe": [30.0, 0.44, 0.44, 0.3],
 	"mast": [4.0, 0.07, 0.07, 0.5],
+	"slug": [713.0, 0.34, 0.34, 7.0],
 }
-const NAMES := {"girder": "Girder", "beam": "Beam", "tube": "Strut", "pipe": "Coolant pipe", "chain": "Hoist chain", "lead": "Power lead", "stave": "Hull plate", "plank": "Bulkhead", "gore": "Bulkhead", "shoe": "Foot", "flask": "Gas bottle", "chuck": "Drill clamp", "bit": "Drill head", "pivot": "Joint", "rail": "Rail", "mast": "Lamp post"}
+const NAMES := {"girder": "Girder", "beam": "Beam", "tube": "Strut", "pipe": "Coolant pipe", "chain": "Hoist chain", "lead": "Power lead", "stave": "Hull plate", "plank": "Bulkhead", "gore": "Bulkhead", "shoe": "Foot", "slug": "Slug", "flask": "Gas bottle", "chuck": "Drill clamp", "bit": "Drill head", "pivot": "Joint", "rail": "Rail", "mast": "Lamp post"}
 ## The width of a cut, and the shortest end worth keeping. Metres.
 const KERF := 0.02
 const SLIVER := 0.10
@@ -39,6 +40,12 @@ const G := 9.8
 const COLD_HOLDS := 0.3
 const COLD_CUTS := 0.25
 const THAW := 90.0
+## How warm it is out of the mould, in kelvin, and under how much it is no longer worth calling hot; what a kilogram of it holds for each degree,
+## in joules; and what a square metre gives off, watts, over how warm it is four times over. There is nothing out there to cool it but the dark.
+const POURED := 1700.0
+const COOLED := 420.0
+const HOLDS := 650.0
+const GLOWS := 5.67e-8 * 0.8
 
 
 static func part(shape: String, l: float, at := Vector3.ZERO, turn := Quaternion.IDENTITY, full := false) -> Dictionary:
@@ -227,6 +234,23 @@ static func chill(s: Dictionary, at: Vector3, reach: float) -> bool:
 	return any
 
 
+## Square metres of a part that look out at something.
+static func bare(p: Dictionary) -> float: var h: float = SHAPES[p.p][1]; var w: float = SHAPES[p.p][2]; return p.l * 2.0 * (h + w) + 2.0 * h * w
+static func hottest(s: Dictionary) -> float: return s.parts.reduce(func(most: float, p: Dictionary) -> float: return maxf(most, p.get("hot", 0.0)), 0.0)
+
+
+## Hot steel left alone for so long: how many joules it gave off.
+static func dims(s: Dictionary, dt: float) -> float:
+	var gave := 0.0
+	for p: Dictionary in s.parts:
+		if not p.has("hot"): continue
+		# What it gives off goes by its heat four times over, and that can be summed over any length of time at once.
+		var kg: float = SHAPES[p.p][0] * p.l; var t: float = pow(pow(p.hot, -3.0) + 3.0 * GLOWS * bare(p) / (kg * HOLDS) * dt, -1.0 / 3.0); gave += kg * HOLDS * (p.hot - t)
+		if t > COOLED: p.hot = t
+		else: p.erase("hot")
+	return gave
+
+
 static func thaw(s: Dictionary, dt: float) -> void: for p: Dictionary in s.parts: p.cold = maxf(0.0, p.cold - dt / THAW)
 
 
@@ -241,8 +265,15 @@ static func _place(v: Variant) -> bool: return v is Array and v.size() == 3 and 
 static func turned(q: Quaternion) -> Array: return [snappedf(q.x, 0.000001), snappedf(q.y, 0.000001), snappedf(q.z, 0.000001), snappedf(q.w, 0.000001)]
 
 
+static func _packed_part(p: Dictionary) -> Dictionary:
+	var d := {"p": p.p, "l": snappedf(p.l, 0.0001), "at": _v(p.at), "turn": turned(p.turn), "run": snappedf(p.run, 0.0001), "full": p.full, "cold": snappedf(p.cold, 0.001)}
+	if p.get("ours", false): d.ours = true
+	if p.has("hot"): d.hot = snappedf(p.hot, 10.0)
+	return d
+
+
 static func packed(s: Dictionary) -> Dictionary:
-	return {"parts": s.parts.map(func(p: Dictionary) -> Dictionary: return {"p": p.p, "l": snappedf(p.l, 0.0001), "at": _v(p.at), "turn": turned(p.turn), "run": snappedf(p.run, 0.0001), "full": p.full, "cold": snappedf(p.cold, 0.001)}),
+	return {"parts": s.parts.map(_packed_part),
 		"joins": s.joins.map(func(j: Array) -> Array: return [j[0], j[1], _v(j[2])]), "pins": s.pins.map(func(p: Dictionary) -> Dictionary: return {"at": _v(p.at), "holds": p.holds, "to": p.to})}
 
 
@@ -251,10 +282,12 @@ static func unpacked(d: Variant) -> Dictionary:
 	if not d is Dictionary or not d.get("parts") is Array or not d.get("joins") is Array or not d.get("pins") is Array or d.parts.is_empty() or d.parts.size() > 64 or d.joins.size() > 128 or d.pins.size() > 96: return {}
 	var s := whole([])
 	for p: Variant in d.parts:
-		if not p is Dictionary or not SHAPES.has(p.get("p")) or not _num(p.get("l")) or p.l < 0.05 or p.l > 30.0 or not _place(p.get("at")) or not _num(p.get("run")) or not p.get("full") is bool or not _num(p.get("cold")): return {}
+		if not p is Dictionary or not SHAPES.has(p.get("p")) or not _num(p.get("l")) or p.l < 0.05 or p.l > 30.0 or not _place(p.get("at")) or not _num(p.get("run")) or not p.get("full") is bool or not p.get("ours", false) is bool or not _num(p.get("hot", 0.0)) or not _num(p.get("cold")): return {}
 		var q: Variant = p.get("turn"); if not q is Array or q.size() != 4 or not q.all(_num): return {}
 		var turn := Quaternion(q[0], q[1], q[2], q[3]); if turn.length() < 0.5 or turn.length() > 2.0: return {}
 		var n := part(p.p, p.l, Vector3(p.at[0], p.at[1], p.at[2]), turn if turn.is_normalized() else turn.normalized(), p.full); n.run = clampf(p.run, -40.0, 40.0); n.cold = clampf(p.cold, 0.0, 1.0); s.parts.append(n)
+		if p.get("ours", false): n.ours = true
+		if p.get("hot", 0.0) > COOLED: n.hot = minf(p.hot, POURED)
 	for j: Variant in d.joins:
 		if not j is Array or j.size() != 3 or not _num(j[0]) or not _num(j[1]) or int(j[0]) < 0 or int(j[1]) < 0 or int(j[0]) >= s.parts.size() or int(j[1]) >= s.parts.size() or not _place(j[2]): return {}
 		s.joins.append([int(j[0]), int(j[1]), Vector3(j[2][0], j[2][1], j[2][2])])

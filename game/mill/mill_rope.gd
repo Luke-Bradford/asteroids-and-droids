@@ -63,16 +63,30 @@ func setup(long: float, a: Vector3, b: Vector3, colour := Color(0, 0, 0), out :=
 		var side := way.cross(Vector3.UP).normalized() if way.length() > 0.1 else Vector3.RIGHT; var bow := sqrt(maxf(0.0, long * long - a.distance_squared_to(b))) * 0.6
 		for k in range(1, 12): var t := k / 12.0; line.append(a.lerp(b, t) + side * sin(t * PI) * bow * 0.9)
 	if spare > 1.2 and far != Vector3.ZERO: line.append(d)
-	line.append(b); var total := 0.0
+	line.append(b); _strung(line, n)
+	for e in 2:
+		var p := Node3D.new(); add_child(p); plugs.append(p)
+	skin.set_shader_parameter("count", n); skin.set_shader_parameter("link", long / (n - 1)); skin.set_shader_parameter("thick", THICK); _from = at.duplicate(); _show(1.0)
+
+
+## The points of it, evenly along a line.
+func _strung(line: Array[Vector3], n: int) -> void:
+	var total := 0.0; at.clear(); was.clear()
 	for k in line.size() - 1: total += line[k].distance_to(line[k + 1])
 	var seg := 0; var gone := 0.0
 	for k in n:
 		var want := total * k / float(n - 1)
 		while seg < line.size() - 2 and gone + line[seg].distance_to(line[seg + 1]) < want: gone += line[seg].distance_to(line[seg + 1]); seg += 1
 		var p := line[seg].move_toward(line[seg + 1], want - gone); at.append(p); was.append(p)
-	for e in 2:
-		var p := Node3D.new(); add_child(p); plugs.append(p)
-	skin.set_shader_parameter("count", n); skin.set_shader_parameter("link", long / (n - 1)); skin.set_shader_parameter("thick", THICK); _from = at.duplicate(); _show(1.0)
+
+
+## Laid by somebody who went round by these places with it, the spare of it coiled at the first of them.
+func lay(by: Array[Vector3]) -> void:
+	var n := at.size(); var line: Array[Vector3] = [at[0]]; var bare := at[0].distance_to(by[0]) + by[-1].distance_to(at[-1])
+	for k in by.size() - 1: bare += by[k].distance_to(by[k + 1])
+	var turns := floorf((length - bare) / (TAU * 0.36))
+	if turns >= 1.0: var wide := (length - bare) / (TAU * turns); for k in int(turns * 16.0): var t := k / 16.0; line.append(by[0] + Vector3(1.0 - cos(t * TAU), 0, sin(t * TAU)) * wide * (1.0 + 0.10 * sin(t * 2.3)) + Vector3(0, t * 0.03, 0))
+	line.append_array(by); line.append(at[-1]); _strung(line, n); _from = at.duplicate(); wake()
 
 
 func wake() -> void: _still = 0.0; _age = 0.0; _drawn = false

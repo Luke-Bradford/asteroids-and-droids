@@ -277,8 +277,8 @@ func _drift(clock: float) -> void:
 		if fine != null: fine.transform = _far[k].transform
 		_far[k].visible = fine == null or not fine.visible
 	if _claim != null: _claim.transform = _far[0].transform * Transform3D(Basis.IDENTITY, _claim.get_meta("at")); (_claim.get_node("Bulb") as Node3D).visible = fmod(clock, 2.6) < 0.35
-	(_adrift.get_node("Small") as Node3D).position = -b.ship
-	for m in _adrift.get_children(): if m.has_meta("at"): (m as Node3D).position = (m.get_meta("at") as Vector3) - b.ship * 0.9
+	_adrift.visible = b.off.length() < 6000.0; (_adrift.get_node("Small") as Node3D).position = b.off - b.ship
+	for m in _adrift.get_children(): if m.has_meta("at"): (m as Node3D).position = (m.get_meta("at") as Vector3) - b.ship * 0.9 + b.off
 
 
 func _set_out(name: String, at: Vector3, yaw := 0.0, solid := false) -> MeshInstance3D:
@@ -391,7 +391,9 @@ func is_stone(c: Object) -> bool: return c is Node and ground != null and ground
 ## Near enough to the rock that what drifts there is left to drift, and that a droid is heard all over it while a line is fast to it.
 const STRAYS := 45.0
 func keeps(p: Vector3) -> bool: return p.x > MillReel.OVER and not game.sim.belt.going() and p.distance_to(ground.position) < body.radius + STRAYS
-func lost(p: Vector3) -> bool: return (p.y < -4.0 and not MillWheels.within(p) and not MillFire.within(p)) or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p) or game.sim.reel.heard(p) or game.sim.reel.fast and keeps(p))
+func lost(p: Vector3) -> bool:
+	if MillTurn.within(p): return false
+	return (p.y < -4.0 and not MillWheels.within(p) and not MillFire.within(p)) or p.y > 40.0 if p.x < 21.0 else not (HEARS.has_point(p) or MillTender.heard(p) or game.sim.reel.heard(p) or game.sim.reel.fast and keeps(p))
 
 
 func step(dt: float) -> void:

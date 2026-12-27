@@ -17,12 +17,16 @@ const FILLERS: Array = [[Vector3(18.5, 0, 16.75), -90.0], [Vector3(17.2, 0, 116.
 const NOT := 0
 const BEAM := 1
 const LINE := 2
+## Or over to Long Tom, or back from it, which is MillOver's business.
+const OVER := 3
 const DRAWS := 11.0
 const WINDS := 5.5
 const GAINS := 4.5
 ## How far out from the ship's side it is drawn along, clear of all that stands on the deck, and how far off any rock.
 const LANE := 42.0
 const CLEAR := 7.0
+## How high over the edge of the deck it comes in.
+const OVER_RAIL := 2.3
 
 var gas := FULL
 ## How hard the jets blew just now, 0 to 1, and which way they push.
@@ -58,7 +62,10 @@ func drawn(p: Vector3, going: Vector3, to: Vector3, lumps: Array[Vector4], dt: f
 	if not _in and p.x < LANE - 4.0: aim = Vector3(LANE, p.y, p.z)
 	elif not _in:
 		for l in lumps: aim = _round_it(p, gate, Vector3(l.x, l.y, l.z), l.w + CLEAR); if aim != gate: break
-	var off := aim - p; if _in and off.length() < 0.5: brought = NOT; return going.limit_length(1.0)
+	if _in and p.distance_to(to) < 0.5: brought = NOT; return going.limit_length(1.0)
+	# In over the rail, and only then down.
+	if _in: aim.y += minf(OVER_RAIL, maxf(0.0, Vector2(p.x - to.x, p.z - to.z).length() - 0.4) * 1.4)
+	var off := aim - p
 	var pace := minf(fast, sqrt(2.0 * GAINS * 0.5 * off.length()) + 0.4) if _in or aim == gate or p.x < LANE - 4.0 else fast
 	return going.move_toward(off.normalized() * pace, GAINS * dt)
 

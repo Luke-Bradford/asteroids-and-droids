@@ -1,0 +1,165 @@
+class_name MillYards
+extends Node3D
+## Long Tom as one is aboard it: the shaft one climbs down, the ends far above and below, and everything outside going round once in every
+## turn, for it is the station that stands still here. How it turns is MillTurn's business. Built the first time anybody comes near.
+
+const PATH := "res://assets/models/yards/yards.glb"
+const BAY := 12.0
+const BAYS := 8
+## How much one can steer in the air: next to nothing, or the push to the side would never be felt.
+const STEERS := 0.25
+## Where the middle of the ship is, from her own mouth's side of things: she lies with that toward the still point.
+const SHIP := Vector3(-24, -10, 100)
+## The lamps under the landings have cells on the outside and next to nothing to keep it in: how many seconds they last in the dark.
+const KEEPS := 9.0
+const LAMPS := "tom"
+const ROPES := 2.7
+## A length of them, as it is modelled.
+const ROPE := 110.13
+## How far from the middle line each of the four hangs, both ways.
+const SPREAD := 2.7
+const RUST := Color(1.0, 0.42, 0.16)
+
+var game: MillGame
+var _built := false
+var pour := MillPour.new()
+var homes := MillHomes.new()
+## What is drawn for whoever is on the works' side of the still point, and for whoever is on the homes'.
+var _low := Node3D.new()
+var _high := Node3D.new()
+var _tops := false
+## How far past the middle one goes before the place is told the other way.
+const PAST := 2.2
+var _far := Node3D.new()
+var _sun := Basis.IDENTITY
+var _here := false
+## What the sun throws about inside, once it has come in at a window: hung in the bay one is in, and the two next to it.
+var _glow: Array[OmniLight3D] = []
+var _kept := 1.0
+## The hoist's own rope, down the open side of every landing: a way to go down, and the only one up.
+static var HOIST := MillSpan.new(MillTurn.STILL + Vector3(MillPot.OUT, 4.4, 0), MillTurn.STILL + Vector3(MillPot.OUT, -118.6, 0))
+
+
+## The four ropes the homes hang by, for whoever goes down to them: told from MillTurn.HEAD.
+static var UP: Array[MillSpan] = _up()
+
+
+static func _up() -> Array[MillSpan]:
+	var out: Array[MillSpan] = []
+	for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]: var side := Vector3(x * ROPES, 0, z * ROPES); out.append(MillSpan.new(MillTurn.HEAD + side - Vector3(0, 6.5, 0), MillTurn.HEAD + side + Vector3(0, MillHome.DECK + MillHome.ROOF + 0.4, 0)))
+	return out
+
+
+func setup(g: MillGame) -> void: game = g; _sun = g.sun.basis; position = MillTurn.STILL; add_child(_far); add_child(_low); add_child(_high); _low.add_child(pour); _high.position = MillTurn.HEAD - MillTurn.STILL; _high.add_child(homes); homes.position.y = MillHome.DECK
+
+
+## Every great piece of it and where that goes, from the still point: whether it is solid, and whether it stands on its head from here. MillTom hangs the same out for the ship to see.
+static func pieces() -> Array:
+	var out: Array = [["TomStill", Vector3(0, -BAY * 0.5, 0), true], ["TomTorn", Vector3(0, BAY * 0.5, 0), true]]
+	for k in BAYS: var y := -BAY * (k + 1.5); out.append_array([["TomBay" if k % 2 == 0 else "TomBayB", Vector3(0, y, 0), true], ["TomDeck" if k < BAYS - 1 else "TomFoot", Vector3(0, y, 0), true]])
+	return out + [["TomHouse", Vector3(0, -BAY * (BAYS + 0.5) - 0.6, 0), false], ["HomeShell", Vector3(0, -MillHome.DECK, 0), false, true], ["TomRopes", Vector3(0, 6.5, 0), false], ["TomRopes", Vector3(0, 6.5 + ROPE, 0), false]]
+
+
+func here() -> bool: return MillTurn.within(game.body.position)
+## Somebody is, whichever of the two: then it is solid, and things there fall as they should.
+func anybody() -> bool: return here() or game.net != null and game.net.mate.here and MillTurn.within(game.net.mate.at)
+
+
+func _build() -> void:
+	_built = true; var hall := game.view.hall; if not hall.pieces.has("TomBay"): hall._load(PATH)
+	# It parted a hundred years ago, and the shaft has had no air in it since: bare metal and primer there, and no rust.
+	var was := hall.filth; hall.filth = 0.5; var had := hall.group; hall.group = LAMPS; hall.aired = false
+	for e: Array in pieces():
+		var over := e.size() > 3; var m := _put(e[0], e[1]); if over: m.basis = MillTurn.OVER
+		if e[2]: MillSolid.like(m)
+		# And the whole of it again from the other side, but for what is built there properly.
+		if over: continue
+		var n := _put(e[0], MillTurn.OVER * (e[1] as Vector3)); n.basis = MillTurn.OVER; n.reparent(_high, false); if e[0] in ["TomStill", "TomTorn"]: MillSolid.like(n)
+	for k in BAYS - 1: var l := OmniLight3D.new(); l.position = Vector3(-1.2, -BAY * (k + 1.5) - 1.0, 0); l.light_color = Color(0.93, 0.96, 1.0); l.light_energy = 3.4; l.omni_range = 11.5; l.omni_attenuation = 1.3; l.light_specular = 0.2; hall.hang(l); l.reparent(_low, false)
+	hall.filth = was; hall.group = had; var ship := _put("FarShip", SHIP - MillTurn.PLACE); ship.reparent(_far, false)
+	for at: Vector3 in [Vector3.ZERO, MillTurn.HEAD - MillTurn.STILL]: _weightless(at)
+	for k in 3: var o := OmniLight3D.new(); o.omni_range = 9.5; o.light_color = Color(0.86, 0.90, 1.0); o.light_specular = 0.0; _low.add_child(o); _glow.append(o)
+	for e: Vector2 in [Vector2(-137.0, 12.0)]: var l := OmniLight3D.new(); l.position = Vector3(0, e.x, 14); l.light_color = RUST; l.omni_range = e.y; l.light_energy = 5.0; _low.add_child(l)
+	pour.setup(game); homes.setup(game); for id: int in game.things: _hold(id, false)
+	for c: int in game.ropes: homes.strings(c)
+
+
+## Until there is a floor there, what lies there is held.
+func _hold(id: int, on: bool) -> void:
+	var t: MillItem = game.things[id]; if game.follows() or t.carried or game.sim.items[id].where != "world" or not MillTurn.within(t.position) or t.freeze == on: return
+	t.freeze = on
+
+
+## Does a line lie where there is no floor yet?
+func waits(r: MillRope) -> bool: return not _built and MillTurn.within(r.at[0])
+
+
+## Nothing there falls as it does in the ship.
+func _weightless(at: Vector3) -> void:
+	var _field := Area3D.new(); _field.position = at; var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = MillTurn.REACH * 2.0; c.shape = x; _field.add_child(c); _field.priority = 3; _field.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; _field.gravity = 0.0; _field.collision_mask = 2 | 8; _field.collision_layer = 0; add_child(_field)
+
+
+func _put(name: String, at: Vector3) -> MeshInstance3D: var m := game.view.hall.put(name, at); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(_low, false); return m
+
+
+## What falls here falls outwards, and is carried to the side as it goes.
+func step(dt: float) -> void:
+	if not game.follows(): _tells()
+	if not anybody():
+		if not _built: for id: int in game.things: _hold(id, true)
+		return
+	if not _built: _build()
+	var t := game.sim.turn; _turn_over(); homes.step()
+	for id: int in game.things:
+		var i: MillItem = game.things[id]; if game.sim.items[id].where != "world" or i.freeze or not MillTurn.within(i.position): continue
+		# Past the middle, by itself, it is told the other way as one is oneself.
+		if i.position.y > MillTurn.middle(i.position).y + PAST and not i.carried: var p := i.position; i.transform = Transform3D(MillTurn.OVER * i.basis, MillTurn.other(p)); i.linear_velocity = MillTurn.OVER * i.linear_velocity; i.angular_velocity = MillTurn.OVER * i.angular_velocity; i.reset_physics_interpolation()
+		i.apply_central_force((t.weight(i.position) + t.sideways(i.linear_velocity)) * i.mass); i.sleeping = false
+
+
+## What only the ship can say for certain, for it may be the other droid that is there: that somebody is, and that the board has come aboard.
+func _tells() -> void:
+	var s := game.sim; s.about.clear(); s.about.append(game.body.position); if game.net != null and game.net.mate.here: s.about.append(game.net.mate.at)
+	if anybody() and MillTurn.within(s.about[-1]): s.flags.aboard = true
+	if s.flags.has("board"): return
+	for id: int in game.things: if game.things[id].kind == MillHome.BOARD: var p: Vector3 = game.things[id].position; if p.x < MillReel.OVER and not MillTurn.within(p) and p.length() < 300.0: s.flags.board = true
+
+
+## Over the middle: up is down from here. It is the same place, told so that feet are low, and the head comes round after.
+func _turn_over() -> void:
+	var g := game; if not here() or g.floats.on >= 0.0 or g.floats.jets.brought != MillJets.NOT: return
+	var b := g.body; var from := g.floats.middle() if g.climbing() else b.position + Vector3(0, MillGame.EYE, 0); if from.y < MillTurn.middle(from).y + PAST: return
+	if g.climbing(): g.moved_to(MillTurn.other(b.position), MillTurn.OVER); g.climb.turned(MillTurn.OVER)
+	else: g.moved_to(MillTurn.other(from) - Vector3(0, MillGame.EYE, 0), MillTurn.OVER); g.lolled(MillTurn.OVER)
+	b.velocity = MillTurn.OVER * b.velocity
+
+
+func show_as(_dt: float) -> void:
+	var now := here(); var sky := game.world.environment.sky.sky_material as ShaderMaterial
+	if now:
+		var top := MillTurn.top(game.body.position); _low.visible = not top; _high.visible = top; _far.position = _high.position if top else Vector3.ZERO; if top != _tops or not _here: _tops = top; _fits(top)
+		var round := Basis(Vector3.BACK, game.sim.turn.lies(game.body.position)); game.sun.basis = round.inverse() * _sun; _far.basis = round.inverse(); _shine(_dt); sky.set_shader_parameter("turn", round)
+	elif _here: game.sun.basis = _sun; sky.set_shader_parameter("turn", Basis.IDENTITY)
+	if now != _here: game.rock.visible = not now; game.boats.visible = not now  # those are where the ship is
+	if now and _tops and _built: homes.show_as(_dt)
+	if _here and not now: _fits(false)
+	_here = now; visible = now
+
+
+## What the ship's own machines have standing up there is not to be seen from anywhere else.
+func _fits(on: bool) -> void: for n: Node3D in get_tree().get_nodes_in_group("homes"): n.visible = on
+
+
+## It comes in at the two sides, so there is most of it when it stands level with them.
+func _shine(dt: float) -> void:
+	if _glow.is_empty(): return
+	var level := absf(game.sun.basis.z.x); var mid := roundf((game.body.position.y - MillTurn.STILL.y) / BAY) * BAY
+	for k in 3: _glow[k].position = Vector3(0, mid + (k - 1) * BAY, 0); _glow[k].light_energy = 0.5 + 6.0 * smoothstep(0.35, 1.0, level)
+	pour.show_as(dt); _kept = maxf(_kept * exp(-dt / KEEPS), smoothstep(0.3, 0.7, level)); game.view.hall.dim(LAMPS, snappedf(maxf(_kept, 0.12), 0.02))
+
+
+func aim() -> Array[String]:
+	if MillTurn.top(game.body.position):
+		if game.sim.flags.has("board"): return ["Nobody is left", "They went where they said they would."]
+		return ["See who is left", "Somebody left a light on."]
+	return ["Find the furnace", "It let the dross float off. Nothing floats where nothing weighs."]

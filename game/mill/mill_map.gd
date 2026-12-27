@@ -37,6 +37,12 @@ const MACHINES := {
 	"coldline": {"name": "Cold line", "piece": "ColdFeedCut", "at": Vector3(0.2, -9, 200), "yaw": 0.0, "ports": [], "part": "PartPipe", "slot": Vector3(-3.99, 1.62, -0.16), "about": "Takes the cold to the eighth hoop."},
 	"tanks": {"name": "Fuel", "piece": "Tanks", "at": Vector3(5.2, -9, 216.4), "yaw": -90.0, "ports": [], "about": "What it burned."},
 	"strike": {"name": "The watch's desk", "piece": "StrikeDesk", "at": Vector3(8.6, -9, 190), "yaw": -90.0, "ports": [], "about": "Gives the fire all the wheels have, at once."},
+	"suns": {"name": "Sun cells", "piece": "Panel", "stand": true, "at": MillTurn.STILL + Vector3(-6.0, -122.0, -8.6), "yaw": 0.0, "ports": PANEL_PORTS, "about": "Lets through what the cells outside make, while the sun is square to them."},
+	"winch": {"name": "Winch", "piece": "Panel", "stand": true, "at": MillTurn.STILL + Vector3(-2.2, -122.0, -8.6), "yaw": 0.0, "draws": MillPot.DRAWS, "ports": PANEL_PORTS, "about": "Winds the works' own hook, all the way up the shaft."},
+	"heart": {"name": "Cold pot", "piece": "Panel", "stand": true, "at": Vector3(24.9, 0, 58.4), "yaw": -90.0, "draws": MillHeart.DRAWS, "ports": [], "about": "Melts steel whole, and casts it again."},
+	"keep": {"name": "Small plant", "piece": "HomePlant", "at": MillTurn.HEAD + Vector3(0.0, -231.0, 6.85), "yaw": 180.0, "gives": 1.0, "ports": [[Vector3(-0.10, 0.60, 0.43), 0.0], [Vector3(0.10, 0.60, 0.43), 0.0]], "about": "Taken out of the works and let into the wall, for whoever was left. 1 kW, and never more."},
+	"lamp": {"name": "The lamp", "piece": "HomeLamp", "at": MillTurn.HEAD + Vector3(5.35, -231.0, 0.0), "yaw": 0.0, "draws": 0.6, "ports": [[Vector3(-0.10, 0.26, 0.20), 0.0], [Vector3(0.10, 0.26, 0.20), 0.0]], "about": "Left on, and pointed out of the window."},
+	"stall": {"name": "Droid's stall", "piece": "HomeStall", "at": MillTurn.HEAD + Vector3(-3.60, -231.0, 2.05), "yaw": -90.0, "draws": 1.0, "ports": [[Vector3(-0.44, 0.72, 0.24), 0.0], [Vector3(-0.65, 0.72, 0.24), 0.0]], "about": "Where the droid of the house is fed."},
 	"dray": {"name": "Tender's plant", "piece": "PlantSeat", "at": Vector3(100, 138, 156.9), "yaw": 0.0, "ports": [], "about": "Lights the tender, and makes her floor pull."},
 	"cradle": {"name": "Plant cradle", "piece": "PlantSeat", "at": Vector3(12.2, 0, 112.6), "yaw": -90.0, "ports": [[Vector3(0.945, 0.46, 0.02), 90.0], [Vector3(0.945, 0.46, -0.18), 90.0]], "about": "Where the tender's plant was stood to be serviced. Whatever it gives, it gives here."},
 }
@@ -53,11 +59,14 @@ const PHASE_COLOURS: Array[Color] = [Color(0.25, 0.85, 1.0), Color(1.0, 0.62, 0.
 ## Where a canister lies in each of the pilot's mouths.
 const MOUTHS: Array[Vector3] = [Vector3(0.36, 0.76, -0.62), Vector3(1.04, 0.76, -0.62)]
 ## Which of the things in play belong to the mill's own bus once it runs.
-const BUS: Array[String] = ["drive", "post1", "post2", "post3", "post4", "post5", "wheels", "post6", "strike", "tanks"]
+const BUS: Array[String] = ["drive", "post1", "post2", "post3", "post4", "post5", "wheels", "post6", "strike", "tanks", "heart"]
 ## And which of those only come to life with the great switch, or the fire itself.
 const BELOW: Array[String] = ["post6", "strike", "tanks"]
 const BUS_GIVES := 40.0
 const CABLE := 15.0
+
+## Nothing aboard takes these apart.
+const WHOLE: Array[String] = ["Ticker", "Board"]
 
 ## name, kilograms, does it fit the back tray, what the grinder gets from it, what it is for
 const ITEMS := {
@@ -94,6 +103,7 @@ const ITEMS := {
 	"OreCopper": ["Copper ore", 18.0, false, {"copper": 4}, "What the ship was built to eat"],
 	"OreIce": ["Dirty ice", 9.0, false, {"resin": 1}, "Alcohol and ammonia are frozen in it. The pilot can live on those"],
 	"Pallet": ["Pallet of bars", 420.0, false, {"metal": 24}, "Was on its way to somebody"],
+	"Board": ["Painted board", 5.0, false, {"metal": 1}, "Off a wall at Long Tom"],
 	"Ticker": ["Ticker", 260.0, false, {"metal": 6}, "Warm for a century, and good for four more"],
 	"Rubble": ["Rubble", 30.0, false, {"metal": 1}, "Welded itself to the ship's throat"],
 	"PartLead": ["Braided lead", 7.0, true, {"copper": 3}, "Carries what a great magnet runs on"],

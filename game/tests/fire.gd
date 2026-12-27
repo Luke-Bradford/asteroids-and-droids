@@ -49,7 +49,7 @@ func _place() -> void:
 	for id: String in ["post6", "chill", "lead", "coldline", "strike", "tanks"]: ok(MillFire.within(MillMap.MACHINES[id].at + Vector3.UP), id + " is in it")
 	var gap := false; for k in 200: var on := Vector3(MillGallery.WAY.x, -8.0, 150.0 + k * 0.05); gap = gap or not (MillWheels.within(on) or MillFire.within(on))
 	ok(not gap, "no step of the way through is counted as outside the ship")
-	ok(not MillFire.within(MillWheels.PITS[2] + Vector3.UP), "the wheels are not"); var mine := MillLock.WHEELS.filter(func(w: Array) -> bool: return w[2] >= MillFire.COVER); ok(mine.size() == 2 and mine[0] == MillLock.WHEELS[MillFire.FIRST], "two hand wheels"); for w: Array in mine: ok(MillFire.within(w[0] + Vector3.UP), "and both are in it")
+	ok(not MillFire.within(MillWheels.PITS[2] + Vector3.UP), "the wheels are not"); var mine := MillGallery.WHEELS.map(func(k: int) -> Array: return MillLock.WHEELS[k]); ok(mine.size() == 3 and mine[0][2] == MillFire.COVER and mine[1][2] == MillFire.VENT and mine[2][2] == MillVoyage.PLUG, "three hand wheels"); for w: Array in mine: ok(MillFire.within(w[0] + Vector3.UP), "and all are in it")
 
 
 ## It rolls back by itself once there is power below, and stays so.
@@ -86,7 +86,7 @@ func _links() -> void:
 
 
 func _strike() -> void:
-	var s := ready(); ok(s.fire.faults(s).is_empty(), "nothing stands in its way: %s" % [s.fire.faults(s)]); var had := s.wheels.kilojoules(); ok(s.lever("strike") == "" and s.fire.lit and s.flags.has("lit") and said(s, "struck"), "lit"); ok(absf(had - s.wheels.kilojoules() - 7.0e6) < 1.0, "for seven thousand megajoules"); ok(s.lever("strike") != "" and s.fire.lit, "once is enough"); ok(not s.on.strike, "it is a blow and not a switch")
+	var s := ready(); ok(s.fire.faults(s).is_empty(), "nothing stands in its way: %s" % [s.fire.faults(s)]); var had := s.wheels.kilojoules(); ok(s.lever("strike") == "" and s.fire.lit and s.flags.has("lit") and said(s, "struck"), "lit"); ok(absf(had - s.wheels.kilojoules() - 7.0e6) < 1.0, "for seven thousand megajoules"); had = s.wheels.kilojoules(); ok(s.lever("strike") == "" and s.fire.lit and s.wheels.kilojoules() == had, "once is enough: after that it sets the course"); ok(not s.on.strike, "it is a blow and not a switch")
 	# Each thing that is wanting stops it by itself, and nothing is spent.
 	for wrong: String in ["cover", "air", "warm", "wheels", "low", "dark"]:
 		s = ready()

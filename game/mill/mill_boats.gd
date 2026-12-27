@@ -38,7 +38,7 @@ func _built(ids: Array) -> Node3D:
 	var on := Node3D.new(); add_child(on)
 	for id: int in ids:
 		var i: Dictionary = game.sim.items[id]; var m: MeshInstance3D
-		if i.has("steel"): m = MeshInstance3D.new(); m.mesh = SteelMesh.build(i.steel); on.add_child(m); lamps(m, i.steel); for s in m.mesh.get_surface_count(): m.set_surface_override_material(s, Hall.paint(m.mesh.surface_get_material(s).resource_name, true, 0.25, false))
+		if i.has("steel"): m = MeshInstance3D.new(); m.mesh = SteelMesh.build(i.steel); on.add_child(m); lamps(m, i.steel); for s in m.mesh.get_surface_count(): m.set_surface_override_material(s, SteelMesh.skin(m.mesh.surface_get_material(s).resource_name, 0.25, false))
 		else: m = game.view.hall.put(i.kind, Vector3.ZERO, 0, true); m.reparent(on, false)
 		m.transform = Transform3D(Basis(i.turn as Quaternion), i.at); m.layers = MillRock.ADRIFT; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	return on

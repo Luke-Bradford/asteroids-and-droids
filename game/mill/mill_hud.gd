@@ -32,6 +32,8 @@ var dark := 0.0
 ## The printer's list while it is open: [{name, why, cost: [[material, need, have]], can}]
 var list: Array[Dictionary] = []
 var picked := 0
+## The machine whose list is open: a key of MillMap.MACHINES.
+var lister := "printer"
 var hot := false
 ## Looking through the lance: {far, ore}, or empty.
 var sight := {}
@@ -175,7 +177,7 @@ func row_at(p: Vector2) -> int:
 
 func _menu(s: Vector2, u: float) -> void:
 	canvas.draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 0.35)); var top := row_rect(0); var all := Rect2(top.position - Vector2(20, 78) * u, Vector2(top.size.x + 40 * u, (100 + list.size() * 62) * u))
-	canvas.draw_rect(all, Color(0.012, 0.03, 0.038, 0.92)); canvas.draw_rect(Rect2(all.position, Vector2(all.size.x, 3 * u)), COOL); _say(all.position + Vector2(20, 38) * u, "PRINTER", int(22 * u), PALE, true); _stores(Vector2(all.end.x - 20 * u, all.position.y + 42 * u), u, 1.0)
+	canvas.draw_rect(all, Color(0.012, 0.03, 0.038, 0.92)); canvas.draw_rect(Rect2(all.position, Vector2(all.size.x, 3 * u)), COOL); _say(all.position + Vector2(20, 38) * u, (MillMap.MACHINES[lister].name as String).to_upper(), int(22 * u), PALE, true); _stores(Vector2(all.end.x - 20 * u, all.position.y + 42 * u), u, 1.0)
 	for n in list.size():
 		var r := row_rect(n); var e := list[n]; var on := n == picked; canvas.draw_rect(r, Color(COOL, 0.16) if on else Color(1, 1, 1, 0.03)); if on: canvas.draw_rect(r, Color(COOL, 0.8), false, 1.5 * u)
 		_say(r.position + Vector2(14, 25) * u, "%d  %s" % [n + 1, e.name], int(17 * u), PALE if e.can else Color(PALE, 0.5), true); _say(r.position + Vector2(44, 45) * u, e.why, int(13 * u), WARM if e.wanted else Color(PALE, 0.55)); var x := r.end.x - 14 * u

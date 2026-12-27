@@ -5,7 +5,7 @@ extends RefCounted
 
 const VERSION := 16
 ## Machines an older game does not know of.
-const NEWER: Array[String] = ["bearings", "wheels", "post6", "chill", "lead", "coldline", "tanks", "strike"]
+const NEWER: Array[String] = ["bearings", "wheels", "post6", "chill", "lead", "coldline", "tanks", "strike", "suns", "winch", "keep", "lamp", "stall", "heart"]
 ## Seconds a flask takes to fill at the rack, and to boil dry away from it.
 const FILLS := 10.0
 const BOILS := 600.0
@@ -90,6 +90,13 @@ var picks := MillPick.new()
 var sleep := MillSleep.new()
 var wheels := MillWheels.new()
 var fire := MillFire.new()
+var turn := MillTurn.new()
+var pot := MillPot.new()
+var voyage := MillVoyage.new()
+var home := MillHome.new()
+var heart := MillHeart.new()
+## Where the droids that somebody walks about in are, for whatever has to go round them. Not saved.
+var about: Array[Vector3] = []
 ## kW along each cable, from its first end to its second.
 var flow: Dictionary:
 	get: return power.flow
@@ -104,7 +111,7 @@ static func new_game(gyre := MillMap.GYRE_READY, deals := 0) -> MillSim: var s :
 
 ## `deals` is what is different from one game to the next.
 func start(gyre := MillMap.GYRE_READY, deals := 0) -> void:
-	for id: String in MillMap.MACHINES: on[id] = id in ["balcony", "commons", "dray"]
+	for id: String in MillMap.MACHINES: on[id] = id in ["balcony", "commons", "dray", "suns", "winch", "lamp", "stall"]
 	var c := new_cable("power", 9.0); cables[c].ends[0] = {"machine": "cell", "port": 0, "at": MillMap.port("cell", 0).origin}; cables[c].ends[1].at = Vector3(-8.6, 8.05, 3.4)
 	for k in 3:
 		var p := new_cable("phase", 7.0); cables[p].phase = k; cables[p].ends[0] = {"machine": "phases", "port": k, "at": MillMap.port("phases", k).origin}; cables[p].ends[1].at = Vector3(7.4 + k * 0.7, 0.05, 40.4 - k * 0.5)
@@ -119,7 +126,13 @@ func start(gyre := MillMap.GYRE_READY, deals := 0) -> void:
 	for l: Array in MillTender.ABOARD: add(l[0], MillTender.AT + l[1], l[2])
 	var plant := add(MillTender.PLANT, MillMap.MACHINES.dray.at + MillTender.STANDS); items[plant].where = MillTender.seat("dray")
 	if gyre: flags.gyre = true; items[add("Gyre", MillMap.GYRE_AT)].fuel = MillMap.GYRE_LEFT
-	picks.deals = deals; picks.lay(self); events.clear(); _solve()
+	picks.deals = deals; picks.lay(self); _stock(); events.clear(); _solve()
+
+
+## What lies at Long Tom: a coil by the winch, and up in the homes a lamp on its line, and what hangs over the last hooks.
+func _stock() -> void:
+	add("CableCoil", MillTurn.STILL + MillHome.COIL, 30.0); var c := new_cable("power", MillMap.CABLE); plug(c, 0, "keep", 0); plug(c, 1, "lamp", 0); on.lamp = true; on.stall = true
+	var b := add(MillHome.BOARD, MillTurn.HEAD + Vector3(0, MillHome.DECK, 0) + MillHome.HANGS); items[b].where = MillHome.HUNG; items[b].turn = Quaternion(Vector3.UP, -PI * 0.5)
 
 
 func _say(what: String, more := {}) -> void: more.what = what; more.by = acting; events.append(more)
@@ -402,7 +415,7 @@ func adrift(n: int) -> bool: return tender.adrift(self, items[n].at)
 
 ## Into the rotors of one of the reclaim bays. False if they are still.
 func grind(n: int, bay := "grinder") -> bool:
-	if items[n].where == "gone" or bay not in MillMap.BAYS or not working(bay) or items[n].kind == MillTender.PLANT: return false
+	if items[n].where == "gone" or bay not in MillMap.BAYS or not working(bay) or items[n].kind in MillMap.WHOLE: return false
 	items[n].where = "gone"; var got := gets(n)
 	if items[n].kind == "Husk" and not flags.has("climber"): flags.climber = true; _say("learned", {"shape": "climber"})
 	for m: String in got: store[m] += got[m]
@@ -430,6 +443,9 @@ func needed(kind: String) -> String:
 
 func affords(kind: String) -> bool:
 	var cost: Dictionary = MillMap.RECIPES[kind][0]; return cost.keys().all(func(m: String) -> bool: return store[m] >= cost[m])
+
+
+func cast(shape: String) -> String: return heart.cast(self, shape) if MillHeart.CASTS.has(shape) else "It has no mould for that."
 
 
 func make(kind: String) -> String:
@@ -543,6 +559,8 @@ func gives(id: String) -> float:
 			return kw
 		"drive": return MillMap.BUS_GIVES if bus() else 0.0
 		"strike": return MillFire.GIVES if fire.lit else 0.0
+		"suns": return MillPot.cells(turn.angle)
+		"keep": return MillHome.GIVES
 		"dray", "cradle": return MillTender.GIVES if in_place(MillTender.seat(id)) >= 0 else 0.0
 	return 0.0
 
@@ -554,6 +572,8 @@ func bus() -> bool: return flags.has("mill") and on.drive and spin > 0.5
 func draws(id: String) -> float:
 	var kw: float = MillMap.MACHINES[id].get("draws", 0.0)
 	if id == "printer": return kw if printing != "" else 0.0
+	if id == "winch": return pot.draws()
+	if id == MillHeart.ID: return heart.draws(self)
 	return kw if on[id] and lacks(id) == "" else 0.0
 
 
@@ -577,6 +597,7 @@ func stuck(id: String) -> float: return power.stuck.get(id, 0.0)
 ## Switched on, complete and supplied.
 func working(id: String) -> bool:
 	if id == "printer": return printing != "" and live(id)
+	if id == MillHeart.ID: return heart.draws(self) > 0.0 and live(id)
 	return on[id] and lacks(id) == "" and live(id)
 
 
@@ -590,7 +611,7 @@ func lever(id: String) -> String:
 	if lacks(id) != "": return "It needs a %s." % (MillMap.ITEMS[lacks(id)][0] as String).to_lower()
 	if id == "drive" and not faults().is_empty(): return faults()[0]
 	if id != "pilot" and not live(id): return "No power here."
-	if id == "strike": return fire.strike(self)
+	if id == "strike": return course((MillVoyage.PLACES.find(voyage.bound) + 1) % MillVoyage.PLACES.size()) if fire.lit else fire.strike(self)
 	if id == "wheels" and wheels.refuses(self) != "": return wheels.refuses(self)
 	if id == "blast" and not clear("car2"): return "There is a sled standing at the door."
 	on[id] = true
@@ -629,7 +650,7 @@ func faults() -> Array[String]:
 
 
 func step(dt: float) -> void:
-	time += dt; _solve(); power.step(self, dt); wheels.step(self, dt); fire.step(self, dt)
+	time += dt; _solve(); power.step(self, dt); wheels.step(self, dt); fire.step(self, dt); turn.step(dt); pot.step(self, dt); voyage.step(self, dt); home.step(self, dt); heart.step(self, dt)
 	_cell_rest = maxf(0.0, _cell_rest - dt)
 	# Fuel goes by what is asked of it.
 	var burns: float = gives("pilot")
@@ -651,7 +672,7 @@ func step(dt: float) -> void:
 		if items[n].where != "rack": items[n].fuel = maxf(0.0, items[n].fuel - dt / BOILS)
 		elif pumping() and items[n].fuel < 1.0: items[n].fuel = minf(1.0, items[n].fuel + dt / FILLS); if items[n].fuel == 1.0: _say("filled", {"machine": "coolant"})
 	if belt.step(dt): flags.moved = true; picks.come(self); intake.laid = MillIntake.aim_of(belt.middle(belt.here)); intake.fresh(); _say("berthed", {"rock": belt.here})
-	for n: int in items: if items[n].has("steel") and items[n].where == "world": MillSteel.thaw(items[n].steel, dt)
+	for n: int in items: if items[n].has("steel") and items[n].where == "world": MillSteel.thaw(items[n].steel, dt); MillSteel.dims(items[n].steel, dt)
 	if on.blast and live("blast") and open < 1.0:
 		open = minf(1.0, open + dt / 14.0 * pace("blast"))
 		if open >= 1.0: wide()
@@ -670,7 +691,7 @@ func drift(dt: float) -> void:
 	if printing != "" and live("printer"): print_left = maxf(0.05, print_left - dt * pace("printer"))
 	if on.blast and live("blast"): open = minf(1.0, open + dt / 14.0 * pace("blast"))
 	if on.port and live("port"): port = minf(1.0, port + dt / 9.0 * pace("port"))
-	reel.step(dt); belt.step(dt); intake.drift(self, dt); sleds.along = clampf(sleds.along + sleds.speed * dt, MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF)
+	voyage.drift(self, dt); reel.step(dt); belt.step(dt); intake.drift(self, dt); sleds.along = clampf(sleds.along + sleds.speed * dt, MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF)
 
 
 ## What keeps the ship from leaving where it lies, or nothing.
@@ -679,6 +700,7 @@ func leaves() -> String:
 	return "Somebody is still out there. The ship waits." if bodies.any(func(b: Dictionary) -> bool: return MillPick.out(b.me.at)) else ""
 ## Let go of this rock and make for another. Why not, or nothing.
 func cast_off(k: int) -> String:
+	if voyage.here != "shoal" or voyage.going(): return "There is no rock here."
 	var no := leaves(); if no == "" and k == belt.here: no = "It is already there."
 	if no == "" and not belt.going(): picks.part(self)
 	return belt.go(k) if no == "" else no
@@ -694,7 +716,7 @@ func reel_mind(what: int) -> String: return reel.mind(acting, what)
 
 ## Into a stall, out of it, for how long, and off to sleep. Why not, or nothing.
 func lie(stall: int) -> String:
-	var no := sleep.lie(acting, stall); if no == "": flags.lain = true
+	var no := sleep.lie(acting, stall); if no == "": flags.lain = true; if voyage.going() and not sleep.asleep: sleep.span = MillSleep.TILL
 	return no
 func rise() -> String: return sleep.rise(acting)
 func span_to(k: int) -> String:
@@ -703,6 +725,13 @@ func span_to(k: int) -> String:
 func doze() -> String: return sleep.doze(self, acting)
 ## Take one of the great hoops out of the string, or put it back. Why not, or nothing.
 func link(k: int) -> String: return fire.link(self, k)
+## At the watch's desk, with the fire lit: which place to make for.
+func course(k: int) -> String: return voyage.course(self, k)
+func hook_on() -> String: return pot.hang(self)
+func hook_off() -> String: return pot.unhook(self)
+func let_go_pot() -> String: return pot.let_go(self)
+## 0 down, 1 let be, 2 up.
+func winch(way: int) -> String: return pot.wind(self, way - 1)
 
 
 ## The great door stands open, whoever opened it.
@@ -769,7 +798,10 @@ func aim() -> Array[String]:
 	if not flags.has("hauler"): return ["Something is alive under the wreck", "Nothing may lie on it."]
 	if not flags.has("rock"): return ["Go outside", "The crew went out along the hull by a round door in the wall."]
 	if not flags.has("moved"): return ["Find a better rock", "The lance has eyes, and there are others out there."]
-	if flags.has("lit"): return ["The works are yours", "There is power aboard for every hall she has." if fire.lit else "It went out, as they do. It can be lit again."]
+	if voyage.going() and fire.lit: return ["Sleep", "It is %s to %s, and nothing here needs a hand." % [MillSleep.days_of(voyage.left()), MillVoyage.NAMES[voyage.bound]]]
+	if flags.has("lit") and not fire.lit: return ["Light the long fire again", "It went out, as they do."]
+	if voyage.here == "yards": return ["Get aboard Long Tom", "All of it moves but one place."] if not flags.has("aboard") else (["Bring its heart home", "It is four tonnes, and down where things weigh."] if pot.where != MillPot.HOME else (["The Yards are yours", "There is steel enough here for every hall she has."] if flags.has("cast") else ["Cast something", "It stands on the deck by the mouth, and wants what only the fire gives."]))
+	if flags.has("lit"): return ["Find who is left", "She can go again. The watch's desk knows of one place that still turns."] if not flags.has("sailed") else ["The works are yours", "There is power aboard for every hall she has."]
 	if flags.has("under"):
 		if not wheels.up: return ["Wake the wheels", "They float, or they stand. What floats them must never stop, and one thing aboard never does."]
 		if wheels.loose.min() < 1.0 and not on.wheels: return ["Wake the wheels", "Each has its stop in."]
@@ -799,7 +831,7 @@ func save() -> Dictionary:
 	var things := {}; for n: int in items: if items[n].where != "gone": things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": MillSteel.turned(items[n].turn), "fuel": items[n].fuel}; if items[n].has("steel"): things[str(n)].steel = MillSteel.packed(items[n].steel)
 	for n: int in items: if items[n].where != "gone" and items[n].has("of"): things[str(n)].of = items[n].of
 	var lines := {}; for c: int in cables: lines[str(c)] = {"kind": cables[c].kind, "length": cables[c].length, "phase": cables[c].phase, "ends": cables[c].ends.map(func(e: Dictionary) -> Array: return [e.machine, e.port, _v(e.at)])}
-	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save(), "wheels": wheels.save(), "fire": fire.save(), "sleep": sleep.save()}
+	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save(), "wheels": wheels.save(), "fire": fire.save(), "turn": turn.save(), "voyage": voyage.save(), "pot": pot.save(), "home": home.save(), "heart": heart.save(), "sleep": sleep.save()}
 
 
 func _stood(k: int) -> Array: var m: Dictionary = bodies[k].me; return [_v(m.at), m.yaw, m.pitch]
@@ -811,7 +843,7 @@ func _cut_rocks() -> Dictionary:
 
 
 static func _num(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)
-static func _place(v: Variant) -> bool: return v is Array and v.size() == 3 and v.all(_num) and Vector3(v[0], v[1], v[2]).length() < 400.0
+static func _place(v: Variant) -> bool: return v is Array and v.size() == 3 and v.all(_num) and MillTurn.somewhere(_at(v), MillWire.FAR)
 static func _at(v: Array) -> Vector3: return Vector3(v[0], v[1], v[2])
 
 
@@ -846,10 +878,10 @@ func restore(d: Variant) -> bool:
 		var turn := Quaternion(q[0], q[1], q[2], q[3]); if turn.length() < 0.5: return false
 		var steel := {}
 		if i.kind == "Steel":
-			steel = MillSteel.unpacked(i.get("steel")); if steel.is_empty() or (i.where != "world" and MillPick.rock_of(i.where) < 0): return false
+			steel = MillSteel.unpacked(i.get("steel")); if steel.is_empty() or (i.where not in ["world", MillHeart.ID] and MillPick.rock_of(i.where) < 0): return false
 		if i.has("of") and (i.kind != "Cores" or not _num(i.of) or i.of != floorf(i.of) or i.of < 0 or i.of >= MillBelt.ROCKS.size()): return false
 		if i.where != "world" and MillPick.rock_of(i.where) < 0:
-			if places.has(i.where) or not (i.where in ["tray0", "tray1", "tray2", "tray3", "tray4", "tray5", "tray6", "tray7", "tray_out"] or (i.where in ["pilot0", "pilot1"] and i.kind == "Canister") or (i.where == "rack" and i.kind == "Flask") or (i.kind == "Gyre" and _socket(i.where) != "") or (i.kind == MillTender.PLANT and i.where in MillTender.SEATS.map(MillTender.seat)) or (i.kind == "Rubble" and i.where in range(MillIntake.SLOTS).map(func(k: int) -> String: return "grate:%d" % k))): return false
+			if places.has(i.where) or not (i.where in ["tray0", "tray1", "tray2", "tray3", "tray4", "tray5", "tray6", "tray7", "tray_out"] or (i.where in ["pilot0", "pilot1"] and i.kind == "Canister") or (i.where == "rack" and i.kind == "Flask") or (i.where == MillHome.HUNG and i.kind == MillHome.BOARD) or i.where == MillHeart.ID or (i.kind == "Gyre" and _socket(i.where) != "") or (i.kind == MillTender.PLANT and i.where in MillTender.SEATS.map(MillTender.seat)) or (i.kind == "Rubble" and i.where in range(MillIntake.SLOTS).map(func(k: int) -> String: return "grate:%d" % k))): return false
 			places[i.where] = true
 		things[int(str(key))] = {"kind": i.kind, "where": i.where, "at": _at(i.at), "turn": turn if turn.is_normalized() else turn.normalized(), "fuel": clampf(i.fuel, 0.0, 1.0)}; if not steel.is_empty(): things[int(str(key))].steel = steel
 		if i.has("of"): things[int(str(key))].of = int(i.of)
@@ -876,17 +908,21 @@ func restore(d: Variant) -> bool:
 	if not _num(d.get("raised")) or not _num(d.get("port")) or not _num(d.get("lock")) or not _num(d.get("tender")) or not d.get("rocks") is Dictionary or not d.get("dug") is Array or d.dug.size() != 4 or not d.dug.all(_num): return false
 	for k: Variant in d.rocks: if not str(k).is_valid_int() or int(str(k)) < 0 or int(str(k)) >= MillBelt.ROCKS.size() or not d.rocks[k] is String: return false
 	if d.has("picks") and (not _num(d.picks) or d.picks != floorf(d.picks) or d.picks < 0 or d.picks > 0xffffffff): return false
-	if not MillBelt.sound(d.get("belt")) or (d.has("reel") and not MillReel.sound(d.reel)) or (d.has("sleep") and not MillSleep.sound(d.sleep)) or (d.has("wheels") and not MillWheels.sound(d.wheels)) or (d.has("fire") and not MillFire.sound(d.fire)): return false
+	if not MillBelt.sound(d.get("belt")) or (d.has("reel") and not MillReel.sound(d.reel)) or (d.has("sleep") and not MillSleep.sound(d.sleep)) or (d.has("wheels") and not MillWheels.sound(d.wheels)) or (d.has("fire") and not MillFire.sound(d.fire)) or (d.has("turn") and not MillTurn.sound(d.turn)) or (d.has("pot") and not MillPot.sound(d.pot)) or (d.has("voyage") and not MillVoyage.sound(d.voyage)) or (d.has("home") and not MillHome.sound(d.home, lines)) or not MillHeart.sound(d.get("heart", MillHeart.new().save()), things): return false
 	if not d.get("tripped") is bool or not (d.get("printing") is String and (d.printing == "" or MillMap.RECIPES.has(d.printing))): return false
 	if not MillPower.sound(d.get("power"), lines) or not MillIntake.sound(d.get("intake")) or not MillSleds.sound(d.get("sleds")): return false
 	items = things; cables = lines; _next = most + 1; _next_cable = last + 1; _cell_rest = 0.0; power.restore(d.power); intake.restore(d.intake); sleds.restore(d.sleds)
 	for m: String in store: store[m] = clampi(int(d.store[m]), 0, 9999)
 	for id: String in MillMap.MACHINES: on[id] = d.on.get(id, false)
+	on.suns = true; on.winch = true
 	fitted = {}; for id: Variant in d.fitted: if id is String and MillMap.MACHINES.has(id): fitted[id] = true
 	bodies[0] = _as_body(d); bodies[1] = _as_body(d.mate) if d.has("mate") else _new_body(); raised = clampf(d.raised, 0.0, WINDS)
 	port = clampf(d.port, 0.0, 1.0); lock.wound = clampf(d.lock, -1.0, 1.0); tender.hatch = clampf(d.tender, 0.0, 1.0); reel = MillReel.new(); if d.has("reel"): reel.restore(d.reel)
 	if d.has("sleep"): sleep.restore(d.sleep)
-	wheels.restore(d.get("wheels", {"hatch": 0.0, "loose": [0.0, 0.0, 0.0], "held": [0.0, 0.0, 0.0]})); fire.restore(d.get("fire", MillFire.new().save()))
+	wheels.restore(d.get("wheels", {"hatch": 0.0, "loose": [0.0, 0.0, 0.0], "held": [0.0, 0.0, 0.0]})); fire.restore(d.get("fire", MillFire.new().save())); turn.restore(d.get("turn", MillTurn.new().save())); pot.restore(d.get("pot", MillPot.new().save())); voyage.restore(d.get("voyage", MillVoyage.new().save())); belt.off = voyage.rocks()
+	home = MillHome.new(); if d.has("home"): home.restore(d.home)
+	else: _stock()
+	heart.restore(d.get("heart", MillHeart.new().save()))
 	belt.restore(d.belt); rocks = {}; for k: Variant in d.rocks: rocks[int(str(k))] = d.rocks[k]
 	for k in 4: dug[k] = clampf(d.dug[k], 0.0, 999.0)
 	flags = {}; for f: Variant in d.flags: if f is String and (f as String).length() < 24: flags[f] = true

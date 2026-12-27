@@ -213,6 +213,7 @@ func _perform(verb: String, args: Array) -> void:
 		"rearm": if (_has(args[0]) or _free(args[0])) and sim.rearm(args[0]): _gives(args[0])
 		"become": if _near("printer"): sim.become(args[0])
 		"make": if _near("printer"): sim.make(args[0])
+		"cast": if _near(MillHeart.ID): sim.cast(args[0])
 		"shed": if _near("printer"): var n := sim.shed(args[0], MillMap.place("printer", Vector3(0.9, 1.2, 2.9))); if n >= 0: game._embody(n)
 		"uncoil":
 			if not _has(args[0]) or args[2] >= MillMap.ports(args[1]) or not sim.in_port(args[1], args[2]).is_empty() or not mate.reaches(MillMap.port(args[1], args[2]).origin, SOCKET): return
@@ -235,6 +236,10 @@ func _perform(verb: String, args: Array) -> void:
 		"reel_fast": if mate.reaches(args[0], ARM) and game.rock.touches(args[0]): sim.reel_fast(args[0])
 		"lie": if hands.item < 0 and hands.end.is_empty() and args[0] < MillSleep.STALLS.size() and mate.reaches(MillSleep.STALLS[args[0]] + MillDream.EYE, ARM): sim.lie(args[0])
 		"link": if hands.item < 0 and hands.end.is_empty() and args[0] < MillFire.HOOPS and mate.reaches(MillFire.grip(args[0]), ARM): sim.link(args[0])
+		"hook_on": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_on()
+		"hook_off": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_off()
+		"let_go_pot": if mate.reaches(MillPour.lever_at(), ARM): sim.let_go_pot()
+		"winch": if args[0] <= 2 and (_near("winch") or mate.reaches(MillPour.call_at(), ARM)): sim.winch(args[0])
 		"rise": sim.rise()
 		"span_to": sim.span_to(args[0])
 		"doze": sim.doze()
@@ -308,6 +313,9 @@ func _cut(cut: Array, dt: float) -> void:
 		"piece":
 			var w: Array = MillMap.WRECKS.keys(); if cut[1] < 0 or cut[1] >= w.size() or cut[3] >= MillMap.CAR.size(): return
 			if sim.cut(w[cut[1]], cut[3], dt): game._part(w[cut[1]], cut[3])
+		"jaw": if cut[1] >= 0 and cut[1] < MillPot.JAWS and mate.reaches(MillTurn.STILL + MillPour._jaw_at(cut[1]), ARM + 1.5): sim.pot.saw(sim, cut[1], dt)
+		"leaf": if mate.reaches(game.yards.homes.door_at(), ARM + 1.5): sim.home.saw(sim, dt)
+		"bent": if cut[1] >= 0 and cut[1] < MillPot.BENT.size() and mate.reaches(MillTurn.STILL + Vector3(3.0, MillPot.BENT[cut[1]], 0), ARM + 2.0): sim.pot.shear(sim, cut[1], dt)
 
 
 func _shove(shove: Array) -> void:

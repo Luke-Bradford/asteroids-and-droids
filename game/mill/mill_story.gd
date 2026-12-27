@@ -36,10 +36,18 @@ const LINES := {
 	"pick_foot": "It asked me to stand by for an hour. I do not stand by.",
 	"pick_sold": "Sold to me, signed for, and its owner taken aboard. That makes one of the forty-one.",
 	"pick_waiting": "Switched off by hand, in the right order. Somebody meant to come back.",
+	"sailed": "I have not gone anywhere in a hundred years. I had an order to stay.",
+	"yards": "Long Tom. It bought everything I ever made. It used to go round faster. Nobody answers.",
+	"aboard": "Its mind had the same order I had: keep the works going.",
+	"heart": "It let its furnace go cold, and gave what it had left to the people. I did not know that could be done.",
+	"dark": "That was the light I steered by.",
+	"tuck": "It was told to keep the beds made. Nobody was left to tell it to stop. I know how that goes.",
+	"given": "It had enough for itself or for the window.",
+	"board": "Sixty of them. Its mind stopped the works, and sixty got away. Read me the last line again.",
 	"quiet": "They asked me to stop. I have stopped.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
-const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting"}
+const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board"}
 ## What makes a noise that is heard in the garden. The mill itself only hums.
 const LOUD: Array[String] = ["lance", "intake", "grinder", "grinder2"]
 
@@ -65,6 +73,8 @@ func _so(s: MillSim, id: String) -> bool:
 		"burnt": return s.fitted.has("lead") or s.fire.out[MillFire.BURNT]
 		"cut": return s.fitted.has("coldline") or s.fire.out[MillFire.SPLIT]
 		"cover": return s.fire.cover >= 1.0
+		"heart": return s.pot.jaws.any(func(j: float) -> bool: return j >= 1.0)
+		"dark": return not s.working("lamp")
 		"quiet": return ready(s) and hushed(s)
 	return s.flags.has(FLAGS[id])
 

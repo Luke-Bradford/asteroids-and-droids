@@ -34,7 +34,7 @@ func _down() -> void:
 	check(await walk([Vector3(3.9, -9, 143.3), Vector3(4.4, -9, 136.6)]), "to the switch"); await face(MillMap.place("wheels", Vector3(0, 1.5, 0.5))); check(g.look.get("machine", "") == "wheels", "the switch is seen: %s" % [g.look]); _still("switch"); await tap(KEY_E); await idle(1.5); check(s.on.wheels, "thrown"); check(s.wheels.taking(s) > 5.0, "%.1f kW going in" % s.wheels.taking(s)); print("  ", (g.view.screens.wheels as Label3D).text.replace("\n", " | ")); _still("thrown")
 	var turned := g.deep._wheels[0].rotation.y; await idle(1.0); check(g.deep._wheels[0].rotation.y != turned, "and they turn"); await idle(6.0); await put(Vector3(3.4, -8.95, 141.0)); await face(Vector3(-2.6, -7.4, 138.0)); _still("turning")
 	# A thing dropped here stays here, and a droid can get out again.
-	var n := near_item("CableCoil"); check(g.things.values().all(func(t: MillItem) -> bool: return s.items[t.id].where != "world" or t.position.y > -9.6), "nothing falls through")
+	var n := near_item("CableCoil"); check(g.things.values().all(func(t: MillItem) -> bool: return s.items[t.id].where != "world" or t.position.y > -9.6 or MillTurn.within(t.position)), "nothing falls through")
 	check(await walk([Vector3(7.7, -9, 142.6), Vector3(7.7, -4.5, 148.5), Vector3(7.7, 0, 153.6), Vector3(7.7, 0, 155.0)]), "up and out, at %s" % g.body.position); await idle(0.5); check(n >= -1 and g.body.position.y > -0.1, "in the garden")
 	var d: Variant = JSON.parse_string(JSON.stringify(s.save())); var b := MillSim.new_game(); check(b.restore(d) and b.on.wheels and b.wheels.held[0] > 0.0, "a saved game has them turning")
 

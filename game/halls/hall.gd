@@ -41,6 +41,8 @@ const PAINTS := {
 	"bark": [Color(0.30, 0.25, 0.20), 0.6, 0.05, 0.0, 1.5, -1.0, 0.0, 0.8, "rock_boulder_cracked"],
 	"shell": [Color(0.47, 0.45, 0.395), 0.7, 0.55, 0.0, 0.25, 0.1, 0.0, 0.6, "green_metal_rust"],
 	"shell_dark": [Color(0.10, 0.11, 0.12), 0.7, 0.6, 0.0, 0.25, 0.1, 0.0, 0.5, "green_metal_rust"],
+	# What was melted and froze as it lay.
+	"skull": [Color(0.37, 0.35, 0.33), 0.55, 0.60, 0.88, 0.7, -1.0, 0.0, 0.25, "moon_meteor_01"],
 	"copper": [Color(0.5, 0.245, 0.135), 0.5, 0.62, 0.9, 0.2, -0.2, 0.0, 0.5, "green_metal_rust"],
 	"green": [Color(0.035, 0.17, 0.10), 0.4, 0.5, 0.0, 0.1, -1.0, 0.0, 0.4, "green_metal_rust"],
 	"cable": [Color(0.035, 0.037, 0.042), 0.3, 0.42, 0.0, 0.2, -1.0, 0.0, 0.5, "rubber_tiles"],
@@ -74,6 +76,8 @@ var groups := {}
 var group := ""
 ## How thick the ore dust lies, 0 to 1. The crew kept it out of their own rooms.
 var filth := 0.0
+## Has what is put in stood in air? See paint.
+var aired := true
 
 
 static func _dirt() -> NoiseTexture2D:
@@ -131,7 +135,7 @@ func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) 
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name
-		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth))))
+		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if group != "" and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
 	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.

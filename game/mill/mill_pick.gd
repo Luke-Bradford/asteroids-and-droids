@@ -259,7 +259,7 @@ static func out(p: Vector3) -> bool: return p.x > MillReel.OVER and not MillTend
 
 ## The ship goes: what is out there stays by the rock it is by.
 func part(s: MillSim) -> void:
-	for i: Dictionary in s.items.values(): if i.where == "world" and out(i.at): i.where = ON + str(s.belt.here); i.at -= s.belt.middle(s.belt.here)
+	for i: Dictionary in s.items.values(): if i.where == "world" and out(i.at) and not MillTurn.within(i.at): i.where = ON + str(s.belt.here); i.at -= s.belt.middle(s.belt.here)
 
 
 ## The ship has come: what is on this rock can be got at.
