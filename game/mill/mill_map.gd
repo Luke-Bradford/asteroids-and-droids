@@ -39,6 +39,7 @@ const MACHINES := {
 	"strike": {"name": "The watch's desk", "piece": "StrikeDesk", "at": Vector3(8.6, -9, 190), "yaw": -90.0, "ports": [], "about": "Gives the fire all the wheels have, at once."},
 	"suns": {"name": "Sun cells", "piece": "Panel", "stand": true, "at": MillTurn.STILL + Vector3(-6.0, -122.0, -8.6), "yaw": 0.0, "ports": PANEL_PORTS, "about": "Lets through what the cells outside make, while the sun is square to them."},
 	"winch": {"name": "Winch", "piece": "Panel", "stand": true, "at": MillTurn.STILL + Vector3(-2.2, -122.0, -8.6), "yaw": 0.0, "draws": MillPot.DRAWS, "ports": PANEL_PORTS, "about": "Winds the works' own hook, all the way up the shaft."},
+	"heart": {"name": "Cold pot", "piece": "Panel", "stand": true, "at": Vector3(24.9, 0, 58.4), "yaw": -90.0, "draws": MillHeart.DRAWS, "ports": [], "about": "Melts steel whole, and casts it again."},
 	"keep": {"name": "Small plant", "piece": "HomePlant", "at": MillTurn.HEAD + Vector3(1.2, -231.0, 5.6), "yaw": 180.0, "gives": 1.0, "ports": [[Vector3(-0.10, 0.60, 0.43), 0.0], [Vector3(0.10, 0.60, 0.43), 0.0]], "about": "Carried up here by hand, for whoever was left. 1 kW, and never more."},
 	"lamp": {"name": "The lamp", "piece": "HomeLamp", "at": MillTurn.HEAD + Vector3(5.35, -231.0, 0.0), "yaw": 0.0, "draws": 0.6, "ports": [[Vector3(-0.10, 0.26, 0.20), 0.0], [Vector3(0.10, 0.26, 0.20), 0.0]], "about": "Left on, and pointed out of the window."},
 	"stall": {"name": "Droid's stall", "piece": "HomeStall", "at": MillTurn.HEAD + Vector3(-3.60, -231.0, 2.05), "yaw": -90.0, "draws": 1.0, "ports": [[Vector3(-0.44, 0.72, 0.24), 0.0], [Vector3(-0.65, 0.72, 0.24), 0.0]], "about": "Where the droid of the house is fed."},
@@ -58,7 +59,7 @@ const PHASE_COLOURS: Array[Color] = [Color(0.25, 0.85, 1.0), Color(1.0, 0.62, 0.
 ## Where a canister lies in each of the pilot's mouths.
 const MOUTHS: Array[Vector3] = [Vector3(0.36, 0.76, -0.62), Vector3(1.04, 0.76, -0.62)]
 ## Which of the things in play belong to the mill's own bus once it runs.
-const BUS: Array[String] = ["drive", "post1", "post2", "post3", "post4", "post5", "wheels", "post6", "strike", "tanks"]
+const BUS: Array[String] = ["drive", "post1", "post2", "post3", "post4", "post5", "wheels", "post6", "strike", "tanks", "heart"]
 ## And which of those only come to life with the great switch, or the fire itself.
 const BELOW: Array[String] = ["post6", "strike", "tanks"]
 const BUS_GIVES := 40.0

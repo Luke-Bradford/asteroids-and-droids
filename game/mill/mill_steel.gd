@@ -4,7 +4,7 @@ extends RefCounted
 ## anywhere and what is no longer joined parts company; what is no longer held comes down. Nothing
 ## here is marked as the place to cut: where the pins are is all there is to know.
 ##
-## A steel is {parts, joins, pins}, about its own middle. A part runs along its own x.
+## A steel is {parts, joins, pins}, about its own middle. A part runs along its own x. One poured aboard has "ours" set: it was never painted.
 
 ## kilograms a metre, high, wide, seconds to cut through
 const SHAPES := {
@@ -241,8 +241,14 @@ static func _place(v: Variant) -> bool: return v is Array and v.size() == 3 and 
 static func turned(q: Quaternion) -> Array: return [snappedf(q.x, 0.000001), snappedf(q.y, 0.000001), snappedf(q.z, 0.000001), snappedf(q.w, 0.000001)]
 
 
+static func _packed_part(p: Dictionary) -> Dictionary:
+	var d := {"p": p.p, "l": snappedf(p.l, 0.0001), "at": _v(p.at), "turn": turned(p.turn), "run": snappedf(p.run, 0.0001), "full": p.full, "cold": snappedf(p.cold, 0.001)}
+	if p.get("ours", false): d.ours = true
+	return d
+
+
 static func packed(s: Dictionary) -> Dictionary:
-	return {"parts": s.parts.map(func(p: Dictionary) -> Dictionary: return {"p": p.p, "l": snappedf(p.l, 0.0001), "at": _v(p.at), "turn": turned(p.turn), "run": snappedf(p.run, 0.0001), "full": p.full, "cold": snappedf(p.cold, 0.001)}),
+	return {"parts": s.parts.map(_packed_part),
 		"joins": s.joins.map(func(j: Array) -> Array: return [j[0], j[1], _v(j[2])]), "pins": s.pins.map(func(p: Dictionary) -> Dictionary: return {"at": _v(p.at), "holds": p.holds, "to": p.to})}
 
 
@@ -251,10 +257,11 @@ static func unpacked(d: Variant) -> Dictionary:
 	if not d is Dictionary or not d.get("parts") is Array or not d.get("joins") is Array or not d.get("pins") is Array or d.parts.is_empty() or d.parts.size() > 64 or d.joins.size() > 128 or d.pins.size() > 96: return {}
 	var s := whole([])
 	for p: Variant in d.parts:
-		if not p is Dictionary or not SHAPES.has(p.get("p")) or not _num(p.get("l")) or p.l < 0.05 or p.l > 30.0 or not _place(p.get("at")) or not _num(p.get("run")) or not p.get("full") is bool or not _num(p.get("cold")): return {}
+		if not p is Dictionary or not SHAPES.has(p.get("p")) or not _num(p.get("l")) or p.l < 0.05 or p.l > 30.0 or not _place(p.get("at")) or not _num(p.get("run")) or not p.get("full") is bool or not p.get("ours", false) is bool or not _num(p.get("cold")): return {}
 		var q: Variant = p.get("turn"); if not q is Array or q.size() != 4 or not q.all(_num): return {}
 		var turn := Quaternion(q[0], q[1], q[2], q[3]); if turn.length() < 0.5 or turn.length() > 2.0: return {}
 		var n := part(p.p, p.l, Vector3(p.at[0], p.at[1], p.at[2]), turn if turn.is_normalized() else turn.normalized(), p.full); n.run = clampf(p.run, -40.0, 40.0); n.cold = clampf(p.cold, 0.0, 1.0); s.parts.append(n)
+		if p.get("ours", false): n.ours = true
 	for j: Variant in d.joins:
 		if not j is Array or j.size() != 3 or not _num(j[0]) or not _num(j[1]) or int(j[0]) < 0 or int(j[1]) < 0 or int(j[0]) >= s.parts.size() or int(j[1]) >= s.parts.size() or not _place(j[2]): return {}
 		s.joins.append([int(j[0]), int(j[1]), Vector3(j[2][0], j[2][1], j[2][2])])

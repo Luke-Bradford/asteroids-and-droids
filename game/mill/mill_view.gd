@@ -6,7 +6,7 @@ const LOCK := 97.4
 const CREW := 108.0
 ## Which way a screen that lies back faces.
 const LEAN := Vector3(0, 0.469, 0.883)
-const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "bearings": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "wheels": [Vector3(0, 2.40, 0.334), 0.0, 0.062], "strike": [Vector3(0, 1.72, 0.318), 0.0, 0.046], "tanks": [Vector3(0, 1.30, 0.578), 0.0, 0.052], "pilot": [Vector3(1.18, 1.52, -0.443), 0.0, 0.024], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
+const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "bearings": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "wheels": [Vector3(0, 2.40, 0.334), 0.0, 0.062], "strike": [Vector3(0, 1.72, 0.318), 0.0, 0.046], "tanks": [Vector3(0, 1.30, 0.578), 0.0, 0.052], "pilot": [Vector3(1.18, 1.52, -0.443), 0.0, 0.024], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "heart": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
 const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons", "port", "lance", "intake", "bearings"]
 
 var hall := MillHall.new()
@@ -25,6 +25,8 @@ var cars := {}
 ## Sounds asked for by what moved: [name, place, volume, pitch, reach].
 var heard: Array[Array] = []
 var bays: Array[MillReclaim] = []
+## What the panel by the cold pot has on it.
+var heart_says := Callable()
 var fills: Array[Node3D] = []
 var spray := GPUParticles3D.new()
 var head: Node3D
@@ -255,6 +257,7 @@ func _write(sim: MillSim) -> void:
 				"pilot":
 					var kw := sim.gives("pilot"); text = "OUT %2.0f / %2.0f kW\n" % [minf(sim.net_of("pilot").demand, 99), kw]
 					for k in 2: var c := sim.fuel_in(k); text += "%s  %s\n" % ["AB"[k], "--" if c < 0 else ("%3.0f%%" % (sim.items[c].fuel * 100.0))]
+				"heart": text = heart_says.call() if heart_says.is_valid() else ""
 				"drive":
 					var row := func(name: String, good: bool) -> String: return "%-8s%s\n" % [name, "ok" if good else "FAULT"]
 					bad = not sim.faults().is_empty(); text = "MILL 1\n" + row.call("DRUM", sim.clear("car1")) + row.call("RELAY", sim.lacks("drive") == "") + row.call("PHASES", sim.phase() != 0) + row.call("COOLANT", sim.cool())

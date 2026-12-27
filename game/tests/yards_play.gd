@@ -17,6 +17,7 @@ func _initialize() -> void:
 		"tuck": await _tuck()
 		"given": await _given()
 		"board": await _board()
+		"cast": await _cast()
 	check(_errors.count == 0, "no script or shader errors"); print("YARDS PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -144,3 +145,17 @@ func _board() -> void:
 	var s := g.sim; await put(up_at(11.5, 0.0)); await face(up_at(12.4, 0.0, 1.2)); await idle(0.4); key(KEY_Q, true); await idle(1.5); _still("board_cut"); await until(func() -> bool: return s.home.cut >= 1.0, 25.0); key(KEY_Q, false); check(s.home.cut >= 1.0, "cut, %.2f" % s.home.cut); await until(func() -> bool: return s.home.lock >= 1.0, 6.0)
 	await walk([up_at(12.4, 0.0), up_at(15.6, 0.0)]); check(g.body.position.x > up_at(15, 0).x, "through it"); await face(up_at(17.24, 0.0, 1.62)); await idle(0.4); g._press(); g._release(); await idle(0.8); check(g.carrying >= 0 and s.items[g.carrying].kind == MillHome.BOARD, "the board is in the hands"); await face(up_at(13.0, 0.0, 1.2)); await idle(0.4); _still("board_held")
 	var n := g.carrying; g.let_go(); await put(Vector3(4.4, 0.05, 150.5)); g.things[n].position = Vector3(4.4, 1.0, 149.0); await idle(0.8); check(s.flags.has("board"), "and it is home")
+
+
+# --- what it was for ---------------------------------------------------------------------------------
+
+## Home, set in its ring, and put to work: a girder thrown in, a beam poured, and the beam taken away.
+func _cast() -> void:
+	var s := g.sim; var h := s.heart; s.flags.gap = true; await put(Vector3(23.7, 0.05, 58.4)); await face(MillMap.place("heart", Vector3(0, 1.42, 0.2))); await idle(0.5); check(g.look.get("machine", "") == "heart" and g.hud.keys.is_empty(), "an empty ring offers nothing: %s" % [g.hud.keys]); _still("cast_empty")
+	s.pot.where = MillPot.HOME; s.flags.mill = true; s.on.drive = true; s.spin = 1.0; s.fire.lit = true; for k in MillFire.HOOPS: s.fire.cold[k] = 1.0
+	s.on.strike = true; s.store.metal = 30; s._solve(); await idle(0.6); check(h.strong, "the fire is behind it"); await put(Vector3(23.6, 0.05, 53.0)); await face(Vector3(26.9, 1.2, 57.6)); await idle(0.4); _still("cast_stands")
+	var n := s.add_steel(MillSteel.whole([MillSteel.part("girder", 2.4)]), MillHeart.PLATE + Vector3(0, 0.5, 0)); g._embody(n); await until(func() -> bool: return h.lifts.size() == 3 and h.lifts[1] > 0.45, 6.0); check(s.items[n].where == MillHeart.ID, "it takes a girder off the plate"); _still("cast_lifts"); await until(func() -> bool: return h.melts > 0.0, 5.0); await idle(0.1); check(not g.things.has(n), "and it is gone into it"); await idle(4.0); _still("cast_melts")
+	h.melts = 1.0; var had: int = s.store.metal; await until(func() -> bool: return h.melts <= 0.0, 4.0); check(s.store.metal > had, "metal: %d and then %d" % [had, s.store.metal])
+	await put(Vector3(23.7, 0.05, 58.4)); await face(MillMap.place("heart", Vector3(0, 1.42, 0.2))); await idle(0.4); check(g.hud.keys.any(func(k: Array) -> bool: return k[1] == "Cast"), "it can be asked: %s" % [g.hud.keys]); await tap(KEY_E); await idle(0.4); check(g.hud.list.size() == 4, "what for: %d things" % g.hud.list.size()); _still("cast_list"); g._make(0); check(h.casting == "beam" and g.hud.list.is_empty(), "a beam")
+	h.left = 6.0; await until(func() -> bool: return h.casting == "", 12.0); await idle(0.1); n = h.in_bed(s); check(n >= 0 and g.things.has(n), "it lies in the bed"); await put(Vector3(24.6, 0.05, 63.2)); await face(MillHeart.BED); await idle(0.3); _still("cast_poured"); await idle(1.5); check(g.things[n].position.distance_to(MillHeart.BED) < 0.2 and absf(g.things[n].global_basis.x.y) < 0.03, "and lies level in it: %s, %.2f" % [g.things[n].position - MillHeart.BED, g.things[n].global_basis.x.y])
+	await put(Vector3(25.3, 0.05, 61.0)); await face(MillHeart.BED - Vector3(0, 0.08, 0)); await idle(0.4); check(g.look.get("item", -1) == n, "it is seen: %s" % [g.look.get("what", "")]); g._press(); await idle(0.4); key(KEY_S, true); await idle(3.0); key(KEY_S, false); g._release(); check(g.things[n].position.distance_to(MillHeart.BED) > 0.6, "and can be hauled out: %.1f m" % g.things[n].position.distance_to(MillHeart.BED)); _still("cast_hauled"); check(h.in_bed(s) < 0 and h.wants(s) == "", "the bed is free: %s" % h.wants(s)); await idle(4.0); _still("cast_cools")

@@ -26,7 +26,7 @@ var _skins: Array[ShaderMaterial] = []
 func setup(_hall: MillHall, n: int, what: Dictionary) -> void:
 	id = n; kind = what.kind; steel = what.steel; model = MeshInstance3D.new(); model.mesh = SteelMesh.build(steel); model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(model)
 	var aired: bool = not MillPick.out(what.at) and not steel.parts.any(func(p: Dictionary) -> bool: return p.p in MillPick.HERS)
-	for k in model.mesh.get_surface_count(): model.set_surface_override_material(k, Hall.paint(model.mesh.surface_get_material(k).resource_name, true, 0.55 if aired else 0.25, aired))
+	for k in model.mesh.get_surface_count(): model.set_surface_override_material(k, SteelMesh.skin(model.mesh.surface_get_material(k).resource_name, 0.55 if aired else 0.25, aired))
 	for p: Dictionary in steel.parts:
 		var c := CollisionShape3D.new(); var h := MillSteel.half(p) * 2.0; c.transform = Transform3D(Basis(p.turn as Quaternion), p.at)
 		if p.p in ["girder", "beam", "stave", "plank", "gore"]: var b := BoxShape3D.new(); b.size = h; c.shape = b

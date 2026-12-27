@@ -6,7 +6,7 @@ extends RefCounted
 ## What a guest may ask for, and what goes with it, a letter each:
 ## m a machine, c a cable, e one of its ends, p a socket, i a thing, k something that can be made or worn, s a shape, w a wreck,
 ## r a rock, f something noticed, v a speed, a a place, t a place and a turn, l places to weld.
-const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "hook_on": "", "hook_off": "", "let_go_pot": "", "winch": "p", "rise": "", "span_to": "p", "doze": ""}
+const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "rearm": "i", "become": "s", "make": "k", "cast": "q", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "hook_on": "", "hook_off": "", "let_go_pot": "", "winch": "p", "rise": "", "span_to": "p", "doze": ""}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
 const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under", "gallery", "fuel"]
@@ -17,7 +17,7 @@ const FAR := 1000.0
 ## cable, m a machine, w a wreck, v a place or a way, x a number, g what was got, y a kind of thing, s a shape, t a memory. A capital
 ## may be missing. u is a number up to fifteen.
 const NEWS := {
-	"plug": {"machine": "m", "cable": "c"}, "unplug": {"machine": "m", "cable": "c"}, "fit": {"machine": "m"}, "lever": {"machine": "m"}, "valve": {"machine": "m"}, "print": {}, "printed": {"item": "i"}, "ground": {"got": "g"}, "stow": {}, "cut": {},
+	"plug": {"machine": "m", "cable": "c"}, "unplug": {"machine": "m", "cable": "c"}, "fit": {"machine": "m"}, "lever": {"machine": "m"}, "valve": {"machine": "m"}, "print": {}, "printed": {"item": "i"}, "casts": {}, "lifts": {}, "sinks_in": {}, "poured": {"item": "i"}, "melted": {"got": "g"}, "ground": {"got": "g"}, "stow": {}, "cut": {},
 	"apart": {"item": "q", "got": "g", "made": "n"}, "sawn": {"item": "q", "made": "n", "at": "v"}, "burst": {"at": "v", "way": "v"}, "bang": {"at": "v"}, "joined": {"item": "i", "from": "z"}, "fixed": {}, "sprung": {}, "gave": {"at": "v"}, "ore": {"made": "n", "at": "v"},
 	"wore": {"item": "q", "kind": "y"}, "chilled": {"wreck": "w"}, "settled": {"wreck": "w"}, "stopped": {"hard": "x", "at": "v"}, "filled": {}, "melt": {"machine": "m"}, "berthed": {}, "port": {}, "became": {"shape": "s"}, "learned": {}, "disarmed": {"item": "i"}, "rearmed": {"item": "q"},
 	"slipped": {"machine": "m"}, "trip": {"asked": "x", "had": "x", "cell": "B"}, "groan": {"machine": "M"}, "shed": {"machine": "m", "asked": "x", "had": "x"}, "ail": {"machine": "M", "cable": "C"}, "hot": {"machine": "M", "cable": "C"}, "eased": {"machine": "M", "cable": "C"},
@@ -55,6 +55,7 @@ static func _fits(kind: String, v: Variant, sim: MillSim) -> bool:
 		"p": return whole(v, 0, 15)
 		"i": return thing(v, sim) and sim.items[v].where != "gone"
 		"k": return v is String and (MillMap.RECIPES.has(v) or v in MillMap.WORN)
+		"q": return v is String and MillHeart.CASTS.has(v)
 		"s": return v is String and MillMap.SHAPES.has(v)
 		"w": return v is String and v in MillMap.WRECKS
 		"r": return whole(v, 0, MillBelt.ROCKS.size() - 1)
@@ -134,7 +135,7 @@ static func changes(now: Dictionary, known: Dictionary) -> Dictionary:
 
 
 ## These run on by themselves, and it is enough to hear of them now and then.
-const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels", "fire", "turn", "pot", "voyage", "home"]
+const SLOW: Array[String] = ["dish", "spin", "open", "port", "lock", "tender", "raised", "print_left", "intake", "power", "sleds", "belt", "dug", "me", "hauler", "wheels", "fire", "turn", "pot", "voyage", "home", "heart"]
 static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 	for part: String in d:
 		if part == "items":

@@ -21,6 +21,7 @@ var dray := MillDray.new()
 var deep := MillDeep.new()
 var gallery := MillGallery.new()
 var yards := MillYards.new()
+var caster := MillCaster.new()
 var tom := MillTom.new()
 var line := MillLine.new()
 var gas := MillGas.new()
@@ -122,7 +123,7 @@ func _ready() -> void:
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
-	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(tom); tom.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
+	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
 	if sandbox or aboard: menu.close(); _resume()
@@ -181,6 +182,7 @@ func _stand(id: int) -> void:
 	elif where == "rack": t.stand(Transform3D(MillMap.basis_of("coolant"), MillMap.place("coolant", MillMap.FLASK_AT + Vector3(0, 0.365, 0))))
 	elif where == "tray_out": var box := t.model.mesh.get_aabb(); t.stand(Transform3D(Basis.IDENTITY, MillMap.place("printer", MillMap.DISH - Vector3(0, box.position.y, 0))))
 	elif where.begins_with("dock:"): var p := MillMap.port(where.get_slice(":", 1), int(where.get_slice(":", 2))); t.stand(Transform3D(p.basis, p.origin + p.basis.z * 0.195))
+	elif where == MillHeart.ID: t.stand(t.transform)
 	elif where == MillHome.HUNG: t.stand(Transform3D(Basis(sim.items[id].turn as Quaternion), sim.items[id].at))
 	elif where.begins_with("grate:"): t.stand(Transform3D(Basis(sim.items[id].turn as Quaternion), MillIntake.slot(int(where.get_slice(":", 1)))))
 	elif where.begins_with("seat:"): var id_ := where.get_slice(":", 1); t.stand(Transform3D(MillMap.basis_of(id_), MillMap.place(id_, MillTender.STANDS)))
@@ -687,6 +689,7 @@ func use() -> void:
 			air.at("servo", hauler.position, 0.7, 0.7)
 		else: hud.tell("It cannot get up under that.", "warn"); air.at("servo", hauler.position, 0.4, 0.5)
 	elif id == "printer": _open_list()
+	elif id == MillHeart.ID: _open_casts()
 	elif id == "sight": _sight(true)
 	elif _switched(id):
 		var no := ask("lever", [id])
@@ -776,11 +779,24 @@ func _forget(id: int) -> void: if things.has(id): (things[id] as Node).queue_fre
 func _open_list() -> void:
 	if not sim.live("printer"): hud.tell("The printer has no power.", "warn"); return
 	if sim.printing != "" or sim.in_place("tray_out") >= 0: hud.tell("It is busy." if sim.printing != "" else "Take what it made first."); return
-	_fill_list(); hud.picked = 0; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; air.at("click", camera.position, 0.5)
+	hud.lister = "printer"; _fill_list(); hud.picked = 0; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; air.at("click", camera.position, 0.5)
 
 
+## What the cold pot can be asked for.
+func _open_casts() -> void:
+	var no := sim.heart.wants(sim); if no == "" and sim.heart.casting != "": no = "It is still pouring the last."
+	if no != "": hud.tell(no, "warn"); return
+	hud.lister = MillHeart.ID; _fill_list(); hud.picked = 0; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; air.at("click", camera.position, 0.5)
+
+
+func _fill_casts() -> void:
+	for c: String in MillHeart.CASTS: hud.list.append({"kind": "", "cast": c, "name": MillSteel.NAMES[c], "why": "%.1f m, %.0f kg. %s" % [MillHeart.CASTS[c], MillHeart.weighs(c), MillHeart.ABOUT[c]], "wanted": false, "cost": [["metal", MillHeart.costs(c), sim.store.metal]], "can": sim.store.metal >= MillHeart.costs(c)})
+
+
+## Filled afresh every frame while it is open, so what is in store is never out of date.
 func _fill_list() -> void:
 	hud.list = []
+	if hud.lister == MillHeart.ID: _fill_casts(); return
 	for w in sim.shapes(): if w != sim.shape: hud.list.append({"kind": "", "shape": w, "name": "Become " + (MillMap.SHAPES[w].name as String).to_lower(), "why": MillMap.SHAPES[w].about, "wanted": false, "cost": [], "can": true})
 	for w in sim.worn: hud.list.append({"kind": "", "off": w, "name": "Take off " + (MillMap.ITEMS[w][0] as String).to_lower(), "why": MillMap.ITEMS[w][4], "wanted": false, "cost": [], "can": true})
 	for r in sim.wanted():
@@ -792,7 +808,7 @@ func _make(n: int) -> void:
 	if n >= hud.list.size(): return
 	if hud.list[n].has("off") and follows(): net.ask("shed", [hud.list[n].off]); _close_list(); return
 	if hud.list[n].has("off"): _close_list(); _embody(sim.shed(hud.list[n].off, MillMap.place("printer", Vector3(0.9, 1.2, 2.9)))); _dress(); return
-	var why := ask("become", [hud.list[n].shape]) if hud.list[n].has("shape") else ask("make", [hud.list[n].kind]); if why != "": hud.tell(why, "warn"); air.at("click", camera.position, 0.5, 0.6); return
+	var why := ask("cast", [hud.list[n].cast]) if hud.list[n].has("cast") else ask("become", [hud.list[n].shape]) if hud.list[n].has("shape") else ask("make", [hud.list[n].kind]); if why != "": hud.tell(why, "warn"); air.at("click", camera.position, 0.5, 0.6); return
 	_close_list()
 
 
@@ -820,7 +836,7 @@ func _physics_process(dt: float) -> void:
 	for c: int in ropes: if not yards.waits(ropes[c]): (ropes[c] as MillRope).step(dt, space)
 	if not runs(): return
 	air.passing = _passes(); if not led: for b in view.bays: b.step(things, sim, dt)
-	view.pilot.draw(things, sim, dt); yard.step(dt); rock.step(dt); porch.step(dt); dray.step(dt); deep.step(dt); gallery.step(dt); yards.step(dt); line.step(dt); gas.step(dt); run.step(dt); _bits(dt)
+	view.pilot.draw(things, sim, dt); yard.step(dt); rock.step(dt); porch.step(dt); dray.step(dt); deep.step(dt); gallery.step(dt); yards.step(dt); caster.step(); line.step(dt); gas.step(dt); run.step(dt); _bits(dt)
 	if led: vigil._notice(); return
 	dread.step(dt); feed.step(dt); vigil.step(dt); hauler.follow(things, view.bays, sim, carrying, nearest(hauler.position), dt); air.passing = false
 	for id: int in things:
@@ -1062,7 +1078,7 @@ func _process(dt: float) -> void:
 	_see(dt); _news(); if net != null: net.settle(dt)
 	view.follow(sim, camera.position, dt, folk().slice(1).map(func(f: Dictionary) -> Vector3: return f.at))
 	for h: Array in view.heard: air.at(h[0], h[1], h[2], h[3], h[4])
-	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); tom.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
+	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); caster.show_as(dt); tom.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
 	for id: int in things: var t: MillItem = things[id]; if t.wheel != null: t.wheel.rotation.z += sim.items[id].fuel * 38.0 * dt
 	air.follow(sim, camera.position, view.bays, hauler.position, hauler.moves, dt); air.own("cutting", 0.35 if _cutting else 0.0, 1.0, dt); air.own("grind", 0.5 if arms.boring() else 0.0, 1.5, dt); air.outside(1.0 if rock.outside(camera.position) else porch.thin(camera.position), dt)
 	for c: int in ropes:
@@ -1157,6 +1173,11 @@ func _news() -> void:
 			"lever": air.at("breaker", at, 0.6, 1.1)
 			"valve": air.at("valve", at, 0.7)
 			"print": air.at("servo", at, 0.6, 0.8)
+			"casts": air.at("breaker", at, 0.7, 0.7)
+			"lifts": air.at("servo", MillHeart.PLATE, 0.8, 0.5, 18.0)
+			"sinks_in": air.at("clank2", MillHeart.AT, 0.9, 0.5, 24.0); if e.has("item"): _forget(e.item)
+			"poured": _embody(e.item); hud.tell("%s cast. It lies in the bed." % sim.called(e.item), "good"); air.at("strike", MillHeart.BED, 0.8, 0.5, 26.0)
+			"melted": air.at("good", MillHeart.AT, 0.5, 0.6, 18.0)
 			"printed": _embody(e.item); hud.tell("%s ready in the printer." % sim.called(e.item), "good"); air.at("good", at, 0.5)
 			"ground":
 				hud.store_shown = 9.0; var said: Array[String] = []
@@ -1318,6 +1339,7 @@ func _offer() -> void:
 	elif what == "wheel": can.append(["hands", "Wind"])
 	elif id != "" and _spare(id) >= 0: can.append(["use", "Fit"])
 	elif id == "printer": can.append(["use", "Make"])
+	elif id == MillHeart.ID: can.append_array([["use", "Cast"]] if sim.heart.here(sim) else [])
 	elif id == "sight": can.append(["use", "Look"])
 	elif id == "hauler": can.append_array([["use", "Rest" if not hauler.resting else "Work"]] if hauler.awake else [])
 	elif id == "strike": can.append(["use", "Course" if sim.fire.lit else "Strike"])

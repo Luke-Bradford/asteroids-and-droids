@@ -213,6 +213,7 @@ func _perform(verb: String, args: Array) -> void:
 		"rearm": if (_has(args[0]) or _free(args[0])) and sim.rearm(args[0]): _gives(args[0])
 		"become": if _near("printer"): sim.become(args[0])
 		"make": if _near("printer"): sim.make(args[0])
+		"cast": if _near(MillHeart.ID): sim.cast(args[0])
 		"shed": if _near("printer"): var n := sim.shed(args[0], MillMap.place("printer", Vector3(0.9, 1.2, 2.9))); if n >= 0: game._embody(n)
 		"uncoil":
 			if not _has(args[0]) or args[2] >= MillMap.ports(args[1]) or not sim.in_port(args[1], args[2]).is_empty() or not mate.reaches(MillMap.port(args[1], args[2]).origin, SOCKET): return
