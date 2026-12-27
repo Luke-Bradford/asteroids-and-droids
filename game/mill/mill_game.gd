@@ -98,6 +98,7 @@ var _refused := -1
 var _tells := 0.0
 ## Where the feet were last on something solid.
 var _firm := Vector3.ZERO
+var _stiff := false
 var _bare := 0.0
 ## How far the eye has given up on there being a floor, eased.
 var _hung := 0.0
@@ -823,6 +824,7 @@ func _close_list() -> void: hud.list = []; _capture()
 func _physics_process(dt: float) -> void:
 	if not ready_to_play: return
 	_was_at = body.position; _stride_was = _stride
+	hud.frost = lerpf(hud.frost, pow(sim.chill.cold(), 1.1), minf(1.0, dt * 1.5)); if (sim.chill.pace() < 1.0) != _stiff: _stiff = not _stiff; if _stiff: hud.tell("Your joints are stiffening.", "warn")
 	_shaping = maxf(0.0, _shaping - dt); hud.dark = maxf(dream.shut, clampf(_shaping - 1.0, 0.0, 1.0) if _shaping < 2.7 else 1.0)
 	var led := follows(); if net != null: net.step(dt)
 	if runs():
@@ -871,6 +873,8 @@ func _walk(dt: float) -> void:
 	if keys != Vector2.ZERO: _turn(Vector2(-keys.x, keys.y) * 1.8 * dt)
 	var down := func(id: String) -> float: return float(settings.controls.down(id) and free)
 	var go := Vector2(down.call("right") - down.call("left"), down.call("back") - down.call("forward")).limit_length(1.0); var fast := 5.6 if settings.controls.down("hurry") else 3.3
+	# Cold joints drag, whatever one is at.
+	go *= sim.chill.pace()
 	if _tow != null: var two := net != null and net.both(carrying); fast = (3.2 if two else 2.1) * clampf(1.2 - (things[carrying] as MillItem).mass * lerpf(0.45, 1.0, rock.pull(body.position)) / (520.0 if two else 260.0), 0.5, 1.0) * clampf(1.9 - _slack, 0.15, 1.0)
 	elif carrying >= 0: fast *= clampf(1.15 - (things[carrying] as MillItem).mass / 90.0, 0.45, 1.0)
 	if grasp >= 0: _slide(dt); go = Vector2.ZERO
@@ -946,8 +950,8 @@ func lolled(by: Basis) -> void:
 
 
 ## Come to at a place, after a moment of nothing.
-func wake_at(p: Vector3) -> void:
-	body.position = p; body.velocity = Vector3.ZERO; _was_at = body.position; shut_eyes(1.2); hud.tell("The ship lost you out there.", "warn"); if carrying >= 0: let_go()
+func wake_at(p: Vector3, why := "The ship lost you out there.") -> void:
+	body.position = p; body.velocity = Vector3.ZERO; _was_at = body.position; shut_eyes(1.2); hud.tell(why, "warn"); if carrying >= 0: let_go()
 	floats.woke()
 
 
@@ -1140,9 +1144,9 @@ func _open_eyes(dt: float) -> void:
 func _the_end() -> void: shut_eyes(7.0); _title("HARROW\nSomebody is awake.", 7.0)
 
 
-const _WORN := {"PartDrill": "ROCK DRILL\n%s bores through stone.", "PartSounder": "ROCK SOUNDER\n%s to listen."}
+const _WORN := {"PartDrill": "ROCK DRILL\n%s bores through stone.", "PartSounder": "ROCK SOUNDER\n%s to listen.", "PartCoat": "BRIGHT COAT\nIt keeps in what warmth you make."}
 ## Show what is worn.
-func _dress() -> void: arms.wear(sim.worn)
+func _dress() -> void: arms.wear(sim.worn); climb.coat(MillMap.COAT in sim.worn)
 
 
 func _title(text: String, seconds: float) -> void: hud.title = text; _title_left = seconds
@@ -1205,7 +1209,7 @@ func _news() -> void:
 			"sprung": if not follows() and things.has(e.item): (things[e.item] as MillItem).linear_velocity += (e.way as Vector3) * MillPick.SPRINGS
 			"gave": air.at("strike", e.at, 1.0, 0.7, 22.0); air.at("bump%d" % randi_range(1, 3), e.at, 0.9, 0.6, 22.0); air.tremor = maxf(air.tremor, 0.3); view.smoulder(e.at)
 			"ore": for n: int in e.made: _embody(n); var lump: MillItem = things[n]; lump.linear_velocity = Vector3(randf_range(-0.7, 0.7), 0.9, randf_range(-0.7, 0.7)); lump.angular_velocity = Vector3(randf(), randf(), randf()) * 3.0
-			"wore": _forget(e.item); _dress(); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.7); _title(_WORN[e.kind] % settings.controls.named("cut" if e.kind == "PartDrill" else "listen"), 5.0)
+			"wore": _forget(e.item); _dress(); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.7); var worn: String = _WORN[e.kind]; _title(worn % settings.controls.named("cut" if e.kind == "PartDrill" else "listen") if "%s" in worn else worn, 5.0)
 			"chilled", "settled", "stopped", "filled": run.heard(e)
 			"melt": air.at("steam", at, 0.7, 1.2, 12.0)
 			"berthed": rock.arrived(); come_upon(); air.tremor = maxf(air.tremor, 0.3); air.at("thump", camera.position, 0.7, 0.45, 60.0)
@@ -1247,6 +1251,7 @@ func _news() -> void:
 			"slips": air.at("groan1", sim.pot.at(), 1.0, 0.6, 60.0)
 			"landed": air.at("thump", sim.pot.at(), 1.0, 0.35, 90.0); air.at("bump2", sim.pot.at(), 1.0, 0.4, 90.0); air.tremor = maxf(air.tremor, 0.8)
 			"latched", "froze", "freed": kettle.hears(e.what, e.which)
+			"seized": wake_at(MillKettleRoom.WAKES, "You stopped. Your line wound you back to the hatch.")
 			"tuck": air.at("servo", sim.home.stands() + Vector3(0, 1, 0), 0.9, 0.6, 14.0)
 			"made": air.at("grab", sim.home.stands(), 0.4, 0.6, 9.0)
 			"lastlock": air.at("strike" if e.cut else "good", yards.homes.door_at(), 0.8, 0.7, 20.0); air.at("door", yards.homes.door_at(), 0.8, 0.8, 24.0)

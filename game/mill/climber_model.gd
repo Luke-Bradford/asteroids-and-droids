@@ -42,6 +42,7 @@ static func _painted(name: String, filth: float, lit: Array[Array]) -> MeshInsta
 		for n in from.find_children("*", "MeshInstance3D", true, false): _pieces[String(n.name)] = (n as MeshInstance3D).mesh
 		from.free()
 	var m := MeshInstance3D.new(); m.mesh = _pieces[name]; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	m.set_meta("piece", name); m.set_meta("filth", filth)
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, DroidModel.lamp(what, name != "Husk") if Hall.LAMPS.has(what) else Hall.paint(what, true, filth))
 		if Hall.LAMPS.has(what): lit.append([m, k, what])

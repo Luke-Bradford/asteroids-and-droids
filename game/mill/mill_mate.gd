@@ -27,6 +27,7 @@ var walker: DroidModel
 var lamp := SpotLight3D.new()
 var _capsule := CollisionShape3D.new()
 var _shape := ""
+var _coated := false
 var _yaw := 0.0
 var _pitch := 0.0
 var _up := Quaternion.IDENTITY
@@ -97,6 +98,7 @@ func show_as(dt: float) -> void:
 	var went := p.distance_to(_was); _was = p; var stance := turn * Basis(_up) * Basis(Vector3.UP, _yaw)
 	var hangs := game.floats.at_loose(p + Vector3(0, 0.7, 0)) and (climbs() or not game.floats.steel_under(p, MillFloat.STANDS)); if went < 1.0 and not hangs: _stride += went; _pads += went
 	_effort = lerpf(_effort, clampf(went / dt / 4.0, 0.0, 1.0) * float(not hangs), minf(1.0, dt * 8.0)); var holds: Variant = is_at("hold"); _bears = move_toward(_bears, 1.0 if holds != null or is_at("end") != null or is_at("wheel") != null else 0.0, dt * 4.0)
+	var coat: bool = MillMap.COAT in game.sim.bodies[who].worn; if coat != _coated: _coated = coat; DroidModel.coat(walker, coat); legs.coat(coat)
 	if climbs(): legs.frame = turn * Basis(_up); body.velocity = pace; legs.show_as(p, stance, pace.length(), dt); legs.lit_torch(game.sim.bodies[who].armed)
 	else:
 		walker.transform = Transform3D((turn * Basis(Vector3.UP, _yaw)).scaled_local(Vector3.ONE * MillArms.SIZE), p); walker.pose(_stride / 1.5, _effort); walker.head.rotation = Vector3(clampf(_pitch, -0.7, 0.7), 0, 0)

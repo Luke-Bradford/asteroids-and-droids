@@ -29,10 +29,20 @@ static func ready_pieces() -> void:
 ## One painted piece, not yet put anywhere. Lit surfaces are noted in `lit` as [piece, surface, lamp].
 static func piece(name: String, filth := 0.45, lit: Array[Array] = []) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = _pieces[name]; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	m.set_meta("piece", name); m.set_meta("filth", filth)
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, lamp(what, true) if Hall.LAMPS.has(what) else Hall.paint(what, true, filth))
 		if Hall.LAMPS.has(what): lit.append([m, k, what])
 	return m
+
+
+## What a coat does not go over: what bends, bites or looks out.
+const BARE: Array[String] = ["Finger", "Tip", "Cutter", "Head", "Hose", "Lens"]
+## Put bright film over all the plates under `on`, or take it off again.
+static func coat(on: Node, worn: bool) -> void:
+	for m: MeshInstance3D in on.find_children("*", "MeshInstance3D", true, false):
+		if not m.has_meta("piece") or BARE.any(func(b: String) -> bool: return b in (m.get_meta("piece") as String)): continue
+		for k in m.mesh.get_surface_count(): var what := m.mesh.surface_get_material(k).resource_name; if not Hall.LAMPS.has(what) and what not in ["rubber", "glass"]: m.set_surface_override_material(k, Hall.foil() if worn else Hall.paint(what, true, m.get_meta("filth")))
 
 
 ## A droid's lamps are small and close by: the bright ones burn at a third of what a hall lamp does.

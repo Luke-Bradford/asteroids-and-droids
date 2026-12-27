@@ -110,6 +110,7 @@ const ITEMS := {
 	"PartPipe": ["Cold pipe", 6.0, true, {"metal": 2}, "For a cold line with a length gone"],
 	"PartDrill": ["Rock drill", 9.0, true, {"metal": 2, "copper": 1}, "Goes on a walker's arm. Bores where a cutter only chips"],
 	"PartSounder": ["Rock sounder", 3.0, true, {"chips": 2, "copper": 1}, "Hears what is inside the rock"],
+	"PartCoat": ["Bright coat", 1.6, true, {"resin": 2}, "Keeps in what little warmth a droid makes, where there is no sun"],
 	"PartArm": ["Cutter arm", 6.0, true, {"metal": 1, "chips": 1}, "Yours, or as good as"],
 	"Gloves": ["Pair of gloves", 0.6, false, {"resin": 1}, "Clipped together by the cuffs"],
 	"Cup": ["Cup", 0.4, false, {"metal": 1}, "With a lid, for where nothing falls"],
@@ -131,7 +132,8 @@ const LIFTS := 70.0
 ## What each body can lift, and whether it can drag what it cannot.
 const SHAPES := {"walker": {"name": "Walker", "lifts": LIFTS, "drags": true, "weighs": 140.0, "about": "Lifts, drags and braces. Keeps to the floor."}, "climber": {"name": "Climber", "lifts": 22.0, "drags": false, "weighs": 38.0, "about": "Goes up walls and along the undersides of things. Lifts little."}}
 ## What a droid can wear beside its own arms, and only so many at once. Each is a thing it could not do before.
-const WORN: Array[String] = ["PartDrill", "PartSounder"]
+const COAT := "PartCoat"
+const WORN: Array[String] = ["PartDrill", "PartSounder", COAT]
 const MATERIALS: Array[String] = ["metal", "copper", "chips", "resin"]
 ## What the printer makes: cost, and seconds.
 const RECIPES := {
@@ -144,6 +146,7 @@ const RECIPES := {
 	"Gyre": [{"metal": 3, "copper": 3, "chips": 1}, 12.0],
 	"PartLead": [{"copper": 4, "resin": 1}, 9.0],
 	"PartPipe": [{"metal": 3}, 7.0],
+	"PartCoat": [{"resin": 4, "metal": 1}, 10.0],
 }
 ## The flywheel somebody left down the hall, and how much is still in it. It stays out of the game
 ## until there is a piece called "Gyre" to show it with and a way to put it in a socket.

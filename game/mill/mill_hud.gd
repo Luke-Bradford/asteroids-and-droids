@@ -27,6 +27,9 @@ var quiet := false
 ## What the ship has remembered and not yet said. One at a time, low in the middle, and never over a title.
 var memories: Array[String] = []
 var _said := 0.0
+## Ice on the eye, 0 to 1.
+var frost := 0.0
+var _ice := ColorRect.new()
 ## The eyes shut, 0 to 1.
 var dark := 0.0
 ## The printer's list while it is open: [{name, why, cost: [[material, need, have]], can}]
@@ -42,6 +45,7 @@ var _aim_was := ""
 
 
 func _ready() -> void:
+	var m := ShaderMaterial.new(); m.shader = preload("res://mill/frosted.gdshader"); m.set_shader_parameter("ice", load("res://mill/frost_eye.png")); _ice.material = m; _ice.set_anchors_preset(Control.PRESET_FULL_RECT); _ice.mouse_filter = Control.MOUSE_FILTER_IGNORE; _ice.visible = false; add_child(_ice)
 	layer = 3; canvas.set_anchors_preset(Control.PRESET_FULL_RECT); canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE; canvas.draw.connect(_paint); add_child(canvas)
 
 
@@ -64,6 +68,9 @@ func _process(dt: float) -> void:
 	lines = lines.filter(func(l: Dictionary) -> bool: return l.age < 7.0); store_shown = maxf(0.0, store_shown - dt); if title == "": _aim_age += dt
 	if aim[0] != _aim_was: _aim_was = aim[0]; _aim_age = 0.0
 	if recall: _aim_age = minf(_aim_age, AIM_STAYS - 1.0)
+	# Nothing at all of it is drawn on an eye that is clear.
+	_ice.visible = frost > 0.01
+	if _ice.visible: var m := _ice.material as ShaderMaterial; m.set_shader_parameter("cold", frost); m.set_shader_parameter("wide", canvas.size.x / maxf(canvas.size.y, 1.0))
 	canvas.queue_redraw()
 
 

@@ -304,8 +304,9 @@ func _aim_drill(a: Arm) -> void:
 func wear(kinds: Array[String]) -> void:
 	for kind: String in _worn.keys(): if kind not in kinds: (_worn[kind] as Node).queue_free(); _worn.erase(kind)
 	var hall: MillHall = (get_parent().get_parent() as MillGame).view.hall
+	DroidModel.coat(_all, MillMap.COAT in kinds)
 	for kind in kinds:
-		if _worn.has(kind): continue
+		if _worn.has(kind) or kind == MillMap.COAT: continue
 		var m := hall.put(kind, Vector3.ZERO, 0, true); m.reparent(_worn_at, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = OWN; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _worn[kind] = m
 
 

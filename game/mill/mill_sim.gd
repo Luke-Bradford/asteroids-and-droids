@@ -57,6 +57,9 @@ var port := 0.0
 var worn: Array[String]:
 	get: return bodies[acting].worn
 	set(to): bodies[acting].worn = to
+## How warm it is.
+var chill: MillChill:
+	get: return bodies[acting].chill
 ## Ore broken out and not yet enough for a lump, in cubic metres, as MillGround.ORES counts kinds.
 var dug: Array[float] = [0.0, 0.0, 0.0, 0.0]
 ## Where the ship lies among the rocks, and what has been cut out of each, by number, as the rock itself writes it down.
@@ -137,7 +140,7 @@ func _stock() -> void:
 
 
 func _say(what: String, more := {}) -> void: more.what = what; more.by = acting; events.append(more)
-static func _new_body() -> Dictionary: var none: Array[String] = []; return {"shape": "walker", "armed": true, "worn": none, "me": {"at": Vector3(-9.8, 8, 4.0), "yaw": PI - 0.05, "pitch": -0.07}, "saw": [-1, 0, 0.0, 0.0]}
+static func _new_body() -> Dictionary: var none: Array[String] = []; return {"shape": "walker", "armed": true, "worn": none, "me": {"at": Vector3(-9.8, 8, 4.0), "yaw": PI - 0.05, "pitch": -0.07}, "saw": [-1, 0, 0.0, 0.0], "chill": MillChill.new()}
 
 
 # --- things ------------------------------------------------------------------------------------
@@ -233,6 +236,8 @@ const BORE := {"wide": 0.78, "every": 0.26}
 
 
 func wears(kind: String) -> bool: return kind in worn
+## A coat goes over everything. The rest go on the arms.
+static func _on_arms(kinds: Array) -> int: return kinds.size() - kinds.count(MillMap.COAT)
 
 
 ## Put on something found.
@@ -240,7 +245,7 @@ func wear(n: int) -> String:
 	var kind: String = items[n].kind
 	if kind not in MillMap.WORN or items[n].where == "gone": return "That is no part of a droid."
 	if wears(kind): return "One is enough."
-	if worn.size() >= WEARS: return "Nowhere left to put it."
+	if kind != MillMap.COAT and _on_arms(worn) >= WEARS: return "Nowhere left to put it."
 	items[n].where = "gone"; worn.append(kind); _say("wore", {"item": n, "kind": kind}); return ""
 
 
@@ -431,7 +436,7 @@ func wanted() -> Array[String]:
 	first.append_array(rest); return first
 
 
-func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (kind != "Gyre" or flags.has("gyre")) and (kind not in ["PartLead", "PartPipe"] or flags.has("gallery"))
+func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (kind != "Gyre" or flags.has("gyre")) and (kind not in ["PartLead", "PartPipe"] or flags.has("gallery")) and (kind != MillMap.COAT or flags.has("cold"))
 
 
 ## The machine that is waiting for this part, or "".
@@ -835,7 +840,7 @@ func save() -> Dictionary:
 	var things := {}; for n: int in items: if items[n].where != "gone": things[str(n)] = {"kind": items[n].kind, "where": items[n].where, "at": _v(items[n].at), "turn": MillSteel.turned(items[n].turn), "fuel": items[n].fuel}; if items[n].has("steel"): things[str(n)].steel = MillSteel.packed(items[n].steel)
 	for n: int in items: if items[n].where != "gone" and items[n].has("of"): things[str(n)].of = items[n].of
 	var lines := {}; for c: int in cables: lines[str(c)] = {"kind": cables[c].kind, "length": cables[c].length, "phase": cables[c].phase, "ends": cables[c].ends.map(func(e: Dictionary) -> Array: return [e.machine, e.port, _v(e.at)])}
-	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save(), "wheels": wheels.save(), "fire": fire.save(), "turn": turn.save(), "voyage": voyage.save(), "pot": pot.save(), "home": home.save(), "heart": heart.save(), "sleep": sleep.save(), "kettle": kettle.save()}
+	return {"v": VERSION, "picks": picks.deals, "items": things, "cables": lines, "store": store, "on": on, "fitted": fitted.keys(), "flags": flags.keys().map(func(f: Variant) -> String: return str(f)), "tripped": tripped, "valves": valves, "dish": dish, "spin": spin, "open": open, "printing": printing, "print_left": print_left, "cuts": cuts, "shape": bodies[0].shape, "armed": bodies[0].armed, "raised": raised, "port": port, "worn": bodies[0].worn, "warm": snappedf(bodies[0].chill.warm, 0.1), "me": _stood(0), "mate": {"shape": bodies[1].shape, "armed": bodies[1].armed, "worn": bodies[1].worn, "warm": snappedf(bodies[1].chill.warm, 0.1), "me": _stood(1)}, "dug": dug, "rocks": _cut_rocks(), "belt": belt.save(), "hauler": [_v(hauler.at), hauler.yaw], "time": time, "power": power.save(), "intake": intake.save(), "sleds": sleds.save(), "lock": lock.wound, "tender": tender.hatch, "reel": reel.save(), "wheels": wheels.save(), "fire": fire.save(), "turn": turn.save(), "voyage": voyage.save(), "pot": pot.save(), "home": home.save(), "heart": heart.save(), "sleep": sleep.save(), "kettle": kettle.save()}
 
 
 func _stood(k: int) -> Array: var m: Dictionary = bodies[k].me; return [_v(m.at), m.yaw, m.pitch]
@@ -853,12 +858,12 @@ static func _at(v: Array) -> Vector3: return Vector3(v[0], v[1], v[2])
 
 ## Is this a body as it is saved, whichever of the two it is?
 static func _is_body(d: Variant) -> bool:
-	if not d is Dictionary or not d.get("shape") is String or not MillMap.SHAPES.has(d.shape) or not d.get("armed") is bool or not d.get("worn") is Array or d.worn.size() > WEARS: return false
+	if not d is Dictionary or not d.get("shape") is String or not MillMap.SHAPES.has(d.shape) or not d.get("armed") is bool or not d.get("worn") is Array or _on_arms(d.worn) > WEARS or (d.has("warm") and not _num(d.warm)): return false
 	for k: int in d.worn.size(): if not d.worn[k] is String or d.worn[k] not in MillMap.WORN or d.worn.find(d.worn[k]) != k: return false
 	return d.get("me") is Array and d.me.size() == 3 and _place(d.me[0]) and _num(d.me[1]) and _num(d.me[2])
 
 
-static func _as_body(d: Dictionary) -> Dictionary: var b := _new_body(); b.shape = d.shape; b.armed = d.armed; (b.worn as Array[String]).assign(d.worn); b.me = {"at": _at(d.me[0]), "yaw": float(d.me[1]), "pitch": clampf(d.me[2], -1.4, 1.4)}; return b
+static func _as_body(d: Dictionary) -> Dictionary: var b := _new_body(); b.shape = d.shape; b.armed = d.armed; (b.worn as Array[String]).assign(d.worn); (b.chill as MillChill).warm = clampf(d.get("warm", MillChill.FULL), MillChill.SEIZES, MillChill.FULL); b.me = {"at": _at(d.me[0]), "yaw": float(d.me[1]), "pitch": clampf(d.me[2], -1.4, 1.4)}; return b
 
 
 ## Which socket "dock:machine:port" means, written as the plugs are, or "" if there is no such one.

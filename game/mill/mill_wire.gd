@@ -23,11 +23,11 @@ const NEWS := {
 	"slipped": {"machine": "m"}, "trip": {"asked": "x", "had": "x", "cell": "B"}, "groan": {"machine": "M"}, "shed": {"machine": "m", "asked": "x", "had": "x"}, "ail": {"machine": "M", "cable": "C"}, "hot": {"machine": "M", "cable": "C"}, "eased": {"machine": "M", "cable": "C"},
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
 	"drawn_stop": {"which": "o"}, "down": {}, "brim": {}, "sank": {},
-	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "tuck": {}, "made": {}, "lastlock": {"cut": "b"}, "given": {}, "sinks": {}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "latched": {"which": "u"}, "froze": {"which": "u"}, "freed": {"which": "u"}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {}, "course": {}, "sails": {}, "arrived": {},
+	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "tuck": {}, "made": {}, "lastlock": {"cut": "b"}, "given": {}, "sinks": {}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "latched": {"which": "u"}, "froze": {"which": "u"}, "freed": {"which": "u"}, "seized": {}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {}, "course": {}, "sails": {}, "arrived": {},
 	"bite": {"at": "v", "along": "v", "wide": "x"},
 }
 ## These happen to one body and not to the ship: only whoever's it is hears of them.
-const OWN: Array[String] = ["became", "disarmed", "rearmed", "wore", "stow"]
+const OWN: Array[String] = ["became", "disarmed", "rearmed", "wore", "stow", "seized"]
 
 
 static func num(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)

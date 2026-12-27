@@ -7,6 +7,8 @@ const PATH := "res://assets/models/kettle/kettle.glb"
 ## The first of her wheels in MillLock.WHEELS: the hatch from outside, from inside, and the inner door from the passage and from the mess.
 const FIRST := 14
 const TURNS := 2.0
+## Where one comes to who has stopped for cold: on the sill, outside.
+const WAKES := MillKettle.AT + Vector3(0, 0.05, 1.2)
 ## How far a leaf goes aside, and how far off its middle plane the clear ice on the inner door begins.
 const ASIDE := 1.14
 const GLAZE := 0.10

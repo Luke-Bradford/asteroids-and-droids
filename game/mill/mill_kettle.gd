@@ -140,11 +140,12 @@ func step(s: MillSim, dt: float) -> void:
 	for w in 2:
 		if leaf[w] <= 0.0: continue
 		idle[w] += dt; if idle[w] > WAITS and not _barred(s, w): leaf[w] = maxf(0.0, leaf[w] - dt / SWINGS); if leaf[w] == 0.0: s._say("latched", {"which": w})
-	var any := false
+	var any := false; var hot: Array[Array] = []
 	for n: int in s.items:
 		var i: Dictionary = s.items[n]; if not i.has("steel") or i.where != "world" or not within(i.at) or MillSteel.hottest(i.steel) <= 0.0: continue
 		any = true; var spots := _along(i, true); var gave := MillSteel.dims(i.steel, dt * HASTE) / spots.size()
-		for p in spots: var to := shares(p); for k in to.size(): _fell[k] += to[k] * gave
+		for p in spots: var to := shares(p); hot.append([p, gave / (dt * HASTE)]); for k in to.size(): _fell[k] += to[k] * gave
+	_cools(s, dt, hot)
 	if not _stirs(any): _due = 0.0; return
 	_due += dt; if _due < EVERY: return
 	var held: Array[bool] = [shut(HATCH), shut(DOOR)]
@@ -156,6 +157,20 @@ func step(s: MillSim, dt: float) -> void:
 		for k: int in from[1]: var b := ice.faces[k]; var goes := GLOWS * 0.8 * b.area * (pow(a.warm, 4.0) - pow(b.warm, 4.0)); a.heat -= goes; b.heat += goes
 	ice.step(time); _due = 0.0
 	for w in 2: if shut(WAYS[w]) != held[w]: s._say("froze" if not held[w] else "freed", {"which": w})
+
+
+## Inside her, and past the sill of the hatch. Outside it there is a boat, and that is warm.
+static func inside(p: Vector3) -> bool: return within(p) and p.z < AT.z
+
+
+## Whoever is aboard gives off what warmth they have. `hot` is [where, watts] for all that is hot. When somebody stops, their line winds them in.
+func _cools(s: MillSim, dt: float, hot: Array[Array]) -> void:
+	for k in mini(s.about.size(), s.bodies.size()):
+		var p: Vector3 = s.about[k]; var c: MillChill = s.bodies[k].chill
+		if not inside(p): c.in_air(dt); continue
+		var room := room_of(p); var near: Array = []; for h in hot: if room_of(h[0]) == room or leaf[1] > 0.0: near.append([p.distance_to(h[0]), h[1]])
+		c.out(dt * HASTE, ice.faces[PADS if room == 0 else WALLS].warm, near, MillMap.COAT in s.bodies[k].worn)
+		if c.seized(): c.warm = MillChill.STIFF; var was := s.acting; s.acting = k; s._say("seized"); s.acting = was
 
 
 ## Chip at what has grown over a way, for so long. It does not leave her: it lies about in the passage till something warms it.

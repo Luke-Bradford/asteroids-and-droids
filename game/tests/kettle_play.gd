@@ -1,6 +1,6 @@
 extends "res://tests/deep_play.gd"
 ## The Kettle, played for real: in by the hatch, a hot slug against the inner door, and what the hatch has done meanwhile.
-## AAD_SANDBOX=1 PART=look|door|chip godot --path game -s tests/kettle_play.gd
+## AAD_SANDBOX=1 PART=look|door|chip|cold|coat godot --path game -s tests/kettle_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -10,6 +10,8 @@ func _initialize() -> void:
 		"look": await _look()
 		"door": await _door()
 		"chip": await _chip()
+		"cold": await _cold()
+		"coat": await _coat()
 	check(_errors.count == 0, "no script or shader errors"); print("KETTLE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -44,6 +46,27 @@ func _door() -> void:
 func _chip() -> void:
 	var k := g.sim.kettle; ice(MillKettle.HATCH).ice = 9.6; await put(at(0.1, 0.05, -1.5)); await face(MillLock.grip(15)); await idle(0.5); await tap(KEY_E); await idle(0.3); check(k.leaf[0] == 0.0, "it will not turn"); await face(at(0.1, 1.2, 0)); await idle(0.3); _still("shut_in"); key(KEY_Q, true); var t := Time.get_ticks_msec(); await idle(6.0); _still("chips"); check(await _real(func() -> bool: return not k.shut(MillKettle.HATCH), 60.0), "chipped free by hand in %.0f s" % ((Time.get_ticks_msec() - t) / 1000.0)); key(KEY_Q, false); await idle(0.4); _still("chipped")
 	await put(at(-0.35, 0.05, -1.2)); await _winds(15, func() -> bool: return k.leaf[0] >= 1.0, "and it opens"); await walk([at(0, 0.05, -0.9), at(0, 0.05, 1.4)]); check(g.body.position.z > at(0, 0, 0.5).z, "out: %s" % (g.body.position - MillKettle.AT)); _still("out")
+
+
+## Cold, and what is worn against it.
+func _cold() -> void:
+	var c := g.sim.chill; g.sim.kettle.leaf[0] = 1.0; g.sim.kettle.idle[0] = -9999.0; await put(at(0.1, 0.05, -2.5)); await face(at(0, 1.2, -12)); await idle(2.0); check(c.warm < MillChill.FULL, "it cools from the first: %.1f" % c.warm)
+	for warm: float in [283.0, 272.0, 255.0, 236.0]: c.warm = warm; await idle(3.0); _still("cold%d" % int(warm))
+	var goes := func(warm: float) -> float: await put(at(0, 0.05, -2.5)); await face(at(0, 1.2, -12)); c.warm = warm; key(KEY_W, true); await idle(1.0); var was := g.body.position; await idle(1.0); key(KEY_W, false); await idle(0.5); return was.distance_to(g.body.position)
+	var quick: float = await goes.call(289.0); var slow: float = await goes.call(232.0); check(slow < quick * 0.62 and slow > quick * 0.25, "cold, it drags: %.2f m and %.2f m" % [quick, slow]); check(g.hud.lines.any(func(l: Dictionary) -> bool: return "stiff" in l.text), "and it is told so")
+	c.warm = MillChill.SEIZES + 0.05; check(await _real(func() -> bool: return g.body.position.distance_to(MillKettleRoom.WAKES) < 0.4, 20.0), "it stops, and comes to on the sill: %s" % (g.body.position - MillKettle.AT)); await idle(3.0); _still("woke"); check(await _real(func() -> bool: return c.warm == MillChill.FULL, 60.0), "and there it comes round")
+	check(await _real(func() -> bool: return g.hud.frost < 0.01, 10.0), "with its eyes clear"); var n := g.sim.add(MillMap.COAT, at(0.1, 0.4, 0.55)); g._embody(n); await put(at(0.1, 0.05, 1.7)); await face((g.things[n] as MillItem).global_position); await idle(0.6); _still("coat"); check(g.look.get("item", -1) == n, "the coat is seen: %s" % [g.look.get("what", "")])
+	await tap(KEY_E); await idle(0.4); _still("coat_on"); await idle(1.2); _still("coat_on2"); check(g.sim.wears(MillMap.COAT), "and put on"); var d := DroidModel.make("repair"); d.scale = Vector3.ONE * MillArms.SIZE; d.position = at(0, 0, -4.4); g.add_child(d); d.wake(true); DroidModel.coat(d, true); await put(at(0.2, 0.05, -2.2)); await face(at(0, 0.9, -4.4)); await idle(0.8); _still("coated")
+	DroidModel.coat(d, false); await idle(0.3); _still("uncoated"); d.queue_free(); await put(at(0, 0.05, -6)); await idle(5.0); check(c.warm == MillChill.FULL, "in it, one does not cool: %.1f" % c.warm)
+
+
+## Pictures only: ice on the eye, and what a coat is like from outside and from in it.
+func _coat() -> void:
+	var c := g.sim.chill; g.sim.kettle.leaf[0] = 1.0; g.sim.kettle.idle[0] = -9999.0; await put(at(0.1, 0.05, -2.5)); await face(at(0, 1.2, -12))
+	for warm: float in [283.0, 262.0, 236.0]: c.warm = warm; await idle(3.0); _still("eye%d" % int(warm))
+	g.sim.worn.append(MillMap.COAT); c.warm = MillChill.FULL; g._dress(); var d := DroidModel.make("repair"); d.scale = Vector3.ONE * MillArms.SIZE; d.position = at(0, 0, -4.4); g.add_child(d); d.wake(true); DroidModel.coat(d, true); await idle(3.0); await face(at(0, 0.9, -4.4)); await idle(0.6); _still("other")
+	await put(at(0.35, 0.05, -3.2)); await face(at(-0.1, 0.75, -4.4)); await idle(0.6); _still("near"); d.queue_free(); await put(at(-0.75, 0.05, -10.4)); await face(MillLock.grip(16)); await idle(0.4); ice(MillKettle.DOOR).ice = 0.0; key(KEY_E, true); await idle(0.9); _still("winds"); key(KEY_E, false)
+	var n := g.sim.add(MillMap.COAT, at(0.1, 0.4, -9.2)); g._embody(n); await put(at(0.1, 0.05, -8.1)); await face((g.things[n] as MillItem).global_position); await idle(0.6); _still("folded")
 
 
 func _real(is_so: Callable, secs: float) -> bool:

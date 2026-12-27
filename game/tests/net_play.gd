@@ -49,7 +49,7 @@ func _aboard(first := true) -> void:
 ## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are told in
 ## short numbers many times a second, to a thousandth.
 func _same(name: String) -> void:
-	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart"]: d.erase(part)
+	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart", "warm", "kettle"]: d.erase(part)
 	if _host: tell(name, var_to_str(d)); return
 	d = str_to_var(var_to_str(d)); var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
 	for part: String in o:
@@ -397,3 +397,25 @@ func _guest_14() -> void:
 	await put(Vector3(23.7, 0.05, 58.4)); await face(MillMap.place("heart", Vector3(0, 1.42, 0.2))); await idle(0.4); await tap(KEY_E); await idle(0.4); check(g.hud.list.size() == MillHeart.CASTS.size() and g.hud.list[0].has("cast"), "what for: %d" % g.hud.list.size()); g._make(2); check(await real(func() -> bool: return s.heart.casting == "tube", 4.0), "a strut"); _still("casts"); await hear("poured", 100.0); var made := s.heart.in_bed(s); check(made >= 0 and g.things.has(made), "it is seen in the bed")
 	await put(Vector3(25.3, 0.05, 61.0)); await face((g.things[made] as MillItem).global_position); await idle(0.4); check(g.look.get("item", -1) == made, "and to hand: %s" % [g.look.get("what", "")]); g._press(); await idle(0.6); check(g.carrying == made, "taken hold of: %d of %d" % [g.carrying, made]); await face(Vector3(26.6, 1.7, 61.0)); await idle(0.8); key(KEY_S, true); for k in 5: await idle(0.5); print("   haul %d %s %s" % [g.carrying, (g.things[made] as MillItem).position - MillHeart.BED, g.body.position]); _still("hauls%d" % k)
 	key(KEY_S, false); g._release(); await idle(1.0); _still("out"); tell("out"); await _same("cast"); await idle(0.5); tell("bye")
+
+
+# --- 15: aboard the Kettle, by two -------------------------------------------------------------------------------------
+func _pot(x: float, y: float, z: float) -> Vector3: return MillKettle.AT + Vector3(x, y, z)
+
+
+func _host_15() -> void:
+	var s := g.sim; g.dread.wait = 9999.0; s.kettle.leaf[0] = 1.0; s.kettle.idle[0] = -9999.0; s.kettle.ice.faces[MillKettle.DOOR].white = 1.0; await put(_pot(-0.4, 0.05, -8.0)); await _open(); await hear("in"); var c: MillChill = s.bodies[1].chill
+	await face(_pot(0.2, 1.0, -2.5)); await idle(1.0); check(s.bodies[0].chill.warm < MillChill.FULL and c.warm < MillChill.FULL, "both cool: %.1f and %.1f" % [s.bodies[0].chill.warm, c.warm]); _still("bare"); s.bodies[0].worn.append(MillMap.COAT); g._dress(); c.warm = 250.0; tell("cold"); await hear("drags")
+	c.warm = MillChill.SEIZES + 0.05; check(await real(func() -> bool: return g.net.mate.at.distance_to(MillKettleRoom.WAKES) < 0.6, 10.0), "the other stops, and is wound back to the sill: %s" % (g.net.mate.at - MillKettle.AT)); check(g.body.position.distance_to(_pot(-0.4, 0.05, -8.0)) < 0.5, "and nobody else is: %s" % (g.body.position - MillKettle.AT))
+	var n := s.add(MillMap.COAT, _pot(0.1, 0.4, 0.55)); g._embody(n); tell("coat", str(n)); await hear("wears"); check(MillMap.COAT in s.bodies[1].worn and s.items[n].where == "gone", "the other has a coat on"); check(await real(func() -> bool: return g.net.mate._coated, 3.0), "and is seen in it")
+	await hear("near"); await idle(0.6); _still("coated"); var had := s.kettle.ice.faces[MillKettle.DOOR].ice; tell("chip"); await hear("chipped", 90.0); var left := s.kettle.ice.faces[MillKettle.DOOR].ice; check(left < had - 0.2, "the other chips at the door: %.2f kg of %.2f" % [left, had])
+	check(await real(func() -> bool: return s.kettle.leaf[1] > 0.95, 40.0), "and winds it aside: %.2f" % s.kettle.leaf[1]); _still("open"); var one := MillSteel.part("slug", 0.42); one.ours = true; one.hot = MillSteel.POURED; var m := s.add_steel(MillSteel.whole([one]), _pot(-0.4, 0.6, -6.5)); g._embody(m); await idle(4.0); tell("slug", "%d %.0f" % [m, MillSteel.hottest(s.items[m].steel)])
+	await hear("seen"); check(s.bodies[1].chill.warm > 262.0, "and the other is warming: %.0f" % s.bodies[1].chill.warm); await _same("kettle"); await hear("bye")
+
+
+func _guest_15() -> void:
+	await _aboard(); var s := g.sim; await put(_pot(0.3, 0.05, -2.5)); await face(_pot(-0.4, 1.0, -8.0)); tell("in"); await hear("cold"); check(await real(func() -> bool: return g.hud.frost > 0.3, 8.0), "ice on its eye: %.2f" % g.hud.frost); check(s.chill.pace() < 1.0, "and its joints drag: %.2f" % s.chill.pace()); check(g.net.mate._coated, "the other shines"); _still("ice"); tell("drags")
+	check(await real(func() -> bool: return g.body.position.distance_to(MillKettleRoom.WAKES) < 0.5, 12.0), "it stops, and comes to on the sill: %s" % (g.body.position - MillKettle.AT)); var n := int(await hear("coat")); check(await real(func() -> bool: return g.things.has(n), 5.0), "a coat"); await put(_pot(0.1, 0.05, 1.7)); await face((g.things[n] as MillItem).global_position); await idle(0.8); check(g.look.get("item", -1) == n, "seen"); await tap(KEY_E)
+	check(await real(func() -> bool: return s.wears(MillMap.COAT), 4.0), "and put on"); await idle(1.0); tell("wears"); await put(_pot(-0.1, 0.05, -10.6)); await face(_pot(-0.1, 1.2, -12)); await idle(0.6); tell("near"); await hear("chip"); await face(_pot(0.0, 1.2, -12)); key(KEY_Q, true); check(await real(func() -> bool: return not s.kettle.shut(MillKettle.DOOR), 80.0), "the door is chipped free: %.2f" % s.kettle.over(MillKettle.DOOR)); _still("chips"); key(KEY_Q, false); tell("chipped")
+	await put(_pot(-0.75, 0.05, -10.4)); await face(MillLock.grip(16)); await idle(0.4); check(g.look.get("wheel", -1) == 16, "its wheel: %s" % [g.look.get("what", "")]); key(KEY_E, true); check(await real(func() -> bool: return s.kettle.leaf[1] >= 0.95, 20.0), "wound aside"); key(KEY_E, false); _still("wound"); var told := (await hear("slug")).split(" "); n = int(told[0]); check(await real(func() -> bool: return s.items.has(n) and g.things.has(n), 5.0), "a slug")
+	check(absf(MillSteel.hottest(s.items[n].steel) - float(told[1])) < 80.0, "as hot as the other says: %.0f of %s" % [MillSteel.hottest(s.items[n].steel), told[1]]); await put(_pot(0.4, 0.05, -5.2)); await face((g.things[n] as MillItem).global_position); await idle(1.0); _still("slug"); await idle(4.0); tell("seen"); await _same("kettle"); await idle(0.5); tell("bye")

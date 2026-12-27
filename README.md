@@ -68,13 +68,13 @@ godot --path game                       # run it
   -s tests/fire_play.gd` plays lighting it (`mend`, or `round` with no parts at all). Two droids do it in part 11 of `tests/net_play.gd`.
   `dev/fire_stills.gd` takes its pictures.
 - `godot --headless --path game -s tests/ice.gd` tests how ice walks from warm to cold, and `tests/kettle.gd` the first passage of the place it is
-  for. `AAD_SANDBOX=1 PART=door godot --path game -s tests/kettle_play.gd` plays that by hand (`look`, `door`, `chip`). Nothing in the game
-  leads there yet.
+  for. `AAD_SANDBOX=1 PART=door godot --path game -s tests/kettle_play.gd` plays that by hand (`look`, `door`, `chip`, `cold`,
+  `coat`), and part 15 of `tests/net_play.gd` with two droids. `tests/chill.gd` tests how a droid cools. Nothing in the game leads there yet.
 - `godot --headless --path game -s tests/voyage.gd` tests the journey, `tests/turn.gd` the refinery that turns, `tests/pot.gd` its furnace,
   `tests/over.gd` flying across, `tests/home.gd` the homes at its other end, and `tests/heart.gd` the furnace at work aboard. `AAD_SANDBOX=1
   PART=sail godot --path game -s tests/voyage_play.gd` plays going there (`sail`, `cross`, `fall`), and `tests/yards_play.gd` the place
   itself (`look`, `down`, `hall`, `heart`, `up`, `homes`, `over`, `tuck`, `given`, `board`, `cast`). Two droids do it in parts 12 to 14.
-- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `14`) and the
+- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `15`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
   -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number

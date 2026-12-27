@@ -21,6 +21,7 @@ var body: CharacterBody3D
 var ball := CollisionShape3D.new()
 var frame := Basis.IDENTITY
 var model := ClimberModel.new()
+var _coated := false
 ## Whether its feet are on something.
 var grips := false
 var landed := 0.0
@@ -52,7 +53,13 @@ func setup(b: CharacterBody3D) -> void:
 func be(on: bool) -> void:
 	if on and not _built and not plain: _built = true; model.build(); model.own_view(true); model.wake(true); for k in ClimberModel.LEGS: _feet.append({"at": Vector3.ZERO, "up": Vector3.UP, "from": Vector3.ZERO, "from_up": Vector3.UP, "to": Vector3.ZERO, "to_up": Vector3.UP, "t": 1.0})
 	visible = on and not plain; ball.set_deferred("disabled", not on); frame = Basis.IDENTITY; _seen = frame; _was = frame; grips = false; _lost = 9.0; _free = 0.0
+	if _built: coat(_coated)
 	if on: for k in _feet.size(): _plant(k, body.position + model.rest(k), Vector3.UP, true)
+
+
+## Bright film over all of it, or none.
+func coat(worn: bool) -> void:
+	_coated = worn; if _built: DroidModel.coat(model, worn)
 
 
 ## The torch under its chin, or the place where it was.
