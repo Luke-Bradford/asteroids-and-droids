@@ -75,7 +75,8 @@ godot --path game                       # run it
   `tests/garden.gd` tests what is won there: the seed, the water, and the bed they are for. `AAD_SANDBOX=1 PART=bed godot --path game
   -s tests/garden_play.gd` plays it (`found`, `bed`, `green` or `haul`), and part 17 of `tests/net_play.gd` does so with two droids.
 - `godot --headless --path game -s tests/glare.gd` tests the light at the Bright: the shaft, mirrors, and what heat does to a droid.
-  `AAD_SANDBOX=1 PART=door godot --path game -s tests/parasol_play.gd` plays carrying it (`look`, `door`, `shade`). Only tests can get there yet.
+  `AAD_SANDBOX=1 PART=door godot --path game -s tests/parasol_play.gd` plays carrying it (`look`, `door`, `shade`). `tests/sitter.gd`
+  tests waking the droid at the last bed. Only tests can get there yet.
 - `godot --headless --path game -s tests/voyage.gd` tests the journey, `tests/turn.gd` the refinery that turns, `tests/pot.gd` its furnace,
   `tests/over.gd` flying across, `tests/home.gd` the homes at its other end, and `tests/heart.gd` the furnace at work aboard. `AAD_SANDBOX=1
   PART=sail godot --path game -s tests/voyage_play.gd` plays going there (`sail`, `cross`, `fall`), and `tests/yards_play.gd` the place
