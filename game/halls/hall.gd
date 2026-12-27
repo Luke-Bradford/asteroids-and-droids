@@ -151,7 +151,16 @@ func _load(path: String) -> void:
 const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35, "HoopBurnt": 0.12, "ColdFeedCut": 0.12, "ColdPump": 0.12, "Tanks": 0.12, "StrikeDesk": 0.05}
 
 
+## Pieces that have a skin of their own, and whose they are. Their light is that place's business and no switch's here.
+var fitted := {}
+
+
+func wear(place: Fitted) -> void:
+	for n: String in place.pieces: pieces[n] = place.pieces[n]; fitted[n] = place
+
+
 func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) -> MeshInstance3D:
+	if fitted.has(name): var own := (fitted[name] as Fitted).put(name, at, yaw); add_child(own); return own
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name

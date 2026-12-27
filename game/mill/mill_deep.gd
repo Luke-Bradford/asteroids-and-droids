@@ -4,6 +4,10 @@ extends Node3D
 ## their pits and the great switch. What is so of them is MillWheels' business.
 
 const PATH := "res://assets/models/wheels/wheels.glb"
+## The room itself and the machines in it have skins of their own: tools/blender/wheel_room.py. What there is only the wheel and the hatch of stays above.
+const ROOM := "wheel_room"
+## What of the room's walls is worth bumping into; behind it there is plain hull.
+const HARD: Array[String] = ["frame", "skin_pale", "skin_white", "cast", "alu", "steel", "tag_yellow", "pipe", "lagging", "shadow"]
 ## Where the stair comes up into the garden, and how wide and how long the hole is.
 const WAY := Vector3(7.7, 0, 150.5)
 const WIDE := 2.2
@@ -36,12 +40,18 @@ var _arm: MeshInstance3D
 var _went: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _clicked: Array[int] = [0, 0, 0, 0]
 var _parts: Array[Node3D] = []
+var _room: Fitted
+var _lit := Node3D.new()
 var _bars: Array[MeshInstance3D] = []
+
+
+static func fitted() -> Fitted: return Fitted.new(ROOM)
 
 
 func setup(g: MillGame) -> void:
 	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = 0.45; hall.group = GROUP
-	MillSolid.like(_put("WheelRoom", MillWheels.AT)); _put("WheelStair", MillWheels.AT); _lights()
+	_room = hall.fitted.WheelWalls; MillSolid.some(_put("WheelWalls", MillWheels.AT), HARD); MillSolid.some(_put("WheelFloor", MillWheels.AT), HARD); _put("WheelOver", MillWheels.AT); _put("WheelFit", MillWheels.AT).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; _put("WheelStair", MillWheels.AT)
+	_lit.position = MillWheels.AT; add_child(_lit); _room.light_up(_lit, AABB(Vector3(-7.4, -0.8, -10.1), Vector3(14.8, 9.7, 20.2))); _lights()
 	for k in 3:
 		var at := MillWheels.PITS[k]; hall.group = GROUP; var lid := _put("PitLid", at); _pane(lid); MillSolid.like(lid); hall.group = ""; hall.filth = 0.0; _wheels.append(_put("GreatWheel", at, 0.0, true)); hall.filth = 0.45
 		var l := SpotLight3D.new(); l.position = at + Vector3(0, -1.35, 0); l.rotation_degrees.x = 90; l.spot_angle = 68; l.spot_range = 10.0; l.spot_attenuation = 0.8; l.light_color = Color(0.72, 0.88, 1.0); l.light_energy = 0.0; l.shadow_enabled = true; l.shadow_bias = 0.03; l.light_size = 0.02; l.shadow_blur = 2.5; l.visible = false; add_child(l); _glows.append(l)
@@ -80,10 +90,7 @@ func _solid() -> void:
 
 
 func _lights() -> void:
-	var hall := game.view.hall; var at := MillWheels.AT
-	for z: float in [-5.75, 0.3, 6.35]:
-		var l := SpotLight3D.new(); l.position = at + Vector3(-1.6, 6.8, z); l.rotation_degrees.x = -90; l.spot_angle = 66; l.spot_range = 11.0; l.spot_attenuation = 0.8; l.light_color = Color(0.86, 0.94, 1.0); l.light_energy = 13.0; l.light_specular = 0.4; l.shadow_enabled = true; l.light_size = 0.25; hall.hang(l)
-	for z: float in [-7.5, -1.5, 4.5]: hall._small(at + Vector3(4.6, 4.6, z), Color(1.0, 0.82, 0.60), 2.6, 8.5)
+	var hall := game.view.hall
 	hall._small(MillMap.place("wheels", Vector3(0, 2.75, 1.0)), Color(1.0, 0.72, 0.42), 1.2, 4.0); (hall._of(GROUP).lights.back() as Light3D).light_specular = 0.0
 
 
@@ -116,7 +123,7 @@ func show_as(dt: float) -> void:
 		if k == 0 and _went[0] < FIRST and now >= FIRST: game.air.at("thump", WAY, 0.9, 0.6, 24.0); game.air.tremor = maxf(game.air.tremor, 0.12)
 		_went[k] = now; moved = true
 	if moved: _show()
-	game.view.hall.light(GROUP, w.up)
+	game.view.hall.light(GROUP, w.up); _lit.visible = near; if near: _room.shine(float(w.up), w.hatch * float(game.sim.working("commons")))
 	var tilt := 0.0 if game.sim.on.wheels else OUT; _arm.basis = Basis(Vector3.UP, deg_to_rad(MillMap.MACHINES.wheels.yaw)) * Basis(Vector3.RIGHT, move_toward(_arm.get_meta("tilt", tilt), tilt, dt * 5.0)); _arm.set_meta("tilt", move_toward(_arm.get_meta("tilt", tilt), tilt, dt * 5.0))
 	for k in 3:
 		var fast := sqrt(w.held[k]); if near: _wheels[k].rotate_y(minf(fast * FASTEST, SHOWN) * dt * (-1.0 if k == 1 else 1.0))

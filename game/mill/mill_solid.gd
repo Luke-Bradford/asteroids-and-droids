@@ -16,6 +16,15 @@ static func like(m: MeshInstance3D) -> StaticBody3D:
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = _shapes[m.mesh]; b.add_child(c); b.collision_mask = 0; m.add_child(b); return b
 
 
+## Solid to only so much of its mesh as is made of `what`: a wall's cupboards and stairs, and not every weld behind them.
+static func some(m: MeshInstance3D, what: Array[String]) -> StaticBody3D:
+	var tris := PackedVector3Array()
+	for k in m.mesh.get_surface_count():
+		if m.mesh.surface_get_material(k).resource_name not in what: continue
+		var part := m.mesh.surface_get_arrays(k); var at: PackedVector3Array = part[Mesh.ARRAY_VERTEX]; for i: int in part[Mesh.ARRAY_INDEX]: tris.append(at[i])
+	var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(tris); var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = s; b.add_child(c); b.collision_mask = 0; m.add_child(b); return b
+
+
 static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	# The hall: floor, walls, ends.
 	box(on, Vector3(46, 1, 104), Vector3(0, -0.5, 46))

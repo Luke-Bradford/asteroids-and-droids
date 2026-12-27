@@ -1,0 +1,86 @@
+shader_type spatial;
+// A thing with a skin of its own, in three layers. A scan of what it is made of, laid on by the thing's own page, so that it is cut and
+// turned as real plate is. What a hundred years did, from the page bake.py wrote (red: near a corner, green: shut in, blue: open to the
+// room). And the light that comes off everything else in the room, which bake.py worked out by following it round.
+uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D age : repeat_enable, filter_linear_mipmap_anisotropic; // chips, scratches, blotches, what has run down
+uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;
+uniform sampler2D lamps : repeat_disable, filter_linear_mipmap, hint_default_black;
+uniform sampler2D stair : repeat_disable, filter_linear_mipmap, hint_default_black;
+uniform float lamps_on = 0.0;
+uniform float stair_on = 0.0;
+uniform vec3 colour = vec3(0.5);             // what it comes to on the whole, in linear light
+uniform vec3 under = vec3(0.30, 0.29, 0.27); // what shows where the top coat has gone, and whether that is bare metal
+uniform float under_metal = 1.0;
+uniform float grain = 1.0;                   // how much of the scan's own light and dark is kept
+uniform float across = 24.0;                 // how many metres the page is across
+uniform float metres = 1.0;                  // how many the scan is
+uniform float rough = 0.5;
+uniform float metal = 0.0;
+uniform float bump = 1.0;
+uniform float wear = 0.0;                    // how far its corners have gone
+uniform float chips = 0.0;                   // and how much of it has been knocked off elsewhere
+uniform float dirt = 0.6;
+uniform float walked = 0.0;                  // boots: what stands up of it is rubbed bright where people went
+uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here, this far across the room and this far to either side
+varying float astray;
+varying vec3 nrm;
+varying float part;
+
+vec2 shift(float k) { return fract(sin(vec2(k * 127.1 + 3.7, k * 311.7 + 9.2)) * 43758.5453); }
+
+void vertex() {
+	astray = (VERTEX.x - lane.x) / lane.y;
+	nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	part = COLOR.b;
+}
+
+void fragment() {
+	vec2 at = UV2 * across;
+	vec2 dx = dFdx(at); vec2 dy = dFdy(at);
+	vec2 own = shift(floor(part * 211.0) + 1.0);
+	vec4 far = textureGrad(age, at * 0.13 + own, dx * 0.13, dy * 0.13);
+	// A picture laid edge to edge shows where it repeats, so two copies lie at different shifts and a slow noise wanders between them.
+	float n = far.b * 5.0 + part * 7.0; float f = fract(n);
+	vec2 u = at / metres + own; vec2 ux = dx / metres; vec2 uy = dy / metres;
+	vec2 one = u + shift(floor(n)); vec2 two = u + shift(floor(n) + 1.0); float mixed = smoothstep(0.35, 0.65, f);
+	vec3 scan = mix(textureGrad(diff, one, ux, uy).rgb, textureGrad(diff, two, ux, uy).rgb, mixed);
+	vec3 a = mix(textureGrad(arm, one, ux, uy).rgb, textureGrad(arm, two, ux, uy).rgb, mixed);
+	vec3 bend = mix(textureGrad(nor, one, ux, uy).xyz, textureGrad(nor, two, ux, uy).xyz, mixed);
+	vec3 mean = textureLod(diff, vec2(0.5), 16.0).rgb; float even = textureLod(arm, vec2(0.5), 16.0).g;
+	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83, dy * 0.83);
+	vec3 m = texture(marks, UV2).rgb;
+
+	float light = dot(scan, vec3(0.33)) / max(dot(mean, vec3(0.33)), 0.001);
+	vec3 col = colour * mix(vec3(1.0), scan / max(mean, vec3(0.004)), grain) * mix(0.94, 1.06, part);
+	float r = clamp(rough * mix(1.0, a.g / max(even, 0.05), 0.8), 0.04, 1.0);
+	float me = metal;
+	float painted = 1.0 - metal;
+
+	// Hands, breath and wiping: seen in how it shines and hardly at all in its colour.
+	r = clamp(r + (far.a - 0.25) * 0.22 + (near.b - 0.3) * 0.08, 0.05, 1.0);
+	col *= mix(1.0, 0.90 + 0.16 * far.a, dirt);
+	// Scratches, and the top coat gone at corners and wherever something hit it.
+	float scratch = near.g * smoothstep(0.25, 0.6, far.b);
+	r = mix(r, 0.35, scratch * 0.5 * painted); col *= 1.0 + scratch * 0.25 * painted;
+	float corner = m.r * (1.0 - 0.75 * smoothstep(0.35, 0.9, m.g));
+	float gone = smoothstep(0.42, 0.60, corner * wear * 1.25 + (near.r - 0.30) * 0.45 * wear + (far.a - 0.4) * 0.15);
+	gone = max(gone * step(0.001, wear), step(0.001, chips) * smoothstep(0.45, 0.62, near.r) * smoothstep(0.80 - chips, 0.95 - chips, far.a + (far.b - 0.35) * 0.3));
+	// Boots take the paint off whatever stands proud.
+	float went = walked * (0.20 + 0.80 * smoothstep(1.35, 0.35, abs(astray) + (far.a - 0.3) * 0.7)) * smoothstep(0.15, 0.7, m.b);
+	float trod = went * smoothstep(1.02, 1.35, light + (far.b - 0.35) * 0.35 + (near.r - 0.25) * 0.3 + (went - 0.7) * 0.3);
+	gone = max(gone, trod * 0.75); r = mix(r, r * 0.72, went); col *= mix(1.0, 1.18, went);
+	col = mix(col, under * mix(0.85, 1.1, near.b), gone); r = mix(r, 0.42, gone); me = mix(me, under_metal, gone);
+	// Dirt lies where nobody could get at it, and dust on whatever looks up.
+	float shut = smoothstep(0.16, 0.92, m.g + (far.a - 0.3) * 0.35 + (near.b - 0.35) * 0.15) * dirt;
+	col = mix(col, col * vec3(0.34, 0.29, 0.24) + vec3(0.004, 0.003, 0.002), shut * 0.85); r = mix(r, 0.92, shut * 0.8); me *= 1.0 - shut * 0.7;
+	float ledge = smoothstep(0.75, 0.97, nrm.y) * dirt * (1.0 - walked) * clamp(0.25 + far.b * 0.7 + m.g * 0.4 - m.r * 0.3, 0.0, 1.0);
+	col = mix(col, vec3(0.23, 0.21, 0.185), ledge * 0.55); r = mix(r, 0.95, ledge * 0.8); me *= 1.0 - ledge * 0.7;
+
+	ALBEDO = col; ROUGHNESS = r; METALLIC = me;
+	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
+	AO = a.r * mix(0.35, 1.0, m.b) * mix(1.0, 0.45, m.g); AO_LIGHT_AFFECT = 0.25;
+	IRRADIANCE = vec4(texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on, 1.0);
+}

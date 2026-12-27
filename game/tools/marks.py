@@ -1,0 +1,188 @@
+"""Draw the sheet of marks: everything painted, stuck or written on the ship.
+
+python game/tools/marks.py <folder with the fonts>
+The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
+License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
+A mark says what somebody aboard needed to know. None of it is there to fill a wall.
+"""
+import json
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+FONTS, OUT, SIZE = Path(sys.argv[1]), Path(__file__).resolve().parent.parent / "assets" / "marks", 4096
+STENCIL, TEXT, BOLD, HAND, PEN = "SairaStencilOne-Regular", "BarlowCondensed-Medium", "BarlowCondensed-SemiBold", "PermanentMarker-Regular", "ReenieBeanie"
+CREAM, BLACK, YELLOW, RED, WHITE, GREEN = (196, 188, 166), (30, 30, 29), (196, 146, 34), (150, 38, 26), (205, 203, 194), (46, 92, 66)
+rng = np.random.default_rng(4)
+random.seed(4)
+
+
+def font(name, size):
+    return ImageFont.truetype(str(FONTS / f"{name}.ttf"), size)
+
+
+def noise(w, h, cell, octaves=4):
+    out, amp, total = np.zeros((h, w), np.float32), 1.0, 0.0
+    for _ in range(octaves):
+        small = rng.random((max(2, int(h / cell) + 2), max(2, int(w / cell) + 2)), np.float32)
+        out += amp * np.asarray(Image.fromarray((small * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255
+        total, amp, cell = total + amp, amp * 0.55, max(2, cell / 2)
+    return out / total
+
+
+def worn(img, much, cell=90):
+    """Paint and paper that a hundred years have been at: gone in patches, thin at its edges, scratched through."""
+    a = np.asarray(img).astype(np.float32)
+    h, w = a.shape[:2]
+    n = noise(w, h, cell) * 0.75 + noise(w, h, 7, 2) * 0.25
+    keep = np.clip((n - (0.30 + much * 0.26)) * 9 + 0.5, 0, 1)
+    lines = Image.new("L", (w, h), 255)
+    d = ImageDraw.Draw(lines)
+    for _ in range(int(much * w * h / 9000)):
+        x, y, t = random.uniform(0, w), random.uniform(0, h), random.gauss(0.2, 0.5)
+        k = random.uniform(10, 120)
+        d.line([(x, y), (x + k * np.cos(t), y + k * np.sin(t))], fill=random.randint(0, 150), width=1)
+    a[..., 3] *= keep * np.asarray(lines, np.float32) / 255
+    a[..., :3] *= (0.86 + 0.24 * noise(w, h, cell * 1.5))[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def words(lines, name, size, colour, pad=8, gap=1.0, middle=False, much=0.5, spread=0):
+    """Letters alone, straight on the metal."""
+    f = font(name, size)
+    boxes = [f.getbbox(t) for t in lines]
+    w, step = max(b[2] for b in boxes) + pad * 2, int(size * gap)
+    img = Image.new("L", (w, step * len(lines) + pad * 2 + size // 4), 0)
+    d = ImageDraw.Draw(img)
+    for k, t in enumerate(lines):
+        d.text(((w - boxes[k][2]) / 2 if middle else pad, pad + k * step), t, font=f, fill=255)
+    img = img.crop((0, max(0, img.getbbox()[1] - pad), w, min(img.height, img.getbbox()[3] + pad)))
+    if spread:  # sprayed through a stencil: soft, and a little got under it
+        img = ImageChops.lighter(img.filter(ImageFilter.GaussianBlur(1.0)), img.filter(ImageFilter.GaussianBlur(spread)).point(lambda v: int(v * 0.5)))
+    out = Image.new("RGBA", img.size, (*colour, 255))
+    out.putalpha(img)
+    return worn(out, much)
+
+
+def plate(lines, ground=CREAM, ink=BLACK, size=44, head=None, wide=None, much=0.12, rim=True, foot=None):
+    """A plate or a sticker: a ground, a rule round it, and what it has to say."""
+    f, b, t = font(TEXT, size), font(BOLD, int(size * 1.35)), font(TEXT, int(size * 0.62))
+    rows = ([(head, b)] if head else []) + [(x, f) for x in lines] + ([(foot, t)] if foot else [])
+    w = wide or max(k.getbbox(x)[2] for x, k in rows) + size * 2
+    h = sum(int(k.size * 1.12) for _, k in rows) + size
+    img = Image.new("RGBA", (int(w), int(h)), (*ground, 255))
+    d, y = ImageDraw.Draw(img), size * 0.42
+    if rim:
+        d.rounded_rectangle((5, 5, w - 6, h - 6), 10, outline=(*ink, 255), width=3)
+    for x, k in rows:
+        d.text((size, y), x, font=k, fill=(*ink, 255))
+        y += int(k.size * 1.12)
+    a = Image.new("L", img.size, 0)
+    ImageDraw.Draw(a).rounded_rectangle((0, 0, w - 1, h - 1), 12, fill=255)
+    img.putalpha(a)
+    return worn(img, much, 140)
+
+
+def arrow(text, ground=GREEN, ink=WHITE, size=54):
+    """Which way it goes, and what it is: on a pipe."""
+    f = font(BOLD, size)
+    w, h = f.getbbox(text)[2] + size * 3, int(size * 1.5)
+    img = Image.new("RGBA", (w, h), (*ground, 255))
+    d = ImageDraw.Draw(img)
+    d.text((size * 0.5, size * 0.02), text, font=f, fill=(*ink, 255))
+    x = w - size * 2
+    d.polygon([(x, h * 0.36), (x + size * 0.9, h * 0.36), (x + size * 0.9, h * 0.12), (x + size * 1.7, h * 0.5), (x + size * 0.9, h * 0.88), (x + size * 0.9, h * 0.64), (x, h * 0.64)], fill=(*ink, 255))
+    return worn(img, 0.35)
+
+
+def bars(w, h, step=90):
+    """Black on yellow, leaning."""
+    img = Image.new("RGBA", (w, h), (*YELLOW, 255))
+    d = ImageDraw.Draw(img)
+    for x in range(-h, w + h, step * 2):
+        d.polygon([(x, h), (x + step, h), (x + step + h, 0), (x + h, 0)], fill=(*BLACK, 255))
+    return worn(img, 0.75, 120)
+
+
+def tally(n):
+    img = Image.new("L", (700, 220), 0)
+    d = ImageDraw.Draw(img)
+    for k in range(n):
+        x = 40 + k * 66 + random.randint(-6, 6)
+        d.line([(x + random.randint(-7, 7), 20 + random.randint(-8, 8)), (x + random.randint(-9, 9), 190 + random.randint(-14, 14))], fill=235, width=4)
+    out = Image.new("RGBA", img.size, (*WHITE, 255))
+    out.putalpha(img.filter(ImageFilter.GaussianBlur(0.8)))
+    return out
+
+
+def ring(r=700, thick=52):
+    """A painted ring on the floor, trodden through on one side."""
+    img = Image.new("L", (r * 2, r * 2), 0)
+    ImageDraw.Draw(img).ellipse((4, 4, r * 2 - 4, r * 2 - 4), outline=255, width=thick)
+    out = Image.new("RGBA", img.size, (*YELLOW, 255))
+    out.putalpha(img)
+    return worn(out, 1.0, 160)
+
+
+def marks():
+    for k in "123":
+        yield f"big{k}", words([k], STENCIL, 620, CREAM, much=0.75, spread=5)
+    yield "store", words(["ENERGY STORE"], STENCIL, 150, CREAM, much=0.7, spread=3)
+    for k in range(141, 156):
+        yield f"fr{k}", words([f"FR {k}"], STENCIL, 84, CREAM, much=0.6, spread=2)
+    yield "deck", words(["DECK 0  FR 141-155", "PORT"], STENCIL, 74, BLACK, much=0.6, spread=2)
+    yield "magnet", plate(["No tools, no loose steel", "past the yellow line"], YELLOW, BLACK, 60, "STRONG MAGNETS")
+    yield "stand", plate(["Do not stand on a lid", "while its stop is drawn"], YELLOW, BLACK, 56, "WHEEL TURNS BELOW")
+    yield "isolate", plate(["Draw the great switch", "before you open this door"], CREAM, RED, 50, "LIVE BEHIND")
+    yield "bus", plate(["Main bus, 900 volts", "Bare metal. Keep off."], RED, WHITE, 56, "LIVE")
+    yield "vacuum", plate(["Pit under vacuum", "Vent before you lift the lid", "It takes forty minutes"], CREAM, BLACK, 46)
+    yield "routine", plate(["1  Bearings floating, lamp steady", "2  Stop drawn to the paint line", "3  Listen before you walk away", "4  Write it in the book"], CREAM, BLACK, 40, "START OF WATCH", foot="Station 0-143  issue 6")
+    yield "crane", plate(["Safe load 4 t"], YELLOW, BLACK, 74)
+    yield "exit", plate(["Garden"], GREEN, WHITE, 120, rim=False)
+    for k in range(1, 4):
+        yield f"bear{k}", plate([f"Bearing supply, wheel {k}", "Cells only. Never the mill."], CREAM, BLACK, 42, f"BS-{k}")
+        yield f"conv{k}", plate([f"Converter, wheel {k}", "140 kW in and out"], CREAM, BLACK, 42, f"CV-{k}")
+    yield "vac", plate(["Vacuum pump controls", "Pits 1, 2, 3"], CREAM, BLACK, 42, "VP-1")
+    yield "light", plate(["Lights and sockets", "Deck 0"], CREAM, BLACK, 42, "DB-0")
+    yield "air", plate(["Air handling", "Clean the screen monthly"], CREAM, BLACK, 42, "AH-7")
+    yield "smoke", plate(["Bottle, inert gas", "Leave the room first"], RED, WHITE, 48, "FIRE")
+    for name, text, g in (("cold_in", "CHILLED WATER IN", GREEN), ("cold_out", "CHILLED WATER OUT", GREEN), ("vac_line", "VACUUM", (70, 72, 74)), ("dry_air", "DRY AIR", (52, 84, 118))):
+        yield name, arrow(text, g)
+    for k in range(1, 13):
+        yield f"tag{k}", plate([f"{random.choice('ABCDK')}{random.randint(10, 99)}-{random.randint(100, 999)}"], random.choice((CREAM, CREAM, YELLOW)), BLACK, 40, rim=False)
+    yield "note_kick", words(["third one sticks.", "kick it.   R."], PEN, 110, (40, 48, 96), gap=0.8, much=0.1)
+    yield "note_quiet", words(["she sings when she is full"], PEN, 120, (52, 52, 52), much=0.15)
+    yield "note_tape", plate(["DOES NOT WORK", "since march"], (182, 170, 132), (34, 40, 84), 64, rim=False, much=0.2)
+    yield "hand_off", words(["LEAVE IT ON"], HAND, 130, RED, much=0.35)
+    yield "tally", tally(9)
+    yield "bars", bars(1800, 120)
+    yield "ring", ring()
+
+
+def main():
+    made = sorted(marks(), key=lambda m: -m[1].height)
+    sheet, spots, x, y, row, gap = Image.new("RGBA", (SIZE, SIZE), (128, 126, 120, 0)), {}, 0, 0, 0, 12
+    for name, img in made:
+        if x + img.width > SIZE:
+            x, y, row = 0, y + row + gap, 0
+        if y + img.height > SIZE:
+            raise SystemExit("the sheet is full")
+        sheet.paste(img, (x, y))
+        spots[name] = [x / SIZE, 1 - (y + img.height) / SIZE, (x + img.width) / SIZE, 1 - y / SIZE, img.width / img.height]
+        x, row = x + img.width + gap, max(row, img.height)
+    # What is under nothing takes the colour of what is beside it, or every edge would show grey from far off.
+    a = np.asarray(sheet).copy()
+    blur = np.asarray(Image.fromarray(np.dstack([a[..., :3] * (a[..., 3:] > 8), (a[..., 3] > 8) * 255]).astype(np.uint8)).resize((SIZE // 16, SIZE // 16), Image.BOX).resize((SIZE, SIZE), Image.BILINEAR), np.float32)
+    full = np.maximum(blur[..., 3:], 1) / 255
+    a[..., :3] = np.where(a[..., 3:] > 8, a[..., :3], np.clip(blur[..., :3] / full, 0, 255))
+    OUT.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(a).save(OUT / "marks.png", optimize=True)
+    (OUT / "marks.json").write_text(json.dumps(spots, indent=0))
+    print(f"{len(spots)} marks, {(y + row) * 100 // SIZE}% of the sheet")
+
+
+if __name__ == "__main__":
+    main()

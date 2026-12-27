@@ -1,0 +1,384 @@
+"""Fitting out: what a real ship has on the inside of her hull, drawn once and used with care.
+
+House rule for the new look. Nothing is a panel for the sake of a panel. A wall is what holds the air in: a milled plate, frames
+standing in off it, and hung on those whatever the people in that room needed, each with a reason, its own cable and its own name on it.
+Where nothing was needed the plate is bare or has a quilt tied over it to keep the warm in.
+
+Every wall is drawn along x, y up, facing +z. z = 0 is the inner face of the frames; the plate is DEEP behind it.
+Nothing here cuts its faces fine or measures itself, as shapes.Piece does: bake.py gives these pieces a skin of their own instead.
+"""
+import math
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import bmesh  # noqa: E402
+from mathutils import Vector, noise  # noqa: E402
+
+import shapes  # noqa: E402
+from parts import FACE, bezel, curve, loft, pierced, pod, rounded, shell, skin, up  # noqa: E402
+from shapes import aim, at  # noqa: E402
+
+DEEP = 0.36
+
+
+class Raw(shapes.Piece):
+    """A piece that will be given a skin by bake.py, so nothing is done to it here but to weigh its normals. Two lots of UVs: where a mark
+    lies on the sheet of marks, and where a face lies on its own page. Most faces are laid on the page by pages.py; those of a `laid` one
+    (hull plate, cloth) are laid flat here, in metres, because whoever draws a thing knows best how it unrolls."""
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.marked, self.page = self.bm.loops.layers.uv.new("mark"), self.bm.loops.layers.uv.new("page")
+        self.laid = self.bm.faces.layers.int.new("laid")
+
+    def lay(self, f, flat):
+        f[self.laid] = 1
+        for l, q in zip(f.loops, flat):
+            l[self.page].uv = q
+
+    def _cut_fine(self):
+        pass
+
+    def _hem(self):
+        pass
+
+    def _measure(self):
+        paint, part, seen = self.bm.verts.layers.float_color.new("Color"), 0, set()
+        for v in self.bm.verts:
+            if v in seen:
+                continue
+            part += 1
+            todo = [v]
+            seen.add(v)
+            while todo:
+                q = todo.pop()
+                q[paint] = (1.0, 0.0, (part * 0.618034) % 1.0, 1.0)
+                for e in q.link_edges:
+                    o = e.other_vert(q)
+                    if o not in seen:
+                        seen.add(o)
+                        todo.append(o)
+
+
+# --- what the ship is made of ----------------------------------------------------------------
+
+LONGS = 0.62  # how far apart the long stiffeners lie, all the way up her side
+
+
+def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(2.72, 5.82)):
+    """The inside of her hull: plate, welded, and pulled in a little between its stiffeners as all welded plate is; and the stiffeners that
+    run fore and aft, each a flat with a bulb along its edge. Heights are the wall's own, so that they go on from one bay to the next."""
+    if x1 - x0 < 0.1 or y1 - y0 < 0.1:
+        return
+    slot = p._slot(mat)
+    nu, nv = max(2, round((x1 - x0) / 0.2)), max(2, round((y1 - y0) / 0.155))
+    push = where.translation * 1.7
+
+    def bow(x, y):
+        along, up_ = (x - x0) / (x1 - x0), (y / LONGS) % 1.0
+        return -0.007 * math.sin(math.pi * along) ** 0.7 * math.sin(math.pi * up_) + 0.004 * noise.noise(Vector((x * 0.9, y * 0.9, 0)) + push)
+
+    rows = [[((x0 + (x1 - x0) * i / nu), (y0 + (y1 - y0) * j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
+    vs = [[p.bm.verts.new(where @ Vector((x, y, z + bow(x, y)))) for x, y in row] for row in rows]
+    for j in range(nv):
+        for i in range(nu):
+            q = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))
+            f = p.bm.faces.new([vs[a][b] for a, b in q])
+            f.material_index, f.smooth = slot, True
+            p.lay(f, [rows[a][b] for a, b in q])
+            p.inward += [(f, where @ Vector(((x0 + x1) / 2, (y0 + y1) / 2, 50)))]
+    flat = [(0.0, 0.0), (0.0, 0.006), (0.088, 0.006), (0.098, 0.017), (0.110, 0.019), (0.118, 0.011), (0.118, -0.002), (0.110, -0.006), (0.0, -0.006)]
+    if longs:
+        for k in range(math.ceil((y0 + 0.08) / LONGS), math.floor((y1 - 0.08) / LONGS) + 1):
+            skin(p, mat, [[where @ Vector((x, k * LONGS + b, z + a)) for a, b in flat] for x in (x0, x1)])
+    for y in seams:  # where one strake was welded to the next
+        if y0 + 0.05 < y < y1 - 0.05:
+            n = max(2, round((x1 - x0) / 0.05))
+            q = random.Random(round(y * 100) + round(where.translation.x * 7 + where.translation.z * 13))
+            lines = []
+            for i in range(n + 1):
+                x = x0 + (x1 - x0) * i / n
+                w, up_ = 0.0060 + q.uniform(-0.0012, 0.0012), y + q.uniform(-0.0012, 0.0012)
+                lines.append([where @ Vector((x, up_ + b * w, z + bow(x, up_) + a)) for a, b in ((-0.003, -1.3), (0.0030, -0.5), (0.0030, 0.5), (-0.003, 1.3))])
+            skin(p, mat, lines)
+
+
+def frame(p, where, x, high, mat="frame", wide=0.20, holes=True, foot=True):
+    """One of her frames: a web standing in off the plate with holes cut in it to save weight, a flange along its inner edge, and a knee
+    bolted down at the floor and up at the beam."""
+    w = where @ at(x, 0, 0)
+    n = int((high - 1.5) / 0.62)
+    cut = [[(-DEEP / 2 - 0.01 + a, 0.98 + k * 0.62 + b) for a, b in rounded(0.15, 0.30, 0.074, 4)] for k in range(n)] if holes else []
+    pierced(p, mat, w @ at(yaw=-90), [(-DEEP, 0), (0, 0), (0, high), (-DEEP, high)], cut, 0.026, 0.004)
+    loft(p, mat, w @ up(0, 0, -0.012), [(wide, 0.024, 0.006, 0.0), (wide, 0.024, 0.006, high)], n=2)
+    if foot:
+        for y, s in ((0.0, 1), (high, -1)):
+            for side in (-1, 1):
+                pierced(p, mat, w @ at(side * 0.013, y, -0.17), [(0, 0), (side * 0.30, 0), (side * 0.30, s * 0.05), (side * 0.05, s * 0.34), (0, s * 0.34)], [], 0.018, 0.004)
+            p.box(mat, w @ at(0, y + s * 0.012, -0.17), (wide + 0.10, 0.024, 0.40), 0.005)
+            for a in (-1, 1):
+                for b in (-0.06, -0.28):
+                    nut(p, w @ at(a * (wide / 2 + 0.018), y + s * 0.024, b, 0, 0 if s > 0 else 180), 0.013)
+
+
+def nut(p, where, r=0.012, mat="steel"):
+    """A nut on its washer with the end of its stud showing, standing along y. Small and cheap."""
+    p.lathe(mat, where, [(r * 1.9, 0), (r * 1.9, r * 0.28), (0, r * 0.28)], 10)
+    p.lathe(mat, where, [(r * 1.12, r * 0.28), (r * 1.12, r * 1.15), (r * 0.95, r * 1.3), (r * 0.58, r * 1.3), (r * 0.58, r * 2.0), (0, r * 2.05)], 6)
+
+
+def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.045, fallen=None, sag=0.02, mat="quilt", z=-0.11, step=0.06):
+    """A blanket tied over the plate: cloth both sides, wadding between, sewn through where it is tied down, slack between the ties.
+    `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how much of the blanket went with it, in metres."""
+    q, nu, nv = random.Random(seed), max(4, round(w / step)), max(4, round(h / step))
+    tx, ty = max(1, round(w / tie)), max(1, round(h / tie))
+    push = Vector((seed * 3.1, seed * 1.7, 0.3))
+    rows = []
+    for j in range(nv + 1):
+        row = []
+        for i in range(nu + 1):
+            u, v = i / nu, j / nv
+            a, b = abs(math.sin(math.pi * u * tx)), abs(math.sin(math.pi * v * ty))
+            rim = min(1.0, min(u, 1 - u) * w / 0.07, min(v, 1 - v) * h / 0.07)
+            puff = (a * b) ** 0.42 * 0.72 + 0.28 * min(a, b) ** 0.5
+            wrinkle = noise.noise(Vector((u * w * 6, v * h * 6, 0)) + push) * 0.010 + noise.noise(Vector((u * w * 14, v * h * 14, 3)) + push) * 0.004
+            c = Vector(((u - 0.5) * w, (v - 0.5) * h, fat * puff * rim ** 0.5 + wrinkle * puff + 0.006))
+            # Between ties the hem hangs in small bows.
+            c.y -= (1 - rim) * sag * a if v > 0.5 else -(1 - rim) * sag * 0.4 * a
+            c.x += (1 - rim) * 0.012 * b * (1 if u < 0.5 else -1)
+            c.z += (noise.noise(Vector((u * w * 1.1, v * h * 1.1, 7)) + push) + 0.3) * 0.05 * rim
+            if fallen:
+                corner, much = fallen
+                sx, sy = (1 if "r" in corner else -1), (1 if "t" in corner else -1)
+                lean = Vector((sx * 0.16, sy * 0.987, 0))  # a top corner drops over the front and hangs; a bottom one curls out
+                far = (c - Vector((sx * w / 2, sy * h / 2, 0))).dot(lean) + much  # how far past the line it folds along
+                if far > 0:
+                    round_ = 0.075 if sy > 0 else 0.30
+                    turn = min(far / round_, 2.95 if sy > 0 else 0.55)
+                    rest = max(0, far - turn * round_)
+                    lift = c.z
+                    c = c - lean * far + lean * (round_ * math.sin(turn) + rest * math.cos(turn)) + Vector((0, 0, round_ * (1 - math.cos(turn)) + rest * math.sin(turn)))
+                    c.z += lift * (math.cos(turn) - 1)
+                    if sy > 0:  # what hangs, hangs straight down, in folds
+                        c.x += sx * rest * 0.10
+                        c.z += (0.030 * math.sin(c.x * 13 + seed) + 0.018 * math.sin(c.x * 29 + seed * 2)) * min(1, rest * 2.5) + 0.02
+                    else:
+                        c.z += noise.noise(Vector((u * 5, v * 5, 5)) + push) * 0.05 * min(1, far * 3)
+            row.append(where @ (Vector((x, y, z)) + c))
+        rows.append(row)
+    slot = p._slot(mat)
+    vs = [[p.bm.verts.new(c) for c in row] for row in rows]
+    for j, (a, b) in enumerate(zip(vs, vs[1:])):
+        for i in range(nu):
+            f = p.bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+            f.material_index, f.smooth = slot, True
+            p.lay(f, [((i + s) / nu * w, (j + t) / nv * h) for s, t in ((0, 0), (1, 0), (1, 1), (0, 1))])
+    # The hem, turned back to the plate, so that it has a thickness.
+    line = vs[0] + [r[-1] for r in vs[1:]] + vs[-1][-2::-1] + [r[0] for r in vs[-2:0:-1]]
+    back = [p.bm.verts.new(v.co - (where.to_3x3() @ Vector((0, 0, 0.022)))) for v in line]
+    for k in range(len(line)):
+        n = (k + 1) % len(line)
+        f = p.bm.faces.new((line[n], line[k], back[k], back[n]))
+        f.material_index, f.smooth = slot, True
+    for i in range(tx + 1):
+        for j in range(ty + 1):
+            cx, cy = (i / tx - 0.5) * (w - 0.05), (j / ty - 0.5) * (h - 0.05)
+            if fallen:
+                sx, sy = (1 if "r" in fallen[0] else -1), (1 if "t" in fallen[0] else -1)
+                if (cx * sx - w / 2) * 0.16 + (cy * sy - h / 2) * 0.987 + fallen[1] > -0.04:
+                    p.lathe("steel", where @ at(x + cx, y + cy, -DEEP + 0.02, 0, FACE), [(0.006, 0), (0.006, 0.20), (0, 0.20)], 6)  # the stud it came off
+                    continue
+            if i in (0, tx) or j in (0, ty) or q.random() < 0.9:
+                p.lathe("steel", where @ at(x + cx, y + cy, z + 0.012, 0, FACE), [(0.019, 0), (0.019, 0.003), (0.007, 0.004), (0.007, 0.010), (0, 0.011)], 9)
+
+
+# --- what was hung on it ---------------------------------------------------------------------
+
+def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "cable", "cable", "cable_pale", "cable_red"), tie=0.34, sag=0.0, sides=8, step=0.12):
+    """Many cables that go the same way: no two as thick, none quite beside the next, tied together where somebody could reach."""
+    q = random.Random(seed)
+    line = curve(points, step)
+    run = []
+    for k in range(n):
+        r = q.uniform(*sizes) if q.random() < 0.8 else sizes[1] * 1.35
+        a, d = k * 2.399963 + q.uniform(-0.3, 0.3), spread * math.sqrt((k + 0.5) / n)
+        run.append((r, a, d, q.uniform(0, 9), q.choice(mats)))
+    side = None
+    frames = []
+    for k, c in enumerate(line):
+        way = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
+        side = way.cross(Vector((0, 1, 0)) if abs(way.y) < 0.9 else Vector((1, 0, 0))) if side is None else side
+        side = (side - way * side.dot(way)).normalized()
+        frames.append((c, side, way.cross(side), way))
+    gone = 0.0
+    for r, a, d, w, mat in run:
+        rings = []
+        for k, (c, s, o, way) in enumerate(frames):
+            t = k * step
+            loose = 1 + 0.35 * math.sin(t / tie * math.pi) ** 2
+            b = a + 0.5 * math.sin(t * 0.7 + w)
+            m = c + (s * math.cos(b) + o * math.sin(b)) * d * loose + Vector((0, -sag * math.sin(t / 0.9 * math.pi) ** 2 * (0.6 + 0.4 * math.sin(w)), 0))
+            rings.append([m + (s * math.cos(h * math.tau / sides) + o * math.sin(h * math.tau / sides)) * r for h in range(sides)])
+        skin(p, mat, rings)
+    for k, (c, s, o, way) in enumerate(frames):
+        gone += step
+        if gone >= tie and k < len(frames) - 1:
+            gone = 0.0
+            p.lathe("strap", aim(c, c + way * 0.01), [(spread + sizes[1] * 1.05, -0.006), (spread + sizes[1] * 1.25, -0.005), (spread + sizes[1] * 1.25, 0.005), (spread + sizes[1] * 1.05, 0.006)], 14)
+
+
+def tray(p, a, b, wide, seed, n=9, arms=None, out=(0, 0, 1), mat="alu", droop=0.03):
+    """A ladder for cables to lie in, from a to b, on arms off the wall behind it; and the cables, that have settled between its rungs."""
+    a, b, out = Vector(a), Vector(b), Vector(out)
+    way, long = (b - a).normalized(), (b - a).length
+    for s in (-1, 1):
+        o = out * (wide / 2) * s
+        pierced_rail(p, a + o, b + o, mat)
+    k = int(long / 0.30)
+    for i in range(k + 1):
+        c = a + way * (0.05 + (long - 0.1) * i / k)
+        p.box(mat, aim(c - out * wide / 2, c + out * wide / 2), (0.028, wide, 0.014), 0.003)
+    for d in (arms or []):
+        c = a + way * d
+        p.box("steel", aim(c - out * (wide / 2 + 0.10) + Vector((0, -0.035, 0)), c + out * (wide / 2 + 0.03) + Vector((0, -0.035, 0))), (0.045, wide + 0.13, 0.03), 0.004)
+        p.tube("steel", c - out * (wide / 2 + 0.08) + Vector((0, -0.24, 0)), c + out * wide * 0.3 + Vector((0, -0.045, 0)), 0.012, 8)
+    q = random.Random(seed)
+    for i in range(n):
+        x, r = (i + 0.5) / n - 0.5, q.uniform(0.008, 0.021)
+        m = q.choice(("cable", "cable", "cable", "cable_pale", "cable", "cable_red"))
+        pts, w = [], q.uniform(0, 9)
+        for j in range(int(long / 0.15) + 1):
+            t = j * 0.15
+            pts.append(a + way * t + out * ((x + 0.05 * math.sin(t * 0.8 + w)) * (wide - 0.06)) + Vector((0, 0.014 + r + (0.020 if q.random() < 0.02 else 0) - droop * 0.35 * abs(math.sin(t / 0.6 * math.pi + w)), 0)))
+        side = way.cross(Vector((0, 1, 0)))
+        skin(p, m, [[c + (side * math.cos(h * math.tau / 7) + Vector((0, 1, 0)) * math.sin(h * math.tau / 7)) * r for h in range(7)] for c in pts])
+
+
+def pierced_rail(p, a, b, mat):
+    """The side of a cable ladder: a thin strip on edge with its top turned over."""
+    way = (b - a).normalized()
+    p.box(mat, aim(a, b) , (0.012, (b - a).length, 0.012), 0.002)
+    lift = Vector((0, 0.035, 0))
+    side = way.cross(Vector((0, 1, 0)))
+    skin(p, mat, [[c + side * x + Vector((0, y, 0)) for x, y in ((-0.003, 0), (0.003, 0), (0.003, 0.07), (-0.003, 0.07))] for c in (a, b)])
+    p.box(mat, aim(a + lift * 2, b + lift * 2), (0.018, (b - a).length, 0.008), 0.002)
+
+
+def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf=1, ajar=0.0):
+    """A closed cupboard of switchgear standing in between two frames: `where` is the middle of its foot, at the back. A plinth, a body, a door let
+    into it on real hinges, two catches worn bright, a plate with its name, slots to breathe by, and its cables coming in at the top."""
+    q = random.Random(seed)
+    p.box("shadow", where @ at(0, 0.05, d / 2 - 0.02), (w - 0.06, 0.10, d - 0.04), 0.004)
+    f = where @ at(0, 0.10 + h / 2, 0)
+    loft(p, mat, f, [(w, h, 0.012, 0.0), (w, h, 0.012, d - 0.030), (w - 0.016, h - 0.016, 0.012, d - 0.024)], n=2)
+    each = (w - 0.03) / leaf
+    for k in range(leaf):
+        x = -w / 2 + 0.015 + (k + 0.5) * each
+        turn = where @ at(x - each / 2 + 0.008, 0.10 + h / 2, d - 0.004) @ at(yaw=-ajar * (k == 0)) @ at(each / 2 - 0.008)
+        shell(p, mat, turn @ at(0, 0, 0.006), (each - 0.010, h - 0.036, 0.022), 0.014, 0.005)
+        shell(p, mat, turn @ at(0, 0.02, 0.0185), (each - 0.11, h - 0.20, 0.005), 0.03, 0.002)  # the pressing that keeps it flat
+        for y in (-h * 0.36, h * 0.36):
+            p.lathe("steel", turn @ at(-each / 2 + 0.006, y, 0.018), [(0, -0.045), (0.009, -0.045), (0.009, 0.045), (0, 0.045)], 10)
+        for y in (-h * 0.30, h * 0.30):
+            c = turn @ at(each / 2 - 0.045, y, 0.017)
+            p.lathe("steel", c @ at(pitch=FACE), [(0.020, 0), (0.020, 0.004), (0.016, 0.006), (0, 0.006)], 16)
+            p.box("steel", c @ at(0, 0, 0.010, 0, 0, q.choice((0, 0, 8, 90))), (0.007, 0.030, 0.010), 0.002)
+        if vent:
+            for y in range(7):
+                loft(p, mat, turn @ at(0, -h * 0.30 + y * 0.026, 0.020), [(each * 0.44, 0.017, 0.008, 0.0), (each * 0.43, 0.008, 0.004, 0.009, 0, 0.004)], n=2)
+                p.box("shadow", turn @ at(0, -h * 0.30 + y * 0.026 - 0.0075, 0.0225), (each * 0.42, 0.005, 0.005), 0)
+        if k == 0 and lamp:
+            for j, m in enumerate(lamp):
+                c = turn @ at(-0.05 + j * 0.05, h * 0.36, 0.021)
+                p.lathe("steel", c @ at(pitch=FACE), [(0.013, 0), (0.013, 0.005), (0.009, 0.007)], 14)
+                p.lathe(m, c @ at(pitch=FACE), [(0.009, 0.004), (0.007, 0.012), (0, 0.014)], 12)
+
+
+def box(p, where, w, h, d, mat="skin_pale", feeds=2, seed=0, lamp=None):
+    """A small box on the wall with a lid on four screws, and conduits into its foot: `where` is the middle of its back."""
+    loft(p, mat, where, [(w, h, 0.016, 0.0), (w, h, 0.016, d - 0.018), (w - 0.006, h - 0.006, 0.016, d - 0.016), (w - 0.006, h - 0.006, 0.016, d - 0.012), (w, h, 0.016, d - 0.012), (w, h, 0.016, d - 0.003), (w - 0.006, h - 0.006, 0.013, d)], n=3)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            c = where @ at(sx * (w / 2 - 0.017), sy * (h / 2 - 0.017), d, 0, FACE)
+            p.lathe("steel", c, [(0.007, 0), (0.007, 0.003), (0.003, 0.0035), (0.003, 0.0015), (0, 0.0015)], 9)
+    q = random.Random(seed)
+    for k in range(feeds):
+        x = (k + 0.5) / feeds * w - w / 2
+        c = where @ at(x, -h / 2, d / 2, 0, 180)
+        p.lathe("steel", c, [(0, 0), (0.017, 0), (0.017, 0.010), (0.014, 0.012), (0.014, 0.026), (0.009, 0.030)], 8)
+        drop = q.uniform(0.25, 0.6)
+        p.pipe("cable", [c @ Vector((0, 0.02, 0)), c @ Vector((0, drop * 0.5, 0)), c @ Vector((q.uniform(-0.1, 0.1), drop, -d)), c @ Vector((q.uniform(-0.1, 0.1), drop + 0.2, -d - 0.1))], 0.0075, 0.10, 8)
+    if lamp:
+        c = where @ at(0, h * 0.2, d, 0, FACE)
+        p.lathe("steel", c, [(0.014, 0), (0.014, 0.005), (0.010, 0.007)], 14)
+        p.lathe(lamp, c, [(0.010, 0.004), (0.007, 0.014), (0, 0.016)], 12)
+
+
+def run(p, points, r, mat="lagging", every=1.1, hold=None, bend=None, sides=18, valve=None):
+    """A pipe that goes somewhere: bends of a real radius, a joint wherever two lengths meet, and a clip wherever something holds it up."""
+    pts = [Vector(q) for q in points]
+    p.pipe(mat, pts, r, r * 3 if bend is None else bend, sides)
+    for a, b in zip(pts, pts[1:]):
+        long, way = (b - a).length, (b - a).normalized()
+        n = int((long - r * 7) / every)
+        for k in range(n + 1):
+            c = a + way * (r * 3.5 + (long - r * 7) * (k + 0.5) / (n + 1))
+            w = aim(c, c + way * 0.01)
+            if mat == "lagging":  # tape where one length of the wrapping meets the next
+                p.lathe("strap", w, [(r, -0.026), (r + 0.003, -0.025), (r + 0.003, 0.025), (r, 0.026)], sides)
+            else:
+                for s in (-1, 1):
+                    p.lathe(mat, w, [(r, s * 0.002), (r * 1.42 + 0.010, s * 0.002), (r * 1.42 + 0.010, s * (0.012 + r * 0.12)), (r * 1.05, s * (0.014 + r * 0.12)), (r, s * (0.02 + r * 0.3))][::s], sides)
+                for k2 in range(6):
+                    nut(p, w @ at(0, 0, 0, k2 * 60 + 13) @ at(r * 1.22 + 0.007, 0.012 + r * 0.12, 0), 0.0055 + r * 0.03)
+    for c, way, back in (hold or []):
+        c, way, back = Vector(c), Vector(way), Vector(back)
+        p.lathe("steel", aim(c, c + way * 0.01), [(r, -0.018), (r + 0.006, -0.018), (r + 0.006, 0.018), (r, 0.018)], sides)
+        p.box("steel", aim(c + back.normalized() * r, c + back), (0.034, back.length - r, 0.010), 0.002)
+
+
+def grab_rail(p, where, long, mat="tag_yellow", out=0.075):
+    """A bar to hold on by when there is no weight: flat, not round, so that a glove can tell which way it is turned. Along x, on two feet."""
+    n = max(2, round(long / 0.8) + 1)
+    loft(p, mat, where @ at(-long / 2, 0, out, 90), [(0.012, 0.024, 0.005, 0.0), (0.020, 0.034, 0.009, 0.012), (0.020, 0.034, 0.009, long - 0.012), (0.012, 0.024, 0.005, long)], n=3)
+    for k in range(n):
+        x = -long / 2 + 0.05 + (long - 0.10) * k / (n - 1)
+        loft(p, "alu", where @ at(x, 0, 0), [(0.075, 0.050, 0.012, 0.0), (0.075, 0.050, 0.012, 0.007), (0.030, 0.024, 0.008, 0.016), (0.026, 0.022, 0.008, out - 0.008)], n=3)
+        for s in (-1, 1):
+            nut(p, where @ at(x + s * 0.026, 0, 0.007, 0, FACE), 0.0045)
+
+
+LIT = []  # every lamp that still burns: its middle, the way it lies, how long it is
+
+
+def hung_lamp(p, where, long, lit=True, mat="alu"):
+    """A length of light in its own guard, hung from a beam: `where` is the middle of its top, it shines down -y and lies along x."""
+    loft(p, mat, where @ at(-long / 2, -0.035, 0, 90), [(0.10, 0.05, 0.012, 0.0), (0.12, 0.07, 0.016, 0.02), (0.12, 0.07, 0.016, long - 0.02), (0.10, 0.05, 0.012, long)], n=3)
+    if lit:
+        LIT.append((where @ Vector((0, -0.09, 0)), (where.to_3x3() @ Vector((1, 0, 0))).normalized(), long - 0.12))
+    p.box("strip" if lit else "strip_dead", where @ at(0, -0.0735, 0), (long - 0.12, 0.010, 0.066), 0.003)
+    for k in range(int(long / 0.42) + 1):
+        x = -long / 2 + 0.06 + k * (long - 0.12) / int(long / 0.42)
+        p.pipe("steel", [where @ Vector(q) for q in ((x, -0.05, -0.064), (x, -0.105, -0.050), (x, -0.105, 0.050), (x, -0.05, 0.064))], 0.0035, 0.02, 6)
+    for z in (-0.026, 0.026):
+        p.tube("steel", where @ Vector((-long / 2 + 0.05, -0.106, z)), where @ Vector((long / 2 - 0.05, -0.106, z)), 0.0035, 6)
+    for x in (-long * 0.36, long * 0.36):
+        p.box("steel", where @ at(x, 0.02, 0), (0.05, 0.05, 0.03), 0.004)
+
+
+# --- what is written on it ---------------------------------------------------------------------
+
+MARKS = {}  # name: (u0, v0, u1, v1, wide / high), filled in by marks.py
+
+
+def mark(p, where, name, high, turn=0.0, lift=0.0015):
+    """Paint, a label or a stain out of the sheet of marks, lying on whatever is at `where`, facing its +z."""
+    u0, v0, u1, v1, shape = MARKS[name]
+    w, w2 = where @ at(0, 0, lift, 0, 0, turn), high * shape / 2
+    f = p.bm.faces.new([p.bm.verts.new(w @ Vector(q)) for q in ((-w2, -high / 2, 0), (w2, -high / 2, 0), (w2, high / 2, 0), (-w2, high / 2, 0))])
+    f.material_index, f.smooth = p._slot("mark"), False
+    for l, c in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+        l[p.marked].uv = c
