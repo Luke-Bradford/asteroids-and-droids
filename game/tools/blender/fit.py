@@ -14,12 +14,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import bmesh  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import shapes  # noqa: E402
-from parts import FACE, bezel, curve, loft, pierced, pod, rounded, shell, skin, up  # noqa: E402
+from parts import FACE, curve, loft, pierced, rounded, shell, skin, up  # noqa: E402
 from shapes import aim, at  # noqa: E402
 
 DEEP = 0.36

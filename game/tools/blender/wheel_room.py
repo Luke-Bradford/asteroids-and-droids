@@ -21,8 +21,8 @@ from mathutils import Vector  # noqa: E402
 import shapes  # noqa: E402
 import fit  # noqa: E402
 from fit import DEEP, Raw, box, cabinet, frame, grab_rail, hung_lamp, loom, mark, nut, plating, quilt, run, tray  # noqa: E402
-from parts import FACE, bar, bezel, flex, handrail, loft, pierced, pod, rounded, shell, soften, up  # noqa: E402
-from shapes import aim, at, start  # noqa: E402
+from parts import FACE, bar, bezel, flex, loft, pierced, pod, rounded, shell, soften, up  # noqa: E402
+from shapes import at, start  # noqa: E402
 from pages import lay_out  # noqa: E402
 from seen import only_seen  # noqa: E402
 from wheels import H, HOLE, L, PIT, PITS, RIBS, SWITCH, W, WAY, ring_of  # noqa: E402
