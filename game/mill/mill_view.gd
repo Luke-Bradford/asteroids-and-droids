@@ -49,6 +49,8 @@ var _probe := 0
 var _slow := 0.0
 ## Banks of lamps that something has put out: number to seconds left.
 var out := {}
+## Is somebody looking about the ship through another droid?
+var watched := false
 var _clock := 0.0
 var _turned: Array[float] = [0.0, 0.0, 0.0]
 
@@ -202,7 +204,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	_ragged = move_toward(_ragged, 1.0 if trying and way < 0 else 0.0, dt * 2.0); _seam_turn += dt * (sim.spin * 1.6 + (0.25 if trying and way > 0 else 0.0) - (0.8 if trying and way < 0 else 0.0))
 	_seam.set_shader_parameter("glow", (1.0 if trying else (0.12 if sim.live("drive") else 0.0)) * 3.0); _seam.set_shader_parameter("turn", _seam_turn); _seam.set_shader_parameter("ragged", _ragged)
 	for k in 2: hall.leaves[k].position.x = (-1.0 if k == 1 else 1.0) * sim.open * MillPorch.OPENS; hall.names[k].position.x = (1.0 if k == 0 else -1.0) * (4.1 + sim.open * MillPorch.OPENS); _leaf_solids[k].position.x = (4.0 + sim.open * MillPorch.OPENS) * (1.0 if k == 0 else -1.0)
-	crew.visible = sim.open > 0.0 or (ear.z > 98.0 and (MillPorch.aboard(ear) or ear.distance_to(MillPorch.AT) < 14.0))
+	crew.visible = watched or sim.open > 0.0 or (ear.z > 98.0 and (MillPorch.aboard(ear) or ear.distance_to(MillPorch.AT) < 14.0))
 	var near := ([ear] + others).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z - LOCK - 10.0).length() < 4.0) and ((sim.open >= 1.0 and sim.bus()) or sim.flags.has("crewlock"))
 	if near and _crew_open == 0.0: _sound("door", Vector3(0, 1.5, LOCK + 10), 0.8, 1.2, 12.0)
 	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * 1.1); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36

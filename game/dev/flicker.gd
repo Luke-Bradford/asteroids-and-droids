@@ -42,7 +42,7 @@ func _initialize() -> void:
 		for a in 6: for r: float in [4.4, 6.5]: tom.append(MillGarden.MIDDLE + Vector3(cos(a * TAU / 6.0 + 0.3) * r, 1.6, sin(a * TAU / 6.0 + 0.3) * r))
 	if OS.get_environment("ONLY") in ["tom", "homes"]: print("in it: ", g.yards.here(), " built ", g.yards._built, " the homes' side ", g.yards._tops)
 	if OS.get_environment("ONLY") in ["fire", ""]: for m in g.gallery._parts + g.deep._parts: m.visible = true
-	g.process_mode = Node.PROCESS_MODE_DISABLED; g.view.crew.visible = true; g.hud.visible = false; _paint(root)
+	g.process_mode = Node.PROCESS_MODE_DISABLED; g.view.crew.visible = true; g.hud.visible = false; g.eye.tune(0.0, 0); _paint(root)
 	for l in root.find_children("*", "Light3D", true, false): (l as Light3D).visible = false
 	for l in root.find_children("*", "VoxelGI", true, false): (l as Node3D).visible = false
 	for l in root.find_children("*", "ReflectionProbe", true, false) + root.find_children("*", "FogVolume", true, false) + root.find_children("*", "Decal", true, false): (l as Node3D).visible = false

@@ -33,6 +33,10 @@ func setup(g: MillGame, from: Vector3, home := false) -> void:
 func lamp() -> Vector3: return _model.transform * (LAMP / MillArms.SIZE)
 
 
+## Where it looks from.
+func eye() -> Transform3D: return _model.head.global_transform.orthonormalized()
+
+
 func _stand(s: MillSim) -> void: _at = s.kettle.fellow.stands(s); _model.position = _at; _model.rotation.y = s.kettle.fellow.faces(s)
 
 
