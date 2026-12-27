@@ -102,6 +102,7 @@ var _tells := 0.0
 var _firm := Vector3.ZERO
 var _stiff := false
 var _bare := 0.0
+var _under := 0.0
 ## How far the eye has given up on there being a floor, eased.
 var _hung := 0.0
 ## Looking through the lance, and not out of your own eyes.
@@ -1153,6 +1154,9 @@ func _open_eyes(dt: float) -> void:
 	var e := world.environment; _lit = move_toward(_lit, 1.0 if sim.working("hall") else 0.0, dt * 0.25); _crew = move_toward(_crew, 1.0 if camera.position.z > 104.0 and MillPorch.aboard(camera.position) else 0.0, dt * 0.7); e.ambient_light_energy = lerpf(lerpf(0.13, 0.10, _lit), 0.05, _crew); e.tonemap_exposure = lerpf(lerpf(1.30, 1.10, _lit), 0.95, _crew); e.volumetric_fog_density = lerpf(lerpf(0.0042, 0.0026, _lit), 0.0018, _crew); lamp.light_energy = lerpf(5.0, 2.2, maxf(_lit, _crew * float(sim.working("commons")))) * (0.6 if climbing() else 1.0)
 	# Out there it is hard black and hard light: nothing hangs in it.
 	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting)
+	# In a room with a skin of its own, what moves about is lit by the light off that room's walls.
+	_under = move_toward(_under, 1.0 if MillWheels.within(camera.position) else 0.0, dt * 1.4); var off := deep.glow(); var strong := maxf(maxf(off.r, off.g), maxf(off.b, 0.0001))
+	e.ambient_light_color = Hall.AIR.lerp(Color(off.r / strong, off.g / strong, off.b / strong).linear_to_srgb(), _under); e.ambient_light_energy = lerpf(e.ambient_light_energy, maxf(strong, 0.012), _under)
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)
 
 

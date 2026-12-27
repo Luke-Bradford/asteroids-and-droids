@@ -234,9 +234,11 @@ func bake(middle: Vector3, size: Vector3) -> VoxelGI:
 	return v
 
 
+## The cold glow that stands for light nobody has worked out.
+const AIR := Color(0.55, 0.68, 0.80)
 static func environment(with_power: bool) -> Environment:
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.004, 0.005, 0.008)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.55, 0.68, 0.80); e.ambient_light_energy = 0.24 if with_power else 0.11
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = AIR; e.ambient_light_energy = 0.24 if with_power else 0.11
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.0; e.tonemap_white = 10.0
 	e.ssao_enabled = true; e.ssao_radius = 1.4; e.ssao_intensity = 2.4; e.ssil_enabled = true; e.ssil_radius = 5.0; e.ssil_intensity = 0.8

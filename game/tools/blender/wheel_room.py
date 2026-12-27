@@ -68,7 +68,7 @@ def floor(p, f):
                     q = at(x0 + 0.07 + i * (x1 - x0 - 0.14) / 3, 0.0, z)
                     f.lathe("shadow", q, [(0.017, 0.0008), (0, 0.0008)], 12)
                     f.lathe("steel", q, [(0.013, 0.001), (0.011, 0.0022), (0.005, 0.0022), (0.004, 0.001), (0, 0.001)], 10)
-        f.lathe("steel", at(3.73, 0.0, (a + b) / 2), [(0.055, 0.0005), (0.055, 0.002), (0.040, 0.003), (0.036, 0.0008), (0, 0.0008)], 24)  # where a lifting ring screws in
+        f.lathe("frame", at(3.73, 0.0, (a + b) / 2), [(0.055, 0.0005), (0.055, 0.002), (0.040, 0.003), (0.036, 0.0008), (0, 0.0008)], 24)  # where a lifting ring screws in
     for x, z in PITS:  # the seat each lid stands on, and the pit's own wall
         p.lathe("steel", at(x, 0, z), [(PIT, -0.10), (PIT + 0.30, -0.10), (PIT + 0.30, 0.035), (PIT + 0.27, 0.055), (PIT + 0.02, 0.055), (PIT, 0.04), (PIT, -0.10)], 80)
         p.lathe("primer", at(x, 0, z), [(PIT + 0.02, -0.02), (PIT + 0.02, -1.5), (0, -1.5)], 56)
@@ -87,11 +87,11 @@ def walls(p, f):
         for x in stops:
             clear = behind and DOOR[0] * -1 - 5.6 < x < DOOR[0] * -1 + 1.4 and x > -6  # the leaf slides there
             frame(p, q @ at(0, 0, -0.10 if clear else 0), x, H)
-        p.box("primer", q @ at(0, H / 2, -DEEP - 0.03), (long * 2, H + 0.3, 0.05), 0) if not behind else None
+        p.box("primer", q @ at(0, H / 2, -DEEP - 0.06), (long * 2, H + 0.3, 0.05), 0) if not behind else None
         if behind:
             a, b = -DOOR[0] - DOOR[1], -DOOR[0] + DOOR[1]
             for x0, x1, y0 in ((-W, a, -0.15), (a, b, DOOR[2]), (b, W, -0.15)):
-                p.box("primer", q @ at((x0 + x1) / 2, (y0 + H + 0.15) / 2, -DEEP - 0.03), (x1 - x0, H + 0.15 - y0, 0.05), 0)
+                p.box("primer", q @ at((x0 + x1) / 2, (y0 + H + 0.15) / 2, -DEEP - 0.06), (x1 - x0, H + 0.15 - y0, 0.05), 0)
         for a, b in zip([-long, *stops], [*stops, long]):
             for y0, y1 in ((0.0, 2.62), (2.62, H)):
                 if behind and a - 0.1 < -DOOR[0] < b + 0.1 and y0 == 0:
@@ -109,9 +109,9 @@ def bays(p, f):
     # Three converters, one by its wheel, each fed from the bus over it; and the small cupboard that floats the bearings.
     for n, (k, side) in enumerate(((0, 0.55), (2, 0.35), (4, 0.62))):
         x = middle[k] + side
-        cabinet(p, q @ at(x, 0, -DEEP + 0.05), 1.24, 2.05, 0.50, 40 + n, lamp=("lamp_dead", "lamp_green") if n != 1 else ("lamp_dead",), leaf=2)
+        cabinet(p, q @ at(x, 0, -DEEP + 0.05), 1.24, 2.05, 0.50, 40 + n, lamp=("lamp_dead", "lamp_green") if n != 1 else ("lamp_dead",), leaf=2, meters=2)
         mark(f, q @ at(x - 0.31, 2.02, 0.205), f"conv{n + 1}", 0.105)
-        mark(f, q @ at(x + 0.31, 1.30, 0.200), "isolate", 0.13)
+        mark(f, q @ at(x + 0.31, 1.02, 0.200), "isolate", 0.13)
         for i in range(3):  # from each bar of the bus, down through the top
             y = 3.02 + i * 0.17
             p.pipe("rubber", [q @ Vector(v) for v in ((x - 0.3 + i * 0.3, y - 0.03, 0.17), (x - 0.3 + i * 0.3, 2.62, 0.17), (x - 0.3 + i * 0.3, 2.45, 0.05), (x - 0.3 + i * 0.3, 2.10, 0.0))], 0.034, 0.14, 12)
@@ -124,8 +124,8 @@ def bays(p, f):
     mark(f, q @ at(middle[2] - 0.86, 1.60, 0.067), "note_kick", 0.10, 3)
     # Between them. The first has lost half its blanket, and shows what a ship is.
     quilt(f, q, middle[1], 1.45, 2.20, 2.2, 3, fallen=("tl", 0.95))
-    quilt(f, q, middle[3], 1.80, 2.18, 1.45, 4)
-    cabinet(p, q @ at(middle[5] + 0.62, 0, -DEEP + 0.05), 1.02, 1.62, 0.44, 57, "skin_pale", True, ("lamp_green", "lamp_dead"))
+    quilt(f, q, middle[3], 1.80, 2.18, 1.45, 4, patch=(0.72, 0.36, 0.20, 0.30))
+    cabinet(p, q @ at(middle[5] + 0.62, 0, -DEEP + 0.05), 1.02, 1.62, 0.44, 57, "skin_pale", True, ("lamp_green", "lamp_dead"), meters=3)
     mark(f, q @ at(middle[5] + 0.62, 1.60, 0.145), "vac", 0.10)
     quilt(f, q, middle[5] - 0.72, 1.55, 1.12, 2.0, 6)
     quilt(f, q, middle[0] - 1.1, 2.25, 0.9, 0.62, 7)
@@ -154,8 +154,7 @@ def bays(p, f):
             loft(p, "ceramic", at(-W + 0.38, 3.02 + k * 0.17, z, 90), [(0.08, 0.10, 0.02, 0.0), (0.12, 0.145, 0.02, 0.012), (0.12, 0.145, 0.02, 0.022), (0.08, 0.10, 0.02, 0.034), (0.08, 0.10, 0.02, 0.05)], n=3)
     for x in (-5.2, -1.5, 1.35):
         loft(p, "ceramic", at(x, 3.19, -L + 0.28), [(0.16, 0.60, 0.03, 0.0), (0.16, 0.60, 0.03, 0.045), (0.10, 0.54, 0.03, 0.055), (0.10, 0.54, 0.03, 0.12)], n=3)
-    for k in (1, 3):
-        mark(f, q @ at(middle[k] + (0.2 if k == 1 else -0.3), 2.80, -0.025 if k == 3 else -0.03), "bus", 0.20) if k == 3 else None
+    mark(f, q @ at(middle[3] - 0.3, 2.80, -DEEP + 0.05), "bus", 0.20)
     # Two wires as thick as a wrist to every wheel and one back, along the floor under a ramp a trolley can cross.
     for x, z in PITS:
         for k in range(3):
@@ -200,15 +199,15 @@ def bays(p, f):
     q = fore()
     m = (ENDS[0] + ENDS[1]) / 2
     for y, h, s in ((1.55, 2.0, 80), (5.10, 3.0, 81)):
-        quilt(f, q, m, y, 2.62, h, s)
+        quilt(f, q, m, y, 2.62, h, s, patch=(0.3, 0.62, 0.17, 0.12) if s == 81 else None)
     m = (ENDS[1] + ENDS[2]) / 2
-    cabinet(p, q @ at(m - 0.75, 0, -DEEP + 0.05), 1.30, 2.05, 0.42, 73, "skin_pale", True, ("lamp_dead", "lamp_green", "lamp_dead"), 2)
+    cabinet(p, q @ at(m - 0.75, 0, -DEEP + 0.05), 1.30, 2.05, 0.42, 73, "skin_pale", True, ("lamp_dead", "lamp_green", "lamp_dead"), 2, meters=2)
     cabinet(p, q @ at(m + 0.72, 0, -DEEP + 0.05), 1.10, 2.05, 0.42, 74, "skin_pale", True, None, 1, 22.0)
     for y, h, s in ((4.60, 1.9, 83),):
         quilt(f, q, m, y, 3.15, h, s, fallen=("bl", 0.5))
     mark(f, q @ at((ENDS[2] + ENDS[3]) / 2, 1.70, -DEEP + 0.047), "routine", 0.34)
-    quilt(f, q, (ENDS[4] + ENDS[5]) / 2, 3.60, 2.62, 1.7, 87, tie=0.42)
-    mark(f, q @ at((ENDS[3] + ENDS[4]) / 2 + 0.05, 5.30, -DEEP + 0.047), "store", 0.30)
+    quilt(f, q, (ENDS[4] + ENDS[5]) / 2, 3.60, 2.62, 1.7, 87, tie=0.42, patch=(0.22, 0.30, 0.16, 0.22))
+    mark(f, q @ at((ENDS[3] + ENDS[4]) / 2, 5.27, -DEEP + 0.047), "store", 0.235)
     loom(f, [(SWITCH - 1.15, 6.2, -L + 0.45), (SWITCH - 1.12, 5.0, -L + 0.40), (SWITCH - 1.15, 3.7, -L + 0.42), (SWITCH - 1.12, 2.2, -L + 0.40), (SWITCH - 0.98, 1.4, -L + 0.50)], 14, 90, 0.055)
     # A seat let down out of the wall, worn through at the front; over it nine strokes with a nail; and a shelf for the book.
     seat = at(5.35, 0, -L + 0.30)
@@ -238,6 +237,15 @@ def bays(p, f):
     for y in (0.42, 1.02):
         p.box("strap", q @ at(x + 0.26, y, 0.015), (1.08, 0.05, 0.008), 0.001)
     mark(f, q @ at(x - 0.62, 1.55, -DEEP + 0.047), "smoke", 0.26)
+    # Every other frame has a socket for a lamp or a drill, its wire in a pipe down the flange from the ladder or the deck.
+    for q, stops, top, z in ((port(), [-z for z in RIBS[1:6:2]], 3.6, 0.0), (star(), RIBS[2:7:2], H - 0.7, 0.0), (fore(), ENDS[1:5:3], H - 0.7, 0.0)):
+        for k, x in enumerate(stops):
+            w = q @ at(x + 0.055, 0, 0.012)
+            box(f, w @ at(0, 1.32), 0.085, 0.13, 0.055, "skin_white", 0, 7 + k, "lamp_green" if k == 1 else None)
+            f.pipe("pipe", [w @ Vector(v) for v in ((0, 1.38, 0.022), (0, 1.60, 0.014), (0, top, 0.014))], 0.0095, 0.06, 10)
+            for y in [1.75 + 0.62 * j for j in range(int((top - 1.9) / 0.62) + 1)]:
+                f.box("steel", w @ at(0, y, 0.012), (0.052, 0.016, 0.026), 0.003)
+                nut(f, w @ at(0.020, y, 0.002, 0, FACE), 0.004)
     # Which frame is which.
     for z, n in zip(RIBS, (142, 145, 147, 149, 151, 153, 155)):
         for o, s in ((port(), -1), (star(), 1)):
@@ -250,7 +258,7 @@ def overhead(p, f):
     under = at(0, H + 0.0, 0, 0, FACE)  # the underside of the deck above, stiffened like the hull: its y runs to z
     for a, b in zip([-L, *RIBS], [*RIBS, L]):
         if b - a > 0.3:
-            plating(p, under, -W + 0.1, (x0 - 0.15) if a < z1 and b > z0 else W - 0.1, a + 0.05, b - 0.05, z=0.0)
+            plating(p, under, -W + 0.1, (x0 - 0.15) if a < z1 and b > z0 else W - 0.1, a + 0.05, b - 0.05, z=0.03)
     for z in RIBS[1:-1]:  # deep beams, their webs cut for the pipes to go through
         wide = (-W + 0.3, x0 - 0.16) if z0 - 0.3 < z < z1 + 0.3 else (-W + 0.3, W - 0.3)
         n = int((wide[1] - wide[0] - 0.8) / 0.62)
@@ -404,6 +412,7 @@ def main(out):
         ob.select_set(True)
         bpy.ops.object.modifier_apply(modifier="wn")
         ob.select_set(False)
+    fit.settle_marks(room)
     only_seen(room, eyes(), also=[o for o in bpy.data.objects if o.type == "MESH" and o not in room])
     for name, (size, obs) in PAGES.items():
         obs = [bpy.data.objects[o] for o in obs]

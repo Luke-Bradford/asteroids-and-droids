@@ -114,6 +114,10 @@ func _show() -> void:
 	var h := game.sim.wheels.hatch; _leaf.position = WAY - Vector3(smoothstep(FIRST, 1.0, h) * WIDE, minf(1.0, h / FIRST) * DROPS, 0)
 
 
+## The light off the walls down there, as it is now.
+func glow() -> Color: return _room.about()
+
+
 func show_as(dt: float) -> void:
 	var w := game.sim.wheels; var ear := game.camera.position; var near := MillWheels.ROOM.grow(1.0).has_point(ear) or (game.sim.fire.door > 0.0 and MillFire.within(ear)) or (w.hatch > 0.0 and ear.distance_to(WAY) < SEEN and MillPorch.aboard(ear)); var moved := false
 	for m in _parts: m.visible = near

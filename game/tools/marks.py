@@ -130,7 +130,7 @@ def ring(r=700, thick=52):
 def marks():
     for k in "123":
         yield f"big{k}", words([k], STENCIL, 620, CREAM, much=0.75, spread=5)
-    yield "store", words(["ENERGY STORE"], STENCIL, 150, CREAM, much=0.7, spread=3)
+    yield "store", words(["ENERGY STORE"], STENCIL, 150, BLACK, much=0.45, spread=3)
     for k in range(141, 156):
         yield f"fr{k}", words([f"FR {k}"], STENCIL, 84, CREAM, much=0.6, spread=2)
     yield "deck", words(["DECK 0  FR 141-155", "PORT"], STENCIL, 74, BLACK, much=0.6, spread=2)

@@ -1,6 +1,6 @@
 extends SceneTree
 ## How long the graphics card takes over one picture, at set places looked at six ways round: the old rooms beside the new, so that a slow one
-## shows. AAD_SANDBOX=1 AAD_QUALITY=0|1|2 godot --disable-vsync --path game -s dev/speed.gd
+## shows. AAD_SANDBOX=1 AAD_QUALITY=0|1|2 [ONLY=deep] godot --disable-vsync --path game -s dev/speed.gd
 const FRAMES := 24
 
 var g: MillGame
@@ -11,6 +11,8 @@ func _initialize() -> void:
 	while not g.ready_to_play: await process_frame
 	var s := g.sim; g.dread.wait = 9999.0; s.on.commons = true; for f: String in ["commons", "board", "cold", "kettle", "ground"]: s.flags[f] = true
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true); print("quality %d, %s" % [g.settings.quality, RenderingServer.get_video_adapter_name()])
+	s.wheels.hatch = 1.0; s.wheels.up = true; await _at("wheel room", MillWheels.AT + Vector3(3.2, 0.05, -6.0)); await _at("wheel room, aft", MillWheels.AT + Vector3(3.6, 0.05, 7.0))
+	if OS.get_environment("ONLY") == "deep": quit(); return
 	await _at("hall", Vector3(0, 0.05, 40)); await _at("hall, far end", Vector3(8, 0.05, 90)); await _at("deck", Vector3(24, 0.05, 60)); await _at("garden, bare", Vector3(4, 0.05, 128))
 	s.garden.sown = true; s.garden.wet = MillGarden.NEEDS; s.garden.plots.fill(1.0); s.plug(0, 1, "balcony", 0); s.power.solve(s); await _at("garden, ripe", Vector3(4, 0.05, 128)); await _at("by the bed", Vector3(3.2, 0.05, 131.6))
 	s.voyage.here = MillVoyage.OUTER; s.voyage.bound = MillVoyage.OUTER; for b in s.bodies: b.worn.append(MillMap.COAT)

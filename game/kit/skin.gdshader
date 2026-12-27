@@ -81,6 +81,9 @@ void fragment() {
 
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
-	AO = a.r * mix(0.35, 1.0, m.b) * mix(1.0, 0.45, m.g); AO_LIGHT_AFFECT = 0.25;
-	IRRADIANCE = vec4(texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on, 1.0);
+	// What reaches a corner off the walls is in the baked light already. The engine darkens that a second time by AO, which is here for what
+	// shines, so it is given back.
+	float open = max(mix(0.35, 1.0, m.b) * mix(1.0, 0.45, m.g), 0.05);
+	AO = a.r * open; AO_LIGHT_AFFECT = 0.25;
+	IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);
 }

@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import bmesh  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import shapes  # noqa: E402
 from parts import FACE, bezel, curve, loft, pierced, pod, rounded, shell, skin, up  # noqa: E402
@@ -130,55 +131,75 @@ def nut(p, where, r=0.012, mat="steel"):
     p.lathe(mat, where, [(r * 1.12, r * 0.28), (r * 1.12, r * 1.15), (r * 0.95, r * 1.3), (r * 0.58, r * 1.3), (r * 0.58, r * 2.0), (0, r * 2.05)], 6)
 
 
-def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.045, fallen=None, sag=0.02, mat="quilt", z=-0.11, step=0.06):
-    """A blanket tied over the plate: cloth both sides, wadding between, sewn through where it is tied down, slack between the ties.
-    `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how much of the blanket went with it, in metres."""
-    q, nu, nv = random.Random(seed), max(4, round(w / step)), max(4, round(h / step))
+def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.045, fallen=None, sag=0.02, mat=None, z=-0.11, patch=None):
+    """A blanket tied over the plate: cloth in front, foil behind, wadding between, bound round its edge, sewn through where it is tied down, slack
+    between the ties. They were not all made in one year: which cloth it is goes by `seed`. `patch`: a square of another sewn over a tear, where
+    its middle is and how big, all in parts of the blanket. `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how
+    much of the blanket went with it, in metres."""
+    q = random.Random(seed)
+    mat = mat or random.Random(seed * 7 + 1).choice(("quilt", "quilt", "quilt", "quilt_grey", "quilt_grey", "quilt_old"))
     tx, ty = max(1, round(w / tie)), max(1, round(h / tie))
+    nu, nv = tx * max(5, round(w / tx / 0.05)), ty * max(5, round(h / ty / 0.05))
     push = Vector((seed * 3.1, seed * 1.7, 0.3))
-    rows = []
-    for j in range(nv + 1):
-        row = []
-        for i in range(nu + 1):
-            u, v = i / nu, j / nv
-            a, b = abs(math.sin(math.pi * u * tx)), abs(math.sin(math.pi * v * ty))
-            rim = min(1.0, min(u, 1 - u) * w / 0.07, min(v, 1 - v) * h / 0.07)
-            puff = (a * b) ** 0.42 * 0.72 + 0.28 * min(a, b) ** 0.5
-            wrinkle = noise.noise(Vector((u * w * 6, v * h * 6, 0)) + push) * 0.010 + noise.noise(Vector((u * w * 14, v * h * 14, 3)) + push) * 0.004
-            c = Vector(((u - 0.5) * w, (v - 0.5) * h, fat * puff * rim ** 0.5 + wrinkle * puff + 0.006))
-            # Between ties the hem hangs in small bows.
-            c.y -= (1 - rim) * sag * a if v > 0.5 else -(1 - rim) * sag * 0.4 * a
-            c.x += (1 - rim) * 0.012 * b * (1 if u < 0.5 else -1)
-            c.z += (noise.noise(Vector((u * w * 1.1, v * h * 1.1, 7)) + push) + 0.3) * 0.05 * rim
-            if fallen:
-                corner, much = fallen
-                sx, sy = (1 if "r" in corner else -1), (1 if "t" in corner else -1)
-                lean = Vector((sx * 0.16, sy * 0.987, 0))  # a top corner drops over the front and hangs; a bottom one curls out
-                far = (c - Vector((sx * w / 2, sy * h / 2, 0))).dot(lean) + much  # how far past the line it folds along
-                if far > 0:
-                    round_ = 0.075 if sy > 0 else 0.30
-                    turn = min(far / round_, 2.95 if sy > 0 else 0.55)
-                    rest = max(0, far - turn * round_)
-                    lift = c.z
-                    c = c - lean * far + lean * (round_ * math.sin(turn) + rest * math.cos(turn)) + Vector((0, 0, round_ * (1 - math.cos(turn)) + rest * math.sin(turn)))
-                    c.z += lift * (math.cos(turn) - 1)
-                    if sy > 0:  # what hangs, hangs straight down, in folds
-                        c.x += sx * rest * 0.10
-                        c.z += (0.030 * math.sin(c.x * 13 + seed) + 0.018 * math.sin(c.x * 29 + seed * 2)) * min(1, rest * 2.5) + 0.02
-                    else:
-                        c.z += noise.noise(Vector((u * 5, v * 5, 5)) + push) * 0.05 * min(1, far * 3)
-            row.append(where @ (Vector((x, y, z)) + c))
-        rows.append(row)
-    slot = p._slot(mat)
-    vs = [[p.bm.verts.new(c) for c in row] for row in rows]
-    for j, (a, b) in enumerate(zip(vs, vs[1:])):
-        for i in range(nu):
-            f = p.bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
-            f.material_index, f.smooth = slot, True
-            p.lay(f, [((i + s) / nu * w, (j + t) / nv * h) for s, t in ((0, 0), (1, 0), (1, 1), (0, 1))])
+
+    def spot(u, v, out=0.0):
+        a, b = abs(math.sin(math.pi * u * tx)), abs(math.sin(math.pi * v * ty))
+        rim = min(1.0, min(u, 1 - u) * w / 0.07, min(v, 1 - v) * h / 0.07)
+        puff = (a * b) ** 0.42 * 0.72 + 0.28 * min(a, b) ** 0.5
+        wrinkle = noise.noise(Vector((u * w * 6, v * h * 6, 0)) + push) * 0.010 + noise.noise(Vector((u * w * 14, v * h * 14, 3)) + push) * 0.004
+        c = Vector(((u - 0.5) * w, (v - 0.5) * h, fat * puff * rim ** 0.5 + wrinkle * puff + 0.006 + out))
+        # Between ties the hem hangs in small bows.
+        c.y -= (1 - rim) * sag * a if v > 0.5 else -(1 - rim) * sag * 0.4 * a
+        c.x += (1 - rim) * 0.012 * b * (1 if u < 0.5 else -1)
+        c.z += (noise.noise(Vector((u * w * 1.1, v * h * 1.1, 7)) + push) + 0.3) * 0.05 * rim
+        if fallen:
+            corner, much = fallen
+            sx, sy = (1 if "r" in corner else -1), (1 if "t" in corner else -1)
+            lean = Vector((sx * 0.16, sy * 0.987, 0))  # a top corner drops over the front and hangs; a bottom one curls out
+            far = (c - Vector((sx * w / 2, sy * h / 2, 0))).dot(lean) + much  # how far past the line it folds along
+            if far > 0:
+                round_ = 0.075 if sy > 0 else 0.30
+                turn = min(far / round_, 2.95 if sy > 0 else 0.55)
+                rest = max(0, far - turn * round_)
+                lift = c.z
+                c = c - lean * far + lean * (round_ * math.sin(turn) + rest * math.cos(turn)) + Vector((0, 0, round_ * (1 - math.cos(turn)) + rest * math.sin(turn)))
+                c.z += lift * (math.cos(turn) - 1)
+                if sy > 0:  # what hangs, hangs straight down, in folds
+                    c.x += sx * rest * 0.10
+                    c.z += (0.030 * math.sin(c.x * 13 + seed) + 0.018 * math.sin(c.x * 29 + seed * 2)) * min(1, rest * 2.5) + 0.02
+                else:
+                    c.z += noise.noise(Vector((u * 5, v * 5, 5)) + push) * 0.05 * min(1, far * 3)
+        return where @ (Vector((x, y, z)) + c)
+
+    def sheet(us, vs_, out, cloth, bound, turned=False):
+        slot, edge = p._slot(cloth), p._slot("binding")
+        rows = [[p.bm.verts.new(spot(u, v, out)) for u in us] for v in vs_]
+        for j, (a, b) in enumerate(zip(rows, rows[1:])):
+            for i in range(len(us) - 1):
+                ring = [(a[i], us[i], vs_[j]), (a[i + 1], us[i + 1], vs_[j]), (b[i + 1], us[i + 1], vs_[j + 1]), (b[i], us[i], vs_[j + 1])]
+                ring = ring[::-1] if turned else ring
+                f = p.bm.faces.new([r[0] for r in ring])
+                rim = i in (0, len(us) - 2) or j in (0, len(vs_) - 2)
+                f.material_index, f.smooth = edge if bound and rim else slot, True
+                p.lay(f, [((-1 if turned else 1) * r[1] * w, r[2] * h) for r in ring])
+        return rows
+
+    def cuts(n, long):  # as fine as the ties need, and a hand's breadth of binding round the edge
+        k = 0.032 / long
+        return [0.0, k, *(i / n for i in range(1, n)), 1 - k, 1.0]
+
+    us, vs_ = cuts(nu, w), cuts(nv, h)
+    vs = sheet(us, vs_, 0.0, mat, True)
+    if fallen:
+        sheet(us, vs_, -0.012, "foil", False, True)
+    if patch:
+        cu, cv, su, sv = patch
+        steps = [k / 8 for k in range(9)]
+        sheet([cu + (s - 0.5) * su for s in steps], [cv + (s - 0.5) * sv for s in steps], 0.005, "quilt_old" if mat != "quilt_old" else "quilt", True)
     # The hem, turned back to the plate, so that it has a thickness.
     line = vs[0] + [r[-1] for r in vs[1:]] + vs[-1][-2::-1] + [r[0] for r in vs[-2:0:-1]]
     back = [p.bm.verts.new(v.co - (where.to_3x3() @ Vector((0, 0, 0.022)))) for v in line]
+    slot = p._slot("binding")
     for k in range(len(line)):
         n = (k + 1) % len(line)
         f = p.bm.faces.new((line[n], line[k], back[k], back[n]))
@@ -267,7 +288,28 @@ def pierced_rail(p, a, b, mat):
     p.box(mat, aim(a + lift * 2, b + lift * 2), (0.018, (b - a).length, 0.008), 0.002)
 
 
-def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf=1, ajar=0.0):
+def dial(p, where, r=0.055, says=0.6):
+    """A round meter let into a door, facing +z of `where`: a black rim, a pale face with its marks, a hand, and glass over it."""
+    c = where @ at(pitch=FACE)
+    p.lathe("cast_dark", c, [(r * 1.18, 0), (r * 1.18, 0.012), (r * 1.08, 0.018), (r, 0.018), (r, 0.006)], 28)
+    p.lathe("ceramic", c, [(r, 0.006), (0, 0.006)], 28)
+    for k in range(11):
+        a = math.radians(210 - k * 24)
+        long = 0.20 if k % 5 == 0 else 0.11
+        p.box("shadow", where @ at(math.cos(a) * r * (0.90 - long / 2), math.sin(a) * r * (0.90 - long / 2), 0.0064, 0, 0, math.degrees(a)), (r * long, r * 0.035, 0.0008), 0)
+    a = math.radians(210 - 240 * says)
+    p.box("shadow", where @ at(math.cos(a) * r * 0.34, math.sin(a) * r * 0.34, 0.009, 0, 0, math.degrees(a)), (r * 0.95, r * 0.05, 0.001), 0)
+    p.lathe("cast_dark", c, [(r * 0.10, 0.006), (r * 0.10, 0.011), (0, 0.011)], 10)
+
+
+def turner(p, where, turned=0.0):
+    """The one thing on a cupboard a hand is meant for: a red grip on its yellow plate."""
+    shell(p, "tag_yellow", where @ at(0, 0, 0.0015), (0.115, 0.115, 0.003), 0.008, 0.001)
+    p.lathe("cast_dark", where @ at(pitch=FACE), [(0.040, 0.003), (0.040, 0.016), (0.034, 0.020), (0, 0.020)], 24)
+    loft(p, "tag_red", where @ at(0, 0, 0.020, 0, 0, turned), [(0.026, 0.092, 0.010, 0.0), (0.024, 0.090, 0.010, 0.020), (0.016, 0.080, 0.007, 0.026)], n=3)
+
+
+def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf=1, ajar=0.0, meters=0):
     """A closed cupboard of switchgear standing in between two frames: `where` is the middle of its foot, at the back. A plinth, a body, a door let
     into it on real hinges, two catches worn bright, a plate with its name, slots to breathe by, and its cables coming in at the top."""
     q = random.Random(seed)
@@ -290,6 +332,11 @@ def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf
             for y in range(7):
                 loft(p, mat, turn @ at(0, -h * 0.30 + y * 0.026, 0.020), [(each * 0.44, 0.017, 0.008, 0.0), (each * 0.43, 0.008, 0.004, 0.009, 0, 0.004)], n=2)
                 p.box("shadow", turn @ at(0, -h * 0.30 + y * 0.026 - 0.0075, 0.0225), (each * 0.42, 0.005, 0.005), 0)
+        p.box("shadow", turn @ at(0, 0, 0.001), (each - 0.004, h - 0.030, 0.006), 0)  # the rubber it shuts on
+        if k == leaf - 1 and meters:
+            for j in range(meters):
+                dial(p, turn @ at((j - (meters - 1) / 2) * 0.155, h * 0.33, 0.0222), 0.052, q.choice((0.0, 0.0, 0.52, 0.61)))
+            turner(p, turn @ at(0, h * 0.10, 0.0222), q.choice((0, 0, 90)))
         if k == 0 and lamp:
             for j, m in enumerate(lamp):
                 c = turn @ at(-0.05 + j * 0.05, h * 0.36, 0.021)
@@ -372,6 +419,32 @@ def hung_lamp(p, where, long, lit=True, mat="alu"):
 # --- what is written on it ---------------------------------------------------------------------
 
 MARKS = {}  # name: (u0, v0, u1, v1, wide / high), filled in by marks.py
+
+
+def settle_marks(obs):
+    """Lay every mark on whatever is under it: a label sits on its door however far out the door turned out to stand."""
+    verts, faces = [], []
+    for ob in obs:
+        names, base = [m.name for m in ob.data.materials], len(verts)
+        verts += [ob.matrix_world @ v.co for v in ob.data.vertices]
+        faces += [[base + i for i in f.vertices] for f in ob.data.polygons if names[f.material_index] != "mark"]
+    tree = BVHTree.FromPolygons(verts, faces)
+    for ob in obs:
+        me, w = ob.data, ob.matrix_world
+        k = me.materials.find("mark")
+        for f in me.polygons:
+            c = [w @ me.vertices[i].co for i in f.vertices]
+            if f.material_index != k or (c[1] - c[0]).length > 3:
+                continue
+            n, m, side = (w.to_3x3() @ f.normal).normalized(), sum(c, Vector()) / 4, c[1] - c[0]
+            far = [tree.ray_cast(m + side * s + n * 0.12, -n, 0.30)[3] for s in (0, -0.35, 0.35)]
+            if far[0] is None:
+                print(f"{ob.name}: a mark with nothing under it at {tuple(round(v, 2) for v in m)}", flush=True)
+                continue
+            near = min(x for x in far if x is not None and abs(x - far[0]) < 0.03)
+            move = w.to_3x3().inverted() @ (n * (0.12 - near + 0.0015))
+            for i in f.vertices:
+                me.vertices[i].co += move
 
 
 def mark(p, where, name, high, turn=0.0, lift=0.0015):
