@@ -38,6 +38,7 @@ const PAINTS := {
 	"cloth": [Color(0.30, 0.36, 0.38), 0.6, 0.05, 0.0, 0.8, -1.0, 0.0, 0.9, "fabric_leather_02"],
 	"soil": [Color(0.09, 0.065, 0.045), 0.8, 0.05, 0.0, 1.5, -1.0, 0.0, 0.9, "rock_boulder_cracked"],
 	"leaf": [Color(0.27, 0.25, 0.10), 0.3, 0.15, 0.0, 0.6, -1.0, 0.0, 0.3, "fabric_leather_02"],
+	"straw": [Color(0.55, 0.40, 0.13), 0.3, 0.2, 0.0, 0.1, -1.0, 0.0, 0.0, "fabric_leather_02"],
 	"bark": [Color(0.30, 0.25, 0.20), 0.6, 0.05, 0.0, 1.5, -1.0, 0.0, 0.8, "rock_boulder_cracked"],
 	"shell": [Color(0.47, 0.45, 0.395), 0.7, 0.55, 0.0, 0.25, 0.1, 0.0, 0.6, "green_metal_rust"],
 	"shell_dark": [Color(0.10, 0.11, 0.12), 0.7, 0.6, 0.0, 0.25, 0.1, 0.0, 0.5, "green_metal_rust"],

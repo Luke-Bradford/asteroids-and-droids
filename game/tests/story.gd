@@ -74,6 +74,8 @@ func _aims() -> void:
 func _all_of_her(s: MillSim) -> void:
 	s.flags.cold = true; for x: Vector3 in [Vector3(0, 0, 2.75), Vector3(0, 0, -15.0), Vector3(40, 0, -16.0), Vector3(50, 0, -16.0)]: s.about = [MillKettle.AT + x] as Array[Vector3]; run(s, 0.2)
 	s.about = [] as Array[Vector3]; s.kettle.floe.full.fill(0); s.kettle.ice.faces[MillKettle.STEEL].ice = 0.0; run(s, 0.2)
+	for n: int in s.items: if s.items[n].kind == MillGarden.SEED: s.items[n].where = "world"
+	s.garden.plots[0] = 1.0; run(s, 0.2)
 
 
 func wants(s: MillSim) -> Array[String]: s.fire.lit = true; return s.aim()

@@ -133,6 +133,7 @@ func _woken() -> void:
 	if game.follows(): return
 	settle(); if s.why != "": game.get_tree().create_timer(0.8).timeout.connect(game.hud.tell.bind(s.why, "good" if s.why in [MillSleep.BRIM, MillVoyage.THERE, MillAft.DRY] else "warn"))
 	if s.cleared > 0: game.hud.tell("H-4 has cleared %d thing%s away." % [s.cleared, "" if s.cleared == 1 else "s"])
+	if s.carried > 0: game.hud.tell("K-2 has brought %d block%s of ice over." % [s.carried, "" if s.carried == 1 else "s"])
 	# Whoever waters the garden has been by.
 	if s.dark and s.gone > 0.4 and sim.flags.has("ended"): sim.flags.cup = true
 

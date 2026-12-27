@@ -54,7 +54,7 @@ var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
 func build() -> void:
-	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall._load(MillGallery.PATH); hall._load(MillHomes.PATH); hall._load("res://assets/models/coat/coat.glb"); DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
+	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall._load(MillGallery.PATH); hall._load(MillHomes.PATH); hall._load(MillPlot.PATH); hall._load("res://assets/models/coat/coat.glb"); DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
 	for s: float in [-1.0, 1.0]:
 		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)

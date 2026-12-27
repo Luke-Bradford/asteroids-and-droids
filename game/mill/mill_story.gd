@@ -51,6 +51,8 @@ const LINES := {
 	"rooms": "Both valves to the rooms. That is how the ice got out. She let her cargo go, and kept sixty-six people warm. She was asked once.",
 	"thaws": "It was told to keep that way clear, and lit its lamp when it could not.",
 	"ways": "Dry, from end to end. She could carry again. I would have liked to tell her so.",
+	"seed": "Sixty mouths to feed, and they left it for somebody they would never meet.",
+	"green": "That bed feeds one. It always did feed one. I never asked who.",
 	"quiet": "They asked me to stop. I have stopped.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
@@ -86,6 +88,8 @@ func _so(s: MillSim, id: String) -> bool:
 		"dark": return not s.working("lamp")
 		"quiet": return ready(s) and hushed(s)
 		"thaws": return s.kettle.fellow.free
+		"seed": return s.items.values().any(func(i: Dictionary) -> bool: return i.kind == MillGarden.SEED and i.where != MillGarden.KEPT)
+		"green": return s.garden.ripe() > 0
 		"ways": return s.flags.has("kettle") and s.kettle.dry()
 	if HERS.has(id): return s.about.any(func(p: Vector3) -> bool: return MillKettle.room_of(p) == HERS[id])
 	return s.flags.has(FLAGS[id])
@@ -111,7 +115,10 @@ func aim_cold(s: MillSim) -> Array[String]:
 	if not s.flags.has("m_lamp"): return ["Get in", "It is only ice that holds her doors. Ice goes from where it is warm to where it is not."]
 	if not k.fellow.free: return ["See whose lamp that is", "It is fourteen metres in, and has not moved in a hundred years."]
 	if not k.dry(): return ["Clear her ways", "There is a season's work in it for two droids, or for her. She is set for something else."]
-	return ["The Kettle is clear", "All that was in her ways is in her hold, where she always meant it to be."]
+	if not s.garden.sown: return ["Take home what was left", "By her hold there is a case, marked for whoever comes next. There is a bed of dry soil in the garden."]
+	if s.garden.wet <= 0.0: return ["Water the bed", "There is ice here for years, and it drinks from its foot."]
+	if s.garden.ripe() == 0: return ["Let it grow", "It wants light, and a season."]
+	return ["The garden is green", "Nobody has to go back to the way it was."]
 
 
 ## What is wanted once the ship is fed and the far door is open, or nothing if the rest of the works can say.

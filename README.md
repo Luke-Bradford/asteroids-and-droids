@@ -72,6 +72,8 @@ godot --path game                       # run it
   `coat`), and part 15 of `tests/net_play.gd` with two droids. `tests/chill.gd` tests how a droid cools, and `tests/floe.gd` the ice in the long way (play it with `long` or `hew`).
   `tests/aft.gd` tests her after half: the plant, the leaves, the sleep that clears her, and the droid in the ice (play them with `aft`, `leaves`, `night` or `mate`, and by two in part 16).
   `tests/far.gd` tests the year's journey there and `tests/side.gd` her outside and the way across (play them with `side` or `round`).
+  `tests/garden.gd` tests what is won there: the seed, the water, and the bed they are for. `AAD_SANDBOX=1 PART=bed godot --path game
+  -s tests/garden_play.gd` plays it (`found`, `bed`, `green` or `haul`), and part 17 of `tests/net_play.gd` does so with two droids.
 - `godot --headless --path game -s tests/voyage.gd` tests the journey, `tests/turn.gd` the refinery that turns, `tests/pot.gd` its furnace,
   `tests/over.gd` flying across, `tests/home.gd` the homes at its other end, and `tests/heart.gd` the furnace at work aboard. `AAD_SANDBOX=1
   PART=sail godot --path game -s tests/voyage_play.gd` plays going there (`sail`, `cross`, `fall`), and `tests/yards_play.gd` the place

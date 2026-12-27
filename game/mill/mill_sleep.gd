@@ -57,6 +57,8 @@ var gone := 0.0
 var why := ""
 var cleared := 0
 var moved := 0
+## Blocks of ice that K-2 has brought over from the Kettle.
+var carried := 0
 ## Was the hall dark all through it?
 var dark := false
 ## Days of light the garden has had, and days slept in all.
@@ -97,7 +99,7 @@ func doze(s: MillSim, who: int) -> String:
 	if s.belt.going(): return "The ship is under way."
 	if span == TILL and choices(s) <= TILL: span = 0; return "The wheels are not filling." if not s.voyage.going() and not hers() else "Not now."
 	willing[who] = true; if range(company).any(func(k: int) -> bool: return lies[k if company > 1 else who] < 0 or not willing[k if company > 1 else who]): return ""
-	asleep = true; left = (longest(s) if span == TILL else SPANS[span]) * DAY; gone = 0.0; why = ""; cleared = 0; moved = 0; dark = true; _haul = 0.0; _since = 0.0; return ""
+	asleep = true; left = (longest(s) if span == TILL else SPANS[span]) * DAY; gone = 0.0; why = ""; cleared = 0; moved = 0; carried = 0; dark = true; _haul = 0.0; _since = 0.0; return ""
 
 
 func wake(because: String) -> void: asleep = false; left = 0.0; why = because; willing = [false, false]

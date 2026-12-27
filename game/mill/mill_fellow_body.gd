@@ -1,7 +1,7 @@
 class_name MillFellowBody
 extends Node3D
 ## The Kettle's second droid as it is seen: still in the ice, scraping at it, carrying a block past somebody half asleep, or waiting for them to
-## get up. What it does is MillFellow's business. A child of MillLongWay, measured from the sill of her hatch.
+## get up; or at home in the garden. What it does is MillFellow's business. There is one of these in either place, and only one is seen.
 
 const NAME := "K-2"
 ## Its lamp, from where it stands: a little in front of its face. Where a block is carried.
@@ -12,7 +12,10 @@ const STRIDE := 0.62
 const STROKE := 1.9
 const LOOKS := 5.0
 
-var way: MillLongWay
+var game: MillGame
+## From where its places are measured, and whether this is the one at home.
+var _from := Vector3.ZERO
+var _home := false
 var _model := DroidModel.make("repair")
 var _block: MeshInstance3D
 var _was := MillFellow.HELD
@@ -21,10 +24,10 @@ var _stride := 0.0
 var _beat := 0.0
 
 
-func setup(w: MillLongWay) -> void:
-	way = w; _model.scale = Vector3.ONE * MillArms.SIZE; add_child(_model); _model.wake(false)
+func setup(g: MillGame, from: Vector3, home := false) -> void:
+	game = g; _from = from; _home = home; _model.scale = Vector3.ONE * MillArms.SIZE; add_child(_model); _model.wake(false)
 	for l: Label3D in _model.find_children("*", "Label3D", true, false): l.text = NAME
-	_block = MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(0.52, 0.46, 0.44); _block.mesh = x; _block.material_override = Hall.ice(); _block.position = HOLDS; _block.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _block.visible = false; _model.add_child(_block); _stand(way.room.game.sim)
+	_block = MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(0.52, 0.46, 0.44); _block.mesh = x; _block.material_override = Hall.ice(); _block.position = HOLDS; _block.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _block.visible = false; _model.add_child(_block); _stand(g.sim)
 
 
 func lamp() -> Vector3: return _model.transform * (LAMP / MillArms.SIZE)
@@ -35,11 +38,12 @@ func _stand(s: MillSim) -> void: _at = s.kettle.fellow.stands(s); _model.positio
 
 ## Let go of, by hand or by heat.
 func thaws() -> void:
-	var g := way.room.game; g.air.at("servo", MillKettle.AT + _at + Vector3(0, 0.8, 0), 0.9, 0.5, 30.0); g.air.at("crack", MillKettle.AT + _at, 0.8, 0.9, 26.0)
+	game.air.at("servo", _from + _at + Vector3(0, 0.8, 0), 0.9, 0.5, 30.0); game.air.at("crack", _from + _at, 0.8, 0.9, 26.0)
 
 
 func show_as(dt: float) -> void:
-	var g := way.room.game; var s := g.sim; var f := s.kettle.fellow; var does := f.does(s)
+	var g := game; var s := g.sim; var f := s.kettle.fellow; visible = f.home == _home; if not visible: return
+	var does := f.does(s)
 	if does != _was:
 		if _was == MillFellow.HELD: _model.wake(true)
 		elif does == MillFellow.HELD: _model.wake(false)
@@ -47,13 +51,13 @@ func show_as(dt: float) -> void:
 		_was = does
 	_block.visible = does == MillFellow.CARRYING; if does == MillFellow.HELD: _stand(s); return
 	var to := f.stands(s); var walked := Vector2(_at.x - to.x, _at.z - to.z).length(); _at = _at.lerp(to, minf(1.0, dt * 9.0)); _model.position = _at; _model.rotation.y = rotate_toward(_model.rotation.y, f.faces(s), dt * 2.2)
-	var goes := walked > 0.004 and does == MillFellow.SCRAPES and f.at < 0; _stride += MillFellow.WALKS * dt / STRIDE * float(goes); _model.pose(_stride if does != MillFellow.CARRYING else 0.3, 1.0 if goes or does == MillFellow.CARRYING else 0.0)
-	var works := does == MillFellow.SCRAPES and f.at >= 0; _beat += dt / STROKE * float(works)
+	var goes := walked > 0.004 and does in [MillFellow.SCRAPES, MillFellow.HOME] and f.at < 0; _stride += MillFellow.WALKS * dt / STRIDE * float(goes); _model.pose(_stride if does != MillFellow.CARRYING else 0.3, 1.0 if goes or does == MillFellow.CARRYING else 0.0)
+	var works := does in [MillFellow.SCRAPES, MillFellow.HOME] and f.at >= 0; _beat += dt / STROKE * float(works)
 	for k in _model.arms.size():
 		var up: Node3D = _model.arms[k].upper; var fore: Node3D = _model.arms[k].fore
 		if works: var u := 0.5 - 0.5 * cos(_beat * TAU); up.rotation.x = lerpf(-0.35, 0.35, u) - 0.1 * k; fore.rotation.x = lerpf(1.25, 0.45, u)
 		elif does == MillFellow.CARRYING: up.rotation.x = -0.75; fore.rotation.x = 0.95
-	if works and fmod(_beat, 1.0) < dt / STROKE: g.air.at("scrape", MillKettle.AT + lamp(), 0.30, randf_range(0.8, 1.0), 14.0)
+	if works and not _home and fmod(_beat, 1.0) < dt / STROKE: g.air.at("scrape", _from + lamp(), 0.30, randf_range(0.8, 1.0), 14.0)
 	# It looks at whoever is near.
-	var eye := g.camera.global_position - MillKettle.AT; var off := _model.transform.affine_inverse() * eye; var near := eye.distance_to(_at) < LOOKS and off.z < 0.3 and does != MillFellow.CARRYING
+	var eye := g.camera.global_position - _from; var off := _model.transform.affine_inverse() * eye; var near := eye.distance_to(_at) < LOOKS and off.z < 0.3 and does != MillFellow.CARRYING
 	var look := Vector3(clampf(atan2(off.y - 0.80, Vector2(off.x, off.z).length()), -0.5, 0.6), clampf(atan2(-off.x, -off.z), -1.1, 1.1), 0) if near else Vector3(-0.15, 0, 0); _model.head.rotation = _model.head.rotation.lerp(look, minf(1.0, dt * 3.0))

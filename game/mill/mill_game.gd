@@ -33,6 +33,7 @@ var dread := MillDread.new()
 var rock := MillRock.new()
 var boats := MillBoats.new()
 var porch := MillPorch.new()
+var plot := MillPlot.new()
 var feed := MillFeed.new()
 var run := MillRun.new()
 var vigil := MillVigil.new()
@@ -128,7 +129,7 @@ func _ready() -> void:
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 5.0; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); camera.add_child(arms); arms.setup()
-	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
+	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
 	if sandbox or aboard: menu.close(); _resume()
@@ -181,6 +182,7 @@ func come_upon() -> void:
 
 
 ## Put a thing where the rules keep it, if that is not simply lying about.
+func _may_sow() -> bool: return carrying >= 0 and sim.items[carrying].kind == MillGarden.SEED and not sim.garden.sown and MillGarden.by_it(things[carrying].position, MillGarden.SOWS)
 func _stand(id: int) -> void:
 	var where: String = sim.items[id].where; var t: MillItem = things[id]
 	if where.begins_with("pilot"): var k := int(where.right(1)); t.stand(MillPilot.seat(k))
@@ -188,7 +190,7 @@ func _stand(id: int) -> void:
 	elif where == "tray_out": var box := t.model.mesh.get_aabb(); t.stand(Transform3D(Basis.IDENTITY, MillMap.place("printer", MillMap.DISH - Vector3(0, box.position.y, 0))))
 	elif where.begins_with("dock:"): var p := MillMap.port(where.get_slice(":", 1), int(where.get_slice(":", 2))); t.stand(Transform3D(p.basis, p.origin + p.basis.z * 0.195))
 	elif where == MillHeart.ID: t.stand(t.transform)
-	elif where == MillHome.HUNG: t.stand(Transform3D(Basis(sim.items[id].turn as Quaternion), sim.items[id].at))
+	elif where in [MillHome.HUNG, MillGarden.KEPT]: t.stand(Transform3D(Basis(sim.items[id].turn as Quaternion), sim.items[id].at))
 	elif where.begins_with("grate:"): t.stand(Transform3D(Basis(sim.items[id].turn as Quaternion), MillIntake.slot(int(where.get_slice(":", 1)))))
 	elif where.begins_with("seat:"): var id_ := where.get_slice(":", 1); t.stand(Transform3D(MillMap.basis_of(id_), MillMap.place(id_, MillTender.STANDS)))
 	elif where.begins_with("tray"): t.stand(Transform3D(Basis.IDENTITY, Vector3(0, -20, 0)), false)
@@ -666,6 +668,9 @@ func use() -> void:
 	var arm: int = carrying if carrying >= 0 else (look.item if look.get("what", "") == "item" else -1)
 	if arm >= 0 and sim.items[arm].kind == "PartArm" and not sim.armed: if carrying == arm: let_go()
 	if arm >= 0 and ask("rearm", [arm]) == "": return
+	if _may_sow():
+		sim.items[carrying].at = things[carrying].position; var no := ask("sow", [carrying]); arms.gesture("refuse" if no != "" else "use", MillGarden.MIDDLE + Vector3(0, 0.6, 0)); if no != "": hud.tell(no, "warn")
+		return
 	if arm >= 0 and sim.items[arm].kind in MillMap.WORN:
 		if carrying == arm: let_go()
 		var no := ask("wear", [arm]); if no != "": hud.tell(no, "warn")
@@ -847,7 +852,7 @@ func _physics_process(dt: float) -> void:
 	for c: int in ropes: if not yards.waits(ropes[c]): (ropes[c] as MillRope).step(dt, space)
 	if not runs(): return
 	air.passing = _passes(); if not led: for b in view.bays: b.step(things, sim, dt)
-	view.pilot.draw(things, sim, dt); yard.step(dt); rock.step(dt); porch.step(dt); dray.step(dt); deep.step(dt); gallery.step(dt); yards.step(dt); hull.step(); kettle.step(dt); caster.step(); line.step(dt); gas.step(dt); run.step(dt); _bits(dt)
+	view.pilot.draw(things, sim, dt); yard.step(dt); rock.step(dt); porch.step(dt); dray.step(dt); deep.step(dt); gallery.step(dt); yards.step(dt); hull.step(); kettle.step(dt); plot.step(); caster.step(); line.step(dt); gas.step(dt); run.step(dt); _bits(dt)
 	if led: vigil._notice(); return
 	dread.step(dt); feed.step(dt); vigil.step(dt); hauler.follow(things, view.bays, sim, carrying, nearest(hauler.position), dt); air.passing = false
 	for id: int in things:
@@ -1099,7 +1104,7 @@ func _process(dt: float) -> void:
 	_see(dt); _news(); if net != null: net.settle(dt)
 	view.follow(sim, camera.position, dt, folk().slice(1).map(func(f: Dictionary) -> Vector3: return f.at))
 	for h: Array in view.heard: air.at(h[0], h[1], h[2], h[3], h[4])
-	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); kettle.show_as(dt); caster.show_as(dt); tom.show_as(dt); hull.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
+	view.heard.clear(); yard.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); plot.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); kettle.show_as(dt); caster.show_as(dt); tom.show_as(dt); hull.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); for b in view.bays: b.show_as(sim, things, dt)
 	for id: int in things: var t: MillItem = things[id]; if t.wheel != null: t.wheel.rotation.z += sim.items[id].fuel * 38.0 * dt
 	air.follow(sim, camera.position, view.bays, hauler.position, hauler.moves, dt); air.own("cutting", 0.35 if _cutting else 0.0, 1.0, dt); air.own("grind", 0.5 if arms.boring() else 0.0, 1.5, dt); air.outside(1.0 if rock.outside(camera.position) else porch.thin(camera.position), dt)
 	for c: int in ropes:
@@ -1264,6 +1269,9 @@ func _news() -> void:
 			"latched", "froze", "freed": kettle.hears(e.what, e.which)
 			"tap": air.at("clank2", MillAftRoom.grip(e.which), 0.5, 0.7, 16.0); air.at("steam", MillAftRoom.grip(e.which), 0.35, 0.5, 20.0)
 			"thaws": kettle.long_way.fellow.thaws()
+			"follows": hud.tell("K-2 has come after you.", "good"); air.at("clank2", MillGarden.MIDDLE + Vector3(MillFellow.ROUND, 1, 0), 0.8, 0.7, 40.0)
+			"sown": hud.tell("Half of it. The rest is for whoever comes next.", "good"); air.at("grit2", MillGarden.MIDDLE + Vector3(0, 0.5, 0), 0.6, 1.2, 14.0)
+			"soaked": air.at("drip", MillGarden.MIDDLE + Vector3(0, 0.3, 0), 0.6, 0.6, 14.0)
 			"hewn": kettle.long_way.hears(e.at)
 			"seized": wake_at(MillKettleRoom.WAKES, "You stopped. Your line wound you back to the hatch.")
 			"tuck": air.at("servo", sim.home.stands() + Vector3(0, 1, 0), 0.9, 0.6, 14.0)
@@ -1340,6 +1348,7 @@ func _offer() -> void:
 		can.append(["hands", "Drop"])
 		if floats.on < 0.0 and not (floats.near and _burdened()): can.append(["hop", "Throw"])
 		if MillMap.ITEMS[kind][2]: can.append(["stow", "Stow"])
+		if _may_sow(): can.append(["use", "Sow"])
 	elif what == "line": can.append(["hands", "Hold"])
 	elif what == "reel":
 		if floats.minds(): can.append(["hands", "Brake" if sim.reel.minds == MillReel.RUNS_OUT else "Free"]); can.append(["use", "Haul" if sim.reel.minds != MillReel.HAULS else "Stop"])

@@ -50,7 +50,7 @@ func _aboard(first := true) -> void:
 ## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are told in
 ## short numbers many times a second, to a thousandth.
 func _same(name: String) -> void:
-	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart", "warm", "kettle"]: d.erase(part)
+	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart", "warm", "kettle", "garden"]: d.erase(part)
 	if _host: tell(name, var_to_str(d)); return
 	d = str_to_var(var_to_str(d)); var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
 	for part: String in o:
@@ -462,3 +462,29 @@ func _guest_16() -> void:
 	await hear("lies"); await put(_pot(48.6, 0.05, -14.56)); await face(_pot(47.05, 1.3, -15.42)); await idle(0.8); _still("lies"); await face(MillSleep.stall(3) * MillDream.EYE); await idle(0.6); check(g.look.get("stall", -1) == 3, "the other sling is seen: %s" % [g.look]); await tap(KEY_E); check(await real(func() -> bool: return g.dream.lying(), 4.0), "and lain down in"); tell("lies2")
 	await hear("will"); await tap(KEY_E); check(await real(func() -> bool: return s.sleep.asleep, 5.0), "asleep"); check(await real(func() -> bool: return g.dream.shut > 0.9, 10.0), "its eyes shut too"); check(await real(func() -> bool: return not s.sleep.asleep, 60.0), "and awake"); check(await real(func() -> bool: return g.dream.shut < 0.1, 5.0), "with them open"); await idle(1.0); _still("woken"); await _hers_same("slept")
 	await tap(KEY_SPACE); check(await real(func() -> bool: return not g.dream.lying(), 4.0), "up again: %s" % (g.body.position - MillKettle.AT)); tell("up"); await hear("up2"); tell("bye")
+
+
+# --- 17: the bed in the garden, by two --------------------------------------------------------------------------------
+func _bed(a: float, r: float, y := 0.05) -> Vector3: return MillGarden.MIDDLE + Vector3(cos(a) * r, y, sin(a) * r)
+func _bed_same(name: String) -> void:
+	await idle(1.5); var s := g.sim; var d := {"sown": s.garden.sown, "wet": s.garden.wet, "plots": Array(s.garden.plots), "home": s.kettle.fellow.home, "x": s.kettle.fellow.x}; if _host: tell(name, var_to_str(d)); return
+	var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; if d.sown != o.sown or d.home != o.home: out.append([d, o])
+	if absf(d.wet - o.wet) > 12.0: out.append(["wet", d.wet, o.wet])
+	if absf(angle_difference(d.x, o.x)) > 0.2: out.append(["x", d.x, o.x])
+	for k in MillGarden.PLOTS: if absf(d.plots[k] - o.plots[k]) > 0.01: out.append(["piece", k, d.plots[k], o.plots[k]])
+	check(out.is_empty(), "%s: both have the same bed %s" % [name, out])
+
+
+func _host_17() -> void:
+	var s := g.sim; g.dread.wait = 9999.0; for f: String in ["commons", "shoot", "row", "door", "ended", "lit", "sailed", "board", "cold", "kettle", "ground"]: s.flags[f] = true
+	s.plug(0, 1, "balcony", 0); s.on.commons = true; s.power.solve(s); await put(_bed(-2.35, 7.0)); var n := -1; for i: int in s.items: if s.items[i].kind == MillGarden.SEED: n = i
+	s.items[n].where = "world"; s.items[n].at = _bed(-0.6, 5.6, 0.3); g.things[n].loose(); (g.things[n] as MillItem).position = _bed(-0.6, 5.6, 0.3); var b := s.add(MillFloe.BLOCK, _bed(-2.6, 7.6, 0.4)); g._embody(b); await _open(); tell("case", str(n)); await hear("sown"); check(s.garden.sown, "the other has sown it"); await _bed_same("first")
+	await put(_bed(-2.6, 8.8)); await face((g.things[b] as MillItem).position); await idle(0.5); g._press(); await idle(0.4); check(g.carrying == b, "hold of the ice"); await walk([_bed(-2.35, 8.0), _bed(-2.2, 6.0), _bed(-2.0, 4.7)]); g.let_go(); tell("ice", str(b)); check(await real(func() -> bool: return s.items[b].where == "gone", 90.0), "it melts"); tell("melted"); await _bed_same("wet"); await hear("wet_seen")
+	s.kettle.fellow.free = true; s.kettle.fellow.home = true; s.kettle.fellow.x = 4.4; s.garden.wet = MillGarden.NEEDS; for k in MillGarden.PLOTS: s.garden.plots[k] = 1.0 - 0.09 * k
+	tell("grown"); await idle(2.5); await _bed_same("green"); await put(_bed(-2.35, 6.0)); await face(_bed(-1.0, 2.0, 0.8)); await idle(0.5); _still("green"); await hear("bye")
+
+
+func _guest_17() -> void:
+	await _aboard(); var s := g.sim; var n := int(await hear("case")); await put(_bed(-0.6, 6.7)); await face((g.things[n] as MillItem).position); await idle(0.8); g._press(); await idle(0.8); check(g.carrying == n, "the case is in hand"); await put(_bed(-0.6, 4.35)); await face(_bed(-0.6, 1.5, 0.5)); await idle(0.8); await tap(KEY_E); check(await real(func() -> bool: return s.garden.sown, 4.0), "sown from here"); g._release(); await idle(0.5); tell("sown"); await _bed_same("first")
+	var b := int(await hear("ice")); await put(_bed(-2.6, 6.6)); await face((g.things[b] as MillItem).position); await idle(1.0); _still("melts"); await hear("melted", 100.0); check(await real(func() -> bool: return not g.things.has(b), 4.0), "and is no longer there"); await _bed_same("wet"); tell("wet_seen")
+	await hear("grown"); await idle(2.5); await _bed_same("green"); check(g.plot.fellow.visible, "K-2 is here"); await put(_bed(1.2, 6.5)); await face(MillGarden.MIDDLE + Vector3(0, 0.9, 0)); await idle(0.5); _still("green"); tell("bye")
