@@ -27,6 +27,7 @@ func until(s: MillSim, is_so: Callable, most: float) -> float:
 
 func _init() -> void:
 	found(); swings(); leaned(); propped(); short_of(); shut_in(); on_the_floor(); kept(); in_the_ship(); somewhere()
+	_long_way()
 	print("KETTLE %d checks, %d failed" % [good + bad, bad]); quit(mini(bad, 1))
 
 
@@ -105,3 +106,18 @@ func in_the_ship() -> void:
 
 func somewhere() -> void:
 	var p := MillKettle.AT + Vector3(0, 1, -6); ok(MillTurn.somewhere(p, MillWire.FAR), "it is a place"); ok(not MillTurn.within(p), "and not Long Tom"); ok(not MillTurn.somewhere(p + Vector3(0, 3000, 0), MillWire.FAR), "but nowhere is not"); var s := MillSim.new(); ok(s.tender.adrift(s, p), "nothing falls there")
+
+
+## The passage full of ice: cut a block, and what a slug does there and where that goes.
+func _long_way() -> void:
+	var s := ship(); var k := s.kettle; var n := MillFloe.number(Vector3i(0, 1, 1)); var t := 0.0; var id := -1
+	while id < 0 and t < 20.0: id = k.hew(s, n, 0.1); t += 0.1
+	ok(id >= 0 and s.items[id].kind == MillFloe.BLOCK and s.items[id].at.distance_to(MillKettle.AT + MillFloe.middle(n)) < 0.01, "a block comes away where it was, in %.1f s" % t); ok(MillMap.ITEMS[MillFloe.BLOCK][1] == roundf(MillFloe.KG), "and weighs what it should")
+	ok(MillKettle.within(s.items[id].at) and MillKettle.room_of(s.items[id].at) == 2 and MillKettle.room_of(MillKettle.AT + Vector3(0, 1, -16)) == 1, "which room is which")
+	for c: Vector3i in [Vector3i(1, 1, 1), Vector3i(2, 1, 1), Vector3i(3, 1, 1), Vector3i(4, 1, 1)]: for j in 400: if k.hew(s, MillFloe.number(c), 0.1) >= 0: break
+	var were := s.items.size(); var held := MillFloe.number(Vector3i(5, 1, 1)); for j in 400: k.hew(s, held, 0.1)
+	ok(k.floe.full[held] == 0 and s.items.size() == were, "where somebody is, it comes away in bits")
+	# A slug against it, with the window at the end of the mess looking at the dark.
+	s = ship(); k = s.kettle; slug(s, Vector3(MillFloe.FROM.x - 0.35, 0.9, -16.6)); var had := k.ice.total(); var window := k.ice.faces[MillKettle.WINDOW].ice; var before := k.floe.weighs(); until(s, func() -> bool: return false, 120.0); var gone := before - k.floe.weighs(); var took := k.ice.faces[MillKettle.WINDOW].ice - window
+	ok(gone > 6.0 and gone < 60.0, "a slug drives off a few kilograms of forty tonnes, for all its heat: %.0f" % gone); ok(absf(k.ice.total() - had) < 0.05, "which are still aboard: %.2f of %.2f" % [k.ice.total(), had]); ok(k.ice.faces[MillKettle.STEEL].ice > 5.0 + gone * 0.6 and took < 2.0, "driven off in a hurry it goes no further than the cold steel round it: %.1f kg, and %.1f on the window" % [k.ice.faces[MillKettle.STEEL].ice, took])
+	var d: Dictionary = JSON.parse_string(JSON.stringify(s.save())); var u := MillSim.new(); ok(u.restore(d) and u.kettle.floe.full == k.floe.full and absf(u.kettle.floe.weighs() - k.floe.weighs()) < 0.1, "kept, what is left of it"); d.kettle.floe = {"full": "00"}; ok(not MillSim.new().restore(d), "and half a passage is refused")

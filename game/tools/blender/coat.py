@@ -1,4 +1,5 @@
-"""What a droid wears far from the sun: film with a skin of metal, quilted on cloth, folded up and strapped for whoever needs it.
+"""What a droid wears far from the sun: film with a skin of metal, quilted on cloth, folded up and strapped for whoever needs it; and what one
+cuts one's way through there, a block of clear ice.
 
 blender --background --factory-startup --python tools/blender/coat.py -- <out.glb>
 It lies on its back with its middle at 0. The game lays the shine of it on by itself (mill/foil.gdshader); so does the coat, once worn.
@@ -38,7 +39,52 @@ def coat():
     return lean(p)
 
 
+def block():
+    """Clear ice, broken out along its own flaws: no face of it quite flat or quite square to another."""
+    p, r = Piece("IceBlock"), random.Random(77)
+    import bmesh  # noqa: PLC0415
+    from mathutils import Vector  # noqa: PLC0415
+
+    n, s = 9, 0.272
+    lean_ = {a: (r.uniform(-0.07, 0.07), r.uniform(-0.07, 0.07)) for a in range(6)}
+    dents = [(Vector([r.uniform(-1, 1) for _ in range(3)]).normalized(), r.uniform(0.22, 0.30), r.uniform(0.02, 0.06)) for _ in range(9)]
+    pts = {}
+    b = p.bm
+    slot = p._slot("ice")
+
+    def put(q):
+        key = tuple(round(v, 5) for v in q)
+        if key not in pts:
+            v = Vector(q)
+            u = Vector(q)
+            for a in range(3):  # each whole face leans a little
+                i, j = (a + 1) % 3, (a + 2) % 3
+                k = a * 2 + (v[a] > 0)
+                u[a] += abs(v[a]) * (lean_[k][0] * v[i] + lean_[k][1] * v[j]) / s * 0.9
+            for way, far, deep in dents:  # and a shell of ice has flaked away here and there, mostly at the edges
+                d = (v / s * 0.24 - way * far * 1.28).length
+                if d < 0.24:
+                    u -= way * deep * math.sqrt(max(0.0, 1 - (d / 0.24) ** 2))
+            pts[key] = b.verts.new(u)
+        return pts[key]
+
+    for a in range(3):
+        for e in (-1, 1):
+            i, j = (a + 1) % 3, (a + 2) % 3
+            for f in range(n):
+                for g in range(n):
+                    quad = []
+                    for df, dg in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                        q = [0.0, 0.0, 0.0]
+                        q[a], q[i], q[j] = e * s, (-1 + 2 * (f + df) / n) * s, (-1 + 2 * (g + dg) / n) * s
+                        quad.append(put(q))
+                    face = b.faces.new(quad if e > 0 else quad[::-1])
+                    face.material_index, face.smooth = slot, True
+    bmesh.ops.recalc_face_normals(b, faces=b.faces)
+    return lean(p)
+
+
 if __name__ == "__main__":
     start(soft=0.006, grid=0.05, near=0.10)
-    coat()
+    coat(), block()
     export(sys.argv[sys.argv.index("--") + 1])

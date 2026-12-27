@@ -21,6 +21,7 @@ const BUSY := 0.20
 
 var game: MillGame
 var _built := false
+var long_way := MillLongWay.new()
 var _leaves: Array[AnimatableBody3D] = []
 var _hubs: Array[Node3D] = []
 var _was := [-1.0, -1.0]
@@ -66,7 +67,7 @@ func _build() -> void:
 	_feathers("hoops", passage, self, ["steel"], func(p: Vector3, n: Vector3) -> float: return 0.0 if p.z > -0.05 or p.z < door + 0.3 or absf(p.x) > 1.21 or n.dot(Vector3(-p.x, 1.1 - p.y, 0)) < -0.2 else (1.0 if p.z > -0.45 else 0.55), Vector3.FORWARD)
 	_feathers("window", mess, self, ["steel"], func(p: Vector3, n: Vector3) -> float: return (1.0 if absf(p.x) > 1.0 or absf(p.y - 1.5) > 0.42 else 0.0) if p.z < -19.0 and absf(p.x) < 1.6 and n.z > -0.2 else 0.0, Vector3.BACK)
 	_whitens("hatch", _leaves[0].get_child(0), ["accent", "steel"]); _whitens("door", _leaves[1].get_child(0), ["accent", "steel"]); _whitens("hoops", passage, ["steel"])
-	_glazed(door); _grains(door); _ferns(); _weightless(); show_as(0.0)
+	_glazed(door); _grains(door); _ferns(); _weightless(); add_child(long_way); long_way.setup(self); show_as(0.0)
 
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(self, false); return m
@@ -77,13 +78,17 @@ func _shell() -> void:
 	var p := MillKettle.PASSAGE; var m := MillKettle.MESS; var solid := func(from: Vector3, to: Vector3) -> void: MillSolid.box(self, (to - from).abs(), (from + to) * 0.5)
 	solid.call(Vector3(-1.6, -0.3, 2.1), Vector3(1.6, 0, 0)); solid.call(Vector3(-1.4, -0.3, 0), Vector3(1.4, 0, p.position.z)); solid.call(Vector3(-1.4, 2.42, 0.1), Vector3(1.4, 2.8, p.position.z)); solid.call(Vector3(-3.7, -0.3, p.position.z), Vector3(3.7, 0, m.position.z)); solid.call(Vector3(-3.7, 2.75, -12), Vector3(3.7, 3.1, m.position.z))
 	for s: float in [-1.0, 1.0]:
-		solid.call(Vector3(s * 1.10, 0, 0.1), Vector3(s * 1.5, 2.8, p.position.z)); solid.call(Vector3(s * 3.40, 0, -12.0), Vector3(s * 3.8, 3.0, m.position.z - 0.3)); solid.call(Vector3(s * 1.6, 0, 2.1), Vector3(s * 1.95, 2.8, 0.1)); MillSolid.box(self, Vector3(0.10, 0.66, 12.0), Vector3(s * 0.82, 2.36, -6.0), Vector3(0, 0, s * deg_to_rad(50)))
+		solid.call(Vector3(s * 1.10, 0, 0.1), Vector3(s * 1.5, 2.8, p.position.z))
+		if s < 0.0: solid.call(Vector3(-3.40, 0, -12.0), Vector3(-3.8, 3.0, m.position.z - 0.3))
+		else: for side: Array in [[-12.0, MillLongWay.MID + 0.60], [MillLongWay.MID - 0.60, m.position.z - 0.3]]: solid.call(Vector3(3.40, 0, side[0]), Vector3(3.9, 3.0, side[1]))
+		if s > 0.0: solid.call(Vector3(3.40, 2.09, MillLongWay.MID + 0.7), Vector3(3.9, 3.0, MillLongWay.MID - 0.7))
+		solid.call(Vector3(s * 1.6, 0, 2.1), Vector3(s * 1.95, 2.8, 0.1)); MillSolid.box(self, Vector3(0.10, 0.66, 12.0), Vector3(s * 0.82, 2.36, -6.0), Vector3(0, 0, s * deg_to_rad(50)))
 		# The walls across, beside each way through and over it.
 		for z: float in [0.0, p.position.z]: solid.call(Vector3(s * 0.50, 0, z + 0.17), Vector3(s * 1.5, 2.8, z - 0.17))
 		solid.call(Vector3(s * 0.70, 0, -12.0), Vector3(s * 3.6, 3.0, -12.32))
 	for z: float in [0.0, p.position.z]: solid.call(Vector3(-0.7, 2.06, z + 0.17), Vector3(0.7, 2.8, z - 0.17))
 	solid.call(Vector3(-3.6, 0, m.position.z + 0.06), Vector3(3.6, 3.0, m.position.z - 0.3)); solid.call(Vector3(-3.6, 0, -13.1), Vector3(-2.75, 1.08, -15.5)); solid.call(Vector3(-3.6, 1.78, -13.1), Vector3(-2.80, 2.4, -15.5))
-	for e: Array in [[Vector3(0, -0.6, -9), Vector3(9, 0.1, 21)], [Vector3(0, 3.4, -9), Vector3(9, 0.1, 21)], [Vector3(-4.4, 1.4, -9), Vector3(0.1, 4, 21)], [Vector3(4.4, 1.4, -9), Vector3(0.1, 4, 21)], [Vector3(3.0, 1.4, 1.2), Vector3(3, 4, 0.1)], [Vector3(-3.0, 1.4, 1.2), Vector3(3, 4, 0.1)]]:
+	for e: Array in [[Vector3(0, -0.6, -9), Vector3(9, 0.1, 21)], [Vector3(0, 3.4, -9), Vector3(9, 0.1, 21)], [Vector3(-4.4, 1.4, -9), Vector3(0.1, 4, 21)], [Vector3(4.4, 1.4, -6.5), Vector3(0.1, 4, 16)], [Vector3(20.5, -0.6, -16.6), Vector3(33, 0.1, 5)], [Vector3(20.5, 3.4, -16.6), Vector3(33, 0.1, 5)], [Vector3(20.5, 1.4, -14.4), Vector3(33, 4, 0.1)], [Vector3(20.5, 1.4, -18.8), Vector3(33, 4, 0.1)], [Vector3(36.6, 1.4, -16.6), Vector3(0.1, 4, 5)], [Vector3(3.0, 1.4, 1.2), Vector3(3, 4, 0.1)], [Vector3(-3.0, 1.4, 1.2), Vector3(3, 4, 0.1)]]:
 		var b := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = e[1]; b.mesh = x; b.position = e[0]; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(b)
 
 
@@ -144,7 +149,7 @@ func _glazed(z: float) -> void:
 		var p := Vector2(float(i) / W - 0.5, float(j) / H - 0.5) * size; var q := p.abs() - (size * 0.5 - Vector2(0.34, 0.34)); var off := 0.34 - Vector2(maxf(q.x, 0), maxf(q.y, 0)).length() - minf(maxf(q.x, q.y), 0.0)
 		st.set_normal(Vector3.BACK); st.set_uv(p); st.set_color(Color(smoothstep(0.0, 0.26, off - 0.03 - 0.03 * sin(p.angle() * 7.0 + 1.0) - 0.02 * sin(p.angle() * 17.0)), 0, 0)); st.add_vertex(Vector3(p.x, p.y, 0))
 	for j in H: for i in W: var a := j * (W + 1) + i; for k: int in [a, a + W + 1, a + 1, a + 1, a + W + 1, a + W + 2]: st.add_index(k)
-	_ice = ShaderMaterial.new(); _ice.shader = preload("res://mill/ice.gdshader"); var fn := FastNoiseLite.new(); fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; fn.frequency = 0.05; fn.fractal_octaves = 3; var nt := NoiseTexture3D.new(); nt.width = 64; nt.height = 64; nt.depth = 64; nt.seamless = true; nt.normalize = true; nt.noise = fn; _ice.set_shader_parameter("lumps", nt)
+	_ice = Hall.ice().duplicate()
 	_glaze = MeshInstance3D.new(); _glaze.mesh = st.commit(); _glaze.material_override = _ice; _glaze.position = Vector3(0, 1.10, z + GLAZE); _glaze.extra_cull_margin = 0.3; _glaze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _glaze.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_glaze)
 
 
@@ -183,6 +188,7 @@ func show_as(dt: float) -> void:
 	_rime.set_shader_parameter("grown", grown.window)
 	var glass := k.over(MillKettle.DOOR) * (1.0 - k.ice.faces[MillKettle.DOOR].white) if k.leaf[1] <= 0.0 else 0.0; _glaze.visible = glass > 0.01; _ice.set_shader_parameter("stands", 0.20 * glass); _ice.set_shader_parameter("white", clampf(_goes / BUSY, 0.0, 1.0) * 0.30)
 	var eye := game.camera.global_position; _ice.set_shader_parameter("torch", Vector4(eye.x, eye.y, eye.z, 1.0 if game.lamp.visible else 0.0))
+	long_way.show_as(dt)
 	for w in 2:
 		if k.leaf[w] == _was[w]: continue
 		_was[w] = k.leaf[w]; _leaves[w].position.x = ASIDE * smoothstep(0.0, 1.0, k.leaf[w]); var far := k.leaf[w] * TURNS

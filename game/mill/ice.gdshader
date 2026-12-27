@@ -19,6 +19,12 @@ uniform vec3 drinks = vec3(0.55, 0.22, 0.16);
 uniform vec4 lamp = vec4(0.0);
 uniform vec3 lamp_hue : source_color = vec3(1.0, 0.72, 0.42);
 uniform vec4 torch = vec4(0.0);
+// How much a clear metre of it hides, and how much of the carried lamp it throws back.
+uniform float fogs = 0.10;
+uniform float throws = 0.22;
+// Blocks of it that somebody is at: where the middle of each is, and how far through the work is. It goes white along the breaks first.
+uniform vec4 worked[4];
+uniform float block = 0.6;
 
 varying vec3 world;
 varying vec3 world_n;
@@ -62,12 +68,19 @@ void fragment() {
 		flaws += patchy * (0.10 + 0.55 * pow(1.0 - abs(slant), 3.0)) * smoothstep(0.30, 0.75, grain) * exp(-d * 0.5);
 	}
 	for (int k = 0; k < 3; k++) { float d = 0.05 + 0.17 * float(k); if (d > deep) { break; } vec3 at = world + look * d; flaws += smoothstep(0.76, 0.86, texture(lumps, at * vec3(6.1, 1.9, 5.3) + float(k) * 0.3).r) * smoothstep(0.56, 0.72, texture(lumps, at * 0.27 + 0.7).r) * 0.22; }
-	float milk = 1.0 - (1.0 - white) * (1.0 - clamp(flaws * 0.8, 0.0, 0.75)); float hides = 1.0 - exp(-deep * mix(0.10, 46.0, white * white)) * (1.0 - clamp(flaws * 0.55, 0.0, 0.7));
+	float broken = 0.0;
+	for (int k = 0; k < 4; k++) {
+		if (worked[k].w <= 0.0) { continue; }
+		vec3 off = abs(world - worked[k].xyz); float edge = block * 0.5 - max(off.x, max(off.y, off.z)) + (texture(lumps, world * 3.1).r - 0.5) * 0.09; float two = block * 0.5 - (off.x + off.y + off.z - max(off.x, max(off.y, off.z)) - min(off.x, min(off.y, off.z)));
+		broken = max(broken, smoothstep(-0.03, 0.02, edge) * (smoothstep(0.02 + 0.30 * worked[k].w, 0.0, abs(two) + 0.10 * texture(lumps, world * 7.0).r) * 0.75 * smoothstep(0.0, 0.25, worked[k].w) + 0.25 * worked[k].w));
+	}
+	flaws += broken * 1.6;
+	float milk = 1.0 - (1.0 - white) * (1.0 - clamp(flaws * 0.8, 0.0, 0.75)); float hides = 1.0 - exp(-deep * mix(fogs, 46.0, white * white)) * (1.0 - clamp(flaws * 0.55, 0.0, 0.7));
 	vec3 behind = textureLod(screen, to, mix(0.0, 5.0, clamp(white * 1.6, 0.0, 1.0)) + min(1.6, deep * 0.25)).rgb * exp(-drinks * deep);
 
 	vec3 glow = vec3(0.0); float thick = mix(0.045, 0.5, white);
 	if (lamp.w > 0.0) { glow += lamp_hue * lamp.w * thick * haze(world, look, deep, lamp.xyz) * exp(-drinks * distance(world, lamp.xyz) * 0.8); }
-	if (torch.w > 0.0) { float t = distance(world, torch.xyz); glow += torch.w * thick * 0.22 * (1.0 - exp(-deep * 1.3)) / (1.0 + t * t * 0.35) * vec3(0.80, 0.93, 1.0) * smoothstep(0.72, 0.98, dot(look, normalize(-(INV_VIEW_MATRIX[2].xyz)))); }
+	if (torch.w > 0.0) { float t = distance(world, torch.xyz); glow += torch.w * thick * throws * (1.0 - exp(-deep * 1.3)) / (1.0 + t * t * 0.35) * vec3(0.80, 0.93, 1.0) * smoothstep(0.72, 0.98, dot(look, normalize(-(INV_VIEW_MATRIX[2].xyz)))); }
 
 	ALBEDO = mix(vec3(0.0), vec3(0.80, 0.84, 0.87), hides * mix(0.12, 1.0, milk)); ROUGHNESS = mix(0.10, 0.62, white) + 0.12 * c; SPECULAR = 0.32; METALLIC = 0.0;
 	EMISSION = behind * (1.0 - hides) + glow; BACKLIGHT = vec3(0.10, 0.13, 0.15) * white; ALPHA = 1.0;

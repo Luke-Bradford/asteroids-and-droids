@@ -315,6 +315,7 @@ func _cut(cut: Array, dt: float) -> void:
 			if sim.cut(w[cut[1]], cut[3], dt): game._part(w[cut[1]], cut[3])
 		"jaw": if cut[1] >= 0 and cut[1] < MillPot.JAWS and mate.reaches(MillTurn.STILL + MillPour._jaw_at(cut[1]), ARM + 1.5): sim.pot.saw(sim, cut[1], dt)
 		"hoar": if cut[1] in MillKettle.WAYS and mate.reaches(MillKettle.AT + (MillKettle.FACES[cut[1]][1] as Vector3), ARM + 1.5): sim.kettle.chip(cut[1], dt)
+		"floe": if cut[1] >= 0 and cut[1] < sim.kettle.floe.full.size() and mate.reaches(MillKettle.AT + MillFloe.middle(cut[1]), ARM + 1.0): game.kettle.long_way.hew(cut[1], (mate.at - MillKettle.AT - MillFloe.middle(cut[1])).normalized(), dt)
 		"leaf": if mate.reaches(game.yards.homes.door_at(), ARM + 1.5): sim.home.saw(sim, dt)
 		"bent": if cut[1] >= 0 and cut[1] < MillPot.BENT.size() and mate.reaches(MillTurn.STILL + Vector3(3.0, MillPot.BENT[cut[1]], 0), ARM + 2.0): sim.pot.shear(sim, cut[1], dt)
 

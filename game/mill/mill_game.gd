@@ -1062,6 +1062,9 @@ func _bite(hit: Dictionary, dt: float) -> void:
 		else: sim.pot.shear(sim, k, dt)
 	elif on.has_meta("hoar"):
 		cuts = ["hoar", on.get_meta("hoar"), hit.position, 0]; if not follows(): sim.kettle.chip(on.get_meta("hoar"), dt)
+	elif on.has_meta("floe"):
+		var n := MillFloe.at((hit.position as Vector3) - (hit.normal as Vector3) * 0.12 - MillKettle.AT); if n < 0: return
+		cuts = ["floe", n, hit.position, 0]; if not follows(): kettle.long_way.hew(n, hit.normal, dt)
 	else: arms.scorch(hit.position, hit.normal)
 
 
@@ -1251,6 +1254,7 @@ func _news() -> void:
 			"slips": air.at("groan1", sim.pot.at(), 1.0, 0.6, 60.0)
 			"landed": air.at("thump", sim.pot.at(), 1.0, 0.35, 90.0); air.at("bump2", sim.pot.at(), 1.0, 0.4, 90.0); air.tremor = maxf(air.tremor, 0.8)
 			"latched", "froze", "freed": kettle.hears(e.what, e.which)
+			"hewn": kettle.long_way.hears(e.at)
 			"seized": wake_at(MillKettleRoom.WAKES, "You stopped. Your line wound you back to the hatch.")
 			"tuck": air.at("servo", sim.home.stands() + Vector3(0, 1, 0), 0.9, 0.6, 14.0)
 			"made": air.at("grab", sim.home.stands(), 0.4, 0.6, 9.0)

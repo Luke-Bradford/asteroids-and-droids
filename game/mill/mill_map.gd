@@ -110,6 +110,7 @@ const ITEMS := {
 	"PartPipe": ["Cold pipe", 6.0, true, {"metal": 2}, "For a cold line with a length gone"],
 	"PartDrill": ["Rock drill", 9.0, true, {"metal": 2, "copper": 1}, "Goes on a walker's arm. Bores where a cutter only chips"],
 	"PartSounder": ["Rock sounder", 3.0, true, {"chips": 2, "copper": 1}, "Hears what is inside the rock"],
+	"IceBlock": ["Block of clear ice", 198.0, false, {}, "Water, and nothing else at all"],
 	"PartCoat": ["Bright coat", 1.6, true, {"resin": 2}, "Keeps in what little warmth a droid makes, where there is no sun"],
 	"PartArm": ["Cutter arm", 6.0, true, {"metal": 1, "chips": 1}, "Yours, or as good as"],
 	"Gloves": ["Pair of gloves", 0.6, false, {"resin": 1}, "Clipped together by the cuffs"],

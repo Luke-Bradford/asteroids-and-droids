@@ -384,6 +384,7 @@ func uncuttable(n: int) -> String:
 	if kind == "Bars": return "That is as good as metal gets. The ship would take it whole."
 	if kind == "Husk": return "The ship could learn from that, whole."
 	if kind == "Steel": return ""
+	if kind == MillFloe.BLOCK: return "Ice, and in nobody's way."
 	return "" if kind.begins_with("Junk") or kind.begins_with("Ore") or kind.begins_with("Sled") or kind == "Rubble" or MillMap.INTO.has(kind) else "That still works."
 
 

@@ -100,6 +100,7 @@ static func _film() -> ImageTexture:
 ## `aired`: has it stood in air? Where there was none nothing rusts, and where the paint has gone there is primer.
 static func paint(name: String, moves := false, filth := 0.0, aired := true) -> ShaderMaterial:
 	if name == "foil": return foil()
+	if name == "ice": return ice()
 	var key := name + ("*" if moves else "") + str(filth) + ("" if aired else "-")
 	if _made.has(key): return _made[key]
 	var s: Array = PAINTS[name]; var m := ShaderMaterial.new(); m.shader = load("res://kit/plate.gdshader"); var dir := "res://assets/textures/%s/" % s[8]
@@ -113,6 +114,14 @@ static func paint(name: String, moves := false, filth := 0.0, aired := true) -> 
 static func foil() -> ShaderMaterial:
 	if not _made.has("foil"): var m := ShaderMaterial.new(); m.shader = load("res://mill/foil.gdshader"); _made.foil = m
 	return _made.foil
+
+
+## Clear ice, broken: all there is of it that has no colour or thickness of its own to be told apart by.
+static func ice() -> ShaderMaterial:
+	if not _made.has("ice"):
+		var fn := FastNoiseLite.new(); fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; fn.frequency = 0.05; fn.fractal_octaves = 3; var nt := NoiseTexture3D.new(); nt.width = 64; nt.height = 64; nt.depth = 64; nt.seamless = true; nt.normalize = true; nt.noise = fn
+		var m := ShaderMaterial.new(); m.shader = load("res://mill/ice.gdshader"); m.set_shader_parameter("lumps", nt); m.set_shader_parameter("stands", 0.0); m.set_shader_parameter("white", 0.03); m.set_shader_parameter("throws", 0.13); _made.ice = m
+	return _made.ice
 
 
 static func lamp(name: String, on := true) -> StandardMaterial3D:

@@ -21,7 +21,7 @@ WAY = (1.0, 2.0, 0.32)  # the hole through a wall: how wide, how high, how round
 MW, MH, ML = 7.0, 2.8, 7.0
 FAR = LONG + 0.2  # where the mess begins
 PANE = (2.4, 1.1)
-KEEP |= {"KettlePass": 0.9, "KettleMess": 0.9, "KettleLeaf": 0.8, "KettleTable": 0.8, "KettlePane": 0.8}
+KEEP |= {"KettleLong": 0.9, "KettleMouth": 0.9, "KettlePass": 0.9, "KettleMess": 0.9, "KettleLeaf": 0.8, "KettleTable": 0.8, "KettlePane": 0.8}
 
 
 def quilt(p, where, wide, tall, n, deep=0.16):
@@ -107,16 +107,28 @@ def mess():
     mid = -FAR - ML / 2
     p.box("shadow", up(0, -0.12, mid), (MW + 0.3, ML + 0.3, 0.04), 0)
     for s in (-1, 1):
-        p.box("shadow", at(s * (MW / 2 + 0.24), MH / 2, mid), (0.03, MH + 0.5, ML + 0.4), 0)
+        if s < 0:
+            p.box("shadow", at(-(MW / 2 + 0.24), MH / 2, mid), (0.03, MH + 0.5, ML + 0.4), 0)
+        else:  # but for the way out
+            a, b, c, d = -FAR + 0.2, -FAR - 2 * ML / 4 - 0.1, -FAR - 3 * ML / 4 + 0.1, -FAR - ML - 0.2
+            p.box("shadow", at(MW / 2 + 0.24, MH / 2, (a + b) / 2), (0.03, MH + 0.5, a - b), 0)
+            p.box("shadow", at(MW / 2 + 0.24, MH / 2, (c + d) / 2), (0.03, MH + 0.5, c - d), 0)
         p.box("shadow", at(s * (MW / 4 + 0.55), MH / 2, -FAR + 0.10), (MW / 2 - 0.30, MH + 0.4, 0.03), 0)
     p.box("shadow", at(0, MH / 2 + 1.1, -FAR + 0.10), (MW, 0.7, 0.03), 0)
     p.box("shadow", at(0, MH + 0.12, mid), (MW + 0.5, 0.03, ML + 0.4), 0)
     for i in range(4):
         for j in range(4):
             pierced(p, "sole", up(-MW / 2 + (i + 0.5) * MW / 4, -0.05, -FAR - (j + 0.5) * ML / 4), rounded(MW / 4 - 0.015, ML / 4 - 0.015, 0.05, 2), [], 0.08, 0.01)
-    # The sides, padded between posts; the way in; and the end wall, with the window.
+    # The sides, padded between posts; the way in; and the end wall, with the window. One bay of one side is the way out to the rest of her.
+    q = at(MW / 2 + 0.16, 0, -FAR - 2.5 * ML / 4, -90)
+    w, h, c = 1.2, 2.04, 0.34
+    pierced(p, "liner_dark", q @ at(0, MH / 2, 0), rounded(ML / 4 - 0.02, MH, 0.1, 2), [moved(rounded(w, h, c, 7), 0, h / 2 + 0.05 - MH / 2)], 0.30, 0.015)
+    for s in (-1, 1):
+        bezel(p, "steel", q @ at(0, h / 2 + 0.05, s * 0.17, 0 if s > 0 else 180), (w + 0.26, h + 0.22, c + 0.12), (w - 0.02, h - 0.02, c - 0.01), 0.06, 0.028, n=7)
     for s in (-1, 1):
         for k in range(4):
+            if s > 0 and k == 2:
+                continue
             m = at(s * (MW / 2 + 0.05), 0, -FAR - (k + 0.5) * ML / 4, -90 * s)
             quilt(p, m @ at(0, 1.86, 0), ML / 4 - 0.18, 1.30, 3)
             quilt(p, m @ at(0, 0.70, 0), ML / 4 - 0.18, 0.90, 3)
@@ -165,6 +177,110 @@ def mess():
     return lean(p)
 
 
+LW, LH, LL, BAY = 2.4, 2.4, 30.0, 1.5
+SIDE = 1.05  # how far from the mess wall's middle the long way leaves it, along z
+
+
+def section(w, h, c, n=5):
+    """The long way cut across: flat underfoot, and round everywhere else."""
+    return rounded(w, h, c, n)
+
+
+def long_way():
+    """Thirty metres between where people lived and where she worked. No pads: this end was never warm. Hoops of steel, plates between them, and
+    along the crown of it everything that had to get from one end to the other. Its mouth at 0, going along -z, middle at x 0."""
+    p, r = Piece("KettleLong"), random.Random(31)
+    for s in (-1, 1):
+        p.box("shadow", at(s * (LW / 2 + 0.20), LH / 2, -LL / 2), (0.03, LH + 0.5, LL), 0)
+    p.box("shadow", up(0, -0.14, -LL / 2), (LW + 0.4, LL, 0.03), 0)
+    p.box("shadow", at(0, LH + 0.20, -LL / 2), (LW + 0.4, 0.03, LL), 0)
+    bays = round(LL / BAY)
+    for k in range(bays + 1):  # the hoops, every fourth a heavy one with feet to it
+        z, heavy = -k * BAY, k % 4 == 0
+        d = 0.20 if heavy else 0.10
+        lip = 0.05 if heavy else 0.0
+        pierced(p, "steel" if heavy else "frame", at(0, LH / 2, z), rounded(LW + 0.36, LH + 0.36, 0.5, 5), [rounded(LW - 0.10 - lip, LH - 0.06 - lip, 0.52, 9)], d, 0.022)
+        if heavy:
+            for s in (-1, 1):
+                for y in (0.70, 1.20, 1.70):
+                    for e in (-1, 1):
+                        bolt_head(p, at(s * (LW / 2 - 0.02), y, z + e * 0.103, 0 if e > 0 else 180, FACE), 0.017, "steel")
+    for k in range(bays):
+        z = -(k + 0.5) * BAY
+        b = BAY - 0.13
+        for s in (-1, 1):  # underfoot: a grid of bars over a dished pan, with the pan showing at the sides
+            pierced(p, "sole", up(s * 0.34, -0.045, z), rounded(0.66, b, 0.05, 3), [], 0.07, 0.012)
+            m = at(s * (LW / 2 + 0.03), 0, z, -90 * s)
+            # The wall: one tall plate, pressed in two fields, sometimes with a lid let into it.
+            shell(p, "liner", m @ at(0, 1.20, -0.02), (b, 1.26, 0.09), 0.09, 0.03)
+            if r.random() < 0.55:
+                shell(p, "liner_dark", m @ at(0, 1.48, 0.030), (b - 0.26, 0.42, 0.02), 0.07, 0.008)
+                shell(p, "liner_dark", m @ at(0, 0.88, 0.030), (b - 0.26, 0.42, 0.02), 0.07, 0.008)
+            else:
+                shell(p, "ceramic", m @ at(r.uniform(-0.12, 0.12), 1.34, 0.032), (0.74, 0.62, 0.03), 0.08, 0.010)
+                bar(p, "steel", m @ at(0.0, 1.34, 0.056), (0.05, 0.22, 0.02), 0.008)
+            # Rounding into the deck and into the crown.
+            for y, roll, wide in ((0.27, -48, 0.72), (2.10, 48, 0.72)):
+                shell(p, "liner_dark" if y < 1 else "liner", at(s * (LW / 2 - 0.19), y, z, -90 * s, roll), (b, wide, 0.06), 0.06, 0.02)
+        shell(p, "liner_dark", at(0, LH + 0.03, z, 0, 90), (0.96, b, 0.06), 0.06, 0.02)
+    # Along the crown: the great cold line in its jacket, two lesser ones, and a tray of cable that has come down at one end.
+    p.pipe("cloth", [(-0.30, LH - 0.20, 0.0), (-0.30, LH - 0.20, -13.0), (-0.24, LH - 0.17, -14.0), (-0.24, LH - 0.17, -LL)], 0.105, 0.4, 20)
+    for k in range(1, bays, 2):
+        x, y = (-0.30, LH - 0.20) if k * BAY < 13.4 else (-0.24, LH - 0.17)
+        p.lathe("steel", at(x, y, -k * BAY - 0.35, 0, FACE), [(0.100, -0.03), (0.118, -0.03), (0.118, 0.03), (0.100, 0.03)], 24)
+    for x, rad, mat in ((0.02, 0.034, "copper"), (0.13, 0.026, "steel")):
+        p.pipe(mat, [(x, LH - 0.12, 0.0), (x, LH - 0.12, -LL)], rad, None, 14)
+    for k in range(bays):
+        bar(p, "steel", at(0.07, LH - 0.10, -(k + 0.5) * BAY), (0.30, 0.025, 0.05), 0.008)
+    pierced(p, "iron", at(0.42, LH - 0.13, -LL / 2, 0, 90), rounded(0.26, LL - 0.4, 0.02, 2), [], 0.012, 0.004)
+    for e in (-1, 1):
+        bar(p, "iron", at(0.42 + e * 0.13, LH - 0.105, -LL / 2), (0.012, 0.06, LL - 0.4), 0.004)
+    for j in range(5):
+        x = 0.33 + 0.045 * j
+        pts = [(x, LH - 0.105, -0.1)] + [(x + r.uniform(-0.012, 0.012), LH - 0.100 + r.uniform(0, 0.02), -q) for q in range(2, 29, 3)] + [(x, LH - 0.105, -LL + 0.1)]
+        p.pipe("rubber" if j % 2 else "cloth", pts, 0.017, 0.6, 10)
+    # A rail on either hand, on stalks from the heavy hoops, worn bright.
+    for s in (-1, 1):
+        x = s * (LW / 2 - 0.17)
+        p.pipe("steel", [(x, 1.06, -0.35), (x, 1.06, -LL + 0.35)], 0.023, None, 16)
+        for k in range(0, bays + 1, 2):
+            z = -min(max(k * BAY, 0.42), LL - 0.42)
+            p.pipe("steel", [(x, 1.06, z), (x + s * 0.13, 1.06, z)], 0.015, None, 10)
+            p.lathe("steel", at(x + s * 0.115, 1.06, z, 0, 0, 90), [(0, -0.010), (0.042, -0.010), (0.042, 0.010), (0, 0.010)], 20)
+    # Lamps long dead, one to every heavy hoop but one.
+    for k in (2, 6, 14, 18):
+        z = -k * BAY
+        bar(p, "iron", at(0.72, LH - 0.16, z, 0, 0, -40), (0.20, 0.05, 0.9), 0.02)
+        p.box("strip", at(0.703, LH - 0.182, z, 0, 0, -40), (0.12, 0.015, 0.82), 0.006)
+    # Where boots were kept, by the mouth: a tall case with a net over it, let into the wall.
+    m = at(LW / 2 - 0.10, 0, -3 * BAY - 0.75, -90)
+    pod(p, "ceramic", m @ at(0, 1.08, 0.02), (1.10, 1.62, 0.22), 0.10, 0.03, 0.01, 6, 4)
+    for i in range(3):
+        for j in range(3):
+            bezel(p, "steel", m @ at(-0.33 + 0.33 * i, 0.62 + 0.46 * j, 0.135), (0.30, 0.42, 0.06), (0.25, 0.37, 0.045), 0.03, 0.01, n=5)
+            shell(p, "shadow", m @ at(-0.33 + 0.33 * i, 0.62 + 0.46 * j, 0.128), (0.25, 0.37, 0.01), 0.045, 0.002)
+            if r.random() < 0.72:
+                pod(p, "rubber", m @ at(-0.33 + 0.33 * i, 0.54 + 0.46 * j, 0.10, 0, 0, r.uniform(-6, 6)), (0.12, 0.17, 0.10), 0.05, 0.03, 0.02, 5, 4)
+    # A reel of hose on the other side, half run out.
+    m = at(-LW / 2 + 0.02, 1.36, -5 * BAY - 0.75, 90)
+    p.lathe("red", m @ at(0, 0, 0.08, 0, FACE), [(0, -0.09), (0.30, -0.09), (0.30, -0.07), (0.13, -0.06), (0.13, 0.06), (0.30, 0.07), (0.30, 0.09), (0, 0.09)], 36)
+    for j in range(4):
+        p.lathe("rubber", m @ at(0, 0, 0.032 + 0.032 * j, 0, FACE), [(0.13, -0.016), (0.235, -0.016), (0.25, 0), (0.235, 0.016), (0.13, 0.016)], 36)
+    wear_rims(p, 0.008, 0.010)
+    return lean(p)
+
+
+def mouth():
+    """The far end of the long way: a frame, and a leaf that somebody left standing open, folded back on the wall."""
+    p = Piece("KettleMouth")
+    w, h, c = 1.5, 2.1, 0.34
+    pierced(p, "liner_dark", at(0, LH / 2, 0), rounded(LW + 0.36, LH + 0.36, 0.5, 5), [moved(rounded(w, h, c, 8), 0, h / 2 + 0.05 - LH / 2)], 0.18, 0.02)
+    for s in (-1, 1):
+        bezel(p, "steel", at(0, h / 2 + 0.05, s * 0.10, 0 if s > 0 else 180), (w + 0.28, h + 0.24, c + 0.12), (w - 0.02, h - 0.02, c - 0.01), 0.06, 0.028, n=8)
+    wear_rims(p, 0.008, 0.010)
+    return lean(p)
+
+
 def table():
     """Six places at it and nothing to sit on: a bar to hook a foot under, and a strap at each to be drawn in by."""
     p = Piece("KettleTable")
@@ -197,7 +313,7 @@ def hub():
 
 if __name__ == "__main__":
     start(soft=0.03, grid=0.8, near=0.7)
-    passage(), mess()
+    passage(), mess(), long_way(), mouth()
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.015, 0.06, 0.4
     leaf()
     shapes.GRID = 0.5
