@@ -14,7 +14,7 @@ const AT := Vector3(26.6, 0, 57.4)
 const MIDDLE := 1.36
 const PLATE := Vector3(26.6, 0, 54.9)
 const LAID := AABB(PLATE + Vector3(-1.35, -0.2, -0.95), Vector3(2.7, 1.9, 1.9))
-const BED := Vector3(26.6, 0.62, 61.3)
+const BED := Vector3(26.6, 0.64, 61.3)
 ## Where the middle of a thing is while it is still in the bed.
 const LIES := AABB(Vector3(26.15, 0.2, 60.1), Vector3(0.9, 0.9, 2.4))
 ## What it can cast, and how long. No longer than its bed.
@@ -36,7 +36,8 @@ var owes := {}
 var lifts: Array = []
 ## What somebody has hold of, for whoever knows to say: it is not taken out of their hands.
 var hands: Array[int] = []
-## There is enough behind it to melt with. Asked once a step, and not while the power is being shared out.
+## There is enough behind it to melt with. Asked once a step, and not while the power is being shared out. It goes with the rest to a
+## second droid, who works nothing out alone.
 var strong := false
 
 
@@ -107,12 +108,12 @@ static func on_way(from: Vector3, t: float) -> Vector3:
 
 # --- saving ------------------------------------------------------------------------------------
 
-func save() -> Dictionary: return {"casting": casting, "left": left, "melts": melts, "owes": owes.duplicate(), "lifts": [] if lifts.is_empty() else [lifts[0], lifts[1], [lifts[2].x, lifts[2].y, lifts[2].z]]}
+func save() -> Dictionary: return {"strong": strong, "casting": casting, "left": left, "melts": melts, "owes": owes.duplicate(), "lifts": [] if lifts.is_empty() else [lifts[0], lifts[1], [lifts[2].x, lifts[2].y, lifts[2].z]]}
 
 
 ## Does this part of a save make sense, given the things in it? Nothing in it is trusted.
 static func sound(d: Variant, things: Dictionary) -> bool:
-	if not d is Dictionary or not d.get("casting") is String or not (d.casting == "" or CASTS.has(d.casting)) or not MillSim._num(d.get("left")) or not MillSim._num(d.get("melts")) or not d.get("owes") is Dictionary or not d.get("lifts") is Array: return false
+	if not d is Dictionary or not d.get("strong") is bool or not d.get("casting") is String or not (d.casting == "" or CASTS.has(d.casting)) or not MillSim._num(d.get("left")) or not MillSim._num(d.get("melts")) or not d.get("owes") is Dictionary or not d.get("lifts") is Array: return false
 	for m: Variant in d.owes: if not m is String or m not in MillMap.MATERIALS or not MillSim._num(d.owes[m]): return false
 	var going := things.values().filter(func(i: Dictionary) -> bool: return i.where == ID).size(); if d.lifts.is_empty(): return going == 0
 	if going != 1: return false
@@ -120,6 +121,6 @@ static func sound(d: Variant, things: Dictionary) -> bool:
 
 
 func restore(d: Dictionary) -> void:
-	casting = d.casting; left = clampf(d.left, 0.0, weighs(casting)) if casting != "" else 0.0; melts = clampf(d.melts, 0.0, HOLDS * 2.0); owes = {}
+	strong = d.strong; casting = d.casting; left = clampf(d.left, 0.0, weighs(casting)) if casting != "" else 0.0; melts = clampf(d.melts, 0.0, HOLDS * 2.0); owes = {}
 	for m: String in d.owes: owes[m] = clampi(int(d.owes[m]), 0, 999)
 	lifts = [] if d.lifts.is_empty() else [int(d.lifts[0]), clampf(d.lifts[1], 0.0, 1.0), Vector3(d.lifts[2][0], d.lifts[2][1], d.lifts[2][2]).limit_length(200.0)]

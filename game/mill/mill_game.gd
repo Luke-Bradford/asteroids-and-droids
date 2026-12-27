@@ -1176,7 +1176,7 @@ func _news() -> void:
 			"casts": air.at("breaker", at, 0.7, 0.7)
 			"lifts": air.at("servo", MillHeart.PLATE, 0.8, 0.5, 18.0)
 			"sinks_in": air.at("clank2", MillHeart.AT, 0.9, 0.5, 24.0); if e.has("item"): _forget(e.item)
-			"poured": _embody(e.item); hud.tell("%s cast. It lies in the bed." % sim.called(e.item), "good"); air.at("strike", MillHeart.BED, 0.8, 0.5, 26.0)
+			"poured": _embody(e.item); caster.poured(e.item); hud.tell("%s cast. It lies in the bed." % sim.called(e.item), "good"); air.at("strike", MillHeart.BED, 0.8, 0.5, 26.0)
 			"melted": air.at("good", MillHeart.AT, 0.5, 0.6, 18.0)
 			"printed": _embody(e.item); hud.tell("%s ready in the printer." % sim.called(e.item), "good"); air.at("good", at, 0.5)
 			"ground":

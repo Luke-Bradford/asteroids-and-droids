@@ -49,7 +49,7 @@ func _aboard(first := true) -> void:
 ## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are told in
 ## short numbers many times a second, to a thousandth.
 func _same(name: String) -> void:
-	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home"]: d.erase(part)
+	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart"]: d.erase(part)
 	if _host: tell(name, var_to_str(d)); return
 	d = str_to_var(var_to_str(d)); var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
 	for part: String in o:
@@ -378,3 +378,19 @@ func _guest_13() -> void:
 	await hear("awake"); check(await real(func() -> bool: return s.home.awake, 4.0), "awake here too"); await put(_up(11.5, 0.0)); await face(_up(12.4, 0.0, 1.2)); await idle(0.4); key(KEY_Q, true); check(await real(func() -> bool: return s.home.cut >= 1.0, 30.0), "cut, by the second droid"); key(KEY_Q, false); tell("cut"); check(await real(func() -> bool: return s.home.lock >= 1.0, 8.0), "and open")
 	await walk([_up(12.4, 0.0), _up(15.6, 0.0)]); await face(_up(17.24, 0.0, 1.62)); await idle(0.4); g._press(); g._release(); check(await real(func() -> bool: return g.carrying >= 0 and s.items[g.carrying].kind == MillHome.BOARD, 5.0), "the board is in the hands"); await idle(1.5); check(g.carrying >= 0, "and stays there"); await hear("takes", 90.0); await put(_up(7.2, 3.2)); await face(s.home.stands() + Vector3(0, 0.8, 0)); await idle(0.6); var c: int = s.home.carries[0] if s.home.carries.size() == 2 else -1
 	check(c >= 0 and (g.ropes[c] as MillRope).plugs[s.home.carries[1]].position.distance_to(s.home.hand()) < 0.8, "its line is seen in its hand"); _still("brings"); await hear("lit", 90.0); check(await real(func() -> bool: return s.working("lamp"), 4.0), "lit here too"); tell("board"); await _same("home"); await idle(0.5); tell("bye")
+
+
+# --- 14: the cold pot, by two ------------------------------------------------------------------------------------------
+func _host_14() -> void:
+	var s := g.sim; _running(); s.flags.gap = true; await idle(1.0); s.pot.where = MillPot.HOME; s.fire.lit = true; for k in MillFire.HOOPS: s.fire.cold[k] = 1.0
+	s.on.strike = true; s.store.metal = 30; s._solve(); await _open(); await hear("in"); var n := s.add("JunkPipe", Vector3(24.6, 0.4, 54.0)); g._embody(n); await put(Vector3(23.7, 0.05, 58.4)); await idle(1.0); check(s.heart.strong, "the fire is behind it"); tell("open", str(n))
+	await hear("holds"); check(g.net.hands.item == n and s.items[n].where != MillHeart.ID and s.heart.lifts.is_empty(), "what the other holds over the plate is left to them"); check(MillHeart.LAID.has_point((g.things[n] as MillItem).position), "and it is over it: %s" % (g.things[n] as MillItem).position); tell("held")
+	check(await real(func() -> bool: return s.items[n].where == MillHeart.ID, 20.0), "let go of, it is taken"); check(await real(func() -> bool: return s.heart.casting == "tube", 40.0), "the other asks for a strut: %s" % s.heart.casting); check(await real(func() -> bool: return s.heart.in_bed(s) >= 0, 90.0), "poured"); await idle(1.0); tell("poured"); await hear("out"); check(await real(func() -> bool: return s.heart.in_bed(s) < 0 and s.heart.wants(s) == "", 5.0), "and the bed is free: %s" % s.heart.wants(s)); await _same("cast"); await hear("bye")
+
+
+func _guest_14() -> void:
+	await _aboard(); var s := g.sim; tell("in"); var n := int(await hear("open")); check(await real(func() -> bool: return g.things.has(n), 5.0), "it is there"); s = g.sim; await put(Vector3(23.6, 0.05, 55.0)); await idle(0.5); await face((g.things[n] as MillItem).to_global((g.things[n] as MillItem).center_of_mass)); await idle(0.3); await click(); check(await real(func() -> bool: return g.carrying == n, 4.0), "in the hands: %s" % [g.look]); await walk([Vector3(24.75, 0.05, 54.9)]); await idle(0.4); await face(Vector3(27.0, 0.9, 54.9)); await idle(2.5); check(g.carrying == n, "and stays there"); _still("holds"); tell("holds")
+	await hear("held"); await click(); check(await real(func() -> bool: return s.items[n].where != "world", 20.0), "the ship takes it"); _still("takes"); check(await real(func() -> bool: return s.heart.melts <= 0.0 and s.heart.lifts.is_empty(), 60.0), "melted")
+	await put(Vector3(23.7, 0.05, 58.4)); await face(MillMap.place("heart", Vector3(0, 1.42, 0.2))); await idle(0.4); await tap(KEY_E); await idle(0.4); check(g.hud.list.size() == 4 and g.hud.list[0].has("cast"), "what for: %d" % g.hud.list.size()); g._make(2); check(await real(func() -> bool: return s.heart.casting == "tube", 4.0), "a strut"); _still("casts"); await hear("poured", 100.0); var made := s.heart.in_bed(s); check(made >= 0 and g.things.has(made), "it is seen in the bed")
+	await put(Vector3(25.3, 0.05, 61.0)); await face((g.things[made] as MillItem).global_position); await idle(0.4); check(g.look.get("item", -1) == made, "and to hand: %s" % [g.look.get("what", "")]); g._press(); await idle(0.6); check(g.carrying == made, "taken hold of: %d of %d" % [g.carrying, made]); key(KEY_S, true); for k in 5: await idle(0.5); print("   haul %d %s %s" % [g.carrying, (g.things[made] as MillItem).position - MillHeart.BED, g.body.position]); _still("hauls%d" % k)
+	key(KEY_S, false); g._release(); await idle(1.0); _still("out"); tell("out"); await _same("cast"); await idle(0.5); tell("bye")

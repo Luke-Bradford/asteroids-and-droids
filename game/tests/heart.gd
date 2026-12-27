@@ -75,5 +75,5 @@ func _saves() -> void:
 	var s := works(); var n := s.add("JunkBeam", MillHeart.PLATE + Vector3(0, 0.3, 0)); s.heart.cast(s, "tube"); run(s, 1.2); ok(s.items[n].where == MillHeart.ID, "half way in")
 	var d: Variant = JSON.parse_string(JSON.stringify(s.save())); var b := MillSim.new_game(); ok(b.restore(d), "is a sound save"); ok(b.heart.casting == "tube" and b.heart.lifts.size() == 3 and absf(b.heart.left - s.heart.left) < 0.01, "and goes on from there"); run(b, 5.0); ok(b.items[n].where == "gone", "to its end")
 	var old: Dictionary = d.duplicate(true); old.erase("heart"); old.items.erase(str(n)); (old.on as Dictionary).erase("heart"); ok(MillSim.new_game().restore(old), "a save from before it is still good")
-	for e: Array in [["casting", "sword"], ["left", "x"], ["owes", {"gold": 4}], ["lifts", [n, 0.5]], ["lifts", []], ["lifts", [99999, 0.1, [0, 0, 0]]]]:
+	for e: Array in [["strong", 1], ["casting", "sword"], ["left", "x"], ["owes", {"gold": 4}], ["lifts", [n, 0.5]], ["lifts", []], ["lifts", [99999, 0.1, [0, 0, 0]]]]:
 		var bad: Dictionary = d.duplicate(true); bad.heart[e[0]] = e[1]; ok(not MillSim.new_game().restore(bad), "refused: %s %s" % e)

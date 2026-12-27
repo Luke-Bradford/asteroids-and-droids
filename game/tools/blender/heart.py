@@ -53,25 +53,26 @@ def plate():
     for sx in (-1, 1):
         for sz in (-1, 1):
             bolt_head(p, at(sx * 1.24, 0.09, sz * 0.84, 0, -90), 0.030)
-    # What does the lifting: two flat heads on arms either side, the same as in the ship's throat.
-    for s in (-1, 1):
-        loft(p, "frame", up(s * 1.62, 0.0, 0), [(0.36, 0.90, 0.10, 0.0), (0.30, 0.80, 0.10, 0.12), (0.22, 0.52, 0.08, 0.60), (0.22, 0.46, 0.08, 1.05)], n=5)
-        shell(p, "ceramic", at(s * 1.49, 1.12, 0, -s * 90, 18), (1.10, 0.44, 0.16), 0.12, 0.04)
-        shell(p, "coil", at(s * 1.41, 1.10, 0, -s * 90, 18), (0.90, 0.28, 0.06), 0.09, 0.02)
+    # What does the lifting: two flat heads on arms, the same as in the ship's throat. Both by the rail, so the side people come from is open.
+    for z in (-0.5, 0.5):
+        loft(p, "frame", up(1.62, 0.0, z), [(0.36, 0.62, 0.10, 0.0), (0.30, 0.54, 0.10, 0.12), (0.22, 0.34, 0.08, 0.60), (0.22, 0.30, 0.08, 1.05)], n=5)
+        shell(p, "ceramic", at(1.49, 1.12, z, -90, 18), (0.86, 0.44, 0.16), 0.12, 0.04)
+        shell(p, "coil", at(1.41, 1.10, z, -90, 18), (0.68, 0.28, 0.06), 0.09, 0.02)
     wear_rims(p, 0.008, 0.010)
     return lean(p)
 
 
 def bed():
-    """A long trough of water-cooled copper on two sledges, lined up under the lip of the pot. What sets in it is a length of steel."""
+    """A long trough of water-cooled copper on two sledges, lined up under the lip of the pot. What sets in it is a length of steel. It is
+    shallow: what lies in it has to come out over the side by hand."""
     p = Piece("HeartBed")
     long = 4.5
     for s in (-1, 1):  # its two sides and what they stand on
-        shell(p, "copper", at(s * 0.30, 0.41, 0, s * 90), (long, 0.24, 0.10), 0.05, 0.02)
-        shell(p, "frame", at(s * 0.42, 0.36, 0, s * 90), (long + 0.10, 0.34, 0.14), 0.09, 0.03)
-        shell(p, "copper", at(0, 0.41, s * long / 2, 0 if s > 0 else 180), (0.62, 0.24, 0.10), 0.05, 0.02)
+        shell(p, "copper", at(s * 0.30, 0.39, 0, s * 90), (long, 0.22, 0.10), 0.05, 0.02)
+        shell(p, "frame", at(s * 0.42, 0.345, 0, s * 90), (long + 0.10, 0.32, 0.14), 0.09, 0.03)
+        shell(p, "copper", at(0, 0.39, s * long / 2, 0 if s > 0 else 180), (0.62, 0.22, 0.10), 0.05, 0.02)
         p.pipe("pipe", [(s * 0.56, 0.30, -long / 2 + 0.1), (s * 0.56, 0.30, long / 2 - 0.1)], 0.045, None, 12)
-    shell(p, "copper", up(0, 0.34, 0), (0.60, long, 0.10), 0.05, 0.02)
+    shell(p, "copper", up(0, 0.47, 0), (0.60, long, 0.16), 0.05, 0.02)
     for z in (-1.75, -0.6, 0.6, 1.75):
         loft(p, "frame", up(0, 0.0, z), [(1.34, 0.40, 0.08, 0.0), (1.26, 0.34, 0.08, 0.10), (1.00, 0.22, 0.06, 0.22), (1.06, 0.26, 0.06, 0.32)], n=4)
         for s in (-1, 1):
@@ -92,7 +93,7 @@ def melt():
     p.lathe("beam", at(), [(0.0, 0.26), (0.18, 0.25), (0.36, 0.20), (0.54, 0.11), (0.68, 0.0)], 40)
     lean(p)
     p = Piece("HeartGlow")
-    shell(p, "beam", up(0, 0.0, 0), (0.46, 4.2, 0.04), 0.05, 0.01)
+    shell(p, "beam", up(0, 0.0, 0), (0.40, 4.1, 0.04), 0.05, 0.01)
     return lean(p)
 
 

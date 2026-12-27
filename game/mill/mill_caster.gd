@@ -5,6 +5,8 @@ extends Node3D
 
 const PATH := "res://assets/models/heart/heart.glb"
 const HOT := Color(1.0, 0.52, 0.20)
+## Seconds for a length to go from white to black against copper with water in it.
+const COOLS := 30.0
 
 var game: MillGame
 var _pot: MeshInstance3D
@@ -17,6 +19,10 @@ var _sees := StandardMaterial3D.new()
 var _bed := StandardMaterial3D.new()
 var _heat := 0.0
 var _set := 0.0
+## What has just been poured, and how hot it still is, 1 to 0. It takes its heat with it if it is carried off.
+var _new := -1
+var _warm := 0.0
+var _shines := StandardMaterial3D.new()
 var _hum := AudioStreamPlayer3D.new()
 
 
@@ -25,9 +31,10 @@ func _init() -> void: for n: Node in [_over, _along, _hum]: add_child(n)
 
 func setup(g: MillGame) -> void:
 	game = g; g.view.hall._load(PATH); MillSolid.like(_put("HeartSeat", MillHeart.AT)); MillSolid.like(_put("HeartPlate", MillHeart.PLATE)); MillSolid.like(_put("HeartBed", Vector3(MillHeart.BED.x, 0, MillHeart.BED.z)))
-	_melt = _put("HeartMelt", MillHeart.AT + Vector3(0, MillHeart.MIDDLE + 0.62, 0), 0.0, true); _runs = _put("HeartGlow", MillHeart.BED - Vector3(0, 0.18, 0), 0.0, true)
+	_melt = _put("HeartMelt", MillHeart.AT + Vector3(0, MillHeart.MIDDLE + 0.62, 0), 0.0, true); _runs = _put("HeartGlow", MillHeart.BED - Vector3(0, 0.09, 0), 0.0, true)
 	for e: Array in [[_melt, _sees], [_runs, _bed]]:
 		var m: StandardMaterial3D = e[1]; m.albedo_color = Color(0.05, 0.04, 0.04); m.roughness = 0.6; m.emission_enabled = true; m.emission = HOT; m.emission_energy_multiplier = 0.0; (e[0] as MeshInstance3D).material_override = m; (e[0] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shines.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _shines.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; _shines.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_over.position = MillHeart.AT + Vector3(0, MillHeart.MIDDLE + 1.7, 0); _along.position = MillHeart.BED + Vector3(0, 0.8, 0)
 	for l: OmniLight3D in [_over, _along]: l.light_color = HOT; l.omni_range = 9.0; l.light_specular = 0.2; l.light_energy = 0.0; l.visible = false
 	# There is no air to hear it by. It comes through the deck.
@@ -60,11 +67,22 @@ func show_as(dt: float) -> void:
 	if _pot != null: _pot.visible = here
 	if not h.lifts.is_empty() and game.things.has(h.lifts[0]): var t: MillItem = game.things[h.lifts[0]]; if not t.freeze: t.stand(t.transform)
 	if not h.lifts.is_empty() and game.things.has(h.lifts[0]): var t: MillItem = game.things[h.lifts[0]]; t.position = MillHeart.on_way(h.lifts[2], h.lifts[1]); t.rotate_y(dt * 0.6); t.reset_physics_interpolation()
-	var goes := h.hot(s); _heat = move_toward(_heat, goes, dt * (0.35 if goes > _heat else 0.06)); _set = 1.0 if h.casting != "" and h.left < MillHeart.weighs(h.casting) * 0.25 and goes > 0.0 else move_toward(_set, 0.0, dt / (40.0 if h.in_bed(s) >= 0 else 4.0))
+	var goes := h.hot(s); _heat = move_toward(_heat, goes, dt * (0.35 if goes > _heat else 0.06)); _set = 1.0 if h.casting != "" and h.left < MillHeart.weighs(h.casting) * 0.25 and goes > 0.0 else move_toward(_set, 0.0, dt / 5.0)
 	_melt.visible = here and _heat > 0.01; _sees.emission_energy_multiplier = 9.0 * _heat * _heat; _melt.scale.y = 0.4 + 0.6 * _heat; _over.light_energy = 6.0 * _heat * _heat * (1.0 + 0.05 * sin(s.time * 7.0)); _over.visible = _heat > 0.02
-	_runs.visible = _set > 0.01; _bed.emission_energy_multiplier = 7.0 * _set * _set; _bed.emission = HOT.lerp(Color(0.8, 0.10, 0.02), 1.0 - _set); _along.light_energy = 3.5 * _set * _set; _along.visible = _set > 0.02
-	_hum.volume_db = linear_to_db(maxf(0.0001, 0.35 * _heat)); if _heat > 0.01 and not _hum.playing: _hum.play()
+	_runs.visible = _set > 0.01; _bed.emission_energy_multiplier = 7.0 * _set * _set; _bed.emission = HOT.lerp(Color(0.8, 0.10, 0.02), 1.0 - _set); var lit := maxf(_set, _warm); _along.light_energy = 3.5 * lit * lit * lit; _along.visible = lit > 0.05; _along.light_color = Color(1.0, 0.16, 0.04).lerp(HOT, smoothstep(0.5, 1.0, lit)); _along.position = ((game.things[_new] as MillItem).position if _new >= 0 and game.things.has(_new) else MillHeart.BED) + Vector3(0, 0.7, 0)
+	_cools(dt); _hum.volume_db = linear_to_db(maxf(0.0001, 0.35 * _heat)); if _heat > 0.01 and not _hum.playing: _hum.play()
 	elif _heat <= 0.01 and _hum.playing: _hum.stop()
+
+
+## Just out of the mould.
+func poured(n: int) -> void: _cools(COOLS); _new = n; _warm = 1.0
+
+
+func _cools(dt: float) -> void:
+	if _new < 0: return
+	_warm = move_toward(_warm, 0.0, dt / COOLS); var t: MillItem = game.things.get(_new); if t == null: _new = -1; return
+	_shines.albedo_color = Color(0.7, 0.035, 0.004).lerp(HOT, smoothstep(0.55, 1.0, _warm)) * (2.6 * pow(_warm, 3.5)); t.model.material_overlay = _shines if _warm > 0.0 else null
+	if _warm <= 0.0: _new = -1
 
 
 func says() -> String:
