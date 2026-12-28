@@ -41,6 +41,7 @@ var _alone := false
 ## The page of whatever of it stands in the room next door, and is lit from there.
 var _lent := ""
 var _second := STAIR
+var _exposed := EXPOSED
 ## The sheet its paint and labels are cut from: its own, if tools/marks.py drew it one.
 var _sheet := "res://assets/marks/marks.png"
 
@@ -51,7 +52,7 @@ func _init(name: String, folder := "") -> void:
 	if ResourceLoader.exists("res://assets/marks/%s.png" % name): _sheet = "res://assets/marks/%s.png" % name
 	if _as.is_empty(): _as = JSON.parse_string(FileAccess.get_file_as_string(DRESS))["as"]
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _lent = told.get("lent", ""); if _alone: _second = FLAME
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _lent = told.get("lent", ""); if _alone: _second = FLAME
 	var root := (load(_from + name + ".glb") as PackedScene).instantiate()
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): pieces[String(m.name)] = m.mesh
 	root.free()
@@ -144,15 +145,15 @@ func leave() -> void: _air.leave()
 ## How brightly the lamps burn and how much of the garden's light gets down the stair, or of its own fire out of the slits, each 0 to 1.
 ## `here`: is the watcher in there, or only looking in?
 func shine(lamps: float, stair: float, here := true) -> void:
-	if here: _air.shine(lamps * EXPOSED, stair * _second)
+	if here: _air.shine(lamps * _exposed, stair * _second)
 	else: _air.leave()
 	if is_equal_approx(lamps, _lamps) and is_equal_approx(stair, _stair):
 		if _stale: _stale = false; for p in _probes: p.update_mode = ReflectionProbe.UPDATE_ALWAYS; p.update_mode = ReflectionProbe.UPDATE_ONCE
 		return
 	_lamps = lamps; _stair = stair
-	for m: Material in _made.values(): if m is ShaderMaterial: m.set_shader_parameter("lamps_on", lamps * EXPOSED); m.set_shader_parameter("stair_on", stair * _second)
+	for m: Material in _made.values(): if m is ShaderMaterial: m.set_shader_parameter("lamps_on", lamps * _exposed); m.set_shader_parameter("stair_on", stair * _second)
 	for m: ShaderMaterial in _strips: m.set_shader_parameter("glow", GLOW * lamps * float(m.get_meta("bright")))
 	for m: ShaderMaterial in _flames: m.set_shader_parameter("glow", GLOW * stair * float(m.get_meta("bright")))
-	for l in _lights: l.visible = lamps > 0.0; l.light_energy = lamps * EXPOSED * FROM_LAMP
+	for l in _lights: l.visible = lamps > 0.0; l.light_energy = lamps * _exposed * FROM_LAMP
 	for m: StandardMaterial3D in _small: m.emission_enabled = lamps > 0.0
 	_stale = true # a mirror is taken again when what it shows has stopped changing

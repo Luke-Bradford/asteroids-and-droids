@@ -94,8 +94,8 @@ void fragment() {
 		float thick = clamp(1.0 - off / max(reach, 0.01), 0.0, 1.0); ice = smoothstep(0.02, 0.20, thick + (near.a - 0.35) * 0.12 + m.r * 0.05 * step(0.01, thick)); float deep = smoothstep(0.05, 0.45, thick);
 		// Thin, one sees through it to the paint; thick, it stands up in lumps and grains of its own.
 		vec4 crumb = texture(age, at * 2.6 + own); vec4 lump = texture(age, at * 0.55 + own.yx);
-		col = mix(col, mix(vec3(0.34, 0.40, 0.45), vec3(0.62, 0.67, 0.71), deep) * (0.80 + 0.45 * crumb.b), ice * mix(0.72, 1.0, deep)); r = mix(r, 0.62 + crumb.a * 0.25, ice); me *= 1.0 - ice;
-		bend = mix(bend, normalize(vec3(dFdx(lump.b * 0.7 + crumb.b * 0.3), dFdy(lump.b * 0.7 + crumb.b * 0.3), 0.0) * 6.0 * smoothstep(9.0, 2.0, -VERTEX.z) + vec3(0.0, 0.0, 1.0)) * 0.5 + 0.5, ice * 0.8);
+		col = mix(col, mix(vec3(0.52, 0.57, 0.61), vec3(0.86, 0.90, 0.93), deep) * (0.78 + 0.36 * crumb.b), ice * mix(0.80, 1.0, deep)); r = mix(r, 0.62 + crumb.a * 0.25, ice); me *= 1.0 - ice;
+		bend = mix(bend, normalize(vec3(dFdx(lump.b * 0.7 + crumb.b * 0.3), dFdy(lump.b * 0.7 + crumb.b * 0.3), 0.0) * 13.0 * smoothstep(10.0, 2.0, -VERTEX.z) + vec3(0.0, 0.0, 1.0)) * 0.5 + 0.5, ice * 0.8);
 	}
 
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me;

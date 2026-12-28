@@ -15,6 +15,10 @@ const HARD: Array[String] = ["frame", "primer", "skin_pale", "skin_white", "drum
 const WHITENS: Array[String] = ["case", "steel", "frame", "skin_pale"]
 ## A mirror to so many metres of it.
 const MIRRORS := 17.5
+## What keeps the sun out, for the plate one sees is one sheet and is not there from behind: slabs of dark round all of it, the watch's cab and the
+## passage too, each its middle and its size. Clear of the doorways, or no lamp would shine through those.
+const DARKS: Array[Array] = [[Vector3(1.6, -0.55, -1.7), Vector3(15.8, 0.1, 70.4)], [Vector3(1.6, 7.05, 0.3), Vector3(15.8, 0.1, 66.6)], [Vector3(-6.2, 3.2, 0.3), Vector3(0.1, 7.6, 66.6)], [Vector3(9.4, 3.2, 0.3), Vector3(0.1, 7.6, 66.6)], [Vector3(1.6, 3.2, 33.6), Vector3(15.8, 7.6, 0.1)],
+	[Vector3(-1.78, 3.2, -33.0), Vector3(8.9, 7.6, 0.1)], [Vector3(7.28, 3.2, -33.0), Vector3(4.3, 7.6, 0.1)], [Vector3(3.9, 4.95, -33.0), Vector3(2.5, 4.1, 0.1)], [Vector3(2.62, 1.3, -34.8), Vector3(0.1, 3.4, 3.6)], [Vector3(5.18, 1.3, -34.8), Vector3(0.1, 3.4, 3.6)], [Vector3(3.9, 2.95, -34.8), Vector3(2.7, 0.1, 3.6)]]
 ## The doorway through the wheel room's aft wall: its foot, half its width, its height, and how far the slab over it rolls.
 const WAY := Vector3(4.1, -9.0, 152.88)
 const HALF := 1.10
@@ -99,6 +103,8 @@ func setup(g: MillGame) -> void:
 		var i := WHEELS[k]; var stand: Vector3 = MillLock.WHEELS[i][0]; var yaw: float = MillLock.WHEELS[i][1]; MillSolid.like(_put("FireWindlass", stand, yaw)); var hub := Node3D.new(); hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(i)).translated_local(Vector3(0, 0, -0.03)); add_child(hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(hub, false); _hubs.append(hub); _went[k] = _wound(k)
 	hall.filth = 0.45; _put("DoorRail", WAY, 0.0, false, false)
 	_leaf.sync_to_physics = false; _leaf.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(HALF * 2 + 0.34, TALL + 0.2, 0.36); c.shape = s; c.position.y = s.size.y * 0.5; _leaf.add_child(c); _leaf.position = WAY; add_child(_leaf); _put("FireDoor", Vector3.ZERO, 0.0, true, false).reparent(_leaf, false); hall.filth = was
+	for e: Array in DARKS:
+		var dark := MeshInstance3D.new(); var slab := BoxMesh.new(); slab.size = e[1]; dark.mesh = slab; dark.position = at + (e[0] as Vector3); dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; dark.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(dark); _parts.append(dark)
 	_lit.position = at; add_child(_lit); _room.light_up(_lit, AABB(Vector3(-5.9, -0.1, -36.7), Vector3(14.6, 6.9, 69.9)), at, MIRRORS)
 	for k in 3: _hum.append(_voice("reactor", MillFire.AT + Vector3(0, AXIS, (k - 1) * 20.0), 7.0, 70.0))
 	_pump = _voice("pump", MillMap.place("chill", Vector3(0, 1.0, 0)), 3.0, 26.0); _solid(); _caught = CATCHES if g.sim.fire.lit else 0.0; _show()
