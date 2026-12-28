@@ -227,7 +227,8 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
         sheet(us, vs_, -0.012, "foil", False, True)
     # The hem, turned back to the plate, so that it has a thickness.
     line = vs[0] + [r[-1] for r in vs[1:]] + vs[-1][-2::-1] + [r[0] for r in vs[-2:0:-1]]
-    back = [p.bm.verts.new(v.co - (where.to_3x3() @ Vector((0, 0, 0.022)))) for v in line]
+    into = getattr(where, "into", None) or (lambda co: co - (where.to_3x3() @ Vector((0, 0, 0.022))))
+    back = [p.bm.verts.new(into(v.co)) for v in line]
     slot = p._slot("binding")
     for k in range(len(line)):
         n = (k + 1) % len(line)
@@ -472,10 +473,11 @@ def hung_lamp(p, where, long, lit=True, mat="alu"):
 MARKS = {}  # name: (u0, v0, u1, v1, wide / high), filled in by marks.py
 
 
-def settle_marks(obs):
-    """Lay every mark on whatever is under it: a label sits on its door however far out the door turned out to stand."""
+def settle_marks(obs, also=()):
+    """Lay every mark on whatever is under it: a label sits on its door however far out the door turned out to stand. `also`: other things one of
+    them may lie on."""
     verts, faces = [], []
-    for ob in obs:
+    for ob in [*obs, *also]:
         names, base = [m.name for m in ob.data.materials], len(verts)
         verts += [ob.matrix_world @ v.co for v in ob.data.vertices]
         faces += [[base + i for i in f.vertices] for f in ob.data.polygons if names[f.material_index] != "mark"]

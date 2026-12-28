@@ -10,10 +10,14 @@ static func box(on: Node3D, size: Vector3, at: Vector3, turn := Vector3.ZERO) ->
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = size; c.shape = s; b.add_child(c); b.position = at; b.rotation = turn; b.collision_mask = 0; on.add_child(b); return b
 
 
-## Solid to its own mesh.
+## On a thing with a simpler one to be felt by than to be seen by: that mesh.
+const PLAIN := "plain"
+
+
+## Solid to its own mesh, or to the plain one that was kept for it.
 static func like(m: MeshInstance3D) -> StaticBody3D:
-	if not _shapes.has(m.mesh): _shapes[m.mesh] = m.mesh.create_trimesh_shape(); (_shapes[m.mesh] as ConcavePolygonShape3D).backface_collision = true
-	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = _shapes[m.mesh]; b.add_child(c); b.collision_mask = 0; m.add_child(b); return b
+	var by: Mesh = m.get_meta(PLAIN, m.mesh); if not _shapes.has(by): _shapes[by] = by.create_trimesh_shape(); (_shapes[by] as ConcavePolygonShape3D).backface_collision = true
+	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = _shapes[by]; b.add_child(c); b.collision_mask = 0; m.add_child(b); return b
 
 
 ## Solid to only so much of its mesh as is made of `what`: a wall's cupboards and stairs, and not every weld behind them.

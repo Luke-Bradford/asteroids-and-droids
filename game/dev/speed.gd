@@ -15,7 +15,12 @@ func _initialize() -> void:
 		preload("res://dev/crew_stills.gd").power(g); s.fire.door = 1.0; s.open = 1.0
 		await _at("commons, way in", Vector3(-4.6, 0.05, 111.2)); await _at("commons, garden", Vector3(4, 0.05, 128)); await _at("crew's lock", Vector3(17.6, 0.05, 115.4)); await _at("long fire", MillFire.AT + Vector3(3.8, 0.05, -20)); await _at("the watch", MillFire.AT + Vector3(6.6, 0.05, 0.6)); await _at("homes", MillHome.at(3.0, 1.2, 0.1)); quit(); return
 	s.wheels.hatch = 1.0; s.wheels.up = true; await _at("wheel room", MillWheels.AT + Vector3(3.2, 0.05, -6.0)); await _at("wheel room, aft", MillWheels.AT + Vector3(3.6, 0.05, 7.0))
-	if OS.get_environment("ONLY") == "deep": quit(); return
+	if OS.get_environment("ONLY") in ["deep", "fire"]:
+		s.fire.door = 1.0; s.on.bearings = true; s.on.wheels = true; s.flags.gallery = true; s.wheels.loose = [1.0, 1.0, 1.0]; s.wheels.held = [0.8, 0.8, 0.8]; s.plug(0, 1, "balcony", 0)
+		for n: int in s.items: if s.items[n].kind == MillTender.PLANT: s.items[n].where = MillTender.seat("cradle"); g._stand(n)
+		var c := s.new_cable("power", MillMap.CABLE); s.plug(c, 0, "cradle", 0); s.plug(c, 1, "bearings", 0); s.power.solve(s); for f in 60: await process_frame
+		print("the gallery's lamps are ", "on" if s.live("post6") else "off"); for q: Array in [["wheel room, working", Vector3(3.2, 0.05, -6.0) + MillWheels.AT - MillFire.AT], ["the same, aft", Vector3(3.6, 0.05, 7.0) + MillWheels.AT - MillFire.AT], ["gallery, fore", Vector3(3.7, 0.05, -29.0)], ["gallery, middle", Vector3(3.7, 0.05, -6.6)], ["gallery, shaded side", Vector3(-3.7, 0.05, 6.0)], ["the watch", Vector3(6.6, 0.05, 0.6)]]: await _at(q[0], MillFire.AT + q[1])
+		quit(); return
 	await _at("hall", Vector3(0, 0.05, 40)); await _at("hall, far end", Vector3(8, 0.05, 90)); await _at("deck", Vector3(24, 0.05, 60)); await _at("garden, bare", Vector3(4, 0.05, 128))
 	s.garden.sown = true; s.garden.wet = MillGarden.NEEDS; s.garden.plots.fill(1.0); s.plug(0, 1, "balcony", 0); s.power.solve(s); await _at("garden, ripe", Vector3(4, 0.05, 128)); await _at("by the bed", Vector3(3.2, 0.05, 131.6))
 	s.voyage.here = MillVoyage.OUTER; s.voyage.bound = MillVoyage.OUTER; for b in s.bodies: b.worn.append(MillMap.COAT)
@@ -29,4 +34,4 @@ func _at(name: String, at: Vector3) -> void:
 		g.yaw = look * TAU / 6.0; g.pitch = -0.1; for f in 8: await process_frame
 		var gpu: Array[float] = []; for f in FRAMES: await process_frame; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
 		gpu.sort(); var mid := gpu[FRAMES / 2]; most = maxf(most, mid); all += mid / 6.0; draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)); tris = maxi(tris, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-	print("%-22s %5.1f ms, worst way %5.1f ms, %5d draws, %.1f M triangles, %.0f MB" % [name, all, most, draws, tris / 1.0e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1.0e6])
+	var mb := 1.0 / 1048576.0; print("%-22s %5.1f ms, worst way %5.1f ms, %5d draws, %.1f M triangles, %d MB of pictures, %d MB of shapes" % [name, all, most, draws, tris / 1.0e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) * mb, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) * mb])

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Says where everything in a hall stands and what light hangs on which switch, for tools/blender/place.py, which works out that place's light.
-## AAD_SANDBOX=1 INTO=<file.json> [PLACE=mill|commons|fire|homes] godot --headless -s dev/tell.gd
-## The great hall is told by itself. What is put in as the game goes (the long fire, the homes, the crew's lock) is told from the game, with
+## AAD_SANDBOX=1 INTO=<file.json> [PLACE=mill|commons|homes] godot --headless -s dev/tell.gd
+## The great hall is told by itself. What is put in as the game goes (the homes, the crew's lock) is told from the game, with
 ## somebody standing there: everything of the ship's own that lies in the place's box, from the place's own nought (halls/dress.json).
 func _initialize() -> void:
 	await process_frame; var place := OS.get_environment("PLACE")
@@ -56,9 +56,7 @@ func _lived(place: String) -> void:
 		if l is DirectionalLight3D or l is AreaLight3D or _carried(l): continue
 		var t := l.global_transform; t.origin -= nought; if not box.has_point(t.origin): continue
 		var full: Array = l.get_meta("full", [l.light_energy, l.light_color]); var on: String = switch.get(l, "")
-		if l.has_meta("throws"): 
-			on = l.get_meta("throws")[0]; full[0] = l.get_meta("throws")[1]; if full[0] <= 0.0: continue
-		elif on == "" and (not l.is_visible_in_tree() or l.light_energy <= 0.0): continue
+		if on == "" and (not l.is_visible_in_tree() or l.light_energy <= 0.0): continue
 		var e := {"on": on, "kind": l.get_class(), "at": _flat(t), "energy": full[0], "colour": _rgb(full[1]), "bounce": l.light_indirect_energy}
 		for p: Array in ([["range", "spot_range"], ["fall", "spot_attenuation"], ["angle", "spot_angle"], ["edge", "spot_angle_attenuation"]] if l is SpotLight3D else [["range", "omni_range"], ["fall", "omni_attenuation"]]): e[p[0]] = l.get(p[1])
 		lights.append(e); print("  ", on, " ", l.get_class(), " ", t.origin.snapped(Vector3.ONE * 0.1), " ", full[0], "  ", l.get_parent().name)
