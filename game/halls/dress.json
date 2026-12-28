@@ -1,8 +1,12 @@
 {
-"halls": {"mill": {"sets": ["mill_hall"], "air": "-20.5,-0.5,-0.5,20.5,32.5,97.5 1.0 96"}},
+"dots": [80, 38, 250],
+"halls": {
+"mill": {"sets": ["mill_hall", "mill_props", "maw", "stations", "throat", "intake", "sled", "reel"], "air": "-20.5,-0.5,-0.5,20.5,32.5,97.5 1.0 96", "heads": [[[-18, 0.5, 2], [18, 1.7, 94], [6, 1.2, 7]], [[-18, 8.6, 2], [18, 9.7, 94], [36, 1.1, 7]], [[-18, 8.6, 2], [18, 9.7, 5], [6, 1.1, 3]], [[-14, 12.6, 43.6], [14, 13.0, 67.6], [7, 1, 24]], [[-15, 18, 6], [15, 18, 90], [10, 1, 14]], [[-6, 0.5, 98], [6, 1.7, 107], [4, 1.2, 3]]]}
+},
 "lamps": ["screen", "window", "lamp", "bulb", "beam", "strip", "seam", "ember", "heart", "plasma", "haze", "lens", "glass"],
 "as": {"liner": "mill_pale", "liner_dark": "mill_grey", "frame": "mill_frame", "accent": "mill_orange", "drum": "mill_orange", "drum_dark": "oxide", "grinder": "tag_yellow", "motor": "cast_dark", "pipe": "mill_pipe", "steel": "steel", "edge": "edge", "deck": "mill_deck", "plinth": "concrete", "line": "tag_yellow", "rubber": "rubber", "hull": "mill_plate", "iron": "cast_dark", "oxide": "oxide", "ceramic": "ceramic", "bronze": "bronze", "copper": "copper", "bone": "skin_pale", "shell": "skin_pale", "shell_dark": "cast_dark", "red": "tag_red", "cable": "cable", "shadow": "shadow", "cloth": "cloth"},
 "places": {
-"mill_hall": {"dots": [80, 38], "far": ["Crown", "Shoulder", "Crane", "Runway", "WallUpper", "EndWall", "LightBar", "HighBay", "Hook", "Belt", "Swag"], "leave": ["Heap", "Mound", "Drift", "Spill"], "heads": [[[-18, 0.5, 2], [18, 1.7, 94], [6, 1.2, 7]], [[-18, 8.6, 2], [18, 9.7, 94], [36, 1.1, 7]], [[-18, 8.6, 2], [18, 9.7, 5], [6, 1.1, 3]], [[-14, 12.6, 43.6], [14, 13.0, 67.6], [7, 1, 24]], [[-15, 18, 6], [15, 18, 90], [10, 1, 14]]]}
+"mill_hall": {"far": ["Crown", "Shoulder", "Crane", "Runway", "WallUpper", "EndWall", "LightBar", "HighBay", "Hook", "Belt", "Swag"], "leave": ["Heap", "Mound", "Drift", "Spill"]},
+"mill_props": {"far": ["EndWallOpen", "Lock"], "leave": ["Shoot", "Crumb"]}
 }
 }

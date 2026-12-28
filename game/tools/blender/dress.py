@@ -1,6 +1,6 @@
 """Give the pieces of an older hall skins of their own, so that they are painted, worn and dirtied by the same shader as the rooms made since.
 
-blender --background --factory-startup --python tools/blender/dress.py -- <pieces.glb> <place.json> <out.blend>
+blender --background --factory-startup --python tools/blender/dress.py -- <pieces.glb> <place.json> <out.blend> <hall>
 
 `place.json` is what dev/tell.gd wrote: which piece stands where. From that it is known from where each can be seen, and what nobody could see is
 thrown away. The rest is laid out on pages, finer for what one walks past than for what hangs overhead, and saved for bake.py, which writes the
@@ -22,6 +22,7 @@ from seen import only_seen  # noqa: E402
 
 DRESS = json.loads((Path(__file__).resolve().parents[2] / "halls/dress.json").read_text(encoding="utf8"))
 PAGE = 4096
+SETS = {s for h in DRESS["halls"].values() for s in h["sets"]}  # every .glb that is dressed
 FULL = 0.52  # how much of a page is really used, near enough
 TURN = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # the game's axes to Blender's
 
@@ -32,20 +33,22 @@ def stand(flat):
 
 
 def eyes_for(where, heads, big):
-    """Places a head can be, as a piece that stands at each of `where` sees them. A few of its stands are enough."""
+    """Places a head can be, as a piece that stands at each of `where` sees them. A few of its stands are enough. What stands nowhere is
+    carried about, or comes later: it can be seen from all round."""
     rnd, out = random.Random(len(where)), []
     for m in where if len(where) <= 3 else rnd.sample(where, 3):
         back, here = m.inverted(), m.translation
         near = sorted(heads, key=lambda e: (e - here).length)
         some = near[:14] + rnd.sample(near[14:], min(18, max(0, len(near) - 14)))
         out += [back @ e for e in some]
-    for k in range(12 if big < 4.0 else 0):  # what is small may be walked round, picked up or knocked over
-        a = k * 2.399
-        out.append(Vector((math.cos(a) * 3, math.sin(a) * 3, (k % 4) * 1.1 - 0.4)))
+    for k in range(26 if big < 4.0 or not where else 0):  # what is small may be walked round, picked up or knocked over
+        a, up = k * 2.399, 1 - (k + 0.5) / 13
+        flat, far = math.sqrt(1 - up * up), max(2.0, big * 1.6)
+        out.append(Vector((math.cos(a) * flat, math.sin(a) * flat, up)) * far)
     return out
 
 
-def main(glb, place, out):
+def main(glb, place, out, hall):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     told = json.loads(Path(place).read_text(encoding="utf8"))
     name = Path(glb).stem
@@ -53,11 +56,11 @@ def main(glb, place, out):
     for piece, path, flat in told["pieces"]:
         if Path(path).stem == name:
             here.setdefault(piece, []).append(stand(flat))
-    rule = DRESS["places"][name]
-    heads = [TURN.to_3x3() @ Vector((x, y, z)) for lo, hi, step in rule["heads"] for x in _run(lo[0], hi[0], step[0]) for y in _run(lo[1], hi[1], step[1]) for z in _run(lo[2], hi[2], step[2])]
+    rule = {"far": [], "leave": []} | DRESS["places"].get(name, {})
+    heads = [TURN.to_3x3() @ Vector((x, y, z)) for lo, hi, step in DRESS["halls"][hall]["heads"] for x in _run(lo[0], hi[0], step[0]) for y in _run(lo[1], hi[1], step[1]) for z in _run(lo[2], hi[2], step[2])]
     bpy.ops.import_scene.gltf(filepath=glb, merge_vertices=True)
     for o in list(bpy.data.objects):
-        keep = o.type == "MESH" and o.name in here and not any(o.name.startswith(n) for n in rule["leave"])
+        keep = o.type == "MESH" and not any(o.name.startswith(n) for n in rule["leave"])
         if not keep:
             bpy.data.objects.remove(o)
     obs = sorted(bpy.data.objects, key=lambda o: o.name)
@@ -70,18 +73,19 @@ def main(glb, place, out):
         me.uv_layers.new(name="mark")
         me.uv_layers.new(name="page")
         me.color_attributes[0].name = "Color"
-        only_seen([o], eyes_for(here[o.name], heads, max(o.dimensions)), keep=tuple(DRESS["lamps"]), spare=2)
-    # Pages: what is far off gets a quarter as many dots.
-    heap = {"near": [], "far": []}
+        only_seen([o], eyes_for(here.get(o.name, []), heads, max(o.dimensions)), keep=tuple(DRESS["lamps"]), spare=2)
+    # Pages: what is far off gets a quarter as many dots, and what one holds in one's hands ten times.
+    heap = {"near": [], "far": [], "small": []}
     for o in obs:
-        heap["far" if any(o.name.startswith(n) for n in rule["far"]) else "near"].append(o)
-    for kind, dots in (("near", rule["dots"][0]), ("far", rule["dots"][1])):
+        heap["far" if any(o.name.startswith(n) for n in rule["far"]) else "small" if max(o.dimensions) < 2.6 else "near"].append(o)
+    for kind, dots in zip(("near", "far", "small"), DRESS["dots"]):
         room, page, k = PAGE * PAGE * FULL / dots**2, [], 0
         for o in [*sorted(heap[kind], key=area, reverse=True), None]:
             if page and (o is None or sum(map(area, page)) + area(o) > room):
-                wide = lay_out(page, PAGE)
+                size = min(PAGE, 2 ** math.ceil(math.log2(max(512, dots * math.sqrt(sum(map(area, page)) / FULL)))))
+                wide = lay_out(page, size)
                 for q in page:
-                    q["page"], q["dots"], q["across"] = f"{kind}{k}", PAGE, wide
+                    q["page"], q["dots"], q["across"] = f"{kind}{k}", size, wide
                 page, k = [], k + 1
             if o is not None:
                 page.append(o)
@@ -107,4 +111,4 @@ def area(o):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[sys.argv.index("--") + 1:][:3])
+    main(*sys.argv[sys.argv.index("--") + 1:][:4])

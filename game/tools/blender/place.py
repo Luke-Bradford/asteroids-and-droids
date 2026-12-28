@@ -21,14 +21,14 @@ from mathutils import Matrix  # noqa: E402
 
 import bake  # noqa: E402
 from air import around, cards, walled_in  # noqa: E402
-from dress import DRESS, TURN, stand  # noqa: E402
+from dress import DRESS, SETS, TURN, stand  # noqa: E402
 
 GAME = Path(__file__).resolve().parents[2]
 LEAST = 0.0004  # what is dimmer than this everywhere is not kept
 
 
 def colour_of(stem, what, paints):
-    if stem in DRESS["places"] and what in DRESS["as"]:
+    if stem in SETS and what in DRESS["as"]:
         return bake.SKINS[DRESS["as"][what]]["colour"]
     return paints.get(what, [0.1, 0.1, 0.1])
 

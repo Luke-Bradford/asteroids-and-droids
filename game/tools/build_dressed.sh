@@ -21,7 +21,7 @@ if [ "$2" != light ]; then
 	for name in $sets; do
 		into="$here/assets/models/${name}_skins"
 		mkdir -p "$into"
-		pages="$(blend tools/blender/dress.py -- "assets/models/$name/$name.glb" "$work/$place.json" "$work/$name.blend" | tee /dev/stderr | sed -n 's/^wrote .*\.blend //p' | tr -d '\r')"
+		pages="$(blend tools/blender/dress.py -- "assets/models/$name/$name.glb" "$work/$place.json" "$work/$name.blend" "$place" | tee /dev/stderr | sed -n 's/^wrote .*\.blend //p' | tr -d '\r')"
 		blend tools/blender/bake.py -- "$work/$name.blend" - glb "$into"
 		for page in $pages; do blend tools/blender/bake.py -- "$work/$name.blend" "$page" marks "$into"; done
 	done

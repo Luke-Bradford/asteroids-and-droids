@@ -20,6 +20,8 @@ const DOORS := {-1.0: [5], 1.0: [8]}
 const OUTWARD := {2: "WallPort", 5: "Mouth"}
 ## Bays of the left wall that are the ship's own works: they are put in with the machines.
 const WORKING: Array[int] = [3, 4, 9]
+## The sets of pieces with skins of their own: tools/build_dressed.sh.
+const SKINNED: Array[String] = ["mill_hall", "mill_props", "maw", "stations", "throat", "intake", "sled", "reel"]
 ## Which piece goes in each bay. Written out by hand, so that no piece has its own kind beside it and no run comes round again.
 ## Walls 3 to 5 are 0 to 2 the other way about: 0 vessels, 1 pipes, 2 air plant. Above: 0 accumulator, 1 and 2 ducts.
 const DECKS: Array[int] = [2, 0, 3, 1, 0, 2, 1, 3, 2, 0, 1, 3]
@@ -41,8 +43,10 @@ const INSIDE := AABB(Vector3(-21, -0.5, -1), Vector3(42, 33.5, 99))
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); if not OS.has_environment("OLD"): dress(Fitted.new("mill_hall", "mill_hall_skins"))
-	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb")
+	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
+	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
+	pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:
