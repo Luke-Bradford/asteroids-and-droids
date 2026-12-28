@@ -3,6 +3,10 @@
 // room). And the light that comes off everything else in the room, which bake.py worked out by following it round.
 #define OWN_AIR
 #include "res://kit/air.gdshaderinc"
+#ifdef OUTSIDE
+// Out where there is no air: the planet's face lights what the sun does not, and no dust has ever settled.
+#include "res://kit/harrow_near.gdshaderinc"
+#endif
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -90,6 +94,9 @@ void fragment() {
 	float shut = smoothstep(0.16, 0.92, m.g + (far.a - 0.3) * 0.35 + (near.b - 0.35) * 0.15) * dirt;
 	col = mix(col, col * vec3(0.34, 0.29, 0.24) + vec3(0.004, 0.003, 0.002), shut * 0.85); r = mix(r, 0.92, shut * 0.8); me *= 1.0 - shut * 0.7;
 	float ledge = smoothstep(0.75, 0.97, nrm.y) * dirt * (1.0 - walked) * clamp(0.25 + far.b * 0.7 + m.g * 0.4 - m.r * 0.3, 0.0, 1.0);
+#ifdef OUTSIDE
+	ledge = 0.0;
+#endif
 	col = mix(col, vec3(0.23, 0.21, 0.185), ledge * 0.55); r = mix(r, 0.95, ledge * 0.8); me *= 1.0 - ledge * 0.7;
 
 	// What was swept off the lane lies along the walls and round the foot of everything that stands on the floor.
@@ -113,6 +120,10 @@ void fragment() {
 	// shines, so it is given back.
 	float open = max(mix(0.35, 1.0, m.b) * mix(1.0, 0.45, m.g), 0.05);
 	AO = a.r * open; AO_LIGHT_AFFECT = 0.25;
+#ifdef OUTSIDE
+	IRRADIANCE = vec4((fill * pow(clamp(dot(nrm, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around) * mix(1.0, open, 0.5) / open, 1.0);
+#else
 	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, nrm); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
 	else IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);
+#endif
 }

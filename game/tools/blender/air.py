@@ -5,6 +5,7 @@ blender --background --factory-startup --python tools/blender/air.py -- <work.bl
 The place, in the game's axes and metres, is filled with points a `cell` apart. At each six tiny cards are held up, facing right, left, up,
 down, aft and fore, and Cycles says how bright a white one would be. A surface that looks some way between takes its share of three of them.
 `what` is as in bake.py: lamps (what comes off everything else, for the game's lamps are real), stair or fire (all of it).
+A place may say in `sun` that its stair is the sun: then what comes off everything else in the light of that.
 Writes <folder>/air_<what>.bin (half floats, red green blue one, the six ways one after another along z) and <folder>/air.json.
 """
 import json
@@ -93,7 +94,16 @@ def main(what, folder, box, cell, samples):
     shut = walled_in(grid).reshape(nz, ny, nx)
     bake.gpu()
     bake.paint_light(what)
-    if what == "stair":
+    sun = s.get("sun")  # which way it shines, how strongly, and its colour; what moves is told where it is out of its way
+    if what == "stair" and sun:
+        for o in bpy.data.objects:
+            o.matrix_world.translation += Vector(o.get("aside", (0, 0, 0)))
+        l = bpy.data.lights.new("sun", "SUN")
+        l.energy, l.color, l.angle = sun[3], sun[4:7], 0.004
+        o = bpy.data.objects.new("sun", l)
+        s.collection.objects.link(o)
+        o.rotation_mode, o.rotation_quaternion = "QUATERNION", Vector(sun[:3]).to_track_quat("-Z", "Y")
+    elif what == "stair":
         bake.hatch()
     for o in bake.lift_marks([o for o in bpy.data.objects if o.type == "MESH"]):
         o.hide_render = True
@@ -111,7 +121,7 @@ def main(what, folder, box, cell, samples):
     bpy.context.view_layer.objects.active = ob
     s.cycles.samples = samples
     b = s.render.bake
-    b.margin, b.use_pass_direct, b.use_pass_indirect, b.use_pass_color, b.use_clear = 0, what != "lamps", True, False, True
+    b.margin, b.use_pass_direct, b.use_pass_indirect, b.use_pass_color, b.use_clear = 0, what != "lamps" and not sun, True, False, True  # the sun itself is the game's
     bpy.ops.object.bake(type="DIFFUSE")
     px = np.empty(wide * wide * 4, "f4")
     img.pixels.foreach_get(px)

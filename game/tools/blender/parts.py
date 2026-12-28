@@ -77,7 +77,7 @@ def louvres(p, where, w, h, n=6, mat="liner_dark"):
     """A vent: a dark hole with angled blades and a rolled frame."""
     shell(p, "shadow", where @ at(0, 0, 0.001), (w, h, 0.004), min(w, h) * 0.12, 0)
     for k in range(n):
-        p.box(mat, where @ at(0, h * (0.5 - (k + 0.5) / n), 0.007, 0, 32), (w * 0.94, h / n * 0.74, 0.004), 0.0015)
+        p.box(mat, where @ at(0, h * (0.5 - (k + 0.5) / n), 0.010, 0, 32), (w * 0.94, h / n * 0.74, 0.004), 0.0015)
     x, y, r = w / 2, h / 2, min(w, h) * 0.14
     line = [where @ Vector((a, b, 0.006)) for a, b in rounded(w, h, r, 4)]
     p.pipe(mat, line + line[:1], 0.007, 0.0, 8)

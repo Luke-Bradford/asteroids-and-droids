@@ -42,6 +42,8 @@ var _airy := false
 var _alone := false
 ## The page of whatever of it stands in the room next door, and is lit from there.
 var _lent := ""
+## The pages of whatever of it is outside, where no lamp and no air is: the sun lights it, and the planet.
+var _out: Array = []
 var _second := STAIR
 var _exposed := EXPOSED
 ## The sheet its paint and labels are cut from: its own, if tools/marks.py drew it one.
@@ -55,7 +57,7 @@ func _init(name: String, folder := "") -> void:
 	if _dress.is_empty(): _dress = JSON.parse_string(FileAccess.get_file_as_string(DRESS))
 	_as = table(name)
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _lent = told.get("lent", ""); if _alone: _second = FLAME
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _lent = told.get("lent", ""); _out = told.get("outside", []); if _alone: _second = FLAME
 	var root := (load(_from + name + ".glb") as PackedScene).instantiate()
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): pieces[String(m.name)] = m.mesh
 	root.free()
@@ -111,7 +113,7 @@ func of(what: String, page: String, across: float) -> Material:
 
 
 func _shader(path: String, page: String) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load(path)
+	var m := ShaderMaterial.new(); m.shader = load(path.replace(".gdshader", "_outside.gdshader") if page in _out else path)
 	if _airy: m.set_shader_parameter("by_air", true); return m
 	for part: String in ["lamps", "stair"]: m.set_shader_parameter(part, load(_from + page + "_" + part + ".exr"))
 	return m
@@ -139,7 +141,7 @@ func own(m: MeshInstance3D, what: Array[String]) -> Array[ShaderMaterial]:
 ## `eye`: how far to the side of the middle, up and along each mirror looks from. A mirror taken from inside a machine shows the machine's own skin to all the room.
 func light_up(into: Node3D, room: AABB, at := Vector3.ZERO, each := 1000.0, eye := Vector3.ZERO) -> void:
 	_air = Air.new(_from, at)
-	if _alone: for key: String in _made: if _made[key] is ShaderMaterial and not (_lent and key.ends_with("/" + _lent)): _air.give(_made[key])
+	if _alone: for key: String in _made: if _made[key] is ShaderMaterial and not _elsewhere(key.get_slice("/", 1)): _air.give(_made[key])
 	for l: Array in lit:
 		var a := AreaLight3D.new(); a.position = Vector3(l[0], l[1], l[2]); a.basis = Basis.looking_at(Vector3.DOWN, Vector3(l[3], l[4], l[5])); a.set("area_size", Vector2(0.07, l[6])); a.set("area_range", reach); a.set("area_attenuation", 1.0); a.set("area_normalize_energy", true)
 		# Many small lamps: those far off are dropped, for each costs half a millisecond, and past a dozen or so their shadows push one another out and are drawn anew each frame.
@@ -148,6 +150,9 @@ func light_up(into: Node3D, room: AABB, at := Vector3.ZERO, each := 1000.0, eye 
 	var many := maxi(1, roundi(room.size.z / each))
 	for k in many:
 		var p := ReflectionProbe.new(); p.size = Vector3(room.size.x, room.size.y, room.size.z / many); p.position = Vector3(room.get_center().x, room.get_center().y, room.position.z + p.size.z * (k + 0.5)); p.origin_offset = eye; p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.max_distance = 60.0; into.add_child(p); _probes.append(p)
+
+
+func _elsewhere(page: String) -> bool: return page in _out or (page == _lent and _lent != "")
 
 
 ## Light it by the grid and not by its pages, to see how much is lost.

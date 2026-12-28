@@ -142,10 +142,10 @@ def nut(p, where, r=0.012, mat="steel"):
     p.lathe(mat, where, [(r * 1.12, r * 0.28), (r * 1.12, r * 1.15), (r * 0.95, r * 1.3), (r * 0.58, r * 1.3), (r * 0.58, r * 2.0), (0, r * 2.05)], 6)
 
 
-def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.035, mat=None, z=-0.11, fine=1.0):
+def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.035, mat=None, z=-0.11, fine=1.0, deep=DEEP):
     """A blanket tied over the plate: cloth in front, foil behind, wadding between, bound round its edge, sewn through where it is tied down, slack
     between the ties. They were not all made in one year: which cloth it is goes by `seed`. `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how
-    much of the blanket went with it, in metres. `fine`: as for `plating`."""
+    much of the blanket went with it, in metres. `fine`: as for `plating`. `deep`: how far behind the wall's 0 its plate is."""
     q = random.Random(seed)
     mat = mat or random.Random(seed * 7 + 1).choice(("quilt", "quilt", "quilt", "quilt_grey", "quilt_grey", "quilt_old"))
     tx, ty = max(1, round(w / tie)), max(1, round(h / tie))
@@ -241,7 +241,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
             if fallen:
                 sx, sy = (1 if "r" in fallen[0] else -1), (1 if "t" in fallen[0] else -1)
                 if (cx * sx - w / 2) * 0.16 + (cy * sy - h / 2) * 0.987 + fallen[1] > -0.04:
-                    p.lathe("steel", where @ at(x + cx, y + cy, -DEEP + 0.02, 0, FACE), [(0.006, 0), (0.006, 0.20), (0, 0.20)], 6)  # the stud it came off
+                    p.lathe("steel", where @ at(x + cx, y + cy, 0.02 - deep, 0, FACE), [(0.006, 0), (0.006, 0.20), (0, 0.20)], 6)  # the stud it came off
                     continue
             if i in (0, tx) or j in (0, ty) or q.random() < 0.9:
                 p.lathe("steel", where @ at(x + cx, y + cy, z + 0.012, 0, FACE), [(0.019, 0), (0.019, 0.003), (0.007, 0.004), (0.007, 0.010), (0, 0.011)], 9)
@@ -453,12 +453,12 @@ def grab_rail(p, where, long, mat="tag_yellow", out=0.075):
 LIT = []  # every lamp that still burns: its middle, the way it lies, how long it is
 
 
-def hung_lamp(p, where, long, lit=True, mat="alu"):
+def hung_lamp(p, where, long, lit=True, mat="alu", glass="strip"):
     """A length of light in its own guard, hung from a beam: `where` is the middle of its top, it shines down -y and lies along x."""
     loft(p, mat, where @ at(-long / 2, -0.035, 0, 90), [(0.10, 0.05, 0.012, 0.0), (0.12, 0.07, 0.016, 0.02), (0.12, 0.07, 0.016, long - 0.02), (0.10, 0.05, 0.012, long)], n=3)
     if lit:
-        LIT.append((where @ Vector((0, -0.09, 0)), (where.to_3x3() @ Vector((1, 0, 0))).normalized(), long - 0.12))
-    p.box("strip" if lit else "strip_dead", where @ at(0, -0.0735, 0), (long - 0.12, 0.010, 0.066), 0.003)
+        LIT.append((where @ Vector((0, -0.09, 0)), (where.to_3x3() @ Vector((1, 0, 0))).normalized(), long - 0.12) + (() if glass == "strip" else (glass,)))
+    p.box(glass if lit else "strip_dead", where @ at(0, -0.0735, 0), (long - 0.12, 0.010, 0.066), 0.003)
     for k in range(int(long / 0.42) + 1):
         x = -long / 2 + 0.06 + k * (long - 0.12) / int(long / 0.42)
         p.pipe("steel", [where @ Vector(q) for q in ((x, -0.05, -0.064), (x, -0.105, -0.050), (x, -0.105, 0.050), (x, -0.05, 0.064))], 0.0035, 0.02, 6)

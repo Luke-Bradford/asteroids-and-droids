@@ -68,7 +68,7 @@ WHY SO        The Harrow is too heavy to go to and fro for one load of metal.
 WHO MINDED IT Two crew and a droid to tend the line, from the deck by the crew's lock.
 A HUNDRED YEARS LATER   The line has stiffened and shed its skin. Her small plant still ticks over, feeding nobody.
 THE PLAYER    Goes over along the line, hand over hand. Winds her hatch open, gets past a load that has shifted, and takes the plant home.
-SEEN FROM 20 M   A blunt dark hull with one lit window, moving against the stars.
+SEEN FROM 20 M   A pale pod, a dark ribbed hold and a bell on struts, with one lit window, moving against the stars.
 SEEN FROM 1 M    Boot scuffs round the hatch, all pointing in. Straps cut, not undone. A cup hook with no cup.
 SOUND         Asleep: a tick through the line, felt more than heard. In trouble: the line singing.
 LEAVES OUT    Bodies, weapons, a log that explains it.
@@ -77,6 +77,40 @@ LEAVES OUT    Bodies, weapons, a log that explains it.
 > The line ran out from the deck and went on until it was a thread. The walker put a foot on it and felt a tick, then another, slow as breathing. Something out there was still running. It went hand over hand with nothing beneath it. Half way, it looked back, and saw for the first time how big the ship was, and how few of her lamps were lit. Ahead, one window. The scuffs round the hatch all pointed inward. Somebody had tried to leave, and had turned round.
 
 It answers a question the demo raises: there was a way off, and forty-one people did not take it.
+
+### How she is built (28 December 2026)
+
+Drawn again after the first model looked like a shipping container with a bottle's neck. What was wrong was the story: one box had been asked to do three jobs.
+
+```
+NAME          The Dray, seen close.
+WHAT IT DOES  Two people stand at the front, eighteen tonnes ride behind them, and an engine pushes.
+REAL TRADE    Come alongside, make fast, swing the load in, lash it, trim, cast off. The nearest real craft are the Apollo lander's upper stage
+              (a riveted shell a few millimetres thick, two people standing, held by straps) and Mir (cables and cloth air ducts led by hand).
+HOW           Three parts, each no heavier than it must be. A pod with air for two. An open-ribbed frame that holds the load, with cloth over
+              it against the sun. Then the plant in its own small room, then only struts, four bottles, two tanks and a bell.
+WHY SO        Every kilo of her was a kilo of metal not carried. One strong hull all round would have weighed as much as the load.
+WHO MINDED IT Two, strapped to leaning stands with a grip under each hand. Whoever was not steering counted the straps: twelve out, twelve back.
+A HUNDRED YEARS LATER   Her tanks boiled dry in the first years, so she cannot leave. The sun has yellowed her cloth and one panel has torn off. The blocks nearest her plant have gone brown.
+              One tin of the air box was drawn out and never replaced. The plant still ticks.
+THE PLAYER    Finds what holds air, what held load and what is only a frame, by looking. The arm over the hatch says how pallets came in.
+SEEN FROM 20 M   A pale pod, a dark ribbed box, and a bell a long way behind on sticks. One lit window.
+SEEN FROM 1 M    The Harrow's cream paint rubbed into her fenders. A net with one end let go. One badge on two hooks. One mitten.
+SOUND         As before: the tick, through whatever one touches.
+LEAVES OUT    Rust and runs outside: there is no air. A pilot's chair, a wheel to steer by, wings.
+```
+
+> The far side of the hatch smelt of nothing. There were numbers on the floor rails and a rail to hold by, worn silver in one place. Somebody had written *count the straps*, and under it, in another hand, *12 out, 12 back*. The droid counted. There were six, and every one had been cut. In front, two backs of padded leather leaned toward dead glass, a harness over each. One card was clipped there with four things ticked. The fifth was *tell them*.
+
+| Question | Figure |
+|---|---|
+| How much air to fill her? | Hold, pod and plant's room come to about 275 cubic metres: 330 kg at the ship's pressure. So she was flown in suits, on hoses from the air box, and filled only for people |
+| What do two people need? | 0.8 kg of oxygen a day each at rest, 1.1 kg with hard work ([NASA](https://www.nasa.gov/wp-content/uploads/2023/12/ochmo-tb-002-eclss.pdf), page 10). By our own sum they breathe out 0.9 to 1.3 kg of carbon dioxide. The tins in the air box take that out, as the Apollo lander's did |
+| What did a trip burn? | 39 t loaded, 100 m/s in all, methane and oxygen at about 3.6 km/s: roughly a tonne |
+| How did 4 t go in with no weight? | It does not fall, but it does not stop either. Hence an arm to swing it, and rails on the floor to lock it to |
+| Why blocks round the plant? | Americium gives off soft gamma rays and a few neutrons. Lead stops the rays, wax slows the neutrons. Each block has a number, for they go back only one way |
+
+Photographs looked at: [lander's cabin](https://images.nasa.gov/details/S67-15794), [lander in flight](https://images.nasa.gov/details/as11-44-6581), [Mir's node](https://images.nasa.gov/details/sts084-305-018).
 
 ### Her plant: the Ticker
 

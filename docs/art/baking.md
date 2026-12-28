@@ -236,3 +236,17 @@ What went wrong:
   and a margin of eight, each piece ran over its neighbours. `bake.py` now bakes with no margin and spreads into empty page itself.
 - The import must come between the skins and the light, or the light is worked out from the last skins but one.
 - Fabric048 is a basket weave: on a padded desk it looks like little stones. Pads are on fabric_leather_02.
+
+### A thing that has an inside and an outside: the tender
+
+- **`OUTSIDE`** in a room's script names the pages that are out of doors. They are drawn with `kit/skin_outside.gdshader`: the planet's glow
+  instead of a room's air, and no dust on ledges.
+- **`SUN`** (which way, how strong, its colour) makes the second light the sun's, bounced only. The game's own sun falls in through the hatch
+  and the window with its own edge; the air holds what comes off the floor it lands on.
+- **`ob["aside"]`** is where a door stands while the light is worked out. Shut, no sun gets in at all.
+- **What is felt is not what is seen.** `tender.py` keeps a plain hull and hold for collision, `dray.py` draws the rest. Leave the raised frame
+  round a doorway in the plain one: small droids get hold of it.
+- **Long pieces need cutting on all three axes** (`lay_out(..., cell=1.7, ways="xyz")`). Cut on one, a page was 11 to 40 % used.
+- **Every build lays the pages out a little differently.** After any new build, bake all the marks again, or they land on the wrong piece.
+- Each lit strip lamp costs about 0.6 ms at middling quality on an RTX 2080 Ti. Five was enough.
+- fabric_leather_02 on a big pale quilt reads as peeling tile. Cloth linings are on Fabric063.

@@ -11,11 +11,17 @@ const TICKS := 1.7
 const FELT := 26.0
 ## The window, and from how far off it is only a light.
 const PANE := Vector3(-3.0, 1.62, 6.2)
-const GLINT := 26.0
+const GLINT := 56.0
 ## How thick the line is, with its skin and without.
 const SKIN := 0.105
 const CORE := 0.078
-const GROUP := "dray"
+## What is seen of her has skins of its own: tools/blender/dray.py. What it is felt as is in tender.glb.
+const ROOM := "dray"
+const WITHIN: Array[String] = ["DrayFit", "DrayCabin", "DrayPlant"]
+## From how far off her lamps and her air are worth having.
+const SEEN := 60.0
+## What her window alone lets in of the sun, beside what the open hatch does.
+const BY_PANE := 0.2
 ## Every so many metres a band of glass beads is worked into the line, that throws what light there is back at whoever looks.
 const BEADS := 7.0
 
@@ -29,25 +35,25 @@ var _clicked := 0
 var _glint := MeshInstance3D.new()
 var _lay := ShaderMaterial.new()
 var _aboard_pull: Area3D
+var _room: Fitted
+var _lit := Node3D.new()
+
+
+static func fitted() -> Fitted: return Fitted.new(ROOM)
 
 
 func setup(g: MillGame) -> void:
 	game = g; _was = g.sim.tender.hatch; _held = g.sim.tender.holds(g.sim); var at := MillTender.AT; var hall := g.view.hall
-	var hull := _put("DrayHull", at); hull.layers = 1; MillSolid.like(hull); hall.group = GROUP; hall.light(GROUP, true); var inside := _put("DrayInside", at); MillSolid.like(inside); _lights(at); hall.group = ""
-	_door.sync_to_physics = false; _door.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.18, 2.48, 1.92); c.shape = s; c.position.y = 1.15; _door.add_child(c); add_child(_door); _put("DrayHatch", Vector3.ZERO, 0.0, true).reparent(_door, false)
-	var stand: Vector3 = MillLock.WHEELS[MillTender.WHEEL][0]; var yaw: float = MillLock.WHEELS[MillTender.WHEEL][1]; var boss := _put("HatchBoss", stand, yaw); boss.layers = 1; MillSolid.like(boss)
-	_wheel = Node3D.new(); _wheel.position = MillLock.grip(MillTender.WHEEL); add_child(_wheel); var rim := _put("Wheel", Vector3.ZERO, 0.0, true); rim.layers = 1; rim.reparent(_wheel, false); rim.position.z = -0.03
+	_room = hall.fitted.DrayInside; for n: String in ["DrayHull", "DrayInside"]: MillSolid.like(_put(n, at))
+	for n in WITHIN + ["DrayEnds"] as Array[String]: _put(n, at)
+	_lit.position = at; add_child(_lit); _room.light_up(_lit, MillTender.INSIDE, at, 6.0)
+	_door.sync_to_physics = false; _door.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.18, 2.48, 1.92); c.shape = s; c.position.y = 1.15; _door.add_child(c); add_child(_door); for n: String in ["DrayHatch", "DrayLeaf"]: _put(n, Vector3.ZERO).reparent(_door, false)
+	var stand: Vector3 = MillLock.WHEELS[MillTender.WHEEL][0]; var yaw: float = MillLock.WHEELS[MillTender.WHEEL][1]; MillSolid.like(_put("HatchBoss", stand, yaw))
+	_wheel = Node3D.new(); _wheel.position = MillLock.grip(MillTender.WHEEL); add_child(_wheel); var rim := MillRock.dress(_put("Wheel", Vector3.ZERO, 0.0, true)); rim.reparent(_wheel, false); rim.position.z = -0.03
 	MillSolid.like(MillRock.dress(_put("Bollard", Vector3(MillTender.FROM.x, 0, MillTender.FROM.z)))); _line(); _glow(); _weights(); _show()
 
 
-func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(self, false); return m
-
-
-## Two lamps along the hold, one where the crew sat, one over the plant.
-func _lights(at: Vector3) -> void:
-	var hall := game.view.hall
-	for z: float in [-4.2, -1.0, 2.4]: hall._small(at + Vector3(0, 3.0, z), Color(0.82, 0.92, 1.0), 1.7, 6.5)
-	hall._small(at + Vector3(0, 2.1, 6.0), Color(1.0, 0.80, 0.55), 2.4, 5.0); (hall._of(GROUP).lights.back() as Light3D).light_specular = 0.0; hall._small(at + Vector3(0, 2.1, -7.4), Color(1.0, 0.72, 0.46), 1.4, 4.0)
+func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(self, false); return m
 
 
 # --- the line ---------------------------------------------------------------------------------------
@@ -145,7 +151,9 @@ func turns() -> float: return game.sim.tender.hatch * TURNS
 
 
 func show_as(dt: float) -> void:
-	var s := game.sim; var now := s.tender.hatch; var ear := game.camera.position; var alive := s.tender.alive(s); game.view.hall.light(GROUP, alive); _glint.visible = alive;
+	var s := game.sim; var now := s.tender.hatch; var ear := game.camera.position; var alive := s.tender.alive(s); _glint.visible = alive; _lit.visible = ear.distance_to(MillTender.AT) < SEEN
+	if _lit.visible: _room.shine(float(alive), lerpf(BY_PANE, 1.0, now))
+	else: _room.leave()
 	if now != _was: var n := floori(now * TURNS * 6.0); if n != _clicked: _clicked = n; game.air.at("click", _wheel.position, 0.35, 0.5, 6.0)
 	if now != _was: _was = now; _show()
 	# The plant ticks wherever it is, and through anything that touches it.

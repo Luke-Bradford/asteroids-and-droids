@@ -1,6 +1,6 @@
 extends SceneTree
 ## How long the graphics card takes over one picture, at set places looked at six ways round: the old rooms beside the new, so that a slow one
-## shows. AAD_SANDBOX=1 AAD_QUALITY=0|1|2 [ONLY=deep|crew] godot --disable-vsync --path game -s dev/speed.gd
+## shows. AAD_SANDBOX=1 AAD_QUALITY=0|1|2 [ONLY=deep|crew|tender] godot --disable-vsync --path game -s dev/speed.gd
 const FRAMES := 24
 
 var g: MillGame
@@ -15,6 +15,10 @@ func _initialize() -> void:
 		preload("res://dev/crew_stills.gd").power(g); s.fire.door = 1.0; s.open = 1.0
 		await _at("commons, way in", Vector3(-4.6, 0.05, 111.2)); await _at("commons, garden", Vector3(4, 0.05, 128)); await _at("crew's lock", Vector3(17.6, 0.05, 115.4)); await _at("long fire", MillFire.AT + Vector3(3.8, 0.05, -20)); await _at("the watch", MillFire.AT + Vector3(6.6, 0.05, 0.6)); await _at("homes", MillHome.at(3.0, 1.2, 0.1)); quit(); return
 	s.wheels.hatch = 1.0; s.wheels.up = true; await _at("wheel room", MillWheels.AT + Vector3(3.2, 0.05, -6.0)); await _at("wheel room, aft", MillWheels.AT + Vector3(3.6, 0.05, 7.0))
+	if OS.get_environment("ONLY") == "tender":  # her own lamps burning, and one place beside her from which nearly nothing but her is seen
+		s.flags.dray = true; s.tender.hatch = 1.0; var t := MillTender.AT; for f in 60: await process_frame
+		print("she is ", "lit" if s.tender.alive(s) else "dark"); for q: Array in [["tender, hold", Vector3(0.6, 0.05, 1.5)], ["tender, hold aft", Vector3(-1.2, 0.05, -2.6)], ["tender, cabin", Vector3(0.0, 0.05, 5.4)], ["tender, plant", Vector3(0.6, 0.05, -6.8)], ["tender, at her hatch", Vector3(-4.6, 0.05, 1.3)]]: await _at(q[0], t + q[1])
+		quit(); return
 	if OS.get_environment("ONLY") in ["deep", "fire"]:
 		s.fire.door = 1.0; s.on.bearings = true; s.on.wheels = true; s.flags.gallery = true; s.wheels.loose = [1.0, 1.0, 1.0]; s.wheels.held = [0.8, 0.8, 0.8]; s.plug(0, 1, "balcony", 0)
 		for n: int in s.items: if s.items[n].kind == MillTender.PLANT: s.items[n].where = MillTender.seat("cradle"); g._stand(n)
