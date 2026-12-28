@@ -69,6 +69,11 @@ def build(told):
         o = bpy.data.objects.new(name, made[(name, path)])
         bpy.context.scene.collection.objects.link(o)
         o.matrix_world = stand(flat)
+    for size, flat in told.get("shades", ()):  # what stands there only to throw a shadow
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        o = bpy.context.object
+        o.matrix_world = stand(flat) @ Matrix.Diagonal((size[0], size[2], size[1], 1))
+        o.data.materials.append(dull("shade/shadow", (0.0, 0.0, 0.0)))
 
 
 def math_(n, link, op, a, b=None, clamp=False):

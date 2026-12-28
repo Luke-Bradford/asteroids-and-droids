@@ -718,7 +718,7 @@ def finish(out, stands, fixed, pages, eyes_, cells=None):
             only_seen([ob], round_about(ob), keep=("strip", "lamp", "window", "screen", "mark"))
     rest = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in fixed]
     if fixed:
-        only_seen([obs[n] for n in fixed], eyes_, keep=("mill_deck", "mark"), also=rest)
+        only_seen([obs[n] for n in fixed], eyes_, keep=("mill_deck", "mark", "shadow"), also=rest)  # what is black closes the cracks
     for name, (size, names) in pages.items():
         some = [obs[n] for n in names]
         wide = lay_out(some, size, cell=(cells or {}).get(name, 6.0))

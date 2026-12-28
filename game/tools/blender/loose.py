@@ -266,16 +266,16 @@ def rack():
 
 
 def bow(x, y=0.0):
-    """How it was bent when it came down: over something, once, with a crease across one corner."""
+    """How it was bent when it came down: over something, once, with a crease across one corner. And the two swages pressed into it to keep it flat."""
     crease = max(0.0, x * 0.72 - y * 0.69 - 0.30)
-    return 0.105 * math.sin((x + 0.49) / 0.98 * math.pi * 0.86) + 0.010 * math.sin(x * 11) + 0.018 * math.sin(y * 5 + x * 3) - crease * 0.42
+    return 0.105 * math.sin((x + 0.49) / 0.98 * math.pi * 0.86) + 0.010 * math.sin(x * 11) + 0.018 * math.sin(y * 5 + x * 3) - crease * 0.42 + 0.006 * min(1.0, max(0.0, (0.028 - abs(abs(y) - 0.150)) / 0.013))
 
 
 def panel():
-    """A lining sheet off a wall: 3 mm, a lip turned back all round it, two light ribs behind. It came down over something and kept the shape."""
+    """A lining sheet off a wall: 3 mm, a lip turned back all round it, two swages pressed along it. It came down over something and kept the shape."""
     p = Raw("JunkPanel")
-    t, lip, nx, ny = 0.0035, 0.030, 18, 10
-    xs, ys = [-0.488 + 0.976 * k / nx for k in range(nx + 1)], [-0.343 + 0.686 * k / ny for k in range(ny + 1)]
+    t, lip, nx = 0.0035, 0.030, 18
+    xs, ys = [-0.488 + 0.976 * k / nx for k in range(nx + 1)], sorted([-0.343, -0.27, -0.21, -0.07, 0.0, 0.07, 0.21, 0.27, 0.343, *(s * 0.150 + d for s in (-1, 1) for d in (-0.028, -0.015, 0.015, 0.028))])
     for z, face in ((t / 2, 5.0), (-t / 2, -5.0)):
         vs = [[p.bm.verts.new(Vector((x, y, bow(x, y) + z))) for x in xs] for y in ys]
         slot = p._slot("mill_pale")
@@ -286,9 +286,6 @@ def panel():
                 p.inward.append((f, Vector((0, 0, face))))
     for line, inn in (([(x, ys[0]) for x in xs], (0, 1)), ([(x, ys[-1]) for x in xs], (0, -1)), ([(xs[0], y) for y in ys], (1, 0)), ([(xs[-1], y) for y in ys], (-1, 0))):
         skin(p, "mill_pale", [[Vector((x + inn[0] * u, y + inn[1] * u, bow(x, y) + v)) for u, v in ((0, t / 2), (0, -lip), (t, -lip), (t, t / 2))] for x, y in line])
-    for y in (-0.150, 0.150):  # hats of thin sheet, spot-welded on behind
-        hat = [(-0.038, 0.0), (-0.020, 0.0), (-0.013, -0.018), (0.013, -0.018), (0.020, 0.0), (0.038, 0.0), (0.038, -0.002), (0.021, -0.002), (0.014, -0.020), (-0.014, -0.020), (-0.021, -0.002), (-0.038, -0.002)]
-        skin(p, "mill_pale", [[Vector((x, y + a, bow(x, y) - t / 2 + b)) for a, b in hat] for x in xs[1:-1]])
     # Holes it hung by, drawn long where it tore off; two still have their screws.
     for sx in (-1, 1):
         for k, y in enumerate((-0.315, 0.0, 0.315)):

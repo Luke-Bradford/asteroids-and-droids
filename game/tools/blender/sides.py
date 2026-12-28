@@ -45,10 +45,16 @@ def ring_of(p, w, n, r, size, y=0.0):
         stub(p, w @ at(r * math.cos(a), y, r * math.sin(a)), size)
 
 
+def along(c, way):
+    """At c, with y the way given. shapes.aim is at the middle of two points, which is not the same."""
+    c, way = Vector(c), Vector(way).normalized()
+    return aim(c - way, c + way)
+
+
 def flange(p, c, way, r, mat="mill_pipe", n=8, sides=20):
     """Two lengths of pipe bolted face to face."""
     c, t, out = Vector(c), 0.018 + r * 0.06, r * 1.16 + 0.045
-    w = aim(c, c + Vector(way))
+    w = along(c, way)
     for s in (-1, 1):
         p.lathe(mat, w, [(r * 0.98, s * 0.003), (out, s * 0.003), (out, s * t), (r + 0.012, s * (t + 0.004)), (r * 0.98, s * (t + 0.03))][::s], sides)
     ring_of(p, w, n, (r + out) / 2 + 0.006, 0.010 + r * 0.022, t)
@@ -56,7 +62,7 @@ def flange(p, c, way, r, mat="mill_pipe", n=8, sides=20):
 
 def strap(p, c, way, r, wide=0.05, mat="steel", sides=20):
     c = Vector(c)
-    p.lathe(mat, aim(c, c + Vector(way)), [(r - 0.002, -wide / 2), (r + 0.007, -wide / 2), (r + 0.007, wide / 2), (r - 0.002, wide / 2)], sides)
+    p.lathe(mat, along(c, way), [(r - 0.002, -wide / 2), (r + 0.007, -wide / 2), (r + 0.007, wide / 2), (r - 0.002, wide / 2)], sides)
 
 
 def through(p, x, y, r, z=-DEEP + 0.006):
@@ -64,8 +70,22 @@ def through(p, x, y, r, z=-DEEP + 0.006):
     p.lathe("mill_frame", at(x, y, z, 0, FACE), [(r * 1.5 + 0.06, -0.02), (r * 1.5 + 0.06, 0.012), (r * 1.5 + 0.05, 0.016), (r + 0.030, 0.016), (r + 0.010, 0.040), (r - 0.002, 0.044)], 24)
 
 
+def straight(pts, bend, c):
+    """The place nearest to c on what is straight of a pipe through pts, and which way it runs there: nobody puts a joint or a clamp on a bend.
+    How much of each length the bends at its ends take is as in shapes.Piece.pipe."""
+    pts, c, best = [Vector(q) for q in pts], Vector(c), None
+    long = [(b - a).length for a, b in zip(pts, pts[1:])]
+    for k, (a, b) in enumerate(zip(pts, pts[1:])):
+        way, ends = (b - a).normalized(), [min(bend, long[k] * 0.45, long[j] * 0.45) if 0 <= j < len(long) else 0.0 for j in (k - 1, k + 1)]
+        q = a + way * min(max((c - a).dot(way), ends[0] + 0.02), long[k] - ends[1] - 0.02)
+        if best is None or (q - c).length < best[2]:
+            best = q, way, (q - c).length
+    return best[:2]
+
+
 def pipe(p, pts, r, mat, joints=(), straps=(), bend=2.2, sides=18):
     p.pipe(mat, pts, r, r * bend, sides)
+    joints, straps = ([straight(pts, r * bend, c) for c, _ in some] for some in (joints, straps))
     for c, way in joints:
         flange(p, c, way, r, "mill_frame" if mat in ("alu", "lagging") else mat, 6 if r < 0.2 else 10 if r < 0.5 else 16, sides)
     for c, way in straps:
@@ -79,7 +99,7 @@ def bellows(p, a, b, r, n=6, sides=28):
     for k in range(n):
         y = long * k / n
         line += [(r + 0.012, y), (r + 0.052, y + long / n * 0.30), (r + 0.052, y + long / n * 0.70)]
-    p.lathe("rubber", aim(a, b), [*line, (r + 0.012, long)], sides)
+    p.lathe("rubber", along(a, b - a), [*line, (r + 0.012, long)], sides)
     for c in (a, b):
         strap(p, c, b - a, r + 0.014, 0.06, sides=sides)
 
@@ -101,7 +121,7 @@ def drive(p, w, r, seed, hand=False):
 def valve(p, c, way, r, mat, out, seed, hand=False):
     """In a pipe at c: a body fatter than the pipe between two flanges, and its drive on the side `out`."""
     c, way, out = Vector(c), Vector(way).normalized(), Vector(out).normalized()
-    w = aim(c, c + way)
+    w = along(c, way)
     p.lathe(mat, w, [(r, -0.17 - r * 0.6), (r * 1.22 + 0.02, -0.10 - r * 0.3), (r * 1.30 + 0.03, 0), (r * 1.22 + 0.02, 0.10 + r * 0.3), (r, 0.17 + r * 0.6)], 18)
     for s in (-1, 1):
         flange(p, c + way * s * (0.20 + r * 0.6), way, r, mat, 6, 18)
@@ -145,9 +165,15 @@ def lane(p, y, z, seed, wide=0.30, n=5, hang=0.30, x0=-4.0, x1=4.0, arms=STOPS):
         skin(p, q.choice(("cable", "cable", "cable", "cable_pale", "cable_red")), [[c + Vector((0, math.cos(h * math.tau / 6), math.sin(h * math.tau / 6))) * r for h in range(6)] for c in pts])
 
 
+def behind(p, stops, y0, y1):
+    """Black behind every joint in the plate, or space shows through it. The sun is kept out by the hall: see _shade in halls/mill_hall.gd."""
+    for x in (-3.93, *stops, 3.93):
+        p.box("shadow", at(x, (y0 + y1) / 2, -DEEP - 0.04), (0.14 if abs(x) > 3.9 else 0.26, y1 - y0, 0.02), 0)
+
+
 def side(p, stops=STOPS, longs=True, dark="mill_grey", pale="mill_pale"):
     """Hull from the deck to the walk: frames, plate, the girder the walk's arms hang from, and the cables under it."""
-    p.box("shadow", at(0, 4.0, -DEEP - 0.04), (BAY, 8.0, 0.04), 0)
+    behind(p, stops, 0.0, 8.0)
     for x in stops:
         rib(p, at(), x, 0.0, 7.82)
         foot(p, x)
@@ -199,7 +225,7 @@ def tank(p, x, top, r, coat, seed, name):
             p.box("alu", c @ at(0, (base + y1) / 2, 0, a) @ at(0, 0, body + 0.003), (0.034, y1 - base, 0.008), 0)
     else:  # a jacket, laced up the front, over all of it but the head
         y0, high, around, up_ = base + 0.05, y1 - base - 0.02, 48, max(12, round((y1 - base) / 0.085))
-        rings = []
+        rings, bands = [], (1, up_ // 2, up_ - 1)
         for j in range(up_ + 1):
             v = j / up_
             puff = abs(math.sin(math.pi * v * round(high / 0.52))) ** 0.5
@@ -207,12 +233,12 @@ def tank(p, x, top, r, coat, seed, name):
             for k in range(around):
                 a = k * math.tau / around
                 side_ = abs(math.sin(a * 6)) ** 0.5
-                fat = r + 0.020 + 0.034 * min(puff, 0.25 + 0.75 * side_) * min(1, min(v, 1 - v) * 14) + 0.006 * math.sin(a * 5 + v * 9 + seed)
+                fat = r + 0.020 + (0.0 if j in bands else 0.034 * min(puff, 0.25 + 0.75 * side_) * min(1, min(v, 1 - v) * 14) + 0.006 * math.sin(a * 5 + v * 9 + seed))
                 ring.append(c @ Vector((fat * math.sin(a), y0 + high * v, fat * math.cos(a))))
             rings.append(ring)
         skin(p, "quilt_grey" if seed % 2 else "quilt_old", rings, ends=False)
-        for y in (y0 + high * 0.02, y0 + high * 0.5, y0 + high * 0.98):
-            strap(p, (x, y, z), (0, 1, 0), r + 0.030, 0.045, "strap", 36)
+        for j in bands:  # drawn tight, so that the cloth swells on either side of them
+            strap(p, (x, y0 + high * j / up_, z), (0, 1, 0), r + 0.032, 0.045, "strap", around)
     # The way in, low on the front, for whoever had to shovel it out; its lid on a hinge.
     y, face = 2.05, z + body
     lid = at(x, y, face, 0, FACE)
@@ -327,7 +353,7 @@ def air(p, m, coat, sound=True):
     for s in (-1, 1):
         for v in (-0.12, 0.12):
             stub(p, at(x - 0.1 * m + s * 0.41, 0.30 + v, 1.523, 0, FACE), 0.013)
-    for y in (5.3,):
+    for y in (4.62,):
         strap(p, (x, y, 0.838), (0, 1, 0), 0.60, 0.10, sides=34)
         p.box("mill_frame", at(x, y, 0.12), (0.70, 0.14, 0.24), 0.005)
     fit.cabinet(p, at(0.98 * m, 0.0, -0.12), 0.80, 1.72, 0.52, 40 + m, "skin_pale" if m > 0 else "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 2)
@@ -401,7 +427,8 @@ def door_bay():
     """A bay with the way through in its middle. The plate is carried round the opening by a stouter frame; switchgear on one hand, purge gas on the other."""
     p = Raw("WallDoor")
     stops = (-2.9, -1.12, 1.12, 2.9)
-    p.box("shadow", at(0, 4.0, -DEEP - 0.04), (BAY, 8.0, 0.04), 0)
+    behind(p, stops, 0.0, 8.0)
+    p.box("shadow", at(0, 3.02, -DEEP - 0.04), (2.4, 0.34, 0.02), 0)  # over the door
     for x in stops:
         rib(p, at(), x, 0.0, 7.82)
         foot(p, x)
@@ -445,7 +472,7 @@ WALK, SHOULDER = 11.20, 19.15  # the girder over the walk, and where the slope b
 def above(p, stops=STOPS, clear=False, low="mill_pale", high="mill_grey"):
     """Hull from the walk to the shoulder. What a hand can reach is as it is at the landing; over that everything is bigger and plainer.
     `clear`: the middle is kept free for a door and a flue."""
-    p.box("shadow", at(0, 13.6, -DEEP - 0.06), (BAY, 11.2, 0.04), 0)
+    behind(p, stops, 8.0, 19.2)
     for x in stops:
         rib(p, at(), x, LEVEL, WALK - 0.20)
         rib(p, at(), x, WALK + 0.20, SHOULDER)
@@ -506,7 +533,7 @@ def trunk(p, ya, yb, mat, seed):
     """The length of the air trunk that crosses this bay, out of the hull and into it again; it drops or climbs on the way to clear what is behind."""
     r, z = 0.75, 1.15
     pts = [(-3.0, ya, -DEEP - 0.02), (-3.0, ya, z), (-1.0, ya, z), (1.0, yb, z), (3.0, yb, z), (3.0, yb, -DEEP - 0.02)]
-    pipe(p, pts, r, mat, [((s * 1.62, y, z), (1, 0, 0)) for s, y in ((-1, ya), (1, yb))], [((s * 2.05, y, z), (1, 0, 0)) for s, y in ((-1, ya), (1, yb))] if mat == "lagging" else (), 1.4, 32)
+    pipe(p, pts, r, mat, [((s * 3.0, y, 0.38), (0, 0, 1)) for s, y in ((-1, ya), (1, yb))], [((s * 3.0, y, 0.08), (0, 0, 1)) for s, y in ((-1, ya), (1, yb))] if mat == "lagging" else (), 1.4, 32)
     way = (Vector(pts[3]) - Vector(pts[2])).normalized()
     mid = Vector((0, (ya + yb) / 2, z))
     bellows(p, mid - way * 0.52, mid + way * 0.52, r, 6, 30)
@@ -835,6 +862,7 @@ def eyes():
     out = [(x, y, z) for x in (-15, -9, 0, 9) for y in (0.5, 1.6) for z in range(2, 74, 5)]
     out += [(x, y, z) for x in (-18.6, -17.2) for y in (0.5, 2.2, 4.4, 6.6, 9.6, 12.0, 14.5, 17.5) for z in range(1, 74, 3)]
     out += [(x, y, z) for x in (-16, -13, -9, -3, 3, 12, 18) for y in (13.0, 20.0, 26.0) for z in range(4, 74, 9)]
+    out += [(x, y, z * 0.5) for x in (-16.6, -12.0) for y in (0.6, 1.6, 3.2) for z in range(3, 146, 3)]  # going by a wall: every crack in it is passed
     return [(x, -z, y) for x, y, z in out]
 
 

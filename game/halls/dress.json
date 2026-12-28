@@ -5,7 +5,7 @@
 },
 "own": ["landing", "loose", "sides"],
 "lamps": ["screen", "window", "lamp", "bulb", "beam", "strip", "seam", "ember", "heart", "plasma", "haze", "lens", "glass"],
-"as": {"liner": "mill_pale", "liner_dark": "mill_grey", "frame": "mill_frame", "accent": "mill_orange", "drum": "mill_orange", "drum_dark": "oxide", "grinder": "mill_yellow", "motor": "cast_dark", "pipe": "mill_pipe", "steel": "steel", "edge": "edge", "deck": "mill_deck", "plinth": "concrete", "line": "mill_yellow", "rubber": "rubber", "hull": "mill_plate", "iron": "cast_dark", "oxide": "oxide", "ceramic": "ceramic", "bronze": "bronze", "copper": "copper", "bone": "skin_pale", "shell": "skin_pale", "shell_dark": "cast_dark", "red": "tag_red", "cable": "cable", "shadow": "shadow", "cloth": "cloth"},
+"as": {"liner": "mill_pale", "liner_dark": "mill_grey", "frame": "mill_frame", "accent": "mill_orange", "drum": "mill_orange", "drum_dark": "oxide", "grinder": "mill_yellow", "motor": "cast_dark", "pipe": "mill_pipe", "steel": "steel", "edge": "edge", "deck": "mill_deck", "plinth": "concrete", "line": "mill_yellow", "rubber": "rubber", "hull": "mill_plate", "iron": "cast_dark", "oxide": "oxide", "ceramic": "ceramic", "bronze": "bronze", "copper": "copper", "bone": "skin_case", "shell": "skin_pale", "shell_dark": "cast_dark", "red": "tag_red", "cable": "cable", "shadow": "shadow", "cloth": "cloth"},
 "places": {
 "mill_hall": {"far": ["Crown", "Shoulder", "Crane", "Runway", "WallUpper", "EndWall", "LightBar", "HighBay", "Hook", "Belt", "Swag"], "leave": ["Heap", "Mound", "Drift", "Spill"]},
 "mill_props": {"far": ["EndWallOpen", "Lock"], "leave": ["Shoot", "Crumb"]}

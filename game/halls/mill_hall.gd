@@ -53,6 +53,7 @@ func build(with_power := true) -> void:
 
 
 func _shell() -> void:
+	_shade()
 	for k in BAYS + 1: put("Frame", Vector3(0, 0, k * BAY))
 	for k in BAYS:
 		var z := (k + 0.5) * BAY
@@ -153,6 +154,13 @@ func _still_shadow(drum: MeshInstance3D) -> void:
 	drum.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var c := CylinderMesh.new(); c.top_radius = 5.65; c.bottom_radius = 5.65; c.height = 10.4; c.radial_segments = 48; c.material = StandardMaterial3D.new(); c.material.resource_name = "shadow"; var m := MeshInstance3D.new(); m.mesh = c; m.position = drum.position; m.rotation.z = PI / 2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m)
 
 
+## What keeps the sun, which is on the left of her, out of the hall but for the windows up in the slope. The wall itself cannot: whatever nobody
+## in here can see of it is cut away, and the sun sees just that. Only a shadow; dev/tell.gd passes it on to what works out the light.
+func _shade() -> void:
+	var x := BoxMesh.new(); x.size = Vector3(0.1, 19.8, BAYS * BAY + 2.0); var m := MeshInstance3D.new(); m.mesh = x; m.position = Vector3(-20.45, 9.3, BAYS * BAY * 0.5)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m)
+
+
 func _lights() -> void:
 	for k in BAYS:
 		var bank: Array = []; var z := (k + 0.5) * BAY; group = "bank%d" % k
@@ -166,7 +174,7 @@ func _lights() -> void:
 		for s: float in [-1.0, 1.0]:
 			_small(Vector3(s * 18.0, LEVEL - 0.6, z), Color(1.0, 0.74, 0.48), 3.0, 9.0)
 	group = ""
-	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(19.0, 2.6, 68), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 3.0, 7.0)
+	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(19.0, 2.6, 68), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 2.0, 7.0)
 	# Over the far door, on its own cell: the first thing seen down the hall, and where it all leads.
 	for x: float in [-10.6, 0.0]: put("WayMark", Vector3(x, 9.4, BAYS * BAY - 0.9), 180).scale = Vector3(4, 3, 2); _small(Vector3(x, 8.6, BAYS * BAY - 2.6), Color(1.0, 0.52, 0.22), 9.0, 17.0)
 	group = "cabin"

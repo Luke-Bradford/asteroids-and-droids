@@ -12,6 +12,7 @@
 "alu": {"colour": [0.50, 0.52, 0.52], "scan": "Metal037", "metres": 0.7, "rough": 0.50, "metal": 1.0, "grain": 0.45, "dirt": 0.7},
 "edge": {"colour": [0.45, 0.45, 0.44], "scan": "Metal038", "metres": 0.6, "rough": 0.38, "metal": 1.0, "dirt": 0.4},
 "skin_pale": {"colour": [0.50, 0.49, 0.44], "scan": "Plastic018B", "metres": 0.9, "rough": 0.46, "wear": 0.8, "chips": 0.12, "dirt": 0.8, "grain": 0.45},
+"skin_case": {"colour": [0.37, 0.36, 0.32], "scan": "Plastic018B", "metres": 0.9, "rough": 0.46, "wear": 0.8, "dirt": 0.8, "grain": 0.45},
 "skin_white": {"colour": [0.56, 0.56, 0.52], "scan": "Plastic018B", "metres": 1.1, "rough": 0.42, "wear": 0.8, "chips": 0.04, "dirt": 0.7, "grain": 0.45},
 "cast": {"colour": [0.40, 0.395, 0.335], "scan": "Paint004", "metres": 1.2, "rough": 0.40, "grain": 0.35, "bump": 0.5, "wear": 0.75, "chips": 0.25, "dirt": 1.0},
 "drum": {"colour": [0.058, 0.098, 0.128], "scan": "Plastic018B", "metres": 0.9, "rough": 0.38, "grain": 0.35, "bump": 0.6, "wear": 0.95, "chips": 0.25, "dirt": 0.9, "under": [0.30, 0.31, 0.30]},
