@@ -27,8 +27,10 @@ const COARSE := 2.0
 const SMALL := 340
 ## Which of her paints each stuff of the plates by the deck has, as tools/blender/hullnear.py has it too, and where along her the lamps over
 ## them burn.
-const PAINTED := {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts", "pipe": "pipe", "line": "ochre", "oxide": "girder", "deck": "door", "steel": "steel", "edge": "steel", "motor": "door", "rubber": "rubber"}
+const PAINTED := {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts", "pipe": "pipe", "line": "ochre", "oxide": "girder", "deck": "door", "steel": "steel", "edge": "steel", "motor": "door", "rubber": "rubber", "shadow": "dark"}
 const BURNS := 74.0
+## Which of the bays of her side stands where, from the forward end: 3 and 4 are the plain ones. The port, the throat and the lock have their own.
+const BAYS: Array[int] = [0, 2, 0, 1, 3, 0, 2, 4, 0, 3, 1, 4, 2, 3, 0, 1]
 ## Forward of the works she is only as high as the sides of her holds, and open over them: from here on, and that high. Each hold is so long.
 const WORKS := -4.0
 const GUNWALE := 3.45
@@ -313,7 +315,7 @@ var _here := 1.0
 func _hull() -> void:
 	ship = Harrow.new(game.sim.on.commons); ship.position = MillYards.SHIP; ship.visible = false; add_child(ship); ship.bare_deck(); _outside.add_child(_near)
 	for k in NEAR:
-		var z := (k + 0.5) * SPAN; var what := "HullOut%d" % posmod(k * 2 + k / 3, 3); if k == 2: what = "HullOutPort"
+		var z := (k + 0.5) * SPAN; var what := "HullOut%d" % BAYS[k]; if k == 2: what = "HullOutPort"
 		elif k == 5: what = "HullOutMouth"
 		elif k == LOCK: what = "HullOutLock"
 		var hall := game.view.hall; if k == 5: hall.group = "m_intake"; hall._of(hall.group).on = true
@@ -355,6 +357,7 @@ static func dress(m: MeshInstance3D, worn := _bolted) -> MeshInstance3D:
 			if PAINTED.has(stuff):
 				var hers: Array = Harrow.PAINTS[PAINTED[stuff]]; s.set_shader_parameter("paint", (hers[0] as Color).linear_to_srgb()); s.set_shader_parameter("gloss", hers[1])
 				if stuff != "iron": s.set_shader_parameter("metal", hers[2])
+				if stuff == "shadow": s.set_shader_parameter("chips", -1.0); s.set_shader_parameter("dirt", 0.0)  # nothing shows through what is only dark
 		m.set_surface_override_material(k, worn[what])
 	return m
 
@@ -396,7 +399,10 @@ func _lights() -> void:
 
 
 func _wash(at: Vector3, to: Vector3, col: Color, energy: float, reach: float, wide: float, fog: float) -> void:
-	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_angle = wide; l.spot_attenuation = 0.8; l.light_size = 0.15; l.shadow_enabled = true; l.light_volumetric_fog_energy = fog; _outside.add_child(l); l.look_at_from_position(at, to)
+	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_angle = wide; l.spot_attenuation = 0.8; l.light_size = 0.15; l.shadow_enabled = true; l.light_volumetric_fog_energy = fog; _outside.add_child(l)
+	# In the shadow of a cold lamp only the warm ones are left, and it would look like a brown stain.
+	if col.b > col.r: l.shadow_opacity = 0.45
+	l.look_at_from_position(at, to)
 
 
 ## The hall's air stops at both ways out, and nothing is there to be seen stopping it but its rim.
