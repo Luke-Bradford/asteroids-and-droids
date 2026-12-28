@@ -438,8 +438,9 @@ def passage():
     """The short way between the wheels and the long fire: a tunnel through what keeps the one from the other. Its floor's middle is at 0, it is 3.9 long."""
     p = Piece("Passage")
     w, h, n = DOOR[1], DOOR[2], 3.90
-    p.box("sole", at(0, -0.06, 0), (w * 2, 0.12, n), 0.004)
-    p.box("iron", at(0, h + 0.06, 0), (w * 2 + 0.24, 0.12, n), 0.01)
+    # The room of the wheels carries its own floor and lintel 0.15 into this end, so ours begin where those stop.
+    p.box("sole", at(0, -0.06, 0.08), (w * 2, 0.12, n - 0.16), 0.004)
+    p.box("iron", at(0, h + 0.06, 0.08), (w * 2 + 0.24, 0.12, n - 0.16), 0.01)
     for s in (-1, 1):
         p.box("shadow", at(s * (w + 0.14), h / 2, 0), (0.05, h, n), 0)
         for k in range(2):
