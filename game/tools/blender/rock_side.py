@@ -34,7 +34,7 @@ CLEAR, BORE, LEAF = 1.50, 1.62, 1.60  # radius: what is kept clear, the bore, th
 TEETH, PITCH = 48, 1.56  # of the door, and the radius it rolls on
 SLOT = (-1.12, -0.66)  # the door's place in the thickness of the wall
 # How much of each mesh is kept: thinned as the droids are, rims and rounds last.
-KEEP |= {"WallPort": 0.68, "HullOut0": 0.88, "HullOut1": 0.88, "HullOut2": 0.92, "HullOutPort": 0.80, "PortLeaf": 0.50, "Apron0": 0.9, "Apron1": 0.9, "Apron2": 0.9, "ApronEnd": 0.8, "Rig": 0.56, "Trolley": 0.62, "PartDrill": 0.78}
+KEEP |= {"WallPort": 0.68, "HullOut0": 0.88, "HullOut1": 0.88, "HullOut2": 0.92, "HullOut3": 0.9, "HullOut4": 0.9, "HullOutPort": 0.80, "PortLeaf": 0.50, "Apron0": 0.9, "Apron1": 0.9, "Apron2": 0.9, "ApronEnd": 0.8, "Rig": 0.56, "Trolley": 0.62, "PartDrill": 0.78}
 STRAKES = ((-1.75, 0.80), (8.55, 1.05), (15.9, 0.70))  # rubbing courses along the hull: middle and height
 
 
@@ -407,13 +407,28 @@ def strake(p, y, h, cuts, seed):
             scrape(p, q @ at(r.uniform(-0.1, 0.1) * w, -h * 0.12, d, 0, 0, r.uniform(-3, 3)), w * r.uniform(0.3, 0.6), 0.06, r.randint(0, 99))
 
 
-def scale(p, r, x0, x1, y0, y1, mat, deep=0.26, kind="plain", lap=0.10, opening=None, cut=None):
-    """One plate of the ship's own armour. Its foot stands out over the top of the plate below, as slates do."""
+def cornered(w, h, cuts, r=0.10):
+    """A plate whose four corners were each cut as whoever fitted it saw fit: from the top right one round to the left."""
+    x, y, line = w / 2, h / 2, []
+    for (sx, sy), c in zip(((1, 1), (-1, 1), (-1, -1), (1, -1)), cuts):
+        c = min(c, w * 0.4, h * 0.4)
+        two = [(sx * x, sy * (y - c)), (sx * (x - c), sy * y)]
+        line += [(sx * x, sy * y)] if c < 0.03 else two if sx * sy > 0 else two[::-1]
+    return soften(line, r, 3)
+
+
+def scale(p, r, x0, x1, y0, y1, mat, deep=0.26, kind="plain", lap=0.10, opening=None, cut=None, odd=None):
+    """One plate of the ship's own armour. Its foot stands out over the top of the plate below, as slates do. `odd`: a number of its own to
+    have its corners by, not all alike."""
     w, h = x1 - x0 - 0.07, y1 - y0 + 0.16
     cut = min(r.uniform(0.13, 0.34), min(w, h) * 0.22) if cut is None else cut
     lean = -math.degrees(math.atan2(lap, h))
     q = at((x0 + x1) / 2, (y0 + y1) / 2 - 0.02, 0.10 + lap * 0.5, 0, lean)
     line = octagon(w, h, cut, 0.10)
+    if odd is not None:
+        q4, big = random.Random(odd), min(w, h) * 0.30
+        c4 = q4.choice(([0, 0, 0, 0], [0, 0, 0, 0], [cut] * 4, [cut, 0, 0, cut], [0, 0, cut, cut], [big, 0, 0, 0], [0, 0, big, 0], [0, cut, 0, cut], [0, 0, 0, cut * 1.6]))
+        line, cut = cornered(w, h, c4, q4.choice((0.05, 0.10, 0.16))), max(cut * 0.7, 0.12)
     marks = [(r.uniform(-w * 0.4, w * 0.4), r.uniform(-h * 0.4, h * 0.4), r.uniform(0.35, 0.9), r.uniform(0.05, 0.14)) for _ in range(r.choice((0, 1, 1, 2)))]
     if kind in ("vent", "hatch", "pocket"):
         marks = [m for m in marks if abs(m[0]) > w * 0.28]
@@ -469,7 +484,7 @@ def hull_out(name, seed, plates, fit, hole=(), cuts=(), skip=()):
     pierced(p, "iron", at(0, 0, 0.06), rect(-4, 4, -6, 20), hole, 0.12, 0.02)
     smooth = []
     for x0, x1, y0, y1, mat, kind, deep in plates:
-        got = scale(p, r, x0, x1, y0, y1, mat, deep, kind, r.uniform(0.08, 0.14))
+        got = scale(p, r, x0, x1, y0, y1, mat, deep, kind, r.uniform(0.08, 0.14), odd=seed * 1000 + int(x0 * 10) * 37 + int(y0 * 10))
         if kind == "plain":
             smooth.append(got)
     for k, (y, h) in enumerate(STRAKES):
@@ -497,7 +512,7 @@ def hull_outs():
         over(p, -2.45, 11.35, 2.7, 3.1, 0.44, H, 2, 1.5)
     hull_out("HullOut0", 3, [(-4, 0.6, -6.0, -3.9, H, "step", 0.24), (0.6, 4, -6.0, -3.4, H, "plain", 0.22), (-4, 0.6, -3.9, -2.2, H, "ribs", 0.20), (0.6, 4, -3.4, -2.2, F, "plain", 0.26),
                              (-4, -1.95, -1.3, 2.2, H, "step", 0.22), (-4, -1.95, 2.2, 4.2, O, "plain", 0.28), (-4, -1.95, 4.2, 8.0, H, "vent", 0.22),
-                             (-0.75, 4, -1.3, 1.1, H, "plain", 0.22), (-0.75, 2.2, 1.1, 5.0, H, "step", 0.26), (2.2, 4, 1.1, 3.6, L, "hatch", 0.20), (2.2, 4, 3.6, 8.0, H, "patch", 0.24), (-0.75, 2.2, 5.0, 8.0, H, "plain", 0.20),
+                             (-0.75, 4, -1.3, 1.1, H, "plain", 0.22), (-0.75, 2.2, 1.1, 5.0, H, "step", 0.26), (2.2, 4, 1.1, 8.0, H, "plain", 0.22), (-0.75, 2.2, 5.0, 8.0, H, "plain", 0.20),
                              (-4, -0.6, 9.1, 12.0, H, "plain", 0.26), (-0.6, 1.5, 9.1, 13.4, F, "step", 0.22), (1.5, 4, 9.1, 15.5, H, "plain", 0.12), (-4, -2.2, 12.0, 15.5, H, "plain", 0.22), (-2.2, -0.6, 12.0, 15.5, F, "ribs", 0.20), (-0.6, 1.5, 13.4, 15.5, H, "patch", 0.24),
                              (-4, -1.4, 16.3, 20.0, H, "step", 0.24), (-1.4, 1.8, 16.3, 20.0, H, "plain", 0.18), (1.8, 4, 16.3, 18.2, O, "plain", 0.24), (1.8, 4, 18.2, 20.0, H, "plain", 0.22)],
              fit0, cuts=((-2.1, 0.4, 1.9), (-1.6, 1.2), (-2.6, 0.2, 2.4)))
@@ -523,7 +538,7 @@ def hull_outs():
         vent(p, at(1.95, 2.55, 0.36), 2.5, 0.95, 4, I)
         over(p, -1.55, 0.05, 3.6, 2.3, 0.44, H, 5, -1.2)
         over(p, 2.25, 17.9, 2.9, 2.7, 0.42, F, 6)
-    hull_out("HullOut1", 5, [(-4, -1.0, -6.0, -2.2, H, "step", 0.24), (-1.0, 1.9, -6.0, -4.3, O, "plain", 0.24), (-1.0, 1.9, -4.3, -2.2, H, "plain", 0.26), (3.2, 4, -6.0, -2.2, H, "plain", 0.20),
+    hull_out("HullOut1", 5, [(-4, -1.0, -6.0, -2.2, H, "step", 0.24), (-1.0, 1.9, -6.0, -2.2, H, "plain", 0.24), (3.2, 4, -6.0, -2.2, H, "plain", 0.20),
                              (-4, -0.3, -1.3, 1.0, H, "plain", 0.26), (-0.3, 4, -1.3, 1.5, H, "plain", 0.24), (-0.3, 4, 1.5, 5.1, H, "plain", 0.14), (-4, -1.7, 5.2, 8.0, H, "step", 0.24), (-1.7, 1.2, 5.1, 8.0, H, "plain", 0.24), (1.2, 4, 5.1, 8.0, H, "plain", 0.18),
                              (-4, -1.6, 9.1, 15.5, H, "plain", 0.10), (-1.6, 1.85, 9.1, 11.4, H, "patch", 0.26), (-1.6, 1.85, 11.4, 15.5, H, "step", 0.24), (3.25, 4, 9.1, 15.5, O, "plain", 0.22),
                              (-4, -1.6, 16.3, 20.0, H, "ribs", 0.22), (-1.6, 0.9, 16.3, 18.2, F, "plain", 0.22), (-1.6, 0.9, 18.2, 20.0, H, "plain", 0.22), (0.9, 4, 16.3, 20.0, H, "plain", 0.26)],
@@ -538,17 +553,37 @@ def hull_outs():
         p.pipe("pipe", [(-0.45, 10.5, 0.66), (0.05, 10.5, 0.62), (0.05, 10.5, 0.1)], 0.10, 0.22, 14)
         sleeve(p, at(0.05, 10.5, 0.30, 0, FACE), 0.10, "iron")
         spine(p, 0.55, -0.95, 7.7, 0.60, 0.60, F, (0.62,))
-        duct(p, -3.30, 0.0, 6.9, 0.26, "motor", 0.52, (0.42,), 0.8)
+        duct(p, -3.30, 0.0, 6.9, 0.26, "motor", 0.52, (0.42,))
         tie(p, at(2.35, 0.25, 0.42))
         tie(p, at(2.35, 14.6, 0.44))
         marker(p, at(2.4, 6.9, 0.38))
         over(p, -1.35, 5.75, 2.3, 3.0, 0.46, H, 7)
         over(p, 2.0, 12.0, 2.9, 2.3, 0.44, H, 8, 2)
     hull_out("HullOut2", 11, [(-4, -2.4, -6.0, -2.2, H, "ribs", 0.22), (-2.4, 0.9, -6.0, -2.2, H, "vent", 0.24), (0.9, 4, -6.0, -4.2, H, "plain", 0.24), (0.9, 4, -4.2, -2.2, H, "step", 0.22),
-                              (-4, -0.1, -1.3, 4.0, H, "plain", 0.14), (-4, -0.1, 4.0, 8.0, H, "plain", 0.14), (1.2, 4, -1.3, 1.6, H, "step", 0.22), (1.2, 4, 1.6, 5.6, H, "hatch", 0.26), (1.2, 4, 5.6, 8.0, O, "plain", 0.22),
+                              (-4, -0.1, -1.3, 4.0, H, "plain", 0.14), (-4, -0.1, 4.0, 8.0, H, "plain", 0.14), (1.2, 4, -1.3, 3.0, H, "plain", 0.22), (1.2, 4, 3.0, 8.0, H, "hatch", 0.26),
                               (0.4, 4, 9.1, 12.6, H, "patch", 0.24), (0.4, 4, 12.6, 15.5, H, "plain", 0.26),
-                              (-4, 0.2, 16.3, 18.0, H, "plain", 0.24), (-4, -0.9, 18.0, 20.0, L, "plain", 0.22), (-0.9, 1.6, 18.0, 20.0, H, "step", 0.20), (0.2, 4, 16.3, 18.0, F, "plain", 0.22), (1.6, 4, 18.0, 20.0, H, "plain", 0.24)],
+                              (-4, 0.2, 16.3, 20.0, H, "plain", 0.24), (0.2, 4, 16.3, 20.0, H, "plain", 0.22)],
              fit2, cuts=((-1.4, 1.6), (-0.8, 2.8), (-2.0, 0.8)))
+
+    # Two that are nearly all plate, as wide as came off the rolls: most of a ship's side has nothing to do. One hatch, or one pipe, and no more.
+    def fit3(p, r):
+        tie(p, at(2.7, 14.0, 0.42))
+        marker(p, at(-3.0, 7.2, 0.38))
+    hull_out("HullOut3", 41, [(-4, -0.2, -6.0, -2.2, H, "plain", 0.24), (-0.2, 4, -6.0, -2.2, H, "plain", 0.22),
+                              (-4, -0.4, -1.3, 3.4, H, "plain", 0.20), (-0.4, 4, -1.3, 4.7, H, "plain", 0.24), (-4, -0.4, 3.4, 8.0, H, "plain", 0.24), (-0.4, 4, 4.7, 8.0, H, "plain", 0.20),
+                              (-4, 0.3, 9.1, 15.5, H, "plain", 0.22), (0.3, 4, 9.1, 12.3, H, "plain", 0.26), (0.3, 4, 12.3, 15.5, H, "plain", 0.22),
+                              (-4, 0.1, 16.3, 20.0, H, "plain", 0.24), (0.1, 4, 16.3, 20.0, H, "plain", 0.22)],
+             fit3, cuts=((-0.9,), (0.6,), (-1.5,)))
+
+    def fit4(p, r):
+        duct(p, 3.35, 9.6, 15.1, 0.17, "pipe", 0.40, (0.34,))
+        tie(p, at(-3.2, 0.2, 0.40), 0.24)
+        spine(p, -0.55, 9.2, 15.4, 0.60, 0.60, F, (0.64,))
+    hull_out("HullOut4", 43, [(-4, 0.5, -6.0, -2.2, H, "plain", 0.22), (0.5, 4, -6.0, -2.2, H, "plain", 0.24),
+                              (-4, 0.1, -1.3, 4.3, H, "plain", 0.24), (0.1, 4, -1.3, 2.4, H, "plain", 0.20), (0.1, 4, 2.4, 8.0, H, "hatch", 0.24), (-4, 0.1, 4.3, 8.0, H, "plain", 0.22),
+                              (-4, -0.95, 9.1, 12.9, H, "plain", 0.24), (-4, -0.95, 12.9, 15.5, H, "plain", 0.20), (-0.15, 2.9, 9.1, 15.5, H, "plain", 0.22),
+                              (-4, -0.3, 16.3, 20.0, H, "plain", 0.22), (-0.3, 4, 16.3, 20.0, H, "step", 0.22)],
+             fit4, cuts=((1.1,), (-1.4, 2.2), (0.4,)))
 
     # Round the port: a collar for something to dock to.
     def fit_port(p, r):
@@ -595,8 +630,11 @@ def grid(p, x0, x1, z0, z1, y=-0.05, mat="steel"):
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     for a, b in (((x0, y, z0), (x1, y, z0)), ((x1, y, z0), (x1, y, z1)), ((x1, y, z1), (x0, y, z1)), ((x0, y, z1), (x0, y, z0))):
         girder(p, "frame", a, b, 0.045, 0.09, 0.01, 0.005)
+    # Each bar is bright along its top, where boots go, and dark below that: its neighbours stand between it and any light. Thin and not deep,
+    # or from where one stands their sides would close up into a sheet.
     for k in range(1, int(w / 0.095)):
-        p.box(mat, at(x0 + k * 0.095, y, cz), (0.014, 0.075, d), 0.003)
+        p.box(mat, at(x0 + k * 0.095, y + 0.0325, cz), (0.014, 0.010, d), 0.003)
+        p.box("shadow", at(x0 + k * 0.095, y + 0.013, cz), (0.007, 0.029, d), 0)
     for k in range(1, int(d / 0.30)):
         p.box(mat, at(cx, y + 0.022, z0 + k * 0.30), (w, 0.012, 0.016), 0.003)
 
