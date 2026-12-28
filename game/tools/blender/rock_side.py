@@ -23,8 +23,8 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 import parts  # noqa: E402
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from mill_hall import BAY, flange, in_wall, rock, sleeve, trunk, wall_plate  # noqa: E402
-from parts import (FACE, bend, girder, hazard, bezel, bolt_head, curve, flex, gland, grab, hatch, hoop, knuckle, limb,  # noqa: E402
+from mill_hall import BAY, flange, in_wall, rock, sleeve, trunk  # noqa: E402
+from parts import (FACE, bend, girder, hazard, bezel, bolt_head, curve, flex, gland, grab, hatch, hoop, knuckle, limb,   # noqa: E402
                    loft, moved, octagon, pierced, pod, pressed, rounded, shell, skin, soften, stud, sunk, up, vent)
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
@@ -195,20 +195,11 @@ def wall_port():
         pierced(p, "shadow", at(0, 0, z), rect(-4, 4, -0.1, 3.55), [hole], 0.05, 0)
     p.box("shadow", at(0, 3.50, (z0 + z1) / 2), (BAY, 0.10, z1 - z0 + 0.1), 0)
     pierced(p, "iron", at(0, 0, OUT + 0.06), rect(-4, 4, -0.1, 8.0), [ringed(cx, cy, 1.95)], 0.12, 0.02)
-    pierced(p, "shadow", at(0, 0, -0.38), rect(-4, 4, -0.1, 8.0), [ringed(cx, cy, 2.0)], 0.10, 0)
+    pierced(p, "shadow", at(0, 0, -0.45), rect(-4, 4, -0.1, 8.0), [ringed(cx, cy, 2.0)], 0.10, 0)
     for s in (-1, 1):
         for a, b in ((OUT + 0.03, z0), (z1, -0.40)):
             p.box("shadow", at(s * 3.96, 4.0, (a + b) / 2), (0.06, 8.0, b - a), 0)
-    # Armour round it, cut to the ring: six plates, no two the same width.
-    for a0, a1, mat, deep in ((-37, 8, "liner", 0.24), (9.6, 40, "liner_dark", 0.18), (41.6, 88, "liner", 0.26), (89.6, 131, "liner", 0.20), (132.6, 176, "liner_dark", 0.24), (177.6, 217, "liner", 0.20)):
-        outer, inner = wedge(a0, a1, 2.42, -3.70, 3.70, 0.14, 4.52)
-        shape = soften(outer + inner, 0.10, 2)
-        moulded(p, mat, at(0, 0, -0.33 + deep / 2), shape, deep, (), 0.045)
-        mid = math.radians((a0 + a1) / 2)
-        outer, inner = wedge(max(a0 + 5, -26), min(a1 - 5, 206), 2.62, -3.44, 3.44, 0.40, 4.26)
-        moulded(p, mat, at(0, 0, -0.33 + deep + 0.02), soften(outer + inner, 0.10, 2), 0.07, (), 0.026)
-        for a in (a0 + 3.4, a1 - 3.4):
-            sunk(p, at(0, 0, -0.33 + deep), [(cx + 2.53 * math.cos(math.radians(a)), cy + 2.53 * math.sin(math.radians(a)))], 0.030)
+    # What is round it is hull like the rest of the side: PortWall, in sides.py.
     # Over it: what drives the door, in a case, with its shaft going down into the pocket.
     pod(p, "motor", at(2.60, 4.95, -0.12), (1.50, 1.05, 0.62), 0.20, 0.09, 0.01, 5, 5)
     hatch(p, "motor", at(2.42, 4.98, 0.50), 0.72, 0.62, 0.08, 0.012, 0.025, "bar")
@@ -219,12 +210,6 @@ def wall_port():
     pod(p, "frame", at(3.05, 3.72, -0.12), (0.44, 0.42, 0.44), 0.11, 0.05, 0.01, 4, 4)
     flex(p, [(1.05, 5.05, 0.16), (0.72, 5.05, 0.20), (0.40, 5.20, 0.16), (0.30, 5.55, 0.04), (0.30, 5.9, -0.02)], 0.055, "rubber", True, "steel", 12)
     in_wall(p, 0.30, 5.9, 0.055)
-    r = random.Random(8)
-    for x, w, y, h, mat, kind in ((-2.60, 2.20, 5.26, 1.38, "liner", "vent"), (-0.62, 1.66, 5.26, 1.38, "liner_dark", "plain"), (1.98, 3.44, 5.26, 1.38, "liner", "plain"), (-1.86, 3.68, 6.84, 1.66, "liner", "ribs"), (1.86, 3.68, 6.84, 1.66, "liner_dark", "field")):
-        wall_plate(p, r, at(x, y, -0.33), w - 0.07, h - 0.07, mat, kind, 0.20)
-    trunk(p, (-3.9, 7.50, 0.42), (0.0, 7.50, 0.42), 0.18, 3)
-    trunk(p, (0.0, 7.50, 0.42), (3.9, 7.50, 0.42), 0.12, 3)
-    posts(p)
     wear_rims(p, 0.018, 0.05)
     floored(p)
     return lean(p)

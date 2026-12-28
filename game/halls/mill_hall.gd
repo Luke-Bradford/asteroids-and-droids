@@ -18,6 +18,8 @@ const WORKS: Array[Vector3] = [Vector3(-10.6, 0, 28.0), Vector3(-14.6, 0, 25.4),
 const DOORS := {-1.0: [5], 1.0: [8]}
 ## Bays of the right wall that open on the rock: the port the crew used, and the mouth the ship takes its ore in by.
 const OUTWARD := {2: "WallPort", 5: "Mouth"}
+## And the hull round each: tools/blender/sides.py.
+const ROUND := {2: "PortWall", 5: "MouthWall"}
 ## Bays of the left wall that are the ship's own works: they are put in with the machines.
 const WORKING: Array[int] = [3, 4, 9]
 ## The sets of pieces with skins of their own: tools/build_dressed.sh.
@@ -46,7 +48,7 @@ func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
-	dress(Fitted.new("landing", "landing"))
+	for n: String in ["landing", "loose", "sides"]: dress(Fitted.new(n, n))
 	pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
@@ -58,6 +60,7 @@ func _shell() -> void:
 		for s: float in [-1.0, 1.0]:
 			if s > 0 and k == 5: group = "m_intake"; _small(Vector3(19.4, 4.5, z), Color(0.42, 0.80, 1.0), 3.0, 7.0); _small(Vector3(13.3, 5.2, z), Color(0.42, 0.80, 1.0), 2.6, 6.0); _small(Vector3(13.3, 1.2, z), Color(1.0, 0.80, 0.56), 1.2, 4.0)
 			if s > 0 or k not in WORKING: put(OUTWARD[k] if s > 0 and OUTWARD.has(k) else "WallDoor" if k in DOORS[s] else "WallLower%d" % LOWER[s][k], Vector3(s * 19.9, 0, z), -90 * s)
+			if s > 0 and ROUND.has(k): put(ROUND[k], Vector3(s * 19.9, 0, z), -90 * s)
 			group = ""
 			# The upper door, on the left at bay 7, and the flue at bay 2 need a wall with nothing running across it: 1 or 4.
 			put("WallUpper%d" % UPPER[s][k] if k > 0 else "LandingPort" if s < 0 else "LandingStar", Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
