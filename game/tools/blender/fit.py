@@ -18,7 +18,7 @@ from mathutils import Vector, noise  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import shapes  # noqa: E402
-from parts import FACE, curve, loft, pierced, rounded, shell, skin, up  # noqa: E402
+from parts import FACE, bezel, curve, loft, pierced, rounded, shell, skin, up  # noqa: E402
 from shapes import aim, at  # noqa: E402
 
 DEEP = 0.36
@@ -101,8 +101,8 @@ def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(
             lines = []
             for i in range(n + 1):
                 x = x0 + (x1 - x0) * i / n
-                w, up_ = 0.0060 + q.uniform(-0.0012, 0.0012), y + q.uniform(-0.0012, 0.0012)
-                lines.append([where @ Vector((x, up_ + b * w, z + bow(x, up_) + a)) for a, b in ((-0.003, -1.3), (0.0030, -0.5), (0.0030, 0.5), (-0.003, 1.3))])
+                w, up_ = 0.0095 + q.uniform(-0.0018, 0.0018), y + q.uniform(-0.0012, 0.0012)
+                lines.append([where @ Vector((x, up_ + b * w, z + bow(x, up_) + a)) for a, b in ((-0.003, -1.2), (0.0045, -0.6), (0.0062, 0.0), (0.0045, 0.6), (-0.003, 1.2))])
             skin(p, mat, lines)
 
 
@@ -189,12 +189,21 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.045, fallen=None, sag=0.02
 
     us, vs_ = cuts(nu, w), cuts(nv, h)
     vs = sheet(us, vs_, 0.0, mat, True)
+    # The seams it is sewn along, from tie to tie, a thumb's width of tape over each.
+    slot, half = p._slot("binding"), 0.0045
+    for n, long, line in ((tx, w, vs_), (ty, h, us)):
+        for i in range(1, n):
+            c, d = i / n, half / long
+            ends = [[p.bm.verts.new(spot(c + s * d, q_, 0.0035) if line is vs_ else spot(q_, c - s * d, 0.0035)) for s in (-1, 1)] for q_ in line]
+            for (a0, a1), (b0, b1) in zip(ends, ends[1:]):
+                f = p.bm.faces.new((a0, a1, b1, b0))
+                f.material_index, f.smooth = slot, True
     if fallen:
         sheet(us, vs_, -0.012, "foil", False, True)
     if patch:
         cu, cv, su, sv = patch
-        steps = [k / 8 for k in range(9)]
-        sheet([cu + (s - 0.5) * su for s in steps], [cv + (s - 0.5) * sv for s in steps], 0.005, "quilt_old" if mat != "quilt_old" else "quilt", True)
+        steps = [0.0, 0.05, *(0.05 + 0.90 * k / 24 for k in range(1, 24)), 0.95, 1.0]  # as fine as what it lies on, or that comes through it
+        sheet([cu + (s - 0.5) * su for s in steps], [cv + (s - 0.5) * sv for s in steps], 0.011, "quilt_grey" if mat != "quilt_grey" else "quilt", True)
     # The hem, turned back to the plate, so that it has a thickness.
     line = vs[0] + [r[-1] for r in vs[1:]] + vs[-1][-2::-1] + [r[0] for r in vs[-2:0:-1]]
     back = [p.bm.verts.new(v.co - (where.to_3x3() @ Vector((0, 0, 0.022)))) for v in line]
@@ -287,18 +296,15 @@ def pierced_rail(p, a, b, mat):
     p.box(mat, aim(a + lift * 2, b + lift * 2), (0.018, (b - a).length, 0.008), 0.002)
 
 
-def dial(p, where, r=0.055, says=0.6):
-    """A round meter let into a door, facing +z of `where`: a black rim, a pale face with its marks, a hand, and glass over it."""
-    c = where @ at(pitch=FACE)
-    p.lathe("cast_dark", c, [(r * 1.18, 0), (r * 1.18, 0.012), (r * 1.08, 0.018), (r, 0.018), (r, 0.006)], 28)
-    p.lathe("ceramic", c, [(r, 0.006), (0, 0.006)], 28)
-    for k in range(11):
-        a = math.radians(210 - k * 24)
-        long = 0.20 if k % 5 == 0 else 0.11
-        p.box("shadow", where @ at(math.cos(a) * r * (0.90 - long / 2), math.sin(a) * r * (0.90 - long / 2), 0.0064, 0, 0, math.degrees(a)), (r * long, r * 0.035, 0.0008), 0)
-    a = math.radians(210 - 240 * says)
-    p.box("shadow", where @ at(math.cos(a) * r * 0.34, math.sin(a) * r * 0.34, 0.009, 0, 0, math.degrees(a)), (r * 0.95, r * 0.05, 0.001), 0)
-    p.lathe("cast_dark", c, [(r * 0.10, 0.006), (r * 0.10, 0.011), (0, 0.011)], 10)
+def gauge(p, where, says=0.6, high=0.21):
+    """How much of something there is, told by how far up a slot a light stands: a dark frame, a sunk glass, marks beside it for full, half and
+    none. Facing +z of `where`. Nothing, and it is dead."""
+    bezel(p, "cast_dark", where @ at(0, 0, 0.004), (0.046, high, 0.010), (0.018, high - 0.030, 0.006), 0.008, 0.002, n=3)
+    p.box("screen_dead", where @ at(0, 0, 0.002), (0.020, high - 0.028, 0.003), 0)
+    if says:
+        p.box("lamp_green", where @ at(0, (says - 0.5) * (high - 0.045), 0.0045), (0.015, 0.010, 0.003), 0.001)
+    for k in range(5):
+        p.box("shadow", where @ at(-0.032, (k / 4 - 0.5) * (high - 0.045), 0.0006), (0.012 if k % 2 else 0.020, 0.0022, 0.0008), 0)
 
 
 def turner(p, where, turned=0.0):
@@ -328,13 +334,13 @@ def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf
             p.lathe("steel", c @ at(pitch=FACE), [(0.020, 0), (0.020, 0.004), (0.016, 0.006), (0, 0.006)], 16)
             p.box("steel", c @ at(0, 0, 0.010, 0, 0, q.choice((0, 0, 8, 90))), (0.007, 0.030, 0.010), 0.002)
         if vent:
-            for y in range(7):
-                loft(p, mat, turn @ at(0, -h * 0.30 + y * 0.026, 0.020), [(each * 0.44, 0.017, 0.008, 0.0), (each * 0.43, 0.008, 0.004, 0.009, 0, 0.004)], n=2)
-                p.box("shadow", turn @ at(0, -h * 0.30 + y * 0.026 - 0.0075, 0.0225), (each * 0.42, 0.005, 0.005), 0)
+            for x in range(11):  # narrow slits to breathe by, too fine for a finger or a dropped washer
+                for y in (0, 1):
+                    loft(p, "shadow", turn @ at((x - 5) * each * 0.040, -h * 0.30 + y * 0.085, 0.0208), [(each * 0.013, 0.068, each * 0.006, 0.0), (each * 0.013, 0.068, each * 0.006, 0.0007)], n=2)
         p.box("shadow", turn @ at(0, 0, 0.001), (each - 0.004, h - 0.030, 0.006), 0)  # the rubber it shuts on
         if k == leaf - 1 and meters:
             for j in range(meters):
-                dial(p, turn @ at((j - (meters - 1) / 2) * 0.155, h * 0.33, 0.0222), 0.052, q.choice((0.0, 0.0, 0.52, 0.61)))
+                gauge(p, turn @ at((j - (meters - 1) / 2) * 0.105, h * 0.31, 0.0212), q.choice((0.0, 0.0, 0.52, 0.31)))
             turner(p, turn @ at(0, h * 0.10, 0.0222), q.choice((0, 0, 90)))
         if k == 0 and lamp:
             for j, m in enumerate(lamp):
@@ -386,6 +392,30 @@ def run(p, points, r, mat="lagging", every=1.1, hold=None, bend=None, sides=18, 
         p.box("steel", aim(c + back.normalized() * r, c + back), (0.034, back.length - r, 0.010), 0.002)
 
 
+def collar(p, spot, way, r, mat="steel"):
+    """Where a pipe goes through plate: a flat ring welded round it. `way`: out of the plate."""
+    w = aim(Vector(spot), Vector(spot) + Vector(way) * 0.01)
+    p.lathe(mat, w, [(r * 2.0 + 0.012, -0.02), (r * 2.0 + 0.012, 0.010), (r * 2.0 + 0.008, 0.014), (r * 1.15, 0.014), (r * 1.05, 0.026), (r, 0.030)], 22)
+
+
+def hooks(p, where, n, wide):
+    """A board with hooks, and on the last of them a belt with a steel buckle that nobody came back for."""
+    shell(p, "skin_white", where, (wide, 0.10, 0.018), 0.012, 0.004)
+    for k in range(n):
+        c = where @ at((k - (n - 1) / 2) * wide / n, 0, 0.009)
+        p.lathe("steel", c @ at(pitch=FACE), [(0.018, 0), (0.018, 0.003), (0.008, 0.005)], 14)
+        p.pipe("edge" if k else "steel", [c @ Vector(v) for v in ((0, 0.0, 0.0), (0, 0.0, 0.030), (0, -0.045, 0.036), (0, -0.050, 0.062), (0, -0.015, 0.074))], 0.0055, 0.014, 8)
+    c = where @ at((n - 1) / 2 * wide / n, -0.045, 0.060)
+    for s, long in ((-1, 0.56), (1, 0.63)):
+        rows = []
+        for i in range(15):
+            t = i / 14
+            x, z = s * 0.020 * min(1, t * 6) + 0.010 * math.sin(t * 5 + s), 0.012 * math.sin(t * 4) - 0.035 * t
+            rows.append([c @ Vector((x + a, -t * long + 0.004, z + b)) for a, b in ((-0.002, -0.022), (0.002, -0.022), (0.002, 0.022), (-0.002, 0.022))])
+        skin(p, "strap", rows)
+    bezel(p, "steel", c @ at(0.032, -0.64, -0.040, 80), (0.062, 0.052, 0.005), (0.046, 0.034, 0.007), 0.010, 0.0015, n=3)
+
+
 def grab_rail(p, where, long, mat="tag_yellow", out=0.075):
     """A bar to hold on by when there is no weight: flat, not round, so that a glove can tell which way it is turned. Along x, on two feet."""
     n = max(2, round(long / 0.8) + 1)
@@ -435,8 +465,8 @@ def settle_marks(obs):
             c = [w @ me.vertices[i].co for i in f.vertices]
             if f.material_index != k or (c[1] - c[0]).length > 3:
                 continue
-            n, m, side = (w.to_3x3() @ f.normal).normalized(), sum(c, Vector()) / 4, c[1] - c[0]
-            far = [tree.ray_cast(m + side * s + n * 0.12, -n, 0.30)[3] for s in (0, -0.35, 0.35)]
+            n, m, side, tall = (w.to_3x3() @ f.normal).normalized(), sum(c, Vector()) / 4, c[1] - c[0], c[3] - c[0]
+            far = [tree.ray_cast(m + side * s + tall * o + n * 0.12, -n, 0.30)[3] for s, o in ((0, 0), (-0.46, 0), (0.46, 0), (0, -0.46), (0, 0.46), (-0.46, 0.46), (0.46, 0.46), (-0.46, -0.46), (0.46, -0.46))]
             if far[0] is None:
                 print(f"{ob.name}: a mark with nothing under it at {tuple(round(v, 2) for v in m)}", flush=True)
                 continue

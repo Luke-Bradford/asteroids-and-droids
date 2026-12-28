@@ -276,10 +276,19 @@ def stop():
     p = Piece("LidStop")
     z, y = SEAT
     # The knee: broad where it takes hold of the ring, and up into the head.
-    loft(p, "hull", up(0, 0, -0.36), [(0.78, 0.86, 0.14, 0.0), (0.74, 0.82, 0.14, 0.10), (0.46, 0.56, 0.12, 0.30, 0, -0.02), (0.36, 0.42, 0.11, 0.62, 0, -0.06), (0.36, 0.40, 0.11, 0.86, 0, -0.12), (0.42, 0.46, 0.12, 1.00, 0, -0.16), (0.42, 0.46, 0.12, 1.24, 0, -0.17), (0.34, 0.36, 0.10, 1.31, 0, -0.17)], n=5)
+    rows = [(0.72, 0.80, 0.040, 0.090, 0, 0)]
+    for k in range(15):  # drawn in from the foot to the neck and out again to the head, in one sweep
+        t = k / 14
+        neck, head = (1 - t) ** 3.2, max(0.0, (t - 0.62) / 0.38) ** 2 * (3 - 2 * max(0.0, (t - 0.62) / 0.38))
+        rows.append((0.35 + 0.37 * neck + 0.07 * head, 0.40 + 0.40 * neck + 0.06 * head, 0.030, 0.112 + 0.90 * t, 0, -0.165 * t ** 1.4))
+    rows += [(0.42, 0.46, 0.030, 1.24, 0, -0.17), (0.41, 0.45, 0.030, 1.285, 0, -0.17), (0.37, 0.41, 0.030, 1.305, 0, -0.17)]
+    loft(p, "hull", up(0, 0, -0.36), rows, n=4)
+    # Its foot: one thick plate, planed flat, over the edge of the pit's ring and on to the floor, bolted down through both.
+    p.box("hull", at(0, 0.045, -0.36), (0.94, 0.092, 1.02), 0.006)
     for s in (-1, 1):
-        for q in (-0.66, -0.36, -0.06):
-            bolt_head(p, at(s * 0.325, 0.09, q), 0.026, "steel", 8)
+        for q in (-0.81, -0.51, -0.21, 0.09):
+            p.lathe("steel", at(s * 0.415, 0.091, q), [(0.040, 0), (0.040, 0.005), (0.018, 0.005)], 18)
+            bolt_head(p, at(s * 0.415, 0.096, q), 0.024, "steel", 6)
     # The barrel, and the boss on the lid that it stands in.
     run = sloping(z, y)
     p.lathe("iron", run, [(0.0, -0.06), (0.25, -0.06), (0.25, 0.05), (0.21, 0.09), (0.0, 0.09)], 40)

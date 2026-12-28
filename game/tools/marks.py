@@ -113,9 +113,22 @@ def tally(n):
     for k in range(n):
         x = 40 + k * 66 + random.randint(-6, 6)
         d.line([(x + random.randint(-7, 7), 20 + random.randint(-8, 8)), (x + random.randint(-9, 9), 190 + random.randint(-14, 14))], fill=235, width=4)
-    out = Image.new("RGBA", img.size, (*WHITE, 255))
+    out = Image.new("RGBA", img.size, (62, 58, 52, 255))
     out.putalpha(img.filter(ImageFilter.GaussianBlur(0.8)))
     return out
+
+
+def kicked():
+    """Where boots went, year after year: black rubber smeared on, and in the middle of it the paint gone."""
+    img = Image.new("RGBA", (760, 460), (0, 0, 0, 0))
+    for k in range(70):
+        one = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        x, y, a = random.gauss(380, 110), random.gauss(230, 55), random.gauss(0.15, 0.35)
+        long, wide = random.uniform(30, 150), random.uniform(3, 16)
+        tone = (150, 150, 146) if k > 48 else (28, 27, 26)
+        ImageDraw.Draw(one).line([(x - long * np.cos(a), y - long * np.sin(a)), (x + long * np.cos(a), y + long * np.sin(a))], fill=(*tone, random.randint(60, 190)), width=int(wide))
+        img = Image.alpha_composite(img, one.filter(ImageFilter.GaussianBlur(random.uniform(0.8, 3.5))))
+    return worn(img, 0.45, 60)
 
 
 def ring(r=700, thick=52):
@@ -158,6 +171,7 @@ def marks():
     yield "note_tape", plate(["DOES NOT WORK", "since march"], (182, 170, 132), (34, 40, 84), 64, rim=False, much=0.2)
     yield "hand_off", words(["LEAVE IT ON"], HAND, 130, RED, much=0.35)
     yield "tally", tally(9)
+    yield "kick", kicked()
     yield "bars", bars(1800, 120)
     yield "ring", ring()
 

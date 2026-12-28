@@ -17,7 +17,7 @@ func _go() -> void:
 		var z: float = [-6.3, -0.2, 5.9][k]; room.add_child(skin.put("PitLid", Vector3(-2.9, 0, z))); room.add_child(skin.put("GreatWheel", Vector3(-2.9, 0, z))); room.add_child(skin.put("LidStop", Vector3(0.45, 0, z), 90))
 	room.add_child(skin.put("GreatSwitch", Vector3(2.6, 0, -9.3)))
 	skin.light_up(room, AABB(Vector3(-7.4, -0.8, -10.1), Vector3(14.8, 9.7, 20.2)))
-	var lamps := float(OS.get_environment("LAMPS")) if OS.has_environment("LAMPS") else 1.0; skin.shine(lamps, float(OS.get_environment("STAIR")))
+	skin.by_air(OS.has_environment("AIR")); var lamps := float(OS.get_environment("LAMPS")) if OS.has_environment("LAMPS") else 1.0; skin.shine(lamps, float(OS.get_environment("STAIR")))
 	var env := WorldEnvironment.new(); env.environment = Hall.environment(true); env.environment.ambient_light_energy = 0.0; env.environment.ssr_enabled = false; env.environment.volumetric_fog_enabled = false; world.add_child(env)
 	if OS.has_environment("CARD"):
 		var c := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(1, 1); c.mesh = q; var w := StandardMaterial3D.new(); w.albedo_color = Color.WHITE; w.roughness = 1.0; c.material_override = w; c.position = Vector3(3.0, 0.02, 0); room.add_child(c); env.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR

@@ -15,4 +15,6 @@ for room in ${1:-wheel_room}; do
 	for page in $(sed -n '/^PAGES/,/^}/s/^ *"\([a-z]*\)":.*/\1/p' "tools/blender/$room.py"); do
 		for what in marks lamps stair; do blend tools/blender/bake.py -- "$work/$room.blend" "$page" "$what" "$here/assets/models/$room"; done
 	done
+	air="$(sed -n 's/^AIR = "\(.*\)".*/\1/p' "tools/blender/$room.py")"
+	for what in lamps stair; do blend tools/blender/air.py -- "$work/$room.blend" "$what" "$here/assets/models/$room" $air; done
 done

@@ -2,6 +2,7 @@ shader_type spatial;
 // A thing with a skin of its own, in three layers. A scan of what it is made of, laid on by the thing's own page, so that it is cut and
 // turned as real plate is. What a hundred years did, from the page bake.py wrote (red: near a corner, green: shut in, blue: open to the
 // room). And the light that comes off everything else in the room, which bake.py worked out by following it round.
+#include "res://kit/air.gdshaderinc"
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -9,6 +10,7 @@ uniform sampler2D age : repeat_enable, filter_linear_mipmap_anisotropic; // chip
 uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D lamps : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform sampler2D stair : repeat_disable, filter_linear_mipmap, hint_default_black;
+uniform bool by_air = false;                 // lit by the light in the air, not by a page: for places too big to have one
 uniform float lamps_on = 0.0;
 uniform float stair_on = 0.0;
 uniform vec3 colour = vec3(0.5);             // what it comes to on the whole, in linear light
@@ -25,6 +27,7 @@ uniform float chips = 0.0;                   // and how much of it has been knoc
 uniform float dirt = 0.6;
 uniform float walked = 0.0;                  // boots: what stands up of it is rubbed bright where people went
 uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here, this far across the room and this far to either side
+instance uniform float which = 0.0;          // of several made alike, which one: no two were knocked in the same place
 varying float astray;
 varying vec3 nrm;
 varying float part;
@@ -40,7 +43,7 @@ void vertex() {
 void fragment() {
 	vec2 at = UV2 * across;
 	vec2 dx = dFdx(at); vec2 dy = dFdy(at);
-	vec2 own = shift(floor(part * 211.0) + 1.0);
+	vec2 own = shift(floor(part * 211.0) + 1.0 + which);
 	vec4 far = textureGrad(age, at * 0.13 + own, dx * 0.13, dy * 0.13);
 	// A picture laid edge to edge shows where it repeats, so two copies lie at different shifts and a slow noise wanders between them.
 	float n = far.b * 5.0 + part * 7.0; float f = fract(n);
@@ -79,11 +82,16 @@ void fragment() {
 	float ledge = smoothstep(0.75, 0.97, nrm.y) * dirt * (1.0 - walked) * clamp(0.25 + far.b * 0.7 + m.g * 0.4 - m.r * 0.3, 0.0, 1.0);
 	col = mix(col, vec3(0.23, 0.21, 0.185), ledge * 0.55); r = mix(r, 0.95, ledge * 0.8); me *= 1.0 - ledge * 0.7;
 
+	// What was swept off the lane lies along the walls and round the foot of everything that stands on the floor.
+	float foot = step(0.0001, walked) * clamp(smoothstep(0.10, 0.65, m.g + (far.a - 0.3) * 0.3) + smoothstep(0.55, 0.15, m.b) * 0.4, 0.0, 1.0);
+	col = mix(col, vec3(0.020, 0.018, 0.015), foot * 0.62); r = mix(r, 0.93, foot * 0.8);
+
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
 	// What reaches a corner off the walls is in the baked light already. The engine darkens that a second time by AO, which is here for what
 	// shines, so it is given back.
 	float open = max(mix(0.35, 1.0, m.b) * mix(1.0, 0.45, m.g), 0.05);
 	AO = a.r * open; AO_LIGHT_AFFECT = 0.25;
-	IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);
+	if (by_air) IRRADIANCE = vec4(air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, nrm).rgb * mix(1.0, open, 0.5) / open, 1.0);
+	else IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);
 }

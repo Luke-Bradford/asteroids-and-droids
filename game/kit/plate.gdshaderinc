@@ -1,6 +1,7 @@
 // Satin paint over steel, laid on by position so a part of any size fits. The model says where
 // paint would really go: COLOR.r is how open a spot is to the room, COLOR.g how far it stands
 // out as an edge, COLOR.b a number for each separate part. Rust is a scan of rust, not noise.
+#include "res://kit/air.gdshaderinc"
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -111,4 +112,5 @@ void fragment() {
 	}
 	NORMAL = normalize((VIEW_MATRIX * (in_world ? vec4(bent, 0.0) : MODEL_MATRIX * vec4(bent, 0.0))).xyz);
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.08, 1.0); METALLIC = m; AO = a.r * mix(0.25, 1.0, open); AO_LIGHT_AFFECT = 0.35;
+	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }

@@ -10,8 +10,6 @@ const PAINTS := "res://halls/skins.json"
 const EXPOSED := 9.0
 const FROM_LAMP := 0.55
 const STAIR := 0.55
-## The page whose light stands for the whole room's.
-const BROAD := "walls"
 
 static var _paints := {}
 var pieces := {}
@@ -24,7 +22,7 @@ var _strips: Array = []
 var _lights: Array[Light3D] = []
 var _probe: ReflectionProbe
 var _lamps := -1.0
-var _air: Array[Color] = []
+var _air: Air
 var _stair := -1.0
 
 
@@ -42,6 +40,7 @@ func put(piece: String, at := Vector3.ZERO, yaw := 0.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.name = piece; m.mesh = pieces[piece]; m.position = at; m.rotation_degrees.y = yaw; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, of(what, _on[piece][0], _on[piece][1]))
+	m.set_instance_shader_parameter("which", float(absi(hash(at)) % 97))
 	return m
 
 
@@ -49,7 +48,7 @@ func of(what: String, page: String, across: float) -> Material:
 	var key := what + "/" + page
 	if _made.has(key): return _made[key]
 	var p: Dictionary = _paints[what]; var m: Material
-	if what == "glass": m = Hall.glass()
+	if what == "glass": m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across)
 	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", load("res://assets/marks/marks.png"))
 	elif p.has("lamp"):
 		m = _shining(p)
@@ -78,29 +77,27 @@ static func _shining(p: Dictionary) -> StandardMaterial3D:
 	return m
 
 
-## Hang the lamps that burn, and one mirror for the whole place, under `into`, whose nought is the pieces' own.
-func light_up(into: Node3D, room: AABB) -> void:
+## Hang the lamps that burn, and one mirror for the whole place, under `into`, whose nought is the pieces' own and stands at `at` in the world.
+func light_up(into: Node3D, room: AABB, at := Vector3.ZERO) -> void:
+	_air = Air.new(_from, at)
 	for l: Array in lit:
 		var a := AreaLight3D.new(); a.position = Vector3(l[0], l[1], l[2]); a.basis = Basis.looking_at(Vector3.DOWN, Vector3(l[3], l[4], l[5])); a.set("area_size", Vector2(0.07, l[6])); a.set("area_range", 16.0); a.set("area_attenuation", 1.0); a.set("area_normalize_energy", true)
 		a.light_color = _colour(_paints.strip); a.shadow_enabled = true; a.shadow_bias = 0.03; a.light_volumetric_fog_energy = 0.3; into.add_child(a); _lights.append(a)
 	_probe = ReflectionProbe.new(); _probe.position = room.get_center(); _probe.size = room.size; _probe.box_projection = true; _probe.interior = true; _probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; _probe.update_mode = ReflectionProbe.UPDATE_ONCE; _probe.max_distance = 60.0; into.add_child(_probe)
 
 
-## What light there is in the middle of the room off its walls, for whatever moves about in it and has no page: its colour, as bright as it is.
-func about() -> Color:
-	if _air.is_empty():
-		for what: String in ["lamps", "stair"]:
-			var img := (load(_from + BROAD + "_" + what + ".exr") as Texture2D).get_image(); if img.is_compressed(): img.decompress()
-			img.resize(64, 64, Image.INTERPOLATE_BILINEAR); var sum := Color(0, 0, 0); var n := 0
-			for y in 64:
-				for x in 64:
-					var c := img.get_pixel(x, y); if c.r > 0.0001: sum += c; n += 1
-			_air.append(sum / maxf(n, 1))
-	return _air[0] * maxf(_lamps, 0.0) * EXPOSED + _air[1] * maxf(_stair, 0.0) * STAIR
+## Light it by the grid and not by its pages, to see how much is lost.
+func by_air(yes: bool) -> void:
+	for m: Material in _made.values(): if m is ShaderMaterial: m.set_shader_parameter("by_air", yes)
 
 
-## How brightly the lamps burn and how much of the garden's light gets down the stair, each 0 to 1.
+## Nobody is in it.
+func leave() -> void: _air.leave()
+
+
+## How brightly the lamps burn and how much of the garden's light gets down the stair, each 0 to 1. Whoever asks is in there.
 func shine(lamps: float, stair: float) -> void:
+	_air.shine(lamps * EXPOSED, stair * STAIR)
 	if is_equal_approx(lamps, _lamps) and is_equal_approx(stair, _stair): return
 	_lamps = lamps; _stair = stair
 	for m: Material in _made.values(): if m is ShaderMaterial: m.set_shader_parameter("lamps_on", lamps * EXPOSED); m.set_shader_parameter("stair_on", stair * STAIR)

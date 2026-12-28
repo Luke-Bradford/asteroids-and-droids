@@ -9,7 +9,6 @@ bearings, and one switch. One person watched it. Every single thing on these wal
 """
 import json
 import math
-import random
 import sys
 from pathlib import Path
 
@@ -20,7 +19,7 @@ from mathutils import Vector  # noqa: E402
 
 import shapes  # noqa: E402
 import fit  # noqa: E402
-from fit import DEEP, Raw, box, cabinet, frame, grab_rail, hung_lamp, loom, mark, nut, plating, quilt, run, tray  # noqa: E402
+from fit import DEEP, Raw, box, collar, hooks, cabinet, frame, grab_rail, hung_lamp, loom, mark, nut, plating, quilt, run, tray  # noqa: E402
 from parts import FACE, bar, bezel, flex, loft, pierced, pod, rounded, shell, soften, up  # noqa: E402
 from shapes import at, start  # noqa: E402
 from pages import lay_out  # noqa: E402
@@ -35,6 +34,7 @@ PAGES = {
     "small": (4096, ["WheelFit"]),
     "machines": (4096, ["PitLid", "LidStop", "StopBar", "GreatWheel", "GreatSwitch", "SwitchArm"]),
 }
+AIR = "-7.4,-0.2,-10.1,7.4,9.6,10.1 0.6 512"  # the box of air whose light is worked out too, how far apart, and how carefully; build_skins.sh reads it
 ENDS = [-7.0, -4.05, -0.55, 1.15, 4.05, 7.0]  # the frames of the two end walls
 DOOR = (WAY, 1.10, 2.62)
 
@@ -103,7 +103,7 @@ def walls(p, f):
 
 def bays(p, f):
     """Bay by bay, what hangs there and why."""
-    q, r = port(), random.Random(5)
+    q = port()
     middle = {k: -(a + b) / 2 for k, (a, b) in enumerate(zip(RIBS, RIBS[1:]))}
     wide = {k: b - a for k, (a, b) in enumerate(zip(RIBS, RIBS[1:]))}
     # Three converters, one by its wheel, each fed from the bus over it; and the small cupboard that floats the bearings.
@@ -120,8 +120,10 @@ def bays(p, f):
         cabinet(p, q @ at(c, 0.72, -DEEP + 0.05), 0.62, 0.92, 0.36, 50 + n, "skin_white", False, ("lamp_green",) if n != 1 else ("lamp_red",))
         mark(f, q @ at(c, 1.42, 0.067), f"bear{n + 1}", 0.10)
         loom(f, [q @ Vector(v) for v in ((c, 1.75, -0.12), (c + 0.02, 2.2, -0.16), (c - 0.05, 2.75, -0.14), (c - 0.02, 3.72, -0.06))], 9, 60 + n, 0.040)
-        loom(f, [q @ Vector(v) for v in ((c + 0.08, 0.80, -0.12), (c + 0.10, 0.45, -0.10), (c + 0.02, 0.16, 0.0), (c + 0.02, 0.06, 0.35))], 5, 63 + n, 0.028)
-    mark(f, q @ at(middle[2] - 0.86, 1.60, 0.067), "note_kick", 0.10, 3)
+        loom(f, [q @ Vector(v) for v in ((c + 0.08, 0.80, -0.12), (c + 0.10, 0.45, -0.10), (c + 0.04, 0.22, 0.0), (c + 0.02, 0.10, 0.10), (c + 0.02, -0.06, 0.13))], 5, 63 + n, 0.028)
+        collar(f, q @ Vector((c + 0.02, 0.0, 0.13)), (0, 1, 0), 0.040)
+    mark(f, q @ at(middle[4] - 0.72, 1.30, 0.067), "note_kick", 0.10, 3)
+    mark(f, q @ at(middle[4] - 0.66, 0.90, 0.067), "kick", 0.17)
     # Between them. The first has lost half its blanket, and shows what a ship is.
     quilt(f, q, middle[1], 1.45, 2.20, 2.2, 3, fallen=("tl", 0.95))
     quilt(f, q, middle[3], 1.80, 2.18, 1.45, 4, patch=(0.72, 0.36, 0.20, 0.30))
@@ -170,7 +172,10 @@ def bays(p, f):
     # Chilled water: in along the wall at the height of a knee, and out over it.
     for y, name, z in ((0.40, "cold_in", 1.55), (0.60, "cold_out", 1.45)):
         for a, b in ((-9.4, -7.05), (-5.55, -0.95), (0.55, 5.15), (6.65, 9.4)):
-            run(f, [(-W + 0.36, y, a), (-W + 0.36, y, b)], 0.040, "lagging", 1.3, [((-W + 0.36, y, z0), (0, 0, 1), (-0.30, 0, 0)) for z0 in (a + 0.3, b - 0.3)]) if y < 0.5 or a > 0 or a < -9 else None
+            if y < 0.5 or a > 0 or a < -9:
+                run(f, [(-W - 0.05, y, a), (-W + 0.36, y, a), (-W + 0.36, y, b), (-W - 0.05, y, b)], 0.040, "lagging", 1.3, [((-W + 0.36, y, z0), (0, 0, 1), (-0.30, 0, 0)) for z0 in (a + 0.3, b - 0.3)])
+                for z0 in (a, b):
+                    collar(f, (-W - 0.055, y, z0), (1, 0, 0), 0.040)
         mark(f, q @ at(-z, y, 0.102), name, 0.05)
 
     # The other side. Here the stair comes down, and here the watch walked.
@@ -208,7 +213,9 @@ def bays(p, f):
     mark(f, q @ at((ENDS[2] + ENDS[3]) / 2, 1.70, -DEEP + 0.047), "routine", 0.34)
     quilt(f, q, (ENDS[4] + ENDS[5]) / 2, 3.60, 2.62, 1.7, 87, tie=0.42, patch=(0.22, 0.30, 0.16, 0.22))
     mark(f, q @ at((ENDS[3] + ENDS[4]) / 2, 5.27, -DEEP + 0.047), "store", 0.235)
-    loom(f, [(SWITCH - 1.15, 6.2, -L + 0.45), (SWITCH - 1.12, 5.0, -L + 0.40), (SWITCH - 1.15, 3.7, -L + 0.42), (SWITCH - 1.12, 2.2, -L + 0.40), (SWITCH - 0.98, 1.4, -L + 0.50)], 14, 90, 0.055)
+    loom(f, [(SWITCH - 1.15, 6.2, -L + 0.45), (SWITCH - 1.12, 5.0, -L + 0.40), (SWITCH - 1.15, 3.7, -L + 0.42), (SWITCH - 1.12, 2.3, -L + 0.42), (SWITCH - 1.10, 1.85, -9.45), (SWITCH - 0.98, 1.66, -9.24), (SWITCH - 0.76, 1.62, -9.18)], 14, 90, 0.055)
+    collar(f, (SWITCH - 0.815, 1.62, -9.18), (-1, 0, 0), 0.075)
+    hooks(f, q @ at((ENDS[2] + ENDS[3]) / 2, 1.20, -DEEP + 0.045), 4, 0.80)
     # A seat let down out of the wall, worn through at the front; over it nine strokes with a nail; and a shelf for the book.
     seat = at(5.35, 0, -L + 0.30)
     shell(p, "skin_white", seat @ at(0.05, 1.25, -0.10), (1.75, 2.05, 0.05), 0.05, 0.012)
@@ -274,7 +281,12 @@ def overhead(p, f):
         p.box("strip", at(x, H + 0.13, z, turn) @ at(0, 0, 0.066), (w - 0.6, 0.035, 0.012), 0.003)
     # Air: one round trunk, its joints clamped, a mouth over the watch.
     y = H - 0.98
-    p.lathe("alu", at(2.35, y, 0, 0, FACE), [(0.27, -L + 0.2), (0.27, L - 0.4)], 40)
+    p.lathe("alu", at(2.35, y, 0, 0, FACE), [(0.27, -L - 0.05), (0.27, L + 0.05)], 40)
+    for s in (-1, 1):  # through her end walls, each with a ring bolted round it
+        c = at(2.35, y, s * (L + 0.055), 0, -s * FACE)
+        f.lathe("alu", c, [(0.40, -0.02), (0.40, 0.012), (0.29, 0.012), (0.285, 0.05), (0.27, 0.055)], 40)
+        for k in range(12):
+            nut(f, c @ at(0, 0, 0, k * 30) @ at(0.345, 0.012, 0), 0.008)
     for z in [-8.7 + k * 1.9 for k in range(10)]:
         f.lathe("alu", at(2.35, y, z, 0, FACE), [(0.27, -0.05), (0.292, -0.045), (0.292, -0.012), (0.283, -0.008), (0.283, 0.008), (0.292, 0.012), (0.292, 0.045), (0.27, 0.05)], 40)
         f.box("steel", at(2.35 + 0.30, y - 0.02, z), (0.03, 0.05, 0.05), 0.005)
@@ -293,9 +305,12 @@ def overhead(p, f):
     # Pipes go in families, bent round whatever stands in the way.
     for k, (x, r, m) in enumerate(((0.0, 0.045, "lagging"), (0.13, 0.030, "steel"), (0.22, 0.024, "pipe"), (0.30, 0.016, "copper"))):
         z = RIBS[1] + 0.55 + x
-        run(f, [(-6.75, H - 0.70, z), (-W + 0.16, H - 1.0, z), (-W + 0.16, 4.35, z), (-W + 0.16, 4.10, z + 0.35), (-W + 0.16, 2.72, z + 0.35), (-W + 0.16, 2.72, z + 1.05), (-W + 0.16, 0.9, z + 1.05)][:5 if k > 1 else 7], r, m, 1.4, [((-W + 0.16, 5.4, z), (0, 1, 0), (-0.14, 0, 0))])
+        run(f, [(-6.75, H - 0.70, z), (-W + 0.16, H - 1.0, z), (-W + 0.16, 4.35, z), (-W + 0.16, 4.10, z + 0.35), (-W + 0.16, 2.72, z + 0.35), (-W + 0.16, 2.72, z + 1.05), (-W + 0.16, 0.9, z + 1.05)][:6 if k > 1 else 7] + [(-W - 0.05, 2.72 if k > 1 else 0.9, z + (0.35 if k > 1 else 1.05))], r, m, 1.4, [((-W + 0.16, 5.4, z), (0, 1, 0), (-0.14, 0, 0))])
         z = RIBS[1] - 1.35 + x
-        run(f, [(4.35 - x, H - 0.75, z), (W - 0.16 - x * 0.2, H - 0.95, z), (W - 0.16 - x * 0.2, 5.1, z), (W - 0.16 - x * 0.2, 4.6, z - 0.4), (W - 0.16 - x * 0.2, 2.1, z - 0.4)], r, m, 1.2, [((W - 0.16 - x * 0.2, y, z), (0, 1, 0), (0.14, 0, 0)) for y in (5.6, 6.2)])
+        run(f, [(4.35 - x, H - 0.75, z), (W - 0.16 - x * 0.2, H - 0.95, z), (W - 0.16 - x * 0.2, 5.1, z), (W - 0.16 - x * 0.2, 4.6, z - 0.4), (W - 0.16 - x * 0.2, 2.1, z - 0.4), (W + 0.05, 2.1, z - 0.4)], r, m, 1.2, [((W - 0.16 - x * 0.2, y, z), (0, 1, 0), (0.14, 0, 0)) for y in (5.6, 6.2)])
+        collar(f, (W + 0.055, 2.1, z - 0.4), (-1, 0, 0), r)
+        z = RIBS[1] + 0.55 + x
+        collar(f, (-W - 0.055, 2.72 if k > 1 else 0.9, z + (0.35 if k > 1 else 1.05)), (1, 0, 0), r)
     # A crane to lift a wheel out by, stopped over the last of them.
     for x in (-6.35, 0.95):
         p.slab("tag_yellow", at(x, H - 1.02, 0), soften([(-0.12, -0.17), (0.12, -0.17), (0.12, -0.145), (0.02, -0.13), (0.02, 0.15), (0.12, 0.165), (0.12, 0.19), (-0.12, 0.19), (-0.12, 0.165), (-0.02, 0.15), (-0.02, -0.13), (-0.12, -0.145)], 0.006, 2), L * 2 - 1.0, 0.003)
@@ -366,8 +381,9 @@ def machines():
     for name, make in (("WheelStair", wheels.stair), ("PitLid", wheels.lid), ("LidStop", wheels.stop), ("StopBar", wheels.stop_bar), ("GreatWheel", wheels.wheel), ("GreatSwitch", wheels.switch), ("SwitchArm", wheels.arm)):
         ob = make() or bpy.data.objects[name]
         for k, m in enumerate(ob.data.materials):
-            if m.name in PAINT:
-                ob.data.materials[k] = bpy.data.materials.get(PAINT[m.name]) or bpy.data.materials.new(PAINT[m.name])
+            to = "drum" if name in ("LidStop", "SwitchArm") and m.name == "hull" else PAINT.get(m.name)
+            if to:
+                ob.data.materials[k] = bpy.data.materials.get(to) or bpy.data.materials.new(to)
         out[name] = ob
     return out
 
