@@ -56,7 +56,7 @@ END = 32.5
 BUS = ((-5.24, 3.02), (-5.24, 3.24))
 COLD = ((-4.98, 1.62, 0.135, "steel"), (-4.98, 2.02, 0.095, "lagging"), (-4.98, 2.34, 0.045, "copper"))
 LAMP = (3.92, 4.72)  # over either walk
-LIT = {1: (0, 1, 3, 4, 5, 7, 8, 10, 11), -1: (0, 2, 3, 5, 7, 8, 10, 11)}  # of the twelve on each side, those that still burn
+LIT = {1: (0, 1, 3, 4, 5, 7, 9, 11, 12), -1: (0, 2, 3, 5, 7, 8, 10, 12)}  # of the twelve on each side, those that still burn
 SOLID = []  # what stands out from the walls far enough to be walked into: middle and size
 
 
@@ -133,6 +133,8 @@ def rib(p, z, wide=0.20, left=0.0, right=0.0):
         q = star(z) if s > 0 else port(z)
         if low == 0:
             for side in (-1, 1):
+                if s > 0 and abs(z) < 2.6 and side * z < 0:
+                    continue  # it would come through the lining of the cab
                 pierced(p, "frame", q @ at(side * 0.013, 0, -0.17), [(0, 0), (side * 0.30, 0), (side * 0.30, 0.05), (side * 0.05, 0.34), (0, 0.34)], [], 0.018, 0.004)
             p.box("frame", q @ at(0, 0.012, -0.17), (wide + 0.10, 0.024, 0.40), 0.005)
             for a in (-1, 1):
@@ -245,6 +247,24 @@ def braces(p, f, z):
                 p.box("steel", aim(spot - w * 0.02, spot + w * 0.16) @ at(0, 0, u * 0.045), (0.10, 0.20, 0.020), 0.005)
             f.lathe("steel", at(spot.x, spot.y, z, 0, FACE), [(0, -0.085), (0.032, -0.085), (0.032, -0.068), (0.020, -0.068), (0.020, 0.068), (0.032, 0.068), (0.032, 0.085), (0, 0.085)], 12)
         p.box("frame", at(c.x, H - 0.02, z), (0.34, 0.03, 0.26), 0.004)
+    placard(f, round((z + END) / LONG - 0.5), z)
+
+
+HANGS = {3: 4.0, 7: -21.0, 8: -3.0, 11: 6.0}  # those that have let go at one corner, and how far each has swung
+
+
+def placard(f, n, z):
+    """Whose hoop it is, a hand and a half high, hung under the girder over either walk: whoever comes in by the door reads all eleven, one behind another."""
+    for s in (-1, 1):
+        lean = HANGS.get(n, 0.0) if s > 0 else 0.0
+        m = at(s * 3.34, 3.375, z) @ at(-0.13 if lean < 0 else 0.13, 0, 0) @ at(0, 0, 0, 0, 0, lean) @ at(0.13 if lean < 0 else -0.13, -0.17, 0)
+        shell(f, "skin_pale", m, (0.32, 0.32, 0.005), 0.024, 0.0015)
+        for x in (-0.13, 0.13):
+            if abs(lean) < 10 or x * lean > 0:
+                f.box("steel", at(s * 3.34 + x, 3.415, z + 0.006), (0.022, 0.13, 0.004), 0.001)
+                nut(f, at(s * 3.34 + x, 3.365, z + 0.008, 0, FACE), 0.006)
+        for yaw in (0, 180):
+            mark(f, m @ at(yaw=yaw) @ at(0, 0, 0.0026), f"num{n}", 0.30)
 
 
 # --- what hangs on it --------------------------------------------------------------------------------
@@ -337,8 +357,9 @@ def bus(p, f, k, z0, z1):
 
 
 def ladder(f, k, z0, z1):
-    """What tells the watch how it goes: every hoop's wires, along the wall over people's heads. There are fewer of them the farther aft one goes."""
-    a, b = z0 + (0.55 if k == 0 else 0), z1 - (1.4 if k == N - 1 else 0)
+    """What tells the watch how it goes: every hoop's wires, along the wall over people's heads. There are fewer of them the farther aft one goes. At either
+    end it goes on through the wall, in a frame packed with rubber."""
+    a, b = z0 - (0.215 if k == 0 else 0), z1 + (0.215 if k == N - 1 else 0)
     tray(f, (W - 0.27, 3.36, a), (W - 0.27, 3.36, b), 0.40, 70 + k, max(5, 14 - k), [z - a for z in ((z0,) if k else ()) + ((z0 + z1) / 2,)], out=(-1, 0, 0), mat="alu")
 
 
@@ -365,9 +386,9 @@ def over(p, f, k, z0, z1):
     for s in (1, -1):
         z = mid - 1.25 if (k + (s > 0)) % 2 else mid + 1.25
         x, y = s * LAMP[0], LAMP[1]
-        if k == N - 1 and s < 0:
-            continue
         hung_lamp(f, at(x, y, z, 90), 1.9, k in LIT[s])
+        if k in LIT[s]:  # open along its top too, or the roof would be black
+            p.box("strip", at(x, y + 0.003, z), (0.028, 0.004, 1.30), 0)
         for q in (-0.68, 0.68):  # on two drop rods from a channel between frames
             f.tube("steel", (x, y + 0.03, z + q), (x, H + 0.30, z + q), 0.007, 8)
         f.pipe("cable", [(x, y + 0.02, z + 0.86), (x, y + 0.16, z + 0.90), (x + s * 0.06, y + 0.40, z + 0.70), (x + s * 0.02, H + 0.1, z + 0.69)], 0.008, 0.10, 7)
@@ -577,7 +598,7 @@ def ground(p, f, k, z0, z1):
     """What is on the floor: numbers for whoever cannot see the hoop, and what was spilt."""
     mid, r = (z0 + z1) / 2, random.Random(k + 5)
     if 0 < k < N - 1:
-        mark(f, up(3.62, 0.0, mid, 90), f"hoop{k}", 0.52)
+        mark(f, up(3.62, 0.0, mid, 180), f"walk{k}", 0.42)  # the right way up for whoever comes in
         if k % 3 == 1:
             mark(f, up(3.40, 0.0, z0 + 0.6, 90), "clear", 0.10)
         mark(f, up(-3.60, 0.0, z0 + r.uniform(0.6, 4.2), r.uniform(0, 360)), f"ring{1 + k % 2}", r.uniform(0.5, 1.0))
@@ -839,6 +860,9 @@ def plug(name, aft):
         i, o = Vector((1.73 * math.cos(a), AXIS + 1.73 * math.sin(a), 2.25)), Vector((1.98 * math.cos(a), AXIS + 1.98 * math.sin(a), 4.0))
         p.tube("frame", i, o, 0.050, 14)
         p.lathe("steel", aim(i.lerp(o, 0.45), o), [(0, -0.15), (0.075, -0.15), (0.075, 0.15), (0, 0.15)], 6)
+    # Where the watch could look at what was going out: four small windows round the throat, between two of its hoops.
+    for a, kind in ((-14, "clear"), (24, "clear"), (158, "clear"), (200, "brown")):
+        window(p, at(0, AXIS, 3.605, 0, 0, a) @ at(1.575, 0, 0, 90) @ at(yaw=38.7), kind, 0.64)
     # The valve in its neck, and the shaft from the wheel that works it.
     q = at(0.94, AXIS, 2.60, 90)
     loft(p, "skin_pale", q, [(0.52, 0.62, 0.10, 0.0), (0.52, 0.62, 0.10, 0.26)], n=5)
@@ -897,14 +921,34 @@ def own(k):
     f = bpy_piece[f"Fit{k}"]
     z = -END + (k + 0.5) * LONG
     for s in (-1, 1):
-        m = at(0, AXIS, z, 0, 0, 90) @ at(2.03, 0, s * (HALF - 0.034), 0, 0, -90)
-        mark(f, m if s > 0 else m @ at(yaw=180), f"hoop{k}", 0.44)
+        m = at(0, AXIS, z, 0, 0, 45) @ at(2.02, 0, s * (HALF - 0.034), 0, 0, -45)
+        mark(f, m if s > 0 else m @ at(yaw=180), f"walk{k}", 0.30)
     m = at(0, AXIS, z, 0, 0, 3) @ at(2.02, 0, -(HALF - 0.034), 0, 0, -3) @ at(yaw=180)
     mark(f, m, f"tag{1 + (k * 5) % 12}", 0.060)
     a = math.radians(TERM)
     x, y = OUTER * math.cos(a), AXIS + OUTER * math.sin(a)
     if k != 4:
         mark(f, at(x + 0.262, y - 0.04, z, 90), f"tag{1 + k}" if k == 12 else ("burns" if k in (3, 9) else "heat"), 0.10 if k in (3, 9) else 0.036)
+    # No two were mended with the same thing.
+    if k in (2, 9):  # a hose that chafed, and what was laced over it: cloth on the one, a split pipe on the other
+        s = -1 if k == 2 else 1
+        line = [Vector((0, 0, z)) + c for c in curve([(x + 0.54, y + 0.02, s * 0.40), (x + 0.44, 0.55, s * 0.62), (x + 0.34, 0.12, s * 0.80)], 0.03)][2:-3]
+        sleeve(f, line, 0.069, "lagging" if k == 2 else "tag_yellow")
+    if k == 7:  # and one that wept from a seam nobody could find: a blanket roped over its shoulder till there was time
+        quilt(f, Bent(CASE + 0.046, 45, z), 0, 0, 0.92, 1.50, 77, z=0.0, fine=1.25, sag=0.02, fat=0.050, tie=0.31, mat="quilt_grey")
+        for e in (-0.27, 0.27):
+            band(f, "strap", CASE + 0.092, 27, 63, z + e - 0.022, z + e + 0.022, 0.004, 9)
+
+
+def sleeve(p, line, r, mat):
+    """Something wrapped round a hose, and tied."""
+    rings = []
+    for i, c in enumerate(line):
+        w = aim(c, c + (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]))
+        rings.append([w @ Vector(((r + 0.002 * math.sin(i * 1.7)) * math.cos(t), 0, (r + 0.002 * math.sin(i * 1.7)) * math.sin(t))) for t in (-k * math.tau / 18 for k in range(18))])
+    skin(p, mat, rings)
+    for i in range(1, len(line) - 1, 5):
+        p.lathe("strap", aim(line[i], line[i + 1]), [(r, -0.012), (r + 0.006, -0.010), (r + 0.006, 0.010), (r, 0.012)], 16)
 
 
 bpy_piece = {}
@@ -935,18 +979,49 @@ class Bent:
         return co - way * 0.022
 
 
-SLITS = (18, -18, 162, 198)
+# Where there is something to see the fire by, and what became of it: some have clear glass, some went brown with what came through them, over some a
+# lid was swung and screwed down, and some never had glass at all. For each kind of vessel, how far along and how far round.
+WINDOWS = {
+    "VesselA": {(-1.35, 18): "clear", (-1.35, -17): "shut", (1.35, 18): "brown", (1.35, -17): "blank", (-1.35, 162): "clear", (-1.35, 197): "blank", (1.35, 162): "shut", (1.35, 197): "clear"},
+    "VesselB": {(-1.35, 18): "shut", (-1.35, -17): "clear", (1.35, 18): "clear", (1.35, -17): "clear", (-1.35, 162): "brown", (1.35, 162): "clear", (1.35, 197): "shut"},
+    "VesselC": {(-1.35, 18): "brown", (-1.35, -17): "blank", (1.35, 18): "clear", (1.35, -17): "shut", (-1.35, 162): "clear", (-1.35, 197): "clear", (1.35, 162): "blank"},
+    "VesselOpen": {(-1.35, 18): "clear", (-1.35, -17): "brown", (-1.35, 162): "clear", (-1.35, 197): "shut"},
+}
 
 
-def slit(p, m):
-    """A slit to see the fire by: thick glass in a bolted frame. What is behind it burns only when it burns."""
-    bezel(p, "steel", m, (0.98, 0.25, 0.09), (0.80, 0.085, 0.04), 0.060, 0.010, n=5)
-    for j in range(7):
-        for t in (-1, 1):
-            nut(p, m @ at((j - 3) * 0.135, t * 0.100, 0.060, 0, FACE), 0.0085)
-    p.box("haze", m @ at(0, 0, 0.024), (0.80, 0.085, 0.004), 0)
-    for long, wide, deep in ((0.70, 0.030, 0.029), (0.46, 0.046, 0.032)):
-        shell(p, "plasma", m @ at(0, 0, deep), (long, wide, 0.004), wide * 0.48, 0)
+def disc(p, mat, m, r, n=28):
+    """A round of glass, and on it how far each part is from its middle, for the one who draws the fire behind it. See kit/porthole.gdshader."""
+    ring_ = [(math.cos(k * math.tau / n), math.sin(k * math.tau / n)) for k in range(n)]
+    f = p.bm.faces.new([p.bm.verts.new(m @ Vector((x * r, y * r, 0))) for x, y in ring_])
+    f.material_index, f.smooth = p._slot(mat), False
+    p.inward.append((f, m @ Vector((0, 0, 1))))
+    for l, c in zip(f.loops, ring_):
+        l[p.marked].uv = c
+
+
+def window(p, m, kind, size=1.0):
+    """A hole a fist wide in the vessel, on a neck, with glass as thick as a wrist between two rings: looking out along +z. The rays that come through it
+    brown it in time, and then there is a lid."""
+    q, u = m @ at(0, 0, 0, 0, FACE), size
+    p.lathe("steel", q, [(0.128 * u, -0.030), (0.128 * u, 0.004), (0.110 * u, 0.018 * u), (0.106 * u, 0.066 * u), (0.176 * u, 0.066 * u), (0.180 * u, 0.070 * u), (0.180 * u, 0.090 * u), (0.176 * u, 0.094 * u), (0.10 * u, 0.094 * u)], 40)
+    p.lathe("copper", q, [(0.168 * u, 0.094 * u), (0.168 * u, 0.100 * u)], 40)
+    top = 0.126 * u
+    for k in range(10):
+        a = (k + 0.5) * math.tau / 10
+        for z, way in ((top, FACE), (0.066 * u, -FACE)):
+            nut(p, m @ at(0.142 * u * math.cos(a), 0.142 * u * math.sin(a), z, 0, way), 0.0105 * u)
+    if kind == "blank":
+        p.lathe("steel", q, [(0.176 * u, 0.100 * u), (0.180 * u, 0.104 * u), (0.180 * u, 0.122 * u), (0.176 * u, top), (0, top)], 40)
+        return
+    p.lathe("steel", q, [(0.176 * u, 0.100 * u), (0.180 * u, 0.104 * u), (0.180 * u, 0.122 * u), (0.176 * u, top), (0.092 * u, top), (0.082 * u, 0.116 * u), (0.080 * u, 0.074 * u)], 40)
+    disc(p, "haze_brown" if kind == "brown" else "haze", m @ at(0, 0, 0.082 * u), 0.082 * u)
+    if kind == "shut":  # on a pin at one side, and drawn down by one nut with ears at the other
+        p.lathe("skin_pale", q, [(0.118 * u, top + 0.004), (0.122 * u, top + 0.008), (0.122 * u, top + 0.020), (0.116 * u, top + 0.026), (0.040 * u, top + 0.030), (0, top + 0.030)], 36)
+        p.box("skin_pale", m @ at(-0.138 * u, 0, top + 0.015), (0.075 * u, 0.050 * u, 0.018), 0.003)
+        p.lathe("steel", m @ at(-0.168 * u, 0, top + 0.016), [(0, -0.036), (0.011, -0.036), (0.011, 0.036), (0, 0.036)], 12)
+        p.box("skin_pale", m @ at(0.128 * u, 0, top + 0.015), (0.060 * u, 0.040 * u, 0.014), 0.003)
+        p.lathe("steel", m @ at(0.142 * u, 0, top + 0.022, 0, FACE), [(0.013, 0), (0.013, 0.012), (0.008, 0.026), (0, 0.027)], 12)
+        p.box("steel", m @ at(0.142 * u, 0, top + 0.034, 0, 0, 25), (0.052, 0.009, 0.016), 0.003)
 
 
 def jacket(p, a0, a1, z0, z1, seed, r=TUBE + 0.006, **more):
@@ -963,9 +1038,9 @@ def jacket(p, a0, a1, z0, z1, seed, r=TUBE + 0.006, **more):
 
 def vessel(name, seed, opening=False):
     """Five metres of what the fire is held in: steel no thicker than a thumb. It touches nothing hot: the magnets keep it off. A bolted joint in the
-    middle of each gap, slits to see by, and the rest of it wrapped."""
+    middle of each gap, windows to see by, and the rest of it wrapped."""
     if opening:
-        p = fire.vessel(name, True)
+        p = fire.vessel(name, True, False)
     else:
         p = Raw(name)
         r = TUBE - 0.045
@@ -979,9 +1054,8 @@ def vessel(name, seed, opening=False):
             a = (k + 0.5) * math.tau / 36
             for s in (-1, 1):
                 nut(p, at((TUBE + 0.110) * math.cos(a), AXIS + (TUBE + 0.110) * math.sin(a), z + s * 0.047, 0, FACE * s), 0.0135)
-    for z in ((-1.35, 1.35) if not opening else ()):
-        for a in SLITS:
-            slit(p, at(0, AXIS, z, 0, 0, a) @ at(TUBE - 0.02, 0, 0, 90))
+    for (z, a), kind in WINDOWS[name].items():
+        window(p, at(0, AXIS, z, 0, 0, a) @ at(TUBE - 0.045, 0, 0, 90), kind)
     # Cloth over and under, and nothing where there is glass, or where the hoop hides it.
     for j, (z0, z1) in enumerate(((-2.28, -0.62), (0.62, 2.28))):
         for i, (a0, a1) in enumerate(((33, 90), (91.5, 147), (213, 269), (270.5, 327))):
@@ -1160,8 +1234,14 @@ def watch(p, f):
     looking away from the fire at a wall of dead glass. Lined like any cab, in sheet a man could unscrew; and whatever they could carry down."""
     x0, x1, h, z = 5.10, BACK, TALL, DEPTH
     p.box("shadow", at((x0 + x1) / 2, -0.12, 0), (x1 - x0 + 0.4, 0.10, 5.0), 0)
-    for a, b in ((x0 + 0.06, 6.85), (6.856, x1)):
-        pierced(p, "sole", up((a + b) / 2, -0.03, 0), rounded(b - a, z * 2, 0.01, 2), [], 0.10, 0.003)
+    # Sheet floor off a roll, three widths of it, its seams run together with a hot rod; it turns up at the walls, so that a spilt cup stays in the cab.
+    for a, b in ((-z, -0.72), (-0.72, 0.72), (0.72, z)):
+        p.box("lino", at((x0 + 0.06 + x1) / 2, -0.03, (a + b) / 2), (x1 - x0 - 0.06, 0.10, b - a), 0)
+    for e in (-0.72, 0.72):
+        p.box("lino_seam", at((x0 + 0.06 + x1) / 2, 0.0204, e), (x1 - x0 - 0.14, 0.0012, 0.0065), 0)
+    bar(p, "alu", at(x0 + 0.088, 0.022, 0), (0.044, 0.007, z * 2 - 0.02), 0.003)
+    for k in range(17):
+        f.lathe("steel", at(x0 + 0.088, 0.0255, -z + 0.14 + k * 0.25), [(0.0075, 0.0), (0.006, 0.0016), (0.003, 0.0016), (0.0025, 0.0004), (0, 0.0004)], 9)
     bar(p, "steel", at(x0 + 0.03, 0.004, 0), (0.075, 0.040, z * 2), 0.008)  # the step, rubbed bright
 
     def lining(m, long, cols, skip=()):
@@ -1173,7 +1253,10 @@ def watch(p, f):
             screws(f, m @ at(x, 0.49, 0.0005), [(a * (w / 2 - 0.05), b) for a in (-1, 1) for b in (-0.42, 0.42)], 0.007)
             screws(f, m @ at(x, 1.92, 0.0005), [(a * (w / 2 - 0.05), b) for a in (-1, 1) for b in (-0.88, 0.0, 0.88)], 0.007)
         p.box("steel", m @ at(0, 0.975, 0.004), (long - 0.01, 0.030, 0.014), 0.003)
-        p.box("rubber", m @ at(0, 0.045, 0.004), (long - 0.01, 0.090, 0.012), 0.003)
+        edge = [(0.0, 0.0), (0.052, 0.0), (0.052, 0.0012), (0.036, 0.0040), (0.022, 0.0115), (0.0125, 0.024), (0.0085, 0.040), (0.0075, 0.100), (0.0, 0.100)]
+        skin(p, "lino", [[m @ Vector((e * long / 2, b + 0.02, a)) for a, b in edge] for e in (-1, 1)])
+        p.box("alu", m @ at(0, 0.123, 0.005), (long - 0.01, 0.014, 0.012), 0.002)
+        screws(f, m @ at(0, 0.123, 0.0112), [((k + 0.5) * long / round(long / 0.42) - long / 2, 0) for k in range(round(long / 0.42))], 0.004)
         p.box("shadow", m @ at(0, h / 2, -0.06), (long + 0.2, h + 0.3, 0.04), 0)
     fwd, aft_, back = at((x0 + x1) / 2, 0, -z), at((x0 + x1) / 2, 0, z, 180), at(x1, 0, 0, -90)
     lining(fwd, x1 - x0, 3), lining(aft_, x1 - x0, 3), lining(back, z * 2, 4)
@@ -1208,15 +1291,14 @@ def watch(p, f):
         shell(p, "screen_dead", at(x1 - 0.030, 1.66, q, -90), (1.14, 0.74, 0.012), 0.03, 0)
         screws(f, at(x1 - 0.057, 1.66, q, -90), [(a * 0.603, b) for a in (-1, 1) for b in (-0.38, 0.0, 0.38)] + [(a, b * 0.402) for a in (-0.3, 0.3) for b in (-1, 1)], 0.007)
         loom(f, [(x1 - 0.03, 1.25, q + 0.3), (x1 - 0.05, 1.08, q + 0.32), (x1 - 0.04, 0.90, q + 0.33)], 5, 9, 0.020, (0.004, 0.008), sides=6)
-    # Each chair hangs on an arm that swings out from under the wall. Nothing stands on the floor, and there is a bar where three pairs of feet went.
-    for q, foot_ in ((-1.4, -1.12), (0.1, 0.92), (1.5, 1.22)):
-        p.tube("steel", (x1 - 0.12, 0.30, foot_), (7.0 + 0.20, 0.30, q), 0.036, 16)
-        p.lathe("cast_dark", at(7.2, 0.30, q), [(0, -0.075), (0.075, -0.075), (0.085, -0.06), (0.085, 0.06), (0.075, 0.075), (0, 0.075)], 26)
-        p.box("cast_dark", at(x1 - 0.012, 0.30, foot_), (0.024, 0.34, 0.24), 0.005)
-        for t in (-0.13, 0.13):
-            for u in (-0.085, 0.085):
-                nut(f, at(x1 - 0.024, 0.30 + t, foot_ + u, 0, 0, 90), 0.011)
-        p.lathe("steel", at(x1 - 0.10, 0.30, foot_), [(0, -0.12), (0.052, -0.12), (0.052, 0.12), (0, 0.12)], 20)
+    # Each chair turns on a post of its own, bolted down through the sheet; and there is a bar where three pairs of feet went.
+    for q in (-1.4, 0.1, 1.5):
+        p.lathe("cast_dark", at(7.2, 0, q), [(0, 0.02), (0.175, 0.02), (0.178, 0.024), (0.178, 0.034), (0.172, 0.040), (0.085, 0.046), (0.062, 0.050), (0.054, 0.075), (0.054, 0.225), (0.075, 0.232), (0.085, 0.245), (0.085, 0.355), (0.075, 0.372), (0, 0.372)], 32)
+        p.lathe("steel", at(7.2, 0, q), [(0.0545, 0.10), (0.058, 0.104), (0.058, 0.196), (0.0545, 0.20)], 24)
+        for k in range(6):
+            nut(p, at(7.2 + 0.142 * math.cos(k * math.tau / 6), 0.0405, q + 0.142 * math.sin(k * math.tau / 6)), 0.011)
+    for k, (x, q, high, turn) in enumerate(((7.66, -1.36, 0.62, 12), (7.60, 0.16, 0.78, -30), (7.66, 1.46, 0.62, 95), (5.70, 0.55, 0.95, 90), (5.86, -0.62, 0.80, 40))):  # where feet turned, and where everybody came in
+        mark(f, up(x, 0.02, q, turn), f"rub{1 + k % 2}", high)
     for a, b in ((-1.70, -0.66), (0.66, 1.70)):
         p.tube("steel", (x1 - 0.66, 0.16, a), (x1 - 0.66, 0.16, b), 0.020, 14)
         for q in (a + 0.10, b - 0.10):
@@ -1276,10 +1358,31 @@ def watch(p, f):
     f.lathe("cast_dark", q @ at(0.52, 0.010, 0.13), [(0, 0), (0.05, 0), (0.05, 0.03), (0.036, 0.05), (0.036, 0.15), (0.05, 0.17), (0.02, 0.20), (0, 0.20)], 20)
     # By the way out: what opened the cab's own circuits, and a box of dressings.
     box(f, aft_ @ at((x0 + x1) / 2 - 7.35, 1.62, 0.002), 0.46, 0.62, 0.14, "skin_pale", 0, 7, "lamp_green")
+    m = aft_ @ at((x0 + x1) / 2 - 7.35, 1.62, 0.142)
+    mark(f, m @ at(0, -0.045, 0.002), "cab", 0.115)
+    for y in (-0.20, 0.20):  # its door has hinges, and one catch worn bright
+        f.lathe("steel", m @ at(-0.224, y, -0.004), [(0, -0.034), (0.008, -0.034), (0.008, 0.034), (0, 0.034)], 10)
+    f.lathe("steel", m @ at(0.185, -0.045, 0, 0, FACE), [(0.019, 0), (0.019, 0.004), (0.015, 0.006), (0, 0.006)], 16)
+    f.box("steel", m @ at(0.185, -0.045, 0.010, 0, 0, 90), (0.007, 0.030, 0.010), 0.002)
+    mark(f, m @ at(0.02, -0.215, 0.002), "note_tape", 0.085, -4)
     for j, u in enumerate((-0.10, 0.10)):
         run(f, [aft_ @ Vector(((x0 + x1) / 2 - 7.35 + u, y, 0.05)) for y in (1.94, h - 0.03)], 0.014, "pipe", 0.6)
     box(f, aft_ @ at((x0 + x1) / 2 - 8.05, 1.70, 0.002), 0.34, 0.26, 0.13, "skin_white", 0, 8, None)
+    mark(f, aft_ @ at((x0 + x1) / 2 - 8.05, 1.715, 0.134), "dress", 0.105)
     mark(f, aft_ @ at((x0 + x1) / 2 - 8.05, 1.42, 0.002), "note_ok2", 0.05, 2)
+    mark(f, aft_ @ at((x0 + x1) / 2 - 8.08, 2.14, 0.002), "drill", 0.24, -0.6)
+    mark(f, aft_ @ at((x0 + x1) / 2 - 6.36, 1.74, 0.002), "almanac", 0.24, 1.2)
+    for j, (x, y, w) in enumerate(((6.95, 0.42, 0.5), (8.12, 0.36, 0.42), (6.1, 0.30, 0.4))):
+        mark(f, aft_ @ at((x0 + x1) / 2 - x, y, 0.002), "kick", w * 0.6, (4, -9, 12)[j])
+    mark(f, aft_ @ at((x0 + x1) / 2 - 7.95, h - 0.34, 0.002), "wept2", 0.55)
+    # What they spoke to the wheels' room by: a horn on a hook, its cord gone stiff.
+    m = aft_ @ at((x0 + x1) / 2 - 6.02, 1.42, 0.002)
+    loft(f, "cast_dark", m, [(0.105, 0.230, 0.012, 0.0), (0.105, 0.230, 0.012, 0.038), (0.095, 0.220, 0.010, 0.044)], n=3)
+    for y in (-0.078, 0.078):
+        f.lathe("rubber", m @ at(0, y, 0.044, 0, FACE), [(0.031, 0.0), (0.033, 0.010), (0.031, 0.030), (0.022, 0.040), (0, 0.042)], 20)
+    f.pipe("rubber", [m @ Vector(v) for v in ((0, -0.078, 0.082), (0, -0.050, 0.094), (0, 0.050, 0.094), (0, 0.078, 0.082))], 0.014, 0.03, 10)
+    f.pipe("cable", [m @ Vector(v) for v in ((0.02, -0.115, 0.02), (0.03, -0.24, 0.03), (0.0, -0.33, 0.035), (-0.06, -0.24, 0.03), (-0.035, -0.115, 0.02))], 0.0055, 0.05, 8)
+    f.pipe("pipe", [m @ Vector(v) for v in ((0, 0.115, 0.016), (0, h - 1.45, 0.016))], 0.0085, 0.02, 8)
     # The curtain, on its rail inside the lintel.
     f.tube("steel", (5.62, 2.795, -z + 0.02), (5.62, 2.795, z - 0.02), 0.013, 10)
     curtain(f, 5.60, z - 0.62, z - 0.04, 2.765, 2.50, 3)
@@ -1332,6 +1435,18 @@ def end_wall(name, aft):
     for x, y, r, _ in COLD:
         collar(p, (x, y, q.translation.z), (0, 0, s), r)
         p.lathe("steel", round_z(x, y, q.translation.z), [(r + 0.09, 0), (r + 0.09, s * 0.012), (r, s * 0.012)], 26)
+    # The air trunk, and the ladder of wires: a ring welded round the one, and for the other a frame bolted over the hole, packed with blocks of rubber.
+    p.lathe("alu", round_z(4.36, 5.36, q.translation.z), [(0.27, 0.0), (0.27, s * 0.014), (0.266, s * 0.018), (0.19, s * 0.018), (0.175, s * 0.05), (0.17, s * 0.05)][::s], 36)
+    for k in range(12):
+        nut(p, at(4.36 + 0.235 * math.cos((k + 0.5) * math.tau / 12), 5.36 + 0.235 * math.sin((k + 0.5) * math.tau / 12), q.translation.z + s * 0.018, 0, FACE * s), 0.010)
+    m = at(W - 0.27, 3.405, q.translation.z, 0 if s > 0 else 180)
+    pierced(p, "frame", m @ at(0, 0, 0.030), rounded(0.64, 0.30, 0.025, 3), [rounded(0.47, 0.15, 0.012, 2)], 0.060, 0.005)
+    for i in range(7):
+        for j in (-1, 1):
+            p.box("rubber", m @ at((i - 3) * 0.067, j * 0.037, 0.026), (0.0655, 0.0725, 0.056), 0.004)
+    for x in (-0.275, 0.0, 0.275):
+        for y in (-0.112, 0.112):
+            nut(p, m @ at(x, y, 0.060, 0, FACE), 0.011)
     if aft:
         p.lathe("steel", round_z(0, AXIS, 32.58), [(1.96, 0.16), (2.32, 0.16), (2.32, 0.0), (2.30, -0.05), (2.02, -0.05), (1.96, 0.0), (1.96, 0.16)], 80)
         for k in range(48):
@@ -1433,6 +1548,77 @@ WAY = at(DOOR[0], 0, -34.7)  # where the passage stands
 PAINT = {"hull": "cast", "iron": "cast_dark", "bone": "skin_pale", "line": "tag_yellow", "deck": "sole", "red": "tag_red", "coil": "case", "pad": "cloth", "grinder": "tag_yellow", "fibre": "screen_dead"}
 
 
+def strike_desk():
+    """What it is struck from, set into the back wall between the dead glass: a cupboard folded out of sheet, its corners no rounder than a thumb. A door
+    below on hinges, for whoever saw to its works; a strip of switches; the handle's two bearings; and the one glass that still lights. It faces +z.
+    The glass and the bearings stand where fire.py had them, for the game writes on the one and hangs the handle in the other."""
+    p = Raw("StrikeDesk")
+    face = 0.285
+    p.box("shadow", at(0, 0.052, 0.07), (0.99, 0.104, 0.36), 0.003)
+    loft(p, "skin_pale", at(0, 1.170, -0.12), [(1.06, 2.14, 0.012, 0.0), (1.06, 2.14, 0.012, face + 0.117), (1.055, 2.135, 0.010, face + 0.120)], n=3)
+    p.box("shadow", at(0, 1.170, face + 0.0008), (1.044, 2.116, 0.0016), 0)
+    for y, high in ((1.757, 0.942), (1.090, 0.380), (0.488, 0.756)):  # three sheets, and a dark line between any two
+        shell(p, "skin_pale", at(0, y, face + 0.007), (1.034, high, 0.014), 0.011, 0.004)
+    top = face + 0.014
+    bezel(p, "steel", at(0, 1.72, 0.292), (0.93, 0.69, 0.022), (0.82, 0.58, 0.012), 0.040, 0.006, n=3)
+    shell(p, "screen", at(0, 1.72, 0.302), (0.82, 0.58, 0.012), 0.012, 0)
+    screws(p, at(0, 1.72, 0.3325), [(u * 0.437, v) for u in (-1, 1) for v in (-0.30, 0.0, 0.30)] + [(u, v * 0.318) for u in (-0.22, 0.22) for v in (-1, 1)], 0.007)
+    screws(p, at(0, 1.72, top + 0.0005), [(u * 0.495, v) for u in (-1, 1) for v in (-0.40, 0.0, 0.40)], 0.006)
+    mark(p, at(-0.36, 2.140, top + 0.002), "tag1", 0.040)
+    # Six switches with their names cut over them. The last is not a switch but a bell, for the wheels' room.
+    shell(p, "alu", at(0, 1.222, top + 0.002), (0.880, 0.092, 0.004), 0.004, 0.001)
+    screws(p, at(0, 1.222, top + 0.0045), [(u * 0.425, 0) for u in (-1, 1)], 0.005)
+    mark(p, at(0, 1.243, top + 0.006), "toggles", 0.034 * 1.45)
+    for k in range(6):
+        c = at((k - 2.5) * 0.119, 1.200, top + 0.004)
+        p.lathe("steel", c @ at(pitch=FACE), [(0.013, 0.0), (0.013, 0.003), (0.0085, 0.004), (0.0085, 0.009), (0, 0.009)], 6 if k < 5 else 18)
+        if k < 5:
+            d = 1 if k in (0, 3) else -1
+            p.pipe("steel", [c @ Vector((0, 0, 0.006)), c @ Vector((0, d * 0.010, 0.022)), c @ Vector((0, d * 0.017, 0.032))], 0.0036, 0.004, 9)
+        else:
+            p.lathe("rubber", c @ at(pitch=FACE), [(0.008, 0.008), (0.008, 0.013), (0.006, 0.015), (0, 0.0155)], 16)
+    for s in (-1, 1):  # what the handle turns in: a foot, two cheeks, a cap over the end of the shaft
+        shell(p, "cast_dark", at(s * 0.36, 1.06, top + 0.006), (0.110, 0.190, 0.012), 0.010, 0.003)
+        for u in (-0.040, 0.040):
+            for v in (-0.078, 0.078):
+                nut(p, at(s * 0.36 + u, 1.06 + v, top + 0.012, 0, FACE), 0.0075)
+        out = soften([(-0.055, 0.0), (0.055, 0.0), (0.030, 0.100), (0.012, 0.127), (-0.012, 0.127), (-0.030, 0.100)], 0.008, 2)
+        for u in (-0.024, 0.024):
+            pierced(p, "cast_dark", at(s * 0.36 + u, 1.06, top + 0.012) @ at(yaw=90) @ at(0, 0, 0, 0, 0, -90), out, [], 0.011, 0.003)
+        p.lathe("steel", at(s * 0.36, 1.06, 0.40, 0, 0, 90), [(0, -0.040), (0.019, -0.040), (0.021, -0.036), (0.021, 0.036), (0.019, 0.040), (0, 0.040)], 20)
+    # The door: hinges down its left, two catches, somewhere to breathe, and who made it.
+    for y in (0.20, 0.72):
+        p.lathe("steel", at(-0.519, y, top + 0.004), [(0, -0.040), (0.0095, -0.040), (0.0095, -0.014), (0.0088, -0.013), (0.0088, 0.013), (0.0095, 0.014), (0.0095, 0.040), (0, 0.040)], 12)
+        p.box("steel", at(-0.488, y, top + 0.001), (0.050, 0.074, 0.003), 0.001)
+        screws(p, at(-0.486, y, top + 0.0028), [(0, -0.024), (0, 0.024)], 0.005)
+    for y, turn in ((0.20, 4), (0.72, 90)):
+        c = at(0.468, y, top)
+        p.lathe("steel", c @ at(pitch=FACE), [(0.020, 0), (0.020, 0.004), (0.016, 0.006), (0, 0.006)], 18)
+        p.box("steel", c @ at(0, 0, 0.010, 0, 0, turn), (0.007, 0.030, 0.010), 0.002)
+    shell(p, "skin_pale", at(0, 0.488, top + 0.002), (0.90, 0.60, 0.005), 0.020, 0.002)  # the pressing that keeps it flat
+    louvres(p, at(0, 0.330, top + 0.005), 0.46, 0.15, 7, "skin_pale")
+    p.box("steel", at(0.250, 0.665, top + 0.0055), (0.230, 0.096, 0.002), 0.0008)
+    screws(p, at(0.250, 0.665, top + 0.0068), [(u * 0.106, v * 0.040) for u in (-1, 1) for v in (-1, 1)], 0.0045)
+    mark(p, at(0.250, 0.665, top + 0.008), "deskmaker", 0.082)
+    mark(p, at(-0.22, 0.690, top + 0.006), "string", 0.105, 0.8)
+    p.done()
+
+
+def strike_handle():
+    """The handle itself, long enough for two droids side by side: a rod no thicker than a thumb, and red only where the four hands go. It turns about x
+    and hangs down until it is thrown."""
+    p = Raw("StrikeHandle")
+    p.lathe("steel", at(0, 0, 0, 0, 0, 90), [(0, -0.325), (0.013, -0.325), (0.013, 0.325), (0, 0.325)], 18)
+    for s in (-1, 1):
+        p.lathe("steel", at(s * 0.29, 0, 0, 0, 0, 90), [(0.013, -0.018), (0.024, -0.016), (0.024, 0.016), (0.013, 0.018)], 20)
+        p.pipe("steel", [(s * 0.29, -0.015, 0.002), (s * 0.29, -0.10, 0.03), (s * 0.29, -0.30, 0.05)], 0.0115, 0.06, 14)
+        p.lathe("steel", at(s * 0.29, -0.30, 0.05, 0, 0, 90), [(0.015, -0.019), (0.021, -0.017), (0.021, 0.017), (0.015, 0.019)], 20)
+    p.lathe("steel", at(0, -0.30, 0.05, 0, 0, 90), [(0, -0.372), (0.012, -0.372), (0.0155, -0.368), (0.0155, 0.368), (0.012, 0.372), (0, 0.372)], 20)
+    for a, b in ((-0.262, -0.135), (-0.127, -0.006), (0.006, 0.127), (0.135, 0.262)):
+        p.lathe("tag_red", at(0, -0.30, 0.05, 0, 0, 90), [(0.0155, a), (0.0195, a + 0.003), (0.0205, (a + b) / 2), (0.0195, b - 0.003), (0.0155, b)], 22)
+    p.done()
+
+
 def machines():
     """What fire.py, wheels.py and the lock's own drawings have, without the skins they used to have, and with what was wanting on them."""
     import crew_lock
@@ -1496,13 +1682,7 @@ def machines():
     p.pipe("rubber", [(-0.146, 1.10, 0.338), (-0.128, 1.176, 0.349), (0.128, 1.176, 0.349), (0.146, 1.10, 0.338)], 0.036, 0.04, 14)
     p.pipe("strap", [(-0.10, 1.075, 0.352), (-0.07, 1.085, 0.392), (0.07, 1.085, 0.392), (0.10, 1.075, 0.352)], 0.010, 0.03, 8)
     p.done()
-    p = fire.desk()  # its glass is screwed in, there is a lid to its works, and it breathes
-    screws(p, at(0, 1.72, 0.3425), [(u * 0.440, v) for u in (-1, 1) for v in (-0.30, 0.0, 0.30)] + [(u, v * 0.320) for u in (-0.22, 0.22) for v in (-1, 1)], 0.008)
-    hatch(p, "skin_pale", at(0, 0.385, 0.3215, 0, -5.7), 0.78, 0.33, 0.025, 0.006, 0.010)
-    louvres(p, at(0, 0.385, 0.3215, 0, -5.7) @ at(0, -0.02, 0.011), 0.40, 0.14, 6, "cast_dark")
-    mark(p, at(-0.30, 2.165, 0.273), "tag1", 0.045)
-    p.done()
-    fire.handle().done()
+    strike_desk(), strike_handle()
     p = fire.door()
     for s in (-1, 1):
         m = at(0, 0, s * 0.19, 0 if s > 0 else 180)

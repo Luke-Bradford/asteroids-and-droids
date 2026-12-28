@@ -12,7 +12,7 @@ const FELT := {"VesselA": "Vessel", "VesselB": "Vessel", "VesselC": "Vessel", "F
 ## What of the hall itself is worth bumping into; behind it there is plain hull.
 const HARD: Array[String] = ["frame", "primer", "skin_pale", "skin_white", "drum", "cast_dark", "steel", "copper", "lagging", "ceramic", "shadow"]
 ## What of a hoop goes white.
-const WHITENS: Array[String] = ["case", "steel", "frame", "skin_pale"]
+const WHITENS: Array[String] = ["case", "steel", "frame", "skin_pale", "ceramic", "copper", "rubber"]
 ## A mirror to so many metres of it.
 const MIRRORS := 17.5
 ## And from where each is taken, off its own middle: over the walk, for the middle is inside a hoop.
@@ -27,6 +27,9 @@ const HALF := 1.10
 const TALL := 2.62
 const ROLLS := 2.54
 const LENGTHS := 13
+const END := 32.5
+## Past this it is the watch's own room, off to the side.
+const CAB := 5.5
 ## The bottle's own line above the floor, and which hoop the vessel stands open beside.
 const AXIS := 2.9
 const OPENED := 4
@@ -35,24 +38,36 @@ const AJAR := 104.0
 ## Which of MillLock.WHEELS are down here, and how many turns each takes: the cover, the vent and the aft plug.
 const WHEELS: Array[int] = [MillFire.FIRST, MillFire.FIRST + 1, MillVoyage.WHEEL]
 const TURNS: Array[float] = [8.0, 6.0, 9.0]
-## How far the ice gets round each hoop from where the cold goes in, in metres. The one whose line was sawn has let its jacket fill with
-## air, and goes white all over: the others are still sound.
-const ICES: Array[float] = [2.1, 1.5, 2.8, 1.8, 3.3, 1.3, 2.4, 60.0, 1.6, 2.9, 2.0]
-## From the foot of a hoop: where the cold goes in, and where its leads come out.
-const COLDEST := Vector3(-2.39, 3.97, 0)
-const TAIL := Vector3(2.20, 1.47, 0)
+## A cold coil hangs in a jacket with nothing in it, so its outside is dry and as warm as the room. Only where something goes in to it does the cold
+## come out: the necks of both pipes, both leads, and the valve on top. From the foot of a hoop, each of those.
+const NECKS: Array[Vector3] = [Vector3(-2.56, 1.834, -0.16), Vector3(-2.56, 1.834, 0.16), Vector3(2.56, 1.573, -0.27), Vector3(2.56, 1.573, 0.27), Vector3(-1.28, 5.28, 0)]
+## How far the frost gets from there, in metres, when the coil is as cold as it goes: so how cold one is can be read off its leads. The one whose line
+## was sawn has let its jacket fill with air, and goes white all over, and thick.
+const ICES: Array[float] = [0.42, 0.34, 0.50, 0.38, 0.46, 0.32, 0.44, 60.0, 0.36, 0.52, 0.40]
+## One joint that lets go a little, on the line to this hoop: "this one leaks. only a bit".
+const WEEPS := 8
+const WEPT := Vector3(-3.30, 1.712, -0.16)
+const WEEPING := 0.40
+## What two of them were painted with, the day they came back from being mended.
+const PAINTED := {5: Vector3(0.150, 0.172, 0.140), 9: Vector3(0.205, 0.176, 0.118)}
 ## How a link lies when it is up out of the way, and when it is over the studs.
 const UP := -0.55
+## And no two were pushed up equally far.
+const LEFT: Array[float] = [0.0, -0.14, 0.07, 0.10, -0.24, 0.03, -0.09, 0.11, -0.19, 0.05, -0.05]
 const DOWN := -PI
 const HANGS := Vector3(0, 1.06, 0.40)
 const THROWN := -2.3
 ## Seconds from the blow to a fire that burns by itself.
 const CATCHES := 6.5
-## What a slit's own light is worth beside what its air already holds of it: enough to put a shine on what passes.
+## What a window's own light is worth beside what its air already holds of it: enough to put a shine on what passes.
 const GLOWS := 0.7
+## And what a lamp throws upward.
+const ROOF := 0.8
 const GROUP := "fire"
 const BURNS := "burn"
 const PINK := Color(0.90, 0.66, 1.0)
+## And what comes out of the throat at the after end, where it leaves her.
+const THROAT := Vector3(2.35, 2.6, 30.9)
 ## The glass on the tanks.
 const READS := Vector3(0, 1.30, 0.57)
 
@@ -62,12 +77,15 @@ var _lit := Node3D.new()
 var _leaf := AnimatableBody3D.new()
 var _parts: Array[Node3D] = []
 var _coils: Array[Array] = []
+var _weeps: Array[ShaderMaterial] = []
 var _links: Array[MeshInstance3D] = []
 var _hubs: Array[Node3D] = []
 var _lid: MeshInstance3D
 var _handle: MeshInstance3D
 var _glows: Array[OmniLight3D] = []
-var _seen: OmniLight3D
+var _seen: AreaLight3D
+var _ends: Array[OmniLight3D] = []
+var _roof: Array[SpotLight3D] = []
 var _hum: Array[AudioStreamPlayer3D] = []
 var _pump: AudioStreamPlayer3D
 var _went: Array[float] = [0.0, 0.0, 0.0]
@@ -94,12 +112,16 @@ func setup(g: MillGame) -> void:
 	for k in MillFire.HOOPS:
 		var foot := MillFire.hoop(k); hall.group = BURNS; MillSolid.like(_put("VesselOpen" if k == OPENED else ["VesselA", "VesselB", "VesselC"][k % 3], foot)); hall.group = GROUP
 		var hoop: MeshInstance3D = g.view.bodies.lead.get_parent() if k == MillFire.BURNT else _put("Hoop", foot); if k != MillFire.BURNT: MillSolid.like(hoop)
-		if k != MillFire.SPLIT: MillSolid.like(_put("ColdFeed", foot))
+		if k != MillFire.SPLIT:
+			var line := _put("ColdFeed", foot); MillSolid.like(line)
+			if k == WEEPS: _weeps = _room.own(line, WHITENS); frost(_weeps, [foot + WEPT], WEEPING)
 		_coils.append(_own(hoop, k)); _links.append(_put("Link", foot + MillFire.HINGE, 0.0, true))
-		var l := OmniLight3D.new(); l.position = foot + Vector3(1.75, AXIS, 0); l.light_color = PINK; l.omni_range = 6.5; l.light_energy = 0.0; l.light_specular = 0.3; l.visible = false; add_child(l); _glows.append(l)
+		var l := OmniLight3D.new(); l.position = foot + Vector3(1.75, AXIS, 0); l.light_color = PINK; l.omni_range = 6.5; l.light_energy = 0.0; l.light_specular = 0.0; l.visible = false; add_child(l); _glows.append(l)
 	for id: String in ["lead", "coldline", "chill", "tanks", "strike", "post6"]: _parts.append(g.view.bodies[id].get_parent())
 	# What the watch saw of it, with their backs turned: the wall before them going violet.
-	_seen = OmniLight3D.new(); _seen.position = at + Vector3(4.9, 2.3, 0); _seen.light_color = PINK; _seen.omni_range = 6.0; _seen.light_specular = 0.6; _seen.visible = false; add_child(_seen)
+	# It is a long lamp lying along the walk, for so it lies in the dead glass: a streak, and not a star.
+	_seen = AreaLight3D.new(); _seen.position = at + Vector3(4.9, 2.5, 0); _seen.basis = Basis.looking_at(Vector3.RIGHT, Vector3.UP); _seen.set("area_size", Vector2(4.2, 0.10)); _seen.set("area_range", 6.0); _seen.set("area_attenuation", 1.0); _seen.set("area_normalize_energy", true); _seen.light_color = PINK; _seen.light_specular = 0.5; _seen.visible = false; add_child(_seen)
+	for s: float in [-1.0, 1.0]: var l := OmniLight3D.new(); l.position = at + Vector3(THROAT.x * s, THROAT.y, THROAT.z); l.light_color = PINK; l.omni_range = 5.0; l.light_energy = 0.0; l.light_specular = 0.0; l.visible = false; add_child(l); _ends.append(l)
 	_lid = _put("Cover", MillFire.hoop(OPENED) + LID, 0.0, true); _handle = _put("StrikeHandle", MillMap.place("strike", HANGS), 0.0, true); hall.group = ""
 	for k in WHEELS.size():
 		var i := WHEELS[k]; var stand: Vector3 = MillLock.WHEELS[i][0]; var yaw: float = MillLock.WHEELS[i][1]; MillSolid.like(_put("FireWindlass", stand, yaw)); var hub := Node3D.new(); hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(i)).translated_local(Vector3(0, 0, -0.03)); add_child(hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(hub, false); _hubs.append(hub); _went[k] = _wound(k)
@@ -107,7 +129,13 @@ func setup(g: MillGame) -> void:
 	_leaf.sync_to_physics = false; _leaf.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(HALF * 2 + 0.34, TALL + 0.2, 0.36); c.shape = s; c.position.y = s.size.y * 0.5; _leaf.add_child(c); _leaf.position = WAY; add_child(_leaf); _put("FireDoor", Vector3.ZERO, 0.0, true, false).reparent(_leaf, false); hall.filth = was
 	for e: Array in DARKS:
 		var dark := MeshInstance3D.new(); var slab := BoxMesh.new(); slab.size = e[1]; dark.mesh = slab; dark.position = at + (e[0] as Vector3); dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; dark.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(dark); _parts.append(dark)
+	# Every lamp is open along its top as well, and throws a little on the roof. It costs next to nothing, having no shadow.
+	for l: Array in _room.lit:
+		if l.size() > 7 or l[2] < -END: continue
+		var up := SpotLight3D.new(); up.position = Vector3(l[0], l[1] + 0.12, l[2]); up.basis = Basis.looking_at(Vector3.UP, Vector3.BACK); up.spot_range = 4.5; up.spot_angle = 78.0; up.spot_angle_attenuation = 0.6; up.light_specular = 0.0; _lit.add_child(up); _roof.append(up)
 	_lit.position = at; add_child(_lit); _room.light_up(_lit, AABB(Vector3(-5.9, -0.1, -36.7), Vector3(14.6, 6.9, 69.9)), at, MIRRORS, MIRROR)
+	# The lamp in the cab hangs a yard from the desk, and would burn a white hole in the frame of its glass.
+	for l in _lit.get_children(): if l is AreaLight3D and l.position.x > CAB: l.light_specular = 0.35
 	for k in 3: _hum.append(_voice("reactor", MillFire.AT + Vector3(0, AXIS, (k - 1) * 20.0), 7.0, 70.0))
 	_pump = _voice("pump", MillMap.place("chill", Vector3(0, 1.0, 0)), 3.0, 26.0); _solid(); _caught = CATCHES if g.sim.fire.lit else 0.0; _show()
 
@@ -124,10 +152,16 @@ func _voice(name: String, at: Vector3, near: float, far: float) -> AudioStreamPl
 
 ## A hoop's case is painted for itself alone, so that it can be white while its neighbour is not.
 func _own(hoop: MeshInstance3D, which: int) -> Array[ShaderMaterial]:
-	var all := _room.own(hoop, WHITENS)
-	for m in all:
-		m.set_shader_parameter("rime_from", MillFire.hoop(which) + COLDEST); m.set_shader_parameter("rime_too", MillFire.hoop(which) + TAIL); m.set_shader_parameter("rime_reach", ICES[which])
+	var all := _room.own(hoop, WHITENS); var foot := MillFire.hoop(which); frost(all, NECKS.map(func(n: Vector3) -> Vector3: return foot + n), ICES[which])
+	if PAINTED.has(which):
+		for k in hoop.mesh.get_surface_count():
+			if hoop.mesh.surface_get_material(k).resource_name == "case": (hoop.get_surface_override_material(k) as ShaderMaterial).set_shader_parameter("colour", PAINTED[which])
 	return all
+
+
+static func frost(on: Array[ShaderMaterial], from: Array, reach: float) -> void:
+	var five: PackedVector3Array = []; for k in NECKS.size(): five.append(from[mini(k, from.size() - 1)])
+	for m in on: m.set_shader_parameter("rime_from", five); m.set_shader_parameter("rime_reach", reach)
 
 
 func _solid() -> void:
@@ -180,8 +214,11 @@ func show_as(dt: float) -> void:
 	else: _room.leave()
 	for k in MillFire.HOOPS:
 		var glow := _burning(k) if f.lit else 0.0; _glows[k].visible = near and glow > 0.01; _glows[k].light_energy = glow * GLOWS
-		if near: _links[k].rotation.z = lerpf(_links[k].rotation.z, DOWN if f.out[k] else UP, minf(1.0, dt * 7.0)); for m: ShaderMaterial in _coils[k]: m.set_shader_parameter("rime", snappedf(f.cold[k], 0.01))
+		if near: _links[k].rotation.z = lerpf(_links[k].rotation.z, DOWN if f.out[k] else UP + LEFT[k], minf(1.0, dt * 7.0)); for m: ShaderMaterial in _coils[k]: m.set_shader_parameter("rime", snappedf(f.cold[k], 0.01))
+	for m in _weeps: m.set_shader_parameter("rime", snappedf(f.cold[WEEPS], 0.01))
 	_seen.visible = _glows[5].visible; _seen.light_energy = _glows[5].light_energy * 0.9
+	for l in _ends: l.visible = _glows[10].visible; l.light_energy = _glows[10].light_energy * 1.6
+	for l in _roof: l.light_energy = ROOF * float(s.live("post6")) * bright; l.visible = l.light_energy > 0.0
 	_threw = move_toward(_threw, 0.0, dt * 0.45); _handle.basis = MillMap.basis_of("strike") * Basis(Vector3.RIGHT, THROWN * smoothstep(0.0, 0.8, _threw))
 	for k in 3: var loud := (_burning(5) if f.lit else 0.0) * ((0.8 if s.voyage.going() else 0.55) if MillFire.within(ear) else 0.18); _hum[k].volume_db = lerpf(_hum[k].volume_db, linear_to_db(maxf(0.0001, loud)), minf(1.0, dt * 2.5)); _hum[k].pitch_scale = (0.36 if s.voyage.going() else 0.42) + k * 0.006
 	_pump.volume_db = lerpf(_pump.volume_db, linear_to_db(0.5 if near and s.working("chill") else 0.0001), minf(1.0, dt * 3.0)); _pump.pitch_scale = 0.6

@@ -246,7 +246,7 @@ def link():
     return lean(p)
 
 
-def vessel(name="Vessel", opening=False):
+def vessel(name="Vessel", opening=False, slits=True):
     """Five metres of what the fire is held in. It touches nothing hot: the magnets keep it off. Slits to see by, a flange in the middle of each gap."""
     p = Piece(name)
     prof = [(TUBE, -2.5), (TUBE, -2.44), (TUBE + 0.17, -2.42), (TUBE + 0.17, -2.32), (TUBE, -2.30), (TUBE, 2.30), (TUBE + 0.17, 2.32), (TUBE + 0.17, 2.42), (TUBE, 2.44), (TUBE, 2.5)]
@@ -279,7 +279,7 @@ def vessel(name="Vessel", opening=False):
             a = (k + 0.5) * math.tau / 20
             bolt_head(p, at((TUBE + 0.17) * math.cos(a), AXIS + (TUBE + 0.17) * math.sin(a), z, 0, 0, math.degrees(a) - 90), 0.022, "steel", 6)
     # Three slits either side of the hoop, with thick glass in them.
-    for z in ((-1.35, 1.35) if not opening else (-1.35,)):
+    for z in ((-1.35, 1.35) if not opening else (-1.35,)) if slits else ():
         for a in (18, -18, 162, 198):
             m = at(0, AXIS, z, 0, 0, a) @ at(TUBE - 0.02, 0, 0, 90)
             bezel(p, "iron", m, (0.96, 0.24, 0.11), (0.80, 0.085, 0.04), 0.065, 0.02, n=5)
