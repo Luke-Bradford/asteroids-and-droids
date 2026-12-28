@@ -95,6 +95,8 @@ func _lost() -> void:
 
 ## Aboard somebody else's ship, word that she lies by the next rock can come before she has been put there: the old one is still drawn, and heard off.
 func _early() -> void:
+	# A lamp whose shadow lets light through would shine through her side: on what is indoors none of them may fall.
+	for l: Light3D in g.rock.find_children("*", "Light3D", true, false): if l.shadow_enabled and l.shadow_opacity < 0.9: check(l.light_cull_mask & 1 == 0, "a thin shadow stays out of doors: %s" % l.position)
 	var b := g.sim.belt; var was := b.here; var next := (was + 1) % MillBelt.ROCKS.size(); g.rock.follow_to(next); b.bound = next; b.here = next
 	check(await until(func() -> bool: return g.rock._next < 0, 30.0), "the next is worked out"); await frames(3); check(is_instance_valid(g.rock.ground) and is_instance_valid(g.rock._echo), "what she lay by is still there")
 	if is_instance_valid(g.rock.ground): g.rock.arrived(); await frames(3); check(is_instance_valid(g.rock._echo) and g.rock.ground == g.rock._fine[next].node, "and now she lies by the next")

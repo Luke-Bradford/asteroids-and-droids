@@ -434,7 +434,8 @@ func _lights() -> void:
 func _wash(at: Vector3, to: Vector3, col: Color, energy: float, reach: float, wide: float, fog: float) -> void:
 	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_angle = wide; l.spot_attenuation = 0.8; l.light_size = 0.15; l.shadow_enabled = true; l.light_volumetric_fog_energy = fog; _outside.add_child(l)
 	# In the shadow of a cold lamp only the warm ones are left, and it would look like a brown stain.
-	if col.b > col.r: l.shadow_opacity = 0.45
+	# But so thin a shadow lets light through her side as well: it may fall on nothing but what is out of doors.
+	if col.b > col.r: l.shadow_opacity = 0.45; l.light_cull_mask = SHADE
 	l.look_at_from_position(at, to)
 
 
