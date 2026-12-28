@@ -135,7 +135,7 @@ func _two(fresh: bool) -> void:
 	var crate := -1
 	for id: int in g.things: if g.sim.items[id].kind == "Crate" and g.things[id].position.distance_to(Vector3(-12.6, 0, 21.4)) < 1.5: crate = id
 	check(crate >= 0, "a crate by the mouth"); await walk([Vector3(-10.6, 0, 22.4)]); await steer(g.things[crate].position, 1.35); await face(g.things[crate].to_global(g.things[crate].center_of_mass + Vector3(0, 0.2, 0))); await click(); check(g.carrying == crate and g._tow != null, "take hold of it"); var stood: Vector3 = g.things[crate].position; _still("tow")
-	key(KEY_S, true); await idle(1.5); key(KEY_S, false); check(g.things[crate].position.distance_to(stood) > 0.5, "it comes along: %.2f m" % g.things[crate].position.distance_to(stood)); check(g.things[crate].position.y < 0.5, "on the floor, not in the air: %.2f" % g.things[crate].position.y)
+	key(KEY_S, true); await idle(1.5); key(KEY_S, false); check(g.things[crate].position.distance_to(stood) > 0.5, "it comes along: %.2f m" % g.things[crate].position.distance_to(stood)); check(_lowest(g.things[crate]) < 0.12, "on the floor, not in the air: %.2f" % _lowest(g.things[crate]))
 	await steer(Vector3(-8.4, 0, 28.0), 0.5, 20.0); await steer(Vector3(-12.5, 0, 28.0), 0.5, 20.0); check(await until(func() -> bool: return g.view.bays[0].waiting.has(crate), 1.0), "on to the plates: %s" % g.things[crate].position); if g.carrying >= 0: await click()
 	var metal: int = g.sim.store.metal; await walk([Vector3(-9.5, 0, 28.0), Vector3(-11.9, 0, 24.4)]); check(await until(func() -> bool: return g.sim.items[crate].where == "gone", 25.0), "it goes in whole"); check(g.sim.store.metal == metal + 4, "for all its metal"); _still("crate")
 	# The cutter: scrap comes apart where it lies, a shut bin breaks open, what works is left alone.
@@ -254,3 +254,10 @@ func _freed() -> void:
 ## A picture of H-4 from a place beside it, with the clock stopped.
 func _watch(name: String, from: Vector3) -> void:
 	var c := Camera3D.new(); root.add_child(c); c.fov = 62; var was := Engine.time_scale; Engine.time_scale = 0.02; c.look_at_from_position(g.hauler.to_global(from), g.hauler.to_global(Vector3(0, 1.1, 0.2))); c.current = true; await frames(8); _still(name); g.camera.current = true; Engine.time_scale = was; c.queue_free(); await frames(2)
+
+
+## How high the lowest corner of a thing is. A crate dragged by one end tips, so its middle says nothing.
+func _lowest(it: MillItem) -> float:
+	var box: AABB = it.model.mesh.get_aabb(); var low := INF
+	for i in 8: low = minf(low, it.model.to_global(box.get_endpoint(i)).y)
+	return low
