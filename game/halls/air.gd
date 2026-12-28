@@ -26,6 +26,8 @@ var _told := [DARK, DARK]
 ## switch name -> [from, many, where it starts], for a place that has one lot for each.
 var _switches := {}
 var _tints := {}
+## What is left of the light with every switch off, the same from all round: a droid's eye opens to the dark. Set before the first `throw`.
+var rest := Color.BLACK
 var _said := false
 var _rd: RenderingDevice
 var _whole := RID()
@@ -128,7 +130,7 @@ func _ready_card(bytes: PackedByteArray) -> void:
 
 
 func _add_up(list: PackedByteArray, many: int) -> void:
-	_rd.buffer_update(_list, 0, list.size(), list); var told := PackedInt32Array([_many.x, _many.y, _many.z, many]).to_byte_array()
+	_rd.buffer_update(_list, 0, list.size(), list); var told := PackedInt32Array([_many.x, _many.y, _many.z, many]).to_byte_array(); told.append_array(PackedFloat32Array([rest.r, rest.g, rest.b, 0.0]).to_byte_array())
 	var c := _rd.compute_list_begin(); _rd.compute_list_bind_compute_pipeline(c, _pipe); _rd.compute_list_bind_uniform_set(c, _set, 0); _rd.compute_list_set_push_constant(c, told, told.size())
 	_rd.compute_list_dispatch(c, ceili(_many.x / 8.0), ceili(_many.y / 8.0), ceili(_many.z * 6 / 4.0)); _rd.compute_list_end()
 

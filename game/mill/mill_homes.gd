@@ -24,7 +24,7 @@ const ROW := 0.052
 ## From the top of the stair to its foot.
 const STAIR := [Vector3(-2.35, 4.0, 0), Vector3(2.20, 0.0, 0)]
 const WIDE := 1.36
-const BURNS := 7.0
+const BURNS := 16.0
 const TICKS := 1.7
 const SAYS := "ALL OUT. DAY 212.\n\nBOAT 1   31 ABOARD\nBOAT 2   29 ABOARD\n\nTHE COLD, FOR WATER.\nTHEN THE GATE.\n\nTUCK WON'T COME. IT SAYS\nTHERE ARE BEDS TO MAKE.\nTHE LAMP IS LEFT ON."
 const NAMES: Array[String] = ["OKAFOR", "LINDQVIST", "REYES", "HADDAD", "MBEKI", "TANAKA", "PRICE", "SORENSEN", "ACHTERBERG", "NOVAK", "DUARTE", "OYELARAN", "KIM", "FERRARI", "WALSH", "IBRAHIM", "PETROV", "CHAUDHRY", "LAMB", "ESTEVEZ", "NGUYEN", "BRANDT", "KAMARA", "SILVA", "DOYLE", "RAHMAN", "HOLT", "YILMAZ", "COHEN", "ABARA", "FOURNIER", "GILL", "MORITA", "SANTOS", "VANCE", "KOWALSKI", "ADEYEMI", "BLOM", "TORRES", "QUILL"]
@@ -60,7 +60,7 @@ func _init() -> void: for n: Node in [_body, _leaf, _lamp, _warm]: add_child(n)
 
 
 func setup(g: MillGame) -> void:
-	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = FILTH; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, MillHome.at(0, 0))
+	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = FILTH; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, MillHome.at(0, 0)); _air.rest = Hall.AIR * 0.08
 	MillSolid.like(_put("HomeShell", Vector3.ZERO)); MillSolid.like(_put("HomeDeck", Vector3.ZERO)); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
 	for z in TABLES: MillSolid.like(_put("HomeTable", Vector3(PANE.x - 0.4, 0, z)))
 	MillSolid.like(_put("Counter", Vector3(PANE.x, 0, -7.02))); for e: Array in HOOKS: MillSolid.like(_put("HomeHooks", e[0], e[1]))

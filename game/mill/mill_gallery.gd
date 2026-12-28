@@ -63,7 +63,7 @@ var _clock := 0.0
 
 
 func setup(g: MillGame) -> void:
-	game = g; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, Vector3.ZERO)
+	game = g; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, Vector3.ZERO); _air.rest = Hall.AIR * Commons.REST
 	var hall := g.view.hall; var was := hall.filth; hall.filth = 0.12; hall.group = GROUP; var at := MillFire.AT
 	for k in LENGTHS: MillSolid.like(_put("Watch" if k == LENGTHS / 2 else "Length%d" % (k % 3), at + Vector3(0, 0, (k - LENGTHS / 2) * MillFire.EVERY)))
 	for e: Array in [["Fore", -32.5, 0.0], ["Aft", 32.5, 180.0], ["PlugFore", -27.5, 180.0], ["PlugAft", 27.5, 0.0]]: MillSolid.like(_put(e[0], at + Vector3(0, 0, e[1]), e[2]))
@@ -122,11 +122,13 @@ func _lights() -> void:
 		var z := (k - LENGTHS / 2) * MillFire.EVERY
 		for s: float in [-1.0, 1.0]:
 			if k == LENGTHS / 2 and s > 0.0: continue
-			var l := SpotLight3D.new(); l.position = at + Vector3(s * 4.30, 5.35, z + (1.25 if k % 3 != 1 else -1.25)); l.rotation = Vector3(-PI / 2, 0, 0); l.rotation.z = -s * 0.30; l.spot_angle = 62; l.spot_range = 8.5; l.spot_attenuation = 0.9; l.light_color = Color(0.86, 0.94, 1.0); l.light_energy = 9.0; l.light_specular = 0.35; l.light_size = 0.2
+			var l := SpotLight3D.new(); l.position = at + Vector3(s * 4.30, 5.35, z + (1.25 if k % 3 != 1 else -1.25)); l.rotation = Vector3(-PI / 2, 0, 0); l.rotation.z = -s * 0.30; l.spot_angle = 62; l.spot_range = 8.5; l.spot_attenuation = 0.9; l.light_color = Color(0.86, 0.94, 1.0); l.light_energy = 18.0 if not fakes else 9.0; l.light_specular = 0.35; l.light_size = 0.2
 			l.shadow_enabled = k % 2 == (0 if s > 0.0 else 1); l.distance_fade_enabled = true; l.distance_fade_begin = 34.0; l.distance_fade_length = 14.0; l.distance_fade_shadow = 16.0; hall.hang(l)
 		# What comes back off the walls, for when none of it has been worked out: hung where the light would have come from.
 		if fakes: for s: float in [-1.0, 1.0]: if k != LENGTHS / 2 or s < 0.0: _fill(at + Vector3(s * 4.2, 3.9, z), Color(0.80, 0.90, 1.0), 1.5, 7.5)
 	if fakes: for z: float in [-1.1, 1.1]: _fill(at + Vector3(6.7, 2.2, z), Color(1.0, 0.94, 0.86), 1.5, 5.2)
+	# The strip over the watch's desk.
+	if not fakes: for z: float in [-1.1, 1.1]: var l := SpotLight3D.new(); l.position = at + Vector3(6.7, 2.55, z); l.rotation.x = -PI / 2; l.spot_angle = 80; l.spot_angle_attenuation = 0.8; l.spot_range = 5.0; l.light_color = Color(1.0, 0.94, 0.86); l.light_energy = 3.0; l.light_specular = 0.0; l.light_size = 0.3; l.shadow_enabled = z > 0.0; hall.hang(l)
 	if fakes: for x: float in [-2.7, 2.7]: _fill(at + Vector3(x, 4.2, -31.4), Color(0.80, 0.90, 1.0), 1.3, 4.5)
 
 

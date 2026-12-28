@@ -225,9 +225,14 @@ What went wrong on the way:
 - **A moving sun** (the homes, which turn) is `suns: 24`: one switch for each 15 degrees, and the game mixes the nearest two.
 - **Two airs at once.** `Air.settle(eye)` picks the nearest two places each frame, so a doorway does not go dark on one side. Nothing may point
   at a light volume that has been freed, so an empty slot holds a texture one dot across.
+- **A strip close to a wall is a lamp too.** Points a metre apart cannot tell a shelf 0.3 m deep from the wall round it: with the strips only
+  baked, the shelves under them were black. Each such strip has one small real lamp (`Commons._under`, the shelves, the lock, the watch).
+- **`Air.rest`** is the little plain light a skin keeps with every switch off. Skins that read the air no longer see the ambient light of the
+  world, and without this an unlit room is truly black. 0.018 in the commons; 0.05 there made everything flat.
 - `OLD=1` shows the crew's side as it was before, for comparing.
 
 What went wrong:
 - **Dark bars along joints.** Blender's bake margin is written for each object in turn, over whatever is beside it. With islands two dots apart
   and a margin of eight, each piece ran over its neighbours. `bake.py` now bakes with no margin and spreads into empty page itself.
 - The import must come between the skins and the light, or the light is worked out from the last skins but one.
+- Fabric048 is a basket weave: on a padded desk it looks like little stones. Pads are on fabric_leather_02.
