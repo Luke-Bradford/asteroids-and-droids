@@ -98,7 +98,7 @@ void fragment() {
 	float rub = smoothstep(0.62, 0.98, rim * rim * (0.60 + worn * 0.3 + chips * 0.35) + (grit - 0.5) * 0.28 + (fine - 0.5) * 0.30 + (lum - 0.25) * 0.35) * painted * open * (1.0 - metal * 0.8);
 	// Rust starts at edges and in corners that hold water, and only then on the flat.
 	float hold = max(0.0, shut - 0.25) * 0.55 + rim * 0.20; float rot = smoothstep(0.0, 0.22, speck - (1.02 - chips * 0.55 - hold - (broad - 0.5) * 0.7)) * painted * mix(1.0 - step(0.5, metal), 1.0, aired); // bare steel had no primer under it
-	vec3 steel = vec3(0.52, 0.51, 0.49) * mix(0.75, 1.1, lum); vec3 rust = mix(vec3(0.200, 0.205, 0.125) * (0.65 + lum * 0.7), rs * vec3(0.50, 0.36, 0.30), aired);
+	vec3 steel = vec3(0.52, 0.51, 0.49) * mix(0.75, 1.1, lum); vec3 rust = mix(vec3(0.178, 0.168, 0.155) * (0.65 + lum * 0.7), rs * vec3(0.50, 0.36, 0.30), aired);
 	// What lies under the top coat shows round every place that has gone through it.
 	float under = smoothstep(0.38, 0.62, rim * rim * (0.60 + worn * 0.3 + chips * 0.35) + (grit - 0.5) * 0.34 + (fine - 0.5) * 0.44 + (lum - 0.25) * 0.35) * smoothstep(0.40, 0.75, rim) * smoothstep(0.4, 2.0, fwidth(rim) / max(length(fwidth(pos)), 0.00001)) * painted * open * (1.0 - metal * 0.8); col = mix(col, vec3(0.105, 0.075, 0.062) * (0.7 + grit * 0.6), under * 0.80); r = mix(r, 0.80, under * 0.7);
 	col = mix(col, steel, rub); r = mix(r, 0.34, rub); m = mix(m, 0.92, rub);

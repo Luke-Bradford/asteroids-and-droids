@@ -70,6 +70,9 @@ func _solids() -> void:
 	for y: Array in [[3.6, 4.08], [-1.08, -0.65]]: solid.call(Vector3(34.0, y[0], MID - 3.6), Vector3(53.8, y[1], MID + 3.6))
 	for y: Array in [[9.42, 9.60], [-7.60, -7.42]]: solid.call(Vector3(53.7, y[0], MID - 8.6), Vector3(111.0, y[1], MID + 8.6))
 	solid.call(Vector3(53.6, 4.0, MID - 3.7), Vector3(53.9, 9.5, MID + 3.7)); solid.call(Vector3(53.6, -7.5, MID - 3.7), Vector3(53.9, -1.1, MID + 3.7)); solid.call(Vector3(47.5, 4.1, MID - 2.8), Vector3(53.1, 6.7, MID + 2.8))
+	# What stands on her top.
+	for k: float in [0.0, 2.0, 4.0]: var x := minf(54.5 + 14.0 * k, 109.7); var high: float = STANDS[Vector2i(1, int(k))]; solid.call(Vector3(x - 0.7, high - 0.7, MID - 11.1), Vector3(x + 0.7, high - 0.2, MID + 11.1))
+	_drum(Vector3(102.3, 12.45, MID - 5.2), 2.45, 11.0); _drum(Vector3(89.9, 12.45, MID + 5.2), 2.45, 11.0)
 	# The neck, the tent's ribs, the shield, the boom and the engine.
 	_drum(Vector3(113.2, 1.0, MID), 5.0, 4.4); _drum(Vector3(120.0, 1.0, MID), 3.4, 9.6); _drum(Vector3(-8.0, 1.4, MID + 6.8), 4.5, 5.6); _drum(Vector3(-41.2, 1.4, MID + 6.8), 3.4, 8.6); solid.call(Vector3(-37.0, -0.2, MID + 5.2), Vector3(-10.9, 3.0, MID + 8.4))
 	for k in RIBS: for i in 5: if RIBS_WHOLE[k] > i * 0.2: _rod(rib(k, i * 0.2), rib(k, minf((i + 1) * 0.2, RIBS_WHOLE[k])), 0.2)
@@ -77,7 +80,7 @@ func _solids() -> void:
 
 const RIBS := 12
 ## Which of the frames down her sides is broken, and how high it still stands (BROKEN in tools/blender/kettle_hull.py).
-const STANDS := {Vector2i(1, 1): 1.2, Vector2i(-1, 3): 3.4}
+const STANDS := {Vector2i(1, 1): 1.2, Vector2i(-1, 3): 3.4, Vector2i(1, 0): 13.8, Vector2i(-1, 0): 13.8, Vector2i(1, 2): 16.0, Vector2i(-1, 2): 16.0, Vector2i(1, 4): 12.6, Vector2i(-1, 4): 12.6}
 const RIBS_WHOLE: Array[float] = [1.0, 1.0, 1.0, 1.0, 0.55, 1.0, 1.0, 1.0, 1.0, 0.35, 1.0, 1.0]
 ## A place on rib k of the tent, as the model has it.
 static func rib(k: int, u: float) -> Vector3: var a := deg_to_rad(360.0 / RIBS * k + 11.0); var out := 3.6 + 16.4 * pow(sin(u * PI * 0.5), 0.9); return Vector3(124.0 + 30.0 * pow(u, 1.35), 1.0 + out * sin(a), MID + out * cos(a))

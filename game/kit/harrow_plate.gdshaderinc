@@ -88,12 +88,14 @@ void fragment() {
 	}
 #endif
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz * mat3(MODEL_MATRIX));
-	vec3 hers = flood_light * roots(lamps.r) * flood_most * power * rake + window_light * roots(lamps.g) * window_most * home + red_light * roots(lamps.b) * red_most * red;
+	// In full sun a lamp is hardly to be seen.
+	float drowned = 1.0 - 0.93 * smoothstep(0.06, 0.40, dot(n, vec3(-0.74, 0.60, -0.22)) * lamps.a);
+	vec3 hers = flood_light * roots(lamps.r) * flood_most * power * rake * drowned + window_light * roots(lamps.g) * window_most * home + red_light * roots(lamps.b) * red_most * red;
 	// The rocks and hulls that lie over against her have the sun full on them, and that comes back: it is all that is in her shade.
 	float back = pow(clamp(dot(turned, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5); hers += (fill * back + around) * on.b;
 	float gleam = pow(1.0 - clamp(dot(turned, v), 0.0, 1.0), 5.0) * (1.0 - ROUGHNESS); vec3 f0 = mix(vec3(0.04), col, METALLIC);
 	// And they shine in it.
-	vec3 glare = shine(turned, lamp, v, clamp(ROUGHNESS * 0.85, 0.2, 1.0), f0) * flood_light * roots(lamps.r) * flood_most * power * PI * 0.8;
+	vec3 glare = shine(turned, lamp, v, clamp(ROUGHNESS * 0.85, 0.2, 1.0), f0) * flood_light * roots(lamps.r) * flood_most * power * drowned * PI * 0.8;
 	EMISSION = glare + hers * (col * (1.0 - METALLIC * 0.75) + f0 * 0.5 + gleam * 0.4);
 	EMISSION += through * max(0.0, -dot(n, vec3(-0.71, 0.58, -0.21))) * mix(0.75, 1.1, cloud);
 	AO = 1.0;

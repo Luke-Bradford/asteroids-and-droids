@@ -18,7 +18,7 @@ from hullkit import SMALL
 HERE = Path(__file__).resolve().parent
 MODELS = HERE.parent.parent / "assets" / "models"
 #: What each stuff of theirs is called on her. mill/mill_rock.gd paints the near ones by the same table (PAINTED).
-STUFF = {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts", "pipe": "pipe", "line": "ochre", "oxide": "girder", "deck": "door", "steel": "steel", "edge": "steel", "rubber": "rubber", "cable": "rubber",
+STUFF = {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts", "pipe": "pipe", "line": "ochre", "oxide": "girder", "deck": "tread_dark", "steel": "steel", "edge": "steel", "rubber": "rubber", "cable": "rubber",
          "motor": "door", "shadow": "dark", "wet": "dark", "seam": "dark", "ember": "dark", "shell_dark": "dark", "grinder": "ochre", "red": "signal", "accent": "signal", "copper": "copper", "bone": "crew", "ceramic": "crew", "rope": "rope",
          "window": "glass", "lens": "glass", "beam": "frame", "lamp": "dead", "heart": "dead"}
 #: And what is walked on, which is scuffed darker.
@@ -48,7 +48,7 @@ def _islands(bm):
         yield isle
 
 
-def _plain(ob, keep, wall, stuff):
+def _plain(ob, keep, wall, stuff, deck=False):
     """One piece, in its own space and Blender's axes: corners, faces, and what each face is made of."""
     bm = bmesh.new()
     bm.from_mesh(ob.data)
@@ -65,6 +65,16 @@ def _plain(ob, keep, wall, stuff):
     if wall:
         gone = set(small)
         small += [f for f in bm.faces if f not in gone and f.normal.y > 0.8]
+    # A deck is one strip from as far off as this: plates, bars and joints would only be thinned to a few cracks, as if it were paved.
+    strip = None
+    if deck:
+        flat = []
+        for isle in _islands(bm):
+            if names[isle[0].material_index] != "line" and all(-0.16 < v.co.z < 0.05 for f in isle for v in f.verts):
+                flat += isle
+        xs, ys = [v.co.x for f in flat for v in f.verts], [v.co.y for f in flat for v in f.verts]
+        strip = min(xs), max(xs), min(ys), max(ys)
+        small = list(set(small) | set(flat))
     bmesh.ops.delete(bm, geom=small, context="FACES")
     bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(9), verts=bm.verts, edges=bm.edges, delimit={"MATERIAL"})
     me = bpy.data.meshes.new("plain")
@@ -77,6 +87,14 @@ def _plain(ob, keep, wall, stuff):
     bm = bmesh.new()
     bm.from_object(o, bpy.context.evaluated_depsgraph_get())
     bpy.data.objects.remove(o)
+    if strip:
+        x0, x1, y0, y1 = strip
+        for a, b, mat in ((y0, y0 + 0.16, "steel"), (y0 + 0.16, y1 - 0.16, "deck"), (y1 - 0.16, y1, "steel")):
+            n = max(1, round((x1 - x0) / 2))
+            for k in range(n):
+                p, q = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
+                for z, way in ((0.0, 1), (-0.10, -1)):
+                    bm.faces.new([bm.verts.new((u, v, z)) for u, v in ((p, a), (q, a), (q, b), (p, b))][::way]).material_index = names.index(mat)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     for _ in range(4):
         long = [e for e in bm.edges if e.calc_length() > APART * 1.35]
@@ -99,7 +117,7 @@ def _piece(what, keep):
         bpy.ops.import_scene.gltf(filepath=str(MODELS / glb / f"{glb}.glb"))
         new = [o for o in bpy.data.objects if o not in had]
         ob = next(o for o in new if o.name.split(".")[0] == name)
-        _made[what] = _plain(ob, keep, "HullOut" in what, TRODDEN if "Apron" in what else STUFF)
+        _made[what] = _plain(ob, keep, "HullOut" in what, TRODDEN if "Apron" in what else STUFF, "Apron" in what and "End" not in what)
         for o in new:
             bpy.data.objects.remove(o)
         for m in list(bpy.data.materials):
