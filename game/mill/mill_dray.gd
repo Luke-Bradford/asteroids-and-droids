@@ -1,7 +1,6 @@
 class_name MillDray
 extends Node3D
-## The tender on her line as she is seen, heard and bumped into, and the ship as it looks from out there. What is so of her is
-## MillTender's business.
+## The tender on her line as she is seen, heard and bumped into. What is so of her is MillTender's business.
 
 ## Where her hatch stands when it is shut, from the middle of her hold's floor, how far it goes along, and how many turns of the wheel that is.
 const HATCH := Vector3(-2.75, 0, 1.30)
@@ -19,11 +18,6 @@ const CORE := 0.078
 const GROUP := "dray"
 ## Every so many metres a band of glass beads is worked into the line, that throws what light there is back at whoever looks.
 const BEADS := 7.0
-## The rest of the ship: where her side stops, where her back is flat, how wide it is, and her two ends.
-const SIDE_TOP := 78.0
-const BACK := Vector2(3.3, 96.4)
-const WIDE := 4
-const ENDS := Vector2(-416, 500)
 
 var game: MillGame
 var _door := AnimatableBody3D.new()
@@ -33,7 +27,6 @@ var _held := true
 var _tick := 0.0
 var _clicked := 0
 var _glint := MeshInstance3D.new()
-var _far := Node3D.new()
 var _lay := ShaderMaterial.new()
 var _aboard_pull: Area3D
 
@@ -44,7 +37,7 @@ func setup(g: MillGame) -> void:
 	_door.sync_to_physics = false; _door.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.18, 2.48, 1.92); c.shape = s; c.position.y = 1.15; _door.add_child(c); add_child(_door); _put("DrayHatch", Vector3.ZERO, 0.0, true).reparent(_door, false)
 	var stand: Vector3 = MillLock.WHEELS[MillTender.WHEEL][0]; var yaw: float = MillLock.WHEELS[MillTender.WHEEL][1]; var boss := _put("HatchBoss", stand, yaw); boss.layers = 1; MillSolid.like(boss)
 	_wheel = Node3D.new(); _wheel.position = MillLock.grip(MillTender.WHEEL); add_child(_wheel); var rim := _put("Wheel", Vector3.ZERO, 0.0, true); rim.layers = 1; rim.reparent(_wheel, false); rim.position.z = -0.03
-	MillSolid.like(_put("Bollard", Vector3(MillTender.FROM.x, 0, MillTender.FROM.z))); _line(); _glow(); _ship(); _weights(); _show()
+	MillSolid.like(_put("Bollard", Vector3(MillTender.FROM.x, 0, MillTender.FROM.z))); _line(); _glow(); _weights(); _show()
 
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(self, false); return m
@@ -117,27 +110,6 @@ func _glow() -> void:
 	_glint.mesh = q; _glint.position = MillTender.AT + PANE; _glint.rotation.y = -PI / 2; _glint.visibility_range_begin = GLINT; _glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _glint.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_glint)
 
 
-# --- the ship, from there ------------------------------------------------------------------------------
-
-## What stands on her back: piece, across, along, yaw. None is at an even distance from the next.
-const GEAR: Array = [["RoofTrunk", -16.0, 40.0, 0.0], ["RoofTrunk", -16.0, 158.0, 0.0], ["RoofWell", -52.0, 92.0, 0.0], ["RoofTanks", -40.0, 236.0, 90.0], ["RoofTanks", -66.0, -30.0, 0.0], ["RoofWell", -34.0, -96.0, 180.0], ["RoofTrunk", -74.0, -190.0, 0.0], ["RoofTanks", -30.0, -262.0, 0.0], ["RoofTrunk", -22.0, 296.0, 180.0]]
-
-
-## The same plate one way up or the other.
-static func _either(r: RandomNumberGenerator, ahead: Vector3, up: Vector3) -> Basis: var a := ahead * (1.0 if r.randf() < 0.5 else -1.0); return Basis(a, up.cross(a), up)
-
-
-func _ship() -> void:
-	add_child(_far); var runs: Array = [[], [], []]; var r := RandomNumberGenerator.new(); r.seed = 19; var n := roundi((ENDS.y - ENDS.x) / 32.0); var each := (ENDS.y - ENDS.x) / n; var lean := Vector3(1, 1, 0).normalized(); var ahead := Vector3(0, 0, -1)
-	for k in n:
-		var z := ENDS.x + (k + 0.5) * each; runs[r.randi() % 3].append(Transform3D(_either(r, ahead, lean), Vector3((MillRock.OUT_X + BACK.x) * 0.5, (SIDE_TOP + BACK.y) * 0.5, z) - lean * 0.5))
-		for j in WIDE: runs[(k + j * 2 + r.randi() % 2) % 3].append(Transform3D(_either(r, ahead, Vector3.UP), Vector3(BACK.x - 26.0 * (j + 0.5), BACK.y - 0.5, z)))
-	for j in 3: var roof := game.rock._plates("RoofFar%d" % j, runs[j]); roof.layers = 1; roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; roof.reparent(_far, false)
-	for e: Array in GEAR: var g := _put(e[0], Vector3(e[1], BACK.y - 0.3, e[2]), e[3]); g.layers = 1; g.reparent(_far, false)
-	var middle := (MillRock.OUT_X + BACK.x - 26.0 * WIDE) * 0.5
-	for e: Array in [["BowFar", Vector3(middle, BACK.y - 75.0, ENDS.y - 0.5), 0.0], ["BowFar", Vector3(middle, BACK.y - 75.0, ENDS.x + 0.5), 180.0], ["HouseFar", Vector3(-34, BACK.y - 0.4, 352), 0.0]]: var m := _put(e[0], e[1], e[2]); m.layers = 1; m.reparent(_far, false)
-
-
 # --- what falls, and how hard ----------------------------------------------------------------------------
 
 func _weights() -> void:
@@ -173,7 +145,7 @@ func turns() -> float: return game.sim.tender.hatch * TURNS
 
 
 func show_as(dt: float) -> void:
-	var s := game.sim; var now := s.tender.hatch; var ear := game.camera.position; var alive := s.tender.alive(s); game.view.hall.light(GROUP, alive); _glint.visible = alive; _far.visible = ear.x > MillRock.OUT_X + 3.0 or ear.y > 40.0
+	var s := game.sim; var now := s.tender.hatch; var ear := game.camera.position; var alive := s.tender.alive(s); game.view.hall.light(GROUP, alive); _glint.visible = alive;
 	if now != _was: var n := floori(now * TURNS * 6.0); if n != _clicked: _clicked = n; game.air.at("click", _wheel.position, 0.35, 0.5, 6.0)
 	if now != _was: _was = now; _show()
 	# The plant ticks wherever it is, and through anything that touches it.

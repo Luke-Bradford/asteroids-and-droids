@@ -26,6 +26,11 @@ instance uniform float which = 0.0; // for what moves: which of its kind it is
 // Taken apart: how much of it has gone. Whole parts loosen one after another, eaten from their edges, hot where they part.
 uniform float gone = 0.0;
 #endif
+#ifdef OUTSIDE
+// Out along the ship, what is not lit by a lamp is lit by the planet's face, as the rest of her is.
+#include "res://kit/harrow_near.gdshaderinc"
+uniform float here = 1.0;    // how much of it has taken the place of what is seen from afar
+#endif
 varying vec3 pos; varying vec3 nrm; varying vec3 made; varying float mirrored;
 void vertex() {
 	pos = in_world ? (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz : VERTEX;
@@ -53,6 +58,9 @@ Skin plane(vec2 at, vec2 dx, vec2 dy, float part) {
 	k.fine = textureGrad(grime, v * 1.07 + own, vx * 1.07, vy * 1.07).r; k.grit = textureGrad(grime, at * 4.3 + own.yx, dx * 4.3, dy * 4.3).r; return k;
 }
 void fragment() {
+#ifdef OUTSIDE
+	if (by_points(FRAGCOORD.xy) >= here) discard;
+#endif
 	vec3 n = normalize(nrm) * (FRONT_FACING ? mirrored : -mirrored); vec3 w = pow(abs(n), vec3(8.0)); w /= w.x + w.y + w.z; vec3 ddx = dFdx(pos); vec3 ddy = dFdy(pos);
 #ifdef STRIP
 	float hold_on = clamp(made.b * 0.55 + texture(grime, pos.xy * 1.7 + pos.zz * 0.9).r * 0.75 - 0.15, 0.02, 1.0);
@@ -112,5 +120,9 @@ void fragment() {
 	}
 	NORMAL = normalize((VIEW_MATRIX * (in_world ? vec4(bent, 0.0) : MODEL_MATRIX * vec4(bent, 0.0))).xyz);
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.08, 1.0); METALLIC = m; AO = a.r * mix(0.25, 1.0, open); AO_LIGHT_AFFECT = 0.35;
+#ifdef OUTSIDE
+	IRRADIANCE = vec4(fill * pow(clamp(dot(bent, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around, 1.0);
+#else
 	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+#endif
 }

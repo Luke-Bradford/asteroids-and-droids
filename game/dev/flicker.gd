@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|homes|kettle|garden|tender|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|homes|kettle|garden|tender|ship|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -40,6 +40,12 @@ func _initialize() -> void:
 		g.sim.garden.sown = true; g.sim.garden.wet = MillGarden.NEEDS; for k in MillGarden.PLOTS: g.sim.garden.plots[k] = 1.0 - 0.1 * k
 		g.sim.kettle.fellow.free = true; g.sim.kettle.fellow.home = true; for f in 60: await process_frame
 		for a in 6: for r: float in [4.4, 6.5]: tom.append(MillGarden.MIDDLE + Vector3(cos(a * TAU / 6.0 + 0.3) * r, 1.6, sin(a * TAU / 6.0 + 0.3) * r))
+	# The ship herself: from her deck, from the line, and right round her.
+	if OS.get_environment("ONLY") == "ship":
+		g.body.position = Vector3(25.0, 0.1, 60); g._was_at = g.body.position; for f in 60: await process_frame
+		print("she is out: ", g.rock.ship.visible)
+		for z in range(12, 124, 16): tom.append(Vector3(25.0, 1.4, z))
+		for q: Vector3 in [Vector3(80, 30, -330), Vector3(70, 40, -200), Vector3(75, 10, -60), Vector3(75, 45, 60), Vector3(70, -10, 120), Vector3(80, 60, 230), Vector3(80, 20, 400), Vector3(-60, 40, -300), Vector3(-60, 20, -100), Vector3(-60, 50, 40), Vector3(-60, 10, 200), Vector3(-50, 60, 400), Vector3(20, -60, 0), Vector3(20, 90, -40), Vector3(20, 20, -500), Vector3(20, 15, 500)]: tom.append(MillYards.SHIP + q)
 	if OS.get_environment("ONLY") in ["tom", "homes"]: print("in it: ", g.yards.here(), " built ", g.yards._built, " the homes' side ", g.yards._tops)
 	if OS.get_environment("ONLY") in ["fire", ""]: for m in g.gallery._parts + g.deep._parts: m.visible = true
 	g.process_mode = Node.PROCESS_MODE_DISABLED; g.view.crew.visible = true; g.hud.visible = false; g.eye.tune(0.0, 0); _paint(root)
@@ -87,18 +93,22 @@ func _initialize() -> void:
 	out.close(); var f := FileAccess.open(OS.get_environment("OUT") + "/views.json", FileAccess.WRITE); f.store_string(JSON.stringify({"size": [SIZE.x, SIZE.y], "levels": LEVELS, "numbers": numbers, "views": seen})); f.close(); print("surfaces ", numbers.size(), " views ", seen.size()); quit()
 
 
-func _skin(name: String, paint: String) -> Material:
-	numbers.append([name, paint]); var n := numbers.size(); var m := ShaderMaterial.new(); m.shader = _flat()
+func _skin(name: String, paint: String, hers := false) -> Material:
+	numbers.append([name, paint]); var n := numbers.size(); var m := ShaderMaterial.new(); m.shader = _flat(hers)
 	m.set_shader_parameter("tint", Vector3(n % LEVELS, (n / LEVELS) % LEVELS, n / LEVELS / LEVELS) / float(LEVELS - 1)); return m
 
 
-var _shader: Shader
-func _flat() -> Shader:
-	if _shader == null: _shader = Shader.new(); _shader.code = "shader_type spatial; render_mode unshaded, fog_disabled, shadows_disabled; uniform vec3 tint; void fragment() { ALBEDO = mix(tint / 12.92, pow((tint + 0.055) / 1.055, vec3(2.4)), step(0.04045, tint)); }"
-	return _shader
+var _shader := {}
+## `hers`: the ship from outside, who makes room at the deck for what is finer.
+func _flat(hers: bool) -> Shader:
+	if not _shader.has(hers):
+		var d := Harrow.DECK; var room := "if (spot.x > %f && spot.z > %f && spot.z < %f && spot.y > %f && spot.y < (spot.x > %f ? %f : %f)) discard; " % [d.room_x - 0.5, d.room_z.x, d.room_z.y, d.room_y.x, d.room_x + 0.12, d.room_top, d.room_y.y]
+		var s := Shader.new(); s.code = "shader_type spatial; render_mode unshaded, fog_disabled, shadows_disabled; uniform vec3 tint; varying vec3 spot; void vertex() { spot = VERTEX; } void fragment() { " + (room if hers else "") + "ALBEDO = mix(tint / 12.92, pow((tint + 0.055) / 1.055, vec3(2.4)), step(0.04045, tint)); }"; _shader[hers] = s
+	return _shader[hers]
 
 
-func _paint(n: Node) -> void:
+func _paint(n: Node, hers := false) -> void:
+	hers = hers or n is Harrow
 	if n is GeometryInstance3D:
 		var g := n as GeometryInstance3D; var mesh: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh != null else null)
 		if mesh == null: g.visible = false
@@ -109,6 +119,6 @@ func _paint(n: Node) -> void:
 			if not skins.has(mesh):
 				skins[mesh] = true
 				for k in mesh.get_surface_count():
-					var m := mesh.surface_get_material(k); mesh.surface_set_material(k, _skin("%s (%s)" % [mesh.resource_name, n.name], m.resource_name if m != null else "?")) if not mesh is PrimitiveMesh else (mesh as PrimitiveMesh).set_material(_skin("%s" % n.name, "?"))
+					var m := mesh.surface_get_material(k); mesh.surface_set_material(k, _skin("%s (%s)" % [mesh.resource_name, n.name], m.resource_name if m != null else "?", hers)) if not mesh is PrimitiveMesh else (mesh as PrimitiveMesh).set_material(_skin("%s" % n.name, "?"))
 			if n is MeshInstance3D: for k in mesh.get_surface_count(): (n as MeshInstance3D).set_surface_override_material(k, null)
-	for c in n.get_children(): _paint(c)
+	for c in n.get_children(): _paint(c, hers)
