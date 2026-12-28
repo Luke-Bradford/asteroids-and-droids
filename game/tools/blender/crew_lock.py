@@ -296,7 +296,7 @@ def cut_deck(name, seed, keep, side):
     was = rock_side.lean
     rock_side.lean = lambda p: made.append(p)
     try:
-        apron(name, seed, (), True)  # its rail let go when the posts went: the ends hang
+        apron(name, seed, (), True, own=(0,) if side < 0 else ())  # its rail let go when the posts went: the ends hang
     finally:
         rock_side.lean = was
     p = made[0]

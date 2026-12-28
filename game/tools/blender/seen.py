@@ -4,15 +4,16 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 
-def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1):
+def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near=0.0):
     """Drop from `obs` every face that none of `eyes` (places a head can be, in Blender's axes) has a clear line to. `also`: other objects that stand
     in the way. `spare`: how many faces round a seen one stay, so that no rim is nibbled; of
-    plate and cloth, which are cut fine, three times as many. What is left has no hole anybody can find."""
+    plate and cloth, which are cut fine, three times as many. `near`: in a very long place, how far off an eye still counts. What is left has no hole anybody can find."""
     verts, tris = [], []
     for ob in [*obs, *also]:
         base, m = len(verts), ob.matrix_world
         verts += [m @ v.co for v in ob.data.vertices]
-        tris += [[base + i for i in f.vertices] for f in ob.data.polygons]
+        clear = [x.name == "mark" or x.name.endswith("glass") for x in ob.data.materials]  # one sees past paint and through a pane, to what is behind
+        tris += [[base + i for i in f.vertices] for f in ob.data.polygons if not clear[f.material_index]]
     tree = BVHTree.FromPolygons(verts, tris)
     eyes = [Vector(e) for e in eyes]
     for ob in obs:
@@ -35,6 +36,8 @@ def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1):
                     if way.dot(n) <= 0:
                         continue
                     long = way.length
+                    if near and long > near:
+                        continue
                     if tree.ray_cast(c + n * 0.0006 + way * (0.0006 / long), way / long, long)[0] is None:
                         seen.add(f.index)
                         lucky = first if k < 0 else k

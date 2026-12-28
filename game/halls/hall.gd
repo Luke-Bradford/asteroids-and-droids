@@ -32,6 +32,8 @@ const PAINTS := {
 	"dust": [Color(0.205, 0.190, 0.175), 1.2, 0.02, 0.0, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],
 	"red": [Color(0.255, 0.032, 0.024), 0.5, 0.6, 0.0, 0.2, 0.0, 0.0, 0.3, "green_metal_rust"],
 	"ceramic": [Color(0.5, 0.485, 0.445), 2.6, 0.66, 0.0, 0.12, -0.05, 0.0, 0.62, "green_metal_rust"],
+	"tan": [Color(0.235, 0.212, 0.172), 2.6, 0.70, 0.0, 0.12, -0.05, 0.0, 0.62, "green_metal_rust"],
+	"tan_pale": [Color(0.285, 0.262, 0.215), 2.6, 0.70, 0.0, 0.12, -0.05, 0.0, 0.62, "green_metal_rust"],
 	"bronze": [Color(0.20, 0.17, 0.14), 1.2, 0.65, 0.8, 0.2, -0.2, 0.0, 0.5, "green_metal_rust"],
 	"stone": [Color(0.44, 0.43, 0.41), 3.0, 0.80, 0.0, 0.10, -1.0, 0.0, 0.5, "concrete_floor_painted"],
 	"pad": [Color(0.50, 0.485, 0.45), 1.1, 0.55, 0.0, 0.22, -1.0, 0.0, 0.35, "fabric_leather_02"],
@@ -82,6 +84,7 @@ var group := ""
 var filth := 0.0
 ## Has what is put in stood in air? See paint.
 var aired := true
+var _burning: Array[Material] = []
 
 
 static func _dirt() -> NoiseTexture2D:
@@ -150,15 +153,21 @@ func _load(path: String) -> void:
 
 
 ## Places people went through in clean clothes, in a hall that is not clean: how much of its dirt got there.
-const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35, "HoopBurnt": 0.12, "ColdFeedCut": 0.12, "ColdPump": 0.12, "Tanks": 0.12, "StrikeDesk": 0.05}
+const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35}
 
 
 ## Pieces that have a skin of their own, and whose they are. Their light is that place's business and no switch's here.
 var fitted := {}
+## What of those is bumped into as something simpler than it looks: name -> mesh.
+var plain := {}
 
 
-func wear(place: Fitted) -> void:
-	for n: String in place.pieces: pieces[n] = place.pieces[n]; fitted[n] = place
+## `felt`: what each was before is kept, plain as it is, for hands and feet to find, under its own name or the one given here.
+func wear(place: Fitted, felt := {}, keeps := false) -> void:
+	for n: String in place.pieces:
+		var was: String = felt.get(n, n)
+		if keeps and pieces.has(was) and not fitted.has(was): plain[n] = pieces[was]
+		pieces[n] = place.pieces[n]; fitted[n] = place
 
 
 ## Pieces of this hall's own that have been given skins (tools/blender/dress.py), and whose. Their lamps and glass are as they were.
@@ -170,7 +179,10 @@ func dress(place: Fitted) -> void:
 
 
 func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) -> MeshInstance3D:
-	if fitted.has(name): var own := (fitted[name] as Fitted).put(name, at, yaw); add_child(own); return own
+	if fitted.has(name):
+		var own := (fitted[name] as Fitted).put(name, at, yaw); add_child(own)
+		if plain.has(name): own.set_meta(MillSolid.PLAIN, plain[name])
+		return own
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name
@@ -180,6 +192,8 @@ func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) 
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if group != "" and alight and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
 	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.
+	# What is told so must not be the last to hold a lamp's skin: the engine lets go of the skin first when the piece is freed, and then asks after it.
+	if moves: for k in m.mesh.get_surface_count(): if LAMPS.has(m.mesh.surface_get_material(k).resource_name): _burning.append(m.get_surface_override_material(k))
 	if moves: m.set_instance_shader_parameter("which", fposmod(at.dot(Vector3(0.1299, 0.7823, 0.3772)) * 7.3, 1.0))
 	# The backs nobody sees are gone from it, and light that comes from behind must be stopped by what is left.
 	if dressed.has(name): m.set_instance_shader_parameter("which", float(absi(hash(at)) % 97)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
@@ -272,10 +286,20 @@ static func environment(with_power: bool) -> Environment:
 	return e
 
 
-## A hard sun: far off, with no air to soften it. Given a wide disc and a heavy blur, its
-## shadow leaks, and daylight comes up speckled through solid hull.
 ## Which way the light of the sun goes.
 const SUN := Vector3(0.74, -0.60, 0.22)
+const SUNLIGHT := 4.4
+## How much of it dust takes up: how plain its beams are.
+const SUN_IN_DUST := 1.7
+## How far off its shadows are worked out, and how finely at each remove. In a hall what matters is the patch by the window thirty metres off, and
+## its edge must be clean; out of doors, one's own feet and the ship.
+static func reach(l: DirectionalLight3D, indoors: bool) -> void:
+	l.directional_shadow_max_distance = 100.0 if indoors else 130.0; l.shadow_blur = 2.5 if indoors else 1.5
+	l.directional_shadow_split_1 = 0.14 if indoors else 0.07; l.directional_shadow_split_2 = 0.32 if indoors else 0.18; l.directional_shadow_split_3 = 0.58 if indoors else 0.45
+
+
+## A hard sun: far off, with no air to soften it. Given a wide disc and a heavy blur, its
+## shadow leaks, and daylight comes up speckled through solid hull.
 static func starlight() -> DirectionalLight3D:
-	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SUN.normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = 4.4; l.light_angular_distance = 0.0
-	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.directional_shadow_split_1 = 0.07; l.directional_shadow_split_2 = 0.18; l.directional_shadow_split_3 = 0.45; l.shadow_blur = 1.5; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 1.7; return l
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SUN.normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = SUNLIGHT; l.light_angular_distance = 0.0
+	l.shadow_enabled = true; reach(l, false); l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = SUN_IN_DUST; return l

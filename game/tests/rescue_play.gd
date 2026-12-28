@@ -42,6 +42,9 @@ func _climb() -> void:
 	var here := g.body.position; await idle(1.5); check(g.body.position.distance_to(here) < 0.08, "and it stays put: %.2f" % g.body.position.distance_to(here))
 	check(await ahead(func() -> bool: return g.body.position.y > 7.0, 6.0), "to the walkway: " + where()); check(await ahead(func() -> bool: return g.climb.frame.y.y < -0.6 or g.body.position.y > 8.4, 6.0), "out along its underside, or up past it: " + where()); _still("under")
 	await tap(KEY_SPACE); check(await until(func() -> bool: return g.climb.grips and g.body.position.y < 2.5, 5.0) , "let go, and land: " + where()); await idle(0.7); check(g.climb.grips and g.body.position.y < 2.5, "and holds what it landed on: " + where())
+	# Let go of close beside a wall: what one only falls past is not caught hold of.
+	g.climb.frame = Basis.IDENTITY; g.climb.grips = false; g.climb._free = 0.0; g.body.velocity = Vector3.ZERO; g.body.position = Vector3(-18.2, 6.0, 47.1)
+	check(await until(func() -> bool: return g.climb.grips, 5.0) and g.body.position.y < 2.5, "falls past the wall, down to the floor: " + where())
 	# Up the fallen girder, and round it.
 	await put(Vector3(-9.0, 0.05, 54.5)); await idle(0.5); var wreck: MillLength = g.things[g.sim.wreck()]; g.yaw = PI / 2; check(await ahead(func() -> bool: return g.stands_on() == wreck, 4.0), "on to the girder: " + where()); check(await ahead_to(Vector3(-14.5, 6.0, 54.5), func() -> bool: return g.body.position.y > 4.0, 6.0), "and up it: " + where()); _still("girder"); check(wreck.worst > 0.0, "it feels the weight: %.2f" % wreck.worst)
 

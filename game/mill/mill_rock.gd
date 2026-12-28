@@ -27,10 +27,17 @@ const COARSE := 2.0
 const SMALL := 340
 ## Which of her paints each stuff of the plates by the deck has, as tools/blender/hullnear.py has it too, and where along her the lamps over
 ## them burn.
-const PAINTED := {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts", "pipe": "pipe", "line": "ochre", "oxide": "girder", "deck": "door", "steel": "steel", "edge": "steel", "motor": "door", "rubber": "rubber", "shadow": "dark"}
+const PAINTED := {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts", "pipe": "pipe", "line": "ochre", "oxide": "girder", "deck": "tread_dark", "steel": "steel", "edge": "steel", "motor": "door", "rubber": "rubber", "shadow": "dark"}
 const BURNS := 74.0
 ## Which of the bays of her side stands where, from the forward end: 3 and 4 are the plain ones. The port, the throat and the lock have their own.
 const BAYS: Array[int] = [0, 2, 0, 1, 3, 0, 2, 4, 0, 3, 1, 4, 2, 3, 0, 1]
+## Where in each kind of bay there is a batten with a plate for the number of its frame, and how high and how far out that is (JOINTS, TAG and
+## TAG_OUT in tools/blender/rock_side.py).
+const TAGS := {"HullOut0": [2.2, 4.0], "HullOut1": [4.0], "HullOut2": [-1.9, 4.0], "HullOut3": [-0.4, 1.9, 4.0], "HullOut4": [-2.0, 0.1, 4.0], "HullOutPort": [4.0]}
+const TAG := Vector2(1.72, 0.4645)
+## Her frames are counted from the bow, one to every two and a half metres.
+const FRAME := 2.5
+const BOW := -331.5
 ## Forward of the works she is only as high as the sides of her holds, and open over them: from here on, and that high. Each hold is so long.
 const WORKS := -4.0
 const GUNWALE := 3.45
@@ -254,7 +261,8 @@ func _bring_next(all := false) -> void:
 	if _next_task >= 0:
 		if not all and not WorkerThreadPool.is_task_completed(_next_task): return
 		WorkerThreadPool.wait_for_task_completion(_next_task); _next_task = -1
-		for k: int in _fine.keys(): if k != game.sim.belt.here: (_fine[k].node as Node).queue_free(); _fine.erase(k)
+		# Not the one that is still drawn as hers: on a guest's machine, word of where she lies can come before she is put there.
+		for k: int in _fine.keys(): if k != game.sim.belt.here and _fine[k].node != ground: (_fine[k].node as Node).queue_free(); _fine.erase(k)
 		_hold(_next, _next_body).visible = false; _strew(_fine[_next].node, _next, _next_body, _next_lying); _drift(0.0)
 	var on: Node3D = _fine[_next].node; var till := _next_made.size() if all else mini(_next_shown + 12, _next_made.size())
 	for k in range(_next_shown, till): _show(on, _spot(_next_body, k), _next_made[k])
@@ -322,18 +330,43 @@ func _hull() -> void:
 		var m := _set_out(what, Vector3(OUT_X, 0, z), 90, true); hall.group = ""; m.reparent(_near, false)
 		# Past both ends of the deck she is as she is from far off, but as solid as she was.
 		if k == 0 or k == NEAR - 1: m.visible = false
-	# Solid behind the plates, but for the three ways through.
-	var way := MillPorch.AT.z; var half := MillPorch.WIDE * 0.5
-	for r: Array in [[-420.0, WORKS, -60.0, GUNWALE], [WORKS, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, way - half, -60.0, 78.0], [way + half, 500.0, -60.0, 78.0], [way - half, way + half, MillPorch.TALL, 78.0], [way - half, way + half, -60.0, -0.05], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(AABB(Vector3(OUT_X - 0.25, r[2], r[0]), Vector3(0.7, r[3] - r[2], r[1] - r[0])))
+		else: for x: float in TAGS.get(what, []): _numbered(z - x)
+	# Solid behind the plates, but for the three ways through. The crew's is cut wider than the way itself: its edge ends behind the ring round it.
+	var way := MillPorch.AT.z; var clear := 0.08; var half := MillPorch.WIDE * 0.5 + clear; var top := MillPorch.TALL + clear
+	for r: Array in [[-420.0, WORKS, -60.0, GUNWALE], [WORKS, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, way - half, -60.0, 78.0], [way + half, 500.0, -60.0, 78.0], [way - half, way + half, top, 78.0], [way - half, way + half, -60.0, -0.05], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(AABB(Vector3(OUT_X - 0.25, r[2], r[0]), Vector3(0.7, r[3] - r[2], r[1] - r[0])))
 	_holds()
 	# The deck the crew worked from, out along her side.
 	for k: int in DECK: for part: String in (["ApronCutA", "ApronCutB"] if DECK[k] == "ApronCut" else [DECK[k]]): _set_out(part, Vector3(OUT_X, 0, (k + 0.5) * SPAN), 90, true).reparent(_near, false)
+	_grates()
 	for k: int in [DECK.keys().min(), DECK.keys().max() + 1]: _set_out("ApronEnd", Vector3(OUT_X, 0, k * SPAN), 90, true).reparent(_near, false)
 	_like_her()
 	# The lamps under her brow that still burn. On herself they are painted; these are for the near plates, and for what is bolted to the deck.
 	for z: float in BROW: _brow.append(_burns(Vector3(47.8, 27.0, z), Vector3(43.5, 9.0, z + 1.5), BURNS, 26.0, 56.0, 1.5, _outside))
 	# And those under the deck, on what hangs below it.
 	for z: float in UNDER: _burns(Vector3(50.6, 7.6, z), Vector3(44.2, -4.0, z), 127.0, 14.0, 60.0, 2.0, _near)
+
+
+## The number of the frame behind a batten, on its plate. It is read from the deck and nowhere else.
+func _numbered(z: float) -> void:
+	var l := game.view.hall._painted("FR %d" % roundi((z - BOW) / FRAME), Vector3(OUT_X + TAG.y, TAG.x, z), 90.0, 0.15); l.modulate = Color(0.035, 0.034, 0.032, 0.86); l.layers = SHADE; l.visibility_range_end = 45.0; l.reparent(_near, false)
+
+
+## The gratings in the deck. Over those by one's feet there are bars to look down between; from further off a bar is thinner than a point of the
+## screen, and all of them together are one sheet that a shader draws them on. They lie in the middle row, between
+## the plates (tools/blender/rock_side.py). Of what the torch left only one is whole.
+const PANEL := SPAN / 4.0
+const BARS_SEEN := 3.2
+func _grates() -> void:
+	var sheet := ShaderMaterial.new(); sheet.shader = load("res://kit/grating.gdshader"); sheet.set_shader_parameter("steel", (Harrow.PAINTS.steel[0] as Color).linear_to_srgb()); sheet.set_shader_parameter("dark", Color(0.024, 0.0235, 0.022).linear_to_srgb()); sheet.set_shader_parameter("grime", Hall._dirt())
+	for bay: int in DECK:
+		var mid := (bay + 0.5) * SPAN; var cut: bool = DECK[bay] == "ApronCut"
+		for k: int in ([3] if cut else range(4)):
+			var x := (k + 0.5) * PANEL - SPAN * 0.5
+			var bars := _set_out("GrateBars0", Vector3(OUT_X, 0, mid - x), 90); bars.visibility_range_end = BARS_SEEN; bars.visibility_range_end_margin = 0.2; bars.reparent(_near, false)
+			var one := _set_out("GrateSheet0", Vector3(OUT_X, 0, mid - x), 90); one.visibility_range_begin = BARS_SEEN; one.visibility_range_begin_margin = 0.2; one.reparent(_near, false); one.set_surface_override_material(0, sheet)
+		# What feet and dropped things rest on is the tops of the bars, whichever of the two is drawn.
+		var long := PANEL if cut else SPAN; var b := MillSolid.box(_near, Vector3(GRATED.y - GRATED.x, 0.03, long), Vector3(OUT_X + (GRATED.x + GRATED.y) * 0.5, -0.0276, mid - (SPAN * 0.5 - long * 0.5))); b.collision_layer = 1
+const GRATED := Vector2(2.61, 5.63)
 
 
 ## One of her own lamps, for what stands in her shade: from here to there, in her space.

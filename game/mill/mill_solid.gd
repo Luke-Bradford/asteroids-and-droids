@@ -10,10 +10,14 @@ static func box(on: Node3D, size: Vector3, at: Vector3, turn := Vector3.ZERO) ->
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = size; c.shape = s; b.add_child(c); b.position = at; b.rotation = turn; b.collision_mask = 0; on.add_child(b); return b
 
 
-## Solid to its own mesh.
+## On a thing with a simpler one to be felt by than to be seen by: that mesh.
+const PLAIN := "plain"
+
+
+## Solid to its own mesh, or to the plain one that was kept for it.
 static func like(m: MeshInstance3D) -> StaticBody3D:
-	if not _shapes.has(m.mesh): _shapes[m.mesh] = m.mesh.create_trimesh_shape(); (_shapes[m.mesh] as ConcavePolygonShape3D).backface_collision = true
-	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = _shapes[m.mesh]; b.add_child(c); b.collision_mask = 0; m.add_child(b); return b
+	var by: Mesh = m.get_meta(PLAIN, m.mesh); if not _shapes.has(by): _shapes[by] = by.create_trimesh_shape(); (_shapes[by] as ConcavePolygonShape3D).backface_collision = true
+	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = _shapes[by]; b.add_child(c); b.collision_mask = 0; m.add_child(b); return b
 
 
 ## Solid to only so much of its mesh as is made of `what`: a wall's cupboards and stairs, and not every weld behind them.
@@ -36,6 +40,8 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	box(on, Vector3(3, 26, 100), Vector3(-19.95, 20.5, 48))
 	for r: Array in [[-2.0, 24.6], [39.4, 72.6], [79.4, 98.0]]: box(on, Vector3(3, 8.6, r[1] - r[0]), Vector3(-19.95, 3.4, (r[0] + r[1]) * 0.5))
 	box(on, Vector3(40, 34, 1), Vector3(0, 16, 0.05)); box(on, Vector3(18, 18, 0.6), Vector3(0, 23.9, 95.7)); box(on, Vector3(20, 1, 14), Vector3(0, -0.5, 104)); box(on, Vector3(18, 0.4, 14), Vector3(0, 15.0, 103))
+	# Under the landing: three racks, the spare length of ring, a bench and lockers.
+	for r: Array in [[-10.75, -1.85, 1.9], [0.35, 5.15, 1.5], [7.9, 12.85, 1.9]]: box(on, Vector3(r[1] - r[0], r[2], 1.25), Vector3((r[0] + r[1]) * 0.5, r[2] * 0.5, 1.17))
 	# Balcony, stair, walkways.
 	box(on, Vector3(40, 0.3, 5.1), Vector3(0, 7.85, 3.35)); var slope := atan2(8.0, 8.0); var long := 8.0 * sqrt(2.0)
 	box(on, Vector3(2.20, 0.2, long), Vector3(-14, 4.0 - 0.10, 9.95 - 0.05), Vector3(slope, 0, 0))
@@ -52,7 +58,7 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 		# The drum, and the rim of its cold end. Solid right through, for things are swung against them.
 		for r: Array in [[0.0, 5.7, 11.4], [-5.65, 6.04, 2.0]]: var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X + r[0], MillHall.DRUM_UP, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = r[1]; s.height = r[2]; (c.get_child(0) as CollisionShape3D).shape = s
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["MillBase", "Stator", "Heap0", "Heap1", "Spill", "Drift", "WallPort", "Mouth", "RingHold", "RingBreak", "Trunk"]:
+		for name: String in ["MillBase", "Stator", "Heap0", "Heap1", "Spill", "Drift", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk"]:
 			if m.mesh == hall.pieces[name]: like(m)
 	# The crew's side.
 	var z := crew.position.z

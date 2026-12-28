@@ -117,7 +117,7 @@ The stalls are on the balcony, where the droid first woke. There are two. One, t
 - **The cold** takes a day and a half from start to finish, and only gets a third of the way while there is air in the vessel.
 - **The fuel** is only to be read, on the glass of the tanks. There are two: deuterium, which keeps, and what was tritium and is now helium-3. The two burn together ([paper](https://arxiv.org/pdf/2002.12686)).
 - **How the shove gets in.** A gun either side, just behind the fore plug, each fed by a trunk from the wheel room. They throw the fuel in as a beam. ITER is to have two of the kind, at 16.5 MW each ([ITER](https://www.iter.org/node/2753)); ours give everything in seconds.
-- **The ice** starts where the cold goes in and where the leads come out, and creeps. A sound magnet sits in a jacket with nothing in it, so most of each hoop stays black. The one whose line was sawn has let air into its jacket, and goes white all over.
+- **The ice** starts where the cold goes in and where the leads come out, and creeps. A sound magnet sits in a jacket with nothing in it, so most of each hoop stays black. On a sound one it is only frost, a hand or two wide round the pipes' necks, the leads and the valve on top, and wet at its edge. How far it has got is how cold that coil is, and it can be read from the walk. The one whose line was sawn has let air into its jacket, and goes white all over.
 - **The watch** has one screen that says how each thing stands, and a bar for two hands. It says what is missing when it is pulled too soon, and nothing is spent.
 - **Once lit** it gives 4,000 kW. It needs its hoops kept cold: turn the pumps off and it goes out in about eighteen hours, and says so. It wakes anybody asleep.
 

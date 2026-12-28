@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Matrix  # noqa: E402
 
 import shapes  # noqa: E402
-from parts import FACE, grab, hatch, loft, louvres, octagon, pierced, rounded, shell, soften, sunk, vent, wear_rims  # noqa: E402
+from parts import FACE, grab, hatch, loft, louvres, squared, pierced, rounded, shell, soften, sunk, vent, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
 
 WIDE, HIGH = 3.36, 7.18  # half width and top of a bay
@@ -40,10 +40,14 @@ def frame(p, mat, inner, outer, z0, z1, soft=0.05):
 
 
 def armour(p, mat, where, w, h, d=0.10, cut=0.16, fixings=True):
-    """One plate of the hull's own armour, its corners cut, standing d proud of `where`."""
-    p.slab(mat, where @ at(0, 0, d / 2), octagon(w, h, cut, 0.04), d, 0.022)
+    """One plate of the machine's own, standing d proud of `where`, on small screws all round."""
+    p.slab(mat, where @ at(0, 0, d / 2), squared(w, h, cut, 0.04), d, 0.022)
     if fixings:
-        sunk(p, where @ at(0, 0, d), [(sx * (w / 2 - 0.10), sy * (h / 2 - cut - 0.05)) for sx in (-1, 1) for sy in (-1, 1)], 0.022)
+        n, m = max(1, round((w - 0.12) / 0.36)), max(1, round((h - 0.12) / 0.36))
+        for k in range(n + 1):
+            for j in range(m + 1):
+                if k in (0, n) or j in (0, m):
+                    p.lathe("steel", where @ at((k / n - 0.5) * (w - 0.12), (j / m - 0.5) * (h - 0.12), d - 0.001, 0, FACE), [(0.0135, 0), (0.0135, 0.007), (0.010, 0.0095), (0, 0.0095)], 6)
 
 
 def shut_out(p, holes=()):
@@ -214,24 +218,36 @@ def lean():
     wall: they never move, and there is nothing on them to catch. What has crept in for a hundred years lies along the sill."""
     p, r = Piece("Lean"), random.Random(11)
     p.box("shadow", at(0, -0.02, (NEAR + FAR) / 2), (2.72, 0.05, FAR - NEAR), 0)
+    plates = []
     for k in range(4):
         z = NEAR + (k + 0.5) * EACH
         # One of them never lay quite level again.
         q = at(0, 0.004, z, 0, 0.35 if k == 1 else 0, 0.5 if k == 1 else 0)
-        p.slab("iron", q @ at(0, -0.011, 0, 0, -FACE), octagon(2.58, EACH - 0.035, 0.12, 0.03), 0.045, 0.010)
+        plates.append(q)
+        p.slab("iron", q @ at(0, -0.011, 0, 0, -FACE), squared(2.58, EACH - 0.035, 0.12, 0.03), 0.045, 0.010)
         for s in (-1, 1):
             w = at(s * 1.42, 0, z)
-            p.slab("hull", w @ at(0, -0.02, 0, 0, -FACE), octagon(0.24, EACH - 0.02, 0.04, 0.015), 0.08, 0.014)
+            p.slab("hull", w @ at(0, -0.02, 0, 0, -FACE), squared(0.24, EACH - 0.02, 0.04, 0.015), 0.08, 0.014)
             sunk(p, w @ at(0, 0.020, 0, 0, -FACE), [(0, a * (EACH / 2 - 0.12)) for a in (-1, 1)], 0.016)
-    p.slab("hull", at(0, -0.02, FAR + 0.10, 0, -FACE), octagon(3.08, 0.20, 0.04, 0.015), 0.08, 0.014)
+    p.slab("hull", at(0, -0.02, FAR + 0.10, 0, -FACE), squared(3.08, 0.20, 0.04, 0.015), 0.08, 0.014)
     # Scratches, all one way, closing a little on the mouth; and dust combed into streaks with them.
-    for k in range(130):
+    def lies(x, z, long):
+        """A place on the face of whichever plate is there, so that what is on it lies as crooked as it does. None over a gap."""
+        k = min(3, int((z - NEAR) / EACH))
+        off = z - NEAR - (k + 0.5) * EACH
+        return plates[k] @ at(x, 0.0115, off) if abs(off) + long / 2 < EACH / 2 - 0.05 else None
+
+    for k in range(170):
         z, x, long = r.uniform(NEAR + 0.2, FAR - 0.3), r.gauss(0, 0.52), r.uniform(0.15, 1.1)
-        if abs(x) < 1.22 and z + long / 2 < FAR and z - long / 2 > NEAR:
-            p.box("steel", at(x, 0.0179, z, x * 7 + r.uniform(-2.5, 2.5)), (r.choice((0.0015, 0.0025, 0.004)), 0.0016, long), 0)
+        w = lies(x, z, long) if abs(x) < 1.22 else None
+        if w:
+            p.box("steel", w @ at(0, 0.0014, 0, x * 7 + r.uniform(-2.5, 2.5)), (r.choice((0.0015, 0.0025, 0.004)), 0.0016, long), 0)
     for k in range(90):
         z, x, long, wide = r.uniform(NEAR + 0.2, FAR - 0.5), r.uniform(-1.2, 1.2), r.uniform(0.08, 0.34), r.uniform(0.0015, 0.0045)
-        p.slab("dust", at(x, 0.0135, z, x * 7 + r.uniform(-4, 4), -FACE), [(-wide, -long / 2), (wide, -long / 2), (wide * 0.1, long / 2), (-wide * 0.1, long / 2)], 0.003, 0)
+        w = lies(x, z, long)
+        if not w:
+            continue
+        p.slab("dust", w @ at(0, 0.0004, 0, x * 7 + r.uniform(-4, 4), -FACE), [(-wide, -long / 2), (wide, -long / 2), (wide * 0.1, long / 2), (-wide * 0.1, long / 2)], 0.003, 0)
     # What lies along the sill, sorted by a hundred years of creeping: dust, grit, and everything anybody ever dropped.
     for k in range(420):
         x = r.uniform(-1.28, 1.28)
@@ -310,14 +326,14 @@ def give():
     p = Piece("Give")
     shut_out(p)
     whole = [(WIDE, 0.0), (WIDE, HIGH), (-WIDE, HIGH), (-WIDE, 0.0)]
-    mouth = octagon(2.10, 1.80, 0.42, 0.06)
+    mouth = rounded(2.10, 1.80, 0.16)
     mouth = [(x, y + 1.86) for x, y in mouth]
-    slot = [[(x + sx, y + 2.86) for x, y in octagon(0.40, 3.30, 0.10, 0.03)] for sx in SLOTS]
+    slot = [[(x + sx, y + 2.86) for x, y in squared(0.40, 3.30, 0.10, 0.03)] for sx in SLOTS]
     pierced(p, "hull", at(0, 0, 1.60), whole, [mouth, *slot], 0.70, 0.045)
     p.box("shadow", at(0, HIGH / 2, 0.55), (WIDE * 2, HIGH, 0.10), 0)
     # The chamber: two tighter frames, then a room with light let into its corners. Its back is a bank of field fins.
     for w, h, z0, z1, mat in ((1.86, 1.62, 1.30, 1.72, "iron"), ):
-        frame(p, mat, [(x, y + 1.86) for x, y in octagon(w, h, 0.38, 0.05)], [(x, y + 1.86) for x, y in octagon(2.30, 2.00, 0.44, 0.05)], z0, z1, 0.04)
+        frame(p, mat, [(x, y + 1.86) for x, y in squared(w, h, 0.38, 0.05)], [(x, y + 1.86) for x, y in squared(2.30, 2.00, 0.44, 0.05)], z0, z1, 0.04)
     p.box("slat", at(0, 1.86, 0.66), (1.95, 1.75, 0.08), 0.02)
     for k in range(13):
         p.box("iron", at(0, 1.14 + k * 0.12, 0.745), (1.74, 0.045, 0.09), 0.010)
@@ -343,7 +359,7 @@ def give():
     grab(p, at(-1.52, 1.62, 2.02), 0.26, 0.05, 0.014)
     # The stores: slots of thick glass sunk in the hull, a lamp up one side of each.
     for k, (x, col) in enumerate(zip(SLOTS, ("steel", "copper", "motor", "line"))):
-        pierced(p, "iron", at(x, 2.86, 1.965), octagon(0.58, 3.48, 0.13, 0.03), [octagon(0.36, 3.26, 0.09, 0.02)], 0.09, 0.025)
+        pierced(p, "iron", at(x, 2.86, 1.965), squared(0.58, 3.48, 0.13, 0.03), [squared(0.36, 3.26, 0.09, 0.02)], 0.09, 0.025)
         p.box("glass", at(x, 2.86, 1.90), (0.38, 3.28, 0.02), 0)
         p.box("shadow", at(x, 2.86, 1.30), (0.50, 3.4, 0.06), 0)
         p.box("window", at(x + 0.17, 2.86, 1.42), (0.012, 3.0, 0.030), 0)
@@ -357,7 +373,7 @@ def give():
     for s in (-1, 1):
         armour(p, "hull", at(s * 2.64, 6.30, 1.95), 1.36, 1.36, 0.09, 0.22)
         vent(p, at(s * 2.64, 6.30, 2.04), 0.90, 0.70, 4)
-    pierced(p, "iron", at(0, 4.20, 1.99), octagon(3.10, 1.50, 0.34, 0.05), [octagon(2.74, 1.14, 0.26, 0.04)], 0.14, 0.03)
+    pierced(p, "iron", at(0, 4.20, 1.99), squared(3.10, 1.50, 0.34, 0.05), [squared(2.74, 1.14, 0.26, 0.04)], 0.14, 0.03)
     p.box("shadow", at(0, 4.20, 1.94), (2.80, 1.2, 0.03), 0)
     for k, (mat, r) in enumerate((("pipe", 0.115), ("steel", 0.085), ("copper", 0.070), ("pipe", 0.095))):
         y = 4.60 - k * 0.27

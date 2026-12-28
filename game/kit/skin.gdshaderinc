@@ -1,6 +1,7 @@
 // A thing with a skin of its own, in three layers. A scan of what it is made of, laid on by the thing's own page, so that it is cut and
 // turned as real plate is. What a hundred years did, from the page bake.py wrote (red: near a corner, green: shut in, blue: open to the
 // room). And the light that comes off everything else in the room, which bake.py worked out by following it round.
+#define OWN_AIR
 #include "res://kit/air.gdshaderinc"
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -10,8 +11,6 @@ uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D lamps : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform sampler2D stair : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform bool by_air = false;                 // lit by the light in the air, not by a page: for places too big to have one
-uniform float lamps_on = 0.0;
-uniform float stair_on = 0.0;
 uniform vec3 colour = vec3(0.5);             // what it comes to on the whole, in linear light
 uniform vec3 under = vec3(0.30, 0.29, 0.27); // what shows where the top coat has gone, and whether that is bare metal
 uniform float under_metal = 1.0;
@@ -26,8 +25,8 @@ uniform float chips = 0.0;                   // and how much of it has been knoc
 uniform float dirt = 0.6;
 uniform float walked = 0.0;                  // boots: what stands up of it is rubbed bright where people went
 uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here, this far across the room and this far to either side
-uniform float rime = 0.0;                    // how far ice has grown out of the air on something very cold, from the two places it is coldest
-uniform vec3 rime_from = vec3(0.0); uniform vec3 rime_too = vec3(0.0); uniform float rime_reach = 1.5;
+uniform float rime = 0.0;                    // how cold it is, 0 to 1: so far has ice grown out of the air, round the places where the cold comes out
+uniform vec3 rime_from[5]; uniform float rime_reach = 0.4; // past two metres it is not frost but a crust
 #ifdef STRIP
 uniform float gone = 0.0;                    // taken apart: how much of it has gone. Whole parts loosen one after another, hot where they part
 #endif
@@ -97,18 +96,25 @@ void fragment() {
 	float foot = step(0.0001, walked) * clamp(smoothstep(0.10, 0.65, m.g + (far.a - 0.3) * 0.3) + smoothstep(0.55, 0.15, m.b) * 0.4, 0.0, 1.0);
 	col = mix(col, vec3(0.020, 0.018, 0.015), foot * 0.62); r = mix(r, 0.93, foot * 0.8);
 
-	// Ice stands up off what it grows on in lumps: the slope of how thick it lies turns the light.
-	vec2 lumps = vec2(0.0);
+	// Ice, grown out of the air. A crust stands up off what it grows on. Frost is no thicker than breath on a window: one sees the paint through its
+	// edge, and past its edge it is wet, and the wet runs down.
 	if (rime > 0.0) {
-		float off = min(distance(pos, rime_from), distance(pos, rime_too) * 1.35) + (far.b - 0.35) * 1.3 + (near.b - 0.35) * 0.8;
-		float thick = clamp(1.0 - off / max(rime_reach * rime, 0.01), 0.0, 1.0);
-		float ice = smoothstep(0.02, 0.22, thick + (near.r - 0.3) * 0.16 + (m.r + m.g) * 0.05 * step(0.01, thick));
-		float lump = ice * (0.3 + smoothstep(0.1, 0.6, thick)) * (near.b * 0.7 + near.r * 0.3); lumps = vec2(dFdx(lump), dFdy(lump)) * ice;
-		col = mix(col, mix(vec3(0.33, 0.39, 0.44), vec3(0.58, 0.64, 0.69), smoothstep(0.05, 0.45, thick) * (0.75 + near.b * 0.5)), ice); r = mix(r, 0.55 + near.r * 0.3, ice); me *= 1.0 - ice;
+		vec4 crumb = texture(age, at * 2.6 + own); vec4 lump = texture(age, at * 0.55 + own.yx);
+		float reach = max(rime_reach * rime, 0.01); float crust = step(2.0, rime_reach); float off = 1e3; float drip = 1e3;
+		for (int k = 0; k < 5; k++) { vec3 d = pos - rime_from[k]; off = min(off, length(d)); d.y *= d.y < 0.0 ? 0.42 : 1.15; drip = min(drip, length(d)); }
+		float ragged = (far.b - 0.35) * 0.7 + (near.b - 0.35) * 0.55 + (crumb.b - 0.4) * 0.22;
+		float thick = 1.0 - off / reach + ragged * mix(0.8 * smoothstep(0.15, 0.75, off / reach), 0.3, crust);
+		float ice = mix(smoothstep(0.0, 0.62, thick) * (0.72 + 0.28 * smoothstep(0.25, 0.6, crumb.a + near.b * 0.4)), smoothstep(0.02, 0.20, thick), crust);
+		float wet = smoothstep(-0.30, -0.05, 1.0 - drip / (reach * 1.5) + ragged * 0.6) * (1.0 - smoothstep(0.25, 0.75, ice)) * (1.0 - crust);
+		col *= 1.0 - 0.38 * wet * painted; r = mix(r, 0.10, wet * 0.85);
+		float deep = crust * smoothstep(0.05, 0.45, thick);
+		col = mix(col, mix(vec3(0.60, 0.66, 0.71), vec3(0.80, 0.85, 0.89), deep) * (0.84 + 0.26 * crumb.b), ice * mix(0.88, 1.0, deep)); r = mix(r, 0.55 + crumb.a * 0.25, ice); me *= 1.0 - ice;
+		float stands = mix(crumb.b * 0.35, lump.b * 0.55 + crumb.b * 0.35, crust);
+		bend = mix(bend, normalize(vec3(dFdx(stands), dFdy(stands), 0.0) * 8.0 * smoothstep(8.0, 1.5, -VERTEX.z) + vec3(0.0, 0.0, 1.0)) * 0.5 + 0.5, ice * mix(0.45, 0.75, crust));
 	}
 
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me;
-	NORMAL_MAP = vec3(bend.xy - lumps * 0.6, bend.z); NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
+	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
 	// What reaches a corner off the walls is in the baked light already. The engine darkens that a second time by AO, which is here for what
 	// shines, so it is given back.
 	float open = max(mix(0.35, 1.0, m.b) * mix(1.0, 0.45, m.g), 0.05);

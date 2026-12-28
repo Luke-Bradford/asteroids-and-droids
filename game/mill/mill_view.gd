@@ -58,7 +58,7 @@ var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
 func build() -> void:
-	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall.wear(MillDeep.fitted()); hall._load(MillGallery.PATH); hall._load(MillHomes.PATH); hall._load(MillPlot.PATH); hall._load("res://assets/models/coat/coat.glb"); if Commons.baked(): for n in LIVED: if Fitted.made(n): hall.dress(Fitted.new(n, n + "_skins"))
+	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall.wear(MillDeep.fitted()); hall._load(MillGallery.PATH); hall.wear(MillGallery.fitted(), MillGallery.FELT, true); hall._load(MillHomes.PATH); hall._load(MillPlot.PATH); hall._load("res://assets/models/coat/coat.glb"); if Commons.baked(): for n in LIVED: if Fitted.made(n): hall.dress(Fitted.new(n, n + "_skins"))
 	for n: String in crew.dressed: if hall.pieces.get(n) == crew.pieces[n]: hall.dressed[n] = crew.dressed[n]
 	DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
@@ -68,7 +68,7 @@ func build() -> void:
 	hall.group = ""; hall.filth = 1.0
 	for id: String in MillMap.MACHINES: _machine(id)
 	for at: Vector3 in MillSleep.STALLS.slice(0, MillSleep.HERS): hall.put("Cradle", at); MillSolid.like(hall.get_child(-1))
-	hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0)
+	hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0); (hall.get_child(-1) as OmniLight3D).light_specular = 0.0
 	hall.put("RingPort", MillMap.RING_AT); for k in 3: _port("ring", k)
 	for k in 3: _port("phases", k)
 	add_child(windows); windows.build(hall); add_child(pilot); pilot.build(); _wrecks(); _crew_side(); MillSolid.build(self, hall, crew)
@@ -187,6 +187,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	for k: int in out.keys(): out[k] -= dt; if out[k] <= 0.0: out.erase(k)
 	for k in MillHall.BAYS:
 		if _switch(hall, "bank%d" % k, (lit and _bank > k + 1.0 and not out.has(k)) or (k == 0 and sim.working("balcony"))) and lit: _sound("bank", Vector3(9.0 if k % 2 else -9.0, 24.0, (k + 0.5) * 8.0), 1.0, 1.0 - k * 0.012, 30.0)
+	_switch(hall, "walks", sim.live("hall"))
 	_switch(hall, "mill0", sim.live("drive") and sim.lacks("drive") == "")
 	for k: int in [1, 2]: _switch(hall, "mill%d" % k, sim.bus())
 	if _switch(hall, "lock", sim.bus()) and sim.bus() and sim.open > 0.0: _sound("bank", Vector3(0, 8, LOCK + 5), 0.8, 1.2, 20.0)
@@ -196,7 +197,9 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	# Short of power they burn low, and a supply near its limit makes them flutter.
 	for id: String in ["balcony", "hall", "commons"]:
 		var full := (1.0 - sim.sag(id)) * (1.0 - sim.strain(id) * (0.05 + 0.10 * absf(sin(_clock * 17.0) * sin(_clock * 6.3)))); var to := snappedf(clampf(full, 0.25, 1.0), 0.02)
-		if id == "hall": for k in MillHall.BAYS: hall.dim("bank%d" % k, to)
+		if id == "hall":
+			hall.dim("walks", to)
+			for k in MillHall.BAYS: hall.dim("bank%d" % k, to)
 		else: (hall if id == "balcony" else crew).dim(id, to)
 	for id: String in levers: (levers[id] as Node3D).rotation.x = lerpf((levers[id] as Node3D).rotation.x, -0.75 if sim.on[id] else 0.75, minf(1.0, dt * 14.0))
 	for id: String in parts: (parts[id] as Node3D).visible = sim.lacks(id) == "" and id != "coolant"
@@ -217,7 +220,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0))
 	_print_ghost(sim)
 	if _slow <= 0.0: _slow = 0.2; _write(sim)
-	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning())
+	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning().merged({"sun": Color.WHITE * MillHall.SUN_BOUNCE}, true))
 	else: hall.air.leave()
 	if crew.air == null: return
 	if crew.visible: crew.air.throw(hall.burning().merged(crew.burning(), true).merged(crew.also, true))

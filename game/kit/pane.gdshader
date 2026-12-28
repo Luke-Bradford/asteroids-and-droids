@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode depth_draw_never, cull_back;
+#define OWN_AIR
 #include "res://kit/air.gdshaderinc"
 // Thick old glass with a page of its own: clear in the middle where somebody wiped it, a hundred years of dust drifted in against its rims.
 uniform sampler2D age : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -7,8 +8,6 @@ uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D lamps : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform sampler2D stair : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform bool by_air = false; // see skin.gdshader
-uniform float lamps_on = 0.0;
-uniform float stair_on = 0.0;
 uniform float across = 24.0;
 uniform float dusty = 1.0;  // how much of that dust there is: people kept some windows clean while they could
 instance uniform float which = 0.0;

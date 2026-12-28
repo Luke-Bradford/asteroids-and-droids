@@ -73,7 +73,7 @@ def main(glb, place, out, hall):
     heads = [TURN.to_3x3() @ Vector((x, y, z)) for lo, hi, step in DRESS["halls"][hall]["heads"] for x in _run(lo[0], hi[0], step[0]) for y in _run(lo[1], hi[1], step[1]) for z in _run(lo[2], hi[2], step[2])]
     bpy.ops.import_scene.gltf(filepath=glb, merge_vertices=True)
     for o in list(bpy.data.objects):
-        keep = o.type == "MESH" and not any(o.name.startswith(n) for n in rule["leave"])
+        keep = o.type == "MESH" and not any(o.name.startswith(n) for n in rule["leave"]) and o.name in rule.get("only", [o.name])
         if not keep:
             bpy.data.objects.remove(o)
     obs = sorted(bpy.data.objects, key=lambda o: o.name)
