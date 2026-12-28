@@ -10,6 +10,7 @@ void vertex() {
 	float now = max(r, pixel * 0.62); VERTEX = middle + NORMAL * now; thin = r / now; spot = VERTEX; looks = NORMAL;
 }
 void fragment() {
+	if (gone_from(spot, FRAGCOORD.xy)) discard;
 	vec3 n = normalize(looks); sunny = COLOR.a; vec3 col = paint; ALBEDO = col; ROUGHNESS = 1.0 - gloss; METALLIC = metal * 0.5;
 	float back = pow(clamp(dot(n, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5);
 	EMISSION = col * (flood_light * roots(COLOR.r) * flood_most * power + window_light * roots(COLOR.g) * window_most * home + (fill * back + around) * COLOR.b);

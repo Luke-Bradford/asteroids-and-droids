@@ -28,6 +28,8 @@ func _initialize() -> void:
 			var v: Array = VIEWS[n]; var ship: Node3D = g.yards._ship if far else g.hull._ship; eye.environment = g.camera.environment; eye.attributes = g.camera.attributes; eye.near = 0.03; eye.far = g.camera.far; eye.fov = v[2]; eye.make_current()
 			for f in 40: eye.global_position = ship.global_transform * (v[0] as Vector3); eye.look_at(ship.global_transform * (v[1] as Vector3), ship.global_basis.y); await process_frame
 			await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOTS"), n])
-			var ahead := -eye.global_basis.z * 0.12 + eye.global_basis.x * 0.02
-			for k in int(OS.get_environment("DRIFT")): eye.global_position += ahead; await process_frame; await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s-%02d.png" % [OS.get_environment("SHOTS"), n, k])
+			# Told from the ship each time, for the Yards turn and take the eye round with them.
+			for k in int(OS.get_environment("DRIFT")):
+				var step := ((v[1] as Vector3) - (v[0] as Vector3)).normalized() * 0.12 * (k + 1) + Vector3(0, 0, 0.02 * (k + 1)); eye.global_position = ship.global_transform * ((v[0] as Vector3) + step); eye.look_at(ship.global_transform * ((v[1] as Vector3) + step), ship.global_basis.y)
+				await process_frame; await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s-%02d.png" % [OS.get_environment("SHOTS"), n, k])
 	quit()

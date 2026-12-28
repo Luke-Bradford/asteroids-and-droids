@@ -3,6 +3,7 @@
 void vertex() { spot = VERTEX; looks = NORMAL; }
 
 void fragment() {
+	if (gone_from(spot, FRAGCOORD.xy)) discard;
 	vec2 px = fwidth(UV); vec3 n = normalize(looks) * (FRONT_FACING ? 1.0 : -1.0);
 #ifdef SMALL
 	vec4 on = vec4(0.0, 0.25 * (1.0 - COLOR.b), COLOR.b, 0.0); vec4 lamps = vec4(COLOR.r, COLOR.g, 0.0, COLOR.a); float part = 0.5;
@@ -34,10 +35,11 @@ void fragment() {
 
 	// The scan twice at two sizes, that it may not be seen to repeat.
 	vec2 at = UV / metres + part * 5.3; vec3 s1 = texture(scan, at).rgb; vec3 s2 = texture(scan, at.yx * 0.37 + 0.31).rgb; float scuff = clamp((s1.r * 0.6 + s2.r * 0.4 - 0.5) * 1.5 + 0.5, 0.0, 1.0); scuff = mix(0.5, scuff, smoothstep(0.30, 0.06, wide)); float rough = s1.g * 0.6 + s2.g * 0.4;
-	vec3 fine = texture(nor, at).xyz * 2.0 - 1.0; lean += fine.xy * 0.22 * smoothstep(0.08, 0.01, wide);
+	vec3 fine = texture(nor, at).xyz * 2.0 - 1.0; lean += fine.xy * 0.05 * smoothstep(0.08, 0.01, wide);
 	float cloud = texture(grime, UV * vec2(0.013, 0.021) + part).r; float speck = texture(grime, UV * vec2(0.19, 0.27) + part * 3.0).r;
 
-	vec3 col = paint * (1.0 + tone) * mix(0.76, 1.20, scuff) * mix(0.92, 1.08, cloud); float r = clamp(1.0 - gloss + (rough - 0.5) * 0.35 + (cloud - 0.5) * 0.1, 0.12, 1.0); float m = metal; vec3 bare = vec3(0.30, 0.295, 0.285);
+	// Painted steel is one colour with an uneven shine. Uneven colour looks like concrete: only bare metal has much of it.
+	vec3 col = paint * (1.0 + tone) * mix(1.0 - blotch, 1.0 + blotch * 0.8, scuff) * mix(0.96, 1.04, cloud); float r = clamp(1.0 - gloss + (rough - 0.5) * 0.28 + (0.5 - scuff) * 0.10 + (cloud - 0.5) * 0.14, 0.12, 1.0); float m = metal; vec3 bare = vec3(0.30, 0.295, 0.285);
 	// The sun has been on some of it for a hundred years, and what it was on is chalk.
 	float bleached = smoothstep(0.25, 0.9, dot(n, vec3(-0.74, 0.60, -0.22))) * lamps.a; col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * 1.18 + 0.012, bleached * 0.18); r = mix(r, 0.85, bleached * 0.5);
 	float ragged = (speck - 0.5) * 0.75 + (scuff - 0.5) * 0.55;
@@ -61,14 +63,25 @@ void fragment() {
 	vec3 turned = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz * mat3(MODEL_MATRIX));
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.14, 1.0); METALLIC = clamp(m, 0.0, 1.0);
 
-	// What her own lamps throw on her. They hang above what they light, on the whole: so dents and welds take their shade from there.
-	float rake = clamp(1.0 + (turned.y - n.y) * 2.6 * (1.0 - abs(n.y)), 0.25, 2.2); vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz * mat3(MODEL_MATRIX));
+	// What her own lamps throw on her. Dents and welds take their shade from there. Small things take it that the lamps hang above them, as nearly all do.
+	float rake = clamp(1.0 + (turned.y - n.y) * 2.6 * (1.0 - abs(n.y)), 0.25, 2.2); vec3 lamp = normalize(n * (0.55 + 0.45 * abs(n.y)) + vec3(0.0, 0.8, 0.0) * (1.0 - abs(n.y)));
+#ifndef SMALL
+	// Where it grows brighter, there the lamp is. That is on the page too: a metre and a half to each side of here, along her and round her.
+	vec2 ux = dFdx(UV); vec2 uy = dFdy(UV); float area = ux.x * uy.y - ux.y * uy.x;
+	if (lamps.r > 0.02 && abs(area) > 1e-12) {
+		vec2 lx = dFdx(UV2); vec2 ly = dFdy(UV2); vec2 du = (lx * uy.y - ly * ux.y) / area * 1.5; vec2 dv = (ly * ux.x - lx * uy.x) / area * 1.5; float far = max(length(du), length(dv)); float fair = min(1.0, 0.0006 / max(far, 1e-9)); du *= fair; dv *= fair;
+		vec4 l = vec4(textureLod(lamplight, UV2 + du, 1.0).r, textureLod(lamplight, UV2 - du, 1.0).r, textureLod(lamplight, UV2 + dv, 1.0).r, textureLod(lamplight, UV2 - dv, 1.0).r); l *= l; float all = l.x + l.y + l.z + l.w + 0.004;
+		vec2 to = clamp(vec2(l.x - l.y, l.z - l.w) / all * 3.0, -1.0, 1.0); rake = clamp(1.0 - dot(lean, to) * 2.6, 0.25, 2.4);
+		vec3 along = normalize((INV_VIEW_MATRIX * vec4(t * to.x + b * to.y, 0.0)).xyz * mat3(MODEL_MATRIX) + 1e-9); lamp = normalize(n * 0.6 + along * min(length(to), 1.0) * 0.9);
+	}
+#endif
+	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz * mat3(MODEL_MATRIX));
 	vec3 hers = flood_light * roots(lamps.r) * flood_most * power * rake + window_light * roots(lamps.g) * window_most * home + red_light * roots(lamps.b) * red_most * red;
 	// The rocks and hulls that lie over against her have the sun full on them, and that comes back: it is all that is in her shade.
 	float back = pow(clamp(dot(turned, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5); hers += (fill * back + around) * on.b;
 	float gleam = pow(1.0 - clamp(dot(turned, v), 0.0, 1.0), 5.0) * (1.0 - ROUGHNESS); vec3 f0 = mix(vec3(0.04), col, METALLIC);
-	// And they shine in it: as if all of it came from above and a little out, which is where nearly every one of them hangs.
-	vec3 lamp = normalize(n * (0.55 + 0.45 * abs(n.y)) + vec3(0.0, 0.8, 0.0) * (1.0 - abs(n.y))); vec3 glare = shine(turned, lamp, v, clamp(ROUGHNESS * 0.85, 0.2, 1.0), f0) * flood_light * roots(lamps.r) * flood_most * power * PI * 0.8;
+	// And they shine in it.
+	vec3 glare = shine(turned, lamp, v, clamp(ROUGHNESS * 0.85, 0.2, 1.0), f0) * flood_light * roots(lamps.r) * flood_most * power * PI * 0.8;
 	EMISSION = glare + hers * (col * (1.0 - METALLIC * 0.75) + f0 * 0.5 + gleam * 0.4);
 	EMISSION += through * max(0.0, -dot(n, vec3(-0.71, 0.58, -0.21))) * mix(0.75, 1.1, cloud);
 	AO = 1.0;

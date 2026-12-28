@@ -126,18 +126,46 @@ def spread(a):
     return low
 
 
-def page(chans, name):
+def calm(c, near=0.09, reach=2):
+    """Take the grain out of baked light. Each point becomes the mean of those round it that are nearly as bright, so shadows keep their edges.
+    What stands alone among its neighbours goes first."""
+    a = np.zeros((size, size), np.float32)
+    a[used] = c
+    steps = [(y, x) for y in range(-1, 2) for x in range(-1, 2)]
+    out = a.copy()
+    for r in range(0, size, 256):
+        rows = np.arange(r, min(size, r + 256))
+        near9 = []
+        for y, x in steps:
+            q = np.clip(rows + y, 0, size - 1)
+            v, on = np.roll(a[q], -x, 1), np.roll(used[q], -x, 1)
+            near9.append(np.where(on, v, a[rows]))
+        near9 = np.sort(np.stack(near9), 0)
+        out[rows] = np.clip(a[rows], near9[2], near9[6])
+    a, total, weight = out, out.copy(), np.ones_like(out)
+    for y in range(-reach, reach + 1):
+        for x in range(-reach, reach + 1):
+            if x or y:
+                v, on = np.roll(a, (y, x), (0, 1)), np.roll(used, (y, x), (0, 1))
+                w = on * np.clip(1.5 - np.abs(v - a) / near, 0, 1)
+                total += v * w
+                weight += w
+    return (total / weight)[used]
+
+
+def page(chans, name, exact=False):
     out = np.zeros((size, size, 4), np.uint8)
     for k, c in enumerate(chans):
         a = np.zeros((size, size), np.float32)
         a[used] = np.clip(c, 0, 1)
         out[..., k] = (spread(a) * 255 + 0.5).astype(np.uint8)
     # Blender counts rows from the foot, pictures from the top.
-    Image.fromarray(out[::-1]).save(OUT / name, quality=93, alpha_quality=92, method=4, exact=True)
+    Image.fromarray(out[::-1]).save(OUT / name, lossless=exact, quality=60 if exact else 93, alpha_quality=92, method=4, exact=True)
     print("wrote", name, (OUT / name).stat().st_size // 1024, "kB")
 
 
 page([worn, dirt, np.clip(open_, 0, 1), other], "page.webp")
 root = lambda g: np.sqrt(np.clip(one(g) / said["scale"][g], 0, 1))
-page([root("flood"), root("window"), root("red"), lit], "light.webp")
+# Kept to the last bit: these are roots, and in the dark a small slip in a root is a large one in the light.
+page([calm(root("flood")), calm(root("window")), root("red"), lit], "light.webp", True)
 print("scales", said["scale"])

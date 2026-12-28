@@ -15,24 +15,24 @@ const SLOW := 4.2
 ## Paint, and what is under it: colour, how it shines, how much of it is metal, and what else is told to its shader.
 const PAINTS := {
 	"hull": [Color(0.150, 0.150, 0.143), 0.42, 0.0, {"under": Color(0.115, 0.048, 0.036)}],
-	"works": [Color(0.245, 0.243, 0.225), 0.40, 0.0, {"under": Color(0.165, 0.098, 0.078)}],
-	"crew": [Color(0.500, 0.462, 0.385), 0.44, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(12.0, 2.8), "bow": 0.07, "frames": 0.2}],
-	"post": [Color(0.480, 0.445, 0.370), 0.44, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(60.0, 60.0), "bow": 0.0}],
+	"works": [Color(0.245, 0.243, 0.225), 0.50, 0.0, {"under": Color(0.165, 0.098, 0.078)}],
+	"crew": [Color(0.480, 0.455, 0.395), 0.40, 0.0, {"under": Color(0.20, 0.115, 0.085), "crumple": 0.3, "plate": Vector2(12.0, 2.8), "bow": 0.10, "frames": 0.26, "rubs": 0.0}],
+	"post": [Color(0.480, 0.455, 0.395), 0.56, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(60.0, 60.0), "bow": 0.0}],
 	"lid": [Color(0.200, 0.198, 0.182), 0.36, 0.0, {"plate": Vector2(8.0, 2.6)}],
 	"door": [Color(0.120, 0.125, 0.115), 0.4, 0.0, {"plate": Vector2(5.0, 2.0)}],
 	"stores": [Color(0.235, 0.232, 0.215), 0.4, 0.0, {"plate": Vector2(5.4, 2.7)}],
-	"guts": [Color(0.075, 0.072, 0.066), 0.3, 0.0, {}],
-	"bones": [Color(0.105, 0.062, 0.050), 0.3, 0.0, {}],
-	"edge": [Color(0.22, 0.20, 0.18), 0.4, 0.5, {}],
+	"guts": [Color(0.075, 0.072, 0.066), 0.3, 0.0, {"blotch": 0.2}],
+	"bones": [Color(0.105, 0.062, 0.050), 0.3, 0.0, {"blotch": 0.2}],
+	"edge": [Color(0.22, 0.20, 0.18), 0.4, 0.5, {"blotch": 0.2}],
 	"girder": [Color(0.185, 0.182, 0.170), 0.38, 0.0, {"plate": Vector2(9.0, 60.0), "bow": 0.0}],
 	"frame": [Color(0.125, 0.126, 0.120), 0.4, 0.0, {}],
 	"ochre": [Color(0.46, 0.27, 0.045), 0.42, 0.0, {"plate": Vector2(7.0, 3.0), "bow": 0.02}],
-	"worn": [Color(0.200, 0.195, 0.185), 0.52, 0.55, {"peels": 0.0, "bow": 0.0}],
-	"scoured": [Color(0.300, 0.290, 0.275), 0.55, 0.7, {"bow": 0.02}],
-	"old": [Color(0.105, 0.108, 0.112), 0.5, 0.4, {"bow": 0.0}],
+	"worn": [Color(0.200, 0.195, 0.185), 0.52, 0.55, {"blotch": 0.2, "peels": 0.0, "bow": 0.0}],
+	"scoured": [Color(0.300, 0.290, 0.275), 0.55, 0.7, {"blotch": 0.2, "bow": 0.02}],
+	"old": [Color(0.105, 0.108, 0.112), 0.5, 0.4, {"blotch": 0.2, "bow": 0.0}],
 	"blank": [Color(0.180, 0.172, 0.160), 0.4, 0.1, {"plate": Vector2(3.0, 5.0)}],
 	"coil": [Color(0.060, 0.052, 0.044), 0.5, 0.2, {"ribs": 0.42}],
-	"bell": [Color(0.135, 0.120, 0.112), 0.55, 0.6, {"plate": Vector2(9.0, 80.0), "bow": 0.0, "ribs": 0.55}],
+	"bell": [Color(0.135, 0.120, 0.112), 0.55, 0.6, {"blotch": 0.2, "plate": Vector2(9.0, 80.0), "bow": 0.0, "ribs": 0.55}],
 	"dark": [Color(0.012, 0.012, 0.012), 0.2, 0.0, {"bow": 0.0}],
 	"glass": [Color(0.012, 0.014, 0.015), 0.9, 0.0, {"bow": 0.0, "seam": 0.0}],
 	"dead": [Color(0.10, 0.10, 0.095), 0.7, 0.0, {}],
@@ -60,6 +60,7 @@ static var _names: Array[String] = []
 var _skins := {}
 var _lit := true
 var _powered := true
+var _room := -1.0
 var _age := 0.0
 
 
@@ -101,7 +102,15 @@ func _skin(what: String, kind: String) -> Material:
 	return m
 
 
-func _tell(what: String, much: float) -> void: for k: String in _skins: if _skins[k] is ShaderMaterial and not k.begins_with("glint"): (_skins[k] as ShaderMaterial).set_shader_parameter(what, much)
+func _tell(what: String, much: Variant) -> void: for k: String in _skins: if _skins[k] is ShaderMaterial and not k.begins_with("glint"): (_skins[k] as ShaderMaterial).set_shader_parameter(what, much)
+
+
+## Where the deck is, and the wall behind it: what stands there is made finer, by others, for whoever is close enough to touch it.
+const DECK := {"room_x": 45.7, "room_z": Vector2(-92, 20), "room_y": Vector2(4, 30), "room_top": 25.0}
+func make_room(much: float) -> void:
+	if is_equal_approx(much, _room): return
+	if _room < 0.0: for p: String in DECK: _tell(p, DECK[p])
+	_room = much; _tell("room_much", much)
 
 
 ## Somebody is at home behind her windows, or nobody is.

@@ -661,12 +661,16 @@ def thrower(s):
 
 # --- the garden, the wheelhouse and the fire -----------------------------------------------------
 
+#: The five windows to the deck side: where each begins, all aft of the crew's lock, and how wide one is.
+WINDOWS, PANE = [21.0 + 7.75 * k for k in range(5)], 6.0
+
+
 def garden(s, z0=3.0, z1=62.0):
     """Lower than the works, calm, and once the best part of her."""
     s.on("Garden")
     x0, x1, top = 5.0, SIDE, 33.5
     # Its own side is flat plate with five tall windows let into it, and the lock's place below the first of them kept clear.
-    five = [(9.8 + 10.5 * k, 18.2 + 10.5 * k, 13.6, 27.2, 1.0, None) for k in range(5)]
+    five = [(z, z + PANE, 13.6, 27.2, 1.0, None) for z in WINDOWS]
     s.wall(x1, z0, z1 - 2, -6, 30.6, "crew", five)
     six = [(17.6, 48.4, 9.0, 25.4, 4.2, "crew")]
     s.wall(x0, z0, z1 - 2, -6, 26, "crew", six, -1)
@@ -686,8 +690,8 @@ def garden(s, z0=3.0, z1=62.0):
     s.box(x1 - 0.05, x1 + 0.3, 29.2, 29.7, z0, z1 - 2, "crew", kind=SMALL)
     for z in (6.2, 59.0):
         s.box(x1 - 0.05, x1 + 0.5, -6, 30.4, z - 0.5, z + 0.5, "post", 0.12, BIG)
-    for k in range(4):
-        z = 19.5 + 10.5 * k
+    for k in range(5):
+        z = WINDOWS[k] - 0.87
         s.box(x1 - 0.05, x1 + 0.35, -5.6, 12.6 if k else 8.6, z - 0.16, z + 0.16, "crew", kind=SMALL)
     # Its roof: skylights shuttered over, a tank for water, a walk, and the boxes the air is dried in.
     s.box(12, 30, top - 0.2, top + 1.0, 27, 47, "crew", 0.3)
@@ -706,7 +710,7 @@ def garden(s, z0=3.0, z1=62.0):
     s.door((x1, -4.6, 34.5), (1, 0, 0))
     s.walk((x1, -4.65, 29), (x1, -4.65, 41), 1.4, (1, 0, 0))
     s.ladder((x1, -4.6, 40.2), (x1, 9.8, 40.2), (1, 0, 0))
-    s.doubler(x1, 42.6, 50.0, 2.0, 8.8, "crew", 1, 0.5)
+    s.doubler(x1, 44.6, 50.4, 2.0, 8.8, "crew", 1, 0.5)
     s.sign("garden", (x1 + 0.1, 4.6, 12.6), (0, 0, -1), (0, 1, 0), 1.6)
     # Under it the wheels turn, and there is a way in for one to be brought.
     s.box(17, 34, -15.2, -13.2, 32, 55, "works", 0.5)
@@ -718,7 +722,7 @@ def windows(s):
     """Five to the deck side and six to the sun, and every pane of them a size somebody could have carried."""
     x1 = SIDE
     for k in range(5):
-        z0, z1, y0, y1 = 9.8 + 10.5 * k, 18.2 + 10.5 * k, 13.6, 27.2
+        z0, z1, y0, y1 = WINDOWS[k], WINDOWS[k] + PANE, 13.6, 27.2
         s.box(x1 - 0.8, x1 + 0.45, y0 - 0.45, y0 + 0.1, z0 - 0.4, z1 + 0.4, "crew", 0.1, SMALL)
         s.box(x1 - 0.8, x1 + 0.6, y1 - 0.1, y1 + 0.5, z0 - 0.4, z1 + 0.4, "crew", 0.1, SMALL)
         for z in (z0, z1):
@@ -938,7 +942,12 @@ def awning(s):
             z, x = z0 + j * step, x0 + i * (x1 - x0) / nx
             sag = -1.1 * math.sin(math.pi * ((z - z0) % 17.5) / 17.5) - 0.5 * math.sin(math.pi * (i % 5) / 5) + 0.25 * math.sin(i * 2.3 + j * 1.1)
             v.append((x, y0 + sag, z))
-    f = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(nz) for i in range(nx) if left(i, j)]
+    f = []  # in threes, or its two faces would be bent across different corners and go through each other
+    for j in range(nz):
+        for i in range(nx):
+            if left(i, j):
+                a, b, c, d = j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i
+                f += [(a, b, c), (a, c, d)]
     n = len(v)
     top = [q[::-1] for q in f]
     s.put(v + [(x, y - 0.05, z) for x, y, z in v], top + [tuple(n + k for k in q) for q in f], "cloth", BIG, None, False)
