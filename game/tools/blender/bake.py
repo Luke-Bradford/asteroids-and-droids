@@ -5,6 +5,7 @@ blender --background --factory-startup --python tools/blender/bake.py -- <work.b
 what:  marks   red: how near a corner; green: how much a corner shelters dirt; blue: how open to the room it is      <page>_marks.png
        lamps   the light that comes off everything else when the room's own lamps burn, not what comes straight from them   <page>_lamps.exr
        stair   all the light that comes down the stair from the garden when the hatch is open, straight or not            <page>_stair.exr
+       fire    all the light from the slits the fire is seen by, where a place has one                                    <page>_fire.exr
        glb     no page: the pieces themselves, for the game                                                               <folder>/<work>.glb
               and beside it which page each is on, how many metres that is across, and where the lamps are                  <folder>/<work>.json
 """
@@ -74,7 +75,10 @@ def paint_marks():
         link.new(glow.outputs[0], out.inputs["Surface"])
 
 
-def paint_light(lamps):
+SHINES = {"lamps": "strip", "fire": "fire"}  # which kind of lamp, in skins.json, burns while what is worked out
+
+
+def paint_light(what):
     """Every material as plain as its colour, and only what shines shining."""
     for m in bpy.data.materials:
         n, link, out = blank(m)
@@ -83,9 +87,9 @@ def paint_light(lamps):
         # Metal throws light on too, if not evenly; for what a wall beside it gets, that comes to nearly the same.
         dull.inputs["Color"].default_value = (*skin["colour"], 1)
         link.new(dull.outputs[0], out.inputs["Surface"])
-        if lamps and m.name == "strip":
+        if skin.get("lamp", "-") == SHINES.get(what):
             glow = n.new("ShaderNodeEmission")
-            glow.inputs["Color"].default_value, glow.inputs["Strength"].default_value = (*skin["colour"], 1), STRIP
+            glow.inputs["Color"].default_value, glow.inputs["Strength"].default_value = (*skin["colour"], 1), STRIP * skin.get("bright", 1.0)
             link.new(glow.outputs[0], out.inputs["Surface"])
 
 
@@ -187,7 +191,7 @@ def bake(page, what, folder, samples):
     if what == "marks":
         paint_marks()
     else:
-        paint_light(what == "lamps")
+        paint_light(what)
         if what == "stair":
             hatch()
     for m in bpy.data.materials:  # where to write
@@ -195,11 +199,11 @@ def bake(page, what, folder, samples):
         t.image = img
         m.node_tree.nodes.active = t
     every = lift_marks([o for o in bpy.data.objects if o.type == "MESH" and "Copy" not in o.name])
-    marks = [o for o in every if o.get("page") == page or o.name[:-5] in [x.name for x in obs]]
-    s.cycles.samples = samples or {"marks": 12, "lamps": 256, "stair": 128}[what]
+    marks = [o for o in every if o.get("page") == page or o.name[:-5] in [x.name for x in obs] and o.data.polygons]
+    s.cycles.samples = samples or {"marks": 12, "lamps": 256, "stair": 128, "fire": 128}[what]
     b = s.render.bake
     b.margin = 0  # its own goes round each piece in turn, over the edges of those it did before
-    b.use_pass_direct, b.use_pass_indirect, b.use_pass_color = what == "stair", True, False
+    b.use_pass_direct, b.use_pass_indirect, b.use_pass_color = what != "lamps", True, False
     for which in (obs, marks):  # first with nothing lying on anything, then what lies there
         for o in every:
             o.hide_render = which is obs
@@ -238,6 +242,10 @@ def pieces(path):
                               export_vertex_color="NAME", export_vertex_color_name="Color", export_all_vertex_colors=False,
                               export_active_vertex_color_when_no_material=False, export_yup=True, export_animations=False)
     told = {"pieces": {o.name: [o["page"], round(o["across"], 3)] for o in bpy.data.objects}, "lit": json.loads(bpy.context.scene["lit"]), "lane": list(bpy.context.scene["lane"])}
+    # Too long for pages of light, it is lit by its air; and its lamps, of which it has many, reach only so far.
+    told |= {k: bpy.context.scene[k] for k in ("airy", "reach", "lent", "bright") if k in bpy.context.scene}
+    if "stands" in bpy.context.scene:
+        told["stands"] = json.loads(bpy.context.scene["stands"])
     path.with_suffix(".json").write_text(json.dumps(told, indent=1))
     print(f"wrote {path}: {len(bpy.data.objects)} pieces, {sum(len(f.vertices) - 2 for m in bpy.data.meshes for f in m.polygons)} triangles", flush=True)
 
