@@ -13,17 +13,42 @@ Lower is darker: a grey band to 1.24 m, where a century of wet grit was hosed at
 
 | Wall | Stands in | Serves | What is its own |
 |---|---|---|---|
-| 0 | port 1, 8; starboard 8 | three settling tanks: a clad one, a bare one, a jacketed one. Out of the wall, along a header, down through the deck | sheets behind; the quilt over the tanks has let go at one corner |
-| 1 | port 2; starboard 4, 11 | coolant for the mills: nine risers, a main | bare plate, for nobody could get a sheet behind the pipes |
-| 2 | port 12; starboard 2, 10 | air drawn off the hall: a fan and its trunk | sheets close round the mouth, where grit was thrown |
-| 3 | port 11; starboard 5, 12 | the tanks again, other way about; the short one lost its cladding | a sheet is off, and the stiffeners show |
+| 0 | port 1, 8 | three settling tanks: a clad one, a bare one, a jacketed one, filled from the main overhead, emptied down through the deck | sheets behind; the quilt over the tanks has let go at one corner |
+| 1 | port 2; starboard 4 | coolant for the mills: risers off the main, straight | bare plate, for nobody could get a sheet behind the pipes |
+| 2 | port 12; starboard 2, 10 | air drawn off the hall: a fan, and its trunk straight up and out | sheets close round the mouth, where grit was thrown |
+| 3 | starboard 5, 12 | the tanks again, other way about; the short one lost its cladding | a sheet is off, and the stiffeners show |
 | 4 | port 7; starboard 1, 7 | the manifold, other way about, lagged | a doubler welded over a crack |
 | 5 | port 3, 9 | the fan, other way about | quilts beside it, for the pilot stands across the way |
+| 6 | starboard 8 | nothing: cleared for a mill that never came. Blanked stubs, holding-down bolts, bare plate | its stencil says so |
+| 7 | port 11 | header 2, open for repair: a pump on blocks, ends blanked, a tower of tube to reach it by | a tarpaulin nobody came back for |
+| 8 | starboard 11 | the store: pallet racking with valves, flanges, drums, a hose reel | what has been taken is seen by the gaps |
 | door | port 6; starboard 9 | the way through: switchgear one side, purge gas the other | |
 
-Above the walk: 0 and 3 a receiver of compressed air in saddles; 1, 2, 4, 5 the trunk duct, that goes into the wall at one end of the bay
-and comes out of it in the next. 4 keeps its middle clear for the upper door and the flue. Two small pipes run the hall's whole length at
-shin height and dive under the door.
+Three pipes run straight down the whole hall, through the ring frames on brackets, and every bay takes from them: the clad main (840 across,
+12.2 m up) and two smaller. They turn only to leave: at the landing to port the main stops at a blind flange, to starboard it comes down from
+the roof. Above the walk 0 and 3 hold a receiver of compressed air, 4 keeps clear for the upper door and the flue, and in 6 a length of the main is out and
+hangs on its chains. Two small pipes run the length at shin height and dive under the door.
+
+At the foot of the landing (`mills.py`, EndStore) are linings for the mills in racks, a spare length of the ring drive on its cradle under a
+hoist rail, and the fitters' bench.
+
+## The mills' ring drive
+
+A drive wrapped round the shell, as on large ore mills since the 1980s: 48 poles, stands still while the drum turns. Eight lengths of folded sheet
+bolted flange to flange, one lifting eye each, louvres on the three that breathe, water in and out on the rim. The cabinet is folded sheet on
+a plinth; its cables come in through glands. The lit slits, X1 to X3 and where a part goes in are where they were.
+
+## The throat's feet
+
+The throat's ring rests on the deck: under its lowest clamp a box foot two thirds of a metre wide, web plates either side and a bolted sole, and a
+smaller one 2.7 m to each side. A droid that walks at the ring finds steel there, not a gap to crawl into; none has a step to climb by.
+
+## Its light
+
+- The sun is a level lower inside than out (`MillHall.SUN_DARK`, `SUN_LIT`), its bounce counted up (`SUN_BOUNCE`): a patch on the deck keeps its
+  grain and the walls can be made out by what comes off it.
+- Lamps under the side walks hang on the hall's board, not on its fuse. With a cable in and no fuse they are what burns.
+- One door stands in the dark: starboard, bay 9. Its way lamp is dead.
 
 ## Checked against
 
@@ -35,5 +60,5 @@ shin height and dive under the door.
 
 ## Budget
 
-No wall may cost more than the one it replaces (lower 40 to 46 thousand triangles, upper 21 to 23), and the view down the hall no more of
-the card's time than before.
+What counts is the card's time down the length of the hall: no more than before. By itself no wall was to cost more than the one it replaced (lower
+40 to 46 thousand triangles, upper 21 to 23). Some do: lower 4 with its lagging at 74, upper 6 with its chains at 39, the other uppers at 27 to 30.

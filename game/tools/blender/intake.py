@@ -16,7 +16,7 @@ from mathutils import Vector  # noqa: E402
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import (FACE, bezel, bolt_head, curve, flex, girder, limb, loft, octagon, pierced, pod,  # noqa: E402
+from parts import (FACE, bezel, bolt_head, curve, flex, girder, limb, loft, squared, pierced, pod,  # noqa: E402
                    shell, soften, wear_rims)
 from rock_side import duct, hull_out, lump, marker, moulded, over, spine, tie  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
@@ -84,7 +84,7 @@ def lance():
         p.lathe("steel", w, [(r - 0.03, h + thick - 0.004), (r + 0.09, h + thick + 0.012), (r + 0.12, h + thick - 0.012)], 44)  # scoured
         for k in range(n):
             q = at(0, 0, -h, 0, 0, k * 360 / n)
-            p.slab("bone", q @ at(r - 0.075, 0, 0, 0, 0, 90), octagon(0.21, 0.11, 0.03, 0.01), thick * 2 + 0.05, 0.02)
+            p.slab("bone", q @ at(r - 0.075, 0, 0, 0, 0, 90), squared(0.21, 0.11, 0.03, 0.01), thick * 2 + 0.05, 0.02)
             if not (h > 3 and k == 5):  # one is gone
                 p.box("seam", q @ at(r - 0.134, 0, 0), (0.006, 0.012, thick * 1.1), 0)
             c = q @ at(0, 0, 0, 0, 0, 180 / n)
@@ -109,19 +109,19 @@ def hull_mouth():
     def fit(p, r):
         pierced(p, "iron", at(0, 0, 0.22), gape(0.46), [gape(0.04)], 0.44, 0.06)
         for x, y, a in round_gape(16, 0.30):
-            moulded(p, "hull" if r.random() < 0.8 else "oxide", at(x, y, 0.50, 0, 0, a), octagon(0.50, 1.16, 0.10, 0.03), 0.20, (), 0.05)
+            moulded(p, "hull" if r.random() < 0.8 else "oxide", at(x, y, 0.50, 0, 0, a), squared(0.50, 1.16, 0.10, 0.03), 0.20, (), 0.05)
             for t in (-1, 1):
                 bolt_head(p, at(x, y, 0.60, 0, 0, a) @ at(0, t * 0.34, 0, 0, FACE), 0.05, "steel", 8)
         pierced(p, "seam", at(0, 0, 0.30), gape(0.10), [gape(0.045)], 0.05, 0)
         # The lance's bracket: two deep webs out from a foot, a ring at the end of them.
         x, y, z = SEAT
-        p.slab("iron", at(0, y - 1.3, 0.24), octagon(3.0, 3.0, 0.5, 0.1), 0.44, 0.08)
+        p.slab("iron", at(0, y - 1.3, 0.24), squared(3.0, 3.0, 0.5, 0.1), 0.44, 0.08)
         for sx in (-1, 1):
             for sy in (-1, 0, 1):
                 bolt_head(p, at(sx * 1.18, y - 1.3 + sy * 1.0, 0.46, 0, FACE), 0.08, "steel", 9)
             web = soften([(-0.3, y - 0.65), (-0.3, y - 2.75), (-0.8, y - 2.75), (-z - 0.9, y - 1.98), (-z - 0.9, y - 1.62), (-1.0, y - 1.62)], 0.12, 3)
             p.slab(F, at(sx * 0.62, 0, 0, 90), web, 0.24, 0.05)
-        p.slab(F, at(0, y - 1.80, 0, 0, 90), octagon(1.4, 1.2, 0.1, 0.03), 0.20, 0.04)
+        p.slab(F, at(0, y - 1.80, 0, 0, 90), squared(1.4, 1.2, 0.1, 0.03), 0.20, 0.04)
         p.lathe("iron", at(0, y - 1.78, z), [(0, -0.22), (1.06, -0.22), (1.18, -0.12), (1.18, 0.10), (1.08, 0.18), (0, 0.18)], 44)
         flex(p, [(1.35, y + 0.3, 0.3), (1.40, y + 0.15, 1.0), (1.2, y - 0.9, 1.6), (1.05, y - 1.5, 2.2), (0.95, y - 1.75, 2.5)], 0.10, "rubber", True, "steel", 12)
         for s in (-1, 1):
