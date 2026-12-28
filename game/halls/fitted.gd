@@ -15,7 +15,9 @@ const FROM_LAMP := 0.55
 const STAIR := 0.55
 
 static var _paints := {}
-static var _as := {}
+static var _dress := {}
+## old paint -> skin, for the pieces of this set.
+var _as := {}
 var pieces := {}
 var lit: Array = []
 var lane := Vector2(0, 100)
@@ -38,12 +40,25 @@ var _sheet := "res://assets/marks/marks.png"
 func _init(name: String, folder := "") -> void:
 	_from = "res://assets/models/%s/" % (folder if folder else name); _airy = folder != ""
 	if ResourceLoader.exists("res://assets/marks/%s.png" % name): _sheet = "res://assets/marks/%s.png" % name
-	if _as.is_empty(): _as = JSON.parse_string(FileAccess.get_file_as_string(DRESS))["as"]
+	if _dress.is_empty(): _dress = JSON.parse_string(FileAccess.get_file_as_string(DRESS))
+	_as = table(name)
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
 	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1])
 	var root := (load(_from + name + ".glb") as PackedScene).instantiate()
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): pieces[String(m.name)] = m.mesh
 	root.free()
+
+
+## Has it been dressed yet? What has not wears its old paint.
+static func made(name: String) -> bool: return ResourceLoader.exists("res://assets/models/%s_skins/%s.glb" % [name, name])
+
+
+## What the old paints of one set of pieces are made of: the table everybody shares, then what its hall says, then what it says itself.
+## Nothing at all for a paint is so too: it keeps it.
+static func table(name: String) -> Dictionary:
+	var all: Dictionary = (_dress["as"] as Dictionary).duplicate()
+	for h: Dictionary in _dress.halls.values(): if name in h.sets: all.merge(h.get("as", {}), true)
+	all.merge(_dress.places.get(name, {}).get("as", {}), true); return all
 
 
 func put(piece: String, at := Vector3.ZERO, yaw := 0.0) -> MeshInstance3D:
@@ -57,8 +72,8 @@ func put(piece: String, at := Vector3.ZERO, yaw := 0.0) -> MeshInstance3D:
 ## What a surface of a piece that has been dressed is made of now, or null if that is still the hall's own business: lamps, and glass. What was
 ## modelled for these skins names them itself.
 func clad(piece: String, what: String) -> Material:
-	var now: String = what if what == "mark" or (_paints.has(what) and not _as.has(what) and not Hall.LAMPS.has(what)) else _as.get(what, "")
-	return of(now, _on[piece][0], _on[piece][1]) if now else null
+	var now: String = what if what == "mark" or (_paints.has(what) and not _as.has(what) and not Hall.LAMPS.has(what)) else str(_as[what]) if _as.get(what) != null else ""
+	return of(now, _on[piece][0], _on[piece][1]) if now != "" else null
 
 
 func of(what: String, page: String, across: float) -> Material:

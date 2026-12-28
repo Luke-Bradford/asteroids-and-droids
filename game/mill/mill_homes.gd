@@ -24,6 +24,7 @@ const ROW := 0.052
 ## From the top of the stair to its foot.
 const STAIR := [Vector3(-2.35, 4.0, 0), Vector3(2.20, 0.0, 0)]
 const WIDE := 1.36
+const BURNS := 7.0
 const TICKS := 1.7
 const SAYS := "ALL OUT. DAY 212.\n\nBOAT 1   31 ABOARD\nBOAT 2   29 ABOARD\n\nTHE COLD, FOR WATER.\nTHEN THE GATE.\n\nTUCK WON'T COME. IT SAYS\nTHERE ARE BEDS TO MAKE.\nTHE LAMP IS LEFT ON."
 const NAMES: Array[String] = ["OKAFOR", "LINDQVIST", "REYES", "HADDAD", "MBEKI", "TANAKA", "PRICE", "SORENSEN", "ACHTERBERG", "NOVAK", "DUARTE", "OYELARAN", "KIM", "FERRARI", "WALSH", "IBRAHIM", "PETROV", "CHAUDHRY", "LAMB", "ESTEVEZ", "NGUYEN", "BRANDT", "KAMARA", "SILVA", "DOYLE", "RAHMAN", "HOLT", "YILMAZ", "COHEN", "ABARA", "FOURNIER", "GILL", "MORITA", "SANTOS", "VANCE", "KOWALSKI", "ADEYEMI", "BLOM", "TORRES", "QUILL"]
@@ -61,7 +62,7 @@ func setup(g: MillGame) -> void:
 	_put("HomeNail", MillHome.HANGS + Vector3(-0.005, NAIL, 0), -90.0); _beds(); _put("HomePalm", PALM, -90.0); _put("HomeLeaf", Vector3.ZERO, 0.0, true).reparent(_leaf, false)
 	_leaf.sync_to_physics = false; _leaf.collision_mask = 0; _leaf.set_meta("leaf", true); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(0.12, 2.3, 1.72); c.shape = x; c.position.y = 1.13; _leaf.add_child(c); _leaf.position = Vector3(DOOR_X, 0, 0)
 	_house(); hall.filth = was
-	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = Color(1.0, 0.80, 0.55); _lamp.light_energy = 7.0; _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
+	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = Color(1.0, 0.80, 0.55); _lamp.light_energy = BURNS; _lamp.set_meta("throws", ["lamp", BURNS]); _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
 	_warm.position = Vector3(7.1, 0.9, 0); _warm.light_color = Color(1.0, 0.78, 0.52); _warm.omni_range = 9.5; _warm.light_specular = 0.0
 	for at: Vector3 in [Vector3(8.3, 2.3, 0), Vector3(0.6, 2.2, 0)]: var l := OmniLight3D.new(); l.position = at; l.light_color = Color(0.92, 0.94, 1.0); l.omni_range = 11.0; l.light_specular = 0.0; add_child(l); _slap.append(l)
 
@@ -143,7 +144,7 @@ func show_as(dt: float) -> void:
 
 ## The lamp, what the sun throws up through the floor, and the plant ticking to itself.
 func _shine(dt: float) -> void:
-	var s := game.sim; var on := s.pace("lamp"); _lamp.light_energy = 7.0 * on; _lamp.visible = on > 0.01; _warm.light_energy = 1.5 * on; _warm.visible = _lamp.visible
+	var s := game.sim; var on := s.pace("lamp"); _lamp.light_energy = BURNS * on; _lamp.visible = on > 0.01; _warm.light_energy = 1.5 * on; _warm.visible = _lamp.visible
 	var way := -game.sun.basis.z; _slap[0].light_energy = 3.2 * smoothstep(0.25, 0.9, way.y); _slap[1].light_energy = 2.0 * smoothstep(0.35, 0.95, -way.y)
 	# It lights the room from where it falls: on the ceiling, over and to one side of the window it came in by.
 	if way.y > 0.2: var on_it := way * (2.2 / way.y); _slap[0].position = PANE + Vector3(clampf(on_it.x, -3.8, 3.2), 2.0, clampf(on_it.z, -5.5, 5.5))

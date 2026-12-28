@@ -172,7 +172,7 @@ func _dress(t: MillItem) -> void:
 		for k in m.mesh.get_surface_count():
 			var was := m.get_surface_override_material(k) as ShaderMaterial
 			if was == null: _bare.append([m, k]); continue
-			var skin := was.duplicate() as ShaderMaterial; skin.shader = load("res://kit/strip.gdshader"); m.set_surface_override_material(k, skin); _skins.append(skin)
+			var skin := was.duplicate() as ShaderMaterial; skin.shader = load("res://kit/skin_strip.gdshader" if was.shader.resource_path == "res://kit/skin.gdshader" else "res://kit/strip.gdshader"); m.set_surface_override_material(k, skin); _skins.append(skin)
 
 
 ## What moves on it, each drawn frame.
