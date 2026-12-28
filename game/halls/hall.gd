@@ -153,10 +153,16 @@ const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35, "HoopBurnt": 0.12, "ColdFeedC
 
 ## Pieces that have a skin of their own, and whose they are. Their light is that place's business and no switch's here.
 var fitted := {}
+## What of those is bumped into as something simpler than it looks: name -> mesh.
+var plain := {}
 
 
-func wear(place: Fitted) -> void:
-	for n: String in place.pieces: pieces[n] = place.pieces[n]; fitted[n] = place
+## `felt`: what each was before is kept, plain as it is, for hands and feet to find, under its own name or the one given here.
+func wear(place: Fitted, felt := {}, keeps := false) -> void:
+	for n: String in place.pieces:
+		var was: String = felt.get(n, n)
+		if keeps and pieces.has(was) and not fitted.has(was): plain[n] = pieces[was]
+		pieces[n] = place.pieces[n]; fitted[n] = place
 
 
 ## Pieces of this hall's own that have been given skins (tools/blender/dress.py), and whose. Their lamps and glass are as they were.
@@ -168,7 +174,10 @@ func dress(place: Fitted) -> void:
 
 
 func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) -> MeshInstance3D:
-	if fitted.has(name): var own := (fitted[name] as Fitted).put(name, at, yaw); add_child(own); return own
+	if fitted.has(name):
+		var own := (fitted[name] as Fitted).put(name, at, yaw); add_child(own)
+		if plain.has(name): own.set_meta(MillSolid.PLAIN, plain[name])
+		return own
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name

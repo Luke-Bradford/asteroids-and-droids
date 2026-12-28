@@ -13,23 +13,34 @@ const DRESS := "res://halls/dress.json"
 const EXPOSED := 9.0
 const FROM_LAMP := 0.55
 const STAIR := 0.55
+const FLAME := 2.0 ## of a fire worked out in the same watts as the lamps
 
 static var _paints := {}
 static var _as := {}
 var pieces := {}
 var lit: Array = []
 var lane := Vector2(0, 100)
+## How far a lamp throws, and past what distance one is not worth its shadow.
+var reach := 16.0
 var _on := {}
 var _from := ""
 var _made := {}
 var _strips: Array = []
+var _flames: Array = []
+var _small: Array = []
 var _lights: Array[Light3D] = []
-var _probe: ReflectionProbe
+var _probes: Array[ReflectionProbe] = []
+var _stale := false
 var _lamps := -1.0
 var _air: Air
 var _stair := -1.0
 ## Too big a place for light on pages: it is lit by the light in its air, and hangs its own lamps.
 var _airy := false
+## And of those, one whose air is its own and not the hall's it stands in.
+var _alone := false
+## The page of whatever of it stands in the room next door, and is lit from there.
+var _lent := ""
+var _second := STAIR
 ## The sheet its paint and labels are cut from: its own, if tools/marks.py drew it one.
 var _sheet := "res://assets/marks/marks.png"
 
@@ -40,7 +51,7 @@ func _init(name: String, folder := "") -> void:
 	if ResourceLoader.exists("res://assets/marks/%s.png" % name): _sheet = "res://assets/marks/%s.png" % name
 	if _as.is_empty(): _as = JSON.parse_string(FileAccess.get_file_as_string(DRESS))["as"]
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1])
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _lent = told.get("lent", ""); if _alone: _second = FLAME
 	var root := (load(_from + name + ".glb") as PackedScene).instantiate()
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): pieces[String(m.name)] = m.mesh
 	root.free()
@@ -68,8 +79,12 @@ func of(what: String, page: String, across: float) -> Material:
 	if what == "glass": m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across)
 	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", load(_sheet))
 	elif p.has("lamp"):
-		if p.lamp == "strip": m = ShaderMaterial.new(); m.shader = load("res://kit/tube.gdshader"); m.set_shader_parameter("colour", Vector3(p.colour[0], p.colour[1], p.colour[2])); _strips.append(m)
-		else: m = _shining(p)
+		if p.lamp in ["strip", "fire"]:
+			m = ShaderMaterial.new(); m.shader = load("res://kit/tube.gdshader"); m.set_shader_parameter("colour", Vector3(p.colour[0], p.colour[1], p.colour[2])); m.set_shader_parameter("glow", 0.0); m.set_meta("bright", p.get("bright", 1.0)); (_strips if p.lamp == "strip" else _flames).append(m)
+			if p.lamp == "fire": m.set_shader_parameter("glass", Vector3.ONE * 0.012)
+		else:
+			m = _shining(p)
+			if p.lamp != "dead" and _alone: m.emission_enabled = false; _small.append(m)
 	else:
 		m = _shader("res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
 		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
@@ -95,13 +110,26 @@ static func _shining(p: Dictionary) -> StandardMaterial3D:
 	return m
 
 
-## Hang the lamps that burn, and one mirror for the whole place, under `into`, whose nought is the pieces' own and stands at `at` in the world.
-func light_up(into: Node3D, room: AABB, at := Vector3.ZERO) -> void:
+## Give a piece paint of its own, for what is to happen to it and to no other made like it.
+func own(m: MeshInstance3D, what: Array[String]) -> Array[ShaderMaterial]:
+	var all: Array[ShaderMaterial] = []
+	for k in m.mesh.get_surface_count():
+		if m.mesh.surface_get_material(k).resource_name not in what: continue
+		var one: ShaderMaterial = m.get_surface_override_material(k).duplicate(); m.set_surface_override_material(k, one); _made["%s %d" % [m.get_instance_id(), k]] = one; all.append(one)
+	return all
+
+
+## Hang the lamps that burn, and a mirror for every `each` metres of the place, under `into`, whose nought is the pieces' own and stands at `at` in the world.
+func light_up(into: Node3D, room: AABB, at := Vector3.ZERO, each := 1000.0) -> void:
 	_air = Air.new(_from, at)
+	if _alone: for key: String in _made: if _made[key] is ShaderMaterial and not (_lent and key.ends_with("/" + _lent)): _air.give(_made[key])
 	for l: Array in lit:
-		var a := AreaLight3D.new(); a.position = Vector3(l[0], l[1], l[2]); a.basis = Basis.looking_at(Vector3.DOWN, Vector3(l[3], l[4], l[5])); a.set("area_size", Vector2(0.07, l[6])); a.set("area_range", 16.0); a.set("area_attenuation", 1.0); a.set("area_normalize_energy", true)
-		a.light_color = _colour(_paints.strip); a.shadow_enabled = true; a.shadow_bias = 0.03; a.light_volumetric_fog_energy = 0.3; into.add_child(a); _lights.append(a)
-	_probe = ReflectionProbe.new(); _probe.position = room.get_center(); _probe.size = room.size; _probe.box_projection = true; _probe.interior = true; _probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; _probe.update_mode = ReflectionProbe.UPDATE_ONCE; _probe.max_distance = 60.0; into.add_child(_probe)
+		var a := AreaLight3D.new(); a.position = Vector3(l[0], l[1], l[2]); a.basis = Basis.looking_at(Vector3.DOWN, Vector3(l[3], l[4], l[5])); a.set("area_size", Vector2(0.07, l[6])); a.set("area_range", reach); a.set("area_attenuation", 1.0); a.set("area_normalize_energy", true)
+		if reach < 16.0: a.distance_fade_enabled = true; a.distance_fade_begin = 34.0; a.distance_fade_length = 14.0; a.distance_fade_shadow = 20.0
+		a.light_color = _colour(_paints[l[7] if l.size() > 7 else "strip"]); a.shadow_enabled = true; a.shadow_bias = 0.03; a.light_volumetric_fog_energy = 0.3; into.add_child(a); _lights.append(a)
+	var many := maxi(1, roundi(room.size.z / each))
+	for k in many:
+		var p := ReflectionProbe.new(); p.size = Vector3(room.size.x, room.size.y, room.size.z / many); p.position = Vector3(room.get_center().x, room.get_center().y, room.position.z + p.size.z * (k + 0.5)); p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.max_distance = 60.0; into.add_child(p); _probes.append(p)
 
 
 ## Light it by the grid and not by its pages, to see how much is lost.
@@ -113,12 +141,18 @@ func by_air(yes: bool) -> void:
 func leave() -> void: _air.leave()
 
 
-## How brightly the lamps burn and how much of the garden's light gets down the stair, each 0 to 1. Whoever asks is in there.
-func shine(lamps: float, stair: float) -> void:
-	_air.shine(lamps * EXPOSED, stair * STAIR)
-	if is_equal_approx(lamps, _lamps) and is_equal_approx(stair, _stair): return
+## How brightly the lamps burn and how much of the garden's light gets down the stair, or of its own fire out of the slits, each 0 to 1.
+## `here`: is the watcher in there, or only looking in?
+func shine(lamps: float, stair: float, here := true) -> void:
+	if here: _air.shine(lamps * EXPOSED, stair * _second)
+	else: _air.leave()
+	if is_equal_approx(lamps, _lamps) and is_equal_approx(stair, _stair):
+		if _stale: _stale = false; for p in _probes: p.update_mode = ReflectionProbe.UPDATE_ALWAYS; p.update_mode = ReflectionProbe.UPDATE_ONCE
+		return
 	_lamps = lamps; _stair = stair
-	for m: Material in _made.values(): if m is ShaderMaterial: m.set_shader_parameter("lamps_on", lamps * EXPOSED); m.set_shader_parameter("stair_on", stair * STAIR)
-	for m: ShaderMaterial in _strips: m.set_shader_parameter("glow", GLOW * lamps)
+	for m: Material in _made.values(): if m is ShaderMaterial: m.set_shader_parameter("lamps_on", lamps * EXPOSED); m.set_shader_parameter("stair_on", stair * _second)
+	for m: ShaderMaterial in _strips: m.set_shader_parameter("glow", GLOW * lamps * float(m.get_meta("bright")))
+	for m: ShaderMaterial in _flames: m.set_shader_parameter("glow", GLOW * stair * float(m.get_meta("bright")))
 	for l in _lights: l.visible = lamps > 0.0; l.light_energy = lamps * EXPOSED * FROM_LAMP
-	if _probe: _probe.update_mode = ReflectionProbe.UPDATE_ALWAYS; _probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	for m: StandardMaterial3D in _small: m.emission_enabled = lamps > 0.0
+	_stale = true # a mirror is taken again when what it shows has stopped changing

@@ -2,6 +2,7 @@ shader_type spatial;
 // A thing with a skin of its own, in three layers. A scan of what it is made of, laid on by the thing's own page, so that it is cut and
 // turned as real plate is. What a hundred years did, from the page bake.py wrote (red: near a corner, green: shut in, blue: open to the
 // room). And the light that comes off everything else in the room, which bake.py worked out by following it round.
+#define OWN_AIR
 #include "res://kit/air.gdshaderinc"
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -11,8 +12,6 @@ uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D lamps : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform sampler2D stair : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform bool by_air = false;                 // lit by the light in the air, not by a page: for places too big to have one
-uniform float lamps_on = 0.0;
-uniform float stair_on = 0.0;
 uniform vec3 colour = vec3(0.5);             // what it comes to on the whole, in linear light
 uniform vec3 under = vec3(0.30, 0.29, 0.27); // what shows where the top coat has gone, and whether that is bare metal
 uniform float under_metal = 1.0;
@@ -27,6 +26,8 @@ uniform float chips = 0.0;                   // and how much of it has been knoc
 uniform float dirt = 0.6;
 uniform float walked = 0.0;                  // boots: what stands up of it is rubbed bright where people went
 uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here, this far across the room and this far to either side
+uniform float rime = 0.0;                    // how far ice has grown out of the air on something very cold, from the two places it is coldest
+uniform vec3 rime_from = vec3(0.0); uniform vec3 rime_too = vec3(0.0); uniform float rime_reach = 1.5;
 instance uniform float which = 0.0;          // of several made alike, which one: no two were knocked in the same place
 varying float astray;
 varying vec3 nrm;
@@ -85,6 +86,17 @@ void fragment() {
 	// What was swept off the lane lies along the walls and round the foot of everything that stands on the floor.
 	float foot = step(0.0001, walked) * clamp(smoothstep(0.10, 0.65, m.g + (far.a - 0.3) * 0.3) + smoothstep(0.55, 0.15, m.b) * 0.4, 0.0, 1.0);
 	col = mix(col, vec3(0.020, 0.018, 0.015), foot * 0.62); r = mix(r, 0.93, foot * 0.8);
+
+	float ice = 0.0;
+	if (rime > 0.0) {
+		vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; float reach = rime_reach * rime;
+		float off = min(distance(p, rime_from), distance(p, rime_too) * 1.35) + (far.b - 0.35) * 1.3 + (far.a - 0.35) * 0.6 + (near.b - 0.35) * 0.35;
+		float thick = clamp(1.0 - off / max(reach, 0.01), 0.0, 1.0); ice = smoothstep(0.02, 0.20, thick + (near.a - 0.35) * 0.12 + m.r * 0.05 * step(0.01, thick)); float deep = smoothstep(0.05, 0.45, thick);
+		// Thin, one sees through it to the paint; thick, it stands up in lumps and grains of its own.
+		vec4 crumb = texture(age, at * 2.6 + own); vec4 lump = texture(age, at * 0.55 + own.yx);
+		col = mix(col, mix(vec3(0.34, 0.40, 0.45), vec3(0.62, 0.67, 0.71), deep) * (0.80 + 0.45 * crumb.b), ice * mix(0.72, 1.0, deep)); r = mix(r, 0.62 + crumb.a * 0.25, ice); me *= 1.0 - ice;
+		bend = mix(bend, normalize(vec3(dFdx(lump.b * 0.7 + crumb.b * 0.3), dFdy(lump.b * 0.7 + crumb.b * 0.3), 0.0) * 6.0 * smoothstep(9.0, 2.0, -VERTEX.z) + vec3(0.0, 0.0, 1.0)) * 0.5 + 0.5, ice * 0.8);
+	}
 
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);

@@ -4,7 +4,7 @@ blender --background --factory-startup --python tools/blender/air.py -- <work.bl
 
 The place, in the game's axes and metres, is filled with points a `cell` apart. At each six tiny cards are held up, facing right, left, up,
 down, aft and fore, and Cycles says how bright a white one would be. A surface that looks some way between takes its share of three of them.
-`what` is as in bake.py: lamps (what comes off everything else, for the game's lamps are real) or stair (all of it).
+`what` is as in bake.py: lamps (what comes off everything else, for the game's lamps are real), stair or fire (all of it).
 Writes <folder>/air_<what>.bin (half floats, red green blue one, the six ways one after another along z) and <folder>/air.json.
 """
 import json
@@ -92,7 +92,7 @@ def main(what, folder, box, cell, samples):
     grid = np.stack(np.meshgrid(*[lo[k] + (np.arange(many[k]) + 0.5) * cell for k in (2, 1, 0)], indexing="ij"), -1)[..., ::-1].reshape(-1, 3).astype("f4")
     shut = walled_in(grid).reshape(nz, ny, nx)
     bake.gpu()
-    bake.paint_light(what == "lamps")
+    bake.paint_light(what)
     if what == "stair":
         bake.hatch()
     for o in bake.lift_marks([o for o in bpy.data.objects if o.type == "MESH"]):
@@ -111,7 +111,7 @@ def main(what, folder, box, cell, samples):
     bpy.context.view_layer.objects.active = ob
     s.cycles.samples = samples
     b = s.render.bake
-    b.margin, b.use_pass_direct, b.use_pass_indirect, b.use_pass_color, b.use_clear = 0, what == "stair", True, False, True
+    b.margin, b.use_pass_direct, b.use_pass_indirect, b.use_pass_color, b.use_clear = 0, what != "lamps", True, False, True
     bpy.ops.object.bake(type="DIFFUSE")
     px = np.empty(wide * wide * 4, "f4")
     img.pixels.foreach_get(px)

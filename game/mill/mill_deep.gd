@@ -119,7 +119,7 @@ func show_as(dt: float) -> void:
 		_went[k] = now; moved = true
 	if moved: _show()
 	game.view.hall.light(GROUP, w.up); _lit.visible = near
-	if near: _room.shine(float(w.up), w.hatch * float(game.sim.working("commons")))
+	if near: _room.shine(float(w.up), w.hatch * float(game.sim.working("commons")), not MillFire.within(ear))
 	else: _room.leave()
 	var tilt := 0.0 if game.sim.on.wheels else OUT; _arm.basis = Basis(Vector3.UP, deg_to_rad(MillMap.MACHINES.wheels.yaw)) * Basis(Vector3.RIGHT, move_toward(_arm.get_meta("tilt", tilt), tilt, dt * 5.0)); _arm.set_meta("tilt", move_toward(_arm.get_meta("tilt", tilt), tilt, dt * 5.0))
 	for k in 3:

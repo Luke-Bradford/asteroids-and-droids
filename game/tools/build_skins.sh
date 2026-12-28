@@ -9,14 +9,16 @@ work="${TMPDIR:-/tmp}/skins"
 mkdir -p "$work"
 work="$(cd "$work" && (pwd -W 2>/dev/null || pwd))"
 if [ -n "$3" ]; then blend tools/blender/bake.py -- "$work/$1.blend" "$2" "$3" "$here/assets/models/$1"; exit; fi
-for room in ${1:-wheel_room landing}; do
+for room in ${1:-wheel_room landing plant}; do
 	blend "tools/blender/$room.py" -- "$work/$room.blend"
 	blend tools/blender/bake.py -- "$work/$room.blend" - glb "$here/assets/models/$room"
 	air="$(sed -n 's/^AIR = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"
 	# What has no air of its own stands in a hall that has: tools/build_dressed.sh mill light.
-	kinds="marks"; if [ -n "$air" ]; then kinds="marks lamps stair"; fi
+	light="$(sed -n 's/^LIGHT = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"; airy="$light"; light="${light:-lamps stair}"
+	# What says itself what throws light in it has that in its air, and no pages of it.
+	kinds="marks"; if [ -n "$air" ] && [ -z "$airy" ]; then kinds="marks $light"; fi
 	for page in $(sed -n '/^PAGES/,/^}/s/^ *"\([a-z]*\)":.*/\1/p' "tools/blender/$room.py"); do
 		for what in $kinds; do blend tools/blender/bake.py -- "$work/$room.blend" "$page" "$what" "$here/assets/models/$room"; done
 	done
-	if [ -n "$air" ]; then for what in lamps stair; do blend tools/blender/air.py -- "$work/$room.blend" "$what" "$here/assets/models/$room" $air; done; fi
+	if [ -n "$air" ]; then for what in $light; do blend tools/blender/air.py -- "$work/$room.blend" "$what" "$here/assets/models/$room" $air; done; fi
 done

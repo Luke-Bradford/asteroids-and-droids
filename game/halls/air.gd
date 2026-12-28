@@ -37,13 +37,19 @@ func _init(folder: String, at: Vector3) -> void:
 		_held.lamps = Texture3DRD.new(); RenderingServer.call_on_render_thread(_ready_card.bind(FileAccess.get_file_as_bytes(folder + "air.bin"))); return
 	var layer := _many.x * _many.y * 8
 	for part: String in PARTS:
-		var bytes := FileAccess.get_file_as_bytes(folder + "air_%s.bin" % part); var slices: Array[Image] = []
+		# The second lot is whatever else there is besides lamps: daylight down a stair, or a fire.
+		var kept := folder + "air_%s.bin" % part; if not FileAccess.file_exists(kept): kept = folder + "air_fire.bin"
+		var bytes := FileAccess.get_file_as_bytes(kept); var slices: Array[Image] = []
 		for z in _many.z * 6: slices.append(Image.create_from_data(_many.x, _many.y, false, Image.FORMAT_RGBAH, bytes.slice(z * layer, (z + 1) * layer)))
 		var t := ImageTexture3D.new(); t.create(Image.FORMAT_RGBAH, _many.x, _many.y, _many.z * 6, false, slices); _held[part] = t
 
 
 ## How brightly the lamps and the light down the stair burn. This place's is what is read from now on.
 func shine(lamps: float, stair: float) -> void: _take(); RenderingServer.global_shader_parameter_set("air_shine", Vector2(lamps, stair))
+
+
+## Tell a thing made for this place alone where its light is, wherever the watcher stands.
+func give(m: ShaderMaterial) -> void: m.set_shader_parameter("own_air", true); m.set_shader_parameter("own_lamps", _held.lamps); m.set_shader_parameter("own_stair", _held.stair); m.set_shader_parameter("own_from", _from); m.set_shader_parameter("own_size", Vector3(_many) * _cell); m.set_shader_parameter("own_many", Vector3(_many))
 
 
 ## How far each switch is on: its name -> a Color, what its light is multiplied by. What is not named is off.
