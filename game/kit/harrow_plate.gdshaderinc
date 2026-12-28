@@ -42,6 +42,10 @@ void fragment() {
 	vec3 col = paint * (1.0 + tone) * mix(1.0 - blotch, 1.0 + blotch * 0.8, scuff) * mix(0.96, 1.04, cloud); float r = clamp(1.0 - gloss + (rough - 0.5) * 0.28 + (0.5 - scuff) * 0.10 + (cloud - 0.5) * 0.14, 0.12, 1.0); float m = metal; vec3 bare = vec3(0.30, 0.295, 0.285);
 	// The sun has been on some of it for a hundred years, and what it was on is chalk.
 	float bleached = smoothstep(0.25, 0.9, dot(n, vec3(-0.74, 0.60, -0.22))) * lamps.a; col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * 1.18 + 0.012, bleached * 0.18); r = mix(r, 0.85, bleached * 0.5);
+#ifndef SMALL
+	// Not all of it was mixed in one pot: some of the older plates have yellowed, and one here and there was put on later and is whiter yet.
+	float old = hash(vec2(id * 91.7, part * 13.0)); col *= mix(vec3(1.0), old > 0.80 ? vec3(1.07, 0.96, 0.70) : old < 0.08 ? vec3(1.24, 1.23, 1.20) : vec3(1.0), smoothstep(0.1, 0.6, bleached) * uneven * peels);
+#endif
 	float ragged = (speck - 0.5) * 0.75 + (scuff - 0.5) * 0.55;
 #ifndef SMALL
 	if (torn > 0.5) {

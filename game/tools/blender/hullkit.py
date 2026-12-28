@@ -409,9 +409,9 @@ class Ship:
         self.turned(at, UP, [(0.18, 0.2), (0.17, 0.48), (0.08, 0.6), (0.0, 0.62)], "red", 8, SMALL)
         self.lamps.append({"at": tuple(at + UP * 0.75), "way": (0, 1, 0), "watts": watts, "cone": 0, "group": 2, "wide": 0.3})
 
-    def vent(self, x, y, z, wide, high, looks=1, slats=5, stain=14.0, mat="frame"):
+    def vent(self, x, y, z, wide, high, looks=1, slats=5, stain=14.0, mat="frame", deep=0.55):
         """A louvred box on her side, blowing down as they all do, and what a hundred years of it has left on the plate below."""
-        q = x + looks * 0.55
+        q = x + looks * deep
         self.box(x, q, y + high, y + high + 0.2, z - wide / 2 - 0.2, z + wide / 2 + 0.2, mat, kind=SMALL)
         for s in (-1, 1):
             self.box(x, q, y, y + high, z + s * wide / 2, z + s * (wide / 2 + 0.2), mat, kind=SMALL)

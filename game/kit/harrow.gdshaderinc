@@ -28,9 +28,9 @@ uniform vec3 through : source_color = vec3(0.0);  // what sun comes through it f
 // Her lamps, and what lies about her: set for all her skins at once by mill/harrow.gd.
 uniform float power = 1.0; uniform float home = 1.0; uniform float red = 1.0;
 uniform vec3 flood_light = vec3(1.0, 0.80, 0.56); uniform vec3 window_light = vec3(1.0, 0.66, 0.36); uniform vec3 red_light = vec3(1.0, 0.055, 0.02);
-uniform float flood_most = 7.0; uniform float window_most = 2.0; uniform float red_most = 0.3;
+uniform float flood_most = 5.0; uniform float window_most = 2.0; uniform float red_most = 0.3;
 // The sun as a camera set for her shade and her sunny side both would take it.
-uniform float sun_held = 0.235;
+uniform float sun_held = 0.355;
 // Where somebody stands at her side there are finer things in her place, and she makes room for them: from here to there along her, where her
 // side is, how high what hangs on it is taken away, and how high its plate.
 uniform vec2 room_z = vec2(0.0); uniform vec2 room_y = vec2(0.0); uniform float room_top = 0.0; uniform float room_x = 0.0; uniform float room_much = 0.0;
