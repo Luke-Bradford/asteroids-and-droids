@@ -117,7 +117,10 @@ def drive(p, w, r, seed, hand=False):
     p.box("screen_dead", w @ at(0.0, 0.035, 0.231), (0.13, 0.030, 0.003), 0)
     p.box("mill_yellow", w @ at(q.choice((-0.05, 0.05)), 0.035, 0.233), (0.014, 0.026, 0.002), 0)
     p.lathe("steel", w @ at(-0.06, -0.10, 0.165, 0, 0, 180), [(0.020, 0), (0.020, 0.018), (0.012, 0.030)], 7)
-    p.pipe("cable", [w @ Vector(v) for v in ((-0.06, -0.12, 0.165), (-0.065, -0.22, 0.16), (-0.12, -0.30, -0.02), (-0.13, -0.30, -r - 0.18))], 0.009, 0.06, 6)
+    far, skin_ = 0.6 * r, -0.24 * r - 0.01  # its lead goes over the joint and into a box strapped to the pipe
+    p.pipe("cable", [w @ Vector(v) for v in ((-0.06, -0.12, 0.165), (-0.06, -0.25 - far, 0.13), (-0.03, -0.32 - far, skin_ + 0.032), (-0.03, -0.42 - far, skin_ + 0.032))], 0.009, 0.05, 6)
+    p.box("cast_dark", w @ at(-0.02, -0.46 - far, skin_ + 0.026), (0.105, 0.12, 0.070), 0.006)
+    p.lathe("steel", w @ at(0, -0.46 - far, -1.24 * r - 0.01), [(r - 0.002, -0.012), (r + 0.004, -0.012), (r + 0.004, 0.012), (r - 0.002, 0.012)], 18)
     if hand:
         p.lathe("steel", w @ at(0.055, -0.055, 0.22, 0, FACE), [(0.014, 0), (0.014, 0.055)], 7)
         loft(p, "tag_red", w @ at(0.055, -0.055, 0.268, 0, 0, q.uniform(-30, 30)), [(0.130, 0.026, 0.010, 0.0), (0.130, 0.026, 0.010, 0.020)], n=2)
@@ -228,22 +231,20 @@ def tank(p, x, top, r, coat, seed, name):
             p.box("steel", c @ at(0, y, 0, 24) @ at(0, 0, body + 0.012), (0.07, 0.024, 0.022), 0.003)
         for a in (-52, 128):
             p.box("alu", c @ at(0, (base + y1) / 2, 0, a) @ at(0, 0, body + 0.003), (0.034, y1 - base, 0.008), 0)
-    else:  # a jacket, laced up the front, over all of it but the head
-        y0, high, around, up_ = base + 0.05, y1 - base - 0.02, 48, max(12, round((y1 - base) / 0.085))
-        rings, bands = [], (1, up_ // 2, up_ - 1)
-        for j in range(up_ + 1):
-            v = j / up_
-            puff = abs(math.sin(math.pi * v * round(high / 0.52))) ** 0.5
-            ring = []
-            for k in range(around):
-                a = k * math.tau / around
-                side_ = abs(math.sin(a * 6)) ** 0.5
-                fat = r + 0.020 + (0.0 if j in bands else 0.034 * min(puff, 0.25 + 0.75 * side_) * min(1, min(v, 1 - v) * 14) + 0.006 * math.sin(a * 5 + v * 9 + seed))
-                ring.append(c @ Vector((fat * math.sin(a), y0 + high * v, fat * math.cos(a))))
-            rings.append(ring)
-        skin(p, "quilt_grey" if seed % 2 else "quilt_old", rings, ends=False)
-        for j in bands:  # drawn tight, so that the cloth swells on either side of them
-            strap(p, (x, y0 + high * j / up_, z), (0, 1, 0), r + 0.032, 0.045, "strap", around)
+    else:  # a jacket: flat courses of wadding in cloth, each lapped over the one below it, two bands to a course, laced up one side
+        y0, n = base + 0.02, max(3, round((y1 - base) / 0.72))
+        high = (y1 - base + 0.03) / n
+        for k in range(n):
+            a, fat = y0 + k * high, r + 0.052 + 0.004 * math.sin(k * 2.7 + seed)
+            p.lathe("quilt_grey" if seed % 2 else "quilt_old", c, [(r - 0.004, a - 0.022), (fat + 0.007, a - 0.022), (fat + 0.012, a - 0.014), (fat + 0.012, a + 0.004), (fat, a + high * 0.5), (fat - 0.006, a + high - 0.02), (r - 0.004, a + high - 0.02)], 40)
+            for t in (0.24, 0.76):
+                strap(p, (x, a + high * t, z), (0, 1, 0), fat - 0.002, 0.030, "strap", 40)
+                p.box("steel", c @ at(0, a + high * t, 0, 40 + 3 * math.sin(k + t * 9)) @ at(0, 0, fat + 0.008), (0.055, 0.038, 0.010), 0.002)
+            seam = c @ at(0, 0, 0, -36)
+            p.box("strap", seam @ at(0, a + high / 2, fat + 0.002), (0.085, high - 0.03, 0.010), 0.003)
+            for j in range(4):  # the lacing, from hook to hook
+                for s in (-1, 1):
+                    p.tube("strap", seam @ Vector((s * 0.034, a + high * (j + 0.35) / 4.4, fat + 0.012)), seam @ Vector((-s * 0.034, a + high * (j + 1.15) / 4.4, fat + 0.012)), 0.0035, 5)
     # The way in, low on the front, for whoever had to shovel it out; its lid on a hinge.
     y, face = 2.05, z + body
     lid = at(x, y, face, 0, FACE)
@@ -386,11 +387,20 @@ def manifold(p, m, mats, main):
 def air(p, m, coat, sound=True):
     """What the mills throw up is drawn off here: a fan three metres across the tips, turning behind three thin stays, and its trunk away
     to the hull's other side."""
-    c = at(-1.3 * m, 3.0, 0.1, 0, FACE)
+    c = at(-1.3 * m, 3.0, 0.40, 0, FACE)
     p.lathe("mill_frame", c, [(1.57, -0.40), (1.57, 0.18), (1.60, 0.36), (1.70, 0.52), (1.84, 0.58), (1.96, 0.53), (2.00, 0.42), (2.00, 0.30)], 48)  # the bell its air comes in by
     p.lathe("mill_grey", c, [(2.00, -0.44), (1.93, -0.44), (1.93, 0.10), (2.05, 0.10), (2.05, 0.14), (1.95, 0.14), (1.95, 0.30), (2.00, 0.30)], 48)
     ring_of(p, c, 24, 2.00, 0.018, 0.14)
-    p.lathe("shadow", c, [(1.58, -0.36), (0, -0.36)], 24)
+    # What it blows into: a shallow box on the hull's posts, and across its mouth a damper of slats that falls shut when the fan stands. Three have stuck.
+    p.box("mill_grey", at(-1.3 * m, 3.0, -0.15), (4.06, 4.06, 0.36), 0.006)
+    p.lathe("shadow", at(-1.3 * m, 3.0, 0.034, 0, FACE), [(1.62, 0), (0, 0)], 32)
+    for k in range(12):
+        v = -1.43 + k * 0.26
+        half = math.sqrt(1.56 ** 2 - v * v)
+        p.box("mill_grey", at(-1.3 * m, 3.0 + v, 0.115, 0, {4: 38, 5: 61, 9: 30}.get(k, 14 + 1.5 * math.sin(k * 2.3))), (half * 2 - 0.05, 0.268, 0.007), 0.001)
+        if abs(v + 0.13) < 1.5:  # the rod it hangs from
+            half = math.sqrt(1.58 ** 2 - (v + 0.13) ** 2)
+            p.tube("steel", (-1.3 * m - half, 3.0 + v + 0.13, 0.10), (-1.3 * m + half, 3.0 + v + 0.13, 0.10), 0.010, 6)
     for k in range(9):  # blades, twisted as a propeller's are, their edges sandblasted bright by a century of grit
         rows = []
         for i in range(6):
@@ -500,6 +510,37 @@ def lower():
     p.done()
 
 
+def sparks(p, x0, x1, top, z, post):
+    """A sheet hung off the tower's rail (at top + 0.05) by six eyelets: it sags between them, falls in folds a hand deep, and one corner of
+    it has been drawn round the pole at `post` and tied there."""
+    many, down, ties = 72, 16, 5
+
+    def fold(t):
+        """How far a fold stands out: sharp at the crest, wide and flat between."""
+        u = t * 6.3 + 0.55 * math.sin(t * 5.1 + 0.4)
+        return abs(math.cos(math.pi * u)) ** 2.4 - 0.30 + 0.22 * math.sin(t * 17 + 1.0)
+
+    def on(t, v, d=0.0):
+        near = abs(math.sin(math.pi * t * ties))  # 0 at an eyelet
+        deep = 0.012 + 0.085 * min(1.0, v * 2.6) * (0.75 + 0.35 * math.sin(t * 7 + 2))
+        pull = max(0.0, 1 - t * 3.2) * max(0.0, (v - 0.35) / 0.65) ** 1.5  # the corner that is tied back
+        x = x0 + (x1 - x0) * t + 0.028 * math.sin(math.tau * (t * 6.3 + 0.55 * math.sin(t * 5.1 + 0.4))) * min(1, v * 2) + 0.045 * math.sin(v * 5 + t * 3) * v + pull * 0.17
+        y = top - 0.055 * near * (1 - v) ** 3 - v * (1.92 + 0.07 * math.sin(t * 4.2 + 1) + 0.03 * math.sin(t * 15)) + pull * 0.16
+        return Vector((x, y, z + 0.02 + deep * fold(t) * (1 - 0.5 * pull) + 0.012 * math.sin(v * 13 + t * 21) * v + d))
+    for a in (0, 1):
+        for k in range(ties + 1):
+            q = on(k / ties, 0.022)
+            if a == 0:
+                p.lathe("steel", along(q + Vector((0, 0, 0.002)), (0, 0, 1)), [(0.011, 0.0), (0.019, 0.003), (0.022, 0.0), (0.019, -0.003)], 12)
+            else:
+                e = Vector((q.x + 0.012 * math.sin(k * 3), top + 0.05, z - 0.06))
+                p.pipe("strap", [q + Vector((0, 0, 0.006)), e + Vector((0, 0.004, 0.036)), e + Vector((0, 0.032, 0)), e + Vector((0, 0, -0.032)), q + Vector((0.004, 0.0, -0.012)), q + Vector((0, 0, 0.006))], 0.0045, 0.012, 5)
+    rows = [[on(i / many, j / down) for j in range(down + 1)] + [on(i / many, j / down, -0.005) for j in range(down, -1, -1)] for i in range(many + 1)]
+    skin(p, "quilt_old", rows, smooth=True)
+    q = on(0.0, 0.93)
+    p.pipe("strap", [q, (post + 0.03, q.y + 0.03, z - 0.06), (post - 0.03, q.y + 0.04, z - 0.15), (post + 0.03, q.y + 0.04, z - 0.16), q], 0.0045, 0.02, 5)
+
+
 def odd():
     """Three bays that are not in service. One was cleared for a plant that never came. One was being mended. And one is where things were kept."""
     q = random.Random(12)
@@ -525,11 +566,12 @@ def odd():
         shell(p, ("mill_grey", "mill_pale")[k % 2], at(-3.02 + 0.03 * k, 1.12, 0.40 - k * 0.032, 0, -9 - k * 0.3, q.uniform(-1.2, 1.2)), (1.70, 2.20, 0.006), 0.015, 0.001)
     for x, y, r, n in ((-2.0, 3.45, 0.24, 7), (2.0, 4.3, 0.30, 6), (0.0, 5.0, 0.20, 5)):  # cable, coiled, on hooks in the frames
         p.pipe("steel", [(x, y + r, 0.0), (x, y + r, 0.16), (x, y + r + 0.05, 0.18)], 0.012, 0.03, 8)
+        p.lathe("steel", at(x, y + r + 0.05, 0.18), [(0, -0.018), (0.013, -0.012), (0.018, 0), (0.013, 0.012), (0, 0.018)], 8)
         for j in range(n):
             a, b, rr = q.uniform(-0.02, 0.02), q.uniform(0.03, 0.13), r + q.uniform(-0.03, 0.02)
             p.pipe("cable", [(x + rr * math.sin(t * math.tau / 20) * (0.92 + 0.02 * j), y - 0.03 * j * 0.5 + rr * 1.12 * math.cos(t * math.tau / 20), b + a * math.sin(t * math.tau / 10)) for t in range(21)], 0.012, 0.01, 6)
         p.box("strap", at(x + r * 0.93, y, 0.08), (0.075, 0.03, 0.15), 0.004)
-        p.pipe("cable", [(x + 0.03, y + r + 0.03, 0.06), (x + 0.05, 6.4, 0.05), (x + 0.10, 7.30, 0.36)], 0.012, 0.2, 6)
+        p.pipe("cable", [(x + 0.03, y + r + 0.03, 0.06), (x + 0.05, 6.4, 0.05), (x + 0.10, 7.25, 0.42), (x + 0.10, 7.37, 0.42)], 0.012, 0.2, 6)
     lane(p, 7.36, 0.42, 9)
     quilt(p, at(), 1.0, 6.45, 1.70, 1.50, 141, tie=0.42, fallen=("tl", 0.62), mat="quilt_grey", fat=FAT, fine=2.0)
     mark(p, at(-0.98, 2.95, SHEET + 0.012), "cleared", 0.17)
@@ -557,17 +599,24 @@ def odd():
         for x in STOPS:
             p.box("mill_frame", at(x, v, 0.15), (0.12, 0.16, 0.30), 0.004)
     xs, zs = (0.42, 1.78, 3.14), (0.42, 1.30)  # the tower: tube, clamps, three decks of plank
+
+    def pole(a, b):
+        """A length of it, a plastic cap on each end that a head could find."""
+        p.tube("steel", a, b, 0.0242, 10)
+        for e, o in ((a, b), (b, a)):
+            if e[1] > 0.1:
+                p.lathe("mill_yellow", along(e, Vector(e) - Vector(o)), [(0.0265, -0.045), (0.0275, 0.0), (0.020, 0.006), (0, 0.007)], 10)
     for x in xs:
         for w in zs:
-            p.tube("steel", (x, 0.02, w), (x, 6.55 + 0.3 * (x == xs[1]), w), 0.0242, 10)
+            pole((x, 0.02, w), (x, 6.55 + 0.3 * (x == xs[1]), w))
             p.lathe("steel", at(x, 0, w), [(0.075, 0), (0.075, 0.008), (0.03, 0.012), (0.03, 0.06)], 12)
     for v in (0.30, 2.05, 4.05, 5.05, 6.15):
         for w in zs:
             if v != 5.05 or w > 1:
-                p.tube("steel", (xs[0] - 0.18, v, w + 0.05), (xs[2] + 0.18, v, w + 0.05), 0.0242, 10)
+                pole((xs[0] - 0.18, v, w + 0.05), (xs[2] + 0.18, v, w + 0.05))
         for x in xs:
             if v != 5.05:
-                p.tube("steel", (x + 0.05, v + 0.05, zs[0] - 0.16), (x + 0.05, v + 0.05, zs[1] + 0.14), 0.0242, 10)
+                pole((x + 0.05, v + 0.05, zs[0] - 0.16), (x + 0.05, v + 0.05, zs[1] + 0.14))
             for w in zs:
                 p.box("cast_dark", at(x + 0.012, v + 0.012, w + 0.025), (0.085, 0.075, 0.085), 0.006)
     for x0, y0, x1, y1 in ((xs[0], 0.35, xs[1], 2.0), (xs[1], 2.1, xs[2], 4.0), (xs[1], 4.1, xs[0], 6.1)):
@@ -578,7 +627,9 @@ def odd():
             for t in range(4):
                 p.box("shadow", at(xs[1] - 1.1 + t * 0.73, v + 0.1182, 0.50 + k * 0.235), (0.5, 0.0006, 0.02), 0)
     for w in (-0.19, 0.19):  # a ladder, tied to it
-        p.tube("alu", (0.10 + w * 0.0, 0.0, 0.86 + w), (0.36, 5.05, 0.86 + w), 0.026, 8)
+        p.tube("alu", (0.10, 0.03, 0.86 + w), (0.36, 5.05, 0.86 + w), 0.026, 8)
+        for e, t in (((0.10, 0.03, 0.86 + w), -1), ((0.36, 5.05, 0.86 + w), 1)):
+            p.lathe("rubber", along(e, Vector((0.26 * t, 5.02 * t, 0))), [(0.030, -0.08), (0.032, 0.0), (0.030, 0.02), (0, 0.024)], 10)
     for k in range(16):
         p.tube("alu", (0.10 + 0.26 * (0.25 + k * 0.30) / 5.05, 0.25 + k * 0.30, 0.67), (0.10 + 0.26 * (0.25 + k * 0.30) / 5.05, 0.25 + k * 0.30, 1.05), 0.013, 7)
     for x in (-3.0, -1.35):  # the new length, still in the red it came in, on two trestles
@@ -604,12 +655,7 @@ def odd():
     # Over the open end, canvas, so that nothing falls in; and a sheet of it down one side of the tower against the sparks.
     p.lathe("lagging", at(-0.80, y, z, 0, 0, -90), [(r + 0.10, -0.12), (r + 0.075, -0.06), (r + 0.105, 0.028), (r + 0.075, 0.050), (r * 0.6, 0.044), (0, 0.030)], 26)
     strap(p, (-0.80, y, z), (1, 0, 0), r + 0.10, 0.03, "strap", 26)
-    rows = []
-    for i in range(23):
-        t = i / 22
-        x = 1.86 + 1.30 * t
-        rows.append([Vector((x, 6.18 - v * 1.98 + 0.03 * math.sin(t * 9) * v, 1.372 + 0.035 * math.sin(t * 21 + v * 2.2) * (0.25 + v) + d)) for v, d in [(j / 8, 0.0) for j in range(9)] + [(j / 8, 0.006) for j in range(8, -1, -1)]])
-    skin(p, "quilt_old", rows)
+    sparks(p, 1.80, 3.20, 6.10, 1.41, xs[1])
     lane(p, 7.36, 0.42, 10)
     mark(p, at(1.0, LONGS * 9.5, -DEEP + 0.02), "outof", 0.22)
     p.done()
@@ -726,6 +772,7 @@ def door_bay():
         p.box("strap", at(2.10, y, 0.216), (1.52, 0.045, 0.006), 0)
         for x in (1.33, 2.87):
             p.box("strap", at(x, y, 0.09), (0.006, 0.045, 0.26), 0)
+    p.box("copper", at(1.42, 1.90, -0.06), (0.05, 0.062, 0.062), 0.006)
     pipe(p, [(1.42, 1.90, -0.06), (2.86, 1.90, -0.06), (2.86, 7.2, -0.06), (2.86, 7.2, -DEEP - 0.02)], 0.024, "copper", sides=8)
     lane(p, 7.36, 0.42, 7, arms=stops)
     mark(p, at(2.10, 2.20, SHEET + 0.01), "purge", 0.16)
@@ -752,11 +799,9 @@ def above(p, stops=STOPS, clear=False, low="mill_pale", high="mill_grey"):
     p.box("mill_deck", at(0, LEVEL - 0.006, -0.02), (BAY, 0.012, 0.66), 0)  # nothing falls down behind
     for k, y in enumerate((0.42, 0.60)):  # two small pipes, the length of the ship; under the sill where there is a door
         r, mat = 0.032 - k * 0.010, ("lagging", "mill_pipe")[k]
-        for s, x0, x1 in (((-1, -4.0, -1.42 + k * 0.10), (1, 1.42 - k * 0.10, 4.0)) if clear else ((0, -4.0, 4.0),)):
-            pts = [(x0, LEVEL + y, 0.10), (x1, LEVEL + y, 0.10)]
-            if s:
-                pts = pts + [(x1, LEVEL - 0.10, 0.10)] if s < 0 else [(x0, LEVEL - 0.10, 0.10), *pts]
-            pipe(p, pts, r, mat, sides=10)
+        a, low = 1.42 - k * 0.10, LEVEL - 0.17 - k * 0.08
+        under = [(-a, LEVEL + y, 0.10), (-a, low, 0.10), (a, low, 0.10), (a, LEVEL + y, 0.10)] if clear else []
+        pipe(p, [(-4.0, LEVEL + y, 0.10), *under, (4.0, LEVEL + y, 0.10)], r, mat, sides=10)
         for x in stops:
             strap(p, (x, LEVEL + y, 0.10), (1, 0, 0), r, 0.03, sides=10)
             p.box("steel", at(x, LEVEL + y, 0.036), (0.030, 0.012, 0.075), 0)
@@ -851,7 +896,7 @@ def mains(p, stops=STOPS, what="plain", rack=True):
         for k in range(4):
             a = math.radians(45 + 90 * k)
             c = (y + 0.58 * math.sin(a), z + 0.58 * math.cos(a))
-            p.tube("steel", (-0.68, *c), (0.68, *c), 0.017, 8)
+            p.tube("steel", (-0.64, *c), (0.64, *c), 0.017, 8)
             for x in (-0.60, -0.52, 0.52, 0.60):
                 p.lathe("steel", at(x, *c, 0, 0, 90), [(0, -0.016), (0.034, -0.016), (0.034, 0.016), (0, 0.016)], 6)
     elif what == "valve":  # and a way round it, so that it can be opened against no weight
@@ -1215,6 +1260,12 @@ def far_end():
                 for v in (-0.26, -0.09, 0.09, 0.26):
                     stub(p, at(x + u, y + v, 0.434, 0, FACE), 0.022)
         p.box("mill_frame", at(x, 0.03, 0.05), (1.00, 0.06, 1.20), 0.006)
+        # The leaf runs behind it. A jamb reaches back to within a hand of that, and a rubber lip off it lies on the plate, or the air would go out by the side.
+        for u, z_, wide, deep in ((0.02, -0.60, 0.62, 0.40), (-0.33, -0.615, 0.07, 0.43)):
+            p.box("mill_frame", at(x + s * u, 7.42, z_), (wide, 14.84, deep), 0.004)
+        for y0, y1 in ((0.05, 2.78), (3.32, 5.98), (6.52, 11.38), (11.92, 14.40)):
+            p.box("rubber", at(x - s * 0.48, (y0 + y1) / 2, -0.90, s * 24), (0.022, y1 - y0, 0.30), 0.004)
+            p.box("steel", at(x - s * 0.40, (y0 + y1) / 2, -0.812), (0.12, y1 - y0 - 0.04, 0.012), 0.002)
         for u in (-0.40, 0.40):
             stub(p, at(x + u, 0.06, 0.52), 0.045)
         for v, z_, r in ((MAIN[0], MAIN[1], MAIN[2]), *((a, b, c) for a, b, c, _ in RACK)):  # what runs the length of the hall goes on through here

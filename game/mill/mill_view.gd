@@ -57,6 +57,11 @@ var _clock := 0.0
 var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
+## The glow of the panel on the landing, out over whoever reads it. Not all round: under it is a grating, and it would light the beams beneath from nowhere.
+func _screen_light(at: Vector3) -> void:
+	var l := SpotLight3D.new(); l.position = at; l.basis = Basis.looking_at(Vector3(0, 0.45, 1)); l.spot_angle = 55; l.spot_range = 3.0; l.light_color = Color(0.3, 0.85, 1.0); l.light_energy = 1.6; l.light_specular = 0.0; hall.hang(l)
+
+
 func build() -> void:
 	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall.wear(MillDeep.fitted()); hall._load(MillGallery.PATH); hall.wear(MillGallery.fitted(), MillGallery.FELT, true); hall._load(MillHomes.PATH); hall._load(MillPlot.PATH); hall._load("res://assets/models/coat/coat.glb"); if Commons.baked(): for n in LIVED: if Fitted.made(n): hall.dress(Fitted.new(n, n + "_skins"))
 	for n: String in crew.dressed: if hall.pieces.get(n) == crew.pieces[n]: hall.dressed[n] = crew.dressed[n]
@@ -68,7 +73,7 @@ func build() -> void:
 	hall.group = ""; hall.filth = 1.0
 	for id: String in MillMap.MACHINES: _machine(id)
 	for at: Vector3 in MillSleep.STALLS.slice(0, MillSleep.HERS): hall.put("Cradle", at); MillSolid.like(hall.get_child(-1))
-	hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0); (hall.get_child(-1) as OmniLight3D).light_specular = 0.0
+	hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); _screen_light(Vector3(-6.9, 8.7, 2.1))
 	hall.put("RingPort", MillMap.RING_AT); for k in 3: _port("ring", k)
 	for k in 3: _port("phases", k)
 	add_child(windows); windows.build(hall); add_child(pilot); pilot.build(); _wrecks(); _crew_side(); MillSolid.build(self, hall, crew)
@@ -81,6 +86,7 @@ func build() -> void:
 	for k in ring.mesh.get_surface_count():
 		if ring.mesh.surface_get_material(k).resource_name == "seam": ring.set_surface_override_material(k, _seam)
 	hall.groups.mill0.lamps = (hall.groups.mill0.lamps as Array).filter(func(e: Array) -> bool: return e[0] != ring)
+	for p: Array in MillMap.PLATES: hall.put(p[0], MillMap.place(p[1], p[2]), MillMap.MACHINES[p[1]].yaw).rotate_object_local(Vector3.RIGHT, deg_to_rad(p[3]))
 	hall.group = "m_printer"; head = hall.put("GiveRing", MillMap.place("printer", MillMap.DISH + Vector3(0, 1.1, 0)), 0, true); hall.group = ""; _emitters()
 	hall.all_dark(); crew.all_dark()
 
@@ -220,7 +226,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0))
 	_print_ghost(sim)
 	if _slow <= 0.0: _slow = 0.2; _write(sim)
-	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning().merged({"sun": Color.WHITE * MillHall.SUN_BOUNCE}, true))
+	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning().merged({"sun": Color.WHITE * (MillHall.SUN_BOUNCE if sim.working("hall") else MillHall.SUN_BOUNCE_DARK)}, true))
 	else: hall.air.leave()
 	if crew.air == null: return
 	if crew.visible: crew.air.throw(hall.burning().merged(crew.burning(), true).merged(crew.also, true))

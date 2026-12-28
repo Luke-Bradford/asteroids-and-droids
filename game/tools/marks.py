@@ -495,6 +495,19 @@ def mills():
     yield "sparering", plate(["Ring drive, one length of eight", "Keep dry. Keep capped."], YELLOW, BLACK, 42, "SPARE", much=0.18)
     for k in (1, 2, 3):
         yield f"x{k}", plate([f"X{k}"], (206, 204, 196), BLACK, 120, rim=False, much=0.06)
+    # Who made each machine, and which of them it is.
+    tin = (150, 152, 150)
+    yield "makerpilot", plate(["Gas pilot, 12 kW", "Tay Forge, Dundee  2288"], tin, BLACK, 34, "GP-12")
+    yield "makergive", plate(["Fabricator, bed 1.2 m", "Larne Instrument Co  2290"], tin, BLACK, 34, "FB-3")
+    yield "makerdrive", plate(["Ring drive panel, 3 phase", "Volta, Turku  2289"], (52, 60, 62), CREAM, 34, "RD-3300")
+    yield "makercold", plate(["Mill coolant, 3 windows", "Tay Forge, Dundee  2288"], tin, BLACK, 34, "CW-3")
+    yield "makermaw", plate(["Reclaim mouth, 4.4 m", "Heat paint only. HT 600", "Tay Forge, Dundee  2291"], tin, BLACK, 34, "RM-44")
+    # And on the bulkhead under the landing.
+    yield "tunnel", words(["PIPE TUNNEL"], STENCIL, 110, CREAM, much=0.3, spread=3)
+    yield "seen", words(["holed 6 may", "plated 7 may   J.R."], HAND, 74, (188, 186, 176), much=0.3)
+    yield "boots", kicked(0.10, 0.5).resize((456, 276), Image.LANCZOS)
+    for k in range(1, 6):
+        yield f"wept{k}", wept(k + 40, 240, 560)
 
 
 SHEETS = {"landing": (landing, 2048), "sides": (sides, 2048), "mills": (mills, 2048), "plant": (plant, 4096)}  # what is on it, and how wide it is
