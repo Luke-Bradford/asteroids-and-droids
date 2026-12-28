@@ -330,9 +330,9 @@ func _hull() -> void:
 		# Past both ends of the deck she is as she is from far off, but as solid as she was.
 		if k == 0 or k == NEAR - 1: m.visible = false
 		else: for x: float in TAGS.get(what, []): _numbered(z - x)
-	# Solid behind the plates, but for the three ways through.
-	var way := MillPorch.AT.z; var half := MillPorch.WIDE * 0.5
-	for r: Array in [[-420.0, WORKS, -60.0, GUNWALE], [WORKS, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, way - half, -60.0, 78.0], [way + half, 500.0, -60.0, 78.0], [way - half, way + half, MillPorch.TALL, 78.0], [way - half, way + half, -60.0, -0.05], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(AABB(Vector3(OUT_X - 0.25, r[2], r[0]), Vector3(0.7, r[3] - r[2], r[1] - r[0])))
+	# Solid behind the plates, but for the three ways through. The crew's is cut wider than the way itself: its edge ends behind the ring round it.
+	var way := MillPorch.AT.z; var clear := 0.08; var half := MillPorch.WIDE * 0.5 + clear; var top := MillPorch.TALL + clear
+	for r: Array in [[-420.0, WORKS, -60.0, GUNWALE], [WORKS, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, way - half, -60.0, 78.0], [way + half, 500.0, -60.0, 78.0], [way - half, way + half, top, 78.0], [way - half, way + half, -60.0, -0.05], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(AABB(Vector3(OUT_X - 0.25, r[2], r[0]), Vector3(0.7, r[3] - r[2], r[1] - r[0])))
 	_holds()
 	# The deck the crew worked from, out along her side.
 	for k: int in DECK: for part: String in (["ApronCutA", "ApronCutB"] if DECK[k] == "ApronCut" else [DECK[k]]): _set_out(part, Vector3(OUT_X, 0, (k + 0.5) * SPAN), 90, true).reparent(_near, false)
