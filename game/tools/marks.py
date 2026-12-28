@@ -1,8 +1,9 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts>
+python game/tools/marks.py <folder with the fonts> [landing]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
+With `landing`, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
 A mark says what somebody aboard needed to know. None of it is there to fill a wall.
 """
 import json
@@ -176,16 +177,82 @@ def marks():
     yield "ring", ring()
 
 
-def main():
-    made = sorted(marks(), key=lambda m: -m[1].height)
+def wept(seed, w=240, h=440):
+    """Rust and dirty water that ran down a wall from an edge or a nut, dried, and ran again."""
+    q, a = np.random.default_rng(seed), np.zeros((h, w), np.float32)
+    down = np.arange(h, dtype=np.float32) / h
+    for _ in range(46):
+        x, wide, long, much = q.normal(w / 2, w * 0.16), 1.0 + q.exponential(2.6), q.uniform(0.15, 0.98), q.uniform(0.05, 0.30)
+        path = x + np.cumsum(q.normal(0, 0.16, h))
+        fade = np.clip(1 - down / long, 0, 1) ** 0.8 * np.clip(down * 30, 0, 1)
+        a = 1 - (1 - a) * (1 - much * fade[:, None] * np.exp(-((np.arange(w)[None] - path[:, None]) / (wide * (1 + 0.8 * down[:, None]))) ** 2))
+    a = np.clip(a * (0.3 + 1.0 * noise(w, h, 60)), 0, 0.6)
+    a[a < 0.04] = 0
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3] = (62, 40, 24)
+    img[..., 3] = a * 255
+    return Image.fromarray(img)
+
+
+def spilt(seed, w=400, h=325):
+    """Oil that dripped in one place for years, was trodden about, and took the dust."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    n = noise(w, h, 130)
+    a = np.zeros((h, w), np.float32)
+    for _ in range(9):
+        cx, cy, r = q.normal(w / 2, w * 0.10), q.normal(h / 2, h * 0.09), q.uniform(40, 150)
+        d = np.hypot((x - cx) / 1.2, y - cy) / r + (n - 0.5) * 1.5
+        a = np.maximum(a, np.clip((1 - d) * 3.0, 0, 1) * q.uniform(0.25, 0.75))
+    for _ in range(60):
+        cx, cy, r = q.normal(w / 2, w * 0.17), q.normal(h / 2, h * 0.17), q.uniform(2, 9)
+        a = np.maximum(a, np.clip((r - np.hypot(x - cx, y - cy)) / 2, 0, 1) * q.uniform(0.3, 0.7))
+    edge = np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 60, 0, 1)
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3] = (20, 18, 15)
+    img[..., 3] = np.clip(a * edge * (0.5 + 0.8 * noise(w, h, 40)), 0, 0.85) * 255
+    return Image.fromarray(img)
+
+
+def landing():
+    """What is written where the watch came in to Mill Hall 4."""
+    yield "deck", words(["DECK 2", "MILL HALL 4"], STENCIL, 190, CREAM, much=0.42, spread=4)
+    for s in "PS":
+        for k in range(1, 8):
+            yield f"{s.lower()}{k}", words([f"L {k} {s}"], STENCIL, 64, CREAM, much=0.3, spread=2)
+    yield "live", plate(["Feeds the door locks", "2 kW, day and night"], YELLOW, BLACK, 46, "NEVER OFF")
+    yield "lamps", plate(["Landing and stair lamps"], CREAM, BLACK, 38, "LL-2")
+    yield "dust", plate(["Mask on before", "you go down"], YELLOW, BLACK, 56, "DUST")
+    yield "sets", plate(["Breathing sets, 4", "Count them every watch"], CREAM, BLACK, 42, "BS-4")
+    yield "watch", plate(["1  Read the book", "2  Count the sets", "3  Walk the rail", "4  Ring down before the mills turn"], CREAM, BLACK, 40, "CHANGE OF WATCH", foot="Mill Hall 4  issue 11")
+    yield "boots", plate(["Boots off", "past this door"], CREAM, BLACK, 60, "CREW SIDE")
+    yield "stores", plate(["Stores"], CREAM, BLACK, 90)
+    yield "load", plate(["Safe load 5 t, spread"], CREAM, BLACK, 40, "LANDING")
+    yield "shut", plate(["900 volts"], CREAM, RED, 44, "LIVE BEHIND")
+    yield "tape", plate(["STUCK. go round", "by the hall"], (182, 170, 132), (34, 40, 84), 64, rim=False, much=0.2)
+    yield "three", words(["three.", "who has the other?"], PEN, 120, (40, 48, 96), gap=0.8, much=0.1)
+    yield "quiet", words(["people sleep behind this"], PEN, 120, (52, 52, 52), much=0.15)
+    yield "tally", tally(7)
+    yield "edge", bars(1800, 90, 70)
+    for k in range(1, 4):
+        yield f"wept{k}", wept(k)
+    for k in range(1, 3):
+        yield f"spilt{k}", spilt(k)
+
+
+def main(name="marks"):
+    global SIZE
+    if name != "marks":
+        SIZE = 2048
+    made = sorted((landing if name == "landing" else marks)(), key=lambda m: -m[1].height)
     sheet, spots, x, y, row, gap = Image.new("RGBA", (SIZE, SIZE), (128, 126, 120, 0)), {}, 0, 0, 0, 12
-    for name, img in made:
+    for mark, img in made:
         if x + img.width > SIZE:
             x, y, row = 0, y + row + gap, 0
         if y + img.height > SIZE:
             raise SystemExit("the sheet is full")
         sheet.paste(img, (x, y))
-        spots[name] = [x / SIZE, 1 - (y + img.height) / SIZE, (x + img.width) / SIZE, 1 - y / SIZE, img.width / img.height]
+        spots[mark] = [x / SIZE, 1 - (y + img.height) / SIZE, (x + img.width) / SIZE, 1 - y / SIZE, img.width / img.height]
         x, row = x + img.width + gap, max(row, img.height)
     # What is under nothing takes the colour of what is beside it, or every edge would show grey from far off.
     a = np.asarray(sheet).copy()
@@ -193,10 +260,10 @@ def main():
     full = np.maximum(blur[..., 3:], 1) / 255
     a[..., :3] = np.where(a[..., 3:] > 8, a[..., :3], np.clip(blur[..., :3] / full, 0, 255))
     OUT.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(a).save(OUT / "marks.png", optimize=True)
-    (OUT / "marks.json").write_text(json.dumps(spots, indent=0))
+    Image.fromarray(a).save(OUT / f"{name}.png", optimize=True)
+    (OUT / f"{name}.json").write_text(json.dumps(spots, indent=0))
     print(f"{len(spots)} marks, {(y + row) * 100 // SIZE}% of the sheet")
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[2:3])

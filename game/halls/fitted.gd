@@ -29,11 +29,14 @@ var _air: Air
 var _stair := -1.0
 ## Too big a place for light on pages: it is lit by the light in its air, and hangs its own lamps.
 var _airy := false
+## The sheet its paint and labels are cut from: its own, if tools/marks.py drew it one.
+var _sheet := "res://assets/marks/marks.png"
 
 
 ## `name`: a folder in assets/models with <name>.glb, <name>.json and the pages in it. `folder`: if that is called something else.
 func _init(name: String, folder := "") -> void:
 	_from = "res://assets/models/%s/" % (folder if folder else name); _airy = folder != ""
+	if ResourceLoader.exists("res://assets/marks/%s.png" % name): _sheet = "res://assets/marks/%s.png" % name
 	if _as.is_empty(): _as = JSON.parse_string(FileAccess.get_file_as_string(DRESS))["as"]
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
 	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1])
@@ -62,7 +65,7 @@ func of(what: String, page: String, across: float) -> Material:
 	if _made.has(key): return _made[key]
 	var p: Dictionary = _paints[what]; var m: Material
 	if what == "glass": m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across)
-	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", load("res://assets/marks/marks.png"))
+	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", load(_sheet))
 	elif p.has("lamp"):
 		m = _shining(p)
 		if p.lamp == "strip": _strips.append(m)
