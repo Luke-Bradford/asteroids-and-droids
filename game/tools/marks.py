@@ -1,9 +1,9 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing]
+python game/tools/marks.py <folder with the fonts> [landing|quarters]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
-With `landing`, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
+With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
 A mark says what somebody aboard needed to know. None of it is there to fill a wall.
 """
 import json
@@ -266,11 +266,150 @@ def landing():
         yield f"spilt{k}", spilt(k)
 
 
+def scaled(seed, w=150, h=420):
+    """Clean water that wept from a joint for years and left its lime behind: pale, in thin runs."""
+    img = np.asarray(wept(seed, w, h)).copy()
+    img[..., :3] = (168, 158, 136)
+    img[..., 3] = np.clip(img[..., 3].astype(np.float32) * 0.8, 0, 120)
+    return Image.fromarray(img)
+
+
+def handled(seed, w=300, h=300):
+    """Where hands went to the same place for years: a grey bloom, thickest in its middle, and a finger or two dragged off it."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.hypot((x - w / 2) / (w * 0.36), (y - h / 2) / (h * 0.30))
+    a = np.clip(1.05 - d, 0, 1) ** 1.3 * (0.35 + 0.9 * noise(w, h, 50))
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3] = (52, 44, 34)
+    img[..., 3] = np.clip(a, 0, 0.42) * 255
+    out = Image.fromarray(img)
+    for _ in range(5):
+        one = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        x0, y0 = q.normal(w / 2, 40), q.normal(h / 2, 26)
+        ImageDraw.Draw(one).line([(x0, y0), (x0 + q.normal(0, 22), y0 + q.uniform(30, 90))], fill=(52, 44, 34, 60), width=int(q.uniform(9, 15)))
+        out = Image.alpha_composite(out, one.filter(ImageFilter.GaussianBlur(5)))
+    return out
+
+
+def splashed(seed, w=420, h=300):
+    """Fat that spat from a pan and was wiped at, not off."""
+    q, img = np.random.default_rng(seed), Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for _ in range(240):
+        x, y, r = q.normal(w / 2, w * 0.19), h - abs(q.normal(0, h * 0.36)) - 8, abs(q.normal(0, 2.4)) + 0.7
+        d.ellipse((x - r, y - r * 1.3, x + r, y + r * 1.3), fill=(92, 62, 28, int(q.uniform(60, 190))))
+    return img
+
+
+def rings(seed, w=300, h=220):
+    """Wet feet of cups, set down and lifted."""
+    q, img = np.random.default_rng(seed), Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for _ in range(5):
+        one = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        x, y, a = q.uniform(70, w - 70), q.uniform(70, h - 70), q.uniform(0, 360)
+        ImageDraw.Draw(one).arc((x - 52, y - 52, x + 52, y + 52), a, a + q.uniform(150, 350), fill=(70, 52, 34, int(q.uniform(70, 150))), width=5)
+        img = Image.alpha_composite(img, one.filter(ImageFilter.GaussianBlur(1.6)))
+    return img
+
+
+def card(w, h, draw, ground=(188, 178, 150), much=0.10):
+    """A sheet of paper somebody drew or wrote on, gone brown."""
+    img = Image.new("RGBA", (w, h), (*ground, 255))
+    draw(ImageDraw.Draw(img))
+    return worn(img, much, 160)
+
+
+def beds(d):
+    """Forty-one of them in two rows, and a stroke for each who lay down. One has none."""
+    d.text((26, 14), "BEDS", font=font(BOLD, 46), fill=BLACK)
+    for k in range(41):
+        x, y = 28 + (k // 21) * 180, 74 + (k % 21) * 27
+        d.text((x, y), f"{k + 1}", font=font(TEXT, 25), fill=BLACK)
+        d.text((x + 40, y - 4), f"{random.choice('ABCDEFGHIJKLMNOPRSTVW')}. {random.choice('ABCDEFGHIKLMNOPRSTVWY')}", font=font(PEN, 34), fill=(44, 48, 84))
+        if k != 16:
+            d.line([(x + 112, y + 16), (x + 120, y + 24), (x + 138 + random.randint(-4, 4), y + random.randint(0, 6))], fill=(60, 56, 50), width=3)
+
+
+def round_card(d):
+    """Who watered, day by day. Many hands to begin with. Then one."""
+    d.text((26, 12), "WATER ROUND", font=font(BOLD, 46), fill=BLACK)
+    for k in range(15):
+        y = 74 + k * 38
+        d.line([(20, y + 34), (440, y + 34)], fill=(120, 112, 94), width=2)
+        for j in range(7):
+            who = random.choice("JKTBRMS") if k * 7 + j < 47 else "N"
+            d.text((34 + j * 58, y - 6), who, font=font(PEN, 46), fill=(44, 48, 84) if who != "N" else (50, 48, 44))
+    for j in range(1, 7):
+        d.line([(20 + j * 58, 72), (20 + j * 58, 644)], fill=(120, 112, 94), width=2)
+
+
+def tree_drawn(d):
+    def grow(x, y, a, long, wide):
+        e = (x + long * np.cos(a), y - long * np.sin(a))
+        d.line([(x, y), e], fill=(64, 58, 50), width=max(1, int(wide)))
+        if long > 13:
+            for turn in (-0.45, 0.10, 0.52):
+                grow(*e, a + turn + random.gauss(0, 0.12), long * random.uniform(0.60, 0.76), wide * 0.62)
+    grow(170, 400, 1.62, 105, 9)
+    d.line([(40, 402), (310, 398)], fill=(64, 58, 50), width=2)
+    for _ in range(120):
+        x, y = random.gauss(180, 62), random.gauss(150, 48)
+        d.line([(x, y), (x + 7, y - 5)], fill=(70, 88, 50), width=3)
+
+
+def quarters():
+    """What is written where people lived: whose hook, how much water, who watered, and what somebody wanted the next one to know."""
+    for k in range(1, 12):
+        yield f"c{k}", words([f"C {k}"], STENCIL, 96, (74, 82, 87), much=0.35, spread=2)
+    for k in range(1, 42):
+        yield f"n{k}", words([f"{k}"], BOLD, 54, BLACK, pad=4, much=0.25)
+    for name, text, g in (("p_water", "WATER", (52, 84, 118)), ("p_warm", "WARM WATER", (120, 74, 40)), ("p_grey", "TO THE GARDEN", GREEN), ("p_air", "AIR", (70, 72, 74))):
+        yield name, arrow(text, g, size=44)
+    yield "water", plate(["4 litres each, each day", "Basin water goes to the bed"], CREAM, BLACK, 40, "WATER", much=0.02)
+    yield "hob", plate(["Off at the wall", "before you leave it"], CREAM, BLACK, 40, "HOT PLATE", much=0.02)
+    yield "aid", plate(["Dressings, burn gel", "Write down what you take"], GREEN, WHITE, 42, "FIRST AID", much=0.02)
+    yield "air", plate(["Air return", "Brush it monthly"], CREAM, BLACK, 38, "AR-3", much=0.02)
+    yield "air2", plate(["Air return", "Brush it monthly"], CREAM, BLACK, 38, "AR-7", much=0.02)
+    yield "bedwater", plate(["Bed water, main valve"], CREAM, BLACK, 38, "BW-1", much=0.02)
+    yield "suits", plate(["Two at a time", "Look each other over"], CREAM, BLACK, 44, "CREW LOCK", much=0.02)
+    yield "bed1", plate(["Blankets 1 to 20"], CREAM, BLACK, 44, much=0.02)
+    yield "bed2", plate(["Blankets 21 to 41"], CREAM, BLACK, 44, much=0.02)
+    yield "books", plate(["Bring them back"], CREAM, BLACK, 44, "BOOKS", much=0.02)
+    yield "mend", plate(["Needles, cord, glue"], CREAM, BLACK, 38, "MENDING", much=0.02)
+    yield "lamps1", plate(["Gallery lamps 1 to 5"], CREAM, BLACK, 34, "GL-1", much=0.02)
+    yield "lamps2", plate(["Gallery lamps 6 to 10"], CREAM, BLACK, 34, "GL-2", much=0.02)
+    yield "stay", plate(["Do not close", "with anyone below"], YELLOW, BLACK, 44, "FLOOR HATCH", much=0.02)
+    for k in range(1, 9):
+        yield f"tag{k}", plate([f"{random.choice('ACGW')}{random.randint(10, 99)}-{random.randint(100, 999)}"], CREAM, BLACK, 30, rim=False, much=0.02)
+    tape = (182, 170, 132)
+    yield "t_leak", plate(["leaks. bowl under it"], tape, (34, 40, 84), 48, rim=False, much=0.2)
+    yield "t_out", plate(["lamp gone", "no spare"], tape, (34, 40, 84), 48, rim=False, much=0.2)
+    yield "t_salt", plate(["last of the salt"], tape, (34, 40, 84), 48, rim=False, much=0.2)
+    for name, text in (("s_beans", "beans"), ("s_greens", "greens"), ("s_wheat", "wheat"), ("s_onion", "onion"), ("s_dill", "dill"), ("s_chard", "chard"), ("s_flax", "flax"), ("s_what", "?")):
+        yield name, plate([text], tape, (40, 48, 96), 40, rim=False, much=0.15)
+    yield "h_move", words(["your move.  T."], PEN, 90, (40, 48, 96), much=0.1)
+    yield "h_first", words(["read this one first"], PEN, 90, (52, 52, 52), much=0.1)
+    yield "h_knock", words(["knock three times", "then wait"], PEN, 100, (40, 48, 96), gap=0.8, much=0.1)
+    yield "beds", card(380, 656, beds)
+    yield "round", card(460, 662, round_card)
+    yield "tree", card(340, 440, tree_drawn)
+    yield "tally", tally(9)
+    yield "kick", kicked().resize((500, 302), Image.LANCZOS)
+    for k in (1, 2, 3):
+        yield f"scale{k}", scaled(40 + k)
+    for k in (1, 2):
+        yield f"hand{k}", handled(60 + k)
+        yield f"rings{k}", rings(70 + k)
+    yield "splash", splashed(80)
+    yield "spilt", spilt(9)
+
+
 def main(name="marks"):
     global SIZE
     if name != "marks":
-        SIZE = 2048
-    lots = [landing()] if name == "landing" else [list(marks()), list(later())]
+        SIZE = 2048 if name == "landing" else 4096
+    lots = [{"landing": landing, "quarters": quarters}[name]()] if name != "marks" else [list(marks()), list(later())]
     made = [m for lot in lots for m in [*sorted(lot, key=lambda m: -m[1].height), ("", None)]][:-1]
     sheet, spots, x, y, row, gap = Image.new("RGBA", (SIZE, SIZE), (128, 126, 120, 0)), {}, 0, 0, 0, 12
     for mark, img in made:

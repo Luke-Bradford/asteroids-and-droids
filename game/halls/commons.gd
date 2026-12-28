@@ -28,26 +28,35 @@ static func baked() -> bool: return not OS.has_environment("OLD")
 
 
 const SKINS := "res://assets/models/commons_skins/"
+## The lamps at the gallery's lip that have gone out, by bay; and which of its lengths has a grille in its ceiling, and which a panel hanging.
+const OUT: Array[int] = [1, 5, 7]
+const VENTS: Array[int] = [1, 4, 7]
+const OPEN: Array[int] = [5, 9]
 ## The light that comes off everything in here, in the passage and in the crew's lock. And how far on what hangs on no switch of a hall is.
 var air: Air
 var also := {}
+## Is what tools/blender/quarters.py draws here: the wall under the gallery, the galley, the gallery, the ribs and what stands along the wall?
+var again := false
 
 
 func build(with_power := true) -> void:
 	powered = with_power; tones = {"strip": WARM}; group = "commons"; _load("res://assets/models/commons/commons.glb")
 	if baked():
 		if Fitted.made("commons"): dress(Fitted.new("commons", "commons_skins"))
+		if ResourceLoader.exists("res://assets/models/quarters/quarters.glb"): dress(Fitted.new("quarters", "quarters")); again = true
 		if Air.kept(SKINS): air = Air.new(SKINS, Vector3.ZERO); air.rest = AIR * REST
 	# Where the light that comes off things has been worked out, what the strips give is in it, and needs no lamps to stand for it.
 	var fakes := powered and not baked()
 	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT)
 	for k in BAYS:
-		var z := (k + 0.5) * BAY; put("ShellWindow" if k in WINDOWS else ("ShellDoor" if k == WAY else "ShellSolid"), Vector3(0, 0, z)); put("FloorOpen" if k == DOWN else "Floor", Vector3(0, 0, z)); put("Balcony", Vector3(13.4, 5.2, z), 180, false, k % 3 != 1)
+		var z := (k + 0.5) * BAY; put("ShellWindow" if k in WINDOWS else ("ShellDoor" if k == WAY else "ShellSolid"), Vector3(0, 0, z)); put("FloorOpen" if k == DOWN else "Floor", Vector3(0, 0, z)); put("Balcony" if not again else "BalconyVent" if k in VENTS else "BalconyOpen" if k in OPEN else "Balcony", Vector3(13.4, 5.2, z), 180, false, _burns(k))
+		if again: put("Wall%d" % k, Vector3(0, 0, z))
 		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # so small and so near the wall that they only smear it
-		if fakes and k % 3 != 1: _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
+		if fakes and _burns(k): _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
 		# The strips that hang close over something are lamps too: the light in the air is told a metre apart, which is too far for a shelf.
-		if powered and baked() and k % 3 != 1: _under(Vector3(10.68, 4.50, z))
-		if powered and baked() and k != WAY: _small(Vector3(13.82, 2.10, z), WARM[0], 0.20, 1.9); (_of("commons").lights.back() as Light3D).light_specular = 0.0
+		if powered and baked() and _burns(k): _under(Vector3(10.68, 4.50, z))
+		if powered and again: for b: Array in SHELVES.get(k, []): _shelf(b, z)
+		elif powered and baked() and k != WAY: _small(Vector3(13.82, 2.10, z), WARM[0], 0.20, 1.9); (_of("commons").lights.back() as Light3D).light_specular = 0.0
 		for s: float in ([-1.0, 1.0] if fakes and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)
 		if k in WINDOWS: MillSolid.like(put("Sill", Vector3(0, 0, z)))
 	_furniture()
@@ -74,8 +83,21 @@ func _under(at: Vector3) -> void:
 	var l := SpotLight3D.new(); l.position = at; l.basis = Basis.looking_at(Vector3(0.30, -1, 0), Vector3.BACK); l.spot_angle = 66; l.spot_angle_attenuation = 1.0; l.spot_range = 8.0; l.spot_attenuation = 0.9; l.light_color = WARM[0]; l.light_energy = 3.6; l.light_specular = 0.25; l.light_size = 0.3; hang(l)
 
 
+## Does the lamp at the gallery's lip burn in this bay?
+func _burns(k: int) -> bool: return k not in OUT if again else k % 3 != 1
+
+
+## The strips under a lid of the wall's: from where, how far along the bay, how wide, how strong.
+const SHELVES := {2: [[1.37, 2.24, 0.75, 1.0]], 3: [[-0.60, 2.24, 1.2, 1.3]], 4: [[-1.0, 1.96, 1.1, 2.0], [0.8, 1.96, 1.1, 2.0]], 5: [[0.46, 2.24, 0.6, 1.0]], 6: [[0.43, 2.24, 1.0, 1.2]], 9: [[-0.67, 2.28, 1.1, 1.4]]}
+func _shelf(b: Array, z: float) -> void:
+	var l := SpotLight3D.new(); l.position = Vector3(13.40 if b[1] < 2.0 else 13.60, b[1], z + b[0]); l.basis = Basis.looking_at(Vector3(0.16 if b[1] < 2.0 else 0.28, -1, 0), Vector3.BACK); l.spot_angle = 74; l.spot_angle_attenuation = 0.8; l.spot_range = 1.2 + b[2]; l.spot_attenuation = 1.0; l.light_color = WARM[0]; l.light_energy = 0.55 * b[3]; l.light_specular = 0.15; l.light_size = 0.15; hang(l)
+
+
 ## Along the walls and out of the way: a galley under the gallery, planters, benches. All of it is fixed down, so it is solid to its own shape.
 func _furniture() -> void:
+	if again:
+		for d: Array in [["Counter", COUNTER.x, 4], ["Bench", 12.3, 3], ["Planter", 12.5, 2], ["BenchBare", 12.3, 6], ["PlanterLow", 12.5, 7], ["PlanterLow", -12.5, 1], ["Bench", -12.3, 8], ["Planter", -12.5, 9]]: MillSolid.like(put(d[0], Vector3(d[1], 0, (d[2] + 0.5) * BAY), -90 if d[1] > 0 else 90))
+		return
 	for d: Array in [["Counter", COUNTER.x, 4, -90], ["Bench", 12.3, 3, 90], ["Planter", 12.5, 2, 90], ["Bench", 12.3, 6, 90], ["Planter", 12.5, 7, 90], ["Planter", -12.5, 1, 90], ["Bench", -12.3, 8, 90], ["Planter", -12.5, 9, 90]]:
 		MillSolid.like(put(d[0], Vector3(d[1], 0, (d[2] + 0.5) * BAY), d[3]))
 

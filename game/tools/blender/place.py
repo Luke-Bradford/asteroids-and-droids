@@ -31,7 +31,9 @@ def colour_of(stem, what, paints):
     if stem in SETS and table(stem).get(what):
         return bake.SKINS[table(stem)[what]]["colour"]
     if stem in DRESS["own"] and what not in DRESS["lamps"]:  # modelled for these skins, and names them itself
-        return bake.SKINS[DRESS["as"].get(what, what)]["colour"]
+        now = bake.SKINS.get(DRESS["as"].get(what, what))
+        if now:
+            return now["colour"]
     return paints.get(what, [0.1, 0.1, 0.1])
 
 
