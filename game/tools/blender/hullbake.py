@@ -217,7 +217,7 @@ def dress(mats, image):
         t = m.node_tree
         t.nodes.clear()
         out, plain, tell = t.nodes.new("ShaderNodeOutputMaterial"), t.nodes.new("ShaderNodeBsdfDiffuse"), t.nodes.new("ShaderNodeEmission")
-        pale = {"crew": 0.5, "post": 0.5, "works": 0.3, "fresh": 0.35, "blanket": 0.5, "cloth": 0.5, "leaf": 0.03, "dark": 0.02}.get(m.name, 0.18)
+        pale = {"crew": 0.5, "post": 0.5, "works": 0.3, "blanket": 0.5, "cloth": 0.5, "leaf": 0.03, "dark": 0.02}.get(m.name, 0.18)
         plain.inputs[0].default_value = (pale, pale, pale, 1)
         geo, bevel, dot, less = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBevel"), t.nodes.new("ShaderNodeVectorMath"), t.nodes.new("ShaderNodeMath")
         bevel.samples, dot.operation, less.operation = 8, "DOT_PRODUCT", "SUBTRACT"

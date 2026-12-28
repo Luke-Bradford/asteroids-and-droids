@@ -1,6 +1,5 @@
 // Everything on her that is thicker than a rail. SMALL: a piece that keeps its shade and lamplight at its corners, and has no plating of its own.
 #include "res://kit/harrow.gdshaderinc"
-const float YEARS[13] = float[](0.0, 0.80, 0.0, 0.0, 0.0, 0.62, 1.0, 0.0, 0.0, 0.85, 0.0, 0.70, 0.0);
 void vertex() { spot = VERTEX; looks = NORMAL; }
 
 void fragment() {
@@ -23,7 +22,9 @@ void fragment() {
 	vec2 f = vec2(fract(along), fract(UV.y / plate.y)); vec2 off = min(f, 1.0 - f) * plate; vec2 which = sign(f - 0.5);
 	float a = line(off.x, seam, px.x); float c = line(off.y, seam, px.y); weld = max(a, c);
 	lean += which * vec2(a * step(0.012, off.x), c * step(0.012, off.y)) * 0.55 * smoothstep(0.10, 0.02, wide);
-	tone = (id - 0.5) * 0.16 + (step(0.95, id) * 0.12 - step(id, 0.04) * 0.12); tone *= uneven * (1.0 - 0.55 * aged);
+	tone = (id - 0.5) * 0.16 + (step(0.95, id) * 0.12 - step(id, 0.04) * 0.12); tone *= uneven;
+	// No two plates were set quite alike, and each has drawn in along its welds: from far off that is all that the light has to break on.
+	lean += ((vec2(hash(vec2(id, 3.1)), hash(vec2(id, 7.7))) - 0.5) * vec2(1.0, 1.6) + (f - 0.5) * vec2(0.5, 1.3) * smoothstep(0.30, 0.08, wide / plate.y)) * tilt;
 	// Dished between frames, and here and there pushed in further than that.
 	vec2 w = UV / cell; float deep = 0.35 + 1.3 * hash(floor(w) + part * 7.0); float seen = smoothstep(0.32, 0.06, wide / cell.x);
 	lean += vec2(sin(fract(w.x) * TAU) * smoothstep(0.0, 0.25, 0.5 - abs(fract(w.y) - 0.5)), sin(fract(w.y) * TAU) * 0.35 * (0.5 - 0.5 * cos(fract(w.x) * TAU))) * bow * deep * seen;
@@ -40,16 +41,19 @@ void fragment() {
 	float cloud = texture(grime, UV * vec2(0.013, 0.021) + part).r; float speck = texture(grime, UV * vec2(0.19, 0.27) + part * 3.0).r;
 
 	// Painted steel is one colour with an uneven shine. Uneven colour looks like concrete: only bare metal has much of it.
-	vec3 col = paint * (1.0 + tone) * mix(1.0 - blotch, 1.0 + blotch * 0.8, scuff) * mix(0.96, 1.04, cloud); float r = clamp(1.0 - gloss + (rough - 0.5) * 0.28 + (0.5 - scuff) * 0.10 + (cloud - 0.5) * 0.14, 0.12, 1.0); float m = metal; vec3 bare = vec3(0.30, 0.295, 0.285);
+	vec3 col = paint * (1.0 + tone) * mix(1.0 - blotch, 1.0 + blotch * 0.8, scuff) * mix(0.96, 1.04, cloud); float r = clamp(1.0 - gloss + (id - 0.5) * tilt * 2.4 + (rough - 0.5) * 0.28 + (0.5 - scuff) * 0.10 + (cloud - 0.5) * 0.14, 0.12, 1.0); float m = metal; vec3 bare = vec3(0.30, 0.295, 0.285);
 	// The sun has been on some of it for a hundred years, and what it was on is chalk.
 	float bleached = smoothstep(0.25, 0.9, dot(n, vec3(-0.74, 0.60, -0.22))) * lamps.a; col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * 1.18 + 0.012, bleached * 0.18); r = mix(r, 0.85, bleached * 0.5);
 #ifndef SMALL
-	// The paint of a whole bay is as old as the bay: the sun yellows it by age, and most where it looks the sun in the face. Which of the bays
-	// between the ribs of the works, on the side the sun is on, were never painted again, and how yellow each has gone.
-	if (aged > 0.0 && spot.z > -102.4 && spot.z < 1.6) {
-		int bay = int(floor((spot.z + 102.4) / 8.0)); float years = YEARS[clamp(bay, 0, 12)] * smoothstep(12.9, 13.0, spot.y) * smoothstep(30.0, 12.0, spot.x);
-		float faced = smoothstep(0.15, 0.95, dot(n, vec3(-0.74, 0.60, -0.22))); col *= mix(vec3(1.0), vec3(1.10, 0.955, 0.635), years * mix(0.35, 1.0, faced) * mix(0.85, 1.1, cloud)); }
+	// It yellows too, slowly, as much as the sun and the heat of the mills under it have been at it: most high up and where it looks the sun in the
+	// face, hardly at all under a ledge. That knows nothing of where one bay ends and the next begins.
+	if (aged > 0.0) {
+		float faced = smoothstep(0.10, 0.95, dot(n, vec3(-0.74, 0.60, -0.22))) * mix(0.25, 1.0, lamps.a) * smoothstep(0.25, 0.85, on.b); vec2 far = vec2(spot.z, spot.y + spot.x * 0.6);
+		float slow = textureLod(grime, far * vec2(0.0061, 0.0083) + 0.37, 5.0).r * 0.65 + textureLod(grime, far * vec2(0.021, 0.034), 4.0).r * 0.35;
+		col *= mix(vec3(1.0), vec3(1.03, 0.975, 0.845), aged * faced * mix(0.35, 1.0, smoothstep(2.0, 34.0, spot.y)) * smoothstep(0.34, 0.62, slow)); }
 #endif
+	// Trodden dust, that lies as it was carried and not plate by plate.
+	if (dusty > 0.0) { float lies = texture(grime, spot.zx * vec2(0.017, 0.055) + 0.2).r * 0.7 + texture(grime, spot.zx * vec2(0.071, 0.13)).r * 0.3; col *= mix(1.0 - dusty, 1.0 + dusty, smoothstep(0.32, 0.68, lies)); }
 	float ragged = (speck - 0.5) * 0.75 + (scuff - 0.5) * 0.55;
 #ifndef SMALL
 	if (torn > 0.5) {

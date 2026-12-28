@@ -19,7 +19,10 @@ const ASIDE := 1.14
 ## The hinge of a leaf, out from her side and down from her walks; how far one half stands off the other, folded.
 const HINGE := Vector2(0.85, -0.35)
 const HALF := 10.0
-const APART := 0.15
+const APART := 0.24
+## The half of each leaf that lies outermost once they are folded: with the plates on it that kept stones off, or most of them gone, or with a
+## corner of itself gone too.
+const OUTER: Array[String] = ["GreatLeafOut", "GreatLeafTorn", "GreatLeafOut", "GreatLeafBare", "GreatLeafBare", "GreatLeafOut", "GreatLeafTorn", "GreatLeafOut"]
 ## The plates over each port, and how they lie: how many, how far apart, how tall and how deep.
 const BANK := Vector3(0, 4.10, 0.14)
 const PLATES := 10
@@ -107,7 +110,7 @@ func _wound() -> void:
 func _outside() -> void:
 	for k in MillAft.LEAVES:
 		var n := hinge(k); add_child(n)
-		var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, 0.0, true).reparent(near, false); var far := Node3D.new(); far.position = Vector3(0, 0, HALF); near.add_child(far); _put("GreatLeaf", Vector3.ZERO, 0.0, true).reparent(far, false); _leaves.append([near, far])
+		var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, 0.0, true).reparent(near, false); var far := Node3D.new(); far.position = Vector3(0, 0, HALF); near.add_child(far); _put(OUTER[k], Vector3.ZERO, 0.0, true).reparent(far, false); _leaves.append([near, far])
 
 
 ## Where one of them is hung, and how far open it stands, 0 to 1: the near half goes down and the far one out.

@@ -668,13 +668,20 @@ def sunny_side(s):
         s.ladder((FAR, y0, z), (FAR, y1, z), (-1, 0, 0))
     scaffold(s, FAR, -30.5, -10.5, -4.2, 4)
     # What it takes to run her that would not go inside: boxes on the plate, each with its own cable down to the pipes.
-    for z, y, w, h, d in ((-79.6, 24.2, 2.2, 2.6, 1.1), (-66.4, 21.4, 1.4, 1.8, 0.8), (-55.0, 25.4, 3.6, 1.6, 1.4), (-36.6, 21.8, 1.6, 2.4, 0.9), (-9.6, 18.2, 1.2, 1.5, 0.7)):
+    for z, y, w, h, d in ((-79.6, 23.2, 2.2, 2.6, 1.7), (-66.4, 21.4, 1.4, 1.8, 0.8), (-55.0, 24.6, 3.6, 1.6, 1.9), (-36.6, 21.8, 1.6, 2.4, 1.3), (-9.6, 18.2, 1.2, 1.5, 0.7)):
         s.box(FAR - d, FAR, y, y + h, z - w / 2, z + w / 2, "frame", 0.1, SMALL)
         s.tube([(FAR - 0.25, y, z), (FAR - 0.25, 16.6, z)], 0.12, "pipe", 6, SMALL)
-    s.doubler(FAR, -92, -77, 22.6, 28.8, "works", -1, 0.5)
-    # Two that were put on not long ago, and that the sun has not got to yet: each between one rib and the next, as they were cut.
-    s.doubler(FAR, -69.7, -63.1, 13.4, 20.6, "fresh", -1, 0.0)
-    s.doubler(FAR, -45.7, -39.1, 17.6, 29.6, "fresh", -1, 0.0)
+    # A way along her shoulder, as wide as a cart, and all the shade there is on this side: it keeps the sun off the plate where the mills are
+    # hottest. Its plates are gone over one stretch, and what held them up is not.
+    for a, b in ((-94.6, -70.6), (-70.4, -46.6), (-34.2, -14.6), (-14.4, 0.6)):
+        s.box(FAR - 2.9, FAR + 0.3, 30.2, 30.42, a, b, "works", 0.06, BIG)
+        s.box(FAR - 3.0, FAR - 2.82, 29.85, 30.62, a, b, "works", 0.04, BIG)
+        s.rail([(FAR - 2.85, 30.6, a + 0.2), (FAR - 2.85, 30.6, b - 0.2)])
+    for k in range(24):
+        z = -92.6 + k * 4.0
+        if abs(z + 97.3) > 2:
+            s.slab([(FAR - 2.8, 30.18, z), (FAR + 0.1, 30.18, z), (FAR + 0.1, 27.7, z), (FAR - 0.35, 27.7, z), (FAR - 2.8, 29.8, z)], 0.16, "works", BIG)
+    s.beam((FAR - 2.7, 30.0, -46.6), (FAR - 2.7, 30.0, -34.2), 0.16, 0.24, "frame")
     s.doubler(FAR, -30, -11, -1.4, 4.6, "works", -1, 1.0)
     s.sign("four", (FAR - 0.1, 22.4, -46.0), (0, 0, 1), (0, 1, 0), 11.0)
 
@@ -796,7 +803,28 @@ def thrower(s):
         s.tube([c, (8, -14, c.z + 8)], 0.5, "frame", 8)
         s.tube([c, (26, -15.5, c.z)], 0.5, "frame", 8)
         s.tube([c, (6, -12, c.z - 6)], 0.3, "frame", 6)
-    s.box(6, 18, -26, -13, -66, -50, "works", 0.8)
+    # The house over its near end, where the stone is let down into it: hung from her belly by its frames, belted, and with two doors in the side.
+    x0, x1, y0, y1, z0, z1 = 6.0, 18.0, -26.0, -13.0, -66.0, -50.0
+    s.box(x0, x1, y0, y1, z0, z1, "hull", 0.8)
+    for z in (z0 + 0.9, -60.7, -55.3, z1 - 0.9):
+        for x, d in ((x0, -1), (x1, 1)):
+            s.box(min(x, x + d * 0.42), max(x, x + d * 0.42), y0 + 0.7, y1 + 0.6, z - 0.22, z + 0.22, "hull", 0.05, BIG)
+            s.beam((x + d * 0.2, -17.6, z), (x + d * 3.4, -12.4 if d < 0 else -13.6, z), 0.34, 0.44, "frame")
+        s.box(x0 + 0.5, x1 - 0.5, y0 - 0.4, y0 + 0.1, z - 0.22, z + 0.22, "hull", 0.05, BIG)
+    for y in (-24.9, -16.4):
+        s.box(x0 - 0.28, x0 + 0.1, y - 0.18, y + 0.18, z0 + 0.8, z1 - 0.8, "frame", 0.04, SMALL)
+    for a, b, hung in ((-60.2, -58.05, -1), (-57.95, -55.8, 1)):
+        s.box(x0 - 0.24, x0 + 0.1, -23.9, -17.4, a, b, "door", 0.05, SMALL)
+        for y in (-22.9, -20.6, -18.3):
+            z = a if hung < 0 else b
+            s.tube([(x0 - 0.3, y - 0.35, z), (x0 - 0.3, y + 0.35, z)], 0.13, "worn", 8, SMALL)
+            s.box(x0 - 0.36, x0 - 0.2, y - 0.1, y + 0.1, min(z, z - hung * 1.5), max(z, z - hung * 1.5), "worn", kind=SMALL)
+        s.box(x0 - 0.5, x0 - 0.2, -21.3, -20.3, (b if hung < 0 else a) - 0.12, (b if hung < 0 else a) + 0.12, "worn", kind=SMALL)
+    s.walk((x0, -24.2, -63.5), (x0, -24.2, -52.5), 1.3, (-1, 0, 0))
+    s.ladder((x0 - 0.4, -24.1, -53.4), (x0 - 0.4, -13.4, -53.4), (-1, 0, 0))
+    s.vent(x0, -20.6, -63.0, 2.4, 2.0, -1, stain=6.0)
+    for d, r in ((0.0, 0.26), (0.7, 0.16)):
+        s.tube([(x0 - 0.45, -11.5, z1 - 2.6 + d), (x0 - 0.45, -16.0, z1 - 2.6 + d), (x0 - 0.45, -19.0, z1 - 1.6 + d * 0.5), (x0 + 0.4, -19.0, z1 - 1.6 + d * 0.5)], r, "pipe", 8, SMALL)
     s.beacon(q + up * 4.1 - way * 2, 350)
 
 

@@ -14,8 +14,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
 from kettle import WAY, quilt  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, gland, loft, louvres, moved, pierced, pod, rounded, shell, up, wear_rims  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, girder, gland, loft, louvres, moved, pierced, pod, rounded, shell, up, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 W, H = 6.05, 3.0
 BEDS, PLANT = 12.0, 7.0
@@ -24,7 +25,7 @@ PORT = (2.6, 1.3)
 SEES = (1.62, 1.50)  # the plant room's windows on the hold, and how far to either side of the gate
 SIDE = 2.12
 KEEP |= {n: 0.9 for n in ("AftBeds", "AftPlant", "AftPartition", "AftGate", "HoldBay", "HoldHead", "HoldEnd")}
-KEEP |= {n: 0.8 for n in ("Ticker2", "Tap", "ColdBank", "GreatLeaf", "Sling", "SlingOpen", "SlingSmall")}
+KEEP |= {n: 0.8 for n in ("Ticker2", "Tap", "ColdBank", "GreatLeaf", "GreatLeafOut", "GreatLeafTorn", "GreatLeafBare", "Sling", "SlingOpen", "SlingSmall")}
 
 
 def shadowed(p, w, h, long, y=0.0):
@@ -470,14 +471,39 @@ def bank():
     return lean(p)
 
 
-def leaf():
-    """Half of one of the great leaves, ten metres by ten. Hinged along its edge at z 0, and going along +z. A thin black skin on veins: the warm
+def leaf(name="GreatLeaf", whole=True, covers=(), snapped=()):
+    """Half of one of the great leaves, ten metres by ten. `whole`: or something came through it, and a corner of its skin went with that. `covers`: the half that lies
+    outermost when they are folded has pale plates over it, four by four, against stones. These are the ones that are left, and `snapped` those that
+    broke across: which, and the one beside it that the piece still holds to. Hinged along its edge at z 0, and going along +z. A thin black skin on veins: the warm
     line comes in fat at the root and parts, and parts again, and is hair-fine by the rim. Nothing in it is square but the hinge."""
-    p, r = Piece("GreatLeaf"), random.Random(23)
+    p, r = Piece(name), random.Random(23)
     size = 10.0
-    pierced(p, "fibre", up(0, 0, size / 2), rounded(size - 0.10, size - 0.10, (0.9, 0.9, 0.35, 0.35), 8), [], 0.024, 0.006)
+    if whole:
+        pierced(p, "fibre", up(0, 0, size / 2), rounded(size - 0.10, size - 0.10, (0.9, 0.9, 0.35, 0.35), 8), [], 0.024, 0.006)
+    else:
+        q = random.Random(5)
+        jag = [(4.95 - 4.6 * t + q.uniform(-0.32, 0.32), 0.4 + 4.5 * t + q.uniform(-0.42, 0.42)) for t in (k / 13 for k in range(1, 13))]
+        hole = lambda x, y, rad, n: [(x + rad * q.uniform(0.6, 1.15) * math.cos(k * math.tau / n), y + rad * q.uniform(0.6, 1.15) * math.sin(k * math.tau / n)) for k in range(n)]
+        pierced(p, "fibre", up(0, 0, size / 2), [(-4.6, -4.95), (4.6, -4.95), (4.95, -4.6), (4.95, 0.3), *jag, (0.1, 4.95), (-4.3, 4.95), (-4.95, 4.3), (-4.95, -4.6)], [hole(-2.1, 0.9, 0.95, 15), hole(1.9, -2.6, 0.42, 11)], 0.024, 0.006)
+    # What keeps it flat: pale spars across it and along it, that the skin is laid between.
+    for x in (-1.65, 1.65):
+        girder(p, "ceramic", (x, 0, 0.2), (x, 0, 9.8), 0.13, 0.15, 0.03, 0.01)
+    for z in (2.55, 5.0, 7.45):
+        girder(p, "ceramic", (-4.85, 0, z), (4.85, 0, z), 0.13, 0.13, 0.03, 0.01)
     rim = [(-4.90, 0, 0.12), (-4.90, 0, 9.0), (-4.55, 0, 9.65), (-3.9, 0, 9.90), (3.9, 0, 9.90), (4.55, 0, 9.65), (4.90, 0, 9.0), (4.90, 0, 0.12)]
-    p.pipe("frame", rim, 0.055, 0.30, 12)
+    pitch = 2.38
+    for i, j in covers:
+        q, slip = random.Random(i * 7 + j * 31 + len(covers)), (i * 3 + j) % 7 == 2
+        shell(p, "ceramic", at((i - 1.5) * pitch, 0.135 + (0.10 if slip else 0.0), 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, 7 if slip else 0, 9 if slip else q.uniform(-0.6, 0.6)), (pitch - 0.10, pitch - 0.10, 0.06), 0.14, 0.02)
+    for (i, j), (a, b) in snapped:
+        q, h = random.Random(i * 13 + j * 5 + len(covers)), pitch / 2 - 0.05
+        m = at((i - 1.5) * pitch, 0.150, 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, q.uniform(-3, 3), q.uniform(-1.5, 1.5))
+        d = m.to_3x3().inverted() @ Vector((a - i, 0, b - j))
+        d, lean_, k = (d.x, d.y), q.uniform(-0.7, 0.7), 11
+        e = (-d[1], d[0])
+        edge = [(1 - 2 * t / k, h - max(0.12, min(2 * h - 0.15, 1.15 + lean_ * (1 - 2 * t / k) + q.uniform(-0.34, 0.34)))) for t in range(k + 1)]
+        pierced(p, "ceramic", m, [(d[0] * v + e[0] * u * h, d[1] * v + e[1] * u * h) for u, v in [(-1, h), (1, h), *edge]], [], 0.05, 0.008)
+    p.pipe("ceramic", rim, 0.095, 0.30, 12)
     bar(p, "frame", at(0, 0, 0.10), (size - 0.10, 0.13, 0.16), 0.03)
 
     def vein(x, z, ang, long, wide, left):
@@ -516,6 +542,10 @@ if __name__ == "__main__":
     beds(), plant_room(), partition(), gate()
     shapes.GRID = 1.6
     hold_bay(), hold_head(), hold_end(), leaf()
+    every = {(i, j) for i in range(4) for j in range(4)}
+    leaf("GreatLeafOut", True, sorted(every))
+    leaf("GreatLeafTorn", False, sorted(every - {(3, 3), (2, 3), (3, 2), (2, 2), (1, 2), (3, 1)}), (((1, 2), (0, 2)), ((2, 2), (2, 1)), ((2, 3), (1, 3)), ((3, 1), (3, 0))))
+    leaf("GreatLeafBare", True, ((0, 0), (1, 0), (0, 1), (0, 2), (0, 3)), (((1, 1), (0, 1)), ((2, 0), (1, 0)), ((1, 2), (0, 2)), ((1, 3), (0, 3))))
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.015, 0.06, 0.4
     sling("Sling", 0.51, 1.78), sling("SlingOpen", 0.51, 1.78, True), sling("SlingSmall", 0.44, 1.12), tap()
     shapes.GRID = 0.5

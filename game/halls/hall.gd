@@ -82,6 +82,7 @@ var group := ""
 var filth := 0.0
 ## Has what is put in stood in air? See paint.
 var aired := true
+var _burning: Array[Material] = []
 
 
 static func _dirt() -> NoiseTexture2D:
@@ -180,6 +181,8 @@ func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) 
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if group != "" and alight and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
 	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.
+	# What is told so must not be the last to hold a lamp's skin: the engine lets go of the skin first when the piece is freed, and then asks after it.
+	if moves: for k in m.mesh.get_surface_count(): if LAMPS.has(m.mesh.surface_get_material(k).resource_name): _burning.append(m.get_surface_override_material(k))
 	if moves: m.set_instance_shader_parameter("which", fposmod(at.dot(Vector3(0.1299, 0.7823, 0.3772)) * 7.3, 1.0))
 	# The backs nobody sees are gone from it, and light that comes from behind must be stopped by what is left.
 	if dressed.has(name): m.set_instance_shader_parameter("which", float(absi(hash(at)) % 97)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
