@@ -957,7 +957,7 @@ func _strayed() -> void:
 	if not rock.lost(body.position) and not floats.stranded():
 		if (floats.on >= 0.0 or floats.near or (climb.grips if climbing() else body.is_on_floor())) and body.position.distance_to(_firm) > 1.0: _firm = body.position
 		return
-	if body.position.x > MillRock.OUT_X: floats.fetched(); return
+	if body.position.x > MillRock.OUT_X or MillRock.over_holds(body.position): floats.fetched(); return
 	wake_at(_firm if not rock.lost(_firm) else Vector3(-5.4, 8.1, 2.4))
 
 

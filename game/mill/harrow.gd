@@ -15,15 +15,20 @@ const SLOW := 4.2
 ## Paint, and what is under it: colour, how it shines, how much of it is metal, and what else is told to its shader.
 const PAINTS := {
 	"hull": [Color(0.150, 0.150, 0.143), 0.42, 0.0, {"under": Color(0.115, 0.048, 0.036)}],
-	"works": [Color(0.245, 0.243, 0.225), 0.50, 0.0, {"under": Color(0.165, 0.098, 0.078)}],
+	"works": [Color(0.245, 0.243, 0.225), 0.50, 0.0, {"under": Color(0.165, 0.098, 0.078), "aged": 1.0}],
+	"fresh": [Color(0.400, 0.402, 0.392), 0.56, 0.0, {"peels": 0.0, "uneven": 0.3, "plate": Vector2(6.6, 12.0), "bow": 0.05}],  # new, or as good as
 	"crew": [Color(0.480, 0.455, 0.395), 0.40, 0.0, {"under": Color(0.20, 0.115, 0.085), "crumple": 0.3, "plate": Vector2(12.0, 2.8), "bow": 0.10, "frames": 0.26, "rubs": 0.0}],
 	"post": [Color(0.480, 0.455, 0.395), 0.56, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(60.0, 60.0), "bow": 0.0}],
 	"lid": [Color(0.200, 0.198, 0.182), 0.36, 0.0, {"plate": Vector2(8.0, 2.6)}],
 	"door": [Color(0.120, 0.125, 0.115), 0.4, 0.0, {"plate": Vector2(5.0, 2.0)}],
 	"stores": [Color(0.235, 0.232, 0.215), 0.4, 0.0, {"plate": Vector2(5.4, 2.7)}],
 	"guts": [Color(0.075, 0.072, 0.066), 0.3, 0.0, {"blotch": 0.2}],
-	"bones": [Color(0.105, 0.062, 0.050), 0.3, 0.0, {"blotch": 0.2}],
+	"inner": [Color(0.128, 0.122, 0.110), 0.3, 0.0, {"blotch": 0.2}],
+	"bones": [Color(0.190, 0.115, 0.092), 0.3, 0.0, {"blotch": 0.2}],
 	"edge": [Color(0.22, 0.20, 0.18), 0.4, 0.5, {"blotch": 0.2}],
+	"steel": [Color(0.340, 0.335, 0.325), 0.58, 0.8, {"blotch": 0.2, "bow": 0.0}],
+	"copper": [Color(0.360, 0.180, 0.100), 0.55, 0.8, {"blotch": 0.2, "bow": 0.0}],
+	"signal": [Color(0.250, 0.055, 0.030), 0.42, 0.0, {}],
 	"girder": [Color(0.185, 0.182, 0.170), 0.38, 0.0, {"plate": Vector2(9.0, 60.0), "bow": 0.0}],
 	"frame": [Color(0.125, 0.126, 0.120), 0.4, 0.0, {}],
 	"ochre": [Color(0.46, 0.27, 0.045), 0.42, 0.0, {"plate": Vector2(7.0, 3.0), "bow": 0.02}],
@@ -31,7 +36,7 @@ const PAINTS := {
 	"scoured": [Color(0.300, 0.290, 0.275), 0.55, 0.7, {"blotch": 0.2, "bow": 0.02}],
 	"old": [Color(0.105, 0.108, 0.112), 0.5, 0.4, {"blotch": 0.2, "bow": 0.0}],
 	"blank": [Color(0.180, 0.172, 0.160), 0.4, 0.1, {"plate": Vector2(3.0, 5.0)}],
-	"coil": [Color(0.060, 0.052, 0.044), 0.5, 0.2, {"ribs": 0.42}],
+	"coil": [Color(0.095, 0.084, 0.072), 0.5, 0.2, {"ribs": 0.42}],
 	"bell": [Color(0.135, 0.120, 0.112), 0.55, 0.6, {"blotch": 0.2, "plate": Vector2(9.0, 80.0), "bow": 0.0, "ribs": 0.55}],
 	"dark": [Color(0.012, 0.012, 0.012), 0.2, 0.0, {"bow": 0.0}],
 	"glass": [Color(0.012, 0.014, 0.015), 0.9, 0.0, {"bow": 0.0, "seam": 0.0}],
@@ -43,6 +48,9 @@ const PAINTS := {
 	"ingot": [Color(0.33, 0.33, 0.33), 0.55, 0.8, {"plate": Vector2(4.4, 1.1), "seam": 0.10, "bow": 0.0}],
 	"deck": [Color(0.080, 0.090, 0.082), 0.35, 0.1, {"plate": Vector2(6.0, 2.0)}],
 	"grate": [Color(0.105, 0.105, 0.100), 0.4, 0.4, {}],
+	"tread": [Color(0.085, 0.086, 0.080), 0.42, 0.0, {}],
+	"tread_dark": [Color(0.062, 0.065, 0.060), 0.42, 0.0, {}],
+	"grate@Deck": [Color(0.007, 0.007, 0.007), 0.2, 0.0, {}],  # open bars, and the dark under them
 	"rail": [Color(0.33, 0.31, 0.26), 0.4, 0.0, {}],
 	"blanket": [Color(0.560, 0.495, 0.375), 0.12, 0.0, {"plate": Vector2(2.6, 3.45), "seam": 0.12, "cell": Vector2(2.6, 3.45), "bow": 0.26, "torn": 1.0, "crumple": 6.0, "uneven": 0.7}],
 	"cloth": [Color(0.480, 0.430, 0.330), 0.1, 0.0, {"peels": 0.0, "rubs": 0.0, "plate": Vector2(17.5, 3.1), "seam": 0.09, "cell": Vector2(3.0, 3.1), "bow": 0.12, "crumple": 6.0, "through": Color(0.055, 0.042, 0.026)}],
@@ -58,6 +66,11 @@ static var _names: Array[String] = []
 
 ## One of each skin, told again to every surface that has it.
 var _skins := {}
+## What makes no room for finer things: her lamps over the deck, that whoever stands there sees too. What makes room as high as it goes: the
+## wall there, made of the same pieces as the finer one. And the machines on the deck, that are taken off where the true ones stand.
+const STAYS := "Stay"
+const WALL := "Deck"
+const KIT := "Kit"
 var _lit := true
 var _powered := true
 var _room := -1.0
@@ -77,14 +90,15 @@ func _init(lit := true, powered := true) -> void:
 func _piece(what: String, mesh: Mesh) -> void:
 	var m := MeshInstance3D.new(); m.mesh = mesh; m.name = what; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	var kind := SMALL if what.ends_with(SMALL) else FINE if what.ends_with(FINE) else ""
-	for k in mesh.get_surface_count(): m.set_surface_override_material(k, _skin(mesh.surface_get_material(k).resource_name, kind))
+	var where := STAYS if what.begins_with(STAYS) else WALL if what.begins_with(WALL) or what.begins_with(KIT) else ""
+	for k in mesh.get_surface_count(): m.set_surface_override_material(k, _skin(mesh.surface_get_material(k).resource_name, kind, where))
 	if kind != "": m.visibility_range_end = SMALL_SEEN if kind == SMALL else FINE_SEEN; m.visibility_range_end_margin = 20.0
 	if what.begins_with("Glint"): m.extra_cull_margin = 40.0
 	add_child(m)
 
 
-func _skin(what: String, kind: String) -> Material:
-	var key := what + kind; if _skins.has(key): return _skins[key]
+func _skin(what: String, kind: String, where := "") -> Material:
+	var key := "%s%s@%s" % [what, kind, where]; if _skins.has(key): return _skins[key]
 	var m := ShaderMaterial.new(); _skins[key] = m
 	if GLINTS.has(what): m.shader = load("res://kit/harrow_glint.gdshader"); m.set_shader_parameter("colour", GLINTS[what][0]); m.set_shader_parameter("strong", GLINTS[what][1]); m.set_meta("strong", GLINTS[what][1]); return m
 	if what == "window": m.shader = load("res://kit/harrow_window.gdshader"); m.set_shader_parameter("grime", Hall._dirt()); return m
@@ -92,7 +106,7 @@ func _skin(what: String, kind: String) -> Material:
 		var l := StandardMaterial3D.new(); l.albedo_color = Color(0.3, 0.3, 0.28); l.emission_enabled = true; l.emission = GLINTS.glint_red[0] if what == "red" else GLINTS.glint[0]; l.emission_energy_multiplier = 9.0; _skins[key] = l; return l
 	var set := func(p: String, v: Variant) -> void: m.set_shader_parameter(p, v)
 	if what == "marks": m.shader = load("res://kit/harrow_marks.gdshader"); set.call("marks", load(SKIN + "marks.png")); set.call("paint", Color(0.72, 0.685, 0.60)); return m
-	var s: Array = PAINTS[what]; m.shader = load("res://kit/harrow%s.gdshader" % ({"": "", SMALL: "_small", FINE: "_fine"}[kind]))
+	var s: Array = PAINTS.get(what + "@" + where, PAINTS[what]); m.shader = load("res://kit/harrow%s.gdshader" % ({"": "", SMALL: "_small", FINE: "_fine"}[kind]))
 	# The colours above are as light has them, not as a screen does.
 	set.call("paint", (s[0] as Color).linear_to_srgb()); set.call("gloss", s[1]); set.call("metal", s[2])
 	if kind != FINE:
@@ -102,15 +116,21 @@ func _skin(what: String, kind: String) -> Material:
 	return m
 
 
-func _tell(what: String, much: Variant) -> void: for k: String in _skins: if _skins[k] is ShaderMaterial and not k.begins_with("glint"): (_skins[k] as ShaderMaterial).set_shader_parameter(what, much)
+func _tell(what: String, much: Variant, where := "*") -> void: for k: String in _skins: if _skins[k] is ShaderMaterial and not k.begins_with("glint") and (where == "*" or k.ends_with("@" + where)): (_skins[k] as ShaderMaterial).set_shader_parameter(what, much)
 
 
 ## Where the deck is, and the wall behind it: what stands there is made finer, by others, for whoever is close enough to touch it.
 const DECK := {"room_x": 45.7, "room_z": Vector2(-92, 20), "room_y": Vector2(4, 30), "room_top": 25.0}
 func make_room(much: float) -> void:
 	if is_equal_approx(much, _room): return
-	if _room < 0.0: for p: String in DECK: _tell(p, DECK[p])
+	if _room < 0.0:
+		for p: String in DECK: _tell(p, DECK[p], ""); _tell(p, DECK[p], WALL)
+		_tell("room_y", Vector2(0, 31), WALL); _tell("room_top", 31.0, WALL)
 	_room = much; _tell("room_much", much)
+
+
+## Where the machines on her deck stand themselves.
+func bare_deck() -> void: for m in get_children(): if String(m.name).begins_with(KIT): (m as Node3D).visible = false
 
 
 ## Somebody is at home behind her windows, or nobody is.
@@ -118,5 +138,5 @@ func lit(on: bool) -> void: if on != _lit: _lit = on; _tell("home", 1.0 if on el
 
 
 func _process(dt: float) -> void:
-	_age = fmod(_age + dt, SLOW); var u := _age / SLOW; var red := smoothstep(0.0, 0.08, u) * smoothstep(0.42, 0.14, u); _tell("red", red); (_skins["glint_red"] as ShaderMaterial).set_shader_parameter("strong", GLINTS.glint_red[1] * maxf(red, 0.02))
-	for k: String in ["red", "red" + SMALL]: if _skins.has(k): (_skins[k] as StandardMaterial3D).emission_energy_multiplier = 9.0 * maxf(red, 0.01)
+	_age = fmod(_age + dt, SLOW); var u := _age / SLOW; var red := smoothstep(0.0, 0.08, u) * smoothstep(0.42, 0.14, u); _tell("red", red); (_skins["glint_red@"] as ShaderMaterial).set_shader_parameter("strong", GLINTS.glint_red[1] * maxf(red, 0.02))
+	for k: String in ["red@", "red" + SMALL + "@"]: if _skins.has(k): (_skins[k] as StandardMaterial3D).emission_energy_multiplier = 9.0 * maxf(red, 0.01)

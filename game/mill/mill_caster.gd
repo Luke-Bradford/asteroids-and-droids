@@ -53,7 +53,7 @@ func setup(g: MillGame) -> void:
 	_hum.stream = g.air._loop("engine"); _hum.bus = "Hall"; _hum.position = MillHeart.AT; _hum.unit_size = 4.0; _hum.max_distance = 30.0; _hum.volume_db = -80.0; _hum.pitch_scale = 0.5; show_as(0.0)
 
 
-func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(self, false); return m
+func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(self, false); return MillRock.dress(m)
 
 
 ## The pot is only there once the ship has it.
