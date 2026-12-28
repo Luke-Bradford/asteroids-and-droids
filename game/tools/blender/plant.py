@@ -795,7 +795,7 @@ def plug(name, aft):
                     for u in (-0.075, 0.075):
                         nut(p, at(0, AXIS, z, 0, 0, a) @ at(r, u, s * (h + 0.044), 0, FACE * s), 0.018)
             band(p, "frame", c + 0.042, a - half, a + half, z - h - 0.044, z + h + 0.044, 0.034, 5)
-            if not 200 < a < 340:
+            if not 215 < a < 325:
                 for u in (-0.10, 0.10):
                     for v in (-1, 0, 1):
                         nut(p, at(0, AXIS, z, 0, 0, a - 90) @ at(u, c + 0.076, v * (h - 0.09)), 0.013)
@@ -1310,7 +1310,7 @@ def end_wall(name, aft):
     q = (at(0, 0, 32.72, 180) if aft else at(0, 0, -32.72))
     s = -1 if aft else 1  # which way its x runs
     big = [(-W - 0.3, -0.1), (W + 0.3, -0.1), (W + 0.3, HIP + 0.2), (TIP + 0.2, H + 0.34), (-TIP - 0.2, H + 0.34), (-W - 0.3, HIP + 0.2)]
-    hole = ring(1.98, 0, AXIS, 48) if aft else [(DOOR[0] - DOOR[1], -0.06), (DOOR[0] + DOOR[1], -0.06), (DOOR[0] + DOOR[1], DOOR[2]), (DOOR[0] - DOOR[1], DOOR[2])]
+    hole = ring(1.98, 0, AXIS, 48) if aft else [(DOOR[0] + x, y) for x, y in ((-DOOR[1] - 0.04, -0.06), (DOOR[1] + 0.04, -0.06), (DOOR[1] + 0.04, DOOR[2] + 0.04), (-DOOR[1] - 0.04, DOOR[2] + 0.04))]  # wider than the way through, whose lining its edge would lie in
     pierced(p, "shadow", q @ at(0, 0, -0.10), big, [hole], 0.08, 0.004)
     posts = [-4.60, -3.02, 3.02, 4.60] if aft else [-4.40, -2.90, -1.45, 0.0, 1.45, 2.62]
     for x in posts:
@@ -1462,7 +1462,7 @@ def machines():
             for j in range(20):
                 a = (j + 0.5) * math.tau / 20
                 nut(p, m @ at(0.535 * math.cos(a), e * 0.465 + 0.028 * e, 0.535 * math.sin(a), 0, 0 if e > 0 else 180), 0.013)
-            pierced(p, "frame", at(s * 0.68 + e * 0.36, 0, -0.06, 90), [(-0.36, 0.34), (0.36, 0.34), (0.30, 0.66), (-0.30, 0.66)], [], 0.024, 0.004)
+            pierced(p, "frame", at(s * 0.68 + e * 0.30, 0, -0.06, 90), [(-0.36, 0.34), (0.36, 0.34), (0.30, 0.66), (-0.30, 0.66)], [], 0.024, 0.004)
         p.lathe("steel", at(s * 1.20, 1.02, -0.06, 0, 0, -90 * s), [(0, 0.030), (0.19, 0.030), (0.19, 0.052), (0.145, 0.055), (0.140, 0.075), (0, 0.075)], 30)
     mark(p, at(0, 0.62, 0.462), "pumpmaker", 0.20)
     for k in range(5):
@@ -1492,9 +1492,8 @@ def machines():
         bar(p, "cast_dark", at(0, y, z, 0, -13), (w, 0.070, 0.012), 0.012)
         for s in (-1, 1):
             nut(p, at(s * (w / 2 - 0.03), y, z + 0.006, 0, FACE - 13), 0.009)
-    # Rubber pressed on round the shell's edge, and on the back of each a strap to swing it round by.
-    rim = ((0.520, 0.470, 0.150), (0.500, 0.620, 0.240), (0.470, 0.840, 0.290), (0.380, 1.060, 0.330), (0.270, 1.172, 0.349))
-    p.pipe("rubber", [(-w / 2, y, z) for w, y, z in rim] + [(w / 2, y, z) for w, y, z in rim[::-1]], 0.017, 0.05, 10)
+    # A roll of rubber over the end of the shell for the neck, and on the back of each a strap to swing it round by.
+    p.pipe("rubber", [(-0.146, 1.10, 0.338), (-0.128, 1.176, 0.349), (0.128, 1.176, 0.349), (0.146, 1.10, 0.338)], 0.036, 0.04, 14)
     p.pipe("strap", [(-0.10, 1.075, 0.352), (-0.07, 1.085, 0.392), (0.07, 1.085, 0.392), (0.10, 1.075, 0.352)], 0.010, 0.03, 8)
     p.done()
     p = fire.desk()  # its glass is screwed in, there is a lid to its works, and it breathes
