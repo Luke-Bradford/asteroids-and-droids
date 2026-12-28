@@ -47,12 +47,16 @@ const INSIDE := AABB(Vector3(-21, -0.5, -1), Vector3(42, 33.5, 99))
 ## burn out; what it throws about the hall is what the walls are seen by, and is counted up by as much again.
 const SUN_DARK := 1.7
 const SUN_LIT := 3.0
-const SUN_BOUNCE := 2.2
+const SUN_BOUNCE := 5.0
+## What is left where not even that comes, of the cold glow an opened eye still finds.
+const REST := 0.014
+## Glass with a lamp behind it, as in Hall.LAMPS: panes of the cabin, seen from the bridge, are not to burn out.
+const CABIN := [Color(1.0, 0.76, 0.48), 1.0]
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb")
-	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
+	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
+	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * REST; _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
 	for n: String in ["landing", "loose", "sides", "mills"]: dress(Fitted.new(n, n))
 	pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
@@ -176,14 +180,18 @@ func _lights() -> void:
 		for s: float in [-1.0, 1.0]:
 			put("LightBar", Vector3(s * 9.0, 26.0, z))
 			if (k + int(s > 0)) % 2 == 0: continue
-			var l := SpotLight3D.new(); l.position = Vector3(s * 9.0, 25.8, z); l.rotation_degrees.x = -90; l.spot_angle = 47; l.spot_range = 34; l.spot_attenuation = 0.7; l.spot_angle_attenuation = 1.4; l.light_color = Color(1.0, 0.90, 0.76); l.light_energy = 34.0; l.light_volumetric_fog_energy = 0.7; l.shadow_enabled = true; l.light_size = 0.3; l.visible = powered; hang(l); bank.append(l)
+			var l := SpotLight3D.new(); l.position = Vector3(s * 9.0, 25.8, z); l.rotation_degrees.x = -90; l.spot_angle = 47; l.spot_range = 34; l.spot_attenuation = 0.7; l.spot_angle_attenuation = 1.4; l.light_color = Color(1.0, 0.90, 0.76); l.light_energy = 34.0; l.light_volumetric_fog_energy = 0.7; l.light_specular = 0.3; l.shadow_enabled = true; l.shadow_normal_bias = 3.0; l.shadow_blur = 2.0; l.light_size = 0.3; l.visible = powered; hang(l); bank.append(l)
 		banks.append(bank)
-		# Lamps under the side walks, straight off the hall's board: they come on as soon as it has a cable in it, whatever its fuse is like.
+		# Lamps under the side walks and the landing, straight off the hall's board: they come on as soon as it has a cable in it, whatever its fuse is like.
 		if k % 2 == 0: continue
 		group = "walks"
 		for s: float in [-1.0, 1.0]:
 			put("WalkLamp", Vector3(s * 17.7, LEVEL - 0.162, z + 1.0), -90 * s)
 			if powered: _small(Vector3(s * 17.6, LEVEL - 0.42, z + 1.0), Color(1.0, 0.86, 0.68), 7.0, 12.0)
+	group = "walks"
+	for x: float in [-5.0, 4.0, 11.0]:
+		put("WalkLamp", Vector3(x, LEVEL - 0.162, 2.6))
+		if powered: _small(Vector3(x, LEVEL - 0.42, 2.7), Color(1.0, 0.86, 0.68), 6.0, 10.0)
 	group = ""
 	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 2.0, 7.0)
 	# Over the far door, on its own cell: the first thing seen down the hall, and where it all leads.
@@ -197,7 +205,7 @@ func _lights() -> void:
 			for side: float in [-1.0, 1.0]:
 				var at := Vector3(s * 16.85, LEVEL + 1.05, z + side * 6.0); var f := put("Flood", at); f.look_at_from_position(at, Vector3(MILL_X + s * 5.0, at.y, z), Vector3.UP, true)
 				if not powered: continue
-				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; l.shadow_normal_bias = 2.5; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
+				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; l.shadow_normal_bias = 2.5; l.shadow_blur = 2.5; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
 	for z in MILLS: group = "mill%d" % MILLS.find(z); _small(Vector3(MILL_X + 1.0, 2.6, z + 10.5), Color(0.72, 0.88, 1.0), 6.0 if powered else 0.0, 10.0)
 	# The stair has a lamp of its own.
 	group = "balcony"; put("LampArm", Vector3(-14.0, LEVEL + 3.6, 2.4))

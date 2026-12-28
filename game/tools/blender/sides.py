@@ -784,7 +784,6 @@ def clad(p, x0, x1, r=MAIN[2], y=MAIN[0], z=MAIN[1], mat="alu"):
     n = max(1, round((x1 - x0) / 0.98))
     for k in range(n + 1):
         x = x0 + (x1 - x0) * k / n
-        s = -1 if k == n else 1
         p.lathe(mat, at(x, y, z, 0, 0, -90), [(r, -0.040), (r + 0.007, -0.034), (r + 0.007, -0.026), (r, -0.020)], 34)  # a bead rolled in it, to stiffen it
         strap(p, (min(max(x, x0 + 0.02), x1 - 0.02), y, z), (1, 0, 0), r + 0.001, 0.026, sides=34)
         c = at(min(max(x, x0 + 0.02), x1 - 0.02), y, z, 0, 38)

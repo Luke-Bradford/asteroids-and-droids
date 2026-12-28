@@ -16,8 +16,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector  # noqa: E402
 
-from parts import (FACE, Painted, bar, bezel, flame, flex, gland, grab, hatch, isolator, joint, knob,  # noqa: E402
-                   loft, louvres, moved, squared, pierced, pod, roll, rounded, screws, shell, skin, soften, sunk, up)
+from parts import (FACE, Painted, bar, bezel, flame, flex, gland, grab, isolator, joint, knob,  # noqa: E402
+                   loft, louvres, moved, squared, pierced, pod, roll, rounded, screws, shell, skin, soften, up)
 from shapes import aim, at, export, start  # noqa: E402
 
 Piece = Painted  # everything here is made of these

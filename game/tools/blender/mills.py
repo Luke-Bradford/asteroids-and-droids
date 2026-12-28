@@ -19,7 +19,7 @@ from mathutils import Vector  # noqa: E402
 import fit  # noqa: E402
 from fit import Raw, mark, nut  # noqa: E402
 from landing import beam, channel, finish, marks_of, stub  # noqa: E402
-from parts import FACE, bezel, loft, moved, pierced, rounded, shell, skin, up  # noqa: E402
+from parts import FACE, bezel, loft, moved, pierced, rounded, shell, skin  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
 PAGES = {

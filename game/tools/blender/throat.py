@@ -19,7 +19,7 @@ from mathutils import Vector  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
 from mill_hall import rock  # noqa: E402
 from parts import (FACE, bolt_head, curve, flex, gauge, girder, hatch, hazard, loft, pierced,   # noqa: E402
-                   pod, shell, vent, wear_rims)
+                   pod, shell, skin, vent, wear_rims)
 from rock_side import moulded, rect  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
@@ -154,6 +154,20 @@ def cradle(p, out, wide):
         flex(p, [(s * 3.9, 0.5, h - 0.2), (s * 4.25, 0.9, h - 0.1), (s * 4.45, 2.0, h - 0.25), (s * (out - 0.02), AXIS - 0.9, h - 0.45)], 0.07, "rubber", True, "steel", 12)
 
 
+def saddle(p, x, top, foot_, head, long=0.92):
+    """A welded box from the deck up under one of the ring's clamps, on a bolted sole. `foot_`, `head`: half as wide as it is, and how far out into
+    the hall its face stands, at the deck and at the top. The face is flush with the ring's: what walks up to it goes straight on over the lip."""
+    back = -0.36
+    skin(p, "frame", [[Vector((x + s * w, y, z)) for s, z in ((-1, back), (1, back), (1, out), (-1, out))] for y, (w, out) in ((0.018, foot_), (top, head))])
+    wide = foot_[0] + long * 0.32
+    p.box("frame", at(x, 0.0125, (back + foot_[1] + 0.09) / 2), (wide * 2 + 0.06, 0.025, foot_[1] + 0.09 - back), 0.006)
+    for s in (-1, 1):
+        for z in (back + 0.22, foot_[1] - 0.16):  # its webs
+            moulded(p, "frame", at(x, 0, z), [(s * (head[0] - 0.02), 0.02), (s * wide, 0.02), (s * wide, 0.07), (s * (head[0] + 0.01), top * 0.80), (s * (head[0] - 0.02), top * 0.80)][::s], 0.026, (), 0.004)
+        for z in (back + 0.10, (back + foot_[1]) / 2, foot_[1] - 0.02):
+            bolt_head(p, at(x + s * (wide - 0.06), 0.025, z), 0.026, "steel", 8)
+
+
 def mouth():
     """The bay of wall it all comes in by, and the first ring let into it."""
     p, r = Piece("Mouth"), random.Random(4)
@@ -177,6 +191,10 @@ def mouth():
     for k in range(8):
         loft(p, "frame", round_at(k * 45, 0, 0.12) @ at(BORE - 0.02, 0, 0, 90), [(0.42, 0.40, 0.06, 0.0), (0.56, 0.46, 0.07, 0.12), (0.56, 0.46, 0.07, 0.62), (0.40, 0.34, 0.05, 0.80 if k % 2 else 0.72)], n=2)
         bolt_head(p, round_at(k * 45, BORE + 0.36, 0.40) @ at(0, 0, 0, 0, FACE), 0.09, "steel", 9)
+    # It stands on the deck, on three feet: the middle one takes the weight.
+    saddle(p, 0.0, 0.84, (0.34, 0.52), (0.30, 0.405))
+    for s in (-1, 1):
+        saddle(p, s * 2.74, 1.98, (0.21, 0.42), (0.15, 0.33), 0.5)
     for s in (-1, 1):
         flex(p, [(s * 3.72, 7.7, 0.32), (s * 3.80, 6.9, 0.44), (s * 3.74, 6.1, 0.46), (s * 3.52, 5.4, 0.30)], 0.08, "rubber", True, "copper", 12)
     slag(p, BORE, 1.3, 5, 34)

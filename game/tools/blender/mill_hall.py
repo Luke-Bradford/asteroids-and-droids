@@ -11,7 +11,7 @@ import bmesh
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector, noise  # noqa: E402
-from parts import (FACE, bend, broken, bumper, clamp, eye, grab, handrail, hatch, hoop, hose, lofted, moved, squared, onto,  # noqa: E402
+from parts import (FACE, bend, broken, bumper, clamp, eye, grab, handrail, hatch, hose, moved, squared,  # noqa: E402
                    moulded, rounded, shell, soften, bolt_head, sunk, up, vent)
 import shapes  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
