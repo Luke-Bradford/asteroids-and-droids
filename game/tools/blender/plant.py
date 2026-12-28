@@ -1623,7 +1623,7 @@ def main(out, only=()):
         for ob in obs:
             ob["page"], ob["dots"], ob["across"] = name, size, wide
     s = bpy.context.scene
-    s["lane"], s["airy"], s["reach"] = [3.62, 0.75], 1, 9.0  # where people walked, and that light comes to it out of the air
+    s["lane"], s["airy"], s["reach"] = [3.62, 0.75], 1, 8.0  # where people walked, and that light comes to it out of the air
     s["bright"] = 1.45  # an eye that has got used to it
     s["lent"] = "door"  # what stands in the next room, and takes its light from there
     s["lit"] = json.dumps([[*(round(v, 4) for v in (*e[0], *e[1])), round(e[2], 3), *e[3:]] for e in fit.LIT])

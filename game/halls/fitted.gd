@@ -127,7 +127,8 @@ func light_up(into: Node3D, room: AABB, at := Vector3.ZERO, each := 1000.0, eye 
 	if _alone: for key: String in _made: if _made[key] is ShaderMaterial and not (_lent and key.ends_with("/" + _lent)): _air.give(_made[key])
 	for l: Array in lit:
 		var a := AreaLight3D.new(); a.position = Vector3(l[0], l[1], l[2]); a.basis = Basis.looking_at(Vector3.DOWN, Vector3(l[3], l[4], l[5])); a.set("area_size", Vector2(0.07, l[6])); a.set("area_range", reach); a.set("area_attenuation", 1.0); a.set("area_normalize_energy", true)
-		if reach < 16.0: a.distance_fade_enabled = true; a.distance_fade_begin = 34.0; a.distance_fade_length = 14.0; a.distance_fade_shadow = 20.0
+		# Many small lamps: those far off are dropped, for each costs half a millisecond, and past a dozen or so their shadows push one another out and are drawn anew each frame.
+		if reach < 16.0: a.distance_fade_enabled = true; a.distance_fade_begin = 24.0; a.distance_fade_length = 8.0; a.distance_fade_shadow = 12.0
 		a.light_color = _colour(_paints[l[7] if l.size() > 7 else "strip"]); a.shadow_enabled = true; a.shadow_bias = 0.03; a.light_volumetric_fog_energy = 0.3; into.add_child(a); _lights.append(a)
 	var many := maxi(1, roundi(room.size.z / each))
 	for k in many:

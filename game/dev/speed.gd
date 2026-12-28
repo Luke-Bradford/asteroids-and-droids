@@ -16,7 +16,7 @@ func _initialize() -> void:
 		s.fire.door = 1.0; s.on.bearings = true; s.on.wheels = true; s.flags.gallery = true; s.wheels.loose = [1.0, 1.0, 1.0]; s.wheels.held = [0.8, 0.8, 0.8]; s.plug(0, 1, "balcony", 0)
 		for n: int in s.items: if s.items[n].kind == MillTender.PLANT: s.items[n].where = MillTender.seat("cradle"); g._stand(n)
 		var c := s.new_cable("power", MillMap.CABLE); s.plug(c, 0, "cradle", 0); s.plug(c, 1, "bearings", 0); s.power.solve(s); for f in 60: await process_frame
-		print("the gallery's lamps are ", "on" if s.live("post6") else "off"); for q: Array in [["gallery, fore", Vector3(3.7, 0.05, -29.0)], ["gallery, middle", Vector3(3.7, 0.05, -6.6)], ["gallery, shaded side", Vector3(-3.7, 0.05, 6.0)], ["the watch", Vector3(6.6, 0.05, 0.6)]]: await _at(q[0], MillFire.AT + q[1])
+		print("the gallery's lamps are ", "on" if s.live("post6") else "off"); for q: Array in [["wheel room, working", Vector3(3.2, 0.05, -6.0) + MillWheels.AT - MillFire.AT], ["the same, aft", Vector3(3.6, 0.05, 7.0) + MillWheels.AT - MillFire.AT], ["gallery, fore", Vector3(3.7, 0.05, -29.0)], ["gallery, middle", Vector3(3.7, 0.05, -6.6)], ["gallery, shaded side", Vector3(-3.7, 0.05, 6.0)], ["the watch", Vector3(6.6, 0.05, 0.6)]]: await _at(q[0], MillFire.AT + q[1])
 		quit(); return
 	await _at("hall", Vector3(0, 0.05, 40)); await _at("hall, far end", Vector3(8, 0.05, 90)); await _at("deck", Vector3(24, 0.05, 60)); await _at("garden, bare", Vector3(4, 0.05, 128))
 	s.garden.sown = true; s.garden.wet = MillGarden.NEEDS; s.garden.plots.fill(1.0); s.plug(0, 1, "balcony", 0); s.power.solve(s); await _at("garden, ripe", Vector3(4, 0.05, 128)); await _at("by the bed", Vector3(3.2, 0.05, 131.6))
