@@ -1236,6 +1236,7 @@ STANDS = {
     "Rib": [(0, 0, k * BAY, 0) for k in range(11)],
     "ShellSolid": [(0, 0, bay(k), 0) for k in (0, 8, 9)], "ShellDoor": [(0, 0, bay(1), 0)], "ShellWindow": [(0, 0, bay(k), 0) for k in (2, 3, 4, 5, 6, 7)],
 }
+STANDS = {name: [at(*w) for w in places] for name, places in STANDS.items()}
 LOOSE = ("Trail0", "Trail1", "Planter", "PlanterLow", "Bench", "BenchBare", "Kept")  # small, or leaves: only what is truly inside them goes
 
 
@@ -1258,7 +1259,8 @@ def round_about(ob):
     return [ob.matrix_world @ v for v in out]
 
 
-def main(out):
+def draw():
+    """Every piece, and each of them set down wherever it stands."""
     start()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/quarters.json").read_text()).items()})
     for k in range(10):
@@ -1276,12 +1278,17 @@ def main(out):
         bpy.ops.object.modifier_apply(modifier="wn")
         ob.select_set(False)
     for name, places in STANDS.items():
-        for k, (x, y, z, yaw) in enumerate(places):
+        for k, where in enumerate(places):
             ob = obs[name]
             if k:
                 ob = bpy.data.objects.new(name + "Copy", ob.data)
                 bpy.context.scene.collection.objects.link(ob)
-            ob.matrix_world = put @ at(x, y, z, yaw) @ put.inverted()
+            ob.matrix_world = put @ where @ put.inverted()
+    return obs
+
+
+def main(out):
+    obs = draw()
     bpy.context.view_layer.update()
     for ob in obs.values():
         fit.settle_marks([ob])
