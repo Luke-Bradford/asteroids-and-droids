@@ -15,6 +15,8 @@ const HARD: Array[String] = ["frame", "primer", "skin_pale", "skin_white", "drum
 const WHITENS: Array[String] = ["case", "steel", "frame", "skin_pale"]
 ## A mirror to so many metres of it.
 const MIRRORS := 17.5
+## And from where each is taken, off its own middle: over the walk, for the middle is inside a hoop.
+const MIRROR := Vector3(2.0, 0.6, -1.6)
 ## What keeps the sun out, for the plate one sees is one sheet and is not there from behind: slabs of dark round all of it, the watch's cab and the
 ## passage too, each its middle and its size. Clear of the doorways, or no lamp would shine through those.
 const DARKS: Array[Array] = [[Vector3(1.6, -0.55, -1.7), Vector3(15.8, 0.1, 70.4)], [Vector3(1.6, 7.05, 0.3), Vector3(15.8, 0.1, 66.6)], [Vector3(-6.2, 3.2, 0.3), Vector3(0.1, 7.6, 66.6)], [Vector3(9.4, 3.2, 0.3), Vector3(0.1, 7.6, 66.6)], [Vector3(1.6, 3.2, 33.6), Vector3(15.8, 7.6, 0.1)],
@@ -105,7 +107,7 @@ func setup(g: MillGame) -> void:
 	_leaf.sync_to_physics = false; _leaf.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(HALF * 2 + 0.34, TALL + 0.2, 0.36); c.shape = s; c.position.y = s.size.y * 0.5; _leaf.add_child(c); _leaf.position = WAY; add_child(_leaf); _put("FireDoor", Vector3.ZERO, 0.0, true, false).reparent(_leaf, false); hall.filth = was
 	for e: Array in DARKS:
 		var dark := MeshInstance3D.new(); var slab := BoxMesh.new(); slab.size = e[1]; dark.mesh = slab; dark.position = at + (e[0] as Vector3); dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; dark.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(dark); _parts.append(dark)
-	_lit.position = at; add_child(_lit); _room.light_up(_lit, AABB(Vector3(-5.9, -0.1, -36.7), Vector3(14.6, 6.9, 69.9)), at, MIRRORS)
+	_lit.position = at; add_child(_lit); _room.light_up(_lit, AABB(Vector3(-5.9, -0.1, -36.7), Vector3(14.6, 6.9, 69.9)), at, MIRRORS, MIRROR)
 	for k in 3: _hum.append(_voice("reactor", MillFire.AT + Vector3(0, AXIS, (k - 1) * 20.0), 7.0, 70.0))
 	_pump = _voice("pump", MillMap.place("chill", Vector3(0, 1.0, 0)), 3.0, 26.0); _solid(); _caught = CATCHES if g.sim.fire.lit else 0.0; _show()
 

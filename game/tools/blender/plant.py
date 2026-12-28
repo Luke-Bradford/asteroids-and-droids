@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
-from mathutils import Vector, noise  # noqa: E402
+from mathutils import Matrix, Vector, noise  # noqa: E402
 
 import fire  # noqa: E402
 import fit  # noqa: E402
@@ -56,7 +56,7 @@ END = 32.5
 BUS = ((-5.24, 3.02), (-5.24, 3.24))
 COLD = ((-4.98, 1.62, 0.135, "steel"), (-4.98, 2.02, 0.095, "lagging"), (-4.98, 2.34, 0.045, "copper"))
 LAMP = (3.92, 4.72)  # over either walk
-LIT = {1: (0, 1, 3, 4, 5, 7, 8, 10, 11), -1: (0, 2, 3, 5, 7, 8, 10)}  # of the twelve on each side, those that still burn
+LIT = {1: (0, 1, 3, 4, 5, 7, 8, 10, 11), -1: (0, 2, 3, 5, 7, 8, 10, 11)}  # of the twelve on each side, those that still burn
 SOLID = []  # what stands out from the walls far enough to be walked into: middle and size
 
 
@@ -790,15 +790,15 @@ def plug(name, aft):
         for j in range(8):
             a = 11.25 + 45 * j
             for s in (-1, 1):
-                pierced(p, "frame", at(0, 0, z + s * (h + 0.032)), cheek(a - half, a + half, r0 + 0.01, c + 0.012), [], 0.024, 0.004)
+                pierced(p, "frame", at(0, 0, z + s * (h + 0.032)), cheek(a - half, a + half, r0 + 0.01, c + 0.050), [], 0.024, 0.004)
                 for r in (r0 + 0.17, c - 0.17):
                     for u in (-0.075, 0.075):
                         nut(p, at(0, AXIS, z, 0, 0, a) @ at(r, u, s * (h + 0.044), 0, FACE * s), 0.018)
-            band(p, "frame", c + 0.006, a - half, a + half, z - h - 0.044, z + h + 0.044, 0.034, 5)
+            band(p, "frame", c + 0.042, a - half, a + half, z - h - 0.044, z + h + 0.044, 0.034, 5)
             if not 200 < a < 340:
                 for u in (-0.10, 0.10):
                     for v in (-1, 0, 1):
-                        nut(p, at(0, AXIS, z, 0, 0, a - 90) @ at(u, c + 0.040, v * (h - 0.09)), 0.013)
+                        nut(p, at(0, AXIS, z, 0, 0, a - 90) @ at(u, c + 0.076, v * (h - 0.09)), 0.013)
         stool(p, z, w, c)
     p.lathe("steel", round_z(0, AXIS), [(TUBE, -0.6), (TUBE, 2.3), (0.90, 2.5), (0.90, 2.62)], 64)
     # The gap between, where the cold and the string go in, and out again.
@@ -1006,6 +1006,54 @@ def vessel(name, seed, opening=False):
             p.lathe("steel", aim(i, i + (o - i) * 0.1), [(0.05, -0.03), (0.05, 0.02), (0.03, 0.05), (0.018, 0.06)], 12)
     p.done()
     return p
+
+
+def lid():
+    """What shuts the hole in the vessel: a bent plate that sits over the bolts' ring, with a plug on its inside that fills the hole flush, so
+    that what burns in there meets no step. It hangs by its fore edge and turns about y there. Shut at 0."""
+    p = Raw("Cover")
+    mid, r = 1.32, TUBE + 0.172
+    band(p, "steel", TUBE + 0.124, -38, 38, mid - 0.655, mid + 0.655, 0.048, 26)
+    band(p, "steel", TUBE - 0.010, -33.5, 33.5, mid - 0.605, mid + 0.605, 0.140, 24)
+    # The seal, a wire of soft copper lying in the land; it is used once, and this one never was.
+    for s in (-1, 1):
+        band(p, "copper", TUBE + 0.117, -35.8, 35.8, mid + s * 0.630 - 0.005, mid + s * 0.630 + 0.005, 0.012, 24)
+        band(p, "copper", TUBE + 0.117, s * 35.8 - 0.25, s * 35.8 + 0.25, mid - 0.630, mid + 0.630, 0.012, 2)
+    # Its inside, tiled, each tile on four screws; they have faced it for years and gone the colours that metal goes.
+    for i in range(4):
+        for j in range(3):
+            a, z = -24.6 + 16.4 * i, mid + (j - 1) * 0.395
+            if (i, j) != (3, 0):  # this one they had off, and the pins it sat on are what is left
+                band(p, "burnt" if (i + j) % 3 else "cast_dark", TUBE - 0.030, a - 7.95, a + 7.95, z - 0.191, z + 0.191, 0.016, 7)
+            for u in (-5.9, 5.9):
+                for v in (-0.145, 0.145):
+                    nut(p, about(TUBE - (0.030 if (i, j) != (3, 0) else 0.010), a + u, z + v) @ at(0, 0, 0, 0, 180), 0.009)
+    # Its back: two strongbacks round it and three along it, and in the middle what a chain takes hold of.
+    for s in (-1, 1):
+        for x0, wide, thick in ((r - 0.004, 0.018, 0.075), (r + 0.068, 0.090, 0.014)):
+            band(p, "frame", x0, -35, 35, mid + s * 0.36 - wide / 2, mid + s * 0.36 + wide / 2, thick, 20)
+    for a in (-27, 0, 27):
+        p.box("frame", about(r + 0.028, a, mid), (0.016, 0.064, 0.70), 0.002)
+    for k in range(9):  # what draws it down on to the seal
+        a = -34 + 8.5 * k
+        for s in (-1, 1):
+            nut(p, about(r, a, mid + s * 0.590), 0.0155)
+    for a in (-16, 16):
+        m = about(r + 0.002, a, mid)
+        p.pipe("tag_red", [m @ Vector(v) for v in ((0, 0.0, -0.16), (0, 0.085, -0.16), (0, 0.085, 0.16), (0, 0.0, 0.16))], 0.013, 0.03, 12)
+        for v in (-0.16, 0.16):
+            p.lathe("steel", m @ at(0, 0, v), [(0.030, 0.0), (0.030, 0.008), (0.014, 0.010)], 14)
+    mark(p, about(r, 8, mid) @ at(0, 0.0, 0.27, 90, -90), "tag7", 0.05)
+    mark(p, about(r, -9, mid) @ at(0, 0.0, -0.24, 90, -90), "vac", 0.05)
+    for y in (-0.42, 0.42):  # hinge: a pin through two knuckles, and an arm bent back on to the plate
+        p.lathe("steel", at(TUBE + 0.17, AXIS + y, 0.56), [(0, -0.095), (0.040, -0.095), (0.044, -0.090), (0.044, 0.090), (0.040, 0.095), (0, 0.095)], 20)
+        for q in (-0.055, 0.055):
+            p.lathe("shadow", at(TUBE + 0.17, AXIS + y + q, 0.56), [(0.0445, -0.003), (0.0445, 0.003)], 20)
+        bar(p, "steel", at(TUBE + 0.182, AXIS + y, 0.70), (0.045, 0.10, 0.30), 0.010)
+        for z in (0.74, 0.81):
+            nut(p, at(TUBE + 0.2045, AXIS + y, z, 0, 0, -90), 0.012)
+    ob = p.done()
+    ob.data.transform(Matrix.Translation(shapes.TO_BLENDER @ Vector((-TUBE - 0.17, -AXIS, -0.56))))
 
 
 def feed(name, cut=False):
@@ -1391,7 +1439,7 @@ def machines():
     for m in (fire, crew_lock):
         m.Piece, m.wear_rims = Raw, lambda *a: None
     fire.lean, crew_lock.lean = lambda p: p, lambda p: p.done()
-    fire.cover().done()
+    lid()
     fire.link().done()
     plug("PlugFore", False), plug("PlugAft", True)
     p = fire.beams()
@@ -1444,6 +1492,10 @@ def machines():
         bar(p, "cast_dark", at(0, y, z, 0, -13), (w, 0.070, 0.012), 0.012)
         for s in (-1, 1):
             nut(p, at(s * (w / 2 - 0.03), y, z + 0.006, 0, FACE - 13), 0.009)
+    # Rubber pressed on round the shell's edge, and on the back of each a strap to swing it round by.
+    rim = ((0.520, 0.470, 0.150), (0.500, 0.620, 0.240), (0.470, 0.840, 0.290), (0.380, 1.060, 0.330), (0.270, 1.172, 0.349))
+    p.pipe("rubber", [(-w / 2, y, z) for w, y, z in rim] + [(w / 2, y, z) for w, y, z in rim[::-1]], 0.017, 0.05, 10)
+    p.pipe("strap", [(-0.10, 1.075, 0.352), (-0.07, 1.085, 0.392), (0.07, 1.085, 0.392), (0.10, 1.075, 0.352)], 0.010, 0.03, 8)
     p.done()
     p = fire.desk()  # its glass is screwed in, there is a lid to its works, and it breathes
     screws(p, at(0, 1.72, 0.3425), [(u * 0.440, v) for u in (-1, 1) for v in (-0.30, 0.0, 0.30)] + [(u, v * 0.320) for u in (-0.22, 0.22) for v in (-1, 1)], 0.008)
@@ -1492,6 +1544,7 @@ STANDS = {  # what is not drawn where it stands: where one of it does, and where
     "DoorRail": [at(DOOR[0], 0, -37.12)], "FireDoor": [at(DOOR[0] - 2.54, 0, -37.12)],
 }
 SHUT = ("FireDoor", "DoorRail")  # baked by themselves: they stand in the wheels' room
+MOVES = ("Cover", "Link", "StrikeHandle")  # stand another way later on, and then show what cannot be seen of them now
 
 
 def eyes():
@@ -1499,6 +1552,9 @@ def eyes():
     out = [(x, y, -31.5 + 2.5 * k) for k in range(26) for x, y in ((3.7, 1.5), (4.7, 0.5), (-3.8, 1.5), (0.0, 0.9), (3.4, 5.0), (-3.4, 5.0), (0.0, 6.0), (-4.6, 3.6), (4.7, 2.6))]
     out += [(x, y, z) for x in (5.8, 6.9, 7.9) for z in (-1.8, -0.4, 0.8, 1.9) for y in (1.5, 0.5)]
     out += [(3.9, 1.5, z) for z in (-37.6, -36.0, -34.5, -33.2)] + [(1.45, y, z) for z in (-7.3, -2.8) for y in (1.6, 2.9, 4.2)]
+    # Close in round either plug, where one looks between the hoops of it at the works behind.
+    out += [(x, y, s * z) for s in (-1, 1) for z in (26.4, 27.6, 28.6, 29.6, 30.6, 31.6) for x, y in ((3.2, 0.7), (3.2, 1.7), (3.3, 3.0), (3.0, 4.4), (-3.2, 0.7), (-3.2, 1.7), (-3.3, 3.0), (-3.0, 4.4))]
+    out += [(x, y, z) for z in (-7.0, -5.6, -4.4, -3.2) for x, y in ((2.2, 1.4), (2.4, 2.9), (2.2, 4.4))]  # and at the open lid, before and behind it
     return [(x, -z, y) for x, y, z in out]
 
 
@@ -1556,7 +1612,7 @@ def main(out, only=()):
                     o.data = ob.data
     fit.settle_marks(every, [o for o in bpy.data.objects if "Copy" in o.name])
     if not only:
-        only_seen([o for o in every if o.name not in SHUT], eyes(), also=[o for o in bpy.data.objects if "Copy" in o.name], near=11.0)
+        only_seen([o for o in every if o.name not in (*SHUT, *MOVES)], eyes(), also=[o for o in bpy.data.objects if "Copy" in o.name or o.name in MOVES], near=11.0)
     for k in pairs:
         split(bpy.data.objects[f"Hull{k}"], f"Over{k}", 3.55)
     for name, (size, obs) in PAGES.items():
@@ -1569,7 +1625,7 @@ def main(out, only=()):
             ob["page"], ob["dots"], ob["across"] = name, size, wide
     s = bpy.context.scene
     s["lane"], s["airy"], s["reach"] = [3.62, 0.75], 1, 9.0  # where people walked, and that light comes to it out of the air
-    s["bright"] = 1.25  # an eye that has got used to it
+    s["bright"] = 1.45  # an eye that has got used to it
     s["lent"] = "door"  # what stands in the next room, and takes its light from there
     s["lit"] = json.dumps([[*(round(v, 4) for v in (*e[0], *e[1])), round(e[2], 3), *e[3:]] for e in fit.LIT])
     s["stands"] = json.dumps({n: [[round(v, 4) for v in (*q.translation, *(c for r in range(3) for c in q.col[r].to_3d()))] for q in places] for n, places in STANDS.items()})

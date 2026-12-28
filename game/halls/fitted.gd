@@ -121,7 +121,8 @@ func own(m: MeshInstance3D, what: Array[String]) -> Array[ShaderMaterial]:
 
 
 ## Hang the lamps that burn, and a mirror for every `each` metres of the place, under `into`, whose nought is the pieces' own and stands at `at` in the world.
-func light_up(into: Node3D, room: AABB, at := Vector3.ZERO, each := 1000.0) -> void:
+## `eye`: how far to the side of the middle, up and along each mirror looks from. A mirror taken from inside a machine shows the machine's own skin to all the room.
+func light_up(into: Node3D, room: AABB, at := Vector3.ZERO, each := 1000.0, eye := Vector3.ZERO) -> void:
 	_air = Air.new(_from, at)
 	if _alone: for key: String in _made: if _made[key] is ShaderMaterial and not (_lent and key.ends_with("/" + _lent)): _air.give(_made[key])
 	for l: Array in lit:
@@ -130,7 +131,7 @@ func light_up(into: Node3D, room: AABB, at := Vector3.ZERO, each := 1000.0) -> v
 		a.light_color = _colour(_paints[l[7] if l.size() > 7 else "strip"]); a.shadow_enabled = true; a.shadow_bias = 0.03; a.light_volumetric_fog_energy = 0.3; into.add_child(a); _lights.append(a)
 	var many := maxi(1, roundi(room.size.z / each))
 	for k in many:
-		var p := ReflectionProbe.new(); p.size = Vector3(room.size.x, room.size.y, room.size.z / many); p.position = Vector3(room.get_center().x, room.get_center().y, room.position.z + p.size.z * (k + 0.5)); p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.max_distance = 60.0; into.add_child(p); _probes.append(p)
+		var p := ReflectionProbe.new(); p.size = Vector3(room.size.x, room.size.y, room.size.z / many); p.position = Vector3(room.get_center().x, room.get_center().y, room.position.z + p.size.z * (k + 0.5)); p.origin_offset = eye; p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.max_distance = 60.0; into.add_child(p); _probes.append(p)
 
 
 ## Light it by the grid and not by its pages, to see how much is lost.
