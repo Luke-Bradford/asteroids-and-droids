@@ -95,6 +95,8 @@ What this means
   and CONCAVE had not finished after about 2.5 minutes. Use `'ADD'`: after `average_islands_scale` it gave the asked 8 px gap at every
   model size tried (0.1x, 1x, 10x) and fills about 6 points more of the sheet than FRACTION for the same gap. (Skills say FRACTION is the only pixel-true one: not so here.)
 - **Trap: `uv.unwrap` returns FINISHED when it fails** (closed shape with no seam): it keeps the old UVs. Set UVs to zero first, or check the area.
+- **Trap: ANGLE_BASED shears what is long and thin.** A flat bar 9 m by 5 cm came out with its texture running aslant, like wood.
+  `pages.py` now lays every flat island straight down itself, the longest edge of its OUTLINE level (a diagonal inside it wastes the page).
 - **Trap: `method='MINIMUM_STRETCH'`** (often recommended as the modern choice) was the WORST here: 1.30 on the machine and
   3.14 on arcs. ANGLE_BASED and CONFORMAL both gave 1.00, because these shapes unroll exactly.
 - Hidden faces: `uvlib.hidden(me)` finds faces buried in, or flat against, other parts (158 of 1128, 0.01 s). Deleting them first

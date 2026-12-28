@@ -20,7 +20,7 @@ from mathutils import Vector  # noqa: E402
 import shapes  # noqa: E402
 import fit  # noqa: E402
 from fit import DEEP, Raw, box, collar, hooks, cabinet, frame, grab_rail, hung_lamp, loom, mark, nut, plating, quilt, run, tray  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, flex, loft, pierced, pod, rounded, shell, soften, up  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, flex, loft, pierced, pod, rounded, screws, shell, soften, up  # noqa: E402
 from shapes import at, start  # noqa: E402
 from pages import lay_out  # noqa: E402
 from seen import only_seen  # noqa: E402
@@ -230,6 +230,8 @@ def bays(p, f):
     # A seat let down out of the wall, worn through at the front; over it nine strokes with a nail; and a shelf for the book.
     seat = at(5.35, 0, -L + 0.30)
     shell(p, "skin_white", seat @ at(0.05, 1.25, -0.10), (1.75, 2.05, 0.05), 0.05, 0.012)
+    edge = [(x, y) for x in (-0.835, 0.835) for y in (-0.98, -0.64, -0.32, 0.0, 0.32, 0.64, 0.98)] + [(x, y) for x in (-0.50, -0.17, 0.17, 0.50) for y in (-0.98, 0.98)]
+    screws(p, seat @ at(0.05, 1.25, -0.0745), edge, 0.009)
     pod(p, "skin_pale", seat @ at(0, 0.60, -0.07), (0.62, 0.30, 0.07), 0.05, 0.03, 0.01, 4, 3)
     pod(p, "cloth", seat @ up(0, 0.50, 0.24), (0.52, 0.44, 0.09), 0.08, 0.04, 0.01, 5, 4)
     p.box("steel", seat @ at(0, 0.485, 0.24), (0.50, 0.03, 0.42), 0.008)

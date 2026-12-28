@@ -5,6 +5,7 @@ extends RefCounted
 ## the walls. What a thing is made of is in skins.json, which the baker reads too, so that the light it follows round is this room's.
 
 const PAINTS := "res://halls/skins.json"
+const GLOW := 16.0 ## of a lamp's own glass
 ## What the old paints of the halls made before there were skins are made of now. See Hall.dress.
 const DRESS := "res://halls/dress.json"
 ## The baker counts light in watts and the game in what looks right. This is how much of the one makes the other, and how it is split
@@ -64,8 +65,8 @@ func of(what: String, page: String, across: float) -> Material:
 	if what == "glass": m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across)
 	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", load("res://assets/marks/marks.png"))
 	elif p.has("lamp"):
-		m = _shining(p)
-		if p.lamp == "strip": _strips.append(m)
+		if p.lamp == "strip": m = ShaderMaterial.new(); m.shader = load("res://kit/tube.gdshader"); m.set_shader_parameter("colour", Vector3(p.colour[0], p.colour[1], p.colour[2])); _strips.append(m)
+		else: m = _shining(p)
 	else:
 		m = _shader("res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
 		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
@@ -87,7 +88,7 @@ static func _colour(p: Dictionary) -> Color: return Color(p.colour[0], p.colour[
 
 static func _shining(p: Dictionary) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); var c := _colour(p); m.roughness = 0.25; m.albedo_color = c if p.lamp == "dead" else Color(0.5, 0.5, 0.48)
-	if p.lamp != "dead": m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = {"strip": 16.0, "screen": 2.0, "lamp": 5.0, "small": 6.0}[p.lamp]
+	if p.lamp != "dead": m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = {"screen": 2.0, "lamp": 5.0, "small": 6.0}[p.lamp]
 	return m
 
 
@@ -115,6 +116,6 @@ func shine(lamps: float, stair: float) -> void:
 	if is_equal_approx(lamps, _lamps) and is_equal_approx(stair, _stair): return
 	_lamps = lamps; _stair = stair
 	for m: Material in _made.values(): if m is ShaderMaterial: m.set_shader_parameter("lamps_on", lamps * EXPOSED); m.set_shader_parameter("stair_on", stair * STAIR)
-	for m: StandardMaterial3D in _strips: m.emission_enabled = lamps > 0.0; m.emission_energy_multiplier = 16.0 * lamps
+	for m: ShaderMaterial in _strips: m.set_shader_parameter("glow", GLOW * lamps)
 	for l in _lights: l.visible = lamps > 0.0; l.light_energy = lamps * EXPOSED * FROM_LAMP
 	if _probe: _probe.update_mode = ReflectionProbe.UPDATE_ALWAYS; _probe.update_mode = ReflectionProbe.UPDATE_ONCE

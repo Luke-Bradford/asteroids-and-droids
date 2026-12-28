@@ -12,7 +12,7 @@ import bmesh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector, noise  # noqa: E402
 from parts import (FACE, bend, broken, bumper, clamp, eye, grab, handrail, hatch, hoop, hose, lofted, moved, octagon, onto,  # noqa: E402
-                   moulded, rounded, shell, soften, bolt_head, sunk, vent)
+                   moulded, rounded, shell, soften, bolt_head, sunk, up, vent)
 import shapes  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
@@ -1319,25 +1319,40 @@ def strap(p, w, d, c, y):
 
 
 def crate():
-    """A stores flask, the big size: an eight-sided case that dust cannot get into, shut by a belt. Iron feet with a slot through them for
-    a carrier's forks, and iron shoes on the lid that the feet of the next one stand in."""
+    """A stores case, the big size: thin sheet folded and seamed over a frame, beads pressed in it so that it does not drum, a shallow lid
+    that laps over a seal, two skids a fork goes under, and a corner of angle where the next one stands on it."""
     p = Piece("Crate")
-    ribbed(p, "bone", [(1.36, 0.92, 0.15, 0.12), (1.42, 0.98, 0.17, 0.17), (1.42, 0.98, 0.17, 0.66)])
-    ribbed(p, "rubber", [(1.38, 0.94, 0.16, 0.65), (1.38, 0.94, 0.16, 0.69)])
-    ribbed(p, "hull", [(1.42, 0.98, 0.17, 0.68), (1.42, 0.98, 0.17, 0.83), (1.24, 0.80, 0.13, 0.895)])
-    strap(p, 1.425, 0.985, 0.171, 0.67)
-    for x in (-0.44, 0.44):  # ribs, folded round it
+    shell(p, "bone", up(0, 0.395, 0), (1.36, 0.92, 0.555), 0.045, 0.004)
+    for y in (0.215, 0.555):  # the beads
+        shell(p, "bone", up(0, y, 0), (1.372, 0.932, 0.034), 0.051, 0.010)
+    shell(p, "frame", up(0, 0.128, 0), (1.372, 0.932, 0.026), 0.049, 0.003)
+    shell(p, "rubber", up(0, 0.677, 0), (1.350, 0.910, 0.014), 0.042, 0.002)
+    shell(p, "hull", up(0, 0.690, 0), (1.404, 0.964, 0.012), 0.062, 0.003)
+    shell(p, "hull", up(0, 0.775, 0), (1.376, 0.936, 0.170), 0.052, 0.006)
+    shell(p, "hull", up(0, 0.862, 0), (1.06, 0.62, 0.012), 0.09, 0.005)
+    for sx in (-1, 1):
+        for z in (-0.02, 0.02):  # a skid of folded sheet, its flange on the floor
+            p.box("iron", at(sx * 0.46 + z * 1.6, 0.061, 0), (0.004, 0.114, 0.90), 0.001)
+        p.box("iron", at(sx * 0.46, 0.115, 0), (0.068, 0.006, 0.90), 0.002)
         for z in (-1, 1):
-            p.slab("bone", at(x, 0.385, z * 0.505, 0 if z > 0 else 180), octagon(0.16, 0.42, 0.04, 0.012), 0.05, 0.014)
-        for z in (-0.36, 0.36):
-            p.box("iron", at(x, 0.065, z), (0.30, 0.13, 0.20), 0.025)
-            p.slab("iron", at(x, 0.900, z * 0.80, 0, UP), octagon(0.30, 0.20, 0.04, 0.012), 0.080, 0.014)
-            p.slab("shadow", at(x, 0.9415, z * 0.80, 0, UP), octagon(0.20, 0.10, 0.02, 0.008), 0.003, 0)
-    for s in (-1, 1):  # an eye at each end to drag it by
-        q = at(s * 0.715, 0.36, 0, 90 * s)
-        p.slab("iron", q @ at(0, 0, 0.004), octagon(0.34, 0.26, 0.05, 0.015), 0.036, 0.012)
-        grab(p, q @ at(0, 0.0, 0.020), 0.20, 0.050, 0.019, "steel")
-    p.slab("accent", at(0.0, 0.31, 0.4915), octagon(0.44, 0.20, 0.03, 0.01), 0.008, 0)
+            p.box("iron", at(sx * 0.46 + z * 0.062, 0.004, 0), (0.060, 0.008, 0.90), 0.002)
+            # Angle on the lid's corners, for the skids of the one above.
+            p.box("iron", at(sx * 0.625, 0.888, z * 0.462), (0.124, 0.060, 0.006), 0.002)
+            p.box("iron", at(sx * 0.684, 0.888, z * 0.405), (0.006, 0.060, 0.120), 0.002)
+    places = [(at(x, 0, s * 0.462, 0 if s > 0 else 180), s) for x in (-0.40, 0.40) for s in (-1, 1)] + [(at(s * 0.682, 0, 0, 90 * s), s) for s in (-1, 1)]
+    for q, s in places:  # what holds the lid down: a keep on the lid, a plate on the case, a lever that lies flat
+        p.box("steel", q @ at(0, 0.600, 0.007), (0.062, 0.110, 0.004), 0.001)
+        p.box("steel", q @ at(0, 0.722, 0.022), (0.050, 0.034, 0.014), 0.004)
+        p.slab("steel", q @ at(0, 0.622, 0.017), soften([(-0.022, -0.085), (0.022, -0.085), (0.018, 0.050), (-0.018, 0.050)], 0.008), 0.006, 0.002)
+        for e in (-1, 1):
+            p.tube("steel", tuple(q @ Vector((e * 0.021, 0.640, 0.021))), tuple(q @ Vector((e * 0.021, 0.722, 0.026))), 0.0032, 8)
+            bolt_head(p, q @ at(e * 0.022, 0.560, 0.008, 0, FACE), 0.005, "steel", 8)
+    for s in (-1, 1):  # a dished plate at each end with a bar across it, to drag it by
+        q = at(s * 0.681, 0.375, 0, 90 * s)
+        p.slab("steel", q @ at(0, 0, 0.002), rounded(0.30, 0.17, 0.02), 0.006, 0.002)
+        p.slab("shadow", q @ at(0, 0, 0.0055), rounded(0.235, 0.105, 0.03), 0.002, 0)
+        grab(p, q @ at(0, 0, 0.004), 0.19, 0.034, 0.008, "steel")
+    p.slab("accent", at(0.0, 0.385, 0.4608), rounded(0.34, 0.13, 0.006), 0.0024, 0)
     p.done()
 
 
