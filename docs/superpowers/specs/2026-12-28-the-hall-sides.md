@@ -38,6 +38,11 @@ A drive wrapped round the shell, as on large ore mills since the 1980s: 48 poles
 bolted flange to flange, one lifting eye each, louvres on the three that breathe, water in and out on the rim. The cabinet is folded sheet on
 a plinth; its cables come in through glands. The lit slits, X1 to X3 and where a part goes in are where they were.
 
+## The throat's feet
+
+The throat's ring rests on the deck: under its lowest clamp a box foot two thirds of a metre wide, web plates either side and a bolted sole, and a
+smaller one 2.7 m to each side. A droid that walks at the ring finds steel there, not a gap to crawl into; none has a step to climb by.
+
 ## Its light
 
 - The sun is a level lower inside than out (`MillHall.SUN_DARK`, `SUN_LIT`), its bounce counted up (`SUN_BOUNCE`): a patch on the deck keeps its
@@ -55,5 +60,5 @@ a plinth; its cables come in through glands. The lit slits, X1 to X3 and where a
 
 ## Budget
 
-No wall may cost more than the one it replaces (lower 40 to 46 thousand triangles, upper 21 to 23), and the view down the hall no more of
-the card's time than before.
+What counts is the card's time down the length of the hall: no more than before. By itself no wall was to cost more than the one it replaced (lower
+40 to 46 thousand triangles, upper 21 to 23). Some do: lower 4 with its lagging at 74, upper 6 with its chains at 39, the other uppers at 27 to 30.
