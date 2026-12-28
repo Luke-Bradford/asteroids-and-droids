@@ -40,6 +40,16 @@ class Raw(shapes.Piece):
         for l, q in zip(f.loops, flat):
             l[self.page].uv = q
 
+    def tube(self, mat, a, b, r, sides=12):
+        """Open at both ends, so nobody can tell from its faces alone which side of it is out: that is said here."""
+        n = len(self.bm.faces)
+        super().tube(mat, a, b, r, sides)
+        a, way = Vector(a), (Vector(b) - Vector(a)).normalized()
+        self.bm.faces.ensure_lookup_table()
+        for f in self.bm.faces[n:]:
+            c = f.calc_center_median()
+            self.inward.append((f, c * 2 - (a + way * (c - a).dot(way))))
+
     def _cut_fine(self):
         pass
 
@@ -69,18 +79,19 @@ class Raw(shapes.Piece):
 LONGS = 0.62  # how far apart the long stiffeners lie, all the way up her side
 
 
-def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(2.72, 5.82)):
+def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(2.72, 5.82), fine=1.0):
     """The inside of her hull: plate, welded, and pulled in a little between its stiffeners as all welded plate is; and the stiffeners that
-    run fore and aft, each a flat with a bulb along its edge. Heights are the wall's own, so that they go on from one bay to the next."""
+    run fore and aft, each a flat with a bulb along its edge. Heights are the wall's own, so that they go on from one bay to the next.
+    `fine`: 3 cuts it a third as fine, for what is only seen from far off."""
     if x1 - x0 < 0.1 or y1 - y0 < 0.1:
         return
     slot = p._slot(mat)
-    nu, nv = max(2, round((x1 - x0) / 0.2)), max(2, round((y1 - y0) / 0.155))
+    nu, nv = max(2, round((x1 - x0) / 0.2 / fine)), max(2, round((y1 - y0) / 0.155 / fine))
     push = where.translation * 1.7
 
     def bow(x, y):
         along, up_ = (x - x0) / (x1 - x0), (y / LONGS) % 1.0
-        return -0.007 * math.sin(math.pi * along) ** 0.7 * math.sin(math.pi * up_) + 0.004 * noise.noise(Vector((x * 0.9, y * 0.9, 0)) + push)
+        return -0.007 * abs(math.sin(math.pi * along)) ** 0.7 * math.sin(math.pi * up_) + 0.004 * noise.noise(Vector((x * 0.9, y * 0.9, 0)) + push)
 
     rows = [[((x0 + (x1 - x0) * i / nu), (y0 + (y1 - y0) * j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
     vs = [[p.bm.verts.new(where @ Vector((x, y, z + bow(x, y)))) for x, y in row] for row in rows]
@@ -97,7 +108,7 @@ def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(
             skin(p, mat, [[where @ Vector((x, k * LONGS + b, z + a)) for a, b in flat] for x in (x0, x1)])
     for y in seams:  # where one strake was welded to the next
         if y0 + 0.05 < y < y1 - 0.05:
-            n = max(2, round((x1 - x0) / 0.05))
+            n = max(2, round((x1 - x0) / 0.05 / fine))
             q = random.Random(round(y * 100) + round(where.translation.x * 7 + where.translation.z * 13))
             lines = []
             for i in range(n + 1):
@@ -131,14 +142,14 @@ def nut(p, where, r=0.012, mat="steel"):
     p.lathe(mat, where, [(r * 1.12, r * 0.28), (r * 1.12, r * 1.15), (r * 0.95, r * 1.3), (r * 0.58, r * 1.3), (r * 0.58, r * 2.0), (0, r * 2.05)], 6)
 
 
-def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.027, fallen=None, sag=0.02, mat=None, z=-0.11):
+def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.027, fallen=None, sag=0.02, mat=None, z=-0.11, fine=1.0):
     """A blanket tied over the plate: cloth in front, foil behind, wadding between, bound round its edge, sewn through where it is tied down, slack
     between the ties. They were not all made in one year: which cloth it is goes by `seed`. `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how
-    much of the blanket went with it, in metres."""
+    much of the blanket went with it, in metres. `fine`: as for `plating`."""
     q = random.Random(seed)
     mat = mat or random.Random(seed * 7 + 1).choice(("quilt", "quilt", "quilt", "quilt_grey", "quilt_grey", "quilt_old"))
     tx, ty = max(1, round(w / tie)), max(1, round(h / tie))
-    fu, fv = max(5, round(w / tx / 0.05)), max(5, round(h / ty / 0.05))
+    fu, fv = max(4, round(w / tx / 0.05 / fine)), max(4, round(h / ty / 0.05 / fine))
     # Whoever tied it down went by eye: no two rows are as far apart as the next two.
     ku, kv = ([0.0, *(i / n + q.uniform(-0.17, 0.17) / n for i in range(1, n)), 1.0] for n in (tx, ty))
 
@@ -147,6 +158,10 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.027, fallen=None, sag=0.02
         return k + (u - knots[k]) / (knots[k + 1] - knots[k])
 
     push = Vector((seed * 3.1, seed * 1.7, 0.3))
+
+    def stays(f):  # which way it faces is known here; guessed from outside, a corner folded over turns the whole blanket about
+        f.normal_update()
+        p.inward.append((f, f.calc_center_median() + f.normal))
 
     def spot(u, v, out=0.0):
         a, b = abs(math.sin(math.pi * row(ku, u))), abs(math.sin(math.pi * row(kv, v)))
@@ -187,6 +202,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.027, fallen=None, sag=0.02
                 f = p.bm.faces.new([r[0] for r in ring])
                 rim = i in (0, len(us) - 2) or j in (0, len(vs_) - 2)
                 f.material_index, f.smooth = edge if bound and rim else slot, True
+                stays(f)
                 p.lay(f, [((-1 if turned else 1) * r[1] * w, r[2] * h) for r in ring])
         return rows
 
@@ -206,6 +222,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.027, fallen=None, sag=0.02
             for (a0, a1), (b0, b1) in zip(ends, ends[1:]):
                 f = p.bm.faces.new((a0, a1, b1, b0))
                 f.material_index, f.smooth = slot, True
+                stays(f)
     if fallen:
         sheet(us, vs_, -0.012, "foil", False, True)
     # The hem, turned back to the plate, so that it has a thickness.
@@ -216,6 +233,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.027, fallen=None, sag=0.02
         n = (k + 1) % len(line)
         f = p.bm.faces.new((line[n], line[k], back[k], back[n]))
         f.material_index, f.smooth = slot, True
+        stays(f)
     for i in range(tx + 1):
         for j in range(ty + 1):
             cx, cy = (ku[i] - 0.5) * (w - 0.05), (kv[j] - 0.5) * (h - 0.05)
@@ -486,5 +504,6 @@ def mark(p, where, name, high, turn=0.0, lift=0.0015):
     w, w2 = where @ at(0, 0, lift, 0, 0, turn), high * shape / 2
     f = p.bm.faces.new([p.bm.verts.new(w @ Vector(q)) for q in ((-w2, -high / 2, 0), (w2, -high / 2, 0), (w2, high / 2, 0), (-w2, high / 2, 0))])
     f.material_index, f.smooth = p._slot("mark"), False
+    p.inward.append((f, w @ Vector((0, 0, 1))))  # one face alone has no outside to be guessed at
     for l, c in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
         l[p.marked].uv = c

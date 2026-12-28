@@ -20,7 +20,7 @@ from mathutils import Vector  # noqa: E402
 import shapes  # noqa: E402
 import fit  # noqa: E402
 from fit import DEEP, Raw, box, collar, hooks, cabinet, frame, grab_rail, hung_lamp, loom, mark, nut, plating, quilt, run, tray  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, flex, loft, pierced, pod, rounded, shell, soften, up  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, flex, loft, pierced, pod, rounded, screws, shell, soften, up  # noqa: E402
 from shapes import at, start  # noqa: E402
 from pages import lay_out  # noqa: E402
 from seen import only_seen  # noqa: E402
@@ -230,6 +230,8 @@ def bays(p, f):
     # A seat let down out of the wall, worn through at the front; over it nine strokes with a nail; and a shelf for the book.
     seat = at(5.35, 0, -L + 0.30)
     shell(p, "skin_white", seat @ at(0.05, 1.25, -0.10), (1.75, 2.05, 0.05), 0.05, 0.012)
+    edge = [(x, y) for x in (-0.835, 0.835) for y in (-0.98, -0.64, -0.32, 0.0, 0.32, 0.64, 0.98)] + [(x, y) for x in (-0.50, -0.17, 0.17, 0.50) for y in (-0.98, 0.98)]
+    screws(p, seat @ at(0.05, 1.25, -0.0745), edge, 0.009)
     pod(p, "skin_pale", seat @ at(0, 0.60, -0.07), (0.62, 0.30, 0.07), 0.05, 0.03, 0.01, 4, 3)
     pod(p, "cloth", seat @ up(0, 0.50, 0.24), (0.52, 0.44, 0.09), 0.08, 0.04, 0.01, 5, 4)
     p.box("steel", seat @ at(0, 0.485, 0.24), (0.50, 0.03, 0.42), 0.008)
@@ -377,6 +379,11 @@ def about(p, f):
     for n, (x, z) in enumerate(PITS):
         mark(f, up(1.55, 0.0, z, 90), f"big{n + 1}", 0.95)
         mark(f, up(x, 0.0, z), "ring", 6.12, 40 * n)
+    # The great switch: soot over each pair of jaws where it was drawn under load, the middle one worst, and what it asks of whoever throws it.
+    for k, (high, turn) in enumerate(((0.27, 9), (0.40, -4), (0.31, 3))):
+        mark(f, at(SWITCH + (k - 1) * 0.40, 1.965 + high * 0.27, -9.3 + 0.36, 0, 0, turn), "arc", high)
+    mark(f, at(SWITCH - 0.52, 0.622, -9.3 + 0.44), "throw", 0.125)
+    mark(f, at(SWITCH + 0.24, 0.270, -9.3 + 0.46, 0, 0, 2), "hand_off", 0.085)
     mark(f, up(5.75, 0.0, -1.4, 90), "deck", 0.24)
     mark(f, up(3.0, 0.0, -L + 1.62), "bars", 0.16)
 
@@ -395,7 +402,7 @@ def machines():
     for name, make in (("WheelStair", wheels.stair), ("PitLid", wheels.lid), ("LidStop", wheels.stop), ("StopBar", wheels.stop_bar), ("GreatWheel", wheels.wheel), ("GreatSwitch", wheels.switch), ("SwitchArm", wheels.arm)):
         ob = make() or bpy.data.objects[name]
         for k, m in enumerate(ob.data.materials):
-            to = "skin_pale" if name == "GreatSwitch" and m.name == "hull" else "drum" if name in ("LidStop", "SwitchArm") and m.name == "hull" else PAINT.get(m.name)
+            to = {"hull": "cast", "bone": "primer"}.get(m.name, PAINT.get(m.name)) if name == "GreatSwitch" else "drum" if name in ("LidStop", "SwitchArm") and m.name == "hull" else PAINT.get(m.name)
             if to:
                 ob.data.materials[k] = bpy.data.materials.get(to) or bpy.data.materials.new(to)
         out[name] = ob
@@ -442,7 +449,7 @@ def main(out):
         ob.select_set(True)
         bpy.ops.object.modifier_apply(modifier="wn")
         ob.select_set(False)
-    fit.settle_marks(room)
+    fit.settle_marks([*room, m["GreatSwitch"]])
     only_seen(room, eyes(), also=[o for o in bpy.data.objects if o.type == "MESH" and o not in room])
     for name, (size, obs) in PAGES.items():
         obs = [bpy.data.objects[o] for o in obs]

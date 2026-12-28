@@ -10,18 +10,23 @@ from collections import defaultdict, deque
 
 import bmesh
 import bpy
+import numpy as np
 
 SHARP = math.radians(35)
+PULLED = 1.15  # longer one way than the other by more than this, and a texture shows it
+FOLD = math.radians(4)
 
 
-def _seams(me):
-    """Cut along every hard corner, and once down the length of every tube, so that all of it can lie flat."""
+def _seams(me, cell=0.0):
+    """Cut along every hard corner, and once down the length of every tube, so that all of it can lie flat; and every `cell` metres across the
+    hall, for one cable as long as the page is wide would make everything beside it small."""
     bm = bmesh.new()
     bm.from_mesh(me)
     laid = bm.faces.layers.int.get("laid")
     for e in bm.edges:
         n = [f[laid] for f in e.link_faces] if laid else [0]
-        e.seam = len(e.link_faces) != 2 or (n[0] != n[-1] if any(n) else e.calc_face_angle(0) > SHARP)
+        far = cell and len({math.floor(f.calc_center_median().x / cell) for f in e.link_faces}) > 1
+        e.seam = far or len(e.link_faces) != 2 or (n[0] != n[-1] if any(n) else e.calc_face_angle(0) > SHARP)
     seen = set()
     for first in bm.faces:
         if first.index in seen or (laid and first[laid]):
@@ -83,27 +88,105 @@ def _seams(me):
     bm.free()
 
 
-def lay_out(obs, size=4096, gap=6):
-    """Lay all of `obs` on one page of `size` dots across, `gap` dots between islands."""
+def _pulled(me):
+    """For each face, how much further its texture is drawn out one way than the other; and how much skin that is, in m2, past PULLED."""
+    me.calc_loop_triangles()
+    tris = me.loop_triangles
+    n = len(tris)
+    v, u = np.empty(len(me.vertices) * 3, np.float32), np.empty(len(me.loops) * 2, np.float32)
+    tv, tl, face = np.empty(n * 3, np.int32), np.empty(n * 3, np.int32), np.empty(n, np.int32)
+    me.vertices.foreach_get("co", v)
+    me.uv_layers["page"].uv.foreach_get("vector", u)
+    tris.foreach_get("vertices", tv)
+    tris.foreach_get("loops", tl)
+    tris.foreach_get("polygon_index", face)
+    a, b, c = (v.reshape(-1, 3).astype(np.float64)[tv.reshape(-1, 3)[:, k]] for k in range(3))
+    p, q, r = (u.reshape(-1, 2).astype(np.float64)[tl.reshape(-1, 3)[:, k]] for k in range(3))
+    long = np.linalg.norm(b - a, axis=1) + 1e-12
+    x, n3 = (b - a) / long[:, None], np.cross(b - a, c - a)
+    twice = np.linalg.norm(n3, axis=1) + 1e-15
+    y = np.cross(n3 / twice[:, None], x)
+    along, high = ((c - a) * x).sum(1), ((c - a) * y).sum(1) + 1e-15
+    j0 = (q - p) / long[:, None]
+    j1 = ((r - p) - j0 * along[:, None]) / high[:, None]
+    both, det = (j0 ** 2).sum(1) + (j1 ** 2).sum(1), np.abs(j0[:, 0] * j1[:, 1] - j0[:, 1] * j1[:, 0])
+    gap = np.sqrt(np.maximum(0, both ** 2 - 4 * det ** 2))
+    ratio = np.sqrt((both + gap) / np.maximum(both - gap, 1e-12))
+    ratio[twice < 2e-8] = 1.0  # a sliver nobody can see
+    out = np.ones(len(me.polygons))
+    np.maximum.at(out, face, ratio)
+    return out, float((twice[ratio > PULLED] / 2).sum())
+
+
+def _again(obs, loose, cut):
+    """Unroll once more, another way, every island that came out pulled; if `cut`, along each of its folds first, so that each flat part of
+    it lies by itself."""
     for ob in obs:
-        _seams(ob.data)
-        ob.data.uv_layers.active = ob.data.uv_layers["page"]
-        laid = ob.data.attributes.get("laid")
-        loose = [not d.value for d in laid.data] if laid else [True] * len(ob.data.polygons)
-        ob.data.polygons.foreach_set("select", loose)
-    bpy.ops.object.select_all(action="DESELECT")
-    for ob in obs:
-        ob.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]
+        me = ob.data
+        bad = (_pulled(me)[0] > PULLED) & loose[ob.name]
+        if cut and bad.any():
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bm.faces.ensure_lookup_table()
+            seen, todo = set(np.flatnonzero(bad).tolist()), [bm.faces[int(i)] for i in np.flatnonzero(bad)]
+            while todo:
+                for e in todo.pop().edges:
+                    if not e.seam:
+                        todo += [o for o in e.link_faces if o.index not in seen]
+                        seen |= {o.index for o in e.link_faces}
+            for e in {e for i in seen for e in bm.faces[i].edges}:
+                e.seam = e.seam or e.calc_face_angle(0) > FOLD
+            bm.to_mesh(me)
+            bm.free()
+            bad[list(seen)] = True
+        me.polygons.foreach_set("select", bad)
     bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_linked(delimit={"SEAM"})
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0)
-    bpy.ops.uv.align_rotation(method="AUTO")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", shape_method="AABB", margin_method="ADD", margin=gap / 2 / size)
+    bpy.ops.uv.unwrap(method="CONFORMAL", margin=0)
     bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def _flat(me):
+    """What is flat needs no unrolling: it is laid down as it is, the longest edge of its outline level. The solver shears what is long and thin (nine metres
+    of bar five centimetres high came out with its texture running aslant), and most of a ship is flat."""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    page, laid = bm.loops.layers.uv["page"], bm.faces.layers.int.get("laid")
+    seen, many = set(), 0
+    for first in bm.faces:
+        if first.index in seen or (laid and first[laid]):
+            continue
+        isle, todo = [], [first]
+        seen.add(first.index)
+        while todo:
+            f = todo.pop()
+            isle.append(f)
+            for e in f.edges:
+                if not e.seam:
+                    for o in e.link_faces:
+                        if o.index not in seen:
+                            seen.add(o.index)
+                            todo.append(o)
+        n = max(isle, key=lambda f: f.calc_area()).normal
+        if any(f.normal.dot(n) < 0.9995 for f in isle):
+            continue
+        e = max((e for f in isle for e in f.edges if e.seam), key=lambda e: e.calc_length(), default=None)
+        if e is None or e.calc_length() < 1e-5:
+            continue
+        x = (e.verts[1].co - e.verts[0].co).normalized()
+        y, o = n.cross(x), e.verts[0].co.copy()
+        for f in isle:
+            for c in f.loops:
+                c[page].uv = ((c.vert.co - o).dot(x), (c.vert.co - o).dot(y))
+        many += 1
+    bm.to_mesh(me)
+    bm.free()
+    return many
+
+
+def _used(obs):
+    """How much skin there is, in m2, and how much of the page it covers."""
     skin = flat = 0.0
     for ob in obs:
         uv = ob.data.uv_layers["page"].uv
@@ -111,5 +194,71 @@ def lay_out(obs, size=4096, gap=6):
             q = [uv[i].vector for i in f.loop_indices]
             flat += abs(sum(a.x * b.y - b.x * a.y for a, b in zip(q, q[1:] + q[:1]))) / 2
             skin += f.area
-    print(f"page of {', '.join(o.name for o in obs)}: {skin:.0f} m2, {flat * 100:.0f} % used, {size * math.sqrt(flat / skin):.0f} dots a metre", flush=True)
+    return skin, flat
+
+
+def _corners(obs, put=None):
+    """Where every corner lies on the page; or lay them all where `put` says."""
+    out = []
+    for k, ob in enumerate(obs):
+        uv = ob.data.uv_layers["page"].uv
+        if put:
+            uv.foreach_set("vector", put[k])
+        else:
+            out.append(np.empty(len(ob.data.loops) * 2, np.float32))
+            uv.foreach_get("vector", out[-1])
+    return out
+
+
+def lay_out(obs, size=4096, gap=2, cell=0.0):
+    """Lay all of `obs` on one page of `size` dots across, `gap` dots between islands. `cell`: see _seams."""
+    free = {}
+    for ob in obs:
+        _seams(ob.data, cell)
+        ob.data.uv_layers.active = ob.data.uv_layers["page"]
+        laid = ob.data.attributes.get("laid")
+        loose = [not d.value for d in laid.data] if laid else [True] * len(ob.data.polygons)
+        ob.data.polygons.foreach_set("select", loose)
+        free[ob.name] = np.array(loose, bool)
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in obs:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    was = [sum(_pulled(ob.data)[1] for ob in obs)]
+    for cut in (False, True):
+        _again(obs, free, cut)
+        for ob in obs:
+            _flat(ob.data)
+        was.append(sum(_pulled(ob.data)[1] for ob in obs))
+    print("pulled out of shape, m2: " + ", then ".join(f"{w:.1f}" for w in was), flush=True)
+    for ob in obs:
+        ob.data.polygons.foreach_set("select", free[ob.name])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.align_rotation(method="AUTO")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for ob in obs:  # that turns what is flat by the mean of its edges, and round a hole that is anything
+        _flat(ob.data)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    start, best = _corners(obs), None
+    for shape in ("AABB", "CONCAVE"):  # by the box round each, or by its outline: now one is the fuller, now the other
+        _corners(obs, start)
+        bpy.ops.object.mode_set(mode="EDIT")
+        # FRACTION and no other: ADD counts the gap before everything is shrunk to fit, so what is left of it is anybody's guess.
+        bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", shape_method=shape, margin_method="FRACTION", margin=gap / 2 / size)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        flat = _used(obs)[1]
+        if best is None or flat > best[0]:
+            best = flat, _corners(obs), shape
+    _corners(obs, best[1])
+    skin, flat = _used(obs)
+    print(f"page of {', '.join(o.name for o in obs)}: {skin:.0f} m2, {flat * 100:.0f} % used, {size * math.sqrt(flat / skin):.0f} dots a metre, {best[2].lower()}", flush=True)
     return math.sqrt(skin / flat)  # how many metres the page is across
