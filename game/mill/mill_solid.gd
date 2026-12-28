@@ -40,6 +40,8 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	box(on, Vector3(3, 26, 100), Vector3(-19.95, 20.5, 48))
 	for r: Array in [[-2.0, 24.6], [39.4, 72.6], [79.4, 98.0]]: box(on, Vector3(3, 8.6, r[1] - r[0]), Vector3(-19.95, 3.4, (r[0] + r[1]) * 0.5))
 	box(on, Vector3(40, 34, 1), Vector3(0, 16, 0.05)); box(on, Vector3(18, 18, 0.6), Vector3(0, 23.9, 95.7)); box(on, Vector3(20, 1, 14), Vector3(0, -0.5, 104)); box(on, Vector3(18, 0.4, 14), Vector3(0, 15.0, 103))
+	# Under the landing: three racks, the spare length of ring, a bench and lockers.
+	for r: Array in [[-10.75, -1.85, 1.9], [0.35, 5.15, 1.5], [7.9, 12.85, 1.9]]: box(on, Vector3(r[1] - r[0], r[2], 1.25), Vector3((r[0] + r[1]) * 0.5, r[2] * 0.5, 1.17))
 	# Balcony, stair, walkways.
 	box(on, Vector3(40, 0.3, 5.1), Vector3(0, 7.85, 3.35)); var slope := atan2(8.0, 8.0); var long := 8.0 * sqrt(2.0)
 	box(on, Vector3(2.20, 0.2, long), Vector3(-14, 4.0 - 0.10, 9.95 - 0.05), Vector3(slope, 0, 0))

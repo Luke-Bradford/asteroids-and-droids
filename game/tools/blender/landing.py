@@ -28,7 +28,7 @@ from shapes import aim, at, start  # noqa: E402
 # Which pieces share a page, and how many dots across it is.
 PAGES = {
     "floor": (4096, ["Platform", "Catwalk", "Bridge"]),
-    "rails": (4096, ["Railing", "RailingStub", "RailingTorn", "Stairs", "LampArm"]),
+    "rails": (4096, ["Railing", "RailingStub", "RailingTorn", "Stairs", "LampArm", "WalkLamp"]),
     "wall": (4096, ["LandingWall"]),
     "far": (4096, ["EndWall"]),
     "sides": (4096, ["LandingPort", "LandingStar"]),
@@ -64,7 +64,7 @@ def channel(p, a, b, high, wide, side=1, t=0.009, mat="mill_frame"):
     """A rolled steel channel from a to b, standing `high`, its flanges `wide` toward `side`."""
     a, b = Vector(a), Vector(b)
     way = (b - a).normalized()
-    out = way.cross(Vector((0, 1, 0))).normalized() * side
+    out = (way.cross(Vector((0, 1, 0))) if abs(way.y) < 0.95 else Vector((0, 0, 1))).normalized() * side  # one that stands opens to z
     lift = out.cross(way).normalized()
     lift = lift if lift.y > 0 else -lift
     h = high / 2
@@ -329,6 +329,14 @@ def door():
     return p.done()
 
 
+def walk_lamp():
+    """A metre twenty of light under the edge of the side walk, off the hall's own board. `at` is the underside of the walk's frame."""
+    p = Raw("WalkLamp")
+    fit.hung_lamp(p, at(0, -0.045, 0), 1.2)
+    p.pipe("cable", [(0.55, -0.062, 0), (0.66, -0.055, 0), (0.70, -0.020, 0.0), (0.70, 0.0, 0.0)], 0.009, 0.05, 8)
+    return p.done()
+
+
 def lamp_arm():
     """Two metres eighty of light held out over the head of the stair on a pair of thin arms from the girder, 1.8 behind it, and its cable."""
     p = Raw("LampArm")
@@ -379,7 +387,7 @@ def panel():
         p.lathe("steel", w @ at(pitch=FACE), [(0.016, 0), (0.016, 0.003), (0.012, 0.005), (0, 0.005)], 11)
         p.box("shadow", w @ at(0, 0, 0.0052, 0, 0, 12), (0.004, 0.018, 0.0008), 0)
     # The screen, a finger deep in the door under a folded lid that keeps the hall's lamps off it.
-    p.box("shadow", at(0, 1.42, 0.200), (0.53, 0.262, 0.010), 0)
+    p.box("shadow", at(0, 1.42, 0.200), (0.510, 0.245, 0.010), 0)
     bezel(p, "cast_dark", at(0, 1.42, 0.194), (0.530, 0.265, 0.014), (0.492, 0.227, 0.006), 0.034, 0.004, n=3)
     p.box("screen", at(0, 1.42, 0.217), (0.494, 0.229, 0.004), 0)
     lid = [(0.0, 0.0), (0.004, 0.010), (0.072, -0.004), (0.074, -0.016), (0.071, -0.017), (0.069, -0.008), (0.006, 0.005), (0.003, -0.004)]
@@ -408,7 +416,7 @@ def panel():
     for x in (0.26, 0.05):
         loft(p, "cast_dark", at(x, 0.72, 0.229), [(0.142, 0.142, 0.050, 0.0), (0.142, 0.142, 0.050, 0.008), (0.136, 0.136, 0.048, 0.011)], n=4)
     for x in range(8):
-        p.box("shadow", at(-0.255 + x * 0.022, 0.72, 0.1955), (0.008, 0.120, 0.001), 0)
+        p.box("shadow", at(-0.255 + x * 0.022, 0.72, 0.1966), (0.008, 0.120, 0.002), 0)
     mark(p, at(0.215, 0.535, 0.197), "shut", 0.070)
     # Two conduits down into the deck, clipped to a strap.
     for x in (-0.20, 0.20):
@@ -592,9 +600,28 @@ def end_wall():
     return p.done()
 
 
+def mains_end(p, s):
+    """The near end of what runs the length of the hall (sides.py). To port the coolant main stops at a blank; to starboard it comes down from the
+    roof here. The smaller pipes beside it go out through the hull on both hands. The hall is at x = 4s."""
+    from sides import MAIN, RACK, blank, clad, through
+    y, z, r = MAIN
+    if s < 0:
+        clad(p, -4.0, -3.90)
+        p.tube("mill_pipe", (-3.90, y, z), (-3.74, y, z), 0.36, 28)
+        blank(p, (-3.74, y, z), (1, 0, 0), 0.36, n=16, sides=28)
+    else:
+        p.pipe("alu", [(0.0, 19.4, z), (0.0, y, z), (4.0, y, z)], r, 0.74, 34)
+        clad(p, 1.0, 4.0)
+        for v in (13.4, 14.8, 16.2, 17.0, 18.3):
+            p.lathe("steel", at(0, v, z), [(r, -0.013), (r + 0.007, -0.012), (r + 0.007, 0.012), (r, 0.013)], 34)
+    for (yy, zz, rr, mat), x in zip(RACK, (2.75, 3.30, 3.62)):
+        p.pipe(mat, [(4.0 * s, yy, zz), (x * s, yy, zz), (x * s, yy, -DEEP - 0.02)], rr, rr * 1.8 + 0.02, 18)
+        through(p, x * s, yy, rr)
+
+
 def side(name, s):
     """One bay of the ship's side at the landing's end, from the deck to the shoulder. x along the hall, y the hall's own, z in from the plate's
-    posts. s is -1 to port, 1 to starboard; the bulkhead is at x = 4s."""
+    posts. s is -1 to port, 1 to starboard; the bulkhead is at x = -4s."""
     p = Raw(name)
     w = at(0, LEVEL)
     p.box("mill_grey", at(0, 13.6, -DEEP - 0.07), (8.0, 11.4, 0.05), 0)
@@ -625,6 +652,7 @@ def side(name, s):
         p.lathe("mill_pale", at(0.0, 13.36, 1.72, 0, FACE), [(0.24, -0.06), (0.24, 0.05), (0.29, 0.05), (0.29, 0.075), (0, 0.075)], 24)
         for k in range(12):
             nut(p, at(0.0, 13.36, 1.795, 0, FACE) @ at(0, 0, 0, k * 30) @ at(0.262, 0, 0), 0.011)
+        mains_end(p, s)
         for t, y in ((1, 16.6), (-1, 9.5)):
             run(p, [(t * 2.70, 13.36, 0.92), (t * 3.30, 13.36, 0.92), (t * 3.30, y, 0.42), (t * 3.30, y, -0.38)], 0.085, "mill_pipe", 1.6, bend=0.30, sides=16)
             collar(p, (t * 3.30, y, -DEEP + 0.01), (0, 0, 1), 0.085)
@@ -639,11 +667,10 @@ def side(name, s):
         quilt(p, w, -1.0, 2.05, 1.70, 2.35, 31, tie=0.36, fallen=("tl", 0.55), mat="quilt_old", fat=FAT, fine=1.45)
         mark(p, w @ at(1.02, 3.02, -DEEP + 0.047), "deck", 0.52)
     else:
-        # Air for the crew's side: one round trunk down from the roof and in through the plate.
-        run(p, [(0.0, 19.4, 0.62), (0.0, 13.7, 0.62), (2.7, 13.0, 0.62), (2.7, 13.0, -0.38)], 0.40, "alu", 1.9, bend=0.7, sides=22)
-        collar(p, (2.7, 13.0, -DEEP + 0.01), (0, 0, 1), 0.40)
-        for y in (14.6, 17.6):
-            p.box("steel", at(0, y, 0.10), (0.94, 0.05, 0.22), 0.004)
+        mains_end(p, s)
+        for y in (14.0, 17.6):
+            p.box("steel", at(0, y, 0.06), (0.94, 0.05, 0.16), 0.004)
+            p.lathe("steel", at(0, y, 0.62), [(0.480, -0.03), (0.488, -0.03), (0.488, 0.03), (0.480, 0.03)], 34)
         quilt(p, w, -1.0, 2.05, 1.70, 2.45, 33, tie=0.38, mat="quilt_grey", fat=FAT, fine=1.45)
         quilt(p, w, 1.0, 2.75, 1.70, 1.30, 34, tie=0.34, mat="quilt_old", fat=FAT, fine=1.45)
         mark(p, w @ at(3.0, 1.9, -DEEP + 0.047), "deck", 0.52)
@@ -667,6 +694,7 @@ STANDS = {
     "Door": [(-9, LEVEL, 0.95, 0), (9, LEVEL, 0.95, 0)],
     "Panel": [(-11.7, LEVEL, 0.66, 0)],
     "LampArm": [(-14.0, LEVEL + 3.6, 2.4, 0)],
+    "WalkLamp": [(-17.7, LEVEL - 0.162, 13.0, 90), (17.7, LEVEL - 0.162, 13.0, -90)],
     "LandingWall": [(0, LEVEL, WALL, 0)],
     "LandingFit": [(0, LEVEL, 0, 0)],
     "EndWall": [(0, 0, 0.4, 0)],
@@ -737,7 +765,7 @@ def marks_of(sheet):
 def main(out):
     start()
     marks_of("landing")
-    for make in (platform, railings, torn, stairs, catwalk, bridge, door, panel, lamp_arm, bulkhead, fittings, end_wall):
+    for make in (platform, railings, torn, stairs, catwalk, bridge, door, panel, lamp_arm, walk_lamp, bulkhead, fittings, end_wall):
         make()
     side("LandingPort", -1)
     side("LandingStar", 1)

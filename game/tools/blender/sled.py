@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector  # noqa: E402
-from parts import FACE, moulded, moved, octagon, rounded, shell, soften, sunk  # noqa: E402
+from parts import FACE, moulded, moved, squared, rounded, shell, soften, sunk  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 UP = -90
@@ -84,8 +84,8 @@ def sled():
     """No wheels. Two sealed trays of cold underneath, a keel between them with the mouth they are filled by, and a bed of two plates."""
     # The trays: vacuum round them, so black, plain and thick, with a thin pale window below that the field goes through.
     p = Piece("SledCell")
-    p.slab("iron", at(0, 0.150, 0, 0, UP), octagon(1.10, 1.12, 0.10, 0.03), 0.13, 0.022)
-    p.slab("ceramic", at(0, RIDES + 0.012, 0, 0, UP), octagon(1.02, 1.04, 0.09, 0.03), 0.024, 0.006)
+    p.slab("iron", at(0, 0.150, 0, 0, UP), squared(1.10, 1.12, 0.10, 0.03), 0.13, 0.022)
+    p.slab("ceramic", at(0, RIDES + 0.012, 0, 0, UP), squared(1.02, 1.04, 0.09, 0.03), 0.024, 0.006)
     for s in (-1, 1):
         for x in (-0.30, 0.30):
             shell(p, "liner_dark", at(x, 0.150, s * 0.562, 0 if s > 0 else 180), (0.42, 0.075, 0.014), 0.03, 0.005)

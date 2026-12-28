@@ -18,7 +18,7 @@ import bmesh  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 from maw import armour, push, socket_well  # noqa: E402
-from parts import FACE, broken, loft, louvres, moved, octagon, pierced, rounded, shell, soften, sunk, up, wear_rims  # noqa: E402
+from parts import FACE, broken, loft, louvres, moved, squared, pierced, rounded, shell, soften, sunk, up, wear_rims  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 # --- the cold windows. mill/mill_windows.gd has the same numbers.
@@ -52,7 +52,7 @@ def gridded(p, z, step=0.11):
 
 
 def cold_wall():
-    p, r = Piece("ColdWall"), random.Random(5)
+    p, r = Piece("ColdWall", {"hull": "coat_blue"}), random.Random(5)
     # The wall is the drum's own foot carried down to the deck: three bays between four ribs, each its own casting.
     for x in LINES:
         p.slab("hull", at(x, 0, 0, 90), soften([(-0.02, 0.0), (-0.02, 0.60), (0.16, 2.72), (0.47, 2.72), (0.47, 0.0)], 0.03), 0.86, 0.03)
@@ -66,7 +66,7 @@ def cold_wall():
         # Where the glass sits: a thick iron surround, a dark well. Two threads of light run up its edges, and only frost shows them.
         whole = x < 0.5
         w = face(x, GLASS_AT)
-        pierced(p, "iron", w @ at(0, 0, 0.035), octagon(GLASS[0] + 0.28, GLASS[1] + 0.26, 0.11, 0.03), [octagon(GLASS[0], GLASS[1], 0.06, 0.02)], 0.11, 0.022)
+        pierced(p, "iron", w @ at(0, 0, 0.035), squared(GLASS[0] + 0.28, GLASS[1] + 0.26, 0.11, 0.03), [squared(GLASS[0], GLASS[1], 0.06, 0.02)], 0.11, 0.022)
         sunk(p, w @ at(0, 0, 0.09), [(sx * (GLASS[0] / 2 + 0.07), y) for sx in (-1, 1) for y in (-0.52, 0.0, 0.52)], 0.015)
         if whole:
             p.box("shadow", w @ at(0, 0, 0.0035), (GLASS[0] + 0.02, GLASS[1] + 0.02, 0.006), 0)
@@ -115,6 +115,7 @@ def grip():
     p = Piece("Grip")
     for s in (-1, 1):
         p.tube("steel", (s * 0.115, 0, -0.34), (s * 0.115, 0, 0.115), 0.0195, 18)
+        p.lathe("bronze", at(s * 0.115, 0, -0.34, 0, FACE), [(0, -0.008), (0.014, -0.008), (0.0205, 0.002), (0.0205, 0.022), (0.0195, 0.024)], 18)
         p.lathe("steel", at(0, 0, 0.115, 0, 0, 90), [(0.034, s * 0.115 - 0.026), (0.0395, s * 0.115 - 0.022), (0.0395, s * 0.115 + 0.022), (0.034, s * 0.115 + 0.026)], 26)
     line = [(0, -0.170), (0.024, -0.170), (0.033, -0.158), (0.036, -0.135), (0.0355, 0.0), (0.036, 0.135), (0.033, 0.158), (0.024, 0.170), (0, 0.170)]
     p.lathe("cloth", at(0, 0, 0.115, 0, 0, 90), line, 26)
@@ -132,18 +133,23 @@ DISH = (0.27, 0.215, -0.40)
 
 
 def pilot():
-    p, r = Piece("Pilot"), random.Random(9)
+    p, r = Piece("Pilot", {"hull": "coat_olive"}), random.Random(9)
     # The front, half a metre thick, cut through for the mouths, the slit and the place the dish stands in.
-    line = soften([(-0.78, 0.0), (0.78, 0.0), (0.78, 2.92), (0.46, 3.30), (-0.46, 3.30), (-0.78, 2.92)], 0.06)
+    line = soften([(-0.78, 0.0), (0.78, 0.0), (0.78, 2.94), (0.46, 3.30), (-0.46, 3.30), (-0.78, 2.94)], 0.025)
     holes = [moved(rounded(MOUTH, MOUTH, 0.12), x - PX, MOUTH_AT) for x in MOUTHS]
-    holes += [moved(octagon(SLIT[2] + 0.06, SLIT[3] + 0.06, 0.05, 0.02), 0.0, SLIT[1]), moved(rounded(0.52, 0.33, 0.07), DISH[0] - PX, 0.325)]
+    holes += [moved(squared(SLIT[2] + 0.06, SLIT[3] + 0.06, 0.05, 0.02), 0.0, SLIT[1]), moved(rounded(0.52, 0.33, 0.07), DISH[0] - PX, 0.325)]
     pierced(p, "hull", at(PX, 0, FRONT - 0.25), line, holes, 0.50, 0.035)
     # Behind it, and up: the pillar itself, eight-sided, drawing in above a man's reach and going on to the roof.
     u = up(PX, 0, PZ)
-    loft(p, "hull", u, [(1.56, 0.80, 0.14, 0.0, 0, 0.30), (1.56, 0.80, 0.14, 2.96, 0, 0.30), (0.92, 0.76, 0.17, 3.86, 0, 0.0), (0.86, 0.72, 0.17, 4.02, 0, 0.0), (0.86, 0.72, 0.17, 7.18, 0, 0.0), (0.66, 0.66, 0.17, 7.58, 0, 0.0)], n=1)
+    loft(p, "hull", u, [(1.56, 0.80, 0.03, 0.0, 0, 0.30), (1.56, 0.80, 0.03, 2.96, 0, 0.30), (0.90, 0.75, 0.05, 3.86, 0, 0.0), (0.86, 0.72, 0.05, 4.02, 0, 0.0), (0.86, 0.72, 0.05, 7.18, 0, 0.0), (0.66, 0.66, 0.20, 7.58, 0, 0.0)], n=3)
     p.slab("hull", at(PX, 0, 0, 90), soften([(0.47, 3.0), (0.47, 3.28), (0.74, 3.84), (1.2, 3.84), (1.2, 3.0)], 0.03), 0.90, 0.03)
     for y, w, d in ((3.90, 1.04, 0.90), (5.60, 0.98, 0.84), (7.20, 0.98, 0.84)):
-        loft(p, "iron", up(PX, y, PZ), [(w - 0.06, d - 0.06, 0.18, -0.09), (w, d, 0.20, -0.06), (w, d, 0.20, 0.06), (w - 0.06, d - 0.06, 0.18, 0.09)], n=1)
+        for t in (-1, 1):  # two lengths of duct, flange to flange, and the bolts through both
+            loft(p, "iron", up(PX, y, PZ), [(w, d, 0.02, t * 0.002), (w, d, 0.02, t * 0.014)][::t], n=2)
+        for k in range(6):
+            for t in (-1, 1):
+                for u, v in ((t * (w / 2 - 0.035), (k / 5 - 0.5) * (d - 0.08)), ((k / 5 - 0.5) * (w - 0.08), t * (d / 2 - 0.035))):
+                    p.lathe("steel", up(PX + u, y, PZ + v), [(0, -0.028), (0.014, -0.028), (0.014, 0.028), (0, 0.028)], 6)
     for y in (4.75, 6.40):  # the warmth shows here: slots, scorched above
         louvres(p, at(PX, y, PZ + 0.362), 0.40, 1.05, 9)
     for s in (-1, 1):
@@ -166,7 +172,7 @@ def pilot():
             p.tube("ceramic", q @ Vector((m[0], m[1] - 0.02, 0)), q @ Vector((n[0], n[1] - 0.02, 0)), 0.004, 6)
         p.slab("ceramic", q @ at(arc[0][0], arc[0][1] - 0.022, 0, 0, 0, 20), [(-0.014, 0.004), (0.014, 0.004), (0, -0.022)], 0.006, 0)
     # The slit: a thick iron surround; the sooty glass and the plates behind it are the game's.
-    pierced(p, "iron", at(SLIT[0], SLIT[1], FRONT + 0.008), octagon(SLIT[2] + 0.20, SLIT[3] + 0.20, 0.09, 0.03), [octagon(SLIT[2], SLIT[3], 0.04, 0.015)], 0.06, 0.018)
+    pierced(p, "iron", at(SLIT[0], SLIT[1], FRONT + 0.008), squared(SLIT[2] + 0.20, SLIT[3] + 0.20, 0.09, 0.03), [squared(SLIT[2], SLIT[3], 0.04, 0.015)], 0.06, 0.018)
     sunk(p, at(SLIT[0], SLIT[1], FRONT + 0.038), [(sx * 0.150, y) for sx in (-1, 1) for y in (-0.72, -0.24, 0.24, 0.72)], 0.012)
     p.box("shadow", at(SLIT[0], SLIT[1], FRONT - 0.24), (0.30, 1.72, 0.02), 0)
     # Where the dish stands, and the lip the water comes off. Brown rings, one for each time it dried: the water is clean, the pipe is not.
@@ -178,9 +184,11 @@ def pilot():
         p.lathe("soil", at(x, y, z), [(q - 0.0022, h - 0.001), (q, h + 0.0012), (q + 0.0022, h - 0.0005)], 40)
     p.slab("iron", at(x, 0.142, z), soften([(-0.13, -0.02), (0.13, -0.02), (0.10, 0.045), (-0.10, 0.045)], 0.012), 0.22, 0.01)
     p.pipe("bronze", [(x, 0.455, FRONT - 0.40), (x, 0.455, z - 0.03), (x, 0.405, z)], 0.013, 0.03, 14)
+    p.lathe("bronze", aim((x, 0.405, z), (x, 0.455, z - 0.03)) @ at(0, -0.029, 0), [(0.0135, 0.014), (0.0165, 0.010), (0.0165, -0.002), (0.0105, -0.002), (0.0105, 0.008)], 14)
     # A tin cup on a hook, where whoever knelt there could reach it.
     c = at(0.05, 1.16, FRONT + 0.055)
     p.pipe("steel", [(0.05, 1.235, FRONT - 0.02), (0.05, 1.235, FRONT + 0.05), (0.05, 1.255, FRONT + 0.062)], 0.006, 0.012, 8)
+    p.lathe("steel", at(0.05, 1.257, FRONT + 0.063), [(0, -0.009), (0.007, -0.006), (0.0095, 0), (0.007, 0.006), (0, 0.009)], 8)
     p.lathe("steel", c @ at(0, -0.03, 0, 0, 0, 9), [(0, -0.045), (0.036, -0.045), (0.040, -0.040), (0.043, 0.042), (0.046, 0.045), (0.041, 0.046), (0.038, -0.036), (0, -0.038)], 28)
     p.pipe("steel", [(0.05, 1.10, FRONT + 0.095), (0.05, 1.10, FRONT + 0.125), (0.05, 1.155, FRONT + 0.125), (0.05, 1.160, FRONT + 0.098)], 0.005, 0.014, 8)
     # Read and thrown on the right; sockets low down, clear of the knees.

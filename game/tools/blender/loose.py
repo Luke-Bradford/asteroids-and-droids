@@ -161,7 +161,7 @@ def cradle():
                 rim = min(1.0, min(u, 1 - u) * wide / 0.05, min(v, 1 - v) * high / 0.05)
                 seam = min(1.0, abs(u - 0.5) * wide / 0.030, abs(v - 0.5) * high / 0.030)
                 worn = math.exp(-((u - 0.5) ** 2 + (v - 0.5) ** 2) * 9) * 0.014  # pressed flat by a hundred years of one back
-                row.append((u, v, 0.044 * rim ** 0.45 * (0.72 + 0.28 * seam ** 0.6) - worn * rim))
+                row.append((u, v, 0.044 * rim ** 0.45 * (0.72 + 0.28 * seam ** 0.6) - worn * rim if rim else -0.004))  # its rim is tucked in
             rows.append(row)
         vs = [[p.bm.verts.new(Vector(((u - 0.5) * wide, y + (v - 0.5) * high, -0.115 + z))) for u, v, z in row] for row in rows]
         slot = p._slot("cloth")

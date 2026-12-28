@@ -442,7 +442,8 @@ func _match_own() -> void:
 	# Whose hands hold what is the ship's to say too, once it has heard all that was asked.
 	if theirs.is_empty(): return
 	var item: Variant = theirs.get("item"); var end: Variant = theirs.get("end"); theirs = {}; if not item is int or not end is Array: return
-	if game.carrying >= 0 and game.carrying != item: game.open_hand()
-	if not game.holding.is_empty() and game.holding != end: game.open_hand()
+	# And what is taken out of them so is no longer this one's to place, or it would lie elsewhere here than there for good.
+	if game.carrying >= 0 and game.carrying != item: _mine.erase(game.carrying); game.open_hand()
+	if not game.holding.is_empty() and game.holding != end: _mine.erase(MillWire.end_code(game.holding[0], game.holding[1])); game.open_hand()
 	if item >= 0 and game.carrying < 0 and game.things.has(item): game.in_hand(item); game.latch()
 	if end.size() == 2 and game.holding.is_empty() and end[0] is int and game.ropes.has(end[0]) and MillWire.whole(end[1], 0, 1): game.end_in_hand(end[0], end[1]); game.latch()

@@ -96,6 +96,8 @@ func of(what: String, page: String, across: float) -> Material:
 	var p: Dictionary = _paints[what]; var m: Material
 	if what.ends_with("glass"): m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("dusty", p.get("dusty", 1.0))
 	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", load(_sheet))
+	elif p.has("round"):
+		m = ShaderMaterial.new(); m.shader = load("res://kit/porthole.gdshader"); m.set_shader_parameter("smoked", float(p.get("smoked", false))); m.set_meta("bright", 1.0 / GLOW); _flames.append(m)
 	elif p.has("lamp"):
 		if p.lamp in ["strip", "fire"]:
 			m = ShaderMaterial.new(); m.shader = load("res://kit/tube.gdshader"); m.set_shader_parameter("colour", Vector3(p.colour[0], p.colour[1], p.colour[2])); m.set_shader_parameter("glow", 0.0); m.set_meta("bright", p.get("bright", 1.0)); (_strips if p.lamp == "strip" else _flames).append(m)
@@ -164,7 +166,7 @@ func by_air(yes: bool) -> void:
 func leave() -> void: _air.leave()
 
 
-## How brightly the lamps burn and how much of the garden's light gets down the stair, or of its own fire out of the slits, each 0 to 1.
+## How brightly the lamps burn and how much of the garden's light gets down the stair, or of its own fire out of the windows, each 0 to 1.
 func shine(lamps: float, stair: float) -> void:
 	_air.shine(lamps * _exposed, stair * _second)
 	if is_equal_approx(lamps, _lamps) and is_equal_approx(stair, _stair):

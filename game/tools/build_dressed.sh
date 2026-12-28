@@ -12,7 +12,7 @@ mkdir -p "$work"
 work="$(cd "$work" && (pwd -W 2>/dev/null || pwd))"
 blend() { "${BLENDER:-blender}" --background --factory-startup --python-exit-code 1 --python "$@" 2>&1 | grep -i "^wrote\|error:\|page of\|mean" || true; }
 AAD_SANDBOX=1 PLACE="$place" INTO="$work/$place.json" "${GODOT:-godot}" --headless --path . -s dev/tell.gd | grep pieces
-read -r air sets < <(python - "$place" <<'P'
+read -r air sets < <(python - "$place" <<'P' | tr -d '\r'
 import json, sys
 p = json.load(open("halls/dress.json", encoding="utf8"))["halls"][sys.argv[1]]
 print(p["air"].replace(" ", "|"), " ".join(p["sets"]))

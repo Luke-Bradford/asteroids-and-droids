@@ -7,7 +7,9 @@ its colour for the paint shader: red, how open it is to the room (dirt gathers w
 not); green, how far it sticks out as an edge (paint rubs off there); blue, a number of its
 own for each separate part, so no two are quite the same shade.
 """
+import json
 import math
+import os
 
 import bmesh
 import bpy
@@ -37,11 +39,49 @@ def aim(a, b):
 
 
 class Piece:
-    def __init__(self, name):
-        self.name, self.bm, self.mats = name, bmesh.new(), []
+    def __init__(self, name, coat=None):
+        """`coat`: what this one machine is painted with, where the set it belongs to says something else: {"hull": "coat_olive"}."""
+        self.name, self.bm, self.mats, self.coat = name, bmesh.new(), [], coat or {}
         self.inward = []  # open sheets, and the point each has to face
+        self.ends, self.pipes = [], 0  # where every pipe stops, for `loose_ends`; its own faces carry its number
+        self.whose = self.bm.faces.layers.int.new("whose")
+
+    def ended(self, first, *ends):
+        """The faces from `first` on are one pipe, that stops at each of `ends`: (where, the way it was going, how fat)."""
+        self.pipes += 1
+        self.bm.faces.ensure_lookup_table()
+        for f in self.bm.faces[first:]:
+            f[self.whose] = self.pipes
+        self.ends += [(self.pipes, Vector(c), Vector(way).normalized(), r) for c, way, r in ends]
+
+    def say_loose(self):
+        """LOOSE_ENDS=<file>: a line for every pipe of this piece that ends in nothing, for dev/loose_ends.gd to look for what else stands there."""
+        if "LOOSE_ENDS" in os.environ:
+            with open(os.environ["LOOSE_ENDS"], "a", encoding="utf8") as f:
+                f.writelines(json.dumps([self.name, *(round(v, 4) for v in (*c, *way, r))]) + "\n" for c, way, r in self.loose_ends())
+
+    def loose_ends(self, near=0.03):
+        """Every place where a pipe stops and touches nothing else of the piece within `near`, nor is buried in it."""
+        if not self.ends:
+            return []
+        self.bm.faces.ensure_lookup_table()
+        faces, tree, out = self.bm.faces, BVHTree.FromBMesh(self.bm), []
+        shut = {who for who, c, _, _ in self.ends if sum(1 for w, q, _, _ in self.ends if w == who and (q - c).length < 0.01) > 1}  # a coil, a link
+        for who, c, way, r in self.ends:
+            if who in shut:
+                continue
+            side = way.cross(Vector((0, 1, 0)) if abs(way.y) < 0.9 else Vector((1, 0, 0))).normalized()
+            rim = [c] + [c + (side * math.cos(k * math.tau / 8) + way.cross(side) * math.sin(k * math.tau / 8)) * r for k in range(8)]
+            if any(faces[i][self.whose] != who for q in rim for _, _, i, _ in tree.find_nearest_range(q, near)):
+                continue
+            _, normal, i, _ = tree.ray_cast(c + way * 0.001, way)
+            if i is not None and normal.dot(way) > 0 and faces[i][self.whose] != who:
+                continue  # inside of something shut
+            out.append((c, way, r))
+        return out
 
     def _slot(self, mat):
+        mat = self.coat.get(mat, mat)
         if mat not in self.mats:
             self.mats.append(mat)
         return self.mats.index(mat)
@@ -103,18 +143,27 @@ class Piece:
 
     def tube(self, mat, a, b, r, sides=12):
         w = aim(a, b)
-        h = (Vector(b) - Vector(a)).length
+        h, first = (Vector(b) - Vector(a)).length, len(self.bm.faces)
         self.lathe(mat, w, [(r, -h / 2), (r, h / 2)], sides)
+        way = Vector(b) - Vector(a)
+        self.ended(first, (a, -way, r), (b, way, r))
 
     def pipe(self, mat, points, r, bend=None, sides=14):
-        """A pipe through points, with real bends at the corners."""
-        p = [Vector(q) for q in points]
+        """A pipe through points, with real bends at the corners: each a part of a circle, `bend` from its corner to where it runs straight again."""
+        p, first = [Vector(q) for q in points], len(self.bm.faces)
         bend = r * 2.5 if bend is None else bend
         line = [p[0]]
         for a, b, c in zip(p, p[1:], p[2:]):
             d = min(bend, (b - a).length * 0.45, (c - b).length * 0.45)
             s, e = b + (a - b).normalized() * d, b + (c - b).normalized() * d
-            line += [s.lerp(b, t).lerp(b.lerp(e, t), t) for t in (0, 0.2, 0.4, 0.6, 0.8, 1.0)]
+            u, v = (s - b).normalized(), (e - b).normalized()
+            half = u.angle(v, math.pi) / 2
+            if d < 1e-6 or half < 0.02 or half > math.pi / 2 - 0.002:  # it hardly turns, or turns right back
+                line += [s, e]
+                continue
+            hub, n = b + (u + v).normalized() * d / math.cos(half), max(2, round((math.pi - 2 * half) / math.radians(18 if r < 0.05 else 11.25)))
+            axis = (s - hub).cross(e - hub).normalized()
+            line += [hub + Matrix.Rotation((math.pi - 2 * half) * k / n, 3, axis) @ (s - hub) for k in range(n + 1)]
         line.append(p[-1])
         prev, side, slot = None, None, self._slot(mat)
         for k, q in enumerate(line):
@@ -130,6 +179,7 @@ class Piece:
                     f = self.bm.faces.new([prev[t], prev[(t + 1) % sides], ring[(t + 1) % sides], ring[t]])
                     f.material_index, f.smooth = slot, True
             prev = ring
+        self.ended(first, (p[0], p[0] - p[1], r), (p[-1], p[-1] - p[-2], r))
 
     def slab(self, mat, where, outline, depth, bevel=0.015, holes=(), edge="edge"):
         """A flat shape in x and y, `depth` thick along z, with round holes (x, y, r) cut through."""
@@ -244,6 +294,8 @@ class Piece:
         for f, to in self.inward:
             if f.normal.dot(to - f.calc_center_median()) < 0:
                 f.normal_flip()
+        self.say_loose()
+        self.bm.faces.layers.int.remove(self.whose)
         self.bm.transform(TO_BLENDER)
         me = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(me)

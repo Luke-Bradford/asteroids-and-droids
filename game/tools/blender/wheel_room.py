@@ -258,7 +258,18 @@ def bays(p, f):
         p.lathe("steel", c @ at(0, 1.40, 0), [(0.034, 0), (0.034, 0.09), (0.05, 0.10), (0.05, 0.13), (0, 0.13)], 14)
         p.pipe("steel", [c @ Vector(v) for v in ((0, 1.49, 0), (0, 1.49, 0.09), (0.10, 1.62, 0.09))], 0.010, 0.04, 8)
     for y in (0.42, 1.02):
-        p.box("strap", q @ at(x + 0.26, y, 0.015), (1.08, 0.05, 0.008), 0.001)
+        p.box("strap", q @ at(x + 0.26, y, 0.015), (1.12, 0.05, 0.008), 0.001)
+        p.box("steel", q @ at(x + 0.26, y, -0.315), (1.12, 0.05, 0.030), 0.003)  # what they lean on behind
+        p.box("steel", q @ at(x - 0.16, y, 0.022), (0.060, 0.066, 0.008), 0.002)  # its buckle
+        for s in (-1, 1):  # and each strap goes from post to post, under a flat with a bolt through it
+            p.box("steel", q @ at(x + 0.26 + s * 0.550, y, 0.022), (0.036, 0.062, 0.006), 0.0015)
+            nut(p, q @ at(x + 0.26 + s * 0.550, y, 0.025, 0, FACE), 0.010)
+            p.box("frame", q @ at(x + 0.26 + s * 0.550, y, -0.185), (0.030, 0.040, 0.350), 0.003)  # an arm off the wall
+    for s in (-1, 1):
+        p.box("frame", q @ at(x + 0.26 + s * 0.550, 0.60, -0.010), (0.050, 1.20, 0.040), 0.004)
+        p.box("frame", q @ at(x + 0.26 + s * 0.550, 0.006, -0.010), (0.110, 0.012, 0.110), 0.002)
+        for k in (-1, 1):
+            nut(p, q @ at(x + 0.26 + s * 0.550 + k * 0.038, 0.012, 0.025), 0.008)
     mark(f, q @ at(x - 0.62, 1.55, -DEEP + 0.047), "smoke", 0.26)
     # Every other frame has a socket for a lamp or a drill, its wire in a pipe down the flange from the ladder or the deck.
     for q, stops, top, z in ((port(), [-z for z in RIBS[1:6:2]], 3.6, 0.0), (star(), RIBS[2:7:2], H - 0.7, 0.0), (fore(), ENDS[1:5:3], H - 0.7, 0.0)):

@@ -142,6 +142,12 @@ def octagon(w, h, cut=0.2, r=0.06, n=3):
     return soften([(x - c, y), (-x + c, y), (-x, y - c), (-x, -y + c), (-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c)], r, n)
 
 
+def squared(w, h, cut=0.2, r=0.06):
+    """What the mill hall's machines are cut to: a w by h rectangle with its corners just rounded, as a press or a flame leaves them. It takes
+    the same four numbers as `octagon`, which it was put in place of there."""
+    return rounded(w, h, min(0.045, cut * 0.35), 4)
+
+
 def moved(outline, x, y):
     return [(a + x, b + y) for a, b in outline]
 
@@ -267,8 +273,8 @@ class Painted(Piece):
     """A Piece whose paint rubs off only where a hand or a boot would find an edge. The plain Piece counts every
     turn of a thin pipe as an edge, and lets the wear of a sharp corner run right across the flat beside it."""
 
-    def __init__(self, name):
-        super().__init__(name)
+    def __init__(self, name, coat=None):
+        super().__init__(name, coat)
         self.bm.verts.layers.float.new("plain")
 
     def smooth_from(self, first):
@@ -426,7 +432,9 @@ def flex(p, points, r=0.025, mat="rubber", rib=True, ends="steel", sides=12):
         side = (side - way * side.dot(way)).normalized()
         over, big = way.cross(side), r * ((1.10 if k % 2 else 0.90) if rib else 1.0)
         rings.append([c + (side * math.cos(t * math.tau / sides) + over * math.sin(t * math.tau / sides)) * big for t in range(sides)])
+    first = len(p.bm.faces)
     skin(p, mat, rings, smooth=True)
+    p.ended(first, (line[0], line[0] - line[1], r), (line[-1], line[-1] - line[-2], r))
     if ends:
         for a, b in ((line[0], line[2]), (line[-1], line[-3])):
             p.lathe(ends, aim(a, a + (b - a).normalized() * 0.02) @ at(0, -0.01, 0), [(0, -0.004), (r * 1.45, -0.004), (r * 1.5, r * 0.3), (r * 1.5, r * 0.9), (r * 1.28, r * 1.2), (r * 1.28, r * 2.4), (r * 1.05, r * 2.7)], 14)

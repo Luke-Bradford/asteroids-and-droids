@@ -29,8 +29,8 @@ uniform float chips = 0.0;                   // and how much of it has been knoc
 uniform float dirt = 0.6;
 uniform float walked = 0.0;                  // boots: what stands up of it is rubbed bright where people went
 uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here, this far across the room and this far to either side
-uniform float rime = 0.0;                    // how far ice has grown out of the air on something very cold, from the two places it is coldest
-uniform vec3 rime_from = vec3(0.0); uniform vec3 rime_too = vec3(0.0); uniform float rime_reach = 1.5;
+uniform float rime = 0.0;                    // how cold it is, 0 to 1: so far has ice grown out of the air, round the places where the cold comes out
+uniform vec3 rime_from[5]; uniform float rime_reach = 0.4; // past two metres it is not frost but a crust
 #ifdef STRIP
 uniform float gone = 0.0;                    // taken apart: how much of it has gone. Whole parts loosen one after another, hot where they part
 #endif
@@ -103,15 +103,21 @@ void fragment() {
 	float foot = step(0.0001, walked) * clamp(smoothstep(0.10, 0.65, m.g + (far.a - 0.3) * 0.3) + smoothstep(0.55, 0.15, m.b) * 0.4, 0.0, 1.0);
 	col = mix(col, vec3(0.020, 0.018, 0.015), foot * 0.62); r = mix(r, 0.93, foot * 0.8);
 
-	// Ice, grown out of the air: it stands up off what it grows on.
+	// Ice, grown out of the air. A crust stands up off what it grows on. Frost is no thicker than breath on a window: one sees the paint through its
+	// edge, and past its edge it is wet, and the wet runs down.
 	if (rime > 0.0) {
-		float reach = rime_reach * rime;
-		float off = min(distance(pos, rime_from), distance(pos, rime_too) * 1.35) + (far.b - 0.35) * 1.3 + (far.a - 0.35) * 0.6 + (near.b - 0.35) * 0.35;
-		float thick = clamp(1.0 - off / max(reach, 0.01), 0.0, 1.0); float ice = smoothstep(0.02, 0.20, thick + (near.a - 0.35) * 0.12 + m.r * 0.05 * step(0.01, thick)); float deep = smoothstep(0.05, 0.45, thick);
-		// Thin, one sees through it to the paint; thick, it stands up in lumps and grains of its own.
 		vec4 crumb = texture(age, at * 2.6 + own); vec4 lump = texture(age, at * 0.55 + own.yx);
-		col = mix(col, mix(vec3(0.52, 0.57, 0.61), vec3(0.86, 0.90, 0.93), deep) * (0.78 + 0.36 * crumb.b), ice * mix(0.80, 1.0, deep)); r = mix(r, 0.62 + crumb.a * 0.25, ice); me *= 1.0 - ice;
-		bend = mix(bend, normalize(vec3(dFdx(lump.b * 0.7 + crumb.b * 0.3), dFdy(lump.b * 0.7 + crumb.b * 0.3), 0.0) * 13.0 * smoothstep(10.0, 2.0, -VERTEX.z) + vec3(0.0, 0.0, 1.0)) * 0.5 + 0.5, ice * 0.8);
+		float reach = max(rime_reach * rime, 0.01); float crust = step(2.0, rime_reach); float off = 1e3; float drip = 1e3;
+		for (int k = 0; k < 5; k++) { vec3 d = pos - rime_from[k]; off = min(off, length(d)); d.y *= d.y < 0.0 ? 0.42 : 1.15; drip = min(drip, length(d)); }
+		float ragged = (far.b - 0.35) * 0.7 + (near.b - 0.35) * 0.55 + (crumb.b - 0.4) * 0.22;
+		float thick = 1.0 - off / reach + ragged * mix(0.8 * smoothstep(0.15, 0.75, off / reach), 0.3, crust);
+		float ice = mix(smoothstep(0.0, 0.62, thick) * (0.72 + 0.28 * smoothstep(0.25, 0.6, crumb.a + near.b * 0.4)), smoothstep(0.02, 0.20, thick), crust);
+		float wet = smoothstep(-0.30, -0.05, 1.0 - drip / (reach * 1.5) + ragged * 0.6) * (1.0 - smoothstep(0.25, 0.75, ice)) * (1.0 - crust);
+		col *= 1.0 - 0.38 * wet * painted; r = mix(r, 0.10, wet * 0.85);
+		float deep = crust * smoothstep(0.05, 0.45, thick);
+		col = mix(col, mix(vec3(0.60, 0.66, 0.71), vec3(0.80, 0.85, 0.89), deep) * (0.84 + 0.26 * crumb.b), ice * mix(0.88, 1.0, deep)); r = mix(r, 0.55 + crumb.a * 0.25, ice); me *= 1.0 - ice;
+		float stands = mix(crumb.b * 0.35, lump.b * 0.55 + crumb.b * 0.35, crust);
+		bend = mix(bend, normalize(vec3(dFdx(stands), dFdy(stands), 0.0) * 8.0 * smoothstep(8.0, 1.5, -VERTEX.z) + vec3(0.0, 0.0, 1.0)) * 0.5 + 0.5, ice * mix(0.45, 0.75, crust));
 	}
 
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me;

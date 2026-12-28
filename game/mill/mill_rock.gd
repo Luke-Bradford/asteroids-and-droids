@@ -261,7 +261,8 @@ func _bring_next(all := false) -> void:
 	if _next_task >= 0:
 		if not all and not WorkerThreadPool.is_task_completed(_next_task): return
 		WorkerThreadPool.wait_for_task_completion(_next_task); _next_task = -1
-		for k: int in _fine.keys(): if k != game.sim.belt.here: (_fine[k].node as Node).queue_free(); _fine.erase(k)
+		# Not the one that is still drawn as hers: on a guest's machine, word of where she lies can come before she is put there.
+		for k: int in _fine.keys(): if k != game.sim.belt.here and _fine[k].node != ground: (_fine[k].node as Node).queue_free(); _fine.erase(k)
 		_hold(_next, _next_body).visible = false; _strew(_fine[_next].node, _next, _next_body, _next_lying); _drift(0.0)
 	var on: Node3D = _fine[_next].node; var till := _next_made.size() if all else mini(_next_shown + 12, _next_made.size())
 	for k in range(_next_shown, till): _show(on, _spot(_next_body, k), _next_made[k])

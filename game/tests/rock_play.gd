@@ -91,3 +91,10 @@ func _lost() -> void:
 	await put(Vector3(24.2, 0.3, 28.4)); await idle(1.0); var here := g.body.position; g.body.position = Vector3(40, -30, 20); await idle(0.4); check(g.floats.jets.brought == MillJets.LINE, "the ship comes for it"); check(await until(func() -> bool: return g.body.position.distance_to(here) < 1.5, 30.0), "and brings it back: " + where()); await idle(1.0)
 	key(KEY_D, true); await idle(3.0); key(KEY_D, false); await idle(4.0); check(g.body.position.y > -1.0 and g.body.position.x < 29.0, "walked off the edge or stopped by it, still here: " + where())
 	var c := near_item("Canister"); g.things[c].position = Vector3(34.0, -20.0, 30.0); check(await until(func() -> bool: return g.things[c].position.distance_to(Vector3(24.4, 0.5, MillGround.PORT)) < 2.0, 6.0), "a thing gone over the side turns up by the port: %s" % g.things[c].position)
+
+
+## Aboard somebody else's ship, word that she lies by the next rock can come before she has been put there: the old one is still drawn, and heard off.
+func _early() -> void:
+	var b := g.sim.belt; var was := b.here; var next := (was + 1) % MillBelt.ROCKS.size(); g.rock.follow_to(next); b.bound = next; b.here = next
+	check(await until(func() -> bool: return g.rock._next < 0, 30.0), "the next is worked out"); await frames(3); check(is_instance_valid(g.rock.ground) and is_instance_valid(g.rock._echo), "what she lay by is still there")
+	if is_instance_valid(g.rock.ground): g.rock.arrived(); await frames(3); check(is_instance_valid(g.rock._echo) and g.rock.ground == g.rock._fine[next].node, "and now she lies by the next")

@@ -241,7 +241,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
             if fallen:
                 sx, sy = (1 if "r" in fallen[0] else -1), (1 if "t" in fallen[0] else -1)
                 if (cx * sx - w / 2) * 0.16 + (cy * sy - h / 2) * 0.987 + fallen[1] > -0.04:
-                    p.lathe("steel", where @ at(x + cx, y + cy, 0.02 - deep, 0, FACE), [(0.006, 0), (0.006, 0.20), (0, 0.20)], 6)  # the stud it came off
+                    p.lathe("steel", where @ at(x + cx, y + cy, -deep - 0.002, 0, FACE), [(0.006, 0), (0.006, 0.222), (0, 0.222)], 6)  # the stud it came off
                     continue
             if i in (0, tx) or j in (0, ty) or q.random() < 0.9:
                 p.lathe("steel", where @ at(x + cx, y + cy, z + 0.012, 0, FACE), [(0.019, 0), (0.019, 0.003), (0.007, 0.004), (0.007, 0.010), (0, 0.011)], 9)
@@ -302,8 +302,9 @@ def tray(p, a, b, wide, seed, n=9, arms=None, out=(0, 0, 1), mat="alu", droop=0.
         x, r = (i + 0.5) / n - 0.5, q.uniform(0.008, 0.021)
         m = q.choice(("cable", "cable", "cable", "cable_pale", "cable", "cable_red"))
         pts, w = [], q.uniform(0, 9)
-        for j in range(int(long / 0.15) + 1):
-            t = j * 0.15
+        n_ = math.ceil(long / 0.15)
+        for j in range(n_ + 1):  # from the one end to the very other, or there is a gap in every wire where two lengths meet
+            t = j * long / n_
             pts.append(a + way * t + out * ((x + 0.05 * math.sin(t * 0.8 + w)) * (wide - 0.06)) + Vector((0, 0.014 + r + (0.020 if q.random() < 0.02 else 0) - droop * 0.35 * abs(math.sin(t / 0.6 * math.pi + w)), 0)))
         side = way.cross(Vector((0, 1, 0)))
         skin(p, m, [[c + (side * math.cos(h * math.tau / 7) + Vector((0, 1, 0)) * math.sin(h * math.tau / 7)) * r for h in range(7)] for c in pts])
@@ -384,8 +385,8 @@ def box(p, where, w, h, d, mat="skin_pale", feeds=2, seed=0, lamp=None):
         x = (k + 0.5) / feeds * w - w / 2
         c = where @ at(x, -h / 2, d / 2, 0, 180)
         p.lathe("steel", c, [(0, 0), (0.017, 0), (0.017, 0.010), (0.014, 0.012), (0.014, 0.026), (0.009, 0.030)], 8)
-        drop = q.uniform(0.25, 0.6)
-        p.pipe("cable", [c @ Vector((0, 0.02, 0)), c @ Vector((0, drop * 0.5, 0)), c @ Vector((q.uniform(-0.1, 0.1), drop, -d)), c @ Vector((q.uniform(-0.1, 0.1), drop + 0.2, -d - 0.1))], 0.0075, 0.10, 8)
+        drop = min(q.uniform(0.25, 0.6), max(0.05, c.translation.y - 0.30))  # into the wall, and not the floor
+        p.pipe("cable", [c @ Vector((0, 0.02, 0)), c @ Vector((0, drop * 0.5, 0)), c @ Vector((q.uniform(-0.1, 0.1), drop, d / 2 - 0.012)), c @ Vector((q.uniform(-0.1, 0.1), drop + 0.2, d / 2 + 0.16))], 0.0075, 0.10, 8)
     if lamp:
         c = where @ at(0, h * 0.2, d, 0, FACE)
         p.lathe("steel", c, [(0.014, 0), (0.014, 0.005), (0.010, 0.007)], 14)
@@ -428,6 +429,7 @@ def hooks(p, where, n, wide):
         c = where @ at((k - (n - 1) / 2) * wide / n, 0, 0.009)
         p.lathe("steel", c @ at(pitch=FACE), [(0.018, 0), (0.018, 0.003), (0.008, 0.005)], 14)
         p.pipe("edge" if k else "steel", [c @ Vector(v) for v in ((0, 0.0, 0.0), (0, 0.0, 0.030), (0, -0.045, 0.036), (0, -0.050, 0.062), (0, -0.015, 0.074))], 0.0055, 0.014, 8)
+        p.lathe("edge" if k else "steel", c @ at(0, -0.015, 0.074), [(0, -0.008), (0.0055, -0.0065), (0.008, 0.0), (0.0055, 0.0065), (0, 0.008)], 12)
     c = where @ at((n - 1) / 2 * wide / n, -0.045, 0.060)
     for s, long in ((-1, 0.56), (1, 0.63)):
         rows = []
@@ -457,7 +459,8 @@ def hung_lamp(p, where, long, lit=True, mat="alu", glass="strip"):
     """A length of light in its own guard, hung from a beam: `where` is the middle of its top, it shines down -y and lies along x."""
     loft(p, mat, where @ at(-long / 2, -0.035, 0, 90), [(0.10, 0.05, 0.012, 0.0), (0.12, 0.07, 0.016, 0.02), (0.12, 0.07, 0.016, long - 0.02), (0.10, 0.05, 0.012, long)], n=3)
     if lit:
-        LIT.append((where @ Vector((0, -0.09, 0)), (where.to_3x3() @ Vector((1, 0, 0))).normalized(), long - 0.12) + (() if glass == "strip" else (glass,)))
+        LIT.append((where @ Vector((0, -0.115, 0)),  # below the wires of the guard, whose shadows would else lie along the floor in pairs, sharp as paint
+                    (where.to_3x3() @ Vector((1, 0, 0))).normalized(), long - 0.12) + (() if glass == "strip" else (glass,)))
     p.box(glass if lit else "strip_dead", where @ at(0, -0.0735, 0), (long - 0.12, 0.010, 0.066), 0.003)
     for k in range(int(long / 0.42) + 1):
         x = -long / 2 + 0.06 + k * (long - 0.12) / int(long / 0.42)

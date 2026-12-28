@@ -19,13 +19,15 @@ LEAN = math.cos(math.radians(50))
 
 def _seams(me, cell=0.0, ways="x"):
     """Cut along every hard corner, and once down the length of every tube, so that all of it can lie flat; and every `cell` metres across the
-    hall, or whichever `ways` there are, for one cable as long as the page is wide would make everything beside it small."""
+    hall, or whichever `ways` there are, for one cable as long as the page is wide would make everything beside it small. `cell` can also say for
+    itself which lot the middle of a face is in: a hoop lies flat as a hoop, with nothing in the middle of it, and is better cut by its angle."""
+    lot = cell if callable(cell) else lambda c: tuple(math.floor(getattr(c, w) / cell) for w in ways)
     bm = bmesh.new()
     bm.from_mesh(me)
     laid = bm.faces.layers.int.get("laid")
     for e in bm.edges:
         n = [f[laid] for f in e.link_faces] if laid else [0]
-        far = cell and len({tuple(math.floor(getattr(f.calc_center_median(), w) / cell) for w in ways) for f in e.link_faces}) > 1
+        far = cell and len({lot(f.calc_center_median()) for f in e.link_faces}) > 1
         e.seam = far or len(e.link_faces) != 2 or (n[0] != n[-1] if any(n) else e.calc_face_angle(0) > SHARP)
     seen = set()
     for first in bm.faces:

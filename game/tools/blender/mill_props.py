@@ -16,8 +16,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector  # noqa: E402
 
-from parts import (FACE, Painted, bar, bezel, flame, flex, gland, grab, hatch, isolator, joint, knob,  # noqa: E402
-                   loft, louvres, moved, octagon, pierced, pod, roll, rounded, screws, shell, skin, soften, sunk, up)
+from parts import (FACE, Painted, bar, bezel, flame, flex, gland, grab, isolator, joint, knob,  # noqa: E402
+                   loft, louvres, moved, squared, pierced, pod, roll, rounded, screws, shell, skin, soften, up)
 from shapes import aim, at, export, start  # noqa: E402
 
 Piece = Painted  # everything here is made of these
@@ -361,35 +361,33 @@ def belt(p, where, w, h, corner, z, lever="red", n=1):
 def drive():
     """What feeds the ring: a shoulder of the mill's own foot, brought forward and hollowed out where hands have business. Read from
     the floor up: the trough three leads leave from, then what it says and its switch on the left, and the seat for its relay on the right."""
-    p = Piece("Drive")
+    p = Piece("Drive", {"hull": "coat_petrol"})
     # One casting, wider at the floor, that runs back under the drum.
-    loft(p, "hull", up(), [(2.02, 1.44, 0.20, 0.0, 0, 0.30), (2.02, 1.44, 0.20, 0.22, 0, 0.30), (1.66, 1.16, 0.16, 0.50, 0, 0.37), (1.66, 1.16, 0.16, 2.02, 0, 0.37), (1.36, 0.92, 0.16, 2.40, 0, 0.47), (1.24, 0.80, 0.16, 2.52, 0, 0.53)], n=1)
-    face = soften([(-0.83, 0.44), (0.83, 0.44), (0.83, 1.90), (0.68, 2.05), (-0.68, 2.05), (-0.83, 1.90)], 0.05)
-    holes = [moved(octagon(0.56, 0.42, 0.06, 0.02), -0.41, 1.62), moved(octagon(0.40, 0.46, 0.07, 0.02), 0.41, 1.60), moved(octagon(1.36, 0.27, 0.08, 0.02), 0, 0.80)]
+    loft(p, "hull", up(), [(1.76, 1.24, 0.03, 0.0, 0, 0.34), (1.76, 1.24, 0.03, 0.12, 0, 0.34), (1.66, 1.16, 0.03, 0.16, 0, 0.37), (1.66, 1.16, 0.03, 2.10, 0, 0.37), (1.62, 1.12, 0.03, 2.50, 0, 0.39), (1.60, 1.10, 0.03, 2.52, 0, 0.39)], n=3)
+    face = soften([(-0.83, 0.44), (0.83, 0.44), (0.83, 2.05), (-0.83, 2.05)], 0.02)
+    holes = [moved(squared(0.56, 0.42, 0.06, 0.02), -0.41, 1.62), moved(squared(0.40, 0.46, 0.07, 0.02), 0.41, 1.60), moved(squared(1.36, 0.27, 0.08, 0.02), 0, 0.80)]
     pierced(p, "hull", at(0, 0, 0.285), face, holes, 0.15, 0.028)
     for s in (-1, 1):  # two ribs carry the drum's weight down past it
-        p.slab("hull", at(s * 0.90, 0, 0, 90), soften([(-0.52, 0.0), (-0.52, 0.34), (-0.41, 0.52), (-0.41, 2.02), (-0.10, 2.62), (0.95, 2.62), (0.95, 0.0)], 0.05), 0.17, 0.03)
+        p.slab("hull", at(s * 0.90, 0, 0, 90), soften([(-0.41, 0.0), (-0.41, 2.10), (-0.16, 2.62), (0.95, 2.62), (0.95, 0.0)], 0.03), 0.05, 0.008)
         for y in (0.72, 1.30, 1.88):
-            sunk(p, at(s * 0.90, y, 0.412), [(0, 0)], 0.026)
+            screws(p, at(s * 0.80, y, 0.361), [(0, 0)], 0.010)
     # The trough: each lead has its own colour, and the plate behind them is scorched.
     p.box("iron", at(0, 0.80, 0.35), (1.40, 0.31, 0.06), 0)
     for x in (-0.45, 0.0, 0.45):
         port(p, x, 0.80, 0.394, wide=0.19)
     # Left: what it says, sunk behind an iron lip, and the main switch.
     p.box("shadow", at(-0.41, 1.62, 0.33), (0.58, 0.44, 0.02), 0)
-    pierced(p, "iron", at(-0.41, 1.62, 0.355), octagon(0.66, 0.52, 0.09, 0.02), [octagon(0.50, 0.36, 0.05, 0.015)], 0.045, 0.014)
+    pierced(p, "iron", at(-0.41, 1.62, 0.355), squared(0.66, 0.52, 0.09, 0.02), [squared(0.50, 0.36, 0.05, 0.015)], 0.045, 0.014)
     p.box("screen", at(-0.41, 1.62, 0.3635), (0.51, 0.37, 0.004), 0)
     isolator(p, at(-0.545, 1.165, 0.361), 0.092)
     louvres(p, at(-0.24, 1.165, 0.361), 0.26, 0.17, 3, "iron")
     # Right: the bay. A dark well with a round seat at the back that comes through the middle of the relay.
-    pierced(p, "iron", at(0.41, 1.60, 0.375), octagon(0.52, 0.58, 0.10, 0.02), [octagon(0.352, 0.412, 0.055, 0.015)], 0.07, 0.020)
+    pierced(p, "iron", at(0.41, 1.60, 0.375), squared(0.52, 0.58, 0.10, 0.02), [squared(0.352, 0.412, 0.055, 0.015)], 0.07, 0.020)
     p.box("shadow", at(0.41, 1.60, 0.226), (0.42, 0.48, 0.03), 0)
     p.lathe("frame", at(0.41, 1.60, 0.24, 0, FACE), [(0, 0), (0.105, 0), (0.105, 0.112), (0.098, 0.128), (0.088, 0.138), (0.071, 0.140), (0.071, 0.2085), (0.0515, 0.2085), (0.0515, 0.080), (0, 0.080)], 40)
     for s in (-1, 1):
         for y in (-0.13, 0.13):
             p.box("bronze", at(0.41 + s * 0.115, 1.60 + y, 0.262), (0.05, 0.10, 0.045), 0.008)
-    shell(p, "oxide", at(0.41, 1.165, 0.366, 0, 0, 1.2), (0.50, 0.20, 0.012), 0.03, 0.004)  # a repair, not quite straight
-    screws(p, at(0.41, 1.165, 0.373), [(sx * 0.215, sy * 0.07) for sx in (-1, 1) for sy in (-1, 1)], 0.011)
     # Two ports low on its flank, in a well of their own.
     pod(p, "iron", at(0.80, 0.55, 0, 90), (0.50, 0.26, 0.032), 0.08, 0.012)
     for z in (0.12, -0.12):
@@ -399,14 +397,6 @@ def drive():
         p.slab("bronze", at(x, 0, 0, 90), soften([(0.30, 2.30), (0.30, 2.64), (0.62, 2.86), (1.02, 2.86), (1.02, 2.78), (0.66, 2.78), (0.40, 2.60), (0.40, 2.30)], 0.03), 0.055, 0.010)
         for z, y in ((-0.58, 2.80), (-0.86, 2.82)):
             p.lathe("ceramic", at(x, y - 0.16, z), [(0.075, -0.16), (0.075, -0.06), (0.095, -0.05), (0.075, -0.02), (0.095, 0.0), (0.075, 0.03), (0.095, 0.05), (0.070, 0.10), (0.070, 0.14)], 20)
-    p.done()
-
-    p = Piece("RingPort")  # three ports on the ring's junction box
-    pod(p, "accent", at(0, 0, -0.06), (1.34, 0.40, 0.080), 0.13, 0.034)
-    pod(p, "frame", at(0, 0, 0.012), (1.20, 0.235, 0.016), 0.09, 0.008)
-    for x in (-0.42, 0.0, 0.42):
-        port(p, x, 0, 0.040, wide=0.19)
-    screws(p, at(0, 0, 0.020), [(sx * 0.60, sy * 0.13) for sx in (-1, 1) for sy in (-1, 1)], 0.010)
     p.done()
 
 
@@ -1009,17 +999,17 @@ def way_out():
     rows = ((0.10, 2.95), (3.15, 3.00), (6.35, 5.20), (11.75, 2.90))
     for low, tall in rows:
         for x, w in ((2.42, 3.84), (6.17, 3.50)):
-            pod(p, "accent", at(x, low + tall / 2, 0.02), (w, tall, 0.17), 0.42, 0.075, 0.02, 1, 5)
+            pod(p, "accent", at(x, low + tall / 2, 0.02), (w, tall, 0.17), 0.09, 0.035, 0.02, 4, 4)
             if tall < 4:
-                pod(p, "accent", at(x, low + tall / 2, 0.17), (w - 0.95, tall - 0.95, 0.085), 0.30, 0.045, 0.01, 1, 4)
-                screws(p, at(x, low + tall / 2, 0.19), [(sx * (w / 2 - 0.30), sy * (tall / 2 - 0.30)) for sx in (-1, 1) for sy in (-1, 1)], 0.055)
+                pod(p, "accent", at(x, low + tall / 2, 0.17), (w - 0.95, tall - 0.95, 0.060), 0.07, 0.018, 0.01, 4, 3)
+                screws(p, at(x, low + tall / 2, 0.19), [(sx * (w / 2 - 0.24), (t / 4 - 0.5) * (tall - 0.48)) for sx in (-1, 1) for t in range(5)] + [((t / 5 - 0.5) * (w - 0.48), sy * (tall / 2 - 0.24)) for sy in (-1, 1) for t in range(1, 5)], 0.036)
     for y in (3.05, 6.25, 11.65):
         p.lathe("frame", at(4.05, y, 0.17, 0, 0, 90), [(0, -3.86), (0.12, -3.86), (0.16, -3.80), (0.16, 3.80), (0.12, 3.86), (0, 3.86)], 18)
         for x in (0.75, 4.30, 7.55):
             pod(p, "frame", at(x, y, 0.10), (0.46, 0.56, 0.27), 0.12, 0.05, 0.01, 3, 4)
             screws(p, at(x, y, 0.37), [(0, -0.17), (0, 0.17)], 0.045)
     # The plate the ship's lettering is painted on, 0.36 proud.
-    pod(p, "accent", at(4.15, 8.95, 0.15), (6.4, 4.55, 0.215), 0.55, 0.055, 0.01, 1, 5)
+    pod(p, "accent", at(4.15, 8.95, 0.15), (6.4, 4.55, 0.215), 0.10, 0.030, 0.01, 4, 4)
     # The meeting edge: a rubber seal, a steel nose with yellow blocks, and three bolts that shoot into the other leaf.
     p.lathe("rubber", at(0.10, 7.4, 0.0), [(0, -7.30), (0.10, -7.30), (0.10, 7.30), (0, 7.30)], 14)
     loft(p, "steel", up(0.26, 0.08, 0.14), [(0.30, 0.34, 0.09, 0), (0.30, 0.34, 0.09, 14.60)], n=4)
@@ -1053,6 +1043,8 @@ def way_out():
                 pod(p, "strip", at(s * 8.359, 6.4, z, -90 * s), (0.055, 10.0, 0.008), 0.026, 0.003, 0.001, 4, 2)
         for y, r in ((0.40, 0.13), (0.72, 0.085)):
             p.pipe("pipe", [(s * 8.22, y, 0.0), (s * 8.22, y, 10.0)], r, 0, 22)
+            for z in (0.012, 9.988):  # into the bulkhead at either end, through a collar
+                p.lathe("frame", at(s * 8.22, y, z, 0, FACE if z < 5 else -FACE), [(0, -0.01), (r + 0.075, -0.01), (r + 0.075, 0.016), (r + 0.02, 0.022), (r - 0.002, 0.05)], 24)
             for k in range(4):
                 joint(p, (s * 8.22, y, 1.25 + k * 2.5), (s * 8.22, y, 9.9), r, wide=0.03)
         for k in range(1, 4):
