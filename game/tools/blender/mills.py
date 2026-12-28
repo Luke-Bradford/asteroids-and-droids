@@ -19,13 +19,14 @@ from mathutils import Vector  # noqa: E402
 import fit  # noqa: E402
 from fit import Raw, mark, nut  # noqa: E402
 from landing import beam, channel, finish, marks_of, stub  # noqa: E402
+from sides import DARK, SHEET, sheet, strap  # noqa: E402
 from parts import FACE, bezel, loft, moved, pierced, rounded, shell, skin  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
 PAGES = {
     "drum": (4096, ["MillDrum"]),
     "ring": (4096, ["Stator", "RingPort"]),
-    "spare": (4096, ["EndStore"]),
+    "spare": (4096, ["EndStore", *(f"Maker{n}" for n in ("Pilot", "Give", "Drive", "Cold", "Maw"))]),
 }
 AIR = ""  # no light of its own: tools/build_dressed.sh works out the whole hall's
 R = 5.60  # of the drum's shell
@@ -58,6 +59,12 @@ def sweep(p, mat, line, a0=0.0, a1=360.0, step=3.0):
 def block(x0, x1, r0, r1, c=0.012):
     """The outline of folded sheet: a rectangle with its corners just taken off."""
     return [(x0 + c, r0), (x1 - c, r0), (x1, r0 + c), (x1, r1 - c), (x1 - c, r1), (x0 + c, r1), (x0, r1 - c), (x0, r0 + c)]
+
+
+def tip(p, c, way, r, mat="steel"):
+    """The end of a rod somebody may walk into: domed over."""
+    c, way = Vector(c), Vector(way).normalized()
+    p.lathe(mat, aim(c - way, c + way), [(r + 0.0012, -r * 1.6), (r + 0.0012, 0.0), (r * 0.7, r * 0.6), (0, r * 0.85)], 7)
 
 
 def bolt(p, w, r, mat="steel"):
@@ -397,6 +404,126 @@ def liner(p, c, thick, mat, q):
         loft(p, mat, c @ at(thick / 2 - 0.004, 0.85, 0, 90), [(0.26, 1.68, 0.02, 0.0), (0.15, 1.64, 0.02, 0.105), (0.13, 1.62, 0.02, 0.115)], n=2)
 
 
+RIG = 2.75  # where along its rail the hoist was left: over the spare
+
+
+def under_landing(p, q):
+    """The bulkhead behind what is kept there, bay by bay: no two of them were left alike. A way through to the pipes; the cables that feed the
+    landing, in a covered way along the wall and up a trunk; a hole that was plated over; a fixed ladder to the hoist's rail. z 0 is a finger's
+    width off the inner faces of the bulkhead's posts, and its plate lies DEEP behind them."""
+    w, posts = at(0, 0, -0.02), (-13.34, -10.67, -8.0, -5.34, -2.67, 0.0, 2.67, 5.34, 8.0, 10.67, 13.34, 16.0)
+    # Sheets over the stiffeners as high as things get knocked: grey, some higher, one bay never had any and from one they were taken.
+    for a, b, high, mat in ((-13.34, -10.67, 2, "mill_grey"), (-10.67, -8.0, 4, "mill_grey"), (-8.0, -5.34, 4, "mill_grey"), (-5.34, -2.67, 2, "mill_grey"), (0.0, 2.67, 2, "mill_grey"), (5.34, 8.0, 2, "mill_grey"), (8.0, 10.67, 6, "mill_pale"), (10.67, 13.34, 4, "mill_grey"), (13.34, 16.0, 2, "mill_grey")):
+        sheet(p, w, a + 0.12, b - 0.12, 0.06, 0.62 * high, mat)
+    sheet(p, w, -10.55, -8.12, 0.62 * 7, 0.62 * 10, "mill_grey")
+    sheet(p, w, 10.79, 13.22, 0.62 * 8, 0.62 * 11, "mill_grey")
+    fit.quilt(p, w, -6.67, 6.05, 2.36, 1.45, 171, tie=0.44, mat="quilt_old", fat=0.042, fine=2.0)
+    fit.quilt(p, w, 14.67, 4.05, 2.36, 2.10, 172, tie=0.44, fallen=("tl", 0.7), mat="quilt_grey", fat=0.042, fine=2.0)
+    for k, (x, y, h) in enumerate(((-12.1, 7.15, 2.6), (-9.1, 4.25, 1.7), (-3.4, 7.1, 3.1), (1.9, 6.9, 2.1), (4.75, 3.05, 1.5), (9.0, 7.1, 2.4), (13.9, 2.9, 1.5), (-1.95, 7.0, 1.7))):
+        mark(p, w @ at(x, y - h / 2, -fit.DEEP + 0.016), f"wept{1 + k % 5}", h)
+    for x, y, tall in ((1.2, 0.36, 0.60), (6.4, 0.34, 0.55), (-12.2, 0.36, 0.6), (14.5, 0.36, 0.6)):
+        mark(p, w @ at(x, y, SHEET + 0.013), "boots", tall)
+    # The way through: a sheet steel door in a folded frame, its lever, its closer, a plate where boots open it.
+    d = at(-1.02, 0, 0)
+    pierced(p, "mill_frame", d @ at(0, 1.16, -0.12), [(-0.66, -1.16), (0.66, -1.16), (0.66, 1.10), (-0.66, 1.10)], [[(-0.52, -1.10), (0.52, -1.10), (0.52, 0.98), (-0.52, 0.98)]], 0.34, 0.004)
+    p.box("mill_frame", d @ at(0, 0.03, -0.12), (1.06, 0.05, 0.30), 0.003)
+    loft(p, "mill_orange", d @ at(0, 1.10, -0.06), [(1.020, 2.05, 0.008, -0.045), (1.020, 2.05, 0.008, 0.0)], n=2)
+    for y in (0.40, 1.10, 1.80):
+        p.lathe("steel", d @ at(-0.515, y, -0.045), [(0, -0.075), (0.016, -0.075), (0.016, 0.075), (0, 0.075)], 9)
+    shell(p, "steel", d @ at(0, 0.26, -0.057), (0.94, 0.30, 0.004), 0.008, 0.001)
+    bezel(p, "mill_frame", d @ at(0, 1.62, -0.060), (0.34, 0.46, 0.04), (0.24, 0.36, 0.025), 0.022, 0.004, n=3)
+    p.box("screen_dead", d @ at(0, 1.62, -0.058), (0.25, 0.37, 0.004), 0)
+    shell(p, "steel", d @ at(0.42, 1.03, -0.056), (0.055, 0.24, 0.010), 0.010, 0.002)
+    p.pipe("steel", [d @ Vector(v) for v in ((0.42, 1.06, -0.055), (0.42, 1.06, 0.010), (0.29, 1.06, 0.012))], 0.0105, 0.022, 9)
+    tip(p, d @ Vector((0.29, 1.06, 0.012)), d.to_3x3() @ Vector((-1, 0, 0)), 0.0105)
+    p.box("cast_dark", d @ at(-0.30, 2.06, -0.030), (0.26, 0.06, 0.055), 0.006)
+    p.box("steel", d @ at(-0.05, 2.10, 0.005), (0.34, 0.022, 0.008), 0.002)
+    p.box("steel", d @ at(0.12, 2.12, 0.02), (0.05, 0.05, 0.04), 0.002)
+    mark(p, d @ at(0, 1.27, -0.0590), "tunnel", 0.085)
+    shell(p, "mill_grey", d @ at(0, 2.44, 0.05), (0.52, 0.12, 0.13), 0.02, 0.005)  # its lamp, dead
+    p.box("strip_dead", d @ at(0, 2.376, 0.06), (0.44, 0.012, 0.075), 0.003)
+    # The covered way: folded trough on a bracket at every post, a strap at every joint; two conduits go under it.
+    y, z = 5.02, 0.085
+    for a, b in ((-12.95, 6.46), (6.94, 13.0)):
+        p.box("mill_grey", at((a + b) / 2, y, z), (b - a, 0.24, 0.10), 0.004)
+        p.box("mill_grey", at((a + b) / 2, y, z + 0.052), (b - a, 0.262, 0.012), 0.002)
+        for e in (a, b):
+            p.box("mill_grey", at(e, y, z), (0.016, 0.27, 0.125), 0.002)
+        for k in range(int((b - a) / 2.4)):
+            x = a + 1.25 + 2.4 * k
+            p.box("steel", at(x, y, z + 0.060), (0.05, 0.27, 0.005), 0.001)
+            for t in (-0.09, 0.09):
+                stub(p, at(x, y + t, z + 0.062, 0, FACE), 0.010)
+    for x in posts[:-1]:
+        p.box("steel", at(x, y - 0.145, 0.06), (0.05, 0.022, 0.16), 0.002)
+        p.box("steel", at(x, y - 0.06, -0.012), (0.05, 0.19, 0.016), 0.002)
+    for k, r in enumerate((0.021, 0.015)):
+        v = y - 0.205 - 0.055 * k
+        for a, b in ((-12.6, 6.46), (6.94, 12.4)):
+            p.pipe("steel", [(a, v, 0.03), (b, v, 0.03)], r, 0.05, 8)
+            for x in posts:
+                if a < x < b:
+                    p.box("steel", at(x, v, 0.005), (0.09, r * 2 + 0.012, 0.05), 0.002)
+            e = a if a < 0 else b
+            shell(p, "mill_grey", at(e + (0.04 if e > 0 else -0.04), y - 0.232, 0.03), (0.13, 0.19, 0.09), 0.010, 0.004)
+    shell(p, "skin_pale", at(11.52, 2.38, 0.075), (0.17, 0.17, 0.12), 0.012, 0.004)  # a row of sockets nobody has plugged into
+    for k in range(2):
+        p.lathe("cast_dark", at(11.485 + k * 0.07, 2.375, 0.135, 0, FACE), [(0.024, 0), (0.024, 0.010), (0.019, 0.012), (0.017, 0.004), (0, 0.004)], 12)
+    for x, y0, to in ((-0.08, 1.38, None), (7.78, 1.30, None), (11.52, 2.45, None), (-1.02, 2.50, None)):  # and down out of it, to what each of them works
+        p.pipe("steel", [(x, y - 0.11, 0.075), (x, y0, 0.075)], 0.014, 0.05, 8)
+        for v in range(int((y - y0) / 1.1)):
+            strap(p, (x, y0 + 0.55 + 1.1 * v, 0.075), (0, 1, 0), 0.014, 0.03, sides=8)
+            p.box("steel", at(x, y0 + 0.55 + 1.1 * v, 0.02), (0.05, 0.03, 0.09), 0.002)
+        if y0 < 2:
+            shell(p, "skin_pale", at(x, y0 - 0.10, 0.07), (0.15, 0.22, 0.10), 0.012, 0.005)
+            p.lathe("cast_dark", at(x, y0 - 0.08, 0.12, 0, FACE), [(0.030, 0), (0.030, 0.012), (0.020, 0.016), (0, 0.016)], 14)
+    # The trunk they go up in: it covers the bare run that was there.
+    x = 6.70
+    loft(p, "mill_grey", at(x, 3.52, 0.0), [(0.47, 6.98, 0.012, -0.20), (0.47, 6.98, 0.012, 0.252)], n=2)
+    for k, (a, b) in enumerate(((0.10, 1.70), (1.72, 3.32), (3.34, 4.94), (4.96, 6.96))):
+        shell(p, "mill_grey" if k != 1 else "mill_pale", at(x, (a + b) / 2, 0.258), (0.43, b - a, 0.014), 0.010, 0.002)
+        for u in (-0.18, 0.18):
+            for v in (a + 0.08, b - 0.08):
+                stub(p, at(x + u, v, 0.265, 0, FACE), 0.011)
+    p.box("mill_frame", at(x, 0.02, 0.03), (0.56, 0.04, 0.56), 0.004)
+    # The plate over the hole: thicker than what is behind it, cut by hand, and welded all round in one go.
+    c = w @ at(4.02, 3.72, SHEET + 0.004, 0, 0, -1.6)
+    line = [(-0.74, -0.50), (0.70, -0.53), (0.76, -0.44), (0.74, 0.47), (0.62, 0.54), (-0.68, 0.52), (-0.77, 0.42)]
+    pierced(p, "primer", c, line, [], 0.022, 0.003)
+    ring = [c @ Vector((x_, y_, 0.006)) for x_, y_ in line]
+    p.pipe("steel", ring + ring[:1], 0.013, 0.02, 6)
+    mark(p, c @ at(0.02, 0.05, 0.0115), "seen", 0.27)
+    # The ladder: two flats and round rungs, a forearm off the wall on stays that are bolted to the plate, its feet bolted to the deck.
+    x, z = 7.38, 0.34
+    for s in (-1, 1):
+        u = x + s * 0.225
+        p.box("mill_yellow", at(u, 3.52, z), (0.012, 7.02, 0.065), 0.002)
+        p.box("mill_yellow", at(u + s * 0.05, 0.007, z), (0.11, 0.014, 0.12), 0.002)
+        stub(p, at(u + s * 0.065, 0.014, z), 0.014)
+        for y_ in (0.62, 2.45, 4.30, 6.20):
+            p.box("mill_yellow", at(u + s * 0.010, y_, (z + SHEET - 0.02) / 2), (0.010, 0.065, z - SHEET + 0.02 + 0.03), 0.002)
+            p.box("mill_yellow", at(u + s * 0.010, y_, SHEET - 0.010), (0.13, 0.13, 0.012), 0.002)
+            for t in (-0.045, 0.045):
+                stub(p, at(u + s * 0.010 + t, y_ + t, SHEET - 0.004, 0, FACE), 0.010)
+            stub(p, at(u + s * 0.016, y_, z, 0, 0, -s * FACE), 0.011)
+    for k in range(23):
+        p.tube("steel", (x - 0.225, 0.30 + 0.30 * k, z), (x + 0.225, 0.30 + 0.30 * k, z), 0.0125, 8)
+
+
+def makers():
+    """The plate each machine had riveted on where it was built. Drawn here, because these skins have marks; halls/mill_hall.gd puts each in its place."""
+    for n in ("Pilot", "Give", "Drive", "Cold", "Maw"):
+        p, name = Raw(f"Maker{n}"), f"maker{n.lower()}"
+        high = 0.165
+        wide = high * fit.MARKS[name][4]
+        shell(p, "alu", at(0, 0, 0.002), (wide + 0.034, high + 0.034, 0.004), 0.008, 0.001)
+        mark(p, at(0, 0, 0.004), name, high, lift=0.0006)
+        for s in (-1, 1):
+            for t in (-1, 1):
+                p.lathe("steel", at(s * (wide / 2 + 0.006), t * (high / 2 + 0.006), 0.004, 0, FACE), [(0.0055, 0), (0.0050, 0.0022), (0.0025, 0.0034), (0, 0.0036)], 8)
+        p.done()
+
+
 def end_store():
     """Under the landing, out of the way of everything: what the mills use up. Linings, which last a drum four months: one rack is full, one is
     down to three, one is empty, and two that were worn to a third of what they were stand against it. One spare length of the ring, still
@@ -416,8 +543,11 @@ def end_store():
         for n in range(slots + 1):  # a rod between each and the next
             x = x0 + 0.10 + n * (wide - 0.20) / slots
             p.pipe("steel", [(x, 0.20, 1.10), (x, 0.62, 1.10), (x, 0.62, 0.98)], 0.014, 0.05, 7)
+            tip(p, (x, 0.62, 0.98), (0, 0, -1), 0.014, "rubber")
             p.pipe("steel", [(x, 0.98, 0.15), (x, 0.98, 0.50), (x, 1.02, 0.52)], 0.014, 0.03, 7)
+            tip(p, (x, 1.02, 0.52), (0, 2, 1), 0.014, "rubber")
             p.pipe("steel", [(x, 1.94, 0.15), (x, 1.94, 0.40), (x, 1.98, 0.42)], 0.014, 0.03, 7)
+            tip(p, (x, 1.98, 0.42), (0, 2, 1), 0.014, "rubber")
         for n in have:
             x = x0 + 0.10 + (n + 0.5) * (wide - 0.20) / slots
             liner(p, at(x - 0.03, 0.205, 0.66 + q.uniform(-0.03, 0.04), q.uniform(-1.2, 1.2), 0, q.uniform(-2.2, 2.2)), 0.10, "mill_plate" if (k + n) % 4 else "oxide", q)
@@ -469,7 +599,7 @@ def end_store():
         for z in (0.91, 1.01):
             p.box("mill_frame", at(x, 6.80, z), (0.09, 0.40, 0.012), 0)
         p.box("mill_frame", at(x, 6.99, 0.96), (0.20, 0.012, 0.24), 0)
-    h = at(-0.9, 6.38, 0.96)
+    h = at(RIG, 6.38, 0.96)
     for s in (-1, 1):
         shell(p, "mill_orange", h @ at(0, -0.02, s * 0.105), (0.36, 0.26, 0.020), 0.05, 0.004)
         for x in (-0.11, 0.11):
@@ -481,9 +611,10 @@ def end_store():
         n = int((6.38 - 0.44 - y1) / 0.060)
         for k in range(n):
             p.pipe("steel", [h @ at(x, -0.44 - k * 0.060, 0.03, 90 * (k % 2)) @ Vector((0.016 * math.cos(j * math.tau / 6), 0.040 * math.sin(j * math.tau / 6), 0)) for j in range(7)], 0.006, 0.004, 4)
-    c = Vector((-0.95, 3.0, 0.99))
+    c = Vector((RIG - 0.05, 3.0, 0.99))
     p.lathe("mill_yellow", at(*c), [(0, 0.10), (0.035, 0.09), (0.05, 0.04), (0.035, -0.02), (0, -0.03)], 12)
     p.pipe("steel", [c + Vector(v) for v in ((0, 0, 0), (0, -0.09, 0), (0.07, -0.16, 0), (0.05, -0.27, 0), (-0.05, -0.28, 0), (-0.085, -0.20, 0))], 0.019, 0.05, 9)
+    tip(p, c + Vector((-0.085, -0.20, 0)), (-0.035, 0.08, 0), 0.019)
     # The bench: folded steel, a vice, drawers, a board over it.
     x0, x1 = 7.9, 11.3
     p.box("steel", at((x0 + x1) / 2, 0.92, 0.62), (x1 - x0, 0.045, 0.82), 0.006)
@@ -509,6 +640,8 @@ def end_store():
     p.box("steel", v @ at(0, 0.18, 0.125), (0.15, 0.035, 0.02), 0.002)
     p.tube("steel", v @ Vector((0, 0.12, 0.08)), v @ Vector((0, 0.12, 0.27)), 0.014, 9)
     p.tube("steel", v @ Vector((-0.13, 0.12, 0.25)), v @ Vector((0.13, 0.12, 0.25)), 0.007, 7)
+    for t in (-1, 1):
+        p.lathe("steel", v @ at(t * 0.13, 0.12, 0.25, 0, 0, 90), [(0, -0.011), (0.010, -0.006), (0.010, 0.006), (0, 0.011)], 8)
     b = at((x0 + x1) / 2, 1.78, 0.045)
     shell(p, "skin_white", b, (x1 - x0, 1.10, 0.014), 0.012, 0.003)
     spots = [("spanner", -1.45 + 0.17 * k, 0.26, 0.42 - 0.035 * k) for k in range(8)] + [("hammer", 0.25, 0.22, 0.40), ("hammer", 0.55, 0.22, 0.34), ("bar", 0.98, 0.06, 0.92), ("bar", 1.12, 0.06, 0.92)] + [("driver", -1.45 + 0.13 * k, -0.30, 0.26) for k in range(6)] + [("ring", -0.38 + 0.30 * k, -0.28, 0.24) for k in range(3)]
@@ -542,6 +675,7 @@ def end_store():
         for j in range(5):
             p.box("shadow", door_ @ at(0, 0.62 + j * 0.035, 0.0084), (0.20, 0.010, 0.001), 0)
         p.box("steel", door_ @ at(0.17, -0.02, 0.016), (0.022, 0.12, 0.018), 0.004)
+    under_landing(p, q)
     p.done()
 
 
@@ -549,6 +683,7 @@ STANDS = {
     "EndStore": [(0, 0, 0.62, 0)],
     "MillDrum": [(3.0, 7.4, MILLS[1], 0), (3.0, 7.4, MILLS[0], 0)],
     "Stator": [(3.0, 7.4, MILLS[0], 0)],
+    **{f"Maker{n}": [(30.0 + 2 * k, 1.5, 0.0, 0)] for k, n in enumerate(("Pilot", "Give", "Drive", "Cold", "Maw"))},
     "RingPort": [(6.0, 1.02, MILLS[0] + CAB_Z, 0)],
 }
 
@@ -565,6 +700,7 @@ def main(out):
     ring()
     ring_port()
     end_store()
+    makers()
     finish(out, STANDS, (), PAGES, [], {"drum": sixteenth, "ring": sixteenth})
 
 

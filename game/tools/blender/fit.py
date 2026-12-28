@@ -385,7 +385,7 @@ def box(p, where, w, h, d, mat="skin_pale", feeds=2, seed=0, lamp=None):
         c = where @ at(x, -h / 2, d / 2, 0, 180)
         p.lathe("steel", c, [(0, 0), (0.017, 0), (0.017, 0.010), (0.014, 0.012), (0.014, 0.026), (0.009, 0.030)], 8)
         drop = q.uniform(0.25, 0.6)
-        p.pipe("cable", [c @ Vector((0, 0.02, 0)), c @ Vector((0, drop * 0.5, 0)), c @ Vector((q.uniform(-0.1, 0.1), drop, -d)), c @ Vector((q.uniform(-0.1, 0.1), drop + 0.2, -d - 0.1))], 0.0075, 0.10, 8)
+        p.pipe("cable", [c @ Vector((0, 0.02, 0)), c @ Vector((0, drop * 0.5, 0)), c @ Vector((q.uniform(-0.1, 0.1), drop, d / 2 - 0.02)), c @ Vector((q.uniform(-0.1, 0.1), drop + 0.05, d / 2 + 0.16))], 0.0075, 0.10, 8)
     if lamp:
         c = where @ at(0, h * 0.2, d, 0, FACE)
         p.lathe("steel", c, [(0.014, 0), (0.014, 0.005), (0.010, 0.007)], 14)

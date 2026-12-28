@@ -52,7 +52,7 @@ def flange(p, a, b, r, mat="steel"):
     a, b = Vector(a), Vector(b)
     w = aim(a, a + (b - a).normalized() * 0.02)
     t = min(0.10, 0.05 + r * 0.12)
-    p.lathe(mat, w, [(r * 0.98, -t), (r * 1.32, -t * 0.85), (r * 1.36, -t * 0.2), (r * 1.22, -t * 0.08), (r * 1.22, t * 0.08), (r * 1.36, t * 0.2), (r * 1.32, t * 0.85), (r * 0.98, t)], 15)
+    p.lathe(mat, w, [(r * 0.98, -t), (r * 1.32, -t * 0.85), (r * 1.36, -t * 0.08), (r * 0.96, -t * 0.04), (r * 0.96, t * 0.04), (r * 1.36, t * 0.08), (r * 1.32, t * 0.85), (r * 0.98, t)], 15)
     for k in range(6):
         bolt_head(p, w @ at(0, t * 0.84, 0, k * 60) @ at(r * 1.17, 0, 0), max(0.011, min(0.03, r * 0.085)), "steel", 7)
 
@@ -495,7 +495,10 @@ def deck(name, seed):
                 shell(p, "frame", q @ at(0, 0, 0.034, 0, 0, k * 120 + 20) @ at(a * 0.70, 0, 0), (0.15, 0.06, 0.036), 0.02, 0.010)
         elif kind == "worn":  # a doubler: a second skin welded on where everything is dragged
             a, b = w - r.uniform(0.5, 0.9), d - r.uniform(0.6, 1.2)
-            p.slab("deck", q @ at(0, 0, 0.002), squared(a, b, 0.22, 0.05), 0.026, 0.010)
+            line = squared(a, b, 0.22, 0.05)
+            p.slab("tread", q @ at(0, 0, 0.0), line, 0.018, 0.004)
+            ring = [q @ Vector((x_, y_, 0.0015)) for x_, y_ in line]
+            p.pipe("steel", ring + ring[:1], 0.0125, None, 6)  # all round: no seam in this floor stops in the middle of it
         elif kind == "patch":  # a plate laid over a hole, a little crooked, with a fat weld all round it
             a, b, turn = r.uniform(0.7, max(0.8, min(1.7, w - 0.8))), r.uniform(0.6, max(0.7, min(1.5, d - 0.9))), r.uniform(-9, 9)
             o = q @ at(r.uniform(-0.2, 0.2), r.uniform(-0.3, 0.3), 0.002, 0, 0, turn)
@@ -849,13 +852,22 @@ def mill():
     # The mouth the bars go down by, and the slot it leads to under the deck.
     p.slab("steel", at(FACE_X - 0.32, 0, 0, -FACE), soften([(-0.62, 0.72), (0.62, 0.72), (0.20, -0.30), (0.20, -1.2), (-0.20, -1.2), (-0.20, -0.30)], 0.05), 0.46, 0.02)
     p.slab("shadow", at(FACE_X - 0.552, 0, 0, -FACE), [(-0.50, 0.66), (0.50, 0.66), (0.13, -0.32), (0.13, -1.18), (-0.13, -1.18), (-0.13, -0.32)], 0.012, 0)
-    # Cold comes up out of the deck on either hand, lagged as thick as a trunk.
+    # Cold comes up out of the deck on either hand, lagged as thick as a trunk, and goes square into a boss cast on the rim: the part that never turns.
     for s in (-1, 1):
-        line = [(FACE_X + 0.1, -1.2, s * 3.75), (FACE_X + 0.1, 1.1, s * 3.75), (FACE_X + 0.1, 2.3, s * 4.55), (FACE_X + 0.1, 3.0, s * 5.15)]
-        p.pipe("bone", line, 0.24, 0.9, 24)
-        sleeve(p, at(FACE_X + 0.1, -1.2, s * 3.75), 0.25)
-        for y in (-0.5, 0.0, 0.5):
-            p.lathe("iron", at(FACE_X + 0.1, y, s * 3.75), [(0.235, -0.05), (0.265, -0.04), (0.265, 0.04), (0.235, 0.05)], 24)
+        x, down, foot = FACE_X + 0.56, math.radians(50), 4.5
+
+        def spoke(rad):
+            return Vector((x, mid - rad * math.sin(down), s * rad * math.cos(down)))
+        into = aim(spoke(5.90), spoke(5.92)) @ at(0, -0.01, 0)
+        p.lathe("frame", into, [(0.52, 0.0), (0.52, 0.13), (0.47, 0.20), (0.36, 0.26), (0.335, 0.34), (0, 0.34)], 32)
+        flange(p, spoke(6.30), spoke(6.40), 0.25)
+        p.pipe("bone", [spoke(6.30), spoke(foot / math.cos(down)), (x, -1.2, s * foot)], 0.24, 0.21, 26)
+        flange(p, (x, -0.10, s * foot), (x, 0, s * foot), 0.25)
+        p.lathe("frame", at(x, -1.2, s * foot), [(0.46, -0.02), (0.46, 0.05), (0.43, 0.07), (0.30, 0.07), (0.27, 0.16), (0.24, 0.17)], 28)
+        for k in range(8):
+            bolt_head(p, at(x, -1.13, s * foot, k * 45 + 20) @ at(0.375, 0, 0), 0.020, "steel", 7)
+        for y in (-0.80, 0.22):
+            p.lathe("steel", at(x, y, s * foot), [(0.240, -0.022), (0.246, -0.020), (0.246, 0.020), (0.240, 0.022)], 26)
     # Two cradles. The drum lies in them on nothing, a finger's width up while they are awake.
     n, r = 14, R + 0.36
     arc = [(r * math.cos(math.radians(-130 + 80 * k / n)), mid + r * math.sin(math.radians(-130 + 80 * k / n))) for k in range(n + 1)]
@@ -883,9 +895,17 @@ def mill():
         if k not in (4, 5, 13, 14):
             p.slab("oxide" if k in (7, 8) else "hull", at(x, 0, 0, k * 20) @ at(0, 0, 1.22, 90), soften([(-0.20, -0.5), (0.13, -0.42), (0.13, 3.3), (0.03, 3.62), (-0.20, 3.7)], 0.05), 0.10, 0.03)
     for s in (-1, 1):  # its heat goes out by these, to the coolant plant
-        p.pipe("bone", [(x, 0.3, s * 1.0), (x, 0.3, s * 1.85), (x, -1.2, s * 1.85)], 0.22, 0.34, 22)
-        sleeve(p, at(x, -1.2, s * 1.85), 0.23)
-        p.pipe("bone", [(x, 2.7, s * 1.0), (x, 2.7, s * 1.95), (x, 1.6, s * 1.95), (x, 0.9, s * 1.93), (x, 0.3, s * 1.87)], 0.15, 0.3, 20)
+        far = s * 2.12
+        for y, r_, on in ((0.3, 0.20, 1.52), (2.7, 0.15, 1.46)):  # a boss on the vessel, clear of its fins, and a bolted joint on that
+            p.lathe("frame", at(x, y, s * 1.10, 0, s * FACE), [(r_ + 0.17, 0.0), (r_ + 0.17, 0.20), (r_ + 0.11, 0.27), (r_ + 0.02, on - 1.12), (0, on - 1.12)], 26)
+            flange(p, (x, y, s * on), (x, y, s * (on + 1)), r_)
+        p.pipe("bone", [(x, 2.7, s * 1.44), (x, 2.7, far), (x, 0.98, far)], 0.15, 0.34, 20)
+        flange(p, (x, 1.0, far), (x, 0, far), 0.15)
+        p.lathe("bone", at(x, 0, far), [(0.15, 0.99), (0.16, 0.90), (0.21, 0.74), (0.22, 0.68), (0.22, -1.2)], 24)  # it widens, takes in the lower one, and goes down
+        p.tube("bone", (x, 0.3, s * 1.50), (x, 0.3, far - s * 0.10), 0.20, 22)
+        p.lathe("steel", at(x, 0.3, far - s * 0.245, 0, s * FACE), [(0.198, -0.035), (0.215, -0.015), (0.225, 0.02), (0.20, 0.06)], 24)  # the bead it is let in with
+        flange(p, (x, -0.55, far), (x, 0, far), 0.22)
+        sleeve(p, at(x, -1.2, far), 0.23)
     p.box("seam", at(x + 1.19, 2.9, 0), (0.03, 0.9, 0.05), 0.01)
     p.done()
 
@@ -905,6 +925,9 @@ def mill():
                     p.pipe("bone", [tuple(m @ Vector((-wide * 0.42, 0, 0.02))), tuple(m @ Vector((-wide * 0.42 - 0.36, 0, 0.02)))], 0.032, 0, 12)
     line = [(FACE_X - 0.115, mid + 3.86 * math.sin(k * math.tau / 96), 3.86 * math.cos(k * math.tau / 96)) for k in range(97)]
     p.pipe("bone", line, 0.050, 0, 14)
+    for a in (55, 125, 235, 305):  # what fills it, and holds it, comes through the plate
+        c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p.tube("steel", (FACE_X - 0.11, mid + 3.86 * q, 3.86 * c), (FACE_X + 0.17, mid + 3.86 * q, 3.86 * c), 0.032, 12)
     p.done()
 
 
@@ -996,7 +1019,7 @@ def crane():
     p = Piece("Hook")
     for x in (-0.35, 0.35):
         for z in (-0.14, 0.14):
-            p.tube("steel", (x, 1.4, z), (x * 0.9, -5.2, z), 0.035, 10)
+            p.tube("steel", (x, 1.515, z), (x * 0.9, -5.2, z), 0.035, 10)
     for z in (-0.20, 0.20):
         p.slab("accent", at(0, -5.75, z), soften([(-0.72, 0.5), (0.72, 0.5), (0.72, -0.2), (0.34, -0.72), (-0.34, -0.72), (-0.72, -0.2)], 0.24, 5), 0.16, 0.05)
     for x in (-0.33, 0.33):
@@ -1112,7 +1135,7 @@ def cabin():
         moulded(p, "liner", a @ at(0, 1.45, 0), rounded(long - 0.1, 2.75, 0.06, 2), 0.20, [moved(rounded(pane - 0.22, 1.32, 0.20, 5), (k - (b - 1) / 2) * pane, 0.32) for k in range(b)], 0.05)
         for k in range(b):
             x = (k - (b - 1) / 2) * pane
-            p.box("window", a @ at(x, 1.77, -0.04), (pane - 0.18, 1.36, 0.03), 0)
+            p.box("glass", a @ at(x, 1.77, -0.04), (pane - 0.18, 1.36, 0.02), 0)
             shell(p, "liner_dark", a @ at(x, 0.60, 0.10), (pane - 0.26, 0.58, 0.08), 0.12, 0.03)
     for s in (-1, 1):
         p.cyl("frame", at(s * (w / 2 - 0.12), 1.45, d - 0.12), 0.20, 2.7, 20, 0.03)
@@ -1121,8 +1144,39 @@ def cabin():
         p.slab("frame", at(x, 0, 0, 90), soften([(1.6, -0.06), (-d + 0.1, -0.06), (-d + 0.1, -0.30), (0.1, -0.62), (1.6, -0.86)], 0.10), 0.26, 0.05)
     shell(p, "motor", at(1.6, 3.55, 1.5), (1.7, 0.86, 1.3), 0.20, 0.09)
     vent(p, at(1.6, 3.55, 2.15), 1.2, 0.56, 3, "motor")
-    p.pipe("frame", [(0.7, 3.5, 1.4), (0.1, 3.5, 1.4), (0.1, 3.0, 1.4)], 0.13, 0.3, 18)
-    p.slab("frame", at(0, 0.62, 0.95, 0, UP), rounded(4.6, 0.75, 0.18), 0.86, 0.06)
+    p.pipe("frame", [(0.9, 3.5, 1.4), (0.1, 3.5, 1.4), (0.1, 3.0, 1.4)], 0.13, 0.3, 18)
+    flange(p, (0.68, 3.5, 1.4), (0, 3.5, 1.4), 0.13)
+    p.lathe("frame", at(0.1, 3.12, 1.4), [(0.22, 0.0), (0.22, 0.03), (0.15, 0.05), (0.13, 0.12)], 20)
+    # Within, as whoever kept the last watch left it: a wall of drawers and a board, a desk under the windows, a stool pushed back, a coat.
+    p.box("liner", at(0, 1.45, 0.06), (w - 0.2, 2.7, 0.08), 0.01)
+    p.box("strip", at(-0.6, 2.655, 1.7), (2.6, 0.05, 0.14), 0.012)
+    p.box("frame", at(-0.6, 2.69, 1.7), (2.8, 0.05, 0.26), 0.012)
+    p.box("frame", at(-1.75, 0.70, 0.36), (1.9, 1.10, 0.50), 0.02)
+    for k in range(4):
+        for j in range(3):
+            shell(p, "liner_dark", at(-2.46 + k * 0.47, 0.40 + j * 0.34, 0.61), (0.44, 0.31, 0.02), 0.02, 0.005)
+            grab(p, at(-2.46 + k * 0.47, 0.44 + j * 0.34, 0.62), 0.12, 0.03, 0.006)
+    for k, (wide, high, mat) in enumerate(((0.30, 0.22, "line"), (0.22, 0.34, "bone"), (0.40, 0.16, "liner_dark"), (0.16, 0.26, "bronze"))):
+        shell(p, mat, at(-2.45 + k * 0.45, 1.25 + high / 2, 0.36), (wide, high, 0.26), 0.02, 0.008)
+    p.box("frame", at(-1.6, 1.98, 0.12), (1.7, 0.74, 0.04), 0.008)
+    for k, (bx, by, wide, high, turn) in enumerate(((-2.2, 2.05, 0.30, 0.42, 2), (-1.82, 1.98, 0.30, 0.42, -3), (-1.40, 2.10, 0.42, 0.30, 1), (-1.36, 1.76, 0.21, 0.15, -6), (-0.96, 1.98, 0.21, 0.30, 4))):
+        p.box("bone", at(bx, by, 0.143, 0, 0, turn), (wide, high, 0.003), 0)
+    moulded(p, "liner_dark", at(0.62, 1.25, 0.12), rounded(1.0, 2.2, 0.10, 4), 0.08, [], 0.02)  # the way in, off the wall walk behind
+    grab(p, at(0.24, 1.15, 0.17, 0, 0, 90), 0.26, 0.06, 0.012)
+    for bx in (1.55, 1.85, 2.15):
+        p.pipe("steel", [(bx, 1.95, 0.10), (bx, 1.95, 0.20), (bx, 2.01, 0.21)], 0.008, 0.02, 7)
+        p.lathe("steel", at(bx, 2.01, 0.21), [(0, -0.012), (0.012, -0.004), (0.012, 0.004), (0, 0.012)], 8)
+    p.lathe("accent", at(1.86, 1.10, 0.24), [(0.02, 0.84), (0.10, 0.80), (0.17, 0.66), (0.16, 0.30), (0.20, 0.02), (0.17, 0.0), (0, 0.02)], 14)
+    p.slab("frame", at(-0.3, 0.90, 2.72, 0, UP), rounded(4.7, 0.72, 0.08), 0.05, 0.012)
+    for bx in (-2.4, -0.3, 1.8):
+        p.box("frame", at(bx, 0.52, 2.72), (0.06, 0.74, 0.60), 0.012)
+    for bx, tilt in ((-1.6, -14), (-0.72, -14)):
+        shell(p, "motor", at(bx, 1.17, 2.80, 180, tilt), (0.70, 0.44, 0.06), 0.03, 0.012)
+        p.box("steel", at(bx, 0.95, 2.80), (0.10, 0.12, 0.08), 0.01)
+    p.lathe("bone", at(0.55, 0.925, 2.66), [(0, 0), (0.036, 0), (0.040, 0.09), (0.036, 0.09), (0.032, 0.01)], 14)
+    p.box("bone", at(0.95, 0.93, 2.68, 14), (0.30, 0.008, 0.21), 0)
+    p.lathe("rubber", at(-0.1, 0.17, 1.75), [(0, 0.44), (0.17, 0.44), (0.19, 0.47), (0.18, 0.50), (0, 0.51)], 20)
+    p.lathe("steel", at(-0.1, 0.17, 1.75), [(0, 0), (0.23, 0), (0.23, 0.02), (0.03, 0.05), (0.025, 0.45)], 20)
     return p.done()
 
 

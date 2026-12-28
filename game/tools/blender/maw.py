@@ -27,6 +27,7 @@ WIDE, HIGH = 3.36, 7.18  # half width and top of a bay
 BORE = (0.0, 2.55, 2.20)  # middle of the bore, x and y, and its radius
 VEINS = ("fill_metal", "fill_copper", "fill_chips", "fill_resin")
 LEAN = 28  # how far a screen lies back
+SILVER = {"hull": "coat_silver"}  # heat paint, on what stands nearest the fire
 
 
 def gate(half, low, high, cut, foot=0.18):
@@ -94,10 +95,35 @@ def shoulder(p, s):
             p.box("iron", at(x + s * 0.03, y, z), (0.16, 0.09, r * 2 + 0.05), 0.02)
 
 
+def tiles(p, w, many, long, seed, cracked=None, new=None):
+    """Two courses of burnt tile on the plate `w`, x along them, its y across: 22 mm thick, two countersunk screws in each, joints that do not
+    meet. `cracked` and `new`: (which along, which course) has split, and which was put in since."""
+    r, deep = random.Random(seed), 0.352
+    p.box("shadow", w @ at(0, 0, 0.001), (many * long + 0.03, deep * 2 + 0.02, 0.006), 0)
+    for j in range(2):
+        edge = [-many * long / 2 + (k * long if k in (0, many) or not j else (k - 0.5) * long) for k in range(many + 1)]
+        for k in range(many):
+            a, b, y = edge[k] + 0.004, edge[k + 1] - 0.004, (j - 0.5) * deep
+            fresh = new == (k, j)
+            q = w @ at((a + b) / 2, y, 0.013 + r.uniform(-0.0025, 0.0025) + (0.004 if fresh else 0), 0, r.uniform(-0.25, 0.25), 1.1 if fresh else r.uniform(-0.25, 0.25))
+            x0, y0 = (b - a) / 2, deep / 2 - 0.004
+            mat = "tile_new" if fresh else ("tile_burnt" if j == 0 and r.random() < 0.72 or r.random() < 0.18 else "tile")
+            if cracked == (k, j):  # one piece has slid down on its screw, and a corner is gone
+                line = [(-0.03, -y0), (0.005, -y0 * 0.62), (-0.022, -y0 * 0.25), (0.018, 0.02), (0.006, y0 * 0.45), (0.045, y0)]
+                p.slab(mat, q, [(-x0, -y0), *line, (-x0 + 0.075, y0), (-x0 + 0.05, y0 - 0.035), (-x0 + 0.012, y0 - 0.055), (-x0, y0 - 0.09)], 0.022, 0.0015)
+                p.slab(mat, q @ at(0.007, -0.006, 0.003, 0, 0, -1.3), [(x0 - 0.007, -y0), (x0 - 0.007, y0), *line[::-1]], 0.022, 0.0015)
+            else:
+                p.box(mat, q, (x0 * 2, y0 * 2, 0.022), 0.0025)
+            for s in (-1, 1):  # sunk, and stopped with cement: the new one's are bare
+                c = q @ at(s * min(x0 * 0.55, 0.11), 0, 0.0111, 0, FACE)
+                p.lathe("shadow", c, [(0.0165, 0), (0.0165, 0.0006), (0, 0.0006)], 12)
+                p.lathe("steel" if fresh else "tile_burnt", c, [(0.0125, 0.0004), (0.011, 0.003 if fresh else 0.0016), (0, 0.003 if fresh else 0.0018)], 10)
+
+
 # --- the maw ---------------------------------------------------------------------------------
 
 def maw():
-    p = Piece("Maw")
+    p = Piece("Maw", SILVER)
     shut_out(p, [[(BORE[0] + 2.3 * math.cos(k * math.tau / 40), BORE[1] + 2.3 * math.sin(k * math.tau / 40)) for k in range(40)]])
     whole = [(WIDE, 0.0), (WIDE, HIGH), (-WIDE, HIGH), (-WIDE, 0.0)]
     # Three frames, each deeper and tighter. The hull's own face, a dark throat-piece, and the collar the magnets sit in.
@@ -120,17 +146,11 @@ def maw():
         p.slab("line", at(0, 0, 1.275), soften([(s * a, b) for a, b in (((2.13, 1.80), (2.13, 3.05), (2.17, 3.05), (2.17, 1.80)) if s > 0 else ((2.13, 1.80), (2.17, 1.80), (2.17, 3.05), (2.13, 3.05)))], 0.004), 0.012, 0)
     p.box("steel", at(0, 5.32, 1.60), (1.9, 0.10, 0.20), 0.03)
     p.box("window", at(0, 5.265, 1.60), (1.5, 0.012, 0.07), 0)  # a work lamp let into the lintel, looking down
-    # Magnet shoes let into the collar. They keep the hall's air out and everything else in.
+    # The collar takes the splash. It is lined with thin tiles that are changed as they burn through; the magnets are behind them.
     for s in (-1, 1):
-        for y in (0.95, 1.75, 2.55, 3.35):
-            w = at(s * 1.80, y, 0.50, -s * 90)
-            shell(p, "bone", w @ at(0, 0, 0.02), (0.46, 0.56, 0.12), 0.07, 0.03)
-            p.box("seam", w @ at(0, 0, 0.082), (0.016, 0.34, 0.004), 0)
-        w = at(s * 1.32, 4.14, 0.50, 0, 0, -s * 45) @ at(0, 0, 0, 0, FACE)
-        shell(p, "bone", w @ at(0, 0, 0.02), (0.80, 0.46, 0.12), 0.07, 0.03)
-        p.box("seam", w @ at(0, 0, 0.082), (0.46, 0.016, 0.004), 0)
-    shell(p, "bone", at(0, 4.62, 0.50, 0, FACE) @ at(0, 0, 0.02), (1.10, 0.46, 0.12), 0.07, 0.03)
-    p.box("seam", at(0, 4.62, 0.50, 0, FACE) @ at(0, 0, 0.082), (0.70, 0.016, 0.004), 0)
+        tiles(p, at(s * 1.80, 2.03, 0.51, -s * 90) @ at(0, 0, 0, 0, 0, s * 90), 9, 0.355, 3 + s, cracked=(5, 1) if s < 0 else None, new=(3, 0) if s > 0 else (7, 1))
+        tiles(p, at(s * 1.32, 4.14, 0.51, 0, 0, -s * 45) @ at(0, 0, 0, 0, FACE), 3, 0.36, 9 + s, new=(1, 1) if s < 0 else None)
+    tiles(p, at(0, 4.62, 0.51, 0, FACE), 4, 0.36, 21, cracked=(2, 0))
     # The bore, ribbed, and at its end a furnace.
     cx, cy, r = BORE
     w = at(cx, cy, 0, 0, FACE)  # y of this frame points out into the hall
@@ -174,15 +194,19 @@ def maw():
 
 def maw_ring():
     """A ring of magnets that turns in the bore about z: pale shoes, and copper wound between them. It touches nothing."""
-    p = Piece("MawRing")
+    p = Piece("MawRing", SILVER)
     w = at(0, 0, 0, 0, FACE)
     p.lathe("iron", w, [(1.86, -0.17), (1.92, -0.10), (1.92, 0.10), (1.86, 0.17), (1.66, 0.17), (1.61, 0.12), (1.61, -0.12), (1.66, -0.17), (1.86, -0.17)], 44)
     for k in range(8):
         q = at(0, 0, 0, 0, 0, k * 45)
-        p.slab("bone", q, soften([(1.68, -0.30), (1.68, 0.30), (1.44, 0.24), (1.36, 0.12), (1.36, -0.12), (1.44, -0.24)], 0.05), 0.42, 0.05)
+        p.slab("iron", q, soften([(1.68, -0.30), (1.68, 0.30), (1.44, 0.24), (1.36, 0.12), (1.36, -0.12), (1.44, -0.24)], 0.02), 0.40, 0.012)
         p.box("seam", q @ at(1.354, 0, 0), (0.008, 0.10, 0.018), 0)
-        for s in (-1, 1):
-            p.box("seam", q @ at(1.53, 0, s * 0.212), (0.012, 0.26, 0.004), 0)
+        for s in (-1, 1):  # a tile on each of its faces, screwed down. One was put in lately
+            face = q @ at(0, 0, s * 0.20) @ (at() if s > 0 else at(0, 0, 0, 180) @ at(0, 0, 0, 0, 0, 180))
+            line = [(1.655, -0.270), (1.655, 0.270), (1.452, 0.216), (1.380, 0.108), (1.380, -0.108), (1.452, -0.216)]
+            p.slab("tile_new" if k == 5 else ("tile_burnt" if k % 3 else "tile"), face @ at(0, 0, 0.010), line if s > 0 else [(a, -b) for a, b in line[::-1]], 0.020, 0.0025)
+            for t in (-1, 1):
+                p.lathe("steel", face @ at(1.60, t * 0.19, 0.0195, 0, FACE), [(0.015, 0), (0.013, 0.004), (0, 0.005)], 9)
         for j in range(5):  # windings
             a = math.radians(-9 + j * 4.5)
             c = q @ at(0, 0, 0, 0, 0, 22.5) @ at(1.70 * math.cos(a), 1.70 * math.sin(a), 0, 0, 0, math.degrees(a))
@@ -323,7 +347,7 @@ SLOTS = (-2.86, -2.14, 2.14, 2.86)
 
 
 def give():
-    p = Piece("Give")
+    p = Piece("Give", {"hull": "coat_sand"})
     shut_out(p)
     whole = [(WIDE, 0.0), (WIDE, HIGH), (-WIDE, HIGH), (-WIDE, 0.0)]
     mouth = rounded(2.10, 1.80, 0.16)

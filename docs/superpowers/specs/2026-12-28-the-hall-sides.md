@@ -30,7 +30,8 @@ the roof. Above the walk 0 and 3 hold a receiver of compressed air, 4 keeps clea
 hangs on its chains. Two small pipes run the length at shin height and dive under the door.
 
 At the foot of the landing (`mills.py`, EndStore) are linings for the mills in racks, a spare length of the ring drive on its cradle under a
-hoist rail, and the fitters' bench.
+hoist rail, and the fitters' bench. Along the bulkhead behind them: a sheet door to the pipe tunnel, the cable way at 5 m with its drops, a hole welded shut,
+a ladder of flats and rungs on stand-off stays to the cable way, and what has run down from the walk above.
 
 ## The mills' ring drive
 
@@ -49,6 +50,26 @@ smaller one 2.7 m to each side. A droid that walks at the ring finds steel there
   grain and the walls can be made out by what comes off it.
 - Lamps under the side walks hang on the hall's board, not on its fuse. With a cable in and no fuse they are what burns.
 - One door stands in the dark: starboard, bay 9. Its way lamp is dead.
+
+- With the hall's lamps off the sun's bounce is a quarter of that (`SUN_BOUNCE_DARK`), or the far end stands brighter than what is an arm's length off.
+  The droid's own lamp is strong close by and falls off with distance (`MillGame.LAMP`, `LAMP_FALLS`). It is turned down to
+  climb and to carry anything big, which would otherwise burn white (`LAMP_CLIMBS`, `LAMP_CARRIES`).
+- The watch desk's screen lights the landing, not the floor under it.
+
+## Paint and plates
+
+Each machine the crew stood at has a colour of its own, flat, gone only at its edges: pilot olive, printer sand, reclaim heat silver, cold windows blue,
+mill drive petrol. The rest is plain grey over dark iron. A maker's plate is riveted to each (`MillMap.PLATES`, drawn in `mills.py`).
+`Painted(name, coat)` in `parts.py` says what one machine is painted with; the names are skins in `halls/skins.json`.
+
+The reclaim's collar and the poles in its bore are lined with tiles 22 mm thick, two screws in each, burnt darker toward the fire. One has split and
+two have been changed.
+
+## Pipes
+
+A bend is a true part of a circle. A pipe that meets a machine meets a boss and a bolted joint; where the machine turns, the boss is on the rim that
+stands still. Every drawing logs where its pipes end with nothing at them, and `dev/loose_ends.gd` puts those ends into the hall and looks for what is
+within 3 cm. It has to say 0.
 
 ## Checked against
 
