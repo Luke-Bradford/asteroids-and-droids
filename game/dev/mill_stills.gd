@@ -2,13 +2,15 @@ extends SceneTree
 ## Pictures of the mill hall as it is played, at chosen moments.
 ## AAD_SANDBOX=1 SHOTS=<folder> [ONLY=a,b] godot -s dev/mill_stills.gd
 var g: MillGame
+const SETTLES := 2000 ## ms the droid's eye takes to open or close on a new view. Counted in frames, a quick machine took its pictures half way, a third brighter than a busy one.
 
 func wait(n: int) -> void: for k in n: await process_frame
 func shot(name: String, at: Vector3, to: Vector3, settle := 30) -> void:
 	var only := OS.get_environment("ONLY")
 	if only != "" and not Array(only.split(",")).any(func(o: String) -> bool: return name.contains(o)): return
 	if at != Vector3.INF: g.body.position = at; g.body.velocity = Vector3.ZERO; g._was_at = at; var d := to - at - Vector3(0, MillGame.EYE, 0); g.yaw = atan2(-d.x, -d.z); g.pitch = atan2(d.y, Vector2(d.x, d.z).length());
-	await wait(settle)
+	var was := Time.get_ticks_msec(); await wait(settle)
+	while settle >= 30 and Time.get_ticks_msec() < was + SETTLES: await process_frame
 	var a := Time.get_ticks_usec(); await wait(20); print(name, " fps ", snappedf(20e6 / (Time.get_ticks_usec() - a), 0.1)); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/mill-%s.png" % [OS.get_environment("SHOTS"), name])
 
 func run(seconds: float) -> void: for k in int(seconds * 10): g.sim.step(0.1)
