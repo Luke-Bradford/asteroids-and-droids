@@ -25,6 +25,10 @@ const SIDELONG := Vector3(0.22, -0.50, -0.84)
 ## How coarsely a rock is worked out that is only to be looked at.
 const COARSE := 2.0
 const SMALL := 340
+## Which of her paints each stuff of the plates by the deck has, and where along her the lamps over them burn.
+const PAINTED := {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts", "pipe": "pipe", "line": "ochre", "oxide": "girder", "deck": "door"}
+const BURNS := 8.5
+const BROW: Array[float] = [-97.0, -85.0, -62.0, -49.0, -38.0, -15.0, -4.0, 7.0, 17.0]
 ## Where the crew left a light burning on the first rock, as seen from the lance, off the middle of it.
 const CLAIM := Vector2(0.05, 0.24)
 
@@ -287,40 +291,64 @@ func _set_out(name: String, at: Vector3, yaw := 0.0, solid := false) -> MeshInst
 	return m
 
 
-## The ship from out here: a wall of armour that runs on both ways out of sight.
+## The ship from out here. Close to, her side behind the deck is made of finer plate than the rest of her; from further off she is all one.
+const CLOSE := 55.0
+const SIDE := AABB(Vector3(OUT_X - 1.0, -6, SPAN), Vector3(6, 26, 14 * SPAN))
+var ship: Harrow
+var _near := Node3D.new()
+## What the near plates are painted with, theirs alone, and the lamps over them.
+var _own := {}
+var _brow: Array[SpotLight3D] = []
+var _here := 1.0
+
+
 func _hull() -> void:
-	for k in range(-1, NEAR + 1):
+	ship = Harrow.new(game.sim.on.commons); ship.position = MillYards.SHIP; ship.visible = false; add_child(ship); _outside.add_child(_near)
+	for k in NEAR:
 		var z := (k + 0.5) * SPAN; var what := "HullOut%d" % posmod(k * 2 + k / 3, 3); if k == 2: what = "HullOutPort"
 		elif k == 5: what = "HullOutMouth"
 		elif k == LOCK: what = "HullOutLock"
 		var hall := game.view.hall; if k == 5: hall.group = "m_intake"; hall._of(hall.group).on = true
-		_set_out(what, Vector3(OUT_X, 0, z), 90, k >= 0 and k < NEAR); hall.group = ""
-	# The rest of her is only looked at: every plate of a kind at once.
-	var runs: Array = [[], [], []]
-	for row in range(-2, 3): for k in range(-52, 62): if row != 0 or k < -1 or k > NEAR:
-		# Some lengths of her were hung the other way up. A plate runs from 6 m below its own foot to 20 m above it, so it turns about 7.
-		var turned := row != 0 and hash([floori(k / 5.0), row]) % 2 == 0
-		(runs[posmod(k * 2 + k / 3 + row, 3)] as Array).append(Transform3D(Basis(Vector3.UP, PI / 2) * Basis(Vector3.BACK, PI if turned else 0.0), Vector3(OUT_X, row * 26.0 + (14.0 if turned else 0.0), (k + 0.5) * SPAN)))
-	for j in 3: _plates("HullOut%d" % j, runs[j])
+		var m := _set_out(what, Vector3(OUT_X, 0, z), 90, true); hall.group = ""; m.reparent(_near, false)
+		# Past both ends of the deck she is as she is from far off, but as solid as she was.
+		if k == 0 or k == NEAR - 1: m.visible = false
 	# Solid behind the plates, but for the three ways through.
 	var way := MillPorch.AT.z; var half := MillPorch.WIDE * 0.5
-	for r: Array in [[-420.0, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, way - half, -60.0, 78.0], [way + half, 500.0, -60.0, 78.0], [way - half, way + half, MillPorch.TALL, 78.0], [way - half, way + half, -60.0, -0.05], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(Vector3(0.7, r[3] - r[2], r[1] - r[0]), Vector3(OUT_X + 0.1, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
+	for r: Array in [[-420.0, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, way - half, -60.0, 78.0], [way + half, 500.0, -60.0, 78.0], [way - half, way + half, MillPorch.TALL, 78.0], [way - half, way + half, -60.0, -0.05], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(AABB(Vector3(OUT_X - 0.25, r[2], r[0]), Vector3(0.7, r[3] - r[2], r[1] - r[0])))
 	# The deck the crew worked from, out along her side.
-	for k: int in DECK: for part: String in (["ApronCutA", "ApronCutB"] if DECK[k] == "ApronCut" else [DECK[k]]): _set_out(part, Vector3(OUT_X, 0, (k + 0.5) * SPAN), 90, true)
-	_set_out("ApronEnd", Vector3(OUT_X, 0, DECK.keys().min() * SPAN), 90, true); _set_out("ApronEnd", Vector3(OUT_X, 0, (DECK.keys().max() + 1) * SPAN), 90, true)
+	for k: int in DECK: for part: String in (["ApronCutA", "ApronCutB"] if DECK[k] == "ApronCut" else [DECK[k]]): _set_out(part, Vector3(OUT_X, 0, (k + 0.5) * SPAN), 90, true).reparent(_near, false)
+	for k: int in [DECK.keys().min(), DECK.keys().max() + 1]: _set_out("ApronEnd", Vector3(OUT_X, 0, k * SPAN), 90, true).reparent(_near, false)
+	_like_her()
+	# The lamps under her brow that still burn, which from far off are only painted light on her.
+	for z: float in BROW:
+		var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.80, 0.56).linear_to_srgb(); l.light_energy = BURNS; l.spot_range = 26.0; l.spot_angle = 56.0; l.spot_attenuation = 0.8; l.light_cull_mask = SHADE; l.light_volumetric_fog_energy = 0.0; _near.add_child(l); _brow.append(l); l.look_at_from_position(MillYards.SHIP + Vector3(47.8, 27.0, z), MillYards.SHIP + Vector3(43.5, 9.0, z + 1.5))
 
 
-func _plates(what: String, at: Array) -> MultiMeshInstance3D:
-	var mesh := (game.view.hall.pieces[what] as ArrayMesh).duplicate() as ArrayMesh
-	for k in mesh.get_surface_count(): var name := (game.view.hall.pieces[what] as Mesh).surface_get_material(k).resource_name; mesh.surface_set_material(k, Hall.lamp(name) if Hall.LAMPS.has(name) else Hall.paint(name, true, 0.0))
-	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = mesh; m.instance_count = at.size(); for k in at.size(): m.set_instance_transform(k, at[k])
-	var i := MultiMeshInstance3D.new(); i.multimesh = m; i.layers = SHADE; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _outside.add_child(i); return i
+## The plates by the deck wear her own paint, and no rust: nothing out here has ever stood in air.
+func _like_her() -> void:
+	for m: MeshInstance3D in _near.find_children("*", "MeshInstance3D", true, false):
+		for k in m.mesh.get_surface_count():
+			var was := m.get_active_material(k) as ShaderMaterial; var from := m.mesh.surface_get_material(k); var stuff := from.resource_name if from else ""; var what := "%s/%d" % [stuff, was.get_instance_id() if was else 0]
+			if was == null or was.shader.resource_path != "res://kit/plate.gdshader": continue
+			if not _own.has(what): var s: ShaderMaterial = was.duplicate(); s.shader = load("res://kit/plate_outside.gdshader"); s.set_shader_parameter("aired", 0.0); _own[what] = s; if PAINTED.has(stuff): s.set_shader_parameter("paint", (Harrow.PAINTS[PAINTED[stuff]][0] as Color).linear_to_srgb())
+			m.set_surface_override_material(k, _own[what])
 
 
 ## Solid out to the face of the plates, and dark behind them, where no sun comes between. What is seen of it ends short of the hull line:
 ## the plates begin there.
-func _backing(size: Vector3, at: Vector3) -> void:
-	var b := MillSolid.box(_outside, size, at); var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(0.24, size.y, size.z); m.mesh = x; m.position.x = OUT_X - 0.13 - at.x; m.material_override = Hall.paint("iron", false, 0.6); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; b.add_child(m)
+func _backing(box: AABB) -> void:
+	MillSolid.box(_outside, box.size, box.get_center()); var seen := box.intersection(SIDE); if not seen.has_volume(): return
+	var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(0.24, seen.size.y, seen.size.z); m.mesh = x; m.position = Vector3(OUT_X - 0.13, seen.get_center().y, seen.get_center().z); m.material_override = Hall.paint("iron", false, 0.6); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; _near.add_child(m)
+
+
+func _show_ship(eye: Vector3) -> void:
+	ship.visible = eye.x > OUT_X - 1.7 or eye.y > 40.0
+	var close := smoothstep(CLOSE, CLOSE - 10.0, eye.distance_to(eye.clamp(SIDE.position, SIDE.end))) if ship.visible else 1.0
+	if close != _here:
+		_here = close; _near.visible = close > 0.0
+		for s: ShaderMaterial in _own.values(): s.set_shader_parameter("here", close)
+		for l: SpotLight3D in _brow: l.light_energy = BURNS * close
+	if ship.visible: ship.make_room(close); ship.lit(game.sim.on.commons)
 
 
 ## Lamps somebody left burning along the deck on cells of their own, and the floods up the hull, those that still burn.
@@ -330,10 +358,8 @@ func _lights() -> void:
 		add_child(l); l.look_at_from_position(at + Vector3(0, 1.7, 0) + (to - at).normalized() * 0.5, to); _flicker.append(l)
 	_wash(Vector3(26.6, 0.4, 11.0), Vector3(22.5, 13.0, 19.0), Color(1.0, 0.80, 0.58), 16.0, 34.0, 50.0, 0.6); _wash(Vector3(26.8, 0.4, 55.0), Vector3(22.4, 15.0, 50.0), Color(0.72, 0.86, 1.0), 14.0, 38.0, 50.0, 0.6); _wash(Vector3(27.4, 17.0, 33.0), Vector3(23.6, 2.0, 30.0), Color(0.80, 0.90, 1.0), 16.0, 30.0, 50.0, 0.6)
 	# Over the crew's lock two burn yet, on a cell of their own: from the port they are one speck, a long way along.
-	for s: float in [-1.0, 1.0]: var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.62, 0.26); l.light_energy = 7.0; l.spot_range = 13.0; l.spot_angle = 58.0; l.spot_attenuation = 1.1; l.shadow_enabled = s > 0.0; l.light_volumetric_fog_energy = 0.4; _outside.add_child(l); l.look_at_from_position(Vector3(OUT_X + 0.72, 3.12, MillPorch.AT.z + s * 0.86), Vector3(OUT_X + 2.6, 0.0, MillPorch.AT.z + s * 1.6))
+	for s: float in [-1.0, 1.0]: var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.70, 0.38); l.light_energy = 4.0; l.spot_range = 13.0; l.spot_angle = 58.0; l.spot_attenuation = 1.1; l.shadow_enabled = s > 0.0; l.light_volumetric_fog_energy = 0.4; _outside.add_child(l); l.look_at_from_position(Vector3(OUT_X + 0.72, 3.12, MillPorch.AT.z + s * 0.86), Vector3(OUT_X + 2.6, 0.0, MillPorch.AT.z + s * 1.6))
 	_wash(Vector3(27.0, 0.4, 91.5), Vector3(22.4, 1.0, 84.0), Color(0.78, 0.88, 1.0), 9.0, 30.0, 52.0, 0.4)
-	# What the hull itself still shows, a long way off both ways.
-	for k in range(-9, 14): var o := OmniLight3D.new(); o.light_color = Color(1.0, 0.30, 0.12) if k % 2 else Color(0.55, 0.80, 1.0); o.light_energy = 1.1; o.omni_range = 9.0; o.position = Vector3(23.8, 12.5 + posmod(k, 3) * 2.0, 6.0 + k * 21.0); o.distance_fade_enabled = true; o.distance_fade_begin = 200.0; o.distance_fade_length = 60.0; _outside.add_child(o)
 
 
 func _wash(at: Vector3, to: Vector3, col: Color, energy: float, reach: float, wide: float, fog: float) -> void:
@@ -516,7 +542,7 @@ func show_as(dt: float) -> void:
 	for k in _flicker.size(): if not _flicker[k].has_meta("full"): _flicker[k].set_meta("full", _flicker[k].light_energy)
 	_flicker[0].light_energy = _flicker[0].get_meta("full") * bad
 	# From most of the hall there is no seeing out.
-	var eye := game.camera.position; _outside.visible = eye.z < 100.0 or eye.x > 8.0
+	var eye := game.camera.position; _outside.visible = eye.z < 100.0 or eye.x > 8.0; _show_ship(eye)
 
 
 ## What has been cut out of it, for when it is come back to.
