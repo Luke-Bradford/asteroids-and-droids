@@ -66,6 +66,14 @@ dirt = step(0.62, 0.10, open_) * 0.42 * (0.35 + 0.9 * step(0.35, 0.65, mid))
 for e in said["stains"]:
     a, n, w = np.array(e["at"], np.float32), np.array(e["n"], np.float32), np.array(e["way"], np.float32)
     n, w = n / np.linalg.norm(n), w / np.linalg.norm(w)
+    if "round" in e:  # what came out by a louvre went all ways alike
+        a = a - w * e["round"] / 2
+        near = np.flatnonzero((np.abs(P - a) < e["long"] + e["wide"]).all(1))
+        d = P[near] - a
+        out = np.hypot(np.maximum(np.abs(d @ np.cross(n, w)) - e["wide"] / 2, 0), np.maximum(np.abs(d @ w) - e["round"] / 2, 0))
+        k = np.exp(-(out / (e["long"] * 0.20)) ** 2) * (np.abs(d @ n) < 2.0) * step(0.35, 0.75, N[near] @ n) * (0.7 + 0.6 * mid[near])
+        dirt[near] = np.maximum(dirt[near], np.clip(k * e["much"], 0, 1))
+        continue
     s, long, wide = np.cross(n, w), e["long"], e["wide"]
     near = np.flatnonzero((np.abs(P - a) < long * 1.5 + wide).all(1))
     d = P[near] - a

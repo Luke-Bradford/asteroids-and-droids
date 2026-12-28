@@ -586,9 +586,9 @@ def runs_aft(s):
         return out + [Vector(line[-1])]
     x = SIDE + 0.85
     for r, high, low, turn, start, end, mat in ((0.24, 15.1, 12.35, 20.1, 3.2, 34.8, "lagging"), (0.15, 14.35, 11.7, 19.65, 5.6, 31.6, "pipe")):
-        s.tube(bits(bent_round([(SIDE, high, start), (x, high, start), (x, high, turn), (x, low, turn), (x, low, end), (SIDE, low, end)])), r, mat, 10, SMALL)
-        for z in (start, end):
-            s.turned((SIDE + 0.02, high if z == start else low, z), (1, 0, 0), [(r * 2.1, 0), (r * 2.1, 0.1), (r * 1.2, 0.14), (r * 1.2, 0.3)], "worn", 12, SMALL)
+        s.tube(bits(bent_round([(x, high, start), (x, high, turn), (x, low, turn), (x, low, end), (SIDE, low, end)])), r, mat, 10, SMALL)
+        for z in (end,):
+            s.turned((SIDE + 0.02, low, z), (1, 0, 0), [(r * 2.1, 0), (r * 2.1, 0.1), (r * 1.2, 0.14), (r * 1.2, 0.3)], "worn", 12, SMALL)
     # The tray: a floor, two lips and what lies in it.
     for (y0, a, y1, b) in ((13.6, 4.4, 13.6, 19.2), (13.6, 19.2, 10.95, 19.2), (10.95, 19.2, 10.95, 33.2)):
         n = max(1, round((abs(b - a) + abs(y1 - y0)) / 2.0))
@@ -1278,6 +1278,103 @@ def paint(s):
         s.sign(f"fr{n}", (SIDE + 0.12, 3.2, z + 2.0), (0, 0, -1), (0, 1, 0), 0.9)
 
 
+# --- last, for nothing on her may move from its place on the pages: small things only -------------
+
+def into(s, at, way, r, reach=0.5, wide=None):
+    """Where a pipe goes into a wall: a plate bolted over the hole as far out as `reach`, a flange on that and a collar the pipe stands in."""
+    at, way = Vector(at), Vector(way).normalized()
+    w = wide or r * 2 + 0.95
+    a, b = [Vector(q) for q in ((0, 1, 0), (0, 0, 1)) ] if abs(way.x) > 0.5 else [Vector(q) for q in ((1, 0, 0), (0, 0, 1))]
+    s.slab([at + way * (reach / 2) + (a * i + b * j) * w / 2 for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], reach, "worn", SMALL)
+    s.turned(at + way * reach, way, [(r + 0.30, 0), (r + 0.30, 0.10), (r + 0.10, 0.12), (r + 0.10, 0.26), (r, 0.28)], "frame", 14, SMALL)
+    for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        s.turned(at + way * reach + (a * i + b * j) * (w / 2 - 0.13), way, [(0.07, 0), (0.07, 0.07), (0, 0.07)], "frame", 6, SMALL)
+
+
+def blind(s, at, way, r, m="worn"):
+    """The end of a line that goes no further: a flange, the blank bolted over it, and the ring one lifts that off by."""
+    s.turned(at, way, [(r * 0.9, -0.16), (r + 0.17, -0.16), (r + 0.17, 0.10), (r * 0.6, 0.12), (0, 0.12)], m, 14, SMALL)
+
+
+def ended(s):
+    """No line of hers just stops: it goes in through her side, or it has a blank on it."""
+    s.on("Stay")
+    for r, high, low, start, end in ((0.24, 15.1, 12.35, 3.2, 34.8), (0.15, 14.35, 11.7, 5.6, 31.6)):
+        x = SIDE + 0.85
+        into(s, (SIDE, low, end), (1, 0, 0), r)
+        for q in (0.62, 0.78):  # and the elbow can be taken off
+            s.turned((x, low, end - q), (0, 0, -1), [(r, 0), (r + 0.13, 0), (r + 0.13, 0.12), (r, 0.12)], "worn", 14, SMALL)
+        # Forward it fed what is not there now. It was shut off at a valve, and a blank with a tag was bolted over its end.
+        blind(s, (x, high, start), (0, 0, -1), r * 1.25, "frame")
+        z = start + 0.95
+        s.turned((x, high, z - 0.42), (0, 0, 1), [(r, 0), (r + 0.17, 0), (r + 0.17, 0.12), (r + 0.10, 0.20), (r + 0.10, 0.64), (r + 0.17, 0.72), (r + 0.17, 0.84), (r, 0.84)], "frame", 14, SMALL)
+        s.tube([(x, high, z), (x + r + 0.62, high, z)], 0.07, "worn", 8, SMALL)
+        s.ring((x + r + 0.60, high, z), (1, 0, 0), 0.26 + r * 0.8, 0.08, 0.08, "signal", 16, SMALL)
+        for q in range(3):
+            w = Vector((0, math.sin(q * math.pi / 3), math.cos(q * math.pi / 3))) * (0.26 + r * 0.8)
+            c = Vector((x + r + 0.60, high, z))
+            s.tube([c - w, c + w], 0.03, "signal", 4, SMALL)
+        s.box(SIDE - 0.1, x + 0.1, high - r - 0.22, high - r - 0.02, start + 0.12, start + 0.32, "frame", kind=SMALL)  # what holds it off her side
+        s.box(x - 0.03, x + 0.03, high - r - 0.75, high - r - 0.2, start - 0.02, start + 0.38, "crew", kind=SMALL)
+    for a, b in ((-430, -400), (-360, -277.5), (-217, -106)):
+        s.on("Fore" if a < -290 else "Hold")
+        for j, r in enumerate((0.32, 0.2, 0.14, 0.42)):
+            y = 11.2 - [0, 0.75, 1.25, 2.1][j]
+            blind(s, (X1 + 0.55, y, a + j), (0, 0, -1), r)
+            blind(s, (X1 + 0.55, y, b - j * 0.8), (0, 0, 1), r)
+    s.on("Works")
+    for y, r, m in ((29.8, 0.34, "lagging"), (30.55, 0.2, "pipe"), (29.65, 0.16, "pipe")):
+        x = SIDE + 1.0 + r * 1.5
+        blind(s, (x, y, -102), (0, 0, -1), r)
+        blind(s, (x, y, 5.4), (0, 0, 1), r)
+    for j, r in enumerate((0.3, 0.3, 0.18)):
+        for z, d in ((-94, -1), (14, 1)):
+            blind(s, (FAR - 0.9, 14.2 + j * 0.9, z), (0, 0, d), r)
+    for x, r in ((36.2, 0.7), (34.6, 0.4), (37.4, 0.25)):
+        blind(s, (x, 34.4 + r, 60), (0, 0, 1), r)
+
+
+def caged(s, at, way, foot, wide=1.5):
+    """Round a floodlight, so that from far off one sees what it is: a deep can with a hood, bars over its mouth, and a stout arm to her side."""
+    at, way, foot = Vector(at), Vector(way).normalized(), Vector(foot)
+    a = way.cross(Vector((0, 1, 0))).normalized()
+    u = a.cross(way)
+    w, h = wide / 2, wide * 0.38
+    back, lip = at - way * wide * 0.75, at + way * 0.10
+    ring = lambda c, k: [c + a * i * w * k + u * j * h * k for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    p, q = ring(back, 0.62), ring(lip, 1.0)
+    for i in range(4):
+        j = (i + 1) % 4
+        s.slab([p[i], p[j], q[j], q[i]], 0.06, "frame", SMALL)
+    s.slab(p, 0.08, "frame", SMALL)
+    s.slab([q[2], q[3], q[3] + way * wide * 0.5 + u * 0.05, q[2] + way * wide * 0.5 + u * 0.05], 0.05, "frame", SMALL)
+    for t in (-0.6, -0.2, 0.2, 0.6):
+        c = lip + a * w * t
+        s.tube([c - u * h, c - u * h * 0.9 + way * 0.24, c + u * h * 0.9 + way * 0.24, c + u * h], 0.035, "frame", 4, SMALL)
+    s.tube([back, foot], 0.15, "frame", 8, SMALL)
+    s.box(foot.x - 0.4, foot.x + 0.4, foot.y - 0.4, foot.y + 0.4, foot.z - 0.4, foot.z + 0.4, "worn", 0.06, SMALL)
+
+
+def seen_lamps(s):
+    """Her lamps on the side the sun is on, where whatever is thin or white is lost from a hundred metres."""
+    for a, b in ((-428, -345), (-318, -280), (-214, -192), (-166, -108)):
+        s.on("Fore" if a < -290 else "Hold")
+        for z in range(int(a) + 3, int(b), 14):
+            s.box(X0 - 0.12, X0 + 0.05, 9.2, 10.6, z - 0.6, z + 0.6, "frame", 0.04, SMALL)
+            s.slab([(X0, 10.62, z - 0.62), (X0, 10.62, z + 0.62), (X0 - 0.85, 10.42, z + 0.52), (X0 - 0.85, 10.42, z - 0.52)], 0.06, "frame", SMALL)
+            for k in range(6):
+                q, w = k * math.tau / 6, Vector((0, math.sin(k * math.tau / 6), math.cos(k * math.tau / 6))) * 0.36
+                c = Vector((X0 - 0.1, 9.9, z))
+                s.tube([c + w, c + w + Vector((-0.42, 0, 0)), c + w * 0.2 + Vector((-0.52, 0, 0))], 0.035, "frame", 4, SMALL)
+    for z in (-420, -300, -205, -140):
+        s.on("Fore" if z < -290 else "Hold")
+        at = Vector((X0 - 3.8, TOP + 2.2, z))
+        caged(s, at, Vector((X0 + 1, LOW + 4, z + 8)) - at, (X0 - 0.3, TOP + 0.9, z))
+    s.on("Fire")
+    at = Vector((6.5, 14, 80))
+    caged(s, at, Vector((10, 0, 92)) - at, (8.9, 14.6, 79.4))
+
+
 def build():
     s = Ship()
     hold(s)
@@ -1291,6 +1388,8 @@ def build():
     girder(s)
     blades(s)
     paint(s)
+    ended(s)
+    seen_lamps(s)
     return s
 
 

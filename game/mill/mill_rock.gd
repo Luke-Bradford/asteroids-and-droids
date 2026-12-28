@@ -27,14 +27,14 @@ const COARSE := 2.0
 const SMALL := 340
 ## Which of her paints each stuff of the plates by the deck has, as tools/blender/hullnear.py has it too, and where along her the lamps over
 ## them burn.
-const PAINTED := {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts", "pipe": "pipe", "line": "ochre", "oxide": "girder", "deck": "door", "steel": "steel", "edge": "steel", "motor": "door", "rubber": "rubber", "shadow": "dark"}
+const PAINTED := {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts", "pipe": "pipe", "line": "ochre", "oxide": "girder", "deck": "tread_dark", "steel": "steel", "edge": "steel", "motor": "door", "rubber": "rubber", "shadow": "dark"}
 const BURNS := 74.0
 ## Which of the bays of her side stands where, from the forward end: 3 and 4 are the plain ones. The port, the throat and the lock have their own.
 const BAYS: Array[int] = [0, 2, 0, 1, 3, 0, 2, 4, 0, 3, 1, 4, 2, 3, 0, 1]
 ## Where in each kind of bay there is a batten with a plate for the number of its frame, and how high and how far out that is (JOINTS, TAG and
 ## TAG_OUT in tools/blender/rock_side.py).
 const TAGS := {"HullOut0": [2.2, 4.0], "HullOut1": [4.0], "HullOut2": [-1.9, 4.0], "HullOut3": [-0.4, 1.9, 4.0], "HullOut4": [-2.0, 0.1, 4.0], "HullOutPort": [4.0]}
-const TAG := Vector2(1.72, 0.5015)
+const TAG := Vector2(1.72, 0.4645)
 ## Her frames are counted from the bow, one to every two and a half metres.
 const FRAME := 2.5
 const BOW := -331.5
@@ -351,9 +351,8 @@ func _numbered(z: float) -> void:
 
 
 ## The gratings in the deck. Over those by one's feet there are bars to look down between; from further off a bar is thinner than a point of the
-## screen, and all of them together are one sheet that a shader draws them on. Which panels have one is as tools/blender/rock_side.py laid them:
-## the middle row always, the outer row one in three. Of what the torch left only one is whole.
-const LAID := {"Apron0": 1, "Apron1": 2, "Apron2": 3, "ApronDoor": 4, "ApronCut": 5}
+## screen, and all of them together are one sheet that a shader draws them on. They lie in the middle row, between
+## the plates (tools/blender/rock_side.py). Of what the torch left only one is whole.
 const PANEL := SPAN / 4.0
 const BARS_SEEN := 3.2
 func _grates() -> void:
@@ -362,10 +361,8 @@ func _grates() -> void:
 		var mid := (bay + 0.5) * SPAN; var cut: bool = DECK[bay] == "ApronCut"
 		for k: int in ([3] if cut else range(4)):
 			var x := (k + 0.5) * PANEL - SPAN * 0.5
-			for row in 2:
-				if row == 1 and (k + LAID[DECK[bay]]) % 3 != 0: continue
-				var bars := _set_out("GrateBars%d" % row, Vector3(OUT_X, 0, mid - x), 90); bars.visibility_range_end = BARS_SEEN; bars.visibility_range_end_margin = 0.2; bars.reparent(_near, false)
-				var one := _set_out("GrateSheet%d" % row, Vector3(OUT_X, 0, mid - x), 90); one.visibility_range_begin = BARS_SEEN; one.visibility_range_begin_margin = 0.2; one.reparent(_near, false); one.set_surface_override_material(0, sheet)
+			var bars := _set_out("GrateBars0", Vector3(OUT_X, 0, mid - x), 90); bars.visibility_range_end = BARS_SEEN; bars.visibility_range_end_margin = 0.2; bars.reparent(_near, false)
+			var one := _set_out("GrateSheet0", Vector3(OUT_X, 0, mid - x), 90); one.visibility_range_begin = BARS_SEEN; one.visibility_range_begin_margin = 0.2; one.reparent(_near, false); one.set_surface_override_material(0, sheet)
 		# What feet and dropped things rest on is the tops of the bars, whichever of the two is drawn.
 		var long := PANEL if cut else SPAN; var b := MillSolid.box(_near, Vector3(GRATED.y - GRATED.x, 0.03, long), Vector3(OUT_X + (GRATED.x + GRATED.y) * 0.5, -0.0276, mid - (SPAN * 0.5 - long * 0.5))); b.collision_layer = 1
 const GRATED := Vector2(2.61, 5.63)

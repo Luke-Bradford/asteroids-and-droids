@@ -487,7 +487,7 @@ LINES = {
     "HullOut4": ([(-3.5, 2.05), (0.75, 2.05), (0.75, 7.3)],),
     "HullOutPort": ([(-3.6, 1.6), (-3.6, 3.7)],),
 }
-TAG, TAG_OUT = 1.72, 0.505
+TAG, TAG_OUT = 1.72, 0.461
 
 
 def serve(p, r, name):
@@ -503,10 +503,11 @@ def serve(p, r, name):
             for s in (-1, 1):
                 bolt_head(p, at(x + s * 0.130, y, 0.477, 0, FACE), 0.025, "steel", 8)
         if y0 < TAG - 0.2 < y1:
-            p.slab("hull", at(x, TAG, 0.40), rounded(0.74, 0.27, 0.03, 3), 0.20, 0.008)
+            p.slab("hull", at(x, TAG, 0.457), rounded(0.74, 0.27, 0.03, 3), 0.008, 0.002)
             for s in (-1, 1):
+                p.cyl("iron", at(x + s * 0.30, TAG, 0.33, 0, FACE), 0.014, 0.25, 8, 0)  # a stud, for the plate is wider than the batten
                 for t in (-1, 1):
-                    bolt_head(p, at(x + s * 0.335, TAG + t * 0.10, 0.50, 0, FACE), 0.013, "steel", 6)
+                    bolt_head(p, at(x + s * 0.335, TAG + t * 0.10, 0.461, 0, FACE), 0.011, "steel", 6)
     for line in LINES.get(name, ()):
         z, rad = 0.525, 0.042
         path = [(*line[0], 0.15), *[(*q, z) for q in line], (*line[-1], 0.15)]
@@ -733,23 +734,24 @@ def apron(name, seed, gone=(), torn=False, way=False, own=()):
         pierced(p, "hull", at(s, 0, 0, 90), soften(web, 0.10, 3), [moved(ringed(0, 0, q, 18), x, y) for x, y, q in ((-1.05, -1.22, 0.36), (-2.05, -0.98, 0.25), (-3.0, -0.82, 0.16))], 0.10, 0.014)
         for a, b in (((s, -2.18, 0.44), (s, -1.93, 1.2)), ((s, -1.93, 1.2), (s, -1.05, 3.2)), ((s, -1.05, 3.2), (s, -0.84, EDGE - 0.05))):
             girder(p, "frame", a, b, 0.30, 0.07, 0.015, 0.006)
-    n = 0
+    # Long plates in two straight rows, the gratings in one between them, and a bright angle along each side that boots and trolleys have worn.
+    # Set out by turns, as they were once, they looked from the ship's stern like a street.
+    for z0, z1 in ((WALK, 2.55), ROWS[1]):
+        d = z1 - z0
+        for x in (-2.0, 2.0):
+            moulded(p, "deck", at(x, -0.055 + r.uniform(-0.002, 0.002), (z0 + z1) / 2, 0, -FACE), rounded(EVERY * 2 - 0.03, d - 0.04, 0.05, 3), 0.09, (), 0.012)
+            for sx in (-1, 0, 1):
+                for sz in (-1, 1):
+                    bolt_head(p, at(x + sx * (EVERY - 0.13), -0.012, (z0 + z1) / 2 + sz * (d / 2 - 0.20)), 0.026, "steel", 8)
+            for q in range(9):  # raised bars, for boots
+                p.box("steel", at(x + (q - 4) * 0.40, -0.006, (z0 + z1) / 2, r.uniform(-1, 1)), (0.05, 0.022, d - 0.72), 0.008)
+    for z in (WALK + 0.06, EDGE - 0.21):
+        for x in (-2.0, 2.0):
+            p.box("steel", at(x, -0.004, z), (3.985, 0.020, 0.14), 0.006)
     for k in range(4):
         x = -4 + (k + 0.5) * EVERY
-        for z0, z1, kind in ((WALK, 2.55, "plate"), (*ROWS[0], "grid"), (*ROWS[1], "plate" if (k + seed) % 3 else "grid")):
-            if kind == "plate":
-                d, t = z1 - z0, r.uniform(-0.25, 0.25)
-                r.choice(range(4))  # was which of three paints: from the end of the deck that made a chequerboard
-                moulded(p, "deck", at(x, -0.055 + r.uniform(-0.006, 0.006), (z0 + z1) / 2, t * 0.6, -FACE + t * 0.3), rounded(EVERY - 0.045, d - 0.04, 0.05, 3), 0.09, (), 0.016)
-                for sx in (-1, 1):
-                    for sz in (-1, 1):
-                        bolt_head(p, at(x + sx * (EVERY / 2 - 0.13), -0.012, (z0 + z1) / 2 + sz * (d / 2 - 0.13)), 0.026, "steel", 8)
-                for q in range(5):  # raised bars, for boots
-                    p.box("steel", at(x + (q - 2) * 0.30, -0.006, (z0 + z1) / 2, r.uniform(-1, 1)), (0.05, 0.022, d - 0.62), 0.008)
-            else:
-                if n not in gone:
-                    grid(p, x - EVERY / 2 + 0.03, x + EVERY / 2 - 0.03, z0, z1, filled=k in own)
-                n += 1
+        if k not in gone:
+            grid(p, x - EVERY / 2 + 0.03, x + EVERY / 2 - 0.03, *ROWS[0], filled=k in own)
     # What every joint lands on, so that nothing falls through: a bearer in the groove, a hand's breadth down.
     for z, w in ((2.58, 0.13), (4.28, 0.13), (EDGE - 0.17, 0.16)):
         p.box("iron", at(0, -0.078, z), (8.0, 0.05, w), 0.004)
