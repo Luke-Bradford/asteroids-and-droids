@@ -627,7 +627,7 @@ def side(name, s):
             run(p, [(t * 2.70, 13.36, 0.92), (t * 3.30, 13.36, 0.92), (t * 3.30, y, 0.42), (t * 3.30, y, -0.38)], 0.085, "mill_pipe", 1.6, bend=0.30, sides=16)
             collar(p, (t * 3.30, y, -DEEP + 0.01), (0, 0, 1), 0.085)
         # The breathing sets, where they are the last thing you pass. Three.
-        b = w @ at(1.0, 1.42, -DEEP + 0.05)
+        b = w @ at(1.0, 1.42, -DEEP + 0.125)  # on the edges of the stiffeners, not through them
         shell(p, "skin_white", b @ at(0, 0.02, 0.012), (1.66, 0.94, 0.024), 0.03, 0.005)
         for k in range(4):
             breather(p, b @ at(-0.60 + k * 0.40, 0.0, 0.024), k != 2)
