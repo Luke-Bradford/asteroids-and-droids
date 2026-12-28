@@ -52,7 +52,7 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 		# The drum, and the rim of its cold end. Solid right through, for things are swung against them.
 		for r: Array in [[0.0, 5.7, 11.4], [-5.65, 6.04, 2.0]]: var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X + r[0], MillHall.DRUM_UP, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = r[1]; s.height = r[2]; (c.get_child(0) as CollisionShape3D).shape = s
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["MillBase", "Stator", "Heap0", "Heap1", "Spill", "Drift", "WallPort", "Mouth", "RingHold", "RingBreak", "Trunk"]:
+		for name: String in ["MillBase", "Stator", "Heap0", "Heap1", "Spill", "Drift", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk"]:
 			if m.mesh == hall.pieces[name]: like(m)
 	# The crew's side.
 	var z := crew.position.z

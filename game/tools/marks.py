@@ -1,9 +1,9 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing]
+python game/tools/marks.py <folder with the fonts> [landing|sides]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
-With `landing`, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
+With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
 A mark says what somebody aboard needed to know. None of it is there to fill a wall.
 """
 import json
@@ -266,11 +266,24 @@ def landing():
         yield f"spilt{k}", spilt(k)
 
 
+def sides():
+    """What is written down the sides of Mill Hall 4: what a thing is and how much it holds. Nothing that tells anybody what to do."""
+    yield "deck", words(["DECK 2", "MILL HALL 4"], STENCIL, 190, CREAM, much=0.42, spread=4)
+    for k, holds in enumerate((14, 13, 13, 10, 15, 13), 1):
+        yield f"tank{k}", plate(["Mill coolant", f"{holds} cubic metres"], CREAM, BLACK, 40, f"SETTLING {k}")
+    yield "main", words(["MILL COOLANT, COLD"], STENCIL, 96, CREAM, much=0.35, spread=3)
+    yield "fan", plate(["Hall extract", "48 cubic metres a second"], CREAM, BLACK, 38, "HX")
+    yield "purge", plate(["Nitrogen, 5 bottles", "Lays dust that has caught"], CREAM, BLACK, 38, "N2")
+
+
+SHEETS = {"landing": landing, "sides": sides}
+
+
 def main(name="marks"):
     global SIZE
     if name != "marks":
         SIZE = 2048
-    lots = [landing()] if name == "landing" else [list(marks()), list(later())]
+    lots = [SHEETS[name]()] if name in SHEETS else [list(marks()), list(later())]
     made = [m for lot in lots for m in [*sorted(lot, key=lambda m: -m[1].height), ("", None)]][:-1]
     sheet, spots, x, y, row, gap = Image.new("RGBA", (SIZE, SIZE), (128, 126, 120, 0)), {}, 0, 0, 0, 12
     for mark, img in made:

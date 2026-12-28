@@ -13,19 +13,22 @@ func _initialize() -> void:
 	for m: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
 		if not names.has(m.mesh) or not m.visible or h.fitted.has(names[m.mesh]): continue
 		stands.append([names[m.mesh], m.mesh.resource_path.get_slice("::", 0).trim_prefix("res://"), _flat(from * m.global_transform)])
+	var shades: Array = []
+	for m: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
+		if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and m.mesh is BoxMesh: var size := (m.mesh as BoxMesh).size; shades.append([[size.x, size.y, size.z], _flat(from * m.global_transform)])
 	for l: Light3D in h.find_children("*", "Light3D", true, false):
 		if l is DirectionalLight3D: continue
 		var e := {"on": switch.get(l, ""), "kind": l.get_class(), "at": _flat(from * l.global_transform), "energy": l.light_energy, "colour": _rgb(l.light_color), "bounce": l.light_indirect_energy}
 		for p: Array in ([["range", "spot_range"], ["fall", "spot_attenuation"], ["angle", "spot_angle"], ["edge", "spot_angle_attenuation"]] if l is SpotLight3D else [["range", "omni_range"], ["fall", "omni_attenuation"]]): e[p[0]] = l.get(p[1])
 		lights.append(e)
 	var sun := Hall.starlight(); lights.append({"on": "sun", "kind": "DirectionalLight3D", "at": _flat(sun.transform), "energy": sun.light_energy, "colour": _rgb(sun.light_color), "bounce": 1.0}); sun.free()
-	_write(stands, lights); print(stands.size(), " pieces, ", lights.size(), " lights on ", h.groups.size(), " switches: ", h.groups.keys()); quit()
+	_write(stands, lights, shades); print(stands.size(), " pieces, ", lights.size(), " lights on ", h.groups.size(), " switches: ", h.groups.keys()); quit()
 
 
-func _write(stands: Array, lights: Array) -> void:
+func _write(stands: Array, lights: Array, shades: Array = []) -> void:
 	var paints := {}
 	for n: String in Hall.PAINTS: paints[n] = _rgb(Hall.PAINTS[n][0])
-	var f := FileAccess.open(OS.get_environment("INTO"), FileAccess.WRITE); f.store_string(JSON.stringify({"pieces": stands, "lights": lights, "paints": paints})); f.close()
+	var f := FileAccess.open(OS.get_environment("INTO"), FileAccess.WRITE); f.store_string(JSON.stringify({"pieces": stands, "lights": lights, "paints": paints, "shades": shades})); f.close()
 
 
 func _lived(place: String) -> void:

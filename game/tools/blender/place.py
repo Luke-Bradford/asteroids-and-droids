@@ -78,6 +78,11 @@ def build(told):
                 if slot.material.name == f"{Path(path).stem}/{what}":
                     slot.link = "OBJECT"
                     slot.material = shining(on, colour, glows)
+    for size, flat in told.get("shades", ()):  # what stands there only to throw a shadow
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        o = bpy.context.object
+        o.matrix_world = stand(flat) @ Matrix.Diagonal((size[0], size[2], size[1], 1))
+        o.data.materials.append(dull("shade/shadow", (0.0, 0.0, 0.0)))
     return glows
 
 

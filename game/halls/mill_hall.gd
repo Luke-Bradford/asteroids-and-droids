@@ -18,6 +18,8 @@ const WORKS: Array[Vector3] = [Vector3(-10.6, 0, 28.0), Vector3(-14.6, 0, 25.4),
 const DOORS := {-1.0: [5], 1.0: [8]}
 ## Bays of the right wall that open on the rock: the port the crew used, and the mouth the ship takes its ore in by.
 const OUTWARD := {2: "WallPort", 5: "Mouth"}
+## And the hull round each: tools/blender/sides.py.
+const ROUND := {2: "PortWall", 5: "MouthWall"}
 ## Bays of the left wall that are the ship's own works: they are put in with the machines.
 const WORKING: Array[int] = [3, 4, 9]
 ## The sets of pieces with skins of their own: tools/build_dressed.sh.
@@ -46,11 +48,12 @@ func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
-	dress(Fitted.new("landing", "landing"))
+	for n: String in ["landing", "loose", "sides"]: dress(Fitted.new(n, n))
 	pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:
+	_shade()
 	for k in BAYS + 1: put("Frame", Vector3(0, 0, k * BAY))
 	for k in BAYS:
 		var z := (k + 0.5) * BAY
@@ -58,6 +61,7 @@ func _shell() -> void:
 		for s: float in [-1.0, 1.0]:
 			if s > 0 and k == 5: group = "m_intake"; _small(Vector3(19.4, 4.5, z), Color(0.42, 0.80, 1.0), 3.0, 7.0); _small(Vector3(13.3, 5.2, z), Color(0.42, 0.80, 1.0), 2.6, 6.0); _small(Vector3(13.3, 1.2, z), Color(1.0, 0.80, 0.56), 1.2, 4.0)
 			if s > 0 or k not in WORKING: put(OUTWARD[k] if s > 0 and OUTWARD.has(k) else "WallDoor" if k in DOORS[s] else "WallLower%d" % LOWER[s][k], Vector3(s * 19.9, 0, z), -90 * s)
+			if s > 0 and ROUND.has(k): put(ROUND[k], Vector3(s * 19.9, 0, z), -90 * s)
 			group = ""
 			# The upper door, on the left at bay 7, and the flue at bay 2 need a wall with nothing running across it: 1 or 4.
 			put("WallUpper%d" % UPPER[s][k] if k > 0 else "LandingPort" if s < 0 else "LandingStar", Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
@@ -150,6 +154,13 @@ func _still_shadow(drum: MeshInstance3D) -> void:
 	drum.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var c := CylinderMesh.new(); c.top_radius = 5.65; c.bottom_radius = 5.65; c.height = 10.4; c.radial_segments = 48; c.material = StandardMaterial3D.new(); c.material.resource_name = "shadow"; var m := MeshInstance3D.new(); m.mesh = c; m.position = drum.position; m.rotation.z = PI / 2; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m)
 
 
+## What keeps the sun, which is on the left of her, out of the hall but for the windows up in the slope. The wall itself cannot: whatever nobody
+## in here can see of it is cut away, and the sun sees just that. Only a shadow; dev/tell.gd passes it on to what works out the light.
+func _shade() -> void:
+	var x := BoxMesh.new(); x.size = Vector3(0.1, 19.8, BAYS * BAY + 2.0); var m := MeshInstance3D.new(); m.mesh = x; m.position = Vector3(-20.45, 9.3, BAYS * BAY * 0.5)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m)
+
+
 func _lights() -> void:
 	for k in BAYS:
 		var bank: Array = []; var z := (k + 0.5) * BAY; group = "bank%d" % k
@@ -163,7 +174,7 @@ func _lights() -> void:
 		for s: float in [-1.0, 1.0]:
 			_small(Vector3(s * 18.0, LEVEL - 0.6, z), Color(1.0, 0.74, 0.48), 3.0, 9.0)
 	group = ""
-	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(19.0, 2.6, 68), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 3.0, 7.0)
+	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(19.0, 2.6, 68), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 2.0, 7.0)
 	# Over the far door, on its own cell: the first thing seen down the hall, and where it all leads.
 	for x: float in [-10.6, 0.0]: put("WayMark", Vector3(x, 9.4, BAYS * BAY - 0.9), 180).scale = Vector3(4, 3, 2); _small(Vector3(x, 8.6, BAYS * BAY - 2.6), Color(1.0, 0.52, 0.22), 9.0, 17.0)
 	group = "cabin"
