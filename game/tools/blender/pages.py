@@ -14,7 +14,7 @@ import numpy as np
 
 SHARP = math.radians(35)
 PULLED = 1.15  # longer one way than the other by more than this, and a texture shows it
-FOLD = math.radians(4)
+LEAN = math.cos(math.radians(50))
 
 
 def _seams(me, cell=0.0):
@@ -118,28 +118,10 @@ def _pulled(me):
     return out, float((twice[ratio > PULLED] / 2).sum())
 
 
-def _again(obs, loose, cut):
-    """Unroll once more, another way, every island that came out pulled; if `cut`, along each of its folds first, so that each flat part of
-    it lies by itself."""
+def _again(obs, loose):
+    """Unroll once more, another way, every island that came out pulled."""
     for ob in obs:
-        me = ob.data
-        bad = (_pulled(me)[0] > PULLED) & loose[ob.name]
-        if cut and bad.any():
-            bm = bmesh.new()
-            bm.from_mesh(me)
-            bm.faces.ensure_lookup_table()
-            seen, todo = set(np.flatnonzero(bad).tolist()), [bm.faces[int(i)] for i in np.flatnonzero(bad)]
-            while todo:
-                for e in todo.pop().edges:
-                    if not e.seam:
-                        todo += [o for o in e.link_faces if o.index not in seen]
-                        seen |= {o.index for o in e.link_faces}
-            for e in {e for i in seen for e in bm.faces[i].edges}:
-                e.seam = e.seam or e.calc_face_angle(0) > FOLD
-            bm.to_mesh(me)
-            bm.free()
-            bad[list(seen)] = True
-        me.polygons.foreach_set("select", bad)
+        ob.data.polygons.foreach_set("select", (_pulled(ob.data)[0] > PULLED) & loose[ob.name])
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_linked(delimit={"SEAM"})
     bpy.ops.uv.select_all(action="SELECT")
@@ -147,42 +129,84 @@ def _again(obs, loose, cut):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def _flat(me):
-    """What is flat needs no unrolling: it is laid down as it is, the longest edge of its outline level. The solver shears what is long and thin (nine metres
-    of bar five centimetres high came out with its texture running aslant), and most of a ship is flat."""
+def _isle(first, seen):
+    """All that hangs together with `first` without crossing a seam."""
+    isle, todo = [], [first]
+    seen.add(first.index)
+    while todo:
+        f = todo.pop()
+        isle.append(f)
+        for e in f.edges:
+            if not e.seam:
+                for o in e.link_faces:
+                    if o.index not in seen:
+                        seen.add(o.index)
+                        todo.append(o)
+    return isle
+
+
+def _cast(me, loose):
+    """Any island still pulled is parted into what looks roughly one way: from its biggest face outward, each face that is within LEAN of it.
+    So the rolled edge of a plate goes with the plate. Cut along every fold instead and the roll is strips narrower than a dot of the page,
+    which come out as black bars. Each part will be laid down as its biggest face lies; see _flat."""
+    bad = (_pulled(me)[0] > PULLED) & loose
+    kept = me.attributes.get("cast") or me.attributes.new("cast", "BOOLEAN", "FACE")
+    if not bad.any():
+        return
     bm = bmesh.new()
     bm.from_mesh(me)
-    page, laid = bm.loops.layers.uv["page"], bm.faces.layers.int.get("laid")
-    seen, many = set(), 0
+    bm.faces.ensure_lookup_table()
+    cast, seen = bm.faces.layers.bool[kept.name], set()
+    for i in np.flatnonzero(bad):
+        if int(i) in seen:
+            continue
+        isle = _isle(bm.faces[int(i)], seen)
+        part, inside = {}, set(isle)
+        for big in sorted(isle, key=lambda f: -f.calc_area()):
+            if big in part:
+                continue
+            part[big], todo = big, [big]
+            while todo:
+                for e in todo.pop().edges:
+                    if not e.seam:
+                        for o in e.link_faces:
+                            if o in inside and o not in part and o.normal.dot(big.normal) > LEAN:
+                                part[o] = big
+                                todo.append(o)
+        for f in isle:
+            f[cast] = True
+            for e in f.edges:
+                if len({part.get(o) for o in e.link_faces}) > 1:
+                    e.seam = True
+    bm.to_mesh(me)
+    bm.free()
+
+
+def _flat(me):
+    """What is flat needs no unrolling: it is laid down as it is, the longest edge of its outline level. The solver shears what is long and
+    thin (nine metres of bar five centimetres high came out with its texture running aslant), and most of a ship is flat."""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    page, laid, cast = bm.loops.layers.uv["page"], bm.faces.layers.int.get("laid"), bm.faces.layers.bool.get("cast")
+    seen = set()
     for first in bm.faces:
         if first.index in seen or (laid and first[laid]):
             continue
-        isle, todo = [], [first]
-        seen.add(first.index)
-        while todo:
-            f = todo.pop()
-            isle.append(f)
-            for e in f.edges:
-                if not e.seam:
-                    for o in e.link_faces:
-                        if o.index not in seen:
-                            seen.add(o.index)
-                            todo.append(o)
+        isle = _isle(first, seen)
         n = max(isle, key=lambda f: f.calc_area()).normal
-        if any(f.normal.dot(n) < 0.9995 for f in isle):
+        if not (cast and first[cast]) and any(f.normal.dot(n) < 0.9995 for f in isle):
             continue
         e = max((e for f in isle for e in f.edges if e.seam), key=lambda e: e.calc_length(), default=None)
         if e is None or e.calc_length() < 1e-5:
             continue
-        x = (e.verts[1].co - e.verts[0].co).normalized()
+        x = e.verts[1].co - e.verts[0].co
+        x = (x - n * x.dot(n)).normalized()
         y, o = n.cross(x), e.verts[0].co.copy()
         for f in isle:
             for c in f.loops:
                 c[page].uv = ((c.vert.co - o).dot(x), (c.vert.co - o).dot(y))
-        many += 1
     bm.to_mesh(me)
     bm.free()
-    return many
 
 
 def _used(obs):
@@ -229,11 +253,14 @@ def lay_out(obs, size=4096, gap=2, cell=0.0):
     bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0)
     bpy.ops.object.mode_set(mode="OBJECT")
     was = [sum(_pulled(ob.data)[1] for ob in obs)]
-    for cut in (False, True):
-        _again(obs, free, cut)
-        for ob in obs:
-            _flat(ob.data)
-        was.append(sum(_pulled(ob.data)[1] for ob in obs))
+    _again(obs, free)
+    for ob in obs:
+        _flat(ob.data)
+    was.append(sum(_pulled(ob.data)[1] for ob in obs))
+    for ob in obs:
+        _cast(ob.data, free[ob.name])
+        _flat(ob.data)
+    was.append(sum(_pulled(ob.data)[1] for ob in obs))
     print("pulled out of shape, m2: " + ", then ".join(f"{w:.1f}" for w in was), flush=True)
     for ob in obs:
         ob.data.polygons.foreach_set("select", free[ob.name])
