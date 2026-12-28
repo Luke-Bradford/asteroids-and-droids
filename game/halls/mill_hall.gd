@@ -46,6 +46,7 @@ func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
+	dress(Fitted.new("landing", "landing"))
 	pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
@@ -59,14 +60,15 @@ func _shell() -> void:
 			if s > 0 or k not in WORKING: put(OUTWARD[k] if s > 0 and OUTWARD.has(k) else "WallDoor" if k in DOORS[s] else "WallLower%d" % LOWER[s][k], Vector3(s * 19.9, 0, z), -90 * s)
 			group = ""
 			# The upper door, on the left at bay 7, and the flue at bay 2 need a wall with nothing running across it: 1 or 4.
-			put("WallUpper%d" % UPPER[s][k], Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
+			put("WallUpper%d" % UPPER[s][k] if k > 0 else "LandingPort" if s < 0 else "LandingStar", Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
 			var open := s < 0 and k in [1, 2, 4, 5, 7, 8, 10]
 			var slope := put("ShoulderWindow" if open else "ShoulderSolid", Vector3(s * 20.0, 19.0, z))
 			# Up the slope, facing in and down.
 			var up := Vector3(-s * 8.0, 11.0, 0).normalized(); var along := Vector3(0, 0, s); slope.basis = Basis(along, up, along.cross(up))
 	put("EndWallOpen", Vector3(0, 0, BAYS * BAY - 0.4), 180)
 	for s: float in [-1.0, 1.0]: leaves.append(put("BlastLeaf", Vector3(0, 0, BAYS * BAY + 0.8), 180, true)); leaves[-1].scale.x = s
-	put("EndWall", Vector3(0, 0, 0.4), 0)
+	# tools/blender/landing.py draws the wall behind the landing, what hangs on it, and the bay of hull at either end of it.
+	put("EndWall", Vector3(0, 0, 0.4), 0); put("LandingWall", Vector3(0, LEVEL, 0.6)); put("LandingFit", Vector3(0, LEVEL, 0))
 
 
 func _walks() -> void:
@@ -178,7 +180,7 @@ func _lights() -> void:
 	# The stair has a lamp of its own.
 	group = "balcony"; put("LampArm", Vector3(-14.0, LEVEL + 3.6, 2.4))
 	if powered:
-		var l := SpotLight3D.new(); l.position = Vector3(-13.4, LEVEL + 3.4, 2.4); l.spot_angle = 62; l.spot_range = 17; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.88, 0.70); l.light_energy = 11.0; l.shadow_enabled = true; l.light_size = 0.2; hang(l); l.look_at(Vector3(-13.6, 3.0, 9.6)); _small(Vector3(-9.0, LEVEL + 2.8, 3.0), Color(1.0, 0.88, 0.70), 3.5, 9.0)
+		var l := SpotLight3D.new(); l.position = Vector3(-13.4, LEVEL + 3.4, 2.4); l.spot_angle = 62; l.spot_range = 17; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.88, 0.70); l.light_energy = 11.0; l.shadow_enabled = true; l.light_size = 0.2; hang(l); l.look_at(Vector3(-13.6, 3.0, 9.6)); _small(Vector3(-9.6, LEVEL + 2.9, 3.7), Color(1.0, 0.88, 0.70), 3.2, 9.0)
 	group = ""
 
 

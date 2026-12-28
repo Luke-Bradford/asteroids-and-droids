@@ -30,6 +30,8 @@ LEAST = 0.0004  # what is dimmer than this everywhere is not kept
 def colour_of(stem, what, paints):
     if stem in SETS and what in DRESS["as"]:
         return bake.SKINS[DRESS["as"][what]]["colour"]
+    if stem in DRESS["own"] and what not in DRESS["lamps"]:  # modelled for these skins, and names them itself
+        return bake.SKINS[DRESS["as"].get(what, what)]["colour"]
     return paints.get(what, [0.1, 0.1, 0.1])
 
 

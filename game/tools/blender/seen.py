@@ -17,15 +17,17 @@ def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1):
     eyes = [Vector(e) for e in eyes]
     for ob in obs:
         me, m = ob.data, ob.matrix_world
+        turned = m.to_3x3()
         names, seen, lucky = [x.name for x in me.materials], set(), 0
         for f in me.polygons:
             if names[f.material_index] in keep:
                 seen.add(f.index)
                 continue
-            n = f.normal
+            n = (turned @ f.normal).normalized()
             # From its middle, and for a big one from near its corners too.
             spots = [f.center] if f.area < 0.02 else [f.center, *(f.center.lerp(me.vertices[i].co, 0.85) for i in f.vertices)]
             for c in spots:
+                c = m @ c
                 first = lucky
                 for k in range(-1, len(eyes)):  # the eye that saw the last one very likely sees this one
                     e = eyes[first if k < 0 else k]
