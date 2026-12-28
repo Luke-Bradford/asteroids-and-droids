@@ -15,14 +15,16 @@ const SLOW := 4.2
 ## Paint, and what is under it: colour, how it shines, how much of it is metal, and what else is told to its shader.
 const PAINTS := {
 	"hull": [Color(0.150, 0.150, 0.143), 0.42, 0.0, {"under": Color(0.115, 0.048, 0.036)}],
-	"works": [Color(0.245, 0.243, 0.225), 0.50, 0.0, {"under": Color(0.165, 0.098, 0.078)}],
+	"works": [Color(0.245, 0.243, 0.225), 0.50, 0.0, {"under": Color(0.165, 0.098, 0.078), "aged": 1.0}],
+	"fresh": [Color(0.400, 0.402, 0.392), 0.56, 0.0, {"peels": 0.0, "uneven": 0.3, "plate": Vector2(6.6, 12.0), "bow": 0.05}],  # new, or as good as
 	"crew": [Color(0.480, 0.455, 0.395), 0.40, 0.0, {"under": Color(0.20, 0.115, 0.085), "crumple": 0.3, "plate": Vector2(12.0, 2.8), "bow": 0.10, "frames": 0.26, "rubs": 0.0}],
 	"post": [Color(0.480, 0.455, 0.395), 0.56, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(60.0, 60.0), "bow": 0.0}],
 	"lid": [Color(0.200, 0.198, 0.182), 0.36, 0.0, {"plate": Vector2(8.0, 2.6)}],
 	"door": [Color(0.120, 0.125, 0.115), 0.4, 0.0, {"plate": Vector2(5.0, 2.0)}],
 	"stores": [Color(0.235, 0.232, 0.215), 0.4, 0.0, {"plate": Vector2(5.4, 2.7)}],
 	"guts": [Color(0.075, 0.072, 0.066), 0.3, 0.0, {"blotch": 0.2}],
-	"bones": [Color(0.105, 0.062, 0.050), 0.3, 0.0, {"blotch": 0.2}],
+	"inner": [Color(0.128, 0.122, 0.110), 0.3, 0.0, {"blotch": 0.2}],
+	"bones": [Color(0.190, 0.115, 0.092), 0.3, 0.0, {"blotch": 0.2}],
 	"edge": [Color(0.22, 0.20, 0.18), 0.4, 0.5, {"blotch": 0.2}],
 	"steel": [Color(0.340, 0.335, 0.325), 0.58, 0.8, {"blotch": 0.2, "bow": 0.0}],
 	"copper": [Color(0.360, 0.180, 0.100), 0.55, 0.8, {"blotch": 0.2, "bow": 0.0}],
@@ -34,7 +36,7 @@ const PAINTS := {
 	"scoured": [Color(0.300, 0.290, 0.275), 0.55, 0.7, {"blotch": 0.2, "bow": 0.02}],
 	"old": [Color(0.105, 0.108, 0.112), 0.5, 0.4, {"blotch": 0.2, "bow": 0.0}],
 	"blank": [Color(0.180, 0.172, 0.160), 0.4, 0.1, {"plate": Vector2(3.0, 5.0)}],
-	"coil": [Color(0.060, 0.052, 0.044), 0.5, 0.2, {"ribs": 0.42}],
+	"coil": [Color(0.095, 0.084, 0.072), 0.5, 0.2, {"ribs": 0.42}],
 	"bell": [Color(0.135, 0.120, 0.112), 0.55, 0.6, {"blotch": 0.2, "plate": Vector2(9.0, 80.0), "bow": 0.0, "ribs": 0.55}],
 	"dark": [Color(0.012, 0.012, 0.012), 0.2, 0.0, {"bow": 0.0}],
 	"glass": [Color(0.012, 0.014, 0.015), 0.9, 0.0, {"bow": 0.0, "seam": 0.0}],
@@ -48,7 +50,7 @@ const PAINTS := {
 	"grate": [Color(0.105, 0.105, 0.100), 0.4, 0.4, {}],
 	"tread": [Color(0.085, 0.086, 0.080), 0.42, 0.0, {}],
 	"tread_dark": [Color(0.062, 0.065, 0.060), 0.42, 0.0, {}],
-	"grate@Deck": [Color(0.022, 0.022, 0.021), 0.35, 0.3, {"ribs": 0.45}],  # open bars, and the dark under them
+	"grate@Deck": [Color(0.007, 0.007, 0.007), 0.2, 0.0, {}],  # open bars, and the dark under them
 	"rail": [Color(0.33, 0.31, 0.26), 0.4, 0.0, {}],
 	"blanket": [Color(0.560, 0.495, 0.375), 0.12, 0.0, {"plate": Vector2(2.6, 3.45), "seam": 0.12, "cell": Vector2(2.6, 3.45), "bow": 0.26, "torn": 1.0, "crumple": 6.0, "uneven": 0.7}],
 	"cloth": [Color(0.480, 0.430, 0.330), 0.1, 0.0, {"peels": 0.0, "rubs": 0.0, "plate": Vector2(17.5, 3.1), "seam": 0.09, "cell": Vector2(3.0, 3.1), "bow": 0.12, "crumple": 6.0, "through": Color(0.055, 0.042, 0.026)}],

@@ -20,6 +20,7 @@ uniform float frames = 0.30;                // how plainly the frames behind it 
 uniform float bow = 0.105;                  // how steep the dish is
 uniform float crumple = 0.9;                // and how far it wanders from flat over some metres
 uniform float uneven = 0.6;                 // how unlike each other two plates are
+uniform float aged = 0.0;                   // 1: the sun has yellowed it, a bay at a time (YEARS in harrow_plate.gdshaderinc)
 uniform float ribs = 0.0;                   // tubes laid side by side, this far apart
 uniform float torn = 0.0;                   // 1: what is under the page's fourth number is not another paint but bare drum and frost
 uniform float blotch = 0.07;                // how uneven its colour is; the rest of the scan goes into how it shines

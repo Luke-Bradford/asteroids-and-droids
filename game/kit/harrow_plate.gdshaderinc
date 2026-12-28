@@ -1,5 +1,6 @@
 // Everything on her that is thicker than a rail. SMALL: a piece that keeps its shade and lamplight at its corners, and has no plating of its own.
 #include "res://kit/harrow.gdshaderinc"
+const float YEARS[13] = float[](0.0, 0.80, 0.0, 0.0, 0.0, 0.62, 1.0, 0.0, 0.0, 0.85, 0.0, 0.70, 0.0);
 void vertex() { spot = VERTEX; looks = NORMAL; }
 
 void fragment() {
@@ -22,7 +23,7 @@ void fragment() {
 	vec2 f = vec2(fract(along), fract(UV.y / plate.y)); vec2 off = min(f, 1.0 - f) * plate; vec2 which = sign(f - 0.5);
 	float a = line(off.x, seam, px.x); float c = line(off.y, seam, px.y); weld = max(a, c);
 	lean += which * vec2(a * step(0.012, off.x), c * step(0.012, off.y)) * 0.55 * smoothstep(0.10, 0.02, wide);
-	tone = (id - 0.5) * 0.16 + (step(0.95, id) * 0.12 - step(id, 0.04) * 0.12); tone *= uneven;
+	tone = (id - 0.5) * 0.16 + (step(0.95, id) * 0.12 - step(id, 0.04) * 0.12); tone *= uneven * (1.0 - 0.55 * aged);
 	// Dished between frames, and here and there pushed in further than that.
 	vec2 w = UV / cell; float deep = 0.35 + 1.3 * hash(floor(w) + part * 7.0); float seen = smoothstep(0.32, 0.06, wide / cell.x);
 	lean += vec2(sin(fract(w.x) * TAU) * smoothstep(0.0, 0.25, 0.5 - abs(fract(w.y) - 0.5)), sin(fract(w.y) * TAU) * 0.35 * (0.5 - 0.5 * cos(fract(w.x) * TAU))) * bow * deep * seen;
@@ -43,8 +44,11 @@ void fragment() {
 	// The sun has been on some of it for a hundred years, and what it was on is chalk.
 	float bleached = smoothstep(0.25, 0.9, dot(n, vec3(-0.74, 0.60, -0.22))) * lamps.a; col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * 1.18 + 0.012, bleached * 0.18); r = mix(r, 0.85, bleached * 0.5);
 #ifndef SMALL
-	// Not all of it was mixed in one pot: some of the older plates have yellowed, and one here and there was put on later and is whiter yet.
-	float old = hash(vec2(id * 91.7, part * 13.0)); col *= mix(vec3(1.0), old > 0.80 ? vec3(1.07, 0.96, 0.70) : old < 0.08 ? vec3(1.24, 1.23, 1.20) : vec3(1.0), smoothstep(0.1, 0.6, bleached) * uneven * peels);
+	// The paint of a whole bay is as old as the bay: the sun yellows it by age, and most where it looks the sun in the face. Which of the bays
+	// between the ribs of the works, on the side the sun is on, were never painted again, and how yellow each has gone.
+	if (aged > 0.0 && spot.z > -102.4 && spot.z < 1.6) {
+		int bay = int(floor((spot.z + 102.4) / 8.0)); float years = YEARS[clamp(bay, 0, 12)] * smoothstep(12.9, 13.0, spot.y) * smoothstep(30.0, 12.0, spot.x);
+		float faced = smoothstep(0.15, 0.95, dot(n, vec3(-0.74, 0.60, -0.22))); col *= mix(vec3(1.0), vec3(1.10, 0.955, 0.635), years * mix(0.35, 1.0, faced) * mix(0.85, 1.1, cloud)); }
 #endif
 	float ragged = (speck - 0.5) * 0.75 + (scuff - 0.5) * 0.55;
 #ifndef SMALL

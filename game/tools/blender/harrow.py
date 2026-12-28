@@ -45,6 +45,10 @@ CURLED = [(0, 0, (16, 18), 5.2, 1.5, 1), (0, 1, (19, 21), 3.4, 1.0, 1), (0, 1, (
 STRIPS = [(0, 0.30, 1, 0.9, 7.5, 0.7), (0, 0.62, 1, 0.5, 4.2, 1.4), (1, 0.18, 1, 1.1, 9.5, 0.5), (1, 0.47, 1, 0.6, 6.0, 1.1), (1, 0.80, 1, 0.8, 11.0, 0.35), (1, 0.35, -1, 0.9, 8.0, 0.8), (3, 0.55, -1, 0.7, 5.0, 1.0)]
 
 
+#: How strong the lamps in the holds and along the girder are, beside the others of hers.
+INSIDE, ALONG = 24000, 26000
+
+
 def hold_ring():
     """Once round from gunwale to gunwale under her, a strake at a time."""
     side = [TOP - (TOP - LOW - 6) * k / 7 for k in range(8)]
@@ -131,7 +135,7 @@ def hold(s):
     zs[-1] = HOLD1
     for sec, a, b in (("Fore", 0, 64), ("Hold", 64, len(zs) - 1)):
         s.on(sec)
-        s.shell(zs[a:b + 1], hold_ring(), there, "hull", "guts")
+        s.shell(zs[a:b + 1], hold_ring(), there, "hull", "inner")
     bare = [z for z in zs if any(a - 7 < z < b + 7 for a, b, _ in SKINNED)]
     for z in bare:
         s.on("Fore" if z < zs[64] else "Hold")
@@ -140,7 +144,8 @@ def hold(s):
     for a, b in ((-284, -212), (-406, -356), (-196, -162)):
         s.on("Fore" if a < -300 else "Hold")
         for x, y in ((X0 + 0.5, 6), (X0 + 0.5, -4), (X1 - 0.5, 6), (X1 - 0.5, -4), (14, LOW + 0.5), (32, LOW + 0.5)):
-            s.beam((x, y, a), (x, y, b), 0.35, 0.9, "bones")
+            for q in range(a, b, 6):  # in lengths, for it is lit where its corners are
+                s.beam((x, y, q), (x, y, min(q + 6, b)), 0.35, 0.9, "bones")
     for k in range(HOLDS + 1):
         z = HOLD0 + PITCH * k
         s.on("Fore" if k < 4 else "Hold")
@@ -150,14 +155,19 @@ def hold(s):
             for y in (LOW + 0.4, TOP - 1.2):
                 v += [(X0 + 0.4 + (X1 - X0 - 0.8) * i / n, y, z + (0.7 if (i // 2) % 2 else -0.7)) for i in range(n + 1)]
             f = [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)]
-            for e, back in ((0, False), (0.25, True)):
-                s.put([(x, y, q + e) for x, y, q in v], [q[::-1] if back else q for q in f], "guts", BIG, None, False)
+            for e, back in ((0, True), (0.25, False)):  # each looks away from the other: inside out they shade each other black
+                s.put([(x, y, q + e) for x, y, q in v], [q[::-1] if back else q for q in f], "inner", BIG, None, False)
             s.box(X0, X1, TOP - 1.4, TOP + 0.5, z - 1.0, z + 1.0, "hull", 0.15)
     for x, o in ((X0, -1), (X1, 1)):
         for a, b in ((HOLD0, -399.0), (-399.0, -276.0), (-276.0, -219.0), (-219.0, HOLD1)):
             s.on("Fore" if a < -290 else "Hold")
             # What is left of the gunwale over the bare places is the one long member they had to leave.
             s.box(x - o * 1.3, x + o * 0.55, TOP - 0.5, TOP + 0.45, a, b, "hull", 0.12)
+    # Whoever cut there had light to cut by, and nobody took it down: two lamps to each of the open bays, under the gunwale, one
+    # either side of the bulkhead in it, looking across her and aft: on to the frames of her other side and the face of the next bulkhead.
+    for z, x, o in ((-397, X1, 1), (-378, X1, 1), (-275, X1, 1), (-249, X1, 1), (-188, X0, -1), (-176, X0, -1)):
+        s.on("Fore" if z < -290 else "Hold")
+        s.work_lamp((x - o * 2.6, 7.4, z), (24 - o * 15, -4.0, z + 24), (x - o * 0.4, TOP - 0.9, z), INSIDE)
     gunwales(s)
     lids(s)
     cargo(s)
@@ -521,6 +531,7 @@ def deck_side(s):
     s.turned((SIDE - 0.1, 14.5, -56), (1, 0, 0), [(3.4, 0), (0, 0.05)], "dark", 40, SMALL)
     hullnear.stand(s, "wall", 0.42)
     gratings(s)
+    runs_aft(s)
     s.on("Kit")
     hullnear.stand(s, "kit", 0.6, ("reel_Jib", "reel_Foot"))
     s.lattice((50.5, 11.5, -32), (62.5, 14.2, -32), 0.5, "ochre", 0.07, 0.03)
@@ -551,6 +562,55 @@ def deck_side(s):
     s.vent(SIDE, -0.4, -62.2, 3.0, 2.0, stain=8.0)
     s.vent(SIDE, 0.4, -20.2, 2.4, 1.6, stain=8.0)
     s.sign("other", (SIDE + 0.12, -1.0, -40.0), (0, 0, -1), (0, 1, 0), 4.6)
+
+
+def runs_aft(s):
+    """What the works send the garden, along the wall by the lock and then under her windows: water, warmth and power. It ends where each was
+    wanted, in a box."""
+    s.on("Stay")
+
+    def bits(line, step=2.0):  # with a corner every two metres, for lamplight is kept at the corners
+        out = [Vector(line[0])]
+        for a, b in zip(line, line[1:]):
+            a, b = Vector(a), Vector(b)
+            n = max(1, round((b - a).length / step))
+            out += [a.lerp(b, i / n) for i in range(1, n + 1)]
+        return out
+
+    def bent_round(line, r=0.5):
+        out = [Vector(line[0])]
+        for a, b, c in zip(line, line[1:], line[2:]):
+            a, b, c = Vector(a), Vector(b), Vector(c)
+            u, w = (a - b).normalized() * r, (c - b).normalized() * r
+            out += [b + u, b + u * 0.3 + w * 0.3, b + w]
+        return out + [Vector(line[-1])]
+    x = SIDE + 0.85
+    for r, high, low, turn, start, end, mat in ((0.24, 15.1, 12.35, 20.1, 3.2, 34.8, "lagging"), (0.15, 14.35, 11.7, 19.65, 5.6, 31.6, "pipe")):
+        s.tube(bits(bent_round([(SIDE, high, start), (x, high, start), (x, high, turn), (x, low, turn), (x, low, end), (SIDE, low, end)])), r, mat, 10, SMALL)
+        for z in (start, end):
+            s.turned((SIDE + 0.02, high if z == start else low, z), (1, 0, 0), [(r * 2.1, 0), (r * 2.1, 0.1), (r * 1.2, 0.14), (r * 1.2, 0.3)], "worn", 12, SMALL)
+    # The tray: a floor, two lips and what lies in it.
+    for (y0, a, y1, b) in ((13.6, 4.4, 13.6, 19.2), (13.6, 19.2, 10.95, 19.2), (10.95, 19.2, 10.95, 33.2)):
+        n = max(1, round((abs(b - a) + abs(y1 - y0)) / 2.0))
+        for i in range(n):
+            q, w = (y0 + (y1 - y0) * i / n, a + (b - a) * i / n), (y0 + (y1 - y0) * (i + 1) / n, a + (b - a) * (i + 1) / n)
+            if y0 == y1:
+                s.box(SIDE + 0.45, SIDE + 1.0, y0 - 0.05, y0, q[1], w[1], "frame", kind=SMALL)
+                s.box(SIDE + 0.95, SIDE + 1.0, y0 - 0.05, y0 + 0.16, q[1], w[1], "frame", kind=SMALL)
+            else:
+                s.box(SIDE + 0.45, SIDE + 0.5, w[0], q[0], a - 0.3, a + 0.3, "frame", kind=SMALL)
+        for k in range(3):
+            o = SIDE + 0.56 + k * 0.15
+            s.tube(bits([(o, y0 + 0.07, a - 0.1 + k * 0.1), (o, y1 + 0.07, b - 0.1 + k * 0.1)]), 0.06, "rubber", 5, SMALL)
+    for z in range(5, 19, 3):
+        s.box(SIDE, SIDE + 1.0, 13.42, 13.54, z - 0.06, z + 0.06, "frame", kind=SMALL)
+        s.box(SIDE, SIDE + 0.62, 14.0, 15.45, z - 0.07, z + 0.07, "frame", kind=SMALL)
+    for z in (21.6, 24.4, 27.2, 29.9, 32.6):
+        s.box(SIDE, SIDE + 1.0, 10.77, 10.89, z - 0.06, z + 0.06, "crew", kind=SMALL)
+        s.box(SIDE, SIDE + 0.62, 11.4, 12.7, z - 0.07, z + 0.07, "crew", kind=SMALL)
+    for y, z, high, wide in ((13.0, 3.5, 1.3, 1.4), (10.3, 33.9, 1.5, 1.5)):
+        s.box(SIDE, SIDE + 0.75, y, y + high, z - wide / 2, z + wide / 2, "frame", 0.06, SMALL)
+        s.box(SIDE + 0.74, SIDE + 0.79, y + 0.15, y + high - 0.15, z - wide * 0.36, z + wide * 0.36, "door", kind=SMALL)
 
 
 def gratings(s, step=0.5, high=9.955):
@@ -612,6 +672,9 @@ def sunny_side(s):
         s.box(FAR - d, FAR, y, y + h, z - w / 2, z + w / 2, "frame", 0.1, SMALL)
         s.tube([(FAR - 0.25, y, z), (FAR - 0.25, 16.6, z)], 0.12, "pipe", 6, SMALL)
     s.doubler(FAR, -92, -77, 22.6, 28.8, "works", -1, 0.5)
+    # Two that were put on not long ago, and that the sun has not got to yet: each between one rib and the next, as they were cut.
+    s.doubler(FAR, -69.7, -63.1, 13.4, 20.6, "fresh", -1, 0.0)
+    s.doubler(FAR, -45.7, -39.1, 17.6, 29.6, "fresh", -1, 0.0)
     s.doubler(FAR, -30, -11, -1.4, 4.6, "works", -1, 1.0)
     s.sign("four", (FAR - 0.1, 22.4, -46.0), (0, 0, 1), (0, 1, 0), 11.0)
 
@@ -962,6 +1025,11 @@ def girder(s):
         z = G0 + k * step
         s.flood((36.6, 17.2, z), (26, -8, z + 13), 5200, 110, k != 10, size=0.8)
         s.flood((11.8, -8.8, z), (22, 16, z - 10), 3600, 110, k in (1, 7, 12), size=0.8)
+    # Four more, on arms, that whoever walks to the stern lights the way ahead by: they look forward along her, so from astern she is not black.
+    for z in (188.0, 245.0, 302.0, 359.0):
+        s.tube([(37.9, 18.0, z), (41.5, 18.6, z), (44.0, 17.6, z)], 0.16, "frame", kind=SMALL)
+        s.tube([(37.9, 13.0, z), (41.5, 18.6, z)], 0.10, "frame", kind=SMALL)
+        s.work_lamp((44.0, 16.2, z), (27.0, -9.0, z - 17), (44.0, 17.6, z), ALONG)
     for k in (2, 8):
         s.ladder((37.9, -8.6, G0 + k * step + 1.2), (37.9, 18.6, G0 + k * step + 1.2), (1, 0, 0))
     drums(s)

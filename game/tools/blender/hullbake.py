@@ -23,7 +23,7 @@ from hullkit import BIG, FINE, SMALL, to_b
 PAGE = 4096
 SUN = Vector((0.74, -0.60, 0.22)).normalized()  # the way its light goes, as in halls/hall.gd
 #: How big a piece is on the page beside its size on her: what is black, or never seen near, or all one thing, needs less.
-LESS = {"leaf": 0.5, "leaf_dead": 0.5, "leaf_other": 0.5, "guts": 0.55, "cloth": 0.6, "dark": 0.4, "glass": 0.4, "window": 0.05, "bell": 0.8, "pipe": 0.7, "lagging": 0.7, "stores": 0.9, "blanket": 0.85}
+LESS = {"leaf": 0.5, "leaf_dead": 0.5, "leaf_other": 0.5, "guts": 0.55, "inner": 0.55, "cloth": 0.6, "dark": 0.4, "glass": 0.4, "window": 0.05, "bell": 0.8, "pipe": 0.7, "lagging": 0.7, "stores": 0.9, "blanket": 0.85}
 GROUPS = ("flood", "window", "red")
 
 
@@ -217,7 +217,7 @@ def dress(mats, image):
         t = m.node_tree
         t.nodes.clear()
         out, plain, tell = t.nodes.new("ShaderNodeOutputMaterial"), t.nodes.new("ShaderNodeBsdfDiffuse"), t.nodes.new("ShaderNodeEmission")
-        pale = {"crew": 0.5, "post": 0.5, "works": 0.3, "blanket": 0.5, "cloth": 0.5, "leaf": 0.03, "dark": 0.02}.get(m.name, 0.18)
+        pale = {"crew": 0.5, "post": 0.5, "works": 0.3, "fresh": 0.35, "blanket": 0.5, "cloth": 0.5, "leaf": 0.03, "dark": 0.02}.get(m.name, 0.18)
         plain.inputs[0].default_value = (pale, pale, pale, 1)
         geo, bevel, dot, less = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBevel"), t.nodes.new("ShaderNodeVectorMath"), t.nodes.new("ShaderNodeMath")
         bevel.samples, dot.operation, less.operation = 8, "DOT_PRODUCT", "SUBTRACT"
