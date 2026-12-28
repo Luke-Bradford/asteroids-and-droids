@@ -92,6 +92,6 @@ void fragment() {
 	// shines, so it is given back.
 	float open = max(mix(0.35, 1.0, m.b) * mix(1.0, 0.45, m.g), 0.05);
 	AO = a.r * open; AO_LIGHT_AFFECT = 0.25;
-	if (by_air) IRRADIANCE = vec4(air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, nrm).rgb * mix(1.0, open, 0.5) / open, 1.0);
+	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, nrm); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
 	else IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);
 }

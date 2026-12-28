@@ -18,6 +18,6 @@ void fragment() {
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = mix(vec3(0.02, 0.035, 0.035), vec3(0.20, 0.185, 0.16), dust); ALPHA = clamp(mix(0.10, 0.62, dust) + edge * 0.35, 0.0, 0.92);
 	ROUGHNESS = mix(0.06, 0.85, smoothstep(0.05, 0.7, dust)); SPECULAR = 0.6; METALLIC = 0.0;
-	if (by_air) IRRADIANCE = vec4(air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)).rgb, 1.0);
+	if (by_air) IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	else IRRADIANCE = vec4(texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on, 1.0);
 }

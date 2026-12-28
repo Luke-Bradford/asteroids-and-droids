@@ -1,6 +1,6 @@
 extends SceneTree
 ## How long the graphics card takes over one picture, at set places looked at six ways round: the old rooms beside the new, so that a slow one
-## shows. AAD_SANDBOX=1 AAD_QUALITY=0|1|2 [ONLY=deep] godot --disable-vsync --path game -s dev/speed.gd
+## shows. AAD_SANDBOX=1 AAD_QUALITY=0|1|2 [ONLY=deep|crew] godot --disable-vsync --path game -s dev/speed.gd
 const FRAMES := 24
 
 var g: MillGame
@@ -11,6 +11,9 @@ func _initialize() -> void:
 	while not g.ready_to_play: await process_frame
 	var s := g.sim; g.dread.wait = 9999.0; s.on.commons = true; for f: String in ["commons", "board", "cold", "kettle", "ground"]: s.flags[f] = true
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true); print("quality %d, %s" % [g.settings.quality, RenderingServer.get_video_adapter_name()])
+	if OS.get_environment("ONLY") == "crew":
+		preload("res://dev/crew_stills.gd").power(g); s.fire.door = 1.0; s.open = 1.0
+		await _at("commons, way in", Vector3(-4.6, 0.05, 111.2)); await _at("commons, garden", Vector3(4, 0.05, 128)); await _at("crew's lock", Vector3(17.6, 0.05, 115.4)); await _at("long fire", MillFire.AT + Vector3(3.8, 0.05, -20)); await _at("the watch", MillFire.AT + Vector3(6.6, 0.05, 0.6)); await _at("homes", MillHome.at(3.0, 1.2, 0.1)); quit(); return
 	s.wheels.hatch = 1.0; s.wheels.up = true; await _at("wheel room", MillWheels.AT + Vector3(3.2, 0.05, -6.0)); await _at("wheel room, aft", MillWheels.AT + Vector3(3.6, 0.05, 7.0))
 	if OS.get_environment("ONLY") == "deep": quit(); return
 	await _at("hall", Vector3(0, 0.05, 40)); await _at("hall, far end", Vector3(8, 0.05, 90)); await _at("deck", Vector3(24, 0.05, 60)); await _at("garden, bare", Vector3(4, 0.05, 128))
@@ -26,4 +29,4 @@ func _at(name: String, at: Vector3) -> void:
 		g.yaw = look * TAU / 6.0; g.pitch = -0.1; for f in 8: await process_frame
 		var gpu: Array[float] = []; for f in FRAMES: await process_frame; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
 		gpu.sort(); var mid := gpu[FRAMES / 2]; most = maxf(most, mid); all += mid / 6.0; draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)); tris = maxi(tris, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-	print("%-22s %5.1f ms, worst way %5.1f ms, %5d draws, %.1f M triangles" % [name, all, most, draws, tris / 1.0e6])
+	print("%-22s %5.1f ms, worst way %5.1f ms, %5d draws, %.1f M triangles, %.0f MB" % [name, all, most, draws, tris / 1.0e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1.0e6])

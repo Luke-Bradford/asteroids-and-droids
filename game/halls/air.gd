@@ -1,19 +1,27 @@
 class_name Air
 extends RefCounted
 ## The light in the air of a place: how bright a white thing would be at each point of a grid all through it, by what comes off everything
-## else there. kit/air.gdshaderinc reads it. Only one place's is in use at a time, the one the watcher is in.
+## else there. kit/air.gdshaderinc reads it. Two places' are in use at a time: the one the watcher is in, and the next one that says it can be
+## seen into from there (`settle`).
 ## A room with skins and pages has two lots, its lamps and the light down its stair (tools/blender/air.py), added up in the shader. A hall has
 ## one for each of its switches (tools/blender/place.py), added up on the graphics card into one whenever a switch is thrown.
 
-const PARTS := {"lamps": "air_lamps", "stair": "air_stair"}
+const PARTS: Array[String] = ["lamps", "stair"]
 ## A part dimmer than this is left out, and a change smaller than this is not worth adding up again for.
 const LEAST := 0.004
 
-static var _now: Air
+## The places that say they can be seen, and which two of them are in use.
+static var _asked: Array[Air] = []
+static var _used: Array[Air] = [null, null]
+const SLOTS: Array[String] = ["air", "next"]
+const DARK := Vector2.ZERO
 var _held := {}
 var _from := Vector3.ZERO
 var _many := Vector3i.ZERO
 var _cell := 1.0
+## How brightly its two parts burn.
+var _burns := DARK
+var _told := [DARK, DARK]
 ## switch name -> [from, many, where it starts], for a place that has one lot for each.
 var _switches := {}
 var _tints := {}
@@ -34,7 +42,7 @@ func _init(folder: String, at: Vector3) -> void:
 		for p: Dictionary in told.parts: _switches[String(p.on)] = [Vector3i(int(p.from[0]), int(p.from[1]), int(p.from[2])), Vector3i(int(p.many[0]), int(p.many[1]), int(p.many[2])), int(p.at)]
 		_rd = RenderingServer.get_rendering_device()
 		if _rd == null: return
-		_held.lamps = Texture3DRD.new(); RenderingServer.call_on_render_thread(_ready_card.bind(FileAccess.get_file_as_bytes(folder + "air.bin"))); return
+		_held.lamps = Texture3DRD.new(); _burns = Vector2(1.0, 0.0); RenderingServer.call_on_render_thread(_ready_card.bind(FileAccess.get_file_as_bytes(folder + "air.bin"))); return
 	var layer := _many.x * _many.y * 8
 	for part: String in PARTS:
 		var bytes := FileAccess.get_file_as_bytes(folder + "air_%s.bin" % part); var slices: Array[Image] = []
@@ -42,14 +50,14 @@ func _init(folder: String, at: Vector3) -> void:
 		var t := ImageTexture3D.new(); t.create(Image.FORMAT_RGBAH, _many.x, _many.y, _many.z * 6, false, slices); _held[part] = t
 
 
-## How brightly the lamps and the light down the stair burn. This place's is what is read from now on.
-func shine(lamps: float, stair: float) -> void: _take(); RenderingServer.global_shader_parameter_set("air_shine", Vector2(lamps, stair))
+## How brightly the lamps and the light down the stair burn. It can be seen from where the watcher is.
+func shine(lamps: float, stair: float) -> void: _burns = Vector2(lamps, stair); _ask()
 
 
 ## How far each switch is on: its name -> a Color, what its light is multiplied by. What is not named is off.
 func throw(on: Dictionary) -> void:
 	if _rd == null: return
-	if _now != self: _take(); RenderingServer.global_shader_parameter_set("air_shine", Vector2(1.0, 0.0))
+	_ask()
 	var tints := {}
 	for name: String in on: var c: Color = on[name]; if _switches.has(name) and maxf(c.r, maxf(c.g, c.b)) > LEAST: tints[name] = c
 	if _said and tints.size() == _tints.size() and tints.keys().all(func(n: String) -> bool: return _tints.has(n) and _near(tints[n], _tints[n])): return
@@ -61,17 +69,39 @@ func throw(on: Dictionary) -> void:
 	RenderingServer.call_on_render_thread(_add_up.bind(list, k))
 
 
-func leave() -> void: if _now == self: _now = null; RenderingServer.global_shader_parameter_set("air_shine", Vector2.ZERO)
+## It cannot be seen from there.
+func leave() -> void: _asked.erase(self)
+
+
+func _ask() -> void: if not _asked.has(self): _asked.append(self)
+
+
+## How far a point is from being in it.
+func off(p: Vector3) -> float: return p.distance_to(p.clamp(_from, _from + Vector3(_many) * _cell))
+
+
+## Once a picture: of the places that can be seen, the one `eye` is in is read first, and then the nearest of the others.
+static func settle(eye: Vector3) -> void:
+	var by := _asked.duplicate(); by.sort_custom(func(a: Air, b: Air) -> bool: return a.off(eye) < b.off(eye))
+	for k in SLOTS.size():
+		var a: Air = by[k] if k < by.size() else null
+		if a != _used[k]:
+			_used[k] = a
+			if a == null: RenderingServer.global_shader_parameter_set(SLOTS[k] + "_shine", DARK); continue
+			a._take(SLOTS[k]); a._told[k] = DARK
+		if a != null and a._told[k] != a._burns: a._told[k] = a._burns; RenderingServer.global_shader_parameter_set(SLOTS[k] + "_shine", a._burns)
+
+
+## The ship is put away.
+static func forget() -> void: _asked.clear(); _used.fill(null); for s in SLOTS: RenderingServer.global_shader_parameter_set(s + "_shine", DARK)
 
 
 static func _near(a: Color, b: Color) -> bool: return maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b))) < LEAST
 
 
-func _take() -> void:
-	if _now == self: return
-	_now = self
-	for part: String in _held: RenderingServer.global_shader_parameter_set(PARTS[part], _held[part])
-	RenderingServer.global_shader_parameter_set("air_from", _from); RenderingServer.global_shader_parameter_set("air_size", Vector3(_many) * _cell); RenderingServer.global_shader_parameter_set("air_many", Vector3(_many))
+func _take(slot: String) -> void:
+	for part: String in PARTS: if _held.has(part): RenderingServer.global_shader_parameter_set("%s_%s" % [slot, part], _held[part])
+	RenderingServer.global_shader_parameter_set(slot + "_from", _from); RenderingServer.global_shader_parameter_set(slot + "_size", Vector3(_many) * _cell); RenderingServer.global_shader_parameter_set(slot + "_many", Vector3(_many))
 
 
 # From here down: only on the thread that draws.

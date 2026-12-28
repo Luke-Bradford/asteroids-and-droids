@@ -3,6 +3,7 @@ shader_type spatial;
 // it is, and how it differs from the next.
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
+#include "res://kit/air.gdshaderinc"
 uniform vec3 young : source_color = vec3(0.20, 0.42, 0.07);
 uniform vec3 grown : source_color = vec3(0.08, 0.24, 0.05);
 uniform vec3 ripe : source_color = vec3(0.52, 0.43, 0.23);
@@ -26,4 +27,6 @@ void fragment() {
 	hue *= 0.72 + 0.56 * own.y; hue = mix(hue, hue.grr * vec3(1.0, 0.92, 0.5), (own.z - 0.5) * 0.24);
 	if (!FRONT_FACING) hue = mix(hue, vec3(dot(hue, vec3(0.33))), 0.18) * 1.12;
 	ALBEDO = hue; ROUGHNESS = 1.0 - shines; SPECULAR = 0.35; BACKLIGHT = hue * 0.9;
+	// It gets what comes from either side, for it is thin.
+	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); IRRADIANCE = air_at(p, n) * vec4(vec3(0.7), 1.0) + air_at(p, -n) * vec4(vec3(0.5), 0.0);
 }
