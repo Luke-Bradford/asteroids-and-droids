@@ -135,6 +135,22 @@ def soften(px, path):
     print(f"wrote {path} {size}", flush=True)
 
 
+def spread_out(px, far):
+    """Carry what lies along every edge on for `far` dots into the empty page beside it, and never on to what lies there already."""
+    full = px[..., 3] > 0.5
+    print(f"{full.mean() * 100:.0f} % of the page is written on", flush=True)
+    for _ in range(far):
+        total, many = np.zeros_like(px[..., :3]), np.zeros(full.shape, "f4")
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            total += np.roll(px[..., :3] * full[..., None], (dy, dx), (0, 1))
+            many += np.roll(full, (dy, dx), (0, 1))
+        new = ~full & (many > 0)
+        px[new, :3] = total[new] / many[new][:, None]
+        full |= new
+    px[..., 3] = 1.0
+    return px
+
+
 def lift_marks(obs):
     """Paint and stains lie on things and are cut out by the game, so they may not shade what is under them: they go to pieces of their own."""
     lifted = []
@@ -166,7 +182,8 @@ def bake(page, what, folder, samples):
     s = bpy.context.scene
     obs = [o for o in bpy.data.objects if o.get("page") == page and "Copy" not in o.name]
     size = obs[0]["dots"] if what == "marks" else obs[0]["dots"] // 2
-    img = bpy.data.images.new(page, size, size, alpha=False, float_buffer=what != "marks", is_data=True)
+    img = bpy.data.images.new(page, size, size, alpha=True, float_buffer=what != "marks", is_data=True)
+    img.pixels.foreach_set(np.zeros(size * size * 4, "f4"))  # what is still see-through afterwards, nothing lies on
     if what == "marks":
         paint_marks()
     else:
@@ -181,7 +198,7 @@ def bake(page, what, folder, samples):
     marks = [o for o in every if o.get("page") == page or o.name[:-5] in [x.name for x in obs]]
     s.cycles.samples = samples or {"marks": 12, "lamps": 256, "stair": 128}[what]
     b = s.render.bake
-    b.margin, b.margin_type = 8, "EXTEND"
+    b.margin = 0  # its own goes round each piece in turn, over the edges of those it did before
     b.use_pass_direct, b.use_pass_indirect, b.use_pass_color = what == "stair", True, False
     for which in (obs, marks):  # first with nothing lying on anything, then what lies there
         for o in every:
@@ -194,17 +211,19 @@ def bake(page, what, folder, samples):
             ob.data.uv_layers.active = ob.data.uv_layers["page"]
             ob.data.uv_layers["page"].active_render = True
         bpy.context.view_layer.objects.active = which[0]
-        b.use_clear = which is obs
+        b.use_clear = False
         bpy.ops.object.bake(type="EMIT" if what == "marks" else "DIFFUSE")
-    if what == "marks":
-        write(img, folder / f"{page}_marks.png", "PNG", size)
-        return
     px = np.empty(size * size * 4, "f4")
     img.pixels.foreach_get(px)
     px = px.reshape(size, size, 4)
+    if what == "marks":
+        plain = bpy.data.images.new("plain", size, size, alpha=False, is_data=True)
+        plain.pixels.foreach_set(spread_out(px, 8).ravel())
+        write(plain, folder / f"{page}_marks.png", "PNG", size)
+        return
     lit = px[..., :3].sum(2) > 0
     print(f"{page} {what}: mean {px[lit][:, :3].mean(0).round(3) if lit.any() else 0}", flush=True)
-    soften(px, folder / f"{page}_{what}.exr")
+    soften(spread_out(px, 8), folder / f"{page}_{what}.exr")
 
 
 def pieces(path):
