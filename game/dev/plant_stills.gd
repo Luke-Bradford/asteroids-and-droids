@@ -19,7 +19,8 @@ func _go() -> void:
 		if not skin.pieces.has(n): continue
 		for q: Array in stands[n]:
 			var m := skin.put(n); m.transform = Transform3D(Vector3(q[3], q[4], q[5]), Vector3(q[6], q[7], q[8]), Vector3(q[9], q[10], q[11]), Vector3(q[0], q[1], q[2])); room.add_child(m)
-			if OS.has_environment("RIME") and n.begins_with("Hoop"): for o in skin.own(m, ["case", "steel", "frame", "skin_pale"]): o.set_shader_parameter("rime", float(OS.get_environment("RIME"))); o.set_shader_parameter("rime_from", m.position + MillGallery.COLDEST); o.set_shader_parameter("rime_too", m.position + MillGallery.TAIL); o.set_shader_parameter("rime_reach", 2.4)
+			if OS.has_environment("RIME") and n.begins_with("Hoop"):
+				var iced := skin.own(m, MillGallery.WHITENS); MillGallery.frost(iced, MillGallery.NECKS.map(func(k: Vector3) -> Vector3: return m.position + k), 60.0 if is_equal_approx(m.position.z, 10.0) else 0.44); for o in iced: o.set_shader_parameter("rime", float(OS.get_environment("RIME")))
 	skin.light_up(room, AABB(Vector3(-5.9, -0.1, -36.7), Vector3(14.6, 6.9, 69.9)), Vector3.ZERO, MillGallery.MIRRORS, MillGallery.MIRROR); var lamps := float(OS.get_environment("LAMPS")) if OS.has_environment("LAMPS") else 1.0
 	var env := WorldEnvironment.new(); env.environment = Hall.environment(true); env.environment.ambient_light_energy = 0.0; env.environment.volumetric_fog_enabled = false; world.add_child(env)
 	root.positional_shadow_atlas_size = 8192; root.use_taa = true; root.anisotropic_filtering_level = Viewport.ANISOTROPY_16X; var eye := Camera3D.new(); eye.fov = 72; eye.near = 0.03; world.add_child(eye); eye.current = true

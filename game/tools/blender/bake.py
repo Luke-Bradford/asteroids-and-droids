@@ -89,7 +89,7 @@ def paint_light(what):
         link.new(dull.outputs[0], out.inputs["Surface"])
         if skin.get("lamp", "-") == SHINES.get(what):
             glow = n.new("ShaderNodeEmission")
-            glow.inputs["Color"].default_value, glow.inputs["Strength"].default_value = (*skin["colour"], 1), STRIP * skin.get("bright", 1.0)
+            glow.inputs["Color"].default_value, glow.inputs["Strength"].default_value = (*skin["colour"], 1), STRIP * skin.get("throws", skin.get("bright", 1.0))
             link.new(glow.outputs[0], out.inputs["Surface"])
 
 

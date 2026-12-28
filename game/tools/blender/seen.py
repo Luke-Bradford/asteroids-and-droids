@@ -12,7 +12,8 @@ def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near
     for ob in [*obs, *also]:
         base, m = len(verts), ob.matrix_world
         verts += [m @ v.co for v in ob.data.vertices]
-        tris += [[base + i for i in f.vertices] for f in ob.data.polygons]
+        clear = [x.name == "mark" or x.name.endswith("glass") for x in ob.data.materials]  # one sees past paint and through a pane, to what is behind
+        tris += [[base + i for i in f.vertices] for f in ob.data.polygons if not clear[f.material_index]]
     tree = BVHTree.FromPolygons(verts, tris)
     eyes = [Vector(e) for e in eyes]
     for ob in obs:
