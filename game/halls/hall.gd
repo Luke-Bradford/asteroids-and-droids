@@ -276,6 +276,9 @@ static func environment(with_power: bool) -> Environment:
 ## shadow leaks, and daylight comes up speckled through solid hull.
 ## Which way the light of the sun goes.
 const SUN := Vector3(0.74, -0.60, 0.22)
+const SUNLIGHT := 4.4
+## How much of it dust takes up: how plain its beams are.
+const SUN_IN_DUST := 1.7
 static func starlight() -> DirectionalLight3D:
-	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SUN.normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = 4.4; l.light_angular_distance = 0.0
-	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.directional_shadow_split_1 = 0.07; l.directional_shadow_split_2 = 0.18; l.directional_shadow_split_3 = 0.45; l.shadow_blur = 1.5; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 1.7; return l
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SUN.normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = SUNLIGHT; l.light_angular_distance = 0.0
+	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.directional_shadow_split_1 = 0.07; l.directional_shadow_split_2 = 0.18; l.directional_shadow_split_3 = 0.45; l.shadow_blur = 1.5; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = SUN_IN_DUST; return l

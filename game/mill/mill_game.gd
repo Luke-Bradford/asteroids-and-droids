@@ -101,6 +101,7 @@ var _mouse := Vector2.ZERO
 var _tune := AutoTune.new()
 var _was_at := Vector3.ZERO
 var _lit := 0.0
+var _indoors := 0.0
 var _crew := 0.0
 var _cutting := false
 var _refused := -1
@@ -1167,6 +1168,7 @@ func _spill() -> void:
 func _open_eyes(dt: float) -> void:
 	# Eyes open to the dark, and close again when the lamps come up.
 	var e := world.environment; _lit = move_toward(_lit, 1.0 if sim.working("hall") else 0.0, dt * 0.25); _crew = move_toward(_crew, 1.0 if camera.position.z > 104.0 and MillPorch.aboard(camera.position) else 0.0, dt * 0.7); e.ambient_light_energy = lerpf(lerpf(0.13, 0.10, _lit), 0.05, _crew); e.tonemap_exposure = lerpf(lerpf(1.52, 1.10, _lit), 0.95, _crew) * eye.gives(_lit, _crew * smoothstep(-4.0, -1.0, camera.position.y) * float(sim.working("commons"))); eye.show_as("lance" if sighting else sim.shape, dt); e.volumetric_fog_density = lerpf(lerpf(0.0042, 0.0026, _lit), 0.0018, _crew); lamp.light_energy = lerpf(LAMP, LAMP_BY_DAY, maxf(_lit, _crew * float(sim.working("commons")))) * (0.6 if climbing() else 1.0)
+	_indoors = move_toward(_indoors, 1.0 if MillHall.INSIDE.has_point(camera.position) else 0.0, dt * 0.8); sun.light_energy = lerpf(Hall.SUNLIGHT, lerpf(MillHall.SUN_DARK, MillHall.SUN_LIT, _lit), _indoors); sun.light_volumetric_fog_energy = Hall.SUN_IN_DUST * Hall.SUNLIGHT / sun.light_energy
 	# Out there it is hard black and hard light: nothing hangs in it.
 	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting)
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)

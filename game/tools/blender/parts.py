@@ -142,6 +142,12 @@ def octagon(w, h, cut=0.2, r=0.06, n=3):
     return soften([(x - c, y), (-x + c, y), (-x, y - c), (-x, -y + c), (-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c)], r, n)
 
 
+def squared(w, h, cut=0.2, r=0.06):
+    """What the mill hall's machines are cut to: a w by h rectangle with its corners just rounded, as a press or a flame leaves them. It takes
+    the same four numbers as `octagon`, which it was put in place of there."""
+    return rounded(w, h, min(0.045, cut * 0.35), 4)
+
+
 def moved(outline, x, y):
     return [(a + x, b + y) for a, b in outline]
 
