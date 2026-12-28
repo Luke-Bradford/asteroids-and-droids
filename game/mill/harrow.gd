@@ -15,10 +15,9 @@ const SLOW := 4.2
 ## Paint, and what is under it: colour, how it shines, how much of it is metal, and what else is told to its shader.
 const PAINTS := {
 	"hull": [Color(0.150, 0.150, 0.143), 0.42, 0.0, {"under": Color(0.115, 0.048, 0.036)}],
-	"works": [Color(0.245, 0.243, 0.225), 0.50, 0.0, {"under": Color(0.165, 0.098, 0.078), "aged": 1.0}],
-	"fresh": [Color(0.400, 0.402, 0.392), 0.56, 0.0, {"peels": 0.0, "uneven": 0.3, "plate": Vector2(6.6, 12.0), "bow": 0.05}],  # new, or as good as
-	"crew": [Color(0.480, 0.455, 0.395), 0.40, 0.0, {"under": Color(0.20, 0.115, 0.085), "crumple": 0.3, "plate": Vector2(12.0, 2.8), "bow": 0.10, "frames": 0.26, "rubs": 0.0}],
-	"post": [Color(0.480, 0.455, 0.395), 0.56, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(60.0, 60.0), "bow": 0.0}],
+	"works": [Color(0.245, 0.243, 0.225), 0.50, 0.0, {"under": Color(0.125, 0.057, 0.042), "aged": 1.0, "crumple": 2.0, "tilt": 0.075}],
+	"crew": [Color(0.300, 0.289, 0.258), 0.40, 0.0, {"under": Color(0.15, 0.072, 0.052), "uneven": 0.9, "crumple": 1.4, "aged": 0.7, "tilt": 0.075, "rubs": 0.0}],
+	"post": [Color(0.300, 0.289, 0.258), 0.56, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(60.0, 60.0), "bow": 0.0}],
 	"lid": [Color(0.200, 0.198, 0.182), 0.36, 0.0, {"plate": Vector2(8.0, 2.6)}],
 	"door": [Color(0.120, 0.125, 0.115), 0.4, 0.0, {"plate": Vector2(5.0, 2.0)}],
 	"stores": [Color(0.235, 0.232, 0.215), 0.4, 0.0, {"plate": Vector2(5.4, 2.7)}],
@@ -48,9 +47,12 @@ const PAINTS := {
 	"ingot": [Color(0.33, 0.33, 0.33), 0.55, 0.8, {"plate": Vector2(4.4, 1.1), "seam": 0.10, "bow": 0.0}],
 	"deck": [Color(0.080, 0.090, 0.082), 0.35, 0.1, {"plate": Vector2(6.0, 2.0)}],
 	"grate": [Color(0.105, 0.105, 0.100), 0.4, 0.4, {}],
-	"tread": [Color(0.085, 0.086, 0.080), 0.42, 0.0, {}],
-	"tread_dark": [Color(0.062, 0.065, 0.060), 0.42, 0.0, {}],
-	"grate@Deck": [Color(0.007, 0.007, 0.007), 0.2, 0.0, {}],  # open bars, and the dark under them
+	"tread": [Color(0.056, 0.055, 0.050), 0.42, 0.0, {}],
+	"tread_dark": [Color(0.047, 0.046, 0.042), 0.42, 0.0, {}],
+	# From where she is seen whole her deck is one dark thing: worn plate, and open bars with the dark under them, come to the same.
+	"tread@Deck": [Color(0.036, 0.035, 0.032), 0.3, 0.0, {"dusty": 0.45}],
+	"tread_dark@Deck": [Color(0.032, 0.031, 0.029), 0.3, 0.0, {"dusty": 0.45}],
+	"grate@Deck": [Color(0.025, 0.0245, 0.023), 0.2, 0.0, {"dusty": 0.45}],
 	"rail": [Color(0.33, 0.31, 0.26), 0.4, 0.0, {}],
 	"blanket": [Color(0.560, 0.495, 0.375), 0.12, 0.0, {"plate": Vector2(2.6, 3.45), "seam": 0.12, "cell": Vector2(2.6, 3.45), "bow": 0.26, "torn": 1.0, "crumple": 6.0, "uneven": 0.7}],
 	"cloth": [Color(0.480, 0.430, 0.330), 0.1, 0.0, {"peels": 0.0, "rubs": 0.0, "plate": Vector2(17.5, 3.1), "seam": 0.09, "cell": Vector2(3.0, 3.1), "bow": 0.12, "crumple": 6.0, "through": Color(0.055, 0.042, 0.026)}],

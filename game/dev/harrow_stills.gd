@@ -33,7 +33,10 @@ func _initialize() -> void:
 		await put({YARDS: MillTurn.STILL + Vector3(0, -1.0, 0), KETTLE: MillKettle.AT + Vector3(0, 0.05, -4.0), HOME: MillTender.line(30.0)}[from]); await idle(1.5); g.hud.visible = false; for m: Node3D in g.arms.get_children(): m.visible = false
 		for n: String in names:
 			var v: Array = VIEWS[n]; var ship: Node3D = {YARDS: g.yards._ship, KETTLE: g.hull._ship, HOME: g.rock.ship}[from]; eye.environment = g.camera.environment; eye.attributes = g.camera.attributes; eye.near = 0.03; eye.far = g.camera.far; eye.fov = v[2]; eye.make_current()
-			for f in 40: eye.global_position = ship.global_transform * (v[0] as Vector3); eye.look_at(ship.global_transform * (v[1] as Vector3), ship.global_basis.y); await process_frame
+			# Long Tom is stopped where TURN says (in radians), or two pictures of the same place are never of the same thing.
+			for f in 40:
+				if from == YARDS and OS.get_environment("TURN") != "": s.turn.angle = float(OS.get_environment("TURN"))
+				eye.global_position = ship.global_transform * (v[0] as Vector3); eye.look_at(ship.global_transform * (v[1] as Vector3), ship.global_basis.y); await process_frame
 			await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOTS"), n])
 			# Told from the ship each time, for the Yards turn and take the eye round with them.
 			for k in int(OS.get_environment("DRIFT")):

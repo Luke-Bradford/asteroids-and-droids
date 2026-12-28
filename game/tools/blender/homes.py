@@ -25,6 +25,7 @@ WELLS = ((15.0, -1.95), (15.0, 1.95))
 WELL = 0.86
 STAIR = (-0.45, 3.9, 1.7)  # the way down through the roof: its middle, how long, how wide
 KEEP |= {n: 0.85 for n in ("HomeShell", "HomeDeck", "HomeStair", "HomeBunk", "HomeBunkB", "HomeBunkLast", "HomeTable", "HomePane", "HomeLamp", "HomePlant", "HomeStall", "HomeHooks", "HomeBoots", "HomeLeaf", "HomePalm", "HomeFold", "HomeSpread", "Board")}
+KEEP["HomeHead"] = 0.8
 KEEP["HomeDeck"] = 1.0  # what is thinned out first is the flat of a wall, and that is where its shade is kept
 
 
@@ -76,10 +77,6 @@ def outer():
         for sz in (-1, 1):
             t = r.uniform(1.6, 3.4)
             loft(p, "frame", up(sx * w, ROOF - 0.02, sz * w), [(1.6, 1.6, 0.3, 0.0), (1.6, 1.6, 0.3, 0.45), (1.05, 1.05, 0.26, 0.95), (1.0, 1.0, 0.26, t * 0.75), (0.80, 0.90, 0.2, t, r.uniform(-0.3, 0.3), r.uniform(-0.3, 0.3))], n=5)
-            # What each rope is made fast to: two cheeks and a pin, and the rope's own eye turned round it.
-            for q in (-0.13, 0.13):
-                shell(p, "frame", at(sx * 2.7, ROOF + 0.17, sz * 2.7 + q), (0.52, 0.42, 0.07), 0.16, 0.02)
-            p.cyl("steel", at(sx * 2.7, ROOF + 0.24, sz * 2.7, 0, FACE), 0.075, 0.42, 20, 0.01)
             shell(p, "frame", up(sx * 2.7, ROOF + 0.02, sz * 2.7), (0.9, 0.8, 0.08), 0.12, 0.02)
             for q in ((-0.36, -0.3), (0.36, -0.3), (-0.36, 0.3), (0.36, 0.3)):
                 bolt_head(p, at(sx * 2.7 + q[0], ROOF + 0.06, sz * 2.7 + q[1], 0, -90), 0.045)
@@ -116,6 +113,44 @@ def outer():
             q = at(x, -1.75, z, 45 + 90 * k) @ at(0, 0, WELL + 0.42)
             loft(p, "accent", q @ at(0, 0, 0, 0, 60), [(0.30, 0.26, 0.06, 0.0), (0.22, 0.20, 0.05, 0.55), (0.24, 0.30, 0.05, 1.05), (0.12, 0.12, 0.03, 1.25)], n=4)
     wear_rims(p, 0.014, 0.016)
+    return lean(p)
+
+
+def head():
+    """What the four ropes are made fast to, and what somebody put up on the roof to find the way down by. Nothing here is solid, or nobody could
+    get off a rope. Each rope ends 2.24 m up, in a cast socket; a shackle goes through the socket's eye and through a plate welded to the roof."""
+    p = Piece("HomeHead")
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x, z, y = sx * 2.7, sz * 2.7, ROOF
+            shell(p, "frame", up(x, y + 0.06, z), (1.7, 1.25, 0.09), 0.14, 0.02)
+            for a in (-0.70, 0.70):
+                for b in (-0.46, 0.46):
+                    bolt_head(p, at(x + a, y + 0.105, z + b, 0, -90), 0.055)
+            crown = [(0.33 * math.cos(math.radians(t)), 0.62 + 0.33 * math.sin(math.radians(t))) for t in range(-10, 191, 20)]
+            pierced(p, "frame", at(x, y + 0.08, z), [(-0.62, 0.0), (0.62, 0.0), *crown], [moved(rounded(0.22, 0.22, 0.109, 5), 0, 0.62)], 0.17, 0.014)
+            for a in (-0.30, 0.30):
+                pierced(p, "frame", at(x + a, y + 0.08, z, 90), [(0.07, 0.0), (0.52, 0.0), (0.50, 0.08), (0.07, 0.42)], [], 0.07, 0.01)
+                pierced(p, "frame", at(x + a, y + 0.08, z, 90), [(-0.52, 0.0), (-0.07, 0.0), (-0.07, 0.42), (-0.50, 0.08)], [], 0.07, 0.01)
+            pin = y + 0.70
+            p.cyl("steel", at(x, pin, z, 0, FACE), 0.092, 0.78, 24, 0.012)
+            for s in (-1, 1):
+                p.cyl("steel", at(x, pin, z + s * 0.25, 0, FACE), 0.175, 0.15, 28, 0.02)
+            p.cyl("steel", at(x, pin, z + 0.385, 0, FACE), 0.155, 0.10, 6, 0.012)
+            p.pipe("steel", [(x, pin, z - 0.25), (x, y + 1.50, z - 0.25), (x, y + 1.50, z + 0.25), (x, pin, z + 0.25)], 0.085, 0.24, 18)
+            p.pipe("frame", [(x - 0.23, y + 1.98, z), (x - 0.23, y + 1.35, z), (x + 0.23, y + 1.35, z), (x + 0.23, y + 1.98, z)], 0.080, 0.22, 18)
+            p.lathe("frame", at(x, y + 1.88, z), [(0, 0.0), (0.31, 0.0), (0.35, 0.05), (0.35, 0.20), (0.245, 0.70), (0.225, 0.80), (0.16, 0.83), (0, 0.83)], 40)
+            for h in (0.27, 0.36):
+                p.lathe("accent", at(x, y + 1.88 + h, z), [(0.325 - (h - 0.2) * 0.21, -0.03), (0.345 - (h - 0.2) * 0.21, -0.02), (0.338 - (h - 0.2) * 0.21, 0.02), (0.315 - (h - 0.2) * 0.21, 0.03)], 40)
+    # A lamp on a bent pole beside the way down, with a line to it out of the hatch.
+    x, z = 2.15, 1.35
+    pod(p, "frame", up(x, ROOF, z), (0.42, 0.42, 0.10), 0.08, 0.03, 0.0, 5, 4)
+    p.pipe("steel", [(x, ROOF + 0.05, z), (x, ROOF + 1.95, z), (x - 0.62, ROOF + 2.05, z - 0.18)], 0.036, 0.28, 14)
+    q = at(x - 0.68, ROOF + 1.98, z - 0.20, 0, 0, 12)
+    p.lathe("accent", q, [(0, 0.15), (0.07, 0.15), (0.09, 0.10), (0.24, -0.02), (0.25, -0.07), (0.235, -0.07), (0.08, 0.05), (0, 0.05)], 36)
+    p.lathe("bulb", q, [(0, -0.12), (0.10, -0.10), (0.13, -0.04), (0.10, 0.02), (0, 0.04)], 28)
+    p.pipe("rubber", [(STAIR[0] + STAIR[1] / 2 + 0.05, ROOF + 0.22, 0.5), (1.85, ROOF + 0.24, 0.62), (1.95, ROOF + 0.04, 0.95), (x, ROOF + 0.04, z - 0.18), (x + 0.03, ROOF + 0.5, z - 0.045), (x + 0.02, ROOF + 1.9, z - 0.045)], 0.018, 0.12, 10)
+    wear_rims(p, 0.010, 0.012)
     return lean(p)
 
 
@@ -490,6 +525,8 @@ def board():
 if __name__ == "__main__":
     start(soft=0.05, grid=2.4, near=1.4)
     outer()
+    shapes.SOFT, shapes.GRID, shapes.NEAR = 0.02, 0.6, 0.4
+    head()
     shapes.SOFT, shapes.GRID, shapes.NEAR, shapes.MOST = 0.03, 0.5, 0.7, 64  # finer than the shade reaches, or one dark corner makes a triangle
     deck()
     shapes.MOST = 16

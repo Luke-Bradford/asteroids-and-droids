@@ -288,11 +288,16 @@ def dented(p, draw, marks, fine=0.55):
 
 
 def pit(p, where, r, seed=0):
-    """Where a stone hit: a lip of bright metal round a dark burnt bowl. Faces +z."""
-    n, q = 15, random.Random(seed)
-    wob = [q.uniform(0.82, 1.18) for _ in range(n)]
-    rows = [[where @ Vector((rad * r * wob[k] ** e * math.cos(k * math.tau / n), rad * r * wob[k] ** e * math.sin(k * math.tau / n), h * r)) for k in range(n)]
-            for rad, h, e in ((1.35, -0.02, 2.2), (1.05, 0.15, 1), (0.86, 0.17, 1), (0.62, 0.05, 1), (0.25, 0.01, 0.5))]
+    """Where a stone hit: a dark burnt bowl, and a low lip of metal that was pushed up more on one side than on the other. Faces +z."""
+    n, q = 18, random.Random(seed)
+    turn, long, side = q.uniform(0, math.tau), q.uniform(1.0, 1.35), q.uniform(0, math.tau)
+    rough = [q.uniform(-1, 1) for _ in range(n)]
+    wob = [1 + 0.10 * (rough[k] + rough[k - 1]) * 0.5 for k in range(n)]
+    high = [0.35 + 0.65 * max(0.0, math.cos(k * math.tau / n - side)) + 0.25 * rough[(k * 5) % n] for k in range(n)]
+    around = lambda k, rad: Vector((rad * r * wob[k] * long * math.cos(k * math.tau / n), rad * r * wob[k] * math.sin(k * math.tau / n), 0))
+    spun = where @ at(0, 0, 0, 0, 0, math.degrees(turn))
+    rows = [[spun @ (around(k, rad) + Vector((0, 0, (h + up * high[k]) * r))) for k in range(n)]
+            for rad, h, up in ((1.45, -0.02, 0.0), (1.12, 0.015, 0.055), (0.92, 0.02, 0.07), (0.66, 0.02, 0.02), (0.25, 0.012, 0.0))]
     skin(p, "steel", rows[:4], ends=False)
     skin(p, "iron", rows[3:], ends=False)
     p.bm.faces.new([p.bm.verts.new(v) for v in rows[-1]]).material_index = p._slot("iron")
@@ -307,7 +312,7 @@ def scrape(p, where, long, wide, seed=0):
         for k in range(n + 1):
             t = k / n
             w = wide * 0.5 * (0.12 + min(1.0, t * 5, (1 - t) * 1.6) * q.uniform(0.6, 1.0))
-            rows.append([where @ Vector((x0 + (t - 0.5) * far, off + 0.02 * far * math.sin(t * 3 + seed) + b * w, h)) for b, h in ((-0.8, -0.004), (-0.45, 0.014), (-0.1, 0.004), (0.45, 0.016), (0.85, -0.004))])
+            rows.append([where @ Vector((x0 + (t - 0.5) * far, off + 0.02 * far * math.sin(t * 3 + seed) + b * w, h)) for b, h in ((-0.8, -0.003), (-0.45, 0.005), (-0.1, 0.002), (0.45, 0.006), (0.85, -0.003))])
         skin(p, "steel", rows)
 
 
@@ -473,9 +478,71 @@ def scars(p, seed, spots, n=6):
         w, wide, high = r.choice(spots)
         q = w @ at(r.uniform(-0.38, 0.38) * wide, r.uniform(-0.36, 0.36) * high, 0.002, 0, 0, r.uniform(-40, 40))
         if k % 3 == 2:
-            scrape(p, w @ at(0, r.uniform(-0.2, 0.2) * high, 0.002, 0, 0, r.uniform(-40, 40)), min(wide, high) * r.uniform(0.4, 0.75), r.uniform(0.05, 0.08), seed + k)
+            scrape(p, w @ at(0, r.uniform(-0.2, 0.2) * high, 0.002, 0, 0, r.uniform(-40, 40)), min(wide, high) * r.uniform(0.16, 0.32), r.uniform(0.020, 0.036), seed + k)
         else:
-            pit(p, q, r.uniform(0.05, 0.15), seed + k)
+            pit(p, q, r.uniform(0.025, 0.075), seed + k)
+
+
+#: What can be reached from the deck of each bay: the joints of its plates, each under a batten from one height to another, and the lines clipped
+#: to it, each out of the hull and back in. One joint and one line to every three metres or so; the plate between has nothing on it.
+#: mill/mill_rock.gd writes the number of the frame on the plate each batten has at TAG (TAGS there).
+JOINTS = {
+    "HullOut0": ((2.2, 1.25, 7.9), (4.0, -1.2, 7.9)),
+    "HullOut1": ((-0.3, 1.55, 5.0), (1.2, 5.2, 7.9), (4.0, -1.2, 7.9)),
+    "HullOut2": ((-1.9, -1.2, 3.9), (4.0, -1.2, 7.9)),
+    "HullOut3": ((-0.4, -1.2, 7.9), (1.9, -1.2, 4.6), (4.0, -1.2, 7.9)),
+    "HullOut4": ((-2.0, -1.2, 4.2), (0.1, -1.2, 7.9), (4.0, -1.2, 7.9)),
+    "HullOutPort": ((4.0, -1.2, 7.9),),
+}
+LINES = {
+    "HullOut0": ([(-0.45, 2.65), (3.35, 2.65), (3.35, 7.1)],),
+    "HullOut1": ([(3.55, 1.7), (3.55, 7.2)],),
+    "HullOut2": ([(-2.75, 2.55), (-0.25, 2.55)], [(1.5, 2.25), (3.5, 2.25), (3.5, 7.0)]),
+    "HullOut3": ([(-3.6, 2.45), (0.9, 2.45), (0.9, 3.15), (3.5, 3.15)], [(-3.1, 2.75), (-3.1, 6.4)]),
+    "HullOut4": ([(-3.5, 2.05), (0.75, 2.05), (0.75, 7.3)],),
+    "HullOutPort": ([(-3.6, 1.6), (-3.6, 3.7)],),
+}
+TAG, TAG_OUT = 1.72, 0.505
+
+
+def serve(p, r, name):
+    """The battens and the lines of one bay."""
+    for x, y0, y1 in JOINTS.get(name, ()):
+        p.box("hull", at(x, (y0 + y1) / 2, 0.34), (0.17, y1 - y0, 0.22), 0.018)
+        n = max(2, round((y1 - y0) / 1.3))
+        for k in range(n):
+            y = y0 + (k + 0.5) * (y1 - y0) / n
+            if abs(y - TAG) < 0.32:
+                continue
+            pod(p, "iron", at(x, y, 0.30), (0.36, 0.095, 0.18), 0.030, 0.03, 0.006, 3, 3)
+            for s in (-1, 1):
+                bolt_head(p, at(x + s * 0.130, y, 0.477, 0, FACE), 0.025, "steel", 8)
+        if y0 < TAG - 0.2 < y1:
+            p.slab("hull", at(x, TAG, 0.40), rounded(0.74, 0.27, 0.03, 3), 0.20, 0.008)
+            for s in (-1, 1):
+                for t in (-1, 1):
+                    bolt_head(p, at(x + s * 0.335, TAG + t * 0.10, 0.50, 0, FACE), 0.013, "steel", 6)
+    for line in LINES.get(name, ()):
+        z, rad = 0.525, 0.042
+        path = [(*line[0], 0.15), *[(*q, z) for q in line], (*line[-1], 0.15)]
+        p.pipe("pipe", path, rad, 0.13, 16)
+        for q in (line[0], line[-1]):
+            p.lathe("iron", at(*q, 0.30, 0, FACE), [(rad, 0.0), (0.105, 0.0), (0.105, 0.13), (0.095, 0.145), (0.062, 0.15), (0.058, 0.19), (rad, 0.195)], 18)
+        for a, b in zip(line, line[1:]):
+            long = math.dist(a, b)
+            n = max(1, round(long / 0.72))
+            for k in range(n):
+                t = (k + 0.5) / n
+                x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+                if any(abs(x - j) < 0.24 and lo < y < hi for j, lo, hi in JOINTS[name]):
+                    continue
+                flat = abs(b[0] - a[0]) > abs(b[1] - a[1])
+                w = at(x, y, 0, 0, 0, 90 if flat else 0)
+                p.box("iron", w @ at(0, 0, 0.36), (0.075, 0.055, 0.30), 0.008)
+                p.box("steel", w @ at(0, 0, z + rad + 0.004), (0.105, 0.050, 0.012), 0.004)
+                for s in (-1, 1):
+                    p.box("steel", w @ at(s * (rad + 0.008), 0, z - 0.005), (0.012, 0.050, rad * 2 + 0.02), 0.004)
+                bolt_head(p, w @ at(0, 0, z + rad + 0.010, 0, FACE), 0.013, "steel", 6)
 
 
 def hull_out(name, seed, plates, fit, hole=(), cuts=(), skip=()):
@@ -491,6 +558,7 @@ def hull_out(name, seed, plates, fit, hole=(), cuts=(), skip=()):
         if k not in skip:
             strake(p, y, h, cuts[k], seed * 7 + k)
     fit(p, r)
+    serve(p, r, name)
     if smooth:
         scars(p, seed, smooth, 7)
     wear_rims(p, 0.030, 0.12)
@@ -624,12 +692,19 @@ WALK, EDGE = 0.75, 5.85  # where the deck begins and ends, out from the hull
 EVERY = BAY / 4
 
 
-def grid(p, x0, x1, z0, z1, y=-0.05, mat="steel"):
-    """A panel of open grating: bars on edge, with rods across them, in a frame."""
+def grid(p, x0, x1, z0, z1, y=-0.05, mat="steel", filled=True):
+    """A panel of open grating: bars on edge, with rods across them, in a frame. `filled`: or only the frame, and the game lays the bars in it."""
     w, d = x1 - x0, z1 - z0
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     for a, b in (((x0, y, z0), (x1, y, z0)), ((x1, y, z0), (x1, y, z1)), ((x1, y, z1), (x0, y, z1)), ((x0, y, z1), (x0, y, z0))):
         girder(p, "frame", a, b, 0.045, 0.09, 0.01, 0.005)
+    if filled:
+        bars(p, x0, x1, z0, z1, y, mat)
+
+
+def bars(p, x0, x1, z0, z1, y=-0.05, mat="steel"):
+    w, d = x1 - x0, z1 - z0
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     # Each bar is bright along its top, where boots go, and dark below that: its neighbours stand between it and any light. Thin and not deep,
     # or from where one stands their sides would close up into a sheet.
     for k in range(1, int(w / 0.095)):
@@ -639,10 +714,28 @@ def grid(p, x0, x1, z0, z1, y=-0.05, mat="steel"):
         p.box(mat, at(cx, y + 0.022, z0 + k * 0.30), (w, 0.012, 0.016), 0.003)
 
 
-def apron(name, seed, gone=(), torn=False, way=False):
+#: The two rows of gratings that a length of deck may have: from and to, out from the hull.
+ROWS = ((2.61, 4.25), (4.31, EDGE - 0.22))
+
+
+def grates():
+    """What lies in the frames of the deck's gratings, once for each row: the bars, for whoever stands over them, and one sheet as high as their
+    tops, for the same from further off. There a bar is thinner than a point of the screen, and none can be seen past the one before it."""
+    for k, (z0, z1) in enumerate(ROWS):
+        p = Piece(f"GrateBars{k}")
+        bars(p, 0.03 - EVERY / 2, EVERY / 2 - 0.03, z0, z1)
+        lean(p)
+        p = Piece(f"GrateSheet{k}")
+        a, b, y = 0.03 - EVERY / 2, EVERY / 2 - 0.03, -0.0126
+        p.bm.faces.new([p.bm.verts.new(v) for v in ((a, y, z0), (a, y, z1), (b, y, z1), (b, y, z0))]).material_index = p._slot("shadow")
+        lean(p)
+
+
+def apron(name, seed, gone=(), torn=False, way=False, own=()):
     """Eight metres of the deck the crew worked from, drawn as the hull's plates are. Deep brackets grow out of the hull and carry two
     beams; pressed plates and gratings lie on those; a rail of slack cable keeps people on. `gone`: which gratings are not there.
-    `way`: there is a way through the hull behind it, so nothing runs along that."""
+    `way`: there is a way through the hull behind it, so nothing runs along that. `own`: the panels, of four, that have their bars in them here
+    and not by the game (MillRock._grates)."""
     p, r = Piece(name), random.Random(seed)
     for z, w, h in ((WALK + 0.35, 0.22, 0.34), ((WALK + EDGE) / 2, 0.16, 0.26), (EDGE - 0.10, 0.26, 0.42)):
         girder(p, "frame", (-4, -0.10 - h / 2, z), (4, -0.10 - h / 2, z), w, h, 0.04, 0.012)
@@ -658,10 +751,11 @@ def apron(name, seed, gone=(), torn=False, way=False):
     n = 0
     for k in range(4):
         x = -4 + (k + 0.5) * EVERY
-        for z0, z1, kind in ((WALK, 2.55, "plate"), (2.61, 4.25, "grid"), (4.31, EDGE - 0.22, "plate" if (k + seed) % 3 else "grid")):
+        for z0, z1, kind in ((WALK, 2.55, "plate"), (*ROWS[0], "grid"), (*ROWS[1], "plate" if (k + seed) % 3 else "grid")):
             if kind == "plate":
                 d, t = z1 - z0, r.uniform(-0.25, 0.25)
-                moulded(p, r.choice(("deck", "deck", "hull", "oxide")), at(x, -0.055 + r.uniform(-0.006, 0.006), (z0 + z1) / 2, t * 0.6, -FACE + t * 0.3), rounded(EVERY - 0.045, d - 0.04, 0.05, 3), 0.09, (), 0.016)
+                r.choice(range(4))  # was which of three paints: from the end of the deck that made a chequerboard
+                moulded(p, "deck", at(x, -0.055 + r.uniform(-0.006, 0.006), (z0 + z1) / 2, t * 0.6, -FACE + t * 0.3), rounded(EVERY - 0.045, d - 0.04, 0.05, 3), 0.09, (), 0.016)
                 for sx in (-1, 1):
                     for sz in (-1, 1):
                         bolt_head(p, at(x + sx * (EVERY / 2 - 0.13), -0.012, (z0 + z1) / 2 + sz * (d / 2 - 0.13)), 0.026, "steel", 8)
@@ -669,7 +763,7 @@ def apron(name, seed, gone=(), torn=False, way=False):
                     p.box("steel", at(x + (q - 2) * 0.30, -0.006, (z0 + z1) / 2, r.uniform(-1, 1)), (0.05, 0.022, d - 0.62), 0.008)
             else:
                 if n not in gone:
-                    grid(p, x - EVERY / 2 + 0.03, x + EVERY / 2 - 0.03, z0, z1)
+                    grid(p, x - EVERY / 2 + 0.03, x + EVERY / 2 - 0.03, z0, z1, filled=k in own)
                 n += 1
     # What every joint lands on, so that nothing falls through: a bearer in the groove, a hand's breadth down.
     for z, w in ((2.58, 0.13), (4.28, 0.13), (EDGE - 0.17, 0.16)):
@@ -972,7 +1066,8 @@ def check():
     """The openings stay open and nothing strays: the game's own solids and lights count on both."""
     for ob in bpy.data.objects:  # one bad face can fling a point a mile off, and the game sorts and lights by the box
         reach, side = max(abs(c) for v in ob.data.vertices for c in v.co), max(abs(v.co.x) for v in ob.data.vertices)
-        assert reach < 20.2 and side < 4.1, f"{ob.name} reaches {reach:.2f}, {side:.2f} to the side"
+        # A bay's last batten lies half on the next one: it is their joint that it covers.
+        assert reach < 20.2 and side < (4.4 if ob.name in JOINTS else 4.1), f"{ob.name} reaches {reach:.2f}, {side:.2f} to the side"
     cx, cy = PORT
     for name, free in (("WallPort", lambda x, y: math.hypot(x - cx, y - cy) < CLEAR - 0.005 and y > 0.125), ("HullOutPort", lambda x, y: math.hypot(x - cx, y - cy) < 1.74)):
         me = bpy.data.objects[name].data
@@ -985,7 +1080,7 @@ def check():
 
 
 if __name__ == "__main__":
-    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (wall_port, hull_outs)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley, lambda: apron("Apron0", 1), lambda: apron("Apron1", 2, (), True, True), lambda: apron("Apron2", 3), apron_end))):
+    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (wall_port, hull_outs)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley, lambda: apron("Apron0", 1), lambda: apron("Apron1", 2, (), True, True), lambda: apron("Apron2", 3), apron_end, grates))):
         if makes[0] is wall_port:
             start(soft=soft, grid=fine, near=near)
         shapes.SOFT, shapes.GRID, shapes.NEAR = soft, fine, near
