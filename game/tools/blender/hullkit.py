@@ -428,7 +428,7 @@ class Ship:
         self.lamps.append({"at": tuple(at + UP * 0.75), "way": (0, 1, 0), "watts": watts, "cone": 0, "group": 2, "wide": 0.3})
 
     def vent(self, x, y, z, wide, high, looks=1, slats=5, stain=14.0, mat="frame", deep=0.55):
-        """A louvred box on her side, blowing down as they all do, and what a hundred years of it has left on the plate below."""
+        """A louvred box on her side, and what a hundred years of its breath has left on the plate, as much above it as below: nothing falls out here."""
         q = x + looks * deep
         self.box(x, q, y + high, y + high + 0.2, z - wide / 2 - 0.2, z + wide / 2 + 0.2, mat, kind=SMALL)
         for s in (-1, 1):
@@ -437,7 +437,7 @@ class Ship:
             a = y + high * (k + 0.9) / slats
             self.slab([(x, a, z - wide / 2), (x, a, z + wide / 2), (q, a - high / slats * 0.7, z + wide / 2), (q, a - high / slats * 0.7, z - wide / 2)], 0.05, mat, SMALL)
         self.box(x, x + looks * 0.05, y, y + high, z - wide / 2, z + wide / 2, "dark", kind=SMALL)
-        self.stains.append({"at": (x, y, z), "n": (looks, 0, 0), "wide": wide, "long": stain, "way": (0, -1, 0), "much": 1.0})
+        self.stains.append({"at": (x, y, z), "n": (looks, 0, 0), "wide": wide, "long": stain, "way": (0, -1, 0), "much": 0.55, "round": high})
 
     def stain(self, at, n, wide, long, way=(0, -1, 0), much=0.8):
         self.stains.append({"at": tuple(at), "n": tuple(n), "wide": wide, "long": long, "way": tuple(way), "much": much})

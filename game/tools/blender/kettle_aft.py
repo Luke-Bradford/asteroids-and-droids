@@ -494,7 +494,7 @@ def leaf(name="GreatLeaf", whole=True, covers=(), snapped=()):
     pitch = 2.38
     for i, j in covers:
         q, slip = random.Random(i * 7 + j * 31 + len(covers)), (i * 3 + j) % 7 == 2
-        shell(p, "ceramic", at((i - 1.5) * pitch, 0.135 + (0.10 if slip else 0.0), 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, 7 if slip else 0, 9 if slip else q.uniform(-0.6, 0.6)), (pitch - 0.10, pitch - 0.10, 0.06), 0.14, 0.02)
+        shell(p, "tan", at((i - 1.5) * pitch, 0.135 + (0.10 if slip else 0.0), 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, 7 if slip else 0, 9 if slip else q.uniform(-0.6, 0.6)), (pitch - 0.10, pitch - 0.10, 0.06), 0.14, 0.02)
     for (i, j), (a, b) in snapped:
         q, h = random.Random(i * 13 + j * 5 + len(covers)), pitch / 2 - 0.05
         m = at((i - 1.5) * pitch, 0.150, 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, q.uniform(-3, 3), q.uniform(-1.5, 1.5))
@@ -502,7 +502,7 @@ def leaf(name="GreatLeaf", whole=True, covers=(), snapped=()):
         d, lean_, k = (d.x, d.y), q.uniform(-0.7, 0.7), 11
         e = (-d[1], d[0])
         edge = [(1 - 2 * t / k, h - max(0.12, min(2 * h - 0.15, 1.15 + lean_ * (1 - 2 * t / k) + q.uniform(-0.34, 0.34)))) for t in range(k + 1)]
-        pierced(p, "ceramic", m, [(d[0] * v + e[0] * u * h, d[1] * v + e[1] * u * h) for u, v in [(-1, h), (1, h), *edge]], [], 0.05, 0.008)
+        pierced(p, "tan", m, [(d[0] * v + e[0] * u * h, d[1] * v + e[1] * u * h) for u, v in [(-1, h), (1, h), *edge]], [], 0.05, 0.008)
     p.pipe("ceramic", rim, 0.095, 0.30, 12)
     bar(p, "frame", at(0, 0, 0.10), (size - 0.10, 0.13, 0.16), 0.03)
 

@@ -250,6 +250,39 @@ def stands(p, x, s, z, y0, y1):
             girder(p, "frame", (x - 0.55 if k % 2 else x + 0.55, y, far), (x + 0.55 if k % 2 else x - 0.55, ys[k + 1], far), 0.08, 0.08, 0.02, 0.01)
 
 
+#: How far each pair of frames goes on over her top, where the leaves were wound up to from both sides.
+OVER = (4.2, 0.0, 6.4, 0.0, 3.0)
+
+
+def topside(p, r, y):
+    """What stands on her top, and makes her a shape against the dark from as far off as the ship: a yard across each pair of the tall frames,
+    three cradles with two tanks of water still in them, and the lining of the third bay, that came out whole and froze as it blew."""
+    for k in (0, 2, 4):
+        x, high = min(54.5 + BAY * k, 109.7), y + OVER[k] - 0.3
+        for d in (-0.55, 0.55):
+            girder(p, "frame", (x + d, high, MID - 11.0), (x + d, high, MID + 11.0), 0.46, 0.50, 0.06, 0.03)
+        for i in range(10):
+            z = MID - 11.0 + 2.2 * i
+            girder(p, "frame", (x - 0.55 if i % 2 else x + 0.55, high, z), (x + 0.55 if i % 2 else x - 0.55, high, z + 2.2), 0.12, 0.12, 0.02, 0.01)
+        for s in (-1, 1):
+            girder(p, "frame", (x, y, MID + s * 3.0), (x, high, MID + s * 7.5), 0.42, 0.42, 0.05, 0.02)
+    rad, long = 2.35, 11.0
+    for n, z in enumerate((MID - 5.2, MID, MID + 5.2)):
+        x = 84.4 if n else 96.8
+        for t in (2.2, long - 2.2):
+            for d in (-1, 1):
+                girder(p, "frame", (x + t, y, z + d * 2.0), (x + t, y + 1.5, z + d * 2.4), 0.34, 0.30, 0.04, 0.02)
+            girder(p, "frame", (x + t, y + 0.35, z - 2.1), (x + t, y + 0.35, z + 2.1), 0.34, 0.30, 0.04, 0.02)
+        if n != 1:
+            tank(p, x, y + 0.5 + rad, z, long, rad)
+        else:  # its straps, let go
+            for t in (2.2, long - 2.2):
+                p.pipe("frame", [(x + t, y + 1.5, z + 2.4), (x + t + 0.3, y + 3.6, z + 3.0), (x + t + 1.0, y + 5.0, z + 2.0), (x + t + 1.2, y + 5.3, z + 0.4)], 0.09, 0.6, 8)
+    for n in range(4):
+        x = 69.6 + n * 2.6
+        rag(p, r, (x, y - 0.1, MID + 5.6 - n * 0.7), (x + 2.8, y - 0.1, MID + 5.0 - n * 0.7), (0.35, 1, -0.25), (0.7, 0.1, 0.5), r.uniform(8.0, 12.5), 12, 16)
+
+
 def hold():
     """The cargo's box, pale, so that the sun should not get at it, with a port over each walk and the leaves folded over them."""
     p, r, torn = Piece("HullHold"), random.Random(7), random.Random(70)
@@ -268,14 +301,14 @@ def hold():
             p.box("shadow", at((a + b) / 2, py, z - s * 0.10), (b - a, ph + 0.52, 0.03), 0)
         for q in ports:
             m = at(q, py, z, turn)
-            pierced(p, "ceramic", m, rounded(3.3, 2.5, 0.14, 4), [rounded(pw + 0.06, ph + 0.06, 0.34, 8)], 0.14, 0.04)
+            pierced(p, "tan", m, rounded(3.3, 2.5, 0.14, 4), [rounded(pw + 0.06, ph + 0.06, 0.34, 8)], 0.14, 0.04)
             bezel(p, "steel", m @ at(0, 0, 0.05), (pw + 0.40, ph + 0.40, 0.48), (pw + 0.04, ph + 0.04, 0.34), 0.10, 0.03, n=8)
         cells = 16
         step = (x1 - x0) / cells
         for k in range(cells):
             x = x0 + (k + 0.5) * step
             for row, (y, hh) in enumerate(((-5.35, 3.1), (-2.10, 3.1), (5.0, 3.7), (7.95, 2.0))):
-                mat, lies = "ceramic" if r.random() < 0.85 else "bone", r.uniform(-0.01, 0.01)
+                mat, lies = "tan" if r.random() < 0.85 else "tan_pale", r.uniform(-0.01, 0.01)
                 if (s, k, row) in GONE:
                     opened(p, torn, x, y, z, s, step, hh, (k + row) % 2 == 0)
                     continue
@@ -285,13 +318,13 @@ def hold():
                 if a < q + 1.70 and b > q - 1.70:
                     a, b = (a, min(b, q - 1.70)) if x < q else (max(a, q + 1.70), b)
             if b - a > 0.5:
-                shell(p, "ceramic", at((a + b) / 2, 1.38, z, turn), (b - a - 0.09, 3.6, 0.14), 0.16, 0.05)
+                shell(p, "tan", at((a + b) / 2, 1.38, z, turn), (b - a - 0.09, 3.6, 0.14), 0.16, 0.05)
         for q in ports:
-            shell(p, "ceramic", at(q, -0.12, z, turn), (3.30, 0.70, 0.14), 0.14, 0.05)
-            shell(p, "ceramic", at(q, 3.04, z, turn), (3.30, 0.28, 0.14), 0.10, 0.04)
+            shell(p, "tan", at(q, -0.12, z, turn), (3.30, 0.70, 0.14), 0.14, 0.05)
+            shell(p, "tan", at(q, 3.04, z, turn), (3.30, 0.28, 0.14), 0.10, 0.04)
     # The top and the foot, with broad ribs over them that the sides hang from.
     for y, pitch in ((y1 + 0.50, 90), (y0 - 0.50, -90)):
-        clad(p, r, "ceramic", at((x0 + x1) / 2, y, MID, 0, pitch), x1 - x0, half * 2 - 0.6, 16, 4, corner=0.18, skip=BARE if pitch > 0 else ())
+        clad(p, r, "tan", at((x0 + x1) / 2, y, MID, 0, pitch), x1 - x0, half * 2 - 0.6, 16, 4, corner=0.18, skip=BARE if pitch > 0 else ())
         p.box("shadow", at((x0 + x1) / 2, y - math.copysign(0.10, pitch), MID), (x1 - x0, 0.03, half * 2 + 0.7), 0)
         for k in range(5):
             x = 54.5 + BAY * k
@@ -302,7 +335,7 @@ def hold():
         x = 54.5 + BAY * k
         for s in (-1, 1):
             bar(p, "frame", at(min(x, x1 - 0.3), cy, MID + s * (half + 0.60)), (0.60, tall + 0.6, 0.30), 0.08)
-            top = BROKEN.get((s, k), y1 + 0.5)
+            top = BROKEN.get((s, k), y1 + 0.5 + OVER[k])
             stands(p, min(x, x1 - 0.7), s, MID + s * (half + 0.62), y0 - 0.4, top)
             if (s, k) in BROKEN:  # bent out where it was torn from
                 for d in (-0.55, 0.55):
@@ -315,13 +348,14 @@ def hold():
         for u in (-0.3, 0.05, 0.36):
             bar(p, "frame", at(x + u * wide, y1 + 0.46, z), (0.14, 0.12, deep), 0.03)
         rag(p, torn, (x - wide * 0.45, y1 + 0.47, z - deep * 0.42), (x + wide * 0.45, y1 + 0.47, z - deep * 0.42), (0, 0.05, 1), (0.1, 1, 0), torn.uniform(4.0, 7.5))
+    topside(p, torn, y1 + 0.6)
     # Her two ends: what the waist goes into, and what the neck comes out of.
     pierced(p, "frame", at(x0, cy, MID, 90), rounded(half * 2 + 1.0, tall + 1.0, 0.5, 5), [moved(rounded(7.3, 4.8, 0.6, 6), 0, 1.5 - cy)], 0.24, 0.06)
-    clad(p, r, "ceramic", at(x0 - 0.16, cy, MID, -90), half * 2 + 0.2, tall + 0.2, 5, 5, skip={(1, 2), (2, 2), (3, 2), (1, 3), (2, 3), (3, 3)})
+    clad(p, r, "tan", at(x0 - 0.16, cy, MID, -90), half * 2 + 0.2, tall + 0.2, 5, 5, skip={(1, 2), (2, 2), (3, 2), (1, 3), (2, 3), (3, 3)})
     pierced(p, "frame", at(x1, cy, MID, 90), rounded(half * 2 + 1.0, tall + 1.0, 0.5, 5), [rounded(10.6, 10.6, 5.2, 14)], 0.24, 0.06)
     for i in (-1, 1):
         for j in (-1, 1):
-            shell(p, "ceramic", at(x1 + 0.16, cy + j * 6.6, MID + i * 4.2, 90), (8.0, 3.1, 0.14), 0.3, 0.05)
+            shell(p, "tan", at(x1 + 0.16, cy + j * 6.6, MID + i * 4.2, 90), (8.0, 3.1, 0.14), 0.3, 0.05)
     wear_rims(p, 0.014, 0.016)
     return lean(p)
 
