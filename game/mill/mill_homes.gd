@@ -31,6 +31,7 @@ const NAMES: Array[String] = ["OKAFOR", "LINDQVIST", "REYES", "HADDAD", "MBEKI",
 
 var game: MillGame
 var tuck: DroidModel
+var _head: MeshInstance3D
 var _body := AnimatableBody3D.new()
 var _leaf := AnimatableBody3D.new()
 var _spread: MeshInstance3D
@@ -61,7 +62,7 @@ func _init() -> void: for n: Node in [_body, _leaf, _lamp, _warm]: add_child(n)
 
 func setup(g: MillGame) -> void:
 	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = FILTH; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, MillHome.at(0, 0)); _air.rest = Hall.AIR * 0.08
-	MillSolid.like(_put("HomeShell", Vector3.ZERO)); MillSolid.like(_put("HomeDeck", Vector3.ZERO)); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
+	MillSolid.like(_put("HomeShell", Vector3.ZERO)); _head = head(hall, self, Transform3D.IDENTITY); MillSolid.like(_put("HomeDeck", Vector3.ZERO)); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
 	for z in TABLES: MillSolid.like(_put("HomeTable", Vector3(PANE.x - 0.4, 0, z)))
 	MillSolid.like(_put("Counter", Vector3(PANE.x, 0, -7.02))); for e: Array in HOOKS: MillSolid.like(_put("HomeHooks", e[0], e[1]))
 	_put("HomeNail", MillHome.HANGS + Vector3(-0.005, NAIL, 0), -90.0); _beds(); _put("HomePalm", PALM, -90.0); _put("HomeLeaf", Vector3.ZERO, 0.0, true).reparent(_leaf, false)
@@ -71,6 +72,24 @@ func setup(g: MillGame) -> void:
 	_warm.position = Vector3(7.1, 0.9, 0); _warm.light_color = Color(1.0, 0.78, 0.52); _warm.omni_range = 9.5; _warm.light_specular = 0.0
 	for at: Vector3 in ([Vector3(8.3, 2.3, 0), Vector3(0.6, 2.2, 0)] if _air == null else []): var l := OmniLight3D.new(); l.position = at; l.light_color = Color(0.92, 0.94, 1.0); l.omni_range = 11.0; l.light_specular = 0.0; add_child(l); _slap.append(l)
 	for l: Light3D in [_warm] + _slap: l.set_meta("throws", ["", 0.0])  # they stand for light that comes off things
+
+
+## What is on the roof that nobody can stand on: what the ropes are made fast to, the lamp by the way down, and whose roof it is, painted there for
+## whoever comes down to it. It is seen from the shaft, from the ship and by whoever is on it, so each of those hangs up its own.
+const SIGN := [Vector3(-0.45, 4.012, 1.62), 0.72]
+const ROOF_LAMP := Vector3(1.47, 5.72, 1.15)
+static func head(hall: Hall, on: Node3D, stands: Transform3D, moves := false) -> MeshInstance3D:
+	var was := hall.filth; var air := hall.aired; var had := hall.group; hall.filth = FILTH; hall.aired = false; hall.group = ""
+	var m := hall.put("HomeHead", Vector3.ZERO, 0.0, moves); hall.filth = was; hall.aired = air; hall.group = had; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(on, false); m.transform = stands
+	var l := OmniLight3D.new(); l.name = "Burns"; l.position = ROOF_LAMP; l.light_color = Color(1.0, 0.80, 0.55); l.light_energy = 11.0; l.omni_range = 18.0; l.omni_attenuation = 1.2; l.light_specular = 0.4; m.add_child(l)
+	var s := hall._painted("LONG TOM", SIGN[0], 0.0, SIGN[1]); s.rotation_degrees.x = -90.0; s.reparent(m, false); return m
+
+
+## Its line is the one the lamp below is on.
+static func burn(m: MeshInstance3D, on: bool) -> void:
+	var l := m.get_node("Burns") as Node3D
+	if l.visible == on: return
+	l.visible = on; for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "bulb": m.set_surface_override_material(k, Hall.lamp("bulb", on))
 
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(self, false); return m
@@ -150,7 +169,7 @@ func show_as(dt: float) -> void:
 
 ## The lamp, what the sun throws up through the floor, and the plant ticking to itself.
 func _shine(dt: float) -> void:
-	var s := game.sim; var on := s.pace("lamp"); _lamp.light_energy = BURNS * on; _lamp.visible = on > 0.01; _warm.light_energy = 1.5 * on; _warm.visible = _lamp.visible and _air == null
+	var s := game.sim; var on := s.pace("lamp"); burn(_head, on > 0.01); _lamp.light_energy = BURNS * on; _lamp.visible = on > 0.01; _warm.light_energy = 1.5 * on; _warm.visible = _lamp.visible and _air == null
 	if _air != null: _air.throw(_burning(on))
 	_tick -= dt; if _tick <= 0.0: _tick = TICKS; game.air.at("click", MillMap.MACHINES.keep.at + Vector3(0, 0.6, 0), 0.10, 0.5, 12.0)
 	if _air != null: return

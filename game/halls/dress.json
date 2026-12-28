@@ -21,6 +21,6 @@
 "commons": {"far": ["Halo", "Hanging"], "leave": ["Creeper", "Trail", "Litter"]},
 "crew_lock": {"leave": ["ApronCutA", "ApronCutB", "ApronDoor", "HullOutLock", "ApronEnd"], "as": {"frame": "mill_frame", "bronze": "bronze", "cloth": "cloth"}},
 "garden": {"leave": ["Beans", "Greens", "Wheat"]},
-"homes": {"leave": ["HomeShell"]}
+"homes": {"leave": ["HomeShell", "HomeHead"]}
 }
 }

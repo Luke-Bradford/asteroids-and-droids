@@ -22,7 +22,7 @@ STUFF = {"hull": "works", "liner_dark": "door", "frame": "frame", "iron": "guts"
          "motor": "door", "shadow": "dark", "wet": "dark", "seam": "dark", "ember": "dark", "shell_dark": "dark", "grinder": "ochre", "red": "signal", "accent": "signal", "copper": "copper", "bone": "crew", "ceramic": "crew", "rope": "rope",
          "window": "glass", "lens": "glass", "beam": "frame", "lamp": "dead", "heart": "dead"}
 #: And what is walked on, which is scuffed darker.
-TRODDEN = {**STUFF, "hull": "tread", "deck": "tread_dark"}
+TRODDEN = {**STUFF, "hull": "tread", "oxide": "tread", "deck": "tread_dark"}
 SEEN, LONG = 0.30, 1.2  # metres: how wide a part must be, or how long if it is thinner, to be worth drawing
 APART = 1.7  # and how far apart two corners may be, for lamplight is kept at the corners
 _made = {}

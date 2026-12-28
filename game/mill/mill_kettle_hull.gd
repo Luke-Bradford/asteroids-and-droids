@@ -45,7 +45,7 @@ func _build() -> void:
 	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillKettle.LIES.inverse(), MillKettle.LIES.inverse() * (MillYards.SHIP - MillKettle.PLACE)); _all.add_child(_ship)
 	hall.filth = 0.0
 	for k in MillAft.LEAVES:
-		var n := MillAftRoom.hinge(k); _all.add_child(n); var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, near, true); var far := Node3D.new(); far.position = Vector3(0, 0, MillAftRoom.HALF); near.add_child(far); _put("GreatLeaf", Vector3.ZERO, far, true); _leaves.append([near, far, n]); _was.append(-1.0)
+		var n := MillAftRoom.hinge(k); _all.add_child(n); var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, near, true); var far := Node3D.new(); far.position = Vector3(0, 0, MillAftRoom.HALF); near.add_child(far); _put(MillAftRoom.OUTER[k], Vector3.ZERO, far, true); _leaves.append([near, far, n]); _was.append(-1.0)
 	hall.filth = was; hall.aired = true
 	var l := Label3D.new(); l.text = "KETTLE"; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 160; l.pixel_size = NAME_HIGH / 160.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.07, 0.075, 0.085, 0.82); l.double_sided = false; l.position = NAME_AT; _all.add_child(l)
 	var way := (MillKettle.LIES.inverse() * (LANCE - MillKettle.PLACE)).normalized(); _lamp = SpotLight3D.new(); _lamp.position = MillKettle.PORCH + way * HANGS; _lamp.basis = Basis.looking_at(-way); _lamp.spot_range = HANGS * 1.5; _lamp.spot_angle = rad_to_deg(atan(MillKettle.LIT * 1.15 / HANGS)); _lamp.spot_angle_attenuation = 0.35; _lamp.spot_attenuation = 0.2; _lamp.light_color = GLOW; _lamp.light_energy = 5.0; _lamp.light_specular = 0.3; _lamp.shadow_enabled = game.settings.quality > 0; _all.add_child(_lamp)
@@ -60,6 +60,8 @@ func _solids() -> void:
 		solid.call(Vector3(s * 1.96, -1.3, 0.75), Vector3(s * 5.0, 4.1, 1.28)); solid.call(Vector3(s * 4.55, -1.3, 1.0), Vector3(s * 5.15, 4.1, -13.6)); solid.call(Vector3(s * 1.1, -1.3, -20.2), Vector3(s * 5.0, 4.1, -20.7))
 		solid.call(Vector3(5.0, -0.9, MID + s * 1.95), Vector3(34.0, 3.6, MID + s * 2.35)); solid.call(Vector3(34.0, -0.9, MID + s * 3.45), Vector3(53.8, 4.0, MID + s * 3.95))
 		solid.call(Vector3(53.7, -7.5, MID + s * 8.44), Vector3(111.0, 9.6, MID + s * 8.62)); solid.call(Vector3(53.6, -7.5, MID + s * 3.7), Vector3(53.9, 9.5, MID + s * 8.6)); solid.call(Vector3(110.9, -7.5, MID + s * 5.0), Vector3(111.2, 9.5, MID + s * 8.6))
+		# The frames between the leaves, as far out as they go. Where one is broken it is let be.
+		for k in 5: solid.call(Vector3(minf(54.5 + 14.0 * k, 110.3) - 0.6, -7.4, MID + s * 8.62), Vector3(minf(54.5 + 14.0 * k, 110.3) + 0.6, STANDS.get(Vector2i(int(s), k), 9.5), MID + s * 11.15))
 		for x: float in [6.3, 20.4]: _drum(Vector3(x + 6.6, -4.9, MID + s * 4.0), 3.6, 13.0)
 	solid.call(Vector3(-4.6, -1.3, -13.6), Vector3(-5.1, 4.1, -20.4)); solid.call(Vector3(4.6, 3.7, -13.6), Vector3(5.1, 4.1, -20.4)); solid.call(Vector3(-2.0, 3.0, 0.75), Vector3(2.0, 4.1, 1.28)); solid.call(Vector3(-2.0, -1.3, 0.75), Vector3(2.0, -0.35, 1.28))
 	solid.call(Vector3(-1.2, -1.3, -20.2), Vector3(1.2, 0.6, -20.7)); solid.call(Vector3(-1.2, 2.4, -20.2), Vector3(1.2, 4.1, -20.7)); solid.call(Vector3(-1.2, 0.6, -20.3), Vector3(1.2, 2.4, -20.45))
@@ -74,6 +76,8 @@ func _solids() -> void:
 
 
 const RIBS := 12
+## Which of the frames down her sides is broken, and how high it still stands (BROKEN in tools/blender/kettle_hull.py).
+const STANDS := {Vector2i(1, 1): 1.2, Vector2i(-1, 3): 3.4}
 const RIBS_WHOLE: Array[float] = [1.0, 1.0, 1.0, 1.0, 0.55, 1.0, 1.0, 1.0, 1.0, 0.35, 1.0, 1.0]
 ## A place on rib k of the tent, as the model has it.
 static func rib(k: int, u: float) -> Vector3: var a := deg_to_rad(360.0 / RIBS * k + 11.0); var out := 3.6 + 16.4 * pow(sin(u * PI * 0.5), 0.9); return Vector3(124.0 + 30.0 * pow(u, 1.35), 1.0 + out * sin(a), MID + out * cos(a))

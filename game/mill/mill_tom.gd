@@ -17,6 +17,7 @@ var _all := Node3D.new()
 var _bulbs: Array[MeshInstance3D] = []
 var _threads: Array[MeshInstance3D] = []
 var _ropes: Array[Node3D] = []
+var _head: MeshInstance3D
 
 
 func setup(g: MillGame) -> void:
@@ -30,7 +31,8 @@ func _build() -> void:
 	var was := hall.filth; hall.filth = 0.5; hall.aired = false
 	for e: Array in MillYards.pieces():
 		_hang(e[0], e[1]); if e.size() > 3: (_all.get_child(-1) as Node3D).basis = MillTurn.OVER
-		if e[0] == "TomRopes": _ropes.append(_all.get_child(-1))
+		if e[0] == "TomRopes": _ropes.append(_all.get_child(-1)); MillYards.laid(_all.get_child(-1))
+	_head = MillHomes.head(hall, _all, Transform3D(MillTurn.OVER, Vector3(0, -MillHome.DECK, 0)), true)
 	var rod := CylinderMesh.new(); rod.top_radius = 0.5; rod.bottom_radius = 0.5; rod.height = 1.0; rod.radial_segments = 6; rod.rings = 1
 	# Rough and pale, so that they show from whichever side the sun is.
 	var pale := StandardMaterial3D.new(); pale.albedo_color = Color(0.55, 0.56, 0.58); pale.roughness = 1.0; pale.emission_enabled = true; pale.emission = Color(0.05, 0.052, 0.058)
@@ -57,5 +59,5 @@ func show_as(_dt: float) -> void:
 	for m in _threads: m.visible = not close; m.scale = Vector3(thin, MillYards.ROPE * 2.0, thin)
 	for m in _ropes: m.visible = close
 	# The upper one is somebody's lamp. It can be put out.
-	_bulbs[1].visible = game.sim.working("lamp")
+	_bulbs[1].visible = game.sim.working("lamp"); if _head != null: MillHomes.burn(_head, _bulbs[1].visible)
 	for b in _bulbs: b.scale = Vector3.ONE * maxf(1.0, far / SPECK)
