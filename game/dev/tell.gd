@@ -53,7 +53,8 @@ func _lived(place: String) -> void:
 		if l is DirectionalLight3D or l is AreaLight3D or _carried(l): continue
 		var t := l.global_transform; t.origin -= nought; if not box.has_point(t.origin): continue
 		var full: Array = l.get_meta("full", [l.light_energy, l.light_color]); var on: String = switch.get(l, "")
-		if l.has_meta("throws"): on = l.get_meta("throws")[0]; full[0] = l.get_meta("throws")[1]
+		if l.has_meta("throws"): 
+			on = l.get_meta("throws")[0]; full[0] = l.get_meta("throws")[1]; if full[0] <= 0.0: continue
 		elif on == "" and (not l.is_visible_in_tree() or l.light_energy <= 0.0): continue
 		var e := {"on": on, "kind": l.get_class(), "at": _flat(t), "energy": full[0], "colour": _rgb(full[1]), "bounce": l.light_indirect_energy}
 		for p: Array in ([["range", "spot_range"], ["fall", "spot_attenuation"], ["angle", "spot_angle"], ["edge", "spot_angle_attenuation"]] if l is SpotLight3D else [["range", "omni_range"], ["fall", "omni_attenuation"]]): e[p[0]] = l.get(p[1])

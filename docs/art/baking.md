@@ -213,3 +213,21 @@ What went wrong on the way:
 - With the unseen backs gone, sun came through the hull in stripes. Dressed pieces cast shadows from both sides.
 - Pale grey on Metal046B under warm lamps is concrete to the eye. Painted frames are on Paint004.
 - Paint004 with `bump` over 0.6 looks like brushed clay.
+
+### The same for the crew's side: more than one hall, more than one air
+
+- **Its own table.** `places[<set>].as` in `dress.json` overrides `as` for that set alone, so the commons can be cream and wool where the main
+  hall is grey steel. `null` keeps the old paint: glass, screens, leaves, water and anything whose material is changed in play.
+- **Strips that light by themselves.** A long lit strip is not lamps. Models named in `glow` are baked with their own emission, direct and
+  bounced. Their real colour and strength must be in the model's material, or in what `tell.gd` writes down.
+- **A lamp that is no hall's** (the bunk, the hob, the galley hood) has `set_meta("throws", [switch, full strength])`. A strength of 0 marks a
+  stand-in light, which is only there for when nothing has been baked.
+- **A moving sun** (the homes, which turn) is `suns: 24`: one switch for each 15 degrees, and the game mixes the nearest two.
+- **Two airs at once.** `Air.settle(eye)` picks the nearest two places each frame, so a doorway does not go dark on one side. Nothing may point
+  at a light volume that has been freed, so an empty slot holds a texture one dot across.
+- `OLD=1` shows the crew's side as it was before, for comparing.
+
+What went wrong:
+- **Dark bars along joints.** Blender's bake margin is written for each object in turn, over whatever is beside it. With islands two dots apart
+  and a margin of eight, each piece ran over its neighbours. `bake.py` now bakes with no margin and spreads into empty page itself.
+- The import must come between the skins and the light, or the light is worked out from the last skins but one.

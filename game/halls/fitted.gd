@@ -80,7 +80,7 @@ func of(what: String, page: String, across: float) -> Material:
 	var key := what + "/" + page
 	if _made.has(key): return _made[key]
 	var p: Dictionary = _paints[what]; var m: Material
-	if what == "glass": m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across)
+	if what.ends_with("glass"): m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("dusty", p.get("dusty", 1.0))
 	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", load(_sheet))
 	elif p.has("lamp"):
 		if p.lamp == "strip": m = ShaderMaterial.new(); m.shader = load("res://kit/tube.gdshader"); m.set_shader_parameter("colour", Vector3(p.colour[0], p.colour[1], p.colour[2])); _strips.append(m)

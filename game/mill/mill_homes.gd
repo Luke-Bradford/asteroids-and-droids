@@ -38,6 +38,11 @@ var _fold: MeshInstance3D
 var _lamp := SpotLight3D.new()
 var _warm := OmniLight3D.new()
 var _slap: Array[OmniLight3D] = []
+var _air: Air
+const SKINS := "res://assets/models/homes_skins/"
+## So many places on its way round has the sun been followed in from (halls/dress.json), and so finely is it told between two of them.
+const SUNS := 24
+const FINE := 1.0 / 32.0
 var _bears := 1.0
 var _stride := 0.0
 var _effort := 0.0
@@ -55,7 +60,7 @@ func _init() -> void: for n: Node in [_body, _leaf, _lamp, _warm]: add_child(n)
 
 
 func setup(g: MillGame) -> void:
-	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = FILTH
+	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = FILTH; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, MillHome.at(0, 0))
 	MillSolid.like(_put("HomeShell", Vector3.ZERO)); MillSolid.like(_put("HomeDeck", Vector3.ZERO)); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
 	for z in TABLES: MillSolid.like(_put("HomeTable", Vector3(PANE.x - 0.4, 0, z)))
 	MillSolid.like(_put("Counter", Vector3(PANE.x, 0, -7.02))); for e: Array in HOOKS: MillSolid.like(_put("HomeHooks", e[0], e[1]))
@@ -64,7 +69,8 @@ func setup(g: MillGame) -> void:
 	_house(); hall.filth = was
 	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = Color(1.0, 0.80, 0.55); _lamp.light_energy = BURNS; _lamp.set_meta("throws", ["lamp", BURNS]); _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
 	_warm.position = Vector3(7.1, 0.9, 0); _warm.light_color = Color(1.0, 0.78, 0.52); _warm.omni_range = 9.5; _warm.light_specular = 0.0
-	for at: Vector3 in [Vector3(8.3, 2.3, 0), Vector3(0.6, 2.2, 0)]: var l := OmniLight3D.new(); l.position = at; l.light_color = Color(0.92, 0.94, 1.0); l.omni_range = 11.0; l.light_specular = 0.0; add_child(l); _slap.append(l)
+	for at: Vector3 in ([Vector3(8.3, 2.3, 0), Vector3(0.6, 2.2, 0)] if _air == null else []): var l := OmniLight3D.new(); l.position = at; l.light_color = Color(0.92, 0.94, 1.0); l.omni_range = 11.0; l.light_specular = 0.0; add_child(l); _slap.append(l)
+	for l: Light3D in [_warm] + _slap: l.set_meta("throws", ["", 0.0])  # they stand for light that comes off things
 
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(self, false); return m
@@ -144,13 +150,24 @@ func show_as(dt: float) -> void:
 
 ## The lamp, what the sun throws up through the floor, and the plant ticking to itself.
 func _shine(dt: float) -> void:
-	var s := game.sim; var on := s.pace("lamp"); _lamp.light_energy = BURNS * on; _lamp.visible = on > 0.01; _warm.light_energy = 1.5 * on; _warm.visible = _lamp.visible
+	var s := game.sim; var on := s.pace("lamp"); _lamp.light_energy = BURNS * on; _lamp.visible = on > 0.01; _warm.light_energy = 1.5 * on; _warm.visible = _lamp.visible and _air == null
+	if _air != null: _air.throw(_burning(on))
+	_tick -= dt; if _tick <= 0.0: _tick = TICKS; game.air.at("click", MillMap.MACHINES.keep.at + Vector3(0, 0.6, 0), 0.10, 0.5, 12.0)
+	if _air != null: return
 	var way := -game.sun.basis.z; _slap[0].light_energy = 3.2 * smoothstep(0.25, 0.9, way.y); _slap[1].light_energy = 2.0 * smoothstep(0.35, 0.95, -way.y)
 	# It lights the room from where it falls: on the ceiling, over and to one side of the window it came in by.
 	if way.y > 0.2: var on_it := way * (2.2 / way.y); _slap[0].position = PANE + Vector3(clampf(on_it.x, -3.8, 3.2), 2.0, clampf(on_it.z, -5.5, 5.5))
 	if way.y < -0.2: var on_floor := way * (3.4 / -way.y); _slap[1].position = Vector3(clampf(-0.45 + on_floor.x, -2.6, 2.6), 0.9, clampf(on_floor.z, -5.5, 5.5))
 	for l in _slap: l.visible = l.light_energy > 0.01
-	_tick -= dt; if _tick <= 0.0: _tick = TICKS; game.air.at("click", MillMap.MACHINES.keep.at + Vector3(0, 0.6, 0), 0.10, 0.5, 12.0)
+
+
+## How far each lot of light is on: the lamp, and the sun between the two places it was followed in from that are nearest to where it stands now.
+func _burning(lamp: float) -> Dictionary:
+	var round := fposmod(game.sim.turn.lies(game.body.position), TAU) / TAU * SUNS; var k := int(round) % SUNS; var past := snappedf(round - int(round), FINE)
+	return {"": Color.WHITE, "lamp": Color.WHITE * lamp, "sun%d" % k: Color.WHITE * (1.0 - past), "sun%d" % ((k + 1) % SUNS): Color.WHITE * past}
+
+
+func leave() -> void: if _air != null: _air.leave()
 
 
 ## What can be cut here, from outside this file: the last door.

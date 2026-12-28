@@ -83,6 +83,7 @@ func show_as(dt: float) -> void:
 	for id: int in game.things.keys(): if s.items[id].kind == MillFloe.BLOCK and s.items[id].where == "gone": game.lost(id); game._forget(id)
 	for id: int in game.things: if s.items[id].kind == MillFloe.BLOCK: var t: MillItem = game.things[id]; var u := pow(maxf(0.02, s.items[id].fuel), 1.0 / 3.0); if absf(t.model.scale.x - u) > 0.004: t.model.scale = Vector3.ONE * u; t.model.position = Vector3(0, -0.28 * (1.0 - u), 0)
 	var on := g.lamps() > 0.0 and s.working("commons"); for l in _sun: l.visible = on or l.light_energy > 0.02; l.light_energy = move_toward(l.light_energy, BURNS * s.pace("commons") if on else 0.0, dt * 9.0 if dt > 0.0 else 99.0)
+	game.view.crew.also.bed = Color.WHITE * (_sun[0].light_energy / BURNS)
 	if absf(g.wet - _was) > MillFloe.KG * 0.04 or (g.wet != _was and g.wet in [0.0, MillGarden.NEEDS]): _was = g.wet; _wets()
 	var changed := false; for k in MillGarden.PLOTS: if absf(g.plots[k] - _seen[k]) > 0.004 or (g.plots[k] != _seen[k] and g.plots[k] == 1.0): _seen[k] = g.plots[k]; changed = true
 	if changed: _comes_up()

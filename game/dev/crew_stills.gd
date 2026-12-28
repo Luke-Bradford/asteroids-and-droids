@@ -29,6 +29,12 @@ func _initialize() -> void:
 	quit()
 
 
+## The mill would run down between one picture and the next, and take the lamps in the passage with it.
+func shot(name: String, at: Vector3, to: Vector3, settle := 30) -> void:
+	if OS.get_environment("DARK") == "": g.sim.flags.mill = true; g.sim.on.drive = true; g.sim.spin = 1.0; g.sim.wheels.held = [0.8, 0.8, 0.8]
+	await super(name, at, to, settle)
+
+
 func fire(x: float, y: float, z: float) -> Vector3: return MillFire.AT + Vector3(x, y, z)
 
 

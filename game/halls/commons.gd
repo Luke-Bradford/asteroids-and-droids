@@ -17,17 +17,25 @@ const COUNTER := Vector3(12.98, 0, 22.5)
 const LAST := Vector3(0, 1.5, BAYS * BAY - 0.3)
 
 
-## The sets of pieces with skins of their own: tools/build_dressed.sh. And what light its strips give: people chose it, to live by.
-const SKINNED: Array[String] = ["commons", "crew_lock", "garden"]
-const WARM: Array = [Color(1.0, 0.84, 0.66), 3.6]
+## What light its strips give: people chose it, to live by.
+const WARM: Array = [Color(1.0, 0.90, 0.775), 7.5]
 
 
 ## Skins, and light in the air. OLD=1 shows it as it was.
 static func baked() -> bool: return not OS.has_environment("OLD")
 
 
+const SKINS := "res://assets/models/commons_skins/"
+## The light that comes off everything in here, in the passage and in the crew's lock. And how far on what hangs on no switch of a hall is.
+var air: Air
+var also := {}
+
+
 func build(with_power := true) -> void:
-	powered = with_power; tones = {"strip": WARM}; group = "commons"; _load("res://assets/models/commons/commons.glb"); if baked(): for n in SKINNED: if Fitted.made(n): dress(Fitted.new(n, n + "_skins"))
+	powered = with_power; tones = {"strip": WARM}; group = "commons"; _load("res://assets/models/commons/commons.glb")
+	if baked():
+		if Fitted.made("commons"): dress(Fitted.new("commons", "commons_skins"))
+		if Air.kept(SKINS): air = Air.new(SKINS, Vector3.ZERO)
 	# Where the light that comes off things has been worked out, what the strips give is in it, and needs no lamps to stand for it.
 	var fakes := powered and not baked()
 	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT)

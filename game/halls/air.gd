@@ -15,6 +15,7 @@ static var _asked: Array[Air] = []
 static var _used: Array[Air] = [null, null]
 const SLOTS: Array[String] = ["air", "next"]
 const DARK := Vector2.ZERO
+static var _none: ImageTexture3D
 var _held := {}
 var _from := Vector3.ZERO
 var _many := Vector3i.ZERO
@@ -33,6 +34,10 @@ var _pipe := RID()
 var _kept := RID()
 var _list := RID()
 var _set := RID()
+
+
+## Has the light of this place been worked out?
+static func kept(folder: String) -> bool: return FileAccess.file_exists(folder + "air.json")
 
 
 ## `folder`: where the tool wrote. `at`: where in the world the place's own nought is.
@@ -87,13 +92,19 @@ static func settle(eye: Vector3) -> void:
 		var a: Air = by[k] if k < by.size() else null
 		if a != _used[k]:
 			_used[k] = a
-			if a == null: RenderingServer.global_shader_parameter_set(SLOTS[k] + "_shine", DARK); continue
+			if a == null: _empty(SLOTS[k]); continue
 			a._take(SLOTS[k]); a._told[k] = DARK
 		if a != null and a._told[k] != a._burns: a._told[k] = a._burns; RenderingServer.global_shader_parameter_set(SLOTS[k] + "_shine", a._burns)
 
 
 ## The ship is put away.
-static func forget() -> void: _asked.clear(); _used.fill(null); for s in SLOTS: RenderingServer.global_shader_parameter_set(s + "_shine", DARK)
+static func forget() -> void: _asked.clear(); _used.fill(null); for s in SLOTS: _empty(s)
+
+
+## Nothing may go on pointing at a light that is given back to the card: what is drawn after that would find no light there, and say so.
+static func _empty(slot: String) -> void:
+	if _none == null: var one := Image.create(1, 1, false, Image.FORMAT_RGBAH); _none = ImageTexture3D.new(); _none.create(Image.FORMAT_RGBAH, 1, 1, 1, false, [one])
+	RenderingServer.global_shader_parameter_set(slot + "_shine", DARK); for part: String in PARTS: RenderingServer.global_shader_parameter_set("%s_%s" % [slot, part], _none)
 
 
 static func _near(a: Color, b: Color) -> bool: return maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b))) < LEAST
