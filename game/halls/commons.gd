@@ -17,14 +17,38 @@ const COUNTER := Vector3(12.98, 0, 22.5)
 const LAST := Vector3(0, 1.5, BAYS * BAY - 0.3)
 
 
+## What light its strips give: people chose it, to live by.
+const WARM: Array = [Color(1.0, 0.90, 0.775), 7.5]
+
+
+## Skins, and light in the air. OLD=1 shows it as it was.
+## How much of the plain light of a place is left to the skins there, as the rest of what is drawn there has it (MillGame._open_eyes).
+const REST := 0.018
+static func baked() -> bool: return not OS.has_environment("OLD")
+
+
+const SKINS := "res://assets/models/commons_skins/"
+## The light that comes off everything in here, in the passage and in the crew's lock. And how far on what hangs on no switch of a hall is.
+var air: Air
+var also := {}
+
+
 func build(with_power := true) -> void:
-	powered = with_power; group = "commons"; _load("res://assets/models/commons/commons.glb")
+	powered = with_power; tones = {"strip": WARM}; group = "commons"; _load("res://assets/models/commons/commons.glb")
+	if baked():
+		if Fitted.made("commons"): dress(Fitted.new("commons", "commons_skins"))
+		if Air.kept(SKINS): air = Air.new(SKINS, Vector3.ZERO); air.rest = AIR * REST
+	# Where the light that comes off things has been worked out, what the strips give is in it, and needs no lamps to stand for it.
+	var fakes := powered and not baked()
 	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT)
 	for k in BAYS:
 		var z := (k + 0.5) * BAY; put("ShellWindow" if k in WINDOWS else ("ShellDoor" if k == WAY else "ShellSolid"), Vector3(0, 0, z)); put("FloorOpen" if k == DOWN else "Floor", Vector3(0, 0, z)); put("Balcony", Vector3(13.4, 5.2, z), 180, false, k % 3 != 1)
 		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # so small and so near the wall that they only smear it
-		if powered and k % 3 != 1: _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
-		for s: float in ([-1.0, 1.0] if powered and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)
+		if fakes and k % 3 != 1: _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
+		# The strips that hang close over something are lamps too: the light in the air is told a metre apart, which is too far for a shelf.
+		if powered and baked() and k % 3 != 1: _under(Vector3(10.68, 4.50, z))
+		if powered and baked() and k != WAY: _small(Vector3(13.82, 2.10, z), WARM[0], 0.20, 1.9); (_of("commons").lights.back() as Light3D).light_specular = 0.0
+		for s: float in ([-1.0, 1.0] if fakes and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)
 		if k in WINDOWS: MillSolid.like(put("Sill", Vector3(0, 0, z)))
 	_furniture()
 	put("EndOpen", Vector3(0, 0, 0.1)); put("End", Vector3(0, 0, BAYS * BAY - 0.1), 180)
@@ -38,11 +62,16 @@ func build(with_power := true) -> void:
 	var step := SpotLight3D.new(); step.position = LAST + Vector3(0.1, 1.9, -1.75); step.rotation_degrees = Vector3(-72, 180, 0); step.spot_angle = 22; step.spot_range = 5; step.spot_angle_attenuation = 1.6; step.light_color = Color(1.0, 0.72, 0.44); step.light_energy = 5.0; step.shadow_enabled = true; hang(step); group = "commons"
 	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.80, 11.6), 20)
 	if powered:
-		for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)
+		if fakes: for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)
 		# Wide soft light down onto the floor at either end, which the sun does not reach.
 		for z: float in [7.0, 16.0, 43.0]: var f := SpotLight3D.new(); f.position = Vector3(0, 13.8, z); f.rotation_degrees.x = -90; f.spot_angle = 62; f.spot_range = 20; f.spot_attenuation = 0.7; f.light_color = Color(1.0, 0.95, 0.88); f.light_energy = 5.0; f.light_specular = 0.3; hang(f)
 		var l := SpotLight3D.new(); l.position = Vector3(0, 13.6, 27); l.rotation_degrees.x = -90; l.spot_angle = 50; l.spot_range = 18; l.light_color = Color(0.97, 0.98, 1.0); l.light_energy = 16.0; l.shadow_enabled = true; l.light_size = 0.6; hang(l)
 	var w := SpotLight3D.new(); w.position = Vector3(3.2, 13.0, 11.6); w.rotation_degrees.x = -90; w.spot_angle = 24; w.spot_range = 16; w.light_color = Color(1.0, 0.6, 0.3); w.light_energy = 4.0 if powered else 0.0; hang(w); group = ""
+
+
+## The strip along the lip of the gallery, turned a little to the wall it lights.
+func _under(at: Vector3) -> void:
+	var l := SpotLight3D.new(); l.position = at; l.basis = Basis.looking_at(Vector3(0.30, -1, 0), Vector3.BACK); l.spot_angle = 66; l.spot_angle_attenuation = 1.0; l.spot_range = 8.0; l.spot_attenuation = 0.9; l.light_color = WARM[0]; l.light_energy = 3.6; l.light_specular = 0.25; l.light_size = 0.3; hang(l)
 
 
 ## Along the walls and out of the way: a galley under the gallery, planters, benches. All of it is fixed down, so it is solid to its own shape.

@@ -61,6 +61,30 @@ air_shine={
 "type": "vec2",
 "value": Vector2(0, 0)
 }
+next_lamps={
+"type": "sampler3D",
+"value": ""
+}
+next_stair={
+"type": "sampler3D",
+"value": ""
+}
+next_from={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+next_size={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+next_many={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+next_shine={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 
 [importer_defaults]
 

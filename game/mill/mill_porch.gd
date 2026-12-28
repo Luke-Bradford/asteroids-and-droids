@@ -37,7 +37,7 @@ var _hiss := 0.0
 
 
 func setup(g: MillGame) -> void:
-	game = g; _was = g.sim.lock.wound; _was_open = g.sim.open; var room := _put("LockRoom", AT, 0.0, false); MillSolid.like(room); MillSolid.box(self, Vector3(8.6, 0.6, 3.2), Vector3(18.4, -0.3, AT.z))
+	game = g; _was = g.sim.lock.wound; _was_open = g.sim.open; var room := _put("LockRoom", AT, 0.0, false); MillSolid.like(room); MillSolid.box(self, Vector3(8.6, 0.6, 3.2), Vector3(18.4, -0.3, AT.z)); _light_up(room)
 	for x in DOORS:
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.collision_layer = 1; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.18, TALL + 0.16, WIDE + 0.24); c.shape = s; c.position.y = TALL * 0.5 + 0.06; b.add_child(c); b.position = Vector3(x, 0, AT.z); add_child(b); _put("LockDoor", Vector3.ZERO, 0.0, true).reparent(b, false); _doors.append(b)
 	for k in MillLock.WHEELS.size():
@@ -50,6 +50,16 @@ func setup(g: MillGame) -> void:
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D:
 	var m := game.view.hall.put(name, at, yaw, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(self, false); return m
+
+
+## The strips down both sides of the room burn with the lamps of the garden it opens off.
+func _light_up(room: MeshInstance3D) -> void:
+	if not Commons.baked(): return
+	var crew := game.view.crew
+	for k in room.mesh.get_surface_count(): if room.mesh.surface_get_material(k).resource_name == "strip": crew._of("commons").lamps.append([room, k, "strip"]); room.set_surface_override_material(k, Hall.lamp("strip", crew._of("commons").on, Commons.WARM))
+	for x: float in [2.0, 4.9]:
+		var l := SpotLight3D.new(); l.position = AT + Vector3(x, 2.62, 0) - crew.position; l.rotation.x = -PI / 2; l.spot_angle = 82; l.spot_angle_attenuation = 0.7; l.spot_range = 5.0; l.light_color = Commons.WARM[0]; l.light_energy = 2.2; l.light_specular = 0.3; l.light_size = 0.3; l.shadow_enabled = true; l.visible = crew._of("commons").on
+		crew.group = "commons"; crew.hang(l); crew.group = ""
 
 
 ## How far round a wheel has been wound, in turns, the way it is wound to open its own door.
