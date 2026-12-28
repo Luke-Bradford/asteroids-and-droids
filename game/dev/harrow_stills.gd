@@ -35,7 +35,7 @@ func _initialize() -> void:
 			var v: Array = VIEWS[n]; var ship: Node3D = {YARDS: g.yards._ship, KETTLE: g.hull._ship, HOME: g.rock.ship}[from]; eye.environment = g.camera.environment; eye.attributes = g.camera.attributes; eye.near = 0.03; eye.far = g.camera.far; eye.fov = v[2]; eye.make_current()
 			# Long Tom is stopped where TURN says (in radians), or two pictures of the same place are never of the same thing.
 			for f in 40:
-				if from == YARDS and OS.get_environment("TURN") != "": s.turn.angle = float(OS.get_environment("TURN"))
+				if from == YARDS and OS.get_environment("TURN") != "": s.turn.angle = float(OS.get_environment("TURN")); s.turn.fast = 0.0
 				eye.global_position = ship.global_transform * (v[0] as Vector3); eye.look_at(ship.global_transform * (v[1] as Vector3), ship.global_basis.y); await process_frame
 			await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOTS"), n])
 			# Told from the ship each time, for the Yards turn and take the eye round with them.
