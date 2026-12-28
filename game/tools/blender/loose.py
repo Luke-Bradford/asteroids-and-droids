@@ -334,17 +334,19 @@ def joist():
 
 
 def coil():
-    """A winding out of a transformer, lying flat: strip laid turn over turn, taped, held by four pairs of clamps."""
+    """A winding out of a transformer, lying flat: flat bar wound on its edge, one turn on the next with a gap for the oil, held by four pairs of clamps."""
     p = Raw("JunkCoil")
-    r0, r1, h = 0.168, 0.262, 0.100
+    r0, r1, h, turns = 0.168, 0.262, 0.100, 8
+    each, gap = 2 * h / turns, 0.0035
     line = []
-    for y, way in ((-h, 1), (h, -1)):  # the ends, where the edges of the strip show
-        ring = [r0 + (r1 - r0) * k / 9 for k in range(10)]
-        ring = ring if way > 0 else ring[::-1]
-        for k, r in enumerate(ring):
-            line += [(r - 0.0036 * way, y), (r + 0.0036 * way, y), (r + 0.0052 * way, y - (0.004 if way > 0 else -0.004) * -1)] if k < 9 else [(r, y)]
+    for r, out, order in ((r1, 1, range(turns)), (r0, -1, reversed(range(turns)))):  # up the outside and down the inside, in and out of every gap
+        for k in order:
+            low, high = -h + k * each + gap, -h + (k + 1) * each - gap
+            a, b = (low, high) if out > 0 else (high, low)
+            c = gap * out  # which way is on
+            line += [(r - 0.014 * out, a), (r - 0.002 * out, a), (r, a + c * 0.6), (r, b - c * 0.6), (r - 0.002 * out, b), (r - 0.014 * out, b)]
     line.append(line[0])
-    p.lathe("copper", at(), line, 40)
+    p.lathe("copper", at(), line, 36)
     for k in range(4):
         a = k * 90 + 20
         for s in (-1, 1):
@@ -352,7 +354,8 @@ def coil():
         p.lathe("steel", at(0, 0, 0, a) @ at(0.272, 0, 0), [(0.006, -0.131), (0.006, 0.141)], 7)
         for s, w in ((1, at(0, 0, 0, a) @ at(0.272, 0.127, 0)), (-1, at(0, 0, 0, a) @ at(0.272, -0.127, 0, 0, 180))):
             p.lathe("steel", w, [(0.0125, 0), (0.0125, 0.008), (0, 0.010)], 6)
-        p.lathe("strap", at(0, 0, 0, a + 45) @ at(0.215, 0, 0, 0, FACE), [(0.0, 0.0)] and [(0.060, -0.012), (0.060, 0.012)], 4)
+        for r in (0.1665, 0.2635):  # tape drawn round all of it
+            p.box("strap", at(0, 0, 0, a + 45) @ at(r, 0, 0), (0.003, 2 * h, 0.034), 0)
     for s, y in ((1, 0.062), (-1, -0.040)):  # its two tails, one cut
         pts = [(0.262, y, 0.02 * s), (0.330, y - 0.01, 0.055), (0.395, y - 0.035, 0.065)] if s > 0 else [(0.262, y, -0.03), (0.325, y - 0.02, -0.055)]
         c = curve(pts, 0.03)
