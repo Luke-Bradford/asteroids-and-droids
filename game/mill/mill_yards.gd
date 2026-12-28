@@ -145,6 +145,7 @@ func show_as(_dt: float) -> void:
 	elif _here: game.sun.basis = _sun; sky.set_shader_parameter("turn", Basis.IDENTITY)
 	if now != _here: game.rock.visible = not now; game.boats.visible = not now  # those are where the ship is
 	if now and _tops and _built: homes.show_as(_dt)
+	else: homes.leave()
 	if _here and not now: _fits(false)
 	_here = now; visible = now
 

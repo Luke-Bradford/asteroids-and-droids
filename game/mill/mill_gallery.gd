@@ -33,6 +33,8 @@ const THROWN := -2.3
 const CATCHES := 6.5
 const GROUP := "fire"
 const BURNS := "burn"
+## How brightly it burns beside each hoop.
+const GLOWS := 2.6
 const PINK := Color(0.90, 0.66, 1.0)
 ## The glass on the tanks.
 const READS := Vector3(0, 1.30, 0.57)
@@ -47,6 +49,8 @@ var _lid: MeshInstance3D
 var _handle: MeshInstance3D
 var _glows: Array[OmniLight3D] = []
 var _seen: OmniLight3D
+var _air: Air
+const SKINS := "res://assets/models/fire_skins/"
 var _hum: Array[AudioStreamPlayer3D] = []
 var _pump: AudioStreamPlayer3D
 var _went: Array[float] = [0.0, 0.0, 0.0]
@@ -59,7 +63,8 @@ var _clock := 0.0
 
 
 func setup(g: MillGame) -> void:
-	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = 0.12; hall.group = GROUP; var at := MillFire.AT
+	game = g; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, Vector3.ZERO); _air.rest = Hall.AIR * Commons.REST
+	var hall := g.view.hall; var was := hall.filth; hall.filth = 0.12; hall.group = GROUP; var at := MillFire.AT
 	for k in LENGTHS: MillSolid.like(_put("Watch" if k == LENGTHS / 2 else "Length%d" % (k % 3), at + Vector3(0, 0, (k - LENGTHS / 2) * MillFire.EVERY)))
 	for e: Array in [["Fore", -32.5, 0.0], ["Aft", 32.5, 180.0], ["PlugFore", -27.5, 180.0], ["PlugAft", 27.5, 0.0]]: MillSolid.like(_put(e[0], at + Vector3(0, 0, e[1]), e[2]))
 	MillSolid.like(_put("Passage", Vector3(WAY.x, at.y, 155.3))); MillSolid.like(_put("Beams", at + Vector3(0, 0, -32.5)))
@@ -70,10 +75,10 @@ func setup(g: MillGame) -> void:
 		var hoop: MeshInstance3D = g.view.bodies.lead.get_parent() if k == MillFire.BURNT else _put("Hoop", foot); if k != MillFire.BURNT: MillSolid.like(hoop)
 		if k != MillFire.SPLIT: MillSolid.like(_put("ColdFeed", foot))
 		_coils.append(_own(hoop, k)); _links.append(_put("Link", foot + MillFire.HINGE, 0.0, true))
-		var l := OmniLight3D.new(); l.position = foot + Vector3(1.75, AXIS, 0); l.light_color = PINK; l.omni_range = 6.5; l.light_energy = 0.0; l.light_specular = 0.3; l.visible = false; add_child(l); _glows.append(l)
+		var l := OmniLight3D.new(); l.position = foot + Vector3(1.75, AXIS, 0); l.light_color = PINK; l.omni_range = 6.5; l.light_energy = 0.0; l.light_specular = 0.3; l.visible = false; l.set_meta("throws", [BURNS, GLOWS]); add_child(l); _glows.append(l)
 	for id: String in ["lead", "coldline", "chill", "tanks", "strike", "post6"]: _parts.append(g.view.bodies[id].get_parent())
 	# What the watch saw of it, with their backs turned: the wall before them going violet.
-	_seen = OmniLight3D.new(); _seen.position = at + Vector3(4.9, 2.3, 0); _seen.light_color = PINK; _seen.omni_range = 6.0; _seen.light_specular = 0.6; _seen.visible = false; add_child(_seen)
+	_seen = OmniLight3D.new(); _seen.position = at + Vector3(4.9, 2.3, 0); _seen.light_color = PINK; _seen.omni_range = 6.0; _seen.light_specular = 0.6; _seen.visible = false; _seen.set_meta("throws", [BURNS, GLOWS * 0.9]); add_child(_seen)
 	_lid = _put("Cover", MillFire.hoop(OPENED) + LID, 0.0, true); _handle = _put("StrikeHandle", MillMap.place("strike", HANGS), 0.0, true); _lights(); hall.group = ""
 	for k in WHEELS.size():
 		var i := WHEELS[k]; var stand: Vector3 = MillLock.WHEELS[i][0]; var yaw: float = MillLock.WHEELS[i][1]; MillSolid.like(_put("Windlass", stand, yaw)); var hub := Node3D.new(); hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(i)).translated_local(Vector3(0, 0, -0.03)); add_child(hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(hub, false); _hubs.append(hub); _went[k] = _wound(k)
@@ -98,7 +103,7 @@ func _own(hoop: MeshInstance3D, which: int) -> Array[ShaderMaterial]:
 	var all: Array[ShaderMaterial] = []
 	for k in hoop.mesh.get_surface_count():
 		var name := hoop.mesh.surface_get_material(k).resource_name; if name not in ["coil", "steel", "bone"]: continue
-		var m: ShaderMaterial = Hall.paint(name, false, 0.12).duplicate(); hoop.set_surface_override_material(k, m); all.append(m)
+		var m: ShaderMaterial = hoop.get_surface_override_material(k).duplicate(); hoop.set_surface_override_material(k, m); all.append(m)
 		m.set_shader_parameter("rime_from", MillFire.hoop(which) + COLDEST); m.set_shader_parameter("rime_too", MillFire.hoop(which) + TAIL); m.set_shader_parameter("rime_reach", ICES[which])
 	return all
 
@@ -112,17 +117,19 @@ func _solid() -> void:
 
 
 func _lights() -> void:
-	var hall := game.view.hall; var at := MillFire.AT
+	var hall := game.view.hall; var at := MillFire.AT; var fakes := not Commons.baked()
 	for k in LENGTHS:
 		var z := (k - LENGTHS / 2) * MillFire.EVERY
 		for s: float in [-1.0, 1.0]:
 			if k == LENGTHS / 2 and s > 0.0: continue
-			var l := SpotLight3D.new(); l.position = at + Vector3(s * 4.30, 5.35, z + (1.25 if k % 3 != 1 else -1.25)); l.rotation = Vector3(-PI / 2, 0, 0); l.rotation.z = -s * 0.30; l.spot_angle = 62; l.spot_range = 8.5; l.spot_attenuation = 0.9; l.light_color = Color(0.86, 0.94, 1.0); l.light_energy = 9.0; l.light_specular = 0.35; l.light_size = 0.2
+			var l := SpotLight3D.new(); l.position = at + Vector3(s * 4.30, 5.35, z + (1.25 if k % 3 != 1 else -1.25)); l.rotation = Vector3(-PI / 2, 0, 0); l.rotation.z = -s * 0.30; l.spot_angle = 62; l.spot_range = 8.5; l.spot_attenuation = 0.9; l.light_color = Color(0.86, 0.94, 1.0); l.light_energy = 18.0 if not fakes else 9.0; l.light_specular = 0.35; l.light_size = 0.2
 			l.shadow_enabled = k % 2 == (0 if s > 0.0 else 1); l.distance_fade_enabled = true; l.distance_fade_begin = 34.0; l.distance_fade_length = 14.0; l.distance_fade_shadow = 16.0; hall.hang(l)
-		# What comes back off the walls: nothing here is baked, so it is hung where the light would have come from.
-		for s: float in [-1.0, 1.0]: if k != LENGTHS / 2 or s < 0.0: _fill(at + Vector3(s * 4.2, 3.9, z), Color(0.80, 0.90, 1.0), 1.5, 7.5)
-	for z: float in [-1.1, 1.1]: _fill(at + Vector3(6.7, 2.2, z), Color(1.0, 0.94, 0.86), 1.5, 5.2)
-	for x: float in [-2.7, 2.7]: _fill(at + Vector3(x, 4.2, -31.4), Color(0.80, 0.90, 1.0), 1.3, 4.5)
+		# What comes back off the walls, for when none of it has been worked out: hung where the light would have come from.
+		if fakes: for s: float in [-1.0, 1.0]: if k != LENGTHS / 2 or s < 0.0: _fill(at + Vector3(s * 4.2, 3.9, z), Color(0.80, 0.90, 1.0), 1.5, 7.5)
+	if fakes: for z: float in [-1.1, 1.1]: _fill(at + Vector3(6.7, 2.2, z), Color(1.0, 0.94, 0.86), 1.5, 5.2)
+	# The strip over the watch's desk.
+	if not fakes: for z: float in [-1.1, 1.1]: var l := SpotLight3D.new(); l.position = at + Vector3(6.7, 2.55, z); l.rotation.x = -PI / 2; l.spot_angle = 80; l.spot_angle_attenuation = 0.8; l.spot_range = 5.0; l.light_color = Color(1.0, 0.94, 0.86); l.light_energy = 3.0; l.light_specular = 0.0; l.light_size = 0.3; l.shadow_enabled = z > 0.0; hall.hang(l)
+	if fakes: for x: float in [-2.7, 2.7]: _fill(at + Vector3(x, 4.2, -31.4), Color(0.80, 0.90, 1.0), 1.3, 4.5)
 
 
 func _fill(at: Vector3, col: Color, energy: float, reach: float) -> void:
@@ -167,8 +174,10 @@ func show_as(dt: float) -> void:
 	hall.light(GROUP, s.live("post6")); hall.light(BURNS, f.lit); _caught = minf(CATCHES, _caught + dt) if f.lit else 0.0
 	hall.dim(GROUP, snappedf(0.35 + 0.65 * smoothstep(0.0, CATCHES, _caught), 0.02) if f.lit else 1.0)
 	for k in MillFire.HOOPS:
-		var glow := _burning(k) if f.lit else 0.0; _glows[k].visible = near and glow > 0.01; _glows[k].light_energy = glow * 2.6
+		var glow := _burning(k) if f.lit else 0.0; _glows[k].visible = near and glow > 0.01; _glows[k].light_energy = glow * GLOWS
 		if near: _links[k].rotation.z = lerpf(_links[k].rotation.z, DOWN if f.out[k] else UP, minf(1.0, dt * 7.0)); for m: ShaderMaterial in _coils[k]: m.set_shader_parameter("rime", snappedf(f.cold[k], 0.01))
+	if _air != null and near: _air.throw({"": Color.WHITE, GROUP: hall.burning().get(GROUP, Color.BLACK), BURNS: Color.WHITE * (_glows[5].light_energy / GLOWS)})
+	elif _air != null: _air.leave()
 	_seen.visible = _glows[5].visible; _seen.light_energy = _glows[5].light_energy * 0.9
 	_threw = move_toward(_threw, 0.0, dt * 0.45); _handle.basis = MillMap.basis_of("strike") * Basis(Vector3.RIGHT, THROWN * smoothstep(0.0, 0.8, _threw))
 	for k in 3: var loud := (_burning(5) if f.lit else 0.0) * ((0.8 if s.voyage.going() else 0.55) if MillFire.within(ear) else 0.18); _hum[k].volume_db = lerpf(_hum[k].volume_db, linear_to_db(maxf(0.0001, loud)), minf(1.0, dt * 2.5)); _hum[k].pitch_scale = (0.36 if s.voyage.going() else 0.42) + k * 0.006

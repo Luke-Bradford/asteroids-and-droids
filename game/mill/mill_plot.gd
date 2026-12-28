@@ -17,6 +17,8 @@ const TURNS := {"Wheat": 1.0, "Beans": 0.12, "Greens": 0.0}
 ## Plants are drawn on a layer of their own, or the wet in the soil would be painted over them too.
 const LAYER := 1 << 9
 const DOTS := 192
+## How brightly each of its lamps burns.
+const BURNS := 15.0
 
 var game: MillGame
 var fellow := MillFellowBody.new()
@@ -38,7 +40,7 @@ func setup(g: MillGame) -> void:
 		mm.mesh = mesh; mm.instance_count = (_all[kind] as Array).size(); mm.visible_instance_count = 0; m.multimesh = mm; m.layers = LAYER; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.visible = false; add_child(m); _sorts[kind] = m
 	_dark = Image.create(DOTS, DOTS, false, Image.FORMAT_RGBA8); _dark.fill(Color(0.03, 0.022, 0.015, 0.0)); _damp.size = Vector3(5.6, 0.7, 5.6); _damp.position.y = 0.45; _damp.cull_mask = 1; _damp.visible = false; _damp.upper_fade = 0.02; _damp.lower_fade = 0.02; add_child(_damp)
 	for k in 3:
-		var a := k * TAU / 3.0 + 0.5; var l := SpotLight3D.new(); l.position = Vector3(cos(a) * 4.2, 9.7, sin(a) * 4.2); l.basis = Basis.looking_at(Vector3(0, 0.5, 0) - l.position); l.spot_angle = 19.0; l.spot_range = 13.0; l.spot_attenuation = 0.5; l.light_color = Color(1.0, 0.90, 0.80); l.light_energy = 0.0; l.shadow_enabled = k == 0 and g.settings.quality > 0; l.visible = false; add_child(l); _sun.append(l)
+		var a := k * TAU / 3.0 + 0.5; var l := SpotLight3D.new(); l.position = Vector3(cos(a) * 4.2, 9.7, sin(a) * 4.2); l.basis = Basis.looking_at(Vector3(0, 0.5, 0) - l.position); l.spot_angle = 19.0; l.spot_range = 13.0; l.spot_attenuation = 0.5; l.light_color = Color(1.0, 0.90, 0.80); l.light_energy = 0.0; l.shadow_enabled = k == 0 and g.settings.quality > 0; l.visible = false; l.set_meta("throws", ["bed", BURNS]); add_child(l); _sun.append(l)
 	add_child(fellow); fellow.setup(g, Vector3.ZERO, true); fellow.top_level = true; fellow.global_transform = Transform3D.IDENTITY
 
 
@@ -80,7 +82,8 @@ func show_as(dt: float) -> void:
 	var s := game.sim; var g := s.garden; fellow.show_as(dt)
 	for id: int in game.things.keys(): if s.items[id].kind == MillFloe.BLOCK and s.items[id].where == "gone": game.lost(id); game._forget(id)
 	for id: int in game.things: if s.items[id].kind == MillFloe.BLOCK: var t: MillItem = game.things[id]; var u := pow(maxf(0.02, s.items[id].fuel), 1.0 / 3.0); if absf(t.model.scale.x - u) > 0.004: t.model.scale = Vector3.ONE * u; t.model.position = Vector3(0, -0.28 * (1.0 - u), 0)
-	var on := g.lamps() > 0.0 and s.working("commons"); for l in _sun: l.visible = on or l.light_energy > 0.02; l.light_energy = move_toward(l.light_energy, 15.0 * s.pace("commons") if on else 0.0, dt * 9.0 if dt > 0.0 else 99.0)
+	var on := g.lamps() > 0.0 and s.working("commons"); for l in _sun: l.visible = on or l.light_energy > 0.02; l.light_energy = move_toward(l.light_energy, BURNS * s.pace("commons") if on else 0.0, dt * 9.0 if dt > 0.0 else 99.0)
+	game.view.crew.also.bed = Color.WHITE * (_sun[0].light_energy / BURNS)
 	if absf(g.wet - _was) > MillFloe.KG * 0.04 or (g.wet != _was and g.wet in [0.0, MillGarden.NEEDS]): _was = g.wet; _wets()
 	var changed := false; for k in MillGarden.PLOTS: if absf(g.plots[k] - _seen[k]) > 0.004 or (g.plots[k] != _seen[k] and g.plots[k] == 1.0): _seen[k] = g.plots[k]; changed = true
 	if changed: _comes_up()

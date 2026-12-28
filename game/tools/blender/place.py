@@ -21,15 +21,15 @@ from mathutils import Matrix  # noqa: E402
 
 import bake  # noqa: E402
 from air import around, cards, walled_in  # noqa: E402
-from dress import DRESS, SETS, TURN, stand  # noqa: E402
+from dress import DRESS, SETS, TURN, stand, table  # noqa: E402
 
 GAME = Path(__file__).resolve().parents[2]
 LEAST = 0.0004  # what is dimmer than this everywhere is not kept
 
 
 def colour_of(stem, what, paints):
-    if stem in SETS and what in DRESS["as"]:
-        return bake.SKINS[DRESS["as"][what]]["colour"]
+    if stem in SETS and table(stem).get(what):
+        return bake.SKINS[table(stem)[what]]["colour"]
     if stem in DRESS["own"] and what not in DRESS["lamps"]:  # modelled for these skins, and names them itself
         return bake.SKINS[DRESS["as"].get(what, what)]["colour"]
     return paints.get(what, [0.1, 0.1, 0.1])
@@ -65,15 +65,39 @@ def build(told):
                     me.materials[k] = dull(f"{stem}/{what}", None if what in ("glass", "mark") else colour_of(stem, what, told["paints"]))
                 made[(o.name.split(".")[0], path)] = me
             bpy.data.objects.remove(o)
-    for name, path, flat in told["pieces"]:
+    glows = {}  # switch -> what of it shines by itself, and how brightly
+    for name, path, flat, *shines in told["pieces"]:
+        if (name, path) not in made:
+            print(f"no {name} in {path}", flush=True)
+            continue
         o = bpy.data.objects.new(name, made[(name, path)])
         bpy.context.scene.collection.objects.link(o)
         o.matrix_world = stand(flat)
+        for what, on, colour in shines[0] if shines else []:
+            for slot in o.material_slots:
+                if slot.material.name == f"{Path(path).stem}/{what}":
+                    slot.link = "OBJECT"
+                    slot.material = shining(on, colour, glows)
     for size, flat in told.get("shades", ()):  # what stands there only to throw a shadow
         bpy.ops.mesh.primitive_cube_add(size=1)
         o = bpy.context.object
         o.matrix_world = stand(flat) @ Matrix.Diagonal((size[0], size[2], size[1], 1))
         o.data.materials.append(dull("shade/shadow", (0.0, 0.0, 0.0)))
+    return glows
+
+
+def shining(on, colour, glows):
+    """A lamp's own glass, that lights what is round it. It is as dark as any other until its switch is baked."""
+    key = f"{on}|{'|'.join(f'{c:.3f}' for c in colour)}"
+    m = bpy.data.materials.get(key)
+    if m is None:
+        m = bpy.data.materials.new(key)
+        n, link, out = bake.blank(m)
+        glow = n.new("ShaderNodeEmission")
+        glow.inputs["Color"].default_value, glow.inputs["Strength"].default_value = (*colour, 1), 0.0
+        link.new(glow.outputs[0], out.inputs["Surface"])
+        glows.setdefault(on, []).append(glow)
+    return m
 
 
 def math_(n, link, op, a, b=None, clamp=False):
@@ -176,7 +200,7 @@ def packed(v):
 def main(place, folder, box, cell, samples, only):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     told = json.loads(Path(place).read_text(encoding="utf8"))
-    build(told)
+    glows = build(told)
     lo, hi = np.array(box[:3]), np.array(box[3:])
     many = np.ceil((hi - lo) / cell).astype(int)
 
@@ -188,12 +212,12 @@ def main(place, folder, box, cell, samples, only):
     bake.gpu()
     folder.mkdir(parents=True, exist_ok=True)
     parts, blob, at = [], [], 0
-    for on in sorted({e["on"] for e in told["lights"]}):
+    for on in sorted({e["on"] for e in told["lights"]} | set(glows)):
         if only and on not in only:
             continue
         mine = [e for e in told["lights"] if e["on"] == on]
         a, b = np.zeros(3, int), many.copy()
-        if all("range" in e for e in mine):  # light goes a good way past where a lamp's own ends
+        if on not in glows and all("range" in e for e in mine):  # light goes a good way past where a lamp's own ends
             spots = np.array([[e["at"][3], e["at"][7], e["at"][11]] for e in mine])
             far = np.array([e["range"] for e in mine])[:, None] * 1.3 + 5.0
             a = np.clip(np.floor(((spots - far).min(0) - lo) / cell).astype(int), 0, many - 1)
@@ -201,9 +225,19 @@ def main(place, folder, box, cell, samples, only):
         n3 = (b - a).tolist()
         lamps = [lamp(e) for e in mine]
         ob, wide, n = cards(points(a, b).reshape(-1, 3), 0.002)
-        v = page(ob, wide, n, samples).reshape(n3[2], n3[1], n3[0], 6, 3)
-        for o in [*lamps, ob]:
+        v = np.zeros((n, 3), "f4")
+        if mine:
+            v += page(ob, wide, n, samples)
+        for o in lamps:
             bpy.data.objects.remove(o)
+        if on in glows:  # what comes straight from the glass counts too: the game has no lamp for it
+            for g in glows[on]:
+                g.inputs["Strength"].default_value = 1.0
+            v += page(ob, wide, n, samples * 3, True)
+            for g in glows[on]:
+                g.inputs["Strength"].default_value = 0.0
+        v = v.reshape(n3[2], n3[1], n3[0], 6, 3)
+        bpy.data.objects.remove(ob)
         v = spread(v, ~shut[a[2] : b[2], a[1] : b[1], a[0] : b[0]])
         lit = v.max((3, 4)) > LEAST * (1 if n3 != many.tolist() else 0.5)
         if not lit.any():

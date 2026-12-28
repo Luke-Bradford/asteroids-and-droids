@@ -4,6 +4,7 @@ shader_type spatial;
 // COLOR.g how much mineral is on it, COLOR.b a number of its own up to a half, or one for an eye,
 // COLOR.a how firmly it is held: the hems of its loose skin hang and stir.
 // The two UVs hold where a point lay before anything bent, so nothing swims as it moves.
+#include "res://kit/air.gdshaderinc"
 uniform float wet = 0.45;         // how much of it shines
 uniform float shine = 70.0;      // how hard the eyes throw a lamp back
 uniform float fuzz = 0.55;       // how much light catches along its edges
@@ -43,6 +44,7 @@ void fragment() {
 	float slick = smoothstep(0.56, 0.74, high) * wet * COLOR.r * (0.35 + 0.65 * COLOR.a);
 	ROUGHNESS = mix(mix(mix(0.82, 0.62, grain), 0.20, slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(ROUGHNESS, 0.12, eye);
 	METALLIC = 0.0; SPECULAR = mix(mix(0.20, 0.85, slick), 0.2, ore); AO = mix(0.25, 1.0, COLOR.r); AO_LIGHT_AFFECT = 0.5;
+	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }
 
 void light() {
