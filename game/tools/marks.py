@@ -131,6 +131,25 @@ def kicked():
     return worn(img, 0.45, 60)
 
 
+def scorched():
+    """What an arc left on the sheet behind it: a black heart, soot thrown up and out of it, and beads of copper."""
+    y, x = np.mgrid[0:420, 0:360].astype(np.float32)
+    x, y = (x - 180) / 180, (y - 300) / 300
+    far = np.hypot(x * (1.25 - 0.35 * np.clip(-y, 0, 1)), np.where(y < 0, y, y * 2.4))
+    ragged = noise(360, 420, 46) - 0.5
+    a = np.clip(1.0 - (far + ragged * 0.55) * 1.12, 0, 1) ** 1.5
+    img = np.zeros((420, 360, 4), np.float32)
+    img[..., :3] = np.array((30, 26, 22)) + (np.array((78, 56, 36)) - np.array((30, 26, 22))) * np.clip(1.0 - a[..., None] * 2.2, 0, 1)
+    img[..., 3] = np.clip(a * 1.25, 0, 0.94) * 255
+    out = Image.fromarray(img.astype(np.uint8))
+    d = ImageDraw.Draw(out)
+    for _ in range(46):
+        t, r = random.uniform(0, 6.3), abs(random.gauss(0, 95))
+        q, k = (180 + r * np.cos(t), 270 + r * np.sin(t) * 0.8), random.uniform(1.0, 3.4)
+        d.ellipse((q[0] - k, q[1] - k, q[0] + k, q[1] + k), fill=(random.randint(92, 130), 66, 44, 255))
+    return out
+
+
 def ring(r=700, thick=52):
     """A painted ring on the floor, trodden through on one side."""
     img = Image.new("L", (r * 2, r * 2), 0)
@@ -176,10 +195,19 @@ def marks():
     yield "ring", ring()
 
 
+def later():
+    """Drawn after rooms had been built on the ones above, so they go below them: a model keeps where on the sheet its marks were."""
+    yield "arc", scorched()
+    yield "throw", plate(["Wheel store to main bus", "Nobody in the pits", "One throw, both hands. Never slowly."], CREAM, BLACK, 46, "GREAT SWITCH")
+
+
 def main():
-    made = sorted(marks(), key=lambda m: -m[1].height)
+    made = [sorted(lot, key=lambda m: -m[1].height) for lot in (list(marks()), list(later()))]
     sheet, spots, x, y, row, gap = Image.new("RGBA", (SIZE, SIZE), (128, 126, 120, 0)), {}, 0, 0, 0, 12
-    for name, img in made:
+    for name, img in [*made[0], ("", None), *made[1]]:
+        if img is None:
+            x, y, row = 0, y + row + gap, 0
+            continue
         if x + img.width > SIZE:
             x, y, row = 0, y + row + gap, 0
         if y + img.height > SIZE:

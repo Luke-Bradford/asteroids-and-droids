@@ -377,6 +377,11 @@ def about(p, f):
     for n, (x, z) in enumerate(PITS):
         mark(f, up(1.55, 0.0, z, 90), f"big{n + 1}", 0.95)
         mark(f, up(x, 0.0, z), "ring", 6.12, 40 * n)
+    # The great switch: soot over each pair of jaws where it was drawn under load, the middle one worst, and what it asks of whoever throws it.
+    for k, (high, turn) in enumerate(((0.27, 9), (0.40, -4), (0.31, 3))):
+        mark(f, at(SWITCH + (k - 1) * 0.40, 1.965 + high * 0.27, -9.3 + 0.36, 0, 0, turn), "arc", high)
+    mark(f, at(SWITCH - 0.52, 0.622, -9.3 + 0.44), "throw", 0.125)
+    mark(f, at(SWITCH + 0.24, 0.270, -9.3 + 0.46, 0, 0, 2), "hand_off", 0.085)
     mark(f, up(5.75, 0.0, -1.4, 90), "deck", 0.24)
     mark(f, up(3.0, 0.0, -L + 1.62), "bars", 0.16)
 
@@ -395,7 +400,7 @@ def machines():
     for name, make in (("WheelStair", wheels.stair), ("PitLid", wheels.lid), ("LidStop", wheels.stop), ("StopBar", wheels.stop_bar), ("GreatWheel", wheels.wheel), ("GreatSwitch", wheels.switch), ("SwitchArm", wheels.arm)):
         ob = make() or bpy.data.objects[name]
         for k, m in enumerate(ob.data.materials):
-            to = "skin_pale" if name == "GreatSwitch" and m.name == "hull" else "drum" if name in ("LidStop", "SwitchArm") and m.name == "hull" else PAINT.get(m.name)
+            to = {"hull": "cast", "bone": "primer"}.get(m.name, PAINT.get(m.name)) if name == "GreatSwitch" else "drum" if name in ("LidStop", "SwitchArm") and m.name == "hull" else PAINT.get(m.name)
             if to:
                 ob.data.materials[k] = bpy.data.materials.get(to) or bpy.data.materials.new(to)
         out[name] = ob
@@ -442,7 +447,7 @@ def main(out):
         ob.select_set(True)
         bpy.ops.object.modifier_apply(modifier="wn")
         ob.select_set(False)
-    fit.settle_marks(room)
+    fit.settle_marks([*room, m["GreatSwitch"]])
     only_seen(room, eyes(), also=[o for o in bpy.data.objects if o.type == "MESH" and o not in room])
     for name, (size, obs) in PAGES.items():
         obs = [bpy.data.objects[o] for o in obs]
