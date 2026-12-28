@@ -14,6 +14,7 @@ import json
 import math
 import random
 import sys
+from bisect import bisect
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -54,7 +55,8 @@ TIP = W - (H - HIP) * math.tan(math.radians(LEAN))
 STEEP = (H - HIP) / math.cos(math.radians(LEAN))
 END = 32.5
 BUS = ((-5.24, 3.02), (-5.24, 3.24))
-COLD = ((-4.98, 1.62, 0.135, "steel"), (-4.98, 2.02, 0.095, "lagging"), (-4.98, 2.34, 0.045, "copper"))
+COLD = ((-4.98, 1.62, 0.135, "dull"), (-4.98, 2.02, 0.095, "lagging"), (-4.98, 2.34, 0.045, "copper"))
+ROOF = ((-2.10, 6.20, 0.045, "lagging"), (-1.96, 6.22, 0.026, "copper"), (2.22, 6.20, 0.034, "pipe"))  # thin ones, under the roof from end to end
 LAMP = (3.92, 4.72)  # over either walk
 LIT = {1: (0, 1, 3, 4, 5, 7, 9, 11, 12), -1: (0, 2, 3, 5, 7, 8, 10, 12)}  # of the twelve on each side, those that still burn
 SOLID = []  # what stands out from the walls far enough to be walked into: middle and size
@@ -309,7 +311,11 @@ def cold_lines(p, f, k, z0, z1):
         bellows(f, "steel", round_z(x, y, z1 - 1.05), r, 0.36)
         for a_ in (45, 135, 225, 315):
             c = Vector((x + (r + 0.045) * math.cos(math.radians(a_)), y + (r + 0.045) * math.sin(math.radians(a_)), 0))
-            f.tube("steel", c + Vector((0, 0, z1 - 1.27)), c + Vector((0, 0, z1 - 0.83)), 0.007, 7)
+            f.lathe("steel", round_z(c.x, c.y, z1 - 1.05), [(0, -0.232), (0.006, -0.23), (0.006, 0.23), (0, 0.232)], 8)
+            for s in (-1, 1):
+                nut(f, at(c.x, c.y, z1 - 1.05 + s * 0.214, 0, FACE * s), 0.012)
+        for s in (-1, 1):  # what they pull on: a ring either side of it
+            f.lathe("steel", round_z(x, y, z1 - 1.05 + s * 0.205), [(r, -0.007), (r + 0.070, -0.007), (r + 0.070, 0.007), (r, 0.007)], 30)
     elif k % 3 == 2:  # where they pumped the jacket out, and shut it off for good
         w = at(x, y, z1 - 1.0, 0, 0, -38)
         f.lathe("steel", w, [(0.045, r - 0.01), (0.045, r + 0.05), (0.068, r + 0.05), (0.068, r + 0.075), (0.040, r + 0.080), (0.040, r + 0.13), (0, r + 0.135)], 20)
@@ -390,10 +396,11 @@ def over(p, f, k, z0, z1):
         if k in LIT[s]:  # open along its top too, or the roof would be black
             p.box("strip", at(x, y + 0.003, z), (0.028, 0.004, 1.30), 0)
         for q in (-0.68, 0.68):  # on two drop rods from a channel between frames
-            f.tube("steel", (x, y + 0.03, z + q), (x, H + 0.30, z + q), 0.007, 8)
-        f.pipe("cable", [(x, y + 0.02, z + 0.86), (x, y + 0.16, z + 0.90), (x + s * 0.06, y + 0.40, z + 0.70), (x + s * 0.02, H + 0.1, z + 0.69)], 0.008, 0.10, 7)
-    for x, y, r, m in ((-2.10, 6.20, 0.045, "lagging"), (-1.96, 6.22, 0.026, "copper"), (2.22, 6.20, 0.034, "pipe")):
-        p.tube(m, (x, y, z0), (x, y, z1), r, 16)
+            f.tube("steel", (x, y + 0.03, z + q), (x, H + DEEP, z + q), 0.007, 8)
+            f.box("steel", at(x, H + DEEP - 0.008, z + q), (0.09, 0.016, 0.09), 0.003)
+        f.pipe("cable", [(x, y + 0.02, z + 0.86), (x, y + 0.16, z + 0.90), (x + s * 0.06, y + 0.40, z + 0.70), (x + s * 0.02, H + DEEP + 0.02, z + 0.69)], 0.008, 0.10, 7)
+    for x, y, r, m in ROOF:
+        p.tube(m, (x, y, z0 - (0.25 if k == 0 else 0)), (x, y, z1 + (0.25 if k == N - 1 else 0)), r, 16)
         for z in ([z0] if k else []) + [mid]:
             f.lathe("steel", round_z(x, y, z), [(r, -0.016), (r + 0.005, -0.016), (r + 0.005, 0.016), (r, 0.016)], 16)
             f.box("steel", at(x, (y + r + H) / 2, z), (0.030, H - y - r, 0.008), 0.001)
@@ -604,6 +611,7 @@ def ground(p, f, k, z0, z1):
         mark(f, up(-3.60, 0.0, z0 + r.uniform(0.6, 4.2), r.uniform(0, 360)), f"ring{1 + k % 2}", r.uniform(0.5, 1.0))
         for i in range(2):
             mark(f, up(r.uniform(-1.3, 1.3), -0.02, z0 + r.uniform(0.5, 4.5), r.uniform(0, 360)), f"ring{1 + (k + i) % 2}", r.uniform(0.6, 1.3))
+    trolley(f, k, z0, z1)
     if k in (2, 7, 9):
         mark(f, up(4.4, 0.0, z0 + 2.0, 60 * k), f"spilt{1 + k % 2}", 0.55)
     if k in (4, 8, 11):
@@ -821,7 +829,7 @@ def plug(name, aft):
                     for v in (-1, 0, 1):
                         nut(p, at(0, AXIS, z, 0, 0, a - 90) @ at(u, c + 0.076, v * (h - 0.09)), 0.013)
         stool(p, z, w, c)
-    p.lathe("steel", round_z(0, AXIS), [(TUBE, -0.6), (TUBE, 2.3), (0.90, 2.5), (0.90, 2.62)], 64)
+    p.lathe("dull", round_z(0, AXIS), [(TUBE, -0.6), (TUBE, 2.3), (0.90, 2.5), (0.90, 2.62)], 64)
     # The gap between, where the cold and the string go in, and out again.
     for x in (-0.95, -0.80):
         p.pipe("lagging" if x < -0.9 else "steel", [(x, AXIS + 2.40, 0.42), (x, AXIS + 2.95, 0.42), (x, AXIS + 2.95, 1.98), (x, AXIS + 1.86, 1.98)], 0.045, 0.14, 14)
@@ -836,7 +844,8 @@ def plug(name, aft):
                 p.lathe("ceramic", round_z((r - 0.12) * math.cos(b), AXIS + (r - 0.12) * math.sin(b), 2.795 + k * 0.155), [(0.05, -0.055), (0.075, -0.03), (0.05, 0.0), (0.075, 0.03), (0.05, 0.055)], 16)
         for j in range(4):
             a = math.radians(45 + 90 * j)
-            p.tube("steel", (1.62 * math.cos(a), AXIS + 1.62 * math.sin(a), 2.2), (1.62 * math.cos(a) * 0.72, AXIS + 1.62 * math.sin(a) * 0.72, 3.95), 0.06, 14)
+            p.tube("steel", (1.62 * math.cos(a), AXIS + 1.62 * math.sin(a), 2.2), (1.245 * math.cos(a), AXIS + 1.245 * math.sin(a), 3.65), 0.06, 14)
+            p.lathe("steel", round_z(1.245 * math.cos(a), AXIS + 1.245 * math.sin(a), 3.67), [(0.095, 0.0), (0.095, 0.020), (0.055, 0.022), (0.050, 0.060), (0, 0.062)], 20)  # through the last of them, and held there
         for x in (-0.55, 0.0, 0.55):
             bar(p, "copper", at(x, AXIS + 2.75, 3.25), (0.22, 1.9, 0.07), 0.015)
             bar(p, "copper", at(x, AXIS + 1.80, 3.04), (0.16, 0.10, 0.62), 0.015)
@@ -1041,10 +1050,11 @@ def vessel(name, seed, opening=False):
     middle of each gap, windows to see by, and the rest of it wrapped."""
     if opening:
         p = fire.vessel(name, True, False)
+        p.mats[p.mats.index("steel")] = "dull"
     else:
         p = Raw(name)
         r = TUBE - 0.045
-        p.lathe("steel", round_z(0, AXIS), [(r, -2.5), (r, 2.5)], 72)
+        p.lathe("dull", round_z(0, AXIS), [(r, -2.5), (r, 2.5)], 72)
     r = TUBE - 0.045
     for z in (-2.37, 2.37):
         for s in (-1, 1):
@@ -1069,7 +1079,8 @@ def vessel(name, seed, opening=False):
             continue
         c = about(r, 270, z)
         p.box("skin_pale", about(r + 0.10, 262, z), (0.16, 0.075, 0.22), 0.006)
-        p.pipe("cable_pale", [about(r + 0.13, 262, z + 0.1) @ Vector((0, 0, 0)), about(r + 0.22, 255, z + 0.3) @ Vector((0, 0, 0)), about(r + 0.09, 240, z + q.uniform(0.3, 0.6)) @ Vector((0, 0, 0))], 0.007, 0.10, 7)
+        p.pipe("cable_pale", [about(r + 0.13, 262, z + 0.1) @ Vector((0, 0, 0)), about(r + 0.22, 255, z + 0.3) @ Vector((0, 0, 0)), about(r + 0.05, 240, z + (end := q.uniform(0.3, 0.6))) @ Vector((0, 0, 0))], 0.007, 0.10, 7)
+        p.box("ceramic", about(r + 0.030, 240, z + end), (0.060, 0.030, 0.040), 0.004)  # where it goes in
     for s in (-1, 1):  # Its hangers from the hoop's own case: struts with a turnbuckle each, thin, for every one of them is a road for warmth
         for a in (45, 135, 225, 315):
             b = math.radians(a)
@@ -1199,34 +1210,137 @@ def mug(p, x, y, z, turn=0.0, mat="skin_white"):
     p.lathe("burnt", m, [(0.0345, 0.022), (0, 0.022)], 16)
 
 
+def book(p, where, thick, high, deep, mat, label=None, tall=0.05):
+    """One book: two boards, a round back, and the leaves let in between. Its middle is at `where`, it stands along y and its back looks along z."""
+    for s in (-1, 1):
+        p.box(mat, where @ at(s * (thick / 2 - 0.0015), 0, 0), (0.003, high, deep), 0.0008)
+    n, rings = 8, []
+    for y in (-high / 2, high / 2):
+        arc = [(thick / 2 * math.cos(math.pi * i / n), deep / 2 - 0.004 + (0.004 + thick * 0.16) * math.sin(math.pi * i / n)) for i in range(n + 1)]
+        rings.append([where @ Vector((x, y, z)) for x, z in arc])
+    skin(p, mat, rings)
+    p.box("paper", where @ at(0, 0, -0.004), (thick - 0.006, high - 0.009, deep - 0.012), 0.0006)
+    for y in (-0.36, 0.36):  # where the back is tooled, a thread's depth proud
+        p.box("binding", where @ at(0, y * high, deep / 2 + thick * 0.16 - 0.0012), (thick * 0.55, 0.0035, 0.004), 0.0006)
+    if label:
+        mark(p, where @ at(0, high * 0.14, deep / 2 + thick * 0.16), label, min(tall, thick * 0.80 / fit.MARKS[label][4]))
+
+
 def curtain(p, x, z0, z1, top, long, seed):
-    """Wadded cloth on rings, drawn back as far as it goes: it was to keep the warm in and the light of the fire out."""
-    n = 96
-    rows = []
-    for j in range(22):
-        t = j / 21
-        row = []
-        for i in range(n + 1):
-            u = i / n
-            fold = 0.075 * math.sin(u * 6 * math.tau + 0.5 * math.sin(t * 2.5 + u * 7)) * (0.75 + 0.25 * t) + 0.02 * noise.noise(Vector((u * 9, t * 3, seed)))
-            row.append(Vector((x + fold, top - t * long + 0.012 * math.sin(u * 31), z0 + (z1 - z0) * u + 0.018 * math.sin(u * 50 + t * 4) + 0.05 * t * (u - 0.5))))
-        rows.append(row)
-    slot = p._slot("quilt_grey")
+    """Wadded cloth on hooks, drawn back as far as it goes and tied to the post: it was to keep the warm in and the light of the fire out. No two of its
+    folds are as deep as each other, they wander on their way down, and one hook has gone."""
+    r, n, m = random.Random(seed), 132, 40
+    wide = [r.uniform(0.6, 1.5) for _ in range(9)]
+    ends = [sum(wide[:k]) / sum(wide) for k in range(len(wide) + 1)]
+    deep = [r.uniform(0.030, 0.078) for _ in range(len(wide) + 1)]
+    tie, to, gone = (top - 1.05) / long, z1 - 0.18, 6  # how far down it is tied, towards what, and which hook is lost
+
+    def spot(u, t):
+        k = min(len(wide) - 1, bisect(ends, u) - 1)
+        a = (u - ends[k]) / (ends[k + 1] - ends[k])
+        held = math.exp(-((t - tie) / 0.15) ** 2)
+        turn = (k + a) * math.tau + 1.7 * (noise.noise(Vector((u * 2.6, t * 2.2, seed))) + 0.4 * noise.noise(Vector((u * 6, t * 4.5, seed + 3)))) * min(1, t * 5)
+        size = (deep[k] * (1 - a) + deep[k + 1] * a) * (0.28 + 0.72 * min(1, t / 0.14)) * (1 - 0.52 * held) * (1 + 0.25 * max(0, t - tie))
+        out = size * (math.sin(turn) + 0.22 * math.sin(2 * turn + 0.8)) + 0.010 * noise.noise(Vector((u * 11, t * 7, seed + 5)))
+        along = z0 + (z1 - z0) * u + 0.35 * size * math.sin(2 * turn)
+        along = to + (along - to) * (1 - 0.44 * held + 0.10 * max(0, t - tie))
+        slack = 0.012 * math.sin(math.pi * a) ** 2 + (0.050 * max(0, 1 - abs(k + a - gone)) if t < 0.3 else 0) * (1 - t / 0.3)
+        return Vector((x + out, top - t * long - slack + 0.010 * noise.noise(Vector((u * 5, 0, seed + 9))) * t, along))
+    hem = 0.97  # turned up and sewn, with a cord in it for the weight
+    ts = sorted({*(j / m for j in range(m + 1)), 0.018, hem - 0.004, hem, hem + 0.004})
+    rows = [[spot(i / n, t) for i in range(n + 1)] for t in ts]
 
     def out(j, i):  # which way the cloth looks there
-        r0, r1 = rows[max(j - 1, 0)][i], rows[min(j + 1, 21)][i]
+        r0, r1 = rows[max(j - 1, 0)][i], rows[min(j + 1, len(ts) - 1)][i]
         c0, c1 = rows[j][max(i - 1, 0)], rows[j][min(i + 1, n)]
         return (c1 - c0).cross(r1 - r0).normalized()
+    fat = [0.0065 if t > hem + 0.002 else 0.0018 if t > hem - 0.002 else 0.0042 for t in ts]
+    cloth, tape = p._slot("curtain"), p._slot("binding")
+    flat = [0.0]  # how far along the cloth itself each of its threads is, for its page: laid out by its own measure it is one piece, with no seams in it
+    for a, b in zip(rows[len(ts) // 3], rows[len(ts) // 3][1:]):
+        flat.append(flat[-1] + (b - a).length)
     for side in (-1, 1):
-        vs = [[p.bm.verts.new(v + out(j, i) * side * 0.005) for i, v in enumerate(row)] for j, row in enumerate(rows)]
-        for j in range(21):
+        vs = [[p.bm.verts.new(v + out(j, i) * side * fat[j]) for i, v in enumerate(row)] for j, row in enumerate(rows)]
+        for j in range(len(ts) - 1):
             for i in range(n):
                 f = p.bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
-                f.material_index, f.smooth = slot, True
+                f.material_index, f.smooth = tape if ts[j + 1] <= 0.0181 else cloth, True
+                p.lay(f, [(side * flat[a], -ts[b] * long) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))])
                 p.inward.append((f, f.calc_center_median() + out(j, i) * side))
-                p.lay(f, [((a / n) * (z1 - z0) * 3.2 * side, -b / 21 * long) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))])
-    for i in range(10):
-        p.lathe("steel", at(x + 0.02, top + 0.028, z0 + (z1 - z0) * (i + 0.5) / 10, 0, FACE), [(0.030, -0.002), (0.034, -0.002), (0.034, 0.002), (0.030, 0.002)], 14)
+        edge = [vs[-1][i] for i in range(n + 1)]
+        if side < 0:
+            last = edge
+        else:  # the foot of the hem is closed
+            for i in range(n):
+                f = p.bm.faces.new((last[i], last[i + 1], edge[i + 1], edge[i]))
+                f.material_index, f.smooth = cloth, True
+                p.inward.append((f, f.calc_center_median() - Vector((0, 1, 0))))
+    for k in range(len(wide) + 1):  # its hooks, over the rail
+        if k != gone:
+            c = spot(min(1, max(0, ends[k])), 0.004)
+            y = top + 0.055
+            p.pipe("steel", [(x + 0.020 - 0.017, y - 0.012, c.z), (x + 0.020 - 0.017, y + 0.0165, c.z), (x + 0.020 + 0.0165, y + 0.0165, c.z), (x + 0.020 + 0.0165, y - 0.020, c.z), (c.x + 0.010, c.y + 0.012, c.z), (c.x, c.y - 0.020, c.z)], 0.0022, 0.010, 7)
+    # The strap, round it and away to an eye in the post.
+    ring_ = [spot(i / n, tie) for i in range(n + 1)]
+    lo, hi = min(q.z for q in ring_), max(q.z for q in ring_)
+    fore, aft = min(q.x for q in ring_), max(q.x for q in ring_)
+    c, a, b = Vector(((fore + aft) / 2, top - tie * long, (lo + hi) / 2)), (aft - fore) / 2 + 0.010, (hi - lo) / 2 + 0.012
+    band_ = []
+    for i in range(37):
+        t = i * math.tau / 36
+        way = Vector((math.cos(t), 0, math.sin(t)))
+        e = c + Vector((a * math.copysign(abs(way.x) ** 0.75, way.x), 0.018 * way.z, b * math.copysign(abs(way.z) ** 0.75, way.z)))
+        band_.append([e + way * d + Vector((0, h, 0)) for d, h in ((-0.002, -0.021), (0.002, -0.021), (0.002, 0.021), (-0.002, 0.021))])
+    skin(p, "strap", band_)
+    bar(p, "strap", at(c.x, c.y + 0.018, (hi + DEPTH + 0.02) / 2 + 0.004), (0.004, 0.040, DEPTH + 0.02 - hi), 0.001)
+
+
+def trail(p, line, wide, name, gone):
+    """What a wheel left along `line` (x, z), a strip of the sheet of marks laid end to end, every other length of it back to front so that no join shows.
+    `gone`: how many metres of it lie before."""
+    u0, v0, u1, v1, shape = fit.MARKS[name]
+    slot, tile = p._slot("mark"), wide * shape
+    for (x0, z0), (x1, z1) in zip(line, line[1:]):
+        long = math.hypot(x1 - x0, z1 - z0)
+        length_ = int(gone / tile)
+        a, b = gone / tile - length_, min(1.0, (gone + long) / tile - length_)
+        gone += long
+        if length_ % 2:
+            a, b = 1 - a, 1 - b
+        ox, oz = -(z1 - z0) / long * wide / 2, (x1 - x0) / long * wide / 2
+        f = p.bm.faces.new([p.bm.verts.new((x, 0.0015, z)) for x, z in ((x0 - ox, z0 - oz), (x1 - ox, z1 - oz), (x1 + ox, z1 + oz), (x0 + ox, z0 + oz))])
+        f.material_index, f.smooth = slot, False
+        p.inward.append((f, Vector((x0, 1.0, z0))))
+        for l, (u, v) in zip(f.loops, ((a, 0), (b, 0), (b, 1), (a, 1))):
+            l[p.marked].uv = (u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)
+
+
+TURNS = ((-12.1, 105, 1), (-3.0, 150, -1), (25.6, 200, 1))  # where the trolley was swung round on one wheel: how far aft, how many degrees, on which wheel
+GAUGE = 0.46
+
+
+def trolley(p, k, z0, z1):
+    """One trolley, one way down the walk with whatever they had to carry: in at the fore door, wandering, and as far as the tanks. It is darker where it was swung round."""
+    def x(z):
+        return 3.72 + 0.33 * math.sin(z * 0.19 + 0.5) + 0.16 * math.sin(z * 0.47 + 2.0) + 0.04 * math.sin(z * 1.3)
+    stop = min(z1, TURNS[-1][0])
+    if stop > z0:
+        n = round((stop - z0) / 0.14)
+        for s in (-1, 1):
+            line = []
+            for i in range(n + 1):
+                z = z0 + (stop - z0) * i / n
+                lean = (x(z + 0.05) - x(z - 0.05)) / 0.1
+                line.append((x(z) + s * GAUGE / 2, z - s * GAUGE / 2 * lean))
+            trail(p, line, 0.044, "wheel", z0 + END + (0.4 if s > 0 else 0))
+    for z, turn, s in TURNS:
+        if z0 <= z < z1:
+            foot = Vector((x(z) + s * GAUGE / 2, 0, z))
+            n = round(turn / 12)
+            for r, much in ((GAUGE, turn), (GAUGE - 0.030, turn * 0.6), (0.035, turn)):
+                m = max(4, round(n * much / turn))
+                a0 = 180 if s > 0 else 0
+                trail(p, [(foot.x + r * math.cos(math.radians(a0 + much * i / m)), foot.z + r * math.sin(math.radians(a0 + much * i / m))) for i in range(m + 1)], 0.050, "wheelturn", r * 3)
 
 
 def watch(p, f):
@@ -1297,18 +1411,19 @@ def watch(p, f):
         p.lathe("steel", at(7.2, 0, q), [(0.0545, 0.10), (0.058, 0.104), (0.058, 0.196), (0.0545, 0.20)], 24)
         for k in range(6):
             nut(p, at(7.2 + 0.142 * math.cos(k * math.tau / 6), 0.0405, q + 0.142 * math.sin(k * math.tau / 6)), 0.011)
-    for k, (x, q, high, turn) in enumerate(((7.66, -1.36, 0.62, 12), (7.60, 0.16, 0.78, -30), (7.66, 1.46, 0.62, 95), (5.70, 0.55, 0.95, 90), (5.86, -0.62, 0.80, 40))):  # where feet turned, and where everybody came in
+    for k, (x, q, high, turn) in enumerate(((7.36, -1.38, 0.60, 12), (7.34, 0.12, 0.66, -30), (7.36, 1.48, 0.60, 95), (5.42, 0.25, 0.46, 90))):  # where feet turned under each seat, and just inside the step
         mark(f, up(x, 0.02, q, turn), f"rub{1 + k % 2}", high)
     for a, b in ((-1.70, -0.66), (0.66, 1.70)):
-        p.tube("steel", (x1 - 0.66, 0.16, a), (x1 - 0.66, 0.16, b), 0.020, 14)
+        p.lathe("steel", round_z(x1 - 0.66, 0.16, 0), [(0, a), (0.016, a + 0.002), (0.020, a + 0.008), (0.020, b - 0.008), (0.016, b - 0.002), (0, b)], 14)
         for q in (a + 0.10, b - 0.10):
             p.tube("steel", (x1 - 0.66, 0.16, q), (x1 - 0.01, 0.12, q), 0.014, 10)
     # What they left. Two cups of the nine, a book of readings and its pencil on a string, something to listen with, a flask.
     mug(f, 8.24, 0.8825, -1.86, 40)
     mug(f, 8.31, 0.8825, 1.02, 200, "tag_yellow")
-    f.box("cloth", at(8.20, 0.900, 0.86, 97), (0.22, 0.034, 0.30), 0.004)
-    f.box("paper", at(8.20, 0.900, 0.86, 97) @ at(0.004, 0, 0), (0.216, 0.026, 0.292), 0.001)
-    f.pipe("rope", [(8.17, 0.92, 0.98), (8.10, 0.90, 1.12), (8.14, 0.886, 1.24), (8.10, 0.886, 1.30)], 0.0018, 0.04, 5)
+    c = at(8.20, 0.8825 + 0.017, 0.84, 171, 0, 90)
+    book(f, c, 0.034, 0.30, 0.215, "cloth", "spine3")
+    mark(f, c @ at(0.017, 0.055, -0.005, 90), "logbook", 0.085)
+    f.pipe("rope", [(8.17, 0.912, 0.935), (8.16, 0.898, 0.972), (8.10, 0.890, 1.12), (8.14, 0.886, 1.24), (8.10, 0.886, 1.30)], 0.0018, 0.04, 5)
     f.tube("tag_yellow", (8.10, 0.887, 1.30), (8.05, 0.887, 1.43), 0.004, 6)
     f.lathe("cast_dark", at(8.40, 0.8825, -2.08), [(0, 0), (0.048, 0), (0.050, 0.01), (0.050, 0.21), (0.040, 0.235), (0.040, 0.28), (0.036, 0.285), (0, 0.285)], 22)
     f.pipe("rubber", [(8.26, 0.89, 1.86), (8.22, 0.93, 1.80), (8.23, 0.95, 1.92), (8.26, 0.89, 1.98)], 0.007, 0.05, 7)
@@ -1326,8 +1441,14 @@ def watch(p, f):
     r = random.Random(4)
     for j in range(16):
         f.box("alu", q @ at((j - 7.5) * 0.026, 0, 0.02, r.uniform(-7, 7)), (0.0025, 0.38, 0.09), 0)
-    for y in (-0.12, 0.12):
-        f.tube("copper", q @ Vector((-0.24, y, 0.02)), q @ Vector((0.24, y, 0.02)), 0.011, 10)
+    # One tube, there and back through the fins, and at the fore end down to a cock and into the wall.
+    f.pipe("copper", [q @ Vector(v) for v in ((-0.315, -0.225, -0.10), (-0.315, -0.225, 0.02), (-0.315, 0.12, 0.02), (0.248, 0.12, 0.02), (0.248, -0.12, 0.02), (-0.252, -0.12, 0.02), (-0.252, -0.225, 0.02), (-0.252, -0.225, -0.10))], 0.011, 0.030, 12)
+    for x in (-0.315, -0.252):
+        f.lathe("steel", q @ at(x, -0.225, -0.060, 0, FACE), [(0.027, 0.0), (0.027, 0.003), (0.013, 0.008), (0.011, 0.010)], 16)
+    c = q @ at(-0.315, -0.045, 0.02)
+    f.lathe("steel", c, [(0.011, -0.034), (0.0175, -0.034), (0.0175, -0.016), (0.0205, -0.010), (0.0205, 0.010), (0.0175, 0.016), (0.0175, 0.034), (0.011, 0.034)], 12)
+    f.lathe("steel", c @ at(0, 0, 0, 0, FACE), [(0.0105, 0.014), (0.0105, 0.034), (0.006, 0.036), (0.006, 0.050), (0, 0.050)], 12)
+    loft(f, "tag_red", c @ at(-0.012, 0, 0.044, 0, 0, 90), [(0.014, 0.060, 0.005, 0.0), (0.014, 0.060, 0.005, 0.006)], n=2)
     # Overhead the air comes in, out of a flat duct with a grille that somebody has half stopped with a rag; and what the glass was fed by.
     c = at(6.25, h - 0.002, -1.10, 0, FACE)
     loft(p, "alu", c, [(0.62, 0.62, 0.03, 0.0), (0.62, 0.62, 0.03, 0.012), (0.56, 0.56, 0.03, 0.020)], n=3)
@@ -1348,12 +1469,13 @@ def watch(p, f):
         pierced(f, "frame", q @ at(a, 0, 0.0, 90), [(0, -0.010), (-0.22, -0.010), (-0.22, -0.030), (0, -0.20)], [], 0.012, 0.002)
     r, x = random.Random(12), -0.70
     for j in range(13):
-        t, tall = r.uniform(0.028, 0.055), r.uniform(0.25, 0.30)
-        if j == 8:
-            x += 0.09
-        f.box(r.choice(("cloth", "drum", "cast_dark", "cloth")), q @ at(x + t / 2, 0.010 + tall / 2, 0.12, 0, 0, 14 if j == 7 else r.uniform(-0.5, 0.5)), (t - 0.002, tall, 0.20), 0.003)
-        f.box("paper", q @ at(x + t / 2, 0.010 + tall / 2, 0.118, 0, 0, 14 if j == 7 else 0), (t - 0.012, tall - 0.012, 0.196), 0)
-        x += t + (0.05 if j == 7 else 0.0)
+        t, tall, deep = r.uniform(0.018, 0.052), r.choice((0.215, 0.235, 0.275, 0.297)) + r.uniform(-0.004, 0.004), r.uniform(0.155, 0.205)
+        lean = {5: 7.0, 6: 9.0, 9: -13.0}.get(j, 0.0)
+        if j == 9:
+            x += 0.075
+        foot = 0.010 + abs(math.sin(math.radians(lean))) * t / 2
+        book(f, q @ at(x + t / 2, foot, 0.232 - deep / 2 - r.uniform(0, 0.022), 0, 0, lean) @ at(0, tall / 2, 0), t, tall, deep, ("cloth", "quilt_old", "cloth", "cloth", "drum", "quilt_grey", "cloth", "cloth", "binding", "quilt_old", "drum", "cloth", "cloth")[j], f"spine{1 + j % 5}" if j not in (4, 8) else None)
+        x += t + (0.032 if j == 6 else r.uniform(0.001, 0.004))
     f.lathe("tag_yellow", q @ at(0.24, 0.010, 0.13), [(0, 0), (0.062, 0), (0.064, 0.004), (0.064, 0.15), (0.060, 0.156), (0, 0.157)], 24)
     f.lathe("cast_dark", q @ at(0.52, 0.010, 0.13), [(0, 0), (0.05, 0), (0.05, 0.03), (0.036, 0.05), (0.036, 0.15), (0.05, 0.17), (0.02, 0.20), (0, 0.20)], 20)
     # By the way out: what opened the cab's own circuits, and a box of dressings.
@@ -1385,10 +1507,9 @@ def watch(p, f):
     f.pipe("pipe", [m @ Vector(v) for v in ((0, 0.115, 0.016), (0, h - 1.45, 0.016))], 0.0085, 0.02, 8)
     # The curtain, on its rail inside the lintel.
     f.tube("steel", (5.62, 2.795, -z + 0.02), (5.62, 2.795, z - 0.02), 0.013, 10)
-    curtain(f, 5.60, z - 0.62, z - 0.04, 2.765, 2.50, 3)
-    f.box("strap", at(5.60, 1.05, z - 0.32), (0.21, 0.045, 0.56), 0.004)
+    curtain(f, 5.60, z - 0.62, z - 0.04, 2.740, 2.47, 3)
     # What the hall tells them comes down out of the ladder and through the lintel in one bunch.
-    loom(f, [(W - 0.24, 3.42, -1.9), (W - 0.42, 3.36, -1.88), (W - 0.45, 3.15, -1.86), (W - 0.40, 2.98, -1.86), (W - 0.1, 2.96, -1.86)], 14, 17, 0.045)
+    loom(f, [(W - 0.24, 3.38, -1.9), (W - 0.42, 3.36, -1.88), (W - 0.45, 3.15, -1.86), (W - 0.40, 2.98, -1.86), (W - 0.1, 2.96, -1.86)], 14, 17, 0.045)
 
 
 # --- her ends, and the way in -------------------------------------------------------------------------
@@ -1435,6 +1556,12 @@ def end_wall(name, aft):
     for x, y, r, _ in COLD:
         collar(p, (x, y, q.translation.z), (0, 0, s), r)
         p.lathe("steel", round_z(x, y, q.translation.z), [(r + 0.09, 0), (r + 0.09, s * 0.012), (r, s * 0.012)], 26)
+    for x, y, r, _ in ROOF:
+        z = q.translation.z
+        p.lathe("steel", round_z(x, y, z), [(r + 0.045, 0), (r + 0.045, s * 0.010), (r + 0.006, s * 0.010), (r, s * 0.022)][::s], 24)
+        for j in range(4):
+            a = (j + 0.5) * math.tau / 4
+            nut(p, at(x + (r + 0.028) * math.cos(a), y + (r + 0.028) * math.sin(a), z + s * 0.010, 0, FACE * s), 0.007)
     # The air trunk, and the ladder of wires: a ring welded round the one, and for the other a frame bolted over the hole, packed with blocks of rubber.
     p.lathe("alu", round_z(4.36, 5.36, q.translation.z), [(0.27, 0.0), (0.27, s * 0.014), (0.266, s * 0.018), (0.19, s * 0.018), (0.175, s * 0.05), (0.17, s * 0.05)][::s], 36)
     for k in range(12):
@@ -1530,8 +1657,8 @@ def passage():
         p.box("steel", at(0, h - 0.014, a + wide + e * 0.075), (w * 2 - 0.05, 0.012, 0.034), 0.002)
     bar(p, "steel", at(0, 0.003, a + wide), (w * 2 - 0.03, 0.012, 0.20), 0.004)
     # A pipe and a loom that go through with whoever goes through, along the corner overhead.
-    run(p, [(-w + 0.075, h + 0.04, a + 0.24), (-w + 0.075, h - 0.12, a + 0.24), (-w + 0.075, h - 0.12, n / 2 - 0.12)], 0.030, "lagging", 1.0)
-    loom(p, [(w - 0.06, h + 0.04, a + 0.22), (w - 0.06, h - 0.07, a + 0.26), (w - 0.06, h - 0.10, a + 0.40), (w - 0.06, h - 0.11, 0), (w - 0.06, h - 0.10, n / 2 - 0.12)], 7, 12, 0.026, (0.005, 0.011))
+    run(p, [(-w + 0.075, h + 0.04, a + 0.24), (-w + 0.075, h - 0.12, a + 0.24), (-w + 0.075, h - 0.12, n / 2 - 0.22), (-w + 0.075, h + 0.04, n / 2 - 0.22)], 0.030, "lagging", 1.0)
+    loom(p, [(w - 0.06, h + 0.04, a + 0.22), (w - 0.06, h - 0.07, a + 0.26), (w - 0.06, h - 0.10, a + 0.40), (w - 0.06, h - 0.11, 0), (w - 0.06, h - 0.10, n / 2 - 0.40), (w - 0.06, h - 0.07, n / 2 - 0.26), (w - 0.06, h + 0.04, n / 2 - 0.22)], 7, 12, 0.026, (0.005, 0.011))
     mark(p, at(-w, 1.72, 0.15, 90) @ at(0, 0, 0.012), "magnet", 0.36)
     mark(p, at(w, 1.80, 1.20, -90) @ at(0, 0, 0.012), "gas", 0.20, 1)
     mark(p, up(0, 0.0, 1.30), "clear", 0.085)
@@ -1635,12 +1762,22 @@ def machines():
                 a = (j + 0.5) * math.tau / 12
                 for t in (-1, 1):
                     nut(p, at(s * 3.42 + 0.305 * math.cos(a), 5.02 + 0.305 * math.sin(a), q + t * 0.072, 0, FACE * t), 0.010)
+        if s < 0:  # what the pair that carries the heat off is bolted to: a block clamped over the edges of the plates that catch it
+            c = at(-1.33, AXIS - 0.70, 1.46)
+            bar(p, "frame", c, (0.38, 0.84, 0.70), 0.03)
+            for u in (-1, 1):
+                for v in (-1, 1):
+                    nut(p, c @ at(u * 0.13, v * 0.34, -0.35, 0, FACE + 180), 0.018)
+            for j, y in enumerate((AXIS - 0.95, AXIS - 0.45)):
+                p.lathe("steel", at(-1.52, y, 1.28 + 0.36 * j, 0, 0, 90), [(0.19, 0.0), (0.19, 0.022), (0.135, 0.026), (0.125, 0.04)], 28)
         mark(p, at(s * 3.42, 5.02, 2.4, 0, 0, 180 if s > 0 else 0) @ at(0.27, 0, 0, 90, 0, 0), "beam", 0.16)
     p.done()
     p = fire.pump()
     for s in (-1, 1):
         for y in (0.4, 0.62):
             nut(p, at(s * 1.2, y - 0.38, 0.40), 0.018)
+        m = at(s * 0.68, 1.62 if s < 0 else 2.02, 0.02, 0, 0, 90)  # each goes up into its own line, by a tee cast round the line
+        p.lathe("skin_pale", m, [(0.10, -0.20), (0.19, -0.19), (0.20, -0.17), (0.20, 0.17), (0.19, 0.19), (0.10, 0.20)], 40)
         mark(p, at(s * 0.68, 0.96, 0.445), "tag3" if s < 0 else "tag8", 0.050)
         for e in (-1, 1):  # its ends come off, and it stands on four pads
             m = at(s * 0.68, 1.02, -0.06, 0, 0, 90)
@@ -1667,6 +1804,8 @@ def machines():
             for j in range(10):
                 a = (j + 0.5) * math.tau / 10
                 nut(p, m @ at(0.160 * math.cos(a), 0.068, 0.160 * math.sin(a)), 0.012)
+        p.lathe("steel", at(1.52, 2.60, -0.855, 0, FACE), [(0.085, 0.0), (0.085, 0.010), (0.045, 0.012), (0.036, 0.026)], 24)  # into the wall
+        for s in (-1, 1):
             for u in (-1, 1):  # what draws each strap tight
                 p.box("steel", at(s * 0.74 + u * 0.045, y + 0.0, 0.52), (0.022, 0.13, 0.05), 0.004)
                 nut(p, at(s * 0.74 + u * 0.056, y, 0.525, 0, 0, -90 * u), 0.014)
@@ -1750,7 +1889,8 @@ def split(ob, name, high):
         bm.free()
 
 
-def main(out, only=()):
+def draw(only=()):
+    """Every piece, and every one of them set down wherever it stands. What it gives back: the walls, by length, and each piece once."""
     start()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/plant.json").read_text()).items()})
     put, back = shapes.TO_BLENDER, shapes.TO_BLENDER.inverted()
@@ -1776,7 +1916,11 @@ def main(out, only=()):
                 o = bpy.data.objects.new(name + "Copy", ob.data)
                 bpy.context.scene.collection.objects.link(o)
             o.matrix_world = put @ where @ back
-    every = [o for o in bpy.data.objects if o.type == "MESH" and "Copy" not in o.name]
+    return pairs, [o for o in bpy.data.objects if o.type == "MESH" and "Copy" not in o.name]
+
+
+def main(out, only=()):
+    pairs, every = draw(only)
     for ob in every:  # weigh the normals before anything is thrown away
         if ob.modifiers:
             bpy.context.view_layer.objects.active = ob
@@ -1791,7 +1935,7 @@ def main(out, only=()):
                     o.data = ob.data
     fit.settle_marks(every, [o for o in bpy.data.objects if "Copy" in o.name])
     if not only:
-        only_seen([o for o in every if o.name not in (*SHUT, *MOVES)], eyes(), also=[o for o in bpy.data.objects if "Copy" in o.name or o.name in MOVES], near=11.0)
+        only_seen([o for o in every if o.name not in (*SHUT, *MOVES)], eyes(), keep=("strip", "sole", "tread", "curtain"), also=[o for o in bpy.data.objects if "Copy" in o.name or o.name in MOVES], near=11.0)
     for k in pairs:
         split(bpy.data.objects[f"Hull{k}"], f"Over{k}", 3.55)
     for name, (size, obs) in PAGES.items():
