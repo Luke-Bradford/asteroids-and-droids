@@ -19,7 +19,7 @@ from droids import KEEP, lean  # noqa: E402
 from parts import (FACE, bezel, bolt_head, curve, flex, girder, limb, loft, squared, pierced, pod,  # noqa: E402
                    shell, soften, wear_rims)
 from rock_side import duct, hull_out, lump, marker, moulded, over, spine, tie  # noqa: E402
-from shapes import Piece, at, export, start  # noqa: E402
+from shapes import Piece, aim, at, export, start  # noqa: E402
 
 KEEP |= {"HullOutMouth": 0.85, "Lance": 0.6, "LanceFork": 0.7, "Sight": 0.6}
 SEAT = (0.0, 10.4, 3.2)  # what the lance turns about, on the hull piece
@@ -155,6 +155,7 @@ def sight():
         p.slab("frame", at(s * 0.31, 1.20, 0, 90), soften([(-0.09, -0.12), (0.09, -0.12), (0.07, 0.20), (-0.07, 0.20)], 0.03, 3), 0.05, 0.015)
         p.lathe("steel", at(s * 0.33, 1.33, 0.0, 0, 0, -90 * s), [(0.07, 0), (0.07, 0.02), (0.05, 0.035), (0, 0.035)], 20)
         p.pipe("rubber", [h @ Vector(q) for q in ((s * 0.36, -0.05, 0.05), (s * 0.47, -0.06, 0.10), (s * 0.47, -0.20, 0.17), (s * 0.40, -0.22, 0.17))], 0.021, 0.05, 12)  # held here
+        p.lathe("steel", aim(h @ Vector((s * 0.40, -0.22, 0.17)), h @ Vector((s * 0.36, -0.22, 0.17))), [(0.024, -0.03), (0.026, 0.0), (0.018, 0.012), (0, 0.016)], 14)
     p.box("frame", at(0, 1.09, 0), (0.62, 0.06, 0.14), 0.02)
     loft(p, "liner", h, [(0.40, 0.24, 0.07, -0.42), (0.50, 0.32, 0.09, -0.36), (0.56, 0.36, 0.10, -0.10), (0.56, 0.36, 0.10, 0.10), (0.48, 0.30, 0.09, 0.16)], n=5)
     bezel(p, "liner_dark", h @ at(0, 0, 0.15), (0.50, 0.31, 0.10), (0.36, 0.18, 0.06), 0.05, 0.015, n=5)

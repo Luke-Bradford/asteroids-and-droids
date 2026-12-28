@@ -430,7 +430,7 @@ def rubbed(seed, w=460, h=340):
     soft = soft * soft * (3 - 2 * soft)  # with no edge one could draw a line along
     img = np.zeros((h, w, 4), np.float32)
     img[..., :3] = (150, 148, 132)
-    img[..., 3] = soft * (0.20 + 0.34 * noise(w, h, 24)) * 255
+    img[..., 3] = soft * (0.12 + 0.24 * noise(w, h, 24)) * 255
     out = Image.fromarray(img.astype(np.uint8))
     lines = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     pen = ImageDraw.Draw(lines)
@@ -443,6 +443,19 @@ def rubbed(seed, w=460, h=340):
     keep[..., 3] *= soft
     out.alpha_composite(Image.fromarray(keep.astype(np.uint8)))
     return out
+
+
+def rolled(seed, much, w=900, h=44):
+    """What a hard rubber wheel leaves on a deck: black, most along the two edges of the tread, and only where the plate stood up to meet it."""
+    q = np.random.default_rng(seed)
+    y = np.abs(np.arange(h, dtype=np.float32) - (h - 1) / 2) / (h / 2)
+    across = np.clip((1 - y) * 6, 0, 1) * (0.55 + 0.45 * np.exp(-((y - 0.68) / 0.16) ** 2))
+    along = np.interp(np.arange(w), np.linspace(0, w, 19), q.uniform(0.12, 1.0, 19)).astype(np.float32)
+    grain_ = np.clip((noise(w, h, 9, 3) - 0.36) * 4, 0, 1) * (0.5 + 0.5 * noise(w, h, 60))
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = (24, 23, 21)
+    img[..., 3] = np.minimum(0.86, across[:, None] * along[None] * (0.35 + 0.65 * grain_) * much) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
 def number(n, colour, much, size=230):
@@ -580,7 +593,7 @@ def plant():
     yield "ring1", frosted(4)
     yield "ring2", frosted(6)
     for k in range(1, 12):
-        yield f"walk{k}", number(k, CREAM, 0.26)
+        yield f"walk{k}", number(k, CREAM, 0.26 if k != 4 else 0.04)  # that one came out worn past reading
         yield f"num{k}", sign(k)
     yield "rub1", rubbed(3)
     yield "rub2", rubbed(5)
@@ -590,6 +603,11 @@ def plant():
     yield "dress", plate(["Dressings. Cold burns: warm", "water, never hands"], (46, 92, 66), WHITE, 32, "FIRST AID")
     yield "drill", plate(["1  Mask on, ten minutes", "2  Everybody out by the fore door", "3  Shut it. Count nine.", "4  Nobody goes back for a coat"], CREAM, BLACK, 32, "IF THE COLD LETS GO")
     yield "almanac", almanac()
+    yield "wheel", rolled(11, 1.5)
+    yield "wheelturn", rolled(12, 2.4)
+    yield "logbook", plate(["Hoops 1 to 11, every hour", "from 3 February", "to"], CREAM, BLACK, 30, "WATCH LOG 44", much=0.1)
+    for k, (word, n) in enumerate((("LOG", 38), ("LOG", 41), ("LOG", 44), ("OIL", 6), ("BAKE", 12)), 1):
+        yield f"spine{k}", plate([word], CREAM, BLACK, 24, str(n), rim=False, much=0.12)
 
 
 def sides():
@@ -616,6 +634,19 @@ def mills():
     yield "sparering", plate(["Ring drive, one length of eight", "Keep dry. Keep capped."], YELLOW, BLACK, 42, "SPARE", much=0.18)
     for k in (1, 2, 3):
         yield f"x{k}", plate([f"X{k}"], (206, 204, 196), BLACK, 120, rim=False, much=0.06)
+    # Who made each machine, and which of them it is.
+    tin = (150, 152, 150)
+    yield "makerpilot", plate(["Gas pilot, 12 kW", "Tay Forge, Dundee  2288"], tin, BLACK, 34, "GP-12")
+    yield "makergive", plate(["Fabricator, bed 1.2 m", "Larne Instrument Co  2290"], tin, BLACK, 34, "FB-3")
+    yield "makerdrive", plate(["Ring drive panel, 3 phase", "Volta, Turku  2289"], (52, 60, 62), CREAM, 34, "RD-3300")
+    yield "makercold", plate(["Mill coolant, 3 windows", "Tay Forge, Dundee  2288"], tin, BLACK, 34, "CW-3")
+    yield "makermaw", plate(["Reclaim mouth, 4.4 m", "Heat paint only. HT 600", "Tay Forge, Dundee  2291"], tin, BLACK, 34, "RM-44")
+    # And on the bulkhead under the landing.
+    yield "tunnel", words(["PIPE TUNNEL"], STENCIL, 110, CREAM, much=0.3, spread=3)
+    yield "seen", words(["holed 6 may", "plated 7 may   J.R."], HAND, 74, (188, 186, 176), much=0.3)
+    yield "boots", kicked(0.10, 0.5).resize((456, 276), Image.LANCZOS)
+    for k in range(1, 6):
+        yield f"wept{k}", wept(k + 40, 240, 560)
 
 
 SHEETS = {"landing": (landing, 2048), "sides": (sides, 2048), "mills": (mills, 2048), "plant": (plant, 4096), "quarters": (quarters, 4096)}  # what is on it, and how wide it is

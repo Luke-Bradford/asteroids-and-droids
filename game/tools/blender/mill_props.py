@@ -361,7 +361,7 @@ def belt(p, where, w, h, corner, z, lever="red", n=1):
 def drive():
     """What feeds the ring: a shoulder of the mill's own foot, brought forward and hollowed out where hands have business. Read from
     the floor up: the trough three leads leave from, then what it says and its switch on the left, and the seat for its relay on the right."""
-    p = Piece("Drive")
+    p = Piece("Drive", {"hull": "coat_petrol"})
     # One casting, wider at the floor, that runs back under the drum.
     loft(p, "hull", up(), [(1.76, 1.24, 0.03, 0.0, 0, 0.34), (1.76, 1.24, 0.03, 0.12, 0, 0.34), (1.66, 1.16, 0.03, 0.16, 0, 0.37), (1.66, 1.16, 0.03, 2.10, 0, 0.37), (1.62, 1.12, 0.03, 2.50, 0, 0.39), (1.60, 1.10, 0.03, 2.52, 0, 0.39)], n=3)
     face = soften([(-0.83, 0.44), (0.83, 0.44), (0.83, 2.05), (-0.83, 2.05)], 0.02)
@@ -388,8 +388,6 @@ def drive():
     for s in (-1, 1):
         for y in (-0.13, 0.13):
             p.box("bronze", at(0.41 + s * 0.115, 1.60 + y, 0.262), (0.05, 0.10, 0.045), 0.008)
-    shell(p, "oxide", at(0.41, 1.165, 0.366, 0, 0, 1.2), (0.50, 0.20, 0.012), 0.03, 0.004)  # a repair, not quite straight
-    screws(p, at(0.41, 1.165, 0.373), [(sx * 0.215, sy * 0.07) for sx in (-1, 1) for sy in (-1, 1)], 0.011)
     # Two ports low on its flank, in a well of their own.
     pod(p, "iron", at(0.80, 0.55, 0, 90), (0.50, 0.26, 0.032), 0.08, 0.012)
     for z in (0.12, -0.12):
@@ -1045,6 +1043,8 @@ def way_out():
                 pod(p, "strip", at(s * 8.359, 6.4, z, -90 * s), (0.055, 10.0, 0.008), 0.026, 0.003, 0.001, 4, 2)
         for y, r in ((0.40, 0.13), (0.72, 0.085)):
             p.pipe("pipe", [(s * 8.22, y, 0.0), (s * 8.22, y, 10.0)], r, 0, 22)
+            for z in (0.012, 9.988):  # into the bulkhead at either end, through a collar
+                p.lathe("frame", at(s * 8.22, y, z, 0, FACE if z < 5 else -FACE), [(0, -0.01), (r + 0.075, -0.01), (r + 0.075, 0.016), (r + 0.02, 0.022), (r - 0.002, 0.05)], 24)
             for k in range(4):
                 joint(p, (s * 8.22, y, 1.25 + k * 2.5), (s * 8.22, y, 9.9), r, wide=0.03)
         for k in range(1, 4):

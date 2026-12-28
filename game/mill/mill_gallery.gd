@@ -30,6 +30,9 @@ const LENGTHS := 13
 const END := 32.5
 ## Past this it is the watch's own room, off to the side.
 const CAB := 5.5
+## How brightly a lamp shows in bare metal: as bright as it is, it burns a white hole in the vessel and the cold line. In the cab it hangs a yard from the glass.
+const SHINES := 0.5
+const SHINES_CAB := 0.35
 ## The bottle's own line above the floor, and which hoop the vessel stands open beside.
 const AXIS := 2.9
 const OPENED := 4
@@ -134,8 +137,7 @@ func setup(g: MillGame) -> void:
 		if l.size() > 7 or l[2] < -END: continue
 		var up := SpotLight3D.new(); up.position = Vector3(l[0], l[1] + 0.12, l[2]); up.basis = Basis.looking_at(Vector3.UP, Vector3.BACK); up.spot_range = 4.5; up.spot_angle = 78.0; up.spot_angle_attenuation = 0.6; up.light_specular = 0.0; _lit.add_child(up); _roof.append(up)
 	_lit.position = at; add_child(_lit); _room.light_up(_lit, AABB(Vector3(-5.9, -0.1, -36.7), Vector3(14.6, 6.9, 69.9)), at, MIRRORS, MIRROR)
-	# The lamp in the cab hangs a yard from the desk, and would burn a white hole in the frame of its glass.
-	for l in _lit.get_children(): if l is AreaLight3D and l.position.x > CAB: l.light_specular = 0.35
+	for l in _lit.get_children(): if l is AreaLight3D: l.light_specular = SHINES_CAB if l.position.x > CAB else SHINES
 	for k in 3: _hum.append(_voice("reactor", MillFire.AT + Vector3(0, AXIS, (k - 1) * 20.0), 7.0, 70.0))
 	_pump = _voice("pump", MillMap.place("chill", Vector3(0, 1.0, 0)), 3.0, 26.0); _solid(); _caught = CATCHES if g.sim.fire.lit else 0.0; _show()
 

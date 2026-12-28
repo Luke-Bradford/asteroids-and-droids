@@ -269,17 +269,25 @@ def breaker():
         w = aim(line[0], line[1])
         w.translation = Vector(line[0])
         g = big * (1.0 - 0.045 * k)
-        p.lathe("steel", w, [(g, -0.10), (g + 0.12, -0.09), (g + 0.12, -0.015), (g + 0.09, 0.0), (g + 0.12, 0.015), (g + 0.12, 0.09), (g, 0.10)], 28)
+        p.lathe("steel", w, [(g, -0.10), (g + 0.12, -0.09), (g + 0.12, -0.012), (g - 0.03, 0.0), (g + 0.12, 0.012), (g + 0.12, 0.09), (g, 0.10)], 28)
         for j in range(8):
             bolt_head(p, w @ at(0, 0.09, 0, j * 45) @ at(g + 0.075, 0, 0), 0.026, "steel", 7)
         for j in range(1, n):  # ribs, close together: it is held shut against what is in it
             q = aim(line[j - 1], line[j + 1])
             p.lathe("frame" if j % 3 else "steel", q, [(g - 0.02, -0.07), (g + 0.055, -0.055), (g + 0.055, 0.055), (g - 0.02, 0.07)], 26)
+    w = aim(line[-1], line[-2])  # and at its far end, a plate bolted over it
+    w.translation = Vector(line[-1])
+    p.lathe("steel", w, [(0, -0.10), (g + 0.10, -0.10), (g + 0.12, -0.085), (g + 0.12, -0.022), (g - 0.02, -0.012), (g + 0.12, 0.0), (g + 0.12, 0.07), (g, 0.08)], 28)
+    for j in range(8):
+        bolt_head(p, w @ at(0, -0.09, 0, j * 45, 180) @ at(g + 0.075, 0, 0), 0.026, "steel", 7)
     for k in range(12):  # stubs from the ring into the pipe
         a = k * 30 + 15
-        q0, q1 = round_at(a, bore + 0.55, wide / 2 + 0.1).translation, round_at(a, rr - 0.1, wide / 2 + 0.44).translation
+        if a in (165, 195):
+            continue  # none where there is no pipe
+        q0, q1 = round_at(a, bore + 0.55, wide / 2 - 0.04).translation, round_at(a, rr - 0.1, wide / 2 + 0.44).translation
         if q1.y > 0.7 and not 100 < a < 135:
-            p.pipe("iron", [q0, q0 + Vector((0, 0, 0.36)), q1], 0.13, 0.15, 14)
+            p.pipe("iron", [q0, q0 + Vector((0, 0, 0.46)), q1], 0.13, 0.22, 14)
+            p.lathe("frame", at(q0.x, q0.y, q0.z, 0, FACE), [(0.24, 0.0), (0.24, 0.085), (0.22, 0.10), (0.15, 0.10), (0.13, 0.15)], 18)
     cradle(p, out + 0.42, wide)
     slag(p, bore, wide, 13, 40)
     wear_rims(p, 0.014, 0.05)
@@ -306,7 +314,7 @@ def duct():
             p.pipe(("oxide", "", "hull", "", "drum_dark", "hull")[k], part, r + 0.02, None, 26)
         w = aim(part[0], part[1])
         w.translation = part[0]
-        p.lathe("steel", w, [(r, -0.12), (r + 0.16, -0.11), (r + 0.16, -0.02), (r + 0.12, 0), (r + 0.16, 0.02), (r + 0.16, 0.11), (r, 0.12)], 30)
+        p.lathe("steel", w, [(r, -0.12), (r + 0.16, -0.11), (r + 0.16, -0.014), (r - 0.04, 0), (r + 0.16, 0.014), (r + 0.16, 0.11), (r, 0.12)], 30)
         for j in range(10):
             bolt_head(p, w @ at(0, 0.11, 0, j * 36) @ at(r + 0.10, 0, 0), 0.03, "steel", 7)
     p.lathe("steel", at(INLET[0], INLET[1], INLET[2]), [(r, -0.12), (r + 0.18, -0.11), (r + 0.18, 0.05), (r, 0.12)], 30)

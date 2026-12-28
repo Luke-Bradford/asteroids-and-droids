@@ -155,15 +155,18 @@ func _five(fresh: bool) -> void:
 func _lit() -> void:
 	g.sim.plug(0, 1, "balcony", 0); give("pilot", "Canister"); give("pilot", "Canister"); g.sim.lever("pilot"); give("hall", "PartFuse"); join("pilot", "printer"); join("printer", "hall"); g.sim.lever("hall"); join("pilot", "coolant"); join("hall", "post1"); join("post1", "drive")
 
-## Take hold of a grip and walk it to where it should be, by the button or by a key. The body stays where it is.
+## Take hold of a grip and walk it to where it should be, by the button or by a key. The body stays where it is, once it has come to rest from
+## walking up: what `_drew` says is how far it has moved, and which of the three went wrong.
+var _drew := ""
 func _draw(k: int, to: float, by: Key) -> bool:
-	var stood := g.body.position; var out := g.sim.valves[k] < to; var way := KEY_S if out else KEY_W
+	await until(func() -> bool: return g.body.velocity.length() < 0.005, 2.0); var stood := g.body.position; var out := g.sim.valves[k] < to; var way := KEY_S if out else KEY_W
 	if by == KEY_NONE: button(true)
 	else: key(by, true)
 	await frames(4); check(g.grasp == k, "in hand"); key(way, true); await until(func() -> bool: return g.sim.valves[k] >= to - 0.05 if out else g.sim.valves[k] <= to + 0.05, 6.0); key(way, false)
 	if by == KEY_NONE: button(false)
 	else: key(by, false)
-	await frames(4); return g.grasp == -1 and absf(g.sim.valves[k] - to) < 0.25 and g.body.position.distance_to(stood) < 0.1
+	await until(func() -> bool: return g.grasp == -1, 1.0); var off := g.body.position.distance_to(stood); _drew = "grip at %.2f, %s, body moved %.3f" % [g.sim.valves[k], "let go" if g.grasp == -1 else "still held", off]
+	return g.grasp == -1 and absf(g.sim.valves[k] - to) < 0.25 and off < 0.1
 
 ## The three faults and the mill.
 func _three(fresh: bool) -> void:
@@ -171,7 +174,7 @@ func _three(fresh: bool) -> void:
 	var w := g.sim.add("Grip", g.body.position + Vector3(1.0, 0.4, 0.6)); g._embody(w); check(await take(w), "the missing grip"); check(await machine("coolant", Vector3(-1.0, 0.95, 0.0), Vector3(-1.0, 0, 1.5)), "two empty holes"); await tap(KEY_E); check(g.sim.lacks("coolant") == "", "fits"); await face(MillMap.place("coolant", Vector3(-1.86, 0.78, 0.12))); await tap(KEY_E); check(g.sim.pumping(), "the pump runs"); await idle(1.0); check(g.view.spray.emitting, "the split line sprays"); _still("spray")
 	for v: Array in [[2, 0.0], [1, 2.0], [0, 4.0]]:
 		await steer(MillMap.place("coolant", Vector3(-1.0 + v[0], 0, 1.5)), 0.35); for k in 5: if g.look.get("valve", -1) != v[0]: await face(g.view.windows.bar_at(v[0]))
-		check(g.look.get("valve", -1) == v[0], "grip %d" % v[0]); check(await _draw(v[0], v[1], KEY_E if v[0] == 1 else KEY_NONE), "slid to %.1f: %.2f" % [v[1], g.sim.valves[v[0]]])
+		check(g.look.get("valve", -1) == v[0], "grip %d" % v[0]); check(await _draw(v[0], v[1], KEY_E if v[0] == 1 else KEY_NONE), "slid to %.1f: %s" % [v[1], _drew])
 	check(await until(func() -> bool: return g.sim.cool(), 6.0), "both frosts at their marks"); _still("frost")
 	check(await walk([Vector3(0.0, 0, 21.4)]), "to the wreck")
 	for k: int in [0, 1, 4, 2, 3]:

@@ -48,6 +48,9 @@ const INSIDE := AABB(Vector3(-21, -0.5, -1), Vector3(42, 33.5, 99))
 const SUN_DARK := 1.7
 const SUN_LIT := 3.0
 const SUN_BOUNCE := 5.0
+## With the lamps off the eye is wide open already, and it is one's own lamp that has to show the way: more than this and the far end of the hall
+## stands brighter than what is an arm's length off.
+const SUN_BOUNCE_DARK := 1.2
 ## What is left where not even that comes, of the cold glow an opened eye still finds.
 const REST := 0.014
 ## Glass with a lamp behind it, as in Hall.LAMPS: panes of the cabin, seen from the bridge, are not to burn out.

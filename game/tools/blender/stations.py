@@ -52,7 +52,7 @@ def gridded(p, z, step=0.11):
 
 
 def cold_wall():
-    p, r = Piece("ColdWall"), random.Random(5)
+    p, r = Piece("ColdWall", {"hull": "coat_blue"}), random.Random(5)
     # The wall is the drum's own foot carried down to the deck: three bays between four ribs, each its own casting.
     for x in LINES:
         p.slab("hull", at(x, 0, 0, 90), soften([(-0.02, 0.0), (-0.02, 0.60), (0.16, 2.72), (0.47, 2.72), (0.47, 0.0)], 0.03), 0.86, 0.03)
@@ -115,6 +115,7 @@ def grip():
     p = Piece("Grip")
     for s in (-1, 1):
         p.tube("steel", (s * 0.115, 0, -0.34), (s * 0.115, 0, 0.115), 0.0195, 18)
+        p.lathe("bronze", at(s * 0.115, 0, -0.34, 0, FACE), [(0, -0.008), (0.014, -0.008), (0.0205, 0.002), (0.0205, 0.022), (0.0195, 0.024)], 18)
         p.lathe("steel", at(0, 0, 0.115, 0, 0, 90), [(0.034, s * 0.115 - 0.026), (0.0395, s * 0.115 - 0.022), (0.0395, s * 0.115 + 0.022), (0.034, s * 0.115 + 0.026)], 26)
     line = [(0, -0.170), (0.024, -0.170), (0.033, -0.158), (0.036, -0.135), (0.0355, 0.0), (0.036, 0.135), (0.033, 0.158), (0.024, 0.170), (0, 0.170)]
     p.lathe("cloth", at(0, 0, 0.115, 0, 0, 90), line, 26)
@@ -132,7 +133,7 @@ DISH = (0.27, 0.215, -0.40)
 
 
 def pilot():
-    p, r = Piece("Pilot"), random.Random(9)
+    p, r = Piece("Pilot", {"hull": "coat_olive"}), random.Random(9)
     # The front, half a metre thick, cut through for the mouths, the slit and the place the dish stands in.
     line = soften([(-0.78, 0.0), (0.78, 0.0), (0.78, 2.94), (0.46, 3.30), (-0.46, 3.30), (-0.78, 2.94)], 0.025)
     holes = [moved(rounded(MOUTH, MOUTH, 0.12), x - PX, MOUTH_AT) for x in MOUTHS]
@@ -183,9 +184,11 @@ def pilot():
         p.lathe("soil", at(x, y, z), [(q - 0.0022, h - 0.001), (q, h + 0.0012), (q + 0.0022, h - 0.0005)], 40)
     p.slab("iron", at(x, 0.142, z), soften([(-0.13, -0.02), (0.13, -0.02), (0.10, 0.045), (-0.10, 0.045)], 0.012), 0.22, 0.01)
     p.pipe("bronze", [(x, 0.455, FRONT - 0.40), (x, 0.455, z - 0.03), (x, 0.405, z)], 0.013, 0.03, 14)
+    p.lathe("bronze", aim((x, 0.405, z), (x, 0.455, z - 0.03)) @ at(0, -0.029, 0), [(0.0135, 0.014), (0.0165, 0.010), (0.0165, -0.002), (0.0105, -0.002), (0.0105, 0.008)], 14)
     # A tin cup on a hook, where whoever knelt there could reach it.
     c = at(0.05, 1.16, FRONT + 0.055)
     p.pipe("steel", [(0.05, 1.235, FRONT - 0.02), (0.05, 1.235, FRONT + 0.05), (0.05, 1.255, FRONT + 0.062)], 0.006, 0.012, 8)
+    p.lathe("steel", at(0.05, 1.257, FRONT + 0.063), [(0, -0.009), (0.007, -0.006), (0.0095, 0), (0.007, 0.006), (0, 0.009)], 8)
     p.lathe("steel", c @ at(0, -0.03, 0, 0, 0, 9), [(0, -0.045), (0.036, -0.045), (0.040, -0.040), (0.043, 0.042), (0.046, 0.045), (0.041, 0.046), (0.038, -0.036), (0, -0.038)], 28)
     p.pipe("steel", [(0.05, 1.10, FRONT + 0.095), (0.05, 1.10, FRONT + 0.125), (0.05, 1.155, FRONT + 0.125), (0.05, 1.160, FRONT + 0.098)], 0.005, 0.014, 8)
     # Read and thrown on the right; sockets low down, clear of the knees.
