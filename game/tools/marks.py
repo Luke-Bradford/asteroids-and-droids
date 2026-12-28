@@ -200,6 +200,7 @@ def later():
     """Drawn after rooms had been built on the ones above, so they go below them: a model keeps where on the sheet its marks were."""
     yield "arc", scorched()
     yield "throw", plate(["Wheel store to main bus", "Nobody in the pits", "One throw, both hands. Never slowly."], CREAM, BLACK, 46, "GREAT SWITCH")
+    yield "maker", plate(["Lid stop  400 kN", "Grease yearly", "Tay Forge, Dundee  2291"], (150, 152, 150), BLACK, 44, "LS-40")
 
 
 def wept(seed, w=240, h=440):

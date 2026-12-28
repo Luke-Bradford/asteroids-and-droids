@@ -142,7 +142,7 @@ def nut(p, where, r=0.012, mat="steel"):
     p.lathe(mat, where, [(r * 1.12, r * 0.28), (r * 1.12, r * 1.15), (r * 0.95, r * 1.3), (r * 0.58, r * 1.3), (r * 0.58, r * 2.0), (0, r * 2.05)], 6)
 
 
-def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.027, fallen=None, sag=0.02, mat=None, z=-0.11, fine=1.0):
+def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.035, mat=None, z=-0.11, fine=1.0):
     """A blanket tied over the plate: cloth in front, foil behind, wadding between, bound round its edge, sewn through where it is tied down, slack
     between the ties. They were not all made in one year: which cloth it is goes by `seed`. `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how
     much of the blanket went with it, in metres. `fine`: as for `plating`."""
@@ -166,7 +166,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.027, fallen=None, sag=0.02
     def spot(u, v, out=0.0):
         a, b = abs(math.sin(math.pi * row(ku, u))), abs(math.sin(math.pi * row(kv, v)))
         rim = min(1.0, min(u, 1 - u) * w / 0.07, min(v, 1 - v) * h / 0.07)
-        puff = (a * b) ** 0.42 * 0.72 + 0.28 * min(a, b) ** 0.5
+        puff = (a * b) ** 0.62 * 0.80 + 0.20 * min(a, b) ** 0.7  # round all the way over: a flat top with a crease about it reads as a tile
         wrinkle = noise.noise(Vector((u * w * 6, v * h * 6, 0)) + push) * 0.010 + noise.noise(Vector((u * w * 14, v * h * 14, 3)) + push) * 0.004
         c = Vector(((u - 0.5) * w, (v - 0.5) * h, fat * puff * rim ** 0.5 + wrinkle * puff + 0.006 + out))
         # Between ties the hem hangs in small bows.

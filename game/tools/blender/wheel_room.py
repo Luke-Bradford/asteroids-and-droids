@@ -291,6 +291,10 @@ def overhead(p, f):
     # Light: one length to a beam, over the wheels and over the aisle. A hundred years on, five of nine still burn.
     for k, (x, z, lit) in enumerate(((-4.6, -5.75, True), (-1.3, -5.75, True), (-4.6, -3.2, False), (-1.3, 0.3, True), (-4.6, 0.3, False), (-1.3, 2.85, False), (-4.6, 6.35, True), (-1.3, 6.35, False), (3.9, -3.2, True), (3.9, -5.75, False))):
         hung_lamp(f, at(x, H - 0.61, z + 0.16), 1.9, lit)
+    # One short lamp on the wall under the stair, or nobody could have fetched anything out from there.
+    hung_lamp(f, at(W - 0.62, 2.55, 5.55, 90), 0.8)
+    for z in (5.30, 5.80):
+        f.tube("frame", (W - 0.62, 2.57, z), (W - 0.02, 2.57, z), 0.014, 10)
     # The hole's own lining, up to the garden's floor. On the one side it stops short, for the floor runs back over it.
     for x, z, turn, w, h in ((x1 + 0.06, (z0 + z1) / 2, -90, z1 - z0 + 0.24, 1.22), ((x0 + x1) / 2, z0 - 0.06, 0, x1 - x0, 1.22), ((x0 + x1) / 2, z1 + 0.06, 180, x1 - x0, 1.22), (x0 - 0.06, (z0 + z1) / 2, 90, z1 - z0 + 0.24, 0.90)):
         shell(p, "skin_pale", at(x, H + h / 2 - 0.02, z, turn), (w, h, 0.12), 0.03, 0.01)
@@ -379,6 +383,14 @@ def about(p, f):
     for n, (x, z) in enumerate(PITS):
         mark(f, up(1.55, 0.0, z, 90), f"big{n + 1}", 0.95)
         mark(f, up(x, 0.0, z), "ring", 6.12, 40 * n)
+        # On each stand: who made it, and the one place it takes grease, with what has run out of there.
+        stood = at(0.45, 0, z, 90)
+        made = stood @ at(0, 0.675, -0.060, 0, 9)
+        f.box("steel", made, (0.195, 0.122, 0.006), 0.0015)
+        screws(f, made @ at(0, 0, 0.003), [(a * 0.088, b * 0.052) for a in (-1, 1) for b in (-1, 1)], 0.005)
+        mark(f, made @ at(0, 0, 0.004), "maker", 0.100)
+        for a in (-1, 1):
+            f.lathe("steel", stood @ at(a * 0.208, 1.10, -0.17, a * 90, 90), [(0.017, 0), (0.017, 0.008), (0.009, 0.010), (0.009, 0.022), (0.006, 0.030), (0, 0.030)], 12)
     # The great switch: soot over each pair of jaws where it was drawn under load, the middle one worst, and what it asks of whoever throws it.
     for k, (high, turn) in enumerate(((0.27, 9), (0.40, -4), (0.31, 3))):
         mark(f, at(SWITCH + (k - 1) * 0.40, 1.965 + high * 0.27, -9.3 + 0.36, 0, 0, turn), "arc", high)
