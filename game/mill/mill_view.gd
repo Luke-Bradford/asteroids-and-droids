@@ -82,7 +82,8 @@ func build() -> void:
 
 
 func light_up() -> void:
-	hall.bounce("res://assets/models/mill_hall/bounce.res", Vector3(0, 16.2, 53), Vector3(42, 35, 112)); var v := crew.bounce("res://assets/models/commons/bounce.res", Vector3(0, 7, 25), Vector3(32, 19, 54)); v.data.energy = 1.3
+	if OS.has_environment("OLD"): hall.bounce("res://assets/models/mill_hall/bounce.res", Vector3(0, 16.2, 53), Vector3(42, 35, 112))
+	var v := crew.bounce("res://assets/models/commons/bounce.res", Vector3(0, 7, 25), Vector3(32, 19, 54)); v.data.energy = 1.3
 	hall.probes(); crew.probes(); _probes = hall.find_children("*", "ReflectionProbe", false, false) + crew.find_children("*", "ReflectionProbe", false, false)
 
 
@@ -212,6 +213,8 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0))
 	_print_ghost(sim)
 	if _slow <= 0.0: _slow = 0.2; _write(sim)
+	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning())
+	else: hall.air.leave()
 	# Mirrors are taken again once the lights have settled, one a frame.
 	if _relight > 0.0: _relight -= dt; if _relight <= 0.0: _probe = _probes.size()
 	if _probe > 0 and not _probes.is_empty(): _probe -= 1; (_probes[_probe] as ReflectionProbe).position.y += 0.001 if fmod(_clock, 0.02) < 0.01 else -0.001

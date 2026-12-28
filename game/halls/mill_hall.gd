@@ -35,10 +35,14 @@ var names: Array[Node3D] = []
 var stators: Array[MeshInstance3D] = []
 ## Where ore has been spilt, for the crumbs round it.
 var spilt: Array[Vector3] = []
+## The light that comes off everything in here, and where one has to be to see by it.
+var air: Air
+const INSIDE := AABB(Vector3(-21, -0.5, -1), Vector3(42, 33.5, 99))
 
 
 func build(with_power := true) -> void:
-	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+	powered = with_power; filth = 1.0; _load("res://assets/models/mill_hall/mill_hall.glb"); if not OS.has_environment("OLD"): dress(Fitted.new("mill_hall", "mill_hall_skins"))
+	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb"); pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:

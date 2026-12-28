@@ -28,6 +28,7 @@ The game is a [Godot 4.8](https://godotengine.org) project in `game/`.
 python game/tools/fetch_assets.py       # models and textures (not stored here)
 bash game/tools/build_models.sh         # halls and droids, needs Blender 5.3 (not stored here)
 bash game/tools/build_skins.sh          # rooms with a skin of their own, and their light; wants a good graphics card
+bash game/tools/build_dressed.sh        # the same for the pieces of the older halls, and the light in their air; import once more after it
 godot --headless --path game --import   # first time only
 godot --path game -s dev/bake_light.gd  # bounce light: again after any change to the halls
 godot --path game                       # run it

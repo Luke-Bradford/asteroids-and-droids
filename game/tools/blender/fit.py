@@ -10,6 +10,7 @@ Nothing here cuts its faces fine or measures itself, as shapes.Piece does: bake.
 import math
 import random
 import sys
+from bisect import bisect
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -130,19 +131,25 @@ def nut(p, where, r=0.012, mat="steel"):
     p.lathe(mat, where, [(r * 1.12, r * 0.28), (r * 1.12, r * 1.15), (r * 0.95, r * 1.3), (r * 0.58, r * 1.3), (r * 0.58, r * 2.0), (0, r * 2.05)], 6)
 
 
-def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.045, fallen=None, sag=0.02, mat=None, z=-0.11, patch=None):
+def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.027, fallen=None, sag=0.02, mat=None, z=-0.11):
     """A blanket tied over the plate: cloth in front, foil behind, wadding between, bound round its edge, sewn through where it is tied down, slack
-    between the ties. They were not all made in one year: which cloth it is goes by `seed`. `patch`: a square of another sewn over a tear, where
-    its middle is and how big, all in parts of the blanket. `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how
+    between the ties. They were not all made in one year: which cloth it is goes by `seed`. `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how
     much of the blanket went with it, in metres."""
     q = random.Random(seed)
     mat = mat or random.Random(seed * 7 + 1).choice(("quilt", "quilt", "quilt", "quilt_grey", "quilt_grey", "quilt_old"))
     tx, ty = max(1, round(w / tie)), max(1, round(h / tie))
-    nu, nv = tx * max(5, round(w / tx / 0.05)), ty * max(5, round(h / ty / 0.05))
+    fu, fv = max(5, round(w / tx / 0.05)), max(5, round(h / ty / 0.05))
+    # Whoever tied it down went by eye: no two rows are as far apart as the next two.
+    ku, kv = ([0.0, *(i / n + q.uniform(-0.17, 0.17) / n for i in range(1, n)), 1.0] for n in (tx, ty))
+
+    def row(knots, u):
+        k = max(0, min(len(knots) - 2, bisect(knots, u) - 1))
+        return k + (u - knots[k]) / (knots[k + 1] - knots[k])
+
     push = Vector((seed * 3.1, seed * 1.7, 0.3))
 
     def spot(u, v, out=0.0):
-        a, b = abs(math.sin(math.pi * u * tx)), abs(math.sin(math.pi * v * ty))
+        a, b = abs(math.sin(math.pi * row(ku, u))), abs(math.sin(math.pi * row(kv, v)))
         rim = min(1.0, min(u, 1 - u) * w / 0.07, min(v, 1 - v) * h / 0.07)
         puff = (a * b) ** 0.42 * 0.72 + 0.28 * min(a, b) ** 0.5
         wrinkle = noise.noise(Vector((u * w * 6, v * h * 6, 0)) + push) * 0.010 + noise.noise(Vector((u * w * 14, v * h * 14, 3)) + push) * 0.004
@@ -183,27 +190,24 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.045, fallen=None, sag=0.02
                 p.lay(f, [((-1 if turned else 1) * r[1] * w, r[2] * h) for r in ring])
         return rows
 
-    def cuts(n, long):  # as fine as the ties need, and a hand's breadth of binding round the edge
+    def cuts(knots, fine, long):  # as fine as the ties need, and a hand's breadth of binding round the edge
         k = 0.032 / long
-        return [0.0, k, *(i / n for i in range(1, n)), 1 - k, 1.0]
+        every = [a + (b - a) * i / fine for a, b in zip(knots, knots[1:]) for i in range(fine)][1:]
+        return [0.0, k, *every, 1 - k, 1.0]
 
-    us, vs_ = cuts(nu, w), cuts(nv, h)
+    us, vs_ = cuts(ku, fu, w), cuts(kv, fv, h)
     vs = sheet(us, vs_, 0.0, mat, True)
     # The seams it is sewn along, from tie to tie, a thumb's width of tape over each.
     slot, half = p._slot("binding"), 0.0045
-    for n, long, line in ((tx, w, vs_), (ty, h, us)):
-        for i in range(1, n):
-            c, d = i / n, half / long
+    for knots, long, line in ((ku, w, vs_), (kv, h, us)):
+        for c in knots[1:-1]:
+            d = half / long
             ends = [[p.bm.verts.new(spot(c + s * d, q_, 0.0035) if line is vs_ else spot(q_, c - s * d, 0.0035)) for s in (-1, 1)] for q_ in line]
             for (a0, a1), (b0, b1) in zip(ends, ends[1:]):
                 f = p.bm.faces.new((a0, a1, b1, b0))
                 f.material_index, f.smooth = slot, True
     if fallen:
         sheet(us, vs_, -0.012, "foil", False, True)
-    if patch:
-        cu, cv, su, sv = patch
-        steps = [0.0, 0.05, *(0.05 + 0.90 * k / 24 for k in range(1, 24)), 0.95, 1.0]  # as fine as what it lies on, or that comes through it
-        sheet([cu + (s - 0.5) * su for s in steps], [cv + (s - 0.5) * sv for s in steps], 0.011, "quilt_grey" if mat != "quilt_grey" else "quilt", True)
     # The hem, turned back to the plate, so that it has a thickness.
     line = vs[0] + [r[-1] for r in vs[1:]] + vs[-1][-2::-1] + [r[0] for r in vs[-2:0:-1]]
     back = [p.bm.verts.new(v.co - (where.to_3x3() @ Vector((0, 0, 0.022)))) for v in line]
@@ -214,7 +218,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.045, fallen=None, sag=0.02
         f.material_index, f.smooth = slot, True
     for i in range(tx + 1):
         for j in range(ty + 1):
-            cx, cy = (i / tx - 0.5) * (w - 0.05), (j / ty - 0.5) * (h - 0.05)
+            cx, cy = (ku[i] - 0.5) * (w - 0.05), (kv[j] - 0.5) * (h - 0.05)
             if fallen:
                 sx, sy = (1 if "r" in fallen[0] else -1), (1 if "t" in fallen[0] else -1)
                 if (cx * sx - w / 2) * 0.16 + (cy * sy - h / 2) * 0.987 + fallen[1] > -0.04:

@@ -186,3 +186,28 @@ Only worth it when no single distance suits all parts.
   coordinate for mouldings so they run on across neighbouring modules. Keep marks that can be recognised (a dent, a stain) OUT of tiling
   textures and put them on decals, or every bay shows the same dent.
 - Age in layers, oldest first: original finish, neglect (dirt at the foot, runs below fixings), later repairs as separate cleaner parts with their own material.
+
+## Older halls: dressing them, and light in the air
+
+Tried and measured on 28 December 2026 on the main hall (40 x 96 x 32 m, 618 standing pieces, 46 lamps' switches).
+
+A hall made before there were skins has pieces painted by `kit/plate.gdshader`, which guesses where a thing would be worn, and a `VoxelGI`. It can
+have what the wheel room has without being modelled again:
+
+1. `dev/tell.gd` builds the hall in the game and writes down where every piece stands and what light hangs on which switch.
+2. `tools/blender/dress.py` takes the hall's `.glb`, drops every face that cannot be seen from anywhere one can be (`heads` in
+   `halls/dress.json`; about a quarter of them), lays the rest out on pages, finer near than far, and `bake.py` writes the marks. One minute, and
+   half a minute a page. `Hall.dress(Fitted.new(name, folder))` puts them in place of the old ones by name. `as` in `dress.json` says which skin
+   each old paint has become.
+3. `tools/blender/place.py` puts the hall together again out of the game's own models, gives each lamp the game's own rule for how it falls off
+   (checked at eight points for an omni and a spot: the same to three places), and for each switch by itself works out what comes off everything
+   at points a metre apart, six ways each. All of the main hall takes 75 seconds and 46 MB.
+4. `halls/air.gd` adds up the switches that are on, in one short compute shader, into one 3D texture, only when one changes or dims. Skins with
+   `by_air`, and everything painted by `plate.gdshader`, read it. The `VoxelGI` goes.
+
+Side by side in the wheel room, light from pages and light from the air at 0.6 m could not be told apart at a glance.
+
+What went wrong on the way:
+- With the unseen backs gone, sun came through the hull in stripes. Dressed pieces cast shadows from both sides.
+- Pale grey on Metal046B under warm lamps is concrete to the eye. Painted frames are on Paint004.
+- Paint004 with `bump` over 0.6 looks like brushed clay.

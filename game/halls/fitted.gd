@@ -5,6 +5,8 @@ extends RefCounted
 ## the walls. What a thing is made of is in skins.json, which the baker reads too, so that the light it follows round is this room's.
 
 const PAINTS := "res://halls/skins.json"
+## What the old paints of the halls made before there were skins are made of now. See Hall.dress.
+const DRESS := "res://halls/dress.json"
 ## The baker counts light in watts and the game in what looks right. This is how much of the one makes the other, and how it is split
 ## between the lamps themselves and the light off the walls: measured on a white card on the floor of both.
 const EXPOSED := 9.0
@@ -12,6 +14,7 @@ const FROM_LAMP := 0.55
 const STAIR := 0.55
 
 static var _paints := {}
+static var _as := {}
 var pieces := {}
 var lit: Array = []
 var lane := Vector2(0, 100)
@@ -24,11 +27,14 @@ var _probe: ReflectionProbe
 var _lamps := -1.0
 var _air: Air
 var _stair := -1.0
+## Too big a place for light on pages: it is lit by the light in its air, and hangs its own lamps.
+var _airy := false
 
 
-## `name`: a folder in assets/models with <name>.glb, <name>.json and the pages in it.
-func _init(name: String) -> void:
-	_from = "res://assets/models/%s/" % name
+## `name`: a folder in assets/models with <name>.glb, <name>.json and the pages in it. `folder`: if that is called something else.
+func _init(name: String, folder := "") -> void:
+	_from = "res://assets/models/%s/" % (folder if folder else name); _airy = folder != ""
+	if _as.is_empty(): _as = JSON.parse_string(FileAccess.get_file_as_string(DRESS))["as"]
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
 	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1])
 	var root := (load(_from + name + ".glb") as PackedScene).instantiate()
@@ -42,6 +48,13 @@ func put(piece: String, at := Vector3.ZERO, yaw := 0.0) -> MeshInstance3D:
 		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, of(what, _on[piece][0], _on[piece][1]))
 	m.set_instance_shader_parameter("which", float(absi(hash(at)) % 97))
 	return m
+
+
+## What a surface of a piece that has been dressed is made of now, or null if that is still the hall's own business: lamps, and glass. What was
+## modelled for these skins names them itself.
+func clad(piece: String, what: String) -> Material:
+	var now: String = what if what == "mark" or (_paints.has(what) and not _as.has(what) and not Hall.LAMPS.has(what)) else _as.get(what, "")
+	return of(now, _on[piece][0], _on[piece][1]) if now else null
 
 
 func of(what: String, page: String, across: float) -> Material:
@@ -64,6 +77,7 @@ func of(what: String, page: String, across: float) -> Material:
 
 func _shader(path: String, page: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load(path)
+	if _airy: m.set_shader_parameter("by_air", true); return m
 	for part: String in ["lamps", "stair"]: m.set_shader_parameter(part, load(_from + page + "_" + part + ".exr"))
 	return m
 

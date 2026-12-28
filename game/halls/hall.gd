@@ -159,16 +159,28 @@ func wear(place: Fitted) -> void:
 	for n: String in place.pieces: pieces[n] = place.pieces[n]; fitted[n] = place
 
 
+## Pieces of this hall's own that have been given skins (tools/blender/dress.py), and whose. Their lamps and glass are as they were.
+var dressed := {}
+
+
+func dress(place: Fitted) -> void:
+	for n: String in place.pieces: pieces[n] = place.pieces[n]; dressed[n] = place
+
+
 func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) -> MeshInstance3D:
 	if fitted.has(name): var own := (fitted[name] as Fitted).put(name, at, yaw); add_child(own); return own
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name
+		var clad: Material = (dressed[name] as Fitted).clad(name, what) if dressed.has(name) else null
+		if clad: m.set_surface_override_material(k, clad); continue
 		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if group != "" and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
 	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.
 	if moves: m.set_instance_shader_parameter("which", fposmod(at.dot(Vector3(0.1299, 0.7823, 0.3772)) * 7.3, 1.0))
+	# The backs nobody sees are gone from it, and light that comes from behind must be stopped by what is left.
+	if dressed.has(name): m.set_instance_shader_parameter("which", float(absi(hash(at)) % 97)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(m); return m
 
 
@@ -209,6 +221,15 @@ func dim(name: String, to: float) -> void:
 	for l: Light3D in g.lights:
 		if not l.has_meta("full"): l.set_meta("full", [l.light_energy, l.light_color])
 		var full: Array = l.get_meta("full"); l.light_energy = full[0] * to * to; l.light_color = (full[1] as Color).lerp(Color(1.0, 0.45, 0.16), (1.0 - to) * 0.9)
+
+
+## How far each switch is on, for the light its lamps throw about: what `dim` does to a lamp is done to that too.
+func burning() -> Dictionary:
+	var on := {"": Color.WHITE, "sun": Color.WHITE}
+	for name: String in groups:
+		var g: Dictionary = groups[name]; var bright: float = g.get("bright", 1.0)
+		if g.on: on[name] = Color.WHITE.lerp(Color(1.0, 0.45, 0.16), (1.0 - bright) * 0.9) * bright * bright
+	return on
 
 
 func all_dark() -> void: for name: String in groups: light(name, false)

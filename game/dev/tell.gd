@@ -4,7 +4,7 @@ extends SceneTree
 func _initialize() -> void:
 	await process_frame
 	var v := MillView.new(); root.add_child(v); v.build(); var h: Hall = v.crew if OS.get_environment("PLACE") == "commons" else v.hall; var names := {}
-	for n: String in h.pieces: names[h.pieces[n]] = n
+	for n: String in h.pieces: if not names.has(h.pieces[n]): names[h.pieces[n]] = n
 	var from := h.global_transform.affine_inverse(); var stands: Array = []; var lights: Array = []; var switch := {}
 	for g: String in h.groups: for l: Light3D in h.groups[g].lights: switch[l] = g
 	for m: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
@@ -16,7 +16,9 @@ func _initialize() -> void:
 		for p: Array in ([["range", "spot_range"], ["fall", "spot_attenuation"], ["angle", "spot_angle"], ["edge", "spot_angle_attenuation"]] if l is SpotLight3D else [["range", "omni_range"], ["fall", "omni_attenuation"]]): e[p[0]] = l.get(p[1])
 		lights.append(e)
 	var sun := Hall.starlight(); lights.append({"on": "sun", "kind": "DirectionalLight3D", "at": _flat(sun.transform), "energy": sun.light_energy, "colour": _rgb(sun.light_color), "bounce": 1.0}); sun.free()
-	var f := FileAccess.open(OS.get_environment("INTO"), FileAccess.WRITE); f.store_string(JSON.stringify({"pieces": stands, "lights": lights})); f.close()
+	var paints := {}
+	for n: String in Hall.PAINTS: paints[n] = _rgb(Hall.PAINTS[n][0])
+	var f := FileAccess.open(OS.get_environment("INTO"), FileAccess.WRITE); f.store_string(JSON.stringify({"pieces": stands, "lights": lights, "paints": paints})); f.close()
 	print(stands.size(), " pieces, ", lights.size(), " lights on ", h.groups.size(), " switches: ", h.groups.keys()); quit()
 
 

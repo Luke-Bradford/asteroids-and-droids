@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://fs3msp6qvvlg"
+path="res://.godot/imported/air_sum.glsl-b35ae9c7786cbfc08d0d8d6a356bdb00.res"
+
+[deps]
+
+source_file="res://kit/air_sum.glsl"
+dest_files=["res://.godot/imported/air_sum.glsl-b35ae9c7786cbfc08d0d8d6a356bdb00.res"]
+
+[params]
+

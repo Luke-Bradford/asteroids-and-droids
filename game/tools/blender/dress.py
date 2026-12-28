@@ -1,0 +1,110 @@
+"""Give the pieces of an older hall skins of their own, so that they are painted, worn and dirtied by the same shader as the rooms made since.
+
+blender --background --factory-startup --python tools/blender/dress.py -- <pieces.glb> <place.json> <out.blend>
+
+`place.json` is what dev/tell.gd wrote: which piece stands where. From that it is known from where each can be seen, and what nobody could see is
+thrown away. The rest is laid out on pages, finer for what one walks past than for what hangs overhead, and saved for bake.py, which writes the
+marks and the pieces. What each old paint is made of now is in halls/dress.json. The light is not worked out here: see place.py.
+"""
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import bpy  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+
+from pages import lay_out  # noqa: E402
+from seen import only_seen  # noqa: E402
+
+DRESS = json.loads((Path(__file__).resolve().parents[2] / "halls/dress.json").read_text(encoding="utf8"))
+PAGE = 4096
+FULL = 0.52  # how much of a page is really used, near enough
+TURN = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # the game's axes to Blender's
+
+
+def stand(flat):
+    """Where a piece stands, in Blender's axes, for a mesh that is in Blender's axes too."""
+    return TURN @ Matrix([flat[0:4], flat[4:8], flat[8:12], (0, 0, 0, 1)]) @ TURN.inverted()
+
+
+def eyes_for(where, heads, big):
+    """Places a head can be, as a piece that stands at each of `where` sees them. A few of its stands are enough."""
+    rnd, out = random.Random(len(where)), []
+    for m in where if len(where) <= 3 else rnd.sample(where, 3):
+        back, here = m.inverted(), m.translation
+        near = sorted(heads, key=lambda e: (e - here).length)
+        some = near[:14] + rnd.sample(near[14:], min(18, max(0, len(near) - 14)))
+        out += [back @ e for e in some]
+    for k in range(12 if big < 4.0 else 0):  # what is small may be walked round, picked up or knocked over
+        a = k * 2.399
+        out.append(Vector((math.cos(a) * 3, math.sin(a) * 3, (k % 4) * 1.1 - 0.4)))
+    return out
+
+
+def main(glb, place, out):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    told = json.loads(Path(place).read_text(encoding="utf8"))
+    name = Path(glb).stem
+    here = {}
+    for piece, path, flat in told["pieces"]:
+        if Path(path).stem == name:
+            here.setdefault(piece, []).append(stand(flat))
+    rule = DRESS["places"][name]
+    heads = [TURN.to_3x3() @ Vector((x, y, z)) for lo, hi, step in rule["heads"] for x in _run(lo[0], hi[0], step[0]) for y in _run(lo[1], hi[1], step[1]) for z in _run(lo[2], hi[2], step[2])]
+    bpy.ops.import_scene.gltf(filepath=glb, merge_vertices=True)
+    for o in list(bpy.data.objects):
+        keep = o.type == "MESH" and o.name in here and not any(o.name.startswith(n) for n in rule["leave"])
+        if not keep:
+            bpy.data.objects.remove(o)
+    obs = sorted(bpy.data.objects, key=lambda o: o.name)
+    for o in obs:
+        o.parent = None
+        o.matrix_world = Matrix.Identity(4)
+        me = o.data
+        for v in list(me.uv_layers):
+            me.uv_layers.remove(v)
+        me.uv_layers.new(name="mark")
+        me.uv_layers.new(name="page")
+        me.color_attributes[0].name = "Color"
+        only_seen([o], eyes_for(here[o.name], heads, max(o.dimensions)), keep=tuple(DRESS["lamps"]), spare=2)
+    # Pages: what is far off gets a quarter as many dots.
+    heap = {"near": [], "far": []}
+    for o in obs:
+        heap["far" if any(o.name.startswith(n) for n in rule["far"]) else "near"].append(o)
+    for kind, dots in (("near", rule["dots"][0]), ("far", rule["dots"][1])):
+        room, page, k = PAGE * PAGE * FULL / dots**2, [], 0
+        for o in [*sorted(heap[kind], key=area, reverse=True), None]:
+            if page and (o is None or sum(map(area, page)) + area(o) > room):
+                wide = lay_out(page, PAGE)
+                for q in page:
+                    q["page"], q["dots"], q["across"] = f"{kind}{k}", PAGE, wide
+                page, k = [], k + 1
+            if o is not None:
+                page.append(o)
+    # Each by itself, far from the others, so that none shades another while its corners are looked for.
+    x = 0.0
+    for o in obs:
+        big = max(o.dimensions) + 12.0
+        x += big
+        o.location = (x, 0, 0)
+        x += big
+    bpy.context.scene["lit"], bpy.context.scene["lane"] = "[]", [0.0, 100.0]
+    bpy.ops.wm.save_as_mainfile(filepath=out)
+    print("wrote", out, " ".join(sorted({o["page"] for o in obs})), flush=True)
+
+
+def _run(a, b, step):
+    n = max(1, round((b - a) / step) + 1) if step else 1
+    return [a + (b - a) * k / max(1, n - 1) for k in range(n)]
+
+
+def area(o):
+    return sum(f.area for f in o.data.polygons)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[sys.argv.index("--") + 1:][:3])

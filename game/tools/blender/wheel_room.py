@@ -20,7 +20,7 @@ from mathutils import Vector  # noqa: E402
 import shapes  # noqa: E402
 import fit  # noqa: E402
 from fit import DEEP, Raw, box, collar, hooks, cabinet, frame, grab_rail, hung_lamp, loom, mark, nut, plating, quilt, run, tray  # noqa: E402
-from parts import FACE, bar, bezel, flex, loft, pierced, pod, rounded, shell, soften, up  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, flex, loft, pierced, pod, rounded, shell, soften, up  # noqa: E402
 from shapes import at, start  # noqa: E402
 from pages import lay_out  # noqa: E402
 from seen import only_seen  # noqa: E402
@@ -126,7 +126,7 @@ def bays(p, f):
     mark(f, q @ at(middle[4] - 0.66, 0.90, 0.067), "kick", 0.17)
     # Between them. The first has lost half its blanket, and shows what a ship is.
     quilt(f, q, middle[1], 1.45, 2.20, 2.2, 3, fallen=("tl", 0.95))
-    quilt(f, q, middle[3], 1.80, 2.18, 1.45, 4, patch=(0.72, 0.36, 0.20, 0.30))
+    quilt(f, q, middle[3], 1.80, 2.18, 1.45, 4)
     cabinet(p, q @ at(middle[5] + 0.62, 0, -DEEP + 0.05), 1.02, 1.62, 0.44, 57, "skin_pale", True, ("lamp_green", "lamp_dead"), meters=3)
     mark(f, q @ at(middle[5] + 0.62, 1.60, 0.145), "vac", 0.10)
     quilt(f, q, middle[5] - 0.72, 1.55, 1.12, 2.0, 6)
@@ -145,6 +145,11 @@ def bays(p, f):
         y, out = 3.02 + k * 0.17, -W + 0.46
         bar(p, "copper", at(out, y, 0.17), (0.022, 0.11, L * 2 - 1.26), 0.006)
         bar(p, "copper", at(out + 0.036, y, 0.17), (0.022, 0.11, L * 2 - 1.26), 0.006)
+        for z in (-6.6, -2.1, 2.0, 6.9):  # it came aboard in lengths no longer than a hatch lets by: lapped, and bolted through
+            p.box("copper", at(out + 0.020, y, z + k * 0.05), (0.100, 0.118, 0.26), 0.006)
+            for s in (-1, 1):
+                for t in (-1, 1):
+                    bolt_head(p, at(out + 0.070, y + s * 0.030, z + k * 0.05 + t * 0.080, 90), 0.017, "steel", 6)
         end = SWITCH + (k - 1) * 0.36 + 0.10
         bar(p, "copper", at((end - W + 0.76) / 2, y, -L + 0.46), (end + W - 0.76, 0.13, 0.05), 0.012)
         p.pipe("copper", [(out, y, -L + 0.86), (out, y, -L + 0.46), (-W + 0.86, y, -L + 0.46)], 0.040, 0.20, 14)
@@ -166,7 +171,13 @@ def bays(p, f):
         for y in (0.85, 1.75):  # held off the wall
             p.box("steel", at(-W + 0.72, y, z), (0.02, 0.05, 0.62), 0.004)
             for s in (-1, 1):
-                p.tube("steel", (-W + 0.72, y, z + s * 0.29), (-W + 0.28, y, z + s * 0.29), 0.012, 8)
+                p.tube("steel", (-W + 0.72, y, z + s * 0.29), (-W + 0.055, y, z + s * 0.29), 0.012, 8)
+                p.box("steel", at(-W + 0.062, y, z + s * 0.29), (0.012, 0.13, 0.09), 0.004)  # a foot to each arm, and two screws in it
+                for t in (-1, 1):
+                    bolt_head(p, at(-W + 0.068, y + t * 0.045, z + s * 0.29, 90), 0.011, "steel", 6)
+            for k in range(3):  # and a half hoop over each cable
+                o = (k - 1) * 0.24 * (0.8 if y > 1 else 0.7)
+                p.pipe("steel", [(-W + 0.72, y, z + o - 0.062), (-W + 0.80, y, z + o - 0.056), (-W + 0.80, y, z + o + 0.056), (-W + 0.72, y, z + o + 0.062)], 0.007, 0.045, 8)
     # Everything thin goes along the ladder over the bus.
     tray(f, (-W + 0.52, 3.72, L - 0.7), (-W + 0.52, 3.72, -L + 0.7), 0.40, 9, 14, [L - 0.7 - z for z in RIBS], out=(1, 0, 0), mat="alu")
     # Chilled water: in along the wall at the height of a knee, and out over it.
@@ -204,14 +215,14 @@ def bays(p, f):
     q = fore()
     m = (ENDS[0] + ENDS[1]) / 2
     for y, h, s in ((1.55, 2.0, 80), (5.10, 3.0, 81)):
-        quilt(f, q, m, y, 2.62, h, s, patch=(0.3, 0.62, 0.17, 0.12) if s == 81 else None)
+        quilt(f, q, m, y, 2.62, h, s)
     m = (ENDS[1] + ENDS[2]) / 2
     cabinet(p, q @ at(m - 0.75, 0, -DEEP + 0.05), 1.30, 2.05, 0.42, 73, "skin_pale", True, ("lamp_dead", "lamp_green", "lamp_dead"), 2, meters=2)
     cabinet(p, q @ at(m + 0.72, 0, -DEEP + 0.05), 1.10, 2.05, 0.42, 74, "skin_pale", True, None, 1, 22.0)
     for y, h, s in ((4.60, 1.9, 83),):
         quilt(f, q, m, y, 3.15, h, s, fallen=("bl", 0.5))
     mark(f, q @ at((ENDS[2] + ENDS[3]) / 2, 1.70, -DEEP + 0.047), "routine", 0.34)
-    quilt(f, q, (ENDS[4] + ENDS[5]) / 2, 3.60, 2.62, 1.7, 87, tie=0.42, patch=(0.22, 0.30, 0.16, 0.22))
+    quilt(f, q, (ENDS[4] + ENDS[5]) / 2, 3.60, 2.62, 1.7, 87, tie=0.42)
     mark(f, q @ at((ENDS[3] + ENDS[4]) / 2, 5.27, -DEEP + 0.047), "store", 0.235)
     loom(f, [(SWITCH - 1.15, 6.2, -L + 0.45), (SWITCH - 1.12, 5.0, -L + 0.40), (SWITCH - 1.15, 3.7, -L + 0.42), (SWITCH - 1.12, 2.3, -L + 0.42), (SWITCH - 1.10, 1.85, -9.45), (SWITCH - 0.98, 1.66, -9.24), (SWITCH - 0.76, 1.62, -9.18)], 14, 90, 0.055)
     collar(f, (SWITCH - 0.815, 1.62, -9.18), (-1, 0, 0), 0.075)
@@ -223,7 +234,10 @@ def bays(p, f):
     pod(p, "cloth", seat @ up(0, 0.50, 0.24), (0.52, 0.44, 0.09), 0.08, 0.04, 0.01, 5, 4)
     p.box("steel", seat @ at(0, 0.485, 0.24), (0.50, 0.03, 0.42), 0.008)
     for s in (-1, 1):
-        p.tube("steel", tuple(seat @ Vector((s * 0.20, 0.47, 0.40))), tuple(seat @ Vector((s * 0.20, 0.16, -0.04))), 0.016, 10)
+        p.tube("steel", tuple(seat @ Vector((s * 0.20, 0.47, 0.40))), tuple(seat @ Vector((s * 0.20, 0.27, -0.070))), 0.016, 10)
+        p.box("steel", seat @ at(s * 0.20, 0.27, -0.072), (0.07, 0.15, 0.010), 0.004)
+        for t in (-1, 1):
+            bolt_head(p, seat @ at(s * 0.20, 0.27 + t * 0.052, -0.067), 0.012, "steel", 6)
     mark(f, seat @ at(0.02, 1.62, -0.074), "tally", 0.17)
     mark(f, seat @ at(-0.52, 2.02, -0.074), "magnet", 0.20)
     p.box("alu", seat @ at(0.62, 1.10, 0.02), (0.40, 0.012, 0.20), 0.003)
@@ -381,7 +395,7 @@ def machines():
     for name, make in (("WheelStair", wheels.stair), ("PitLid", wheels.lid), ("LidStop", wheels.stop), ("StopBar", wheels.stop_bar), ("GreatWheel", wheels.wheel), ("GreatSwitch", wheels.switch), ("SwitchArm", wheels.arm)):
         ob = make() or bpy.data.objects[name]
         for k, m in enumerate(ob.data.materials):
-            to = "drum" if name in ("LidStop", "SwitchArm") and m.name == "hull" else PAINT.get(m.name)
+            to = "skin_pale" if name == "GreatSwitch" and m.name == "hull" else "drum" if name in ("LidStop", "SwitchArm") and m.name == "hull" else PAINT.get(m.name)
             if to:
                 ob.data.materials[k] = bpy.data.materials.get(to) or bpy.data.materials.new(to)
         out[name] = ob
