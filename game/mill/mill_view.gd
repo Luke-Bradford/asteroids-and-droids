@@ -51,12 +51,16 @@ var _slow := 0.0
 var out := {}
 ## Is somebody looking about the ship through another droid?
 var watched := false
+## The sets of pieces of the side people lived on that have skins of their own, beside the commons itself: tools/build_dressed.sh.
+const LIVED: Array[String] = ["crew_lock", "garden", "fire", "homes"]
 var _clock := 0.0
 var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
 func build() -> void:
-	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall.wear(MillDeep.fitted()); hall._load(MillGallery.PATH); hall.wear(MillGallery.fitted(), MillGallery.FELT, true); hall._load(MillHomes.PATH); hall._load(MillPlot.PATH); hall._load("res://assets/models/coat/coat.glb"); DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
+	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall.wear(MillDeep.fitted()); hall._load(MillGallery.PATH); hall.wear(MillGallery.fitted(), MillGallery.FELT, true); hall._load(MillHomes.PATH); hall._load(MillPlot.PATH); hall._load("res://assets/models/coat/coat.glb"); if Commons.baked(): for n in LIVED: if Fitted.made(n): hall.dress(Fitted.new(n, n + "_skins"))
+	for n: String in crew.dressed: if hall.pieces.get(n) == crew.pieces[n]: hall.dressed[n] = crew.dressed[n]
+	DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
 	for s: float in [-1.0, 1.0]:
 		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)
@@ -64,7 +68,7 @@ func build() -> void:
 	hall.group = ""; hall.filth = 1.0
 	for id: String in MillMap.MACHINES: _machine(id)
 	for at: Vector3 in MillSleep.STALLS.slice(0, MillSleep.HERS): hall.put("Cradle", at); MillSolid.like(hall.get_child(-1))
-	hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0)
+	hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0); (hall.get_child(-1) as OmniLight3D).light_specular = 0.0
 	hall.put("RingPort", MillMap.RING_AT); for k in 3: _port("ring", k)
 	for k in 3: _port("phases", k)
 	add_child(windows); windows.build(hall); add_child(pilot); pilot.build(); _wrecks(); _crew_side(); MillSolid.build(self, hall, crew)
@@ -83,7 +87,7 @@ func build() -> void:
 
 func light_up() -> void:
 	if OS.has_environment("OLD"): hall.bounce("res://assets/models/mill_hall/bounce.res", Vector3(0, 16.2, 53), Vector3(42, 35, 112))
-	var v := crew.bounce("res://assets/models/commons/bounce.res", Vector3(0, 7, 25), Vector3(32, 19, 54)); v.data.energy = 1.3
+	if crew.air == null: var v := crew.bounce("res://assets/models/commons/bounce.res", Vector3(0, 7, 25), Vector3(32, 19, 54)); v.data.energy = 1.3
 	hall.probes(); crew.probes(); _probes = hall.find_children("*", "ReflectionProbe", false, false) + crew.find_children("*", "ReflectionProbe", false, false)
 
 
@@ -215,6 +219,9 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	if _slow <= 0.0: _slow = 0.2; _write(sim)
 	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning())
 	else: hall.air.leave()
+	if crew.air == null: return
+	if crew.visible: crew.air.throw(hall.burning().merged(crew.burning(), true).merged(crew.also, true))
+	else: crew.air.leave()
 	# Mirrors are taken again once the lights have settled, one a frame.
 	if _relight > 0.0: _relight -= dt; if _relight <= 0.0: _probe = _probes.size()
 	if _probe > 0 and not _probes.is_empty(): _probe -= 1; (_probes[_probe] as ReflectionProbe).position.y += 0.001 if fmod(_clock, 0.02) < 0.01 else -0.001

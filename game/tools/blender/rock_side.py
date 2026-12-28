@@ -23,8 +23,8 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 import parts  # noqa: E402
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from mill_hall import BAY, flange, in_wall, rock, sleeve, trunk, wall_plate  # noqa: E402
-from parts import (FACE, bend, girder, hazard, bezel, bolt_head, curve, flex, gland, grab, hatch, hoop, knuckle, limb,  # noqa: E402
+from mill_hall import BAY, flange, in_wall, rock, sleeve, trunk  # noqa: E402
+from parts import (FACE, bend, girder, hazard, bezel, bolt_head, curve, flex, gland, grab, hatch, hoop, knuckle, limb,   # noqa: E402
                    loft, moved, octagon, pierced, pod, pressed, rounded, shell, skin, soften, stud, sunk, up, vent)
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
@@ -34,7 +34,7 @@ CLEAR, BORE, LEAF = 1.50, 1.62, 1.60  # radius: what is kept clear, the bore, th
 TEETH, PITCH = 48, 1.56  # of the door, and the radius it rolls on
 SLOT = (-1.12, -0.66)  # the door's place in the thickness of the wall
 # How much of each mesh is kept: thinned as the droids are, rims and rounds last.
-KEEP |= {"WallPort": 0.68, "HullOut0": 0.88, "HullOut1": 0.88, "HullOut2": 0.92, "HullOutPort": 0.80, "PortLeaf": 0.50, "Apron0": 0.9, "Apron1": 0.9, "Apron2": 0.9, "ApronEnd": 0.8, "Rig": 0.56, "Trolley": 0.62, "PartDrill": 0.78}
+KEEP |= {"WallPort": 0.68, "HullOut0": 0.88, "HullOut1": 0.88, "HullOut2": 0.92, "HullOut3": 0.9, "HullOut4": 0.9, "HullOutPort": 0.80, "PortLeaf": 0.50, "Apron0": 0.9, "Apron1": 0.9, "Apron2": 0.9, "ApronEnd": 0.8, "Rig": 0.56, "Trolley": 0.62, "PartDrill": 0.78}
 STRAKES = ((-1.75, 0.80), (8.55, 1.05), (15.9, 0.70))  # rubbing courses along the hull: middle and height
 
 
@@ -195,20 +195,11 @@ def wall_port():
         pierced(p, "shadow", at(0, 0, z), rect(-4, 4, -0.1, 3.55), [hole], 0.05, 0)
     p.box("shadow", at(0, 3.50, (z0 + z1) / 2), (BAY, 0.10, z1 - z0 + 0.1), 0)
     pierced(p, "iron", at(0, 0, OUT + 0.06), rect(-4, 4, -0.1, 8.0), [ringed(cx, cy, 1.95)], 0.12, 0.02)
-    pierced(p, "shadow", at(0, 0, -0.38), rect(-4, 4, -0.1, 8.0), [ringed(cx, cy, 2.0)], 0.10, 0)
+    pierced(p, "shadow", at(0, 0, -0.45), rect(-4, 4, -0.1, 8.0), [ringed(cx, cy, 2.0)], 0.10, 0)
     for s in (-1, 1):
         for a, b in ((OUT + 0.03, z0), (z1, -0.40)):
             p.box("shadow", at(s * 3.96, 4.0, (a + b) / 2), (0.06, 8.0, b - a), 0)
-    # Armour round it, cut to the ring: six plates, no two the same width.
-    for a0, a1, mat, deep in ((-37, 8, "liner", 0.24), (9.6, 40, "liner_dark", 0.18), (41.6, 88, "liner", 0.26), (89.6, 131, "liner", 0.20), (132.6, 176, "liner_dark", 0.24), (177.6, 217, "liner", 0.20)):
-        outer, inner = wedge(a0, a1, 2.42, -3.70, 3.70, 0.14, 4.52)
-        shape = soften(outer + inner, 0.10, 2)
-        moulded(p, mat, at(0, 0, -0.33 + deep / 2), shape, deep, (), 0.045)
-        mid = math.radians((a0 + a1) / 2)
-        outer, inner = wedge(max(a0 + 5, -26), min(a1 - 5, 206), 2.62, -3.44, 3.44, 0.40, 4.26)
-        moulded(p, mat, at(0, 0, -0.33 + deep + 0.02), soften(outer + inner, 0.10, 2), 0.07, (), 0.026)
-        for a in (a0 + 3.4, a1 - 3.4):
-            sunk(p, at(0, 0, -0.33 + deep), [(cx + 2.53 * math.cos(math.radians(a)), cy + 2.53 * math.sin(math.radians(a)))], 0.030)
+    # What is round it is hull like the rest of the side: PortWall, in sides.py.
     # Over it: what drives the door, in a case, with its shaft going down into the pocket.
     pod(p, "motor", at(2.60, 4.95, -0.12), (1.50, 1.05, 0.62), 0.20, 0.09, 0.01, 5, 5)
     hatch(p, "motor", at(2.42, 4.98, 0.50), 0.72, 0.62, 0.08, 0.012, 0.025, "bar")
@@ -219,12 +210,6 @@ def wall_port():
     pod(p, "frame", at(3.05, 3.72, -0.12), (0.44, 0.42, 0.44), 0.11, 0.05, 0.01, 4, 4)
     flex(p, [(1.05, 5.05, 0.16), (0.72, 5.05, 0.20), (0.40, 5.20, 0.16), (0.30, 5.55, 0.04), (0.30, 5.9, -0.02)], 0.055, "rubber", True, "steel", 12)
     in_wall(p, 0.30, 5.9, 0.055)
-    r = random.Random(8)
-    for x, w, y, h, mat, kind in ((-2.60, 2.20, 5.26, 1.38, "liner", "vent"), (-0.62, 1.66, 5.26, 1.38, "liner_dark", "plain"), (1.98, 3.44, 5.26, 1.38, "liner", "plain"), (-1.86, 3.68, 6.84, 1.66, "liner", "ribs"), (1.86, 3.68, 6.84, 1.66, "liner_dark", "field")):
-        wall_plate(p, r, at(x, y, -0.33), w - 0.07, h - 0.07, mat, kind, 0.20)
-    trunk(p, (-3.9, 7.50, 0.42), (0.0, 7.50, 0.42), 0.18, 3)
-    trunk(p, (0.0, 7.50, 0.42), (3.9, 7.50, 0.42), 0.12, 3)
-    posts(p)
     wear_rims(p, 0.018, 0.05)
     floored(p)
     return lean(p)
@@ -288,11 +273,16 @@ def dented(p, draw, marks, fine=0.55):
 
 
 def pit(p, where, r, seed=0):
-    """Where a stone hit: a lip of bright metal round a dark burnt bowl. Faces +z."""
-    n, q = 15, random.Random(seed)
-    wob = [q.uniform(0.82, 1.18) for _ in range(n)]
-    rows = [[where @ Vector((rad * r * wob[k] ** e * math.cos(k * math.tau / n), rad * r * wob[k] ** e * math.sin(k * math.tau / n), h * r)) for k in range(n)]
-            for rad, h, e in ((1.35, -0.02, 2.2), (1.05, 0.15, 1), (0.86, 0.17, 1), (0.62, 0.05, 1), (0.25, 0.01, 0.5))]
+    """Where a stone hit: a dark burnt bowl, and a low lip of metal that was pushed up more on one side than on the other. Faces +z."""
+    n, q = 18, random.Random(seed)
+    turn, long, side = q.uniform(0, math.tau), q.uniform(1.0, 1.35), q.uniform(0, math.tau)
+    rough = [q.uniform(-1, 1) for _ in range(n)]
+    wob = [1 + 0.10 * (rough[k] + rough[k - 1]) * 0.5 for k in range(n)]
+    high = [0.35 + 0.65 * max(0.0, math.cos(k * math.tau / n - side)) + 0.25 * rough[(k * 5) % n] for k in range(n)]
+    around = lambda k, rad: Vector((rad * r * wob[k] * long * math.cos(k * math.tau / n), rad * r * wob[k] * math.sin(k * math.tau / n), 0))
+    spun = where @ at(0, 0, 0, 0, 0, math.degrees(turn))
+    rows = [[spun @ (around(k, rad) + Vector((0, 0, (h + up * high[k]) * r))) for k in range(n)]
+            for rad, h, up in ((1.45, -0.02, 0.0), (1.12, 0.015, 0.055), (0.92, 0.02, 0.07), (0.66, 0.02, 0.02), (0.25, 0.012, 0.0))]
     skin(p, "steel", rows[:4], ends=False)
     skin(p, "iron", rows[3:], ends=False)
     p.bm.faces.new([p.bm.verts.new(v) for v in rows[-1]]).material_index = p._slot("iron")
@@ -307,7 +297,7 @@ def scrape(p, where, long, wide, seed=0):
         for k in range(n + 1):
             t = k / n
             w = wide * 0.5 * (0.12 + min(1.0, t * 5, (1 - t) * 1.6) * q.uniform(0.6, 1.0))
-            rows.append([where @ Vector((x0 + (t - 0.5) * far, off + 0.02 * far * math.sin(t * 3 + seed) + b * w, h)) for b, h in ((-0.8, -0.004), (-0.45, 0.014), (-0.1, 0.004), (0.45, 0.016), (0.85, -0.004))])
+            rows.append([where @ Vector((x0 + (t - 0.5) * far, off + 0.02 * far * math.sin(t * 3 + seed) + b * w, h)) for b, h in ((-0.8, -0.003), (-0.45, 0.005), (-0.1, 0.002), (0.45, 0.006), (0.85, -0.003))])
         skin(p, "steel", rows)
 
 
@@ -407,13 +397,28 @@ def strake(p, y, h, cuts, seed):
             scrape(p, q @ at(r.uniform(-0.1, 0.1) * w, -h * 0.12, d, 0, 0, r.uniform(-3, 3)), w * r.uniform(0.3, 0.6), 0.06, r.randint(0, 99))
 
 
-def scale(p, r, x0, x1, y0, y1, mat, deep=0.26, kind="plain", lap=0.10, opening=None, cut=None):
-    """One plate of the ship's own armour. Its foot stands out over the top of the plate below, as slates do."""
+def cornered(w, h, cuts, r=0.10):
+    """A plate whose four corners were each cut as whoever fitted it saw fit: from the top right one round to the left."""
+    x, y, line = w / 2, h / 2, []
+    for (sx, sy), c in zip(((1, 1), (-1, 1), (-1, -1), (1, -1)), cuts):
+        c = min(c, w * 0.4, h * 0.4)
+        two = [(sx * x, sy * (y - c)), (sx * (x - c), sy * y)]
+        line += [(sx * x, sy * y)] if c < 0.03 else two if sx * sy > 0 else two[::-1]
+    return soften(line, r, 3)
+
+
+def scale(p, r, x0, x1, y0, y1, mat, deep=0.26, kind="plain", lap=0.10, opening=None, cut=None, odd=None):
+    """One plate of the ship's own armour. Its foot stands out over the top of the plate below, as slates do. `odd`: a number of its own to
+    have its corners by, not all alike."""
     w, h = x1 - x0 - 0.07, y1 - y0 + 0.16
     cut = min(r.uniform(0.13, 0.34), min(w, h) * 0.22) if cut is None else cut
     lean = -math.degrees(math.atan2(lap, h))
     q = at((x0 + x1) / 2, (y0 + y1) / 2 - 0.02, 0.10 + lap * 0.5, 0, lean)
     line = octagon(w, h, cut, 0.10)
+    if odd is not None:
+        q4, big = random.Random(odd), min(w, h) * 0.30
+        c4 = q4.choice(([0, 0, 0, 0], [0, 0, 0, 0], [cut] * 4, [cut, 0, 0, cut], [0, 0, cut, cut], [big, 0, 0, 0], [0, 0, big, 0], [0, cut, 0, cut], [0, 0, 0, cut * 1.6]))
+        line, cut = cornered(w, h, c4, q4.choice((0.05, 0.10, 0.16))), max(cut * 0.7, 0.12)
     marks = [(r.uniform(-w * 0.4, w * 0.4), r.uniform(-h * 0.4, h * 0.4), r.uniform(0.35, 0.9), r.uniform(0.05, 0.14)) for _ in range(r.choice((0, 1, 1, 2)))]
     if kind in ("vent", "hatch", "pocket"):
         marks = [m for m in marks if abs(m[0]) > w * 0.28]
@@ -458,9 +463,71 @@ def scars(p, seed, spots, n=6):
         w, wide, high = r.choice(spots)
         q = w @ at(r.uniform(-0.38, 0.38) * wide, r.uniform(-0.36, 0.36) * high, 0.002, 0, 0, r.uniform(-40, 40))
         if k % 3 == 2:
-            scrape(p, w @ at(0, r.uniform(-0.2, 0.2) * high, 0.002, 0, 0, r.uniform(-40, 40)), min(wide, high) * r.uniform(0.4, 0.75), r.uniform(0.05, 0.08), seed + k)
+            scrape(p, w @ at(0, r.uniform(-0.2, 0.2) * high, 0.002, 0, 0, r.uniform(-40, 40)), min(wide, high) * r.uniform(0.16, 0.32), r.uniform(0.020, 0.036), seed + k)
         else:
-            pit(p, q, r.uniform(0.05, 0.15), seed + k)
+            pit(p, q, r.uniform(0.025, 0.075), seed + k)
+
+
+#: What can be reached from the deck of each bay: the joints of its plates, each under a batten from one height to another, and the lines clipped
+#: to it, each out of the hull and back in. One joint and one line to every three metres or so; the plate between has nothing on it.
+#: mill/mill_rock.gd writes the number of the frame on the plate each batten has at TAG (TAGS there).
+JOINTS = {
+    "HullOut0": ((2.2, 1.25, 7.9), (4.0, -1.2, 7.9)),
+    "HullOut1": ((-0.3, 1.55, 5.0), (1.2, 5.2, 7.9), (4.0, -1.2, 7.9)),
+    "HullOut2": ((-1.9, -1.2, 3.9), (4.0, -1.2, 7.9)),
+    "HullOut3": ((-0.4, -1.2, 7.9), (1.9, -1.2, 4.6), (4.0, -1.2, 7.9)),
+    "HullOut4": ((-2.0, -1.2, 4.2), (0.1, -1.2, 7.9), (4.0, -1.2, 7.9)),
+    "HullOutPort": ((4.0, -1.2, 7.9),),
+}
+LINES = {
+    "HullOut0": ([(-0.45, 2.65), (3.35, 2.65), (3.35, 7.1)],),
+    "HullOut1": ([(3.55, 1.7), (3.55, 7.2)],),
+    "HullOut2": ([(-2.75, 2.55), (-0.25, 2.55)], [(1.5, 2.25), (3.5, 2.25), (3.5, 7.0)]),
+    "HullOut3": ([(-3.6, 2.45), (0.9, 2.45), (0.9, 3.15), (3.5, 3.15)], [(-3.1, 2.75), (-3.1, 6.4)]),
+    "HullOut4": ([(-3.5, 2.05), (0.75, 2.05), (0.75, 7.3)],),
+    "HullOutPort": ([(-3.6, 1.6), (-3.6, 3.7)],),
+}
+TAG, TAG_OUT = 1.72, 0.505
+
+
+def serve(p, r, name):
+    """The battens and the lines of one bay."""
+    for x, y0, y1 in JOINTS.get(name, ()):
+        p.box("hull", at(x, (y0 + y1) / 2, 0.34), (0.17, y1 - y0, 0.22), 0.018)
+        n = max(2, round((y1 - y0) / 1.3))
+        for k in range(n):
+            y = y0 + (k + 0.5) * (y1 - y0) / n
+            if abs(y - TAG) < 0.32:
+                continue
+            pod(p, "iron", at(x, y, 0.30), (0.36, 0.095, 0.18), 0.030, 0.03, 0.006, 3, 3)
+            for s in (-1, 1):
+                bolt_head(p, at(x + s * 0.130, y, 0.477, 0, FACE), 0.025, "steel", 8)
+        if y0 < TAG - 0.2 < y1:
+            p.slab("hull", at(x, TAG, 0.40), rounded(0.74, 0.27, 0.03, 3), 0.20, 0.008)
+            for s in (-1, 1):
+                for t in (-1, 1):
+                    bolt_head(p, at(x + s * 0.335, TAG + t * 0.10, 0.50, 0, FACE), 0.013, "steel", 6)
+    for line in LINES.get(name, ()):
+        z, rad = 0.525, 0.042
+        path = [(*line[0], 0.15), *[(*q, z) for q in line], (*line[-1], 0.15)]
+        p.pipe("pipe", path, rad, 0.13, 16)
+        for q in (line[0], line[-1]):
+            p.lathe("iron", at(*q, 0.30, 0, FACE), [(rad, 0.0), (0.105, 0.0), (0.105, 0.13), (0.095, 0.145), (0.062, 0.15), (0.058, 0.19), (rad, 0.195)], 18)
+        for a, b in zip(line, line[1:]):
+            long = math.dist(a, b)
+            n = max(1, round(long / 0.72))
+            for k in range(n):
+                t = (k + 0.5) / n
+                x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+                if any(abs(x - j) < 0.24 and lo < y < hi for j, lo, hi in JOINTS[name]):
+                    continue
+                flat = abs(b[0] - a[0]) > abs(b[1] - a[1])
+                w = at(x, y, 0, 0, 0, 90 if flat else 0)
+                p.box("iron", w @ at(0, 0, 0.36), (0.075, 0.055, 0.30), 0.008)
+                p.box("steel", w @ at(0, 0, z + rad + 0.004), (0.105, 0.050, 0.012), 0.004)
+                for s in (-1, 1):
+                    p.box("steel", w @ at(s * (rad + 0.008), 0, z - 0.005), (0.012, 0.050, rad * 2 + 0.02), 0.004)
+                bolt_head(p, w @ at(0, 0, z + rad + 0.010, 0, FACE), 0.013, "steel", 6)
 
 
 def hull_out(name, seed, plates, fit, hole=(), cuts=(), skip=()):
@@ -469,13 +536,14 @@ def hull_out(name, seed, plates, fit, hole=(), cuts=(), skip=()):
     pierced(p, "iron", at(0, 0, 0.06), rect(-4, 4, -6, 20), hole, 0.12, 0.02)
     smooth = []
     for x0, x1, y0, y1, mat, kind, deep in plates:
-        got = scale(p, r, x0, x1, y0, y1, mat, deep, kind, r.uniform(0.08, 0.14))
+        got = scale(p, r, x0, x1, y0, y1, mat, deep, kind, r.uniform(0.08, 0.14), odd=seed * 1000 + int(x0 * 10) * 37 + int(y0 * 10))
         if kind == "plain":
             smooth.append(got)
     for k, (y, h) in enumerate(STRAKES):
         if k not in skip:
             strake(p, y, h, cuts[k], seed * 7 + k)
     fit(p, r)
+    serve(p, r, name)
     if smooth:
         scars(p, seed, smooth, 7)
     wear_rims(p, 0.030, 0.12)
@@ -497,7 +565,7 @@ def hull_outs():
         over(p, -2.45, 11.35, 2.7, 3.1, 0.44, H, 2, 1.5)
     hull_out("HullOut0", 3, [(-4, 0.6, -6.0, -3.9, H, "step", 0.24), (0.6, 4, -6.0, -3.4, H, "plain", 0.22), (-4, 0.6, -3.9, -2.2, H, "ribs", 0.20), (0.6, 4, -3.4, -2.2, F, "plain", 0.26),
                              (-4, -1.95, -1.3, 2.2, H, "step", 0.22), (-4, -1.95, 2.2, 4.2, O, "plain", 0.28), (-4, -1.95, 4.2, 8.0, H, "vent", 0.22),
-                             (-0.75, 4, -1.3, 1.1, H, "plain", 0.22), (-0.75, 2.2, 1.1, 5.0, H, "step", 0.26), (2.2, 4, 1.1, 3.6, L, "hatch", 0.20), (2.2, 4, 3.6, 8.0, H, "patch", 0.24), (-0.75, 2.2, 5.0, 8.0, H, "plain", 0.20),
+                             (-0.75, 4, -1.3, 1.1, H, "plain", 0.22), (-0.75, 2.2, 1.1, 5.0, H, "step", 0.26), (2.2, 4, 1.1, 8.0, H, "plain", 0.22), (-0.75, 2.2, 5.0, 8.0, H, "plain", 0.20),
                              (-4, -0.6, 9.1, 12.0, H, "plain", 0.26), (-0.6, 1.5, 9.1, 13.4, F, "step", 0.22), (1.5, 4, 9.1, 15.5, H, "plain", 0.12), (-4, -2.2, 12.0, 15.5, H, "plain", 0.22), (-2.2, -0.6, 12.0, 15.5, F, "ribs", 0.20), (-0.6, 1.5, 13.4, 15.5, H, "patch", 0.24),
                              (-4, -1.4, 16.3, 20.0, H, "step", 0.24), (-1.4, 1.8, 16.3, 20.0, H, "plain", 0.18), (1.8, 4, 16.3, 18.2, O, "plain", 0.24), (1.8, 4, 18.2, 20.0, H, "plain", 0.22)],
              fit0, cuts=((-2.1, 0.4, 1.9), (-1.6, 1.2), (-2.6, 0.2, 2.4)))
@@ -523,7 +591,7 @@ def hull_outs():
         vent(p, at(1.95, 2.55, 0.36), 2.5, 0.95, 4, I)
         over(p, -1.55, 0.05, 3.6, 2.3, 0.44, H, 5, -1.2)
         over(p, 2.25, 17.9, 2.9, 2.7, 0.42, F, 6)
-    hull_out("HullOut1", 5, [(-4, -1.0, -6.0, -2.2, H, "step", 0.24), (-1.0, 1.9, -6.0, -4.3, O, "plain", 0.24), (-1.0, 1.9, -4.3, -2.2, H, "plain", 0.26), (3.2, 4, -6.0, -2.2, H, "plain", 0.20),
+    hull_out("HullOut1", 5, [(-4, -1.0, -6.0, -2.2, H, "step", 0.24), (-1.0, 1.9, -6.0, -2.2, H, "plain", 0.24), (3.2, 4, -6.0, -2.2, H, "plain", 0.20),
                              (-4, -0.3, -1.3, 1.0, H, "plain", 0.26), (-0.3, 4, -1.3, 1.5, H, "plain", 0.24), (-0.3, 4, 1.5, 5.1, H, "plain", 0.14), (-4, -1.7, 5.2, 8.0, H, "step", 0.24), (-1.7, 1.2, 5.1, 8.0, H, "plain", 0.24), (1.2, 4, 5.1, 8.0, H, "plain", 0.18),
                              (-4, -1.6, 9.1, 15.5, H, "plain", 0.10), (-1.6, 1.85, 9.1, 11.4, H, "patch", 0.26), (-1.6, 1.85, 11.4, 15.5, H, "step", 0.24), (3.25, 4, 9.1, 15.5, O, "plain", 0.22),
                              (-4, -1.6, 16.3, 20.0, H, "ribs", 0.22), (-1.6, 0.9, 16.3, 18.2, F, "plain", 0.22), (-1.6, 0.9, 18.2, 20.0, H, "plain", 0.22), (0.9, 4, 16.3, 20.0, H, "plain", 0.26)],
@@ -538,17 +606,37 @@ def hull_outs():
         p.pipe("pipe", [(-0.45, 10.5, 0.66), (0.05, 10.5, 0.62), (0.05, 10.5, 0.1)], 0.10, 0.22, 14)
         sleeve(p, at(0.05, 10.5, 0.30, 0, FACE), 0.10, "iron")
         spine(p, 0.55, -0.95, 7.7, 0.60, 0.60, F, (0.62,))
-        duct(p, -3.30, 0.0, 6.9, 0.26, "motor", 0.52, (0.42,), 0.8)
+        duct(p, -3.30, 0.0, 6.9, 0.26, "motor", 0.52, (0.42,))
         tie(p, at(2.35, 0.25, 0.42))
         tie(p, at(2.35, 14.6, 0.44))
         marker(p, at(2.4, 6.9, 0.38))
         over(p, -1.35, 5.75, 2.3, 3.0, 0.46, H, 7)
         over(p, 2.0, 12.0, 2.9, 2.3, 0.44, H, 8, 2)
     hull_out("HullOut2", 11, [(-4, -2.4, -6.0, -2.2, H, "ribs", 0.22), (-2.4, 0.9, -6.0, -2.2, H, "vent", 0.24), (0.9, 4, -6.0, -4.2, H, "plain", 0.24), (0.9, 4, -4.2, -2.2, H, "step", 0.22),
-                              (-4, -0.1, -1.3, 4.0, H, "plain", 0.14), (-4, -0.1, 4.0, 8.0, H, "plain", 0.14), (1.2, 4, -1.3, 1.6, H, "step", 0.22), (1.2, 4, 1.6, 5.6, H, "hatch", 0.26), (1.2, 4, 5.6, 8.0, O, "plain", 0.22),
+                              (-4, -0.1, -1.3, 4.0, H, "plain", 0.14), (-4, -0.1, 4.0, 8.0, H, "plain", 0.14), (1.2, 4, -1.3, 3.0, H, "plain", 0.22), (1.2, 4, 3.0, 8.0, H, "hatch", 0.26),
                               (0.4, 4, 9.1, 12.6, H, "patch", 0.24), (0.4, 4, 12.6, 15.5, H, "plain", 0.26),
-                              (-4, 0.2, 16.3, 18.0, H, "plain", 0.24), (-4, -0.9, 18.0, 20.0, L, "plain", 0.22), (-0.9, 1.6, 18.0, 20.0, H, "step", 0.20), (0.2, 4, 16.3, 18.0, F, "plain", 0.22), (1.6, 4, 18.0, 20.0, H, "plain", 0.24)],
+                              (-4, 0.2, 16.3, 20.0, H, "plain", 0.24), (0.2, 4, 16.3, 20.0, H, "plain", 0.22)],
              fit2, cuts=((-1.4, 1.6), (-0.8, 2.8), (-2.0, 0.8)))
+
+    # Two that are nearly all plate, as wide as came off the rolls: most of a ship's side has nothing to do. One hatch, or one pipe, and no more.
+    def fit3(p, r):
+        tie(p, at(2.7, 14.0, 0.42))
+        marker(p, at(-3.0, 7.2, 0.38))
+    hull_out("HullOut3", 41, [(-4, -0.2, -6.0, -2.2, H, "plain", 0.24), (-0.2, 4, -6.0, -2.2, H, "plain", 0.22),
+                              (-4, -0.4, -1.3, 3.4, H, "plain", 0.20), (-0.4, 4, -1.3, 4.7, H, "plain", 0.24), (-4, -0.4, 3.4, 8.0, H, "plain", 0.24), (-0.4, 4, 4.7, 8.0, H, "plain", 0.20),
+                              (-4, 0.3, 9.1, 15.5, H, "plain", 0.22), (0.3, 4, 9.1, 12.3, H, "plain", 0.26), (0.3, 4, 12.3, 15.5, H, "plain", 0.22),
+                              (-4, 0.1, 16.3, 20.0, H, "plain", 0.24), (0.1, 4, 16.3, 20.0, H, "plain", 0.22)],
+             fit3, cuts=((-0.9,), (0.6,), (-1.5,)))
+
+    def fit4(p, r):
+        duct(p, 3.35, 9.6, 15.1, 0.17, "pipe", 0.40, (0.34,))
+        tie(p, at(-3.2, 0.2, 0.40), 0.24)
+        spine(p, -0.55, 9.2, 15.4, 0.60, 0.60, F, (0.64,))
+    hull_out("HullOut4", 43, [(-4, 0.5, -6.0, -2.2, H, "plain", 0.22), (0.5, 4, -6.0, -2.2, H, "plain", 0.24),
+                              (-4, 0.1, -1.3, 4.3, H, "plain", 0.24), (0.1, 4, -1.3, 2.4, H, "plain", 0.20), (0.1, 4, 2.4, 8.0, H, "hatch", 0.24), (-4, 0.1, 4.3, 8.0, H, "plain", 0.22),
+                              (-4, -0.95, 9.1, 12.9, H, "plain", 0.24), (-4, -0.95, 12.9, 15.5, H, "plain", 0.20), (-0.15, 2.9, 9.1, 15.5, H, "plain", 0.22),
+                              (-4, -0.3, 16.3, 20.0, H, "plain", 0.22), (-0.3, 4, 16.3, 20.0, H, "step", 0.22)],
+             fit4, cuts=((1.1,), (-1.4, 2.2), (0.4,)))
 
     # Round the port: a collar for something to dock to.
     def fit_port(p, r):
@@ -589,22 +677,50 @@ WALK, EDGE = 0.75, 5.85  # where the deck begins and ends, out from the hull
 EVERY = BAY / 4
 
 
-def grid(p, x0, x1, z0, z1, y=-0.05, mat="steel"):
-    """A panel of open grating: bars on edge, with rods across them, in a frame."""
+def grid(p, x0, x1, z0, z1, y=-0.05, mat="steel", filled=True):
+    """A panel of open grating: bars on edge, with rods across them, in a frame. `filled`: or only the frame, and the game lays the bars in it."""
     w, d = x1 - x0, z1 - z0
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     for a, b in (((x0, y, z0), (x1, y, z0)), ((x1, y, z0), (x1, y, z1)), ((x1, y, z1), (x0, y, z1)), ((x0, y, z1), (x0, y, z0))):
         girder(p, "frame", a, b, 0.045, 0.09, 0.01, 0.005)
+    if filled:
+        bars(p, x0, x1, z0, z1, y, mat)
+
+
+def bars(p, x0, x1, z0, z1, y=-0.05, mat="steel"):
+    w, d = x1 - x0, z1 - z0
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    # Each bar is bright along its top, where boots go, and dark below that: its neighbours stand between it and any light. Thin and not deep,
+    # or from where one stands their sides would close up into a sheet.
     for k in range(1, int(w / 0.095)):
-        p.box(mat, at(x0 + k * 0.095, y, cz), (0.014, 0.075, d), 0.003)
+        p.box(mat, at(x0 + k * 0.095, y + 0.0325, cz), (0.014, 0.010, d), 0.003)
+        p.box("shadow", at(x0 + k * 0.095, y + 0.013, cz), (0.007, 0.029, d), 0)
     for k in range(1, int(d / 0.30)):
         p.box(mat, at(cx, y + 0.022, z0 + k * 0.30), (w, 0.012, 0.016), 0.003)
 
 
-def apron(name, seed, gone=(), torn=False, way=False):
+#: The two rows of gratings that a length of deck may have: from and to, out from the hull.
+ROWS = ((2.61, 4.25), (4.31, EDGE - 0.22))
+
+
+def grates():
+    """What lies in the frames of the deck's gratings, once for each row: the bars, for whoever stands over them, and one sheet as high as their
+    tops, for the same from further off. There a bar is thinner than a point of the screen, and none can be seen past the one before it."""
+    for k, (z0, z1) in enumerate(ROWS):
+        p = Piece(f"GrateBars{k}")
+        bars(p, 0.03 - EVERY / 2, EVERY / 2 - 0.03, z0, z1)
+        lean(p)
+        p = Piece(f"GrateSheet{k}")
+        a, b, y = 0.03 - EVERY / 2, EVERY / 2 - 0.03, -0.0126
+        p.bm.faces.new([p.bm.verts.new(v) for v in ((a, y, z0), (a, y, z1), (b, y, z1), (b, y, z0))]).material_index = p._slot("shadow")
+        lean(p)
+
+
+def apron(name, seed, gone=(), torn=False, way=False, own=()):
     """Eight metres of the deck the crew worked from, drawn as the hull's plates are. Deep brackets grow out of the hull and carry two
     beams; pressed plates and gratings lie on those; a rail of slack cable keeps people on. `gone`: which gratings are not there.
-    `way`: there is a way through the hull behind it, so nothing runs along that."""
+    `way`: there is a way through the hull behind it, so nothing runs along that. `own`: the panels, of four, that have their bars in them here
+    and not by the game (MillRock._grates)."""
     p, r = Piece(name), random.Random(seed)
     for z, w, h in ((WALK + 0.35, 0.22, 0.34), ((WALK + EDGE) / 2, 0.16, 0.26), (EDGE - 0.10, 0.26, 0.42)):
         girder(p, "frame", (-4, -0.10 - h / 2, z), (4, -0.10 - h / 2, z), w, h, 0.04, 0.012)
@@ -620,10 +736,11 @@ def apron(name, seed, gone=(), torn=False, way=False):
     n = 0
     for k in range(4):
         x = -4 + (k + 0.5) * EVERY
-        for z0, z1, kind in ((WALK, 2.55, "plate"), (2.61, 4.25, "grid"), (4.31, EDGE - 0.22, "plate" if (k + seed) % 3 else "grid")):
+        for z0, z1, kind in ((WALK, 2.55, "plate"), (*ROWS[0], "grid"), (*ROWS[1], "plate" if (k + seed) % 3 else "grid")):
             if kind == "plate":
                 d, t = z1 - z0, r.uniform(-0.25, 0.25)
-                moulded(p, r.choice(("deck", "deck", "hull", "oxide")), at(x, -0.055 + r.uniform(-0.006, 0.006), (z0 + z1) / 2, t * 0.6, -FACE + t * 0.3), rounded(EVERY - 0.045, d - 0.04, 0.05, 3), 0.09, (), 0.016)
+                r.choice(range(4))  # was which of three paints: from the end of the deck that made a chequerboard
+                moulded(p, "deck", at(x, -0.055 + r.uniform(-0.006, 0.006), (z0 + z1) / 2, t * 0.6, -FACE + t * 0.3), rounded(EVERY - 0.045, d - 0.04, 0.05, 3), 0.09, (), 0.016)
                 for sx in (-1, 1):
                     for sz in (-1, 1):
                         bolt_head(p, at(x + sx * (EVERY / 2 - 0.13), -0.012, (z0 + z1) / 2 + sz * (d / 2 - 0.13)), 0.026, "steel", 8)
@@ -631,7 +748,7 @@ def apron(name, seed, gone=(), torn=False, way=False):
                     p.box("steel", at(x + (q - 2) * 0.30, -0.006, (z0 + z1) / 2, r.uniform(-1, 1)), (0.05, 0.022, d - 0.62), 0.008)
             else:
                 if n not in gone:
-                    grid(p, x - EVERY / 2 + 0.03, x + EVERY / 2 - 0.03, z0, z1)
+                    grid(p, x - EVERY / 2 + 0.03, x + EVERY / 2 - 0.03, z0, z1, filled=k in own)
                 n += 1
     # What every joint lands on, so that nothing falls through: a bearer in the groove, a hand's breadth down.
     for z, w in ((2.58, 0.13), (4.28, 0.13), (EDGE - 0.17, 0.16)):
@@ -934,7 +1051,8 @@ def check():
     """The openings stay open and nothing strays: the game's own solids and lights count on both."""
     for ob in bpy.data.objects:  # one bad face can fling a point a mile off, and the game sorts and lights by the box
         reach, side = max(abs(c) for v in ob.data.vertices for c in v.co), max(abs(v.co.x) for v in ob.data.vertices)
-        assert reach < 20.2 and side < 4.1, f"{ob.name} reaches {reach:.2f}, {side:.2f} to the side"
+        # A bay's last batten lies half on the next one: it is their joint that it covers.
+        assert reach < 20.2 and side < (4.4 if ob.name in JOINTS else 4.1), f"{ob.name} reaches {reach:.2f}, {side:.2f} to the side"
     cx, cy = PORT
     for name, free in (("WallPort", lambda x, y: math.hypot(x - cx, y - cy) < CLEAR - 0.005 and y > 0.125), ("HullOutPort", lambda x, y: math.hypot(x - cx, y - cy) < 1.74)):
         me = bpy.data.objects[name].data
@@ -947,7 +1065,7 @@ def check():
 
 
 if __name__ == "__main__":
-    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (wall_port, hull_outs)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley, lambda: apron("Apron0", 1), lambda: apron("Apron1", 2, (), True, True), lambda: apron("Apron2", 3), apron_end))):
+    for soft, fine, near, makes in ((0.03, 1.3, 0.8, (wall_port, hull_outs)), (0.03, 0.6, 0.5, (port_leaf,)), (0.02, 0.5, 0.30, (rig, trolley, lambda: apron("Apron0", 1), lambda: apron("Apron1", 2, (), True, True), lambda: apron("Apron2", 3), apron_end, grates))):
         if makes[0] is wall_port:
             start(soft=soft, grid=fine, near=near)
         shapes.SOFT, shapes.GRID, shapes.NEAR = soft, fine, near

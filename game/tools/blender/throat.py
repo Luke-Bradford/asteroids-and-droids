@@ -17,10 +17,10 @@ import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 from droids import KEEP, lean  # noqa: E402
-from mill_hall import rock, trunk, wall_plate  # noqa: E402
-from parts import (FACE, bolt_head, curve, flex, gauge, girder, hatch, hazard, loft, pierced,  # noqa: E402
+from mill_hall import rock  # noqa: E402
+from parts import (FACE, bolt_head, curve, flex, gauge, girder, hatch, hazard, loft, pierced,   # noqa: E402
                    pod, shell, vent, wear_rims)
-from rock_side import moulded, posts, rect  # noqa: E402
+from rock_side import moulded, rect  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 KEEP |= {"Mouth": 0.8, "RingHold": 0.8, "RingBreak": 0.8, "Trunk": 0.8}
@@ -158,7 +158,7 @@ def mouth():
     """The bay of wall it all comes in by, and the first ring let into it."""
     p, r = Piece("Mouth"), random.Random(4)
     hole = [(x, y + AXIS) for x, y in ring_of(BORE + 0.16)]
-    pierced(p, "iron", at(0, 0, -0.90), rect(-3.96, 3.96, -0.1, 8.0), [hole], 1.56, 0.05)
+    pierced(p, "iron", at(0, 0, -1.05), rect(-3.96, 3.96, -0.1, 8.0), [hole], 1.24, 0.05)  # hull like the rest of the side stands in front: MouthWall, in sides.py
     for k in range(20):
         kind = r.random()
         moulded(p, "bone" if kind < 0.35 else "plinth" if kind < 0.6 else "iron" if kind < 0.9 else "oxide", at(0, AXIS, -0.86), sector(BORE + r.uniform(0, 0.04), BORE + 0.24, k * 18 + 0.6, k * 18 + 17.4), 1.60, (), 0.035)
@@ -177,13 +177,9 @@ def mouth():
     for k in range(8):
         loft(p, "frame", round_at(k * 45, 0, 0.12) @ at(BORE - 0.02, 0, 0, 90), [(0.42, 0.40, 0.06, 0.0), (0.56, 0.46, 0.07, 0.12), (0.56, 0.46, 0.07, 0.62), (0.40, 0.34, 0.05, 0.80 if k % 2 else 0.72)], n=2)
         bolt_head(p, round_at(k * 45, BORE + 0.36, 0.40) @ at(0, 0, 0, 0, FACE), 0.09, "steel", 9)
-    for x, y, w, h, mat, kind in ((-3.45, 7.25, 0.9, 1.2, "liner_dark", "plain"), (3.45, 7.25, 0.9, 1.2, "hull", "vent"), (-3.45, 0.75, 0.9, 1.3, "hull", "ribs"), (3.45, 0.75, 0.9, 1.3, "oxide", "plain")):
-        wall_plate(p, r, at(x, y, -0.12), w - 0.04, h - 0.04, mat, kind, 0.14)
-    trunk(p, (-3.9, 7.84, 0.30), (3.9, 7.84, 0.30), 0.06, 3)
     for s in (-1, 1):
         flex(p, [(s * 3.72, 7.7, 0.32), (s * 3.80, 6.9, 0.44), (s * 3.74, 6.1, 0.46), (s * 3.52, 5.4, 0.30)], 0.08, "rubber", True, "copper", 12)
     slag(p, BORE, 1.3, 5, 34)
-    posts(p)
     wear_rims(p, 0.016, 0.05)
     return lean(p)
 

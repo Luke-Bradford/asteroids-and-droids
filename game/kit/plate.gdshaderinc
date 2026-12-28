@@ -31,6 +31,11 @@ uniform float gone = 0.0;
 #include "res://kit/harrow_near.gdshaderinc"
 uniform float here = 1.0;    // how much of it has taken the place of what is seen from afar
 #endif
+#ifdef OUTSIDE
+#define SOOT vec3(0.27, 0.265, 0.26)    // stone dust, and no rust in it
+#else
+#define SOOT vec3(0.30, 0.25, 0.21)
+#endif
 varying vec3 pos; varying vec3 nrm; varying vec3 made; varying float mirrored;
 void vertex() {
 	pos = in_world ? (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz : VERTEX;
@@ -101,9 +106,13 @@ void fragment() {
 	// What has run down from above: narrow, faint, broken up.
 	float across = mix(pos.x, pos.z, step(abs(n.z), abs(n.x)));
 	float run = texture(grime, vec2(across * 2.3, pos.y * 0.05 + 0.3)).r * 0.6 + texture(grime, vec2(across * 0.41 + 0.5, pos.y * 0.03)).r * 0.5;
-	float streak = smoothstep(0.62, 0.86, run) * upright * dirt * painted; col *= mix(vec3(1.0), vec3(0.62, 0.50, 0.40), streak * 0.6); r = mix(r, 0.75, streak * 0.4);
+	float streak = smoothstep(0.62, 0.86, run) * upright * dirt * painted;
+#ifdef OUTSIDE
+	streak = 0.0;    // nothing has ever run here
+#endif
+	col *= mix(vec3(1.0), vec3(0.62, 0.50, 0.40), streak * 0.6); r = mix(r, 0.75, streak * 0.4);
 	// Dirt lives in corners and round the foot of things.
-	float crud = smoothstep(0.22, 0.75, shut + (fine - 0.5) * 0.45) * dirt; col = mix(col, col * vec3(0.30, 0.25, 0.21), crud * 0.9); r = mix(r, 0.92, crud * 0.7); m *= 1.0 - crud * 0.6;
+	float crud = smoothstep(0.22, 0.75, shut + (fine - 0.5) * 0.45) * dirt; col = mix(col, col * SOOT, crud * 0.9); r = mix(r, 0.92, crud * 0.7); m *= 1.0 - crud * 0.6;
 	float dust = ledge * clamp(smoothstep(0.1, 1.0, broad) * 0.5 + shut * 0.8 + (grit - 0.5) * 0.2, 0.0, 1.0) * dirt; col = mix(col, vec3(0.30, 0.275, 0.245), dust * 0.40); r = mix(r, 0.96, dust * 0.6); m *= 1.0 - dust * 0.6;
 	// The works: ore dust up from the deck and on every ledge.
 	float foot = in_world ? smoothstep(2.2, 0.0, pos.y + (fine - 0.5) * 1.2) * step(-0.4, pos.y) : 0.25;

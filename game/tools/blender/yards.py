@@ -18,7 +18,7 @@ from shapes import Piece, aim, at, export, start  # noqa: E402
 BAY = 12.0
 OUT = 2.35  # the line the works' own hook goes up and down by
 HALF = 4.0  # from the shaft's line to the inside of a wall
-KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomWheel": 0.8, "TomHook": 0.7, "TomRope": 0.9, "TomHouse": 0.9, "TomRopes": 0.8}
+KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomWheel": 0.8, "TomHook": 0.7, "TomRope": 0.9, "TomHouse": 0.9, "TomRopes": 1.0}
 
 
 def side(k, out=0.0, y=0.0):
@@ -203,14 +203,11 @@ def house():
 
 
 def ropes():
-    """Four hoist ropes from the torn end up to the homes: 110.13 m of each, its foot at 0. Laid so that the second goes on from the first."""
+    """Four hoist ropes from the torn end up to the homes: 110.13 m of each, its foot at 0. Round and plain: kit/rope.gdshader lays the strands."""
     p = Piece("TomRopes")
-    lay = math.tau / 3 * 47 / 110.13
     for sx in (-1, 1):
         for sz in (-1, 1):
-            for j in range(3):  # laid of three strands
-                pts = [(sx * 2.7 + 0.075 * math.cos(j * math.tau / 3 + t * lay), t, sz * 2.7 + 0.075 * math.sin(j * math.tau / 3 + t * lay)) for t in [i * 110.13 / 80 for i in range(81)]]
-                p.pipe("steel", pts, 0.085, None, 6)
+            p.pipe("steel", [(sx * 2.7, i * 110.13 / 12, sz * 2.7) for i in range(13)], 0.16, None, 16)
     return lean(p)
 
 

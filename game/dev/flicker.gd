@@ -93,18 +93,27 @@ func _initialize() -> void:
 	out.close(); var f := FileAccess.open(OS.get_environment("OUT") + "/views.json", FileAccess.WRITE); f.store_string(JSON.stringify({"size": [SIZE.x, SIZE.y], "levels": LEVELS, "numbers": numbers, "views": seen})); f.close(); print("surfaces ", numbers.size(), " views ", seen.size()); quit()
 
 
-func _skin(name: String, paint: String, hers := false) -> Material:
-	numbers.append([name, paint]); var n := numbers.size(); var m := ShaderMaterial.new(); m.shader = _flat(hers)
-	m.set_shader_parameter("tint", Vector3(n % LEVELS, (n / LEVELS) % LEVELS, n / LEVELS / LEVELS) / float(LEVELS - 1)); return m
+func _skin(name: String, paint: String, was: Material = null) -> Material:
+	numbers.append([name, paint]); var n := numbers.size(); var m := ShaderMaterial.new(); m.shader = _flat(was != null)
+	m.set_shader_parameter("tint", Vector3(n % LEVELS, (n / LEVELS) % LEVELS, n / LEVELS / LEVELS) / float(LEVELS - 1))
+	if was != null: for p: String in ROOM: m.set_shader_parameter(p, was.get_shader_parameter(p) if was is ShaderMaterial else null)
+	return m
 
 
+## What the ship from outside was told of the room she makes at her deck for what is finer: read off her own skins, so it is what the game does.
+const ROOM: Array[String] = ["room_x", "room_z", "room_y", "room_top", "room_much"]
 var _shader := {}
-## `hers`: the ship from outside, who makes room at the deck for what is finer.
 func _flat(hers: bool) -> Shader:
 	if not _shader.has(hers):
-		var d := Harrow.DECK; var room := "if (spot.x > %f && spot.z > %f && spot.z < %f && spot.y > %f && spot.y < (spot.x > %f ? %f : %f)) discard; " % [d.room_x - 0.5, d.room_z.x, d.room_z.y, d.room_y.x, d.room_x + 0.12, d.room_top, d.room_y.y]
-		var s := Shader.new(); s.code = "shader_type spatial; render_mode unshaded, fog_disabled, shadows_disabled; uniform vec3 tint; varying vec3 spot; void vertex() { spot = VERTEX; } void fragment() { " + (room if hers else "") + "ALBEDO = mix(tint / 12.92, pow((tint + 0.055) / 1.055, vec3(2.4)), step(0.04045, tint)); }"; _shader[hers] = s
+		var room := "if (room_x > 0.0 && spot.x > room_x - 0.5 && spot.z > room_z.x && spot.z < room_z.y && spot.y > room_y.x && spot.y < (spot.x > room_x + 0.12 ? room_top : room_y.y) && by_points(FRAGCOORD.xy) < room_much) discard; "
+		var told := "#include \"res://kit/harrow_near.gdshaderinc\"\nuniform float room_x = 0.0; uniform vec2 room_z; uniform vec2 room_y; uniform float room_top = 0.0; uniform float room_much = 0.0; "
+		var s := Shader.new(); s.code = "shader_type spatial; render_mode unshaded, fog_disabled, shadows_disabled;\n" + (told if hers else "") + "uniform vec3 tint; varying vec3 spot; void vertex() { spot = VERTEX; } void fragment() { " + (room if hers else "") + "ALBEDO = mix(tint / 12.92, pow((tint + 0.055) / 1.055, vec3(2.4)), step(0.04045, tint)); }"; _shader[hers] = s
 	return _shader[hers]
+
+
+## What a surface's stuff was called before it was given a number.
+var _calls := {}
+func _called(mesh: Mesh, k: int) -> String: return _calls.get([mesh, k], "?")
 
 
 func _paint(n: Node, hers := false) -> void:
@@ -119,6 +128,7 @@ func _paint(n: Node, hers := false) -> void:
 			if not skins.has(mesh):
 				skins[mesh] = true
 				for k in mesh.get_surface_count():
-					var m := mesh.surface_get_material(k); mesh.surface_set_material(k, _skin("%s (%s)" % [mesh.resource_name, n.name], m.resource_name if m != null else "?", hers)) if not mesh is PrimitiveMesh else (mesh as PrimitiveMesh).set_material(_skin("%s" % n.name, "?"))
-			if n is MeshInstance3D: for k in mesh.get_surface_count(): (n as MeshInstance3D).set_surface_override_material(k, null)
+					var m := mesh.surface_get_material(k); _calls[[mesh, k]] = m.resource_name if m != null else "?"; mesh.surface_set_material(k, _skin("%s (%s)" % [mesh.resource_name, n.name], m.resource_name if m != null else "?")) if not mesh is PrimitiveMesh else (mesh as PrimitiveMesh).set_material(_skin("%s" % n.name, "?"))
+			# Each ship from outside keeps numbers of her own: the same meshes make room beside one rock and none in the yards.
+			if n is MeshInstance3D: for k in mesh.get_surface_count(): var skin := (n as MeshInstance3D).get_surface_override_material(k); (n as MeshInstance3D).set_surface_override_material(k, _skin("%s (%s)" % [mesh.resource_name, n.name], _called(mesh, k), skin) if hers and skin != null else null)
 	for c in n.get_children(): _paint(c, hers)

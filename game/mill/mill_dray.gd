@@ -37,7 +37,7 @@ func setup(g: MillGame) -> void:
 	_door.sync_to_physics = false; _door.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.18, 2.48, 1.92); c.shape = s; c.position.y = 1.15; _door.add_child(c); add_child(_door); _put("DrayHatch", Vector3.ZERO, 0.0, true).reparent(_door, false)
 	var stand: Vector3 = MillLock.WHEELS[MillTender.WHEEL][0]; var yaw: float = MillLock.WHEELS[MillTender.WHEEL][1]; var boss := _put("HatchBoss", stand, yaw); boss.layers = 1; MillSolid.like(boss)
 	_wheel = Node3D.new(); _wheel.position = MillLock.grip(MillTender.WHEEL); add_child(_wheel); var rim := _put("Wheel", Vector3.ZERO, 0.0, true); rim.layers = 1; rim.reparent(_wheel, false); rim.position.z = -0.03
-	MillSolid.like(_put("Bollard", Vector3(MillTender.FROM.x, 0, MillTender.FROM.z))); _line(); _glow(); _weights(); _show()
+	MillSolid.like(MillRock.dress(_put("Bollard", Vector3(MillTender.FROM.x, 0, MillTender.FROM.z)))); _line(); _glow(); _weights(); _show()
 
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(self, false); return m

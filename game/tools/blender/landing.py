@@ -9,7 +9,6 @@ docs/superpowers/specs/2026-12-28-the-landing.md has the story, and the real siz
 """
 import json
 import math
-import random
 import sys
 from pathlib import Path
 
@@ -22,7 +21,7 @@ import fit  # noqa: E402
 import shapes  # noqa: E402
 from fit import DEEP, LONGS, Raw, box, collar, frame, loom, mark, nut, plating, quilt, run, tray  # noqa: E402
 from pages import lay_out  # noqa: E402
-from parts import FACE, bezel, broken, curve, flex, loft, pierced, pod, rounded, shell, skin, soften, up  # noqa: E402
+from parts import FACE, bezel, broken, curve, flex, loft, pierced, rounded, shell, skin, up  # noqa: E402
 from seen import only_seen  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
@@ -44,6 +43,7 @@ DOORS = (-9.0, 9.0)
 WALL = 0.60  # where the inner faces of the posts are, along the hall
 POST = 4.0 / 3  # from one post of the rail to the next
 RAIL = 1.07
+FAT = 0.042  # how thick a quilt is between its ties
 
 
 # --- ways to walk ------------------------------------------------------------------------------
@@ -117,7 +117,7 @@ def post(p, x, z, high=RAIL, bent=None):
     p.box("steel", w @ at(0, high - 0.038, 0), (0.060, 0.024, 0.030), 0.003)
 
 
-def hand_bar(p, pts, mat="tag_yellow"):
+def hand_bar(p, pts, mat="mill_yellow"):
     """The bar a hand runs along: flat, not round, so that a glove can tell which way it is turned."""
     line, rings = [Vector(q) for q in pts], []
     for k, c in enumerate(line):
@@ -169,9 +169,9 @@ def torn():
     for x, over in ((-1.30, 16), (1.90, 0)):
         post(p, x, z, RAIL, over)
     hand_bar(p, [(-2.0, RAIL, z), (-1.72, RAIL, z), *curve([(-1.5, RAIL, z), (-1.30, 1.045, z + 0.28), (-1.12, 0.98, z + 0.44), (-0.92, 0.80, z + 0.62), (-0.82, 0.52, z + 0.68)], 0.06)])
-    broken(p, "tag_yellow", (-0.82, 0.52, z + 0.68), (-0.795, 0.40, z + 0.685), 0.022, 5, 0.5, 0.004)
+    broken(p, "mill_yellow", (-0.82, 0.52, z + 0.68), (-0.795, 0.40, z + 0.685), 0.022, 5, 0.5, 0.004)
     hand_bar(p, [*curve([(1.02, 1.21, z + 0.20), (1.14, 1.12, z + 0.09), (1.28, RAIL, z + 0.01), (1.46, RAIL, z)], 0.06), (2.0, RAIL, z)])
-    broken(p, "tag_yellow", (1.02, 1.21, z + 0.20), (0.95, 1.27, z + 0.26), 0.022, 2, 0.5, 0.004)
+    broken(p, "mill_yellow", (1.02, 1.21, z + 0.20), (0.95, 1.27, z + 0.26), 0.022, 2, 0.5, 0.004)
     for y, pull in ((0.36, 0.0), (0.71, 0.07)):  # the courses parted, and sprang
         p.pipe("steel", [(-2.0, y, z), (-1.72, y, z), *curve([(-1.45, y, z + 0.06), (-1.28, y - 0.01, z + 0.15 + pull * 3), (-1.05, y - 0.05, z + 0.32), (-0.86, y - 0.20 - pull, z + 0.40), (-0.80, y - 0.42, z + 0.36)], 0.07)], 0.0105, 0.05, 8)
         p.pipe("steel", [*curve([(1.05 - pull * 2, y + 0.20, z + 0.22), (1.16, y + 0.05, z + 0.12), (1.30, y, z + 0.02), (1.46, y, z)], 0.07), (2.0, y, z)], 0.0105, 0.05, 8)
@@ -250,7 +250,7 @@ def stairs():
             line.insert(1, (back, y))
         skin(p, "mill_deck", [[Vector((x, b, a)) for a, b in line] for x in (-1.075, 1.075)])
         # A strip along the lip, for boots to wear out instead of the tread; painted where the flight begins and ends.
-        skin(p, "tag_yellow" if k in (0, 1, STEPS - 2, STEPS - 1) else "steel", [[Vector((x, y + b, front + a)) for a, b in ((-0.046, 0.0), (-0.046, 0.003), (-0.004, 0.003), (0.0035, -0.003), (0.0035, -0.030), (0.0, -0.030), (0.0, -0.002))] for x in (-1.03, 1.03)])
+        skin(p, "mill_yellow" if k in (0, 1, STEPS - 2, STEPS - 1) else "steel", [[Vector((x, y + b, front + a)) for a, b in ((-0.046, 0.0), (-0.046, 0.003), (-0.004, 0.003), (0.0035, -0.003), (0.0035, -0.030), (0.0, -0.030), (0.0, -0.002))] for x in (-1.03, 1.03)])
         if k % 2:
             for s in (-1, 1):
                 nut(p, at(s * 1.0815, y - 0.055, z + 0.10, 0, 0, -90 * s), 0.009)
@@ -398,7 +398,7 @@ def panel():
     loft(p, "cast_dark", at(0.165, 1.02, 0.194), [(0.250, 0.430, 0.014, 0.0), (0.250, 0.430, 0.014, 0.044)], n=3)
     slot = [(x + 0.015, y) for x, y in rounded(0.052, 0.320, 0.025, 4)]
     p.box("shadow", at(0.18, 1.02, 0.2385), (0.060, 0.330, 0.002), 0)
-    pierced(p, "tag_yellow", at(0.165, 1.02, 0.2425), rounded(0.236, 0.416, 0.010, 3), [slot], 0.005, 0.001)
+    pierced(p, "mill_yellow", at(0.165, 1.02, 0.2425), rounded(0.236, 0.416, 0.010, 3), [slot], 0.005, 0.001)
     for s in (-1, 1):
         p.slab("cast_dark", at(0.18 + s * 0.044, 1.02, 0.258, 90), [(0.030, -0.052), (0.030, 0.052)][::-1] + [(-0.030 * math.cos(t), 0.034 * math.sin(t)) for t in [math.pi / 2 * (k / 4 - 1) for k in range(9)]], 0.020, 0.003)
         for y in (-0.185, 0.185):
@@ -470,7 +470,7 @@ def bulkhead():
     for k, y, h, seed, tie, fallen in ((2, 2.10, 2.40, 3, 0.36, None), (4, 3.18, 0.72, 8, 0.33, None), (6, 1.98, 2.62, 5, 0.40, ("tr", 0.85)), (8, 2.55, 1.75, 12, 0.34, None),
                                        (9, 1.95, 2.60, 15, 0.38, None), (11, 2.35, 2.10, 21, 0.36, None), (13, 1.90, 2.40, 24, 0.40, ("br", 0.4))):
         a, b = POSTS[k - 1], POSTS[k]
-        quilt(p, at(), (a + b) / 2, y, b - a - 0.30, h, seed, tie=tie, fallen=fallen, mat=("quilt_old", "quilt_grey", "quilt_old", "quilt")[seed % 4], fine=1.45)
+        quilt(p, at(), (a + b) / 2, y, b - a - 0.30, h, seed, tie=tie, fallen=fallen, mat=("quilt_old", "quilt_grey", "quilt_old", "quilt")[seed % 4], fat=FAT, fine=1.45)
     # Two rails across the bay each, that the cell's yoke and the switch panel are bolted to.
     for k, ys, out in ((5, (0.46, 0.86), 0.050), (3, (0.52, 1.58), 0.060)):
         a, b = POSTS[k - 1], POSTS[k]
@@ -512,15 +512,17 @@ def fittings():
     mark(p, w @ at(-0.75, 1.58, -DEEP + 0.047), "watch", 0.34, -0.8)
     mark(p, w @ at(4.0, 0.86, -0.02), "quiet", 0.095, 2)
     mark(p, w @ at(-14.67, 0.47, -DEEP + 0.047), "tally", 0.13)
-    # What a hundred years of wet air brought down the plate: from the tray's arms, from the pipes, from where paint had gone.
-    for x, y0, k, high in ((-15.2, 3.40, 1, 1.05), (-12.7, 2.70, 2, 0.95), (-7.3, 2.62, 3, 0.72), (-6.1, 1.80, 1, 0.85), (-11.1, 1.20, 3, 0.60), (-4.3, 2.68, 2, 0.95), (0.9, 2.65, 1, 1.0), (3.9, 2.68, 3, 1.1), (6.9, 1.82, 2, 0.8), (11.6, 2.66, 1, 1.0), (14.8, 3.35, 3, 0.9)):
-        mark(p, w @ at(x, y0 - high / 2, -DEEP + 0.05), f"wept{k}", high)
     for x, z, k, high, turn in ((-10.85, 2.35, 1, 0.95, 20), (-6.0, 2.75, 2, 1.1, -35), (-15.6, 3.1, 2, 0.8, 100), (-12.9, 3.3, 1, 0.6, 200), (1.5, 3.6, 2, 1.0, 60)):
         mark(p, up(x, 0.0, z, turn), f"spilt{k}", high)
     # Underfoot: a strip at the head of the stair, and a plate that says what the deck will bear.
     mark(p, up(-14.0, 0.0, 5.55), "edge", 0.11)
     mark(p, up(-12.30, 0.0, 5.30), "load", 0.13)
     return p.done()
+
+
+def stub(p, w, r=0.016, mat="steel"):
+    """The head of a bolt, standing along y."""
+    p.lathe(mat, w, [(r, 0), (r, r * 0.8), (0, r * 0.95)], 6)
 
 
 def roof(x):
@@ -532,7 +534,7 @@ def rib(p, w, x, y0, y1):
     """A post of the bulkhead as it is where nobody comes near: the same web, holes and flange with fewer cuts."""
     q = w @ at(x, y0)
     n = int((y1 - y0 - 1.2) / 0.93)
-    cut = [[(-DEEP / 2 - 0.01 + a, 0.9 + k * 0.93 + b) for a, b in rounded(0.15, 0.34, 0.074, 3 if y0 < 1 else 1)] for k in range(n)]
+    cut = [[(-DEEP / 2 - 0.01 + a, 0.9 + k * 0.93 + b) for a, b in rounded(0.15, 0.34, 0.074, 2 if y0 < 1 else 1)] for k in range(n)]
     pierced(p, "mill_frame", q @ at(yaw=-90), [(-DEEP, 0), (0, 0), (0, y1 - y0), (-DEEP, y1 - y0)], cut, 0.026, 0)
     p.box("mill_frame", q @ at(0, (y1 - y0) / 2, -0.012), (0.20, y1 - y0, 0.024), 0.005)
 
@@ -548,7 +550,7 @@ def end_wall():
         p.box("mill_frame", w @ at(x, 0.012, -0.15), (0.32, 0.024, 0.42), 0.004)  # its foot, bolted to the floor
         for u in (-0.125, 0.125):
             for v in (0.02, -0.26):
-                nut(p, w @ at(x + u, 0.024, v), 0.014)
+                stub(p, w @ at(x + u, 0.024, v), 0.022)
         rib(p, w, x, 12.25, roof(x) - 0.2)
     for a, b in bays(POSTS, -19.9, 19.9):
         plating(p, w, a + 0.02, b - 0.02, 0.0, 7.35, "mill_pale", seams=(2.72, 5.82), fine=4)
@@ -634,9 +636,7 @@ def side(name, s):
         mark(p, b @ at(-0.02, 0.62, 0.0), "sets", 0.17)
         mark(p, b @ at(0.20, -0.02, 0.026), "three", 0.13, 3)
         mark(p, w @ at(3.0, 1.55, -DEEP + 0.047), "dust", 0.24)
-        for x, y0, k, high in ((-3.1, 2.68, 1, 1.2), (2.7, 3.30, 2, 0.95), (1.7, 0.80, 3, 0.5)):
-            mark(p, w @ at(x, y0 - high / 2, -DEEP + 0.05), f"wept{k}", high)
-        quilt(p, w, -1.0, 2.05, 1.70, 2.35, 31, tie=0.36, fallen=("tl", 0.55), mat="quilt_old", fine=1.45)
+        quilt(p, w, -1.0, 2.05, 1.70, 2.35, 31, tie=0.36, fallen=("tl", 0.55), mat="quilt_old", fat=FAT, fine=1.45)
         mark(p, w @ at(1.02, 3.02, -DEEP + 0.047), "deck", 0.52)
     else:
         # Air for the crew's side: one round trunk down from the roof and in through the plate.
@@ -644,8 +644,8 @@ def side(name, s):
         collar(p, (2.7, 13.0, -DEEP + 0.01), (0, 0, 1), 0.40)
         for y in (14.6, 17.6):
             p.box("steel", at(0, y, 0.10), (0.94, 0.05, 0.22), 0.004)
-        quilt(p, w, -1.0, 2.05, 1.70, 2.45, 33, tie=0.38, mat="quilt_grey", fine=1.45)
-        quilt(p, w, 1.0, 2.75, 1.70, 1.30, 34, tie=0.34, mat="quilt_old", fine=1.45)
+        quilt(p, w, -1.0, 2.05, 1.70, 2.45, 33, tie=0.38, mat="quilt_grey", fat=FAT, fine=1.45)
+        quilt(p, w, 1.0, 2.75, 1.70, 1.30, 34, tie=0.34, mat="quilt_old", fat=FAT, fine=1.45)
         mark(p, w @ at(3.0, 1.9, -DEEP + 0.047), "deck", 0.52)
     for k, y in enumerate((0.42, 0.60)):
         run(p, [(-4.0, LEVEL + y, 0.10), (4.0, LEVEL + y, 0.10)], 0.032 - k * 0.010, ("lagging", "mill_pipe")[k], 1.5, [((x, LEVEL + y, 0.10), (1, 0, 0), (0, 0, -0.10)) for x in stops], sides=12)
@@ -694,42 +694,54 @@ def round_about(ob):
     return [ob.matrix_world @ v for v in out]
 
 
-def main(out):
-    start()
-    fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/landing.json").read_text()).items()})
-    for make in (platform, railings, torn, stairs, catwalk, bridge, door, panel, lamp_arm, bulkhead, fittings, end_wall):
-        make()
-    side("LandingPort", -1)
-    side("LandingStar", 1)
-    put, obs = shapes.TO_BLENDER, {n: bpy.data.objects[n] for n in STANDS}
+def finish(out, stands, fixed, pages, eyes_, cells=None):
+    """Stand every piece where it will stand, throw away what nobody can see, lay the rest out on its pages, and save it for bake.py.
+    `stands`: by name, places as (x, y, z, yaw) or whole matrices, the first of them baked. `fixed`: what only ever stands there, and so is only
+    ever seen from `eyes_`. `cells`: for pages.lay_out, by page."""
+    put, obs = shapes.TO_BLENDER, {n: bpy.data.objects[n] for n in stands}
     for ob in obs.values():  # weigh the normals before anything is thrown away
         bpy.context.view_layer.objects.active = ob
         ob.select_set(True)
         bpy.ops.object.modifier_apply(modifier="wn")
         ob.select_set(False)
-    for name, places in STANDS.items():
-        for k, (x, y, z, yaw) in enumerate(places):
+    for name, places in stands.items():
+        for k, place in enumerate(places):
             ob = obs[name]
             if k:
                 ob = bpy.data.objects.new(name + "Copy", ob.data)
                 bpy.context.scene.collection.objects.link(ob)
-            ob.matrix_world = put @ at(x, y, z, yaw) @ put.inverted()
+            ob.matrix_world = put @ (at(*place) if isinstance(place, tuple) else place) @ put.inverted()
     bpy.context.view_layer.update()
     fit.settle_marks([*obs.values(), *(o for o in bpy.data.objects if "Copy" in o.name)])
     for name, ob in obs.items():
-        if name not in FIXED:
+        if name not in fixed:
             only_seen([ob], round_about(ob), keep=("strip", "lamp", "window", "screen", "mark"))
-    rest = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in FIXED]
-    only_seen([obs[n] for n in FIXED], eyes(), keep=("mill_deck", "mark"), also=rest)
-    for name, (size, names) in PAGES.items():
+    rest = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in fixed]
+    if fixed:
+        only_seen([obs[n] for n in fixed], eyes_, keep=("mill_deck", "mark", "shadow"), also=rest)  # what is black closes the cracks
+    for name, (size, names) in pages.items():
         some = [obs[n] for n in names]
-        wide = lay_out(some, size, cell=0.0 if name in ("far", "rails") else 6.0)
+        wide = lay_out(some, size, cell=(cells or {}).get(name, 6.0))
         for ob in some:
             ob["page"], ob["dots"], ob["across"] = name, size, wide
     for n, ob in obs.items():
         print(f"{n}: {sum(len(f.vertices) - 2 for f in ob.data.polygons)} triangles", flush=True)
     bpy.context.scene["lane"], bpy.context.scene["lit"] = [0.0, 100.0], "[]"
     bpy.ops.wm.save_as_mainfile(filepath=out)
+
+
+def marks_of(sheet):
+    fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / f"assets/marks/{sheet}.json").read_text()).items()})
+
+
+def main(out):
+    start()
+    marks_of("landing")
+    for make in (platform, railings, torn, stairs, catwalk, bridge, door, panel, lamp_arm, bulkhead, fittings, end_wall):
+        make()
+    side("LandingPort", -1)
+    side("LandingStar", 1)
+    finish(out, STANDS, FIXED, PAGES, eyes(), {"far": 0.0, "rails": 0.0})
 
 
 if __name__ == "__main__":

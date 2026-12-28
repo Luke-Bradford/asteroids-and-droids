@@ -23,7 +23,7 @@ from hullkit import BIG, FINE, SMALL, to_b
 PAGE = 4096
 SUN = Vector((0.74, -0.60, 0.22)).normalized()  # the way its light goes, as in halls/hall.gd
 #: How big a piece is on the page beside its size on her: what is black, or never seen near, or all one thing, needs less.
-LESS = {"leaf": 0.5, "leaf_dead": 0.5, "leaf_other": 0.5, "guts": 0.55, "cloth": 0.6, "dark": 0.4, "glass": 0.4, "window": 0.05, "bell": 0.8, "pipe": 0.7, "lagging": 0.7, "stores": 0.9, "blanket": 0.85}
+LESS = {"leaf": 0.5, "leaf_dead": 0.5, "leaf_other": 0.5, "guts": 0.55, "inner": 0.55, "cloth": 0.6, "dark": 0.4, "glass": 0.4, "window": 0.05, "bell": 0.8, "pipe": 0.7, "lagging": 0.7, "stores": 0.9, "blanket": 0.85}
 GROUPS = ("flood", "window", "red")
 
 

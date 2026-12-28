@@ -11,6 +11,6 @@ uniform bool by_air = false; // see skin.gdshader
 void fragment() {
 	vec4 c = texture(sheet, UV);
 	ALBEDO = c.rgb; ALPHA = c.a; ROUGHNESS = 0.6; SPECULAR = 0.35;
-	if (by_air) IRRADIANCE = vec4(air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)).rgb, 1.0);
+	if (by_air) IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	else IRRADIANCE = vec4(texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on, 1.0);
 }

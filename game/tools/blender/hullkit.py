@@ -402,6 +402,24 @@ class Ship:
         if lit:
             self.lamps.append({"at": tuple(at + way * 0.12), "way": tuple(way), "watts": watts, "cone": cone, "group": group, "wide": size})
 
+    def work_lamp(self, at, to, foot, watts, cone=118.0, size=1.15):
+        """A big lamp hung up to work by: a can with a deep hood over it, in a yoke, on a drop pipe, with its cable looped beside. The hood is what
+        one sees of it from behind, and why it does not blind anybody."""
+        at, to, foot = Vector(at), Vector(to), Vector(foot)
+        way = (to - at).normalized()
+        s = way.cross(UP).normalized()
+        t = s.cross(way)
+        self.flood(at, to, watts, cone, True, None, size)
+        w, h, back = size * 0.62, size * 0.48, at - way * size * 0.5
+        for e, g in ((1, 1.0), (-1, 0.45)):  # over it, and a lip under it
+            self.slab([back + s * w + t * h * e, back - s * w + t * h * e, at + way * size * g - s * w * 1.25 + t * h * 1.25 * e, at + way * size * g + s * w * 1.25 + t * h * 1.25 * e], 0.05, "ochre", SMALL)
+        for i in (-1, 1):
+            self.slab([back + s * w * i + t * h, back + s * w * i - t * h, at + way * size * 0.5 + s * w * 1.2 * i - t * h * 1.2, at + way * size * 0.95 + s * w * 1.25 * i + t * h * 1.25], 0.05, "ochre", SMALL)
+            self.tube([at + s * w * 1.45 * i, at + s * w * 1.45 * i + UP * size, at + UP * size * 1.05], 0.06, "frame", 6, SMALL)
+        self.tube([at + UP * size * 1.05, foot], 0.11, "frame", 8, SMALL)
+        self.box(foot.x - 0.35, foot.x + 0.35, foot.y - 0.12, foot.y + 0.12, foot.z - 0.35, foot.z + 0.35, "frame", 0.04, SMALL)
+        self.tube([back, back - UP * size * 0.7 + s * 0.3, back + UP * size * 0.4 + s * 0.5, foot + s * 0.25], 0.05, "rubber", 5, SMALL)
+
     def beacon(self, at, watts=500.0):
         """Red, and slow."""
         at = Vector(at)
@@ -409,9 +427,9 @@ class Ship:
         self.turned(at, UP, [(0.18, 0.2), (0.17, 0.48), (0.08, 0.6), (0.0, 0.62)], "red", 8, SMALL)
         self.lamps.append({"at": tuple(at + UP * 0.75), "way": (0, 1, 0), "watts": watts, "cone": 0, "group": 2, "wide": 0.3})
 
-    def vent(self, x, y, z, wide, high, looks=1, slats=5, stain=14.0, mat="frame"):
+    def vent(self, x, y, z, wide, high, looks=1, slats=5, stain=14.0, mat="frame", deep=0.55):
         """A louvred box on her side, blowing down as they all do, and what a hundred years of it has left on the plate below."""
-        q = x + looks * 0.55
+        q = x + looks * deep
         self.box(x, q, y + high, y + high + 0.2, z - wide / 2 - 0.2, z + wide / 2 + 0.2, mat, kind=SMALL)
         for s in (-1, 1):
             self.box(x, q, y, y + high, z + s * wide / 2, z + s * (wide / 2 + 0.2), mat, kind=SMALL)
@@ -436,22 +454,26 @@ class Ship:
 
     def truss(self, x0, x1, y0, y1, z0, z1, bays, r, thin, mat, skip=()):
         step = (z1 - z0) / bays
+
+        def bar(a, b, r, n):  # in four lengths: it is lit where its corners are, and it is long
+            a, b = Vector(a), Vector(b)
+            self.tube([a.lerp(b, i / 4) for i in range(5)], r, mat, n, SMALL)
         for x in (x0, x1):
             for y in (y0, y1):
                 self.tube([(x, y, z0), (x, y, z1)], r, mat, 12, BIG)
         for k in range(bays + 1):
             z = z0 + k * step
             for a, b in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))):
-                self.tube([(*a, z), (*b, z)], r * 0.62, mat, 8, SMALL)
+                bar((*a, z), (*b, z), r * 0.62, 8)
                 self.box(a[0] - r * 1.25, a[0] + r * 1.25, a[1] - r * 1.25, a[1] + r * 1.25, z - r * 1.5, z + r * 1.5, mat, 0.3, SMALL)
             if k < bays:
                 q, w = (z, z + step) if k % 2 == 0 else (z + step, z)
                 for x in (x0, x1):
                     if (k, x) not in skip:
-                        self.tube([(x, y0, q), (x, y1, w)], thin, mat, 6, SMALL)
+                        bar((x, y0, q), (x, y1, w), thin, 6)
                     self.tube([(x, (y0 + y1) / 2, z), (x, y1 if k % 2 == 0 else y0, z + step / 2)], thin * 0.55, mat, 4, SMALL)
                 for y in (y0, y1):
-                    self.tube([(x0, y, q), (x1, y, w)], thin, mat, 6, SMALL)
+                    bar((x0, y, q), (x1, y, w), thin, 6)
 
     def lattice(self, a, b, wide, mat, r=0.12, thin=0.05, every=None, sides=3, wide1=None):
         """A mast or an arm of three or four thin legs."""

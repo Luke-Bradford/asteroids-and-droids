@@ -23,6 +23,18 @@ from seen import only_seen  # noqa: E402
 DRESS = json.loads((Path(__file__).resolve().parents[2] / "halls/dress.json").read_text(encoding="utf8"))
 PAGE = 4096
 SETS = {s for h in DRESS["halls"].values() for s in h["sets"]}  # every .glb that is dressed
+
+
+def table(name):
+    """What each old paint of one set of pieces is made of: what everybody shares, then what its hall says, then what it says itself. None: it
+    keeps its old paint."""
+    out = dict(DRESS["as"])
+    for h in DRESS["halls"].values():
+        if name in h["sets"]:
+            out |= h.get("as", {})
+    return out | DRESS["places"].get(name, {}).get("as", {})
+
+
 FULL = 0.52  # how much of a page is really used, near enough
 TURN = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # the game's axes to Blender's
 
@@ -39,7 +51,8 @@ def eyes_for(where, heads, big):
     for m in where if len(where) <= 3 else rnd.sample(where, 3):
         back, here = m.inverted(), m.translation
         near = sorted(heads, key=lambda e: (e - here).length)
-        some = near[:14] + rnd.sample(near[14:], min(18, max(0, len(near) - 14)))
+        few, more = (40, 80) if len(where) == 1 and big > 6.0 else (14, 18)  # what is as big as the room is walked about in
+        some = near[:few] + rnd.sample(near[few:], min(more, max(0, len(near) - few)))
         out += [back @ e for e in some]
     for k in range(26 if big < 4.0 or not where else 0):  # what is small may be walked round, picked up or knocked over
         a, up = k * 2.399, 1 - (k + 0.5) / 13
@@ -53,14 +66,14 @@ def main(glb, place, out, hall):
     told = json.loads(Path(place).read_text(encoding="utf8"))
     name = Path(glb).stem
     here = {}
-    for piece, path, flat in told["pieces"]:
+    for piece, path, flat, *_ in told["pieces"]:
         if Path(path).stem == name:
             here.setdefault(piece, []).append(stand(flat))
     rule = {"far": [], "leave": []} | DRESS["places"].get(name, {})
     heads = [TURN.to_3x3() @ Vector((x, y, z)) for lo, hi, step in DRESS["halls"][hall]["heads"] for x in _run(lo[0], hi[0], step[0]) for y in _run(lo[1], hi[1], step[1]) for z in _run(lo[2], hi[2], step[2])]
     bpy.ops.import_scene.gltf(filepath=glb, merge_vertices=True)
     for o in list(bpy.data.objects):
-        keep = o.type == "MESH" and not any(o.name.startswith(n) for n in rule["leave"])
+        keep = o.type == "MESH" and not any(o.name.startswith(n) for n in rule["leave"]) and o.name in rule.get("only", [o.name])
         if not keep:
             bpy.data.objects.remove(o)
     obs = sorted(bpy.data.objects, key=lambda o: o.name)

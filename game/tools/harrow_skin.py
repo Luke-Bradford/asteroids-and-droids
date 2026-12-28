@@ -88,6 +88,9 @@ sunned = np.clip(facing, 0, 1) * lit
 # The works were painted last and best; the hold hardly since she was built.
 keen = np.where((P[:, 2] > -104) & (P[:, 2] < 62), 0.075, np.where(P[:, 2] < -104, 0.0, 0.03)).astype(np.float32)
 gone = step(0.50, 0.74, broad * 0.45 + mid * 0.35 + fine * 0.20 + sunned * 0.04 + step(0.02, 0.1, edge) * 0.08 - keen)
+# One place high on the side the sun is on, where the plate was too hot for the paint to hold. It thins out all round it.
+off = np.sqrt(((P[:, 2] + 84.0) / 9.5) ** 2 + ((P[:, 1] - 24.0) / 4.6) ** 2) + (mid - 0.5) * 2.2 + (fine - 0.5) * 1.1
+gone = np.maximum(gone, step(0.85, 0.25, off) * (P[:, 0] < 4.5) * (P[:, 0] > 2.6))
 other = gone * 0.5
 for e in said["patches"]:
     x, (z0, z1), (y0, y1) = e["x"], e["z"], e["y"]
@@ -102,7 +105,7 @@ for e in said["patches"]:
         other[on] = np.maximum(other[on], k)
     # Burnt round the rim where it was welded on.
     rim = np.minimum.reduce([P[:, 2] - z0, z1 - P[:, 2], P[:, 1] - y0, y1 - P[:, 1]])
-    dirt[on] = np.maximum(dirt[on], step(0.9, 0.1, rim[on] + fine[on] * 0.5) * 0.7)
+    dirt[on] = np.maximum(dirt[on], step(0.9, 0.1, rim[on] + fine[on] * 0.8) * (0.7 if x > 20 else 0.3))
 drum = (P[:, 2] > 131) & (P[:, 2] < 337) & (P[:, 1] > 19.5) & (P[:, 1] < 47.4)
 cloth = np.zeros(len(P), np.float32)
 for e in said["torn"]:

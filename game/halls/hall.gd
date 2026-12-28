@@ -82,6 +82,7 @@ var group := ""
 var filth := 0.0
 ## Has what is put in stood in air? See paint.
 var aired := true
+var _burning: Array[Material] = []
 
 
 static func _dirt() -> NoiseTexture2D:
@@ -128,10 +129,12 @@ static func ice() -> ShaderMaterial:
 	return _made.ice
 
 
-static func lamp(name: String, on := true) -> StandardMaterial3D:
+## Lamps that burn otherwise here than elsewhere: name -> [colour, how brightly], as in LAMPS.
+var tones := {}
+static func lamp(name: String, on := true, tone: Array = []) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 0.5, 0.48) if name not in ["window", "seam", "ember", "heart", "plasma", "haze"] else Color(0.03, 0.035, 0.04); m.roughness = 0.12 if name != "screen" else 0.55; m.metallic_specular = 0.5 if name != "screen" else 0.12
 	if on:
-		m.emission_enabled = true; m.emission = LAMPS[name][0]; m.emission_energy_multiplier = LAMPS[name][1]
+		m.emission_enabled = true; var t: Array = tone if tone else LAMPS[name]; m.emission = t[0]; m.emission_energy_multiplier = t[1]
 		# A century of dirt on the glass: no lamp here is one flat brightness from edge to edge.
 		if name not in ["screen", "lens"]: m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = _film(); m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE * 0.45
 	return m
@@ -148,7 +151,7 @@ func _load(path: String) -> void:
 
 
 ## Places people went through in clean clothes, in a hall that is not clean: how much of its dirt got there.
-const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35, "HoopBurnt": 0.12, "ColdFeedCut": 0.12, "ColdPump": 0.12, "Tanks": 0.12, "StrikeDesk": 0.05}
+const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35}
 
 
 ## Pieces that have a skin of their own, and whose they are. Their light is that place's business and no switch's here.
@@ -183,10 +186,12 @@ func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) 
 		var what := m.mesh.surface_get_material(k).resource_name
 		var clad: Material = (dressed[name] as Fitted).clad(name, what) if dressed.has(name) else null
 		if clad: m.set_surface_override_material(k, clad); continue
-		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
+		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp"), tones.get(what, [])) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if group != "" and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
+		if group != "" and alight and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
 	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.
+	# What is told so must not be the last to hold a lamp's skin: the engine lets go of the skin first when the piece is freed, and then asks after it.
+	if moves: for k in m.mesh.get_surface_count(): if LAMPS.has(m.mesh.surface_get_material(k).resource_name): _burning.append(m.get_surface_override_material(k))
 	if moves: m.set_instance_shader_parameter("which", fposmod(at.dot(Vector3(0.1299, 0.7823, 0.3772)) * 7.3, 1.0))
 	# The backs nobody sees are gone from it, and light that comes from behind must be stopped by what is left.
 	if dressed.has(name): m.set_instance_shader_parameter("which", float(absi(hash(at)) % 97)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
@@ -218,7 +223,7 @@ func light(name: String, on: bool) -> bool:
 	if g.on == on: return false
 	g.on = on
 	for l: Light3D in g.lights: l.visible = on
-	for e: Array in g.lamps: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(e[2], on))
+	for e: Array in g.lamps: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(e[2], on, tones.get(e[2], [])))
 	return true
 
 

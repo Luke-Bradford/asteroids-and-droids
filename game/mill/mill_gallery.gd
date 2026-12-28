@@ -176,7 +176,7 @@ func show_as(dt: float) -> void:
 	hall.light(GROUP, s.live("post6")); hall.light(BURNS, f.lit); _caught = minf(CATCHES, _caught + dt) if f.lit else 0.0
 	# The blow takes nearly all there is: the lamps sink with it, and come up as the fire does.
 	var bright := snappedf(0.35 + 0.65 * smoothstep(0.0, CATCHES, _caught), 0.02) if f.lit else 1.0; hall.dim(GROUP, bright); _lit.visible = near
-	if near: _room.shine(float(s.live("post6")) * bright * bright, (1.0 if _caught >= CATCHES else snappedf(_burning(5), 0.05)) if f.lit else 0.0, MillFire.within(ear))
+	if near: _room.shine(float(s.live("post6")) * bright * bright, (1.0 if _caught >= CATCHES else snappedf(_burning(5), 0.05)) if f.lit else 0.0)
 	else: _room.leave()
 	for k in MillFire.HOOPS:
 		var glow := _burning(k) if f.lit else 0.0; _glows[k].visible = near and glow > 0.01; _glows[k].light_energy = glow * GLOWS

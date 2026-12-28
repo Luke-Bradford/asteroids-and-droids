@@ -36,7 +36,7 @@ func setup(g: MillGame) -> void:
 	var s := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(2, 2); s.mesh = q; var m := ShaderMaterial.new(); m.shader = preload("res://mill/glint.gdshader"); s.material_override = m; s.position = MillReel.EYE + Vector3(-0.36, 0.09, 0); s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; s.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; s.extra_cull_margin = 4.0; add_child(s); _state = [g.sim.reel.by, g.sim.reel.fast]; show_as(0.0)
 
 
-func _put(name: String, at: Vector3, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, 0.0, moves); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(self, false); return m
+func _put(name: String, at: Vector3, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, 0.0, moves); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(self, false); return MillRock.dress(m)
 
 
 static func _tube() -> ArrayMesh:
