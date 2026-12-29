@@ -76,7 +76,7 @@ func setup(r: MillKettleRoom) -> void:
 	for k in 2: var n := Node3D.new(); n.position = STANDS + TAPS[k]; n.scale = Vector3.ONE * SIZES[k]; add_child(n); _put("Tap", Vector3.ZERO, 0.0, true).reparent(n, false); _handles.append(n)
 	for k in 2: for s in 2: _says(MillAft.TO[s], STANDS + TAPS[k] + Vector3(0.215, 0.42 if s == 0 else -0.42, -0.174), 0.0, 0.040, Color(0.07, 0.07, 0.07))
 	_says(ORDER, Vector3(p.end.x - 0.034, 2.62, MID), -90.0, 0.13, Color(0.74, 0.72, 0.64))
-	_put("SeedRack", MillGarden.LEFT - Vector3(0.12, 0, 0), 90.0); for l: Array in [["FOR WHOEVER", 0.62, 0.075], ["COMES NEXT", 0.52, 0.075], ["PLANT HALF.", 0.39, 0.06], ["KEEP HALF.", 0.31, 0.06]]: _says(l[0], Vector3(MillGarden.LEFT.x - 0.108, MillGarden.LEFT.y + l[1], MillGarden.LEFT.z), 90.0, l[2], Color(0.86, 0.85, 0.78))
+	_put("SeedRack", MillGarden.LEFT - Vector3(0.12, 0, 0), 90.0); for l: Array in [["FOR WHOEVER", 0.62, 0.075], ["COMES NEXT", 0.52, 0.075], ["PLANT HALF.", 0.39, 0.06], ["KEEP HALF.", 0.31, 0.06]]: _says(l[0], Vector3(MillGarden.LEFT.x - 0.108, MillGarden.LEFT.y + l[1], MillGarden.LEFT.z), 90.0, l[2], Color(0.07, 0.07, 0.07))
 	_hung(); _wound(); _outside(); _dark(); hall.filth = 0.18; _plated(); _skins.clear()
 	for m: Node in [beds, first, last] + get_tree().get_nodes_in_group("slings"): _whitens(m as MeshInstance3D)
 	hall.filth = was; hall.aired = true; _solids(); _lit()

@@ -17,6 +17,12 @@ const BULGE := 0.30
 const ROUND := 0.85
 ## How hard a block starts on its way when it comes free, metres a second.
 const STARTS := 0.22
+## Where the ice has parted inside and not let go, out of the way between the mouth and who is in there: the middle of each break, from her sill, and how big; and which way it lies.
+const BREAKS: Array[Vector4] = [Vector4(15.35, 0.85, MID - 0.78, 0.62), Vector4(15.3, 1.80, MID + 0.82, 0.48), Vector4(19.4, 1.55, MID - 0.55, 0.62)]
+const LIES: Array[Vector3] = [Vector3(0.90, -0.10, -0.42), Vector3(0.84, 0.20, 0.50), Vector3(0.94, 0.25, 0.20)]
+## Air that was in the water, in strings that point the way it froze, from the steel in: round, drawn out, or flat ones one above the other. How many of those, and how far they stay from who is in there.
+const STRINGS := 170
+const CLEAR := 0.55
 
 var room: MillKettleRoom
 var _ice: ShaderMaterial
@@ -30,6 +36,10 @@ var _chips := GPUParticles3D.new()
 var _lumps := FastNoiseLite.new()
 ## Blocks on their way out of the hole they were in, and where that is: till then they do not knock on its sides.
 var _leaving := {}
+## Which blocks are left, for the shader; and the bubbles, with where each lies when there is ice round it.
+var _left := ImageTexture3D.new()
+var _bubbles := MultiMeshInstance3D.new()
+var _lie: Array[Transform3D] = []
 var fellow: MillFellowBody
 
 
@@ -39,8 +49,9 @@ func setup(r: MillKettleRoom) -> void:
 	var solid := func(from: Vector3, to: Vector3) -> void: MillSolid.box(self, (to - from).abs(), (from + to) * 0.5)
 	solid.call(Vector3(l.position.x - 0.6, -0.3, l.position.z - 0.3), Vector3(l.end.x + 2.0, 0, l.end.z + 0.3)); solid.call(Vector3(l.position.x, l.end.y - 0.08, l.position.z - 0.3), Vector3(l.end.x, l.end.y + 0.3, l.end.z + 0.3))
 	for s: float in [-1.0, 1.0]: solid.call(Vector3(l.position.x, 0, MID + s * 1.17), Vector3(l.end.x, 2.6, MID + s * 1.6))
-	_ice = Hall.ice().duplicate(); _ice.set_shader_parameter("bends", 0.045); _ice.set_shader_parameter("fogs", 0.035); _ice.set_shader_parameter("throws", 0.07); _ice.set_shader_parameter("drinks", Vector3(0.26, 0.14, 0.11)); _ice.set_shader_parameter("cracks", 1.0); _lumps.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; _lumps.frequency = 0.55; _lumps.seed = 5
+	_ice = Hall.ice().duplicate(); _ice.set_shader_parameter("bends", 0.045); _ice.set_shader_parameter("fogs", 0.05); _ice.set_shader_parameter("throws", 0.13); _ice.set_shader_parameter("drinks", Vector3(0.26, 0.14, 0.11)); _ice.set_shader_parameter("cracks", 1.0); _lumps.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; _lumps.frequency = 0.55; _lumps.seed = 5
 	_mesh.material_override = _ice; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_mesh); _body.collision_mask = 0; _body.collision_layer = 1 | MillClimb.CLING; _body.set_meta("floe", true); add_child(_body)
+	_ice.set_shader_parameter("sill", MillKettle.AT); _ice.set_shader_parameter("breaks", BREAKS); _ice.set_shader_parameter("lies", LIES.map(func(v: Vector3) -> Vector3: return v.normalized())); _left.create(Image.FORMAT_R8, MillFloe.MANY.x, MillFloe.MANY.y, MillFloe.MANY.z, false, _dots()); _ice.set_shader_parameter("left", _left); _bubbled()
 	# Whoever it is stands as they were when it met behind them, scraping, with their lamp lit.
 	fellow = MillFellowBody.new(); add_child(fellow); fellow.setup(room.game, MillKettle.AT)
 	_glow.light_color = LAMP_HUE; _glow.light_energy = 0.9; _glow.omni_range = 4.5; _glow.omni_attenuation = 1.4; _glow.position = LAMP; _glow.light_specular = 0.0; add_child(_glow)
@@ -77,6 +88,31 @@ func _worn(p: Vector3) -> Vector3:
 	return way.normalized() * (0.5 - much) * ROUND
 
 
+## One dot to a block: is it there?
+func _dots() -> Array[Image]:
+	var out: Array[Image] = []; var f := room.game.sim.kettle.floe; var m := MillFloe.MANY
+	for z in m.z:
+		var i := Image.create_empty(m.x, m.y, false, Image.FORMAT_R8)
+		for x in m.x: for y in m.y: i.set_pixel(x, y, Color.WHITE if f.has(Vector3i(x, y, z)) else Color.BLACK)
+		out.append(i)
+	return out
+
+
+## The bubbles are things of their own, behind the face of the ice, so they are bent by it and pass before each other as real ones do.
+func _bubbled() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 4; var ends := MillFloe.FROM.x + MillFloe.MANY.x * MillFloe.SIZE
+	for k in STRINGS:
+		var turn := rng.randf_range(-0.6, PI + 0.6); var x := rng.randf_range(MillFloe.FROM.x + 0.2, ends - 0.2); var mid := Vector3(x, 1.15, MID); var out := Vector3(rng.randfn(0.0, 0.16), sin(turn), cos(turn)).normalized(); var side := minf(1.12 / maxf(0.01, absf(out.z)), (1.12 if out.y > 0.0 else 1.05) / maxf(0.01, absf(out.y)))
+		var off := side * rng.randf_range(0.80, 0.95); var stop := side * rng.randf_range(0.15, 0.55); var sort := rng.randf(); var big := rng.randf_range(0.0016, 0.0032) if sort < 0.3 else rng.randf_range(0.0025, 0.0060) if sort < 0.75 else rng.randf_range(0.007, 0.014); var bow := Vector3(rng.randfn(0, 0.05), rng.randfn(0, 0.05), rng.randfn(0, 0.05))
+		while off > stop:
+			var t := (side - off) / side; var p := mid + out * off + bow * t * t * 4.0 + Vector3(rng.randfn(0, 0.004), rng.randfn(0, 0.004), rng.randfn(0, 0.004)); var r := big * rng.randf_range(0.5, 1.25); var pull := rng.randf_range(2.5, 6.0) if sort < 0.3 else 1.0 if sort < 0.75 else 0.22
+			off -= r * pull * 2.0 + rng.randf_range(0.008, 0.045)
+			if Vector2(p.x - LAMP.x, p.z - MID).length() < CLEAR and p.y < 1.5: continue
+			_lie.append(Transform3D(Basis(Quaternion(Vector3.UP, out)) * Basis.from_scale(Vector3(r, r * pull, r)), p))
+	var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 8; ball.rings = 4; var s := StandardMaterial3D.new(); s.albedo_color = Color(0.68, 0.73, 0.76); s.roughness = 0.35; s.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP; s.backlight_enabled = true; s.backlight = Color(0.30, 0.33, 0.35); ball.material = s
+	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = ball; m.instance_count = _lie.size(); _bubbles.multimesh = m; _bubbles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _bubbles.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_bubbles)
+
+
 ## All of it that can be seen, and what is bumped into, one box to a block.
 func _made() -> void:
 	var f := room.game.sim.kettle.floe; _turns = f.turns; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var count := 0
@@ -99,7 +135,8 @@ func _made() -> void:
 			for j in FINE: for i in FINE:
 				var a := count + j * (FINE + 1) + i; for k: int in [a, a + FINE + 1, a + 1, a + 1, a + FINE + 1, a + FINE + 2]: st.add_index(k)
 			count += (FINE + 1) * (FINE + 1)
-	_mesh.mesh = st.commit() if count > 0 else null
+	_mesh.mesh = st.commit() if count > 0 else null; _left.update(_dots())
+	for k in _lie.size(): var n := MillFloe.at(_lie[k].origin); _bubbles.multimesh.set_instance_transform(k, _lie[k] if n >= 0 and f.full[n] == 1 else Transform3D(Basis.from_scale(Vector3.ZERO), _lie[k].origin))
 
 
 ## A cutter at one. What comes away is a thing like any other, and has been given a start by the crack.
