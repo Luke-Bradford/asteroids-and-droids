@@ -72,8 +72,9 @@ func show_as(dt: float) -> void:
 	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far))
 	if not near: return
+	_hull.show_as(game.sim.parasol.glare, _on_stern / BLINDS, here)
 	# On her deck the room draws what is there, and the shade overhead with it.
-	_her.visible = not here; _shade.rotation.y = -game.sim.parasol.glare.turn; _hull.show_as(game.sim.parasol.glare, _on_stern / BLINDS, here); _ship.visible = here and there and not v.going(); if _ship.visible: _ship.lit(game.sim.on.commons)
+	_her.visible = not here; _shade.rotation.y = -game.sim.parasol.glare.turn; _ship.visible = here and there and not v.going(); if _ship.visible: _ship.lit(game.sim.on.commons)
 
 
 ## Metal that has just been in the light: heard through whatever one has hold of, and slower and slower.
