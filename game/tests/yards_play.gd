@@ -115,9 +115,14 @@ func _over() -> void:
 	await put(at(2.4, -3.0, 2.0)); await face(at(2.7, 30.0, 2.7)); await idle(0.4); _still("over_below"); var rope: MillSpan = null
 	for l in g.floats.lines(): rope = l; print("  a rope from %s to %s" % [l.a - MillTurn.STILL, l.b - MillTurn.STILL])
 	for l in MillYards.UP: print("  above, from %s to %s" % [l.a - MillTurn.HEAD, l.b - MillTurn.HEAD])
-	key(KEY_W, true); var last := g.body.position; var jump := 0.0; var t := Time.get_ticks_msec()
-	while not MillTurn.top(g.body.position) and Time.get_ticks_msec() - t < 40000: last = g.camera.global_position; var way := -g.camera.global_basis.z; await process_frame; if MillTurn.top(g.body.position): await process_frame; jump = MillTurn.other(last).distance_to(g.camera.global_position); print("  over: eye moved %.2f m, look turned %.1f degrees, roll %.2f" % [jump, rad_to_deg((MillTurn.OVER * way).angle_to(-g.camera.global_basis.z)), g.loll]); break
-	key(KEY_W, false); check(MillTurn.top(g.body.position), "over the middle: %s" % (g.body.position - MillTurn.STILL)); check(jump < 0.6, "and nothing jumped"); _still("over_just"); await idle(3.0); check(absf(g.loll) < 0.1, "the head comes round: %.2f" % g.loll); _still("over_after")
+	key(KEY_W, true); var last := g.body.position; var jump := INF; var t := Time.get_ticks_msec(); var gone := 0.0; var took := 0.0
+	while not MillTurn.top(g.body.position) and Time.get_ticks_msec() - t < 40000:
+		last = g.camera.global_position; var way := -g.camera.global_basis.z; var since := g.sim.time; await process_frame
+		if not MillTurn.top(g.body.position): gone += last.distance_to(g.camera.global_position); took += g.sim.time - since; continue
+		# The eye follows a frame behind the body. What it would have gone in that time anyway is no jump, and on a slow machine that is a good deal.
+		await process_frame; var usual := gone / maxf(took, 0.01) * (g.sim.time - since); jump = absf(MillTurn.other(last).distance_to(g.camera.global_position) - usual)
+		print("  over: eye moved %.2f m more or less than the usual %.2f, look turned %.1f degrees, roll %.2f" % [jump, usual, rad_to_deg((MillTurn.OVER * way).angle_to(-g.camera.global_basis.z)), g.loll])
+	key(KEY_W, false); check(MillTurn.top(g.body.position), "over the middle: %s" % (g.body.position - MillTurn.STILL)); check(jump < 0.4, "and nothing jumped"); _still("over_just"); await idle(3.0); check(absf(g.loll) < 0.1, "the head comes round: %.2f" % g.loll); _still("over_after")
 	# On down the ropes of that side, to the roof, and in by the stair.
 	var l: MillSpan = MillYards.UP[0]
 	for m in MillYards.UP: if m.at(m.nearest(g.body.position)).distance_to(g.body.position) < l.at(l.nearest(g.body.position)).distance_to(g.body.position): l = m

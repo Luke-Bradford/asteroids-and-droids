@@ -1,5 +1,5 @@
 extends SceneTree
-## How long the graphics card takes over one picture, at set places looked at six ways round: the old rooms beside the new, so that a slow one
+## How long the graphics card, and the processor that tells it what to draw, take over one picture, at set places looked at six ways round: the old rooms beside the new, so that a slow one
 ## shows. With others at the same card, go by the quickest, and take more (FRAMES=150). AAD_SANDBOX=1 AAD_QUALITY=0|1|2 [ONLY=deep|crew|tender|kettle] godot --disable-vsync --path game -s dev/speed.gd
 static var FRAMES := maxi(int(OS.get_environment("FRAMES")), 24)
 
@@ -39,9 +39,10 @@ func _kettle() -> void:
 
 func _at(name: String, at: Vector3) -> void:
 	g.body.position = at; g._was_at = at; g.body.velocity = Vector3.ZERO; for f in 40: await process_frame
-	var most := 0.0; var all := 0.0; var best := 0.0; var draws := 0; var tris := 0
+	var most := 0.0; var all := 0.0; var cpu := 0.0; var best := 0.0; var draws := 0; var tris := 0
 	for look in 6:
 		g.yaw = look * TAU / 6.0; g.pitch = -0.1; for f in 8: await process_frame
-		var gpu: Array[float] = []; for f in FRAMES: await process_frame; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
-		gpu.sort(); var mid := gpu[FRAMES / 2]; most = maxf(most, mid); all += mid / 6.0; best += gpu[1] / 6.0; draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)); tris = maxi(tris, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-	var mb := 1.0 / 1048576.0; print("%-22s %5.1f ms, quickest %5.1f ms, worst way %5.1f ms, %5d draws, %.1f M triangles, %d MB of pictures, %d MB of shapes" % [name, all, best, most, draws, tris / 1.0e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) * mb, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) * mb])
+		var gpu: Array[float] = []; var told: Array[float] = []
+		for f in FRAMES: await process_frame; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())); told.append(RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()) + RenderingServer.get_frame_setup_time_cpu())
+		told.sort(); cpu = maxf(cpu, told[FRAMES / 2]); gpu.sort(); var mid := gpu[FRAMES / 2]; most = maxf(most, mid); all += mid / 6.0; best += gpu[1] / 6.0; draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)); tris = maxi(tris, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	var mb := 1.0 / 1048576.0; print("%-22s %5.1f ms, quickest %5.1f ms, worst way %5.1f ms, processor %5.1f ms, %5d draws, %.1f M triangles, %d MB of pictures, %d MB of shapes" % [name, all, best, most, cpu, draws, tris / 1.0e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) * mb, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) * mb])
