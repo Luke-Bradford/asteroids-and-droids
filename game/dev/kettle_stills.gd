@@ -15,9 +15,9 @@ func shot(name: String, from: Vector3, to: Vector3, still := true) -> void:
 	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOTS"), name])
 
 
-## A way into the ice, so many blocks deep and high, two across.
-func _cut(deep: int, high: int) -> void:
-	for x in deep: for y in high: for z in [1, 2]: g.sim.kettle.floe.full[MillFloe.number(Vector3i(x, y, z))] = 0
+## A way into the ice, so many blocks deep and high, two across, but for those that are still to go.
+func _cut(deep: int, high: int, but: Array[Vector3i] = []) -> void:
+	for x in deep: for y in high: for z in [1, 2]: if not Vector3i(x, y, z) in but: g.sim.kettle.floe.full[MillFloe.number(Vector3i(x, y, z))] = 0
 	g.sim.kettle.floe.turns += 1
 
 
@@ -29,8 +29,8 @@ func _initialize() -> void:
 	await shot("ka-ship", Vector3(24.0, 0.05, 60.0), MillKettle.PLACE); await shot("kb-porch", at(1.0, 1.0, 7.0), at(0, 1.4, 0)); await shot("kc-side", at(20.0, 6.0, 26.0), at(50, 3, -10)); await shot("kr-home", at(3.5, 1.6, 4.0), MillKettle.inward(Vector3(10, 0, 70))); await shot("kd-back", at(80.0, 9.7, -16.0), at(125, 5, -16))
 	k.leaf[0] = 0.0; k.leaf[1] = 1.0; await shot("ke-pass", at(0, 0.05, -1.8), at(0, 1.2, -12)); await shot("ke-back", at(0, 0.05, -10.6), at(0, 1.3, 0)); await shot("kf-mess", at(0.3, 0.05, -13.4), at(0.4, 1.2, -20)); await shot("kf-galley", at(2.5, 0.05, -18.3), at(-3.2, 1.25, -13.9)); await shot("kf-table", at(-0.9, 0.05, -17.6), at(0.9, 0.7, -15.7)); await shot("kf-back", at(-2.2, 0.05, -18.2), at(1.6, 1.3, -12.2)); await shot("kf-window", at(0.9, 0.05, -17.3), at(-0.2, 1.5, -19.4)); await shot("kf-way", at(-1.9, 0.05, MillLongWay.MID), at(12.0, 1.15, MillLongWay.MID)); await shot("kg-iced", at(9.4, 0.05, MillLongWay.MID), at(20, 1.0, MillLongWay.MID)); await shot("kh-lamp", at(12.4, 0.05, MillLongWay.MID + 0.5), at(16.6, 0.9, MillLongWay.MID))
 	# The same as it is cut away: from the side of the hole, half way in, and with little left round whoever is in there.
-	_cut(3, 3); await shot("kh-half", at(12.6, 0.05, MillLongWay.MID + 0.4), at(16.6, 0.9, MillLongWay.MID)); await shot("kh-side", at(14.7, 0.05, MillLongWay.MID + 0.5), at(16.2, 1.1, MillLongWay.MID - 1.0)); _cut(5, 3); for c: Vector3i in [Vector3i(5, 2, 1), Vector3i(5, 2, 2), Vector3i(5, 1, 2), Vector3i(5, 0, 2), Vector3i(6, 2, 2), Vector3i(6, 2, 1)]: k.floe.full[MillFloe.number(c)] = 0
-	k.floe.turns += 1; await shot("kh-last", at(14.9, 0.05, MillLongWay.MID + 0.4), at(17.6, 0.8, MillLongWay.MID))
+	_cut(3, 3, [Vector3i(2, 0, 1), Vector3i(2, 0, 2), Vector3i(2, 2, 1)]); await shot("kh-half", at(12.6, 0.05, MillLongWay.MID + 0.4), at(16.6, 0.9, MillLongWay.MID)); await shot("kh-side", at(14.7, 0.05, MillLongWay.MID + 0.5), at(16.2, 1.1, MillLongWay.MID - 1.0))
+	_cut(7, 3, [Vector3i(5, 0, 1), Vector3i(5, 0, 2), Vector3i(6, 0, 1), Vector3i(6, 0, 2), Vector3i(3, 2, 1), Vector3i(3, 0, 1), Vector3i(4, 0, 1)]); await shot("kh-last", at(14.9, 0.05, MillLongWay.MID + 0.4), at(17.6, 0.8, MillLongWay.MID))
 	k.floe.full.fill(0); k.floe.turns += 1; await idle(3.0); await shot("ki-free", at(24.0, 0.05, MillLongWay.MID), at(40, 1.2, MillLongWay.MID)); await shot("kj-plant", at(49.4, 0.05, -17.2), at(47.0, 1.4, -13.0)); await shot("kj-bench", at(50.4, 0.05, -15.6), at(50.9, 1.15, -13.2)); await shot("kk-valves", at(50.4, 0.05, -16.4), at(51.9, 1.2, -19.6)); await shot("kl-slings", at(51.0, 0.05, -14.2), at(46.6, 1.6, -16.6))
 	k.aft.gate = 1.0; await shot("km-seed", at(56.2, 0.05, -14.3), at(54.4, 1.4, -12.9))
 	# The lamps come on one bay after another down the hold.
