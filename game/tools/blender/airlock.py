@@ -468,9 +468,9 @@ def room():
             for j in range(1, 8):
                 p.box("steel", at((a + b) / 2, -0.008, z - wide / 2 + wide * j / 8), (b - a, 0.010, 0.006), 0)
         for x in (a + 0.30, b - 0.30):  # a clip over the crack holds two of them down, bolted through to the bearer
-            p.box("steel", at(x, 0.0025, 0), (0.050, 0.005, 0.150), 0.0015, "steel")
-            for v in (-0.050, 0.050):
-                nut(p, at(x, 0.005, v), 0.0085)
+            p.box("steel", at(x, 0.0, 0), (0.050, 0.005, 0.150), 0.0015, "steel")
+            for v in (-0.050, 0.050):  # flat heads: what is dragged through here must not catch on them
+                p.lathe("steel", at(x, 0.0025, v), [(0.0150, 0), (0.0142, 0.0010), (0.0090, 0.0010), (0.0080, 0.0042), (0, 0.0044)], 8)
     for x in (INNER, OUTER):
         p.box("cast_dark", at(x, -0.10, -1.2), (0.30, 0.12, 5.2), 0.004, "cast_dark")
     # Its walls: rubber at the foot, a hard dado, thin panels over that; a nose with the lamp under it where the wall turns into the ceiling.

@@ -25,8 +25,8 @@ const WARM: Array = [Color(1.0, 0.90, 0.775), 12.0]
 ## How much of the plain light of a place is left to the skins there, as the rest of what is drawn there has it (MillGame._open_eyes).
 const REST := 0.018
 ## What its windows let through of the sun: old glass, and dust on it. And how far eyes open in here, where so much of the room is out of that sun.
-const GLASS := 0.52
-const EYES := 1.06
+const GLASS := 0.49
+const EYES := 1.13
 static func baked() -> bool: return not OS.has_environment("OLD")
 
 
