@@ -216,9 +216,15 @@ def folds(page, folder):
             ob.data.uv_layers.active = ob.data.uv_layers["page"]
             ob.data.uv_layers["page"].active_render = True
             bpy.ops.object.bake(type="NORMAL")
-    px = np.empty(size * size * 4, "f4")
-    img.pixels.foreach_get(px)
-    px = spread_out(px.reshape(size, size, 4), 8)
+        px = np.empty(size * size * 4, "f4")
+        img.pixels.foreach_get(px)
+        px = px.reshape(size, size, 4)
+        if not fine:
+            own = px
+    # Where a cloth lies close over itself, what was found was the other layer of it, facing some other way: there it keeps its own.
+    other = ((px[..., :3] * 2 - 1) * (own[..., :3] * 2 - 1)).sum(2) < 0.45
+    px[other] = own[other]
+    px = spread_out(px, 8)
     px[..., :3][px[..., :3].sum(2) == 0] = 0.5
     plain = bpy.data.images.new("plain", size, size, alpha=False, is_data=True)
     plain.pixels.foreach_set(px.ravel())
