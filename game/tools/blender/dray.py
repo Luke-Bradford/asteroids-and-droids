@@ -575,7 +575,7 @@ def console(p):
     slope = math.degrees(math.atan2(0.30, 0.44))
     for i, x in enumerate((-2.08, -1.04, 0.0, 1.04, 2.08)):
         turn = math.degrees(math.atan2(-(bent(x + 0.3) - bent(x - 0.3)), 0.6))
-        w = at(x, 0, bent(x), 180 - turn)
+        w = at(x, 0, bent(x), 180 + turn)  # square to the board there, so that neither end of it goes in
         # The board bends and what is on it is flat, so its ends would go into the board: it stands off that far, on a shallow box.
         off = 0.036 if i in (0, 4) else 0.014
         up_ = w @ at(0, 1.665, 0.122 + off)
@@ -670,6 +670,7 @@ def stand(p, x, z, seed):
             nut(p, f @ at(a * 0.155, 0.020, b * 0.155), 0.011)
         foot, top = Vector((x + a * 0.075, 0.02, z - 0.17)), q @ Vector((a * 0.105, 1.30, -0.085))
         p.pipe("alu", [foot, foot + Vector((0, 0.10, 0.0)), q @ Vector((a * 0.105, 0.60, -0.10)), top], 0.021, 0.10, 14)
+        p.lathe("cast", aim(top, top + (q.to_3x3() @ Vector((0, 1, 0)))), [(0.0212, -0.012), (0.0236, -0.012), (0.0236, 0.004), (0.017, 0.010), (0, 0.011)], 14)  # stopped with a plug
         p.lathe("cast", at(*foot), [(0.022, 0), (0.040, 0), (0.040, 0.010), (0.028, 0.040), (0.022, 0.044)], 18)
         for y in (0.86, 1.22):
             p.box("cast", q @ at(a * 0.105, y, -0.062), (0.055, 0.045, 0.055), 0.005)
@@ -914,9 +915,19 @@ def plant():
         for k in range(4):
             p.lathe("rubber", m @ at(0, 0, 0.010 + 0.020 * k, 0, FACE), [(0.084, 0), (0.112, 0.003), (0.118, 0.010), (0.112, 0.017), (0.084, 0.020)], 28)
         p.lathe("steel", m @ at(0, 0, 0.094, 0, FACE), [(0.082, 0), (0.090, 0), (0.090, 0.022), (0.082, 0.022)], 28)
-        mark(p, at(s * 1.24, high - 0.33, -8.866), "fins", 0.050)
-    hung_lamp(p, at(0, high - 0.065, -6.60), 0.72, True, "alu", "strip_warm")
-    p.pipe("cable", [(0.38, high - 0.07, -6.60), (0.52, high - 0.02, -6.60), (0.52, high - 0.02, fore)], 0.007, 0.03, 8)
+        mark(p, at(s * 1.24, high - 0.26, -8.866), "fins", 0.050, 90)  # and the arrow the way it goes
+    hung_lamp(p, at(0, high - 0.065, -7.42), 0.72, True, "alu", "strip_warm")  # before the plant and over it, where one looks for it
+    for s in (-1, 1):
+        p.box("steel", at(s * 0.26, high - 0.028, -7.42), (0.05, 0.056, 0.03), 0.004)
+    p.pipe("cable", [(0.36, high - 0.095, -7.42), (0.50, high - 0.072, -7.42), (0.50, high - 0.072, fore)], 0.007, 0.03, 8)
+    for z in (-7.2, -6.9, -6.4):
+        p.box("alu", at(0.50, high - 0.062, z), (0.034, 0.004 if z == -6.9 else 0.02, 0.016), 0.001)
+    # On the front of the post the plant is minded from, the plate that says how: that post is the ship's own, and bare.
+    m = at(0.72, 0.66, -8.1 + 0.1485)
+    shell(p, "case", m @ at(0, 0, 0.004), (0.235, 0.375, 0.008), 0.03, 0.002)
+    screws(p, m @ at(0, 0, 0.008), [(a * 0.098, c * 0.168) for a in (-1, 1) for c in (-1, 1)], 0.006)
+    mark(p, m @ at(0, 0.070, 0.0082), "seat", 0.115)
+    louvres(p, m @ at(0, -0.085, 0.008), 0.15, 0.11, 5, "cast_dark")
     # Two badges that darkened with whatever got past the blocks. One hook is empty.
     m = at(-1.18, 1.55, fore - 0.004, 180)
     shell(p, "dray_cover", m @ at(0, 0, 0.006), (0.34, 0.30, 0.012), 0.02, 0.003)
@@ -1189,7 +1200,7 @@ def ends():
     grab_rail(p, left(6.2, 0.86, 0.0), 1.9, "tag_yellow", 0.10)
     grab_rail(p, at(-1.5, y1, 6.6, 90, UP), 1.6, "tag_yellow", 0.10)
     mark(p, left(7.84, 1.38, 0.0), "name", 0.42)
-    mark(p, right(7.86, 1.86, 0.0), "name", 0.44)
+    mark(p, right(7.86, 1.52, 0.0), "name", 0.40)  # under the jets, and over the lid
     mark(p, left(4.66, 1.62, 0.0), "number", 0.42)
     mark(p, at(0.6, y1, 5.7, 0, UP), "name", 0.75)
     mark(p, left(7.93, 0.62, 0.0), "lead", 0.075)
@@ -1201,11 +1212,11 @@ def ends():
         quilt(p, right(6.2 + x, y, 0.0), 0, 0, w_, h_, 150 + int(x * 10), tie=0.40, fat=0.040, mat=mat, z=0.022, deep=0, sag=0.012, fine=1.55, fallen=down, lining="hull_lining")
     cover(p, "hull_plate", right(4.68, 1.95, 0.0), 0.50, 0.72, 0.035, 0.06)
     mark(p, right(4.68, 2.12, 0.036), "tag2", 0.045)
-    cover(p, "hull_pale", right(7.90, 1.20, 0.0), 0.62, 0.46, 0.05, 0.06)
-    louvres(p, right(7.90, 1.20, 0.044), 0.40, 0.24, 6, "cast_dark")
+    cover(p, "hull_pale", right(7.90, 0.99, 0.0), 0.62, 0.46, 0.05, 0.06)
+    louvres(p, right(7.90, 0.99, 0.044), 0.40, 0.24, 6, "cast_dark")
     grab_rail(p, right(6.1, 0.80, 0.0), 2.3, "tag_yellow", 0.10)
     x_ = w / 2 + 0.028
-    loom(p, [(x_, 0.62, 4.30), (x_, 0.62, 5.6), (x_, 0.60, 7.1), (x_, 0.66, 7.55), (x_, 0.95, 7.72)], 5, 9, 0.026, (0.006, 0.011), tie=0.5)
+    loom(p, [(x_, 0.62, 4.30), (x_, 0.62, 5.6), (x_, 0.60, 7.1), (x_, 0.64, 7.45), (x_, 0.80, 7.66)], 5, 9, 0.026, (0.006, 0.011), tie=0.5)
     shell(p, "hull_dark", right(4.36, 0.62, 0.030), (0.17, 0.15, 0.075), 0.02, 0.006)  # where it comes out of her
     for z in (4.55, 5.35, 6.2, 7.0):
         p.box("alu", at(w / 2 + 0.030, 0.612, z), (0.062, 0.090, 0.028), 0.004)

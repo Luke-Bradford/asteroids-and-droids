@@ -782,6 +782,7 @@ def dray():
     for k, row in {"00": "LAMPS 1|LAMPS 2|FLOOR|FAN|HEAT|PUMP 1|PUMP 2|RADIO", "01": "HATCH|ARM|HOIST|DOCK|VALVES|VENT|SPARE|SPARE",
                    "40": "JET 1|JET 2|JET 3|JET 4|JET 5|JET 6|JET 7|JET 8", "41": "ENGINE|IGNITE|TANK 1|TANK 2|GYRO 1|GYRO 2|EYE|SPARE"}.items():
         yield f"cb{k}", strip_of(row.split("|"))
+    yield "seat", plate(["Lower it on to the ring", "Shut all three clamps", "Then the handle, up"], CREAM, BLACK, 30, "PLANT", rim=False)
     yield "fins", arrow("TO THE FINS", (92, 62, 40), size=54, much=0.12)
     yield "off", words(["METRES OFF"], TEXT, 60, (206, 204, 194), much=0.2)
     yield "closing", words(["METRES A SECOND"], TEXT, 60, (206, 204, 194), much=0.2)
@@ -925,6 +926,10 @@ def mess():
     yield "drag2", leaned(24, (150, 146, 134))
     yield "elbow1", handled(5)
     yield "elbow2", handled(11)
+    for k in range(1, 5):
+        yield f"creep{k}", creeping(k * 3 + 1)
+    for k in range(1, 4):
+        yield f"scrape{k}", scraped(k * 13)
 
 
 def aft():
@@ -961,30 +966,69 @@ def aft():
     yield "scuff2", leaned(35, (60, 56, 50))
     yield "elbow1", handled(15)
     yield "elbow2", handled(17)
+    for k in range(4, 6):
+        yield f"scrape{k}", scraped(k * 9)
+    for k in range(1, 4):
+        yield f"creep{k}", creeping(k * 5 + 2).resize((700, 210), Image.LANCZOS)
+    yield "log2", listed("PLANT, BY WATCH", [("24", "steady"), ("4", "steady"), ("8", "beds 9 C"), ("12", "ways off"), ("16", "steady")], 330, 34)
 
 
-def scraped(seed, w=620, h=300):
-    """What a broad blade did to paint, at the same reach over and over: strokes side by side, each with the nicks of its edge drawn out along it."""
-    q = np.random.default_rng(seed)
+def scraped(seed, w=600, h=230):
+    """What a broad blade did to paint. No two alike: pushed straight, swung round, let chatter, gone over crosswise, or only a corner of it dug in."""
+    q, kind = np.random.default_rng(seed), seed % 5
     a = np.zeros((h, w), np.float32)
-    for _ in range(9):
-        y, x0, x1 = q.normal(h / 2, h * 0.17), q.uniform(10, w * 0.28), q.uniform(w * 0.66, w - 10)
-        wide = q.uniform(26, 52)
-        for t in np.arange(-wide / 2, wide / 2, 1.0):
-            if q.random() < 0.52:
+    passes = ((5, 24, 40, 0.0, 0.0), (4, 16, 30, 70.0, 0.0), (3, 34, 60, 14.0, 0.0), (6, 12, 26, 0.0, 0.34), (3, 3, 9, 34.0, 0.10))[kind]  # how many, how wide from and to, how bent, how far across
+    for n in range(passes[0]):
+        y, x0, x1 = q.normal(h / 2, h * 0.16), q.uniform(14, w * 0.42), q.uniform(w * 0.58, w - 14)
+        wide, bent, lean = q.uniform(passes[1], passes[2]), passes[3] * q.uniform(0.7, 1.2), (passes[4] if n % 2 else -passes[4]) * q.uniform(0.6, 1.2)
+        for t in np.arange(-wide / 2, wide / 2, 0.7):
+            if q.random() < 0.55:
                 continue
-            j = int(y + t + q.normal(0, 0.5))
-            if 0 <= j < h:
-                i0, i1 = int(x0 + q.normal(0, 20)), int(x1 + q.normal(0, 34))
-                i0, i1 = max(4, i0), min(w - 4, i1)
-                if i1 - i0 > 30:
-                    line = np.interp(np.arange(i1 - i0), [0, 12, (i1 - i0) * 0.7, i1 - i0], [0, 1, 0.7, 0]) * q.uniform(0.15, 0.75)
-                    a[j, i0:i1] = np.maximum(a[j, i0:i1], line)
+            i0, i1 = max(4, int(x0 + q.normal(0, 26))), min(w - 4, int(x1 + q.normal(0, 40)))
+            if i1 - i0 < 30:
+                continue
+            x = np.arange(i0, i1)
+            j = (y + t + bent * (((x - w / 2) / (w / 2)) ** 2 - 0.4) + lean * (x - w / 2) + q.normal(0, 0.5)).astype(int)
+            line = np.interp(x - i0, [0, 12, (i1 - i0) * 0.7, i1 - i0], [0, 1, 0.7, 0]) * q.uniform(0.12, 0.70)
+            if kind == 2:  # it jumped, all along its edge at once
+                line *= np.clip(np.sin((x + t * 0.2) * 0.21 + n) * 2.2 + 0.2, 0, 1)
+            fits = (j >= 3) & (j < h - 3)
+            a[j[fits], x[fits]] = np.maximum(a[j[fits], x[fits]], line[fits])
     a *= 0.55 + 0.45 * noise(w, h, 40)
     img = np.zeros((h, w, 4), np.uint8)
-    img[..., :3] = (168, 170, 168)
-    img[..., 3] = np.clip(a * 255, 0, 210)
+    img[..., :3] = (142, 146, 144)
+    img[..., 3] = np.clip(a * 255, 0, 190)
     return Image.fromarray(img).filter(ImageFilter.GaussianBlur(0.5))
+
+
+def creeping(seed, w=1000, h=300):
+    """Frost that came through at an edge and grew away from it: thick along the foot where the damp got out, thin between, and bare where none did."""
+    q = random.Random(seed)
+    img = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(img)
+    leaks = [(q.uniform(w * 0.08, w * 0.92), q.uniform(40, 150), q.uniform(0.45, 1.0)) for _ in range(4)]
+    for _ in range(5200):
+        x = q.uniform(12, w - 12)
+        much = max([m * np.exp(-((x - c) / s) ** 2) for c, s, m in leaks]) * min(1.0, x / 90, (w - x) / 90)
+        if q.random() > much + 0.02:
+            continue
+        up = abs(q.gauss(0, 0.40)) * much * h * 0.75
+        lean, long = -np.pi / 2 + q.gauss(0, 0.42), q.uniform(8, 44) * (0.35 + 0.65 * much)
+        y = h - 2 - up
+        tone = int(q.uniform(70, 215) * (1 - 0.6 * up / h))
+        ex, ey = x + long * np.cos(lean), y + long * np.sin(lean)
+        d.line([(x, y), (ex, ey)], fill=tone, width=q.choice((1, 1, 2, 3)))
+        for t in (0.35, 0.6, 0.8):
+            for s in (-1, 1):
+                b, k = lean + s, long * 0.34 * (1 - t * 0.6)
+                px, py = x + (ex - x) * t, y + (ey - y) * t
+                d.line([(px, py), (px + k * np.cos(b), py + k * np.sin(b))], fill=int(tone * 0.8), width=1)
+    soft = np.asarray(img.filter(ImageFilter.GaussianBlur(14)), np.float32) * 0.8
+    a = np.clip(np.asarray(img.filter(ImageFilter.GaussianBlur(0.7)), np.float32) + soft * (0.5 + noise(w, h, 60)), 0, 240)
+    a *= np.clip(np.minimum(np.arange(w), np.arange(w)[::-1]) / 30, 0, 1)[None, :] * np.clip(np.arange(h) / 20, 0, 1)[:, None]
+    out = Image.new("RGBA", (w, h), (182, 194, 202, 255))
+    out.putalpha(Image.fromarray(a.astype(np.uint8)))
+    return out
 
 
 def beside(a, b, gap=34):

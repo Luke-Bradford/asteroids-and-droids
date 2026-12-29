@@ -7,6 +7,7 @@ extends Node3D
 const MID := -16.575
 const LAMP := Vector3(17.62, 1.02, MID - 0.02)
 const LAMP_HUE := Color(1.0, 0.56, 0.24)
+const SPILLS := 0.9
 ## Each side of a block is drawn as so many squares by so many.
 const FINE := 5
 ## How far from square the corners between blocks lie, and how far the ends bulge.
@@ -21,6 +22,8 @@ var _mesh := MeshInstance3D.new()
 var _body := StaticBody3D.new()
 var _turns := -1
 var _glow := OmniLight3D.new()
+## What of it gets out of the ice and along to the mess, near nothing, but there is no other light in there.
+var _spill := SpotLight3D.new()
 var _chips := GPUParticles3D.new()
 var _lumps := FastNoiseLite.new()
 ## Blocks on their way out of the hole they were in, and where that is: till then they do not knock on its sides.
@@ -34,11 +37,12 @@ func setup(r: MillKettleRoom) -> void:
 	var solid := func(from: Vector3, to: Vector3) -> void: MillSolid.box(self, (to - from).abs(), (from + to) * 0.5)
 	solid.call(Vector3(l.position.x - 0.6, -0.3, l.position.z - 0.3), Vector3(l.end.x + 2.0, 0, l.end.z + 0.3)); solid.call(Vector3(l.position.x, l.end.y - 0.08, l.position.z - 0.3), Vector3(l.end.x, l.end.y + 0.3, l.end.z + 0.3))
 	for s: float in [-1.0, 1.0]: solid.call(Vector3(l.position.x, 0, MID + s * 1.17), Vector3(l.end.x, 2.6, MID + s * 1.6))
-	_ice = Hall.ice().duplicate(); _ice.set_shader_parameter("bends", 0.045); _ice.set_shader_parameter("fogs", 0.035); _ice.set_shader_parameter("throws", 0.07); _ice.set_shader_parameter("drinks", Vector3(0.26, 0.14, 0.11)); _lumps.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; _lumps.frequency = 0.55; _lumps.seed = 5
+	_ice = Hall.ice().duplicate(); _ice.set_shader_parameter("bends", 0.045); _ice.set_shader_parameter("fogs", 0.035); _ice.set_shader_parameter("throws", 0.07); _ice.set_shader_parameter("drinks", Vector3(0.26, 0.14, 0.11)); _ice.set_shader_parameter("cracks", 1.0); _lumps.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; _lumps.frequency = 0.55; _lumps.seed = 5
 	_mesh.material_override = _ice; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_mesh); _body.collision_mask = 0; _body.collision_layer = 1 | MillClimb.CLING; _body.set_meta("floe", true); add_child(_body)
 	# Whoever it is stands as they were when it met behind them, scraping, with their lamp lit.
 	fellow = MillFellowBody.new(); add_child(fellow); fellow.setup(room.game, MillKettle.AT)
 	_glow.light_color = LAMP_HUE; _glow.light_energy = 0.9; _glow.omni_range = 4.5; _glow.omni_attenuation = 1.4; _glow.position = LAMP; _glow.light_specular = 0.0; add_child(_glow)
+	_spill.light_color = LAMP_HUE; _spill.light_energy = SPILLS; _spill.spot_range = LAMP.x - 3.95; _spill.spot_angle = 17.0; _spill.spot_attenuation = 0.35; _spill.spot_angle_attenuation = 0.5; _spill.light_specular = 0.2; _spill.position = LAMP; _spill.rotation_degrees.y = 90.0; add_child(_spill)
 	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = Vector3.ONE * MillFloe.SIZE * 0.5; m.direction = Vector3.LEFT; m.spread = 70.0; m.initial_velocity_min = 0.1; m.initial_velocity_max = 0.9; m.gravity = Vector3.ZERO; m.scale_min = 0.3; m.scale_max = 1.6; m.angular_velocity_min = -90; m.angular_velocity_max = 90
 	var q := PrismMesh.new(); q.size = Vector3(0.012, 0.020, 0.004); var s := StandardMaterial3D.new(); s.albedo_color = Color(0.86, 0.93, 0.98); s.roughness = 0.25; q.material = s
 	_chips.process_material = m; _chips.draw_pass_1 = q; _chips.amount = 90; _chips.lifetime = 5.0; _chips.explosiveness = 0.96; _chips.one_shot = true; _chips.emitting = false; _chips.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); add_child(_chips)
@@ -94,7 +98,7 @@ func hears(at: Vector3) -> void:
 
 
 func show_as(dt: float) -> void:
-	fellow.show_as(dt); _glow.visible = fellow.visible; _glow.position = fellow.lamp(); _glow.light_energy = 0.9 if not room.game.sim.kettle.fellow.free else 0.45
+	fellow.show_as(dt); _glow.visible = fellow.visible; _glow.position = fellow.lamp(); _glow.light_energy = 0.9 if not room.game.sim.kettle.fellow.free else 0.45; _spill.visible = fellow.visible and not room.game.sim.kettle.fellow.free
 	var f := room.game.sim.kettle.floe; if f.turns != _turns: _made()
 	for t: MillItem in _leaving.keys():
 		if not is_instance_valid(t): _leaving.erase(t)
