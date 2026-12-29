@@ -35,9 +35,9 @@ PAGES = {
     "long": (4096, ["KettleLong", "KettleMouth"]),
     "beds": (4096, ["AftBeds", "AftPartition"]),
     "plant": (4096, ["AftPlant", "AftGate", "Ticker2", "Tap"]),
-    "slung": (2048, ["Sling", "SlingOpen", "SlingLeft", "SlingSmall"]),
+    "slung": (2048, ["Sling", "SlingOpen", "SlingLeft", "SlingSmall", "SlingLeast"]),
     "hold": (4096, ["HoldBay"]),
-    "ends": (4096, ["HoldHead", "HoldEnd", "ColdBank"]),
+    "ends": (4096, ["HoldHead", "HoldEnd", "ColdBank", "HoldRail"]),
 }
 LW, LH, LL, STEP = 2.4, 2.4, 30.0, 1.5
 L = (1.31, 2.50, 0.50)  # the long way: half as wide as its plate is, how high, how it goes over into the roof
@@ -48,6 +48,7 @@ DEEP = 0.24
 START = 0.09  # the long way goes on so far past its own mouth, to the wall of the mess
 HW, FLOOR, ROOF, BAY = old.HW, old.FLOOR, old.ROOF, old.BAY
 HEAD = 5.52  # over the cold plates: what they hang from
+RAIL, TURN = HW / 2 - 1.74, 1.88  # the hold's rail goes round its middle: how far out it stands on either hand, and how far from either end it turns
 
 
 # --- the long way --------------------------------------------------------------------------------
@@ -108,6 +109,8 @@ def long_way():
     shell(p, "cast_dark", at(0.45, 2.27, START - 0.04), (0.34, 0.13, 0.08), 0.02, 0.006)
     # The wall it all goes through at the far end is a hand and a half thick, and this is its near face.
     shell(p, "cast_dark", at(0.45, 2.275, -LL + 0.115), (0.36, 0.17, 0.08), 0.02, 0.006)
+    for x, y, r_, out in ((-0.30, 2.19, 0.105, 0.150), (0.00, 2.24, 0.030, 0.052), (0.13, 2.25, 0.024, 0.044)):  # and a ring round each pipe there
+        p.lathe("steel", at(x, y, -LL + 0.090, 0, FACE), [(out, -0.02), (out, 0.020), (out - 0.004, 0.024), (r_ + 0.014, 0.024), (r_ + 0.010, 0.060), (r_, 0.064)], 26)
     screws(p, at(0.45, 2.275, -LL + 0.155), [(a * 0.160, b * 0.066) for a in (-1, 1) for b in (-1, 1)], 0.007)
     # Lamps long dead, one to every heavy rib but one.
     for k in (2, 6, 14, 18):
@@ -188,7 +191,7 @@ def through_plate(p, pipes, long, first=True):
 def mouth():
     """The far end of the long way: a frame, and nothing in it."""
     p = Raw("KettleMouth")
-    w, h, c = 1.5, 1.92, 0.34  # low enough to go under the great pipe
+    w, h, c = 1.5, 1.88, 0.34  # low enough to go under the great pipe
     pierced(p, "kettle_shell", at(0, 0, 0), arch(1.40, 2.60, 0.54, -0.04), [moved(rounded(w, h, c, 8), 0, h / 2 + 0.05)], 0.18, 0)
     for s in (-1, 1):
         f = at(0, h / 2 + 0.05, s * 0.09, 0 if s > 0 else 180)
@@ -408,10 +411,10 @@ def pillow(p, m, w, h, deep, seed, mat):
             p.inward.append((f, f.calc_center_median() + f.normal))
 
 
-def sling(name, w, h, flap=1.0, seed=1):
+def sling(name, w, h, flap=1.0, seed=1, cloth="sling_cloth"):
     """One of sixty, run up out of blankets and strap: a back, a front laced to it, a pillow, and a strap at each corner to the wires."""
     p, r = Raw(name), random.Random(seed)
-    spot = sack(p, w, h, "sling_cloth", flap, seed)
+    spot = sack(p, w, h, cloth, flap, seed)
     if flap < 1.0:
         if name == "SlingLeft":  # the pillow slid down into it, and a jersey went over the top
             pillow(p, at(-w * 0.09, 0.36 + h * 0.835, 0.030, 0, 6, -19), w * 0.58, h * 0.125, 0.085, seed + 60, "kettle_cloth_new")
@@ -426,7 +429,7 @@ def sling(name, w, h, flap=1.0, seed=1):
     if flap >= 1.0:  # a strap round it, so that whoever was in it did not drift
         ribbon(p, [Vector((x, 0.36 + h * 0.46, z)) for x, z in ((-w * 0.505, 0.0), (-w * 0.47, 0.085), (-w * 0.25, 0.158), (0, 0.176), (w * 0.25, 0.158), (w * 0.47, 0.085), (w * 0.505, 0.0))], 0.042, "webbing", (0, 1, 0), 0.03)
         buckle(p, at(w * 0.16, 0.36 + h * 0.46, 0.176, 12), 0.042)
-    k = {"Sling": 1, "SlingOpen": 2, "SlingSmall": 3, "SlingLeft": 3}[name]
+    k = {"Sling": 1, "SlingOpen": 2, "SlingSmall": 3, "SlingLeft": 3, "SlingLeast": 1}[name]
     mark(p, at(-w * 0.12, 0.36 + h * (0.66 if flap >= 1 else 0.40), 0.17), f"tape{k}", 0.042, r.uniform(-4, 4))
     return p
 
@@ -567,7 +570,7 @@ def gate():
     holes = [(-old.SIDE, 1.52, *old.SEES), (old.SIDE, 1.52, *old.SEES)]
     through(p, 1.0, holes, 0.4)
     for x, y, a, b in holes:
-        pierced(p, "crew_glass", at(x, y, -0.2), rounded(a + 0.04, b + 0.04, 0.22, 7), [], 0.03, 0)
+        pierced(p, "kettle_glass", at(x, y, -0.2), rounded(a + 0.04, b + 0.04, 0.22, 7), [], 0.03, 0)
         bezel(p, "kettle_rib", at(x, y, -0.35), (a + 0.12, b + 0.12, 0.26), (a + 0.02, b + 0.02, 0.22), 0.30, 0.006, n=7)
     shell(p, "kettle_rib", at(0, 2.62, 0.015), (2.3, 0.30, 0.030), 0.03, 0.006)  # a plate over the way, for the words
     screws(p, at(0, 2.62, 0.030), [(a * 1.09, c * 0.10) for a in (-1, 1) for c in (-1, 1)], 0.010)
@@ -575,7 +578,7 @@ def gate():
     return p
 
 
-CLAD = {"liner": "kettle_shell", "liner_dark": "kettle_rib", "cloth": "lagging", "coil": "cast_dark", "motor": "case", "ceramic": "skin_pale", "red": "tag_red", "iron": "cast_dark", "stone": "kettle_top", "frame": "kettle_rib", "sole": "mill_deck", "strip": "strip_dead", "glass": "crew_glass", "pad": "kettle_bag", "fibre": "fibre"}
+CLAD = {"liner": "kettle_shell", "liner_dark": "kettle_rib", "cloth": "lagging", "coil": "cast_dark", "motor": "case", "ceramic": "skin_pale", "red": "tag_red", "iron": "cast_dark", "stone": "kettle_top", "frame": "kettle_rib", "sole": "mill_deck", "strip": "strip_dead", "glass": "kettle_glass", "pad": "kettle_bag", "fibre": "fibre"}
 
 
 def kept(draw, **else_):
@@ -709,14 +712,14 @@ def hold_bay():
         m = at(s * (HW / 2 + 0.06), 0, zc, -90 * s)
         bezel(p, "kettle_bare", m @ at(0, 1.62, 0.02), (w + 0.34, h + 0.34, 0.48), (w, h, 0.32), 0.10, 0.018, n=9)
         bezel(p, "kettle_rib", m @ at(0, 1.62, -0.34), (w + 0.50, h + 0.50, 0.50), (w + 0.02, h + 0.02, 0.33), 0.32, 0.01, n=9)
-        pierced(p, "crew_glass", m @ at(0, 1.62, 0.0), rounded(w + 0.04, h + 0.04, 0.32, 9), [], 0.03, 0)
+        pierced(p, "kettle_glass", m @ at(0, 1.62, 0.0), rounded(w + 0.04, h + 0.04, 0.32, 9), [], 0.03, 0)
         bolted(p, m @ at(0, 1.62, 0.12), rounded(w + 0.20, h + 0.20, 0.42, 9), 0.21, 0.015)
         p.box("kettle_shell", at(s * (HW / 2 + 0.03), -0.045, zc), (0.26, 0.012, step + 0.10), 0.002)  # no gap between her side and the walk
         for x in (-1.05, 1.05):
             skin(p, "kettle_shell", [[m @ Vector((x + u, y, -0.07 + v)) for u, v in ((-0.05, 0), (-0.03, 0.058), (0.03, 0.058), (0.05, 0))] for y in (-0.35, 2.35)])  # proud of the ring
     # The walks: plates on brackets from her side, a kick strip, a rail with a wire under it.
     for s in (-1, 1):
-        x, inner = s * (HW / 2 - 0.92), s * (HW / 2 - 1.74)
+        x, inner = s * (HW / 2 - 0.92), s * RAIL
         for k in range(8):
             z = -(k + 0.5) * BAY / 8
             p.box("mill_deck", at(x, -0.020, z), (1.66, 0.030, BAY / 8 - 0.010), 0.002)
@@ -725,11 +728,9 @@ def hold_bay():
                     nut(p, at(x + a, -0.005, z + b), 0.008)
             loft(p, "kettle_rib", at(s * (HW / 2 + 0.10), -0.30, z, -90 * s), [(0.012, 0.52, 0.002, 0.0), (0.012, 0.10, 0.002, 1.82, 0.0, 0.20)], n=1)
             loft(p, "kettle_rib", at(s * (HW / 2 + 0.10), -0.050, z, -90 * s), [(0.09, 0.012, 0.002, 0.0), (0.09, 0.012, 0.002, 1.82)], n=1)
-            p.pipe("alu", [(inner, 0.0, z), (inner, 1.045, z)], 0.018, None, 12)
-            p.lathe("alu", at(inner, -0.004, z), [(0.045, 0), (0.045, 0.007), (0.022, 0.012), (0.019, 0.024)], 14)
-        p.box("alu", at(inner, 0.055, -BAY / 2), (0.005, 0.11, BAY), 0.001)
-        p.pipe("steel", [(inner, 1.06, 0.0), (inner, 1.06, -BAY)], 0.024, None, 16)
-        p.pipe("steel", [(inner, 0.56, 0.0), (inner, 0.56, -BAY)], 0.006, None, 8)
+            if 0 < k < 7:
+                rail_post(p, inner, z)
+        rail(p, inner, -TURN, -BAY + TURN)
         # Lines to the plates, along under the walk and up past the port.
         a, b = s * (HW / 2 - 0.24), s * (HW / 2 - 0.50)
         run(p, [(a, -0.26, 0.0), (a, -0.26, -BAY)], 0.09, "lagging", 1.0, [((a, -0.26, -(k + 0.75) * BAY / 8), (0, 0, 1), (0, 0.18, 0)) for k in range(0, 8, 2)])
@@ -751,6 +752,38 @@ def hold_bay():
     return p
 
 
+def rail(p, x, a, b):
+    """The hold's rail along the edge of a walk at x, from a to b: what a hand holds, a wire under it, and a strip that stops a boot."""
+    p.box("alu", at(x, 0.055, (a + b) / 2), (0.005, 0.11, abs(a - b)), 0.001)
+    p.pipe("steel", [(x, 1.06, a), (x, 1.06, b)], 0.024, None, 16)
+    p.pipe("steel", [(x, 0.56, a), (x, 0.56, b)], 0.006, None, 8)
+
+
+def rail_post(p, x, z):
+    p.pipe("alu", [(x, 0.0, z), (x, 1.045, z)], 0.018, None, 12)
+    p.lathe("alu", at(x, -0.004, z), [(0.045, 0), (0.045, 0.007), (0.022, 0.012), (0.019, 0.024)], 14)
+
+
+def corners(p, z):
+    """Where the rail turns: a post of its own, a round knuckle that both ways of it are welded into, and an eye for the wires."""
+    for s in (-1, 1):
+        x = s * RAIL
+        p.pipe("alu", [(x, 0.0, z), (x, 1.045, z)], 0.022, None, 14)
+        p.lathe("alu", at(x, -0.004, z), [(0.060, 0), (0.060, 0.008), (0.028, 0.014), (0.023, 0.030)], 18)
+        p.lathe("steel", at(x, 1.06, z), [(0.033 * math.cos(a), 0.033 * math.sin(a)) for a in [(k / 8 - 0.5) * math.pi for k in range(9)]], 20)
+        p.lathe("steel", at(x, 0.56, z), [(0.022, -0.016), (0.031, -0.012), (0.031, 0.012), (0.022, 0.016)], 16)
+
+
+def hold_rail():
+    """What of the rail lies over a join between two bays. It is a piece of its own, for at the hold's two ends the walk goes round there and it may not bar it."""
+    p = Raw("HoldRail")
+    for s in (-1, 1):
+        rail(p, s * RAIL, TURN, -TURN)
+        for z in (-BAY / 16, BAY / 16):
+            rail_post(p, s * RAIL, z)
+    return p
+
+
 def walk_across(p, s, holes=8):
     """The walk along one end of the hold, `s` which way out from the wall it goes, with its rail."""
     inner = HW - 3.44
@@ -761,12 +794,12 @@ def walk_across(p, s, holes=8):
             nut(p, at(x + a, -0.005, s * 0.15), 0.008)
             nut(p, at(x + a, -0.005, s * 1.80), 0.008)
         loft(p, "kettle_rib", at(x, -0.30, 0, 0 if s > 0 else 180), [(0.012, 0.52, 0.002, -0.10), (0.012, 0.10, 0.002, 1.84, 0.0, 0.20)], n=1)
-        x = -inner / 2 + i * inner / 7
-        p.pipe("alu", [(x, 0.0, s * 1.88), (x, 1.045, s * 1.88)], 0.018, None, 12)
-    p.box("alu", at(0, 0.055, s * 1.88), (inner, 0.11, 0.005), 0.001)
-    e = HW / 2 + 0.05
-    p.pipe("steel", [(-e, 1.06, s * 1.88), (e, 1.06, s * 1.88)], 0.024, None, 16)
-    p.pipe("steel", [(-e, 0.56, s * 1.88), (e, 0.56, s * 1.88)], 0.006, None, 8)
+        if 0 < i < 7:
+            rail_post(p, RAIL * (i / 3.5 - 1), s * TURN)
+    p.box("alu", at(0, 0.055, s * TURN), (2 * RAIL, 0.11, 0.005), 0.001)
+    p.pipe("steel", [(-RAIL, 1.06, s * TURN), (RAIL, 1.06, s * TURN)], 0.024, None, 16)
+    p.pipe("steel", [(-RAIL, 0.56, s * TURN), (RAIL, 0.56, s * TURN)], 0.006, None, 8)
+    corners(p, s * TURN)
 
 
 def hold_head():
@@ -798,7 +831,13 @@ def hold_head():
     for y in (1.5, 3.0):  # two arms out of the wall, and a bar across them
         p.box("kettle_rib", at(5.44, y, -0.355), (0.74, 0.06, 0.03), 0.004)
         for x in (5.12, 5.76):
-            p.box("kettle_rib", at(x, y, -0.11), (0.04, 0.06, 0.48), 0.004)
+            p.box("kettle_rib", at(x, y, -0.30), (0.04, 0.06, 0.10), 0.004)
+            # Each stands on a block that goes through the blanket to the wall, with a plate on it and four bolts.
+            shell(p, "kettle_rib", at(x, y, -0.05, 180), (0.15, 0.17, 0.42), 0.012, 0.006)
+            shell(p, "kettle_bare", at(x, y, -0.264, 180), (0.18, 0.20, 0.012), 0.016, 0.003)
+            for a in (-1, 1):
+                for b in (-1, 1):
+                    nut(p, at(x + a * 0.064, y + b * 0.074, -0.270, 180, FACE), 0.010)
     shell(p, "kettle_rib", at(5.44, 2.2, -0.360, 180), (0.40, 0.16, 0.006), 0.01, 0.002)
     for x in (5.26, 5.62):
         p.box("kettle_rib", at(x, 2.25, -0.350), (0.02, 1.52, 0.012), 0.002)
@@ -810,6 +849,9 @@ def hold_end():
     """The far end, that looks along +z: the neck the vapour used to come down, twelve blades shut across it."""
     p = kept(old.hold_end, ceramic="kettle_shell")
     mid, seed = (ROOF + FLOOR) / 2, 800
+    corners(p, TURN)
+    for s in (-1, 1):  # the last bay stops a little short of this wall
+        rail(p, s * RAIL, TURN + 0.20, TURN)
     for i in range(5):
         for s in (-1, 1):
             seed += 1
@@ -827,18 +869,24 @@ def eyes_long():
 
 STANDS = {"KettleMouth": [at(0, 0, -LL)], "AftPartition": [at(0, 0, 0.4)], "AftGate": [at(0, 0, -PLANT)]}
 
+# Each room stands far from the next, so that none hides or darkens another; and with each, what stands in it.
+ROOMS = [["KettleLong", "KettleMouth"], ["AftBeds", "AftPartition"], ["AftPlant", "AftGate"], ["Ticker2"], ["Tap"], ["Sling"], ["SlingOpen"], ["SlingLeft"], ["SlingSmall"], ["SlingLeast"], ["HoldBay"], ["HoldHead"], ["HoldEnd"], ["ColdBank"], ["HoldRail"]]
+
+
+def room(name):
+    """How far off a room stands."""
+    return 60 * next(k for k, names in enumerate(ROOMS) if name in names)
+
 
 def draw():
     start()
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/aft.json").read_text()).items()})
-    made = [long_way(), mouth(), beds(), partition(), plant_room(), gate(), ticker(), kept(old.tap), sling("Sling", 0.51, 1.78, 1.0, 1), sling("SlingOpen", 0.51, 1.78, 0.60, 2), sling("SlingLeft", 0.55, 1.72, 0.79, 11), sling("SlingSmall", 0.44, 1.12, 1.0, 3),
-            hold_bay(), hold_head(), hold_end(), kept(old.bank, fibre="cold_plate")]
+    made = [long_way(), mouth(), beds(), partition(), plant_room(), gate(), ticker(), kept(old.tap), sling("Sling", 0.51, 1.78, 1.0, 1), sling("SlingOpen", 0.51, 1.78, 0.60, 2), sling("SlingLeft", 0.55, 1.72, 0.79, 11), sling("SlingSmall", 0.44, 1.12, 1.0, 3), sling("SlingLeast", 0.39, 0.93, 0.70, 17, "kettle_cloth_new"),
+            hold_bay(), hold_rail(), hold_head(), hold_end(), kept(old.bank, fibre="cold_plate")]
     obs = [p.done() for p in made]
     put, back = shapes.TO_BLENDER, shapes.TO_BLENDER.inverted()
-    # Each room far from the next, so that none hides or darkens another; and with each, what stands in it.
-    rooms = [["KettleLong", "KettleMouth"], ["AftBeds", "AftPartition"], ["AftPlant", "AftGate"], ["Ticker2"], ["Tap"], ["Sling"], ["SlingOpen"], ["SlingLeft"], ["SlingSmall"], ["HoldBay"], ["HoldHead"], ["HoldEnd"], ["ColdBank"]]
-    for k, names in enumerate(rooms):
+    for k, names in enumerate(ROOMS):
         for n in names:
             bpy.data.objects[n].matrix_world = put @ at(k * 60.0, 0, 0) @ (STANDS[n][0] if n in STANDS else at()) @ back
     for ob in obs:
@@ -851,10 +899,10 @@ def draw():
 
 def eyes():
     out = eyes_long()
-    out += [(60 + x, -z, y) for x in (-2.0, -0.6, 0.8, 2.2) for y in (0.4, 1.4, 2.2) for z in (-0.7, -2.4, -4.1, -5.8, -7.6, -9.4, -11.2)]
-    out += [(120 + x, -z, y) for x in (-1.9, -0.6, 0.8, 2.2) for y in (0.4, 1.4, 2.2) for z in (-0.6, -2.2, -3.8, -5.4, -6.5)]
-    out += [(480 + x, -z, y) for x in (-7.2, -4.0, 0.0, 4.0, 7.2) for y in (-5.0, -1.5, 0.7, 1.6, 5.0, 7.6) for z in (-1.0, -4.0, -7.0, -10.0, -13.0)]
-    out += [(540 + x, -z, y) for x in (-7.0, -3.5, 0.0, 3.5, 7.0) for y in (-5.0, 0.7, 1.6, 6.0) for z in (-1.2, -4.0, -9.0)]
+    out += [(room("AftBeds") + x, -z, y) for x in (-2.0, -0.6, 0.8, 2.2) for y in (0.4, 1.4, 2.2) for z in (-0.7, -2.4, -4.1, -5.8, -7.6, -9.4, -11.2)]
+    out += [(room("AftPlant") + x, -z, y) for x in (-1.9, -0.6, 0.8, 2.2) for y in (0.4, 1.4, 2.2) for z in (-0.6, -2.2, -3.8, -5.4, -6.5)]
+    out += [(room("HoldBay") + x, -z, y) for x in (-7.2, -4.0, 0.0, 4.0, 7.2) for y in (-5.0, -1.5, 0.7, 1.6, 5.0, 7.6) for z in (-1.0, -4.0, -7.0, -10.0, -13.0)]
+    out += [(room("HoldHead") + x, -z, y) for x in (-7.0, -3.5, 0.0, 3.5, 7.0) for y in (-5.0, 0.7, 1.6, 6.0) for z in (-1.2, -4.0, -9.0)]
     return out
 
 

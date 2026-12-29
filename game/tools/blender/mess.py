@@ -349,7 +349,7 @@ def mess():
     bolted(p, f @ at(0, 0, 0.12), rounded(pw + 0.26, ph + 0.26, 0.34, 7), 0.20, 0.015)
     seal = [f @ Vector((x, y, 0.010)) for x, y in rounded(pw - 0.012, ph - 0.012, 0.234, 7)]
     p.pipe("rubber", seal + seal[:1], 0.013, 0.0, 6)
-    pierced(p, "crew_glass", end @ at(0, 1.5, -0.02), rounded(pw + 0.04, ph + 0.04, 0.26, 7), [], 0.03, 0)
+    pierced(p, "kettle_glass", end @ at(0, 1.5, -0.02), rounded(pw + 0.04, ph + 0.04, 0.26, 7), [], 0.03, 0)
     # The blanket the window had for the nights, rolled up over it. Nobody was left to let it down.
     top = [end @ Vector((x, 2.44 + 0.012 * math.sin(x * 2.3), 0.150)) for x in [t * 0.05 - 1.35 for t in range(55)]]
     sock(p, top, 0.088, 21, "kettle_cloth")
@@ -388,7 +388,6 @@ def mess():
     wall_ = lambda x, y: Vector((-M[0] + 0.005, y, z(2.5) - x))
     for x, y, way, k, high in ((-0.83, 1.80, (0, 0, -1), 1, 0.33), (0.83, 1.42, (0, 0, 1), 2, 0.22), (0.26, 1.995, (0, 1, 0), 3, 0.17), (-0.10, 1.085, (0, 1, 0), 4, 0.24)):
         creep(p, wall_(x, y), (1, 0, 0), way, k, high)
-    rime(p, at(-M[0] + 0.005, 2.28, z(2.5) + 0.56, 90), 2, 0.46, 40, 0.0045)
     # The front wall, either side of the way in, clear of the wheel. Then overhead, but for one that was taken too.
     for n, (x, y, wide, high, mat) in enumerate(((2.05, 1.32, 1.62, 2.10, "kettle_cloth"), (3.14, 1.32, 0.44, 2.10, "kettle_cloth_old"), (-2.28, 1.32, 1.70, 2.10, "kettle_cloth"))):
         quilt(p, front @ at(0, 0, 0.055), -x, y, wide, high, 100 + n, mat=mat, tie=0.42, fat=0.050, z=-0.02, deep=0.055, lining="kettle_lining", fine=1.2)
@@ -399,7 +398,6 @@ def mess():
             quilt(p, at(s * 1.95, M[1] - DEEP, z(k + 0.5), 0, 90), 0, 0, 2.05, long, 110 + k * 2 + (s > 0), mat="kettle_cloth_old" if (k, s) == (1, -1) else "kettle_cloth", **(was | {"tie": 0.5, "fine": 1.4, "sag": 0.02}))
     for x, dz, way, k, high in ((1.75, -0.83, (0, 0, 1), 2, 0.34), (2.45, 0.83, (0, 0, -1), 1, 0.24), (1.215, 0.25, (1, 0, 0), 3, 0.17)):
         creep(p, (x, M[1] - 0.005, z(2.5) + dz), (0, -1, 0), way, k, high)
-    rime(p, at(2.62, M[1] - 0.005, z(2.5) - 0.50, 0, 90), 4, 0.52, 100, 0.0045)
     for i in range(4):
         for j in range(3):
             p.lathe("steel", at(1.05 + i * 0.6, M[1], z(2.5) - 0.7 + j * 0.7, 0, 0, 180), [(0.013, 0), (0.013, 0.003), (0.006, 0.004), (0.006, 0.135), (0, 0.135)], 7)

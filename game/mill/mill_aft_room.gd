@@ -71,6 +71,7 @@ func setup(r: MillKettleRoom) -> void:
 	var beds := _put("AftBeds", Vector3(b.position.x, 0, MID), -90.0); var first := _put("AftPartition", Vector3(b.position.x - 0.4, 0, MID), -90.0); var last := _put("AftPartition", Vector3(b.end.x, 0, MID), -90.0); _put("AftPlant", Vector3(p.position.x, 0, MID), -90.0); _put("AftGate", Vector3(p.end.x, 0, MID), -90.0)
 	MillSolid.like(_put("Ticker2", STANDS)); hall.filth = 0.35; _put("HoldHead", Vector3(h.position.x, 0, MID), -90.0); _put("HoldEnd", Vector3(h.end.x, 0, MID), -90.0)
 	for k in 4: _put("HoldBay", Vector3(h.position.x + MillAft.BAY * k, 0, MID), -90.0)
+	for k in [1, 2, 3]: _put("HoldRail", Vector3(h.position.x + MillAft.BAY * k, 0, MID), -90.0)
 	hall.filth = 0.0
 	for k in 2: var n := Node3D.new(); n.position = STANDS + TAPS[k]; n.scale = Vector3.ONE * SIZES[k]; add_child(n); _put("Tap", Vector3.ZERO, 0.0, true).reparent(n, false); _handles.append(n)
 	for k in 2: for s in 2: _says(MillAft.TO[s], STANDS + TAPS[k] + Vector3(0.215, 0.42 if s == 0 else -0.42, -0.174), 0.0, 0.040, Color(0.07, 0.07, 0.07))
@@ -97,7 +98,7 @@ func _hung() -> void:
 		var wall := MID + s * (b.size.z * 0.5 - 0.06)
 		for c in 3: for k in ROW: hang.call(["SlingOpen", "SlingLeft"][(k + c) % 2] if rng.randf() < 0.22 else "Sling", Vector3(b.position.x + c * cell + 0.42 + (k + 0.5) * (cell - 0.84) / ROW, 0.04, wall), 0.0 if s < 0.0 else 180.0)
 		for c: int in [1, 2]: for face: float in [-1.0, 1.0]: for k in LINE: hang.call(["SlingOpen", "SlingLeft"][k % 2] if rng.randf() < 0.3 else "Sling", Vector3(b.position.x + c * cell + face * 0.03, 0.02, wall - s * (0.36 + 0.62 * k)), 90.0 * face)
-	for z: float in [-18.62, -18.12]: _put("SlingSmall", Vector3(MillAft.PLANT.position.x + 0.04, 0.55, z), 90.0)
+	_put("SlingSmall", Vector3(MillAft.PLANT.position.x + 0.04, 0.55, -18.62), 90.0); _put("SlingLeast", Vector3(MillAft.PLANT.position.x + 0.04, 0.68, -18.10), 90.0)
 	for k in range(MillSleep.HERS, MillSleep.STALLS.size()): _put("SlingOpen" if k == MillSleep.HERS else "SlingLeft", MillSleep.STALLS[k] - MillKettle.AT - Vector3(0.21, 0, 0), 90.0)
 
 
