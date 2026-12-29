@@ -58,23 +58,46 @@ class Her(Ship):
     def hatch(self, at, out, r, mat="door", dogs=8, glass=0.0):
         """A round door: a coaming, a leaf domed a little, dogs round it, and a handle."""
         at, out = Vector(at), Vector(out).normalized()
-        self.turned(at, out, [(r + 0.02, 0.0), (r + 0.30, 0.0), (r + 0.30, 0.16), (r + 0.22, 0.24), (r + 0.06, 0.24), (r + 0.02, 0.18), (r + 0.02, 0.06)], "frame", 32, SMALL)
-        self.turned(at, out, [(r, 0.05), (r * 0.94, 0.11), (r * 0.6, 0.17), (max(glass, 0.0), 0.19)] + ([(0.0, 0.19)] if not glass else []), mat, 32, SMALL)
+        n = 64 if r > 1 else 32
+        self.turned(at, out, [(r + 0.02, 0.0), (r + 0.30, 0.0), (r + 0.30, 0.16), (r + 0.22, 0.24), (r + 0.06, 0.24), (r + 0.02, 0.18), (r + 0.02, 0.06)], "frame", n, SMALL)
+        step = [(r * 0.94, 0.11), (r * 0.74, 0.15), (r * 0.73, 0.19), (r * 0.67, 0.20), (r * 0.66, 0.165), (r * 0.6, 0.17)] if r > 1 else [(r * 0.94, 0.11), (r * 0.6, 0.17)]
+        self.turned(at, out, [(r, 0.05)] + step + [(max(glass, 0.0), 0.19)] + ([(0.0, 0.19)] if not glass else []), mat, n, SMALL)
         if glass:
             self.turned(at, out, [(glass + 0.07, 0.17), (glass + 0.07, 0.24), (glass, 0.24), (glass, 0.17)], "frame", 24, SMALL)
-            self.turned(at, out, [(glass, 0.18), (0.0, 0.185)], "glass", 24, SMALL)
+            self.pane(at, out, glass, 0.18)
         s = out.cross(Vector((0, 1, 0)) if abs(out.y) < 0.9 else Vector((1, 0, 0))).normalized()
         t = s.cross(out)
         for k in range(dogs):
             a = (k + 0.5) * math.tau / dogs
             o = s * math.cos(a) + t * math.sin(a)
             self.beam(at + o * (r - 0.14) + out * 0.20, at + o * (r + 0.22) + out * 0.27, 0.10, 0.07, "steel")
+        if r > 1:
+            self.leaf(at, out, s, t, r)
+            return
         e = t * (r * 0.62)
         self.grab(at + e - s * 0.22 + out * 0.15, at + e + s * 0.22 + out * 0.15, out)
 
+    def leaf(self, at, out, s, t, r):
+        """What a door as wide as a stretcher has on it besides: the two arms it swings on, a bar to pull it by at either hand, and the valve that is
+        opened first, with its red grip."""
+        for e in (-0.42, 0.42):
+            a, b = at + t * e + s * (r + 0.42), at + t * e * 0.8 + s * r * 0.30
+            self.beam(a + out * 0.14, b + out * 0.26, 0.20, 0.10, "frame")
+            self.beam(b + out * 0.10 - s * 0.10, b + out * 0.27 + s * 0.10, 0.26, 0.20, "steel")
+            self.beam(a - t * 0.20 + out * 0.14, a + t * 0.20 + out * 0.14, 0.17, 0.17, "steel")
+        for e in (-1, 1):
+            self.grab(at + t * e * r * 0.56 - s * 0.42 + out * 0.16, at + t * e * r * 0.56 + s * 0.42 + out * 0.16, out, "rail", 0.034, 0.17)
+        v = at - s * r * 0.52
+        self.turned(v, out, [(0.15, 0.10), (0.15, 0.24), (0.11, 0.28), (0.0, 0.29)], "steel", 20, SMALL)
+        self.beam(v + out * 0.31 - t * 0.04, v + out * 0.31 + t * 0.30, 0.05, 0.04, "steel")
+        self.beam(v + out * 0.31 + t * 0.20, v + out * 0.31 + t * 0.44, 0.07, 0.07, "grip")
+
+    def pane(self, at, out, r, h):
+        self.turned(at, out, [(r, h), (r * 0.6, h + 0.004), (0.0, h + 0.006)], "glass", 24, SMALL)
+
     def port(self, at, out, r=0.34):
         self.turned(at, out, [(r, 0.0), (r + 0.14, 0.0), (r + 0.14, 0.09), (r + 0.09, 0.13), (r, 0.10)], "frame", 20, SMALL)
-        self.turned(at, out, [(r, 0.04), (0.0, 0.045)], "glass", 20, SMALL)
+        self.pane(at, out, r, 0.04)
 
     def arc(self, mid, a, b, r, frm, to, thick, mat, n=10):
         """A bent bar: about `mid`, in the plane of `a` and `b`, from one angle to another (degrees)."""
@@ -139,7 +162,7 @@ def receiving(s):
     s.on("Door")
     x0, x1, y0, y1, z0, z1 = -8.0, 16.0, -7.4, FOOT, -25.6, -13.0
     s.m = Matrix.Translation(((x0 + x1) / 2, 0, (z0 + z1) / 2)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
-    pod(s, z1 - z0, y0, y1 + 0.1, x1 - x0, 0.85, "hull", (-9.7, 2.9, 10.3), 0.85)
+    pod(s, z1 - z0, y0, y1 + 0.1, x1 - x0, 0.85, "hull", (-10.75, 2.6, 10.55), 0.85)
     s.m = Matrix.Identity(4)
     out = Vector((0, 0, -1))
     mid = Vector((11.6, -4.75, z0))
@@ -158,9 +181,9 @@ def receiving(s):
     s.tube([(9.9, y + 0.12, z0 - 3.0), (13.3, y + 0.12, z0 - 3.0)], 0.032, "grip", 6, SMALL)
     s.sign("name", (0.7, -4.1, z0 - 0.012), (-1, 0, 0), (0, 1, 0), 2.25)
     s.sign("board", (0.9, -6.0, z0 - 0.012), (-1, 0, 0), (0, 1, 0), 0.55)
-    s.sign("line", (7.7, -2.75, z0 - 0.012), (-1, 0, 0), (0, 1, 0), 0.24)
-    s.port((-6.2, -4.1, z0), out)
-    s.port((14.6, -3.4, z0), out, 0.26)
+    s.sign("line", (8.95, -4.0, z0 - 0.012), (0, 1, 0), (1, 0, 0), 0.30)  # up between the two of them, as one goes
+    s.port((7.62, -4.75, z0), out, 0.30)  # from where somebody looked out for whoever was coming
+    s.port((x1, -4.6, -21.6), (1, 0, 0), 0.30)
     # The one lamp of hers there still is, on its neck under the edge of the deck, and the dark plate that it runs off.
     s.tube([(5.4, -1.1, -26.0), (5.4, -1.1, -27.1), (5.2, -1.45, -27.7), (5.0, -1.8, -27.9)], 0.055, "steel", 6, SMALL)
     way = Vector((3.6, -4.9, -25.6)) - Vector((5.0, -1.8, -27.9))
@@ -170,12 +193,14 @@ def receiving(s):
     s.slab([(6.1, -0.52, -26.05), (7.1, -0.52, -26.05), (7.1, -0.40, -26.55), (6.1, -0.40, -26.55)], 0.05, "fin", SMALL)
     s.tube([(6.6, -0.62, -26.1), (6.6, -1.3, -26.08), (5.5, -1.3, -26.08)], 0.022, "rubber", 5, SMALL)
     # The way in: two lines from the board up the face of her and over the edge, on stand-offs, with a paddle at each to be found by in the dark.
-    for x in (8.65, 9.75):
+    for x in (8.45, 9.45):
         pts = [(x, -5.7, z0 - 0.30), (x, -4.2, z0 - 0.42), (x, -2.4, z0 - 0.80), (x, -1.1, -26.55), (x, -0.42, -26.50)]
         s.line(pts, "rope", 0.024)
         for q in pts:
             q = Vector(q)
-            s.wire(q, (q.x, q.y, max(q.z + 0.3, z0) if q.y < FOOT else -26.0), 0.026, "rail")
+            to = z0 + 0.08 if q.y < FOOT else -26.0
+            s.wire(q, (q.x, q.y, to), 0.030, "rail")
+            s.box(q.x - 0.09, q.x + 0.09, q.y - 0.09, q.y + 0.09, min(to, z0 if q.y < FOOT else to) - 0.03, to + 0.02, "steel", 0.01, SMALL)
             s.box(q.x - 0.07, q.x + 0.07, q.y - 0.11, q.y + 0.11, q.z - 0.035, q.z - 0.015, "paddle", 0, SMALL)
     # And a line that hangs out from the board for whoever comes in short of it, with a float at the end.
     pts = [(12.9, y, z0 - 2.95)]
@@ -191,8 +216,12 @@ def receiving(s):
             s.grab(a.lerp(b, (k + 0.12) / n), a.lerp(b, (k + 0.88) / n), o)
     # Underneath: two lids over what is worked on from outside.
     for x in (-3.0, 4.0):
-        s.box(x - 1.3, x + 1.3, y0 - 0.07, y0 + 0.05, -21.6, -18.4, "hull", 0.05, SMALL)
-        s.grab((x - 0.4, y0 - 0.07, -21.3), (x + 0.4, y0 - 0.07, -21.3), (0, -1, 0))
+        s.box(x - 1.42, x + 1.42, y0 - 0.06, y0 + 0.05, -21.72, -18.28, "frame", 0.03, SMALL)
+        s.box(x - 1.3, x + 1.3, y0 - 0.15, y0 + 0.05, -21.6, -18.4, "hull", 0.06, SMALL)
+        s.grab((x - 0.4, y0 - 0.15, -21.3), (x + 0.4, y0 - 0.15, -21.3), (0, -1, 0))
+        for z in (-21.0, -20.0, -19.0):
+            for e in (-1, 1):
+                s.beam((x + e * 1.18, y0 - 0.17, z), (x + e * 1.48, y0 - 0.10, z), 0.12, 0.06, "steel")
     s.tube([(STEM[0], -5.0, z1 + 0.2), (STEM[0], -5.0, -3.0)], 1.5, "quilt", 20, BIG)
     for z in (-12.2, -9.2, -6.2):
         s.ring((STEM[0], -5.0, z), (0, 0, 1), 1.52, 0.30, 0.22, "frame", 24)
@@ -330,7 +359,7 @@ def plant(s):
             for x in (wide[0] - 0.06, wide[1] + 0.06):
                 s.tube([(x, y + one, a), (x, y, b)], 0.07, "pipe", 6, SMALL)
     for z in (-9.0, 9.0):  # held off from the trunk
-        s.tube([(STEM[0] + 3.7, -21.2, STEM[1] + z * 0.18), (24.6, -6.9, z)], 0.24, "frame", 10, SMALL)
+        s.tube([(STEM[0] + 3.7, -21.2, STEM[1] + z * 0.18), (24.6, -6.9, z)], 0.24, "frame", 20, SMALL)
 
 
 # --- the hand -------------------------------------------------------------------------------------
@@ -382,8 +411,9 @@ def ward(s, k):
         n = round((long - 1.2) / 2.5)
         for i in range(n):
             u, w = 1.4 + (long - 1.4) * i / n, 1.4 + (long - 1.4) * (i + 1) / n
-            s.wire((e * (WIDE + 0.42), -0.5, u), (e * (WIDE + 0.42), -0.5, w), 0.028, "rail")
-            s.wire((e * (WIDE - 0.1), -0.5, u), (e * (WIDE + 0.42), -0.5, u), 0.028, "rail")
+            s.wire((e * (WIDE + 0.36), -0.5, u), (e * (WIDE + 0.36), -0.5, w), 0.034, "rail")
+            s.wire((e * (WIDE - 0.1), -0.5, u), (e * (WIDE + 0.36), -0.5, u), 0.034, "rail")
+            s.box(e * (WIDE + 0.02) - 0.07, e * (WIDE + 0.02) + 0.07, -0.62, -0.38, u - 0.12, u + 0.12, "steel", 0.02, SMALL)
         s.grab((e * 1.15, -0.6, long + 1.22), (e * 1.15, 0.6, long + 1.22), (0, 0, 1))
         s.tube([(e * 0.95, 2.86, 0.9), (e * 0.95, WIDE - 0.02, 1.7), (e * 0.95, WIDE + 0.02, long - 0.6)], 0.09, "pipe", 6, SMALL)
     # A flat plate under the near end, with its number.
@@ -397,7 +427,7 @@ def ward(s, k):
     r = WALK + 1.3 + HEAD + (bays - (2 if bays > 3 else 1)) * BAY
     foot, head = Vector((STEM[0], -21.2, STEM[1])), out_at(deg, r, LEVEL - WIDE - 0.1)
     o = Vector((head.x - foot.x, 0, head.z - foot.z)).normalized()
-    s.tube([foot + o * 3.75, head], 0.24, "frame", 10, SMALL)
+    s.tube([foot + o * 3.75, head], 0.24, "frame", 24, SMALL)
     s.beam(foot + o * 3.3, foot + o * 3.95 + Vector((0, 0.25, 0)), 0.55, 0.55, "steel")
     s.beam(head - Vector((0, 0.15, 0)), head + Vector((0, 0.42, 0)), 0.5, 0.5, "steel")
 
@@ -432,15 +462,15 @@ def louvres(s, z, seed):
 
 def cape(s, k, long):
     """Film out of the store, hung over a ward from about its middle to past its end, tied down with cord, and burnt since."""
-    z0, z1, nz, nu = HEAD + 5.6, long + 1.9, 46, 30
+    z0, z1, nz, nu = HEAD + 5.6, long + 1.9, 96, 64
     v, f = [], []
     for i in range(nz + 1):
-        z = z0 + (z1 - z0) * i / nz + 0.7 * (noise.noise((3.1 * k, i * 0.05, 9.0)))
+        z = z0 + (z1 - z0) * i / nz + 0.7 * (noise.noise((3.1 * k, i * 0.024, 9.0)))
         # It is drawn in where a cord goes round, and hangs lower at some places than at others.
-        tied = min(abs((z - z0) - d) for d in (1.2, 6.0, 11.0, 15.4)) if True else 0
+        tied = min(abs((z - z0) - d) for d in (1.2, 6.0, 11.0, 15.4))
         for j in range(nu + 1):
             u = j / nu * 2 - 1
-            low = 118 + 26 * noise.noise((z * 0.33, 4.0 + k, 2.0 if u > 0 else -2.0)) + 12 * noise.noise((z * 1.9, 1.0 + k, 5.0 if u > 0 else -5.0))
+            low = 118 + 26 * noise.noise((z * 0.33, 4.0 + k, 2.0 if u > 0 else -2.0)) + 12 * noise.noise((z * 1.9, 1.0 + k, 5.0 if u > 0 else -5.0)) + 5 * noise.noise((z * 5.3, 2.0 + k, 5.0 if u > 0 else -5.0))
             a = math.radians(u * low)
             fold = noise.noise((z * 0.42, u * 3.2, 7.0 * k)) * 0.30 + abs(noise.noise((z * 1.1, u * 6.0, 3.0 + k))) * 0.26 + noise.noise((z * 3.1, u * 13.0, k)) * 0.07
             free = max(0.0, abs(a) - 1.45)
@@ -448,7 +478,7 @@ def cape(s, k, long):
             r = max(r, WIDE + 0.13)
             if z > long:  # past the end it has nothing under it, and has curled in
                 r *= 1 - 0.10 * (z - long) ** 2 * (0.5 + abs(fold) * 2)
-            v.append((math.sin(a) * r, math.cos(a) * r, z + 0.25 * noise.noise((u * 5, z * 0.2, 1.0))))
+            v.append((math.sin(a) * r, math.cos(a) * r, z + 0.25 * noise.noise((u * 5, z * 0.2, 1.0)) + (0.22 * noise.noise((u * 17, 3.0 * k, 1.0)) if i in (0, nz) else 0)))
     w = nu + 1
     uv = []
     for i in range(nz):
@@ -456,7 +486,7 @@ def cape(s, k, long):
             f.append((i * w + j, i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j))
             uv.append([(z0 + (z1 - z0) * p / nz, q * 0.42) for p, q in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))])
     # Turned to look away from the ward.
-    n = (Vector(v[f[15][1]]) - Vector(v[f[15][0]])).cross(Vector(v[f[15][3]]) - Vector(v[f[15][0]]))
+    n = (Vector(v[f[nu // 2][1]]) - Vector(v[f[nu // 2][0]])).cross(Vector(v[f[nu // 2][3]]) - Vector(v[f[nu // 2][0]]))
     if n.y < 0:
         f, uv = [q[::-1] for q in f], [q[::-1] for q in uv]
     s.put(v, f, "cape", BIG, uv, False)
@@ -500,7 +530,7 @@ def arm(s):
         foot = Vector((STEM[0], w, STEM[1]))
         head = Vector((x, y - 1.3, z))
         o = Vector((head.x - foot.x, 0, head.z - foot.z)).normalized()
-        s.tube([foot + o * 3.25, head], 0.22, "frame", 10, SMALL)
+        s.tube([foot + o * 3.25, head], 0.22, "frame", 20, SMALL)
 
 
 def fork(s, x, e, number):

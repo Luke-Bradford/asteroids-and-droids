@@ -50,13 +50,13 @@ const POINT := 9.0
 ## The sun as the lamp in the shaft has it on her deck, and how much of that is thrown about: off the shade when all of the light lies on what is
 ## hers, and when none does; and off the ship behind, when it lies on her stern.
 const SUN := 9.0
-const SHADE := 1.0
-const NEVER := 0.25
-const STERN := 0.20
-const ALWAYS := 0.22
+const SHADE := 2.5
+const NEVER := 0.40
+const STERN := 0.65
+const ALWAYS := 0.35
 ## The rim: how wide the front skin's hem stands out past the others, at the most and the least, and how much brighter it is by the tear, where that
 ## skin has let go of the rest. Then how many pieces it is drawn in.
-const HEM := Vector2(0.10, 0.42)
+const HEM := Vector2(0.18, 0.42)
 const BY_TEAR := 2.4
 const SPREAD := 0.30
 const PIECES := 720
@@ -142,7 +142,7 @@ static func _rim() -> Array:
 	var n := _noise(0.035); var line := []
 	for i in PIECES + 1:
 		var a := TAU * i / PIECES; var at := Vector3(cos(a), 0, sin(a)) * (MillGlare.OVER + 0.05); var much := clampf(n.get_noise_3dv(at) * 1.3 + 0.5, 0.0, 1.0); var off := absf(wrapf(a, -PI, PI)); var near := exp(-pow(off / SPREAD, 2.0))
-		line.append([at + Vector3(0, n.get_noise_3dv(at * 2.0 + Vector3(90, 0, 0)) * 0.25, 0), lerpf(HEM.x, HEM.y, much) * (1.0 + near * 0.6), lerpf(0.55, 1.0, much) * (1.0 + near * BY_TEAR)])
+		line.append([at + Vector3(0, n.get_noise_3dv(at * 2.0 + Vector3(90, 0, 0)) * 0.25, 0), lerpf(HEM.x, HEM.y, much) * (1.0 + near * 0.6), lerpf(0.75, 1.0, much) * (1.0 + near * BY_TEAR)])
 	return [line]
 
 
