@@ -70,13 +70,13 @@ class Tom(Ship):
         self.put([P(q, 0) for q in hole] + [P(q, -thick) for q in hole], [(i, (i + 1) % m, m + (i + 1) % m, m + i) for i in range(m)], "edge", SMALL, None, False)
         self.put([P(q, 0) for q in out] + [P(q, -thick) for q in out], [((i + 1) % m, i, m + i, m + (i + 1) % m) for i in range(m)], "edge", SMALL, None, False)
 
-    def rim(self, o, u, v, outline, wide, deep, mat, foot=0.0):
+    def rim(self, o, u, v, outline, wide, deep, mat):
         """A frame standing up round a hole."""
         o, u, v = Vector(o), Vector(u), Vector(v)
         n, m = u.cross(v), len(outline)
         ring = lambda k, d: [o + u * a * (1 + k / max(math.hypot(a, b), 1e-6)) + v * b * (1 + k / max(math.hypot(a, b), 1e-6)) + n * d for a, b in outline]
         c = min(wide, deep) * 0.2
-        rows = [ring(wide, foot), ring(wide, deep - c), ring(wide - c, deep), ring(c, deep), ring(0, deep - c), ring(0, foot - 0.10)]
+        rows = [ring(wide, 0), ring(wide, deep - c), ring(wide - c, deep), ring(c, deep), ring(0, deep - c), ring(0, 0)]  # no deeper: the cut edge of the plate begins there
         self.put([q for r in rows for q in r], [(a * m + i, a * m + (i + 1) % m, (a + 1) * m + (i + 1) % m, (a + 1) * m + i) for a in range(len(rows) - 1) for i in range(m)], mat, SMALL, None, False)
 
     def plug(self, a, b, r, mat, n=6):
@@ -145,10 +145,10 @@ def post(s, y0, y1):
     for sx in (-1, 1):
         for sz in (-1, 1):
             x, z = sx * 4.40, sz * 4.40
-            v = chamfered(-0.48, 0.48, -0.48, 0.48, 0.09)
+            v = chamfered(-0.53, 0.53, -0.53, 0.53, 0.10)  # clear of the old column, which comes out to 4.88
             rows = [y0 + (y1 - y0) * k / 5 for k in range(6)]
             pts = [(x + a, y, z + b) for y in rows for a, b in v]
-            girth = [0, 0.96 * 0.8, 0.9, 1.7, 1.8, 2.6, 2.7, 3.5, 3.6]
+            girth = [0, 0.86, 1.0, 1.86, 2.0, 2.86, 3.0, 3.86, 4.0]
             s.put(pts, [(k * 8 + i, k * 8 + (i + 1) % 8, k * 8 + 8 + (i + 1) % 8, k * 8 + 8 + i) for k in range(5) for i in range(8)], "post", SMALL,
                   [[(rows[k], girth[i]), (rows[k], girth[i + 1]), (rows[k + 1], girth[i + 1]), (rows[k + 1], girth[i])] for k in range(5) for i in range(8)])
 
@@ -495,9 +495,17 @@ def torn(s, r):
     # What the four ropes are made fast to: two box beams across from column to column, and a socket for each rope with its pin through.
     for sz in (-1, 1):
         z = sz * 2.7
-        s.box(-4.1, 4.1, y - 0.52, y + 0.10, z - 0.34, z + 0.34, "girder", 0.05, SMALL)
+        s.box(-4.1, 4.1, y - 0.49, y + 0.07, z - 0.27, z + 0.27, "girder", 0, SMALL)
+        for q in (y - 0.52, y + 0.07):  # its covers stand out past its sides, and are welded there
+            s.box(-4.1, 4.1, q, q + 0.03, z - 0.34, z + 0.34, "girder", 0.008, SMALL)
+        for x in (-3.72, -2.7, 2.7, 3.72):  # it is bolted up to the columns, and doubled where a rope pulls
+            half = 0.44 if abs(x) < 3 else 0.22
+            s.box(x - half, x + half, y - 0.555, y - 0.52, z - 0.29, z + 0.29, "frame", 0.008, SMALL)
+            for u in (-half + 0.08, 0.0, half - 0.08) if half > 0.3 else (-half + 0.08, half - 0.08):
+                for e in (-0.21, 0.21):
+                    s.plug((x + u, y - 0.555, z + e), (x + u, y - 0.60, z + e), 0.032, "steel")
         for x in (-1.35, 0.0, 1.35):
-            s.box(x - 0.03, x + 0.03, y - 0.52, y + 0.12, z - 0.42, z + 0.42, "girder", 0, SMALL)
+            s.box(x - 0.03, x + 0.03, y - 0.485, y + 0.065, z - 0.33, z + 0.33, "girder", 0, SMALL)
         for sx in (-1, 1):
             x = sx * 2.7
             for e in (-0.26, 0.26):
