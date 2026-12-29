@@ -93,6 +93,10 @@ def watch(room):
         FIRST[p.name] = p.bm.verts[0].co.copy()
         return old(p, *a)
     shapes.Piece.done = done
+    def begun(p, *a, old=shapes.Piece.__init__, **k):  # numbered from the start: adding the numbers later loses every face somebody still holds
+        old(p, *a, **k)
+        p.bm.faces.layers.int.new("own")
+    shapes.Piece.__init__ = begun
     patch("skin", of_skin)
     for name in BUNDLES:
         patch(name, None)

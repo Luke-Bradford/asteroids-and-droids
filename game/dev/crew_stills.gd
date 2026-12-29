@@ -15,6 +15,10 @@ func _initialize() -> void:
 	else: power(g)
 	await wait(60); print("commons ", s.pace("commons"), ", the long fire ", s.live("post6"), ", the bus ", s.bus()); g.lamp.visible = dark; g.hud.title = ""; g.hud.quiet = true; g.hud.visible = false
 	if OS.get_environment("EYE") == "0": g.eye.tune(0.0, 0)
+	# SPOTS="x,y,z,x,y,z;.." : only these, from where the feet are to what is looked at, for a close look at one thing.
+	for k in OS.get_environment("SPOTS").split(";", false).size():
+		var v := Array(OS.get_environment("SPOTS").split(";", false)[k].split(",")).map(func(s: String) -> float: return s.to_float()); await shot("z%d" % k, Vector3(v[0], v[1], v[2]), Vector3(v[3], v[4], v[5]))
+	if OS.get_environment("SPOTS") != "": quit(); return
 	await shot("ka-in", Vector3(-3.0, 0, 86.0), Vector3(0.0, 4.4, 100)); await shot("kb-lock", Vector3(0.8, 0, 100.5), Vector3(0.0, 2.4, 108))
 	await shot("ca-entrance", Vector3(-4.6, 0, Z + 3.2), Vector3(1.0, 4.2, Z + 27)); await shot("cb-garden", Vector3(6.8, 0, Z + 22.5), Vector3(-5, 3.4, Z + 29.5)); await shot("cc-window", Vector3(-3.0, 0, Z + 33), Vector3(-13, 3.6, Z + 24)); await shot("cd-galley", Vector3(9.4, 0, Z + 20.6), Vector3(13.0, 1.2, Z + 23.0)); await shot("ce-door", Vector3(1.6, 0, Z + 43.5), Vector3(0, 1.4, Z + 49.7)); await shot("cf-back", Vector3(3.0, 0, Z + 44.0), Vector3(-2.0, 5.0, Z + 14.0)); await shot("cg-bench", Vector3(9.4, 0, Z + 15.0), Vector3(12.6, 0.7, Z + 17.6)); await shot("ch-fallen", Vector3(1.0, 0, Z + 8.0), Vector3(3.6, 1.2, Z + 11.4))
 	await shot("ga-shoot", Vector3(-3.6, 0, Z + 23.2), Vector3(-1.5, 0.6, Z + 25.3)); s.garden.sown = true; s.garden.wet = MillGarden.NEEDS; s.garden.plots.fill(1.0); s.power.solve(s); await wait(60); await shot("gb-ripe", Vector3(3.2, 0, Z + 23.6), Vector3(-0.4, 0.8, Z + 27.4))

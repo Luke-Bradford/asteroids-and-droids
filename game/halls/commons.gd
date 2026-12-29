@@ -37,6 +37,18 @@ var air: Air
 var also := {}
 ## Is what tools/blender/quarters.py draws here: the wall under the gallery, the galley, the gallery, the ribs and what stands along the wall?
 var again := false
+## And is what tools/blender/vault.py draws: the floor, the skin between the ribs, the windows with their seats, and the garden's bed? Then not every
+## bay is the same: which piece stands in each.
+var whole := false
+const SKIN: Array[String] = ["ShellSolid", "ShellDoor", "ShellOpen", "ShellWindow", "ShellWindowB", "ShellWindow", "ShellWindowB", "ShellWindow", "ShellSolidB", "ShellSolid"]
+const SEATS: Array[int] = [3, 6]
+
+
+## The piece that stands in bay `k`, of the three that have more than one kind.
+func _kind(piece: String, k: int) -> String:
+	if piece == "Shell": return SKIN[k] if whole else "ShellWindow" if k in WINDOWS else "ShellDoor" if k == WAY else "ShellSolid"
+	if piece == "Floor": return "FloorOpen" if k == DOWN else "FloorB" if whole and k % 2 else "Floor"
+	return "SillB" if whole and k in SEATS else "Sill"
 
 
 func build(with_power := true) -> void:
@@ -44,12 +56,13 @@ func build(with_power := true) -> void:
 	if baked():
 		if Fitted.made("commons"): dress(Fitted.new("commons", "commons_skins"))
 		if ResourceLoader.exists("res://assets/models/quarters/quarters.glb"): dress(Fitted.new("quarters", "quarters")); again = true
+		if ResourceLoader.exists("res://assets/models/vault/vault.glb"): dress(Fitted.new("vault", "vault")); whole = true
 		if Air.kept(SKINS): air = Air.new(SKINS, Vector3.ZERO); air.rest = AIR * REST
 	# Where the light that comes off things has been worked out, what the strips give is in it, and needs no lamps to stand for it.
 	var fakes := powered and not baked()
 	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT)
 	for k in BAYS:
-		var z := (k + 0.5) * BAY; put("ShellWindow" if k in WINDOWS else ("ShellDoor" if k == WAY else "ShellSolid"), Vector3(0, 0, z)); put("FloorOpen" if k == DOWN else "Floor", Vector3(0, 0, z)); put("Balcony" if not again else "BalconyVent" if k in VENTS else "BalconyOpen" if k in OPEN else "Balcony", Vector3(13.4, 5.2, z), 180, false, _burns(k))
+		var z := (k + 0.5) * BAY; put(_kind("Shell", k), Vector3(0, 0, z)); put(_kind("Floor", k), Vector3(0, 0, z)); put("Balcony" if not again else "BalconyVent" if k in VENTS else "BalconyOpen" if k in OPEN else "Balcony", Vector3(13.4, 5.2, z), 180, false, _burns(k))
 		if again: put("Wall%d" % k, Vector3(0, 0, z))
 		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # so small and so near the wall that they only smear it
 		if fakes and _burns(k): _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
@@ -58,9 +71,10 @@ func build(with_power := true) -> void:
 		if powered and again: for b: Array in SHELVES.get(k, []): _shelf(b, z)
 		elif powered and baked() and k != WAY: _small(Vector3(13.82, 2.10, z), WARM[0], 0.20, 1.9); (_of("commons").lights.back() as Light3D).light_specular = 0.0
 		for s: float in ([-1.0, 1.0] if fakes and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)
-		if k in WINDOWS: MillSolid.like(put("Sill", Vector3(0, 0, z)))
+		if k in WINDOWS: MillSolid.like(put(_kind("Sill", k), Vector3(0, 0, z)))
 	_furniture()
 	put("EndOpen", Vector3(0, 0, 0.1)); put("End", Vector3(0, 0, BAYS * BAY - 0.1), 180)
+	if again: put("EndOpenLow", Vector3(0, 0, 0.1)); put("EndLow", Vector3(0, 0, BAYS * BAY - 0.1), 180)
 	put("Halo", Vector3(0, 10.4, 27)); put("Garden", Vector3(0, 0, 27)); put("Litter", Vector3(0, 0, 27)); put("Creeper", Vector3(0, 0, 27))
 	put("PortalFrame", Vector3(0, 0, 0.25)); put("Portal", Vector3(0, 0, BAYS * BAY - 0.25), 180)
 	# What they left on purpose, over the counter and on it, and what they did to the last door.
@@ -69,7 +83,7 @@ func build(with_power := true) -> void:
 	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 1.3, 7.5)
 	# And down on the step, where the cup stands.
 	var step := SpotLight3D.new(); step.position = LAST + Vector3(0.1, 1.9, -1.75); step.rotation_degrees = Vector3(-72, 180, 0); step.spot_angle = 22; step.spot_range = 5; step.spot_angle_attenuation = 1.6; step.light_color = Color(1.0, 0.72, 0.44); step.light_energy = 5.0; step.shadow_enabled = true; hang(step); group = "commons"
-	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.80, 11.6), 20)
+	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.80, 11.6), 0.0 if whole else 20.0)
 	if powered:
 		if fakes: for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)
 		# Wide soft light down onto the floor at either end, which the sun does not reach.

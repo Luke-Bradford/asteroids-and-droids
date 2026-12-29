@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|quarters]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|quarters|vault|airlock]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -284,12 +284,12 @@ def handled(seed, w=300, h=300):
     a = np.clip(1.05 - d, 0, 1) ** 1.3 * (0.35 + 0.9 * noise(w, h, 50))
     img = np.zeros((h, w, 4), np.uint8)
     img[..., :3] = (52, 44, 34)
-    img[..., 3] = np.clip(a, 0, 0.42) * 255
+    img[..., 3] = np.clip(a, 0, 0.42) * 0.5 * 255
     out = Image.fromarray(img)
     for _ in range(5):
         one = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         x0, y0 = q.normal(w / 2, 40), q.normal(h / 2, 26)
-        ImageDraw.Draw(one).line([(x0, y0), (x0 + q.normal(0, 22), y0 + q.uniform(30, 90))], fill=(52, 44, 34, 60), width=int(q.uniform(9, 15)))
+        ImageDraw.Draw(one).line([(x0, y0), (x0 + q.normal(0, 22), y0 + q.uniform(30, 90))], fill=(52, 44, 34, 34), width=int(q.uniform(9, 15)))
         out = Image.alpha_composite(out, one.filter(ImageFilter.GaussianBlur(5)))
     return out
 
@@ -397,7 +397,7 @@ def quarters():
     yield "round", card(460, 662, round_card)
     yield "tree", card(340, 440, tree_drawn)
     yield "tally", tally(9)
-    yield "kick", kicked().resize((500, 302), Image.LANCZOS)
+    yield "kick", scuffed().resize((500, 302), Image.LANCZOS)
     for k in (1, 2, 3):
         yield f"scale{k}", scaled(40 + k)
     for k in (1, 2):
@@ -405,6 +405,57 @@ def quarters():
         yield f"rings{k}", rings(70 + k)
     yield "splash", splashed(80)
     yield "spilt", spilt(9)
+    # The two ends of the room, and the last door.
+    yield "c0", words(["C 0"], STENCIL, 96, (74, 82, 87), much=0.35, spread=2)
+    yield "to_mill", plate(["Boots off as you come in", "Suit seals: look before you go out"], CREAM, BLACK, 42, "MILL HALL 4", much=0.02)
+    yield "hold", plate(["41 places", "Not to be opened", "while the lamp is lit"], CREAM, BLACK, 48, "SLEEPING HOLD", much=0.02)
+    yield "tags", words(["TURN YOUR TAG AS YOU GO IN"], BOLD, 60, CREAM, much=0.1)
+    yield "cold_in", arrow("COLD, IN", (52, 84, 118), size=44)
+    yield "cold_out", arrow("COLD, BACK", (52, 84, 118), size=44)
+    yield "cold", words(["HOLD"], STENCIL, 150, (196, 190, 172), much=0.40, spread=3)
+    yield "h_open", words(["leave this one off.  N."], PEN, 100, (40, 48, 96), much=0.1)
+    for k in (1, 2, 3):
+        yield f"burn{k}", burnt(k)
+
+
+def vault():
+    """What the floor, the windows and the far wall of the same room have written on them, and what feet did to it."""
+    want = {"stay", "kick", "spilt", "splash", "rings1", "rings2", "hand1", "hand2", "tag3", "tag7", "tag8", "c9", "c10", "scale1", *(f"n{k}" for k in range(29, 35))}
+    yield from ((name, img) for name, img in quarters() if name in want)
+    for k in (1, 2):
+        yield f"worn{k}", rubbed(90 + k)
+    yield "tree2", card(340, 440, tree_drawn)
+    yield "h_tree", words(["how it was.  N."], PEN, 90, (40, 48, 96), much=0.1)
+
+
+def burnt(seed, w=620, h=270):
+    """Paint along a weld, seen from the cold side: soot where the metal glowed, blisters, and further out only yellowed. The same at both ends, so
+    that one length can follow another."""
+    q = np.random.default_rng(seed)
+    x, y = np.meshgrid(np.arange(w), np.linspace(-1, 1, h))
+    way = np.zeros(w)  # how ragged its edge is, along it
+    for k in range(3, 40):
+        way += q.normal() / k ** 0.7 * np.sin(x[0] / w * 2 * np.pi * k + q.uniform(0, 6))
+    way = way / np.abs(way).max() * np.minimum(1, np.minimum(np.arange(w), w - np.arange(w)) / 40)
+    off = np.abs(y) / (1 + 0.26 * way) + 0.10 * (noise(w, h, 26) - 0.5)
+    soot, brown = np.clip((0.46 - off) / 0.16, 0, 1), np.clip((0.95 - off) / 0.55, 0, 1)
+    spots = (noise(w, h, 13, 2) > 0.62) & (off < 0.72) & (off > 0.36)
+    a = np.maximum(soot * 0.94, np.maximum(brown ** 1.5 * 0.55, spots * 0.75))
+    tone = soot[..., None] * np.array([20, 19, 18]) + (1 - soot[..., None]) * np.array([84, 62, 38])
+    tone = np.where(spots[..., None], np.array([44, 36, 28]), tone)
+    return Image.fromarray(np.dstack([tone, a * 255]).astype(np.uint8), "RGBA")
+
+
+def scuffed():
+    """Where a toe goes under a door to open it: a few soft streaks of rubber, all much the same way, and no more than that."""
+    img = Image.new("RGBA", (760, 460), (0, 0, 0, 0))
+    for k in range(16):
+        one = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        x, y, a = random.gauss(380, 120), random.gauss(230, 60), random.gauss(0.10, 0.12)
+        long, wide = random.uniform(30, 110), random.uniform(5, 18)
+        ImageDraw.Draw(one).line([(x - long * np.cos(a), y - long * np.sin(a)), (x + long * np.cos(a), y + long * np.sin(a))], fill=(34, 33, 31, random.randint(30, 90)), width=int(wide))
+        img = Image.alpha_composite(img, one.filter(ImageFilter.GaussianBlur(random.uniform(3, 8))))
+    return img
 
 
 def frosted(seed, w=420, h=360):
@@ -649,7 +700,23 @@ def mills():
         yield f"wept{k}", wept(k + 40, 240, 560)
 
 
-SHEETS = {"landing": (landing, 2048), "sides": (sides, 2048), "mills": (mills, 2048), "plant": (plant, 4096), "quarters": (quarters, 4096)}  # what is on it, and how wide it is
+def airlock():
+    """Between the mill and the crew: how to come in clean, and how to go out and come back."""
+    want = {"suits", "kick", "spilt", "hand1", "hand2", "tag1", "tag2", "tag3", "scale1"}
+    yield from ((name, img) for name, img in quarters() if name in want)
+    for k in (1, 2):
+        yield f"worn{k}", rubbed(110 + k)
+    yield "living", words(["LIVING SIDE"], STENCIL, 260, (74, 82, 87), much=0.45, spread=3)
+    yield "blow", plate(["Stand on the grating", "Press, shut your eyes", "Turn once round", "Sleds: hatches shut first"], CREAM, BLACK, 48, "BLOW DOWN", much=0.02)
+    yield "hose", plate(["Boots, then the floor"], CREAM, BLACK, 40, "RINSE", much=0.02)
+    yield "masks", plate(["Pull to the face and walk out", "Hang it back clean"], YELLOW, BLACK, 42, "8 MASKS", much=0.02)
+    yield "to_crew", plate(["Boots off past this door", "Someone is always asleep"], CREAM, BLACK, 44, "CREW", much=0.02)
+    yield "two", words(["ONE DOOR AT A TIME"], BOLD, 70, CREAM, much=0.15)
+    yield "clip", plate(["Clip on before the outer door"], YELLOW, BLACK, 42, "LINES", much=0.02)
+    yield "h_line", words(["short one is mine.  K."], PEN, 90, (40, 48, 96), much=0.1)
+
+
+SHEETS = {"landing": (landing, 2048), "sides": (sides, 2048), "mills": (mills, 2048), "plant": (plant, 4096), "quarters": (quarters, 4096), "vault": (vault, 2048), "airlock": (airlock, 2048)}  # what is on it, and how wide it is
 
 
 def main(name="marks"):
