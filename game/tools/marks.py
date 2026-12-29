@@ -474,22 +474,19 @@ def frosted(seed, w=420, h=360):
 
 
 def lane(seed, w=980, h=450):
-    """Two metres of a sheet floor that everybody walked one way along: no shine left, drawn over from end to end, a heel here and there. Its edges are nowhere."""
+    """Two metres of a sheet floor that everybody walked one way along: no shine left, and drawn over from end to end. Its edges are nowhere."""
     q = np.random.default_rng(seed)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    across, along = np.abs(y - h / 2) / (h / 2) + (noise(w, h, 170, 5) - 0.5) * 0.5, np.abs(x - w / 2) / (w / 2) + (noise(w, h, 210, 5) - 0.5) * 0.3
-    soft = np.clip((1.0 - across) / 0.75, 0, 1) * np.clip((1.0 - along) / 0.55, 0, 1)
+    across, along = np.abs(y - h / 2) / (h / 2) + (noise(w, h, 170, 5) - 0.5) * 0.5, np.abs(x - w / 2) / (w / 2) + (noise(w, h, 210, 5) - 0.5) * 0.10
+    soft = np.clip((0.78 - across) / 0.55, 0, 1) * np.clip((0.95 - along) / 0.24, 0, 1)
     soft = soft * soft * (3 - 2 * soft)
-    lines = Image.new("RGBA", (w, h), (120, 101, 82, 0))
+    lines = Image.new("RGBA", (w, h), (139, 122, 103, 0))
     pen = ImageDraw.Draw(lines)
     for k in range(900):
         u, v, long, turn = q.uniform(0, w), q.normal(h / 2, h * 0.17), q.uniform(14, 90), math.radians(q.normal(0, 9))
-        pen.line((u, v, u + long * math.cos(turn), v + long * math.sin(turn)), fill=(150, 130, 108, int(q.uniform(20, 75))), width=int(q.uniform(1, 3)))
-    for k in range(34):
-        u, v, long, turn = q.uniform(w * 0.1, w * 0.9), q.normal(h / 2, h * 0.17), q.uniform(8, 34), math.radians(q.normal(0, 24))
-        pen.line((u, v, u + long * math.cos(turn), v + long * math.sin(turn)), fill=(34, 29, 25, int(q.uniform(50, 130))), width=int(q.uniform(3, 8)))
+        pen.line((u, v, u + long * math.cos(turn), v + long * math.sin(turn)), fill=(160, 143, 122, int(q.uniform(90, 160))), width=int(q.uniform(1, 3)))
     a = np.asarray(lines.filter(ImageFilter.GaussianBlur(0.9)), np.float32).copy()
-    bloom = 0.10 + 0.16 * noise(w, h, 40)
+    bloom = 0.30 + 0.30 * noise(w, h, 40)
     a[..., 3] = np.clip(np.maximum(a[..., 3], bloom * 255), 0, 255) * soft
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
@@ -1338,6 +1335,7 @@ def berths():
     yield "queue", words(["1"], HAND, 200, (196, 192, 180), much=0.55)
     yield "queue2", words(["2"], HAND, 200, (196, 192, 180), much=0.55)
     yield "lane", lane(6)
+    yield "lake", listed("LAKE", [("sky", "grey 3, white 2"), ("water", "blue 2, soot 1"), ("trees", "green, soot"), ("the jetty", "longer"), ("moon?", "")], 330, 38, much=-0.15)
 
 
 def airlock():
