@@ -753,6 +753,8 @@ func lace() -> String:
 	var no := parasol.lace(about[acting] - MillParasol.AT + Vector3(0, 0.75, 0)) if acting < about.size() else "Out of reach."
 	if no == "": _say("stitch")
 	return no
+## Give whoever sat at her last bed a wrist, or have it back. Why not, or nothing.
+func wrist() -> String: return parasol.nurse.wrist(self, acting)
 ## Take one of the great hoops out of the string, or put it back. Why not, or nothing.
 func link(k: int) -> String: return fire.link(self, k)
 ## At the watch's desk, with the fire lit: which place to make for.

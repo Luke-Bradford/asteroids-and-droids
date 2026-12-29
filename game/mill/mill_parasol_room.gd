@@ -217,7 +217,8 @@ func _faces(by: float) -> void:
 ## What there is to do by hand here just now: what it is, where, and how near one has to look.
 func offers() -> Array:
 	if not _built: return []
-	var out: Array = [["mast", position + MillParasol.LEVER, 0.30]]; var p := game.sim.parasol; var q := game.floats.middle() - position; if q.y < MillGlare.HIGH - 4.0: return out
+	var out: Array = [["mast", position + MillParasol.LEVER, 0.30]]; var p := game.sim.parasol; var q := game.floats.middle() - position; if p.nurse.what == MillNurse.WAITS or p.nurse.what == MillNurse.HOLDS and p.nurse.who == game.sim.acting: out.append(["wrist", p.nurse.at + Vector3(0, 1.05, 0), 0.55])
+	if q.y < MillGlare.HIGH - 4.0: return out
 	if p.glare.laced < 1.0: out.append(["lace", position + p.lace_at(), 0.9])
 	for h in p.glare.holes: var w := h.rotated(p.glare.turn); out.append(["lace", position + Vector3(w.x, MillGlare.HIGH, w.y), MillGlare.HOLE])
 	return out
@@ -233,6 +234,10 @@ func hears(e: Dictionary) -> void:
 		"holed": a.at("strike", e.at, 0.5, 1.4, 24.0)
 		"cracks": a.at("crack", last, 1.0, 0.8, 40.0)
 		"wakes": a.at("ping", last, 0.5, 0.5, 24.0)
+		"wristed": a.at("servo", game.sim.parasol.nurse.at + Vector3(0, 1, 0), 0.5, 0.7, 10.0); a.at("pad1", game.sim.parasol.nurse.at + Vector3(0, 1, 0), 0.5, 0.8, 8.0)
+		"led_home": game.hud.tell("S-1 is aboard. It still has hold of you.", "good"); a.at("clank2", MillNurse.WAY[0], 0.6, 0.7, 30.0)
+		"raps": a.at("knock", e.at + Vector3(0, 1.3, 0.6), 0.95, 0.85, 34.0)
+		"answered": a.at("knock", e.at + Vector3(0, 1.0, 1.6), 1.0, 0.62, 34.0); a.tremor = maxf(a.tremor, 0.10)
 
 
 ## Let go of where nothing falls, a sheet stays as it was held.

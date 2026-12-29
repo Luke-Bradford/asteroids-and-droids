@@ -53,10 +53,15 @@ const LINES := {
 	"ways": "Dry, from end to end. She could carry again. I would have liked to tell her so.",
 	"seed": "Sixty mouths to feed, and they left it for somebody they would never meet.",
 	"green": "That bed feeds one. It always did feed one. I never asked who.",
+	"bright": "That light has gone round for ninety years. I took it for a fault in my eye.",
+	"parasol": "The Parasol. One of mine learned her trade there. I marked it down as time lost to the works.",
+	"ward": "Keep them cold until relieved. She had that order, and I had mine. She stopped waiting.",
+	"sitter": "It has nothing to count, and it is counting. I have done that.",
+	"nurse": "It knocked, and somebody knocked back. I had that door down as a wall.",
 	"quiet": "They asked me to stop. I have stopped.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
-const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board", "cold": "cold", "kettle": "kettle"}
+const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board", "cold": "cold", "kettle": "kettle", "bright": "bright", "parasol": MillParasol.SEEN, "sitter": "sitter", "nurse": "nurse"}
 ## What is only to be seen from one of the Kettle's rooms, by whichever droid is in it.
 const HERS := {"lamp": 1, "beds": 3, "rooms": 4}
 ## What makes a noise that is heard in the garden. The mill itself only hums.
@@ -90,6 +95,7 @@ func _so(s: MillSim, id: String) -> bool:
 		"thaws": return s.kettle.fellow.free
 		"seed": return s.items.values().any(func(i: Dictionary) -> bool: return i.kind == MillGarden.SEED and i.where != MillGarden.KEPT)
 		"green": return s.garden.ripe() > 0
+		"ward": return s.about.any(MillParasol.warded)
 		"ways": return s.flags.has("kettle") and s.kettle.dry()
 	if HERS.has(id): return s.about.any(func(p: Vector3) -> bool: return MillKettle.room_of(p) == HERS[id])
 	return s.flags.has(FLAGS[id])
@@ -127,7 +133,9 @@ func aim_bright(s: MillSim) -> Array[String]:
 	if not s.flags.has(MillParasol.SEEN): return ["Get aboard the Parasol", "She keeps the sun off whatever lies behind her. One thing gets by."]
 	if p.door < 1.0: return ["Get in at the ward", "Nothing aboard her has any power, and there is more light outside than anybody could use."]
 	if not p.sitter.awake: return ["See to whoever is at the last bed", "Eighteen hours for each, it says on the rails, and somebody beside them for all of it."]
-	return ["Take it home", "It knows what to do at a door that nobody has opened."]
+	if not p.nurse.home: return ["Take it home", "It knows what to do at a door that nobody has opened."]
+	if not s.flags.has("nurse"): return ["Let it knock", "It found the door by itself."]
+	return ["Stay a while", "Somebody is awake behind that door. All that they need, you have seen done."]
 
 
 ## What is wanted once the ship is fed and the far door is open, or nothing if the rest of the works can say.
