@@ -199,7 +199,7 @@ def corner(p, x, z, sx, sz, high=DECKHEAD, r=0.075):
         skin(p, mat, [[Vector((x + a * sx, y, z + b * sz)) for a, b in line] for y in (y0, y1)])
 
 
-LEG = (0.675, 0.18)  # a leg of the house comes up in each outer corner: how thick its well is, and how far past both walls the middle of it stands
+LEG = (0.577, 0.083)  # a leg of the house comes up in each outer corner: how thick its well is, and how far past both walls the middle of it stands
 
 
 def leg(p, x, z, sx, sz):
@@ -268,10 +268,10 @@ def outlet(p, w, x, y, z=0.0, wire=None, seed=0):
     p.lathe("steel", w @ at(x, y + 0.036, z + 0.036, 0, 0, 90), [(0, -0.018), (0.0035, -0.018), (0.0035, 0.018), (0, 0.018)], 7)
     for s in (-1, 1):
         button(p, w, x + s * 0.031, y - 0.043, z + 0.029, 0.005)
-    p.tube("steel", w @ Vector((x, y + 0.050, z + 0.013)), w @ Vector((x, FRIEZE + 0.10, z + 0.013)), 0.0085, 8)
-    p.lathe("tom_cast", w @ at(x, FRIEZE + 0.10, z + 0.004, 0, FACE), [(0.022, 0), (0.022, 0.018), (0.016, 0.024), (0, 0.024)], 12)
-    for v in (0.45, 0.95):
-        if y + v < FRIEZE:
+    p.tube("steel", w @ Vector((x, y + 0.050, z + 0.013)), w @ Vector((x, DECKHEAD + 0.01, z + 0.013)), 0.0085, 8)
+    p.lathe("tom_cast", w @ at(x, DECKHEAD - 0.018, z + 0.013), [(0.0085, 0.0), (0.019, 0.004), (0.019, 0.020)], 12)
+    for v in (0.45, 0.95, 1.42, 1.90, 2.30):
+        if y + v < DECKHEAD - 0.10:
             p.box("steel", w @ at(x, y + v, z + 0.012), (0.036, 0.012, 0.022), 0.002)
 
 
@@ -446,6 +446,13 @@ def ground():
     p.box("tom_top", at(-8.02, 0.0008, -5.15), (0.86, 0.0030, 0.52), 0.0010)
     p.box("tom_seam", at(-8.02, 0.0004, -5.15), (0.88, 0.0022, 0.54), 0)
     runner(p, -14.55, -3.95, 3)
+    # Where heels turned: off the last step, in at each door, along the benches, and by whatever had to be lifted.
+    for x, z, turn, what, big in ((2.98, 0.42, 24, "rub2", 0.74), (3.02, 1.30, 78, "rub1", 0.67), (-2.96, 0.36, 8, "rub1", 0.64), (4.34, -0.52, 15, "rub2", 0.61),
+                                  (6.62, -3.62, 4, "rub1", 0.74), (9.46, -3.58, 12, "rub2", 0.64), (8.52, -6.10, -4, "rub1", 0.70), (7.05, 3.62, -6, "rub2", 0.70),
+                                  (7.70, 5.84, 3, "rub1", 0.67), (11.62, 1.05, 66, "rub1", 0.64), (0.24, 6.22, 10, "rub1", 0.70), (-1.60, 6.30, 40, "rub2", 0.58),
+                                  (1.05, -6.38, 12, "rub2", 0.64), (-1.72, -6.42, -20, "rub1", 0.58), (-6.36, -5.40, 82, "rub1", 0.64), (-12.40, -5.32, 88, "rub2", 0.58), (-5.86, 4.86, 80, "rub2", 0.61),
+                                  (-8.55, 5.36, 95, "rub1", 0.64)):
+        mark(p, at(x, 0.0035, z, turn, -90), what, big)
     # A mat of rubber at the foot of the stair, for boots, and one at the last door.
     for x, z, a, b in ((2.55, 0.0, 0.62, 1.30), (11.62, 0.0, 0.70, 1.24)):
         loft(p, "rubber", up(x, -0.002, z), [(a, b, 0.05, 0.0), (a, b, 0.05, 0.010), (a - 0.016, b - 0.016, 0.045, 0.013)], n=3)
@@ -547,10 +554,8 @@ def bunk_room():
     outlet(p, END, 6.05, 0.62)
     outlet(p, END, -5.95, 0.62)
     mark(p, w @ at(0.0, 2.72, 0.004), "quiet" if "quiet" in fit.MARKS else "sleep", 0.12)
-    mark(p, END @ at(-6.45, 2.30, 0.004), "wept2", 0.55)
     mark(p, END @ at(0.42, 0.52, 0.004), "kick", 0.30)
     mark(p, w @ at(3.05, 0.42, 0.004), "kick2", 0.34)
-    mark(p, w @ at(4.30, 1.95, 0.004), "wept4", 0.70)
     small(p)
     return p.done()
 
@@ -608,6 +613,10 @@ def over_bunks():
         dead_lamp(p, x, z, a, c)
     for x in (-13.6, -9.3, -4.9):
         head(p, x)
+    for z, r, _, _ in WATER:
+        p.lathe("tom_cast", at(WEST + 0.004, HANGS, z, 0, 0, -90), [(r, 0.050), (r + 0.004, 0.048), (r + 0.004, 0.018), (r + 0.018, 0.012), (r + 0.018, 0.0), (0, 0.0)], 14)
+    for z in DUCTS:
+        bezel(p, "tom_cast", at(WEST, HANGS, z, 90), (0.37, 0.196, 0.05), (0.302, 0.128, 0.037), 0.012, 0.003, n=4)
     small(p)
     return p.done()
 
@@ -706,6 +715,8 @@ def drape(p, mat, x0, x1, top, foot, seed, tie=None, z=0.402, width=None, gone=(
     folds = max(4, round(width / 0.19))
     wide = [q.uniform(0.7, 1.35) for _ in range(folds)]
     ends = [sum(wide[:k]) / sum(wide) for k in range(folds + 1)]
+    low = [q.uniform(0.40, 1.75) for _ in range(folds)]  # and further down they have run into each other
+    low, much = [sum(low[:k]) / sum(low) for k in range(folds + 1)], [q.uniform(0.35, 1.25) for _ in range(folds)]
     n, m, push = folds * 8, 18, Vector((seed * 1.1, 0, 0))
     spots, flat = [], []
     for i in range(m + 1):
@@ -715,11 +726,15 @@ def drape(p, mat, x0, x1, top, foot, seed, tie=None, z=0.402, width=None, gone=(
         row = []
         for j in range(n + 1):
             u = j / n
-            k = min(folds - 1, sum(1 for e in ends[1:] if e <= u))
-            t = (u - ends[k]) / (ends[k + 1] - ends[k])
+            here = ends if tie else [a + (b - a) * v ** 0.7 for a, b in zip(ends, low)]
+            k = min(folds - 1, sum(1 for e in here[1:] if e <= u))
+            t = (u - here[k]) / (here[k + 1] - here[k])
             deep = min(0.034, 0.19 * (x1 - x0) / folds + 0.012) * (0.55 + 0.45 * min(1, v * 3)) * (0.75 + 0.5 * ((k * 0.618) % 1.0))
             deep *= 1 - 0.55 * pinch
-            wander = 0.010 * noise.noise(Vector((u * 5, y * 3, 0)) + push) * v
+            if not tie:
+                deep *= 1 + (much[k] - 1) * min(1, v * 1.6)
+                t = t + 0.10 * math.sin(math.tau * t) * math.sin(k * 2.4 + v * 3)
+            wander = (0.010 if tie else 0.026) * noise.noise(Vector((u * 5, y * 3, 0)) + push) * v
             x = x0 + (x1 - x0) * u
             if tie:
                 x += (tie[1] - x) * 0.72 * pinch
@@ -781,7 +796,7 @@ def carcass(p, q, b, light=True):
         top = y + (0.86 if y == LOW else 0.50)
         p.tube("steel", (-1.058, top + 0.010, 0.440), (1.058, top + 0.010, 0.440), 0.0065, 8)
     # Two drawers.
-    p.box("shadow", at(0, 0.190, -0.03), (2.08, 0.30, 0.84), 0)
+    p.box("shadow", at(0, 0.190, -0.02), (2.08, 0.30, 0.80), 0)
     p.box("tom_paint", at(0, 0.028, 0.355), (2.10, 0.056, 0.012), 0.002)
     for s in (-1, 1):
         out = q.choice((0.0, 0.0, 0.0, 0.0, 0.024, 0.052)) if light else 0.0
@@ -815,7 +830,7 @@ def bedding(p, seed, y, made=True, wool="tom_grey", pillows=1, bare=False):
         drawn(p, "tom_sheet", y, -0.66, -0.36, seed + 3, line=[(z * 1.004, h + 0.0045) for z, h in LINE[2:-2]], end=0.0, rumple=0.0010)
         drawn(p, "tom_sheet", y, -1.005, -0.60, seed + 4, line=[(z * 0.992, h - 0.012) for z, h in LINE], end=0.0, rumple=0.0020)
     else:
-        drawn(p, "tom_sheet", y, -1.005, 1.012, seed + 4, line=[(z * 1.002, h - 0.004) for z, h in LINE], end=0.05, rumple=0.0042)
+        drawn(p, "tom_sheet", y, -1.005, 1.012, seed + 4, line=[(z * 1.002, h - 0.003) for z, h in LINE], end=0.05, rumple=0.0018)
     for k in range(pillows):
         puff(p, "tom_sheet", at(-0.815 + 0.02 * k, y + 0.036 + 0.075 * k, -0.005, seed % 5 - 2), 0.36, 0.60, 0.085, seed + k)
 
@@ -1454,15 +1469,29 @@ def backs(p, w, b, q):
 
 
 def shirt(p, w, seed, mat):
-    """A nightshirt on its peg, thin, gone stiff in its folds."""
-    q, n = random.Random(seed), 26
-    a0, rows = q.uniform(0, 6), []
-    for j in range(13):
-        t = j / 12
-        half = 0.024 + 0.125 * min(1, t / 0.2) ** 0.7 * (1 + 0.15 * t)
-        deep = 0.014 + 0.020 * min(1, t / 0.3)
-        rows.append([w @ Vector((half * math.cos(a) * (1 + 0.05 * math.sin(a * 5 + t * 4)), -0.72 * t - 0.010 * math.sin(a * 3 + a0) * t, 0.030 + deep * math.sin(a) * (1 + (0.15 + 0.5 * t) * math.sin(a * 6 + a0)))) for a in (math.tau * k / n for k in range(n))])
-    skin(p, mat, rows, smooth=True)
+    """A nightshirt on its peg by the loop in its collar: thin, all of it fallen into folds that start from there, and its sleeves with it."""
+    q, n = random.Random(seed), 84
+    def hang(top, half, deep, long, many, lean, lag):
+        a0, b0, rows = q.uniform(0, 6), q.uniform(0, 6), []
+        for j in range(19):
+            t = j / 18
+            s = min(1.0, t / 0.34) ** 0.75
+            fold = 0.10 + 0.34 * min(1.0, t / 0.5)
+            row = []
+            for a in (math.tau * k / n for k in range(n)):
+                u = fold * math.sin(a * many + a0 + 0.5 * math.sin(a * 2 + b0) + 0.7 * math.sin(t * 4.2 + a * 2 + b0)) + 0.35 * fold * math.sin(a * (many * 2 + 1) + b0 + t)
+                r = 1 + u * (0.55 + 0.45 * abs(math.sin(a)))
+                x = (0.012 + (half - 0.012) * s * (1 - 0.10 * t)) * math.cos(a) * r
+                z = (0.010 + (deep - 0.010) * s) * math.sin(a) * r
+                row.append(w @ (top + Vector((x + lean * t, -long * t + (0.022 * math.sin(a * 2 + b0) + 0.010 * math.sin(a * many + a0)) * t * t, max(-0.012, z + lag * t)))))
+            rows.append(row)
+        c = sum(rows[-1], Vector()) / n  # its hem is turned in, and it is hollow
+        for k, up_ in ((0.93, 0.004), (0.88, 0.05)):
+            rows.append([c + (v - c) * k + Vector((0, up_, 0)) for v in rows[18]])
+        skin(p, mat, rows, smooth=True)
+    hang(Vector((0, 0, 0.034)), 0.098, 0.036, 0.78 + 0.05 * (seed % 3), 7, 0.012, 0.0)
+    for s in (-1, 1):
+        hang(Vector((s * 0.030, -0.05, 0.040)), 0.036, 0.020, 0.50, 4, s * 0.072, 0.012)
 
 
 def spread():
@@ -1567,8 +1596,6 @@ def stair_bay():
     mark(p, NORTH @ at(-2.72, 1.70, 0.004), "rota", 0.24, 1.5)
     mark(p, NORTH @ at(2.72, 1.66, 0.004), "water", 0.17)
     mark(p, SOUTH @ at(0.0, 2.02, 0.004), "plantlabel", 0.20)
-    mark(p, SOUTH @ at(2.74, 1.30, 0.004), "wept1", 0.62)
-    mark(p, NORTH @ at(0.62, 2.30, 0.004), "wept5", 0.50)
     rail(p, a, 3.40, 7.20), rail(p, a, -7.20, -2.60), rail(p, b, -7.20, -2.40), rail(p, b, 3.50, 7.20)
     # On the frame of the way to the table: how much somebody grew in two hundred days.
     mark(p, b @ at(1.44, 1.05, 0.004), "grew", 1.05)
@@ -1588,7 +1615,6 @@ def stair_bay():
     p.box("tom_cane", b @ at(-3.21, 1.2125, 0.024), (0.076, 0.006, 0.014), 0.001)
     outlet(p, a, -5.95, 0.62), outlet(p, b, 6.62, 0.62, seed=2)
     louvre(p, b, 5.06, 2.76, 0.52, 0.22, 0.001), louvre(p, a, 5.48, 2.76, 0.52, 0.22, 0.001)
-    mark(p, b @ at(5.06, 2.18, 0.004), "wept3", 0.66)
     small(p)
     return p.done()
 
@@ -1743,7 +1769,7 @@ def mess():
     aid(p, NORTH @ at(11.82, 1.50, 0))
     outlet(p, NORTH, 4.04, 0.62), outlet(p, a, 5.24, 0.62), outlet(p, SOUTH, -11.10, 0.62)
     louvre(p, b, -5.66, 2.77, 0.52, 0.20, 0.001), louvre(p, NORTH, 5.72, 2.86, 0.52, 0.22, 0.001), louvre(p, SOUTH, -5.24, 2.86, 0.52, 0.22, 0.001)
-    mark(p, NORTH @ at(5.72, 2.26, 0.004), "wept2", 0.60), mark(p, SOUTH @ at(-4.30, 1.80, 0.004), "wept4", 0.95), mark(p, b @ at(-5.66, 2.20, 0.004), "wept5", 0.60)
+    mark(p, NORTH @ at(5.72, 2.26, 0.004), "wept2", 0.60), mark(p, b @ at(-5.66, 2.20, 0.004), "wept5", 0.60)
     mark(p, a @ at(-1.72, 1.66, 0.004), "glass", 0.13)
     mark(p, SOUTH @ at(-6.4, 0.55, 0.004), "kick2", 0.30), mark(p, SOUTH @ at(-9.4, 0.62, 0.004), "rub2", 0.36), mark(p, b @ at(4.6, 0.50, 0.004), "kick", 0.32)
     rail(p, b, -7.20, -4.40), rail(p, SOUTH, -12.05, -10.85), rail(p, SOUTH, -5.45, -3.75)
@@ -2050,7 +2076,7 @@ def lock():
     p = Raw("HomeWallsD")
     n = [12.58, 13.42, 14.36, 15.52, 16.30, 17.33]
     wall(p, NORTH, n, 71, ribs=(2,), frieze=DECKHEAD, number=18)
-    wall(p, SOUTH, [-x for x in reversed([12.58, 13.84, 14.70, 15.98, 16.62, 17.33])], 72, ribs=(3,), odd={1: "dull"}, frieze=DECKHEAD, number=20)
+    wall(p, SOUTH, [-x for x in reversed([12.58, 13.84, 14.70, 15.98, 16.62, 17.33])], 72, ribs=(3,), odd={1: "tom_paint"}, frieze=DECKHEAD, number=20)
     e = [-7.43, -6.36, -5.44, -4.08, -3.18, -2.30, -0.98, 0.72, 1.62, 2.88, 3.72, 5.02, 6.24, 7.43]
     wall(p, LAST, e, 73, ribs=(4, 9), odd={10: "gone"}, frieze=DECKHEAD, number=21)
     w = face(P3, 1)  # its x is -z
@@ -2079,10 +2105,10 @@ def lock():
     p.lathe("tom_cast", w @ at(1.40, 0.96, 0.012), [(0.010, 0.0), (0.018, 0.004), (0.018, 0.030), (0.010, 0.036)], 10)
     outlet(p, w, -6.62, 0.62), outlet(p, LAST, 6.70, 0.62)
     # Grips either side of each well, for a droid that was seeing somebody off, and for the somebody.
-    for x in (-2.74, 0.55, 3.34):
+    for x in (-2.74, 0.94, 3.34):
         fit.grab_rail(p, LAST @ at(x, 1.30, 0.0, 0, 0, 90), 0.50, "tag_yellow", 0.060)
     louvre(p, LAST, -5.90, 2.86, 0.52, 0.22, 0.001), louvre(p, w, -4.60, 2.78, 0.52, 0.20, 0.001)
-    mark(p, LAST @ at(-5.90, 2.24, 0.004), "wept1", 0.66), mark(p, LAST @ at(5.72, 1.84, 0.004), "wept4", 0.90), mark(p, w @ at(5.90, 1.95, 0.004), "wept3", 0.72)
+    mark(p, LAST @ at(-5.90, 2.24, 0.004), "wept1", 0.66)
     mark(p, w @ at(-1.70, 0.45, 0.004), "kick", 0.30), mark(p, SOUTH @ at(-13.2, 0.50, 0.004), "kick2", 0.32)
     small(p)
     return p.done()
@@ -2219,14 +2245,14 @@ def board():
             p.lathe("shadow", at(-0.485, s * 0.24 + v, 0.0151, 0, FACE), [(0.005, 0), (0, 0.0002)], 8)
         p.lathe("shadow", at(s * 0.42, 0.33, 0.0112, 0, FACE), [(0.0105, 0.0), (0, 0.0002)], 12)
     p.pipe("lagging", [(-0.42, 0.33, 0.004), (-0.42, 0.40, -0.004), (0.0, 0.47, -0.006), (0.42, 0.40, -0.004), (0.42, 0.33, 0.004)], 0.0045, 0.02, 7)
-    mark(p, at(0.28, -0.24, 0.0112), "spilt2", 0.15, 40)
+    mark(p, at(0.45, 0.24, 0.0112), "spilt2", 0.10, 40)
     small(p)
     return p.done()
 
 
 # --- the lamps they strung afterwards ------------------------------------------------------------------------------------------------------------
 
-STRING = ((2.34, 2.66, -1.26, True), (-4.55, 2.62, -1.316, True), (-8.26, 2.74, -1.52, True), (-12.72, 2.74, -1.40, False), (14.98, 2.74, -1.12, True))  # where each hangs, and whether it burns
+STRING = ((2.34, 2.66, -1.26, True), (-4.55, 2.62, -1.316, True), (-8.26, 2.74, -1.52, False), (-12.72, 2.74, -1.40, True), (14.98, 2.74, -0.30, True))  # where each hangs, and whether it burns
 
 
 def caged(p, x, y, z, lit):
@@ -2263,7 +2289,7 @@ def strings():
     flex(p, line, r, "cable", False, None, 7)
     every = [*hung]
     # And one the other way, over the table to the boats, so that whoever was last out saw what they were doing.
-    hung = [(5.24, 3.000, -1.34), (7.18, 3.000, -1.42), (9.42, 3.000, -1.38), (11.40, 3.000, -1.26), (12.12, 3.045, -1.20), (P3, 3.055, -1.18), (12.72, 3.045, -1.18), (14.98, 3.000, -1.12)]
+    hung = [(5.24, 3.000, -1.34), (7.18, 3.000, -1.42), (9.42, 3.000, -1.38), (11.40, 3.000, -1.26), (12.12, 3.045, -1.20), (P3, 3.055, -1.18), (12.72, 3.045, -1.16), (14.98, 3.000, -0.30)]
     line = [(3.640, 2.900, -1.18), (3.70, 3.02, -1.20)]
     for a, b in zip([line[-1], *hung], hung):
         far = abs(a[0] - b[0])
@@ -2298,7 +2324,7 @@ ALONE = {"HomeStair": (0, 0, 0, 0), "HomeTableA": (PANE[0] - 0.4, 0, TABLES[0], 
          "HomeHooksB": (14.9, 0, 7.38, 180), "HomeHooksC": (17.28, 0, -4.4, -90), "HomePalm": (12.20, 1.16, 1.42, -90), "HomeNail": (17.235, 2.078, 0, -90), "HomeLamp": (5.35, 0, 0, 0), "HomePlant": (0, 0, 6.85, 180), "HomeStall": (-3.60, 0, 2.05, -90)}
 ROOMS = ("HomeDeck", "HomeWays", "HomeString", *(f"Home{a}{b}" for a in ("Walls", "Over") for b in "ABCD"))
 STANDS |= {n: [(0, 0, 0, 0)] for n in ROOMS} | {n: [w] for n, w in ALONE.items()}
-STANDS |= {"HomeLeaf": [(P3, 0, 0, 0)], "HomeSpread": [bed_at(LAST_BED)], "HomeFold": [(-6.0, 0.8, 0.0, 30)], "Board": [(17.24, 1.62, 0, -90)]}
+STANDS |= {"HomeLeaf": [(P3, 0, 0, 0)], "HomeSpread": [(40.0, 0, 0, 0)], "HomeFold": [(44.0, 0.8, 0.0, 30)], "Board": [(17.19, 1.62, 0, -90)]}  # what is carried off leaves no shade
 DRAWS = [ground, bunk_room, stair_bay, mess, lock, ways, over_bunks, over_stair, over_mess, over_lock, stair, functools.partial(table, 0), functools.partial(table, 1), pane, counter, lamp, plant, stall,
          functools.partial(hooks, 0), functools.partial(hooks, 1), functools.partial(hooks, 2), last_door, palm, nail, board, strings, *(functools.partial(bunk, b) for b in range(len(ROWS) * IN_ROW)), spread, fold]
 
@@ -2347,7 +2373,7 @@ def eyes():
 
 def main(out):
     draw()
-    finish(out, STANDS, [n for n in STANDS if n not in MOVE], PAGES, eyes(), {"floor": 0.0, "over": 0.0, "wallsa": 0.0, "wallsb": 0.0, "fit": 1.7}, CLOTH)
+    finish(out, STANDS, [n for n in STANDS if n not in MOVE], PAGES, eyes(), {"floor": 0.0, "over": 0.0, "wallsa": 0.0, "wallsb": 0.0, "fit": 1.7}, CLOTH, MOVE)
 
 
 if __name__ == "__main__":
