@@ -95,10 +95,10 @@ func _hung() -> void:
 		var m := _put(name, at + Vector3(0, rng.randf_range(-0.03, 0.04), 0), yaw); m.rotation_degrees.z = rng.randfn(0.0, 1.3); m.rotation_degrees.x = rng.randf_range(-1.5, 0.5); m.add_to_group("slings"); m.set_meta("hue", rng.randi() % HUES.size())
 	for s: float in [-1.0, 1.0]:
 		var wall := MID + s * (b.size.z * 0.5 - 0.06)
-		for c in 3: for k in ROW: hang.call("SlingOpen" if rng.randf() < 0.22 else "Sling", Vector3(b.position.x + c * cell + 0.42 + (k + 0.5) * (cell - 0.84) / ROW, 0.04, wall), 0.0 if s < 0.0 else 180.0)
-		for c: int in [1, 2]: for face: float in [-1.0, 1.0]: for k in LINE: hang.call("SlingOpen" if rng.randf() < 0.3 else "Sling", Vector3(b.position.x + c * cell + face * 0.03, 0.02, wall - s * (0.36 + 0.62 * k)), 90.0 * face)
+		for c in 3: for k in ROW: hang.call(["SlingOpen", "SlingLeft"][(k + c) % 2] if rng.randf() < 0.22 else "Sling", Vector3(b.position.x + c * cell + 0.42 + (k + 0.5) * (cell - 0.84) / ROW, 0.04, wall), 0.0 if s < 0.0 else 180.0)
+		for c: int in [1, 2]: for face: float in [-1.0, 1.0]: for k in LINE: hang.call(["SlingOpen", "SlingLeft"][k % 2] if rng.randf() < 0.3 else "Sling", Vector3(b.position.x + c * cell + face * 0.03, 0.02, wall - s * (0.36 + 0.62 * k)), 90.0 * face)
 	for z: float in [-18.62, -18.12]: _put("SlingSmall", Vector3(MillAft.PLANT.position.x + 0.04, 0.55, z), 90.0)
-	for k in range(MillSleep.HERS, MillSleep.STALLS.size()): _put("SlingOpen", MillSleep.STALLS[k] - MillKettle.AT - Vector3(0.21, 0, 0), 90.0)
+	for k in range(MillSleep.HERS, MillSleep.STALLS.size()): _put("SlingOpen" if k == MillSleep.HERS else "SlingLeft", MillSleep.STALLS[k] - MillKettle.AT - Vector3(0.21, 0, 0), 90.0)
 
 
 ## The gate's leaf, and a wheel for it and for each of the great ones outside.

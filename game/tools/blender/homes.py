@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, flex, gland, grab, hatch, loft, louvres, moved, pierced, pod, rounded, screws, shell, up, wear_rims  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, flex, gland, grab, hatch, loft, lofted, louvres, moulded, moved, pierced, pod, rounded, screws, shell, up, wear_rims  # noqa: E402
+from mathutils import Vector  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 X0, P1, P2, P3, X1 = -15.0, -3.4, 3.4, 12.4, 17.4  # the end of the bunks, the three walls across, the end of the lock
@@ -522,6 +523,28 @@ def board():
     return lean(p)
 
 
+def counter():
+    """The end of the galley, as solid as the one in the commons was that it was built from. What is seen of it is berths.py's."""
+    up_ = -90
+    p = Piece("HomeCounter")
+    wide = 3.9
+    p.box("bronze", at(0, 0.05, -0.05), (wide - 0.2, 0.10, 0.50), 0.01)
+    p.slab("ceramic", at(0, 0.47, 0, 0, up_), rounded(wide, 0.66, 0.12, 6), 0.76, 0.05)
+    bowl = moved(rounded(0.62, 0.38, 0.16, 7), -0.9, -0.02)
+    moulded(p, "stone", at(0, 0.875, 0, 0, up_), rounded(wide + 0.05, 0.72, 0.14, 7), 0.05, [bowl], 0.02)
+    rows = [[Vector((-0.9 + x, y, 0.02 + z)) for x, z in rounded(0.62 * k, 0.38 * k, 0.16 * k, 7)] for k, y in ((1.0, 0.89), (0.97, 0.80), (0.88, 0.735), (0.5, 0.725), (0.06, 0.72))]
+    lofted(p, "steel", rows, True, (-0.9, 60, 0))
+    p.lathe("steel", at(-0.9, 0.90, -0.27), [(0.04, 0.0), (0.04, 0.02), (0.022, 0.035)], 18)
+    p.pipe("steel", [(-0.9, 0.90, -0.27), (-0.9, 1.22, -0.27), (-0.9, 1.22, -0.06), (-0.9, 1.13, -0.06)], 0.018, 0.09, 16)
+    for k in range(4):
+        x = (k - 1.5) * 0.93
+        hatch(p, "ceramic", at(x, 0.46, 0.331), 0.86, 0.62, 0.09, 0.012, 0.028, None, False)
+        grab(p, at(x, 0.70, 0.358), 0.26, 0.035, 0.010, "bronze")
+    for x, r, h in ((0.45, 0.041, 0.09), (0.57, 0.041, 0.09), (0.95, 0.09, 0.22)):  # left where they stood
+        p.lathe("cloth" if h < 0.1 else "ceramic", at(x, 0.90, -0.12 + r), [(0, 0.004), (r * 0.8, 0.0), (r, h * 0.3), (r * 0.92, h), (r * 0.82, h), (r * 0.8, h * 0.3), (0, h * 0.2)], 22)
+    p.done()
+
+
 if __name__ == "__main__":
     start(soft=0.05, grid=2.4, near=1.4)
     outer()
@@ -532,4 +555,6 @@ if __name__ == "__main__":
     shapes.MOST = 16
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.015, 0.6, 0.4
     stair(), bunk("HomeBunk", 1), bunk("HomeBunkB", 2, ("cloth", "pad")), bunk("HomeBunkLast", 3, made=(False, True)), spread(), fold(), table(), pane(), lamp(), plant(), stall(), hooks(), leaf(), palm(), nail(), board()
+    shapes.SOFT, shapes.GRID, shapes.NEAR = 0.045, 0.5, 0.9  # as the commons is drawn
+    counter()
     export(sys.argv[sys.argv.index("--") + 1])

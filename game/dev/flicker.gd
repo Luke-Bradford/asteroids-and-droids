@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|tender|ship|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|commons|tender|ship|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -33,7 +33,7 @@ func _initialize() -> void:
 		for q: Vector3 in [Vector3(-30, 251, 28), Vector3(24, 211, 27), Vector3(-13, 238, 21), Vector3(20, 244, -16), Vector3(-20, 222, -14), Vector3(10, 219, 8), Vector3(-6, 239, -3), Vector3(16, 4, 8), Vector3(-14, 12, -10), Vector3(20, -20, 18), Vector3(-18, -28, -20), Vector3(15, -60, 22), Vector3(-16, -70, -14), Vector3(34, -96, 34), Vector3(-36, -98, 30), Vector3(38, -120, -30), Vector3(-40, -122, -28), Vector3(6, -150, 26), Vector3(-10, -148, -24), Vector3(0, -104, 30), Vector3(-12, -112, 48), Vector3(60, -60, 0)]: tom.append(MillTurn.STILL + q)
 	if OS.get_environment("ONLY") == "homes":
 		g.body.position = MillHome.at(2.9, -3.6, 0.1); g._was_at = g.body.position; for f in 60: await process_frame
-		for q: Vector2 in [Vector2(2.9, -3.6), Vector2(4.6, 3.4), Vector2(8.8, -0.6), Vector2(11.4, 0.0), Vector2(13.2, 0.0), Vector2(13.3, -3.6), Vector2(15.6, 0.0), Vector2(15.0, 1.9), Vector2(-3.4, 0.0), Vector2(-6.6, -0.9), Vector2(-2.6, -1.6), Vector2(2.6, 1.6)]: tom.append(MillHome.at(q.x, q.y, 1.35))
+		for q: Vector2 in [Vector2(2.9, -3.6), Vector2(4.6, 3.4), Vector2(8.8, -0.6), Vector2(11.4, 0.0), Vector2(13.2, 0.0), Vector2(13.3, -3.6), Vector2(15.6, 0.0), Vector2(15.0, 1.9), Vector2(-3.4, 0.0), Vector2(-6.6, -0.9), Vector2(-2.6, -1.6), Vector2(2.6, 1.6), Vector2(-9.0, -5.1), Vector2(-9.0, 5.1), Vector2(-13.4, 0.0), Vector2(9.0, 5.9)]: tom.append(MillHome.at(q.x, q.y, 1.35))
 		for h: float in [4.0, 12.0, 30.0]: tom.append(MillHome.at(0.6, 0.4, h))
 	# The Kettle: her hatch, the mess, the long way with its ice cut out, the hold with a leaf out and a leaf home, and along her outside.
 	if OS.get_environment("ONLY") == "kettle":
@@ -44,6 +44,12 @@ func _initialize() -> void:
 		g.sim.garden.sown = true; g.sim.garden.wet = MillGarden.NEEDS; for k in MillGarden.PLOTS: g.sim.garden.plots[k] = 1.0 - 0.1 * k
 		g.sim.kettle.fellow.free = true; g.sim.kettle.fellow.home = true; for f in 60: await process_frame
 		for a in 6: for r: float in [4.4, 6.5]: tom.append(MillGarden.MIDDLE + Vector3(cos(a * TAU / 6.0 + 0.3) * r, 1.6, sin(a * TAU / 6.0 + 0.3) * r))
+	# The commons: along the wall under the gallery, close to it and from the walk, down the middle, along the windows and at both ends; the crew's lock; and the white bay.
+	if OS.get_environment("ONLY") == "commons":
+		g.body.position = Vector3(6.0, 0.05, 130.0); g._was_at = g.body.position; for f in 60: await process_frame
+		for z in range(111, 157, 5): tom.append_array([Vector3(11.3, 1.4, z), Vector3(8.4, 1.4, minf(z + 2.0, 156.6)), Vector3(-1.5 if absf(z - 134.0) > 6.0 else 6.5, 1.4, z), Vector3(-10.4, 1.4, z)])
+		for x: float in [-9.0, -3.0, 0.4, 3.0, 9.0]: tom.append(Vector3(x, 1.4, 155.4))
+		for q: Vector3 in [Vector3(14.2, 1.4, 115.4), Vector3(17.0, 1.4, 115.0), Vector3(20.6, 1.4, 115.6), Vector3(-3.0, 1.4, 88.0), Vector3(3.0, 1.4, 88.0), Vector3(0.0, 1.4, 99.0), Vector3(-2.4, 1.4, 102.0), Vector3(2.4, 1.4, 105.0), Vector3(0.0, 1.4, 109.4)]: tom.append(q)
 	# The ship herself: from her deck, from the line, and right round her.
 	if OS.get_environment("ONLY") == "ship":
 		g.body.position = Vector3(25.0, 0.1, 60); g._was_at = g.body.position; for f in 60: await process_frame

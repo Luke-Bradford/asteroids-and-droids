@@ -174,8 +174,11 @@ func wear(place: Fitted, felt := {}, keeps := false) -> void:
 var dressed := {}
 
 
-func dress(place: Fitted) -> void:
-	for n: String in place.pieces: pieces[n] = place.pieces[n]; dressed[n] = place
+## `keeps`: hands and feet go on finding what each was before, plain as it was.
+func dress(place: Fitted, keeps := false) -> void:
+	for n: String in place.pieces:
+		if keeps and pieces.has(n): plain[n] = pieces[n]
+		pieces[n] = place.pieces[n]; dressed[n] = place
 
 
 func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) -> MeshInstance3D:
@@ -184,6 +187,7 @@ func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) 
 		if plain.has(name): own.set_meta(MillSolid.PLAIN, plain[name])
 		return own
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
+	if plain.has(name): m.set_meta(MillSolid.PLAIN, plain[name])
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name
 		var clad: Material = (dressed[name] as Fitted).clad(name, what) if dressed.has(name) else null

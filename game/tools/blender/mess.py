@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 import bpy  # noqa: E402
-from mathutils import Vector, noise  # noqa: E402
+from mathutils import Matrix, Vector, noise  # noqa: E402
 
 import shapes  # noqa: E402
 import fit  # noqa: E402
@@ -96,9 +96,18 @@ def lace(p, a, b, to, every=0.105, seed=1):
     p.pipe("kettle_cord", pts, 0.0028, 0.008, 5)
 
 
-def rime(p, where, k, high, turn=0.0):
+def rime(p, where, k, high, turn=0.0, lift=0.003):
     """Frost that has stood on plate for a hundred years, thin."""
-    mark(p, where, f"rime{k}", high, turn, 0.003)
+    mark(p, where, f"rime{k}", high, turn, lift)
+
+
+def creep(p, foot, face, way, k, high, lift=0.003):
+    """Frost along an edge, where damp got out behind it and grew from there. `foot`: the middle of the edge; `face`: out of the plate; `way`: how it went."""
+    z, y = Vector(face).normalized(), Vector(way).normalized()
+    x = y.cross(z)
+    m = Matrix((x, y, z)).transposed().to_4x4()
+    m.translation = Vector(foot) + y * (high / 2)
+    mark(p, m, f"creep{k}", high, 0.0, lift)
 
 
 def bolted(p, m, outline, pitch, r=0.013, mat="steel"):
@@ -196,7 +205,7 @@ def passage():
                 for j, (x, y) in enumerate(((-0.60, 1.62), (-0.25, 1.80), (-0.72, 1.30))):
                     rime(p, at(s * (P[0] - 0.004), y, z + s * x, -90 * s), 1 + j, 0.42, j * 70)
     # Along the crown: a tray with everything that has to get from one end to the other, through the holes the ribs have there for it.
-    fit.tray(p, (0.17, 2.585, -0.14), (0.17, 2.585, -LONG + 0.14), 0.24, 5, 8, out=(0, -1, 0))
+    fit.tray(p, (0.185, 2.585, -0.14), (0.185, 2.585, -LONG + 0.14), 0.22, 5, 8, out=(1, 0, 0), rest=0.026)
     fit.run(p, [(-0.16, 2.585, -0.13), (-0.16, 2.585, -LONG + 0.13)], 0.040, "lagging", 1.0, [((-0.16, 2.585, z + 0.5), (0, 0, 1), (0, 0.14, 0)) for z in zs[1:-1]])
     fit.run(p, [(-0.29, 2.60, -0.13), (-0.29, 2.60, -LONG + 0.13)], 0.016, "copper", 1.6, [((-0.29, 2.60, z + 0.5), (0, 0, 1), (0, 0.12, 0)) for z in zs[1:-1]])
     for x, y, r in ((-0.16, 2.585, 0.045), (-0.29, 2.60, 0.020)):
@@ -216,11 +225,17 @@ def passage():
     mark(p, m0 @ at(-0.86, 1.62, 0), "dryer", 0.16)
     for k, z in enumerate(zs[1:-1]):
         mark(p, at(-1.20, 1.62, z + 0.028, 90), f"rib{k + 1}", 0.045)
+    # What frost there is stands where the cold comes through: out from the frame of either door, and most at the hatch.
+    for m, lots in ((m0, ((-1, 0.72, 0.21, 2), (1, 1.80, 0.17, 1), (0, -0.36, 0.17, 3))), (m1, ((-1, 0.62, 0.12, 4), (1, 0.86, 0.10, 2)))):
+        out = m.to_3x3() @ Vector((0, 0, 1))
+        for s, y, high, k in lots:
+            foot = m @ (Vector((s * 0.655, y, 0)) if s else Vector((y, 2.215, 0)))
+            creep(p, foot, out, m.to_3x3() @ Vector((s, 0 if s else 1, 0)), k, high)
     for k, (s, z, y, kind) in enumerate(((1, -3.1, 0.72, 1), (-1, -4.6, 0.62, 2), (1, -8.7, 0.80, 2), (-1, -9.9, 0.7, 1))):
         mark(p, at(s * 1.21, y, z, -90 * s), f"scuff{kind}", 0.42, k * 37)
     mark(p, at(-1.21, 1.62, -9.0, 90), "sixtysix", 0.15, 2)
-    for x, z, n, t in ((0.14, -2.7, 1, 8), (-0.22, -6.9, 2, 96), (0.30, -10.6, 1, 170), (-0.05, -4.9, 2, 30)):
-        mark(p, at(x, 0.001, z, 0, -90), f"drag{n}", 0.40, t)
+    for x, z, what, high, t in ((0.14, -2.7, "drag1", 0.40, 8), (-0.22, -6.9, "scrape2", 0.30, 78), (0.30, -10.6, "drag2", 0.32, 100), (-0.42, -4.9, "scrape3", 0.24, 62)):
+        mark(p, at(x, 0.001, z, 0, -90), what, high, t)
     return p
 
 
@@ -238,6 +253,8 @@ def porch():
     m = across(p, 0.0, 1, *P)
     mark(p, m @ at(-0.86, 1.60, 0), "name", 0.10)
     mark(p, m @ at(0.0, 2.36, 0), "hatch", 0.12)
+    for name, now in (("hull_tank", "porch_cheek"), ("kettle_shell", "porch_wall"), ("kettle_bare", "porch_bare")):  # the sun is on these, as it is on nothing else in her
+        p.mats[p.mats.index(name)] = now
     return p
 
 
@@ -302,13 +319,13 @@ def mess():
         skin(p, "alu", [[Vector((s * (M[0] - u), v, q)) for u, v in ((0, 0), (0.15, 0), (0.15, 0.005), (0.030, 0.005), (0.030, 0.11), (0, 0.11))][::s] for q in ((-FAR + 0.05, -END + 0.05) if s < 0 else (-FAR + 0.05, z(2) - 0.02))])
     skin(p, "alu", [[Vector((M[0] - u, v, q)) for u, v in ((0, 0), (0.15, 0), (0.15, 0.005), (0.030, 0.005), (0.030, 0.11), (0, 0.11))] for q in (z(3), -END + 0.05)])
     # The way out to the rest of her: a thick wall, bare metal round the hole.
-    w, h, c = 1.2, 2.04, 0.34
+    w, h, c = 1.2, 1.95, 0.34  # low enough for what goes along the roof of the long way to go in over it
     q = at(3.66, 0, OUT, -90)
     pierced(p, "kettle_shell", q @ at(0, 1.21, 0), rounded(ROOM - 0.012, 2.46, 0.004, 1), [moved(rounded(w, h, c, 7), 0, h / 2 + 0.05 - 1.21)], 0.30, 0)
     for s in (-1, 1):
         f = q @ at(0, h / 2 + 0.05, s * 0.15, 0 if s > 0 else 180)
-        bezel(p, "kettle_bare", f, (w + 0.26, h + 0.22, c + 0.12), (w - 0.02, h - 0.02, c - 0.01), 0.07, 0.012, n=7)
-        bolted(p, f @ at(0, 0, 0.07), [v for v in rounded(w + 0.18, h + 0.14, c + 0.08, 7)], 0.22)
+        bezel(p, "kettle_bare", f, (w + 0.26, h + 0.13, c + 0.08), (w - 0.02, h - 0.02, c - 0.01), 0.07, 0.012, n=7)
+        bolted(p, f @ at(0, 0, 0.07), [v for v in rounded(w + 0.17, h + 0.06, c + 0.05, 7)], 0.22)
     # A roll of leather laced over the top of it and of the way in: heads found them.
     for m, wide, high, r in ((q @ at(0, 0.05, 0.225), w, h, c), (at(0, 0.06, -LONG - 0.205, 180), *WAY)):
         top = [m @ Vector((x, y + high / 2, 0)) for x, y in rounded(wide + 0.10, high + 0.10, r + 0.05, 7) if y > high * 0.28]
@@ -367,8 +384,11 @@ def mess():
         for j in range(4):
             c = o @ Vector(((i / 4 - 0.5) * 1.5, 1.20 + j * 0.37, 0))
             p.lathe("steel", at(-M[0], c.y, c.z, 0, 0, -90), [(0.013, 0), (0.013, 0.003), (0.006, 0.004), (0.006, 0.135), (0, 0.135)], 7)
-    for j, (x, y, high, t) in enumerate(((-0.55, 2.10, 0.70, 0), (0.0, 1.80, 0.85, 60), (0.52, 2.16, 0.66, 130), (-0.62, 1.36, 0.60, 200), (0.30, 1.24, 0.55, 20), (0.62, 1.66, 0.50, 300))):
-        rime(p, at(-M[0] + 0.005, y, z(2.5) - x, 90), 1 + j % 4, high, t)
+    # It stands along the ribs and the seams, for those are the ways out, and the middle of the plate has next to none.
+    wall_ = lambda x, y: Vector((-M[0] + 0.005, y, z(2.5) - x))
+    for x, y, way, k, high in ((-0.83, 1.80, (0, 0, -1), 1, 0.33), (0.83, 1.42, (0, 0, 1), 2, 0.22), (0.26, 1.995, (0, 1, 0), 3, 0.17), (-0.10, 1.085, (0, 1, 0), 4, 0.24)):
+        creep(p, wall_(x, y), (1, 0, 0), way, k, high)
+    rime(p, at(-M[0] + 0.005, 2.28, z(2.5) + 0.56, 90), 2, 0.46, 40, 0.0045)
     # The front wall, either side of the way in, clear of the wheel. Then overhead, but for one that was taken too.
     for n, (x, y, wide, high, mat) in enumerate(((2.05, 1.32, 1.62, 2.10, "kettle_cloth"), (3.14, 1.32, 0.44, 2.10, "kettle_cloth_old"), (-2.28, 1.32, 1.70, 2.10, "kettle_cloth"))):
         quilt(p, front @ at(0, 0, 0.055), -x, y, wide, high, 100 + n, mat=mat, tie=0.42, fat=0.050, z=-0.02, deep=0.055, lining="kettle_lining", fine=1.2)
@@ -377,8 +397,9 @@ def mess():
             if (k, s) == (2, 1):
                 continue
             quilt(p, at(s * 1.95, M[1] - DEEP, z(k + 0.5), 0, 90), 0, 0, 2.05, long, 110 + k * 2 + (s > 0), mat="kettle_cloth_old" if (k, s) == (1, -1) else "kettle_cloth", **(was | {"tie": 0.5, "fine": 1.4, "sag": 0.02}))
-    for j, (x, dz, high, t) in enumerate(((1.4, 0.4, 0.8, 0), (2.2, -0.3, 0.9, 80), (2.7, 0.5, 0.6, 170), (1.2, -0.5, 0.6, 40))):
-        rime(p, at(x, M[1] - 0.005, z(2.5) + dz, 0, 90), 1 + j % 4, high, t)
+    for x, dz, way, k, high in ((1.75, -0.83, (0, 0, 1), 2, 0.34), (2.45, 0.83, (0, 0, -1), 1, 0.24), (1.215, 0.25, (1, 0, 0), 3, 0.17)):
+        creep(p, (x, M[1] - 0.005, z(2.5) + dz), (0, -1, 0), way, k, high)
+    rime(p, at(2.62, M[1] - 0.005, z(2.5) - 0.50, 0, 90), 4, 0.52, 100, 0.0045)
     for i in range(4):
         for j in range(3):
             p.lathe("steel", at(1.05 + i * 0.6, M[1], z(2.5) - 0.7 + j * 0.7, 0, 0, 180), [(0.013, 0), (0.013, 0.003), (0.006, 0.004), (0.006, 0.135), (0, 0.135)], 7)
@@ -391,9 +412,29 @@ def mess():
     mark(p, q @ at(0.0, 2.34, 0.15), "longway", 0.15)
     mark(p, at(3.40, 1.86, z(1.35), -90), "days", 0.34, 2)
     mark(p, at(3.40, 1.80, z(3.3), -90), "sixty", 0.30, -3)
-    for x, zz, n, t in ((0.5, z(0.8), 1, 10), (2.6, z(2.3), 2, 80), (1.6, z(2.55), 1, 60), (-1.4, z(1.4), 2, 20), (0.1, z(3.4), 1, 100), (-1.8, z(2.6), 2, 150)):
-        mark(p, at(x, 0.001, zz, 0, -90), f"drag{n}", 0.5, t)
+    for x, zz, what, high, t in ((0.5, z(0.8), "drag1", 0.48, 10), (2.75, z(2.42), "scrape2", 0.36, 168), (1.5, z(2.66), "scrape3", 0.30, 24), (-1.4, z(1.4), "drag2", 0.32, 20), (-1.9, z(2.8), "scrape1", 0.36, 118)):
+        mark(p, at(x, 0.001, zz, 0, -90), what, high, t)
     return p
+
+
+def frozen(p, m):
+    """Tea that froze in the cup: brown, pushed up out of it in the middle, split across, with a rag of it down one side."""
+    slot, n = p._slot("tea_ice"), 26
+    rings = [(0.0372, 0.060), (0.0398, 0.088), (0.0400, 0.096), (0.0385, 0.103), (0.0300, 0.110), (0.0190, 0.116), (0.0080, 0.118)]
+
+    def spot(r, y, a, t):
+        c = Vector((r * math.cos(a), 0, r * math.sin(a)))
+        lump = noise.noise(Vector((c.x * 60, c.z * 60, 3.1))) * 0.0055 + noise.noise(Vector((c.x * 150, c.z * 150, 7.7))) * 0.0022
+        split = -0.007 * math.exp(-((c.x * 0.8 + c.z * 0.6 + 0.004 * math.sin(c.z * 160)) / 0.0022) ** 2)  # where it gave
+        lean = 0.10 * c.x
+        out = 1 + (0.055 * max(0.0, math.cos(a - 0.9)) ** 6 if 0 < t < 3 else 0.0)
+        return m @ Vector((c.x * out, y + (lump + split + lean if t > 1 else 0.0), c.z * out))
+    rows = [[p.bm.verts.new(spot(r, y, k * math.tau / n, t)) for k in range(n)] for t, (r, y) in enumerate(rings)]
+    faces = [p.bm.faces.new((a[k], b[k], b[(k + 1) % n], a[(k + 1) % n])) for a, b in zip(rows, rows[1:]) for k in range(n)] + [p.bm.faces.new(rows[-1][::-1])]
+    for f in faces:
+        f.material_index, f.smooth = slot, True
+        f.normal_update()
+        p.inward.append((f, f.calc_center_median() + (f.calc_center_median() - m @ Vector((0, 0.05, 0)))))
 
 
 def ware():
@@ -521,7 +562,7 @@ def ware():
     for k in range(4):
         louvres(p, at(trunk[0], 2.574, z(k + 0.62), 90, 90), 0.42, 0.24, 5, "cast_dark")
         rime(p, at(trunk[0] + 0.02, 2.573, z(k + 0.62) + 0.36, 0, 90), 1 + k, 0.26, k * 90)
-    fit.tray(p, (0.10, 2.69, a), (0.10, 2.69, b), 0.26, 8, 9, out=(0, -1, 0))
+    fit.tray(p, (0.10, 2.69, a), (0.10, 2.69, b), 0.26, 8, 9, out=(1, 0, 0), rest=0.026)
     for k in (1, 2, 3):
         for x in (-0.12, 0.12):
             p.box("steel", at(0.10 + x, 2.76, z(k) + 0.09), (0.004, 0.16, 0.030), 0.001)
@@ -599,7 +640,7 @@ def table():
             mark(p, at(x - 0.02, 1.004, s * 0.36, 0 if s > 0 else 180, -90), f"place{1 + k + (0 if s > 0 else 3)}", 0.030)
     # One cup still in its well, and what was in it stands out of it, the way it went.
     p.lathe("ceramic", at(0.86, 1.0, 0.26), [(0, 0.004), (0.036, 0.004), (0.043, 0.050), (0.045, 0.092), (0.041, 0.092), (0.038, 0.050), (0.033, 0.012), (0, 0.012)], 28)
-    p.lathe("kettle_ice", at(0.86, 1.0, 0.26, 0, 4), [(0, 0.06), (0.039, 0.06), (0.040, 0.10), (0.036, 0.118), (0.024, 0.132), (0, 0.137)], 24)
+    frozen(p, at(0.86, 1.0, 0.26))
     for k, (x, y, t, high) in enumerate(((-0.86, 0.40, 0, 0.17), (0.0, 0.42, 4, 0.16), (0.86, 0.42, -4, 0.17), (-0.86, -0.42, 180, 0.16), (0.0, -0.40, 176, 0.17), (0.86, -0.42, 184, 0.16))):
         mark(p, at(x, 1.0045, y, 0, -90), f"elbow{1 + k % 2}", high * 1.5, t)
     mark(p, at(-0.35, 1.0045, 0.04, 0, -90), "count", 0.15, 8)

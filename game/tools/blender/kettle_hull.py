@@ -18,6 +18,7 @@ from parts import FACE, bar, bezel, bolt_head, girder, loft, moved, pierced, rou
 from shapes import Piece, at, export, start  # noqa: E402
 
 MID = -16.575
+WAY = 2.15  # to either side of that, what is kept clear where the long way goes through
 HOLD = (54.2, 110.4, -7.0, 9.0, 8.025)  # from, to, foot, top, half her width
 ALONG, BAY, PORT = 61.5, 14.0, (2.08, 1.30, 1.62)
 NAMES = ("HullHead", "HullTrunk", "HullTanks", "HullWaist", "HullHold", "HullNeck", "HullTent", "HullStern", "HullRime")
@@ -70,8 +71,9 @@ def head():
         bolt_head(p, at(cx * k, 1.28 + sy * k, z0 + 0.185, 0, FACE), 0.035, "steel")
     # The sides, the back with the mess's window in it, the top and the floor.
     for s in (-1, 1):
-        m = at(s * x0, cy, cz, 90 * s)
-        p.box("shadow", m @ at(0, 0, -0.16), (long - 1.0, h - 1.0, 0.04), 0)
+        # The dark behind the quilts. On the one side it stops where the long way goes off: this is a hole people went through.
+        for a, b in ([(z0 - 0.5, z1 + 0.5)] if s < 0 else [(z0 - 0.5, MID + WAY), (MID - WAY, z1 + 0.5)]):
+            p.box("shadow", at(s * (x0 - 0.16), cy, (a + b) / 2, 90 * s), (a - b, h - 1.0, 0.04), 0)
         for k in range(6):
             z = z0 - (k + 0.5) * long / 6
             if s > 0 and -19.6 < z < -13.6:  # the long way goes off from here
@@ -91,7 +93,8 @@ def head():
     for k in range(7):  # hoops round it all
         z = min(max(z0 - k * long / 6, z1 + 0.14), z0 - 0.14)
         for s in (-1, 1):
-            bar(p, "frame", at(s * (x0 + 0.05), cy, z), (0.22, h - 1.7, 0.20), 0.05)
+            if s < 0 or abs(z - MID) > WAY:  # nor does a hoop stand in the middle of it
+                bar(p, "frame", at(s * (x0 + 0.05), cy, z), (0.22, h - 1.7, 0.20), 0.05)
             bar(p, "frame", at(s * (x0 - 0.42), y1 - 0.36, z, 0, 0, s * 45), (0.22, 1.35, 0.20), 0.05)
             bar(p, "frame", at(s * (x0 - 0.42), y0 + 0.36, z, 0, 0, -s * 45), (0.22, 1.35, 0.20), 0.05)
         for y in (y0 - 0.04, y1 + 0.04):
