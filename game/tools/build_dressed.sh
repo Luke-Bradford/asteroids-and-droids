@@ -1,6 +1,7 @@
 #!/bin/bash
 # Give an older hall's pieces skins of their own, and work out the light in its air. Three to six minutes on an RTX 2080 Ti.
-#   tools/build_dressed.sh [mill|commons|homes] [skins|light]
+#   tools/build_dressed.sh [mill|commons|homes|shaft] [skins|light]
+# The shaft has skins already (tools/build_skins.sh): only its light is worked out here.
 # After skins, import before light: the last three are told from the game itself, which has to be able to load them.
 # GODOT and BLENDER = where they are, if they are not on the path. Then: godot --headless --path . --import
 set -e

@@ -101,7 +101,7 @@ class Tom(Ship):
         way = b - a
         self.turned(a, way.normalized(), [(0.0, 0.0), (r, 0.0), (r, way.length * 0.8), (r * 0.8, way.length), (0.0, way.length)], mat, n, SMALL)
 
-    def sheet(self, foot, along, up, out, wide, long, mat, r, steps=8, thick=0.05, curl=1.0, rag=0.4, back="old"):
+    def sheet(self, foot, along, up, out, wide, long, mat, r, steps=8, thick=0.05, curl=1.0, rag=0.4, back="torn"):
         """A piece of plate pulled in two: it stands at `foot`, and it did not break as a board does. It stretched, and buckled across as it was let go, tore
         in tongues between the frames that held it, and each tongue rolled over as it sprang back. Bare inside, where the paint was not."""
         foot, along, up, out = Vector(foot), Vector(along).normalized(), Vector(up), Vector(out)
@@ -299,7 +299,7 @@ def lit_wall(s, k, y, state, r):
             q = o + n * 0.60 + UP * (4.40 - j * 0.34)
             s.beam(q - t * 2.62 - UP * slip * j / many, q + t * 2.62 + UP * slip * j / many, 0.31, 0.06, "stores", SMALL, n)
         q = o + n * 0.60 + UP * (4.40 - many * 0.34)
-        s.beam(q - t * 2.70, q + t * 2.70, 0.16, 0.14, "steel", SMALL, n)
+        s.beam(q - t * 2.70, q + t * 2.70, 0.16, 0.14, "girder", SMALL, n)
 
 
 def shut_wall(s, k, y, r):
@@ -948,8 +948,8 @@ def wings(s, r):
             s.beam((BOOM.x - STAY, y, tip), (BOOM.x + STAY, y, tip), 0.16, 0.22, "frame"), s.beam((BOOM.x, BOOM.y, tip), (BOOM.x, y, tip), 0.30, 0.30, "frame", SMALL, Vector((1, 0, 0)))
             for x in (BOOM.x - STAY, BOOM.x + STAY):
                 s.box(x - 0.13, x + 0.13, y - 0.16, y + 0.16, tip - 0.10, tip + 0.10, "steel", 0.03, SMALL)
-        for x, top in ((BOOM.x - STAY, (-4.75, -84.0, sz * 4.75)), (BOOM.x + STAY, (4.4, -78.0, sz * 4.9))):
-            s.stays.append(((x, BOOM.y + 1.35, tip), top, 0.07))
+        for x, top in ((BOOM.x - STAY, Vector((-4.4, -81.4, sz * 5.32))), (BOOM.x + STAY, Vector((4.4, -76.6, sz * 5.32)))):
+            s.stays.append(((x, BOOM.y + 1.35, tip), lug(s, top, Vector((x, BOOM.y + 1.35, tip)), n), 0.07))
             s.stays.append(((x, BOOM.y - 1.35, tip), (x, KEEL + 1.2, sz * (DEEP + 0.2)), 0.07))
             s.box(x - 0.2, x + 0.2, KEEL + 1.0, KEEL + 1.4, sz * DEEP, sz * (DEEP + 0.3), "steel", 0.04, SMALL)
         for k in range(many):
@@ -968,6 +968,22 @@ def wings(s, r):
                 if hangs:
                     turn = Matrix.Rotation(math.radians(38), 3, "X") @ Matrix.Rotation(math.radians(-6), 3, "Z")
                 leaf(s, foot + Vector((0, e * 0.5, 0)), turn, e, wide, high * (0.55 if torn_ else 1.0), r, torn_)
+
+
+def lug(s, at, to, n):
+    """What a stay is made fast to on a column: a pad bolted to its flat face, two cheeks, a pin, and a socket and a screw to draw it tight. Where the
+    stay itself begins."""
+    face = at - n * 0.39
+    s.box(at.x - 0.36, at.x + 0.36, at.y - 0.52, at.y + 0.52, *sorted((face.z - n.z * 0.02, face.z + n.z * 0.06)), "works", 0.02, SMALL)
+    for a in (-0.27, 0.27):
+        for b in (-0.42, 0.0, 0.42):
+            s.plug(Vector((at.x + a, at.y + b, face.z)) + n * 0.05, Vector((at.x + a, at.y + b, face.z)) + n * 0.11, 0.045, "steel")
+    for a in (-0.13, 0.13):
+        s.slab([Vector((at.x + a, at.y - 0.30, face.z)), Vector((at.x + a, at.y + 0.30, face.z)), at + Vector((a, 0.14, 0)) + n * 0.12, at + Vector((a, -0.14, 0)) + n * 0.12], 0.05, "works", SMALL)
+    s.plug(at - Vector((0.22, 0, 0)), at + Vector((0.22, 0, 0)), 0.075, "steel", 10)
+    way = (to - at).normalized()
+    s.turned(at - way * 0.10, way, [(0.0, 0.0), (0.085, 0.02), (0.085, 0.34), (0.055, 0.40), (0.055, 0.62), (0.115, 0.66), (0.115, 1.30), (0.055, 1.34), (0.055, 1.52), (0.09, 1.56), (0.075, 1.95), (0.0, 1.95)], "pipe", 12, SMALL)
+    return at + way * 0.10
 
 
 def strung(s):
@@ -992,10 +1008,9 @@ def leaf(s, foot, turn, e, wide, high, r, cut=False):
     P = lambda x, y, z: foot + turn @ Vector((x, e * y, z))
     t = 0.045
     ys = steps(0.25, high - (0.25 if not cut else 0.0), 2.2)
-    ends = [r.uniform(-0.9, 0.6) if cut else 0.0 for _ in range(8)]
     for f in (-1, 1):
         zs = [-wide / 2 + wide * i / 7 for i in range(8)]
-        v, fa, uv = [P(f * t, y + (ends[i] if j == len(ys) - 1 else 0), z) for j, y in enumerate(ys) for i, z in enumerate(zs)], [], []
+        v, fa, uv = [P(f * t, y, z) for j, y in enumerate(ys) for i, z in enumerate(zs)], [], []
         for j in range(len(ys) - 1):
             for i in range(7):
                 q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
@@ -1010,6 +1025,8 @@ def leaf(s, foot, turn, e, wide, high, r, cut=False):
         s.tube([P(0, y, -wide / 2 - 0.02), P(0, y, wide / 2 + 0.02)], 0.10, "pipe", 8, SMALL)
     for y in (high * r.uniform(0.44, 0.52),) if not cut else (high * 0.5,):
         s.beam(P(0.09, y, -wide / 2), P(0.09, y, wide / 2), 0.14, 0.08, "frame", SMALL, turn @ Vector((1, 0, 0)))
+    if cut:
+        ragged(s, P, turn, e, wide, high, r)
     if not cut and r.random() < 0.22:  # where a tube split, a sleeve was clamped over it
         z, y = (r.randrange(6) - 2.5) * 0.436, r.uniform(1.5, high - 2.5)
         for f in (-1, 1):
@@ -1085,6 +1102,46 @@ def on_seams(s):
                             one(q + UP * (y + r.uniform(-0.3, 0.3)), t, n, r.choice(("port", "plate", "hand", "eye")))
 
 
+def ragged(s, P, turn, e, wide, high, r):
+    """Where a leaf was struck and the rest of it carried away. The skin went between its tubes and rolled up; the bent edges held on longest, and the
+    tubes drew thin and stand out of it; what is left of the mesh that kept the wadding in hangs in between."""
+    along, out_, side = turn @ Vector((0, e, 0)), turn @ Vector((1, 0, 0)), turn @ Vector((0, 0, 1))
+    z, of = -wide / 2 + 0.03, s.sections[(s.at, BIG)]["p"]
+    skin = of[-1]
+    for k, (tubes, long, curl) in enumerate(((2, 1.5, 0.75), (1, 0.7, 1.7), (3, 2.3, 0.55), (1, 1.1, 1.3))):
+        w, had = tubes * (wide - 0.06) / 7, len(of)
+        o = out_ * (1 if k % 2 else -1)
+        s.sheet(P(0, high - 0.02, z + w / 2) + o * 0.045, side, along, o, w - 0.03, long, "leaf", r, 9, 0.085, curl, 0.75)
+        of[had:] = [skin] * (len(of) - had)  # one sheet, and one paint
+        z += w
+    tips = []
+    for f, long, lean, yaw in ((-1, 2.1, 0.55, 0.25), (1, 3.0, -0.30, -0.5)):
+        line = [P(0, high - 0.25, f * wide / 2)]
+        for q in range(7):
+            t = (q / 6) ** 1.8
+            line.append(line[-1] + (along + out_ * lean * t * 1.6 + side * yaw * t * 1.4).normalized() * long / 7)
+        for a, b in zip(line, line[1:]):
+            s.beam(a, b, 0.14, 0.05, "frame", SMALL, out_)
+        s.beam(line[-1], line[-1] + (line[-1] - line[-2]).normalized() * 0.22, 0.05, 0.03, "steel", SMALL, out_)
+        tips.append(line)
+    a, b = tips[0][4], tips[1][5]  # the bar that went across: it let go at the one end, and swung
+    s.beam(b, b.lerp(a, 0.42) + along * 0.3 + out_ * 0.18, 0.12, 0.07, "frame", SMALL, out_)
+    s.beam(tips[0][2], tips[0][2].lerp(tips[1][2], 0.55) + along * 0.12, 0.10, 0.06, "frame", SMALL, out_)
+    s.mesh(tips[0][1].lerp(tips[1][1], 0.06), tips[0][1].lerp(tips[1][1], 0.62), 1.9, r, 0.13)
+    for k in range(7):
+        q = P(0, high - 0.3, -wide / 2 + wide * (k + 0.5) / 7)
+        long, bow = r.uniform(0.5, 2.0), Vector((r.uniform(-0.5, 0.5), 0, r.uniform(-0.45, 0.45)))
+        s.tube([q, q + along * (0.3 + long * 0.45), q + along * (0.3 + long * 0.8) + bow * 0.25 * long, q + along * (0.3 + long) + bow * 0.7 * long], 0.038, "pipe", 6, SMALL, False)
+    for k in range(6):  # wires that ran along it, to the feelers in every leaf
+        c, way = P(0, high + 0.1, r.uniform(-wide / 2, wide / 2)), (along + out_ * r.uniform(-0.9, 0.9) + side * r.uniform(-0.9, 0.9)).normalized()
+        bow, last, long = Vector((r.uniform(-1, 1), r.uniform(-1.2, 0.2), r.uniform(-1, 1))), c, r.uniform(1.0, 2.4)
+        for q in range(1, 9):
+            f = q / 8
+            now = c + way * long * f + bow * long * 0.45 * f * f
+            s.wire(last, now, 0.014, "rubber" if k % 3 else "strand")
+            last = now
+
+
 def inside(s):
     """What is seen in at the windows from so far off that the bays themselves are not drawn: dark walls, and a floor at every landing."""
     s.on("Far")
@@ -1136,7 +1193,7 @@ def letters(s):
     for p in me.polygons:
         for i in p.loop_indices:
             q = me.vertices[me.loops[i].vertex_index].co
-            layer.uv[i].vector = (q.y, q.z)
+            layer.uv[i].vector = (q.x + q.y, q.z)  # it is on a side that looks along the one or along the other
     ob = bpy.data.objects.new("Signs", me)
     bpy.context.collection.objects.link(ob)
     return ob
@@ -1214,7 +1271,11 @@ def finish(s, made, out):
                 # A corner that a frame happens to cover is quite black, and would carry that half way across its plate.
                 first, many, big = np.empty(len(o.data.polygons), np.int32), np.empty(len(o.data.polygons), np.int32), np.empty(len(o.data.polygons), np.float32)
                 o.data.polygons.foreach_get("loop_start", first), o.data.polygons.foreach_get("loop_total", many), o.data.polygons.foreach_get("area", big)
-                a = np.maximum(a, np.repeat(np.maximum.reduceat(a, first) * np.where(big > 0.25, 0.62, 0.0), many))
+                a = np.maximum(a, np.repeat(np.maximum.reduceat(a, first) * np.where(big > 0.25, 0.88 if o.name.startswith("Home") else 0.62, 0.0), many))
+                if o.name.startswith("Home"):  # and where every corner of a side is covered, the plate would be darker than its neighbour for that alone
+                    of = np.empty(len(o.data.polygons), np.int32)
+                    o.data.polygons.foreach_get("material_index", of)
+                    a = np.maximum(a, np.repeat(np.where((of == o.data.materials.find("shell")) & (big > 0.25), 0.85, 0.0), many))
             kept[o.name][what] = a
         print("line baked", what, flush=True)
     most = max(float(np.percentile(np.concatenate([kept[o.name]["lamp"] for o in obs if o.name.startswith("House")]), 99.0)), 1e-6)

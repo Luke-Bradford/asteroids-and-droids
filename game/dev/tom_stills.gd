@@ -9,7 +9,7 @@ const IN := [["h-ring", Vector3(0, -1, 13.0), Vector3.ZERO, 0.8], ["i-thrown", V
 	["m-landing-1", Vector3(-1.5, -17.95, 2.0), Vector3(2.5, -17.0, -2.0), 1.1], ["n-landing-4", Vector3(-1.5, -53.95, 2.0), Vector3(2.5, -53.0, -2.0), 2.4], ["o-sun", Vector3(-2.4, -65.95, 0), Vector3(0, -64.0, 8.0), 1.05], ["p-foot", Vector3(-0.2, -101.95, 1.8), Vector3(2.35, -103.0, 0), 2.4], ["q-wheel", Vector3(0.2, -1.0, 0.8), Vector3(2.9, 4.6, 0.1), 2.4],
 	["r-wide", Vector3(-12.5, -121.95, 8.5), Vector3(6, -120.4, -4), 2.6], ["s-back", Vector3(17.5, -121.95, -9.0), Vector3(-6, -120.2, 3), 2.6], ["t-pot", Vector3(5.6, -121.95, 3.6), Vector3(2.35, -121.4, 0), 2.6], ["u-winch", Vector3(0.4, -121.95, -5.2), Vector3(0.4, -120.8, -11), 2.6], ["v-sight", Vector3(10.6, -121.95, 0.15), Vector3(19, -120.5, 0), 2.9],
 	["w-skimmer", Vector3(-6.4, -121.95, 4.0), Vector3(-3, -120.4, 8), 2.6], ["x-bars", Vector3(-9.9, -121.95, 6.3), Vector3(-10, -121.1, 10), 2.6], ["y-roof", Vector3(-3.0, -121.95, -3.0), Vector3(2.35, -111, 0), 2.6],
-	["z-homes-under", Vector3(-30, 251, 28), Vector3(-1, 230, 0), 0.6], ["z2-homes-over", Vector3(24, 211, 27), Vector3(0, 228, 0), 2.6], ["z3-homes-near", Vector3(-13, 238, 21), Vector3(-6, 231, 4), 0.6]]
+	["z-homes-under", Vector3(-30, 251, 28), Vector3(-1, 230, 0), 0.6], ["z2-homes-over", Vector3(24, 211, 27), Vector3(0, 228, 0), 2.6], ["z3-homes-near", Vector3(-13, 238, 21), Vector3(-6, 231, 4), 0.6], ["5-from-over", Vector3(1.6, 5.0, 1.6), Vector3(0.0, -24.0, 0.0), 2.4], ["z4-homes-lamp", Vector3(-0.2, 224.4, 3.6), Vector3(-1.5, 226.0, 1.1), 2.6]]
 var cost := OS.get_environment("COST") != ""
 
 

@@ -15,6 +15,15 @@ const KEEPS := 9.0
 const LAMPS := "tom"
 ## The torn bay is felt as it was first made, and seen as TomCoat has it.
 const FELT := "TomTorn"
+## What is seen of it from within: skins of its own (tools/blender/shaft.py, which also says where each piece stands), the light in its air, and that
+## there are so many places on the sun's way round it was followed in from (halls/dress.json), and how finely it is told between two of them.
+const SEEN := "shaft"
+const STANDS := "res://assets/models/shaft/stands.json"
+const SKINS := "res://assets/models/shaft_skins/"
+const SUNS := 24
+const FINE := 1.0 / 32.0
+## What lies in no light at all has the lit rings to shine on it here, and those are not blue as the air at home is.
+const RINGS := Color(0.82, 0.77, 0.69)
 ## A shadow's edge goes over the plate all the time as she turns: as hard as it is on the ship, it would go in steps.
 const SOFT := 4.0
 const ROPES := 2.7
@@ -43,8 +52,12 @@ var _ship: Harrow
 var _sun := Basis.IDENTITY
 var _here := false
 ## What the sun throws about inside, once it has come in at a window: hung in the bay one is in, and the two next to it.
+## Where the light in the air has been worked out they are only for whoever looks down from the homes' side, which that does not reach.
 var _glow: Array[OmniLight3D] = []
 var _kept := 1.0
+## How brightly the lamps under the landings burn, 0 to 1.
+var _lamps := 1.0
+var _air: Air
 ## The hoist's own rope, down the open side of every landing: a way to go down, and the only one up.
 static var HOIST := MillSpan.new(MillTurn.STILL + Vector3(MillPot.OUT, 4.4, 0), MillTurn.STILL + Vector3(MillPot.OUT, -118.6, 0))
 
@@ -88,23 +101,32 @@ func _build() -> void:
 	for e: Array in pieces():
 		var m := _put(e[0], e[1])
 		if e[2]: MillSolid.like(m)
-		if e[0] == FELT: m.visible = false
+		if e[2]: m.visible = false
 		if e[0] == "TomRopes": laid(m)
 		# And the whole of it again from the other side.
 		var n := _put(e[0], MillTurn.OVER * (e[1] as Vector3)); n.basis = MillTurn.OVER; n.reparent(_high, false); if e[0] == "TomRopes": laid(n)
 		if e[0] in ["TomStill", FELT]: MillSolid.like(n)
-		if e[0] == FELT: n.visible = false
+		if e[2]: n.visible = false
+	_seen(hall)
 	for k in BAYS - 1: var l := OmniLight3D.new(); l.position = Vector3(-1.2, -BAY * (k + 1.5) - 1.0, 0); l.light_color = Color(0.93, 0.96, 1.0); l.light_energy = 3.4; l.omni_range = 11.5; l.omni_attenuation = 1.3; l.light_specular = 0.2; hall.hang(l); l.reparent(_low, false)
 	for k in 2: var c := TomCoat.new(); (_low if k == 0 else _high).add_child(c); c.basis = Basis.IDENTITY if k == 0 else MillTurn.OVER; _coats.append(c)
 	hall.filth = was; hall.group = had; _head = MillHomes.head(hall, _low, Transform3D(MillTurn.OVER, Vector3(0, -MillHome.DECK, 0))); _ship = Harrow.new(game.sim.on.commons); _ship.position = SHIP - MillTurn.PLACE; _far.add_child(_ship)
 	for at: Vector3 in [Vector3.ZERO, MillTurn.HEAD - MillTurn.STILL]: _weightless(at)
-	for k in 3: var o := OmniLight3D.new(); o.omni_range = 9.5; o.light_color = Color(0.86, 0.90, 1.0); o.light_specular = 0.0; _low.add_child(o); _glow.append(o)
+	if Air.kept(SKINS): _air = Air.new(SKINS, MillTurn.STILL); _air.rest = RINGS * 0.16
+	for k in 3: var o := OmniLight3D.new(); o.omni_range = 9.5; o.light_color = Color(0.94, 0.92, 0.88); o.light_specular = 0.0; (_low if _air == null else _high).add_child(o); _glow.append(o)
 	var lamp := OmniLight3D.new(); lamp.position = TomCoat.LAMP; lamp.light_color = TomCoat.GLOW; lamp.omni_range = 14.0; lamp.light_energy = 5.0; _low.add_child(lamp)
 	pour.setup(game); homes.setup(game); for id: int in game.things: _hold(id, false)
-	for c: int in game.ropes: homes.strings(c)
+	hall.aired = true; for c: int in game.ropes: homes.strings(c)
 	# The homes' plain shell is what one stands on and bumps into there. What is seen of it from outside is the coat's.
 	for m: MeshInstance3D in homes.find_children("*", "MeshInstance3D", true, false): if m.mesh == game.view.hall.pieces.HomeShell: m.visible = false
 	_coats[1].lived(true); TomCoat.shut_out(self, [lamp] + homes.find_children("Burns", "", true, false) + _head.find_children("Burns", "", true, false))
+
+
+## What is seen of the shaft, over what is felt of it: once from this side of the still point and once from the other.
+func _seen(hall: Hall) -> void:
+	hall.dress(Fitted.new(SEEN, SEEN)); var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(STANDS))
+	for n: String in all: for p: Array in all[n]:
+		var at := Vector3(p[0], p[1], p[2]); _put(n, at, p[3]); var o := _put(n, MillTurn.OVER * at, p[3]); o.basis = MillTurn.OVER * o.basis; o.reparent(_high, false)
 
 
 ## Until there is a floor there, what lies there is held.
@@ -122,7 +144,7 @@ func _weightless(at: Vector3) -> void:
 	var _field := Area3D.new(); _field.position = at; var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = MillTurn.REACH * 2.0; c.shape = x; _field.add_child(c); _field.priority = 3; _field.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; _field.gravity = 0.0; _field.collision_mask = 2 | 8; _field.collision_layer = 0; add_child(_field)
 
 
-func _put(name: String, at: Vector3) -> MeshInstance3D: var m := game.view.hall.put(name, at); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(_low, false); return m
+func _put(name: String, at: Vector3, yaw := 0.0) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(_low, false); return m
 
 
 ## What falls here falls outwards, and is carried to the side as it goes.
@@ -170,7 +192,11 @@ func show_as(_dt: float) -> void:
 	else:
 		homes.leave()
 		if now and _built: MillHomes.burn(_head, game.sim.working("lamp"))
+	if _air != null:
+		if now and not _tops: _air.throw(_burning())
+		else: _air.leave()
 	if _here and not now: _fits(false)
+	if _here != now: game.world.environment.ambient_light_color = RINGS if now else Hall.AIR
 	_here = now; visible = now
 
 
@@ -180,10 +206,16 @@ func _fits(on: bool) -> void: for n: Node3D in get_tree().get_nodes_in_group("ho
 
 ## It comes in at the two sides, so there is most of it when it stands level with them.
 func _shine(dt: float) -> void:
-	if _glow.is_empty(): return
+	if not _built: return
 	var level := absf(game.sun.basis.z.x); var mid := roundf((game.body.position.y - MillTurn.STILL.y) / BAY) * BAY
-	for k in 3: _glow[k].position = Vector3(0, mid + (k - 1) * BAY, 0); _glow[k].light_energy = 0.5 + 6.0 * smoothstep(0.35, 1.0, level)
-	pour.show_as(dt); _kept = maxf(_kept * exp(-dt / KEEPS), smoothstep(0.3, 0.7, level)); game.view.hall.dim(LAMPS, snappedf(maxf(_kept, 0.12), 0.02))
+	for k in _glow.size(): _glow[k].position = Vector3(0, mid + (k - 1) * BAY if _air == null else k * BAY, 0); _glow[k].light_energy = 0.5 + 6.0 * smoothstep(0.35, 1.0, level)
+	pour.show_as(dt); _kept = maxf(_kept * exp(-dt / KEEPS), smoothstep(0.3, 0.7, level)); _lamps = snappedf(maxf(_kept, 0.12), 0.02); game.view.hall.dim(LAMPS, _lamps)
+
+
+## How far each thing that lights the shaft is on: its lamps, and the sun from the two places on its way that it is between.
+func _burning() -> Dictionary:
+	var round := fposmod(game.sim.turn.lies(game.body.position), TAU) / TAU * SUNS; var k := int(round) % SUNS; var past := snappedf(round - int(round), FINE)
+	return {"": Color.WHITE, LAMPS: Hall.dimmed(_lamps), "sun%d" % k: Color.WHITE * (1.0 - past), "sun%d" % ((k + 1) % SUNS): Color.WHITE * past}
 
 
 func aim() -> Array[String]:
