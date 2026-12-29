@@ -76,12 +76,12 @@ void fragment() {
 	vec3 m = texture(marks, UV2).rgb;
 #ifdef FOLDS
 	vec3 told = texture(folds, UV2).xyz * 2.0 - 1.0;
-	vec3 way;
+	vec3 way, aside, up;
 	if (moves) {
 		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
 		vec2 ux = dFdx(UV2), uy = dFdy(UV2);
 		float turn = sign(ux.x * uy.y - uy.x * ux.y);
-		vec3 aside = (px * uy.y - py * ux.y) * turn, up = (px * uy.x - py * ux.x) * turn;
+		aside = (px * uy.y - py * ux.y) * turn; up = (px * uy.x - py * ux.x) * turn;
 		aside = normalize(aside - NORMAL * dot(NORMAL, aside) + vec3(1e-7));
 		up = normalize(up - NORMAL * dot(NORMAL, up) - aside * dot(aside, up) + vec3(1e-7));
 		way = normalize(mat3(INV_VIEW_MATRIX) * (aside * told.x + up * told.y + NORMAL * told.z));
@@ -89,6 +89,10 @@ void fragment() {
 		way = normalize(MODEL_NORMAL_MATRIX * told);
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(way, 0.0)).xyz);
+	if (moves) { // and the weave runs as the page does
+		TANGENT = normalize(aside - NORMAL * dot(NORMAL, aside));
+		BINORMAL = normalize(up - NORMAL * dot(NORMAL, up));
+	}
 #else
 	vec3 way = nrm;
 #endif

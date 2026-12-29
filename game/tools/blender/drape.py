@@ -133,10 +133,11 @@ def fall(name, spots, over, pins=None, moves=(), frames=120, weight=0.35, stiff=
     return out
 
 
-def settle(rows, step, solids, pins, frames, stops=(), pull=6.0, stiff=0.12, thick=0.004, apart=0.024, rub=0.03, sub=6, times=5):
+def settle(rows, step, solids, pins, frames, stops=(), pull=6.0, stiff=0.12, slant=0.35, thick=0.004, apart=0.024, rub=0.03, sub=6, times=5):
     """The same for cloth that is put round something and pulled about, where Blender's own catches and tears: threads that do not stretch, moved a
     little at a time. `rows`: where it starts, each thread `step` from the next; `solids`: [(tree, frame -> where that stands)], shut skins;
-    `pins`: frame -> {(row, column): place}, and what is no longer in there is let go; `stops`: at which frames to keep how it lies."""
+    `pins`: frame -> {(row, column): place}, and what is no longer in there is let go; `stops`: at which frames to keep how it lies;
+    `slant`: how hard it is to pull askew: the softer the weave, the straighter it hangs."""
     n, m = len(rows), len(rows[0])
     x = np.array([[tuple(PUT @ Vector(q)) for q in r] for r in rows])
     was, out = x.copy(), []
@@ -149,8 +150,8 @@ def settle(rows, step, solids, pins, frames, stops=(), pull=6.0, stiff=0.12, thi
         lot(grid[:, k:-1:2], grid[:, k + 1::2], step, 1.0)
         lot(grid[k:-1:2], grid[k + 1::2], step, 1.0)
     for k in (0, 1):
-        lot(grid[:-1, k:-1:2], grid[1:, k + 1::2], step * math.sqrt(2), 0.35)
-        lot(grid[1:, k:-1:2], grid[:-1, k + 1::2], step * math.sqrt(2), 0.35)
+        lot(grid[:-1, k:-1:2], grid[1:, k + 1::2], step * math.sqrt(2), slant)
+        lot(grid[1:, k:-1:2], grid[:-1, k + 1::2], step * math.sqrt(2), slant)
     for k in (0, 2):
         across, down = [i for i in range(m - 2) if i % 4 in (k, k + 1)], [j for j in range(n - 2) if j % 4 in (k, k + 1)]
         lot(grid[:, across], grid[:, [i + 2 for i in across]], step * 2, stiff)
@@ -306,6 +307,44 @@ def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5
             p.lay(f, [(q[0] * 0.3, q[1] * 0.3) for q in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))])
             for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
                 l[p.marked].uv = (u0 + (u1 - u0) * a / cuts[0], v1 + (v0 - v1) * b / cuts[1])
+
+
+def stitched(p, rows, name, cells, off, ways=()):
+    """The yarn that holds the binding on, round the three edges that have one: a strip out of the sheet of marks, `cells` squares of the cloth long,
+    over and over. Its upper edge is the one towards the middle of the cloth."""
+    import fit
+    n, m = rows.shape[:2]
+    lies = [r + facing(r) * off for r in (rows, *ways)]
+    u0, v0, u1, v1, _ = fit.MARKS[name]
+    slot, seen = p._slot("mark"), {}
+
+    def corner(j, i):
+        if (j, i) not in seen:
+            seen[j, i] = v = p.bm.verts.new(lies[0][j, i])
+            for k in range(len(ways)):
+                v[moved(p, k)] = lies[k + 1][j, i] - lies[0][j, i]
+        return seen[j, i]
+    edges = [[((n - 2, i), (n - 2, i + 1), (n - 1, i + 1), (n - 1, i)) for i in range(1, m - 2)]]
+    edges += [[((j, a), (j + 1, a), (j + 1, b), (j, b)) for j in range(0, n - 1)] for a, b in ((1, 0), (m - 2, m - 1))]
+    for line in edges:
+        for k, q in enumerate(line):
+            a, b = u0 + (u1 - u0) * (k % cells) / cells, u0 + (u1 - u0) * (k % cells + 1) / cells
+            flat = [(a, v1), (b, v1), (b, v0), (a, v0)]
+            (j0, i0), (j1, i1) = min(q), max(q)
+            first = (j0, i0), (j1, i1)
+            second = (j0, i1), (j1, i0)
+            far = lambda e: np.linalg.norm(rows[e[0]] - rows[e[1]])
+            across = second if far(first) < far(second) else first  # cut as the sheet under it is
+            s = q.index(across[0])
+            for t in ((s, (s + 1) % 4, (s + 2) % 4), (s, (s + 2) % 4, (s + 3) % 4)):
+                f = p.bm.faces.new([corner(*q[x]) for x in t])
+                f.material_index, f.smooth = slot, True
+                f.normal_update()
+                (j, i) = q[0]
+                p.inward.append((f, f.calc_center_median() + Vector(facing(rows)[j, i])))
+                p.lay(f, [(q[x][1] * 0.02, q[x][0] * 0.02) for x in t])
+                for l, x in zip(f.loops, t):
+                    l[p.marked].uv = flat[x]
 
 
 def nearest(rows, spot, wide, high):

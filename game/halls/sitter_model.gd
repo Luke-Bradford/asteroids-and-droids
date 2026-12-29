@@ -25,7 +25,7 @@ func _init(how := "sit", wrapped := true) -> void:
 	for n: String in _told.joints:
 		var on: Array = _told.joints[n]; var j := Node3D.new(); j.name = n; j.position = Vector3(on[1], on[2], on[3]); (self if on[0] == "" else joints[on[0]] as Node3D).add_child(j); joints[n] = j
 		var m := _skin.put("S1_" + n.trim_suffix("L")); j.add_child(m)
-		if n.ends_with("L"): m.scale.x = -1.0 # its left is its right in a glass
+		if n.ends_with("L"): m.scale.x = -1.0; m.set_instance_shader_parameter("which", 41.0) # its left is its right in a glass, but was not knocked in the same places
 	blanket = _skin.put("S1_Blanket"); blanket.visible = wrapped; add_child(blanket)
 	cape = _skin.put("S1_BlanketStanding"); cape.visible = false; joints.Torso.add_child(cape); pose("stand_wrapped"); _ways.append(Vector2(_forward(), -1)); pose(how)
 	for k in cape.get_blend_shape_count(): _ways.append(Vector2((cape.mesh as ArrayMesh).get_blend_shape_name(k).trim_prefix("arm").to_float() / 10.0, k)) # tenths of a degree

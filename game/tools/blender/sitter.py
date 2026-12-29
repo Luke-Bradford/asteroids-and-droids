@@ -523,7 +523,8 @@ def thrown(obs, pose="sit", fine=0.024, frames=160):
     return got
 
 
-ROUND, DEEP_ = 1.68, 0.76  # the same blanket with its long edge turned in by a third, to be walked about in
+ROUND, DEEP_ = 1.68, 0.90  # the same blanket with its long edge turned in by a sixth, to be walked about in
+PULL, STIFF, SLANT = (float(v) for v in os.environ.get("CLOTH", "14,0.05,0.10").split(","))
 RAISED = {"back": ("stand_wrapped", -17), "holds": ("holds", 0), "palm": ("palm", 0), "high": ("palm", 25)}  # how its right arm may be, beside hanging: in which pose, and how many degrees further forward
 
 
@@ -577,7 +578,7 @@ def wrapped(obs, fine=0.032):
     base_into, hand = stood, []
     for name in ("Forearm", "Hand", "Fingers", "Thumb"):
         copied(obs[name], shapes.TO_BLENDER @ where("up", name + "L") @ OVER @ shapes.TO_BLENDER.inverted(), hand)
-    round_off([((0, -0.005, 0), 0.072), ((-0.006, -0.29, 0), 0.050)], where("up", "UpperArmL"))
+    round_off([((0, -0.005, 0), 0.072), ((-0.006, -0.29, 0), 0.072)], where("up", "UpperArmL"))
     round_off([((s_ * 0.10, 0.345, 0.012), 0.080) for s_ in (-1, 1)], where("up", "Torso"))
     bpy.context.view_layer.update()
     body = drape.filled(drape.solid(stood, "body", faces=12000, fat=0.012))
@@ -630,11 +631,11 @@ def wrapped(obs, fine=0.032):
         trees[pose] = drape.BVHTree.FromPolygons(verts, faces)
     # Its long edge, from the corner in its fist round the back of its neck and down to the fist again, over the other.
     nape = (0.0, 1.424, 0.066)
-    right = [(0.066, 1.414, 0.036), (0.090, 1.356, -0.050), (0.070, 1.290, -0.124), (0.026, 1.232, -0.168), (-0.044, 1.178, -0.182)]
-    left = [(-0.066, 1.414, 0.036), (-0.094, 1.356, -0.050), (-0.098, 1.300, -0.138), (-0.098, 1.248, -0.222), (-0.084, 1.186, -0.280), (-0.026, 1.118, -0.264), (0.044, 1.056, -0.232)]
+    right = [(0.066, 1.414, 0.036), (0.074, 1.368, -0.050), (0.022, 1.322, -0.122), (-0.026, 1.262, -0.156), (-0.040, 1.194, -0.172)]
+    left = [(-0.066, 1.414, 0.036), (-0.080, 1.368, -0.050), (-0.066, 1.318, -0.140), (-0.082, 1.256, -0.222), (-0.078, 1.190, -0.284), (-0.036, 1.128, -0.272), (0.016, 1.066, -0.246)]
     n, m = round(DEEP_ / fine) + 1, round(ROUND / fine) + 1
     long = lambda line: along([nape, *line], 9)[1]
-    tail = round(0.40 / fine)  # of the right one, below the fist, under the left
+    tail = round(0.34 / fine)  # of the right one, below the fist, under the left
     mid = tail + round(long(right) / fine)
     end = mid + round(long(left) / fine)
     fist = end - round(0.16 / fine)
@@ -645,7 +646,9 @@ def wrapped(obs, fine=0.032):
         return [q[min(round(k * fine / far * 399), 399)] for k in range(count + 1)] if far > (count + 0.5) * fine else along(line, count + 1)[0]
     both = lambda r, l, o=nape: [*drawn([o, *r], mid - tail)[::-1], *drawn([o, *l], end - mid)[1:]]
     BUNCH, HEM = 3, ((12, 0), (13, 0), (14, 0))  # the fold that stands up behind its neck; and where the short edge lies on its arm
-    GRIP = {(4, tail): (0.030, -0.012, 0.0), (4, fist): (-0.022, -0.030, -0.010)}  # and what else of it is in that fist, from where the edge is
+    # And what else of it is in that fist, from where the edge is: a good handful of each side, laid in pleats, so that folds run out from there.
+    GRIP = {(k + 1, tail): (0.012 + 0.010 * (k % 4 > 1), -0.006 - 0.004 * k, 0.012 * (k % 2)) for k in range(1, 6)}
+    GRIP |= {(k + 1, fist): (-0.006 - 0.012 * (k % 4 > 1), -0.010 - 0.005 * k, -0.010 * (k % 2)) for k in range(1, 9)}
     neckwards = range(mid - 2, mid + 3)
     rows = [[Vector(((mid - i) * fine, 1.50, 0.09 + j * fine)) for i in range(m)] for j in range(n)]
 
@@ -674,7 +677,7 @@ def wrapped(obs, fine=0.032):
         return {q: Vector(a[q]).lerp(Vector(b[q]), t) for q in b}
     still = Matrix.Identity(4)
     solids = [(drape.tree(body), lambda f: still), *((drape.tree(o), lambda f, j=j: arm_at(j, f)) for j, o in arm.items())]
-    got = drape.settle(rows, fine, solids, pins, int(os.environ.get("AT", f)), [int(os.environ.get("AT", times[p][1])) for p in ORDER])
+    got = drape.settle(rows, fine, solids, pins, int(os.environ.get("AT", f)), [int(os.environ.get("AT", times[p][1])) for p in ORDER], pull=PULL, stiff=STIFF, slant=SLANT)
     # A hand holds more than one thread at a time: what lies about each place that is held goes along with it.
     soft = drape.np.zeros((n, m, 1))
     for r, c in (*GRIP, *HEM):
@@ -682,7 +685,7 @@ def wrapped(obs, fine=0.032):
         soft = drape.np.maximum(soft, drape.np.exp(-((j - r) ** 2 + (i - c) ** 2) / 3.0)[..., None])
     got = [drape.smoothed(g, 2) for g in got]
     got = [g * (1 - soft) + drape.smoothed(g, 9) * soft for g in got]
-    got = [drape.clear_of(g, trees[p], 0.001, 2) for g, p in zip(got, ORDER)]
+    got = [drape.clear_of(g, trees[p], 0.005, 3) for g, p in zip(got, ORDER)]
     # The right edge is in that fist; the left one goes over the back of it, whichever side of it was nearer.
     fist_, out = drape.tree(hand_), Vector((-0.45, 0, -0.9)).normalized()
     turned, wrist = shapes.TO_BLENDER.to_3x3() @ out, where("up", "HandL").translation
@@ -706,6 +709,41 @@ def wrapped(obs, fine=0.032):
     return [g - hang for g in got], far, [(i * fine, j * fine) for j, i in ((0, tail), (0, fist), (HEM[1]))]
 
 
+def handful(p):
+    """What of it is in the fist: both edges, taken up in pleats. It goes in under the thumb and out below the little finger, and stands up out of
+    the fist by a few fingers' breadth, the way cloth does that is held tight. On the joint of the torso, as the rest."""
+    hand_, hang, w = where("stand_wrapped", "HandL") @ OVER, where("stand_wrapped", "Torso").inverted(), 30
+    # Along the hollow of the hand, from below: how far along, how fat, how deep its pleats; then the way it falls over at the top, and back in.
+    line = [(0.118, 0.044, 0.40), (0.088, 0.034, 0.36), (0.058, 0.024, 0.26), (0.030, 0.021, 0.16), (-0.030, 0.021, 0.16), (-0.052, 0.024, 0.22), (-0.068, 0.031, 0.30), (-0.086, 0.038, 0.34), (-0.098, 0.040, 0.34)]
+    inside = [(-0.097, 0.033, 0.38), (-0.080, 0.022, 0.36), (-0.062, 0.010, 0.20)]
+    rows, long, was = [], 0.0, None
+    for z, r, deep in line + inside:
+        up = max(0.0, -z - 0.045)
+        c = Vector((-0.034 + up * 0.55, -0.055 - up * 0.10, z))
+        ring_ = []
+        for k in range(w):
+            a = k * math.tau / w
+            wave = math.sin(a * 7 + z * 11) * 0.50 + math.sin(a * 4 + 1.3 - z * 14) * 0.34 + math.sin(a + 0.5) * 0.16
+            q = r * (1 + deep * wave)
+            ring_.append(hang @ (hand_ @ (c + Vector((q * math.cos(a) * 0.92, q * math.sin(a), 0.010 * math.sin(a * 2 + 0.6) * min(1, up / 0.05))))))
+        middle = hang @ (hand_ @ c)
+        long += (middle - was).length if was else 0.0
+        was = middle
+        rows.append((ring_, long, middle))
+    vs = [[p.bm.verts.new(q) for q in ring_] for ring_, _, _ in rows]
+    slot, turned = p._slot("wool_oat_held"), len(line)
+    for j in range(len(rows) - 1):
+        for k in range(w):
+            n = (k + 1) % w
+            f = p.bm.faces.new((vs[j][k], vs[j][n], vs[j + 1][n], vs[j + 1][k]))
+            f.material_index, f.smooth = slot, True
+            f.normal_update()
+            c = f.calc_center_median()
+            out = (c - (rows[j][2] + rows[j + 1][2]) / 2) * (1 if j < turned - 1 else -1) if j != turned - 1 else rows[turned - 1][2] - rows[0][2]
+            p.inward.append((f, c + out))
+            p.lay(f, [(i * 0.0085, rows[y][1]) for i, y in ((k, j), (k + 1, j), (k + 1, j + 1), (k, j + 1))])
+
+
 def standing(ways, held, mended):
     """That one as it is seen, with the shapes it goes over into; and as it lies with the arm hanging, with every crease in it, for bake.py."""
     out = []
@@ -713,14 +751,16 @@ def standing(ways, held, mended):
         p, fine = Own(name), name.endswith("High")
         for k in range(0 if fine else len(ways) - 1):  # before there is anything in it: a new layer moves all that is
             drape.moved(p, k)
-        got, *others = [drape.gathered(drape.creased(drape.finer(ways[0], 3), ROUND, DEEP_, 5, 0.0026), ROUND, DEEP_, held)] if fine else ways
+        got, *others = [drape.gathered(drape.creased(drape.finer(ways[0], 3), ROUND, DEEP_, 5, 0.0045), ROUND, DEEP_, held, 0.008)] if fine else ways
         stripes = ((DEEP_ - 0.24, DEEP_ - 0.19, "wool_dark_worn"), (DEEP_ - 0.16, DEEP_ - 0.135, "wool_dark_worn"))
         how = {"hem": None if fine else "wool_dark_worn", "folded": True, "ways": others}
         top, _, _ = drape.sheet(p, got, ROUND, DEEP_, "wool_oat_worn", 1, False, 0.0065, stripes, **how)
         under, _, _ = drape.sheet(p, got, ROUND, DEEP_, "wool_oat_worn", 1, True, -0.0035, stripes, **how)
         drape.bound(p, top, under, "wool_dark_worn", "wool_oat_worn")
+        handful(p)
         if not fine:
             drape.patch(p, got, 1, ROUND, DEEP_, *drape.nearest(got, mended, ROUND, DEEP_), 0.115, 0.086, "darn", 0.0105, 14, ways=others)
+            drape.stitched(p, got, "hem_stitch", 6, 0.0088, others)
         out.append(p.done())
     return out
 
