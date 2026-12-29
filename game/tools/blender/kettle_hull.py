@@ -537,8 +537,10 @@ def rime():
             faces.append((k + a, k + b, k + 3 + b, k + 3 + a))
             faces.append((k + 3 + a, k + 3 + b, k + 6))
 
-    def seam(a, b, out, much, big):
-        """Along a line, thick here and thin there."""
+    rough = random.Random(5)
+
+    def seam(a, b, out, much, big, step=0.35):
+        """Along a line, thick here and thin there, and nothing at its two ends. With a short `step` its lip is as lumpy as it is seen from near by."""
         long = math.dist(a, b)
         swell = [r.uniform(0, math.tau) for _ in range(3)]
         for _ in range(int(long * much * 0.7)):
@@ -549,19 +551,23 @@ def rime():
             q = tuple(a[i] + (b[i] - a[i]) * u + r.gauss(0, 0.045) for i in range(3))
             feather(q, out, big * (0.18 + 0.95 * s * r.random() ** 1.4))
         # The lip under them.
-        n = max(4, int(long / 0.35))
+        n = max(4, int(long / step))
         pts, rad = [], []
         for i in range(n + 1):
             u = i / n
             s = 0.5 + 0.5 * math.sin(u * long * 0.55 + swell[0]) * math.sin(u * long * 0.21 + swell[1])
             pts.append(tuple(a[j] + (b[j] - a[j]) * u for j in range(3)))
             rad.append(0.015 + 0.10 * s * big + 0.02 * math.sin(u * long * 5.1 + swell[2]) * s)
+            rad[-1] *= min(1.0, u * long / 0.7, (1 - u) * long / 0.7) ** 0.6
+            if step < 0.2:
+                rad[-1] *= rough.uniform(0.45, 1.25)
+                pts[-1] = tuple(v + rough.gauss(0, 0.012) for v in pts[-1])
         lip(verts, faces, pts, rad)
 
     # Round the porch, thick: the last way out of her that anybody used.
     z = 1.27
     for a, b, out in (((-2.2, -0.45, z), (-2.2, 3.0, z), (-0.7, 0, 1)), ((2.2, -0.45, z), (2.2, 3.0, z), (0.7, 0, 1)), ((-2.1, 3.12, z), (2.1, 3.12, z), (0, 0.7, 1)), ((-2.1, -0.56, z), (2.1, -0.56, z), (0, -0.7, 1))):
-        seam(a, b, out, 95, 0.20 if out[1] < 0 else 0.55)  # kept short below, or they are icicles, and nothing here ever dripped
+        seam(a, b, out, 95, 0.20 if out[1] < 0 else 0.55, 0.09)  # kept short below, or they are icicles, and nothing here ever dripped
     # Every hoop of the long way, and where it joins her head and the waist.
     for k in range(9):
         x = 5.0 + k * 29.0 / 8

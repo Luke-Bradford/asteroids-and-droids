@@ -170,10 +170,11 @@ func _round() -> void:
 
 
 func _real(is_so: Callable, secs: float) -> bool:
-	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < secs * 1000.0:
+	# As many seconds of the game as of the clock: a slow machine winds no wheel faster.
+	var t := Time.get_ticks_msec(); var hers := g.sim.time; var gone := 0.0
+	while gone < secs or (g.sim.time - hers < secs and gone < secs * 10.0):
 		if is_so.call(): return true
-		await process_frame
+		await process_frame; gone = (Time.get_ticks_msec() - t) / 1000.0
 	return is_so.call()
 
 

@@ -13,6 +13,8 @@ const FINE := 5
 ## How far from square the corners between blocks lie, and how far the ends bulge.
 const OFF := 0.075
 const BULGE := 0.30
+## How far an edge of it is rounded off, in metres to each half of a block that is not there.
+const ROUND := 0.85
 ## How hard a block starts on its way when it comes free, metres a second.
 const STARTS := 0.22
 
@@ -60,9 +62,19 @@ func _warp(p: Vector3) -> Vector3:
 	off.x += BULGE * (mid - 0.35) * (exp(-pow((far - p.x) / 0.35, 2.0)) - exp(-pow((p.x - MillFloe.FROM.x) / 0.35, 2.0)))
 	# Where it meets the steel it goes on into it.
 	if p.y < 0.01: off.y = -0.05
-	if p.y > 2.39: off.y = 0.10
-	if absf(p.z - MID) > 1.19: off.z = signf(p.z - MID) * 0.05
-	return p + off
+	if p.y > 2.39: off.y = 0.16
+	if absf(p.z - MID) > 1.19: off.z = signf(p.z - MID) * 0.16
+	return p + off + _worn(p)
+
+
+## Ice that was let grow has no corners. How far a place on its face lies back from where a square one would have it: nothing on the flat, most at
+## an edge, and the other way in a nook. Had from how much of what is round there is full. The steel goes on as whatever is beside it.
+func _worn(p: Vector3) -> Vector3:
+	var f := room.game.sim.kettle.floe; var q := (p - MillFloe.FROM) / MillFloe.SIZE - Vector3.ONE * 0.5; var c := q.floor(); var r := q - c; var much := 0.0; var way := Vector3.ZERO
+	for k in 8:
+		var o := Vector3i(k & 1, k >> 1 & 1, k >> 2 & 1); var by := Vector3i(c) + o; by.y = clampi(by.y, 0, MillFloe.MANY.y - 1); by.z = clampi(by.z, 0, MillFloe.MANY.z - 1); if not f.has(by): continue
+		var w := Vector3(r.x if o.x else 1.0 - r.x, r.y if o.y else 1.0 - r.y, r.z if o.z else 1.0 - r.z); much += w.x * w.y * w.z; way += Vector3((1.0 if o.x else -1.0) * w.y * w.z, (1.0 if o.y else -1.0) * w.x * w.z, (1.0 if o.z else -1.0) * w.x * w.y)
+	return way.normalized() * (0.5 - much) * ROUND
 
 
 ## All of it that can be seen, and what is bumped into, one box to a block.
@@ -77,8 +89,11 @@ func _made() -> void:
 			var out := Vector3(d); var u := out.cross(Vector3.UP if d.y == 0 else Vector3.RIGHT); var v := out.cross(u); var mid := MillFloe.middle(n) + out * MillFloe.SIZE * 0.5
 			# Where the face goes on into the next block nothing changes. At any other edge the bend dies away, or what is behind is seen torn there.
 			var ends: Array[Vector3] = []; for w: Vector3 in [u, -u, v, -v]: var by := c + Vector3i(w.round()); if not (f.has(by) and f._open(by + d)): ends.append(w)
+			# One more all round than are drawn, to have from its neighbours how each of them lies.
+			var lies: Array[Vector3] = []; const ROW := FINE + 3
+			for j in ROW: for i in ROW: lies.append(_warp(mid + (u * (float(i - 1) / FINE - 0.5) + v * (float(j - 1) / FINE - 0.5)) * MillFloe.SIZE))
 			for j in FINE + 1: for i in FINE + 1:
-				var p := mid + (u * (float(i) / FINE - 0.5) + v * (float(j) / FINE - 0.5)) * MillFloe.SIZE; var a := _warp(p); var nor := (_warp(p + u * 0.03) - _warp(p - u * 0.03)).cross(_warp(p + v * 0.03) - _warp(p - v * 0.03)).normalized(); if nor.dot(out) < 0.0: nor = -nor
+				var p := mid + (u * (float(i) / FINE - 0.5) + v * (float(j) / FINE - 0.5)) * MillFloe.SIZE; var n_ := (j + 1) * ROW + i + 1; var a := lies[n_]; var nor := (lies[n_ + 1] - lies[n_ - 1]).cross(lies[n_ + ROW] - lies[n_ - ROW]).normalized(); if nor.dot(out) < 0.0: nor = -nor
 				st.set_normal(nor); var still := 1.0; for w in ends: still = minf(still, smoothstep(0.0, 0.42, 0.5 - (p - mid).dot(w) / MillFloe.SIZE))
 				st.set_color(Color(1, 0, 0, still)); st.add_vertex(a)
 			for j in FINE: for i in FINE:

@@ -163,11 +163,11 @@ def foot():
 
 
 def ropes():
-    """Four hoist ropes from the torn end up to the homes: 110.13 m of each, its foot at 0. Round and plain: kit/rope.gdshader lays the strands."""
+    """Four hoist ropes from the torn end up to the homes: 109.25 m of each, its foot at 0. Round and plain: kit/rope.gdshader lays the strands."""
     p = Piece("TomRopes")
     for sx in (-1, 1):
         for sz in (-1, 1):
-            p.pipe("steel", [(sx * 2.7, i * 110.13 / 12, sz * 2.7) for i in range(13)], 0.16, None, 16)
+            p.pipe("steel", [(sx * 2.7, i * 109.25 / 12, sz * 2.7) for i in range(13)], 0.16, None, 16)
     return lean(p)
 
 
@@ -188,12 +188,9 @@ def wheel_over():
 
 
 def rope():
-    """Six metres of that rope, its foot at 0: three strands, laid so that the next length goes on from this one."""
+    """Six metres of that rope, its foot at 0. Round and plain, as the great ones are."""
     p = Piece("TomRope")
-    twist = math.tau / 3 * 7 / 6
-    for j in range(3):
-        a = j * math.tau / 3
-        p.pipe("steel", [(0.026 * math.cos(a + t * twist), t, 0.026 * math.sin(a + t * twist)) for t in [i * 6 / 18 for i in range(19)]], 0.029, None, 6)
+    p.pipe("steel", [(0, i * 6 / 4, 0) for i in range(5)], 0.055, None, 12)
     return lean(p)
 
 

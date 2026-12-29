@@ -758,7 +758,7 @@ def cabin():
     for (a, b), t in spots(rounded(w + 0.25, h + 0.25, cc + 0.11, 7), 0.16):
         rivet(p, m @ Vector((a, b, 0.052)), Vector((1, 0, 0)), 0.008)
     loft(p, "cast_dark", left(z, y, -0.16), [(w + 0.03, h + 0.03, cc, 0.0), (w + 0.03, h + 0.03, cc, 0.15)], ends=False, n=7)
-    p.box("crew_glass", at(-3.045, y, z), (0.02, h + 0.02, w + 0.02), 0)
+    p.box("kettle_glass", at(-3.045, y, z), (0.02, h + 0.02, w + 0.02), 0)
     for s in (-1, 1):
         grab_rail(p, m @ at(s * (w / 2 + 0.235), 0, 0.0, 0, 0, 90), 0.56, "steel", 0.095)
     # By it a hook the size of the ring on a cup.

@@ -101,11 +101,12 @@ class Tom(Ship):
         way = b - a
         self.turned(a, way.normalized(), [(0.0, 0.0), (r, 0.0), (r, way.length * 0.8), (r * 0.8, way.length), (0.0, way.length)], mat, n, SMALL)
 
-    def sheet(self, foot, along, up, out, wide, long, mat, r, steps=8, thick=0.05, curl=1.0, rag=0.4, back="torn"):
+    def sheet(self, foot, along, up, out, wide, long, mat, r, steps=8, thick=0.05, curl=1.0, rag=0.4, back="torn", col=0.26, nick=0.05):
         """A piece of plate pulled in two: it stands at `foot`, and it did not break as a board does. It stretched, and buckled across as it was let go, tore
-        in tongues between the frames that held it, and each tongue rolled over as it sprang back. Bare inside, where the paint was not."""
+        in tongues between the frames that held it, and each tongue rolled over as it sprang back. Bare inside, where the paint was not.
+        `col`: how wide what is drawn as one piece of it is; `nick`: how far its edge jumps from one to the next."""
         foot, along, up, out = Vector(foot), Vector(along).normalized(), Vector(up), Vector(out)
-        many, rows_ = max(2, round(wide / 0.26)), max(steps, round(long / 0.30))
+        many, rows_ = max(2, round(wide / col)), max(steps, round(long / 0.30))
         knots = lambda n, a, b: [r.uniform(a, b) for _ in range(n + 2)]
 
         def smooth(k, x):
@@ -121,7 +122,7 @@ class Tom(Ship):
             w = u * held
             near = abs(w - round(w)) * 2  # 0 at a frame, 1 half way between two
             notch = smooth(dips, w) * near ** 2.2 * rag * (1.7 if held > 1 else 0.7)
-            ends.append(max(0.45, long + slant * (u - 0.5) + rag * smooth(tips, w * 2) - notch + r.uniform(-0.05, 0.05)))
+            ends.append(max(0.45, long + slant * (u - 0.5) + rag * smooth(tips, w * 2) - notch + r.uniform(-nick, nick)))
         grid = []
         for i in range(many + 1):
             u = i / many
@@ -263,7 +264,7 @@ def splice(s, y, heavy, r):
                         s.plug((x + q[0], y - 0.24, z + q[1]), (x + q[0], y + 0.24, z + q[1]), 0.045, "steel", 6)
     for n, t in SIDES:
         a, b = n * (WALL + 0.16) - t * IN + UP * y, n * (WALL + 0.16) + t * IN + UP * y
-        high = 0.86 if heavy else 0.56
+        high = 1.06 if heavy else 0.96  # the plates stop 0.45 short of the joint, above and below: with less than this the sun came in along the sills
         s.beam(a, b, high, 0.34, "girder", SMALL, n)
         s.beam(a + UP * (high / 2 - 0.04) + n * 0.24, b + UP * (high / 2 - 0.04) + n * 0.24, 0.08, 0.22, "girder", SMALL, n)
         s.beam(a - UP * (high / 2 - 0.04) + n * 0.24, b - UP * (high / 2 - 0.04) + n * 0.24, 0.08, 0.22, "girder", SMALL, n)
@@ -465,7 +466,7 @@ def dock(s, r):
                 s.beam(m + n * 3.14 + d * 0.15, m + n * 2.86 + d * 1.95, 0.16, 0.16, "frame", SMALL)
             s.ring(m + n * 3.36, n, 0.55, 0.07, 0.07, "rail", 24)
         else:
-            s.turned(m + n * 0.4, n, [(2.16, 0.0), (0.0, 0.06)], "guts", 32, BIG)
+            s.turned(m + n * 0.4, n, [(2.16, -0.02), (2.16, 0.0), (0.0, 0.06)], "guts", 32, BIG)
             s.turned(m + n * 0.46, n, [(1.0, 0.0), (1.0, 0.12), (0.9, 0.18), (0.0, 0.18)], "door", 24, SMALL)
     # The cabin, in the corner of the frame, with a door on the deck and a strip of glass on two sides.
     c = Vector((6.6, y - 3.3, -6.6))
@@ -719,7 +720,7 @@ def body(s, r):
     s.door((-WIDE, g + 0.05, -5.0), (-1, 0, 0), "door", False)
     for z in (0.4, 1.4):
         s.turned((-WIDE, g + 1.7, z), (-1, 0, 0), [(0.36, 0.0), (0.36, 0.14), (0.26, 0.16), (0.26, 0.06)], "frame", 20, SMALL)
-        s.turned((-WIDE, g + 1.7, z), (-1, 0, 0), [(0.27, 0.05), (0.0, 0.05)], "glass", 20, SMALL)
+        s.turned((-WIDE, g + 1.7, z), (-1, 0, 0), [(0.27, 0.0), (0.27, 0.05), (0.0, 0.05)], "glass", 20, SMALL)
     s.ladder((-WIDE, g, -8.6), (-WIDE, y1 + 1.0, -8.6), (-1, 0, 0))
     # On the long sides: louvres low down, a hatch as big as a cart, small doors, and the boxes where the mains come in.
     for sz in (-1, 1):
@@ -1161,7 +1162,7 @@ def ropes(s):
     s.on("Ropes")
     for x in (-2.7, 2.7):
         for z in (-2.7, 2.7):
-            s.wire((x, 6.5, z), (x, 6.5 + 2 * 110.13, z), 0.16, "strand")
+            s.wire((x, 6.5, z), (x, 6.5 + 2 * 109.25, z), 0.16, "strand")
 
 
 def letters(s):

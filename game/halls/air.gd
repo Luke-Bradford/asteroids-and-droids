@@ -18,6 +18,9 @@ const DARK := Vector2.ZERO
 static var _none: ImageTexture3D
 var _held := {}
 var _from := Vector3.ZERO
+## Where the grid starts from the place's own nought, and whether the place is told upside down now (`tell`).
+var _starts := Vector3.ZERO
+var _over := false
 var _many := Vector3i.ZERO
 var _cell := 1.0
 ## How brightly its two parts burn.
@@ -44,7 +47,7 @@ static func kept(folder: String) -> bool: return FileAccess.file_exists(folder +
 
 ## `folder`: where the tool wrote. `at`: where in the world the place's own nought is.
 func _init(folder: String, at: Vector3) -> void:
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "air.json")); _cell = told.cell; _from = at + Vector3(told.from[0], told.from[1], told.from[2]); _many = Vector3i(int(told.many[0]), int(told.many[1]), int(told.many[2]))
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "air.json")); _cell = told.cell; _starts = Vector3(told.from[0], told.from[1], told.from[2]); _from = at + _starts; _many = Vector3i(int(told.many[0]), int(told.many[1]), int(told.many[2]))
 	if told.has("parts"):
 		for p: Dictionary in told.parts: _switches[String(p.on)] = [Vector3i(int(p.from[0]), int(p.from[1]), int(p.from[2])), Vector3i(int(p.many[0]), int(p.many[1]), int(p.many[2])), int(p.at)]
 		_rd = RenderingServer.get_rendering_device()
@@ -57,6 +60,13 @@ func _init(folder: String, at: Vector3) -> void:
 		var bytes := FileAccess.get_file_as_bytes(kept); var slices: Array[Image] = []
 		for z in _many.z * 6: slices.append(Image.create_from_data(_many.x, _many.y, false, Image.FORMAT_RGBAH, bytes.slice(z * layer, (z + 1) * layer)))
 		var t := ImageTexture3D.new(); t.create(Image.FORMAT_RGBAH, _many.x, _many.y, _many.z * 6, false, slices); _held[part] = t
+
+
+## The same place told from another nought, or over again with up for down and right for left (MillTurn.OVER). The grid stays as it is on the card, and
+## only the adding up reads it from the other end.
+func tell(at: Vector3, over: bool) -> void:
+	var from := at + (_starts if not over else Vector3(-_starts.x - _many.x * _cell, -_starts.y - _many.y * _cell, _starts.z)); if over == _over and from.is_equal_approx(_from): return
+	_from = from; _over = over; _said = false; var k := _used.find(self); if k >= 0: _take(SLOTS[k])
 
 
 ## How brightly the lamps and the light down the stair burn. It can be seen from where the watcher is.
@@ -80,7 +90,7 @@ func throw(on: Dictionary) -> void:
 		var s: Array = _switches[name]; var c: Color = tints[name]
 		for i in 3: list.encode_s32(k * 48 + i * 4, s[0][i]); list.encode_s32(k * 48 + 16 + i * 4, s[1][i]); list.encode_float(k * 48 + 32 + i * 4, c[i])
 		list.encode_s32(k * 48 + 12, s[2]); k += 1
-	RenderingServer.call_on_render_thread(_add_up.bind(list, k))
+	RenderingServer.call_on_render_thread(_add_up.bind(list, k, _over))
 
 
 ## It cannot be seen from there.
@@ -136,8 +146,8 @@ func _ready_card(bytes: PackedByteArray) -> void:
 	_set = _rd.uniform_set_create(all, _shader, 0); (_held.lamps as Texture3DRD).texture_rd_rid = _whole
 
 
-func _add_up(list: PackedByteArray, many: int) -> void:
-	_rd.buffer_update(_list, 0, list.size(), list); var told := PackedInt32Array([_many.x, _many.y, _many.z, many]).to_byte_array(); told.append_array(PackedFloat32Array([rest.r, rest.g, rest.b, 0.0]).to_byte_array())
+func _add_up(list: PackedByteArray, many: int, over: bool) -> void:
+	_rd.buffer_update(_list, 0, list.size(), list); var told := PackedInt32Array([_many.x, _many.y, _many.z, many]).to_byte_array(); told.append_array(PackedFloat32Array([rest.r, rest.g, rest.b, float(over)]).to_byte_array())
 	var c := _rd.compute_list_begin(); _rd.compute_list_bind_compute_pipeline(c, _pipe); _rd.compute_list_bind_uniform_set(c, _set, 0); _rd.compute_list_set_push_constant(c, told, told.size())
 	_rd.compute_list_dispatch(c, ceili(_many.x / 8.0), ceili(_many.y / 8.0), ceili(_many.z * 6 / 4.0)); _rd.compute_list_end()
 
