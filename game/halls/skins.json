@@ -122,7 +122,7 @@
 	"kettle_leaf": {"colour": [0.3, 0.155, 0.045], "scan": "Paint004", "metres": 1.0, "rough": 0.44, "grain": 0.45, "bump": 0.5, "wear": 0.95, "chips": 0.08, "dirt": 0.8, "under": [0.4, 0.41, 0.4]},
 	"hold_cloth": {"colour": [0.50, 0.50, 0.47], "scan": "Fabric063", "metres": 1.1, "rough": 0.93, "bump": 1.2, "grain": 0.8, "dirt": 0.9},
 	"hold_cloth_old": {"colour": [0.39, 0.385, 0.34], "scan": "Fabric063", "metres": 1.1, "rough": 0.94, "bump": 1.2, "grain": 0.9, "dirt": 1.2},
-	"sling_cloth": {"colour": [0.24, 0.27, 0.28], "scan": "Fabric063", "metres": 0.45, "rough": 0.94, "bump": 1.2, "grain": 0.8, "dirt": 0.8},
+	"sling_cloth": {"colour": [0.17, 0.155, 0.115], "scan": "Fabric063", "metres": 0.45, "rough": 0.94, "bump": 1.2, "grain": 0.8, "dirt": 0.8},
 	"sling_inner": {"colour": [0.33, 0.30, 0.24], "scan": "Fabric043", "metres": 0.4, "rough": 0.94, "bump": 1.0, "grain": 0.7, "dirt": 0.7},
 	"kettle_ice": {"colour": [0.62, 0.68, 0.72], "scan": "Paint004", "metres": 0.3, "rough": 0.22, "grain": 0.2, "bump": 1.0, "dirt": 0.0}
 }

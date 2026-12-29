@@ -646,12 +646,14 @@ def fern(seed, w=620, h=560):
     q = random.Random(seed)
     img = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(img)
-    hubs = [(q.gauss(w / 2, w * 0.17), q.gauss(h / 2, h * 0.17)) for _ in range(9)]
+    hubs = [(q.gauss(w / 2, w * 0.25), q.gauss(h / 2, h * 0.21)) for _ in range(15)]
+    lobes = [(q.uniform(0.10, 0.22), k, q.uniform(0, 6.283)) for k in (2, 3, 5)]
     for _ in range(2600):
         cx, cy = q.choice(hubs)
         a, r = q.uniform(0, 6.283), abs(q.gauss(0, 0.13)) * w
         x, y = cx + r * np.cos(a), cy + r * np.sin(a)
         far = np.hypot((x - w / 2) / (w * 0.46), (y - h / 2) / (h * 0.46))
+        far *= 1.12 + sum(m * np.sin(k * np.arctan2(y - h / 2, x - w / 2) + t) for m, k, t in lobes)  # nowhere round
         if far > 1:
             continue
         long, lean = q.uniform(8, 46) * (1.1 - far * 0.6), a + q.gauss(0, 0.30)
@@ -691,7 +693,7 @@ def mess():
     yield "hot", plate(["HOT"], (92, 62, 40), WHITE, 40, rim=False)
     yield "cold", plate(["COLD"], (52, 84, 118), WHITE, 40, rim=False)
     yield "oven", strip_of(["WARM", "FAN", "DOOR", "LAMP"], 170, 62)
-    yield "waste", plate(["Bag it first. Quarter turn"], CREAM, BLACK, 30, "WASTE", rim=False)
+    yield "waste", plate(["Bag it first. Shut it hard"], CREAM, BLACK, 30, "WASTE", rim=False)
     yield "keep", plate(["4 C", "No longer than it must be open"], CREAM, BLACK, 30, "COLD CHEST", rim=False)
     yield "drawer1", plate(["TRAYS"], CREAM, BLACK, 34, rim=False)
     yield "drawer2", plate(["KNIVES"], CREAM, BLACK, 34, rim=False)
@@ -736,6 +738,8 @@ def aft():
     yield "never", plate(["It has no switch", "Only choose where it goes"], YELLOW, BLACK, 40, "ALWAYS HOT")
     yield "gate", plate(["Shut it behind you", "Five turns"], CREAM, BLACK, 36, "TO THE HOLD")
     yield "hold", words(["KETTLE", "HOLD"], STENCIL, 300, (88, 92, 92), much=0.55, spread=4)
+    yield "toplant", words(["TO THE PLANT >"], STENCIL, 90, (74, 78, 78), much=0.45, spread=2)
+    yield "tomess", words(["TO THE MESS >"], STENCIL, 90, (74, 78, 78), much=0.45, spread=2)
     yield "scrapers", plate(["Walk the plates every day", "Hang them up dry"], CREAM, BLACK, 36, "SCRAPERS")
     for k in range(1, 5):
         yield f"rime{k}", fern(k * 7 + 3)

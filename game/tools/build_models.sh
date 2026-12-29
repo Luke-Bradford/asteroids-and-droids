@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 # Every script here draws one model, but for those that hold what the others share and the rooms that have skins of their own (build_skins.sh).
-for m in $(cd tools/blender && ls *.py | sed "s/\.py$//" | grep -vx "parts\|shapes\|fit\|seen\|pages\|bake\|wheel_room\|landing\|loose\|sides\|mills\|plant\|dray\|air\|place\|dress\|hullkit\|hullbake\|hullnear"); do
+for m in $(cd tools/blender && ls *.py | sed "s/\.py$//" | grep -vx "parts\|shapes\|fit\|seen\|pages\|bake\|wheel_room\|landing\|loose\|sides\|mills\|plant\|dray\|mess\|aft\|ends\|air\|place\|dress\|hullkit\|hullbake\|hullnear"); do
 	mkdir -p "assets/models/$m"
 	"${BLENDER:-blender}" --background --factory-startup --python-exit-code 1 --python "tools/blender/$m.py" -- "$(pwd -W 2>/dev/null || pwd)/assets/models/$m/$m.glb" | grep -i "wrote\|error"
 done
