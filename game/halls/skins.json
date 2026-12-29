@@ -87,7 +87,7 @@
 "tom_enamel": {"colour": [0.50, 0.465, 0.375], "scan": "Plastic018B", "metres": 1.4, "rough": 0.30, "grain": 0.22, "bump": 0.35, "wear": 0.7, "chips": 0.004, "dirt": 0.75, "under": [0.085, 0.088, 0.095]},
 "tom_green": {"colour": [0.155, 0.205, 0.155], "scan": "Plastic018B", "metres": 1.4, "rough": 0.30, "grain": 0.25, "bump": 0.35, "wear": 0.85, "chips": 0.03, "dirt": 0.75, "under": [0.085, 0.088, 0.095]},
 "tom_white": {"colour": [0.60, 0.585, 0.52], "scan": "Plastic018B", "metres": 1.2, "rough": 0.26, "grain": 0.2, "bump": 0.3, "wear": 0.7, "chips": 0.004, "dirt": 0.7, "under": [0.085, 0.088, 0.095]},
-"tom_glare": {"colour": [0.055, 0.056, 0.054], "scan": "Paint004", "metres": 1.0, "rough": 0.82, "grain": 0.4, "bump": 0.2, "wear": 0.3, "dirt": 0.6, "under": [0.20, 0.19, 0.17]},
+"tom_glare": {"colour": [0.150, 0.152, 0.146], "scan": "Paint004", "metres": 1.0, "rough": 0.82, "grain": 0.4, "bump": 0.2, "wear": 0.3, "dirt": 0.6, "under": [0.20, 0.19, 0.17]},
 "tom_cast": {"colour": [0.47, 0.425, 0.325], "scan": "Metal046B", "metres": 0.6, "rough": 0.42, "metal": 0.92, "grain": 0.35, "bump": 0.5, "wear": 0.8, "under": [0.58, 0.51, 0.37], "dirt": 0.8},
 "tom_paint": {"colour": [0.33, 0.345, 0.285], "scan": "Paint004", "metres": 1.0, "rough": 0.42, "grain": 0.35, "bump": 0.18, "wear": 0.85, "chips": 0.1, "dirt": 0.75, "under": [0.36, 0.33, 0.26]},
 "tom_lino": {"colour": [0.150, 0.092, 0.056], "under": [0.185, 0.122, 0.080], "scan": "Plastic018B", "metres": 0.7, "rough": 0.40, "grain": 0.45, "bump": 0.4, "dirt": 0.35, "walked": 0.55},
