@@ -1394,6 +1394,12 @@ def end_wall(name, way_in):
     p = Raw(name + "Low")
     for s in (-1, 1):
         p.box("crew_slate", at(s * DEEP_X[0], TOP / 2, -0.17), (0.110, TOP, 0.330), 0.003, "crew_slate")  # what the frame of the door closes on
+        for x, wide in zip(DEEP_X[1:], (0.096, 0.114)):  # and between one length of the lining and the next the foot of a frame, or one sees through to nothing
+            p.box("crew_slate", at(s * x, TOP / 2, -0.17), (wide, TOP, 0.324), 0.003, "crew_slate")
+        # Out in the corner the lining stops short of the last rib. What closes that is a plain cover, scribed to the wall, on a row of screws.
+        p.box("crew_slate", at(s * 12.94, 1.94, -0.075), (0.50, 3.88, 0.012), 0.002, "crew_slate")
+        for k in range(8):
+            nut(p, at(s * 12.80, 0.30 + k * 0.48, -0.069, 0, FACE), 0.009)
         narrow(p, s, s0 + s)
         for j, x in enumerate(DEEP_X[:2]):
             w, seed = at(s * (x + 2.14), 0, 0), s0 + 7 * j + 3 * s
