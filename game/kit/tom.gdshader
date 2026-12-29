@@ -34,7 +34,7 @@ void fragment() {
 	float cloud = texture(grime, UV * vec2(0.013, 0.021) + part).r; float speck = texture(grime, UV * vec2(0.19, 0.27) + part * 3.0).r;
 	vec3 col = paint * (1.0 + tone) * mix(1.0 - blotch, 1.0 + blotch * 0.8, scuff) * mix(0.95, 1.05, cloud); float r = clamp(1.0 - gloss + (id - 0.5) * tilt * 2.4 + (rough - 0.5) * 0.28 + (0.5 - scuff) * 0.10 + (cloud - 0.5) * 0.14, 0.12, 1.0); float m = metal;
 	// Heat plate goes straw, brown and blue as it is cooked, plate by plate, and each a little otherwise.
-	if (scoured > 0.0) { float hot = clamp(id * 0.6 + cloud * 0.5 + smoothstep(-118.0, -127.0, spot.y) * 0.3 - 0.15, 0.0, 1.0); vec3 cooked = mix(vec3(1.10, 1.02, 0.90), mix(vec3(0.92, 0.76, 0.62), vec3(0.66, 0.70, 0.80), smoothstep(0.55, 0.85, hot)), smoothstep(0.25, 0.60, hot)); col *= mix(vec3(1.0), cooked, scoured); }
+	if (scoured > 0.0) { float hot = clamp(id * 0.6 + cloud * 0.5 + smoothstep(-118.0, -127.0, spot.y) * 0.3 - 0.15, 0.0, 1.0); vec3 cooked = mix(vec3(1.08, 1.02, 0.93), mix(vec3(0.94, 0.84, 0.74), vec3(0.82, 0.80, 0.80), smoothstep(0.55, 0.85, hot)), smoothstep(0.25, 0.60, hot)); col *= mix(vec3(1.0), cooked, scoured); }
 	// The sun goes over all of it, turn after turn, so it is bleached all round alike. Paint lifts off in the lee of the welds and where it was knocked.
 	float ragged = (speck - 0.5) * 0.75 + (scuff - 0.5) * 0.55; float bald = peels * (0.15 + ragged * 0.36 + weld * 0.06 + (cloud - 0.5) * 0.34); float gone = smoothstep(0.24, 0.32, bald); float rim = smoothstep(0.17, 0.24, bald) * (1.0 - gone);
 	col *= 1.0 + rim * 0.14; col = mix(col, under * mix(0.75, 1.25, scuff), gone); r = mix(r, 0.82, gone);

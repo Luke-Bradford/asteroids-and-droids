@@ -33,9 +33,9 @@ func _build() -> void:
 	var was := hall.filth; hall.filth = 0.5; hall.aired = false
 	for e: Array in MillYards.pieces():
 		if e[0] == MillYards.FELT: continue
-		_hang(e[0], e[1]); if e.size() > 3: (_all.get_child(-1) as Node3D).basis = MillTurn.OVER
+		_hang(e[0], e[1])
 		if e[0] == "TomRopes": _ropes.append(_all.get_child(-1)); MillYards.laid(_all.get_child(-1))
-		elif e.size() == 3: _bays.append(_all.get_child(-1))
+		else: _bays.append(_all.get_child(-1))
 	_coat = TomCoat.new(); _all.add_child(_coat)
 	_head = MillHomes.head(hall, _all, Transform3D(MillTurn.OVER, Vector3(0, -MillHome.DECK, 0)), true)
 	# The rope hangs in it whether anybody is there or not.
