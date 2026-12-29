@@ -46,6 +46,8 @@ var _lent := ""
 var _dark := false
 ## The pages of whatever of it is outside, where no lamp and no air is: the sun lights it, and the planet.
 var _out: Array = []
+## All of it is out under the Parasol's shade, where the sun comes round: see kit/shaft.gdshaderinc.
+var _shaft := false
 var _second := STAIR
 var _exposed := EXPOSED
 ## The sheet its paint and labels are cut from: its own, if tools/marks.py drew it one.
@@ -59,7 +61,7 @@ func _init(name: String, folder := "") -> void:
 	if _dress.is_empty(): _dress = JSON.parse_string(FileAccess.get_file_as_string(DRESS))
 	_as = table(name)
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _dark = told.has("dark"); _lent = told.get("lent", ""); _out = told.get("outside", []); if _alone: _second = FLAME
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _dark = told.has("dark"); _lent = told.get("lent", ""); _out = told.get("outside", []); _shaft = told.has("shaft"); if _alone: _second = FLAME
 	var root := (load(_from + name + ".glb") as PackedScene).instantiate()
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): pieces[String(m.name)] = m.mesh
 	root.free()
@@ -112,12 +114,12 @@ func of(what: String, page: String, across: float) -> Material:
 		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
 		m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)
 		for part: String in ["colour", "under"]: if p.has(part): m.set_shader_parameter(part, Vector3(p[part][0], p[part][1], p[part][2]))
-		for part: String in ["metres", "rough", "metal", "sheen", "bump", "grain", "wear", "chips", "dirt", "walked"]: if p.has(part): m.set_shader_parameter(part, p[part])
+		for part: String in ["metres", "rough", "metal", "sheen", "bump", "grain", "wear", "chips", "dirt", "walked"] + (["bleaches"] if _shaft else []): if p.has(part): m.set_shader_parameter(part, p[part])
 	_made[key] = m; return m
 
 
 func _shader(path: String, page: String) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load(path.replace(".gdshader", "_outside.gdshader") if page in _out else path)
+	var m := ShaderMaterial.new(); m.shader = load(path.replace(".gdshader", "_shaft.gdshader") if _shaft else path.replace(".gdshader", "_outside.gdshader") if page in _out else path)
 	if _airy: m.set_shader_parameter("by_air", true); return m
 	if _dark: return m
 	for part: String in ["lamps", "stair"]: m.set_shader_parameter(part, load(_from + page + "_" + part + ".exr"))
@@ -140,6 +142,10 @@ func own(m: MeshInstance3D, what: Array[String]) -> Array[ShaderMaterial]:
 		if m.mesh.surface_get_material(k).resource_name not in what: continue
 		var one: ShaderMaterial = m.get_surface_override_material(k).duplicate(); m.set_surface_override_material(k, one); _made["%s %d" % [m.get_instance_id(), k]] = one; all.append(one)
 	return all
+
+
+## Everything of it that is made here takes this: where light lies just now, for one.
+func tell(what: String, value: Variant) -> void: for m: Material in _made.values(): if m is ShaderMaterial: m.set_shader_parameter(what, value)
 
 
 ## Hang the lamps that burn, and a mirror for every `each` metres of the place, under `into`, whose nought is the pieces' own and stands at `at` in the world.

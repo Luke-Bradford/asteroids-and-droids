@@ -248,7 +248,7 @@ def pieces(path):
                               export_active_vertex_color_when_no_material=False, export_yup=True, export_animations=False)
     told = {"pieces": {o.name: [o["page"], round(o["across"], 3)] for o in bpy.data.objects}, "lit": json.loads(bpy.context.scene["lit"]), "lane": list(bpy.context.scene["lane"])}
     # Too long for pages of light, it is lit by its air; and its lamps, of which it has many, reach only so far.
-    told |= {k: bpy.context.scene[k] for k in ("airy", "reach", "lent", "bright", "outside", "dark") if k in bpy.context.scene}
+    told |= {k: bpy.context.scene[k] for k in ("airy", "reach", "lent", "bright", "outside", "dark", "shaft") if k in bpy.context.scene}
     if "stands" in bpy.context.scene:
         told["stands"] = json.loads(bpy.context.scene["stands"])
     path.with_suffix(".json").write_text(json.dumps(told, indent=1))

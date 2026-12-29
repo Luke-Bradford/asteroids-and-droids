@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|parasol_deck]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -1757,7 +1757,97 @@ def airlock():
     yield "before_out", card(680, 560, before_out, WHITE, 0.03)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072)}  # what is on it, how wide it is and how high
+SLOTS = ["Marta", "Joss", "Idris", "Old Bram", "Nell", "Sister Coe", "Teodor", "Fay", "Lund", "Aoife", "Pip", "Ruben", "Hanne", "Wick", "Dora", "Tomas", "Mr Oyelaran", "Greet", "Sunniva", "Kit", "Ansel", "Bea", "Yusuf", "Carrow", "Effie", "Matron", "Ilse", "Gareth", "Noor", "Dunstan", "Vera", "Lok", "Maud", "Petr", "Sorrel", "", "", "", "", ""]
+
+
+def chalked(rows, w, h, watches):
+    """The slate at the mast: a stroke for every watch that the crown was felt and was cold, five and five, till nobody was there to put one."""
+    q = random.Random(12)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    chalk = lambda: (*[int(v * q.uniform(0.86, 1.0)) for v in (214, 212, 202)], q.randint(150, 225))
+    d.text((40, 14), "COLD, BY HAND", font=font(HAND, 74), fill=chalk())
+    d.line([(36, 112), (w - 50, 108)], fill=chalk(), width=5)
+    x, y, k = 48, 140, 0
+    while k < watches:
+        for i in range(5):
+            if k >= watches:
+                break
+            lean = q.uniform(-4, 4)
+            if i < 4:
+                d.line([(x + i * 15 + lean, y + q.uniform(-3, 3)), (x + i * 15 - lean, y + 58 + q.uniform(-4, 4))], fill=chalk(), width=q.choice((4, 5, 6)))
+            else:
+                d.line([(x - 10, y + 46), (x + 60, y + 12)], fill=chalk(), width=5)
+            k += 1
+        x += 96
+        if x > w - 110:
+            x, y = 48 + q.randint(-6, 10), y + 80
+    soft = img.filter(ImageFilter.GaussianBlur(0.9))
+    dust = np.zeros((h, w, 4), np.uint8)
+    dust[..., :3], dust[..., 3] = (170, 170, 164), np.clip(noise(w, h, 130) - 0.42, 0, 1) * 150
+    out = Image.fromarray(dust)
+    out.alpha_composite(soft)
+    return worn(out, 0.06, 80)
+
+
+def parasol_deck():
+    """Outside the wards of the hospital ship: at the foot of her stem, along the side that the light goes over, on the ward's door, and in the linen room.
+    Most of it was written by people who had to go about with a shaft of sunlight coming round every five minutes, and got used to it."""
+    ink = (52, 58, 60)
+    yield "name", words(["PARASOL"], STENCIL, 560, ink, much=0.42, spread=6)
+    yield "knock", words(["KNOCK THREE TIMES.", "WAIT.", "SOMEBODY MAY BE AWAKE."], STENCIL, 120, (38, 42, 42), much=0.30, spread=2)
+    yield "slate", chalked(8, 1240, 860, 206)
+    yield "drag", plate(["Slows her, does not hold her", "Give it a minute"], CREAM, BLACK, 40, "SHADE DRAG", much=0.2)
+    yield "crown", plate(["Two fingers clear all round", "Must stay in the dark"], YELLOW, BLACK, 44, "NOTHING TOUCHES", much=0.2)
+    yield "cells", plate(["Door motor, 900 W"], CREAM, BLACK, 36, "LIGHT CELL", much=0.25)
+    yield "sheets", plate(["Forty. Count them out", "Count them in"], CREAM, BLACK, 40, "FILM, ON FRAMES", much=0.15)
+    yield "ward", words(["WARD"], STENCIL, 300, ink, much=0.4, spread=4)
+    yield "linen", words(["LINEN"], STENCIL, 260, ink, much=0.42, spread=4)
+    yield "lock", words(["LOCK 2"], STENCIL, 170, ink, much=0.45, spread=3)
+    yield "stem", words(["STEM"], STENCIL, 200, ink, much=0.45, spread=3)
+    for k in range(1, 13):
+        yield f"m{k}", words([f"M {k}"], STENCIL, 150, ink, much=0.42, spread=2)
+    for k in range(1, 11):
+        yield f"w{k}", words([f"W {k}"], STENCIL, 90, ink, much=0.42, spread=2)
+    for k, t in enumerate(("FR 4", "FR 9", "FR 14", "VOID 3", "VOID 4", "TANK 2")):
+        yield f"fr{k + 1}", words([t], STENCIL, 110, (142, 144, 136), much=0.5, spread=2)
+    for k, t in enumerate(("P 7", "P 12", "P 31", "P 40", "S 2")):
+        yield f"p{k + 1}", words([t], STENCIL, 84, (96, 100, 100), much=0.5, spread=2)
+    yield "wards", arrow("WARDS", (74, 80, 80), WHITE, 90, 0.35)
+    yield "bring", plate(["bring it back"], (196, 188, 164), (40, 40, 60), 60, rim=False, much=0.15)
+    for k in range(6):
+        yield f"cord{k + 1}", plate([str((k + 1) * 10)], (196, 188, 164), (40, 40, 40), 80, rim=False, much=0.1)
+    # By hand, in the two places where they stood while it went over.
+    yield "five", words(["5 min round", "4 min 58"], HAND, 110, (44, 46, 48), gap=1.0, much=0.25)
+    yield "count", words(["dark at the trolley", "= time to go"], PEN, 150, (40, 48, 96), gap=0.78, much=0.12)
+    yield "who", words(["Marta  Joss  Idris", "Nell and the twins", "Lund, twice"], PEN, 130, (52, 50, 48), gap=0.8, much=0.15)
+    yield "tally", tally(13)
+    yield "tally2", tally(8)
+    yield "sew", words(["needle is up there"], PEN, 130, (52, 50, 48), much=0.12)
+    yield "out", listed("OUT", [("sheet 9", "Joss", "shade"), ("sheet 10", "Joss", "shade"), ("cord, 1", "Idris", "shade"), ("sheet 22", "Nell", "bed 8"), ("blankets 6", "Coe", "boats"), ("sheet 31", "Lund", ""), ("blankets 9", "Coe", "boats"), ("sheet 7", "Fay", "trolley")], 560, 40)
+    yield "in", listed("IN", [("sheet 12", "Marta"), ("sheet 3", "Bram"), ("", ""), ("", ""), ("", "")], 380, 40)
+    for k, n in enumerate(SLOTS):
+        q = random.Random(k)
+        ground = tuple(int(v * q.uniform(0.86, 1.02)) for v in (198, 191, 168))
+        img = plate([" "], ground, (40, 44, 80), 46, rim=False, wide=330, much=0.10)
+        d = ImageDraw.Draw(img)
+        d.text((14, 20), f"{k + 1}", font=font(BOLD, 52), fill=(*BLACK, 255))
+        d.text((84 + q.randint(0, 14), 14 + q.randint(-4, 6)), n, font=font(q.choice((PEN, PEN, HAND)), 62 if len(n) < 9 else 46), fill=(*q.choice(((40, 48, 96), (46, 44, 42), (60, 40, 34))), 255), stroke_width=1)
+        yield f"slot{k + 1}", img
+    for k in range(1, 4):
+        yield f"grease{k}", handled(60 + k)
+    yield "palm", trodden(77, 460, 520)  # a hand, and not two feet: but it wears a coat of paint through in the same way
+    for k in range(1, 4):
+        yield f"scuff{k}", [kicked(0.10, 0.6).resize((560, 340), Image.LANCZOS), leaned(81, (60, 56, 50)), leaned(83, (150, 146, 134))][k - 1]
+    for k in range(1, 6):
+        yield f"scrape{k}", scraped(k * 17 + 2)
+    for k in range(1, 3):
+        yield f"stood{k}", trodden(90 + k)
+    line = Image.new("RGBA", (62, 800), (150, 122, 60, 255))  # the way to walk; the sun has had the yellow out of it
+    yield "stripe", worn(line, 0.62, 70)
+
+
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "parasol_deck": (parasol_deck, 4096, 4096)}  # what is on it, how wide it is and how high
 
 
 def main(name="marks"):
