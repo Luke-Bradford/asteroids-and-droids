@@ -54,6 +54,11 @@ const LAMP_CLIMBS := 0.32
 ## A thing this big, held out in front, fills the beam and throws it all back: the lamp is turned down for as long as it is carried.
 const LAMP_CARRIES := 0.45
 const LAMP_BIG := 0.45
+## Nearer than this, in metres, what it falls on would burn white, and it turns itself down as a camera's lamp does: by all it sees, not by the
+## nearest edge, and never to nothing. It looks straight ahead and four ways this far aside.
+const LAMP_NEAR := 1.7
+const LAMP_LEAST := 0.1
+const LAMP_ASIDE := 0.42
 var _turned_down := 1.0
 const LAMP_WIDE := 45.0
 var lamp := SpotLight3D.new()
@@ -1189,12 +1194,28 @@ func _echoes(dt: float) -> void:
 	_echo.light_color = lamp.light_color; _echo.light_energy = lamp.light_energy * ECHO
 
 
+## How far the lamp turns itself down, by how far off each thing is that it looks at.
+static func eased(fars: Array[float]) -> float:
+	var lit := 0.0
+	for d in fars: lit += maxf(pow(LAMP_NEAR / maxf(d, 0.05), LAMP_FALLS), 1.0) / fars.size()
+	return maxf(1.0 / lit, LAMP_LEAST)
+
+
+func _ahead() -> Array[float]:
+	var fars: Array[float] = []; var p := lamp.global_position; var b := lamp.global_basis.orthonormalized(); var space := get_world_3d().direct_space_state
+	for aside: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var ask := PhysicsRayQueryParameters3D.create(p, p + b * Vector3(aside.x * LAMP_ASIDE, aside.y * LAMP_ASIDE, -1.0).normalized() * LAMP_NEAR, 1); ask.exclude = [body.get_rid()]
+		var hit := space.intersect_ray(ask); fars.append(LAMP_NEAR if hit.is_empty() else p.distance_to(hit.position))
+	return fars
+
+
 func _open_eyes(dt: float) -> void:
 	# Eyes open to the dark, and close again when the lamps come up.
 	var share := 1.0
 	if climbing(): share = LAMP_CLIMBS
 	elif carrying >= 0 and (things[carrying] as MillItem).size > LAMP_BIG: share = LAMP_CARRIES
-	_turned_down = move_toward(_turned_down, share, dt * 5.0)
+	if lamp.visible: share = minf(share, eased(_ahead()))
+	_turned_down = lerpf(_turned_down, share, 1.0 - exp(-dt * 7.0))
 	var e := world.environment; _lit = move_toward(_lit, 1.0 if sim.working("hall") else 0.0, dt * 0.25); _crew = move_toward(_crew, 1.0 if camera.position.z > 104.0 and MillPorch.aboard(camera.position) else 0.0, dt * 0.7); e.ambient_light_energy = lerpf(lerpf(0.13, 0.10, _lit), 0.05, _crew); e.tonemap_exposure = lerpf(lerpf(1.52, 1.10, _lit), 0.95, _crew) * eye.gives(_lit, _crew * smoothstep(-4.0, -1.0, camera.position.y) * float(sim.working("commons"))); eye.show_as("lance" if sighting else sim.shape, dt); e.volumetric_fog_density = lerpf(lerpf(0.0042, 0.0026, _lit), 0.0018, _crew); lamp.light_energy = lerpf(LAMP, LAMP_BY_DAY, maxf(_lit, _crew * float(sim.working("commons")))) * _turned_down
 	var inside := MillHall.INSIDE.has_point(camera.position)
 	if inside != (sun.directional_shadow_max_distance < 110.0): Hall.reach(sun, inside)
