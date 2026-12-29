@@ -1124,7 +1124,7 @@ def melt():
     yield "drained", words(["drained 8 may", "both sides"], HAND, 74, (44, 42, 38), much=0.25)
     yield "swl", plate(["Safe load 5 t", "Proved 8 t   HW-2"], (150, 152, 150), BLACK, 40, None, much=0.2)
     for k in (1, 2, 3):
-        yield f"burnt{k}", burnt(k * 11)
+        yield f"burnt{k}", charred(k * 11)
     yield "rail", plate(["Safe load 1 t on this rail"], CREAM, BLACK, 44, None, much=0.2)
     yield "maker", plate(["Cold hearth furnace 4 t  3000 kW", "Tay Forge, Dundee  2258"], (150, 152, 150), BLACK, 36, "CH-4", much=0.12)
     yield "winchplate", plate(["Hoist winch 4.2 kW  gear 186:1", "Rope 110 mm  320 m"], (150, 152, 150), BLACK, 36, "W-1", much=0.16)
@@ -1138,12 +1138,12 @@ def melt():
     for k in (1, 2, 3):
         yield f"spat{k}", spattered(k + 10)
     for k in (1, 2):
-        yield f"trail{k}", trodden(k + 40)
+        yield f"trail{k}", trailed(k + 40)
     for k in (1, 2, 3):
         yield f"drift{k}", dusted(k + 50)
 
 
-def trodden(seed, w=800, h=300):
+def trailed(seed, w=800, h=300):
     """Three metres of a way across a steel floor that everybody took: its tread rubbed pale, scratched along, a heel here and there. No edge to it but
     at its ends, where the next begins."""
     q = np.random.default_rng(seed)
@@ -1164,7 +1164,7 @@ def trodden(seed, w=800, h=300):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-def burnt(seed, w=400, h=300):
+def charred(seed, w=400, h=300):
     """Where something white hot was set down on dark iron: a skin of grey scale left in the middle, thin and flaked, and the iron black round it."""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     off = np.hypot((x - w / 2) / (w * 0.46), (y - h / 2) / (h * 0.44)) + (noise(w, h, 110, seed) - 0.5) * 0.75 + (noise(w, h, 24, seed + 1) - 0.5) * 0.30
