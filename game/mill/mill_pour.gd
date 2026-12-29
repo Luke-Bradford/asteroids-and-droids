@@ -4,6 +4,13 @@ extends Node3D
 ## they aimed by. A part of MillYards, drawn round the still point. What is so of the pot is MillPot's business.
 
 const PATH := "res://assets/models/pour/pour.glb"
+## What is felt of it is tools/blender/pour.py's, and what is seen lies over that, with skins of its own (tools/blender/melt.py, which also says where each
+## piece stands): the light in its air is worked out as the shaft's is.
+const SEEN := "melt"
+const STANDS := "res://assets/models/melt/stands.json"
+const SKINS := "res://assets/models/melt_skins/"
+## What is hung or let in round the edge of it, and throws no shadow anyone would miss: the sun is kept out by what lies outside, but for the wall with the window.
+const FLAT: Array[String] = ["PourWall", "PourSheet", "PourRoof", "PourRound", "PourNeck", "PourBeam", "PourBanks", "PourPipes", "PourLamp", "PourOdds"]
 const FLOOR := -122.0
 const FOOT := -102.4
 ## Of MillLock.WHEELS: the one that opens the letting door, and how many turns that takes.
@@ -28,8 +35,22 @@ const CALL := Vector3(3.78, 2.2, 1.9)
 const DIPS := 0.62
 const LEAF := Vector3(MillPot.OUT, FLOOR - 4.45, 0)
 const LEAF_GOES := 2.62
-const CHALK: Array = [["HARROW", Vector3(-8.2, 0.98, 9.05)], ["PLAIN JANE", Vector3(-8.2, 0.58, 9.05)], ["HARROW", Vector3(-11.6, 0.79, 9.05)], ["ODD FELLOW", Vector3(-11.6, 0.38, 9.05)]]
-const LAMPS: Array = [[-9.0, -6.0], [-9.0, 6.0], [8.6, -6.0], [8.6, 6.0], [2.35, -7.4], [2.35, 7.4]]
+const CHALK: Array = [["HARROW", Vector3(-8.2, 0.91, 9.106)], ["PLAIN JANE", Vector3(-8.2, 0.50, 9.106)], ["HARROW", Vector3(-11.6, 0.70, 9.106)], ["ODD FELLOW", Vector3(-11.6, 0.29, 9.106)]]
+## Under the roof beams, where tools/blender/melt.py hangs what they burn in, and how high the glass of that is.
+const LAMPS: Array = [[-8.267, -6.0], [-8.267, 6.0], [8.333, -6.0], [8.333, 6.0], [2.8, -7.4], [2.8, 7.4]]
+const GLASS := 10.80
+## How bright that glass is itself, and what draws it.
+const GLOWS := 16.0
+const TUBE := preload("res://kit/tube.gdshader")
+## The drum of the winch as tools/blender/melt.py draws it: the middle of its first groove, from one to the next, how far out the rope lies in them, how
+## many times round is still on it, and how far round from the front the clamps hold its end.
+const DRUM := Vector3(0.13, 1.16, -9.90)
+const GROOVE := 0.1127
+const ROUND := 0.66
+const WRAPS := 13
+const CLAMP := 245.0
+## The works' rope from its drum to the first wheel under the roof, and on to the second, whose far side is UP_FROM.
+const FALLS: Array = [[Vector3(1.6, 1.16, -9.24), Vector3(1.6, 11.6, -9.215)], [Vector3(1.6496, 11.94, -8.8786), Vector3(2.7004, 11.94, -1.7364)]]
 
 var game: MillGame
 var _pot: AnimatableBody3D
@@ -46,44 +67,83 @@ var _was_door := -1.0
 var _clicked := 0
 var _hum: AudioStreamPlayer3D
 var _swings := 0.0
-var _slap: Array[OmniLight3D] = []
+## The bars that bent into the shaft, as they are seen.
+var _torn: Array[MeshInstance3D] = []
+var _air: Air
+var _panes: Array[ShaderMaterial] = []
 
 
 func setup(g: MillGame) -> void:
 	game = g; var hall := g.view.hall; if not hall.pieces.has("TomPour"): hall._load(PATH)
-	var was := hall.filth; hall.filth = 0.55; var had := hall.group; hall.group = MillYards.LAMPS
-	MillSolid.like(_put("TomPour", Vector3(0, FLOOR, 0))); MillSolid.like(_put("TomNeck", Vector3(MillPot.OUT, FOOT, 0))); MillSolid.like(_put("TomSight", Vector3(13.2, FLOOR, 0))); MillSolid.like(_put("TomStand", Vector3(LEVER.x, FLOOR, LEVER.z)))
-	for x: float in [-8.2, -11.6]: MillSolid.like(_put("TomBars", Vector3(x, FLOOR, 9.6)))
-	_pot = AnimatableBody3D.new(); _pot.sync_to_physics = false; _pot.collision_mask = 0; _pot.set_meta("pot", true); add_child(_pot); for part: String in ["TomPot", "TomArch"]: _put(part, Vector3.ZERO, 0.0, true).reparent(_pot, false)
+	var was := hall.filth; hall.filth = 0.55; var had := hall.group; hall.group = MillYards.LAMPS; worn(hall)
+	for e: Array in [["TomPour", Vector3(0, FLOOR, 0)], ["TomNeck", Vector3(MillPot.OUT, FOOT, 0)], ["TomSight", Vector3(13.2, FLOOR, 0)], ["TomStand", Vector3(LEVER.x, FLOOR, LEVER.z)], ["TomBars", Vector3(-8.2, FLOOR, 9.6)], ["TomBars", Vector3(-11.6, FLOOR, 9.6)]]: _felt(_put(e[0], e[1]))
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(STANDS)); for n: String in all: for p: Array in all[n]:
+		var m := _put(n, Vector3(p[0], FLOOR + p[1], p[2]), p[3]); if FLAT.any(func(f: String) -> bool: return n.begins_with(f)): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false): if m.mesh == hall.pieces.PourLamp: for k in m.mesh.get_surface_count(): var glass := m.get_active_material(k) as ShaderMaterial; if glass != null and glass.shader == TUBE and glass not in _panes: _panes.append(glass)
+	_pot = AnimatableBody3D.new(); _pot.sync_to_physics = false; _pot.collision_mask = 0; _pot.set_meta("pot", true); add_child(_pot); for part: String in ["PourPot", "PourArch"]: _put(part, Vector3.ZERO, 0.0, true).reparent(_pot, false)
 	for e: Array in [[1.24, 1.92, -0.06], [0.14, 0.7, 1.35]]: var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = e[0]; s.height = e[1]; c.shape = s; c.position.y = e[2]; _pot.add_child(c)
 	for k in MillPot.JAWS:
-		var turn := Node3D.new(); turn.position = _jaw_at(k); turn.rotation.y = TAU * k / 3.0; add_child(turn); var j := Node3D.new(); turn.add_child(j); var m := _put("TomJaw", Vector3.ZERO, 0.0, true); m.reparent(j, false); var b := MillSolid.like(m); b.set_meta("jaw", k); _jaws.append(j)
+		var turn := Node3D.new(); turn.position = _jaw_at(k); turn.rotation.y = TAU * k / 3.0; add_child(turn); var j := Node3D.new(); turn.add_child(j); var m := _put("TomJaw", Vector3.ZERO, 0.0, true); m.reparent(j, false); var b := _felt(m); b.set_meta("jaw", k); _put("PourJaw", Vector3.ZERO, 0.0, true).reparent(j, false); _jaws.append(j)
 	for k in MillPot.BENT.size():
-		var y: float = MillPot.BENT[k] + DIPS; _put("TomStub", Vector3(4.0, y, 0)); var m := _put("TomBent", Vector3(4.0, y, 0)); var b := MillSolid.like(m); b.set_meta("bent", k); _bent.append(b)
-	_hook = _put("TomHook", Vector3(MillPot.OUT, 0, 0), 0.0, true); for k in ceili((TOP_Y - FLOOR) / LENGTH) + 3: _ropes.append(_put("TomRope", Vector3(MillPot.OUT, 0, 0), 0.0, true))
-	_put("TomWheel", Vector3(MillPot.OUT, TOP_Y, 0))
+		var at := Vector3(4.0, MillPot.BENT[k] + DIPS, 0); var b := _felt(_put("TomBent", at)); b.set_meta("bent", k); _bent.append(b); _torn.append(_put("PourBent", at))
+	_hook = _put("PourHook", Vector3(MillPot.OUT, 0, 0), 0.0, true); for k in ceili((TOP_Y - FLOOR) / LENGTH) + 3: _ropes.append(_put("TomRope", Vector3(MillPot.OUT, 0, 0), 0.0, true)); MillYards.laid(_ropes[k], true)
+	# The wheel at the top is drawn with the bay it hangs in (tools/blender/shaft.py).
 	# The other fall of it: from the winch's last wheel up the shaft to the far side of the one at the top.
-	var way := OVER_WHEEL - UP_FROM; var turned := Basis(Quaternion(Vector3.UP, way.normalized())); var many := ceili(way.length() / LENGTH)
-	for k in many: _put("TomRope", Vector3.ZERO).transform = Transform3D(turned * Basis.from_scale(Vector3(1, way.length() / (many * LENGTH), 1)), UP_FROM + way * (float(k) / many))
+	_taut(UP_FROM, OVER_WHEEL); for e: Array in FALLS: _taut(e[0] + Vector3(0, FLOOR, 0), e[1] + Vector3(0, FLOOR, 0))
+	_wound()
 	for s: float in [1.0, -1.0]:
-		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.position = LEAF; b.rotation.y = 0.0 if s > 0.0 else PI; add_child(b); _put("TomDoor", Vector3.ZERO, 0.0, true).reparent(b, false); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.65, 0.30, 5.2); c.shape = x; c.position = Vector3(1.32, -0.14, 0); b.add_child(c); _leaves.append(b)
+		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.position = LEAF; b.rotation.y = 0.0 if s > 0.0 else PI; add_child(b); _put("PourDoor", Vector3.ZERO, 0.0, true).reparent(b, false); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.65, 0.30, 5.2); c.shape = x; c.position = Vector3(1.32, -0.14, 0); b.add_child(c); _leaves.append(b)
 	var stand: Vector3 = MillLock.WHEELS[WHEEL][0]; var yaw: float = MillLock.WHEELS[WHEEL][1]; MillSolid.like(_put("Windlass", stand - MillTurn.STILL, yaw)); _hub = Node3D.new(); _hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(WHEEL) - MillTurn.STILL).translated_local(Vector3(0, 0, -0.03)); add_child(_hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(_hub, false)
-	_lever = _put("TomLever", LEVER, 0.0, true); hall.filth = was; hall.group = had
+	for e: Array in LAMPS: _light(Vector3(e[0], FLOOR + GLASS, e[1]), Color(0.93, 0.96, 1.0), 20.0, 19.0)
+	_lever = _put("PourLever", LEVER, 0.0, true); hall.filth = was; hall.group = had
 	for e: Array in CHALK: var l := hall._painted(e[0], (e[1] as Vector3) + Vector3(0, FLOOR, 0), 180.0, 0.10); l.modulate = Color(0.86, 0.86, 0.82, 0.55); l.reparent(self, false)
-	for e: Array in LAMPS: _light(Vector3(e[0], FLOOR + 10.6, e[1]), Color(0.93, 0.96, 1.0), 9.0, 16.0, true)
-	# What the sun throws about once it is in at the long window.
-	for x: float in [11.0, 2.0]: _slap.append(_light(Vector3(x, FLOOR + 3.2, 0), Color(0.86, 0.90, 1.0), 0.0, 13.0, false))
+	if Air.kept(SKINS): _air = Air.new(SKINS, MillTurn.STILL + Vector3(0, FLOOR, 0)); _air.rest = MillYards.RINGS * 0.16
 	_hum = AudioStreamPlayer3D.new(); _hum.bus = "Hall"; _hum.stream = g.air._loop("engine"); _hum.unit_size = 5.0; _hum.max_distance = 60.0; _hum.volume_db = -80.0; _hum.position = Vector3(1.2, FLOOR + 1.2, -9.9); add_child(_hum); _hum.play(); show_as(0.0)
 
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(self, false); return m
 
 
-func _light(at: Vector3, col: Color, energy: float, reach: float, lamp: bool) -> OmniLight3D:
-	var l := OmniLight3D.new(); l.position = at; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.2; l.light_specular = 0.2
-	if lamp: game.view.hall.hang(l); l.reparent(self, false)
-	else: add_child(l)
-	return l
+## What is seen of it is not what is felt of it, and the pot is seen aboard the ship as well.
+static func worn(hall: Hall) -> void: if not hall.pieces.has("PourPot"): hall.dress(Fitted.new(SEEN, SEEN))
+func _felt(m: MeshInstance3D) -> StaticBody3D: m.visible = false; return MillSolid.like(m)
+
+
+## The rope, drawn tight from one point to another.
+func _taut(a: Vector3, b: Vector3) -> void:
+	var way := b - a; var turned := Basis(Quaternion(Vector3.UP, way.normalized())); var many := ceili(way.length() / LENGTH); var cut := way.length() / (many * LENGTH)
+	for k in many: var r := _put("TomRope", Vector3.ZERO); MillYards.laid(r, true); r.transform = Transform3D(turned * Basis.from_scale(Vector3(1, cut, 1)), a + way * (float(k) / many)); r.set_instance_shader_parameter("cut", cut)
+
+
+## What is left of the rope on its drum: from where the fall leaves it at the front, down, under and round, one groove at a time and over to the next
+## behind, to the clamps.
+func _wound() -> void:
+	const STEP := 7.0; const SIDES := 10; var many := int(((WRAPS - 1) * 360.0 + CLAMP) / STEP); var path: Array[Vector3] = []
+	for k in many + 1:
+		var a := k * STEP; var on := WRAPS - floorf(a / 360.0) - smoothstep(100.0, 150.0, fmod(a, 360.0)); path.append(DRUM + Vector3(on * GROOVE, FLOOR - ROUND * sin(deg_to_rad(a)), ROUND * cos(deg_to_rad(a))))
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var uv := PackedVector2Array(); var turns := PackedInt32Array(); var far := 0.0
+	for k in path.size():
+		if k > 0: far += path[k].distance_to(path[k - 1])
+		var way := (path[mini(k + 1, many)] - path[maxi(k - 1, 0)]).normalized(); var side := (Vector3.RIGHT - way * way.x).normalized(); var fore := side.cross(way)
+		for j in SIDES + 1:
+			var a := TAU * j / SIDES; var out := side * cos(a) + fore * sin(a); v.append(path[k] + out * MillYards.THIN); n.append(out); t.append_array([way.x, way.y, way.z, 1.0]); uv.append(Vector2(a, far))
+			if k > 0 and j > 0: var e := k * (SIDES + 1) + j; var d := e - SIDES - 1; turns.append_array([d - 1, d, e, d - 1, e, e - 1])
+	var all := []; all.resize(Mesh.ARRAY_MAX); all[Mesh.ARRAY_VERTEX] = v; all[Mesh.ARRAY_NORMAL] = n; all[Mesh.ARRAY_TANGENT] = t; all[Mesh.ARRAY_TEX_UV] = uv; all[Mesh.ARRAY_INDEX] = turns
+	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	var m := MeshInstance3D.new(); m.mesh = mesh; m.layers = _ropes[0].layers; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m); MillYards.laid(m, true, true)
+
+
+## Each is a dish with its face down: what it throws falls on the floor and the walls, and the roof has only what comes back up.
+func _light(at: Vector3, col: Color, energy: float, reach: float) -> void:
+	var l := SpotLight3D.new(); l.position = at; l.rotation_degrees = Vector3(-90, 0, 0); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_attenuation = 1.0; l.spot_angle = 64.0; l.spot_angle_attenuation = 0.42; l.light_specular = 0.2
+	game.view.hall.hang(l); l.reparent(self, false)
+
+
+## How far each thing that lights it is on (MillYards._burning), or that it cannot be seen from there.
+func lit(on: Dictionary) -> void:
+	var c: Color = on[MillYards.LAMPS]; for m in _panes: m.set_shader_parameter("colour", Vector3(c.r, c.g, c.b)); m.set_shader_parameter("glow", GLOWS)
+	if _air != null: _air.throw(on)
+func unlit() -> void: if _air != null: _air.leave()
 
 
 static func _jaw_at(k: int) -> Vector3: var a := TAU * k / 3.0; return Vector3(MillPot.OUT, FLOOR + JAW_Y, 0) + Vector3(sin(a), 0, cos(a)) * RING
@@ -118,13 +178,12 @@ func show_as(dt: float) -> void:
 		# It leans the way it is carried as it goes up, and comes back when it stops.
 		var lean := 0.42 if p.run > 0 and here == MillPot.ROPE and p.high > 8.0 and s.pace("winch") > 0.0 else 0.0; _swings = lerpf(_swings, lean, 1.0 - exp(-dt * 0.8)); _pot.transform = Transform3D(Basis(Vector3.BACK, _swings * 0.12), p.at() - MillTurn.STILL + Vector3(_swings, 0, 0))
 	for k in _jaws.size(): _jaws[k].rotation.x = move_toward(_jaws[k].rotation.x, 0.0 if p.held(k) else deg_to_rad(LAID), dt * 2.6)
-	for k in _bent.size(): var on := p.bent[k] < 1.0; (_bent[k].get_parent() as Node3D).visible = on; _bent[k].collision_layer = 1 if on else 0
+	for k in _bent.size(): var on := p.bent[k] < 1.0; _torn[k].visible = on; _bent[k].collision_layer = 1 if on else 0
 	if p.hook != _was_hook or _swings > 0.001: _string(p)
 	if p.door != _was_door:
 		_was_door = p.door; for k in 2: _leaves[k].position = LEAF + Vector3((1.0 if k == 0 else -1.0) * LEAF_GOES * smoothstep(0.0, 1.0, p.door), 0, 0)
 		_hub.basis = Basis(Vector3.UP, deg_to_rad(MillLock.WHEELS[WHEEL][1])) * Basis(Vector3.BACK, -round_of() * TAU); var n := floori(round_of() * 6.0); if n != _clicked: _clicked = n; game.air.at("click", MillLock.grip(WHEEL), 0.35, 0.5, 6.0)
 	_threw = move_toward(_threw, 0.0, dt * 0.8); _lever.rotation.z = -1.1 * smoothstep(0.0, 0.7, _threw)
-	var level := smoothstep(0.35, 1.0, maxf(0.0, game.sun.basis.z.x)); for k in 2: _slap[k].light_energy = level * (5.0 if k == 0 else 2.4)
 	var goes := p.run < 0 or (p.run > 0 and s.pace("winch") > 0.0); _hum.volume_db = lerpf(_hum.volume_db, linear_to_db(0.55 if goes else 0.0001), minf(1.0, dt * 4.0)); _hum.pitch_scale = 0.55 if p.run > 0 else 0.42
 
 
@@ -134,5 +193,5 @@ func _string(p: MillPot) -> void:
 	_was_hook = p.hook; var lean := Vector3(_swings if p.hooked else 0.0, 0, 0); _hook.position = foot + lean; var from := foot + Vector3(0, 0.70, 0) + lean; var to := Vector3(MillPot.OUT, TOP_Y, 0); var long := from.distance_to(to); var up := (to - from).normalized(); var turn := Basis(Quaternion(Vector3.UP, up))
 	for k in _ropes.size():
 		var left := long - k * LENGTH; _ropes[k].visible = left > 0.02
-		if left > 0.02: _ropes[k].transform = Transform3D(turn * Basis.from_scale(Vector3(1, minf(1.0, left / LENGTH), 1)), from + up * (k * LENGTH))
+		if left > 0.02: _ropes[k].transform = Transform3D(turn * Basis.from_scale(Vector3(1, minf(1.0, left / LENGTH), 1)), from + up * (k * LENGTH)); _ropes[k].set_instance_shader_parameter("cut", minf(1.0, left / LENGTH))
 	MillYards.HOIST.a = line(p).a; MillYards.HOIST.b = line(p).b; MillYards.HOIST.long = MillYards.HOIST.a.distance_to(MillYards.HOIST.b)

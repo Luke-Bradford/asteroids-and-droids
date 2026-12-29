@@ -218,6 +218,11 @@ static func wreck() -> Dictionary:
 const LENGTHS: Array = [["beam", 2.6, Vector3(-14.8, 0.2, 60.6), 20.0], ["tube", 3.2, Vector3(-13.6, 0.1, 47.0), -35.0], ["beam", 1.8, Vector3(-8.6, 0.2, 59.4), 70.0], ["tube", 2.2, Vector3(-15.6, 0.1, 57.6), 80.0], ["beam", 3.6, Vector3(-0.9, -7.55, 149.5), 35.0]]
 
 
+## Who built each machine, on a plate riveted to it: the plate (drawn in tools/blender/mills.py), the machine, where on it, and how far the face it is on lies back.
+const PLATES := [["MakerPilot", "pilot", Vector3(0.22, 1.60, -0.446), 0.0], ["MakerGive", "printer", Vector3(-1.52, 1.93, 2.023), 0.0], ["MakerDrive", "drive", Vector3(0.41, 1.165, 0.363), 0.0],
+	["MakerCold", "coolant", Vector3(1.0, 0.6802, 0.0151), -4.9], ["MakerMaw", "grinder", Vector3(-2.94, 3.812, 2.4001), -3.8], ["MakerMaw", "grinder2", Vector3(-2.94, 3.812, 2.4001), -3.8]]
+
+
 static func basis_of(id: String) -> Basis: return Basis(Vector3.UP, deg_to_rad(MACHINES[id].yaw))
 static func place(id: String, local: Vector3) -> Vector3: return MACHINES[id].at + basis_of(id) * local
 

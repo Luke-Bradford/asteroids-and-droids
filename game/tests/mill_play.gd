@@ -135,7 +135,7 @@ func _two(fresh: bool) -> void:
 	var crate := -1
 	for id: int in g.things: if g.sim.items[id].kind == "Crate" and g.things[id].position.distance_to(Vector3(-12.6, 0, 21.4)) < 1.5: crate = id
 	check(crate >= 0, "a crate by the mouth"); await walk([Vector3(-10.6, 0, 22.4)]); await steer(g.things[crate].position, 1.35); await face(g.things[crate].to_global(g.things[crate].center_of_mass + Vector3(0, 0.2, 0))); await click(); check(g.carrying == crate and g._tow != null, "take hold of it"); var stood: Vector3 = g.things[crate].position; _still("tow")
-	key(KEY_S, true); await idle(1.5); key(KEY_S, false); check(g.things[crate].position.distance_to(stood) > 0.5, "it comes along: %.2f m" % g.things[crate].position.distance_to(stood)); check(g.things[crate].position.y < 0.5, "on the floor, not in the air: %.2f" % g.things[crate].position.y)
+	key(KEY_S, true); await idle(1.5); key(KEY_S, false); check(g.things[crate].position.distance_to(stood) > 0.5, "it comes along: %.2f m" % g.things[crate].position.distance_to(stood)); check(_lowest(g.things[crate]) < 0.12, "on the floor, not in the air: %.2f" % _lowest(g.things[crate]))
 	await steer(Vector3(-8.4, 0, 28.0), 0.5, 20.0); await steer(Vector3(-12.5, 0, 28.0), 0.5, 20.0); check(await until(func() -> bool: return g.view.bays[0].waiting.has(crate), 1.0), "on to the plates: %s" % g.things[crate].position); if g.carrying >= 0: await click()
 	var metal: int = g.sim.store.metal; await walk([Vector3(-9.5, 0, 28.0), Vector3(-11.9, 0, 24.4)]); check(await until(func() -> bool: return g.sim.items[crate].where == "gone", 25.0), "it goes in whole"); check(g.sim.store.metal == metal + 4, "for all its metal"); _still("crate")
 	# The cutter: scrap comes apart where it lies, a shut bin breaks open, what works is left alone.
@@ -155,15 +155,18 @@ func _five(fresh: bool) -> void:
 func _lit() -> void:
 	g.sim.plug(0, 1, "balcony", 0); give("pilot", "Canister"); give("pilot", "Canister"); g.sim.lever("pilot"); give("hall", "PartFuse"); join("pilot", "printer"); join("printer", "hall"); g.sim.lever("hall"); join("pilot", "coolant"); join("hall", "post1"); join("post1", "drive")
 
-## Take hold of a grip and walk it to where it should be, by the button or by a key. The body stays where it is.
+## Take hold of a grip and walk it to where it should be, by the button or by a key. The body stays where it is, once it has come to rest from
+## walking up: what `_drew` says is how far it has moved, and which of the three went wrong.
+var _drew := ""
 func _draw(k: int, to: float, by: Key) -> bool:
-	var stood := g.body.position; var out := g.sim.valves[k] < to; var way := KEY_S if out else KEY_W
+	await until(func() -> bool: return g.body.velocity.length() < 0.005, 2.0); var stood := g.body.position; var out := g.sim.valves[k] < to; var way := KEY_S if out else KEY_W
 	if by == KEY_NONE: button(true)
 	else: key(by, true)
 	await frames(4); check(g.grasp == k, "in hand"); key(way, true); await until(func() -> bool: return g.sim.valves[k] >= to - 0.05 if out else g.sim.valves[k] <= to + 0.05, 6.0); key(way, false)
 	if by == KEY_NONE: button(false)
 	else: key(by, false)
-	await frames(4); return g.grasp == -1 and absf(g.sim.valves[k] - to) < 0.25 and g.body.position.distance_to(stood) < 0.1
+	await until(func() -> bool: return g.grasp == -1, 1.0); var off := g.body.position.distance_to(stood); _drew = "grip at %.2f, %s, body moved %.3f" % [g.sim.valves[k], "let go" if g.grasp == -1 else "still held", off]
+	return g.grasp == -1 and absf(g.sim.valves[k] - to) < 0.25 and off < 0.1
 
 ## The three faults and the mill.
 func _three(fresh: bool) -> void:
@@ -171,7 +174,7 @@ func _three(fresh: bool) -> void:
 	var w := g.sim.add("Grip", g.body.position + Vector3(1.0, 0.4, 0.6)); g._embody(w); check(await take(w), "the missing grip"); check(await machine("coolant", Vector3(-1.0, 0.95, 0.0), Vector3(-1.0, 0, 1.5)), "two empty holes"); await tap(KEY_E); check(g.sim.lacks("coolant") == "", "fits"); await face(MillMap.place("coolant", Vector3(-1.86, 0.78, 0.12))); await tap(KEY_E); check(g.sim.pumping(), "the pump runs"); await idle(1.0); check(g.view.spray.emitting, "the split line sprays"); _still("spray")
 	for v: Array in [[2, 0.0], [1, 2.0], [0, 4.0]]:
 		await steer(MillMap.place("coolant", Vector3(-1.0 + v[0], 0, 1.5)), 0.35); for k in 5: if g.look.get("valve", -1) != v[0]: await face(g.view.windows.bar_at(v[0]))
-		check(g.look.get("valve", -1) == v[0], "grip %d" % v[0]); check(await _draw(v[0], v[1], KEY_E if v[0] == 1 else KEY_NONE), "slid to %.1f: %.2f" % [v[1], g.sim.valves[v[0]]])
+		check(g.look.get("valve", -1) == v[0], "grip %d" % v[0]); check(await _draw(v[0], v[1], KEY_E if v[0] == 1 else KEY_NONE), "slid to %.1f: %s" % [v[1], _drew])
 	check(await until(func() -> bool: return g.sim.cool(), 6.0), "both frosts at their marks"); _still("frost")
 	check(await walk([Vector3(0.0, 0, 21.4)]), "to the wreck")
 	for k: int in [0, 1, 4, 2, 3]:
@@ -254,3 +257,10 @@ func _freed() -> void:
 ## A picture of H-4 from a place beside it, with the clock stopped.
 func _watch(name: String, from: Vector3) -> void:
 	var c := Camera3D.new(); root.add_child(c); c.fov = 62; var was := Engine.time_scale; Engine.time_scale = 0.02; c.look_at_from_position(g.hauler.to_global(from), g.hauler.to_global(Vector3(0, 1.1, 0.2))); c.current = true; await frames(8); _still(name); g.camera.current = true; Engine.time_scale = was; c.queue_free(); await frames(2)
+
+
+## How high the lowest corner of a thing is. A crate dragged by one end tips, so its middle says nothing.
+func _lowest(it: MillItem) -> float:
+	var box: AABB = it.model.mesh.get_aabb(); var low := INF
+	for i in 8: low = minf(low, it.model.to_global(box.get_endpoint(i)).y)
+	return low

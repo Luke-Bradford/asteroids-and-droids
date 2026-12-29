@@ -17,7 +17,7 @@ import bmesh  # noqa: E402
 import rock_side  # noqa: E402
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import (FACE, loft, bezel, bolt_head, flex, girder, grab, hazard, hoop, lofted, moved, pierced, pod, rounded, shell, soften, sunk,  # noqa: E402
+from parts import (FACE, loft, bezel, bolt_head, grab, hazard, hoop, lofted, moved, pierced, pod, rounded, shell, sunk,  # noqa: E402
                    wear_rims)
 from rock_side import EDGE, WALK, apron, duct, grid, hull_out, marker, moulded, over, spine, tie  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
@@ -296,7 +296,7 @@ def cut_deck(name, seed, keep, side):
     was = rock_side.lean
     rock_side.lean = lambda p: made.append(p)
     try:
-        apron(name, seed, (), True)  # its rail let go when the posts went: the ends hang
+        apron(name, seed, (), True, own=(0,) if side < 0 else ())  # its rail let go when the posts went: the ends hang
     finally:
         rock_side.lean = was
     p = made[0]

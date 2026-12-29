@@ -10,6 +10,8 @@ var fullscreen := true
 var sensitivity := 1.0
 var volume := 0.8
 var damage := 1.0
+## How much of a machine's camera there is in what the player sees, 0 to 1.
+var eye := 1.0
 ## Show which keys work on what is being looked at.
 var hints := 1
 var controls := Controls.new()
@@ -17,17 +19,22 @@ var controls := Controls.new()
 
 static func load_or_new() -> Settings:
 	var s := Settings.new(); var f := ConfigFile.new()
-	if f.load(PATH) != OK: return s
-	s.quality = clampi(int(f.get_value("video", "quality", 2)), 0, 2); s.quality_chosen = bool(f.get_value("video", "chosen", false))
-	s.fullscreen = bool(f.get_value("video", "fullscreen", true)); s.sensitivity = clampf(float(f.get_value("input", "sensitivity", 1.0)), 0.2, 3.0)
-	s.volume = clampf(float(f.get_value("audio", "volume", 0.8)), 0.0, 1.0); s.damage = clampf(float(f.get_value("video", "damage", 1.0)), 0.0, 1.0)
-	s.hints = clampi(int(f.get_value("play", "hints", 1)), 0, 1); s.controls.restore(f)
+	if f.load(PATH) == OK: s.read(f)
 	return s
+
+
+## What was kept, as far as it makes sense.
+func read(f: ConfigFile) -> void:
+	quality = clampi(int(f.get_value("video", "quality", 2)), 0, 2); quality_chosen = bool(f.get_value("video", "chosen", false))
+	fullscreen = bool(f.get_value("video", "fullscreen", true)); sensitivity = clampf(float(f.get_value("input", "sensitivity", 1.0)), 0.2, 3.0)
+	volume = clampf(float(f.get_value("audio", "volume", 0.8)), 0.0, 1.0); damage = clampf(float(f.get_value("video", "damage", 1.0)), 0.0, 1.0)
+	eye = clampf(float(f.get_value("video", "eye", 1.0)), 0.0, 1.0)
+	hints = clampi(int(f.get_value("play", "hints", 1)), 0, 1); controls.restore(f)
 
 
 func store() -> void:
 	var f := ConfigFile.new()
-	f.set_value("video", "quality", quality); f.set_value("video", "chosen", quality_chosen); f.set_value("video", "fullscreen", fullscreen); f.set_value("video", "damage", damage)
+	f.set_value("video", "quality", quality); f.set_value("video", "chosen", quality_chosen); f.set_value("video", "fullscreen", fullscreen); f.set_value("video", "damage", damage); f.set_value("video", "eye", eye)
 	f.set_value("input", "sensitivity", sensitivity); f.set_value("audio", "volume", volume); f.set_value("play", "hints", hints); controls.store(f)
 	f.save(PATH)
 
@@ -40,6 +47,8 @@ func apply(view: Viewport, env: Environment, sun: Light3D) -> void:
 	env.ssil_enabled = quality == 2; env.ssr_enabled = quality == 2; env.ssao_enabled = quality >= 1; env.volumetric_fog_enabled = quality >= 1
 	view.positional_shadow_atlas_size = [1024, 2048, 4096][quality]
 	sun.shadow_enabled = quality >= 1
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][quality], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][quality])
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, volume)))
 	if DisplayServer.get_name() != "headless":
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED

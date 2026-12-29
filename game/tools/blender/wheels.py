@@ -17,7 +17,7 @@ from mathutils import Vector  # noqa: E402
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
 from mill_hall import cog  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, flex, gland, handrail, hazard, loft, pierced, pod, rounded, shell, skin, soften, up, wear_rims  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, flex, handrail, hazard, loft, pierced, pod, rounded, screws, shell, skin, soften, up, wear_rims  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 W, L, H = 7.3, 10.0, 7.6  # half across, half along, and how high the ceiling is
@@ -276,10 +276,19 @@ def stop():
     p = Piece("LidStop")
     z, y = SEAT
     # The knee: broad where it takes hold of the ring, and up into the head.
-    loft(p, "hull", up(0, 0, -0.36), [(0.78, 0.86, 0.14, 0.0), (0.74, 0.82, 0.14, 0.10), (0.46, 0.56, 0.12, 0.30, 0, -0.02), (0.36, 0.42, 0.11, 0.62, 0, -0.06), (0.36, 0.40, 0.11, 0.86, 0, -0.12), (0.42, 0.46, 0.12, 1.00, 0, -0.16), (0.42, 0.46, 0.12, 1.24, 0, -0.17), (0.34, 0.36, 0.10, 1.31, 0, -0.17)], n=5)
+    rows = [(0.72, 0.80, 0.040, 0.090, 0, 0)]
+    for k in range(15):  # drawn in from the foot to the neck and out again to the head, in one sweep
+        t = k / 14
+        neck, head = (1 - t) ** 3.2, max(0.0, (t - 0.62) / 0.38) ** 2 * (3 - 2 * max(0.0, (t - 0.62) / 0.38))
+        rows.append((0.35 + 0.37 * neck + 0.07 * head, 0.40 + 0.40 * neck + 0.06 * head, 0.030, 0.112 + 0.90 * t, 0, -0.165 * t ** 1.4))
+    rows += [(0.42, 0.46, 0.030, 1.24, 0, -0.17), (0.41, 0.45, 0.030, 1.285, 0, -0.17), (0.37, 0.41, 0.030, 1.305, 0, -0.17)]
+    loft(p, "hull", up(0, 0, -0.36), rows, n=4)
+    # Its foot: one thick plate, planed flat, over the edge of the pit's ring and on to the floor, bolted down through both.
+    p.box("hull", at(0, 0.045, -0.36), (0.94, 0.092, 1.02), 0.006)
     for s in (-1, 1):
-        for q in (-0.66, -0.36, -0.06):
-            bolt_head(p, at(s * 0.325, 0.09, q), 0.026, "steel", 8)
+        for q in (-0.81, -0.51, -0.21, 0.09):
+            p.lathe("steel", at(s * 0.415, 0.091, q), [(0.040, 0), (0.040, 0.005), (0.018, 0.005)], 18)
+            bolt_head(p, at(s * 0.415, 0.096, q), 0.024, "steel", 6)
     # The barrel, and the boss on the lid that it stands in.
     run = sloping(z, y)
     p.lathe("iron", run, [(0.0, -0.06), (0.25, -0.06), (0.25, 0.05), (0.21, 0.09), (0.0, 0.09)], 40)
@@ -325,8 +334,16 @@ PIVOT = (1.00, 0.66)  # height and how far out the arm turns
 def switch():
     """The great switch: a slab of the ship with three pairs of jaws standing out of it, open to the air so that anybody can see whether it is in."""
     p = Piece("GreatSwitch")
-    loft(p, "hull", up(0, 0, 0.10), [(1.86, 0.94, 0.12, 0.0), (1.82, 0.90, 0.12, 0.14), (1.62, 0.66, 0.12, 0.30), (1.62, 0.66, 0.12, 0.62), (1.62, 0.44, 0.12, 0.86), (1.62, 0.44, 0.12, 2.52), (1.50, 0.34, 0.12, 2.62)], n=5)
-    pod(p, "bone", at(0, 1.62, 0.31), (1.30, 1.32, 0.07), 0.12, 0.04, 0.01, 5, 4)
+    loft(p, "hull", up(0, 0, 0.10), [(1.80, 0.86, 0.014, 0.0), (1.80, 0.86, 0.014, 0.10), (1.62, 0.66, 0.014, 0.105), (1.62, 0.66, 0.014, 0.70), (1.62, 0.44, 0.014, 0.86), (1.62, 0.44, 0.014, 2.612), (1.612, 0.432, 0.012, 2.62)], n=3)
+    # Folded sheet on a frame. The front above the arm lifts off, below it is a door: a gap all round each, screws to one and hinges to the other.
+    p.box("shadow", at(0, 1.62, 0.3215), (1.33, 1.35, 0.004), 0.0)
+    shell(p, "bone", at(0, 1.62, 0.335), (1.31, 1.33, 0.030), 0.016, 0.003)
+    screws(p, at(0, 1.62, 0.350), [(s * x, y) for s in (-1, 1) for x, y in ((0.62, -0.62), (0.62, -0.20), (0.62, 0.22), (0.62, 0.63), (0.21, 0.63), (0.21, -0.63))], 0.011)
+    p.box("shadow", at(0, 0.265, 0.4315), (1.20, 0.27, 0.004), 0.0)
+    shell(p, "hull", at(0, 0.265, 0.441), (1.186, 0.256, 0.020), 0.012, 0.003)
+    for s in (-1, 1):
+        p.lathe("steel", at(s * 0.42, 0.140, 0.452, 0, 0, 90), [(0, -0.045), (0.009, -0.045), (0.009, 0.045), (0, 0.045)], 10)
+    p.lathe("steel", at(0, 0.335, 0.450, 0, FACE), [(0.020, 0), (0.020, 0.006), (0.014, 0.008), (0, 0.008)], 14)
     for k in range(3):
         x = (k - 1) * 0.40
         for y in (1.02, 1.92):  # a foot below that the blade turns in, a jaw above that takes it
@@ -343,7 +360,7 @@ def switch():
     bezel(p, "steel", at(0, 2.40, 0.315), (0.96, 0.28, 0.07), (0.84, 0.18, 0.04), 0.05, 0.02, n=5)
     shell(p, "screen", at(0, 2.40, 0.325), (0.84, 0.18, 0.012), 0.03, 0)
     p.box("lamp", at(0, 2.665, 0.16), (0.60, 0.05, 0.07), 0.02)
-    hazard(p, at(0, 0.46, 0.436), 1.36, 0.10, 0.16)
+    hazard(p, at(0, 0.50, 0.4325), 1.50, 0.09, 0.16)
     for x in (-0.36, 0.0, 0.36):  # up out of the top of it and into the wall
         p.pipe("copper", [(x, 2.55, 0.06), (x, 3.02 + 0.17 * (1 + x / 0.36), 0.06), (x, 3.02 + 0.17 * (1 + x / 0.36), -0.22)], 0.045, 0.10, 14)
     wear_rims(p, 0.010, 0.010)

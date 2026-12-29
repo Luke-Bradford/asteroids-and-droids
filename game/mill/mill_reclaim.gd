@@ -70,17 +70,17 @@ func build(hall: MillHall, name_: String) -> MeshInstance3D:
 func _glow() -> void:
 	for l: Array in [[_light, Vector3(0, 2.6, -1.6), Color(0.55, 0.85, 1.0), 6.5], [_heart, Vector3(0, 2.55, -4.1), Color(1.0, 0.40, 0.12), 9.0]]:
 		var o: OmniLight3D = l[0]; o.position = l[1]; o.light_color = l[2]; o.omni_range = l[3]; o.omni_attenuation = 1.1; o.light_energy = 0.0; o.light_size = 0.2; o.light_specular = 0.4 if o == _light else 0.0; add_child(o)
-	_glare.position = Vector3(0, 2.55, -4.7); _glare.rotation.y = PI; _glare.light_color = Color(1.0, 0.56, 0.27); _glare.spot_range = 15.0; _glare.spot_angle = 34.0; _glare.spot_attenuation = 0.7; _glare.light_size = 0.25; _glare.light_energy = 0.0; _glare.shadow_enabled = true; _glare.light_volumetric_fog_energy = 2.4; add_child(_glare)
+	_glare.position = Vector3(0, 2.55, -4.7); _glare.rotation.y = PI; _glare.light_color = Color(1.0, 0.56, 0.27); _glare.spot_range = 15.0; _glare.spot_angle = 34.0; _glare.spot_attenuation = 0.7; _glare.light_size = 0.25; _glare.light_energy = 0.0; _glare.shadow_enabled = true; _glare.light_volumetric_fog_energy = 1.2; add_child(_glare)
 	var thin := CylinderMesh.new(); thin.top_radius = 0.010; thin.bottom_radius = 0.016; thin.height = 1.0; thin.radial_segments = 6; thin.rings = 1; thin.cap_top = false; thin.cap_bottom = false
-	var hot := StandardMaterial3D.new(); hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; hot.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; hot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; hot.albedo_color = Color(0.9, 1.5, 1.9); hot.cull_mode = BaseMaterial3D.CULL_DISABLED; thin.material = hot
+	var hot := StandardMaterial3D.new(); hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; hot.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; hot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; hot.albedo_color = Color(0.5, 0.82, 1.05); hot.cull_mode = BaseMaterial3D.CULL_DISABLED; thin.material = hot
 	for k in 8: var b := MeshInstance3D.new(); b.mesh = thin; b.visible = false; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(b); _beams.append(b)
 	# What comes off goes on into the ship, each kind to its own mouth.
 	for k in 4:
 		var way := VEINS[k] - Vector3(HELD.x, HELD.y, -HELD.z); var p := MillSparks.throw(200, 0.95, way.length() / 0.95, 7.0, 0.013, GLOWS[k], false); var m := p.process_material as ShaderMaterial
 		m.set_shader_parameter("aim", basis * way); m.set_shader_parameter("pull", Vector3.ZERO); m.set_shader_parameter("drag", 0.0); m.set_shader_parameter("even", 1.0); m.set_shader_parameter("heavy", 0.0); m.set_shader_parameter("wide", 0.28); p.position = Vector3(HELD.x, HELD.y, -HELD.z); add_child(p); _streams.append(p)
 	# And where the light bites, hot metal flies off every way, and is drawn in after the rest: nothing falls in there.
-	_spray = MillSparks.throw(1100, 1.3, 9.5, 180.0, 0.0125); _spray.position = Vector3(HELD.x, HELD.y, -HELD.z); var into := _spray.process_material as ShaderMaterial; into.set_shader_parameter("pull", basis * Vector3(0, 0, -4.0)); into.set_shader_parameter("drag", 0.9); into.set_shader_parameter("heavy", 0.08); add_child(_spray); ((_spray.draw_pass_1 as QuadMesh).material as ShaderMaterial).set_shader_parameter("bright", 2.4)
-	for b in _beams: var g := MillSparks.glint(Color(0.75, 0.92, 1.0) * 6.0); add_child(g); _glints.append(g)
+	_spray = MillSparks.throw(1100, 1.3, 9.5, 180.0, 0.0125); _spray.position = Vector3(HELD.x, HELD.y, -HELD.z); var into := _spray.process_material as ShaderMaterial; into.set_shader_parameter("pull", basis * Vector3(0, 0, -4.0)); into.set_shader_parameter("drag", 0.9); into.set_shader_parameter("heavy", 0.08); add_child(_spray); ((_spray.draw_pass_1 as QuadMesh).material as ShaderMaterial).set_shader_parameter("bright", 1.3)
+	for b in _beams: var g := MillSparks.glint(Color(0.75, 0.92, 1.0) * 2.6); add_child(g); _glints.append(g)
 
 
 func _solid() -> void:
@@ -172,7 +172,7 @@ func _dress(t: MillItem) -> void:
 		for k in m.mesh.get_surface_count():
 			var was := m.get_surface_override_material(k) as ShaderMaterial
 			if was == null: _bare.append([m, k]); continue
-			var skin := was.duplicate() as ShaderMaterial; skin.shader = load("res://kit/strip.gdshader"); m.set_surface_override_material(k, skin); _skins.append(skin)
+			var skin := was.duplicate() as ShaderMaterial; skin.shader = load("res://kit/skin_strip.gdshader" if was.shader.resource_path == "res://kit/skin.gdshader" else "res://kit/strip.gdshader"); m.set_surface_override_material(k, skin); _skins.append(skin)
 
 
 ## What moves on it, each drawn frame.
@@ -183,7 +183,7 @@ func show_as(sim: MillSim, things: Dictionary, dt: float) -> void:
 		_scatter()
 	for k in 3: _rings[k].rotate_object_local(Vector3.BACK, dt * pace * [0.35, -0.55, 0.8][k] * (2.4 if busy else 1.0))
 	var flick := 0.82 + 0.18 * sin(_clock * 31.0) * sin(_clock * 13.7) if gone > 0.0 else 1.0
-	_light.light_energy = lerpf(_light.light_energy, (1.5 if busy else (0.5 if on else (0.15 if live else 0.0))) * flick, minf(1.0, dt * 6.0)); _heart.light_energy = lerpf(_heart.light_energy, (3.0 if busy else (1.6 if on else (0.4 if live else 0.0))) * (0.94 + 0.06 * sin(_clock * 2.3)), minf(1.0, dt * 2.5)); _glare.light_energy = _heart.light_energy * 4.0; _glare.visible = _glare.light_energy > 0.05
+	_light.light_energy = lerpf(_light.light_energy, (0.9 if busy else (0.5 if on else (0.15 if live else 0.0))) * flick, minf(1.0, dt * 6.0)); _heart.light_energy = lerpf(_heart.light_energy, (3.0 if busy else (1.6 if on else (0.4 if live else 0.0))) * (0.94 + 0.06 * sin(_clock * 2.3)), minf(1.0, dt * 2.5)); _glare.light_energy = _heart.light_energy * 2.2; _glare.visible = _glare.light_energy > 0.05
 	var push := 0.0; var where := _pushed
 	for n: int in waiting + ([eating] if eating >= 0 else []):
 		if not things.has(n): continue
@@ -204,7 +204,7 @@ func _aim(things: Dictionary, lit: bool) -> void:
 		var b := _beams[k]; b.visible = lit and fmod(_clock * 9.0 + k * 0.37, 1.0) < 0.8; _glints[k].visible = b.visible
 		if not b.visible: continue
 		var t: MillItem = things[eating]; var ring := _rings[0 if k < 4 else 1]; var turn := k * PI / 2.0 + (PI / 4.0 if k >= 4 else 0.0); var from := to_local(ring.to_global(Vector3(cos(turn), sin(turn), 0) * 1.35)); var wander := Vector3(sin(_clock * 5.1 + k * 2.0), sin(_clock * 6.7 + k * 1.3), sin(_clock * 4.3 + k)) * t.size * 0.42; var to := to_local(t.to_global(t.center_of_mass)) + wander
-		var way := to - from; var up := way.normalized(); var side := up.cross(Vector3.BACK).normalized(); b.transform = Transform3D(Basis(side, up * way.length(), side.cross(up)), (from + to) * 0.5); _glints[k].position = to; _glints[k].scale = Vector3.ONE * randf_range(0.12, 0.30)
+		var way := to - from; var up := way.normalized(); var side := up.cross(Vector3.BACK).normalized(); b.transform = Transform3D(Basis(side, up * way.length(), side.cross(up)), (from + to) * 0.5); _glints[k].position = to; _glints[k].scale = Vector3.ONE * randf_range(0.09, 0.20)
 
 
 static var _none: StandardMaterial3D

@@ -32,6 +32,8 @@ func slug(p: Vector3, hot := MillSteel.POURED) -> int:
 
 ## Each state of it, laid down by hand: what it is like to come on.
 func _look() -> void:
+	# News from there may come while nobody has been, and nothing of it stands yet.
+	check(g.kettle.long_way == null, "nothing of her stands yet"); g.sim._say("thaws"); g.sim._say("hewn", {"at": at(0, 1, -30)}); g.sim._say("lastlock", {"cut": false}); g.sim._say("thrown"); await idle(0.4); check(_errors.count == 0, "and news of her harms nothing")
 	await put(at(0, 0.05, 1.7)); await face(at(0, 1.2, 0)); await idle(1.0); _still("well"); g.sim.kettle.leaf[0] = 1.0; await idle(0.4); _still("hatch_open")
 	await put(at(0.1, 0.05, -1.0)); await face(at(0, 1.2, -12)); await idle(0.6); _still("passage"); await put(at(0.2, 0.05, -9.4)); await face(at(0, 1.1, -12)); await idle(0.6); _still("door_found"); await put(at(0.35, 0.05, -10.9)); await face(at(-0.2, 1.3, -12)); await idle(0.4); _still("door_near")
 	g.sim.kettle.leaf[0] = 0.0; var n := slug(at(0, 0.75, -11.55)); await put(at(0.7, 0.05, -9.6)); await face(at(-0.1, 1.0, -12)); await idle(0.8); _still("slug_set"); await idle(14.0); _still("slug_works"); await put(at(0.3, 0.05, -5.2)); await face(at(0, 1.1, -12)); await idle(0.3); _still("grains"); await idle(12.0)
@@ -170,10 +172,11 @@ func _round() -> void:
 
 
 func _real(is_so: Callable, secs: float) -> bool:
-	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < secs * 1000.0:
+	# As many seconds of the game as of the clock: a slow machine winds no wheel faster.
+	var t := Time.get_ticks_msec(); var hers := g.sim.time; var gone := 0.0
+	while gone < secs or (g.sim.time - hers < secs and gone < secs * 10.0):
 		if is_so.call(): return true
-		await process_frame
+		await process_frame; gone = (Time.get_ticks_msec() - t) / 1000.0
 	return is_so.call()
 
 

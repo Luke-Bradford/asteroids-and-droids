@@ -61,6 +61,30 @@ func _physics_process(dt: float) -> void:
 		_new -= 1; if _new == 0 and not carried: gravity_scale = 1.0
 	if MillPick.out(position) != _out: _lit()
 	_speed = maxf(linear_velocity.length(), _speed * 0.8); _rang -= dt
+	if _shade == null or global_transform != _shaded or _shade.visible == carried: _rests()
+
+
+## The dark under what lies on something. No lamp here is near enough to draw it, and without it a box looks as if it hung a finger off the floor.
+## It is thrown a hand's breadth down from the lowest corner, so whatever is held up higher than that has none.
+const UNDER := 0.09
+static var _dim: Texture2D
+var _shade: Decal
+var _shaded := Transform3D()
+func _rests() -> void:
+	if _shade == null:
+		if _dim == null: _dim = _soft()
+		_shade = Decal.new(); _shade.top_level = true; _shade.texture_albedo = _dim; _shade.normal_fade = 0.7; _shade.upper_fade = 0.02; _shade.lower_fade = 0.6; _shade.cull_mask = 1; _shade.distance_fade_enabled = true; _shade.distance_fade_begin = 16.0; _shade.distance_fade_length = 5.0; add_child(_shade)
+	_shaded = global_transform; _shade.visible = not carried
+	if carried or model == null: return
+	var box := model.mesh.get_aabb(); var at := global_transform * model.transform; var long := at.basis * Vector3(box.size.x, 0, 0); var turn := atan2(-long.z, long.x) if Vector2(long.x, long.z).length() > 0.05 else 0.0
+	var flat := Basis(Vector3.UP, turn); var seen := (Transform3D(flat, Vector3.ZERO).affine_inverse() * at) * box; var middle := seen.get_center()
+	_shade.size = Vector3(seen.size.x * 1.3 + 0.06, UNDER * 2.0, seen.size.z * 1.3 + 0.06); _shade.global_transform = Transform3D(flat, flat * Vector3(middle.x, seen.position.y, middle.z))
+
+
+static func _soft() -> Texture2D:
+	var i := Image.create(64, 64, true, Image.FORMAT_RGBA8)
+	for y in 64: for x in 64: var u := absf(x - 31.5) / 31.5; var v := absf(y - 31.5) / 31.5; i.set_pixel(x, y, Color(0.004, 0.004, 0.005, 0.86 * smoothstep(1.0, 0.60, pow(pow(u, 3.5) + pow(v, 3.5), 1.0 / 3.5))))
+	i.generate_mipmaps(); return ImageTexture.create_from_image(i)
 
 
 func _touched(_other: Node) -> void:

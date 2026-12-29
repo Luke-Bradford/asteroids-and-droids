@@ -49,20 +49,36 @@ var _probe := 0
 var _slow := 0.0
 ## Banks of lamps that something has put out: number to seconds left.
 var out := {}
+## Is somebody looking about the ship through another droid?
+var watched := false
+## The sets of pieces of the side people lived on that have skins of their own, beside the commons itself: tools/build_dressed.sh.
+const LIVED: Array[String] = ["crew_lock", "garden", "fire"]
 var _clock := 0.0
 var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
+## The glow of the panel on the landing, out over whoever reads it. Not all round: under it is a grating, and it would light the beams beneath from nowhere.
+func _screen_light(at: Vector3) -> void:
+	var l := SpotLight3D.new(); l.position = at; l.basis = Basis.looking_at(Vector3(0, 0.45, 1)); l.spot_angle = 55; l.spot_range = 3.0; l.light_color = Color(0.3, 0.85, 1.0); l.light_energy = 1.6; l.light_specular = 0.0; hall.hang(l)
+
+
 func build() -> void:
-	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall._load(MillGallery.PATH); hall._load(MillHomes.PATH); hall._load(MillPlot.PATH); hall._load("res://assets/models/coat/coat.glb"); DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
+	add_child(hall); hall.build(true); crew.position.z = CREW; add_child(crew); crew.build(true); hall.pieces.merge(crew.pieces); hall._load(ClimberModel.PATH); hall._load(MillDeep.PATH); hall.wear(MillDeep.fitted()); hall._load(MillGallery.PATH); hall.wear(MillGallery.fitted(), MillGallery.FELT, true); hall.wear(MillDray.fitted(), {}, true); hall._load(MillHomes.PATH); hall._load(MillPlot.PATH); hall._load("res://assets/models/coat/coat.glb"); if Commons.baked(): for n in LIVED: if Fitted.made(n): hall.dress(Fitted.new(n, n + "_skins"))
+	hall.dress(Fitted.new(MillHomes.SEEN, MillHomes.SEEN), true)
+	# The bay behind the great doors, and the crew's lock: tools/blender/airlock.py draws these over again.
+	if Commons.baked() and ResourceLoader.exists("res://assets/models/airlock/airlock.glb"): hall.dress(Fitted.new("airlock", "airlock"))
+	for n: String in crew.dressed: if hall.pieces.get(n) == crew.pieces[n]: hall.dressed[n] = crew.dressed[n]
+	DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
 	for s: float in [-1.0, 1.0]:
 		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)
-		hall._small(Vector3(s * 6.0, 5.0, LOCK + 4.0), Color(0.90, 0.95, 1.0), 4.0, 12.0); hall._small(Vector3(s * 3.0, 3.4, LOCK + 8.4), Color(0.95, 0.97, 1.0), 3.0, 8.0)
+		var again := Commons.baked() and ResourceLoader.exists("res://assets/models/airlock/airlock.glb")  # then its lamps are lamps, and what is hung here only helps them
+		hall._small(Vector3(s * 6.0, 5.0, LOCK + 4.0), Color(0.90, 0.95, 1.0), 2.6 if again else 4.0, 12.0); (hall.get_child(-1) as Light3D).light_specular = 0.0 if again else 0.15
+		hall._small(Vector3(s * 3.0, 3.4, LOCK + 8.4), Color(0.95, 0.97, 1.0), 2.2 if again else 3.0, 8.0); (hall.get_child(-1) as Light3D).light_specular = 0.0 if again else 0.15
 	hall.group = ""; hall.filth = 1.0
 	for id: String in MillMap.MACHINES: _machine(id)
 	for at: Vector3 in MillSleep.STALLS.slice(0, MillSleep.HERS): hall.put("Cradle", at); MillSolid.like(hall.get_child(-1))
-	hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); hall._small(Vector3(-6.9, 8.7, 2.1), Color(0.3, 0.85, 1.0), 1.0, 3.0)
+	hall._small(Vector3(-5.4, 9.5, 2.0), Color(0.85, 0.93, 1.0), 1.6, 4.0); _screen_light(Vector3(-6.9, 8.7, 2.1))
 	hall.put("RingPort", MillMap.RING_AT); for k in 3: _port("ring", k)
 	for k in 3: _port("phases", k)
 	add_child(windows); windows.build(hall); add_child(pilot); pilot.build(); _wrecks(); _crew_side(); MillSolid.build(self, hall, crew)
@@ -75,12 +91,14 @@ func build() -> void:
 	for k in ring.mesh.get_surface_count():
 		if ring.mesh.surface_get_material(k).resource_name == "seam": ring.set_surface_override_material(k, _seam)
 	hall.groups.mill0.lamps = (hall.groups.mill0.lamps as Array).filter(func(e: Array) -> bool: return e[0] != ring)
+	for p: Array in MillMap.PLATES: hall.put(p[0], MillMap.place(p[1], p[2]), MillMap.MACHINES[p[1]].yaw).rotate_object_local(Vector3.RIGHT, deg_to_rad(p[3]))
 	hall.group = "m_printer"; head = hall.put("GiveRing", MillMap.place("printer", MillMap.DISH + Vector3(0, 1.1, 0)), 0, true); hall.group = ""; _emitters()
 	hall.all_dark(); crew.all_dark()
 
 
 func light_up() -> void:
-	hall.bounce("res://assets/models/mill_hall/bounce.res", Vector3(0, 16.2, 53), Vector3(42, 35, 112)); var v := crew.bounce("res://assets/models/commons/bounce.res", Vector3(0, 7, 25), Vector3(32, 19, 54)); v.data.energy = 1.3
+	if OS.has_environment("OLD"): hall.bounce("res://assets/models/mill_hall/bounce.res", Vector3(0, 16.2, 53), Vector3(42, 35, 112))
+	if crew.air == null: var v := crew.bounce("res://assets/models/commons/bounce.res", Vector3(0, 7, 25), Vector3(32, 19, 54)); v.data.energy = 1.3
 	hall.probes(); crew.probes(); _probes = hall.find_children("*", "ReflectionProbe", false, false) + crew.find_children("*", "ReflectionProbe", false, false)
 
 
@@ -180,6 +198,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	for k: int in out.keys(): out[k] -= dt; if out[k] <= 0.0: out.erase(k)
 	for k in MillHall.BAYS:
 		if _switch(hall, "bank%d" % k, (lit and _bank > k + 1.0 and not out.has(k)) or (k == 0 and sim.working("balcony"))) and lit: _sound("bank", Vector3(9.0 if k % 2 else -9.0, 24.0, (k + 0.5) * 8.0), 1.0, 1.0 - k * 0.012, 30.0)
+	_switch(hall, "walks", sim.live("hall"))
 	_switch(hall, "mill0", sim.live("drive") and sim.lacks("drive") == "")
 	for k: int in [1, 2]: _switch(hall, "mill%d" % k, sim.bus())
 	if _switch(hall, "lock", sim.bus()) and sim.bus() and sim.open > 0.0: _sound("bank", Vector3(0, 8, LOCK + 5), 0.8, 1.2, 20.0)
@@ -189,7 +208,9 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	# Short of power they burn low, and a supply near its limit makes them flutter.
 	for id: String in ["balcony", "hall", "commons"]:
 		var full := (1.0 - sim.sag(id)) * (1.0 - sim.strain(id) * (0.05 + 0.10 * absf(sin(_clock * 17.0) * sin(_clock * 6.3)))); var to := snappedf(clampf(full, 0.25, 1.0), 0.02)
-		if id == "hall": for k in MillHall.BAYS: hall.dim("bank%d" % k, to)
+		if id == "hall":
+			hall.dim("walks", to)
+			for k in MillHall.BAYS: hall.dim("bank%d" % k, to)
 		else: (hall if id == "balcony" else crew).dim(id, to)
 	for id: String in levers: (levers[id] as Node3D).rotation.x = lerpf((levers[id] as Node3D).rotation.x, -0.75 if sim.on[id] else 0.75, minf(1.0, dt * 14.0))
 	for id: String in parts: (parts[id] as Node3D).visible = sim.lacks(id) == "" and id != "coolant"
@@ -202,7 +223,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	_ragged = move_toward(_ragged, 1.0 if trying and way < 0 else 0.0, dt * 2.0); _seam_turn += dt * (sim.spin * 1.6 + (0.25 if trying and way > 0 else 0.0) - (0.8 if trying and way < 0 else 0.0))
 	_seam.set_shader_parameter("glow", (1.0 if trying else (0.12 if sim.live("drive") else 0.0)) * 3.0); _seam.set_shader_parameter("turn", _seam_turn); _seam.set_shader_parameter("ragged", _ragged)
 	for k in 2: hall.leaves[k].position.x = (-1.0 if k == 1 else 1.0) * sim.open * MillPorch.OPENS; hall.names[k].position.x = (1.0 if k == 0 else -1.0) * (4.1 + sim.open * MillPorch.OPENS); _leaf_solids[k].position.x = (4.0 + sim.open * MillPorch.OPENS) * (1.0 if k == 0 else -1.0)
-	crew.visible = sim.open > 0.0 or (ear.z > 98.0 and (MillPorch.aboard(ear) or ear.distance_to(MillPorch.AT) < 14.0))
+	crew.visible = watched or sim.open > 0.0 or (ear.z > 98.0 and (MillPorch.aboard(ear) or ear.distance_to(MillPorch.AT) < 14.0))
 	var near := ([ear] + others).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z - LOCK - 10.0).length() < 4.0) and ((sim.open >= 1.0 and sim.bus()) or sim.flags.has("crewlock"))
 	if near and _crew_open == 0.0: _sound("door", Vector3(0, 1.5, LOCK + 10), 0.8, 1.2, 12.0)
 	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * 1.1); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
@@ -210,6 +231,11 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0))
 	_print_ghost(sim)
 	if _slow <= 0.0: _slow = 0.2; _write(sim)
+	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning().merged({"sun": Color.WHITE * (MillHall.SUN_BOUNCE if sim.working("hall") else MillHall.SUN_BOUNCE_DARK)}, true))
+	else: hall.air.leave()
+	if crew.air == null: return
+	if crew.visible: crew.air.throw(hall.burning().merged(crew.burning(), true).merged(crew.also, true))
+	else: crew.air.leave()
 	# Mirrors are taken again once the lights have settled, one a frame.
 	if _relight > 0.0: _relight -= dt; if _relight <= 0.0: _probe = _probes.size()
 	if _probe > 0 and not _probes.is_empty(): _probe -= 1; (_probes[_probe] as ReflectionProbe).position.y += 0.001 if fmod(_clock, 0.02) < 0.01 else -0.001

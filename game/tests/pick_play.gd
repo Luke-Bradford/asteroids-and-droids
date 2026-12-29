@@ -1,6 +1,6 @@
 extends "res://tests/reel_play.gd"
 ## A boat on a far rock, by the keys: over to it with the line, in at its door, its cores home, and its last feet cut.
-## AAD_SANDBOX=1 AAD_DEALS=3 PART=visit|loose|bore|stay godot --path game -s tests/pick_play.gd
+## AAD_SANDBOX=1 AAD_DEALS=3 PART=visit|wedge|loose|bore|stay godot --path game -s tests/pick_play.gd
 
 var boat: Transform3D
 func which(end: String) -> int: var of := g.sim.picks.which(); return of.keys()[of.values().find(end)]
@@ -17,19 +17,32 @@ func _to(end: String) -> void:
 func _visit() -> void:
 	await _to("waiting"); await _outward(); var door := on_boat(Vector3(0, MillPick.HIGH, 1.7)); var t := g.sim.time; print("    to go: %.1f m" % MillReel.EYE.distance_to(door)); await aim(on_boat(Vector3(0, MillPick.HIGH, 0.0))); _still("seen"); await tap(KEY_SPACE); await idle(14.0); _still("half")
 	check(await until(func() -> bool: return g.floats.near and g.body.velocity.length() < 0.5, 40.0), "caught at it: " + how()); print("    %.0f s across, %.1f m from the door" % [g.sim.time - t, g.floats.middle().distance_to(door)]); _still("there"); check(g.sim.flags.has("pick_waiting"), "what became of it is known")
-	var n: int = g.things.values().filter(func(i: MillItem) -> bool: return i.kind == "Cores" and MillPick.out(i.position))[0].id; await go(door, KEY_W, func() -> bool: return g.floats.middle().distance_to(door) < 0.7, 9.0); var under := on_boat(Vector3(-0.35, MillPick.HIGH - 0.25, 1.75)); var round := on_boat(Vector3(-0.35, MillPick.HIGH - 0.5, 3.0)); await go(round, KEY_W, func() -> bool: return g.floats.middle().distance_to(round) < 0.5, 9.0); print("    round the leaf, %.2f m off" % g.floats.middle().distance_to(round)); await go(under, KEY_W, func() -> bool: return g.floats.middle().distance_to(under) < 0.25, 6.0); await go(g.things[n].position, KEY_W, func() -> bool: return g.look.get("item", -1) == n, 6.0); await idle(0.4); await aim(g.things[n].position); await frames(3)
+	var n: int = g.things.values().filter(func(i: MillItem) -> bool: return i.kind == "Cores" and MillPick.out(i.position))[0].id; await go(door, KEY_W, func() -> bool: return g.floats.middle().distance_to(door) < 0.7, 9.0); var under := on_boat(Vector3(-0.35, MillPick.HIGH - 0.25, 1.75)); var round := on_boat(Vector3(-0.35, MillPick.HIGH - 0.5, 3.0)); await go(round, KEY_W, func() -> bool: return g.floats.middle().distance_to(round) < 0.5, 9.0); print("    round the leaf, %.2f m off, %s from the door" % [g.floats.middle().distance_to(round), (boat.affine_inverse() * g.floats.middle()).snapped(Vector3.ONE * 0.1)]); await go(under, KEY_W, func() -> bool: return g.floats.middle().distance_to(under) < 0.25, 6.0); print("    under its edge, %.2f m off, %s from the door" % [g.floats.middle().distance_to(under), (boat.affine_inverse() * g.floats.middle()).snapped(Vector3.ONE * 0.1)]); await go(g.things[n].position, KEY_W, func() -> bool: return g.look.get("item", -1) == n, 6.0); await idle(0.4); await aim(g.things[n].position); await frames(3)
 	# With the edge of the door in the way, whoever it is draws back and tries from beside it.
 	for x: float in [-0.9, 0.2, -0.5, 0.6]:
 		if g.look.get("item", -1) == n: break
-		var beside := on_boat(Vector3(x, MillPick.HIGH - 0.5, 2.5)); await go(beside, KEY_W, func() -> bool: return g.floats.middle().distance_to(beside) < 0.4, 5.0); await go(g.things[n].position, KEY_W, func() -> bool: return g.look.get("item", -1) == n, 5.0); await idle(0.4); await aim(g.things[n].position); await frames(3); print("    from beside, ", x)
+		# Come up behind the cab, there is no going through it: away from it, over the top, and down before the door.
+		if (boat.affine_inverse() * g.floats.middle()).z < 0.0:
+			for by: Vector3 in [Vector3(-0.6, MillPick.HIGH - 0.6, -3.4), Vector3(-0.6, MillPick.HIGH + 3.0, -2.4), Vector3(-0.6, MillPick.HIGH + 3.0, 3.4)]: var over := on_boat(by); await go(over, KEY_W, func() -> bool: return g.floats.middle().distance_to(over) < 0.6, 7.0)
+			print("    over it from behind, to ", (boat.affine_inverse() * g.floats.middle()).snapped(Vector3.ONE * 0.1))
+		var beside := on_boat(Vector3(x, MillPick.HIGH - 0.5, 2.5)); await go(beside, KEY_W, func() -> bool: return g.floats.middle().distance_to(beside) < 0.4, 5.0); await go(g.things[n].position, KEY_W, func() -> bool: return g.look.get("item", -1) == n, 5.0); await idle(0.4); await aim(g.things[n].position); await frames(3); print("    from beside, %.1f: %s from the door" % [x, (boat.affine_inverse() * g.floats.middle()).snapped(Vector3.ONE * 0.01)])
 	_still("inside")
-	check(g.look.get("item", -1) == n, "the cores in view: " + how()); await tap(KEY_E); check(g.carrying == n, "in hand"); check(g.floats.tied(), "with the line still tied")
-	check(await go(on_boat(Vector3(0, MillPick.HIGH, 4.0)), KEY_W, func() -> bool: return g.floats.middle().distance_to(on_boat(Vector3(0, MillPick.HIGH, 0))) > 1.9, 9.0), "out at the door with them: " + how()); var mine := g.sim.reel.span(g.floats.middle()); await aim(mine.at(mine.last() - 1.3)); await idle(0.3); check(g.look.get("what", "") == "line", "its own line, back to the ship: " + how()); _still("back"); await tap(KEY_E); check(g.floats.on > 60.0 and g.carrying == n, "in hand, and the cores too: " + how())
+	check(g.look.get("item", -1) == n, "the cores in view, %.1f m off: %s" % [g.floats.middle().distance_to(g.things[n].position), how()]); await tap(KEY_E); check(g.carrying == n, "in hand"); check(g.floats.tied(), "with the line still tied")
+	check(await go(on_boat(Vector3(0, MillPick.HIGH, 4.0)), KEY_W, func() -> bool: return g.floats.middle().distance_to(on_boat(Vector3(0, MillPick.HIGH, 0))) > 1.9 and not g.floats.near, 9.0), "out at the door, and clear of it, with them: " + how()); var mine := g.sim.reel.span(g.floats.middle()); await idle(0.8); mine = g.sim.reel.span(g.floats.middle()); await aim(mine.at(mine.last() - 1.3)); await idle(0.3); check(g.look.get("what", "") == "line", "its own line, back to the ship: " + how()); _still("back"); await tap(KEY_E); check(g.floats.on > 60.0 and g.carrying == n, "in hand, and the cores too: " + how())
 	key(KEY_SHIFT, true); await go(MillReel.EYE, KEY_W, func() -> bool: return false, 5.0); check(g.carrying == n, "going home with them: " + how()); _still("home")
-	check(await go(MillReel.EYE, KEY_W, func() -> bool: return g.floats.rope == MillReel.JIB, 50.0), "to the jib: " + how()); key(KEY_SHIFT, false); check(g.carrying == n, "with them still")
+	check(await go(MillReel.EYE, KEY_W, func() -> bool: return g.floats.on >= 0.0 and g.floats.rope == MillReel.JIB, 50.0), "to the jib: " + how()); key(KEY_SHIFT, false); check(g.carrying == n, "with them still")
 	check(not g.rock.cored, "the ship knows nothing yet")
 	await click(); await put(Vector3(23.4, 0.05, 40.0)); (g.things[n] as MillItem).position = Vector3(12.0, 0.5, 40.0); await idle(2.4); check(g.rock.cored, "aboard, they are read")
 	g.save(); g.keep(); var kept := MillSim.new(); check(kept.restore(JSON.parse_string(JSON.stringify(g.sim.save()))), "it is kept"); check(kept.items[n].of == g.sim.belt.here, "and whose cores they are")
+
+
+## Behind the cab, between a gas bottle and the wall it is strapped to: there has to be a way out of there, by walking away from it.
+func _wedge() -> void:
+	await _to("waiting"); var from := Vector3(-0.42, 1.36, -1.02); var low := on_boat(from) - Vector3(0, 0.75, 0); g.sim.reel.by = 0; g.sim.reel.hand = on_boat(Vector3.ZERO); g.sim.reel_fast(on_boat(Vector3(0, 0.1, 1.0))); var ways := 0
+	for way: Vector3 in [Vector3(0, 0, -1), Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, -1), Vector3(0, 0, 1)]:
+		await put(low); g.body.velocity = Vector3.ZERO; await idle(0.5); var out := on_boat(from + way.normalized() * 6.0); var was := g.floats.middle()
+		await go(out, KEY_W, func() -> bool: return g.floats.middle().distance_to(was) > 1.0, 4.0); var went := g.floats.middle().distance_to(was); ways += int(went > 1.0); print("    that way, ", way, ": %.2f m" % went)
+	check(ways >= 3, "ways out from behind the cab: %d" % ways)
 
 
 ## The middle of the leg on one side of those that still hold, or nowhere.

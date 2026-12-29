@@ -13,12 +13,12 @@ func _initialize() -> void:
 	check(_errors.count == 0, "no script or shader errors"); print("SLEEP PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
-## The ship's clock runs away with whoever sleeps, so these seconds are real ones.
+## The ship's clock runs away with whoever sleeps, so these seconds are real ones; and on a machine too slow to keep up with it, as many of hers.
 func until(what: Callable, seconds: float) -> bool:
-	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < seconds * 1000.0:
+	var t := Time.get_ticks_msec(); var hers := g.sim.time; var real := 0.0
+	while real < seconds or (g.sim.time - hers < seconds and real < seconds * 10.0):
 		if what.call(): return true
-		await process_frame
+		await process_frame; real = (Time.get_ticks_msec() - t) / 1000.0
 	return what.call()
 
 
@@ -48,11 +48,18 @@ func _same() -> void:
 	var s := g.sim; check(s.items.keys().all(func(n: int) -> bool: return (s.items[n].where == "gone" or MillPick.rock_of(s.items[n].where) >= 0) != g.things.has(n)), "bodies for all there is, and no more")
 
 
+## Up yet? And save as the night goes by: the ship does every twenty seconds, and it once put all that had been carried off back again.
+var _saved := 0
+func _awake() -> bool:
+	if g.dream.passing(): g.save(); _saved += 1
+	return not g.sim.sleep.asleep
+
+
 ## A night in the dark, after the end of the demo: who comes.
 func _dark_one() -> void:
 	await _late(); var s := g.sim; s.flags.ended = true; await idle(0.5); check(not s.working("hall"), "dark"); if g.lamp.visible: await tap(KEY_L)
 	await _in(1); await tap(KEY_SPACE); await idle(0.3); check(not g.dream.lying(), "up without sleeping"); await _in(0); await tap(KEY_W); await tap(KEY_E); check(await until(func() -> bool: return g.dread.over, 30.0), "somebody stands there"); check(await until(func() -> bool: return g.dream.shut == 0.0, 5.0), "and is seen"); await idle(0.5); _still("watched")
-	check(await until(func() -> bool: return not g.dread.over, 8.0), "eyes shut"); check(not g.dread.model.visible, "and it is not there"); check(await until(func() -> bool: return not s.sleep.asleep, 30.0), "awake"); check(s.sleep.moved > 0, "%d things moved" % s.sleep.moved); check(g.things.values().filter(func(t: MillItem) -> bool: return t.position.distance_to(MillDread.NEST) < 3.0).size() >= s.sleep.moved, "to where it keeps them"); _same()
+	check(await until(func() -> bool: return not g.dread.over, 8.0), "eyes shut"); check(not g.dread.model.visible, "and it is not there"); check(await until(_awake, 30.0), "awake"); check(_saved > 0, "saved in the middle of it, as the ship does on her own"); check(s.sleep.moved > 0, "%d things moved" % s.sleep.moved); check(g.things.values().filter(func(t: MillItem) -> bool: return t.position.distance_to(MillDread.NEST) < 3.0).size() >= s.sleep.moved, "to where it keeps them"); _same()
 	await idle(4.0); await tap(KEY_SPACE); await idle(0.4); await face(g.dream._cup.position); check(g.dream._cup.visible, "a cup at its feet"); _still("cup")
 	# And if one gets up while it is there, it runs.
 	s.flags.erase("watched"); await _in(0); await tap(KEY_E); check(await until(func() -> bool: return g.dread.over and g.dream.shut == 0.0, 30.0), "there again"); await tap(KEY_SPACE); check(not s.sleep.asleep and not g.dread.over, "up"); await idle(0.7); _still("runs"); check(await until(func() -> bool: return g.dread.act == "", 12.0), "gone")
@@ -61,5 +68,5 @@ func _dark_one() -> void:
 ## On canisters alone the lamps do not last the night.
 func _woken() -> void:
 	var s := g.sim; s.fitted.hall = true; for f: String in ["balcony", "ground", "hall"]: s.flags[f] = true
-	give("pilot", "Canister"); s.lever("pilot"); join("pilot", "hall"); s.lever("hall"); join("pilot", "grinder"); s.lever("grinder"); await idle(1.0); await _in(); await tap(KEY_E); check(await until(func() -> bool: return not s.sleep.asleep, 30.0), "woken"); check(s.sleep.gone < 0.2 and s.sleep.why != "", "early: %.3f, %s" % [s.sleep.gone, s.sleep.why]); await idle(1.0); _still("early"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return l.text.contains("I woke you")), "and told why")
+	give("pilot", "Canister"); s.lever("pilot"); join("pilot", "hall"); s.lever("hall"); join("pilot", "grinder"); s.lever("grinder"); await idle(1.0); await _in(); await tap(KEY_E); check(await until(func() -> bool: return not s.sleep.asleep, 30.0), "woken"); check(s.sleep.gone < 0.2 and s.sleep.why != "", "early: %.3f, %s" % [s.sleep.gone, s.sleep.why]); check(await until(func() -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return l.text.contains("I woke you")), 6.0), "and told why"); _still("early")
 	await idle(3.0); await tap(KEY_E); await idle(1.0); check(s.sleep.asleep, "it can go on sleeping"); await tap(KEY_E); check(not s.sleep.asleep and not g.dream.lying(), "or be got up at once")

@@ -77,7 +77,7 @@ def louvres(p, where, w, h, n=6, mat="liner_dark"):
     """A vent: a dark hole with angled blades and a rolled frame."""
     shell(p, "shadow", where @ at(0, 0, 0.001), (w, h, 0.004), min(w, h) * 0.12, 0)
     for k in range(n):
-        p.box(mat, where @ at(0, h * (0.5 - (k + 0.5) / n), 0.007, 0, 32), (w * 0.94, h / n * 0.74, 0.004), 0.0015)
+        p.box(mat, where @ at(0, h * (0.5 - (k + 0.5) / n), 0.010, 0, 32), (w * 0.94, h / n * 0.74, 0.004), 0.0015)
     x, y, r = w / 2, h / 2, min(w, h) * 0.14
     line = [where @ Vector((a, b, 0.006)) for a, b in rounded(w, h, r, 4)]
     p.pipe(mat, line + line[:1], 0.007, 0.0, 8)
@@ -142,6 +142,12 @@ def octagon(w, h, cut=0.2, r=0.06, n=3):
     return soften([(x - c, y), (-x + c, y), (-x, y - c), (-x, -y + c), (-x + c, -y), (x - c, -y), (x, -y + c), (x, y - c)], r, n)
 
 
+def squared(w, h, cut=0.2, r=0.06):
+    """What the mill hall's machines are cut to: a w by h rectangle with its corners just rounded, as a press or a flame leaves them. It takes
+    the same four numbers as `octagon`, which it was put in place of there."""
+    return rounded(w, h, min(0.045, cut * 0.35), 4)
+
+
 def moved(outline, x, y):
     return [(a + x, b + y) for a, b in outline]
 
@@ -184,8 +190,9 @@ def lofted(p, mat, rows, ring=True, faces_to=None):
             f.material_index, f.smooth = slot, True
 
 
-def bend(p, draw, to, every=0.0):
-    """Whatever solid shapes draw() makes, moved point by point through to(point). every: first cut across x this fine, so they can curve."""
+def bend(p, draw, to, every=0.0, mirror=False):
+    """Whatever solid shapes draw() makes, moved point by point through to(point). every: first cut across x this fine, so they can curve.
+    mirror: to() turns left into right, so every face has to be turned back to look outwards."""
     whole, p.bm = p.bm, bmesh.new()
     draw()
     if every > 0:
@@ -195,6 +202,8 @@ def bend(p, draw, to, every=0.0):
             bmesh.ops.bisect_plane(p.bm, geom=p.bm.verts[:] + p.bm.edges[:] + p.bm.faces[:], dist=1e-4, plane_co=(low + (high - low) * k / (n + 1), 0, 0), plane_no=(1, 0, 0))
     for v in p.bm.verts:
         v.co = to(v.co)
+    if mirror:
+        bmesh.ops.reverse_faces(p.bm, faces=p.bm.faces[:], flip_multires=False)
     me = bpy.data.meshes.new("bent")
     p.bm.to_mesh(me)
     p.bm.free()
@@ -267,8 +276,8 @@ class Painted(Piece):
     """A Piece whose paint rubs off only where a hand or a boot would find an edge. The plain Piece counts every
     turn of a thin pipe as an edge, and lets the wear of a sharp corner run right across the flat beside it."""
 
-    def __init__(self, name):
-        super().__init__(name)
+    def __init__(self, name, coat=None):
+        super().__init__(name, coat)
         self.bm.verts.layers.float.new("plain")
 
     def smooth_from(self, first):
@@ -426,7 +435,9 @@ def flex(p, points, r=0.025, mat="rubber", rib=True, ends="steel", sides=12):
         side = (side - way * side.dot(way)).normalized()
         over, big = way.cross(side), r * ((1.10 if k % 2 else 0.90) if rib else 1.0)
         rings.append([c + (side * math.cos(t * math.tau / sides) + over * math.sin(t * math.tau / sides)) * big for t in range(sides)])
+    first = len(p.bm.faces)
     skin(p, mat, rings, smooth=True)
+    p.ended(first, (line[0], line[0] - line[1], r), (line[-1], line[-1] - line[-2], r))
     if ends:
         for a, b in ((line[0], line[2]), (line[-1], line[-3])):
             p.lathe(ends, aim(a, a + (b - a).normalized() * 0.02) @ at(0, -0.01, 0), [(0, -0.004), (r * 1.45, -0.004), (r * 1.5, r * 0.3), (r * 1.5, r * 0.9), (r * 1.28, r * 1.2), (r * 1.28, r * 2.4), (r * 1.05, r * 2.7)], 14)

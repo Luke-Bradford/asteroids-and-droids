@@ -98,6 +98,10 @@ func step(dt: float) -> void:
 			shut = move_toward(shut, 0.0, dt / LIDS); if _age > OPENS: _phase = "shuts"
 
 
+## Are the rules ahead of what is to be seen, in the middle of a night?
+func passing() -> bool: return _phase == "passes"
+
+
 ## As much of it as there is time for in this frame.
 func _pass() -> void:
 	var s := sim.sleep; var from := Time.get_ticks_usec(); while s.asleep and s.left > _to + 0.001 and Time.get_ticks_usec() - from < BUSY: s.pass_by(sim, minf(s.left - _to, 240.0)); if sim.intake.due: game.rock.lance()
