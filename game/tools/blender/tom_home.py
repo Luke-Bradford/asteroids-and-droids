@@ -225,9 +225,9 @@ def sides(s, r):
     for sz in (-1, 1):
         n, t = Vector((0, 0, sz)), Vector((sz, 0, 0))
         for k, (a, b) in enumerate(zip(STOPS, STOPS[1:])):
-            for low, high in ((BELLY + 0.18, 1.12), (1.16, ROOF - 0.12)):
+            for low, high in ((BELLY + (0.18 if (k * 5 + sz) % 4 else -0.30), 1.12), (1.16, ROOF - 0.12)):  # some lengths were lapped over the edge
                 top = low > 0
-                kind = {(1, 3, True): "gone", (1, 6, False): "bare", (-1, 8, True): "gone", (-1, 2, True): "cells", (-1, 3, True): "cells", (-1, 4, True): "cells", (1, 9, True): "bare", (-1, 6, False): "cloth", (1, 1, False): "cloth"}.get((sz, k, top), "")
+                kind = {(1, 3, True): "gone", (-1, 8, True): "gone", (-1, 2, True): "cells", (-1, 3, True): "cells", (-1, 4, True): "cells", (-1, 6, False): "cloth", (1, 1, False): "cloth"}.get((sz, k, top), "")
                 o = Vector(((a + b) / 2, (low + high) / 2, sz * H))
                 w, h = b - a - 0.05, high - low
                 if kind in ("gone", "cloth"):
@@ -237,7 +237,7 @@ def sides(s, r):
                         s.beam((a + 0.05, y, sz * (H - 0.29 if kind == "gone" else H + 0.01)), (b - 0.05, y, sz * (H - 0.29 if kind == "gone" else H + 0.01)), 0.07, 0.03, "frame")
                     continue
                 out = n * r.uniform(-0.03, 0.02)
-                s.slab([o + out - t * w / 2 - UP * h / 2, o + out + t * w / 2 - UP * h / 2, o + out + t * w / 2 + UP * h / 2, o + out - t * w / 2 + UP * h / 2], 0.05, {"bare": "worn"}.get(kind, "crew" if top else "works"), BIG)
+                s.slab([o + out - t * w / 2 - UP * h / 2, o + out + t * w / 2 - UP * h / 2, o + out + t * w / 2 + UP * h / 2, o + out - t * w / 2 + UP * h / 2], 0.05, "shell", BIG)
                 if kind == "cells":
                     s.slab([o + n * 0.07 - t * (w / 2 - 0.15) - UP * (h / 2 - 0.2), o + n * 0.07 + t * (w / 2 - 0.15) - UP * (h / 2 - 0.2), o + n * 0.07 + t * (w / 2 - 0.15) + UP * (h / 2 - 0.2), o + n * 0.07 - t * (w / 2 - 0.15) + UP * (h / 2 - 0.2)], 0.05, "cells", BIG)
                 for e in (-1, 1):
@@ -265,13 +265,21 @@ def sides(s, r):
             s.ring((x, y, z), X, 0.17, 0.09, 0.025, "steel", 14), s.beam((x, y, sz * H), (x, y, z), 0.07, 0.07, "frame", SMALL, X)
         for x0, x1, y0, y1, d, mat in ((13.1, 14.9, -0.95, 0.85, 0.62, "stores"), (-11.8, -9.3, -1.0, 0.35, 0.48, "works")) if sz > 0 else ((-14.6, -12.7, 1.35, 3.55, 0.55, "works"), (15.3, 17.0, -1.0, 0.9, 0.42, "door")):
             s.box(x0, x1, y0, y1, sz * H, sz * (H + d), mat, 0.05, SMALL)
-            s.box(x0 + 0.10, x1 - 0.10, y0 + 0.10, y1 - 0.10, sz * (H + d), sz * (H + d + 0.05), "crew" if mat != "stores" else "worn", 0.02, SMALL)
+            s.box(x0 + 0.10, x1 - 0.10, y0 + 0.10, y1 - 0.10, sz * (H + d), sz * (H + d + 0.05), "shell", 0.02, SMALL)
             for y in (y0 + 0.3, y1 - 0.3):
                 s.beam((x0 + 0.05, y, sz * (H + d + 0.07)), (x0 + 0.42, y, sz * (H + d + 0.07)), 0.09, 0.05, "steel", SMALL, UP)
             s.wire((x1 - 0.28, y0 + 0.5, sz * (H + d + 0.15)), (x1 - 0.28, y1 - 0.5, sz * (H + d + 0.15)), 0.022, "ochre")
-        s.turned((4.55, 2.5, sz * H), n, [(0.0, 0.0), (0.62, 0.0), (0.62, 0.10), (0.50, 0.16), (0.0, 0.19)], "door", 24, SMALL)
+        ports(s, sz, n)
+        edge(s, sz, n, r)
+        for x_ in (x0_ for x0_ in PIPE[sz]):  # it goes in through a plate, with a collar
+            s.box(x_ - 0.34, x_ + 0.34, *HIGH[sz], *sorted((sz * (H + 0.03), sz * (H + 0.09))), "frame", 0.02, SMALL)
+            s.turned((x_, sum(HIGH[sz]) / 2, sz * (H + 0.08)), n, [(0.27, 0.0), (0.27, 0.05), (0.21, 0.08), (0.155, 0.08)], "girder", 20, SMALL)
+            for u in (-0.27, 0.27):
+                for v in (HIGH[sz][0] + 0.07, HIGH[sz][1] - 0.07):
+                    s.plug((x_ + u, v, sz * (H + 0.08)), (x_ + u, v, sz * (H + 0.13)), 0.035, "steel")
+        s.turned((13.6, 2.5, sz * H), n, [(0.0, 0.0), (0.62, 0.0), (0.62, 0.10), (0.50, 0.16), (0.0, 0.19)], "door", 24, SMALL)
         for k in range(10):
-            q = Vector((4.55 + 0.56 * math.cos(k * math.tau / 10), 2.5 + 0.56 * math.sin(k * math.tau / 10), sz * (H + 0.10)))
+            q = Vector((13.6 + 0.56 * math.cos(k * math.tau / 10), 2.5 + 0.56 * math.sin(k * math.tau / 10), sz * (H + 0.10)))
             s.plug(q, q + n * 0.05, 0.035, "steel")
     for x, e in ((A, -1), (B, 1)):  # and the two ends of it
         n, t = Vector((e, 0, 0)), Vector((0, 0, -e))
@@ -279,7 +287,7 @@ def sides(s, r):
         for k, (a, b) in enumerate(zip(cut, cut[1:])):
             for low, high in ((BELLY + 0.18, ROOF - 0.12),) if k % 2 == 0 else ((BELLY + 0.18, 1.12), (1.16, ROOF - 0.12)):
                 p = [Vector((x, low, a + 0.03)), Vector((x, low, b - 0.03)), Vector((x, high, b - 0.03)), Vector((x, high, a + 0.03))]
-                s.slab(p, 0.05, "worn" if (e, k, low > 0) == (1, 1, True) else "crew", BIG)
+                s.slab(p, 0.05, "shell", BIG)
         for z in cut[1:-1]:
             s.beam((x + e * 0.02, BELLY + 0.1, z), (x + e * 0.02, ROOF - 0.05, z), 0.14, 0.14, "girder", SMALL, n)
         for z in (cut[1] + 0.5, cut[2] - 0.5):
@@ -299,8 +307,77 @@ def sides(s, r):
             for y in (BELLY + 0.15, 1.14, ROOF - 0.15):
                 s.beam((x + sx * 0.02, y, sz * (H - c - 0.1)), (x - sx * (c + 0.1), y, sz * (H + 0.02)), 0.10, 0.30, "girder", SMALL, UP)
     for y in (BELLY + 0.02, ROOF - 0.02):  # rolled angle, all round its two edges
-        for a, b in (((A + 0.8, y, H - 0.06), (B - 0.8, y, H - 0.06)), ((A + 0.8, y, -H + 0.06), (B - 0.8, y, -H + 0.06)), ((A + 0.06, y, -H + 0.8), (A + 0.06, y, H - 0.8)), ((B - 0.06, y, -H + 0.8), (B - 0.06, y, H - 0.8))):
+        for sz in (-1, 1):  # in the lengths it came in, no two quite in line, and gone where a plate was lapped over it
+            for k, (a, b) in enumerate(spans(A + 0.8, B - 0.8, STOPS)):
+                if y < 0 and (k * 5 + sz) % 4 == 0 or (k, sz, y > 0) in ((7, 1, True), (3, -1, True)):
+                    continue
+                d, o = r.uniform(-0.035, 0.035), r.uniform(-0.03, 0.03)
+                s.beam((a + 0.04, y + d, sz * (H - 0.06 + o)), (b - 0.04, y + d, sz * (H - 0.06 + o)), 0.24, 0.26, "post")
+                s.box(b - 0.16, b + 0.16, y - 0.15, y + 0.15, *sorted((sz * (H + 0.06), sz * (H + 0.12))), "girder", 0.02, SMALL)
+        for a, b in (((A + 0.06, y, -H + 0.8), (A + 0.06, y, H - 0.8)), ((B - 0.06, y, -H + 0.8), (B - 0.06, y, H - 0.8))):
             s.beam(a, b, 0.24, 0.26, "post")
+
+
+PIPE = {1: (-14.2, -3.6), -1: (0.7, 11.4)}  # where the warm water goes in, on either side, and how high
+HIGH = {1: (2.71, 3.39), -1: (-0.19, 0.49)}
+EYE = 1.62
+NAME = 1.067  # so high that the two frames it runs over fall between its letters
+
+
+def ports(s, sz, n):
+    """Small round windows at the height of a face, one to a bunk or thereabouts. They have been shut from within since the last of them went."""
+    for k, (a, b) in enumerate(zip(STOPS, STOPS[1:])):
+        if (sz, k) in ((1, 3), (-1, 8), (-1, 2), (-1, 3), (-1, 4), (1, 10)):
+            continue
+        for x in ((a + b) / 2 + d * (b - a) for d in ((-0.24, 0.24) if b - a > 2.0 else (0.0,))):
+            if sz < 0 and -14.9 < x < -12.4:
+                continue
+            o = Vector((x, EYE, sz * (H - 0.02)))
+            s.turned(o, n, [(0.33, 0.0), (0.33, 0.085), (0.29, 0.115), (0.225, 0.115), (0.205, 0.075)], "frame", 20, SMALL)
+            s.turned(o + n * 0.075, n, [(0.215, 0.0), (0.0, 0.012)], "glass", 20, SMALL)
+            for q in range(8):
+                c = q * math.tau / 8 + 0.2
+                p = o + Vector((0.285 * math.cos(c), 0.285 * math.sin(c), 0)) + n * 0.10
+                s.plug(p, p + n * 0.035, 0.02, "steel")
+            s.beam((x - 0.30, EYE + 0.40, sz * (H + 0.06)), (x + 0.30, EYE + 0.40, sz * (H + 0.06)), 0.03, 0.16, "girder", SMALL, UP)
+
+
+def edge(s, sz, n, r):
+    """Its lower edge is where the boats came in under, and everything they needed was hung there: pads to take a knock, hoops to swing round by, a hoist, a
+    locker let into it, and three pipes led over because there was no room to lead them through."""
+    z = sz * (H + 0.02)
+    for x0, x1 in ((7.2, 9.4), (10.1, 11.8), (-12.0, -10.3)) if sz > 0 else ((-8.6, -6.9), (6.9, 9.3), (14.0, 15.6)):
+        c = Vector((x0, BELLY - 0.18, z + sz * 0.10))
+        s.turned(c, X, [(0.0, 0.0), (0.16, 0.0), (0.25, 0.06), (0.25, x1 - x0 - 0.06), (0.16, x1 - x0), (0.0, x1 - x0)], "rubber", 14, SMALL)
+        for q in (0.35, x1 - x0 - 0.35):
+            s.ring(c + X * q, X, 0.26, 0.12, 0.04, "steel", 14)
+            s.beam((x0 + q, BELLY + 0.35, sz * (H + 0.05)), (x0 + q, BELLY - 0.10, sz * (H + 0.05)), 0.14, 0.07, "girder", SMALL, n)
+    for x in (-5.4, 5.6) if sz > 0 else (3.6, -10.9):  # two hoops, and rungs between
+        for e in (-0.28, 0.28):
+            s.tube([(x + e, -0.2, sz * H), (x + e, -0.2, sz * (H + 0.26)), (x + e, BELLY - 0.95, sz * (H + 0.26)), (x + e, BELLY - 0.95, sz * (H - 0.55)), (x + e, BELLY, sz * (H - 0.55))], 0.035, "ochre", 8, SMALL)
+        for q in range(5):
+            y = -0.45 - q * 0.38
+            s.wire((x - 0.28, y, sz * (H + 0.26)), (x + 0.28, y, sz * (H + 0.26)), 0.022, "ochre")
+    x = -8.0 if sz > 0 else 12.6  # the hoist: a post in a socket, an arm swung in along the edge, a sheave with no rope on it
+    s.box(x - 0.3, x + 0.3, BELLY - 0.10, BELLY + 0.9, *sorted((sz * (H - 0.05), sz * (H + 0.34))), "frame", 0.04, SMALL)
+    s.tube([(x, BELLY + 0.6, z + sz * 0.16), (x, BELLY - 1.55, z + sz * 0.16)], 0.10, "ochre", 12, SMALL)
+    s.tube([(x, BELLY - 1.45, z + sz * 0.16), (x + sz * 2.5, BELLY - 1.70, z + sz * 0.12)], 0.085, "ochre", 10, SMALL)
+    s.tube([(x, BELLY - 0.62, z + sz * 0.16), (x + sz * 1.35, BELLY - 1.55, z + sz * 0.14)], 0.05, "ochre", 8, SMALL)
+    s.turned((x + sz * 2.5, BELLY - 1.60, z + sz * 0.06), n, [(0.0, 0.0), (0.20, 0.0), (0.20, 0.03), (0.15, 0.05), (0.15, 0.09), (0.20, 0.11), (0.20, 0.14), (0.0, 0.14)], "steel", 18, SMALL)
+    a, b = (13.0, 14.9) if sz > 0 else (-4.2, -1.9)  # the locker
+    s.box(a, b, BELLY - 0.42, BELLY + 0.10, *sorted((sz * (H - 0.75), sz * (H + 0.30))), "stores", 0.06, SMALL), s.box(a + 0.08, b - 0.08, BELLY - 0.47, BELLY - 0.42, *sorted((sz * (H - 0.68), sz * (H + 0.23))), "shell", 0.02, SMALL)
+    for q in (a + 0.4, b - 0.4):
+        s.box(q - 0.09, q + 0.09, BELLY - 0.34, BELLY - 0.16, *sorted((sz * (H + 0.30), sz * (H + 0.36))), "steel", 0.015, SMALL)
+    for k in range(3):  # and the pipes
+        x, up = (1.0 if sz < 0 else -6.4) + k * 0.27, 0.9 - k * 0.22
+        inner = sz * (H - 1.25)
+        s.tube([(x, up, sz * H), (x, up, z + sz * 0.15), (x, BELLY - 0.24, z + sz * 0.15), (x, BELLY - 0.24, inner), (x, BELLY, inner)], 0.075, "lagging" if k == 1 else "pipe", 10, SMALL)
+        s.turned((x, up, sz * (H + 0.02)), n, [(0.13, 0.0), (0.13, 0.05), (0.08, 0.06)], "steel", 12, SMALL)
+    x = 1.0 if sz < 0 else -6.4
+    for y in (0.2, -0.75):
+        s.beam((x - 0.14, y, z + sz * 0.23), (x + 0.68, y, z + sz * 0.23), 0.08, 0.03, "frame", SMALL, UP)
+        for q in (x - 0.12, x + 0.66):
+            s.beam((q, y, sz * H), (q, y, z + sz * 0.24), 0.08, 0.04, "frame", SMALL, UP)
 
 
 def roof(s, r):
@@ -373,6 +450,9 @@ def home(s):
     r = random.Random(23)
     s.on("Home")
     belly(s, r), under(s, r), wells(s, r), sides(s, r), roof(s, r)
+    # And on both its long sides, the way up a ship coming in sees it, between one frame and the next.
+    for sz in (-1, 1):
+        s.sign("LONG TOM", s.place(Vector((4.6, 2.55, sz * (H + 0.06)))), Vector((sz, 0, 0)), UP, NAME)
     s.sign("LONG TOM", s.place(Vector((A - 0.05, 2.45, 0.9))), s.turn @ Z, s.turn @ UP, 0.95)
     s.on("Lived")
     dark(s)

@@ -23,12 +23,14 @@ const FINE_SEEN := 620.0
 const SMALL_SEEN := 1300.0
 ## Colour as light has it, gloss, metal, and what else its shader is told.
 const PAINTS := {
-	"works": [Color(0.410, 0.402, 0.368), 0.42, 0.0, {"pits": 0.5, "peels": 1.0}],
-	"crew": [Color(0.480, 0.464, 0.418), 0.40, 0.0, {"pits": 0.5, "peels": 0.8, "plate": Vector2(6.0, 2.5), "cell": Vector2(0.75, 2.5)}],
-	"post": [Color(0.082, 0.083, 0.080), 0.46, 0.0, {"plate": Vector2(12.0, 60.0), "bow": 0.0, "frames": 0.0, "peels": 0.7}],
+	"works": [Color(0.300, 0.294, 0.270), 0.42, 0.0, {"pits": 0.5, "peels": 0.8, "dark": 0.62}],
+	"crew": [Color(0.330, 0.320, 0.289), 0.40, 0.0, {"pits": 0.5, "peels": 0.7, "dark": 0.66, "plate": Vector2(6.0, 2.5), "cell": Vector2(0.75, 2.5)}],
+	"shell": [Color(0.290, 0.283, 0.258), 0.40, 0.0, {"pits": 0.5, "peels": 0.35, "uneven": 0.22, "tilt": 0.012, "bow": 0.03, "dark": 0.62, "plate": Vector2(3.1, 2.5), "cell": Vector2(0.75, 2.5)}],
+	"torn": [Color(0.128, 0.124, 0.114), 0.42, 0.3, {"plate": Vector2(1.9, 1.45), "seam": 0.035, "cell": Vector2(0.48, 1.45), "bow": 0.13, "frames": 0.5, "tilt": 0.10, "blotch": 0.28, "dark": 0.6}],
+	"post": [Color(0.128, 0.128, 0.122), 0.46, 0.0, {"plate": Vector2(12.0, 60.0), "bow": 0.0, "frames": 0.0, "peels": 0.7}],
 	"girder": [Color(0.112, 0.111, 0.104), 0.40, 0.0, {"plate": Vector2.ZERO, "peels": 0.6}],
 	"frame": [Color(0.070, 0.071, 0.068), 0.42, 0.0, {"plate": Vector2.ZERO}],
-	"lid": [Color(0.262, 0.259, 0.240), 0.40, 0.0, {"plate": Vector2(6.0, 2.6), "cell": Vector2(0.75, 2.6), "peels": 0.6}],
+	"lid": [Color(0.215, 0.212, 0.197), 0.40, 0.0, {"dark": 0.70, "plate": Vector2(6.0, 2.6), "cell": Vector2(0.75, 2.6), "peels": 0.6}],
 	"door": [Color(0.120, 0.125, 0.115), 0.42, 0.0, {"plate": Vector2.ZERO}],
 	"stores": [Color(0.175, 0.176, 0.165), 0.40, 0.0, {"plate": Vector2.ZERO, "peels": 0.5}],
 	"scoured": [Color(0.262, 0.250, 0.234), 0.55, 0.65, {"plate": Vector2(2.6, 2.6), "cell": Vector2(1.3, 2.6), "scoured": 1.0, "tilt": 0.09, "seam": 0.07, "blotch": 0.18, "uneven": 1.0}],
@@ -39,8 +41,8 @@ const PAINTS := {
 	"ingot": [Color(0.330, 0.328, 0.322), 0.55, 0.8, {"plate": Vector2.ZERO, "blotch": 0.22}],
 	"bell": [Color(0.135, 0.120, 0.112), 0.55, 0.6, {"plate": Vector2.ZERO}],
 	"pipe": [Color(0.230, 0.226, 0.210), 0.48, 0.1, {"plate": Vector2.ZERO}],
-	"leaf": [Color(0.560, 0.548, 0.505), 0.36, 0.0, {"pits": 1.0, "uneven": 1.6, "plate": Vector2(60.0, 60.0), "bow": 0.0, "frames": 0.0, "seam": 0.0, "ribs": 0.436, "tilt": 0.02, "peels": 0.55, "under": Color(0.34, 0.335, 0.325)}],
-	"lagging": [Color(0.500, 0.438, 0.325), 0.12, 0.0, {"plate": Vector2(1.5, 3.4), "seam": 0.09, "bow": 0.10, "cell": Vector2(1.5, 1.2), "frames": 0.1}],
+	"leaf": [Color(0.270, 0.264, 0.243), 0.34, 0.0, {"pits": 1.0, "uneven": 1.6, "dark": 0.75, "plate": Vector2(60.0, 60.0), "bow": 0.0, "frames": 0.0, "seam": 0.0, "ribs": 0.436, "tilt": 0.02, "peels": 0.30, "under": Color(0.24, 0.335, 0.325)}],
+	"lagging": [Color(0.370, 0.326, 0.245), 0.12, 0.0, {"plate": Vector2(1.5, 3.4), "seam": 0.09, "bow": 0.10, "cell": Vector2(1.5, 1.2), "frames": 0.1}],
 	"ochre": [Color(0.420, 0.250, 0.050), 0.40, 0.0, {"plate": Vector2.ZERO, "peels": 1.0}],
 	"grate": [Color(0.085, 0.085, 0.080), 0.35, 0.3, {"plate": Vector2(1.0, 0.25), "seam": 0.05, "bow": 0.0, "frames": 0.0, "tilt": 0.02}],
 	"guts": [Color(0.060, 0.058, 0.053), 0.3, 0.0, {"plate": Vector2.ZERO}],
@@ -53,7 +55,7 @@ const PAINTS := {
 	"glass": [Color(0.012, 0.014, 0.015), 0.9, 0.0, {"plate": Vector2.ZERO}],
 	"dead": [Color(0.100, 0.100, 0.095), 0.7, 0.0, {"plate": Vector2.ZERO}],
 	"cells": [Color(0.014, 0.018, 0.036), 0.80, 0.2, {"plate": Vector2(0.44, 0.44), "seam": 0.02, "bow": 0.0, "frames": 0.0, "tilt": 0.03}],
-	"paint": [Color(0.080, 0.082, 0.080), 0.35, 0.0, {"plate": Vector2.ZERO, "peels": 1.25, "under": Color(0.26, 0.255, 0.235)}],
+	"paint": [Color(0.045, 0.047, 0.047), 0.35, 0.0, {"plate": Vector2.ZERO, "peels": 0.75, "under": Color(0.26, 0.255, 0.235)}],
 }
 static var _skins := {}
 static var _pieces: Array = []

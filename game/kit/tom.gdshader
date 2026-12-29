@@ -5,6 +5,7 @@ uniform sampler2D scan : repeat_enable, filter_linear_mipmap_anisotropic; unifor
 uniform vec3 under : source_color = vec3(0.40, 0.39, 0.36);   // primer, and that is grey here: nothing rusts where there is no air
 uniform vec2 plate = vec2(9.0, 2.4);        // how long a plate is and how wide a strake. 0: it has none
 uniform float seam = 0.05; uniform vec2 cell = vec2(0.75, 2.4); uniform float frames = 0.22; uniform float bow = 0.045; uniform float tilt = 0.06; uniform float uneven = 0.7;
+uniform float dark = 0.42;                    // of a seam
 uniform float ribs = 0.0; uniform float blotch = 0.08; uniform float peels = 0.0; uniform float metres = 3.4;
 uniform float pits = 0.0;                    // grit has come through it, or stopped in it
 uniform float scoured = 0.0;                // 1: heat has been at it, and what it left is bare and of many shades
@@ -43,7 +44,7 @@ void fragment() {
 		float pit = step(0.80, hash(c.yx + part * 37.0)) * (1.0 - smoothstep(w * 0.6, w, length(q))) * wide_ * wide_ / (w * w); col = mix(col, vec3(0.05, 0.047, 0.043), pit * pits); r = mix(r, 0.9, pit);
 		float old = smoothstep(0.35, 0.75, texture(grime, UV * vec2(0.07, 0.10) + part * 11.0).r * 0.6 + part * 0.5); col *= mix(vec3(1.0), vec3(0.80, 0.735, 0.60), old * 0.55 * pits); }
 	float soot = smoothstep(0.02, 1.0, COLOR.g * mix(0.75, 1.25, speck)); col = mix(col, vec3(0.022, 0.019, 0.017) + col * 0.10, soot * 0.92); r = mix(r, 0.93, soot * 0.8); m *= 1.0 - soot * 0.8;
-	col *= 1.0 - weld * 0.42; col *= mix(0.50, 1.0, smoothstep(0.08, 0.72, open));
+	col *= 1.0 - weld * dark; col *= mix(0.50, 1.0, smoothstep(0.08, 0.72, open));
 
 	NORMAL = normalize(NORMAL - t * lean.x - b * lean.y); vec3 turned = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz * mat3(MODEL_MATRIX));
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.14, 1.0); METALLIC = clamp(m, 0.0, 1.0);
