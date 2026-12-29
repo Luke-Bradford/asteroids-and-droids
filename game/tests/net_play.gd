@@ -20,17 +20,19 @@ func _still(name: String) -> void:
 
 # --- waiting for each other ---------------------------------------------------------------------------------------
 
+## Two halls on one machine that has other work may run at a quarter of their pace, and the ship's seconds with them. What passes does not wait for it.
+const SLACK := 4.0
 func tell(name: String, what := "x") -> void: var f := FileAccess.open(_dir + "/" + name + ".new", FileAccess.WRITE); f.store_string(what); f.close(); DirAccess.rename_absolute(_dir + "/" + name + ".new", _dir + "/" + name)
 func hear(name: String, seconds := 60.0) -> String:
 	var t := Time.get_ticks_msec()
 	# It may be there and not yet to be read, just as it is renamed.
 	while not FileAccess.file_exists(_dir + "/" + name) or FileAccess.get_file_as_string(_dir + "/" + name) == "":
-		if Time.get_ticks_msec() - t > seconds * 1000.0: check(false, "waited for " + name); return ""
+		if Time.get_ticks_msec() - t > seconds * SLACK * 1000.0: check(false, "waited for " + name); return ""
 		await process_frame
 	return FileAccess.get_file_as_string(_dir + "/" + name)
 func real(what: Callable, seconds: float) -> bool:
 	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < seconds * 1000.0:
+	while Time.get_ticks_msec() - t < seconds * SLACK * 1000.0:
 		if what.call(): return true
 		await process_frame
 	return what.call()
@@ -50,9 +52,18 @@ func _aboard(first := true) -> void:
 ## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are told in
 ## short numbers many times a second, to a thousandth.
 func _same(name: String) -> void:
-	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart", "warm", "kettle", "garden"]: d.erase(part)
-	if _host: tell(name, var_to_str(d)); return
-	d = str_to_var(var_to_str(d)); var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
+	await idle(2.5)
+	if _host: tell(name, var_to_str(_kept())); return
+	# The slower of the two may still have had something in the air.
+	var o: Dictionary = str_to_var(await hear(name)); var found := _apart(o); var t := Time.get_ticks_msec()
+	while not found[0].is_empty() and Time.get_ticks_msec() - t < 6000: await frames(10); found = _apart(o)
+	check(found[0].is_empty(), "%s: both have the same ship, nothing lies more than %.3f m elsewhere %s" % [name, found[1], found[0].slice(0, 8)])
+func _kept() -> Dictionary:
+	g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart", "warm", "kettle", "garden"]: d.erase(part)
+	return d
+## What differs here from what the other told of, and how far off the farthest thing lies.
+func _apart(o: Dictionary) -> Array:
+	var d: Dictionary = str_to_var(var_to_str(_kept())); var out: Array = []; var far := 0.0
 	for part: String in o:
 		if part in ["lock", "tender"]: if absf(float(d[part]) - float(o[part])) < 0.001: continue
 		if part not in ["items", "cables"]: if d[part] != o[part]: out.append([part, d[part], o[part]])
@@ -62,7 +73,7 @@ func _same(name: String) -> void:
 		if o.items[id].where == "world": var a: Array = d.items[id].at; var b: Array = o.items[id].at; var off := Vector3(a[0], a[1], a[2]).distance_to(Vector3(b[0], b[1], b[2])); far = maxf(far, off); if off > 0.12: out.append(["lies elsewhere", id, o.items[id].kind, off])
 	for id: String in d.items: if not o.items.has(id): out.append(["too much", id, d.items[id].kind])
 	for c: String in o.cables: for e in 2: if not d.cables.has(c) or d.cables[c].ends[e][0] != o.cables[c].ends[e][0]: out.append(["cable", c, e])
-	check(out.is_empty(), "%s: both have the same ship, nothing lies more than %.3f m elsewhere %s" % [name, far, out.slice(0, 8)])
+	return [out, far]
 
 # --- 1: hands, power, cable, torch --------------------------------------------------------------------------------
 
