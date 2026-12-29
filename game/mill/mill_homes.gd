@@ -19,10 +19,10 @@ const TABLES := {"HomeTableA": -4.7, "HomeTableB": 4.7}
 const HOOKS: Array = [["HomeHooksA", Vector3(14.9, 0, -7.38), 0.0], ["HomeHooksB", Vector3(14.9, 0, 7.38), 180.0], ["HomeHooksC", Vector3(17.28, 0, -4.4), -90.0]]
 ## What only hangs or stands in front of what is solid.
 const ROOMS: Array[String] = ["HomeWallsA", "HomeWallsB", "HomeWallsC", "HomeWallsD", "HomeOverA", "HomeOverB", "HomeOverC", "HomeOverD", "HomeWays", "HomeString"]
-## The colour of every lamp on the one line, and where those are that were strung up from it afterwards. The fourth is dead.
+## The colour of every lamp on the one line, and where those are that were strung up from it afterwards. The one between the bunks is dead.
 const LAMPLIGHT := Color(1.0, 0.835, 0.68)
-const STRING: Array[Vector3] = [Vector3(2.34, 2.53, -1.26), Vector3(-4.55, 2.49, -1.316), Vector3(-8.26, 2.61, -1.52), Vector3(14.98, 2.61, -1.12)]
-const STRUNG := 1.9
+const STRING: Array[Vector3] = [Vector3(2.34, 2.53, -1.26), Vector3(-4.55, 2.49, -1.316), Vector3(-12.72, 2.61, -1.40), Vector3(14.98, 2.61, -0.30)]
+const STRUNG := 2.2
 const PALM := Vector3(12.20, 1.16, 1.42)
 const SLIDES := 1.62
 ## How far over the middle of the board its cord goes over the nail.
@@ -84,7 +84,7 @@ func setup(g: MillGame) -> void:
 	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = LAMPLIGHT; _lamp.light_energy = BURNS; _lamp.set_meta("throws", ["lamp", BURNS]); _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
 	_warm.position = Vector3(7.1, 0.9, 0); _warm.light_color = LAMPLIGHT; _warm.omni_range = 9.5; _warm.light_specular = 0.0
 	for at: Vector3 in ([Vector3(8.3, 2.3, 0), Vector3(0.6, 2.2, 0)] if _air == null else []): var l := OmniLight3D.new(); l.position = at; l.light_color = Color(0.92, 0.94, 1.0); l.omni_range = 11.0; l.light_specular = 0.0; add_child(l); _slap.append(l)
-	for at in STRING: var l := OmniLight3D.new(); l.position = at; l.light_color = LAMPLIGHT; l.light_energy = STRUNG; l.omni_range = 8.0; l.omni_attenuation = 1.2; l.light_specular = 0.12; l.light_size = 0.03; l.shadow_enabled = true; l.set_meta("throws", ["lamp", STRUNG]); add_child(l); _strung.append(l)
+	for at in STRING: var l := OmniLight3D.new(); l.position = at; l.light_color = LAMPLIGHT; l.light_energy = STRUNG; l.omni_range = 8.0; l.omni_attenuation = 1.2; l.light_specular = 0.12; l.light_size = 0.03; l.shadow_blur = 4.0; l.shadow_enabled = true; l.set_meta("throws", ["lamp", STRUNG]); add_child(l); _strung.append(l)
 	for l: Light3D in [_warm] + _slap: l.set_meta("throws", ["", 0.0])  # they stand for light that comes off things
 
 
