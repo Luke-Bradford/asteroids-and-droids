@@ -90,7 +90,7 @@ godot --path game                       # run it
   (`ONLY=tank AAD_DEALS=3` looks round a boat instead, `ONLY=deep` round the wheel room, `ONLY=fire` round the great plant,
   `ONLY=kettle` round the ship at the Cold, and `ONLY=garden` round the bed). `AAD_SANDBOX=1 AAD_QUALITY=2 godot --disable-vsync --path game
   -s dev/speed.gd` says how long a picture takes in each place.
-  `AAD_SANDBOX=1 SHOTS=<folder> godot --path game -s dev/motion_stills.gd` takes sparks and cables six frames in a row, and
+  `AAD_SANDBOX=1 SHOTS=<folder> godot --path game -s dev/motion_stills.gd` takes sparks and cables six frames in a row, `dev/motion_places.gd` does so for whole rooms walked through and turned in, and
   `dev/mill_stills.gd` every part of the hall. Then somebody who did not make it looks at the pictures and lists what is wrong.
 - `godot --headless --path game -s dev/check.gd` compiles every script, and refuses a one-line `if` that would
   steal the `else` below it.
