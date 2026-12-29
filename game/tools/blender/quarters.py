@@ -1603,7 +1603,7 @@ STANDS = {
     "Planter": [(12.5, 0, bay(2), -90), (-12.5, 0, bay(9), 90)], "PlanterLow": [(12.5, 0, bay(7), -90), (-12.5, 0, bay(1), 90)],
     "Balcony": [(13.4, 5.2, bay(k), 180) for k in (0, 2, 3, 6, 8)], "BalconyVent": [(13.4, 5.2, bay(k), 180) for k in (1, 4, 7)], "BalconyOpen": [(13.4, 5.2, bay(k), 180) for k in (5, 9)],
     "Trail0": [(13.4, 5.2, bay(4), 180)], "Trail1": [(13.4, 5.2, bay(5), 180)],
-    "Rib": [(0, 0, k * BAY, 180 * (k % 2)) for k in range(11)], "End": [(0, 0, 49.9, 180)], "EndOpen": [(0, 0, 0.1, 0)], "EndLow": [(0, 0, 49.9, 180)], "EndOpenLow": [(0, 0, 0.1, 0)],
+    "Rib": [(0, 0, k * BAY, 0) for k in range(11)], "End": [(0, 0, 49.9, 180)], "EndOpen": [(0, 0, 0.1, 0)], "EndLow": [(0, 0, 49.9, 180)], "EndOpenLow": [(0, 0, 0.1, 0)],
     "Portal": [(0, 0, 49.75, 180)], "PortalFrame": [(0, 0, 0.25, 0)], "Weld": [(0, 0, 49.75, 180)],
 }
 STANDS = {name: [at(*w) for w in places] for name, places in STANDS.items()}

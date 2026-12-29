@@ -29,7 +29,7 @@ static func baked() -> bool: return not OS.has_environment("OLD")
 
 const SKINS := "res://assets/models/commons_skins/"
 ## The lamps at the gallery's lip that have gone out, by bay; and which of its lengths has a grille in its ceiling, and which a panel hanging.
-const OUT: Array[int] = [1, 5, 7]
+const OUT: Array[int] = [5, 7]
 const VENTS: Array[int] = [1, 4, 7]
 const OPEN: Array[int] = [5, 9]
 ## The light that comes off everything in here, in the passage and in the crew's lock. And how far on what hangs on no switch of a hall is.
@@ -60,7 +60,8 @@ func build(with_power := true) -> void:
 		if Air.kept(SKINS): air = Air.new(SKINS, Vector3.ZERO); air.rest = AIR * REST
 	# Where the light that comes off things has been worked out, what the strips give is in it, and needs no lamps to stand for it.
 	var fakes := powered and not baked()
-	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 180.0 * (k % 2), false, k in LIT)
+	# Every other rib is the mirror image of the last, front to back, so that the same lamps have not gone in each.
+	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT).scale.z = -1.0 if again and k % 2 else 1.0
 	for k in BAYS:
 		var z := (k + 0.5) * BAY; put(_kind("Shell", k), Vector3(0, 0, z)); put(_kind("Floor", k), Vector3(0, 0, z)); put("Balcony" if not again else "BalconyVent" if k in VENTS else "BalconyOpen" if k in OPEN else "Balcony", Vector3(13.4, 5.2, z), 180, false, _burns(k))
 		if again: put("Wall%d" % k, Vector3(0, 0, z))
@@ -88,6 +89,8 @@ func build(with_power := true) -> void:
 		if fakes: for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)
 		# Wide soft light down onto the floor at either end, which the sun does not reach.
 		for z: float in [7.0, 16.0, 43.0]: var f := SpotLight3D.new(); f.position = Vector3(0, 13.8, z); f.rotation_degrees.x = -90; f.spot_angle = 62; f.spot_range = 20; f.spot_attenuation = 0.7; f.light_color = Color(1.0, 0.95, 0.88); f.light_energy = 5.0; f.light_specular = 0.3; hang(f)
+		# The two lamps on the frames of the far end: what they throw on the wall they hang on is brighter by them than a metre's step in the air can say.
+		if again: for s: float in [-1.0, 1.0]: _small(Vector3(s * 6.38, 5.6, BAYS * BAY - 1.7), WARM[0], 3.0, 8.5)
 		var l := SpotLight3D.new(); l.position = Vector3(0, 13.6, 27); l.rotation_degrees.x = -90; l.spot_angle = 50; l.spot_range = 18; l.light_color = Color(0.97, 0.98, 1.0); l.light_energy = 16.0; l.shadow_enabled = true; l.light_size = 0.6; hang(l)
 	var w := SpotLight3D.new(); w.position = Vector3(3.2, 13.0, 11.6); w.rotation_degrees.x = -90; w.spot_angle = 24; w.spot_range = 16; w.light_color = Color(1.0, 0.6, 0.3); w.light_energy = 4.0 if powered else 0.0; hang(w); group = ""
 
@@ -102,7 +105,7 @@ func _burns(k: int) -> bool: return k not in OUT if again else k % 3 != 1
 
 
 ## The strips under a lid of the wall's: from where, how far along the bay, how wide, how strong.
-const SHELVES := {2: [[1.37, 2.24, 0.75, 1.0]], 3: [[-0.60, 2.24, 1.2, 1.3]], 4: [[-1.0, 1.96, 1.1, 2.0], [0.8, 1.96, 1.1, 2.0]], 5: [[0.46, 2.24, 0.6, 1.0]], 6: [[0.43, 2.24, 1.0, 1.2]], 9: [[-0.67, 2.28, 1.1, 1.4]]}
+const SHELVES := {2: [[1.37, 2.24, 0.75, 1.0]], 3: [[-0.60, 2.24, 1.2, 2.2]], 4: [[-1.0, 1.96, 1.1, 2.0], [0.8, 1.96, 1.1, 2.0]], 5: [[0.46, 2.24, 0.6, 1.0]], 6: [[0.43, 2.24, 1.0, 1.2]], 9: [[-0.67, 2.28, 1.1, 1.4]]}
 func _shelf(b: Array, z: float) -> void:
 	var l := SpotLight3D.new(); l.position = Vector3(13.40 if b[1] < 2.0 else 13.60, b[1], z + b[0]); l.basis = Basis.looking_at(Vector3(0.16 if b[1] < 2.0 else 0.28, -1, 0), Vector3.BACK); l.spot_angle = 74; l.spot_angle_attenuation = 0.8; l.spot_range = 1.2 + b[2]; l.spot_attenuation = 1.0; l.light_color = WARM[0]; l.light_energy = 0.55 * b[3]; l.light_specular = 0.15; l.light_size = 0.15; hang(l)
 

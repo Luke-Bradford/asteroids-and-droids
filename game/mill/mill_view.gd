@@ -72,8 +72,8 @@ func build() -> void:
 	for s: float in [-1.0, 1.0]:
 		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)
 		var again := Commons.baked() and ResourceLoader.exists("res://assets/models/airlock/airlock.glb")  # then its lamps are lamps, and what is hung here only helps them
-		hall._small(Vector3(s * 6.0, 5.0, LOCK + 4.0), Color(0.90, 0.95, 1.0), 1.6 if again else 4.0, 12.0); (hall.get_child(-1) as Light3D).light_specular = 0.0 if again else 0.15
-		hall._small(Vector3(s * 3.0, 3.4, LOCK + 8.4), Color(0.95, 0.97, 1.0), 1.0 if again else 3.0, 8.0); (hall.get_child(-1) as Light3D).light_specular = 0.0 if again else 0.15
+		hall._small(Vector3(s * 6.0, 5.0, LOCK + 4.0), Color(0.90, 0.95, 1.0), 2.6 if again else 4.0, 12.0); (hall.get_child(-1) as Light3D).light_specular = 0.0 if again else 0.15
+		hall._small(Vector3(s * 3.0, 3.4, LOCK + 8.4), Color(0.95, 0.97, 1.0), 2.2 if again else 3.0, 8.0); (hall.get_child(-1) as Light3D).light_specular = 0.0 if again else 0.15
 	hall.group = ""; hall.filth = 1.0
 	for id: String in MillMap.MACHINES: _machine(id)
 	for at: Vector3 in MillSleep.STALLS.slice(0, MillSleep.HERS): hall.put("Cradle", at); MillSolid.like(hall.get_child(-1))

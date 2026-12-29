@@ -188,10 +188,27 @@ def bay():
     lap = [(-8.50, 0.0), (-8.50, 15.05), (8.50, 15.05), (8.50, 0.0), (7.80, 0.0), (7.80, 14.36), (-7.80, 14.36), (-7.80, 0.0)]
     pierced(p, "rubber", at(0, 0, 0.050), lap[::-1], [], 0.040, 0.004, "rubber")
     for s in (-1, 1):
-        p.tube("rubber", (s * 7.90, 0.0, 0.032), (s * 7.90, 14.46, 0.032), 0.018, 10)
+        for x, r in ((7.90, 0.026), (7.99, 0.022), (8.24, 0.022), (8.33, 0.026)):
+            p.tube("rubber", (s * x, 0.0, 0.036), (s * x, 14.46, 0.036), r, 10)
+        for k in range(6):  # a flat bar down the middle clamps it, in lengths: this is what one sees in the crack beside the leaf
+            p.box("crew_frame", at(s * 8.115, 0.05 + (k + 0.5) * 2.4, 0.026), (0.105, 2.392, 0.010), 0.002, "crew_frame")
         for k in range(24):
-            nut(p, at(s * 8.12, 0.35 + k * 0.6, 0.030, 180, 0) @ at(0, 0, 0, 0, FACE), 0.012)
+            nut(p, at(s * 8.115, 0.35 + k * 0.6, 0.021, 180, 0) @ at(0, 0, 0, 0, FACE), 0.012)
     p.tube("rubber", (-7.90, 14.46, 0.032), (7.90, 14.46, 0.032), 0.018, 10)
+    # And what one does see there from the mill, edge on, between the frame and the leaf: the inside of the frame, which is the mill's own and bare.
+    # A seal runs up it, two fat bulbs of rubber with a bar between that holds them.
+    for s in (-1, 1):
+        for z in (-1.305, -1.095):
+            p.tube("rubber", (s * 7.992, 0.0, z), (s * 7.992, 14.70, z), 0.026, 10)
+        for k in range(6):
+            p.box("crew_grey", at(s * 7.988, 0.05 + (k + 0.5) * 2.4, -1.200), (0.012, 2.390, 0.120), 0.002, "crew_grey")
+        for k in range(24):
+            nut(p, at(s * 7.981, 0.35 + k * 0.6, -1.200, -90 * s) @ at(0, 0, 0, 0, FACE), 0.012)
+        # From the back of the frame to the bay hangs a concertina of coated cloth, as between two coaches of a train, that lies against the leaf as it
+        # slides: without it one looks past the leaf's edge into the hull.
+        folds = [(8.020 + 0.050 * (k % 2), 0.010 - k * 1.060 / 18) for k in range(19)]
+        line = [(8.110, -1.050), (8.110, 0.010), *folds]
+        skin(p, "crew_slate", [[Vector((s * x, y, z)) for x, z in (line if s > 0 else line[::-1])] for y in (0.004, 7.30, 14.70)])
     # The deck. Down the middle a grating over a pan, for what fell off them; either side, rubber, welded, and turned up at the wall.
     p.box("shadow", at(0, -0.30, 5.0), (17.6, 0.02, 10.2), 0)
     p.box("cast_dark", at(0, -0.24, 5.0), (3.30, 0.02, 10.0), 0)
@@ -199,12 +216,12 @@ def bay():
         for s in (-1, 1):
             z, x0 = 1.25 + k * 2.5, s * 0.805
             for u in (-1, 1):
-                p.box("alu", at(x0 + u * 0.790, -0.020, z), (0.008, 0.040, 2.484), 0, "alu")
-                p.box("alu", at(x0, -0.020, z + u * 1.238), (1.588, 0.040, 0.008), 0, "alu")
+                p.box("crew_grey", at(x0 + u * 0.790, -0.020, z), (0.008, 0.040, 2.484), 0, "crew_grey")
+                p.box("crew_grey", at(x0, -0.020, z + u * 1.238), (1.588, 0.040, 0.008), 0, "crew_grey")
             for j in range(36):
-                p.box("alu", at(x0, -0.018, z - 1.238 + (j + 0.5) * 2.476 / 36), (1.572, 0.036, 0.005), 0)
+                p.box("crew_grey", at(x0, -0.018, z - 1.238 + (j + 0.5) * 2.476 / 36), (1.572, 0.036, 0.005), 0)
             for j in range(1, 8):
-                p.box("alu", at(x0 - 0.790 + j * 0.1975, -0.008, z), (0.006, 0.010, 2.476), 0)
+                p.box("crew_grey", at(x0 - 0.790 + j * 0.1975, -0.008, z), (0.006, 0.010, 2.476), 0)
     for s in (-1, 1):
         p.box("alu", at(s * 1.640, 0.0, 5.0), (0.060, 0.010, 10.0), 0.002, "alu")
         for a, b in ((1.67, 4.98), (4.98, 8.36)):
@@ -550,7 +567,7 @@ MOVES = ("CrewDoor", "LockDoor")
 def eyes(name=None):
     if name is None:
         return [v for n in STANDS if n not in MOVES for v in eyes(n)]
-    out = {"Lock": [(x, y, z) for x in (-7.6, -4, 0, 4, 7.6) for y in (0.5, 1.7, 3.0) for z in [0.5 + k * 1.5 for k in range(7)]] + [(x, y, z) for x in (-5, 0, 5) for y in (6, 10) for z in (1, 5, 9)] + [(x, 1.6, -6) for x in (-4, 0, 4)],
+    out = {"Lock": [(x, y, z) for x in (-7.6, -4, 0, 4, 7.6) for y in (0.5, 1.7, 3.0) for z in [0.5 + k * 1.5 for k in range(7)]] + [(x, y, z) for x in (-5, 0, 5) for y in (6, 10) for z in (1, 5, 9)] + [(x, y, z) for x in (-6, -3, 0, 3, 6) for y in (0.5, 1.7) for z in (-10, -6, -2.5)],
            "LockEnd": [(x, y, z) for x in (-7.6, -4, -1.2, 0, 1.2, 4, 7.6) for y in (0.4, 1.7, 3.0, 7) for z in (-9, -5, -2, -0.9)] + [(x, y, z) for x in (-1.2, 0, 1.2) for y in (0.5, 1.7) for z in (0.3, 1.2)],
            "LeafBack": [(x, y, z) for x in (-6, -2, 0.6, 3.6, 7, 9) for y in (0.4, 1.7, 3.2, 6, 10) for z in (0.7, 1.4, 3, 8)],
            "LockRoom": [(x, y, z) for x in [-1.4 + k * 0.55 for k in range(19)] for y in (0.35, 1.1, 1.75, 2.35) for z in (-1.1, 0, 1.1)]}[name]
