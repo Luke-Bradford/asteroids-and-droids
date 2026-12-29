@@ -10,10 +10,10 @@ uniform vec4 lamp = vec4(0.0);
 uniform vec3 lamp_hue : source_color = vec3(1.0, 0.72, 0.42);
 uniform vec4 torch = vec4(0.0);
 // How much of it is clouded, 0 to 1; and about how thick a lobe of it is, in metres.
-uniform float cloudy : hint_range(0.0, 1.0) = 0.16;
+uniform float cloudy : hint_range(0.0, 1.0) = 0.07;
 uniform float thick = 0.11;
 
-const vec3 DRINKS = vec3(2.2, 1.05, 0.75);
+const vec3 DRINKS = vec3(3.0, 1.15, 0.70);
 const vec3 COLD = vec3(0.80, 0.93, 1.0);
 varying vec3 world;
 
@@ -29,7 +29,7 @@ void fragment() {
 	vec3 behind = textureLod(screen, to, 0.6).rgb * exp(-DRINKS * deep) * mix(1.0, 0.42, smoothstep(0.75, 0.40, square) * smoothstep(0.10, 0.35, square));
 	// Its air was pushed to the middle, so that shows where one looks deepest; and each lobe ends in a paler line where it stopped.
 	vec3 i = world + look * deep * 0.5; float heart = smoothstep(0.25, 0.95, square) * smoothstep(0.25, 0.95, texture(lumps, i * 1.9 + 0.2).r) * (0.55 + 0.9 * texture(lumps, i.zxy * 12.0).r); float white = clamp(cloudy * heart, 0.0, 0.9);
-	float gives = 0.03 + 0.97 * pow(1.0 - square, 3.0); vec3 back = reflect(look, n); vec3 given = mix(vec3(0.03, 0.036, 0.04), vec3(0.42, 0.47, 0.49), smoothstep(-0.5, 0.8, back.y)) * (0.25 + torch.w * 0.75);
+	float gives = 0.03 + 0.97 * pow(1.0 - square, 3.0); vec3 back = reflect(look, n); vec3 given = mix(vec3(0.03, 0.036, 0.04), vec3(0.27, 0.32, 0.35), smoothstep(-0.5, 0.8, back.y)) * (0.25 + torch.w * 0.75);
 	float spark = pow(max(0.0, dot(normalize(n + rough(world * 9.0) * 0.12), -look)), 700.0) * 4.0 + pow(square, 50.0) * 0.10; vec3 aside = lamp.xyz - world; float off = length(aside); float ember = pow(max(0.0, dot(back, aside / off)), 60.0) * lamp.w / (1.0 + off * off);
 	NORMAL = seen; ALBEDO = vec3(0.50, 0.54, 0.57) * white; ROUGHNESS = 0.6; EMISSION = mix(behind + COLD * falls * 0.035, given, gives) * (1.0 - white) + COLD * falls * spark + lamp_hue * ember; ALPHA = 1.0;
 }
