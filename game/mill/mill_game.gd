@@ -259,9 +259,9 @@ func save() -> void:
 	f.store_string(JSON.stringify(sim.save())); f.close(); DirAccess.rename_absolute(SAVE + ".new", SAVE)
 
 
-## Tell the rules where everything has got to.
+## Tell the rules where everything has got to. But while a night is being worked through it is they who know, and the bodies follow when it is done.
 func keep() -> void:
-	for id: int in things: var t: MillItem = things[id]; if sim.items[id].where == "world": sim.items[id].at = t.position; sim.items[id].turn = t.quaternion.normalized()
+	if not dream.passing(): for id: int in things: var t: MillItem = things[id]; if sim.items[id].where == "world": sim.items[id].at = t.position; sim.items[id].turn = t.quaternion.normalized()
 	for c: int in ropes:
 		for e in 2: if sim.cables[c].ends[e].machine == "": sim.cables[c].ends[e].at = (ropes[c] as MillRope).at[0 if e == 0 else -1]
 	rock.keep(); sim.me = {"at": floats.stood if floats.over.on != MillOver.NOT else body.position, "yaw": yaw, "pitch": pitch}; sim.hauler = {"at": hauler.position, "yaw": hauler.rotation.y}
