@@ -184,8 +184,13 @@ def lined(p, w, seed, x0=-HALF, x1=HALF, mid=None, high=True, foot=True, short=(
         nose = [(-0.05, 0.198), (0.012, 0.198), (0.018, 0.192), (0.018, 0.166), (0.012, 0.160), (-0.004, 0.160), (-0.010, 0.120), (-0.05, 0.120)]
         skin(p, "alu", [[w @ Vector((x, v, u)) for u, v in nose] for x in (x0, x1)])
         p.box("strip" if seed in FOOTLIT else "strip_dead", w @ at(m, 0.143, -0.0005, 0, 0), (a - 0.24, 0.024, 0.006), 0.001)
-        for x in (x0 + 0.09, x1 - 0.09):
-            p.box("crew_slate", w @ at(x, 0.143, 0.0), (0.05, 0.032, 0.012), 0.003, "crew_slate")
+        ends = (x0 + 0.106, x1 - 0.106)
+        for x in ends:  # a cap over each end of it, screwed on, and clips between that it was pushed into
+            loft(p, "crew_cream", w @ at(x, 0.1425, -0.008), [(0.062, 0.034, 0.005, 0.0), (0.062, 0.034, 0.005, 0.0285), (0.0525, 0.027, 0.004, 0.0345)], n=2)
+            p.lathe("steel", w @ at(x - math.copysign(0.008, x - m), 0.1425, 0.0265, 0, FACE), [(0.0050, 0.0), (0.0040, 0.0020), (0, 0.0012)], 7)
+        n = max(2, round((ends[1] - ends[0]) / 1.1))
+        for k in range(1, n):
+            loft(p, "crew_cream", w @ at(ends[0] + (ends[1] - ends[0]) * k / n, 0.1425, -0.004), [(0.058, 0.031, 0.004, 0.0), (0.058, 0.031, 0.004, 0.0167), (0.045, 0.027, 0.003, 0.0220)], n=2)
     channel(p, w, x0, x1, seed, short)
     strake(p, w, x0, x1, HIGH[1] + 0.022, 0.044, 0.016)
     if a > 2.0:  # along the top of it, out of sight from the floor, a lamp that shines up at what runs under the gallery
@@ -922,14 +927,18 @@ def kept():
 
 def cushion(p, w, a, d, fat, seed, mat="crew_pad", dip=0.35):
     """A seat pad sewn in leather: flat below, full above, piped round, sat down in the middle."""
-    push, nu, nv, slot = Vector((seed * 1.9, 0, 0)), 16, 12, p._slot(mat)
+    push, nu, nv, slot = Vector((seed * 1.9, 0, 0)), 28, 22, p._slot(mat)
+    turn = max(0.038, min(0.085, (fat - 0.018) * 0.72))  # over how much of it the edge comes round
 
     def spot(i, j):
-        u, v = i / nu, j / nv
+        u, v = (1 - math.cos(math.pi * i / nu)) / 2, (1 - math.cos(math.pi * j / nv)) / 2  # close together where it turns, wide apart over the middle
         x, z = (u - 0.5) * a, (v - 0.5) * d
-        rim = min(1.0, min(u, 1 - u) * a / 0.055) ** 0.5 * min(1.0, min(v, 1 - v) * d / 0.055) ** 0.5
+        near = (min(u, 1 - u) * a, min(v, 1 - v) * d)
+        rim = math.prod(math.sqrt(1 - (1 - min(1.0, e / turn)) ** 2) for e in near)
+        # Leather that has been sat on goes slack, and is drawn into small folds along the sewing.
+        pull = 0.0030 * sum(math.exp(-e / 0.055) * math.sin(o * f + 2.2 * math.sin(o * 11 + seed + f)) for e, o, f in ((near[0], z, 47.0), (near[1], x, 39.0)))
         sat = dip * math.exp(-((x / (a * 0.30)) ** 2 + (z / (d * 0.32)) ** 2))
-        c = noise.noise(Vector((x * 9, z * 9, 0)) + push) * 0.0045 + noise.noise(Vector((x * 26, z * 22, 2)) + push) * 0.0018
+        c = noise.noise(Vector((x * 9, z * 9, 0)) + push) * 0.0045 + noise.noise(Vector((x * 26, z * 22, 2)) + push) * 0.0018 + pull
         return w @ Vector((x, 0.018 + (fat - 0.018) * rim * (1 - sat) + c * rim, z))
     vs = [[p.bm.verts.new(spot(i, j)) for i in range(nu + 1)] for j in range(nv + 1)]
     for j in range(nv):
@@ -939,7 +948,7 @@ def cushion(p, w, a, d, fat, seed, mat="crew_pad", dip=0.35):
             p.inward.append((f, f.calc_center_median() + Vector((0, 1, 0))))
     loft(p, mat, w @ at(0, 0, 0, 0, -90), [(a - 0.012, d - 0.012, 0.012, 0.0), (a, d, 0.014, 0.006), (a, d, 0.014, 0.016), (a - 0.006, d - 0.006, 0.012, 0.020)], n=3)
     for y in (0.018,):
-        ring = [w @ Vector((x, y, z)) for x, z in rounded(a + 0.002, d + 0.002, 0.016, 3)]
+        ring = [w @ Vector((x, y, z)) for x, z in rounded(a + 0.002, d + 0.002, 0.016, 5)]
         p.pipe("strap", [*ring, ring[0]], 0.0035, 0.004, 5)
 
 
