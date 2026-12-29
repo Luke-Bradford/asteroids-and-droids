@@ -5,7 +5,7 @@ render_mode ambient_light_disabled, depth_draw_never, cull_back;
 #include "res://kit/tom.gdshaderinc"
 varying float thin;
 // A stay that runs out of the sun is still there: what is round and hangs clear of everything has the whole of the lit works to shine on it.
-uniform vec3 least = vec3(0.21, 0.198, 0.180);
+uniform vec3 least = vec3(0.40, 0.378, 0.344);
 void vertex() {
 	float r = UV.x; vec3 middle = VERTEX - NORMAL * r; float far = -(MODELVIEW_MATRIX * vec4(middle, 1.0)).z; float pixel = abs(2.0 * max(far, 0.05) / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y));
 	float now = max(r, pixel * 0.92); // three sides: it may show as little as one and a half of these
