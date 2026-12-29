@@ -115,9 +115,14 @@ func _over() -> void:
 	await put(at(2.4, -3.0, 2.0)); await face(at(2.7, 30.0, 2.7)); await idle(0.4); _still("over_below"); var rope: MillSpan = null
 	for l in g.floats.lines(): rope = l; print("  a rope from %s to %s" % [l.a - MillTurn.STILL, l.b - MillTurn.STILL])
 	for l in MillYards.UP: print("  above, from %s to %s" % [l.a - MillTurn.HEAD, l.b - MillTurn.HEAD])
-	key(KEY_W, true); var last := g.body.position; var jump := 0.0; var t := Time.get_ticks_msec()
-	while not MillTurn.top(g.body.position) and Time.get_ticks_msec() - t < 40000: last = g.camera.global_position; var way := -g.camera.global_basis.z; await process_frame; if MillTurn.top(g.body.position): await process_frame; jump = MillTurn.other(last).distance_to(g.camera.global_position); print("  over: eye moved %.2f m, look turned %.1f degrees, roll %.2f" % [jump, rad_to_deg((MillTurn.OVER * way).angle_to(-g.camera.global_basis.z)), g.loll]); break
-	key(KEY_W, false); check(MillTurn.top(g.body.position), "over the middle: %s" % (g.body.position - MillTurn.STILL)); check(jump < 0.6, "and nothing jumped"); _still("over_just"); await idle(3.0); check(absf(g.loll) < 0.1, "the head comes round: %.2f" % g.loll); _still("over_after")
+	key(KEY_W, true); var last := g.body.position; var jump := INF; var t := Time.get_ticks_msec(); var gone := 0.0; var took := 0.0
+	while not MillTurn.top(g.body.position) and Time.get_ticks_msec() - t < 40000:
+		last = g.camera.global_position; var way := -g.camera.global_basis.z; var since := g.sim.time; await process_frame
+		if not MillTurn.top(g.body.position): gone += last.distance_to(g.camera.global_position); took += g.sim.time - since; continue
+		# The eye follows a frame behind the body. What it would have gone in that time anyway is no jump, and on a slow machine that is a good deal.
+		await process_frame; var usual := gone / maxf(took, 0.01) * (g.sim.time - since); jump = absf(MillTurn.other(last).distance_to(g.camera.global_position) - usual)
+		print("  over: eye moved %.2f m more or less than the usual %.2f, look turned %.1f degrees, roll %.2f" % [jump, usual, rad_to_deg((MillTurn.OVER * way).angle_to(-g.camera.global_basis.z)), g.loll])
+	key(KEY_W, false); check(MillTurn.top(g.body.position), "over the middle: %s" % (g.body.position - MillTurn.STILL)); check(jump < 0.4, "and nothing jumped"); _still("over_just"); await idle(3.0); check(absf(g.loll) < 0.1, "the head comes round: %.2f" % g.loll); _still("over_after")
 	# On down the ropes of that side, to the roof, and in by the stair.
 	var l: MillSpan = MillYards.UP[0]
 	for m in MillYards.UP: if m.at(m.nearest(g.body.position)).distance_to(g.body.position) < l.at(l.nearest(g.body.position)).distance_to(g.body.position): l = m
@@ -125,10 +130,17 @@ func _over() -> void:
 	await put(up_at(-2.6, 1.8, 6.0)); await idle(2.5); check(g.body.is_on_floor() and absf(g.body.position.y - up_at(0, 0, 4.0).y) < 0.2, "on the roof: %s" % (g.body.position - up_at(0, 0, 0))); await put(up_at(-3.0, 0.0, 4.2)); await idle(0.4); await walk([up_at(2.7, 0.0)]); await idle(0.5); check(absf(g.body.position.y - up_at(0, 0, 0).y) < 0.2, "down the stair: %s" % (g.body.position - up_at(0, 0, 0))); await walk([up_at(-3.0, 0.0)]); await idle(0.5); check(absf(g.body.position.y - up_at(0, 0, 4.0).y) < 0.3, "and up it: %s" % (g.body.position - up_at(0, 0, 0)))
 
 
+## Where one stands before a socket, and what is in the way of seeing it.
+func _before(id: String) -> String:
+	var o := MillMap.port(id, 0); var p := g.camera.position; var q := PhysicsRayQueryParameters3D.create(p, p + (o.origin - p) * 1.2, 3); q.exclude = [g.body.get_rid()]; var hit := g.get_world_3d().direct_space_state.intersect_ray(q)
+	return "%.2f m before its face, %s in the line of sight %.2f m short of it, turned %.3f off it" % [o.basis.z.dot(p - o.origin), hit.get("collider"), o.origin.distance_to(p) - p.distance_to(hit.get("position", o.origin)), (-g.camera.basis.z).angle_to(o.origin - p)]
+
+
 ## What the house droid does when somebody comes at last: its line is the lamp's.
+## The plant's side of the stair: round the other side its line is out to the last centimetre.
 func _tuck() -> void:
 	var s := g.sim; var h := s.home; await put(up_at(4.55, 0.95)); var e: Array = s.in_port("lamp", 0); await face((g.ropes[e[0]] as MillRope).plugs[e[1]].position); await idle(0.6); check(s.working("lamp") and not h.awake, "the lamp is lit and it is asleep"); check(g.hud.keys.any(func(k: Array) -> bool: return k[1] == "Unplug"), "it can be unplugged: %s" % [g.hud.keys])
-	await click(); await idle(0.4); check(not g.holding.is_empty() and not s.working("lamp"), "out it goes"); _still("tuck_dark"); await walk([up_at(3.9, 0.5), up_at(2.8, 0.3), up_at(2.6, -1.6), up_at(-2.6, -1.6), up_at(-3.4, 0.0), up_at(-4.9, 0.55)]); await face(MillMap.port("stall", 0).origin); await idle(0.4); check(g.look.get("what", "") == "port", "a socket on its stall: %s" % [g.look.get("what", "")]); await click(); await idle(0.4); check(s.working("stall"), "it is fed")
+	await click(); await idle(0.4); check(not g.holding.is_empty() and not s.working("lamp"), "out it goes"); _still("tuck_dark"); await walk([up_at(3.9, 0.5), up_at(2.8, 0.3), up_at(2.6, 1.6), up_at(-2.6, 1.6), up_at(-3.4, 0.0), up_at(-4.9, 0.55)]); await idle(0.8); await face(MillMap.port("stall", 0).origin); await idle(0.4); check(g.look.get("what", "") == "port", "a socket on its stall: %s, %.2f m from it, %s" % [g.look.get("what", ""), g.body.position.distance_to(MillMap.port("stall", 0).origin), _before("stall") if not g.holding.is_empty() else "NOTHING in hand"]); await click(); await idle(0.4); check(s.working("stall"), "it is fed")
 	await put(up_at(-6.6, -0.9)); await face(up_at(-5.2, 1.7, 0.9)); h.charge = 0.92; await until(func() -> bool: return h.awake, 10.0); check(h.awake, "awake"); await idle(0.6); _still("tuck_wakes"); await until(func() -> bool: return h.bed > 0.45, 20.0); await face(up_at(-6.98, 2.8, 0.6)); _still("tuck_lays"); await until(func() -> bool: return h.bed >= 1.0, 10.0); check(h.bed >= 1.0, "the bed is made"); await idle(1.2); _still("tuck_made")
 	await put(up_at(9.6, -2.9)); await until(func() -> bool: return h.there(MillHome.PALM), 45.0); await face(up_at(12.0, 1.2, 1.0)); await idle(0.9); _still("tuck_palm"); await until(func() -> bool: return h.lock >= 1.0, 8.0); check(h.lock >= 1.0, "the last door is open"); _still("tuck_open")
 

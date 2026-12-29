@@ -3,6 +3,7 @@ shader_type spatial;
 // runs along it the way the current goes: faster for more of it, and its colour says how hard the
 // source is working. Dead, it is only a faint grey line. The mesh is only rings, UV.y links along
 // and UV.x round: here they are laid on a smooth curve through the points of mill/mill_rope.gd.
+#include "res://kit/air.gdshaderinc"
 const int MOST = 128;
 uniform vec3 points[MOST];
 uniform vec3 sides[MOST];
@@ -36,5 +37,6 @@ void fragment() {
 	float pulse = pow(0.5 + 0.5 * cos((UV.y - run) * 6.2831853 / 0.9), 3.0);
 	// Too much through it: the jacket itself begins to glow, unevenly.
 	float glow = heat * heat * (0.35 + 0.65 * grain(vec2(UV.x * 2.0, UV.y * 6.0)));
+	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	EMISSION = vec3(1.0, 0.10, 0.02) * glow * 1.6 + hue * line_ * live * (0.22 + amount * (0.5 + pulse * 3.2)) * (1.0 - dust * 0.5);
 }

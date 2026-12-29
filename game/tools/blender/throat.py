@@ -17,10 +17,10 @@ import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 from droids import KEEP, lean  # noqa: E402
-from mill_hall import rock, trunk, wall_plate  # noqa: E402
-from parts import (FACE, bolt_head, curve, flex, gauge, girder, hatch, hazard, loft, pierced,  # noqa: E402
-                   pod, shell, vent, wear_rims)
-from rock_side import moulded, posts, rect  # noqa: E402
+from mill_hall import rock  # noqa: E402
+from parts import (FACE, bolt_head, curve, flex, gauge, girder, hatch, hazard, loft, pierced,   # noqa: E402
+                   pod, shell, skin, vent, wear_rims)
+from rock_side import moulded, rect  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 KEEP |= {"Mouth": 0.8, "RingHold": 0.8, "RingBreak": 0.8, "Trunk": 0.8}
@@ -154,11 +154,25 @@ def cradle(p, out, wide):
         flex(p, [(s * 3.9, 0.5, h - 0.2), (s * 4.25, 0.9, h - 0.1), (s * 4.45, 2.0, h - 0.25), (s * (out - 0.02), AXIS - 0.9, h - 0.45)], 0.07, "rubber", True, "steel", 12)
 
 
+def saddle(p, x, top, foot_, head, long=0.92):
+    """A welded box from the deck up under one of the ring's clamps, on a bolted sole. `foot_`, `head`: half as wide as it is, and how far out into
+    the hall its face stands, at the deck and at the top. The face is flush with the ring's: what walks up to it goes straight on over the lip."""
+    back = -0.36
+    skin(p, "frame", [[Vector((x + s * w, y, z)) for s, z in ((-1, back), (1, back), (1, out), (-1, out))] for y, (w, out) in ((0.018, foot_), (top, head))])
+    wide = foot_[0] + long * 0.32
+    p.box("frame", at(x, 0.0125, (back + foot_[1] + 0.09) / 2), (wide * 2 + 0.06, 0.025, foot_[1] + 0.09 - back), 0.006)
+    for s in (-1, 1):
+        for z in (back + 0.22, foot_[1] - 0.16):  # its webs
+            moulded(p, "frame", at(x, 0, z), [(s * (head[0] - 0.02), 0.02), (s * wide, 0.02), (s * wide, 0.07), (s * (head[0] + 0.01), top * 0.80), (s * (head[0] - 0.02), top * 0.80)][::s], 0.026, (), 0.004)
+        for z in (back + 0.10, (back + foot_[1]) / 2, foot_[1] - 0.02):
+            bolt_head(p, at(x + s * (wide - 0.06), 0.025, z), 0.026, "steel", 8)
+
+
 def mouth():
     """The bay of wall it all comes in by, and the first ring let into it."""
     p, r = Piece("Mouth"), random.Random(4)
     hole = [(x, y + AXIS) for x, y in ring_of(BORE + 0.16)]
-    pierced(p, "iron", at(0, 0, -0.90), rect(-3.96, 3.96, -0.1, 8.0), [hole], 1.56, 0.05)
+    pierced(p, "iron", at(0, 0, -1.05), rect(-3.96, 3.96, -0.1, 8.0), [hole], 1.24, 0.05)  # hull like the rest of the side stands in front: MouthWall, in sides.py
     for k in range(20):
         kind = r.random()
         moulded(p, "bone" if kind < 0.35 else "plinth" if kind < 0.6 else "iron" if kind < 0.9 else "oxide", at(0, AXIS, -0.86), sector(BORE + r.uniform(0, 0.04), BORE + 0.24, k * 18 + 0.6, k * 18 + 17.4), 1.60, (), 0.035)
@@ -177,13 +191,13 @@ def mouth():
     for k in range(8):
         loft(p, "frame", round_at(k * 45, 0, 0.12) @ at(BORE - 0.02, 0, 0, 90), [(0.42, 0.40, 0.06, 0.0), (0.56, 0.46, 0.07, 0.12), (0.56, 0.46, 0.07, 0.62), (0.40, 0.34, 0.05, 0.80 if k % 2 else 0.72)], n=2)
         bolt_head(p, round_at(k * 45, BORE + 0.36, 0.40) @ at(0, 0, 0, 0, FACE), 0.09, "steel", 9)
-    for x, y, w, h, mat, kind in ((-3.45, 7.25, 0.9, 1.2, "liner_dark", "plain"), (3.45, 7.25, 0.9, 1.2, "hull", "vent"), (-3.45, 0.75, 0.9, 1.3, "hull", "ribs"), (3.45, 0.75, 0.9, 1.3, "oxide", "plain")):
-        wall_plate(p, r, at(x, y, -0.12), w - 0.04, h - 0.04, mat, kind, 0.14)
-    trunk(p, (-3.9, 7.84, 0.30), (3.9, 7.84, 0.30), 0.06, 3)
+    # It stands on the deck, on three feet: the middle one takes the weight.
+    saddle(p, 0.0, 0.84, (0.34, 0.52), (0.30, 0.405))
+    for s in (-1, 1):
+        saddle(p, s * 2.74, 1.98, (0.21, 0.42), (0.15, 0.33), 0.5)
     for s in (-1, 1):
         flex(p, [(s * 3.72, 7.7, 0.32), (s * 3.80, 6.9, 0.44), (s * 3.74, 6.1, 0.46), (s * 3.52, 5.4, 0.30)], 0.08, "rubber", True, "copper", 12)
     slag(p, BORE, 1.3, 5, 34)
-    posts(p)
     wear_rims(p, 0.016, 0.05)
     return lean(p)
 
@@ -255,17 +269,25 @@ def breaker():
         w = aim(line[0], line[1])
         w.translation = Vector(line[0])
         g = big * (1.0 - 0.045 * k)
-        p.lathe("steel", w, [(g, -0.10), (g + 0.12, -0.09), (g + 0.12, -0.015), (g + 0.09, 0.0), (g + 0.12, 0.015), (g + 0.12, 0.09), (g, 0.10)], 28)
+        p.lathe("steel", w, [(g, -0.10), (g + 0.12, -0.09), (g + 0.12, -0.012), (g - 0.03, 0.0), (g + 0.12, 0.012), (g + 0.12, 0.09), (g, 0.10)], 28)
         for j in range(8):
             bolt_head(p, w @ at(0, 0.09, 0, j * 45) @ at(g + 0.075, 0, 0), 0.026, "steel", 7)
         for j in range(1, n):  # ribs, close together: it is held shut against what is in it
             q = aim(line[j - 1], line[j + 1])
             p.lathe("frame" if j % 3 else "steel", q, [(g - 0.02, -0.07), (g + 0.055, -0.055), (g + 0.055, 0.055), (g - 0.02, 0.07)], 26)
+    w = aim(line[-1], line[-2])  # and at its far end, a plate bolted over it
+    w.translation = Vector(line[-1])
+    p.lathe("steel", w, [(0, -0.10), (g + 0.10, -0.10), (g + 0.12, -0.085), (g + 0.12, -0.022), (g - 0.02, -0.012), (g + 0.12, 0.0), (g + 0.12, 0.07), (g, 0.08)], 28)
+    for j in range(8):
+        bolt_head(p, w @ at(0, -0.09, 0, j * 45, 180) @ at(g + 0.075, 0, 0), 0.026, "steel", 7)
     for k in range(12):  # stubs from the ring into the pipe
         a = k * 30 + 15
-        q0, q1 = round_at(a, bore + 0.55, wide / 2 + 0.1).translation, round_at(a, rr - 0.1, wide / 2 + 0.44).translation
+        if a in (165, 195):
+            continue  # none where there is no pipe
+        q0, q1 = round_at(a, bore + 0.55, wide / 2 - 0.04).translation, round_at(a, rr - 0.1, wide / 2 + 0.44).translation
         if q1.y > 0.7 and not 100 < a < 135:
-            p.pipe("iron", [q0, q0 + Vector((0, 0, 0.36)), q1], 0.13, 0.15, 14)
+            p.pipe("iron", [q0, q0 + Vector((0, 0, 0.46)), q1], 0.13, 0.22, 14)
+            p.lathe("frame", at(q0.x, q0.y, q0.z, 0, FACE), [(0.24, 0.0), (0.24, 0.085), (0.22, 0.10), (0.15, 0.10), (0.13, 0.15)], 18)
     cradle(p, out + 0.42, wide)
     slag(p, bore, wide, 13, 40)
     wear_rims(p, 0.014, 0.05)
@@ -292,7 +314,7 @@ def duct():
             p.pipe(("oxide", "", "hull", "", "drum_dark", "hull")[k], part, r + 0.02, None, 26)
         w = aim(part[0], part[1])
         w.translation = part[0]
-        p.lathe("steel", w, [(r, -0.12), (r + 0.16, -0.11), (r + 0.16, -0.02), (r + 0.12, 0), (r + 0.16, 0.02), (r + 0.16, 0.11), (r, 0.12)], 30)
+        p.lathe("steel", w, [(r, -0.12), (r + 0.16, -0.11), (r + 0.16, -0.014), (r - 0.04, 0), (r + 0.16, 0.014), (r + 0.16, 0.11), (r, 0.12)], 30)
         for j in range(10):
             bolt_head(p, w @ at(0, 0.11, 0, j * 36) @ at(r + 0.10, 0, 0), 0.03, "steel", 7)
     p.lathe("steel", at(INLET[0], INLET[1], INLET[2]), [(r, -0.12), (r + 0.18, -0.11), (r + 0.18, 0.05), (r, 0.12)], 30)
@@ -308,7 +330,7 @@ def duct():
         for t in (0.36, 0.70):
             q = 1.15 + (0.46 - 1.15) * t
             p.tube("frame", (x, 0.1 + (y - 0.35) * t, z - q), (x, 0.1 + (y - 0.35) * t, z + q), 0.06, 12)
-        flex(p, [(x + 0.2, 0.1, z + 1.3), (x + 0.22, 3.0, z + 1.1), (x + 0.2, 6.5, z + 0.85), (x + 0.3, 8.9, z + 0.62)], 0.05, "rubber", True, "steel", 10)
+        flex(p, [(x + 0.2, 0.1, z + 1.3), (x + 0.22, 3.0, z + 1.1), (x + 0.2, 6.5, z + 0.85), (x + 0.3, 8.9, z + 0.62)], 0.032, "rubber", False, "steel", 10)
     wear_rims(p, 0.012, 0.04)
     return lean(p)
 

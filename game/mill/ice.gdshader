@@ -45,7 +45,7 @@ void vertex() {
 
 // What one lamp in the ice throws along a line of sight into the eye, from o along d for so far.
 float haze(vec3 o, vec3 d, float far, vec3 at) {
-	vec3 to = at - o; float along = dot(to, d); float off = max(0.05, length(to - d * along)); return (atan((far - along) / off) + atan(along / off)) / off;
+	vec3 to = at - o; float along = dot(to, d); float off = max(0.14, length(to - d * along)); return (atan((far - along) / off) + atan(along / off)) / off;
 }
 
 void fragment() {
@@ -64,8 +64,9 @@ void fragment() {
 	vec4 r = INV_PROJECTION_MATRIX * vec4(to * 2.0 - 1.0, texture(depths, to).r, 1.0); float past = -r.z / r.w - here; float bent = smoothstep(0.0, 0.12 + 0.02 * here, past); to = mix(SCREEN_UV, to, bent); deep = mix(deep, max(0.0, past) / max(0.2, -normalize(VERTEX).z), bent);
 	deep = min(deep, 14.0);
 
+	float flaws = 0.0;
 	// Old breaks in it: flat veils at a few slants, each only here and there, brightest seen edge on. And bubbles in strings, the way it grew.
-	float flaws = 0.0; const vec3 LIES[4] = {vec3(0.83, 0.31, 0.46), vec3(-0.52, 0.68, 0.52), vec3(0.22, -0.40, 0.89), vec3(-0.71, -0.15, 0.69)};
+	const vec3 LIES[4] = {vec3(0.83, 0.31, 0.46), vec3(-0.52, 0.68, 0.52), vec3(0.22, -0.40, 0.89), vec3(-0.71, -0.15, 0.69)};
 	for (int k = 0; k < 4; k++) {
 		vec3 v = LIES[k]; float slant = dot(look, v); float every = 0.62 + 0.23 * float(k); float warp = (texture(lumps, world * 0.17 + float(k) * 0.29).r - 0.5) * 0.35;
 		float d = mod((every - mod(dot(world, v) + warp, every)) * sign(slant) + (slant < 0.0 ? every : 0.0), every) / max(0.08, abs(slant)); if (d > deep) { continue; }
@@ -87,6 +88,7 @@ void fragment() {
 	if (lamp.w > 0.0) { glow += lamp_hue * lamp.w * thick * haze(world, look, deep, lamp.xyz) * exp(-drinks * distance(world, lamp.xyz) * 0.8); }
 	if (torch.w > 0.0) { float t = distance(world, torch.xyz); glow += torch.w * thick * throws * (1.0 - exp(-deep * 1.3)) / (1.0 + t * t * 0.35) * vec3(0.80, 0.93, 1.0) * smoothstep(0.72, 0.98, dot(look, normalize(-(INV_VIEW_MATRIX[2].xyz)))); }
 
-	ALBEDO = mix(vec3(0.0), vec3(0.80, 0.84, 0.87), hides * mix(0.12, 1.0, milk)); ROUGHNESS = mix(0.10, 0.62, white) + 0.12 * c; SPECULAR = 0.32; METALLIC = 0.0;
+	// Who stands before great clear ice sees their own lamp in it; but not so much of it that it hides what is inside.
+	ALBEDO = mix(vec3(0.0), vec3(0.80, 0.84, 0.87), hides * mix(0.12, 1.0, milk) ); ROUGHNESS = mix(0.10, 0.62, white) + 0.12 * c; SPECULAR = 0.32; METALLIC = 0.0;
 	EMISSION = behind * (1.0 - hides) + glow; BACKLIGHT = vec3(0.10, 0.13, 0.15) * white; ALPHA = 1.0;
 }

@@ -19,7 +19,10 @@ const ASIDE := 1.14
 ## The hinge of a leaf, out from her side and down from her walks; how far one half stands off the other, folded.
 const HINGE := Vector2(0.85, -0.35)
 const HALF := 10.0
-const APART := 0.15
+const APART := 0.24
+## The half of each leaf that lies outermost once they are folded: with the plates on it that kept stones off, or most of them gone, or with a
+## corner of itself gone too.
+const OUTER: Array[String] = ["GreatLeafOut", "GreatLeafTorn", "GreatLeafOut", "GreatLeafBare", "GreatLeafBare", "GreatLeafOut", "GreatLeafTorn", "GreatLeafOut"]
 ## The plates over each port, and how they lie: how many, how far apart, how tall and how deep.
 const BANK := Vector3(0, 4.10, 0.14)
 const PLATES := 10
@@ -30,10 +33,12 @@ const ROW := 6
 const LINE := 3
 const ORDER := "KEEP THE CARGO COLD"
 ## They were run up out of whatever blankets there were.
-const HUES: Array[Color] = [Color(0.27, 0.32, 0.34), Color(0.33, 0.26, 0.17), Color(0.24, 0.27, 0.20), Color(0.30, 0.17, 0.14), Color(0.36, 0.34, 0.29)]
+const HUES: Array[Vector3] = [Vector3(0.20, 0.24, 0.26), Vector3(0.26, 0.20, 0.12), Vector3(0.17, 0.20, 0.14), Vector3(0.23, 0.12, 0.09), Vector3(0.31, 0.29, 0.24)]
 ## The lamps in the roof of the hold, two to a bay: which still burn. They hang on a switch in the gate, as in any cold store.
 const BURNS: Array[bool] = [true, true, true, false, false, true, true, false]
 const COLD_LIGHT := Color(0.80, 0.91, 1.0)
+## How strong that is which comes back off the hold's floor, how high it seems to come from, and how far it goes.
+const BOUNCE := Vector3(0.35, -3.0, 18.0)
 const GLOW := Color(1.0, 0.66, 0.36)
 
 var room: MillKettleRoom
@@ -47,7 +52,8 @@ var _slabs := MultiMeshInstance3D.new()
 var _ice: ShaderMaterial
 var _thick := -1.0
 ## Everything in the sleeping places that ice can grow on, and how much there is.
-var _skins: Array[ShaderMaterial] = []
+var _skins: Array[Array] = []
+var _own := {}
 var _cased := -1.0
 ## The lamps in the roof: [what is seen, its light, which bay], and how long they have been on.
 var _roof: Array[Array] = []
@@ -60,16 +66,17 @@ func round_of(k: int) -> float: var a := room.game.sim.kettle.aft; return (a.gat
 
 
 func setup(r: MillKettleRoom) -> void:
-	room = r; var hall := r.game.view.hall; if not hall.pieces.has("AftBeds"): hall._load(PATH)
+	room = r; var hall := r.game.view.hall
 	var was := hall.filth; hall.filth = 0.18; hall.aired = false; var b := MillAft.BEDS; var p := MillAft.PLANT; var h := MillAft.HOLD
 	var beds := _put("AftBeds", Vector3(b.position.x, 0, MID), -90.0); var first := _put("AftPartition", Vector3(b.position.x - 0.4, 0, MID), -90.0); var last := _put("AftPartition", Vector3(b.end.x, 0, MID), -90.0); _put("AftPlant", Vector3(p.position.x, 0, MID), -90.0); _put("AftGate", Vector3(p.end.x, 0, MID), -90.0)
 	MillSolid.like(_put("Ticker2", STANDS)); hall.filth = 0.35; _put("HoldHead", Vector3(h.position.x, 0, MID), -90.0); _put("HoldEnd", Vector3(h.end.x, 0, MID), -90.0)
 	for k in 4: _put("HoldBay", Vector3(h.position.x + MillAft.BAY * k, 0, MID), -90.0)
+	for k in [1, 2, 3]: _put("HoldRail", Vector3(h.position.x + MillAft.BAY * k, 0, MID), -90.0)
 	hall.filth = 0.0
 	for k in 2: var n := Node3D.new(); n.position = STANDS + TAPS[k]; n.scale = Vector3.ONE * SIZES[k]; add_child(n); _put("Tap", Vector3.ZERO, 0.0, true).reparent(n, false); _handles.append(n)
 	for k in 2: for s in 2: _says(MillAft.TO[s], STANDS + TAPS[k] + Vector3(0.215, 0.42 if s == 0 else -0.42, -0.174), 0.0, 0.040, Color(0.07, 0.07, 0.07))
-	_says(ORDER, Vector3(p.end.x - 0.075, 2.62, MID), -90.0, 0.13, Color(0.74, 0.72, 0.64))
-	_put("SeedRack", MillGarden.LEFT - Vector3(0.12, 0, 0), 90.0); for l: Array in [["FOR WHOEVER", 0.62, 0.075], ["COMES NEXT", 0.52, 0.075], ["PLANT HALF.", 0.39, 0.06], ["KEEP HALF.", 0.31, 0.06]]: _says(l[0], Vector3(MillGarden.LEFT.x - 0.108, MillGarden.LEFT.y + l[1], MillGarden.LEFT.z), 90.0, l[2], Color(0.86, 0.85, 0.78))
+	_says(ORDER, Vector3(p.end.x - 0.034, 2.62, MID), -90.0, 0.13, Color(0.74, 0.72, 0.64))
+	_put("SeedRack", MillGarden.LEFT - Vector3(0.12, 0, 0), 90.0); for l: Array in [["FOR WHOEVER", 0.62, 0.075], ["COMES NEXT", 0.52, 0.075], ["PLANT HALF.", 0.39, 0.06], ["KEEP HALF.", 0.31, 0.06]]: _says(l[0], Vector3(MillGarden.LEFT.x - 0.108, MillGarden.LEFT.y + l[1], MillGarden.LEFT.z), 90.0, l[2], Color(0.07, 0.07, 0.07))
 	_hung(); _wound(); _outside(); _dark(); hall.filth = 0.18; _plated(); _skins.clear()
 	for m: Node in [beds, first, last] + get_tree().get_nodes_in_group("slings"): _whitens(m as MeshInstance3D)
 	hall.filth = was; hall.aired = true; _solids(); _lit()
@@ -89,10 +96,10 @@ func _hung() -> void:
 		var m := _put(name, at + Vector3(0, rng.randf_range(-0.03, 0.04), 0), yaw); m.rotation_degrees.z = rng.randfn(0.0, 1.3); m.rotation_degrees.x = rng.randf_range(-1.5, 0.5); m.add_to_group("slings"); m.set_meta("hue", rng.randi() % HUES.size())
 	for s: float in [-1.0, 1.0]:
 		var wall := MID + s * (b.size.z * 0.5 - 0.06)
-		for c in 3: for k in ROW: hang.call("SlingOpen" if rng.randf() < 0.22 else "Sling", Vector3(b.position.x + c * cell + 0.42 + (k + 0.5) * (cell - 0.84) / ROW, 0.04, wall), 0.0 if s < 0.0 else 180.0)
-		for c: int in [1, 2]: for face: float in [-1.0, 1.0]: for k in LINE: hang.call("SlingOpen" if rng.randf() < 0.3 else "Sling", Vector3(b.position.x + c * cell + face * 0.03, 0.02, wall - s * (0.36 + 0.62 * k)), 90.0 * face)
-	for z: float in [-18.62, -18.12]: _put("SlingSmall", Vector3(MillAft.PLANT.position.x + 0.04, 0.55, z), 90.0)
-	for k in range(MillSleep.HERS, MillSleep.STALLS.size()): _put("SlingOpen", MillSleep.STALLS[k] - MillKettle.AT - Vector3(0.21, 0, 0), 90.0)
+		for c in 3: for k in ROW: hang.call(["SlingOpen", "SlingLeft"][(k + c) % 2] if rng.randf() < 0.22 else "Sling", Vector3(b.position.x + c * cell + 0.42 + (k + 0.5) * (cell - 0.84) / ROW, 0.04, wall), 0.0 if s < 0.0 else 180.0)
+		for c: int in [1, 2]: for face: float in [-1.0, 1.0]: for k in LINE: hang.call(["SlingOpen", "SlingLeft"][k % 2] if rng.randf() < 0.3 else "Sling", Vector3(b.position.x + c * cell + face * 0.03, 0.02, wall - s * (0.36 + 0.62 * k)), 90.0 * face)
+	_put("SlingSmall", Vector3(MillAft.PLANT.position.x + 0.04, 0.55, -18.62), 90.0); _put("SlingLeast", Vector3(MillAft.PLANT.position.x + 0.04, 0.68, -18.10), 90.0)
+	for k in range(MillSleep.HERS, MillSleep.STALLS.size()): _put("SlingOpen" if k == MillSleep.HERS else "SlingLeft", MillSleep.STALLS[k] - MillKettle.AT - Vector3(0.21, 0, 0), 90.0)
 
 
 ## The gate's leaf, and a wheel for it and for each of the great ones outside.
@@ -107,7 +114,7 @@ func _wound() -> void:
 func _outside() -> void:
 	for k in MillAft.LEAVES:
 		var n := hinge(k); add_child(n)
-		var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, 0.0, true).reparent(near, false); var far := Node3D.new(); far.position = Vector3(0, 0, HALF); near.add_child(far); _put("GreatLeaf", Vector3.ZERO, 0.0, true).reparent(far, false); _leaves.append([near, far])
+		var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, 0.0, true).reparent(near, false); var far := Node3D.new(); far.position = Vector3(0, 0, HALF); near.add_child(far); _put(OUTER[k], Vector3.ZERO, 0.0, true).reparent(far, false); _leaves.append([near, far])
 
 
 ## Where one of them is hung, and how far open it stands, 0 to 1: the near half goes down and the far one out.
@@ -148,13 +155,15 @@ static func _slab() -> ArrayMesh:
 	return st.commit()
 
 
-## Metal and cloth of its own, for what the ice may come to.
+## Metal and cloth of its own, for what the ice may come to, and how soon it does: metal takes it first and cloth never wholly. A sling is
+## besides of whatever blanket there was.
+const TAKES := {"kettle_bare": 1.0, "kettle_rib": 1.0, "kettle_shell": 1.0, "steel": 1.0, "alu": 1.0, "skin_pale": 0.9, "kettle_cloth": 0.7, "kettle_cloth_new": 0.7, "kettle_cloth_old": 0.7, "webbing": 0.7, "binding": 0.7, "sling_cloth": 0.7, "sling_inner": 0.7}
 func _whitens(m: MeshInstance3D) -> void:
 	for k in m.mesh.get_surface_count():
-		var s := m.get_active_material(k) as ShaderMaterial; if s == null or s.shader.resource_path != "res://kit/plate.gdshader": continue
-		var what := m.mesh.surface_get_material(k).resource_name; var hue: int = m.get_meta("hue", -1) if what == "cloth" else -1; var key := "%s/%s/%d" % [what, s.get_instance_id(), hue]
-		if not has_meta("s" + key.md5_text()): var own: ShaderMaterial = s.duplicate(); set_meta("s" + key.md5_text(), own); _skins.append(own); if hue >= 0: own.set_shader_parameter("paint", HUES[hue])
-		m.set_surface_override_material(k, get_meta("s" + key.md5_text()))
+		var what := m.mesh.surface_get_material(k).resource_name; if not TAKES.has(what): continue
+		var s := m.get_active_material(k) as ShaderMaterial; var hue: int = m.get_meta("hue", -1) if what == "sling_cloth" else -1; var key := ("s%s/%s/%d" % [what, s.get_instance_id(), hue]).md5_text()
+		if not _own.has(key): var one: ShaderMaterial = s.duplicate(); _own[key] = one; _skins.append([one, TAKES[what]]); if hue >= 0: one.set_shader_parameter("colour", HUES[hue])
+		m.set_surface_override_material(k, _own[key])
 
 
 func _solids() -> void:
@@ -180,14 +189,18 @@ func _solids() -> void:
 
 ## The plant makes a little current of its own, and one lamp over it has burned on that ever since.
 func _lit() -> void:
-	var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(1.1, 0.02, 0.12); m.mesh = x; m.material_override = Hall.lamp("bulb"); m.position = STANDS + Vector3(2.2, 2.62, 0.20); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); var hood := MeshInstance3D.new(); var y := BoxMesh.new(); y.size = Vector3(1.2, 0.05, 0.20); hood.mesh = y; hood.material_override = Hall.paint("iron") if Hall.PAINTS.has("iron") else null; hood.position = m.position + Vector3(0, 0.035, -0.02); add_child(hood)
-	var l := OmniLight3D.new(); l.light_color = GLOW; l.light_energy = 1.7; l.omni_range = 9.0; l.omni_attenuation = 1.2; l.position = m.position + Vector3(0, -0.12, 0.25); l.shadow_enabled = room.game.settings.quality > 0; add_child(l)
+	var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(1.08, 0.008, 0.066); m.mesh = x; m.material_override = Hall.lamp("bulb"); m.position = STANDS + Vector3(2.2, 2.612, 0.20); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+	var l := OmniLight3D.new(); l.light_color = GLOW; l.light_energy = 1.7; l.omni_range = 9.0; l.omni_attenuation = 1.2; l.position = m.position + Vector3(0, -0.12, 0.25); l.light_size = 0.30; l.light_specular = 0.0; l.shadow_enabled = room.game.settings.quality > 0; add_child(l)
+	# It is a long tube, so its shadows are soft. But a light with a size is seen in a pane as a ball of fire: what shines in metal and glass comes from a second, of none.
+	var sheen := OmniLight3D.new(); sheen.light_color = GLOW; sheen.light_energy = l.light_energy * 0.05; sheen.light_specular = 10.0; sheen.omni_range = 5.0; sheen.omni_attenuation = l.omni_attenuation; sheen.position = l.position; add_child(sheen)
 
 
 	for n in BURNS.size():
 		if not BURNS[n]: continue
 		var at := Vector3(MillAft.HOLD.position.x + MillAft.BAY * (n / 2 + 0.5) + 1.6, MillAft.HOLD.end.y - 0.315, MID + (3.2 if n % 2 else -3.2)); var s := MeshInstance3D.new(); var z := BoxMesh.new(); z.size = Vector3(2.4, 0.02, 0.38); s.mesh = z; s.material_override = Hall.lamp("bulb").duplicate(); (s.material_override as StandardMaterial3D).emission = COLD_LIGHT; s.position = at; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s)
-		var d := SpotLight3D.new(); d.rotation.x = -PI * 0.5; d.position = at + Vector3(0, -0.1, 0); d.light_color = COLD_LIGHT; d.light_energy = 5.0; d.spot_range = 24.0; d.spot_angle = 68.0; d.spot_attenuation = 0.8; d.spot_angle_attenuation = 0.7; d.shadow_enabled = room.game.settings.quality > 0 and n in [0, 2, 5]; add_child(d); _roof.append([s, d, n / 2])
+		var d := SpotLight3D.new(); d.rotation.x = -PI * 0.5; d.position = at + Vector3(0, -0.1, 0); d.light_color = COLD_LIGHT; d.light_energy = 5.0; d.spot_range = 24.0; d.spot_angle = 68.0; d.spot_attenuation = 0.8; d.spot_angle_attenuation = 0.7; d.shadow_enabled = room.game.settings.quality > 0 and n in [0, 2, 5]; add_child(d)
+		# What comes back off the white cloth under it: without that the crown of the hold is black, which no white room is.
+		var back := OmniLight3D.new(); back.position = Vector3(at.x, BOUNCE.y, MID); back.light_color = COLD_LIGHT; back.light_energy = BOUNCE.x; back.omni_range = BOUNCE.z; back.omni_attenuation = 0.8; back.light_specular = 0.0; add_child(back); _roof.append([s, d, n / 2, back])
 
 
 ## They come on one after another down the hold, each with a stutter.
@@ -196,7 +209,7 @@ func _switched(dt: float, on: bool) -> void:
 	for l: Array in _roof:
 		var t: float = _on - 0.35 - float(l[2]) * 0.45; var lit := on and (t > 0.55 or t > 0.0 and fmod(t, 0.16) < 0.07) or dt == 0.0 and on
 		if (l[0] as Node3D).visible == lit: continue
-		(l[0] as Node3D).visible = lit; (l[1] as Node3D).visible = lit; if lit and t < 0.05 and dt > 0.0: room.game.air.at("breaker", (l[0] as Node3D).global_position, 0.6, 0.9, 40.0)
+		(l[0] as Node3D).visible = lit; (l[1] as Node3D).visible = lit; (l[3] as Node3D).visible = lit; if lit and t < 0.05 and dt > 0.0: room.game.air.at("breaker", (l[0] as Node3D).global_position, 0.6, 0.9, 40.0)
 
 
 func show_as(dt: float) -> void:
@@ -212,7 +225,7 @@ func show_as(dt: float) -> void:
 
 
 func _grows(k: MillKettle) -> void:
-	var beds := clampf(k.ice.faces[MillKettle.BEDS].thick() / 0.004, 0.0, 1.0); if absf(beds - _cased) > 0.004: _cased = beds; for s in _skins: s.set_shader_parameter("frost", beds * 1.22)
+	var beds := clampf(k.ice.faces[MillKettle.BEDS].thick() / 0.004, 0.0, 1.0); if absf(beds - _cased) > 0.004: _cased = beds; for s: Array in _skins: (s[0] as ShaderMaterial).set_shader_parameter("frost", beds * float(s[1]))
 	if _slabs.visible: _ice.set_shader_parameter("torch", room._ice.get_shader_parameter("torch"))
 	# By how much each leaf is open its plates have their share.
 	var thick := k.ice.faces[MillKettle.PLATES].ice / (maxf(k.aft.open(), 0.001) * MillAft.PLATES * MillIce.DENSE) if k.aft.open() > 0.0 else 0.0; var key := thick + k.aft.open(); if absf(key - _thick) < 0.0005: return

@@ -14,10 +14,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, girder, loft, moved, pierced, rounded, shell, up, wear_rims  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, girder, moved, pierced, rounded, shell, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
 
 MID = -16.575
+WAY = 2.15  # to either side of that, what is kept clear where the long way goes through
 HOLD = (54.2, 110.4, -7.0, 9.0, 8.025)  # from, to, foot, top, half her width
 ALONG, BAY, PORT = 61.5, 14.0, (2.08, 1.30, 1.62)
 NAMES = ("HullHead", "HullTrunk", "HullTanks", "HullWaist", "HullHold", "HullNeck", "HullTent", "HullStern", "HullRime")
@@ -70,8 +71,9 @@ def head():
         bolt_head(p, at(cx * k, 1.28 + sy * k, z0 + 0.185, 0, FACE), 0.035, "steel")
     # The sides, the back with the mess's window in it, the top and the floor.
     for s in (-1, 1):
-        m = at(s * x0, cy, cz, 90 * s)
-        p.box("shadow", m @ at(0, 0, -0.16), (long - 1.0, h - 1.0, 0.04), 0)
+        # The dark behind the quilts. On the one side it stops where the long way goes off: this is a hole people went through.
+        for a, b in ([(z0 - 0.5, z1 + 0.5)] if s < 0 else [(z0 - 0.5, MID + WAY), (MID - WAY, z1 + 0.5)]):
+            p.box("shadow", at(s * (x0 - 0.16), cy, (a + b) / 2, 90 * s), (a - b, h - 1.0, 0.04), 0)
         for k in range(6):
             z = z0 - (k + 0.5) * long / 6
             if s > 0 and -19.6 < z < -13.6:  # the long way goes off from here
@@ -91,7 +93,8 @@ def head():
     for k in range(7):  # hoops round it all
         z = min(max(z0 - k * long / 6, z1 + 0.14), z0 - 0.14)
         for s in (-1, 1):
-            bar(p, "frame", at(s * (x0 + 0.05), cy, z), (0.22, h - 1.7, 0.20), 0.05)
+            if s < 0 or abs(z - MID) > WAY:  # nor does a hoop stand in the middle of it
+                bar(p, "frame", at(s * (x0 + 0.05), cy, z), (0.22, h - 1.7, 0.20), 0.05)
             bar(p, "frame", at(s * (x0 - 0.42), y1 - 0.36, z, 0, 0, s * 45), (0.22, 1.35, 0.20), 0.05)
             bar(p, "frame", at(s * (x0 - 0.42), y0 + 0.36, z, 0, 0, -s * 45), (0.22, 1.35, 0.20), 0.05)
         for y in (y0 - 0.04, y1 + 0.04):
@@ -188,9 +191,104 @@ def waist():
     return lean(p)
 
 
+#: Plates that are gone from below the leaves: which side, which of the sixteen along, which of the two rows.
+GONE = {(1, 2, 0), (1, 3, 0), (1, 3, 1), (1, 9, 0), (1, 10, 0), (1, 10, 1), (1, 14, 1), (-1, 4, 0), (-1, 5, 0), (-1, 5, 1), (-1, 11, 1), (-1, 12, 0), (-1, 12, 1)}
+#: And from the top: which along, which across.
+BARE = {(1, 2), (2, 2), (2, 1), (8, 0), (11, 3), (12, 3), (12, 2)}
+#: The frame that stands out between one leaf and the next, and how far. Of one on each side the upper part is gone.
+STANDS, BROKEN = 2.4, {(1, 1): 1.2, (-1, 3): 3.4}
+
+
+def rag(p, r, a, b, down, out, long, n=9, rows=12):
+    """Foil that was the lining of a wall, held along one edge from a to b and torn loose below: it was thrown out when the air went, and has kept
+    the shape it had then. `down` is the way it goes from there, `out` the way it curls."""
+    from mathutils import Vector
+    a, b, down, out = Vector(a), Vector(b), Vector(down).normalized(), Vector(out).normalized()
+    t = [r.uniform(0, math.tau) for _ in range(5)]
+    curl, ends = r.uniform(0.7, 1.7), [r.uniform(0.45, 1.0) for _ in range(4)]
+    grid = []
+    for j in range(rows + 1):
+        row = []
+        for i in range(n + 1):
+            v = i / n
+            w = v * 3
+            k = min(2, int(w))
+            u = j / rows * (ends[k] + (ends[k + 1] - ends[k]) * (w - k) + 0.09 * math.sin(v * 31 + t[0]))
+            turn = u * curl
+            q = a.lerp(b, v + 0.10 * math.sin(u * 5 + t[1]) * u) + down * long * u * math.cos(turn * 0.8) + out * long * u * math.sin(turn)
+            q += out * (0.10 * math.sin(v * 13 + u * 7 + t[2]) + 0.06 * math.sin(v * 29 - u * 17 + t[3])) * min(1.0, u * 4) + down * 0.05 * math.sin(v * 19 + t[4])
+            row.append(tuple(q))
+        grid.append(row)
+    sheet(p, "silver", grid)
+
+
+def opened(p, r, x, y, z, s, wide, tall, flap=True):
+    """Where a plate is gone from her side: the bars it was fixed to, the foil behind them, crushed, and what is left of that hanging out."""
+    n, m, t = 9, 7, r.uniform(0, 9)
+    grid = [[(x + (i / n - 0.5) * wide, y + (j / m - 0.5) * tall, z - s * (0.055 + 0.030 * math.sin(i * 2.3 + j * 1.7 + t) * math.sin(j * 2.9 + t))) for i in range(n + 1)] for j in range(m + 1)]
+    sheet(p, "silver", grid, 0.01)
+    for u in (-0.27, 0.24):
+        bar(p, "frame", at(x + u * wide, y, z), (0.16, tall, 0.13), 0.03)
+    bar(p, "frame", at(x, y + 0.18 * tall, z + s * 0.01), (wide, 0.13, 0.11), 0.03)
+    if flap:
+        e = r.choice((-1, 1)) * wide / 2
+        rag(p, r, (x + e, y + tall * 0.46, z + s * 0.06), (x + e, y - tall * 0.30, z + s * 0.06), (-math.copysign(1, e) * 0.8, -0.35, 0), (0, 0.1, s), r.uniform(3.0, 5.2))
+
+
+def stands(p, x, s, z, y0, y1):
+    """One of the frames: two posts well out from her side, tied back to it and to each other, with a tie across every bay by turns."""
+    far = z + s * STANDS
+    n = max(2, round((y1 - y0) / 2.1))
+    ys = [y0 + (y1 - y0) * k / n for k in range(n + 1)]
+    for d in (-0.55, 0.55):
+        girder(p, "frame", (x + d, y0 - 0.1, far), (x + d, y1 + 0.1, far), 0.20, 0.26, 0.04, 0.02)
+        for k, y in enumerate(ys):
+            girder(p, "frame", (x + d, y, z), (x + d, y, far), 0.12, 0.16, 0.03, 0.01)
+            if k < n:
+                a, b = ((z, far), (far, z))[k % 2]
+                girder(p, "frame", (x + d, y, a), (x + d, ys[k + 1], b), 0.09, 0.09, 0.02, 0.01)
+    for k, y in enumerate(ys):
+        girder(p, "frame", (x - 0.55, y, far), (x + 0.55, y, far), 0.12, 0.14, 0.03, 0.01)
+        if k < n:
+            girder(p, "frame", (x - 0.55 if k % 2 else x + 0.55, y, far), (x + 0.55 if k % 2 else x - 0.55, ys[k + 1], far), 0.08, 0.08, 0.02, 0.01)
+
+
+#: How far each pair of frames goes on over her top, where the leaves were wound up to from both sides.
+OVER = (4.2, 0.0, 6.4, 0.0, 3.0)
+
+
+def topside(p, r, y):
+    """What stands on her top, and makes her a shape against the dark from as far off as the ship: a yard across each pair of the tall frames,
+    three cradles with two tanks of water still in them, and the lining of the third bay, that came out whole and froze as it blew."""
+    for k in (0, 2, 4):
+        x, high = min(54.5 + BAY * k, 109.7), y + OVER[k] - 0.3
+        for d in (-0.55, 0.55):
+            girder(p, "frame", (x + d, high, MID - 11.0), (x + d, high, MID + 11.0), 0.46, 0.50, 0.06, 0.03)
+        for i in range(10):
+            z = MID - 11.0 + 2.2 * i
+            girder(p, "frame", (x - 0.55 if i % 2 else x + 0.55, high, z), (x + 0.55 if i % 2 else x - 0.55, high, z + 2.2), 0.12, 0.12, 0.02, 0.01)
+        for s in (-1, 1):
+            girder(p, "frame", (x, y, MID + s * 3.0), (x, high, MID + s * 7.5), 0.42, 0.42, 0.05, 0.02)
+    rad, long = 2.35, 11.0
+    for n, z in enumerate((MID - 5.2, MID, MID + 5.2)):
+        x = 84.4 if n else 96.8
+        for t in (2.2, long - 2.2):
+            for d in (-1, 1):
+                girder(p, "frame", (x + t, y, z + d * 2.0), (x + t, y + 1.5, z + d * 2.4), 0.34, 0.30, 0.04, 0.02)
+            girder(p, "frame", (x + t, y + 0.35, z - 2.1), (x + t, y + 0.35, z + 2.1), 0.34, 0.30, 0.04, 0.02)
+        if n != 1:
+            tank(p, x, y + 0.5 + rad, z, long, rad)
+        else:  # its straps, let go
+            for t in (2.2, long - 2.2):
+                p.pipe("frame", [(x + t, y + 1.5, z + 2.4), (x + t + 0.3, y + 3.6, z + 3.0), (x + t + 1.0, y + 5.0, z + 2.0), (x + t + 1.2, y + 5.3, z + 0.4)], 0.09, 0.6, 8)
+    for n in range(4):
+        x = 69.6 + n * 2.6
+        rag(p, r, (x, y - 0.1, MID + 5.6 - n * 0.7), (x + 2.8, y - 0.1, MID + 5.0 - n * 0.7), (0.35, 1, -0.25), (0.7, 0.1, 0.5), r.uniform(8.0, 12.5), 12, 16)
+
+
 def hold():
     """The cargo's box, pale, so that the sun should not get at it, with a port over each walk and the leaves folded over them."""
-    p, r = Piece("HullHold"), random.Random(7)
+    p, r, torn = Piece("HullHold"), random.Random(7), random.Random(70)
     x0, x1, y0, y1, half = HOLD
     cy, tall, n = (y0 + y1) / 2, y1 - y0, 8
     x0, x1 = x0 - 0.45, x1 + 0.6
@@ -206,26 +304,30 @@ def hold():
             p.box("shadow", at((a + b) / 2, py, z - s * 0.10), (b - a, ph + 0.52, 0.03), 0)
         for q in ports:
             m = at(q, py, z, turn)
-            pierced(p, "ceramic", m, rounded(3.3, 2.5, 0.14, 4), [rounded(pw + 0.06, ph + 0.06, 0.34, 8)], 0.14, 0.04)
+            pierced(p, "tan", m, rounded(3.3, 2.5, 0.14, 4), [rounded(pw + 0.06, ph + 0.06, 0.34, 8)], 0.14, 0.04)
             bezel(p, "steel", m @ at(0, 0, 0.05), (pw + 0.40, ph + 0.40, 0.48), (pw + 0.04, ph + 0.04, 0.34), 0.10, 0.03, n=8)
         cells = 16
         step = (x1 - x0) / cells
         for k in range(cells):
             x = x0 + (k + 0.5) * step
-            for y, hh in ((-5.35, 3.1), (-2.10, 3.1), (5.0, 3.7), (7.95, 2.0)):
-                shell(p, "ceramic" if r.random() < 0.85 else "bone", at(x, y, z + r.uniform(-0.01, 0.01), turn), (step - 0.09, hh - 0.09, 0.14), 0.16, 0.05)
+            for row, (y, hh) in enumerate(((-5.35, 3.1), (-2.10, 3.1), (5.0, 3.7), (7.95, 2.0))):
+                mat, lies = "tan" if r.random() < 0.85 else "tan_pale", r.uniform(-0.01, 0.01)
+                if (s, k, row) in GONE:
+                    opened(p, torn, x, y, z, s, step, hh, (k + row) % 2 == 0)
+                    continue
+                shell(p, mat, at(x, y, z + lies, turn), (step - 0.09, hh - 0.09, 0.14), 0.16, 0.05)
             a, b = x - step / 2, x + step / 2  # beside the ports, cut to fit
             for q in ports:
                 if a < q + 1.70 and b > q - 1.70:
                     a, b = (a, min(b, q - 1.70)) if x < q else (max(a, q + 1.70), b)
             if b - a > 0.5:
-                shell(p, "ceramic", at((a + b) / 2, 1.38, z, turn), (b - a - 0.09, 3.6, 0.14), 0.16, 0.05)
+                shell(p, "tan", at((a + b) / 2, 1.38, z, turn), (b - a - 0.09, 3.6, 0.14), 0.16, 0.05)
         for q in ports:
-            shell(p, "ceramic", at(q, -0.12, z, turn), (3.30, 0.70, 0.14), 0.14, 0.05)
-            shell(p, "ceramic", at(q, 3.04, z, turn), (3.30, 0.28, 0.14), 0.10, 0.04)
+            shell(p, "tan", at(q, -0.12, z, turn), (3.30, 0.70, 0.14), 0.14, 0.05)
+            shell(p, "tan", at(q, 3.04, z, turn), (3.30, 0.28, 0.14), 0.10, 0.04)
     # The top and the foot, with broad ribs over them that the sides hang from.
     for y, pitch in ((y1 + 0.50, 90), (y0 - 0.50, -90)):
-        clad(p, r, "ceramic", at((x0 + x1) / 2, y, MID, 0, pitch), x1 - x0, half * 2 - 0.6, 16, 4, corner=0.18)
+        clad(p, r, "tan", at((x0 + x1) / 2, y, MID, 0, pitch), x1 - x0, half * 2 - 0.6, 16, 4, corner=0.18, skip=BARE if pitch > 0 else ())
         p.box("shadow", at((x0 + x1) / 2, y - math.copysign(0.10, pitch), MID), (x1 - x0, 0.03, half * 2 + 0.7), 0)
         for k in range(5):
             x = 54.5 + BAY * k
@@ -236,13 +338,27 @@ def hold():
         x = 54.5 + BAY * k
         for s in (-1, 1):
             bar(p, "frame", at(min(x, x1 - 0.3), cy, MID + s * (half + 0.60)), (0.60, tall + 0.6, 0.30), 0.08)
+            top = BROKEN.get((s, k), y1 + 0.5 + OVER[k])
+            stands(p, min(x, x1 - 0.7), s, MID + s * (half + 0.62), y0 - 0.4, top)
+            if (s, k) in BROKEN:  # bent out where it was torn from
+                for d in (-0.55, 0.55):
+                    p.pipe("frame", [(x + d, top, MID + s * (half + 0.62 + STANDS)), (x + d, top + 1.0, MID + s * (half + 0.7 + STANDS)), (x + d * 1.3, top + 1.9 + d, MID + s * (half + 1.7 + STANDS)), (x + d * 1.5 + 0.4, top + 2.1 + d, MID + s * (half + 2.9 + STANDS))], 0.085, 0.4, 8)
+                rag(p, torn, (x - 0.5, y1 - 0.4, MID + s * (half + 0.75)), (x + 0.5, y1 - 0.4, MID + s * (half + 0.75)), (0.1, -1, 0.1 * s), (0.25, 0, s), 6.5)
+    # Where the top is bare: ribs, and the foil under them, blown up through the gap.
+    wide, deep = (x1 - x0) / 16, (half * 2 - 0.6) / 4
+    for i, j in BARE:
+        x, z = x0 + (i + 0.5) * wide, MID + half - 0.3 - (j + 0.5) * deep
+        for u in (-0.3, 0.05, 0.36):
+            bar(p, "frame", at(x + u * wide, y1 + 0.46, z), (0.14, 0.12, deep), 0.03)
+        rag(p, torn, (x - wide * 0.45, y1 + 0.47, z - deep * 0.42), (x + wide * 0.45, y1 + 0.47, z - deep * 0.42), (0, 0.05, 1), (0.1, 1, 0), torn.uniform(4.0, 7.5))
+    topside(p, torn, y1 + 0.6)
     # Her two ends: what the waist goes into, and what the neck comes out of.
     pierced(p, "frame", at(x0, cy, MID, 90), rounded(half * 2 + 1.0, tall + 1.0, 0.5, 5), [moved(rounded(7.3, 4.8, 0.6, 6), 0, 1.5 - cy)], 0.24, 0.06)
-    clad(p, r, "ceramic", at(x0 - 0.16, cy, MID, -90), half * 2 + 0.2, tall + 0.2, 5, 5, skip={(1, 2), (2, 2), (3, 2), (1, 3), (2, 3), (3, 3)})
+    clad(p, r, "tan", at(x0 - 0.16, cy, MID, -90), half * 2 + 0.2, tall + 0.2, 5, 5, skip={(1, 2), (2, 2), (3, 2), (1, 3), (2, 3), (3, 3)})
     pierced(p, "frame", at(x1, cy, MID, 90), rounded(half * 2 + 1.0, tall + 1.0, 0.5, 5), [rounded(10.6, 10.6, 5.2, 14)], 0.24, 0.06)
     for i in (-1, 1):
         for j in (-1, 1):
-            shell(p, "ceramic", at(x1 + 0.16, cy + j * 6.6, MID + i * 4.2, 90), (8.0, 3.1, 0.14), 0.3, 0.05)
+            shell(p, "tan", at(x1 + 0.16, cy + j * 6.6, MID + i * 4.2, 90), (8.0, 3.1, 0.14), 0.3, 0.05)
     wear_rims(p, 0.014, 0.016)
     return lean(p)
 
@@ -421,8 +537,10 @@ def rime():
             faces.append((k + a, k + b, k + 3 + b, k + 3 + a))
             faces.append((k + 3 + a, k + 3 + b, k + 6))
 
-    def seam(a, b, out, much, big):
-        """Along a line, thick here and thin there."""
+    rough = random.Random(5)
+
+    def seam(a, b, out, much, big, step=0.35):
+        """Along a line, thick here and thin there, and nothing at its two ends. With a short `step` its lip is as lumpy as it is seen from near by."""
         long = math.dist(a, b)
         swell = [r.uniform(0, math.tau) for _ in range(3)]
         for _ in range(int(long * much * 0.7)):
@@ -433,19 +551,23 @@ def rime():
             q = tuple(a[i] + (b[i] - a[i]) * u + r.gauss(0, 0.045) for i in range(3))
             feather(q, out, big * (0.18 + 0.95 * s * r.random() ** 1.4))
         # The lip under them.
-        n = max(4, int(long / 0.35))
+        n = max(4, int(long / step))
         pts, rad = [], []
         for i in range(n + 1):
             u = i / n
             s = 0.5 + 0.5 * math.sin(u * long * 0.55 + swell[0]) * math.sin(u * long * 0.21 + swell[1])
             pts.append(tuple(a[j] + (b[j] - a[j]) * u for j in range(3)))
             rad.append(0.015 + 0.10 * s * big + 0.02 * math.sin(u * long * 5.1 + swell[2]) * s)
+            rad[-1] *= min(1.0, u * long / 0.7, (1 - u) * long / 0.7) ** 0.6
+            if step < 0.2:
+                rad[-1] *= rough.uniform(0.45, 1.25)
+                pts[-1] = tuple(v + rough.gauss(0, 0.012) for v in pts[-1])
         lip(verts, faces, pts, rad)
 
     # Round the porch, thick: the last way out of her that anybody used.
     z = 1.27
     for a, b, out in (((-2.2, -0.45, z), (-2.2, 3.0, z), (-0.7, 0, 1)), ((2.2, -0.45, z), (2.2, 3.0, z), (0.7, 0, 1)), ((-2.1, 3.12, z), (2.1, 3.12, z), (0, 0.7, 1)), ((-2.1, -0.56, z), (2.1, -0.56, z), (0, -0.7, 1))):
-        seam(a, b, out, 95, 0.20 if out[1] < 0 else 0.55)  # kept short below, or they are icicles, and nothing here ever dripped
+        seam(a, b, out, 95, 0.20 if out[1] < 0 else 0.55, 0.09)  # kept short below, or they are icicles, and nothing here ever dripped
     # Every hoop of the long way, and where it joins her head and the waist.
     for k in range(9):
         x = 5.0 + k * 29.0 / 8

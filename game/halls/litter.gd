@@ -41,18 +41,24 @@ static func strew(hall: Hall, ore: Array[Vector3], works: Array[Vector3], wide: 
 
 
 static func _stain(hall: Hall, kind: String, at: Vector3, across: float, turn: float) -> void:
-	var d := Decal.new(); d.size = Vector3(across, 0.24, across * 0.8); d.position = at; d.rotation.y = turn; d.texture_albedo = _look(kind)[0]; d.texture_orm = _look(kind)[1]; d.albedo_mix = 0.85; d.upper_fade = 0.1; d.lower_fade = 0.1; d.normal_fade = 0.6; d.cull_mask = 1
+	var d := Decal.new(); d.size = Vector3(across, 0.24, across * 0.8); d.position = at; d.rotation.y = turn; var look := _look(kind, absi(int(at.x * 37.0 + at.z * 13.0)) % KEPT); d.texture_albedo = look[0]; d.texture_orm = look[1]; d.albedo_mix = 0.85; d.upper_fade = 0.1; d.lower_fade = 0.1; d.normal_fade = 0.6; d.cull_mask = 1
 	d.distance_fade_enabled = true; d.distance_fade_begin = SEEN; d.distance_fade_length = 6.0; hall.add_child(d)
 
 
+## How many blots of each kind are made: the first is fresh, each after it older. Oil creeps, dries brown from the rim in, and takes up dust.
+const KEPT := 5
+
+
 ## A blot with a ragged edge and a few drips thrown clear of it: its colour, and how it shines.
-static func _look(kind: String) -> Array:
-	if _stains.has(kind): return _stains[kind]
-	var n := FastNoiseLite.new(); n.seed = kind.hash() % 1000; n.frequency = 0.022; n.fractal_octaves = 4; var size := 256
-	var col: Color = {"oil": Color(0.012, 0.010, 0.009), "soot": Color(0.03, 0.028, 0.027), "rust": Color(0.20, 0.075, 0.025)}[kind]; var most: float = {"oil": 0.92, "soot": 0.6, "rust": 0.45}[kind]
-	var a := Image.create(size, size, true, Image.FORMAT_RGBA8); var orm := Image.create(size, size, true, Image.FORMAT_RGBA8)
+static func _look(kind: String, which: int) -> Array:
+	var key := "%s %d" % [kind, which]; if _stains.has(key): return _stains[key]
+	var n := FastNoiseLite.new(); n.seed = absi(key.hash()) % 1000; n.frequency = [0.022, 0.014, 0.030, 0.011, 0.018][which]; n.fractal_octaves = 4; var size := 256; var oil := kind == "oil"; var age := which / float(KEPT - 1) if oil else 1.0
+	var col: Color = {"oil": Color(0.012, 0.010, 0.009).lerp(Color(0.055, 0.042, 0.030), age), "soot": Color(0.03, 0.028, 0.027), "rust": Color(0.20, 0.075, 0.025)}[kind]; var most: float = {"oil": lerpf(0.90, 0.42, age), "soot": 0.6, "rust": 0.45}[kind]
+	var a := Image.create(size, size, true, Image.FORMAT_RGBA8); var orm := Image.create(size, size, true, Image.FORMAT_RGBA8); var long := [1.0, 1.5, 1.0, 1.9, 1.25][which] as float if oil else 1.0
 	for y in size:
 		for x in size:
-			var r := Vector2(x - size * 0.5, y - size * 0.5).length() / (size * 0.5); var v := 1.0 - r * 1.15 + n.get_noise_2d(x, y) * 0.75; var edge := smoothstep(0.30, 0.38, v) if kind == "oil" else smoothstep(0.15, 0.75, v)
-			edge *= smoothstep(1.0, 0.86, r); a.set_pixel(x, y, Color(col, edge * most)); orm.set_pixel(x, y, Color(1.0, 0.16 if kind == "oil" else 0.95, 0.0, edge))
-	a.generate_mipmaps(); orm.generate_mipmaps(); _stains[kind] = [ImageTexture.create_from_image(a), ImageTexture.create_from_image(orm)]; return _stains[kind]
+			var by := Vector2(x - size * 0.5, y - size * 0.5) / (size * 0.5); var r := by.length(); var v := 1.0 - Vector2(by.x, by.y * long).length() * 1.15 + n.get_noise_2d(x, y) * 0.75
+			var edge := smoothstep(0.24, lerpf(0.36, 0.80, age), v) if oil else smoothstep(0.15, 0.75, v)
+			if oil: edge = edge * lerpf(1.0, 0.70 + 0.9 * n.get_noise_2d(x * 2.3 + 400.0, y * 2.3), age) + age * 0.35 * smoothstep(0.20, 0.27, v) * (1.0 - smoothstep(0.27, 0.42, v))
+			edge = clampf(edge, 0.0, 1.0) * smoothstep(1.0, 0.86, r); a.set_pixel(x, y, Color(col, edge * most)); orm.set_pixel(x, y, Color(1.0, lerpf(0.16, 0.62, age) if oil else 0.95, 0.0, edge))
+	a.generate_mipmaps(); orm.generate_mipmaps(); _stains[key] = [ImageTexture.create_from_image(a), ImageTexture.create_from_image(orm)]; return _stains[key]

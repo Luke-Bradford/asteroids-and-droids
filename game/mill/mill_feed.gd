@@ -72,7 +72,7 @@ func setup(g: MillGame) -> void:
 	for k in LUMPS.size(): _flying.append(_many(hall, LUMPS[k]))
 
 
-func _hang(what: String) -> MeshInstance3D: var m := game.view.hall.put(what, MillIntake.SEAT, 0, true); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(game.rock._outside, false); return m
+func _hang(what: String) -> MeshInstance3D: var m := game.view.hall.put(what, MillIntake.SEAT, 0, true); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillRock.SHADE; m.reparent(game.rock._outside, false); return MillRock.dress(m)
 
 
 ## Any number of one lump, drawn at once.

@@ -15,8 +15,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from mill_hall import cog  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, flex, gland, handrail, hoop as round_bar, loft, pierced, pod, rounded, shell, soften, up, wear_rims  # noqa: E402
+from parts import bar, bezel, bolt_head, flex, gland, handrail, hoop as round_bar, loft, pierced, pod, rounded, shell, soften, up, wear_rims  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 AXIS = 2.9
@@ -246,7 +245,7 @@ def link():
     return lean(p)
 
 
-def vessel(name="Vessel", opening=False):
+def vessel(name="Vessel", opening=False, slits=True):
     """Five metres of what the fire is held in. It touches nothing hot: the magnets keep it off. Slits to see by, a flange in the middle of each gap."""
     p = Piece(name)
     prof = [(TUBE, -2.5), (TUBE, -2.44), (TUBE + 0.17, -2.42), (TUBE + 0.17, -2.32), (TUBE, -2.30), (TUBE, 2.30), (TUBE + 0.17, 2.32), (TUBE + 0.17, 2.42), (TUBE, 2.44), (TUBE, 2.5)]
@@ -279,7 +278,7 @@ def vessel(name="Vessel", opening=False):
             a = (k + 0.5) * math.tau / 20
             bolt_head(p, at((TUBE + 0.17) * math.cos(a), AXIS + (TUBE + 0.17) * math.sin(a), z, 0, 0, math.degrees(a) - 90), 0.022, "steel", 6)
     # Three slits either side of the hoop, with thick glass in them.
-    for z in ((-1.35, 1.35) if not opening else (-1.35,)):
+    for z in ((-1.35, 1.35) if not opening else (-1.35,)) if slits else ():
         for a in (18, -18, 162, 198):
             m = at(0, AXIS, z, 0, 0, a) @ at(TUBE - 0.02, 0, 0, 90)
             bezel(p, "iron", m, (0.96, 0.24, 0.11), (0.80, 0.085, 0.04), 0.065, 0.02, n=5)
@@ -425,7 +424,7 @@ def beams():
             bolt_head(p, gun @ at(0.29 * math.cos(b), 2.075, 0.29 * math.sin(b), 0, -90), 0.022, "steel", 6)
         loft(p, "frame", at(x + s * 0.12, y + 0.34, z), [(0.44, 0.62, 0.08, 0.0), (0.34, 0.44, 0.08, 0.20), (0.34, 0.44, 0.08, 1.10)], n=4)  # hung from the slope of the hall
     for k, y in enumerate((0.62, 1.02)):  # out hot and back warm, and through the hull
-        p.pipe("iron", [(-1.35, AXIS - 0.95 + 0.5 * k, 1.28 + 0.36 * k), (-2.55, AXIS - 0.95 + 0.5 * k, 1.28 + 0.36 * k), (-3.05, y, 1.28 + 0.36 * k), (-5.62, y, 1.28 + 0.36 * k)], 0.125, 0.22, 20)
+        p.pipe("iron", [(-1.35, AXIS - 0.95 + 0.5 * k, 1.28 + 0.36 * k), (-2.55, AXIS - 0.95 + 0.5 * k, 1.28 + 0.36 * k), (-3.05, y, 1.28 + 0.36 * k), (-5.90, y, 1.28 + 0.36 * k)], 0.125, 0.22, 20)
         p.lathe("steel", at(-5.36, y, 1.28 + 0.36 * k, 0, 0, 90), [(0.125, -0.06), (0.20, -0.05), (0.20, 0.05), (0.125, 0.06)], 26)
     wear_rims(p, 0.010, 0.010)
     return lean(p)
@@ -438,8 +437,9 @@ def passage():
     """The short way between the wheels and the long fire: a tunnel through what keeps the one from the other. Its floor's middle is at 0, it is 3.9 long."""
     p = Piece("Passage")
     w, h, n = DOOR[1], DOOR[2], 3.90
-    p.box("sole", at(0, -0.06, 0), (w * 2, 0.12, n), 0.004)
-    p.box("iron", at(0, h + 0.06, 0), (w * 2 + 0.24, 0.12, n), 0.01)
+    # The room of the wheels carries its own floor and lintel 0.15 into this end, so ours begin where those stop.
+    p.box("sole", at(0, -0.06, 0.08), (w * 2, 0.12, n - 0.16), 0.004)
+    p.box("iron", at(0, h + 0.06, 0.08), (w * 2 + 0.24, 0.12, n - 0.16), 0.01)
     for s in (-1, 1):
         p.box("shadow", at(s * (w + 0.14), h / 2, 0), (0.05, h, n), 0)
         for k in range(2):
@@ -619,7 +619,7 @@ def pump():
         p.lathe("iron", m, [(0, -0.58), (0.30, -0.58), (0.42, -0.52), (0.50, -0.42), (0.50, 0.42), (0.42, 0.52), (0.30, 0.58), (0, 0.58)], 56)
         for k in range(7):
             p.lathe("steel", m @ at(0, -0.36 + 0.12 * k, 0), [(0.50, -0.012), (0.545, -0.012), (0.55, 0.0), (0.545, 0.012), (0.50, 0.012)], 56)
-        p.pipe("bone", [(s * 0.68, 1.48, -0.06), (s * 0.68, 1.62 if s < 0 else 2.02, -0.06), (s * 0.68, 1.62 if s < 0 else 2.02, -0.44)], 0.10, 0.14, 18)
+        p.pipe("bone", [(s * 0.68, 1.48, -0.06), (s * 0.68, 1.62 if s < 0 else 2.02, -0.06)], 0.10, 0.14, 18)  # straight up into its line
         p.lathe("steel", at(s * 0.68, 1.50, -0.06), [(0, 0.0), (0.17, 0.0), (0.17, 0.05), (0.10, 0.06)], 24)
     pod(p, "bone", at(0, 0.62, 0.30), (0.62, 0.42, 0.16), 0.06, 0.03, 0.01, 5, 4)
     wear_rims(p, 0.008, 0.008)
@@ -634,7 +634,7 @@ def tanks():
         p.lathe("bone", m, [(0, -1.32), (0.20, -1.30), (0.38, -1.20), (0.48, -1.02), (0.48, 1.02), (0.38, 1.20), (0.20, 1.30), (0, 1.32)], 60)
         for x in (-0.74, 0.74):
             p.lathe("frame", at(x, y, -0.02, 0, 0, 90), [(0.48, -0.09), (0.53, -0.08), (0.53, 0.08), (0.48, 0.09)], 60)
-        p.pipe("steel", [(1.30, y, -0.02), (1.52, y, -0.02), (1.52, 2.60, -0.02), (1.52, 2.60, -0.50)], 0.035, 0.10, 14)
+        p.pipe("steel", [(1.30, y, -0.02), (1.52, y, -0.02), (1.52, 2.60, -0.02), (1.52, 2.60, -0.90)], 0.035, 0.10, 14)
     for x in (-0.74, 0.74):
         loft(p, "frame", up(x, 0, -0.24), [(0.46, 0.80, 0.08, 0.0), (0.30, 0.50, 0.08, 0.30), (0.30, 0.40, 0.08, 2.50)], n=4)
     pod(p, "hull", at(0, 1.30, 0.42), (0.86, 0.42, 0.14), 0.06, 0.03, 0.01, 5, 4)

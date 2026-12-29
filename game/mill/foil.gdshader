@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 // Thin film of metal laid over a droid to keep its heat in. It was folded small for a long time and is never flat again: soft hollows, with
 // hard creases running between them. Laid on in panels, with a taped seam between them.
+#include "res://kit/air.gdshaderinc"
 uniform vec3 hue : source_color = vec3(0.90, 0.84, 0.72);
 uniform float hollows = 21.0;
 uniform float panels = 5.0;
@@ -28,4 +29,5 @@ void fragment() {
 	float seam = abs(fract(at.z * panels + 0.31) - 0.5) * 2.0; float tape = smoothstep(0.90, 0.915, seam);
 	ALBEDO = mix(hue * (0.84 + 0.10 * big.w - 0.30 * crease), vec3(0.58, 0.50, 0.36), tape * 0.75);
 	METALLIC = mix(0.88, 0.35, tape); ROUGHNESS = mix(0.24 + 0.10 * mid.w + 0.12 * crease, 0.5, tape); SPECULAR = 0.6;
+	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }

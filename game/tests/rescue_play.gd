@@ -42,6 +42,9 @@ func _climb() -> void:
 	var here := g.body.position; await idle(1.5); check(g.body.position.distance_to(here) < 0.08, "and it stays put: %.2f" % g.body.position.distance_to(here))
 	check(await ahead(func() -> bool: return g.body.position.y > 7.0, 6.0), "to the walkway: " + where()); check(await ahead(func() -> bool: return g.climb.frame.y.y < -0.6 or g.body.position.y > 8.4, 6.0), "out along its underside, or up past it: " + where()); _still("under")
 	await tap(KEY_SPACE); check(await until(func() -> bool: return g.climb.grips and g.body.position.y < 2.5, 5.0) , "let go, and land: " + where()); await idle(0.7); check(g.climb.grips and g.body.position.y < 2.5, "and holds what it landed on: " + where())
+	# Let go of close beside a wall: what one only falls past is not caught hold of.
+	g.climb.frame = Basis.IDENTITY; g.climb.grips = false; g.climb._free = 0.0; g.body.velocity = Vector3.ZERO; g.body.position = Vector3(-18.2, 6.0, 47.1)
+	check(await until(func() -> bool: return g.climb.grips, 5.0) and g.body.position.y < 2.5, "falls past the wall, down to the floor: " + where())
 	# Up the fallen girder, and round it.
 	await put(Vector3(-9.0, 0.05, 54.5)); await idle(0.5); var wreck: MillLength = g.things[g.sim.wreck()]; g.yaw = PI / 2; check(await ahead(func() -> bool: return g.stands_on() == wreck, 4.0), "on to the girder: " + where()); check(await ahead_to(Vector3(-14.5, 6.0, 54.5), func() -> bool: return g.body.position.y > 4.0, 6.0), "and up it: " + where()); _still("girder"); check(wreck.worst > 0.0, "it feels the weight: %.2f" % wreck.worst)
 
@@ -111,7 +114,7 @@ func _sled() -> void:
 	v = run.speed; await put(at.call("car2", Vector3(1.8, 0, 0)) + Vector3(0, 0.05, 0)); await face(at.call("car2", Vector3(-4.0, 0.9, 0))); key(KEY_W, true); await idle(3.0); key(KEY_W, false); print("  shoved to %.2f m/s" % run.speed); check(run.speed < v - 0.5, "shoved, it goes quicker"); check(g.body.position.y < 0.2, "and is not climbed: %.2f" % g.body.position.y)
 	# In front of it.
 	run.speed = -3.0; run.along = maxf(run.along, 40.0); await put(MillSleds.on_run(run.along - 4.5).origin + Vector3(0, 0.05, 0)); var stood := g.body.position; await idle(1.8); check(g.body.position.distance_to(stood) > 0.8, "it does not stop for you: %.1f m" % g.body.position.distance_to(stood)); check(run.speed > -3.0 and run.speed < -1.0, "and is a little slower for it: %.2f" % run.speed); check(g.body.position.y > -0.2 and g.body.position.y < 1.0, "no harm done")
-	check(await until(func() -> bool: return run.speed > -0.9, 40.0), "the far stop turns it"); await idle(0.5); print("  load left: ", load.call()); _still("stop"); var free: float = g.things.values().reduce(func(m: float, t: MillItem) -> float: return maxf(m, t.linear_velocity.length()) if t.kind == "Bars" else m, 0.0); check(free < 5.0, "nothing flung: %.1f" % free)
+	print("  %.0f m to the far stop" % run.along); check(await until(func() -> bool: return run.speed > -0.9, 10.0 + run.along / 0.9), "the far stop turns it: %.1f m, %.2f m/s" % [run.along, run.speed]); await idle(0.5); print("  load left: ", load.call()); _still("stop"); var free: float = g.things.values().reduce(func(m: float, t: MillItem) -> float: return maxf(m, t.linear_velocity.length()) if t.kind == "Bars" else m, 0.0); check(free < 5.0, "nothing flung: %.1f" % free)
 
 
 func _power() -> void: give("pilot", "Canister"); give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "hoist"); join("pilot", "printer")

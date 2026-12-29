@@ -32,6 +32,8 @@ const PAINTS := {
 	"dust": [Color(0.205, 0.190, 0.175), 1.2, 0.02, 0.0, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],
 	"red": [Color(0.255, 0.032, 0.024), 0.5, 0.6, 0.0, 0.2, 0.0, 0.0, 0.3, "green_metal_rust"],
 	"ceramic": [Color(0.5, 0.485, 0.445), 2.6, 0.66, 0.0, 0.12, -0.05, 0.0, 0.62, "green_metal_rust"],
+	"tan": [Color(0.235, 0.212, 0.172), 2.6, 0.70, 0.0, 0.12, -0.05, 0.0, 0.62, "green_metal_rust"],
+	"tan_pale": [Color(0.285, 0.262, 0.215), 2.6, 0.70, 0.0, 0.12, -0.05, 0.0, 0.62, "green_metal_rust"],
 	"bronze": [Color(0.20, 0.17, 0.14), 1.2, 0.65, 0.8, 0.2, -0.2, 0.0, 0.5, "green_metal_rust"],
 	"stone": [Color(0.44, 0.43, 0.41), 3.0, 0.80, 0.0, 0.10, -1.0, 0.0, 0.5, "concrete_floor_painted"],
 	"pad": [Color(0.50, 0.485, 0.45), 1.1, 0.55, 0.0, 0.22, -1.0, 0.0, 0.35, "fabric_leather_02"],
@@ -66,7 +68,7 @@ const PAINTS := {
 	"fill_resin": [Color(0.52, 0.32, 0.10), 0.3, 0.60, 0.0, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],
 	"shadow": [Color(0.05, 0.055, 0.06), 2.0, 0.2, 0.0, 0.3, 0.0, 0.0, 0.5, "metal_plate_02"],
 }
-const LAMPS := {"screen": [Color(0.3, 0.8, 1.0), 2.0], "window": [Color(1.0, 0.76, 0.48), 2.6], "lamp": [Color(1.0, 0.70, 0.42), 5.0], "bulb": [Color(1.0, 0.93, 0.82), 9.0], "beam": [Color(1.0, 0.94, 0.84), 8.0], "strip": [Color(0.93, 0.96, 1.0), 2.8], "seam": [Color(0.42, 0.80, 1.0), 3.4], "lens": [Color(0.25, 0.75, 1.0), 0.22], "ember": [Color(1.0, 0.50, 0.20), 2.0], "heart": [Color(1.0, 0.46, 0.17), 5.0], "plasma": [Color(0.92, 0.70, 1.0), 9.0], "haze": [Color(0.50, 0.24, 0.95), 0.75]}
+const LAMPS := {"screen": [Color(0.3, 0.8, 1.0), 2.0], "window": [Color(1.0, 0.76, 0.48), 2.6], "lamp": [Color(1.0, 0.70, 0.42), 5.0], "bulb": [Color(1.0, 0.93, 0.82), 9.0], "beam": [Color(1.0, 0.94, 0.84), 8.0], "strip": [Color(0.93, 0.96, 1.0), 2.8], "seam": [Color(0.42, 0.80, 1.0), 2.5], "lens": [Color(0.25, 0.75, 1.0), 0.22], "ember": [Color(1.0, 0.50, 0.20), 2.0], "heart": [Color(1.0, 0.46, 0.17), 5.0], "plasma": [Color(0.92, 0.70, 1.0), 9.0], "haze": [Color(0.50, 0.24, 0.95), 0.75]}
 
 ## Whether the hall has power. Without it only the sun and a few cells burn.
 var powered := true
@@ -82,6 +84,7 @@ var group := ""
 var filth := 0.0
 ## Has what is put in stood in air? See paint.
 var aired := true
+var _burning: Array[Material] = []
 
 
 static func _dirt() -> NoiseTexture2D:
@@ -128,10 +131,12 @@ static func ice() -> ShaderMaterial:
 	return _made.ice
 
 
-static func lamp(name: String, on := true) -> StandardMaterial3D:
+## Lamps that burn otherwise here than elsewhere: name -> [colour, how brightly], as in LAMPS.
+var tones := {}
+static func lamp(name: String, on := true, tone: Array = []) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 0.5, 0.48) if name not in ["window", "seam", "ember", "heart", "plasma", "haze"] else Color(0.03, 0.035, 0.04); m.roughness = 0.12 if name != "screen" else 0.55; m.metallic_specular = 0.5 if name != "screen" else 0.12
 	if on:
-		m.emission_enabled = true; m.emission = LAMPS[name][0]; m.emission_energy_multiplier = LAMPS[name][1]
+		m.emission_enabled = true; var t: Array = tone if tone else LAMPS[name]; m.emission = t[0]; m.emission_energy_multiplier = t[1]
 		# A century of dirt on the glass: no lamp here is one flat brightness from edge to edge.
 		if name not in ["screen", "lens"]: m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = _film(); m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE * 0.45
 	return m
@@ -148,18 +153,54 @@ func _load(path: String) -> void:
 
 
 ## Places people went through in clean clothes, in a hall that is not clean: how much of its dirt got there.
-const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35, "HoopBurnt": 0.12, "ColdFeedCut": 0.12, "ColdPump": 0.12, "Tanks": 0.12, "StrikeDesk": 0.05}
+const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35, "PlantSeat": 0.08, "SeatSwitch": 0.08, "Ticker": 0.05}
+
+
+## Pieces that have a skin of their own, and whose they are. Their light is that place's business and no switch's here.
+var fitted := {}
+## What of those is bumped into as something simpler than it looks: name -> mesh.
+var plain := {}
+
+
+## `felt`: what each was before is kept, plain as it is, for hands and feet to find, under its own name or the one given here.
+func wear(place: Fitted, felt := {}, keeps := false) -> void:
+	for n: String in place.pieces:
+		var was: String = felt.get(n, n)
+		if keeps and pieces.has(was) and not fitted.has(was): plain[n] = pieces[was]
+		pieces[n] = place.pieces[n]; fitted[n] = place
+
+
+## Pieces of this hall's own that have been given skins (tools/blender/dress.py), and whose. Their lamps and glass are as they were.
+var dressed := {}
+
+
+## `keeps`: hands and feet go on finding what each was before, plain as it was.
+func dress(place: Fitted, keeps := false) -> void:
+	for n: String in place.pieces:
+		if keeps and pieces.has(n): plain[n] = pieces[n]
+		pieces[n] = place.pieces[n]; dressed[n] = place
 
 
 func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) -> MeshInstance3D:
+	if fitted.has(name):
+		var own := (fitted[name] as Fitted).put(name, at, yaw); add_child(own)
+		if plain.has(name): own.set_meta(MillSolid.PLAIN, plain[name])
+		return own
 	var m := MeshInstance3D.new(); m.mesh = pieces[name]; m.position = at; m.rotation_degrees.y = yaw
+	if plain.has(name): m.set_meta(MillSolid.PLAIN, plain[name])
 	for k in m.mesh.get_surface_count():
 		var what := m.mesh.surface_get_material(k).resource_name
-		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp")) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
+		var clad: Material = (dressed[name] as Fitted).clad(name, what) if dressed.has(name) else null
+		if clad: m.set_surface_override_material(k, clad); continue
+		m.set_surface_override_material(k, glass() if what == "glass" else (lamp(what, alight and (powered or what == "lamp"), tones.get(what, [])) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if group != "" and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
+		if group != "" and alight and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
 	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.
+	# What is told so must not be the last to hold a lamp's skin: the engine lets go of the skin first when the piece is freed, and then asks after it.
+	if moves: for k in m.mesh.get_surface_count(): if LAMPS.has(m.mesh.surface_get_material(k).resource_name): _burning.append(m.get_surface_override_material(k))
 	if moves: m.set_instance_shader_parameter("which", fposmod(at.dot(Vector3(0.1299, 0.7823, 0.3772)) * 7.3, 1.0))
+	# The backs nobody sees are gone from it, and light that comes from behind must be stopped by what is left.
+	if dressed.has(name): m.set_instance_shader_parameter("which", float(absi(hash(at)) % 97)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(m); return m
 
 
@@ -188,7 +229,7 @@ func light(name: String, on: bool) -> bool:
 	if g.on == on: return false
 	g.on = on
 	for l: Light3D in g.lights: l.visible = on
-	for e: Array in g.lamps: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(e[2], on))
+	for e: Array in g.lamps: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(e[2], on, tones.get(e[2], [])))
 	return true
 
 
@@ -200,6 +241,19 @@ func dim(name: String, to: float) -> void:
 	for l: Light3D in g.lights:
 		if not l.has_meta("full"): l.set_meta("full", [l.light_energy, l.light_color])
 		var full: Array = l.get_meta("full"); l.light_energy = full[0] * to * to; l.light_color = (full[1] as Color).lerp(Color(1.0, 0.45, 0.16), (1.0 - to) * 0.9)
+
+
+## What the light of a lamp turned down to `to` is multiplied by.
+static func dimmed(to: float) -> Color: return Color.WHITE.lerp(Color(1.0, 0.45, 0.16), (1.0 - to) * 0.9) * to * to
+
+
+## How far each switch is on, for the light its lamps throw about: what `dim` does to a lamp is done to that too.
+func burning() -> Dictionary:
+	var on := {"": Color.WHITE, "sun": Color.WHITE}
+	for name: String in groups:
+		var g: Dictionary = groups[name]; var bright: float = g.get("bright", 1.0)
+		if g.on: on[name] = dimmed(bright)
+	return on
 
 
 func all_dark() -> void: for name: String in groups: light(name, false)
@@ -225,9 +279,11 @@ func bake(middle: Vector3, size: Vector3) -> VoxelGI:
 	return v
 
 
+## The cold glow that stands for light nobody has worked out.
+const AIR := Color(0.55, 0.68, 0.80)
 static func environment(with_power: bool) -> Environment:
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.004, 0.005, 0.008)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.55, 0.68, 0.80); e.ambient_light_energy = 0.24 if with_power else 0.11
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = AIR; e.ambient_light_energy = 0.24 if with_power else 0.11
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.0; e.tonemap_white = 10.0
 	e.ssao_enabled = true; e.ssao_radius = 1.4; e.ssao_intensity = 2.4; e.ssil_enabled = true; e.ssil_radius = 5.0; e.ssil_intensity = 0.8
@@ -238,10 +294,20 @@ static func environment(with_power: bool) -> Environment:
 	return e
 
 
-## A hard sun: far off, with no air to soften it. Given a wide disc and a heavy blur, its
-## shadow leaks, and daylight comes up speckled through solid hull.
 ## Which way the light of the sun goes.
 const SUN := Vector3(0.74, -0.60, 0.22)
+const SUNLIGHT := 4.4
+## How much of it dust takes up: how plain its beams are.
+const SUN_IN_DUST := 1.7
+## How far off its shadows are worked out, and how finely at each remove. In a hall what matters is the patch by the window thirty metres off, and
+## its edge must be clean; out of doors, one's own feet and the ship.
+static func reach(l: DirectionalLight3D, indoors: bool) -> void:
+	l.directional_shadow_max_distance = 100.0 if indoors else 130.0; l.shadow_blur = 2.5 if indoors else 1.5
+	l.directional_shadow_split_1 = 0.14 if indoors else 0.07; l.directional_shadow_split_2 = 0.32 if indoors else 0.18; l.directional_shadow_split_3 = 0.58 if indoors else 0.45
+
+
+## A hard sun: far off, with no air to soften it. Given a wide disc and a heavy blur, its
+## shadow leaks, and daylight comes up speckled through solid hull.
 static func starlight() -> DirectionalLight3D:
-	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SUN.normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = 4.4; l.light_angular_distance = 0.0
-	l.shadow_enabled = true; l.directional_shadow_max_distance = 130.0; l.directional_shadow_split_1 = 0.07; l.directional_shadow_split_2 = 0.18; l.directional_shadow_split_3 = 0.45; l.shadow_blur = 1.5; l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = 1.7; return l
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(SUN.normalized()); l.light_color = Color(0.90, 0.95, 1.0); l.light_energy = SUNLIGHT; l.light_angular_distance = 0.0
+	l.shadow_enabled = true; reach(l, false); l.shadow_bias = 0.04; l.shadow_normal_bias = 1.2; l.light_volumetric_fog_energy = SUN_IN_DUST; return l

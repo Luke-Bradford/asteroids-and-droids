@@ -47,7 +47,14 @@ static func build(s: Dictionary) -> ArrayMesh:
 	return mesh
 
 
-static func skin(name: String, filth: float, aired := true) -> ShaderMaterial: return Hall.paint("steel", true, 0.08, false) if name == OURS else Hall.paint(name, true, filth, aired)
+## Its paint, hardly chipped: rust gets in at the edges and the cut ends, and does not break out in the middle of a face.
+const CHIPPED := -0.3
+static var _skins := {}
+static func skin(name: String, filth: float, aired := true) -> ShaderMaterial:
+	if name == OURS: return Hall.paint("steel", true, 0.08, false)
+	var key := [name, filth, aired]
+	if not _skins.has(key): var m := Hall.paint(name, true, filth, aired).duplicate() as ShaderMaterial; m.set_shader_parameter("chips", CHIPPED); _skins[key] = m
+	return _skins[key]
 
 
 # --- outlines ------------------------------------------------------------------------------------------

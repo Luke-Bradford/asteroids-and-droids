@@ -33,8 +33,8 @@ for v in range(0, len(views), 3):
         low, big = np.minimum(x, y)[bad], np.maximum(x, y)[bad]; key, n = np.unique(low.astype("i8") * 100000 + big, return_counts=True); ys, xs = np.nonzero(bad)
         for k, count in zip(key, n):
             one, two = int(k // 100000), int(k % 100000)
-            if max(one, two) > len(names) or names[one - 1][1] == names[two - 1][1] != "?":
-                continue  # the same paint on both: it looks the same whichever is in front
+            if max(one, two) > len(names) or names[one - 1] == names[two - 1] and names[one - 1][1] != "?":
+                continue  # the same paint on one piece looks the same whichever is in front; two pieces have each their own light baked in
             fights[(one, two)] += int(count)
             if count > where.get((one, two), (0,))[0]:
                 i = np.nonzero((low == one) & (big == two))[0][0]; where[(one, two)] = (int(count), [round(q, 1) for q in views[v][1:4]], views[v][4], (int(xs[i]), int(ys[i])))

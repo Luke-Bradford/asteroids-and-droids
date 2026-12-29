@@ -69,8 +69,8 @@ func lit_torch(there: bool) -> void: if model.torch != null: model.torch.visible
 ## The hall's own pieces made solid for feet. Done once, the first time anything climbs.
 static func make_solid(hall: MillHall) -> void:
 	if hall.has_meta("clung"): return
-	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "ShoulderSolid", "ShoulderWindow", "WallDoor", "WallPort", "Mouth", "RingHold", "RingBreak", "Trunk", "Feed", "LampArm", "HighBay"]
-	for k in 6: names.append("WallLower%d" % k); names.append("WallUpper%d" % k)
+	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "LandingWall", "LandingPort", "LandingStar", "ShoulderSolid", "ShoulderWindow", "WallDoor", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Feed", "LampArm", "HighBay"]
+	for n: String in hall.pieces: if n.begins_with("WallLower") or n.begins_with("WallUpper"): names.append(n)
 	var want := {}; for n in names: if hall.pieces.has(n): want[hall.pieces[n]] = true
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if want.has(m.mesh): var b := MillSolid.like(m); b.collision_layer = CLING
 
@@ -130,7 +130,8 @@ func _fall(want: Vector3, yaw: float, dt: float) -> float:
 	if hit != null and (_free <= 0.0 or hit.get_normal().dot(frame.y) < 0.5): landed = maxf(0.5, -body.velocity.dot(hit.get_normal())); grips = true; _lost = 0.0; yaw = _lean(hit.get_normal(), 0.5, yaw); body.position = c - frame.y * HIGH; body.velocity = Vector3.ZERO
 	elif _free <= 0.0:
 		var near := _nearest(c); if near.is_empty(): return yaw
-		if c.distance_to(near.position) < HIGH + 0.12: grips = true; landed = 0.5; body.velocity = Vector3.ZERO
+		# Falling, it takes hold of what it is falling to, and not of a wall it only falls past.
+		var to := (near.position as Vector3) - c; if to.length() < HIGH + 0.12 and (pull < 0.05 or to.normalized().dot(body.velocity.normalized()) > 0.35): grips = true; landed = 0.5; body.velocity = Vector3.ZERO
 		# With nothing to pull it down, it draws itself in to whatever a foot can reach.
 		elif pull < 0.05: body.velocity = body.velocity.lerp((near.position - c).normalized() * 1.4, 1.0 - exp(-dt * 6.0))
 	return yaw

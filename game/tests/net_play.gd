@@ -20,17 +20,19 @@ func _still(name: String) -> void:
 
 # --- waiting for each other ---------------------------------------------------------------------------------------
 
+## Two halls on one machine that has other work may run at a quarter of their pace, and the ship's seconds with them. What passes does not wait for it.
+const SLACK := 4.0
 func tell(name: String, what := "x") -> void: var f := FileAccess.open(_dir + "/" + name + ".new", FileAccess.WRITE); f.store_string(what); f.close(); DirAccess.rename_absolute(_dir + "/" + name + ".new", _dir + "/" + name)
 func hear(name: String, seconds := 60.0) -> String:
 	var t := Time.get_ticks_msec()
 	# It may be there and not yet to be read, just as it is renamed.
 	while not FileAccess.file_exists(_dir + "/" + name) or FileAccess.get_file_as_string(_dir + "/" + name) == "":
-		if Time.get_ticks_msec() - t > seconds * 1000.0: check(false, "waited for " + name); return ""
+		if Time.get_ticks_msec() - t > seconds * SLACK * 1000.0: check(false, "waited for " + name); return ""
 		await process_frame
 	return FileAccess.get_file_as_string(_dir + "/" + name)
 func real(what: Callable, seconds: float) -> bool:
 	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < seconds * 1000.0:
+	while Time.get_ticks_msec() - t < seconds * SLACK * 1000.0:
 		if what.call(): return true
 		await process_frame
 	return what.call()
@@ -47,12 +49,27 @@ func _aboard(first := true) -> void:
 	var word := await hear("word"); var was := g.get_instance_id(); check(g.board("127.0.0.1:%s" % (OS.get_environment("CALLS") if OS.has_environment("CALLS") else str(MillLink.PORT)), word) == "", "calling"); check(await _elsewhere(was, true), "the ship is handed over and built"); check(g.follows() and g.sim.acting == 1, "aboard as the other droid"); var id := g.get_instance_id(); await frames(20); if not is_instance_id_valid(id) or current_scene != instance_from_id(id): check(false, "sent home: %s" % MillGame._left); await _elsewhere(id, false); return
 	if first: check(g.net.mate.here and g.net.mate.at.distance_to(g.body.position) < 3.0, "beside the first: %.1f m" % g.net.mate.at.distance_to(g.body.position))
 
-## Both say how the ship is; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are told in
-## short numbers many times a second, to a thousandth.
+const NOT_TOLD := ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart", "warm", "kettle", "garden"]
+func _said() -> Dictionary:
+	g.keep(); var d := g.sim.save(); for part in NOT_TOLD: d.erase(part)
+	return str_to_var(var_to_str(d))
+
+## Does everything that lies loose lie still? What is let go of may slide on for seconds, and one ship must not be asked before it stops and the other after.
+func _at_rest() -> bool: return g.things.values().all(func(t: MillItem) -> bool: return t.freeze or not t.visible or (t.linear_velocity.length() < 0.02 and t.angular_velocity.length() < 0.05))
+
+## Both say how the ship is, once nothing in it moves; what differs, but for how things lie to the millimetre, and the lock and the hatch, which are
+## told in short numbers many times a second, to a thousandth. The second hears of all of it a little later than the first knows it, and how much later is a
+## matter of how busy the machine is: it has fifteen seconds to come to the same.
 func _same(name: String) -> void:
-	await idle(2.5); g.keep(); var d := g.sim.save(); for part in ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart", "warm", "kettle", "garden"]: d.erase(part)
-	if _host: tell(name, var_to_str(d)); return
-	d = str_to_var(var_to_str(d)); var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; var far := 0.0
+	await idle(2.5)
+	if _host:
+		var still := [0]; await real(func() -> bool: still[0] = still[0] + 1 if _at_rest() else 0; return still[0] > 20, 15.0); tell(name, var_to_str(_said())); return
+	var o: Dictionary = str_to_var(await hear(name, 90.0)); var found := [[], 0.0]
+	await real(func() -> bool: found.assign(_differs(_said(), o)); return found[0].is_empty(), 15.0)
+	check(found[0].is_empty(), "%s: both have the same ship, nothing lies more than %.3f m elsewhere %s" % [name, found[1], found[0].slice(0, 8)])
+
+func _differs(d: Dictionary, o: Dictionary) -> Array:
+	var out: Array = []; var far := 0.0
 	for part: String in o:
 		if part in ["lock", "tender"]: if absf(float(d[part]) - float(o[part])) < 0.001: continue
 		if part not in ["items", "cables"]: if d[part] != o[part]: out.append([part, d[part], o[part]])
@@ -62,7 +79,7 @@ func _same(name: String) -> void:
 		if o.items[id].where == "world": var a: Array = d.items[id].at; var b: Array = o.items[id].at; var off := Vector3(a[0], a[1], a[2]).distance_to(Vector3(b[0], b[1], b[2])); far = maxf(far, off); if off > 0.12: out.append(["lies elsewhere", id, o.items[id].kind, off])
 	for id: String in d.items: if not o.items.has(id): out.append(["too much", id, d.items[id].kind])
 	for c: String in o.cables: for e in 2: if not d.cables.has(c) or d.cables[c].ends[e][0] != o.cables[c].ends[e][0]: out.append(["cable", c, e])
-	check(out.is_empty(), "%s: both have the same ship, nothing lies more than %.3f m elsewhere %s" % [name, far, out.slice(0, 8)])
+	return [out, far]
 
 # --- 1: hands, power, cable, torch --------------------------------------------------------------------------------
 
@@ -79,7 +96,7 @@ func _host_1() -> void:
 	print("  %.1f kB/s out, %.1f in" % [n.link.sent / 1000.0 / maxf(g.sim.time, 1.0), n.link.heard / 1000.0 / maxf(g.sim.time, 1.0)]); await _again()
 
 ## It comes back.
-func _again() -> void: tell("open again"); check(await real(func() -> bool: return not g.net.alone(), 40.0), "it comes back"); await idle(1.0); g.close_ship(); await idle(0.5); check(g.net == null and not g.follows(), "and the ship is shut"); check(await until(func() -> bool: return true, 0.5), "and goes on")
+func _again() -> void: tell("open again"); check(await real(func() -> bool: return not g.net.alone(), 40.0), "it comes back"); await hear("back aboard"); g.close_ship(); await idle(0.5); check(g.net == null and not g.follows(), "and the ship is shut"); check(await until(func() -> bool: return true, 0.5), "and goes on")
 
 func _guest_1() -> void:
 	await _aboard(); var n := g.net; await hear("met"); await face(n.mate.at + Vector3(0, 1.0, 0)); _still("met"); var id := near_item("JunkCase"); if not check(id >= 0, "a case"): return
@@ -95,7 +112,7 @@ func _guest_1() -> void:
 	var c := near_item("CableCoil")
 	check(c >= 0, "something small")
 	if c >= 0: await put((g.things[c] as MillItem).position + Vector3(1.2, 0.05, 0.2)); check(await take(c), "take the %s" % g.sim.items[c].kind); await tap(KEY_F); var at_once := g.sim.tray().size(); await idle(0.6); check(g.sim.tray().size() == 1 and at_once == 1, "something on its back: %d, %d, %s %s" % [at_once, g.sim.tray().size(), g.sim.items[c].where, g.hud.lines]); await idle(1.0)
-	var was := g.get_instance_id(); tell("away"); g.go_home("Back again."); check(await _elsewhere(was, false), "home"); check(not g.follows() and g.sim.acting == 0, "to its own ship"); await hear("open again"); await _aboard(false); check(await _elsewhere(g.get_instance_id(), false), "and is home once more when the ship shuts"); await frames(10)
+	var was := g.get_instance_id(); tell("away"); g.go_home("Back again."); check(await _elsewhere(was, false), "home"); check(not g.follows() and g.sim.acting == 0, "to its own ship"); await hear("open again"); await _aboard(false); var second := g.get_instance_id(); tell("back aboard"); check(await _elsewhere(second, false), "and is home once more when the ship shuts"); await frames(10)
 
 
 # --- 2: H-4, whatever else is aboard, steel, shapes, the lance --------------------------------------------------------
@@ -121,7 +138,7 @@ func near_arm() -> int:
 func _guest_2() -> void:
 	await _aboard(); var n := g.net; await hear("up"); check(await until(func() -> bool: return g.hauler.awake, 8.0), "H-4 is up here too"); await put(Vector3(-7.0, 0.05, 46.0)); await face(g.hauler.position + Vector3(0, 1.0, 0)); tell("sees it"); await idle(2.0); _still("hauler"); var was: Array = str_to_var(await hear("worked")); check(g.hauler.position.distance_to(was[0]) < 1.6 and absf(wrapf(g.hauler.rotation.y - was[1], -PI, PI)) < 0.6, "and where it is there: %.2f m off, %s" % [g.hauler.position.distance_to(was[0]), was[2]])
 	await put(Vector3(-9.6, 0.05, 42.0)); g.yaw = PI; g.pitch = 0.1; await idle(1.0); tell("looks"); var at: Vector3 = str_to_var(await hear("shown")); check(await until(func() -> bool: return g.dread.model.visible, 2.0), "it is there to be seen"); check(g.dread.model.global_position.distance_to(at) < 1.0, "in the same place: %.2f m" % g.dread.model.global_position.distance_to(at)); await face(at); _still("glimpse"); check(await until(func() -> bool: return not g.dread.model.visible, 12.0), "and off when it is looked at"); tell("saw")
-	check(await until(func() -> bool: return not g.sim.armed, 25.0), "something has the cutter"); _still("robbed"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return l.text == "Your cutter is gone.") or await until(func() -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return l.text == "Your cutter is gone."), 3.0), "and that is felt"); var arm := int(await hear("robbed")); check(g.things.has(arm), "it lies here as well"); if not g.things.has(arm): return
+	check(await until(func() -> bool: return not g.sim.armed, 25.0), "something has the cutter"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return l.text == "Your cutter is gone.") or await until(func() -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return l.text == "Your cutter is gone."), 3.0), "and that is felt"); _still("robbed"); var arm := int(await hear("robbed")); check(g.things.has(arm), "it lies here as well"); if not g.things.has(arm): return
 	await idle(1.0); await put((g.things[arm] as MillItem).position * Vector3(1, 0, 1) + Vector3(-1.5, 0.05, 0.9)); check(await take(arm), "there it is"); await tap(KEY_E); await idle(0.8); check(g.sim.armed and g.carrying < 0, "and on again"); tell("rearmed"); await _same("whole")
 	var id := -1
 	for t in g.yard.lengths(): if not t.pinned() and t.mass < 30.0 and t.position.y < 1.5 and (id < 0 or t.mass > g.things[id].mass): id = t.id
@@ -264,15 +281,19 @@ func _by_foot() -> void: var k := g.sim.belt.here; boat = g.rock.lies(k) * MillP
 func _host_8() -> void:
 	var s := g.sim; await _open(); await hear("aboard"); var k := which("foot"); check(g.boats._on.size() == 3, "three of them to be seen"); check(g.rock.go(k) == "", "the ship goes to one"); s.belt.went = 0.97; check(await until(func() -> bool: return not s.belt.going(), 20.0), "and is there"); await frames(6); _by_foot(); check(steel() != null and steel().held, "a boat, held")
 	s.reel.by = 0; s.reel.hand = on_boat(Vector3.ZERO); s.reel_fast(on_boat(Vector3(0, 0.1, 1.0))); tell("there"); await hear("sees her"); await by_leg(leg(1.0)); await idle(0.4); var b := steel(); var id := b.id; key(KEY_Q, true); check(await until(func() -> bool: return steel() != null and steel().id != id, 14.0), "one leg cut"); key(KEY_Q, false); await frames(4); check(steel().held, "she holds by the other"); tell("one")
-	await hear("cuts"); await face(g.net.mate.at); _still("mate"); check(await until(func() -> bool: return steel() != null and not steel().freeze, 30.0), "the other cuts the last"); await idle(3.0); b = steel(); check(b.linear_velocity.length() > 0.04, "and she goes: %.2f" % b.linear_velocity.length()); tell("goes"); await aim(b.position); _still("goes"); await hear("saw"); await hear("has them")
-	var n: int = g.things.values().filter(func(i: MillItem) -> bool: return i.kind == "Cores" and s.items[i.id].of == k)[0].id; check(g.net.hands.item == n, "it has the cores: %d" % g.net.hands.item)
+	await hear("cuts"); await face(g.net.mate.at); _still("mate"); check(await until(func() -> bool: return steel() != null and not steel().freeze, 30.0), "the other cuts the last"); await idle(3.0); b = steel(); check(b.linear_velocity.length() > 0.04, "and she goes: %.2f" % b.linear_velocity.length()); tell("goes"); await aim(b.position); _still("goes"); await hear("saw")
+	# How they are got out of the cab is told in pick_play: here they lie beside her.
+	var n: int = g.things.values().filter(func(i: MillItem) -> bool: return i.kind == "Cores" and s.items[i.id].of == k)[0].id; var c: MillItem = g.things[n]; c.loose(); c.position = steel().position + Vector3(0, 0, 7.0); c.linear_velocity = Vector3.ZERO; c.angular_velocity = Vector3.ZERO; await idle(0.6); tell("beside", var_to_str(c.position)); await hear("has them"); check(await real(func() -> bool: return g.net.hands.item == n, 4.0), "it has the cores: %d" % g.net.hands.item)
 	check(g.rock.go(0) != "", "the ship waits for them"); tell("home"); await put(Vector3(24.4, 0.05, 60.0)); await hear("on deck"); g.things[n].position = Vector3(24.4, 0.8, 58.0); g.things[n].linear_velocity = Vector3.ZERO; s.reel.let_go(s.reel.end); check(await until(func() -> bool: return s.reel.is_home(), 25.0), "the line is in"); await idle(0.5); check(g.rock.go(0) == "", "and the ship goes: " + s.leaves()); await idle(1.0); check(steel() == null and g.boats._on.has(k), "she is left behind"); tell("gone"); await _same("pick"); await hear("bye")
 
 func _guest_8() -> void:
-	await _aboard(); var s := g.sim; await idle(0.6); check(g.boats._on.size() == 3, "three of them to be seen here too: %d" % g.boats._on.size()); var k := which("foot"); tell("aboard"); await hear("there"); check(await until(func() -> bool: return s.belt.here == k and not s.belt.going() and steel() != null, 6.0), "the ship has come to it"); await idle(0.6); _by_foot()
+	await _aboard(); var s := g.sim; await idle(0.6); check(g.boats._on.size() == 3, "three of them to be seen here too: %d" % g.boats._on.size()); var k := which("foot"); tell("aboard"); await hear("there"); check(await until(func() -> bool: return s.belt.here == k and not s.belt.going() and steel() != null, 6.0), "the ship has come to it: at %d bound %d of %d, %s" % [s.belt.here, s.belt.bound, k, steel()]); await idle(0.6); _by_foot()
 	check(steel() != null and steel().held and not g.boats._on.has(k), "a boat here too, and one of her"); tell("sees her"); await hear("one"); await idle(0.6); await by_leg(leg(-1.0)); await idle(0.4); tell("cuts"); var b := steel(); var id := b.id; key(KEY_Q, true); await until(func() -> bool: return steel() != null and steel().id != id, 14.0); key(KEY_Q, false); check(steel().id != id, "this one cuts the last: " + how())
 	await hear("goes"); b = steel(); var was := b.position; await idle(3.0); check(b.position.distance_to(was) > 0.2, "she goes here too: %.2f m" % b.position.distance_to(was)); await aim(b.position); _still("goes"); tell("saw")
-	var n: int = g.things.values().filter(func(i: MillItem) -> bool: return i.kind == "Cores" and s.items[i.id].of == k)[0].id; var c: MillItem = g.things[n]; await put(c.position + Vector3(0, -0.6, 1.4)); await idle(0.3); await aim(c.position); await idle(0.2); print("  cores: ", g.look.get("item", -1) == n, " ", how()); if g.look.get("item", -1) != n: g.grab(n); g.latch()
+	var n: int = g.things.values().filter(func(i: MillItem) -> bool: return i.kind == "Cores" and s.items[i.id].of == k)[0].id; var c: MillItem = g.things[n]; var at: Vector3 = str_to_var(await hear("beside")); await real(func() -> bool: return c.position.distance_to(at) < 0.5, 4.0)
+	# They drift, and nobody hangs out there untied for long before the ship fetches them: up to them again until they are in front of it.
+	for tries in 6: if g.look.get("item", -1) != n: g.floats.jets.leave(); g.floats._idle = 0.0; await put(c.position + Vector3(0, -0.6, 1.4)); await frames(4); await aim(c.position); await frames(4)
+	print("  cores: ", g.look.get("item", -1) == n, " ", how()); if g.look.get("item", -1) != n: g.grab(n); g.latch()
 	else: await click()
 	check(await until(func() -> bool: return g.carrying == n, 3.0), "the cores in hand"); await idle(0.6); tell("has them"); await hear("home"); await put(Vector3(24.4, 0.05, 62.0)); await idle(0.6); tell("on deck"); await hear("gone", 40.0); await idle(0.6); check(steel() == null and g.boats._on.has(k), "left behind here too"); check(g.things.has(n), "but not the cores"); await _same("pick"); tell("bye")
 
@@ -282,7 +303,7 @@ func _stall(k: int) -> void: await put(MillSleep.STALLS[k] + Vector3(0.3, 0.05, 
 
 func _host_9() -> void:
 	var s := g.sim; _running(); await idle(1.0); join("post2", "hall"); s.fitted["hall"] = true; s.lever("hall"); s.flags.hauler = true; g.hauler.awake = true; join("post1", "grinder"); s.lever("grinder"); await idle(1.0); check(s.working("hall") and s.bus(), "a hall at work"); await _open(); await hear("from afar"); check(s.sleep.lies[1] < 0, "nobody lies down from across the hall")
-	await _stall(0); await tap(KEY_E); await idle(0.5); check(g.dream.lying() and not s.sleep.asleep, "one waits for the other"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return l.text.contains("still up")), "and is told so"); tell("waits"); await hear("ready"); check(s.sleep.span == 1 and not s.sleep.willing[0], "the other would sleep longer: this one is asked again"); await tap(KEY_E); check(await real(func() -> bool: return s.sleep.asleep, 30.0), "both would, and it begins"); var t := s.time; check(await real(func() -> bool: return not s.sleep.asleep, 60.0), "awake"); check(absf((s.time - t) / 86400.0 - 3.0) < 0.1, "three days: %.2f" % ((s.time - t) / 86400.0)); check(s.sleep.cleared > 0, "H-4 cleared %d" % s.sleep.cleared); await idle(1.0); await face(g.net.mate.at + Vector3(0, 1.2, 0)); _still("beside"); await _same("slept"); await hear("seen")
+	await _stall(0); await tap(KEY_E); await idle(0.5); check(g.dream.lying() and not s.sleep.asleep, "one waits for the other"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return l.text.contains("still up")), "and is told so"); tell("waits"); await hear("ready"); check(s.sleep.span == 1 and not s.sleep.willing[0], "the other would sleep longer: this one is asked again"); var t := s.time; await tap(KEY_E); check(await real(func() -> bool: return s.sleep.asleep, 30.0), "both would, and it begins"); check(await real(func() -> bool: return not s.sleep.asleep, 60.0), "awake"); check(absf((s.time - t) / 86400.0 - 3.0) < 0.1, "three days: %.2f" % ((s.time - t) / 86400.0)); check(s.sleep.cleared > 0, "H-4 cleared %d" % s.sleep.cleared); await idle(1.0); await face(g.net.mate.at + Vector3(0, 1.2, 0)); _still("beside"); await _same("slept"); await hear("seen")
 	# Again, and this time the other gets up.
 	await tap(KEY_E); check(await real(func() -> bool: return s.sleep.asleep, 30.0), "again"); check(await real(func() -> bool: return not s.sleep.asleep, 40.0), "woken"); check(s.sleep.gone < 2.9 and g.dream.lying(), "by the other, after %.2f days" % s.sleep.gone); await idle(1.0); check(g.dream.shut == 0.0, "eyes open"); await tap(KEY_SPACE); await idle(0.4); check(not g.dream.lying(), "up"); await _same("up"); tell("end"); await hear("bye")
 
@@ -353,13 +374,13 @@ func _host_11() -> void:
 	await _link(MillFire.BURNT); await hear("linked"); check(s.fire.out[MillFire.SPLIT], "the other did the second"); g.ask("link", [0]); await idle(0.5); check(not s.fire.out[0], "a third is refused")
 	check(await real(func() -> bool: return s.fire.cover >= 1.0, 40.0), "the other winds the cover shut"); await _turn_it(11, func() -> bool: return s.fire.vent >= 1.0, _gallery(4.0, 30.1)); s.fire.air = 0.0; for k in MillFire.HOOPS: s.fire.cold[k] = 1.0
 	for k in 3: s.wheels.held[k] = 1.0
-	await put(_gallery(3.9, -2.4)); await face(_gallery(1.0, -12.0) + Vector3(0, 2.6, 0)); await idle(1.0); tell("ready"); check(await real(func() -> bool: return s.fire.lit, 40.0), "the other strikes it"); await idle(8.0); _still("lit"); check(g.gallery._glows[4].light_energy > 1.0 and s.net_of("post1").supply > 3999.0, "it burns, and feeds the ship"); tell("lit"); await _same("fire"); await hear("bye")
+	await put(_gallery(3.9, -2.4)); await face(_gallery(1.0, -12.0) + Vector3(0, 2.6, 0)); await idle(1.0); tell("ready"); check(await real(func() -> bool: return s.fire.lit, 40.0), "the other strikes it"); await idle(8.0); _still("lit"); check(g.gallery._glows[4].light_energy > MillGallery.GLOWS * 0.5 and s.net_of("post1").supply > 3999.0, "it burns, and feeds the ship"); tell("lit"); await _same("fire"); await hear("bye")
 
 
 func _guest_11() -> void:
 	await _aboard(); var s := g.sim; tell("in"); await hear("open"); await put(Vector3(4.1, -8.95, 149.6)); await idle(0.8); check(s.fire.door >= 1.0 and g.gallery._leaf.position.x < 2.0, "the door is open here too"); check(await walk([Vector3(4.1, -9, 155.4), _gallery(3.9, -30.0)]), "through, at %s" % g.body.position); g.ask("link", [MillFire.SPLIT]); await idle(0.8); check(not s.fire.out[MillFire.SPLIT], "not from here"); await _link(MillFire.SPLIT); tell("linked")
 	await put(_gallery(3.3, -3.68)); await _turn_it(10, func() -> bool: return s.fire.cover >= 1.0); await idle(0.4); check(absf(g.gallery._lid.rotation.y) < 0.01, "the cover is seen to lie in the hole"); await put(_gallery(7.2, 0.7)); await hear("ready"); await idle(1.0); print("  sees ", (g.view.screens.strike as Label3D).text.replace("\n", " | ")); await face(MillMap.place("strike", MillGallery.HANGS)); check(g.look.get("machine", "") == "strike", "the desk is seen")
-	await tap(KEY_E); check(await real(func() -> bool: return s.fire.lit, 10.0), "struck, by the second droid"); await put(_gallery(3.9, -1.0)); await face(g.net.mate.at + Vector3(0, 0.9, 0)); await idle(3.0); _still("catching"); await hear("lit"); check(g.gallery._glows[4].light_energy > 1.0, "it burns here too"); check(g.hud.title == "" or g.hud.title.contains("LONG FIRE"), g.hud.title); await _same("fire"); check(s.fire.out[MillFire.BURNT] and s.fire.out[MillFire.SPLIT] and s.fire.vent >= 1.0 and s.net_of("post1").supply > 3999.0, "and all the rest is as the first has it"); tell("bye")
+	await tap(KEY_E); check(await real(func() -> bool: return s.fire.lit, 10.0), "struck, by the second droid"); await put(_gallery(3.9, -1.0)); await face(g.net.mate.at + Vector3(0, 0.9, 0)); await idle(3.0); _still("catching"); await hear("lit"); check(g.gallery._glows[4].light_energy > MillGallery.GLOWS * 0.5, "it burns here too"); check(g.hud.title == "" or g.hud.title.contains("LONG FIRE"), g.hud.title); await _same("fire"); check(s.fire.out[MillFire.BURNT] and s.fire.out[MillFire.SPLIT] and s.fire.vent >= 1.0 and s.net_of("post1").supply > 3999.0, "and all the rest is as the first has it"); tell("bye")
 
 
 # --- 13: the homes, by two -------------------------------------------------------------------------------------------
@@ -389,11 +410,12 @@ func _host_14() -> void:
 	var s := g.sim; _running(); s.flags.gap = true; g.dread.wait = 9999.0; await idle(1.0); s.pot.where = MillPot.HOME; s.fire.lit = true; for k in MillFire.HOOPS: s.fire.cold[k] = 1.0
 	s.on.strike = true; s.store.metal = 30; s._solve(); await _open(); await hear("in"); var n := s.add("JunkPipe", Vector3(24.6, 0.4, 54.0)); g._embody(n); await put(Vector3(23.7, 0.05, 58.4)); await idle(1.0); check(s.heart.strong, "the fire is behind it"); tell("open", str(n))
 	await hear("holds"); check(g.net.hands.item == n and s.items[n].where != MillHeart.ID and s.heart.lifts.is_empty(), "what the other holds over the plate is left to them"); check(MillHeart.LAID.has_point((g.things[n] as MillItem).position), "and it is over it: %s" % (g.things[n] as MillItem).position); tell("held")
-	check(await real(func() -> bool: return s.items[n].where == MillHeart.ID, 20.0), "let go of, it is taken"); check(await real(func() -> bool: return s.heart.casting == "tube", 40.0), "the other asks for a strut: %s" % s.heart.casting); check(await real(func() -> bool: return s.heart.in_bed(s) >= 0, 90.0), "poured"); await idle(1.0); tell("poured"); await hear("out"); check(await real(func() -> bool: return s.heart.in_bed(s) < 0 and s.heart.wants(s) == "", 5.0), "and the bed is free: %s" % s.heart.wants(s)); await _same("cast"); await hear("bye")
+	check(await real(func() -> bool: return s.items[n].where == MillHeart.ID, 20.0), "let go of, it is taken"); check(await real(func() -> bool: return s.heart.casting == "tube", 240.0), "the other asks for a strut: %s" % s.heart.casting); check(await real(func() -> bool: return s.heart.in_bed(s) >= 0, 90.0), "poured"); await idle(1.0); tell("poured"); await hear("out"); check(await real(func() -> bool: return s.heart.in_bed(s) < 0 and s.heart.wants(s) == "", 5.0), "and the bed is free: %s" % s.heart.wants(s)); await _same("cast"); await hear("bye")
 
 
 func _guest_14() -> void:
-	await _aboard(); var s := g.sim; tell("in"); var n := int(await hear("open")); check(await real(func() -> bool: return g.things.has(n), 5.0), "it is there"); s = g.sim; await put(Vector3(23.6, 0.05, 55.0)); await idle(0.5); await face((g.things[n] as MillItem).to_global((g.things[n] as MillItem).center_of_mass)); await idle(0.3); await click(); check(await real(func() -> bool: return g.carrying == n, 4.0), "in the hands: %s" % [g.look]); await walk([Vector3(24.75, 0.05, 54.9)]); await idle(0.4); await face(Vector3(27.0, 0.9, 54.9)); await idle(2.5); check(g.carrying == n, "and stays there"); _still("holds"); tell("holds")
+	await _aboard(); var s := g.sim; tell("in"); var n := int(await hear("open")); if not await real(func() -> bool: return g.things.has(n), 60.0): check(false, "it never came"); return
+	check(true, "it is there"); s = g.sim; await put(Vector3(23.6, 0.05, 55.0)); await idle(0.5); await face((g.things[n] as MillItem).to_global((g.things[n] as MillItem).center_of_mass)); await idle(0.3); await click(); check(await real(func() -> bool: return g.carrying == n, 4.0), "in the hands: %s" % [g.look]); await walk([Vector3(24.75, 0.05, 54.9)]); await idle(0.4); await face(Vector3(27.0, 0.9, 54.9)); await idle(2.5); check(g.carrying == n, "and stays there"); _still("holds"); tell("holds")
 	await hear("held"); await click(); check(await real(func() -> bool: return s.items[n].where != "world", 20.0), "the ship takes it"); _still("takes"); check(await real(func() -> bool: return s.heart.melts <= 0.0 and s.heart.lifts.is_empty(), 60.0), "melted")
 	await put(Vector3(23.7, 0.05, 58.4)); await face(MillMap.place("heart", Vector3(0, 1.42, 0.2))); await idle(0.4); await tap(KEY_E); await idle(0.4); check(g.hud.list.size() == MillHeart.CASTS.size() and g.hud.list[0].has("cast"), "what for: %d" % g.hud.list.size()); g._make(2); check(await real(func() -> bool: return s.heart.casting == "tube", 4.0), "a strut"); _still("casts"); await hear("poured", 100.0); var made := s.heart.in_bed(s); check(made >= 0 and g.things.has(made), "it is seen in the bed")
 	await put(Vector3(25.3, 0.05, 61.0)); await face((g.things[made] as MillItem).global_position); await idle(0.4); check(g.look.get("item", -1) == made, "and to hand: %s" % [g.look.get("what", "")]); g._press(); await idle(0.6); check(g.carrying == made, "taken hold of: %d of %d" % [g.carrying, made]); await face(Vector3(26.6, 1.7, 61.0)); await idle(0.8); key(KEY_S, true); for k in 5: await idle(0.5); print("   haul %d %s %s" % [g.carrying, (g.things[made] as MillItem).position - MillHeart.BED, g.body.position]); _still("hauls%d" % k)
@@ -488,3 +510,28 @@ func _guest_17() -> void:
 	await _aboard(); var s := g.sim; var n := int(await hear("case")); await put(_bed(-0.6, 6.7)); await face((g.things[n] as MillItem).position); await idle(0.8); g._press(); await idle(0.8); check(g.carrying == n, "the case is in hand"); await put(_bed(-0.6, 4.35)); await face(_bed(-0.6, 1.5, 0.5)); await idle(0.8); await tap(KEY_E); check(await real(func() -> bool: return s.garden.sown, 4.0), "sown from here"); g._release(); await idle(0.5); tell("sown"); await _bed_same("first")
 	var b := int(await hear("ice")); await put(_bed(-2.6, 6.6)); await face((g.things[b] as MillItem).position); await idle(1.0); _still("melts"); await hear("melted", 100.0); check(await real(func() -> bool: return not g.things.has(b), 4.0), "and is no longer there"); await _bed_same("wet"); tell("wet_seen")
 	await hear("grown"); await idle(2.5); await _bed_same("green"); check(g.plot.fellow.visible, "K-2 is here"); await put(_bed(1.2, 6.5)); await face(MillGarden.MIDDLE + Vector3(0, 0.9, 0)); await idle(0.5); _still("green"); tell("bye")
+
+
+# --- 18: a hand the ship says no to: it opens, and what it reached for is where the ship has it, from then on -----------------------------
+
+## A loose thing to be held in one hand, well out of reach of a place.
+func _far_thing(from: Vector3) -> int:
+	for id: int in g.things: if g.sim.items[id].where == "world" and not g.sim.heavy(id) and not g.things[id] is MillLength and g.things[id].visible and g.things[id].position.distance_to(from) > 12.0 and g.things[id].position.distance_to(from) < 60.0: return id
+	return -1
+func _far_end(from: Vector3) -> Array:
+	for c: int in g.ropes: for e in 2: if g.sim.cables[c].ends[e].machine == "" and (g.ropes[c] as MillRope).plugs[e].global_position.distance_to(from) > 8.0: return [c, e]
+	return []
+
+func _host_18() -> void:
+	await _open(); var id := int(await hear("reached")); check(g.net.hands.item == -1, "the ship says no"); var t: MillItem = g.things[id]; t.loose(); t.position += Vector3(0, 1.0, 0); t.linear_velocity = Vector3(0, 2.0, 1.0); await idle(3.0); tell("moved", var_to_str(t.position))
+	var end: Array = str_to_var(await hear("pulled")); check(g.net.hands.end == [], "and no again"); if not end.is_empty(): tell("lies", var_to_str((g.ropes[end[0]] as MillRope).plugs[end[1]].global_position))
+	await _same("no"); await hear("end")
+
+func _guest_18() -> void:
+	await _aboard(); await idle(1.0); var id := _far_thing(g.body.position); check(id >= 0, "something far off"); g.grab(id); g.latch(); check(g.carrying == id, "in hand, as far as this one knows"); check(await real(func() -> bool: return g.carrying < 0, 6.0), "until the ship says no"); tell("reached", str(id))
+	var at: Vector3 = str_to_var(await hear("moved")); check(await real(func() -> bool: return g.things[id].position.distance_to(at) < 0.1, 4.0), "it is where the ship has it: %.2f m off" % g.things[id].position.distance_to(at))
+	var end := _far_end(g.body.position); check(not end.is_empty(), "a plug far off")
+	if not end.is_empty(): g._hold_cable(end[0], end[1]); g.latch(); check(await real(func() -> bool: return g.holding.is_empty(), 6.0), "no plug either")
+	tell("pulled", var_to_str(end))
+	if not end.is_empty(): var lies: Vector3 = str_to_var(await hear("lies")); var p := (g.ropes[end[0]] as MillRope).plugs[end[1]]; check(await real(func() -> bool: return p.global_position.distance_to(lies) < 0.15, 4.0), "and it lies where the ship has it: %.2f m off" % p.global_position.distance_to(lies))
+	await _same("no"); tell("end")

@@ -1,6 +1,7 @@
 // Satin paint over steel, laid on by position so a part of any size fits. The model says where
 // paint would really go: COLOR.r is how open a spot is to the room, COLOR.g how far it stands
 // out as an edge, COLOR.b a number for each separate part. Rust is a scan of rust, not noise.
+#include "res://kit/air.gdshaderinc"
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -24,6 +25,16 @@ instance uniform float which = 0.0; // for what moves: which of its kind it is
 #ifdef STRIP
 // Taken apart: how much of it has gone. Whole parts loosen one after another, eaten from their edges, hot where they part.
 uniform float gone = 0.0;
+#endif
+#ifdef OUTSIDE
+// Out along the ship, what is not lit by a lamp is lit by the planet's face, as the rest of her is.
+#include "res://kit/harrow_near.gdshaderinc"
+uniform float here = 1.0;    // how much of it has taken the place of what is seen from afar
+#endif
+#ifdef OUTSIDE
+#define SOOT vec3(0.27, 0.265, 0.26)    // stone dust, and no rust in it
+#else
+#define SOOT vec3(0.30, 0.25, 0.21)
 #endif
 varying vec3 pos; varying vec3 nrm; varying vec3 made; varying float mirrored;
 void vertex() {
@@ -52,6 +63,9 @@ Skin plane(vec2 at, vec2 dx, vec2 dy, float part) {
 	k.fine = textureGrad(grime, v * 1.07 + own, vx * 1.07, vy * 1.07).r; k.grit = textureGrad(grime, at * 4.3 + own.yx, dx * 4.3, dy * 4.3).r; return k;
 }
 void fragment() {
+#ifdef OUTSIDE
+	if (by_points(FRAGCOORD.xy) >= here) discard;
+#endif
 	vec3 n = normalize(nrm) * (FRONT_FACING ? mirrored : -mirrored); vec3 w = pow(abs(n), vec3(8.0)); w /= w.x + w.y + w.z; vec3 ddx = dFdx(pos); vec3 ddy = dFdy(pos);
 #ifdef STRIP
 	float hold_on = clamp(made.b * 0.55 + texture(grime, pos.xy * 1.7 + pos.zz * 0.9).r * 0.75 - 0.15, 0.02, 1.0);
@@ -84,7 +98,7 @@ void fragment() {
 	float rub = smoothstep(0.62, 0.98, rim * rim * (0.60 + worn * 0.3 + chips * 0.35) + (grit - 0.5) * 0.28 + (fine - 0.5) * 0.30 + (lum - 0.25) * 0.35) * painted * open * (1.0 - metal * 0.8);
 	// Rust starts at edges and in corners that hold water, and only then on the flat.
 	float hold = max(0.0, shut - 0.25) * 0.55 + rim * 0.20; float rot = smoothstep(0.0, 0.22, speck - (1.02 - chips * 0.55 - hold - (broad - 0.5) * 0.7)) * painted * mix(1.0 - step(0.5, metal), 1.0, aired); // bare steel had no primer under it
-	vec3 steel = vec3(0.52, 0.51, 0.49) * mix(0.75, 1.1, lum); vec3 rust = mix(vec3(0.200, 0.205, 0.125) * (0.65 + lum * 0.7), rs * vec3(0.50, 0.36, 0.30), aired);
+	vec3 steel = vec3(0.52, 0.51, 0.49) * mix(0.75, 1.1, lum); vec3 rust = mix(vec3(0.178, 0.168, 0.155) * (0.65 + lum * 0.7), rs * vec3(0.50, 0.36, 0.30), aired);
 	// What lies under the top coat shows round every place that has gone through it.
 	float under = smoothstep(0.38, 0.62, rim * rim * (0.60 + worn * 0.3 + chips * 0.35) + (grit - 0.5) * 0.34 + (fine - 0.5) * 0.44 + (lum - 0.25) * 0.35) * smoothstep(0.40, 0.75, rim) * smoothstep(0.4, 2.0, fwidth(rim) / max(length(fwidth(pos)), 0.00001)) * painted * open * (1.0 - metal * 0.8); col = mix(col, vec3(0.105, 0.075, 0.062) * (0.7 + grit * 0.6), under * 0.80); r = mix(r, 0.80, under * 0.7);
 	col = mix(col, steel, rub); r = mix(r, 0.34, rub); m = mix(m, 0.92, rub);
@@ -92,9 +106,13 @@ void fragment() {
 	// What has run down from above: narrow, faint, broken up.
 	float across = mix(pos.x, pos.z, step(abs(n.z), abs(n.x)));
 	float run = texture(grime, vec2(across * 2.3, pos.y * 0.05 + 0.3)).r * 0.6 + texture(grime, vec2(across * 0.41 + 0.5, pos.y * 0.03)).r * 0.5;
-	float streak = smoothstep(0.62, 0.86, run) * upright * dirt * painted; col *= mix(vec3(1.0), vec3(0.62, 0.50, 0.40), streak * 0.6); r = mix(r, 0.75, streak * 0.4);
+	float streak = smoothstep(0.62, 0.86, run) * upright * dirt * painted;
+#ifdef OUTSIDE
+	streak = 0.0;    // nothing has ever run here
+#endif
+	col *= mix(vec3(1.0), vec3(0.62, 0.50, 0.40), streak * 0.6); r = mix(r, 0.75, streak * 0.4);
 	// Dirt lives in corners and round the foot of things.
-	float crud = smoothstep(0.22, 0.75, shut + (fine - 0.5) * 0.45) * dirt; col = mix(col, col * vec3(0.30, 0.25, 0.21), crud * 0.9); r = mix(r, 0.92, crud * 0.7); m *= 1.0 - crud * 0.6;
+	float crud = smoothstep(0.22, 0.75, shut + (fine - 0.5) * 0.45) * dirt; col = mix(col, col * SOOT, crud * 0.9); r = mix(r, 0.92, crud * 0.7); m *= 1.0 - crud * 0.6;
 	float dust = ledge * clamp(smoothstep(0.1, 1.0, broad) * 0.5 + shut * 0.8 + (grit - 0.5) * 0.2, 0.0, 1.0) * dirt; col = mix(col, vec3(0.30, 0.275, 0.245), dust * 0.40); r = mix(r, 0.96, dust * 0.6); m *= 1.0 - dust * 0.6;
 	// The works: ore dust up from the deck and on every ledge.
 	float foot = in_world ? smoothstep(2.2, 0.0, pos.y + (fine - 0.5) * 1.2) * step(-0.4, pos.y) : 0.25;
@@ -111,4 +129,9 @@ void fragment() {
 	}
 	NORMAL = normalize((VIEW_MATRIX * (in_world ? vec4(bent, 0.0) : MODEL_MATRIX * vec4(bent, 0.0))).xyz);
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.08, 1.0); METALLIC = m; AO = a.r * mix(0.25, 1.0, open); AO_LIGHT_AFFECT = 0.35;
+#ifdef OUTSIDE
+	IRRADIANCE = vec4(fill * pow(clamp(dot(bent, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around, 1.0);
+#else
+	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+#endif
 }
