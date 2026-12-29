@@ -65,7 +65,7 @@ def plate(p, x, z, a, b, name=None, seed=0):
     p.box("crew_top", at(x, -0.003, z), (a - 0.056, 0.010, b - 0.056), 0.001, "crew_top")
     for s in (-1, 1):
         c = at(x + s * (a / 2 - 0.16), 0.0022, z)
-        p.lathe("shadow", c, [(0.036, 0.0), (0, 0.0002)], 18)
+        p.lathe("shadow", c, [(0.036, 0.0013), (0, 0.0015)], 18)
         ring = [c @ Vector((0.028 * math.cos(math.tau * k / 14), 0.0025, 0.028 * math.sin(math.tau * k / 14))) for k in range(15)]
         p.pipe("steel", ring, 0.0035, 0, 6)
     for u in (-1, 1):
@@ -389,8 +389,8 @@ def sill(name, seed, left_there=False):
     """The seat under the windows: a long box with a lid that lifts, lids on its front, three pads, and warm air out of its foot."""
     p, wide = Raw(name), HALF * 2 - 0.04
     p.box("crew_grey", at(-13.36, 0.205, 0), (1.16, 0.33, wide), 0.003, "crew_grey")
-    p.box("rubber", at(-13.40, 0.030, 0), (1.10, 0.060, wide), 0.002, "rubber")
-    p.box("shadow", at(-12.795, 0.060, 0), (0.02, 0.055, wide - 0.04), 0)
+    p.box("rubber", at(-13.40, 0.030, 0), (1.10, 0.060, wide - 0.008), 0.002, "rubber")
+    p.box("shadow", at(-12.797, 0.060, 0), (0.02, 0.055, wide - 0.04), 0)
     w = at(-12.776, 0, 0, 90)
     cuts = [-wide / 2, -0.70, 0.70, wide / 2]
     for k, (a, b) in enumerate(zip(cuts, cuts[1:])):

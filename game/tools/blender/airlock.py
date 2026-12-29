@@ -363,7 +363,7 @@ def leaf_back():
     """One leaf of the great door from behind, lying to +x with its back at z = 0: what holds a door as high as a house flat. Plate, flats a stride apart,
     three deep girders, posts at its edges, and along its foot the rack it is drawn by."""
     p, high = Raw("LeafBack"), 14.62
-    p.box("crew_grey", at(3.98, high / 2 + 0.06, 0.02), (7.92, high, 0.040), 0.002, "crew_grey")
+    p.box("crew_grey", at(3.98, high / 2 + 0.06, 0.018), (7.92, high, 0.040), 0.002, "crew_grey")  # the posts stand on it from z = 0: a little behind them
     for y in (4.55 - 1.72, 6.25, 9.65, 12.95):
         p.box("crew_grey", at(3.98, y, 0.041), (7.4, 0.018, 0.005), 0.0015, "crew_grey")  # welds between one plate and the next
     girders = (4.55, 7.95, 11.35)
@@ -486,7 +486,7 @@ def room():
         pierced(p, "rubber", at(x + out * 0.105, 0, 0, 90), way(0.055), [way(0.012)], 0.055, 0.010, "rubber")
         for z, y in [(s_ * (WIDE / 2 + 0.075), 0.30 + j * 0.31) for s_ in (-1, 1) for j in range(7)] + [(-0.60 + j * 0.30, HIGHT + 0.070) for j in range(5)]:
             p.lathe("steel", at(x + out * 0.315, y, z, 0, 0, -90 * out), [(0.021, -0.002), (0.021, 0.004), (0.0125, 0.005), (0.0125, 0.015), (0.0105, 0.017), (0, 0.017)], 6)
-    frame(p, "crew_cream", INNER - 0.50, 0.76, 0.30, 0.006)
+    frame(p, "crew_cream", INNER - 0.35, 0.46, 0.30, 0.006)  # from where the sleeve in the wall itself leaves off
     frame(p, "crew_frame", OUTER + 0.36, 0.52, 0.22, 0.006)
     # The one shaft that works both doors, all along the wall the wheels are on, and through both ends.
     p.lathe("steel", at((INNER + OUTER) / 2, 0.44, HALF - 0.15, 0, 0, 90), [(0, -3.6), (0.028, -3.6), (0.028, 3.6), (0, 3.6)], 16)

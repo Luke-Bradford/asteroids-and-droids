@@ -117,7 +117,7 @@ def padded(p, w, x0, x1, y0, y1, mat="crew_felt", seed=0, bays=3, fat=0.026, sag
 def louvre(p, w, x, y, wide, high, n=None, mat="crew_grey", z=0.0):
     """Where the room breathes in: a frame, the dark behind it, and thin blades leaning down."""
     n = n or max(4, round(high / 0.032))
-    p.box("shadow", w @ at(x, y, z - 0.0005), (wide - 0.02, high - 0.02, 0.001), 0)
+    p.box("shadow", w @ at(x, y, z + 0.0008), (wide - 0.02, high - 0.02, 0.001), 0)  # a millimetre before the plate it sits on, or the two flicker
     bezel(p, mat, w @ at(x, y, z), (wide, high, 0.018), (wide - 0.052, high - 0.052, 0.010), 0.014, 0.004, n=3)
     for k in range(n):
         p.box(mat, w @ at(x, y + ((k + 0.5) / n - 0.5) * (high - 0.056), z + 0.006, 0, 38), (wide - 0.054, 0.0016, 0.021), 0)
@@ -435,7 +435,7 @@ def wall1(p, w):
     for x in (-0.30, 0.0, 0.30):
         p.tube("crew_grey", w @ Vector((x, 3.70, -0.10)), w @ Vector((x, 5.17, -0.10)), 0.016, 10)
     mark(p, w @ at(1.30, 3.44, 0), "c2", 0.090)
-    p.box("crew_slate", w @ at(0, 4.46, -0.300), (2.9, 1.54, 0.006), 0)
+    p.box("crew_slate", w @ at(0, 4.46, -0.296), (2.9, 1.54, 0.006), 0)
 
 
 def wall2(p, w):
