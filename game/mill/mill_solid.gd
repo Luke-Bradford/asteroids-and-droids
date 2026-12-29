@@ -65,7 +65,9 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	# Its floor, round the way down.
 	var hole := Rect2(MillDeep.WAY.x - MillDeep.WIDE * 0.5, MillDeep.WAY.z - MillDeep.LONG * 0.5, MillDeep.WIDE, MillDeep.LONG)
 	for r: Array in [[-15.0, 15.0, z - 1.0, hole.position.y], [-15.0, 15.0, hole.end.y, z + 51.0], [-15.0, hole.position.x, hole.position.y, hole.end.y], [hole.end.x, 15.0, hole.position.y, hole.end.y]]: box(on, Vector3(r[1] - r[0], 1, r[3] - r[2]), Vector3((r[0] + r[1]) * 0.5, -0.5, (r[2] + r[3]) * 0.5))
-	box(on, Vector3(30, 16, 0.6), Vector3(0, 8, z + 49.8))
+	# The far end, round the last door: its leaves are solid by themselves (MillFortyRoom).
+	var gap := MillFortyRoom.DOOR; for s: float in [-1.0, 1.0]: box(on, Vector3(15.0 - gap.x, 16, 0.6), Vector3(s * (15.0 + gap.x) * 0.5, 8, z + 49.8))
+	box(on, Vector3(gap.x * 2.0, 16.0 - gap.y, 0.6), Vector3(0, (16.0 + gap.y) * 0.5, z + 49.8))
 	# The right wall has the way to the crew's lock through it.
 	box(on, Vector3(1, 16, 52), Vector3(-13.9, 8, z + 25)); var way := MillPorch.AT.z; var half := MillPorch.WIDE * 0.5
 	for r: Array in [[z - 1.0, way - half, 0.0], [way + half, z + 51.0, 0.0], [way - half, way + half, MillPorch.TALL]]: box(on, Vector3(1, 16.0 - r[2], r[1] - r[0]), Vector3(13.9, (16.0 + r[2]) * 0.5, (r[0] + r[1]) * 0.5))

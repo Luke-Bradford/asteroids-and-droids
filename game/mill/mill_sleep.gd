@@ -6,7 +6,7 @@ extends RefCounted
 const DAY := 86400.0
 ## Where the stalls stand, along the wall behind the balcony. A droid in one looks out over the hall.
 ## The last two are slings aboard the Kettle, by her small plant, and look out into her hold. Which way each faces, in degrees.
-const STALLS: Array[Vector3] = [Vector3(-5.4, 8.0, 1.2), Vector3(-2.0, 8.0, 1.2), MillKettle.AT + Vector3(47.05, 0.0, -15.42), MillKettle.AT + Vector3(47.05, 0.0, -14.56), Vector3(-2.3, 0.0, 160.9), Vector3(-2.3, 0.0, 161.7)]
+const STALLS: Array[Vector3] = [Vector3(-5.4, 8.0, 1.2), Vector3(-2.0, 8.0, 1.2), MillKettle.AT + Vector3(47.05, 0.0, -15.42), MillKettle.AT + Vector3(47.05, 0.0, -14.56), Vector3(-1.85, 0.0, 161.30), Vector3(-1.85, 0.0, 162.02)]
 const FACING: Array[float] = [0.0, 0.0, 90.0, 90.0, -90.0, -90.0]
 const HERS := 2
 ## The last of them are two stools by a bed, for whoever sits with somebody.
@@ -174,6 +174,7 @@ func _prowl(s: MillSim, dt: float) -> void:
 ## What the ship says of how things stand, to whoever is about to leave it to itself.
 func says(s: MillSim) -> String:
 	if hers(): return s.kettle.says()
+	if sitting(): return "One of them, and one of us. Nobody is to wake alone."
 	var out: Array[String] = ["The hall is lit." if s.working("hall") else "The hall is dark."]
 	if s.flags.has("open") or s.flags.has("crewlock") or s.flags.has("commons"): out.append("The garden is lit." if s.working("commons") else "The garden is dark.")
 	if s.intake.cutting(s) and s.working("intake"): out.append("The lance is at work.")

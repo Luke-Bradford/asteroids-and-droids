@@ -61,7 +61,7 @@ static func pull(p: Vector3) -> float: return 1.0 if housed(p) else 0.0
 
 
 func step(s: MillSim, dt: float) -> void:
-	open = move_toward(open, float(drawn), dt / RUNS); ring.step(dt)
+	open = move_toward(open, float(drawn), dt / RUNS); ring.step(dt); if s.sleeve.there(): for j in 2: ring.posts[j] = s.sleeve.stands_at(MillRing.post(j).origin)
 	if s.flags.has(SEEN) or not s.about.any(within): return
 	s.flags[SEEN] = true; for l: Array in LIES: s.add(l[0], AT + l[1])
 	for k in 2: s.sleeve.ids[k] = s.add(MillSleeve.KIND, AT + HOOPS[k][0], HOOPS[k][1]); s.sleeve.set_[k] = true

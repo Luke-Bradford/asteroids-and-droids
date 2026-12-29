@@ -111,6 +111,43 @@ def ship_sounds(sec):
         save(f"tread{k + 1}", [(0.8 * tone(f, i / RATE) + 0.4 * tone(f * 3.9, i / RATE)) * math.exp(-i / RATE * 30) + tap[i] * math.exp(-i / RATE * 55) for i in range(n)], 0.45)
 
 
+def people_sounds(sec, only=random):
+    """People, heard and never quite: somebody asleep in a cold room, and talk in the next one."""
+    rnd = only.Random(41)
+    n, y, z, out = sec(6.4), 0.0, 0.0, []
+    for i in range(n):  # in through the nose, a stop, and out again longer
+        t = i / RATE
+        inward = math.sin(math.pi * min(1, t / 2.1)) ** 1.6 if t < 2.1 else 0.0
+        outward = math.sin(math.pi * min(1, (t - 2.6) / 3.2)) ** 1.3 if 2.6 < t < 5.8 else 0.0
+        y += (rnd.uniform(-1, 1) - y) * (0.20 * inward + 0.075 * outward + 0.01)
+        z += (y - z) * 0.4
+        out.append(z * (0.7 * inward + 1.0 * outward))
+    save("breath", out, 0.5)
+    # Two of them, turn and turn about, through a wall: the tune of it and none of the words.
+    n = sec(11)
+    out = [0.0] * n
+    for who, (base, at) in enumerate(((104, 0.2), (171, 3.1), (112, 5.4), (165, 8.0))):
+        t, end = at, at + (2.7, 1.9, 2.3, 2.4)[who]
+        while t < end:
+            long, f0 = rnd.uniform(0.11, 0.26), base * rnd.uniform(0.90, 1.16) * (1.08 - 0.20 * (t - at) / (end - at))
+            f1, f2, phase = rnd.uniform(300, 700), rnd.uniform(850, 1700), 0.0
+            for i in range(int(long * RATE)):
+                j = int(t * RATE) + i
+                if j >= n:
+                    break
+                u = i / (long * RATE)
+                phase += 2 * math.pi * f0 * (1 + 0.05 * math.sin(3 * u)) / RATE
+                v = sum(math.sin(phase * h) * (math.exp(-((f0 * h - f1) / 130) ** 2) + 0.45 * math.exp(-((f0 * h - f2) / 200) ** 2) + 0.35 / h) for h in range(1, 13))
+                out[j] += v * math.sin(math.pi * u) ** 0.7
+            t += long + (rnd.uniform(0.01, 0.05) if rnd.random() < 0.82 else rnd.uniform(0.18, 0.4))
+    a = b = 0.0
+    for i in range(n):  # the wall
+        a += (out[i] - a) * 0.13
+        b += (a - b) * 0.13
+        out[i] = b
+    save("talk", out, 0.6)
+
+
 def laser_sounds(sec):
     """The mining lasers as heard from inside: through the frame, never through the air."""
     n = sec(0.75)
@@ -248,6 +285,7 @@ def main():
     n = sec(0.5)
     ring = lambda t: (tone(1870, t) + 0.6 * tone(3140, t) + 0.35 * tone(4720, t)) * math.exp(-t * 34) if t > 0 else 0.0
     save("cup", [ring(i / RATE) + 0.4 * ring(i / RATE - 0.085) for i in range(n)], 0.5)
+    people_sounds(sec)
     print(f"{len(list(OUT.glob('*.wav')))} sounds")
 
 

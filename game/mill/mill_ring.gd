@@ -38,6 +38,10 @@ const WALK_Y := -57.0
 const WALK_Z := 86.3
 ## The strap's clamp, at the end where the roller is.
 const CLAMP := Vector3(-39.4, WALK_Y + 1.15, 85.0)
+## Where hoops go so that what the ship gives gets here: on the wall by the great plant's last coil, and on the post the strap was made fast to.
+static func post(k: int) -> Transform3D:
+	if k == 0: return Transform3D(Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(-1, 0, 0)), Vector3(5.45, -7.85, MillFire.hoop(MillFire.HOOPS - 1).z))
+	return Transform3D(Basis.IDENTITY, MillGate.AT + Vector3(CLAMP.x, CLAMP.y - 0.20, CLAMP.z + 0.46))
 ## What on it is a hoop, and which way its mouth looks along the rail.
 const NOBODY := -1
 

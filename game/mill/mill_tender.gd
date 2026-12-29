@@ -24,6 +24,12 @@ const CLEAT := Vector3(-3.46, -0.68, 1.3)
 const BOW := Vector3(3.2, -4.6, 2.4)
 const LONG := 162.0
 static var ROPE := MillSpan.new(FROM, AT + CLEAT, BOW, LONG)
+## Where she lies with her hatch to the crew's lock, and a little way off from there. How she gets there: hauled in on her own line, and round.
+const SIDE := Vector3(33.6, 0, 114.2)
+const STANDS_OFF := Vector3(43.0, 1.6, 114.2)
+const SWINGS := Vector3(16, 0, 0)
+## All the room she and her cloth take up there.
+const BERTH := AABB(Vector3(21.4, -2.8, 97.8), Vector3(17.2, 9.0, 30.8))
 ## How near its ends hands can go.
 const ENDS := Vector2(0.9, 161.0)
 ## Seconds of winding to open her, and the wheel that does it, of MillLock.WHEELS.
@@ -51,6 +57,12 @@ static func along(t: float) -> Vector3: return ROPE.along(t)
 
 ## The metre of the line nearest to a place.
 static func nearest(p: Vector3) -> float: return ROPE.nearest(p)
+
+
+## Her middle, so far in.
+static func lies(berth: float) -> Vector3:
+	if berth > MillForty.OFF: return STANDS_OFF.lerp(SIDE, smoothstep(MillForty.OFF, 1.0, berth))
+	var u := smoothstep(0.0, MillForty.OFF, berth); return AT.lerp(STANDS_OFF, u) + SWINGS * sin(PI * u)
 
 
 static func aboard(p: Vector3) -> bool: return INSIDE.has_point(p - AT)
