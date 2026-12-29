@@ -704,12 +704,12 @@ def berths():
     """What is written in the homes at Long Tom. Sixty people and forty beds: twenty of them were shared, one asleep while the other worked."""
     yield "horizon", horizon()  # much under 0: kept clean, and only a little rubbed
     yield "days", days()
-    yield "bunks", words(["BUNKS 1 TO 40"], STENCIL, 130, (52, 58, 54), much=0.30, spread=3)
-    yield "table", words(["TABLE"], STENCIL, 130, (52, 58, 54), much=0.30, spread=3)
-    yield "boats", words(["BOATS"], STENCIL, 130, (52, 58, 54), much=0.30, spread=3)
-    yield "wash", words(["WASH"], STENCIL, 110, (52, 58, 54), much=0.30, spread=3)
-    yield "boat1", words(["BOAT 1"], STENCIL, 150, CREAM, much=0.42, spread=4)
-    yield "boat2", words(["BOAT 2"], STENCIL, 150, CREAM, much=0.42, spread=4)
+    yield "bunks", words(["BUNKS 1 TO 40"], STENCIL, 130, (52, 58, 54), much=0.06, spread=3)
+    yield "table", words(["TABLE"], STENCIL, 130, (52, 58, 54), much=0.06, spread=3)
+    yield "boats", words(["BOATS"], STENCIL, 130, (52, 58, 54), much=0.06, spread=3)
+    yield "wash", words(["WASH"], STENCIL, 110, (52, 58, 54), much=0.06, spread=3)
+    yield "boat1", words(["BOAT 1"], STENCIL, 150, CREAM, much=0.14, spread=4)
+    yield "boat2", words(["BOAT 2"], STENCIL, 150, CREAM, much=0.14, spread=4)
     yield "maker", plate(["40 berths, 1 table", "0.80 g at two turns a minute", "Tay Forge, Dundee  2284"], (150, 152, 150), BLACK, 34, "HOMES, LONG TOM", much=-0.12)
     yield "sleep", plate(["Twenty asleep at any hour.", "Doors by hand, boots by the stair."], CREAM, BLACK, 40, "QUIET PAST HERE", much=-0.12)
     yield "glass", plate(["Stand on the frame, not the glass"], CREAM, BLACK, 36, "WINDOW", much=-0.12)
