@@ -427,7 +427,7 @@ def roof(s, r):
             x, z = sx * w, sz * w
             s.box(x - 0.8, x + 0.8, ROOF, ROOF + 0.10, z - 0.8, z + 0.8, "post", 0.02, SMALL)
             for ox, oz, much in ((1, 0, 1.0), (-1, 0, 0.8), (0, 1, 0.9), (0, -1, 0.7)):
-                s.sheet((x + ox * 0.50, ROOF + 0.05, z + oz * 0.50), Vector((abs(oz), 0, abs(ox))), UP, (ox, 0, oz), 0.96, h * much, "post", r, 12, 0.06, 0.35, 0.95)
+                s.sheet((x + ox * 0.50, ROOF + 0.05, z + oz * 0.50), Vector((abs(oz), 0, abs(ox))), UP, (ox, 0, oz), 0.96, h * much * 0.62, "post", r, 14, 0.06, 1.15, 0.95, col=0.087, nick=0.13)
     for k, (n, t) in ((k, q) for k, q in enumerate(((X, -Z), (Z, X), (-X, Z), (-Z, -X))) if k):
         a = -w + 0.6
         for wide, h in ((r.uniform(2.2, 3.4), r.uniform(1.0, 2.4)), (None, r.uniform(0.7, 1.6))):

@@ -101,11 +101,12 @@ class Tom(Ship):
         way = b - a
         self.turned(a, way.normalized(), [(0.0, 0.0), (r, 0.0), (r, way.length * 0.8), (r * 0.8, way.length), (0.0, way.length)], mat, n, SMALL)
 
-    def sheet(self, foot, along, up, out, wide, long, mat, r, steps=8, thick=0.05, curl=1.0, rag=0.4, back="torn"):
+    def sheet(self, foot, along, up, out, wide, long, mat, r, steps=8, thick=0.05, curl=1.0, rag=0.4, back="torn", col=0.26, nick=0.05):
         """A piece of plate pulled in two: it stands at `foot`, and it did not break as a board does. It stretched, and buckled across as it was let go, tore
-        in tongues between the frames that held it, and each tongue rolled over as it sprang back. Bare inside, where the paint was not."""
+        in tongues between the frames that held it, and each tongue rolled over as it sprang back. Bare inside, where the paint was not.
+        `col`: how wide what is drawn as one piece of it is; `nick`: how far its edge jumps from one to the next."""
         foot, along, up, out = Vector(foot), Vector(along).normalized(), Vector(up), Vector(out)
-        many, rows_ = max(2, round(wide / 0.26)), max(steps, round(long / 0.30))
+        many, rows_ = max(2, round(wide / col)), max(steps, round(long / 0.30))
         knots = lambda n, a, b: [r.uniform(a, b) for _ in range(n + 2)]
 
         def smooth(k, x):
@@ -121,7 +122,7 @@ class Tom(Ship):
             w = u * held
             near = abs(w - round(w)) * 2  # 0 at a frame, 1 half way between two
             notch = smooth(dips, w) * near ** 2.2 * rag * (1.7 if held > 1 else 0.7)
-            ends.append(max(0.45, long + slant * (u - 0.5) + rag * smooth(tips, w * 2) - notch + r.uniform(-0.05, 0.05)))
+            ends.append(max(0.45, long + slant * (u - 0.5) + rag * smooth(tips, w * 2) - notch + r.uniform(-nick, nick)))
         grid = []
         for i in range(many + 1):
             u = i / many
