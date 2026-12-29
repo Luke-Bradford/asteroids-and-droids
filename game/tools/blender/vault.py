@@ -128,17 +128,26 @@ def floor(name, seed, way=None):
     for s in (-1, 1):
         x = s * 9.0
         for u in (-1, 1):  # a flange to tread on, screwed down, and the side of the channel under its edge
-            p.box("alu", at(x + u * 0.092, 0.0008, 0), (0.084, 0.0086, L), 0.002, "alu")
+            p.box("crew_tread", at(x + u * 0.092, 0.0008, 0), (0.084, 0.0086, L), 0.002, "crew_tread")
             p.box("crew_slate", at(x + u * 0.052, -0.012, 0), (0.004, 0.022, L), 0)
             for k in range(9):
                 p.lathe("steel", at(x + u * 0.103, 0.0050, (k - 4) * L / 9), [(0.0115, 0.0), (0.0098, 0.0014), (0.0050, 0.0014), (0.0050, 0.0004), (0, 0.0004)], 10)
         p.box("crew_slate", at(x, -0.021, 0), (0.108, 0.004, L), 0)
         for k in range(4):  # each length: a lens sunk below the tread, bars across it for heels, and a cap where the next begins
             z = (k - 1.5) * L / 4
-            p.box("strip" if s < 0 and (seed, k) not in ((4, 0), (6, 2)) or (seed, s, k) in ((4, 1, 1), (4, 1, 2)) else "strip_dead", at(x, -0.0135, z), (0.066, 0.0090, L / 4 - 0.150), 0.002)
-            for j in range(-2, 3):
-                p.box("alu", at(x, -0.0030, z + j * 0.205), (0.099, 0.0070, 0.010), 0.001, "alu")
-            p.box("alu", at(x, 0.0002, z + L / 8), (0.0985, 0.0086, 0.165), 0.0015, "alu")
+            p.box("strip" if s < 0 and (seed, k) not in ((4, 0), (6, 2)) or (seed, s, k) in ((4, 1, 1), (4, 1, 2)) else "strip_dead", at(x, -0.0135, z), (0.070, 0.0090, L / 4 - 0.150), 0.002)
+            for j in range(-1, 2):  # as wide as a thumb: thinner ones come and go as one walks
+                p.box("crew_tread", at(x, -0.0030, z + j * 0.290), (0.099, 0.0070, 0.024), 0.0015, "crew_tread")
+            for u in (-1, 1):  # down either side of the lens, what a broom never got out: deepest in the corners
+                long = L / 4 - 0.165
+                rows = [[Vector((x + u * a, -0.0186 + h * (0.35 + 0.65 * noise.noise(Vector((z * 3 + t * 9, u * 5 + seed, s))) ** 2 * 2.2 + 0.5 * abs(2 * t - 1) ** 6), z + (t - 0.5) * long)) for a, h in ((0.0300, 0.0050), (0.0400, 0.0062), (0.0498, 0.0125))] for t in [k_ / 22 for k_ in range(23)]]
+                slot, vs = p._slot("dust"), [[p.bm.verts.new(v) for v in row] for row in rows]
+                for m_, n_ in zip(vs, vs[1:]):
+                    for i in (0, 1):
+                        f = p.bm.faces.new((m_[i], m_[i + 1], n_[i + 1], n_[i]))
+                        f.material_index, f.smooth = slot, True
+                        p.inward.append((f, f.calc_center_median() + Vector((0, 1, 0))))
+            p.box("crew_tread", at(x, 0.0002, z + L / 8), (0.0985, 0.0086, 0.165), 0.0015, "crew_tread")
             for j in (-1, 1):
                 p.lathe("steel", at(x, 0.0045, z + L / 8 + j * 0.056), [(0.0115, 0.0), (0.0098, 0.0014), (0.0050, 0.0014), (0.0050, 0.0004), (0, 0.0004)], 10)
     for x in (-5.42, -3.70, 3.70, 5.42):
@@ -671,15 +680,19 @@ def creeper():
     for k in range(26):
         a = q.uniform(0, math.tau)
         turn = a
-        line = [Vector((d * math.cos(a), y, d * math.sin(a))) for d, y in ((2.30, 0.40), (2.50, 0.455), (2.67, 0.560), (2.73, 0.668), (2.86, 0.654), (2.985, 0.664), (3.03, 0.585), (3.10, 0.545), (3.36, 0.535), (3.62, 0.542), (3.72, 0.48), (3.735, 0.28), (3.76, 0.09), (3.90, 0.016))]  # up out of the soil, over the rim, across the seat and down
+        line = [Vector((d * math.cos(a), y, d * math.sin(a))) for d, y in ((2.30, 0.40), (2.50, 0.455), (2.67, 0.560), (2.73, 0.668), (2.86, 0.654), (2.985, 0.664), (3.03, 0.585), (3.10, 0.545), (3.36, 0.535), (3.62, 0.542), (3.725, 0.46), (3.745, 0.20), (3.81, 0.060), (3.95, 0.018))]  # up out of the soil, over the rim, across the seat and down
         for _ in range(q.randint(8, 34)):
-            turn += q.gauss(0, 0.32)
+            turn += max(-0.30, min(0.30, q.gauss(0, 0.32)))
             line.append(line[-1] + Vector((math.cos(turn), 0, math.sin(turn))) * 0.22)
             line[-1].y = q.uniform(0.008, 0.026)
         soft = line
-        for _ in range(2):  # no stem turns a corner: cut its corners, and cut them again
+        for _ in range(3):  # no stem turns a corner: cut its corners, and cut them again
             soft = [soft[0], *(v for m, n in zip(soft, soft[1:]) for v in (m.lerp(n, 0.25), m.lerp(n, 0.75))), soft[-1]]
-        p.pipe("bark", soft[::1 if len(soft) < 60 else 2] + [soft[-1]] * (len(soft) % 2 == 0 and len(soft) >= 60), q.uniform(0.004, 0.011), 0, 5)
+        thin = [soft[0]]
+        for m, n in zip(soft[1:], soft[2:]):  # and where it runs straight a few points will do
+            if (m - thin[-1]).angle(n - m, 0.0) > 0.13 or (m - thin[-1]).length > 0.30:
+                thin.append(m)
+        p.pipe("bark", [*thin, soft[-1]], q.uniform(0.004, 0.011), 0, 5)
         for c in line[4:]:
             for _ in range(q.randint(1, 5)):
                 dry_leaf(p, at(c.x + q.uniform(-0.09, 0.09), c.y + q.uniform(0.002, 0.050), c.z + q.uniform(-0.09, 0.09), q.uniform(0, 360), q.uniform(-24, 24), q.uniform(-30, 34)), q.uniform(0.040, 0.085), q, "ivy", "leaf" if q.random() < 0.72 else "bark" if q.random() < 0.7 else "straw")

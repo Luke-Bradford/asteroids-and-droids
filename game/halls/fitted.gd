@@ -112,7 +112,7 @@ func of(what: String, page: String, across: float) -> Material:
 		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
 		m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)
 		for part: String in ["colour", "under"]: if p.has(part): m.set_shader_parameter(part, Vector3(p[part][0], p[part][1], p[part][2]))
-		for part: String in ["metres", "rough", "metal", "bump", "grain", "wear", "chips", "dirt", "walked"]: if p.has(part): m.set_shader_parameter(part, p[part])
+		for part: String in ["metres", "rough", "metal", "sheen", "bump", "grain", "wear", "chips", "dirt", "walked"]: if p.has(part): m.set_shader_parameter(part, p[part])
 	_made[key] = m; return m
 
 

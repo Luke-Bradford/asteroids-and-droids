@@ -48,11 +48,18 @@ func _same() -> void:
 	var s := g.sim; check(s.items.keys().all(func(n: int) -> bool: return (s.items[n].where == "gone" or MillPick.rock_of(s.items[n].where) >= 0) != g.things.has(n)), "bodies for all there is, and no more")
 
 
+## Up yet? And save as the night goes by: the ship does every twenty seconds, and it once put all that had been carried off back again.
+var _saved := 0
+func _awake() -> bool:
+	if g.dream.passing(): g.save(); _saved += 1
+	return not g.sim.sleep.asleep
+
+
 ## A night in the dark, after the end of the demo: who comes.
 func _dark_one() -> void:
 	await _late(); var s := g.sim; s.flags.ended = true; await idle(0.5); check(not s.working("hall"), "dark"); if g.lamp.visible: await tap(KEY_L)
 	await _in(1); await tap(KEY_SPACE); await idle(0.3); check(not g.dream.lying(), "up without sleeping"); await _in(0); await tap(KEY_W); await tap(KEY_E); check(await until(func() -> bool: return g.dread.over, 30.0), "somebody stands there"); check(await until(func() -> bool: return g.dream.shut == 0.0, 5.0), "and is seen"); await idle(0.5); _still("watched")
-	check(await until(func() -> bool: return not g.dread.over, 8.0), "eyes shut"); check(not g.dread.model.visible, "and it is not there"); check(await until(func() -> bool: return not s.sleep.asleep, 30.0), "awake"); check(s.sleep.moved > 0, "%d things moved" % s.sleep.moved); check(g.things.values().filter(func(t: MillItem) -> bool: return t.position.distance_to(MillDread.NEST) < 3.0).size() >= s.sleep.moved, "to where it keeps them"); _same()
+	check(await until(func() -> bool: return not g.dread.over, 8.0), "eyes shut"); check(not g.dread.model.visible, "and it is not there"); check(await until(_awake, 30.0), "awake"); check(_saved > 0, "saved in the middle of it, as the ship does on her own"); check(s.sleep.moved > 0, "%d things moved" % s.sleep.moved); check(g.things.values().filter(func(t: MillItem) -> bool: return t.position.distance_to(MillDread.NEST) < 3.0).size() >= s.sleep.moved, "to where it keeps them"); _same()
 	await idle(4.0); await tap(KEY_SPACE); await idle(0.4); await face(g.dream._cup.position); check(g.dream._cup.visible, "a cup at its feet"); _still("cup")
 	# And if one gets up while it is there, it runs.
 	s.flags.erase("watched"); await _in(0); await tap(KEY_E); check(await until(func() -> bool: return g.dread.over and g.dream.shut == 0.0, 30.0), "there again"); await tap(KEY_SPACE); check(not s.sleep.asleep and not g.dread.over, "up"); await idle(0.7); _still("runs"); check(await until(func() -> bool: return g.dread.act == "", 12.0), "gone")

@@ -23,6 +23,7 @@ uniform float across = 24.0;                 // how many metres the page is acro
 uniform float metres = 1.0;                  // how many the scan is
 uniform float rough = 0.5;
 uniform float metal = 0.0;
+uniform float sheen = 0.5;                   // how much of a lamp the top coat throws back: less for paint that was matt from the tin
 uniform float bump = 1.0;
 uniform float wear = 0.0;                    // how far its corners have gone
 uniform float chips = 0.0;                   // and how much of it has been knocked off elsewhere
@@ -126,7 +127,7 @@ void fragment() {
 		col = mix(col, vec3(0.42, 0.49, 0.54), ice * 0.8); r = mix(r, 0.55 + near.b * 0.3, ice); me *= 1.0 - ice;
 	}
 
-	ALBEDO = col; ROUGHNESS = r; METALLIC = me;
+	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
 	// What reaches a corner off the walls is in the baked light already. The engine darkens that a second time by AO, which is here for what
 	// shines, so it is given back.

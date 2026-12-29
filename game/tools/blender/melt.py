@@ -1233,6 +1233,48 @@ def bars(name, second):
 
 # --- the pot, and all that has to do with it -----------------------------------------------------------------------------------------
 
+def broken(x, z):
+    """How the old slag lies where it froze last and broke since: in pieces a hand across, each up or down of the next and at a slant of its own."""
+    return bits(x, z, 0.105, 0.048) + bits(x + 3, z, 0.034, 0.013)
+
+
+def bits(x, z, size, high):
+    best = (9.0,)
+    i, j = math.floor(x / size), math.floor(z / size)
+    for a in range(i - 1, i + 2):
+        for b in range(j - 1, j + 2):
+            r = random.Random(a * 131 + b * 7919 + 5)
+            u, v = (a + r.uniform(0.1, 0.9)) * size, (b + r.uniform(0.1, 0.9)) * size
+            d = math.hypot(x - u, z - v)
+            if d < best[0]:
+                best = (d, r.uniform(-high, high) + (x - u) * r.uniform(-0.3, 0.3) + (z - v) * r.uniform(-0.3, 0.3))
+    return best[1]
+
+
+def slab_seen(p, slot):
+    """How high the slag stands, looked down on, for mill/cold_pot.gdshader: what melts beside it freezes to it. From SLAB[0] up, over SLAB[1], to the
+    middle of the pot +- SLAB[2]; its top is -z. The shader has the same three."""
+    from mathutils.bvhtree import BVHTree
+    p.bm.verts.ensure_lookup_table(), p.bm.verts.index_update()
+    seen = BVHTree.FromPolygons([v.co.copy() for v in p.bm.verts], [[v.index for v in f.verts] for f in p.bm.faces if f.material_index == slot])
+    low, high, wide = SLAB
+    n, dots = 256, []
+    for j in range(n):
+        for i in range(n):
+            x, z = ((i + 0.5) / n * 2 - 1) * wide, -((j + 0.5) / n * 2 - 1) * wide
+            hit = seen.ray_cast(Vector((x, 2.0, z)), Vector((0, -1, 0)))[0]
+            v = min(1.0, max(0.0, ((hit.y if hit else low) - low) / high))
+            dots += [v, v, v, 1.0]
+    img = bpy.data.images.new("cold_pot", n, n, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    img.pixels = dots
+    img.filepath_raw, img.file_format = str(Path(__file__).resolve().parents[2] / "mill/cold_pot.png"), "PNG"
+    img.save()
+
+
+SLAB = (0.40, 0.60, 0.75)
+
+
 def pot():
     """The cold pot, its middle at 0. Copper fingers with water in them stand in a ring, close but not touching; the coil goes round, wrapped; posts of
     glazed stuff hold it off. The last melt froze slopped over to one side."""
@@ -1281,19 +1323,34 @@ def pot():
     for k in range(3):  # what the jaws had hold of
         q = at(0, 0.87, 0, k * 120)
         p.box(CAST, q @ at(0, 0.045, 1.30), (0.40, 0.10, 0.24), 0.014)
+        # Bolted down through the rim, and spat on for as long as it was there. Where this is drawn the jaws stand on them, so the marks are laid by hand.
+        for e in (-0.145, 0.145):
+            nut(p, q @ at(e, 0.095, 1.232), 0.021)
+        mark(p, q @ at(0.02 * k - 0.03, 0.095, 1.312, 0, -90), f"burnt{k + 1}", 0.19, 25 * k - 20, laid=True), mark(p, q @ at(0.05 - 0.05 * k, 0.095, 1.30, 0, -90), f"spat{k + 1}", 0.17, 70 * k, 0.0022, laid=True)
         for e in (-0.15, 0.15):
             pierced(p, CAST, q @ at(e, 0, 0, -90), [(1.22, 0.0), (1.40, 0.0), (1.24, -0.22), (1.22, -0.22)], [], 0.030, 0.004)
     for s in (-1, 1):
-        pierced(p, "steel", at(s * 1.06, 0.90, 0, 90), [(-0.25, 0), (0.25, 0), (0.20, 0.10), (0.10, 0.25), (-0.10, 0.25), (-0.20, 0.10)], [], 0.13, 0.010)
+        # The lug the bow is pinned to: it stands between the two cheeks of the bow, and the pin goes through it.
+        head = [(0.092 * math.cos(math.radians(d)), 0.12 + 0.092 * math.sin(math.radians(d))) for d in range(0, 181, 15)]
+        pierced(p, "steel", at(s * 1.06, 0.90, 0), [(-0.185, 0.0), (0.185, 0.0), (0.175, 0.052), (0.110, 0.075), *head, (-0.110, 0.075), (-0.175, 0.052)],
+                [[(0.059 * math.cos(math.tau * t / 28), 0.12 + 0.059 * math.sin(math.tau * t / 28)) for t in range(28)]], 0.150, 0.007)
+        for e in (-1, 1):  # the ring worn bright round the hole
+            p.lathe("steel", at(s * 1.06, 1.02, e * 0.075, 0, FACE * e), [(0.060, -0.004), (0.060, 0.007), (0.076, 0.007), (0.079, 0.004), (0.079, -0.004)], 28)
     # The last of it: tipped, wrinkled where the skin slid as it froze.
     slot = p._slot(SLAG)
     rows_ = []
-    for j in range(17):
+    sharp = lambda x, y, z: broken(x, z) * min(1, max(0, (y - 0.50) / 0.10)) * min(1, max(0, (0.71 - math.hypot(x, z)) / 0.08))  # noqa: E731
+    fine = 48
+    for j_ in range(fine + 1):
+        j = 16 * j_ / fine
         rad = 0.735 * (1 - j / 16)
-        rows_.append([Vector((rad * math.cos(t), 0.46 - 0.20 * rad * math.sin(t) - 0.030 * math.cos(j * 1.6 + math.sin(t * 2) * 1.1 + 2.0 * lump((math.cos(t), math.sin(t), j * 0.1), 0.9, 7)) * (j / 16) ** 0.5 * (1 - (j / 16) ** 3) + 0.030 * lump((rad * math.cos(t), rad * math.sin(t), 0), 0.14, 5), rad * math.sin(t))) for t in [math.tau * i / 52 for i in range(52)]])
+        rows_.append([Vector((rad * math.cos(t), 0.46 - 0.20 * rad * math.sin(t) - 0.030 * math.cos(j * 1.6 + math.sin(t * 2) * 1.1 + 2.0 * lump((math.cos(t), math.sin(t), j * 0.1), 0.9, 7)) * (j / 16) ** 0.5 * (1 - (j / 16) ** 3) + 0.030 * lump((rad * math.cos(t), rad * math.sin(t), 0), 0.14, 5), rad * math.sin(t))) for t in [math.tau * i / 180 for i in range(180)]])
+    for row in rows_:
+        for v in row:
+            v.y += sharp(v.x, v.y, v.z)
     from parts import lofted
     lofted(p, SLAG, rows_[::-1], True, (0, 5, 0))
-    path = curve([Vector((0, y, z)) for z, y in ((-0.42, 0.60), (-0.70, 0.80), (-0.90, 0.99), (-1.12, 1.01), (-1.27, 0.88), (-1.30, 0.52), (-1.27, 0.10), (-1.29, -0.34), (-1.27, -0.72), (-1.30, -1.04), (-1.30, -1.24))], 0.055)
+    path = curve([Vector((0, y, z)) for z, y in ((-0.42, 0.60), (-0.70, 0.80), (-0.90, 0.99), (-1.12, 1.01), (-1.27, 0.88), (-1.30, 0.52), (-1.27, 0.10), (-1.29, -0.34), (-1.27, -0.72), (-1.30, -1.04), (-1.30, -1.24))], 0.024)
     rings = []
     for i, c in enumerate(path):
         t = i / (len(path) - 1)
@@ -1303,22 +1360,28 @@ def pot():
         wide = (0.40 + 0.09 * math.sin(t * 6)) * (1 - t) ** 0.55 + 0.045
         thick = (0.085 + 0.03 * math.sin(t * 5)) * (1 - t * 0.5)
         ring = []
-        for g in [math.tau * k / 20 for k in range(20)]:
-            f = 1 + 0.40 * lump((math.cos(g), math.sin(g), i * 0.12), 0.8, 3) + 0.18 * lump((math.cos(g) * 2, math.sin(g) * 2, i * 0.3), 0.6, 9)
-            ring.append(c + Vector((math.cos(g) * wide * f, 0, 0)) + out * (math.sin(g) * thick * f + 0.010 * math.sin(i * 1.35 + math.cos(g) * 1.5)))
+        for g in [math.tau * k / 56 for k in range(56)]:
+            u = t * 59  # what was one ring in the first drawing of it
+            f = 1 + 0.40 * lump((math.cos(g), math.sin(g), u * 0.12), 0.8, 3) + 0.18 * lump((math.cos(g) * 2, math.sin(g) * 2, u * 0.3), 0.6, 9)
+            v = c + Vector((math.cos(g) * wide * f, 0, 0)) + out * (math.sin(g) * thick * f + 0.010 * math.sin(u * 1.35 + math.cos(g) * 1.5))
+            v.y += sharp(v.x, v.y, v.z)
+            ring.append(v)
         rings.append(ring)
     skin(p, SLAG, rings, True, False, True)
-    r = random.Random(2)
+    slab_seen(p, slot)
     for k, a in enumerate((-0.50, -0.43, 0.47)):  # three runs beside it, that went over the edge of the rim and froze as they hung
         a, rad, long = a - math.pi / 2, (0.012, 0.016, 0.013)[k], (0.05, 0.21, 0.13)[k]
-        way = curve([Vector((0, y, z)) for z, y in ((1.212, 0.941), (1.236, 0.938), (1.250, 0.922), (1.255, 0.89), (1.257, 0.80), (1.256, 0.77 - long))], 0.012)
+        # Each comes out from under the slab and over the top of the rim before it goes down.
+        way = curve([Vector((x * (-1 if a > -math.pi / 2 else 1), y, z)) for x, z, y in ((-0.30, 1.13, 0.946), (-0.17, 1.150, 0.943), (-0.055, 1.185, 0.941))] + [Vector((0, y, z)) for z, y in ((1.222, 0.941), (1.238, 0.937), (1.250, 0.922), (1.255, 0.89), (1.257, 0.80), (1.256, 0.77 - long))], 0.012)
         q, rings = at(0, 0, 0, 90 - math.degrees(a)), []
         for i, c in enumerate(way):
             t, d = i / (len(way) - 1), (way[min(i + 1, len(way) - 1)] - way[max(i - 1, 0)]).normalized()
-            out = Vector((0, d.z, -d.y))
+            out = Vector((0, 1, 0)) if c.y > 0.9405 else Vector((0, d.z, -d.y))
+            out = (out - d * out.dot(d)).normalized()
+            side = out.cross(d)
             fat = rad * math.sqrt(max(0.02, 1 - (1 - min(1, t / 0.12)) ** 2)) * (1 - 0.45 * min(1, t / 0.8)) + rad * 0.55 * math.exp(-((t - 0.95) / 0.05) ** 2) * (1 if i < len(way) - 1 else 0)
             fat *= 1 + 0.10 * math.sin(i * 0.7 + k * 2)
-            rings.append([q @ (c + Vector((math.cos(g) * fat * (1.7 - 0.7 * min(1, t / 0.5)) + 0.004 * math.sin(t * 6 + k), 0, 0)) + out * (math.sin(g) * fat)) for g in [math.tau * j / 14 for j in range(14)]])
+            rings.append([q @ (c + side * (math.cos(g) * fat * (1.7 - 0.7 * min(1, t / 0.6))) + out * (math.sin(g) * fat)) for g in [math.tau * j / 14 for j in range(14)]])
         skin(p, SLAG, rings, smooth=True)
     mark(p, at(1.166 * math.cos(math.radians(112)), -0.86, 1.166 * math.sin(math.radians(112)), 90 - 112) @ at(0, 0, 0.06), "maker", 0.13)
     return p.done()

@@ -108,6 +108,16 @@ def strip(p, w, x, y0, y1, z=0.0):
         button(p, w, x, y0 + 0.05 + (y1 - y0 - 0.10) * k / n, z + 0.005, 0.0085)
 
 
+def bead(p, w, x, y0, y1, q):
+    """Where no cover lies over a joint it was filled, by thumb. It has gone the colour of old teeth and shrunk, and in two or three places it has let go."""
+    gone = sorted((q.uniform(y0 + 0.06, y1 - 0.06), q.choice((0.03, 0.05, 0.09, 0.16))) for _ in range(q.choice((2, 3)) if y1 - y0 > 0.9 else 1))
+    a = y0 + 0.004
+    for y, long in [*gone, (y1 - 0.004, 0.0)]:
+        if y - a > 0.03:
+            p.box("tom_bead", w @ at(x + q.uniform(-0.0006, 0.0006), (a + y) / 2, 0.0002, 0, 0, q.uniform(-0.05, 0.05)), (q.uniform(0.0085, 0.0115), y - a, 0.0032), 0.0012)
+        a = max(a, y + long)
+
+
 def rib(p, w, x, y0=0.0, y1=TOP, wide=0.088, out=0.028):
     """Where a frame of the ship comes through: the casting that covers it, from the deck to the deckhead."""
     loft(p, "tom_paint", w @ up(x, y0, -0.002), [(wide + 0.030, 0.060, 0.010, 0.0), (wide + 0.030, 0.060, 0.010, 0.030), (wide, out * 2, 0.012, 0.075), (wide, out * 2, 0.012, y1 - y0 - 0.075),
@@ -143,7 +153,7 @@ def wall(p, w, stops, seed, ribs=(), odd=None, frieze=TOP, dado="tom_green", num
     """One wall. `stops`: where its joints are. `ribs`: which of them (by number) have a frame of the ship behind. `odd`: by pan, what became of it: a
     height below which there is something else instead, "gone" (its upper pan is down), "low" (its lower one is), or the paint of what it was mended with.
     `bare`: from where to where no strip lies over a joint."""
-    q, odd = random.Random(seed), odd or {}
+    q, thumb, odd = random.Random(seed), random.Random(seed + 500), odd or {}
     x0, x1 = stops[0], stops[-1]
     p.box("shadow", w @ at((x0 + x1) / 2, frieze / 2 + 0.02, -0.069), (x1 - x0 + 0.04, frieze + 0.04, 0.010), 0)
     spans = []  # where the foot of the wall is not somebody else's
@@ -186,6 +196,12 @@ def wall(p, w, stops, seed, ribs=(), odd=None, frieze=TOP, dado="tom_green", num
             strip(p, w, x, max(CAP + 0.004, low + 0.01), frieze - 0.01)
             if low == 0.0 and "low" not in beside:
                 strip(p, w, x, SKIRT + 0.01, DADO - 0.004)
+            elif low > CAP and None in beside:  # what stands on the other side of it had no strip to give
+                bead(p, w, x, CAP, low, thumb), bead(p, w, x, SKIRT, DADO, thumb)
+        elif 0 < k < len(stops) - 1 and not {"gone", "low"} & {h for h in beside if isinstance(h, str)} and not (bare and bare[0] < x < bare[1]):
+            bead(p, w, x, max(CAP, low), FRIEZE, thumb)
+            if low == 0.0:
+                bead(p, w, x, SKIRT, DADO, thumb)
     if number:
         for k, (a, b) in enumerate(zip(stops, stops[1:])):
             if (k * 7 + number) % 4 == 0:
@@ -286,6 +302,15 @@ def over_frame(x=0.0, y=DECKHEAD):
     return at(x, y, 0, 0, 90)  # looks down; its x is the room's and its y the room's z
 
 
+def collars(p, w, way, z0=-HALF, z1=HALF):
+    """The pale plates the small pipes go through, one for the fire's and one for the three that run together. `way`: which way along `w` the room's z is."""
+    for z, wide in ((2.30, 0.100), (2.58, 0.215)):
+        if z0 < z < z1:
+            p.box("tom_enamel", w @ at(way * z, HANGS, 0.002), (wide, 0.092, 0.004), 0.0015)
+            for v in (-1, 1):
+                button(p, w, way * z + v * (wide / 2 - 0.012), HANGS - v * 0.034, 0.004, 0.007)
+
+
 def beam(p, x, z0=-HALF + 0.02, z1=HALF - 0.02, mat="tom_paint"):
     """A beam of the deckhead, holes in it for all that goes past."""
     w = at(x, 0, 0, -90)  # its x is z
@@ -293,6 +318,14 @@ def beam(p, x, z0=-HALF + 0.02, z1=HALF - 0.02, mat="tom_paint"):
     cut += [moved(rounded(r * 2 + 0.024, r * 2 + 0.024, r + 0.011, 4), z, HANGS) for z, r, _, _ in WATER if z0 < z < z1]
     cut += [moved(rounded(0.30, 0.10, 0.049, 4), z, HANGS + 0.01) for z in (-6.6, -4.0, -1.0, 1.0, 4.0, 6.6) if z0 + 0.2 < z < z1 - 0.2]
     pierced(p, mat, w, [(z0, BEAM + 0.006), (z1, BEAM + 0.006), (z1, DECKHEAD), (z0, DECKHEAD)], cut, 0.010, 0.002)
+    for s in (-1, 1):  # and on both its faces a flange round each, for a pipe that goes into a hole in the dark looks cut
+        collars(p, at(x + s * 0.005, 0, 0, 90 * s), -s, z0, z1)
+        for z, r, _, _ in WATER:
+            if z0 < z < z1:
+                p.lathe("tom_cast", at(x + s * 0.005, HANGS, z, 0, 0, -90 * s), [(r + 0.020, -0.002), (r + 0.020, 0.007), (r + 0.006, 0.010), (r + 0.004, 0.020), (r, 0.021)], 16)
+        for z in DUCTS:
+            if z0 < z < z1:
+                bezel(p, "tom_cast", at(x + s * 0.005, HANGS, z, 90 * s), (0.36, 0.180, 0.055), (0.302, 0.128, 0.037), 0.010, 0.003, n=4)
     loft(p, mat, w @ at(z0, BEAM + 0.006, 0, 90), [(0.130, 0.012, 0.004, 0.0), (0.130, 0.012, 0.004, z1 - z0)], n=2)
 
 
@@ -311,11 +344,21 @@ def dead_lamp(p, x, z, along=True, cover=True):
     if cover:
         bezel(p, "tom_cast", w @ at(0, 0, 0.070), (0.90, 0.135, 0.030), (0.852, 0.088, 0.024), 0.016, 0.004, n=3)
         loft(p, "strip_dead", w @ at(0, 0, 0.066), [(0.856, 0.092, 0.026, 0.0), (0.850, 0.086, 0.026, 0.014), (0.80, 0.05, 0.02, 0.022)], n=3)
-    else:  # somebody had the tubes out of it
-        loft(p, "shadow", w @ at(0, 0, 0.0735), [(0.86, 0.10, 0.026, 0.0), (0.86, 0.10, 0.026, 0.001)], n=3)
+    else:  # somebody had a tube out of it, for one that still burned. The cover hangs down by its one long edge, as it was let go of
+        loft(p, "dull", w @ at(0, 0, 0.0735), [(0.87, 0.105, 0.026, 0.0), (0.87, 0.105, 0.026, 0.0012)], n=3)
         for s in (-1, 1):
-            for v in (-0.024, 0.024):
-                p.lathe("ceramic", w @ at(s * 0.40, v, 0.074, 0, FACE), [(0.013, 0), (0.013, 0.018), (0.008, 0.020), (0, 0.016)], 10)
+            for v in (-0.026, 0.026):
+                p.box("tom_white", w @ at(s * 0.405, v, 0.092), (0.018, 0.034, 0.036), 0.004)
+                p.box("shadow", w @ at(s * 0.3955, v, 0.094), (0.0012, 0.016, 0.012), 0)
+        p.tube("strip_dead", w @ Vector((-0.396, 0.026, 0.094)), w @ Vector((0.396, 0.026, 0.094)), 0.0125, 14)
+        for s in (-1, 1):
+            p.tube("steel", w @ Vector((s * 0.397, 0.026, 0.094)), w @ Vector((s * 0.366, 0.026, 0.094)), 0.0132, 14)
+        p.pipe("cable", [w @ Vector(v) for v in ((-0.385, -0.026, 0.080), (-0.22, -0.034, 0.082), (0.10, -0.006, 0.080), (0.385, -0.026, 0.080))], 0.0028, 0.05, 6)
+        c = w @ at(0, 0.082, 0.078, 0, 97) @ at(0, 0.0675, 0)
+        bezel(p, "tom_cast", c, (0.90, 0.135, 0.030), (0.852, 0.088, 0.024), 0.016, 0.004, n=3)
+        loft(p, "strip_dead", c @ at(0, 0, -0.004), [(0.80, 0.05, 0.02, -0.006), (0.856, 0.092, 0.026, 0.0), (0.850, 0.086, 0.026, 0.014), (0.80, 0.05, 0.02, 0.022)], n=3)
+        for x in (-0.36, 0.36):
+            p.box("steel", w @ at(x, 0.079, 0.076), (0.030, 0.014, 0.008), 0.001)
 
 
 def head(p, x):
@@ -351,6 +394,7 @@ def through(p, wall):
         p.box("tom_paint", w @ at(0, (TOP + DECKHEAD) / 2, -0.012), (HALF * 2 - 0.04, DECKHEAD - TOP, 0.024), 0)
         for z in DUCTS:
             bezel(p, "tom_cast", w @ at(-way * z, HANGS, 0.0), (0.37, 0.196, 0.06), (0.302, 0.128, 0.037), 0.012, 0.003, n=4)
+        collars(p, w, -way)
         for z, r, _, _ in WATER:
             p.lathe("tom_cast", w @ at(-way * z, HANGS, 0, 0, FACE), [(r + 0.018, 0), (r + 0.018, 0.008), (r + 0.004, 0.012), (r, 0.012)], 14)
 
@@ -396,6 +440,10 @@ def lino(p, x0, x1, z0, z1, wide, holes_=(), mat="tom_lino", start_at=0.0, seams
         for c, d in [*cuts, (x1, x1)]:
             if c - a > 0.02:
                 p.box("tom_seam", at((a + c) / 2, 0.0002, z), (c - a, 0.0016, 0.010), 0)
+                many = max(1, round((c - a) / 0.42))
+                for k in range(many):  # and screwed down on both sides of it, after the glue let go
+                    for s in (-1, 1):
+                        p.lathe("steel", at(a + (c - a) * (k + 0.5) / many, 0, z + s * 0.040), [(0.0125, 0.0004), (0.0100, 0.0020), (0.0045, 0.0022), (0.0035, 0.0008), (0, 0.0008)], 9)
             a = d
         z += wide
 
@@ -406,14 +454,21 @@ def plug(x, z, r, n=36):
 
 def runner(p, x0, x1, seed, wide=1.44):
     """Wool, woven aboard of what the blankets left over; two dark stripes, and it has crept and rucked where people turned."""
-    q, n, m = random.Random(seed), round((x1 - x0) / 0.09), 36
-    push = Vector((seed * 2.7, 0.0, 1.3))
+    q, n, m = random.Random(seed), round((x1 - x0) / 0.045), 36
+    push, thick = Vector((seed * 2.7, 0.0, 1.3)), 0.011
+    rucks = ((x1 - 1.55, 0.030, 0.105, 0.22, 0.30), (x0 + 3.10, 0.016, 0.060, -0.30, -0.45))  # where; how high, how wide; how far askew; to which side
 
     def spot(i, j):
         x, v = x0 + (x1 - x0) * i / n, (j / m - 0.5) * wide
-        y = 0.0085 + max(0.0, noise.noise(Vector((x * 1.4, v * 1.1, 0)) + push)) * 0.012 + noise.noise(Vector((x * 6, v * 6, 4)) + push) * 0.002
-        edge = min(i, n - i, j, m - j)
-        return Vector((x + 0.02 * noise.noise(Vector((v * 3, 0, i > n / 2)) + push), 0.0035 if edge == 0 else y, v + 0.035 * noise.noise(Vector((x * 0.5, 5.0, 0)) + push)))
+        y = thick + max(0.0, noise.noise(Vector((x * 1.4, v * 1.1, 0)) + push)) * 0.012 + noise.noise(Vector((x * 6, v * 6, 4)) + push) * 0.0025
+        for at_, high, broad, skew, side in rucks:
+            # Wool pushed along a floor comes up in a bow, and not all of it as far.
+            off = (x - at_ - skew * v + 0.55 * (v - side * wide * 0.4) ** 2 - 0.16 * noise.noise(Vector((v * 2.3, at_, 7)))) / (broad * (1.0 + 0.5 * noise.noise(Vector((v * 2.9, at_, 3)))))
+            y += (0.75 + 0.6 * noise.noise(Vector((v * 3.7, at_, 5)))) * high * math.exp(-off * off) * max(0.0, 1 - ((v - side * wide) / wide) ** 2 * 1.3)
+        for end, s in ((x0, 1), (x1, -1)):  # an end that has been trodden on for years lies uneven, and lifts a little
+            y += 0.007 * math.exp(-abs(x - end) / 0.10) * (0.5 + noise.noise(Vector((v * 5, end, 9)))) if abs(x - end) < 0.5 else 0.0
+        ragged = 0.030 * noise.noise(Vector((v * 6, i > n / 2, 2)) + push) if i in (0, n) else 0.0
+        return Vector((x + ragged + 0.02 * noise.noise(Vector((v * 3, 0, i > n / 2)) + push), y, v + 0.035 * noise.noise(Vector((x * 0.5, 5.0, 0)) + push) + (0.004 * noise.noise(Vector((x * 14, j, 3))) if j in (0, m) else 0.0)))
 
     vs = [[p.bm.verts.new(spot(i, j)) for j in range(m + 1)] for i in range(n + 1)]
     for i in range(n):
@@ -422,11 +477,35 @@ def runner(p, x0, x1, seed, wide=1.44):
             f.material_index, f.smooth = p._slot("tom_stripe" if j in (2, 4, m - 5, m - 3) else "tom_runner"), True
             p.inward.append((f, Vector((x0, 50, 0))))
             p.lay(f, [(x0 + (x1 - x0) * a / n, wide * b / m) for a, b in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))])
-    for x, s in ((x0, -1), (x1, 1)):  # the ends of the warp, knotted off
-        for k in range(46):
-            z = (k / 45 - 0.5) * (wide - 0.03)
-            long = q.uniform(0.03, 0.055)
-            p.box("tom_runner", at(x + s * long / 2, 0.003, z, q.uniform(-14, 14)), (long, 0.004, 0.008), 0)
+    # Down its middle it is grey from two hundred days of sixty people, and from nobody since. That lies on it as it lies.
+    u0, v0, u1, v1, _ = fit.MARKS["trod"]
+    j0, j1 = 8, m - 8
+    for i in range(n):
+        for j in range(j0, j1):
+            four = (i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)
+            f = p.bm.faces.new([p.bm.verts.new(vs[a][b].co + Vector((0, 0.0022, 0))) for a, b in four])
+            f.material_index, f.smooth = p._slot("mark"), True
+            p.inward.append((f, Vector((x0, 50, 0))))
+            for l, (a, b) in zip(f.loops, four):
+                l[p.marked].uv = (u0 + (u1 - u0) * a / n, v0 + (v1 - v0) * (b - j0) / (j1 - j0))
+    # It is as thick as a blanket: what one sees of that is its edge, bound over at the sides and open at the ends.
+    rim = [vs[i][0] for i in range(n + 1)], [vs[i][m] for i in range(n + 1)], vs[0], vs[n]
+    for k, line in enumerate(rim):
+        out = Vector(((0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0))[k])
+        low = [p.bm.verts.new(Vector((v.co.x, max(0.0008, v.co.y - thick), v.co.z)) + out * 0.003) for v in line]
+        for g in range(len(line) - 1):
+            f = p.bm.faces.new((line[g], line[g + 1], low[g + 1], low[g]))
+            f.material_index, f.smooth = p._slot("tom_runner"), False
+            p.inward.append((f, f.calc_center_median() + out))
+            p.lay(f, [(0.05 * g, 0), (0.05 * (g + 1), 0), (0.05 * (g + 1), thick), (0.05 * g, thick)])
+    for x, s, line in ((x0, -1, vs[0]), (x1, 1, vs[n])):  # the ends of the warp: knotted off once, and since then trodden loose
+        for k in range(104):
+            if q.random() < 0.12:
+                continue
+            u = k / 103 * m
+            a, b = line[min(m, int(u))].co, line[min(m, int(u) + 1)].co
+            c, long, bent = a.lerp(b, u - int(u)), q.uniform(0.045, 0.095) * (1.6 if q.random() < 0.12 else 1.0), q.uniform(-0.6, 0.6)
+            p.pipe("tom_runner", [c + Vector((-s * 0.004, -0.004, 0)), Vector((c.x + s * long * 0.45, 0.0040, c.z + long * 0.2 * bent)), Vector((c.x + s * long, 0.0026, c.z + long * 0.6 * bent))], 0.0026, 0.006, 5)
 
 
 def ground():
@@ -690,11 +769,36 @@ def drawn(p, mat, y, x0, x1, seed, line=LINE, thick=0.0, rumple=0.0016, end=0.09
             p.inward.append((f, c + (c - Vector((c.x, y - 0.30, 0)))))
 
 
-def puff(p, mat, w, a, b, t, seed, n=14, m=18, under=0.35):
+def puff(p, mat, w, a, b, t, seed, n=34, m=44, under=0.35):
     """A pillow: two sheets sewn round, stuffed, and patted square by somebody who does it every day."""
-    push = Vector((seed * 1.3, seed * 0.7, 0))
+    push, q = Vector((seed * 1.3, seed * 0.7, 0)), random.Random(seed * 7 + 1)
+    head = q.uniform(-0.10, 0.10) * a, q.uniform(-0.12, 0.12) * b  # where a head lay, and the feathers never came back
+    folds = []  # creases: out of the corners, and round the hollow; from where, which way, how long, how deep
+    for k in range(13):
+        if k < 6:
+            sx, sz = (-1, -1, 1, 1, -1, 1)[k], (-1, 1, -1, 1, 1, -1)[k]
+            c = Vector((sx * a * 0.44, sz * b * 0.45, 0))
+            way = Vector((-sx * q.uniform(0.35, 1.0), -sz * q.uniform(0.35, 1.0), 0)).normalized()
+            folds.append((c, way, q.uniform(0.09, 0.19), q.uniform(0.008, 0.015)))
+        else:
+            turn = q.uniform(0, math.tau)
+            c = Vector((head[0] + a * 0.27 * math.cos(turn), head[1] + b * 0.25 * math.sin(turn), 0))
+            folds.append((c, Vector((math.cos(turn + q.uniform(-0.7, 0.7)), math.sin(turn + q.uniform(-0.7, 0.7)), 0)).normalized(), q.uniform(0.06, 0.13), q.uniform(0.005, 0.011)))
+
+    def creased(x, z):
+        deep = 0.0
+        for c, way, long, much in folds:
+            d = Vector((x, z, 0)) - c
+            along = d.dot(way) / long
+            across = (d.x * way.y - d.y * way.x) - 0.012 * math.sin(along * 2.2 + long * 40)
+            if -0.15 < along < 1:
+                deep += much * math.exp(-(across / 0.012) ** 2) * math.sin(math.pi * min(1.0, along + 0.15) / 1.15) - 0.45 * much * math.exp(-((abs(across) - 0.025) / 0.013) ** 2) * math.sin(math.pi * min(1.0, along + 0.15) / 1.15)
+        return deep
+
     for s in (1, -1):
         rows, flat = [], []
+        if s < 0:
+            n, m = 8, 10  # nobody sees what it lies on
         for i in range(n + 1):
             u = -math.cos(math.pi * i / n)
             row = []
@@ -703,6 +807,8 @@ def puff(p, mat, w, a, b, t, seed, n=14, m=18, under=0.35):
                 h = ((1 - abs(u) ** 3.2) * (1 - abs(v) ** 3.6)) ** 0.5
                 x, z = u * a / 2 * (1 - 0.05 * (1 - v * v) * abs(u) ** 6), v * b / 2 * (1 - 0.04 * (1 - u * u) * abs(v) ** 6)
                 y = t * h * (1 if s > 0 else -under) + (0.006 * noise.noise(Vector((x * 7, z * 7, s)) + push) + 0.004 * noise.noise(Vector((x * 19, z * 19, s)) + push)) * h
+                if s > 0:
+                    y -= t * 0.36 * h * math.exp(-(((x - head[0]) / (a * 0.25)) ** 2 + ((z - head[1]) / (b * 0.22)) ** 2)) + creased(x, z) * h
                 row.append(w @ Vector((x, y, z)))
             rows.append(row)
             flat.append([(u * a / 2 + (0 if s > 0 else 3), -math.cos(math.pi * j / m) * b / 2) for j in range(m + 1)])
@@ -822,6 +928,8 @@ def carcass(p, q, b, light=True):
         p.box("shadow", c @ at(0, 0.030, 0.0186), (0.166, 0.036, 0.001), 0)
         p.box("tom_cast", c @ at(0, 0.041, 0.0215, 0, 24), (0.162, 0.018, 0.003), 0.0008)
         button(p, c, -0.47, -0.10, 0.017, 0.008), button(p, c, 0.47, -0.10, 0.017, 0.008)
+        if s == 1 and light:  # the ladder comes down over this one
+            mark(p, c @ at(0.225 + (b * 7 % 5 - 2) * 0.012, 0.000 + (b * 3 % 4) * 0.012, 0.0184), f"toes{b % 3 + 1}", 0.19, (b * 5 % 7 - 3) * 3)
     # Three rungs, and the two bars they are cast on.
     for x in (0.630, 0.870):
         loft(p, "tom_cast", up(x, 0.565, 0.4605), [(0.026, 0.014, 0.005, 0.0), (0.026, 0.014, 0.005, 0.86)], n=2)
@@ -1233,8 +1341,7 @@ def paint_pot(p, q, y, w):
         p.lathe("strap", a @ at(0, 0.118, 0), [(0.0042, 0.0), (0.0052, 0.012), (0.001, 0.030)], 7)
     p.tube("tom_cane", w @ Vector((-0.67, 0.004, 0.040)), w @ Vector((-0.53, 0.012, 0.028)), 0.0040, 6)
     p.lathe("burnt", fit.aim(w @ Vector((-0.53, 0.012, 0.028)), w @ Vector((-0.50, 0.013, 0.025))), [(0.0048, -0.014), (0.0056, 0.004), (0.001, 0.018)], 7)
-    mark(p, BEHIND @ at(0.10, y + 0.34, 0.002), "spilt1", 0.22, 20)
-    ghosts(p, y + 0.06, ("ghost3",), 5)
+    mark(p, BEHIND @ at(-0.42, y + 0.25, 0.002), "lake", 0.20, -2.5)
 
 
 def birds(p, q, y, w):
@@ -1460,6 +1567,13 @@ def backs(p, w, b, q):
             peg(p, w, x + (j - (n - 1) / 2) * 0.074, 1.70, 0.016, 0.044)
     if k in (1, 6, 8):
         shirt(p, w @ at(0.72 + 0.037, 1.68, 0.03), k, ("tom_sheet", "tom_ochre", "tom_grey")[k % 3])
+    if k == 5:  # and two that were left, for they were nobody's size
+        shirt(p, w @ at(0.72 - 0.111, 1.68, 0.03), 5, "tom_navy", True)
+        shirt(p, w @ at(0.72 + 0.111, 1.68, 0.03), 14, "tom_moss", True)
+    if k == 9:
+        shirt(p, w @ at(-0.72 - 0.037, 1.68, 0.03), 23, "tom_grey", True)
+    if k % 2:  # one put out a hand here in the dark, to go round
+        mark(p, w @ at(-1.008, 1.30, 0.0045), "push1", 0.46), mark(p, w @ at(1.012, 1.22, 0.0045, 0, 0, 180), "push2", 0.42)
     if k in (0, 3, 7):
         quilt(p, w, 0.0, 1.10, 0.98, 1.22, b * 3 + 1, 0.33, 0.034, mat=("quilt_grey", "quilt_old", "quilt_grey")[k % 3], z=0.016, sag=0.012, fine=1.4)
     if k in (2, 5, 9):  # a board with a cord across it, for whatever came for one
@@ -1482,8 +1596,9 @@ def backs(p, w, b, q):
             p.pipe("tom_cast", [w @ Vector((-0.62 + s * 0.06, 0.735, 0.0)), w @ Vector((-0.62 + s * 0.06, 0.735, 0.074)), w @ Vector((-0.62 + s * 0.06, 0.760, 0.080))], 0.005, 0.012, 6)
 
 
-def shirt(p, w, seed, mat):
-    """A nightshirt on its peg by the loop in its collar: thin, all of it fallen into folds that start from there, and its sleeves with it."""
+def shirt(p, w, seed, mat, coat=False):
+    """A nightshirt on its peg by the loop in its collar: thin, all of it fallen into folds that start from there, and its sleeves with it. Or a coat, that
+    is longer and thicker and falls in fewer."""
     q, n = random.Random(seed), 84
     def hang(top, half, deep, long, many, lean, lag):
         a0, b0, rows = q.uniform(0, 6), q.uniform(0, 6), []
@@ -1503,6 +1618,12 @@ def shirt(p, w, seed, mat):
         for k, up_ in ((0.93, 0.004), (0.88, 0.05)):
             rows.append([c + (v - c) * k + Vector((0, up_, 0)) for v in rows[18]])
         skin(p, mat, rows, smooth=True)
+    if coat:
+        hang(Vector((0, 0, 0.044)), 0.118, 0.050, 0.98 + 0.05 * (seed % 3), 5, 0.010, 0.0)
+        for s in (-1, 1):
+            hang(Vector((s * 0.042, -0.05, 0.056)), 0.046, 0.030, 0.62, 3, s * 0.070, 0.014)
+        p.pipe("strap", [w @ Vector(v) for v in ((-0.016, -0.012, 0.040), (-0.010, 0.022, 0.030), (0.010, 0.022, 0.030), (0.016, -0.012, 0.040))], 0.0026, 0.010, 5)
+        return
     hang(Vector((0, 0, 0.034)), 0.098, 0.036, 0.78 + 0.05 * (seed % 3), 7, 0.012, 0.0)
     for s in (-1, 1):
         hang(Vector((s * 0.030, -0.05, 0.040)), 0.036, 0.020, 0.50, 4, s * 0.072, 0.012)
@@ -1565,6 +1686,7 @@ def wash_door(p, w, x, k):
             out = front.normal.dot(w.to_3x3() @ Vector((0, 0, 1))) > 0
             faced(p, faces, 1 if out == (side == 0) else -1)
     if k == 2:  # its lower half went in once, and was beaten out and painted
+        mark(p, d @ at(0.02, 0.62, 0.040), "b3", 0.115)
         loft(p, "tom_paint", d @ at(0.02, -0.40, 0.038), [(0.62, 0.40, 0.02, 0.0), (0.62, 0.40, 0.02, 0.003)], n=3)
         for i in range(4):
             for j in (-1, 1):
@@ -1573,6 +1695,40 @@ def wash_door(p, w, x, k):
         mark(p, d @ at(-0.02, 0.36, 0.040), "ghost5", 0.24, 2)
         mark(p, d @ at(0.0, 0.70, 0.040), "note_quiet", 0.045, -2)
     mark(p, d @ at(-0.10, -0.86, 0.035), ("kick", "kick2")[k % 2], 0.17)
+
+
+def wrapped(p, c, name, high, r):
+    """A mark on something round: `c` stands in its middle, y up it, the mark facing +z."""
+    u0, v0, u1, v1, shape = fit.MARKS[name]
+    n, half = 6, high * shape / 2 / r
+    row = [[p.bm.verts.new(c @ Vector((r * math.sin(half * (2 * k / n - 1)), y, r * math.cos(half * (2 * k / n - 1))))) for k in range(n + 1)] for y in (-high / 2, high / 2)]
+    for k in range(n):
+        f = p.bm.faces.new((row[0][k], row[0][k + 1], row[1][k + 1], row[1][k]))
+        f.material_index, f.smooth = p._slot("mark"), True
+        p.inward.append((f, c @ Vector((0, 0, 5))))
+        for l, uv in zip(f.loops, ((k, 0), (k + 1, 0), (k + 1, 1), (k, 1))):
+            l[p.marked].uv = (u0 + (u1 - u0) * uv[0] / n, v0 + (v1 - v0) * uv[1])
+
+
+def fire_point(p, w):
+    """What one took off the wall for a fire: four kilos of powder in a red bottle, strapped to a plate, and a sign over it. `w`: its foot, on the wall."""
+    loft(p, "tom_paint", w @ at(0, 0.235, 0.0), [(0.150, 0.560, 0.012, 0.0), (0.150, 0.560, 0.012, 0.005)], n=3)
+    for y in (-0.025, 0.495):
+        button(p, w, 0, y, 0.005, 0.009)
+    c = w @ at(0, 0, 0.080)
+    p.box("tom_paint", w @ at(0, -0.004, 0.066), (0.100, 0.006, 0.124), 0.002), p.box("tom_paint", w @ at(0, 0.006, 0.128), (0.100, 0.026, 0.005), 0.001)
+    p.lathe("tag_red", c, [(0, 0.0), (0.046, 0.0), (0.058, 0.006), (0.0625, 0.020), (0.0625, 0.318), (0.058, 0.342), (0.044, 0.364), (0.026, 0.376), (0.020, 0.384), (0.020, 0.392), (0, 0.392)], 40)
+    p.lathe("steel", c @ at(0, 0.235, 0), [(0.0626, -0.012), (0.0645, -0.011), (0.0645, 0.011), (0.0626, 0.012)], 40)
+    p.box("steel", c @ at(0.0, 0.235, 0.068), (0.034, 0.030, 0.009), 0.002)
+    wrapped(p, c @ at(0, 0.130, 0), "powder", 0.072, 0.0630)
+    p.lathe("tom_cast", c @ at(0, 0.390, 0), [(0.023, 0.0), (0.023, 0.014), (0.016, 0.018), (0.016, 0.044), (0.010, 0.050), (0, 0.050)], 16)
+    for y, lean, long in ((0.418, 4, 0.104), (0.447, 20, 0.112)):  # what was squeezed, and what it was carried by
+        p.box("steel", c @ at(0, y, 0.0, 0, -lean) @ at(0, 0, long / 2 - 0.018), (0.020, 0.0045, long), 0.0015)
+    p.pipe("tag_yellow", [c @ Vector((0.012 + 0.011 * math.cos(t), 0.432 + 0.011 * math.sin(t), 0.030)) for t in (i * math.tau / 10 for i in range(11))], 0.0014, 0, 5)
+    p.pipe("rubber", [c @ Vector(v) for v in ((-0.014, 0.412, 0.0), (-0.062, 0.418, 0.010), (-0.086, 0.360, 0.022), (-0.080, 0.200, 0.030), (-0.074, 0.100, 0.026))], 0.0085, 0.045, 9)
+    p.lathe("cast_dark", c @ at(-0.074, 0.100, 0.026), [(0.0085, 0.014), (0.0125, 0.010), (0.0145, -0.046), (0.0110, -0.046), (0, -0.030)], 12)
+    p.box("steel", c @ at(-0.070, 0.150, 0.026), (0.030, 0.010, 0.022), 0.002)
+    mark(p, w @ at(0, 0.640, 0.0), "firepoint", 0.115)
 
 
 def in_bed(p, w):
@@ -1628,7 +1784,7 @@ def stair_bay():
         p.box("tom_cane", b @ at(-3.24 + 0.0075 * k, 1.211, 0.045), (0.0035, 0.004, 0.050), 0)
     p.box("tom_cane", b @ at(-3.21, 1.2125, 0.024), (0.076, 0.006, 0.014), 0.001)
     outlet(p, a, -5.95, 0.62), outlet(p, b, 6.62, 0.62, seed=2)
-    # Boots by the stair: a peg for each, two and two, and under every pair what came off them. Over it something large hung for longer than anybody was here.
+    # Boots by the stair: a peg for each, two and two, and under every pair what came off them.
     q = random.Random(77)
     p.box("tom_cane", a @ at(-4.20, 0.60, 0.012), (2.10, 0.070, 0.018), 0.004)
     for x in (-5.12, -4.20, -3.28):
@@ -1638,11 +1794,11 @@ def stair_bay():
             peg(p, a, -5.05 + 0.2125 * k + 0.045 * s, 0.60, 0.020, 0.105)
     for k in (0, 3, 6):
         mark(p, a @ at(-4.95 + 0.62 * k / 3 + q.uniform(-0.05, 0.05), 0.33, 0.004), ("kick", "kick2")[k % 2], 0.16, q.uniform(60, 120))
-    mark(p, a @ at(-3.76, 1.70, 0.004), "ghost7", 0.56)
-    for x in (-4.11, -3.41):
-        for y in (1.50, 1.90):
-            button(p, a, x, y, 0.0, 0.007)
     louvre(p, b, 5.06, 2.76, 0.52, 0.22, 0.001), louvre(p, a, 5.48, 2.76, 0.52, 0.22, 0.001)
+    fire_point(p, a @ at(-3.77, 1.24, 0.002))
+    # Everybody came down that stair with a bag on one shoulder and turned for a door: over the rail, and the most of it by the door.
+    for w, x, k in ((a, -1.76, 1), (a, 1.76, 2), (b, -1.76, 3), (b, 1.76, 4)):
+        mark(p, w @ at(x, CAP + 0.140, 0.004), f"bags{k}", 0.27)
     small(p)
     return p.done()
 
@@ -1746,6 +1902,18 @@ def mess():
     for x in (-1.20, 1.20):
         p.lathe("steel", c @ at(x, 1.086, 0.012, 0, FACE), [(0.013, 0), (0.013, 0.010), (0.009, 0.014), (0, 0.014)], 10)
     mark(p, c @ at(-1.72, 1.62, 0.004), "turnsheet", 0.27, -1.5)
+    mark(p, c @ at(-1.615, 1.055, 0.004), "limed", 0.31)  # beside the basin, off forty years of hands
+    # What went in every pot and was not worth carrying: four tins, on a shelf by the hatch.
+    s = NORTH @ at(5.73, 1.46, 0)
+    p.box("tom_paint", s @ at(0, 0, 0.066), (0.64, 0.010, 0.128), 0.002), p.box("tom_paint", s @ at(0, 0.014, 0.1285), (0.64, 0.032, 0.004), 0.001), p.box("tom_paint", s @ at(0, 0.030, 0.003), (0.64, 0.068, 0.005), 0.001)
+    for x in (-0.24, 0.24):
+        loft(p, "tom_cast", s @ at(x, -0.045, 0.003, 90), [(0.012, 0.080, 0.003, -0.003), (0.012, 0.080, 0.003, 0.003)], n=2)
+        p.pipe("tom_cast", [s @ Vector((x, -0.080, 0.006)), s @ Vector((x, -0.008, 0.104))], 0.0055, None, 7)
+    for k, (x, r, h, m, turn) in enumerate(((-0.235, 0.050, 0.150, "dull", 8), (-0.118, 0.044, 0.118, "tom_white", -14), (0.030, 0.052, 0.165, "dull", 5), (0.215, 0.047, 0.105, "tom_moss", -22))):
+        t = s @ at(x, 0.005, 0.062 + 0.006 * (k % 2), turn)
+        p.lathe("dull" if m == "tom_moss" else m, t, [(0, 0), (r - 0.002, 0.0), (r, 0.003), (r, h * 0.33), (r - 0.0012, h * 0.35), (r, h * 0.37), (r, h - 0.020), (r - 0.001, h - 0.018), (0, h - 0.018)], 30)
+        p.lathe("steel" if m == "tom_white" else m if m == "dull" else "tom_cast", t, [(r + 0.0012, h - 0.022), (r + 0.0016, h - 0.004), (r - 0.002, h), (r * 0.80, h), (r * 0.77, h - 0.003), (0, h - 0.003)], 30)
+        wrapped(p, t @ at(0, h * 0.60, 0), f"tin{k + 1}", 0.034, r + 0.0006)
     mark(p, c @ at(1.72, 1.74, 0.004), "ghost8", 0.18, 2)
     mark(p, c @ at(1.72, 1.38, 0.004), "ghost2", 0.13, -3)
     # Sixty cups had sixty pegs. What is left is what was cracked.
@@ -1773,7 +1941,10 @@ def mess():
         loft(p, "steel", c @ at(0, 0.142, 0.003), [(0.110, 0.034, 0.005, 0.0), (0.110, 0.034, 0.005, 0.006), (0.100, 0.016, 0.005, 0.013)], n=2)
         p.lathe("steel", b @ at(x, 1.803, 0.002, 0, FACE), [(0.0055, 0), (0.0050, 0.016), (0, 0.017)], 8)
         mark(p, b @ at(x, 1.905, 0.004), f"b{k + 1}", 0.085)
-    p.box("paper", b @ at(2.70, 1.735, 0.0098, 0, 0, 1.5), (0.150, 0.045, 0.0006), 0)
+    c = b @ at(2.72, 1.62, 0.0102, 0, 0, 1.5)  # it was torn off in a hurry, and a corner is still in the clip
+    f = p.bm.faces.new([p.bm.verts.new(c @ Vector((x, y, 0.0012 if y < 0.11 else 0.0))) for x, y in ((-0.086, 0.146), (-0.086, 0.112), (-0.078, 0.071), (-0.066, 0.078), (-0.057, 0.096), (-0.040, 0.101), (-0.026, 0.113), (-0.004, 0.117), (0.018, 0.127), (0.041, 0.128), (0.050, 0.146))])
+    f.material_index, f.smooth = p._slot("paper"), False
+    p.inward.append((f, c @ Vector((0, 0.1, 1))))
     # What was going to be a garden: three gutters, a string to every plant, two lamps that had hung over somebody's berth.
     g = SOUTH @ at(-8.20, 0, 0)
     for j, long in enumerate((2.9, 2.9, 2.1)):
@@ -1922,9 +2093,7 @@ def table(k):
                 for i in range(4):
                     p.box("tom_cane", at(x, 0.4555, s * 0.68 + (i - 1.5) * 0.080), (0.774, 0.026, 0.074), 0.004)
     if k == 0:
-        for j in range(5):  # wells for cups, and a wire down the middle to stop a plate
-            p.lathe("tom_cast", at(-1.9 + 0.95 * j, 0.7475, 0.0), [(0.054, -0.002), (0.053, 0.003), (0.045, 0.003), (0.043, -0.004), (0, -0.004)], 22)
-        for n, x, z in (("cup1", -1.32, 0.20), ("cup2", -0.42, -0.24), ("cup3", 0.36, 0.26), ("cup4", 1.22, -0.18), ("cup1", 1.62, 0.23), ("cup3", -2.0, -0.22)):
+        for n, x, z in (("cup1", -1.32, 0.20), ("cup2", -0.42, -0.24), ("cup3", 0.36, 0.26), ("cup4", 1.22, -0.18), ("cup1", 1.62, 0.23), ("cup3", -2.0, -0.22), ("cup2", -1.86, 0.03), ("cup4", -0.03, -0.27), ("cup2", 1.98, -0.05)):
             mark(p, at(x, 0.7480, z, x * 90, -90), n, 0.088)
         mark(p, at(0.88, 0.7480, 0.05, 20, -90), "rub1", 0.42)
         # A cup turned over on something, and a slip of paper under its edge.
@@ -2112,6 +2281,24 @@ def stall():
 
 # --- the lock ------------------------------------------------------------------------------------------------------------------------------------
 
+def hanger(p, w, n, turn):
+    """For a suit that stood up by itself: a cast peg, a hook on it, and two broad shoulders of cane. `w`: where the peg is."""
+    peg(p, w, 0, 0, 0.0, 0.075)
+    p.box("tom_paint", w @ at(0, 0.115, 0.002), (0.082, 0.062, 0.003), 0.001)
+    mark(p, w @ at(0, 0.115, 0.0036), f"b{n}", 0.040)
+    for s in (-1, 1):
+        button(p, w, s * 0.034, 0.115 + s * 0.023, 0.0034, 0.005)
+    c = w @ at(0, 0.012, 0.046, 0, 0, turn)
+    p.pipe("steel", [c @ Vector(v) for v in ((-0.022, -0.012, 0), (-0.020, 0.006, 0), (0, 0.010, 0), (0.021, 0.002, 0), (0.014, -0.030, 0), (0, -0.046, 0), (0, -0.092, 0))], 0.0036, 0.012, 8)
+    rows = []
+    for k in range(15):
+        t = k / 14 * 2 - 1
+        x, y, deep, high = 0.255 * t, -0.092 - 0.075 * abs(t) ** 1.7, 0.012 + 0.020 * abs(t) ** 1.5, 0.017 - 0.004 * abs(t)
+        rows.append([c @ Vector((x, y + high * math.sin(a), deep * math.cos(a) - 0.010 * t * t)) for a in (i * math.tau / 12 for i in range(12))])
+    skin(p, "tom_cane", rows, smooth=True)
+    p.pipe("steel", [c @ Vector(v) for v in ((-0.205, -0.150, -0.004), (-0.200, -0.215, -0.004), (0.200, -0.215, -0.004), (0.205, -0.150, -0.004))], 0.0036, 0.018, 8)
+
+
 def lock():
     p = Raw("HomeWallsD")
     n = [12.58, 13.42, 14.36, 15.52, 16.30, 17.33]
@@ -2144,6 +2331,18 @@ def lock():
     p.tube("tom_cast", c @ Vector((0, -0.16, 0.012)), c @ Vector((0, -0.44, 0.012)), 0.010, 9)
     p.lathe("tom_cast", w @ at(1.40, 0.96, 0.012), [(0.010, 0.0), (0.018, 0.004), (0.018, 0.030), (0.010, 0.036)], 10)
     outlet(p, w, -6.62, 0.62), outlet(p, LAST, 6.70, 0.62)
+    # Boat suits hung here, to be got into at a run: four hangers, broad in the shoulder, each with its number over it. Under them, at the height of a
+    # shoulder, the line that sixty people leaned on to get a leg in.
+    for k, (f, x, y, turn) in enumerate(((LAST, 1.95, 1.95, 2), (LAST, 2.53, 1.95, -3), (w, -2.80, 2.08, -2), (w, -3.60, 2.08, 5))):
+        hanger(p, f @ at(x, y, 0.0), k + 1, turn)
+    mark(p, LAST @ at(2.24, 1.40, 0.004), "lean1", 0.095), mark(p, w @ at(-1.72, 1.40, 0.004), "lean2", 0.105)
+    # The deck, for whoever was new to it, framed.
+    c = LAST @ at(1.17, 1.89, 0.0)
+    p.box("paper", c @ at(0, 0, 0.004), (0.600, 0.386, 0.002), 0)
+    mark(p, c @ at(0, 0, 0.0052), "plan", 0.374)
+    bezel(p, "tom_cast", c, (0.634, 0.420, 0.008), (0.586, 0.372, 0.003), 0.016, 0.003, n=2)
+    for x in (-1, 1):
+        button(p, c, x * 0.305, 0.0, 0.0155, 0.007)
     # Grips either side of each well, for a droid that was seeing somebody off, and for the somebody.
     for x in (-2.74, 0.94, 3.34):
         fit.grab_rail(p, LAST @ at(x, 1.30, 0.0, 0, 0, 90), 0.50, "tag_yellow", 0.060)
@@ -2285,14 +2484,13 @@ def board():
             p.lathe("shadow", at(-0.485, s * 0.24 + v, 0.0151, 0, FACE), [(0.005, 0), (0, 0.0002)], 8)
         p.lathe("shadow", at(s * 0.42, 0.33, 0.0112, 0, FACE), [(0.0105, 0.0), (0, 0.0002)], 12)
     p.pipe("lagging", [(-0.42, 0.33, 0.004), (-0.42, 0.40, -0.004), (0.0, 0.47, -0.006), (0.42, 0.40, -0.004), (0.42, 0.33, 0.004)], 0.0045, 0.02, 7)
-    mark(p, at(0.45, 0.24, 0.0112), "spilt2", 0.10, 40)
     small(p)
     return p.done()
 
 
 # --- the lamps they strung afterwards ------------------------------------------------------------------------------------------------------------
 
-STRING = ((2.34, 2.66, -1.26, True), (-4.55, 2.62, -1.316, True), (-8.26, 2.74, -1.52, False), (-12.72, 2.74, -1.40, True), (-6.02, 2.74, -4.55, True), (-10.44, 2.74, 4.60, True), (14.98, 2.74, -0.30, True))  # where each hangs, and whether it burns
+STRING = ((2.34, 2.66, -1.26, True), (-4.55, 2.42, -1.316, True), (-8.26, 2.74, -1.52, False), (-12.72, 2.74, -1.40, True), (-6.02, 2.74, -4.55, True), (-10.44, 2.74, 4.60, True), (14.98, 2.74, -0.30, True), (11.40, 2.74, 1.05, True), (14.98, 2.74, 4.10, True), (2.34, 2.74, 4.30, True), (7.18, 2.74, -4.30, True), (-2.86, 2.74, 4.30, True))  # where each hangs, and whether it burns
 
 
 def caged(p, x, y, z, lit):
@@ -2339,7 +2537,7 @@ def strings():
     flex(p, line, r, "cable", False, None, 7)
     every += hung
     # And one off to each side, along a beam, so that nobody had to feel for a bed.
-    for x, zs in ((-6.02, (-1.50, -2.30, -3.35, -4.55)), (-10.44, (-1.46, -0.20, 1.10, 2.15, 3.40, 4.60))):
+    for x, zs in ((-6.02, (-1.50, -2.30, -3.35, -4.55)), (-10.44, (-1.46, -0.20, 1.10, 2.15, 3.40, 4.60)), (11.40, (-1.24, -0.20, 1.05)), (14.98, (-0.28, 0.90, 2.05, 3.20, 4.10)), (2.34, (-1.24, -0.10, 1.00, 2.05, 3.20, 4.30)), (7.18, (-1.44, -2.10, -3.20, -4.30)), (-2.86, (-1.24, -0.10, 1.00, 2.05, 3.20, 4.30))):
         flex(p, [(x, 2.996, z) for z in zs], r, "cable", False, None, 7)
         every += [(x, 3.000, z) for z in zs[1:]]
     for wall_ in (P1, P2, P3):
@@ -2417,7 +2615,7 @@ def eyes():
 
 def main(out):
     draw()
-    finish(out, STANDS, [n for n in STANDS if n not in MOVE], PAGES, eyes(), {"floor": 0.0, "over": 0.0, "wallsa": 0.0, "wallsb": 0.0, "fit": 1.7}, CLOTH, MOVE)
+    finish(out, STANDS, [n for n in STANDS if n not in MOVE], PAGES, eyes(), {"floor": 0.0, "over": 0.0, "wallsa": 0.0, "wallsb": 0.0, "fit": 1.7}, keep=CLOTH, taken=MOVE)
 
 
 if __name__ == "__main__":
