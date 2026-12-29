@@ -443,10 +443,10 @@ def hold_end():
     for i in range(4):
         pierced(p, "sole", up(-inner / 2 + (i + 0.5) * inner / 4, -0.036, 0.98), rounded(inner / 4 - 0.012, 1.86, 0.03, 2), [], 0.07, 0.012)
     bar(p, "frame", at(0, -0.16, 0.98), (inner, 0.18, 0.12), 0.03)
-    p.pipe("steel", [(-HW / 2 - 0.05, 1.06, 1.88), (HW / 2 + 0.05, 1.06, 1.88)], 0.024, None, 16)
-    p.pipe("steel", [(-HW / 2 - 0.05, 0.56, 1.88), (HW / 2 + 0.05, 0.56, 1.88)], 0.010, None, 10)
+    p.pipe("steel", [(1.74 - HW / 2, 1.06, 1.88), (HW / 2 - 1.74, 1.06, 1.88)], 0.024, None, 16)
+    p.pipe("steel", [(1.74 - HW / 2, 0.56, 1.88), (HW / 2 - 1.74, 0.56, 1.88)], 0.010, None, 10)
     bar(p, "steel", at(0, 0.05, 1.88), (inner, 0.12, 0.02), 0.004)
-    for k in range(8):
+    for k in range(1, 7):
         x = -inner / 2 + k * inner / 7
         p.pipe("steel", [(x, 0.0, 1.88), (x, 1.06, 1.88)], 0.018, None, 12)
     wear_rims(p, 0.012, 0.012)
