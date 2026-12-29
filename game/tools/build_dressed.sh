@@ -10,6 +10,8 @@ place="${1:-mill}"
 work="${TMPDIR:-/tmp}/skins"
 mkdir -p "$work"
 work="$(cd "$work" && (pwd -W 2>/dev/null || pwd))"
+# What is seen of the homes names its own skins (tools/blender/berths.py, by tools/build_skins.sh): only their light is worked out here.
+if [ "$place" = homes ]; then set -- homes light; fi
 blend() { "${BLENDER:-blender}" --background --factory-startup --python-exit-code 1 --python "$@" 2>&1 | grep -i "^wrote\|error:\|page of\|mean" || true; }
 AAD_SANDBOX=1 PLACE="$place" INTO="$work/$place.json" "${GODOT:-godot}" --headless --path . -s dev/tell.gd | grep pieces
 read -r air sets < <(python - "$place" <<'P' | tr -d '\r'
