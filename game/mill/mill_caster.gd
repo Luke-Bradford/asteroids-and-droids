@@ -58,8 +58,8 @@ func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance
 
 ## The pot is only there once the ship has it.
 func _seats() -> void:
-	var hall := game.view.hall; if not hall.pieces.has("TomPot"): hall._load(MillPour.PATH)
-	_pot = _put("TomPot", MillHeart.AT + Vector3(0, MillHeart.MIDDLE, 0), 90.0); _bow = _put("TomArch", BOW, 0.0); _bow.rotation = Vector3(PI * 0.5, 0.35, 0); MillSolid.like(_bow); _solid = MillSolid.box(self, Vector3(1.8, 2.0, 1.8), MillHeart.AT + Vector3(0, MillHeart.MIDDLE, 0))
+	var hall := game.view.hall; MillPour.worn(hall); if not hall.pieces.has("TomArch"): hall._load(MillPour.PATH)
+	_pot = _put("PourPot", MillHeart.AT + Vector3(0, MillHeart.MIDDLE, 0), 90.0); _bow = _put("PourArch", BOW, 0.0); _bow.rotation = Vector3(PI * 0.5, 0.35, 0); _bow.set_meta(MillSolid.PLAIN, hall.pieces.TomArch); MillSolid.like(_bow); _solid = MillSolid.box(self, Vector3(1.8, 2.0, 1.8), MillHeart.AT + Vector3(0, MillHeart.MIDDLE, 0))
 
 
 func step() -> void:
