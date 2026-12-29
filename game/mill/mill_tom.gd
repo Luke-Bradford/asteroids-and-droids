@@ -39,7 +39,7 @@ func _build() -> void:
 	_coat = TomCoat.new(); _all.add_child(_coat)
 	_head = MillHomes.head(hall, _all, Transform3D(MillTurn.OVER, Vector3(0, -MillHome.DECK, 0)), true)
 	# The rope hangs in it whether anybody is there or not.
-	var top := Vector3(MillPot.OUT, MillPour.TOP_Y, 0); _hang("TomWheel", top); for k in int((MillPour.TOP_Y - MillPour.FLOOR) / MillPour.LENGTH): _hang("TomRope", top - Vector3(0, (k + 1) * MillPour.LENGTH, 0)); _bays.append(_all.get_child(-1))
+	var top := Vector3(MillPot.OUT, MillPour.TOP_Y, 0); _hang("TomWheel", top); for k in int((MillPour.TOP_Y - MillPour.FLOOR) / MillPour.LENGTH): _hang("TomRope", top - Vector3(0, (k + 1) * MillPour.LENGTH, 0)); _bays.append(_all.get_child(-1)); MillYards.laid(_all.get_child(-1), true)
 	hall.filth = was; hall.aired = true
 
 

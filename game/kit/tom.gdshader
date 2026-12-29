@@ -6,6 +6,7 @@ uniform vec3 under : source_color = vec3(0.40, 0.39, 0.36);   // primer, and tha
 uniform vec2 plate = vec2(9.0, 2.4);        // how long a plate is and how wide a strake. 0: it has none
 uniform float seam = 0.05; uniform vec2 cell = vec2(0.75, 2.4); uniform float frames = 0.22; uniform float bow = 0.045; uniform float tilt = 0.06; uniform float uneven = 0.7;
 uniform float dark = 0.42;                    // of a seam
+uniform float mapped = 1.0;                  // 0: only the great plain shapes shade it, and not what stands about on them: drums and vents on the roof threw scallops on the wings
 uniform float ribs = 0.0; uniform float blotch = 0.08; uniform float peels = 0.0; uniform float metres = 3.4;
 uniform float pits = 0.0;                    // grit has come through it, or stopped in it
 uniform float scoured = 0.0;                // 1: heat has been at it, and what it left is bare and of many shades
@@ -54,5 +55,5 @@ void fragment() {
 	EMISSION = hers * (col * (1.0 - METALLIC * 0.75) + f0 * 0.5 + gleam * 0.4) + shine(turned, lamp, v, clamp(ROUGHNESS * 0.85, 0.2, 1.0), f0) * lamp_light * COLOR.a * COLOR.a * lamp_most * 2.5; AO = 1.0;
 }
 void light() {
-	float a = ATTENUATION * (LIGHT_IS_DIRECTIONAL ? sunny * sun_held : 1.0); DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * a * LIGHT_COLOR / PI; SPECULAR_LIGHT += shine(NORMAL, LIGHT, VIEW, ROUGHNESS, mix(vec3(0.04), ALBEDO, METALLIC)) * a * LIGHT_COLOR * SPECULAR_AMOUNT;
+	float a = LIGHT_IS_DIRECTIONAL ? mix(1.0, ATTENUATION, mapped) * sunny * sun_held : ATTENUATION; DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * a * LIGHT_COLOR / PI; SPECULAR_LIGHT += shine(NORMAL, LIGHT, VIEW, ROUGHNESS, mix(vec3(0.04), ALBEDO, METALLIC)) * a * LIGHT_COLOR * SPECULAR_AMOUNT;
 }

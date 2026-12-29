@@ -7,11 +7,12 @@
  "as": {"ceramic": "crew_cream", "glass": "crew_glass", "stone": "crew_floor", "frame": "crew_frame", "bronze": "crew_bronze", "cloth": "crew_wool", "bone": "ceramic", "shell": "ceramic", "liner": "crew_cream", "leaf": null, "bark": null, "soil": null, "straw": null, "sprout": null, "wet": null},
  "heads": [[[-12, 0.5, 98], [12, 1.7, 157], [4, 1.2, 4]], [[-10, 9.0, 98], [12, 12.5, 157], [5.5, 3.5, 6]], [[11.8, 5.9, 109], [13.2, 6.9, 157], [1.4, 1.0, 5]], [[14.8, 0.5, 114.5], [21.0, 1.7, 116.5], [1.0, 1.2, 1.0]], [[23, 0.5, 111], [28, 3.0, 120], [5, 2.5, 3]]]},
 "shaft": {"sets": ["shaft"], "nought": [3000, 0, 0], "stand": [-1.5, -17.95, 2.0], "suns": 24, "air": "-4.35,-102.2,-4.35,4.35,14.8,4.35 0.725 96", "heads": []},
+"melt": {"sets": ["melt"], "nought": [3000, -122, 0], "stand": [-3.0, 0.05, 2.0], "suns": 24, "air": "-14.2,-4.7,-11.2,19.8,12.7,11.2 1.0 96", "heads": []},
 "homes": {"sets": ["homes"], "nought": [3000, -231, 400], "stand": [2.9, 0.1, -3.6], "suns": 24, "air": "-15.0,-0.6,-7.8,18.0,5.4,7.8 0.5 128",
  "as": {"ceramic": "crew_cream", "glass": "crew_glass", "stone": "crew_floor", "bronze": "crew_bronze", "sole": "home_deck", "pad": "crew_pad", "cloth": "crew_wool", "accent": "tag_yellow", "motor": "cast_dark"},
  "heads": [[[-13.6, 0.5, -6.8], [16.6, 1.7, 6.8], [2.3, 1.2, 1.9]], [[-13, 3.0, -6], [16, 3.4, 6], [5, 0.4, 4]], [[-13, 4.9, -7], [15, 6.4, 7], [7, 1.5, 3.5]], [[-6, -7, -5], [20, -3, 5], [6.5, 4, 5]]]}
 },
-"own": ["landing", "loose", "sides", "mills", "shaft", "berths", "quarters", "vault", "airlock"],
+"own": ["landing", "loose", "sides", "mills", "shaft", "melt", "berths", "quarters", "vault", "airlock"],
 "lamps": ["screen", "window", "lamp", "bulb", "beam", "strip", "seam", "ember", "heart", "plasma", "haze", "lens", "glass"],
 "as": {"liner": "mill_pale", "liner_dark": "mill_grey", "frame": "mill_frame", "accent": "mill_orange", "drum": "mill_orange", "drum_dark": "oxide", "grinder": "mill_yellow", "motor": "cast_dark", "pipe": "mill_pipe", "steel": "steel", "edge": "edge", "deck": "mill_deck", "plinth": "concrete", "line": "mill_yellow", "rubber": "rubber", "hull": "mill_plate", "iron": "cast_dark", "oxide": "oxide", "ceramic": "ceramic", "bronze": "bronze", "copper": "copper", "bone": "skin_case", "shell": "skin_pale", "shell_dark": "cast_dark", "red": "tag_red", "cable": "cable", "shadow": "shadow", "cloth": "cloth"},
 "places": {

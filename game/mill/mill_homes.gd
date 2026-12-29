@@ -95,7 +95,7 @@ const ROOF_LAMP := Vector3(1.47, 5.72, 1.15)
 static func head(hall: Hall, on: Node3D, stands: Transform3D, moves := false) -> MeshInstance3D:
 	var was := hall.filth; var air := hall.aired; var had := hall.group; hall.filth = FILTH; hall.aired = false; hall.group = ""
 	var m := hall.put("HomeHead", Vector3.ZERO, 0.0, moves); hall.filth = was; hall.aired = air; hall.group = had; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(on, false); m.transform = stands
-	var l := OmniLight3D.new(); l.name = "Burns"; l.position = ROOF_LAMP; l.light_color = LAMPLIGHT; l.light_energy = 11.0; l.omni_range = 18.0; l.omni_attenuation = 1.2; l.light_specular = 0.4; m.add_child(l)
+	var l := OmniLight3D.new(); l.name = "Burns"; l.position = ROOF_LAMP; l.light_color = LAMPLIGHT; l.light_energy = 4.0; l.omni_range = 18.0; l.omni_attenuation = 1.2; l.light_specular = 0.4; m.add_child(l)
 	var s := hall._painted("LONG TOM", SIGN[0], 0.0, SIGN[1]); s.rotation_degrees.x = -90.0; s.reparent(m, false); return m
 
 
