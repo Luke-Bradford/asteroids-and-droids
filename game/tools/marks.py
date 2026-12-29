@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|parasol_left]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -1868,7 +1868,7 @@ HANDS = {
     "COOK": (72, -0.06, 1.00, 1.3, 1.50, 1.12, "gate"), "Rosa M.": (50, 0.24, 0.90, 0.9, 0.78, 1.10, "row"), "PEARL 7": (64, -0.03, 0.96, 3.4, 1.00, 1.25, "child"), "Pearls dad": (46, 0.10, 0.84, 1.0, 1.05, 1.04, "gate"),
     "Yusuf": (56, -0.10, 0.90, 0.8, 0.88, 1.10, "threes"), "HAAKON": (56, 0.0, 0.76, 0.5, 1.10, 1.24, "gate"), "Lindiwe": (52, 0.20, 0.82, 0.6, 0.70, 1.04, "box"), "old Petrov": (42, 0.30, 0.80, 2.4, 0.72, 1.02, "row"),
     "MAREK": (58, 0.08, 0.86, 1.1, 1.30, 1.06, "gate"), "Josune": (56, 0.14, 1.00, 0.7, 0.84, 1.08, "six"), "B. Quist": (48, 0.26, 0.76, 0.9, 0.95, 1.06, "threes"), "Noor": (62, 0.12, 1.04, 0.6, 0.76, 1.12, "gate"),
-    "Ilse": (60, 0.06, 0.90, 1.8, 0.66, 1.14, ""), "S-1": (46, 0.0, 1.0, 0.0, 0.85, 1.0, "even"),
+    "Ilse": (60, 0.06, 0.90, 1.8, 0.66, 1.14, ""), "Ilse2": (60, 0.06, 0.90, 1.8, 0.80, 1.14, "row"), "S-1": (46, 0.0, 1.0, 0.0, 0.85, 1.0, "even"),
 }
 # The rails in the order they were woken: how many hours it took. Each name kept count on the next rail. S-1 kept count on the last of all, and
 # ran down first.
@@ -2046,7 +2046,60 @@ def sitter():
     yield "darn", darned(5)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096)}  # what is on it, how wide it is and how high
+def parasol_left():
+    """What was chalked on the deck of the Parasol the night they left her: white where the plate is dark, a builder's blue where it is pale. And the tags
+    that hung on the line, one to a bed."""
+    blue = (16, 25, 58)
+
+    def said(w, h, seed, draw, tint=None, sleeve=0.10):
+        c = Chalked(w, h, seed)
+        draw(c)
+        img = c.done(sleeve)
+        if tint:
+            a = np.asarray(img).copy()
+            a[..., :3] = np.clip(np.array(tint, np.float32) * (a[..., :3].mean(2, keepdims=True) / 192.0), 0, 255)
+            a[..., 3] = np.minimum(255, a[..., 3] * 2.4)  # it is a wax one, and takes better
+            img = Image.fromarray(a)
+        return img
+
+    def way(c, x0, x1, y, hard=1.2):  # an arrow, in three pulls
+        c.line([(x0, y + 4), ((x0 + x1) / 2, y - 3), (x1, y)], hard, 9)
+        for s in (-1, 1):
+            c.line([(x1 + 3, y), (x1 - 74, y + s * 52 + 5)], hard, 9)
+
+    yield "boats", said(620, 210, 1, lambda c: (way(c, 40, 560, 150), c.write("BOATS", 60, 88, "BRANDT")))
+    yield "ward", said(560, 210, 2, lambda c: (way(c, 40, 520, 150), c.write("WARD", 60, 88, "BRANDT")), blue)
+    yield "lock", said(560, 210, 3, lambda c: (way(c, 40, 520, 150), c.write("LOCK", 60, 88, "BRANDT")), blue)
+    yield "along", said(420, 130, 4, lambda c: way(c, 30, 380, 66), blue)
+    yield "stop", said(900, 130, 5, lambda c: c.write("WAIT HERE", 20, 96, "COOK"), blue)
+    yield "stop2", said(900, 130, 6, lambda c: c.write("WAIT HERE", 20, 96, "MAREK"), blue)
+    yield "dark", said(1000, 120, 7, lambda c: c.write("dark from here", 20, 84, "MAREK"))
+    for k in range(2):  # where the dark begins: pulled round on a string, by somebody who had to stop and move along
+        yield f"edge{k + 1}", said(1240, 60, 10 + k, lambda c: c.line([(x, 30 + c.q.gauss(0, 1.0)) for x in range(6, 1236, 60)], 1.25, 8), sleeve=0.03)
+    yield "edge4", said(1240, 60, 14, lambda c: c.line([(x, 30 + c.q.gauss(0, 1.2)) for x in range(6, 1236, 60)], 1.25, 8), blue, 0.03)
+    yield "over", said(520, 470, 20, lambda c: (c.write("OVER", 30, 84, "BRANDT"), c.count(15, 40, 230, "HAAKON"), c.count(8, 44, 330, "HAAKON"), c.count(1, 330, 410, "Ilse2")), blue, 0.05)
+    yield "each", said(620, 150, 21, lambda c: (c.write("one to a round", 24, 64, "Josune"), c.write("no time to stop", 40, 128, "Josune")))
+    yield "shut", said(520, 110, 22, lambda c: c.write("NOT THIS ONE", 16, 78, "TOMASZ"))
+    yield "last", said(700, 170, 23, lambda c: (c.write("for the last bed", 30, 70, "Adaeze"), c.write("if she wants it", 24, 142, "Adaeze")), blue)
+    yield "air", words(["AIR OUT"], STENCIL, 70, (52, 58, 60), much=0.42, spread=2)
+    yield "blind", plate(["Wind down before the light", "Count with it"], CREAM, BLACK, 40, "WARD BLIND", much=0.2)
+    yield "reel", plate(["40 m. Air and heat", "Wind it home dry"], CREAM, BLACK, 40, "HOSE", much=0.2)
+    yield "b1", words(["BOARD 1"], STENCIL, 80, (52, 58, 60), much=0.35, spread=2)
+    yield "b2", words(["BOARD 2"], STENCIL, 80, (52, 58, 60), much=0.42, spread=2)
+    yield "head", words(["HEAD"], STENCIL, 80, (52, 58, 60), much=0.35, spread=2)
+    for k, (name, _) in enumerate(WOKEN[:12], 1):
+        q = random.Random(500 + k)
+        img = plate([" "], tuple(int(v * q.uniform(0.88, 1.02)) for v in (204, 198, 178)), (40, 44, 80), 40, rim=False, wide=300, much=0.08)
+        d = ImageDraw.Draw(img)
+        d.text((12, 10), str(k), font=font(BOLD, 50), fill=(*BLACK, 255))
+        d.text((82, 10 + q.randint(-3, 5)), name.split(".")[-1].strip() or name, font=font(q.choice((PEN, HAND)), 46), fill=(40, 48, 96, 255), stroke_width=1)
+        yield f"tag{k}", img
+    for k in (1, 2):
+        yield f"grease{k}", handled(160 + k)
+        yield f"scrape{k}", scraped(k * 46 - 18)
+
+
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "parasol_left": (parasol_left, 4096, 1024)}  # what is on it, how wide it is and how high
 
 
 def main(name="marks"):
