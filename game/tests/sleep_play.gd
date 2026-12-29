@@ -13,12 +13,12 @@ func _initialize() -> void:
 	check(_errors.count == 0, "no script or shader errors"); print("SLEEP PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
-## The ship's clock runs away with whoever sleeps, so these seconds are real ones.
+## The ship's clock runs away with whoever sleeps, so these seconds are real ones; and on a machine too slow to keep up with it, as many of hers.
 func until(what: Callable, seconds: float) -> bool:
-	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < seconds * 1000.0:
+	var t := Time.get_ticks_msec(); var hers := g.sim.time; var real := 0.0
+	while real < seconds or (g.sim.time - hers < seconds and real < seconds * 10.0):
 		if what.call(): return true
-		await process_frame
+		await process_frame; real = (Time.get_ticks_msec() - t) / 1000.0
 	return what.call()
 
 
@@ -61,5 +61,5 @@ func _dark_one() -> void:
 ## On canisters alone the lamps do not last the night.
 func _woken() -> void:
 	var s := g.sim; s.fitted.hall = true; for f: String in ["balcony", "ground", "hall"]: s.flags[f] = true
-	give("pilot", "Canister"); s.lever("pilot"); join("pilot", "hall"); s.lever("hall"); join("pilot", "grinder"); s.lever("grinder"); await idle(1.0); await _in(); await tap(KEY_E); check(await until(func() -> bool: return not s.sleep.asleep, 30.0), "woken"); check(s.sleep.gone < 0.2 and s.sleep.why != "", "early: %.3f, %s" % [s.sleep.gone, s.sleep.why]); await idle(1.0); _still("early"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return l.text.contains("I woke you")), "and told why")
+	give("pilot", "Canister"); s.lever("pilot"); join("pilot", "hall"); s.lever("hall"); join("pilot", "grinder"); s.lever("grinder"); await idle(1.0); await _in(); await tap(KEY_E); check(await until(func() -> bool: return not s.sleep.asleep, 30.0), "woken"); check(s.sleep.gone < 0.2 and s.sleep.why != "", "early: %.3f, %s" % [s.sleep.gone, s.sleep.why]); check(await until(func() -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return l.text.contains("I woke you")), 6.0), "and told why"); _still("early")
 	await idle(3.0); await tap(KEY_E); await idle(1.0); check(s.sleep.asleep, "it can go on sleeping"); await tap(KEY_E); check(not s.sleep.asleep and not g.dream.lying(), "or be got up at once")
