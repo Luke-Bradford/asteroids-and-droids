@@ -20,7 +20,7 @@ import shapes  # noqa: E402
 from fit import Raw, mark, nut  # noqa: E402
 from pages import lay_out  # noqa: E402
 from parts import FACE, loft, moved, pierced, rounded, skin, up  # noqa: E402
-from quarters import HIGH, LOW, MID, anodised, behind, folded, leaf_door, lined, louvre, low_panels, panel, rail, round_about, stile, strake  # noqa: E402
+from quarters import HIGH, LOW, MID, anodised, behind, folded, known, leaf_door, lined, louvre, low_panels, panel, rail, round_about, stile, strake  # noqa: E402
 from seen import only_seen  # noqa: E402
 from shapes import at, start  # noqa: E402
 
@@ -575,11 +575,12 @@ def draw():
 
 def main(out):
     obs = draw()
+    known(obs.values())
     bpy.context.view_layer.update()
     keep = ("strip", "mark", "crew_glass")
     for name, ob in obs.items():
         fit.settle_marks([ob])
-        only_seen([ob], round_about(ob) if name in MOVES else [shapes.TO_BLENDER @ v for v in eyes(name)], keep=keep)
+        only_seen([ob], round_about(ob) if name in MOVES else [shapes.TO_BLENDER @ v for v in eyes(name)], keep=keep, backs=False)
     for name, (size, names) in PAGES.items():
         some = [obs[n] for n in names]
         wide = lay_out(some, size, cell=0.0)

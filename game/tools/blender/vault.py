@@ -21,7 +21,7 @@ from commons import BAY, LONG, on  # noqa: E402
 from fit import Raw, mark, nut  # noqa: E402
 from pages import lay_out  # noqa: E402
 from parts import FACE, bend, bezel, curve, loft, moved, pierced, rounded, skin, up  # noqa: E402
-from quarters import MID, anodised, catch, cushion, dry_leaf, folded, leaf_door, lined, louvre, low_panels, panel, rail, round_about, stile, upper_pads  # noqa: E402
+from quarters import MID, anodised, catch, cushion, dry_leaf, folded, known, leaf_door, lined, louvre, low_panels, panel, rail, round_about, stile, upper_pads  # noqa: E402
 from seen import only_seen  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
@@ -246,7 +246,7 @@ def courses(p, seed, s_from, s_to, window, open_=False, side=0):
     q = random.Random(seed)
     mid = LONG / 2 - 0.35
     plan = [(5.24, 6.62, "crew_cream", 3), (6.62, 8.00, "crew_wool", 0), (8.00, 9.75, "crew_cream", 2), (9.75, 11.50, "crew_cream", 3), (11.50, 13.35, "crew_felt", 0), (13.35, 15.20, "crew_felt", 0),
-            (15.20, 17.05, "crew_grey", 3), (17.05, 18.90, "crew_felt", 0), (18.90, 20.75, "crew_grey", 2), (20.75, 22.60, "crew_grey", 2), (22.60, mid - 0.70, "crew_wool", 0), (mid - 0.70, mid + 0.70, "spine", 0)]
+            (15.20, 17.05, "crew_grey", 3), (17.05, 18.90, "crew_grey", 2), (18.90, 20.75, "crew_grey", 3), (20.75, 22.60, "crew_grey", 2), (22.60, mid - 0.70, "crew_wool", 0), (mid - 0.70, mid + 0.70, "spine", 0)]
     top = [(LONG - b, LONG - a, m, n) for a, b, m, n in reversed(plan[:-1])]
     top[0] = (mid + 0.70, *top[0][1:])
     done = []
@@ -275,8 +275,7 @@ def courses(p, seed, s_from, s_to, window, open_=False, side=0):
         if n == 3:
             cuts[1] += q.choice((-0.25, 0.0, 0.2))
         for k, (u, v) in enumerate(zip(cuts, cuts[1:])):
-            other = "crew_grey" if mat == "crew_cream" else "crew_slate"
-            bent(p, other if q.random() < 0.08 else mat, a + 0.015, b - 0.015, u, v)
+            bent(p, mat, a + 0.015, b - 0.015, u, v)
             for zz in (u + 0.05, v - 0.05):
                 for ss in (a + 0.055, b - 0.055):
                     catch(p, frame(ss, zz), 0, 0, 0.0005, 0.0125, q.choice((0, 0, 4, -5)))
@@ -313,7 +312,7 @@ def left_wall(p, kind, seed):
             leaf_door(p, w, a, b, *MID, "crew_grey" if k in (1, 2) else "crew_cream", 16 if k == 4 else 0, 0.006, f"n{k + 29}")
         folded(p, w, 1.04, MID[0] + 0.02, -0.15, 0.50, 0.30, 0.24, "crew_wool", 4, 5)
     else:
-        low_panels(p, w, [-2.06, -1.03, 1.03, 2.06], seed, {1: "crew_grey"}, ())
+        low_panels(p, w, [-2.06, -1.03, 1.03, 2.06], seed, None, ())
         panel(p, w, -2.06, -0.35, *MID, "crew_cream", seed=seed)
         stile(p, w, -0.34, *MID)
         panel(p, w, -0.33, 1.10, *MID, "crew_cream", seed=seed + 1)
@@ -323,7 +322,7 @@ def left_wall(p, kind, seed):
         mark(p, w @ at(0.38, 1.90, 0), "tree2", 0.42, 1.5)
         mark(p, w @ at(-0.02, 1.52, 0), "h_tree", 0.055, 2)
     mark(p, w @ at(-1.90, 2.24, 0.006), "c9" if kind == 0 else "c10", 0.090)
-    upper_pads(p, w, [-2.06, -1.03, 0.0, 1.03, 2.06], seed, ("crew_wool", "crew_felt", "crew_felt"))
+    upper_pads(p, w, [-2.06, -1.03, 0.0, 1.03, 2.06], seed, ("crew_wool",))
 
 
 def window(p, shade):
@@ -690,6 +689,7 @@ ROUND = ("Garden", "Litter", "Creeper", "Halo", "Couch", "Table", "FallenPanel",
 def eyes():
     """Where a head can be: about the floor, low by the windows, along the gallery, and up where a climber gets."""
     out = [(x, y, z) for x in (-11.6, -8, -3.5, 0, 3.5, 8, 11) for y in (0.5, 1.7) for z in [0.8 + k * 1.75 for k in range(28)]]
+    out += [(-12.95, y, z) for y in (0.95, 1.6) for z in [10.6 + k * 1.2 for k in range(25)]]  # up on the seats, with its nose to the glass
     out += [(x, y, z) for x, y in ((-9, 7), (0, 10), (7, 8), (11.4, 6.9), (9.2, 5.9)) for z in [1.2 + k * 2.5 for k in range(20)]]
     return [(x, -z, y) for x, y, z in out]
 
@@ -739,17 +739,18 @@ def draw():
 
 def main(out):
     obs = draw()
+    known(obs.values())
     bpy.context.view_layer.update()
     for ob in obs.values():
         fit.settle_marks([ob])
     keep = ("strip", "mark", "leaf", "bark", "straw", "crew_glass", "blind", "sun_stop")
     for name in ROUND:
         if name not in ("Litter", "Creeper"):
-            only_seen([obs[name]], round_about(obs[name]), keep=keep)
+            only_seen([obs[name]], round_about(obs[name]), keep=keep, backs=False)
     fixed = [n for n in obs if n not in ROUND]
     stand_ins()
     bpy.context.view_layer.update()
-    only_seen([obs[n] for n in fixed], eyes(), keep=keep, also=[o for o in bpy.data.objects if o.type == "MESH" and "Copy" in o.name])
+    only_seen([obs[n] for n in fixed], eyes(), keep=keep, also=[o for o in bpy.data.objects if o.type == "MESH" and "Copy" in o.name], backs=False)
     for name, (size, names) in PAGES.items():
         some = [obs[n] for n in names]
         wide = lay_out(some, size, cell=lots(name))

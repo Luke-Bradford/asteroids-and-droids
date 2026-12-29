@@ -214,6 +214,7 @@ def open_shelf(p, w, x0, x1, y0, y1, rows=(), ups=(), deep=0.29, lamp=True, bar=
     if lamp:
         p.box("alu", w @ at(m, y1 - 0.016, -0.046), (a - 0.06, 0.022, 0.060), 0.003, "alu")
         p.box("strip", w @ at(m, y1 - 0.0285, -0.046), (a - 0.12, 0.004, 0.030), 0)
+        p.box("alu", w @ at(m, y1 - 0.0245, -0.0135), (a - 0.06, 0.039, 0.003), 0.001, "alu")  # its shade: from across the room one sees what it lights and not the tube
 
 
 def leaf_door(p, w, x0, x1, y0, y1, mat="crew_cream", ajar=0.0, z=0.0, label=None, small=0.05, pull="bronze"):
@@ -367,8 +368,8 @@ def behind(p, w, a, b, y0, y1, seed):
     for y in (y0, y1):
         p.box("alu", w @ at((a + b) / 2, y, -0.090), (b - a, 0.010, 0.150), 0.001, "alu")
     m, h = (a + b) / 2, y1 - y0
-    way = [((a + 0.10, y0 + 0.02), (a + 0.16, y0 + h * 0.35), (a + 0.42, y0 + h * 0.58), (b - 0.12, y1 - h * 0.25), (b - 0.10, y1 - 0.02)), ((m + 0.08, y0 + 0.02), (m + 0.09, y0 + h * 0.4), (m + 0.05, y1 - h * 0.3), (m + 0.07, y1 - 0.02)),
-           ((a + 0.02, y0 + h * 0.70), (a + 0.30, y0 + h * 0.62), (b - 0.30, y0 + h * 0.66), (b - 0.02, y0 + h * 0.72)), ((b - 0.09, y0 + 0.02), (b - 0.11, y0 + h * 0.5), (b - 0.08, y1 - 0.02))][seed % 4]
+    way = [((a + 0.10, y0 + 0.02), (a + 0.16, y0 + h * 0.35), (a + 0.42, y0 + h * 0.58), (b - 0.12, y1 - h * 0.25), (b - 0.10, y1 - 0.02)), ((m + 0.08, y0 + 0.02), (m + 0.08, y0 + h * 0.35), (m + 0.075, y0 + h * 0.65), (m + 0.075, y1 - 0.02)),
+           ((a + 0.02, y0 + h * 0.70), (a + 0.30, y0 + h * 0.62), (b - 0.30, y0 + h * 0.66), (b - 0.02, y0 + h * 0.72)), ((b - 0.09, y0 + 0.02), (b - 0.09, y0 + h * 0.35), (b - 0.095, y0 + h * 0.65), (b - 0.095, y1 - 0.02))][seed % 4]
     pts = [w @ Vector((x, y, -0.14 if k in (0, len(way) - 1) else -0.11)) for k, (x, y) in enumerate(way)]
     loom(p, pts, 4 + seed % 3, seed, 0.012, (0.004, 0.008), ("cable", "cable_pale", "cable"), 0.24, 0.0, 6, 0.08)
     if seed % 4 == 1:  # a box somebody joined them in
@@ -541,7 +542,7 @@ def wall4(p, w):
     p.box("crew_slate", w @ at(0, (y0 + y1) / 2, -0.10), (4.19, y1 - y0, 0.004), 0)
     p.box("strip", w @ at(-0.1, y0 - 0.0215, d - 0.060), (3.30, 0.004, 0.034), 0)
     p.box("alu", w @ at(-0.1, y0 - 0.013, d - 0.060), (3.42, 0.012, 0.060), 0.002, "alu")
-    p.box("alu", w @ at(0, y0 - 0.012, d - 0.012), (4.20, 0.034, 0.010), 0.002, "alu")
+    p.box("alu", w @ at(0, y0 - 0.022, d - 0.012), (4.20, 0.054, 0.010), 0.002, "alu")
     for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
         if k == 3:
             p.box("crew_grey", w @ at((a + b) / 2, y0 + 0.31, 0.03), (b - a - 0.02, 0.010, 0.22), 0)
@@ -1206,7 +1207,10 @@ def rib():
     sweep("crew_slate", [(-0.085, 0.10), (0.085, 0.10), (0.085, 0.872), (-0.085, 0.872)], 0.0, LONG)
     for s in (-1, 1):
         sweep("alu", [(s * 0.165, 0.150), (s * 0.260, 0.150), (s * 0.260, 0.180), (s * 0.252, 0.180), (s * 0.252, 0.172), (s * 0.173, 0.172), (s * 0.173, 0.180), (s * 0.165, 0.180)], 5.60, LONG - 0.40)  # under the gallery there are lamps enough
-        sweep("strip", [(s * 0.180, 0.1715), (s * 0.245, 0.1715), (s * 0.245, 0.1755), (s * 0.180, 0.1755)], 5.75, LONG - 0.55)
+        tubes, dead = 18, {-1: (3, 4, 13), 1: (7, 15)}[s]  # the lamps are as long as a man can hand up, and some have gone
+        for k in range(tubes):
+            a, b = (5.75 + (LONG - 6.30) * (k + e) / tubes for e in (0, 1))
+            sweep("strip_dead" if k in dead else "strip", [(s * 0.180, 0.1715), (s * 0.245, 0.1715), (s * 0.245, 0.1755), (s * 0.180, 0.1755)], a + 0.045, b - 0.045)
     # Where it comes down: covers held by catches, a rubber boot, and the shoe that takes the load, bolted through the floor.
     for side in (0, 1):
         def put(s, d, z, side=side):
@@ -1599,7 +1603,7 @@ STANDS = {
     "Planter": [(12.5, 0, bay(2), -90), (-12.5, 0, bay(9), 90)], "PlanterLow": [(12.5, 0, bay(7), -90), (-12.5, 0, bay(1), 90)],
     "Balcony": [(13.4, 5.2, bay(k), 180) for k in (0, 2, 3, 6, 8)], "BalconyVent": [(13.4, 5.2, bay(k), 180) for k in (1, 4, 7)], "BalconyOpen": [(13.4, 5.2, bay(k), 180) for k in (5, 9)],
     "Trail0": [(13.4, 5.2, bay(4), 180)], "Trail1": [(13.4, 5.2, bay(5), 180)],
-    "Rib": [(0, 0, k * BAY, 0) for k in range(11)], "End": [(0, 0, 49.9, 180)], "EndOpen": [(0, 0, 0.1, 0)], "EndLow": [(0, 0, 49.9, 180)], "EndOpenLow": [(0, 0, 0.1, 0)],
+    "Rib": [(0, 0, k * BAY, 180 * (k % 2)) for k in range(11)], "End": [(0, 0, 49.9, 180)], "EndOpen": [(0, 0, 0.1, 0)], "EndLow": [(0, 0, 49.9, 180)], "EndOpenLow": [(0, 0, 0.1, 0)],
     "Portal": [(0, 0, 49.75, 180)], "PortalFrame": [(0, 0, 0.25, 0)], "Weld": [(0, 0, 49.75, 180)],
 }
 STANDS = {name: [at(*w) for w in places] for name, places in STANDS.items()}
@@ -1628,6 +1632,13 @@ def round_about(ob):
 def anodised():
     """What is drawn section in a workshop is the same section here, but it was finished to be lived beside."""
     bpy.data.materials["alu"].name = "crew_alu"
+
+
+def known(obs):
+    """What has no skin comes out in the game in a bare colour of Blender's own. The paints not called crew_ are the hall's, which knows them."""
+    told = json.loads((Path(__file__).resolve().parents[2] / "halls/skins.json").read_text(encoding="utf8"))
+    strange = {m.name for ob in obs for m in ob.data.materials if m.name.startswith("crew_")} - set(told)
+    assert not strange, f"not in skins.json: {sorted(strange)}"
 
 
 def draw():
@@ -1661,15 +1672,16 @@ def draw():
 
 def main(out):
     obs = draw()
+    known(obs.values())
     bpy.context.view_layer.update()
     for name, ob in obs.items():
         if name != "Weld":  # what is burnt there lies on the Portal, and was laid on it to the millimetre
             fit.settle_marks([ob])
     keep = ("strip", "mark", "leaf", "bark", "straw", "crew_glass", "sun_stop")
     for name in LOOSE:
-        only_seen([obs[name]], round_about(obs[name]), keep=keep)
+        only_seen([obs[name]], round_about(obs[name]), keep=keep, backs=False)
     fixed = [n for n in obs if n not in LOOSE]
-    only_seen([obs[n] for n in fixed], eyes(), keep=keep, also=[o for o in bpy.data.objects if o.type == "MESH" and "Copy" in o.name and o.name.split("Copy")[0] not in LOOSE])
+    only_seen([obs[n] for n in fixed], eyes(), keep=keep, also=[o for o in bpy.data.objects if o.type == "MESH" and "Copy" in o.name and o.name.split("Copy")[0] not in LOOSE], backs=False)
     for name, (size, names) in PAGES.items():
         some = [obs[n] for n in names]
         wide = lay_out(some, size, cell=(lambda c: math.floor(math.atan2(c.z, c.x) / math.radians(9))) if name == "ribs" else 0.0)  # an arch lies badly on a page

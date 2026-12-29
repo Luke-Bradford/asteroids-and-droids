@@ -60,7 +60,7 @@ func build(with_power := true) -> void:
 		if Air.kept(SKINS): air = Air.new(SKINS, Vector3.ZERO); air.rest = AIR * REST
 	# Where the light that comes off things has been worked out, what the strips give is in it, and needs no lamps to stand for it.
 	var fakes := powered and not baked()
-	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT)
+	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 180.0 * (k % 2), false, k in LIT)
 	for k in BAYS:
 		var z := (k + 0.5) * BAY; put(_kind("Shell", k), Vector3(0, 0, z)); put(_kind("Floor", k), Vector3(0, 0, z)); put("Balcony" if not again else "BalconyVent" if k in VENTS else "BalconyOpen" if k in OPEN else "Balcony", Vector3(13.4, 5.2, z), 180, false, _burns(k))
 		if again: put("Wall%d" % k, Vector3(0, 0, z))

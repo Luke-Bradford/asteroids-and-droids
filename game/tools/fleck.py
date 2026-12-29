@@ -38,7 +38,7 @@ chips(26000, 1.5, 4.0, (72, 12))
 chips(15000, 1.5, 4.2, (150, 18))
 chips(2600, 2.0, 5.0, (205, 20))
 flat = np.asarray(sheet.filter(ImageFilter.GaussianBlur(0.6)), np.float32)
-tone = np.clip(flat + cloud(128) * 26 + cloud(32) * 14 + rng.normal(0, 5, flat.shape), 0, 255)
+tone = np.clip(flat + cloud(128) * 5 + cloud(32) * 5 + rng.normal(0, 5, flat.shape), 0, 255)
 OUT.mkdir(parents=True, exist_ok=True)
 Image.fromarray(np.dstack([tone, tone * 0.995, tone * 0.97]).astype(np.uint8)).save(OUT / "diff.jpg", quality=93)
 high = cloud(8) * 1.0 + cloud(32) * 1.6 + (flat - 104) / 255 * 0.7

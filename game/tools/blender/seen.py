@@ -4,10 +4,14 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 
-def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near=0.0):
+LEAN = 1.0  # how far a head may be from the nearest of the places it is said to be
+
+
+def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near=0.0, backs=True):
     """Drop from `obs` every face that none of `eyes` (places a head can be, in Blender's axes) has a clear line to. `also`: other objects that stand
     in the way; those that are a piece of `obs` set down a second time count as places it is seen in, too. `spare`: how many faces round a seen one stay, so that no rim is nibbled; of
-    plate and cloth, which are cut fine, three times as many. `near`: in a very long place, how far off an eye still counts. What is left has no hole anybody can find; but it is one face thick, so its shadow has to be
+    plate and cloth, which are cut fine, three times as many. `backs`: whether a rim may be made of faces that turn away
+    from every eye; without them a long lined hall is a third smaller. `near`: in a very long place, how far off an eye still counts. What is left has no hole anybody can find; but it is one face thick, so its shadow has to be
     cast from both sides."""
     verts, tris = [], []
     for ob in [*obs, *also]:
@@ -50,9 +54,11 @@ def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near
         held = {bm.faces[i] for i in seen}
         told = {}
 
-        def shows(f):  # a face with its back to every eye is of no use to a rim
+        def shows(f):  # a face with its back to every eye, and to wherever one can lean or step from there, is of no use to a rim
+            if backs:
+                return True
             if f not in told:
-                told[f] = any((e - m @ v.co).dot(turned @ f.normal) > 0 for m, turned in places for v in f.verts for e in eyes)
+                told[f] = any((e - m @ v.co).dot((turned @ f.normal).normalized()) > -LEAN for m, turned in places for v in f.verts for e in eyes)
             return told[f]
         for _ in range(spare):
             held |= {o for f in held for v in f.verts for o in v.link_faces if o.material_index == f.material_index and shows(o)}
