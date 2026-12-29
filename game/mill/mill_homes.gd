@@ -20,9 +20,9 @@ const HOOKS: Array = [["HomeHooksA", Vector3(14.9, 0, -7.38), 0.0], ["HomeHooksB
 ## What only hangs or stands in front of what is solid.
 const ROOMS: Array[String] = ["HomeWallsA", "HomeWallsB", "HomeWallsC", "HomeWallsD", "HomeOverA", "HomeOverB", "HomeOverC", "HomeOverD", "HomeWays", "HomeString"]
 ## The colour of every lamp on the one line, and where those are that were strung up from it afterwards. The one between the bunks is dead.
-const LAMPLIGHT := Color(1.0, 0.85, 0.665)
+const LAMPLIGHT := Color(1.0, 0.875, 0.72)
 const STRING: Array[Vector3] = [Vector3(2.34, 2.53, -1.26), Vector3(-4.55, 2.29, -1.316), Vector3(-12.72, 2.61, -1.40), Vector3(-6.02, 2.61, -4.55), Vector3(-10.44, 2.61, 4.60), Vector3(14.98, 2.61, -0.30), Vector3(11.40, 2.61, 1.05), Vector3(14.98, 2.61, 4.10), Vector3(2.34, 2.61, 4.30), Vector3(7.18, 2.61, -4.30), Vector3(-2.86, 2.61, 4.30)]
-const STRUNG := 3.0
+const STRUNG := 1.8  # with a slow fall, or a bulb a hand from the wall burns the wall white and is lost in it
 ## The last of them hangs a hand from a wall, and is a smaller one.
 const SMALLER := {10: 0.5}
 ## Bare metal has nothing to shine with but what stands round it, so each room is seen once in a mirror of its own: from where it starts to where it ends,
@@ -103,7 +103,7 @@ func setup(g: MillGame) -> void:
 	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = LAMPLIGHT; _lamp.light_energy = BURNS; _lamp.set_meta("throws", ["lamp", BURNS]); _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
 	_warm.position = Vector3(7.1, 0.9, 0); _warm.light_color = LAMPLIGHT; _warm.omni_range = 9.5; _warm.light_specular = 0.0
 	for at: Vector3 in ([Vector3(8.3, 2.3, 0), Vector3(0.6, 2.2, 0)] if _air == null else []): var l := OmniLight3D.new(); l.position = at; l.light_color = Color(0.92, 0.94, 1.0); l.omni_range = 11.0; l.light_specular = 0.0; add_child(l); _slap.append(l)
-	for k in STRING.size(): var l := OmniLight3D.new(); var full: float = STRUNG * SMALLER.get(k, 1.0); l.position = STRING[k]; l.light_color = LAMPLIGHT; l.light_energy = full; l.omni_range = 8.0; l.omni_attenuation = 1.2; l.light_specular = 0.4; l.shadow_enabled = true; l.set_meta("throws", ["lamp", full]); add_child(l); _strung.append(l)
+	for k in STRING.size(): var l := OmniLight3D.new(); var full: float = STRUNG * SMALLER.get(k, 1.0); l.position = STRING[k]; l.light_color = LAMPLIGHT; l.light_energy = full; l.omni_range = 8.0; l.omni_attenuation = 0.8; l.light_specular = 0.4; l.shadow_enabled = true; l.set_meta("throws", ["lamp", full]); add_child(l); _strung.append(l)
 	for l: Light3D in [_warm] + _slap: l.set_meta("throws", ["", 0.0])  # they stand for light that comes off things
 	for e: Array in MIRRORS:
 		var p := ReflectionProbe.new(); p.size = Vector3(e[1] - e[0], ROOM.x, ROOM.y); p.position = Vector3((e[0] + e[1]) * 0.5, ROOM.x * 0.5, 0); p.origin_offset = (e[2] as Vector3) - p.position; p.box_projection = true; p.interior = true; p.enable_shadows = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.max_distance = 30.0; add_child(p); _mirrors.append(p)
