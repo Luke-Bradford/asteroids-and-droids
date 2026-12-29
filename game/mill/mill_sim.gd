@@ -712,7 +712,7 @@ func drift(dt: float) -> void:
 	if printing != "" and live("printer"): print_left = maxf(0.05, print_left - dt * pace("printer"))
 	if on.blast and live("blast"): open = minf(1.0, open + dt / 14.0 * pace("blast"))
 	if on.port and live("port"): port = minf(1.0, port + dt / 9.0 * pace("port"))
-	voyage.drift(self, dt); parasol.drift(self, dt); reel.step(dt); belt.step(dt); intake.drift(self, dt); sleds.along = clampf(sleds.along + sleds.speed * dt, MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF)
+	voyage.drift(self, dt); parasol.drift(self, dt); gate.ring.step(dt); reel.step(dt); belt.step(dt); intake.drift(self, dt); sleds.along = clampf(sleds.along + sleds.speed * dt, MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF)
 
 
 ## What keeps the ship from leaving where it lies, or nothing.
@@ -761,6 +761,18 @@ func wrist() -> String: return parasol.nurse.wrist(self, acting)
 func bolt() -> String:
 	var no := gate.bolt(about[acting]) if acting < about.size() else "Out of reach."
 	if no == "": _say("bolt", {"on": gate.drawn})
+	return no
+## Lean on the bar of the ring's blind, a moment at a time; undo the strap; take a stone off the hook. Why not, or nothing.
+func lean() -> String:
+	if acting >= about.size() or not gate.ring.by(about[acting] - MillGate.AT + Vector3(0, 0.75, 0)): return "Out of reach."
+	gate.ring.lean(acting); return ""
+func unstrap() -> String:
+	var no := gate.ring.undo() if acting < about.size() and about[acting].distance_to(MillGate.AT + MillRing.CLAMP) < MillGate.REACHES else "Out of reach."
+	if no == "": _say("unstrap")
+	return no
+func hook() -> String:
+	var no := gate.hook(self, about[acting] + Vector3(0, 0.75, 0)) if acting < about.size() else "Out of reach."
+	if no == "": _say("hook")
 	return no
 ## Go in at a hoop oneself, with what is on one's back: one's middle there, and so fast. Why not, or nothing.
 func enter(k: int, at: Transform3D, speed: Vector3) -> String:

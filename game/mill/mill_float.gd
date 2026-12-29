@@ -34,7 +34,7 @@ const SOLE := 0.16
 const NIGH := 13.0
 const TOWARD := 0.80
 ## The places there are to be taken to, and where each stands off the ship.
-const FAR_SIDE := {"yards": MillTurn.PLACE, "cold": MillKettle.PLACE, "bright": MillParasol.PLACE}
+const FAR_SIDE := {"yards": MillTurn.PLACE, "cold": MillKettle.PLACE, "bright": MillParasol.PLACE, "gate": MillGate.PLACE}
 ## Seconds something heavy may lag far behind the hands, with no weight, before they lose it.
 const CLINGS := 4.0
 const CREEPS := 0.25
@@ -120,6 +120,7 @@ func crosses() -> int:
 	if MillTurn.within(p): return MillOver.HOME if p.distance_to(MillTurn.middle(p)) < NIGH and at_loose(p) else MillOver.NOT
 	if MillKettle.within(p): return MillOver.HOME if MillKettle.lit(p) and at_loose(p) else MillOver.NOT
 	if MillParasol.within(p): return MillOver.HOME if p.distance_to(MillParasol.AT + MillParasol.PORCH) < MillBerth.NIGH and at_loose(p) else MillOver.NOT
+	if MillGate.within(p): return MillOver.HOME if p.distance_to(MillGate.AT + MillGate.PORCH) < MillBerth.NIGH and at_loose(p) else MillOver.NOT
 	var to: Vector3 = FAR_SIDE[s.voyage.here]; return MillOver.OUT if game.rock.outside(p) and at_loose(p) and p.x < MillReel.OVER and (to - p).normalized().dot(-game.camera.global_basis.z) > TOWARD else MillOver.NOT
 
 
@@ -192,6 +193,7 @@ func unties() -> bool: return tied() and game.carrying < 0 and (on >= 0.0 or nea
 ## The lines there are to take hold of just now.
 func lines() -> Array[MillSpan]:
 	if MillParasol.within(middle()): return [MillParasol.LINE]
+	if MillGate.within(middle()): return [MillGate.LINE]
 	if MillTurn.within(middle()):
 		if MillTurn.top(middle()): return MillYards.UP
 		return [MillYards.HOIST]
@@ -258,7 +260,7 @@ func climb_along(go: Vector2, hurry: bool, hop: bool, dt: float) -> void:
 	if hop: leave(look * PUSH * _share() if loose() else Vector3.ZERO); return
 	pace = lerpf(pace, -go.y * _way * (ALONG.y if hurry else ALONG.x) * (QUICK if MillTurn.top(b.position) else 1.0) * lerpf(1.0, _share(), 0.45), 1.0 - exp(-dt * 6.0 * _share())); on += pace * dt
 	# At either end there is something better to stand on or hold to.
-	var jib := MillReel.JIB; var far := rope == MillParasol.LINE or rope == MillYards.HOIST or rope in MillYards.UP; var carried := not far and rope != MillTender.ROPE and rope != jib
+	var jib := MillReel.JIB; var far := rope == MillParasol.LINE or rope == MillGate.LINE or rope == MillYards.HOIST or rope in MillYards.UP; var carried := not far and rope != MillTender.ROPE and rope != jib
 	if rope == MillParasol.LINE and on <= rope.first() and pace < -0.2: on = rope.first(); leave(d * -1.2); return
 	if rope == MillYards.HOIST and on <= rope.first() and pace < -0.2: on = rope.first(); pace = 0.0; return
 	if on <= rope.first() and pace < -0.2:

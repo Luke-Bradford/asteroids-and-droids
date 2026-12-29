@@ -4,10 +4,21 @@ extends RefCounted
 ## their weight cut in them, a pen behind bars, and a gallery nobody ever needed a stair to. Rules only.
 
 const AT := Vector3(3000, 0, 6000)
-const SPACE := AABB(Vector3(-90, -40, -60), Vector3(180, 140, 200))
+## Where that is as the ship sees it, off her starboard side with the ring beyond it; how it lies to her; and where hands take hold there.
+const PLACE := Vector3(260, -20, 20)
+const LIE := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))
+const PORCH := Vector3(-4.5, 1.2, -12.2)
+const SPACE := AABB(Vector3(-190, -100, -60), Vector3(380, 300, 400))
 const STRAYS := 400.0
 ## Inside: from the floor to the roof, and the lock's door at the near end.
 const HOUSE := AABB(Vector3(-7, -0.4, -8), Vector3(14, 14.4, 16))
+## The door, which stands open, and what one stands on before it; and the wire from there to the walk at the ring's foot.
+const DOOR := Vector2(0.9, 2.3)
+const SILL := AABB(Vector3(-9.6, -0.25, -11.4), Vector3(11.2, 0.25, 3.4))
+const WIRE: Array[Vector3] = [Vector3(-9.0, 1.5, -10.2), Vector3(-37.0, MillRing.WALK_Y + 1.7, 85.9)]
+## Stones hang by the door as well, as many as there are hands for: one more whenever there are fewer than so many about.
+const HOOK := Vector3(0.95, 1.3, -10.9)
+const SPARE := 14
 const WAKES := AT + Vector3(0, 0.05, -6.6)
 ## Bars across it, so far down the room and so high, with the gallery's floor on top of them; and the gate in them.
 const BARS := 2.0
@@ -33,6 +44,9 @@ const LIES: Array = [
 	["Stone20", Vector3(5.6, 0.12, 6.6)], ["Stone40", Vector3(4.9, 0.15, 6.9)], ["Stone60", Vector3(4.0, 0.17, 6.5)],
 ]
 
+static var LINE := MillSpan.new(AT + WIRE[0], AT + WIRE[1])
+
+var ring := MillRing.new()
 ## The bolt is drawn, and how far open the gate stands.
 var drawn := false
 var open := 0.0
@@ -44,7 +58,7 @@ static func pull(p: Vector3) -> float: return 1.0 if housed(p) else 0.0
 
 
 func step(s: MillSim, dt: float) -> void:
-	open = move_toward(open, float(drawn), dt / RUNS)
+	open = move_toward(open, float(drawn), dt / RUNS); ring.step(dt)
 	if s.flags.has(SEEN) or not s.about.any(within): return
 	s.flags[SEEN] = true; for l: Array in LIES: s.add(l[0], AT + l[1])
 	for k in 2: s.sleeve.ids[k] = s.add(MillSleeve.KIND, AT + HOOPS[k][0], HOOPS[k][1]); s.sleeve.set_[k] = true
@@ -56,6 +70,14 @@ func bolt(from: Vector3) -> String:
 	drawn = not drawn; return ""
 
 
-func save() -> Dictionary: return {"drawn": drawn, "open": open}
-static func sound(d: Variant) -> bool: return d is Dictionary and d.get("drawn") is bool and MillSim._num(d.get("open")) and d.open >= 0.0 and d.open <= 1.0
-func restore(d: Dictionary) -> void: drawn = d.drawn; open = d.open
+## Take a stone off the hook by the door. Why not, or nothing.
+func hook(s: MillSim, from: Vector3) -> String:
+	if from.distance_to(AT + HOOK) > REACHES: return "Out of reach."
+	var n := 0; for i: Dictionary in s.items.values(): n += int(STONES.has(i.kind) and i.where != "gone" and within(i.at))
+	if n >= SPARE: return "There are enough lying about."
+	s.add("Stone60", AT + HOOK + Vector3(-0.1, -0.15, 0.55)); return ""
+
+
+func save() -> Dictionary: return {"drawn": drawn, "open": open, "ring": ring.save()}
+static func sound(d: Variant) -> bool: return d is Dictionary and d.get("drawn") is bool and MillSim._num(d.get("open")) and d.open >= 0.0 and d.open <= 1.0 and MillRing.sound(d.get("ring"))
+func restore(d: Dictionary) -> void: drawn = d.drawn; open = d.open; ring.restore(d.ring)

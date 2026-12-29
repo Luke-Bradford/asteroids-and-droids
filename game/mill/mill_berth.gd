@@ -19,6 +19,7 @@ var _inside: Callable
 
 static var ALL := {
 	MillVoyage.OUTER: MillBerth.new(MillKettle.AT, MillKettle.PLACE, MillKettle.LIES, MillKettle.PORCH, 32.0, MillKettle.within),
+	MillVoyage.LAST: MillBerth.new(MillGate.AT, MillGate.PLACE, MillGate.LIE, MillGate.PORCH, 45.0, MillGate.within),
 	MillVoyage.INNER: MillBerth.new(MillParasol.AT, MillParasol.PLACE, MillParasol.LIE, MillParasol.PORCH, 80.0, MillParasol.within, true, [[Vector3(110, 20, 430), 0.46], [MillParasol.PLACE + MillParasol.LIE * Vector3(10, 11, -38), 0.82]]),
 }
 

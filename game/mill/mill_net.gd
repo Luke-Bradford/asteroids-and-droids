@@ -240,6 +240,9 @@ func _perform(verb: String, args: Array) -> void:
 		"tap": if hands.item < 0 and hands.end.is_empty() and args[0] < 2 and mate.reaches(MillAftRoom.grip(args[0]), ARM): sim.tap(args[0])
 		"mast": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillParasol.AT + MillParasol.LEVER, ARM): sim.mast()
 		"wrist": sim.wrist()
+		"lean": sim.lean()
+		"unstrap": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillRing.CLAMP, ARM): sim.unstrap()
+		"hook": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillGate.HOOK, ARM): sim.hook()
 		"bolt": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillGate.BOLT, ARM): sim.bolt()
 		"enter":
 			var hoop: MillItem = game.things.get(sim.sleeve.ids[args[0]]) if args[0] < 2 and sim.sleeve.there() else null

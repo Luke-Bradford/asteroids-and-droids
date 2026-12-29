@@ -16,6 +16,7 @@ func _initialize() -> void:
 		"lift": await _lift()
 		"fall": await _fall()
 		"house": await _house()
+		"ring": await _ring()
 	check(_errors.count == 0, "no script or shader errors"); print("SLEEVE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -83,3 +84,17 @@ func _house() -> void:
 	await idle(3.6); check(s().weighs(1) < -190.0, "two stones lighter: %s" % s().weighs(1)); print("  at ", own.position - at); _still("light")
 	# Up.
 	await steer(at + Vector3(2.0, 0, -3.4), 0.4); await steer(hoop(1).position + Vector3(0, 0, -1.5), 0.3); await face(hoop(1).position); await idle(0.4); await click(); await idle(0.2); check(g.carrying == s().ids[1], "hold of it: %s" % [g.look]); await face(at + Vector3(2.0, 6.0, 6.0)); check(await until(func() -> bool: return g.body.position.y - at.y > MillGate.GALLERY + 1.2, 12.0), "and up: %.1f" % (g.body.position.y - at.y)); _still("up"); key(KEY_W, true); ok = await until(func() -> bool: return g.body.position.z - at.z > MillGate.BARS + 1.0, 6.0); key(KEY_W, false); check(ok, "over the rail: %s" % (g.body.position - at)); await click(); await idle(1.5); check(absf(g.body.position.y - at.y - MillGate.GALLERY) < 0.2, "and down on the gallery: %s" % (g.body.position - at)); await face(at + Vector3(0, 7, 12)); await idle(0.4); _still("window")
+
+
+# --- the ring ---------------------------------------------------------------------------------------
+
+func _at(p: Vector3) -> Vector3: return MillGate.AT + p
+## Out by the door, down the wire to the walk, and what there is to see there. The bar is leaned on.
+func _ring() -> void:
+	var r := g.sim.gate.ring; await put(MillGate.WAKES); await idle(2.0); await face(_at(Vector3(0, 1.2, -12))); _still("door"); await put(_at(Vector3(-3.0, 0.05, -9.8))); await idle(1.0); check(g.floats.footed, "boots hold on the sill"); await face(_at(MillGate.WIRE[1])); await idle(0.6); _still("yard")
+	await put(_at(MillGate.WIRE[1] + Vector3(-0.6, -1.6, 0.4))); await idle(1.5); check(g.floats.footed, "and on the walk: %s" % (g.body.position - MillGate.AT)); await face(_at(MillRing.MIDDLE)); await idle(0.4); _still("up"); await face(_at(r.plate())); await idle(0.4); _still("plate"); await face(_at(Vector3(20, MillRing.WALK_Y + 4, 95))); await idle(0.4); _still("along"); await put(_at(Vector3(10, MillRing.WALK_Y + 0.05, 86.3))); await face(_at(Vector3(-38, MillRing.WALK_Y + 4, 91))); await idle(0.5); _still("back")
+	await put(_at(r.plate() + Vector3(-1.2, -0.85, 0))); await face(_at(r.plate())); await idle(0.5); var was := r.along; key(KEY_W, true); await idle(6.0); key(KEY_W, false); print("  walked it %.1f m in 6 s, %.2f m/s" % [r.along - was, r.fast]); check(r.along - was > 2.0, "leaned on, it goes: %.1f" % (r.along - was)); await idle(0.5); _still("moved"); await idle(22.0); check(r.fast == 0.0, "and stops: %.2f" % r.fast)
+	# A hoop on it, its mouth looking back, and oneself let fall into the other.
+	await put(_at(r.plate() + Vector3(-1.7, -0.85, 0))); hoop(1).stand(Transform3D(Basis(Vector3.UP, -PI * 0.5), g.body.position + Vector3(-0.2, 0.67, 0.9))); s().set_[1] = false; await face(hoop(1).position); await idle(0.5); await click(); await idle(0.6); check(g.carrying == s().ids[1], "a hoop in hand: %s" % [g.look]); await face(_at(r.plate())); await idle(1.2); _still("holds"); await click(); await idle(0.5); check(r.rider == 1 and r.looks < 0.0, "it sits on the plate: %d %.0f" % [r.rider, r.looks]); await put(_at(r.plate() + Vector3(-4.0, -0.85, 0))); await face(_at(r.plate())); await idle(0.5); _still("rider")
+	hoop(0).stand(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), _at(Vector3(-2.2, 0.142, 0.6)))); s().set_[0] = true; await put(_at(Vector3(-2.2, MillGate.GALLERY + 1.6, 0.6))); g.pitch = -1.2; was = r.along; var ok := await until(func() -> bool: return g.sleeves.inside(), 4.0); check(ok, "off the gallery and in"); await until(func() -> bool: return not g.sleeves.inside(), 6.0); await idle(0.2); _still("shot"); print("  the bar goes %.2f m/s" % r.fast); check(r.fast > 1.0, "one flies out and the bar flies the other way: %.2f" % r.fast); await idle(8.0); check(r.along > was + 8.0, "so far: %.1f" % (r.along - was)); check(MillGate.within(g.body.position), "and one is not lost: %s" % (g.body.position - MillGate.AT)); _still("after")
+	r.along = MillRing.LONG; g.sim.gate.ring.step(40.0 * 3600.0); check(r.cold(), "a night and a half"); await put(_at(MillRing.CLAMP + Vector3(1.2, -1.1, 1.2))); await idle(12.0); await face(_at(Vector3(0, MillRing.WALK_Y + 1.0, 86))); await idle(0.5); _still("cold"); await face(_at(MillRing.CLAMP)); await idle(0.4); check(g.look.get("what", "") == "unstrap", "its clamp: %s" % [g.look]); await tap(KEY_E); await idle(0.5); check(not r.strap, "and it is off")

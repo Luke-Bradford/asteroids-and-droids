@@ -98,8 +98,15 @@ func _bound() -> int:
 ## What is on it pulls it down, and what came out of it lets it up.
 func _weigh(k: int, t: MillItem) -> void:
 	var now := rules().weighs(k); t.mass = MillSleeve.KG + absf(rules().bears[k]); t.linear_damp = 1.6 if now < 0.0 else 0.15
+	var ring := game.sim.gate.ring
 	if rules().set_[k]:
-		if t.carried or _theirs(t.id): rules().set_[k] = false
+		if t.carried or _theirs(t.id):
+			rules().set_[k] = false
+			if ring.rider == k: ring.rider = MillRing.NOBODY
+		elif ring.rider == k and not game.follows():
+			var on := ring.seat(); on.origin += MillGate.AT
+			if t.freeze: t.transform = on
+			else: t.stand(on)
 		elif not t.freeze and not game.follows(): t.stand(t.transform)
 		return
 	if t._new > 0 or t.freeze: return
@@ -167,8 +174,14 @@ func _comes(o: Dictionary) -> bool:
 		o.waits += get_physics_process_delta_time(); if not hoop.freeze: hoop.sleeping = false; hoop.apply_central_impulse(-n * hoop.mass * 0.35)
 		return false
 	var at := (rules().hoops[o.to] as Transform3D) * Vector3(local.origin.x, local.origin.y, far + MillSleeve.CLEAR); game.air.at("motion", hoop.position, 0.8, 0.8, 18.0)
-	if mine: _since = 0.0; _arrive(at, o.speed, o.at.basis); return true
-	game.sim.items[o.what].where = "world"; t.stand(Transform3D((o.at as Transform3D).basis, at) * Transform3D(Basis.IDENTITY, -t.center_of_mass)); t.loose(); t.gravity_scale = 1.0; t.linear_velocity = o.speed; t.reset_physics_interpolation(); _new_out(t, -n * (far * 2.0 + MillSleeve.CLEAR), (o.speed as Vector3).length()); return true
+	if mine: _kicks(o.to, o.speed, MillMap.SHAPES[game.sim.shape].weighs); _since = 0.0; _arrive(at, o.speed, o.at.basis); return true
+	_kicks(o.to, o.speed, game.sim.weight(o.what)); game.sim.items[o.what].where = "world"; t.stand(Transform3D((o.at as Transform3D).basis, at) * Transform3D(Basis.IDENTITY, -t.center_of_mass)); t.loose(); t.gravity_scale = 1.0; t.linear_velocity = o.speed; t.reset_physics_interpolation(); _new_out(t, -n * (far * 2.0 + MillSleeve.CLEAR), (o.speed as Vector3).length()); return true
+
+
+## What is thrown out of a hoop on the bar throws the bar the other way.
+func _kicks(k: int, speed: Vector3, kg: float) -> void:
+	var ring := game.sim.gate.ring; if ring.rider != k or game.follows(): return
+	ring.kick(-speed.x * kg); game.air.at("clank2", MillGate.AT + ring.plate(), clampf(absf(speed.x) * kg / 900.0, 0.1, 1.0), 0.45, 60.0)
 
 
 ## It is seen to come out of the hoop, though it is already before it.
@@ -183,7 +196,7 @@ func _arrive(at: Vector3, speed: Vector3, turn: Basis) -> void:
 ## How one is held, with its mouth to whoever holds it: up on its feet over the floor that is looked at, its back to the wall or the roof that is
 ## looked at, and flat over the floor for one who looks straight down. So it is seen where it will hold before it is let go of.
 func held(t: MillItem, to: Vector3) -> Variant:
-	if rules().which(t.id) < 0 or game.climbing() or game.floats.on >= 0.0 or game.rock.pull(game.body.position) < 0.5: return null
+	if rules().which(t.id) < 0 or game.climbing() or game.floats.on >= 0.0 or game.rock.pull(game.body.position) < 0.5 and not game.floats.footed: return null
 	var c := game.camera; var level := Basis(Vector3.UP, game.yaw); var ask := PhysicsRayQueryParameters3D.create(c.position, c.position - c.basis.z * POINTS, 1); ask.exclude = [game.body.get_rid(), t.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 	if hit.is_empty(): return Transform3D(level, to)
 	var n: Vector3 = hit.normal; var at: Vector3 = hit.position; var stands := n.y > 0.75 and game.pitch > FLAT; if stands or n.y > 0.75: var off := at - c.position; off.y = 0.0; at += off.normalized() * maxf(0.0, CLEARS - off.length()) if off.length() > 0.01 else -level.z * CLEARS
@@ -203,6 +216,9 @@ func set_down(t: MillItem, itself := false) -> void:
 		if hit.is_empty() or (hit.normal as Vector3).dot(-way) < 0.75 or itself and absf(hit.normal.y) > STEEP and absf(hit.normal.y) < LEVEL: continue
 		var off := t.position.distance_to(hit.position) - deep; if off < near: near = off; best = hit; how = j
 	if how < 0: return
+	# On the plate of the ring's bar it goes along with that, square in the middle of it.
+	var ring := game.sim.gate.ring; if (best.collider as Node).has_meta(MillRingRoom.PLATE) and ring.rider == MillRing.NOBODY and absf(best.normal.x) > 0.9:
+		ring.rider = k; ring.looks = signf(best.normal.x); rules().set_[k] = true; var on := ring.seat(); t.stand(Transform3D(on.basis, MillGate.AT + on.origin)); game.air.at("clank2", t.position, 0.8, 0.7, 24.0); return
 	var n: Vector3 = best.normal; var turn := Basis(Quaternion(b.y if how == 0 else b.z, n)) * b; rules().set_[k] = true; t.stand(Transform3D(turn.orthonormalized(), (best.position as Vector3) + n * (0.67 if how == 0 else 0.142))); game.air.at("clank2", t.position, 0.6, 0.8, 16.0)
 
 

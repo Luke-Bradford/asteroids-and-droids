@@ -4,11 +4,11 @@ extends RefCounted
 ## its aft end, and no more than a ten-thousandth of what a thing weighs on Earth: at first nobody would know, and it goes on for a week.
 ## No pictures. See docs/superpowers/specs/2026-12-26-the-yards.md.
 
-const PLACES: Array[String] = ["shoal", "yards", "cold", "bright"]
-const NAMES := {"shoal": "The Shoal", "yards": "The Yards", "cold": "The Cold", "bright": "The Bright"}
+const PLACES: Array[String] = ["shoal", "yards", "cold", "bright", "gate"]
+const NAMES := {"shoal": "The Shoal", "yards": "The Yards", "cold": "The Cold", "bright": "The Bright", "gate": "The Gate"}
 ## What has to be aboard before anybody knows of a place at all: the board from Long Tom says where its boats went, and
 ## with the bed at home green the ship thinks she could stand to go and look at a light that comes and goes.
-const KNOWN := {"cold": "board", "bright": "m_green"}
+const KNOWN := {"cold": "board", "bright": "m_green", "gate": "nurse"}
 ## From one to the next, in metres and days. Half the way she gains, then turns round, and half the way she slows.
 const FAR := 1.0e8
 const DAYS := 7.5
@@ -18,8 +18,9 @@ const GAINS := 4.0 * FAR / (LONG * LONG)
 ## it. Pushed no harder, to the one is a year, and from there to the other twenty months.
 const OUTER := "cold"
 const INNER := "bright"
+const LAST := "gate"
 const EARTHS := 1.496e11
-const SUNWARD := {"shoal": 3.5, "yards": 3.5, "cold": 5.0, "bright": 0.3}
+const SUNWARD := {"shoal": 3.5, "yards": 3.5, "cold": 5.0, "bright": 0.3, "gate": 3.5}
 const FAR_OUT := 1.5 * EARTHS
 ## Beyond this nothing is drawn, nor told apart from what is farther.
 const SEEN := 50000.0
@@ -59,6 +60,7 @@ func rocks() -> Vector3: return _away("shoal")
 func stands() -> Vector3: return _away("yards")
 func kettle() -> Vector3: return _away(OUTER)
 func parasol() -> Vector3: return _away(INNER)
+func ring() -> Vector3: return _away(LAST)
 
 
 func knows(s: MillSim, place: String) -> bool: return not KNOWN.has(place) or s.flags.has(KNOWN[place]) or s.flags.has(place)

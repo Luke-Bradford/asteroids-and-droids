@@ -6,7 +6,7 @@ extends RefCounted
 ## What a guest may ask for, and what goes with it, a letter each:
 ## m a machine, c a cable, e one of its ends, p a socket, i a thing, k something that can be made or worn, s a shape, w a wreck,
 ## r a rock, f something noticed, v a speed, a a place, t a place and a turn, l places to weld.
-const VERBS := {"bolt": "", "enter": "ptv", "reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "sow": "i", "rearm": "i", "become": "s", "make": "k", "cast": "q", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "tap": "p", "mast": "", "lace": "", "wrist": "", "hook_on": "", "hook_off": "", "let_go_pot": "", "winch": "p", "rise": "", "span_to": "p", "doze": ""}
+const VERBS := {"bolt": "", "lean": "", "unstrap": "", "hook": "", "enter": "ptv", "reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "sow": "i", "rearm": "i", "become": "s", "make": "k", "cast": "q", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "tap": "p", "mast": "", "lace": "", "wrist": "", "hook_on": "", "hook_off": "", "let_go_pot": "", "winch": "p", "rise": "", "span_to": "p", "doze": ""}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
 const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under", "gallery", "fuel"]
@@ -24,7 +24,7 @@ const NEWS := {
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
 	"drawn_stop": {"which": "o"}, "down": {}, "brim": {}, "sank": {},
 	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "tap": {"which": "u", "out": "b"}, "dry": {}, "full": {}, "thaws": {}, "follows": {}, "sown": {}, "soaked": {"item": "q"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "tuck": {}, "made": {}, "lastlock": {"cut": "b"}, "given": {}, "sinks": {}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "latched": {"which": "u"}, "froze": {"which": "u"}, "freed": {"which": "u"}, "seized": {}, "hewn": {"at": "v"}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {}, "course": {}, "sails": {}, "arrived": {},
-	"mast": {"on": "b"}, "bolt": {"on": "b"}, "stitch": {}, "snip": {"at": "v"}, "holed": {"at": "v"}, "cracks": {}, "wakes": {}, "wristed": {}, "led_home": {}, "raps": {"at": "v"}, "answered": {"at": "v"},
+	"mast": {"on": "b"}, "bolt": {"on": "b"}, "unstrap": {}, "hook": {}, "stitch": {}, "snip": {"at": "v"}, "holed": {"at": "v"}, "cracks": {}, "wakes": {}, "wristed": {}, "led_home": {}, "raps": {"at": "v"}, "answered": {"at": "v"},
 	"bite": {"at": "v", "along": "v", "wide": "x"},
 }
 ## These happen to one body and not to the ship: only whoever's it is hears of them.
@@ -151,7 +151,7 @@ static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 		elif part == "sleeve":
 			if d.sleeve.ids != known.sleeve.ids or d.sleeve.bears != known.sleeve.bears or d.sleeve.set != known.sleeve.set or d.sleeve.coming.size() != known.sleeve.coming.size(): return false
 		elif part == "gate":
-			if d.gate.drawn != known.gate.drawn: return false
+			if d.gate.drawn != known.gate.drawn or d.gate.ring.strap != known.gate.ring.strap or d.gate.ring.rider != known.gate.ring.rider: return false
 		elif part not in SLOW: return false
 	return true
 
