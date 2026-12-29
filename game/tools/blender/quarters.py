@@ -167,6 +167,9 @@ def channel(p, w, x0, x1, seed, short=()):
     loom(p, pts, 6, seed, 0.013, (0.0032, 0.0062), ("cable", "cable", "cable_pale", "cable", "crew_grey"), 0.31, 0.0, 6, 0.10)
 
 
+FOOTLIT = (12, 16)  # by the galley, and by the shelves further down: the rest of the lights at the foot of the wall went out one by one
+
+
 def lined(p, w, seed, x0=-HALF, x1=HALF, mid=None, high=True, foot=True, short=(), cove=True):
     """What every length of the wall has: its foot, a line of light under a nose, the channel, the drawn sections, and the dark behind."""
     m, a = (x0 + x1) / 2, x1 - x0
@@ -180,7 +183,7 @@ def lined(p, w, seed, x0=-HALF, x1=HALF, mid=None, high=True, foot=True, short=(
         p.box("rubber", w @ at(m, KICK / 2, -0.030), (a, KICK, 0.040), 0.004, "rubber")
         nose = [(-0.05, 0.198), (0.012, 0.198), (0.018, 0.192), (0.018, 0.166), (0.012, 0.160), (-0.004, 0.160), (-0.010, 0.120), (-0.05, 0.120)]
         skin(p, "alu", [[w @ Vector((x, v, u)) for u, v in nose] for x in (x0, x1)])
-        p.box("strip", w @ at(m, 0.143, -0.0005, 0, 0), (a - 0.24, 0.024, 0.006), 0.001)
+        p.box("strip" if seed in FOOTLIT else "strip_dead", w @ at(m, 0.143, -0.0005, 0, 0), (a - 0.24, 0.024, 0.006), 0.001)
         for x in (x0 + 0.09, x1 - 0.09):
             p.box("crew_slate", w @ at(x, 0.143, 0.0), (0.05, 0.032, 0.012), 0.003, "crew_slate")
     channel(p, w, x0, x1, seed, short)
@@ -958,7 +961,7 @@ def bench(name, bare=False):
             for z in (-0.12, 0.12):  # what the pad was strapped by
                 p.pipe("strap", [(x - 0.20, 0.374, z), (x - 0.06, 0.376, z + 0.03), (x + 0.05, 0.390, z - 0.01), (x + 0.15, 0.376, z + 0.02)], 0.004, 0.02, 5)
             continue
-        cushion(p, at(x, 0.373, 0, 0.6 * (k - 1)), 0.632, 0.500, 0.092, k + (7 if bare else 1), "crew_pad", (0.42, 0.18, 0.36)[k])
+        cushion(p, at(x, 0.373, 0, 0.6 * (k - 1)), 0.632, 0.500, 0.092, k + (7 if bare else 1), "crew_ochre", (0.42, 0.18, 0.36)[k])
         for z in (-1, 1):
             p.box("strap", at(x + 0.18, 0.375, z * 0.257), (0.030, 0.085, 0.003), 0)
     p.box("alu", at(0, 0.345, 0.2575), (long - 0.10, 0.012, 0.003), 0)
@@ -969,13 +972,14 @@ def bench(name, bare=False):
 def dry_leaf(p, w, size, q, kind="bean", mat="leaf"):
     """One leaf that dried where it hung: a stalk, a rib it is folded along, a blade that has curled in on itself and down at the tip."""
     slot = p._slot(mat)
-    wide = {"bean": (0.0, 0.42, 0.50, 0.36, 0.16, 0.0), "ivy": (0.0, 0.46, 0.40, 0.44, 0.18, 0.0), "blade": (0.02, 0.10, 0.12, 0.10, 0.06, 0.0)}[kind]
+    wide = {"bean": (0.0, 0.26, 0.43, 0.50, 0.47, 0.38, 0.26, 0.12, 0.0), "ivy": (0.0, 0.34, 0.47, 0.27, 0.40, 0.24, 0.25, 0.10, 0.0),
+            "beech": (0.0, 0.17, 0.29, 0.35, 0.36, 0.31, 0.22, 0.10, 0.0), "blade": (0.02, 0.07, 0.10, 0.12, 0.12, 0.11, 0.09, 0.06, 0.0)}[kind]
     curl, cup, skew = q.uniform(0.2, 1.5), q.uniform(0.2, 1.1), q.uniform(-0.25, 0.25)
     mid, turn, c = [], 0.15, Vector((0, 0, 0))
-    for k in range(6):
+    for k in range(9):
         mid.append((c.copy(), turn))
-        turn -= curl * (0.10 + 0.10 * k)
-        c = c + Vector((math.cos(turn), math.sin(turn), skew * 0.2 * k)) * 0.2
+        turn -= curl * (0.050 + 0.040 * k)
+        c = c + Vector((math.cos(turn), math.sin(turn), skew * 0.125 * k)) * 0.125
     rows = []
     for (c, t), a in zip(mid, wide):
         n = Vector((-math.sin(t), math.cos(t), 0))
@@ -1191,13 +1195,14 @@ def rib():
         for s in (-1, 1):
             sweep("crew_cream", [(s * z, d) for z, d in ((0.120, -0.08), (0.385, -0.08), (0.385, 0.158), (0.378, 0.165), (0.120, 0.165))], a, b)
         sweep("crew_cream", [(-0.170, 0.868), (0.170, 0.868), (0.170, 0.926), (0.162, 0.934), (-0.162, 0.934), (-0.170, 0.926)], a, b)
-        sweep("rubber", [(-0.036, 0.934), (0.036, 0.934), (0.033, 0.9385), (-0.033, 0.9385)], a, b)
+        sweep("rubber", [(-0.011, 0.934), (0.011, 0.934), (0.009, 0.9375), (-0.009, 0.9375)], a, b)
         # Its flanks. Within reach they are closed with covers; above that they are holed.
         long = b - a
         low = a < 2.5 or b > LONG - 2.5
         holes = [] if low else [moved(rounded(0.62, 0.34, 0.165, 5), (k + 0.5) * long / 3, 0.52) for k in range(3)]
         for s in (-1, 1):
             bend(p, lambda: pierced(p, "crew_grey", at(), [(0, 0.160), (long, 0.160), (long, 0.872), (0, 0.872)], holes, 0.010, 0.003, "crew_grey"), lambda q, s=s, a=a: on(a + q.x, q.y, s * (0.135 + q.z)), 0.30, s != hand)
+    sweep("sun_stop", [(-0.46, -0.125), (0.46, -0.125), (0.46, -0.120), (-0.46, -0.120)], 0.0, LONG)  # nobody sees it, but the sun would get in past the web
     sweep("crew_slate", [(-0.085, 0.10), (0.085, 0.10), (0.085, 0.872), (-0.085, 0.872)], 0.0, LONG)
     for s in (-1, 1):
         sweep("alu", [(s * 0.165, 0.150), (s * 0.260, 0.150), (s * 0.260, 0.180), (s * 0.252, 0.180), (s * 0.252, 0.172), (s * 0.173, 0.172), (s * 0.173, 0.180), (s * 0.165, 0.180)], 5.60, LONG - 0.40)  # under the gallery there are lamps enough
@@ -1492,7 +1497,8 @@ def portal(name, leaves=True):
         x = s * 0.690
         holes = [moved(rounded(0.880, 1.00, 0.070, 5), x, 1.90)]
         pierced(p, "crew_grey", at(0, 0, 0.018), half, holes, 0.024, 0.004, "crew_grey")
-        p.box("crew_grey", at(x, 1.55, -0.020), (1.28, 2.95, 0.040), 0.002, "crew_grey")
+        p.box("crew_grey", at(x, 1.90, -0.020), (0.92, 1.04, 0.040), 0.002, "crew_grey")
+        p.box("shadow", at(x, 1.55, -0.044), (1.28, 2.95, 0.004), 0)
         for k in range(4):  # swages pressed into the thinner sheet, to keep it flat
             loft(p, "crew_grey", at(x, 1.555 + k * 0.23, -0.002), [(0.740, 0.090, 0.040, 0.0), (0.700, 0.050, 0.024, 0.014)], n=4)
         p.box("crew_top", at(x, 0.175, 0.0315), (1.24, 0.270, 0.004), 0.001, "crew_top")
@@ -1659,7 +1665,7 @@ def main(out):
     for name, ob in obs.items():
         if name != "Weld":  # what is burnt there lies on the Portal, and was laid on it to the millimetre
             fit.settle_marks([ob])
-    keep = ("strip", "mark", "leaf", "bark", "straw", "crew_glass")
+    keep = ("strip", "mark", "leaf", "bark", "straw", "crew_glass", "sun_stop")
     for name in LOOSE:
         only_seen([obs[name]], round_about(obs[name]), keep=keep)
     fixed = [n for n in obs if n not in LOOSE]

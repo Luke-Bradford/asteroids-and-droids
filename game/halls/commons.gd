@@ -18,7 +18,7 @@ const LAST := Vector3(0, 1.5, BAYS * BAY - 0.3)
 
 
 ## What light its strips give: people chose it, to live by.
-const WARM: Array = [Color(1.0, 0.90, 0.775), 7.5]
+const WARM: Array = [Color(1.0, 0.90, 0.775), 12.0]
 
 
 ## Skins, and light in the air. OLD=1 shows it as it was.

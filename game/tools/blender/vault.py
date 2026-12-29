@@ -132,7 +132,7 @@ def floor(name, seed, way=None):
         p.box("crew_slate", at(x, -0.004, 0), (0.152, 0.006, L), 0)
         for k in range(4):
             z = (k - 1.5) * L / 4
-            p.box("strip" if (seed, s, k) not in ((3, 1, 2), (4, -1, 0), (4, 1, 3), (6, 1, 0)) else "strip_dead", at(x, 0.0005, z), (0.090, 0.0050, L / 4 - 0.075), 0.001)
+            p.box("strip" if s < 0 and (seed, k) not in ((4, 0), (6, 2)) or (seed, s, k) in ((4, 1, 1), (4, 1, 2)) else "strip_dead", at(x, 0.0005, z), (0.090, 0.0050, L / 4 - 0.075), 0.001)
             p.box("alu", at(x, 0.0008, z + L / 8), (0.152, 0.0086, 0.034), 0.0015, "alu")
     for x in (-5.42, -3.70, 3.70, 5.42):
         track(p, x)
@@ -291,7 +291,7 @@ def courses(p, seed, s_from, s_to, window, open_=False, side=0):
 def back(p, top, way):
     """Behind it all, dark, so that no crack shows the stars. Kept as it was, hole and all, where the way to the crew's lock goes through."""
     def flat(s0, s1, a, b):
-        sheet_of(p, "shadow", s0, s1, a, b, -0.30, round((s1 - s0) / 0.6), 0.12)
+        sheet_of(p, "sun_stop", s0, s1, a, b, -0.30, round((s1 - s0) / 0.6), 0.12)
     if way:
         flat(commons.LINTEL, top, -BAY / 2, BAY / 2)
         flat(0, commons.LINTEL, -BAY / 2, commons.DOOR[0] + 0.1), flat(0, commons.LINTEL, commons.DOOR[1] - 0.1, BAY / 2)
@@ -409,7 +409,7 @@ def sill(name, seed, left_there=False):
             p.box("crew_grey", at(-13.18, 0.374, z), (0.72, 0.010, wide / 3 - 0.03), 0.002, "crew_grey")
             folded(p, at(-13.10, 0, z, 90), 0, 0.380, 0, 0.52, 0.16, 0.34, "crew_rust", 3, 4)
             continue
-        cushion(p, at(-13.18, 0.371, z, 90), wide / 3 - 0.016, 0.70, 0.100, seed * 3 + k, "crew_wool" if (k + seed) % 2 else "crew_pad", (0.30, 0.44, 0.22)[k])
+        cushion(p, at(-13.18, 0.371, z, 90), wide / 3 - 0.016, 0.70, 0.100, seed * 3 + k, "crew_moss" if (k + seed) % 2 else "crew_pad", (0.30, 0.44, 0.22)[k])
     if left_there:  # a cup, and what was being read
         p.lathe("ceramic", at(-13.66, 0.737, 0.62), [(0, 0), (0.034, 0), (0.038, 0.006), (0.038, 0.085), (0.035, 0.085), (0.034, 0.010), (0, 0.010)], 16)
         loft(p, "crew_rust", at(-13.10, 0.478, -0.10, 34) @ up(), [(0.150, 0.210, 0.004, 0.0), (0.150, 0.210, 0.004, 0.022)], n=2)
@@ -437,9 +437,9 @@ def couch():
     p.slab("crew_slate", at(0, 0, 0), [(-0.415, 0.30), (-0.427, 0.303), (-0.582, 0.812), (-0.570, 0.815)], 2.90, 0.002, edge="crew_slate")
     for k in range(3):
         z = (k - 1) * 1.015
-        cushion(p, at(0.045, 0.243, z, 90) @ at(0, 0, 0), 1.000, 0.83, (0.150, 0.150, 0.150)[k], 20 + k, "crew_wool", (0.34, 0.26, 0.44)[k])
+        cushion(p, at(0.045, 0.243, z, 90) @ at(0, 0, 0), 1.000, 0.83, (0.150, 0.150, 0.150)[k], 20 + k, "crew_ochre", (0.34, 0.26, 0.44)[k])
         lean = at(-0.385, 0.395, z) @ at(0, 0, 0, 90) @ at(0, 0, 0, 0, 73)
-        cushion(p, lean @ at(0, 0.0, -0.215), 1.000, 0.44, 0.130, 30 + k, "crew_wool", 0.24)
+        cushion(p, lean @ at(0, 0.0, -0.215), 1.000, 0.44, 0.130, 30 + k, "crew_ochre", 0.24)
     mark(p, at(0.5005, 0.268, 1.20, 90), "tag3", 0.018)
     return p.done()
 
@@ -533,7 +533,7 @@ def bed():
         pierced(p, "crew_slate", w, [(3.020, 0.10), (3.120, 0.10), (3.630, 0.335), (3.630, 0.402), (3.020, 0.402)], [[(3.12 + 0.05 * math.cos(t), 0.29 + 0.05 * math.sin(t)) for t in [math.tau * i / 14 for i in range(14)]]], 0.010, 0.002, "crew_slate")
         ring("steel", [(3.655, 0.3985), (3.678, 0.3985), (3.678, 0.4005), (3.655, 0.4005)], a - 0.02, a + 0.02)
     # Pads to sit on, each on its own length of the ring, and one place where somebody took theirs away.
-    slot, pipe = p._slot("crew_wool"), "strap"
+    slot, pipe = p._slot("crew_moss"), "strap"
     for k in range(6):
         a0, a1 = k * math.tau / 6 + 0.3 - 0.485, k * math.tau / 6 + 0.3 + 0.485
         if k == 2:
@@ -557,7 +557,7 @@ def bed():
                 f = p.bm.faces.new((vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1]))
                 f.material_index, f.smooth = slot, True
                 p.inward.append((f, f.calc_center_median() + Vector((0, 1, 0))))
-        ring("crew_wool", [(2.985, 0.414), (3.625, 0.414), (3.629, 0.420), (3.629, 0.436), (2.981, 0.436), (2.981, 0.420)], a0, a1)
+        ring("crew_moss", [(2.985, 0.414), (3.625, 0.414), (3.629, 0.420), (3.629, 0.436), (2.981, 0.436), (2.981, 0.420)], a0, a1)
         for r in (2.983, 3.627):
             p.pipe(pipe, [Vector((r * math.cos(a0 + (a1 - a0) * i / 24), 0.437, r * math.sin(a0 + (a1 - a0) * i / 24))) for i in range(25)], 0.004, 0, 5)
     return p.done()
@@ -640,12 +640,12 @@ def hanging():
 def litter():
     """Leaves gone to paper, over the bed and the floor about it: thick where they fell, blown thin further off."""
     p, q = Raw("Litter"), random.Random(31)
-    for k in range(560):
-        a, r = q.uniform(0, math.tau), 1.0 + abs(q.gauss(0, 2.6))
+    for k in range(900):
+        a, r = q.uniform(0, math.tau), 1.0 + abs(q.gauss(0, 2.4))
         y = 0.60 - 0.05 * r if r < 2.7 else 0.010
         if 2.7 < r < 3.7:
             y = 0.638 if r < 2.95 else 0.520
-        dry_leaf(p, at(r * math.cos(a), y + q.uniform(0, 0.012), r * math.sin(a), q.uniform(0, 360), q.uniform(-12, 12), q.uniform(-10, 10)), q.uniform(0.05, 0.10), q, "ivy", "straw" if q.random() < 0.5 else "bark")
+        dry_leaf(p, at(r * math.cos(a), y + q.uniform(0, 0.012), r * math.sin(a), q.uniform(0, 360), q.uniform(-12, 12), q.uniform(-10, 10)), q.uniform(0.035, 0.075), q, "beech", "straw" if q.random() < 0.14 else "bark" if q.random() < 0.7 else "leaf")
     return p.done()
 
 
@@ -660,10 +660,13 @@ def creeper():
             turn += q.gauss(0, 0.32)
             line.append(line[-1] + Vector((math.cos(turn), 0, math.sin(turn))) * 0.22)
             line[-1].y = q.uniform(0.008, 0.026)
-        p.pipe("bark", curve(line, 0.15), q.uniform(0.004, 0.011), 0, 4)
+        soft = line
+        for _ in range(2):  # no stem turns a corner: cut its corners, and cut them again
+            soft = [soft[0], *(v for m, n in zip(soft, soft[1:]) for v in (m.lerp(n, 0.25), m.lerp(n, 0.75))), soft[-1]]
+        p.pipe("bark", soft[::1 if len(soft) < 60 else 2] + [soft[-1]] * (len(soft) % 2 == 0 and len(soft) >= 60), q.uniform(0.004, 0.011), 0, 5)
         for c in line[3:]:
             for _ in range(q.randint(1, 5)):
-                dry_leaf(p, at(c.x + q.uniform(-0.09, 0.09), c.y + q.uniform(0.002, 0.050), c.z + q.uniform(-0.09, 0.09), q.uniform(0, 360), q.uniform(-24, 24), q.uniform(-30, 34)), q.uniform(0.045, 0.110), q, "ivy", "leaf" if q.random() < 0.8 else "straw")
+                dry_leaf(p, at(c.x + q.uniform(-0.09, 0.09), c.y + q.uniform(0.002, 0.050), c.z + q.uniform(-0.09, 0.09), q.uniform(0, 360), q.uniform(-24, 24), q.uniform(-30, 34)), q.uniform(0.040, 0.085), q, "ivy", "leaf" if q.random() < 0.72 else "bark" if q.random() < 0.7 else "straw")
     return p.done()
 
 
@@ -739,7 +742,7 @@ def main(out):
     bpy.context.view_layer.update()
     for ob in obs.values():
         fit.settle_marks([ob])
-    keep = ("strip", "mark", "leaf", "bark", "straw", "crew_glass", "blind")
+    keep = ("strip", "mark", "leaf", "bark", "straw", "crew_glass", "blind", "sun_stop")
     for name in ROUND:
         if name not in ("Litter", "Creeper"):
             only_seen([obs[name]], round_about(obs[name]), keep=keep)

@@ -186,7 +186,7 @@ def bay():
                 nozzles(p, s, z + (0.295 if k % 2 else -0.295), 1 if k % 2 else -1)
     # The great door laps over this all round when it is shut, or one would see in past its edge: plate, and rubber the leaves press on.
     lap = [(-8.50, 0.0), (-8.50, 15.05), (8.50, 15.05), (8.50, 0.0), (7.80, 0.0), (7.80, 14.36), (-7.80, 14.36), (-7.80, 0.0)]
-    pierced(p, "crew_slate", at(0, 0, 0.050), lap[::-1], [], 0.040, 0.004, "crew_slate")
+    pierced(p, "rubber", at(0, 0, 0.050), lap[::-1], [], 0.040, 0.004, "rubber")
     for s in (-1, 1):
         p.tube("rubber", (s * 7.90, 0.0, 0.032), (s * 7.90, 14.46, 0.032), 0.018, 10)
         for k in range(24):
@@ -199,12 +199,12 @@ def bay():
         for s in (-1, 1):
             z, x0 = 1.25 + k * 2.5, s * 0.805
             for u in (-1, 1):
-                p.box("steel", at(x0 + u * 0.790, -0.020, z), (0.008, 0.040, 2.484), 0, "steel")
-                p.box("steel", at(x0, -0.020, z + u * 1.238), (1.588, 0.040, 0.008), 0, "steel")
+                p.box("alu", at(x0 + u * 0.790, -0.020, z), (0.008, 0.040, 2.484), 0, "alu")
+                p.box("alu", at(x0, -0.020, z + u * 1.238), (1.588, 0.040, 0.008), 0, "alu")
             for j in range(36):
-                p.box("steel", at(x0, -0.018, z - 1.238 + (j + 0.5) * 2.476 / 36), (1.572, 0.036, 0.005), 0)
+                p.box("alu", at(x0, -0.018, z - 1.238 + (j + 0.5) * 2.476 / 36), (1.572, 0.036, 0.005), 0)
             for j in range(1, 8):
-                p.box("steel", at(x0 - 0.790 + j * 0.1975, -0.008, z), (0.006, 0.010, 2.476), 0)
+                p.box("alu", at(x0 - 0.790 + j * 0.1975, -0.008, z), (0.006, 0.010, 2.476), 0)
     for s in (-1, 1):
         p.box("alu", at(s * 1.640, 0.0, 5.0), (0.060, 0.010, 10.0), 0.002, "alu")
         for a, b in ((1.67, 4.98), (4.98, 8.36)):
@@ -280,7 +280,7 @@ def bay_end():
     # Between the middle frames, over the door, a plate on the flats says where one is.
     w = at(0, 0, -0.090, 180)
     panel(p, w, -2.12, 2.12, 5.02, 6.72, "crew_cream", seed=2)
-    mark(p, w @ at(0, 5.86, 0), "living", 0.60)
+    mark(p, w @ at(0, 5.86, 0), "living", 0.44)
     # The door's frame, a deep box bolted through; a gasket; the case its gear is in; and one lamp under a hood.
     pierced(p, "crew_slate", at(0, 0, -0.11), ring(gate(2.215, 4.50, 0.12), gate(1.545, 3.245, 0.44)), [], 0.340, 0.006, "crew_slate")
     pierced(p, "crew_cream", at(0, 0, -0.289), ring(gate(2.16, 4.44, 0.10), gate(1.62, 3.32, 0.46)), [], 0.018, 0.003, "crew_cream")

@@ -706,7 +706,7 @@ def airlock():
     yield from ((name, img) for name, img in quarters() if name in want)
     for k in (1, 2):
         yield f"worn{k}", rubbed(110 + k)
-    yield "living", words(["LIVING SIDE"], STENCIL, 260, (74, 82, 87), much=0.45, spread=3)
+    yield "living", words(["LIVING SIDE"], STENCIL, 260, (74, 82, 87), pad=20, much=0.25, spread=3)
     yield "blow", plate(["Stand on the grating", "Press, shut your eyes", "Turn once round", "Sleds: hatches shut first"], CREAM, BLACK, 48, "BLOW DOWN", much=0.02)
     yield "hose", plate(["Boots, then the floor"], CREAM, BLACK, 40, "RINSE", much=0.02)
     yield "masks", plate(["Pull to the face and walk out", "Hang it back clean"], YELLOW, BLACK, 42, "8 MASKS", much=0.02)
