@@ -5,6 +5,12 @@ shader_type spatial;
 // runs the plates that are left are slag, swept out toward the rind. The way of the cracks is as on a lake of lava by night, which skins over alike:
 // commons.wikimedia.org/wiki/File:October_10,_2021_%E2%80%94_K%C4%ABlauea,_Halema%E2%80%98uma%E2%80%98u_lava_lake_at_dusk_(96987).jpg; rind: patents.google.com/patent/US4923508A
 uniform float heat = 0.0;
+// How high over the middle of the pot this stands, and how much of its own height it has now; and how high the old slag stands beside it, drawn by
+// slab_seen in tools/blender/melt.py: what is dark there is SLAB.x up, what is white SLAB.y more, and it is SLAB.z either way from the middle.
+uniform float sits = 0.62;
+uniform float humps = 1.0;
+uniform sampler2D slab : repeat_disable, filter_linear;
+const vec3 SLAB = vec3(0.40, 0.60, 0.75);
 const float WIDE = 0.72;
 varying vec3 at;
 
@@ -29,6 +35,8 @@ vec2 plates(vec2 p, float sway) {
 	}
 	return vec2(edge, dice(i + near + 5.5));
 }
+// The pot stands a quarter turn round from this.
+float slag(vec2 p) { return SLAB.x + SLAB.y * textureLod(slab, vec2(-p.y, p.x) / (2.0 * SLAB.z) + 0.5, 0.0).r; }
 vec3 shine(float t) {
 	vec3 c = mix(vec3(0.0), vec3(0.030, 0.0025, 0.0), smoothstep(0.12, 0.36, t));
 	c = mix(c, vec3(0.42, 0.050, 0.004), smoothstep(0.34, 0.56, t));
@@ -37,6 +45,8 @@ vec3 shine(float t) {
 }
 
 void vertex() { at = VERTEX; }
+// The lamp that stands for its own light hangs a finger over the middle of it, and there it must not burn a spot.
+void light() { DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * min(ATTENUATION, 1.0) * LIGHT_COLOR / PI; }
 
 void fragment() {
 	vec2 p = at.xz; float r = length(p) / WIDE, px = max(length(dFdx(at)), length(dFdy(at)));
@@ -58,9 +68,18 @@ void fragment() {
 	// Where it is open a thin film of oxide still forms, and is drawn out into threads and folds by the stirring: up in the middle, out over the top.
 	vec2 w = vec2(rough(p * 4.2 + slow * 0.6), rough(p * 4.2 + 23.0 - slow * 0.5)) - 0.5; float film = rough(p * 5.5 + w * 3.2), thread = 1.0 - abs(2.0 * rough(p * 9.0 + w * 5.0 + 11.0) - 1.0);
 	thread = smoothstep(0.86, 0.985, thread) * smoothstep(0.35, 0.65, film);
+	// Where it comes up against the old slag some of it has frozen on, in bits the size of a finger or a palm, and between them the light gets out.
+	float own = sits + at.y * humps, by = slag(p), e = 0.010; vec2 up = vec2(slag(p + vec2(e, 0.0)) - slag(p - vec2(e, 0.0)), slag(p + vec2(0.0, e)) - slag(p - vec2(0.0, e))) / (2.0 * e);
+	float off = max(own - by, 0.0) / max(length(up), 0.45), bit = b.y * 0.6 + 0.4 * a.y;
+	float holds = (0.008 + 0.105 * smoothstep(0.18, 0.80, bit)) * mix(1.25, 1.05, heat), stuck = 1.0 - smoothstep(holds - 0.004 - px, holds + 0.004 + px, off + 0.012 * (fine - 0.5));
+	float shallow = 1.0 - smoothstep(0.06, 0.12, own - by);  // a step in it that lies deep under is no shore
+	stuck *= shallow;
+	float seam = shallow * (1.0 - smoothstep(0.003, 0.009 + px, off)) * smoothstep(0.34, 0.60, lump(p * 16.0 + 70.0)) + 0.8 * stuck * (1.0 - smoothstep(0.001, 0.004 + px, b.x)) * smoothstep(0.45, 0.65, lump(p * 13.0 + 90.0));
 	float open = mix(0.54, 0.95, heat * heat) + 0.08 * coil + (0.34 * (film - 0.5) - 0.13 * thread) * smoothstep(0.2, 0.7, heat);
 	float top = mix(0.04, 0.36, warm) + 0.17 * warm * exp(-max(a.x - gap, 0.0) / 0.010) + 0.10 * (fine - 0.5) * warm;
 	top = mix(top, open * 0.86, split * 0.85); top = mix(top, 0.10 + 0.30 * heat + 0.12 * (fine - 0.5), rind);
+	top = mix(top, 0.10 + 0.26 * heat + 0.12 * (fine - 0.5) + 0.16 * heat * exp(-max(holds - off, 0.0) / 0.012), stuck); top = mix(top, open * 0.92, clamp(seam, 0.0, 1.0) * smoothstep(0.08, 0.3, heat));
+	skin = max(skin, max(stuck, clamp(seam, 0.0, 1.0)));
 	float hot = mix(open, top, max(skin, rind)) * smoothstep(0.0, 0.10, heat);
 
 	float high = max(skin, rind) * (0.006 + 0.008 * fine + 0.004 * a.y) * (1.0 - 0.6 * split) + 0.003 * lump(p * 9.0 + slow) * (1.0 - skin);

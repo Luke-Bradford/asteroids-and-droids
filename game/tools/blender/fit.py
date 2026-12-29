@@ -492,8 +492,10 @@ def settle_marks(obs, also=()):
     tree = BVHTree.FromPolygons(verts, faces)
     for ob in obs:
         me, w = ob.data, ob.matrix_world
-        k = me.materials.find("mark")
+        k, laid = me.materials.find("mark"), me.attributes.get("laid")
         for f in me.polygons:
+            if laid and laid.data[f.index].value:
+                continue
             c = [w @ me.vertices[i].co for i in f.vertices]
             if f.material_index != k or (c[1] - c[0]).length > 3:
                 continue
@@ -508,12 +510,15 @@ def settle_marks(obs, also=()):
                 me.vertices[i].co += move
 
 
-def mark(p, where, name, high, turn=0.0, lift=0.0015):
-    """Paint, a label or a stain out of the sheet of marks, lying on whatever is at `where`, facing its +z."""
+def mark(p, where, name, high, turn=0.0, lift=0.0015, laid=False):
+    """Paint, a label or a stain out of the sheet of marks, lying on whatever is at `where`, facing its +z. `laid`: it lies right as it is, and
+    settle_marks is not to look for something under it."""
     u0, v0, u1, v1, shape = MARKS[name]
     w, w2 = where @ at(0, 0, lift, 0, 0, turn), high * shape / 2
     f = p.bm.faces.new([p.bm.verts.new(w @ Vector(q)) for q in ((-w2, -high / 2, 0), (w2, -high / 2, 0), (w2, high / 2, 0), (-w2, high / 2, 0))])
     f.material_index, f.smooth = p._slot("mark"), False
+    if laid:
+        f[p.bm.faces.layers.int.get("laid") or p.bm.faces.layers.int.new("laid")] = 1
     p.inward.append((f, w @ Vector((0, 0, 1))))  # one face alone has no outside to be guessed at
     for l, c in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
         l[p.marked].uv = c
