@@ -4,19 +4,23 @@ extends RefCounted
 ## its aft end, and no more than a ten-thousandth of what a thing weighs on Earth: at first nobody would know, and it goes on for a week.
 ## No pictures. See docs/superpowers/specs/2026-12-26-the-yards.md.
 
-const PLACES: Array[String] = ["shoal", "yards", "cold"]
-const NAMES := {"shoal": "The Shoal", "yards": "The Yards", "cold": "The Cold"}
-## What has to be aboard before anybody knows of a place at all: the board from Long Tom says where its boats went.
-const KNOWN := {"cold": "board"}
+const PLACES: Array[String] = ["shoal", "yards", "cold", "bright"]
+const NAMES := {"shoal": "The Shoal", "yards": "The Yards", "cold": "The Cold", "bright": "The Bright"}
+## What has to be aboard before anybody knows of a place at all: the board from Long Tom says where its boats went, and
+## with the bed at home green the ship thinks she could stand to go and look at a light that comes and goes.
+const KNOWN := {"cold": "board", "bright": "m_green"}
 ## From one to the next, in metres and days. Half the way she gains, then turns round, and half the way she slows.
 const FAR := 1.0e8
 const DAYS := 7.5
 const LONG := DAYS * 86400.0
 const GAINS := 4.0 * FAR / (LONG * LONG)
-## The Cold is out where the sun is small: five times as far from it as Earth is, and the other two are three and a half. Pushed no harder,
-## that is a year.
+## How far each is from the sun, in what Earth is. The Cold is out where that is small, and the Bright so near that nothing bare can stand in
+## it. Pushed no harder, to the one is a year, and from there to the other twenty months.
 const OUTER := "cold"
-const FAR_OUT := 1.5 * 1.496e11
+const INNER := "bright"
+const EARTHS := 1.496e11
+const SUNWARD := {"shoal": 3.5, "yards": 3.5, "cold": 5.0, "bright": 0.3}
+const FAR_OUT := 1.5 * EARTHS
 ## Beyond this nothing is drawn, nor told apart from what is farther.
 const SEEN := 50000.0
 ## The hand wheel on the aft plug, which of MillLock.WHEELS it is and what that winds, and how long it takes.
@@ -36,7 +40,7 @@ func going() -> bool: return plug >= 1.0 and here != bound
 ## Days still to go.
 func left() -> float: return (1.0 - gone) * takes() if going() else 0.0
 ## How far it is from one place to another, and how many days she takes over it.
-static func far(a: String, b: String) -> float: return FAR_OUT if (a == OUTER) != (b == OUTER) else FAR
+static func far(a: String, b: String) -> float: return maxf(FAR, absf(SUNWARD[a] - SUNWARD[b]) * EARTHS)
 static func days(a: String, b: String) -> float: return 2.0 * sqrt(far(a, b) / GAINS) / 86400.0
 func takes() -> float: return days(here, bound)
 func _long() -> float: return takes() * 86400.0
@@ -54,6 +58,7 @@ func _away(place: String) -> Vector3:
 func rocks() -> Vector3: return _away("shoal")
 func stands() -> Vector3: return _away("yards")
 func kettle() -> Vector3: return _away(OUTER)
+func parasol() -> Vector3: return _away(INNER)
 
 
 func knows(s: MillSim, place: String) -> bool: return not KNOWN.has(place) or s.flags.has(KNOWN[place]) or s.flags.has(place)

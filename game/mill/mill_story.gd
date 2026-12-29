@@ -121,6 +121,15 @@ func aim_cold(s: MillSim) -> Array[String]:
 	return ["The garden is green", "Nobody has to go back to the way it was."]
 
 
+## What is wanted at the Bright. The same: what, and never how.
+func aim_bright(s: MillSim) -> Array[String]:
+	var p := s.parasol
+	if not s.flags.has(MillParasol.SEEN): return ["Get aboard the Parasol", "She keeps the sun off whatever lies behind her. One thing gets by."]
+	if p.door < 1.0: return ["Get in at the ward", "Nothing aboard her has any power, and there is more light outside than anybody could use."]
+	if not p.sitter.awake: return ["See to whoever is at the last bed", "Eighteen hours for each, it says on the rails, and somebody beside them for all of it."]
+	return ["Take it home", "It knows what to do at a door that nobody has opened."]
+
+
 ## What is wanted once the ship is fed and the far door is open, or nothing if the rest of the works can say.
 func aim(s: MillSim) -> Array[String]:
 	if not s.flags.has("shoot"): return ["Look around", "Something here is not as it was left."]

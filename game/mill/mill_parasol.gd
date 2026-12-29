@@ -4,6 +4,11 @@ extends RefCounted
 ## of her mast, with up towards the sun. How light goes is MillGlare's business. Rules only.
 
 const AT := Vector3(3000, 0, 3000)
+## Where the foot of her mast is as the ship sees it, when she has come in stern first behind her; how her side of things lies to the ship's, for
+## up aboard her is aft; and where one comes to her, outside the lock.
+const PLACE := Vector3(-12, -10, 840)
+const LIE := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0))
+const PORCH := Vector3(9.2, 0.1, -21.2)
 const SPACE := AABB(Vector3(-75, -14, -75), Vector3(150, 150, 150))
 ## Whoever has left it, and is no further off than this, was there last.
 const STRAYS := 400.0

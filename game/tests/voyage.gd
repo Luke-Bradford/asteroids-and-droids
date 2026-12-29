@@ -3,7 +3,7 @@ extends "res://tests/fire.gd"
 ## godot --headless --path game -s tests/voyage.gd
 
 func _initialize() -> void:
-	_kept(); _choose(); _goes(); _sleeps_through(); _there(); _back(); _stays_put(); _keeps(); _hears()
+	_kept(); _choose(); _goes(); _sleeps_through(); _there(); _back(); _stays_put(); _keeps(); _hears(); _bright()
 	print("VOYAGE %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
@@ -70,3 +70,12 @@ func _keeps() -> void:
 
 
 func _hears() -> void: ok(MillWire.NEWS.has("sails") and MillWire.NEWS.has("arrived") and MillWire.NEWS.has("course"), "a friend hears of it")
+
+
+## The Bright: not known of until the bed at home is green, and then twenty months in from the Cold.
+func _bright() -> void:
+	var s := lit(); var k := MillVoyage.PLACES.find(MillVoyage.INNER); ok(k >= 0 and s.course(k) != "", "nobody knows of it yet"); s.flags[MillVoyage.KNOWN[MillVoyage.INNER]] = true; ok(s.course(k) == "" and s.voyage.bound == MillVoyage.INNER, "and then it can be chosen")
+	ok(absf(MillVoyage.far("cold", "bright") / 7.03e11 - 1.0) < 0.01, "%.0f million km from the Cold" % (MillVoyage.far("cold", "bright") / 1.0e9)); var long := MillVoyage.days("cold", "bright"); ok(long > 600.0 and long < 660.0, "%.0f days" % long); ok(absf(MillVoyage.far("shoal", "cold") - MillVoyage.FAR_OUT) < 1.0e9 and MillVoyage.far("shoal", "yards") == MillVoyage.FAR, "the others are as far as they were")
+	s.voyage.here = "cold"; ok(pull(s) == MillLock.DONE and s.voyage.going(), "she goes"); ok(s.lie(0) == "" and s.sleep.span == MillSleep.TILL and s.doze() == "", "and all of it can be slept through"); for n in 4000: if s.sleep.asleep: s.sleep.pass_by(s, 3600.0 * 24.0)
+	ok(not s.sleep.asleep and s.voyage.here == "bright" and s.sleep.why == MillVoyage.THERE, "to wake there: %s, %.0f days" % [s.voyage.here, s.sleep.gone]); ok(s.voyage.parasol() == Vector3.ZERO and s.voyage.kettle().length() > 40000.0, "with the Parasol aft of her, and nothing else"); ok(s.aim()[0] != "", "and something to do: %s" % [s.aim()])
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(s.save())); ok(MillSim.new().restore(kept), "which is kept")

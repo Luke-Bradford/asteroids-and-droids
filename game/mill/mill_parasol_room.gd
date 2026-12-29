@@ -143,8 +143,7 @@ func _ward() -> void:
 
 ## The shade, as the rules have it, and something to take hold of that has the same tear in it, and the same holes.
 func _over() -> void:
-	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2.ONE * MillGlare.OVER * 2.0; m.mesh = p; m.position = Vector3(0, MillGlare.HIGH, 0); _skin_paint.shader = load("res://kit/shade.gdshader"); m.material_override = _skin_paint; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _hub.add_child(m)
-	var told := {"over": MillGlare.OVER, "in_": MillGlare.IN, "out_": MillGlare.OUT, "wide": MillGlare.WIDE, "hole": MillGlare.HOLE}; for part: String in told: _skin_paint.set_shader_parameter(part, told[part])
+	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2.ONE * MillGlare.OVER * 2.0; m.mesh = p; m.position = Vector3(0, MillGlare.HIGH, 0); told_skin(); m.material_override = _skin_paint; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _hub.add_child(m)
 	for k in 15: var a := (k + 0.5) * TAU / 15.0; var r := _box(Vector3(1.0, MillGlare.HIGH - 0.32, -0.07), Vector3(MillGlare.OVER - 0.3, MillGlare.HIGH - 0.12, 0.07), "frame", _hub, false); r.transform = Transform3D(Basis(Vector3.UP, -a), Vector3.ZERO) * r.transform; r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hold = AnimatableBody3D.new(); _hold.sync_to_physics = false; _hold.set_meta("skin", true); add_child(_hold); for k in SLICES: var c := CollisionShape3D.new(); _hold.add_child(c); _slices.append(c); _known.append([])
 	# Stitches in the tear, over and back, as many of them as have been put in.
@@ -182,7 +181,14 @@ func _slide() -> void:
 	for a in 256: for b in 256: i.set_pixel(a, b, Color.WHITE * g._through(Vector2(middle + ((a + 0.5) / 128.0 - 1.0) * TAKES, ((b + 0.5) / 128.0 - 1.0) * TAKES), MillGlare.BLURS * MillGlare.HIGH))
 	# The last slide is held until the lamp has let go of it, or the engine looks for it when it is gone.
 	g.turn = was; i.generate_mipmaps(); var last := _shaft.light_projector; _shaft.light_projector = ImageTexture.create_from_image(i); last = null
-	_skin_paint.set_shader_parameter("laced", g.laced); _cords.multimesh.visible_instance_count = roundi(g.laced * STITCHES); var all := PackedVector2Array(g.holes); all.resize(MillGlare.HOLES); _skin_paint.set_shader_parameter("holes", all); _skin_paint.set_shader_parameter("many", g.holes.size())
+	_cords.multimesh.visible_instance_count = roundi(g.laced * STITCHES); told_skin()
+
+
+## The shade as it is now, told to whatever is painted with it.
+func told_skin() -> void:
+	if _skin_paint.shader == null:
+		_skin_paint.shader = load("res://kit/shade.gdshader"); var told := {"over": MillGlare.OVER, "in_": MillGlare.IN, "out_": MillGlare.OUT, "wide": MillGlare.WIDE, "hole": MillGlare.HOLE}; for part: String in told: _skin_paint.set_shader_parameter(part, told[part])
+	var g := game.sim.parasol.glare; _skin_paint.set_shader_parameter("laced", g.laced); var all := PackedVector2Array(g.holes); all.resize(MillGlare.HOLES); _skin_paint.set_shader_parameter("holes", all); _skin_paint.set_shader_parameter("many", g.holes.size())
 
 
 # --- as it is lived in ------------------------------------------------------------------------------

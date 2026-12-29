@@ -50,13 +50,13 @@ func _warm() -> void:
 
 
 func _over() -> void:
-	var t := MillTurn.new(); var o := MillOver.new(); var from := Vector3(26, 1, 44); o.out(t, from, Vector3(0.5, 0, 0), true); ok(o.at(t).distance_to(from) < 0.01, "it sets out from where one is"); var was := from; var most := 0.0
+	var t := MillTurn.new(); var o := MillOver.new(); var from := Vector3(26, 1, 44); o.out(t, from, Vector3(0.5, 0, 0), MillBerth.of("cold")); ok(o.at(t).distance_to(from) < 0.01, "it sets out from where one is"); var was := from; var most := 0.0
 	while not o.done(): var p := o.step(t, 0.05); most = maxf(most, p.distance_to(was) / 0.05); was = p; ok(o.roll(t) == 0.0, "nothing turns") if o.age < 0.06 else null
 	ok(was.distance_to(MillKettle.outward(MillKettle.PORCH + MillKettle.AT)) < 0.05, "and comes to her porch"); ok(most < 25.0, "at no more than %.0f m a second" % most); ok(o.age < 45.0, "in %.0f s" % o.age)
 
 
 func _home() -> void:
-	var t := MillTurn.new(); var o := MillOver.new(); var p := at(3, 2, 4); o.home(t, p, Vector3(0, 0, 1), true); ok(o.at(t).distance_to(MillKettle.outward(p)) < 0.01, "home, from where one is as the ship sees it"); var a := o.at(t); var b := o.step(t, 0.05); ok((b - a).x < 0.0, "going on as one went: %s" % (b - a))
+	var t := MillTurn.new(); var o := MillOver.new(); var p := at(3, 2, 4); o.home(t, p, Vector3(0, 0, 1), MillBerth.of("cold")); ok(o.at(t).distance_to(MillKettle.outward(p)) < 0.01, "home, from where one is as the ship sees it"); var a := o.at(t); var b := o.step(t, 0.05); ok((b - a).x < 0.0, "going on as one went: %s" % (b - a))
 	while not o.done(): b = o.step(t, 0.05)
 	ok(b.distance_to(MillOver.GATE) < 0.05, "to where the beam has one as it has anybody")
 
