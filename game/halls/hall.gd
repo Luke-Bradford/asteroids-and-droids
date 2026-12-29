@@ -68,7 +68,7 @@ const PAINTS := {
 	"fill_resin": [Color(0.52, 0.32, 0.10), 0.3, 0.60, 0.0, 1.6, -1.0, 0.0, 0.0, "moon_meteor_01"],
 	"shadow": [Color(0.05, 0.055, 0.06), 2.0, 0.2, 0.0, 0.3, 0.0, 0.0, 0.5, "metal_plate_02"],
 }
-const LAMPS := {"screen": [Color(0.3, 0.8, 1.0), 2.0], "window": [Color(1.0, 0.76, 0.48), 2.6], "lamp": [Color(1.0, 0.70, 0.42), 5.0], "bulb": [Color(1.0, 0.93, 0.82), 9.0], "beam": [Color(1.0, 0.94, 0.84), 8.0], "strip": [Color(0.93, 0.96, 1.0), 2.8], "seam": [Color(0.42, 0.80, 1.0), 3.4], "lens": [Color(0.25, 0.75, 1.0), 0.22], "ember": [Color(1.0, 0.50, 0.20), 2.0], "heart": [Color(1.0, 0.46, 0.17), 5.0], "plasma": [Color(0.92, 0.70, 1.0), 9.0], "haze": [Color(0.50, 0.24, 0.95), 0.75]}
+const LAMPS := {"screen": [Color(0.3, 0.8, 1.0), 2.0], "window": [Color(1.0, 0.76, 0.48), 2.6], "lamp": [Color(1.0, 0.70, 0.42), 5.0], "bulb": [Color(1.0, 0.93, 0.82), 9.0], "beam": [Color(1.0, 0.94, 0.84), 8.0], "strip": [Color(0.93, 0.96, 1.0), 2.8], "seam": [Color(0.42, 0.80, 1.0), 2.5], "lens": [Color(0.25, 0.75, 1.0), 0.22], "ember": [Color(1.0, 0.50, 0.20), 2.0], "heart": [Color(1.0, 0.46, 0.17), 5.0], "plasma": [Color(0.92, 0.70, 1.0), 9.0], "haze": [Color(0.50, 0.24, 0.95), 0.75]}
 
 ## Whether the hall has power. Without it only the sun and a few cells burn.
 var powered := true

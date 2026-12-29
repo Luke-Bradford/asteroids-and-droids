@@ -58,7 +58,7 @@ func _light_up(room: MeshInstance3D) -> void:
 	var crew := game.view.crew
 	for k in room.mesh.get_surface_count(): if room.mesh.surface_get_material(k).resource_name == "strip": crew._of("commons").lamps.append([room, k, "strip"]); room.set_surface_override_material(k, Hall.lamp("strip", crew._of("commons").on, Commons.WARM))
 	for x: float in [2.0, 4.9]:
-		var l := SpotLight3D.new(); l.position = AT + Vector3(x, 2.62, 0) - crew.position; l.rotation.x = -PI / 2; l.spot_angle = 82; l.spot_angle_attenuation = 0.7; l.spot_range = 5.0; l.light_color = Commons.WARM[0]; l.light_energy = 2.2; l.light_specular = 0.3; l.light_size = 0.3; l.shadow_enabled = true; l.visible = crew._of("commons").on
+		var l := SpotLight3D.new(); l.position = AT + Vector3(x, 2.62, 0) - crew.position; l.rotation.x = -PI / 2; l.spot_angle = 72; l.spot_angle_attenuation = 0.6; l.shadow_blur = 2.0; l.spot_range = 5.0; l.light_color = Commons.WARM[0]; l.light_energy = 2.4; l.light_specular = 0.3; l.light_size = 0.3; l.shadow_enabled = true; l.visible = crew._of("commons").on
 		crew.group = "commons"; crew.hang(l); crew.group = ""
 
 

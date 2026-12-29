@@ -175,10 +175,17 @@ def bay():
                 skin(p, "crew_cream" if a > 1 else "crew_grey", [[Vector((s * (FACE_X - d), y, z + u)) for u, d in cap] for y in (a + 0.003, b - 0.003)])
             if 0 < k < 4:
                 for a, b in ((3.95, 7.30), (7.58, 10.96)):
-                    lamp = [(-0.058, 0.142), (-0.050, 0.156), (0.050, 0.156), (0.058, 0.142)]
+                    lamp = [(-0.034, 0.142), (-0.028, 0.150), (0.028, 0.150), (0.034, 0.142)]
+                    # Its body: a drawn channel that stands out past the glass, bars over that against whatever is swung from the crane, a cap at each end with its cable.
+                    for v in (-1, 1):
+                        p.box("alu", at(s * (FACE_X - 0.164), (a + b) / 2, z + v * 0.051), (0.052, b - a + 0.10, 0.012), 0.002, "alu")
+                    for j in range(n_ := round((b - a) / 0.42)):
+                        p.box("alu", at(s * (FACE_X - 0.185), a + (b - a) * (j + 0.5) / n_, z), (0.008, 0.016, 0.110), 0.001, "alu")
+                    for y, up_ in ((a - 0.05, -1), (b + 0.05, 1)):
+                        p.box("crew_slate", at(s * (FACE_X - 0.168), y, z), (0.062, 0.130, 0.122), 0.006, "crew_slate")
+                        for v in (-0.036, 0.036):
+                            nut(p, at(s * (FACE_X - 0.199), y, z + v, 0, 0, 90 * s), 0.0075)
                     skin(p, "strip" if (s, k, a > 5) != (1, 1, True) else "strip_dead", [[Vector((s * (FACE_X - d), y, z + u)) for u, d in lamp] for y in (a, b)])
-                    for y in (a - 0.02, b + 0.02):
-                        p.box("alu", at(s * (FACE_X - 0.152), y, z), (0.022, 0.040, 0.124), 0.002, "alu")
             p.box("crew_slate", at(s * (FACE_X - 0.04), 0.008, z), (0.36, 0.016, 2 * r + 0.10 if 0 < k < 4 else 0.24), 0.003, "crew_slate")
             if 0 < k < 4:
                 for v in (-r - 0.022, r + 0.022):
@@ -276,7 +283,14 @@ def bay_end():
             for a, b in ((-1.49, 0.35), (0.35, 1.49)) if s * (j * 2 - 1) > 0 else ((-1.49, -0.62), (-0.62, 1.49)):
                 panel(p, w, a, b, *MID, "crew_grey" if abs(a - 0.35) < 0.01 and j else "crew_cream", seed=seed + round(b * 9))
             for a, b in ((-1.49, 0.0), (0.0, 1.49)):
-                panel(p, w, a, b, *HIGH, "crew_cream", seed=seed + 4)
+                new = (s, j) == (-1, 0) and a < 0  # this one is off some other wall, primer still on it, and a hand too short: a strip makes it good
+                panel(p, w, a, b - (0.30 if new else 0.0), *HIGH, "primer" if new else "crew_cream", seed=seed + 4)
+                if new:
+                    panel(p, w, b - 0.30, b, *HIGH, "crew_slate", seed=seed + 5)
+                    mark(p, w @ at(a + 0.34, HIGH[0] + 0.22, 0), "tag3", 0.030)
+            # Carts went by here for a century, all of one height.
+            for x_, y_, high_, turn_ in ((-1.05, 0.74, 0.26, 3), (-0.30, 0.70, 0.20, -4), (0.62, 0.76, 0.28, 2), (1.10, 0.62, 0.18, 6)) if j == 0 else ((-0.8, 0.72, 0.22, -3), (0.55, 0.75, 0.26, 4)):
+                mark(p, w @ at(x_ * s, y_, 0.003), "kick", high_, turn_ * s)
     rail(p, at(3.80, 0, -0.14, 180), -1.2, 1.2, 0.985), rail(p, at(-3.80, 0, -0.14, 180), -1.2, 0.2, 0.985)
     mark(p, at(-3.20, 1.96, -0.14, 180), "to_crew", 0.26)
     mark(p, at(3.05, 1.70, -0.14, 180), "hand2", 0.24)
@@ -453,7 +467,10 @@ def room():
                 p.box("steel", at(a + (b - a) * (j + 0.5) / n, -0.020, z), (0.005, 0.040, wide), 0)
             for j in range(1, 8):
                 p.box("steel", at((a + b) / 2, -0.008, z - wide / 2 + wide * j / 8), (b - a, 0.010, 0.006), 0)
-            p.box("mill_yellow", at((a + b) / 2, -0.010, s * 0.10), (0.30, 0.0215, 0.05), 0.001, "mill_yellow")
+        for x in (a + 0.30, b - 0.30):  # a clip over the crack holds two of them down, bolted through to the bearer
+            p.box("steel", at(x, 0.0025, 0), (0.050, 0.005, 0.150), 0.0015, "steel")
+            for v in (-0.050, 0.050):
+                nut(p, at(x, 0.005, v), 0.0085)
     for x in (INNER, OUTER):
         p.box("cast_dark", at(x, -0.10, -1.2), (0.30, 0.12, 5.2), 0.004, "cast_dark")
     # Its walls: rubber at the foot, a hard dado, thin panels over that; a nose with the lamp under it where the wall turns into the ceiling.
@@ -496,6 +513,14 @@ def room():
         p.lathe("crew_bronze", at(x, 0.44, HALF - 0.15, 0, 0, 90), [(0.028, -0.062), (0.040, -0.060), (0.040, 0.060), (0.028, 0.062)], 16)
         for v in (-0.090, 0.090):
             nut(p, w @ at(0, v, 0.018, 0, FACE), 0.009)
+    for x, way_ in ((2.49, -1), (3.11, 1)):  # and goes in at one side of the machine that stands before it, and out at the other: a gland, bolted to its side
+        w = at(x - way_ * 0.03, 0.44, HALF - 0.15, 90 * way_)
+        loft(p, "crew_frame", w, [(0.176, 0.176, 0.030, 0.0), (0.176, 0.176, 0.030, 0.042), (0.168, 0.168, 0.026, 0.046)], n=4)
+        p.lathe("crew_frame", w @ at(0, 0, 0.044, 0, FACE), [(0.062, 0.0), (0.056, 0.012), (0.052, 0.050), (0.046, 0.054), (0.029, 0.054)], 24)
+        p.lathe("crew_bronze", w @ at(0, 0, 0.096, 0, FACE), [(0.041, 0.0), (0.041, 0.016), (0.038, 0.019), (0.0285, 0.019)], 6)
+        for a in (-1, 1):
+            for b in (-1, 1):
+                nut(p, w @ at(a * 0.064, b * 0.064, 0.044, 0, FACE), 0.0095)
     # Over against it, the rail they hung their things on, and what they left.
     p.pipe("steel", [(0.75, 1.86, -HALF), (0.75, 1.86, -HALF + 0.15), (6.1, 1.86, -HALF + 0.15), (6.1, 1.86, -HALF)], 0.017, 0.05, 12)
     for x in (0.75, 6.1):
