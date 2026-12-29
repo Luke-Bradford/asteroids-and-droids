@@ -1,6 +1,6 @@
 extends "res://tests/fire_play.gd"
 ## The first journey, played for real: the desk, the plug, a week in a stall; then over to Long Tom by the beam, and home again.
-## AAD_SANDBOX=1 PART=sail|cross|fall godot --path game -s tests/voyage_play.gd
+## AAD_SANDBOX=1 PART=sail|cross|fall|bright godot --path game -s tests/voyage_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -10,6 +10,7 @@ func _initialize() -> void:
 		"sail": await _sail()
 		"cross": await _cross()
 		"fall": await _fall()
+		"bright": await _bright()
 	check(_errors.count == 0, "no script or shader errors"); print("VOYAGE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -48,3 +49,21 @@ func _cross() -> void:
 ## Off the bottom of it, going as fast as that goes round.
 func _fall() -> void:
 	await _arrive(); await put(MillTurn.STILL + Vector3(6.0, -135.0, 30.0)); var t := Time.get_ticks_msec(); await until(func() -> bool: return g.floats.over.on == MillOver.HOME, 30.0); check(g.floats.over.on == MillOver.HOME, "the ship has it after %.0f s" % ((Time.get_ticks_msec() - t) / 1000.0)); _still("flung"); await idle(8.0); _still("gathered"); await until(func() -> bool: return g.floats.jets.brought == MillJets.NOT, 80.0); await idle(1.0); check(g.body.position.distance_to(g.floats.stood) < 3.0, "home, at %s after %.0f s" % [g.body.position, (Time.get_ticks_msec() - t) / 1000.0])
+
+
+## In the lee of the Parasol: the deck in the dark but for once in five minutes, and over to her and home again.
+func _bright() -> void:
+	var s := g.sim; s.voyage.here = "bright"; s.voyage.bound = "bright"; for f: String in ["commons", "shoot", "row", "door", "ended", "lit", "board", "cold", "kettle", "bright", "sailed", "hauler", "rock", "moved"]: s.flags[f] = true
+	s.belt.off = s.voyage.rocks(); s.on.intake = true; s.power.solve(s); var gl := s.parasol.glare; gl.turn = PI; await put(Vector3(24.4, 0.05, 40.0)); await face(Vector3(30, 2, 20)); await idle(1.0); _still("dark"); await face(Vector3(27, 1, 300)); await idle(0.4); _still("aft"); var least := g.sun.light_energy
+	var most := 0.0; var best := 0.0
+	for k in 72: var a := k * TAU / 72.0; gl.turn = a; if g.lee._falls(Vector3.ZERO) > most: most = g.lee._falls(Vector3.ZERO); best = a
+	gl.turn = best; await idle(0.4); _still("aft_lit"); await face(Vector3(30, 2, 20)); await idle(0.4); _still("deck"); check(g.sun.light_energy > least * 20.0 and least < 0.1, "the tear goes over her deck: %.2f, and %.2f between" % [g.sun.light_energy, least])
+	await face(MillParasol.PLACE); await idle(0.4); check("Cross" in key_look(), "she offers to take one over: %s" % [key_look()]); await tap(KEY_E); check(g.floats.over.on == MillOver.OUT, "off it goes"); var n := 0
+	while g.floats.over.on != MillOver.NOT:
+		await process_frame; var o := g.floats.over; if o.on == MillOver.NOT: break
+		if o.age < o.takes - MillOver.TURNS: var d := MillParasol.PLACE - g.camera.position; g.pitch = lerp_angle(g.pitch, atan2(d.y, Vector2(d.x, d.z).length()), 0.05); g.yaw = lerp_angle(g.yaw, atan2(-d.x, -d.z), 0.05)
+		if o.age > n * 10.0 + 2.0: _still("over%d" % n); n += 1
+		if o.takes - o.age < 0.08: _still("before")
+	await frames(2); _still("after"); check(g.body.position.distance_to(MillParasol.AT + MillParasol.PORCH) < 0.8, "it is let go of outside the lock: %s" % (g.body.position - MillParasol.AT)); await idle(1.5); check(g.floats.footed, "on its feet"); print("  aim ", s.aim()); check(s.aim()[0] == "Get in at the ward", "with something to do")
+	await face(MillParasol.AT + Vector3(0, 30, 0)); await idle(0.5); _still("mast"); await put(MillParasol.AT + Vector3(-9.6, -0.4, -10)); await face(MillParasol.AT + Vector3(-40, -260, -10)); await idle(0.5); _still("home")
+	await put(MillParasol.AT + MillParasol.PORCH); await face(MillParasol.AT + Vector3(9.2, 1, -40)); await idle(0.6); check("Cross" in key_look(), "and may go home: %s" % [key_look()]); await tap(KEY_E); await idle(6.0); _still("leaves"); await until(func() -> bool: return g.floats.jets.brought == MillJets.NOT, 120.0); await idle(2.0); check(g.body.position.distance_to(g.floats.stood) < 3.0, "and is home: %s" % g.body.position); _still("back")

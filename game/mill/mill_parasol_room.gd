@@ -133,18 +133,16 @@ func _ward() -> void:
 	_slabs(MillParasol.ROOFS, "frame", there); _slabs(MillParasol.WALLS, "liner", there)
 	_leaf = AnimatableBody3D.new(); _leaf.sync_to_physics = false; add_child(_leaf); var f := MillParasol.LEAF; _box(f.position, f.end, "accent", _leaf, false); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = f.size; c.shape = b; c.position = f.get_center(); _leaf.add_child(c)
 	for e: Array in MillParasol.CELLS: _box((e[0] as Vector3) - Vector3(0.0, 0.36, 0.36), (e[0] as Vector3) + Vector3(0.06, 0.36, 0.36), "shadow", self, false)
-	# Twelve beds a side with their heads to the walls, and beyond each a stool.
-	for k in 12:
-		var z := lerpf(9.3, -18.2, k / 11.0)
-		for s: float in [-1.0, 1.0]: var x := 39.7 + s * 2.65; _box(Vector3(x - 1.05, 0.35, z - 0.48), Vector3(x + 1.05, 0.62, z + 0.48), "liner"); _box(Vector3(39.7 + s * 2.0 - 0.18, 0, z - 1.28), Vector3(39.7 + s * 2.0 + 0.18, 0.46, z - 0.92), "frame")
-	# Whoever sits at the last.
-	var at := MillParasol.SITS; _box(at + Vector3(-0.25, 0.45, -0.18), at + Vector3(0.25, 1.15, 0.16), "motor"); _box(at + Vector3(-0.12, 1.22, -0.12), at + Vector3(0.12, 1.5, 0.14), "motor")
+	# Twelve beds a side with their heads to the walls, and beyond each a stool. Whoever sits at the last is not furniture: see MillNurseBody.
+	var set_ := WardSet.new(); var solid := Vector3(0.96, 0.62, 2.10)
+	for n in range(1, WardSet.BEDS + 1):
+		var bed := set_.bed(n); bed.transform = WardSet.place(n); add_child(bed); MillSolid.box(bed, solid, Vector3(0, solid.y * 0.5, solid.z * 0.5))
+		var stool := set_.stool(n); stool.transform = WardSet.beside(n, WardSet.SITS if n == WardSet.BEDS else WardSet.STOOL); add_child(stool)
 
 
 ## The shade, as the rules have it, and something to take hold of that has the same tear in it, and the same holes.
 func _over() -> void:
-	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2.ONE * MillGlare.OVER * 2.0; m.mesh = p; m.position = Vector3(0, MillGlare.HIGH, 0); _skin_paint.shader = load("res://kit/shade.gdshader"); m.material_override = _skin_paint; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _hub.add_child(m)
-	var told := {"over": MillGlare.OVER, "in_": MillGlare.IN, "out_": MillGlare.OUT, "wide": MillGlare.WIDE, "hole": MillGlare.HOLE}; for part: String in told: _skin_paint.set_shader_parameter(part, told[part])
+	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2.ONE * MillGlare.OVER * 2.0; m.mesh = p; m.position = Vector3(0, MillGlare.HIGH, 0); told_skin(); m.material_override = _skin_paint; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _hub.add_child(m)
 	for k in 15: var a := (k + 0.5) * TAU / 15.0; var r := _box(Vector3(1.0, MillGlare.HIGH - 0.32, -0.07), Vector3(MillGlare.OVER - 0.3, MillGlare.HIGH - 0.12, 0.07), "frame", _hub, false); r.transform = Transform3D(Basis(Vector3.UP, -a), Vector3.ZERO) * r.transform; r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hold = AnimatableBody3D.new(); _hold.sync_to_physics = false; _hold.set_meta("skin", true); add_child(_hold); for k in SLICES: var c := CollisionShape3D.new(); _hold.add_child(c); _slices.append(c); _known.append([])
 	# Stitches in the tear, over and back, as many of them as have been put in.
@@ -182,7 +180,14 @@ func _slide() -> void:
 	for a in 256: for b in 256: i.set_pixel(a, b, Color.WHITE * g._through(Vector2(middle + ((a + 0.5) / 128.0 - 1.0) * TAKES, ((b + 0.5) / 128.0 - 1.0) * TAKES), MillGlare.BLURS * MillGlare.HIGH))
 	# The last slide is held until the lamp has let go of it, or the engine looks for it when it is gone.
 	g.turn = was; i.generate_mipmaps(); var last := _shaft.light_projector; _shaft.light_projector = ImageTexture.create_from_image(i); last = null
-	_skin_paint.set_shader_parameter("laced", g.laced); _cords.multimesh.visible_instance_count = roundi(g.laced * STITCHES); var all := PackedVector2Array(g.holes); all.resize(MillGlare.HOLES); _skin_paint.set_shader_parameter("holes", all); _skin_paint.set_shader_parameter("many", g.holes.size())
+	_cords.multimesh.visible_instance_count = roundi(g.laced * STITCHES); told_skin()
+
+
+## The shade as it is now, told to whatever is painted with it.
+func told_skin() -> void:
+	if _skin_paint.shader == null:
+		_skin_paint.shader = load("res://kit/shade.gdshader"); var told := {"over": MillGlare.OVER, "in_": MillGlare.IN, "out_": MillGlare.OUT, "wide": MillGlare.WIDE, "hole": MillGlare.HOLE}; for part: String in told: _skin_paint.set_shader_parameter(part, told[part])
+	var g := game.sim.parasol.glare; _skin_paint.set_shader_parameter("laced", g.laced); var all := PackedVector2Array(g.holes); all.resize(MillGlare.HOLES); _skin_paint.set_shader_parameter("holes", all); _skin_paint.set_shader_parameter("many", g.holes.size())
 
 
 # --- as it is lived in ------------------------------------------------------------------------------
@@ -211,7 +216,8 @@ func _faces(by: float) -> void:
 ## What there is to do by hand here just now: what it is, where, and how near one has to look.
 func offers() -> Array:
 	if not _built: return []
-	var out: Array = [["mast", position + MillParasol.LEVER, 0.30]]; var p := game.sim.parasol; var q := game.floats.middle() - position; if q.y < MillGlare.HIGH - 4.0: return out
+	var out: Array = [["mast", position + MillParasol.LEVER, 0.30]]; var p := game.sim.parasol; var q := game.floats.middle() - position; if p.nurse.what == MillNurse.WAITS or p.nurse.what == MillNurse.HOLDS and p.nurse.who == game.sim.acting: out.append(["wrist", p.nurse.at + Vector3(0, 1.05, 0), 0.55])
+	if q.y < MillGlare.HIGH - 4.0: return out
 	if p.glare.laced < 1.0: out.append(["lace", position + p.lace_at(), 0.9])
 	for h in p.glare.holes: var w := h.rotated(p.glare.turn); out.append(["lace", position + Vector3(w.x, MillGlare.HIGH, w.y), MillGlare.HOLE])
 	return out
@@ -225,8 +231,12 @@ func hears(e: Dictionary) -> void:
 		"stitch": a.at("scrape", game.camera.position, 0.35, 1.5, 8.0)
 		"snip": a.at("crack", e.at, 0.6, 1.5, 20.0)
 		"holed": a.at("strike", e.at, 0.5, 1.4, 24.0)
-		"cracks": a.at("crack", last, 1.0, 0.8, 40.0)
+		"cracks": game.nurse.cracks(); a.at("crack", last, 1.0, 0.8, 40.0)
 		"wakes": a.at("ping", last, 0.5, 0.5, 24.0)
+		"wristed": a.at("servo", game.sim.parasol.nurse.at + Vector3(0, 1, 0), 0.5, 0.7, 10.0); a.at("pad1", game.sim.parasol.nurse.at + Vector3(0, 1, 0), 0.5, 0.8, 8.0)
+		"led_home": game.hud.tell("S-1 is aboard. It still has hold of you.", "good"); a.at("clank2", MillNurse.WAY[0], 0.6, 0.7, 30.0)
+		"raps": game.nurse.raps(); a.at("knock", e.at + Vector3(0, 1.3, 0.6), 0.95, 0.85, 34.0)
+		"answered": a.at("knock", e.at + Vector3(0, 1.0, 1.6), 1.0, 0.62, 34.0); a.tremor = maxf(a.tremor, 0.10)
 
 
 ## Let go of where nothing falls, a sheet stays as it was held.

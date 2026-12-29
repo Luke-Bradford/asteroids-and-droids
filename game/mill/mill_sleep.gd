@@ -17,7 +17,7 @@ const TILL_DRY := "Until her ways are dry"
 const TILL := 3
 const LONGEST := 60.0
 const HER_LONGEST := 200.0
-const AWAY_LONGEST := 400.0
+const AWAY_LONGEST := 700.0
 const BRIM := "The wheels are full."
 ## Seconds to a stride: while the lance is cutting, one bite of its; else two minutes.
 const NEAR := 1.0

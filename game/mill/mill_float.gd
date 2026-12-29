@@ -34,7 +34,7 @@ const SOLE := 0.16
 const NIGH := 13.0
 const TOWARD := 0.80
 ## The places there are to be taken to, and where each stands off the ship.
-const FAR_SIDE := {"yards": MillTurn.PLACE, "cold": MillKettle.PLACE}
+const FAR_SIDE := {"yards": MillTurn.PLACE, "cold": MillKettle.PLACE, "bright": MillParasol.PLACE}
 ## Seconds something heavy may lag far behind the hands, with no weight, before they lose it.
 const CLINGS := 4.0
 const CREEPS := 0.25
@@ -118,6 +118,7 @@ func crosses() -> int:
 	var s := game.sim; var p := middle(); if s.voyage.here not in FAR_SIDE or s.voyage.going() or jets.brought != MillJets.NOT or on >= 0.0: return MillOver.NOT
 	if MillTurn.within(p): return MillOver.HOME if p.distance_to(MillTurn.middle(p)) < NIGH and at_loose(p) else MillOver.NOT
 	if MillKettle.within(p): return MillOver.HOME if MillKettle.lit(p) and at_loose(p) else MillOver.NOT
+	if MillParasol.within(p): return MillOver.HOME if p.distance_to(MillParasol.AT + MillParasol.PORCH) < MillBerth.NIGH and at_loose(p) else MillOver.NOT
 	var to: Vector3 = FAR_SIDE[s.voyage.here]; return MillOver.OUT if game.rock.outside(p) and at_loose(p) and p.x < MillReel.OVER and (to - p).normalized().dot(-game.camera.global_basis.z) > TOWARD else MillOver.NOT
 
 
@@ -125,7 +126,7 @@ func crosses() -> int:
 func cross() -> String:
 	var way := crosses(); if way == MillOver.NOT: return "Not from here."
 	if tied() or not game.holding.is_empty(): return "Not with a line in your hand."
-	var hers := game.sim.voyage.here == MillVoyage.OUTER; if game.carrying >= 0 and game._burdened() and not hers: return "That is too heavy to take along."
+	var hers := MillBerth.of(game.sim.voyage.here); if game.carrying >= 0 and game._burdened() and hers == null: return "That is too heavy to take along."
 	if game.sim.intake.pull(game.sim) <= 0.0: return "The throat has no power. Nothing would draw you."
 	leave(game.body.velocity); if way == MillOver.OUT: over.out(game.sim.turn, game.body.position, game.body.velocity, hers)
 	else: _set_off()
@@ -134,7 +135,7 @@ func cross() -> String:
 
 ## From here on one is where the ship sees one to be.
 func _set_off() -> void:
-	if MillKettle.within(game.body.position): var at := game.body.position; var way := MillKettle.LIES * game.body.velocity; over.home(game.sim.turn, at, game.body.velocity, true); _told_as(MillKettle.outward(at), MillKettle.LIES); game.body.velocity = way; return
+	var b := MillBerth.round(game.body.position); if b != null: var at := game.body.position; var way := b.lies * game.body.velocity; over.home(game.sim.turn, at, game.body.velocity, b); _told_from(b, b.outward(at), b.lies); game.body.velocity = way; return
 	var from := game.body.position; over.home(game.sim.turn, from, game.body.velocity); game.moved_to(over.at(game.sim.turn), Basis(Vector3.BACK, game.sim.turn.lies(from)))
 
 
@@ -144,11 +145,18 @@ func _told_as(p: Vector3, by: Basis) -> void:
 	else: game.yaw = wrapf(game.yaw + by.get_euler().y, -PI, PI)
 
 
+## Over to a berth's way of telling it, or back. Where that is another way up, one has been turned already, and goes on looking as one did.
+func _told_from(b: MillBerth, p: Vector3, by: Basis) -> void:
+	if b.turns: game.moved_to(p, by)
+	else: _told_as(p, by)
+
+
 func _carried(hop: bool, dt: float) -> void:
 	var b := game.body; var t := game.sim.turn; var to := over.step(t, dt); b.velocity = (to - b.position) / dt; b.position = to
 	if over.on == MillOver.HOME and (over.done() or hop and jets.gas > 0.0 and not game.rock.lost(to)): var done := over.done(); over.leave(); jets.brought = MillJets.NOT; _off = 0.8; if done: fetched(); return
 	if not over.done(): return
-	var hers := over.still; over.leave(); jets.leave(); _off = 0.0; if hers: _told_as(MillKettle.AT + MillKettle.PORCH, MillKettle.LIES.inverse()); b.velocity = Vector3.ZERO; game.sim.flags.kettle = true; return
+	var hers := over.berth; over.leave(); jets.leave(); _off = 0.0; if hers != null: _told_from(hers, hers.at + hers.porch, hers.lies.inverse()); b.velocity = Vector3.ZERO; if hers == MillBerth.of(MillVoyage.OUTER): game.sim.flags.kettle = true
+	if hers != null: return
 	game.moved_to(MillTurn.STILL + MillOver.HOLD, Basis(Vector3.BACK, -t.angle)); b.velocity = Vector3.ZERO; game.sim.flags.aboard = true
 
 
