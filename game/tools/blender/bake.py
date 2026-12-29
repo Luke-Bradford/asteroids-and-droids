@@ -198,7 +198,6 @@ def folds(page, folder):
     s.cycles.samples = 16
     b = s.render.bake
     b.margin, b.use_clear, b.cage_extrusion, b.max_ray_distance = 0, False, 0.020, 0.045
-    b.normal_space, b.normal_r, b.normal_g, b.normal_b = "OBJECT", "POS_X", "POS_Z", "NEG_Y"
     for fine in (False, True):  # first as each faces itself, so that nothing is left out, and over that its creases
         b.use_selected_to_active = fine
         for ob in obs:
@@ -215,6 +214,10 @@ def folds(page, folder):
             bpy.context.view_layer.objects.active = ob
             ob.data.uv_layers.active = ob.data.uv_layers["page"]
             ob.data.uv_layers["page"].active_render = True
+            # What goes over into other shapes takes its creases along: they are told from how it lies there, not from the piece's own axes.
+            moves = ob.data.shape_keys is not None
+            b.normal_space = "TANGENT" if moves else "OBJECT"
+            b.normal_r, b.normal_g, b.normal_b = ("POS_X", "POS_Y", "POS_Z") if moves else ("POS_X", "POS_Z", "NEG_Y")
             bpy.ops.object.bake(type="NORMAL")
         px = np.empty(size * size * 4, "f4")
         img.pixels.foreach_get(px)
@@ -300,7 +303,16 @@ def pieces(path):
         o.matrix_world.identity()
         o.data.color_attributes.active_color = o.data.color_attributes["Color"]
         o.data.uv_layers["mark"].active_render = True
-    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_texcoords=True, export_normals=True, export_materials="EXPORT",
+    # What goes over from one shape into another cannot have its modifiers applied on the way out: if there is such a piece, the rest get theirs here.
+    bends = [o for o in bpy.data.objects if o.data.shape_keys]
+    for o in bpy.data.objects if bends else ():
+        for m in list(o.modifiers):
+            if o in bends:
+                o.modifiers.remove(m)
+            else:
+                bpy.context.view_layer.objects.active = o
+                bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=not bends, export_texcoords=True, export_normals=True, export_materials="EXPORT",
                               export_vertex_color="NAME", export_vertex_color_name="Color", export_all_vertex_colors=False,
                               export_active_vertex_color_when_no_material=False, export_yup=True, export_animations=False)
     told = {"pieces": {o.name: [o["page"], round(o["across"], 3)] for o in bpy.data.objects}, "lit": json.loads(bpy.context.scene["lit"]), "lane": list(bpy.context.scene["lane"])}

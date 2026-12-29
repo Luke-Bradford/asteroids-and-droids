@@ -11,6 +11,7 @@ import bpy
 import numpy as np
 from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 import shapes
 
@@ -45,6 +46,33 @@ def solid(obs, name, voxel=0.012, faces=9000, fat=0.0):
     for m in list(out.modifiers):
         bpy.ops.object.modifier_apply(modifier=m.name)
     return out
+
+
+def filled(ob):
+    """Without the hollows inside it, whose skins face inwards: cloth that got in there would stay."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    seen, gone = set(), []
+    for first in bm.faces:
+        if first in seen:
+            continue
+        isle, todo = [], [first]
+        seen.add(first)
+        while todo:
+            f = todo.pop()
+            isle.append(f)
+            for e in f.edges:
+                for o in e.link_faces:
+                    if o not in seen:
+                        seen.add(o)
+                        todo.append(o)
+        if sum(f.calc_center_median().dot(f.normal) * f.calc_area() for f in isle) < 0:
+            gone += isle
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    print(f"{ob.name}: {len(gone)} faces of hollows filled in, {len(bm.faces)} left") if gone else None
+    bm.to_mesh(ob.data)
+    bm.free()
+    return ob
 
 
 def tree(ob):
@@ -105,6 +133,96 @@ def fall(name, spots, over, pins=None, moves=(), frames=120, weight=0.35, stiff=
     return out
 
 
+def settle(rows, step, solids, pins, frames, stops=(), pull=6.0, stiff=0.12, thick=0.004, apart=0.024, rub=0.03, sub=6, times=5):
+    """The same for cloth that is put round something and pulled about, where Blender's own catches and tears: threads that do not stretch, moved a
+    little at a time. `rows`: where it starts, each thread `step` from the next; `solids`: [(tree, frame -> where that stands)], shut skins;
+    `pins`: frame -> {(row, column): place}, and what is no longer in there is let go; `stops`: at which frames to keep how it lies."""
+    n, m = len(rows), len(rows[0])
+    x = np.array([[tuple(PUT @ Vector(q)) for q in r] for r in rows])
+    was, out = x.copy(), []
+    grid = np.arange(n * m).reshape(n, m)
+    lots = []
+
+    def lot(a, b, long, much):
+        lots.append((a.ravel(), b.ravel(), long, much))
+    for k in (0, 1):
+        lot(grid[:, k:-1:2], grid[:, k + 1::2], step, 1.0)
+        lot(grid[k:-1:2], grid[k + 1::2], step, 1.0)
+    for k in (0, 1):
+        lot(grid[:-1, k:-1:2], grid[1:, k + 1::2], step * math.sqrt(2), 0.35)
+        lot(grid[1:, k:-1:2], grid[:-1, k + 1::2], step * math.sqrt(2), 0.35)
+    for k in (0, 2):
+        across, down = [i for i in range(m - 2) if i % 4 in (k, k + 1)], [j for j in range(n - 2) if j % 4 in (k, k + 1)]
+        lot(grid[:, across], grid[:, [i + 2 for i in across]], step * 2, stiff)
+        lot(grid[down], grid[[j + 2 for j in down]], step * 2, stiff)
+    where_ = np.stack(np.meshgrid(np.arange(n), np.arange(m), indexing="ij"), 2).reshape(-1, 2)
+    x, was = x.reshape(-1, 3), was.reshape(-1, 3)
+    dt = 1 / 25 / sub
+    for f in range(1, frames + 1):
+        held = pins(f)
+        ids = np.array([grid[q] for q in held], int)
+        spots = np.array([tuple(PUT @ Vector(q)) for q in held.values()])
+        free = np.ones(n * m)
+        free[ids] = 0
+        begin = x[ids].copy()
+        stood = [(t, w(f)) for t, w in solids]
+        stood = [(t, w, w.inverted(), w.to_3x3(), w @ w0.inverted()) for (t, w), (_, w0) in zip(stood, [(t, w(f - 1)) for t, w in solids])]
+        # which threads are near which others that they do not belong beside
+        kd = KDTree(n * m)
+        for i, q in enumerate(x):
+            kd.insert(q, i)
+        kd.balance()
+        near = [(i, j) for i, q in enumerate(x) for _, j, _ in kd.find_range(q, apart * 1.6) if j > i and max(abs(where_[i] - where_[j])) > 1]
+        near = np.array(near, int).reshape(-1, 2)
+        close = [i for i in np.nonzero(free)[0] if any(t.find_nearest(back @ Vector(x[i]), 0.09)[0] is not None for t, _, back, _, _ in stood)]
+        for s in range(sub):
+            speed = np.clip((x - was) * 0.975, -0.012, 0.012)
+            was = x.copy()
+            x = x + speed * free[:, None]
+            x[:, 2] -= pull * dt * dt * free
+            x[ids] = begin + (spots - begin) * (s + 1) / sub
+            touched = {}
+            for turn_ in range(times):
+                for a, b, long, much in lots:
+                    d = x[b] - x[a]
+                    far = np.linalg.norm(d, axis=1)
+                    wa, wb = free[a], free[b]
+                    push = (d * (much * (far - long) / np.maximum(far, 1e-9) / np.maximum(wa + wb, 1e-9))[:, None])
+                    x[a] += push * wa[:, None]
+                    x[b] -= push * wb[:, None]
+                if len(near):
+                    a, b = near[:, 0], near[:, 1]
+                    d = x[b] - x[a]
+                    far = np.linalg.norm(d, axis=1)
+                    k = far < apart
+                    push = d[k] * (0.4 * (apart - far[k]) / np.maximum(far[k], 1e-6))[:, None]
+                    np.add.at(x, a[k], -push * free[a[k]][:, None])
+                    np.add.at(x, b[k], push * free[b[k]][:, None])
+                # Out of whatever it was drawn into, every time, or it is through before it is noticed.
+                for i in close:
+                    c = Vector(x[i])
+                    for t, w, back, turn, gone in stood:
+                        q = back @ c
+                        spot, normal, _, far = t.find_nearest(q, 0.07)
+                        if spot is None:
+                            continue
+                        high = (q - spot).dot(normal)
+                        if high < thick and (far < thick or high < 0):
+                            c += turn @ normal * (thick - high)
+                            touched[i] = (turn @ normal, gone)
+                    x[i] = c
+            for i, (normal, gone) in touched.items():  # it drags on what it lies on, and goes with it
+                before = Vector(was[i])
+                slid = Vector(x[i]) - before.lerp(gone @ before, 1 / sub)
+                x[i] -= np.array((slid - normal * slid.dot(normal)) * rub)
+        if f in (stops or (frames,)):
+            got = x.reshape(n, m, 3)
+            out.append(np.stack([got[..., 0], got[..., 2], -got[..., 1]], 2))
+            long = max(np.linalg.norm(np.diff(got, axis=k), axis=2).max() for k in (0, 1)) / step
+            print(f"at {f} it lies between {out[-1].min((0, 1)).round(2)} and {out[-1].max((0, 1)).round(2)}, drawn out at worst to {long:.2f}", flush=True)
+    return out
+
+
 def smoothed(rows, times=2, much=0.5):
     """Wool this thick will not crease as sharp as the threads it was worked out by."""
     q = rows.copy()
@@ -130,6 +248,25 @@ def clear_of(rows, tree_, by, times=1):
     return q
 
 
+def moved(p, k):
+    """How far every point of a piece goes from where it is to where it is at the `k`th other time. A layer of its own: it lives through whatever
+    is done to the piece until it is laid out, and `ways_of` makes shapes of it."""
+    return p.bm.verts.layers.float_vector.get(f"to{k}") or p.bm.verts.layers.float_vector.new(f"to{k}")
+
+
+def ways_of(ob, names):
+    """The shapes a piece goes over into, for the game to mix, under these names."""
+    me, turn = ob.data, PUT.to_3x3()
+    ob.shape_key_add(name="Basis")
+    for k, name in enumerate(names):
+        key, far = ob.shape_key_add(name=name, from_mix=False), me.attributes[f"to{k}"].data
+        for v, a in zip(me.vertices, far):
+            key.data[v.index].co = v.co + turn @ a.vector
+        key.value = 0.0
+    for k in range(len(names)):
+        me.attributes.remove(me.attributes[f"to{k}"])
+
+
 def threads(n, step, hem, fine=0):
     """Which rows of `n` are kept: every `step`th, one more close to either edge where it has a hem, and all of the first `fine`."""
     if step == 1:
@@ -137,14 +274,15 @@ def threads(n, step, hem, fine=0):
     return sorted({0, *range(fine), *range(1 if hem else 0, n - 1, step), *([n - 2] if hem else []), n - 1})
 
 
-def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5), fine=0):
+def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5), fine=0, ways=()):
     """Something sewn on the cloth, out of the sheet of marks: `u`, `v` metres across and down it, `w` by `h`, bent as the cloth is there."""
     import fit
     n, m = rows.shape[:2]
     js, is_ = threads(n, step, True, fine), threads(m, step, True)
-    low, face = rows[np.ix_(js, is_)], facing(rows)[np.ix_(js, is_)]
+    lies = [(r[np.ix_(js, is_)], facing(r)[np.ix_(js, is_)]) for r in (rows, *ways)]
 
-    def spot(a, b):
+    def spot(a, b, way=0):
+        low, face = lies[way]
         x, y = np.interp(a / wide * (m - 1), is_, range(len(is_))), np.interp(b / high * (n - 1), js, range(len(js)))
         i, j = min(int(x), len(is_) - 2), min(int(y), len(js) - 2)
         s, t = x - i, y - j
@@ -152,7 +290,13 @@ def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5
         return Vector(mix(low) + mix(face) * off)
     u0, v0, u1, v1, _ = fit.MARKS[name]
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-    vs = [[p.bm.verts.new(spot(u + (x * c - y * s), v + (x * s + y * c))) for x in ((i / cuts[0] - 0.5) * w for i in range(cuts[0] + 1))] for y in ((j / cuts[1] - 0.5) * h for j in range(cuts[1] + 1))]
+    at_ = [[(u + (x * c - y * s), v + (x * s + y * c)) for x in ((i / cuts[0] - 0.5) * w for i in range(cuts[0] + 1))] for y in ((j / cuts[1] - 0.5) * h for j in range(cuts[1] + 1))]
+    vs = [[p.bm.verts.new(spot(*q)) for q in r] for r in at_]
+    for k in range(len(ways)):
+        to = moved(p, k)
+        for r, qs in zip(vs, at_):
+            for x, q in zip(r, qs):
+                x[to] = spot(*q, k + 1) - spot(*q)
     for j in range(cuts[1]):
         for i in range(cuts[0]):
             f = p.bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
@@ -207,14 +351,32 @@ def creased(rows, wide, high, seed, much=0.0016):
     return out
 
 
-def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0, folded=False):
+def gathered(rows, wide, high, spots, much=0.0055, reach=0.17):
+    """Folds that run out from where it is held in a fist, or caught; `spots`: across and down it, in metres."""
+    n, m = rows.shape[:2]
+    v, u = np.mgrid[0:n, 0:m].astype(float)
+    u, v, up = u / (m - 1) * wide, v / (n - 1) * high, np.zeros((n, m))
+    for k, (a, b) in enumerate(spots):
+        far, turn = np.hypot(u - a, v - b), np.arctan2(v - b, u - a)
+        bent = turn + 0.10 * np.sin(far * 21 + k)
+        up += np.exp(-far / reach) * np.clip(far / 0.05, 0, 1) * (np.sin(bent * 11 + k * 2) + 0.5 * np.sin(bent * 23 + k * 5) * np.exp(-far / 0.09))
+    return rows + facing(rows) * (up * much)[..., None]
+
+
+def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0, folded=False, ways=()):
     """Lay the finished cloth into a piece, every `step`th thread of it. `turned`: its other side. `stripes`: (from, to, what), measured down it in
     metres. `hem`: what the outermost row is bound with. `keep`: told where a square of it is and which way that faces, says whether it is wanted.
-    `folded`: its first row is where it was folded over, and has no hem. Gives back its corners."""
+    `folded`: its first row is where it was folded over, and has no hem. `ways`: the same cloth as it lies at other times; see `moved`.
+    Gives back its corners."""
     face = facing(rows)
     n, m = rows.shape[:2]
     js, is_ = threads(n, step, hem, fine), threads(m, step, hem)
     vs = [[p.bm.verts.new(Vector(rows[j, i] + face[j, i] * off)) for i in is_] for j in js]
+    for k, other in enumerate(ways):
+        to, far = moved(p, k), other + facing(other) * off - rows - face * off
+        for r, j in zip(vs, js):
+            for v, i in zip(r, is_):
+                v[to] = far[j, i]
     for a, (j0, j1) in enumerate(zip(js, js[1:])):
         mat = cloth
         v = (j0 + j1) / 2 / (n - 1) * high

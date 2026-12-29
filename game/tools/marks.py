@@ -1948,15 +1948,54 @@ def darned(seed, w=400, h=300, tone=(66, 86, 104)):
     return worn(img, 0.02, 200)
 
 
+def leant_on(seed, wide=0.300, high=0.262, w=900):
+    """A chest that people were held against, night after night, in its own metres: the grease of hair and cheeks down the pad, its two edges and the
+    seam across it handled bright, dirt drawn out of the gap between its covers, and one low corner knocked on every bed rail there was."""
+    q = np.random.default_rng(seed)
+    h, m = round(w * high / wide), w / wide
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    x, y = x / m - wide / 2, high - y / m  # from its middle, and up from its foot
+    n, fine = noise(w, h, 90, 5), noise(w, h, 16, 3)
+    layers = []
+    greased = np.exp(-((x - 0.012) / 0.040) ** 2 - ((y - 0.170) / 0.060) ** 2) * (0.35 + 0.8 * n)
+    layers.append(((58, 48, 34), greased * 0.55))
+    gap = 0.126 + 0.0015 * (n - 0.5)
+    down = np.clip(gap - y, 0, 1)
+    layers.append(((30, 28, 24), (np.exp(-np.abs(y - gap) / 0.0045) * 0.85 + np.exp(-down / 0.018) * (y < gap) * 0.42 * np.clip((fine - 0.36) * 4, 0, 1)) * np.clip((0.145 - np.abs(x)) / 0.02, 0, 1) * (0.4 + 0.8 * n)))
+    for side in (-1, 1):
+        near = np.exp(-(((x - side * 0.066) / 0.011) ** 2)) * np.exp(-((y - 0.185 + 0.02 * side) / 0.052) ** 2)
+        layers.append(((126, 124, 112), near * np.clip((fine - 0.30) * 2.4, 0, 1) * 0.62))
+        layers.append(((34, 31, 26), np.exp(-(((x - side * 0.084) / 0.012) ** 2)) * np.exp(-((y - 0.180) / 0.060) ** 2) * 0.42 * n))
+    out = np.zeros((h, w, 4), np.float32)
+    for tone, a in layers:
+        a = np.clip(a, 0, 0.9)[..., None]
+        out[..., :3] = out[..., :3] * (1 - a) + np.array(tone, np.float32) * a
+        out[..., 3:] = out[..., 3:] * (1 - a) + a
+    out[..., :3] /= np.maximum(out[..., 3:], 1e-3)
+    out[..., 3] *= 255
+    img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+    lines = Image.new("RGBA", (w, h), (120, 126, 124, 0))
+    pen = ImageDraw.Draw(lines)
+    for k in range(150):  # the corner, and a few that went right across
+        far = k > 142
+        u, v = (q.uniform(-0.11, 0.11), q.uniform(0.02, 0.24)) if far else (q.normal(-0.090, 0.016), q.normal(0.028, 0.013))
+        long, turn = q.uniform(0.010, 0.040) if far else q.uniform(0.002, 0.013), math.radians(q.normal(12 if far else 28, 16))
+        a, b = ((u + wide / 2) * m, (high - v) * m), ((u + long * math.cos(turn) + wide / 2) * m, (high - v - long * math.sin(turn)) * m)
+        pen.line((*a, *b), fill=(128, 134, 130, int(q.uniform(90, 215))) if k % 5 else (24, 26, 26, 150), width=int(q.uniform(1, 3 if far else 6)))
+    img.alpha_composite(lines.filter(ImageFilter.GaussianBlur(0.8)))
+    return img
+
+
 def sitter():
     """The droid of the ward: its number, its watch, and the place in its blanket that somebody mended."""
     yield "s1", words(["S-1"], STENCIL, 150, (38, 44, 46), pad=8, much=0.25, spread=2)
     yield "s1_plate", plate(["Palms 37 C, never more", "Chest opens at the middle"], CREAM, BLACK, 30, "S-1  WARD NIGHTS", much=0.10)
     yield "watch", dial()
     yield "darn", darned(5)
+    yield "s1_chest", leant_on(3)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512)}  # what is on it, how wide it is and how high
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 2048)}  # what is on it, how wide it is and how high
 
 
 def main(name="marks"):
