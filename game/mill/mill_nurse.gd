@@ -23,7 +23,7 @@ const OFF := 0.7
 ## Seconds from her porch to the crew's lock: it holds on to whoever it came with.
 const OVER := 82.0
 ## Aboard: from the crew's lock to the welded door, round the garden and clear of the tables. How fast, and how near anybody may be in front.
-const WAY: Array[Vector3] = [Vector3(12.2, 0, 115.5), Vector3(8.6, 0, 117.5), Vector3(6.8, 0, 126.0), Vector3(6.6, 0, 141.0), Vector3(3.4, 0, 149.5), Vector3(0.95, 0, 156.85)]
+const WAY: Array[Vector3] = [Vector3(12.2, 0, 115.5), Vector3(8.6, 0, 117.5), Vector3(6.8, 0, 126.0), Vector3(6.6, 0, 141.0), Vector3(3.4, 0, 149.5), Vector3(0.74, 0, 157.05)]
 const HOME := 0.8
 const SHIES := 1.2
 ## Seconds between one knock and the next, how long it listens, when the answer comes, and how long until it knocks again.

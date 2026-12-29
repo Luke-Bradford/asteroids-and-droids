@@ -565,3 +565,22 @@ func _guest_19() -> void:
 	await hear("light"); var n := int(await hear("sheet")); await idle(1.0)
 	await put((g.things[n] as MillItem).position + Vector3(0, -1.2, 1.6)); await idle(0.5); await face((g.things[n] as MillItem).position); await idle(0.5); await click(); await idle(0.6); check(g.carrying == n, "a sheet in hand: %s" % [g.look]); check(await walk([_pa(29.0, 0, 17.4)]), "into the light"); await face(_pa(35.9, 1.45, 16.8)); await idle(1.0); _still("aims"); await hear("wide", 90.0); check(await real(func() -> bool: return p.door > 0.95, 5.0), "it is open here too: %.2f" % p.door); await _hers_too("open")
 	await hear("free"); await click(); await idle(0.4); await put(_pa(2.0, 0.05, -3.9)); await face(MillParasol.AT + MillParasol.LEVER); await idle(0.5); await tap(KEY_E); await idle(1.0); tell("goes"); await _hers_too("turning"); tell("bye")
+
+
+func key_look() -> Array: return g.hud.keys.map(func(q: Array) -> String: return q[1])
+
+
+## Whoever sat at the last bed, woken with two there: it takes the other's wrist, is let go of, and takes one's own. Both see it stand in one place.
+func _host_20() -> void:
+	var s := g.sim; var n := s.parasol.nurse; g.dread.wait = 9999.0; for b in s.bodies: if not MillMap.COAT in b.worn: b.worn.append(MillMap.COAT)
+	g._dress(); s.parasol.door = 1.0; s.parasol.glare.turn = PI; await put(_pa(39.7, 0.05, -10.0)); await _open(); if not MillMap.COAT in s.bodies[1].worn: s.bodies[1].worn.append(MillMap.COAT)
+	await hear("by"); s.parasol.sitter.warm.assign([290.0, 270.0, 270.0, 265.0]); s.parasol.sitter.awake = true; s._say("wakes"); check(await real(func() -> bool: return n.what == MillNurse.HOLDS, 60.0) and n.who == 1, "it has the other's wrist: %d" % n.who); await face(n.at + Vector3(0, 1, 0)); await idle(0.5); _still("theirs"); tell("holds")
+	await hear("away"); check(await real(func() -> bool: return n.at.distance_to(g.net.mate.at) < 1.8, 20.0), "and goes where they go: %.1f" % n.at.distance_to(g.net.mate.at)); await real(func() -> bool: return n.pace == 0.0 and n.counts > 1.5, 20.0); tell("nurse", var_to_str([n.what, n.who, n.at])); await hear("letgo"); check(n.what == MillNurse.WAITS, "they let go of it")
+	await steer(n.at - Vector3(0, 0, 0.9), 0.35); await face(n.at + Vector3(0, 1.0, 0)); await idle(0.4); check("Wrist" in key_look(), "one may give one's own: %s" % [key_look()]); await tap(KEY_E); await idle(0.4); check(n.what == MillNurse.HOLDS and n.who == 0, "and it is taken"); tell("mine"); await hear("bye")
+
+
+func _guest_20() -> void:
+	await _aboard(); var n := g.sim.parasol.nurse; await idle(1.0); check(g.nurse.visible and g.nurse._up == 0.0, "it sits at the last bed here too"); await put(_pa(40.1, 0.05, -18.9)); await idle(0.5); tell("by")
+	await hear("holds", 90.0); await idle(1.0); check(n.what == MillNurse.HOLDS and n.who == 1, "it has mine: %d, %d" % [n.what, n.who]); await face(n.at + Vector3(0, 1, 0)); await idle(3.0); check(g.nurse._up == 1.0, "it is on its feet"); _still("mine")
+	await steer(_pa(39.7, 0, -14.0), 0.5); await steer(_pa(39.7, 0, -6.0), 0.5); tell("away"); var o: Array = str_to_var(await hear("nurse", 60.0)); check(await real(func() -> bool: return n.at.distance_to(o[2]) < 0.4 and g.nurse._at.distance_to(n.at) < 0.3, 6.0), "it stands in one place on both: %.2f and %.2f" % [n.at.distance_to(o[2]), g.nurse._at.distance_to(n.at)])
+	await face(n.at + Vector3(0, 1, 0)); await idle(0.5); check("Let go" in key_look(), "it can be let go of: %s" % [key_look()]); await tap(KEY_E); check(await real(func() -> bool: return n.what == MillNurse.WAITS, 6.0), "and lets go"); tell("letgo"); await hear("mine"); await idle(1.0); check(n.who == 0 and not "Let go" in key_look(), "the other has it now, and it is not for me to say"); _still("other"); tell("bye")

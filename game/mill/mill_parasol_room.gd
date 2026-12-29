@@ -133,12 +133,11 @@ func _ward() -> void:
 	_slabs(MillParasol.ROOFS, "frame", there); _slabs(MillParasol.WALLS, "liner", there)
 	_leaf = AnimatableBody3D.new(); _leaf.sync_to_physics = false; add_child(_leaf); var f := MillParasol.LEAF; _box(f.position, f.end, "accent", _leaf, false); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = f.size; c.shape = b; c.position = f.get_center(); _leaf.add_child(c)
 	for e: Array in MillParasol.CELLS: _box((e[0] as Vector3) - Vector3(0.0, 0.36, 0.36), (e[0] as Vector3) + Vector3(0.06, 0.36, 0.36), "shadow", self, false)
-	# Twelve beds a side with their heads to the walls, and beyond each a stool.
-	for k in 12:
-		var z := lerpf(9.3, -18.2, k / 11.0)
-		for s: float in [-1.0, 1.0]: var x := 39.7 + s * 2.65; _box(Vector3(x - 1.05, 0.35, z - 0.48), Vector3(x + 1.05, 0.62, z + 0.48), "liner"); _box(Vector3(39.7 + s * 2.0 - 0.18, 0, z - 1.28), Vector3(39.7 + s * 2.0 + 0.18, 0.46, z - 0.92), "frame")
-	# Whoever sits at the last.
-	var at := MillParasol.SITS; _box(at + Vector3(-0.25, 0.45, -0.18), at + Vector3(0.25, 1.15, 0.16), "motor"); _box(at + Vector3(-0.12, 1.22, -0.12), at + Vector3(0.12, 1.5, 0.14), "motor")
+	# Twelve beds a side with their heads to the walls, and beyond each a stool. Whoever sits at the last is not furniture: see MillNurseBody.
+	var set_ := WardSet.new(); var solid := Vector3(0.96, 0.62, 2.10)
+	for n in range(1, WardSet.BEDS + 1):
+		var bed := set_.bed(n); bed.transform = WardSet.place(n); add_child(bed); MillSolid.box(bed, solid, Vector3(0, solid.y * 0.5, solid.z * 0.5))
+		var stool := set_.stool(n); stool.transform = WardSet.beside(n, WardSet.SITS if n == WardSet.BEDS else WardSet.STOOL); add_child(stool)
 
 
 ## The shade, as the rules have it, and something to take hold of that has the same tear in it, and the same holes.
@@ -232,11 +231,11 @@ func hears(e: Dictionary) -> void:
 		"stitch": a.at("scrape", game.camera.position, 0.35, 1.5, 8.0)
 		"snip": a.at("crack", e.at, 0.6, 1.5, 20.0)
 		"holed": a.at("strike", e.at, 0.5, 1.4, 24.0)
-		"cracks": a.at("crack", last, 1.0, 0.8, 40.0)
+		"cracks": game.nurse.cracks(); a.at("crack", last, 1.0, 0.8, 40.0)
 		"wakes": a.at("ping", last, 0.5, 0.5, 24.0)
 		"wristed": a.at("servo", game.sim.parasol.nurse.at + Vector3(0, 1, 0), 0.5, 0.7, 10.0); a.at("pad1", game.sim.parasol.nurse.at + Vector3(0, 1, 0), 0.5, 0.8, 8.0)
 		"led_home": game.hud.tell("S-1 is aboard. It still has hold of you.", "good"); a.at("clank2", MillNurse.WAY[0], 0.6, 0.7, 30.0)
-		"raps": a.at("knock", e.at + Vector3(0, 1.3, 0.6), 0.95, 0.85, 34.0)
+		"raps": game.nurse.raps(); a.at("knock", e.at + Vector3(0, 1.3, 0.6), 0.95, 0.85, 34.0)
 		"answered": a.at("knock", e.at + Vector3(0, 1.0, 1.6), 1.0, 0.62, 34.0); a.tremor = maxf(a.tremor, 0.10)
 
 

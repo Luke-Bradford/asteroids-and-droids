@@ -1,6 +1,6 @@
 extends "res://tests/deep_play.gd"
 ## Light carried by hand, at the Parasol, played for real.
-## AAD_SANDBOX=1 PART=look|door|shade|stores|mast|lace|ward godot --path game -s tests/parasol_play.gd
+## AAD_SANDBOX=1 PART=look|door|shade|stores|mast|lace|ward|woken|home godot --path game -s tests/parasol_play.gd
 
 const AT := MillParasol.AT
 
@@ -17,6 +17,8 @@ func _initialize() -> void:
 		"mast": await _mast()
 		"lace": await _lace()
 		"ward": await _ward()
+		"woken": await _woken()
+		"home": await _home()
 	check(_errors.count == 0, "no script or shader errors"); print("PARASOL PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -95,3 +97,22 @@ func _ward() -> void:
 	# The minutes between are gone through in the rules, with the light as it lies.
 	for k in 6000: if s.sitter.warm[MillSitter.CHEST] < 270.0: s._warms(g.sim, glare().beams(), 0.1)
 	print("  most of the way: ", s.sitter.warm); check(await until(func() -> bool: return s.sitter.awake, 90.0), "it wakes: %s" % [s.sitter.warm]); _still("awake")
+
+
+## What it does once it wakes: the bed, the blanket, a wrist; out by the door behind one, and let go of, and taken again.
+func _woken() -> void:
+	var s := g.sim.parasol; var n := s.nurse; s.door = 1.0; lay(atan2(-6.0, 41.0)); await put(at(39.9, 0.05, -15.6)); await idle(1.0); var last := AT + MillNurse.STANDS + Vector3(0, 0.9, 0); await face(last); _still("cold")
+	s.sitter.warm.assign([260.0, 250.0, 230.0, 220.0]); await idle(0.5); _still("stirs"); s.sitter.warm.assign([282.0, 270.0, 268.0, 262.0]); s.sitter.awake = true; g.sim._say("wakes"); await idle(4.0); _still("bed"); await idle(7.0); _still("blanket"); check(await until(func() -> bool: return n.what == MillNurse.WAITS, 12.0), "it has done looking"); await idle(1.2); _still("rises"); await idle(3.0); _still("stands")
+	await steer(at(40.2, 0, -18.6), 0.3); await face(n.at + Vector3(0, 1.1, 0)); await idle(1.5); check(n.what == MillNurse.HOLDS and n.who == 0, "it takes one"); _still("holds"); await idle(3.0); check(n.counts > 1.0, "and counts"); _still("counts")
+	for p: Vector3 in [at(39.7, 0, -10), at(39.7, 0, 2)]: await steer(p, 0.6)
+	await face(n.at + Vector3(0, 1.0, 0)); _still("follows"); await steer(at(39.7, 0, 13.8), 0.6); await steer(at(33.5, 0, 14.6), 0.6); await steer(at(28, 0, 8), 0.6); await face(n.at + Vector3(0, 1.0, 0)); _still("out"); check(await until(func() -> bool: return n.at.distance_to(g.body.position) < 1.6, 14.0), "it comes out by the door, behind: %.1f" % n.at.distance_to(g.body.position)); await face(n.at + Vector3(0, 1.0, 0)); await idle(0.6); _still("beside")
+	check("Let go" in key_look(), "and can be let go of: %s" % [key_look()]); await tap(KEY_E); await idle(0.4); check(n.what == MillNurse.WAITS and "Wrist" in key_look(), "it lets go, and could have it back: %s" % [key_look()]); await steer(at(24, 0, 4), 0.6); await idle(1.0); check(n.at.distance_to(g.body.position) > 3.0, "and stays")
+
+
+## Across with it, and to the welded door.
+func _home() -> void:
+	var s := g.sim; var n := s.parasol.nurse; s.voyage.here = MillVoyage.INNER; s.voyage.bound = MillVoyage.INNER; for f: String in ["commons", "shoot", "ended", "lit", "board", "cold", "kettle", "bright", "sailed", "row", "door", "hauler", "rock", "moved"]: s.flags[f] = true
+	s.on.commons = true; s.power.solve(s); s.parasol.door = 1.0; await put(at(8.6, 0.05, -20.0)); await idle(1.0); s.parasol.sitter.awake = true; n.what = MillNurse.WAITS; n.took = false; n.at = at(9.1, 0, -20.6); await idle(1.0); check(n.what == MillNurse.HOLDS, "it has hold"); await put(AT + MillParasol.PORCH); await face(at(9.2, 1, -40)); await idle(0.6)
+	check("Cross" in key_look(), "home: %s" % [key_look()]); await tap(KEY_E); check(await until(func() -> bool: return n.what == MillNurse.CROSSES, 90.0), "it goes too"); await until(func() -> bool: return g.floats.over.on == MillOver.NOT, 100.0); await put(Vector3(4.0, 0.05, 118.0)); check(await until(func() -> bool: return n.what == MillNurse.WALKS, 10.0), "and is aboard"); n.gone = 0.0
+	await until(func() -> bool: return n.gone > 5.0, 20.0); await face(n.at + Vector3(0, 1, 0)); _still("aboard"); await put(Vector3(2.8, 0.05, 152.0)); n.gone = maxf(n.gone, 24.0); await until(func() -> bool: return n.gone > 28.0, 20.0); await face(n.at + Vector3(0, 1, 0)); _still("comes")
+	await put(Vector3(-1.2, 0.05, 154.6)); check(await until(func() -> bool: return n.what == MillNurse.KNOCKS, 40.0), "it finds the door"); await face(n.at + Vector3(0, 1.1, 0)); await idle(0.95); _still("knocks"); check(await until(func() -> bool: return n.what == MillNurse.LISTENS, 10.0), "three"); await idle(3.0); _still("listens"); check(await until(func() -> bool: return s.flags.has("nurse"), 20.0), "and is answered"); await idle(1.0); _still("stays"); check(s.story.aim_bright(s)[0] == "Stay a while", "%s" % [s.story.aim_bright(s)]); await put(Vector3(-0.35, 0.05, 156.3)); await face(n.at + Vector3(0.1, 1.25, 0.3)); await idle(0.6); _still("palm"); await put(Vector3(2.2, 0.05, 155.6)); await face(n.at + Vector3(0, 1.1, 0.2)); await idle(0.6); _still("back")
