@@ -386,7 +386,9 @@ def mess():
             p.lathe("steel", at(-M[0], c.y, c.z, 0, 0, -90), [(0.013, 0), (0.013, 0.003), (0.006, 0.004), (0.006, 0.135), (0, 0.135)], 7)
     # It stands along the ribs and the seams, for those are the ways out, and the middle of the plate has next to none.
     wall_ = lambda x, y: Vector((-M[0] + 0.005, y, z(2.5) - x))
-    for x, y, way, k, high in ((-0.83, 1.80, (0, 0, -1), 1, 0.33), (0.83, 1.42, (0, 0, 1), 2, 0.22), (0.26, 1.995, (0, 1, 0), 3, 0.17), (-0.10, 1.085, (0, 1, 0), 4, 0.24)):
+    for x, y, way, k, high in ((-0.83, 1.80, (0, 0, -1), 1, 0.33), (0.83, 1.42, (0, 0, 1), 2, 0.22), (0.26, 1.995, (0, 1, 0), 3, 0.17), (-0.10, 1.085, (0, 1, 0), 4, 0.24),
+                              # and a broken line along the seams, heaviest in the corners by the ribs
+                              (-0.54, 1.995, (0, 1, 0), 3, 0.22), (0.54, 2.435, (0, -1, 0), 2, 0.24), (-0.52, 1.435, (0, 1, 0), 2, 0.20), (0.56, 1.405, (0, -1, 0), 3, 0.20), (0.83, 2.10, (0, 0, 1), 1, 0.26)):
         creep(p, wall_(x, y), (1, 0, 0), way, k, high)
     # The front wall, either side of the way in, clear of the wheel. Then overhead, but for one that was taken too.
     for n, (x, y, wide, high, mat) in enumerate(((2.05, 1.32, 1.62, 2.10, "kettle_cloth"), (3.14, 1.32, 0.44, 2.10, "kettle_cloth_old"), (-2.28, 1.32, 1.70, 2.10, "kettle_cloth"))):
