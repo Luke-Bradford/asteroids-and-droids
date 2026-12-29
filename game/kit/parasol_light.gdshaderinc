@@ -14,7 +14,7 @@ uniform vec3 burns = vec3(0.60, 0.40, 0.24);   // what is left of its colour whe
 uniform float quilted = 0.0;   // 1: not plate but cloth, sewn through
 uniform vec3 lamp_at = vec3(0.0); uniform vec3 lamp_to = vec3(0.0, -1.0, 0.0);
 uniform float slack = 0.0;     // film: how much sun comes through it from behind
-const vec3 SUN = vec3(1.0, 0.95, 0.88); const vec3 RIM = vec3(1.0, 0.86, 0.68); const vec3 SHADE = vec3(1.0, 0.93, 0.84); const vec3 STERN = vec3(0.93, 0.96, 1.0); const vec3 LAMP = vec3(1.0, 0.74, 0.45);
+const vec3 SUN = vec3(1.0, 0.95, 0.88); const vec3 RING = vec3(1.0, 0.86, 0.68); const vec3 SHADE = vec3(1.0, 0.93, 0.84); const vec3 STERN = vec3(0.93, 0.96, 1.0); const vec3 LAMP = vec3(1.0, 0.74, 0.45);
 
 float soft(float inside, float blur) { return smoothstep(-blur, blur, inside); }
 vec2 on_shade(vec3 p) { float c = cos(turned); float s = sin(turned); return vec2(p.x * c + p.z * s, -p.x * s + p.z * c); }
@@ -33,7 +33,7 @@ vec3 lit(vec3 p, vec3 bent, vec3 flat_, vec4 lamps, float open_) {
 	all += SHADE * shade * roots(lamps.r) * clamp(1.0 + lean * 1.8, 0.2, 2.2);
 	all += STERN * stern * roots(lamps.g) * clamp(1.0 - lean * 1.8, 0.2, 2.2);
 	all += SUN * sun * 0.028 * beside(p) * open_ * clamp(1.0 + dot(bent - flat_, vec3(-p.z, 0.0, p.x) / max(length(p.xz), 1.0)) * 1.2, 0.3, 1.8);
-	all += RIM * rim * open_ * max(0.0, 0.225 * sqrt(max(0.0, 1.0 - bent.y * bent.y)) + 0.46 * bent.y + 0.25 * bent.y * bent.y);   // a ring as far out as it is high
+	all += RING * rim * open_ * max(0.0, 0.225 * sqrt(max(0.0, 1.0 - bent.y * bent.y)) + 0.46 * bent.y + 0.25 * bent.y * bent.y);   // a ring as far out as it is high
 	return all + LAMP * lamp * roots(lamps.b) * clamp(1.0 + lean * 1.4, 0.3, 2.0) + vec3(0.0011, 0.0012, 0.0014) * open_;
 }
 // What there is to be mirrored: the shade, over her, and below her the dark with one ship in it.
