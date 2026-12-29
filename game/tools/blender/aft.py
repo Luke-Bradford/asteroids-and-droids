@@ -29,13 +29,13 @@ from pages import lay_out  # noqa: E402
 from seen import only_seen  # noqa: E402
 from dray import arch, buckle, fine, long_, ribbon, ring, sheet, sock, spots  # noqa: E402
 import mess  # noqa: E402
-from mess import WAY, Over, bag, bolted, lace, planks, rime  # noqa: E402
+from mess import WAY, Over, bag, bolted, creep, lace, planks, rime  # noqa: E402
 
 PAGES = {
     "long": (4096, ["KettleLong", "KettleMouth"]),
     "beds": (4096, ["AftBeds", "AftPartition"]),
     "plant": (4096, ["AftPlant", "AftGate", "Ticker2", "Tap"]),
-    "slung": (2048, ["Sling", "SlingOpen", "SlingSmall"]),
+    "slung": (2048, ["Sling", "SlingOpen", "SlingLeft", "SlingSmall"]),
     "hold": (4096, ["HoldBay"]),
     "ends": (4096, ["HoldHead", "HoldEnd", "ColdBank"]),
 }
@@ -45,7 +45,9 @@ MID = (0.0, 1.3)
 B = (3.265, 3.22, 0.50)  # and the rooms behind it
 BEDS, PLANT, CELL = 12.0, 7.0, 4.0
 DEEP = 0.24
+START = 0.09  # the long way goes on so far past its own mouth, to the wall of the mess
 HW, FLOOR, ROOF, BAY = old.HW, old.FLOOR, old.ROOF, old.BAY
+HEAD = 5.52  # over the cold plates: what they hang from
 
 
 # --- the long way --------------------------------------------------------------------------------
@@ -55,7 +57,7 @@ def long_way():
     line = arch(*L, -0.02)
     n = round(LL / STEP)
     zs = [-k * STEP for k in range(n + 1)]
-    for a, b in zip(zs, zs[1:]):
+    for a, b in zip([START, *zs[1:]], zs[1:]):
         sheet(p, "kettle_shell", line, b, a, MID, bow=0.006)
         for s in (-1, 1):
             for y in (0.42, 0.84, 1.50, 1.90):
@@ -79,7 +81,7 @@ def long_way():
                     nut(p, at(s * (L[0] - 0.175), y, z + e * 0.045, -90 * s, FACE), 0.012)
             if 0 < k < n:
                 mark(p, at(s * (L[0] - 0.178), 1.62, z, -90 * s), f"at{round(-z)}", 0.075)
-    planks(p, [-1.30, -0.46, 0.46, 1.30], [[0.0, *[-(k + 0.5) * STEP * 2 for k in range(10)], -LL], [0.0, *[-(k + 1) * STEP * 2 for k in range(9)], -LL]])
+    planks(p, [-1.30, -0.46, 0.46, 1.30], [[START, *[-(k + 0.5) * STEP * 2 for k in range(10)], -LL], [START, *[-(k + 1) * STEP * 2 for k in range(9)], -LL]])
     # A wire at the foot of either side, clipped to each rib: warmed, it keeps ice off the floor. It is what WAYS on the plant's taps means.
     for s in (-1, 1):
         pts = [(s * (1.145 - 0.03 * (k % 2)), 0.125 + 0.006 * math.sin(k * 1.7), -0.10 - k * STEP / 2) for k in range(2 * n)] + [(s * 1.145, 0.125, -LL + 0.10)]
@@ -94,20 +96,19 @@ def long_way():
         for z in zs[1:-1]:
             p.box("kettle_bare", at(s * (x + 0.085), 1.06, z), (0.16, 0.040, 0.010), 0.002)
             p.lathe("kettle_bare", at(s * x, 1.06, z, 0, FACE), [(0.0235, -0.016), (0.031, -0.016), (0.031, 0.016), (0.0235, 0.016)], 16)
-    # Along the crown: the great cold line in its jacket, two lesser ones, and a tray of cable. The tray's far end has come off its last hanger.
+    # Along the crown: the great cold line in its jacket, two lesser ones, and a tray of cable.
     hold_ = lambda x, y, up_: [((x, y, z + 0.30), (0, 0, 1), (0, up_, 0)) for z in zs[1:-1:2]]
-    run(p, [(-0.30, 2.19, 0.0), (-0.30, 2.19, -LL)], 0.105, "lagging", 1.0, hold_(-0.30, 2.19, 0.305))
-    run(p, [(0.00, 2.24, 0.0), (0.00, 2.24, -LL)], 0.030, "copper", 2.0, hold_(0.0, 2.24, 0.255))
-    run(p, [(0.13, 2.25, 0.0), (0.13, 2.25, -LL)], 0.024, "pipe", 2.5, hold_(0.13, 2.25, 0.245))
-    fit.tray(p, (0.45, 2.27, -0.05), (0.45, 2.27, -LL + 4.6), 0.26, 5, 8, out=(0, -1, 0))
-    for z in zs[1:-3]:
+    run(p, [(-0.30, 2.19, START), (-0.30, 2.19, -LL)], 0.105, "lagging", 1.0, hold_(-0.30, 2.19, 0.305))
+    run(p, [(0.00, 2.24, START), (0.00, 2.24, -LL)], 0.030, "copper", 2.0, hold_(0.0, 2.24, 0.255))
+    run(p, [(0.13, 2.25, START), (0.13, 2.25, -LL)], 0.024, "pipe", 2.5, hold_(0.13, 2.25, 0.245))
+    fit.tray(p, (0.45, 2.27, START - 0.01), (0.45, 2.27, -LL + 0.12), 0.26, 5, 8, out=(0, -1, 0))
+    for z in zs[1:-1]:
         for x in (0.33, 0.57):
             p.box("steel", at(x, 2.385, z + 0.03), (0.004, 0.22, 0.026), 0.001)
-    drop = [(0.45, 2.26, -LL + 4.75), (0.46, 2.17, -LL + 3.9), (0.50, 1.86, -LL + 2.7), (0.52, 1.83, -LL + 2.0), (0.47, 2.10, -LL + 0.9), (0.45, 2.24, -LL + 0.05)]
-    loom(p, drop, 8, 9, 0.052, (0.007, 0.015), tie=0.55)
-    ribbon(p, [(0.58, 2.40, -LL + 1.55), (0.60, 1.96, -LL + 1.55), (0.52, 1.86, -LL + 1.55), (0.42, 1.90, -LL + 1.55), (0.38, 2.14, -LL + 1.55), (0.36, 2.40, -LL + 1.55)], 0.034, "kettle_strap", (0, 0, 1), 0.05)
-    shell(p, "cast_dark", at(0.45, 2.27, -0.04), (0.34, 0.12, 0.08), 0.02, 0.006)
-    shell(p, "cast_dark", at(0.45, 2.27, -LL + 0.04), (0.34, 0.12, 0.08), 0.02, 0.006)
+    shell(p, "cast_dark", at(0.45, 2.27, START - 0.04), (0.34, 0.13, 0.08), 0.02, 0.006)
+    # The wall it all goes through at the far end is a hand and a half thick, and this is its near face.
+    shell(p, "cast_dark", at(0.45, 2.275, -LL + 0.115), (0.36, 0.17, 0.08), 0.02, 0.006)
+    screws(p, at(0.45, 2.275, -LL + 0.155), [(a * 0.160, b * 0.066) for a in (-1, 1) for b in (-1, 1)], 0.007)
     # Lamps long dead, one to every heavy rib but one.
     for k in (2, 6, 14, 18):
         z = -k * STEP
@@ -146,13 +147,13 @@ def long_way():
         p.box("kettle_rib", m @ at(a * 0.10, 0, -0.03), (0.05, 0.60, 0.06), 0.004)
     mark(p, m @ at(0.0, 0.40, 0.0), "steam", 0.075)
     # What the one that kept it clear has done to it, stroke by stroke, always the same reach.
-    for k in range(9):
-        s, z = r.choice((-1, 1)), -r.uniform(1.0, 28.5)
-        mark(p, at(s * 1.30, r.choice((0.62, 1.18, 1.72)), z, -90 * s), f"scrape{1 + k % 3}", r.uniform(0.40, 0.60), r.uniform(-14, 14))
-    for k in range(8):
-        mark(p, at(r.choice((-0.86, 0.0, 0.1, 0.84)), 0.001, -r.uniform(1.0, 29.0), 0, -90), f"scrape{1 + k % 3}", 0.55, 90 + r.uniform(-12, 12))
-    for k, (s, y, z) in enumerate(((-1, 1.90, -2.2), (1, 0.42, -7.1), (-1, 2.0, -11.4), (1, 1.75, -13.4), (-1, 0.5, -20.6), (1, 1.95, -24.2), (-1, 1.2, -27.1))):
-        rime(p, at(s * (L[0] - 0.004), y, z, -90 * s), 1 + k % 4, 0.5, k * 63)
+    for k, (s, y, z) in enumerate(((1, 1.18, -3.7), (-1, 0.62, -6.9), (1, 1.72, -9.7), (-1, 1.18, -19.6), (1, 0.62, -22.9), (-1, 1.72, -26.2))):
+        mark(p, at(s * 1.30, y, z, -90 * s), f"scrape{1 + (k * 2) % 5}", r.uniform(0.30, 0.46), r.uniform(-16, 16))
+    for k, (x, z, t) in enumerate(((0.12, -4.4, 78), (-0.84, -8.3, 96), (0.05, -13.9, 200), (0.82, -19.1, 101), (-0.10, -25.6, 55))):
+        mark(p, at(x, 0.001, z, 0, -90), f"scrape{1 + (k * 3 + 1) % 5}", r.uniform(0.34, 0.50), t)
+    # Frost only where the ice stood, z 10 to 18 in, and there along the ribs it held on by.
+    for k, (s, y, z, d) in enumerate(((-1, 1.66, -10.5, 1), (1, 0.70, -12.0, -1), (-1, 0.80, -13.5, -1), (1, 1.70, -15.0, 1), (-1, 1.40, -16.5, 1), (1, 1.30, -18.0, -1))):
+        creep(p, (s * (L[0] - 0.004), y, z + d * 0.055), (-s, 0, 0), (0, 0, d), 1 + k % 3, r.uniform(0.17, 0.26))
     mark(p, at(-1.30, 1.70, -0.75, 90), "coat", 0.20)
     mark(p, at(-1.30, 1.70, -9.75, 90), "toplant", 0.10)
     mark(p, at(1.30, 1.70, -21.75, -90), "tomess", 0.10)
@@ -171,7 +172,9 @@ def long_way():
     for y in (0.95, 1.62):
         shell(p, "kettle_rib", at(-1.300, y, -12.72, 90), (0.44, 0.05, 0.016), 0.008, 0.003)
         ribbon(p, [(-1.290, y, -12.50), (-1.262, y, -12.55), (-1.236, y, -12.60), (-1.250, y, -12.72), (-1.236, y, -12.84), (-1.262, y, -12.89), (-1.290, y, -12.94)], 0.030, "webbing", (0, 1, 0), 0.03)
-    through_plate(p, ((-0.30, 2.19, 0.105), (0.0, 2.24, 0.030), (0.13, 2.25, 0.020)), LL)
+    for x, y, r_ in ((-0.30, 2.19, 0.105), (0.0, 2.24, 0.030), (0.13, 2.25, 0.024)):
+        for z, d in ((START, -1), (-LL + 0.09, 1)):  # close, for the frame of the door is just under them
+            p.lathe("steel", aim(Vector((x, y, z)), Vector((x, y, z + d * 0.01))), [(r_ + 0.028, -0.02), (r_ + 0.028, 0.010), (r_ + 0.024, 0.014), (r_ + 0.010, 0.014), (r_ + 0.006, 0.026), (r_ - 0.001, 0.030)], 24)
     return p
 
 
@@ -185,12 +188,12 @@ def through_plate(p, pipes, long, first=True):
 def mouth():
     """The far end of the long way: a frame, and nothing in it."""
     p = Raw("KettleMouth")
-    w, h, c = 1.5, 2.1, 0.34
+    w, h, c = 1.5, 1.92, 0.34  # low enough to go under the great pipe
     pierced(p, "kettle_shell", at(0, 0, 0), arch(1.40, 2.60, 0.54, -0.04), [moved(rounded(w, h, c, 8), 0, h / 2 + 0.05)], 0.18, 0)
     for s in (-1, 1):
         f = at(0, h / 2 + 0.05, s * 0.09, 0 if s > 0 else 180)
-        bezel(p, "kettle_bare", f, (w + 0.28, h + 0.24, c + 0.12), (w - 0.02, h - 0.02, c - 0.01), 0.07, 0.012, n=8)
-        bolted(p, f @ at(0, 0, 0.07), rounded(w + 0.19, h + 0.15, c + 0.08, 8), 0.24)
+        bezel(p, "kettle_bare", f, (w + 0.28, h + 0.19, c + 0.10), (w - 0.02, h - 0.02, c - 0.01), 0.07, 0.012, n=8)
+        bolted(p, f @ at(0, 0, 0.07), rounded(w + 0.18, h + 0.10, c + 0.06, 8), 0.24)
     return p
 
 
@@ -410,7 +413,11 @@ def sling(name, w, h, flap=1.0, seed=1):
     p, r = Raw(name), random.Random(seed)
     spot = sack(p, w, h, "sling_cloth", flap, seed)
     if flap < 1.0:
-        pillow(p, at(w * 0.03, 0.36 + h * 0.885, 0.012, 0, 0, 5), w * 0.66, h * 0.13, 0.075, seed + 60, "hold_cloth_old")
+        if name == "SlingLeft":  # the pillow slid down into it, and a jersey went over the top
+            pillow(p, at(-w * 0.09, 0.36 + h * 0.835, 0.030, 0, 6, -19), w * 0.58, h * 0.125, 0.085, seed + 60, "kettle_cloth_new")
+            ribbon(p, [Vector((w * x, 0.36 + h * y, z)) for x, y, z in ((0.20, 0.60, 0.050), (0.22, 0.80, 0.030), (0.21, 0.97, 0.030), (0.20, 1.005, 0.010), (0.20, 0.97, -0.012))], 0.20, "sling_inner", (1, 0, 0), 0.05)
+        else:
+            pillow(p, at(w * 0.03, 0.36 + h * 0.885, 0.012, 0, 0, 5), w * 0.66, h * 0.13, 0.075, seed + 60, "hold_cloth_old")
     for s in (-1, 1):
         for v, dy in ((43, 0.13), (1, -0.05)):
             c = spot(0 if s < 0 else 15, v, False)
@@ -419,12 +426,39 @@ def sling(name, w, h, flap=1.0, seed=1):
     if flap >= 1.0:  # a strap round it, so that whoever was in it did not drift
         ribbon(p, [Vector((x, 0.36 + h * 0.46, z)) for x, z in ((-w * 0.505, 0.0), (-w * 0.47, 0.085), (-w * 0.25, 0.158), (0, 0.176), (w * 0.25, 0.158), (w * 0.47, 0.085), (w * 0.505, 0.0))], 0.042, "webbing", (0, 1, 0), 0.03)
         buckle(p, at(w * 0.16, 0.36 + h * 0.46, 0.176, 12), 0.042)
-    k = {"Sling": 1, "SlingOpen": 2, "SlingSmall": 3}[name]
+    k = {"Sling": 1, "SlingOpen": 2, "SlingSmall": 3, "SlingLeft": 3}[name]
     mark(p, at(-w * 0.12, 0.36 + h * (0.66 if flap >= 1 else 0.40), 0.17), f"tape{k}", 0.042, r.uniform(-4, 4))
     return p
 
 
 # --- the plant's room ----------------------------------------------------------------------------
+
+def book(p, m, w, h, one, two):
+    """A book lying open: boards, and a heap of leaves to either side that rises out of the gutter and falls away to the edge. x across, y up the page."""
+    for s, says, fat in ((-1, one, 0.020), (1, two, 0.012)):
+        shell(p, "crew_pad", m @ at(s * (w / 2 + 0.004), 0, 0.0015), (w + 0.004, h + 0.012, 0.003), 0.003, 0.001)
+        top = [(0.0, 0.004), (0.006, 0.55 * fat + 0.004), (0.022, 0.95 * fat + 0.004), (0.050, 1.0 * fat + 0.004), (0.60 * w, 0.82 * fat + 0.004), (w - 0.004, 0.66 * fat + 0.004)]
+        line = [(x, z) for x, z in top] + [(w - 0.004, 0.0032), (0.0, 0.0032)]
+        skin(p, "paper", [[m @ Vector((s * x, y, z)) for x, z in (line if s > 0 else line[::-1])] for y in (h / 2 - 0.003, -h / 2 + 0.003)], ends=True)
+        for k in range(3):  # leaves that do not lie quite with the rest
+            z = 0.003 + 0.66 * fat * (0.3 + 0.28 * k)
+            p.box("paper", m @ at(s * (w - 0.004 + 0.0012 * k), 0.002 * k, z), (0.006, h - 0.008, 0.0009), 0)
+        fall = math.degrees(math.atan2(0.18 * fat, 0.60 * w - 0.05))
+        mark(p, m @ at(s * (0.05 + 0.60 * w) / 2, 0.012, 0.91 * fat + 0.0046, s * fall), says, h * 0.62)
+    ribbon(p, [m @ Vector((0.05 + 0.02 * math.sin(t * 2.1), y, z)) for t, (y, z) in enumerate(((h / 2 - 0.02, 0.0175), (0.0, 0.0172), (-h / 2 + 0.01, 0.0172), (-h / 2 - 0.02, 0.010), (-h / 2 - 0.05, 0.002)))], 0.008, "tag_red", m.to_3x3() @ Vector((1, 0, 0)), 0.02)
+
+
+def shut_book(p, m, w, h, fat):
+    """And one lying shut: two boards that stand out past the leaves, a round back, and a strap to keep it on the bench."""
+    for z in (0.002, fat - 0.002):
+        shell(p, "crew_pad", m @ at(0.004, 0, z), (w, h, 0.004), 0.003, 0.001)
+    p.box("paper", m @ at(0.0, 0, fat / 2), (w - 0.012, h - 0.012, fat - 0.008), 0.001)
+    turn = [(-w / 2 + 0.006 - 0.011 * math.sin(t * math.pi / 6), fat / 2 - (fat / 2) * math.cos(t * math.pi / 6)) for t in range(7)]
+    skin(p, "crew_pad", [[m @ Vector((x, y, z)) for x, z in [*turn, *[(x + 0.004, z) for x, z in reversed(turn)]]] for y in (-h / 2, h / 2)], ends=True)
+    ribbon(p, [m @ Vector((x, 0.03, z)) for x, z in ((-w / 2 - 0.07, 0.002), (-w / 2 - 0.012, fat * 0.8), (-w / 2 + 0.02, fat + 0.002), (w / 2 - 0.01, fat + 0.002), (w / 2 + 0.012, fat * 0.8), (w / 2 + 0.07, 0.002))], 0.022, "webbing", m.to_3x3() @ Vector((0, 1, 0)), 0.03)
+    for x in (-w / 2 - 0.066, w / 2 + 0.066):
+        nut(p, m @ at(x, 0.03, 0.004, 0, FACE), 0.007)
+
 
 def plant_room():
     p, r = Raw("AftPlant"), random.Random(7)
@@ -457,13 +491,27 @@ def plant_room():
             bag(p, m @ at(x, y, 0.02), 0.86, high, 0.255, 80 + k * 2 + j, ("kettle_bag", "kettle_bag_old", "kettle_bag")[(k + j) % 3], 2)
             mark(p, m @ at(x - 0.26, y + high / 2 - 0.10, 0.27), f"kit{k * 2 + j + 1}", 0.032)
     # On it: a vice, a board of levels for the lines, the two books the plant was minded by.
-    v = m @ at(0.95, 1.215, 0.14)
-    pod(p, "cast", v @ at(0, 0, 0, 0, -90), (0.16, 0.20, 0.05), 0.02, 0.01, 0.004, 4, 3)
-    loft(p, "cast", v @ at(0, 0.05, -0.02, 0, -90), [(0.10, 0.10, 0.02, 0.0), (0.09, 0.07, 0.015, 0.05), (0.15, 0.07, 0.012, 0.075), (0.15, 0.07, 0.012, 0.125)], n=3)
-    loft(p, "cast", v @ at(0, 0.09, 0.075, 0, -90), [(0.15, 0.035, 0.010, 0.0), (0.15, 0.035, 0.010, 0.085)], n=3)
-    p.pipe("steel", [v @ Vector((0, 0.10, -0.02)), v @ Vector((0, 0.10, 0.155))], 0.013, None, 12)
-    p.pipe("steel", [v @ Vector((-0.09, 0.115, 0.145)), v @ Vector((0.09, 0.085, 0.145))], 0.006, None, 8)
-    b = m @ at(-1.25, 1.50, -0.085)
+    v = m @ at(0.95, 1.215, 0.12, 38)
+    p.lathe("cast_dark", v, [(0, 0), (0.085, 0), (0.085, 0.012), (0.060, 0.018), (0.052, 0.030), (0, 0.030)], 28)  # it turns on this
+    for a in range(4):
+        nut(p, v @ at(0.070 * math.cos(a * 1.57 + 0.4), 0.013, 0.070 * math.sin(a * 1.57 + 0.4)), 0.008)
+    loft(p, "kettle_rib", v @ at(0, 0.028, -0.035, 0, -90), [(0.10, 0.12, 0.03, 0.0), (0.08, 0.09, 0.02, 0.035), (0.13, 0.075, 0.012, 0.070), (0.13, 0.060, 0.010, 0.115)], n=3)  # the jaw that stands
+    loft(p, "kettle_rib", v @ at(0, 0.052, 0.020), [(0.050, 0.050, 0.008, -0.06), (0.050, 0.050, 0.008, 0.075)], n=2)  # the slide
+    loft(p, "kettle_rib", v @ at(0, 0.030, 0.080, 0, -90), [(0.075, 0.045, 0.012, 0.0), (0.130, 0.050, 0.012, 0.050), (0.130, 0.040, 0.010, 0.113)], n=3)  # and the one that comes to it
+    for z in (0.004, 0.052):
+        p.box("steel", v @ at(0, 0.122, z), (0.128, 0.034, 0.010), 0.002)
+    p.pipe("steel", [v @ Vector((0, 0.052, 0.095)), v @ Vector((0, 0.052, 0.150))], 0.012, None, 14)
+    p.lathe("steel", v @ at(0, 0.052, 0.140, 0, FACE), [(0, -0.012), (0.019, -0.012), (0.019, 0.012), (0, 0.012)], 16)
+    grip = [v @ Vector((-0.075, -0.004, 0.140)), v @ Vector((0.075, 0.108, 0.140))]
+    p.pipe("steel", grip, 0.0055, None, 10)
+    for a, b_ in (grip, grip[::-1]):
+        p.lathe("steel", aim(a, b_), [(0, -0.008), (0.009, -0.006), (0.011, 0.0), (0.009, 0.006), (0, 0.008)], 12)
+    # The board stands on two feet of its own at the back of the bench, clear before the quilt.
+    b = m @ at(-1.25, 1.50, 0.020)
+    for x in (-0.46, 0.46):
+        p.box("kettle_rib", b @ at(x, -0.145, -0.006), (0.040, 0.270, 0.012), 0.002)
+        p.box("kettle_rib", b @ at(x, -0.280, -0.030), (0.040, 0.008, 0.060), 0.002)
+        nut(p, b @ at(x, -0.276, -0.036), 0.007)
     shell(p, "skin_pale", b @ at(0, 0, 0.03), (1.16, 0.46, 0.06), 0.02, 0.006)
     screws(p, b @ at(0, 0, 0.06), [(a * 0.55, c * 0.20) for a in (-1, 0, 1) for c in (-1, 1)], 0.007)
     for k in range(6):
@@ -472,11 +520,16 @@ def plant_room():
         p.lathe("cast_dark", b @ at(0.33 + 0.10 * (k % 3) - 0.05 * (k // 3), 0.08 - 0.15 * (k // 3), 0.06, 0, FACE), [(0.020, 0), (0.020, 0.005), (0.012, 0.007), (0.010, 0.026), (0, 0.028)], 12)
     mark(p, b @ at(-0.125, -0.165, 0.061), "levels", 0.040)
     mark(p, b @ at(0.0, 0.205, 0.061), "minded", 0.040)
-    loom(p, [b @ Vector(q) for q in ((0.40, 0.23, 0.03), (0.40, 0.46, 0.0), (0.42, 0.90, -0.05))], 5, 3, 0.02, (0.006, 0.010), tie=0.2)
-    for x, t in ((0.10, 4), (0.34, -7)):
-        shell(p, "paper", m @ at(x, 1.222, 0.12, t, -90), (0.21, 0.28, 0.014), 0.004, 0.002)
-        ribbon(p, [m @ Vector((x + d, y, 0.12)) for d, y in ((-0.17, 1.216), (-0.105, 1.234), (0.105, 1.234), (0.17, 1.216))], 0.020, "webbing", (0, 0, 1), 0.04)
-    mark(p, m @ at(0.10, 1.2295, 0.12, 4, -90), "log", 0.16)
+    loom(p, [b @ Vector(q) for q in ((0.30, -0.10, -0.012), (0.30, -0.20, -0.034), (0.30, -0.29, -0.036))], 5, 3, 0.02, (0.006, 0.010), tie=0.2)
+    # The log lies open on a rest that leans it toward whoever is on watch.
+    stand_ = m @ at(0.02, 1.330, 0.085, 5, -48)
+    shell(p, "alu", stand_ @ at(0, 0, -0.004), (0.40, 0.27, 0.006), 0.01, 0.002)
+    p.box("alu", stand_ @ at(0, -0.134, 0.010), (0.40, 0.004, 0.030), 0.001)
+    for s in (-1, 1):
+        p.pipe("alu", [stand_ @ Vector((s * 0.16, 0.09, -0.008)), m @ Vector((0.02 + s * 0.16, 1.218, -0.02))], 0.006, None, 10)
+        p.pipe("alu", [stand_ @ Vector((s * 0.16, -0.125, -0.008)), m @ Vector((0.02 + s * 0.16, 1.218, 0.172))], 0.006, None, 10)
+    book(p, stand_, 0.19, 0.25, "log", "log2")
+    shut_book(p, m @ at(0.46, 1.215, 0.13, -11, -90), 0.20, 0.27, 0.042)
     # The plant's side: what the pipes stand off from is stiffened, and there is a rail to hang on by while one works at the taps.
     grab_rail(p, at(-2.96, 0.95, -1.05, 90), 1.6, "kettle_bare", 0.09)
     for y in (0.95,):
@@ -539,9 +592,28 @@ def kept(draw, **else_):
 
 def ticker():
     """The plant, and what carries it and its lines the last hand's breadth to her side, which is ribs deep behind them."""
+    bezel_, old.bezel = old.bezel, lambda *a, **k: None  # it had a frame with round corners, that stood on them
     p = kept(old.ticker)
+    old.bezel = bezel_
+    back, front, wide, foot, top = -0.245, 0.46, 1.03, 0.11, 2.74
+    # A case of folded plate, square, on a plinth that is bolted down; and in front of it the ring the plant was slid in through.
+    pierced(p, "plant_case", at(0, (foot + top) / 2, (front + back) / 2), rounded(wide * 2, top - foot, 0.030, 3), [moved(rounded(1.50, 2.18, 0.26, 8), 0, 1.36 - (foot + top) / 2)], front - back, 0.006)
+    bezel(p, "kettle_bare", at(0, 1.36, front - 0.10), (1.70, 2.38, 0.36), (1.42, 2.10, 0.22), 0.118, 0.006, n=8)
+    bolted(p, at(0, 1.36, front + 0.018), rounded(1.60, 2.28, 0.31, 8), 0.24, 0.013)
+    p.box("kettle_rib", at(0, foot / 2, (front + back) / 2 - 0.012), (wide * 2 - 0.05, foot + 0.004, front - back - 0.024), 0.002)  # set back, a toe's depth
+    p.box("steel", at(0, 0.005, front + 0.030), (wide * 2 + 0.10, 0.010, 0.13), 0.002)
+    for k in range(7):
+        nut(p, at((k - 3) * 0.33, 0.010, front + 0.062), 0.013)
+    for s in (-1, 1):
+        p.box("steel", at(s * (wide + 0.018), 0.005, (front + back) / 2), (0.09, 0.010, front - back), 0.002)
+        for z in (-0.10, 0.12, 0.34):
+            nut(p, at(s * (wide + 0.036), 0.010, z), 0.013)
+        screws(p, at(s * wide, (foot + top) / 2, (front + back) / 2, 90 * s), [(a * 0.31, b * 1.24 / 3) for a in (-1, 1) for b in (-3, -1, 1, 3)], 0.008)  # the sides come off
+    screws(p, at(0, (foot + top) / 2, front), [(a * 0.985, b * 1.26 / 4) for a in (-1, 1) for b in range(-4, 5, 2)], 0.008)
+    collar(p, (wide, 0.30, 0.18), (1, 0, 0), 0.034)
+    mark(p, at(-0.60, 0.20, front + 0.0004), "scuff1", 0.17, 4)
+    mark(p, at(0.42, 0.185, front + 0.0004), "scuff2", 0.12, -3)
     back = -0.235
-    loft(p, "kettle_shell", at(0, 1.36, back - 0.01), [(1.96, 2.60, 0.24, 0.0), (1.96, 2.60, 0.24, 0.30)], ends=False, n=8)
     a, b = old.BOARD
     x = -b + 0.36 + old.PX
     p.pipe("lagging", [(x, 2.36, -0.04), (x, 2.36, back - 0.02)], 0.062, None, 22)
@@ -594,9 +666,19 @@ def hold_bay():
         for e in (-1, 1):
             c = Vector((x + q.x * 0.62, y + q.y * 0.62, -0.30 + e * 0.225))
             nut(p, aim(c, c + Vector((q.x, q.y, 0)) * 0.01), 0.020)
-    # The lesser stops short of the ports.
+    # The lesser would cross the ports, so it stops short of them.
+    # Below, it goes up to a head that lies across under two of the walk's brackets, and carries them. Above, it comes down to one as long as the
+    # cold plates are wide, and those hang from the ends of that.
     for s in (-1, 1):
-        for y0, y1 in ((FLOOR, FLOOR + 5.0), (ROOF - 5.2, ROOF)):
+        x = s * (HW / 2 - 0.04)
+        loft(p, "kettle_rib", at(x, -0.46, -BAY / 2 - 0.98), [(0.34, 0.16, 0.015, 0.0), (0.34, 0.16, 0.015, 1.96)], n=2)
+        loft(p, "kettle_rib", at(x, HEAD, zc - 2.25), [(0.34, 0.20, 0.015, 0.0), (0.34, 0.20, 0.015, 4.50)], n=2)
+        for z in (zc - 2.12, zc + 2.12):
+            p.box("steel", at(s * (HW / 2 - 0.20), (HEAD + 3.06) / 2, z), (0.070, HEAD - 3.06, 0.014), 0.002)
+            for y in (3.06, 5.14):
+                p.lathe("steel", at(s * (HW / 2 - 0.20), y, z, 0, FACE), [(0.0, -0.016), (0.085, -0.016), (0.085, 0.016), (0.0, 0.016)], 22)
+            nut(p, at(s * (HW / 2 - 0.212), HEAD, z, -90 * s, FACE), 0.020)
+        for y0, y1 in ((FLOOR, -0.38), (HEAD - 0.10, ROOF)):
             loft(p, "kettle_rib", at(s * (HW / 2 - 0.02), y0, -BAY / 2, 0, -90), [(0.32, 0.26, 0.02, 0.0), (0.32, 0.26, 0.02, y1 - y0)], n=2)
             for k in range(5):
                 nut(p, at(s * (HW / 2 - 0.18), y0 + 0.4 + k * (y1 - y0 - 0.8) / 4, -BAY / 2 + 0.07, -90 * s, FACE), 0.018)
@@ -652,14 +734,14 @@ def hold_bay():
         a, b = s * (HW / 2 - 0.24), s * (HW / 2 - 0.50)
         run(p, [(a, -0.26, 0.0), (a, -0.26, -BAY)], 0.09, "lagging", 1.0, [((a, -0.26, -(k + 0.75) * BAY / 8), (0, 0, 1), (0, 0.18, 0)) for k in range(0, 8, 2)])
         run(p, [(b, -0.22, 0.0), (b, -0.22, -BAY)], 0.03, "copper", 2.0, [((b, -0.22, -(k + 0.75) * BAY / 8), (0, 0, 1), (0, 0.16, 0)) for k in range(0, 8, 2)])
-        for z in (-4.9, -9.1):
-            c = s * (HW / 2 - 0.30)  # clear of the cloth
-            run(p, [(a, -0.26, z), (c, 0.05, z), (c, 3.02, z)], 0.055, "lagging", 0.9, [((c, 1.2, z), (0, 1, 0), (s * 0.42, 0, 0)), ((c, 2.4, z), (0, 1, 0), (s * 0.42, 0, 0))], 0.12)
-            collar(p, (c, -0.005, z), (0, 1, 0), 0.055)
-            p.lathe("steel", at(c, 3.02, z), [(0.055, -0.03), (0.10, -0.03), (0.10, 0.03), (0, 0.03)], 20)
+        for z, out in ((zc + 2.12, 1), (zc - 2.12, -1)):  # each up to an end of the pipe the plates hang on
+            c, d = s * (HW / 2 - 0.30), s * (HW / 2 - 0.20)  # clear of the cloth
+            q = z + out * 0.10
+            run(p, [(a, -0.26, q), (c, 0.05, q), (c, 2.74, q), (d, 3.06, q), (d, 3.06, z)], 0.055, "lagging", 0.9, [((c, 1.2, q), (0, 1, 0), (s * 0.42, 0, 0)), ((c, 2.4, q), (0, 1, 0), (s * 0.42, 0, 0))], 0.09)
+            collar(p, (c, -0.005, q), (0, 1, 0), 0.055)
         mark(p, at(s * 7.99, 0.9 if s < 0 else 0.9, -2.0, -90 * s), "hold", 0.42)
-        for k in range(3):
-            mark(p, at(x + 0.2 * (k - 1), -0.004, -2.4 - 4.4 * k, 0, -90), f"scrape{k + 1}", 0.6, 90)
+        for k, (o, z, t) in enumerate(((-0.3, -3.1, 83), (0.35, -10.8, 118)) if s < 0 else ((0.1, -5.6, 64),)):
+            mark(p, at(x + o, -0.004, z, 0, -90), f"scrape{(2, 4, 5)[k + (2 if s > 0 else 0)]}", 0.42, t)
     # Lamps along the roof: the hoods. Their light is hung in them by the game, which knows which still burn.
     for x in (-3.2, 3.2):
         loft(p, "cast_dark", at(x, ROOF - 0.28, -BAY * 0.5 - 1.6, 0, -90), [(0.60, 2.60, 0.05, 0.0), (0.60, 2.60, 0.05, 0.02), (0.40, 2.40, 0.05, 0.16)], n=3)
@@ -709,12 +791,18 @@ def hold_head():
     # A rack of the scrapers they walked the plates with, each as long as two people.
     for k in range(4):
         x = 5.2 + 0.16 * k
-        p.pipe("alu", [(x, 0.30, -0.22), (x, 3.7, -0.16)], 0.014, None, 10)
-        loft(p, "steel", at(x, 0.30, -0.22, 0, 90), [(0.03, 0.03, 0.01, -0.03), (0.034, 0.034, 0.012, 0.03), (0.10, 0.008, 0.002, 0.07), (0.13, 0.004, 0.001, 0.26)], n=2)
-        ribbon(p, [(x + 0.030 * math.cos(a), 1.5, -0.197 - 0.030 * math.sin(a)) for a in [t * 0.7 for t in range(-1, 6)]], 0.03, "webbing", (0, 1, 0), 0.03)
-    for y in (1.5, 3.0):
-        p.box("kettle_rib", at(5.44, y, -0.11), (0.74, 0.06, 0.14), 0.004)
-    mark(p, at(5.44, 2.2, -0.10, 180), "scrapers", 0.10)
+        p.pipe("alu", [(x, 0.30, -0.40), (x, 3.7, -0.38)], 0.014, None, 10)  # well off the cloth
+        loft(p, "steel", at(x, 0.30, -0.40, 0, 90), [(0.03, 0.03, 0.01, -0.03), (0.034, 0.034, 0.012, 0.03), (0.10, 0.008, 0.002, 0.07), (0.13, 0.004, 0.001, 0.26)], n=2)
+        for y, z in ((1.5, -0.393), (3.0, -0.384)):
+            ribbon(p, [(x + 0.030 * math.cos(a), y, z - 0.030 * math.sin(a)) for a in [t * 0.7 for t in range(-1, 6)]], 0.03, "webbing", (0, 1, 0), 0.03)
+    for y in (1.5, 3.0):  # two arms out of the wall, and a bar across them
+        p.box("kettle_rib", at(5.44, y, -0.355), (0.74, 0.06, 0.03), 0.004)
+        for x in (5.12, 5.76):
+            p.box("kettle_rib", at(x, y, -0.11), (0.04, 0.06, 0.48), 0.004)
+    shell(p, "kettle_rib", at(5.44, 2.2, -0.360, 180), (0.40, 0.16, 0.006), 0.01, 0.002)
+    for x in (5.26, 5.62):
+        p.box("kettle_rib", at(x, 2.25, -0.350), (0.02, 1.52, 0.012), 0.002)
+    mark(p, at(5.44, 2.2, -0.3635, 180), "scrapers", 0.10)
     return p
 
 
@@ -744,12 +832,12 @@ def draw():
     start()
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/aft.json").read_text()).items()})
-    made = [long_way(), mouth(), beds(), partition(), plant_room(), gate(), ticker(), kept(old.tap), sling("Sling", 0.51, 1.78, 1.0, 1), sling("SlingOpen", 0.51, 1.78, 0.60, 2), sling("SlingSmall", 0.44, 1.12, 1.0, 3),
-            hold_bay(), hold_head(), hold_end(), kept(old.bank)]
+    made = [long_way(), mouth(), beds(), partition(), plant_room(), gate(), ticker(), kept(old.tap), sling("Sling", 0.51, 1.78, 1.0, 1), sling("SlingOpen", 0.51, 1.78, 0.60, 2), sling("SlingLeft", 0.55, 1.72, 0.79, 11), sling("SlingSmall", 0.44, 1.12, 1.0, 3),
+            hold_bay(), hold_head(), hold_end(), kept(old.bank, fibre="cold_plate")]
     obs = [p.done() for p in made]
     put, back = shapes.TO_BLENDER, shapes.TO_BLENDER.inverted()
     # Each room far from the next, so that none hides or darkens another; and with each, what stands in it.
-    rooms = [["KettleLong", "KettleMouth"], ["AftBeds", "AftPartition"], ["AftPlant", "AftGate"], ["Ticker2"], ["Tap"], ["Sling"], ["SlingOpen"], ["SlingSmall"], ["HoldBay"], ["HoldHead"], ["HoldEnd"], ["ColdBank"]]
+    rooms = [["KettleLong", "KettleMouth"], ["AftBeds", "AftPartition"], ["AftPlant", "AftGate"], ["Ticker2"], ["Tap"], ["Sling"], ["SlingOpen"], ["SlingLeft"], ["SlingSmall"], ["HoldBay"], ["HoldHead"], ["HoldEnd"], ["ColdBank"]]
     for k, names in enumerate(rooms):
         for n in names:
             bpy.data.objects[n].matrix_world = put @ at(k * 60.0, 0, 0) @ (STANDS[n][0] if n in STANDS else at()) @ back
