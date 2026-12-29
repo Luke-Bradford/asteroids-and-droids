@@ -207,9 +207,10 @@ def creased(rows, wide, high, seed, much=0.0016):
     return out
 
 
-def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0):
+def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0, folded=False):
     """Lay the finished cloth into a piece, every `step`th thread of it. `turned`: its other side. `stripes`: (from, to, what), measured down it in
-    metres. `hem`: what the outermost row is bound with. `keep`: told where a square of it is and which way that faces, says whether it is wanted. Gives back its corners."""
+    metres. `hem`: what the outermost row is bound with. `keep`: told where a square of it is and which way that faces, says whether it is wanted.
+    `folded`: its first row is where it was folded over, and has no hem. Gives back its corners."""
     face = facing(rows)
     n, m = rows.shape[:2]
     js, is_ = threads(n, step, hem, fine), threads(m, step, hem)
@@ -223,7 +224,7 @@ def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(),
         for b, (i0, i1) in enumerate(zip(is_, is_[1:])):
             if keep and not keep(rows[(j0 + j1) // 2, (i0 + i1) // 2], face[(j0 + j1) // 2, (i0 + i1) // 2] * (-1 if turned else 1)):
                 continue
-            rim = hem and (a in (0, len(js) - 2) or b in (0, len(is_) - 2))
+            rim = hem and (a in ((len(js) - 2,) if folded else (0, len(js) - 2)) or b in (0, len(is_) - 2))
             q = [(vs[a][b], i0, j0), (vs[a][b + 1], i1, j0), (vs[a + 1][b + 1], i1, j1), (vs[a + 1][b], i0, j1)]
             # Cut along the longer way: a fold runs along that one, and the shorter goes over it. And the same on both sides, or one comes through the other.
             long = np.linalg.norm(rows[j0, i0] - rows[j1, i1]) < np.linalg.norm(rows[j0, i1] - rows[j1, i0])
@@ -237,16 +238,16 @@ def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(),
     return vs, js, is_
 
 
-def bound(p, top, under, mat):
-    """The edge of a blanket: from the rim of its one side to the rim of the other."""
+def bound(p, top, under, mat, fold=None):
+    """The edge of a blanket: from the rim of its one side to the rim of the other. `fold`: what its first row is of, where that is a fold and no hem."""
     ring = lambda v: v[0] + [r[-1] for r in v[1:]] + v[-1][-2::-1] + [r[0] for r in v[-2:0:-1]]
     a, b = ring(top), ring(under)
     if len(a) != len(b):
         return
-    slot = p._slot(mat)
+    slot, first = p._slot(mat), p._slot(fold or mat)
     for k in range(len(a)):
         n = (k + 1) % len(a)
         f = p.bm.faces.new((a[n], a[k], b[k], b[n]))
-        f.material_index, f.smooth = slot, True
+        f.material_index, f.smooth = first if k < len(top[0]) - 1 else slot, True
         f.normal_update()
         p.inward.append((f, f.calc_center_median() + f.normal))
