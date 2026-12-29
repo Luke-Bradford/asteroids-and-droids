@@ -4,6 +4,7 @@ blender --background --factory-startup --python tools/blender/garden.py -- <out.
 Each plant stands at 0 full grown. The game thins, turns and shrinks them, and colours them itself (mill/leaf.gdshader): "sprout" is leaf and
 stem, "straw" is what is eaten of it.
 """
+import json
 import math
 import random
 import sys
@@ -14,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector  # noqa: E402
 from parts import FACE, bar, bezel, grab, latch, pod, screws, shell, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
+
+MARKS = json.loads((Path(__file__).resolve().parents[2] / "assets/marks/garden.json").read_text(encoding="utf8"))  # drawn by tools/marks.py
 
 
 def blade(p, mat, line, wide, fold=0.25, up=None):
@@ -103,8 +106,8 @@ def case():
     p = Piece("SeedCase")
     for s, deep, mat in ((-1, 0.105, "ceramic"), (1, 0.085, "ceramic")):
         shell(p, mat, at(0, 0, s * (0.006 + deep / 2)), (0.50, 0.34, deep), 0.055, 0.022)
-        for x in (-0.14, 0.14):  # ribs pressed in it, for stacking
-            pod(p, mat, at(x, 0, s * (0.006 + deep), 0 if s > 0 else 180), (0.060, 0.25, 0.008), 0.026, 0.006)
+        for x in (-0.192, 0.192):  # ribs pressed in it, for stacking
+            pod(p, mat, at(x, 0, s * (0.006 + deep), 0 if s > 0 else 180), (0.040, 0.23, 0.008), 0.018, 0.006)
     shell(p, "rubber", at(0, 0, 0), (0.488, 0.328, 0.016), 0.05, 0.004)
     for x in (-0.15, 0.15):
         bar(p, "steel", at(x, 0.166, 0.004), (0.052, 0.014, 0.060), 0.006)
@@ -112,24 +115,35 @@ def case():
     p.pipe("rubber", [(-0.075, 0.168, -0.03), (-0.070, 0.205, -0.03), (0.070, 0.205, -0.03), (0.075, 0.168, -0.03)], 0.010, 0.022, 10)
     for x in (-0.075, 0.075):
         bar(p, "steel", at(x, 0.166, -0.03), (0.034, 0.018, 0.034), 0.006)
-    pod(p, "line", at(0, 0.02, 0.092), (0.155, 0.105, 0.006), 0.012, 0.003)
     for x in (-0.18, 0.18):  # hinges, below
         p.lathe("steel", at(x, -0.170, 0.0, 0, 0, 90), [(0, -0.03), (0.010, -0.03), (0.010, 0.03), (0, 0.03)], 12)
     wear_rims(p, 0.006, 0.002)
+    label(p, "seed", 0.215, 0.0925)
     return p.done()
 
 
+def label(p, name, high, z):
+    """What is written on it, out of the garden's own sheet, facing along z."""
+    u0, v0, u1, v1, shape = MARKS[name]
+    uv, w, h = p.bm.loops.layers.uv.verify(), high * shape / 2, high / 2
+    f = p.bm.faces.new([p.bm.verts.new(Vector(q)) for q in ((-w, -h, z), (w, -h, z), (w, h, z), (-w, h, z))])
+    f.material_index, f.smooth = p._slot("mark"), False
+    p.inward.append((f, Vector((0, 0, z + 1))))  # one face alone has no outside to be guessed at
+    for l, c in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+        l[uv].uv = c
+
+
 def rack():
-    """A plate on the wall with a foot to it and two straps, let down. The case stands 0.12 out from it."""
+    """A plate on the wall with a foot to it, whose lip the case stands behind, and two springs that lie on the case and keep it there: one pulls and
+    it comes. The case stands 0.12 out from the plate."""
     p = Piece("SeedRack")
     shell(p, "frame", at(0, 0, 0.010), (0.60, 0.44, 0.020), 0.05, 0.006)
     screws(p, at(0, 0, 0.020), [(-0.26, 0.18), (0.26, 0.18), (-0.26, -0.18), (0.26, -0.18)], 0.011)
     bar(p, "steel", at(0, -0.196, 0.120), (0.46, 0.016, 0.210), 0.008)
     bar(p, "steel", at(0, -0.180, 0.220), (0.46, 0.040, 0.012), 0.005)
-    for x in (-0.14, 0.14):
-        bar(p, "steel", at(x, 0.196, 0.030), (0.060, 0.022, 0.030), 0.006)
-        blade(p, "cloth", [(x, 0.196, 0.045), (x + 0.004, 0.10, 0.052), (x + 0.010, -0.05, 0.040), (x + 0.006, -0.17, 0.050), (x + 0.014, -0.30, 0.046), (x + 0.022, -0.40, 0.060)], (0.040,) * 6, 0.02, Vector((0, 0, 1)))
-        bar(p, "steel", at(x + 0.022, -0.41, 0.060), (0.052, 0.030, 0.010), 0.004)
+    for x in (-0.205, 0.205):
+        bar(p, "steel", at(x, 0.192, 0.025), (0.040, 0.046, 0.012), 0.004)
+        bar(p, "steel", at(x, 0.177, 0.052), (0.034, 0.006, 0.060), 0.002)
     wear_rims(p, 0.006, 0.002)
     return p.done()
 
@@ -138,4 +152,4 @@ if __name__ == "__main__":
     start(0.006, 0.10, 0.2)
     for make in (wheat, greens, beans, case, rack):
         make()
-    export(sys.argv[sys.argv.index("--") + 1])
+    export(sys.argv[sys.argv.index("--") + 1], marks=True)
