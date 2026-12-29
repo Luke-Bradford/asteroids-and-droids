@@ -13,12 +13,15 @@ const SHIP := Vector3(-24, -10, 100)
 ## The lamps under the landings have cells on the outside and next to nothing to keep it in: how many seconds they last in the dark.
 const KEEPS := 9.0
 const LAMPS := "tom"
+## The torn bay is felt as it was first made, and seen as TomCoat has it.
+const FELT := "TomTorn"
+## A shadow's edge goes over the plate all the time as she turns: as hard as it is on the ship, it would go in steps.
+const SOFT := 4.0
 const ROPES := 2.7
 ## A length of them, as it is modelled.
 const ROPE := 110.13
 ## How far from the middle line each of the four hangs, both ways.
 const SPREAD := 2.7
-const RUST := Color(1.0, 0.42, 0.16)
 
 var game: MillGame
 var _built := false
@@ -27,6 +30,8 @@ var homes := MillHomes.new()
 ## What is drawn for whoever is on the works' side of the still point, and for whoever is on the homes'.
 var _low := Node3D.new()
 var _high := Node3D.new()
+## What lies over all that on the outside, on either side of the still point.
+var _coats: Array[TomCoat] = []
 var _tops := false
 ## The roof of the homes, as whoever is still on the works' side sees it.
 var _head: MeshInstance3D
@@ -57,11 +62,11 @@ static func _up() -> Array[MillSpan]:
 func setup(g: MillGame) -> void: game = g; _sun = g.sun.basis; position = MillTurn.STILL; add_child(_far); add_child(_low); add_child(_high); _low.add_child(pour); _high.position = MillTurn.HEAD - MillTurn.STILL; _high.add_child(homes); homes.position.y = MillHome.DECK
 
 
-## Every great piece of it and where that goes, from the still point: whether it is solid, and whether it stands on its head from here. MillTom hangs the same out for the ship to see.
+## Every great piece of it and where that goes, from the still point, and whether it is solid. MillTom hangs the same out for the ship to see.
 static func pieces() -> Array:
-	var out: Array = [["TomStill", Vector3(0, -BAY * 0.5, 0), true], ["TomTorn", Vector3(0, BAY * 0.5, 0), true]]
+	var out: Array = [["TomStill", Vector3(0, -BAY * 0.5, 0), true], [FELT, Vector3(0, BAY * 0.5, 0), true]]
 	for k in BAYS: var y := -BAY * (k + 1.5); out.append_array([["TomBay" if k % 2 == 0 else "TomBayB", Vector3(0, y, 0), true], ["TomDeck" if k < BAYS - 1 else "TomFoot", Vector3(0, y, 0), true]])
-	return out + [["TomHouse", Vector3(0, -BAY * (BAYS + 0.5) - 0.6, 0), false], ["HomeShell", Vector3(0, -MillHome.DECK, 0), false, true], ["TomRopes", Vector3(0, 6.5, 0), false], ["TomRopes", Vector3(0, 6.5 + ROPE, 0), false]]
+	return out + [["TomRopes", Vector3(0, 6.5, 0), false], ["TomRopes", Vector3(0, 6.5 + ROPE, 0), false]]
 
 
 ## What the four ropes look like: round, and their strands laid on them by a shader.
@@ -81,20 +86,25 @@ func _build() -> void:
 	# It parted a hundred years ago, and the shaft has had no air in it since: bare metal and primer there, and no rust.
 	var was := hall.filth; hall.filth = 0.5; var had := hall.group; hall.group = LAMPS; hall.aired = false
 	for e: Array in pieces():
-		var over := e.size() > 3; var m := _put(e[0], e[1]); if over: m.basis = MillTurn.OVER
+		var m := _put(e[0], e[1])
 		if e[2]: MillSolid.like(m)
+		if e[0] == FELT: m.visible = false
 		if e[0] == "TomRopes": laid(m)
-		# And the whole of it again from the other side, but for what is built there properly.
-		if over: continue
+		# And the whole of it again from the other side.
 		var n := _put(e[0], MillTurn.OVER * (e[1] as Vector3)); n.basis = MillTurn.OVER; n.reparent(_high, false); if e[0] == "TomRopes": laid(n)
-		if e[0] in ["TomStill", "TomTorn"]: MillSolid.like(n)
+		if e[0] in ["TomStill", FELT]: MillSolid.like(n)
+		if e[0] == FELT: n.visible = false
 	for k in BAYS - 1: var l := OmniLight3D.new(); l.position = Vector3(-1.2, -BAY * (k + 1.5) - 1.0, 0); l.light_color = Color(0.93, 0.96, 1.0); l.light_energy = 3.4; l.omni_range = 11.5; l.omni_attenuation = 1.3; l.light_specular = 0.2; hall.hang(l); l.reparent(_low, false)
+	for k in 2: var c := TomCoat.new(); (_low if k == 0 else _high).add_child(c); c.basis = Basis.IDENTITY if k == 0 else MillTurn.OVER; _coats.append(c)
 	hall.filth = was; hall.group = had; _head = MillHomes.head(hall, _low, Transform3D(MillTurn.OVER, Vector3(0, -MillHome.DECK, 0))); _ship = Harrow.new(game.sim.on.commons); _ship.position = SHIP - MillTurn.PLACE; _far.add_child(_ship)
 	for at: Vector3 in [Vector3.ZERO, MillTurn.HEAD - MillTurn.STILL]: _weightless(at)
 	for k in 3: var o := OmniLight3D.new(); o.omni_range = 9.5; o.light_color = Color(0.86, 0.90, 1.0); o.light_specular = 0.0; _low.add_child(o); _glow.append(o)
-	for e: Vector2 in [Vector2(-137.0, 12.0)]: var l := OmniLight3D.new(); l.position = Vector3(0, e.x, 14); l.light_color = RUST; l.omni_range = e.y; l.light_energy = 5.0; _low.add_child(l)
+	var lamp := OmniLight3D.new(); lamp.position = TomCoat.LAMP; lamp.light_color = TomCoat.GLOW; lamp.omni_range = 14.0; lamp.light_energy = 5.0; _low.add_child(lamp)
 	pour.setup(game); homes.setup(game); for id: int in game.things: _hold(id, false)
 	for c: int in game.ropes: homes.strings(c)
+	# The homes' plain shell is what one stands on and bumps into there. What is seen of it from outside is the coat's.
+	for m: MeshInstance3D in homes.find_children("*", "MeshInstance3D", true, false): if m.mesh == game.view.hall.pieces.HomeShell: m.visible = false
+	_coats[1].lived(true); TomCoat.shut_out(self, [lamp] + homes.find_children("Burns", "", true, false) + _head.find_children("Burns", "", true, false))
 
 
 ## Until there is a floor there, what lies there is held.
@@ -152,8 +162,9 @@ func show_as(_dt: float) -> void:
 	var now := here(); var sky := game.world.environment.sky.sky_material as ShaderMaterial
 	if now:
 		var top := MillTurn.top(game.body.position); _low.visible = not top; _high.visible = top; _far.position = _high.position if top else Vector3.ZERO; if top != _tops or not _here: _tops = top; _fits(top)
-		var round := Basis(Vector3.BACK, game.sim.turn.lies(game.body.position)); game.sun.basis = round.inverse() * _sun; _far.basis = round.inverse(); _shine(_dt); sky.set_shader_parameter("turn", round)
-	elif _here: game.sun.basis = _sun; sky.set_shader_parameter("turn", Basis.IDENTITY)
+		game.sun.shadow_blur = SOFT; var round := Basis(Vector3.BACK, game.sim.turn.lies(game.body.position)); game.sun.basis = round.inverse() * _sun; _far.basis = round.inverse(); _shine(_dt); sky.set_shader_parameter("turn", round)
+		if not _coats.is_empty(): _coats[1 if top else 0].lit(game.sun.global_basis.z, round.inverse() * TomCoat.FILL)
+	elif _here: Hall.reach(game.sun, false); game.sun.basis = _sun; sky.set_shader_parameter("turn", Basis.IDENTITY)
 	if now != _here: game.rock.visible = not now; game.boats.visible = not now  # those are where the ship is
 	if now and _tops and _built: homes.show_as(_dt)
 	else:
