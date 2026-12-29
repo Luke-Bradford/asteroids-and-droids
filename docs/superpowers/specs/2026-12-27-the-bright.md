@@ -143,6 +143,54 @@ Alone, every bit of it can be done with mirrors propped in place.
 | 6 | **The ward** | Twenty-four beds in two rows, one long window in the roof | The chalk; then the last stool |
 | 7 | **The front** (not needed) | The sunward side: brown mirrors, dead cells, and the heat | Enough mirrors there still for whoever wants to melt something |
 
+## Three things on her deck, before they are modelled
+
+```
+NAME          The stem. The lever at its foot is the drag.
+WHAT IT DOES  Holds the shade between her and the sun, and lets it turn.
+REAL TRADE    A sunshield on a boom, and a bearing. Five skins with gaps between them, so that heat leaks out sideways, are how such shields
+              are made now. Sails of film that are held flat by being spun have flown. Invented: how long it has gone on.
+HOW           The foot is fixed to her. Above head height it ends in a crown of magnets, and the rest of the mast floats over that on a
+              ring of black ceramic, two fingers clear all round. That works while the ceramic is colder than 92 K, and so only in the
+              dark. The turning ring has a skirt of copper. The drag lifts two shoes of magnets round the skirt, and they slow it with
+              nothing touching.
+WHY SO        A shade held still goes brown on one spot first. Turned, it ages evenly, and the turning helps to keep it flat.
+WHO MINDED IT One person, once a watch: a hand laid on the crown to feel that it was cold, and a stroke on the slate.
+A HUNDRED YEARS LATER   It has never worn, for nothing touches. The slate stops. The shade tore, so now the sun drives it.
+THE PLAYER    Throws the drag and waits for the light to stop; lets it go again; goes up the cord.
+SEEN FROM 20 M   A pale stalk that goes up out of the lamp and does not come to an end. The dark ring turns. The foot does not.
+SEEN FROM 1 M    The gap, with the lamp showing through it. The lever's grip, red, worn to metal by one hand. Frost nowhere: there is no water.
+SOUND         Asleep: a hum too low to be sure of. Dragged: a long groan that comes down the mast. Dropped: a scrape, and silence.
+LEAVES OUT    Bearings, grease, gear teeth, a motor. Rivets.
+
+NAME          The back of the shade.
+WHAT IT DOES  Keeps the sun off a hundred and sixty people.
+REAL TRADE    Film a fortieth of a millimetre thick, coated bright, in five skins held apart at the rim.
+HOW           Fifteen folding lattice booms run out from the head of the stem. Each skin is hung between them and is a little smaller than the
+              one in front of it.
+WHO MINDED IT Whoever could be spared, with a needle as long as a hand and a reel of cord.
+A HUNDRED YEARS LATER   The front skins have gone brown and brittle. One seam went, and the sun has pushed its lips back so that they curl
+              towards the dark. Somebody laced the first two metres. The needle is still in it, on its thread.
+THE PLAYER    Hangs from it by the hands, goes round with it, laces it, cuts it.
+SEEN FROM 20 M   A dull silver ceiling, creased, with dark ribs, and in it a white slot that cannot be looked at.
+SEEN FROM 1 M    One's own lamp, broken up in a thousand creases. Five edges, one behind the other, each lit from in front. The needle.
+SOUND         Film ticking as the light goes over it, felt in the hands.
+LEAVES OUT    Any glow of its own. Straight edges on the tear. Panels.
+
+NAME          The linen room. The stores, to a visitor.
+WHAT IT DOES  Kept what a shade and a ward are mended with.
+REAL TRADE    A hospital's linen room: clean things counted out, used things counted in.
+HOW           Sheets of bright film, each stretched on a light frame with a hand grip at either side, stand on edge in slots like plates in a
+              rack, each in a pale sleeve. There are forty slots and five sheets.
+WHO MINDED IT Whoever was on nights. Folding was what one did when there was nothing else to do.
+A HUNDRED YEARS LATER   A seam in the roof has opened, 25 centimetres by five metres, and once in five minutes the light comes in by it. Along the
+              floor under it there is a pale stripe, where a hundred years of that have bleached everything it touched.
+THE PLAYER    Takes a sheet, stands in the blade with it by accident, and sees where the light goes.
+SEEN FROM 20 M   A low plain house with a crack in its roof.
+SEEN FROM 1 M    Thirty-five empty slots with a name under each: who has it. Folded blankets, corners square. The bleached stripe.
+LEAVES OUT    Boxes with labels. Bottles. Red crosses.
+```
+
 ## Measured
 
 Metres from the foot of the mast, on the deck: x out along her side, z along it, y up, towards the sun. Nothing falls anywhere here; feet hold to steel.
@@ -154,7 +202,7 @@ The tear lets light by between 20 and 50 m from the mast. So **within 20 m it is
 | Lock, round, 1.1 m clear | (8, 0, -18), opening towards the mast | Never |
 | Stores | x 13 to 22, z -26 to -14, 2.7 m high. A slot in the roof, 0.25 by 5 m, at x 20.5 | One blade, 0.25 m wide, once a turn |
 | The foot of the mast | (0, 0, 0), a round house 7 m across, open on the side of the lock. Brake, and the bearing in its collar 3 m up | Never, unless somebody sends it there |
-| The line up the mast | From (2.2, 1, 0) to (2.2, 59, 0), hand over hand | Dark, close to the mast |
+| The cord up the mast | 1.5 m out from its middle, from 1.7 m up to 59 m, hand over hand. It is made fast to the part that turns, and goes round with it. At 57.4 m there is a head to hold to | Dark, close to the mast |
 | Back of the shade | y 59, seen from below: ribs, five skins, the edges of the tear, laced for its first two metres from the inner end | Along the edge of the tear |
 | Her side | Open deck, x 22 to 36, z -22 to 22, with a rail along the inner edge | All of it, in turn |
 | Two alcoves | (34.6 to 36, z -13 to -10) and (34.6 to 36, z 2 to 5), roofed | Never |
