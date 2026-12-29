@@ -109,9 +109,9 @@ void fragment() {
 	float tufts = texture(lumps, vec3(p.x * 1.6, round_ * 1.7, off * 0.9)).r; float under = smoothstep(0.02, 0.50, p.y); float reach = (0.030 + 0.17 * smoothstep(0.30, 0.70, slow * 0.7 + tufts * 0.3)) * mix(0.16, 1.0, under); float white = smoothstep(reach * 1.35 + 0.01, reach * 0.65, off + (pins - 0.5) * 0.05 * under) * mix(0.55, 0.50 + 0.45 * tufts, under);
 	for (int k = 0; k < 5; k++) { float r = length(at - LINES[k].xy) - LINES[k].z; white = max(white, smoothstep(0.045, 0.0, r + (pins - 0.5) * 0.02 - 0.03 * (slow - 0.5)) * (0.35 + 0.35 * pins)); }
 	// Smears of rime on the face, where a breath of vapour met it.
-	float smear = smoothstep(0.50, 0.85, texture(lumps, p * 2.1 + waves * 0.5).r) * smoothstep(0.55, 0.80, lump(p * 0.6 + 0.7)); white = max(white, smear * (0.03 + 0.20 * pins) * clear);
+	float smear = smoothstep(0.50, 0.85, texture(lumps, p * 2.1 + waves * 0.5).r) * smoothstep(0.55, 0.80, lump(p * 0.6 + 0.7)); white = max(white, smear * (0.03 + 0.20 * pins) * clear * smoothstep(0.4, 1.8, here));
 	// The hot edge left a skin on every face it cut, thin, and in waves.
-	white = max(white, (abs(n0.x) > 0.7 && mine.x == 0.0 ? 0.0 : 1.0) * (0.022 + 0.075 * smoothstep(0.35, 0.85, texture(lumps, TURNED * p * 3.7).r * 0.55 + texture(lumps, TURNED * p * 15.0).r * 0.45) * smoothstep(0.2, 1.8, here) * (0.4 + 0.6 * texture(lumps, p * 0.95 + 0.2).r)) * mix(0.15, 1.0, clear));
+	white = max(white, (abs(n0.x) > 0.7 && mine.x == 0.0 ? 0.0 : 1.0) * (0.020 + 0.050 * smoothstep(0.35, 0.85, texture(lumps, TURNED * p * 3.7).r * 0.55 + texture(lumps, TURNED * p * 15.0).r * 0.45) * smoothstep(0.2, 1.8, here) * (0.4 + 0.6 * texture(lumps, p * 0.95 + 0.2).r)) * mix(0.15, 1.0, clear));
 
 	// Inside: a pale core along the middle of the roof, where the last of it froze, and breaks that show as faces when a lamp stands right for them.
 	vec3 glow = shine * mix(0.15, 1.0, clear); float cloud = 0.0; float core = 0.0; float scars = 0.0; vec3 dd = refract(look, smooth_n, 1.0 / THICKER); float straight = min(far, 7.0);
@@ -120,7 +120,7 @@ void fragment() {
 		if (half_ > 0.0) {
 			half_ = sqrt(half_ / gg); float t0 = clamp(mid - half_, 0.0, straight); float t1 = clamp(mid + half_, 0.0, straight); float each = (t1 - t0) / 7.0; vec3 m = TURNED * (p + dd * clamp(mid, t0, min(t1, t0 + 0.8))); core = texture(lumps, m * 5.1).r * 0.5 + texture(lumps, m * 14.0).r * 0.5; core = smoothstep(0.30, 0.70, core);
 			for (int k = 0; k < 7; k++) { vec3 i = p + dd * (t0 + each * (float(k) + 0.5)); if (!is_left(ivec3(floor((i - FIRST) / BLOCK)))) { continue; }
-				vec2 r = vec2(i.z - AXIS - 0.12, i.y - 1.74); cloud += each * smoothstep(0.40, 0.04, length(r * vec2(1.3, 1.0)) + (texture(lumps, i * vec3(0.10, 0.9, 0.9)).r - 0.5) * 0.5) * (0.35 + 1.3 * smoothstep(0.25, 0.75, texture(lumps, i * vec3(0.16, 2.4, 2.4) + 0.3).r)) * 1.0 * exp(-drinks.g * distance(p, i)); }
+				vec2 r = vec2(i.z - AXIS - 0.12, i.y - 1.74); cloud += each * smoothstep(0.40, 0.04, length(r * vec2(1.3, 1.0)) + (texture(lumps, i * vec3(0.10, 0.9, 0.9)).r - 0.5) * 0.5) * (0.35 + 1.3 * smoothstep(0.25, 0.75, texture(lumps, i * vec3(0.16, 2.4, 2.4) + 0.3).r)) * 0.65 * exp(-drinks.g * distance(p, i)); }
 		}
 	}
 	cloud = (1.0 - exp(-cloud)) * (0.62 + 0.30 * core);
@@ -131,8 +131,8 @@ void fragment() {
 		scars = max(scars, smoothstep(max(0.0035, here * 0.0011), 0.0, abs(dot(arm, l) - bow) / max(0.2, lean)) * smoothstep(1.0, 0.75, edge) * smoothstep(0.30, 0.62, texture(lumps, p * 3.7).r));
 		float t = dot(breaks[k].xyz - p, l) / slant; vec3 i = p + dd * t; t += (lump(i * 0.9 + float(k) * 0.37) - 0.5) * 0.30 / (sign(slant) * max(0.35, abs(slant))); if (t <= 0.0 || t >= straight) { continue; } i = p + dd * t; if (!is_left(ivec3(floor((i - FIRST) / BLOCK)))) { continue; }
 		arm = i - breaks[k].xyz; edge = length(arm) / breaks[k].w + (lump(i * 0.8 + float(k) * 0.31) - 0.5) * 1.0; float is = smoothstep(1.0, 0.55, edge) * smoothstep(0.0, 0.3, straight - t) * smoothstep(0.5, 1.4, here + t); if (is <= 0.0) { continue; }
-		vec3 m = normalize(l + rough(i * 0.45) * 0.45 + rough(i * 1.9) * 0.10); float r = here + t; float veil = smoothstep(0.40, 0.85, texture(lumps, TURNED * i * 1.5 + float(k) * 0.3).r) * (0.6 + 0.8 * texture(lumps, TURNED * i * 9.0).r);
-		glow += is * COLD * lit * pow(abs(dot(dd, m)), 40.0) * 0.30 / (1.0 + r * r * 0.10); cloud = max(cloud, is * (0.08 * veil * smoothstep(0.35, 0.65, texture(lumps, TURNED * i * 5.3).r) + 0.04 * pow(1.0 - abs(slant), 3.0)) * exp(-t * 0.25));
+		vec3 m = normalize(l + rough(i * 0.45) * 0.45 + rough(i * 1.9) * 0.16 + rough(i * 6.3) * 0.10); float r = here + t; float veil = smoothstep(0.40, 0.85, texture(lumps, TURNED * i * 1.5 + float(k) * 0.3).r) * (0.6 + 0.8 * texture(lumps, TURNED * i * 9.0).r);
+		glow += is * COLD * lit * pow(abs(dot(dd, m)), 900.0) * 0.40 / (1.0 + r * r * 0.10); cloud = max(cloud, is * (0.08 * veil * smoothstep(0.35, 0.65, texture(lumps, TURNED * i * 5.3).r) + 0.04 * pow(1.0 - abs(slant), 3.0)) * exp(-t * 0.25));
 	}
 	white = max(white, scars * 0.75);
 	// Where a cutter is at it.
