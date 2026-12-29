@@ -6,8 +6,9 @@ render_mode cull_disabled, specular_schlick_ggx;
 instance uniform float layer = 0.0; // 0 is the one nearest the deck. Those in front of it come a little further into the tear, each one
 varying vec2 at;
 varying vec3 stands;
+varying float at_y;
 
-void vertex() { at = VERTEX.xz; stands = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { at = VERTEX.xz; at_y = VERTEX.y; stands = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	float r = length(at); float bare = left_(at); float jag = ragged(at + layer * 7.3);
@@ -28,7 +29,7 @@ void fragment() {
 	float shut = smoothstep(0.03, -0.15, r - mix(in_, out_, laced)) * step(in_ - 0.4, r) * smoothstep(wide * 1.25, wide * 0.8, abs(a)) * step(0.001, laced); float lat = at.y;
 	float pleat = r * 3.4 + swell(vec2(r * 1.3, sign(lat) * 4.0)).z * 3.0 + lat * 0.12; float gather = shut * (0.35 + 0.65 * exp(-abs(lat) / 1.6));
 	slope += vec2(cos(pleat * TAU), 0.0) * 0.50 * gather * (1.0 - smoothstep(0.25, 0.8, px * 3.4 * 3.0)) + vec2(0.0, -sign(lat)) * 0.45 * shut * exp(-abs(lat) / 0.35);
-	vec3 n = normalize(vec3(slope.x, -1.0, slope.y)); if (CAMERA_POSITION_WORLD.y > stands.y) n = -n;
+	vec3 n = normalize(vec3(slope.x, -1.0, slope.y)); float under = step((inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).y, at_y); if (under < 0.5) n = -n; // she may lie any way up, seen from the ship
 	vec3 nw = normalize((MODEL_MATRIX * vec4(n, 0.0)).xyz); NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	float crease = max(max(smoothstep(0.03, 0.0, c1.z) * f1, smoothstep(0.05, 0.0, c2.z) * 0.8 * f2), smoothstep(0.07, 0.0, c3.z) * 0.5 * f3);
 	// Seams, where one width of film was welded to the next, and tape over the worst of them.
@@ -38,7 +39,7 @@ void fragment() {
 	vec3 film = mix(vec3(0.66, 0.655, 0.64), vec3(0.40, 0.29, 0.19), sun_) * (1.0 - 0.05 * crease) * (0.90 + 0.18 * swell(at * 0.23).z) * mix(1.0, 0.72, band) * mix(1.0, 0.45, line);
 	ALBEDO = film; METALLIC = mix(0.92, 0.55, sun_); float lost = 0.075 * (1.0 - f1) + 0.09 * (1.0 - f2) + 0.075 * (1.0 - f3) + 0.045 * (1.0 - f4); ROUGHNESS = clamp(0.17 + lost * 1.4 + 0.15 * sun_ + 0.10 * band, 0.05, 1.0); SPECULAR = 0.5;
 	// What it mirrors: her deck, and on it the lit place.
-	vec3 see = normalize(stands - CAMERA_POSITION_WORLD); vec3 back = reflect(see, nw); vec3 turned_back = normalize((inverse(MODEL_MATRIX) * vec4(back, 0.0)).xyz); float under = step(CAMERA_POSITION_WORLD.y, stands.y);
+	vec3 see = normalize(stands - CAMERA_POSITION_WORLD); vec3 back = reflect(see, nw); vec3 turned_back = normalize((inverse(MODEL_MATRIX) * vec4(back, 0.0)).xyz);
 	vec3 seen = mirrored(at, turned_back, 60.0, 60.0 * (0.10 + lost * 1.7)) * under;
 	// The deck lights all of it a little, whichever way it leans.
 	EMISSION = film * (seen * mix(0.80, 0.35, sun_) + thrown_up(at, 60.0) * under * clamp(0.75 + 2.4 * dot(slope, vec2(0.5, 0.3)), 0.20, 2.0) );

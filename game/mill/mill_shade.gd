@@ -22,14 +22,14 @@ var _hub: Node3D
 
 
 func _init(hub: Node3D, paint: ShaderMaterial, skins: Fitted) -> void:
-	_hub = hub; paint.shader = load("res://kit/shade.gdshader"); _paints.append(paint); var film := PlaneMesh.new(); film.size = Vector2.ONE * MillGlare.OVER * 2.0
+	_hub = hub; _paints.append(paint); var film := PlaneMesh.new(); film.size = Vector2.ONE * MillGlare.OVER * 2.0
 	for k in SKINS: var m := _hang(film, paint, APART[k]); m.set_instance_shader_parameter("layer", float(k))
 	var lip := _lip(ROUND); var ring := _lip(ROUND_HOLE)
 	for k: int in LIPPED:
 		_hang(lip, _lip_paint(k, false), APART[k]); if k == 1: continue
 		var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = ring; many.instance_count = MillGlare.HOLES; for i in MillGlare.HOLES: many.set_instance_transform(i, Transform3D.IDENTITY)
 		var all := _many(many, APART[k]); all.material_override = _lip_paint(k, true)
-	for t: Array in [["over", MillGlare.OVER], ["in_", MillGlare.IN], ["out_", MillGlare.OUT], ["wide", MillGlare.WIDE], ["hole", MillGlare.HOLE], ["bright", MillParasolRoom.BRIGHT]]: _tell(t[0], t[1])
+	for p in _paints: fits(p)
 	var booms := MultiMesh.new(); booms.transform_format = MultiMesh.TRANSFORM_3D; booms.mesh = dressed("BoomLength", skins); booms.instance_count = BOOMS * LENGTHS; var long := (MillGlare.OVER - 0.3 - FROM) / LENGTHS
 	for b in BOOMS: for k in LENGTHS: booms.set_instance_transform(b * LENGTHS + k, Transform3D(Basis(Vector3.UP, -(b + 0.5) * TAU / BOOMS), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3(long / 2.0, 1, 1)), Vector3(FROM + k * long, -UNDER, 0)))
 	_many(booms, 0.0); _needle = skins.put("Needle"); _hub.add_child(_needle); _plain(_needle)
@@ -57,10 +57,15 @@ static func _lip(round_: int) -> ArrayMesh:
 	var all := []; all.resize(Mesh.ARRAY_MAX); all[Mesh.ARRAY_VERTEX] = at; all[Mesh.ARRAY_TEX_UV] = uv; all[Mesh.ARRAY_NORMAL] = up; all[Mesh.ARRAY_INDEX] = by; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all); return m
 
 
+## What never changes about her shade, and what does, for a paint that has it in it.
+static func fits(p: ShaderMaterial) -> void:
+	if p.shader == null: p.shader = load("res://kit/shade.gdshader")
+	for t: Array in [["over", MillGlare.OVER], ["in_", MillGlare.IN], ["out_", MillGlare.OUT], ["wide", MillGlare.WIDE], ["hole", MillGlare.HOLE], ["bright", MillParasolRoom.BRIGHT]]: p.set_shader_parameter(t[0], t[1])
+static func now(p: ShaderMaterial, g: MillGlare) -> void:
+	var all := PackedVector2Array(g.holes); all.resize(MillGlare.HOLES); p.set_shader_parameter("laced", g.laced); p.set_shader_parameter("holes", all); p.set_shader_parameter("many", g.holes.size()); p.set_shader_parameter("turned", g.turn)
+
+
 ## What is torn, laced and cut has changed.
 func is_now(g: MillGlare) -> void:
-	var all := PackedVector2Array(g.holes); all.resize(MillGlare.HOLES); _tell("laced", g.laced); _tell("holes", all); _tell("many", g.holes.size())
+	for p in _paints: now(p, g)
 	_needle.visible = g.laced < 1.0; _needle.position = Vector3(lerpf(MillGlare.IN, MillGlare.OUT, g.laced) + 0.35, MillGlare.HIGH - 0.10, 0.02); _needle.rotation_degrees = Vector3(24, 18, -38)
-
-
-func turns(angle: float) -> void: _tell("turned", angle)

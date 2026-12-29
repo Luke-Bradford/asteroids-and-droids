@@ -3,6 +3,7 @@
 blender --background --factory-startup --python tools/blender/bake.py -- <work.blend> <page> <what> <folder> [samples]
 
 what:  marks   red: how near a corner; green: how much a corner shelters dirt; blue: how open to the room it is      <page>_marks.png
+       folds   which way cloth faces, crease by crease, from a finer one named <piece>High, in the piece's own axes as the game has them   <page>_folds.png
        lamps   the light that comes off everything else when the room's own lamps burn, not what comes straight from them   <page>_lamps.exr
        stair   all the light that comes down the stair from the garden when the hatch is open, straight or not            <page>_stair.exr
        fire    all the light from the slits the fire is seen by, where a place has one                                    <page>_fire.exr
@@ -175,6 +176,61 @@ def lift_marks(obs):
     return lifted
 
 
+def drop_fine():
+    """What is finer than the game can use is there for its creases only."""
+    for o in [o for o in bpy.data.objects if o.name.endswith("High")]:
+        bpy.data.meshes.remove(o.data)
+
+
+def folds(page, folder):
+    """Every crease of a cloth too fine to have been modelled for the game, seen from the coarse one that was."""
+    gpu()
+    s = bpy.context.scene
+    obs = [o for o in bpy.data.objects if o.get("page") == page and "Copy" not in o.name]
+    size = obs[0]["dots"]
+    img = bpy.data.images.new(page, size, size, alpha=True, float_buffer=True, is_data=True)
+    img.pixels.foreach_set(np.zeros(size * size * 4, "f4"))
+    for m in bpy.data.materials:
+        n, link, out = blank(m)
+        link.new(n.new("ShaderNodeBsdfDiffuse").outputs[0], out.inputs["Surface"])
+        n.active = n.new("ShaderNodeTexImage")
+        n.active.image = img
+    s.cycles.samples = 16
+    b = s.render.bake
+    b.margin, b.use_clear, b.cage_extrusion, b.max_ray_distance = 0, False, 0.020, 0.045
+    b.normal_space, b.normal_r, b.normal_g, b.normal_b = "OBJECT", "POS_X", "POS_Z", "NEG_Y"
+    for fine in (False, True):  # first as each faces itself, so that nothing is left out, and over that its creases
+        b.use_selected_to_active = fine
+        for ob in obs:
+            other = bpy.data.objects.get(ob.name + "High")
+            if fine and not other:
+                continue
+            for o in bpy.data.objects:
+                o.hide_render = o not in ((ob, other) if fine else (ob,))
+            bpy.ops.object.select_all(action="DESELECT")
+            if fine:
+                other.hide_set(False)
+                other.select_set(True)
+            ob.select_set(True)
+            bpy.context.view_layer.objects.active = ob
+            ob.data.uv_layers.active = ob.data.uv_layers["page"]
+            ob.data.uv_layers["page"].active_render = True
+            bpy.ops.object.bake(type="NORMAL")
+        px = np.empty(size * size * 4, "f4")
+        img.pixels.foreach_get(px)
+        px = px.reshape(size, size, 4)
+        if not fine:
+            own = px
+    # Where a cloth lies close over itself, what was found was the other layer of it, facing some other way: there it keeps its own.
+    other = ((px[..., :3] * 2 - 1) * (own[..., :3] * 2 - 1)).sum(2) < 0.45
+    px[other] = own[other]
+    px = spread_out(px, 8)
+    px[..., :3][px[..., :3].sum(2) == 0] = 0.5
+    plain = bpy.data.images.new("plain", size, size, alpha=False, is_data=True)
+    plain.pixels.foreach_set(px.ravel())
+    write(plain, folder / f"{page}_folds.png", "PNG", size)
+
+
 def write(img, path, kind, size):
     img.filepath_raw, img.file_format = str(path), kind
     img.save()
@@ -199,7 +255,8 @@ def bake(page, what, folder, samples):
         t.image = img
         m.node_tree.nodes.active = t
     every = lift_marks([o for o in bpy.data.objects if o.type == "MESH" and "Copy" not in o.name])
-    marks = [o for o in every if o.get("page") == page or o.name[:-5] in [x.name for x in obs] and o.data.polygons]
+    marks = [o for o in every if o.get("page") == page and o.data.polygons or o.name[:-5] in [x.name for x in obs] and o.data.polygons]
+    obs = [o for o in obs if o.data.polygons]  # some are nothing but marks
     s.cycles.samples = samples or {"marks": 12, "lamps": 256, "stair": 128, "fire": 128}[what]
     b = s.render.bake
     b.margin = 0  # its own goes round each piece in turn, over the edges of those it did before
@@ -260,6 +317,10 @@ if __name__ == "__main__":
     bpy.ops.wm.open_mainfile(filepath=a[0])
     into = Path(a[3])
     into.mkdir(parents=True, exist_ok=True)
+    if a[2] == "folds":
+        folds(a[1], into)
+        sys.exit()
+    drop_fine()
     if a[2] == "glb":
         pieces(into / (Path(a[0]).stem + ".glb"))
     else:

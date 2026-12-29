@@ -4,6 +4,11 @@ extends RefCounted
 ## of her mast, with up towards the sun. How light goes is MillGlare's business. Rules only.
 
 const AT := Vector3(3000, 0, 3000)
+## Where the foot of her mast is as the ship sees it, when she has come in stern first behind her; how her side of things lies to the ship's, for
+## up aboard her is aft; and where one comes to her, outside the lock.
+const PLACE := Vector3(-12, -10, 840)
+const LIE := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0))
+const PORCH := Vector3(9.2, 0.1, -21.2)
 const SPACE := AABB(Vector3(-75, -14, -75), Vector3(150, 150, 150))
 ## Whoever has left it, and is no further off than this, was there last.
 const STRAYS := 400.0
@@ -43,8 +48,8 @@ const SNIPS := 0.5
 const BURNS := 2.5
 ## Where the Sitter sits, facing the door, and from there the middle of its trunk, its head, its arms and its legs; and how much light gets to
 ## each, for there is a blanket round it.
-const SITS := Vector3(41.7, 0, -19.3)
-const PARTS_AT: Array[Vector3] = [Vector3(0, 0.95, 0.12), Vector3(0, 1.36, 0.08), Vector3(0, 0.80, 0.34), Vector3(0, 0.45, 0.30)]
+const SITS := Vector3(41.7, 0, -19.15)
+const PARTS_AT: Array[Vector3] = [Vector3(0, 0.85, 0.13), Vector3(0, 1.16, 0.24), Vector3(0.29, 0.67, 0.50), Vector3(0, 0.47, 0.36)]
 const COVERS: Array[float] = [1.0, 0.7, 0.30, 0.25]
 ## The sheets there are: five in the racks, bright as when they were packed, and an old one on the trolley. Where, how turned, how good.
 const LIES: Array = [[Vector3(14.0, 1.25, -25.2), 0.0, 1.0], [Vector3(14.0, 1.25, -24.9), 0.0, 1.0], [Vector3(16.2, 1.25, -25.2), 0.0, 1.0], [Vector3(18.4, 1.25, -25.2), 0.0, 1.0], [Vector3(18.4, 1.25, -24.9), 0.0, 1.0], [Vector3(27.0, 1.05, -8.0), 90.0, 0.35]]
@@ -58,6 +63,7 @@ static var LINE := MillSpan.new(AT + Vector3(CORD.x, CORD.y, 0), AT + Vector3(CO
 
 var glare := MillGlare.new()
 var sitter := MillSitter.new()
+var nurse := MillNurse.new()
 ## How far aside the door stands.
 var door := 0.0
 ## The lever is over.
@@ -78,6 +84,7 @@ func _stands() -> void: glare.roofs.assign(ROOFS + WALLS); if door < 0.5: glare.
 
 
 static func within(p: Vector3) -> bool: return SPACE.has_point(p - AT)
+static func warded(p: Vector3) -> bool: return within(p) and p.y - AT.y < 3.0 and MillNurse.WARD.has_point(Vector2(p.x - AT.x, p.z - AT.z))
 
 
 ## Sheets are wherever they are held, or were let go of.
@@ -101,7 +108,7 @@ func goes_round(p: Vector3, dt: float) -> Vector3:
 
 
 func step(s: MillSim, dt: float) -> void:
-	_turns(dt); if not s.about.any(within): return
+	_turns(dt); nurse.step(s, dt); if not s.about.any(within): return
 	if not s.flags.has(SEEN): s.flags[SEEN] = true; for l: Array in LIES: s.items[s.add(FOIL, AT + l[0], l[1])].fuel = l[2]
 	_gather(s); _stands(); var sent := glare.beams()
 	for k in CELLS.size(): var c: Array = CELLS[k]; gets[k] = glare.gets(c[0], c[1], c[2], sent)
@@ -149,6 +156,6 @@ func slit(s: MillSim, at: Vector3, dt: float) -> void:
 	_burn += dt; if _burn >= BURNS: _burn = 0.0; _burns_at = Vector2.INF; if glare.cut(mine): s._say("holed", {"at": at})
 
 
-func save() -> Dictionary: return {"glare": glare.save(), "door": door, "held": held, "sitter": sitter.save()}
-static func sound(d: Variant) -> bool: return d is Dictionary and MillGlare.sound(d.get("glare")) and MillSim._num(d.get("door")) and d.door >= 0.0 and d.door <= 1.0 and d.get("held") is bool and MillSitter.sound(d.get("sitter"))
-func restore(d: Dictionary) -> void: glare.restore(d.glare); door = d.door; held = d.held; sitter.restore(d.sitter); _stands()
+func save() -> Dictionary: return {"glare": glare.save(), "door": door, "held": held, "sitter": sitter.save(), "nurse": nurse.save()}
+static func sound(d: Variant) -> bool: return d is Dictionary and MillGlare.sound(d.get("glare")) and MillSim._num(d.get("door")) and d.door >= 0.0 and d.door <= 1.0 and d.get("held") is bool and MillSitter.sound(d.get("sitter")) and (not d.has("nurse") or MillNurse.sound(d.nurse))
+func restore(d: Dictionary) -> void: glare.restore(d.glare); door = d.door; held = d.held; sitter.restore(d.sitter); _stands(); if d.has("nurse"): nurse.restore(d.nurse)

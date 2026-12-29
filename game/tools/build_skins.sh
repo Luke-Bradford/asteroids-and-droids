@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the rooms whose every piece has a skin of its own, and work out their light. About five minutes a room on an RTX 2080 Ti.
-# BLENDER=<path to blender> if it is not on the path. For one step only: tools/build_skins.sh <room> <page> <marks|lamps|stair|glb>
+# BLENDER=<path to blender> if it is not on the path. For one step only: tools/build_skins.sh <room> <page> <marks|lamps|stair|folds|glb>
 set -e
 cd "$(dirname "$0")/.."
 here="$(pwd -W 2>/dev/null || pwd)"
@@ -10,16 +10,19 @@ mkdir -p "$work"
 work="$(cd "$work" && (pwd -W 2>/dev/null || pwd))"
 if [ -n "$3" ]; then blend tools/blender/bake.py -- "$work/$1.blend" "$2" "$3" "$here/assets/models/$1"; exit; fi
 [ -f assets/textures/crew_fleck/diff.jpg ] || python tools/fleck.py
-for room in ${1:-wheel_room landing loose sides mills plant shaft melt dray mess aft berths quarters vault airlock parasol_deck}; do
+for room in ${1:-wheel_room landing loose sides mills plant shaft melt dray mess aft berths quarters vault airlock ward sitter parasol_deck}; do
 	blend "tools/blender/$room.py" -- "$work/$room.blend"
 	blend tools/blender/bake.py -- "$work/$room.blend" - glb "$here/assets/models/$room"
 	air="$(sed -n 's/^AIR = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"
 	# What has no air of its own stands in a hall that has: tools/build_dressed.sh mill light.
 	light="$(sed -n 's/^LIGHT = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"; airy="$light"; light="${light:-lamps stair}"
 	# What says itself what throws light in it has that in its air, and no pages of it.
+	# A line FOLDS = "..." names those of its pages that have cloth on them.
+	cloth="$(sed -n 's/^FOLDS = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"
 	kinds="marks"; if [ -n "$air" ] && [ -z "$airy" ]; then kinds="marks $light"; fi
 	for page in $(sed -n '/^PAGES/,/^}/s/^ *"\([a-z0-9]*\)":.*/\1/p' "tools/blender/$room.py"); do
 		for what in $kinds; do blend tools/blender/bake.py -- "$work/$room.blend" "$page" "$what" "$here/assets/models/$room"; done
+		case " $cloth " in *" $page "*) blend tools/blender/bake.py -- "$work/$room.blend" "$page" folds "$here/assets/models/$room";; esac
 	done
 	if [ -n "$air" ]; then for what in $light; do blend tools/blender/air.py -- "$work/$room.blend" "$what" "$here/assets/models/$room" $air; done; fi
 done

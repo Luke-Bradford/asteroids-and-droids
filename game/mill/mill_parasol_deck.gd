@@ -6,6 +6,8 @@ extends RefCounted
 const SET := "parasol_deck"
 ## My pieces work out for themselves what is thrown back, so the lamp that stands in for it on everything else passes them by.
 const LAYER := 1 << 17
+## The door's leaf has one face in the ward, and what the ward is lit by falls on that.
+const INSIDE := 1 << 16
 ## One plate of either deck, and how many there are: from the corner of each.
 const DARK := Vector2(3.1, 5.0)
 const PALE := Vector2(3.5, 44.0 / 12.0)
@@ -93,7 +95,7 @@ func _side(leaf: Node3D) -> void:
 	for k in BAYS.size(): var z := -20.4 + (k + 0.5) * BAY; _put(BAYS[k], Vector3(wall, 0, z), -90.0); _put("WardNo%d" % (k + 1), Vector3(wall - 0.054, 2.62, z - 1.22), -90.0, _room, false)
 	_put("WardName", Vector3(wall - 0.055, 1.80, -4.0), -90.0, _room, false); for z in RAILS: _put("WardRail", Vector3(wall, 0, z), -90.0)
 	_put("AlcoveA", Vector3(wall, 0, -11.5), -90.0); _put("AlcoveB", Vector3(wall, 0, 3.5), -90.0); _put("Eave", Vector3(wall, 0, 15.2), -90.0); _put("Trolley", Vector3(27, 0, -8)); _put("DoorWall", Vector3(wall, 0, 14.6), -90.0)
-	var f := MillParasol.LEAF.get_center(); _put("DoorLeaf", Vector3(f.x, 0, f.z), -90.0, leaf)
+	var f := MillParasol.LEAF.get_center(); _put("DoorLeaf", Vector3(f.x, 0, f.z), -90.0, leaf).layers |= INSIDE
 
 
 ## What never changes: where roofs keep the sun off, and where people went.

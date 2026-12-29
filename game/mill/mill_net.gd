@@ -239,6 +239,7 @@ func _perform(verb: String, args: Array) -> void:
 		"sow": if hands.item == args[0]: sim.items[args[0]].at = mate.at + Vector3(0, 1, 0); sim.sow(args[0])
 		"tap": if hands.item < 0 and hands.end.is_empty() and args[0] < 2 and mate.reaches(MillAftRoom.grip(args[0]), ARM): sim.tap(args[0])
 		"mast": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillParasol.AT + MillParasol.LEVER, ARM): sim.mast()
+		"wrist": sim.wrist()
 		"lace": if hands.item < 0 and hands.end.is_empty(): sim.lace()
 		"hook_on": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_on()
 		"hook_off": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_off()

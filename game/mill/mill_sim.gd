@@ -753,6 +753,8 @@ func lace() -> String:
 	var no := parasol.lace(about[acting] - MillParasol.AT + Vector3(0, 0.75, 0)) if acting < about.size() else "Out of reach."
 	if no == "": _say("stitch")
 	return no
+## Give whoever sat at her last bed a wrist, or have it back. Why not, or nothing.
+func wrist() -> String: return parasol.nurse.wrist(self, acting)
 ## Take one of the great hoops out of the string, or put it back. Why not, or nothing.
 func link(k: int) -> String: return fire.link(self, k)
 ## At the watch's desk, with the fire lit: which place to make for.
@@ -832,6 +834,7 @@ func aim() -> Array[String]:
 	if voyage.going() and fire.lit: return ["Sleep", "It is %s to %s, and nothing here needs a hand." % [MillSleep.days_of(voyage.left()), MillVoyage.NAMES[voyage.bound]]]
 	if flags.has("lit") and not fire.lit: return ["Light the long fire again", "It went out, as they do."]
 	if voyage.here == MillVoyage.OUTER: return story.aim_cold(self)
+	if voyage.here == MillVoyage.INNER: return story.aim_bright(self)
 	if voyage.here == "yards": return ["Get aboard Long Tom", "All of it moves but one place."] if not flags.has("aboard") else (["Bring its heart home", "It is four tonnes, and down where things weigh."] if pot.where != MillPot.HOME else ((["The Yards are yours", "There is steel enough here for every hall she has."] if not flags.has("board") else FOLLOW) if flags.has("cast") else ["Cast something", "It stands on the deck by the mouth, and wants what only the fire gives."]))
 	if flags.has("board") and not flags.has("cold"): return FOLLOW
 	if flags.has("lit"): return ["Find who is left", "She can go again. The watch's desk knows of one place that still turns."] if not flags.has("sailed") else ["The works are yours", "There is power aboard for every hall she has."]

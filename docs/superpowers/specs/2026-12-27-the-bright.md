@@ -1,6 +1,6 @@
 # The Bright: a shadow you can walk on
 
-Status: first design, 27 December 2026. The light exists as rules, and can be carried about in a bare room (steps 1 and 2 below). It was worth doing: go on. It is the fourth region of [the open system](2026-12-26-the-open-system.md), after [the Cold](2026-12-27-the-cold.md).
+Status: first design, 27 December 2026. All six steps can be played, alone and by two: the light, the deck and mast, the ward, the waking, the way there and back, and the Sitter at the welded door. Her looks are still being made. It is the fourth region of [the open system](2026-12-26-the-open-system.md), after [the Cold](2026-12-27-the-cold.md).
 
 ## The idea
 
@@ -120,7 +120,9 @@ Everything you did, the droid did for them. Everything it needs, the forty at ho
 
 When it wakes it looks at the bed. It is empty. It looks at the blanket, for some time. Then it takes your wrist and counts. There is nothing to count. It goes on holding it.
 
-**What you carry home** is the Sitter, on its own feet, with the blanket. It goes to the welded door, as the small shy thing in the pipes does each day. It knocks three times, and waits. Somewhere above, something that has been doing that alone for sixty years goes quite still.
+It holds on by going where you go: off the bed's side, out by the ward door, across the deck. Give it your wrist and it takes it; let go and it stays where it is. It never goes up the mast after anybody.
+
+**What you carry home** is the Sitter, on its own feet, with the blanket. It goes to the welded door, as the small shy thing in the pipes does each day. It knocks three times, and waits. Somewhere above, something that has been doing that alone for sixty years goes quite still. The first time, somebody knocks back. After that it stays there with its palm on the door, and knocks again every few minutes.
 
 ## Two of you
 
@@ -234,5 +236,4 @@ Each step can be played before the next is begun.
 
 - Whether waiting for a shaft of light is calm or dull. Five minutes is what the design asks for; three may play better. To be tried in step 2.
 - Whether a mirror held in the hand should tremble. It would be true, and it might be maddening.
-- Whether the Sitter speaks. The guess is that it hums and never does.
 - What the woken left for the last to wake. There ought to be one thing on her pillow.
