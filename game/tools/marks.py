@@ -1629,6 +1629,108 @@ def bumped(size, seed=17):
     return worn(img, 0.40, 50).resize(size, Image.LANCZOS)
 
 
+def dragged(seed, w, h=52):
+    """What the corner of a cart cut into a wall as it was pushed past: one long line down to the metal, thin, leant on harder here than there, and a
+    fainter one or two that keep it company for a part of the way."""
+    q = np.random.default_rng(seed)
+    img = np.zeros((h, w, 4), np.float32)
+    x, y = np.arange(w), np.arange(h)[:, None]
+    ends = np.clip(np.minimum(x / (w * 0.10), (w - x) / (w * 0.04)), 0, 1)
+    for off, thick, much, a, b in ((0, 2.3, 1.0, 0.0, 1.0), (12, 1.2, 0.65, 0.12, 0.55), (-10, 1.2, 0.55, 0.48, 0.94)):
+        line = h / 2 + off + 7 * (noise(w, h, 900, 2)[0] - 0.5) + 2.4 * (noise(w, h, 120, 3)[1] - 0.5)
+        lean = np.clip((noise(w, h, 170, 3)[2] - 0.30) * 4, 0.10, 1) * ends * much * ((x > a * w) & (x < b * w))
+        lean *= np.clip((q.random(w) + 0.75), 0, 1)
+        d = y - line
+        dark = np.exp(-((d - 2.2) / (thick * 2.3)) ** 4) * 0.88 * np.sqrt(lean)  # the rubber and dirt that stayed along the lower lip of it
+        pale = np.exp(-(d / thick) ** 2) * 0.95 * lean
+        for a_, colour in ((dark, (22, 21, 19)), (pale, (226, 224, 216))):
+            old = img[..., 3]
+            new = a_ + old * (1 - a_)
+            img[..., :3] = np.where(new[..., None] > 0.001, (np.array(colour) * a_[..., None] + img[..., :3] * (old * (1 - a_))[..., None]) / np.maximum(new, 0.001)[..., None], img[..., :3])
+            img[..., 3] = new
+    img[..., 3] *= 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def bared(seed, w=64, h=84):
+    """The edge of a post that everything pushed past it caught on: paint gone in slivers that run the way they went, bright under it."""
+    q = random.Random(seed)
+    img = Image.new("RGBA", (w * 4, h * 4), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    all_ = [(h * 2 + q.gauss(0, h * 0.52), min(abs(q.gauss(0, w * 1.5)) + 10, w * 4 - 40), q.uniform(3, 11), q.randint(196, 234)) for _ in range(34)]
+    for more, ink in ((7, (30, 26, 23)), (0, None)):  # first the broken edge of the paint and the dirt in it, then the metal
+        for y, long, t, tone in all_:
+            d.polygon([(0, y - t - more), (long * 0.6, y - t * 0.6 - more), (long + more * 3, y), (long * 0.5, y + t * 0.7 + more), (0, y + t + more)], fill=(*(ink or (tone, tone - 2, tone - 9)), 240))
+    return img.resize((w, h), Image.LANCZOS)
+
+
+def swung(seed, w=300, h=470):
+    """What a suit does to the wall behind its hook in a ship that is never still: the ring of its neck and its buckles draw the same few short arcs,
+    all about the hook, and where its shoulders lie the paint has gone a little dark and smooth."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    hook = (w / 2, -86.0)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = (74, 66, 54)
+    soft = noise(w, h, 60, 4)
+    for dx in (-62, 62):  # the shoulders
+        img[..., 3] += np.exp(-((x - w / 2 - dx) / 40) ** 2 - ((y - 130) / 62) ** 2) * (0.10 + 0.22 * soft) * 255
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    for far, count in ((150, 9), (292, 14), (430, 7)):  # neck ring, buckles, what hung off the belt
+        lean = q.normal(0, 2.5)
+        for _ in range(count):
+            one = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            r, mid, half = far + q.normal(0, 7), 90 + lean + q.normal(0, 5), q.uniform(2.0, 9.0)
+            pale = q.random() < 0.62
+            ImageDraw.Draw(one).arc((hook[0] - r, hook[1] - r, hook[0] + r, hook[1] + r), mid - half, mid + half, fill=(214, 206, 186, int(q.uniform(60, 170))) if pale else (44, 40, 34, int(q.uniform(50, 130))), width=int(q.integers(1, 4)))
+            out.alpha_composite(one.filter(ImageFilter.GaussianBlur(0.6)))
+    return out
+
+
+def booted(seed, w=420, h=170):
+    """Toes and heels against the foot of a wall, of people who sat and pulled boots on: short black strokes of rubber, no two alike."""
+    q = random.Random(seed)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for _ in range(q.randint(6, 10)):
+        x, y, a = q.uniform(60, w - 60), h - 24 - abs(q.gauss(0, h * 0.30)), q.gauss(0, 0.55)
+        long, bend = q.uniform(14, 46), q.uniform(-9, 9)
+        line = [(x + (t - 0.5) * 2 * long * np.cos(a) - bend * (1 - (2 * t - 1) ** 2) * np.sin(a), max(8, y + (t - 0.5) * 2 * long * np.sin(a) + bend * (1 - (2 * t - 1) ** 2) * np.cos(a))) for t in [k / 8 for k in range(9)]]
+        for j in range(q.randint(1, 3)):
+            one = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            ImageDraw.Draw(one).line([(u + j * 2, v + j * 5) for u, v in line], fill=(24, 23, 21, q.randint(90, 200)), width=q.randint(2, 7), joint="curve")
+            out.alpha_composite(one.filter(ImageFilter.GaussianBlur(q.uniform(0.7, 1.8))))
+    return worn(out, 0.30, 40)
+
+
+def settled(seed, w=1900, h=92):
+    """Dust along the foot of a wall: thick where the wall meets what sticks out of it, and thinning up to nothing, higher in the corners the air never
+    stirred than where people walked by."""
+    y = np.arange(h)[:, None].astype(np.float32)
+    top = 10 + 46 * noise(w, h, 420, 3)[seed % h] + 10 * noise(w, h, 60, 3)[(seed * 7) % h]
+    up_ = h - y
+    a = np.clip(1 - up_ / top, 0, 1) ** 1.3 * (0.55 + 0.45 * noise(w, h, 9, 2)) * 1.05
+    ends = np.clip(np.minimum(np.arange(w) / 60, (w - np.arange(w)) / 60), 0, 1)
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3] = (158, 143, 119)
+    img[..., 3] = np.clip(a * ends, 0, 1) * 255
+    return Image.fromarray(img)
+
+
+def before_out(d):
+    """What was gone through, aloud, before the outer door: printed; and ticked in pencil, one column each time, rubbed out and begun again."""
+    d.rounded_rectangle((6, 6, 673, 553), 10, outline=(*BLACK, 255), width=3)
+    d.text((34, 22), "BEFORE THE OUTER DOOR", font=font(BOLD, 48), fill=BLACK)
+    for k, line in enumerate(("Helmet down and turned", "Gloves on, rings locked", "Air above half", "Line clipped", "Lamp works", "Somebody knows")):
+        y = 100 + k * 73
+        d.text((34, y), f"{k + 1}  {line}", font=font(TEXT, 42), fill=BLACK)
+        for j in range(4):
+            x = 478 + j * 47
+            d.rectangle((x, y + 6, x + 34, y + 40), outline=BLACK, width=2)
+            if j < 3 or k < 4:
+                n = random.randint(-3, 3)
+                d.line([(x + 6, y + 24 + n), (x + 14, y + 35), (x + 33 + n, y + 4 + n)], fill=(92, 90, 88), width=4)
+
+
 def airlock():
     """Between the mill and the crew: how to come in clean, and how to go out and come back."""
     want = {"suits", "kick", "spilt", "hand1", "hand2", "tag1", "tag2", "tag3", "scale1"}
@@ -1643,9 +1745,19 @@ def airlock():
     yield "two", words(["ONE DOOR AT A TIME"], BOLD, 70, CREAM, much=0.15)
     yield "clip", plate(["Clip on before the outer door"], YELLOW, BLACK, 42, "LINES", much=0.02)
     yield "h_line", words(["short one is mine.  K."], PEN, 90, (40, 48, 96), much=0.1)
+    yield "drag1", dragged(5, 1900)
+    yield "drag2", dragged(8, 1240)
+    yield "drag3", dragged(13, 620)
+    for k in range(1, 5):
+        yield f"bared{k}", bared(20 + k)
+        yield f"swung{k}", swung(30 + k)
+        yield f"booted{k}", booted(40 + k)
+    for k in range(1, 4):
+        yield f"settled{k}", settled(50 + k * 9)
+    yield "before_out", card(680, 560, before_out, WHITE, 0.03)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 2048)}  # what is on it, how wide it is and how high
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072)}  # what is on it, how wide it is and how high
 
 
 def main(name="marks"):

@@ -19,8 +19,23 @@ from shapes import Piece, at, export, start  # noqa: E402
 MARKS = json.loads((Path(__file__).resolve().parents[2] / "assets/marks/garden.json").read_text(encoding="utf8"))  # drawn by tools/marks.py
 
 
-def blade(p, mat, line, wide, fold=0.25, up=None):
-    """A leaf along a line of points: so wide at each, folded along its rib."""
+def bent(line, wide, n):
+    """The same line and widths with `n` steps for each, on a curve through all of them."""
+    line, out, broad = [Vector(q) for q in line], [], []
+    ends, w = [line[0] * 2 - line[1], *line, line[-1] * 2 - line[-2]], [wide[0], *wide, wide[-1]]
+    for k in range(1, len(ends) - 2):
+        for t in [j / n for j in range(n + (k == len(ends) - 3))]:
+            a, b, c, d = (((-t + 2) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((-3 * t + 4) * t + 1) * t / 2, (t - 1) * t * t / 2)
+            out.append(ends[k - 1] * a + ends[k] * b + ends[k + 1] * c + ends[k + 2] * d)
+            broad.append(max(0.0005, w[k - 1] * a + w[k] * b + w[k + 1] * c + w[k + 2] * d))
+    return out, broad
+
+
+def blade(p, mat, line, wide, fold=0.25, up=None, fine=0):
+    """A leaf along a line of points: so wide at each, folded along its rib. `fine`: so many steps between two points, and each half arched too, its
+    edge turned over and a little uneven, for leaves one sees from near by."""
+    if fine:
+        line, wide = bent(line, wide, fine)
     slot, rows = p._slot(mat), []
     for k, q in enumerate(line):
         q = Vector(q)
@@ -29,9 +44,13 @@ def blade(p, mat, line, wide, fold=0.25, up=None):
         side = side.normalized() if side.length > 0.05 else Vector((1, 0, 0))
         top = side.cross(way).normalized()
         w = wide[k] * 0.5
+        if fine:
+            wave = 0.10 * math.sin(k * 2.3 + q.x * 90)
+            rows.append([p.bm.verts.new(q + side * w * u + top * w * fold * h) for u, h in ((-0.94, 0.42 + wave), (-0.55, 0.72), (0, 0), (0.55, 0.72), (0.94, 0.42 - wave))])
+            continue
         rows.append([p.bm.verts.new(q + side * -w + top * w * fold), p.bm.verts.new(q), p.bm.verts.new(q + side * w + top * w * fold)])
     for a, b in zip(rows, rows[1:]):
-        for i in (0, 1):
+        for i in range(len(a) - 1):
             f = p.bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
             f.material_index, f.smooth = slot, True
 
@@ -74,7 +93,7 @@ def greens():
         for s in (0, 0.2, 0.45, 0.7, 0.88, 1.0):
             line.append(round_to(a + 0.12 * math.sin(s * 9 + k), long * (s - 0.22 * u * s * s), 0.012 + long * (rise * s - 0.62 * s * s * (1.0 - 0.55 * u)) + 0.006 * math.sin(s * 15 + k * 2)))
         big = 0.115 - 0.05 * u + r.uniform(-0.01, 0.01)
-        blade(p, "sprout", line, [big * v for v in (0.16, 0.42, 0.85, 1.0, 0.72, 0.10)], 0.42)
+        blade(p, "sprout", line, [big * v for v in (0.16, 0.42, 0.85, 1.0, 0.72, 0.10)], 0.42, fine=2)
     return p.done()
 
 
@@ -93,7 +112,7 @@ def beans():
                 p.pipe("sprout", [q, q.lerp(end, 0.5) + Vector((0, 0.018, 0)), end], 0.0016, 0.03, 3)
                 for t in (-1.15, 0, 1.15):  # three leaves to a stalk
                     long = r.uniform(0.060, 0.085)
-                    blade(p, "sprout", [end + round_to(b + t, long * s, -long * 0.75 * s * s) for s in (0, 0.3, 0.65, 1.0)], [long * v for v in (0.12, 0.72, 0.58, 0.02)], 0.18)
+                    blade(p, "sprout", [end + round_to(b + t, long * s, -long * 0.75 * s * s) for s in (0, 0.3, 0.65, 1.0)], [long * v for v in (0.12, 0.72, 0.58, 0.02)], 0.30, fine=2)
             if j < 4:
                 b = r.uniform(0, math.tau)
                 h = q + round_to(b, 0.03, 0)

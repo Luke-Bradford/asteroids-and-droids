@@ -178,19 +178,32 @@ def bay():
                     lamp = [(-0.034, 0.142), (-0.028, 0.150), (0.028, 0.150), (0.034, 0.142)]
                     # Its body: a drawn channel that stands out past the glass, bars over that against whatever is swung from the crane, a cap at each end with its cable.
                     for v in (-1, 1):
-                        p.box("alu", at(s * (FACE_X - 0.164), (a + b) / 2, z + v * 0.051), (0.052, b - a + 0.10, 0.012), 0.002, "alu")
+                        p.box("crew_slate", at(s * (FACE_X - 0.172), (a + b) / 2, z + v * 0.060), (0.072, b - a + 0.10, 0.026), 0.004, "crew_slate")
+                        p.box("alu", at(s * (FACE_X - 0.166), (a + b) / 2, z + v * 0.0462), (0.048, b - a + 0.06, 0.0020), 0, "alu")
+                    for j in range(n_ := round((b - a) / 1.15) + 1):  # strapped to the rib
+                        y = a + 0.16 + (b - a - 0.32) * j / (n_ - 1)
+                        for v in (-1, 1):
+                            p.box("crew_frame", at(s * (FACE_X - 0.174), y, z + v * 0.0745), (0.074, 0.044, 0.004), 0.001, "crew_frame")
+                            p.box("crew_frame", at(s * (FACE_X - 0.164), y, z + v * 0.100), (0.005, 0.044, 0.050), 0.001, "crew_frame")
+                            nut(p, at(s * (FACE_X - 0.167), y, z + v * 0.106, 0, 0, 90 * s), 0.0085)
                     for j in range(n_ := round((b - a) / 0.42)):
                         p.box("alu", at(s * (FACE_X - 0.185), a + (b - a) * (j + 0.5) / n_, z), (0.008, 0.016, 0.110), 0.001, "alu")
                     for y, up_ in ((a - 0.05, -1), (b + 0.05, 1)):
-                        p.box("crew_slate", at(s * (FACE_X - 0.168), y, z), (0.062, 0.130, 0.122), 0.006, "crew_slate")
-                        for v in (-0.036, 0.036):
-                            nut(p, at(s * (FACE_X - 0.199), y, z + v, 0, 0, 90 * s), 0.0075)
+                        p.box("crew_slate", at(s * (FACE_X - 0.168), y, z), (0.092, 0.130, 0.156), 0.006, "crew_slate")
+                        for v in (-0.046, 0.046):
+                            nut(p, at(s * (FACE_X - 0.214), y, z + v, 0, 0, 90 * s), 0.0075)
                     skin(p, "strip" if (s, k, a > 5) != (1, 1, True) else "strip_dead", [[Vector((s * (FACE_X - d), y, z + u)) for u, d in lamp] for y in (a, b)])
             p.box("crew_slate", at(s * (FACE_X - 0.04), 0.008, z), (0.36, 0.016, 2 * r + 0.10 if 0 < k < 4 else 0.24), 0.003, "crew_slate")
             if 0 < k < 4:
                 for v in (-r - 0.022, r + 0.022):
                     nut(p, at(s * (FACE_X - 0.16), 0.016, z + v * 0.9), 0.011)
                 nozzles(p, s, z + (0.295 if k % 2 else -0.295), 1 if k % 2 else -1)
+    # Behind the lining on the side the sun stands on, and over it, a sheet nobody sees: thin plate alone lets the sun in on whatever stands close behind.
+    for sheet in (((-8.90, -0.3, -0.05), (-8.90, -0.3, 10.1), (-8.90, 15.2, 10.1), (-8.90, 15.2, -0.05)), ((-8.90, 15.2, -0.05), (-8.90, 15.2, 10.1), (8.90, 15.2, 10.1), (8.90, 15.2, -0.05))):
+        f = p.bm.faces.new([p.bm.verts.new(v) for v in sheet])
+        f.material_index = p._slot("sun_stop")
+        p.inward.append((f, Vector((0, 7, 5))))
+        p.lay(f, ((0, 0), (0.02, 0), (0.02, 0.02), (0, 0.02)))
     # The great door laps over this all round when it is shut, or one would see in past its edge: plate, and rubber the leaves press on.
     lap = [(-8.50, 0.0), (-8.50, 15.05), (8.50, 15.05), (8.50, 0.0), (7.80, 0.0), (7.80, 14.36), (-7.80, 14.36), (-7.80, 0.0)]
     pierced(p, "rubber", at(0, 0, 0.050), lap[::-1], [], 0.040, 0.004, "rubber")
@@ -287,10 +300,36 @@ def bay_end():
                 panel(p, w, a, b - (0.30 if new else 0.0), *HIGH, "primer" if new else "crew_cream", seed=seed + 4)
                 if new:
                     panel(p, w, b - 0.30, b, *HIGH, "crew_slate", seed=seed + 5)
+                    # And in front of the strip, since there was no room behind it, what comes down from the girder: two lids with a crack between, and a pipe in at the top.
+                    for lo, hi in ((HIGH[0] + 0.055, 2.985), (2.991, HIGH[1] - 0.075)):
+                        loft(p, "crew_grey", w @ at(b - 0.15, (lo + hi) / 2, 0), [(0.176, hi - lo, 0.006, 0.0), (0.176, hi - lo, 0.006, 0.040), (0.164, hi - lo - 0.010, 0.006, 0.050)], n=3)
+                        for x_ in (-0.060, 0.060):
+                            for y_ in (lo + 0.045, hi - 0.045):
+                                nut(p, w @ at(b - 0.15 + x_, y_, 0.050, 0, FACE), 0.0075)
+                    x_, y_ = b - 0.105, HIGH[1] - 0.078
+                    p.lathe("crew_frame", w @ at(x_, y_, 0.024), [(0.0240, 0.0), (0.0240, 0.014), (0.0205, 0.018), (0.0205, 0.034), (0.0145, 0.038)], 12)
+                    c = [w @ Vector(v) for v in ((x_, y_ + 0.010, 0.024), (x_, 3.86, 0.024), (x_ + 0.030, 3.99, -0.062), (x_ + 0.030, 7.445, -0.062))]
+                    p.pipe("crew_frame", c, 0.0135, 0.07, 10)
+                    for k in range(5):  # clipped to the flat it runs beside
+                        y_ = 4.22 + k * 0.74
+                        p.lathe("steel", w @ at(x_ + 0.030, y_, -0.062), [(0.0135, -0.011), (0.0160, -0.011), (0.0160, 0.011), (0.0135, 0.011)], 10)
+                        p.box("steel", at(-3.7435, y_, -0.078), (0.004, 0.022, 0.060), 0.0005, "steel")
+                    p.lathe("crew_frame", w @ at(x_ + 0.030, 7.444, -0.062), [(0.0135, -0.030), (0.0230, -0.030), (0.0230, -0.004), (0.0320, -0.004), (0.0320, 0.0)], 14)
                     mark(p, w @ at(a + 0.34, HIGH[0] + 0.22, 0), "tag3", 0.030)
-            # Carts went by here for a century, all of one height.
-            for x_, y_, high_, turn_ in ((-1.05, 0.74, 0.26, 3), (-0.30, 0.70, 0.20, -4), (0.62, 0.76, 0.28, 2), (1.10, 0.62, 0.18, 6)) if j == 0 else ((-0.8, 0.72, 0.22, -3), (0.55, 0.75, 0.26, 4)):
-                mark(p, w @ at(x_ * s, y_, 0.003), "kick", high_, turn_ * s)
+    for s in (-1, 1):  # between two lengths of the lining stands a post, a little proud of both
+        x = s * 5.375
+        skin(p, "crew_grey", [[Vector((x + u, y, z)) for u, z in ((-0.053, -0.120), (-0.053, -0.152), (-0.050, -0.155), (0.050, -0.155), (0.053, -0.152), (0.053, -0.120))] for y in (0.004, 3.735)])
+        for k in range(6):
+            nut(p, at(x, 0.36 + k * 0.60, -0.155, 0, -FACE), 0.0085)
+    # Three times in a century a cart was dragged along here, its corner at the height all their corners are. Where it met a post it took the paint off.
+    for y, name, a, b, spans in ((0.742, "drag1", 5.985, 3.975, ((5.985, 5.43), (5.32, 3.975))), (0.748, "drag2", -5.064, -6.376, ((-5.064, -5.32), (-5.43, -6.376))), (0.736, "drag3", -2.72, -3.38, ((-2.72, -3.38),))):
+        u0, v0, u1, v1, shape = fit.MARKS[name]
+        for c, d in spans:  # one drawing, cut where the post stands, so that each part lies on its own wall
+            s, t = (a - c) / (a - b), (a - d) / (a - b)
+            fit.MARKS["part"] = (u0 + (u1 - u0) * s, v0, u0 + (u1 - u0) * t, v1, shape * (t - s))
+            mark(p, at((c + d) / 2, y, -0.1435, 180), "part", 0.055)
+    for x, a, b in ((5.375, "bared1", "bared2"), (-5.375, "bared3", "bared4")):
+        mark(p, at(x - 0.0190, 0.744, -0.1555, 180), a, 0.090, 180), mark(p, at(x + 0.0190, 0.742, -0.1555, 180), b, 0.090)
     rail(p, at(3.80, 0, -0.14, 180), -1.2, 1.2, 0.985), rail(p, at(-3.80, 0, -0.14, 180), -1.2, 0.2, 0.985)
     mark(p, at(-3.20, 1.96, -0.14, 180), "to_crew", 0.26)
     mark(p, at(3.05, 1.70, -0.14, 180), "hand2", 0.24)
@@ -506,7 +545,7 @@ def room():
     frame(p, "crew_cream", INNER - 0.35, 0.46, 0.30, 0.006)  # from where the sleeve in the wall itself leaves off
     frame(p, "crew_frame", OUTER + 0.36, 0.52, 0.22, 0.006)
     # The one shaft that works both doors, all along the wall the wheels are on, and through both ends.
-    p.lathe("steel", at((INNER + OUTER) / 2, 0.44, HALF - 0.15, 0, 0, 90), [(0, -3.6), (0.028, -3.6), (0.028, 3.6), (0, 3.6)], 16)
+    p.lathe("steel", at((INNER + OUTER) / 2, 0.44, HALF - 0.15, 0, 0, 90), [(0, -3.6), *((0.028, v) for v in (-3.6, -2.70, -1.25, -0.5, 0.5, 1.25, 2.70, 3.6)), (0, 3.6)], 16)
     for x in (0.75, 2.2, 3.45, 4.7, 6.15):
         w = at(x, 0.44, HALF, 180)
         loft(p, "crew_frame", w, [(0.150, 0.230, 0.018, 0.0), (0.150, 0.230, 0.018, 0.018), (0.090, 0.120, 0.018, 0.034), (0.090, 0.110, 0.030, 0.150), (0.080, 0.100, 0.030, 0.196)], n=4)
@@ -515,12 +554,28 @@ def room():
             nut(p, w @ at(0, v, 0.018, 0, FACE), 0.009)
     for x, way_ in ((2.49, -1), (3.11, 1)):  # and goes in at one side of the machine that stands before it, and out at the other: a gland, bolted to its side
         w = at(x - way_ * 0.03, 0.44, HALF - 0.15, 90 * way_)
+        loft(p, "crew_frame", w @ at(0, 0, -0.110), [(0.190, 0.190, 0.034, 0.0), (0.190, 0.190, 0.034, 0.104), (0.182, 0.182, 0.030, 0.111)], n=4)  # the casting is round there: a flat for it to sit on
         loft(p, "crew_frame", w, [(0.176, 0.176, 0.030, 0.0), (0.176, 0.176, 0.030, 0.042), (0.168, 0.168, 0.026, 0.046)], n=4)
         p.lathe("crew_frame", w @ at(0, 0, 0.044, 0, FACE), [(0.062, 0.0), (0.056, 0.012), (0.052, 0.050), (0.046, 0.054), (0.029, 0.054)], 24)
         p.lathe("crew_bronze", w @ at(0, 0, 0.096, 0, FACE), [(0.041, 0.0), (0.041, 0.016), (0.038, 0.019), (0.0285, 0.019)], 6)
         for a in (-1, 1):
             for b in (-1, 1):
                 nut(p, w @ at(a * 0.064, b * 0.064, 0.044, 0, FACE), 0.0095)
+    for x, s in ((INNER + 0.25, 1), (OUTER - 0.25, -1)):  # and out through the wall at either end, by a gland there too
+        w = at(x, 0.44, HALF - 0.15, 90 * s)
+        p.lathe("crew_frame", w @ at(0, 0, 0, 0, FACE), [(0.068, -0.004), (0.068, 0.010), (0.065, 0.013), (0.046, 0.014), (0.043, 0.044), (0.040, 0.047), (0.029, 0.047)], 24)
+        p.lathe("crew_bronze", w @ at(0, 0, 0.046, 0, FACE), [(0.037, 0.0), (0.037, 0.014), (0.034, 0.017), (0.0285, 0.017)], 6)
+        for a in range(4):
+            nut(p, w @ at(0, 0, 0.013, 0, 0, 45 + 90 * a) @ at(0.055, 0, 0, 0, FACE), 0.0062)
+    # The machine's foot has a lid in it, to get at the taps behind, and its maker's plate above that. (Filler, in reel.py; put here, at 2.80.)
+    w = at(2.80, 0.265, HALF - 0.2495, 180, 3.3)
+    loft(p, "shadow", w @ at(0, 0, -0.012), [(0.352, 0.232, 0.026, 0.0), (0.352, 0.232, 0.026, 0.0135)], n=4)
+    loft(p, "crew_frame", w @ at(0, 0, -0.010), [(0.338, 0.218, 0.022, 0.0), (0.338, 0.218, 0.022, 0.017), (0.330, 0.210, 0.019, 0.020)], n=4)
+    for a in (-0.145, 0, 0.145):
+        for b in (-0.085, 0.085):
+            nut(p, w @ at(a, b, 0.010, 0, FACE), 0.0070)
+    p.box("alu", w @ at(0.0, 0.172, 0.0035), (0.108, 0.050, 0.003), 0.0008, "alu")
+    mark(p, w @ at(0.0, 0.172, 0.0055), "tag1", 0.040)
     # Over against it, the rail they hung their things on, and what they left.
     p.pipe("steel", [(0.75, 1.86, -HALF), (0.75, 1.86, -HALF + 0.15), (6.1, 1.86, -HALF + 0.15), (6.1, 1.86, -HALF)], 0.017, 0.05, 12)
     for x in (0.75, 6.1):
@@ -548,7 +603,28 @@ def room():
     mark(p, w @ at(0.0, 1.74, 0), "suits", 0.24)
     mark(p, w @ at(-2.55, 1.96, 0), "h_line", 0.060, 2)
     mark(p, at(m, 0, -HALF) @ at(-2.45, 2.12, 0), "clip", 0.115)
-    mark(p, at(m, 0, -HALF) @ at(1.75, 1.36, 0), "hand2", 0.24), mark(p, w @ at(1.2, 0.60, 0), "kick", 0.18)
+    mark(p, at(m, 0, -HALF) @ at(1.75, 1.36, 0), "hand2", 0.24), 
+    # Behind the hooks the suits swung, each about its own, as long as there was anybody to hang one up.
+    q = at(0, 0, -HALF)
+    for k, x, y in ((1, 1.53, 1.330), (2, 2.49, 1.318), (3, 2.97, 1.336), (4, 4.41, 1.326)):
+        mark(p, q @ at(x, y, 0), f"swung{k}", 0.540)
+    # At the foot of the walls dust, and the black of boots, by the hooks and by the bench rails.
+    for k, (u, v) in enumerate(zip(cuts, cuts[1:])):
+        mark(p, w @ at((u + v) / 2, 0.2130, 0.0002), f"settled{k + 1}", 0.088), mark(p, at(m, 0, -HALF) @ at((u + v) / 2, 0.2130, 0.0002), f"settled{(k + 1) % 3 + 1}", 0.088)
+    for x, y, high, name in ((1.62, 0.262, 0.165, "booted1"), (3.02, 0.270, 0.175, "booted2"), (4.62, 0.258, 0.160, "booted3")):
+        mark(p, q @ at(x, y, 0.0004), name, high)
+    mark(p, w @ at(1.44, 0.262, 0.0004), "booted4", 0.165)
+    # Under the sign, what they went through aloud, on a plate; and what they ticked it with, on its string.
+    c = w @ at(0.012, 1.372, 0, 0, 0, 0.8)
+    p.box("crew_cream", c @ at(0, 0, 0.0015), (0.316, 0.262, 0.004), 0.0012, "crew_cream")
+    mark(p, c @ at(0, 0, 0.0036), "before_out", 0.250)
+    for a in (-0.150, 0.150):
+        for b in (-0.123, 0.123):
+            p.lathe("steel", c @ at(a, b, 0.0035, 0, FACE), [(0.0055, 0.0), (0.0045, 0.0018), (0, 0.0012)], 8)
+    line = [(0.150, 0.123, 0.0065), (0.163, 0.110, 0.008), (0.172, 0.040, 0.007), (0.176, -0.060, 0.007), (0.178, -0.160, 0.007), (0.179, -0.206, 0.0075)]
+    p.pipe("rope", [c @ Vector(v) for v in line], 0.0013, 0.01, 5)
+    p.lathe("mill_yellow", c @ at(0.1795, -0.268, 0.0072, 0, 0, 1.5), [(0, -0.052), (0.0040, -0.040), (0.0040, 0.062), (0, 0.062)], 6)
+    p.lathe("shadow", c @ at(0.1795, -0.268, 0.0072, 0, 0, 1.5), [(0, -0.059), (0.0014, -0.0535), (0.0016, -0.049)], 6)
     return p.done()
 
 
@@ -619,7 +695,7 @@ def main(out):
     obs = draw()
     known(obs.values())
     bpy.context.view_layer.update()
-    keep = ("strip", "mark", "crew_glass")
+    keep = ("strip", "mark", "crew_glass", "sun_stop")
     for name, ob in obs.items():
         fit.settle_marks([ob])
         only_seen([ob], round_about(ob) if name in MOVES else [shapes.TO_BLENDER @ v for v in eyes(name)], keep=keep, backs=False)

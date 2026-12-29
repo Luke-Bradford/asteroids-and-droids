@@ -65,6 +65,7 @@
 "ceramic": {"colour": [0.50, 0.47, 0.39], "scan": "Paint004", "metres": 0.6, "rough": 0.22, "grain": 0.6, "dirt": 0.8},
 "crew_cream": {"colour": [0.54, 0.515, 0.445], "scan": "Plastic018B", "metres": 1.0, "rough": 0.5, "grain": 0.6, "bump": 0.8, "wear": 0.3, "chips": 0.02, "dirt": 0.75, "under": [0.3, 0.285, 0.25]},
 "crew_alu": {"colour": [0.4, 0.4, 0.385], "scan": "Metal009", "metres": 0.9, "rough": 0.4, "metal": 1.0, "grain": 0.3, "bump": 0.4, "dirt": 0.45},
+"crew_tread": {"colour": [0.15, 0.15, 0.143], "scan": "Metal009", "metres": 0.9, "rough": 0.62, "metal": 1.0, "grain": 0.5, "bump": 0.4, "dirt": 0.8},
 "crew_floor": {"colour": [0.08, 0.083, 0.08], "scan": "crew_fleck", "metres": 1.6, "rough": 0.5, "grain": 1.0, "bump": 0.6, "wear": 0.1, "dirt": 0.6, "walked": 0.5, "under": [0.11, 0.112, 0.108]},
 "blind": {"colour": [0.42, 0.39, 0.32], "scan": "Fabric063", "metres": 0.35, "rough": 0.95, "bump": 0.6, "grain": 0.5, "dirt": 0.6},
 "crew_carpet": {"colour": [0.05, 0.031, 0.02], "scan": "Fabric063", "metres": 0.45, "rough": 0.98, "bump": 1.6, "grain": 0.9, "dirt": 0.25},
