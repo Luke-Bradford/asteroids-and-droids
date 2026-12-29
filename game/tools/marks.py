@@ -1,12 +1,13 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|dray|mess|aft]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
 A mark says what somebody aboard needed to know. None of it is there to fill a wall.
 """
 import json
+import math
 import random
 import sys
 from pathlib import Path
@@ -832,14 +833,60 @@ def shaft():
         yield f"soot{k}", sooted(k + 90).resize((480, 315), Image.LANCZOS)
 
 
-SHEETS = {"landing": (landing, 2048), "sides": (sides, 2048), "mills": (mills, 2048), "plant": (plant, 4096), "shaft": (shaft, 2048), "dray": (dray, 4096), "mess": (mess, 4096), "aft": (aft, 4096)}  # what is on it, and how wide it is
+def melt():
+    """What is written in the Pour of Long Tom: whose bank is which, what goes past in the pipes, the last nine heats, and where soot and boots went."""
+    for k in range(1, 8):
+        yield f"rib{k}", words([str(k)], STENCIL, 190, CREAM, much=0.30 + 0.03 * k, spread=4)
+    rows = ["HEAT   IN    OUT   BARS  FOR", "2261  06:10  07:31   4   HARROW", "2262  07:50  09:04   4   HARROW", "2263  09:20  10:37   4   PLAIN JANE", "2264  13:05  14:22   4   PLAIN JANE", "2265  14:40  15:55   4   HARROW",
+            "2266  16:15  17:31   4   HARROW", "2267  05:55  07:20   4   ODD FELLOW", "2268  07:45  09:02   4   ODD FELLOW", "2269  09:20  10:40   2+  HOLD", "2270  11:10"]
+    yield "heats", words(rows, HAND, 60, (40, 42, 48), gap=1.32, much=0.18)
+    yield "heathead", plate(["The Pour, heats this month"], CREAM, BLACK, 44, "HEAT BOOK", much=0.10)
+    yield "dry", plate(["In the sun since 06:00. Goes in after 11.", "Wet scrap killed two at Kessock."], YELLOW, BLACK, 40, "NOT DRY", much=0.15)
+    yield "bank1", plate(["Capacitor bank 1  1000 kVAr", "Let it stand 10 min before you open it"], YELLOW, BLACK, 40, "BANK 1", much=0.12)
+    yield "bank2", plate(["Capacitor bank 2  1000 kVAr", "Let it stand 10 min before you open it"], YELLOW, BLACK, 40, "BANK 2", much=0.24)
+    yield "bank3", words(["cans to the homes", "14 of 40  taken 6 may"], HAND, 74, (44, 42, 38), much=0.25)
+    yield "hot", arrow("WATER 98 C, TO THE WINGS", (52, 60, 62), CREAM, 52)
+    yield "cold", arrow("WATER 41 C, FROM THE WINGS", (52, 60, 62), CREAM, 52)
+    yield "argon", arrow("ARGON 4 BAR", YELLOW, BLACK, 52)
+    yield "drained", words(["drained 8 may", "both sides"], HAND, 74, (44, 42, 38), much=0.25)
+    yield "swl", plate(["Safe load 5 t", "Proved 8 t   HW-2"], (150, 152, 150), BLACK, 40, None, much=0.2)
+    yield "rail", plate(["Safe load 1 t on this rail"], CREAM, BLACK, 44, None, much=0.2)
+    yield "maker", plate(["Cold hearth furnace 4 t  3000 kW", "Tay Forge, Dundee  2258"], (150, 152, 150), BLACK, 36, "CH-4", much=0.12)
+    yield "winchplate", plate(["Hoist winch 4.2 kW  gear 186:1", "Rope 110 mm  320 m"], (150, 152, 150), BLACK, 36, "W-1", much=0.16)
+    yield "spoons", words(["put them back"], HAND, 80, (44, 42, 38), much=0.25)
+    yield "bricks", words(["TRENCH  LEADS UNDER"], STENCIL, 84, BLACK, much=0.4, spread=3)
+    yield "pit", words(["OPEN PIT"], STENCIL, 150, BLACK, much=0.45, spread=4)
+    for k in (1, 2, 3):
+        yield f"boots{k}", rubbed(k + 170).resize((400, 296), Image.LANCZOS)
+    for k in (1, 2, 3):
+        yield f"soot{k}", sooted(k + 190).resize((480, 315), Image.LANCZOS)
+    for k in (1, 2, 3):
+        yield f"spat{k}", spattered(k + 10)
+
+
+def spattered(seed, w=420, h=300):
+    """Where melted steel was thrown and froze: drops, the biggest nearest the middle, each with a burnt rim round it."""
+    q = np.random.default_rng(seed)
+    img = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for _ in range(90):
+        a, far = q.uniform(0, 6.283), abs(q.normal(0, 0.40))
+        x, y = w + math.cos(a) * far * w * 0.9, h + math.sin(a) * far * h * 0.9
+        r = max(1.5, q.uniform(2, 15) * max(0.25, 1 - far))
+        d.ellipse((x - r * 1.7, y - r * 1.5, x + r * 1.7, y + r * 1.5), fill=(26, 24, 22, 110))
+        d.ellipse((x - r, y - r * 0.85, x + r, y + r * 0.85), fill=(96, 94, 90, 250))
+        d.ellipse((x - r * 0.6, y - r * 0.6, x + r * 0.2, y + r * 0.1), fill=(150, 148, 142, 220))
+    return img.resize((w, h), Image.LANCZOS)
+
+
+SHEETS = {"landing": (landing, 2048), "sides": (sides, 2048), "mills": (mills, 2048), "plant": (plant, 4096), "shaft": (shaft, 2048), "melt": (melt, 4096), "dray": (dray, 4096), "mess": (mess, 4096), "aft": (aft, 4096)}  # what is on it, and how wide it is
 
 
 def main(name="marks"):
     global SIZE
     if name != "marks":
         SIZE = SHEETS[name][1]
-    high = SIZE // 2 if name in ("plant", "dray", "aft") else SIZE
+    high = SIZE // 2 if name in ("plant", "melt", "dray", "aft") else SIZE
     lots = [SHEETS[name][0]()] if name in SHEETS else [list(marks()), list(later())]
     made = [m for lot in lots for m in [*sorted(lot, key=lambda m: -m[1].height), ("", None)]][:-1]
     sheet, spots, x, y, row, gap = Image.new("RGBA", (SIZE, high), (128, 126, 120, 0)), {}, 0, 0, 0, 12
