@@ -25,6 +25,8 @@ uniform float throws = 0.22;
 // Blocks of it that somebody is at: where the middle of each is, and how far through the work is. It goes white along the breaks first.
 uniform vec4 worked[4];
 uniform float block = 0.6;
+// 1 is ice in great blocks, that has cracked: flat breaks with an edge to them, which flash when they face whoever looks, and a face of its own.
+uniform float cracks : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 world;
 varying vec3 world_n;
@@ -43,9 +45,17 @@ void vertex() {
 	VERTEX += NORMAL * here; NORMAL = normalize(transpose(mat3(MODEL_MATRIX)) * bent); world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; world_n = bent; swerves = COLOR.a;
 }
 
+// A flat break: on a sheet of its `own` that lies square to v, one piece here and there with four straight sides, and `rim` along them. 0 where there is none.
+float shard(vec3 at, vec3 v, float own, out float rim) {
+	vec3 u = normalize(cross(v, vec3(0.31, 0.90, 0.27))); vec2 q = vec2(dot(at, u), dot(at, cross(v, u))) / 0.95 + own * 3.7; vec2 c = floor(q); vec2 f = q - c - 0.5; rim = 0.0;
+	vec4 r = fract(sin(vec4(1.0, 2.0, 3.0, 4.0) * 12.99 + dot(c, vec2(78.23, 37.72)) + own * 9.1) * 43758.55); if (r.x > 0.55) { return 0.0; }
+	float in_ = 1.0; for (int k = 0; k < 4; k++) { float a = float(k) * 1.571 + (r[k] - 0.5) * 1.3; in_ = min(in_, 0.16 + 0.24 * r[(k + 1) % 4] - dot(f, vec2(cos(a), sin(a)))); }
+	in_ += (texture(lumps, at * 2.9).r - 0.5) * 0.05; rim = smoothstep(0.0, 0.004, in_) * smoothstep(0.022, 0.004, in_); return smoothstep(0.0, 0.006, in_) * (0.55 + 0.45 * smoothstep(0.25, 0.0, in_));
+}
+
 // What one lamp in the ice throws along a line of sight into the eye, from o along d for so far.
 float haze(vec3 o, vec3 d, float far, vec3 at) {
-	vec3 to = at - o; float along = dot(to, d); float off = max(0.05, length(to - d * along)); return (atan((far - along) / off) + atan(along / off)) / off;
+	vec3 to = at - o; float along = dot(to, d); float off = max(0.14, length(to - d * along)); return (atan((far - along) / off) + atan(along / off)) / off;
 }
 
 void fragment() {
@@ -69,8 +79,9 @@ void fragment() {
 	for (int k = 0; k < 4; k++) {
 		vec3 v = LIES[k]; float slant = dot(look, v); float every = 0.62 + 0.23 * float(k); float warp = (texture(lumps, world * 0.17 + float(k) * 0.29).r - 0.5) * 0.35;
 		float d = mod((every - mod(dot(world, v) + warp, every)) * sign(slant) + (slant < 0.0 ? every : 0.0), every) / max(0.08, abs(slant)); if (d > deep) { continue; }
-		vec3 at = world + look * d; float patchy = smoothstep(0.58, 0.68, texture(lumps, at * 0.33 + float(k) * 0.41).r); float grain = texture(lumps, at * vec3(2.2, 0.7, 2.2)).r;
-		flaws += patchy * (0.10 + 0.55 * pow(1.0 - abs(slant), 3.0)) * smoothstep(0.30, 0.75, grain) * exp(-d * 0.5);
+		vec3 at = world + look * d; float rim = 0.0; float patchy = cracks > 0.0 ? shard(at, v, float(k) + 7.0 * floor((dot(at, v) + warp) / every + 0.5), rim) : smoothstep(0.58, 0.68, texture(lumps, at * 0.33 + float(k) * 0.41).r); float grain = texture(lumps, at * vec3(2.2, 0.7, 2.2)).r;
+		float thin = mix(smoothstep(0.30, 0.75, grain), 0.55 + 0.45 * smoothstep(0.35, 0.6, grain), cracks);
+		flaws += patchy * (0.10 + 0.55 * pow(1.0 - abs(slant), 3.0) + cracks * 0.22 * smoothstep(0.90, 0.99, abs(slant))) * thin * exp(-d * 0.5) + cracks * 0.16 * rim * exp(-d * 0.8);
 	}
 	for (int k = 0; k < 3; k++) { float d = 0.05 + 0.17 * float(k); if (d > deep) { break; } vec3 at = world + look * d; flaws += smoothstep(0.76, 0.86, texture(lumps, at * vec3(6.1, 1.9, 5.3) + float(k) * 0.3).r) * smoothstep(0.56, 0.72, texture(lumps, at * 0.27 + 0.7).r) * 0.22; }
 	float broken = 0.0;
@@ -80,7 +91,13 @@ void fragment() {
 		broken = max(broken, smoothstep(-0.03, 0.02, edge) * (smoothstep(0.02 + 0.30 * worked[k].w, 0.0, abs(two) + 0.10 * texture(lumps, world * 7.0).r) * 0.75 * smoothstep(0.0, 0.25, worked[k].w) + 0.25 * worked[k].w));
 	}
 	flaws += broken * 1.6;
+	// Its face: hazed where it meets the steel, crazed a little all over, and rubbed in patches.
+	float face = 0.0;
+	if (cracks > 0.0) { face = cracks * (0.04 + 0.20 * pow(1.0 - swerves, 1.6) * smoothstep(0.32, 0.62, lump(world * 2.3)) + 0.10 * smoothstep(0.55, 0.75, lump(world * 1.1 + 4.0)));
+		// Close to the lamp in it the haze would be lit like a sheet of paper.
+		if (lamp.w > 0.0) { face *= smoothstep(0.4, 2.2, distance(world, lamp.xyz)); } }
 	float milk = 1.0 - (1.0 - white) * (1.0 - clamp(flaws * 0.8, 0.0, 0.75)); float hides = 1.0 - exp(-deep * mix(fogs, 46.0, white * white)) * (1.0 - clamp(flaws * 0.55, 0.0, 0.7));
+	milk = max(milk, face * 1.6); hides = 1.0 - (1.0 - hides) * (1.0 - face);
 	vec3 behind = textureLod(screen, to, mix(0.0, 5.0, clamp(white * 1.6, 0.0, 1.0)) + min(1.6, deep * 0.25)).rgb * exp(-drinks * deep);
 
 	vec3 glow = vec3(0.0); float thick = mix(0.045, 0.5, white);

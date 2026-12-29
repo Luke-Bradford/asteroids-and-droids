@@ -21,7 +21,13 @@ const GLAZE := 0.10
 ## How tall feathers are when a skin is whole. Hoar is nine parts nothing.
 const TALL := 0.062
 ## Feathers on each thing that has them, at the best graphics.
-const MANY := {"hatch": 4800, "hoops": 4400, "door": 3400, "window": 2300}
+const MANY := {"hatch": 4800, "hoops": 4400, "door": 3400, "window": 1500, "rims": 900}
+## How much of a skin there always is where the passage meets the dark: round the frames of its two doors, and on what is led along its crown.
+const OLD := 0.55
+## Where the window's seal lets damp by: along and up from the middle of the pane, and how far round it is felt, in metres.
+const LEAKS: Array[Vector3] = [Vector3(-1.10, -0.50, 0.40), Vector3(1.22, -0.12, 0.24), Vector3(0.30, -0.56, 0.30), Vector3(0.86, 0.56, 0.26), Vector3(-1.21, 0.34, 0.16)]
+## How many shapes of tuft there are, and how many of each hundred are of each.
+const SHAPES: Array[int] = [46, 36, 18]
 ## Kilograms a second going over that fill the passage with as many bright grains as it ever has.
 const BUSY := 0.20
 
@@ -78,7 +84,9 @@ func _build() -> void:
 	_feathers("hatch", _leaves[0].get_child(0), _leaves[0], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z < -0.4 else 0.0, Vector3.FORWARD)
 	_feathers("door", _leaves[1].get_child(0), _leaves[1], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z > 0.4 else 0.0, Vector3.BACK)
 	_feathers("hoops", passage, self, TAKES, func(p: Vector3, n: Vector3) -> float: return 0.0 if p.z > -0.05 or p.z < door + 0.3 or absf(p.x) > 1.21 or n.dot(Vector3(-p.x, 1.1 - p.y, 0)) < -0.2 else (1.0 if p.z > -0.45 else 0.55), Vector3.FORWARD)
-	_feathers("window", mess, self, TAKES, func(p: Vector3, n: Vector3) -> float: return (1.0 if absf(p.x) > 1.0 or absf(p.y - 1.5) > 0.42 else 0.0) if p.z < -19.0 and absf(p.x) < 1.6 and n.z > -0.2 else 0.0, Vector3.BACK)
+	_feathers("window", mess, self, TAKES, func(p: Vector3, n: Vector3) -> float: return _leaks(p) if p.z < -19.0 and absf(p.x) < 1.6 and n.z > -0.2 else 0.0, Vector3.BACK)
+	var patchy := FastNoiseLite.new(); patchy.seed = 12; patchy.frequency = 1.1
+	_feathers("rims", passage, self, ["kettle_bare", "copper", "alu", "lagging"] as Array[String], func(p: Vector3, _n: Vector3) -> float: var in_ := smoothstep(0.75, 0.10, -p.z) + 0.45 * smoothstep(0.50, 0.12, p.z - door); return in_ * smoothstep(0.02, 0.34, patchy.get_noise_3dv(p * 2.0)) * (1.0 if absf(p.x) < 0.72 or p.y > 2.4 else 0.0), Vector3.FORWARD)
 	_whitens("hatch", _leaves[0].get_child(0)); _whitens("door", _leaves[1].get_child(0)); _whitens("hoops", passage)
 	_glazed(door); _grains(door); _ferns(); _weightless(); long_way = MillLongWay.new(); aft = MillAftRoom.new(); add_child(long_way); long_way.setup(self); add_child(aft); aft.setup(self); show_as(0.0)
 
@@ -94,7 +102,7 @@ func _shell() -> void:
 		solid.call(Vector3(s * 1.10, 0, 0.1), Vector3(s * 1.5, 2.8, p.position.z))
 		if s < 0.0: solid.call(Vector3(-3.40, 0, -12.0), Vector3(-3.8, 3.0, m.position.z - 0.3))
 		else: for side: Array in [[-12.0, MillLongWay.MID + 0.60], [MillLongWay.MID - 0.60, m.position.z - 0.3]]: solid.call(Vector3(3.40, 0, side[0]), Vector3(3.9, 3.0, side[1]))
-		if s > 0.0: solid.call(Vector3(3.40, 2.09, MillLongWay.MID + 0.7), Vector3(3.9, 3.0, MillLongWay.MID - 0.7))
+		if s > 0.0: solid.call(Vector3(3.40, 2.0, MillLongWay.MID + 0.7), Vector3(3.9, 3.0, MillLongWay.MID - 0.7))
 		solid.call(Vector3(s * 1.6, 0, 2.1), Vector3(s * 1.95, 2.8, 0.1)); MillSolid.box(self, Vector3(0.10, 0.66, 12.0), Vector3(s * 0.82, 2.36, -6.0), Vector3(0, 0, s * deg_to_rad(50)))
 		# The walls across, beside each way through and over it.
 		for z: float in [0.0, p.position.z]: solid.call(Vector3(s * 0.50, 0, z + 0.17), Vector3(s * 1.5, 2.8, z - 0.17))
@@ -114,6 +122,13 @@ func _weightless() -> void:
 static func _rimmed(p: Vector3) -> float: return smoothstep(0.30, 0.04, minf(0.52 - absf(p.x), minf(p.y - 0.06, 2.08 - p.y)))
 
 
+## How much damp there is by the window at a place on its frame, 0 to 1.
+static func _leaks(p: Vector3) -> float:
+	var much := 0.0
+	for l in LEAKS: much = maxf(much, exp(-(Vector2(p.x - l.x, p.y - 1.5 - l.y) / l.z).length_squared() * 1.4))
+	return much if much > 0.06 else 0.0
+
+
 ## Feathers strewn over the metal of a mesh: `likes` says how readily they take hold at a place that faces so, 0 to 1. They hang on `on`, and lean `to`.
 func _feathers(name: String, m: MeshInstance3D, on: Node3D, metals: Array, likes: Callable, to: Vector3) -> void:
 	var tris := PackedVector3Array()
@@ -121,29 +136,40 @@ func _feathers(name: String, m: MeshInstance3D, on: Node3D, metals: Array, likes
 	var sums := PackedFloat32Array(); var sum := 0.0; var from := PackedInt32Array()
 	for t in range(0, tris.size(), 3):
 		var n := (tris[t + 2] - tris[t]).cross(tris[t + 1] - tris[t]); var area := n.length() * 0.5; if area < 1.0e-7: continue
-		var like: float = likes.call((tris[t] + tris[t + 1] + tris[t + 2]) / 3.0, n.normalized()); if like <= 0.0: continue
+		var like: float = likes.call((tris[t] + tris[t + 1] + tris[t + 2]) / 3.0, n.normalized()); for c in 3: like = maxf(like, likes.call(tris[t + c], n.normalized()))
+		if like <= 0.0: continue
 		sum += area * like; sums.append(sum); from.append(t)
 	if sums.is_empty(): return
-	var rng := RandomNumberGenerator.new(); rng.seed = 9 + name.length(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = _feather(); mm.instance_count = MANY[name] if game.settings.quality > 0 else MANY[name] / 2
-	for k in mm.instance_count:
-		var t := from[mini(sums.bsearch(rng.randf() * sum), from.size() - 1)]; var u := rng.randf(); var v := rng.randf(); if u + v > 1.0: u = 1.0 - u; v = 1.0 - v
-		var at := tris[t] + (tris[t + 1] - tris[t]) * u + (tris[t + 2] - tris[t]) * v; var n := (tris[t + 2] - tris[t]).cross(tris[t + 1] - tris[t]).normalized()
+	var rng := RandomNumberGenerator.new(); rng.seed = 9 + name.length(); var stand: Array[Array] = [[], [], []]
+	for k in MANY[name] if game.settings.quality > 0 else MANY[name] / 2:
+		var at := Vector3.ZERO; var n := Vector3.ZERO; var like := 0.0
+		for tried in 6:  # a face may be long, and damp at one end of it only
+			var t := from[mini(sums.bsearch(rng.randf() * sum), from.size() - 1)]; var u := rng.randf(); var v := rng.randf(); if u + v > 1.0: u = 1.0 - u; v = 1.0 - v
+			at = tris[t] + (tris[t + 1] - tris[t]) * u + (tris[t + 2] - tris[t]) * v; n = (tris[t + 2] - tris[t]).cross(tris[t + 1] - tris[t]).normalized(); like = likes.call(at, n); if rng.randf() < like: break
+			like = 0.0
+		if like <= 0.0: continue
 		var grow := (n * rng.randf_range(0.6, 1.0) + to * 0.45 + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.24).normalized(); var x := grow.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized()
-		mm.set_instance_transform(k, Transform3D(Basis(x, grow, x.cross(grow)).scaled(Vector3.ONE * TALL * clampf(exp(rng.randfn() * 0.42), 0.4, 2.2)), at))
-	var i := MultiMeshInstance3D.new(); i.multimesh = mm; var s := ShaderMaterial.new(); s.shader = preload("res://mill/hoar.gdshader"); s.set_shader_parameter("tall", 0.0); i.material_override = s; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.visible = false; on.add_child(i); _hoar[name] = i
+		var of := rng.randi() % 100; stand[0 if of < SHAPES[0] else 1 if of < SHAPES[0] + SHAPES[1] else 2].append(Transform3D(Basis(x, grow, x.cross(grow)).scaled(Vector3.ONE * TALL * (0.5 + 0.7 * like) * clampf(exp(rng.randfn() * 0.42), 0.4, 2.2)), at))
+	var s := ShaderMaterial.new(); s.shader = preload("res://mill/hoar.gdshader"); s.set_shader_parameter("tall", 0.0); var all := Node3D.new(); all.visible = false; on.add_child(all); _hoar[name] = all; all.set_meta("ice", s)
+	for shape in SHAPES.size():
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = _feather(shape); mm.instance_count = stand[shape].size(); for k in stand[shape].size(): mm.set_instance_transform(k, stand[shape][k])
+		var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = s; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; all.add_child(i)
 
 
-## One tuft of it: thin bent blades from one root, up +y, a metre tall.
-static var _one: ArrayMesh
-static func _feather() -> ArrayMesh:
-	if _one != null: return _one
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rng := RandomNumberGenerator.new(); rng.seed = 4
-	for k in 11:
-		var a := rng.randf() * TAU; var out := sqrt(rng.randf()) * 0.85; var long := rng.randf_range(0.45, 1.0) * (1.0 - out * 0.35); var along := Vector3(cos(a) * out, 1.0, sin(a) * out).normalized() * long
-		var side := along.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized() * long * rng.randf_range(0.036, 0.080); var foot := Vector3(cos(a), 0, sin(a)) * 0.10 * rng.randf(); var bent := foot + along * 0.45 + along.cross(side).normalized() * side.length() * 0.25; var tip := foot + along
+## A tuft of it, up +y and a metre tall: thin bent blades from one root; or a low burr of many; or one plume with barbs down both its sides.
+static var _shapes := {}
+static func _feather(shape: int) -> ArrayMesh:
+	if _shapes.has(shape): return _shapes[shape]
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rng := RandomNumberGenerator.new(); rng.seed = 4 + shape
+	for k in ([11, 15, 13] as Array[int])[shape]:
+		var a := rng.randf() * TAU; var out := sqrt(rng.randf()) * (0.85 if shape == 0 else 2.4); var long := rng.randf_range(0.45, 1.0) * (1.0 - out * 0.35) if shape == 0 else rng.randf_range(0.22, 0.55); var along := Vector3(cos(a) * out, 1.0, sin(a) * out).normalized() * long
+		var side := along.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized() * long * rng.randf_range(0.036, 0.080); var foot := Vector3(cos(a), 0, sin(a)) * (0.10 if shape == 0 else 0.30) * rng.randf()
+		if shape == 2:  # the stem first, and then its barbs by twos, shorter toward the tip, all in one plane
+			var up_ := (k + 1) / 2 / 7.0; var s := 1.0 if k % 2 else -1.0; along = Vector3(0.10, 1.35, 0.0) if k == 0 else Vector3(s * 0.62, 0.52, 0.10 * s) * (1.15 - up_) * 0.62; foot = Vector3.ZERO if k == 0 else Vector3(0.10, 1.35, 0.0) * up_ * 0.86; side = Vector3(0.035, 0, 0) if k == 0 else Vector3(-along.y, along.x, 0).normalized() * 0.036
+		var bent := foot + along * 0.45 + along.cross(side).normalized() * side.length() * 0.25; var tip := foot + along
 		for t: Array in [[foot, bent + side, bent - side], [bent - side, bent + side, tip]]:
 			var n := ((t[1] - t[0]) as Vector3).cross(t[2] - t[0]).normalized(); for v: Vector3 in t: st.set_normal(-n); st.set_color(Color(v.y, 0, 0)); st.add_vertex(v)
-	_one = st.commit(); return _one
+	_shapes[shape] = st.commit(); return _shapes[shape]
 
 
 ## Metal of its own for what whitens.
@@ -163,7 +189,7 @@ func _glazed(z: float) -> void:
 
 ## Frost on the glass of the mess, in from its rim.
 func _ferns() -> void:
-	_rime = ShaderMaterial.new(); _rime.shader = preload("res://mill/rime.gdshader"); _rime.set_shader_parameter("feathers", load("res://mill/frost.png")); _rime.set_shader_parameter("grain", Hall._dirt()); var q := QuadMesh.new(); q.size = Vector2(2.40, 1.10); q.material = _rime
+	_rime = ShaderMaterial.new(); _rime.shader = preload("res://mill/rime.gdshader"); _rime.set_shader_parameter("feathers", load("res://mill/frost.png")); _rime.set_shader_parameter("grain", Hall._dirt()); _rime.set_shader_parameter("leaks", LEAKS); var q := QuadMesh.new(); q.size = Vector2(2.40, 1.10); q.material = _rime
 	var i := MeshInstance3D.new(); i.mesh = q; i.position = (MillKettle.FACES[MillKettle.WINDOW][1] as Vector3) + Vector3(0, 0, 0.012); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(i)
 
 
@@ -188,10 +214,10 @@ func step(_dt: float) -> void:
 
 func show_as(dt: float) -> void:
 	visible = _built and game.camera.global_position.distance_to(position) < 400.0; if not visible: return
-	var k := game.sim.kettle; var grown := {"hatch": k.over(MillKettle.HATCH), "hoops": k.over(MillKettle.HATCH) * 0.85, "door": k.over(MillKettle.DOOR) * k.ice.faces[MillKettle.DOOR].white, "window": clampf(k.ice.faces[MillKettle.WINDOW].thick() / MillKettle.SKIN, 0.0, 1.0)}
+	var k := game.sim.kettle; var grown := {"rims": OLD, "hatch": k.over(MillKettle.HATCH), "hoops": k.over(MillKettle.HATCH) * 0.85, "door": k.over(MillKettle.DOOR) * k.ice.faces[MillKettle.DOOR].white, "window": clampf(k.ice.faces[MillKettle.WINDOW].thick() / MillKettle.SKIN, 0.0, 1.0)}
 	for name: String in _hoar:
 		if absf(grown[name] - _seen.get(name, -1.0)) < 0.004: continue
-		_seen[name] = grown[name]; var i: MultiMeshInstance3D = _hoar[name]; i.visible = grown[name] > 0.01; (i.material_override as ShaderMaterial).set_shader_parameter("tall", grown[name])
+		_seen[name] = grown[name]; var i: Node3D = _hoar[name]; i.visible = grown[name] > 0.01; (i.get_meta("ice") as ShaderMaterial).set_shader_parameter("tall", grown[name])
 		for s: ShaderMaterial in _skins.get(name, []): s.set_shader_parameter("frost", float(grown[name]) * 1.22)
 	_rime.set_shader_parameter("grown", grown.window)
 	var glass := k.over(MillKettle.DOOR) * (1.0 - k.ice.faces[MillKettle.DOOR].white) if k.leaf[1] <= 0.0 else 0.0; _glaze.visible = glass > 0.01; _ice.set_shader_parameter("stands", 0.20 * glass); _ice.set_shader_parameter("white", clampf(_goes / BUSY, 0.0, 1.0) * 0.30)
