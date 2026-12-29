@@ -75,7 +75,18 @@ print("burnt", round(float((burnt > 0.3).mean()), 3), "of her")
 
 def spread(a):
     """What lies between the pieces is made like what is nearest, or it would show along their edges from far off."""
-    heap = [(a, used.astype(np.float32))]
+    # First outward from its own edge, half the way to the next piece; else a neighbour's light would lie one point off, and show as a bright line.
+    a, on = a.copy(), used.copy()
+    for _ in range(4):
+        total, many = np.zeros_like(a), np.zeros_like(a)
+        for y, x in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            there = np.roll(on, (y, x), (0, 1))
+            total += np.roll(a, (y, x), (0, 1)) * there
+            many += there
+        new = ~on & (many > 0)
+        a[new] = total[new] / many[new]
+        on |= new
+    heap = [(a, on.astype(np.float32))]
     while heap[-1][0].shape[0] > 4:
         v, w = heap[-1]
         n = v.shape[0] // 2

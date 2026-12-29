@@ -19,9 +19,10 @@ const PAINTS := {
 	"hull": [Color(0.60, 0.595, 0.56), 0.45, 0.0, {"plate": Vector2(9.2, 3.4), "cell": Vector2(1.15, 3.4), "bow": 0.05, "tilt": 0.035, "burns": Color(0.74, 0.60, 0.42)}],
 	"under": [Color(0.115, 0.118, 0.116), 0.40, 0.2, {"plate": Vector2(6.0, 2.5), "bow": 0.07}],
 	"frame": [Color(0.145, 0.146, 0.142), 0.44, 0.3, {"bow": 0.0}],
+	"strut": [Color(0.36, 0.36, 0.345), 0.45, 0.1, {"blotch": 0.12}],
 	"steel": [Color(0.42, 0.415, 0.40), 0.62, 0.85, {"bow": 0.0}],
 	"tank": [Color(0.55, 0.545, 0.525), 0.50, 0.40, {"plate": Vector2(3.6, 4.6), "bow": 0.02, "tilt": 0.03, "crumple": 0.5}],
-	"bell": [Color(0.165, 0.150, 0.142), 0.55, 0.7, {"plate": Vector2(9.0, 80.0), "bow": 0.0, "ribs": 0.42}],
+	"bell": [Color(0.24, 0.215, 0.20), 0.55, 0.7, {"plate": Vector2(9.0, 80.0), "bow": 0.0, "ribs": 0.42}],
 	"door": [Color(0.135, 0.170, 0.172), 0.42, 0.0, {"blotch": 0.16}],
 	"bare": [Color(0.50, 0.49, 0.47), 0.60, 0.55, {"blotch": 0.14}],
 	"pipe": [Color(0.36, 0.355, 0.34), 0.55, 0.5, {"plate": Vector2(6.0, 90.0), "bow": 0.0}],
@@ -64,7 +65,7 @@ const BY_TEAR := 2.4
 const SPREAD := 0.30
 const PIECES := 720
 ## Where the hem has come right away and hangs out in the sun: about where round the rim, how wide, how long, and how far it has curled back.
-const LOOSE: Array = [[0.02, 0.15, 3.4, 0.9], [-0.42, 0.10, 2.6, 1.2], [1.9, 0.12, 2.4, 0.8], [-2.6, 0.08, 1.9, 0.4], [-1.05, 0.13, 2.9, 0.6]]
+const LOOSE: Array = [[0.02, 0.17, 2.0, 0.9], [-0.42, 0.12, 1.4, 1.2], [1.9, 0.14, 1.5, 0.8], [-2.6, 0.10, 1.1, 0.4], [-1.05, 0.15, 1.7, 0.6]]
 ## Where two widths of film have come apart along a seam: how far out, about where round, and over how many metres.
 const SEAMS: Array = [[33.0, 0.62, 13.0], [45.0, -0.55, 9.0], [51.0, 2.3, 16.0], [27.0, -2.2, 6.0]]
 
@@ -85,7 +86,7 @@ func _init() -> void:
 		for n in from.find_children("*", "MeshInstance3D", true, false): _pieces.append((n as MeshInstance3D).mesh); _names.append(String(n.name))
 		from.free()
 	for k in _pieces.size(): _piece(_names[k], _pieces[k])
-	add_child(turns); (_hang(_ribbon(_rim()), 0.0).material_override as ShaderMaterial).set_shader_parameter("over", 6.0); _hang(_ribbon(_parted()), -0.05, 2.0); _tear = _hang(ArrayMesh.new(), 0.1, 5.0, Vector2(70, 220)); _tear.custom_aabb = AABB(Vector3(-60, -1, -60), Vector3(120, 2, 120)); _loose()
+	add_child(turns); var rim := _hang(_ribbon(_rim()), 0.0).material_override as ShaderMaterial; rim.set_shader_parameter("over", 6.0); rim.set_shader_parameter("ahead", 1.0); _hang(_ribbon(_parted()), -0.05, 2.0); _tear = _hang(ArrayMesh.new(), 0.1, 5.0, Vector2(70, 220)); _tear.custom_aabb = AABB(Vector3(-60, -1, -60), Vector3(120, 2, 120)); _loose()
 
 
 func _plain(m: GeometryInstance3D) -> void: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED

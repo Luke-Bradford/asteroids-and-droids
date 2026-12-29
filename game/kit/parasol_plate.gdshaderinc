@@ -5,7 +5,7 @@ uniform float handled = 0.0;   // how much of its paint hands have had off it
 void vertex() { spot = VERTEX; looks = NORMAL; }
 
 void fragment() {
-	vec2 px = fwidth(UV); float side = FRONT_FACING ? 1.0 : -1.0; vec3 n = normalize(looks) * side; float px_ = max(px.x, px.y); vec2 lean = vec2(0.0); float weld = 0.0; float tone = 0.0;
+	vec2 px = fwidth(UV); float side = FRONT_FACING ? 1.0 : -1.0; vec3 n = normalize(looks) * side; float px_ = max(px.x, px.y); vec2 lean = vec2(0.0); float weld = 0.0; float tone = 0.0; float sewn = 0.0;
 #ifdef SMALL
 	vec4 on = vec4(0.0, 0.25 * (1.0 - COLOR.b), COLOR.b, 0.0); vec4 lamps = vec4(COLOR.r, COLOR.g, 0.0, COLOR.a); float part = 0.5; on.a = has_had(spot, n, COLOR.a);
 	// The one lamp is small and near, so the small things about it take it straight.
@@ -19,14 +19,16 @@ void fragment() {
 	// Sheets, each with its butts somewhere else, and between the frames each a little hollow.
 	float row = floor(UV.y / plate.y); float along = UV.x / plate.x + hash(vec2(row, part * 17.0)); float id = hash(vec2(row + part * 31.0, floor(along)));
 	vec2 f = vec2(fract(along), fract(UV.y / plate.y)); vec2 off = min(f, 1.0 - f) * plate; vec2 which = sign(f - 0.5); float a = line(off.x, seam, px.x); float c = line(off.y, seam, px.y); weld = max(a, c);
-	lean += which * vec2(a * step(0.012, off.x), c * step(0.012, off.y)) * 0.32 * smoothstep(0.10, 0.02, px_); tone = (id - 0.5) * 0.16 * uneven;
+	lean += which * vec2(a * step(0.012, off.x), c * step(0.012, off.y)) * 0.02 * smoothstep(0.10, 0.02, px_); tone = (id - 0.5) * 0.16 * uneven;
 	lean += ((vec2(hash(vec2(id, 3.1)), hash(vec2(id, 7.7))) - 0.5) + (f - 0.5) * vec2(0.5, 1.3) * smoothstep(0.30, 0.08, px_ / plate.y)) * tilt;
 	vec2 w = UV / cell; float deep = 0.35 + 1.3 * hash(floor(w) + part * 7.0); float seen = smoothstep(0.32, 0.06, px_ / min(cell.x, cell.y));
 	if (quilted > 0.0) {
 		// Sewn through in rows: fat between the stitches, drawn in to nothing at each row, with small creases running out from it.
 		vec2 u = fract(w) - 0.5; vec2 e = 0.5 - abs(u); float in_row = min(e.x * cell.x, e.y * cell.y); weld = max(weld, line(in_row, 0.012, px_) * 0.7);
 		lean += sign(u) * vec2(exp(-e.x * cell.x / 0.10), exp(-e.y * cell.y / 0.10)) * 0.75 * quilted * seen * vec2(1.0, 1.0);
-		lean += u * 0.35 * quilted * deep * seen; float run = sin(UV.x * 23.0 + hash(floor(w)) * 9.0 + sin(UV.y * 9.0) * 1.5) * exp(-e.y * cell.y / 0.22) + sin(UV.y * 21.0 + hash(floor(w) + 4.0) * 9.0 + sin(UV.x * 8.0) * 1.5) * exp(-e.x * cell.x / 0.22); lean += vec2(run, run) * 0.10 * quilted * smoothstep(0.08, 0.02, px_);
+		lean += u * 0.35 * quilted * deep * seen;
+		// The thread: one stitch after another along every row, and a tuft where two rows cross.
+		vec2 d = e * cell; float shows = smoothstep(0.024, 0.010, px_); float a1 = line(d.x - 0.045, 0.010, px_) * step(0.4, fract(UV.y / 0.10)); float a2 = line(d.y - 0.045, 0.010, px_) * step(0.4, fract(UV.x / 0.10)); float tuft = 1.0 - smoothstep(0.045, 0.070, length(d)); sewn = max(tuft * smoothstep(0.05, 0.02, px_), max(a1, a2) * 0.6 * shows); weld = max(weld, max(a1, a2) * 0.9 * shows); weld = max(weld, tuft * 0.95 * smoothstep(0.05, 0.015, px_)); float run = sin(UV.x * 23.0 + hash(floor(w)) * 9.0 + sin(UV.y * 9.0) * 1.5) * exp(-e.y * cell.y / 0.22) + sin(UV.y * 21.0 + hash(floor(w) + 4.0) * 9.0 + sin(UV.x * 8.0) * 1.5) * exp(-e.x * cell.x / 0.22); lean += vec2(run, run) * 0.10 * quilted * smoothstep(0.08, 0.02, px_);
 	} else {
 		lean += vec2(sin(fract(w.x) * TAU) * smoothstep(0.0, 0.25, 0.5 - abs(fract(w.y) - 0.5)), sin(fract(w.y) * TAU) * 0.35 * (0.5 - 0.5 * cos(fract(w.x) * TAU))) * bow * deep * seen;
 		float from = abs(fract(w.x + 0.5) - 0.5) * cell.x; weld = max(weld, line(from, 0.05, px.x) * frames * 0.6 * step(0.001, bow));
@@ -37,8 +39,8 @@ void fragment() {
 #endif
 	float piece = 0.5;
 	if (slack > 0.0) {
-		vec2 q = UV * mat2(vec2(0.86, 0.5), vec2(-0.5, 0.86)); vec4 a = crumpled(q * vec2(1.5, 2.3)); vec4 b = crumpled(q * vec2(5.6, 4.4) + a.xy * 3.0); float s1_ = smoothstep(0.30, 0.05, px_); float s2_ = smoothstep(0.10, 0.02, px_);
-		lean += a.xy * 0.95 * s1_ + b.xy * 0.75 * s2_; piece = mix(0.5, a.z, s1_) * 0.6 + mix(0.5, b.z, s2_) * 0.4; weld = max(weld, max(a.w * 0.5 * s1_, b.w * 0.35 * s2_));
+		vec2 q = UV * mat2(vec2(0.86, 0.5), vec2(-0.5, 0.86)); vec4 a = crumpled(q * vec2(1.5, 2.3)); vec4 b = crumpled(q * vec2(5.6, 4.4) + a.xy * 3.0); vec4 c3 = crumpled(q * vec2(15.0, 19.0) + b.xy * 3.0); float s3_ = smoothstep(0.035, 0.008, px_); float s1_ = smoothstep(0.30, 0.05, px_); float s2_ = smoothstep(0.10, 0.02, px_);
+		lean += a.xy * 0.70 * s1_ + b.xy * 0.75 * s2_ + c3.xy * 0.65 * s3_; piece = mix(0.5, a.z, s1_) * 0.35 + mix(0.5, b.z, s2_) * 0.35 + mix(0.5, c3.z, s3_) * 0.3; weld = max(weld, max(a.w * 0.22 * s1_, b.w * 0.12 * s2_));
 	}
 	if (ribs > 0.0) { float u = fract(UV.y / ribs); float near = smoothstep(0.55, 0.15, px.y / ribs); lean.y += sin(u * TAU) * 0.42 * near; weld = max(weld, (1.0 - smoothstep(0.0, 0.22, min(u, 1.0 - u))) * 0.6 * near + (1.0 - near) * 0.12); }
 	vec2 at = UV / metres + part * 5.3; vec3 s1 = texture(scan, at).rgb; vec3 s2 = texture(scan, at.yx * 0.37 + 0.31).rgb; float scuff = clamp((s1.r * 0.6 + s2.r * 0.4 - 0.5) * 1.5 + 0.5, 0.0, 1.0); scuff = mix(0.5, scuff, smoothstep(0.30, 0.06, px_)); float rough = s1.g * 0.6 + s2.g * 0.4;
@@ -48,8 +50,8 @@ void fragment() {
 	// A hundred years of the light going round. Under a seam or a strap it is as it was.
 	float had = clamp(on.a * mix(0.86, 1.10, cloud), 0.0, 1.0); col = mix(col, col * burns * mix(1.04, 0.90, smoothstep(0.3, 0.7, scuff * 0.6 + cloud * 0.4)), had * (1.0 - weld * 0.5)); r = mix(r, 0.88, had * 0.7); m *= 1.0 - had * 0.4;
 	col = mix(col, col * vec3(0.52, 0.50, 0.47), on.g * mix(0.6, 1.2, speck) * 0.8); col = mix(col, vec3(0.32, 0.315, 0.30), smoothstep(0.35, 0.65, on.r + (scuff - 0.5) * 0.4) * rubs * 0.7);
-	if (handled > 0.0) { float bare = smoothstep(0.48, 0.74, texture(grime, UV * vec2(1.3, 3.1) + part).r * 0.45 + scuff * 0.55) * handled; col = mix(col, vec3(0.46, 0.45, 0.43), bare); m = mix(m, 0.8, bare); r = mix(r, 0.34, bare); }
-	col *= 1.0 - weld * 0.42 * step(0.001, seam);
+	if (handled > 0.0) { float bare = smoothstep(0.46, 0.60, texture(grime, vec2(UV.x * 0.21 + part, part * 3.0)).r) * smoothstep(0.30, 0.62, scuff) * handled; col = mix(col, vec3(0.46, 0.45, 0.43), bare); m = mix(m, 0.8, bare); r = mix(r, 0.34, bare); }
+	col *= (1.0 - weld * 0.42 * step(0.001, seam)) * (1.0 - sewn * 0.55);
 
 	NORMAL = normalize(NORMAL - t * lean.x - b * lean.y); mat3 back = mat3(INV_VIEW_MATRIX); vec3 bent = normalize((back * NORMAL) * mat3(MODEL_MATRIX)); vec3 v = normalize((back * VIEW) * mat3(MODEL_MATRIX));
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.14, 1.0); METALLIC = m;
