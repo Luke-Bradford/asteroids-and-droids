@@ -205,7 +205,7 @@ def passage():
                 for j, (x, y) in enumerate(((-0.60, 1.62), (-0.25, 1.80), (-0.72, 1.30))):
                     rime(p, at(s * (P[0] - 0.004), y, z + s * x, -90 * s), 1 + j, 0.42, j * 70)
     # Along the crown: a tray with everything that has to get from one end to the other, through the holes the ribs have there for it.
-    fit.tray(p, (0.17, 2.585, -0.14), (0.17, 2.585, -LONG + 0.14), 0.24, 5, 8, out=(0, -1, 0))
+    fit.tray(p, (0.185, 2.585, -0.14), (0.185, 2.585, -LONG + 0.14), 0.22, 5, 8, out=(1, 0, 0), rest=0.026)
     fit.run(p, [(-0.16, 2.585, -0.13), (-0.16, 2.585, -LONG + 0.13)], 0.040, "lagging", 1.0, [((-0.16, 2.585, z + 0.5), (0, 0, 1), (0, 0.14, 0)) for z in zs[1:-1]])
     fit.run(p, [(-0.29, 2.60, -0.13), (-0.29, 2.60, -LONG + 0.13)], 0.016, "copper", 1.6, [((-0.29, 2.60, z + 0.5), (0, 0, 1), (0, 0.12, 0)) for z in zs[1:-1]])
     for x, y, r in ((-0.16, 2.585, 0.045), (-0.29, 2.60, 0.020)):
@@ -562,7 +562,7 @@ def ware():
     for k in range(4):
         louvres(p, at(trunk[0], 2.574, z(k + 0.62), 90, 90), 0.42, 0.24, 5, "cast_dark")
         rime(p, at(trunk[0] + 0.02, 2.573, z(k + 0.62) + 0.36, 0, 90), 1 + k, 0.26, k * 90)
-    fit.tray(p, (0.10, 2.69, a), (0.10, 2.69, b), 0.26, 8, 9, out=(0, -1, 0))
+    fit.tray(p, (0.10, 2.69, a), (0.10, 2.69, b), 0.26, 8, 9, out=(1, 0, 0), rest=0.026)
     for k in (1, 2, 3):
         for x in (-0.12, 0.12):
             p.box("steel", at(0.10 + x, 2.76, z(k) + 0.09), (0.004, 0.16, 0.030), 0.001)

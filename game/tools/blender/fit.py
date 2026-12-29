@@ -286,8 +286,9 @@ def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "
             p.lathe("strap", aim(c, c + way * 0.01), [(spread + sizes[1] * 1.05, -0.006), (spread + sizes[1] * 1.25, -0.005), (spread + sizes[1] * 1.25, 0.005), (spread + sizes[1] * 1.05, 0.006)], 14)
 
 
-def tray(p, a, b, wide, seed, n=9, arms=None, out=(0, 0, 1), mat="alu", droop=0.03):
-    """A ladder for cables to lie in, from a to b, on arms off the wall behind it; and the cables, that have settled between its rungs."""
+def tray(p, a, b, wide, seed, n=9, arms=None, out=(0, 0, 1), mat="alu", droop=0.03, rest=0.014):
+    """A ladder for cables to lie in, from a to b, on arms off the wall behind it; and the cables, that have settled between its rungs.
+    They lie `rest` above its middle: more where the ladder is seen from below, or they cut into the rungs."""
     a, b, out = Vector(a), Vector(b), Vector(out)
     way, long = (b - a).normalized(), (b - a).length
     for s in (-1, 1):
@@ -309,7 +310,7 @@ def tray(p, a, b, wide, seed, n=9, arms=None, out=(0, 0, 1), mat="alu", droop=0.
         n_ = math.ceil(long / 0.15)
         for j in range(n_ + 1):  # from the one end to the very other, or there is a gap in every wire where two lengths meet
             t = j * long / n_
-            pts.append(a + way * t + out * ((x + 0.05 * math.sin(t * 0.8 + w)) * (wide - 0.06)) + Vector((0, 0.014 + r + (0.020 if q.random() < 0.02 else 0) - droop * 0.35 * abs(math.sin(t / 0.6 * math.pi + w)), 0)))
+            pts.append(a + way * t + out * ((x + 0.05 * math.sin(t * 0.8 + w)) * (wide - 0.06)) + Vector((0, rest + r + (0.020 if q.random() < 0.02 else 0) - droop * 0.35 * abs(math.sin(t / 0.6 * math.pi + w)), 0)))
         side = way.cross(Vector((0, 1, 0)))
         skin(p, m, [[c + (side * math.cos(h * math.tau / 7) + Vector((0, 1, 0)) * math.sin(h * math.tau / 7)) * r for h in range(7)] for c in pts])
 
