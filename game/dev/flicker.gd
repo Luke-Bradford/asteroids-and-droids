@@ -69,7 +69,7 @@ func _initialize() -> void:
 		for x: float in [-15.0, -8.0, 0.6, 8.0, 15.0]: places.append(Vector3(x if z != 46 or x < 10.0 else 11.0, 1.0, z))
 	for x: float in [-15.0, -6.0, 4.0, 14.0]: places.append(Vector3(x, 9.0, 3.4))
 	for z in range(10, 96, 14): places.append(Vector3(-17.6, 9.0, z)); places.append(Vector3(17.6, 9.0, z))
-	for z in range(101, 156, 6): places.append(Vector3(-4.0, 1.0, z)); if z > 112: places.append(Vector3(6.0, 1.0, z + 3))
+	for z in range(101, 156, 6): places.append(Vector3(-4.0, 1.0, z if z != 107 else 106.0)); if z > 112: places.append(Vector3(6.0, 1.0, minf(z + 3, 157.0)))  # not in the walls at 107 and 158
 	for z in range(12, 80, 8): places.append(Vector3(25.0, 1.0, z))
 	for z in range(90, 120, 8): places.append(Vector3(25.0, 1.0, z))
 	places.append(Vector3(17.8, 1.2, 115.4))

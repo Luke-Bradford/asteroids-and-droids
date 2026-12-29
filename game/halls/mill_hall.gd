@@ -77,7 +77,8 @@ func _shell() -> void:
 			if s > 0 and ROUND.has(k): put(ROUND[k], Vector3(s * 19.9, 0, z), -90 * s)
 			group = ""
 			# The upper door, on the left at bay 7, and the flue at bay 2 need a wall with nothing running across it: 1 or 4.
-			put("WallUpper%d" % UPPER[s][k] if k > 0 else "LandingPort" if s < 0 else "LandingStar", Vector3(s * 19.9, 0, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
+			# The landings' own strip of floor lies a hair under the platform's: they are lit apart, and in one plane they would shimmer.
+			put("WallUpper%d" % UPPER[s][k] if k > 0 else "LandingPort" if s < 0 else "LandingStar", Vector3(s * 19.9, 0.0 if k > 0 else -0.003, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
 			var open := s < 0 and k in [1, 2, 4, 5, 7, 8, 10]
 			var slope := put("ShoulderWindow" if open else "ShoulderSolid", Vector3(s * 20.0, 19.0, z))
 			# Up the slope, facing in and down.
