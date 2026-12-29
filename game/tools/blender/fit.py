@@ -142,11 +142,11 @@ def nut(p, where, r=0.012, mat="steel"):
     p.lathe(mat, where, [(r * 1.12, r * 0.28), (r * 1.12, r * 1.15), (r * 0.95, r * 1.3), (r * 0.58, r * 1.3), (r * 0.58, r * 2.0), (0, r * 2.05)], 6)
 
 
-def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.035, mat=None, z=-0.11, fine=1.0, deep=DEEP, lining="foil"):
+def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.035, mat=None, z=-0.11, fine=1.0, deep=DEEP, lining="foil", slack=1.0):
     """A blanket tied over the plate: cloth in front, foil behind, wadding between, bound round its edge, sewn through where it is tied down, slack
     between the ties. They were not all made in one year: which cloth it is goes by `seed`. `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how
     much of the blanket went with it, in metres. `fine`: as for `plating`. `deep`: how far behind the wall's 0 its plate is. `lining`:
-    its other side, seen where it has fallen."""
+    its other side, seen where it has fallen. `slack`: how much more cloth there is than plate, for one so big that its creases are seen from far off."""
     q = random.Random(seed)
     mat = mat or random.Random(seed * 7 + 1).choice(("quilt", "quilt", "quilt", "quilt_grey", "quilt_grey", "quilt_old"))
     tx, ty = max(1, round(w / tie)), max(1, round(h / tie))
@@ -173,7 +173,9 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
         # Between ties the hem hangs in small bows.
         c.y -= (1 - rim) * sag * a if v > 0.5 else -(1 - rim) * sag * 0.4 * a
         c.x += (1 - rim) * 0.012 * b * (1 if u < 0.5 else -1)
-        c.z += (noise.noise(Vector((u * w * 1.1, v * h * 1.1, 7)) + push) + 0.3) * 0.05 * rim
+        c.z += (noise.noise(Vector((u * w * 1.1, v * h * 1.1, 7)) + push) + 0.3) * 0.05 * rim * slack
+        if slack > 1.0:
+            c.z += (1 - abs(noise.noise(Vector((u * w * 1.9 + v * h * 0.8, v * h * 0.7, 11)) + push)) * 4) * 0.018 * slack * rim
         if fallen:
             corner, much = fallen
             sx, sy = (1 if "r" in corner else -1), (1 if "t" in corner else -1)
@@ -246,7 +248,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
                     p.lathe("steel", where @ at(x + cx, y + cy, -deep - 0.002, 0, FACE), [(0.006, 0), (0.006, stud), (0, stud)], 6)  # the stud it came off
                     continue
             if i in (0, tx) or j in (0, ty) or q.random() < 0.9:
-                p.lathe("steel", where @ at(x + cx, y + cy, z + 0.012, 0, FACE), [(0.019, 0), (0.019, 0.003), (0.007, 0.004), (0.007, 0.010), (0, 0.011)], 9)
+                p.lathe("steel", where @ at(x + cx, y + cy, z + 0.012, 0, FACE), [(0.019, 0), (0.019, 0.003), (0.007, 0.004), (0.007, 0.010), (0, 0.011)], 12)
 
 
 # --- what was hung on it ---------------------------------------------------------------------

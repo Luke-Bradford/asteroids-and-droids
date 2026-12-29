@@ -31,6 +31,7 @@ uniform float walked = 0.0;                  // boots: what stands up of it is r
 uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here, this far across the room and this far to either side
 uniform float rime = 0.0;                    // how cold it is, 0 to 1: so far has ice grown out of the air, round the places where the cold comes out
 uniform vec3 rime_from[5]; uniform float rime_reach = 0.4; // past two metres it is not frost but a crust
+uniform float frost = 0.0;                   // hoar just laid down on bare metal, 0 to 1: at its edges first, then all over
 #ifdef STRIP
 uniform float gone = 0.0;                    // taken apart: how much of it has gone. Whole parts loosen one after another, hot where they part
 #endif
@@ -118,6 +119,11 @@ void fragment() {
 		col = mix(col, mix(vec3(0.60, 0.66, 0.71), vec3(0.80, 0.85, 0.89), deep) * (0.84 + 0.26 * crumb.b), ice * mix(0.88, 1.0, deep)); r = mix(r, 0.55 + crumb.a * 0.25, ice); me *= 1.0 - ice;
 		float stands = mix(crumb.b * 0.35, lump.b * 0.55 + crumb.b * 0.35, crust);
 		bend = mix(bend, normalize(vec3(dFdx(stands), dFdy(stands), 0.0) * 8.0 * smoothstep(8.0, 1.5, -VERTEX.z) + vec3(0.0, 0.0, 1.0)) * 0.5 + 0.5, ice * mix(0.45, 0.75, crust));
+	}
+
+	if (frost > 0.0) {
+		float ice = smoothstep(1.12 - frost * 0.72, 1.50 - frost * 0.72, near.b * 0.55 + far.b * 0.35 + m.r * 0.25 + far.a * 0.15);
+		col = mix(col, vec3(0.42, 0.49, 0.54), ice * 0.8); r = mix(r, 0.55 + near.b * 0.3, ice); me *= 1.0 - ice;
 	}
 
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me;

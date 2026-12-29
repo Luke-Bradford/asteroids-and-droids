@@ -42,6 +42,8 @@ var _airy := false
 var _alone := false
 ## The page of whatever of it stands in the room next door, and is lit from there.
 var _lent := ""
+## Nothing has burned in it for a hundred years and it is worked out for no lamp: all the light there is comes in with somebody.
+var _dark := false
 ## The pages of whatever of it is outside, where no lamp and no air is: the sun lights it, and the planet.
 var _out: Array = []
 var _second := STAIR
@@ -57,7 +59,7 @@ func _init(name: String, folder := "") -> void:
 	if _dress.is_empty(): _dress = JSON.parse_string(FileAccess.get_file_as_string(DRESS))
 	_as = table(name)
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _lent = told.get("lent", ""); _out = told.get("outside", []); if _alone: _second = FLAME
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _dark = told.has("dark"); _lent = told.get("lent", ""); _out = told.get("outside", []); if _alone: _second = FLAME
 	var root := (load(_from + name + ".glb") as PackedScene).instantiate()
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): pieces[String(m.name)] = m.mesh
 	root.free()
@@ -117,6 +119,7 @@ func of(what: String, page: String, across: float) -> Material:
 func _shader(path: String, page: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load(path.replace(".gdshader", "_outside.gdshader") if page in _out else path)
 	if _airy: m.set_shader_parameter("by_air", true); return m
+	if _dark: return m
 	for part: String in ["lamps", "stair"]: m.set_shader_parameter(part, load(_from + page + "_" + part + ".exr"))
 	return m
 
