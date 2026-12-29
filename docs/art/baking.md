@@ -236,3 +236,26 @@ What went wrong:
   and a margin of eight, each piece ran over its neighbours. `bake.py` now bakes with no margin and spreads into empty page itself.
 - The import must come between the skins and the light, or the light is worked out from the last skins but one.
 - Fabric048 is a basket weave: on a padded desk it looks like little stones. Pads are on fabric_leather_02.
+
+### A thing that has an inside and an outside: the tender
+
+- **`OUTSIDE`** in a room's script names the pages that are out of doors. They are drawn with `kit/skin_outside.gdshader`: the planet's glow
+  instead of a room's air, and no dust on ledges.
+- **`SUN`** (which way, how strong, its colour) makes the second light the sun's, bounced only. The game's own sun falls in through the hatch
+  and the window with its own edge; the air holds what comes off the floor it lands on.
+- **`ob["aside"]`** is where a door stands while the light is worked out. Shut, no sun gets in at all.
+- **What is felt is not what is seen.** `tender.py` keeps a plain hull and hold for collision, `dray.py` draws the rest. Leave the raised frame
+  round a doorway in the plain one: small droids get hold of it.
+- **Long pieces need cutting on all three axes** (`lay_out(..., cell=1.7, ways="xyz")`). Cut on one, a page was 11 to 40 % used.
+- **Every build lays the pages out a little differently.** After any new build, bake all the marks again, or they land on the wrong piece.
+- Each lit strip lamp costs about 0.6 ms at middling quality on an RTX 2080 Ti. Five was enough.
+- fabric_leather_02 on a big pale quilt reads as peeling tile. Cloth linings are on Fabric063.
+
+### A place with no light of its own: the Kettle
+
+- **`s["dark"] = 1`** in a room's script: nothing burns in it, so only the marks are baked. No lamps, no stair, no grid of air. All its light is the lamp somebody
+  brings, and what little the game burns there itself.
+- **A lamp alone makes caves.** One spotlight in a real room lights the rest of it off the wall it falls on. `MillGame._echoes` puts one weak lamp without a shadow
+  half way to where the beam lands. Put it on the wall itself and it burns a white ball there. It is on only in the Kettle and in the tender when she is dead.
+- **`frost`** in `kit/skin.gdshader` is hoar on whatever a script says takes it (`MillAftRoom.TAKES`). Old frost, that never changes, is a mark (`rime1` to `rime4`).
+- **A thing whose shape was right and only its skin was not** can be drawn by its old script with new paints: `kept()` in `aft.py`.

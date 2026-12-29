@@ -153,7 +153,7 @@ func _load(path: String) -> void:
 
 
 ## Places people went through in clean clothes, in a hall that is not clean: how much of its dirt got there.
-const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35}
+const LIVED := {"LockRoom": 0.2, "LockDoor": 0.35, "PlantSeat": 0.08, "SeatSwitch": 0.08, "Ticker": 0.05}
 
 
 ## Pieces that have a skin of their own, and whose they are. Their light is that place's business and no switch's here.

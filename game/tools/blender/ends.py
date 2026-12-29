@@ -5,7 +5,7 @@ says which of those ends touch nothing at all and could be seen by somebody.
 
 An end is held when something that is not the pipe itself, nor another that stops beside it, is within NEAR of its middle or its rim. A solid
 rod may stick out past what holds it, as a handrail does, so long as something does; a pipe or a cable may not.
-The script of the room must have draw(), which sets every piece down, STANDS and eyes()."""
+The script of the room must have draw(), which sets every piece down, STANDS and eyes(); looks(), if it has them, are eyes outside it."""
 import importlib
 import sys
 from pathlib import Path
@@ -92,6 +92,10 @@ def watch(room):
         p.bm.verts.ensure_lookup_table()
         FIRST[p.name] = p.bm.verts[0].co.copy()
         return old(p, *a)
+    def begin(p, *a, old=shapes.Piece.__init__, **k):
+        old(p, *a, **k)
+        p.bm.faces.layers.int.new("own")  # now, for a new layer makes every face that somebody kept hold of a dead one
+    shapes.Piece.__init__ = begin
     shapes.Piece.done = done
     patch("skin", of_skin)
     for name in BUNDLES:
@@ -119,7 +123,7 @@ def main(name):
                 tris.append([base + i for i in f.vertices])
                 own.append(mine.data[f.index].value if mine else 0)
     tree = BVHTree.FromPolygons(verts, tris)
-    eyes = [Vector(e) for e in room.eyes()]
+    eyes = [Vector(e) for e in [*room.eyes(), *(room.looks() if hasattr(room, "looks") else ())]]
     moved = {who: Matrix.Translation(back @ bpy.data.meshes[who].vertices[0].co - co) for who, co in FIRST.items()}
     ends = [(who, put @ q @ spot, (put @ q).to_3x3() @ way, r, mat, k, q @ spot, [put @ q @ c for c in rod], asked)
             for who, spot, way, r, mat, k, rod, asked in ENDS for q in (t @ moved[who] for t in room.STANDS.get(who, [Matrix()]))]

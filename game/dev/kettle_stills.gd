@@ -7,6 +7,8 @@ func at(x: float, y: float, z: float) -> Vector3: return MillKettle.AT + Vector3
 func bed(a: float, r: float, y := 0.05) -> Vector3: return MillGarden.MIDDLE + Vector3(cos(a) * r, y, sin(a) * r)
 func shot(name: String, from: Vector3, to: Vector3, still := true) -> void:
 	if not _only.is_empty() and not name.split("-")[0] in _only: return
+	# On a slow machine a view from out in the open lasts so long that the ship comes to fetch whoever hangs there.
+	g.floats.jets.brought = MillJets.NOT; g.floats.leave()
 	await put(from); await face(to); g.hud.visible = false; for m: Node3D in g.arms.get_children(): m.visible = false
 	for f in 50: await process_frame
 	if still: await put(from)
@@ -19,7 +21,7 @@ func _initialize() -> void:
 	var s := g.sim; var k := s.kettle; await frames(20); g.dread.wait = 9999.0; for f: String in ["commons", "shoot", "row", "door", "ended", "sailed", "board", "cold", "kettle", "rock", "moved"]: s.flags[f] = true
 	s.voyage.here = MillVoyage.OUTER; s.voyage.bound = MillVoyage.OUTER; s.belt.off = s.voyage.rocks(); await _late(); _plant(); _burning(); s.on.intake = true; s.on.commons = true; s.power.solve(s); s.worn.append(MillMap.COAT)
 	await shot("ka-ship", Vector3(24.0, 0.05, 60.0), MillKettle.PLACE); await shot("kb-porch", at(1.0, 1.0, 7.0), at(0, 1.4, 0)); await shot("kc-side", at(20.0, 6.0, 26.0), at(50, 3, -10)); await shot("kr-home", at(3.5, 1.6, 4.0), MillKettle.inward(Vector3(10, 0, 70))); await shot("kd-back", at(80.0, 9.7, -16.0), at(125, 5, -16))
-	k.leaf[0] = 0.0; k.leaf[1] = 1.0; await shot("ke-pass", at(0, 0.05, -1.8), at(0, 1.2, -12)); await shot("kf-mess", at(0.3, 0.05, -13.4), at(0.4, 1.2, -20)); await shot("kg-iced", at(9.4, 0.05, MillLongWay.MID), at(20, 1.0, MillLongWay.MID)); await shot("kh-lamp", at(12.4, 0.05, MillLongWay.MID + 0.5), at(16.6, 0.9, MillLongWay.MID))
+	k.leaf[0] = 0.0; k.leaf[1] = 1.0; await shot("ke-pass", at(0, 0.05, -1.8), at(0, 1.2, -12)); await shot("ke-back", at(0, 0.05, -10.6), at(0, 1.3, 0)); await shot("kf-mess", at(0.3, 0.05, -13.4), at(0.4, 1.2, -20)); await shot("kf-galley", at(2.5, 0.05, -18.3), at(-3.2, 1.25, -13.9)); await shot("kf-table", at(-0.9, 0.05, -17.6), at(0.9, 0.7, -15.7)); await shot("kf-back", at(-2.2, 0.05, -18.2), at(1.6, 1.3, -12.2)); await shot("kf-window", at(0.9, 0.05, -17.3), at(-0.2, 1.5, -19.4)); await shot("kg-iced", at(9.4, 0.05, MillLongWay.MID), at(20, 1.0, MillLongWay.MID)); await shot("kh-lamp", at(12.4, 0.05, MillLongWay.MID + 0.5), at(16.6, 0.9, MillLongWay.MID))
 	k.floe.full.fill(0); k.floe.turns += 1; await idle(3.0); await shot("ki-free", at(24.0, 0.05, MillLongWay.MID), at(40, 1.2, MillLongWay.MID)); await shot("kj-plant", at(49.4, 0.05, -17.2), at(47.0, 1.4, -13.0)); await shot("kk-valves", at(50.4, 0.05, -16.4), at(51.9, 1.2, -19.6)); await shot("kl-slings", at(51.0, 0.05, -14.2), at(46.6, 1.6, -16.6))
 	k.aft.gate = 1.0; await shot("km-seed", at(56.2, 0.05, -14.3), at(54.4, 1.4, -12.9)); await shot("kn-hold", at(55.6, 0.05, -16.5), at(110, 0.5, -16)); k.aft.leaves[0] = 1.0; k.aft.leaves[1] = 0.6; await shot("ko-leaf", at(59.8, 0.05, -23.2), at(66, 1.5, -25)); await shot("kp-floor", at(80.0, 0.05, -23.2), at(94, -2.0, -14))
 	k.aft.leaves.fill(1.0); await shot("kq-leaves", at(90.0, 16.0, 24.0), at(80, 2, -16))

@@ -9,7 +9,7 @@ work="${TMPDIR:-/tmp}/skins"
 mkdir -p "$work"
 work="$(cd "$work" && (pwd -W 2>/dev/null || pwd))"
 if [ -n "$3" ]; then blend tools/blender/bake.py -- "$work/$1.blend" "$2" "$3" "$here/assets/models/$1"; exit; fi
-for room in ${1:-wheel_room landing loose sides mills plant}; do
+for room in ${1:-wheel_room landing loose sides mills plant dray mess aft}; do
 	blend "tools/blender/$room.py" -- "$work/$room.blend"
 	blend tools/blender/bake.py -- "$work/$room.blend" - glb "$here/assets/models/$room"
 	air="$(sed -n 's/^AIR = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"

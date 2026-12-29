@@ -4,6 +4,12 @@ extends Node3D
 ## Built the first time anybody comes near. Nothing falls here, and there is no light but what is brought.
 
 const PATH := "res://assets/models/kettle/kettle.glb"
+## The passage and the mess as they are seen, with skins of their own (tools/blender/mess.py).
+const MESS := "mess"
+## And what is behind them: the long way, the sleeping places, the plant's room and the hold (tools/blender/aft.py).
+const AFT := "aft"
+## What of her takes hoar: bare metal, and the leaves. Cloth does not.
+const TAKES: Array[String] = ["kettle_bare", "kettle_leaf"]
 ## The first of her wheels in MillLock.WHEELS: the hatch from outside, from inside, and the inner door from the passage and from the mess.
 const FIRST := 14
 const TURNS := 2.0
@@ -15,12 +21,13 @@ const GLAZE := 0.10
 ## How tall feathers are when a skin is whole. Hoar is nine parts nothing.
 const TALL := 0.062
 ## Feathers on each thing that has them, at the best graphics.
-const MANY := {"hatch": 7000, "hoops": 6500, "door": 5000, "window": 3600}
+const MANY := {"hatch": 4800, "hoops": 4400, "door": 3400, "window": 2300}
 ## Kilograms a second going over that fill the passage with as many bright grains as it ever has.
 const BUSY := 0.20
 
 var game: MillGame
 var _built := false
+var fitted: Fitted
 ## Made with the rest of her, when somebody first comes near.
 var long_way: MillLongWay
 var aft: MillAftRoom
@@ -54,9 +61,13 @@ func round_of(k: int) -> float: return (aft.round_of(k) if _built else 0.0) if k
 # --- as it is built ---------------------------------------------------------------------------------
 
 func _build() -> void:
-	_built = true; var hall := game.view.hall; if not hall.pieces.has("KettlePass"): hall._load(PATH)
+	_built = true; var hall := game.view.hall; fitted = Fitted.new(MESS)
+	if not hall.pieces.has("KettlePass"): hall._load(PATH)
+	if not hall.pieces.has("AftBeds"): hall._load(MillAftRoom.PATH)
+	hall.wear(fitted, {}, true); hall.wear(Fitted.new(AFT), {}, true)
 	var was := hall.filth; hall.filth = 0.25; hall.aired = false
-	var passage := _put("KettlePass", Vector3.ZERO); var mess := _put("KettleMess", Vector3.ZERO); MillSolid.like(_put("KettleTable", Vector3(0.6, 0, -15.9)))
+	var passage := _put("KettlePass", Vector3.ZERO); var mess := _put("KettleMess", Vector3.ZERO); for more: String in ["KettlePorch", "KettleWare"]: _put(more, Vector3.ZERO)
+	MillSolid.like(_put("KettleTable", Vector3(0.6, 0, -15.9)))
 	_shell(); var door: float = MillKettle.FACES[MillKettle.DOOR][1].z
 	for w in 2:
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.position.z = 0.0 if w == 0 else door; add_child(b); var m := _put("KettleLeaf", Vector3.ZERO, 0.0, true); m.reparent(b, false); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(1.10, 2.1, 0.09); c.shape = x; c.position.y = 1.06; b.add_child(c); b.set_meta("hoar", MillKettle.WAYS[w]); _leaves.append(b)
@@ -64,11 +75,11 @@ func _build() -> void:
 		var at := MillLock.grip(FIRST + k) - MillKettle.AT; var h := Node3D.new(); h.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(MillLock.WHEELS[FIRST + k][1])), at); add_child(h); _put("KettleHub", Vector3.ZERO).reparent(h, false); var rim := Node3D.new(); h.add_child(rim); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(rim, false); _hubs.append(rim)
 	hall.filth = was; hall.aired = true
 	# Toward the passage is -z from the hatch and +z from the inner door. It grows out into the room, and leans to where it comes from.
-	_feathers("hatch", _leaves[0].get_child(0), _leaves[0], ["accent", "steel"], func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z < -0.4 else 0.0, Vector3.FORWARD)
-	_feathers("door", _leaves[1].get_child(0), _leaves[1], ["accent", "steel"], func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z > 0.4 else 0.0, Vector3.BACK)
-	_feathers("hoops", passage, self, ["steel"], func(p: Vector3, n: Vector3) -> float: return 0.0 if p.z > -0.05 or p.z < door + 0.3 or absf(p.x) > 1.21 or n.dot(Vector3(-p.x, 1.1 - p.y, 0)) < -0.2 else (1.0 if p.z > -0.45 else 0.55), Vector3.FORWARD)
-	_feathers("window", mess, self, ["steel"], func(p: Vector3, n: Vector3) -> float: return (1.0 if absf(p.x) > 1.0 or absf(p.y - 1.5) > 0.42 else 0.0) if p.z < -19.0 and absf(p.x) < 1.6 and n.z > -0.2 else 0.0, Vector3.BACK)
-	_whitens("hatch", _leaves[0].get_child(0), ["accent", "steel"]); _whitens("door", _leaves[1].get_child(0), ["accent", "steel"]); _whitens("hoops", passage, ["steel"])
+	_feathers("hatch", _leaves[0].get_child(0), _leaves[0], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z < -0.4 else 0.0, Vector3.FORWARD)
+	_feathers("door", _leaves[1].get_child(0), _leaves[1], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z > 0.4 else 0.0, Vector3.BACK)
+	_feathers("hoops", passage, self, TAKES, func(p: Vector3, n: Vector3) -> float: return 0.0 if p.z > -0.05 or p.z < door + 0.3 or absf(p.x) > 1.21 or n.dot(Vector3(-p.x, 1.1 - p.y, 0)) < -0.2 else (1.0 if p.z > -0.45 else 0.55), Vector3.FORWARD)
+	_feathers("window", mess, self, TAKES, func(p: Vector3, n: Vector3) -> float: return (1.0 if absf(p.x) > 1.0 or absf(p.y - 1.5) > 0.42 else 0.0) if p.z < -19.0 and absf(p.x) < 1.6 and n.z > -0.2 else 0.0, Vector3.BACK)
+	_whitens("hatch", _leaves[0].get_child(0)); _whitens("door", _leaves[1].get_child(0)); _whitens("hoops", passage)
 	_glazed(door); _grains(door); _ferns(); _weightless(); long_way = MillLongWay.new(); aft = MillAftRoom.new(); add_child(long_way); long_way.setup(self); add_child(aft); aft.setup(self); show_as(0.0)
 
 
@@ -129,19 +140,14 @@ static func _feather() -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rng := RandomNumberGenerator.new(); rng.seed = 4
 	for k in 11:
 		var a := rng.randf() * TAU; var out := sqrt(rng.randf()) * 0.85; var long := rng.randf_range(0.45, 1.0) * (1.0 - out * 0.35); var along := Vector3(cos(a) * out, 1.0, sin(a) * out).normalized() * long
-		var side := along.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized() * long * rng.randf_range(0.022, 0.05); var foot := Vector3(cos(a), 0, sin(a)) * 0.10 * rng.randf(); var bent := foot + along * 0.45 + along.cross(side).normalized() * side.length() * 0.25; var tip := foot + along
+		var side := along.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized() * long * rng.randf_range(0.036, 0.080); var foot := Vector3(cos(a), 0, sin(a)) * 0.10 * rng.randf(); var bent := foot + along * 0.45 + along.cross(side).normalized() * side.length() * 0.25; var tip := foot + along
 		for t: Array in [[foot, bent + side, bent - side], [bent - side, bent + side, tip]]:
 			var n := ((t[1] - t[0]) as Vector3).cross(t[2] - t[0]).normalized(); for v: Vector3 in t: st.set_normal(-n); st.set_color(Color(v.y, 0, 0)); st.add_vertex(v)
 	_one = st.commit(); return _one
 
 
 ## Metal of its own for what whitens.
-func _whitens(name: String, m: MeshInstance3D, metals: Array) -> void:
-	_skins[name] = []
-	for k in m.mesh.get_surface_count():
-		if m.mesh.surface_get_material(k).resource_name not in metals: continue
-		var s := m.get_active_material(k) as ShaderMaterial; if s == null: continue
-		s = s.duplicate(); m.set_surface_override_material(k, s); (_skins[name] as Array).append(s)
+func _whitens(name: String, m: MeshInstance3D) -> void: _skins[name] = fitted.own(m, TAKES)
 
 
 ## The clear ice that has the inner door: it fills the way up to its lip and laps out over that.

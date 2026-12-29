@@ -17,11 +17,11 @@ PULLED = 1.15  # longer one way than the other by more than this, and a texture 
 LEAN = math.cos(math.radians(50))
 
 
-def _seams(me, cell=0.0):
+def _seams(me, cell=0.0, ways="x"):
     """Cut along every hard corner, and once down the length of every tube, so that all of it can lie flat; and every `cell` metres across the
-    hall, for one cable as long as the page is wide would make everything beside it small. `cell` can also say for itself which lot the middle of
-    a face is in: a hoop lies flat as a hoop, with nothing in the middle of it, and is better cut by its angle."""
-    lot = cell if callable(cell) else lambda c: math.floor(c.x / cell)
+    hall, or whichever `ways` there are, for one cable as long as the page is wide would make everything beside it small. `cell` can also say for
+    itself which lot the middle of a face is in: a hoop lies flat as a hoop, with nothing in the middle of it, and is better cut by its angle."""
+    lot = cell if callable(cell) else lambda c: tuple(math.floor(getattr(c, w) / cell) for w in ways)
     bm = bmesh.new()
     bm.from_mesh(me)
     laid = bm.faces.layers.int.get("laid")
@@ -236,11 +236,11 @@ def _corners(obs, put=None):
     return out
 
 
-def lay_out(obs, size=4096, gap=2, cell=0.0):
-    """Lay all of `obs` on one page of `size` dots across, `gap` dots between islands. `cell`: see _seams."""
+def lay_out(obs, size=4096, gap=2, cell=0.0, ways="x"):
+    """Lay all of `obs` on one page of `size` dots across, `gap` dots between islands. `cell`, `ways`: see _seams."""
     free = {}
     for ob in obs:
-        _seams(ob.data, cell)
+        _seams(ob.data, cell, ways)
         ob.data.uv_layers.active = ob.data.uv_layers["page"]
         laid = ob.data.attributes.get("laid")
         loose = [not d.value for d in laid.data] if laid else [True] * len(ob.data.polygons)
