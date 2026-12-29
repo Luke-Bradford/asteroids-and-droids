@@ -156,6 +156,8 @@ def wall_piece(p, s, k):
     panel(p, w, -e, e, *HIGH, grey if (k + (s > 0)) % 3 == 0 else "crew_cream", seed=seed + 5)
     bare(p, w, -e, e, 3.74, TALL, seed, open_=(1, 0) if kind == (True, 3) else None)
     p.box("shadow", w @ at(0, 9.4, -0.30), (h * 2, 11.4, 0.006), 0)
+    for x in (-h, h):
+        p.box("crew_slate", w @ at(x, 9.4, -0.16), (0.008, 11.4, 0.29), 0, "crew_slate")
 
 
 def bay():

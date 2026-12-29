@@ -564,28 +564,41 @@ def bed():
 
 
 def fallen():
-    """The panel of the ceiling that let go: a sheet of two millimetres with folded ribs on its back, down on one corner, and the wadding out of it."""
+    """The panel of the ceiling that let go, on its face, as they land: a thin sheet with folded ribs on its back, what is left of its wadding between
+    them, and two of its corners wrung up off the floor."""
     p, q = Raw("FallenPanel"), random.Random(41)
-    lie = at(0, 0, 0, 24, 9, 17)
+    lie = at(0, 0, 0, 24)
 
     def to(v, drop=0.0):
-        far = max(0.0, v.x - 0.55)  # the corner it came down on has gone under
-        return lie @ Vector((v.x, v.z - 0.030 * v.x * v.x - 0.16 * far * far * max(0.0, 0.4 - v.y), -v.y)) + Vector((0, drop, 0))
-    low = min(to(Vector((x / 10, y / 10, -0.052))).y for x in range(-12, 13) for y in range(-9, 10))
+        far = max(0.0, v.x - 0.45)  # it came down on this end, and that is creased
+        return lie @ Vector((v.x, -v.z + 0.115 * v.x * v.y + 0.20 * far * far + drop, v.y))
+    low = min(to(Vector((x / 10, y / 10, 0.003))).y for x in range(-12, 13) for y in range(-9, 10))
 
     def draw():
-        pierced(p, "crew_grey", at(0, 0, 0), rounded(2.44, 1.83, 0.016, 3), [], 0.006, 0.0015, "crew_cream")
+        pierced(p, "crew_cream", at(0, 0, 0), rounded(2.44, 1.83, 0.016, 3), [], 0.006, 0.0015, "crew_cream")
         for y in (-0.62, 0.0, 0.62):  # ribs, folded of the same sheet
             p.box("primer", at(0, y, -0.027), (2.30, 0.034, 0.048), 0.003, "primer")
+            for x in (-0.95, -0.35, 0.25, 0.85):
+                p.lathe("steel", at(x, y, -0.050, 0, -FACE), [(0.0085, 0.0), (0.0085, 0.003), (0, 0.0045)], 10)
         for x in (-1.21, 1.21):
             p.box("alu", at(x, 0, -0.016), (0.010, 1.80, 0.030), 0.001, "alu")
         for y in (-0.905, 0.905):
             p.box("alu", at(0, y, -0.016), (2.42, 0.010, 0.030), 0.001, "alu")
-    bend(p, draw, lambda v: to(v, 0.004 - low), 0.14)
-    for u in (-1, 1):
-        for v in (-0.86, 0.0, 0.86):
-            c = to(Vector((u * 1.16, v, 0.003)), 0.004 - low)
-            p.lathe("steel", Matrix.Translation(c) @ lie.to_3x3().to_4x4(), [(0.017, 0.0), (0.017, 0.002), (0.012, 0.003), (0, 0.0025)], 9)
+        for j, y in enumerate((-0.76, -0.31, 0.31, 0.76)):  # the wadding that stayed, torn off short
+            high, x = (0.25 if j in (0, 3) else 0.56), -1.18
+            for long in ((0.55, 0.62), (0.55, 0.60, 0.42), (0.55, 0.30), (0.55, 0.60, 0.58))[j]:
+                wide = high * q.uniform(0.90, 0.98)
+                p.box("crew_felt" if j != 2 else "lagging", at(x + long / 2, y + q.uniform(-0.01, 0.01), -0.020 - q.uniform(0.0, 0.006), 0, 0, q.uniform(-1.6, 1.6)), (long - 0.012, wide, 0.030), 0.011, "crew_felt")
+                x += long
+            for u in (-0.90, -0.05):
+                p.box("strap", at(u, y, -0.040), (0.026, high + 0.03, 0.003), 0.001, "strap")
+    bend(p, draw, lambda v: to(v, 0.001 - low), 0.14)
+    for u in (-1, 1):  # the catches it hung by, sprung
+        for v in (-0.80, 0.0, 0.80):
+            c = to(Vector((u * 1.17, v, -0.004)), 0.001 - low)
+            p.lathe("steel", Matrix.Translation(c) @ lie.to_3x3().to_4x4(), [(0.017, 0.0), (0.017, 0.012), (0.009, 0.016), (0.009, 0.030), (0, 0.032)], 10)
+    c = to(Vector((0.80, -0.30, -0.0015)), 0.001 - low)
+    mark(p, Matrix.Translation(c) @ lie @ up(0, 0.004, 0, 0), "tag7", 0.032)
     for k in range(34):  # wadding, gone to crumbs, thick by the side it came down on
         a, r, s = q.uniform(0, math.tau), abs(q.gauss(0, 0.62)), q.uniform(0.015, 0.060) * (1.8 if k < 5 else 1)
         n, w = q.randint(6, 9), at(0.55 + r * math.cos(a) * 1.4, 0, 0.55 + r * math.sin(a), q.uniform(0, 360))
