@@ -2156,7 +2156,7 @@ def lock():
 
 def over_lock():
     p = Raw("HomeOverD")
-    deckhead(p, P3 + 0.02, X1 - 0.02, [14.98], 91, mat="tom_enamel", glare=lambda x, z: any(math.hypot(x - a, z - b) < 1.25 for a, b in WELLS))
+    deckhead(p, P3 + 0.02, X1 - 0.02, [14.98], 91, mat="tom_enamel", glare=lambda x, z: any(math.hypot(x - a, z - b) < 1.7 for a, b in WELLS))
     runs(p, P3, EAST, 0)
     for z, r, _, _ in WATER:  # here is where all of it turned down to the boats, and was shut off
         p.lathe("tom_cast", at(EAST - 0.004, HANGS, z, 0, 0, 90), [(r, 0.060), (r + 0.004, 0.058), (r + 0.004, 0.020), (r + 0.018, 0.012), (r + 0.018, 0.0), (0, 0.0)], 14)
