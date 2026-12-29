@@ -74,7 +74,7 @@ func show_as(dt: float) -> void:
 	if not near: return
 	_hull.show_as(game.sim.parasol.glare, _on_stern / BLINDS, here)
 	# On her deck the room draws what is there, and the shade overhead with it.
-	_her.visible = not here; _shade.rotation.y = -game.sim.parasol.glare.turn; _ship.visible = here and there and not v.going(); if _ship.visible: _ship.lit(game.sim.on.commons)
+	_her.visible = not here; _shade.rotation.y = -game.sim.parasol.glare.turn; game.parasol._skin_paint.set_shader_parameter("turned", game.sim.parasol.glare.turn); _ship.visible = here and there and not v.going(); if _ship.visible: _ship.lit(game.sim.on.commons)
 
 
 ## Metal that has just been in the light: heard through whatever one has hold of, and slower and slower.
