@@ -239,12 +239,16 @@ func dim(name: String, to: float) -> void:
 		var full: Array = l.get_meta("full"); l.light_energy = full[0] * to * to; l.light_color = (full[1] as Color).lerp(Color(1.0, 0.45, 0.16), (1.0 - to) * 0.9)
 
 
+## What the light of a lamp turned down to `to` is multiplied by.
+static func dimmed(to: float) -> Color: return Color.WHITE.lerp(Color(1.0, 0.45, 0.16), (1.0 - to) * 0.9) * to * to
+
+
 ## How far each switch is on, for the light its lamps throw about: what `dim` does to a lamp is done to that too.
 func burning() -> Dictionary:
 	var on := {"": Color.WHITE, "sun": Color.WHITE}
 	for name: String in groups:
 		var g: Dictionary = groups[name]; var bright: float = g.get("bright", 1.0)
-		if g.on: on[name] = Color.WHITE.lerp(Color(1.0, 0.45, 0.16), (1.0 - bright) * 0.9) * bright * bright
+		if g.on: on[name] = dimmed(bright)
 	return on
 
 

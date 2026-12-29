@@ -722,10 +722,11 @@ def round_about(ob):
     return [ob.matrix_world @ v for v in out]
 
 
-def finish(out, stands, fixed, pages, eyes_, cells=None):
+def finish(out, stands, fixed, pages, eyes_, cells=None, eyes_of=None):
     """Stand every piece where it will stand, throw away what nobody can see, lay the rest out on its pages, and save it for bake.py.
     `stands`: by name, places as (x, y, z, yaw) or whole matrices, the first of them baked. `fixed`: what only ever stands there, and so is only
-    ever seen from `eyes_`. `cells`: for pages.lay_out, by page."""
+    ever seen from `eyes_`. `cells`: for pages.lay_out, by page.
+    `eyes_of`: where what is not fixed can be looked at from, if that is not from all round."""
     put, obs = shapes.TO_BLENDER, {n: bpy.data.objects[n] for n in stands}
     for ob in obs.values():  # weigh the normals before anything is thrown away
         bpy.context.view_layer.objects.active = ob
@@ -743,7 +744,7 @@ def finish(out, stands, fixed, pages, eyes_, cells=None):
     fit.settle_marks([*obs.values(), *(o for o in bpy.data.objects if "Copy" in o.name)])
     for name, ob in obs.items():
         if name not in fixed:
-            only_seen([ob], round_about(ob), keep=("strip", "lamp", "window", "screen", "mark"))
+            only_seen([ob], (eyes_of or round_about)(ob), keep=("strip", "lamp", "window", "screen", "mark"))
     rest = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in fixed]
     if fixed:
         only_seen([obs[n] for n in fixed], eyes_, keep=("mill_deck", "mark", "shadow"), also=rest)  # what is black closes the cracks

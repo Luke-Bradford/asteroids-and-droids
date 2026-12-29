@@ -39,6 +39,8 @@ func _lived(place: String) -> void:
 	g.dread.wait = 9999.0; g.body.position = here; g._was_at = here; for k in 40: g.body.position = here; g.body.velocity = Vector3.ZERO; await process_frame
 	var halls: Array[Hall] = [g.view.hall, g.view.crew]; var names := {}; var switch := {}; var stands: Array = []; var lights: Array = []; var by := {}
 	for n: String in g.view.hall.pieces: if not names.has(g.view.hall.pieces[n]): names[g.view.hall.pieces[n]] = n
+	# What lies over a place on its outside has the shutters of its windows.
+	for c: Node in g.find_children("*", "TomCoat", true, false): for m: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false): names[m.mesh] = String(m.name)
 	for h in halls: for s: String in h.groups:
 		for l: Light3D in h.groups[s].lights: switch[l] = s
 		for e: Array in h.groups[s].lamps: switch["%d/%d" % [(e[0] as Node).get_instance_id(), e[1]]] = s

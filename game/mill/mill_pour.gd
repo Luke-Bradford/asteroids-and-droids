@@ -61,7 +61,7 @@ func setup(g: MillGame) -> void:
 	for k in MillPot.BENT.size():
 		var y: float = MillPot.BENT[k] + DIPS; _put("TomStub", Vector3(4.0, y, 0)); var m := _put("TomBent", Vector3(4.0, y, 0)); var b := MillSolid.like(m); b.set_meta("bent", k); _bent.append(b)
 	_hook = _put("TomHook", Vector3(MillPot.OUT, 0, 0), 0.0, true); for k in ceili((TOP_Y - FLOOR) / LENGTH) + 3: _ropes.append(_put("TomRope", Vector3(MillPot.OUT, 0, 0), 0.0, true))
-	_put("TomWheel", Vector3(MillPot.OUT, TOP_Y, 0))
+	# The wheel at the top is drawn with the bay it hangs in (tools/blender/shaft.py).
 	# The other fall of it: from the winch's last wheel up the shaft to the far side of the one at the top.
 	var way := OVER_WHEEL - UP_FROM; var turned := Basis(Quaternion(Vector3.UP, way.normalized())); var many := ceili(way.length() / LENGTH)
 	for k in many: _put("TomRope", Vector3.ZERO).transform = Transform3D(turned * Basis.from_scale(Vector3(1, way.length() / (many * LENGTH), 1)), UP_FROM + way * (float(k) / many))
