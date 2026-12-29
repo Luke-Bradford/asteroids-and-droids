@@ -21,11 +21,14 @@ const GLAZE := 0.10
 ## How tall feathers are when a skin is whole. Hoar is nine parts nothing.
 const TALL := 0.062
 ## Feathers on each thing that has them, at the best graphics.
-const MANY := {"hatch": 4800, "hoops": 4400, "door": 3400, "window": 1500, "rims": 900}
+const MANY := {"hatch": 4800, "hoops": 4400, "door": 3400, "window": 1100, "rims": 900}
 ## How much of a skin there always is where the passage meets the dark: round the frames of its two doors, and on what is led along its crown.
 const OLD := 0.55
 ## Where the window's seal lets damp by: along and up from the middle of the pane, and how far round it is felt, in metres.
 const LEAKS: Array[Vector3] = [Vector3(-1.10, -0.50, 0.40), Vector3(1.22, -0.12, 0.24), Vector3(0.30, -0.56, 0.30), Vector3(0.86, 0.56, 0.26), Vector3(-1.21, 0.34, 0.16)]
+## The window's pane, in metres; and how much of the wall round it the crust on its frame is laid over: along, out of the wall, and up.
+const PANE := Vector2(2.40, 1.10)
+const CRUST := Vector3(3.10, 0.34, 1.80)
 ## How many shapes of tuft there are, and how many of each hundred are of each.
 const SHAPES: Array[int] = [46, 36, 18]
 ## Kilograms a second going over that fill the passage with as many bright grains as it ever has.
@@ -48,6 +51,8 @@ var _glaze: MeshInstance3D
 var _ice: ShaderMaterial
 var _dust: GPUParticles3D
 var _rime: ShaderMaterial
+## The frost on the frame of the window, laid on it like paint: thick at the seal and thinning outward. It has no edges of its own to flicker.
+var _crust: Decal
 ## How much ice there was on the inner door a while ago, and how fast it has been going since.
 var _had := 0.0
 var _goes := 0.0
@@ -84,11 +89,11 @@ func _build() -> void:
 	_feathers("hatch", _leaves[0].get_child(0), _leaves[0], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z < -0.4 else 0.0, Vector3.FORWARD)
 	_feathers("door", _leaves[1].get_child(0), _leaves[1], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z > 0.4 else 0.0, Vector3.BACK)
 	_feathers("hoops", passage, self, TAKES, func(p: Vector3, n: Vector3) -> float: return 0.0 if p.z > -0.05 or p.z < door + 0.3 or absf(p.x) > 1.21 or n.dot(Vector3(-p.x, 1.1 - p.y, 0)) < -0.2 else (1.0 if p.z > -0.45 else 0.55), Vector3.FORWARD)
-	_feathers("window", mess, self, TAKES, func(p: Vector3, n: Vector3) -> float: return _leaks(p) if p.z < -19.0 and absf(p.x) < 1.6 and n.z > -0.2 else 0.0, Vector3.BACK)
+	_feathers("window", mess, self, TAKES, func(p: Vector3, n: Vector3) -> float: return _leaks(p) * smoothstep(0.045, 0.0, maxf(absf(p.x) - PANE.x * 0.5, absf(p.y - 1.5) - PANE.y * 0.5)) if p.z < -19.0 and absf(p.x) < 1.6 and n.z > -0.2 else 0.0, Vector3.BACK, 0.42)
 	var patchy := FastNoiseLite.new(); patchy.seed = 12; patchy.frequency = 1.1
 	_feathers("rims", passage, self, ["kettle_bare", "copper", "alu", "lagging"] as Array[String], func(p: Vector3, _n: Vector3) -> float: var in_ := smoothstep(0.75, 0.10, -p.z) + 0.45 * smoothstep(0.50, 0.12, p.z - door); return in_ * smoothstep(0.02, 0.34, patchy.get_noise_3dv(p * 2.0)) * (1.0 if absf(p.x) < 0.72 or p.y > 2.4 else 0.0), Vector3.FORWARD)
 	_whitens("hatch", _leaves[0].get_child(0)); _whitens("door", _leaves[1].get_child(0)); _whitens("hoops", passage)
-	_glazed(door); _grains(door); _ferns(); _weightless(); long_way = MillLongWay.new(); aft = MillAftRoom.new(); add_child(long_way); long_way.setup(self); add_child(aft); aft.setup(self); show_as(0.0)
+	_glazed(door); _grains(door); _ferns(); _crusted(); _weightless(); long_way = MillLongWay.new(); aft = MillAftRoom.new(); add_child(long_way); long_way.setup(self); add_child(aft); aft.setup(self); show_as(0.0)
 
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(self, false); return m
@@ -130,7 +135,7 @@ static func _leaks(p: Vector3) -> float:
 
 
 ## Feathers strewn over the metal of a mesh: `likes` says how readily they take hold at a place that faces so, 0 to 1. They hang on `on`, and lean `to`.
-func _feathers(name: String, m: MeshInstance3D, on: Node3D, metals: Array, likes: Callable, to: Vector3) -> void:
+func _feathers(name: String, m: MeshInstance3D, on: Node3D, metals: Array, likes: Callable, to: Vector3, high := 1.0) -> void:
 	var tris := PackedVector3Array()
 	for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name in metals: var a := m.mesh.surface_get_arrays(k); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; for i: int in a[Mesh.ARRAY_INDEX]: tris.append(v[i])
 	var sums := PackedFloat32Array(); var sum := 0.0; var from := PackedInt32Array()
@@ -149,7 +154,7 @@ func _feathers(name: String, m: MeshInstance3D, on: Node3D, metals: Array, likes
 			like = 0.0
 		if like <= 0.0: continue
 		var grow := (n * rng.randf_range(0.6, 1.0) + to * 0.45 + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.24).normalized(); var x := grow.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized()
-		var of := rng.randi() % 100; stand[0 if of < SHAPES[0] else 1 if of < SHAPES[0] + SHAPES[1] else 2].append(Transform3D(Basis(x, grow, x.cross(grow)).scaled(Vector3.ONE * TALL * (0.5 + 0.7 * like) * clampf(exp(rng.randfn() * 0.42), 0.4, 2.2)), at))
+		var of := rng.randi() % 100; stand[0 if of < SHAPES[0] else 1 if of < SHAPES[0] + SHAPES[1] else 2].append(Transform3D(Basis(x, grow, x.cross(grow)).scaled(Vector3.ONE * TALL * high * (0.5 + 0.7 * like) * clampf(exp(rng.randfn() * 0.42), 0.4, 2.2)), at))
 	var s := ShaderMaterial.new(); s.shader = preload("res://mill/hoar.gdshader"); s.set_shader_parameter("tall", 0.0); var all := Node3D.new(); all.visible = false; on.add_child(all); _hoar[name] = all; all.set_meta("ice", s)
 	for shape in SHAPES.size():
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = _feather(shape); mm.instance_count = stand[shape].size(); for k in stand[shape].size(): mm.set_instance_transform(k, stand[shape][k])
@@ -189,8 +194,13 @@ func _glazed(z: float) -> void:
 
 ## Frost on the glass of the mess, in from its rim.
 func _ferns() -> void:
-	_rime = ShaderMaterial.new(); _rime.shader = preload("res://mill/rime.gdshader"); _rime.set_shader_parameter("feathers", load("res://mill/frost.png")); _rime.set_shader_parameter("grain", Hall._dirt()); _rime.set_shader_parameter("leaks", LEAKS); var q := QuadMesh.new(); q.size = Vector2(2.40, 1.10); q.material = _rime
+	_rime = ShaderMaterial.new(); _rime.shader = preload("res://mill/rime.gdshader"); _rime.set_shader_parameter("feathers", load("res://mill/frost.png")); _rime.set_shader_parameter("grain", Hall._dirt()); _rime.set_shader_parameter("leaks", LEAKS); var q := QuadMesh.new(); q.size = PANE; q.material = _rime
 	var i := MeshInstance3D.new(); i.mesh = q; i.position = (MillKettle.FACES[MillKettle.WINDOW][1] as Vector3) + Vector3(0, 0, 0.012); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(i)
+
+
+## And on its frame, from the same leaks (tools/crust.py).
+func _crusted() -> void:
+	_crust = Decal.new(); _crust.texture_albedo = load("res://mill/crust.png"); _crust.texture_normal = load("res://mill/crust_n.png"); _crust.texture_orm = load("res://mill/crust_orm.png"); _crust.size = CRUST; _crust.rotation_degrees.x = 90.0; _crust.position = (MillKettle.FACES[MillKettle.WINDOW][1] as Vector3) + Vector3(0, 0, 0.10); _crust.normal_fade = 0.25; _crust.upper_fade = 0.01; _crust.lower_fade = 0.01; add_child(_crust)
 
 
 ## Bright grains that go with the vapour, from the door that gives it to the hatch that takes it: the one thing that tells where it is going.
@@ -219,7 +229,7 @@ func show_as(dt: float) -> void:
 		if absf(grown[name] - _seen.get(name, -1.0)) < 0.004: continue
 		_seen[name] = grown[name]; var i: Node3D = _hoar[name]; i.visible = grown[name] > 0.01; (i.get_meta("ice") as ShaderMaterial).set_shader_parameter("tall", grown[name])
 		for s: ShaderMaterial in _skins.get(name, []): s.set_shader_parameter("frost", float(grown[name]) * 1.22)
-	_rime.set_shader_parameter("grown", grown.window)
+	_rime.set_shader_parameter("grown", grown.window); _crust.visible = grown.window > 0.01; _crust.modulate.a = smoothstep(0.0, 0.9, grown.window)
 	var glass := k.over(MillKettle.DOOR) * (1.0 - k.ice.faces[MillKettle.DOOR].white) if k.leaf[1] <= 0.0 else 0.0; _glaze.visible = glass > 0.01; _ice.set_shader_parameter("stands", 0.20 * glass); _ice.set_shader_parameter("white", clampf(_goes / BUSY, 0.0, 1.0) * 0.30)
 	var eye := game.camera.global_position; _ice.set_shader_parameter("torch", Vector4(eye.x, eye.y, eye.z, 1.0 if game.lamp.visible else 0.0))
 	long_way.show_as(dt); aft.show_as(dt)
