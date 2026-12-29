@@ -140,8 +140,30 @@ Alone, every bit of it can be done with mirrors propped in place.
 | 3 | **Her side** | Forty metres of deck outside, crossed by the shaft. A rail, two alcoves, and a trolley with a sheet still on it | A shadow is a path |
 | 4 | **The mast** | Brake, bearing, and the way out on to the back of the shade. Lacing needles, cord, and the start of somebody's repair | What to do about it |
 | 5 | **The ward door** | Three knocks. It runs off a dark plate beside it, which wants sun | Carry light round a corner |
-| 6 | **The ward** | Twenty-four beds in two rows, windows down one side | The chalk; then the last stool |
+| 6 | **The ward** | Twenty-four beds in two rows, one long window in the roof | The chalk; then the last stool |
 | 7 | **The front** (not needed) | The sunward side: brown mirrors, dead cells, and the heat | Enough mirrors there still for whoever wants to melt something |
+
+## Measured
+
+Metres from the foot of the mast, on the deck: x out along her side, z along it, y up, towards the sun. Nothing falls anywhere here; feet hold to steel.
+
+The tear lets light by between 20 and 50 m from the mast. So **within 20 m it is always dark**, and that is where people come aboard. The blade is about 7 m across at 20 m out and 18 m across at 50 m. Forty metres out it goes by at 0.84 m/s, a slow walk, and stands over any one spot for some 17 seconds in each five minutes.
+
+| Place | Where | Light |
+|---|---|---|
+| Lock, round, 1.1 m clear | (8, 0, -18), opening towards the mast | Never |
+| Stores | x 13 to 22, z -26 to -14, 2.7 m high. A slot in the roof, 0.25 by 5 m, at x 20.5 | One blade, 0.25 m wide, once a turn |
+| The foot of the mast | (0, 0, 0), a round house 7 m across, open on the side of the lock. Brake, and the bearing in its collar 3 m up | Never, unless somebody sends it there |
+| The line up the mast | From (2.2, 1, 0) to (2.2, 59, 0), hand over hand | Dark, close to the mast |
+| Back of the shade | y 59, seen from below: ribs, five skins, the edges of the tear, laced for its first four metres from the inner end | Along the edge of the tear |
+| Her side | Open deck, x 22 to 36, z -22 to 22, with a rail along the inner edge | All of it, in turn |
+| Two alcoves | (34.6 to 36, z -13 to -10) and (34.6 to 36, z 2 to 5), roofed | Never |
+| Ward door | In the wall at x 36, z 14 to 15.2, under an eave 1.6 m deep. Its dark plate is beside it at z 16.8 | By mirror only |
+| The ward | x 36 to 46, z -20 to 12.6, 3.1 m high. Two rows of twelve beds, heads to the walls, 2.5 m apart. One long roof light over the aisle, x 41.0 to 42.0, z -16.6 to 11 | The blade comes down through it and walks down the aisle |
+| The last bed | At (44.6, -18.6), the far end from the door. Its stool is on the side of the aisle | The blade begins 2 m short of it |
+| Way between | z 12.6 to 16, the lobby: coats, a slate, the words on the door | Never |
+
+The blade lands beside whoever is sitting there, not on them, and walks down the aisle to the door in about 35 seconds. To give them any, somebody has to catch the light on the way past, or bring it in from outside through the open door and down the aisle by two mirrors.
 
 ## Going there
 
