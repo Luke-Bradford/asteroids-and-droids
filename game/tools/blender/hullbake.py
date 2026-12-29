@@ -18,7 +18,7 @@ import numpy as np
 from bpy_extras.mesh_utils import mesh_linked_uv_islands
 from mathutils import Vector
 
-from hullkit import BIG, FINE, SMALL, to_b
+from hullkit import BIG, FINE, to_b
 
 PAGE = 4096
 SUN = Vector((0.74, -0.60, 0.22)).normalized()  # the way its light goes, as in halls/hall.gd

@@ -15,7 +15,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 from mathutils import noise  # noqa: E402
 
-from parts import _spot, _swell, curve, skin, up  # noqa: E402
+from parts import _spot, _swell, curve, skin  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 SIDE = (0, 0, 0, 0, 0, 90)  # a lathe lying along x

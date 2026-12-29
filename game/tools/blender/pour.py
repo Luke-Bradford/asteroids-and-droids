@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import bar, bezel, bolt_head, broken, loft, moved, pierced, pod, rounded, shell, skin, tub, up, wear_rims  # noqa: E402
+from parts import bar, bezel, bolt_head, loft, moved, pierced, pod, rounded, shell, skin, tub, up, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
 
 X0, X1, HALF, TALL = -14.0, 19.6, 11.0, 12.6

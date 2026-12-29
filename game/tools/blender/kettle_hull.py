@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, girder, loft, moved, pierced, rounded, shell, up, wear_rims  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, girder, moved, pierced, rounded, shell, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
 
 MID = -16.575

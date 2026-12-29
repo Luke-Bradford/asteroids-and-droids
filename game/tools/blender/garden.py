@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from mathutils import Vector  # noqa: E402
-from parts import FACE, bar, bezel, grab, latch, pod, screws, shell, wear_rims  # noqa: E402
+from parts import bar, pod, screws, shell, wear_rims  # noqa: E402
 from shapes import Piece, at, export, start  # noqa: E402
 
 MARKS = json.loads((Path(__file__).resolve().parents[2] / "assets/marks/garden.json").read_text(encoding="utf8"))  # drawn by tools/marks.py

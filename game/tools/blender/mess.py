@@ -23,12 +23,12 @@ from mathutils import Matrix, Vector, noise  # noqa: E402
 
 import shapes  # noqa: E402
 import fit  # noqa: E402
-from fit import Raw, collar, hung_lamp, loom, mark, nut, quilt  # noqa: E402
-from parts import FACE, bezel, curve, flex, knob, loft, louvres, moved, pierced, pod, rounded, screws, shell, skin  # noqa: E402
+from fit import Raw, collar, hung_lamp, mark, nut, quilt  # noqa: E402
+from parts import FACE, bezel, flex, loft, louvres, moved, pierced, pod, rounded, screws, shell, skin  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 from pages import lay_out  # noqa: E402
 from seen import only_seen  # noqa: E402
-from dray import arch, buckle, fine, long_, ribbon, ring, rivet, sheet, sock, spots  # noqa: E402
+from dray import arch, buckle, fine, long_, ribbon, ring, sheet, sock, spots  # noqa: E402
 
 PAGES = {
     "pass": (4096, ["KettlePass"]),

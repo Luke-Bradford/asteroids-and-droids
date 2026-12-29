@@ -11,9 +11,8 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mathutils import Vector  # noqa: E402
-from parts import FACE, moulded, moved, squared, rounded, shell, soften, sunk  # noqa: E402
-from shapes import Piece, aim, at, export, start  # noqa: E402
+from parts import FACE, squared, shell, soften  # noqa: E402
+from shapes import Piece, at, export, start  # noqa: E402
 
 UP = -90
 # The run, as mill/mill_run.gd has it: up the aisle past the mouth of every drum, then over to the middle of the door.

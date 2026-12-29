@@ -13,9 +13,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, flex, gland, grab, hatch, loft, lofted, louvres, moulded, moved, pierced, pod, rounded, screws, shell, up, wear_rims  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, grab, hatch, loft, lofted, louvres, moulded, moved, pierced, pod, rounded, screws, shell, up, wear_rims  # noqa: E402
 from mathutils import Vector  # noqa: E402
-from shapes import Piece, aim, at, export, start  # noqa: E402
+from shapes import Piece, at, export, start  # noqa: E402
 
 X0, P1, P2, P3, X1 = -15.0, -3.4, 3.4, 12.4, 17.4  # the end of the bunks, the three walls across, the end of the lock
 HALF = 7.5

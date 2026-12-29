@@ -15,8 +15,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from mill_hall import cog  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, flex, gland, handrail, hoop as round_bar, loft, pierced, pod, rounded, shell, soften, up, wear_rims  # noqa: E402
+from parts import bar, bezel, bolt_head, flex, gland, handrail, hoop as round_bar, loft, pierced, pod, rounded, shell, soften, up, wear_rims  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 AXIS = 2.9

@@ -5,7 +5,6 @@ Then: python tools/harrow_skin.py <that folder>, which paints the pages. A place
 (MillYards.SHIP). What may not move, for the game has it there: her side at x 45.7, the deck, the throat, the lance, the port, the reel, the
 cold pot, the crew's lock, the tender's line, and the garden's windows.
 """
-import json
 import math
 import random
 import sys

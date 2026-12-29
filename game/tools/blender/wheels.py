@@ -17,7 +17,7 @@ from mathutils import Vector  # noqa: E402
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
 from mill_hall import cog  # noqa: E402
-from parts import FACE, bar, bezel, bolt_head, flex, gland, handrail, hazard, loft, pierced, pod, rounded, screws, shell, skin, soften, up, wear_rims  # noqa: E402
+from parts import FACE, bar, bezel, bolt_head, flex, handrail, hazard, loft, pierced, pod, rounded, screws, shell, skin, soften, up, wear_rims  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
 W, L, H = 7.3, 10.0, 7.6  # half across, half along, and how high the ceiling is

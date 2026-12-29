@@ -23,12 +23,11 @@ import shapes  # noqa: E402
 import fit  # noqa: E402
 import kettle_aft as old  # noqa: E402
 from fit import Raw, collar, grab_rail, hung_lamp, loom, mark, nut, quilt, run  # noqa: E402
-from parts import FACE, bezel, loft, lofted, louvres, moved, pierced, pod, rounded, screws, shell, skin  # noqa: E402
+from parts import FACE, bezel, loft, lofted, louvres, moved, pierced, rounded, screws, shell, skin  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 from pages import lay_out  # noqa: E402
 from seen import only_seen  # noqa: E402
-from dray import arch, buckle, fine, long_, ribbon, ring, sheet, sock, spots  # noqa: E402
-import mess  # noqa: E402
+from dray import arch, buckle, fine, long_, ribbon, ring, sheet, spots  # noqa: E402
 from mess import WAY, Over, bag, bolted, creep, lace, planks, rime  # noqa: E402
 
 PAGES = {
