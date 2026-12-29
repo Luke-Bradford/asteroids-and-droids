@@ -60,6 +60,8 @@ const LAMP_NEAR := 2.3
 const LAMP_LEAST := 0.1
 const LAMP_ASIDE := 0.42
 var _turned_down := 1.0
+## What it is turned down for besides what is close: the room is not to go dark because the droid has gone up to a wall.
+var _held_down := 1.0
 const LAMP_WIDE := 45.0
 var lamp := SpotLight3D.new()
 var world := WorldEnvironment.new()
@@ -1191,7 +1193,7 @@ func _echoes(dt: float) -> void:
 	if not shut: return
 	var p := lamp.global_position; var way := -lamp.global_basis.z; var ask := PhysicsRayQueryParameters3D.create(p, p + way * ECHO_REACH, 1); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 	var far := p.distance_to(hit.position) if not hit.is_empty() else ECHO_REACH; _echo_far = lerpf(_echo_far, far, 1.0 - exp(-dt * 8.0)); _echo.global_position = p + way * _echo_far * 0.5
-	_echo.light_color = lamp.light_color; _echo.light_energy = lamp.light_energy * ECHO
+	_echo.light_color = lamp.light_color; _echo.light_energy = lamp.light_energy * ECHO * _held_down / maxf(_turned_down, 0.01)
 
 
 ## How far the lamp turns itself down, by how far off each thing is that it looks at.
@@ -1214,6 +1216,7 @@ func _open_eyes(dt: float) -> void:
 	var share := 1.0
 	if climbing(): share = LAMP_CLIMBS
 	elif carrying >= 0 and (things[carrying] as MillItem).size > LAMP_BIG: share = LAMP_CARRIES
+	_held_down = move_toward(_held_down, share, dt * 5.0)
 	if lamp.visible: share = minf(share, eased(_ahead()))
 	_turned_down = lerpf(_turned_down, share, 1.0 - exp(-dt * 7.0))
 	var e := world.environment; _lit = move_toward(_lit, 1.0 if sim.working("hall") else 0.0, dt * 0.25); _crew = move_toward(_crew, 1.0 if camera.position.z > 104.0 and MillPorch.aboard(camera.position) else 0.0, dt * 0.7); e.ambient_light_energy = lerpf(lerpf(0.13, 0.10, _lit), 0.05, _crew); e.tonemap_exposure = lerpf(lerpf(1.52, 1.10, _lit), lerpf(0.95, Commons.EYES, smoothstep(-4.0, -1.0, camera.position.y)), _crew) * eye.gives(_lit, _crew * smoothstep(-4.0, -1.0, camera.position.y) * float(sim.working("commons"))); eye.show_as("lance" if sighting else sim.shape, dt); e.volumetric_fog_density = lerpf(lerpf(0.0042, 0.0026, _lit), 0.0018, _crew); lamp.light_energy = lerpf(LAMP, LAMP_BY_DAY, maxf(_lit, _crew * float(sim.working("commons")))) * _turned_down
