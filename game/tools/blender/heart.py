@@ -91,24 +91,46 @@ def arm():
         q = at(1.52, 3.95, s * 0.10, 0 if s > 0 else 180)
         loft(p, "frame", q, [(0.30, 0.34, 0.09, 0.0), (0.24, 0.26, 0.08, 0.6), (0.30, 0.30, 0.08, 1.15)], n=5)
         h = at(1.30, 3.86, s * 1.22, -90, 38)
-        pod(p, "hull", h, (1.16, 0.86, 0.30), 0.20, 0.07, 0.02, 6, 5)
-        shell(p, "ceramic", h @ at(0, 0, 0.16), (1.04, 0.74, 0.08), 0.17, 0.03)
+        # A tray of folded sheet bolted to a back plate, open in front, where its coils are bedded in glazed stuff behind two bars.
+        pierced(p, "steel", h, rounded(1.16, 0.86, 0.03, 3), [], 0.014, 0.003)
+        pierced(p, "hull", h @ at(0, 0, 0.092), rounded(1.07, 0.77, 0.045, 5), [rounded(1.058, 0.758, 0.039, 5)], 0.170, 0.002)
+        pierced(p, "hull", h @ at(0, 0, 0.012), rounded(1.14, 0.84, 0.05, 5), [rounded(1.060, 0.760, 0.040, 5)], 0.008, 0.002)
+        pierced(p, "ceramic", h @ at(0, 0, 0.080), rounded(1.056, 0.756, 0.038, 5), [], 0.140, 0.003)
+        for x in (-0.50, -0.25, 0.0, 0.25, 0.50):
+            for e in (-1, 1):
+                bolt_head(p, h @ at(x, e * 0.402, 0.016, 0, -90), 0.011)
+        for y in (-0.20, 0.0, 0.20):
+            for e in (-1, 1):
+                bolt_head(p, h @ at(e * 0.553, y, 0.016, 0, -90), 0.011)
+        for x in (-0.30, 0.30):
+            p.box("steel", h @ at(x, 0, 0.168), (0.040, 0.752, 0.010), 0.002)
+            for y in (-0.352, -0.115, 0.115, 0.352):
+                bolt_head(p, h @ at(x, y, 0.173, 0, -90), 0.009)
+        # Behind: two channels to keep the plate flat, and the block that the arm is bolted to.
+        for y in (-0.25, 0.25):
+            p.box("frame", h @ at(0, y, -0.012), (1.04, 0.075, 0.010), 0.002)
+            for e in (-1, 1):
+                p.box("frame", h @ at(0, y + e * 0.034, -0.037), (1.04, 0.007, 0.055), 0.002)
+        p.box("frame", h @ at(0, 0, -0.016), (0.46, 0.42, 0.018), 0.003), p.box("frame", h @ at(0, 0, -0.115), (0.30, 0.26, 0.19), 0.012)
+        for x in (-0.19, 0.19):
+            for y in (-0.165, 0.165):
+                bolt_head(p, h @ at(x, y, -0.025, 0, 90), 0.017)
         p.pipe("cable", [(1.72, 3.2, s * 0.14), (1.70, 3.55, s * 0.40), (1.62, 3.86, s * 0.82), (1.46, 3.98, s * 1.10)], 0.032, 0.14, 10)
     wear_rims(p, 0.008, 0.010)
     p = lean(p)
     f = Piece("HeartFace")
     for s in (-1, 1):  # their faces, lit when they pull
         h = at(1.30, 3.86, s * 1.22, -90, 38)
-        for k in range(3):
-            w, t = 0.88 - 0.26 * k, 0.58 - 0.20 * k
-            bezel(f, "beam", h @ at(0, 0, 0.196), (w, t, 0.14), (w - 0.07, t - 0.07, 0.11), 0.012, 0.003, n=5)
+        for k in range(2):
+            w, t = 0.90 - 0.36 * k, 0.60 - 0.30 * k
+            bezel(f, "beam", h @ at(0, 0, 0.150), (w, t, 0.10), (w - 0.07, t - 0.07, 0.07), 0.010, 0.003, n=5)
     return lean(f)
 
 
 def melt():
     """The top of what is melted, humped up in the middle as the coil heaps it, and what runs in the bed. Both only seen when they are hot."""
     p = Piece("HeartMelt")
-    p.lathe("beam", at(), [(0.0, 0.26), (0.18, 0.25), (0.36, 0.20), (0.54, 0.11), (0.68, 0.0)], 40)
+    p.lathe("beam", at(), [(0.72 * math.sin(k / 24 * math.pi / 2), 0.26 * (1 - (k / 24) ** 2.2) - 0.05 * (k / 24) ** 12) for k in range(25)], 96)
     lean(p)
     p = Piece("HeartGlow")
     shell(p, "beam", up(0, 0.0, 0), (0.36, 4.1, 0.04), 0.05, 0.01)

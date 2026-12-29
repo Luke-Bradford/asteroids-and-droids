@@ -1129,13 +1129,13 @@ def trodden(seed, w=800, h=300):
     q = np.random.default_rng(seed)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     across, along = np.abs(y - h / 2) / (h / 2) + (noise(w, h, 150, 5) - 0.5) * 0.55, np.abs(x - w / 2) / (w / 2)
-    soft = np.clip((1.0 - across) / 0.70, 0, 1) * np.clip((1.0 - along) / 0.06, 0, 1) * np.clip((h / 2 - np.abs(y - h / 2)) / 20, 0, 1)
+    soft = np.clip((1.0 - across) / 0.95, 0, 1) * np.clip((1.0 - along) / 0.16, 0, 1) * np.clip((h / 2 - np.abs(y - h / 2)) / 50, 0, 1)
     soft = soft * soft * (3 - 2 * soft)
     lines = Image.new("RGBA", (w, h), (150, 146, 134, 0))
     pen = ImageDraw.Draw(lines)
-    for k in range(2600):
-        u, v, long, turn = q.uniform(0, w), q.normal(h / 2, h * 0.18), q.uniform(12, 80), math.radians(q.normal(0, 13))
-        pen.line((u, v, u + long * math.cos(turn), v + long * math.sin(turn)), fill=(178, 174, 160, int(q.uniform(20, 120))), width=1 if k % 6 else 2)
+    for k in range(6500):  # short, and all along the way: long ones that cross are a net
+        u, v, long, turn = q.uniform(0, w), q.normal(h / 2, h * 0.17), q.uniform(4, 18), math.radians(q.normal(0, 4))
+        pen.line((u, v, u + long * math.cos(turn), v + long * math.sin(turn)), fill=(176, 172, 159, int(q.uniform(25, 115))), width=1)
     for k in range(9):
         u, v, r, turn = q.uniform(w * 0.06, w * 0.94), q.normal(h / 2, h * 0.16), q.uniform(30, 90), q.uniform(0, 360)
         pen.arc((u - r, v - r, u + r, v + r), turn, turn + q.uniform(8, 24), fill=(30, 29, 27, int(q.uniform(40, 100))), width=int(q.uniform(2, 4)))

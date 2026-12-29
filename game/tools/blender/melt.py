@@ -105,9 +105,11 @@ def long_wall(name, which):
         y = 0.30 + j * 0.13
         p.pipe("cable", [w @ Vector((-half + 0.36, y, 0.09)), w @ Vector((half - 0.36, y, 0.09))], 0.046, None, 10)
         for s in (-1, 1):
-            p.lathe("steel", w @ at(s * (half - 0.41), y, 0.09, 0, 0, 90 * s), [(0.046, -0.02), (0.060, -0.02), (0.060, 0.045), (0.046, 0.055)], 12)
-    for s in (-1, 1):
-        gland(p, w, s, 0.43, 0.105, 0.185, 0.47)
+            p.lathe("steel", w @ at(s * (half - 0.50), y, 0.09, 0, 0, 90 * s), [(0.046, -0.02), (0.060, -0.02), (0.060, 0.030), (0.046, 0.032)], 12)
+    for s in (-1, 1):  # into a box on the side of the rib, that stands higher than the gusset at its foot and can be seen past it
+        x = s * (half - 0.420)
+        p.box(GREY, w @ at(x, 0.45, 0.100), (0.098, 0.60, 0.180), 0.004), p.box(GREY, w @ at(x, 0.45, 0.193), (0.112, 0.615, 0.008), 0.002)
+        bolts(p, w, [(x + e * 0.042, y, 0.197) for e in (-1, 1) for y in (0.17, 0.355, 0.545, 0.73)], 0.007)
     for x in (-1.875, -0.375, 1.125):
         p.box("steel", w @ at(x, 0.43, 0.150), (0.05, 0.46, 0.010), 0.002), p.box("steel", w @ at(x, 0.43, 0.020), (0.05, 0.46, 0.030), 0.002)
         bolts(p, w, [(x, y, 0.155) for y in (0.225, 0.365, 0.495, 0.635)], 0.009)
@@ -768,7 +770,11 @@ def rail():
     prof = [(-0.075, 0.0), (0.075, 0.0), (0.075, 0.012), (0.006, 0.020), (0.006, 0.240), (0.075, 0.248), (0.075, 0.260), (-0.075, 0.260), (-0.075, 0.248), (-0.006, 0.240), (-0.006, 0.020), (-0.075, 0.012)]
     skin(p, "mill_yellow", [[Vector((x - d[1] * u, RAIL + v, z + d[0] * u)) for u, v in prof] for (x, z), d in zip(pts, ways)])
     for (x, z), d in ((pts[0], ways[0]), (pts[-1], ways[-1])):  # a stop at either end
-        p.box("steel", at(x + d[0] * 0.10 * (1 if z < 0 else -1), RAIL + 0.07, z + d[1] * 0.10, math.degrees(math.atan2(d[0], d[1]))), (0.16, 0.11, 0.03), 0.004)
+        out = -1 if (x, z) == pts[0] else 1
+        turn = math.degrees(math.atan2(d[0], d[1]))
+        p.box("steel", at(x - out * d[0] * 0.10, RAIL + 0.07, z - out * d[1] * 0.10, turn), (0.16, 0.11, 0.03), 0.004)
+        q = at(x + out * d[0] * 0.008, RAIL + 0.13, z + out * d[1] * 0.008, turn + (0 if out > 0 else 180))  # and its end closed by a plate
+        p.box("steel", q, (0.20, 0.32, 0.016), 0.003), bolts(p, q, [(e * 0.055, y, 0.008) for e in (-1, 1) for y in (-0.085, 0.085)], 0.011)
     for z in (-0.9, 2.8, 5.6):  # over the pit it hangs from the roof
         for e in (-1, 1):
             p.tube("steel", (0.10 + e * 0.06, RAIL + 0.27, z), (0.10 + e * (0.06 if z != 5.6 else 0.7), LOW if z == 2.8 else ROOF - 0.05, z), 0.016, 8)
@@ -1303,11 +1309,16 @@ def pot():
         rings.append(ring)
     skin(p, SLAG, rings, True, False, True)
     r = random.Random(2)
-    for k in range(9):  # drips beside it, and drops that stuck where they struck
-        a = -math.pi / 2 + r.uniform(-0.75, 0.75)
-        y0, long, rad = 0.93, r.uniform(0.10, 0.55), r.uniform(0.010, 0.026)
-        c = Vector((1.262 * math.cos(a), y0, 1.262 * math.sin(a)))
-        rings = [[c + Vector((rad * f * math.cos(t) * 1.3, -long * u, rad * f * math.sin(t) * 1.3)) for t in [math.tau * i / 7 for i in range(7)]] for u, f in ((0.0, 1.3), (0.2, 0.9), (0.7, 0.8), (0.92, 1.25), (1.0, 0.5))]
+    for k, a in enumerate((-0.50, -0.43, 0.47)):  # three runs beside it, that went over the edge of the rim and froze as they hung
+        a, rad, long = a - math.pi / 2, (0.012, 0.016, 0.013)[k], (0.05, 0.21, 0.13)[k]
+        way = curve([Vector((0, y, z)) for z, y in ((1.212, 0.941), (1.236, 0.938), (1.250, 0.922), (1.255, 0.89), (1.257, 0.80), (1.256, 0.77 - long))], 0.012)
+        q, rings = at(0, 0, 0, 90 - math.degrees(a)), []
+        for i, c in enumerate(way):
+            t, d = i / (len(way) - 1), (way[min(i + 1, len(way) - 1)] - way[max(i - 1, 0)]).normalized()
+            out = Vector((0, d.z, -d.y))
+            fat = rad * math.sqrt(max(0.02, 1 - (1 - min(1, t / 0.12)) ** 2)) * (1 - 0.45 * min(1, t / 0.8)) + rad * 0.55 * math.exp(-((t - 0.95) / 0.05) ** 2) * (1 if i < len(way) - 1 else 0)
+            fat *= 1 + 0.10 * math.sin(i * 0.7 + k * 2)
+            rings.append([q @ (c + Vector((math.cos(g) * fat * (1.7 - 0.7 * min(1, t / 0.5)) + 0.004 * math.sin(t * 6 + k), 0, 0)) + out * (math.sin(g) * fat)) for g in [math.tau * j / 14 for j in range(14)]])
         skin(p, SLAG, rings, smooth=True)
     mark(p, at(1.166 * math.cos(math.radians(112)), -0.86, 1.166 * math.sin(math.radians(112)), 90 - 112) @ at(0, 0, 0.06), "maker", 0.13)
     return p.done()
@@ -1590,7 +1601,10 @@ def main(out):
     banks(), ahead(), floor(), pit(), pipes(), rail(), lamp(), odds(), leads(), winch(), skimmer(), basket(), bars("PourBarsA", 0), bars("PourBarsB", 1)
     pot(), arch(), jaw(), hook(), door(), wagon(), sight(), stand(), lever(), bent(), stub()
     places = stands()
-    bpy.context.scene["passing"] = json.dumps({n: ["PourOdds", "PourPipes", "PourRail", "PourLeads", "PourWinch", "PourSkimmer", "PourBars"] for n in ("walls", "over")})
+    # A piece that stands in many places is marked at the first of them. What only stands by it there must not leave its print on all of them: so the
+    # ribs are marked without the walls too, for the plates on the side of a rib go with the kind of wall next to it.
+    ones = ["PourOdds", "PourPipes", "PourRail", "PourLeads", "PourWinch", "PourSkimmer", "PourBars"]
+    bpy.context.scene["passing"] = json.dumps({"walls": ones, "over": [*ones, "PourWall", "PourLamp", "PourBanks", "PourBasket"], "banks": ["PourRail", "PourPipes"]})
     finish(out, places, (), PAGES, [], {}, eyes_of, ("shadow",))
     into = Path(__file__).resolve().parents[2] / "assets/models/melt"
     into.mkdir(parents=True, exist_ok=True)
