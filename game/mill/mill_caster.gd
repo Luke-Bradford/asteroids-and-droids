@@ -5,6 +5,9 @@ extends Node3D
 
 const PATH := "res://assets/models/heart/heart.glb"
 const HOT := Color(1.0, 0.52, 0.20)
+## The light of it while it is mostly skin, and how high over the middle of the pot that light hangs.
+const DULL := Color(1.0, 0.33, 0.08)
+const SHINES := 1.02
 ## The mast that lifts, half way between plate and pot; where the pot's own bow lies once it is off; how high a thing is taken before it goes
 ## over, how far over the melt its end is held, and how high the melt stands over the middle of the pot.
 const MAST := Vector3(26.6, 0, 56.15)
@@ -21,7 +24,7 @@ var _melt: MeshInstance3D
 var _runs: MeshInstance3D
 var _over := OmniLight3D.new()
 var _along := OmniLight3D.new()
-var _sees := StandardMaterial3D.new()
+var _sees := ShaderMaterial.new()
 var _bed := StandardMaterial3D.new()
 var _face := StandardMaterial3D.new()
 var _pull := 0.0
@@ -45,10 +48,12 @@ func setup(g: MillGame) -> void:
 	MillSolid.like(_put("HeartArm", MAST)); var face := _put("HeartFace", MAST, 0.0, true); face.material_override = _face; face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_face.albedo_color = Color(0.03, 0.035, 0.04); _face.roughness = 0.4; _face.emission_enabled = true; _face.emission = Color(0.45, 0.75, 1.0); _face.emission_energy_multiplier = 0.0
 	_melt = _put("HeartMelt", MillHeart.AT + Vector3(0, MillHeart.MIDDLE + 0.62, 0), 0.0, true); _runs = _put("HeartGlow", MillHeart.BED - Vector3(0, 0.09, 0), 0.0, true)
-	for e: Array in [[_melt, _sees], [_runs, _bed]]:
-		var m: StandardMaterial3D = e[1]; m.albedo_color = Color(0.05, 0.04, 0.04); m.roughness = 0.6; m.emission_enabled = true; m.emission = HOT; m.emission_energy_multiplier = 0.0; (e[0] as MeshInstance3D).material_override = m; (e[0] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_over.position = MillHeart.AT + Vector3(0, MillHeart.MIDDLE + 1.7, 0); _along.position = MillHeart.BED + Vector3(0, 0.8, 0)
+	_sees.shader = preload("res://mill/cold_pot.gdshader"); _bed.albedo_color = Color(0.05, 0.04, 0.04); _bed.roughness = 0.6; _bed.emission_enabled = true; _bed.emission = HOT; _bed.emission_energy_multiplier = 0.0
+	for e: Array in [[_melt, _sees], [_runs, _bed]]: var m: MeshInstance3D = e[0]; m.material_override = e[1]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Low over the melt: it lights the copper round it first, and of the rim only the edge.
+	_over.position = MillHeart.AT + Vector3(0, MillHeart.MIDDLE + SHINES, 0); _along.position = MillHeart.BED + Vector3(0, 0.8, 0)
 	for l: OmniLight3D in [_over, _along]: l.light_color = HOT; l.omni_range = 9.0; l.light_specular = 0.2; l.light_energy = 0.0; l.visible = false
+	_over.light_specular = 0.04
 	# There is no air to hear it by. It comes through the deck.
 	_hum.stream = g.air._loop("engine"); _hum.bus = "Hall"; _hum.position = MillHeart.AT; _hum.unit_size = 4.0; _hum.max_distance = 30.0; _hum.volume_db = -80.0; _hum.pitch_scale = 0.5; show_as(0.0)
 
@@ -79,7 +84,7 @@ func show_as(dt: float) -> void:
 	if _pot != null: _pot.visible = here; _bow.visible = here
 	_lifts(dt)
 	var goes := h.hot(s); _heat = move_toward(_heat, goes, dt * (0.35 if goes > _heat else 0.06)); _set = 1.0 if h.casting != "" and h.left < MillHeart.weighs(h.casting) * 0.25 and goes > 0.0 else move_toward(_set, 0.0, dt / 5.0)
-	_melt.visible = here and _heat > 0.01; _sees.emission_energy_multiplier = 9.0 * _heat * _heat; _melt.scale.y = 0.4 + 0.6 * _heat; _over.light_energy = 6.0 * _heat * _heat * (1.0 + 0.05 * sin(s.time * 7.0)); _over.visible = _heat > 0.02
+	_melt.visible = here and _heat > 0.01; _sees.set_shader_parameter("heat", _heat); _melt.scale.y = 0.4 + 0.6 * _heat; _over.light_color = DULL.lerp(HOT, smoothstep(0.2, 0.9, _heat)); _over.light_energy = 2.6 * pow(_heat, 1.4) * (1.0 + 0.05 * sin(s.time * 7.0)); _over.visible = _heat > 0.02
 	_runs.visible = _set > 0.01; _bed.emission_energy_multiplier = 7.0 * _set * _set; _bed.emission = HOT.lerp(Color(0.8, 0.10, 0.02), 1.0 - _set); _along.light_energy = 3.5 * pow(_set, 4.0); _along.visible = _set > 0.05
 	_hum.volume_db = linear_to_db(maxf(0.0001, 0.35 * _heat)); if _heat > 0.01 and not _hum.playing: _hum.play()
 	elif _heat <= 0.01 and _hum.playing: _hum.stop()
