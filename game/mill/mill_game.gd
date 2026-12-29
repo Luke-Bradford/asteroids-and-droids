@@ -1172,6 +1172,23 @@ func _spill() -> void:
 	var s := SpotLight3D.new(); s.spot_angle = 80; s.spot_angle_attenuation = 0.3; s.spot_range = 11; s.spot_attenuation = 1.0; s.light_color = lamp.light_color; s.light_energy = 0.16; s.light_specular = 0.0; s.light_volumetric_fog_energy = 0.0; s.light_cull_mask = lamp.light_cull_mask; lamp.add_child(s)
 
 
+## What comes back off whatever the lamp falls on. In a shut room where nothing burns that is all there is to see the rest of the room by, and
+## no light worked out beforehand can know of it. The patch it comes from is as wide as the wall is far, so it is put half way there: nearer the
+## wall it would burn a spot of its own.
+const ECHO := 0.13
+const ECHO_REACH := 10.0
+var _echo := OmniLight3D.new()
+var _echo_far := 2.0
+
+func _echoes(dt: float) -> void:
+	if not _echo.is_inside_tree(): _echo.omni_range = ECHO_REACH; _echo.omni_attenuation = 0.7; _echo.light_specular = 0.0; _echo.light_volumetric_fog_energy = 0.0; _echo.light_cull_mask = lamp.light_cull_mask; _echo.top_level = true; add_child(_echo)
+	var shut := lamp.visible and (kettle.here() or MillTender.aboard(camera.position) and not sim.tender.alive(sim)); _echo.visible = shut
+	if not shut: return
+	var p := lamp.global_position; var way := -lamp.global_basis.z; var ask := PhysicsRayQueryParameters3D.create(p, p + way * ECHO_REACH, 1); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+	var far := p.distance_to(hit.position) if not hit.is_empty() else ECHO_REACH; _echo_far = lerpf(_echo_far, far, 1.0 - exp(-dt * 8.0)); _echo.global_position = p + way * _echo_far * 0.5
+	_echo.light_color = lamp.light_color; _echo.light_energy = lamp.light_energy * ECHO
+
+
 func _open_eyes(dt: float) -> void:
 	# Eyes open to the dark, and close again when the lamps come up.
 	var share := 1.0
@@ -1183,7 +1200,7 @@ func _open_eyes(dt: float) -> void:
 	if inside != (sun.directional_shadow_max_distance < 110.0): Hall.reach(sun, inside)
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, dt * 0.8); sun.light_energy = lerpf(Hall.SUNLIGHT, lerpf(MillHall.SUN_DARK, MillHall.SUN_LIT, _lit), _indoors); sun.light_volumetric_fog_energy = Hall.SUN_IN_DUST * Hall.SUNLIGHT / sun.light_energy
 	# Out there it is hard black and hard light: nothing hangs in it.
-	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting)
+	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting); _echoes(dt)
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)
 
 
