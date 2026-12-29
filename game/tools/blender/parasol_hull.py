@@ -222,9 +222,9 @@ def receiving(s):
         s.line([(x, y, z0 - 0.4), (x, y + 0.75, z0 - 0.5), (x, y + 0.75, z0 - 2.7), (x, y, z0 - 2.85)], "rail", 0.03)
     for k in range(4):  # straps to hold them on it, laid out straight
         z = z0 - 0.75 - k * 0.62
-        ways = [(9.76, y - 0.02), (9.90, y + 0.03)] + [(10.05 + 0.17 * i, y + 0.075 + 0.035 * abs(math.sin(i * 1.7 + k))) for i in range(20)] + [(13.32, y + 0.03), (13.44, y - 0.02)]
+        ways = [(9.76, y - 0.02), (9.90, y + 0.03)] + [(10.05 + 0.17 * i, y + 0.075 + 0.05 * max(0.0, noise.noise((i * 0.31, k * 3.7, 2.0)))) for i in range(20)] + [(13.32, y + 0.03), (13.44, y - 0.02)]
         for (xa, ya), (xb, yb) in zip(ways, ways[1:]):
-            s.slab([(xa, ya, z - 0.05), (xa, ya, z + 0.05), (xb, yb, z + 0.05), (xb, yb, z - 0.05)], 0.010, "webbing", SMALL)
+            s.slab([(xa, ya, z - 0.05), (xa, ya, z + 0.05), (xb, yb, z + 0.05), (xb, yb, z - 0.05)], 0.012, "webbing", SMALL)
         c = 11.3 + 0.45 * math.sin(k * 2.3)  # each let go of where whoever was under it was let out
         for e in (-0.09, 0.0, 0.09):
             s.beam((c + e, y + 0.13, z - 0.085), (c + e, y + 0.13, z + 0.085), 0.025, 0.025, "bare")

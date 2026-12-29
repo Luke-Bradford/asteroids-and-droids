@@ -19,7 +19,7 @@ void fragment() {
 	// Sheets, each with its butts somewhere else, and between the frames each a little hollow.
 	float row = floor(UV.y / plate.y); float along = UV.x / plate.x + hash(vec2(row, part * 17.0)); float id = hash(vec2(row + part * 31.0, floor(along)));
 	vec2 f = vec2(fract(along), fract(UV.y / plate.y)); vec2 off = min(f, 1.0 - f) * plate; vec2 which = sign(f - 0.5); float a = line(off.x, seam, px.x); float c = line(off.y, seam, px.y); weld = max(a, c);
-	lean += which * vec2(a * step(0.012, off.x), c * step(0.012, off.y)) * 0.55 * smoothstep(0.10, 0.02, px_); tone = (id - 0.5) * 0.16 * uneven;
+	lean += which * vec2(a * step(0.012, off.x), c * step(0.012, off.y)) * 0.32 * smoothstep(0.10, 0.02, px_); tone = (id - 0.5) * 0.16 * uneven;
 	lean += ((vec2(hash(vec2(id, 3.1)), hash(vec2(id, 7.7))) - 0.5) + (f - 0.5) * vec2(0.5, 1.3) * smoothstep(0.30, 0.08, px_ / plate.y)) * tilt;
 	vec2 w = UV / cell; float deep = 0.35 + 1.3 * hash(floor(w) + part * 7.0); float seen = smoothstep(0.32, 0.06, px_ / min(cell.x, cell.y));
 	if (quilted > 0.0) {
@@ -48,7 +48,7 @@ void fragment() {
 	// A hundred years of the light going round. Under a seam or a strap it is as it was.
 	float had = clamp(on.a * mix(0.86, 1.10, cloud), 0.0, 1.0); col = mix(col, col * burns * mix(1.04, 0.90, smoothstep(0.3, 0.7, scuff * 0.6 + cloud * 0.4)), had * (1.0 - weld * 0.5)); r = mix(r, 0.88, had * 0.7); m *= 1.0 - had * 0.4;
 	col = mix(col, col * vec3(0.52, 0.50, 0.47), on.g * mix(0.6, 1.2, speck) * 0.8); col = mix(col, vec3(0.32, 0.315, 0.30), smoothstep(0.35, 0.65, on.r + (scuff - 0.5) * 0.4) * rubs * 0.7);
-	if (handled > 0.0) { float bare = smoothstep(0.50, 0.62, texture(grime, UV * vec2(0.9, 1.7) + part).r * 0.65 + scuff * 0.35) * handled; col = mix(col, vec3(0.46, 0.45, 0.43), bare); m = mix(m, 0.8, bare); r = mix(r, 0.34, bare); }
+	if (handled > 0.0) { float bare = smoothstep(0.48, 0.74, texture(grime, UV * vec2(1.3, 3.1) + part).r * 0.45 + scuff * 0.55) * handled; col = mix(col, vec3(0.46, 0.45, 0.43), bare); m = mix(m, 0.8, bare); r = mix(r, 0.34, bare); }
 	col *= 1.0 - weld * 0.42 * step(0.001, seam);
 
 	NORMAL = normalize(NORMAL - t * lean.x - b * lean.y); mat3 back = mat3(INV_VIEW_MATRIX); vec3 bent = normalize((back * NORMAL) * mat3(MODEL_MATRIX)); vec3 v = normalize((back * VIEW) * mat3(MODEL_MATRIX));

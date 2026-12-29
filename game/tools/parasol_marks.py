@@ -40,7 +40,7 @@ def words(lines, font, size, much):
     # It goes first at its edges, where the stencil left it thin; and there in small sharp pieces.
     deep = np.asarray(Image.fromarray(a.astype(np.uint8)).filter(ImageFilter.GaussianBlur(size * 0.03 + 1)), np.float32) / 255
     n = noise(w, h, max(6, size * 0.05), 3) * 0.7 + noise(w, h, size * 0.6, 2) * 0.3
-    keep = np.clip((n - (0.20 + much * 0.30) - 0.22 * np.clip(1 - deep, 0, 0.6)) * 22 + 0.5, 0, 1) * (0.93 + 0.07 * noise(w, h, 40, 2))
+    keep = np.clip((n - (0.20 + much * 0.30) - 0.12 * np.clip(1 - deep, 0, 0.6)) * 22 + 0.5, 0, 1) * (0.93 + 0.07 * noise(w, h, 40, 2))
     return Image.fromarray(np.clip(a * keep, 0, 255).astype(np.uint8))
 
 
