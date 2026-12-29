@@ -41,7 +41,7 @@ const PAINTS := {
 	"ingot": [Color(0.330, 0.328, 0.322), 0.55, 0.8, {"plate": Vector2.ZERO, "blotch": 0.22}],
 	"bell": [Color(0.135, 0.120, 0.112), 0.55, 0.6, {"plate": Vector2.ZERO}],
 	"pipe": [Color(0.230, 0.226, 0.210), 0.48, 0.1, {"plate": Vector2.ZERO}],
-	"leaf": [Color(0.270, 0.264, 0.243), 0.34, 0.0, {"pits": 1.0, "uneven": 1.6, "dark": 0.75, "plate": Vector2(60.0, 60.0), "bow": 0.0, "frames": 0.0, "seam": 0.0, "ribs": 0.436, "tilt": 0.02, "peels": 0.30, "under": Color(0.24, 0.335, 0.325)}],
+	"leaf": [Color(0.270, 0.264, 0.243), 0.34, 0.0, {"pits": 1.0, "uneven": 1.6, "dark": 0.75, "plate": Vector2(60.0, 60.0), "bow": 0.0, "frames": 0.0, "seam": 0.0, "ribs": 0.436, "mapped": 0.0, "tilt": 0.02, "peels": 0.30, "under": Color(0.24, 0.335, 0.325)}],
 	"lagging": [Color(0.370, 0.326, 0.245), 0.12, 0.0, {"plate": Vector2(1.5, 3.4), "seam": 0.09, "bow": 0.10, "cell": Vector2(1.5, 1.2), "frames": 0.1}],
 	"ochre": [Color(0.420, 0.250, 0.050), 0.40, 0.0, {"plate": Vector2.ZERO, "peels": 1.0}],
 	"grate": [Color(0.085, 0.085, 0.080), 0.35, 0.3, {"plate": Vector2(1.0, 0.25), "seam": 0.05, "bow": 0.0, "frames": 0.0, "tilt": 0.02}],

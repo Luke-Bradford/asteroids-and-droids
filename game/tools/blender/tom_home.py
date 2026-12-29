@@ -332,9 +332,9 @@ def ports(s, sz, n):
         for x in ((a + b) / 2 + d * (b - a) for d in ((-0.24, 0.24) if b - a > 2.0 else (0.0,))):
             if sz < 0 and -14.9 < x < -12.4:
                 continue
-            o = Vector((x, EYE, sz * (H - 0.02)))
+            o = Vector((x, EYE, sz * (H + 0.02)))  # clear of the plate, or that would lie over the glass
             s.turned(o, n, [(0.33, 0.0), (0.33, 0.085), (0.29, 0.115), (0.225, 0.115), (0.205, 0.075)], "frame", 20, SMALL)
-            s.turned(o + n * 0.075, n, [(0.215, 0.0), (0.0, 0.012)], "glass", 20, SMALL)
+            s.turned(o + n * 0.075, n, [(0.215, 0.0), (0.215, 0.010), (0.0, 0.012)], "glass", 20, SMALL)
             for q in range(8):
                 c = q * math.tau / 8 + 0.2
                 p = o + Vector((0.285 * math.cos(c), 0.285 * math.sin(c), 0)) + n * 0.10
@@ -412,7 +412,12 @@ def roof(s, r):
                     s.slab([(x + q - 0.16, ROOF, z + e * 1.15), (x + q + 0.16, ROOF, z + e * 1.15), (x + q + 0.12, ROOF + 0.95, z + e * 1.22), (x + q - 0.12, ROOF + 0.95, z + e * 1.22)], 0.06, "girder", SMALL)
                 s.box(x + q - 0.17, x + q + 0.17, ROOF, ROOF + 0.24, z - 1.15, z + 1.15, "girder", 0.02, SMALL)
             s.tube([(x - sx * 4.9, ROOF + 0.7, z), (x - sx * 5.35, ROOF + 0.7, z), (x - sx * 5.35, ROOF + 0.12, z), (x - sx * 5.35, ROOF + 0.12, z * 0.55), (x - sx * 5.35, ROOF - 0.2, z * 0.55)], 0.09, "pipe", 10, SMALL)
-            s.box(x - sx * 5.35 - 0.16, x - sx * 5.35 + 0.16, ROOF + 0.25, ROOF + 0.58, z - 0.16, z + 0.16, "ochre" if k == 1 else "door", 0.04, SMALL)
+            # A valve in the leg of it, and the wheel it is shut by.
+            v = Vector((x - sx * 5.35, ROOF + 0.42, z))
+            s.turned(v - UP * 0.17, UP, [(0.0, 0.0), (0.15, 0.0), (0.15, 0.035), (0.10, 0.05), (0.13, 0.17), (0.10, 0.29), (0.15, 0.305), (0.15, 0.34), (0.0, 0.34)], "door", 14, SMALL)
+            s.plug(v, v - X * sx * 0.30, 0.045, "steel"), s.ring(v - X * sx * 0.29, X, 0.15, 0.03, 0.03, "ochre" if k == 1 else "steel", 18)
+            for t in (Z, UP):
+                s.beam(v - X * sx * 0.29 - t * 0.15, v - X * sx * 0.29 + t * 0.15, 0.025, 0.02, "ochre" if k == 1 else "steel", SMALL, X)
     # The other end of the shaft, pulled off short.
     w, tall = 4.15, random.Random(4)
     for sx in (-1, 1):
@@ -422,7 +427,7 @@ def roof(s, r):
             x, z = sx * w, sz * w
             s.box(x - 0.8, x + 0.8, ROOF, ROOF + 0.10, z - 0.8, z + 0.8, "post", 0.02, SMALL)
             for ox, oz, much in ((1, 0, 1.0), (-1, 0, 0.8), (0, 1, 0.9), (0, -1, 0.7)):
-                s.sheet((x + ox * 0.50, ROOF + 0.05, z + oz * 0.50), Vector((abs(oz), 0, abs(ox))), UP, (ox, 0, oz), 0.96, h * much, "post", r, 6, 0.06, 0.5, 0.35)
+                s.sheet((x + ox * 0.50, ROOF + 0.05, z + oz * 0.50), Vector((abs(oz), 0, abs(ox))), UP, (ox, 0, oz), 0.96, h * much, "post", r, 12, 0.06, 0.35, 0.95)
     for k, (n, t) in ((k, q) for k, q in enumerate(((X, -Z), (Z, X), (-X, Z), (-Z, -X))) if k):
         a = -w + 0.6
         for wide, h in ((r.uniform(2.2, 3.4), r.uniform(1.0, 2.4)), (None, r.uniform(0.7, 1.6))):
