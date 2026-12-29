@@ -13,6 +13,7 @@ const VIEWS := {  # eye, looks at, hatch, and what lights her: her own lamps, or
 	"window": [Vector3(1.5, 1.45, 5.0), Vector3(-3.0, 1.2, 6.6), 1.0, "own"],
 	"cargo": [Vector3(-1.7, 1.6, -1.6), Vector3(0.5, 0.5, -5.6), 1.0, "own"],
 	"plant": [Vector3(0.0, 1.5, -6.3), Vector3(0.1, 0.7, -8.5), 1.0, "own"],
+	"plant-up": [Vector3(1.15, 1.35, -6.5), Vector3(-0.25, 1.75, -8.9), 1.0, "own"],
 	"lamp-hold": [Vector3(-0.5, 1.5, 3.3), Vector3(0.2, 1.2, -6.0), 1.0, "droid"],
 	"lamp-cabin": [Vector3(0.1, 1.5, 4.9), Vector3(-0.35, 1.05, 8.2), 1.0, "droid"],
 }

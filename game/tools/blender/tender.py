@@ -141,16 +141,22 @@ def inside():
 def plant_seat():
     """What the plant stands in: a ring let into the floor with three jaws on it, and a post beside it for whoever minds it. It faces +z."""
     p = Piece("PlantSeat")
-    p.lathe("iron", at(), [(0, 0), (0.66, 0), (0.66, 0.05), (0.60, 0.09), (0.46, 0.10), (0.44, 0.125), (0.0, 0.125)], 40)
-    p.lathe("bronze", at(), [(0.0, 0.10), (0.22, 0.10), (0.22, 0.128), (0.0, 0.128)], 28)
-    for k in range(3):
+    p.lathe("iron", at(), [(0, 0), (0.66, 0), (0.66, 0.018), (0.652, 0.024), (0.50, 0.026), (0.485, 0.034), (0.475, 0.112), (0.465, 0.121), (0.43, 0.125), (0.0, 0.125)], 60)
+    for k in range(12):  # webs in the corner of the casting, and between them the bolts that go down into her floor
+        web = at(0, 0, 0, k * 30 + 15)
+        p.slab("iron", web @ at(0, 0, 0, 90), [(-0.63, 0.022), (-0.47, 0.022), (-0.47, 0.112), (-0.50, 0.108)], 0.012, 0.003)
+        b = at(0, 0, 0, k * 30) @ at(0, 0.0, 0.575)
+        p.lathe("steel", b, [(0, 0.024), (0.034, 0.024), (0.034, 0.029), (0, 0.029)], 20)
+        bolt_head(p, b @ at(0, 0.029, 0), 0.020, "steel", 6)
+    for k in range(3):  # three clamps of steel plate, each two cheeks with a tongue between them and the bolt that draws it down
         q = at(0, 0, 0, k * 120 + 60)
-        pod(p, "frame", q @ at(0, 0.02, 0.56, 0, UP), (0.24, 0.26, 0.20), 0.05, 0.03, 0.006, 4, 3)
-        p.slab("steel", q @ at(0, 0, 0, 90), soften([(-0.62, 0.20), (-0.47, 0.20), (-0.405, 0.27), (-0.405, 0.36), (-0.47, 0.36), (-0.62, 0.27)], 0.015, 2), 0.13, 0.008)
-        bolt_head(p, q @ at(0, 0.225, 0.60), 0.026, "steel", 8)
-    for a in (30, 150, 270):
-        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        bolt_head(p, at(c * 0.55, 0.092, s * 0.55), 0.026, "steel", 8)
+        p.box("steel", q @ at(0, 0.031, 0.545), (0.15, 0.014, 0.19), 0.003)
+        for s in (-1, 1):
+            p.slab("steel", q @ at(s * 0.036, 0, 0, 90), soften([(-0.625, 0.036), (-0.475, 0.036), (-0.455, 0.20), (-0.475, 0.285), (-0.535, 0.285), (-0.60, 0.16)], 0.014, 2), 0.012, 0.002)
+        p.slab("steel", q @ at(0, 0, 0, 90), soften([(-0.585, 0.215), (-0.50, 0.225), (-0.385, 0.108), (-0.345, 0.104), (-0.345, 0.126), (-0.375, 0.135), (-0.47, 0.262), (-0.585, 0.247)], 0.008, 2), 0.052, 0.003)
+        p.lathe("steel", q @ at(0, 0.238, 0.500, 0, 0, 90), [(0, -0.056), (0.013, -0.056), (0.013, 0.056), (0, 0.056)], 14)
+        p.lathe("steel", q @ at(0, 0.0, 0.566), [(0, 0.03), (0.0095, 0.03), (0.0095, 0.292), (0, 0.292)], 12)
+        bolt_head(p, q @ at(0, 0.247, 0.566), 0.019, "steel", 6)
     # The post, and the thick lead that joins the two under a plate.
     p.box("iron", at(0.68, 0.035, 0), (0.42, 0.07, 0.30), 0.02)
     # It is the end of a rib of the ship herself: deep at its foot, running back along the floor to the wall.
@@ -178,7 +184,10 @@ def ticker():
     """The plant itself: a squat drum that has been warm for a century, ribbed all round to lose its heat, with two pistons beside it that
     touch nothing, and three hoops to take hold of."""
     p = Piece("Ticker")
-    p.lathe("bronze", at(), [(0, 0), (0.33, 0), (0.35, 0.02), (0.35, 0.10), (0.27, 0.13), (0.27, 0.62), (0.34, 0.65), (0.34, 0.71), (0.24, 0.76), (0, 0.76)], 44)
+    p.lathe("motor", at(), [(0, 0), (0.33, 0), (0.35, 0.02), (0.35, 0.10), (0.27, 0.13), (0.27, 0.62), (0.34, 0.65), (0.34, 0.71), (0.24, 0.76), (0, 0.76)], 44)
+    for k in range(12):  # what holds the lid of its case on
+        a = (k + 0.5) * math.tau / 12
+        bolt_head(p, at(0.292 * math.cos(a), 0.735, 0.292 * math.sin(a)), 0.010, "steel", 6)
     rib = [(0.255, 0.105), (0.318, 0.115), (0.350, 0.20), (0.366, 0.33), (0.362, 0.45), (0.338, 0.56), (0.300, 0.635), (0.255, 0.655)]
     for k in range(40):
         p.slab("shell_dark", at(0, 0, 0, k * 9) @ at(0.005, 0, 0, -90) @ at(0, 0, 0), soften([(a, b) for a, b in rib], 0.012, 2), 0.010, 0.002)
@@ -186,7 +195,6 @@ def ticker():
     for k in range(9):
         a = k * math.tau / 9
         bolt_head(p, at(0.219 * math.cos(a), 0.812, 0.219 * math.sin(a)), 0.012, "steel", 8)
-    p.lathe("heart", at(), [(0.236, 0.762), (0.241, 0.762), (0.241, 0.774), (0.236, 0.774)], 40)
     flame(p, at(0, 0.67, 0.335), 0.05)
     for s in (-1, 1):  # the pistons, in their bottles
         q = at(s * 0.12, 0.88, 0)
