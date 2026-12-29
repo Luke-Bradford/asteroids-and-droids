@@ -48,7 +48,7 @@ static func _leaf(kind: String, was: Material) -> ShaderMaterial:
 	var name := was.resource_name if was != null else ""; var m := ShaderMaterial.new(); m.shader = load("res://mill/leaf.gdshader")
 	if name == "bark": m.set_shader_parameter("young", Color(0.30, 0.24, 0.17)); m.set_shader_parameter("grown", Color(0.30, 0.24, 0.17)); m.set_shader_parameter("shines", 0.1); return m
 	m.set_shader_parameter("turns", 1.0 if name == "straw" and kind == "Wheat" else TURNS[kind])
-	if kind == "Greens": m.set_shader_parameter("young", Color(0.30, 0.50, 0.10)); m.set_shader_parameter("grown", Color(0.17, 0.37, 0.07)); m.set_shader_parameter("shines", 0.55)
+	if kind == "Greens": m.set_shader_parameter("young", Color(0.42, 0.52, 0.27)); m.set_shader_parameter("grown", Color(0.29, 0.39, 0.20)); m.set_shader_parameter("shines", 0.50)  # a leaf sends back half as much red as green, and a third as much blue
 	elif name == "straw": m.set_shader_parameter("grown", Color(0.22, 0.38, 0.10))
 	return m
 
