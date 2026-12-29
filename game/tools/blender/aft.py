@@ -23,7 +23,7 @@ import shapes  # noqa: E402
 import fit  # noqa: E402
 import kettle_aft as old  # noqa: E402
 from fit import Raw, collar, grab_rail, hung_lamp, loom, mark, nut, quilt, run  # noqa: E402
-from parts import FACE, bezel, loft, louvres, moved, pierced, pod, rounded, screws, shell, skin  # noqa: E402
+from parts import FACE, bezel, loft, lofted, louvres, moved, pierced, pod, rounded, screws, shell, skin  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 from pages import lay_out  # noqa: E402
 from seen import only_seen  # noqa: E402
@@ -100,6 +100,8 @@ def long_way():
     # Along the crown: the great cold line in its jacket, two lesser ones, and a tray of cable.
     hold_ = lambda x, y, up_: [((x, y, z + 0.30), (0, 0, 1), (0, up_, 0)) for z in zs[1:-1:2]]
     run(p, [(-0.30, 2.19, START), (-0.30, 2.19, -LL)], 0.105, "lagging", 1.0, hold_(-0.30, 2.19, 0.305))
+    # There was still water in it, and air and warmth round it, when it split here. What ran out is burst.py's.
+    burst(p, (-0.30, 2.19), 0.105, -62, -9.74, -10.40, 0.052)
     run(p, [(0.00, 2.24, START), (0.00, 2.24, -LL)], 0.030, "copper", 2.0, hold_(0.0, 2.24, 0.255))
     run(p, [(0.13, 2.25, START), (0.13, 2.25, -LL)], 0.024, "pipe", 2.5, hold_(0.13, 2.25, 0.245))
     fit.tray(p, (0.45, 2.27, START - 0.01), (0.45, 2.27, -LL + 0.12), 0.26, 5, 8, out=(1, 0, 0), rest=0.026)
@@ -186,6 +188,33 @@ def through_plate(p, pipes, long, first=True):
     for x, y, r in pipes:
         for z, w in ((0.0, -1), (-long, 1))[0 if first else 1:]:
             collar(p, (x, y, z), (0, 0, w), r)
+
+
+def burst(p, c, r, a, z0, z1, wide):
+    """A pipe in a jacket, along z through c, split by what froze in it: from z0 to z1, on the side that lies at `a` degrees. The jacket is torn
+    back in rags, what it was stuffed with stands out, and in the midst of that is the steel, opened like a pod."""
+    q, n, way = random.Random(12), 26, math.radians(a)
+
+    def on(t, off, out):
+        g = way + off / r
+        return Vector((c[0] + math.cos(g) * (r + out), c[1] + math.sin(g) * (r + out), z0 + (z1 - z0) * t))
+
+    def gape(t):
+        return max(0.0, math.sin(math.pi * t)) ** 0.6
+
+    away = Vector((c[0] + math.cos(way) * 3, c[1] + math.sin(way) * 3, (z0 + z1) / 2))
+    ragged = [[1 + 0.35 * noise.noise(Vector((k * 0.55, s * 7.0, 1.3))) + q.uniform(-0.10, 0.10) for k in range(n + 1)] for s in (0, 1)]
+    ts = [k / n for k in range(n + 1)]
+    lofted(p, "cast_dark", [[on(t, wide * gape(t) * u, 0.0012) for u in (-1.02, -0.6, 0.0, 0.6, 1.02)] for t in ts], False, away)
+    for s in (-1, 1):
+        rag = ragged[s > 0]
+        # What the jacket holds, in tufts; and the jacket itself, bent back, with an inside and an outside to it.
+        lofted(p, "fibre", [[on(t, s * wide * gape(t) * u, h * gape(t) * (0.8 + 0.4 * rag[k])) for u, h in ((0.52, 0.001), (0.66, 0.012), (0.84, 0.019), (1.06, 0.016))] for k, t in enumerate(ts)], False, away)
+        curl = [(1.45, 0.002), (1.22, 0.010), (1.06, 0.022), (0.98, 0.036), (0.99, 0.046)]
+        lofted(p, "lagging", [[on(t, s * wide * gape(t) * u * (1 if j < 2 else 0.9 + 0.1 * rag[k]), h * gape(t) * (rag[k] if j > 1 else 1)) for j, (u, h) in enumerate(curl)] for k, t in enumerate(ts)], False, on(0.5, s * wide * 6, 0.1))
+        lofted(p, "fibre", [[on(t, s * wide * gape(t) * (u - 0.03) * (1 if j < 2 else 0.9 + 0.1 * rag[k]), (h - 0.002) * gape(t) * (rag[k] if j > 1 else 1)) for j, (u, h) in enumerate(curl[1:])] for k, t in enumerate(ts)], False, on(0.5, 0, 0.3))
+        # The steel under it: a lip on either side of a black line.
+        lofted(p, "kettle_bare", [[on(0.12 + 0.76 * t, s * wide * gape(t) * u, 0.002 + h * gape(t)) for u, h in ((0.56, 0.0), (0.40, 0.004), (0.24, 0.014), (0.17, 0.024), (0.13, 0.022))] for t in ts], False, on(0.5, s * wide, 0.3))
 
 
 def mouth():
