@@ -49,7 +49,7 @@ func _aboard(first := true) -> void:
 	var word := await hear("word"); var was := g.get_instance_id(); check(g.board("127.0.0.1:%s" % (OS.get_environment("CALLS") if OS.has_environment("CALLS") else str(MillLink.PORT)), word) == "", "calling"); check(await _elsewhere(was, true), "the ship is handed over and built"); check(g.follows() and g.sim.acting == 1, "aboard as the other droid"); var id := g.get_instance_id(); await frames(20); if not is_instance_id_valid(id) or current_scene != instance_from_id(id): check(false, "sent home: %s" % MillGame._left); await _elsewhere(id, false); return
 	if first: check(g.net.mate.here and g.net.mate.at.distance_to(g.body.position) < 3.0, "beside the first: %.1f m" % g.net.mate.at.distance_to(g.body.position))
 
-const NOT_TOLD := ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart", "warm", "kettle", "garden"]
+const NOT_TOLD := ["time", "me", "mate", "hauler", "raised", "intake", "power", "spin", "open", "port", "print_left", "sleds", "belt", "dug", "dish", "sleep", "wheels", "fire", "turn", "home", "heart", "warm", "kettle", "garden", "parasol"]
 func _said() -> Dictionary:
 	g.keep(); var d := g.sim.save(); for part in NOT_TOLD: d.erase(part)
 	return str_to_var(var_to_str(d))
@@ -535,3 +535,33 @@ func _guest_18() -> void:
 	tell("pulled", var_to_str(end))
 	if not end.is_empty(): var lies: Vector3 = str_to_var(await hear("lies")); var p := (g.ropes[end[0]] as MillRope).plugs[end[1]]; check(await real(func() -> bool: return p.global_position.distance_to(lies) < 0.15, 4.0), "and it lies where the ship has it: %.2f m off" % p.global_position.distance_to(lies))
 	await _same("no"); tell("end")
+
+
+# --- 19: aboard the Parasol, by two: one works the mast and the shade, the other sees it, and one carries light for the other's door ---------
+func _hers_too(name: String) -> void:
+	await idle(1.5); var p := g.sim.parasol; var d := {"held": p.held, "laced": p.glare.laced, "holes": p.glare.holes.duplicate(), "turn": p.glare.turn, "at": g.sim.time, "door": p.door, "warm": p.sitter.warm[0]}; if _host: tell(name, var_to_str(d)); return
+	var o: Dictionary = str_to_var(await hear(name)); var out: Array = []; for part: String in ["held", "holes"]: if d[part] != o[part]: out.append([part, d[part], o[part]])
+	for part: String in {"laced": 0.001, "door": 0.02, "warm": 3.0}: if absf(d[part] - o[part]) > {"laced": 0.001, "door": 0.02, "warm": 3.0}[part]: out.append([part, d[part], o[part]])
+	# Each says it at a moment of its own: a second or two of turning between them is no difference.
+	if absf(angle_difference(d.turn, o.turn)) > 0.06: out.append(["turn", d.turn, o.turn])
+	check(out.is_empty(), "%s: both have the same Parasol %s" % [name, out])
+
+
+func _pa(x: float, y: float, z: float) -> Vector3: return MillParasol.AT + Vector3(x, y, z)
+func _host_19() -> void:
+	var s := g.sim; var p := s.parasol; g.dread.wait = 9999.0; for b in s.bodies: if not MillMap.COAT in b.worn: b.worn.append(MillMap.COAT)
+	g._dress(); p.glare.turn = 0.5; await put(_pa(2.6, 0.05, -5.6)); await _open(); if not MillMap.COAT in s.bodies[1].worn: s.bodies[1].worn.append(MillMap.COAT)
+	await hear("braked"); check(p.held, "the other has thrown the lever"); check(await real(func() -> bool: return p.glare.rate == 0.0, 60.0), "and the shade stands"); p.glare.turn = 0.4; tell("stands"); await _hers_too("still")
+	await hear("laced"); check(p.glare.laced > MillParasol.BEGUN + 0.04, "a stitch by the other: %.2f" % p.glare.laced); await hear("holed"); check(p.glare.holes.size() == 1, "and a hole"); await _hers_too("cut")
+	p.glare.turn = 0.55; await put(_pa(31.0, 0.05, 12.0)); await face(_pa(36, 1.4, 15.0)); tell("light"); var n := s.add(MillParasol.FOIL, _pa(29.0, 1.2, 13.0)); g._embody(n); tell("sheet", str(n)); check(await real(func() -> bool: return p.door > 0.3, 60.0), "the other's light runs the door: %.2f" % p.door); await face(g.net.mate.at + Vector3(0, 1.0, 0)); await idle(0.5); _still("sends"); check(await real(func() -> bool: return p.door >= 1.0, 30.0), "all the way"); tell("wide"); await _hers_too("open")
+	tell("free"); await hear("goes"); check(not p.held, "and it is let go again"); await idle(4.0); await _hers_too("turning"); await hear("bye")
+
+
+func _guest_19() -> void:
+	await _aboard(); var s := g.sim; var p := s.parasol; await idle(1.0); check(g.parasol._built, "it is built here too"); check(s.items.values().filter(func(i: Dictionary) -> bool: return i.kind == MillParasol.FOIL).size() == MillParasol.LIES.size(), "with its sheets")
+	await put(_pa(2.0, 0.05, -3.9)); await face(MillParasol.AT + MillParasol.LEVER); await idle(0.5); check(g.look.get("what", "") == "mast", "the lever is seen: %s" % [g.look]); await tap(KEY_E); await idle(1.0); check(p.held, "and thrown"); tell("braked"); await hear("stands", 80.0); await _hers_too("still")
+	var by := MillParasol.AT + p.lace_at(); await put(by + Vector3(-1.2, -1.75, 0).rotated(Vector3.UP, -0.4)); await idle(0.5); await face(by); await idle(0.5); check(g.look.get("what", "") == "lace", "the tear: %s" % [g.look]); await tap(KEY_E); await idle(1.0); check(p.glare.laced > MillParasol.BEGUN + 0.04, "a stitch: %.2f" % p.glare.laced); tell("laced")
+	var spot := MillParasol.AT + Vector3(cos(2.0) * 30.0, MillGlare.HIGH, sin(2.0) * 30.0); await put(spot + Vector3(-0.8, -1.8, 0)); await idle(0.6); await face(spot); key(KEY_Q, true); check(await real(func() -> bool: return p.glare.holes.size() == 1, 12.0), "a hole is cut: %s" % [g.cuts]); key(KEY_Q, false); await idle(0.5); _still("hole"); tell("holed"); await _hers_too("cut")
+	await hear("light"); var n := int(await hear("sheet")); await idle(1.0)
+	await put((g.things[n] as MillItem).position + Vector3(0, -1.2, 1.6)); await idle(0.5); await face((g.things[n] as MillItem).position); await idle(0.5); await click(); await idle(0.6); check(g.carrying == n, "a sheet in hand: %s" % [g.look]); check(await walk([_pa(29.0, 0, 17.4)]), "into the light"); await face(_pa(35.9, 1.45, 16.8)); await idle(1.0); _still("aims"); await hear("wide", 90.0); check(await real(func() -> bool: return p.door > 0.95, 5.0), "it is open here too: %.2f" % p.door); await _hers_too("open")
+	await hear("free"); await click(); await idle(0.4); await put(_pa(2.0, 0.05, -3.9)); await face(MillParasol.AT + MillParasol.LEVER); await idle(0.5); await tap(KEY_E); await idle(1.0); tell("goes"); await _hers_too("turning"); tell("bye")

@@ -710,7 +710,7 @@ func drift(dt: float) -> void:
 	if printing != "" and live("printer"): print_left = maxf(0.05, print_left - dt * pace("printer"))
 	if on.blast and live("blast"): open = minf(1.0, open + dt / 14.0 * pace("blast"))
 	if on.port and live("port"): port = minf(1.0, port + dt / 9.0 * pace("port"))
-	voyage.drift(self, dt); reel.step(dt); belt.step(dt); intake.drift(self, dt); sleds.along = clampf(sleds.along + sleds.speed * dt, MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF)
+	voyage.drift(self, dt); parasol.drift(self, dt); reel.step(dt); belt.step(dt); intake.drift(self, dt); sleds.along = clampf(sleds.along + sleds.speed * dt, MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF)
 
 
 ## What keeps the ship from leaving where it lies, or nothing.
@@ -746,6 +746,13 @@ func doze() -> String: return sleep.doze(self, acting)
 func tap(k: int) -> String:
 	if k < 0 or k > 1: return "There is no such tap."
 	kettle.aft.ways[k] = not kettle.aft.ways[k]; _say("tap", {"which": k, "out": kettle.aft.ways[k]}); return ""
+## Throw the lever at the foot of the Parasol's mast the other way.
+func mast() -> String: parasol.held = not parasol.held; _say("mast", {"on": parasol.held}); return ""
+## Put a stitch in her shade, from where one is. Why not, or nothing.
+func lace() -> String:
+	var no := parasol.lace(about[acting] - MillParasol.AT + Vector3(0, 0.75, 0)) if acting < about.size() else "Out of reach."
+	if no == "": _say("stitch")
+	return no
 ## Take one of the great hoops out of the string, or put it back. Why not, or nothing.
 func link(k: int) -> String: return fire.link(self, k)
 ## At the watch's desk, with the fire lit: which place to make for.

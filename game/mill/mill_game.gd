@@ -614,6 +614,10 @@ func _see_what() -> Dictionary:
 			for e: Array in yards.pour.offers():
 				var s: float = off.call(e[1], e[2])
 				if s < score: score = s; best = {"what": e[0], "where": e[1]}
+		if parasol.here():
+			for e: Array in parasol.offers():
+				var s: float = off.call(e[1], e[2])
+				if s < score: score = s; best = {"what": e[0], "where": e[1]}
 		if panes.more():
 			var s: float = off.call(MillPanes.at(), 0.55)
 			if s < score: score = s; best = {"what": "pane", "where": MillPanes.at()}
@@ -681,7 +685,8 @@ func use() -> void:
 		"link": var no := ask("link", [look.link]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
 		"rock": _line_does("reel_fast", [look.where]); return
 		"tap": var no := ask("tap", [look.tap]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
-	if look.get("what", "") in ["link", "tap"]: return
+		"mast", "lace": var no := ask(look.what, []); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
+	if look.get("what", "") in ["link", "tap", "mast", "lace"]: return
 	if look.get("what", "") in ["hook", "throw", "winding"] or look.get("machine", "") == "winch" and look.what == "machine": _tom_does(look.what if look.what != "machine" else "winding", 0 if sim.pot.run != 0 else 1); return
 	if look.get("what", "") == "port":
 		if not holding.is_empty(): _plug_in(); return
@@ -1104,6 +1109,8 @@ func _bite(hit: Dictionary, dt: float) -> void:
 		else: sim.pot.shear(sim, k, dt)
 	elif on.has_meta("hoar"):
 		cuts = ["hoar", on.get_meta("hoar"), hit.position, 0]; if not follows(): sim.kettle.chip(on.get_meta("hoar"), dt)
+	elif on.has_meta("skin"):
+		cuts = ["skin", 0, hit.position, 0]; if not follows(): sim.parasol.slit(sim, hit.position, dt)
 	elif on.has_meta("floe"):
 		var n := MillFloe.at((hit.position as Vector3) - (hit.normal as Vector3) * 0.12 - MillKettle.AT); if n < 0: return
 		cuts = ["floe", n, hit.position, 0]; if not follows(): kettle.long_way.hew(n, hit.normal, dt)
@@ -1343,6 +1350,7 @@ func _news() -> void:
 			"landed": air.at("thump", sim.pot.at(), 1.0, 0.35, 90.0); air.at("bump2", sim.pot.at(), 1.0, 0.4, 90.0); air.tremor = maxf(air.tremor, 0.8)
 			"latched", "froze", "freed": kettle.hears(e.what, e.which)
 			"tap": air.at("clank2", MillAftRoom.grip(e.which), 0.5, 0.7, 16.0); air.at("steam", MillAftRoom.grip(e.which), 0.35, 0.5, 20.0)
+			"mast", "stitch", "snip", "holed", "cracks", "wakes": parasol.hears(e)
 			"thaws": if kettle.long_way != null: kettle.long_way.fellow.thaws()
 			"follows": hud.tell("K-2 has come after you.", "good"); air.at("clank2", MillGarden.MIDDLE + Vector3(MillFellow.ROUND, 1, 0), 0.8, 0.7, 40.0)
 			"sown": hud.tell("Half of it. The rest is for whoever comes next.", "good"); air.at("grit2", MillGarden.MIDDLE + Vector3(0, 0.5, 0), 0.6, 1.2, 14.0)
@@ -1435,6 +1443,8 @@ func _offer() -> void:
 	elif what == "throw": can.append(["use", "Let go"])
 	elif what == "winding" or (id == "winch" and what == "machine"): can.append(["use", "Stop" if sim.pot.run != 0 else "Up"]); can.append(["hands", "Down"])
 	elif what == "tap": can.append(["use", "Turn"])
+	elif what == "mast": can.append(["use", "Free" if sim.parasol.held else "Brake"])
+	elif what == "lace": can.append(["use", "Lace"])
 	elif what == "link": can.append(["use", "Join" if sim.fire.out[look.link] else "Bypass"])
 	elif what == "plug": can.append(["hands", "Take"])
 	elif what == "port": can.append(["use", "Plug"] if look.plug.is_empty() else ["hands", "Unplug"])

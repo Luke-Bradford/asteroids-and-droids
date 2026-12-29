@@ -74,7 +74,8 @@ static func _soft(inside: float, blur: float) -> float: return smoothstep(-maxf(
 
 ## How much of the sun gets to a place, 0 to 1. `but` is a sheet that does not count, for nothing is in its own shadow.
 func falls(p: Vector3, but: Sheet = null) -> float:
-	var much := _through(Vector2(p.x, p.z), BLURS * maxf(HIGH - p.y, 0.0))
+	if p.y > HIGH: return 1.0
+	var much := _through(Vector2(p.x, p.z), BLURS * (HIGH - p.y))
 	if much <= 0.0: return 0.0
 	for r in roofs:
 		if r.position.y < p.y: continue
@@ -130,6 +131,13 @@ func _stopped(from: Vector3, to: Vector3, but: Array) -> bool:
 func gets(p: Vector3, faces: Vector3, area: float, sent: Array[Dictionary] = beams()) -> float:
 	var much := falls(p) * SUN * area * maxf(0.0, faces.y)
 	for b in sent: var on := -(b.way as Vector3).dot(faces); if on > 0.0: var w := _share(b, p); if w > 0.0 and not _stopped(b.from, p, [b.by]): much += w * area * on
+	return much
+
+
+## Watts to a square metre at a place, from whatever side.
+func shines(p: Vector3, sent: Array[Dictionary] = beams()) -> float:
+	var much := falls(p) * SUN
+	for b in sent: var w := _share(b, p); if w > 0.0 and not _stopped(b.from, p, [b.by]): much += w
 	return much
 
 

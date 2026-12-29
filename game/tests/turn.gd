@@ -76,5 +76,5 @@ func _far_away() -> void:
 	var s := MillSim.new_game(); var n := s.add("CableCoil", rel(-4, -122)); s.me = {"at": rel(1, -122), "yaw": 0.5, "pitch": 0.1}; var u := MillSim.new(); ok(u.restore(JSON.parse_string(JSON.stringify(s.save()))), "a game saved at Long Tom comes back")
 	ok(u.items.has(n) and u.items[n].at.distance_to(s.items[n].at) < 0.01, "with what lay there"); ok(MillWire.place(rel(-4, -122)) and MillWire.stands(Transform3D(Basis.IDENTITY, rel(0, 117))), "it can be told of over the wire")
 	s.items[n].at = MillTurn.PLACE + Vector3(0, -233, 0); ok(MillSim.new().restore(JSON.parse_string(JSON.stringify(s.save()))), "and so does one saved with something on its way over")
-	for p: Vector3 in [Vector3(1500, 0, 0), Vector3(-3000, 0, 0), Vector3(3000, 0, 3000), Vector3(9000, 0, 0)]:
+	for p: Vector3 in [Vector3(1500, 0, 0), Vector3(-3000, 0, 0), Vector3(3000, 0, 1500), Vector3(9000, 0, 0)]:
 		s.items[n].at = p; ok(not MillSim.new().restore(JSON.parse_string(JSON.stringify(s.save()))), "but nothing lies at %s" % p); ok(not MillWire.place(p), "nor is it told of")
