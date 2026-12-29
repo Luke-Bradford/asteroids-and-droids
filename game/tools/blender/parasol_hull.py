@@ -55,7 +55,7 @@ class Her(Ship):
     # --- small things there are many of
 
     def bolt(self, at, out, r=0.028):
-        self.turned(at, out, [(r, -0.01), (r, r * 0.8), (r * 0.75, r), (0.0, r)], "steel", 6, FINE)
+        self.turned(at, out, [(r, -0.01), (r, r * 0.8), (r * 0.75, r), (0.0, r)], "frame", 6, FINE)
 
     def strut(self, a, b, r, cable=True):
         """What pushes on something: a shoe at either end, a collar every few metres, and one cable strapped along it."""
