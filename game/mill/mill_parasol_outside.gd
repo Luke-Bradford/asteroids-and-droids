@@ -15,31 +15,34 @@ const SMALL_SEEN := 900.0
 const FINE_SEEN := 450.0
 ## Paint: colour as light has it, how it shines, how much of it is metal, and what else is told to its shader.
 const PAINTS := {
-	"quilt": [Color(0.66, 0.65, 0.61), 0.34, 0.0, {"quilted": 1.0, "cell": Vector2(1.25, 1.14), "plate": Vector2(5.0, 4.56), "seam": 0.05, "tilt": 0.03, "rubs": 0.0, "burns": Color(0.62, 0.44, 0.27)}],
-	"hull": [Color(0.50, 0.495, 0.46), 0.45, 0.0, {"plate": Vector2(4.6, 2.3), "cell": Vector2(0.92, 2.3), "bow": 0.05, "tilt": 0.035, "burns": Color(0.74, 0.60, 0.42)}],
+	"quilt": [Color(0.74, 0.73, 0.69), 0.34, 0.0, {"quilted": 1.0, "cell": Vector2(1.25, 1.14), "plate": Vector2(5.0, 4.56), "seam": 0.05, "tilt": 0.03, "rubs": 0.0, "burns": Color(0.62, 0.44, 0.27)}],
+	"hull": [Color(0.60, 0.595, 0.56), 0.45, 0.0, {"plate": Vector2(9.2, 3.4), "cell": Vector2(1.15, 3.4), "bow": 0.05, "tilt": 0.035, "burns": Color(0.74, 0.60, 0.42)}],
 	"under": [Color(0.115, 0.118, 0.116), 0.40, 0.2, {"plate": Vector2(6.0, 2.5), "bow": 0.07}],
 	"frame": [Color(0.145, 0.146, 0.142), 0.44, 0.3, {"bow": 0.0}],
 	"steel": [Color(0.42, 0.415, 0.40), 0.62, 0.85, {"bow": 0.0}],
-	"tank": [Color(0.55, 0.545, 0.525), 0.66, 0.55, {"plate": Vector2(3.6, 4.6), "bow": 0.02, "tilt": 0.03, "crumple": 0.5}],
+	"tank": [Color(0.55, 0.545, 0.525), 0.50, 0.40, {"plate": Vector2(3.6, 4.6), "bow": 0.02, "tilt": 0.03, "crumple": 0.5}],
 	"bell": [Color(0.165, 0.150, 0.142), 0.55, 0.7, {"plate": Vector2(9.0, 80.0), "bow": 0.0, "ribs": 0.42}],
-	"door": [Color(0.30, 0.31, 0.30), 0.5, 0.1, {}],
+	"door": [Color(0.135, 0.170, 0.172), 0.42, 0.0, {"blotch": 0.16}],
+	"bare": [Color(0.50, 0.49, 0.47), 0.60, 0.55, {"blotch": 0.14}],
 	"pipe": [Color(0.36, 0.355, 0.34), 0.55, 0.5, {"plate": Vector2(6.0, 90.0), "bow": 0.0}],
 	"lag": [Color(0.55, 0.535, 0.49), 0.2, 0.0, {"bow": 0.0}],
 	"fin": [Color(0.030, 0.030, 0.033), 0.36, 0.0, {"plate": Vector2(12.6, 2.1), "cell": Vector2(4.2, 2.1), "ribs": 0.14, "bow": 0.02, "rubs": 0.0, "burns": Color(2.2, 1.9, 1.5)}],
 	"black": [Color(0.014, 0.014, 0.015), 0.25, 0.0, {"rubs": 0.0}],
 	"slat": [Color(0.72, 0.715, 0.70), 0.80, 0.95, {}],
-	"grip": [Color(0.40, 0.030, 0.018), 0.45, 0.0, {}],
+	"grip": [Color(0.40, 0.030, 0.018), 0.45, 0.0, {"handled": 0.9}],
+	"cloth": [Color(0.150, 0.160, 0.155), 0.06, 0.0, {"blotch": 0.12}],
+	"webbing": [Color(0.42, 0.385, 0.31), 0.10, 0.0, {"blotch": 0.12}],
 	"paddle": [Color(0.62, 0.60, 0.54), 0.5, 0.0, {}],
 	"board": [Color(0.24, 0.235, 0.22), 0.35, 0.2, {}],
 	"strap": [Color(0.20, 0.185, 0.155), 0.15, 0.0, {}],
 	"rubber": [Color(0.026, 0.026, 0.026), 0.25, 0.0, {}],
 	"hose": [Color(0.27, 0.262, 0.245), 0.4, 0.3, {"ribs": 0.05}],
 	"rope": [Color(0.46, 0.43, 0.36), 0.15, 0.0, {}],
-	"rail": [Color(0.46, 0.45, 0.42), 0.5, 0.4, {}],
+	"rail": [Color(0.46, 0.45, 0.42), 0.5, 0.4, {"handled": 0.7}],
 	"glass": [Color(0.010, 0.012, 0.013), 0.88, 0.0, {}],
 	"deck": [Color(0.085, 0.088, 0.086), 0.35, 0.1, {"plate": Vector2(5.0, 3.1), "bow": 0.02}],
 	"pale": [Color(0.30, 0.297, 0.28), 0.36, 0.0, {"plate": Vector2(3.67, 3.5), "bow": 0.02}],
-	"cape": [Color(0.58, 0.56, 0.52), 0.5, 0.35, {"quilted": 0.0, "plate": Vector2(14.0, 3.0), "seam": 0.02, "bow": 0.10, "cell": Vector2(1.7, 1.1), "frames": 0.0, "crumple": 3.0, "rubs": 0.0, "slack": 0.75, "burns": Color(0.50, 0.29, 0.14)}],
+	"cape": [Color(0.58, 0.56, 0.52), 0.38, 0.35, {"quilted": 0.0, "plate": Vector2(14.0, 3.0), "seam": 0.02, "bow": 0.10, "cell": Vector2(1.7, 1.1), "frames": 0.0, "crumple": 3.0, "rubs": 0.0, "slack": 0.32, "burns": Color(0.50, 0.29, 0.14)}],
 }
 ## Her one lamp: where it is and which way it shines, in the model, and how bright its glass is and the point of it from far off.
 const LAMP_AT := Vector3(4.89, -2.03, -27.73)
@@ -56,12 +59,12 @@ const STERN := 0.65
 const ALWAYS := 0.35
 ## The rim: how wide the front skin's hem stands out past the others, at the most and the least, and how much brighter it is by the tear, where that
 ## skin has let go of the rest. Then how many pieces it is drawn in.
-const HEM := Vector2(0.18, 0.42)
+const HEM := Vector2(0.16, 0.27)
 const BY_TEAR := 2.4
 const SPREAD := 0.30
 const PIECES := 720
 ## Where the hem has come right away and hangs out in the sun: about where round the rim, how wide, how long, and how far it has curled back.
-const LOOSE: Array = [[0.02, 0.17, 4.6, 0.9], [0.40, 0.07, 2.4, 0.5], [-0.42, 0.10, 3.4, 1.2], [1.15, 0.05, 1.5, 0.3], [1.9, 0.12, 3.0, 0.8], [2.75, 0.05, 1.8, 1.1], [-2.6, 0.09, 2.6, 0.4], [-1.75, 0.06, 1.6, 1.0], [-1.05, 0.13, 3.8, 0.6]]
+const LOOSE: Array = [[0.02, 0.15, 3.4, 0.9], [-0.42, 0.10, 2.6, 1.2], [1.9, 0.12, 2.4, 0.8], [-2.6, 0.08, 1.9, 0.4], [-1.05, 0.13, 2.9, 0.6]]
 ## Where two widths of film have come apart along a seam: how far out, about where round, and over how many metres.
 const SEAMS: Array = [[33.0, 0.62, 13.0], [45.0, -0.55, 9.0], [51.0, 2.3, 16.0], [27.0, -2.2, 6.0]]
 
@@ -82,7 +85,7 @@ func _init() -> void:
 		for n in from.find_children("*", "MeshInstance3D", true, false): _pieces.append((n as MeshInstance3D).mesh); _names.append(String(n.name))
 		from.free()
 	for k in _pieces.size(): _piece(_names[k], _pieces[k])
-	add_child(turns); _hang(_ribbon(_rim()), 0.0); _hang(_ribbon(_parted()), -0.05, 2.0); _tear = _hang(ArrayMesh.new(), 0.1, 5.0, Vector2(70, 220)); _tear.custom_aabb = AABB(Vector3(-60, -1, -60), Vector3(120, 2, 120)); _loose()
+	add_child(turns); (_hang(_ribbon(_rim()), 0.0).material_override as ShaderMaterial).set_shader_parameter("over", 6.0); _hang(_ribbon(_parted()), -0.05, 2.0); _tear = _hang(ArrayMesh.new(), 0.1, 5.0, Vector2(70, 220)); _tear.custom_aabb = AABB(Vector3(-60, -1, -60), Vector3(120, 2, 120)); _loose()
 
 
 func _plain(m: GeometryInstance3D) -> void: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -142,7 +145,7 @@ static func _rim() -> Array:
 	var n := _noise(0.035); var line := []
 	for i in PIECES + 1:
 		var a := TAU * i / PIECES; var at := Vector3(cos(a), 0, sin(a)) * (MillGlare.OVER + 0.05); var much := clampf(n.get_noise_3dv(at) * 1.3 + 0.5, 0.0, 1.0); var off := absf(wrapf(a, -PI, PI)); var near := exp(-pow(off / SPREAD, 2.0))
-		line.append([at + Vector3(0, n.get_noise_3dv(at * 2.0 + Vector3(90, 0, 0)) * 0.25, 0), lerpf(HEM.x, HEM.y, much) * (1.0 + near * 0.6), lerpf(0.75, 1.0, much) * (1.0 + near * BY_TEAR)])
+		line.append([at + Vector3(0, n.get_noise_3dv(at * 2.0 + Vector3(90, 0, 0)) * 0.25, 0), lerpf(HEM.x, HEM.y, much) * (1.0 + near * 0.6), lerpf(0.85, 1.0, much) * (1.0 + near * BY_TEAR)])
 	return [line]
 
 

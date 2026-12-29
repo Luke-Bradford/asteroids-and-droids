@@ -35,6 +35,6 @@ vec3 lit(vec3 p, vec3 bent, vec3 flat_, vec4 lamps, float open_) {
 	return all + LAMP * lamp * roots(lamps.b) * clamp(1.0 + lean * 1.4, 0.3, 2.0) + vec3(0.0011, 0.0012, 0.0014) * open_;
 }
 // What there is to be mirrored: the shade, over her, and below her the dark with one ship in it.
-vec3 mirrored(vec3 way, vec4 lamps, float open_) { return (SHADE * shade * 0.8 * smoothstep(-0.15, 0.5, way.y) * (0.25 + 0.75 * roots(lamps.r)) + STERN * stern * 1.4 * smoothstep(-0.55, -0.98, way.y)) * open_; }
+vec3 mirrored(vec3 way, vec4 lamps, float open_) { return (SHADE * shade * 0.8 * smoothstep(-0.15, 0.5, way.y) * (0.25 + 0.75 * roots(lamps.r)) + STERN * stern * 0.55 * smoothstep(0.25, -1.0, way.y)) * open_; }
 // The ring the tear goes over, on what looks up out of it.
 float has_had(vec3 p, vec3 n, float clear) { float r = length(p.xz); float blur = max(blurs * (high - p.y), 0.05); return soft(r - in_, blur) * soft(out_ - r, blur) * smoothstep(0.0, 0.55, n.y) * clear * 0.85; }

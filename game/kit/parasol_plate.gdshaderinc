@@ -1,5 +1,7 @@
 // Everything on her that is thicker than a rail. SMALL: a piece that keeps its light at its corners, and has no plating of its own.
 #include "res://kit/parasol_light.gdshaderinc"
+#include "res://kit/parasol_crumple.gdshaderinc"
+uniform float handled = 0.0;   // how much of its paint hands have had off it
 void vertex() { spot = VERTEX; looks = NORMAL; }
 
 void fragment() {
@@ -33,6 +35,11 @@ void fragment() {
 #else
 	float id = 0.5;
 #endif
+	float piece = 0.5;
+	if (slack > 0.0) {
+		vec2 q = UV * mat2(vec2(0.86, 0.5), vec2(-0.5, 0.86)); vec4 a = crumpled(q * vec2(1.5, 2.3)); vec4 b = crumpled(q * vec2(5.6, 4.4) + a.xy * 3.0); float s1_ = smoothstep(0.30, 0.05, px_); float s2_ = smoothstep(0.10, 0.02, px_);
+		lean += a.xy * 0.95 * s1_ + b.xy * 0.75 * s2_; piece = mix(0.5, a.z, s1_) * 0.6 + mix(0.5, b.z, s2_) * 0.4; weld = max(weld, max(a.w * 0.5 * s1_, b.w * 0.35 * s2_));
+	}
 	if (ribs > 0.0) { float u = fract(UV.y / ribs); float near = smoothstep(0.55, 0.15, px.y / ribs); lean.y += sin(u * TAU) * 0.42 * near; weld = max(weld, (1.0 - smoothstep(0.0, 0.22, min(u, 1.0 - u))) * 0.6 * near + (1.0 - near) * 0.12); }
 	vec2 at = UV / metres + part * 5.3; vec3 s1 = texture(scan, at).rgb; vec3 s2 = texture(scan, at.yx * 0.37 + 0.31).rgb; float scuff = clamp((s1.r * 0.6 + s2.r * 0.4 - 0.5) * 1.5 + 0.5, 0.0, 1.0); scuff = mix(0.5, scuff, smoothstep(0.30, 0.06, px_)); float rough = s1.g * 0.6 + s2.g * 0.4;
 	vec3 fine = texture(nor, at).xyz * 2.0 - 1.0; lean += fine.xy * 0.05 * smoothstep(0.08, 0.01, px_); float cloud = texture(grime, UV * vec2(0.013, 0.021) + part).r; float speck = texture(grime, UV * vec2(0.19, 0.27) + part * 3.0).r;
@@ -41,6 +48,7 @@ void fragment() {
 	// A hundred years of the light going round. Under a seam or a strap it is as it was.
 	float had = clamp(on.a * mix(0.86, 1.10, cloud), 0.0, 1.0); col = mix(col, col * burns * mix(1.04, 0.90, smoothstep(0.3, 0.7, scuff * 0.6 + cloud * 0.4)), had * (1.0 - weld * 0.5)); r = mix(r, 0.88, had * 0.7); m *= 1.0 - had * 0.4;
 	col = mix(col, col * vec3(0.52, 0.50, 0.47), on.g * mix(0.6, 1.2, speck) * 0.8); col = mix(col, vec3(0.32, 0.315, 0.30), smoothstep(0.35, 0.65, on.r + (scuff - 0.5) * 0.4) * rubs * 0.7);
+	if (handled > 0.0) { float bare = smoothstep(0.50, 0.62, texture(grime, UV * vec2(0.9, 1.7) + part).r * 0.65 + scuff * 0.35) * handled; col = mix(col, vec3(0.46, 0.45, 0.43), bare); m = mix(m, 0.8, bare); r = mix(r, 0.34, bare); }
 	col *= 1.0 - weld * 0.42 * step(0.001, seam);
 
 	NORMAL = normalize(NORMAL - t * lean.x - b * lean.y); mat3 back = mat3(INV_VIEW_MATRIX); vec3 bent = normalize((back * NORMAL) * mat3(MODEL_MATRIX)); vec3 v = normalize((back * VIEW) * mat3(MODEL_MATRIX));
@@ -49,7 +57,7 @@ void fragment() {
 	vec3 see = mirrored(reflect(-v, bent), lamps, on.b) + all * 0.25;
 	EMISSION = all * col * (1.0 - m) + see * sends + shine(bent, vec3(0.0, 1.0, 0.0), v, clamp(ROUGHNESS, 0.25, 1.0), f0) * SUN * sun * falls(spot) * lamps.a;
 	// Film: from under it one sees the sun come through where the metal has gone from it, and its creases dark.
-	if (slack > 0.0) { float down = side * looks.y < 0.0 ? 1.0 : 0.25; EMISSION += SUN * sun * falls(spot) * lamps.a * abs(n.y) * slack * down * vec3(0.47, 0.25, 0.10) * mix(0.35, 1.25, speck) * (1.0 - weld * 0.5); }
+	if (slack > 0.0) { float down = side * looks.y < 0.0 ? 1.0 : 0.25; EMISSION += SUN * sun * falls(spot) * lamps.a * abs(n.y) * slack * down * vec3(0.47, 0.25, 0.10) * mix(0.25, 1.5, piece) * (1.0 - weld * 0.8); }
 	AO = 1.0;
 }
 
