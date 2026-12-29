@@ -18,7 +18,7 @@ from shapes import Piece, aim, at, export, start  # noqa: E402
 BAY = 12.0
 OUT = 2.35  # the line the works' own hook goes up and down by
 HALF = 4.0  # from the shaft's line to the inside of a wall
-KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomWheel": 0.8, "TomHook": 0.7, "TomRope": 0.9, "TomHouse": 0.9, "TomRopes": 1.0}
+KEEP |= {"TomBay": 0.8, "TomBayB": 0.8, "TomDeck": 0.8, "TomStill": 0.8, "TomTorn": 0.85, "TomFoot": 0.8, "TomWheel": 0.8, "TomHook": 0.7, "TomRope": 0.9, "TomRopes": 1.0}
 
 
 def side(k, out=0.0, y=0.0):
@@ -162,46 +162,6 @@ def foot():
     return lean(p)
 
 
-def block(p, r, mat, x, y, z, w, h, d, corner=1.2, plate=5.5, hollow=None):
-    """A great plain mass of ship: a rounded body, and plates over it with gaps between. `hollow` has no body, only plates, but for those over a hole
-    in it: each a place, how wide, how high."""
-    if hollow is None:
-        loft(p, "shadow", up(x, y, z), [(w, d, corner, 0.0), (w, d, corner, h)], n=5)
-    for k, (wide, off) in enumerate(((w, d / 2), (d, w / 2), (w, d / 2), (d, w / 2))):
-        n, rows = max(2, round(wide / plate)), max(1, round(h / plate * 1.1))
-        for i in range(n):
-            for j in range(rows):
-                if r.random() < 0.06:
-                    continue
-                a = [0, 90, 180, 270][k]
-                m = at(x, y, z, a) @ at((i + 0.5) * wide / n - wide / 2, (j + 0.5) * h / rows, off + 0.05)
-                q = m.to_translation()
-                if any(math.dist(q, c[:3]) < 30 and abs(q.x - c[0]) < 1.5 and abs(q.y - c[1]) < (h / rows + c[4]) / 2 and abs(q.z - c[2]) < (wide / n + c[3]) / 2 for c in hollow or ()):
-                    continue
-                shell(p, mat, m, (wide / n - 0.22, h / rows - 0.22, 0.5 + r.uniform(0, 0.25)), 0.5, 0.14)
-
-
-def house():
-    """The furnace house from outside, hung under the shaft: its top at 0."""
-    p, r = Piece("TomHouse"), random.Random(5)
-    # Hollow as well, for the way down goes through the middle of it: four walls and a lid, and nothing across the shaft.
-    block(p, r, "hull", 0, -7, 0, 22, 6.6, 20, hollow=[])
-    pierced(p, "shadow", up(0, -0.55, 0), rounded(21.8, 19.8, 1.0, 2), [moved(rounded(3.9, 3.9, 1.94, 10), OUT, 0)], 0.20, 0.03)
-    for m, wide in ((at(10.85, -3.6, 0, 90), 19.6), (at(-10.85, -3.6, 0, 90), 19.6), (at(0, -3.6, 9.85), 21.6), (at(0, -3.6, -9.85), 21.6)):
-        pierced(p, "shadow", m, rounded(wide, 6.4, 0.3, 2), [], 0.20, 0.03)
-    # The great body is hollow: the hall is in it. Open below where they let go of things, above to the shaft, and ahead where they aimed.
-    block(p, r, "iron", 0, -24, 0, 42, 17.3, 30, 2.4, hollow=[(20.9, -18.0, 0.0, 9.5, 4.4)])
-    pierced(p, "shadow", up(0, -23.9, 0), rounded(41.6, 29.6, 1.0, 2), [moved(rounded(5.5, 5.5, 0.6, 4), OUT, 0)], 0.20, 0.03)
-    pierced(p, "shadow", up(0, -6.55, 0), rounded(41.6, 29.6, 1.0, 2), [moved(rounded(3.9, 3.9, 1.94, 10), OUT, 0)], 0.20, 0.03)
-    for m, wide, cut in ((at(20.8, -15.25, 0, 90), 29.6, [moved(rounded(8.6, 3.6, 0.5, 5), 0, -2.65)]), (at(-20.8, -15.25, 0, 90), 29.6, []), (at(0, -15.25, 14.8), 41.6, []), (at(0, -15.25, -14.8), 41.6, [])):
-        pierced(p, "shadow", m, rounded(wide, 17.3, 0.5, 2), cut, 0.20, 0.03)
-    block(p, r, "hull", 15, -33, 4, 14, 9, 16)
-    block(p, r, "hull", -13, -29, -3, 12, 5, 18)
-    for x, z in ((-14, 9), (-9, 9), (-14, -8)):  # what it breathed out by
-        p.lathe("iron", at(x, -6.6, z), [(1.9, 0.0), (1.9, 0.6), (1.5, 1.0), (1.4, 9.0), (1.7, 9.6), (1.7, 10.4), (1.35, 10.4), (1.3, 4.0)], 40)
-    return lean(p)
-
-
 def ropes():
     """Four hoist ropes from the torn end up to the homes: 110.13 m of each, its foot at 0. Round and plain: kit/rope.gdshader lays the strands."""
     p = Piece("TomRopes")
@@ -254,5 +214,5 @@ if __name__ == "__main__":
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.03, 1.4, 0.8
     deck(), wheel_over(), rope(), hook()
     shapes.SOFT, shapes.GRID, shapes.NEAR = 0.2, 9.0, 4.0
-    house(), ropes()
+    ropes()
     export(sys.argv[sys.argv.index("--") + 1])
