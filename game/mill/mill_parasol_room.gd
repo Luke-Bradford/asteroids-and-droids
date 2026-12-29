@@ -41,6 +41,12 @@ var _slices: Array[CollisionShape3D] = []
 var _known: Array[Array] = []
 var _cords: MultiMeshInstance3D
 var _skin_paint := ShaderMaterial.new()
+## How all of it looks out here, and the drum one comes in by.
+var _looks: MillParasolDeck
+var _drum := Node3D.new()
+var _back: MillShade
+## Where the light that sheets send on comes down, and how much of it.
+var _lands := []
 
 
 func setup(g: MillGame) -> void: game = g; position = MillParasol.AT; add_child(_hub)
@@ -63,7 +69,7 @@ func held(t: MillItem) -> Variant:
 # --- as it is built ---------------------------------------------------------------------------------
 
 func _build() -> void:
-	_built = true; _solids(); _light()
+	_built = true; _looks = MillParasolDeck.new(self, _hub); _solids(); _light(); _looks.build(_lever, _leaf, _drum)
 	var a := Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = MillParasol.SPACE.size; c.shape = x; a.add_child(c); a.position = MillParasol.SPACE.get_center(); a.priority = 3; a.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; a.gravity = 0.0; a.collision_mask = 2 | 8; a.collision_layer = 0; add_child(a)
 
 
@@ -73,16 +79,20 @@ func _box(from: Vector3, to: Vector3, paint: String, on: Node3D = self, solid :=
 	return m
 
 
-## Hers, plain so far: every place is where it is going to be, and nothing is yet as it will look.
+## What stands in the way of light and of bodies, and is not seen itself: MillParasolDeck draws what is.
+func _bars(from: Vector3, to: Vector3, on: Node3D = self, solid := true) -> MeshInstance3D: var m := _box(from, to, "frame", on, solid); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; return m
+
+
 func _solids() -> void:
 	# The deck, in the dark round the mast and then along her side, with a rail between them that has three gaps in it.
-	for r: Array in [[Vector3(-9, 0, -26), Vector3(22, 0, 14), "deck"], [Vector3(22, 0, -22), Vector3(36, 0, 22), "liner"], [Vector3(36, 0, -20.4), Vector3(43.7, 0, 18), "deck"]]: _floor(r[0], r[1], r[2])
+	for r: Array in [[Vector3(-9, 0, -26), Vector3(22, 0, 14)], [Vector3(22, 0, -22), Vector3(36, 0, 22)]]: MillSolid.box(self, Vector3(r[1].x - r[0].x, 0.25, r[1].z - r[0].z), (r[0] + r[1]) * 0.5 - Vector3(0, 0.125, 0))
+	_floor(Vector3(36, 0, -20.4), Vector3(43.7, 0, 18), "deck")
 	for r: Array in [[-22.0, -13.0], [-10.5, -3.6], [-1.4, 9.0], [11.4, 22.0]]:
-		_box(Vector3(22.0, 0.95, r[0]), Vector3(22.07, 1.02, r[1]), "accent"); var n := maxi(1, roundi((r[1] - r[0]) / 2.4)); for k in n + 1: var z := lerpf(r[0] + 0.05, r[1] - 0.05, float(k) / n); _box(Vector3(22.0, 0, z - 0.03), Vector3(22.06, 0.95, z + 0.03), "frame", self, false)
+		MillSolid.box(self, Vector3(0.07, 0.07, r[1] - r[0]), Vector3(22.035, 0.985, (r[0] + r[1]) * 0.5))
 	# The lock one comes in by: a drum on its side, open towards the mast.
-	var way := Vector3(-LOCK.x, 0, -LOCK.z).normalized(); var drum := Node3D.new(); drum.position = LOCK; drum.basis = Basis.looking_at(-way); add_child(drum)
-	for k in 12: var a := k * TAU / 12.0; var m := _box(Vector3(-0.33, 1.15, -1.3), Vector3(0.33, 1.3, 1.3), "frame" if k % 3 else "liner", drum, false); m.transform = Transform3D(Basis(Vector3.BACK, a), Vector3(0, 1.15, 0)) * m.transform; MillSolid.box(drum, (m.mesh as BoxMesh).size, m.position, m.rotation)
-	var lid := _box(Vector3(-1.2, 0, -1.42), Vector3(1.2, 2.35, -1.3), "liner_dark", drum, false); MillSolid.box(drum, (lid.mesh as BoxMesh).size, lid.position)
+	var way := Vector3(-LOCK.x, 0, -LOCK.z).normalized(); var drum := _drum; drum.position = LOCK; drum.basis = Basis.looking_at(-way); add_child(drum)
+	for k in 12: var a := k * TAU / 12.0; var m := _bars(Vector3(-0.33, 1.15, -1.3), Vector3(0.33, 1.3, 1.3), drum, false); m.transform = Transform3D(Basis(Vector3.BACK, a), Vector3(0, 1.15, 0)) * m.transform; MillSolid.box(drum, (m.mesh as BoxMesh).size, m.position, m.rotation)
+	var lid := _bars(Vector3(-1.2, 0, -1.42), Vector3(1.2, 2.35, -1.3), drum, false); MillSolid.box(drum, (lid.mesh as BoxMesh).size, lid.position)
 	_stores(); _mast(); _ward(); _side(); _over()
 
 
@@ -98,44 +108,38 @@ func _slabs(all: Array, paint: String, which: Callable) -> void: for b: AABB in 
 
 func _stores() -> void:
 	var here_ := func(c: Vector3) -> bool: return c.x < 23.0
-	_slabs(MillParasol.ROOFS, "frame", here_); _slabs(MillParasol.WALLS, "liner", here_)
-	_box(Vector3(12.7, 0, -26), Vector3(13, 2.7, -14), "liner"); _box(Vector3(13, 0, -14.3), Vector3(15.2, 2.7, -14), "liner"); _box(Vector3(17.2, 0, -14.3), Vector3(22, 2.7, -14), "liner"); _box(Vector3(15.2, 2.3, -14.3), Vector3(17.2, 2.7, -14), "liner")
-	for x: float in [12.95, 15.1, 17.3, 19.5]: _box(Vector3(x, 0, -25.9), Vector3(x + 0.08, 2.2, -24.5), "frame")
-	for y: float in [0.65, 1.95]: _box(Vector3(12.95, y, -25.9), Vector3(19.58, y + 0.05, -24.5), "frame")
+	for b: AABB in MillParasol.ROOFS + MillParasol.WALLS: if here_.call(b.get_center()): _bars(b.position, b.end)
+	_bars(Vector3(12.7, 0, -26), Vector3(13, 2.7, -14)); _bars(Vector3(13, 0, -14.3), Vector3(15.2, 2.7, -14)); _bars(Vector3(17.2, 0, -14.3), Vector3(22, 2.7, -14)); _bars(Vector3(15.2, 2.3, -14.3), Vector3(17.2, 2.7, -14))
+	for x: float in [12.95, 15.1, 17.3, 19.5]: MillSolid.box(self, Vector3(0.08, 2.2, 1.4), Vector3(x + 0.04, 1.1, -25.2))
+	for y: float in [0.65, 1.95]: MillSolid.box(self, Vector3(6.63, 0.05, 1.4), Vector3(16.265, y + 0.025, -25.2))
 
 
 ## The round house, the mast in its collar, the lever, and all that turns above that.
 func _mast() -> void:
 	for k in 12:
 		var a := (k + 0.5) * TAU / 12.0; if absf(angle_difference(a, atan2(LOCK.z, LOCK.x))) < TAU / 12.0 * 1.1 or absf(angle_difference(a, 0.0)) < TAU / 12.0 * 0.6: continue
-		var m := _box(Vector3(-0.96, 0, -0.1), Vector3(0.96, 2.3, 0.1), "liner", self, false); m.transform = Transform3D(Basis(Vector3.UP, PI * 0.5 - a), Vector3(cos(a), 0, sin(a)) * 3.5) * m.transform; MillSolid.box(self, (m.mesh as BoxMesh).size, m.position, m.rotation)
-	_tube(self, Vector3.ZERO, 2.6, 0.62, "frame", true); _tube(self, Vector3(0, 2.6, 0), 0.8, 1.0, "accent", true); _tube(_hub, Vector3(0, 3.4, 0), MillGlare.HIGH - 3.4, 0.45, "liner", false)
-	var c := StaticBody3D.new(); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.45; cy.height = MillGlare.HIGH - 3.4; cs.shape = cy; c.add_child(cs); c.position = Vector3(0, 3.4 + cy.height * 0.5, 0); add_child(c)
-	var l := MillParasol.LEVER; _box(Vector3(l.x - 0.16, 0, l.z - 0.16), Vector3(l.x + 0.16, l.y - 0.3, l.z + 0.16), "frame"); _lever = Node3D.new(); _lever.position = l - Vector3(0, 0.34, 0); add_child(_lever); _box(Vector3(-0.03, 0, -0.03), Vector3(0.03, 0.5, 0.03), "accent", _lever, false)
-	# Something to hold to where the cord ends.
-	_tube(self, Vector3(0, MillGlare.HIGH - 2.6, 0), 1.4, 1.05, "accent", true)
-	# The cord, and what holds it off from the mast.
-	var o := MillParasol.CORD; _tube(_hub, Vector3(o.x, o.y, 0), o.z - o.y, 0.018, "cable", false); for k in 6: var y := lerpf(4.0, o.z - 0.6, k / 5.0); _box(Vector3(0.4, y - 0.03, -0.03), Vector3(o.x, y + 0.03, 0.03), "frame", _hub, false)
+		var m := _bars(Vector3(-0.96, 0, -0.1), Vector3(0.96, 2.3, 0.1), self, false); m.transform = Transform3D(Basis(Vector3.UP, PI * 0.5 - a), Vector3(cos(a), 0, sin(a)) * 3.5) * m.transform; MillSolid.box(self, (m.mesh as BoxMesh).size, m.position, m.rotation)
+	_drums([[0.0, 2.6, 0.62], [2.6, 3.4, 1.0], [3.4, MillGlare.HIGH, 0.45], [MillGlare.HIGH - 2.6, MillGlare.HIGH - 1.2, 1.05]]) # its foot, its collar, itself, and something to hold to where the cord ends
+	var l := MillParasol.LEVER; MillSolid.box(self, Vector3(0.32, l.y - 0.3, 0.32), Vector3(l.x, (l.y - 0.3) * 0.5, l.z)); _lever = Node3D.new(); _lever.position = l - Vector3(0, 0.34, 0); add_child(_lever)
 
 
-func _tube(on: Node3D, foot: Vector3, high: float, wide: float, paint: String, solid: bool) -> void:
-	var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = wide; c.bottom_radius = wide; c.height = high; c.radial_segments = 24; m.mesh = c; m.position = foot + Vector3(0, high * 0.5, 0); m.material_override = Hall.paint(paint, on == _hub, 0.25, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m)
-	if solid: MillSolid.like(m)
+## Round solids about the mast: from how high, to how high, and how wide.
+func _drums(all: Array) -> void:
+	for d: Array in all: var b := StaticBody3D.new(); var s := CollisionShape3D.new(); var c := CylinderShape3D.new(); c.radius = d[2]; c.height = d[1] - d[0]; s.shape = c; b.add_child(s); b.collision_mask = 0; b.position = Vector3(0, (d[0] + d[1]) * 0.5, 0); add_child(b)
 
 
 func _side() -> void:
 	var there := func(c: Vector3) -> bool: return c.x > 34.0 and c.x < 36.0
-	_slabs(MillParasol.ROOFS, "frame", there)
-	for z: float in [-13.0, -10.12, 2.0, 4.88]: _box(Vector3(34.6, 0, z), Vector3(36, 2.6, z + 0.12), "liner")
-	for z: float in [12.4, 17.88]: _box(Vector3(34.4, 0, z), Vector3(34.52, 2.9, z + 0.12), "frame")
-	_box(Vector3(26.2, 0.3, -8.9), Vector3(27.8, 0.42, -7.1), "frame"); _box(Vector3(26.2, 0.42, -8.9), Vector3(26.3, 1.7, -8.8), "accent"); _box(Vector3(26.2, 0.42, -7.2), Vector3(26.3, 1.7, -7.1), "accent")
+	for b in MillParasol.ROOFS: if there.call(b.get_center()): _bars(b.position, b.end)
+	for z: float in [-13.0, -10.12, 2.0, 4.88]: _bars(Vector3(34.6, 0, z), Vector3(36, 2.6, z + 0.12))
+	for z: float in [12.4, 17.88]: MillSolid.box(self, Vector3(0.12, 2.9, 0.12), Vector3(34.46, 1.45, z + 0.06))
+	MillSolid.box(self, Vector3(1.6, 0.12, 1.8), Vector3(27.0, 0.36, -8.0)); for z: float in [-8.85, -7.15]: MillSolid.box(self, Vector3(0.1, 1.28, 0.1), Vector3(26.25, 1.06, z))
 
 
 func _ward() -> void:
 	var there := func(c: Vector3) -> bool: return c.x >= 36.0
 	_slabs(MillParasol.ROOFS, "frame", there); _slabs(MillParasol.WALLS, "liner", there)
-	_leaf = AnimatableBody3D.new(); _leaf.sync_to_physics = false; add_child(_leaf); var f := MillParasol.LEAF; _box(f.position, f.end, "accent", _leaf, false); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = f.size; c.shape = b; c.position = f.get_center(); _leaf.add_child(c)
-	for e: Array in MillParasol.CELLS: _box((e[0] as Vector3) - Vector3(0.0, 0.36, 0.36), (e[0] as Vector3) + Vector3(0.06, 0.36, 0.36), "shadow", self, false)
+	_leaf = AnimatableBody3D.new(); _leaf.sync_to_physics = false; add_child(_leaf); var f := MillParasol.LEAF; _bars(f.position, f.end, _leaf, false); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = f.size; c.shape = b; c.position = f.get_center(); _leaf.add_child(c)
 	# Twelve beds a side with their heads to the walls, and beyond each a stool. Whoever sits at the last is not furniture: see MillNurseBody.
 	var set_ := WardSet.new(); var solid := Vector3(0.96, 0.62, 2.10)
 	for n in range(1, WardSet.BEDS + 1):
@@ -145,11 +149,10 @@ func _ward() -> void:
 
 ## The shade, as the rules have it, and something to take hold of that has the same tear in it, and the same holes.
 func _over() -> void:
-	var m := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2.ONE * MillGlare.OVER * 2.0; m.mesh = p; m.position = Vector3(0, MillGlare.HIGH, 0); told_skin(); m.material_override = _skin_paint; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _hub.add_child(m)
-	for k in 15: var a := (k + 0.5) * TAU / 15.0; var r := _box(Vector3(1.0, MillGlare.HIGH - 0.32, -0.07), Vector3(MillGlare.OVER - 0.3, MillGlare.HIGH - 0.12, 0.07), "frame", _hub, false); r.transform = Transform3D(Basis(Vector3.UP, -a), Vector3.ZERO) * r.transform; r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	told_skin(); _back = MillShade.new(_hub, _skin_paint, _looks.skins)
 	_hold = AnimatableBody3D.new(); _hold.sync_to_physics = false; _hold.set_meta("skin", true); add_child(_hold); for k in SLICES: var c := CollisionShape3D.new(); _hold.add_child(c); _slices.append(c); _known.append([])
 	# Stitches in the tear, over and back, as many of them as have been put in.
-	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; var x := BoxMesh.new(); x.size = Vector3(1, 0.02, 0.02); many.mesh = x; many.instance_count = STITCHES; _cords = MultiMeshInstance3D.new(); _cords.multimesh = many; _cords.material_override = Hall.paint("cable", true, 0.1, false); _cords.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _hub.add_child(_cords)
+	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = MillShade.dressed("Stitch", _looks.skins); many.instance_count = STITCHES; _cords = MultiMeshInstance3D.new(); _cords.multimesh = many; _cords.layers = MillParasolDeck.LAYER; _cords.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _hub.add_child(_cords)
 	for k in STITCHES: var r := lerpf(MillGlare.IN, MillGlare.OUT, (k + 0.5) / STITCHES); var w := 0.45; var lean := 0.5 * (1.0 if k % 2 else -1.0); var d := Vector3((MillGlare.OUT - MillGlare.IN) / STITCHES, 0, lean).normalized(); many.set_instance_transform(k, Transform3D(Basis(d * w * 2.0, Vector3.UP, d.cross(Vector3.UP)), Vector3(r, MillGlare.HIGH - 0.06, 0)))
 
 
@@ -170,10 +173,11 @@ func _slice(k: int) -> void:
 
 func _light() -> void:
 	var middle := (MillGlare.IN + MillGlare.OUT) * 0.5
-	_shaft = SpotLight3D.new(); _shaft.position = Vector3(middle, UP, 0); _shaft.basis = Basis(Vector3.RIGHT, -PI * 0.5); _shaft.light_color = WARM; _shaft.light_energy = BRIGHT; _shaft.spot_attenuation = 0.0; _shaft.spot_angle_attenuation = 0.01; _shaft.spot_range = UP + 30.0; _shaft.spot_angle = rad_to_deg(atan(TAKES / UP)); _shaft.shadow_enabled = true; _shaft.shadow_bias = 0.06; _shaft.shadow_normal_bias = 0.6; _shaft.shadow_blur = 0.6; _hub.add_child(_shaft)
+	_shaft = SpotLight3D.new(); _shaft.position = Vector3(middle, UP, 0); _shaft.basis = Basis(Vector3.RIGHT, -PI * 0.5); _shaft.light_color = WARM; _shaft.light_energy = BRIGHT; _shaft.spot_attenuation = 0.0; _shaft.spot_angle_attenuation = 0.01; _shaft.spot_range = UP + 30.0; _shaft.spot_angle = rad_to_deg(atan(TAKES / UP)); _shaft.shadow_enabled = true; _shaft.shadow_bias = 0.0004; _shaft.shadow_normal_bias = 0.8; _shaft.shadow_blur = 0.6; _hub.add_child(_shaft)
 	# From so high up, shadows in sixteen bits are a metre out: while anybody is here they are kept in more.
+	# And the lamp reaches so far that more bias than this puts them off by the height of a roof, and no roof keeps anything off.
 	# What a pale deck throws back up.
-	_glow = OmniLight3D.new(); _glow.position = Vector3(middle, 3.0, 0); _glow.light_color = WARM; _glow.light_energy = 1.1; _glow.omni_range = 24.0; _glow.omni_attenuation = 1.2; _glow.light_specular = 0.0; _hub.add_child(_glow)
+	_glow = OmniLight3D.new(); _glow.position = Vector3(middle, 3.0, 0); _glow.light_color = WARM; _glow.light_energy = 1.1; _glow.omni_range = 24.0; _glow.omni_attenuation = 1.2; _glow.light_specular = 0.0; _glow.light_cull_mask = ~(MillParasolDeck.LAYER | MillParasolDeck.INSIDE); _hub.add_child(_glow)
 
 
 ## The slide in the lamp: the tear, and whatever holes there are, as they are now.
@@ -183,14 +187,11 @@ func _slide() -> void:
 	for a in 256: for b in 256: i.set_pixel(a, b, Color.WHITE * g._through(Vector2(middle + ((a + 0.5) / 128.0 - 1.0) * TAKES, ((b + 0.5) / 128.0 - 1.0) * TAKES), MillGlare.BLURS * MillGlare.HIGH))
 	# The last slide is held until the lamp has let go of it, or the engine looks for it when it is gone.
 	g.turn = was; i.generate_mipmaps(); var last := _shaft.light_projector; _shaft.light_projector = ImageTexture.create_from_image(i); last = null
-	_cords.multimesh.visible_instance_count = roundi(g.laced * STITCHES); told_skin()
+	told_skin(); _cords.multimesh.visible_instance_count = roundi(g.laced * STITCHES)
 
 
-## The shade as it is now, told to whatever is painted with it.
-func told_skin() -> void:
-	if _skin_paint.shader == null:
-		_skin_paint.shader = load("res://kit/shade.gdshader"); var told := {"over": MillGlare.OVER, "in_": MillGlare.IN, "out_": MillGlare.OUT, "wide": MillGlare.WIDE, "hole": MillGlare.HOLE}; for part: String in told: _skin_paint.set_shader_parameter(part, told[part])
-	var g := game.sim.parasol.glare; _skin_paint.set_shader_parameter("laced", g.laced); var all := PackedVector2Array(g.holes); all.resize(MillGlare.HOLES); _skin_paint.set_shader_parameter("holes", all); _skin_paint.set_shader_parameter("many", g.holes.size())
+## The shade as it is now, told to whatever is painted with it: on her deck, and on her as the ship sees her.
+func told_skin() -> void: var g := game.sim.parasol.glare; MillShade.fits(_skin_paint); MillShade.now(_skin_paint, g); if _back != null: _back.is_now(g)
 
 
 # --- as it is lived in ------------------------------------------------------------------------------
@@ -250,8 +251,10 @@ func show_as(dt: float) -> void:
 	var now := here(); if now != _here: _here = now; game.sun.visible = not now; get_viewport().positional_shadow_atlas_16_bits = not now; game.rock.visible = not now; game.boats.visible = not now
 	visible = _built and anybody(); if not visible: return
 	_lever.rotation.x = lerp_angle(_lever.rotation.x, 0.6 if game.sim.parasol.held else -0.6, 1.0 - exp(-dt * 8.0))
-	var g := game.sim.parasol.glare; _slide(); _hub.rotation.y = -g.turn; var sent := g.beams(); while _sent.size() < sent.size(): _sent.append(_beam())
-	for k in _sent.size(): _sent[k].visible = k < sent.size(); if k < sent.size(): _aim(_sent[k], sent[k])
+	var g := game.sim.parasol.glare; _slide(); _hub.rotation.y = -g.turn; _back.turns(g.turn); var sent := g.beams(); while _sent.size() < sent.size(): _sent.append(_beam())
+	_lands.clear(); for k in _sent.size(): _sent[k].visible = k < sent.size(); if k < sent.size(): _aim(_sent[k], sent[k])
+	_looks.lit(g, BRIGHT, _lands)
+	for id: int in game.things: var t: MillItem = game.things[id]; if t.kind == MillParasol.FOIL and game.sim.items.has(id): _looks.shows(t, clampf(1.0 - game.sim.items[id].fuel, 0.0, 1.0))
 	_glow.light_energy = 1.1 * (1.0 - g.laced); _throws(g)
 
 
@@ -259,7 +262,7 @@ func show_as(dt: float) -> void:
 ## it goes down the aisle with the blade.
 func _throws(g: MillGlare) -> void:
 	while _thrown.size() < THROWS:
-		var l := OmniLight3D.new(); l.light_color = WARM; l.omni_range = 11.0; l.omni_attenuation = 0.9; l.light_specular = 0.25; l.light_volumetric_fog_energy = 0.0; add_child(l); _thrown.append(l)
+		var l := OmniLight3D.new(); l.light_color = WARM; l.omni_range = 11.0; l.omni_attenuation = 0.9; l.light_specular = 0.25; l.light_volumetric_fog_energy = 0.0; l.light_cull_mask = ~MillParasolDeck.LAYER; add_child(l); _thrown.append(l)
 	var aisle := MillNurse.WARD.position.y + 3.2; var end := MillNurse.WARD.end.y - 3.2
 	for k in THROWS:
 		var z := lerpf(aisle, end, (k + 0.5) / THROWS); var l := _thrown[k]; var much := 0.0; for j in 3: much += g.falls(Vector3(39.7, 0.02, z + (j - 1) * (end - aisle) / THROWS / 3.0)) / 3.0
@@ -267,7 +270,7 @@ func _throws(g: MillGlare) -> void:
 
 
 func _beam() -> SpotLight3D:
-	var l := SpotLight3D.new(); l.light_color = WARM; l.spot_attenuation = 0.0; l.spot_angle_attenuation = 0.01; l.spot_range = 60.0; l.shadow_enabled = true; l.shadow_bias = 0.03; l.light_projector = _creased(); add_child(l); return l
+	var l := SpotLight3D.new(); l.light_color = WARM; l.spot_attenuation = 0.0; l.spot_angle_attenuation = 0.01; l.spot_range = 60.0; l.shadow_enabled = true; l.shadow_bias = 0.002; l.light_projector = _creased(); add_child(l); return l
 
 
 ## Light off a sheet that has been folded: a patch the shape of the sheet, with its creases in it.
@@ -284,5 +287,6 @@ static func _creased() -> ImageTexture:
 ## The lamp stands at the sheet, and is opened just so far that its patch is as big as it should be where it lands.
 func _aim(l: SpotLight3D, b: Dictionary) -> void:
 	var from: Vector3 = b.from; var way: Vector3 = b.way; var ask := PhysicsRayQueryParameters3D.create(position + from + way * 0.05, position + from + way * 60.0, 1 | 2); var hit := get_world_3d().direct_space_state.intersect_ray(ask); var far := maxf(0.4, (hit.position as Vector3).distance_to(position + from)) if not hit.is_empty() else 60.0
+	if far < 60.0: _lands.append([from + way * (far - 0.05), b.watts])
 	var wide: float = b.wide + MillGlare.SPREADS * far; var high: float = b.high + MillGlare.SPREADS * far; var most := maxf(wide, high)
 	l.transform = Transform3D(Basis(b.side, b.up, -way) if (b.side as Vector3).cross(b.up).dot(-way) > 0.0 else Basis(-(b.side as Vector3), b.up, -way), from); l.spot_angle = clampf(rad_to_deg(atan(most * 0.5 / 0.70 / far)), 0.5, 60.0); l.light_energy = BRIGHT * minf(2.0, b.watts / MillGlare.spread(b, far) / MillGlare.SUN * 1.6)
