@@ -293,6 +293,13 @@ def beam(p, x, z0=-HALF + 0.02, z1=HALF - 0.02, mat="tom_paint"):
     cut += [moved(rounded(r * 2 + 0.024, r * 2 + 0.024, r + 0.011, 4), z, HANGS) for z, r, _, _ in WATER if z0 < z < z1]
     cut += [moved(rounded(0.30, 0.10, 0.049, 4), z, HANGS + 0.01) for z in (-6.6, -4.0, -1.0, 1.0, 4.0, 6.6) if z0 + 0.2 < z < z1 - 0.2]
     pierced(p, mat, w, [(z0, BEAM + 0.006), (z1, BEAM + 0.006), (z1, DECKHEAD), (z0, DECKHEAD)], cut, 0.010, 0.002)
+    for s in (-1, 1):  # and on both its faces a flange round each, for a pipe that goes into a hole in the dark looks cut
+        for z, r, _, _ in WATER:
+            if z0 < z < z1:
+                p.lathe("tom_cast", at(x + s * 0.005, HANGS, z, 0, 0, -90 * s), [(r + 0.020, -0.002), (r + 0.020, 0.007), (r + 0.006, 0.010), (r + 0.004, 0.020), (r, 0.021)], 16)
+        for z in DUCTS:
+            if z0 < z < z1:
+                bezel(p, "tom_cast", at(x + s * 0.005, HANGS, z, 90 * s), (0.36, 0.180, 0.055), (0.302, 0.128, 0.037), 0.010, 0.003, n=4)
     loft(p, mat, w @ at(z0, BEAM + 0.006, 0, 90), [(0.130, 0.012, 0.004, 0.0), (0.130, 0.012, 0.004, z1 - z0)], n=2)
 
 
@@ -396,6 +403,10 @@ def lino(p, x0, x1, z0, z1, wide, holes_=(), mat="tom_lino", start_at=0.0, seams
         for c, d in [*cuts, (x1, x1)]:
             if c - a > 0.02:
                 p.box("tom_seam", at((a + c) / 2, 0.0002, z), (c - a, 0.0016, 0.010), 0)
+                many = max(1, round((c - a) / 0.42))
+                for k in range(many):  # and screwed down on both sides of it, after the glue let go
+                    for s in (-1, 1):
+                        p.lathe("steel", at(a + (c - a) * (k + 0.5) / many, 0, z + s * 0.040), [(0.0125, 0.0004), (0.0100, 0.0020), (0.0045, 0.0022), (0.0035, 0.0008), (0, 0.0008)], 9)
             a = d
         z += wide
 
@@ -406,14 +417,20 @@ def plug(x, z, r, n=36):
 
 def runner(p, x0, x1, seed, wide=1.44):
     """Wool, woven aboard of what the blankets left over; two dark stripes, and it has crept and rucked where people turned."""
-    q, n, m = random.Random(seed), round((x1 - x0) / 0.09), 36
-    push = Vector((seed * 2.7, 0.0, 1.3))
+    q, n, m = random.Random(seed), round((x1 - x0) / 0.045), 36
+    push, thick = Vector((seed * 2.7, 0.0, 1.3)), 0.011
+    rucks = ((x1 - 1.55, 0.034, 0.075, 0.22, 0.30), (x0 + 3.10, 0.016, 0.060, -0.30, -0.45))  # where; how high, how wide; how far askew; to which side
 
     def spot(i, j):
         x, v = x0 + (x1 - x0) * i / n, (j / m - 0.5) * wide
-        y = 0.0085 + max(0.0, noise.noise(Vector((x * 1.4, v * 1.1, 0)) + push)) * 0.012 + noise.noise(Vector((x * 6, v * 6, 4)) + push) * 0.002
-        edge = min(i, n - i, j, m - j)
-        return Vector((x + 0.02 * noise.noise(Vector((v * 3, 0, i > n / 2)) + push), 0.0035 if edge == 0 else y, v + 0.035 * noise.noise(Vector((x * 0.5, 5.0, 0)) + push)))
+        y = thick + max(0.0, noise.noise(Vector((x * 1.4, v * 1.1, 0)) + push)) * 0.012 + noise.noise(Vector((x * 6, v * 6, 4)) + push) * 0.0025
+        for at_, high, broad, skew, side in rucks:
+            off = (x - at_ - skew * v - 0.05 * noise.noise(Vector((v * 3, at_, 7)))) / broad
+            y += high * math.exp(-off * off) * max(0.0, 1 - ((v - side * wide) / wide) ** 2 * 1.3)
+        for end, s in ((x0, 1), (x1, -1)):  # an end that has been trodden on for years lies uneven, and lifts a little
+            y += 0.007 * math.exp(-abs(x - end) / 0.10) * (0.5 + noise.noise(Vector((v * 5, end, 9)))) if abs(x - end) < 0.5 else 0.0
+        ragged = 0.030 * noise.noise(Vector((v * 6, i > n / 2, 2)) + push) if i in (0, n) else 0.0
+        return Vector((x + ragged + 0.02 * noise.noise(Vector((v * 3, 0, i > n / 2)) + push), y, v + 0.035 * noise.noise(Vector((x * 0.5, 5.0, 0)) + push) + (0.004 * noise.noise(Vector((x * 14, j, 3))) if j in (0, m) else 0.0)))
 
     vs = [[p.bm.verts.new(spot(i, j)) for j in range(m + 1)] for i in range(n + 1)]
     for i in range(n):
@@ -422,11 +439,24 @@ def runner(p, x0, x1, seed, wide=1.44):
             f.material_index, f.smooth = p._slot("tom_stripe" if j in (2, 4, m - 5, m - 3) else "tom_runner"), True
             p.inward.append((f, Vector((x0, 50, 0))))
             p.lay(f, [(x0 + (x1 - x0) * a / n, wide * b / m) for a, b in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))])
-    for x, s in ((x0, -1), (x1, 1)):  # the ends of the warp, knotted off
-        for k in range(46):
-            z = (k / 45 - 0.5) * (wide - 0.03)
-            long = q.uniform(0.03, 0.055)
-            p.box("tom_runner", at(x + s * long / 2, 0.003, z, q.uniform(-14, 14)), (long, 0.004, 0.008), 0)
+    # It is as thick as a blanket: what one sees of that is its edge, bound over at the sides and open at the ends.
+    rim = [vs[i][0] for i in range(n + 1)], [vs[i][m] for i in range(n + 1)], vs[0], vs[n]
+    for k, line in enumerate(rim):
+        out = Vector(((0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0))[k])
+        low = [p.bm.verts.new(Vector((v.co.x, max(0.0008, v.co.y - thick), v.co.z)) + out * 0.003) for v in line]
+        for g in range(len(line) - 1):
+            f = p.bm.faces.new((line[g], line[g + 1], low[g + 1], low[g]))
+            f.material_index, f.smooth = p._slot("tom_runner"), False
+            p.inward.append((f, f.calc_center_median() + out))
+            p.lay(f, [(0.05 * g, 0), (0.05 * (g + 1), 0), (0.05 * (g + 1), thick), (0.05 * g, thick)])
+    for x, s, line in ((x0, -1, vs[0]), (x1, 1, vs[n])):  # the ends of the warp: knotted off once, and since then trodden loose
+        for k in range(104):
+            if q.random() < 0.12:
+                continue
+            u = k / 103 * m
+            a, b = line[min(m, int(u))].co, line[min(m, int(u) + 1)].co
+            c, long, bent = a.lerp(b, u - int(u)), q.uniform(0.045, 0.095) * (1.6 if q.random() < 0.12 else 1.0), q.uniform(-0.6, 0.6)
+            p.pipe("tom_runner", [c + Vector((-s * 0.004, -0.004, 0)), Vector((c.x + s * long * 0.45, 0.0040, c.z + long * 0.2 * bent)), Vector((c.x + s * long, 0.0026, c.z + long * 0.6 * bent))], 0.0026, 0.006, 5)
 
 
 def ground():
@@ -690,11 +720,36 @@ def drawn(p, mat, y, x0, x1, seed, line=LINE, thick=0.0, rumple=0.0016, end=0.09
             p.inward.append((f, c + (c - Vector((c.x, y - 0.30, 0)))))
 
 
-def puff(p, mat, w, a, b, t, seed, n=14, m=18, under=0.35):
+def puff(p, mat, w, a, b, t, seed, n=34, m=44, under=0.35):
     """A pillow: two sheets sewn round, stuffed, and patted square by somebody who does it every day."""
-    push = Vector((seed * 1.3, seed * 0.7, 0))
+    push, q = Vector((seed * 1.3, seed * 0.7, 0)), random.Random(seed * 7 + 1)
+    head = q.uniform(-0.10, 0.10) * a, q.uniform(-0.12, 0.12) * b  # where a head lay, and the feathers never came back
+    folds = []  # creases: out of the corners, and round the hollow; from where, which way, how long, how deep
+    for k in range(13):
+        if k < 6:
+            sx, sz = (-1, -1, 1, 1, -1, 1)[k], (-1, 1, -1, 1, 1, -1)[k]
+            c = Vector((sx * a * 0.44, sz * b * 0.45, 0))
+            way = Vector((-sx * q.uniform(0.35, 1.0), -sz * q.uniform(0.35, 1.0), 0)).normalized()
+            folds.append((c, way, q.uniform(0.09, 0.19), q.uniform(0.008, 0.015)))
+        else:
+            turn = q.uniform(0, math.tau)
+            c = Vector((head[0] + a * 0.27 * math.cos(turn), head[1] + b * 0.25 * math.sin(turn), 0))
+            folds.append((c, Vector((math.cos(turn + q.uniform(-0.7, 0.7)), math.sin(turn + q.uniform(-0.7, 0.7)), 0)).normalized(), q.uniform(0.06, 0.13), q.uniform(0.005, 0.011)))
+
+    def creased(x, z):
+        deep = 0.0
+        for c, way, long, much in folds:
+            d = Vector((x, z, 0)) - c
+            along = d.dot(way) / long
+            across = (d.x * way.y - d.y * way.x) - 0.012 * math.sin(along * 2.2 + long * 40)
+            if -0.15 < along < 1:
+                deep += much * math.exp(-(across / 0.012) ** 2) * math.sin(math.pi * min(1.0, along + 0.15) / 1.15) - 0.45 * much * math.exp(-((abs(across) - 0.025) / 0.013) ** 2) * math.sin(math.pi * min(1.0, along + 0.15) / 1.15)
+        return deep
+
     for s in (1, -1):
         rows, flat = [], []
+        if s < 0:
+            n, m = 8, 10  # nobody sees what it lies on
         for i in range(n + 1):
             u = -math.cos(math.pi * i / n)
             row = []
@@ -703,6 +758,8 @@ def puff(p, mat, w, a, b, t, seed, n=14, m=18, under=0.35):
                 h = ((1 - abs(u) ** 3.2) * (1 - abs(v) ** 3.6)) ** 0.5
                 x, z = u * a / 2 * (1 - 0.05 * (1 - v * v) * abs(u) ** 6), v * b / 2 * (1 - 0.04 * (1 - u * u) * abs(v) ** 6)
                 y = t * h * (1 if s > 0 else -under) + (0.006 * noise.noise(Vector((x * 7, z * 7, s)) + push) + 0.004 * noise.noise(Vector((x * 19, z * 19, s)) + push)) * h
+                if s > 0:
+                    y -= t * 0.36 * h * math.exp(-(((x - head[0]) / (a * 0.25)) ** 2 + ((z - head[1]) / (b * 0.22)) ** 2)) + creased(x, z) * h
                 row.append(w @ Vector((x, y, z)))
             rows.append(row)
             flat.append([(u * a / 2 + (0 if s > 0 else 3), -math.cos(math.pi * j / m) * b / 2) for j in range(m + 1)])
@@ -1234,7 +1291,7 @@ def paint_pot(p, q, y, w):
     p.tube("tom_cane", w @ Vector((-0.67, 0.004, 0.040)), w @ Vector((-0.53, 0.012, 0.028)), 0.0040, 6)
     p.lathe("burnt", fit.aim(w @ Vector((-0.53, 0.012, 0.028)), w @ Vector((-0.50, 0.013, 0.025))), [(0.0048, -0.014), (0.0056, 0.004), (0.001, 0.018)], 7)
     mark(p, BEHIND @ at(0.10, y + 0.34, 0.002), "spilt1", 0.22, 20)
-    ghosts(p, y + 0.06, ("ghost3",), 5)
+    mark(p, BEHIND @ at(-0.42, y + 0.25, 0.002), "lake", 0.20, -2.5)
 
 
 def birds(p, q, y, w):
@@ -1628,7 +1685,7 @@ def stair_bay():
         p.box("tom_cane", b @ at(-3.24 + 0.0075 * k, 1.211, 0.045), (0.0035, 0.004, 0.050), 0)
     p.box("tom_cane", b @ at(-3.21, 1.2125, 0.024), (0.076, 0.006, 0.014), 0.001)
     outlet(p, a, -5.95, 0.62), outlet(p, b, 6.62, 0.62, seed=2)
-    # Boots by the stair: a peg for each, two and two, and under every pair what came off them. Over it something large hung for longer than anybody was here.
+    # Boots by the stair: a peg for each, two and two, and under every pair what came off them.
     q = random.Random(77)
     p.box("tom_cane", a @ at(-4.20, 0.60, 0.012), (2.10, 0.070, 0.018), 0.004)
     for x in (-5.12, -4.20, -3.28):
@@ -1638,10 +1695,6 @@ def stair_bay():
             peg(p, a, -5.05 + 0.2125 * k + 0.045 * s, 0.60, 0.020, 0.105)
     for k in (0, 3, 6):
         mark(p, a @ at(-4.95 + 0.62 * k / 3 + q.uniform(-0.05, 0.05), 0.33, 0.004), ("kick", "kick2")[k % 2], 0.16, q.uniform(60, 120))
-    mark(p, a @ at(-3.76, 1.70, 0.004), "ghost7", 0.56)
-    for x in (-4.11, -3.41):
-        for y in (1.50, 1.90):
-            button(p, a, x, y, 0.0, 0.007)
     louvre(p, b, 5.06, 2.76, 0.52, 0.22, 0.001), louvre(p, a, 5.48, 2.76, 0.52, 0.22, 0.001)
     small(p)
     return p.done()
@@ -2292,7 +2345,7 @@ def board():
 
 # --- the lamps they strung afterwards ------------------------------------------------------------------------------------------------------------
 
-STRING = ((2.34, 2.66, -1.26, True), (-4.55, 2.62, -1.316, True), (-8.26, 2.74, -1.52, False), (-12.72, 2.74, -1.40, True), (-6.02, 2.74, -4.55, True), (-10.44, 2.74, 4.60, True), (14.98, 2.74, -0.30, True))  # where each hangs, and whether it burns
+STRING = ((2.34, 2.66, -1.26, True), (-4.55, 2.62, -1.316, True), (-8.26, 2.74, -1.52, False), (-12.72, 2.74, -1.40, True), (-6.02, 2.74, -4.55, True), (-10.44, 2.74, 4.60, True), (14.98, 2.74, -0.30, True), (11.40, 2.74, 1.05, True), (14.98, 2.74, 4.10, True), (2.34, 2.74, 4.30, True), (7.18, 2.74, -4.30, True))  # where each hangs, and whether it burns
 
 
 def caged(p, x, y, z, lit):
@@ -2339,7 +2392,7 @@ def strings():
     flex(p, line, r, "cable", False, None, 7)
     every += hung
     # And one off to each side, along a beam, so that nobody had to feel for a bed.
-    for x, zs in ((-6.02, (-1.50, -2.30, -3.35, -4.55)), (-10.44, (-1.46, -0.20, 1.10, 2.15, 3.40, 4.60))):
+    for x, zs in ((-6.02, (-1.50, -2.30, -3.35, -4.55)), (-10.44, (-1.46, -0.20, 1.10, 2.15, 3.40, 4.60)), (11.40, (-1.24, -0.20, 1.05)), (14.98, (-0.28, 0.90, 2.05, 3.20, 4.10)), (2.34, (-1.24, -0.10, 1.00, 2.05, 3.20, 4.30)), (7.18, (-1.44, -2.10, -3.20, -4.30))):
         flex(p, [(x, 2.996, z) for z in zs], r, "cable", False, None, 7)
         every += [(x, 3.000, z) for z in zs[1:]]
     for wall_ in (P1, P2, P3):
@@ -2417,7 +2470,7 @@ def eyes():
 
 def main(out):
     draw()
-    finish(out, STANDS, [n for n in STANDS if n not in MOVE], PAGES, eyes(), {"floor": 0.0, "over": 0.0, "wallsa": 0.0, "wallsb": 0.0, "fit": 1.7}, CLOTH, MOVE)
+    finish(out, STANDS, [n for n in STANDS if n not in MOVE], PAGES, eyes(), {"floor": 0.0, "over": 0.0, "wallsa": 0.0, "wallsb": 0.0, "fit": 1.7}, keep=CLOTH, taken=MOVE)
 
 
 if __name__ == "__main__":
