@@ -52,6 +52,10 @@ var drawn := false
 var open := 0.0
 
 
+## How big a stone of that kind was cut: as it lies, falls and goes through.
+static func cut(kind: String) -> BoxMesh: var wide := pow(STONES[kind] / 2800.0, 1.0 / 3.0); var b := BoxMesh.new(); b.size = Vector3(wide * 1.12, wide * 0.90, wide); return b
+
+
 static func within(p: Vector3) -> bool: return SPACE.has_point(p - AT)
 static func housed(p: Vector3) -> bool: return HOUSE.has_point(p - AT)
 ## At the window, by the slate; and at the ring's foot.

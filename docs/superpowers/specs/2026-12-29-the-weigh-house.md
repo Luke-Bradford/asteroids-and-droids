@@ -35,7 +35,7 @@ SOUND         None in the room; the bolt and the gate are felt in the feet.
 LEAVES OUT    Any dial, any screen, any figure lit up. Balances with chains. A ladder.
 ```
 
-**What holds it up.** A box of frames a stride apart with thin plate behind them, because it held air. As high as a shoulder it is lined, since things were dragged in here; above that the frames are bare. The great roof slopes because it faces the sun, and it is paved outside with cells: 220 square metres of them, 24 kW falling on that at 3.5 times the Earth's distance, some 6 kW when they were new, a few hundred watts now. That is the lamps.
+**What holds it up.** A box of frames a stride apart with thin plate behind them, because it held air. As high as a shoulder it is lined, since things were dragged in here; above that the frames are bare. The great roof slopes because it faces the sun, and it is paved outside with cells: 166 square metres of them, 14 kW falling on that at 3.5 times the Earth's distance, some 4 kW when they were new, a few hundred watts now. That is the lamps.
 
 **Where the weight comes from.** *Invented, as aboard the Harrow:* the bed under the floor pulls. It is as thick as a forearm is long: dark blocks set edge to edge between two plates, and it can be seen in section all along the sill, where the house stops. So does the pull.
 

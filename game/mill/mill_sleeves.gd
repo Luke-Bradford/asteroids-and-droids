@@ -36,6 +36,12 @@ var _me: MillMate
 var _over := CanvasLayer.new()
 var _hole := ColorRect.new()
 var _told := 0.0
+## How much room one takes, feet and all; and where a foot turns, on the right of it.
+const ROOM := AABB(Vector3(-0.67, -0.67, -0.37), Vector3(1.34, 1.34, 0.62))
+const FOOT := Vector3(0.34, -0.645, -0.06)
+## Whether each lies on its back, and how far its feet have been turned in under it for that.
+var _lies: Array[bool] = [false, false]
+var _folds := PackedFloat32Array([0.0, 0.0])
 ## Seconds since one came out oneself. What another machine still says of being on the way is old news for so long.
 var _since := 9.0
 const OLD := 1.0
@@ -57,17 +63,11 @@ func _own() -> int: return -1 - game.sim.acting
 func inside() -> bool: return _since > OLD and rules().left(_own()) >= 0.0 or _out.any(func(o: Dictionary) -> bool: return o.what == _own())
 
 
-## What a hoop is, till it is modelled: a shallow drum with a flat foot, open at the front.
-static func plain() -> ArrayMesh:
-	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 48; var prof := [Vector2(0.58, -0.015), Vector2(0.60, 0.012), Vector2(0.655, 0.0), Vector2(0.67, -0.03), Vector2(0.67, -0.12), Vector2(0.60, -0.14), Vector2(0.0, -0.14)]
-	for k in n: for j in prof.size() - 1:
-		var q := func(a: int, b: int) -> Vector3: var w := a * TAU / n; var p: Vector2 = prof[b]; var v := Vector3(cos(w) * p.x, sin(w) * p.x, p.y); v.y = maxf(v.y, -0.64); return v
-		for t: Array in [[k, j], [k + 1, j], [k + 1, j + 1], [k, j], [k + 1, j + 1], [k, j + 1]]: s.set_smooth_group(j); s.add_vertex(q.call(t[0], t[1]))
-	s.index()
-	# Two feet, long enough that it does not go over at a touch.
-	for x: float in [-0.34, 0.34]:
-		var b := BoxMesh.new(); b.size = Vector3(0.09, 0.05, 0.62); s.append_from(b, 0, Transform3D(Basis.IDENTITY, Vector3(x, -0.645, -0.06)))
-	s.generate_normals(); var m := s.commit(); m.surface_set_material(0, Hall.paint("frame", true, 0.3, false)); return m
+## The house's own skins over again, for what is carried out of it: that takes its light from wherever it is.
+static var _fit: Fitted
+static func fitted() -> Fitted:
+	if _fit == null: _fit = Fitted.new(MillGateRoom.ROOM)
+	return _fit
 
 
 ## Solid as a drum, and behind its front only: its feet are no more to walk into than they are to see.
@@ -80,7 +80,7 @@ static func solid(on: Node3D) -> void:
 
 func step(dt: float) -> void:
 	_told -= dt; _since += dt; if not here(): return
-	var s := rules(); var e := ends(); for k in 2: s.hoops[k] = (e[k] as MillItem).transform.orthonormalized(); _weigh(k, e[k])
+	var s := rules(); var e := ends(); for k in 2: s.hoops[k] = (e[k] as MillItem).transform.orthonormalized(); _weigh(k, e[k]); _lies[k] = _lying(e[k])
 	if not game.follows(): for k in 2: _things(k, e[k], dt)
 	for o in s.step(dt): comes(o)
 	for o in _out.duplicate(): if _comes(o): _out.erase(o); rules().placed(o.what)
@@ -224,6 +224,13 @@ func set_down(t: MillItem, itself := false) -> void:
 
 # --- as it is seen ----------------------------------------------------------------------------------
 
+## With steel close behind it, its feet are in the way. That goes by where it is and not by who put it there, so that both droids see the same.
+func _lying(t: MillItem) -> bool: var b := t.basis.orthonormalized(); var ask := PhysicsRayQueryParameters3D.create(t.position, t.position - b.z * 0.24, 1); ask.exclude = [t.get_rid()]; return not get_world_3d().direct_space_state.intersect_ray(ask).is_empty()
+func _foot(k: int, t: MillItem, dt: float) -> void:
+	_folds[k] = move_toward(_folds[k], float(_lies[k]), dt * 4.0); var turn := smoothstep(0.0, 1.0, _folds[k]) * PI * 0.5; for f: Node in t.model.get_children(): if f is MeshInstance3D: (f as MeshInstance3D).rotation.y = turn
+
+
+
 ## Where one looks from on the way: out of the hoop one is bound for.
 func eye() -> Transform3D: var h: Transform3D = rules().hoops[_bound()]; return Transform3D(h.basis * Basis(Vector3.UP, PI) * Basis.from_euler(Vector3(game.pitch * 0.3, 0, 0)), h.origin + h.basis.z * 0.05)
 
@@ -250,7 +257,7 @@ func show_as(dt: float) -> void:
 	if late.is_empty(): _make()
 	var eye_ := game.camera.global_position; var e := ends(); var near := e.any(func(t: MillItem) -> bool: return t.visible and t.global_position.distance_to(eye_) < NEAR); _see_self(near and not on, dt)
 	for k in 2:
-		late[k].step(dt, (e[k] as MillItem).get_global_transform_interpolated(), near); var o := late[1 - k].of(MillSleeve.LATE); _faces[k].visible = near; _paint[k].set_shader_parameter("there", 0.0 if o.is_empty() else 1.0); _paint[k].set_shader_parameter("wide", rules().wide(k))
+		_foot(k, e[k], dt); late[k].step(dt, (e[k] as MillItem).get_global_transform_interpolated(), near); var o := late[1 - k].of(MillSleeve.LATE); _faces[k].visible = near; _paint[k].set_shader_parameter("there", 0.0 if o.is_empty() else 1.0); _paint[k].set_shader_parameter("wide", rules().wide(k))
 		if not o.is_empty(): _paint[k].set_shader_parameter("first", o[0]); _paint[k].set_shader_parameter("second", o[1]); _paint[k].set_shader_parameter("between", o[2])
 
 
