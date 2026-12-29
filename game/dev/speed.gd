@@ -33,7 +33,7 @@ func _initialize() -> void:
 
 func _kettle() -> void:
 	var s := g.sim; s.voyage.here = MillVoyage.OUTER; s.voyage.bound = MillVoyage.OUTER; for b in s.bodies: b.worn.append(MillMap.COAT)
-	await _at("deck, by the Kettle", Vector3(24, 0.05, 60)); var k := MillKettle.AT; await _at("her passage", k + Vector3(0, 0.05, -5)); await _at("her mess", k + Vector3(0, 0.05, -17)); await _at("her long way, iced", k + Vector3(10.6, 0.05, -15.4))
+	await _at("deck, by the Kettle", Vector3(24, 0.05, 60)); var k := MillKettle.AT; await _at("her passage", k + Vector3(0, 0.05, -5)); await _at("her mess", k + Vector3(0, 0.05, -17)); await _at("her long way, iced", k + Vector3(10.6, 0.05, -15.4)); await _at("close to the ice", k + Vector3(13.2, 0.05, -16.6))
 	s.kettle.floe.full.fill(0); s.kettle.floe.turns += 1; await _at("her long way, clear", k + Vector3(10.6, 0.05, -16.5)); await _at("her cells", k + Vector3(40, 0.05, -16.5)); await _at("her plant", k + Vector3(52.4, 0.05, -16)); await _at("her hold", k + Vector3(56, 0.05, -16.5)); await _at("over her back", k + Vector3(80, 14, -16))
 
 

@@ -18,7 +18,7 @@ const ROUND := 0.85
 ## How hard a block starts on its way when it comes free, metres a second.
 const STARTS := 0.22
 ## Where the ice has parted inside and not let go, out of the way between the mouth and who is in there: the middle of each break, from her sill, and how big; and which way it lies.
-const BREAKS: Array[Vector4] = [Vector4(15.35, 0.85, MID - 0.78, 0.62), Vector4(15.3, 1.80, MID + 0.82, 0.48), Vector4(19.4, 1.55, MID - 0.55, 0.62)]
+const BREAKS: Array[Vector4] = [Vector4(15.30, 0.85, MID - 0.88, 0.55), Vector4(15.3, 1.80, MID + 0.82, 0.48), Vector4(19.4, 1.55, MID - 0.55, 0.62)]
 const LIES: Array[Vector3] = [Vector3(0.90, -0.10, -0.42), Vector3(0.84, 0.20, 0.50), Vector3(0.94, 0.25, 0.20)]
 ## Air that was in the water, in strings that point the way it froze, from the steel in: round, drawn out, or flat ones one above the other. How many of those, and how far they stay from who is in there.
 const STRINGS := 170

@@ -152,6 +152,7 @@ void fragment() {
 
 	if (cracks > 0.0) { vec3 off = world + look * sunk - lamp.xyz; glow += glints + vec3(0.80, 0.93, 1.0) * torch.w * 0.14 * swerves * swerves * pow(1.0 - max(0.0, dot(n, -look)), 3.0) / (1.0 + here * here * 0.12) + lamp_hue * lamp.w * grown * 0.08 / (0.35 + dot(off, off)); }
 
-	ALBEDO = mix(vec3(0.0), vec3(0.80, 0.84, 0.87), hides * mix(0.12, 1.0, milk) * dim); ROUGHNESS = mix(0.10, 0.62, white) + 0.12 * c; SPECULAR = 0.32; METALLIC = 0.0;
+	// Who stands before great clear ice sees their own lamp in it; but not so much of it that it hides what is inside.
+	ALBEDO = mix(vec3(0.0), vec3(0.80, 0.84, 0.87), hides * mix(0.12, 1.0, milk) * dim); ROUGHNESS = mix(0.10, 0.62, white) + 0.12 * c; SPECULAR = cracks > 0.0 ? 0.07 : 0.32; METALLIC = 0.0;
 	EMISSION = behind * (1.0 - hides) + glow; BACKLIGHT = vec3(0.10, 0.13, 0.15) * white; ALPHA = 1.0;
 }
