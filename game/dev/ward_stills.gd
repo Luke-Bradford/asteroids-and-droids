@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the ward's furniture and the Sitter, in a plain grey room as big as the ward, from the same spots every time. Its one light is the long
 ## slot in its roof: a hard blade of sun out of it, or with DARK=1 nothing but the droid's own lamp where one stands.
-## AAD_SANDBOX=1 SHOTS=<folder> [ONLY=a,b] [DARK=1] [EYE=0] [SPOTS="x,y,z,x,y,z[,fov];.."] godot -s dev/ward_stills.gd
+## AAD_SANDBOX=1 SHOTS=<folder> [ONLY=a,b] [DARK=1] [EYE=0] [STOOD=1] [SPOTS="x,y,z,x,y,z[,fov];.."] godot -s dev/ward_stills.gd
 const ROOM := AABB(Vector3(36.0, 0.0, -20.2), Vector3(7.4, 3.1, 32.8))
 const SLOT := AABB(Vector3(39.2, 3.1, -17.2), Vector3(1.0, 0.3, 28.2))
 const EYE := MillGame.EYE
@@ -22,6 +22,9 @@ func _go() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(8192, false)
 	for k in 4: var p := ReflectionProbe.new(); p.size = Vector3(ROOM.size.x, ROOM.size.y, ROOM.size.z / 4); p.position = Vector3(ROOM.get_center().x, ROOM.get_center().y, ROOM.position.z + p.size.z * (k + 0.5)); p.origin_offset = Vector3(-0.4, 0.5, 0); p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.update_mode = ReflectionProbe.UPDATE_ALWAYS if dark else ReflectionProbe.UPDATE_ONCE; world.add_child(p)
 	var set_ := WardSet.new(); set_.fill(world)
+	# On its feet in the aisle, in each of the poses it has for that: STOOD=1, and SPOTS to look from.
+	if OS.get_environment("STOOD") != "":
+		for k in 3: var up := SitterModel.new(["stand", "holds", "palm"][k], false); up.cape.visible = true; up.position = Vector3(38.7 + k * 1.05, 0, -5.0); up.rotation.y = PI; world.add_child(up)
 	var env := WorldEnvironment.new(); var e := Hall.environment(not dark); env.environment = e; e.volumetric_fog_density = 0.0042; e.ambient_light_energy = 0.13 if dark else 0.14; e.tonemap_exposure = 1.52 if dark else 1.1; world.add_child(env)
 	var eye := Camera3D.new(); eye.near = 0.03; world.add_child(eye); eye.current = true
 	var glass := MillEye.new(); root.add_child(glass); glass.setup(env); glass.tune(0.0 if OS.get_environment("EYE") == "0" else 1.0, 1)

@@ -12,6 +12,9 @@ static var _skin: Fitted
 var joints := {}
 ## Round its shoulders as somebody put it there. It hangs as it hung on S-1 sitting down, so it is taken off before S-1 stands up.
 var blanket: MeshInstance3D
+## The same blanket when S-1 is on its feet: folded over and laid round its shoulders, open in front, on the joint of its torso. Both arms can reach
+## forward from under it and it can walk in it. Out of sight until whoever brings S-1 to life changes the one for the other.
+var cape: MeshInstance3D
 
 
 func _init(how := "sit", wrapped := true) -> void:
@@ -20,7 +23,8 @@ func _init(how := "sit", wrapped := true) -> void:
 		var on: Array = _told.joints[n]; var j := Node3D.new(); j.name = n; j.position = Vector3(on[1], on[2], on[3]); (self if on[0] == "" else joints[on[0]] as Node3D).add_child(j); joints[n] = j
 		var m := _skin.put("S1_" + n.trim_suffix("L")); j.add_child(m)
 		if n.ends_with("L"): m.scale.x = -1.0 # its left is its right in a glass
-	blanket = _skin.put("S1_Blanket"); blanket.visible = wrapped; add_child(blanket); pose(how)
+	blanket = _skin.put("S1_Blanket"); blanket.visible = wrapped; add_child(blanket)
+	cape = _skin.put("S1_BlanketStanding"); cape.visible = false; joints.Torso.add_child(cape); pose(how)
 
 
 ## Turn every joint at once, `share` of the way from one pose to another.

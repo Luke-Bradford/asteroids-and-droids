@@ -501,19 +501,63 @@ def thrown(obs, pose="sit", fine=0.024, frames=160):
     return got
 
 
-def blanket(name, got, mended):
+DOUBLED = 0.60  # how deep it hangs when it is folded nearly in half along its length, to be walked about in
+
+
+def cape(obs, fine=0.020, frames=170):
+    """The same blanket when S-1 is up: folded over lengthwise, laid on its shoulders from behind and let hang. Its two front edges go down outside the
+    arms, so that both can reach forward from under it. It falls over everywhere those arms and legs will be, so that none of them comes through it."""
+    ways = {f"swing{a}": {"UpperArm": (a, 0, 0), "UpperArmL": (a, 0, 0)} for a in (-14, 0, 14, 28, 42, 56, 70, 82)}
+    ways |= {f"stride{a}": {"Thigh": (a, 0, 0), "ThighL": (a, 0, 0), "Shin": (min(0, a), 0, 0), "ShinL": (min(0, a), 0, 0)} for a in (-27, -13, 13, 27)}
+    ways |= {f"{n}s": {k: v for k, v in POSES[n].items() if k not in ("Hips", "Torso", "Neck", "Head", "at")} for n in ("holds", "palm")}
+    stood, them = [], bpy.context.scene.collection.objects
+    for n, turns in ways.items():
+        POSES[n] = turns
+        for ob in [*obs.values(), *stand(obs, n)]:
+            if n == "swing0" or "Arm" in ob.name or "arm" in ob.name or "Hand" in ob.name or n.startswith("stride") and ("Thigh" in ob.name or "Shin" in ob.name):
+                o = bpy.data.objects.new("way", ob.data)
+                them.link(o)
+                o.matrix_world = ob.matrix_world.copy()
+                stood.append(o)
+        del POSES[n]
+    bpy.context.view_layer.update()
+    body = drape.solid(stood, "body", faces=14000, fat=0.012)
+    for o in stood:
+        bpy.data.objects.remove(o)
+    skin_ = drape.tree(body)
+    n, m = round(DOUBLED / fine) + 1, round(WIDE / fine) // 2 * 2 + 1
+    mid = m // 2
+    nape = (0.0, 1.420, 0.062)
+    right = [(0.075, 1.412, 0.046), (0.150, 1.408, 0.024), (0.226, 1.396, 0.010), (0.284, 1.336, 0.004), (0.302, 1.22, 0.008), (0.308, 1.05, 0.018), (0.304, 0.85, 0.030), (0.296, 0.64, 0.045)]
+    apart = [(0.20, 1.50, 0.06), (0.42, 1.46, 0.05), (0.62, 1.28, 0.04), (0.70, 1.02, 0.04), (0.70, 0.74, 0.05)]
+    over = lambda line: [(-x, y, z) for x, y, z in line]
+    both = lambda line, y: [*along([*line[::-1], (0, y, nape[2])], mid + 1)[0], *along([(0, y, nape[2]), *over(line)], m - mid)[0][1:]]
+    path = [Vector(q) for q in drape.clear_of(drape.np.array([[tuple(q) for q in both(right, nape[1])]]), skin_, 0.006)[0]]
+    rows = [[Vector(((mid - i) / (m - 1) * WIDE, 1.50, nape[2] + j / (n - 1) * DOUBLED)) for i in range(m)] for j in range(n)]
+    moves = [(f, {(0, i): q for i, q in enumerate(line)}) for f, line in ((45, both(apart, 1.50)), (95, path))]
+    got = drape.fall("S1_BlanketStanding", rows, [body], {(0, i): 1.0 for i in range(m)}, moves, frames, stiff=3.0, firm=30)
+    got = drape.clear_of(drape.smoothed(got, 4), skin_, 0.002, 2)
+    bpy.data.objects.remove(body)
+    return got - drape.np.array(where("stand", "Torso").translation)
+
+
+def blanket(name, got, mended, high=HIGH, thick=(0.0045, 0.0025), folded=False):
     """As it is seen, and the same with every crease in it, for bake.py to take them from."""
     out = []
-    for name_, rows, step in ((name, got, 2), (name + "High", drape.creased(drape.finer(got, 3), WIDE, HIGH, 5), 1)):
+    for name_, rows, step in ((name, got, 2), (name + "High", drape.creased(drape.finer(got, 3), WIDE, high, 5), 1)):
         p = Own(name_)
-        stripes = ((HIGH - 0.24, HIGH - 0.19, "wool_dark"), (HIGH - 0.16, HIGH - 0.145, "wool_dark"))
-        top, _, _ = drape.sheet(p, rows, WIDE, HIGH, "wool_oat", step, False, 0.0045, stripes, "wool_dark" if step == 2 else None, fine=9)
-        under, _, _ = drape.sheet(p, rows, WIDE, HIGH, "wool_oat", step, True, -0.0025, stripes, "wool_dark" if step == 2 else None, fine=9)
-        drape.bound(p, top, under, "wool_dark")
+        hem = {"hem": "wool_dark" if step == 2 else None, "fine": 9, "folded": folded}
+        stripes = ((high - 0.24, high - 0.19, "wool_dark"), (high - 0.16, high - 0.145, "wool_dark"))
+        top, _, _ = drape.sheet(p, rows, WIDE, high, "wool_oat", step, False, thick[0], stripes, **hem)
+        under, _, _ = drape.sheet(p, rows, WIDE, high, "wool_oat", step, True, -thick[1], stripes, **hem)
+        drape.bound(p, top, under, "wool_dark", "wool_oat" if folded else None)
         if step == 2:
-            drape.patch(p, rows, step, WIDE, HIGH, *drape.nearest(rows, mended, WIDE, HIGH), 0.115, 0.086, "darn", 0.0062, 14, fine=9)
+            drape.patch(p, rows, step, WIDE, high, *drape.nearest(rows, mended, WIDE, high), 0.115, 0.086, "darn", thick[0] + (0.0045 if folded else 0.0017), 14, fine=9)
         out.append(p.done())
     return out
+
+
+DARN, DARN_UP = (0.30, 0.84, -0.20), (0.19, 0.30, 0.19)  # near which place the mended one is: sitting, from the deck; and standing, from the joint of the torso
 
 
 def draw():
@@ -533,14 +577,18 @@ def draw():
 
 def main(out):
     obs = draw()
-    low, high = blanket("S1_Blanket", thrown(obs), (0.30, 0.84, -0.20))
-    if "look" in sys.argv:  # as it sits, for a quick picture
+    if "look" in sys.argv:  # in one of its poses, for a quick picture
+        how = sys.argv[sys.argv.index("look") + 1]
+        low, high = blanket("S1_Blanket", thrown(obs), DARN) if how == "sit" else blanket("S1_BlanketStanding", cape(obs), DARN_UP, DOUBLED, (0.0070, 0.0040), True)
         high.hide_render = True
-        stand(obs, "sit")
+        stand(obs, how)
+        if how != "sit":
+            low.matrix_world = shapes.TO_BLENDER @ where(how, "Torso") @ shapes.TO_BLENDER.inverted()
     else:
-        for ob in [*obs.values(), low]:
+        cloths = [blanket("S1_Blanket", thrown(obs), DARN), blanket("S1_BlanketStanding", cape(obs), DARN_UP, DOUBLED, (0.0070, 0.0040), True)]
+        for ob in [*obs.values(), *(low for low, _ in cloths)]:
             only_seen([ob], round_about(ob), keep=("mark",), backs=False)
-        every = [*obs.values(), low]
+        every = [*obs.values(), *(low for low, _ in cloths)]
         size = PAGES["sitter"][0]
         wide = lay_out(every, size)
         for ob in every:
@@ -548,8 +596,9 @@ def main(out):
             print(f"{ob.name}: {sum(len(f.vertices) - 2 for f in ob.data.polygons)} triangles", flush=True)
         # It gathers dust standing, both arms on; and its blanket by itself, for it may be taken off.
         stand(obs, "stand")
-        for ob in (low, high):
-            ob.matrix_world = Matrix.Translation((5, 0, 0)) @ ob.matrix_world
+        for k, pair in enumerate(cloths, 1):
+            for ob in pair:
+                ob.matrix_world = Matrix.Translation((5 * k, 0, 0)) @ ob.matrix_world
     s = bpy.context.scene
     s["lane"], s["lit"], s["dark"] = [0.0, 100.0], "[]", 1
     bpy.ops.wm.save_as_mainfile(filepath=out)
