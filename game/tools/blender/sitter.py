@@ -552,12 +552,12 @@ def blanket(name, got, mended, high=HIGH, thick=(0.0045, 0.0025), folded=False):
         under, _, _ = drape.sheet(p, rows, WIDE, high, "wool_oat", step, True, -thick[1], stripes, **hem)
         drape.bound(p, top, under, "wool_dark", "wool_oat" if folded else None)
         if step == 2:
-            drape.patch(p, rows, step, WIDE, high, *drape.nearest(rows, mended, WIDE, high), 0.115, 0.086, "darn", thick[0] + 0.0017, 14, fine=9)
+            drape.patch(p, rows, step, WIDE, high, *drape.nearest(rows, mended, WIDE, high), 0.115, 0.086, "darn", thick[0] + (0.0045 if folded else 0.0017), 14, fine=9)
         out.append(p.done())
     return out
 
 
-DARN, DARN_UP = (0.30, 0.84, -0.20), (0.31, 0.16, 0.12)  # near which place the mended one is: sitting, from the deck; and standing, from the joint of the torso
+DARN, DARN_UP = (0.30, 0.84, -0.20), (0.19, 0.30, 0.19)  # near which place the mended one is: sitting, from the deck; and standing, from the joint of the torso
 
 
 def draw():
