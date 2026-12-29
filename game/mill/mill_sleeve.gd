@@ -36,6 +36,8 @@ var bears: Array[float] = [0.0, 0.0]
 var set_: Array[bool] = [false, false]
 ## On the way: {to, what, kg, left, at (from the hoop it comes out of), turn, speed (as that hoop has it)}. A droid is what -1 - which.
 var coming: Array[Dictionary] = []
+## What has come and has had no room to stand in yet: kept with the rest, so that it is not lost with the ship put away.
+var waits: Array[Dictionary] = []
 
 
 func there() -> bool: return ids[0] >= 0 and ids[1] >= 0
@@ -61,7 +63,7 @@ func takes(k: int, at: Vector3, reach: float, speed: Vector3) -> bool:
 ## Put something in at one of them: what it is, where it is, how fast it goes, how much there is of it and how far it reaches from its middle.
 ## Why not, or nothing.
 func send(k: int, what: int, at: Transform3D, speed: Vector3, kg: float, big: float) -> String:
-	if big > rim(k) or coming.size() >= MANY: return NARROW
+	if big > rim(k) or coming.size() + waits.size() >= MANY: return NARROW
 	var here := Transform3D(_flip(), Vector3.ZERO) * hoops[k].affine_inverse() * at; var goes := _flip() * (hoops[k].basis.orthonormalized().inverse() * speed); var off := Vector2(here.origin.x, here.origin.y).limit_length(maxf(RIM - big, 0.0))
 	coming.append({"to": 1 - k, "what": what, "kg": kg, "left": LATE, "at": Vector3(off.x, off.y, CLEAR + big), "turn": here.basis.get_rotation_quaternion(), "speed": Vector3(goes.x, goes.y, maxf(goes.z, PUSH)).limit_length(FAST)})
 	bears[k] += kg; return ""
@@ -73,7 +75,12 @@ func step(dt: float) -> Array[Dictionary]:
 	for c in coming:
 		c.left -= dt; if c.left > 0.0: still.append(c); continue
 		var h := hoops[c.to]; bears[c.to] -= c.kg; out.append({"to": c.to, "what": c.what, "at": h * Transform3D(Basis(c.turn as Quaternion), c.at), "speed": h.basis.orthonormalized() * (c.speed as Vector3)})
+		waits.append(c.merged({"kg": 0.0, "left": 0.0}, true))
 	coming = still; return out
+
+
+## What came has been given its place.
+func placed(what: int) -> void: waits = waits.filter(func(c: Dictionary) -> bool: return c.what != what)
 
 
 static func reach_of(shape: String) -> float: return CLIMBER if shape == "climber" else WALKER
@@ -86,7 +93,7 @@ func left(what: int) -> float:
 
 
 func save() -> Dictionary:
-	return {"ids": ids, "bears": bears, "set": set_, "coming": coming.map(func(c: Dictionary) -> Array: return [c.to, c.what, c.kg, c.left, [c.at.x, c.at.y, c.at.z], [c.turn.x, c.turn.y, c.turn.z, c.turn.w], [c.speed.x, c.speed.y, c.speed.z]])}
+	return {"ids": ids, "bears": bears, "set": set_, "coming": (coming + waits).map(func(c: Dictionary) -> Array: return [c.to, c.what, c.kg, c.left, [c.at.x, c.at.y, c.at.z], [c.turn.x, c.turn.y, c.turn.z, c.turn.w], [c.speed.x, c.speed.y, c.speed.z]])}
 ## Does this part of a save make sense? Nothing in it is trusted.
 static func sound(d: Variant) -> bool:
 	if not d is Dictionary or not _list(d.get("bears"), 2, 1.0e5) or not _list(d.get("ids"), 2, 1.0e9) or not d.get("coming") is Array or d.coming.size() > MANY or not d.get("set") is Array or d.set.size() != 2 or not d.set.all(func(b: Variant) -> bool: return b is bool): return false
@@ -97,5 +104,5 @@ static func sound(d: Variant) -> bool:
 static func _num(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)
 static func _list(v: Variant, many: int, most: float) -> bool: return v is Array and v.size() == many and v.all(func(n: Variant) -> bool: return _num(n) and absf(n) <= most)
 func restore(d: Dictionary) -> void:
-	coming.clear(); for k in 2: ids[k] = int(d.ids[k]); bears[k] = float(d.bears[k]); set_[k] = d.set[k]
+	coming.clear(); waits.clear(); for k in 2: ids[k] = int(d.ids[k]); bears[k] = float(d.bears[k]); set_[k] = d.set[k]
 	for c: Array in d.coming: coming.append({"to": int(c[0]), "what": int(c[1]), "kg": float(c[2]), "left": float(c[3]), "at": Vector3(c[4][0], c[4][1], c[4][2]), "turn": Quaternion(c[5][0], c[5][1], c[5][2], c[5][3]).normalized(), "speed": Vector3(c[6][0], c[6][1], c[6][2])})

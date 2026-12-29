@@ -83,7 +83,7 @@ func step(dt: float) -> void:
 	var s := rules(); var e := ends(); for k in 2: s.hoops[k] = (e[k] as MillItem).transform.orthonormalized(); _weigh(k, e[k])
 	if not game.follows(): for k in 2: _things(k, e[k], dt)
 	for o in s.step(dt): comes(o)
-	for o in _out.duplicate(): if _comes(o): _out.erase(o)
+	for o in _out.duplicate(): if _comes(o): _out.erase(o); rules().placed(o.what)
 	if inside(): game.body.position = s.hoops[_bound()].origin; game.body.velocity = Vector3.ZERO; game._was_at = game.body.position; return
 	for k in 2: _goes(k, e[k], dt)
 	_remember(e)

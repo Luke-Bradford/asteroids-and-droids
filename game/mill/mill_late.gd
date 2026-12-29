@@ -27,7 +27,7 @@ var _ring := RID()
 func setup(environment: Environment, offset := 0.0) -> void:
 	_when.resize(MANY); _when.fill(-1.0e6); _due = offset
 	picture.size = Vector2i(DOTS, DOTS); picture.render_target_update_mode = SubViewport.UPDATE_DISABLED; picture.positional_shadow_atlas_size = 0; picture.mesh_lod_threshold = 4.0; picture.gui_disable_input = true; add_child(picture)
-	camera.fov = WIDE; camera.near = 0.03; camera.far = 120.0; camera.environment = environment; picture.add_child(camera)
+	camera.fov = WIDE; camera.near = 0.03; camera.far = 120.0; camera.environment = environment; camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; picture.add_child(camera)
 	_rd = RenderingServer.get_rendering_device(); if _rd == null: return
 	RenderingServer.call_on_render_thread(_make)
 
