@@ -10,7 +10,7 @@
  "as": {"ceramic": "crew_cream", "glass": "crew_glass", "stone": "crew_floor", "bronze": "crew_bronze", "sole": "home_deck", "pad": "crew_pad", "cloth": "crew_wool", "accent": "tag_yellow", "motor": "cast_dark"},
  "heads": [[[-13.6, 0.5, -6.8], [16.6, 1.7, 6.8], [2.3, 1.2, 1.9]], [[-13, 3.0, -6], [16, 3.4, 6], [5, 0.4, 4]], [[-13, 4.9, -7], [15, 6.4, 7], [7, 1.5, 3.5]], [[-6, -7, -5], [20, -3, 5], [6.5, 4, 5]]]}
 },
-"own": ["landing", "loose", "sides", "mills"],
+"own": ["landing", "loose", "sides", "mills", "berths"],
 "lamps": ["screen", "window", "lamp", "bulb", "beam", "strip", "seam", "ember", "heart", "plasma", "haze", "lens", "glass"],
 "as": {"liner": "mill_pale", "liner_dark": "mill_grey", "frame": "mill_frame", "accent": "mill_orange", "drum": "mill_orange", "drum_dark": "oxide", "grinder": "mill_yellow", "motor": "cast_dark", "pipe": "mill_pipe", "steel": "steel", "edge": "edge", "deck": "mill_deck", "plinth": "concrete", "line": "mill_yellow", "rubber": "rubber", "hull": "mill_plate", "iron": "cast_dark", "oxide": "oxide", "ceramic": "ceramic", "bronze": "bronze", "copper": "copper", "bone": "skin_case", "shell": "skin_pale", "shell_dark": "cast_dark", "red": "tag_red", "cable": "cable", "shadow": "shadow", "cloth": "cloth"},
 "places": {
@@ -20,6 +20,7 @@
 "crew_lock": {"leave": ["ApronCutA", "ApronCutB", "ApronDoor", "HullOutLock", "ApronEnd"], "as": {"frame": "mill_frame", "bronze": "bronze", "cloth": "cloth"}},
 "fire": {"only": ["PartLead", "PartPipe"], "as": {"bone": "crew_cream"}},
 "garden": {"leave": ["Beans", "Greens", "Wheat"]},
-"homes": {"leave": ["HomeShell", "HomeHead"]}
+"homes": {"leave": ["HomeShell", "HomeHead"]},
+"berths": {"as": {"glass": "crew_glass"}}
 }
 }

@@ -4,6 +4,8 @@ extends Node3D
 ## floor, the last lock, and the droid of the house. A part of MillYards, drawn with the deck at 0. What is so of it is MillHome's business.
 
 const PATH := "res://assets/models/homes/homes.glb"
+## What is seen of it: a set of pieces drawn for skins of their own (tools/blender/berths.py). What is bumped into is still what PATH says.
+const SEEN := "berths"
 const FILTH := 0.16
 ## The walls across, the bunks from the first out, the rows they stand in and which way each looks, and which of all of them was never made.
 const DOOR_X := 12.4
@@ -13,8 +15,14 @@ const IN_ROW := 5
 const ROWS: Array = [[-6.95, 0.0], [-3.2, 0.0], [3.2, 180.0], [6.95, 180.0]]
 const LAST := [2, 1]
 const PANE := Vector3(8.3, 0, 0)
-const TABLES: Array[float] = [-4.7, 4.7]
-const HOOKS: Array = [[Vector3(14.9, 0, -7.38), 0.0], [Vector3(14.9, 0, 7.38), 180.0], [Vector3(17.28, 0, -4.4), -90.0]]
+const TABLES := {"HomeTableA": -4.7, "HomeTableB": 4.7}
+const HOOKS: Array = [["HomeHooksA", Vector3(14.9, 0, -7.38), 0.0], ["HomeHooksB", Vector3(14.9, 0, 7.38), 180.0], ["HomeHooksC", Vector3(17.28, 0, -4.4), -90.0]]
+## What only hangs or stands in front of what is solid.
+const ROOMS: Array[String] = ["HomeWallsA", "HomeWallsB", "HomeWallsC", "HomeWallsD", "HomeOverA", "HomeOverB", "HomeOverC", "HomeOverD", "HomeWays", "HomeString"]
+## The colour of every lamp on the one line, and where those are that were strung up from it afterwards. The fourth is dead.
+const LAMPLIGHT := Color(1.0, 0.835, 0.68)
+const STRING: Array[Vector3] = [Vector3(2.34, 2.53, -1.26), Vector3(-4.55, 2.49, -1.316), Vector3(-8.26, 2.61, -1.52), Vector3(14.98, 2.61, -1.12)]
+const STRUNG := 1.9
 const PALM := Vector3(12.20, 1.16, 1.42)
 const SLIDES := 1.62
 ## How far over the middle of the board its cord goes over the nail.
@@ -39,11 +47,14 @@ var _fold: MeshInstance3D
 var _lamp := SpotLight3D.new()
 var _warm := OmniLight3D.new()
 var _slap: Array[OmniLight3D] = []
+var _strung: Array[OmniLight3D] = []
+var _rooms := {}
 var _air: Air
 const SKINS := "res://assets/models/homes_skins/"
 ## So many places on its way round has the sun been followed in from (halls/dress.json), and so finely is it told between two of them.
 const SUNS := 24
 const FINE := 1.0 / 32.0
+var _said := false
 var _bears := 1.0
 var _stride := 0.0
 var _effort := 0.0
@@ -63,14 +74,17 @@ func _init() -> void: for n: Node in [_body, _leaf, _lamp, _warm]: add_child(n)
 func setup(g: MillGame) -> void:
 	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = FILTH; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, MillHome.at(0, 0)); _air.rest = Hall.AIR * 0.08
 	MillSolid.like(_put("HomeShell", Vector3.ZERO)); _head = head(hall, self, Transform3D.IDENTITY); MillSolid.like(_put("HomeDeck", Vector3.ZERO)); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
-	for z in TABLES: MillSolid.like(_put("HomeTable", Vector3(PANE.x - 0.4, 0, z)))
-	MillSolid.like(_put("Counter", Vector3(PANE.x, 0, -7.02))); for e: Array in HOOKS: MillSolid.like(_put("HomeHooks", e[0], e[1]))
+	for n in ROOMS: _rooms[n] = _put(n, Vector3.ZERO)
+	(_rooms.HomeString as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # its cages stand round the very lights
+	for n: String in TABLES: _like("HomeTable", _put(n, Vector3(PANE.x - 0.4, 0, TABLES[n])))
+	MillSolid.like(_put("HomeCounter", Vector3(PANE.x, 0, -7.02))); for e: Array in HOOKS: _like("HomeHooks", _put(e[0], e[1], e[2]))
 	_put("HomeNail", MillHome.HANGS + Vector3(-0.005, NAIL, 0), -90.0); _beds(); _put("HomePalm", PALM, -90.0); _put("HomeLeaf", Vector3.ZERO, 0.0, true).reparent(_leaf, false)
 	_leaf.sync_to_physics = false; _leaf.collision_mask = 0; _leaf.set_meta("leaf", true); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(0.12, 2.3, 1.72); c.shape = x; c.position.y = 1.13; _leaf.add_child(c); _leaf.position = Vector3(DOOR_X, 0, 0)
 	_house(); hall.filth = was
-	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = Color(1.0, 0.80, 0.55); _lamp.light_energy = BURNS; _lamp.set_meta("throws", ["lamp", BURNS]); _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
-	_warm.position = Vector3(7.1, 0.9, 0); _warm.light_color = Color(1.0, 0.78, 0.52); _warm.omni_range = 9.5; _warm.light_specular = 0.0
+	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = LAMPLIGHT; _lamp.light_energy = BURNS; _lamp.set_meta("throws", ["lamp", BURNS]); _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
+	_warm.position = Vector3(7.1, 0.9, 0); _warm.light_color = LAMPLIGHT; _warm.omni_range = 9.5; _warm.light_specular = 0.0
 	for at: Vector3 in ([Vector3(8.3, 2.3, 0), Vector3(0.6, 2.2, 0)] if _air == null else []): var l := OmniLight3D.new(); l.position = at; l.light_color = Color(0.92, 0.94, 1.0); l.omni_range = 11.0; l.light_specular = 0.0; add_child(l); _slap.append(l)
+	for at in STRING: var l := OmniLight3D.new(); l.position = at; l.light_color = LAMPLIGHT; l.light_energy = STRUNG; l.omni_range = 8.0; l.omni_attenuation = 1.2; l.light_specular = 0.12; l.light_size = 0.03; l.shadow_enabled = true; l.set_meta("throws", ["lamp", STRUNG]); add_child(l); _strung.append(l)
 	for l: Light3D in [_warm] + _slap: l.set_meta("throws", ["", 0.0])  # they stand for light that comes off things
 
 
@@ -81,7 +95,7 @@ const ROOF_LAMP := Vector3(1.47, 5.72, 1.15)
 static func head(hall: Hall, on: Node3D, stands: Transform3D, moves := false) -> MeshInstance3D:
 	var was := hall.filth; var air := hall.aired; var had := hall.group; hall.filth = FILTH; hall.aired = false; hall.group = ""
 	var m := hall.put("HomeHead", Vector3.ZERO, 0.0, moves); hall.filth = was; hall.aired = air; hall.group = had; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(on, false); m.transform = stands
-	var l := OmniLight3D.new(); l.name = "Burns"; l.position = ROOF_LAMP; l.light_color = Color(1.0, 0.80, 0.55); l.light_energy = 11.0; l.omni_range = 18.0; l.omni_attenuation = 1.2; l.light_specular = 0.4; m.add_child(l)
+	var l := OmniLight3D.new(); l.name = "Burns"; l.position = ROOF_LAMP; l.light_color = LAMPLIGHT; l.light_energy = 11.0; l.omni_range = 18.0; l.omni_attenuation = 1.2; l.light_specular = 0.4; m.add_child(l)
 	var s := hall._painted("LONG TOM", SIGN[0], 0.0, SIGN[1]); s.rotation_degrees.x = -90.0; s.reparent(m, false); return m
 
 
@@ -89,10 +103,18 @@ static func head(hall: Hall, on: Node3D, stands: Transform3D, moves := false) ->
 static func burn(m: MeshInstance3D, on: bool) -> void:
 	var l := m.get_node("Burns") as Node3D
 	if l.visible == on: return
-	l.visible = on; for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "bulb": m.set_surface_override_material(k, Hall.lamp("bulb", on))
+	l.visible = on; _bulb(m, on)
+
+
+static func _bulb(m: MeshInstance3D, on: bool) -> void:
+	for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "bulb": m.set_surface_override_material(k, Hall.lamp("bulb", on))
 
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(self, false); return m
+
+
+## One of several that are looked at as different things and bumped into as the same one.
+func _like(plain: String, m: MeshInstance3D) -> void: m.set_meta(MillSolid.PLAIN, game.view.hall.pieces[plain]); MillSolid.like(m)
 
 
 ## Feet go down a slope and not a stair, and a hand on either side keeps them on it.
@@ -108,9 +130,9 @@ func _beds() -> void:
 	var n := 0; var hall := game.view.hall
 	for r in ROWS.size():
 		for k in IN_ROW:
-			var last: bool = LAST == [r, k]; var at := bunk(r, k); var yaw: float = ROWS[r][1]; MillSolid.like(_put("HomeBunkLast" if last else ("HomeBunkB" if (r * 3 + k * 2) % 5 < 2 else "HomeBunk"), at, yaw))
+			var last: bool = LAST == [r, k]; var at := bunk(r, k); var yaw: float = ROWS[r][1]; _like("HomeBunkLast" if last else ("HomeBunkB" if (r * 3 + k * 2) % 5 < 2 else "HomeBunk"), _put("HomeBunk%02d" % (r * IN_ROW + k), at, yaw))
 			for y: float in [0.52, 1.60]:
-				var l := hall._painted(NAMES[n], at + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.12, y - 0.156, 0.474), yaw, 0.036); l.modulate = Color(0.10, 0.10, 0.11, 0.85); l.reparent(self, false); n += 1
+				var l := hall._painted(NAMES[n], at + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.12, y - 0.142, 0.4735), yaw, 0.036); l.modulate = Color(0.10, 0.10, 0.11, 0.85); l.reparent(self, false); n += 1
 	var at := bunk(LAST[0], LAST[1]); _spread = _put("HomeSpread", at, ROWS[LAST[0]][1])
 
 
@@ -170,6 +192,8 @@ func show_as(dt: float) -> void:
 ## The lamp, what the sun throws up through the floor, and the plant ticking to itself.
 func _shine(dt: float) -> void:
 	var s := game.sim; var on := s.pace("lamp"); burn(_head, on > 0.01); _lamp.light_energy = BURNS * on; _lamp.visible = on > 0.01; _warm.light_energy = 1.5 * on; _warm.visible = _lamp.visible and _air == null
+	if _strung[0].visible != _lamp.visible or not _said: _said = true; _bulb(_rooms.HomeString, _lamp.visible)
+	for l in _strung: l.light_energy = STRUNG * on; l.visible = _lamp.visible
 	if _air != null: _air.throw(_burning(on))
 	_tick -= dt; if _tick <= 0.0: _tick = TICKS; game.air.at("click", MillMap.MACHINES.keep.at + Vector3(0, 0.6, 0), 0.10, 0.5, 12.0)
 	if _air != null: return
