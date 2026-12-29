@@ -29,6 +29,7 @@ const LENGTHS := 12
 const MAST_FROM := 3.45
 const MAST_LONG := 53.4 / LENGTHS
 const HEAD := 57.4
+const DRUM := 1.4 # how tall the drum of the head is: its top is flat
 ## How far the shoes come up round the skirt when the drag is on.
 const LIFTS := 0.40
 ## What a sunlit plate gives back of what falls on it, and what of that comes down again off the shade with all of the shaft on her.
@@ -76,7 +77,8 @@ func _stem(lever: Node3D) -> void:
 	_put("StemRing", Vector3.ZERO, 0.0, _hub); _put("Head", Vector3(0, HEAD, 0), 0.0, _hub, false)
 	for k in LENGTHS: var y := MAST_FROM + k * MAST_LONG; _put("MastLength", Vector3(0, y, 0), 0.0, _hub, k < 2); _put("MastNo%d" % (k + 1), Vector3(0, y, 0), 0.0, _hub, false)
 	var o := MillParasol.CORD; _put("CordEnd", Vector3(o.x, o.y, 0), 0.0, _hub); for k in LENGTHS: _put("CordLength", Vector3(o.x, lerpf(o.y, o.z, float(k) / LENGTHS), 0), 0.0, _hub, k < 2)
-	for k in 6: _put("Standoff", Vector3(0, lerpf(4.0, o.z - 0.6, k / 5.0), 0), 0.0, _hub, k < 1)
+	_put("CordEnd", Vector3(o.x, o.z, 0), 0.0, _hub, false).rotation.z = PI # and the same eye at the top, held by the last strut, whose band stands on the drum of the head
+	for k in 6: _put("Standoff", Vector3(0, lerpf(4.0, HEAD + DRUM + 0.04, k / 5.0), 0), 0.0, _hub, k < 1)
 
 
 func _plates() -> void:
