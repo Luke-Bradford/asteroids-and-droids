@@ -16,7 +16,7 @@ func out(r: float, round_: float, y := 0.0) -> Vector3: return Vector3(cos(round
 
 
 func _init() -> void:
-	_shaft(); _shade(); _mirror(); _chain(); _skin(); _stops(); _kept(); _aboard()
+	_shaft(); _shade(); _mirror(); _chain(); _skin(); _stops(); _kept(); _aboard(); _mast(); _skins(); _ward()
 	print("GLARE %d checks, %d failed" % [good + bad, bad]); quit(mini(bad, 1))
 
 
@@ -93,10 +93,10 @@ func _stops() -> void:
 
 ## The deck there: a door that runs off a plate, and those who stand about on it.
 func _aboard() -> void:
-	var s := MillSim.new_game(); var p := s.parasol; var at := MillParasol.AT; s.about.assign([at + Vector3(35, 0, 6.4)]); p.glare.turn = PI; p.glare.rate = 0.0; p.glare.brake = 1.0
-	var plate: Vector3 = MillParasol.CELLS[0][0]; var from := Vector3(37.0, 0.9, 7.6); var n := s.add(MillParasol.FOIL, at + from); var faces := MillGlare.aimed(plate - from); s.items[n].turn = Quaternion(Vector3.BACK, faces)
+	var s := MillSim.new_game(); var p := s.parasol; var at := MillParasol.AT; s.about.assign([at + Vector3(29, 0, 11.6)]); p.glare.turn = PI; p.glare.rate = 0.0; p.glare.brake = 1.0; p.held = true
+	var plate: Vector3 = MillParasol.CELLS[0][0]; var from := Vector3(30.0, 0.9, 13.4); var n := s.add(MillParasol.FOIL, at + from); var faces := MillGlare.aimed(plate - from); s.items[n].turn = Quaternion(Vector3.BACK, faces)
 	for k in 100: p.step(s, 0.1)
-	ok(p.door == 0.0 and p.gets[0] == 0.0, "in the dark a sheet opens nothing"); p.glare.turn = 0.18; for k in 30: p.step(s, 0.1)
+	ok(p.door == 0.0 and p.gets[0] == 0.0, "in the dark a sheet opens nothing"); p.glare.turn = 0.41; for k in 30: p.step(s, 0.1)
 	ok(p.gets[0] > 900.0 and p.door > 0.3, "in the shaft it sends enough to run the door: %.0f W, %.2f" % [p.gets[0], p.door]); s.items[n].at = Vector3(5, 1, 40); var was := p.door; for k in 30: p.step(s, 0.1)
 	ok(p.door == was, "taken home it does nothing, and the door stands where it stopped"); ok(s.chill.heat() > 0.05, "whoever stands in it gets hot: %.2f" % s.chill.heat())
 	s.events.clear(); for k in 1200: p.step(s, 0.1)
@@ -104,6 +104,56 @@ func _aboard() -> void:
 	ok(s.chill.heat() == 0.0, "at home it goes off"); var d: Dictionary = JSON.parse_string(JSON.stringify(s.save())); var u := MillSim.new(); ok(u.restore(d) and absf(u.parasol.door - was) < 0.001, "the door is kept")
 	for junk: Variant in [1, {}, {"glare": d.parasol.glare, "door": 3}, {"glare": 1, "door": 0}]: var b := d.duplicate(true); b.parasol = junk; ok(not MillSim.new().restore(b), "junk is refused: %s" % [str(junk).left(40)])
 	d.erase("parasol"); ok(MillSim.new().restore(d), "a game saved before there was one is not")
+
+
+## The lever at the mast, and light on what it floats by.
+func _mast() -> void:
+	var s := MillSim.new_game(); var p := s.parasol; var at := MillParasol.AT; s.about.assign([at + MillParasol.LEVER]); for k in 6000: p.glare.step(0.1)
+	ok(p.glare.rate > 0.018, "it goes round by itself: %.4f" % p.glare.rate); s.mast(); ok(p.held, "the lever is over"); var t := 0.0
+	while p.glare.rate > 0.0 and t < 90.0: p.step(s, 0.1); t += 0.1
+	ok(t > 12.0 and t < 40.0, "it comes to a stop: %.0f s" % t); s.mast(); ok(not p.held, "and back"); for k in 1200: p.step(s, 0.1)
+	ok(p.glare.rate > 0.008, "and it is off again: %.4f" % p.glare.rate)
+	# A sheet turned on the bearing, from the edge of the dark.
+	p.glare.turn = 0.0; p.glare.rate = 0.0; p.glare.brake = 1.0; p.held = true; var from := Vector3(26.0, 1.2, 0.0); var n := s.add(MillParasol.FOIL, at + from); s.items[n].turn = Quaternion(Vector3.BACK, MillGlare.aimed(MillParasol.COLLAR - from)); t = 0.0
+	while p.glare.floats() and t < 400.0: p.step(s, 0.1); t += 0.1
+	ok(t > 20.0 and t < 240.0, "light on the bearing drops it: %.0f s" % t); s.items[n].at = Vector3(5, 1, 40); t = 0.0
+	while not p.glare.floats() and t < 900.0: p.step(s, 0.1); t += 0.1
+	ok(t < 600.0, "in the dark it takes hold again: %.0f s" % t)
+
+
+## The tear laced and unlaced, a hole cut and mended.
+func _skins() -> void:
+	var s := MillSim.new_game(); var p := s.parasol; var at := MillParasol.AT; ok(absf(p.glare.laced - MillParasol.BEGUN) < 0.001, "somebody had begun on it"); p.glare.turn = 0.7; p.glare.rate = 0.0; p.held = true
+	ok(s.lace() != "", "not from down here"); s.about.assign([at + p.lace_at() - Vector3(0, 1.2, 0)]); var was := p.glare.laced; ok(s.lace() == "" and p.glare.laced > was, "a stitch"); ok(s.lace() == "", "and the next, from the same place"); var n := 0
+	while p.glare.laced < 1.0 and n < 60: s.about.assign([at + p.lace_at() - Vector3(0, 1.2, 0)]); s.lace(); n += 1
+	ok(p.glare.laced >= 1.0 and n < 30, "all of it, in %d" % n); ok(p.glare.falls(out(40, 0.7)) < 0.01, "and it is dark"); ok(s.lace() != "", "with nothing left to lace")
+	var end := at + p.lace_at(); for k in 12: p.slit(s, end, 0.1)
+	ok(p.glare.laced < 1.0, "cut, it opens again: %.2f" % p.glare.laced); was = p.glare.laced
+	# Away from the lacing a hole is burnt through all five skins.
+	var spot := at + Vector3(cos(2.2) * 33.0, MillGlare.HIGH, sin(2.2) * 33.0); for k in 10: p.slit(s, spot, 0.1)
+	ok(p.glare.holes.is_empty(), "not at once"); for k in 40: p.slit(s, spot, 0.1)
+	ok(p.glare.holes.size() == 1 and p.glare.laced == was, "a hole"); ok(p.glare.falls(out(33, 2.2)) > 0.9, "and light under it"); for k in 60: p.slit(s, spot, 0.1)
+	ok(p.glare.holes.size() == 1, "not two in one place"); s.about.assign([spot - Vector3(0, 1.4, 0)]); ok(s.lace() == "" and p.glare.holes.is_empty(), "laced over, it is gone"); p.slit(s, at + Vector3(500, 60, 0), 9.0); ok(p.glare.holes.is_empty(), "nothing out where there is no shade")
+	var d: Dictionary = JSON.parse_string(JSON.stringify(s.save())); d.parasol.held = 3; ok(not MillSim.new().restore(d), "junk is refused")
+
+
+## Waking the one at the last bed with what light there is: too much from near by, a little from far off, and none from behind a wall.
+func _ward() -> void:
+	var s := MillSim.new_game(); var p := s.parasol; var at := MillParasol.AT; s.about.assign([at + Vector3(39.0, 0, 5.0)]); p.held = true; p.glare.brake = 1.0; p.glare.rate = 0.0; p.glare.laced = 0.0; var chest: Vector3 = MillParasol.SITS + MillParasol.PARTS_AT[0]
+	ok(p.glare.falls(chest) < 0.01, "it is never in the sun itself"); p.glare.turn = atan2(-16.0, 39.7); ok(p.glare.falls(Vector3(39.7, 1.2, -16.0)) > 0.9, "but two steps from it one can be"); ok(p.glare.falls(Vector3(37.4, 1.2, -16.0)) < 0.1, "and not beside the roof light")
+	var set_ := func(from: Vector3, fuel: float) -> int: var n := s.add(MillParasol.FOIL, at + from); s.items[n].fuel = fuel; s.items[n].turn = Quaternion(Vector3.BACK, MillGlare.aimed(chest - from)); return n
+	var run := func(most: float) -> float:
+		var t := 0.0
+		while t < most and not p.sitter.awake and not p.sitter.cracked(): p.step(s, 0.1); t += 0.1
+		return t
+	var n: int = set_.call(Vector3(39.7, 1.2, -16.0), 1.0); var t: float = run.call(60.0); ok(p.sitter.cracked(), "a new sheet from close by cracks it: %.0f s" % t); ok(s.events.any(func(e: Dictionary) -> bool: return e.what == "cracks"), "aloud"); s.items[n].at = Vector3(5, 1, 40)
+	p.sitter = MillSitter.new(); n = set_.call(Vector3(39.7, 1.2, -16.0), 0.0); t = run.call(900.0); ok(p.sitter.awake, "an old dull one wakes it: %.0f s, %s" % [t, p.sitter.warm]); ok(s.events.any(func(e: Dictionary) -> bool: return e.what == "wakes"), "and it is told"); s.items[n].at = Vector3(5, 1, 40)
+	p.sitter = MillSitter.new(); p.glare.turn = atan2(9.0, 39.7); n = set_.call(Vector3(39.7, 1.2, 9.0), 1.0); t = run.call(900.0); ok(p.sitter.awake, "and so does a new one from the far end: %.0f s, %s" % [t, p.sitter.warm]); s.items[n].at = Vector3(5, 1, 40)
+	p.sitter = MillSitter.new(); p.glare.turn = atan2(-16.0, 32.0); n = set_.call(Vector3(32.0, 1.2, -16.0), 0.0); run.call(120.0); ok(p.sitter.warm[0] < 91.0, "through a wall, nothing: %.0f" % p.sitter.warm[0]); s.items[n].at = Vector3(5, 1, 40)
+	# In at the door, once it stands open, and down the room from a second sheet.
+	p.glare.turn = atan2(14.6, 31.0); var d := Vector3(39.7, 1.3, 14.6); var a: int = s.add(MillParasol.FOIL, at + Vector3(31.0, 1.2, 14.6)); s.items[a].turn = Quaternion(Vector3.BACK, MillGlare.aimed(d - Vector3(31.0, 1.2, 14.6))); var b: int = s.add(MillParasol.FOIL, at + d); s.items[b].turn = Quaternion(Vector3.BACK, ((chest - d).normalized() - Vector3(1, 0, 0)).normalized())
+	run.call(60.0); ok(p.sitter.warm[0] < 91.0, "the door is shut"); p.door = 1.0; run.call(60.0); ok(p.sitter.warm[0] > 100.0, "and with it open, in by two sheets: %.0f" % p.sitter.warm[0])
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(s.save())); var u := MillSim.new(); ok(u.restore(kept) and absf(u.parasol.sitter.warm[0] - p.sitter.warm[0]) < 0.01, "how far on it is, is kept"); kept.parasol.sitter = {}; ok(not MillSim.new().restore(kept), "junk is refused")
 
 
 func _kept() -> void:

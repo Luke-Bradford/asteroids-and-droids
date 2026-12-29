@@ -133,6 +133,13 @@ func gets(p: Vector3, faces: Vector3, area: float, sent: Array[Dictionary] = bea
 	return much
 
 
+## Watts to a square metre at a place, from whatever side.
+func shines(p: Vector3, sent: Array[Dictionary] = beams()) -> float:
+	var much := falls(p) * SUN
+	for b in sent: var w := _share(b, p); if w > 0.0 and not _stopped(b.from, p, [b.by]): much += w
+	return much
+
+
 func floats() -> bool: return not _sunk
 ## Sun on the bearing.
 func warms(watts: float, dt: float) -> void: bearing += watts * dt / HOLDS

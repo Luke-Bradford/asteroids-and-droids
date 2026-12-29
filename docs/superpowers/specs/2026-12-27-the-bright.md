@@ -155,12 +155,12 @@ The tear lets light by between 20 and 50 m from the mast. So **within 20 m it is
 | Stores | x 13 to 22, z -26 to -14, 2.7 m high. A slot in the roof, 0.25 by 5 m, at x 20.5 | One blade, 0.25 m wide, once a turn |
 | The foot of the mast | (0, 0, 0), a round house 7 m across, open on the side of the lock. Brake, and the bearing in its collar 3 m up | Never, unless somebody sends it there |
 | The line up the mast | From (2.2, 1, 0) to (2.2, 59, 0), hand over hand | Dark, close to the mast |
-| Back of the shade | y 59, seen from below: ribs, five skins, the edges of the tear, laced for its first four metres from the inner end | Along the edge of the tear |
+| Back of the shade | y 59, seen from below: ribs, five skins, the edges of the tear, laced for its first two metres from the inner end | Along the edge of the tear |
 | Her side | Open deck, x 22 to 36, z -22 to 22, with a rail along the inner edge | All of it, in turn |
 | Two alcoves | (34.6 to 36, z -13 to -10) and (34.6 to 36, z 2 to 5), roofed | Never |
 | Ward door | In the wall at x 36, z 14 to 15.2, under an eave 1.6 m deep. Its dark plate is beside it at z 16.8 | By mirror only |
-| The ward | x 36 to 46, z -20 to 12.6, 3.1 m high. Two rows of twelve beds, heads to the walls, 2.5 m apart. One long roof light over the aisle, x 41.0 to 42.0, z -16.6 to 11 | The blade comes down through it and walks down the aisle |
-| The last bed | At (44.6, -18.6), the far end from the door. Its stool is on the side of the aisle | The blade begins 2 m short of it |
+| The ward | x 36 to 43.4, z -20.2 to 12.6, 3.1 m high. Two rows of twelve beds, heads to the walls, 2.5 m apart, and on the far side of each a stool, all turned to the door. One long roof light over the aisle, x 39.2 to 40.2, z -17.2 to 11 | The blade comes down through it and walks down the aisle |
+| The last bed | Middle z -18.2, in the outer row, the far end from the door. Whoever sits beyond it, at (41.7, 0, -19.3), looks down the whole ward at whoever comes in | The blade begins 2 m short of it |
 | Way between | z 12.6 to 16, the lobby: coats, a slate, the words on the door | Never |
 
 The blade lands beside whoever is sitting there, not on them, and walks down the aisle to the door in about 35 seconds. To give them any, somebody has to catch the light on the way past, or bring it in from outside through the open door and down the aisle by two mirrors.
