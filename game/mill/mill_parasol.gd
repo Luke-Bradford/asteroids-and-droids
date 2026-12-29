@@ -4,9 +4,9 @@ extends RefCounted
 ## of her mast, with up towards the sun. How light goes is MillGlare's business. Rules only.
 
 const AT := Vector3(3000, 0, 3000)
-const SPACE := AABB(Vector3(-75, -14, -75), Vector3(150, 90, 150))
-## No further than this from there is part of the place.
-const REACH := 140.0
+const SPACE := AABB(Vector3(-75, -14, -75), Vector3(150, 150, 150))
+## Whoever has left it, and is no further off than this, was there last.
+const STRAYS := 400.0
 ## How cold what is round one is, in her shade.
 const DARK := 90.0
 ## A sheet of foil on a frame.
@@ -46,6 +46,15 @@ const BURNS := 2.5
 const SITS := Vector3(41.7, 0, -19.3)
 const PARTS_AT: Array[Vector3] = [Vector3(0, 0.95, 0.12), Vector3(0, 1.36, 0.08), Vector3(0, 0.80, 0.34), Vector3(0, 0.45, 0.30)]
 const COVERS: Array[float] = [1.0, 0.7, 0.30, 0.25]
+## The sheets there are: five in the racks, bright as when they were packed, and an old one on the trolley. Where, how turned, how good.
+const LIES: Array = [[Vector3(14.0, 1.25, -25.2), 0.0, 1.0], [Vector3(14.0, 1.25, -24.9), 0.0, 1.0], [Vector3(16.2, 1.25, -25.2), 0.0, 1.0], [Vector3(18.4, 1.25, -25.2), 0.0, 1.0], [Vector3(18.4, 1.25, -24.9), 0.0, 1.0], [Vector3(27.0, 1.05, -8.0), 90.0, 0.35]]
+## The droids have been here.
+const SEEN := "parasol"
+## How near the back of the shade one has to be to be holding to it.
+const HOLDS := 2.6
+## The cord up the mast, made fast to what turns, so that it goes round with that: how far out from the middle, and from where to where.
+const CORD := Vector3(1.5, 1.7, 59.0)
+static var LINE := MillSpan.new(AT + Vector3(CORD.x, CORD.y, 0), AT + Vector3(CORD.x, CORD.z, 0))
 
 var glare := MillGlare.new()
 var sitter := MillSitter.new()
@@ -77,8 +86,23 @@ func _gather(s: MillSim) -> void:
 	for n: int in s.items: var i: Dictionary = s.items[n]; if i.kind == FOIL and i.where == "world" and within(i.at): glare.sheets.append(MillGlare.Sheet.new(i.at - AT, (i.turn as Quaternion) * Vector3.BACK, 1.0 - clampf(i.fuel, 0.0, 1.0)))
 
 
+func _turns(dt: float) -> void:
+	glare.brake = move_toward(glare.brake, float(held), dt / TAKES); glare.step(dt); var out := Vector2(CORD.x, 0).rotated(glare.turn); LINE.a = AT + Vector3(out.x, CORD.y, out.y); LINE.b = AT + Vector3(out.x, CORD.z, out.y)
+
+
+## What runs on by itself where somebody else keeps the rules.
+func drift(s: MillSim, dt: float) -> void: _turns(dt); _gather(s); _stands()
+
+
+## How far whoever holds to the shade there is carried round in so long. Nowhere, if that is not at the shade.
+func goes_round(p: Vector3, dt: float) -> Vector3:
+	var q := p - AT; if absf(q.y - MillGlare.HIGH) > HOLDS or Vector2(q.x, q.z).length() > MillGlare.OVER + 1.0: return Vector3.ZERO
+	var to := Vector2(q.x, q.z).rotated(glare.rate * dt); return Vector3(to.x - q.x, 0, to.y - q.z)
+
+
 func step(s: MillSim, dt: float) -> void:
-	glare.brake = move_toward(glare.brake, float(held), dt / TAKES); glare.step(dt); if not s.about.any(within): return
+	_turns(dt); if not s.about.any(within): return
+	if not s.flags.has(SEEN): s.flags[SEEN] = true; for l: Array in LIES: s.items[s.add(FOIL, AT + l[0], l[1])].fuel = l[2]
 	_gather(s); _stands(); var sent := glare.beams()
 	for k in CELLS.size(): var c: Array = CELLS[k]; gets[k] = glare.gets(c[0], c[1], c[2], sent)
 	if gets[0] >= CELLS[0][3] and door < 1.0: door = minf(1.0, door + dt / RUNS)

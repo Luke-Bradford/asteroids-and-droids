@@ -710,7 +710,7 @@ func drift(dt: float) -> void:
 	if printing != "" and live("printer"): print_left = maxf(0.05, print_left - dt * pace("printer"))
 	if on.blast and live("blast"): open = minf(1.0, open + dt / 14.0 * pace("blast"))
 	if on.port and live("port"): port = minf(1.0, port + dt / 9.0 * pace("port"))
-	voyage.drift(self, dt); reel.step(dt); belt.step(dt); intake.drift(self, dt); sleds.along = clampf(sleds.along + sleds.speed * dt, MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF)
+	voyage.drift(self, dt); parasol.drift(self, dt); reel.step(dt); belt.step(dt); intake.drift(self, dt); sleds.along = clampf(sleds.along + sleds.speed * dt, MillSleds.HALF, MillSleds.LENGTH - MillSleds.HALF)
 
 
 ## What keeps the ship from leaving where it lies, or nothing.

@@ -74,7 +74,8 @@ static func _soft(inside: float, blur: float) -> float: return smoothstep(-maxf(
 
 ## How much of the sun gets to a place, 0 to 1. `but` is a sheet that does not count, for nothing is in its own shadow.
 func falls(p: Vector3, but: Sheet = null) -> float:
-	var much := _through(Vector2(p.x, p.z), BLURS * maxf(HIGH - p.y, 0.0))
+	if p.y > HIGH: return 1.0
+	var much := _through(Vector2(p.x, p.z), BLURS * (HIGH - p.y))
 	if much <= 0.0: return 0.0
 	for r in roofs:
 		if r.position.y < p.y: continue

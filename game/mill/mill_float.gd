@@ -182,6 +182,7 @@ func minds() -> bool: return game.sim.reel.by == 1 - game.sim.acting
 func unties() -> bool: return tied() and game.carrying < 0 and (on >= 0.0 or near or not loose())
 ## The lines there are to take hold of just now.
 func lines() -> Array[MillSpan]:
+	if MillParasol.within(middle()): return [MillParasol.LINE]
 	if MillTurn.within(middle()):
 		if MillTurn.top(middle()): return MillYards.UP
 		return [MillYards.HOIST]
@@ -249,6 +250,7 @@ func climb_along(go: Vector2, hurry: bool, hop: bool, dt: float) -> void:
 	pace = lerpf(pace, -go.y * _way * (ALONG.y if hurry else ALONG.x) * (QUICK if MillTurn.top(b.position) else 1.0) * lerpf(1.0, _share(), 0.45), 1.0 - exp(-dt * 6.0 * _share())); on += pace * dt
 	# At either end there is something better to stand on or hold to.
 	var jib := MillReel.JIB; var carried := rope != MillTender.ROPE and rope != jib
+	if rope == MillParasol.LINE and on <= rope.first() and pace < -0.2: on = rope.first(); leave(d * -1.2); return
 	if on <= rope.first() and pace < -0.2:
 		if carried: _over_to(jib.last(), jib); return
 		# From the jib one swings in over the rail, and down beside the reel.

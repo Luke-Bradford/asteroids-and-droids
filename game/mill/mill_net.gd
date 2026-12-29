@@ -238,6 +238,8 @@ func _perform(verb: String, args: Array) -> void:
 		"link": if hands.item < 0 and hands.end.is_empty() and args[0] < MillFire.HOOPS and mate.reaches(MillFire.grip(args[0]), ARM): sim.link(args[0])
 		"sow": if hands.item == args[0]: sim.items[args[0]].at = mate.at + Vector3(0, 1, 0); sim.sow(args[0])
 		"tap": if hands.item < 0 and hands.end.is_empty() and args[0] < 2 and mate.reaches(MillAftRoom.grip(args[0]), ARM): sim.tap(args[0])
+		"mast": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillParasol.AT + MillParasol.LEVER, ARM): sim.mast()
+		"lace": if hands.item < 0 and hands.end.is_empty(): sim.lace()
 		"hook_on": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_on()
 		"hook_off": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_off()
 		"let_go_pot": if mate.reaches(MillPour.lever_at(), ARM): sim.let_go_pot()
@@ -318,6 +320,7 @@ func _cut(cut: Array, dt: float) -> void:
 		"jaw": if cut[1] >= 0 and cut[1] < MillPot.JAWS and mate.reaches(MillTurn.STILL + MillPour._jaw_at(cut[1]), ARM + 1.5): sim.pot.saw(sim, cut[1], dt)
 		"hoar": if cut[1] in MillKettle.WAYS and mate.reaches(MillKettle.AT + (MillKettle.FACES[cut[1]][1] as Vector3), ARM + 1.5): sim.kettle.chip(cut[1], dt)
 		"floe": if cut[1] >= 0 and cut[1] < sim.kettle.floe.full.size() and mate.reaches(MillKettle.AT + MillFloe.middle(cut[1]), ARM + 1.0): game.kettle.long_way.hew(cut[1], (mate.at - MillKettle.AT - MillFloe.middle(cut[1])).normalized(), dt)
+		"skin": sim.parasol.slit(sim, cut[2], dt)
 		"leaf": if mate.reaches(game.yards.homes.door_at(), ARM + 1.5): sim.home.saw(sim, dt)
 		"bent": if cut[1] >= 0 and cut[1] < MillPot.BENT.size() and mate.reaches(MillTurn.STILL + Vector3(3.0, MillPot.BENT[cut[1]], 0), ARM + 2.0): sim.pot.shear(sim, cut[1], dt)
 

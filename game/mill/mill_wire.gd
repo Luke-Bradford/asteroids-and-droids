@@ -6,7 +6,7 @@ extends RefCounted
 ## What a guest may ask for, and what goes with it, a letter each:
 ## m a machine, c a cable, e one of its ends, p a socket, i a thing, k something that can be made or worn, s a shape, w a wreck,
 ## r a rock, f something noticed, v a speed, a a place, t a place and a turn, l places to weld.
-const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "sow": "i", "rearm": "i", "become": "s", "make": "k", "cast": "q", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "tap": "p", "hook_on": "", "hook_off": "", "let_go_pot": "", "winch": "p", "rise": "", "span_to": "p", "doze": ""}
+const VERBS := {"reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "sow": "i", "rearm": "i", "become": "s", "make": "k", "cast": "q", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "tap": "p", "mast": "", "lace": "", "hook_on": "", "hook_off": "", "let_go_pot": "", "winch": "p", "rise": "", "span_to": "p", "doze": ""}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
 const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under", "gallery", "fuel"]
@@ -24,6 +24,7 @@ const NEWS := {
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
 	"drawn_stop": {"which": "o"}, "down": {}, "brim": {}, "sank": {},
 	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "tap": {"which": "u", "out": "b"}, "dry": {}, "full": {}, "thaws": {}, "follows": {}, "sown": {}, "soaked": {"item": "q"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "tuck": {}, "made": {}, "lastlock": {"cut": "b"}, "given": {}, "sinks": {}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "latched": {"which": "u"}, "froze": {"which": "u"}, "freed": {"which": "u"}, "seized": {}, "hewn": {"at": "v"}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {}, "course": {}, "sails": {}, "arrived": {},
+	"mast": {"on": "b"}, "stitch": {}, "snip": {"at": "v"}, "holed": {"at": "v"}, "cracks": {}, "wakes": {},
 	"bite": {"at": "v", "along": "v", "wide": "x"},
 }
 ## These happen to one body and not to the ship: only whoever's it is hears of them.
@@ -104,7 +105,7 @@ static func _is_news(kind: String, v: Variant, sim: MillSim) -> bool:
 ## How somebody stands and what they are at, as it is sent twenty times a second.
 static func pose_of(at: Vector3, yaw: float, pitch: float, frame: Basis, lamp: bool) -> Dictionary: return {"k": "pose", "at": at, "yaw": yaw, "pitch": pitch, "up": frame.get_rotation_quaternion(), "lamp": lamp}
 ## What the torch is on: steel, a loose thing, a piece of a sled, or only the ship.
-const CUTS: Array[String] = ["steel", "thing", "piece", "ship", "jaw", "bent", "leaf", "hoar", "floe"]
+const CUTS: Array[String] = ["steel", "thing", "piece", "ship", "jaw", "bent", "leaf", "hoar", "floe", "skin"]
 
 
 static func is_pose(m: Dictionary, sim: MillSim) -> bool:
@@ -145,6 +146,8 @@ static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 			if d.reel.by != known.reel.by or d.reel.fast != known.reel.fast or d.reel.minds != known.reel.minds: return false
 		elif part == "sleep":
 			if ["lies", "willing", "asleep", "span"].any(func(k: String) -> bool: return d.sleep[k] != known.sleep[k]): return false
+		elif part == "parasol":
+			if d.parasol.held != known.parasol.held or d.parasol.glare.laced != known.parasol.glare.laced or d.parasol.glare.holes != known.parasol.glare.holes or d.parasol.sitter.awake != known.parasol.sitter.awake: return false
 		elif part not in SLOW: return false
 	return true
 

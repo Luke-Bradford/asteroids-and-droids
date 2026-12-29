@@ -16,7 +16,7 @@ func out(r: float, round_: float, y := 0.0) -> Vector3: return Vector3(cos(round
 
 
 func _init() -> void:
-	_shaft(); _shade(); _mirror(); _chain(); _skin(); _stops(); _kept(); _aboard(); _mast(); _skins(); _ward()
+	_shaft(); _shade(); _mirror(); _chain(); _skin(); _stops(); _kept(); _aboard(); _mast(); _skins(); _stock(); _ward()
 	print("GLARE %d checks, %d failed" % [good + bad, bad]); quit(mini(bad, 1))
 
 
@@ -121,6 +121,13 @@ func _mast() -> void:
 	ok(t < 600.0, "in the dark it takes hold again: %.0f s" % t)
 
 
+## What lies there is there when somebody first comes, and not again.
+func _stock() -> void:
+	var s := MillSim.new_game(); var foils := func() -> Array: return s.items.values().filter(func(i: Dictionary) -> bool: return i.kind == MillParasol.FOIL)
+	s.about.assign([Vector3(0, 0, 40)]); s.parasol.step(s, 0.1); ok(foils.call().is_empty(), "none while nobody is there"); s.about.assign([MillParasol.AT + Vector3(6, 0, -15)]); s.parasol.step(s, 0.1)
+	var all: Array = foils.call(); ok(all.size() == MillParasol.LIES.size() and all.all(func(i: Dictionary) -> bool: return MillParasol.within(i.at)), "%d sheets" % all.size()); ok(all.filter(func(i: Dictionary) -> bool: return i.fuel < 0.5).size() == 1, "one of them old"); s.items.clear(); s.parasol.step(s, 0.1); ok(foils.call().is_empty(), "and only once")
+
+
 ## The tear laced and unlaced, a hole cut and mended.
 func _skins() -> void:
 	var s := MillSim.new_game(); var p := s.parasol; var at := MillParasol.AT; ok(absf(p.glare.laced - MillParasol.BEGUN) < 0.001, "somebody had begun on it"); p.glare.turn = 0.7; p.glare.rate = 0.0; p.held = true
@@ -134,6 +141,8 @@ func _skins() -> void:
 	ok(p.glare.holes.is_empty(), "not at once"); for k in 40: p.slit(s, spot, 0.1)
 	ok(p.glare.holes.size() == 1 and p.glare.laced == was, "a hole"); ok(p.glare.falls(out(33, 2.2)) > 0.9, "and light under it"); for k in 60: p.slit(s, spot, 0.1)
 	ok(p.glare.holes.size() == 1, "not two in one place"); s.about.assign([spot - Vector3(0, 1.4, 0)]); ok(s.lace() == "" and p.glare.holes.is_empty(), "laced over, it is gone"); p.slit(s, at + Vector3(500, 60, 0), 9.0); ok(p.glare.holes.is_empty(), "nothing out where there is no shade")
+	# In front of it there is nothing in the way; and whoever holds to the back of it goes round with it.
+	ok(p.glare.falls(Vector3(30, 61.0, 20)) == 1.0, "all of the sun, in front"); ok(p.goes_round(at + Vector3(30, 40, 0), 1.0) == Vector3.ZERO, "nothing carries one half way up"); p.glare.rate = TAU / MillGlare.ROUND; var by := p.goes_round(at + Vector3(30, 59, 0), 1.0); ok(absf(by.length() - 0.628) < 0.01 and by.z > 0.6, "and at the shade it does: %s" % by); p.glare.rate = 0.0
 	var d: Dictionary = JSON.parse_string(JSON.stringify(s.save())); d.parasol.held = 3; ok(not MillSim.new().restore(d), "junk is refused")
 
 

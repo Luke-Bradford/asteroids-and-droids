@@ -153,7 +153,7 @@ func _put(name: String, at: Vector3, yaw := 0.0) -> MeshInstance3D: var m := gam
 
 ## What falls here falls outwards, and is carried to the side as it goes.
 func step(dt: float) -> void:
-	if not game.follows(): _tells()
+	_who(); if not game.follows(): _tells()
 	if not anybody():
 		if not _built: for id: int in game.things: _hold(id, true)
 		return
@@ -166,10 +166,17 @@ func step(dt: float) -> void:
 		i.apply_central_force((t.weight(i.position) + t.sideways(i.linear_velocity)) * i.mass); i.sleeping = false
 
 
+## Where everybody is, in the order the rules know them by: whoever's ship it is, and then the guest.
+func _who() -> void:
+	var at := game.sim.about; var own := game.body.position; var other := game.net != null and game.net.mate.here; at.clear()
+	if game.follows(): at.append(game.net.mate.at if other else own); at.append(own)
+	else: at.append(own); if other: at.append(game.net.mate.at)
+
+
 ## What only the ship can say for certain, for it may be the other droid that is there: that somebody is, and that the board has come aboard.
 func _tells() -> void:
-	var s := game.sim; s.about.clear(); s.about.append(game.body.position); if game.net != null and game.net.mate.here: s.about.append(game.net.mate.at)
-	if anybody() and MillTurn.within(s.about[-1]): s.flags.aboard = true
+	var s := game.sim
+	if anybody() and s.about.any(MillTurn.within): s.flags.aboard = true
 	if s.flags.has("board"): return
 	for id: int in game.things: if game.things[id].kind == MillHome.BOARD: var p: Vector3 = game.things[id].position; if p.x < MillReel.OVER and not MillTurn.within(p) and p.length() < 300.0: s.flags.board = true
 
