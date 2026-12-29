@@ -7,16 +7,15 @@ extends RefCounted
 const KIND := "Sleeve"
 ## Where a thing is kept that is on its way.
 const IN := "sleeve"
-## Kilograms a hoop is by itself. A droid is DROID, and as a walker or a climber reaches so far from its middle.
+## Kilograms a hoop is by itself. A droid weighs what its shape does, and as a walker or a climber reaches so far from its middle.
 const KG := 25.0
-const DROID := 75.0
 const WALKER := 0.44
 const CLIMBER := 0.20
 ## Seconds from one to the other, and how far from its middle a hoop takes things when it is wide.
 const LATE := 3.0
 const RIM := 0.58
 ## Kilograms out of balance that would shut it, but for the least it can be.
-const SHUTS := 300.0
+const SHUTS := 400.0
 const LEAST := 0.06
 ## Nothing comes out slower than this, or nearer to the hoop, and what is this near and going in is in.
 const PUSH := 0.6
@@ -75,6 +74,9 @@ func step(dt: float) -> Array[Dictionary]:
 		c.left -= dt; if c.left > 0.0: still.append(c); continue
 		var h := hoops[c.to]; bears[c.to] -= c.kg; out.append({"to": c.to, "what": c.what, "at": h * Transform3D(Basis(c.turn as Quaternion), c.at), "speed": h.basis.orthonormalized() * (c.speed as Vector3)})
 	coming = still; return out
+
+
+static func reach_of(shape: String) -> float: return CLIMBER if shape == "climber" else WALKER
 
 
 ## Whoever is on the way: how much of the way is left, or -1.

@@ -9,12 +9,13 @@ const B := Vector3(-3.6, 0.72, 127.0)
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
 	while not g.ready_to_play: await process_frame
-	await frames(20); g.dread.wait = 9999.0; var part := OS.get_environment("PART"); await _set_up()
+	await frames(20); g.dread.wait = 9999.0; var part := OS.get_environment("PART"); if part != "house": await _set_up()
 	match part:
 		"stone": await _stone()
 		"walk": await _walk()
 		"lift": await _lift()
 		"fall": await _fall()
+		"house": await _house()
 	check(_errors.count == 0, "no script or shader errors"); print("SLEEVE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -42,12 +43,13 @@ func _stone() -> void:
 
 func _walk() -> void:
 	await put(A + Vector3(0, -0.6, -3.0)); await face(A); await idle(4.0); _still("self"); key(KEY_W, true); var ok := await until(func() -> bool: return g.sleeves.inside(), 3.0); key(KEY_W, false); check(ok, "in: %s" % g.body.position); await idle(1.0); _still("way1"); await idle(1.3); _still("way2"); check(await until(func() -> bool: return not g.sleeves.inside(), 3.0), "out"); await idle(0.4); _still("there"); check(g.body.position.distance_to(B) < 3.0, "at the other: %s" % g.body.position)
-	await idle(1.0); await face(B); _still("back"); key(KEY_W, true); await idle(1.5); key(KEY_W, false); check(not g.sleeves.inside(), "it is too narrow to go back"); await put(Vector3(B.x, 0.05, B.z) + hoop(1).basis.z * 1.2 + Vector3(0, 0, 2.0)); var n := stone(B + hoop(1).basis.z * 0.9); g.things[n].linear_velocity = -hoop(1).basis.z * 3.0; await idle(0.6); check(g.sim.items[n].where == MillSleeve.IN, "a stone first"); await put(Vector3(B.x, 0.05, B.z) + hoop(1).basis.z * 2.4); await face(B); key(KEY_W, true); ok = await until(func() -> bool: return g.sleeves.inside(), 3.0); key(KEY_W, false); check(ok, "and then oneself"); await idle(4.0); check(g.body.position.distance_to(A) < 3.5, "home: %s" % g.body.position)
+	await idle(1.0); await face(B); _still("back"); key(KEY_W, true); await idle(1.5); key(KEY_W, false); check(not g.sleeves.inside(), "it is too narrow to go back"); await put(Vector3(B.x, 0.05, B.z) + hoop(1).basis.z * 1.2 + Vector3(0, 0, 2.0)); var n := stone(B + hoop(1).basis.z * 0.9, "Stone60"); g.things[n].linear_velocity = -hoop(1).basis.z * 3.0; await idle(0.6); check(g.sim.items[n].where == MillSleeve.IN, "a stone first"); await put(Vector3(B.x, 0.05, B.z) + hoop(1).basis.z * 2.4); await face(B); key(KEY_W, true); ok = await until(func() -> bool: return g.sleeves.inside(), 3.0); key(KEY_W, false); check(ok, "and then oneself"); await idle(4.0); check(g.body.position.distance_to(A) < 3.5, "home: %s" % g.body.position)
 
 
 func _lift() -> void:
-	for k in 4: var n := stone(A + hoop(0).basis.z * 0.9 + Vector3(0, 0.1, 0), "Rubble" if k < 3 else "JunkMotor"); g.things[n].linear_velocity = -hoop(0).basis.z * 4.0; await idle(0.6); check(g.sim.items[n].where == MillSleeve.IN, "stone %d is in" % k)
-	await put(B + Vector3(3.0, -0.6, 2.0)); await face(B); await idle(1.0); _still("before"); await idle(4.0); print("  weighs ", s().weighs(1), " at ", hoop(1).position); _still("rises"); check(s().weighs(1) < -90.0, "lighter than nothing"); check(hoop(1).position.y < 0.7, "but it was set down, and holds: %s" % hoop(1).position)
+	for k in 4: var n := stone(A + hoop(0).basis.z * 0.9 + Vector3(0, 0.1, 0), "Stone60"); g.things[n].linear_velocity = -hoop(0).basis.z * 4.0; await idle(0.6); check(g.sim.items[n].where == MillSleeve.IN, "stone %d is in" % k)
+	await put(B + Vector3(3.0, -0.6, 2.0)); await face(B); await idle(1.0); _still("before"); await idle(4.0); print("  weighs ", s().weighs(1), " ", s().bears, " ", s().coming, " at ", hoop(1).position); for id: int in g.things: if g.sim.items[id].where == MillSleeve.IN or g.things[id].position.distance_to(hoop(1).position) < 4.0: print("   ", g.sim.items[id].kind, " ", g.sim.items[id].where, " ", g.things[id].position, " ", g.sim.weight(id))
+	_still("rises"); check(s().weighs(1) < -200.0, "lighter than nothing"); check(hoop(1).position.y < 0.7, "but it was set down, and holds: %s" % hoop(1).position)
 	# Taken hold of, it takes one with it.
 	await put(Vector3(B.x, 0.05, B.z) - hoop(1).basis.z * 1.5); await face(hoop(1).position); await idle(0.3); await click(); await idle(0.1); check(g.carrying == s().ids[1], "in hand: %s" % [g.look]); var was := g.body.position.y; await idle(2.0); print("  ", was, " to ", g.body.position.y); _still("up"); print("  hoop ", hoop(1).position); check(g.body.position.y > was + 1.5, "and up one goes: %.1f" % g.body.position.y)
 	# Let go of up there it is gone to the roof, and one comes down.
@@ -62,3 +64,22 @@ func _fall() -> void:
 	await put(Vector3(B.x, 0.05, B.z) - hoop(1).basis.z * 1.5); await face(hoop(1).position); await idle(0.3); await click(); await idle(0.4); check(g.carrying == s().ids[1] and not s().set_[1], "off its feet: %s" % [g.look]); _still("carried"); await click(); await idle(2.5); check(s().set_[1], "and where it lands it holds: %s" % hoop(1).position); _still("landed")
 	# Face to face, with oneself between: in the one ahead is seen one's own back, as it was.
 	hoop(0).stand(Transform3D(Basis(Vector3.UP, PI), Vector3(0.6, 0.67, 124.0))); hoop(1).stand(Transform3D(Basis.IDENTITY, Vector3(0.6, 0.67, 118.4))); s().set_ = [true, true]; await put(Vector3(0.6, 0.05, 121.2)); await face(hoop(0).position); await idle(4.0); _still("me"); key(KEY_D, true); await idle(0.4); key(KEY_D, false); await idle(1.5); _still("behind")
+
+
+## The weigh house, from its lock to the window: through the bars by a hoop, the bolt, and up to the gallery on the other hoop.
+func _house() -> void:
+	var at := MillGate.AT; await put(MillGate.WAKES); await idle(2.0); check(s().there(), "two hoops"); await face(at + Vector3(0, 2.5, 2)); await idle(3.5); _still("arrives"); await put(at + Vector3(-2.2, 0.05, -4.2)); await face(hoop(0).position); await idle(3.6); _still("hoop"); await face(at + Vector3(6, 0.8, -4)); await idle(0.4); _still("stones")
+	await face(hoop(0).position); key(KEY_W, true); var ok := await until(func() -> bool: return g.sleeves.inside(), 3.0); key(KEY_W, false); check(ok, "in at the near one"); await until(func() -> bool: return not g.sleeves.inside(), 5.0); await idle(0.5); check(g.body.position.z - at.z > MillGate.BARS, "behind the bars: %s" % (g.body.position - at)); _still("pen")
+	await face(at + MillGate.BOLT); check(await steer(at + Vector3(-5.2, 0, 6.6), 0.35), "to the bolt"); await face(at + MillGate.BOLT); await idle(0.3); _still("bolt"); check(g.look.get("what", "") == "bolt", "the bolt: %s" % [g.look]); await tap(KEY_E); check(await until(func() -> bool: return g.sim.gate.open >= 1.0, 6.0), "the gate runs aside")
+	# The far hoop is lighter by the one who came through it. It is taken out by the gate, and there is little enough falling on the way.
+	await put(hoop(1).position - Vector3(0, 0.62, 0) + hoop(1).basis.z * 1.5); await face(hoop(1).position); await idle(0.3); await click(); await idle(0.3); check(g.carrying == s().ids[1], "the far hoop: %s" % [g.look]); print("  together ", MillMap.SHAPES.walker.weighs + s().weighs(1), " kg, ", g.sleeves.bears_up())
+	await steer(at + Vector3(4.0, 0, 4.4), 0.4); check(await steer(at + Vector3(4.0, 0, 0.0), 0.4), "out with it by the gate: %s" % (g.body.position - at)); _still("gate"); check(await steer(at + Vector3(2.0, 0, -0.6), 0.4), "to below the gallery's edge"); g.yaw = PI; g.pitch = -0.55; await idle(0.8); print("  held ", hoop(1).position - at, hoop(1).basis.y); await click(); await idle(0.6); print("  hoop ", hoop(1).position - at, " set ", s().set_[1]); check(s().set_[1], "held to the floor it stays down"); _still("set")
+	# On this side, stones into the near one: it takes little more, for whoever came through weighs on it already.
+	var own := hoop(1); await put(at + Vector3(-2.2, 0.05, -4.4)); var into := 0
+	for id: int in g.sim.items.keys():
+		if g.sim.items[id].kind != "Stone40" or g.things[id].position.z - at.z > 0.0 or into >= 2: continue
+		await put(at + Vector3(4.6, 0.05, g.things[id].position.z - at.z)); await face(g.things[id].position); await idle(0.3); await click(); await idle(0.4); if not check(g.carrying == id, "a stone in hand: %s" % [g.look]): continue
+		await steer(at + Vector3(0.5, 0, -5.4), 0.6); await steer(at + Vector3(-2.2, 0, -4.4), 0.3); await face(hoop(0).position); await idle(0.4); key(KEY_W, true); ok = await until(func() -> bool: return g.sim.items[id].where == MillSleeve.IN, 4.0); key(KEY_W, false); check(ok, "and in"); into += 1
+	await idle(3.6); check(s().weighs(1) < -190.0, "two stones lighter: %s" % s().weighs(1)); print("  at ", own.position - at); _still("light")
+	# Up.
+	await steer(at + Vector3(2.0, 0, -3.4), 0.4); await steer(hoop(1).position + Vector3(0, 0, -1.5), 0.3); await face(hoop(1).position); await idle(0.4); await click(); await idle(0.2); check(g.carrying == s().ids[1], "hold of it: %s" % [g.look]); await face(at + Vector3(2.0, 6.0, 6.0)); check(await until(func() -> bool: return g.body.position.y - at.y > MillGate.GALLERY + 1.2, 12.0), "and up: %.1f" % (g.body.position.y - at.y)); _still("up"); key(KEY_W, true); ok = await until(func() -> bool: return g.body.position.z - at.z > MillGate.BARS + 1.0, 6.0); key(KEY_W, false); check(ok, "over the rail: %s" % (g.body.position - at)); await click(); await idle(1.5); check(absf(g.body.position.y - at.y - MillGate.GALLERY) < 0.2, "and down on the gallery: %s" % (g.body.position - at)); await face(at + Vector3(0, 7, 12)); await idle(0.4); _still("window")

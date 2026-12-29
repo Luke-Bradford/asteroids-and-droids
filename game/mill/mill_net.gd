@@ -240,6 +240,10 @@ func _perform(verb: String, args: Array) -> void:
 		"tap": if hands.item < 0 and hands.end.is_empty() and args[0] < 2 and mate.reaches(MillAftRoom.grip(args[0]), ARM): sim.tap(args[0])
 		"mast": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillParasol.AT + MillParasol.LEVER, ARM): sim.mast()
 		"wrist": sim.wrist()
+		"bolt": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillGate.BOLT, ARM): sim.bolt()
+		"enter":
+			var hoop: MillItem = game.things.get(sim.sleeve.ids[args[0]]) if args[0] < 2 and sim.sleeve.there() else null
+			if hoop != null and hands.item != hoop.id and args[1].origin.distance_to(hoop.position) < 1.8 and mate.reaches(hoop.position, ARM + 1.0) and sim.enter(args[0], args[1], args[2]) == "": hands.end = []; if hands.item >= 0: _put_down((game.things[hands.item] as MillItem).transform, Vector3.ZERO)
 		"lace": if hands.item < 0 and hands.end.is_empty(): sim.lace()
 		"hook_on": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_on()
 		"hook_off": if mate.reaches(MillPour.hook_at(sim.pot), ARM + 0.5): sim.hook_off()
@@ -272,7 +276,7 @@ func _part_from(id: int) -> void: if hands.item != id and game.things.has(id): (
 func _put_down(at: Transform3D, going: Vector3) -> void:
 	var id: int = hands.item; hands.item = -1; if not game.things.has(id): return
 	var t: MillItem = game.things[id]; _gives(id); if sim.items[id].where != "world" or game.carrying == id: return
-	t.transform = Transform3D(Basis(at.basis.get_rotation_quaternion()), at.origin); t.loose(); t.linear_velocity = going.limit_length(THROWS)
+	t.transform = Transform3D(Basis(at.basis.get_rotation_quaternion()), at.origin); t.loose(); t.linear_velocity = going.limit_length(THROWS); game.sleeves.set_down(t)
 
 
 ## It is gone: what it held lies where it stood, and so does what was on its back.

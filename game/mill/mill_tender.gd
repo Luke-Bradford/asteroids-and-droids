@@ -65,6 +65,7 @@ func holds(s: MillSim) -> bool: return s.on.dray and alive(s)
 ## How hard things fall at a place, beside how they fall in the ship. `near` is what her own floors do close by: out of her, nothing falls.
 func pull(s: MillSim, p: Vector3, near: float) -> float:
 	if aboard(p): return PULL if holds(s) else 0.0
+	if MillGate.within(p): return MillGate.pull(p)
 	if MillTurn.within(p): return s.turn.pull(p) if p.y < MillTurn.middle(p).y else 0.0
 	return near * (1.0 - smoothstep(FADES.x, FADES.y, p.x))
 ## Nothing falls here at all.

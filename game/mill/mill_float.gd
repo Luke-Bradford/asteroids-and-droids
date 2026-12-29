@@ -108,6 +108,7 @@ func leap() -> void:
 func fetched() -> void:
 	if jets.brought != MillJets.NOT: return
 	if MillParasol.within(game.body.position): game.wake_at(MillParasolRoom.WAKES, "Your line wound you back."); return
+	if MillGate.within(game.body.position): game.wake_at(MillGate.WAKES, "Your line wound you back."); return
 	if MillKettle.within(game.body.position) or game.body.position.distance_to(MillTurn.STILL) < MillWire.FAR: _set_off(); jets.brought = MillJets.OVER; footed = false; game.climb.grips = false; game.hud.tell("You fell off it. The ship has you."); return
 	var beam := game.sim.intake.pull(game.sim) > 0.0; leave(game.body.velocity); footed = false; _snag = 0.0; jets.bring(beam); game.climb.grips = false; game.air.at("motion" if beam else "servo", middle(), 0.6, 0.5, 10.0); game.hud.tell("The ship has you." if beam or not game.sim.reel.is_home() else "A line from the ship has you.")
 

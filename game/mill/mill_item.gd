@@ -25,7 +25,7 @@ var _damps := Vector2(0.15, 0.6)
 
 
 func setup(hall: MillHall, n: int, what: Dictionary) -> void:
-	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND else _hoop(); if model.get_parent() != self: model.reparent(self, false)
+	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND and not MillGate.STONES.has(kind) else _plain(); if model.get_parent() != self: model.reparent(self, false)
 	model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if kind == MillSleeve.KIND: MillSleeves.solid(self)
 	elif OPEN.has(look):
@@ -41,7 +41,12 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
 
 
-func _hoop() -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = MillSleeves.plain(); add_child(m); return m
+## What is not modelled yet: a hoop, or a cut stone as big as its weight, with that cut in it on two sides.
+func _plain() -> MeshInstance3D:
+	var m := MeshInstance3D.new(); add_child(m); if kind == MillSleeve.KIND: m.mesh = MillSleeves.plain(); return m
+	var wide := pow(MillGate.STONES[kind] / 2800.0, 1.0 / 3.0); var b := BoxMesh.new(); b.size = Vector3(wide * 1.12, wide * 0.90, wide); b.material = Hall.paint("plinth", true, 0.5, false); m.mesh = b
+	for s: float in [-1.0, 1.0]: var l := Label3D.new(); l.text = "%d" % MillGate.STONES[kind]; l.font = MillHud.BOLD; l.font_size = 64; l.pixel_size = wide * 0.45 / 64.0; l.modulate = Color(0.05, 0.05, 0.05); l.outline_size = 0; l.shaded = true; l.double_sided = false; l.position.z = s * (wide * 0.5 + 0.002); l.rotation.y = 0.0 if s > 0.0 else PI; m.add_child(l)
+	return m
 
 
 ## Stand it somewhere, still, or let it go.
@@ -57,7 +62,7 @@ func afloat() -> void: _new = 3; gravity_scale = 0.0
 ## What is out among the rocks is lit as they are, and nothing slows it.
 var _out := false
 func _lit() -> void:
-	_out = MillPick.out(position) and not MillTurn.within(position); var aboard := MillKettle.within(position) or MillParasol.within(position); linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE if _out else RigidBody3D.DAMP_MODE_COMBINE; angular_damp_mode = linear_damp_mode as int as RigidBody3D.DampMode; linear_damp = 0.0 if _out else _damps.x; angular_damp = 0.02 if _out else _damps.y
+	_out = MillPick.out(position) and not MillTurn.within(position); var aboard := MillKettle.within(position) or MillParasol.within(position) or MillGate.within(position); linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE if _out else RigidBody3D.DAMP_MODE_COMBINE; angular_damp_mode = linear_damp_mode as int as RigidBody3D.DampMode; linear_damp = 0.0 if _out else _damps.x; angular_damp = 0.02 if _out else _damps.y
 	for m: Node in find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = MillRock.ADRIFT if _out and not aboard else 1
 
 
