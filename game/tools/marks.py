@@ -1126,6 +1126,8 @@ def melt():
     yield "argon", arrow("ARGON 4 BAR", YELLOW, BLACK, 52)
     yield "drained", words(["drained 8 may", "both sides"], HAND, 74, (44, 42, 38), much=0.25)
     yield "swl", plate(["Safe load 5 t", "Proved 8 t   HW-2"], (150, 152, 150), BLACK, 40, None, much=0.2)
+    for k in (1, 2, 3):
+        yield f"burnt{k}", burnt(k * 11)
     yield "rail", plate(["Safe load 1 t on this rail"], CREAM, BLACK, 44, None, much=0.2)
     yield "maker", plate(["Cold hearth furnace 4 t  3000 kW", "Tay Forge, Dundee  2258"], (150, 152, 150), BLACK, 36, "CH-4", much=0.12)
     yield "winchplate", plate(["Hoist winch 4.2 kW  gear 186:1", "Rope 110 mm  320 m"], (150, 152, 150), BLACK, 36, "W-1", much=0.16)
@@ -1163,6 +1165,19 @@ def trodden(seed, w=800, h=300):
     a = np.asarray(lines.filter(ImageFilter.GaussianBlur(0.8)), np.float32).copy()
     a[..., 3] = np.clip(np.maximum(a[..., 3], (0.03 + 0.15 * noise(w, h, 9) * noise(w, h, 60) * 2) * 255), 0, 255) * soft
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def burnt(seed, w=400, h=300):
+    """Where something white hot was set down on dark iron: a skin of grey scale left in the middle, thin and flaked, and the iron black round it."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    off = np.hypot((x - w / 2) / (w * 0.46), (y - h / 2) / (h * 0.44)) + (noise(w, h, 110, seed) - 0.5) * 0.75 + (noise(w, h, 24, seed + 1) - 0.5) * 0.30
+    fine = noise(w, h, 7, seed + 2)
+    grey, black = np.clip((0.62 - off) / 0.50, 0, 1) * np.clip((fine - 0.34) / 0.22, 0, 1), np.clip((1.0 - off) / 0.45, 0, 1)
+    tone = np.array([19, 18, 17]) * (1 - grey[..., None]) + np.array([128, 122, 114]) * grey[..., None]
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = tone
+    img[..., 3] = np.maximum(black * 0.80, grey * 0.80) * np.clip(np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / 14, 0, 1) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
 def dusted(seed, w=420, h=300):
