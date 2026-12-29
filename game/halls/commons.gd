@@ -24,6 +24,9 @@ const WARM: Array = [Color(1.0, 0.90, 0.775), 12.0]
 ## Skins, and light in the air. OLD=1 shows it as it was.
 ## How much of the plain light of a place is left to the skins there, as the rest of what is drawn there has it (MillGame._open_eyes).
 const REST := 0.018
+## What its windows let through of the sun: old glass, and dust on it. And how far eyes open in here, where so much of the room is out of that sun.
+const GLASS := 0.49
+const EYES := 1.13
 static func baked() -> bool: return not OS.has_environment("OLD")
 
 
@@ -69,6 +72,8 @@ func build(with_power := true) -> void:
 		if fakes and _burns(k): _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
 		# The strips that hang close over something are lamps too: the light in the air is told a metre apart, which is too far for a shelf.
 		if powered and baked() and _burns(k): _under(Vector3(10.68, 4.50, z))
+		# Up in the hole where a ceiling panel hangs open: what comes back off that panel, or the plates over it are black.
+		if powered and again and k in OPEN: var u := SpotLight3D.new(); u.position = Vector3(11.45, 4.32, z + 0.62); u.rotation_degrees.x = 90; u.spot_angle = 50; u.spot_angle_attenuation = 1.0; u.spot_range = 2.0; u.light_color = WARM[0]; u.light_energy = 0.22; u.light_specular = 0.1; hang(u)
 		if powered and again: for b: Array in SHELVES.get(k, []): _shelf(b, z)
 		elif powered and baked() and k != WAY: _small(Vector3(13.82, 2.10, z), WARM[0], 0.20, 1.9); (_of("commons").lights.back() as Light3D).light_specular = 0.0
 		for s: float in ([-1.0, 1.0] if fakes and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)

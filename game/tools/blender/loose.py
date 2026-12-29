@@ -222,7 +222,8 @@ def rack():
         for sz in (-1, 1):
             angle(p, "mill_frame", (sx * 0.322, low, sz * 0.270), (sx * 0.322, high, sz * 0.270), (-sx, 0, 0), (0, 0, -sz), 0.045)
             # Its feet: a bent tab each, and the bolt still in it.
-            p.box("mill_frame", at(sx * 0.290, -0.7140, sz * 0.245), (0.080, 0.008, 0.090), 0.002)
+            p.box("mill_frame", at(sx * 0.283, -0.7140, sz * 0.243), (0.094, 0.008, 0.094), 0.002)
+            p.box("mill_frame", at(sx * 0.300, -0.690, sz * 0.246), (0.006, 0.048, 0.080), 0.001)
             if (sx, sz) != (1, 1):
                 bolt(p, at(sx * 0.285, -0.710, sz * 0.240, sx * 20 + sz * 9), 0.013)
             else:  # this one let go: its shank, snapped off short
@@ -230,9 +231,40 @@ def rack():
         w = at(sx * 0.3250, 0.0, 0, sx * 90)
         a, b = 0.262, 0.665
         folded(p, "mill_grey", [(-a, -b), (a, -b), (a, b), (-a, b)], w, 0.0025, 0.012, 0.22)
-        for y in (-0.30, 0.30):  # pressed so that it does not drum
-            loft(p, "mill_grey", w @ at(0, y, 0.001), [(0.40, 0.44, 0.03, 0.0), (0.38, 0.42, 0.024, 0.0035), (0.36, 0.40, 0.02, 0.0037)], n=3)
-    folded(p, "mill_grey", [(-0.31, -b), (0.31, -b), (0.31, b), (-0.31, b)], at(0, 0, -0.2735, 180), 0.0025, 0.012, 0.22)
+        # Pressed so that it does not drum; slots to breathe by, above; a hollow with a bar in it to lift it by, one each side.
+        loft(p, "mill_grey", w @ at(0, -0.40, 0.001), [(0.40, 0.34, 0.03, 0.0), (0.38, 0.32, 0.024, 0.0035), (0.36, 0.30, 0.02, 0.0037)], n=3)
+        for k in range(9):
+            y = 0.545 - k * 0.030
+            p.box("shadow", w @ at(0, y - 0.006, 0.0016), (0.360, 0.010, 0.001), 0)
+            p.box("mill_grey", w @ at(0, y + 0.002, 0.0035, 0, -38), (0.372, 0.013, 0.002), 0, "mill_grey")
+        loft(p, "mill_frame", w @ at(0, 0.10, 0.0005), [(0.250, 0.130, 0.020, 0.0), (0.250, 0.130, 0.020, 0.0030), (0.238, 0.118, 0.016, 0.0040)], n=3)
+        p.box("shadow", w @ at(0, 0.10, 0.0044), (0.205, 0.086, 0.0006), 0)
+        p.lathe("steel", w @ at(0, 0.110, 0.0010, 0, 0, 90), [(0, -0.100), (0.0075, -0.100), (0.0075, 0.100), (0, 0.100)], 9)
+    # Its back: plate, and in that a door for whoever had to get at the wiring. Two hinges, a catch turned by a key, a bar to pull, and what it is.
+    w = at(0, 0, -0.2600, 180)
+    folded(p, "mill_grey", [(-0.31, -b), (0.31, -b), (0.31, b), (-0.31, b)], w, 0.0025, 0.012, 0.22)
+    pierced(p, "mill_frame", w @ at(0, 0.075, 0.0035), rounded(0.540, 1.100, 0.018, 3), [rounded(0.488, 1.048, 0.012, 3)], 0.006, 0.0015, "mill_frame")
+    p.box("shadow", w @ at(0, 0.075, 0.0016), (0.490, 1.050, 0.0008), 0)
+    pierced(p, "skin_pale", w @ at(0, 0.075, 0.0060), rounded(0.480, 1.040, 0.010, 3), [], 0.007, 0.0015, "skin_pale")
+    for y in (-0.21, 0.36):  # swages
+        loft(p, "skin_pale", w @ at(-0.020, y, 0.0090), [(0.340, 0.300, 0.026, 0.0), (0.326, 0.286, 0.020, 0.0035), (0.310, 0.270, 0.016, 0.0037)], n=3)
+    for y in (-0.32, 0.47):
+        p.lathe("steel", w @ at(-0.247, y, 0.0110), [(0, -0.050), (0.0070, -0.050), (0.0070, 0.050), (0, 0.050)], 9)
+        for dx in (-0.017, 0.022):
+            p.box("steel", w @ at(-0.247 + dx, y, 0.0085), (0.030, 0.084, 0.003), 0.0008)
+            for dy in (-0.028, 0.028):
+                screw(p, w @ at(-0.247 + dx * 1.3, y + dy, 0.0100), 0.0055)
+    p.pipe("steel", [w @ Vector(v) for v in ((0.198, -0.020, 0.0085), (0.198, -0.020, 0.0240), (0.198, 0.130, 0.0240), (0.198, 0.130, 0.0085))], 0.0055, 0.010, 9)
+    p.lathe("steel", w @ at(0.198, 0.200, 0.0095, 0, FACE), [(0.0210, 0), (0.0210, 0.0040), (0.0180, 0.0060), (0, 0.0060)], 16)
+    p.box("shadow", w @ at(0.198, 0.200, 0.0157, 0, 0, 24), (0.022, 0.0036, 0.0006), 0)
+    p.box("mill_yellow", w @ at(-0.020, 0.075, 0.0105), (0.300, 0.070, 0.0022), 0.0006, "mill_yellow")  # its plate: a word stamped big, two lines small
+    for k, wide in enumerate((0.030, 0.018, 0.034, 0.026, 0.012, 0.030)):
+        p.box("shadow", w @ at(-0.140 + k * 0.040, 0.086, 0.0119), (wide, 0.026, 0.0005), 0)
+    for y, wide in ((0.060, 0.21), (0.050, 0.15)):
+        p.box("shadow", w @ at(-0.150 + wide / 2, y, 0.0119), (wide, 0.0035, 0.0005), 0)
+    for x in (-0.15, 0.03, 0.17):  # the glands its leads left by, cut through when it was pulled
+        p.lathe("steel", w @ at(x, -0.580, 0.0015, 0, FACE), [(0.030, 0), (0.030, 0.006), (0.022, 0.009), (0.022, 0.016), (0.014, 0.018), (0.014, 0.004), (0, 0.004)], 14)
+        p.lathe("cable", w @ at(x, -0.580, 0.0050, 0, FACE), [(0.0125, 0), (0.0125, 0.0200), (0.0100, 0.0215), (0, 0.0195)], 10)
     # The lid, lapping over the sides; the pan.
     lid = [(-0.330, -0.290), (0.330, -0.290), (0.330, 0.290), (-0.330, 0.290)]
     folded(p, "mill_grey", lid, up(0, 0.7085, 0), 0.003, 0.034, 0.26, False)
@@ -261,7 +293,7 @@ def rack():
         p.box("skin_pale", q @ at(0.205, h * 0.25, 0.0055), (0.075, 0.024, 0.001), 0)
     for k in range(4):  # what the missing ones were wired to
         x = -0.17 + k * 0.105
-        flex(p, [(x, -0.02, -0.262), (x + 0.02, -0.03, -0.10), (x - 0.01, -0.12, 0.03 + k * 0.03), (x + 0.03, -0.172 - (k % 2) * 0.012, 0.16)], 0.0085, "cable", False, "bronze", 7)
+        flex(p, [(x, -0.02, -0.255), (x + 0.02, -0.03, -0.10), (x - 0.01, -0.12, 0.03 + k * 0.03), (x + 0.03, -0.172 - (k % 2) * 0.012, 0.16)], 0.0085, "cable", False, "bronze", 7)
     p.done()
 
 

@@ -1043,8 +1043,11 @@ def planter(name, seed, lit_bar=True):
         if lit_bar:
             tip = Vector((x + q.uniform(-0.06, 0.06), top - 0.04, 0.03))
             root = Vector((x, 0.455, zz))
-            p.tube("lagging", root, tip, 0.0011, 4)
-            much = q.uniform(0.35, 1.0)
+            tip.y = top - 0.0275  # tied: a turn of it about the lamp, and the knot
+            p.tube("lagging", root, tip, 0.0024, 5)
+            p.pipe("lagging", [(tip.x, top - 0.029, -0.026), (tip.x, top - 0.029, 0.086), (tip.x, top + 0.0055, 0.086), (tip.x, top + 0.0055, -0.026), (tip.x, top - 0.029, -0.026)], 0.0024, 0.004, 5)
+            p.lathe("lagging", at(tip.x, top - 0.040, 0.03), [(0, -0.008), (0.006, -0.004), (0.006, 0.004), (0, 0.009)], 7)
+            much = 1.0 if k % 4 else q.uniform(0.55, 0.85)  # what lived long enough got to the top
             line = []
             for j in range(int(26 * much)):
                 t = j / 25
@@ -1125,9 +1128,9 @@ def balcony(name, vent=False, opened=False):
     for z in (-2.06, -0.83, 0.83, 2.06):
         foot = lambda x: -0.46 - 0.62 * (max(0.0, 3.28 - x) / 3.6) ** 1.5  # noqa: E731
         xs = [-0.42 + 3.70 * k / 9 for k in range(10)]
-        holes = [[(x + r * math.cos(j * math.tau / 14), y + r * math.sin(j * math.tau / 14)) for j in range(14)] for x, y, r in ((0.10, -0.52, 0.12), (0.52, -0.46, 0.10), (0.88, -0.42, 0.08))]
-        pierced(p, "crew_slate", at(0, 0, z), [(xs[0], -0.050), *((x, foot(x)) for x in xs), (xs[-1], -0.050)], holes, 0.010, 0.002, "crew_slate")
-        skin(p, "crew_slate", [[Vector((x, foot(x) - v, z + s)) for s, v in ((-0.045, 0), (0.045, 0), (0.045, 0.010), (-0.045, 0.010))] for x in xs[:4]])
+        holes = [[(x + r * math.cos(j * math.tau / 14), y + r * math.sin(j * math.tau / 14)) for j in range(14)] for x, y, r in ((0.52, -0.46, 0.10), (0.88, -0.42, 0.08))]
+        pierced(p, "crew_grey", at(0, 0, z), [(xs[0], -0.050), *((x, foot(x)) for x in xs), (xs[-1], -0.050)], holes, 0.010, 0.002, "crew_grey")
+        skin(p, "crew_grey", [[Vector((x, foot(x) - v, z + s)) for s, v in ((-0.045, 0), (0.045, 0), (0.045, 0.010), (-0.045, 0.010))] for x in xs[:4]])
     # The ceiling, hung under them.
     slope = lambda x: -0.470 - 0.105 * (max(0.0, 3.28 - x) / 2.3) ** 1.3  # noqa: E731
     cuts = [-2.5, -1.25, 0.0, 1.25, 2.5]
@@ -1141,7 +1144,24 @@ def balcony(name, vent=False, opened=False):
             panel(p, w, -wide / 2, wide / 2, -(b - a) / 2, (b - a) / 2, "crew_cream", 0.0, 0.008, 0.012, 0.0035, seed=k)
             if vent and k == 2 and x1 < 2.6:
                 louvre(p, w, 0.10, 0.0, 0.62, 0.50, 13)
-    p.box("shadow", at(2.10, -0.430, 0), (2.36, 0.004, L), 0)
+    if not opened:
+        p.box("shadow", at(2.10, -0.430, 0), (2.36, 0.004, L), 0)
+    else:  # over the one that is down one sees up between the cantilevers: the plate the floor lies on, its stiffeners, and wadding still in one bay
+        for x0, x1, z0, z1 in ((0.92, 3.28, -2.5, -1.27), (0.92, 3.28, 0.02, 2.5), (2.54, 3.28, -1.27, 0.02)):
+            p.box("shadow", at((x0 + x1) / 2, -0.430, (z0 + z1) / 2), (x1 - x0, 0.004, z1 - z0), 0)
+        p.box("crew_cream", at(1.90, -0.054, -0.625), (2.00, 0.008, 1.40), 0, "crew_cream")
+        for x in (1.30, 1.72, 2.14, 2.56):
+            p.box("primer", at(x, -0.082, -0.625), (0.006, 0.050, 1.40), 0.001, "primer")
+            p.box("primer", at(x + 0.018, -0.105, -0.625), (0.040, 0.005, 1.40), 0.001, "primer")
+        for z in (-1.30, 0.05):
+            p.box("crew_grey", at(1.90, -0.245, z), (2.00, 0.375, 0.006), 0, "crew_grey")
+        p.box("crew_grey", at(2.60, -0.245, -0.625), (0.006, 0.375, 1.40), 0, "crew_grey")
+        p.pipe("crew_grey", [(1.02, -0.150, -0.36), (2.58, -0.150, -0.36)], 0.016, 0, 10)
+        for x in (1.30, 1.72, 2.14):
+            p.lathe("alu", at(x + 0.02, -0.150, -0.36, 0, 0, 90), [(0.016, -0.010), (0.021, -0.010), (0.021, 0.010), (0.016, 0.010)], 12)
+        for k_, x in enumerate((1.51, 1.93)):
+            p.box("crew_felt", at(x, -0.100, -1.06, 0, 0, 2 - 3 * k_), (0.37, 0.060, 0.42), 0.016, "crew_felt")
+            p.box("strap", at(x, -0.133, -1.06), (0.37, 0.003, 0.026), 0.001, "strap")
     p.box("crew_grey", at(1.012, -0.500, 0), (0.010, 0.170, L), 0)
     # The lamp: a deep reflector in a drawn body, its glass sunk.
     y = slope(2.73) - 0.010
@@ -1159,10 +1179,16 @@ def balcony(name, vent=False, opened=False):
         y += 0.0
         p.tube(m, (x, y, -2.5), (x, y, 2.5), r, 14)
         for z in (-2.06, -0.83, 0.83, 2.06):
-            p.lathe("rubber", at(x, y, z, 0, 90), [(r, -0.013), (r + 0.007, -0.011), (r + 0.007, 0.011), (r, 0.013)], 12)  # where it goes through the web
+            p.lathe("rubber", at(x, y, z, 0, 90), [(r, -0.030), (r + 0.006, -0.028), (r + 0.006, 0.028), (r, 0.030)], 14)  # where it goes through the web
         if m == "lagging":
             for z in (-1.7, -0.4, 0.4, 1.4, 2.3):
                 p.lathe("strap", at(x, y, z, 0, 90), [(r, -0.018), (r + 0.002, -0.017), (r + 0.002, 0.017), (r, 0.018)], 14)
+    for z in (-2.06, -0.83, 0.83, 2.06):  # a plate bolted on either side of the web packs them all where they go through it
+        rings_ = [[(x + (r + 0.0062) * math.cos(j * math.tau / 14), y + (r + 0.0062) * math.sin(j * math.tau / 14)) for j in range(14)] for x, y, r in ((0.02, -0.735, 0.042), (0.150, -0.755, 0.024), (0.235, -0.765, 0.016), (0.290, -0.765, 0.016))]
+        for s in (-1, 1):
+            pierced(p, "alu", at(0, 0, z + s * 0.0085), moved(rounded(0.440, 0.150, 0.020, 4), 0.148, -0.742), rings_, 0.007, 0.0012, "alu")
+            for x, y in ((-0.052, -0.688), (0.092, -0.690), (0.200, -0.690), (0.345, -0.690), (-0.052, -0.796), (0.092, -0.796), (0.200, -0.796), (0.345, -0.796)):
+                nut(p, at(x, y, z + s * 0.012) @ at(0, 0, 0, 0, FACE * s), 0.0075)
     fit.tray(p, (0.62, -0.62, -2.5), (0.62, -0.62, 2.5), 0.26, len(name), 9, [0.44, 1.67, 3.33, 4.56], (1, 0, 0), "alu")
     for s in (-1, 1):  # where two lengths of it meet, the cables go through a packed block, and come out in another order
         loft(p, "crew_slate", at(0.62, -0.600, s * 2.5 - (0.10 if s > 0 else 0)), [(0.285, 0.115, 0.010, 0.0), (0.300, 0.130, 0.012, 0.008), (0.300, 0.130, 0.012, 0.099)] if s > 0 else [(0.300, 0.130, 0.012, 0.001), (0.300, 0.130, 0.012, 0.092), (0.285, 0.115, 0.010, 0.10)], n=2)

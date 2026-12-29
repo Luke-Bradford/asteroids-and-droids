@@ -1435,10 +1435,26 @@ def berths():
     yield "lane", lane(6)
 
 
+def bumped(size, seed=17):
+    """What the corners of carts left on a wall, all at one height: long flat smears of black rubber, and through them, finer, the scratches where
+    a bolt got down to the metal."""
+    q, w, h = random.Random(seed), 1000, 604
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for k in range(46):
+        bare = k > 27
+        x, y, a = q.gauss(w / 2, 150), q.gauss(h / 2, 74), q.gauss(0.0, 0.05)
+        long, wide = q.uniform(60, 250) * (0.7 if bare else 1), q.uniform(1.5, 4) if bare else q.uniform(4, 26)
+        ends = [(max(24, min(w - 24, x + s * long * np.cos(a))), max(24, min(h - 24, y + s * long * np.sin(a)))) for s in (-1, 1)]
+        one = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ImageDraw.Draw(one).line(ends, fill=(*((168, 166, 158) if bare else (24, 23, 22)), q.randint(150, 235) if bare else q.randint(60, 165)), width=max(2, int(wide)))
+        img = Image.alpha_composite(img, one.filter(ImageFilter.GaussianBlur(0.8 if bare else q.uniform(1.5, 6))))
+    return worn(img, 0.40, 50).resize(size, Image.LANCZOS)
+
+
 def airlock():
     """Between the mill and the crew: how to come in clean, and how to go out and come back."""
     want = {"suits", "kick", "spilt", "hand1", "hand2", "tag1", "tag2", "tag3", "scale1"}
-    yield from ((name, img) for name, img in quarters() if name in want)
+    yield from ((name, bumped(img.size) if name == "kick" else img) for name, img in quarters() if name in want)
     for k in (1, 2):
         yield f"worn{k}", rubbed(110 + k)
     yield "living", words(["LIVING SIDE"], STENCIL, 260, (74, 82, 87), pad=20, much=0.25, spread=3)

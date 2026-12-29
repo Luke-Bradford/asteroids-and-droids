@@ -89,8 +89,10 @@ def floor(name, seed, way=None):
     `way`: from where to where it is left out, for a way down."""
     p, q, L = Raw(name), random.Random(seed), BAY
     spans = [(-14.0, 14.0)] if way is None else [(-14.0, way[0]), (way[1], 14.0)]
-    for a, b in spans:
-        p.box("shadow", at((a + b) / 2, -0.104, 0), (b - a, 0.192, L), 0)
+    for a, b in spans:  # what is under it stops short of the two channels that the lines of light lie in
+        ends = [a, *(x for s in (-9.0, 9.0) if a < s < b for x in (s - 0.055, s + 0.055)), b]
+        for c, d in zip(ends[::2], ends[1::2]):
+            p.box("shadow", at((c + d) / 2, -0.104, 0), (d - c, 0.192, L), 0)
     if way:  # a lip of steel round the hole
         for x in way:
             p.box("steel", at(x, -0.10, 0), (0.05, 0.21, L), 0.004, "steel")
@@ -125,30 +127,30 @@ def floor(name, seed, way=None):
     # The two lines of light, each in its own drawn section, in lengths. A length here and there has gone.
     for s in (-1, 1):
         x = s * 9.0
-        for u in (-1, 1):
-            p.box("alu", at(x + u * 0.098, 0.0008, 0), (0.044, 0.0086, L), 0.002, "alu")
-            for k in range(7):
-                p.lathe("steel", at(x + u * 0.098, 0.0050, (k - 3) * L / 7), [(0.0060, 0.0), (0.0048, 0.0010), (0, 0.0006)], 7)
-        p.box("crew_slate", at(x, -0.004, 0), (0.152, 0.006, L), 0)
-        for k in range(4):
+        for u in (-1, 1):  # a flange to tread on, screwed down, and the side of the channel under its edge
+            p.box("alu", at(x + u * 0.092, 0.0008, 0), (0.084, 0.0086, L), 0.002, "alu")
+            p.box("crew_slate", at(x + u * 0.052, -0.012, 0), (0.004, 0.022, L), 0)
+            for k in range(9):
+                p.lathe("steel", at(x + u * 0.103, 0.0050, (k - 4) * L / 9), [(0.0115, 0.0), (0.0098, 0.0014), (0.0050, 0.0014), (0.0050, 0.0004), (0, 0.0004)], 10)
+        p.box("crew_slate", at(x, -0.021, 0), (0.108, 0.004, L), 0)
+        for k in range(4):  # each length: a lens sunk below the tread, bars across it for heels, and a cap where the next begins
             z = (k - 1.5) * L / 4
-            p.box("strip" if s < 0 and (seed, k) not in ((4, 0), (6, 2)) or (seed, s, k) in ((4, 1, 1), (4, 1, 2)) else "strip_dead", at(x, 0.0005, z), (0.090, 0.0050, L / 4 - 0.075), 0.001)
-            p.box("alu", at(x, 0.0008, z + L / 8), (0.152, 0.0086, 0.034), 0.0015, "alu")
+            p.box("strip" if s < 0 and (seed, k) not in ((4, 0), (6, 2)) or (seed, s, k) in ((4, 1, 1), (4, 1, 2)) else "strip_dead", at(x, -0.0135, z), (0.066, 0.0090, L / 4 - 0.150), 0.002)
+            for j in range(-2, 3):
+                p.box("alu", at(x, -0.0030, z + j * 0.205), (0.099, 0.0070, 0.010), 0.001, "alu")
+            p.box("alu", at(x, 0.0002, z + L / 8), (0.0985, 0.0086, 0.165), 0.0015, "alu")
+            for j in (-1, 1):
+                p.lathe("steel", at(x, 0.0045, z + L / 8 + j * 0.056), [(0.0115, 0.0), (0.0098, 0.0014), (0.0050, 0.0014), (0.0050, 0.0004), (0, 0.0004)], 10)
     for x in (-5.42, -3.70, 3.70, 5.42):
         track(p, x)
     if seed == 3:
         plate(p, 6.28, 0.62, 0.92, 0.92, "stay")
-        mark(p, up(-7.6, 0.0004, -0.4), "worn1", 1.5, 4), mark(p, up(1.2, 0.0004, 1.3), "worn2", 1.4, 80)
     elif seed == 4:
         plate(p, -6.28, -1.30, 0.92, 0.70)
         plate(p, 10.35, 0.0, 0.70, 0.50)
-        mark(p, up(4.6, 0.0004, 0.9), "worn1", 1.6, 95)
         mark(p, up(9.95, 0.0004, 1.7), "spilt", 0.42, 30)
     else:
         plate(p, -1.0, 1.60, 0.92, 0.92)
-        mark(p, up(3.0, 0.0004, -1.0), "worn2", 1.5, 12)
-    for x, z, name_, high, turn in ((10.4, -1.2, "worn1", 1.3, 88), (-10.6, 0.8, "worn2", 1.2, 95)):
-        mark(p, up(x, 0.0004, z), name_, high, turn + seed * 9)
     return p.done()
 
 
@@ -325,6 +327,11 @@ def left_wall(p, kind, seed):
     upper_pads(p, w, [-2.06, -1.03, 0.0, 1.03, 2.06], seed, ("crew_wool",))
 
 
+def top_shut(p):
+    """Over the head of the window, from the back of the panels out to the skin: or the sun slips in above the frame, and draws a line on the floor."""
+    p.box("sun_stop", frame(HEAD - 0.02, 0, -0.165), (BAY, 0.012, 0.300), 0)
+
+
 def window(p, shade):
     """Glass from the seat to the shoulder: three panes to a bay, each held in by a ring of screws, in a frame deep enough to stand a cup on."""
     s0, s1 = HEAD, FOOT
@@ -347,12 +354,15 @@ def window(p, shade):
             for e in (-1, 1):
                 nut(p, frame(m + c + e * (h / 2 + 0.042), (k - 5.5) * (wide - 0.3) / 12, 0.132) @ at(pitch=FACE), 0.0080)
     sheet_of(p, "crew_glass", s0 + 0.1, s1 - 0.1, 0.1 - HALF, HALF - 0.1, 0.022, 40, 0.3)
+    top_shut(p)
     if shade:  # a blind run half way down the top pane, and stuck there
         for s in (HEAD + 0.24,):
             loft(p, "alu", frame(s, -HALF + 0.12, 0.185) @ at(0, 0, 0, 90), [(0.10, 0.10, 0.03, 0.0), (0.10, 0.10, 0.03, HALF * 2 - 0.24)], n=4)
-        a, b, slot = HEAD + 0.24, HEAD + 2.35, p._slot("blind")
+            for z in (-HALF + 0.10, HALF - 0.10):  # what holds its roller
+                p.box("crew_slate", frame(s, z, 0.170), (0.024, 0.130, 0.110), 0.004, "crew_slate")
+        a, b, slot = HEAD + 0.05, HEAD + 2.35, p._slot("blind")  # wider than its pane and from over its top, or the sun draws lines round it on the floor
         n, k_ = 14, 10
-        vs = [[p.bm.verts.new(on(a + (b - a) * j / n, 0.150 + 0.012 * math.sin(i * 1.9 + j * 0.35) * (j / n), -HALF + 0.16 + (HALF * 2 - 0.32) * i / k_)) for i in range(k_ + 1)] for j in range(n + 1)]
+        vs = [[p.bm.verts.new(on(a + (b - a) * j / n, 0.150 + 0.012 * math.sin(i * 1.9 + j * 0.35) * (j / n), -HALF + 0.06 + (HALF * 2 - 0.12) * i / k_)) for i in range(k_ + 1)] for j in range(n + 1)]
         for j in range(n):
             for i in range(k_):
                 for back_ in (0, 1):
@@ -360,7 +370,7 @@ def window(p, shade):
                     f.material_index, f.smooth = slot, True
                     c = f.calc_center_median()
                     p.inward.append((f, c + (Vector((0, 5, 0)) - c) * (-1 if back_ else 1)))
-        p.box("alu", frame(b, 0, 0.150), (HALF * 2 - 0.30, 0.030, 0.016), 0.003, "alu")
+        p.box("alu", frame(b, 0, 0.150), (HALF * 2 - 0.11, 0.030, 0.016), 0.003, "alu")
     # A rail to hold, at the height of a hand, across the lowest pane.
     w = frame(LONG - 1.32, 0, 0.13)
     loft(p, "crew_bronze", w @ at(-HALF + 0.10, 0, 0.070, 90), [(0.034, 0.018, 0.008, 0.0), (0.034, 0.018, 0.008, HALF * 2 - 0.20)], n=3)
@@ -540,15 +550,22 @@ def bed():
                 c = Vector((3.32 * math.cos(a), 0.416, 3.32 * math.sin(a)))
                 p.pipe("strap", [c, c + Vector((0.05, 0.004, 0.03)), c + Vector((0.09, 0.010, -0.02))], 0.004, 0.01, 5)
             continue
-        nu, nv = 30, 8
+        # Close together by the seams and the edges, where it turns; wide apart over the middle.
+        us = [(t + (1 - math.cos(math.pi * i / 26)) / 2) / 3 for t in range(3) for i in range(26)] + [1.0]
+        vv = [(1 - math.cos(math.pi * j / 16)) / 2 for j in range(17)]
+        nu, nv = len(us) - 1, len(vv) - 1
 
         def spot(i, j, k=k, a0=a0, a1=a1):
-            u, v = i / nu, j / nv
+            u, v = us[i], vv[j]
             a, r = a0 + (a1 - a0) * u, 2.985 + 0.640 * v
-            third = abs(math.sin(math.pi * u * 3))  # sewn across in two places
-            rim = min(1.0, min(u, 1 - u) * 3.2 / 0.05) ** 0.5 * min(1.0, min(v, 1 - v) * 0.64 / 0.05) ** 0.5 * min(1.0, 0.55 + third * 2.2)
+            seam_ = min(abs(u - 1 / 3), abs(u - 2 / 3)) * 3.2  # sewn across in two places, metres from the nearer
+            edge = min(min(u, 1 - u) * 3.2, min(v, 1 - v) * 0.64)
+            t_ = min(1.0, edge / 0.055)
+            rim = math.sqrt(1 - (1 - t_) ** 2) * (1 - 0.34 * math.exp(-(seam_ / 0.030) ** 2))
+            # Cloth that has been sat on goes slack: it is drawn into small folds at every seam, and they die out over a hand's breadth.
+            pull = math.exp(-seam_ / 0.10) * math.sin(v * 41 + 3 * math.sin(v * 9 + k)) + 0.8 * math.exp(-edge / 0.07) * math.sin((u * 3.2 * 27 if edge == min(v, 1 - v) * 0.64 else v * 30) + 2 * math.sin(u * 23 + k))
             sat = 0.34 * math.exp(-(((u * 3 + k * 0.37) % 1.0 - 0.5) / 0.26) ** 2 - ((v - 0.55) / 0.34) ** 2)
-            n_ = noise.noise(Vector((r * math.cos(a) * 7, r * math.sin(a) * 7, k))) * 0.006
+            n_ = noise.noise(Vector((r * math.cos(a) * 7, r * math.sin(a) * 7, k))) * 0.006 + pull * 0.0042 + noise.noise(Vector((u * 31, v * 7, k + 5))) * 0.004
             return Vector((r * math.cos(a), 0.436 + 0.080 * rim * (1 - sat) + n_ * rim, r * math.sin(a)))
         vs = [[p.bm.verts.new(spot(i, j)) for i in range(nu + 1)] for j in range(nv + 1)]
         for j in range(nv):
@@ -654,7 +671,7 @@ def creeper():
     for k in range(26):
         a = q.uniform(0, math.tau)
         turn = a
-        line = [Vector((d * math.cos(a), y, d * math.sin(a))) for d, y in ((2.6, 0.44), (2.84, 0.645), (3.10, 0.545), (3.66, 0.525), (3.76, 0.25), (3.95, 0.02))]
+        line = [Vector((d * math.cos(a), y, d * math.sin(a))) for d, y in ((2.30, 0.40), (2.50, 0.455), (2.67, 0.560), (2.73, 0.668), (2.86, 0.654), (2.985, 0.664), (3.03, 0.585), (3.10, 0.545), (3.36, 0.535), (3.62, 0.542), (3.72, 0.48), (3.735, 0.28), (3.76, 0.09), (3.90, 0.016))]  # up out of the soil, over the rim, across the seat and down
         for _ in range(q.randint(8, 34)):
             turn += q.gauss(0, 0.32)
             line.append(line[-1] + Vector((math.cos(turn), 0, math.sin(turn))) * 0.22)
@@ -663,7 +680,7 @@ def creeper():
         for _ in range(2):  # no stem turns a corner: cut its corners, and cut them again
             soft = [soft[0], *(v for m, n in zip(soft, soft[1:]) for v in (m.lerp(n, 0.25), m.lerp(n, 0.75))), soft[-1]]
         p.pipe("bark", soft[::1 if len(soft) < 60 else 2] + [soft[-1]] * (len(soft) % 2 == 0 and len(soft) >= 60), q.uniform(0.004, 0.011), 0, 5)
-        for c in line[3:]:
+        for c in line[4:]:
             for _ in range(q.randint(1, 5)):
                 dry_leaf(p, at(c.x + q.uniform(-0.09, 0.09), c.y + q.uniform(0.002, 0.050), c.z + q.uniform(-0.09, 0.09), q.uniform(0, 360), q.uniform(-24, 24), q.uniform(-30, 34)), q.uniform(0.040, 0.085), q, "ivy", "leaf" if q.random() < 0.72 else "bark" if q.random() < 0.7 else "straw")
     return p.done()
