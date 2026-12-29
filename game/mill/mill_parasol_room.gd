@@ -93,7 +93,7 @@ func _solids() -> void:
 	var way := Vector3(-LOCK.x, 0, -LOCK.z).normalized(); _drum = Node3D.new(); var drum := _drum; drum.position = LOCK; drum.basis = Basis.looking_at(-way); add_child(drum)
 	for k in 12: var a := k * TAU / 12.0; var m := _bars(Vector3(-0.33, 1.15, -1.3), Vector3(0.33, 1.3, 1.3), drum, false); m.transform = Transform3D(Basis(Vector3.BACK, a), Vector3(0, 1.15, 0)) * m.transform; MillSolid.box(drum, (m.mesh as BoxMesh).size, m.position, m.rotation)
 	var lid := _bars(Vector3(-1.2, 0, -1.42), Vector3(1.2, 2.35, -1.3), drum, false); MillSolid.box(drum, (lid.mesh as BoxMesh).size, lid.position)
-	_stores(); _mast(); _ward(); _side(); _over()
+	_stores(); _mast(); _ward(); _side(); _over(); MillParasolLeft.solids(self)
 
 
 ## Plates laid on one solid slab, so that there is no edge for a foot to find.

@@ -215,7 +215,7 @@
 "para_side": {"colour": [0.235, 0.23, 0.205], "scan": "Plastic018B", "metres": 0.75, "rough": 0.5, "grain": 0.35, "bump": 0.5, "wear": 0.7, "chips": 0.13, "dirt": 0.45, "walked": 0.75, "under": [0.21, 0.21, 0.2], "bleaches": 1.0},
 "para_pale": {"colour": [0.38, 0.40, 0.385], "scan": "Plastic018B", "metres": 1.1, "rough": 0.3, "grain": 0.15, "bump": 0.2, "wear": 0.55, "chips": 0.03, "dirt": 0.18, "under": [0.17, 0.18, 0.18], "bleaches": 0.6},
 "para_ward": {"colour": [0.41, 0.42, 0.40], "scan": "Plastic018B", "metres": 1.1, "rough": 0.3, "grain": 0.15, "bump": 0.2, "wear": 0.6, "chips": 0.03, "dirt": 0.18, "under": [0.2, 0.205, 0.2], "bleaches": 0.6},
-"para_new": {"colour": [0.33, 0.365, 0.36], "scan": "Plastic018B", "metres": 1.1, "rough": 0.42, "grain": 0.4, "wear": 0.4, "chips": 0.02, "dirt": 0.4, "under": [0.2, 0.2, 0.2], "bleaches": 0.3},
+"para_new": {"colour": [0.255, 0.325, 0.315], "scan": "Plastic018B", "metres": 1.1, "rough": 0.42, "grain": 0.4, "wear": 0.4, "chips": 0.02, "dirt": 0.4, "under": [0.2, 0.2, 0.2], "bleaches": 0.3},
 "para_frame": {"colour": [0.165, 0.185, 0.185], "scan": "Metal046B", "metres": 0.8, "rough": 0.5, "grain": 0.7, "wear": 0.7, "chips": 0.12, "dirt": 0.6, "under": [0.34, 0.345, 0.34], "bleaches": 0.7},
 "para_rail": {"colour": [0.4, 0.385, 0.335], "scan": "Plastic018B", "metres": 0.8, "rough": 0.44, "grain": 0.45, "wear": 1.0, "chips": 0.3, "dirt": 0.4, "under": [0.4, 0.4, 0.385], "bleaches": 0.5},
 "para_mast": {"colour": [0.36, 0.355, 0.33], "scan": "Paint004", "metres": 0.8, "rough": 0.42, "grain": 0.6, "bump": 0.6, "wear": 0.5, "chips": 0.03, "dirt": 0.6, "under": [0.05, 0.05, 0.05]},
