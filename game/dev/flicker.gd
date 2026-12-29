@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|commons|tender|ship|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|commons|tender|ship|parasol|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -39,6 +39,10 @@ func _initialize() -> void:
 	if OS.get_environment("ONLY") == "kettle":
 		g.sim.voyage.here = MillVoyage.OUTER; g.sim.voyage.bound = MillVoyage.OUTER; g.sim.kettle.floe.full.fill(0); g.sim.kettle.floe.turns += 1; g.sim.kettle.leaf[1] = 1.0; g.sim.kettle.aft.gate = 1.0; g.sim.kettle.aft.leaves[0] = 1.0; g.sim.kettle.aft.leaves[5] = 0.5; g.body.position = MillKettle.AT + Vector3(0, 0.1, -3.0); g._was_at = g.body.position; for f in 90: await process_frame
 		for q: Vector3 in [Vector3(0.1, 1.4, -4.0), Vector3(0, 1.4, -8.0), Vector3(0, 1.4, -14.5), Vector3(0.6, 1.5, -18.0), Vector3(-1.8, 1.4, -17.0), Vector3(7.0, 1.4, -16.0), Vector3(16.0, 1.4, -16.0), Vector3(29.4, 1.5, -15.9), Vector3(43.0, 1.4, -15.8), Vector3(49.6, 1.4, -16.0), Vector3(51.0, 1.4, -18.0), Vector3(52.4, 1.4, -14.0), Vector3(55.3, 1.4, -16.0), Vector3(55.6, 1.4, -12.6), Vector3(60.0, 1.4, -23.3), Vector3(76.0, 1.4, -23.3), Vector3(98.0, 1.4, -23.3), Vector3(70.0, 1.4, -9.6), Vector3(104.0, 1.4, -9.6), Vector3(88.0, 4.0, -16.0), Vector3(60.0, 5.0, -16.0), Vector3(0, 1.4, 3.0), Vector3(4.0, 2.0, 5.0), Vector3(30.0, 2.0, -6.0), Vector3(63.0, 3.0, -2.0), Vector3(63.0, 2.0, -31.0), Vector3(90.0, 11.5, -16.0), Vector3(125.0, 5.0, -14.0), Vector3(90.0, -4.0, -16.0)]: tom.append(MillKettle.AT + q)
+	# The Parasol: her deck from the lock to the ward's door, the linen room, and up at the shade.
+	if OS.get_environment("ONLY") == "parasol":
+		g.body.position = MillParasolRoom.WAKES; g._was_at = g.body.position; for f in 90: await process_frame
+		for q: Vector3 in [Vector3(6.4, 1.32, -14.6), Vector3(8.0, 1.2, -18.0), Vector3(2.6, 1.32, -4.6), Vector3(1.6, 1.32, 2.2), Vector3(-2.4, 1.32, 0.4), Vector3(-6.0, 1.32, 8.0), Vector3(12.0, 1.32, 2.0), Vector3(20.0, 1.32, -6.0), Vector3(24.4, 1.32, -8.0), Vector3(28.6, 1.32, -7.0), Vector3(33.4, 1.32, -11.5), Vector3(35.2, 1.32, -11.5), Vector3(33.4, 1.32, -4.0), Vector3(35.2, 1.32, 3.5), Vector3(33.6, 1.32, 9.0), Vector3(34.4, 1.32, 14.6), Vector3(34.6, 1.32, 16.8), Vector3(26.0, 1.32, 16.0), Vector3(24.4, 1.32, -20.0), Vector3(16.2, 1.32, -13.0), Vector3(16.2, 1.32, -17.0), Vector3(20.5, 1.32, -20.0), Vector3(16.2, 1.32, -23.4), Vector3(13.9, 1.32, -23.6), Vector3(18.6, 1.32, -23.6), Vector3(2.4, 9.0, 1.0), Vector3(3.0, 57.0, 1.6), Vector3(24.0, 58.4, 1.0)]: tom.append(MillParasol.AT + q)
 	# The bed in the garden, grown.
 	if OS.get_environment("ONLY") == "garden":
 		g.sim.garden.sown = true; g.sim.garden.wet = MillGarden.NEEDS; for k in MillGarden.PLOTS: g.sim.garden.plots[k] = 1.0 - 0.1 * k

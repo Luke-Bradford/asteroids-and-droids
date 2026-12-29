@@ -7,6 +7,11 @@
 // Out where there is no air: the planet's face lights what the sun does not, and no dust has ever settled.
 #include "res://kit/harrow_near.gdshaderinc"
 #endif
+#ifdef SHAFT
+// Under the Parasol's shade, where the sun comes round.
+#include "res://kit/shaft.gdshaderinc"
+uniform float bleaches = 0.0;                // how far the sun can take its colour
+#endif
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -109,8 +114,24 @@ void fragment() {
 	float corner = m.r * (1.0 - 0.75 * smoothstep(0.35, 0.9, m.g));
 	float lost = smoothstep(0.42, 0.60, corner * wear * 1.25 + (near.r - 0.30) * 0.45 * wear + (far.a - 0.4) * 0.15);
 	lost = max(lost * step(0.001, wear), step(0.001, chips) * smoothstep(0.45, 0.62, near.r) * smoothstep(0.80 - chips, 0.95 - chips, far.a + (far.b - 0.35) * 0.3));
+#ifdef SHAFT
+	vec3 here = pos - ground; float sun = sunned(here, nrm) * bleaches;
+	{ float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey), col, 0.35) * 1.28 + vec3(0.030, 0.029, 0.026), sun * (0.80 + 0.35 * (far.b - 0.4))); r = mix(r, 0.86, sun * 0.7); }
+	col *= mix(1.0, 0.37, struck(here) * smoothstep(0.2, 0.7, nrm.y));
+	float trail = off_way(here.xz);
+	{ // Whatever went by left something: boots a grey lane, wheels two thin lines in it, the edge of a trolley its own along the wall, and hands a band.
+		vec4 fine = textureGrad(age, at * 2.1 + own, dx * 2.1, dy * 2.1); float low = smoothstep(0.7, 0.95, nrm.y) * smoothstep(0.08, 0.05, here.y); float up = (1.0 - smoothstep(0.1, 0.3, abs(nrm.y))) * step(12.0, here.x);
+		float boots = low * smoothstep(1.25, 0.30, trail + (far.b - 0.4) * 1.1) * clamp(0.25 + (near.b - 0.35) * 1.6 + (fine.b - 0.35) * 1.2, 0.0, 1.0); col *= 1.0 - 0.34 * boots; r = mix(r, r * 0.85, boots);
+		float wheel = low * smoothstep(0.030, 0.008, abs(abs(trail + (far.a - 0.3) * 0.5) - 0.34)) * smoothstep(0.25, 0.55, near.b + (fine.b - 0.35) * 0.6); col *= 1.0 - 0.40 * wheel;
+		float edge_ = up * smoothstep(0.050, 0.012, abs(here.y - 0.37 + (far.a - 0.3) * 0.08)) * smoothstep(0.30, 0.55, near.b + (fine.g - 0.1) * 0.5); col *= 1.0 - 0.45 * edge_;
+		float hands = up * exp(-pow((here.y - 1.12) / 0.17, 2.0)) * smoothstep(0.30, 0.60, far.b * 0.5 + near.b * 0.6); col *= 1.0 - 0.20 * hands; r = mix(r, 0.34, hands * 0.6);
+		col *= 1.0 - (0.35 * fine.g + 0.16 * (fine.b - 0.35)) * dirt; }
+	float off_ = (trail + (far.b - 0.4) * 1.4 + (near.b - 0.35) * 0.5) / 0.95;
+#else
+	float off_ = astray;
+#endif
 	// Boots take the paint off whatever stands proud.
-	float went = walked * (0.20 + 0.80 * smoothstep(1.35, 0.35, abs(astray) + (far.a - 0.3) * 0.7)) * smoothstep(0.15, 0.7, m.b);
+	float went = walked * (0.20 + 0.80 * smoothstep(1.35, 0.35, abs(off_) + (far.a - 0.3) * 0.7)) * smoothstep(0.15, 0.7, m.b);
 	float trod = went * smoothstep(1.02, 1.35, light + (far.b - 0.35) * 0.35 + (near.r - 0.25) * 0.3 + (went - 0.7) * 0.3);
 	lost = max(lost, trod * 0.75); r = mix(r, r * 0.72, went); col *= mix(1.0, 1.18, went);
 	col = mix(col, under * mix(0.85, 1.1, near.b), lost); r = mix(r, 0.42, lost); me = mix(me, under_metal, lost);
@@ -121,10 +142,16 @@ void fragment() {
 #ifdef OUTSIDE
 	ledge = 0.0;
 #endif
+#ifdef SHAFT
+	ledge = 0.0;
+#endif
 	col = mix(col, vec3(0.23, 0.21, 0.185), ledge * 0.55); r = mix(r, 0.95, ledge * 0.8); me *= 1.0 - ledge * 0.7;
 
 	// What was swept off the lane lies along the walls and round the foot of everything that stands on the floor.
 	float foot = step(0.0001, walked) * clamp(smoothstep(0.10, 0.65, m.g + (far.a - 0.3) * 0.3) + smoothstep(0.55, 0.15, m.b) * 0.4, 0.0, 1.0);
+#ifdef SHAFT
+	foot *= 0.35;
+#endif
 	col = mix(col, vec3(0.020, 0.018, 0.015), foot * 0.62); r = mix(r, 0.93, foot * 0.8);
 
 	// Ice, grown out of the air. A crust stands up off what it grows on. Frost is no thicker than breath on a window: one sees the paint through its
@@ -157,6 +184,8 @@ void fragment() {
 	AO = a.r * open; AO_LIGHT_AFFECT = 0.25;
 #ifdef OUTSIDE
 	IRRADIANCE = vec4((fill * pow(clamp(dot(way, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around) * mix(1.0, open, 0.5) / open, 1.0);
+#elif defined(SHAFT)
+	IRRADIANCE = vec4(thrown(here, way) * mix(1.0, open, 0.6) / open, 1.0);
 #else
 	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, way); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
 	else IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);
