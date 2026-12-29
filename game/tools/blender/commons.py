@@ -90,8 +90,9 @@ DOOR = (-1.36, 1.36)
 LINTEL = 3.30
 
 
-def skin(name, window, way=False):
-    """The skin between two ribs: broad soft pads with a dark gap between, and on one side glass from the seat to the shoulder."""
+def skin(name, window, way=False, low_too=True):
+    """The skin between two ribs: broad soft pads with a dark gap between, and on one side glass from the seat to the shoulder.
+    `low_too`: with the wall under the gallery, which quarters.py draws otherwise now."""
     p = Piece(name)
 
     def pad(s0, s1, wide=1, deep=0.15, corner=0.34):
@@ -116,7 +117,9 @@ def skin(name, window, way=False):
         for k in range(5):  # books, one fallen against the rest
             p.box("cloth" if k % 2 else "bronze", at(-0.19 + (k * 7 % 3) * 0.008, 0.18 + k * 0.045 + (0.035 if k == 4 else 0), 0.07, 0, 0, 14 if k == 4 else 0), (0.20 + (k * 7 % 3) * 0.016, 0.034, 0.13), 0.004)
         p.box("strip", at(0.29, 0, 0.03), (0.03, 2.0, 0.05), 0.01)
-    if way:  # a pad each side of the way through, one over it, and a deep soft frame round it with a light let into its head
+    if not low_too:
+        pass
+    elif way:  # a pad each side of the way through, one over it, and a deep soft frame round it with a light let into its head
         for a, b in ((-HALF, DOOR[0]), (DOOR[1], HALF)):
             laid(p, 0.385, 3.595, lambda h, a=a, b=b: shell(p, "ceramic", at(0, (a + b) / 2, 0.075), (h, b - a - 0.05, 0.15), 0.20, 0.06), 0.3)
         moulded(p, "ceramic", at(13.80, 0, 0, -90), moved(rounded(2.70, 2.98, 0.62, 8), 0, 1.35), 0.50, [moved(rounded(2.10, 2.50, 0.42, 7), 0, 1.25)], 0.09)
@@ -127,7 +130,9 @@ def skin(name, window, way=False):
         laid(p, 0.36, 3.62, low, 0.3)
     pad(5.24, 9.2, 2)
     pad(9.2, 13.2, 2)
-    if way:
+    if not low_too:
+        pass
+    elif way:
         skirt(p, 1, -HALF, DOOR[0]), skirt(p, 1, DOOR[1], HALF)
     else:
         skirt(p, 1)

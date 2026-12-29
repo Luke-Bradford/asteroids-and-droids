@@ -4,10 +4,15 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 
-def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near=0.0):
+LEAN = 1.0  # how far a head may be from the nearest of the places it is said to be
+
+
+def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near=0.0, backs=True):
     """Drop from `obs` every face that none of `eyes` (places a head can be, in Blender's axes) has a clear line to. `also`: other objects that stand
-    in the way. `spare`: how many faces round a seen one stay, so that no rim is nibbled; of
-    plate and cloth, which are cut fine, three times as many. `near`: in a very long place, how far off an eye still counts. What is left has no hole anybody can find."""
+    in the way; those that are a piece of `obs` set down a second time count as places it is seen in, too. `spare`: how many faces round a seen one stay, so that no rim is nibbled; of
+    plate and cloth, which are cut fine, three times as many. `backs`: whether a rim may be made of faces that turn away
+    from every eye; without them a long lined hall is a third smaller. `near`: in a very long place, how far off an eye still counts. What is left has no hole anybody can find; but it is one face thick, so its shadow has to be
+    cast from both sides."""
     verts, tris = [], []
     for ob in [*obs, *also]:
         base, m = len(verts), ob.matrix_world
@@ -17,18 +22,17 @@ def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near
     tree = BVHTree.FromPolygons(verts, tris)
     eyes = [Vector(e) for e in eyes]
     for ob in obs:
-        me, m = ob.data, ob.matrix_world
-        turned = m.to_3x3()
+        me = ob.data
         names, seen, lucky = [x.name for x in me.materials], set(), 0
+        places = [(o.matrix_world, o.matrix_world.to_3x3()) for o in [ob, *(o for o in also if o.data == me)]]
         for f in me.polygons:
             if names[f.material_index] in keep:
                 seen.add(f.index)
                 continue
-            n = (turned @ f.normal).normalized()
             # From its middle, and for a big one from near its corners too.
             spots = [f.center] if f.area < 0.02 else [f.center, *(f.center.lerp(me.vertices[i].co, 0.85) for i in f.vertices)]
-            for c in spots:
-                c = m @ c
+            for c, m, turned in [(c, *place) for place in places for c in spots]:
+                c, n = m @ c, (turned @ f.normal).normalized()
                 first = lucky
                 for k in range(-1, len(eyes)):  # the eye that saw the last one very likely sees this one
                     e = eyes[first if k < 0 else k]
@@ -48,11 +52,19 @@ def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near
         bm.from_mesh(me)
         bm.faces.ensure_lookup_table()
         held = {bm.faces[i] for i in seen}
+        told = {}
+
+        def shows(f):  # a face with its back to every eye, and to wherever one can lean or step from there, is of no use to a rim
+            if backs:
+                return True
+            if f not in told:
+                told[f] = any((e - m @ v.co).dot((turned @ f.normal).normalized()) > -LEAN for m, turned in places for v in f.verts for e in eyes)
+            return told[f]
         for _ in range(spare):
-            held |= {o for f in held for v in f.verts for o in v.link_faces if o.material_index == f.material_index}
+            held |= {o for f in held for v in f.verts for o in v.link_faces if o.material_index == f.material_index and shows(o)}
         laid = bm.faces.layers.int.get("laid")
         for _ in range(spare * 2 if laid else 0):
-            held |= {o for f in held if f[laid] for v in f.verts for o in v.link_faces if o[laid]}
+            held |= {o for f in held if f[laid] for v in f.verts for o in v.link_faces if o[laid] and shows(o)}
         drop = [f for f in bm.faces if f not in held]
         print(f"{ob.name}: {len(bm.faces)} faces, {len(drop)} never seen", flush=True)
         bmesh.ops.delete(bm, geom=drop, context="FACES")

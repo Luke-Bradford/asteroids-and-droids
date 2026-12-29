@@ -190,8 +190,9 @@ def lofted(p, mat, rows, ring=True, faces_to=None):
             f.material_index, f.smooth = slot, True
 
 
-def bend(p, draw, to, every=0.0):
-    """Whatever solid shapes draw() makes, moved point by point through to(point). every: first cut across x this fine, so they can curve."""
+def bend(p, draw, to, every=0.0, mirror=False):
+    """Whatever solid shapes draw() makes, moved point by point through to(point). every: first cut across x this fine, so they can curve.
+    mirror: to() turns left into right, so every face has to be turned back to look outwards."""
     whole, p.bm = p.bm, bmesh.new()
     draw()
     if every > 0:
@@ -201,6 +202,8 @@ def bend(p, draw, to, every=0.0):
             bmesh.ops.bisect_plane(p.bm, geom=p.bm.verts[:] + p.bm.edges[:] + p.bm.faces[:], dist=1e-4, plane_co=(low + (high - low) * k / (n + 1), 0, 0), plane_no=(1, 0, 0))
     for v in p.bm.verts:
         v.co = to(v.co)
+    if mirror:
+        bmesh.ops.reverse_faces(p.bm, faces=p.bm.faces[:], flip_multires=False)
     me = bpy.data.meshes.new("bent")
     p.bm.to_mesh(me)
     p.bm.free()

@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|dray|mess|aft|berths]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|dray|mess|aft|berths|quarters|vault|airlock]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -267,6 +267,196 @@ def landing():
         yield f"wept{k}", wept(k)
     for k in range(1, 3):
         yield f"spilt{k}", spilt(k)
+
+
+def scaled(seed, w=150, h=420):
+    """Clean water that wept from a joint for years and left its lime behind: pale, in thin runs."""
+    img = np.asarray(wept(seed, w, h)).copy()
+    img[..., :3] = (168, 158, 136)
+    img[..., 3] = np.clip(img[..., 3].astype(np.float32) * 0.8, 0, 120)
+    return Image.fromarray(img)
+
+
+def bloomed(seed, w=300, h=300):
+    """Where hands went to the same place for years: a grey bloom, thickest in its middle, and a finger or two dragged off it."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.hypot((x - w / 2) / (w * 0.36), (y - h / 2) / (h * 0.30))
+    a = np.clip(1.05 - d, 0, 1) ** 1.3 * (0.35 + 0.9 * noise(w, h, 50))
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3] = (52, 44, 34)
+    img[..., 3] = np.clip(a, 0, 0.42) * 0.5 * 255
+    out = Image.fromarray(img)
+    for _ in range(5):
+        one = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        x0, y0 = q.normal(w / 2, 40), q.normal(h / 2, 26)
+        ImageDraw.Draw(one).line([(x0, y0), (x0 + q.normal(0, 22), y0 + q.uniform(30, 90))], fill=(52, 44, 34, 34), width=int(q.uniform(9, 15)))
+        out = Image.alpha_composite(out, one.filter(ImageFilter.GaussianBlur(5)))
+    return out
+
+
+def splashed(seed, w=420, h=300):
+    """Fat that spat from a pan and was wiped at, not off."""
+    q, img = np.random.default_rng(seed), Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for _ in range(240):
+        x, y, r = q.normal(w / 2, w * 0.19), h - abs(q.normal(0, h * 0.36)) - 8, abs(q.normal(0, 2.4)) + 0.7
+        d.ellipse((x - r, y - r * 1.3, x + r, y + r * 1.3), fill=(92, 62, 28, int(q.uniform(60, 190))))
+    return img
+
+
+def rings(seed, w=300, h=220):
+    """Wet feet of cups, set down and lifted."""
+    q, img = np.random.default_rng(seed), Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for _ in range(5):
+        one = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        x, y, a = q.uniform(70, w - 70), q.uniform(70, h - 70), q.uniform(0, 360)
+        ImageDraw.Draw(one).arc((x - 52, y - 52, x + 52, y + 52), a, a + q.uniform(150, 350), fill=(70, 52, 34, int(q.uniform(70, 150))), width=5)
+        img = Image.alpha_composite(img, one.filter(ImageFilter.GaussianBlur(1.6)))
+    return img
+
+
+def card(w, h, draw, ground=(188, 178, 150), much=0.10):
+    """A sheet of paper somebody drew or wrote on, gone brown."""
+    img = Image.new("RGBA", (w, h), (*ground, 255))
+    draw(ImageDraw.Draw(img))
+    return worn(img, much, 160)
+
+
+def beds(d):
+    """Forty-one of them in two rows, and a stroke for each who lay down. One has none."""
+    d.text((26, 14), "BEDS", font=font(BOLD, 46), fill=BLACK)
+    for k in range(41):
+        x, y = 28 + (k // 21) * 180, 74 + (k % 21) * 27
+        d.text((x, y), f"{k + 1}", font=font(TEXT, 25), fill=BLACK)
+        d.text((x + 40, y - 4), f"{random.choice('ABCDEFGHIJKLMNOPRSTVW')}. {random.choice('ABCDEFGHIKLMNOPRSTVWY')}", font=font(PEN, 34), fill=(44, 48, 84))
+        if k != 16:
+            d.line([(x + 112, y + 16), (x + 120, y + 24), (x + 138 + random.randint(-4, 4), y + random.randint(0, 6))], fill=(60, 56, 50), width=3)
+
+
+def round_card(d):
+    """Who watered, day by day. Many hands to begin with. Then one."""
+    d.text((26, 12), "WATER ROUND", font=font(BOLD, 46), fill=BLACK)
+    for k in range(15):
+        y = 74 + k * 38
+        d.line([(20, y + 34), (440, y + 34)], fill=(120, 112, 94), width=2)
+        for j in range(7):
+            who = random.choice("JKTBRMS") if k * 7 + j < 47 else "N"
+            d.text((34 + j * 58, y - 6), who, font=font(PEN, 46), fill=(44, 48, 84) if who != "N" else (50, 48, 44))
+    for j in range(1, 7):
+        d.line([(20 + j * 58, 72), (20 + j * 58, 644)], fill=(120, 112, 94), width=2)
+
+
+def tree_drawn(d):
+    def grow(x, y, a, long, wide):
+        e = (x + long * np.cos(a), y - long * np.sin(a))
+        d.line([(x, y), e], fill=(64, 58, 50), width=max(1, int(wide)))
+        if long > 13:
+            for turn in (-0.45, 0.10, 0.52):
+                grow(*e, a + turn + random.gauss(0, 0.12), long * random.uniform(0.60, 0.76), wide * 0.62)
+    grow(170, 400, 1.62, 105, 9)
+    d.line([(40, 402), (310, 398)], fill=(64, 58, 50), width=2)
+    for _ in range(120):
+        x, y = random.gauss(180, 62), random.gauss(150, 48)
+        d.line([(x, y), (x + 7, y - 5)], fill=(70, 88, 50), width=3)
+
+
+def quarters():
+    """What is written where people lived: whose hook, how much water, who watered, and what somebody wanted the next one to know."""
+    for k in range(1, 12):
+        yield f"c{k}", words([f"C {k}"], STENCIL, 96, (74, 82, 87), much=0.35, spread=2)
+    for k in range(1, 42):
+        yield f"n{k}", words([f"{k}"], BOLD, 54, BLACK, pad=4, much=0.25)
+    for name, text, g in (("p_water", "WATER", (52, 84, 118)), ("p_warm", "WARM WATER", (120, 74, 40)), ("p_grey", "TO THE GARDEN", GREEN), ("p_air", "AIR", (70, 72, 74))):
+        yield name, arrow(text, g, size=44)
+    yield "water", plate(["4 litres each, each day", "Basin water goes to the bed"], CREAM, BLACK, 40, "WATER", much=0.02)
+    yield "hob", plate(["Off at the wall", "before you leave it"], CREAM, BLACK, 40, "HOT PLATE", much=0.02)
+    yield "aid", plate(["Dressings, burn gel", "Write down what you take"], GREEN, WHITE, 42, "FIRST AID", much=0.02)
+    yield "air", plate(["Air return", "Brush it monthly"], CREAM, BLACK, 38, "AR-3", much=0.02)
+    yield "air2", plate(["Air return", "Brush it monthly"], CREAM, BLACK, 38, "AR-7", much=0.02)
+    yield "bedwater", plate(["Bed water, main valve"], CREAM, BLACK, 38, "BW-1", much=0.02)
+    yield "suits", plate(["Two at a time", "Look each other over"], CREAM, BLACK, 44, "CREW LOCK", much=0.02)
+    yield "bed1", plate(["Blankets 1 to 20"], CREAM, BLACK, 44, much=0.02)
+    yield "bed2", plate(["Blankets 21 to 41"], CREAM, BLACK, 44, much=0.02)
+    yield "books", plate(["Bring them back"], CREAM, BLACK, 44, "BOOKS", much=0.02)
+    yield "mend", plate(["Needles, cord, glue"], CREAM, BLACK, 38, "MENDING", much=0.02)
+    yield "lamps1", plate(["Gallery lamps 1 to 5"], CREAM, BLACK, 34, "GL-1", much=0.02)
+    yield "lamps2", plate(["Gallery lamps 6 to 10"], CREAM, BLACK, 34, "GL-2", much=0.02)
+    yield "stay", plate(["Do not close", "with anyone below"], YELLOW, BLACK, 44, "FLOOR HATCH", much=0.02)
+    for k in range(1, 9):
+        yield f"tag{k}", plate([f"{random.choice('ACGW')}{random.randint(10, 99)}-{random.randint(100, 999)}"], CREAM, BLACK, 30, rim=False, much=0.02)
+    tape = (182, 170, 132)
+    yield "t_leak", plate(["leaks. bowl under it"], tape, (34, 40, 84), 48, rim=False, much=0.2)
+    yield "t_out", plate(["lamp gone", "no spare"], tape, (34, 40, 84), 48, rim=False, much=0.2)
+    yield "t_salt", plate(["last of the salt"], tape, (34, 40, 84), 48, rim=False, much=0.2)
+    for name, text in (("s_beans", "beans"), ("s_greens", "greens"), ("s_wheat", "wheat"), ("s_onion", "onion"), ("s_dill", "dill"), ("s_chard", "chard"), ("s_flax", "flax"), ("s_what", "?")):
+        yield name, plate([text], tape, (40, 48, 96), 40, rim=False, much=0.15)
+    yield "h_move", words(["your move.  T."], PEN, 90, (40, 48, 96), much=0.1)
+    yield "h_first", words(["read this one first"], PEN, 90, (52, 52, 52), much=0.1)
+    yield "h_knock", words(["knock three times", "then wait"], PEN, 100, (40, 48, 96), gap=0.8, much=0.1)
+    yield "beds", card(380, 656, beds)
+    yield "round", card(460, 662, round_card)
+    yield "tree", card(340, 440, tree_drawn)
+    yield "tally", tally(9)
+    yield "kick", scuffed().resize((500, 302), Image.LANCZOS)
+    for k in (1, 2, 3):
+        yield f"scale{k}", scaled(40 + k)
+    for k in (1, 2):
+        yield f"hand{k}", bloomed(60 + k)
+        yield f"rings{k}", rings(70 + k)
+    yield "splash", splashed(80)
+    yield "spilt", spilt(9)
+    # The two ends of the room, and the last door.
+    yield "c0", words(["C 0"], STENCIL, 96, (74, 82, 87), much=0.35, spread=2)
+    yield "to_mill", plate(["Boots off as you come in", "Suit seals: look before you go out"], CREAM, BLACK, 42, "MILL HALL 4", much=0.02)
+    yield "hold", plate(["41 places", "Not to be opened", "while the lamp is lit"], CREAM, BLACK, 48, "SLEEPING HOLD", much=0.02)
+    yield "tags", words(["TURN YOUR TAG AS YOU GO IN"], BOLD, 60, CREAM, much=0.1)
+    yield "cold_in", arrow("COLD, IN", (52, 84, 118), size=44)
+    yield "cold_out", arrow("COLD, BACK", (52, 84, 118), size=44)
+    yield "cold", words(["HOLD"], STENCIL, 150, (196, 190, 172), much=0.40, spread=3)
+    yield "h_open", words(["leave this one off.  N."], PEN, 100, (40, 48, 96), much=0.1)
+    for k in (1, 2, 3):
+        yield f"burn{k}", burnt(k)
+
+
+def vault():
+    """What the floor, the windows and the far wall of the same room have written on them, and what feet did to it."""
+    want = {"stay", "kick", "spilt", "splash", "rings1", "rings2", "hand1", "hand2", "tag3", "tag7", "tag8", "c9", "c10", "scale1", *(f"n{k}" for k in range(29, 35))}
+    yield from ((name, img) for name, img in quarters() if name in want)
+    for k in (1, 2):
+        yield f"worn{k}", rubbed(90 + k)
+    yield "tree2", card(340, 440, tree_drawn)
+    yield "h_tree", words(["how it was.  N."], PEN, 90, (40, 48, 96), much=0.1)
+
+
+def burnt(seed, w=620, h=270):
+    """Paint along a weld, seen from the cold side: soot where the metal glowed, blisters, and further out only yellowed. The same at both ends, so
+    that one length can follow another."""
+    q = np.random.default_rng(seed)
+    x, y = np.meshgrid(np.arange(w), np.linspace(-1, 1, h))
+    way = np.zeros(w)  # how ragged its edge is, along it
+    for k in range(3, 40):
+        way += q.normal() / k ** 0.7 * np.sin(x[0] / w * 2 * np.pi * k + q.uniform(0, 6))
+    way = way / np.abs(way).max() * np.minimum(1, np.minimum(np.arange(w), w - np.arange(w)) / 40)
+    off = np.abs(y) / (1 + 0.26 * way) + 0.10 * (noise(w, h, 26) - 0.5)
+    soot, brown = np.clip((0.46 - off) / 0.16, 0, 1), np.clip((0.95 - off) / 0.55, 0, 1)
+    spots = (noise(w, h, 13, 2) > 0.62) & (off < 0.72) & (off > 0.36)
+    a = np.maximum(soot * 0.94, np.maximum(brown ** 1.5 * 0.55, spots * 0.75))
+    tone = soot[..., None] * np.array([20, 19, 18]) + (1 - soot[..., None]) * np.array([84, 62, 38])
+    tone = np.where(spots[..., None], np.array([44, 36, 28]), tone)
+    return Image.fromarray(np.dstack([tone, a * 255]).astype(np.uint8), "RGBA")
+
+
+def scuffed():
+    """Where a toe goes under a door to open it: a few soft streaks of rubber, all much the same way, and no more than that."""
+    img = Image.new("RGBA", (760, 460), (0, 0, 0, 0))
+    for k in range(16):
+        one = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        x, y, a = random.gauss(380, 120), random.gauss(230, 60), random.gauss(0.10, 0.12)
+        long, wide = random.uniform(30, 110), random.uniform(5, 18)
+        ImageDraw.Draw(one).line([(x - long * np.cos(a), y - long * np.sin(a)), (x + long * np.cos(a), y + long * np.sin(a))], fill=(34, 33, 31, random.randint(30, 90)), width=int(wide))
+        img = Image.alpha_composite(img, one.filter(ImageFilter.GaussianBlur(random.uniform(3, 8))))
+    return img
 
 
 def frosted(seed, w=420, h=360):
@@ -1106,7 +1296,23 @@ def berths():
     yield "lane", lane(6)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 3072)}  # what is on it, how wide it is and how high
+def airlock():
+    """Between the mill and the crew: how to come in clean, and how to go out and come back."""
+    want = {"suits", "kick", "spilt", "hand1", "hand2", "tag1", "tag2", "tag3", "scale1"}
+    yield from ((name, img) for name, img in quarters() if name in want)
+    for k in (1, 2):
+        yield f"worn{k}", rubbed(110 + k)
+    yield "living", words(["LIVING SIDE"], STENCIL, 260, (74, 82, 87), pad=20, much=0.25, spread=3)
+    yield "blow", plate(["Stand on the grating", "Press, shut your eyes", "Turn once round", "Sleds: hatches shut first"], CREAM, BLACK, 48, "BLOW DOWN", much=0.02)
+    yield "hose", plate(["Boots, then the floor"], CREAM, BLACK, 40, "RINSE", much=0.02)
+    yield "masks", plate(["Pull to the face and walk out", "Hang it back clean"], YELLOW, BLACK, 42, "8 MASKS", much=0.02)
+    yield "to_crew", plate(["Boots off past this door", "Someone is always asleep"], CREAM, BLACK, 44, "CREW", much=0.02)
+    yield "two", words(["ONE DOOR AT A TIME"], BOLD, 70, CREAM, much=0.15)
+    yield "clip", plate(["Clip on before the outer door"], YELLOW, BLACK, 42, "LINES", much=0.02)
+    yield "h_line", words(["short one is mine.  K."], PEN, 90, (40, 48, 96), much=0.1)
+
+
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 3072), "quarters": (quarters, 4096, 4096), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 2048)}  # what is on it, how wide it is and how high
 
 
 def main(name="marks"):

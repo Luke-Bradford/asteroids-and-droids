@@ -97,10 +97,10 @@ def watch(room):
         p.bm.faces.layers.int.new("own")  # now, for a new layer makes every face that somebody kept hold of a dead one
     shapes.Piece.__init__ = begin
     shapes.Piece.done = done
-    def start(p, *k, old=shapes.Piece.__init__):  # a layer added later would lose every face that somebody has kept hold of
-        old(p, *k)
+    def begun(p, *a, old=shapes.Piece.__init__, **k):  # numbered from the start: adding the numbers later loses every face somebody still holds
+        old(p, *a, **k)
         p.bm.faces.layers.int.new("own")
-    shapes.Piece.__init__ = start
+    shapes.Piece.__init__ = begun
     patch("skin", of_skin)
     for name in BUNDLES:
         patch(name, None)

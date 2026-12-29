@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|tender|ship|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|commons|tender|ship|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -44,6 +44,12 @@ func _initialize() -> void:
 		g.sim.garden.sown = true; g.sim.garden.wet = MillGarden.NEEDS; for k in MillGarden.PLOTS: g.sim.garden.plots[k] = 1.0 - 0.1 * k
 		g.sim.kettle.fellow.free = true; g.sim.kettle.fellow.home = true; for f in 60: await process_frame
 		for a in 6: for r: float in [4.4, 6.5]: tom.append(MillGarden.MIDDLE + Vector3(cos(a * TAU / 6.0 + 0.3) * r, 1.6, sin(a * TAU / 6.0 + 0.3) * r))
+	# The commons: along the wall under the gallery, close to it and from the walk, down the middle, along the windows and at both ends; the crew's lock; and the white bay.
+	if OS.get_environment("ONLY") == "commons":
+		g.body.position = Vector3(6.0, 0.05, 130.0); g._was_at = g.body.position; for f in 60: await process_frame
+		for z in range(111, 157, 5): tom.append_array([Vector3(11.3, 1.4, z), Vector3(8.4, 1.4, minf(z + 2.0, 156.6)), Vector3(-1.5 if absf(z - 134.0) > 6.0 else 6.5, 1.4, z), Vector3(-10.4, 1.4, z)])
+		for x: float in [-9.0, -3.0, 0.4, 3.0, 9.0]: tom.append(Vector3(x, 1.4, 155.4))
+		for q: Vector3 in [Vector3(14.2, 1.4, 115.4), Vector3(17.0, 1.4, 115.0), Vector3(20.6, 1.4, 115.6), Vector3(-3.0, 1.4, 88.0), Vector3(3.0, 1.4, 88.0), Vector3(0.0, 1.4, 99.0), Vector3(-2.4, 1.4, 102.0), Vector3(2.4, 1.4, 105.0), Vector3(0.0, 1.4, 109.4)]: tom.append(q)
 	# The ship herself: from her deck, from the line, and right round her.
 	if OS.get_environment("ONLY") == "ship":
 		g.body.position = Vector3(25.0, 0.1, 60); g._was_at = g.body.position; for f in 60: await process_frame
