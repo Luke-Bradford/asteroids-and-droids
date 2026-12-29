@@ -885,6 +885,75 @@ def leaf(s, foot, turn, e, wide, high, r, cut=False):
             s.slab([P(f * 0.055, y, z - 0.24), P(f * 0.055, y, z + 0.24), P(f * 0.055, y + 0.9, z + 0.24), P(f * 0.055, y + 0.9, z - 0.24)], 0.03, "worn", SMALL)
 
 
+def on_seams(s):
+    """What gets fixed to the plate where there is a frame behind it to take a screw, and nowhere else: eyes to clip on to, covers over a tap, small
+    boxes with a wire out of one and into the next, a bar for one hand, a plate with writing worn off it."""
+    r = random.Random(41)
+
+    def one(o, t, n, kind):
+        P = lambda a, b, c=0.0: o + t * a + UP * b + n * c
+        if kind == "eye":
+            s.beam(P(-0.11, 0, 0.012), P(0.11, 0, 0.012), 0.16, 0.024, "steel", SMALL, n)
+            for a, b in (((-0.05, 0.0), (-0.045, 0.11)), ((-0.045, 0.11), (0.045, 0.11)), ((0.045, 0.11), (0.05, 0.0))):
+                s.wire(P(a[0], 0, a[1]), P(b[0], 0, b[1]), 0.013, "steel")
+        elif kind == "port":
+            s.turned(P(0, 0), n, [(0.19, 0.0), (0.19, 0.035), (0.14, 0.05), (0.14, 0.075), (0.0, 0.085)], "frame", 14, SMALL)
+            for k in range(6):
+                a = k * math.tau / 6
+                s.plug(P(0.165 * math.cos(a), 0.165 * math.sin(a), 0.035), P(0.165 * math.cos(a), 0.165 * math.sin(a), 0.055), 0.014, "steel")
+        elif kind == "hand":
+            s.wire(P(0, -0.24, 0.10), P(0, 0.24, 0.10), 0.018, "rail")
+            for e in (-0.24, 0.24):
+                s.wire(P(0, e, 0), P(0, e, 0.10), 0.018, "rail")
+                s.beam(P(-0.05, e, 0.008), P(0.05, e, 0.008), 0.10, 0.016, "steel", SMALL, n)
+        elif kind == "plate":
+            s.beam(P(-0.17, 0, 0.007), P(0.17, 0, 0.007), 0.22, 0.014, "steel", SMALL, n)
+        elif kind == "box":
+            s.beam(P(0, -0.21, 0.09), P(0, 0.21, 0.09), 0.30, 0.18, "stores", SMALL, n)
+            s.beam(P(0, -0.24, 0.185), P(0, 0.24, 0.185), 0.33, 0.02, "lid", SMALL, n)
+
+    def wired(o, t, n, a, b):
+        """Two boxes, one over the other, and the wire between them in its pipe, held as it goes."""
+        one(o + UP * a, t, n, "box"), one(o + UP * b, t, n, "box")
+        s.tube([o + UP * (a - 0.2) + n * 0.07, o + UP * (b + 0.2) + n * 0.07], 0.028, "pipe", 6, SMALL)
+        for k in range(1, max(2, int((a - b) / 1.1))):
+            q = o + UP * (a - k * (a - b) / max(2, int((a - b) / 1.1))) + n * 0.03
+            s.beam(q - t * 0.08, q + t * 0.08, 0.05, 0.06, "steel", SMALL, n)
+
+    s.on("Shaft")
+    for k in range(BAYS):
+        for side, (n, t) in enumerate(SIDES):
+            pale = side % 2 == 0 or (k % 2 == 1) == (side == 1)
+            if side == 1 and k in (0, 1, 2) or side == 3:
+                continue  # the dock, the rails and the trough with the mains have that side
+            o = n * (WALL + (0.12 if pale else 0.08)) - UP * BAY * (k + 1.0)
+            for e in (-1, 1):
+                q = o + t * e * 3.42
+                for y in (-5.1, 5.15):
+                    one(q + UP * y, t, n, "eye")
+                if r.random() < 0.34:
+                    wired(q, t, n, r.uniform(2.6, 3.9), r.uniform(-3.6, -1.0))
+                    continue
+                for y in (3.2, 1.0, -1.3, -3.4):
+                    if r.random() < 0.5:
+                        one(q + UP * (y + r.uniform(-0.25, 0.25)), t, n, r.choice(("port", "hand", "plate", "eye", "port")))
+    s.on("House")
+    for sz in (-1, 1):
+        n, t = Vector((0, 0, sz)), Vector((sz, 0, 0))
+        for x in (-15.6, -10.4, -5.2, 0.0, 5.2, 10.4, 15.6):
+            for e in (-1, 1):
+                if abs(x + e * 0.6) > WIDE - 4.4 or (sz < 0 and 0.6 < x + e * 0.6 < 5.4):
+                    continue
+                q = Vector((x + e * 0.62, 0, sz * DEEP))
+                one(q - UP * 109.95, t, n, "eye")
+                if r.random() < 0.25:
+                    wired(q, t, n, -111.3, r.uniform(-117.0, -114.0))
+                else:
+                    for y in (-111.6, -113.4, -115.2, -117.1):
+                        if r.random() < 0.36:
+                            one(q + UP * (y + r.uniform(-0.3, 0.3)), t, n, r.choice(("port", "plate", "hand", "eye")))
+
+
 def inside(s):
     """What is seen in at the windows from so far off that the bays themselves are not drawn: dark walls, and a floor at every landing."""
     s.on("Far")
@@ -1046,5 +1115,5 @@ def finish(s, made, out):
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s, r = Tom(), random.Random(9)
-    shaft(s, r), dock(s, r), still(s, r), torn(s, r), house(s, r), wings(s, r), inside(s), ropes(s)
+    shaft(s, r), dock(s, r), still(s, r), torn(s, r), house(s, r), wings(s, r), on_seams(s), inside(s), ropes(s)
     finish(s, s.meshes(), sys.argv[sys.argv.index("--") + 1])
