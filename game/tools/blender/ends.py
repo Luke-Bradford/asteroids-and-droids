@@ -93,6 +93,10 @@ def watch(room):
         FIRST[p.name] = p.bm.verts[0].co.copy()
         return old(p, *a)
     shapes.Piece.done = done
+    def start(p, *k, old=shapes.Piece.__init__):  # a layer added later would lose every face that somebody has kept hold of
+        old(p, *k)
+        p.bm.faces.layers.int.new("own")
+    shapes.Piece.__init__ = start
     patch("skin", of_skin)
     for name in BUNDLES:
         patch(name, None)
@@ -122,7 +126,7 @@ def main(name):
     eyes = [Vector(e) for e in room.eyes()]
     moved = {who: Matrix.Translation(back @ bpy.data.meshes[who].vertices[0].co - co) for who, co in FIRST.items()}
     ends = [(who, put @ q @ spot, (put @ q).to_3x3() @ way, r, mat, k, q @ spot, [put @ q @ c for c in rod], asked)
-            for who, spot, way, r, mat, k, rod, asked in ENDS for q in (t @ moved[who] for t in room.STANDS.get(who, [Matrix()]))]
+            for who, spot, way, r, mat, k, rod, asked in ENDS for q in ((t if isinstance(t, Matrix) else shapes.at(*t)) @ moved[who] for t in room.STANDS.get(who, [Matrix()]))]
     beside = {}
     for e in ends:
         beside.setdefault(tuple(int(v // 0.5) for v in e[1]), []).append(e)
