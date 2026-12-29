@@ -18,6 +18,7 @@ func _initialize() -> void:
 		"leaves": await _leaves()
 		"night": await _night()
 		"mate": await _mate()
+		"gate": await _gate()
 		"side": await _side()
 		"round": await _round()
 	check(_errors.count == 0, "no script or shader errors"); print("KETTLE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
@@ -160,6 +161,13 @@ func _side() -> void:
 	await frames(3); _still("there"); print("  took %.0f s, at %s" % [(Time.get_ticks_msec() - t) / 1000.0, g.body.position - MillKettle.AT]); check(g.body.position.distance_to(MillKettle.AT + MillKettle.PORCH) < 1.0, "put down before the hatch"); check(s.flags.has("kettle"), "and is told of"); check(g.carrying == n and (g.things[n] as MillItem).position.distance_to(g.body.position) < 3.0, "with what it carried")
 	await idle(1.2); check(g.body.position.distance_to(MillKettle.AT + MillKettle.PORCH) < 1.5 and g.body.velocity.length() < 0.5, "and stays there: %s, %s" % [g.body.position - MillKettle.AT, g.body.velocity]); await face(at(0, 1.3, 0)); await idle(0.6); _still("porch"); g._release(); await idle(0.4); await face(MillKettle.inward(Vector3(-24, -10, 100))); await idle(0.6); _still("ship")
 	check("Cross" in key_look(), "and may go home: %s" % [key_look()]); await tap(KEY_E); await frames(2); check(g.floats.over.on == MillOver.HOME, "it does"); check(g.body.position.distance_to(MillKettle.outward(MillKettle.AT + MillKettle.PORCH)) < 4.0, "and is where the ship sees it"); _still("leaves"); t = Time.get_ticks_msec(); await idle(12.0); _still("back"); check(await _real(func() -> bool: return g.floats.jets.brought == MillJets.NOT, 75.0), "home in %.0f s" % ((Time.get_ticks_msec() - t) / 1000.0)); await idle(1.0); check(g.body.position.distance_to(g.floats.stood) < 3.0, "on the ship again: %s" % g.body.position)
+
+
+## Over to the Turnstile from the ship, which lies beside it, and home.
+func _gate() -> void:
+	var s := g.sim; await _beside(); s.voyage.here = MillVoyage.LAST; s.voyage.bound = MillVoyage.LAST; s.flags.gate = true; await put(Vector3(24.4, 0.05, 24.0)); await face(MillGate.PLACE + MillGate.LIE * MillRing.MIDDLE); await idle(1.5); _still("gate_seen"); await face(MillGate.PLACE); await idle(0.5); _still("gate_house"); check("Cross" in key_look(), "she offers to take one over: %s" % [key_look()]); await tap(KEY_E); check(g.floats.over.on == MillOver.OUT, "off it goes"); await idle(25.0); await face(MillGate.PLACE + MillGate.LIE * Vector3(0, 30, 120)); _still("gate_way")
+	check(await _real(func() -> bool: return g.floats.over.on == MillOver.NOT, 90.0), "there"); await idle(1.5); print("  at ", g.body.position - MillGate.AT); check(MillGate.within(g.body.position) and g.body.position.distance_to(MillGate.AT + MillGate.PORCH) < 2.0, "before its door"); await face(MillGate.AT + Vector3(0, 1.2, 0)); await idle(0.6); _still("gate_porch"); await face(MillGate.AT + MillGate.LIE.inverse() * (Vector3(0, 0, 100) - MillGate.PLACE)); await idle(0.6); _still("gate_ship")
+	check("Cross" in key_look(), "and may go home: %s" % [key_look()]); await tap(KEY_E); await frames(2); check(g.floats.over.on == MillOver.HOME, "it does"); check(await _real(func() -> bool: return g.floats.jets.brought == MillJets.NOT, 75.0), "home"); await idle(1.0); check(g.body.position.distance_to(g.floats.stood) < 3.0, "on the ship again: %s" % g.body.position)
 
 
 ## All round the outside of her.

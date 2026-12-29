@@ -54,6 +54,9 @@ var open := 0.0
 
 static func within(p: Vector3) -> bool: return SPACE.has_point(p - AT)
 static func housed(p: Vector3) -> bool: return HOUSE.has_point(p - AT)
+## At the window, by the slate; and at the ring's foot.
+static func watched(p: Vector3) -> bool: var d := p - AT; return d.y > GALLERY - 0.3 and d.y < GALLERY + 1.0 and d.z > BARS and housed(p)
+static func at_ring(p: Vector3) -> bool: var d := p - AT; return absf(d.y - MillRing.WALK_Y) < 4.0 and absf(d.z - MillRing.WALK_Z) < 5.0 and absf(d.x) < 42.0
 static func pull(p: Vector3) -> float: return 1.0 if housed(p) else 0.0
 
 

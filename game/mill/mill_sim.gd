@@ -859,6 +859,7 @@ func aim() -> Array[String]:
 	if flags.has("lit") and not fire.lit: return ["Light the long fire again", "It went out, as they do."]
 	if voyage.here == MillVoyage.OUTER: return story.aim_cold(self)
 	if voyage.here == MillVoyage.INNER: return story.aim_bright(self)
+	if voyage.here == MillVoyage.LAST: return story.aim_gate(self)
 	if voyage.here == "yards": return ["Get aboard Long Tom", "All of it moves but one place."] if not flags.has("aboard") else (["Bring its heart home", "It is four tonnes, and down where things weigh."] if pot.where != MillPot.HOME else ((["The Yards are yours", "There is steel enough here for every hall she has."] if not flags.has("board") else FOLLOW) if flags.has("cast") else ["Cast something", "It stands on the deck by the mouth, and wants what only the fire gives."]))
 	if flags.has("board") and not flags.has("cold"): return FOLLOW
 	if flags.has("lit"): return ["Find who is left", "She can go again. The watch's desk knows of one place that still turns."] if not flags.has("sailed") else ["The works are yours", "There is power aboard for every hall she has."]

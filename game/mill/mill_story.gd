@@ -59,9 +59,15 @@ const LINES := {
 	"sitter": "It has nothing to count, and it is counting. I have done that.",
 	"nurse": "It knocked, and somebody knocked back. I had that door down as a wall.",
 	"quiet": "They asked me to stop. I have stopped.",
+	"called": "There is one more call I put down as noise. It came every day for eleven years. Harrow, forty-one. We can take you yet.",
+	"gate": "The Turnstile. It is still holding the door.",
+	"turnstile": "It weighed us all to the kilogram. What went out had to come in.",
+	"slate": "It never stopped counting us. I had stopped.",
+	"warm": "Eleven are cold and one is not. That was done on purpose, for the last boat. Then there was nobody left to undo it.",
+	"whole": "One note. I had forgotten that it was one note.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
-const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board", "cold": "cold", "kettle": "kettle", "bright": "bright", "parasol": MillParasol.SEEN, "sitter": "sitter", "nurse": "nurse"}
+const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board", "cold": "cold", "kettle": "kettle", "bright": "bright", "parasol": MillParasol.SEEN, "sitter": "sitter", "nurse": "nurse", "called": "nurse", "gate": "gate", "turnstile": MillGate.SEEN}
 ## What is only to be seen from one of the Kettle's rooms, by whichever droid is in it.
 const HERS := {"lamp": 1, "beds": 3, "rooms": 4}
 ## What makes a noise that is heard in the garden. The mill itself only hums.
@@ -96,6 +102,9 @@ func _so(s: MillSim, id: String) -> bool:
 		"seed": return s.items.values().any(func(i: Dictionary) -> bool: return i.kind == MillGarden.SEED and i.where != MillGarden.KEPT)
 		"green": return s.garden.ripe() > 0
 		"ward": return s.about.any(MillParasol.warded)
+		"slate": return s.about.any(MillGate.watched)
+		"warm": return s.about.any(MillGate.at_ring) and not s.gate.ring.cold()
+		"whole": return not s.gate.ring.strap
 		"ways": return s.flags.has("kettle") and s.kettle.dry()
 	if HERS.has(id): return s.about.any(func(p: Vector3) -> bool: return MillKettle.room_of(p) == HERS[id])
 	return s.flags.has(FLAGS[id])
@@ -136,6 +145,16 @@ func aim_bright(s: MillSim) -> Array[String]:
 	if not p.nurse.home: return ["Take it home", "It knows what to do at a door that nobody has opened."]
 	if not s.flags.has("nurse"): return ["Let it knock", "It found the door by itself."]
 	return ["Stay a while", "Somebody is awake behind that door. All that they need, you have seen done."]
+
+
+## What is wanted at the Gate. The same: what, and never how.
+func aim_gate(s: MillSim) -> Array[String]:
+	var r := s.gate.ring
+	if not s.flags.has(MillGate.SEEN): return ["Get over to the Turnstile", "It has had one ship left on its list for a hundred years."]
+	if not r.out(): return ["See what ails the ring", "Twelve lengths, and eleven of them alike." if not s.flags.has("m_warm") else "The sun is on it. It was never meant to be for long."]
+	if not r.cold(): return ["Let it go cold", "It has its shade again. The rest is a night or two."]
+	if r.strap: return ["See to the strap", "It carried what the length should. It carries nothing now."]
+	return ["The ring is whole", "It wants a ship's weight put through it, and there is somebody to ask first."]
 
 
 ## What is wanted once the ship is fed and the far door is open, or nothing if the rest of the works can say.
