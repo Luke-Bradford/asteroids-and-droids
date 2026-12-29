@@ -1,7 +1,7 @@
 extends SceneTree
 ## How long the graphics card takes over one picture, at set places looked at six ways round: the old rooms beside the new, so that a slow one
-## shows. With others at the same card, go by the quickest. AAD_SANDBOX=1 AAD_QUALITY=0|1|2 [ONLY=deep|crew|tender|kettle] godot --disable-vsync --path game -s dev/speed.gd
-const FRAMES := 24
+## shows. With others at the same card, go by the quickest, and take more (FRAMES=150). AAD_SANDBOX=1 AAD_QUALITY=0|1|2 [ONLY=deep|crew|tender|kettle] godot --disable-vsync --path game -s dev/speed.gd
+static var FRAMES := maxi(int(OS.get_environment("FRAMES")), 24)
 
 var g: MillGame
 
