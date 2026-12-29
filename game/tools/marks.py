@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|berths|quarters|vault|airlock]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -932,6 +932,27 @@ def mess():
         yield f"scrape{k}", scraped(k * 13)
 
 
+def garden():
+    """On the case of seed in the Kettle: what is in it, how many, and whose hands it was in. They had counted it, so they said so."""
+    w, h, ink = 1240, 860, (34, 34, 32)
+    img = Image.new("RGBA", (w, h), (146, 138, 117, 255))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((14, 14, w - 15, h - 15), 18, outline=(*ink, 255), width=6)
+    d.text((62, 26), "SEED", font=font(BOLD, 190), fill=(*ink, 255))
+    d.line([(62, 246), (w - 62, 246)], fill=(*ink, 255), width=5)
+    for k, (what, many) in enumerate((("Wheat", "8000"), ("Beans", "200"), ("Greens", "400"))):
+        f, y = font(TEXT, 108), 252 + k * 108
+        d.text((62, y), what, font=f, fill=(*ink, 255))
+        d.text((w - 62 - f.getbbox(many)[2], y), many, font=f, fill=(*ink, 255))
+    d.line([(62, 592), (w - 62, 592)], fill=(*ink, 255), width=5)
+    d.text((62, 600), "Counted twice. None eaten.", font=font(TEXT, 88), fill=(*ink, 255))
+    d.text((62, 712), "Packed by Odile and Wyn", font=font(PEN, 124), fill=(26, 30, 72, 255), stroke_width=1)
+    a = Image.new("L", img.size, 0)
+    ImageDraw.Draw(a).rounded_rectangle((0, 0, w - 1, h - 1), 26, fill=255)
+    img.putalpha(a)
+    yield "seed", worn(img, 0.04, 160)
+
+
 def aft():
     """Behind the Kettle's mess: the long way nobody warmed, the cells sixty more slept in, the plant's room and the hold."""
     for k in range(6, 30, 6):
@@ -1007,15 +1028,15 @@ def creeping(seed, w=1000, h=300):
     img = Image.new("L", (w, h), 0)
     d = ImageDraw.Draw(img)
     leaks = [(q.uniform(w * 0.08, w * 0.92), q.uniform(40, 150), q.uniform(0.45, 1.0)) for _ in range(4)]
-    for _ in range(5200):
+    for _ in range(5600):
         x = q.uniform(12, w - 12)
-        much = max([m * np.exp(-((x - c) / s) ** 2) for c, s, m in leaks]) * min(1.0, x / 90, (w - x) / 90)
+        much = (0.22 + 0.60 * max([m * np.exp(-((x - c) / s) ** 2) for c, s, m in leaks])) * min(1.0, x / 210, (w - x) / 210)
         if q.random() > much + 0.02:
             continue
-        up = abs(q.gauss(0, 0.40)) * much * h * 0.75
-        lean, long = -np.pi / 2 + q.gauss(0, 0.42), q.uniform(8, 44) * (0.35 + 0.65 * much)
+        up = abs(q.gauss(0, 0.13)) * much * h * 0.75
+        lean, long = -np.pi / 2 + q.gauss(0, 0.55), q.uniform(5, 26) * (0.35 + 0.65 * much)
         y = h - 2 - up
-        tone = int(q.uniform(70, 215) * (1 - 0.6 * up / h))
+        tone = int(q.uniform(30, 205) * (1 - 0.6 * up / h))
         ex, ey = x + long * np.cos(lean), y + long * np.sin(lean)
         d.line([(x, y), (ex, ey)], fill=tone, width=q.choice((1, 1, 2, 3)))
         for t in (0.35, 0.6, 0.8):
@@ -1023,10 +1044,10 @@ def creeping(seed, w=1000, h=300):
                 b, k = lean + s, long * 0.34 * (1 - t * 0.6)
                 px, py = x + (ex - x) * t, y + (ey - y) * t
                 d.line([(px, py), (px + k * np.cos(b), py + k * np.sin(b))], fill=int(tone * 0.8), width=1)
-    soft = np.asarray(img.filter(ImageFilter.GaussianBlur(14)), np.float32) * 0.8
+    soft = np.asarray(img.filter(ImageFilter.GaussianBlur(5)), np.float32) * 0.35
     a = np.clip(np.asarray(img.filter(ImageFilter.GaussianBlur(0.7)), np.float32) + soft * (0.5 + noise(w, h, 60)), 0, 240)
     a *= np.clip(np.minimum(np.arange(w), np.arange(w)[::-1]) / 30, 0, 1)[None, :] * np.clip(np.arange(h) / 20, 0, 1)[:, None]
-    out = Image.new("RGBA", (w, h), (182, 194, 202, 255))
+    out = Image.new("RGBA", (w, h), (196, 203, 206, 255))
     out.putalpha(Image.fromarray(a.astype(np.uint8)))
     return out
 
@@ -1451,7 +1472,7 @@ def airlock():
     yield "h_line", words(["short one is mine.  K."], PEN, 90, (40, 48, 96), much=0.1)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 3072), "quarters": (quarters, 4096, 4096), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 2048)}  # what is on it, how wide it is and how high
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 3072), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 2048)}  # what is on it, how wide it is and how high
 
 
 def main(name="marks"):

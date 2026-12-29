@@ -81,9 +81,12 @@ def main(glb, place, out, hall):
         o.parent = None
         o.matrix_world = Matrix.Identity(4)
         me = o.data
+        label = [tuple(c.uv) for c in me.uv_layers[0].data] if me.uv_layers and me.materials.find("mark") >= 0 else None
         for v in list(me.uv_layers):
             me.uv_layers.remove(v)
         me.uv_layers.new(name="mark")
+        if label:  # where on the sheet of marks what is written on it lies
+            me.uv_layers["mark"].data.foreach_set("uv", [c for uv in label for c in uv])
         me.uv_layers.new(name="page")
         me.color_attributes[0].name = "Color"
         only_seen([o], eyes_for(here.get(o.name, []), heads, max(o.dimensions)), keep=tuple(DRESS["lamps"]), spare=2)

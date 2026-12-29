@@ -316,8 +316,9 @@ def start(soft=0.022, grid=0.16, near=0.35):
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def export(path):
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_texcoords=False,
+def export(path, marks=False):
+    """`marks`: some piece has a label on it, and says where on the sheet that is."""
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_texcoords=marks,
                               export_materials="EXPORT", export_vertex_color="NAME", export_vertex_color_name="Color",
                               export_all_vertex_colors=False, export_active_vertex_color_when_no_material=False, export_yup=True, export_animations=False)
     tris = sum(len(p.vertices) - 2 for m in bpy.data.meshes for p in m.polygons)
