@@ -726,11 +726,16 @@ def hold_bay():
             for a in (-0.74, 0.74):
                 for b in (-0.8, 0.8):
                     nut(p, at(x + a, -0.005, z + b), 0.008)
-            loft(p, "kettle_rib", at(s * (HW / 2 + 0.10), -0.30, z, -90 * s), [(0.012, 0.52, 0.002, 0.0), (0.012, 0.10, 0.002, 1.82, 0.0, 0.20)], n=1)
+            loft(p, "kettle_rib", at(s * (HW / 2 + 0.10), -0.245, z, -90 * s), [(0.012, 0.40, 0.002, 0.0), (0.012, 0.10, 0.002, 1.82, 0.0, 0.14)], n=1)
+            for y in (-0.10, -0.19):
+                nut(p, at(s * (HW / 2 - 1.749), y, z, -90 * s, FACE), 0.012)
             loft(p, "kettle_rib", at(s * (HW / 2 + 0.10), -0.050, z, -90 * s), [(0.09, 0.012, 0.002, 0.0), (0.09, 0.012, 0.002, 1.82)], n=1)
             if 0 < k < 7:
                 rail_post(p, inner, z)
         rail(p, inner, -TURN, -BAY + TURN)
+        # A beam along the edge ties the ends of the brackets. From across the hold it is what one sees under the walk, and not the brackets' sides in the dark.
+        p.box("kettle_rib", at(s * (HW / 2 - 1.742), -0.14, -BAY / 2), (0.012, 0.20, BAY), 0.002)
+        p.box("kettle_rib", at(s * (HW / 2 - 1.712), -0.234, -BAY / 2), (0.054, 0.012, BAY), 0.002)
         # Lines to the plates, along under the walk and up past the port.
         a, b = s * (HW / 2 - 0.24), s * (HW / 2 - 0.50)
         run(p, [(a, -0.26, 0.0), (a, -0.26, -BAY)], 0.09, "lagging", 1.0, [((a, -0.26, -(k + 0.75) * BAY / 8), (0, 0, 1), (0, 0.18, 0)) for k in range(0, 8, 2)])
@@ -793,9 +798,13 @@ def walk_across(p, s, holes=8):
         for a in (-0.7, 0.7):
             nut(p, at(x + a, -0.005, s * 0.15), 0.008)
             nut(p, at(x + a, -0.005, s * 1.80), 0.008)
-        loft(p, "kettle_rib", at(x, -0.30, 0, 0 if s > 0 else 180), [(0.012, 0.52, 0.002, -0.10), (0.012, 0.10, 0.002, 1.84, 0.0, 0.20)], n=1)
+        loft(p, "kettle_rib", at(x, -0.245, 0, 0 if s > 0 else 180), [(0.012, 0.40, 0.002, -0.10), (0.012, 0.10, 0.002, 1.84, 0.0, 0.14)], n=1)
+        for y in (-0.10, -0.19):
+            nut(p, at(x, y, s * 1.879, 0 if s > 0 else 180, FACE), 0.012)
         if 0 < i < 7:
             rail_post(p, RAIL * (i / 3.5 - 1), s * TURN)
+    p.box("kettle_rib", at(0, -0.14, s * 1.872), (2 * RAIL, 0.20, 0.012), 0.002)
+    p.box("kettle_rib", at(0, -0.234, s * 1.842), (2 * RAIL, 0.012, 0.054), 0.002)
     p.box("alu", at(0, 0.055, s * TURN), (2 * RAIL, 0.11, 0.005), 0.001)
     p.pipe("steel", [(-RAIL, 1.06, s * TURN), (RAIL, 1.06, s * TURN)], 0.024, None, 16)
     p.pipe("steel", [(-RAIL, 0.56, s * TURN), (RAIL, 0.56, s * TURN)], 0.006, None, 8)
