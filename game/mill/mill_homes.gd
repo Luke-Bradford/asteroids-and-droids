@@ -20,9 +20,22 @@ const HOOKS: Array = [["HomeHooksA", Vector3(14.9, 0, -7.38), 0.0], ["HomeHooksB
 ## What only hangs or stands in front of what is solid.
 const ROOMS: Array[String] = ["HomeWallsA", "HomeWallsB", "HomeWallsC", "HomeWallsD", "HomeOverA", "HomeOverB", "HomeOverC", "HomeOverD", "HomeWays", "HomeString"]
 ## The colour of every lamp on the one line, and where those are that were strung up from it afterwards. The one between the bunks is dead.
-const LAMPLIGHT := Color(1.0, 0.835, 0.68)
-const STRING: Array[Vector3] = [Vector3(2.34, 2.53, -1.26), Vector3(-4.55, 2.49, -1.316), Vector3(-12.72, 2.61, -1.40), Vector3(-6.02, 2.61, -4.55), Vector3(-10.44, 2.61, 4.60), Vector3(14.98, 2.61, -0.30)]
-const STRUNG := 2.2
+const LAMPLIGHT := Color(1.0, 0.85, 0.665)
+const STRING: Array[Vector3] = [Vector3(2.34, 2.53, -1.26), Vector3(-4.55, 2.29, -1.316), Vector3(-12.72, 2.61, -1.40), Vector3(-6.02, 2.61, -4.55), Vector3(-10.44, 2.61, 4.60), Vector3(14.98, 2.61, -0.30), Vector3(11.40, 2.61, 1.05), Vector3(14.98, 2.61, 4.10), Vector3(2.34, 2.61, 4.30), Vector3(7.18, 2.61, -4.30), Vector3(-2.86, 2.61, 4.30)]
+const STRUNG := 3.0
+## The last of them hangs a hand from a wall, and is a smaller one.
+const SMALLER := {10: 0.5}
+## Bare metal has nothing to shine with but what stands round it, so each room is seen once in a mirror of its own: from where it starts to where it ends,
+## and where in it the mirror looks from, clear of what stands there.
+const MIRRORS: Array = [[-15.0, -3.4, Vector3(-9.35, 1.7, 0.0)], [-3.4, 3.4, Vector3(2.9, 1.7, -2.4)], [3.4, 12.4, Vector3(10.9, 1.7, 0.0)], [12.4, 17.35, Vector3(14.9, 1.7, -1.2)]]
+const ROOM := Vector2(3.3, 15.4)
+## So many lamps throw shadows here that some are put in the finest quarter of the page they are drawn on, whose pieces are too small for a room, and
+## their edges come out in teeth. While one is here that quarter is cut no finer than the one before it.
+const FINEST := 3
+## Told how big they are, the engine guesses at each edge how soft it is, from too few dots for a room, and the edges come out in teeth and stripes. So
+## every edge is as soft as every other: so many dots of a page this big, and fewer of a smaller one.
+const EDGE := 2.0
+const PAGE := 8192.0
 const PALM := Vector3(12.20, 1.16, 1.42)
 const SLIDES := 1.62
 ## How far over the middle of the board its cord goes over the nail.
@@ -48,6 +61,11 @@ var _lamp := SpotLight3D.new()
 var _warm := OmniLight3D.new()
 var _slap: Array[OmniLight3D] = []
 var _strung: Array[OmniLight3D] = []
+var _mirrors: Array[ReflectionProbe] = []
+var _taken := 0.0
+var _cut := -1
+var _soft := 0.0
+var _lit := -1.0
 var _rooms := {}
 var _air: Air
 const SKINS := "res://assets/models/homes_skins/"
@@ -73,7 +91,8 @@ func _init() -> void: for n: Node in [_body, _leaf, _lamp, _warm]: add_child(n)
 
 func setup(g: MillGame) -> void:
 	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = FILTH; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, MillHome.at(0, 0)); _air.rest = Hall.AIR * 0.08
-	MillSolid.like(_put("HomeShell", Vector3.ZERO)); _head = head(hall, self, Transform3D.IDENTITY); MillSolid.like(_put("HomeDeck", Vector3.ZERO)); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
+	# The lamp on the roof has to throw a shadow here, or it lights the rooms below straight through the roof.
+	MillSolid.like(_put("HomeShell", Vector3.ZERO)); _head = head(hall, self, Transform3D.IDENTITY); (_head.get_node("Burns") as OmniLight3D).shadow_enabled = true; MillSolid.like(_put("HomeDeck", Vector3.ZERO)); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
 	for n in ROOMS: _rooms[n] = _put(n, Vector3.ZERO)
 	(_rooms.HomeString as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # its cages stand round the very lights
 	for n: String in TABLES: _like("HomeTable", _put(n, Vector3(PANE.x - 0.4, 0, TABLES[n])))
@@ -84,8 +103,10 @@ func setup(g: MillGame) -> void:
 	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = LAMPLIGHT; _lamp.light_energy = BURNS; _lamp.set_meta("throws", ["lamp", BURNS]); _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
 	_warm.position = Vector3(7.1, 0.9, 0); _warm.light_color = LAMPLIGHT; _warm.omni_range = 9.5; _warm.light_specular = 0.0
 	for at: Vector3 in ([Vector3(8.3, 2.3, 0), Vector3(0.6, 2.2, 0)] if _air == null else []): var l := OmniLight3D.new(); l.position = at; l.light_color = Color(0.92, 0.94, 1.0); l.omni_range = 11.0; l.light_specular = 0.0; add_child(l); _slap.append(l)
-	for at in STRING: var l := OmniLight3D.new(); l.position = at; l.light_color = LAMPLIGHT; l.light_energy = STRUNG; l.omni_range = 8.0; l.omni_attenuation = 1.2; l.light_specular = 0.12; l.light_size = 0.03; l.shadow_blur = 4.0; l.shadow_enabled = true; l.set_meta("throws", ["lamp", STRUNG]); add_child(l); _strung.append(l)
+	for k in STRING.size(): var l := OmniLight3D.new(); var full: float = STRUNG * SMALLER.get(k, 1.0); l.position = STRING[k]; l.light_color = LAMPLIGHT; l.light_energy = full; l.omni_range = 8.0; l.omni_attenuation = 1.2; l.light_specular = 0.4; l.shadow_enabled = true; l.set_meta("throws", ["lamp", full]); add_child(l); _strung.append(l)
 	for l: Light3D in [_warm] + _slap: l.set_meta("throws", ["", 0.0])  # they stand for light that comes off things
+	for e: Array in MIRRORS:
+		var p := ReflectionProbe.new(); p.size = Vector3(e[1] - e[0], ROOM.x, ROOM.y); p.position = Vector3((e[0] + e[1]) * 0.5, ROOM.x * 0.5, 0); p.origin_offset = (e[2] as Vector3) - p.position; p.box_projection = true; p.interior = true; p.enable_shadows = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.max_distance = 30.0; add_child(p); _mirrors.append(p)
 
 
 ## What is on the roof that nobody can stand on: what the ropes are made fast to, the lamp by the way down, and whose roof it is, painted there for
@@ -193,8 +214,9 @@ func show_as(dt: float) -> void:
 func _shine(dt: float) -> void:
 	var s := game.sim; var on := s.pace("lamp"); burn(_head, on > 0.01); _lamp.light_energy = BURNS * on; _lamp.visible = on > 0.01; _warm.light_energy = 1.5 * on; _warm.visible = _lamp.visible and _air == null
 	if _strung[0].visible != _lamp.visible or not _said: _said = true; _bulb(_rooms.HomeString, _lamp.visible)
-	for l in _strung: l.light_energy = STRUNG * on; l.visible = _lamp.visible
+	for l in _strung: l.light_energy = l.get_meta("throws")[1] * on; l.visible = _lamp.visible
 	if _air != null: _air.throw(_burning(on))
+	_mirror(on); _finely()
 	_tick -= dt; if _tick <= 0.0: _tick = TICKS; game.air.at("click", MillMap.MACHINES.keep.at + Vector3(0, 0.6, 0), 0.10, 0.5, 12.0)
 	if _air != null: return
 	var way := -game.sun.basis.z; _slap[0].light_energy = 3.2 * smoothstep(0.25, 0.9, way.y); _slap[1].light_energy = 2.0 * smoothstep(0.35, 0.95, -way.y)
@@ -204,13 +226,27 @@ func _shine(dt: float) -> void:
 	for l in _slap: l.visible = l.light_energy > 0.01
 
 
+## A mirror is taken again when what it shows has stopped changing. Until then it goes down with the lamp.
+func _mirror(on: float) -> void:
+	if not is_equal_approx(on, _lit): _lit = on; for p in _mirrors: p.intensity = 1.0 if on >= _taken else on / _taken
+	elif not is_equal_approx(on, _taken): _taken = on; for p in _mirrors: p.intensity = 1.0; p.update_mode = ReflectionProbe.UPDATE_ALWAYS; p.update_mode = ReflectionProbe.UPDATE_ONCE
+
+
 ## How far each lot of light is on: the lamp, and the sun between the two places it was followed in from that are nearest to where it stands now.
 func _burning(lamp: float) -> Dictionary:
 	var round := fposmod(game.sim.turn.lies(game.body.position), TAU) / TAU * SUNS; var k := int(round) % SUNS; var past := snappedf(round - int(round), FINE)
 	return {"": Color.WHITE, "lamp": Color.WHITE * lamp, "sun%d" % k: Color.WHITE * (1.0 - past), "sun%d" % ((k + 1) % SUNS): Color.WHITE * past}
 
 
-func leave() -> void: if _air != null: _air.leave()
+func leave() -> void:
+	if _air != null: _air.leave()
+	if _cut >= 0: get_viewport().set_positional_shadow_atlas_quadrant_subdiv(FINEST, _cut as Viewport.PositionalShadowAtlasQuadrantSubdiv); _cut = -1
+
+
+func _finely() -> void:
+	var v := get_viewport(); var soft := EDGE * v.positional_shadow_atlas_size / PAGE
+	if soft != _soft: _soft = soft; for l in _strung: l.shadow_blur = soft
+	if _cut < 0: _cut = v.get_positional_shadow_atlas_quadrant_subdiv(FINEST); v.set_positional_shadow_atlas_quadrant_subdiv(FINEST, v.get_positional_shadow_atlas_quadrant_subdiv(FINEST - 1))
 
 
 ## What can be cut here, from outside this file: the last door.
