@@ -227,7 +227,13 @@ def receiving(s):
     s.hatch(mid, out, 1.55, "door", 12, 0.24)
     # The board: where whoever brought somebody laid them down. It folds up over the door, and was left out.
     y = -6.75
-    s.box(9.7, 13.5, y - 0.10, y, z0 - 2.9, z0 - 0.25, "board", 0.04, SMALL)
+    for i in range(6):  # in pieces, for a small thing has its light only at its corners, and these lie in the dark
+        for j in range(4):
+            s.box(9.7 + 3.8 / 6 * i, 9.7 + 3.8 / 6 * (i + 1), y - 0.06, y, z0 - 2.9 + 0.6625 * j, z0 - 2.9 + 0.6625 * (j + 1), "board", 0, SMALL)
+    for x in (10.33, 10.97, 11.6, 12.23, 12.87):  # its back: ribs, and a frame round it
+        s.beam((x, y - 0.10, z0 - 2.86), (x, y - 0.10, z0 - 0.29), 0.06, 0.09, "steel")
+    for z in (z0 - 2.86, z0 - 1.55, z0 - 0.29):
+        s.beam((9.74, y - 0.09, z), (13.46, y - 0.09, z), 0.07, 0.07, "steel")
     for k in (0, 1, 2, 4):  # a mat on it, in five pieces, of which one was taken
         a = 10.02 + k * 0.634
         s.box(a, a + 0.625, y - 0.01, y + 0.055, z0 - 2.72, z0 - 0.42, "cloth", 0.03, SMALL)
@@ -237,7 +243,7 @@ def receiving(s):
         s.box(x - 0.13, x + 0.13, y - 0.60, y - 0.24, z0 + 0.02, z0 + 0.34, "bare", 0.03, SMALL)
         for q in (-0.35, -0.65, -2.6):
             s.bolt((x + (0.06 if x > 11 else -0.06), y - 0.05, z0 + q), (1 if x > 11 else -1, 0, 0))
-        s.line([(x, y, z0 - 0.4), (x, y + 0.75, z0 - 0.5), (x, y + 0.75, z0 - 2.7), (x, y, z0 - 2.85)], "rail", 0.03)
+        s.tube([(x, y - 0.02, z0 - 0.4), (x, y + 0.66, z0 - 0.49), (x, y + 0.73, z0 - 0.52), (x, y + 0.75, z0 - 0.60), (x, y + 0.75, z0 - 2.60), (x, y + 0.73, z0 - 2.68), (x, y + 0.66, z0 - 2.71), (x, y - 0.02, z0 - 2.85)], 0.03, "rail", 8, SMALL)
     for k in range(4):  # straps to hold them on it, laid out straight
         z = z0 - 0.75 - k * 0.62
         ways = [(9.88, y + 0.045)] + [(10.05 + 0.17 * i, y + 0.075 + 0.05 * max(0.0, noise.noise((i * 0.31, k * 3.7, 2.0)))) for i in range(20)] + [(13.36, y + 0.045)]
@@ -255,7 +261,12 @@ def receiving(s):
         tail = [(c + 0.08 + 0.09 * i, y + 0.13 + 0.05 * i - 0.006 * i * i, z + 0.012 * i * (1 if k % 2 else -1)) for i in range(6)]
         for q, w in zip(tail, tail[1:]):
             s.slab([(q[0], q[1], q[2] - 0.045), (q[0], q[1], q[2] + 0.045), (w[0], w[1], w[2] + 0.045), (w[0], w[1], w[2] - 0.045)], 0.008, "webbing", SMALL)
-    s.tube([(9.9, y + 0.12, z0 - 3.0), (13.3, y + 0.12, z0 - 3.0)], 0.032, "grip", 6, SMALL)
+    s.tube([(9.9, y + 0.12, z0 - 3.0), (13.3, y + 0.12, z0 - 3.0)], 0.032, "grip", 10, SMALL)
+    for x in (9.93, 11.03, 12.17, 13.27):
+        s.box(x - 0.03, x + 0.03, y - 0.05, y + 0.17, z0 - 3.05, z0 - 2.95, "steel", 0.01, SMALL)
+        s.box(x - 0.07, x + 0.07, y - 0.08, y + 0.02, z0 - 2.98, z0 - 2.88, "steel", 0.01, SMALL)
+        for e in (-0.045, 0.045):
+            s.bolt((x + e, y + 0.02, z0 - 2.93), (0, 1, 0), 0.014)
     s.sign("name", (0.7, -4.1, z0 - 0.012), (-1, 0, 0), (0, 1, 0), 2.25)
     s.sign("board", (0.9, -6.0, z0 - 0.012), (-1, 0, 0), (0, 1, 0), 0.55)
     s.sign("line", (8.55, -6.28, z0 - 0.012), (-1, 0, 0), (0, 1, 0), 0.23)  # at the foot of them
@@ -503,7 +514,7 @@ def ward(s, k):
     a = math.radians(deg)
     # Drawn along z from the round walk, with the deck over it, and then turned.
     s.m = Matrix.Translation(out_at(deg, WALK + 1.3)) @ Matrix.Rotation(math.pi / 2 - a, 4, "Y")
-    seg = 32
+    seg = 48
     s.turned((0, 0, 0), (0, 0, 1), [(1.9, -0.6), (1.9, 0.5), (2.55, 1.0), (WIDE, 1.7), (WIDE, HEAD)], "hull", seg)
     s.ring((0, 0, 0.45), (0, 0, 1), 1.95, 0.36, 0.26, "frame", seg)
     for b in range(bays):
@@ -596,7 +607,7 @@ def cape(s, k, long):
     for i in range(nz):
         for j in range(nu):
             f.append((i * w + j, i * w + j + 1, (i + 1) * w + j + 1, (i + 1) * w + j))
-            uv.append([(z0 + (z1 - z0) * p / nz, q * 0.42) for p, q in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))])
+            uv.append([(z0 + (z1 - z0) * p / nz, q * 12.6 / nu) for p, q in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))])
     # Turned to look away from the ward.
     n = (Vector(v[f[nu // 2][1]]) - Vector(v[f[nu // 2][0]])).cross(Vector(v[f[nu // 2][3]]) - Vector(v[f[nu // 2][0]]))
     if n.y < 0:

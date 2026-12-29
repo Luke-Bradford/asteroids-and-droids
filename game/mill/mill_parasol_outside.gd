@@ -16,7 +16,7 @@ const FINE_SEEN := 450.0
 ## Paint: colour as light has it, how it shines, how much of it is metal, and what else is told to its shader.
 const PAINTS := {
 	"quilt": [Color(0.74, 0.73, 0.69), 0.34, 0.0, {"quilted": 1.0, "cell": Vector2(1.25, 1.14), "plate": Vector2(5.0, 4.56), "seam": 0.05, "tilt": 0.03, "rubs": 0.0, "burns": Color(0.62, 0.44, 0.27)}],
-	"hull": [Color(0.60, 0.595, 0.56), 0.45, 0.0, {"plate": Vector2(9.2, 3.4), "cell": Vector2(1.15, 3.4), "bow": 0.05, "tilt": 0.035, "burns": Color(0.74, 0.60, 0.42)}],
+	"hull": [Color(0.60, 0.595, 0.56), 0.45, 0.0, {"plate": Vector2(9.2, 3.4), "cell": Vector2(1.15, 3.4), "bow": 0.05, "tilt": 0.012, "burns": Color(0.74, 0.60, 0.42)}],
 	"under": [Color(0.115, 0.118, 0.116), 0.40, 0.2, {"plate": Vector2(6.0, 2.5), "bow": 0.07}],
 	"frame": [Color(0.145, 0.146, 0.142), 0.44, 0.3, {"bow": 0.0}],
 	"strut": [Color(0.36, 0.36, 0.345), 0.45, 0.1, {"blotch": 0.12}],

@@ -253,6 +253,14 @@ She was looked at from the outside in the order one comes to her, and what each 
 hundred years could reach she is brown, with a hard edge to it at 20 m from the stem and another at 50. That edge is the one mark on her that
 nobody made.
 
+**As she was made.** Five things light her, and each has its cause: the shaft through the tear, wherever it is just then; what it throws up off her own
+deck or a ward and the shade throws down again; the *Harrow's* stern, when the light lies there; the rim, faintly, on what looks out or up; and the one
+lamp over the name. Which of them reaches what was worked out in Blender once and is on her pages; how strong each is just now is worked out in the
+shader. Two of them are stronger than the sums say, so that one can see her at all: the *Harrow's* stern and the rim. From 700 m she is therefore grey on
+black and not black on black. The rim is a line that is never thinner than a pixel and grows fainter instead; film throws light on past it and little to
+the side, so it is brightest in line with the sun. Nothing on her may go through a tank: the script refuses to make her if a strut does. What is called
+Copy in the model stands for her deck as seen from afar, and is put away when somebody is on it.
+
 ## Measured
 
 Metres from the foot of the mast, on the deck: x out along her side, z along it, y up, towards the sun. Nothing falls anywhere here; feet hold to steel.

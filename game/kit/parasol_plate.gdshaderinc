@@ -28,7 +28,7 @@ void fragment() {
 		lean += sign(u) * vec2(exp(-e.x * cell.x / 0.10), exp(-e.y * cell.y / 0.10)) * 0.75 * quilted * seen * vec2(1.0, 1.0);
 		lean += u * 0.35 * quilted * deep * seen;
 		// The thread: one stitch after another along every row, and a tuft where two rows cross.
-		vec2 d = e * cell; float shows = smoothstep(0.024, 0.010, px_); float a1 = line(d.x - 0.045, 0.010, px_) * step(0.4, fract(UV.y / 0.10)); float a2 = line(d.y - 0.045, 0.010, px_) * step(0.4, fract(UV.x / 0.10)); float tuft = 1.0 - smoothstep(0.045, 0.070, length(d)); sewn = max(tuft * smoothstep(0.05, 0.02, px_), max(a1, a2) * 0.6 * shows); weld = max(weld, max(a1, a2) * 0.9 * shows); weld = max(weld, tuft * 0.95 * smoothstep(0.05, 0.015, px_)); float run = sin(UV.x * 23.0 + hash(floor(w)) * 9.0 + sin(UV.y * 9.0) * 1.5) * exp(-e.y * cell.y / 0.22) + sin(UV.y * 21.0 + hash(floor(w) + 4.0) * 9.0 + sin(UV.x * 8.0) * 1.5) * exp(-e.x * cell.x / 0.22); lean += vec2(run, run) * 0.10 * quilted * smoothstep(0.08, 0.02, px_);
+		vec2 d = e * cell; float shows = smoothstep(0.018, 0.007, px_); float a1 = line(d.x - 0.04, 0.006, px_) * step(0.4, fract(UV.y / 0.06)); float a2 = line(d.y - 0.04, 0.006, px_) * step(0.4, fract(UV.x / 0.06)); float tuft = 1.0 - smoothstep(0.045, 0.070, length(d)); sewn = max(tuft * smoothstep(0.05, 0.02, px_), max(a1, a2) * 0.6 * shows); weld = max(weld, max(a1, a2) * 0.9 * shows); weld = max(weld, tuft * 0.95 * smoothstep(0.05, 0.015, px_)); float run = sin(UV.x * 23.0 + hash(floor(w)) * 9.0 + sin(UV.y * 9.0) * 1.5) * exp(-e.y * cell.y / 0.22) + sin(UV.y * 21.0 + hash(floor(w) + 4.0) * 9.0 + sin(UV.x * 8.0) * 1.5) * exp(-e.x * cell.x / 0.22); lean += vec2(run, run) * 0.10 * quilted * smoothstep(0.08, 0.02, px_);
 	} else {
 		lean += vec2(sin(fract(w.x) * TAU) * smoothstep(0.0, 0.25, 0.5 - abs(fract(w.y) - 0.5)), sin(fract(w.y) * TAU) * 0.35 * (0.5 - 0.5 * cos(fract(w.x) * TAU))) * bow * deep * seen;
 		float from = abs(fract(w.x + 0.5) - 0.5) * cell.x; weld = max(weld, line(from, 0.05, px.x) * frames * 0.6 * step(0.001, bow));
@@ -40,7 +40,9 @@ void fragment() {
 	float piece = 0.5;
 	if (slack > 0.0) {
 		vec2 q = UV * mat2(vec2(0.86, 0.5), vec2(-0.5, 0.86)); vec4 a = crumpled(q * vec2(1.5, 2.3)); vec4 b = crumpled(q * vec2(5.6, 4.4) + a.xy * 3.0); vec4 c3 = crumpled(q * vec2(15.0, 19.0) + b.xy * 3.0); float s3_ = smoothstep(0.035, 0.008, px_); float s1_ = smoothstep(0.30, 0.05, px_); float s2_ = smoothstep(0.10, 0.02, px_);
-		lean += a.xy * 0.70 * s1_ + b.xy * 0.75 * s2_ + c3.xy * 0.65 * s3_; piece = mix(0.5, a.z, s1_) * 0.35 + mix(0.5, b.z, s2_) * 0.35 + mix(0.5, c3.z, s3_) * 0.3; weld = max(weld, max(a.w * 0.22 * s1_, b.w * 0.12 * s2_));
+		lean += a.xy * 0.35 * s1_ + b.xy * 0.70 * s2_ + c3.xy * 0.95 * s3_; piece = mix(0.5, a.z, s1_) * 0.15 + mix(0.5, b.z, s2_) * 0.40 + mix(0.5, c3.z, s3_) * 0.45;
+		// Its hem is torn, and not cut.
+		float hem = min(UV.y, 12.6 - UV.y); if (hem < 0.30 * texture(grime, vec2(UV.x * 0.43, 0.3)).r + 0.16 * texture(grime, UV * vec2(1.9, 1.1)).r - 0.16) discard; weld = max(weld, max(a.w * 0.22 * s1_, b.w * 0.12 * s2_));
 	}
 	if (ribs > 0.0) { float u = fract(UV.y / ribs); float near = smoothstep(0.55, 0.15, px.y / ribs); lean.y += sin(u * TAU) * 0.42 * near; weld = max(weld, (1.0 - smoothstep(0.0, 0.22, min(u, 1.0 - u))) * 0.6 * near + (1.0 - near) * 0.12); }
 	vec2 at = UV / metres + part * 5.3; vec3 s1 = texture(scan, at).rgb; vec3 s2 = texture(scan, at.yx * 0.37 + 0.31).rgb; float scuff = clamp((s1.r * 0.6 + s2.r * 0.4 - 0.5) * 1.5 + 0.5, 0.0, 1.0); scuff = mix(0.5, scuff, smoothstep(0.30, 0.06, px_)); float rough = s1.g * 0.6 + s2.g * 0.4;
