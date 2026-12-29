@@ -51,7 +51,7 @@ func _stand(s: MillSim) -> void: _at = s.kettle.fellow.stands(s); _model.positio
 func _crusted() -> void:
 	_crust = ShaderMaterial.new(); _crust.shader = load("res://mill/crust.gdshader"); _crust.set_shader_parameter("lumps", Hall.ice().get_shader_parameter("lumps")); _set = CRUST; var on: Array[Node] = [_model.head]
 	for a: Dictionary in _model.arms: on.append(a.fore)
-	for l: Dictionary in _model.legs: on.append(l.shin)
+	for l: Dictionary in _model.legs: on.append(l.thigh)
 	for n in on: for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []): m.material_overlay = _crust
 
 

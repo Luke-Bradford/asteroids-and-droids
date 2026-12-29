@@ -53,6 +53,9 @@ var fellow: MillFellowBody
 const RAN_ON := Vector3i(0, 2, 1)
 var _ran := MeshInstance3D.new()
 var _spilt := ShaderMaterial.new()
+## What runs along her and through the ice, as the ice's own shader has it: up, across from the middle, and how far its rime stands out of it up and across.
+const THROUGH: Array[Vector4] = [Vector4(2.19, -0.30, 0.150, 0.150), Vector4(2.24, 0.00, 0.062, 0.062), Vector4(2.25, 0.13, 0.054, 0.054), Vector4(2.27, 0.45, 0.080, 0.175), Vector4(1.06, -1.03, 0.050, 0.050), Vector4(1.06, 1.03, 0.050, 0.050)]
+var _cuffs := MultiMeshInstance3D.new()
 
 
 func setup(r: MillKettleRoom) -> void:
@@ -64,7 +67,8 @@ func setup(r: MillKettleRoom) -> void:
 	_ice = ShaderMaterial.new(); _ice.shader = load("res://mill/block_ice.gdshader"); _ice.set_shader_parameter("lumps", Hall.ice().get_shader_parameter("lumps")); _lumps.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; _lumps.frequency = 0.55; _lumps.seed = 5
 	_mesh.material_override = _ice; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_mesh); _body.collision_mask = 0; _body.collision_layer = 1 | MillClimb.CLING; _body.set_meta("floe", true); add_child(_body)
 	_ice.set_shader_parameter("sill", MillKettle.AT); _ice.set_shader_parameter("breaks", BREAKS); _ice.set_shader_parameter("lies", LIES.map(func(v: Vector3) -> Vector3: return v.normalized())); _left.create(Image.FORMAT_R8, MillFloe.MANY.x, MillFloe.MANY.y, MillFloe.MANY.z, false, _dots()); _ice.set_shader_parameter("left", _left); _bubbled()
-	_burst()
+	_burst(); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 28; ball.rings = 14; var rime := ShaderMaterial.new(); rime.shader = load("res://mill/cuff.gdshader"); rime.set_shader_parameter("lumps", Hall.ice().get_shader_parameter("lumps")); ball.material = rime
+	_cuffs.multimesh = MultiMesh.new(); _cuffs.multimesh.transform_format = MultiMesh.TRANSFORM_3D; _cuffs.multimesh.mesh = ball; _cuffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _cuffs.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_cuffs)
 	# Whoever it is stands as they were when it met behind them, scraping, with their lamp lit.
 	fellow = MillFellowBody.new(); add_child(fellow); fellow.setup(room.game, MillKettle.AT)
 	_glow.light_color = LAMP_HUE; _glow.light_energy = 0.9; _glow.omni_range = 4.5; _glow.omni_attenuation = 1.4; _glow.position = LAMP; _glow.light_specular = 0.0; add_child(_glow)
@@ -92,6 +96,8 @@ func _warp(p: Vector3) -> Vector3:
 	off *= OFF; off += Vector3(_lumps.get_noise_3dv(p * 3.0), _lumps.get_noise_3dv(p * 3.0 + Vector3(9, 0, 0)), _lumps.get_noise_3dv(p * 3.0 + Vector3(0, 9, 0))) * 0.035
 	var far := MillFloe.FROM.x + MillFloe.MANY.x * MillFloe.SIZE; var mid := 1.0 - Vector2((p.y - 1.0) / 1.3, (p.z - MID) / 1.25).length_squared()
 	off.x += BULGE * (mid - 0.35) * (exp(-pow((far - p.x) / 0.35, 2.0)) - exp(-pow((p.x - MillFloe.FROM.x) / 0.35, 2.0)))
+	# Two of the seams between blocks lie along something that hangs from the crown: a side cut there keeps clear of it, so that nothing is ever half in the ice.
+	for seam: Vector2 in [Vector2(0.0, 0.074), Vector2(0.6, 0.075)]: off.z = lerpf(off.z, seam.y, smoothstep(1.95, 2.10, p.y) * exp(-pow((p.z - MID - seam.x) / 0.12, 2.0)))
 	# Where it meets the steel it goes on into it.
 	if p.y < 0.01: off.y = -0.05
 	if p.y > 2.39: off.y = 0.16
@@ -153,7 +159,18 @@ func _made() -> void:
 	for n: int in _in:
 		if _told and f.full[n] == _had[n]: continue
 		for k: int in _in[n]: _bubbles.multimesh.set_instance_transform(k, _lie[k] if f.full[n] == 1 else Transform3D(Basis.from_scale(Vector3.ZERO), _lie[k].origin))
-	_had = f.full.duplicate(); _told = true
+	_had = f.full.duplicate(); _told = true; _rimed()
+
+
+## A pipe never ends at a face of the ice: it goes in through a cuff of rime, wherever that face is by now.
+func _rimed() -> void:
+	var f := room.game.sim.kettle.floe; var all: Array[Transform3D] = []
+	for t in THROUGH:
+		for i in MillFloe.MANY.x + 1:
+			var p := Vector3(MillFloe.FROM.x + i * MillFloe.SIZE, t.x, MID + t.y); var c := Vector3i(((p - Vector3(0, 0, 0.02) - MillFloe.FROM) / MillFloe.SIZE).floor()); c.x = i
+			var q := p; for k in 4: var w := _warp(q); q.y += p.y - w.y; q.z += p.z - w.z
+			if f.has(c) != f.has(c - Vector3i(1, 0, 0)): all.append(Transform3D(Basis.from_scale(Vector3(0.040, t.z, t.w)), Vector3(_warp(q).x, p.y, p.z)))
+	_cuffs.multimesh.instance_count = all.size(); for k in all.size(): _cuffs.multimesh.set_instance_transform(k, all[k])
 
 
 ## One side of a block: where its corners are, how each lies, and how far each is from the nearest edge either way across it that was cut.
