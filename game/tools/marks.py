@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -1757,7 +1757,206 @@ def airlock():
     yield "before_out", card(680, 560, before_out, WHITE, 0.03)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072)}  # what is on it, how wide it is and how high
+# The hands on the rails of the Parasol's ward. Letters are drawn here a stroke at a time, as a stick of chalk makes them, for every one of these
+# was written by somebody else and no two may look like the same font. On a grid 6 wide and 9 high; small letters are 6 high.
+LETTERS = {
+    "A": "00 39 60;13 53", "B": "00 09 48 56 35 05;35 62 50 00", "C": "67 48 17 04 12 40 62", "D": "00 09 47 64 42 00", "E": "69 09 00 60;05 45", "F": "69 09 00;05 45", "G": "67 38 07 02 30 62 64 34",
+    "H": "09 00;69 60;05 65", "I": "39 30", "J": "49 42 20 02", "K": "09 00;69 04 60", "L": "09 00 50", "M": "00 09 34 69 60", "N": "00 09 60 69", "O": "39 17 04 12 30 52 64 57 39", "P": "00 09 48 66 44 04",
+    "Q": "39 17 04 12 30 52 64 57 39;42 7-1", "R": "00 09 48 66 45 05;25 60", "S": "68 39 07 35 62 30 01", "T": "09 69;39 30", "U": "09 03 30 63 69", "V": "09 30 69", "W": "09 20 35 40 69", "X": "09 60;69 00", "Y": "09 35 69;35 30", "Z": "09 69 00 60",
+    "a": "55 26 03 20 53;56 52 60", "b": "09 00;04 36 53 30 01", "c": "55 26 03 20 51", "d": "55 26 03 20 53;59 51 60", "e": "03 53 46 26 03 20 51", "f": "58 39 27 20;06 46", "g": "55 26 03 20 53;56 5-1 3-3 0-2", "h": "09 00;04 36 54 50",
+    "i": "26 20;28 29", "j": "36 3-1 1-3;38 39", "k": "09 00;46 03 50", "l": "19 11 30", "m": "06 00;04 26 34 30;34 56 64 60", "n": "06 00;04 36 54 50", "o": "26 05 02 20 42 45 26", "p": "06 0-3;04 36 53 30 01", "q": "55 26 03 20 53;56 5-3",
+    "r": "06 00;04 26 45", "s": "55 26 05 43 20 01", "t": "28 21 40;06 46", "u": "06 02 20 53;56 50", "v": "06 20 46", "w": "06 10 34 50 66", "x": "06 40;46 00", "y": "06 23;56 0-3", "z": "06 46 00 50",
+    ".": "10 11", " ": "", "7": "09 69 20", "'": "19 17",
+}
+ROUND = set("BCDGJOPQRSUabcdefghjmnopqrstuwy")
+# Whose hand: letters (print is stiff, script leans and runs), how high in mm, lean, how wide, how it wanders, how hard it presses, how far apart. And
+# how that hand keeps count: gates of five, sixes, all in a row, threes, boxes of five, or the five strokes of the one word half the world counts by.
+HANDS = {
+    "nurse": (44, 0.10, 0.80, 0.4, 0.75, 1.15, "six"), "I. Halloran": (46, 0.28, 0.72, 0.8, 0.62, 1.05, "gate"), "Ines": (58, 0.16, 0.95, 0.9, 0.80, 1.10, "threes"), "TOMASZ": (50, -0.04, 0.92, 1.2, 1.15, 1.20, "gate"),
+    "Adaeze": (54, 0.22, 0.86, 0.6, 0.85, 1.02, "six"), "BRANDT": (62, 0.0, 0.70, 0.7, 1.35, 1.10, "row"), "wen": (56, 0.05, 1.00, 0.8, 0.95, 1.15, "word"), "Okafor": (60, 0.12, 0.88, 1.0, 1.10, 1.08, "gate"),
+    "MILO": (48, 0.14, 1.05, 1.5, 0.90, 1.35, "row"), "Sunniva": (48, 0.34, 0.78, 0.5, 0.60, 0.98, "threes"), "DELGADO": (44, 0.06, 0.82, 0.8, 1.20, 1.12, "box"), "Priya": (60, 0.18, 0.92, 0.7, 0.82, 1.06, "six"),
+    "COOK": (72, -0.06, 1.00, 1.3, 1.50, 1.12, "gate"), "Rosa M.": (50, 0.24, 0.90, 0.9, 0.78, 1.10, "row"), "PEARL 7": (64, -0.03, 0.96, 3.4, 1.00, 1.25, "child"), "Pearls dad": (46, 0.10, 0.84, 1.0, 1.05, 1.04, "gate"),
+    "Yusuf": (56, -0.10, 0.90, 0.8, 0.88, 1.10, "threes"), "HAAKON": (56, 0.0, 0.76, 0.5, 1.10, 1.24, "gate"), "Lindiwe": (52, 0.20, 0.82, 0.6, 0.70, 1.04, "box"), "old Petrov": (42, 0.30, 0.80, 2.4, 0.72, 1.02, "row"),
+    "MAREK": (58, 0.08, 0.86, 1.1, 1.30, 1.06, "gate"), "Josune": (56, 0.14, 1.00, 0.7, 0.84, 1.08, "six"), "B. Quist": (48, 0.26, 0.76, 0.9, 0.95, 1.06, "threes"), "Noor": (62, 0.12, 1.04, 0.6, 0.76, 1.12, "gate"),
+    "Ilse": (60, 0.06, 0.90, 1.8, 0.66, 1.14, ""), "S-1": (46, 0.0, 1.0, 0.0, 0.85, 1.0, "even"),
+}
+# The rails in the order they were woken: how many hours it took. Each name kept count on the next rail. S-1 kept count on the last of all, and
+# ran down first.
+WOKEN = [("I. Halloran", 18), ("Ines", 18), ("TOMASZ", 18), ("Adaeze", 17), ("BRANDT", 18), ("wen", 18), ("Okafor", 18), ("MILO", 16), ("Sunniva", 18), ("DELGADO", 17), ("Priya", 18), ("COOK", 18),
+         ("Rosa M.", 18), ("PEARL 7", 12), ("Pearls dad", 18), ("Yusuf", 18), ("HAAKON", 18), ("Lindiwe", 17), ("old Petrov", 18), ("MAREK", 18), ("Josune", 16), ("B. Quist", 18), ("Noor", 18), ("Ilse", 13)]
+
+
+def eased(pts, n=7):
+    """A curve through points, as a wrist makes it."""
+    q = [pts[0], *pts, pts[-1]]
+    out = []
+    for a, b, c, d in zip(q, q[1:], q[2:], q[3:]):
+        for k in range(n):
+            t = k / n
+            out.append(tuple(0.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t ** 3) for i in (0, 1)))
+    return out + [pts[-1]]
+
+
+class Chalked:
+    """A slate being written on: `w` by `h` dots, a dot to the millimetre, drawn four times as big."""
+
+    def __init__(self, w, h, seed):
+        self.w, self.h, self.q, self.on = w, h, random.Random(seed), Image.new("L", (w * 4, h * 4), 0)
+
+    def line(self, pts, hard, thick=5.2):
+        """One pull of the chalk: never quite as wide or as hard from one end to the other."""
+        d, a = ImageDraw.Draw(self.on), self.q.uniform(0, 9)
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            n = max(1, int(math.hypot(x1 - x0, y1 - y0) * 1.5))
+            for k in range(n):
+                x, y = x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n
+                r = thick * 2 * (0.62 + 0.30 * hard) * (0.86 + 0.14 * math.sin(a + (x + y) * 0.11))
+                d.ellipse((x * 4 - r, y * 4 - r * 0.86, x * 4 + r, y * 4 + r * 0.86), fill=int(min(255, 150 + 85 * hard)))
+
+    def write(self, text, x, y, hand):
+        """Words from `x`, standing on `y`. Gives back where they end."""
+        high, lean, wide, wander, hard, apart, _ = HANDS[hand]
+        u, q = high / 9, self.q
+        drift = q.uniform(-0.012, 0.03) * (1 + wander)
+        x0 = x
+        for ch in text:
+            far = 0
+            for stroke in LETTERS[ch].split(";") if LETTERS[ch] else []:
+                pts = []
+                for c in stroke.split(" "):
+                    a, b = int(c[0]), int(c[1:])
+                    far = max(far, a)
+                    a, b = a + q.gauss(0, 0.13) * wander, b + q.gauss(0, 0.13) * wander
+                    pts.append((x + a * u * wide + b * u * lean, y - b * u + (x - x0) * -drift))
+                if ch == "R" and hand == "PEARL 7":  # she is seven
+                    pts = [(2 * x + 6 * u * wide - a, b) for a, b in pts]
+                self.line(eased(pts) if ch in ROUND else pts, hard)
+            x += (far + 1.9 + q.gauss(0, 0.18) * wander) * u * wide * apart if ch != " " else 4.6 * u * wide
+        return x
+
+    def count(self, n, x, y, hand):
+        """`n` hours, one stroke for each, from `x`, standing on `y`."""
+        high, lean, _, wander, hard, _, way = HANDS[hand]
+        q, h = self.q, {"child": 52, "word": 50, "box": 38, "even": 46}.get(way, 40 + high * 0.14)
+
+        def one(x, h=h, lean=lean):
+            w = max(0.35, wander)
+            self.line([(x + q.gauss(0, 1.1) * w, y + q.gauss(0, 1.6) * w), (x + h * lean * 0.6 + q.gauss(0, 1.3) * w, y - h + q.gauss(0, 2.0) * w)], hard)
+        for k in range(n):
+            if way == "even":
+                self.line([(x, y), (x, y - 46)], hard, 4.4)
+                x += 17
+                continue
+            if way == "gate":
+                if k % 5 == 4:
+                    self.line([(x - 52 + q.gauss(0, 2), y - h * 0.18 + q.gauss(0, 2)), (x - 3 + q.gauss(0, 2), y - h * 0.86 + q.gauss(0, 2))], hard)
+                    x += 12
+                    continue
+                one(x)
+                x += 11.5 + q.gauss(0, 0.8) * wander
+            elif way == "word":  # across, down, a short one across, a short one down, and across the foot
+                j = k % 5
+                a = [((4, 48), (40, 49)), ((22, 48), (22, 3)), ((22, 27), (38, 28)), ((9, 27), (9, 3)), ((0, 2), (45, 3))][j]
+                self.line([(x + c + q.gauss(0, 0.7), y - d + q.gauss(0, 0.7)) for c, d in a], hard, 4.2)
+                x += 58 if j == 4 else 0
+            elif way == "box":
+                j = k % 5
+                a = [((0, 0), (0, 38)), ((0, 38), (36, 38)), ((36, 38), (36, 0)), ((36, 0), (0, 0)), ((0, 0), (36, 38))][j]
+                self.line([(x + c + q.gauss(0, 1.1), y - d + q.gauss(0, 1.1)) for c, d in a], hard, 4.2)
+                x += 52 if j == 4 else 0
+            elif way == "child":
+                one(x, h * q.uniform(0.62, 1.1), q.uniform(-0.25, 0.3))
+                x += q.uniform(18, 34)
+            else:
+                one(x)
+                x += (13.5 if way != "row" else 17) + q.gauss(0, 0.9) * wander + (13 if way == "six" and k % 6 == 5 else 11 if way == "threes" and k % 3 == 2 else 0)
+        return x
+
+    def done(self, sleeve=0.10):
+        """Chalk takes to the tops of the paint and misses the hollows; and a sleeve has been across it."""
+        a = np.asarray(self.on.resize((self.w, self.h), Image.BOX), np.float32) / 255
+        fine, broad = noise(self.w, self.h, 2.2, 2), noise(self.w, self.h, 40)
+        on = np.clip(a * 1.25 - np.clip((fine - 0.40) * 2.6, 0, 1) * 0.72 * (0.7 + 0.6 * broad), 0, 1)
+        dust = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(7)), np.float32) / 255
+        drawn = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).transform((self.w, self.h), Image.AFFINE, (1, 0, -14, 0, 1, 3)).filter(ImageFilter.BoxBlur(9)), np.float32) / 255
+        on = np.maximum(on * (0.80 + 0.3 * broad), dust * 0.20 + drawn * sleeve * 3 * broad)
+        out = np.dstack([np.full(a.shape, v, np.float32) * (0.94 + 0.10 * broad) for v in (198, 196, 187)] + [np.clip(on, 0, 1) * 255])
+        return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
+def ward():
+    """The beds of the Parasol: a number to each, the hours in chalk under it, and a name."""
+    by = "nurse"
+    for k, (name, hours) in enumerate(WOKEN, 1):
+        c = Chalked(664, 176, 900 + k)
+        end = c.count(hours, 26 + c.q.uniform(0, 14), 76 + c.q.uniform(-4, 4), "S-1" if k == len(WOKEN) else by)
+        long = Chalked(2400, 176, 1).write(name, 0, 100, name)
+        c.write(name, min(max(24, c.q.uniform(30, 120) + (hours < 14) * 60), 640 - long), 157 + c.q.uniform(-5, 3), name)
+        yield f"chalk{k}", c.done(0.05 + 0.10 * c.q.random())
+        by = name
+    for k in range(1, 25):
+        yield f"bed{k}", words([str(k)], STENCIL, 104, CREAM, pad=6, much=0.30, spread=2)
+    yield "cold", plate(["One degree an hour", "Never faster", "Somebody sits"], CREAM, BLACK, 30, "TO WAKE", much=0.06)
+    yield "post", plate(["Cold post. Bare hands stick"], CREAM, BLACK, 26, rim=False, much=0.12)
+    for k in range(1, 4):
+        wiped = rubbed(300 + k, 300, 200)  # by a sleeve, here, not a boot: hardly there at all
+        wiped.putalpha(wiped.getchannel("A").point(lambda v: v // 4))
+        yield f"rubbed{k}", wiped
+        yield f"cast{k}", bloomed(320 + k, 260, 260)
+
+
+def dial():
+    """The face of a nurse's watch, stopped."""
+    img = Image.new("RGBA", (840, 840), (0, 0, 0, 0))
+    d, c = ImageDraw.Draw(img), 420
+    d.ellipse((4, 4, 836, 836), fill=(198, 192, 172, 255))
+    for k in range(60):
+        a, long, w = k * math.tau / 60, 44 if k % 5 == 0 else 22, 12 if k % 5 == 0 else 5
+        d.line([(c + 392 * math.sin(a), c - 392 * math.cos(a)), (c + (392 - long) * math.sin(a), c - (392 - long) * math.cos(a))], fill=(34, 34, 32, 255), width=w)
+    f = font(BOLD, 122)
+    for k in range(1, 13):
+        a, b = k * math.tau / 12, f.getbbox(str(k))
+        d.text((c + 288 * math.sin(a) - (b[0] + b[2]) / 2, c - 288 * math.cos(a) - (b[1] + b[3]) / 2), str(k), font=f, fill=(34, 34, 32, 255))
+    for turn, long, w in ((4.62 / 12, 196, 30), (37 / 60, 318, 20), (52 / 60, 350, 8)):
+        a = turn * math.tau
+        d.line([(c - 60 * math.sin(a), c + 60 * math.cos(a)), (c + long * math.sin(a), c - long * math.cos(a))], fill=(26, 27, 30, 255), width=w)
+    d.ellipse((c - 24, c - 24, c + 24, c + 24), fill=(60, 60, 58, 255))
+    out = worn(img, 0.02, 300).resize((280, 280), Image.LANCZOS)
+    return out
+
+
+def darned(seed, w=400, h=300, tone=(66, 86, 104)):
+    """A hole in a blanket made good: threads laid side by side, and others taken over one and under the next. Whoever did it was not in a hurry."""
+    img, r = Image.new("RGBA", (w, h), (0, 0, 0, 0)), random.Random(seed)
+    d = ImageDraw.Draw(img)
+    x0, x1, y0, y1, step = 34, w - 34, 34, h - 34, 11
+    ends = lambda lo, hi, t: (lo + r.uniform(-15, 9) + 22 * (2 * t - 1) ** 4, hi + r.uniform(-9, 15) - 22 * (2 * t - 1) ** 4)
+    down = [(x0 + k * step + r.uniform(-1.4, 1.4), *ends(y0, y1, k * step / (x1 - x0)), r.uniform(0.82, 1.12)) for k in range(int((x1 - x0) / step) + 1)]
+    across = [(y0 + k * step + r.uniform(-1.4, 1.4), *ends(x0, x1, k * step / (y1 - y0)), r.uniform(0.82, 1.12)) for k in range(int((y1 - y0) / step) + 1)]
+    ink = lambda f, dark=1.0: tuple(int(min(255, c * f * dark)) for c in tone) + (255,)
+    for x, a, b, f in down:
+        d.line([(x + 1.5, a), (x + 1.5, b)], fill=ink(f, 0.45), width=9), d.line([(x, a), (x, b)], fill=ink(f), width=7)
+        d.line([(x - 1.5, a), (x - 1.5, b)], fill=ink(f, 1.30), width=2)
+    for j, (y, a, b, f) in enumerate(across):
+        for i in range(-1, len(down)):
+            if (i + j) % 2:
+                continue
+            u = max(a, down[i][0] - step * 0.62 if i >= 0 else a)
+            v = min(b, (down[i][0] if i >= 0 else x0) + step * 0.62)
+            if v > u:
+                d.line([(u, y + 2), (v, y + 2)], fill=ink(f, 0.42), width=9), d.line([(u, y), (v, y)], fill=ink(f, 0.94), width=7), d.line([(u + 2, y - 1.5), (v - 2, y - 1.5)], fill=ink(f, 1.32), width=2)
+    return worn(img, 0.02, 200)
+
+
+def sitter():
+    """The droid of the ward: its number, its watch, and the place in its blanket that somebody mended."""
+    yield "s1", words(["S-1"], STENCIL, 150, (38, 44, 46), pad=8, much=0.25, spread=2)
+    yield "s1_plate", plate(["Palms 37 C, never more", "Chest opens at the middle"], CREAM, BLACK, 30, "S-1  WARD NIGHTS", much=0.10)
+    yield "watch", dial()
+    yield "darn", darned(5)
+
+
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512)}  # what is on it, how wide it is and how high
 
 
 def main(name="marks"):
