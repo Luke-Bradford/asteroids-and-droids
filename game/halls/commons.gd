@@ -51,11 +51,6 @@ func _kind(piece: String, k: int) -> String:
 	return "SillB" if whole and k in SEATS else "Sill"
 
 
-## What is fixed flat to the hull throws no shadow: there is nothing behind it for one to fall on, and every lamp would draw it once more.
-func _lining(m: MeshInstance3D) -> void:
-	if not OS.has_environment("CASTS"): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
 func build(with_power := true) -> void:
 	powered = with_power; tones = {"strip": WARM}; group = "commons"; _load("res://assets/models/commons/commons.glb")
 	if baked():
@@ -69,7 +64,7 @@ func build(with_power := true) -> void:
 	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT).scale.z = -1.0 if again and k % 2 else 1.0
 	for k in BAYS:
 		var z := (k + 0.5) * BAY; put(_kind("Shell", k), Vector3(0, 0, z)); put(_kind("Floor", k), Vector3(0, 0, z)); put("Balcony" if not again else "BalconyVent" if k in VENTS else "BalconyOpen" if k in OPEN else "Balcony", Vector3(13.4, 5.2, z), 180, false, _burns(k))
-		if again: _lining(put("Wall%d" % k, Vector3(0, 0, z)))
+		if again: put("Wall%d" % k, Vector3(0, 0, z))
 		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # so small and so near the wall that they only smear it
 		if fakes and _burns(k): _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
 		# The strips that hang close over something are lamps too: the light in the air is told a metre apart, which is too far for a shelf.
@@ -80,7 +75,7 @@ func build(with_power := true) -> void:
 		if k in WINDOWS: MillSolid.like(put(_kind("Sill", k), Vector3(0, 0, z)))
 	_furniture()
 	put("EndOpen", Vector3(0, 0, 0.1)); put("End", Vector3(0, 0, BAYS * BAY - 0.1), 180)
-	if again: _lining(put("EndOpenLow", Vector3(0, 0, 0.1))); _lining(put("EndLow", Vector3(0, 0, BAYS * BAY - 0.1), 180))
+	if again: put("EndOpenLow", Vector3(0, 0, 0.1)); put("EndLow", Vector3(0, 0, BAYS * BAY - 0.1), 180)
 	put("Halo", Vector3(0, 10.4, 27)); put("Garden", Vector3(0, 0, 27)); put("Litter", Vector3(0, 0, 27)); put("Creeper", Vector3(0, 0, 27))
 	put("PortalFrame", Vector3(0, 0, 0.25)); put("Portal", Vector3(0, 0, BAYS * BAY - 0.25), 180)
 	# What they left on purpose, over the counter and on it, and what they did to the last door.
