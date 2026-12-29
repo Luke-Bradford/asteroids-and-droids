@@ -37,8 +37,8 @@ vec3 folded(vec2 p) { vec3 s = swell(p); float v = s.z * 2.0 - 1.0; return vec3(
 vec3 crumpled(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); float near1 = 9.0; float near2 = 9.0; vec2 who = vec2(0.0); vec2 to1 = vec2(0.0); vec2 to2 = vec2(0.0);
 	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(float(x), float(y)); vec2 h = vec2(hash(i + c), hash(i + c + 57.3)); vec2 d = c + h - f; float l = dot(d, d); if (l < near1) { near2 = near1; to2 = to1; near1 = l; to1 = d; who = i + c; } else if (l < near2) { near2 = l; to2 = d; } }
-	float off = sqrt(near2) - sqrt(near1); vec2 over_ = normalize(to2 - to1 + vec2(0.0001)); float up_ = hash(who + 17.0) + hash(floor(p + to2) + 17.0) > 1.0 ? 1.0 : -1.0;
-	return vec3((vec2(hash(who + 3.7), hash(who + 91.1)) * 2.0 - 1.0) * 0.8 - to1 * 0.9 + over_ * up_ * exp(-off * off / 0.012) * 1.5, off);
+	float off = sqrt(near2) - sqrt(near1); vec2 over_ = normalize(to2 - to1 + vec2(0.0001)); float up_ = (hash(who + 17.0) + hash(floor(p + to2) + 17.0) - 1.0) * 1.7; // some deep, some hardly there
+	return vec3((vec2(hash(who + 3.7), hash(who + 91.1)) * 2.0 - 1.0) * 1.0 - to1 * 1.1 + over_ * up_ * exp(-off * off / 0.012) * 1.5, off);
 }
 // How ragged an edge is, in metres; and the same without what is too small for the lips to follow.
 float waved(vec2 p) { return (swell(p * 0.37).z - 0.5) * 0.46 + (swell(p * 1.15 + 5.0).z - 0.5) * 0.20 + (swell(p * 3.1).z - 0.5) * 0.070; }
@@ -52,7 +52,7 @@ vec3 mirrored(vec2 p, vec3 way, float high, float wide_) {
 	float in_shaft = smoothstep(-soft, soft, min(min(r - mix(in_, out_, laced), out_ - r), r * sin(clamp(wide - abs(atan(q.y, q.x)), -1.5, 1.5))));
 	float c = cos(turned); float s = sin(turned); vec2 d = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
 	float on = smoothstep(-soft, soft, min(min(d.x - deck.x, deck.z - d.x), min(d.y - deck.y, deck.w - d.y)));
-	return on * (SUN * bright * 0.30 * in_shaft + vec3(0.030, 0.031, 0.033)) + vec3(0.0016, 0.0017, 0.0020);
+	return on * (SUN * bright * 0.40 * in_shaft + vec3(0.050, 0.051, 0.053)) + vec3(0.0016, 0.0017, 0.0020);
 }
 
 // And the light that the lit place throws up at all of it, whichever way it leans.

@@ -300,10 +300,10 @@ def house_post():
     return p.done()
 
 
-def pressed_sheet(p, where, w, y0, y1, mat, folds=4, nuts=None):
+def pressed_sheet(p, where, w, y0, y1, mat, folds=4, nuts=None, deep=0.010):
     """Thin sheet, w along x, pressed with flat folds from top to bottom so that it stands by itself. It faces +z."""
     n, slot = folds * 7, p._slot(mat)
-    row = [(-w / 2 + w * i / n, 0.010 * (1 - min(1.0, max(0.0, (abs(((i / n * folds) % 1.0) - 0.5) * 2 - 0.72) / 0.16)))) for i in range(n + 1)]
+    row = [(-w / 2 + w * i / n, 0.010 - deep * (min(1.0, max(0.0, (abs(((i / n * folds) % 1.0) - 0.5) * 2 - 0.72) / 0.16)))) for i in range(n + 1)]  # its flats at `where`, its folds in from there
     ys = [y0, y0 + 0.012, (y0 + y1) / 2, y1 - 0.012, y1]
     vs = [[p.bm.verts.new(where @ Vector((x, y, b - 0.010 - (0.005 if j in (0, 4) else 0.0)))) for x, b in row] for j, y in enumerate(ys)]
     for j in range(4):
@@ -1056,7 +1056,7 @@ def trolley():
 def fold(p, where, w, d, h, mat, seed, turns=4):
     """A blanket folded in four with its corners square: its middle at its foot."""
     push = Vector((seed * 2.9, 0, 0))
-    t, rim_ = h / turns, rounded(w, d, 0.030, 2)
+    t, rim_ = h / turns, rounded(w, d, 0.045, 2)
     cuts = [max(1, round((Vector(b) - Vector(a)).length / 0.06)) for a, b in zip(rim_, rim_[1:] + rim_[:1])]
     for k in range(turns):
         rows, y = [], t * (k + 0.5)
@@ -1065,16 +1065,16 @@ def fold(p, where, w, d, h, mat, seed, turns=4):
         ring = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
         for lift, pull in ((-soft, 0.011), (-soft * 0.80, 0.003), (0, 0.0), (soft * 0.80, 0.003), (soft, 0.011)):
             line = []
-            for a, b in rounded(w - pull * 2, d - pull * 2, 0.030, 2):
+            for a, b in rounded(w - pull * 2, d - pull * 2, 0.045, 2):
                 line.append((a, b))
             fine = []
             for (a, b), (c, e), n in zip(line, line[1:] + line[:1], cuts):
                 fine += [(a + (c - a) * i / n, b + (e - b) * i / n) for i in range(n)]
-            rows.append([where @ Vector((a + sx + 0.010 * noise.noise(Vector((a * 5, k * 0.6, b * 5)) + push), y + lift + 0.006 * noise.noise(Vector((a * 4, 0, b * 4)) + push), b + sz + 0.010 * noise.noise(Vector((b * 5, k * 0.6, a * 5)) + push))) for a, b in fine])
+            rows.append([where @ Vector((a + sx + 0.010 * noise.noise(Vector((a * 5, k * 0.6, b * 5)) + push), y + lift + (0.010 * noise.noise(Vector((a * 4, 0, b * 4)) + push) - 0.030 * max(0.0, abs(a) * 2 / w + abs(b) * 2 / d - 1.35)) * (k + 1) / turns, b + sz + 0.010 * noise.noise(Vector((b * 5, k * 0.6, a * 5)) + push))) for a, b in fine])
         skin(p, mat, rows)
     # Its top, not a lid but cloth.
     nu, nv = 10, 7
-    vs = [[p.bm.verts.new(where @ Vector(((i / nu - 0.5) * (w - 0.02), h + 0.004 + 0.016 * (noise.noise(Vector((i * 0.5, 9, j * 0.5)) + push) + 0.3) * min(1, 4 * min(i / nu, 1 - i / nu, j / nv, 1 - j / nv)), (j / nv - 0.5) * (d - 0.02)))) for i in range(nu + 1)] for j in range(nv + 1)]
+    vs = [[p.bm.verts.new(where @ Vector(((i / nu - 0.5) * (w - 0.02), h + 0.004 - 0.030 * max(0.0, abs(i / nu * 2 - 1) + abs(j / nv * 2 - 1) - 1.35) + 0.016 * (noise.noise(Vector((i * 0.5, 9, j * 0.5)) + push) + 0.3) * min(1, 4 * min(i / nu, 1 - i / nu, j / nv, 1 - j / nv)), (j / nv - 0.5) * (d - 0.02)))) for i in range(nu + 1)] for j in range(nv + 1)]
     for j in range(nv):
         for i in range(nu):
             f = p.bm.faces.new((vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1]))
@@ -1106,19 +1106,19 @@ def linen_walls():
         for a, b, y0, y1 in ((13.0 if face < 0 else 12.7, 15.2, 0, high), (17.2, 22.0 if face < 0 else 22.3, 0, high), (15.2, 17.2, 2.3, high)):
             w = at((a + b) / 2, 0, z, yaw)
             if face > 0 and y0 == 0:
-                pressed_sheet(p, w @ at(0, 0, 0.020), b - a, 0.10, 1.36, m, round((b - a) * 2), 0.14)
-                pressed_sheet(p, w @ at(0, 0, 0.026), b - a, 1.32, high, m, round((b - a) * 2), high - 0.04)
+                pressed_sheet(p, w @ at(0, 0, 0.036), b - a, 0.10, 1.36, m, round((b - a) * 2), 0.14, 0.024)
+                pressed_sheet(p, w @ at(0, 0, 0.042), b - a, 1.32, high, m, round((b - a) * 2), high - 0.04, 0.024)
             else:
                 plating(p, w, -(b - a) / 2, (b - a) / 2, y0, y1, m, z=0.012, longs=False, seams=(1.35,), fine=1.3)
-    loft(p, "para_frame", at(13.95, 0.05, -14.0 + 0.028), [(2.5, 0.10, 0.006, 0.0), (2.5, 0.10, 0.006, 0.012)], n=2)
-    loft(p, "para_frame", at(19.75, 0.05, -14.0 + 0.028), [(5.1, 0.10, 0.006, 0.0), (5.1, 0.10, 0.006, 0.012)], n=2)
+    loft(p, "para_frame", at(13.95, 0.05, -14.0 + 0.040), [(2.5, 0.10, 0.006, 0.0), (2.5, 0.10, 0.006, 0.012)], n=2)
+    loft(p, "para_frame", at(19.75, 0.05, -14.0 + 0.040), [(5.1, 0.10, 0.006, 0.0), (5.1, 0.10, 0.006, 0.012)], n=2)
     for s, x in ((-1, 15.2), (1, 17.2)):
         loft(p, "para_frame", at(x + s * 0.034, 0, -14.15) @ up(), [(0.092, 0.40, 0.020, 0.0), (0.092, 0.40, 0.020, 2.40)], n=4)
     loft(p, "para_frame", at(15.13, 2.348, -14.15, 90), [(0.40, 0.092, 0.020, 0.0), (0.40, 0.092, 0.020, 2.14)], n=4)
     p.box("steel", at(16.2, 0.006, -14.15), (2.0, 0.012, 0.36), 0.003)
     # Outside: the west side, folded like the round house; the east side stands in the sun, in pale plates like the ward's; the back is plain.
-    pressed_sheet(p, at(12.7, 0, -20.15, -90) @ at(0, 0, 0.020), 12.3, -0.02, 1.36, "para_pale", 24, 0.05)
-    pressed_sheet(p, at(12.7, 0, -20.15, -90) @ at(0, 0, 0.026), 12.3, 1.32, high + 0.02, "para_pale", 24, high - 0.04)
+    pressed_sheet(p, at(12.7, 0, -20.15, -90) @ at(0, 0, 0.036), 12.3, -0.02, 1.36, "para_pale", 24, 0.05, 0.024)
+    pressed_sheet(p, at(12.7, 0, -20.15, -90) @ at(0, 0, 0.042), 12.3, 1.32, high + 0.02, "para_pale", 24, high - 0.04, 0.024)
     plating(p, at(17.5, 0, -26.3, 180), -4.8, 4.8, -0.3, high, "para_pale", z=0.0, longs=False, seams=(), fine=3)
     e = at(22.3, 0, -20.0, 90)
     p.box("shadow", e @ at(0, high / 2, 0.003), (12.2, high, 0.004), 0)
@@ -1164,9 +1164,13 @@ def linen_walls():
     for k, (x, long) in enumerate(((-0.52, 1.02), (0.0, 0.98), (0.26, 1.04))):
         sleeve(p, e @ at(x, 1.70, 0.070 + 0.010 * k), 0.30, long, 20 + k, True)
     # The marks people made.
-    mark(p, at(14.0, 1.72, -14.0 + 0.04), "linen", 0.36)
-    mark(p, at(17.52, 1.2, -14.0 + 0.04), "grease2", 0.40)
-    mark(p, at(18.2, 0.42, -14.0 + 0.04), "scuff1", 0.30)
+    shell(p, "para_ward", at(14.0, 1.72, -14.0 + 0.047), (1.56, 0.52, 0.010), 0.020, 0.003)  # its name, on a board across the folds
+    for a in (-1, 1):
+        for b in (-1, 1):
+            nut(p, at(14.0 + a * 0.74, 1.72 + b * 0.22, -14.0 + 0.051, 0, FACE), 0.0070)
+    mark(p, at(14.0, 1.72, -14.0 + 0.0535), "linen", 0.34)
+    mark(p, at(17.52, 1.2, -14.0 + 0.0445), "grease2", 0.40)
+    mark(p, at(18.2, 0.42, -14.0 + 0.0445), "scuff1", 0.30)
     mark(p, at(13.0 + 0.02, 0.45, -21.3, 90), "scuff2", 0.30)
     mark(p, at(22.0 - 0.02, 1.1, -19.2, -90), "grease3", 0.40)
     # A lamp that is out, on the beam over the way in; and the cables to it.
@@ -1191,7 +1195,7 @@ def sleeve(p, where, w, long, seed, hung=False):
                     full = min(1.0, v * 3.6)
                     wide = w * (0.16 + 0.70 * full ** 0.55 + 0.14 * v) / 2
                     deep = 0.030 * full * (0.6 + 0.8 * abs(noise.noise(Vector((u * 1.6, 3, 0)) + push)))
-                    z = 0.045 + side * (0.008 + 0.010 * v * (1 - u * u)) + deep * math.sin(u * 9.5 + seed * 1.7 + 0.9 * v + 1.3 * noise.noise(Vector((u, v * 1.5, 0)) + push)) + 0.014 * noise.noise(Vector((u * 3, v * 5, 0)) + push)
+                    z = 0.045 + side * (0.008 + 0.010 * v * (1 - u * u)) + deep * (0.55 * math.sin(u * 4.6 + seed * 1.7 + 0.9 * v + 1.6 * noise.noise(Vector((u, v * 1.5, 0)) + push)) + 0.35 * math.sin(u * 11.3 + seed * 2.9 - 0.7 * v + 2.0 * noise.noise(Vector((u * 2, v, 4)) + push))) + 0.014 * noise.noise(Vector((u * 3, v * 5, 0)) + push)
                     row.append(where @ Vector((u * wide + 0.02 * noise.noise(Vector((v * 3, 1, 0)) + push), -v * long * (1 + 0.05 * u * (1 if seed % 2 else -1)) + 0.045 * u * u * v - 0.05 * abs(u) * (1 - full) - 0.018 * v * math.sin(u * 9.5 + seed * 1.7), z)))
                 else:
                     sag = 0.030 * (1 - v) * (0.5 + 0.5 * math.sin(u * 4 + seed)) + 0.06 * (1 - v) ** 2 * (1 - u * u) * (seed % 3) * 0.5
@@ -1251,10 +1255,10 @@ def linen_racks():
             p.box("para_frame", at((a + b) / 2, 0.02, -25.05 + s * 0.35), (b - a - 0.04, 0.04, 0.04), 0.004)
         for i, many in enumerate(piles):
             for k in range(many):
-                fold(p, at(a + 0.40 + i * 0.64, 0.062 + k * 0.092, -24.92 + q.uniform(-0.012, 0.012), q.uniform(-2, 2)), 0.54, 0.44, 0.088, mats[(i * 2 + k // 2) % 5], i * 7 + k, 4)
+                fold(p, at(a + 0.40 + i * 0.64, 0.062 + k * 0.092, -24.92 + q.uniform(-0.012, 0.012), q.uniform(-2, 2)), 0.54, 0.44, 0.088, mats[(i * 2 + k // 2) % 5], i * 7 + k, 3)
     for x, many in ((13.55, 3), (14.40, 4), (16.7, 2), (18.9, 4)):
         for k in range(many):
-            fold(p, at(x, 1.998 + k * 0.092, -24.95 + q.uniform(-0.012, 0.012), q.uniform(-3, 3)), 0.62, 0.46, 0.088, mats[(k // 2 + int(x)) % 5], int(x * 3) + k, 4)
+            fold(p, at(x, 1.998 + k * 0.092, -24.95 + q.uniform(-0.012, 0.012), q.uniform(-3, 3)), 0.62, 0.46, 0.088, mats[(k // 2 + int(x)) % 5], int(x * 3) + k, 3)
     for k in range(3):  # film on its roll, for the sheets
         c = at(15.5 + k * 0.17, 2.075 + (0.13 if k == 2 else 0) * 0, -25.05)
         p.lathe("para_film", c @ at(0, 0, 0, 0, 90), [(0.030, -0.55), (0.072, -0.55), (0.074, -0.545), (0.074, 0.545), (0.072, 0.55), (0.030, 0.55)], 22)

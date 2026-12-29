@@ -23,7 +23,7 @@ void fragment() {
 	float bay = fract(a * 15.0 / TAU) - 0.5; float off = abs(bay) * TAU / 15.0 * r; // metres from the middle of a bay; booms stand at the halves
 	float by_boom = 0.5 * TAU / 15.0 * r - off; vec2 along = o; vec2 cross_ = vec2(-o.y, o.x);
 	float ribs = sin(r * 5.3 + swell(at * 0.5).z * 7.0) * exp(-by_boom / 0.9) * f2;
-	vec2 slope = s1.xy * 0.13 + s2.xy * 0.07 * f2 + c1.xy * 0.075 * f1 + c2.xy * 0.090 * f2 + c3.xy * 0.075 * f3 + c4.xy * 0.045 * f4 + along * ribs * 0.22 + cross_ * sin(bay * TAU) * -0.10;
+	vec2 slope = s1.xy * 0.13 + s2.xy * 0.07 * f2 + c1.xy * 0.075 * f1 + c2.xy * 0.090 * f2 + c3.xy * 0.060 * f3 + c4.xy * 0.040 * f4 + along * ribs * 0.22 + cross_ * sin(bay * TAU) * -0.10;
 	// Where the tear has been drawn together it is all pleats, that run in to the seam.
 	float shut = smoothstep(0.03, -0.15, r - mix(in_, out_, laced)) * step(in_ - 0.4, r) * smoothstep(wide * 1.25, wide * 0.8, abs(a)) * step(0.001, laced); float lat = at.y;
 	float pleat = r * 3.4 + swell(vec2(r * 1.3, sign(lat) * 4.0)).z * 3.0 + lat * 0.12; float gather = shut * (0.35 + 0.65 * exp(-abs(lat) / 1.6));
@@ -41,7 +41,7 @@ void fragment() {
 	vec3 see = normalize(stands - CAMERA_POSITION_WORLD); vec3 back = reflect(see, nw); vec3 turned_back = normalize((inverse(MODEL_MATRIX) * vec4(back, 0.0)).xyz); float under = step(CAMERA_POSITION_WORLD.y, stands.y);
 	vec3 seen = mirrored(at, turned_back, 60.0, 60.0 * (0.10 + lost * 1.7)) * under;
 	// The deck lights all of it a little, whichever way it leans.
-	EMISSION = film * (seen * mix(0.80, 0.35, sun_) + thrown_up(at, 60.0) * under * clamp(0.42 + 1.5 * dot(slope, vec2(0.5, 0.3)), 0.12, 1.2) );
+	EMISSION = film * (seen * mix(0.80, 0.35, sun_) + thrown_up(at, 60.0) * under * clamp(0.75 + 2.4 * dot(slope, vec2(0.5, 0.3)), 0.20, 2.0) );
 	// Its edge is lit from in front, and the light comes a little way into so thin a thing.
 	float thin = exp(-max(d, 0.0) / (0.010 + 0.006 * layer)) * smoothstep(0.30, 0.72, swell(at * 2.9 + layer * 3.0).z * 0.6 + swell(at * 13.0 + layer).z * 0.4) * 1.3 * step(bare, 0.4) * step(r, over - 1.0); EMISSION += SUN * bright * BURNT * thin * 1.1;
 	// And by the needle's holes along the seam, a thread of sun.

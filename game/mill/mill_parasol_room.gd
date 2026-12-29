@@ -171,7 +171,7 @@ func _slice(k: int) -> void:
 
 func _light() -> void:
 	var middle := (MillGlare.IN + MillGlare.OUT) * 0.5
-	_shaft = SpotLight3D.new(); _shaft.position = Vector3(middle, UP, 0); _shaft.basis = Basis(Vector3.RIGHT, -PI * 0.5); _shaft.light_color = WARM; _shaft.light_energy = BRIGHT; _shaft.spot_attenuation = 0.0; _shaft.spot_angle_attenuation = 0.01; _shaft.spot_range = UP + 30.0; _shaft.spot_angle = rad_to_deg(atan(TAKES / UP)); _shaft.shadow_enabled = true; _shaft.shadow_bias = 0.001; _shaft.shadow_normal_bias = 0.3; _shaft.shadow_blur = 0.6; _hub.add_child(_shaft)
+	_shaft = SpotLight3D.new(); _shaft.position = Vector3(middle, UP, 0); _shaft.basis = Basis(Vector3.RIGHT, -PI * 0.5); _shaft.light_color = WARM; _shaft.light_energy = BRIGHT; _shaft.spot_attenuation = 0.0; _shaft.spot_angle_attenuation = 0.01; _shaft.spot_range = UP + 30.0; _shaft.spot_angle = rad_to_deg(atan(TAKES / UP)); _shaft.shadow_enabled = true; _shaft.shadow_bias = 0.0004; _shaft.shadow_normal_bias = 0.8; _shaft.shadow_blur = 0.6; _hub.add_child(_shaft)
 	# From so high up, shadows in sixteen bits are a metre out: while anybody is here they are kept in more.
 	# And the lamp reaches so far that more bias than this puts them off by the height of a roof, and no roof keeps anything off.
 	# What a pale deck throws back up.

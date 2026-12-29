@@ -12,8 +12,8 @@ float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 3
 vec3 crumpled(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); float near1 = 9.0; float near2 = 9.0; vec2 who = vec2(0.0); vec2 to1 = vec2(0.0); vec2 to2 = vec2(0.0);
 	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(float(x), float(y)); vec2 h = vec2(hash(i + c), hash(i + c + 57.3)); vec2 d = c + h - f; float l = dot(d, d); if (l < near1) { near2 = near1; to2 = to1; near1 = l; to1 = d; who = i + c; } else if (l < near2) { near2 = l; to2 = d; } }
-	float off = sqrt(near2) - sqrt(near1); vec2 over_ = normalize(to2 - to1 + vec2(0.0001)); float up_ = hash(who + 17.0) + hash(floor(p + to2) + 17.0) > 1.0 ? 1.0 : -1.0;
-	return vec3((vec2(hash(who + 3.7), hash(who + 91.1)) * 2.0 - 1.0) * 0.8 - to1 * 0.9 + over_ * up_ * exp(-off * off / 0.012) * 1.5, off);
+	float off = sqrt(near2) - sqrt(near1); vec2 over_ = normalize(to2 - to1 + vec2(0.0001)); float up_ = (hash(who + 17.0) + hash(floor(p + to2) + 17.0) - 1.0) * 1.7; // some deep, some hardly there
+	return vec3((vec2(hash(who + 3.7), hash(who + 91.1)) * 2.0 - 1.0) * 1.0 - to1 * 1.1 + over_ * up_ * exp(-off * off / 0.012) * 1.5, off);
 }
 
 vec3 met(vec3 p, vec3 way) {

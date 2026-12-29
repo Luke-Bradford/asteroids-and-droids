@@ -94,9 +94,17 @@ void fragment() {
 	lost = max(lost * step(0.001, wear), step(0.001, chips) * smoothstep(0.45, 0.62, near.r) * smoothstep(0.80 - chips, 0.95 - chips, far.a + (far.b - 0.35) * 0.3));
 #ifdef SHAFT
 	vec3 here = pos - ground; float sun = sunned(here, nrm) * bleaches;
-	{ float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey), col, 0.35) * 1.10 + vec3(0.070, 0.068, 0.061), sun * (0.80 + 0.35 * (far.b - 0.4))); r = mix(r, 0.86, sun * 0.7); }
-	col *= mix(1.0, 0.50, struck(here) * smoothstep(0.2, 0.7, nrm.y));
-	float off_ = (off_way(here.xz) + (far.b - 0.4) * 1.4 + (near.b - 0.35) * 0.5) / 0.95;
+	{ float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey), col, 0.35) * 1.28 + vec3(0.030, 0.029, 0.026), sun * (0.80 + 0.35 * (far.b - 0.4))); r = mix(r, 0.86, sun * 0.7); }
+	col *= mix(1.0, 0.37, struck(here) * smoothstep(0.2, 0.7, nrm.y));
+	float trail = off_way(here.xz);
+	{ // Whatever went by left something: boots a grey lane, wheels two thin lines in it, the edge of a trolley its own along the wall, and hands a band.
+		vec4 fine = textureGrad(age, at * 2.1 + own, dx * 2.1, dy * 2.1); float low = smoothstep(0.7, 0.95, nrm.y) * smoothstep(0.08, 0.05, here.y); float up = (1.0 - smoothstep(0.1, 0.3, abs(nrm.y))) * step(12.0, here.x);
+		float boots = low * smoothstep(1.25, 0.30, trail + (far.b - 0.4) * 1.1) * clamp(0.25 + (near.b - 0.35) * 1.6 + (fine.b - 0.35) * 1.2, 0.0, 1.0); col *= 1.0 - 0.34 * boots; r = mix(r, r * 0.85, boots);
+		float wheel = low * smoothstep(0.030, 0.008, abs(abs(trail + (far.a - 0.3) * 0.5) - 0.34)) * smoothstep(0.25, 0.55, near.b + (fine.b - 0.35) * 0.6); col *= 1.0 - 0.40 * wheel;
+		float edge_ = up * smoothstep(0.050, 0.012, abs(here.y - 0.37 + (far.a - 0.3) * 0.08)) * smoothstep(0.30, 0.55, near.b + (fine.g - 0.1) * 0.5); col *= 1.0 - 0.45 * edge_;
+		float hands = up * exp(-pow((here.y - 1.12) / 0.17, 2.0)) * smoothstep(0.30, 0.60, far.b * 0.5 + near.b * 0.6); col *= 1.0 - 0.20 * hands; r = mix(r, 0.34, hands * 0.6);
+		col *= 1.0 - (0.35 * fine.g + 0.16 * (fine.b - 0.35)) * dirt; }
+	float off_ = (trail + (far.b - 0.4) * 1.4 + (near.b - 0.35) * 0.5) / 0.95;
 #else
 	float off_ = astray;
 #endif

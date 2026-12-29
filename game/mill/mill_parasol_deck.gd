@@ -30,9 +30,9 @@ const HEAD := 57.4
 ## How far the shoes come up round the skirt when the drag is on.
 const LIFTS := 0.40
 ## What a sunlit plate gives back of what falls on it, and what of that comes down again off the shade with all of the shaft on her.
-const GIVES := 0.25
-const FROM_SHADE := 0.19
-const LEAST := 0.50
+const GIVES := 0.18
+const FROM_SHADE := 0.30
+const LEAST := 0.45
 
 var skins := Fitted.new(SET)
 var _room: Node3D
@@ -111,7 +111,7 @@ func lit(g: MillGlare, bright: float, lands: Array) -> void:
 		var a := lerpf(starts, MillGlare.OUT, k / 3.0); var b := lerpf(starts, MillGlare.OUT, (k + 1) / 3.0); var r := (a + b) * 0.5; var p := way * r; var area := 2.0 * MillGlare.WIDE * r * (b - a)
 		var here := smoothstep(-3.0, 3.0, minf(minf(p.x + 9.0, 44.0 - p.x), minf(p.y + 26.0, 22.0 - p.y))); on += here * area
 		if here * area > 0.5: pools.append(Vector4(p.x, 0.0 if p.x < 36.0 else 3.5, p.y, bright * GIVES * area * here / PI))
-	for z: float in [-21.7, -20.0, -18.3]: var much := g.falls(Vector3(20.525, 0.0, z)); if much > 0.01: pools.append(Vector4(20.525, 0.01, z, bright * GIVES * 0.15 * much / PI * 2.0))
+	for z: float in [-21.7, -20.0, -18.3]: var much := g.falls(Vector3(20.525, 0.0, z)); if much > 0.01: pools.append(Vector4(20.525, 0.01, z, bright * GIVES * 0.12 * much / PI * 2.0))
 	for l: Array in lands: if pools.size() < 8: pools.append(Vector4(l[0].x, l[0].y, l[0].z, bright * GIVES * float(l[1]) / MillGlare.SUN * 1.6 / PI))
 	var many := pools.size(); pools.resize(8); var now := [pools, many, snappedf(FROM_SHADE * lerpf(LEAST, 1.0, clampf(on / 300.0, 0.0, 1.0)), 0.0001), g.turn, g.laced]
 	if now == _told: return
