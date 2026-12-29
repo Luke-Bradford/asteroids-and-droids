@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -510,7 +510,57 @@ def mills():
         yield f"wept{k}", wept(k + 40, 240, 560)
 
 
-SHEETS = {"landing": (landing, 2048), "sides": (sides, 2048), "mills": (mills, 2048), "plant": (plant, 4096)}  # what is on it, and how wide it is
+def sooted(seed, w=640, h=420):
+    """What was blown up out of the furnace each time the lid stood open: soot, thick at one edge and gone at the other, and wiped where somebody knelt."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    near = 1.0 - y / h  # the edge it came from is the top one
+    side = np.clip(1.2 - np.abs(x / w - 0.5) * 2.4, 0, 1)
+    a = np.clip(near ** 1.7 * side * 1.5 + (noise(w, h, 90) - 0.5) * 0.5 * near + (noise(w, h, 9, 2) - 0.5) * 0.35 * near, 0, 1)
+    a *= np.clip(near * 9, 0, 1) * np.clip((0.96 - near) * 30 + 1, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3], img[..., 3] = (24, 22, 20), a * 215
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    q = np.random.default_rng(seed)
+    hold = out.getchannel("A")
+    d = ImageDraw.Draw(hold)
+    for _ in range(9):
+        cx, cy, r = q.uniform(w * 0.2, w * 0.8), q.uniform(h * 0.05, h * 0.5), q.uniform(40, 150)
+        a0 = q.uniform(20, 120)
+        d.arc((cx - r, cy - r, cx + r, cy + r), a0, a0 + q.uniform(20, 70), fill=int(q.uniform(10, 60)), width=int(q.uniform(4, 16)))
+    out.putalpha(ImageChops.darker(out.getchannel("A"), hold.filter(ImageFilter.GaussianBlur(2.0))))
+    return out
+
+
+def shaft():
+    """What is written down the shaft of Long Tom: which landing, what it bears, what goes past in the pipes, and what somebody wanted remembered."""
+    for k in range(1, 9):
+        yield f"n{k}", words([str(k)], STENCIL, 300, BLACK, much=0.24 + 0.02 * k, spread=5)
+    for k in range(1, 8):
+        yield f"bears{k}", plate(["Two thirds floor, 2400 kg"], CREAM, BLACK, 32, f"LANDING {k} OF 8", much=0.10 + 0.02 * (k % 4))
+    yield "bears8", plate(["Shaft foot, 6000 kg"], CREAM, BLACK, 38, "LANDING 8 OF 8", much=0.18)
+    yield "down", arrow("WATER 98 C, TO THE WINGS", (52, 60, 62), CREAM, 52)
+    yield "back", arrow("WATER 41 C, FROM THE WINGS", (52, 60, 62), CREAM, 52)
+    yield "argon", arrow("ARGON 4 BAR", YELLOW, BLACK, 52)
+    for k in range(1, 8):
+        yield f"v{k}", plate([f"T{k}-{'ABC'[k % 3]}"], (150, 152, 150), BLACK, 58, rim=False, much=0.08)
+    yield "maker", plate(["Shaft section, 12 m, proved 40 t", "Tay Forge, Dundee  2261"], (150, 152, 150), BLACK, 34, "SS-9")
+    yield "lid", plate(["Furnace lid, 610 kg", "Seal rope changed 14 Aug"], CREAM, BLACK, 40, "LID 1", much=0.2)
+    yield "bricks", words(["MAGNESITE", "BRICK  48"], STENCIL, 92, BLACK, much=0.35, spread=3)
+    yield "dock", words(["DOCK"], STENCIL, 160, BLACK, much=0.4, spread=4)
+    yield "holed", words(["holed 11 march", "plated 14 march  D.O."], HAND, 74, (44, 42, 38), much=0.28)
+    yield "rope", words(["rope 3 is new", "rope 1 is not"], HAND, 72, (44, 42, 38), much=0.3)
+    yield "pours", tally(9)
+    yield "tray", plate(["Landing lamps 24 V", "Winch 440 V"], YELLOW, BLACK, 40, "LIVE", much=0.2)
+    yield "spare", words(["SPARE LAMP  LDG 1 TO 7"], STENCIL, 70, BLACK, much=0.3, spread=2)
+    for k in (1, 2, 3):
+        yield f"boots{k}", rubbed(k + 70).resize((400, 296), Image.LANCZOS)
+    for k in (1, 2):
+        yield f"kick{k}", kicked(0.25, 0.8).resize((456, 276), Image.LANCZOS)
+    for k in (1, 2, 3):
+        yield f"soot{k}", sooted(k + 90).resize((480, 315), Image.LANCZOS)
+
+
+SHEETS = {"landing": (landing, 2048), "sides": (sides, 2048), "mills": (mills, 2048), "plant": (plant, 4096), "shaft": (shaft, 2048)}  # what is on it, and how wide it is
 
 
 def main(name="marks"):
