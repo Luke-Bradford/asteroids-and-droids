@@ -2,7 +2,7 @@ class_name MillParasolHull
 extends Node3D
 ## The Parasol from outside: a black round thing with a burning rim, seen from the ship that lies in its shadow, and the ship seen from her deck.
 ## It is also what the sky is like at the Bright, for the sun there is right aft, behind her, and only the tear lets any of it by. Built when the
-## ship first makes for her, or somebody comes to her. Plain so far.
+## ship first makes for her, or somebody comes to her. What hangs behind the deck, and the edge of the shade, is MillParasolOutside.
 
 ## Within this all of her is drawn; beyond, she is a speck.
 const FULL := 6000.0
@@ -31,9 +31,11 @@ var _built := false
 var _all := Node3D.new()
 var _her := Node3D.new()
 var _shade := Node3D.new()
-var _skin: MeshInstance3D
+var _hull: MillParasolOutside
 var _speck: MeshInstance3D
 var _ship: Harrow
+## How much of the sun lies on the ship's stern just now, through the tear.
+var _on_stern := 0.0
 var _sun := Basis.IDENTITY
 var _wash := DirectionalLight3D.new()
 var _warm := 0.0
@@ -47,21 +49,10 @@ func setup(g: MillGame) -> void:
 	_wash.basis = Basis.looking_at(WASHES.normalized()); _wash.light_color = Color(1.0, 0.95, 0.87); _wash.light_cull_mask = MillRock.SHADE | MillRock.ADRIFT; _wash.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; _wash.light_specular = 0.3; _wash.visible = false; add_child(_wash)
 
 
-func _put(mesh: Mesh, at: Vector3, paint: Material, on: Node3D, turn := Vector3.ZERO) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.mesh = mesh; m.position = at; m.rotation = turn; m.material_override = paint; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; on.add_child(m); return m
-func _drum(wide: float, long: float) -> CylinderMesh: var c := CylinderMesh.new(); c.top_radius = wide; c.bottom_radius = wide; c.height = long; c.radial_segments = 32; return c
-
-
 ## What hangs behind her deck, where only the dark sees it; and over the deck, for those who are not on it, the shade.
 func _build() -> void:
-	_built = true; var pale := Hall.paint("liner", true, 0.15, false); var dark := Hall.paint("frame", true, 0.15, false)
-	for r: Array in [[4.2, 34.0, Vector3(4, -18, 0)], [2.6, 30.0, Vector3(-3, -20, 9)], [2.6, 30.0, Vector3(-3, -20, -9)]]: _put(_drum(r[0], r[1]), r[2], pale, _all)
-	for k in 4: _put(_drum(3.4, 26.0), Vector3(20 + 7.4 * (k % 2), -5.2 - 7.4 * floorf(k / 2.0), -2.0), pale, _all, Vector3(PI * 0.5, 0, 0))
-	var bell := CylinderMesh.new(); bell.top_radius = 1.2; bell.bottom_radius = 4.4; bell.height = 7.0; _put(bell, Vector3(4, -40, 0), dark, _all); var slab := BoxMesh.new(); slab.size = Vector3(52, 1.6, 44); _put(slab, Vector3(17.3, -1.1, -4), dark, _all)
-	var house := BoxMesh.new(); house.size = Vector3(7.7, 3.3, 38.3); _put(house, Vector3(39.85, 1.65, -1.2), pale, _her); _put(_drum(0.45, MillGlare.HIGH), Vector3(0, MillGlare.HIGH * 0.5, 0), pale, _her)
-	var p := PlaneMesh.new(); p.size = Vector2.ONE * MillGlare.OVER * 2.0; _skin = _put(p, Vector3(0, MillGlare.HIGH, 0), game.parasol._skin_paint, _shade); game.parasol.told_skin()
-	# Only the edge of the film is in the sun, and it is brighter than anything behind it can be.
-	var rim := TorusMesh.new(); rim.inner_radius = MillGlare.OVER - 0.05; rim.outer_radius = MillGlare.OVER + 0.05; rim.rings = 128; rim.ring_segments = 4; _put(rim, Vector3(0, MillGlare.HIGH, 0), _speck.material_override, _shade)
+	_built = true; _hull = MillParasolOutside.new(); _all.add_child(_hull); var p := PlaneMesh.new(); p.size = Vector2.ONE * MillGlare.OVER * 2.0
+	var film := MeshInstance3D.new(); film.mesh = p; film.position = Vector3(0, MillGlare.HIGH, 0); film.material_override = game.parasol._skin_paint; film.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _shade.add_child(film); game.parasol.told_skin()
 	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillParasol.LIE.inverse(), MillParasol.LIE.inverse() * (MillYards.SHIP - MillParasol.PLACE)); _all.add_child(_ship)
 
 
@@ -73,7 +64,7 @@ func show_as(dt: float) -> void:
 	visible = here or not game.yards.here() and not game.kettle.here() and off.length() < MillVoyage.SEEN
 	if there and not here:
 		# One lamp is the sun for all there is to see, so it has what falls on the ship until she is well behind.
-		var at := game.camera.global_position; var on_her := maxf(LEAST, _falls(off, at.clamp(HULL.position, HULL.end))); lets = lerpf(on_her, maxf(LEAST, _falls(off)), smoothstep(0.0, PAST, at.z - HULL.end.z)); game.rock.in_lee(on_her, DOWN); _wash.light_energy = minf(on_her, 1.0) * WASH; _tick(on_her, dt)
+		var at := game.camera.global_position; var on_her := maxf(LEAST, _falls(off, at.clamp(HULL.position, HULL.end))); lets = lerpf(on_her, maxf(LEAST, _falls(off)), smoothstep(0.0, PAST, at.z - HULL.end.z)); game.rock.in_lee(on_her, DOWN); _wash.light_energy = minf(on_her, 1.0) * WASH; _on_stern = on_her; _tick(on_her, dt)
 	_wash.visible = _is == "lee"
 	if not visible: return
 	var near := here or off.length() < FULL; if near and not _built: _build()
@@ -82,7 +73,7 @@ func show_as(dt: float) -> void:
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far))
 	if not near: return
 	# On her deck the room draws what is there, and the shade overhead with it.
-	_her.visible = not here; _shade.rotation.y = -game.sim.parasol.glare.turn; _ship.visible = here and there and not v.going(); if _ship.visible: _ship.lit(game.sim.on.commons)
+	_her.visible = not here; _shade.rotation.y = -game.sim.parasol.glare.turn; _hull.show_as(game.sim.parasol.glare, _on_stern / BLINDS, here); _ship.visible = here and there and not v.going(); if _ship.visible: _ship.lit(game.sim.on.commons)
 
 
 ## Metal that has just been in the light: heard through whatever one has hold of, and slower and slower.

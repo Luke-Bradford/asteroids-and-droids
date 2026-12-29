@@ -261,9 +261,9 @@ def shades(groups, mats, bake):
             o.hide_render = True
 
 
-def signs(ship):
+def signs(ship, name="harrow"):
     """What is painted, as thin sheets lying on the plate, cut fine enough to take the light as the plate does."""
-    where = json.loads((Path(__file__).parent / "harrow_marks.json").read_text())
+    where = json.loads((Path(__file__).parent / f"{name}_marks.json").read_text())
     v, f, uv = [], [], []
     for mark, at, right, up, high in ship.signs:
         a, b, c, d, shape = where[mark]
@@ -313,11 +313,12 @@ def glints(ship):
             bpy.context.collection.objects.link(bpy.data.objects.new(f"Glint{group}", me))
 
 
-def finish(ship, made, out, folder):
+def finish(ship, made, out, folder, name="harrow", lit=lights):
+    """`name`: whose marks are painted on her, and what is said of her is called after her. `lit`: what puts her lamps up, in their groups."""
     began = time.time()
     says = lambda what: print(f"line {time.time() - began:5.0f} s  {what}", flush=True)
     big = [o for (_, k), o in made.items() if k == BIG]
-    small = [o for (_, k), o in made.items() if k != BIG] + [signs(ship)]
+    small = [o for (_, k), o in made.items() if k != BIG] + [signs(ship, name)]
     # KEEP=1 in the environment: her shape is as it was, so the pages in the folder still hold, and so does where everything is on them.
     own = Path(folder) / "own.npz" if folder else None
     keep = os.environ.get("KEEP") == "1" and own and own.exists()
@@ -345,7 +346,7 @@ def finish(ship, made, out, folder):
         image = bpy.data.images.new("page", PAGE, PAGE, alpha=False, float_buffer=True)
         start_cycles()
         dress(mats, image)
-        groups = lights(ship)
+        groups = lit(ship)
         s = bpy.context.scene
         for (_, k), o in made.items():  # what is too thin to throw a shadow anybody sees only makes noise
             o.visible_shadow = o.visible_diffuse = k != FINE
@@ -399,7 +400,7 @@ def finish(ship, made, out, folder):
             c = np.stack([np.sqrt(np.clip(d["flood"].mean(-1) / scale["flood"], 0, 1)), np.sqrt(np.clip(d["window"].mean(-1) / scale["window"], 0, 1)), np.clip(d["open"].mean(-1), 0, 1), sun], -1)
             me.color_attributes.remove(me.color_attributes["told"])
             me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER").data.foreach_set("color", c.astype(np.float32).ravel())
-        (folder / "harrow.json").write_text(json.dumps({"scale": scale, "sun": tuple(SUN), "stains": ship.stains, "patches": ship.patches, "torn": ship.torn}))
+        (folder / f"{name}.json").write_text(json.dumps({"scale": scale, "sun": tuple(SUN), "stains": ship.stains, "patches": ship.patches, "torn": ship.torn}))
     for o in big:
         me = o.data
         part = np.empty(len(me.polygons), np.float32)
