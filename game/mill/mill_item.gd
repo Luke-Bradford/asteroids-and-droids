@@ -25,8 +25,10 @@ var _damps := Vector2(0.15, 0.6)
 
 
 func setup(hall: MillHall, n: int, what: Dictionary) -> void:
-	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true); model.reparent(self, false); model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	if OPEN.has(look):
+	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND else _hoop(); if model.get_parent() != self: model.reparent(self, false)
+	model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if kind == MillSleeve.KIND: MillSleeves.solid(self)
+	elif OPEN.has(look):
 		for bar: Array in OPEN[look]: var s := BoxShape3D.new(); s.size = bar[1]; var part := CollisionShape3D.new(); part.shape = s; part.position = bar[0]; add_child(part)
 	else:
 		if not _hulls.has(look): _hulls[look] = model.mesh.create_convex_shape(true, true)
@@ -37,6 +39,9 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	if kind == "Gyre": wheel = hall.put("GyreWheel", Vector3.ZERO, 0, true); wheel.reparent(model, false); wheel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if kind == MillHome.BOARD: MillHomes.written(self)
 	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
+
+
+func _hoop() -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = MillSleeves.plain(); add_child(m); return m
 
 
 ## Stand it somewhere, still, or let it go.
