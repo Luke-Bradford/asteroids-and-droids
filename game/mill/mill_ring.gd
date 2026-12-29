@@ -47,6 +47,8 @@ var kelvin := SUNNY
 ## What carries the current round it meanwhile, until somebody undoes it.
 var strap := true
 var rider := NOBODY
+## Which hoop stands on the great plant's last coil, and which on the post where the strap was.
+var posts: Array[int] = [NOBODY, NOBODY]
 var looks := -1.0
 var _leans: Array[float] = [0.0, 0.0]
 
@@ -76,6 +78,10 @@ func lean(who: int) -> void: _leans[who] = LEANS
 func kick(by: float) -> void: if is_finite(by): fast = maxf(0.0, fast + clampf(by, -HARDEST, HARDEST) / KG)
 
 
+## What the ship gives comes out where it is wanted.
+func fed() -> bool: return posts[0] >= 0 and posts[1] >= 0
+
+
 ## Undo the strap. Why not, or nothing.
 func undo() -> String:
 	if not strap: return "It is off."
@@ -94,9 +100,9 @@ func step(dt: float) -> void:
 	kelvin = clampf(kelvin, 20.0, SUNNY)
 
 
-func save() -> Dictionary: return {"along": along, "fast": fast, "kelvin": kelvin, "strap": strap, "rider": rider, "looks": looks}
+func save() -> Dictionary: return {"along": along, "fast": fast, "kelvin": kelvin, "strap": strap, "rider": rider, "looks": looks, "posts": posts.duplicate()}
 static func sound(d: Variant) -> bool:
-	if not d is Dictionary or not d.get("strap") is bool or not MillSim._num(d.get("rider")) or not int(d.rider) in [-1, 0, 1] or not MillSim._num(d.get("looks")) or absf(d.looks) != 1.0: return false
+	if not d is Dictionary or not d.get("strap") is bool or not MillSim._num(d.get("rider")) or not int(d.rider) in [-1, 0, 1] or not MillSim._num(d.get("looks")) or absf(d.looks) != 1.0 or not d.get("posts") is Array or d.posts.size() != 2 or not d.posts.all(func(n: Variant) -> bool: return MillSim._num(n) and int(n) in [-1, 0, 1]) or (d.posts[0] == d.posts[1] and d.posts[0] >= 0): return false
 	for q: Array in [["along", 0.0, LONG], ["fast", 0.0, 50.0], ["kelvin", 20.0, SUNNY]]: if not MillSim._num(d.get(q[0])) or d[q[0]] < q[1] or d[q[0]] > q[2]: return false
 	return true
-func restore(d: Dictionary) -> void: along = d.along; fast = d.fast; kelvin = d.kelvin; strap = d.strap; rider = int(d.rider); looks = float(d.looks)
+func restore(d: Dictionary) -> void: along = d.along; fast = d.fast; kelvin = d.kelvin; strap = d.strap; rider = int(d.rider); looks = float(d.looks); for k in 2: posts[k] = int(d.posts[k])

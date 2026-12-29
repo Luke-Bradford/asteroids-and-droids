@@ -24,7 +24,7 @@ const NEWS := {
 	"drawn": {"item": "i", "machine": "m"}, "hatch": {}, "dock": {"machine": "m"}, "undock": {"machine": "m"}, "spent": {}, "clear": {}, "backwards": {}, "halted": {"why": "h"}, "mill": {}, "remember": {"id": "t"}, "ended": {}, "bottle": {"item": "i"}, "came": {"kind": "o", "much": "x"}, "jam": {"item": "i"}, "cabin": {}, "first": {"machine": "m"}, "opened": {},
 	"drawn_stop": {"which": "o"}, "down": {}, "brim": {}, "sank": {},
 	"rolls": {}, "covered": {}, "vented": {}, "empty": {}, "cold": {}, "link": {"which": "u", "out": "b"}, "tap": {"which": "u", "out": "b"}, "dry": {}, "full": {}, "thaws": {}, "follows": {}, "sown": {}, "soaked": {"item": "q"}, "struck": {}, "died": {}, "jaw": {"which": "u"}, "tuck": {}, "made": {}, "lastlock": {"cut": "b"}, "given": {}, "sinks": {}, "bar": {"which": "u"}, "hung": {"on": "b"}, "winch": {}, "snags": {}, "slips": {}, "latched": {"which": "u"}, "froze": {"which": "u"}, "freed": {"which": "u"}, "seized": {}, "hewn": {"at": "v"}, "landed": {}, "letting": {}, "thrown": {}, "missed": {}, "pot_home": {}, "course": {}, "sails": {}, "arrived": {},
-	"mast": {"on": "b"}, "bolt": {"on": "b"}, "unstrap": {}, "hook": {}, "stitch": {}, "snip": {"at": "v"}, "holed": {"at": "v"}, "cracks": {}, "wakes": {}, "wristed": {}, "led_home": {}, "raps": {"at": "v"}, "answered": {"at": "v"},
+	"mast": {"on": "b"}, "bolt": {"on": "b"}, "unstrap": {}, "hook": {}, "heard": {"step": "i"}, "unwelded": {}, "roused": {"up": "i"}, "boards": {}, "think_again": {}, "in_boat": {}, "cast_off": {}, "went": {}, "came_back": {"n": "i"}, "stitch": {}, "snip": {"at": "v"}, "holed": {"at": "v"}, "cracks": {}, "wakes": {}, "wristed": {}, "led_home": {}, "raps": {"at": "v"}, "answered": {"at": "v"},
 	"bite": {"at": "v", "along": "v", "wide": "x"},
 }
 ## These happen to one body and not to the ship: only whoever's it is hears of them.
@@ -151,7 +151,9 @@ static func can_wait(d: Dictionary, known: Dictionary) -> bool:
 		elif part == "sleeve":
 			if d.sleeve.ids != known.sleeve.ids or d.sleeve.bears != known.sleeve.bears or d.sleeve.set != known.sleeve.set or d.sleeve.coming.size() != known.sleeve.coming.size(): return false
 		elif part == "gate":
-			if d.gate.drawn != known.gate.drawn or d.gate.ring.strap != known.gate.ring.strap or d.gate.ring.rider != known.gate.ring.rider: return false
+			if d.gate.drawn != known.gate.drawn or d.gate.ring.strap != known.gate.ring.strap or d.gate.ring.rider != known.gate.ring.rider or d.gate.ring.posts != known.gate.ring.posts: return false
+		elif part == "forty":
+			if ["trust", "up", "phase", "stones"].any(func(k: String) -> bool: return d.forty[k] != known.forty[k]): return false
 		elif part not in SLOW: return false
 	return true
 

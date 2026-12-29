@@ -1,0 +1,98 @@
+# The last door, forty people, and a boat
+
+Status: design, 29 December 2026. Steps 4, 5 and 6 of [the Gate](2026-12-29-the-gate.md), which has the story. This says how it is built and played. It makes one thing simpler than was first written, and the reason is given.
+
+## One line for each
+
+1. **The door** opens from the other side when whoever is behind it has seen enough.
+2. **The waking:** you sit with the first. After that they do it themselves.
+3. **The going:** the *Harrow* holds the ring open, and you are her hands. Then it is quiet, and then somebody knocks.
+
+## The door
+
+The Sitter stands at it and knocks: three times, then waits. It does so every few minutes, and again whenever you have slept. After each knock, whoever has the day looks out through the little hole and judges by what they can see and hear. They go one step at a time and never back.
+
+| Step | What they must find | What comes back |
+|---|---|---|
+| 0 | Somebody knocks | One knock. This is where the Bright ended |
+| 1 | The lamp over the door burns, and it is the ship that feeds it | Three knocks, as one ought to |
+| 2 | The works are silent while they listen | A knock lower down, and something dragged away from the door |
+| 3 | Whoever knocks has stood there a day and a night | A slip of paper through the hole: **IS IT GREEN** |
+| 4 | The bed in the garden is green | A point of white light in the weld. It goes all the way round. The leaves open |
+
+- The slip is the only word they ever send, and it asks for the one thing they cannot see from there. It is the hint for whoever has not planted the bed.
+- **Cut at the weld** and there is one hard knock. Nothing else happens, nothing is lost, and no message says so.
+- Nothing here needs the ring. A player who did the garden first may have people aboard before ever sailing to the Gate. That is allowed: it is a sandbox.
+
+### The room behind it
+
+```
+NAME          The Forty. They called it "the ward" at first and then stopped calling it anything.
+WHAT IT DOES  Keeps forty people alive on what one eats.
+REAL TRADE    Deep cold sleep, as at the Parasol; and a watch, as on any ship. Invented: the first.
+HOW           Beds along both walls in two tiers. Nineteen degrees in the room, far less under the covers. One is up; thirty-nine are not.
+WHY SO        The ship had taken its hands into every other room. This one has no arms, no rails and no eye.
+WHO MINDED IT Everybody, a day each, in turn. It is written on the wall in forty hands.
+A HUNDRED YEARS LATER   The writing goes round the room once and has started on a second line.
+THE PLAYER    Comes in and is looked at. Sits on a stool.
+SEEN FROM 20 M   One lamp with a shade made of a sleeve. One stool. A long row of covers, every one pulled straight.
+SEEN FROM 1 M    A cup with a name on it. A thumb worn into the edge of a stool. A line of strokes that is not in the same hand twice.
+SOUND         Breathing, very slow, and not all together. A kettle. When the works run, it can be felt in here, and nobody likes it.
+LEAVES OUT    Glass pods. Blue light. Machines that go beep. Any face.
+```
+
+**Faces.** Nobody's is ever shown. People here go hooded in their blankets, for it is cold, and they turn away from a droid's lamp. It is a matter of respect, and also of what can be made well. A hand is shown, once, held out to the Sitter.
+
+> The leaves went back a hand's width and stuck, and somebody on the other side put a shoulder to them. The walker had its lamp on. It put it out. There was one light in there, low down, with a sleeve pulled over it. There were beds, and beds above them, and all of them were full and none of them moved. The one who had opened the door stood in the way with a blanket round them and the torch still hot in one hand. They were not looking at the walker. They were looking at the thing beside it with the warm palms. After a time they held out a wrist.
+
+## The waking
+
+There are two stools by the second bed. **Sit**, and time goes by as it does in a stall. It takes eighteen hours, as at the *Parasol*, and somebody has to be there for all of it: get up, and it waits for you. At the end there is a hand on the edge of the bed.
+
+From then on they do it. Each who is up sits with one who is not, so the number up doubles with each day: 2, 4, 8, 16, 32, 40. You need not be there. **The commons fills:** cups come off their hooks, coats off their pegs, people sit at the tables with their backs to you, and there are voices in the next room.
+
+What was left out: warming each bed by hand at the right rate, as you did for the Sitter. It was a good puzzle once. Here it would be work, and the scene is about sitting still.
+
+## The going
+
+The boat has stood at the crew's lock since the first day: *there was air in her for forty-one, and nobody cast off.*
+
+What has to be so: the ring is whole, she lies at the Gate, all forty are up, and the great plant burns. Then one of them hangs up their cup, and the rest follow. They go and sit in the boat.
+
+**The *Harrow* leans on the ring.** Her plant must reach the ring's switch, half a kilometre off across the dark. There is no cable that long. There is a pair of hoops.
+
+- One seat for a hoop is on the great plant's last coil, where the lead comes off. The other is on the post where the strap was.
+- With a hoop on each, what she gives comes out over there. Every lamp aboard goes down. The hum climbs. The star opens: a head, a door, a house.
+- The boat casts off by itself, goes by the weigh house, and in. **Three seconds later, small, on the far side, it comes out.** Then the way draws in to the size of a fist, because she cannot hold it any longer, and the lamps come up again on an empty table.
+
+A real sum: forty people, their beds and the boat are some sixteen tonnes. By the rule of the hoops this end is that much too heavy for ever after, until as much comes back.
+
+**What the ship says**, once the ring is whole: *Standing order 1: keep the works going. I have struck it out. I am writing another.* And when it is over, nothing at all for a day.
+
+**Then.** Days later, three knocks, felt all through the ship. On the walk at the ring's foot lies a stone that was not there: a weight cut in one face, and names in the other. After it another, every few days, for as long as anybody plays. Forty names, five to a stone, and then they start on what they have been doing.
+
+The game goes on. The hoops are yours. The garden wants water.
+
+## If they are never sent
+
+They stay. The table is full every evening. Nobody asks. It is no worse an ending.
+
+## Rules in figures
+
+| What | Figure |
+|---|---|
+| A day and a night, for step 3 | 1 day since the Sitter came to the door |
+| The weld | 40 s all the way round, then 6 s for the leaves |
+| The first waking | 18 hours with somebody on a stool |
+| The rest | the number up doubles in every 24 hours |
+| The way opens | 50 s, from a fist to 24 m across; held for 60 s; 40 s to draw in |
+| The boat | 45 s from the lock to the ring |
+| The stones | the first after 3 days, then one every 4 |
+
+## To build
+
+1. `MillForty`, rules: the steps of trust, the weld, the first, the doubling, the boat, the stones. With tests.
+2. The room, plain, and the door that opens. The stools.
+3. The commons with people in it.
+4. The two seats, the leaning, the way opening, the boat.
+5. The stones. Two-player parts for all of it.

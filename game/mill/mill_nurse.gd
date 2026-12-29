@@ -4,8 +4,8 @@ extends RefCounted
 ## counts, and there is nothing to count, and it goes on holding it: so it goes where they go, home as well. There it finds the welded door by
 ## itself, knocks three times, and waits. Rules only.
 
-enum {COLD, BED, BLANKET, WAITS, HOLDS, CROSSES, WALKS, KNOCKS, LISTENS, STAYS}
-const MANY := STAYS + 1
+enum {COLD, BED, BLANKET, WAITS, HOLDS, CROSSES, WALKS, KNOCKS, LISTENS, STAYS, GOES_IN, TENDS}
+const MANY := TENDS + 1
 ## Seconds it looks at the one and at the other; and how near somebody has to be for it to take their wrist, or to give it.
 const LOOKS := 6.0
 const AFTER := 9.0
@@ -31,6 +31,10 @@ const KNOCK := 0.8
 const LISTEN := 14.0
 const ANSWER := 6.5
 const REST := 260.0
+## Once the door is open: in by it, and to the stool by the second bed.
+const IN: Array[Vector3] = [Vector3(0.74, 0, 157.32), Vector3(0.1, 0, 158.4), Vector3(0.1, 0, 160.6), Vector3(-2.2, 0, 162.3)]
+## How long before it knocks again, when somebody has slept.
+const MORNING := 14.0
 ## The ward, its door, and the way through that: from its aisle out on to the deck.
 const WARD := Rect2(36.0, -20.4, 7.6, 34.6)
 const OUT: Array[Vector3] = [Vector3(39.7, 0, 13.6), Vector3(37.0, 0, 14.6), Vector3(33.6, 0, 14.6)]
@@ -56,16 +60,19 @@ var pace := 0.0
 var _trail: Array[Vector3] = []
 var _was := Vector3.INF
 var _beat := 0
+var _slept := 0.0
 
 
-static func long() -> float:
-	var m := 0.0; for k in WAY.size() - 1: m += WAY[k].distance_to(WAY[k + 1])
+static func _length(way: Array[Vector3]) -> float:
+	var m := 0.0; for k in way.size() - 1: m += way[k].distance_to(way[k + 1])
 	return m
-static func along(m: float) -> Vector3:
-	for k in WAY.size() - 1:
-		var l := WAY[k].distance_to(WAY[k + 1]); if m <= l: return WAY[k].lerp(WAY[k + 1], m / l)
+static func _way(way: Array[Vector3], m: float) -> Vector3:
+	for k in way.size() - 1:
+		var l := way[k].distance_to(way[k + 1]); if m <= l: return way[k].lerp(way[k + 1], m / l)
 		m -= l
-	return WAY[-1]
+	return way[-1]
+static func long() -> float: return _length(WAY)
+static func along(m: float) -> Vector3: return _way(WAY, m)
 
 
 func _do(now: int) -> void: what = now; since = 0.0; _beat = 0; pace = 0.0
@@ -91,8 +98,16 @@ func step(s: MillSim, dt: float) -> void:
 		LISTENS:
 			# The first time there is an answer. After that whoever it is saves their strength.
 			if not s.flags.has("nurse") and _beat < 3 and since > ANSWER + _beat * 0.95: _beat += 1; s._say("answered", {"at": at})
+			elif s.flags.has("nurse") and _beat < 3 and since > ANSWER: _beat = 3; s.forty.looks(s)
 			if since > LISTEN: s.flags.nurse = true; _do(STAYS)
-		STAYS: if since > REST and not s.sleep.asleep: _do(KNOCKS)
+		STAYS:
+			if s.sleep.days != _slept and not s.sleep.asleep: _slept = s.sleep.days; since = maxf(since, REST - MORNING)
+			if s.forty.opened(): gone = 0.0; _do(GOES_IN)
+			elif since > REST and not s.sleep.asleep and s.forty.trust < MillForty.OPENS: _do(KNOCKS)
+		GOES_IN:
+			pace = 0.0; var ahead := _way(IN, minf(gone + SHIES * 0.6, _length(IN))); if s.about.any(func(p: Vector3) -> bool: return absf(p.y) < 1.5 and Vector2(p.x - ahead.x, p.z - ahead.z).length() < SHIES * 0.7): return
+			pace = HOME; gone = minf(_length(IN), gone + HOME * dt); at = _way(IN, gone); _turn(ahead, dt); if gone >= _length(IN): _do(TENDS)
+		TENDS: _turn(at + Vector3(-1, 0, 0), dt)
 
 
 func _nearest(s: MillSim) -> int:
@@ -157,4 +172,4 @@ static func sound(d: Variant) -> bool:
 	return d.what >= WALKS or MillParasol.within(Vector3(d.x, MillParasol.AT.y + 0.5, d.z))
 func restore(d: Dictionary) -> void:
 	var now := int(d.what); if now != what: _do(now)
-	home = what >= WALKS; gone = d.gone; at = along(gone) if home else Vector3(d.x, MillParasol.AT.y, d.z); yaw = d.yaw; who = int(d.who); took = d.took; _trail.clear(); _was = Vector3.INF
+	home = what >= WALKS; gone = d.gone; at = (_way(IN, gone) if what == GOES_IN else IN[-1] if what == TENDS else along(gone)) if home else Vector3(d.x, MillParasol.AT.y, d.z); yaw = d.yaw; who = int(d.who); took = d.took; _trail.clear(); _was = Vector3.INF

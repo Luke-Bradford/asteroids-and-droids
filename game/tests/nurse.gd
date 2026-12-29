@@ -22,7 +22,7 @@ func on(s: MillSim, most: float, till := Callable()) -> float:
 
 
 func fresh() -> MillSim:
-	var s := MillSim.new(); s.voyage.here = MillVoyage.INNER; s.voyage.bound = MillVoyage.INNER; s.flags[MillParasol.SEEN] = true; s.about.assign([MillParasol.AT + Vector3(39.7, 0.0, -10.0)]); s.events.clear(); said.clear(); return s
+	var s := MillSim.new(); s.start(); s.voyage.here = MillVoyage.INNER; s.voyage.bound = MillVoyage.INNER; s.flags[MillParasol.SEEN] = true; s.about.assign([MillParasol.AT + Vector3(39.7, 0.0, -10.0)]); s.events.clear(); said.clear(); return s
 
 
 ## Walk somebody about, at a pace, through these places.
@@ -62,7 +62,7 @@ func _init() -> void:
 	# A ship that sails with it on the way over has it aboard.
 	# Kept.
 	for what: int in MillNurse.MANY:
-		n.what = what; n.home = what >= MillNurse.WALKS; n.gone = 9.0; n.at = MillNurse.along(9.0) if n.home else MillParasol.AT + Vector3(30, 0, 3); var d := n.save(); var other := MillNurse.new(); ok(MillNurse.sound(d), "what it was at makes sense: %d" % what); other.restore(d); ok(other.at.distance_to(n.at) < 0.02 and other.home == n.home and other.what == n.what, "and is kept: %d, %s and %s" % [what, other.at, n.at])
+		n.what = what; n.home = what >= MillNurse.WALKS; n.gone = 5.0 if what == MillNurse.GOES_IN else 9.0; n.at = MillNurse.IN[-1] if what == MillNurse.TENDS else MillNurse._way(MillNurse.IN, 5.0) if what == MillNurse.GOES_IN else MillNurse.along(9.0) if n.home else MillParasol.AT + Vector3(30, 0, 3); var d := n.save(); var other := MillNurse.new(); ok(MillNurse.sound(d), "what it was at makes sense: %d" % what); other.restore(d); ok(other.at.distance_to(n.at) < 0.02 and other.home == n.home and other.what == n.what, "and is kept: %d, %s and %s" % [what, other.at, n.at])
 	for wrong: Variant in [null, {}, {"what": 99, "x": 0, "z": 0, "yaw": 0, "who": 0, "gone": 0, "took": false}, {"what": 4, "x": INF, "z": 0, "yaw": 0, "who": 0, "gone": 0, "took": false}, {"what": 4, "x": 900.0, "z": 0, "yaw": 0, "who": 0, "gone": 0, "took": false}, {"what": "4", "x": 0, "z": 0, "yaw": 0, "who": 0, "gone": 0, "took": false}, {"what": 4, "x": 0, "z": 0, "yaw": 0, "who": 7.5, "gone": 0, "took": 1}]: ok(not MillNurse.sound(wrong), "nonsense is not believed: %s" % [wrong])
 	var whole := s.parasol.save(); ok(MillParasol.sound(whole), "it is part of what is kept of the place"); whole.erase("nurse"); ok(MillParasol.sound(whole), "and an older save without it will do")
 	print("NURSE %d checks, %d failed" % [good + bad, bad]); quit(1 if bad else 0)
