@@ -1467,6 +1467,11 @@ def end_wall(name, way_in):
     rail(p, w, -1.90, -0.80, 0.985)
     louvre(p, w, 1.37, 0.60, 0.80, 0.42)
     mark(p, w @ at(1.88, 2.24, 0), "c11", 0.090)
+    # On the next length, by itself: who lies in which bed, the same list as hangs by the blankets, for whoever stood here to count them in.
+    b = at(DEEP_X[1] + 2.14 - 0.42, 1.81, 0)
+    p.box("crew_slate", b @ at(0, 0, 0.008), (0.52, 0.74, 0.016), 0.003, "crew_slate")
+    bezel(p, "alu", b, (0.55, 0.77, 0.012), (0.50, 0.72, 0.006), 0.024, 0.003, n=2)
+    pinned(p, b @ at(0, 0, 0.013), 0.012, -0.012, "beds", 0.60, 1.4)
     # Left of it: the cold. She had the panels off here more than on.
     w = at(-(DEEP_X[0] + 2.14), 0, 0)
     lined(p, w, 95, -2.09, 2.09, MID, short=(0.9,))
