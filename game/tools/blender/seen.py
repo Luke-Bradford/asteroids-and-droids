@@ -1,7 +1,20 @@
 """Throw away what nobody can ever see: the backs of cupboards, hull behind a blanket, the inside of a box."""
+import math
+
 import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+
+
+def round_about(ob, many=64):
+    """Places to look at one thing from, on every side of it."""
+    low, high = (Vector(f(v.co[k] for v in ob.data.vertices) for k in range(3)) for f in (min, max))
+    mid, far, out = (low + high) / 2, max(high - low), []
+    for k in range(many):
+        a, z = k * 2.399963, 1 - (2 * k + 1) / many
+        flat = math.sqrt(1 - z * z)
+        out.append(mid + Vector((math.cos(a) * flat, math.sin(a) * flat, z)) * (far * 0.6 + 1.0))
+    return [ob.matrix_world @ v for v in out]
 
 
 LEAN = 1.0  # how far a head may be from the nearest of the places it is said to be

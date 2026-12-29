@@ -12,6 +12,9 @@ uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotr
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D age : repeat_enable, filter_linear_mipmap_anisotropic; // chips, scratches, blotches, what has run down
 uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;
+#ifdef FOLDS
+uniform sampler2D folds : repeat_disable, filter_linear_mipmap_anisotropic; // which way cloth faces, thread by thread, in the thing's own axes
+#endif
 uniform sampler2D lamps : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform sampler2D stair : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform bool by_air = false;                 // lit by the light in the air, not by a page: for places too big to have one
@@ -65,6 +68,12 @@ void fragment() {
 	vec3 mean = textureLod(diff, vec2(0.5), 16.0).rgb; float even = textureLod(arm, vec2(0.5), 16.0).g;
 	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83, dy * 0.83);
 	vec3 m = texture(marks, UV2).rgb;
+#ifdef FOLDS
+	vec3 way = normalize(MODEL_NORMAL_MATRIX * (texture(folds, UV2).xyz * 2.0 - 1.0));
+	NORMAL = normalize((VIEW_MATRIX * vec4(way, 0.0)).xyz);
+#else
+	vec3 way = nrm;
+#endif
 
 #ifdef STRIP
 	float hold_on = clamp(part * 0.55 + near.b * 0.45 + far.b * 0.40 - 0.15, 0.02, 1.0);
@@ -95,7 +104,7 @@ void fragment() {
 	// Dirt lies where nobody could get at it, and dust on whatever looks up.
 	float shut = smoothstep(0.16, 0.92, m.g + (far.a - 0.3) * 0.35 + (near.b - 0.35) * 0.15) * dirt;
 	col = mix(col, col * vec3(0.34, 0.29, 0.24) + vec3(0.004, 0.003, 0.002), shut * 0.85); r = mix(r, 0.92, shut * 0.8); me *= 1.0 - shut * 0.7;
-	float ledge = smoothstep(0.75, 0.97, nrm.y) * dirt * (1.0 - walked) * clamp(0.25 + far.b * 0.7 + m.g * 0.4 - m.r * 0.3, 0.0, 1.0);
+	float ledge = smoothstep(0.75, 0.97, way.y) * dirt * (1.0 - walked) * clamp(0.25 + far.b * 0.7 + m.g * 0.4 - m.r * 0.3, 0.0, 1.0);
 #ifdef OUTSIDE
 	ledge = 0.0;
 #endif
@@ -134,9 +143,9 @@ void fragment() {
 	float open = max(mix(0.35, 1.0, m.b) * mix(1.0, 0.45, m.g), 0.05);
 	AO = a.r * open; AO_LIGHT_AFFECT = 0.25;
 #ifdef OUTSIDE
-	IRRADIANCE = vec4((fill * pow(clamp(dot(nrm, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around) * mix(1.0, open, 0.5) / open, 1.0);
+	IRRADIANCE = vec4((fill * pow(clamp(dot(way, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around) * mix(1.0, open, 0.5) / open, 1.0);
 #else
-	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, nrm); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
+	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, way); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
 	else IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);
 #endif
 }

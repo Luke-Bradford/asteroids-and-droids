@@ -1,0 +1,252 @@
+"""Cloth that lies as cloth does: Blender lets it fall over whatever is there, and it is kept as it came to rest.
+
+Nothing falls aboard the Parasol, but every blanket there was laid by somebody and has a hem that holds to steel; and what has lain a hundred
+years at ninety degrees over nothing keeps the shape it was left in. So it is made to fall once, here, gently.
+"""
+import math
+import random
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector, noise
+from mathutils.bvhtree import BVHTree
+
+import shapes
+
+PUT = shapes.TO_BLENDER
+BACK = PUT.inverted()
+
+
+def solid(obs, name, voxel=0.012, faces=9000, fat=0.0):
+    """One shut skin over many pieces that run into each other, for cloth to lie on; `fat` metres outside them, so that coarse cloth cuts no corners."""
+    bm, deps = bmesh.new(), bpy.context.evaluated_depsgraph_get()
+    for ob in obs:
+        me = ob.evaluated_get(deps).to_mesh()
+        me.transform(ob.matrix_world)
+        bm.from_mesh(me)
+        ob.evaluated_get(deps).to_mesh_clear()
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    out = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(out)
+    m = out.modifiers.new("skin", "REMESH")
+    m.mode, m.voxel_size = "VOXEL", voxel
+    out.modifiers.new("even", "SMOOTH").iterations = 3
+    if fat:
+        d = out.modifiers.new("fat", "DISPLACE")
+        d.strength, d.mid_level = fat, 0.0
+    if len(me.polygons):
+        n = len(out.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons) * 2
+        d = out.modifiers.new("thin", "DECIMATE")
+        d.ratio = min(1.0, faces / max(n, 1))
+    bpy.context.view_layer.objects.active = out
+    for m in list(out.modifiers):
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    return out
+
+
+def tree(ob):
+    me = ob.data
+    return BVHTree.FromPolygons([ob.matrix_world @ v.co for v in me.vertices], [f.vertices[:] for f in me.polygons])
+
+
+def fall(name, spots, over, pins=None, moves=(), frames=120, weight=0.35, stiff=1.2, pull=9.81, thick=0.007, rub=12.0, own=True, firm=18):
+    """Let a sheet of cloth fall. `spots`: rows of places it starts from, in the game's axes, and it must lie there unstretched; `over`: what it
+    falls on; `pins`: {(row, column): how firmly it is held, 0 to 1}; `moves`: [(frame, {(row, column): where that point has been carried to by
+    then})]. Gives back the rows as they came to rest, as an array."""
+    n, m = len(spots), len(spots[0])
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([PUT @ Vector(q) for r in spots for q in r], [], [(j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i) for j in range(n - 1) for i in range(m - 1)])
+    ob = bpy.data.objects.new(name, me)
+    s = bpy.context.scene
+    s.collection.objects.link(ob)
+    if moves:
+        ob.shape_key_add(name="Basis")
+        stops = [1, *[f for f, _ in moves]]
+        for k, (f, to) in enumerate(moves, 1):
+            key = ob.shape_key_add(name=f"at{f}", from_mix=False)
+            for (j, i), q in to.items():
+                key.data[j * m + i].co = PUT @ Vector(q)
+            for g, v in [(stops[k - 1], 0.0), (f, 1.0)] + ([(stops[k + 1], 0.0)] if k + 1 < len(stops) else []):
+                key.value = v
+                key.keyframe_insert("value", frame=g)
+    for o in over:
+        if "hit" not in o.modifiers:
+            o.modifiers.new("hit", "COLLISION")
+            c = o.collision
+            c.thickness_outer, c.thickness_inner, c.cloth_friction, c.damping, c.use_culling = thick, 0.02, rub, 0.6, False
+    if pins:
+        g = ob.vertex_groups.new(name="held")
+        for (j, i), w in pins.items():
+            g.add([j * m + i], w, "REPLACE")
+    mod = ob.modifiers.new("cloth", "CLOTH")
+    c, h = mod.settings, mod.collision_settings
+    c.quality, c.mass, c.air_damping = 10, weight, 2.0
+    c.tension_stiffness = c.compression_stiffness = firm
+    c.shear_stiffness, c.bending_stiffness, c.bending_model = firm / 3, stiff, "ANGULAR"
+    c.tension_damping = c.compression_damping = c.shear_damping = 8
+    c.bending_damping = 0.8
+    if pins:
+        c.vertex_group_mass, c.pin_stiffness = "held", 1.0
+    h.use_collision, h.distance_min, h.collision_quality, h.use_self_collision, h.self_distance_min, h.self_friction = True, thick * 0.6, 4, own, 0.006, 8
+    s.gravity, s.frame_start, s.frame_end = (0, 0, -pull), 1, frames
+    mod.point_cache.frame_start, mod.point_cache.frame_end = 1, frames
+    for f in range(1, frames + 1):
+        s.frame_set(f)
+    got = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    out = np.array([tuple(BACK @ (ob.matrix_world @ v.co)) for v in got.vertices]).reshape(n, m, 3)
+    long = np.linalg.norm(np.diff(out, axis=1), axis=2).sum(1)
+    was = sum((Vector(b) - Vector(a)).length for a, b in zip(spots[-1], spots[-1][1:]))
+    bpy.data.objects.remove(ob)
+    s.frame_set(1)
+    print(f"{name}: {n} by {m} came to rest between {out.min((0, 1)).round(2)} and {out.max((0, 1)).round(2)}, its foot drawn out to {long[-1] / was:.2f}", flush=True)
+    return out
+
+
+def smoothed(rows, times=2, much=0.5):
+    """Wool this thick will not crease as sharp as the threads it was worked out by."""
+    q = rows.copy()
+    for _ in range(times):
+        a = np.pad(q, ((1, 1), (1, 1), (0, 0)), "reflect", reflect_type="odd")
+        q = q * (1 - much) + (a[2:, 1:-1] + a[:-2, 1:-1] + a[1:-1, 2:] + a[1:-1, :-2]) / 4 * much
+    return q
+
+
+def clear_of(rows, tree_, by, times=1):
+    """Move whatever has sunk into what it lies on, or lies nearer to it than `by`, back out."""
+    q = rows.copy()
+    for _ in range(times):
+        for j in range(q.shape[0]):
+            for i in range(q.shape[1]):
+                c = PUT @ Vector(q[j, i])
+                spot, n, _, far = tree_.find_nearest(c, 0.08)
+                if spot is None:
+                    continue
+                high = (c - spot).dot(n)
+                if high < by and (far < by * 2.5 or high < 0):
+                    q[j, i] = BACK @ (spot + n * by)
+    return q
+
+
+def threads(n, step, hem, fine=0):
+    """Which rows of `n` are kept: every `step`th, one more close to either edge where it has a hem, and all of the first `fine`."""
+    if step == 1:
+        return [*range(n)]
+    return sorted({0, *range(fine), *range(1 if hem else 0, n - 1, step), *([n - 2] if hem else []), n - 1})
+
+
+def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5), fine=0):
+    """Something sewn on the cloth, out of the sheet of marks: `u`, `v` metres across and down it, `w` by `h`, bent as the cloth is there."""
+    import fit
+    n, m = rows.shape[:2]
+    js, is_ = threads(n, step, True, fine), threads(m, step, True)
+    low, face = rows[np.ix_(js, is_)], facing(rows)[np.ix_(js, is_)]
+
+    def spot(a, b):
+        x, y = np.interp(a / wide * (m - 1), is_, range(len(is_))), np.interp(b / high * (n - 1), js, range(len(js)))
+        i, j = min(int(x), len(is_) - 2), min(int(y), len(js) - 2)
+        s, t = x - i, y - j
+        mix = lambda g: (g[j, i] * (1 - s) + g[j, i + 1] * s) * (1 - t) + (g[j + 1, i] * (1 - s) + g[j + 1, i + 1] * s) * t
+        return Vector(mix(low) + mix(face) * off)
+    u0, v0, u1, v1, _ = fit.MARKS[name]
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    vs = [[p.bm.verts.new(spot(u + (x * c - y * s), v + (x * s + y * c))) for x in ((i / cuts[0] - 0.5) * w for i in range(cuts[0] + 1))] for y in ((j / cuts[1] - 0.5) * h for j in range(cuts[1] + 1))]
+    for j in range(cuts[1]):
+        for i in range(cuts[0]):
+            f = p.bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
+            f.material_index, f.smooth = p._slot("mark"), True
+            f.normal_update()
+            p.inward.append((f, f.calc_center_median() + f.normal))
+            p.lay(f, [(q[0] * 0.3, q[1] * 0.3) for q in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))])
+            for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                l[p.marked].uv = (u0 + (u1 - u0) * a / cuts[0], v1 + (v0 - v1) * b / cuts[1])
+
+
+def nearest(rows, spot, wide, high):
+    """Where on the cloth, across and down it in metres, it lies nearest to `spot`."""
+    j, i = np.unravel_index(np.argmin(np.linalg.norm(rows - np.array(spot), axis=2)), rows.shape[:2])
+    return i / (rows.shape[1] - 1) * wide, j / (rows.shape[0] - 1) * high
+
+
+def finer(rows, by):
+    """The same cloth with `by` cuts where there was one, curving through the points it had."""
+    def along(a):
+        n = len(a)
+        q = np.concatenate([a[:1] * 2 - a[1:2], a, a[-1:] * 2 - a[-2:-1]])
+        out = []
+        for k in range(n - 1):
+            p0, p1, p2, p3 = q[k:k + 4]
+            for j in range(by):
+                t = j / by
+                out.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        return np.array(out + [a[-1]])
+    return np.swapaxes(along(np.swapaxes(along(rows), 0, 1)), 0, 1)
+
+
+def facing(rows):
+    """Which way each point of it faces."""
+    du, dv = np.gradient(rows, axis=1), np.gradient(rows, axis=0)
+    n = np.cross(du, dv)
+    return n / np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-9)
+
+
+def creased(rows, wide, high, seed, much=0.0016):
+    """Small wrinkles, finer than what fell: along the cloth's own threads, and more of them where it is bent."""
+    n, m = rows.shape[:2]
+    face, push = facing(rows), Vector((seed * 3.7, seed * 1.3, 0.5))
+    out = rows.copy()
+    for j in range(n):
+        for i in range(m):
+            u, v = i / (m - 1) * wide, j / (n - 1) * high
+            a = noise.noise(Vector((u * 9 + v * 3, v * 7 - u * 2, 0)) + push)
+            b = 1 - abs(noise.noise(Vector((u * 16 + v * 7, v * 11, 4)) + push)) * 3
+            c = noise.noise(Vector((u * 45, v * 45, 9)) + push)
+            out[j, i] += face[j, i] * much * (a * 1.6 + max(0.0, b) * 1.0 + c * 0.35)
+    return out
+
+
+def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0):
+    """Lay the finished cloth into a piece, every `step`th thread of it. `turned`: its other side. `stripes`: (from, to, what), measured down it in
+    metres. `hem`: what the outermost row is bound with. Gives back its corners."""
+    face = facing(rows)
+    n, m = rows.shape[:2]
+    js, is_ = threads(n, step, hem, fine), threads(m, step, hem)
+    vs = [[p.bm.verts.new(Vector(rows[j, i] + face[j, i] * off)) for i in is_] for j in js]
+    for a, (j0, j1) in enumerate(zip(js, js[1:])):
+        mat = cloth
+        v = (j0 + j1) / 2 / (n - 1) * high
+        for lo, hi, what in stripes:
+            if lo <= v < hi:
+                mat = what
+        for b, (i0, i1) in enumerate(zip(is_, is_[1:])):
+            if keep and not keep(rows[(j0 + j1) // 2, (i0 + i1) // 2]):
+                continue
+            rim = hem and (a in (0, len(js) - 2) or b in (0, len(is_) - 2))
+            q = [(vs[a][b], i0, j0), (vs[a][b + 1], i1, j0), (vs[a + 1][b + 1], i1, j1), (vs[a + 1][b], i0, j1)]
+            # Cut across the shorter way, and the same way on both sides, or one side comes through the other.
+            long = np.linalg.norm(rows[j0, i0] - rows[j1, i1]) > np.linalg.norm(rows[j0, i1] - rows[j1, i0])
+            for t in ((q[0], q[1], q[3]), (q[1], q[2], q[3])) if long else ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
+                t = t[::-1] if turned else t
+                f = p.bm.faces.new([x[0] for x in t])
+                f.material_index, f.smooth = p._slot(hem if rim else mat), True
+                f.normal_update()
+                p.inward.append((f, f.calc_center_median() + f.normal))
+                p.lay(f, [((-1 if turned else 1) * x[1] / (m - 1) * wide, x[2] / (n - 1) * high) for x in t])
+    return vs, js, is_
+
+
+def bound(p, top, under, mat):
+    """The edge of a blanket: from the rim of its one side to the rim of the other."""
+    ring = lambda v: v[0] + [r[-1] for r in v[1:]] + v[-1][-2::-1] + [r[0] for r in v[-2:0:-1]]
+    a, b = ring(top), ring(under)
+    if len(a) != len(b):
+        return
+    slot = p._slot(mat)
+    for k in range(len(a)):
+        n = (k + 1) % len(a)
+        f = p.bm.faces.new((a[n], a[k], b[k], b[n]))
+        f.material_index, f.smooth = slot, True
+        f.normal_update()
+        p.inward.append((f, f.calc_center_median() + f.normal))
