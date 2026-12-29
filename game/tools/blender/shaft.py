@@ -27,19 +27,21 @@ PAGES = {
     "suns": (4096, ["ShaftSunB", "ShaftSunC", "ShaftFoot"]),
     "pipes": (4096, ["ShaftPipesA", "ShaftPipesB", "ShaftCrossA", "ShaftCrossB"]),
     "decks": (4096, ["ShaftDeckA", "ShaftDeckB", "ShaftStill"]),
-    "heres": (2048, ["ShaftHere1", "ShaftHere2", "ShaftHere3", "ShaftHere4", "ShaftHere5", "ShaftHere6", "ShaftHere7", "ShaftHere8"]),
+    "heres": (2048, ["ShaftHere1", "ShaftHere2", "ShaftHere3", "ShaftHere4"]),
+    "heres2": (2048, ["ShaftHere5", "ShaftHere6", "ShaftHere7", "ShaftHere8"]),
 }
 AIR = ""  # none of its own: tools/build_dressed.sh shaft light works it out, sun and lamps
 BAY, BAYS, HALF, OUT = 12.0, 8, 4.0, 2.35  # as yards.py has them
 IN, DEEP = 4.06, 0.30  # how far off the frames' inner faces are, and how far behind those the plate is
 EDGE = 3.80  # a wall runs so far to either side, to the columns
 HOLE = (4.5, 7.4, 1.6)
-PALE, GREY, FRAME = "yard_pale", "yard_grey", "yard_frame"
+PALE, GREY, FRAME, POST = "yard_pale", "yard_grey", "yard_frame", "yard_post"  # POST: whatever carries the whole weight of it, so that one could tell
 DADO = 1.24  # up to here it is grey, for boots
-PIPES = ((-0.62, 0.17, "lagging"), (0.0, 0.19, PALE), (0.62, 0.15, "mill_pipe"))  # water out hot, argon, water back: where in x, how fat, of what
+PIPES = ((-0.96, 0.17, "lagging"), (-0.46, 0.19, PALE), (0.02, 0.15, "mill_pipe"))  # water out hot, argon, water back: where in x, how fat, of what. Clear of the hoops at the lip
 LINE = 0.22  # how far in from the frames they run
 OVER = -1.08  # they cross from the one wall to the other so far under a landing
 HOLDS = (1.0, 4.1, 7.9)
+TIPPED = {"A": 24, "B": 58, "C": -8}  # how each set of fins was left; and one of C's has gone
 
 
 def wall(k, y=0.0):
@@ -102,18 +104,18 @@ def bay():
         for sz in (-1, 1):
             c = (sx * 4.30, sz * 4.30)
             # A box column welded up out of four plates, its corners standing proud of its sides by a finger, as the weld wants.
-            loft(p, FRAME, up(c[0], 0, c[1]), [(1.00, 1.00, 0.03, 0.10), (1.00, 1.00, 0.03, BAY - 0.10)], n=2)
+            loft(p, POST, up(c[0], 0, c[1]), [(1.00, 1.00, 0.03, 0.10), (1.00, 1.00, 0.03, BAY - 0.10)], n=2)
             for a, b, wide, deep in ((-sx * 0.505, 0, 0.022, 0.84), (0, -sz * 0.505, 0.84, 0.022)):
-                p.box(FRAME, at(c[0] + a, BAY / 2, c[1] + b), (wide, BAY - 0.5, deep), 0.006)
+                p.box(POST, at(c[0] + a, BAY / 2, c[1] + b), (wide, BAY - 0.5, deep), 0.006)
             for y, s in ((0.0, 1), (BAY, -1)):  # bolted to the next through a flange, stiffened back to the column
-                p.box(FRAME, at(c[0], y + s * 0.030, c[1]), (1.46, 0.055, 1.46), 0.008)
+                p.box(POST, at(c[0], y + s * 0.030, c[1]), (1.46, 0.055, 1.46), 0.008)
                 for along_x in (True, False):
                     for t in (-0.30, 0.0, 0.30):
                         n = Vector((0, 0, -sz)) if along_x else Vector((-sx, 0, 0))
                         o = Vector((c[0], y, c[1])) + n * 0.515 + (Vector((t, 0, 0)) if along_x else Vector((0, 0, t)))
                         q = at(*o, 0 if along_x else 90)
                         d = (n.z if along_x else n.x)
-                        pierced(p, FRAME, q @ at(yaw=-90), [(0, s * 0.055), (d * 0.205, s * 0.055), (d * 0.205, s * 0.095), (d * 0.03, s * 0.42), (0, s * 0.42)], [], 0.018, 0.003)
+                        pierced(p, POST, q @ at(yaw=-90), [(0, s * 0.055), (d * 0.205, s * 0.055), (d * 0.205, s * 0.095), (d * 0.03, s * 0.42), (0, s * 0.42)], [], 0.018, 0.003)
                     for t in (-0.46, -0.15, 0.15, 0.46):
                         o = Vector((c[0], y + s * 0.058, c[1])) + (Vector((t, 0, -sz * 0.62)) if along_x else Vector((-sx * 0.62, 0, t)))
                         nut(p, at(*o, 0, 0 if s > 0 else 180), 0.026)
@@ -122,21 +124,21 @@ def bay():
         w = wall(k)
         for y0, y1 in ((0.0, 0.40), (BAY - 0.40, BAY)):
             s = 1 if y0 == 0 else -1
-            p.box(FRAME, w @ at(0, (y0 + y1) / 2, -0.09), (EDGE * 2 + 0.1, 0.40, 0.30), 0.008)
-            p.box(FRAME, w @ at(0, y1 - 0.009 if s > 0 else y0 + 0.009, -0.02), (EDGE * 2 - 0.02, 0.018, 0.30), 0.004)
+            p.box(POST, w @ at(0, (y0 + y1) / 2, -0.09), (EDGE * 2 + 0.1, 0.40, 0.30), 0.008)
+            p.box(POST, w @ at(0, y1 - 0.009 if s > 0 else y0 + 0.009, -0.02), (EDGE * 2 - 0.02, 0.018, 0.30), 0.004)
             for x in (-2.85, -1.55, 1.55, 2.85):
-                p.box(FRAME, w @ at(x, (y0 + y1) / 2 + s * 0.02, 0.085), (0.014, 0.34, 0.075), 0.002)
+                p.box(POST, w @ at(x, (y0 + y1) / 2 + s * 0.02, 0.085), (0.014, 0.34, 0.075), 0.002)
             bolts(p, w, [(x, y0 + s * 0.09 if s > 0 else y1 - 0.09, 0.060) for x in (-3.4, -2.4, -2.05, -1.0, 1.0, 2.05, 2.4, 3.4)], 0.019)
     return p.done()
 
 
 # --- a side the sun comes in by ---------------------------------------------------------------------------------------------
 
-def fins(p, w):
+def fins(p, w, which):
     """Three fins across the hole, tipped as somebody last left them. Each turns on a pin at either end, and one rod ties all three. They are painted
     dead black, so as not to throw the sun in the face of whoever was working by them."""
-    for j in range(3):
-        m = w @ at(0, 4.0 + 2.0 * j, IN - 4.76) @ at(pitch=24)
+    for j in range(3) if which != "C" else (1, 2):
+        m = w @ at(0, 4.0 + 2.0 * j, IN - 4.76) @ at(pitch=TIPPED[which])
         rows = []
         for x in (-2.30, 2.30):
             rows.append([m @ Vector((x, u, v)) for u, v in ((-0.020, -0.33), (0.0, -0.345), (0.022, -0.33), (0.030, -0.05), (0.045, 0.0), (0.030, 0.05), (0.022, 0.33), (0.0, 0.345), (-0.020, 0.33), (-0.022, 0.05), (-0.037, 0.0), (-0.022, -0.05))])
@@ -179,7 +181,7 @@ def sun(name, which):
         web(p, w, x, 0.40, lo - 0.16, holes=False), web(p, w, x, hi + 0.16, BAY - 0.40, holes=False)
     for y in (lo - 0.16, hi + 0.16):  # a header above the hole and one below, for the frames that stop there
         p.box(FRAME, w @ at(0, y, -DEEP / 2), (5.10, 0.016, DEEP), 0.003), p.box(FRAME, w @ at(0, y, -0.009), (5.10, 0.14, 0.018), 0.004)
-    fins(p, w)
+    fins(p, w, which)
     # The crank that tips them, at the height of a hand, and its shaft up to the rod.
     p.box("yard_pale", w @ at(2.98, 1.62, -DEEP + 0.10), (0.20, 0.26, 0.20), 0.012)
     p.lathe("tag_red", w @ at(2.98, 1.62, -DEEP + 0.20, 0, FACE), [(0, 0), (0.030, 0), (0.030, 0.05), (0.020, 0.06), (0.020, 0.10), (0, 0.10)], 14)
@@ -189,25 +191,6 @@ def sun(name, which):
     p.tube("steel", w @ Vector((2.98, 3.52, -DEEP + 0.10)), w @ Vector((2.16, 3.52, -DEEP + 0.10)), 0.014, 10)
     for y in (2.1, 3.0):
         bracket(p, w, 2.98, y, 0.09)
-    if which == "A":  # cloth over the plate where it swung from hot to cold, and one corner of it down
-        quilt(p, w, -1.31, 1.22, 0.72, 1.40, 31, fallen=("tr", 0.42), mat="quilt_grey"), quilt(p, w, 0.44, 1.22, 0.72, 1.40, 32, mat="quilt_grey")
-        quilt(p, w, -2.99, 5.1, 0.58, 2.5, 33, mat="quilt_grey"), quilt(p, w, 0.44, 10.65, 0.72, 1.4, 34, mat="quilt_old")
-        box(p, w @ at(-3.0, 1.62, -DEEP + 0.13), 0.26, 0.34, 0.12, "skin_case", 2, 5)
-    elif which == "B":  # a grit hole, mended with what there was, and a line of pipe for the lamps' cells
-        shell(p, "steel", w @ at(1.31, 1.22, -DEEP + 0.125), (0.56, 0.62, 0.014), 0.05, 0.004)
-        bolts(p, w, [(1.31 + u, 1.22 + v, -DEEP + 0.132) for u in (-0.22, 0.0, 0.22) for v in (-0.25, 0.25)], 0.011)
-        mark(p, w @ at(1.31, 1.66, -DEEP + 0.13), "holed", 0.075, -2)
-        quilt(p, w, 2.99, 7.6, 0.58, 3.1, 41, mat="quilt_grey"), quilt(p, w, -0.44, 1.22, 0.72, 1.40, 42, mat="quilt_old")
-        for j, (x, rad) in enumerate(((-3.02, 0.022), (-2.93, 0.015))):
-            p.pipe("mill_pipe" if j else "steel", [w @ Vector(q) for q in ((x, 0.42, -0.14), (x, BAY - 0.42, -0.14))], rad, None, 10)
-        for y in (0.9, 2.4, 4.0, 5.6, 7.2, 8.8, 10.4):
-            p.box("steel", w @ at(-2.975, y, -DEEP / 2 - 0.03), (0.20, 0.03, 0.18), 0.004)
-    else:  # somewhere to hang a line and a bag, and a dead lamp for whoever worked at the hole
-        fit.hooks(p, w @ at(0.0, 1.60, 0.012), 4, 0.90)
-        box(p, w @ at(3.0, 9.4, -DEEP + 0.13), 0.24, 0.30, 0.12, "skin_case", 1, 8)
-        quilt(p, w, -0.44, 10.65, 0.72, 1.4, 52, mat="quilt_grey"), quilt(p, w, 2.99, 5.3, 0.58, 2.2, 53, fallen=("tl", 0.6), mat="quilt_grey")
-        shell(p, "skin_case", w @ at(-2.98, 2.85, -DEEP + 0.16), (0.30, 0.46, 0.10), 0.03, 0.01), p.box("strip_dead", w @ at(-2.98, 2.85, -DEEP + 0.214), (0.18, 0.34, 0.006), 0.001)
-        p.pipe("cable", [w @ Vector(q) for q in ((-2.98, 2.62, -DEEP + 0.16), (-2.98, 2.45, -DEEP + 0.16), (-3.05, 2.2, -DEEP + 0.13), (-3.05, 0.42, -DEEP + 0.13))], 0.010, 0.08, 8)
     return p.done()
 
 
@@ -215,7 +198,7 @@ def sun(name, which):
 
 def held(p, w, y, sign):
     """A joist across two frames, and each pipe held to it by a bolt bent round."""
-    channel(p, w @ Vector((-1.22, y, 0.0)), w @ Vector((1.22, y, 0.0)), 0.20, 0.055, 1, 0.012, FRAME)
+    channel(p, w @ Vector((-1.30, y, 0.0)), w @ Vector((1.30, y, 0.0)), 0.20, 0.055, 1, 0.012, FRAME)
     bolts(p, w, [(e, y + v, 0.012) for e in (-1.14, 1.14) for v in (-0.055, 0.055)], 0.014)
     for x, rad, mat in PIPES:
         x *= sign
@@ -235,7 +218,7 @@ def pipes(name, turned):
     for x, rad, mat in PIPES:
         x *= sign
         p.pipe(mat, [w @ Vector((x, 0.0, LINE)), w @ Vector((x, top, LINE))], rad, None, 18)
-        for y in (2.55, 9.45) if mat != "lagging" else ():
+        for y in ((2.55, 9.45) if mat == PALE else (2.95, 9.05)) if mat != "lagging" else ():
             flange(p, w @ Vector((x, y, LINE)), (0, 1, 0), rad, mat, 8, 18)
         if mat == "lagging":  # wrapped in lengths, and taped where they meet
             for y in (0.55, 1.75, 2.9, 5.1, 6.3, 9.0, 10.0):
@@ -246,20 +229,16 @@ def pipes(name, turned):
     if not turned:
         cabinet(p, w @ at(-2.25, 0.46, -DEEP + 0.01), 0.60, 1.62, 0.34, 6, "skin_case", True, None, 1, 0.0, 2)
         loom(p, [w @ Vector(q) for q in ((-2.25, 2.15, -0.14), (-2.25, 3.4, -0.17), (-2.34, 6.0, -0.17), (-2.25, 9.0, -0.17), (-2.25, BAY - 0.42, -0.17))], 6, 11, 0.030, (0.007, 0.013), sides=6, step=0.3)
-        quilt(p, w, 1.51, 2.6, 0.58, 2.6, 61, mat="quilt_grey"), quilt(p, w, -1.51, 6.9, 0.58, 2.2, 62, mat="quilt_old"), quilt(p, w, 2.25, 8.9, 0.58, 3.4, 63, mat="quilt_grey")
-        shell(p, "yard_pale", w @ at(-2.99, 4.9, -DEEP + 0.13), (0.54, 1.1, 0.03), 0.03, 0.008)
-        bolts(p, w, [(-2.99 + u, 4.9 + v, -DEEP + 0.145) for u in (-0.22, 0.22) for v in (-0.48, 0.0, 0.48)], 0.012)
     else:
-        for x in (2.06, 2.44):  # two bottles of argon, strapped in, for the torch
-            p.lathe("yard_pale" if x < 2.2 else "mill_orange", w @ at(x, 0.46, -0.10), [(0, 0.0), (0.12, 0.0), (0.145, 0.03), (0.145, 1.22), (0.12, 1.33), (0.05, 1.40), (0.045, 1.47), (0, 1.47)], 18)
+        for x in (2.11, 2.39):  # two bottles of argon, strapped in, for the torch
+            p.lathe("yard_pale" if x < 2.2 else "mill_orange", w @ at(x, 0.46, -0.10), [(0, 0.0), (0.105, 0.0), (0.125, 0.03), (0.125, 1.22), (0.105, 1.32), (0.05, 1.40), (0.045, 1.47), (0, 1.47)], 18)
             p.lathe("bronze", w @ at(x, 1.93, -0.10), [(0, 0), (0.022, 0), (0.022, 0.07), (0.034, 0.08), (0.034, 0.11), (0, 0.11)], 12)
             p.pipe("copper", [w @ Vector(q) for q in ((x + 0.02, 1.96, -0.10), (x + 0.09, 1.96, -0.10), (x + 0.09, 2.45, -0.10))], 0.006, 0.04, 6)
-        p.pipe("copper", [w @ Vector(q) for q in ((2.57, 2.45, -0.10), (1.30, 2.45, -0.10), (1.30, 2.45, LINE), (0.18, 2.45, LINE))], 0.013, 0.05, 8)
+        p.pipe("copper", [w @ Vector(q) for q in ((2.52, 2.45, -0.10), (1.34, 2.45, -0.10), (1.34, 2.45, LINE), (-PIPES[1][0] + PIPES[1][1] - 0.01, 2.45, LINE))], 0.013, 0.05, 8)
         for y in (0.95, 1.55):
-            p.box("strap", w @ at(2.25, y, 0.048), (0.72, 0.045, 0.006), 0.001)
+            p.box("strap", w @ at(2.25, y, 0.028), (0.72, 0.045, 0.006), 0.001)
             for e in (-1, 1):
-                p.box("steel", w @ at(2.25 + e * 0.36, y, -0.02), (0.014, 0.06, 0.15), 0.002)
-        quilt(p, w, -1.51, 2.5, 0.58, 2.4, 71, mat="quilt_grey"), quilt(p, w, -2.99, 1.42, 0.58, 1.6, 72, fallen=("tl", 0.5), mat="quilt_grey"), quilt(p, w, 1.51, 7.4, 0.58, 3.0, 73, mat="quilt_old")
+                p.box("steel", w @ at(2.25 + e * 0.36, y, 0.012), (0.014, 0.06, 0.03), 0.002)
         box(p, w @ at(-2.25, 5.6, -DEEP + 0.13), 0.30, 0.42, 0.13, "skin_case", 2, 14)
         loom(p, [w @ Vector(q) for q in ((-2.25, 5.84, -0.16), (-2.25, 7.4, -0.17), (-2.18, 9.6, -0.17), (-2.25, BAY - 0.42, -0.17))], 4, 13, 0.022, (0.007, 0.012), sides=6, step=0.3)
     return p.done()
@@ -319,16 +298,16 @@ def landing(name, second):
     for s in (-1, 1):  # the girders, deep at the wall where the load comes
         g = at(0, 0, s * 2.5)
         holes = [moved([(0.10 * math.cos(t * math.tau / 14), 0.10 * math.sin(t * math.tau / 14)) for t in range(14)], u, -0.46) for u in (-2.5, -1.75, -0.4, 0.2)]
-        pierced(p, FRAME, g, [(x0, -0.24), (x1 - 0.04, -0.24), (x1 - 0.04, -0.58), (-1.6, -0.66), (x0, -0.98)], holes, 0.020, 0.003)
+        pierced(p, POST, g, [(x0, -0.24), (x1 - 0.04, -0.24), (x1 - 0.04, -0.58), (-1.6, -0.66), (x0, -0.98)], holes, 0.020, 0.003)
         for line in (((x0, -0.24), (x1 - 0.04, -0.24)), ((x0, -0.98), (-1.6, -0.66), (x1 - 0.04, -0.58))):
-            skin(p, FRAME, [[g @ Vector((u, v + a, b)) for a, b in ((-0.009, -0.11), (-0.009, 0.11), (0.009, 0.11), (0.009, -0.11))] for u, v in line])
-        p.box(FRAME, at(x0 + 0.02, -0.62, s * 2.5), (0.03, 0.92, 0.46), 0.004)
+            skin(p, POST, [[g @ Vector((u, v + a, b)) for a, b in ((-0.009, -0.11), (-0.009, 0.11), (0.009, 0.11), (0.009, -0.11))] for u, v in line])
+        p.box(POST, at(x0 + 0.02, -0.62, s * 2.5), (0.03, 0.92, 0.46), 0.004)
         for v in (-0.30, -0.52, -0.74, -0.96):
             for e in (-0.17, 0.17):
                 nut(p, at(x0 + 0.035, v, s * 2.5 + e, 0, 0, -90), 0.020)
         for u in (-2.9, -1.1, 0.5):
             for e in (-1, 1):
-                p.box(FRAME, g @ at(u, -0.44, e * 0.058), (0.012, 0.36 if u > -2 else 0.44, 0.095), 0.002)
+                p.box(POST, g @ at(u, -0.44, e * 0.058), (0.012, 0.36 if u > -2 else 0.44, 0.095), 0.002)
     # The lip everybody went over: an angle, worn bright, bolted through; a stripe painted back from it.
     skin(p, "steel", [[Vector((x1 + u, v, e)) for u, v in ((0.02, -0.004), (0.02, -0.20), (0.004, -0.20), (0.004, -0.022), (-0.12, -0.022), (-0.12, -0.004))] for e in (-z + 0.06, z - 0.06)])
     for k in range(14):
@@ -343,15 +322,15 @@ def landing(name, second):
             for e in (-0.05, 0.05):
                 nut(p, at(x + e, 0.009, c + 0.035), 0.009)
         p.pipe("mill_yellow", [(0.74, 0.0, c), (0.74, 1.10, c), (0.20, 1.10, c), (0.20, 0.0, c)], 0.030, 0.16, 14)
-    # The lamp under it, for the landing below: it lives on what the sun leaves.
-    fit.hung_lamp(p, at(-1.125, -0.325, 0, 90), 4.0)
+    # The lamp under it, for the landing below: it lives on what the sun leaves. Between two joists, and clear of the pipes that cross there.
+    fit.hung_lamp(p, at(-1.86, -0.325, 0, 90), 4.0)
     for c in (-1.45, 1.45):
-        p.box("steel", at(-1.125, -0.27, c), (0.40, 0.012, 0.06), 0.002)
-        for x in (-1.29, -0.96):
+        p.box("steel", at(-1.86, -0.27, c), (0.40, 0.012, 0.06), 0.002)
+        for x in (-2.025, -1.695):
             p.box("steel", at(x, -0.25, c), (0.02, 0.06, 0.06), 0.002)
-    box(p, at(-1.60, -0.27, 1.9, 0, 90) @ at(0, 0, 0), 0.22, 0.30, 0.13, "skin_case", 0, 9)
-    p.pipe("cable", [(-1.60, -0.34, 1.76), (-1.60, -0.34, 1.60), (-1.13, -0.34, 1.60), (-1.13, -0.36, 1.90)], 0.011, 0.05, 8)
-    p.pipe("cable", [(-1.60, -0.34, 2.04), (-1.60, -0.34, 2.25), (-3.60, -0.34, 2.25), (-3.60, -0.34, 3.02), (-3.92, -0.34, 3.02)], 0.013, 0.06, 8)
+    box(p, at(-2.335, -0.27, 1.9, 0, 90) @ at(0, 0, 0), 0.22, 0.30, 0.13, "skin_case", 0, 9)
+    p.pipe("cable", [(-2.335, -0.34, 1.76), (-2.335, -0.34, 1.60), (-1.865, -0.34, 1.60), (-1.865, -0.36, 1.90)], 0.011, 0.05, 8)
+    p.pipe("cable", [(-2.335, -0.34, 2.04), (-2.335, -0.34, 2.25), (-3.60, -0.34, 2.25), (-3.60, -0.34, 3.02), (-3.92, -0.34, 3.02)], 0.013, 0.06, 8)
     # Where boots went: from the lip to the wall, and to the holds.
     for name_, x, c, high, turn in (("boots1", 0.30, 0.55, 1.5, 84), ("boots2", -1.5, -1.1, 1.7, 40), ("boots3", 0.25, -2.6, 1.3, 95)) if not second else (("boots2", 0.28, -0.3, 1.6, 100), ("boots3", -1.9, 1.4, 1.6, 150), ("boots1", 0.2, 2.7, 1.2, 70)):
         mark(p, up(x, 0.0, c, turn), name_, high)
@@ -540,6 +519,111 @@ def foot():
     return p.done()
 
 
+# --- what was hung, bolted and patched on in each, no two bays alike ----------------------------------------------------------------
+
+def hung():
+    """What is on the walls of every bay beside what holds it up: cloth, covers, patches, boxes, studs that cloth once hung on, a run of pipe. All
+    drawn by lot, and drawn again whenever another bay already has that kind of thing there: eight bays one climbs down past, one after another,
+    are the one place where a copy is sure to be seen. Gives (wall, kind, x, y, wide, high, seed) for each."""
+    r, out = random.Random(41), {}
+    # How much there is in each. Two were stripped, for the cloth was wanted elsewhere.
+    many = {1: (4, 3, 2, 4), 2: (2, 5, 4, 2), 3: (5, 2, 1, 5), 4: (3, 4, 5, 3), 5: (0, 1, 2, 1), 6: (4, 3, 4, 4), 7: (3, 2, 0, 3), 8: (2, 4, 3, 2)}
+    kinds = ("cloth", "cloth", "cloth", "cloth", "patch", "cover", "box", "studs", "studs", "run", "run")
+
+    def taken(k, wall_, x, y, high):
+        """Where something stands already: the crank, the number, what each bay has of its own, what the pipe walls all have."""
+        up_ = lambda a, b: y - high / 2 < b and y + high / 2 > a
+        if wall_ != "pipe":
+            return x > 2.5 and up_(1.25, 3.7) or k == 4 and wall_ == 0 and (up_(2.9, 3.3) or up_(5.8, 6.2) or up_(8.7, 9.1))
+        odd = k % 2  # its pipes are on wall 1, and that is ShaftPipesB
+        if (x > 1.8 and x < 2.5 if odd else -2.5 < x < -1.8) and up_(2.5, 3.8):
+            return True
+        if odd and 1.8 < x < 2.5 and up_(0.0, 2.6) or odd and -2.5 < x < -1.8 and up_(5.2, 12.0) or not odd and -2.5 < x < -1.8 or odd and 1.2 < x < 1.8 and up_(2.3, 2.6):
+            return True
+        own = {1: ((2.25, 4.0, 4.6), (2.99, 1.6, 2.2)), 2: ((2.99, 0.9, 2.5),), 3: ((-1.51, 0.4, 1.8),), 6: ((2.99, 0.4, 2.6), (2.25, 1.0, 2.2)), 7: ((-2.99, 0.0, 1.3), (-2.25, 0.0, 1.3))}.get(k, ())
+        return any(abs(x - a) < 0.4 and up_(b, c) for a, b, c in own)
+
+    def like(k, wall_, kind, x, y, high):
+        for (j, w2), had in out.items():
+            for kind2, x2, y2, _, high2, _ in had:
+                if (w2 == "pipe") != (wall_ == "pipe") or abs(x - x2) > 0.3 and j != k or j == k and w2 != wall_ or abs(x - x2) > 0.3:
+                    continue
+                shared = min(y + high / 2, y2 + high2 / 2) - max(y - high / 2, y2 - high2 / 2)
+                if j == k and shared > -0.10 or j != k and w2 == wall_ and kind == kind2 and shared > 0.35 * min(high, high2):
+                    return True
+        return False
+
+    for k in range(1, 9):
+        for wall_, n in zip((0, 2, "third", "pipe"), many[k]):
+            had = out.setdefault((k, wall_), [])
+            for _ in range(4000):
+                if len(had) >= n:
+                    break
+                kind = r.choice(kinds)
+                if wall_ == "pipe":
+                    x, wide, lo, hi = r.choice((-2.99, -2.25, -1.51, 1.51, 2.25, 2.99)), 0.58, 0.50, 11.5
+                else:
+                    x, wide, lo, hi = r.choice(((-2.99, 0.58, 0.50, 11.5), (2.99, 0.58, 0.50, 11.5), *((x, 0.72, *f) for x in (-1.31, -0.44, 0.44, 1.31) for f in ((0.52, 2.06), (9.94, 11.48)))))
+                high = {"cloth": r.uniform(1.0, 3.2), "patch": r.uniform(0.35, 0.75), "cover": r.uniform(0.7, 1.3), "box": 0.42, "studs": r.uniform(1.2, 2.6), "run": hi - lo}[kind]
+                high = min(high, hi - lo)
+                low = r.random() < 0.65  # most of it where hands came
+                y = r.uniform(lo + high / 2, min(hi, 4.6) - high / 2) if low and min(hi, 4.6) - lo > high else r.uniform(lo + high / 2, hi - high / 2)
+                if not (taken(k, wall_, x, y, high) or like(k, wall_, kind, x, y, high)):
+                    had.append((kind, x, y, wide, high, r.randrange(1000)))
+    return out
+
+
+HUNG = hung()
+
+
+def dressed(p, k):
+    third, pipe = (3, 1) if k % 2 else (1, 3)
+    for (j, wall_), had in HUNG.items():
+        if j != k:
+            continue
+        w = wall({"third": third, "pipe": pipe}.get(wall_, wall_))
+        for kind, x, y, wide, high, seed in had:
+            r, z = random.Random(seed), -DEEP + 0.13
+            if kind == "cloth":
+                fallen = (r.choice(("tl", "tr", "tl", "tr", "bl", "br")), r.uniform(0.25, 0.7)) if r.random() < 0.3 and high > 1.1 else None
+                quilt(p, w, x, y, wide - r.choice((0.0, 0.0, 0.10)), high, seed, fallen=fallen, mat=r.choice(("quilt_grey", "quilt_grey", "quilt_old")))
+            elif kind == "patch":  # a hole, mended with what there was
+                a, tip = r.uniform(0.36, wide - 0.06), r.uniform(-4, 4)
+                q = w @ at(x + r.uniform(-0.5, 0.5) * (wide - 0.06 - a), y, z - 0.005, 0, 0, tip)
+                shell(p, r.choice(("steel", "yard_grey", "yard_frame")), q, (a, high, 0.014), 0.04, 0.004)
+                n = max(2, round(high / 0.24))
+                for i in range(n):
+                    for e in (-1, 1):
+                        nut(p, q @ at(e * (a / 2 - 0.05), -high / 2 + 0.05 + (high - 0.10) * i / (n - 1), 0.007, 0, FACE), 0.010)
+            elif kind == "cover":  # what is behind the plate is got at by this
+                shell(p, r.choice(("yard_pale", "yard_grey", "yard_grey")), w @ at(x, y, z), (wide - 0.06, high, 0.03), 0.03, 0.008)
+                bolts(p, w, [(x + u * (wide / 2 - 0.07), y + v * (high / 2 - 0.06), z + 0.015) for u in (-1, 1) for v in (-1, 0, 1)], 0.012)
+                if r.random() < 0.6:
+                    p.pipe("steel", [w @ Vector((x + a, y + r.choice((-0.1, 0.1)) * 0 + 0.02, z + b)) for a, b in ((-0.09, 0.012), (-0.09, 0.07), (0.09, 0.07), (0.09, 0.012))], 0.009, 0.02, 8)
+            elif kind == "box":
+                wide_ = r.uniform(0.22, 0.38)
+                box(p, w @ at(x, y, z), wide_, r.uniform(0.28, high), 0.12, r.choice(("skin_case", "skin_case", "yard_grey")), 0, seed)
+                for e in (-0.05, 0.05) if r.random() < 0.6 else (0.0,):  # and its lines, into the sill
+                    p.pipe("mill_pipe", [w @ Vector((x + e, y - 0.10, z + 0.05)), w @ Vector((x + e, 0.41 if y < 5 else 9.9 if abs(x) < 2 else 0.41, z + 0.05))], 0.011, None, 8)
+            elif kind == "studs":  # cloth hung here, and was taken for somewhere else
+                n, gone = max(2, round(high / 0.42)), r.uniform(0.1, 0.3)
+                for i in range(n):
+                    for e in (-0.42, 0.0, 0.42):
+                        if r.random() > gone:
+                            p.lathe("steel", w @ at(x + e * wide, y - high / 2 + high * i / (n - 1), z - 0.012, 0, FACE), [(0.016, 0.0), (0.016, 0.004), (0.006, 0.006), (0.006, 0.045), (0, 0.046)], 8)
+                if r.random() < 0.5:
+                    quilt(p, w, x + 0.06, y + high / 2 - 0.15, wide - 0.22, 0.26, seed, mat="quilt_old")  # but for a strip that would not come
+            else:  # a run of pipe from sill to sill, or as far as the hole, and what holds it
+                lo, hi = y - high / 2 - 0.09, y + high / 2 + 0.09
+                many = r.choice((1, 2, 2, 3))
+                for j_ in range(many):
+                    rad = r.choice((0.013, 0.017, 0.024))
+                    p.pipe(r.choice(("mill_pipe", "steel", "copper", "yard_frame")), [w @ Vector((x - 0.12 + j_ * 0.085, a, z + 0.06)) for a in (lo, hi)], rad, None, 10)
+                for i in range(max(2, round(high / 1.35))):
+                    n = max(2, round(high / 1.35))
+                    p.box("steel", w @ at(x - 0.12 + (many - 1) * 0.0425, lo + 0.25 + (hi - lo - 0.5) * i / (n - 1), z + 0.03), (many * 0.085 + 0.07, 0.03, 0.07), 0.003)
+
+
 # --- what was left in each, so that nobody has to count ---------------------------------------------------------------------------
 
 def number(p, k, w, x, y):
@@ -556,9 +640,10 @@ def heres():
         p = Raw(f"ShaftHere{k}")
         w = wall(1 if k % 2 else 3)  # the wall its pipes are on
         back = wall(2)
+        dressed(p, k)
         number(p, k, w, 2.25 if k % 2 else -2.99 + 0.74, 3.05 if k % 2 else 3.3)
         if k < 8:
-            mark(p, w @ at(PIPES[1][0], 5.6, LINE + PIPES[1][1] + 0.01), f"v{k}", 0.13)
+            mark(p, w @ at(PIPES[1][0] * (-1 if k % 2 else 1), 5.6, LINE + PIPES[1][1] + 0.01), f"v{k}", 0.13)
         if k == 1:  # the way back, and what this was
             mark(p, w @ at(2.25, 4.3, -DEEP + 0.13), "maker", 0.20, 0.6)
             shell(p, "steel", w @ at(2.99, 1.9, -DEEP + 0.135), (0.50, 0.36, 0.012), 0.02, 0.003), mark(p, w @ at(2.99, 1.9, -DEEP + 0.145), "back", 0.045)
