@@ -72,6 +72,11 @@ float tongues(vec3 p, float off) {
 // How far one goes through what clings to a side, that gets thinner by `fades`, going away from it at such a rate.
 float clings(float off, float rate, float fades, float far) { return exp(-max(0.0, off) / fades) * smoothstep(-0.12, 0.12, rate) / (1.0 / max(far, 0.01) + max(rate, 0.0) / fades); }
 
+// A turn that lies along nothing, so that small lumps laid by it are not seen to come again.
+const mat3 TURNED = mat3(vec3(0.36, 0.48, -0.80), vec3(-0.80, 0.60, 0.00), vec3(0.48, 0.64, 0.60));
+// Which end of the line of sight most of the white is at.
+vec3 sunk_at(vec3 p, vec3 last, float near_, float off_) { return near_ > off_ ? p : last; }
+
 // What one lamp in the ice throws along a line of sight into the eye, from o along d for so far.
 float haze(vec3 o, vec3 d, float far, vec3 at) {
 	vec3 to = at - o; float along = dot(to, d); float off = max(0.14, length(to - d * along)); return (atan((far - along) / off) + atan(along / off)) / off;
@@ -93,7 +98,7 @@ void fragment() {
 	vec4 r = INV_PROJECTION_MATRIX * vec4(to * 2.0 - 1.0, texture(depths, to).r, 1.0); float past = -r.z / r.w - here; float bent = smoothstep(0.0, 0.12 + 0.02 * here, past); to = mix(SCREEN_UV, to, bent); deep = mix(deep, max(0.0, past) / max(0.2, -normalize(VERTEX).z), bent);
 	deep = min(deep, 14.0);
 
-	float flaws = 0.0; float grown = 0.0; vec3 glints = vec3(0.0); float sunk = 0.0;
+	float flaws = 0.0; float grown = 0.0; vec3 glints = vec3(0.0); float sunk = 0.0; float pinned = 1.0;
 	if (cracks > 0.0) {
 		// Only so far as the ice goes.
 		vec3 p = world - sill; vec2 from = vec2(p.z - AXIS, p.y); vec2 goes = vec2(look.z, look.y); float ends = look.x > 0.0 ? FIRST.x + MANY.x * block + 0.1 - p.x : p.x - FIRST.x + 0.1; float far = min(deep, max(0.0, ends) / max(0.02, abs(look.x)));
@@ -111,6 +116,8 @@ void fragment() {
 			vec2 c = LINES[k].xy - from; float t = clamp(dot(c, goes) / max(0.0004, dot(goes, goes)), 0.0, far); vec3 at = p + look * t; float d = length(c - goes * t) - LINES[k].z; if (d > 0.35) { continue; }
 			off_ += exp(-max(0.0, d) / 0.022) * min(far, 0.06 / max(0.05, length(goes))) * 4.0 * (0.2 + 1.2 * smoothstep(0.35, 0.68, lump(at * 2.1))) * is_left(at) * exp(-t * 0.3);
 		}
+		// What makes it white is bubbles no bigger than pins, so close to it is grained.
+		vec3 pins = sunk_at(p, last, near_, off_); pins += 0.030 * vec3(texture(lumps, pins * 0.83).r, texture(lumps, pins * 0.83 + 0.33).r, texture(lumps, pins * 0.83 + 0.67).r); float grain = texture(lumps, TURNED * pins * 8.7).r * 0.5 + texture(lumps, TURNED * (TURNED * pins) * 21.3 + 0.4).r * 0.5; grain = smoothstep(0.30, 0.70, grain); near_ *= 0.55 + 0.9 * grain; off_ *= 0.55 + 0.9 * grain; pinned = 0.72 + 0.56 * grain;
 		grown = 1.0 - exp(-near_ - off_); sunk = off_ / max(0.001, near_ + off_) * far;
 		// The breaks. Each bends a little and is rippled like a shell, ends short on the side it ran to and thins out to nothing on the other, and throws a lamp back only where it lies right.
 		for (int k = 0; k < 3; k++) {
@@ -143,7 +150,7 @@ void fragment() {
 	float milk = 1.0 - (1.0 - white) * (1.0 - clamp(flaws * 0.8, 0.0, 0.75)); float hides = 1.0 - exp(-deep * mix(fogs, 46.0, white * white)) * (1.0 - clamp(flaws * 0.55, 0.0, 0.7));
 	// What is white far in has less of the carried lamp than the face of the ice has, and what is near the lamp in there has that.
 	float dim = 1.0;
-	if (cracks > 0.0) { milk = max(milk, grown); hides = 1.0 - (1.0 - hides) * (1.0 - grown); dim = mix(1.0, pow(here / (here + sunk), 2.0), grown); }
+	if (cracks > 0.0) { milk = max(milk, grown); hides = 1.0 - (1.0 - hides) * (1.0 - grown); dim = mix(1.0, pow(here / (here + sunk), 2.0) * pinned, grown); }
 	vec3 behind = textureLod(screen, to, mix(0.0, 5.0, clamp(white * 1.6, 0.0, 1.0)) + min(1.6, deep * 0.25)).rgb * exp(-drinks * deep);
 
 	vec3 glow = vec3(0.0); float thick = mix(0.045, 0.5, white);
