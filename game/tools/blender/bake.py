@@ -204,9 +204,14 @@ def bake(page, what, folder, samples):
     b = s.render.bake
     b.margin = 0  # its own goes round each piece in turn, over the edges of those it did before
     b.use_pass_direct, b.use_pass_indirect, b.use_pass_color = what != "lamps", True, False
+    # What stands before a piece in one of its many places only would be printed on it in all of them.
+    away = tuple(json.loads(s.get("passing", "{}")).get(page, ())) or ()
+    for o in bpy.data.objects:
+        if o.name.startswith(away) and o not in obs:
+            o.hide_render = True
     for which in (obs, marks):  # first with nothing lying on anything, then what lies there
         for o in every:
-            o.hide_render = which is obs
+            o.hide_render = which is obs or o.name.startswith(away)
         if not which:
             continue
         bpy.ops.object.select_all(action="DESELECT")

@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import fit  # noqa: E402
@@ -670,6 +671,17 @@ def heres():
             for x in (-1.2, 1.2):
                 p.box("steel", wall(0) @ at(x, 6.0, -0.06), (0.12, 6.0, 0.05), 0.006)
             mark(p, wall(0) @ at(0.0, 3.1, 0.105), "holed", 0.10)
+            q = wall(0) @ at(-0.44, 1.32, 0.0)  # a hose on its drum, across two frames
+            for e in (-0.24, 0.24):
+                p.box(FRAME, q @ at(0, e, 0.012), (1.02, 0.07, 0.024), 0.003), bolts(p, q, [(a, e, 0.024) for a in (-0.44, 0.44)], 0.012)
+            p.box("steel", q @ at(0, 0, 0.034), (0.16, 0.60, 0.020), 0.004)
+            for z in (0.055, 0.215):
+                p.lathe("yard_grey", q @ at(0, 0, z, 0, FACE), [(0, -0.006), (0.30, -0.006), (0.315, 0.0), (0.30, 0.006), (0, 0.006)], 32)
+            for j in range(4):
+                p.pipe("rubber", [q @ Vector(((0.262 - 0.004 * (j % 2)) * math.cos(t * math.tau / 28), (0.262 - 0.004 * (j % 2)) * math.sin(t * math.tau / 28), 0.080 + j * 0.036)) for t in range(29)], 0.018, None, 7)
+            p.lathe("steel", q @ at(0, 0, 0.215, 0, FACE), [(0.055, 0.0), (0.055, 0.020), (0.030, 0.026), (0.030, 0.050), (0, 0.052)], 12)
+            p.pipe("rubber", [q @ Vector(v) for v in ((0.262, 0.0, 0.188), (0.268, -0.30, 0.190), (0.20, -0.52, 0.12), (0.10, -0.62, 0.05), (0.10, -0.90, 0.02))], 0.018, 0.08, 8)
+            p.lathe("bronze", q @ at(0.10, -0.86, 0.02, 0, 180), [(0.018, -0.02), (0.027, 0.0), (0.027, 0.05), (0.020, 0.06), (0.020, 0.10), (0, 0.10)], 10)
         elif k == 5:  # a splice in the cables, in a box with its lid wired on
             q = back @ at(3.02, 1.75, 0.16)
             loft(p, "skin_case", q, [(0.50, 0.70, 0.02, 0.0), (0.50, 0.70, 0.02, 0.15), (0.46, 0.66, 0.02, 0.16)], n=2)
@@ -682,6 +694,16 @@ def heres():
             for y in (0.95, 2.1):
                 p.box("strap", w @ at(3.18, y, 0.09), (0.30, 0.04, 0.19), 0.004)
             mark(p, w @ at(2.44, 1.55, -DEEP + 0.13), "spare", 0.055, 90)
+            q = wall(0) @ at(0.44, 0.43, 0.0)  # bottles in a rack, one short
+            for y in (0.42, 1.10):
+                p.box(FRAME, q @ at(0, y, 0.015), (1.04, 0.08, 0.030), 0.003), bolts(p, q, [(a, y, 0.030) for a in (-0.455, 0.455)], 0.012)
+                p.box("strap", q @ at(-0.13, y, 0.268), (0.62, 0.045, 0.006), 0.001)
+                for e in (-0.44, 0.18):
+                    p.box("strap", q @ at(e, y, 0.148), (0.006, 0.045, 0.240), 0.001)
+            p.box(FRAME, q @ at(0, 0.02, 0.15), (0.96, 0.030, 0.30), 0.004)
+            for j, x_ in enumerate((-0.31, -0.05)):
+                p.lathe(("yard_pale", "yard_grey")[j], q @ at(x_, 0.036, 0.150), [(0.0, 0.0), (0.105, 0.0), (0.112, 0.02), (0.112, 1.16 - j * 0.02), (0.085, 1.25 - j * 0.02), (0.045, 1.30 - j * 0.02), (0.036, 1.33 - j * 0.02)], 22)
+                p.lathe("bronze", q @ at(x_, 1.36 - j * 0.02, 0.150), [(0.026, -0.02), (0.026, 0.03), (0.016, 0.035), (0.016, 0.075), (0, 0.075)], 10), p.box("tag_red", q @ at(x_, 1.44 - j * 0.02, 0.150, 30 + 50 * j), (0.09, 0.014, 0.022), 0.003)
         elif k == 7:  # bricks for the furnace, stacked against the wall in a frame, a few gone
             r = random.Random(7)
             for ix in range(4):
@@ -741,6 +763,7 @@ def main(out):
     pipes("ShaftPipesA", False), pipes("ShaftPipesB", True), cross("ShaftCrossA", False), cross("ShaftCrossB", True), tray()
     landing("ShaftDeckA", 0), landing("ShaftDeckB", 1), still(), foot(), heres()
     places = stands()
+    bpy.context.scene["passing"] = json.dumps({n: ["ShaftHere"] for n in ("frames", "suns", "pipes")})
     finish(out, places, (), PAGES, [], {}, eyes_of)
     into = Path(__file__).resolve().parents[2] / "assets/models/shaft"
     into.mkdir(parents=True, exist_ok=True)
