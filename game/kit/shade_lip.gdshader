@@ -27,17 +27,17 @@ void vertex() {
 	float round_ = mix(0.05, 0.17, n2) * mix(1.0, 0.6, float(cut)); float go = reach * UV.y; float t = go / round_; float most = 3.6; float over_ = max(0.0, t - most); t = min(t, most);
 	float open_ = round_ * sin(t) + over_ * round_ * cos(most); float down = round_ * (1.0 - cos(t)) + over_ * round_ * sin(most);
 	p += e.zw * (open_ - 0.004);
-	VERTEX = vec3(p.x, -down + (n3 - 0.5) * 0.02 * UV.y, p.y) + vec3(e.z, 0.0, e.w) * (layer * 0.055 + ragged(e.xy + layer * 7.3) * (0.6 + 0.25 * layer));
+	VERTEX = vec3(p.x, -down + (n3 - 0.5) * 0.02 * UV.y, p.y) + vec3(e.z, 0.0, e.w) * (layer * 0.055 + waved(e.xy + layer * 7.3) * (0.6 + 0.25 * layer));
 	top = vec3(e.z * sin(t), cos(t), e.w * sin(t)); NORMAL = top; TANGENT = vec3(-e.w, 0.0, e.z); BINORMAL = cross(TANGENT, NORMAL); at = e.xy; curl = t; torn = UV.y;
 	if (size == 0.0) VERTEX = vec3(0.0);
 }
 
 void fragment() {
-	vec2 u = vec2(dot(at, vec2(0.7, 0.71)), dot(at, vec2(-0.71, 0.7)) + torn); vec3 c2 = folded(u * 5.0); vec3 c3 = folded(u * 17.0); float px = fwidth(u.x) + fwidth(u.y); float f2 = 1.0 - smoothstep(0.08, 0.3, px); float f3 = 1.0 - smoothstep(0.03, 0.10, px);
-	if (torn > 0.90 + 0.10 * swell(u * 23.0).z) discard;
-	vec3 t = normalize(top); vec3 n = normalize(t + vec3(c2.x * 0.16 * f2 + c3.x * 0.10 * f3, 0.0, c2.y * 0.16 * f2 + c3.y * 0.10 * f3)); vec3 view_ = normalize((inverse(MODEL_MATRIX) * vec4(normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz), 0.0)).xyz);
+	vec2 u = vec2(dot(at, vec2(0.7, 0.71)), dot(at, vec2(-0.71, 0.7)) + torn); vec3 c2 = crumpled(u * 4.0); vec3 c3 = crumpled(u * 15.0); float px = fwidth(u.x) + fwidth(u.y); float f2 = 1.0 - smoothstep(0.08, 0.3, px); float f3 = 1.0 - smoothstep(0.03, 0.10, px);
+	if (torn > 0.30 + 0.75 * swell(at * 1.9 + layer * 5.0).z + 0.30 * swell(at * 8.0 + layer).z + 0.10 * (swell(u * 41.0).z - 0.5)) discard;
+	vec3 t = normalize(top); vec3 n = normalize(t + vec3(c2.x * 0.42 * f2 + c3.x * 0.26 * f3, 0.0, c2.y * 0.42 * f2 + c3.y * 0.26 * f3)); vec3 view_ = normalize((inverse(MODEL_MATRIX) * vec4(normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz), 0.0)).xyz);
 	bool front = dot(t, view_) < 0.0; // the side that has faced the sun
-	vec3 brown = mix(BURNT, vec3(0.30, 0.20, 0.115), swell(u * 1.7).z) * (0.75 + 0.5 * swell(u * 6.0).z) * mix(1.0, 0.7, smoothstep(0.08, 0.0, c2.z));
+	vec3 brown = mix(BURNT, vec3(0.30, 0.20, 0.115), swell(u * 1.7).z) * (0.75 + 0.5 * swell(u * 6.0).z);
 	vec3 nv = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(front ? n : -n, 0.0)).xyz); NORMAL = nv; ALBEDO = front ? brown : mix(vec3(0.50, 0.44, 0.36), brown, 0.45); METALLIC = front ? 0.0 : 0.5; ROUGHNESS = front ? 0.6 : 0.35; SPECULAR = 0.4;
 	float on = max(0.0, n.y) * smoothstep(1.75, 1.35, curl); vec3 sent = SUN * bright;
 	// Straight sun on what still faces it; a little of it comes through; and what is curled under has the light of the deck.

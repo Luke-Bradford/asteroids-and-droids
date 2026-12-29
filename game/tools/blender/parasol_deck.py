@@ -222,15 +222,26 @@ LEVER = Vector((1.9, 0.81, -2.4))
 
 
 def lever_post():
-    """What the lever stands in: a cast pedestal with a slot for it to go over in. Its middle is the lever's."""
+    """What the lever stands in: a welded pedestal with a slot for it to go over in. Its middle is the lever's."""
     p = Raw("LeverPost")
     y = -LEVER.y
     p.box("steel", at(0, y + 0.012, 0), (0.42, 0.024, 0.42), 0.006)
     for a in (-1, 1):
         for b in (-1, 1):
             nut(p, at(a * 0.172, y + 0.024, b * 0.172), 0.013)
-    loft(p, "para_pale", up(0, y + 0.024, 0), [(0.32, 0.32, 0.045, 0.0), (0.32, 0.32, 0.045, 0.030), (0.255, 0.285, 0.055, 0.12), (0.245, 0.280, 0.055, 0.52), (0.290, 0.315, 0.05, 0.60), (0.300, 0.32, 0.05, 0.655), (0.30, 0.32, 0.05, 0.700), (0.285, 0.305, 0.045, 0.712)], n=5)
     top = y + 0.024 + 0.712
+    low = y + 0.024
+    for s in (-1, 1):  # two cheeks of plate and a folded cover between them
+        cheek = [(-0.160, 0.0), (0.160, 0.0), (0.160, 0.690), (0.138, 0.712), (-0.138, 0.712), (-0.160, 0.690)]
+        pierced(p, "para_frame", at(s * 0.142, low, 0, 90), cheek, [[(a, 0.35 + b) for a, b in rounded(0.105, 0.17, 0.045, 5)]], 0.014, 0.004)
+        for z in (-0.10, 0.10):
+            for h in (0.055, 0.655):
+                nut(p, at(s * 0.149, low + h, z, 0, 0, -90 * s), 0.009)
+        bead(p, (s * 0.151, low, -0.150), (s * 0.151, low, 0.150), 0.008, "para_frame", 4 + s)
+    rows = []
+    for z, h in ((-0.150, 0.0), (-0.150, 0.225), (-0.148, 0.230), (-0.148, 0.686), (-0.134, 0.711), (0.134, 0.711), (0.148, 0.686), (0.148, 0.230), (0.150, 0.225), (0.150, 0.0)):
+        rows.append([Vector((x, low + h, z)) for x in (-0.134, 0.134)])
+    skin(p, "para_pale", [[r_[k] for r_ in rows] for k in (0, 1)])
     # The slot runs the way the lever goes, which is along z; a yellow gate each end for it to drop in.
     shell(p, "shadow", at(0, top + 0.001, 0, 0, -90), (0.062, 0.265, 0.003), 0.030, 0.0)
     bezel(p, "steel", at(0, top - 0.002, 0, 0, -90), (0.108, 0.302, 0.030), (0.066, 0.262, 0.028), 0.014, 0.004, n=4)
@@ -238,9 +249,13 @@ def lever_post():
         p.lathe("steel", at(s * 0.060, top + 0.018, 0, 0, 0, 90), [(0, -0.018), (0.040, -0.018), (0.040, 0.018), (0, 0.018)], 18)
         p.box("para_frame", at(s * 0.060, top + 0.006, 0), (0.030, 0.030, 0.086), 0.004)
     # Its own words, and its rod away to the stem under a cover.
-    tag(p, at(0, y + 0.43, 0.1418), "drag", 0.112)
-    mark(p, at(-0.122, y + 0.30, 0.0, -90) @ at(0, 0, 0.004), "scuff2", 0.16)
-    mark(p, at(0.05, y + 0.20, 0.146), "scuff1", 0.12)
+    tag(p, at(0, y + 0.47, 0.1485), "drag", 0.092)
+    tag(p, at(0, y + 0.47, -0.1485, 180), "drag", 0.092)
+    for s in (-1, 1):  # the cover comes off by six screws
+        for x in (-0.118, 0.118):
+            for h in (0.052, 0.290, 0.655):
+                nut(p, at(x, low + h, s * 0.1485, 0, FACE * s), 0.0052)
+    mark(p, at(0.02, y + 0.12, -0.1512, 180), "scuff1", 0.11)
     return p.done()
 
 
@@ -971,7 +986,7 @@ def door_leaf():
     # What their hands did to it: a patch worn right through, beside the bar and lower down where a shoulder went.
     worn(p, f @ at(0.29, 1.06, 0.0012), 0.30, 0.40, 3)
     worn(p, f @ at(-0.33, 1.045, 0.0012), 0.17, 0.20, 8)
-    mark(p, f @ at(0.02, 1.70, 0.012), "knock", 0.34)
+    mark(p, f @ at(0.0, 1.72, 0.012), "knock", 0.98 / fit.MARKS["knock"][4])
     mark(p, f @ at(-0.30, 1.06, 0.004), "grease1", 0.42)
     mark(p, f @ at(-0.10, 0.42, 0.012), "scuff2", 0.26)
     mark(p, f @ at(0.25, 0.30, 0.012), "scuff1", 0.24)
@@ -1041,24 +1056,25 @@ def trolley():
 def fold(p, where, w, d, h, mat, seed, turns=4):
     """A blanket folded in four with its corners square: its middle at its foot."""
     push = Vector((seed * 2.9, 0, 0))
-    t, rim_ = h / turns, rounded(w, d, 0.014, 2)
+    t, rim_ = h / turns, rounded(w, d, 0.030, 2)
     cuts = [max(1, round((Vector(b) - Vector(a)).length / 0.06)) for a, b in zip(rim_, rim_[1:] + rim_[:1])]
     for k in range(turns):
         rows, y = [], t * (k + 0.5)
-        soft = t * 0.48
+        soft = t * 0.50
+        sx, sz = 0.012 * noise.noise(Vector((k * 1.7, 5, 0)) + push), 0.012 * noise.noise(Vector((k * 1.7, 9, 0)) + push)  # no two folds end on one line
         ring = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-        for lift, pull in ((-soft, 0.010), (-soft * 0.6, 0.002), (0, 0.0), (soft * 0.6, 0.002), (soft, 0.010)):
+        for lift, pull in ((-soft, 0.011), (-soft * 0.80, 0.003), (0, 0.0), (soft * 0.80, 0.003), (soft, 0.011)):
             line = []
-            for a, b in rounded(w - pull * 2, d - pull * 2, 0.014, 2):
+            for a, b in rounded(w - pull * 2, d - pull * 2, 0.030, 2):
                 line.append((a, b))
             fine = []
             for (a, b), (c, e), n in zip(line, line[1:] + line[:1], cuts):
                 fine += [(a + (c - a) * i / n, b + (e - b) * i / n) for i in range(n)]
-            rows.append([where @ Vector((a + 0.006 * noise.noise(Vector((a * 5, k * 3.1, b * 5)) + push), y + lift + 0.004 * noise.noise(Vector((a * 7, k, b * 7)) + push), b + 0.006 * noise.noise(Vector((b * 5, k * 2.7, a * 5)) + push))) for a, b in fine])
+            rows.append([where @ Vector((a + sx + 0.010 * noise.noise(Vector((a * 5, k * 0.6, b * 5)) + push), y + lift + 0.006 * noise.noise(Vector((a * 4, 0, b * 4)) + push), b + sz + 0.010 * noise.noise(Vector((b * 5, k * 0.6, a * 5)) + push))) for a, b in fine])
         skin(p, mat, rows)
     # Its top, not a lid but cloth.
     nu, nv = 10, 7
-    vs = [[p.bm.verts.new(where @ Vector(((i / nu - 0.5) * (w - 0.02), h + 0.002 + 0.007 * (noise.noise(Vector((i * 0.5, 9, j * 0.5)) + push) + 0.3) * min(1, 4 * min(i / nu, 1 - i / nu, j / nv, 1 - j / nv)), (j / nv - 0.5) * (d - 0.02)))) for i in range(nu + 1)] for j in range(nv + 1)]
+    vs = [[p.bm.verts.new(where @ Vector(((i / nu - 0.5) * (w - 0.02), h + 0.004 + 0.016 * (noise.noise(Vector((i * 0.5, 9, j * 0.5)) + push) + 0.3) * min(1, 4 * min(i / nu, 1 - i / nu, j / nv, 1 - j / nv)), (j / nv - 0.5) * (d - 0.02)))) for i in range(nu + 1)] for j in range(nv + 1)]
     for j in range(nv):
         for i in range(nu):
             f = p.bm.faces.new((vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1]))
@@ -1164,7 +1180,7 @@ def linen_walls():
 def sleeve(p, where, w, long, seed, hung=False):
     """A pale bag that a sheet lived in, empty: gathered on a hook if `hung`, or standing limp in its slot. Its top edge at `where`."""
     push = Vector((seed * 1.9, seed * 0.6, 0))
-    nu, nv = 12, 12
+    nu, nv = (26, 16) if hung else (12, 12)
     for side in (1, -1):
         rows = []
         for j in range(nv + 1):
@@ -1172,9 +1188,11 @@ def sleeve(p, where, w, long, seed, hung=False):
             for i in range(nu + 1):
                 u = i / nu * 2 - 1
                 if hung:
-                    wide = w * (0.12 + 0.88 * min(1.0, v * 2.2) ** 0.7) / 2
-                    z = side * (0.010 + 0.022 * v * (1 - u * u)) + 0.020 * math.sin(u * 7 + seed + v) * min(1, v * 3) + 0.012 * noise.noise(Vector((u * 3, v * 4, 0)) + push)
-                    row.append(where @ Vector((u * wide + 0.02 * noise.noise(Vector((v * 3, 1, 0)) + push), -v * long + 0.02 * u * u * v, z)))
+                    full = min(1.0, v * 3.6)
+                    wide = w * (0.16 + 0.70 * full ** 0.55 + 0.14 * v) / 2
+                    deep = 0.030 * full * (0.6 + 0.8 * abs(noise.noise(Vector((u * 1.6, 3, 0)) + push)))
+                    z = 0.045 + side * (0.008 + 0.010 * v * (1 - u * u)) + deep * math.sin(u * 9.5 + seed * 1.7 + 0.9 * v + 1.3 * noise.noise(Vector((u, v * 1.5, 0)) + push)) + 0.014 * noise.noise(Vector((u * 3, v * 5, 0)) + push)
+                    row.append(where @ Vector((u * wide + 0.02 * noise.noise(Vector((v * 3, 1, 0)) + push), -v * long * (1 + 0.05 * u * (1 if seed % 2 else -1)) + 0.045 * u * u * v - 0.05 * abs(u) * (1 - full) - 0.018 * v * math.sin(u * 9.5 + seed * 1.7), z)))
                 else:
                     sag = 0.030 * (1 - v) * (0.5 + 0.5 * math.sin(u * 4 + seed)) + 0.06 * (1 - v) ** 2 * (1 - u * u) * (seed % 3) * 0.5
                     row.append(where @ Vector((u * w / 2, -v * long - sag, side * 0.010 * (1 - u ** 4) + 0.016 * noise.noise(Vector((u * 2.2, v * 2.2, 0)) + push) + 0.006 * noise.noise(Vector((u * 6, v * 5, 0)) + push))))
@@ -1233,10 +1251,10 @@ def linen_racks():
             p.box("para_frame", at((a + b) / 2, 0.02, -25.05 + s * 0.35), (b - a - 0.04, 0.04, 0.04), 0.004)
         for i, many in enumerate(piles):
             for k in range(many):
-                fold(p, at(a + 0.40 + i * 0.64, 0.062 + k * 0.092, -24.92 + q.uniform(-0.012, 0.012), q.uniform(-2, 2)), 0.54, 0.44, 0.088, mats[(i * 2 + k // 2) % 5], i * 7 + k, 2)
+                fold(p, at(a + 0.40 + i * 0.64, 0.062 + k * 0.092, -24.92 + q.uniform(-0.012, 0.012), q.uniform(-2, 2)), 0.54, 0.44, 0.088, mats[(i * 2 + k // 2) % 5], i * 7 + k, 4)
     for x, many in ((13.55, 3), (14.40, 4), (16.7, 2), (18.9, 4)):
         for k in range(many):
-            fold(p, at(x, 1.998 + k * 0.092, -24.95 + q.uniform(-0.012, 0.012), q.uniform(-3, 3)), 0.62, 0.46, 0.088, mats[(k // 2 + int(x)) % 5], int(x * 3) + k, 2)
+            fold(p, at(x, 1.998 + k * 0.092, -24.95 + q.uniform(-0.012, 0.012), q.uniform(-3, 3)), 0.62, 0.46, 0.088, mats[(k // 2 + int(x)) % 5], int(x * 3) + k, 4)
     for k in range(3):  # film on its roll, for the sheets
         c = at(15.5 + k * 0.17, 2.075 + (0.13 if k == 2 else 0) * 0, -25.05)
         p.lathe("para_film", c @ at(0, 0, 0, 0, 90), [(0.030, -0.55), (0.072, -0.55), (0.074, -0.545), (0.074, 0.545), (0.072, 0.55), (0.030, 0.55)], 22)
@@ -1423,9 +1441,9 @@ def stitch():
         rows = []
         for k in range(41):
             t, a = k / 40, k / 40 * math.tau * 9 + s * math.tau / 3
-            y = -0.012 * math.sin(t * math.pi)
-            c = Vector((t - 0.5, y + 0.0042 * math.cos(a), 0.0042 * math.sin(a)))
-            rows.append([c + Vector((0, math.cos(h * math.tau / 5), math.sin(h * math.tau / 5))) * 0.0046 for h in range(5)])
+            y = -0.035 * math.sin(t * math.pi)
+            c = Vector((t - 0.5, y + 0.0070 * math.cos(a), 0.0070 * math.sin(a)))
+            rows.append([c + Vector((0, math.cos(h * math.tau / 5), math.sin(h * math.tau / 5))) * 0.0074 for h in range(5)])
         skin(p, "cord", rows, ends=False)
     for s in (-1, 1):
         p.lathe("para_patch", at(s * 0.5, 0.002, 0), [(0.034, 0), (0.033, 0.0014), (0.010, 0.002)], 14)

@@ -30,18 +30,30 @@ const HEAD := 57.4
 ## How far the shoes come up round the skirt when the drag is on.
 const LIFTS := 0.40
 ## What a sunlit plate gives back of what falls on it, and what of that comes down again off the shade with all of the shaft on her.
-const GIVES := 0.36
-const FROM_SHADE := 0.075
-const LEAST := 0.28
+const GIVES := 0.25
+const FROM_SHADE := 0.19
+const LEAST := 0.50
 
 var skins := Fitted.new(SET)
 var _room: Node3D
 var _hub: Node3D
 var _shoes: MeshInstance3D
+var _film := ShaderMaterial.new()
 var _told := []
 
 
-func _init(room: Node3D, hub: Node3D) -> void: _room = room; _hub = hub
+func _init(room: Node3D, hub: Node3D) -> void: _room = room; _hub = hub; _film.shader = load("res://kit/film_shaft.gdshader")
+
+
+func _tell(what: String, value: Variant) -> void: skins.tell(what, value); _film.set_shader_parameter(what, value)
+
+
+## A sheet of foil shows what is round it as long as it is here.
+func shows(t: MillItem, dull: float) -> void:
+	var here := MillParasol.within(t.position); var now := [here, dull]; if t.get_meta("shown", []) == now: return
+	t.set_meta("shown", now)
+	for m: MeshInstance3D in ([t.model] if t.model is MeshInstance3D else []) + t.model.find_children("*", "MeshInstance3D", true, false):
+		for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "mirror": m.set_surface_override_material(k, _film if here else Hall.mirror()); m.set_instance_shader_parameter("dull", dull)
 
 
 func _put(piece: String, at: Vector3, yaw := 0.0, on: Node3D = _room, casts := true) -> MeshInstance3D:
@@ -89,7 +101,7 @@ func _tells() -> void:
 	var r := MillParasol.ROOFS; var linen := r[0].merge(r[1]).merge(r[2]).merge(r[3]); var ward := r[7].merge(r[8]).merge(r[9]).merge(r[10]); var lids := PackedVector4Array(); var high := PackedFloat32Array(); var stands := PackedVector4Array(STANDS); var ways := PackedVector4Array(WAYS)
 	for b: AABB in [linen, r[4], r[5], r[6], ward]: lids.append(Vector4(b.position.x, b.position.z, b.end.x + (0.4 if b.end.x == 36.0 else 0.0), b.end.z)); high.append(b.position.y)
 	lids.append(Vector4(26.25, -8.88, 27.75, -7.12)); high.append(0.36); var many := lids.size(); lids.resize(8); high.resize(8); stands.resize(8); ways.resize(12)
-	for t: Array in [["ground", MillParasol.AT], ["lids", lids], ["lid_at", high], ["lid_many", many], ["slit", Vector4(r[0].end.x, r[2].end.z, r[1].position.x, r[3].position.z)], ["room", Vector4(12.85, -26.15, 22.15, -14.15)], ["posts", stands], ["post_many", STANDS.size()], ["ways", ways], ["way_many", WAYS.size()], ["from_", MillGlare.IN], ["to_", MillGlare.OUT]]: skins.tell(t[0], t[1])
+	for t: Array in [["ground", MillParasol.AT], ["lids", lids], ["lid_at", high], ["lid_many", many], ["slit", Vector4(r[0].end.x, r[2].end.z, r[1].position.x, r[3].position.z)], ["room", Vector4(12.85, -26.15, 22.15, -14.15)], ["posts", stands], ["post_many", STANDS.size()], ["ways", ways], ["way_many", WAYS.size()], ["from_", MillGlare.IN], ["to_", MillGlare.OUT]]: _tell(t[0], t[1])
 
 
 ## What the shaft lies on now, and what sheets send on, throws light back. `lands`: where each of those comes down, and in watts how much.
@@ -99,8 +111,8 @@ func lit(g: MillGlare, bright: float, lands: Array) -> void:
 		var a := lerpf(starts, MillGlare.OUT, k / 3.0); var b := lerpf(starts, MillGlare.OUT, (k + 1) / 3.0); var r := (a + b) * 0.5; var p := way * r; var area := 2.0 * MillGlare.WIDE * r * (b - a)
 		var here := smoothstep(-3.0, 3.0, minf(minf(p.x + 9.0, 44.0 - p.x), minf(p.y + 26.0, 22.0 - p.y))); on += here * area
 		if here * area > 0.5: pools.append(Vector4(p.x, 0.0 if p.x < 36.0 else 3.5, p.y, bright * GIVES * area * here / PI))
-	for z: float in [-21.7, -20.0, -18.3]: var much := g.falls(Vector3(20.525, 0.0, z)); if much > 0.01: pools.append(Vector4(20.525, 0.01, z, bright * GIVES * 0.42 * much / PI * 2.0))
+	for z: float in [-21.7, -20.0, -18.3]: var much := g.falls(Vector3(20.525, 0.0, z)); if much > 0.01: pools.append(Vector4(20.525, 0.01, z, bright * GIVES * 0.15 * much / PI * 2.0))
 	for l: Array in lands: if pools.size() < 8: pools.append(Vector4(l[0].x, l[0].y, l[0].z, bright * GIVES * float(l[1]) / MillGlare.SUN * 1.6 / PI))
-	var many := pools.size(); pools.resize(8); var now := [pools, many, snappedf(FROM_SHADE * lerpf(LEAST, 1.0, clampf(on / 300.0, 0.0, 1.0)), 0.0001)]
+	var many := pools.size(); pools.resize(8); var now := [pools, many, snappedf(FROM_SHADE * lerpf(LEAST, 1.0, clampf(on / 300.0, 0.0, 1.0)), 0.0001), g.turn, g.laced]
 	if now == _told: return
-	_told = now; skins.tell("pools", pools); skins.tell("pooled", many); skins.tell("shade", now[2])
+	_told = now; _tell("pools", pools); _tell("pooled", many); _tell("shade", now[2]); _tell("swung", g.turn); _tell("sewn", g.laced)

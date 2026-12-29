@@ -1803,7 +1803,7 @@ def parasol_deck():
     yield "sheets", plate(["Forty. Count them out", "Count them in"], CREAM, BLACK, 40, "FILM, ON FRAMES", much=0.15)
     yield "ward", words(["WARD"], STENCIL, 300, ink, much=0.4, spread=4)
     yield "linen", words(["LINEN"], STENCIL, 260, ink, much=0.42, spread=4)
-    yield "lock", words(["LOCK 2"], STENCIL, 170, ink, much=0.45, spread=3)
+    yield "lock", words(["LOCK 2"], STENCIL, 170, ink, much=0.18, spread=3)
     yield "stem", words(["STEM"], STENCIL, 200, ink, much=0.45, spread=3)
     for k in range(1, 13):
         yield f"m{k}", words([f"M {k}"], STENCIL, 150, ink, much=0.42, spread=2)

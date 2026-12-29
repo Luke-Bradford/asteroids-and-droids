@@ -94,7 +94,8 @@ void fragment() {
 	lost = max(lost * step(0.001, wear), step(0.001, chips) * smoothstep(0.45, 0.62, near.r) * smoothstep(0.80 - chips, 0.95 - chips, far.a + (far.b - 0.35) * 0.3));
 #ifdef SHAFT
 	vec3 here = pos - ground; float sun = sunned(here, nrm) * bleaches;
-	{ float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey), col, 0.35) * 1.12 + vec3(0.095, 0.092, 0.082), sun * (0.80 + 0.35 * (far.b - 0.4))); r = mix(r, 0.86, sun * 0.7); }
+	{ float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey), col, 0.35) * 1.10 + vec3(0.070, 0.068, 0.061), sun * (0.80 + 0.35 * (far.b - 0.4))); r = mix(r, 0.86, sun * 0.7); }
+	col *= mix(1.0, 0.50, struck(here) * smoothstep(0.2, 0.7, nrm.y));
 	float off_ = (off_way(here.xz) + (far.b - 0.4) * 1.4 + (near.b - 0.35) * 0.5) / 0.95;
 #else
 	float off_ = astray;

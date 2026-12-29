@@ -12,6 +12,7 @@ uniform float room_high = 2.85;
 uniform vec4 posts[8]; uniform int post_many = 0; // what stands on the deck: where, how wide, how high
 uniform vec4 ways[12]; uniform int way_many = 0; // where people went: from x and z to x and z
 uniform float from_ = 20.0; uniform float to_ = 50.0; // between how far and how far out the light has gone over, all these years
+uniform float swung = 0.0; uniform float sewn = 0.0;   // how far round the shaft is, and how much of the tear is laced
 const vec3 WARM = vec3(1.0, 0.94, 0.84);
 const vec3 REST = vec3(0.0100, 0.0105, 0.0118);  // her other lit parts, and stars
 
@@ -32,7 +33,7 @@ vec3 thrown(vec3 p, vec3 n) {
 		sum += WARM * pools[k].w * out_ * on / (d2 + pools[k].w * 0.10 + 0.6) * same;
 	}
 	// In the room it goes round and round between pale walls.
-	for (int k = 0; k < pooled; k++) sum += WARM * inside * in_room(pools[k].xyz + vec3(0.0, 0.1, 0.0)) * pools[k].w * 0.012 * (0.65 - 0.35 * n.y);
+	for (int k = 0; k < pooled; k++) sum += WARM * inside * in_room(pools[k].xyz + vec3(0.0, 0.1, 0.0)) * pools[k].w * 0.016 * (0.65 - 0.35 * n.y);
 	return sum;
 }
 
@@ -41,6 +42,12 @@ float sunned(vec3 p, vec3 n) {
 	float r = length(p.xz); float much = smoothstep(from_ - 0.6, from_ + 1.0, r) * smoothstep(to_ + 0.8, to_ - 0.8, r);
 	for (int k = 0; k < lid_many; k++) { float h = lid_at[k] - p.y; if (h > 0.02) { float soft = 0.016 * h + 0.012; float kept = smoothstep(-soft, soft, in_of(p.xz, lids[k])); if (in_of(slit.xy + (slit.zw - slit.xy) * 0.5, lids[k]) > 0.0) kept *= 1.0 - smoothstep(-0.05, 0.05, in_of(p.xz, slit)); much *= 1.0 - kept; } }
 	return much * smoothstep(-0.05, 0.55, n.y);
+}
+
+// Whether the shaft lies on it now. One looks at what the sun is on with an eye that has stopped down for it, so that it is not all one white.
+float struck(vec3 p) {
+	float r = length(p.xz); float a = atan(p.z, p.x) - swung; a = abs(mod(a + PI, TAU) - PI);
+	return smoothstep(-0.4, 1.4, min(min(r - mix(from_, to_, sewn), to_ - r), r * sin(clamp(0.178 - a, -1.5, 1.5)))) * smoothstep(0.0, 0.3, sunned(p, vec3(0.0, 1.0, 0.0)));
 }
 
 // How far off a place on the deck is from the nearest way that people went.

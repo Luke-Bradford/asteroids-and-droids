@@ -171,8 +171,9 @@ func _slice(k: int) -> void:
 
 func _light() -> void:
 	var middle := (MillGlare.IN + MillGlare.OUT) * 0.5
-	_shaft = SpotLight3D.new(); _shaft.position = Vector3(middle, UP, 0); _shaft.basis = Basis(Vector3.RIGHT, -PI * 0.5); _shaft.light_color = WARM; _shaft.light_energy = BRIGHT; _shaft.spot_attenuation = 0.0; _shaft.spot_angle_attenuation = 0.01; _shaft.spot_range = UP + 30.0; _shaft.spot_angle = rad_to_deg(atan(TAKES / UP)); _shaft.shadow_enabled = true; _shaft.shadow_bias = 0.06; _shaft.shadow_normal_bias = 0.6; _shaft.shadow_blur = 0.6; _hub.add_child(_shaft)
+	_shaft = SpotLight3D.new(); _shaft.position = Vector3(middle, UP, 0); _shaft.basis = Basis(Vector3.RIGHT, -PI * 0.5); _shaft.light_color = WARM; _shaft.light_energy = BRIGHT; _shaft.spot_attenuation = 0.0; _shaft.spot_angle_attenuation = 0.01; _shaft.spot_range = UP + 30.0; _shaft.spot_angle = rad_to_deg(atan(TAKES / UP)); _shaft.shadow_enabled = true; _shaft.shadow_bias = 0.001; _shaft.shadow_normal_bias = 0.3; _shaft.shadow_blur = 0.6; _hub.add_child(_shaft)
 	# From so high up, shadows in sixteen bits are a metre out: while anybody is here they are kept in more.
+	# And the lamp reaches so far that more bias than this puts them off by the height of a roof, and no roof keeps anything off.
 	# What a pale deck throws back up.
 	_glow = OmniLight3D.new(); _glow.position = Vector3(middle, 3.0, 0); _glow.light_color = WARM; _glow.light_energy = 1.1; _glow.omni_range = 24.0; _glow.omni_attenuation = 1.2; _glow.light_specular = 0.0; _glow.light_cull_mask = ~MillParasolDeck.LAYER; _hub.add_child(_glow)
 
@@ -242,11 +243,12 @@ func show_as(dt: float) -> void:
 	var g := game.sim.parasol.glare; _slide(); _hub.rotation.y = -g.turn; _back.turns(g.turn); var sent := g.beams(); while _sent.size() < sent.size(): _sent.append(_beam())
 	_lands.clear(); for k in _sent.size(): _sent[k].visible = k < sent.size(); if k < sent.size(): _aim(_sent[k], sent[k])
 	_looks.lit(g, BRIGHT, _lands)
+	for id: int in game.things: var t: MillItem = game.things[id]; if t.kind == MillParasol.FOIL and game.sim.items.has(id): _looks.shows(t, clampf(1.0 - game.sim.items[id].fuel, 0.0, 1.0))
 	_glow.light_energy = 1.1 * (1.0 - g.laced)
 
 
 func _beam() -> SpotLight3D:
-	var l := SpotLight3D.new(); l.light_color = WARM; l.spot_attenuation = 0.0; l.spot_angle_attenuation = 0.01; l.spot_range = 60.0; l.shadow_enabled = true; l.shadow_bias = 0.03; l.light_projector = _creased(); add_child(l); return l
+	var l := SpotLight3D.new(); l.light_color = WARM; l.spot_attenuation = 0.0; l.spot_angle_attenuation = 0.01; l.spot_range = 60.0; l.shadow_enabled = true; l.shadow_bias = 0.002; l.light_projector = _creased(); add_child(l); return l
 
 
 ## Light off a sheet that has been folded: a patch the shape of the sheet, with its creases in it.
