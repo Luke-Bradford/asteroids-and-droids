@@ -21,7 +21,7 @@ const HOOKS: Array = [["HomeHooksA", Vector3(14.9, 0, -7.38), 0.0], ["HomeHooksB
 const ROOMS: Array[String] = ["HomeWallsA", "HomeWallsB", "HomeWallsC", "HomeWallsD", "HomeOverA", "HomeOverB", "HomeOverC", "HomeOverD", "HomeWays", "HomeString"]
 ## The colour of every lamp on the one line, and where those are that were strung up from it afterwards. The one between the bunks is dead.
 const LAMPLIGHT := Color(1.0, 0.835, 0.68)
-const STRING: Array[Vector3] = [Vector3(2.34, 2.53, -1.26), Vector3(-4.55, 2.49, -1.316), Vector3(-12.72, 2.61, -1.40), Vector3(14.98, 2.61, -0.30)]
+const STRING: Array[Vector3] = [Vector3(2.34, 2.53, -1.26), Vector3(-4.55, 2.49, -1.316), Vector3(-12.72, 2.61, -1.40), Vector3(-6.02, 2.61, -4.55), Vector3(-10.44, 2.61, 4.60), Vector3(14.98, 2.61, -0.30)]
 const STRUNG := 2.2
 const PALM := Vector3(12.20, 1.16, 1.42)
 const SLIDES := 1.62
