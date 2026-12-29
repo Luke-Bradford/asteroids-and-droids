@@ -32,7 +32,7 @@ const LEFT: Array[Array] = [
 ## Which bed the seven-year-old's was, and where on its pillow the boat stands; and the chalk on the last.
 const BOAT_ON := 14
 const BOAT := Transform3D(Basis(Vector3.UP, 0.62), Vector3(0.085, 0.6475, 0.470))
-const CHALK := Transform3D(Basis(Vector3.UP, 0.40), Vector3(0.015, 0.6140, 0.560))
+const CHALK := Transform3D(Basis(Vector3.UP, 0.40), Vector3(0.015, 0.6127, 0.560))
 
 var skin := Fitted.new("ward")
 

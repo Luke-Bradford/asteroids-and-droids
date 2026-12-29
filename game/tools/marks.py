@@ -1900,7 +1900,7 @@ def ward():
     yield "post", plate(["Cold post. Bare hands stick"], CREAM, BLACK, 26, rim=False, much=0.12)
     for k in range(1, 4):
         wiped = rubbed(300 + k, 300, 200)  # by a sleeve, here, not a boot: hardly there at all
-        wiped.putalpha(wiped.getchannel("A").point(lambda v: v * 2 // 5))
+        wiped.putalpha(wiped.getchannel("A").point(lambda v: v // 4))
         yield f"rubbed{k}", wiped
         yield f"cast{k}", bloomed(320 + k, 260, 260)
 

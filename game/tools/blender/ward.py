@@ -42,7 +42,7 @@ import fit  # noqa: E402
 import shapes  # noqa: E402
 from fit import Raw, mark  # noqa: E402
 from pages import lay_out  # noqa: E402
-from parts import FACE, curve, loft, pierced, rounded, shell, skin, soften  # noqa: E402
+from parts import FACE, curve, loft, pierced, rounded, skin, soften  # noqa: E402
 from seen import only_seen, round_about  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
@@ -62,6 +62,11 @@ FOLDS = "cloth"
 FINE = 3  # how many times as fine the cloth is that its creases are taken from
 
 
+def plate(p, mat, where, size, corner, soft):
+    """parts.shell with fewer points round its corners."""
+    p.slab(mat, where, rounded(size[0], size[1], corner, 3), size[2], soft)
+
+
 def bolt(p, where, r=0.007, mat="steel"):
     """One plain bolt head standing along y. There are many."""
     p.lathe(mat, where, [(r * 1.5, 0), (r * 1.5, r * 0.18), (0, r * 0.18)], 7)
@@ -74,10 +79,10 @@ def bed():
     p = Raw("WardBed")
     # Its foot, cast in one with the deck: it spreads as it goes down, and a bead runs round it where it was made fast.
     z = 1.79
-    foot = [(0.66, 0.40, 0.10, 0.000), (0.56, 0.33, 0.09, 0.010), (0.40, 0.25, 0.075, 0.034), (0.29, 0.20, 0.060, 0.080), (0.235, 0.175, 0.050, 0.150), (0.220, 0.165, 0.045, 0.262)]
+    foot = [(0.66, 0.40, 0.10, 0.004), (0.57, 0.34, 0.09, 0.018), (0.40, 0.25, 0.075, 0.034), (0.29, 0.20, 0.060, 0.080), (0.235, 0.175, 0.050, 0.150), (0.220, 0.165, 0.045, 0.262)]
     loft(p, "ward_web", at(0, 0, z, 0, -90), foot, n=3)
     ring = rounded(0.655, 0.395, 0.10, 4)
-    skin(p, "ward_web", [[at(0, 0, z) @ Vector((x * (1 + r), y, zz * (1 + r * 1.6))) for r, y in ((-0.02, 0.0), (0.0, 0.009), (0.022, 0.007), (0.034, -0.001))] for x, zz in ring], loop=True)
+    skin(p, "ward_web", [[at(0, 0, z) @ Vector((x * (1 + r), y, zz * (1 + r * 1.6))) for r, y in ((-0.012, 0.0055), (0.002, 0.0060), (0.016, 0.0035), (0.026, -0.001))] for x, zz in ring], loop=True)
     for x in (-0.075, 0.075):  # webs that stiffen it
         pierced(p, "ward_web", at(x, 0, z + 0.075, 90), [(-0.13, 0.012), (0, 0.030), (0, 0.235), (-0.020, 0.235)], [], 0.014, 0.003)
     # The post comes up through it, copper; round its neck, what keeps the wet of the room off it, and a clamp.
@@ -109,7 +114,7 @@ def bed():
             p.box("ward_copper", at(s * (w - 0.004), RIM - 0.019, 0.17 + k * 0.245), (0.012, 0.022, 0.050), 0.002)
     for zz, tall in ((0.045, 0.070), (LONG - 0.045, 0.084)):
         side = 1 if zz > 1 else -1
-        shell(p, "ward_pan", at(0, RIM - tall / 2 + 0.004, zz + side * 0.006), (WIDE - 0.022, tall, 0.012), 0.022, 0.004)
+        plate(p, "ward_pan", at(0, RIM - tall / 2 + 0.004, zz + side * 0.006), (WIDE - 0.022, tall, 0.012), 0.022, 0.004)
         for x in (-0.40, 0.40):
             bolt(p, at(x, RIM - tall / 2 + 0.004, zz + side * 0.012, 0 if side > 0 else 180) @ at(0, 0, 0, 0, FACE), 0.0060)
     for zz in (0.50, 0.98, 1.46):
@@ -136,7 +141,7 @@ def bed():
         bolt(p, at(s * x, 0.487, LONG) @ at(0, 0, 0, 0, FACE), 0.0060)
         q = SLATE @ at(s * 0.382, 0.0, -0.014)
         p.box("steel", q, (0.030, 0.050, 0.018), 0.003)
-    shell(p, "ward_slate", SLATE @ at(0, 0, -0.004), (0.800, 0.200, 0.008), 0.016, 0.0025)
+    plate(p, "ward_slate", SLATE @ at(0, 0, -0.004), (0.800, 0.200, 0.008), 0.016, 0.0025)
     loft(p, "alu", SLATE @ at(-0.402, -0.103, 0.004, 90), [(0.026, 0.006, 0.002, 0), (0.026, 0.006, 0.002, 0.804)], n=1)  # where the chalk lay
     p.box("alu", SLATE @ at(0, -0.099, 0.0165), (0.804, 0.010, 0.002), 0.0005)
     for s in (-1, 1):
@@ -185,30 +190,37 @@ def hollow(x, z, small=0.0):
     return d
 
 
-def pad(seed, sheet, small=0.0, lain=1.0):
-    """What one lay on. A pad stitched in rows across; or the sheet over it, drawn into folds toward wherever weight had been."""
+def lies(seed, sheet, small, lain):
+    """How high the top of a pad is, away from its edges: stitched in rows across; or with a sheet over it, drawn into folds toward wherever weight had been."""
+    def high(x, z):
+        y = PAD - lain * hollow(x, z, small)
+        if sheet:
+            far, turn = math.hypot(x / 0.9, z - 1.15), math.atan2(z - 1.15, x)
+            y += lain * 0.0042 * max(0.0, 0.25 + noise.noise(Vector((math.cos(turn) * 4.6, math.sin(turn) * 4.6, seed + far * 0.8)))) * min(1, far * 2.4)
+            return y + 0.0022 * wave(x * 5, z * 4, seed)
+        return y - 0.0065 * abs(math.cos(math.pi * z / 0.155)) ** 7 + 0.0015 * wave(x * 6, z * 6, seed)
+    return high
+
+
+def pad(seed, sheet, small=0.0, lain=1.0, fine=False):
+    """What one lay on, or the sheet over it, and round its edges."""
     x0, x1, z0, z1 = -0.425, 0.425, 0.085, 1.955
+    high = lies(seed, sheet, small, lain)
 
     def put(u, v):
-        a, da = turned(u, 0.10)
-        b, db = turned(v, 0.05)
+        a, da = turned(u, 0.19)  # two threads of the game's to each turn, or it is a sharp edge there
+        b, db = turned(v, 0.09)
         x, z = x0 + (x1 - x0) * a, z0 + (z1 - z0) * b
-        y = PAD - max(da, db)
         flat = 1 - min(1, max(da, db) / 0.02)
-        y -= lain * hollow(x, z, small) * flat
-        if sheet:
-            far = math.hypot(x / 0.9, z - 1.15)
-            turn = math.atan2(z - 1.15, x)
-            y += flat * lain * 0.0042 * max(0.0, 0.25 + noise.noise(Vector((math.cos(turn) * 4.6, math.sin(turn) * 4.6, seed + far * 0.8)))) * min(1, far * 2.4)
-            y += flat * 0.0022 * wave(x * 5, z * 4, seed)
-        else:
-            y -= 0.0065 * abs(math.cos(math.pi * z / 0.155)) ** 7
-            y += 0.0015 * wave(x * 6, z * 6, seed)
+        y = PAD - max(da, db) + flat * (high(x, z) - PAD)
+        if sheet and fine:  # it lay folded in a store for years, in half and in half and in six: up along one line, down along the next
+            for k, off in enumerate((x + 0.012, x - 0.205, x + 0.228, z - 0.41, z - 0.72, z - 1.03, z - 1.345, z - 1.655)):
+                y += (0.0016 if k in (0, 3, 5, 7) else -0.0012) * max(0.0, 1 - abs(off + 0.004 * wave(x * 3, z * 3, k)) / 0.011) * (0.55 + 0.9 * wave(x * 4, z * 4, k + 20))
         return x, y, z
     return put
 
 
-def pillow(seed, dent=1.0, tick=False):
+def pillow(seed, dent=1.0, on=lambda x, z: PAD):
     """Its top and sides, down to what it lies on: fat in the middle, pinched toward its corners, and the hollow of a head."""
     cx, cz = PILLOW
 
@@ -223,14 +235,16 @@ def pillow(seed, dent=1.0, tick=False):
         y += fat * dent * 0.0085 * noise.noise(Vector((math.cos(turn) * 3.4, math.sin(turn) * 3.4, seed * 3.1 + far * 2))) * min(1, far / 0.09)
         y += fat * 0.003 * wave(x * 16, z * 16, seed)
         t = math.radians(3.5 * math.sin(seed * 12.9))
-        return cx + x * math.cos(t) + z * math.sin(t), PAD - 0.006 + y, cz + z * math.cos(t) - x * math.sin(t)
+        x, z = cx + x * math.cos(t) + z * math.sin(t), cz + z * math.cos(t) - x * math.sin(t)
+        foot = max(0.0, 1 - fat * 3)  # its edge comes down to what it lies on, wherever that is
+        return x, (PAD - 0.006 + y) * (1 - foot) + (on(x, z) - 0.0025) * foot, z
     return put
 
 
 def laid(p, fine, put, n, m, cloth, wide, high, seed, much=0.0014, **more):
     """A cloth that says itself where it lies: coarse for the game, or as fine as bake.py wants it."""
     if fine:
-        rows = drape.creased(grid(put, (n - 1) * 4 + 1, (m - 1) * 4 + 1), wide, high, seed, much)
+        rows = drape.creased(grid(put, (n - 1) * 8 + 1, (m - 1) * 8 + 1), wide, high, seed, much)
     else:
         rows = grid(put, n, m)
     return drape.sheet(p, rows, wide, high, cloth, **more)
@@ -305,10 +319,10 @@ def throw(obs):
 def bedding(name, fine=False):
     p = Raw(name + ("High" if fine else ""))
     seed = BEDDINGS.index(name) + 1
-    sheet, small = name != "BedStripped", 1.0 if name == "BedChild" else 0.0
-    laid(p, fine, pad(seed, sheet, small, 0.0 if name == "BedMade" else 1.0), 38 if not sheet else 24, 12, "ward_sheet" if sheet else "ward_tick", 0.95, 1.97, seed, 0.0010 if sheet else 0.0006)
+    sheet, small, lain = name != "BedStripped", float(name == "BedChild"), float(name != "BedMade")
+    laid(p, fine, pad(seed, sheet, small, lain, fine), 38 if not sheet else 24, 12, "ward_sheet" if sheet else "ward_tick", 0.95, 1.97, seed, 0.0017 if sheet else 0.0006)
     if name != "BedStripped":
-        laid(p, fine, pillow(seed, {"BedMade": 0.12, "BedLast": 1.15}.get(name, 0.9)), 10, 13, "ward_sheet", 0.56, 0.40, seed + 9, 0.0013)
+        laid(p, fine, pillow(seed, {"BedMade": 0.12, "BedLast": 1.15}.get(name, 0.9), lies(seed, sheet, small, lain)), 10, 13, "ward_sheet", 0.56, 0.40, seed + 9, 0.0018)
     if name == "BedStripped":
         # Folded square, and put at the foot, with the pillow on it out of its case.
         folded(p, 0.02, PAD - 0.004, 1.62, 0.52, 0.40, 6, 4, yaw=3)
@@ -381,7 +395,7 @@ def cover(name, fine=False):
         return Vector((x, RIM + 0.012 + y * math.cos(a), z + y * math.sin(a)))
 
     # The cloth goes out and round between two hoops, and sags where they are far apart.
-    n, m = (HOOPS - 1) * 4 + 1, 16
+    n, m = (HOOPS - 1) * 4 + 1, 18
 
     def outside(inner):
         def put(u, v):
@@ -412,7 +426,7 @@ def cover(name, fine=False):
     # The hoops themselves, inside but for the first and the last, and their shoes on the rim.
     for k in range(HOOPS):
         last = k == HOOPS - 1
-        r, sides, bits = (0.0095, 7, 20) if last else (0.0055, 4, 10)
+        r, sides, bits = (0.0100, 7, 24) if last else (0.0055, 3, 9)
         line = [hoop(k, t / bits, 0.006 if last else -0.006) for t in range(bits + 1)]
         rings = []
         for t, c in enumerate(line):
@@ -420,7 +434,7 @@ def cover(name, fine=False):
             a = way.cross(Vector((0, 0, 1))).normalized()
             b = way.cross(a)
             rings.append([c + (a * math.cos(s * math.tau / sides) + b * math.sin(s * math.tau / sides)) * r for s in range(sides)])
-        skin(p, "alu", rings, smooth=True)
+        skin(p, "ward_pan" if last else "alu", rings, smooth=True)
         for s in (-1, 1):
             foot = hoop(k, 0.0 if s < 0 else 1.0)
             p.box("ward_copper" if last else "alu", at(foot.x, RIM + 0.004, foot.z), (0.030, 0.034, 0.026 if last else 0.018), 0.004)
@@ -428,9 +442,8 @@ def cover(name, fine=False):
     for s in (-0.17, 0.17):
         a = hoop(HOOPS - 1, 0.5 + s, 0.006)
         q = at(a.x, a.y, a.z, 0, 0, -s * 150)
-        line = [Vector((-0.035, 0.0, 0.010)), Vector((-0.033, -0.004, 0.030)), Vector((-0.016, -0.018, 0.052)), Vector((0.016, -0.018, 0.052)), Vector((0.033, -0.004, 0.030)), Vector((0.035, 0.0, 0.010))]
-        line = curve(line, 0.014)
-        skin(p, "ward_loop", [[q @ (c + Vector((0, y * 0.012, z * 0.0014))) for y, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for c in line])
+        line = curve([Vector((0, y, z)) for y, z in ((0.0112, -0.006), (0.0116, 0.003), (0.0080, 0.018), (0.0085, 0.044), (0.0030, 0.066), (-0.0090, 0.075), (-0.0200, 0.066), (-0.0190, 0.042), (-0.0125, 0.016), (-0.0116, 0.0), (-0.0100, -0.007))], 0.010)
+        skin(p, "ward_loop", [[q @ (c + Vector((x * 0.015, y * 0.0009, 0))) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for c in line], smooth=False)
     return p
 
 
@@ -492,7 +505,8 @@ def chalk(k):
     """What is written on the slate of bed k, and its number in paint. It has the bed's own nought."""
     p = Raw(f"Chalk{k:02d}")
     mark(p, SLATE @ at(-0.338, 0.004, 0), f"bed{k}", 0.084, 0, 0.0006, True)
-    mark(p, SLATE @ at(0.20 + 0.06 * math.sin(k * 2.4), 0.006, 0), f"rubbed{k % 3 + 1}", 0.170, (k % 2) * 180, 0.0005, True)
+    if k % 7 in (2, 5):  # somebody had written something else first
+        mark(p, SLATE @ at(0.20 + 0.06 * math.sin(k * 2.4), 0.006, 0), f"rubbed{k % 3 + 1}", 0.150, (k % 2) * 180, 0.0005, True)
     mark(p, SLATE @ at(0.056, 0.001, 0), f"chalk{k}", 0.176, 0, 0.0011, True)
     return p
 
@@ -523,29 +537,41 @@ def boat():
     return p
 
 
-def last():
-    """The stub of chalk, in the scrap of blanket it was pinned to the pillow by. Its nought is under the middle of the scrap, +y up."""
-    p = Raw("LastChalk")
-    w, d = 0.118, 0.078
+CHALK = (0.015, 0.560, 0.40)  # where on the last pillow, across and along, and how far turned: halls/ward_set.gd has the same
 
-    def put(u, v):
+
+def last(under):
+    """The stub of chalk, on the scrap of blanket it was pinned to the pillow with. Its nought is on the pillow under the middle of the scrap, +y up,
+    and the scrap lies in the hollow a head left: `under` is that bed's linen."""
+    p = Raw("LastChalk")
+    w, d = 0.128, 0.104
+    tree, put = drape.tree(under), at(CHALK[0], 0, CHALK[1], math.degrees(CHALK[2]))
+
+    def down(x, z):
+        v = put @ Vector((x, 0, z))
+        return tree.ray_cast(drape.PUT @ Vector((v.x, 1.0, v.z)), Vector((0, 0, -1)))[0].z
+    nought = down(0, 0)
+    low = lambda x, z: down(x, z) - nought
+
+    def cloth(u, v):
         x, z = (u - 0.5) * w, (v - 0.5) * d
-        ragged = 0.003 * wave(x * 90, z * 90, 3)
+        ragged = 0.004 * wave(x * 90, z * 90, 3)
         x, z = x + ragged * (abs(u - 0.5) > 0.49), z + ragged * (abs(v - 0.5) > 0.49)
-        over = math.exp(-(z / 0.012) ** 2) * (abs(x) < 0.0105)
-        curl = 0.010 * max(0.0, (u - 0.72) / 0.28) ** 2 + 0.006 * max(0.0, (0.25 - u) / 0.25) ** 2
-        return x, 0.0014 + over * 0.0118 + curl + 0.0014 * wave(x * 40, z * 40, 5), z
-    rows = grid(put, 11, 17)
+        curl = 0.010 * max(0.0, (u - 0.80) / 0.20) ** 2 * (1 - v) + 0.007 * max(0.0, (0.2 - u) / 0.2) ** 2 * v
+        return x, max(low(x + a, z + b) for a in (-0.006, 0, 0.006) for b in (-0.006, 0, 0.006)) + 0.0022 + curl + 0.0012 * abs(wave(x * 40, z * 40, 5)), z
+    rows = grid(cloth, 11, 13)
     top, _, _ = drape.sheet(p, rows, w, d, "wool_grey", 1, False, 0.0011)
-    under, _, _ = drape.sheet(p, rows, w, d, "wool_grey", 1, True, -0.0009)
-    drape.bound(p, top, under, "wool_dark")
-    # Worn round at the end that wrote, square at the other, and a turn of paper tape where fingers held it.
-    q = at(0.001, 0.0066, 0.0, 0, 0, 90)
-    p.lathe("ward_chalk", q, [(0, -0.0150), (0.0022, -0.0148), (0.0043, -0.0128), (0.0052, -0.0095), (0.0054, 0.0140), (0.0048, 0.0152), (0, 0.0154)], 12)
-    p.lathe("ward_tick", q, [(0, 0.0040), (0.0059, 0.0041), (0.0059, 0.0118), (0, 0.0119)], 12)
-    # The pin, through scrap and pillow.
-    p.pipe("steel", [(-0.030, 0.0042, 0.020), (-0.036, 0.0050, 0.017), (-0.052, 0.0046, 0.017), (-0.054, 0.0052, 0.0205), (-0.052, 0.0056, 0.024), (-0.036, 0.0052, 0.024), (-0.030, 0.0042, 0.021)], 0.0006, 0.002, 5)
-    p.box("steel", at(-0.0535, 0.0052, 0.0205), (0.0055, 0.0030, 0.0090), 0.001)
+    back, _, _ = drape.sheet(p, rows, w, d, "wool_grey", 1, True, -0.0009)
+    drape.bound(p, top, back, "wool_dark")
+    # Worn round at the end that wrote, broken off square at the other, and a turn of paper tape where fingers held it. It lies across the hollow on its two ends.
+    ends = [low(x, 0.004) + 0.0115 for x in (-0.024, 0.024)]
+    q = at(0.0, sum(ends) / 2, 0.004, 0, 0, 90 + math.degrees(math.atan2(ends[1] - ends[0], 0.048)))
+    p.lathe("ward_chalk", q, [(0, -0.0270), (0.0034, -0.0266), (0.0062, -0.0236), (0.0075, -0.0190), (0.0078, 0.0225), (0.0072, 0.0238), (0, 0.0232)], 12)
+    p.lathe("ward_tick", q, [(0, 0.0095), (0.0084, 0.0096), (0.0084, 0.0190), (0, 0.0191)], 12)
+    # The pin, through a corner of the scrap and into the pillow.
+    pin = lambda x, z, y=0.0050: (x, low(x, z) + y, z)
+    p.pipe("alu", [pin(-0.030, 0.038, 0.002), pin(-0.036, 0.036), pin(-0.050, 0.034), pin(-0.054, 0.037), pin(-0.050, 0.041), pin(-0.036, 0.042), pin(-0.030, 0.039, 0.002)], 0.0011, 0.002, 5)
+    p.box("alu", at(*pin(-0.029, 0.0385, 0.0055)), (0.0080, 0.0040, 0.0110), 0.001)
     return p
 
 
@@ -572,7 +598,7 @@ def main(out):
         obs[name] = ready(bedding(name))
     for name in STOOLS:
         obs[name] = ready(stool(name))
-    obs["FoilBoat"], obs["LastChalk"] = ready(boat()), ready(last())
+    obs["FoilBoat"], obs["LastChalk"] = ready(boat()), ready(last(obs["BedLast"]))
     for k in range(1, BEDS + 1):
         obs[f"Chalk{k:02d}"] = ready(chalk(k))
     fine = [ready(cover(n, True)) for n in COVERS] + [ready(bedding(n, True)) for n in BEDDINGS]
@@ -590,7 +616,7 @@ def main(out):
     for n, ob in obs.items():
         if n not in [f"Chalk{k:02d}" for k in range(2, BEDS + 1)]:
             print(f"{n}: {sum(len(f.vertices) - 2 for f in ob.data.polygons)} triangles", flush=True)
-    for name, x, z in (("BedLast", 0.015, 0.560), ("BedChild", 0.085, 0.470)):  # how high the small things lie: halls/ward_set.gd
+    for name, x, z in (("BedLast", *CHALK[:2]), ("BedChild", 0.085, 0.470)):  # how high the small things lie: halls/ward_set.gd
         hit = drape.tree(obs[name]).ray_cast(drape.PUT @ Vector((x, 1.0, z)), Vector((0, 0, -1)))
         print(f"{name}: at {x}, {z} its pillow is {hit[0].z:.4f} high, and faces {tuple(round(v, 3) for v in drape.BACK @ hit[1])}", flush=True)
     s = bpy.context.scene
