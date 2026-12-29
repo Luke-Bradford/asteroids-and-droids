@@ -29,7 +29,7 @@ func _initialize() -> void:
 		for q: Vector3 in [Vector3(0, 0, 0), Vector3(0.2, -1.0, 0.8), Vector3(-1.5, -16.5, 2.0), Vector3(1.0, -40.5, -1.5), Vector3(-1.0, -64.5, 0), Vector3(0.2, -76.5, 0.6), Vector3(-0.2, -100.5, 1.8), Vector3(0.8, -112.0, 0.8), Vector3(0, -1.0, 13.0)]: tom.append(MillTurn.STILL + q)
 	if OS.get_environment("ONLY") == "homes":
 		g.body.position = MillHome.at(2.9, -3.6, 0.1); g._was_at = g.body.position; for f in 60: await process_frame
-		for q: Vector2 in [Vector2(2.9, -3.6), Vector2(4.6, 3.4), Vector2(8.8, -0.6), Vector2(11.4, 0.0), Vector2(13.2, 0.0), Vector2(13.3, -3.6), Vector2(15.6, 0.0), Vector2(15.0, 1.9), Vector2(-3.4, 0.0), Vector2(-6.6, -0.9), Vector2(-2.6, -1.6), Vector2(2.6, 1.6)]: tom.append(MillHome.at(q.x, q.y, 1.35))
+		for q: Vector2 in [Vector2(2.9, -3.6), Vector2(4.6, 3.4), Vector2(8.8, -0.6), Vector2(11.4, 0.0), Vector2(13.2, 0.0), Vector2(13.3, -3.6), Vector2(15.6, 0.0), Vector2(15.0, 1.9), Vector2(-3.4, 0.0), Vector2(-6.6, -0.9), Vector2(-2.6, -1.6), Vector2(2.6, 1.6), Vector2(-9.0, -5.1), Vector2(-9.0, 5.1), Vector2(-13.4, 0.0), Vector2(9.0, 5.9)]: tom.append(MillHome.at(q.x, q.y, 1.35))
 		for h: float in [4.0, 12.0, 30.0]: tom.append(MillHome.at(0.6, 0.4, h))
 	# The Kettle: her hatch, the mess, the long way with its ice cut out, the hold with a leaf out and a leaf home, and along her outside.
 	if OS.get_environment("ONLY") == "kettle":
