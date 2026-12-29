@@ -209,7 +209,7 @@ def creased(rows, wide, high, seed, much=0.0016):
 
 def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0):
     """Lay the finished cloth into a piece, every `step`th thread of it. `turned`: its other side. `stripes`: (from, to, what), measured down it in
-    metres. `hem`: what the outermost row is bound with. Gives back its corners."""
+    metres. `hem`: what the outermost row is bound with. `keep`: told where a square of it is and which way that faces, says whether it is wanted. Gives back its corners."""
     face = facing(rows)
     n, m = rows.shape[:2]
     js, is_ = threads(n, step, hem, fine), threads(m, step, hem)
@@ -221,12 +221,12 @@ def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(),
             if lo <= v < hi:
                 mat = what
         for b, (i0, i1) in enumerate(zip(is_, is_[1:])):
-            if keep and not keep(rows[(j0 + j1) // 2, (i0 + i1) // 2]):
+            if keep and not keep(rows[(j0 + j1) // 2, (i0 + i1) // 2], face[(j0 + j1) // 2, (i0 + i1) // 2] * (-1 if turned else 1)):
                 continue
             rim = hem and (a in (0, len(js) - 2) or b in (0, len(is_) - 2))
             q = [(vs[a][b], i0, j0), (vs[a][b + 1], i1, j0), (vs[a + 1][b + 1], i1, j1), (vs[a + 1][b], i0, j1)]
-            # Cut across the shorter way, and the same way on both sides, or one side comes through the other.
-            long = np.linalg.norm(rows[j0, i0] - rows[j1, i1]) > np.linalg.norm(rows[j0, i1] - rows[j1, i0])
+            # Cut along the longer way: a fold runs along that one, and the shorter goes over it. And the same on both sides, or one comes through the other.
+            long = np.linalg.norm(rows[j0, i0] - rows[j1, i1]) < np.linalg.norm(rows[j0, i1] - rows[j1, i0])
             for t in ((q[0], q[1], q[3]), (q[1], q[2], q[3])) if long else ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
                 t = t[::-1] if turned else t
                 f = p.bm.faces.new([x[0] for x in t])

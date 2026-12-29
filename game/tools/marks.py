@@ -1880,7 +1880,7 @@ class Chalked:
         dust = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(7)), np.float32) / 255
         drawn = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).transform((self.w, self.h), Image.AFFINE, (1, 0, -14, 0, 1, 3)).filter(ImageFilter.BoxBlur(9)), np.float32) / 255
         on = np.maximum(on * (0.80 + 0.3 * broad), dust * 0.20 + drawn * sleeve * 3 * broad)
-        out = np.dstack([np.full(a.shape, v, np.float32) * (0.94 + 0.10 * broad) for v in (226, 224, 214)] + [np.clip(on, 0, 1) * 255])
+        out = np.dstack([np.full(a.shape, v, np.float32) * (0.94 + 0.10 * broad) for v in (198, 196, 187)] + [np.clip(on, 0, 1) * 255])
         return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
@@ -1899,7 +1899,9 @@ def ward():
     yield "cold", plate(["One degree an hour", "Never faster", "Somebody sits"], CREAM, BLACK, 30, "TO WAKE", much=0.06)
     yield "post", plate(["Cold post. Bare hands stick"], CREAM, BLACK, 26, rim=False, much=0.12)
     for k in range(1, 4):
-        yield f"rubbed{k}", rubbed(300 + k, 300, 200)
+        wiped = rubbed(300 + k, 300, 200)  # by a sleeve, here, not a boot: hardly there at all
+        wiped.putalpha(wiped.getchannel("A").point(lambda v: v * 2 // 5))
+        yield f"rubbed{k}", wiped
         yield f"cast{k}", bloomed(320 + k, 260, 260)
 
 

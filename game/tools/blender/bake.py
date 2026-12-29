@@ -249,7 +249,8 @@ def bake(page, what, folder, samples):
         t.image = img
         m.node_tree.nodes.active = t
     every = lift_marks([o for o in bpy.data.objects if o.type == "MESH" and "Copy" not in o.name])
-    marks = [o for o in every if o.get("page") == page or o.name[:-5] in [x.name for x in obs] and o.data.polygons]
+    marks = [o for o in every if o.get("page") == page and o.data.polygons or o.name[:-5] in [x.name for x in obs] and o.data.polygons]
+    obs = [o for o in obs if o.data.polygons]  # some are nothing but marks
     s.cycles.samples = samples or {"marks": 12, "lamps": 256, "stair": 128, "fire": 128}[what]
     b = s.render.bake
     b.margin = 0  # its own goes round each piece in turn, over the edges of those it did before
