@@ -133,6 +133,45 @@ It holds on by going where you go: off the bed's side, out by the ward door, acr
 
 Alone, every bit of it can be done with mirrors propped in place.
 
+## What the leaving left on her deck
+
+The short ward on the deck was the last to empty: twenty-four beds, by the ward door, over her side, over the dark deck, and out by the lock to the boats
+under the edge. It was done in one night, by people who had been asleep for years, and it had to be done between one light and the next.
+
+```
+NAME          The line. What went along it were the boards.
+WHAT IT DOES  Shows the way from the ward to the boats in the dark, by the hand, and gives you something to pull yourself along by.
+REAL TRADE    A guide line, as divers lay in a cave and firemen in smoke. The boards are pressure stretchers, as for divers with the bends: a stiff
+              board under a soft hood on hoops, shut round whoever is on it and blown up with air. Nothing here is invented but the feet that hold.
+HOW           Whoever could walk had a suit, a hand on the line, and the next one's hand. Whoever could not went on a board between two. A board
+              breathes from a small bottle under its foot; at the half-way post it was plugged into a hose off a reel, warm, while they waited for
+              the light to go by.
+WHY SO        They tried it first without a line. You come out of the light and see nothing, and you walk off the edge.
+WHO MINDED IT One at the ward door, one at the half-way post, one at the lock with the chalk. Three lamps on poles, because it is always dark there.
+A HUNDRED YEARS LATER   One clip has let go and the line stands up off the deck there in a long loop, for nothing falls. On her side the sun has had
+              the colour out of it. The lamps are dead. The reel was wound up properly, all but its last turn.
+THE PLAYER    Follows it, or does not. By it they find the lock from the ward and the ward from the lock with their eyes on the shaft.
+SEEN FROM 20 M   A thin pale line, from post to post, going off into the dark; and two long hoods side by side, strapped down.
+SEEN FROM 1 M    A tag on a clip: a bed's number and a name. A knot tied by somebody in gloves. Twenty-three strokes in white chalk at the lock, in
+              fives; and after them one more, lower, in another hand.
+SOUND         None. The poles tick when the light has been.
+LEAVES OUT    Heaps, spills, anything lying where it fell. Suits. Bodies, and any shape under a hood that might be one. A boat: they lay under the edge.
+```
+
+The one more stroke is hers, from the last bed. There was nobody at the lock to count her.
+
+**The sums.** The light goes round in 300 s, which is 1.2 degrees each second. From the ward's door along the line to where it is always dark is 34 m, and as
+seen from the mast that is 50 degrees; with the blade's own width it lies on some of it for 58 s of the 300. That leaves four minutes. Two people with a board
+between them, hand over hand, do 0.3 m/s: 113 s over and 113 s back. **One board to a round, and no time to stop.** Hence the chalk on the deck where the dark
+begins, 20 m from the mast, and the words at the alcoves. Four boards were enough: two are strapped down at the lock, one was let go of and is at the end of its
+strap, and the fourth stands at the ward door with its hood open, for the last bed, in case she could not walk. She could.
+
+> It was a post no thicker than a wrist, and there was another, and a line between them. The walker put its hand on the line, and the hand knew what to do.
+> There was a tag. *9. wen.* There was another tag. The line went on past the light and into the dark and the walker went with it. Then the line was not
+> there. It had come off its clip and stood up by itself in a high slow curve, over nothing, like something that had just been said. On the far side of
+> that it was taut again. At the end of it was a round door, and beside the door somebody had been counting. The walker counted too. It came to
+> twenty-three, and then it saw the other one.
+
 ## Walking through it
 
 | | Place | What is met | What it teaches |
