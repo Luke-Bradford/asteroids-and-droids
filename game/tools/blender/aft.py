@@ -631,7 +631,7 @@ def hold_bay():
         bolted(p, m @ at(0, 1.62, 0.12), rounded(w + 0.20, h + 0.20, 0.42, 9), 0.21, 0.015)
         p.box("kettle_shell", at(s * (HW / 2 + 0.03), -0.045, zc), (0.26, 0.012, step + 0.10), 0.002)  # no gap between her side and the walk
         for x in (-1.05, 1.05):
-            skin(p, "kettle_shell", [[m @ Vector((x + u, y, -0.07 + v)) for u, v in ((-0.05, 0), (-0.03, 0.05), (0.03, 0.05), (0.05, 0))] for y in (-0.35, 2.35)])
+            skin(p, "kettle_shell", [[m @ Vector((x + u, y, -0.07 + v)) for u, v in ((-0.05, 0), (-0.03, 0.058), (0.03, 0.058), (0.05, 0))] for y in (-0.35, 2.35)])  # proud of the ring
     # The walks: plates on brackets from her side, a kick strip, a rail with a wire under it.
     for s in (-1, 1):
         x, inner = s * (HW / 2 - 0.92), s * (HW / 2 - 1.74)
