@@ -87,9 +87,8 @@ TAGS = [((32.65, 11.6), 1), ((32.65, 11.2), 2), ((32.65, 8.3), 3), ((32.7, 5.6),
 
 
 def hand_line():
-    """The line itself, drawn where it goes, and what is left on it; and a thicker one that is never seen, only its shadow: the line is thinner than a dot
-    of what the light keeps its shadows on, and what it threw came out in dashes."""
-    p, thick, q = Raw("HandLine"), Raw("HandLineShade"), random.Random(6)
+    """The line itself, drawn where it goes, and what is left on it."""
+    p, q = Raw("HandLine"), random.Random(6)
     hold = [Vector((x, HOOK, z)) for x, z in POSTS]
     ways = [[*hold[:3], Vector((32.72, 1.22, 5.3)), Vector((33.0, 1.74, 3.9)), Vector((32.75, 2.05, 2.3)), Vector((32.25, 1.92, 0.7)), Vector((32.45, 1.36, -1.3)), hold[4]],
             hold[4:8] + [RAIL_END], [RAIL_END, *hold[8:]], [hold[10], *(Vector((x, 0.045, z)) for x, z in EYES[:2]), LOCK_GRIP], [Vector((EYES[1][0], 0.045, EYES[1][1])), *(Vector((x, 0.045 + 0.05 * (z < -25), z)) for x, z in EYES[2:])]]
@@ -108,8 +107,6 @@ def hand_line():
             rows = curve(way, 0.18)
         all_ += rows
         skin(p, "cord", around(rows, 0.0085, 5))
-        if n != 3 and n != 4:  # those lie along the dark deck
-            skin(thick, "cord", around(rows if n == 0 else [v for w in zip(way, way[1:]) for v in w][::2] + [way[-1]], 0.027, 4))
     # Where it begins, is made fast, and ends: turns drawn tight, a tail.
     x, z = POSTS[0]
     for k in range(5):
@@ -147,7 +144,7 @@ def hand_line():
         hoop(p, "alu", at(*c, q.uniform(-30, 30), 90 + q.uniform(-20, 20)) @ at(0, 0, 0.036), 0.040, 0.0045, 12, 5)
         w = c + Vector((q.uniform(-0.02, 0.02), 0.076 if k % 2 else -0.076, 0))
         cable(p, [w, w + Vector((0.05, 0.07 * (1 if k % 2 else -1), 0.04)), w + Vector((q.uniform(-0.05, 0.10), 0.20 * (1 if k % 2 else -1), 0.10)), w + Vector((0.12, 0.27 * (1 if k % 2 else -1), q.uniform(-0.10, 0.20)))], 0.0045, "cord", 6, 0.05)
-    return [p.done(), thick.done()]
+    return p.done()
 
 
 # --- the boards ----------------------------------------------------------------------------------------
@@ -741,7 +738,7 @@ def chalked(tree):
 # --- all of it ------------------------------------------------------------------------------------------------
 
 PAGES = {
-    "left": (2048, ["LinePost", "HandLine", "HandLineShade", "BoardsLashed", "BoardLoose", "BoardStood", "Track", "Cleat", "StrapUp", "TrolleyLash", "HatchShut", "HatchOpen", "LampPost", "Lead", "Reel", "Hose", "DuctWall", "DuctWallB", "Vent", "Ladder", "Winder", "StrapHooks", "Chalk"]),
+    "left": (2048, ["LinePost", "HandLine", "BoardsLashed", "BoardLoose", "BoardStood", "Track", "Cleat", "StrapUp", "TrolleyLash", "HatchShut", "HatchOpen", "LampPost", "Lead", "Reel", "Hose", "DuctWall", "DuctWallB", "Vent", "Ladder", "Winder", "StrapHooks", "Chalk"]),
 }
 
 
@@ -750,7 +747,7 @@ def draw():
     tree = under()
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((SHEETS / "parasol_left.json").read_text()).items()})
-    obs = [line_post(), *hand_line(), boards_lashed(), board_loose(), board_stood(), track(), cleat(), strap_up(), trolley_lash(), hatch_shut(), hatch_open(), lamp_post(), lead(), reel(), hose(),
+    obs = [line_post(), hand_line(), boards_lashed(), board_loose(), board_stood(), track(), cleat(), strap_up(), trolley_lash(), hatch_shut(), hatch_open(), lamp_post(), lead(), reel(), hose(),
            duct_wall("DuctWall", False), duct_wall("DuctWallB", True), vent(), ladder(), winder(), hooks(), chalked(tree)]
     for k, ob in enumerate(obs):  # each by itself, or one would shade another that it does not stand beside
         ob.location = (100.0 + (k % 5) * 90.0, 100.0 + (k // 5) * 90.0, 0)

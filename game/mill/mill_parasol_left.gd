@@ -5,9 +5,10 @@ extends RefCounted
 ## picked up, and none of it stands in a way that is walked.
 
 const SET := "parasol_left"
-## What was drawn where it stands. What is only paint, and what lies as flat as paint, throws no shadow.
+## What was drawn where it stands. What is only paint throws no shadow.
 const PLACED: Array[String] = ["BoardsLashed", "BoardLoose", "BoardStood", "TrolleyLash", "Hose", "Lead"]
-const FLAT: Array[String] = ["Chalk"]
+## The line is thinner than a dot of what the light keeps its shadows on: thrown, its shadow came out in dashes, and a thicker one wriggled as the light went round.
+const FLAT: Array[String] = ["Chalk", "HandLine"]
 ## The same places are in the script: the line was drawn over these.
 const POSTS: Array[Vector2] = [Vector2(32.6, 13.0), Vector2(32.7, 9.8), Vector2(32.6, 6.6), Vector2(32.7, 2.0), Vector2(32.6, -3.2), Vector2(31.7, -6.4), Vector2(30.6, -9.4), Vector2(25.4, -10.2), Vector2(18.3, -10.9), Vector2(14.2, -11.0), Vector2(10.2, -11.9)]
 ## x, z and which way each looks.
@@ -53,7 +54,6 @@ func _stand(piece: String, all: Array[Vector3], casts := GeometryInstance3D.SHAD
 func build() -> void:
 	for n in PLACED: _put(n, Vector3.ZERO)
 	for n in FLAT: _put(n, Vector3.ZERO, 0.0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	_put("HandLine", Vector3.ZERO, 0.0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF); _put("HandLineShade", Vector3.ZERO, 0.0, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	for p in POSTS: _put("LinePost", Vector3(p.x, 0, p.y))
 	_stand("LampPost", LAMPS); _stand("Track", TRACKS, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF); _stand("Cleat", CLEATS); _stand("StrapUp", STRAPS); _stand("Reel", [REEL]); _stand("HatchOpen", [OPEN]); _stand("HatchShut", SHUT)
 	var wall := MillParasol.WALLS[0].position.x; var k := 0
