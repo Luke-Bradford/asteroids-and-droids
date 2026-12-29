@@ -8,7 +8,8 @@ const OUT := [["a-mouth", INF, 0.6, 72.0], ["b-mouth-level", INF, 1.75, 72.0], [
 const IN := [["h-ring", Vector3(0, -1, 13.0), Vector3.ZERO, 0.8], ["i-thrown", Vector3(30, -146, 44), Vector3(0, -112, 0), 2.6], ["j-beside", Vector3(-46, -84, 30), Vector3(0, -112, 0), 0.6], ["k-under", Vector3.ZERO, Vector3(0.5, -60, 0.2), 2.4], ["l-up", Vector3.ZERO, Vector3(0.4, 60, 0.3), 2.4],
 	["m-landing-1", Vector3(-1.5, -17.95, 2.0), Vector3(2.5, -17.0, -2.0), 1.1], ["n-landing-4", Vector3(-1.5, -53.95, 2.0), Vector3(2.5, -53.0, -2.0), 2.4], ["o-sun", Vector3(-2.4, -65.95, 0), Vector3(0, -64.0, 8.0), 1.05], ["p-foot", Vector3(-0.2, -101.95, 1.8), Vector3(2.35, -103.0, 0), 2.4], ["q-wheel", Vector3(0.2, -1.0, 0.8), Vector3(2.9, 4.6, 0.1), 2.4],
 	["r-wide", Vector3(-12.5, -121.95, 8.5), Vector3(6, -120.4, -4), 2.6], ["s-back", Vector3(17.5, -121.95, -9.0), Vector3(-6, -120.2, 3), 2.6], ["t-pot", Vector3(5.6, -121.95, 3.6), Vector3(2.35, -121.4, 0), 2.6], ["u-winch", Vector3(0.4, -121.95, -5.2), Vector3(0.4, -120.8, -11), 2.6], ["v-sight", Vector3(10.6, -121.95, 0.15), Vector3(19, -120.5, 0), 2.9],
-	["w-skimmer", Vector3(-6.4, -121.95, 4.0), Vector3(-3, -120.4, 8), 2.6], ["x-bars", Vector3(-9.9, -121.95, 6.3), Vector3(-10, -121.1, 10), 2.6], ["y-roof", Vector3(-3.0, -121.95, -3.0), Vector3(2.35, -111, 0), 2.6]]
+	["w-skimmer", Vector3(-6.4, -121.95, 4.0), Vector3(-3, -120.4, 8), 2.6], ["x-bars", Vector3(-9.9, -121.95, 6.3), Vector3(-10, -121.1, 10), 2.6], ["y-roof", Vector3(-3.0, -121.95, -3.0), Vector3(2.35, -111, 0), 2.6],
+	["z-homes-under", Vector3(-30, 251, 28), Vector3(-1, 230, 0), 0.6], ["z2-homes-over", Vector3(24, 211, 27), Vector3(0, 228, 0), 2.6], ["z3-homes-near", Vector3(-13, 238, 21), Vector3(-6, 231, 4), 0.6]]
 var cost := OS.get_environment("COST") != ""
 
 
@@ -30,7 +31,7 @@ func _initialize() -> void:
 		if not wanted.call(v[0]): continue
 		s.turn.angle = v[3]; var at: Vector3 = MillTurn.STILL + v[1]; await put(at); await face(MillTurn.STILL + (v[2] as Vector3)); g.hud.visible = false
 		# Out in the open nothing holds one up: the eye is set there by itself.
-		if v[0].left(1) in ["h", "i", "j"]: eye.environment = g.camera.environment; eye.attributes = g.camera.attributes; eye.near = 0.03; eye.far = g.camera.far; eye.fov = g.camera.fov; eye.position = at; eye.look_at(MillTurn.STILL + (v[2] as Vector3)); eye.make_current(); await put(MillTurn.STILL + Vector3(-1.5, -17.95, 2.0)); await _taken(v[0]); g.camera.make_current(); continue
+		if v[0].left(1) in ["h", "i", "j", "z"]: eye.environment = g.camera.environment; eye.attributes = g.camera.attributes; eye.near = 0.03; eye.far = g.camera.far; eye.fov = g.camera.fov; eye.position = at; eye.look_at(MillTurn.STILL + (v[2] as Vector3)); eye.make_current(); await put(MillTurn.STILL + Vector3(-1.5, -17.95, 2.0)); await _taken(v[0]); g.camera.make_current(); continue
 		await idle(0.8); s.turn.angle = v[3]; await _taken(v[0])
 	quit()
 

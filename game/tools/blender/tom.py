@@ -14,11 +14,13 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 import hullbake  # noqa: E402
 from hullkit import BIG, FINE, SMALL, Ship, chamfered, to_b  # noqa: E402
+from tom_home import home  # noqa: E402
 
 BAY, BAYS = 12.0, 8
 WALL, POST, IN = 4.50, 4.30, 3.93  # the outside of a wall, the middle of a column, and how far a wall runs to either side
@@ -28,12 +30,26 @@ PAINTED = -118.2  # above this it is painted, and below it is heat plate
 PIT = (2.35, 2.75)  # the letting door in its floor: where, and half its width
 SLIT = (-120.6, 1.8, 4.3)  # the long window they aimed by: its height, half of it up and half across
 BOOM = Vector((-6.0, -113.0, 0))  # what the wings hang on
+STAY = 1.75  # how far to either side of the leaves their stays go
 LAMP = Vector((11.0, -138.4, 0.0))  # MillTom.LIGHTS
 DOCK = -24.0
+CLAD = {2: "lagging", 4: "worn", 5: "lagging", 7: "lagging"}  # by the number of the bay: which of the shut sides wear cloth, and which were left bare
 CELL = 2.6  # no side of a face is longer: what lies on it is kept at its corners
 
 
 class Tom(Ship):
+    def __init__(self):
+        super().__init__()
+        self.stays = []
+        self.place, self.turn = (lambda q: q), Matrix.Identity(3)
+
+    def over(self, at, turn):
+        """What comes next is told as another place has it: turned over, and hung there."""
+        self.place, self.turn = (lambda q: at + turn @ Vector(q)), turn
+
+    def put(self, v, f, mat, kind=BIG, uv=None, out=True):
+        super().put([self.place(q) for q in v], f, mat, kind, uv, out)
+
     def flat(self, o, u, v, us, vs, mat, here=lambda a, b: True):
         """A flat plate cut in a grid: from `o`, along `u` and `v`, facing u x v. `here`: is the plate there at all, by the middle of a cell."""
         o, u, v = Vector(o), Vector(u), Vector(v)
@@ -85,36 +101,106 @@ class Tom(Ship):
         way = b - a
         self.turned(a, way.normalized(), [(0.0, 0.0), (r, 0.0), (r, way.length * 0.8), (r * 0.8, way.length), (0.0, way.length)], mat, n, SMALL)
 
-    def sheet(self, foot, along, up, out, wide, long, mat, r, steps=8, thick=0.05, curl=1.0, rag=0.4):
-        """A piece of plate torn off at the top: it stands at `foot`, and further up it leans out, more and more, and twists. Its edge is no two hands'
-        breadths at one height: it wanders, and leaps where it met a weld."""
-        foot, along, up, out = Vector(foot), Vector(along), Vector(up), Vector(out)
-        many = max(1, round(wide / 0.42))
-        lean, turn, slant = curl * r.uniform(0.5, 1.4), r.uniform(-0.5, 0.5) * curl, r.uniform(-1.0, 1.0) * min(1.0, wide * 0.6)
-        ends, h = [], 0.0
+    def sheet(self, foot, along, up, out, wide, long, mat, r, steps=8, thick=0.05, curl=1.0, rag=0.4, back="old"):
+        """A piece of plate pulled in two: it stands at `foot`, and it did not break as a board does. It stretched, and buckled across as it was let go, tore
+        in tongues between the frames that held it, and each tongue rolled over as it sprang back. Bare inside, where the paint was not."""
+        foot, along, up, out = Vector(foot), Vector(along).normalized(), Vector(up), Vector(out)
+        many, rows_ = max(2, round(wide / 0.26)), max(steps, round(long / 0.30))
+        knots = lambda n, a, b: [r.uniform(a, b) for _ in range(n + 2)]
+
+        def smooth(k, x):
+            i = min(int(x), len(k) - 2)
+            f = x - i
+            return k[i] + (k[i + 1] - k[i]) * f * f * (3 - 2 * f)
+        held = max(1, round(wide / 1.45))  # frames behind it: the plate tore upward from between them
+        roll, bend_, phase, slack = knots(held * 2, -0.5, 2.6), knots(held, -0.12, 0.30), knots(held, 0.0, 2.2), knots(held, 0.10, 0.42)
+        tips, dips, slant = knots(held * 2, -0.2, 1.0), knots(held, 0.25, 1.0), r.uniform(-1.0, 1.0) * min(0.9, wide * 0.35)
+        ends = []
         for i in range(many + 1):
-            h = max(-rag * 2.2, min(rag * 1.6, h + r.uniform(-rag, rag) * (2.0 if r.random() < 0.2 else 0.7)))
-            ends.append(max(0.5, long + h + slant * (i / many - 0.5)))
-        rows, p = [], foot.copy()
-        for k in range(steps + 1):
-            t = k / steps
-            a, twist = lean * t ** 3, turn * t ** 2
-            way = up * math.cos(a) + out * math.sin(a)
-            w = along * math.cos(twist) + out * math.sin(twist)
-            grow = wide / 2 * (1 - 0.25 * t ** 4)
-            rows.append([p + w * (-grow + 2 * grow * i / many) + way * (ends[i] - long) * t for i in range(many + 1)])
-            p = p + way * long / steps
-        n, m = out * thick, many + 1
-        front = [q for row in rows for q in row]
-        v, top = front + [q - n for q in front], len(front)
-        q = [(k * m + i, k * m + i + 1, (k + 1) * m + i + 1, (k + 1) * m + i) for k in range(steps) for i in range(many)]
-        uv = [[(foot.y + b / m * long / steps, wide * (b % m) / many) for b in f] for f in q]
-        # `along` may run either way about `out`.
+            u = i / many
+            w = u * held
+            near = abs(w - round(w)) * 2  # 0 at a frame, 1 half way between two
+            notch = smooth(dips, w) * near ** 2.2 * rag * (1.7 if held > 1 else 0.7)
+            ends.append(max(0.45, long + slant * (u - 0.5) + rag * smooth(tips, w * 2) - notch + r.uniform(-0.05, 0.05)))
+        grid = []
+        for i in range(many + 1):
+            u = i / many
+            w, tall = u * held, ends[i]
+            p, line = foot + along * (u - 0.5) * wide, []
+            side = 0.0
+            for k in range(rows_ + 1):
+                t = k / rows_
+                line.append(p + along * side)
+                fold = math.sin((t * tall / 0.95 + smooth(phase, w)) * math.tau) * smooth(slack, w) * t * 1.5
+                a = curl * (smooth(bend_, w) * t + max(0.0, (t - 0.55) / 0.45) ** 1.6 * smooth(roll, w * 2)) + fold * min(1.0, curl + 0.3)
+                p = p + (up * math.cos(a) + out * math.sin(a)) * tall / rows_
+                side += math.sin(t * 5 + smooth(phase, w) * 2) * 0.02 * t * wide / many
+            grid.append(line)
+        m = many + 1
+        front = [grid[i][k] for k in range(rows_ + 1) for i in range(m)]
+        # Which way it looks at each place, so that its back lies behind it however it rolls.
+        look = []
+        for k in range(rows_ + 1):
+            for i in range(m):
+                a = grid[min(i + 1, many)][k] - grid[max(i - 1, 0)][k]
+                b = grid[i][min(k + 1, rows_)] - grid[i][max(k - 1, 0)]
+                q = a.cross(b).normalized()
+                look.append(q)
+        if along.cross(up).dot(out) < 0:
+            look = [-q for q in look]
+        rear, top = [q - n * thick for q, n in zip(front, look)], len(front)
+        q = [(k * m + i, k * m + i + 1, (k + 1) * m + i + 1, (k + 1) * m + i) for k in range(rows_) for i in range(many)]
+        uv = [[(foot.y + b // m * long / rows_, wide * (b % m) / many) for b in f] for f in q]
         if along.cross(up).dot(out) < 0:
             q, uv = [f[::-1] for f in q], [f[::-1] for f in uv]
-        self.put(v, q + [tuple(top + b for b in f[::-1]) for f in q], mat, BIG, uv + [f[::-1] for f in uv], False)
-        rim = [(k * m, (k + 1) * m) for k in range(steps)] + [((k + 1) * m + many, k * m + many) for k in range(steps)] + [(steps * m + i, steps * m + i + 1) for i in range(many)]
-        self.put(v, [(a, b, top + b, top + a) for a, b in rim] + [(a, top + a, top + b, b) for a, b in rim], "edge", SMALL, None, False)
+        self.put(front, q, mat, BIG, uv, False)
+        self.put(rear, [f[::-1] for f in q], back, BIG, [f[::-1] for f in uv], False)
+        rim = [(k * m, (k + 1) * m) for k in range(rows_)] + [((k + 1) * m + many, k * m + many) for k in range(rows_)] + [(rows_ * m + i, rows_ * m + i + 1) for i in range(many)]
+        self.put(front + rear, [(a, b, top + b, top + a) for a, b in rim] + [(a, top + a, top + b, b) for a, b in rim], "steel", SMALL, None, False)
+        return grid
+
+    def tube(self, points, r, mat, n=None, kind=None, caps=True, r1=None):
+        """A pipe is bent and not folded: each corner is taken in two halves. (Taken in one, a ring that is told by the way it goes next has no width.)"""
+        p = [Vector(q) for q in points]
+        if r > 0.11 or kind in (BIG, SMALL):
+            out = [p[0]]
+            for a, b, c in zip(p, p[1:], p[2:]):
+                u, w = a - b, c - b
+                if u.angle(w, math.pi) < math.radians(115):
+                    d = min(r * 1.4, u.length * 0.3, w.length * 0.3)
+                    out += [b + u.normalized() * d, b + w.normalized() * d]
+                else:
+                    out.append(b)
+            p = [*out, p[-1]]
+        super().tube(p, r, mat, n, kind, caps, r1)
+
+    def quilt(self, o, t, up, n, w, h, r, mat="lagging", deep=0.12):
+        """Cloth over wadding, laced down to the plate all round and stitched through in squares, so that it stands up between the stitches."""
+        o, t, up, n = Vector(o), Vector(t), Vector(up), Vector(n)
+        many, rows_ = max(1, round(w / 0.85)) * 3, max(1, round(h / 0.75)) * 3
+        v = []
+        for k in range(rows_ + 1):
+            for i in range(many + 1):
+                edge = i in (0, many) or k in (0, rows_)
+                fat = 0.0 if edge else deep * ((0.45 if i % 3 == 0 or k % 3 == 0 else 1.0) + r.uniform(-0.10, 0.10))
+                v.append(o + t * (i / many - 0.5) * w + up * (k / rows_ - 0.5) * h + n * fat)
+        q = [(k * (many + 1) + i, k * (many + 1) + i + 1, (k + 1) * (many + 1) + i + 1, (k + 1) * (many + 1) + i) for k in range(rows_) for i in range(many)]
+        if t.cross(up).dot(n) < 0:
+            q = [f[::-1] for f in q]
+        self.put(v, q, mat, BIG, None, False)
+
+    def mesh(self, a, b, drop, r, cell=0.16):
+        """Expanded metal that hangs from what is left of its frame: from `a` to `b`, `drop` down at most, and torn away along the foot of it."""
+        a, b = Vector(a), Vector(b)
+        n, m = max(3, round((b - a).length / cell)), max(3, round(drop / cell))
+        gone = [m - r.randrange(0, max(1, m // 2) + 1) for _ in range(n + 1)]
+        sway = [r.uniform(-0.10, 0.10) for _ in range(4)]
+        P = lambda i, k: a.lerp(b, i / n) - UP * (k * cell + 0.10 * math.sin(i / n * math.pi)) + Vector((sway[0] * k * cell * math.sin(i * 0.7), 0, sway[1] * k * cell * 2 + 0.08 * math.sin(i * 1.1 + k * 0.4)))
+        for i in range(n + 1):
+            for k in range(gone[i]):
+                self.wire(P(i, k), P(i, k + 1), 0.007, "edge")
+                if i < n and k <= gone[i + 1]:
+                    self.wire(P(i, k), P(i + 1, k), 0.007, "edge")
 
 
 def rounded(w, h, r, n=6):
@@ -220,7 +306,7 @@ def shut_wall(s, k, y, r):
     """A side with the pipes behind it: plate, a cross of flat bar, and a hatch to get at them."""
     n, t = SIDES[k]
     o = n * (WALL + 0.08) + UP * y
-    s.flat(o - t * IN - UP * (BAY / 2 - 0.45), t, UP, steps(0, IN * 2), steps(0, BAY - 0.9), "works")
+    s.flat(o - t * IN - UP * (BAY / 2 - 0.45), t, UP, steps(0, IN * 2), steps(0, BAY - 0.9), CLAD.get(round(-y / BAY), "works"))
     for e in (-1, 1):
         for f in (-1, 1):
             a, b = o + t * e * 3.5 + UP * f * 5.1 + n * 0.10, o + n * 0.10 + UP * f * 0.5 + t * e * 0.4
@@ -461,24 +547,40 @@ def torn(s, r):
                 s.tube([a, b, c], 0.045, "edge", 5, SMALL)
     for k, (n, t) in enumerate(SIDES):
         o = n * (WALL + 0.02) + UP * (y + 0.35)
-        cuts_, h = [-IN], r.uniform(2.5, 5.5)
-        while cuts_[-1] < IN - 0.9:
-            cuts_.append(min(IN, cuts_[-1] + r.choice((0.45, 0.8, 1.3, 1.9, 2.4))))
-        cuts_[-1] = IN
-        base = []
-        for a, b in zip(cuts_, cuts_[1:]):
-            h = min(7.0, max(1.3, h + r.uniform(-2.6, 2.6)))
-            base.append(h)
-            s.sheet(o + t * (a + b) / 2, t, UP, n, b - a - 0.012, h, "crew" if k % 2 == 0 else "works", r, 10, 0.045, r.choice((0.15, 0.3, 0.8, 1.6)) if b - a < 1.5 else r.choice((0.1, 0.3, 0.6)), 0.45)
-        w = IN * 2 / 8
-        for j in range(1, 8, 2):  # and the stiffeners behind it, each parted at a place of its own
-            at_ = -IN + w * j
-            h = next(q for q, b in zip(base, cuts_[1:]) if at_ <= b + 1e-6) + r.uniform(-0.6, 0.7)
-            a = o - n * 0.16 + t * (-IN + w * j)
-            b = a + UP * h * 0.8
-            c = a + UP * h + n * r.uniform(-0.1, 0.5) + t * r.uniform(-0.25, 0.25)
-            s.beam(a, b, 0.10, 0.20, "girder", SMALL, n)
-            s.beam(b, c, 0.08, 0.16, "edge", SMALL, n)
+        # Each side was two or three plates, welded edge to edge. They parted from one another first.
+        cut = [-IN, *([r.uniform(-1.9, -0.6), r.uniform(1.0, 2.3)] if k % 2 else [r.uniform(-0.8, 1.2)]), IN]
+        tall_ = [r.uniform(1.6, 6.4) for _ in cut[1:]]
+        for (a, b), h in zip(zip(cut, cut[1:]), tall_):
+            s.sheet(o + t * (a + b) / 2, t, UP, n, b - a - 0.02, h, "crew" if k % 2 == 0 else "works", r, 10, 0.035, r.uniform(0.7, 1.35), 0.55)
+        ribs = []
+        for j in range(8):  # the frames behind them, each parted at a place of its own, and pulled over the way it went
+            u = -IN + 0.42 + j * (IN * 2 - 0.84) / 7
+            h = next(q for q, e in zip(tall_, cut[1:]) if u <= e + 1e-6) + r.uniform(-1.0, 1.5)
+            p, lean, way = o - n * 0.20 + t * u, r.uniform(-0.12, 0.45), r.uniform(-0.55, 0.55)
+            line = [p]
+            for q in range(7):
+                f = (q / 6) ** 2.2
+                line.append(line[-1] + (UP * math.cos(lean * f * 2.2) + n * math.sin(lean * f * 2.2) + t * math.sin(way * f)).normalized() * max(0.9, h) / 7)
+            for q, (c, d) in enumerate(zip(line, line[1:])):
+                s.beam(c, d, 0.035, 0.17, "girder", SMALL, n), s.beam(c - n * 0.085, d - n * 0.085, 0.12, 0.03, "girder", SMALL, n)
+            s.beam(line[-1], line[-1] + (line[-1] - line[-2]).normalized() * r.uniform(0.08, 0.35), 0.03, 0.09, "steel", SMALL, n)
+            ribs.append(line)
+        for f in (0.30, 0.62):  # stringers across them, where two still stand side by side
+            for c, d in zip(ribs, ribs[1:]):
+                if r.random() < 0.6:
+                    a, b = c[int(f * 7)], d[int(f * 7)]
+                    s.beam(a, a.lerp(b, 1.0 if r.random() < 0.7 else r.uniform(0.3, 0.7)), 0.05, 0.09, "girder", SMALL, n)
+        i = r.randrange(1, 5)
+        s.mesh(ribs[i][5] - n * 0.12, ribs[i + 2][5] - n * 0.12, r.uniform(1.2, 2.4), r)
+        for _ in range(7):  # and wires out of the back of it, that go nowhere now
+            c = ribs[r.randrange(8)][r.randrange(3, 7)] - n * 0.1
+            way, bow = Vector((r.uniform(-1, 1), r.uniform(-0.2, 1.0), r.uniform(-1, 1))).normalized(), Vector((r.uniform(-1, 1), r.uniform(-1.4, 0.2), r.uniform(-1, 1)))
+            long, last = r.uniform(0.7, 2.1), c
+            for q in range(1, 9):
+                f = q / 8
+                at_ = c + way * long * f + bow * long * 0.5 * f * f + Vector((math.sin(f * 7), 0, math.cos(f * 6) - 1)) * 0.07
+                s.wire(last, at_, 0.013, "rubber" if _ % 3 else "strand")
+                last = at_
     # What came down it: two pipes drawn out and split, and the cables, which only stretched and frayed.
     for x, h in ((-1.6, 3.4), (-0.6, 5.1)):
         s.tube([(x, y + 0.3, -4.95), (x, y + h, -4.95), (x + 0.1, y + h + 0.6, -5.15)], 0.20, "pipe", 10, SMALL, False)
@@ -518,7 +620,7 @@ def house(s, r):
     """The furnace house. It hangs: straps come down off the shaft's columns and go right under it, and between them is its plate."""
     s.on("House")
     # The way down, cased, and the four straps that carry it all, each two flat links side by side.
-    s.flat((-4.7, FOOT - 7.3, 4.75), (1, 0, 0), UP, steps(0, 9.4), steps(0, 6.9), "works")
+    s.flat((-4.7, FOOT - 7.3, 4.75), (1, 0, 0), UP, steps(0, 9.4), steps(0, 6.9), "lagging")
     s.flat((4.7, FOOT - 7.3, -4.75), (-1, 0, 0), UP, steps(0, 9.4), steps(0, 6.9), "works")
     s.flat((4.75, FOOT - 7.3, 4.7), (0, 0, -1), UP, steps(0, 9.4), steps(0, 6.9), "works")
     s.flat((-4.75, FOOT - 7.3, -4.7), (0, 0, 1), UP, steps(0, 9.4), steps(0, 6.9), "works")
@@ -727,6 +829,12 @@ def small_things(s, r):
             for k in range(6):
                 x = x0 + 1.2 + (x1 - x0 - 2.4) * k / 5
                 s.box(x - 0.08, x + 0.08, h - 0.2, h + 0.2, sz * DEEP, z + sz * 0.46, "frame", 0, SMALL)
+        # Cloth over what ran hot behind the plate, and two plates that were changed for whatever was in the yard.
+        for x0, x1, y0, y1, mat in (((-15.15, -10.85, -117.6, -109.7, "lagging"), (-4.75, -0.45, -117.6, -113.4, "old"), (10.85, 15.15, -117.6, -112.0, "worn")) if sz > 0 else
+                                    ((5.65, 9.95, -117.6, -109.7, "lagging"), (-15.15, -10.85, -114.4, -109.7, "old"), (-9.9, -5.7, -117.6, -113.0, "lagging"))):
+            s.box(x0, x1, y0, y1, sz * (DEEP - 0.02), sz * (DEEP + (0.13 if mat == "lagging" else 0.05)), mat, 0.05, BIG)
+            for q in (y0 + 0.7, (y0 + y1) / 2, y1 - 0.7) if mat == "lagging" else ():
+                s.beam((x0 - 0.05, q, sz * (DEEP + 0.15)), (x1 + 0.05, q, sz * (DEEP + 0.15)), 0.07, 0.03, "frame", SMALL, UP)
         s.ladder((sz * 12.9, PAINTED - 0.4, sz * DEEP), (sz * 12.9, y + 1.0, sz * DEEP), (0, 0, sz))
         s.door((sz * 9.0, PAINTED + 0.55, sz * DEEP), (0, 0, sz), "door", False)
         s.walk((sz * 7.4, PAINTED + 0.5, sz * DEEP), (sz * 13.6, PAINTED + 0.5, sz * DEEP), 1.2, (0, 0, sz))
@@ -834,10 +942,16 @@ def wings(s, r):
             s.tube([(x + (0.35 if x < -6 else -0.35), BOOM.y + 0.5, sz * 17.0), (x + (0.35 if x < -6 else -0.35), BOOM.y + 0.5, end - sz * 0.3)], 0.20, "pipe", 10, SMALL)
             s.tube([(x, BOOM.y + 0.5, sz * 16.9), (x + (0.35 if x < -6 else -0.35), BOOM.y + 0.5, sz * 17.05)], 0.24, "pipe", 10, SMALL)
         s.box(BOOM.x - 1.1, BOOM.x + 1.1, BOOM.y - 1.1, BOOM.y + 1.1, end - sz * 0.2, end + sz * 0.3, "frame", 0.10, SMALL)
-        for x in (-4.4, 4.4):
-            s.wire((BOOM.x + math.copysign(0.8, x), BOOM.y + 1.0, end), (x, -78.0, sz * 4.9), 0.07, "rope")
-        s.wire((BOOM.x, BOOM.y - 1.0, end), (BOOM.x, KEEL + 1.2, sz * (DEEP + 0.2)), 0.07, "rope")
-        s.wire((BOOM.x, BOOM.y + 1.0, sz * 30.0), (BOOM.x, ROOF + 0.4, sz * (DEEP - 1.5)), 0.05, "rope")
+        # The stays go up and down beside the leaves and never between them: each from an arm across the end of the boom that holds it clear.
+        tip = end + sz * 0.05
+        for y in (BOOM.y + 1.25, BOOM.y - 1.25):
+            s.beam((BOOM.x - STAY, y, tip), (BOOM.x + STAY, y, tip), 0.16, 0.22, "frame"), s.beam((BOOM.x, BOOM.y, tip), (BOOM.x, y, tip), 0.30, 0.30, "frame", SMALL, Vector((1, 0, 0)))
+            for x in (BOOM.x - STAY, BOOM.x + STAY):
+                s.box(x - 0.13, x + 0.13, y - 0.16, y + 0.16, tip - 0.10, tip + 0.10, "steel", 0.03, SMALL)
+        for x, top in ((BOOM.x - STAY, (-4.75, -84.0, sz * 4.75)), (BOOM.x + STAY, (4.4, -78.0, sz * 4.9))):
+            s.stays.append(((x, BOOM.y + 1.35, tip), top, 0.07))
+            s.stays.append(((x, BOOM.y - 1.35, tip), (x, KEEL + 1.2, sz * (DEEP + 0.2)), 0.07))
+            s.box(x - 0.2, x + 0.2, KEEL + 1.0, KEEL + 1.4, sz * DEEP, sz * (DEEP + 0.3), "steel", 0.04, SMALL)
         for k in range(many):
             z = z0 + sz * (k + 0.5) * (wide + gap)
             for e in (-1, 1):
@@ -852,8 +966,25 @@ def wings(s, r):
                     continue
                 turn = Matrix.Rotation(math.radians(r.uniform(-1.6, 1.6)), 3, "Y") @ Matrix.Rotation(math.radians(r.uniform(-0.8, 0.8)), 3, "Z")
                 if hangs:
-                    turn = Matrix.Rotation(math.radians(38), 3, "X") @ Matrix.Rotation(math.radians(21), 3, "Z")
+                    turn = Matrix.Rotation(math.radians(38), 3, "X") @ Matrix.Rotation(math.radians(-6), 3, "Z")
                 leaf(s, foot + Vector((0, e * 0.5, 0)), turn, e, wide, high * (0.55 if torn_ else 1.0), r, torn_)
+
+
+def strung(s):
+    """The stays, if nothing is in their way. One that goes through a leaf stops the work."""
+    q = s.sections[("Wings", BIG)]
+    tree = BVHTree.FromPolygons(q["v"], q["f"])
+    for a, b, r in s.stays:
+        a, b = Vector(a), Vector(b)
+        way, n = b - a, 0
+        for x in (-0.12, 0.0, 0.12):
+            for z in (-0.12, 0.0, 0.12):
+                hit = tree.ray_cast(a + Vector((x, 0, z)) + way * 0.004, way.normalized(), way.length * 0.99)
+                n += hit[0] is not None
+        if n:
+            raise SystemExit(f"a stay from {a[:]} to {b[:]} goes through a leaf")
+        s.wire(a, b, r, "rope")
+    print("line", len(s.stays), "stays, all clear", flush=True)
 
 
 def leaf(s, foot, turn, e, wide, high, r, cut=False):
@@ -1039,6 +1170,8 @@ def soot(s, p, n):
 
 
 def finish(s, made, out):
+    for o in made.values():
+        o.data.validate()
     obs = [o for (_, k), o in made.items()] + [letters(s)]
     for (_, k), o in made.items():
         if k != FINE:
@@ -1076,7 +1209,13 @@ def finish(s, made, out):
         for o in obs:
             a = np.empty(len(o.data.loops) * 4, np.float32)
             o.data.color_attributes["told"].data.foreach_get("color", a)
-            kept[o.name][what] = a.reshape(-1, 4)[:, :3].mean(1)
+            a = a.reshape(-1, 4)[:, :3].mean(1)
+            if what == "open" and len(o.data.polygons):
+                # A corner that a frame happens to cover is quite black, and would carry that half way across its plate.
+                first, many, big = np.empty(len(o.data.polygons), np.int32), np.empty(len(o.data.polygons), np.int32), np.empty(len(o.data.polygons), np.float32)
+                o.data.polygons.foreach_get("loop_start", first), o.data.polygons.foreach_get("loop_total", many), o.data.polygons.foreach_get("area", big)
+                a = np.maximum(a, np.repeat(np.maximum.reduceat(a, first) * np.where(big > 0.25, 0.62, 0.0), many))
+            kept[o.name][what] = a
         print("line baked", what, flush=True)
     most = max(float(np.percentile(np.concatenate([kept[o.name]["lamp"] for o in obs if o.name.startswith("House")]), 99.0)), 1e-6)
     for o in obs:
@@ -1115,5 +1254,7 @@ def finish(s, made, out):
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s, r = Tom(), random.Random(9)
-    shaft(s, r), dock(s, r), still(s, r), torn(s, r), house(s, r), wings(s, r), on_seams(s), inside(s), ropes(s)
+    shaft(s, r), dock(s, r), still(s, r), torn(s, r), house(s, r), wings(s, r), strung(s), on_seams(s), inside(s), ropes(s)
+    s.over(Vector((0, 231.0, 0)), Matrix.Rotation(math.pi, 3, "Z"))  # MillHome.DECK, and MillTurn.OVER
+    home(s)
     finish(s, s.meshes(), sys.argv[sys.argv.index("--") + 1])
