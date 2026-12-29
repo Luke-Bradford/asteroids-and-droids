@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import bpy  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 
 import fit  # noqa: E402
@@ -45,7 +46,7 @@ LOW = 12.10
 ROOF = 12.52
 RAIL = 8.60  # the rail the bars were carried off by
 SHEETS = (5.30, 10.74)
-CAST, SLAG, INGOT, SHEET = "yard_cast", "yard_slag", "yard_ingot", "yard_sheet"
+CAST, SLAG, INGOT, SHEET, IRON = "yard_cast", "yard_slag", "yard_ingot", "yard_sheet", "yard_iron"
 
 
 def side_of(s, x=0.0):
@@ -62,6 +63,24 @@ def lump(q, size, seed):
 
 # --- the long walls ----------------------------------------------------------------------------------------------------
 
+def gland(p, w, s, y, z, wide, high, tall=None):
+    """Where a line goes into the side of a rib: a plate bolted on over the hole. `s`: which end of the wall."""
+    q = w @ at(s * (BAY / 2 - 0.381), y, z, -90 * s)
+    p.box("steel", q, (wide, high, 0.022), 0.003)
+    bolts(p, q, [(a * (wide / 2 - 0.022), b * (high / 2 - 0.022), 0.011) for a in (-1, 1) for b in ((-1, 1) if high < 0.3 else (-1, 0, 1))], 0.009)
+
+
+def let_down(p, w, x, y, foot=0.03, z=-DEEP + 0.19):
+    """The lines of a box on the wall: down out of its foot, held by a clip wherever there is something to hold it, and in at the sill."""
+    for e in (-0.05, 0.05):
+        p.lathe("steel", w @ at(x + e, y, z, 0, 180), [(0.0, -0.01), (0.020, -0.01), (0.020, 0.016), (0.012, 0.022)], 9)
+        p.pipe("mill_pipe", [w @ Vector((x + e, y + 0.01, z)), w @ Vector((x + e, foot, z))], 0.011, None, 8)
+        p.lathe("steel", w @ at(x + e, foot, z), [(0.024, -0.01), (0.024, 0.010), (0.012, 0.016)], 9)
+    many = max(1, round((y - foot) / 0.6))
+    for k in range(many):
+        p.box("steel", w @ at(x, foot + (y - foot) * (k + 0.5) / many, z - 0.030), (0.17, 0.030, 0.080), 0.003)
+
+
 def long_wall(name, which):
     """From the middle of one great rib to the middle of the next. Plate and frames, a cable run along the foot, the rails the sheets hang from, and
     under the roof the beam that ties the ribs. Each kind has had something else done to it."""
@@ -74,7 +93,7 @@ def long_wall(name, which):
         p.box(FRAME, w @ at(0, y + 0.01, -DEEP / 2), (BAY, 0.02, DEEP), 0.003), p.box(FRAME, w @ at(0, y + (0.08 if y < 1 else 0.0), -0.009), (BAY, 0.18, 0.018), 0.004)
     # What the sheets are hung from and steadied by.
     for y in (5.55, 8.3, 10.6):
-        p.box("steel", w @ at(0, y, 0.022), (BAY - 0.86, 0.09, 0.040), 0.004)
+        p.box(FRAME, w @ at(0, y, 0.022), (BAY - 0.735, 0.09, 0.040), 0.004)
     # The beam under the eaves.
     for y, high in ((11.02, 0.03), (11.92, 0.03)):
         p.box(POST, w @ at(0, y, 0.05), (BAY, high, 0.50), 0.004)
@@ -84,9 +103,11 @@ def long_wall(name, which):
     # Three leads along the foot, in clamps. They go through the ribs, for there was nowhere else to take them.
     for j in range(3):
         y = 0.30 + j * 0.13
-        p.pipe("cable", [w @ Vector((-half + 0.40, y, 0.09)), w @ Vector((half - 0.40, y, 0.09))], 0.046, None, 10)
+        p.pipe("cable", [w @ Vector((-half + 0.36, y, 0.09)), w @ Vector((half - 0.36, y, 0.09))], 0.046, None, 10)
         for s in (-1, 1):
-            p.lathe("steel", w @ at(s * (half - 0.44), y, 0.09, 0, 0, 90 * s), [(0.046, -0.05), (0.066, -0.05), (0.066, 0.02), (0.046, 0.03)], 12)
+            p.lathe("steel", w @ at(s * (half - 0.41), y, 0.09, 0, 0, 90 * s), [(0.046, -0.02), (0.060, -0.02), (0.060, 0.045), (0.046, 0.055)], 12)
+    for s in (-1, 1):
+        gland(p, w, s, 0.43, 0.105, 0.185, 0.47)
     for x in (-1.875, -0.375, 1.125):
         p.box("steel", w @ at(x, 0.43, 0.150), (0.05, 0.46, 0.010), 0.002), p.box("steel", w @ at(x, 0.43, 0.020), (0.05, 0.46, 0.030), 0.002)
         bolts(p, w, [(x, y, 0.155) for y in (0.225, 0.365, 0.495, 0.635)], 0.009)
@@ -97,13 +118,18 @@ def long_wall(name, which):
         for x in (-1.875, -0.375, 1.125, 1.875):
             p.box("steel", w @ at(x, 4.52, 0.13), (0.045, 0.040, 0.26), 0.003)
         for z in (0.03, 0.25):
-            p.box("alu", w @ at(0, 4.575, z), (BAY - 0.86, 0.070, 0.006), 0.001)
+            p.box("alu", w @ at(0, 4.575, z), (BAY - 0.80, 0.070, 0.006), 0.001)
         for k in range(15):
             p.box("alu", w @ at(-2.17 + k * 0.31, 4.55, 0.14), (0.028, 0.012, 0.22), 0.002)
-        fit.loom(p, [w @ Vector(q) for q in ((-half + 0.42, 4.61, 0.13), (-1.0, 4.60, 0.15), (0.7, 4.60, 0.12), (half - 0.42, 4.61, 0.13))], 8, 5, 0.050, (0.009, 0.018), sides=6, step=0.3)
+        fit.loom(p, [w @ Vector(q) for q in ((-half + 0.37, 4.61, 0.13), (-1.0, 4.60, 0.15), (0.7, 4.60, 0.12), (half - 0.37, 4.61, 0.13))], 8, 5, 0.050, (0.009, 0.018), sides=6, step=0.3)
+        for s in (-1, 1):
+            p.box("steel", w @ at(s * (half - 0.405), 4.60, 0.14), (0.07, 0.19, 0.27), 0.006)
     elif which == "B":  # two lines let into the wall, with a joint in each, and a box they are read by
         for y, rad in ((3.55, 0.055), (3.80, 0.038)):
-            p.pipe("mill_pipe", [w @ Vector((-half + 0.40, y, 0.10)), w @ Vector((half - 0.40, y, 0.10))], rad, None, 12)
+            p.pipe("mill_pipe", [w @ Vector((-half + 0.36, y, 0.10)), w @ Vector((half - 0.36, y, 0.10))], rad, None, 12)
+            for s in (-1, 1):
+                gland(p, w, s, y, 0.10, rad * 2 + 0.115, rad * 2 + 0.115)
+                p.lathe("mill_pipe", w @ at(s * (half - 0.392), y, 0.10, 0, 0, 90 * s), [(rad, -0.004), (rad + 0.014, -0.002), (rad + 0.010, 0.016), (rad, 0.030)], 14)
             flange(p, w @ Vector((0.75 if rad > 0.05 else -1.45, y, 0.10)), (1, 0, 0), rad, "mill_pipe", 6, 12)
         for x in (-1.875, -0.375, 1.125, 1.875):
             p.box("steel", w @ at(x, 3.66, 0.02), (0.05, 0.42, 0.05), 0.003)
@@ -112,7 +138,9 @@ def long_wall(name, which):
             shell(p, GREY, w @ at(0.0, (y0 + y1) / 2, -DEEP + 0.128), (0.62, y1 - y0, 0.016), 0.03, 0.004)
             n = 9
             bolts(p, w, [(e * 0.26, y0 + 0.07 + (y1 - y0 - 0.14) * k / (n - 1), -DEEP + 0.136) for k in range(n) for e in (-1, 1)], 0.011)
-        p.pipe("steel", [w @ Vector((x, 4.85, 0.05)) for x in (-half + 0.42, half - 0.42)], 0.017, None, 8)
+        p.pipe("steel", [w @ Vector((x, 4.85, 0.05)) for x in (-half + 0.37, half - 0.37)], 0.017, None, 8)
+        for s in (-1, 1):
+            p.lathe("steel", w @ at(s * (half - 0.385), 4.85, 0.05, 0, 0, 90 * s), [(0, -0.02), (0.048, -0.02), (0.048, 0.008), (0.026, 0.012), (0.026, 0.034), (0.017, 0.036)], 12)
         for x in (-1.875, -0.375, 1.125):
             p.box("steel", w @ at(x, 4.85, 0.03), (0.04, 0.06, 0.06), 0.003)
     return p.done()
@@ -245,6 +273,13 @@ def roof(name, second):
     y = 12.18
     for x, z0, z1 in (((-1.9, -9.6, 9.6),) if second else ((1.7, -9.6, 4.6),)):  # what the lamps are fed by
         p.pipe("mill_pipe", [(x, y, z0), (x, y, z1)], 0.022, None, 8)
+        for z, s in ((z0, -1), (z1, 1)):  # at either end a box on a plate, where it goes up through the roof
+            c = at(x, y, z + s * 0.10)
+            p.box("steel", at(x, ROOF - 0.024, z + s * 0.10), (0.34, 0.022, 0.36), 0.004), p.box("yard_grey", c @ at(0, 0.01, 0), (0.20, 0.15, 0.24), 0.010)
+            p.tube("mill_pipe", c @ Vector((0, 0.07, 0)), c @ Vector((0, ROOF - y - 0.02, 0)), 0.034, 10), p.lathe("steel", c @ at(0, 0.0, -s * 0.12, 0, -90 * s), [(0.022, 0.030), (0.034, 0.026), (0.034, -0.01), (0, -0.01)][::-1], 10)
+            for u in (-0.13, 0.13):
+                for v in (-0.14, 0.14):
+                    nut(p, at(x + u, ROOF - 0.035, z + s * 0.10 + v, 0, 180), 0.014)
         for k in range(9):
             z = z0 + 0.4 + (z1 - z0 - 0.8) * k / 8
             p.box("steel", at(x, y + 0.06, z), (0.07, 0.10, 0.025), 0.002)
@@ -466,7 +501,7 @@ def ahead():
     p.box("steel", w @ at(0, lo - 0.004, -DEEP - 0.02), (WIDE - 0.70, 0.012, 0.36), 0.004)
     # A way up to the lamps and the belts, for hands, and hoops round it from where a fall would matter.
     for e in (-0.21, 0.21):
-        p.pipe("mill_yellow", [w @ Vector((7.875 + e, y, 0.17)) for y in (0.02, 11.7)], 0.019, None, 9)
+        p.pipe("mill_yellow", [w @ Vector((7.875 + e, y, 0.17)) for y in (0.004, 11.76)], 0.019, None, 9)
     for k in range(38):
         p.tube("mill_yellow", w @ Vector((7.665, 0.32 + k * 0.30, 0.17)), w @ Vector((8.085, 0.32 + k * 0.30, 0.17)), 0.011, 7)
     for y in (0.6, 2.9, 5.45, 7.9, 10.4):
@@ -474,15 +509,21 @@ def ahead():
             p.box("mill_yellow", w @ at(7.875 + e, y, 0.08), (0.012, 0.05, 0.18), 0.002)
         p.box(FRAME, w @ at(7.875, y, -0.01), (0.80, 0.07, 0.012), 0.002)
     for y in (2.9, 4.1, 5.3, 6.5, 7.7, 8.9, 10.1, 11.3):
-        p.pipe("mill_yellow", [w @ Vector((7.875 + 0.36 * math.cos(t), y, 0.50 + 0.37 * math.sin(t))) for t in [math.radians(a) for a in range(-52, 233, 19)]], 0.010, None, 6)
+        p.pipe("mill_yellow", [w @ Vector((7.875 + 0.36 * math.cos(t), y, 0.50 + 0.37 * math.sin(t))) for t in [math.radians(-52 + k * 284 / 15) for k in range(16)]], 0.010, None, 6)
     for a in (20, 90, 160):
         t = math.radians(a)
         p.box("mill_yellow", w @ at(7.875 + 0.36 * math.cos(t), 7.1, 0.50 + 0.37 * math.sin(t), 90 - a), (0.030, 8.5, 0.005), 0.001)
     # What hangs there: cloth between some of the frames, a box, and a count of ships.
-    for x, y, h, seed, much in ((-6.375, 3.0, 2.4, 1, None), (6.375, 7.4, 2.4, 2, ("tl", 0.5)), (-0.375, 4.0, 1.7, 4, None), (8.625, 8.6, 3.0, 5, None), (-7.875, 9.0, 2.2, 6, ("tr", 0.6)), (1.875, 8.4, 3.2, 7, None), (-1.875, 9.6, 2.0, 8, None), (5.625, 1.35, 1.7, 9, None)):
+    for x, y, h, seed, much in ((-6.375, 3.0, 2.4, 1, None), (6.375, 7.4, 2.4, 2, ("tl", 0.5)), (-0.375, 4.0, 1.7, 4, None), (8.625, 8.6, 3.0, 5, None), (-7.875, 9.0, 2.2, 6, ("tr", 0.6)), (1.875, 8.4, 3.2, 7, None), (-1.875, 9.6, 2.0, 8, None), (5.625, 1.35, 1.7, 9, None),
+                                (-2.625, 3.72, 2.0, 11, ("br", 0.8)), (-1.875, 4.05, 1.5, 12, None)):
         quilt(p, w, x, y, 0.58, h, 310 + seed, fallen=much, mat=("quilt_grey", "quilt_grey", "quilt_old")[seed % 3])
+    # What watched the sill, in a cupboard hung on the frames over it, with its cables up to the beam.
+    for y in (3.06, 4.02):
+        p.box(FRAME, w @ at(1.875, y, 0.03), (1.62, 0.09, 0.06), 0.004), bolts(p, w, [(1.875 + a, y, 0.060) for a in (-0.77, 0.77)], 0.012)
+    fit.cabinet(p, w @ at(1.875, 2.86, 0.062), 1.30, 1.28, 0.30, 79, "yard_grey", True, None, 2, 0.0, 0)
+    fit.loom(p, [w @ Vector(v) for v in ((1.60, 4.22, 0.20), (1.62, 4.55, 0.12), (1.60, 4.95, 0.06), (1.60, 5.20, 0.05))], 6, 23, 0.040, (0.010, 0.017), sides=6, step=0.25)
     box(p, w @ at(5.625, 3.2, -DEEP + 0.13), 0.40, 0.52, 0.14, "skin_case", 2, 31)
-    box(p, w @ at(-5.625, 1.5, -DEEP + 0.13), 0.34, 0.42, 0.13, "skin_case", 1, 32)
+    box(p, w @ at(-5.625, 1.5, -DEEP + 0.13), 0.34, 0.42, 0.13, "skin_case", 0, 32), let_down(p, w, -5.625, 1.29)
     fit.grab_rail(p, w @ at(0, lo - 0.30, 0.0), 6.2, "mill_yellow", 0.09)
     mark(p, w @ at(-4.5, 1.66, 0.495), "rib7", 0.20)
     return p.done()
@@ -561,9 +602,30 @@ def floor():
     # What fell and froze, and where feet went.
     for k, (x, z, high, turn) in enumerate(((-0.95, 0.9, 1.3, 20), (4.9, 3.6, 1.1, 120), (-1.3, -4.3, 0.9, 200), (5.9, -1.2, 1.4, 260), (1.2, 4.0, 1.0, 80), (3.4, -3.7, 0.9, 10))):
         mark(p, up(x, 0.004, z, turn), f"spat{k % 3 + 1}", high)
-    for name, x, z, high, turn in (("boots1", 12.35, 0.35, 1.5, 0), ("boots2", 12.2, 1.5, 1.3, 80), ("boots3", -2.2, -7.5, 1.5, 100), ("boots1", -8.2, -7.6, 1.4, 60), ("boots2", -5.0, 5.2, 1.6, 30), ("boots3", 8.6, 5.9, 1.3, 140), ("boots1", -8.0, 7.9, 1.6, 10),
-                                   ("boots2", -11.4, 7.8, 1.5, 200), ("boots3", 17.6, 0.2, 1.7, 90), ("boots1", 17.5, -2.2, 1.4, 270), ("boots3", -11.6, 0.8, 1.5, 85), ("boots2", 6.1, -8.4, 1.3, 170)):
+    for name, x, z, high, turn in (("boots1", 12.35, 0.35, 1.5, 0), ("boots2", 12.2, 1.5, 1.3, 80), ("boots3", -2.2, -7.5, 1.5, 100), ("boots1", -8.2, -7.6, 1.4, 60), ("boots2", -6.0, 3.4, 1.4, 30), ("boots3", 8.6, 5.9, 1.3, 140),
+                                   ("boots3", 17.6, 0.2, 1.7, 90), ("boots1", 17.5, -2.2, 1.4, 270), ("boots3", -11.6, 0.8, 1.5, 85), ("boots2", 6.1, -8.4, 1.3, 170)):
         mark(p, up(x, 0.002, z, turn), name, high)
+    # The way everybody went: from the pot round by the skimmer and along the racks.
+    way = ((-0.95, 3.25), (-1.75, 6.00), (-4.40, 7.02), (-7.00, 7.75), (-9.75, 8.02), (-12.50, 8.02))
+    for k, ((ax, az), (bx, bz)) in enumerate(zip(way, way[1:])):
+        long, turn = math.dist((ax, az), (bx, bz)), math.degrees(math.atan2(az - bz, bx - ax))
+        mark(p, up((ax + bx) / 2, 0.002, (az + bz) / 2, turn + 180 * (k % 2)), f"trail{k % 2 + 1}", long / fit.MARKS["trail1"][4])
+    for k, (x, z, high, turn) in enumerate(((-2.30, 9.85, 1.2, 15), (-6.0, 9.75, 1.3, 95), (-13.1, 9.6, 1.2, 80), (6.1, 1.6, 1.3, 85), (4.2, -5.9, 1.2, 10), (-0.2, 5.3, 0.9, 160), (-3.0, 3.9, 1.0, 20), (0.6, 7.9, 1.2, 60), (-8.2, 8.95, 0.42, 0), (-11.6, 8.95, 0.42, 180), (7.6, -4.4, 1.1, 40), (14.9, 9.6, 1.2, 20), (-1.6, -9.6, 1.1, 175))):
+        mark(p, up(x, 0.002, z, turn), f"drift{k % 3 + 1}", high)
+    # What was chipped off, dropped and swept to the side: thick by the kerb, by the bin and under the racks.
+    spots = []
+    for k in range(34):
+        a, off = r.uniform(0, math.tau), KERB + 0.16 + abs(r.gauss(0, 0.55))
+        c, s = math.cos(a), math.sin(a)
+        f = off / max(abs(c), abs(s))
+        spots.append((OUT + c * f, s * f, 0.11))
+    for x in (-8.2, -11.6):
+        spots += [(x + r.uniform(-1.6, 1.6), 9.6 + r.choice((-1, -1, 1)) * r.uniform(0.42, 0.95), 0.08) for _ in range(15)]
+    spots += [(-4.0 + r.uniform(-1.7, 1.7), 7.55 - abs(r.gauss(0, 0.22)), 0.12) for _ in range(14)]
+    for x, z, big in spots:
+        a = r.uniform(0.025, big)
+        t = a * r.uniform(0.18, 0.40)
+        slab(p, at(x, t * 0.38, z, r.uniform(0, 360), r.uniform(-7, 7), r.uniform(-7, 7)), a, a * r.uniform(0.5, 0.9), t, r, SLAG if r.random() < 0.8 else INGOT, 7)
     mark(p, up(-4.05, 0.014, -7.17, 90), "bricks", 0.17), mark(p, up(OUT + 4.1, 0.004, 0.0, 90), "pit", 0.26)
     return p.done()
 
@@ -648,6 +710,14 @@ def pit():
 PIPE_AT = (-4.56, -4.05, -3.58)  # where on the -z wall the three of them come down
 
 
+def held_up(p, x, y, z, wide=0.26):
+    """The plate a hanger is screwed up into, bolted through whatever it is under."""
+    p.box("steel", at(x, y - 0.012, z), (wide, 0.024, 0.20), 0.004), p.lathe("steel", at(x, y - 0.024, z, 0, 180), [(0.032, 0.0), (0.032, 0.030), (0.018, 0.040)], 10)
+    for u in (-1, 1):
+        for v in (-0.07, 0.07):
+            nut(p, at(x + u * (wide / 2 - 0.035), y - 0.024, z + v, 0, 180), 0.013)
+
+
 def pipes():
     """The three pipes out of the last bay of the shaft: through the roof, along under it to the wall, down that between two frames, and into the floor."""
     p, w = Raw("PourPipes"), side_of(-1)
@@ -661,7 +731,7 @@ def pipes():
             strap(p, (to, y - 0.55, -flat), (0, 1, 0), rad + 0.002, 0.07, "strap", 16) if mat != PALE else flange(p, (to, y, -flat), (0, 1, 0), rad, mat, 8, 16) if y in (3.9, 8.4) else None
         for z in (-5.0, -9.2):
             c = Vector((x if z > -6 else to, high, z))
-            strap(p, c, (0, 0, 1), rad + 0.004, 0.05, "steel", 16), p.tube("steel", c + Vector((0, rad, 0)), Vector((c.x, ROOF - 0.21, c.z)), 0.010, 8), nut(p, at(c.x, high + rad + 0.012, c.z), 0.014)
+            strap(p, c, (0, 0, 1), rad + 0.004, 0.05, "steel", 16), p.tube("steel", c + Vector((0, rad, 0)), Vector((c.x, ROOF - 0.02, c.z)), 0.010, 8), held_up(p, c.x, ROOF - 0.012, c.z, 0.20), nut(p, at(c.x, high + rad + 0.012, c.z), 0.014)
     for y in (1.5, 4.6, 7.7, 10.2):  # a joist across the frames behind them, and a bent bolt round each
         p.box(FRAME, at(-4.07, y, -HALF + IN + 0.028), (1.62, 0.14, 0.055), 0.004)
         for (x, rad, _), to in zip(PIPES, PIPE_AT):
@@ -703,7 +773,11 @@ def rail():
         for e in (-1, 1):
             p.tube("steel", (0.10 + e * 0.06, RAIL + 0.27, z), (0.10 + e * (0.06 if z != 5.6 else 0.7), LOW if z == 2.8 else ROOF - 0.05, z), 0.016, 8)
         p.box("steel", at(0.10, RAIL + 0.272, z), (0.22, 0.024, 0.16), 0.004)
-        p.tube("steel", (0.10, RAIL + 0.29, z), (0.10 + 1.5, ROOF - 0.05, z + 0.0), 0.012, 8)
+        p.tube("steel", (0.10, RAIL + 0.29, z), (0.10 + 1.5, LOW - 0.01 if z == 2.8 else ROOF - 0.05, z), 0.012, 8)
+        top = LOW if z == 2.8 else ROOF - 0.012
+        for x, y in ((0.10, top),) if z != 5.6 else ((-0.60, top), (0.80, top)):
+            held_up(p, x, y, z, 0.32 if z != 5.6 else 0.22)
+        held_up(p, 1.60, LOW if z == 2.8 else ROOF - 0.012, z, 0.22)
         for e in (-0.075, 0.075):
             nut(p, at(0.10 + e, RAIL + 0.284, z + 0.045), 0.012)
     for x in RIBS[:3]:  # and along the wall from the ribs
@@ -760,7 +834,7 @@ def lamp():
         a = k * math.tau / 14
         p.box("cast_dark", at(0.105 * math.cos(a), 0.40, 0.105 * math.sin(a), -math.degrees(a)), (0.085, 0.20, 0.007), 0.001)
     p.lathe("alu", HERE, [(0.080, 0.31), (0.13, 0.30), (0.25, 0.20), (0.300, 0.05), (0.315, 0.045), (0.315, 0.030), (0.292, 0.030), (0.24, 0.185), (0.12, 0.275), (0, 0.275)], 32)
-    p.lathe("strip", HERE, [(0.284, 0.058), (0.20, 0.046), (0, 0.040)], 28)
+    p.lathe("strip", HERE, [(0, 0.034), (0.20, 0.040), (0.284, 0.052), (0.284, 0.058), (0.20, 0.052), (0, 0.046)], 28)  # shut all round, so that its face looks down
     p.lathe("steel", HERE, [(0.318, 0.045), (0.322, 0.028), (0.300, 0.022), (0.278, 0.030), (0.284, 0.055)], 32)
     for k in range(3):
         a = k * math.tau / 3
@@ -807,7 +881,7 @@ def odds():
     hooks(p, side_of(1, RIBS[4] + BAY / 2) @ at(-0.75, 1.72, 0.010), 5, 1.30)
     for x, y, h, seed, s, k in ((1.5, 3.3, 2.2, 1, 1, 3), (-1.5, 3.6, 2.4, 2, 1, 4), (0.75, 2.6, 1.7, 3, 1, 5), (1.5, 3.0, 2.0, 4, -1, 4), (-0.75, 3.7, 1.9, 5, -1, 5), (0.0, 3.4, 2.4, 6, 1, 0), (1.5, 3.4, 1.8, 7, -1, 1), (-1.5, 2.9, 1.6, 8, 1, 1)):
         quilt(p, side_of(s, (RIBS[k] + RIBS[k + 1]) / 2), x, y, 0.58, h, 330 + seed, fallen=("tl", 0.5) if seed == 5 else ("tr", 0.6) if seed == 3 else None, mat=("quilt_grey", "quilt_old", "quilt_grey")[seed % 3])
-    box(p, side_of(1, RIBS[5] + BAY / 2) @ at(-1.5, 1.6, -DEEP + 0.13), 0.42, 0.52, 0.16, "skin_case", 2, 41), box(p, side_of(-1, RIBS[4] + BAY / 2) @ at(0.0, 1.5, -DEEP + 0.13), 0.36, 0.44, 0.14, "yard_grey", 2, 42)
+    box(p, side_of(1, RIBS[5] + BAY / 2) @ at(-1.5, 1.6, -DEEP + 0.13), 0.42, 0.52, 0.16, "skin_case", 0, 41), let_down(p, side_of(1, RIBS[5] + BAY / 2), -1.5, 1.34), box(p, side_of(-1, RIBS[4] + BAY / 2) @ at(0.0, 1.5, -DEEP + 0.13), 0.36, 0.44, 0.14, "yard_grey", 0, 42), let_down(p, side_of(-1, RIBS[4] + BAY / 2), 0.0, 1.28)
     for k, x in enumerate(RIBS):
         for s in (-1, 1):
             if 0 < k < 6:
@@ -830,10 +904,10 @@ def leads():
             p.lathe("copper", w, [(0, -0.20), (0.06, -0.20), (0.06, -0.10), (0.112, -0.09), (0.118, -0.06), (0.118, 0.14), (0.108, 0.17)], 16)
             for y in (-0.03, 0.03, 0.09):
                 p.lathe("steel", w, [(0.117, y - 0.012), (0.124, y - 0.012), (0.124, y + 0.012), (0.117, y + 0.012)], 16)
-    for x, wide in ((-10.2, 2.05), (-8.4, 1.95), (-6.5, 1.85), (-4.6, 1.78), (-2.7, 1.72), (-1.25, 1.66)):
+    for x, f in ((-10.2, 2.02), (-8.4, 1.65), (-6.5, 1.3), (-4.6, 1.12), (-2.7, 1.02), (-1.25, 1.0)):
+        wide = 1.68 * f - 0.20
         p.box("ceramic", at(x, 0.045, 0), (0.12, 0.09, wide + 0.4), 0.006), p.box("steel", at(x, 0.246, 0), (0.09, 0.012, wide + 0.4), 0.003)
         for k in range(5):
-            f = {-10.2: 2.02, -8.4: 1.65, -6.5: 1.3, -4.6: 1.12, -2.7: 1.02, -1.25: 1.0}[x]
             z = (-0.84 + k * 0.42) * f
             p.tube("steel", (x, 0.08, z), (x, 0.25, z), 0.010, 7), nut(p, at(x, 0.252, z), 0.012)
     # The block on the ring.
@@ -867,6 +941,16 @@ def leads():
 WINCH = (1.2, -HALF + 1.1)
 
 
+def floor_box(p, where):
+    """Where a cable that lies on the floor goes down through it: a box bolted down over the hole. It comes in along +z, to nought."""
+    b = where @ at(0, 0, 0.09)
+    p.box("steel", b @ at(0, 0.006, 0), (0.40, 0.012, 0.36), 0.003), p.box("yard_grey", b @ at(0, 0.045, 0), (0.28, 0.075, 0.24), 0.010), p.box("steel", b @ at(0, 0.086, 0), (0.30, 0.010, 0.26), 0.003)
+    p.lathe("steel", b @ at(0, 0.042, -0.118, 0, -90), [(0.0, 0.0), (0.034, 0.0), (0.034, 0.030), (0.026, 0.034), (0.026, 0.060), (0.016, 0.064)], 10)
+    for u in (-1, 1):
+        for v in (-1, 1):
+            nut(p, b @ at(u * 0.17, 0.012, v * 0.15), 0.012), nut(p, b @ at(u * 0.12, 0.091, v * 0.10), 0.007)
+
+
 def winch():
     """The winch that all of it went up and down by: a drum between two cheeks on one bed, for three hundred and twenty metres of
     rope, most of it paid out up the shaft and down again; a gearbox, a motor, and a brake that holds when there is no power. And the two wheels under the
@@ -891,7 +975,7 @@ def winch():
         for a, b in zip(out[1:], out[2:] + out[:1]):
             if a != out[0]:
                 skin(p, "yard_grey", [[q @ Vector((c[0], c[1], d)) for d in (-0.15, 0.15)] + [q @ Vector((c[0] * 0.985, c[1] * 0.985, d)) for d in (0.15, -0.15)] for c in (a, b)])
-        p.lathe("cast_dark", at(x + s * 1.55, 1.16, z, 0, 0, -90 * s), [(0.26, 0.0), (0.26, 0.05), (0.20, 0.07), (0.20, 0.13), (0.12, 0.15), (0, 0.15)], 28)
+        p.lathe(IRON, at(x + s * 1.55, 1.16, z, 0, 0, -90 * s), [(0.26, 0.0), (0.26, 0.05), (0.20, 0.07), (0.20, 0.13), (0.12, 0.15), (0, 0.15)], 28)
         ring_of(p, at(x + s * 1.55, 1.16, z, 0, 0, -90 * s) @ at(0, 0.05, 0), 8, 0.23, 0.014)
         for e in (-0.62, 0.62):
             nut(p, q @ at(e, 0.0, 0.17) @ at(0, 0.012, 0), 0.020), nut(p, q @ at(e, 0.0, -0.17) @ at(0, 0.012, 0), 0.020)
@@ -906,22 +990,22 @@ def winch():
     # The end of the rope is held by three clamps.
     for e in (-0.12, 0.0, 0.12):
         w = turn @ at(0, 1.07, 0, 25 + e * 60) @ at(0.725, 0, 0, 0, 0, -90)
-        p.box("cast_dark", w, (0.16, 0.024, 0.05), 0.005)
+        p.box(IRON, w, (0.16, 0.024, 0.05), 0.005)
         for u in (-0.068, 0.068):
-            p.box("cast_dark", w @ at(u, -0.06, 0), (0.024, 0.11, 0.05), 0.003), nut(p, w @ at(u, 0.012, 0), 0.011)
+            p.box(IRON, w @ at(u, -0.06, 0), (0.024, 0.11, 0.05), 0.003), nut(p, w @ at(u, 0.012, 0), 0.011)
     for s in (-1, 1):
         for t in range(8):  # ribs in its sides
             q = turn @ at(0, s * 1.225, 0, t * 45)
             p.box("yard_grey", q @ at(0.50, 0.018 * s, 0), (0.62, 0.036, 0.020), 0.003)
     # Gearbox, coupling, brake and motor, out along the same line.
     q = at(x - 1.96, 1.16, z)
-    loft(p, "cast_dark", q @ at(0, -0.10, 0, 90), [(0.72, 0.98, 0.10, -0.26), (0.78, 1.06, 0.12, -0.20), (0.78, 1.06, 0.12, 0.20), (0.72, 0.98, 0.10, 0.26)], n=4)
+    loft(p, IRON, q @ at(0, -0.10, 0, 90), [(0.72, 0.98, 0.10, -0.26), (0.78, 1.06, 0.12, -0.20), (0.78, 1.06, 0.12, 0.20), (0.72, 0.98, 0.10, 0.26)], n=4)
     for y in (-0.12,):
-        p.box("cast_dark", q @ at(0, y, 0), (0.60, 0.06, 0.90), 0.010)
+        p.box(IRON, q @ at(0, y, 0), (0.60, 0.06, 0.90), 0.010)
         for e in (-0.20, 0.0, 0.20):
             for f in (-0.42, 0.42):
                 nut(p, q @ at(e, y + 0.03, f), 0.014)
-    p.box("cast_dark", q @ at(0, -0.76, 0), (0.44, 0.34, 0.66), 0.02), p.lathe("bronze", q @ at(0.12, 0.42, 0.10), [(0.032, 0), (0.032, 0.03), (0.020, 0.04), (0, 0.04)], 8)
+    p.box(IRON, q @ at(0, -0.76, 0), (0.44, 0.34, 0.66), 0.02), p.lathe("bronze", q @ at(0.12, 0.42, 0.10), [(0.032, 0), (0.032, 0.03), (0.020, 0.04), (0, 0.04)], 8)
     c = at(x - 2.62, 1.10, z, 0, 0, 90)
     p.lathe("steel", c, [(0.10, -0.42), (0.10, 0.38), (0, 0.38)], 16), p.lathe("steel", c, [(0.10, -0.30), (0.27, -0.30), (0.275, -0.29), (0.275, -0.25), (0.27, -0.24), (0.10, -0.24)], 32)
     p.box("mill_orange", at(x - 2.35, 1.38, z + 0.02), (0.13, 0.22, 0.30), 0.02), p.box("mill_orange", at(x - 2.35, 0.84, z - 0.26), (0.10, 0.20, 0.14), 0.02)
@@ -930,7 +1014,8 @@ def winch():
         a = k * math.tau / 22
         p.box("coat_grey", c @ at(0.250 * math.cos(a), 0.34, 0.250 * math.sin(a), -math.degrees(a)), (0.055, 0.44, 0.008), 0.001)
     p.box("coat_grey", at(x - 2.95, 0.55, z), (0.42, 0.66, 0.36), 0.012), box(p, at(x - 2.95, 1.12, z + 0.27), 0.22, 0.20, 0.10, "coat_grey", 0, 3)
-    p.pipe("cable", [(x - 2.95, 1.02, z + 0.34), (x - 2.95, 0.70, z + 0.40), (x - 3.00, 0.20, z + 0.36), (x - 3.02, 0.03, z + 0.55), (x - 3.10, 0.03, z + 1.25)], 0.022, 0.14, 9)
+    p.pipe("cable", [(x - 2.95, 1.02, z + 0.34), (x - 2.95, 0.70, z + 0.40), (x - 3.00, 0.20, z + 0.36), (x - 3.02, 0.03, z + 0.55), (x - 3.09, 0.042, z + 1.16)], 0.022, 0.14, 9)
+    floor_box(p, at(x - 3.09, 0, z + 1.19, -4))
     mark(p, at(x - 1.96, 1.24, z + 0.55), "winchplate", 0.17)
     # The wheels.
     a, b = (x + 0.4, TALL - 1.0, z + 0.685), (OUT + 0.40, TALL - 1.0, -1.40)
@@ -963,7 +1048,7 @@ def skimmer():
     ring_of(p, q @ at(0, 0.05, 0), 10, 0.50, 0.026)
     for t in range(8):
         pierced(p, "yard_grey", q @ at(0, 0, 0, t * 45), [(0.31, 0.05), (0.56, 0.05), (0.56, 0.09), (0.34, 0.52), (0.31, 0.52)], [], 0.020, 0.003)
-    p.lathe("cast_dark", q, [(0.31, 2.30), (0.47, 2.31), (0.48, 2.33), (0.48, 2.42), (0.44, 2.43)], 40), p.lathe("steel", q, [(0.44, 2.43), (0.44, 2.46), (0.42, 2.46)], 40), p.lathe("cast_dark", q, [(0.42, 2.46), (0.48, 2.47), (0.48, 2.56), (0.42, 2.58), (0.0, 2.58)], 40)
+    p.lathe(IRON, q, [(0.31, 2.30), (0.47, 2.31), (0.48, 2.33), (0.48, 2.42), (0.44, 2.43)], 40), p.lathe("steel", q, [(0.44, 2.43), (0.44, 2.46), (0.42, 2.46)], 40), p.lathe(IRON, q, [(0.42, 2.46), (0.48, 2.47), (0.48, 2.56), (0.42, 2.58), (0.0, 2.58)], 40)
     ring_of(p, q @ at(0, 2.42, 0) @ at(0, 0, 0, 0, 180) @ at(0, 0.11, 0), 14, 0.45, 0.014)
     w = at(x, 2.95, z, -14)
     p.box("mill_orange", w @ at(0, -0.02, 0), (0.60, 0.72, 0.60), 0.012)
@@ -972,11 +1057,12 @@ def skimmer():
         shell(p, "mill_orange", c @ at(0, 0, 0.006), (0.46, 0.56, 0.012), 0.05, 0.003)
         bolts(p, c, [(a, b, 0.012) for a in (-0.19, 0.19) for b in (-0.24, -0.08, 0.08, 0.24)], 0.011)
     c = q @ at(0.0, 0, 0, 40)
-    p.box("cast_dark", c @ at(0, 2.20, 0.42), (0.26, 0.34, 0.22), 0.014), p.lathe("coat_grey", c @ at(0, 1.60, 0.42), [(0, 0.0), (0.09, 0.0), (0.105, 0.02), (0.105, 0.38), (0.13, 0.39), (0.13, 0.43), (0, 0.43)], 20)
+    p.box(IRON, c @ at(0, 2.20, 0.42), (0.26, 0.34, 0.22), 0.014), p.lathe("coat_grey", c @ at(0, 1.60, 0.42), [(0, 0.0), (0.09, 0.0), (0.105, 0.02), (0.105, 0.38), (0.13, 0.39), (0.13, 0.43), (0, 0.43)], 20)
     for k in range(14):
         a = k * math.tau / 14
         p.box("coat_grey", c @ at(0.112 * math.cos(a), 1.82, 0.42 + 0.112 * math.sin(a), -math.degrees(a)), (0.022, 0.30, 0.006), 0.001)
-    p.pipe("cable", [c @ Vector(v) for v in ((0.10, 1.72, 0.46), (0.17, 1.60, 0.46), (0.17, 0.55, 0.40), (0.17, 0.06, 0.72), (0.17, 0.018, 0.95), (0.9, 0.018, 2.4), (2.6, 0.018, 3.55))], 0.016, 0.12, 8)
+    p.pipe("cable", [c @ Vector(v) for v in ((0.10, 1.72, 0.46), (0.17, 1.60, 0.46), (0.17, 0.55, 0.40), (0.17, 0.06, 0.72), (0.17, 0.018, 0.95), (0.9, 0.018, 2.4), (2.55, 0.040, 3.52))], 0.016, 0.12, 8)
+    floor_box(p, c @ at(2.6, 0, 3.55, 55.9))
     # The arm: four plates, narrower as they go out, with holes to save weight.
     ends = ((0.30, 0.25, 0.28), (3.90, 0.12, 0.15))
     a0 = w @ at(0, 0, 0, 0, 1.2)
@@ -1000,7 +1086,7 @@ def skimmer():
     p.box("steel", blade @ at(0, 0.05, -0.02), (0.12, 0.34, 0.05), 0.006)
     # What balanced it, slab by slab, on two rods, and the bar it was swung by.
     for k in range(5):
-        p.box("cast_dark", w @ at(0, 0.0, -0.46 - k * 0.155), (0.78 - 0.02 * (k % 2), 0.78, 0.145), 0.014)
+        p.box(IRON, w @ at(0, 0.0, -0.46 - k * 0.155), (0.78 - 0.02 * (k % 2), 0.78, 0.145), 0.014)
     for u in (-0.26, 0.26):
         p.tube("steel", w @ Vector((u, 0, -0.28)), w @ Vector((u, 0, -1.32)), 0.022, 10), nut(p, w @ at(u, 0, -1.16, 0, -FACE), 0.026)
     p.pipe("steel", [w @ Vector(v) for v in ((-0.30, -0.25, -0.05), (-0.62, -0.25, -0.05), (-0.72, -1.55, -0.02), (-0.72, -1.80, 0.0))], 0.022, 0.12, 10)
@@ -1023,9 +1109,9 @@ def skimmer():
     return p.done()
 
 
-def slab(p, w, a, b, t, r, mat):
+def slab(p, w, a, b, t, r, mat, n=11):
     """A piece of broken crust: as it froze on top, and torn at its edge."""
-    n, seed = 11, r.uniform(0, 50)
+    seed = r.uniform(0, 50)
     ring = [(a / 2 * math.cos(q) * f, b / 2 * math.sin(q) * f) for q, f in ((k * math.tau / n + r.uniform(-0.18, 0.18), r.uniform(0.72, 1.10)) for k in range(n))]
     rows = [(0.35, 0.50), (0.80, 0.46), (1.0, 0.22), (0.97, -0.20), (0.80, -0.48), (0.35, -0.50)]
     skin(p, mat, [[w @ Vector((x * f, y * t + 0.35 * t * lump((x * f, y, z * f), 0.12, seed), z * f)) for x, z in ring] for f, y in rows])
@@ -1133,7 +1219,7 @@ def bars(name, second):
             k += 1
             if second and j == 4 and i == 2:
                 continue  # only what is drawn: it was never in reach
-            ingot(p, at(dx, 0.192 + j * 0.205, -0.375 + i * 0.25, 90 + dz), 400 + k + 40 * second, INGOT if (k + second) % 6 else "dull")
+            ingot(p, at(dx, 0.192 + j * 0.205, -0.375 + i * 0.25, 90 + dz), 400 + k + 40 * second)
         for s in (-0.8, 0.8):
             p.box("strap", at(s, 0.190 + j * 0.205, 0), (0.07, 0.010, 0.96), 0.002)
     return p.done()
@@ -1355,11 +1441,11 @@ def stub():
 def sight():
     """What they aimed by. A post with a notch in it at a droid's eye, and at 5.9 m, on the sill of the long window, a bead. Its foot at 0, the notch at 1.50."""
     p = Raw("PourSight")
-    p.lathe("cast_dark", HERE, [(0.20, 0.0), (0.20, 0.020), (0.19, 0.026), (0.075, 0.032), (0.060, 0.05), (0.052, 0.20), (0.050, 0.62), (0.058, 0.64), (0.058, 0.70), (0.040, 0.71)], 28)
+    p.lathe(IRON, HERE, [(0.20, 0.0), (0.20, 0.020), (0.19, 0.026), (0.075, 0.032), (0.060, 0.05), (0.052, 0.20), (0.050, 0.62), (0.058, 0.64), (0.058, 0.70), (0.040, 0.71)], 28)
     ring_of(p, at(0, 0.026, 0), 4, 0.15, 0.014)
-    p.lathe("steel", HERE, [(0.030, 0.68), (0.030, 1.30), (0.024, 1.31), (0, 1.31)], 18)  # it slides, and is held by a screw
+    p.lathe(IRON, HERE, [(0.030, 0.68), (0.030, 1.30), (0.024, 1.31), (0, 1.31)], 18)  # it slides, and is held by a screw
     p.lathe("bronze", at(0.058, 0.67, 0, 0, 0, -90), [(0.012, 0.0), (0.012, 0.03), (0.030, 0.032), (0.030, 0.044), (0, 0.044)], 12)
-    pierced(p, "steel", at(0, 1.30, 0, 90), [(-0.085, 0.0), (0.085, 0.0), (0.085, 0.070), (-0.085, 0.070)], [], 0.022, 0.003)
+    pierced(p, IRON, at(0, 1.30, 0, 90), [(-0.085, 0.0), (0.085, 0.0), (0.085, 0.070), (-0.085, 0.070)], [], 0.022, 0.003)
     for s in (-1, 1):
         loft(p, "bronze", up(0, 1.368, s * 0.060), [(0.018, 0.030, 0.004, 0.0), (0.014, 0.020, 0.003, 0.11), (0.008, 0.006, 0.002, 0.185)], n=2)
     # The bead, on a foot screwed to the sill.
@@ -1371,7 +1457,7 @@ def sight():
 def stand():
     """What the lever turns on, beside the sight: a post, and the wire from it down through the floor."""
     p = Raw("PourStand")
-    p.box("cast_dark", at(0, 0.012, 0), (0.40, 0.024, 0.40), 0.004)
+    p.box(IRON, at(0, 0.012, 0), (0.40, 0.024, 0.40), 0.004)
     for x in (-0.15, 0.15):
         for z in (-0.15, 0.15):
             nut(p, at(x, 0.024, z), 0.014)
@@ -1380,6 +1466,9 @@ def stand():
         pierced(p, "yard_grey", at(0, 0.024, 0, k * 90), [(0.075, 0.0), (0.165, 0.0), (0.165, 0.02), (0.075, 0.17)], [], 0.010, 0.002)
     for s in (-1, 1):
         pierced(p, "steel", at(0, 0.80, s * 0.085), [(-0.09, 0.0), (0.09, 0.0), (0.09, 0.20), (0.05, 0.275), (-0.05, 0.275), (-0.09, 0.20)], [], 0.016, 0.003)
+    q = at(-0.075, 0.50, 0, -90)  # what is in it is got at by this
+    shell(p, FRAME, q @ at(0, 0, 0.004), (0.112, 0.36, 0.006), 0.010, 0.002)
+    bolts(p, q, [(a * 0.043, b * 0.166, 0.007) for a in (-1, 1) for b in (-1, 1)], 0.0055)
     # A quadrant with two notches, the wire off the foot of the lever, and a pipe for that to go down.
     p.pipe("yard_rope", [(0.02, 0.94, 0.10), (0.13, 0.90, 0.12), (0.20, 0.72, 0.12), (0.20, 0.0, 0.12)], 0.006, 0.05, 7), p.tube("steel", (0.20, 0.0, 0.12), (0.20, 0.42, 0.12), 0.016, 10)
     p.box("steel", at(0.14, 0.34, 0.12), (0.14, 0.025, 0.012), 0.002)
@@ -1501,6 +1590,7 @@ def main(out):
     banks(), ahead(), floor(), pit(), pipes(), rail(), lamp(), odds(), leads(), winch(), skimmer(), basket(), bars("PourBarsA", 0), bars("PourBarsB", 1)
     pot(), arch(), jaw(), hook(), door(), wagon(), sight(), stand(), lever(), bent(), stub()
     places = stands()
+    bpy.context.scene["passing"] = json.dumps({n: ["PourOdds", "PourPipes", "PourRail", "PourLeads", "PourWinch", "PourSkimmer", "PourBars"] for n in ("walls", "over")})
     finish(out, places, (), PAGES, [], {}, eyes_of, ("shadow",))
     into = Path(__file__).resolve().parents[2] / "assets/models/melt"
     into.mkdir(parents=True, exist_ok=True)

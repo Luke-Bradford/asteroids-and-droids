@@ -39,6 +39,9 @@ const CHALK: Array = [["HARROW", Vector3(-8.2, 0.91, 9.106)], ["PLAIN JANE", Vec
 ## Under the roof beams, where tools/blender/melt.py hangs what they burn in, and how high the glass of that is.
 const LAMPS: Array = [[-8.267, -6.0], [-8.267, 6.0], [8.333, -6.0], [8.333, 6.0], [2.8, -7.4], [2.8, 7.4]]
 const GLASS := 10.80
+## How bright that glass is itself, and what draws it.
+const GLOWS := 16.0
+const TUBE := preload("res://kit/tube.gdshader")
 ## The drum of the winch as tools/blender/melt.py draws it: the middle of its first groove, from one to the next, how far out the rope lies in them, how
 ## many times round is still on it, and how far round from the front the clamps hold its end.
 const DRUM := Vector3(0.13, 1.16, -9.90)
@@ -67,6 +70,7 @@ var _swings := 0.0
 ## The bars that bent into the shaft, as they are seen.
 var _torn: Array[MeshInstance3D] = []
 var _air: Air
+var _panes: Array[ShaderMaterial] = []
 
 
 func setup(g: MillGame) -> void:
@@ -75,6 +79,7 @@ func setup(g: MillGame) -> void:
 	for e: Array in [["TomPour", Vector3(0, FLOOR, 0)], ["TomNeck", Vector3(MillPot.OUT, FOOT, 0)], ["TomSight", Vector3(13.2, FLOOR, 0)], ["TomStand", Vector3(LEVER.x, FLOOR, LEVER.z)], ["TomBars", Vector3(-8.2, FLOOR, 9.6)], ["TomBars", Vector3(-11.6, FLOOR, 9.6)]]: _felt(_put(e[0], e[1]))
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(STANDS)); for n: String in all: for p: Array in all[n]:
 		var m := _put(n, Vector3(p[0], FLOOR + p[1], p[2]), p[3]); if FLAT.any(func(f: String) -> bool: return n.begins_with(f)): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false): if m.mesh == hall.pieces.PourLamp: for k in m.mesh.get_surface_count(): var glass := m.get_active_material(k) as ShaderMaterial; if glass != null and glass.shader == TUBE and glass not in _panes: _panes.append(glass)
 	_pot = AnimatableBody3D.new(); _pot.sync_to_physics = false; _pot.collision_mask = 0; _pot.set_meta("pot", true); add_child(_pot); for part: String in ["PourPot", "PourArch"]: _put(part, Vector3.ZERO, 0.0, true).reparent(_pot, false)
 	for e: Array in [[1.24, 1.92, -0.06], [0.14, 0.7, 1.35]]: var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = e[0]; s.height = e[1]; c.shape = s; c.position.y = e[2]; _pot.add_child(c)
 	for k in MillPot.JAWS:
@@ -89,7 +94,7 @@ func setup(g: MillGame) -> void:
 	for s: float in [1.0, -1.0]:
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.position = LEAF; b.rotation.y = 0.0 if s > 0.0 else PI; add_child(b); _put("PourDoor", Vector3.ZERO, 0.0, true).reparent(b, false); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.65, 0.30, 5.2); c.shape = x; c.position = Vector3(1.32, -0.14, 0); b.add_child(c); _leaves.append(b)
 	var stand: Vector3 = MillLock.WHEELS[WHEEL][0]; var yaw: float = MillLock.WHEELS[WHEEL][1]; MillSolid.like(_put("Windlass", stand - MillTurn.STILL, yaw)); _hub = Node3D.new(); _hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(WHEEL) - MillTurn.STILL).translated_local(Vector3(0, 0, -0.03)); add_child(_hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(_hub, false)
-	for e: Array in LAMPS: _light(Vector3(e[0], FLOOR + GLASS, e[1]), Color(0.93, 0.96, 1.0), 9.0, 16.0)
+	for e: Array in LAMPS: _light(Vector3(e[0], FLOOR + GLASS, e[1]), Color(0.93, 0.96, 1.0), 20.0, 19.0)
 	_lever = _put("PourLever", LEVER, 0.0, true); hall.filth = was; hall.group = had
 	for e: Array in CHALK: var l := hall._painted(e[0], (e[1] as Vector3) + Vector3(0, FLOOR, 0), 180.0, 0.10); l.modulate = Color(0.86, 0.86, 0.82, 0.55); l.reparent(self, false)
 	if Air.kept(SKINS): _air = Air.new(SKINS, MillTurn.STILL + Vector3(0, FLOOR, 0)); _air.rest = MillYards.RINGS * 0.16
@@ -128,12 +133,16 @@ func _wound() -> void:
 	var m := MeshInstance3D.new(); m.mesh = mesh; m.layers = _ropes[0].layers; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m); MillYards.laid(m, true, true)
 
 
+## Each is a dish with its face down: what it throws falls on the floor and the walls, and the roof has only what comes back up.
 func _light(at: Vector3, col: Color, energy: float, reach: float) -> void:
-	var l := OmniLight3D.new(); l.position = at; l.light_color = col; l.light_energy = energy; l.omni_range = reach; l.omni_attenuation = 1.2; l.light_specular = 0.2; game.view.hall.hang(l); l.reparent(self, false)
+	var l := SpotLight3D.new(); l.position = at; l.rotation_degrees = Vector3(-90, 0, 0); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_attenuation = 1.0; l.spot_angle = 64.0; l.spot_angle_attenuation = 0.42; l.light_specular = 0.2
+	game.view.hall.hang(l); l.reparent(self, false)
 
 
 ## How far each thing that lights it is on (MillYards._burning), or that it cannot be seen from there.
-func lit(on: Dictionary) -> void: if _air != null: _air.throw(on)
+func lit(on: Dictionary) -> void:
+	var c: Color = on[MillYards.LAMPS]; for m in _panes: m.set_shader_parameter("colour", Vector3(c.r, c.g, c.b)); m.set_shader_parameter("glow", GLOWS)
+	if _air != null: _air.throw(on)
 func unlit() -> void: if _air != null: _air.leave()
 
 

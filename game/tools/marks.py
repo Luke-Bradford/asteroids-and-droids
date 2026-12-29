@@ -1117,6 +1117,55 @@ def melt():
         yield f"soot{k}", sooted(k + 190).resize((480, 315), Image.LANCZOS)
     for k in (1, 2, 3):
         yield f"spat{k}", spattered(k + 10)
+    for k in (1, 2):
+        yield f"trail{k}", trodden(k + 40)
+    for k in (1, 2, 3):
+        yield f"drift{k}", dusted(k + 50)
+
+
+def trodden(seed, w=800, h=300):
+    """Three metres of a way across a steel floor that everybody took: its tread rubbed pale, scratched along, a heel here and there. No edge to it but
+    at its ends, where the next begins."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    across, along = np.abs(y - h / 2) / (h / 2) + (noise(w, h, 150, 5) - 0.5) * 0.55, np.abs(x - w / 2) / (w / 2)
+    soft = np.clip((1.0 - across) / 0.70, 0, 1) * np.clip((1.0 - along) / 0.06, 0, 1) * np.clip((h / 2 - np.abs(y - h / 2)) / 20, 0, 1)
+    soft = soft * soft * (3 - 2 * soft)
+    lines = Image.new("RGBA", (w, h), (150, 146, 134, 0))
+    pen = ImageDraw.Draw(lines)
+    for k in range(2600):
+        u, v, long, turn = q.uniform(0, w), q.normal(h / 2, h * 0.18), q.uniform(12, 80), math.radians(q.normal(0, 13))
+        pen.line((u, v, u + long * math.cos(turn), v + long * math.sin(turn)), fill=(178, 174, 160, int(q.uniform(20, 120))), width=1 if k % 6 else 2)
+    for k in range(9):
+        u, v, r, turn = q.uniform(w * 0.06, w * 0.94), q.normal(h / 2, h * 0.16), q.uniform(30, 90), q.uniform(0, 360)
+        pen.arc((u - r, v - r, u + r, v + r), turn, turn + q.uniform(8, 24), fill=(30, 29, 27, int(q.uniform(40, 100))), width=int(q.uniform(2, 4)))
+    a = np.asarray(lines.filter(ImageFilter.GaussianBlur(0.8)), np.float32).copy()
+    a[..., 3] = np.clip(np.maximum(a[..., 3], (0.03 + 0.15 * noise(w, h, 9) * noise(w, h, 60) * 2) * 255), 0, 255) * soft
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def dusted(seed, w=420, h=300):
+    """Dust and scale where no boot goes: thick in the middle, thin to nothing, with grit in it."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)) + (noise(w, h, 110, 5) - 0.5) * 0.7
+    edge = np.clip(np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / 30, 0, 1)
+    soft = np.clip((1.0 - d) / 0.8, 0, 1) * edge
+    fine = q.random((h, w)).astype(np.float32)
+    img = np.zeros((h, w, 4), np.float32)
+    tone = 0.75 + 0.5 * noise(w, h, 18)
+    for k, c in enumerate((92, 86, 77)):
+        img[..., k] = c * tone
+    img[..., 3] = np.clip(soft * (0.30 + 0.60 * noise(w, h, 34)) * (0.72 + 0.56 * fine), 0, 0.85) * 255
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    grit = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    pen = ImageDraw.Draw(grit)
+    for _ in range(420):
+        u, v = q.normal(w / 2, w * 0.19), q.normal(h / 2, h * 0.19)
+        rad, tone = abs(q.normal(0, 1.3)) + 0.5, int(q.uniform(22, 130))
+        pen.ellipse((u - rad, v - rad * 0.8, u + rad, v + rad * 0.8), fill=(tone, tone - 3, max(0, tone - 9), 235))
+    out.alpha_composite(grit)
+    return out
 
 
 def spattered(seed, w=420, h=300):
