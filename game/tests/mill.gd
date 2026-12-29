@@ -26,7 +26,7 @@ func _initialize() -> void:
 	print("MILL RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
 
 func _all_but_the_long() -> void:
-	_first_light(); _pilot(); _trips(); _flow(); _ports(); _grind_and_print(); _reclaim(); _keys(); _coolant(); _water(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _apart(); _enough()
+	_first_light(); _eases(); _pilot(); _trips(); _flow(); _ports(); _grind_and_print(); _reclaim(); _keys(); _coolant(); _water(); _phases(); _mill(); _way_out(); _tray(); _saves(); _aims(); _apart(); _enough()
 	_opening(); _sags(); _sheds(); _wheel(); _hot_lines(); _sticks(); _power_saves(); _port(); _digs(); _wears(); _ice(); _rock_saves()
 
 func _first_light() -> void:
@@ -35,6 +35,15 @@ func _first_light() -> void:
 	ok(s.cables[0].ends[0].machine == "cell" and s.cables[0].ends[1].machine == "", "one end already in the cell")
 	ok(s.plug(0, 1, "balcony", 0) == "", "the other goes in the panel"); run(s, 1); ok(s.live("balcony") and s.working("balcony"), "and there is light")
 	ok(s.aim()[0] != MillSim.new_game().aim()[0], "and a new aim"); s.unplug(0, 1); run(s, 1); ok(not s.live("balcony"), "pull it and it is dark")
+
+## The droid's lamp turns itself down for what is close, by all it sees.
+func _eases() -> void:
+	var far := MillGame.LAMP_NEAR; var open: Array[float] = [far, far, far, far, far]; var nose: Array[float] = [0.3, 0.3, 0.3, 0.3, 0.3]; var edge: Array[float] = [far, 0.3, far, far, far]; var in_it: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+	ok(MillGame.eased(open) == 1.0, "with nothing close the lamp is at full")
+	ok(MillGame.eased(nose) < 0.2, "with its nose on the wall it is well down: %.2f" % MillGame.eased(nose))
+	ok(MillGame.eased(edge) > MillGame.eased(nose) * 2.0 and MillGame.eased(edge) < 1.0, "one thing at the side takes less off it: %.2f" % MillGame.eased(edge))
+	ok(MillGame.eased(in_it) == MillGame.LAMP_LEAST, "and it never goes out")
+
 
 func _pilot() -> void:
 	var s := MillSim.new_game(); ok(s.lever("pilot") != "", "will not light without fuel"); var c := item(s, "Canister"); ok(s.fit("pilot", c) == "", "canister fits"); ok(s.items[c].where == "pilot0", "and stands in the cradle")
