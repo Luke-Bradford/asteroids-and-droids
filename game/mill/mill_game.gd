@@ -56,7 +56,7 @@ const LAMP_CARRIES := 0.45
 const LAMP_BIG := 0.45
 ## Nearer than this, in metres, what it falls on would burn white, and it turns itself down as a camera's lamp does: by all it sees, not by the
 ## nearest edge, and never to nothing. It looks straight ahead and four ways this far aside.
-const LAMP_NEAR := 1.7
+const LAMP_NEAR := 2.3
 const LAMP_LEAST := 0.1
 const LAMP_ASIDE := 0.42
 var _turned_down := 1.0
