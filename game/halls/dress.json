@@ -21,7 +21,7 @@
 "commons": {"far": ["Halo", "Hanging"], "leave": ["Creeper", "Trail", "Litter", "Rib", "Shell", "Balcony", "Planter", "Bench", "Counter", "Cups", "Kept", "End", "Portal", "Weld", "Floor", "Sill", "Garden", "Couch", "Table", "Halo", "FallenPanel", "Hanging"]},
 "crew_lock": {"leave": ["ApronCutA", "ApronCutB", "ApronDoor", "HullOutLock", "ApronEnd", "LockRoom", "LockDoor", "LeafBack"], "as": {"frame": "mill_frame", "bronze": "bronze", "cloth": "cloth"}},
 "fire": {"only": ["PartLead", "PartPipe"], "as": {"bone": "crew_cream"}},
-"garden": {"leave": ["Beans", "Greens", "Wheat"]},
+"garden": {"leave": ["Beans", "Greens", "Wheat"], "as": {"ceramic": "seed_case"}},
 "homes": {"leave": ["HomeShell", "HomeHead"]},
 "berths": {"as": {"glass": "crew_glass"}}
 }
