@@ -11,10 +11,8 @@ const STRIDE := 1.15
 const SWINGS := 21.0
 const BENDS := 38.0
 const ARMS := 9.0
-## What each joint adds to standing up straight, in degrees about x, y and z: with somebody's wrist in its hand; to knock; with its palm on a door.
-const HOLDS := {"UpperArm": [44, 0, -10], "Forearm": [52, 0, 0], "Hand": [0, -20, 0], "Fingers": [0, 0, 34], "Thumb": [0, -6, 12]}
-const KNOCKS := {"UpperArm": [58, 0, 2], "Forearm": [72, 0, 0], "Hand": [0, -80, 0], "Fingers": [0, 0, 70]}
-const PALM := {"UpperArm": [66, 0, 0], "Forearm": [38, 0, 0], "Hand": [68, 0, 0]}
+## What a hand that knocks has more than one that lies on a door: it is shut, and a little back.
+const FIST := {"Fingers": [0, 0, -72], "UpperArm": [-10, 0, 0]}
 ## How far a knock goes, in degrees at the elbow, and how fast it comes back.
 const RAPS := 24.0
 ## How far its head turns to either side and up or down, in radians, and how fast it follows.
@@ -34,7 +32,9 @@ var _at := Vector3.ZERO
 var _yaw := 0.0
 var _stride := 0.0
 var _walks := 0.0
-var _how := {}
+var _how := ""
+var _share := 0.0
+var _fist := 0.0
 var _head := Vector2.ZERO
 var _lean := 0.0
 var _jerk := 0.0
@@ -67,7 +67,7 @@ func show_as(dt: float) -> void:
 	_jerk = move_toward(_jerk, 0.0, dt * 3.0); _lean = move_toward(_lean, 0.0, dt * 5.0)
 	if n.what >= MillNurse.WAITS: _up = move_toward(_up, 1.0, dt / RISES)
 	elif n.what < MillNurse.WAITS: _up = 0.0
-	model.blanket.visible = _up < 0.05
+	model.blanket.visible = _up < 0.05; model.cape.visible = not model.blanket.visible
 	if _up <= 0.0: _sits(s, dt); return
 	# From the stool to where it stands, and then wherever it goes.
 	var far := _at.distance_to(n.at); if far > 4.0: _at = n.at; _yaw = n.yaw
@@ -96,14 +96,14 @@ func _more(turns: Dictionary, share: float) -> void:
 	for j: String in turns: var t: Array = turns[j]; var on: Node3D = model.joints[j]; on.basis = on.basis * Basis.from_euler(Vector3(t[0], t[1], t[2]) * PI / 180.0 * share)
 
 
+## With somebody's wrist in its hand, or that hand on a door, or shut to knock on it: from standing up straight into the one, and back before the other.
 func _holds(n: MillNurse, dt: float) -> void:
-	var wants: Dictionary = {}; match n.what:
-		MillNurse.HOLDS, MillNurse.CROSSES: wants = {HOLDS: 1.0}
-		MillNurse.KNOCKS: wants = {KNOCKS: 1.0}
-		MillNurse.LISTENS, MillNurse.STAYS: wants = {PALM: 1.0}
-	for h: Dictionary in [HOLDS, KNOCKS, PALM]:
-		_how[h] = move_toward(_how.get(h, 0.0), wants.get(h, 0.0), dt * EASES * 0.5); if _how[h] > 0.0: _more(h, smoothstep(0.0, 1.0, _how[h]) * smoothstep(0.5, 1.0, _up))
-	if _lean > 0.0: _more({"Forearm": [-RAPS * _lean, 0, 0]}, 1.0)
+	var to := "holds" if n.what in [MillNurse.HOLDS, MillNurse.CROSSES] else "palm" if n.what in [MillNurse.KNOCKS, MillNurse.LISTENS, MillNurse.STAYS] else ""
+	if _how != to and _share <= 0.0: _how = to
+	_share = move_toward(_share, 1.0 if _how == to and to != "" else 0.0, dt * EASES * 0.5); _fist = move_toward(_fist, 1.0 if n.what == MillNurse.KNOCKS else 0.0, dt * 3.0)
+	if _how != "" and _up >= 1.0: model.pose(_how, "stand", smoothstep(0.0, 1.0, _share))
+	if _fist > 0.0: _more(FIST, _fist)
+	if _lean > 0.0: _more({"Forearm": [RAPS * _lean, 0, 0]}, 1.0)
 
 
 ## A leg goes forward with its knee bent and comes back straight, and the whole of it sinks a little between.
@@ -113,7 +113,7 @@ func _legs(n: MillNurse) -> void:
 	for k in 2:
 		var l := "" if k == 0 else "L"; var p := fposmod(_stride + 0.5 * k, 1.0) * TAU; var swing := sin(p) * SWINGS * _walks; var knee := maxf(0.0, cos(p)) * BENDS * _walks + 4.0 * _walks
 		_more({"Thigh" + l: [swing + knee * 0.35, 0, 0], "Shin" + l: [-knee, 0, 0], "Foot" + l: [knee * 0.65 - swing, 0, 0]}, 1.0); low = maxf(low, absf(sin(p)))
-		if k == 1 or _how.get(HOLDS, 0.0) < 0.1: _more({"UpperArm" + l: [-swing * ARMS / SWINGS, 0, 0], "Forearm" + l: [8.0 * _walks, 0, 0]}, 1.0)
+		if k == 1 or _share < 0.1: _more({"UpperArm" + l: [-swing * ARMS / SWINGS, 0, 0], "Forearm" + l: [8.0 * _walks, 0, 0]}, 1.0)
 	(model.joints.Hips as Node3D).position.y -= 0.77 * (1.0 - cos(deg_to_rad(SWINGS * low * _walks)))
 	var foot := int(_stride * 2.0); if foot != _foot: _foot = foot; game.air.at("tread%d" % randi_range(1, 4), _at, 0.32, 1.25 if n.home else 1.0, 12.0)
 
@@ -124,7 +124,7 @@ func _look(s: MillSim, n: MillNurse, dt: float) -> void:
 			var k := n.who if n.what == MillNurse.HOLDS else n._nearest(s)
 			# At the wrist, while it counts; else at whoever's it is.
 			if k >= 0 and k < s.about.size(): _face(hand() if n.counts > 1.5 else s.about[k] + Vector3(0, 1.2, 0), dt); return
-		MillNurse.KNOCKS, MillNurse.LISTENS, MillNurse.STAYS: _head = _head.lerp(Vector2(0.0, -0.35 if n.what != MillNurse.LISTENS else -0.1), minf(1.0, dt * 1.5)); _set_head(); return
+		MillNurse.KNOCKS, MillNurse.LISTENS, MillNurse.STAYS: _head = _head.lerp(Vector2(0.0, 0.0 if n.what != MillNurse.LISTENS else 0.25), minf(1.0, dt * 1.5)); _set_head(); return
 	_head = _head.lerp(Vector2.ZERO, minf(1.0, dt * 2.0)); _set_head()
 
 

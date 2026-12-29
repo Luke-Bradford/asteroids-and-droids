@@ -48,8 +48,8 @@ const SNIPS := 0.5
 const BURNS := 2.5
 ## Where the Sitter sits, facing the door, and from there the middle of its trunk, its head, its arms and its legs; and how much light gets to
 ## each, for there is a blanket round it.
-const SITS := Vector3(41.7, 0, -19.3)
-const PARTS_AT: Array[Vector3] = [Vector3(0, 0.95, 0.12), Vector3(0, 1.36, 0.08), Vector3(0, 0.80, 0.34), Vector3(0, 0.45, 0.30)]
+const SITS := Vector3(41.7, 0, -19.15)
+const PARTS_AT: Array[Vector3] = [Vector3(0, 0.85, 0.13), Vector3(0, 1.16, 0.24), Vector3(0.29, 0.67, 0.50), Vector3(0, 0.47, 0.36)]
 const COVERS: Array[float] = [1.0, 0.7, 0.30, 0.25]
 ## The sheets there are: five in the racks, bright as when they were packed, and an old one on the trolley. Where, how turned, how good.
 const LIES: Array = [[Vector3(14.0, 1.25, -25.2), 0.0, 1.0], [Vector3(14.0, 1.25, -24.9), 0.0, 1.0], [Vector3(16.2, 1.25, -25.2), 0.0, 1.0], [Vector3(18.4, 1.25, -25.2), 0.0, 1.0], [Vector3(18.4, 1.25, -24.9), 0.0, 1.0], [Vector3(27.0, 1.05, -8.0), 90.0, 0.35]]

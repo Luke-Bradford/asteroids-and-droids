@@ -20,6 +20,8 @@ const FAR := 50.0
 const SLICES := 15
 const NIGH := 22.0
 const STITCHES := 60
+## In how many pieces the aisle of the ward throws light back.
+const THROWS := 6
 
 var game: MillGame
 ## Held up against the sun, and not turned to send it.
@@ -29,6 +31,7 @@ var _here := false
 var _hub := Node3D.new()
 var _shaft: SpotLight3D
 var _glow: OmniLight3D
+var _thrown: Array[OmniLight3D] = []
 var _leaf: AnimatableBody3D
 var _sent: Array[SpotLight3D] = []
 var _drawn := []
@@ -249,7 +252,18 @@ func show_as(dt: float) -> void:
 	_lever.rotation.x = lerp_angle(_lever.rotation.x, 0.6 if game.sim.parasol.held else -0.6, 1.0 - exp(-dt * 8.0))
 	var g := game.sim.parasol.glare; _slide(); _hub.rotation.y = -g.turn; var sent := g.beams(); while _sent.size() < sent.size(): _sent.append(_beam())
 	for k in _sent.size(): _sent[k].visible = k < sent.size(); if k < sent.size(): _aim(_sent[k], sent[k])
-	_glow.light_energy = 1.1 * (1.0 - g.laced)
+	_glow.light_energy = 1.1 * (1.0 - g.laced); _throws(g)
+
+
+## What the floor of the ward throws back of the light that comes down through its roof on to the aisle: that is what the room is seen by, and
+## it goes down the aisle with the blade.
+func _throws(g: MillGlare) -> void:
+	while _thrown.size() < THROWS:
+		var l := OmniLight3D.new(); l.light_color = WARM; l.omni_range = 11.0; l.omni_attenuation = 0.9; l.light_specular = 0.25; l.light_volumetric_fog_energy = 0.0; add_child(l); _thrown.append(l)
+	var aisle := MillNurse.WARD.position.y + 3.2; var end := MillNurse.WARD.end.y - 3.2
+	for k in THROWS:
+		var z := lerpf(aisle, end, (k + 0.5) / THROWS); var l := _thrown[k]; var much := 0.0; for j in 3: much += g.falls(Vector3(39.7, 0.02, z + (j - 1) * (end - aisle) / THROWS / 3.0)) / 3.0
+		l.position = Vector3(39.7, 0.55, z); l.light_energy = 1.5 * much; l.visible = much > 0.01
 
 
 func _beam() -> SpotLight3D:
