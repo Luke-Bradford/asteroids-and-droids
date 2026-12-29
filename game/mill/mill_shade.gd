@@ -69,3 +69,6 @@ static func now(p: ShaderMaterial, g: MillGlare) -> void:
 func is_now(g: MillGlare) -> void:
 	for p in _paints: now(p, g)
 	_needle.visible = g.laced < 1.0; _needle.position = Vector3(lerpf(MillGlare.IN, MillGlare.OUT, g.laced) + 0.35, MillGlare.HIGH - 0.10, 0.02); _needle.rotation_degrees = Vector3(24, 18, -38)
+
+
+func turns(angle: float) -> void: _tell("turned", angle)
