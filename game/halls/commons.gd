@@ -86,7 +86,7 @@ func build(with_power := true) -> void:
 	# What they left on purpose, over the counter and on it, and what they did to the last door.
 	put("Cups", Vector3(0, 0, COUNTER.z)); put("Kept", COUNTER, -90)
 	# The lamp over that door burns whether this room has power or not: it is not this room that feeds it.
-	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 1.3, 7.5)
+	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 2.6, 7.5)
 	# And down on the step, where the cup stands.
 	var step := SpotLight3D.new(); step.position = LAST + Vector3(0.1, 1.9, -1.75); step.rotation_degrees = Vector3(-72, 180, 0); step.spot_angle = 22; step.spot_range = 5; step.spot_angle_attenuation = 1.6; step.light_color = Color(1.0, 0.72, 0.44); step.light_energy = 5.0; step.shadow_enabled = true; hang(step); group = "commons"
 	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.80, 11.6), 0.0 if whole else 20.0)
