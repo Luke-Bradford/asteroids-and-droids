@@ -88,6 +88,8 @@ godot --path game                       # run it
   step of the story leads to the next. `AAD_SANDBOX=1 PART=stone godot --path game -s tests/sleeve_play.gd` plays the Gate (`stone`, `walk`,
   `lift`, `fall`, `house`, `ring`), and `tests/forty_play.gd` the ending (`door`, `sits`, `table`, `feeds`, `boards`, `goes`). Two droids do
   it in parts 21 and 22 of `tests/net_play.gd`.
+- `godot --headless --path game -s tests/whole.gd` takes one game from the first waking to the last goodbye by nothing but what the ship asks for,
+  and saves and loads it between each; `SAY=1` prints what it asks for (about two minutes). `dev/step_cost.gd` measures one stride of the rules.
 - `godot --headless --path game -s tests/voyage.gd` tests the journey, `tests/turn.gd` the refinery that turns, `tests/pot.gd` its furnace,
   `tests/over.gd` flying across, `tests/home.gd` the homes at its other end, and `tests/heart.gd` the furnace at work aboard. `AAD_SANDBOX=1
   PART=sail godot --path game -s tests/voyage_play.gd` plays going there (`sail`, `cross`, `fall`), and `tests/yards_play.gd` the place
