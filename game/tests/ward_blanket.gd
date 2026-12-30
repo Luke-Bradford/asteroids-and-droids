@@ -46,8 +46,8 @@ func _init() -> void:
 	s.free(); print("WARD BLANKET %d checks, %d failed" % [good + bad, bad]); quit(1 if bad else 0)
 
 
-## Its right arm lifted, as the game lifts it: into which pose, how much of the way, how far its hand is shut, how far on a knock is.
-const LIFTED: Array[Array] = [["holds", 0.25, 0, 0], ["holds", 0.5, 0, 0], ["holds", 0.75, 0, 0], ["holds", 1.0, 0, 0], ["palm", 0.25, 0, 0], ["palm", 0.5, 0, 0],
+## Its right arm lifted, as the game lifts it: into which pose, how much of the way, how far its hand is shut, how far on a knock is; and how far it is round a wrist.
+const LIFTED: Array[Array] = [["holds", 0.25, 0, 0], ["holds", 0.5, 0, 0], ["holds", 0.75, 0, 0], ["holds", 1.0, 0, 0], ["holds", 1.0, 0, 0, 0.5], ["holds", 1.0, 0, 0, 1.0], ["palm", 0.25, 0, 0], ["palm", 0.5, 0, 0],
 	["palm", 0.75, 0, 0], ["palm", 1.0, 0, 0], ["palm", 1.0, 0.5, 0], ["palm", 1.0, 1.0, 0], ["palm", 1.0, 1.0, 0.5], ["palm", 1.0, 1.0, 1.0]]
 ## From where it is looked at then: degrees round it from its right side on to behind it, and how high. And how far off: beside it, or a step away.
 const ROUND: Array[int] = [0, 25, 50, 75, 90, 110, 135]
@@ -68,6 +68,9 @@ func _covers(s: SitterModel) -> void:
 		s.pose(l[0], "stand_wrapped", smoothstep(0.0, 1.0, l[1]))
 		for j: String in MillNurseBody.FIST: _turned(s, j, MillNurseBody.FIST[j], l[2])
 		for j: String in MillNurseBody.RAPS: _turned(s, j, MillNurseBody.RAPS[j], l[3])
+		if l.size() > 4:
+			var was := _palm(s); for j: String in MillNurseBody.ROUND: _turned(s, j, MillNurseBody.ROUND[j], l[4])
+			ok(_palm(s).distance_to(was) < 0.005, "closing round a wrist, %.1f of the way, its palm stays under it: %.1f mm" % [l[4], _palm(s).distance_to(was) * 1000.0])
 		s._lay()
 		var cloth := TriangleMesh.new(); _cloth = _faces(s); cloth.create_from_faces(_cloth); var worst := 0.0; var from := ""; var gone := 0; var through := ""
 		for turn in ROUND:
@@ -87,6 +90,10 @@ func _knocks(s: SitterModel) -> void:
 		for j: String in MillNurseBody.RAPS: _turned(s, j, MillNurseBody.RAPS[j], drawn)
 		s._lay(); far.append((_reach(s) - door) * 100.0)
 	ok(absf(far[0]) < 0.8, "its fist lands on the door: %.1f cm short of it" % far[0]); ok(far[1] > 5.0, "and is drawn back first: %.1f cm" % far[1])
+
+
+## The middle of its right palm, as MillNurseBody.palm() has it.
+func _palm(s: SitterModel) -> Vector3: return (_place(s, s.joints.Hand).origin + _place(s, s.joints.Fingers).origin) * 0.5
 
 
 ## How far in front of it its right hand reaches, with its fingers as they are.

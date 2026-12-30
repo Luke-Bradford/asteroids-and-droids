@@ -31,6 +31,8 @@ var sits := 0.0
 var _sats: Array[Vector2] = [Vector2(0, -1)]
 ## The fingers of either hand close joint by joint as "Fingers" is turned, for they are shapes too: how many degrees, and which shape.
 var _curls: Array[Vector2] = [Vector2(FLAT, -1)]
+## The fingers of its right hand are bent so many degrees more, past their first joints, than those are.
+var hooks := 0.0
 var _hands: Array[MeshInstance3D] = []
 var _was := {}
 
@@ -59,7 +61,7 @@ static func _named(m: MeshInstance3D, k: int) -> String: return (m.mesh as Array
 
 
 func _process(_dt: float) -> void:
-	for k in 2: _close(_hands[k], _turned(k == 1))
+	for k in 2: _close(_hands[k], _turned(k == 1) + (hooks if k == 0 else 0.0))
 	if cape.visible: _lay()
 
 
