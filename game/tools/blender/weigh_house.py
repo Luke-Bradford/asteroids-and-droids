@@ -32,10 +32,9 @@ PAGES = {
     "wall": (2048, ["HouseLow", "HouseSplit", "HouseOpen", "HouseBay", "HouseBayB", "HouseBayC", "HouseTops", "HouseOver", "HouseRoof", "HouseCrown"]),
     "floor": (2048, ["HouseFloor", "HouseGallery", "HouseUnder", "HouseFront"]),
     "gear": (2048, ["HouseBars", "HouseGate", "HouseBolt", "HouseLever", "HouseRack", "HouseReed", "HouseFoot", "HouseRail", "HouseWindow", "HouseSeat", "HouseDoor", "HouseLamps"]),
-    "out": (2048, ["HouseShell", "HouseSkin", "HouseCells", "HousePorch"]),
+    "shade": (256, ["HouseShade"]),
     "things": (2048, ["Sleeve1", "Sleeve2", "SleeveFoot", "Stone20", "Stone40", "Stone60"]),
 }
-OUTSIDE = ["out"]
 AIR = "-7.2,-0.2,-8.4,7.2,14.4,8.4 0.5 384"
 LIGHT = "lamps stair"
 SUN = [-0.22, -0.74, -0.60, 6.9, 0.79, 0.89, 1.0]  # as it comes in at the door, in Blender's axes; how strong; its colour
@@ -632,167 +631,23 @@ def lamps():
     return p
 
 
-# --- out of doors --------------------------------------------------------------------------------------------------
+# --- between this and the outside ------------------------------------------------------------------------------------
 
-def bed(p, a, b, y0, y1, out, seed):
-    """What pulls, seen in section where the floor stops: dark blocks edge to edge between two plates."""
-    a, b, out = Vector(a), Vector(b), Vector(out)
-    way, long, q = (b - a).normalized(), (b - a).length, random.Random(seed)
-    for y in (y0 + 0.010, y1 - 0.010):
-        p.box("hull_plate", frame_of((a + b) / 2 + Vector((0, y, 0)) - out * 0.02, (0, 1, 0), out), (long, 0.020, 0.05), 0.003)
-    n = round(long / 0.34)
-    for k in range(n):
-        c = a + way * (long * (k + 0.5) / n) + Vector((0, (y0 + y1) / 2, 0)) - out * (0.026 + q.uniform(0, 0.006))
-        p.box("gate_bed", frame_of(c, (0, 1, 0), out), (long / n - 0.010, y1 - y0 - 0.046, 0.03), 0.004)
-
-
-def skin_panel():
-    """Two metres of her side, from under the floor to where the roof begins."""
-    p = Raw("HouseSkin")
-    w = at()
-    for x in (-0.985, 0.985):
-        p.box("shadow", w @ at(x, 5.6, -0.03), (0.03, 10.6, 0.01), 0)
-    for y in (3.555, 7.205):
-        p.box("shadow", w @ at(0, y, -0.03), (1.94, 0.03, 0.01), 0)
-    for a, b in ((0.02, 3.55), (3.56, 7.2), (7.21, TOP)):
-        shell(p, "gate_hide", w @ at(0, (a + b) / 2, -0.014), (1.984, b - a, 0.028), 0.02, 0.006)
-        for x in (-0.93, 0.93):
-            for y in (a + 0.09, (a + b) / 2, b - 0.09):
-                dot(p, w @ at(x, y, 0), 0.012)
-    loft(p, "gate_hide", w @ at(0, 5.5, -0.002), [(0.15, 10.2, 0.006, 0.0), (0.15, 10.2, 0.006, 0.004), (0.085, 10.14, 0.006, 0.034), (0.075, 10.13, 0.006, 0.036)], n=2)  # pressed in, to keep it from drumming
-    p.box("hull_dark", w @ at(0, 0.0, -0.016), (2.0, 0.05, 0.045), 0.004)
-    return p
-
-
-def skins():
-    """The rest of what is seen from outside: over the door, up to the roof's edge, the far end, the bed all round and the underside."""
-    p = Raw("HouseShell")
-    o = X + 0.3
+def shade():
+    """How she looks from outside is the ring's business (tools/blender/ring.py, and those pieces throw no shadow). This is the plate between, that
+    nobody sees: shut everywhere but at the door and the window, so that the sun comes in there and by no crack."""
+    p = Raw("HouseShade")
+    o, y0 = X + 0.22, -0.20
+    wall = [(-Z - 0.25, y0), (Z + 0.25, y0), (Z + 0.25, HIGH + 0.26), (LEVEL, HIGH + 0.26), (-Z - 0.25, LOW + 0.20)]
     for s in (-1, 1):
-        for k in range(8):
-            z = -7 + 2 * k
-            w = at(s * o, 0, z, 90 * s)
-            a, b = roof_at(z - 1) + 0.31, roof_at(z + 1) + 0.31
-            l, r = (b, a) if s > 0 else (a, b)
-            p.slab("gate_hide", w @ at(0, 0, -0.014), [(-0.992, TOP + 0.01), (0.992, TOP + 0.01), (0.992, r), (-0.992, l)], 0.028, 0.004)
-        p.box("gate_hide", at(s * o, 5.6, -8.15, 90 * s) @ at(0, 0, -0.016), (0.30, 11.4, 0.028), 0.004)
-        p.box("gate_hide", at(s * o, 7.0, 8.15, 90 * s) @ at(0, 0, -0.016), (0.30, 14.6, 0.028), 0.004)
-        bed(p, (s * (o - 0.0), 0, -8.3), (s * (o - 0.0), 0, 8.3), -0.4, -0.02, (s, 0, 0), 5 + s)
-    w = at(0, 0, -8.3, 180)
-    for a, b in ((2.42, 5.2), (5.21, 8.0), (8.01, TOP)):
-        shell(p, "gate_hide", w @ at(0, (a + b) / 2, -0.014), (1.984, b - a, 0.028), 0.02, 0.006)
-    for x in (-0.985, 0.985):
-        p.box("shadow", w @ at(x, 6.5, -0.032), (0.03, 8.4, 0.01), 0)
-    for y in (5.205, 8.005):
-        p.box("shadow", w @ at(0, y, -0.032), (1.94, 0.03, 0.01), 0)
-    p.box("gate_hide", w @ at(0, 11.1, -0.016), (14.6, 0.42, 0.028), 0.004)
-    for s in (-1, 1):
-        p.box("gate_hide", w @ at(s * 7.15, 5.45, -0.016), (0.30, 10.9, 0.028), 0.004)
-        p.box("hull_dark", w @ at(s * 1.0, 1.22, -0.005), (0.10, 2.44, 0.035), 0.006)
-    p.box("hull_dark", w @ at(0, 2.40, -0.005), (2.1, 0.09, 0.035), 0.006)
-    bed(p, (1.6, 0, -8.3), (o, 0, -8.3), -0.4, -0.02, (0, 0, -1), 3)
-    f = at(0, 0, 8.3)
-    for k in range(7):
-        x = -6 + 2 * k
-        p.box("gate_hide", f @ at(x, 2.70, -0.014), (1.984, 5.40, 0.028), 0.006)
-        p.box("gate_hide", f @ at(x, 11.78, -0.014), (1.984, 5.02, 0.028), 0.006)
-    for s in (-1, 1):
-        p.box("gate_hide", f @ at(s * 7.15, 7.0, -0.016), (0.30, 14.6, 0.028), 0.004)
-    bed(p, (-o, 0, 8.3), (o, 0, 8.3), -0.4, -0.02, (0, 0, 1), 4)
-    p.box("hull_plate", at(0, -0.405, 0), (14.6, 0.010, 16.6), 0)
-    # Along the top of the walls, where the roof does not reach: without this the sun came in at the corners.
-    for s in (-1, 1):
-        x = s * (X + 0.16)
-        for a, b in ((Vector((x, LOW + 0.20, -Z - 0.30)), Vector((x, HIGH + 0.27, LEVEL))), (Vector((x, HIGH + 0.27, LEVEL - 0.02)), Vector((x, HIGH + 0.27, Z + 0.30)))):
-            p.box("hull_dark", aim(a, b), (0.40, (b - a).length, 0.030), 0.004)
-    # What feeds the lamp over the door, in a pipe, along where nobody reaches.
-    p.tube("steel", w @ Vector((-7.0, 2.86, 0.052)), w @ Vector((7.0, 2.86, 0.052)), 0.016, 10)
-    for k in range(15):
-        p.box("hull_dark", w @ at(-6.9 + 13.8 * k / 14, 2.86, 0.026), (0.045, 0.075, 0.052), 0.003)
-    fit.box(p, w @ at(2.6, 2.86, 0.002), 0.30, 0.24, 0.09, "gate_hide", 0, 4)
-    shell(p, "hull_dark", w @ at(0, 2.86, 0.052), (0.62, 0.15, 0.060), 0.03, 0.008)
-    p.box("strip_dead", w @ at(0, 2.86, 0.0835), (0.52, 0.06, 0.006), 0.002)
-    mark(p, w @ at(0, 4.35, 0), "house", 0.62)
-    mark(p, w @ at(0, 3.55, 0), "gate", 0.30)
-    # The door, slid along outside on its two rails, and the pin that has kept it there.
-    d = at(1.85, 1.15, -8.42, 180)
-    shell(p, "hull_dark", d @ at(0, 0, -0.050), (1.80, 2.30, 0.09), 0.05, 0.012)
-    shell(p, "gate_hide", d @ at(0, 0, 0.000), (1.62, 2.12, 0.012), 0.05, 0.005)
-    for y in (-0.55, 0.55):
-        shell(p, "gate_hide", d @ at(0, y, 0.008), (1.30, 0.70, 0.010), 0.08, 0.004)
-    for y in (2.40, -0.02):
-        p.box("steel", at(1.05, y + 0.02, -8.375), (3.9, 0.045, 0.020), 0.003)
-    for x in (1.25, 2.45):
-        p.box("hull_dark", at(x, 2.40, -8.405), (0.14, 0.22, 0.020), 0.004)
-        p.lathe("steel", at(x, 2.425, -8.375, 0, FACE), [(0, -0.020), (0.045, -0.020), (0.036, -0.008), (0.036, 0.008), (0.045, 0.020), (0, 0.020)], 18)
-    p.pipe("gate_grip", [d @ Vector(q) for q in ((0.72, -0.26, 0.006), (0.72, -0.26, 0.070), (0.72, 0.26, 0.070), (0.72, 0.26, 0.006))], 0.015, 0.035, 12)
-    p.lathe("steel", at(0.915, 2.42, -8.395), [(0, -0.10), (0.010, -0.09), (0.010, 0.06), (0.026, 0.062), (0.026, 0.074), (0, 0.076)], 12)
-    p.pipe("webbing", [(0.915, 2.49, -8.395), (0.93, 2.30, -8.44), (0.90, 2.10, -8.445), (0.925, 1.98, -8.44)], 0.006, 0.05, 6)
-    return p
-
-
-def cells():
-    """Two metres of the roof from outside, eave to back: cells in their frames, and it looks the sun in the face."""
-    p = Raw("HouseCells")
-    out = frame_of((0, LOW, -Z), (0, HIGH - LOW, LEVEL + Z), (0, LEVEL + Z, -(HIGH - LOW)))  # x runs the other way here
-    w = out @ at(0, 0, 0.3)
-    p.box("hull_plate", w @ at(0, SLOPE / 2, -0.03), (2.0, SLOPE + 0.6, 0.02), 0)
-    for k in range(6):
-        c = w @ at(0, 0.95 + k * 1.90, 0.0)
-        p.box("para_boom", c, (1.94, 1.86, 0.030), 0.004)
-        for i in range(2):
-            for j in range(2):
-                p.box("para_cell", c @ at((i - 0.5) * 0.95, (j - 0.5) * 0.91, 0.016), (0.92, 0.88, 0.004), 0)
-    p.box("hull_plate", at(0, HIGH + 0.29, (LEVEL + 8.3) / 2), (2.0, 0.02, 8.3 - LEVEL), 0)
-    p.box("gate_hide", at(0, HIGH + 0.305, 5.65), (1.98, 0.02, 5.2), 0.004)
-    return p
-
-
-def porch():
-    p = Raw("HousePorch")
-    x0, z0, x1, z1 = -9.6, -11.4, 1.6, -8.0
-    rects = [(x0 + k * 1.4, z0 + j * 1.55, x0 + (k + 1) * 1.4, min(z0 + (j + 1) * 1.55, -8.3)) for k in range(8) for j in range(2)]
-    q = random.Random(8)
-    for a, b, c, d in [*rects, (-9.6, -8.3, -7.3, -6.0), (-9.6, -6.0, -7.3, -3.4), (-9.6, -3.4, -7.3, -0.8), (-9.6, -0.8, -7.3, 2.0)]:
-        p.box("hull_dark", at((a + c) / 2, -0.010 + q.uniform(-0.001, 0), (b + d) / 2), (c - a - 0.008, 0.020, d - b - 0.008), 0.003)
-    p.box("shadow", at((x0 + x1) / 2, -0.03, (z0 + z1) / 2), (x1 - x0 - 0.02, 0.01, z1 - z0), 0)
-    p.box("shadow", at(-8.45, -0.03, -3.0), (2.28, 0.01, 10.0), 0)
-    bed(p, (x0, 0, z0), (x1, 0, z0), -0.25, -0.02, (0, 0, -1), 1)
-    bed(p, (x1, 0, z0), (x1, 0, -8.3), -0.25, -0.02, (1, 0, 0), 2)
-    bed(p, (x0, 0, z0), (x0, 0, 2.0), -0.25, -0.02, (-1, 0, 0), 6)
-    bed(p, (x0, 0, 2.0), (-7.3, 0, 2.0), -0.25, -0.02, (0, 0, 1), 7)
-    p.box("hull_plate", at((x0 + x1) / 2, -0.245, (z0 + z1) / 2), (x1 - x0, 0.010, z1 - z0), 0)
-    p.box("hull_plate", at(-8.45, -0.245, -3.15), (2.3, 0.010, 10.3), 0)
-    # The post the wire is made fast to.
-    m = at(-9.0, 0, -10.2)
-    loft(p, "hull_dark", m @ up(), [(0.34, 0.34, 0.03, 0.0), (0.34, 0.34, 0.03, 0.022), (0.20, 0.20, 0.03, 0.03), (0.17, 0.17, 0.03, 0.12), (0.15, 0.15, 0.03, 1.58), (0.13, 0.13, 0.03, 1.60)], n=3)
-    for a in (-1, 1):
-        for b in (-1, 1):
-            nut(p, m @ at(a * 0.135, 0.022, b * 0.135), 0.013)
-    p.lathe("steel", m @ at(0, 1.5, 0), [(0.080, -0.07), (0.108, -0.066), (0.108, 0.066), (0.080, 0.07)], 24)
-    # Three stones on a sling, hung by the door for whoever is short of one.
-    x, z = 0.95, -10.9
-    m = at(x + 0.23, 0, z)
-    loft(p, "hull_dark", m @ up(), [(0.32, 0.30, 0.03, 0.0), (0.32, 0.30, 0.03, 0.022), (0.17, 0.17, 0.03, 0.03), (0.14, 0.14, 0.03, 0.10), (0.13, 0.13, 0.03, 1.78), (0.11, 0.11, 0.03, 1.80)], n=3)
-    for a in (-1, 1):
-        for b in (-1, 1):
-            nut(p, m @ at(a * 0.13, 0.022, b * 0.12), 0.012)
-    p.box("steel", at(x - 0.13, 1.68, z), (0.66, 0.070, 0.045), 0.006)
-    p.box("steel", aim(Vector((x + 0.17, 1.30, z)), Vector((x - 0.12, 1.66, z))), (0.035, 0.46, 0.030), 0.004)
-    p.pipe("gate_grip", [(x - 0.48, 1.67, z), (x - 0.55, 1.67, z), (x - 0.555, 1.80, z), (x - 0.50, 1.86, z)], 0.015, 0.04, 12)
-    for s in (-1, 1):
-        rows = []
-        for y in (1.72, 1.40, 0.95, 0.62, 0.26, 0.17):
-            c = Vector((x - 0.27 + s * 0.062, y, z))
-            rows.append([c + Vector(q_) for q_ in ((-0.020, 0, -0.152), (0.020, 0, -0.152), (0.020, 0, -0.149), (-0.020, 0, -0.149))])
-        skin(p, "webbing", rows)
-        skin(p, "webbing", [[Vector((r.x, r.y, 2 * z - r.z)) for r in row] for row in rows])
-        for k in range(3):
-            p.box("webbing", at(x - 0.27 + s * 0.062, 0.913 - 0.36 * k, z), (0.040, 0.004, 0.300), 0.001)
-        p.box("webbing", at(x - 0.27 + s * 0.062, 1.722, z), (0.040, 0.004, 0.300), 0.001)
-    for k in range(3):
-        cut_stone(p, at(x - 0.27, 1.04 - 0.36 * k, z, 180 * (k % 2)), 60, 40 + k, 7)
-    mark(p, at(0.0, 0.0, -8.9) @ up(0, 0, 0, 4), "scuff", 0.6)
+        w = at(s * o, 0, 0, 90 * s)
+        p.slab("gate_frame", w, [(-s * z, y) for z, y in (wall if s < 0 else wall[::-1])], 0.03, 0)
+    for z, bits in ((-Z - 0.21, ((-o, -0.96, y0, LOW + 0.2), (0.96, o, y0, LOW + 0.2), (-0.96, 0.96, 2.40, LOW + 0.2))), (Z + 0.24, ((-o, o, y0, G + 0.44), (-o, o, 9.2, HIGH + 0.26)))):
+        for a, b, c, d in bits:
+            p.box("gate_frame", at((a + b) / 2, (c + d) / 2, z), (b - a, d - c, 0.03), 0)
+    p.box("gate_frame", ROOF @ at(0, SLOPE / 2, -0.22), (2 * o, SLOPE + 0.5, 0.03), 0)
+    p.box("gate_frame", at(0, HIGH + 0.24, (LEVEL + Z) / 2 + 0.1), (2 * o, 0.03, Z - LEVEL + 0.4), 0)
+    p.box("gate_frame", at(0, y0, 0), (2 * o, 0.03, 2 * Z + 0.5), 0)
     return p
 
 
@@ -977,18 +832,16 @@ def sleeve_foot():
 
 def stands():
     """What is set down more than once, or not drawn where it is: place and turn."""
-    out = {"HouseLow": [], "HouseSplit": [], "HouseOpen": [], "HouseBay": [], "HouseBayB": [], "HouseBayC": [], "HouseSkin": []}
+    out = {"HouseLow": [], "HouseSplit": [], "HouseOpen": [], "HouseBay": [], "HouseBayB": [], "HouseBayC": []}
     lined = [side(1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [side(-1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [at(x, 0, -8) for x in (-6, -4, -2, 2, 4, 6)] + [at(x, 0, 8, 180) for x in (-6, -4, -2, 0, 2, 4, 6)]
     for k, w in enumerate(lined):
         out["HouseOpen" if k in (11, 21) else "HouseSplit" if k in (2, 6, 9, 13, 18, 24, 27) else "HouseLow"].append(w)
     for k, w in enumerate([side(1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [side(-1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [at(x, 0, -8) for x in (-6, -4, -2, 0, 2, 4, 6)]):
         out["HouseBayB" if k in (2, 11, 20) else "HouseBayC" if k in (4, 9, 14, 17) else "HouseBay"].append(w)
     seven = [at(x) for x in (-6, -4, -2, 0, 2, 4, 6)]
-    for n in ("HouseRoof", "HouseCrown", "HouseGallery", "HouseUnder", "HouseCells"):
+    for n in ("HouseRoof", "HouseCrown", "HouseGallery", "HouseUnder"):
         out[n] = seven
     out["HouseOver"] = [at(x, 0, 8, 180) for x in (-6, -4, -2, 0, 2, 4, 6)]
-    o = X + 0.3
-    out["HouseSkin"] = [at(s * o, 0, z, 90 * s) for s in (-1, 1) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [at(x, 0, -8.3, 180) for x in (-6, -4, -2, 2, 4, 6)]
     out["HouseReed"] = [at(PIVOT[0], 0.125, PIVOT[1])]
     out["HouseLever"] = [at(-5.2, 1.05, 7.85)]
     out["Sleeve1"], out["Sleeve2"] = [at(-2.2, 0.67, -1.6, 180)], [at(-0.4, 0.67, 5.4, 180)]
@@ -1000,7 +853,6 @@ def stands():
 
 
 THINGS = ("Sleeve1", "Sleeve2", "SleeveFoot", "Stone20", "Stone40", "Stone60")
-OUT = ("HouseShell", "HouseSkin", "HouseCells", "HousePorch")
 
 
 def eyes():
@@ -1013,32 +865,12 @@ def eyes():
     return [(x, -z, y) for x, y, z in out]
 
 
-def looks():
-    """And from outside: on the porch and along the strip, from the wire, from the ring, and from under."""
-    out = [(x, y, z) for x in (-9.2, -7, -4.5, -2, 0, 1.3) for y in (0.4, 1.1, 1.8) for z in (-11.8, -10.4, -9)] + [(-8.4, y, z) for y in (0.4, 1.7) for z in (-7, -4, -1, 1.7)]
-    out += [(x, y, z) for x in (-34, -12, 12, 34) for y in (-14, 3, 24) for z in (-34, -6, 14, 60)] + [(0, y, z) for y in (-16, 6, 28) for z in (-30, 45)] + [(0, 1.2, -6), (0.5, 1.6, -7.4), (0, 40, 0), (4, 3, -12), (2.6, 0.8, -10.6)]
-    return [(x, -z, y) for x, y, z in out]
-
-
-def behind(name, mat, n, c):
-    """Is this the back of something that is laid down, or hung, with its back to what nobody gets behind? n: the way it faces, c: where it is; both in
-    Blender's axes. `only_seen` keeps these, because a ray through a joint finds them."""
-    if name in ("HouseFloor", "HouseGallery"):
-        return n.z < -0.9 and mat in ("gate_deck", "gate_kick")
-    if name == "HousePorch":
-        return n.z < -0.9 and mat in ("hull_dark", "shadow") and c.z > -0.04 or n.z > 0.9 and mat == "hull_plate"
-    if name == "HouseShell":
-        return n.z > 0.9 and mat == "hull_plate" and c.z < 0 or mat == "gate_hide" and (abs(n.x) > 0.9 and abs(c.x) > 7.0 and abs(c.y) < 7.1 and n.x * c.x < 0 or abs(n.y) > 0.9 and abs(c.y) > 8.1 and abs(c.x) < 6.9 and n.y * c.y < 0)
-    if name == "HouseCells":
-        return n.z < -0.6
-    return name == "HouseSkin" and mat == "gate_hide" and n.y > 0.9
-
-
 def backs(ob):
+    """The undersides of what is laid down: `only_seen` keeps these, because a ray through a joint finds them."""
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     names = [m.name for m in ob.data.materials]
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if behind(ob.name, names[f.material_index], f.normal, f.calc_center_median())], context="FACES")
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if ob.name in ("HouseFloor", "HouseGallery") and f.normal.z < -0.9 and names[f.material_index] in ("gate_deck", "gate_kick")], context="FACES")
     bm.to_mesh(ob.data)
     bm.free()
 
@@ -1049,7 +881,7 @@ def draw():
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/weigh_house.json").read_text()).items()})
     made = [low(), split(), opened(), high("HouseBay"), high("HouseBayB", 1), high("HouseBayC", 2), tops(), over(), roof("HouseRoof", ROOF, SLOPE), roof("HouseCrown", CROWN, Z - LEVEL),
             floor(), gallery(), under(), front(), bars(), gate(), bolt(), lever(), rack(), reed(), foot(), rail(), window(), seat(), door(), lamps(),
-            skins(), skin_panel(), cells(), porch(), sleeve(1), sleeve(2), sleeve_foot(), stone(20), stone(40), stone(60)]
+            shade(), sleeve(1), sleeve(2), sleeve_foot(), stone(20), stone(40), stone(60)]
     obs = [p.done() for p in made]
     for ob in obs:
         bpy.context.view_layer.objects.active = ob
@@ -1076,10 +908,9 @@ def main(out, quick=False):
     fit.settle_marks(obs, copies)
     if not quick:
         moves = {"HouseGate", "HouseLever", "HouseReed", *THINGS}
-        inner, outer = [o for o in obs if o.name not in moves and o.name not in OUT], [o for o in obs if o.name in OUT]
+        inner, outer = [o for o in obs if o.name not in moves and o.name != "HouseShade"], [o for o in obs if o.name == "HouseShade"]
         still = [o for o in copies if o.name.split("Copy")[0] not in moves]
         only_seen(inner, eyes(), also=[*outer, *still])
-        only_seen(outer, looks(), also=[*inner, *still])
         for ob in (o for o in obs if o.name.startswith("Sleeve")):
             only_seen([ob], [*round_about(ob, 90), *round_about(ob, 20)], keep=("strip", "shadow"))
     total = 0
@@ -1097,7 +928,7 @@ def main(out, quick=False):
             ob["page"], ob["dots"], ob["across"] = name, size, wide
     s = bpy.context.scene
     s["lane"], s["airy"], s["reach"], s["bright"] = [0.0, 4.0], 1, 20.0, 0.24
-    s["outside"], s["sun"] = OUTSIDE, SUN
+    s["sun"] = SUN
     s["passing"] = json.dumps({"floor": ["Sleeve", "Stone"], "gear": ["Sleeve", "Stone"], "wall": ["Sleeve", "Stone", "HouseRack"], "things": ["House"]})  # what is carried off leaves no shade behind
     s["lit"] = json.dumps([[*(round(v, 4) for v in (*e[0], *e[1])), round(e[2], 3), *e[3:]] for e in fit.LIT])
     s["stands"] = json.dumps({n: [[round(v, 4) for v in (*q.translation, *(c for r in range(3) for c in q.col[r].to_3d()))] for q in places] for n, places in where.items() if n not in THINGS})
