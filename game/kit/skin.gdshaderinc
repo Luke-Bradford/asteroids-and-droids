@@ -309,9 +309,11 @@ void fragment() {
 	// What is thrown on it is also what it shows, where it is metal or is seen from the side; and what is black by its paint is seen as well as that lets one.
 	vec3 falls = thrown(pos - ground, way) * mix(1.0, open, 0.6) / open; float black = smoothstep(0.022, 0.006, max(max(col.r, col.g), col.b)); RADIANCE = vec4(falls * mix(0.35, 1.0, max(me, black)), 1.0);
 #ifdef FOLDS
-	falls *= 1.5;
+	falls *= 1.5; vec3 near_by = vec3(0.0);
+#else
+	vec3 near_by = on_coil(pos - ground, way) * mix(1.0, open, 0.6) / open; RADIANCE.rgb += near_by * mix(0.35, 1.0, me);
 #endif
-	IRRADIANCE = vec4(falls * mix(1.0, 9.0, black), 1.0);
+	IRRADIANCE = vec4(falls * mix(1.0, 9.0, black) + near_by * mix(1.0, 4.0, black), 1.0);
 #elif defined(SHAFT)
 	IRRADIANCE = vec4(thrown(here, lies * way) * mix(1.0, open, 0.6) / open, 1.0);
 #else

@@ -194,7 +194,7 @@ func walk() -> void:
 	for x: float in [HAND_GAP.x, HAND_GAP.y]: _ends(Vector3(x, y, z + HAND))
 	put("Gate11", Transform3D(Basis.IDENTITY, Vector3(-41.6, y, z))); put("Gate1", Transform3D(Basis.IDENTITY, Vector3(41.6, y, z))); put("Tally", Transform3D(Basis.IDENTITY, Vector3(-40.25, y, z + 1.02)))
 	var c := MillRing.CLAMP; put("Jaw", Transform3D(Basis.IDENTITY, Vector3(c.x, y, c.z))); put("Jaw", Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD) * Basis.from_scale(Vector3(1, 1, -1)), Vector3(-c.x, y, c.z)))
-	put("Seat", Transform3D(Basis.IDENTITY, MillRing.post(1).origin - MillGate.AT)); var w: Vector3 = MillGate.WIRE[1]; put("WirePost", Transform3D(Basis(Vector3.UP, 0.4), Vector3(w.x, y, w.z)))
+	put("Seat", Transform3D(Basis.IDENTITY, MillRing.post(1).origin - MillGate.AT)); var w: Vector3 = MillGate.WIRE[1]; var back: Vector3 = MillGate.WIRE[0] - w; put("WirePost", Transform3D(Basis(Vector3.UP, atan2(-back.z, back.x)), Vector3(w.x, y, w.z)))
 	for i in 6: put("Rack", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(bay(i), MillRing.OFF, -RAIL - 0.152)))
 
 ## Where the handrail leaves off for the bar it ends on a post, and the cord under it is tied round that.
@@ -216,15 +216,22 @@ static func _wire_paint(thick: float) -> ShaderMaterial: var p := ShaderMaterial
 static var SHIP_LIES := MillGate.LIE.inverse() * (MillYards.SHIP - MillGate.PLACE)
 
 
-## One wire of stones. `all`: where each is, along x as it is threaded.
+## The five shapes a stone comes in, as tools/blender/ring.py has them (FORMS).
+const FORMS := ["A", "B", "C", "D", "E"]
+
+
+## One wire of stones. `all`: where each is, along x as it is threaded. No two beside one another are alike: which shape, how large within what it is to
+## whoever runs into it, and how pale.
 func strung(all: Array[Transform3D], close: bool) -> void:
 	# A row that the ship looks along is one heap of dots, and says nothing of a wire.
 	if specks and all.size() > 1 and absf((all[-1].origin - all[0].origin).normalized().dot((all[0].origin - SHIP_LIES).normalized())) > 0.985: return
+	var luck := RandomNumberGenerator.new(); luck.seed = hash(all[0].origin.snappedf(0.01)) if all else 0; var form := 0
 	for k in all.size():
-		if specks: _add("SpeckStone", all[k])
-		elif not close: _add("FarStoneA" if k % 2 else "FarStoneB", all[k])
+		if specks: _add("SpeckStone", all[k]); continue
+		form = (form + luck.randi_range(1, FORMS.size() - 1)) % FORMS.size(); var is_: String = FORMS[form]; var at := all[k].scaled_local(Vector3(luck.randf_range(0.9, 1.1), luck.randf_range(0.8, 1.15), luck.randf_range(0.8, 1.15)) * lerpf(0.68, 1.16, pow(luck.randf(), 1.2)))
+		if not close: _add("FarStone" + is_, at, luck.randf())
 		else:
-			var m := put(["StoneA", "StoneB", "StoneC", "StoneD"][k % 4], all[k]); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("LumpA" if k % 2 else "LumpB"); f.transform = all[k]; f.material_override = lump(); f.layers = FAR_LAYER; f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
+			var m := put("Stone" + is_, at); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("Lump" + is_); f.transform = at; f.material_override = lump(); f.layers = FAR_LAYER; f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
 
 
 ## A frame of light girder that the wires are stretched on: one across at every row of them, and four that hold those together. `at`: its middle, its

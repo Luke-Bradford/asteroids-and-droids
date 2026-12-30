@@ -11,6 +11,7 @@ uniform bool alone = false;                   // it is on no length, and no blin
 uniform vec3 way_light = vec3(0.0);            // what the open way in the middle throws on a face square to it, one metre off; see MillRingLook.SHINES
 uniform float out_share = 0.0;                // how far the twelfth's blind is out, 0 to 1
 const vec3 FACES = vec3(0.0, 0.6340, -0.7733); const vec3 FOOT = vec3(0.0, -0.7733, -0.6340);
+#include "res://kit/ring_bounce.gdshaderinc"
 varying flat vec2 which_; varying vec3 lit; varying vec3 nrm; varying vec3 from_mid;
 float dice(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float grain(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dice(i), dice(i + vec2(1, 0)), f.x), mix(dice(i + vec2(0, 1)), dice(i + vec2(1, 1)), f.x), f.y); }
@@ -50,6 +51,7 @@ void fragment() {
 		float gap = max(line_(at.x, 4.133, 0.05), line_(at.y, 2.042, 0.05)); col *= 1.0 - 0.8 * gap;
 		col += vec3(0.016) * (line_(at.x + 0.06, 4.133, 0.03) + line_(at.y + 0.05, 2.042, 0.025)) * 0.5;
 	}
+	else if (which_.y < -0.5) col *= 0.5 + which_.x; // stones, which were not all broken off one rock
 	NORMAL = normalize((VIEW_MATRIX * vec4(way, 0.0)).xyz);
 	float share = 1.0;
 	if (which_.y > -0.5) { // the sun comes past the edge of its blind, or it does not
@@ -62,5 +64,6 @@ void fragment() {
 	vec3 to_mid = turn * normalize(vec3(0.0, 0.28, 0.96));
 	vec3 n_ = transpose(turn) * way; float d2 = max(dot(from_mid, from_mid), 400.0); vec3 way_in = way_light * max(dot(n_, -from_mid) / sqrt(d2), 0.0) / sqrt(d2);
 	vec3 falls = way_in + vec3(0.050, 0.051, 0.055) + vec3(0.110, 0.110, 0.100) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 2.0);
-	RADIANCE = vec4(falls * mix(1.0, 2.0, dark_) / keep, 1.0); IRRADIANCE = vec4(falls * mix(1.0, 12.0, dark_) / keep, 1.0); // black panels: see kit/skin.gdshaderinc
+	vec3 near_by = abs(which_.y) < 0.5 ? bounced(lit.x, -n_.z, mix(-37.4, 36.5, out_share)) : vec3(0.0);
+	RADIANCE = vec4((falls * mix(1.0, 2.0, dark_) + near_by * 0.35) / keep, 1.0); IRRADIANCE = vec4((falls * mix(1.0, 12.0, dark_) + near_by * mix(1.0, 4.0, dark_)) / keep, 1.0); // black panels: see kit/skin.gdshaderinc
 }

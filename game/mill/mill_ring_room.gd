@@ -106,9 +106,12 @@ func _put_leaves(foot: Transform3D) -> MultiMeshInstance3D:
 	var all: Array = []; for k in LEAVES * 2: all.append([foot * _leaf(k), Color(LIES, 0, 0, 0)])
 	var m := _look._multi(MillRingLook.near().pieces["Leaf"], all); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; var own := m.multimesh.mesh.duplicate() as Mesh; m.multimesh.mesh = own; for k in own.get_surface_count(): own.surface_set_material(k, MillRingLook.near().clad("Leaf", own.surface_get_material(k).resource_name))
 	return m
-## Where one of them is held. There is none where a hoop goes round.
+## How far one was bent by hands, or by whatever flew into it, past what warmth does to it: most are as they were made.
+static func _bent(k: int) -> float: var luck := RandomNumberGenerator.new(); luck.seed = 7000 + k; return luck.randf_range(0.3, 1.0) if luck.randf() < 0.18 else luck.randf_range(-0.06, 0.10)
+## Where one of them is held. There is none where a hoop goes round, and here and there one has gone. No two were cut to one length.
 static func _leaf(k: int) -> Transform3D:
-	var side := -1.0 if k < LEAVES else 1.0; var x := (float(k % LEAVES) + 0.5) / LEAVES * MillRing.LONG - MillRing.LONG * 0.5; var hoop := absf(x - roundf(x / MillRingLook.BAY) * MillRingLook.BAY) < 0.82; return Transform3D(Basis(Vector3.RIGHT, -0.7 * side - 0.25), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * (0.001 if hoop else 1.0)), Vector3(x, 3.945, 0))
+	var side := -1.0 if k < LEAVES else 1.0; var x := (float(k % LEAVES) + 0.5) / LEAVES * MillRing.LONG - MillRing.LONG * 0.5; var luck := RandomNumberGenerator.new(); luck.seed = 1900 + k; x += luck.randf_range(-0.3, 0.3); var gone := absf(x - roundf(x / MillRingLook.BAY) * MillRingLook.BAY) < 0.82 or luck.randf() < 0.13; var knocked := 5.0 if _bent(k) > 0.2 else 1.0; var own := Basis(Vector3.UP, luck.randf_range(-0.07, 0.07) * knocked) * Basis(Vector3.BACK, luck.randf_range(-0.03, 0.03) * knocked) * Basis.from_scale(Vector3(luck.randf_range(0.65, 1.3), 1.0, luck.randf_range(0.60, 1.08)))
+	return Transform3D(Basis(Vector3.RIGHT, -0.7 * side - 0.25), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * 0.001) if gone else own, Vector3(x, 3.945, 0))
 
 
 ## Thousands of stones on wires, side by side with the way one goes, and none in it. The wires are stretched between two looms.
@@ -172,7 +175,7 @@ func show_as(dt: float) -> void:
 	var r := rules(); var foot := MillRing.length(0); MillRingLook.star_turned(_star, game.camera.global_position); _look.parted(game.camera.global_position - MillGate.AT)
 	if absf(r.along - _out) > 0.0005: _out = r.along; _draw_out(foot, MillRing.FROM_X + r.along, r.shade())
 	if absf(r.kelvin - _was) > 0.2:
-		_was = r.kelvin; for k in LEAVES * 2: var u := float(k % LEAVES) / LEAVES; var t := lerpf(STANDS_AT.x, STANDS_AT.y, u); _leaves.multimesh.set_instance_custom_data(k, Color(lerpf(LIES, STANDS, smoothstep(t - 4.0, t + 4.0, r.kelvin)), 0, 0, 0))
+		_was = r.kelvin; for k in LEAVES * 2: var u := float(k % LEAVES) / LEAVES; var t := lerpf(STANDS_AT.x, STANDS_AT.y, u); _leaves.multimesh.set_instance_custom_data(k, Color(lerpf(LIES, STANDS, smoothstep(t - 4.0, t + 4.0, r.kelvin)) + _bent(k), 0, 0, 0))
 	var want := 1.0 if r.cold() else 0.0; var off := 0.0 if r.strap else 1.0
 	if _slack != want or _loose != off: _slack = move_toward(_slack, want, dt * 0.12); _loose = move_toward(_loose, off, dt * 0.35); _lay_strap(smoothstep(0.0, 1.0, _slack), smoothstep(0.0, 1.0, _loose))
 

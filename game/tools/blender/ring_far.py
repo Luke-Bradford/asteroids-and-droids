@@ -17,7 +17,7 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
-from ring import BAND, BAY, OFF, OUTER, PANEL, RAIL, STRIPS, TUBE, WIDE, depth, drawn, spot  # noqa: E402
+from ring import BAND, BAY, FORMS, OFF, OUTER, PANEL, RAIL, STRIPS, TUBE, WIDE, depth, drawn, formed, spot  # noqa: E402
 from shapes import TO_BLENDER, aim, at  # noqa: E402
 
 SKINS = json.loads((Path(__file__).resolve().parents[2] / "halls/skins.json").read_text(encoding="utf8"))
@@ -266,18 +266,23 @@ def bar():
     return p.done()
 
 
-def stone(name, seed, fine=1):
-    p = Far(name)
+def stone(form, seed, fine=1):
+    """The five of tools/blender/ring.py. `fine`: 2 for one that stands in for its near one, 1 for one that is never seen from near."""
+    p, q = Far(("FarStone" if fine == 1 else "Lump") + form), random.Random(seed)
+    flats = [(Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1))).normalized(), q.uniform(0.33, 0.43)) for _ in range(FORMS[form][1])] + [(Vector((0, 0.25, 1)).normalized(), 0.36)]
     made = bmesh.ops.create_icosphere(p.bm, subdivisions=fine, radius=0.5)
     push = Vector((seed * 3.3, seed * 1.9, 0))
     for v in made["verts"]:
-        v.co *= 1.05 + 0.34 * noise.noise(v.co * 1.9 + push)
+        c = v.co * (1.03 + 0.24 * noise.noise(v.co * 1.7 + push))
+        for n, d in flats:
+            c -= n * max(0.0, c.dot(n) - d) * 0.9
+        v.co = formed(c, form)
     for f in p.bm.faces:
         f.smooth = True
         for l in f.loops:
-            l[p.paint] = (*SKINS["ring_stone"]["colour"], 1.0)
+            l[p.paint] = (*SKINS[FORMS[form][4]]["colour"], 1.0)
     p.bm.normal_update()
-    return p.done(False, 62)  # at this size a stone has no edges but its worst
+    return p.done(False, 38)  # at this size a stone has no edges but its worst
 
 
 def speck():
@@ -380,7 +385,7 @@ def house():
 
 def main(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), stone("FarStoneA", 1), stone("FarStoneB", 2), stone("LumpA", 1, 2), stone("LumpB", 3, 2), girder(), speck(), house()
+    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), *(stone(f, s, n) for n in (1, 2) for f, s in zip("ABCDE", (1, 2, 3, 5, 8))), girder(), speck(), house()
     path = Path(folder) / "ring_far.glb"
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_texcoords=True, export_normals=True, export_materials="EXPORT", export_vertex_color="NAME",

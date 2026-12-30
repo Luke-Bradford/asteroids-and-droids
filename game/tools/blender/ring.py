@@ -31,6 +31,7 @@ TUBE, INNER, OUTER = 3.9, 4.12, 4.5
 OFF, RAIL = 6.0, 4.7  # how far off the blinds are, and their rails to either side
 OUT_BY, BAND = 144.9, 155.0  # from the ring's middle to a length, and to the hoop, which is round
 PANEL, WIDE = 6.0, 9.0  # one breadth of blind
+WIRE, FALLS = 0.011, math.atan2(56.8, 100.1)  # the wire from the house to the walk: half as thick as it is, and how steeply it comes down (MillGate.WIRE)
 SHEETS = Path(__file__).resolve().parents[2] / "assets/marks"
 
 
@@ -842,14 +843,29 @@ def box_by_roller():
 
 
 def wire_post():
-    """Where the wire from the house ends. It stands in the walk's kerb, in the gap that the handrail has there."""
+    """Where the wire from the house ends, on a pulley whose lips are no higher than the wire, so that one sees it lie there: +x is toward the house. It stands in the walk's kerb, in the gap that the handrail has there. The wire comes down
+    to a point 1.7 m over the walk, which is where it first touches the pulley; from there it is drawn here: over the pulley in its groove, down the far
+    side, and to a turnbuckle by the foot."""
     p = Raw("WirePost")
-    pipe(p, "ring_frame", [Vector((0, -0.1, 0)), Vector((0, 1.60, 0))], 0.05, 18)
-    bx(p, "ring_frame2", at(0, 0.02, 0), (0.30, 0.04, 0.30), 0.006)
-    spun(p, "ring_alu", at(0, 1.70, 0, 0, FACE), [(0.03, -0.05), (0.13, -0.05), (0.13, -0.025), (0.10, 0), (0.13, 0.025), (0.13, 0.05), (0.03, 0.05)], 40)
-    for z in (-0.07, 0.07):
-        bx(p, "ring_frame2", at(0, 1.66, z), (0.09, 0.22, 0.02), 0.004)
-    pipe(p, "ring_frame", [Vector((0, 1.45, 0)), Vector((0.55, 0.0, 0.0))], 0.026, 7)
+    lies = 0.10 + WIRE  # how far from the axle the wire's middle runs
+    x, y = lies * math.sin(FALLS), 1.70 - lies * math.cos(FALLS)
+    pipe(p, "ring_frame", [Vector((x, -0.1, 0)), Vector((x, y - 0.165, 0))], 0.05, 18)
+    bx(p, "ring_frame2", at(x - 0.03, 0.02, 0), (0.34, 0.04, 0.24), 0.006)
+    spun(p, "ring_alu", at(x, y, 0, 0, FACE), [(0.016, -0.036), (0.034, -0.036), (0.036, -0.012), (0.082, -0.010), (0.086, -0.028), (0.117, -0.028), (0.119, -0.023), (0.108, -0.0125), (0.102, -0.009), (0.10, 0), (0.102, 0.009), (0.108, 0.0125), (0.119, 0.023), (0.117, 0.028), (0.086, 0.028), (0.082, 0.010), (0.036, 0.012), (0.034, 0.036), (0.016, 0.036)], 40)
+    bx(p, "ring_frame2", at(x, y - 0.158, 0), (0.12, 0.026, 0.126), 0.005)
+    for z in (-0.054, 0.054):
+        bx(p, "ring_frame2", at(x, y - 0.06, z), (0.075, 0.19, 0.016), 0.004)
+    pipe(p, "ring_alu", [Vector((x, y, -0.074)), Vector((x, y, 0.074))], 0.016, 10)
+    pipe(p, "ring_frame", [Vector((x + 0.03, 1.36, 0)), Vector((0.55, 0.0, 0.0))], 0.026, 7)
+    round_ = [Vector((x + lies * math.cos(a), y + lies * math.sin(a), 0)) for a in (math.pi / 2 + FALLS + (math.pi / 2 - FALLS) * k / 8 for k in range(9))]
+    pipe(p, "ring_alu", [*round_, Vector((x - lies, 0.78, 0))], WIRE, 8)
+    pipe(p, "ring_frame2", [Vector((x - lies, 0.86, 0)), Vector((x - lies, 0.66, 0))], 0.019, 8)
+    for z in (-0.021, 0.021):
+        pipe(p, "ring_frame2", [Vector((x - lies, 0.67, z)), Vector((x - lies, 0.35, z))], 0.007, 6)
+    for h in (0.655, 0.355):
+        bx(p, "ring_frame2", at(x - lies, h, 0), (0.034, 0.03, 0.064), 0.003)
+    pipe(p, "ring_alu", [Vector((x - lies, 0.35, 0)), Vector((x - lies, 0.12, 0))], 0.010, 7)
+    bx(p, "ring_frame2", at(x - lies, 0.085, 0), (0.05, 0.10, 0.014), 0.003)
     return p.done()
 
 
@@ -907,9 +923,9 @@ def bar():
 
 
 def leaf():
-    """One leaf of two metals: brass on one side and steel on the other, held along one edge at nought and reaching to +z. Warmth curls it: see kit/leaf."""
+    """One leaf of two metals, both dull and grey: a tab a hand wide, held along one edge at nought and reaching to +z. Warmth curls it: see kit/skin."""
     p = Raw("Leaf")
-    n, wide, long = 6, 0.46, 0.86
+    n, wide, long = 6, 0.15, 0.86
     for mat, y in (("ring_leaf", 0.004), ("ring_leaf2", -0.004)):
         slot = p._slot(mat)
         vs = [[p.bm.verts.new((x * wide / 2 * (1 if k < n else 0.93), y, 0.03 + (long - 0.03) * k / n)) for x in (-1, 1)] for k in range(n + 1)]
@@ -917,9 +933,8 @@ def leaf():
             f = p.bm.faces.new((a[0], a[1], b[1], b[0]))
             f.material_index, f.smooth = slot, True
             p.inward.append((f, f.calc_center_median() + Vector((0, y * 100, 0))))
-    bx(p, "ring_frame2", at(0, 0.0, 0.0), (0.52, 0.045, 0.07), 0.006)
-    for x in (-0.18, 0.18):
-        nut(p, at(x, 0.022, 0), 0.013)
+    bx(p, "ring_black2", at(0, 0.0, 0.0), (0.18, 0.025, 0.04), 0.005)
+    nut(p, at(0, 0.012, 0), 0.012, "ring_black2")
     return p.done()
 
 
@@ -937,12 +952,29 @@ def number(name, sign):
 
 # --- the yard ------------------------------------------------------------------------------------------------
 
-def stone(name, seed, sign, mat="ring_stone"):
+# No two rocks break alike: how long, high and deep one is, how many flat sides it has, how much it thins toward one end, and how deep its waist is.
+FORMS = {
+    "A": ((1.00, 1.00, 1.00), 7, 0.0, 0.0, "ring_stone"),   # a lump
+    "B": ((1.12, 0.62, 1.02), 9, 0.0, 0.0, "ring_stone2"),  # a slab
+    "C": ((1.24, 0.78, 0.82), 12, 0.25, 0.0, "ring_stone3"),  # long, and split all round
+    "D": ((1.02, 0.98, 0.90), 9, 0.75, 0.0, "ring_stone"),  # a wedge
+    "E": ((1.22, 0.86, 0.92), 3, -0.2, 0.42, "ring_stone2"),  # two that grew together
+}
+
+
+def formed(c, form):
+    (x, y, z), _, thins, waist, _ = FORMS[form]
+    near = 1 - thins * (c.x + 0.1) - waist * math.exp(-((c.x - 0.10) / 0.13) ** 2)
+    return Vector((c.x * x, c.y * y * near, c.z * z * (0.35 + 0.65 * near)))
+
+
+def stone(form, seed, sign):
     """A metre across, drilled through along x; a few of its sides were split flat, and in one of those is what it weighs or who asked to be left."""
+    name, many, mat = "Stone" + form, FORMS[form][1], FORMS[form][4]
     import bmesh
     p, q = Raw(name), random.Random(seed)
     made = bmesh.ops.create_icosphere(p.bm, subdivisions=3, radius=0.5)
-    flats = [(Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1))).normalized(), q.uniform(0.33, 0.43)) for _ in range(9)] + [(Vector((0, 0.25, 1)).normalized(), 0.36)]
+    flats = [(Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1))).normalized(), q.uniform(0.33, 0.43)) for _ in range(many)] + [(Vector((0, 0.25, 1)).normalized(), 0.36)]
     push = Vector((seed * 3.3, seed * 1.9, 0))
     for v in made["verts"]:
         c = v.co * (1 + 0.24 * noise.noise(v.co * 1.7 + push) + 0.08 * noise.noise(v.co * 4.5 + push))
@@ -950,7 +982,7 @@ def stone(name, seed, sign, mat="ring_stone"):
             over = c.dot(n) - d
             if over > 0:
                 c -= n * over * 0.94
-        v.co = c
+        v.co = formed(c, form)
     slot = p._slot(mat)
     for f in p.bm.faces:
         f.material_index, f.smooth = slot, True
@@ -1239,7 +1271,7 @@ def porch():
 
 PAGES = {
     "frame": (2048, ["TubePlain", "TubeHatch", "TubeNew", "TubeGone", "Cap", "Hoop", "Bay", "Post0", "Post1", "Post2", "Post3", "Girth0", "Girth1", "Girth2", "Girth3", "Outrigger", "Rail", "Wrist", "N12", "N1", "N11"]),
-    "walk": (2048, ["Walk", "Hand", "Bearer", "Gate11", "Gate1", "Jaw", "Seat", "Tally", "WirePost", "Bar", "Rack", "Roller", "Leaf", "StoneA", "StoneB", "StoneC", "StoneD", "StoneNamed", "Girder", "Eye", "Splice", "Clamp", "Bush", "Saddle", "Head"]),
+    "walk": (2048, ["Walk", "Hand", "Bearer", "Gate11", "Gate1", "Jaw", "Seat", "Tally", "WirePost", "Bar", "Rack", "Roller", "Leaf", "StoneA", "StoneB", "StoneC", "StoneD", "StoneE", "StoneNamed", "Girder", "Eye", "Splice", "Clamp", "Bush", "Saddle", "Head"]),
     "cloth": (2048, ["ClothA", "ClothB", "ClothC", "Spreader", "Roll"]),
     "house": (2048, ["QuiltA", "QuiltB", "QuiltC", "QuiltTwin", "Plate", "Pipes", "HouseCorner", "HouseDoor", "HouseWindow", "HouseKeel", "HousePorch"]),
 }
@@ -1251,7 +1283,7 @@ def draw():
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((SHEETS / "ring.json").read_text()).items()})
     obs = [sector("TubePlain", 1, "plain"), sector("TubeHatch", 2, "hatch"), sector("TubeNew", 3, "new"), sector("TubeGone", 4, "gone"), cap(), hoop_frame(), bay(), *(post(k) for k in range(4)), *(girth(k) for k in range(4)),
            outrigger(), rail(), rack(), wrist(), number("N12", "n12"), number("N1", "n1"), number("N11", "n11"), spreader(), roll(), roller(), walk(), handrail("Hand"), bearer(), gate("Gate11", "eleven"), gate("Gate1", "one"), jaw(), seat(),
-           splice(), clamp(), bush(), saddle(), head(), box_by_roller(), wire_post(), bar(), leaf(), stone("StoneA", 1, "kg60"), stone("StoneB", 2, "name1", "ring_stone2"), stone("StoneC", 3, "kg40"), stone("StoneD", 5, "name4"), named(), girder(), yard_eye(),
+           splice(), clamp(), bush(), saddle(), head(), box_by_roller(), wire_post(), bar(), leaf(), stone("A", 1, "kg60"), stone("B", 2, "name1"), stone("C", 3, "kg40"), stone("D", 5, "name4"), stone("E", 8, "kg60"), named(), girder(), yard_eye(),
            clad("QuiltA", 3, "quilt"), clad("QuiltC", 4, "mended"), clad("QuiltB", 5, "loose"), clad("QuiltTwin", 8, "twin"), clad("Plate", 9, "plate"), clad("Pipes", 11, "pipes"), house_corner(), house_door(), house_window(), keel(), porch()]
     for name, seed, kind in (("ClothA", 1, "plain"), ("ClothB", 2, "patched"), ("ClothC", 3, "torn")):
         obs += [cloth(name, seed, False, kind), cloth(name, seed, True)]

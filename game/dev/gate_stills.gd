@@ -19,8 +19,8 @@ func _wanted(name: String) -> bool: var only := OS.get_environment("ONLY"); retu
 
 
 ## The body is held where it is told, or it drifts off while the eye settles.
-func _hold(at: Vector3, to: Vector3, n: int) -> void:
-	for k in n: g.body.position = at - Vector3(0, MillGame.EYE, 0); g.body.velocity = Vector3.ZERO; g._was_at = g.body.position; var d := to - at; g.yaw = atan2(-d.x, -d.z); g.pitch = atan2(d.y, Vector2(d.x, d.z).length()); await process_frame
+func _hold(at: Vector3, to: Vector3, n: int) -> void: for k in n: _stand(at, to); await process_frame
+func _stand(at: Vector3, to: Vector3) -> void: g.body.position = at - Vector3(0, MillGame.EYE, 0); g.body.velocity = Vector3.ZERO; g._was_at = g.body.position; var d := to - at; g.yaw = atan2(-d.x, -d.z); g.pitch = atan2(d.y, Vector2(d.x, d.z).length())
 
 
 ## The way open, or shut; and with the boat seen in it, some seconds after she has gone through.
@@ -31,7 +31,8 @@ func _opens(name: String) -> void:
 func _take(name: String, at: Vector3, to: Vector3) -> void:
 	await _hold(at, to, 30); var was := Time.get_ticks_msec()
 	while Time.get_ticks_msec() < was + SETTLES: await _hold(at, to, 1)
-	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOTS"), name]); var told := [name]; for kind: Viewport.RenderInfoType in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_SHADOW]: told.append_array([root.get_render_info(kind, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000, root.get_render_info(kind, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)])
+	# In the very frame that is kept as well: let go of for one, it falls a hand's width, and where a rail stood before temporal smoothing leaves a row of grey blocks.
+	_stand(at, to); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOTS"), name]); var told := [name]; for kind: Viewport.RenderInfoType in [Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_TYPE_SHADOW]: told.append_array([root.get_render_info(kind, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000, root.get_render_info(kind, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)])
 	print("%s: %d k triangles in %d draws, and %d k in %d for shadows" % told)
 
 
