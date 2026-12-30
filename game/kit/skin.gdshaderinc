@@ -82,7 +82,12 @@ void fragment() {
 	vec2 at = UV2 * across;
 	vec2 dx = dFdx(at); vec2 dy = dFdy(at);
 	vec2 own = shift(floor(part * 211.0) + 1.0 + which);
-	vec4 far = textureGrad(age, at * 0.13 + own, dx * 0.13, dy * 0.13);
+#if defined(RING) && defined(FOLDS)
+	vec2 soft_x = vec2(0.035, 0.0); vec2 soft_y = vec2(0.0, 0.035); // looked up as if from further off: a stain with a sharp edge is one that dried, and nothing here was ever wet
+#else
+	const vec2 soft_x = vec2(0.0); const vec2 soft_y = vec2(0.0);
+#endif
+	vec4 far = textureGrad(age, at * 0.13 + own, dx * 0.13 + soft_x, dy * 0.13 + soft_y);
 	// A picture laid edge to edge shows where it repeats, so two copies lie at different shifts and a slow noise wanders between them.
 	float n = far.b * 5.0 + part * 7.0; float f = fract(n);
 	vec2 u = at / metres + own; vec2 ux = dx / metres; vec2 uy = dy / metres;
@@ -94,7 +99,7 @@ void fragment() {
 		scan = mix(scan, textureGrad(diff, less, ux, uy).rgb, much); a = mix(a, textureGrad(arm, less, ux, uy).rgb, much); bend = mix(bend, textureGrad(nor, less, ux, uy).xyz, much);
 	}
 	vec3 mean = textureLod(diff, vec2(0.5), 16.0).rgb; float even = textureLod(arm, vec2(0.5), 16.0).g;
-	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83, dy * 0.83);
+	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83 + soft_x, dy * 0.83 + soft_y);
 	vec3 m = texture(marks, UV2).rgb;
 #ifdef FOLDS
 	vec3 way = normalize(MODEL_NORMAL_MATRIX * (texture(folds, UV2).xyz * 2.0 - 1.0));
@@ -197,14 +202,14 @@ void fragment() {
 #if defined(RING) && defined(FOLDS)
 	{ // The face of it looks straight at the sun, which shows no hollow: what one sees is what a hundred years left. It was sewn of cloth a metre and a
 	  // half wide, no two lengths of it alike; the tapes went brown first; it is dirty where it was bent round the roller, along its hems, and in every crease.
-		vec3 lean = texture(folds, UV2).xyz * 2.0 - 1.0; vec2 q = on_it.xz + vec2(0.75, 0.75); vec2 cell = floor(q / 1.5); float lot = which * 1.37;
+		vec3 lean = textureLod(folds, UV2, max(3.0, textureQueryLod(folds, UV2).x)).xyz * 2.0 - 1.0; vec2 q = on_it.xz + vec2(0.75, 0.75); vec2 cell = floor(q / 1.5); float lot = which * 1.37;
 		col *= mix(0.80, 1.12, dice(cell + lot)) * mix(0.86, 1.08, dice(vec2(lot, 4.0))); col = mix(col, col * vec3(1.05, 0.93, 0.74), clamp(0.25 + 0.25 * (far.b - 0.35) + 0.6 * dice(cell.yx + lot + 7.0), 0.0, 1.0));
 		vec2 off_tape = abs(mod(on_it.xz + vec2(0.0, 0.75), 1.5) - 0.75); float px_ = max(length(vec2(dFdx(on_it.x), dFdy(on_it.x))), length(vec2(dFdx(on_it.z), dFdy(on_it.z)))) * 0.7;
 		vec2 tape = 1.0 - smoothstep(vec2(0.036 - px_), vec2(0.036 + px_), off_tape); float on_tape = max(tape.x, tape.y) * clamp(0.036 / max(px_, 0.036), 0.0, 1.0); col = mix(col, col * vec3(0.66, 0.55, 0.40), on_tape * (0.75 + 0.5 * (near.b - 0.35)));
 		vec2 by = 1.0 - smoothstep(vec2(0.034), vec2(0.075 + px_), off_tape); col *= 1.0 - 0.22 * max(by.x, by.y) * (1.0 - on_tape) * smoothstep(0.2, 0.6, near.b + far.b * 0.4);
 		float turn_ = (on_it.x + 2.75 + 0.18 * (far.a - 0.3) + 0.10 * sin(on_it.z * 0.9 + lot)) / 0.98; float bent_ = abs(fract(turn_ + 0.5) - 0.5) * 0.98; col *= 1.0 - (0.20 * exp(-pow(bent_ / 0.045, 2.0)) + 0.13 * exp(-pow(bent_ / 0.22, 2.0))) * (0.55 + 0.6 * near.b);
 		float hem_ = smoothstep(0.75, 0.0, 4.43 - abs(on_it.z) + (far.b - 0.35) * 0.2); col = mix(col, col * vec3(0.55, 0.50, 0.43), hem_ * 0.75); float hands = smoothstep(1.7, 0.4, on_it.z + 4.43) * smoothstep(0.10, 0.90, near.b); col *= 1.0 - 0.20 * hands;
-		float crease = smoothstep(0.05, 0.30, length(lean.xz)); col *= 1.0 - 0.42 * crease;
+		float crease = smoothstep(0.03, 0.55, length(lean.xz)); col *= 1.0 - 0.34 * crease;
 		// Each tape is held by two rows of thread. And what came through it left a hole with a burnt lip, seldom wider than a finger.
 		vec2 row_ = abs(off_tape - 0.027); vec2 run = on_it.zx; float fine_ = clamp(0.004 / max(px_, 0.004), 0.0, 1.0); vec2 thread = (1.0 - smoothstep(vec2(0.003), vec2(0.007 + px_), row_)) * step(vec2(0.35), fract(run / 0.024)); col *= 1.0 - 0.45 * fine_ * max(thread.x, thread.y);
 		for (int k = 0; k < 2; k++) {
@@ -212,7 +217,7 @@ void fragment() {
 			col *= 1.0 - 0.45 * exp(-pow(d / (w * 2.6 + soft), 2.0)) * min(1.0, w * 2.6 / soft); col = mix(col, vec3(0.004), (1.0 - smoothstep(w - soft, w + soft, d)) * min(1.0, w * w / (soft * soft)));
 		} r = mix(r, 0.85, max(crease, hem_) * 0.7); }
 	// The back of a blind is metal laid on the cloth, thin enough for some sun to come through it, and grit has made holes in it.
-	if (!FRONT_FACING) { col = vec3(0.30, 0.295, 0.28) * mix(0.75, 1.05, near.b); r = 0.42 + far.a * 0.2; me = 1.0; EMISSION = vec3(1.0, 0.86, 0.62) * (0.006 + 1.2 * pinholes(at)) * lets_by; }
+	if (!FRONT_FACING) { col = vec3(0.30, 0.295, 0.28) * mix(0.75, 1.05, near.b); r = 0.42 + far.a * 0.2; me = 0.65; EMISSION = vec3(1.0, 0.86, 0.62) * (0.006 + 1.2 * pinholes(at)) * lets_by; }
 #endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);

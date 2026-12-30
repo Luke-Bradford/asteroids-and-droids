@@ -59,5 +59,5 @@ void fragment() {
 	float keep = max(share, 0.004); ALBEDO = col * keep; ROUGHNESS = r; SPECULAR = s * keep; METALLIC = 0.0;
 	vec3 to_mid = turn * normalize(vec3(0.0, 0.28, 0.96));
 	vec3 n_ = transpose(turn) * way; float d2 = max(dot(from_mid, from_mid), 400.0); vec3 way_in = way_light * max(dot(n_, -from_mid) / sqrt(d2), 0.0) / sqrt(d2);
-	IRRADIANCE = vec4((way_in + vec3(0.018, 0.0186, 0.0204) + vec3(0.030, 0.030, 0.027) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 2.0)) / keep, 1.0);
+	IRRADIANCE = vec4((way_in + vec3(0.050, 0.051, 0.055) + vec3(0.110, 0.110, 0.100) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 2.0)) / keep, 1.0);
 }

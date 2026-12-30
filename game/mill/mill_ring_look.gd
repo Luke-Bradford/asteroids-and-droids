@@ -13,7 +13,7 @@ const ENDS := -37.4
 const SIX := 6.0
 ## How far from its middle a wrist is, and how far each length is turned from the next.
 const CORNER := 150.01
-const HAND_GAP := Vector2(-38.2, -35.8)
+const HAND_GAP := Vector2(-38.2, -35.8); const HAND := -1.0; const HIGH := 1.0 # the opening in the handrail; how far out from the walk it stands and how high, as in tools/blender/ring.py
 const HOUSE_WALLS := Vector3(7.3, -0.4, 8.3)
 const CELL := Vector2(2.92, 5.03)
 ## The window's panes in its far side: from how high to how high.
@@ -182,10 +182,16 @@ func walk() -> void:
 	for h in 7: put("Bearer", Transform3D(Basis.IDENTITY, Vector3((h - 3) * BAY, y, z)))
 	var short := (HAND_GAP.x + 42.0) / SIX; put("Hand", Transform3D(Basis.from_scale(Vector3(short, 1, 1)), Vector3(-42.0 + SIX * short * 0.5, y, z))); var many := 13; var each := (42.0 - HAND_GAP.y) / many
 	for k in many: put("Hand", Transform3D(Basis.from_scale(Vector3(each / SIX, 1, 1)), Vector3(HAND_GAP.y + each * (k + 0.5), y, z)))
+	for x: float in [HAND_GAP.x, HAND_GAP.y]: _ends(Vector3(x, y, z + HAND))
 	put("Gate11", Transform3D(Basis.IDENTITY, Vector3(-41.6, y, z))); put("Gate1", Transform3D(Basis.IDENTITY, Vector3(41.6, y, z))); put("Tally", Transform3D(Basis.IDENTITY, Vector3(-40.25, y, z + 1.02)))
 	var c := MillRing.CLAMP; put("Jaw", Transform3D(Basis.IDENTITY, Vector3(c.x, y, c.z))); put("Jaw", Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD) * Basis.from_scale(Vector3(1, 1, -1)), Vector3(-c.x, y, c.z)))
 	put("Seat", Transform3D(Basis.IDENTITY, MillRing.post(1).origin - MillGate.AT)); var w: Vector3 = MillGate.WIRE[1]; put("WirePost", Transform3D(Basis(Vector3.UP, 0.4), Vector3(w.x, y, w.z)))
 	for i in 6: put("Rack", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(bay(i), MillRing.OFF, -RAIL - 0.152)))
+
+## Where the handrail leaves off for the bar it ends on a post, and the cord under it is tied round that.
+func _ends(foot: Vector3) -> void:
+	for a: Array in [[-0.12, HIGH + 0.032, 0.031, "ring_frame"], [0.485, 0.555, 0.052, "ring_twine"]]:
+		var c := CylinderMesh.new(); c.top_radius = a[2]; c.bottom_radius = a[2]; c.height = a[1] - a[0]; c.radial_segments = 10; c.rings = 1; var m := MeshInstance3D.new(); m.mesh = c; m.position = foot + Vector3.UP * (a[0] + a[1]) * 0.5; m.material_override = plain(a[3]); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m)
 
 
 # --- the yard -----------------------------------------------------------------------------------------------
@@ -256,7 +262,9 @@ func house() -> void:
 	for k in 4: var turn := Basis(Vector3.UP, k * PI * 0.5); put("HouseCorner", Transform3D(turn, (turn * Vector3(1, 0, 1)).sign() * Vector3(w.x, 0, w.z) + Vector3(0, w.y, 0)))
 	for i in 5: for j in 3: put(["QuiltA", "QuiltTwin", "Plate", "QuiltA"][(i * 2 + j) % 4], Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(1, 16.6 / 3.0 / CELL.y, 1)), Vector3((i - 2) * CELL.x, 14.72, 8.3 - j * 16.6 / 3.0)))
 	for piece: String in ["HouseDoor", "HouseWindow", "HouseKeel", "HousePorch"]: put(piece, Transform3D.IDENTITY)
-	var h := MillGate.HOOK; for k in 3: put(["StoneC", "StoneA", "StoneD"][k], Transform3D(Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.RIGHT, 0.6 + 2.1 * k) * Basis.from_scale(Vector3(0.33, 0.36, 0.34)), h + Vector3(-0.27, -0.25 - k * 0.36, 0)))
+	# The stones by the door are those that lie on the bench inside, one on the other on their bar as weights are on a stand, and none laid square.
+	var set_ := MillSleeves.fitted(); var stone: String = MillGate.STONES.keys()[-1]; var high := MillGate.cut(stone).size.y + 0.012
+	for k in 3: var m := set_.put(stone); m.transform = Transform3D(Basis(Vector3.UP, [0.16, PI - 0.22, 0.05][k]), MillGate.HOOK + Vector3(-0.27, -1.04 + high * (k + 0.5), 0)); (_under if _under else on).add_child(m)
 	for t in beam(): put("Girder", t); _afar("FarGirder", t, lump())
 	_under = null; _shades(); stayed()
 

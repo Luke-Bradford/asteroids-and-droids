@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 FONTS, OUT, SIZE = Path(sys.argv[1]), Path(__file__).resolve().parent.parent / "assets" / "marks", 4096
 STENCIL, TEXT, BOLD, HAND, PEN = "SairaStencilOne-Regular", "BarlowCondensed-Medium", "BarlowCondensed-SemiBold", "PermanentMarker-Regular", "ReenieBeanie"
@@ -2317,14 +2317,21 @@ SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills
 
 
 def weigh():
-    """The first word of what is painted over the weigh house's door, by itself: it is on the wall once more, as high as a floor, for ships."""
-    sheet = Image.open(OUT / "ring.png")
-    u0, v0, u1, v1, _ = json.loads((OUT / "ring.json").read_text())["house"]
-    word = sheet.crop((round(u0 * sheet.width), round((1 - v1) * sheet.height), round((u0 + (u1 - u0) * 0.478) * sheet.width), round((1 - v0) * sheet.height)))
-    there = word.getchannel("A").filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.MinFilter(13))
-    word = Image.new("RGBA", word.size, (40, 44, 46, 0))
-    word.putalpha(there)  # fresher than the small one: nobody rubs along it up there
-    word.resize((768, 256), Image.LANCZOS).save(OUT / "weigh.png", optimize=True)
+    """What is painted over the weigh house's door once more, as high as a floor of it, for ships: rolled on by hand, far enough apart to be told from afar."""
+    f, wide, high, apart = font(BOLD, 330), 768, 256, 26
+    there = Image.new("L", (wide * 2, high * 2), 0)
+    d, x = ImageDraw.Draw(there), 0
+    for c in "WEIGH":
+        l, t, r, b = f.getbbox(c, stroke_width=5)
+        d.text((x - l, 8 - t), c, font=f, fill=255, stroke_width=5)
+        x += r - l + apart
+    there = there.crop(there.getbbox()).resize((wide - 16, high - 16), Image.LANCZOS)
+    word = Image.new("RGBA", (wide, high), (40, 44, 46, 0))
+    word.putalpha(ImageOps.expand(there, 8, 0))
+    word = worn(word, 0.10)
+    ink = Image.new("RGBA", word.size, (40, 44, 46, 0))
+    ink.putalpha(word.getchannel("A"))
+    ink.save(OUT / "weigh.png", optimize=True)
 
 
 def main(name="marks"):
