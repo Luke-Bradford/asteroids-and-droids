@@ -166,7 +166,7 @@ func _ready() -> void:
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = 0.8; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.setup()
 	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
-	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
+	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.widened.connect(open_widely); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
 	if sandbox or aboard: menu.close(); _resume()
 	else: open_menu()
@@ -335,6 +335,13 @@ func open_ship() -> String:
 	net = MillNet.new(); add_child(net); net.setup(self, l); return ""
 
 
+## Whoever is in another house is to be let in as well.
+func open_widely() -> void:
+	if net == null or not net.host: return
+	var w := net.link.widely(); if not w.turned.is_connected(menu.refresh): w.turned.connect(menu.refresh)
+	w.ask(MillLink.answers_at)
+
+
 func close_ship() -> void:
 	if net == null or not net.host: return
 	net._lost(""); net.mate.queue_free(); net.queue_free(); net = null; MillLink.shut()
@@ -352,7 +359,7 @@ func go_home(why: String) -> void:
 	_left = why; ready_to_play = false; MillLink.shut(); get_tree().reload_current_scene.call_deferred()
 
 
-func _together() -> Dictionary: return {"open": net != null and net.host, "aboard": follows(), "mate": net != null and not net.alone(), "word": net.link.word if net != null else "", "at": MillLink.addresses()}
+func _together() -> Dictionary: return {"open": net != null and net.host, "aboard": follows(), "mate": net != null and not net.alone(), "word": net.link.word if net != null else "", "at": MillLink.addresses(), "way": net.link.way.state if net != null and net.link.way != null else MillWay.NOT, "says": net.link.way.says if net != null and net.link.way != null else ""}
 
 
 ## Somewhere to stand beside this droid, or a place on the line near it when it stands on nothing.
@@ -664,6 +671,8 @@ func _see_what() -> Dictionary:
 		for k in MillSleep.STALLS.size():
 			if MillSleep.stool(k) and not sim.forty.waits(): continue
 			var s: float = off.call(MillSleep.stall(k) * (Vector3(0, 0.46, 0) if k >= MillSleep.SITS else Vector3(0, 1.05, 0.12)), 0.55)
+			# From behind, all there is to see of a chair is its back.
+			if MillSleep.chair(k): s = minf(s, off.call(MillSleep.stall(k) * Vector3(0, 0.80, -0.36), 0.50))
 			if s < score: score = s; best = {"what": "stall", "stall": k, "where": MillDream.sees(k)}
 		for e: Array in ([["reel", MillReel.GRIP, 0.40]] if sim.reel.is_home() or sim.reel.fast or floats.minds() else []) + ([["foot", sim.reel.end, 0.24]] if sim.reel.fast else []):
 			var s: float = off.call(e[1], e[2])
@@ -1387,7 +1396,7 @@ func _news() -> void:
 			"link": air.at("breaker", MillFire.grip(e.which), 0.9, 0.6 if e.out else 0.8, 16.0); air.at("clank2", MillFire.grip(e.which), 0.5, 0.8)
 			"struck": gallery.struck(); air.at("breaker", MillMap.MACHINES.strike.at + Vector3(0, 1, 0), 1.0, 0.4, 60.0); air.at("charge", MillFire.AT + Vector3(0, 3, 0), 1.0, 0.35, 90.0); air.at("bank", MillFire.AT + Vector3(0, 3, 0), 1.0, 0.4, 90.0); air.tremor = 1.0; get_tree().create_timer(MillGallery.CATCHES).timeout.connect(func() -> void: if sim.fire.lit: _title("THE LONG FIRE IS LIT", 7.0); air.at("thump", camera.position, 1.0, 0.4, 60.0))
 			"course": hud.tell("Bound for %s." % MillVoyage.NAMES[sim.voyage.bound] if sim.voyage.bound != sim.voyage.here else "She stays where she is."); air.at("click", MillMap.place("strike", Vector3(0, 1.1, 0.3)), 0.5, 0.7)
-			"sails": leave_behind(); boats.look(); air.tremor = 0.8; air.at("breaker", MillLock.grip(MillVoyage.WHEEL), 1.0, 0.35, 60.0); air.at("groan2", camera.position, 0.8, 0.35, 90.0); hud.tell("She is moving. Nobody could feel it yet.", "good")
+			"sails": leave_behind(); rock.sails(); boats.look(); air.tremor = 0.8; air.at("breaker", MillLock.grip(MillVoyage.WHEEL), 1.0, 0.35, 60.0); air.at("groan2", camera.position, 0.8, 0.35, 90.0); hud.tell("She is moving. Nobody could feel it yet.", "good")
 			"arrived": come_upon(); boats.look(); air.tremor = maxf(air.tremor, 0.2); get_tree().create_timer(4.5).timeout.connect(func() -> void: _title(MillVoyage.NAMES[sim.voyage.here].to_upper(), 6.0))
 			"died": hud.tell("The fire is out. The hoops were too warm to hold it.", "warn"); air.at("groan2", MillFire.AT, 1.0, 0.4, 90.0)
 			"jaw": air.at("strike", MillTurn.STILL + MillPour._jaw_at(e.which), 1.0, 0.6, 30.0); air.tremor = maxf(air.tremor, 0.2)

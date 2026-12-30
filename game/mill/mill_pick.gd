@@ -45,7 +45,7 @@ var deals := 0
 
 ## Which rock has which: {rock: how it ended}. Never the first rock, whose light is already lit and whose boat is gone.
 static func dealt(by: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new(); rng.seed = hash([by, "picks"]); var rocks := range(1, MillBelt.ROCKS.size()); var ends := ENDS.duplicate(); var out := {}
+	var rng := RandomNumberGenerator.new(); rng.seed = hash([by, "picks"]); var rocks := range(1, MillBelt.SHOAL); var ends := ENDS.duplicate(); var out := {}
 	for k in FEW: out[rocks.pop_at(rng.randi_range(0, rocks.size() - 1))] = ends.pop_at(rng.randi_range(0, ends.size() - 1))
 	# The one with the drill in it is always among them, for there is no other drill.
 	if DRILLER in ends: out[out.keys().back()] = DRILLER

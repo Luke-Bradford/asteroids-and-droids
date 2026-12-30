@@ -47,13 +47,14 @@ func _sleeps_through() -> void:
 
 func _there() -> void:
 	var s := away(); days(s, 8.0); ok(s.voyage.here == "yards" and s.voyage.bound == "yards", "she is there"); ok(s.voyage.plug == 0.0, "the plug has sprung shut"); ok(s.flags.has("yards") and said(s, "arrived"), "it is told of"); ok(s.fire.lit, "and the fire burns on")
-	ok(s.belt.middle(0).length() > 20000.0, "no rock lies here"); ok(s.cast_off(1) != "", "nor can she sidle to one"); s.on.lance = true; s.intake.fresh(); s.power.solve(s); ok(s.belt.along(MillIntake.SEAT, s.intake.way()).is_empty(), "the lance has nothing to cut")
+	ok(s.belt.middle(0).length() > 20000.0, "no rock of the Shoal lies here"); ok(s.cast_off(1) != "" and s.cast_off(MillBelt.SHOAL) != "", "nor can she sidle to one"); s.on.lance = true; s.intake.fresh(); s.power.solve(s)
+	var own := s.belt.at("yards"); ok(own >= MillBelt.SHOAL and s.belt.here == own and s.belt.lay == 0, "but the Yards have one of their own"); ok(s.belt.along(MillIntake.SEAT, s.intake.way()).get("rock", -1) == own, "and the lance is turned on it"); ok(MillBelt.berth(0) == s.belt.ship, "where she lay is remembered")
 	ok(s.voyage.stands() == Vector3.ZERO, "Long Tom stands off her side"); ok(s.pot.sound(s.pot.save()), "and is as it was")
 
 
 func _back() -> void:
 	var s := away(); var n := s.add("Bars", MillTurn.STILL + Vector3(-4, -122, 0)); var lay: Vector3 = s.items[n].at; days(s, 8.0); s.lever("strike"); ok(s.voyage.bound == "shoal", "from there she can go home"); ok(pull(s) == MillLock.DONE and s.voyage.going(), "and goes"); run(s, 3600.0, 1.0)
-	ok(s.voyage.stands().length() > 5000.0, "Long Tom falls behind"); days(s, 8.0); ok(s.voyage.here == "shoal", "she is back"); ok(s.belt.middle(0).distance_to(-MillBelt.berth(0)) < 0.1, "the rock is where it was"); ok(s.items[n].where == "world" and s.items[n].at == lay, "and what lay at Long Tom lies there still")
+	ok(s.voyage.stands().length() > 5000.0, "Long Tom falls behind"); days(s, 8.0); ok(s.voyage.here == "shoal" and s.belt.here == 0, "she is back"); ok(s.belt.middle(0).distance_to(-MillBelt.berth(0)) < 0.1, "the rock is where it was"); ok(s.items[n].where == "world" and s.items[n].at == lay, "and what lay at Long Tom lies there still")
 
 
 ## What was out on a rock stays by that rock.

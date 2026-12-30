@@ -50,6 +50,8 @@ var _since: Array[int] = [99, 99, 99, 99]
 
 
 static func aim_of(at: Vector3) -> Vector2: var d := at - SEAT; return Vector2(atan2(d.z, d.x), atan2(d.y, Vector2(d.x, d.z).length()))
+## Turned on what she lies at, if there is anything.
+func faces(b: MillBelt) -> void: if b.away(b.here).length() < 1.0: laid = aim_of(b.middle(b.here))
 func way(off := Vector2.ZERO) -> Vector3: var a := laid + off; return Vector3(cos(a.x) * cos(a.y), sin(a.y), sin(a.x) * cos(a.y))
 
 

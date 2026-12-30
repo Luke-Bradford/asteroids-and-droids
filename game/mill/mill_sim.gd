@@ -693,7 +693,7 @@ func step(dt: float) -> void:
 		if items[n].kind != "Flask" or items[n].where == "gone" or not (items[n].fuel > 0.0 or items[n].where == "rack"): continue
 		if items[n].where != "rack": items[n].fuel = maxf(0.0, items[n].fuel - dt / BOILS)
 		elif pumping() and items[n].fuel < 1.0: items[n].fuel = minf(1.0, items[n].fuel + dt / FILLS); if items[n].fuel == 1.0: _say("filled", {"machine": "coolant"})
-	if belt.step(dt): flags.moved = true; picks.come(self); intake.laid = MillIntake.aim_of(belt.middle(belt.here)); intake.fresh(); _say("berthed", {"rock": belt.here})
+	if belt.step(dt): flags.moved = true; picks.come(self); intake.faces(belt); intake.fresh(); _say("berthed", {"rock": belt.here})
 	for n: int in items: if items[n].has("steel") and items[n].where == "world": 
 		MillSteel.thaw(items[n].steel, dt)
 		# Aboard the Kettle time goes by hers, and she has seen to it.
@@ -725,7 +725,7 @@ func leaves() -> String:
 	return "Somebody is still out there. The ship waits." if bodies.any(func(b: Dictionary) -> bool: return MillPick.out(b.me.at)) else ""
 ## Let go of this rock and make for another. Why not, or nothing.
 func cast_off(k: int) -> String:
-	if voyage.here != "shoal" or voyage.going(): return "There is no rock here."
+	if voyage.here != "shoal" or voyage.going(): return "There is no other rock here."
 	var no := leaves(); if no == "" and k == belt.here: no = "It is already there."
 	if no == "" and not belt.going(): picks.part(self)
 	return belt.go(k) if no == "" else no
@@ -990,13 +990,13 @@ func restore(d: Variant) -> bool:
 	bodies[0] = _as_body(d); bodies[1] = _as_body(d.mate) if d.has("mate") else _new_body(); raised = clampf(d.raised, 0.0, WINDS)
 	port = clampf(d.port, 0.0, 1.0); lock.wound = clampf(d.lock, -1.0, 1.0); tender.hatch = clampf(d.tender, 0.0, 1.0); reel = MillReel.new(); if d.has("reel"): reel.restore(d.reel)
 	if d.has("sleep"): sleep.restore(d.sleep)
-	wheels.restore(d.get("wheels", {"hatch": 0.0, "loose": [0.0, 0.0, 0.0], "held": [0.0, 0.0, 0.0]})); fire.restore(d.get("fire", MillFire.new().save())); turn.restore(d.get("turn", MillTurn.new().save())); pot.restore(d.get("pot", MillPot.new().save())); voyage.restore(d.get("voyage", MillVoyage.new().save())); belt.off = voyage.rocks()
+	wheels.restore(d.get("wheels", {"hatch": 0.0, "loose": [0.0, 0.0, 0.0], "held": [0.0, 0.0, 0.0]})); fire.restore(d.get("fire", MillFire.new().save())); turn.restore(d.get("turn", MillTurn.new().save())); pot.restore(d.get("pot", MillPot.new().save())); voyage.restore(d.get("voyage", MillVoyage.new().save()))
 	home = MillHome.new(); if d.has("home"): home.restore(d.home)
 	else: _stock()
 	heart.restore(d.get("heart", MillHeart.new().save())); kettle.restore(d.get("kettle", MillKettle.new().save())); parasol.restore(d.get("parasol", MillParasol.new().save())); sleeve.restore(d.get("sleeve", MillSleeve.new().save())); gate.restore(d.get("gate", MillGate.new().save())); forty.restore(d.get("forty", MillForty.new().save()))
 	garden = MillGarden.new(); if d.has("garden"): garden.restore(d.garden)
 	else: _left_there()
-	belt.restore(d.belt); rocks = {}; for k: Variant in d.rocks: rocks[int(str(k))] = d.rocks[k]
+	belt.restore(d.belt); voyage.tells(belt); rocks = {}; for k: Variant in d.rocks: rocks[int(str(k))] = d.rocks[k]
 	for k in 4: dug[k] = clampf(d.dug[k], 0.0, 999.0)
 	flags = {}; for f: Variant in d.flags: if f is String and (f as String).length() < 24: flags[f] = true
 	for w: String in MillMap.WRECKS: cuts[w] = d.cuts[w].map(func(x: float) -> float: return clampf(x, 0.0, 99.0))
