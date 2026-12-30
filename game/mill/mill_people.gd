@@ -35,6 +35,7 @@ const BLANKET := 5.0
 ## Whose head it is in each of the beds folk_beds.py made up.
 const ROW := 10                                # beds in one, and all of them
 const MOST_BEDS := 40
+const WOKEN := 1                              # the bed, and who gets up out of it, and she is a "b"
 const LIES := ["c", "b", "g", "f", "e", "h"]
 const WAKES := "lies6"
 const JOHNS := "bd"
@@ -122,7 +123,10 @@ static func lies(c: MeshInstance3D, there: bool, k: int, side := 1.0, wakes := f
 	c.mesh = cover(there, k, wakes); c.scale.x = side; c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; if _still.is_empty(): _stills()
 	for i in c.mesh.get_surface_count(): c.set_surface_override_material(i, _still[i])
 	var b := BODIES[(k * 5 + 2) % BODIES.length()]; var cap := CAPS[k % CAPS.size()]; c.set_instance_shader_parameter("turned", Vector4(0, 0, k + 50.0, 0)); c.set_instance_shader_parameter("on_back", WOOLS[_dealt(k).y]); c.set_instance_shader_parameter("on_top", TOPS[(k * 7 + 3) % TOPS.size()])
-	c.set_instance_shader_parameter("of_skin", SKIN[LIES[_dealt(k).x]]); c.set_instance_shader_parameter("of_hair", HAIR[LIES[_dealt(k).x]]); c.set_instance_shader_parameter("of_cap", Color(cap.r, cap.g, cap.b, 0.5))
+	c.set_instance_shader_parameter("of_skin", SKIN[LIES[_dealt(k).x]])
+	# She who is seen to wake gets up in what she lay in, and with her own blanket round her.
+	if k == WOKEN and there: c.set_instance_shader_parameter("on_top", _lot(TOPS, WOKEN, 0)); c.set_instance_shader_parameter("on_back", _lot(WOOLS, WOKEN, 2))
+	c.set_instance_shader_parameter("of_hair", HAIR[LIES[_dealt(k).x]]); c.set_instance_shader_parameter("of_cap", Color(cap.r, cap.g, cap.b, 0.5))
 ## Which sleeper is in a bed, and which wool is over them: in no order, and never the same in two beds that are seen together.
 static func _dealt(k: int) -> Vector2i:
 	if _beds.is_empty():
@@ -130,7 +134,7 @@ static func _dealt(k: int) -> Vector2i:
 		for n in MOST_BEDS:
 			var near: Array = [1, 2, ROW - 1, ROW, ROW + 1, ROW * 2].filter(func(d: int) -> bool: return d <= n).map(func(d: int) -> Vector2i: return _beds[n - d]); var got := Vector2i.ZERO
 			for turn in 40:
-				got = Vector2i(1 if n == 1 else dice.randi() % LIES.size(), dice.randi() % WOOLS.size()); if not near.any(func(o: Vector2i) -> bool: return o.y == got.y) and not near.slice(0, 1).any(func(o: Vector2i) -> bool: return o.x == got.x): break
+				got = Vector2i(1 if n == WOKEN else dice.randi() % LIES.size(), dice.randi() % WOOLS.size()); if not near.any(func(o: Vector2i) -> bool: return o.y == got.y) and not near.slice(0, 1).any(func(o: Vector2i) -> bool: return o.x == got.x): break
 			_beds.append(got)
 	return _beds[k % MOST_BEDS]
 static func cover(there: bool, k: int, wakes := false) -> ArrayMesh:
@@ -140,12 +144,16 @@ static func _stills() -> void:
 	_load("c"); for n: String in ["cloth", "solid", "hair"]: var m := ShaderMaterial.new(); m.shader = load("res://kit/folk_%s_still.gdshader" % n); m.set_shader_parameter("weaves", _weaves); m.set_shader_parameter("mends", load(FROM + "mends.res")); m.set_shader_parameter("strands", load(FROM + "strands.res")); _still.append(m)
 
 
+## What somebody has on, out of all there is.
+static func _lot(all: Array[Color], k: int, off: int) -> Color: return all[(k * 7 + k / all.size() + off) % all.size()]
+
+
 func _init(k: int) -> void:
 	n = k; add_child(_cloth); add_child(_body); add_child(_under); _under.mesh = _flat(); _under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var me := who(k); var b: String = me[0]; var d := _load(b); var s: float = me[3]; var side := -1.0 if me[2] else 1.0
 	_cloth.mesh = d.cloth; _cloth.material_override = d.wear; _under.material_override = d.under; _body.mesh = d.who[me[1]]; _body.set_surface_override_material(0, d.solid); _body.set_surface_override_material(1, d.hair)
 	var from := 0; for c: String in ["stand", "walk", "sit", "rise", "offers"]: if d.cloth.get_meta("keys").has(c): _keys[c] = int(d.cloth.get_meta("keys")[c]); _first[c] = from; from += _keys[c]
 	_ahead = float(d.cloth.get_meta("ahead")) * s; _stride = float(d.cloth.get_meta("stride")) * s; var dice := RandomNumberGenerator.new(); dice.seed = 71 + k * 13; _u = dice.randf(); _age = dice.randf() * 60.0; _without = k > 2 and not (b in "fhij") and dice.randf() < 0.14; _askew = 0.0 if k < 3 else dice.randf_range(-0.30, 0.30)
-	var lots := func(all: Array[Color], off: int) -> Color: return all[(k * 7 + k / all.size() + off) % all.size()]
+	var lots := func(all: Array[Color], off: int) -> Color: return _lot(all, k, off)
 	var skin: Color = SKIN[b]; var tan := dice.randf_range(0.90, 1.10); var hair: Color = HAIR[b]
 	for m: MeshInstance3D in [_cloth, _body]:
 		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.scale = Vector3(side * s, s, s); m.set_instance_shader_parameter("on_top", lots.call(TOPS, 0)); m.set_instance_shader_parameter("on_legs", lots.call(UNDER if b in JOHNS else LEGS, 1)); m.set_instance_shader_parameter("on_back", lots.call(WOOLS, 2))
