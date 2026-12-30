@@ -1,6 +1,6 @@
 extends "res://tests/mill_play.gd"
 ## Two hoops and some stones in the mill hall, played for real.
-## AAD_SANDBOX=1 PART=stone|walk|lift godot --path game -s tests/sleeve_play.gd
+## AAD_SANDBOX=1 PART=stone|walk|lift|fall|handed|house|ring godot --path game -s tests/sleeve_play.gd
 
 const A := Vector3(3.6, 0.72, 121.0)
 const B := Vector3(-3.6, 0.72, 127.0)
@@ -15,6 +15,7 @@ func _initialize() -> void:
 		"walk": await _walk()
 		"lift": await _lift()
 		"fall": await _fall()
+		"handed": await _handed()
 		"house": await _house()
 		"ring": await _ring()
 	check(_errors.count == 0, "no script or shader errors"); print("SLEEVE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
@@ -55,6 +56,14 @@ func _lift() -> void:
 	await put(Vector3(B.x, 0.05, B.z) - hoop(1).basis.z * 1.5); await face(hoop(1).position); await idle(0.3); await click(); await idle(0.1); check(g.carrying == s().ids[1], "in hand: %s" % [g.look]); var was := g.body.position.y; await idle(2.0); print("  ", was, " to ", g.body.position.y); _still("up"); print("  hoop ", hoop(1).position); check(g.body.position.y > was + 1.5, "and up one goes: %.1f" % g.body.position.y)
 	# Let go of up there it is gone to the roof, and one comes down.
 	await click(); await idle(3.0); print("  the hoop is at ", hoop(1).position, " one is at ", g.body.position); _still("roof"); check(hoop(1).position.y > 5.0 and g.body.position.y < 0.3, "it went up and one came down")
+
+
+## Somebody stands close before the hoop a stone comes out of. It falls at their feet, and does not go straight back in off their shins.
+func _handed() -> void:
+	for d: float in [0.7, 0.85, 1.0, 1.2]:
+		for v: float in [2.0, 3.0, 4.0]:
+			await put(Vector3(A.x, 0.05, A.z) + hoop(0).basis.z * d); await face(A); s().bears.fill(0.0); var n := stone(B + hoop(1).basis.z * 0.9, "Stone40"); g.things[n].linear_velocity = -hoop(1).basis.z * v + Vector3(0, 0.8, 0)
+			check(await until(func() -> bool: return g.sim.items[n].where == MillSleeve.IN, 3.0), "in, at %.1f" % v); await idle(8.0); check(g.sim.items[n].where == "world" and g.things[n].position.distance_to(A) < 3.0 and s().bears[1] == 40.0, "handed to one %.2f m off, at %.1f: %s %s %s" % [d, v, g.sim.items[n].where, g.things[n].position, s().bears]); g.sim.items[n].where = "gone"; g.things[n].queue_free(); g.things.erase(n); g.sim.items.erase(n)
 
 
 ## Flat on the floor, and on a wall: out of the one at the speed one fell into the other.

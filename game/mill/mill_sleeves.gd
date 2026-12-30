@@ -47,6 +47,11 @@ var _since := 9.0
 const OLD := 1.0
 ## How fast each thing near a hoop went a tick ago, and oneself (-1): by the time one looks, what struck it has been stopped by it.
 var _went := {}
+## What has just come out, and of which hoop. It may bounce off whoever stands there, or be shut in between: that hoop does not take it back for
+## so many seconds, nor before it has once been so far from it, or in a hand.
+const STAYS := 1.0
+const OFF := 0.25
+var _fresh := {}
 ## Where what the other droid holds was: it is moved, and has no speed of its own.
 var _held := Vector3.INF
 
@@ -141,10 +146,18 @@ static func reaches(t: MillItem, hoop: Basis) -> Vector2:
 func _things(k: int, hoop: MillItem, dt: float) -> void:
 	var s := rules(); for id: int in game.things.keys():
 		var t: MillItem = game.things[id]; if s.which(id) >= 0 or not t.visible or (t.freeze and not t.carried and not _theirs(id)) or t.position.distance_squared_to(hoop.position) > 25.0 or game.sim.items[id].where != "world" or (t is MillLength and (t as MillLength).is_held()): continue
-		var far := reaches(t, hoop.basis.orthonormalized()); var middle := t.to_global(t.center_of_mass); var full := _pace(id, t.linear_velocity, hoop); var goes := full - hoop.linear_velocity; if not s.takes(k, middle, far.x + goes.length() * dt * 1.5, goes + Vector3.DOWN * 0.1): continue
+		var far := reaches(t, hoop.basis.orthonormalized()); var middle := t.to_global(t.center_of_mass); if _is_fresh(id, k, t, middle, far, dt): continue
+		var full := _pace(id, t.linear_velocity, hoop); var goes := full - hoop.linear_velocity; if not s.takes(k, middle, far.x + goes.length() * dt * 1.5, goes + Vector3.DOWN * 0.1): continue
 		var no := s.send(k, id, Transform3D(t.basis.orthonormalized(), middle), full, game.sim.weight(id), far.y); if no != "": _refuses(k, no); continue
 		_slip(t, hoop, goes); if game.carrying == id: game.let_go()
 		game.sim.items[id].where = MillSleeve.IN; t.stand(t.transform, false); game.air.at("motion", hoop.position, 0.8, 0.55, 18.0); hoop.apply_central_impulse(goes.limit_length(6.0) * t.mass * 0.25)
+
+
+func _is_fresh(id: int, k: int, t: MillItem, middle: Vector3, far: Vector2, dt: float) -> bool:
+	if not _fresh.has(id) or _fresh[id][0] != k: return false
+	var f: Array = _fresh[id]; f[1] -= dt; var p := rules().hoops[k].affine_inverse() * middle; var off := p.z > far.x + MillSleeve.NIGH + OFF or Vector2(p.x, p.y).length() > MillSleeve.RIM + far.y
+	if t.carried or _theirs(id) or off and f[1] <= 0.0: _fresh.erase(id); return false
+	return true
 
 
 ## Oneself, walked or fallen into one.
@@ -175,7 +188,7 @@ func _comes(o: Dictionary) -> bool:
 		return false
 	var at := (rules().hoops[o.to] as Transform3D) * Vector3(local.origin.x, local.origin.y, far + MillSleeve.CLEAR); game.air.at("motion", hoop.position, 0.8, 0.8, 18.0)
 	if mine: _kicks(o.to, o.speed, MillMap.SHAPES[game.sim.shape].weighs); _since = 0.0; _arrive(at, o.speed, o.at.basis); return true
-	_kicks(o.to, o.speed, game.sim.weight(o.what)); game.sim.items[o.what].where = "world"; t.stand(Transform3D((o.at as Transform3D).basis, at) * Transform3D(Basis.IDENTITY, -t.center_of_mass)); t.loose(); t.gravity_scale = 1.0; t.linear_velocity = o.speed; t.reset_physics_interpolation(); _new_out(t, -n * (far * 2.0 + MillSleeve.CLEAR), (o.speed as Vector3).length()); return true
+	_fresh[o.what] = [o.to, STAYS]; _kicks(o.to, o.speed, game.sim.weight(o.what)); game.sim.items[o.what].where = "world"; t.stand(Transform3D((o.at as Transform3D).basis, at) * Transform3D(Basis.IDENTITY, -t.center_of_mass)); t.loose(); t.gravity_scale = 1.0; t.linear_velocity = o.speed; t.reset_physics_interpolation(); _new_out(t, -n * (far * 2.0 + MillSleeve.CLEAR), (o.speed as Vector3).length()); return true
 
 
 ## What is thrown out of a hoop on the bar throws the bar the other way.
