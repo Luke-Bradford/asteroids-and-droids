@@ -10,7 +10,7 @@ mkdir -p "$work"
 work="$(cd "$work" && (pwd -W 2>/dev/null || pwd))"
 if [ -n "$3" ]; then blend tools/blender/bake.py -- "$work/$1.blend" "$2" "$3" "$here/assets/models/$1"; exit; fi
 [ -f assets/textures/crew_fleck/diff.jpg ] || python tools/fleck.py
-for room in ${1:-wheel_room landing loose sides mills plant shaft melt dray mess aft berths quarters vault airlock ward sitter parasol_deck}; do
+for room in ${1:-wheel_room landing loose sides mills plant shaft melt dray mess aft berths quarters vault airlock ward sitter parasol_deck ward_shell}; do
 	blend "tools/blender/$room.py" -- "$work/$room.blend"
 	blend tools/blender/bake.py -- "$work/$room.blend" - glb "$here/assets/models/$room"
 	air="$(sed -n 's/^AIR = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"

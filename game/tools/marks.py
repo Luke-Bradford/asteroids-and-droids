@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|ward_shell]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -491,7 +491,7 @@ def lane(seed, w=980, h=450):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-def rubbed(seed, w=460, h=340):
+def rubbed(seed, w=460, h=340, bloom=1.0):
     """Where boots turned on a sheet floor, year after year: its shine gone to a pale bloom, fine arcs scratched round and round, and black heel marks."""
     q = np.random.default_rng(seed)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -500,7 +500,7 @@ def rubbed(seed, w=460, h=340):
     soft = soft * soft * (3 - 2 * soft)  # with no edge one could draw a line along
     img = np.zeros((h, w, 4), np.float32)
     img[..., :3] = (150, 148, 132)
-    img[..., 3] = soft * (0.12 + 0.24 * noise(w, h, 24)) * 255
+    img[..., 3] = soft * (0.12 + 0.24 * noise(w, h, 24)) * bloom * 255
     out = Image.fromarray(img.astype(np.uint8))
     lines = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     pen = ImageDraw.Draw(lines)
@@ -2038,6 +2038,23 @@ def darned(seed, w=400, h=300, tone=(66, 86, 104)):
     return worn(img, 0.02, 200)
 
 
+def hem_stitch(seed, w=960, h=160, many=13):
+    """The yarn a blanket is bound with: over the edge of the binding and back, by hand, no two of them quite alike. It meets itself at its ends."""
+    img, r = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0)), random.Random(seed)
+    d = ImageDraw.Draw(img)
+    step, low = w * 2 / many, 92
+    for k in range(many):
+        x, lean = (k + 0.5) * step + r.uniform(-6, 6), r.uniform(-7, 7)
+        top, foot, f = low - 34 + r.uniform(-8, 8), low + 104 + r.uniform(-10, 10), r.uniform(0.82, 1.1)
+        d.line([(x + 5, top + 6), (x + lean + 5, foot + 6)], fill=(20, 14, 10, 170), width=46)
+        d.line([(x, top), (x + lean, foot)], fill=tuple(int(c * f) for c in (178, 156, 116)) + (255,), width=34)
+        for q in range(5):  # the twist of it
+            y = top + (foot - top) * (q + 0.5) / 5
+            d.line([(x + lean * (q + 0.5) / 5 - 15, y + 10), (x + lean * (q + 0.5) / 5 + 15, y - 10)], fill=tuple(int(c * f * 0.66) for c in (178, 156, 116)) + (255,), width=7)
+    d.line([(0, low - 36), (w * 2, low - 36)], fill=(24, 17, 12, 90), width=7)  # where it draws the binding in
+    return img.resize((w, h), Image.LANCZOS)
+
+
 def leant_on(seed, wide=0.300, high=0.262, w=900):
     """A chest that people were held against, night after night, in its own metres: the grease of hair and cheeks down the pad, its two edges and the
     seam across it handled bright, dirt drawn out of the gap between its covers, and one low corner knocked on every bed rail there was."""
@@ -2082,10 +2099,227 @@ def sitter():
     yield "s1_plate", plate(["Palms 37 C, never more", "Chest opens at the middle"], CREAM, BLACK, 30, "S-1  WARD NIGHTS", much=0.10)
     yield "watch", dial()
     yield "darn", darned(5)
+    yield "hem_stitch", hem_stitch(11)
+    yield "held", handled(17)
     yield "s1_chest", leant_on(3)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 2048), "parasol_deck": (parasol_deck, 4096, 4096)}  # what is on it, how wide it is and how high
+# The ward's own walls, roof, floor and lobby. There is no wet there and no air: what marks them is hands, light and cold.
+NURSES = ("Abara", "Lind", "Osei", "Moreau", "Kaur", "Reyes", "Holm", "Vance", "Tan")
+
+
+def bleached(seed, w=650, h=1250, wide=1.30, tie=0.10, bar=0.045):
+    """What a hundred years of one strip of sun did to a dark floor: a metre of it pale, soft at its edges by as much as the sun is wide, and dark
+    still under every bar of the roof light. `w` dots are `wide` metres; it is as long as from one bar to the next and has half of one at each end."""
+    m = w / wide
+    x, y = np.abs(np.arange(w) - w / 2) / m, np.arange(h) / m
+    edge = lambda d, soft: np.clip(0.5 - d / soft, 0, 1) ** 2 * (3 - 2 * np.clip(0.5 - d / soft, 0, 1))
+    long = h / m
+    across = edge(x - 0.5, 0.052)
+    under = np.maximum.reduce([edge(np.abs(y - c) - t / 2, 0.034) for c, t in ((0, tie), (long, tie), (long / 2, bar))])
+    broad, fine, grain_ = noise(w, h, 260, 4), noise(w, h, 40, 4), noise(w, h, 5, 2)
+    a = across[None] * (1 - under * 0.92)[:, None] * (0.50 + 0.16 * broad + 0.10 * fine)
+    # It was walked on while it paled: down the middle the top of it is polished off again, in strokes that go the way people went.
+    drawn = np.asarray(Image.fromarray((np.random.default_rng(seed).random((h // 14, w // 2)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255
+    a *= 1 - 0.30 * np.exp(-(x / 0.30) ** 2)[None] * (0.4 + 0.9 * drawn)
+    a *= 0.90 + 0.18 * grain_
+    img = np.dstack([np.full((h, w), v, np.float32) * (0.92 + 0.14 * fine) for v in (166, 163, 146)] + [np.clip(a, 0, 1) * 255])
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def crazed(seed, w=560, h=500):
+    """Where a sheet floor was kept at a hundred below on one side and at a room's warmth on the other: it went pale and then into fine cracks, which
+    run round the cold and out from it, closer together the nearer they are."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    ring_ = lambda c: max(abs(c[0]) / (w * 0.30), abs(c[1]) / (h * 0.27))
+    d = np.maximum(np.abs(x - w / 2) / (w * 0.30), np.abs(y - h / 2) / (h * 0.27)) + (noise(w, h, 120) - 0.5) * 0.35
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = (150, 152, 142)
+    img[..., 3] = np.clip((1.62 - d) / 0.62, 0, 1) ** 1.6 * (0.05 + 0.13 * noise(w, h, 30)) * 255
+    lines = Image.new("L", (w * 2, h * 2), 0)
+    pen = ImageDraw.Draw(lines)
+    for k in range(150):  # each walks off along or away from the cold, turning as it goes, and stops where it meets warm floor
+        a = q.uniform(0, math.tau)
+        c = np.array([math.cos(a) * w * 0.31, math.sin(a) * h * 0.28]) * q.uniform(1.0, 1.35)
+        out = math.atan2(c[1], c[0])
+        turn = out + (0 if q.random() < 0.55 else math.pi / 2) + q.normal(0, 0.25)
+        for _ in range(int(q.integers(4, 22))):
+            turn += q.normal(0, 0.30)
+            n = c + np.array([math.cos(turn), math.sin(turn)]) * q.uniform(4, 9)
+            if ring_(n) > 1.75:
+                break
+            pen.line([((c[0] + w / 2) * 2, (c[1] + h / 2) * 2), ((n[0] + w / 2) * 2, (n[1] + h / 2) * 2)], fill=int(q.uniform(120, 235)), width=2)
+            c = n
+    dark = np.asarray(lines.resize((w, h), Image.LANCZOS), np.float32) / 255
+    img[..., :3] = img[..., :3] * (1 - dark[..., None]) + np.array((16, 18, 17)) * dark[..., None]
+    img[..., 3] = np.maximum(img[..., 3], dark * 215)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def gripped(seed, w=110, h=620, bare=True):
+    """The edge of a frame that everybody going by took hold of: darkened by hands over the length of an arm's reach, and where most of them closed on
+    it the paint rubbed through. That is on its two corners, where fingers hook round it, and the flat between them is only polished; it goes thin,
+    then to its ground coat, then to metal, in long strokes up and down, for that is how a hand slides."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    high = q.uniform(0.42, 0.56) * h
+    long_ = lambda few: np.asarray(Image.fromarray((q.random((max(2, h // 90), few)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255
+    up = np.exp(-((y - high) / (h * 0.21)) ** 2)
+    d = np.abs(y - high) / (h * 0.46) + (noise(w, h, 90, 4) - 0.5) * 0.5
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3], img[..., 3] = (47, 41, 32), np.clip((1.0 - d) * 1.4, 0, 1) * (0.22 + 0.30 * noise(w, h, 90)) * 255
+    if bare:
+        near = np.maximum(np.exp(-x / (w * 0.10)) * q.uniform(0.85, 1.1), np.exp(-(w - 1 - x) / (w * 0.10)) * q.uniform(0.6, 1.0))
+        gone = up * (near * 1.25 + 0.16) + (long_(26) - 0.5) * 0.30 * up + (noise(w, h, 14, 3) - 0.5) * 0.16 * up
+        for least, soft, tone, much in ((0.30, 0.16, (92, 99, 92), 0.75), (0.50, 0.05, (118, 108, 86), 0.9), (0.57, 0.07, (150, 149, 143), 1.0)):
+            on = np.clip((gone - least) / soft, 0, 1) * much
+            img[..., :3] = img[..., :3] * (1 - on[..., None]) + np.array(tone) * on[..., None]
+            img[..., 3] = np.maximum(img[..., 3], on * 250)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def leaned_back(seed, w=560, h=330):
+    """Wall behind a bed's head, where whoever sat up to be fed leaned back: two shoulders and a head, never twice in one place, a darkening and no more."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    a = np.zeros((h, w), np.float32)
+    for _ in range(7):
+        c = w / 2 + q.normal(0, w * 0.09)
+        for dx, dy, rx, ry in ((0, 0.24, 0.12, 0.17), (-0.17, 0.66, 0.17, 0.26), (0.17, 0.66, 0.17, 0.26)):
+            a += np.exp(-((x - c - dx * w) / (rx * w)) ** 2 - ((y - dy * h) / (ry * h)) ** 2) * q.uniform(0.04, 0.10)
+    a *= (0.35 + 1.1 * noise(w, h, 70)) * np.clip(np.minimum.reduce([x, w - 1 - x, y, h - 1 - y]) / 30, 0, 1)
+    return Image.fromarray(np.dstack([np.full((h, w), v, np.float32) for v in (66, 55, 40)] + [np.clip(a, 0, 0.5) * 255]).astype(np.uint8))
+
+
+def pencilled(lines, seed, size=40, tone=(58, 58, 60)):
+    """A word written on a wall by somebody with a pencil, standing up."""
+    q, f = random.Random(seed), font(PEN, size)
+    w = max(f.getbbox(t)[2] for t in lines) + 40
+    img = Image.new("RGBA", (w, int(len(lines) * size * 0.95) + 30), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for k, t in enumerate(lines):
+        d.text((12 + q.uniform(0, 14), 6 + k * size * 0.92), t, font=f, fill=(*tone, 220))
+    return worn(img.rotate(q.uniform(-2.5, 3.0), Image.BICUBIC, expand=True), 0.12, 60)
+
+
+def brushed(text, seed, size=150, tone=(40, 46, 43)):
+    """Letters by hand with a brush and what was left in the tin."""
+    q, f, x = random.Random(seed), font(HAND, size), 20
+    img = Image.new("RGBA", (int(f.getbbox(text)[2] * 1.12) + 60, int(size * 1.5)), (0, 0, 0, 0))
+    for ch in text:
+        one = Image.new("L", (size * 2, int(size * 1.5)), 0)
+        ImageDraw.Draw(one).text((size // 3, size * 0.12 + q.uniform(-4, 4)), ch, font=f, fill=255)
+        one = one.rotate(q.uniform(-3, 3), Image.BICUBIC)
+        img.paste(Image.new("RGBA", one.size, (*tone, 255)), (int(x) - size // 3, 0), one)
+        x += f.getlength(ch) * q.uniform(1.0, 1.05)
+    dry = np.asarray(img, np.float32).copy()  # the bristles, where the paint ran short
+    lines = np.asarray(Image.fromarray((np.random.default_rng(seed).random((img.height // 3, 40)) * 255).astype(np.uint8)).resize(img.size, Image.BICUBIC), np.float32) / 255
+    dry[..., 3] *= np.clip(1.35 - lines * 0.75, 0, 1)
+    return worn(Image.fromarray(np.clip(dry, 0, 255).astype(np.uint8)), 0.22, 80)
+
+
+def nights():
+    """The slate by the door: whose night it is, nine names down and seven nights across, and under it what the last of them wrote."""
+    c = Chalked(1240, 860, 61)
+    hands = ("I. Halloran", "Ines", "Adaeze", "Okafor", "Priya", "Sunniva", "Josune", "Noor", "nurse")
+    c.write("Nights", 40, 78, "nurse")
+    for k, n in enumerate(NURSES):
+        y = 158 + k * 62
+        c.write(n, 40, y, hands[k])
+        for j in range(7):
+            x = 420 + j * 106
+            if (j * 4 + k * 5) % 9 in (0, 4):
+                c.line([(x, y - 14), (x + 12, y), (x + 40, y - 40)], 0.9, 4.6)
+            elif (j + k) % 5 == 2:
+                c.line([(x + 2, y - 16), (x + 34, y - 17)], 0.6, 4.2)
+    for y in (96,):
+        c.line([(36, y), (1190, y + 5)], 0.7, 3.6)
+    c.line([(392, 100), (388, 690)], 0.6, 3.4)
+    c.write("all awake", 60, 790, "nurse")
+    c.write("Abara", 760, 800, "I. Halloran")
+    return c.done(0.10)
+
+
+def ward_shell():
+    """What was painted, written and worn on the ward's own walls."""
+    for k in range(1, 4):
+        yield f"bleach{k}", bleached(700 + k)
+    for k in range(1, 25):
+        yield f"no{k}", words([str(k)], STENCIL, 150, (52, 60, 55), pad=8, much=0.34, spread=2)
+    yield "nights", nights()
+    for k in range(1, 4):
+        yield f"craze{k}", crazed(720 + k)
+        yield f"rest{k}", leaned_back(730 + k)
+        yield f"boots{k}", booted(740 + k)
+        yield f"trod{k}", rubbed(750 + k, 560, 420, 0.30)
+    for k in range(1, 7):
+        yield f"grip{k}", gripped(760 + k, bare=k % 2 == 1)
+    for k in range(1, 3):
+        yield f"palm{k}", handled(770 + k)
+        yield f"scrape{k}", dragged(780 + k, 1100)
+        yield f"toe{k}", scuffed()
+    yield "softly", brushed("SHUT IT SOFTLY", 5, 128)
+    yield "listen", pencilled(["then listen"], 8, 62)
+    for k, lines in enumerate((["18.1  18.1  18.0", "18.1  quiet"], ["turned at 2, at 5"], ["she likes the lamp off"], ["18.4 ?", "18.1 it was me"], ["pulse 3", "pulse 3", "pulse 4!"], ["hums. let him"], ["feet up at six"]), 1):
+        yield f"note{k}", pencilled(lines, 20 + k)
+    for k, n in enumerate(NURSES, 1):
+        yield f"hook{k}", worn(strip_name(n, k), 0.10, 90)
+    for k in range(1, 25):
+        yield f"flag{k}", words([str(k)], BOLD, 46, (206, 200, 184), pad=4, much=0.10)
+    yield "calls", plate(["A flag is down: somebody pulled.", "Go. Then put it up."], CREAM, BLACK, 34, "CALLS", much=0.08)
+    yield "coldfloor", words(["COLD BELOW", "NOT BAREFOOT"], STENCIL, 64, (196, 190, 172), middle=True, much=0.26, spread=2)
+    yield "linen", words(["BLANKETS", "take two"], STENCIL, 76, (52, 60, 55), middle=True, much=0.36, spread=2)
+    for k in range(1, 5):
+        yield f"screw{k}", screwed(810 + k)
+    yield "row", rowed(5)
+    yield "roofcord", plate(["Roof light. Shut it before", "you let anybody sleep"], CREAM, BLACK, 28, rim=False, much=0.14)
+
+
+def screwed(seed, d=56):
+    """A screw sunk flush in painted sheet: painted over with it, but for its socket and the rim where a driver slipped."""
+    q, n = random.Random(seed), d * 4
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    pen, c = ImageDraw.Draw(img), n / 2
+    disc = lambda r, tone, dx=0, dy=0: pen.ellipse((c - r + dx, c - r + dy, c + r + dx, c + r + dy), fill=tone)
+    disc(n * 0.47, (30, 28, 24, 90))
+    disc(n * 0.42, (34, 31, 27, 235))
+    disc(n * 0.38, (128, 123, 108, 255))
+    disc(n * 0.31, (112, 108, 96, 255), n * 0.012, n * 0.012)
+    pen.regular_polygon((c, c, n * 0.17), 6, rotation=q.uniform(0, 60), fill=(26, 25, 23, 255))
+    for _ in range(3):
+        a = q.uniform(0, math.tau)
+        pen.line((c + n * 0.18 * math.cos(a), c + n * 0.18 * math.sin(a), c + n * 0.36 * math.cos(a + 0.4), c + n * 0.36 * math.sin(a + 0.4)), fill=(186, 183, 174, 230), width=int(n * 0.03))
+    return img.resize((d, d), Image.LANCZOS)
+
+
+def rowed(seed, w=2500, h=36, every=192):
+    """A strip over a joint, with a screw every fifteen centimetres and the dirt that stayed under its edges when the rest was wiped."""
+    q = random.Random(seed)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for y in (1, h - 3):
+        d.line((0, y, w, y), fill=(30, 28, 24, 130), width=3)
+    for k in range(w // every):
+        if q.random() < 0.06:  # one is gone
+            d.ellipse((every * (k + 0.5) - 5, h / 2 - 5, every * (k + 0.5) + 5, h / 2 + 5), fill=(14, 13, 12, 255))
+            continue
+        one = screwed(seed * 40 + k, 20)
+        img.alpha_composite(one, (int(every * (k + 0.5)) - 10, h // 2 - 10 + q.randint(-1, 1)))
+    return img
+
+
+def strip_name(name, seed):
+    """A name on a strip of cloth tape, in its owner's own hand."""
+    q = random.Random(seed * 7)
+    f = font(HAND if seed % 3 else PEN, 54 if seed % 3 else 78)
+    w = int(f.getlength(name)) + 60
+    img = Image.new("RGBA", (w, 84), (188, 180, 156, 255))
+    ImageDraw.Draw(img).text((26 + q.uniform(-6, 6), 2 if seed % 3 else -6), name, font=f, fill=(36, 38, 44, 255))
+    return img
+
+
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 2048), "parasol_deck": (parasol_deck, 4096, 4096), "ward_shell": (ward_shell, 4096, 3072)}  # what is on it, how wide it is and how high
 
 
 def main(name="marks"):
