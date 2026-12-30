@@ -31,21 +31,21 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	elif OPEN.has(look):
 		for bar: Array in OPEN[look]: var s := BoxShape3D.new(); s.size = bar[1]; var part := CollisionShape3D.new(); part.shape = s; part.position = bar[0]; add_child(part)
 	else:
-		if not _hulls.has(look): _hulls[look] = model.mesh.create_convex_shape(true, true)
+		if not _hulls.has(look): _hulls[look] = (MillGate.cut(kind) if MillGate.STONES.has(kind) else model.mesh).create_convex_shape(true, true)
 		var c := CollisionShape3D.new(); c.shape = _hulls[look]; add_child(c)
-	size = model.mesh.get_aabb().size.length() * 0.5
+	var room := MillSleeves.ROOM if kind == MillSleeve.KIND else MillGate.cut(kind).get_aabb() if MillGate.STONES.has(kind) else model.mesh.get_aabb(); size = room.size.length() * 0.5
 	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6
-	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = model.mesh.get_aabb().get_center(); var p := PhysicsMaterial.new(); p.friction = 0.75; p.bounce = 0.06; physics_material_override = p
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = room.get_center(); var p := PhysicsMaterial.new(); p.friction = 0.75; p.bounce = 0.06; physics_material_override = p
 	if kind == "Gyre": wheel = hall.put("GyreWheel", Vector3.ZERO, 0, true); wheel.reparent(model, false); wheel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if kind == MillHome.BOARD: MillHomes.written(self)
 	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
 
 
-## What is not modelled yet: a hoop, or a cut stone as big as its weight, with that cut in it on two sides.
+## A hoop or a cut stone, out of what tools/blender/weigh_house.py draws. Which of a pair a hoop is goes by its number: they are made one after the other.
 func _plain() -> MeshInstance3D:
-	var m := MeshInstance3D.new(); add_child(m); if kind == MillSleeve.KIND: m.mesh = MillSleeves.plain(); return m
-	var wide := pow(MillGate.STONES[kind] / 2800.0, 1.0 / 3.0); var b := BoxMesh.new(); b.size = Vector3(wide * 1.12, wide * 0.90, wide); b.material = Hall.paint("plinth", true, 0.5, false); m.mesh = b
-	for s: float in [-1.0, 1.0]: var l := Label3D.new(); l.text = "%d" % MillGate.STONES[kind]; l.font = MillHud.BOLD; l.font_size = 64; l.pixel_size = wide * 0.45 / 64.0; l.modulate = Color(0.05, 0.05, 0.05); l.outline_size = 0; l.shaded = true; l.double_sided = false; l.position.z = s * (wide * 0.5 + 0.002); l.rotation.y = 0.0 if s > 0.0 else PI; m.add_child(l)
+	var set_ := MillSleeves.fitted(); if kind != MillSleeve.KIND: var stone := set_.put(kind); add_child(stone); return stone
+	var m := set_.put("Sleeve%d" % (1 + id % 2)); add_child(m)
+	for s: float in [-1.0, 1.0]: var foot := set_.put("SleeveFoot", Vector3(s, 1, 1) * MillSleeves.FOOT); m.add_child(foot)
 	return m
 
 
