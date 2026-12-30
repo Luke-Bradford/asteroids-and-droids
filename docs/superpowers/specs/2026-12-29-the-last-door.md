@@ -41,6 +41,36 @@ SOUND         Breathing, very slow, and not all together. A kettle. When the wor
 LEAVES OUT    Glass pods. Blue light. Machines that go beep. Any face.
 ```
 
+### The same room, as it is made (30 December)
+
+What it was before: the **storm room**. When the sun throws a storm, everybody aboard goes to one place in the middle of the ship with water all round it, and stays there for a day or two with the plant shut down. So it has a berth for each, water in its walls, air and current of its own, and nothing of the ship's in it: her systems are off in a storm. That is why forty people had somewhere to go where she could not reach.
+
+```
+NAME          Storm room, on the drawings. The ward, for the first year. Then nothing.
+WHAT IT DOES  Keeps thirty-nine people cold and one warm.
+REAL TRADE    A ship's storm shelter; a ward at night; a watch-keeper's table. Invented: that a person can lie at a few degrees for forty days and get up.
+HOW           Under each mattress is a thin mat with brine at two degrees in it. The cold set on the end wall pumps it round two pipes, one along
+              each side, with a cock for every berth. What it takes out of thirty-nine people comes out of its back as warmth, and that heats
+              the washing water and dries the socks. The pot beside it grows a yellow meal out of current, water and the breath of forty; the
+              wall gives the water, and takes back what drips off the cold pipes.
+SUMS          39 asleep give off some 100 W, what leaks in round the covers 600 W, and it takes 150 W to lift that out. Half a kilo of meal a day costs
+              300 W. Lamps 60 W, the kettle a little. Under a kilowatt, day and night, from a cell of its own.
+WHY SO        Nobody knew how long. So nothing was used that could run out, and nothing was thrown away.
+WHO MINDED IT Whoever had the day: look at all forty, feel their feet, water, cold, air, the pot twice, turn one row, then your stroke, wake the next.
+THE WRITING   A stroke for a day, seven to a week, a week to a centimetre. A year is half a metre. Round the four walls it is 51 metres: so it goes
+              round once in a hundred years, and by the door, over the first bed, it has started on a second line. Every fortieth stroke
+              leans the same way. Over each year is its number, and a word if there was one to say.
+A HUNDRED YEARS LATER   Clean. The paint is through to the metal at the edge of every upper berth, where a hand took hold to look in. The floor is
+              worn in one line, down and back. One pump of the two is a box of parts for the other. All the stools were made here.
+THE PLAYER    Walks down it and back. Reads as much of the wall as they like. Sits.
+SEEN FROM 20 M   A low lamp with a sleeve on it, and a second at the far end over the water. Between them two long rows of covers pulled straight.
+SEEN FROM 1 M    A name inked on tape on every rail. A hollow in a stool's edge, where one thumb after another lay. A jar under a cock that drips.
+SOUND         Breath. One small pump. A kettle.
+LEAVES OUT    Glass over anybody. Screens. Blue light. Candles, a shrine, anything that asks for a lowered head. New things.
+```
+
+> Nothing in there was spare. The jug had a wire handle. Beside the jug lay a needle, stuck in a cork, with wool in it. The walker turned its lamp to the wall and there were scratches on it, and then it saw how far the scratches went. They went down one side to the end, and along the end, and came back up the other side to the door. There was a number over them every half metre. It found the last one. The pencil hung there on a string. Under the pencil was one stroke that was darker than the rest, and somebody's hand had rubbed the wall smooth beside it, leaning there, thinking.
+
 **Faces.** Nobody's is ever shown. People here go hooded in their blankets, for it is cold, and they turn away from a droid's lamp. It is a matter of respect, and also of what can be made well. A hand is shown, once, held out to the Sitter.
 
 > The leaves went back a hand's width and stuck, and somebody on the other side put a shoulder to them. The walker had its lamp on. It put it out. There was one light in there, low down, with a sleeve pulled over it. There were beds, and beds above them, and all of them were full and none of them moved. The one who had opened the door stood in the way with a blanket round them and the torch still hot in one hand. They were not looking at the walker. They were looking at the thing beside it with the warm palms. After a time they held out a wrist.
