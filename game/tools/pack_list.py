@@ -2,7 +2,7 @@
 
 They are only there for the painting tools (tools/age.py, tools/blender/). Run it from game/ after a texture is taken into use or out of it:
     python tools/pack_list.py
-Two presets are kept alike: "Windows" is what a player gets, "Proof" is the same with the tests in it, to play the scenes out of the pack itself:
+Two presets are kept alike: "Windows" is what a player gets, "Proof" is the same with the tests and dev/ in it, to play the scenes out of the pack itself:
     godot --headless --path . --export-pack Proof <file.pck>
     godot --headless --main-pack <file.pck> -s res://tests/<name>.gd
 """
@@ -12,7 +12,7 @@ import re
 PRESETS = "export_presets.cfg"
 SCANS = "assets/textures"
 NOT_THE_GAME = ("/.godot", "/tests", "/dev", "/tools", "/build", "/assets")
-ALWAYS = {"Windows": ["tests/*", "dev/*", "tools/*", "build/*"], "Proof": ["dev/*", "tools/*", "build/*"]}
+ALWAYS = {"Windows": ["tests/*", "dev/*", "tools/*", "build/*"], "Proof": ["tools/*", "build/*"]}
 
 
 def told() -> str:
