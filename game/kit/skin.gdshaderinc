@@ -248,7 +248,7 @@ void fragment() {
 #if defined(RING) && defined(FOLDS)
 	{ // The face of it looks straight at the sun, which shows no hollow: what one sees is what a hundred years left. It was sewn of cloth a metre and a
 	  // half wide, no two lengths of it alike; the tapes went brown first; it is dirty where it was bent round the roller, along its hems, and in every crease.
-		vec3 lean = textureLod(folds, UV2, max(3.0, textureQueryLod(folds, UV2).x)).xyz * 2.0 - 1.0; vec2 q = on_it.xz + vec2(0.75, 0.75); vec2 cell = floor(q / 1.5); float lot = which * 1.37;
+		vec3 lean = textureLod(folds, UV2, max(3.0, textureQueryLod(folds, UV2).x)).xyz * 2.0 - 1.0; vec2 q = on_it.xz + vec2(0.75, 0.0); vec2 cell = floor(q / 1.5); float lot = which * 1.37;
 		col *= mix(0.80, 1.12, dice(cell + lot)) * mix(0.86, 1.08, dice(vec2(lot, 4.0))); col = mix(col, col * vec3(1.05, 0.93, 0.74), clamp(0.25 + 0.25 * (far.b - 0.35) + 0.6 * dice(cell.yx + lot + 7.0), 0.0, 1.0));
 		vec2 off_tape = abs(mod(on_it.xz + vec2(0.0, 0.75), 1.5) - 0.75); float px_ = max(length(vec2(dFdx(on_it.x), dFdy(on_it.x))), length(vec2(dFdx(on_it.z), dFdy(on_it.z)))) * 0.7;
 		vec2 tape = 1.0 - smoothstep(vec2(0.036 - px_), vec2(0.036 + px_), off_tape); float on_tape = max(tape.x, tape.y) * clamp(0.036 / max(px_, 0.036), 0.0, 1.0); col = mix(col, col * vec3(0.66, 0.55, 0.40), on_tape * (0.75 + 0.5 * (near.b - 0.35)));
@@ -306,7 +306,14 @@ void fragment() {
 #ifdef OUTSIDE
 	IRRADIANCE = vec4((fill * pow(clamp(dot(way, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around) * mix(1.0, open, 0.5) / open, 1.0);
 #elif defined(RING)
-	IRRADIANCE = vec4(thrown(pos - ground, way) * mix(1.0, open, 0.6) / open, 1.0);
+	// What is thrown on it is also what it shows, where it is metal or is seen from the side; and what is black by its paint is seen as well as that lets one.
+	vec3 falls = thrown(pos - ground, way) * mix(1.0, open, 0.6) / open; float black = smoothstep(0.022, 0.006, max(max(col.r, col.g), col.b)); RADIANCE = vec4(falls * mix(0.35, 1.0, max(me, black)), 1.0);
+#ifdef FOLDS
+	falls *= 1.5; vec3 near_by = vec3(0.0);
+#else
+	vec3 near_by = on_coil(pos - ground, way) * mix(1.0, open, 0.6) / open; RADIANCE.rgb += near_by * mix(0.35, 1.0, me);
+#endif
+	IRRADIANCE = vec4(falls * mix(1.0, 9.0, black) + near_by * mix(1.0, 4.0, black), 1.0);
 #elif defined(SHAFT)
 	IRRADIANCE = vec4(thrown(here, lies * way) * mix(1.0, open, 0.6) / open, 1.0);
 #else

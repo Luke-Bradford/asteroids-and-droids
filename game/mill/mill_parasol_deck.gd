@@ -69,9 +69,9 @@ func _put(piece: String, at: Vector3, yaw := 0.0, on: Node3D = _room, casts := t
 	var m := skins.put(piece, at, yaw); m.layers = LAYER; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; on.add_child(m); return m
 
 
-func build(lever: Node3D, leaf: Node3D, drum: Node3D) -> void:
-	_stem(lever); _plates(); _side(leaf); for n: String in ["LinenWalls", "LinenRoof", "LinenRacks", "Rails"]: _put(n, Vector3.ZERO)
-	_put("LockDrum", Vector3.ZERO, 0.0, drum); left.build(); _tells()
+func build(ahead: MillAhead, lever: Node3D, leaf: Node3D, drum: Node3D) -> void:
+	_stem(lever); await ahead.breath(); _plates(); await ahead.breath(); _side(leaf); await ahead.breath(); for n: String in ["LinenWalls", "LinenRoof", "LinenRacks", "Rails"]: _put(n, Vector3.ZERO)
+	_put("LockDrum", Vector3.ZERO, 0.0, drum); await ahead.breath(); left.build(); await ahead.breath(); _tells()
 
 
 func _stem(lever: Node3D) -> void:

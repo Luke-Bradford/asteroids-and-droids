@@ -39,6 +39,7 @@ var far_paint := ShaderMaterial.new()
 ## Seen from the ship and from no nearer: what stands in the yard is dots.
 var specks := false
 var _many := {}
+var _rods: Array = []
 ## [where, the node of it near by, the node of it far off]
 var _both: Array = []
 var _under: Node3D
@@ -96,7 +97,8 @@ func _add(piece: String, at: Transform3D, tone := 0.5, length := NO_LENGTH) -> v
 
 func spread() -> void:
 	for piece: String in _many: _multi(far(piece), _many[piece], far_paint)
-	_many.clear()
+	_many.clear(); if _rods.is_empty(): return
+	var m := _multi(_tube(), _rods, _wire_paint(0.030)); m.extra_cull_margin = 0.5; _rods.clear()
 
 
 func _multi(mesh: Mesh, all: Array, paint: Material = null) -> MultiMeshInstance3D:
@@ -112,6 +114,13 @@ static func bay(i: int) -> float: return (i - 2.5) * BAY
 static func panel(j: int) -> float: return 0.5 - MillRing.LONG * 0.5 + (j + 0.5) * PANEL
 
 
+## Two lengths that are not as the rest. On one, two breadths are sewn in back to front, by somebody tired: foil to the sun, and it keeps it off as well as
+## the cloth does. On the other four were burnt through, and what was put in is canvas, brown, off some ship. Which breadth of which length, and what it is.
+const FOIL := -1.0
+const CANVAS := 2.0
+const ODD := {3: {4: FOIL, 5: FOIL}, 8: {6: CANVAS, 7: CANVAS, 8: CANVAS, 9: CANVAS}}
+
+
 ## The bays of one length that are seen from far off, `from` one up `to` another, with their blinds; and its ends where they are among them.
 func far_bays(k: int, from := 0, to := 6) -> void:
 	var l := MillRing.length(k); var luck := RandomNumberGenerator.new(); luck.seed = 700 + k; var n := float(k)
@@ -121,7 +130,7 @@ func far_bays(k: int, from := 0, to := 6) -> void:
 	if to == 6: _add("FarEnd", l, 0.5, n)
 	if from == 0: _add("FarEnd", l * Transform3D(HALF_TURN, Vector3.ZERO), 0.5, n); _add("FarRoller", l * _x(ROLLER, MillRing.OFF), 0.5, n)
 	if k == 0: return
-	for j in PANELS: var x := panel(j); var tone := luck.randf_range(0.25, 0.6) if luck.randf() < 0.88 else 0.95; if x > bay(from) - BAY * 0.5 and x < bay(to - 1) + BAY * 0.5: _add("FarBlind", l * _x(x, 0.0), tone, n)
+	for j in PANELS: var x := panel(j); var tone := luck.randf_range(0.25, 0.6) if luck.randf() < 0.88 else 0.95; tone = (ODD[k] as Dictionary).get(j, tone) if ODD.has(k) else tone; if x > bay(from) - BAY * 0.5 and x < bay(to - 1) + BAY * 0.5: _add("FarBlind", l * _x(x, 0.0), tone, n)
 	if to == 6: _add("FarBar", _bar_on(k), 0.5, n)
 
 
@@ -185,7 +194,7 @@ func walk() -> void:
 	for x: float in [HAND_GAP.x, HAND_GAP.y]: _ends(Vector3(x, y, z + HAND))
 	put("Gate11", Transform3D(Basis.IDENTITY, Vector3(-41.6, y, z))); put("Gate1", Transform3D(Basis.IDENTITY, Vector3(41.6, y, z))); put("Tally", Transform3D(Basis.IDENTITY, Vector3(-40.25, y, z + 1.02)))
 	var c := MillRing.CLAMP; put("Jaw", Transform3D(Basis.IDENTITY, Vector3(c.x, y, c.z))); put("Jaw", Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD) * Basis.from_scale(Vector3(1, 1, -1)), Vector3(-c.x, y, c.z)))
-	put("Seat", Transform3D(Basis.IDENTITY, MillRing.post(1).origin - MillGate.AT)); var w: Vector3 = MillGate.WIRE[1]; put("WirePost", Transform3D(Basis(Vector3.UP, 0.4), Vector3(w.x, y, w.z)))
+	put("Seat", Transform3D(Basis.IDENTITY, MillRing.post(1).origin - MillGate.AT)); var w: Vector3 = MillGate.WIRE[1]; var back: Vector3 = MillGate.WIRE[0] - w; put("WirePost", Transform3D(Basis(Vector3.UP, atan2(-back.z, back.x)), Vector3(w.x, y, w.z)))
 	for i in 6: put("Rack", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(bay(i), MillRing.OFF, -RAIL - 0.152)))
 
 ## Where the handrail leaves off for the bar it ends on a post, and the cord under it is tied round that.
@@ -198,45 +207,83 @@ func _ends(foot: Vector3) -> void:
 
 ## A wire, thin as it is and never thinner than a dot.
 func wire(a: Vector3, b: Vector3, thick: float) -> void:
-	var c := CylinderMesh.new(); c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 1.0; c.radial_segments = 6; c.rings = 1; c.cap_top = false; c.cap_bottom = false; var d := b - a; var m := MeshInstance3D.new(); m.mesh = c; m.transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())) * Basis.from_scale(Vector3(1, d.length(), 1)), (a + b) * 0.5)
-	var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_wire.gdshader"); p.set_shader_parameter("thick", thick); m.material_override = p; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 0.5; on.add_child(m)
+	var m := MeshInstance3D.new(); m.mesh = _tube(); m.transform = _along(a, b); m.material_override = _wire_paint(thick); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 0.5; on.add_child(m)
+static func _tube() -> Mesh: var c := CylinderMesh.new(); c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 1.0; c.radial_segments = 6; c.rings = 1; c.cap_top = false; c.cap_bottom = false; return c
+static func _wire_paint(thick: float) -> ShaderMaterial: var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_wire.gdshader"); p.set_shader_parameter("thick", thick); return p
 
 
-## One wire of stones. `all`: where each is, along x as it is threaded.
+## Where the ship lies, as the place has it.
+static var SHIP_LIES := MillGate.LIE.inverse() * (MillYards.SHIP - MillGate.PLACE)
+
+
+## The five shapes a stone comes in, as tools/blender/ring.py has them (FORMS).
+const FORMS := ["A", "B", "C", "D", "E"]
+
+
+## One wire of stones. `all`: where each is, along x as it is threaded. No two beside one another are alike: which shape, how large within what it is to
+## whoever runs into it, and how pale.
 func strung(all: Array[Transform3D], close: bool) -> void:
+	# A row that the ship looks along is one heap of dots, and says nothing of a wire.
+	if specks and all.size() > 1 and absf((all[-1].origin - all[0].origin).normalized().dot((all[0].origin - SHIP_LIES).normalized())) > 0.985: return
+	var luck := RandomNumberGenerator.new(); luck.seed = hash(all[0].origin.snappedf(0.01)) if all else 0; var form := 0
 	for k in all.size():
-		if specks: _add("SpeckStone", all[k])
-		elif not close: _add("FarStoneA" if k % 2 else "FarStoneB", all[k])
+		if specks: _add("SpeckStone", all[k]); continue
+		form = (form + luck.randi_range(1, FORMS.size() - 1)) % FORMS.size(); var is_: String = FORMS[form]; var at := all[k].scaled_local(Vector3(luck.randf_range(0.9, 1.1), luck.randf_range(0.8, 1.15), luck.randf_range(0.8, 1.15)) * lerpf(0.68, 1.16, pow(luck.randf(), 1.2)))
+		if not close: _add("FarStone" + is_, at, luck.randf())
 		else:
-			var m := put(["StoneA", "StoneB", "StoneC", "StoneD"][k % 4], all[k]); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("LumpA" if k % 2 else "LumpB"); f.transform = all[k]; f.material_override = lump(); f.layers = FAR_LAYER; f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
+			var m := put("Stone" + is_, at); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("Lump" + is_); f.transform = at; f.material_override = lump(); f.layers = FAR_LAYER; f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
 
 
 ## A frame of light girder that the wires are stretched on: one across at every row of them, and four that hold those together. `at`: its middle, its
 ## x and y the ways the rows lie. `clear`: whether a place is free of what is there already.
 func loom(at: Transform3D, rows: Vector2i, apart: Vector2, near_to: Vector3, clear: Callable) -> void:
-	var half := Vector2(rows.x - 1, rows.y - 1) * apart * 0.5; var parts: Array[Transform3D] = []
-	if specks: _loom_lines(at, half, rows, apart, clear); return
-	for j in rows.y: var n := ceili(half.x * 2.0 / GIRDER); for k in n: parts.append(Transform3D(Basis.IDENTITY, Vector3(-half.x + (k + 0.5) * GIRDER, (j - (rows.y - 1) * 0.5) * apart.y, 0)))
-	for x: float in [-half.x, -half.x / 3.0, half.x / 3.0, half.x]: var n := roundi(half.y * 2.0 / GIRDER); for k in n: parts.append(Transform3D(Basis(Vector3.UP, Vector3.LEFT, Vector3.BACK).scaled_local(Vector3(half.y * 2.0 / GIRDER / n, 1, 1)), Vector3(x, -half.y + (k + 0.5) * half.y * 2.0 / n, 0)))
-	for t in parts:
-		var w := at * t; if not clear.call(w.origin): continue
+	if specks: return # from the ship a frame of girder is thinner than a dot, and a line that is there now and then is worse than none
+	var half := Vector2(rows.x - 1, rows.y - 1) * apart * 0.5; var xs: Array[float] = [-half.x, -half.x / 3.0, half.x / 3.0, half.x]; var spot := func(n: Vector2i) -> Vector3: return at * Vector3(xs[n.x], n.y * apart.y - half.y, 0)
+	# From crossing to crossing: whole, or as much of it as there is room for, from either end.
+	var whole := {}; var cut: Array = []
+	for i in xs.size(): for j in rows.y: for way: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		var n := Vector2i(i, j); var m := n + way; if m.x >= xs.size() or m.y >= rows.y: continue
+		var a: Vector3 = spot.call(n); var b: Vector3 = spot.call(m); var many := maxi(1, roundi(a.distance_to(b) / GIRDER)); var free := range(many).map(func(k: int) -> bool: return clear.call(a.lerp(b, (k + 0.5) / many)))
+		if false not in free: whole[[n, m]] = many; continue
+		cut.append([n, m, many, free.find(false)]); free.reverse(); cut.append([m, n, many, free.find(false)])
+	# What hangs together with the most of it stays; a corner with nothing to hold it is not there.
+	var held := {}; for from: Array in whole:
+		if held.has(from[0]): continue
+		var all := {from[0]: true}; var grew := true
+		while grew: grew = false; for e: Array in whole: if all.has(e[0]) != all.has(e[1]): all[e[0]] = true; all[e[1]] = true; grew = true
+		if all.size() > held.size(): held = all
+	for e: Array in whole: if held.has(e[0]): _girders(at, spot.call(e[0]), spot.call(e[1]), whole[e], whole[e], near_to)
+	# And an end that stands out by itself is stayed to the next crossing beside it.
+	for c: Array in cut:
+		if c[3] < 1 or not held.has(c[0]): continue
+		var a: Vector3 = spot.call(c[0]); var b: Vector3 = spot.call(c[1]); var tip := a.lerp(b, float(c[3]) / c[2]); var stays := whole.keys().filter(func(e: Array) -> bool: return c[0] in e and absf((spot.call(e[1]) - spot.call(e[0]) as Vector3).normalized().dot((b - a).normalized())) < 0.1)
+		if stays.is_empty(): continue
+		_girders(at, a, b, c[2], c[3], near_to); for e: Array in stays: _rod(tip, spot.call(e[1] if e[0] == c[0] else e[0]))
+
+
+## So `many` girders from `a` to `b`, or the first `upto` of them.
+func _girders(at: Transform3D, a: Vector3, b: Vector3, many: int, upto: int, near_to: Vector3) -> void:
+	var x := (b - a).normalized(); var turned := Basis(x, at.basis.z.cross(x), at.basis.z)
+	for k in upto:
+		var w := Transform3D(turned.scaled_local(Vector3(a.distance_to(b) / GIRDER / many, 1, 1)), a.lerp(b, (k + 0.5) / many))
 		if w.origin.distance_to(near_to) < 26.0: put("Girder", w)
-		else: _add("FarGirder", w)
+		else: _rods_of(w)
 
 
-## The same from the ship: one line for a whole row, from one crossing to another, let through by as much as a girder is.
-func _loom_lines(at: Transform3D, half: Vector2, rows: Vector2i, apart: Vector2, clear: Callable) -> void:
-	var xs: Array[float] = [-half.x, -half.x / 3.0, half.x / 3.0, half.x]; var ys: Array[float] = []; for j in rows.y: ys.append(-half.y + j * apart.y)
-	for flat: bool in [true, false]:
-		for still: float in (ys if flat else xs):
-			var cross := xs if flat else ys
-			for k in cross.size() - 1:
-				var a := at * (Vector3(cross[k], still, 0) if flat else Vector3(still, cross[k], 0)); var b := at * (Vector3(cross[k + 1], still, 0) if flat else Vector3(still, cross[k + 1], 0)); var many := ceili(a.distance_to(b) / GIRDER)
-				if range(many + 1).all(func(i: int) -> bool: return clear.call(a.lerp(b, float(i) / many))): wire(a, b, FROM_AFAR)
+## A girder further off: its three long ones and one that goes to and fro, each never thinner than a dot, or it would come to pieces in the eye.
+func _rods_of(w: Transform3D) -> void:
+	var c := range(3).map(func(k: int) -> Vector3: var a := deg_to_rad(90.0 + 120.0 * k); return Vector3(0, cos(a), sin(a)) * 0.34)
+	for p: Vector3 in c: _rod(w * (p + Vector3.LEFT * GIRDER * 0.5), w * (p + Vector3.RIGHT * GIRDER * 0.5))
+	for k in 4: _rod(w * (c[k % 3] + Vector3.RIGHT * GIRDER * (k / 4.0 - 0.5)), w * (c[(k + 1) % 3] + Vector3.RIGHT * GIRDER * ((k + 1) / 4.0 - 0.5)))
+
+
+func _rod(a: Vector3, b: Vector3) -> void: _rods.append([_along(a, b), Color()])
+static func _along(a: Vector3, b: Vector3) -> Transform3D: var d := b - a; return Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())) * Basis.from_scale(Vector3(1, d.length(), 1)), (a + b) * 0.5)
 
 
 ## What gets away ends here, or did: a net hung slack across the end of the yard, with a few stones that nobody has come for.
 func net(corners: Array[Vector3]) -> void:
+	if specks: return # it lets the dark through, and from the ship is a grey pane
 	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var many := Vector2i(16, 12); var a := corners[0]; var u := corners[1] - a; var v := corners[3] - a; var out := u.cross(v).normalized(); var spot := func(x: float, y: float) -> Vector3: return a.lerp(corners[1], x).lerp(corners[3].lerp(corners[2], x), y) + out * (2.6 * pow(sin(PI * x) * sin(PI * y), 0.7) + 0.35 * sin(x * 11.0 + 2.0) * sin(y * 8.0) * sin(PI * x) * sin(PI * y))
 	for j in many.y + 1: for i in many.x + 1: var x := float(i) / many.x; var y := float(j) / many.y; s.set_uv(Vector2(x * u.length(), y * v.length())); s.add_vertex(spot.call(x, y))
 	for j in many.y: for i in many.x: var k := j * (many.x + 1) + i; for q: int in [k, k + 1, k + many.x + 2, k, k + many.x + 2, k + many.x + 1]: s.add_index(q)
@@ -266,6 +313,9 @@ func house() -> void:
 	var set_ := MillSleeves.fitted(); var stone: String = MillGate.STONES.keys()[-1]; var high := MillGate.cut(stone).size.y + 0.012
 	for k in 3: var m := set_.put(stone); m.transform = Transform3D(Basis(Vector3.UP, [0.16, PI - 0.22, 0.05][k]), MillGate.HOOK + Vector3(-0.27, -1.04 + high * (k + 0.5), 0)); (_under if _under else on).add_child(m)
 	for t in beam(): put("Girder", t); _afar("FarGirder", t, lump())
+	for x: float in SADDLES: put("Saddle", _x(x, ROOF, BEAM.at.y))
+	for s: float in [-1.0, 1.0]: put("Head", Transform3D(Basis.IDENTITY if s > 0.0 else Basis(Vector3.UP, PI), Vector3(BEAM.from if s < 0.0 else BEAM.from + BEAM.many * GIRDER, BEAM.at.x, BEAM.at.y)))
+	for k in 3: put("Bush", Transform3D(Basis.IDENTITY, MillGate.HOOK + Vector3(-0.27, -1.04 + high * (k + 1.0) - 0.010, 0)))
 	_under = null; _shades(); stayed()
 
 
@@ -273,6 +323,9 @@ func house() -> void:
 ## its place out here. Where they are, for both the near and the far one.
 ## How thick a girder comes to from the ship, rods and gaps together, metres from its middle.
 const FROM_AFAR := 0.15
+const ROOF := 14.76
+const SADDLES: Array[float] = [-4.4, 4.4]
+const STAY := 0.07
 const BEAM := {"from": -16.5, "many": 6, "at": Vector2(15.6, 5.5), "thick": 2.4}
 static func beam() -> Array[Transform3D]:
 	var all: Array[Transform3D] = []; for k: int in BEAM.many: all.append(Transform3D(Basis.from_scale(Vector3(1, BEAM.thick, BEAM.thick)), Vector3(BEAM.from + (k + 0.5) * GIRDER, BEAM.at.x, BEAM.at.y)))
@@ -281,10 +334,11 @@ static func beam() -> Array[Transform3D]:
 
 ## Its stays, and what is painted on it, as high as a floor of it, for ships.
 func stayed() -> void:
-	for k: Array in [[BEAM.from + 0.2, 9], [BEAM.from + BEAM.many * GIRDER - 0.2, 2]]: wire(Vector3(k[0], BEAM.at.x, BEAM.at.y), joint(k[1]), 0.04)
+	for k: Array in [[BEAM.from + 0.2, 9], [BEAM.from + BEAM.many * GIRDER - 0.2, 2]]: wire(Vector3(k[0], BEAM.at.x, BEAM.at.y), joint(k[1]), STAY)
 	if specks: # the two long ones of it: what goes between them is finer than a dot
 		var from := Vector3(BEAM.from, BEAM.at.x, BEAM.at.y); var deep := Vector3(0, 0.34 * BEAM.thick, 0); var along := Vector3(GIRDER * BEAM.many, 0, 0)
 		for s: float in [-1.0, 1.0]: wire(from + deep * s, from + along + deep * s, FROM_AFAR * 2.0)
+		for k in BEAM.many * 2: wire(from + along * (k / (BEAM.many * 2.0)) + deep * (1.0 if k % 2 else -1.0), from + along * ((k + 1) / (BEAM.many * 2.0)) - deep * (1.0 if k % 2 else -1.0), FROM_AFAR)
 	var d := Decal.new(); d.texture_albedo = load("res://assets/marks/weigh.png"); d.size = Vector3(NAME_WIDE, 1.4, NAME_HIGH); d.albedo_mix = 0.85; d.upper_fade = 0.02; d.lower_fade = 0.02
 	d.transform = Transform3D(Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN), Vector3(0, HOUSE_WALLS.y + CELL.y * 2.5, -HOUSE_WALLS.z)); on.add_child(d)
 

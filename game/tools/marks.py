@@ -1857,7 +1857,7 @@ LETTERS = {
     "i": "26 20;28 29", "j": "36 3-1 1-3;38 39", "k": "09 00;46 03 50", "l": "19 11 30", "m": "06 00;04 26 34 30;34 56 64 60", "n": "06 00;04 36 54 50", "o": "26 05 02 20 42 45 26", "p": "06 0-3;04 36 53 30 01", "q": "55 26 03 20 53;56 5-3",
     "r": "06 00;04 26 45", "s": "55 26 05 43 20 01", "t": "28 21 40;06 46", "u": "06 02 20 53;56 50", "v": "06 20 46", "w": "06 10 34 50 66", "x": "06 40;46 00", "y": "06 23;56 0-3", "z": "06 46 00 50",
     ".": "10 11", " ": "", "7": "09 69 20", "'": "19 17",
-    "0": "39 17 04 12 30 52 64 57 39", "1": "17 39 30", "2": "07 29 49 57 55 00 60", "3": "08 39 57 35 53 30 01", "4": "49 03 63;46 40", "6": "59 26 03 11 30 52 44 25 04",
+    "0": "39 17 04 12 30 52 64 57 39", "1": "17 39 30", "2": "07 29 49 57 55 00 60", "3": "08 39 57 35 53 30 01", "4": "49 03 63;46 40", "5": "59 09 05 36 53 30 01", "8": "35 07 39 57 35 02 30 62 35", "9": "46 15 07 29 48 46 30", "6": "59 26 03 11 30 52 44 25 04",
 }
 ROUND = set("BCDGJOPQRSUabcdefghjmnopqrstuwy")
 # Whose hand: letters (print is stiff, script leans and runs), how high in mm, lean, how wide, how it wanders, how hard it presses, how far apart. And
@@ -2466,6 +2466,32 @@ def nicked(seed, w=700, h=130):
     return Image.fromarray(np.dstack([col, a * 255]).astype(np.uint8))
 
 
+def leaned_on(seed, w=460, h=300):
+    """Where a pair of forearms lay, every day somebody else's: the paint gone thin and pale and its edge ragged, with fine scratches across it."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    rough, fine = noise(w, h, 46, seed), noise(w, h, 7, seed + 1)
+    d = np.full((h, w), 9.0, np.float32)
+    for side in (-1, 1):
+        a, cx, cy = side * -0.42, w * (0.5 + 0.21 * side), h * 0.50
+        u, v = (x - cx) * math.cos(a) + (y - cy) * math.sin(a), -(x - cx) * math.sin(a) + (y - cy) * math.cos(a)
+        d = np.minimum(d, np.hypot(u / (w * 0.085), v / (h * 0.40)))
+    d += (rough - 0.5) * 0.9 + (fine - 0.5) * 0.35
+    thin = np.clip((1.05 - d) / 0.55, 0, 1)
+    through = np.clip((0.55 - d) / 0.10, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((176, 158, 130), np.float32) * (1 - through[..., None]) + np.array((168, 166, 160), np.float32) * through[..., None]
+    img[..., 3] = (thin * 0.30 + through * 0.38) * (0.75 + 0.5 * (fine - 0.5)) * 255
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    pen, q = ImageDraw.Draw(out), random.Random(seed)
+    for _ in range(46):
+        a, b, long, turn = q.uniform(60, w - 60), q.uniform(50, h - 50), q.uniform(14, 70), q.uniform(-0.5, 0.5)
+        pen.line([(a, b), (a + long * math.cos(turn), b + long * math.sin(turn))], fill=(196, 186, 166, q.randint(30, 90)) if q.random() < 0.6 else (74, 62, 48, q.randint(30, 80)), width=1)
+    edge = np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 20, 0, 1)
+    a = np.asarray(out).copy()
+    a[..., 3] = (a[..., 3] * edge).astype(np.uint8)
+    return Image.fromarray(a)
+
+
 def fainter(img, much):
     a = np.asarray(img).copy()
     a[..., 3] = (a[..., 3] * much).astype(np.uint8)
@@ -2532,6 +2558,171 @@ def weigh_house():
         x = w / 2 + k * 108
         d.rectangle((x - (11 if k == 0 else 4), 20 if k == 0 else 150, x + (11 if k == 0 else 4), 280), fill=(*BLACK, 255))
     yield "level", worn(img, 0.16)
+
+
+FORTY = ["OKAFOR", "LINDQVIST", "REYES", "HADDAD", "MBEKI", "TANAKA", "PRICE", "SORENSEN", "ACHTERBERG", "NOVAK", "DUARTE", "OYELARAN", "KIM", "FERRARI", "WALSH", "IBRAHIM", "PETROV", "CHAUDHRY", "LAMB", "ESTEVEZ",
+         "NGUYEN", "BRANDT", "KAMARA", "SILVA", "DOYLE", "RAHMAN", "HOLT", "YILMAZ", "COHEN", "ABARA", "FOURNIER", "GILL", "MORITA", "SANTOS", "VANCE", "KOWALSKI", "ADEYEMI", "BLOM", "TORRES", "QUILL"]  # as in mill/mill_homes.gd
+WROTE = [h for h in HANDS if h not in ("nurse_", "S-1", "PEARL 7")]  # whose hands there are to write with
+
+
+def pencil(w, h, seed, draw, tint=(46, 48, 52), rub=0.02, much=1.7):
+    """On a painted wall, with whatever was left that would mark it."""
+    c = Chalked(w, h, seed)
+    draw(c)
+    a = np.asarray(c.done(rub)).copy()
+    a[..., :3], a[..., 3] = tint, np.minimum(225, a[..., 3].astype(np.float32) * much)
+    return Image.fromarray(a)
+
+
+def noted(text, hand, seed, tint=(44, 46, 52), rub=0.02, much=1.8, scale=1.0):
+    """A line in somebody's hand, and no more of the sheet than it needs."""
+    img = pencil(int(Chalked(4000, 10, 1).write(text, 0, 5, hand)) + 60, 170, seed, lambda c: c.write(text, 24, 116, hand), tint, rub, much)
+    img = img.crop(img.getbbox())
+    return img.resize((max(4, int(img.width * scale)), max(4, int(img.height * scale))), Image.LANCZOS)
+
+
+def year_of(seed, weeks=52, w=500, h=396):
+    """A year on the wall, a dot to the millimetre: a stroke for a day, seven to a column, and no two in the same hand, for there were forty of them
+    and each had one day in forty. So a stroke leans as whoever made it always leaned, and every fortieth is the same."""
+    q = random.Random(seed)
+    hands = [(random.Random(k * 13 + 5).gauss(0.04, 0.16), random.Random(k * 7 + 1).uniform(30, 47), random.Random(k * 3 + 2).uniform(0.35, 1.5), random.Random(k * 11).uniform(2.0, 3.9)) for k in range(40)]
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for part, tint in enumerate(((44, 46, 50), (52, 44, 38), (40, 50, 72))):
+        def strokes(c, part=part):
+            r = random.Random(seed * 3)
+            for day in range(weeks * 7):
+                who = (day + seed * 13) % 40
+                x, y = 6 + (day // 7) * 9.5 + r.gauss(0, 0.9), 50 + (day % 7) * 55 + r.gauss(0, 2.2)
+                lean, high, hard, thick = hands[who]
+                bend = r.gauss(0, 1.0)
+                if (who * 7) % 11 % 3 != part:
+                    continue
+                c.line([(x - lean * high / 2, y), (x + bend, y - high / 2), (x + lean * high / 2 + r.gauss(0, 0.8), y - high * r.uniform(0.92, 1.06))], hard, thick)
+        out.alpha_composite(pencil(w, h, seed * 5 + part, strokes, tint, 0.0, 1.5 if part else 1.8))
+    return out
+
+
+def scribbled(kind):
+    """What somebody drew by their bed, with the same pencil. None of them is good."""
+    def circle(c, x, y, rx, ry, a=0.0, b=6.5, hard=0.8, thick=3.4):
+        c.line([(x + rx * math.cos(t) + c.q.gauss(0, 0.5), y + ry * math.sin(t) + c.q.gauss(0, 0.5)) for t in np.linspace(a, b, 40)], hard, thick)
+
+    def curve_(c, pts, hard=0.8, thick=3.4):
+        c.line(eased(pts), hard, thick)
+
+    def tree(c):
+        curve_(c, [(118, 230), (114, 170), (120, 120)]), curve_(c, [(134, 230), (136, 170), (130, 120)])
+        for k in range(9):
+            a = k * 0.72
+            circle(c, 126 + 52 * math.cos(a), 84 + 38 * math.sin(a), 24, 19, a, a + 5.2, 0.7)
+        c.line([(60, 232), (200, 229)], 0.6)
+
+    def fish(c):
+        curve_(c, [(30, 120), (90, 82), (160, 104), (214, 74)]), curve_(c, [(30, 120), (92, 156), (160, 134), (216, 164)]), c.line([(214, 74), (204, 120), (216, 164)], 0.8)
+        circle(c, 66, 112, 5, 5)
+        for k in range(4):
+            curve_(c, [(98 + k * 17, 100), (106 + k * 17, 118), (98 + k * 17, 136)], 0.5, 2.6)
+
+    def cat(c):
+        circle(c, 92, 90, 32, 27), c.line([(66, 74), (62, 44), (84, 64)], 0.9), c.line([(100, 63), (120, 42), (120, 74)], 0.9)
+        curve_(c, [(112, 112), (176, 116), (190, 180), (188, 220)]), curve_(c, [(78, 114), (74, 170), (78, 220)]), c.line([(78, 220), (188, 221)], 0.7), curve_(c, [(188, 218), (226, 214), (222, 168), (206, 156)])
+        for s in (-1, 1):
+            circle(c, 92 + s * 12, 86, 2.5, 4), c.line([(92 + s * 12, 100), (92 + s * 52, 94 + s * 3)], 0.4, 2.2), c.line([(92 + s * 12, 103), (92 + s * 50, 108)], 0.4, 2.2)
+
+    def boat(c):
+        curve_(c, [(30, 150), (70, 194), (170, 196), (216, 146)]), c.line([(30, 150), (216, 146)], 0.9), c.line([(120, 148), (117, 34)], 0.9), curve_(c, [(118, 36), (178, 90), (190, 136)]), c.line([(190, 136), (122, 138)], 0.8)
+        for k in range(3):
+            curve_(c, [(16 + k * 74, 214), (40 + k * 74, 206), (62 + k * 74, 216), (84 + k * 74, 208)], 0.6)
+
+    def hand(c):
+        edge = [(74, 236), (70, 178), (40, 142), (34, 118), (48, 112), (80, 140), (76, 84), (72, 44), (84, 36), (94, 46), (100, 104), (106, 34), (118, 24), (128, 36), (126, 104), (142, 44), (156, 38), (162, 52), (150, 116), (172, 78), (184, 76), (188, 90), (168, 146), (158, 196), (156, 236)]
+        curve_(c, edge, 0.7, 3.0)
+
+    def ring_(c):
+        circle(c, 122, 118, 84, 80), circle(c, 122, 118, 70, 66, 0.4, 6.4, 0.6)
+        for k in range(5):
+            a = k * math.pi / 5
+            c.line([(122 - 15 * math.cos(a), 118 - 15 * math.sin(a)), (122 + 15 * math.cos(a), 118 + 15 * math.sin(a))], 0.8, 2.8)
+
+    def bird(c):
+        curve_(c, [(26, 104), (76, 70), (118, 108), (160, 66), (222, 88)], 1.0, 4.2), curve_(c, [(70, 182), (100, 162), (124, 184), (150, 160), (184, 170)], 0.9, 3.6)
+
+    def cup_(c):
+        curve_(c, [(64, 118), (70, 210), (150, 212), (160, 116)]), circle(c, 112, 116, 48, 11), curve_(c, [(158, 134), (200, 130), (196, 180), (154, 186)])
+        for k in range(3):
+            curve_(c, [(86 + k * 25, 98), (94 + k * 25, 78), (84 + k * 25, 60), (92 + k * 25, 34)], 0.5)
+
+    def two(c):
+        for x, h in ((80, 1.0), (164, 0.72)):
+            y = 226 - 176 * h
+            circle(c, x, y + 20 * h, 18 * h, 21 * h), c.line([(x, y + 42 * h), (x - 2, y + 118 * h)], 0.9), curve_(c, [(x - 2, y + 118 * h), (x - 16 * h, 200), (x - 20 * h, 228)]), curve_(c, [(x - 2, y + 118 * h), (x + 14 * h, 202), (x + 18 * h, 228)])
+        c.line([(80, 104), (122, 152), (164, 148)], 0.9), c.line([(80, 104), (48, 160)], 0.9), c.line([(164, 148), (192, 186)], 0.9)
+
+    def leaf_(c):
+        curve_(c, [(46, 212), (110, 150), (196, 48)]), curve_(c, [(60, 198), (58, 100), (196, 48)]), curve_(c, [(60, 198), (160, 172), (196, 48)])
+        for k in range(4):
+            t = 0.25 + k * 0.16
+            x, y = 60 + 136 * t, 198 - 150 * t
+            c.line([(x, y), (x - 24, y - 26)], 0.5, 2.6), c.line([(x, y), (x + 31, y + 4)], 0.5, 2.6)
+    return pencil(240, 246, 70 + kind, (tree, fish, cat, boat, hand, ring_, bird, cup_, two, leaf_)[kind], (50, 50, 54) if kind % 3 else (46, 54, 76), 0.03)
+
+
+def forty_room():
+    """The storm room, where forty slept and one had the day. A stroke a day, seven to the week, a century of it; and what else was written on the way."""
+    for k in range(24):
+        yield f"year{k}", year_of(k + 1)
+    yield "yearlast", year_of(31, 23)
+    for k in range(1, 104):
+        yield f"y{k}", noted(str(k), WROTE[(k * 5) % len(WROTE)], 400 + k)
+    said = ["all well", "tap mended", "all well", "cold set loud", "quiet now", "knee bad", "new seal", "cut hair", "all forty", "ship hummed", "lamp mended", "all well", "nobody came", "it knocked", "did not open", "slow day", "wool gone",
+            "turned Lamb", "Kim coughs", "dreamt rain", "all well", "read it again", "my birthday", "tea is gone", "found tea", "sat with Holt", "soap done", "warm again", "bled the pump", "all well", "still here", "sang a bit", "swept", "nineteen deg", "eighteen deg", "socks"]
+    for k, line in enumerate(said):
+        yield f"note{k}", noted(line, WROTE[(k * 7 + 3) % len(WROTE)], 600 + k, (44, 46, 52) if k % 4 else (44, 54, 80), 0.03, 1.7, 0.8)
+    for k, name in enumerate(FORTY):  # on a tape round the rail, inked by whoever sleeps there
+        hand = WROTE[(k * 11 + 2) % len(WROTE)]
+        ink = noted(name, hand, 700 + k, (34, 34, 44), 0.0, 2.2, 0.62)
+        tape = Image.new("RGBA", (ink.width + 30, ink.height + 16), (*[int(v * (0.92 + 0.16 * ((k * 37) % 10) / 10)) for v in (176, 166, 140)], 255))
+        tape.alpha_composite(ink, (15, 8))
+        yield f"name{k}", tape
+    for k in range(10):
+        yield f"drew{k}", scribbled(k)
+
+    def sheet(rows, w, h, seed, tone=(188, 180, 156)):
+        big = int(w * 1.5), int(h * 1.5)
+        paper = Image.new("RGBA", big, (*tone, 255))
+        paper.alpha_composite(pencil(*big, seed, lambda c: [c.write(t, x * 1.5, y * 1.4, who) for t, x, y, who in rows], (40, 40, 50), 0.0, 1.9))
+        a = np.asarray(paper).astype(np.float32)
+        a[..., :3] *= (0.90 + 0.16 * noise(*big, 160))[..., None]  # gone brown in patches, and where thumbs held it
+        return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS)
+    yield "day", sheet([(t, 26, 74 + k * 62, "Okafor") for k, t in enumerate(("whoever has the day", "look at all forty", "feel their feet", "water. cold. air", "the pot twice", "turn one row", "then your stroke", "wake the next at six"))], 640, 560, 81)
+    yield "left", sheet([("told by Reyes", 22, 66, "Ines"), ("cock 14 drips", 22, 128, "Ines"), ("cup under it", 22, 186, "Ines")], 470, 220, 82, (176, 170, 150))
+    ink = (40, 40, 52)  # on the paper of the book itself
+    yield "page1", pencil(700, 500, 83, lambda c: [c.write(t, 10, 60 + k * 82, "Yusuf" if k < 4 else "HAAKON") for k, t in enumerate(("turned the left side", "Blom warm at the feet", "so I put wool on her", "nothing at the door", "OKAFOR next"))], ink, 0.0, 1.9).resize((490, 350), Image.LANCZOS)
+    yield "page2", pencil(700, 500, 84, lambda c: [c.write(t, 10, 60 + k * 82, "HAAKON") for k, t in enumerate(("she got up well", "two cups", "lamp again"))], ink, 0.0, 1.9).resize((490, 350), Image.LANCZOS)
+    yield "store", words(["STORM ROOM"], STENCIL, 150, (74, 80, 78), much=0.36, spread=3)
+    yield "berths", words(["40 BERTHS"], STENCIL, 96, (74, 80, 78), much=0.36, spread=2)
+    yield "water", plate(["In the walls. 9,400 litres", "Boil what comes brown"], CREAM, BLACK, 34, "WATER", much=0.08)
+    yield "cold", plate(["Mats at two degrees", "One pump runs, one rests", "Change them on Sundays"], CREAM, BLACK, 32, "COLD SET", much=0.08)
+    yield "pot", plate(["Air, water and current in", "Meal out, half a kilo a day", "Scald it when it smells sweet"], CREAM, BLACK, 32, "THE POT", much=0.08)
+    for k in range(3):  # two hands, one scale: cold in green ink, warm in brown
+        d_ = Image.new("RGBA", (220, 220), (0, 0, 0, 0))
+        d = ImageDraw.Draw(d_)
+        d.ellipse((4, 4, 216, 216), fill=(196, 190, 170, 255))
+        for j in range(31):
+            a = math.radians(135 + j * 9)
+            r0 = 78 if j % 5 else 66
+            d.line([(110 + r0 * math.cos(a), 110 + r0 * math.sin(a)), (110 + 92 * math.cos(a), 110 + 92 * math.sin(a))], fill=(*BLACK, 255), width=3 if j % 5 else 5)
+        a = math.radians((198, 262, 236)[k])
+        d.line([(110 - 20 * math.cos(a), 110 - 20 * math.sin(a)), (110 + 80 * math.cos(a), 110 + 80 * math.sin(a))], fill=(120, 34, 22, 255), width=6)
+        d.text((84, 146), ("C", "BAR", "L")[k], font=font(BOLD, 30), fill=BLACK)
+        yield f"dial{k}", d_
+    for k in range(2):
+        yield f"grip{k}", fainter(handled(500 + k, 260, 260), 0.30)
+        yield f"burn{k}", burnt(60 + k, 560, 230)
+        yield f"ring{k}", cup_ring(90 + k)
+    yield "limed", limed(9, 240, 200)
+    yield "worn", leaned_on(77)
+    yield "scuff", scuffed().resize((500, 302), Image.LANCZOS)
 
 
 def ring_yard():
@@ -2648,6 +2839,7 @@ SHEETS = {
     "parasol_left": (parasol_left, 4096, 1024),
     "ring": (ring_yard, 4096, 2048),
     "weigh_house": (weigh_house, 4096, 3072),
+    "forty_room": (forty_room, 4096, 3072),
     "sock": (sock, 2048, 2048),
 }
 

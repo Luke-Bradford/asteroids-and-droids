@@ -149,7 +149,10 @@ func _let_go(s: MillSim, dt: float) -> void:
 	_groaning = worst; _over += dt
 	if _over < GRACE: return
 	var net := _nets[worst]; var id := _last_on(s, net); _over = GRACE - NEXT
-	if id != "": s.on[id] = false; s._say("shed", {"machine": id, "asked": net.asked, "had": net.supply})
+	# The winch has no switch to put it on again with: what it is let go of is the hook.
+	if id == "winch": s.pot.run = 0
+	elif id != "": s.on[id] = false
+	if id != "": s._say("shed", {"machine": id, "asked": net.asked, "had": net.supply})
 	else: _over = 0.0; s._trip(net)
 	s._solve()
 

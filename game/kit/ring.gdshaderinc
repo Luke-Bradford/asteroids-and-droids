@@ -7,7 +7,7 @@ const float OUT_FROM = -37.4;
 const vec3 MIDDLE = vec3(0.0, 55.0, 187.0); const vec3 FACES = vec3(0.0, 0.6340, -0.7733); const vec3 FOOT = vec3(0.0, -0.7733, -0.6340);
 const vec3 TWELVE = vec3(0.0, -57.05, 95.13); // the middle of it
 const vec3 CLOTH = vec3(0.61, 0.61, 0.55);   // what sunlit cloth gives off, and the walk's plates, and what the eleven come to from down here
-const vec3 PLATES = vec3(0.125, 0.135, 0.140); const vec3 ELEVEN = vec3(0.030, 0.030, 0.027); const vec3 STARS = vec3(0.090, 0.092, 0.098); // and the ringed planet, which is reckoned here for five times what it gives, or nothing could be told in the shade
+const vec3 PLATES = vec3(0.125, 0.135, 0.140); const vec3 ELEVEN = vec3(0.030, 0.030, 0.027); const vec3 STARS = vec3(0.150, 0.153, 0.162); // and the ringed planet, which is reckoned here for eight times what it gives, or nothing could be told in the shade
 uniform float lets_by = 1.0;
 
 // How much of all that a surface at nought looking along n can see is this four-cornered thing (Lambert, 1760).
@@ -34,6 +34,10 @@ vec3 thrown(vec3 p, vec3 n) {
 	if (p.y > -56.99) sum += PLATES * seen(n, vec3(-42.0, -57.0, 85.25) - p, vec3(42.0, -57.0, 85.25) - p, vec3(42.0, -57.0, 87.35) - p, vec3(-42.0, -57.0, 87.35) - p);
 	return sum;
 }
+
+#include "res://kit/ring_bounce.gdshaderinc"
+// The same for what stands within the frame of the twelfth, and for nothing past it.
+vec3 on_coil(vec3 p, vec3 n) { vec3 q = p - TWELVE; return bounced(p.x, -n.z, out_to) * (1.0 - smoothstep(6.2, 7.6, length(q.yz))) * (1.0 - smoothstep(38.0, 41.0, abs(p.x))); }
 
 float dice(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 // A hundred years of grit: holes no wider than a grain of rice, let go of where they are finer than the screen.

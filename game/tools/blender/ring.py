@@ -31,6 +31,7 @@ TUBE, INNER, OUTER = 3.9, 4.12, 4.5
 OFF, RAIL = 6.0, 4.7  # how far off the blinds are, and their rails to either side
 OUT_BY, BAND = 144.9, 155.0  # from the ring's middle to a length, and to the hoop, which is round
 PANEL, WIDE = 6.0, 9.0  # one breadth of blind
+WIRE, FALLS = 0.011, math.atan2(56.8, 100.1)  # the wire from the house to the walk: half as thick as it is, and how steeply it comes down (MillGate.WIRE)
 SHEETS = Path(__file__).resolve().parents[2] / "assets/marks"
 
 
@@ -369,6 +370,9 @@ def rail():
         bx(p, "ring_alu", at(s * (BAY / 2 - 0.17), 0, -0.137), (0.30, 0.16, 0.016), 0.003)
         for x in (0.08, 0.25):
             nut(p, at(s * (BAY / 2 - x), 0, -0.144, 0, -FACE, 0), 0.013)
+    pipe(p, "ring_bright", [Vector((-BAY / 2, LINE[0], LINE[1])), Vector((BAY / 2, LINE[0], LINE[1]))], 0.0125, 8)
+    for k in range(6):
+        bx(p, "ring_frame2", at(-BAY / 2 + (k + 0.5) * BAY / 6, LINE[0] - 0.004, LINE[1] - 0.012), (0.05, 0.034, 0.024), 0.003)
     return p.done()
 
 
@@ -427,6 +431,7 @@ def wrist():
 
 # --- a blind ------------------------------------------------------------------------------------------------
 
+LINE = (0.080, 0.146)  # the thin tube the blinds are laced to: how far above the middle of its rail, and how far in from it
 LACES = [-PANEL / 2 + PANEL * (k + 0.5) / 5 for k in range(5)]
 
 
@@ -454,17 +459,33 @@ def fine_of(u, v, seed):
     c = noise.noise(Vector((u * 7.0, v * 7.0, 5)) + q)
     big = 0.55 + 0.45 * noise.noise(Vector((u * 0.4, v * 0.4, 9)) + q)
     out = (max(0.0, a) ** 5 * 0.034 + max(0.0, b) ** 6 * 0.014) * big + c * 0.0016
-    for w, every, off in ((u, 1.5, 0.75), (v, 1.5, 0.0)):
-        d = abs((w + off + 0.75) % every - 0.75)
-        out += 0.0035 * (d < 0.034) - 0.006 * max(0.0, 1 - abs(d - 0.05) / 0.05) * (0.5 + 0.5 * math.sin((u + v) * 48))
+    for w, along, off in ((u, v, 0.75), (v, u, 0.0)):  # thread that was drawn tighter than the cloth: it is gathered to both sides of every strip
+        d = abs((w + off + 0.75) % 1.5 - 0.75)
+        s = 1 if (w + off + 0.75) % 1.5 > 0.75 else -1
+        much = 0.35 + 0.95 * max(0.0, noise.noise(Vector((along * 0.7, round((w - s * d) * 2) * 3.1 + s, 6)) + q) + 0.25)
+        out += 0.0035 * (d < 0.034) + gather(along, s + round(w - s * d, 1), q) * 0.0125 * much * math.exp(-d / 0.13) * min(1.0, d / 0.04)
+    d = PANEL / 2 - abs(u)
+    out += gather(v, math.copysign(7.0, u), q) * 0.017 * math.exp(-d / 0.20) * min(1.0, d / 0.05)
+    # And from every lacing the pull goes out like the ribs of a fan.
+    for x in LACES:
+        a, b = u - x, WIDE * 0.4925 - abs(v)
+        r = math.hypot(a, b)
+        if r < 1.5:
+            t = math.atan2(a, max(b, 0.0) + 0.02)
+            out += 0.030 * math.cos(t * 6.5 + 2.2 * noise.noise(Vector((x, seed, r * 1.2)))) * math.exp(-r / 0.36) * min(1.0, r / 0.10) - 0.020 * math.exp(-r / 0.10)
     return out
+
+
+def gather(along, which, q):
+    """Small folds across a seam, no two as far apart as the next; 1 at most."""
+    return math.sin(along * 37.0 + 5.0 * noise.noise(Vector((along * 1.6, which * 1.7, 8)) + q))
 
 
 def cloth(name, seed, fine, kind="plain"):
     """Six metres of blind: nine across and a curtain down from either hem, since the sun stands a little to one side. Facing +y."""
     p = Raw(name + ("High" if fine else ""))
     slot = p._slot("ring_cloth")
-    nu, nv, nc = (300, 450, 13) if fine else (14, 22, 1)
+    nu, nv, nc = (300, 450, 13) if fine else (14, 22, 3)
     us = [PANEL * (i / nu - 0.5) for i in range(nu + 1)]
     top = [WIDE * 0.985 * (j / nv - 0.5) for j in range(nv + 1)]
     flat = [(-1, c) for c in range(nc, 0, -1)] + [(0, v) for v in top] + [(1, c) for c in range(1, nc + 1)]
@@ -479,11 +500,11 @@ def cloth(name, seed, fine, kind="plain"):
             return Vector((u, OFF + 0.02 + y, v - math.copysign(into, v))), v
         d = hem * v / nc
         y, into = drawn(u, s * WIDE * 0.4925, seed)
-        y0 = OFF + 0.02 + y
-        fold = (0.022 * math.sin(u * 5.1 + seed) + 0.012 * math.sin(u * 11.7 + seed * 2)) * d / hem
-        off = (fine_of(u, s * 4.43 + d, seed) if fine else 0.0)
-        lift = 0.04 * noise.noise(Vector((u * 0.35, seed * 1.3 + s, 0))) * (d / hem) ** 2  # it stands as it was let go of
-        return Vector((u, y0 - d * 0.97, s * (WIDE * 0.4925 - into + 0.03 * math.sin(min(1, d * 6)) + fold + lift + off))), s * (WIDE * 0.4925 + d)
+        t = d / hem
+        fold = (0.020 * math.sin(u * 5.1 + seed) + 0.011 * math.sin(u * 11.7 + seed * 2)) * 4 * t * (1 - t)
+        off = (fine_of(u, s * (WIDE * 0.4925 - d), seed) * (1 - t) if fine else 0.0)
+        # It goes down under the lacing and out again to the rail, like a gutter: what sun comes in between the two ends in it, and not on the tube.
+        return Vector((u, (OFF + 0.02 + y + off) * (1 - t ** 0.6) + (OFF - 0.20) * t ** 0.6 + fold, s * ((WIDE * 0.4925 - into) * (1 - t) + (RAIL - 0.195) * t))), s * (WIDE * 0.4925 + d)
 
     rows = [[spot_(u, w) for u in us] for w in flat]
     vs = [[p.bm.verts.new(c) for c, _ in row] for row in rows]
@@ -492,7 +513,7 @@ def cloth(name, seed, fine, kind="plain"):
             f = p.bm.faces.new((vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1]))
             f.material_index, f.smooth = slot, True
             p.lay(f, [(us[a], rows[b][a][1]) for b, a in ((j, i), (j + 1, i), (j + 1, i + 1), (j, i + 1))])
-            out = Vector((0, 1, 0)) if nc <= j < nc + nv else Vector((0, 0.05, -1 if j < nc else 1))
+            out = Vector((0, 1, 0)) if nc <= j < nc + nv else Vector((0, 1, -0.6 if j < nc else 0.6))
             p.inward.append((f, f.calc_center_median() + out))
     if not fine:
         strip(p, seed, kind)
@@ -506,19 +527,21 @@ def strip(p, seed, kind):
         for u in LACES:
             y, into = drawn(u, s * WIDE * 0.4925, seed)
             a = Vector((u, OFF + 0.022 + y, s * (WIDE * 0.4925 - 0.04)))
-            spun(p, "ring_alu", at(*a, 0, 0), [(0.030, 0), (0.036, 0.006), (0.020, 0.010)], 8)
-            b = Vector((u + q.uniform(-0.05, 0.05), OFF + 0.02, s * (RAIL - 0.09)))
-            pipe(p, "ring_twine", [a + Vector((0, 0.008, 0)), a.lerp(b, 0.5) + Vector((0.02, 0.03, 0)), b], 0.0075, 5)
-    if kind in ("torn", "patched"):  # one strip has come away and stands up off it in a curl
+            spun(p, "ring_alu", at(*a, 0, 0), [(0.037, -0.002), (0.036, 0.007), (0.028, 0.010), (0.018, 0.007), (0.017, -0.002)], 14)  # a ring, with a hole that the cord goes down
+            spun(p, "ring_core", at(*a, 0, 0), [(0.0175, 0.0015), (0, 0.0015)], 14)
+            b = Vector((u + q.uniform(-0.05, 0.05), OFF + LINE[0] + 0.018, s * (RAIL - LINE[1])))  # over the tube along the rail, and back
+            pipe(p, "ring_twine", [a + Vector((0.007, -0.004, 0)), a + Vector((0.008, 0.016, s * 0.012)), a.lerp(b, 0.5) + Vector((0.02, 0.02, 0)), b, b + Vector((0, -0.022, s * 0.012)), b + Vector((0, -0.036, -s * 0.010)), a.lerp(b, 0.5) + Vector((-0.024, 0.006, 0)), a + Vector((-0.008, 0.017, s * 0.012)), a + Vector((-0.007, -0.004, 0))], 0.0075, 5)
+    if kind in ("torn", "patched"):  # the end of one strip has come away and stands a hand's breadth off it
         x, v0, rows = -0.75, 1.2, []
         for k in range(15):
             t = k / 14
-            a = t * 2.6
-            v = v0 + (math.sin(a) * 0.62 if a > 0.2 else a * 0.62)
+            a = t * 0.95
+            v = v0 + math.sin(a) * 0.62
             y, _ = drawn(x, v, seed)
-            h = (1 - math.cos(a)) * 0.40 + 0.006
+            h = (1 - math.cos(a)) * 0.34 + 0.006
             c = Vector((x + 0.10 * t * t, OFF + 0.02 + y + h, v))
-            rows.append([c + Vector((u, 0, 0)) for u in (-0.034, 0.034)] + [c + Vector((u, 0.002, 0.002)) for u in (0.034, -0.034)])
+            lean = 0.5 * t * t  # it turns as it lifts
+            rows.append([c + Vector((u, u * lean, 0)) for u in (-0.034, 0.034)] + [c + Vector((u, u * lean + 0.002, 0.002)) for u in (0.034, -0.034)])
         skin(p, "ring_strip", rows)
     if kind == "patched":
         for u, v, w, h, t in ((1.35, -1.9, 0.62, 0.44, 8), (1.72, -1.55, 0.30, 0.38, -14), (-2.05, 2.7, 0.40, 0.40, 3)):
@@ -586,7 +609,11 @@ def roller():
     pipe(p, "ring_frame2", [Vector((0, 0, -RAIL - 0.15)), Vector((0, 0, RAIL + 0.15))], 0.13, 14)
     for s in (-1, 1):
         z = s * (WIDE / 2 + 0.03)
-        spun(p, "ring_alu", at(0, 0, z, 0, FACE), [(0.14, -0.012), (1.22, -0.012), (1.235, 0.0), (1.22, 0.012), (0.14, 0.012)], 40)
+        # Painted, for bare metal in the shade shows nothing but the dark it looks at. Six holes, to have less of it to turn; and its rim is rolled.
+        disc = lambda x, y, r, n: [(x + r * math.cos(math.tau * k / n), y + r * math.sin(math.tau * k / n)) for k in range(n)]
+        pierced(p, "ring_plate", at(0, 0, z), disc(0, 0, 1.225, 48), [disc(0, 0, 0.14, 14)] + [disc(0.76 * math.cos(a), 0.76 * math.sin(a), 0.225, 16) for a in (math.tau * (k + 0.5) / 6 for k in range(6))], 0.022, 0.003, edge="ring_plate")
+        ring_ = [Vector((x, y, z)) for x, y in disc(0, 0, 1.232, 48)]
+        pipe(p, "ring_bright", ring_ + ring_[:1], 0.020, 8)
         for k in range(6):
             a = math.tau * k / 6
             w = Matrix.Translation((0, 0, z + s * 0.016)) @ Matrix.Rotation(a, 4, "Z")
@@ -731,6 +758,74 @@ def seat():
     return p.done()
 
 
+STRAP = 0.13
+
+
+def splice():
+    """Where two lengths of the strap meet: their ends are laid side by side and pressed between two halves of copper, as they are at its jaws. x goes along it."""
+    p = Raw("Splice")
+    for y in (-1, 1):
+        pierced(p, "ring_copper", at(0, y * 0.095, 0, 0, FACE), [(-0.36, -0.13), (-0.30, -0.19), (0.30, -0.19), (0.36, -0.13), (0.36, 0.13), (0.30, 0.19), (-0.30, 0.19), (-0.36, 0.13)], [], 0.17, 0.012, edge="ring_copper")
+    for x in (-0.24, 0.0, 0.24):
+        for z in (-0.16, 0.16):
+            pipe(p, "ring_alu", [Vector((x, -0.215, z)), Vector((x, 0.215, z))], 0.014, 6)
+            nut(p, at(x, 0.182, z), 0.020)
+    for s in (-1, 1):  # bound where it goes in, and the binding has crept
+        spun(p, "ring_twine", at(s * 0.44, 0, 0, 0, 0, 90), [(STRAP, -0.075), (STRAP + 0.016, -0.065), (STRAP + 0.020, 0), (STRAP + 0.014, 0.06), (STRAP, 0.07)], 16)
+    return p.done()
+
+
+def clamp():
+    """A band round the strap with a foot for the handrail, whose pin is out. It sat a hand to the one side for years, and slid: its old place is rubbed."""
+    p = Raw("Clamp")
+    round_ = at(0, 0, 0, 0, 0, 90)
+    spun(p, "ring_lead", round_, [(STRAP, -0.058), (STRAP + 0.010, -0.056), (STRAP + 0.010, 0.056), (STRAP, 0.058)], 18)
+    spun(p, "ring_frame2", round_, [(STRAP + 0.008, -0.040), (STRAP + 0.020, -0.040), (STRAP + 0.020, 0.040), (STRAP + 0.008, 0.040)], 18)
+    for x in (-0.018, 0.018):  # its two ears, drawn together by a bolt, and the foot
+        bx(p, "ring_frame2", at(x, 0.185, 0), (0.012, 0.085, 0.07), 0.002)
+    pipe(p, "ring_alu", [Vector((-0.05, 0.195, 0)), Vector((0.05, 0.195, 0))], 0.012, 6)
+    nut(p, at(0.030, 0.195, 0, 0, 0, -90), 0.016)
+    pipe(p, "ring_frame2", [Vector((0, 0, 0.145)), Vector((0, 0.02, 0.215))], 0.022, 8)
+    bx(p, "ring_frame2", at(0, 0.02, 0.222), (0.10, 0.09, 0.012), 0.003)
+    spun(p, "ring_strapworn", round_ @ at(0, 0.26, 0), [(STRAP, -0.17), (STRAP + 0.0025, -0.15), (STRAP + 0.0025, 0.13), (STRAP, 0.17)], 18)
+    for x in (-0.33, -0.205):  # and the two edges of it cut in
+        spun(p, "ring_bare", round_ @ at(0, -x, 0), [(STRAP + 0.001, -0.007), (STRAP + 0.0045, -0.003), (STRAP + 0.0045, 0.003), (STRAP + 0.001, 0.007)], 18)
+    return p.done()
+
+
+def bush():
+    """What lines the hole through a stone on the hook: a ring of metal let into it, and rubber within, for the bar to slide in. On top of it at nought."""
+    p = Raw("Bush")
+    spun(p, "ring_alu", at(0, 0, 0), [(0.066, -0.02), (0.066, 0.004), (0.060, 0.009), (0.046, 0.009), (0.043, 0.004), (0.043, -0.03)], 18)
+    spun(p, "ring_lead", at(0, 0, 0), [(0.043, -0.004), (0.026, -0.010), (0.024, -0.05), (0.0, -0.05)], 18)
+    return p.done()
+
+
+def saddle():
+    """What the house hangs by: a shoe bolted down on its roof, with the beam lying between two cheeks and a strap over it. The roof is at nought."""
+    p = Raw("Saddle")
+    bx(p, "ring_frame2", at(0, 0.06, 0), (1.70, 0.12, 2.50), 0.015)
+    for s in (-1, 1):
+        pierced(p, "ring_frame", at(0, 0, s * 0.98), [(-0.75, 0.10), (0.75, 0.10), (0.42, 1.72), (-0.42, 1.72)], [[(0.20 * math.cos(math.tau * k / 12), 0.62 + 0.20 * math.sin(math.tau * k / 12)) for k in range(12)]], 0.09, 0.008, edge="ring_frame")
+        for x in (-0.62, 0.0, 0.62):
+            nut(p, at(x, 0.12, s * 1.15), 0.035)
+    bx(p, "ring_frame2", at(0, 1.76, 0), (0.70, 0.08, 2.14), 0.012)
+    return p.done()
+
+
+def head():
+    """The end of that beam: a plate over it, and a drum on which the stay is made fast. The beam ends at nought and lies towards -x."""
+    p = Raw("Head")
+    bx(p, "ring_frame2", at(0.05, 0, 0), (0.10, 2.10, 2.00), 0.02)
+    pipe(p, "ring_frame", [Vector((0.10, 0, 0)), Vector((0.95, 0, 0))], 0.16, 12)
+    spun(p, "ring_frame2", at(0.55, 0, 0, 0, 0, -90), [(0.16, -0.36), (0.62, -0.36), (0.62, -0.28), (0.40, -0.24), (0.40, 0.24), (0.62, 0.28), (0.62, 0.36), (0.16, 0.36)], 20)
+    spun(p, "ring_bright", at(0.55, 0, 0, 0, 0, -90), [(0.40, -0.23), (0.47, -0.20), (0.47, 0.10), (0.40, 0.14)], 20)
+    for y in (-0.8, 0.8):
+        for z in (-0.75, 0.75):
+            nut(p, at(0.10, y, z, 0, 0, -90), 0.035)
+    return p.done()
+
+
 def box_by_roller():
     """The box on the kerb that the roller's brake is in; whoever walked it kept count on its side. It looks at the walk, along -z."""
     p = Raw("Tally")
@@ -748,14 +843,29 @@ def box_by_roller():
 
 
 def wire_post():
-    """Where the wire from the house ends. It stands in the walk's kerb, in the gap that the handrail has there."""
+    """Where the wire from the house ends, on a pulley whose lips are no higher than the wire, so that one sees it lie there: +x is toward the house. It stands in the walk's kerb, in the gap that the handrail has there. The wire comes down
+    to a point 1.7 m over the walk, which is where it first touches the pulley; from there it is drawn here: over the pulley in its groove, down the far
+    side, and to a turnbuckle by the foot."""
     p = Raw("WirePost")
-    pipe(p, "ring_frame", [Vector((0, -0.1, 0)), Vector((0, 1.60, 0))], 0.05, 10)
-    bx(p, "ring_frame2", at(0, 0.02, 0), (0.30, 0.04, 0.30), 0.006)
-    spun(p, "ring_alu", at(0, 1.70, 0, 0, FACE), [(0.03, -0.05), (0.13, -0.05), (0.13, -0.025), (0.10, 0), (0.13, 0.025), (0.13, 0.05), (0.03, 0.05)], 16)
-    for z in (-0.07, 0.07):
-        bx(p, "ring_frame2", at(0, 1.66, z), (0.09, 0.22, 0.02), 0.004)
-    pipe(p, "ring_frame", [Vector((0, 1.45, 0)), Vector((0.55, 0.0, 0.0))], 0.026, 7)
+    lies = 0.10 + WIRE  # how far from the axle the wire's middle runs
+    x, y = lies * math.sin(FALLS), 1.70 - lies * math.cos(FALLS)
+    pipe(p, "ring_frame", [Vector((x, -0.1, 0)), Vector((x, y - 0.165, 0))], 0.05, 18)
+    bx(p, "ring_frame2", at(x - 0.03, 0.02, 0), (0.34, 0.04, 0.24), 0.006)
+    spun(p, "ring_alu", at(x, y, 0, 0, FACE), [(0.016, -0.036), (0.034, -0.036), (0.036, -0.012), (0.082, -0.010), (0.086, -0.028), (0.117, -0.028), (0.119, -0.023), (0.108, -0.0125), (0.102, -0.009), (0.10, 0), (0.102, 0.009), (0.108, 0.0125), (0.119, 0.023), (0.117, 0.028), (0.086, 0.028), (0.082, 0.010), (0.036, 0.012), (0.034, 0.036), (0.016, 0.036)], 40)
+    bx(p, "ring_frame2", at(x, y - 0.158, 0), (0.12, 0.026, 0.126), 0.005)
+    for z in (-0.054, 0.054):
+        bx(p, "ring_frame2", at(x, y - 0.06, z), (0.075, 0.19, 0.016), 0.004)
+    pipe(p, "ring_alu", [Vector((x, y, -0.074)), Vector((x, y, 0.074))], 0.016, 10)
+    pipe(p, "ring_frame", [Vector((x + 0.03, 1.36, 0)), Vector((0.55, 0.0, 0.0))], 0.026, 7)
+    round_ = [Vector((x + lies * math.cos(a), y + lies * math.sin(a), 0)) for a in (math.pi / 2 + FALLS + (math.pi / 2 - FALLS) * k / 8 for k in range(9))]
+    pipe(p, "ring_alu", [*round_, Vector((x - lies, 0.78, 0))], WIRE, 8)
+    pipe(p, "ring_frame2", [Vector((x - lies, 0.86, 0)), Vector((x - lies, 0.66, 0))], 0.019, 8)
+    for z in (-0.021, 0.021):
+        pipe(p, "ring_frame2", [Vector((x - lies, 0.67, z)), Vector((x - lies, 0.35, z))], 0.007, 6)
+    for h in (0.655, 0.355):
+        bx(p, "ring_frame2", at(x - lies, h, 0), (0.034, 0.03, 0.064), 0.003)
+    pipe(p, "ring_alu", [Vector((x - lies, 0.35, 0)), Vector((x - lies, 0.12, 0))], 0.010, 7)
+    bx(p, "ring_frame2", at(x - lies, 0.085, 0), (0.05, 0.10, 0.014), 0.003)
     return p.done()
 
 
@@ -813,9 +923,9 @@ def bar():
 
 
 def leaf():
-    """One leaf of two metals: brass on one side and steel on the other, held along one edge at nought and reaching to +z. Warmth curls it: see kit/leaf."""
+    """One leaf of two metals, both dull and grey: a tab a hand wide, held along one edge at nought and reaching to +z. Warmth curls it: see kit/skin."""
     p = Raw("Leaf")
-    n, wide, long = 6, 0.46, 0.86
+    n, wide, long = 6, 0.15, 0.86
     for mat, y in (("ring_leaf", 0.004), ("ring_leaf2", -0.004)):
         slot = p._slot(mat)
         vs = [[p.bm.verts.new((x * wide / 2 * (1 if k < n else 0.93), y, 0.03 + (long - 0.03) * k / n)) for x in (-1, 1)] for k in range(n + 1)]
@@ -823,9 +933,8 @@ def leaf():
             f = p.bm.faces.new((a[0], a[1], b[1], b[0]))
             f.material_index, f.smooth = slot, True
             p.inward.append((f, f.calc_center_median() + Vector((0, y * 100, 0))))
-    bx(p, "ring_frame2", at(0, 0.0, 0.0), (0.52, 0.045, 0.07), 0.006)
-    for x in (-0.18, 0.18):
-        nut(p, at(x, 0.022, 0), 0.013)
+    bx(p, "ring_black2", at(0, 0.0, 0.0), (0.18, 0.025, 0.04), 0.005)
+    nut(p, at(0, 0.012, 0), 0.012, "ring_black2")
     return p.done()
 
 
@@ -843,12 +952,29 @@ def number(name, sign):
 
 # --- the yard ------------------------------------------------------------------------------------------------
 
-def stone(name, seed, sign, mat="ring_stone"):
+# No two rocks break alike: how long, high and deep one is, how many flat sides it has, how much it thins toward one end, and how deep its waist is.
+FORMS = {
+    "A": ((1.00, 1.00, 1.00), 7, 0.0, 0.0, "ring_stone"),   # a lump
+    "B": ((1.12, 0.62, 1.02), 9, 0.0, 0.0, "ring_stone2"),  # a slab
+    "C": ((1.24, 0.78, 0.82), 12, 0.25, 0.0, "ring_stone3"),  # long, and split all round
+    "D": ((1.02, 0.98, 0.90), 9, 0.75, 0.0, "ring_stone"),  # a wedge
+    "E": ((1.22, 0.86, 0.92), 3, -0.2, 0.42, "ring_stone2"),  # two that grew together
+}
+
+
+def formed(c, form):
+    (x, y, z), _, thins, waist, _ = FORMS[form]
+    near = 1 - thins * (c.x + 0.1) - waist * math.exp(-((c.x - 0.10) / 0.13) ** 2)
+    return Vector((c.x * x, c.y * y * near, c.z * z * (0.35 + 0.65 * near)))
+
+
+def stone(form, seed, sign):
     """A metre across, drilled through along x; a few of its sides were split flat, and in one of those is what it weighs or who asked to be left."""
+    name, many, mat = "Stone" + form, FORMS[form][1], FORMS[form][4]
     import bmesh
     p, q = Raw(name), random.Random(seed)
     made = bmesh.ops.create_icosphere(p.bm, subdivisions=3, radius=0.5)
-    flats = [(Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1))).normalized(), q.uniform(0.33, 0.43)) for _ in range(9)] + [(Vector((0, 0.25, 1)).normalized(), 0.36)]
+    flats = [(Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1))).normalized(), q.uniform(0.33, 0.43)) for _ in range(many)] + [(Vector((0, 0.25, 1)).normalized(), 0.36)]
     push = Vector((seed * 3.3, seed * 1.9, 0))
     for v in made["verts"]:
         c = v.co * (1 + 0.24 * noise.noise(v.co * 1.7 + push) + 0.08 * noise.noise(v.co * 4.5 + push))
@@ -856,7 +982,7 @@ def stone(name, seed, sign, mat="ring_stone"):
             over = c.dot(n) - d
             if over > 0:
                 c -= n * over * 0.94
-        v.co = c
+        v.co = formed(c, form)
     slot = p._slot(mat)
     for f in p.bm.faces:
         f.material_index, f.smooth = slot, True
@@ -1145,7 +1271,7 @@ def porch():
 
 PAGES = {
     "frame": (2048, ["TubePlain", "TubeHatch", "TubeNew", "TubeGone", "Cap", "Hoop", "Bay", "Post0", "Post1", "Post2", "Post3", "Girth0", "Girth1", "Girth2", "Girth3", "Outrigger", "Rail", "Wrist", "N12", "N1", "N11"]),
-    "walk": (2048, ["Walk", "Hand", "Bearer", "Gate11", "Gate1", "Jaw", "Seat", "Tally", "WirePost", "Bar", "Rack", "Roller", "Leaf", "StoneA", "StoneB", "StoneC", "StoneD", "StoneNamed", "Girder", "Eye"]),
+    "walk": (2048, ["Walk", "Hand", "Bearer", "Gate11", "Gate1", "Jaw", "Seat", "Tally", "WirePost", "Bar", "Rack", "Roller", "Leaf", "StoneA", "StoneB", "StoneC", "StoneD", "StoneE", "StoneNamed", "Girder", "Eye", "Splice", "Clamp", "Bush", "Saddle", "Head"]),
     "cloth": (2048, ["ClothA", "ClothB", "ClothC", "Spreader", "Roll"]),
     "house": (2048, ["QuiltA", "QuiltB", "QuiltC", "QuiltTwin", "Plate", "Pipes", "HouseCorner", "HouseDoor", "HouseWindow", "HouseKeel", "HousePorch"]),
 }
@@ -1157,7 +1283,7 @@ def draw():
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((SHEETS / "ring.json").read_text()).items()})
     obs = [sector("TubePlain", 1, "plain"), sector("TubeHatch", 2, "hatch"), sector("TubeNew", 3, "new"), sector("TubeGone", 4, "gone"), cap(), hoop_frame(), bay(), *(post(k) for k in range(4)), *(girth(k) for k in range(4)),
            outrigger(), rail(), rack(), wrist(), number("N12", "n12"), number("N1", "n1"), number("N11", "n11"), spreader(), roll(), roller(), walk(), handrail("Hand"), bearer(), gate("Gate11", "eleven"), gate("Gate1", "one"), jaw(), seat(),
-           box_by_roller(), wire_post(), bar(), leaf(), stone("StoneA", 1, "kg60"), stone("StoneB", 2, "name1", "ring_stone2"), stone("StoneC", 3, "kg40"), stone("StoneD", 5, "name4"), named(), girder(), yard_eye(),
+           splice(), clamp(), bush(), saddle(), head(), box_by_roller(), wire_post(), bar(), leaf(), stone("A", 1, "kg60"), stone("B", 2, "name1"), stone("C", 3, "kg40"), stone("D", 5, "name4"), stone("E", 8, "kg60"), named(), girder(), yard_eye(),
            clad("QuiltA", 3, "quilt"), clad("QuiltC", 4, "mended"), clad("QuiltB", 5, "loose"), clad("QuiltTwin", 8, "twin"), clad("Plate", 9, "plate"), clad("Pipes", 11, "pipes"), house_corner(), house_door(), house_window(), keel(), porch()]
     for name, seed, kind in (("ClothA", 1, "plain"), ("ClothB", 2, "patched"), ("ClothC", 3, "torn")):
         obs += [cloth(name, seed, False, kind), cloth(name, seed, True)]
