@@ -40,15 +40,18 @@ var _lit := Node3D.new()
 ## All of her that goes when she does; her line as it lies slack, and as it is drawn in; and what is run out to the lock.
 var _her := Node3D.new()
 var _slack := Node3D.new()
-var _taut := MeshInstance3D.new()
-var _cloth := MeshInstance3D.new()
-var _curtain := Node3D.new()
+var _taut: MillWarp
+var _cloth: MillSock
+var _rail: MillWayRail
 var _bars: StaticBody3D
+var _across: StaticBody3D
 var _off := false
+var _teeth := 0
+var _full := false
 var _near := false
 ## The sill her cloth is made fast to, how far it goes, and where what hangs over the lock's door hangs.
 const SILL := -3.0
-const REACHES := 9.0
+const REACHES := 8.24
 const HANGS := 21.42
 
 
@@ -73,18 +76,22 @@ func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance
 # --- the line ---------------------------------------------------------------------------------------
 
 func _line() -> void:
-	var r := RandomNumberGenerator.new(); r.seed = 61; _lay.shader = preload("res://mill/rope.gdshader"); _round(_along(0.0, MillTender.LONG, 0.10), func(a: float, t: float, _k: int) -> float: return CORE + _bulge(a, t), _flat, _lay, 0.0); var t := 0.0
+	var r := RandomNumberGenerator.new(); r.seed = 61; _lay.shader = preload("res://mill/rope.gdshader"); _round(_along(0.0, MillTender.LONG, 0.10), func(a: float, t: float, _k: int) -> float: return CORE + _bulge(a, t), _flat, _lay, 0.0)
 	# What is left of its skin, in torn lengths, with the bare lay of it between: least toward the middle, where it has worked the most.
 	_beads(); _eye(r)
-	while t < MillTender.LONG - 1.6: var to := minf(MillTender.LONG - 1.4, t + r.randf_range(0.9, 3.8)); _torn(t, to); t = to + r.randf_range(0.5, 2.0 + 6.0 * sin(PI * minf(1.0, t / MillTender.LONG)))
+	for s in MillWarp.skins(): _torn(s.x, s.y)
 
 
 static func _flat(_a: float, _k: int) -> float: return 0.0
 
 
+static func bead() -> CylinderMesh:
+	var skin := StandardMaterial3D.new(); skin.albedo_color = Color(0.30, 0.295, 0.27); skin.roughness = 0.9; skin.emission_enabled = true; skin.emission = Color(0.80, 0.86, 0.90); skin.emission_energy_multiplier = 0.022
+	var c := CylinderMesh.new(); c.top_radius = SKIN + 0.012; c.bottom_radius = SKIN + 0.012; c.height = 0.15; c.radial_segments = 28; c.rings = 0; c.material = skin; return c
+
+
 func _beads() -> void:
-	var skin := StandardMaterial3D.new(); skin.albedo_color = Color(0.5, 0.5, 0.46); skin.roughness = 0.9; skin.emission_enabled = true; skin.emission = Color(0.80, 0.86, 0.90); skin.emission_energy_multiplier = 0.06
-	var c := CylinderMesh.new(); c.top_radius = SKIN + 0.012; c.bottom_radius = SKIN + 0.012; c.height = 0.15; c.radial_segments = 28; c.rings = 0; c.material = skin; var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = c; many.instance_count = int(MillTender.LONG / BEADS)
+	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = bead(); many.instance_count = int(MillTender.LONG / BEADS)
 	for k in many.instance_count: var t := (k + 0.6) * BEADS; many.set_instance_transform(k, Transform3D(Basis(Quaternion(Vector3.UP, MillTender.along(t))), MillTender.line(t)))
 	var i := MultiMeshInstance3D.new(); i.multimesh = many; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.name = "Beads"; _slack.add_child(i)
 
@@ -102,14 +109,17 @@ static func _bulge(a: float, t: float) -> float: return 0.004 * sin(8.0 * (a - t
 
 
 ## A round thing through places: how thick it is so far round and so far along, and what it is made of.
-func _round(path: Array[Vector3], thick: Callable, shift: Callable, skin: Material, from: float) -> void:
+func _round(path: Array[Vector3], thick: Callable, shift: Callable, skin: Material, from: float) -> void: _slack.add_child(round_(path, thick, shift, skin, from))
+
+
+static func round_(path: Array[Vector3], thick: Callable, shift: Callable, skin: Material, from: float) -> MeshInstance3D:
 	var round_ := 24; var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); s.set_smooth_group(0); var gone := from; var x := Vector3.ZERO
 	for k in path.size():
-		var d := (path[mini(k + 1, path.size() - 1)] - path[maxi(k - 1, 0)]).normalized(); x = (d.cross(Vector3.UP) if k == 0 else x - d * x.dot(d)).normalized(); var y := x.cross(d); if k > 0: gone += path[k].distance_to(path[k - 1])
+		var d := (path[mini(k + 1, path.size() - 1)] - path[maxi(k - 1, 0)]).normalized(); x = (d.cross(Vector3.UP if absf(d.y) < 0.99 else Vector3.RIGHT) if k == 0 else x - d * x.dot(d)).normalized(); var y := x.cross(d); if k > 0: gone += path[k].distance_to(path[k - 1])
 		for j in round_ + 1:
 			var a := TAU * j / round_; var out := x * cos(a) + y * sin(a); s.set_uv(Vector2(float(j) / round_, gone)); s.set_normal(out); s.set_tangent(Plane(y * cos(a) - x * sin(a), -1.0)); s.add_vertex(path[k] + d * (shift.call(a, k) as float) + out * (thick.call(a, gone, k) as float))
 	for k in path.size() - 1: for j in round_: var a := k * (round_ + 1) + j; var b := a + 1; var up := round_ + 1; for n: int in [a, b, a + up, b, b + up, a + up]: s.add_index(n)
-	var m := MeshInstance3D.new(); m.mesh = s.commit(); m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _slack.add_child(m)
+	var m := MeshInstance3D.new(); m.mesh = s.commit(); m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; return m
 
 
 func _along(from: float, to: float, step: float) -> Array[Vector3]:
@@ -132,36 +142,38 @@ func _glow() -> void:
 
 # --- hauled in to the lock ---------------------------------------------------------------------------
 
-## Pleated cloth on hoops from her sill to the lock, one metre of it here and drawn out as it goes; and strips of the same over the lock's door.
+## What goes out from her sill to the lock, and what hangs over the lock's door: MillSock. Nobody goes through either but people. And her line, drawn in.
 func _run_out() -> void:
-	var c := CylinderMesh.new(); c.top_radius = SKIN; c.bottom_radius = SKIN; c.height = 1.0; c.radial_segments = 14; c.rings = 1; _taut.mesh = c; _taut.material_override = Hall.paint("cable", false, 0.5); _taut.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _taut.visible = false; add_child(_taut)
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(0); const RINGS := 73; const ROUND := 40
-	for i in RINGS: for k in ROUND + 1:
-		var a := TAU * k / ROUND; var fold := 0.075 * (0.5 - 0.5 * cos(i * PI * 0.5)); var x := cos(a); var y := sin(a); var square := pow(pow(absf(x), 4.0) + pow(absf(y), 4.0), -0.25); st.set_uv(Vector2(float(k) / ROUND * 8.0, i * 0.125)); st.add_vertex(Vector3(float(i) / (RINGS - 1), 1.24 + y * square * (1.33 - fold), x * square * (1.16 - fold)))
-	for i in RINGS - 1: for k in ROUND: var p := i * (ROUND + 1) + k; for v: int in [p, p + 1, p + ROUND + 1, p + 1, p + ROUND + 2, p + ROUND + 1]: st.add_index(v)
-	st.generate_normals(); st.generate_tangents(); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.40, 0.36, 0.28); m.roughness = 0.95; m.metallic_specular = 0.2; m.cull_mode = BaseMaterial3D.CULL_DISABLED; _cloth.mesh = st.commit(); _cloth.material_override = m; _cloth.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _cloth.visible = false; add_child(_cloth)
-	for k in 6: var s := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.012, 2.42, 0.40); s.mesh = b; s.position = Vector3(HANGS + 0.016 * (k % 2), 1.24, MillPorch.AT.z - 0.90 + 0.36 * k); s.material_override = m; s.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _curtain.add_child(s)
-	_curtain.visible = false; add_child(_curtain); _bars = MillSolid.box(self, Vector3(0.10, 2.5, 2.3), Vector3(HANGS, 1.25, MillPorch.AT.z)); _bars.collision_layer = 0
+	_taut = MillWarp.new(); _taut.visible = false; add_child(_taut); _cloth = MillSock.new(Vector3(MillTender.SIDE.x + SILL, 0, MillPorch.AT.z), Vector3(HANGS, 0, MillPorch.AT.z)); add_child(_cloth); _rail = MillWayRail.new(game.rock.by_the_lock())
+	_her.add_child(_cloth.look.put("Haul", MillTender.AT + MillTender.CLEAT)); _bars = MillSolid.box(self, Vector3(0.10, 2.5, 2.3), Vector3(HANGS, 1.25, MillPorch.AT.z)); _across = MillSolid.box(self, Vector3(REACHES - 0.4, 2.8, 2.5), Vector3(MillTender.SIDE.x + SILL - REACHES * 0.5, 1.25, MillPorch.AT.z)); for b: StaticBody3D in [_bars, _across]: b.collision_layer = 0
 
 
 ## Where she is as far as anybody sees, and everything that goes with that.
-func _lies() -> void:
+func _lies(dt: float) -> void:
 	var f := game.sim.forty; var off := not f.moored(); var gone := f.phase >= MillForty.GOES; if not off and not _off: return
 	if off and not _off and not game.follows(): _put_ashore()
+	if _rail.lies(MillWayRail.how_far(f.berth)): game.air.at("click", MillPorch.AT + Vector3(13.0, 0.3, -0.5), 0.6, 0.35, 20.0)
 	_off = off; _her.position = MillTender.lies(f.berth) - MillTender.AT; _her.visible = not gone; _slack.visible = not off; _aboard_pull.monitoring = not off
 	_her.process_mode = Node.PROCESS_MODE_DISABLED if gone else Node.PROCESS_MODE_INHERIT; var seat: StaticBody3D = game.view.bodies.dray; (seat.get_parent() as Node3D).visible = not off; seat.collision_layer = 0 if off else 1; (game.view.levers.dray as Node3D).visible = not off
 	var plant := game.sim.in_place(MillTender.seat("dray")); if game.things.has(plant): (game.things[plant] as Node3D).visible = not off
-	# Her line comes in through the ring under her hatch, and is never slack again.
-	var end := MillTender.lies(f.berth) + MillTender.CLEAT; var d := end - MillTender.FROM; _taut.visible = off and not gone; _taut.transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())).scaled_local(Vector3(1, d.length(), 1)), (end + MillTender.FROM) * 0.5)
-	_cloth.visible = f.cloth > 0.0; if f.cloth > 0.0: var far := REACHES * lerpf(0.08, 1.0, f.cloth); _cloth.transform = Transform3D(Basis.from_scale(Vector3(far, 1, 1)), Vector3(MillTender.SIDE.x + SILL - far, 0, MillPorch.AT.z))
-	_curtain.visible = f.cloth > 0.6; _bars.collision_layer = 1 if f.cloth > 0.3 else 0
+	# Her line comes in through the ring under her hatch, and goes out behind her. Once she has gone it lies where she let go of it.
+	_taut.visible = off; _taut.lies(MillTender.lies(MillForty.OFF if gone else f.berth) + MillTender.CLEAT, smoothstep(0.0, 25.0, f.since) if gone else 0.0, dt); _rail.crossed(_taut.through(_rail.out()) if off else Vector3.INF)
+	_cloth.position.x = MillTender.lies(f.berth).x + SILL; _cloth.position.y = MillTender.lies(f.berth).y; _cloth.visible = off and not gone; _cloth.hang(f.cloth > 0.6); _cloth.lies(f.cloth); _cloth.show_as(f, game.forty.folk.filter(func(p: MillPeople) -> bool: return p.visible).map(func(p: MillPeople) -> Vector3: return p.position), dt)
+	_bars.collision_layer = 1 if f.cloth > 0.3 else 0; _across.collision_layer = 1 if f.cloth >= 1.0 else 0; _sounds(f)
 	var near := f.berth >= 1.0; if near != _near: _near = near; game.air.at("thump", MillPorch.AT + Vector3(6.0, 1.2, 0), 1.1, 0.42, 60.0); game.air.tremor = maxf(game.air.tremor, 0.22)
 
 
 ## Another like her, to be seen from far off: her middle where that is put.
 func like_her() -> Node3D:
 	var out := Node3D.new(); for n: String in ["DrayHull", "DrayEnds", "DrayHatch"]: var m := _put(n, HATCH if n == "DrayHatch" else Vector3.ZERO); m.reparent(out, false)
-	var lamp := _glint.duplicate() as MeshInstance3D; lamp.position = PANE; lamp.visible = true; lamp.visibility_range_begin = 0.0; out.add_child(lamp); return out
+	var lamp := _glint.duplicate() as MeshInstance3D; lamp.position = PANE; lamp.visible = true; lamp.visibility_range_begin = 0.0; out.add_child(lamp); MillSock.folded(out, Vector3(SILL, 0, HATCH.z)); return out
+
+
+## Her lattice, tooth by tooth, all the way out or in; and the cloth, when there is air in it.
+func _sounds(f: MillForty) -> void:
+	var at := MillPorch.AT + Vector3(11.0, 1.3, 0); var n := int(f.cloth / MillSock.OUT_BY * 26.0) if f.cloth < MillSock.OUT_BY else 26
+	if n != _teeth: _teeth = n; game.air.at("click", at, 0.7, 0.42, 26.0)
+	var full := f.cloth > (MillSock.AIR.x + MillSock.AIR.y) * 0.5; if full != _full: _full = full; game.air.at("thump" if full else "breath", at, 0.9, 1.5 if full else 0.7, 40.0)
 
 
 ## Somebody has cleared her out: what was loose in her stands by the lock, and so does whatever a droid left there.
@@ -193,9 +205,9 @@ func _loose_in_her() -> Array[MillItem]:
 	return out
 
 
-func step(_dt: float) -> void:
+func step(dt: float) -> void:
 	var s := game.sim; var t := s.tender; if not s.flags.has("dray") and MillTender.aboard(game.floats.middle()): s.flags.dray = true
-	_lies(); _door.position = MillTender.AT + HATCH - Vector3(0, 0, SLIDES * _open()); var now := t.holds(s); if now == _held: return
+	_lies(dt); _door.position = MillTender.AT + HATCH - Vector3(0, 0, SLIDES * _open()); var now := t.holds(s); if now == _held: return
 	_held = now; _pulls(); if game.follows(): return
 	# What it lets go of comes up off the floor, each its own way. What it takes hold of again comes down.
 	for i in _loose_in_her():

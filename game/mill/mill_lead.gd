@@ -1,7 +1,7 @@
 class_name MillLead
 extends Node3D
 ## How what the ship gives gets to the ring with no cable that long: a place for a hoop by the great plant's last coil, and one on the post at the
-## ring's foot. And what comes back that way once they are gone: stones, with names cut in them. Plain so far.
+## ring's foot. And what comes back that way once they are gone: stones, with names cut in them.
 
 ## A hoop set down against this goes square onto it.
 const POST := "hoop_post"
@@ -22,21 +22,15 @@ var _built := false
 func setup(g: MillGame) -> void: game = g; add_child(_stones); _aboard()
 
 
+## Either is drawn with the stand it is on: MillRingLook.walk, and `_aboard`. This is what a hoop finds there, and what bodies do.
 static func _plate(on: Node3D, k: int, at: Transform3D, deep: float) -> void:
-	if k == 0: # the one at the ring is drawn with the stand it is on: MillRingLook.walk
-		var c := CylinderMesh.new(); c.top_radius = 0.50; c.bottom_radius = 0.56; c.height = deep; c.radial_segments = 36; var m := MeshInstance3D.new(); m.mesh = c; m.material_override = Hall.paint("accent", false, 0.25); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		m.transform = at * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.142 - deep * 0.5)); on.add_child(m)
 	var b := MillSolid.box(on, Vector3.ONE, Vector3.ZERO); b.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.142 - deep * 0.5)); ((b.get_child(0) as CollisionShape3D).shape as BoxShape3D).size = Vector3(1.0, 1.0, deep); b.set_meta(POST, k)
 
 
-## The last coil's two leads come down to it, and two feet hold it up.
+## The ship's own, sister of the one at the ring's foot: the last coil's two leads come down to it, and a post holds it up. tools/blender/sock.py.
 func _aboard() -> void:
-	var at := MillRing.post(0); _plate(self, 0, at, 0.10); var coil := MillFire.hoop(MillFire.HOOPS - 1); var skin := Hall.paint("cable", false, 0.4); var steel := Hall.paint("steel", false, 0.3); var back := at.origin.x - 0.26
-	for s: float in [-1.0, 1.0]:
-		var path := Curve3D.new(); path.add_point(coil + Vector3(2.50, 1.573, s * 0.27), Vector3.ZERO, Vector3(0.22, 0.10, 0)); path.add_point(Vector3(back - 0.03, at.origin.y + 0.26, at.origin.z + s * 0.20), Vector3(-0.02, 0.24, 0), Vector3.ZERO)
-		var p := path.get_baked_points(); for k in range(0, p.size() - 1): MillRingRoom.wire(self, p[k], p[k + 1], 0.045, skin)
-		MillRingRoom.wire(self, Vector3(back + 0.02, at.origin.y + 0.1, at.origin.z + s * 0.36), Vector3(back - 0.10, coil.y, at.origin.z + s * 0.46), 0.035, steel)
-	var l := Label3D.new(); l.text = "FEED, OUT"; l.font_size = 64; l.pixel_size = 0.0010; l.modulate = Color(0.85, 0.82, 0.74); l.outline_size = 0; l.shaded = true; l.double_sided = false; l.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, 0.30, -0.139)); add_child(l)
+	var at := MillRing.post(0); _plate(self, 0, at, 0.143); var look := Fitted.new(MillSock.SET); var m := look.put("SeatFeed"); m.transform = at; add_child(m); look.tell("by_air", true)
+	var post := MillSolid.box(self, Vector3(0.22, 0.66, 0.16), Vector3.ZERO); post.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, -0.70, -0.345))
 
 
 func step(_dt: float) -> void:

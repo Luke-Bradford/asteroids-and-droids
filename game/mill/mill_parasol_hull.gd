@@ -6,6 +6,10 @@ extends Node3D
 
 ## Within this all of her is drawn; beyond, she is a speck.
 const FULL := 6000.0
+## Within this her deck is not a stand-in for one, but her deck: it is made then, which is on the last of the way over, while she is seen from behind.
+const NEAR := 260.0
+## And from how far off that is got ready.
+const READY := 2500.0
 ## Which way sunlight goes there, as the ship sees it; how much more of it there is than at Earth, that far in; and the most of it that eyes
 ## can tell apart, having shut themselves down as far as they go. On the walk there is never much: her own deck and ward are in the way.
 const DOWN := Vector3(0, 0, -1)
@@ -66,13 +70,16 @@ func show_as(dt: float) -> void:
 		# One lamp is the sun for all there is to see, so it has what falls on the ship until she is well behind.
 		var at := game.camera.global_position; var on_her := maxf(LEAST, _falls(off, at.clamp(HULL.position, HULL.end))); lets = lerpf(on_her, maxf(LEAST, _falls(off)), smoothstep(0.0, PAST, at.z - HULL.end.z)); game.rock.in_lee(on_her, DOWN); _wash.light_energy = minf(on_her, 1.0) * WASH; _on_stern = on_her; _tick(on_her, dt)
 	_wash.visible = _is == "lee"
-	if not visible: return
-	var near := here or off.length() < FULL; if near and not _built: _build()
+	if not visible: game.parasol.from_afar(null); return
+	var near := here or off.length() < FULL; if not near: game.parasol.from_afar(null)
+	if near and not _built: _build(); game.parasol.readies()
 	transform = Transform3D(Basis.IDENTITY, MillParasol.AT) if here else Transform3D(MillParasol.LIE, MillParasol.PLACE + off); _all.visible = near; _speck.visible = not near
-	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
+	var eye := get_viewport().get_camera_3d().global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far))
 	if not near: return
-	_hull.show_as(game.sim.parasol.glare, _on_stern / BLINDS, here)
+	if far < READY: game.parasol.built()
+	# Whoever is on the way over has her real deck before them for the last of it.
+	var real := not here and far < NEAR; game.parasol.from_afar(global_transform if real else null); _hull.show_as(game.sim.parasol.glare, _on_stern / BLINDS, here, real, to_local(eye), game.lamp.visible)
 	# On her deck the room draws what is there, and the shade overhead with it.
 	_her.visible = not here; _shade.rotation.y = -game.sim.parasol.glare.turn; game.parasol._skin_paint.set_shader_parameter("turned", game.sim.parasol.glare.turn); _ship.visible = here and there and not v.going(); if _ship.visible: _ship.lit(game.sim.on.commons)
 
@@ -92,7 +99,8 @@ func _falls(off: Vector3, at := game.camera.global_position) -> float: return mi
 func _sky(now: String) -> void:
 	if now == _is: return
 	# Her deck is in shade wherever else she lies. Here the light comes along it from aft, and nothing stands between.
-	if now == "lee": game.sun.light_cull_mask |= MillRock.SHADE
+	const HERS := MillParasolDeck.LAYER | MillParasolDeck.INSIDE | MillParasolOutside.LAYER | MillParasolOutside.LEE
+	if now == "lee": game.sun.light_cull_mask |= MillRock.SHADE; game.sun.light_cull_mask &= ~HERS; game.sun.shadow_caster_mask &= ~HERS
 	else: game.sun.light_cull_mask &= ~MillRock.SHADE
 	if _is == "lee": game.rock.in_the_open()
 	_is = now; var sky := game.world.environment.sky.sky_material as ShaderMaterial; sky.set_shader_parameter("near_planet", now == ""); if now == "": sky.set_shader_parameter("turn", Basis.IDENTITY); game.sun.basis = _sun; return

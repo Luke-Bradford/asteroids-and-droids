@@ -35,7 +35,7 @@ func fill(into: Node3D, leaf: Node3D) -> void:
 	var f := MillParasol.LEAF.get_center(); _put("LeafInside", Vector3(f.x, 0, f.z), 90.0, leaf)
 	for b in _dark(): var m := MeshInstance3D.new(); var box := BoxMesh.new(); box.size = b.size; m.mesh = box; m.position = b.get_center(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; into.add_child(m)
 	for a: Array in AGAIN:
-		var l := OmniLight3D.new(); l.position = a[0]; l.omni_range = a[1]; l.omni_attenuation = 0.8; l.light_color = WARM; l.light_specular = 0.0; l.light_volumetric_fog_energy = 0.0; l.light_cull_mask = ~MillParasolDeck.LAYER; l.visible = false; into.add_child(l); _again.append(l)
+		var l := OmniLight3D.new(); l.position = a[0]; l.omni_range = a[1]; l.omni_attenuation = 0.8; l.light_color = WARM; l.light_specular = 0.0; l.light_volumetric_fog_energy = 0.0; l.light_cull_mask = ~(MillParasolDeck.LAYER | MillParasolOutside.LAYER); l.visible = false; into.add_child(l); _again.append(l)
 
 
 ## How much sun lies on the aisle, all along it: 0 none, 1 when every place on it is lit. It is what `thrown_back` wants to know.
