@@ -3,8 +3,20 @@ extends Node3D
 ## A droid's body from tools/blender/droids.py, with its joints. Pose it, or let it walk.
 
 const PATH := "res://assets/models/droids/droids.glb"
+## Drawings with skins of their own, tools/blender/repair.py and hauler.py. They take the place of the older pieces of the same name.
+const SETS: Array[String] = ["repair", "hauler"]
+## The lives droids of one make have led. A piece called M1_Shin_House is put on over M1_Shin, on the same joint, for whoever has led that one; and
+## where halls/skins.json has a paint m1_pale_house, it is that and not m1_pale that they wear.
+const MAST := "Mast"
+const HOUSE := "House"
+const ICE := "Ice"
+## H-4's rams while it has none of its own: a smaller droid's, so many times bigger.
+const BORROWED := 2.7
 static var _pieces := {}
+## piece -> the Fitted it came from
+static var _worn := {}
 var kind := "repair"
+var lives: Array[String] = []
 var head: Node3D
 var legs: Array[Dictionary] = []
 var arms: Array[Dictionary] = []
@@ -12,8 +24,8 @@ var wheels: Array[Node3D] = []
 var _lit: Array[Array] = []
 
 
-static func make(what: String) -> DroidModel:
-	var d := DroidModel.new(); d.kind = what; ready_pieces()
+static func make(what: String, led: Array[String] = [MAST]) -> DroidModel:
+	var d := DroidModel.new(); d.kind = what; d.lives = led; ready_pieces()
 	if what == "repair": d._repair()
 	else: d._hauler()
 	return d
@@ -24,25 +36,50 @@ static func ready_pieces() -> void:
 	var from := (load(PATH) as PackedScene).instantiate()
 	for n in from.find_children("*", "MeshInstance3D", true, false): _pieces[String(n.name)] = (n as MeshInstance3D).mesh
 	from.free()
+	for n in SETS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): dress(Fitted.new(n, n), _pieces, _worn)
+
+
+## Let every piece of `place` take the place of the one of its name.
+static func dress(place: Fitted, all: Dictionary, worn: Dictionary) -> void:
+	for n: String in place.pieces: all[n] = place.pieces[n]; worn[n] = place
+
+
+## Hand the hall one of these pieces under another name.
+static func lend(hall: Hall, name: String, called: String) -> void:
+	ready_pieces(); hall.pieces[called] = _pieces[name]
+	if _worn.has(name): (_worn[name] as Fitted).also(called, name); hall.dressed[called] = _worn[name]
 
 
 ## One painted piece, not yet put anywhere. Lit surfaces are noted in `lit` as [piece, surface, lamp].
-static func piece(name: String, filth := 0.45, lit: Array[Array] = []) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.mesh = _pieces[name]; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	m.set_meta("piece", name); m.set_meta("filth", filth)
-	for k in m.mesh.get_surface_count():
-		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, lamp(what, true) if Hall.LAMPS.has(what) else Hall.paint(what, true, filth))
-		if Hall.LAMPS.has(what): lit.append([m, k, what])
+static func piece(name: String, filth := 0.45, lit: Array[Array] = [], led: Array[String] = []) -> MeshInstance3D: return painted(_pieces[name], name, filth, lit, _worn.get(name), led)
+
+
+static func painted(mesh: Mesh, name: String, filth: float, lit: Array[Array], from: Fitted, led: Array[String] = [], alight := true) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); m.mesh = mesh; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.set_meta("piece", name); var own: Array[Material] = []
+	for k in mesh.get_surface_count():
+		var what := mesh.surface_get_material(k).resource_name; var lamps := Hall.LAMPS.has(what); own.append(lamp(what, alight) if lamps else _paint(name, what, filth, from, led)); m.set_surface_override_material(k, own[k])
+		if lamps: lit.append([m, k, what])
+	m.set_meta("own", own)
+	# The backs nobody sees are gone from it, and light that comes from behind must be stopped by what is left.
+	if from: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; m.set_instance_shader_parameter("which", float(absi(hash(name)) % 97))
 	return m
+
+
+static func _paint(name: String, what: String, filth: float, from: Fitted, led: Array[String]) -> Material:
+	if from == null: return Hall.paint(what, true, filth)
+	for l in led: if from.knows(what + "_" + l.to_lower()): return from.clad(name, what + "_" + l.to_lower())
+	var skin := from.clad(name, what); return skin if skin else Hall.paint(what, true, filth)
 
 
 ## What a coat does not go over: what bends, bites or looks out.
 const BARE: Array[String] = ["Finger", "Tip", "Cutter", "Head", "Hose", "Lens"]
+## Nor over any paint with one of these in its name.
+const SOFT: Array[String] = ["rubber", "glass"]
 ## Put bright film over all the plates under `on`, or take it off again.
 static func coat(on: Node, worn: bool) -> void:
 	for m: MeshInstance3D in on.find_children("*", "MeshInstance3D", true, false):
 		if not m.has_meta("piece") or BARE.any(func(b: String) -> bool: return b in (m.get_meta("piece") as String)): continue
-		for k in m.mesh.get_surface_count(): var what := m.mesh.surface_get_material(k).resource_name; if not Hall.LAMPS.has(what) and what not in ["rubber", "glass"]: m.set_surface_override_material(k, Hall.foil() if worn else Hall.paint(what, true, m.get_meta("filth")))
+		for k in m.mesh.get_surface_count(): var what := m.mesh.surface_get_material(k).resource_name; if not Hall.LAMPS.has(what) and not SOFT.any(func(b: String) -> bool: return b in what): m.set_surface_override_material(k, Hall.foil() if worn else (m.get_meta("own") as Array)[k])
 
 
 ## A droid's lamps are small and close by: the bright ones burn at a third of what a hall lamp does.
@@ -53,8 +90,9 @@ static func lamp(what: String, on: bool) -> StandardMaterial3D:
 
 
 func _part(name: String, on: Node3D, at := Vector3.ZERO, flip := false) -> MeshInstance3D:
-	var m := piece(name, 0.45, _lit); m.position = at
+	var m := piece(name, 0.45, _lit, lives); m.position = at
 	if flip: m.scale.x = -1.0
+	for l in lives: if _pieces.has(name + "_" + l): m.add_child(piece(name + "_" + l, 0.45, _lit, lives))
 	on.add_child(m); return m
 
 
@@ -107,7 +145,7 @@ func _hauler() -> void:
 		for s: float in [-1.0, 1.0]:
 			var hub := Node3D.new(); hub.position = Vector3(s * 0.80, HUB, z); add_child(hub); steers.append(hub); wheels.append(_part("H4_Tyre", hub)); _links.append(_part("H4_Link", self))
 	for s: float in [-1.0, 1.0]:
-		var a := {"side": s, "upper": _part("H4_Arm", rig), "fore": _part("H4_Fore", rig), "hand": _part("H4_Hand", rig), "cyl": _part("M1_Cyl", rig), "rod": _part("M1_Rod", rig), "claws": []}
+		var a := {"side": s, "upper": _part("H4_Arm", rig), "fore": _part("H4_Fore", rig), "hand": _part("H4_Hand", rig), "cyl": _part("H4_Cyl" if _pieces.has("H4_Cyl") else "M1_Cyl", rig), "rod": _part("H4_Rod" if _pieces.has("H4_Rod") else "M1_Rod", rig), "claws": []}
 		for k in 3: a.claws.append([_part("H4_Claw", rig), _part("H4_Tip", rig)])
 		arms.append(a); reach(arms.size() - 1, Vector3(s * 0.72, 0.46, -1.78), Vector3(-s * 0.15, -0.85, -0.5), 0.55)
 	for s: float in [-0.24, 0.24]: for k in 3: _rams.append(_part("H4_Ram%d" % k, rig, Vector3(s, 0, 0)))
@@ -131,7 +169,7 @@ func reach(k: int, to: Vector3, way: Vector3, shut: float) -> void:
 	var a := arms[k]; var s: float = a.side; var from := SHOULDER * Vector3(s, 1, 1); way = way.normalized(); var wrist := to - way * HAND; var line := wrist - from; var far := clampf(line.length(), 0.30, (ARM + FOREARM) * 0.985); var n := line.normalized()
 	var along := (ARM * ARM - FOREARM * FOREARM + far * far) / (2.0 * far); var off := sqrt(maxf(0.0, ARM * ARM - along * along)); var out := Vector3(s * 1.0, 0.68, 0.20); out = (out - n * out.dot(n)).normalized(); var elbow := from + n * along + out * off; wrist = from + n * far
 	var hinge := out.cross(-n).normalized(); var upper := _bone(from, elbow, hinge); var fore := _bone(elbow, wrist, hinge); (a.upper as Node3D).transform = upper; (a.fore as Node3D).transform = fore
-	var one := upper * Vector3(0, -0.175, -0.23); var two := fore * Vector3(0, -0.150, -0.23); var big := Vector3.ONE * 2.7; (a.cyl as Node3D).transform = _bone(one, two, hinge) * Transform3D(Basis.from_scale(big * Vector3(1, 1, 0.8)), Vector3.ZERO); (a.rod as Node3D).transform = _bone(two, one, hinge) * Transform3D(Basis.from_scale(big * Vector3(1, 1, 0.7)), Vector3.ZERO)
+	var one := upper * Vector3(0, -0.175, -0.23); var two := fore * Vector3(0, -0.150, -0.23); (a.cyl as Node3D).transform = _bone(one, two, hinge) * _ram("H4_Cyl", 0.8); (a.rod as Node3D).transform = _bone(two, one, hinge) * _ram("H4_Rod", 0.7)
 	var hand := _bone(wrist, wrist + way, hinge); (a.hand as Node3D).transform = hand
 	for c in 3:
 		var root := hand * Transform3D(Basis(Vector3.BACK, c * TAU / 3.0), Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, lerpf(0.62, -0.42, shut)), Vector3(0, 0.098, -0.118)); (a.claws[c][0] as Node3D).transform = root; (a.claws[c][1] as Node3D).transform = root * Transform3D(Basis(Vector3.RIGHT, -lerpf(0.35, 0.95, shut)), Vector3(0, 0, -0.17))
@@ -139,6 +177,10 @@ func reach(k: int, to: Vector3, way: Vector3, shut: float) -> void:
 
 static func _bone(from: Vector3, to: Vector3, hinge: Vector3) -> Transform3D:
 	var z := (from - to).normalized(); var x := hinge - z * hinge.dot(z); x = x.normalized() if x.length_squared() > 0.0001 else z.cross(Vector3.UP).normalized(); return Transform3D(Basis(x, z.cross(x), z), from)
+
+
+## Its own ram is as big as it was drawn, and one that is borrowed is made bigger, and shorter for its thickness.
+static func _ram(own: String, short: float) -> Transform3D: return Transform3D() if _pieces.has(own) else Transform3D(Basis.from_scale(BORROWED * Vector3(1, 1, short)), Vector3.ZERO)
 
 
 ## Swing the wheels' arms to wherever the body has sunk or leaned to.

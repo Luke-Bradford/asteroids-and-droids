@@ -70,7 +70,8 @@ func build() -> void:
 	# The bay behind the great doors, and the crew's lock: tools/blender/airlock.py draws these over again.
 	if Commons.baked() and ResourceLoader.exists("res://assets/models/airlock/airlock.glb"): hall.dress(Fitted.new("airlock", "airlock"))
 	for n: String in crew.dressed: if hall.pieces.get(n) == crew.pieces[n]: hall.dressed[n] = crew.dressed[n]
-	DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
+	DroidModel.lend(hall, "M1_Cutter", "PartArm"); var climbs := ClimberModel.skinned()
+	if climbs: hall.dress(climbs)
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))
 	for s: float in [-1.0, 1.0]:
 		var d := hall.put("CrewDoor", Vector3(0, 0, LOCK + 10.05), 0, true); d.scale.x = s; _crew_doors.append(d)

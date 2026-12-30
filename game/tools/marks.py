@@ -2885,11 +2885,29 @@ def sock():
         yield f"tread{k}", trodden(60 + k)
 
 
+def repair():
+    """On M-1, and on the others of its make."""
+    yield "load", plate(["60 KG"], CREAM, BLACK, 60, rim=False, much=0.2)
+
+
+def hauler():
+    """On H-4."""
+    yield "clear", words(["KEEP CLEAR", "SWL 400"], STENCIL, 90, CREAM, much=0.3, spread=3)
+
+
+def climb():
+    """On S-6, and on the dead one of another make."""
+    yield "name", words(["S-6"], BOLD, 150, BLACK, much=0.2, spread=2)
+
+
 # what is on it, how wide it is and how high. One to a line, or two branches cannot both add one.
 SHEETS = {
     "landing": (landing, 2048, 2048),
     "sides": (sides, 2048, 2048),
     "mills": (mills, 2048, 2048),
+    "repair": (repair, 1024, 1024),
+    "hauler": (hauler, 1024, 1024),
+    "climb": (climb, 1024, 512),
     "plant": (plant, 4096, 2048),
     "shaft": (shaft, 2048, 2048),
     "melt": (melt, 4096, 2048),

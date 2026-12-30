@@ -3,6 +3,8 @@ extends Node3D
 ## S-6's body from tools/blender/climber.py, with its joints. Say where each foot stands and its leg finds the way.
 
 const PATH := "res://assets/models/climber/climber.glb"
+## Drawn again with skins of its own, tools/blender/climb.py: what is in there takes the place of the older piece of its name.
+const SET := "climb"
 const LEGS := 6
 const HEIGHT := 0.30
 ## Bones, as tools/blender/climber.py draws them: swing to thigh, thigh to knee, knee to ankle, ankle to deck.
@@ -24,6 +26,7 @@ const RAM_TOP := Vector3(0, -0.044, -0.100)
 const RAM_FOOT := Vector3(0, -0.040, -0.050)
 
 static var _pieces := {}
+static var _worn := {}
 var head: Node3D
 var torch: Node3D
 var body: Node3D
@@ -32,25 +35,24 @@ var _jaws: Array[Node3D] = []
 var _lit: Array[Array] = []
 
 
+static func _ready_pieces() -> void:
+	if not _pieces.is_empty(): return
+	var from := (load(PATH) as PackedScene).instantiate()
+	for n in from.find_children("*", "MeshInstance3D", true, false): _pieces[String(n.name)] = (n as MeshInstance3D).mesh
+	from.free(); var skins := skinned()
+	if skins: DroidModel.dress(skins, _pieces, _worn)
+
+
+## Its new drawing, or null while there is none.
+static func skinned() -> Fitted: return Fitted.new(SET, SET) if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [SET, SET]) else null
+
+
 ## One painted piece, not yet put anywhere. The dead one's lamps are out and it lies under its dust.
-static func piece(name: String, filth := 0.45) -> MeshInstance3D: return _painted(name, filth if name != "Husk" else maxf(filth, 0.9), [])
-
-
-static func _painted(name: String, filth: float, lit: Array[Array]) -> MeshInstance3D:
-	if _pieces.is_empty():
-		var from := (load(PATH) as PackedScene).instantiate()
-		for n in from.find_children("*", "MeshInstance3D", true, false): _pieces[String(n.name)] = (n as MeshInstance3D).mesh
-		from.free()
-	var m := MeshInstance3D.new(); m.mesh = _pieces[name]; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	m.set_meta("piece", name); m.set_meta("filth", filth)
-	for k in m.mesh.get_surface_count():
-		var what := m.mesh.surface_get_material(k).resource_name; m.set_surface_override_material(k, DroidModel.lamp(what, name != "Husk") if Hall.LAMPS.has(what) else Hall.paint(what, true, filth))
-		if Hall.LAMPS.has(what): lit.append([m, k, what])
-	return m
+static func piece(name: String, filth := 0.45) -> MeshInstance3D: _ready_pieces(); return DroidModel.painted(_pieces[name], name, filth if name != "Husk" else maxf(filth, 0.9), [], _worn.get(name), [], name != "Husk")
 
 
 func _part(name: String, on: Node3D) -> MeshInstance3D:
-	var m := _painted(name, 0.45, _lit); on.add_child(m); return m
+	_ready_pieces(); var m := DroidModel.painted(_pieces[name], name, 0.45, _lit, _worn.get(name)); on.add_child(m); return m
 
 
 ## Join everything and stand it at rest.
