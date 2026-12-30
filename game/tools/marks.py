@@ -2990,6 +2990,23 @@ def smeared(seed, w=570, h=345, lean=0.10, n=13):
     return Image.fromarray(np.dstack([tone, tone, tone * 0.97, np.clip(np.maximum(on, lit) * edge, 0, 0.86) * 255]).astype(np.uint8))
 
 
+def worn_pad(seed, w=960, h=380, dots=10, pitch=12):
+    """Ribbed rubber where the heels of two hands turned on it: the ribs' tops worn to the canvas in them, and in the worst of it to the tube. Ribs stand
+    `pitch` mm apart, one of them in the middle; what lies between them is hardly touched."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    n, fine = noise(w, h, 90), noise(w, h, 7, 3)
+    d = np.hypot((x - w * 0.52) / (w * 0.46), (y - h / 2) / (h * 0.46)) + (n - 0.5) * 0.75
+    rib = np.abs((x - w / 2 + pitch * dots / 2) % (pitch * dots) - pitch * dots / 2) / dots  # mm from the nearest rib's middle
+    top = np.clip((4.4 - rib + (fine - 0.5) * 1.6) / 1.2, 0, 1)
+    gone = np.clip((0.88 - d) * 2.6, 0, 1)
+    on = np.clip(gone * 1.6 * top + np.clip(gone - 0.70, 0, 1) * 1.6 + (fine - 0.55) * 0.5 * (gone > 0), 0, 1) * np.clip(gone * 4, 0, 1)
+    steel = np.clip((0.26 - d + (fine - 0.5) * 0.16) * 12, 0, 1) * top
+    weave = 0.86 + 0.14 * np.sin(x * 0.9) * np.sin(y * 0.9)
+    img = np.array((92, 80, 58))[None, None] * (weave * (0.72 + 0.4 * fine))[..., None] * (1 - steel[..., None]) + np.array((112, 110, 106))[None, None] * steel[..., None]
+    edge = np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 20, 0, 1)
+    return Image.fromarray(np.dstack([img, np.clip(np.maximum(on, steel) * edge, 0, 0.94) * 255]).clip(0, 255).astype(np.uint8))
+
+
 def rimed(seed, w=700, h=180):
     """Rime on a cold neck: thick at the upper edge, thinning down into single feathers."""
     y = np.linspace(0, 1, h)[:, None]
@@ -3037,13 +3054,13 @@ def carried():
         yield f"grip_{k}", printed([(k, 6)], dots=10, ink=(20, 20, 20), much=0.0)
     yield "flask_name", printed([("NITROGEN SLUSH  63 K", 10), ("Loose plug. Never seal.", 5)], ink=INK, much=-0.2)
     yield "gyre_name", printed([("Never open while turning", 8)], ink=TIN, much=-0.3)
-    yield "crate_name", words(["C-4"], STENCIL, tall(60, 4), TIN, much=0.05, spread=2)
+    yield "crate_name", words(["S-4"], STENCIL, tall(60, 4), TIN, much=0.05, spread=2)
     yield "crate_load", words(["Tare 38", "Max 160 kg"], STENCIL, tall(30, 4), TIN, much=0.0, spread=2, gap=1.05)
     yield "bin_name", words(["OFFCUTS"], STENCIL, tall(100, 3), TIN, much=0.4, spread=3)
     for k, name in enumerate(("Marsh", "Anders", "Pell")):
         yield f"card_{name}", card_name(name, k + 3)
     yield "drum_name", words(["RESIN 200 L"], STENCIL, tall(45, 4), INK, much=0.2, spread=2)
-    yield "case_name", words(["MED 2"], STENCIL, tall(60, 4), (128, 34, 24), much=0.2, spread=2)
+    yield "case_name", words(["MED 2"], STENCIL, tall(60, 4), INK, much=0.2, spread=2)
     yield "motor_plate", printed([("11 kW   900 V", 6), ("1480 rpm   IP 55", 4), ("Tay Forge  2286", 4)], ground=TIN, wide=90, high=36, edge=6)
     yield "box_name", words(["WEIGH 3"], STENCIL, tall(40, 4), TIN, much=0.15, spread=2)
     for k in range(3):
@@ -3051,6 +3068,10 @@ def carried():
     yield "bare_dark", rubbed_bare(47, tone=(80, 78, 74), under=(20, 19, 18))
     yield "bare_long", rubbed_bare(52, 900, 170)
     yield "chip", chipped(8)
+    yield "worn_pad", worn_pad(7)
+    yield "gyre_side", printed([("180 kJ", 14), ("16 000 rpm", 14)], dots=6, ink=TIN, much=-0.1)
+    yield "fan_plate", printed([("Axial 690", 6), ("1.1 kW  900 V", 4), ("Tay Forge  2286", 4)], dots=6, ground=TIN, wide=64, high=30, edge=5)
+    yield "seized", words(["seized 4 may"], PEN, 120, (150, 148, 138), much=0.1)
     yield "rime", rimed(5)
     yield "bloom", bloomed(6)
     yield "scrapes", slid_over(9, 700, 170)

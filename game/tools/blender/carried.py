@@ -490,7 +490,7 @@ def grip():
         c = at(0, 0, 0.115, 0, 0, 90 if s > 0 else -90)
         p.lathe("hand_red", c, [(0.0345, 0.1365), (0.0358, 0.1375), (0.0358, 0.1660), (0.0345, 0.1670)], 14)
         p.lathe("hand_steel", c, [(0.0352, 0.1668), (0.0352, 0.1688), (0.0338, 0.1700), (0.0070, 0.1700), (0.0070, 0.1690), (0, 0.1690)], 14)
-    # The sleeve: rubber drawn on over canvas over a steel tube, ribbed. Where the heels of two hands turned on it it is worn right through.
+    # The sleeve: rubber moulded on canvas over a steel tube, ribbed.
     sides, prof, n = 26, [], 15
     prof.append((-0.0930, 0.0345))
     for k in range(n):
@@ -498,33 +498,8 @@ def grip():
         prof += [(y - 0.0034, 0.0360), (y + 0.0034, 0.0360), (y + 0.0060, 0.0340)]
     prof.append((0.0930, 0.0345))
 
-    def gone(y, a):  # how far through: 1 to the canvas, 2 to the steel
-        out = 0.0
-        for y0, wide in ((-0.040, 0.036), (0.047, 0.021)):
-            u, v = (y - y0) / wide, (math.remainder(a - 0.35, math.tau)) / (1.05 if wide > 0.03 else 0.7)
-            d = math.hypot(u, v) + 0.16 * math.sin(a * 5 + y * 90) + 0.10 * math.sin(y * 260 + a * 3)
-            out = max(out, (1.0 - d) * (2.9 if wide > 0.03 else 1.6))
-        return out
-    rows = [[b @ Vector(((min(r, 0.0333) if gone(y, a) > 0.02 else r) * math.sin(a), y, (min(r, 0.0333) if gone(y, a) > 0.02 else r) * math.cos(a))) for a in (t * math.tau / sides for t in range(sides))] for y, r in prof]
-    skin(p, "rubber", rows, ends=False)
-    for y0, a0, long, round_, seed in ((-0.040, 0.35, 0.034, 0.95, 3), (0.048, 0.30, 0.019, 0.60, 8)):
-        w_ = random.Random(seed)
-        lobes = [(w_.uniform(0.03, 0.10), w_.uniform(0, math.tau), m) for m in (2, 3, 5, 7, 11)]
-        for mat, much, r in (("hand_canvas", 0.86, 0.0339), ("hand_bright", 0.50, 0.0342)):  # the canvas, and through that the tube
-            n, hub = 34, p.bm.verts.new(b @ Vector((r * math.sin(a0), y0, r * math.cos(a0))))
-            rings = []
-            for f in (0.35, 0.7, 1.0):
-                ring = []
-                for k in range(n):
-                    t = k * math.tau / n
-                    e = f * much * (1 + sum(q_ * math.sin(m * t + s + (much < 0.6)) for q_, s, m in lobes))
-                    a, y = a0 + round_ * e * math.cos(t), y0 + long * e * math.sin(t)
-                    rr = r - (0.0008 if f == 1.0 else 0)
-                    ring.append(p.bm.verts.new(b @ Vector((rr * math.sin(a), y, rr * math.cos(a)))))
-                rings.append(ring)
-            made = [p.bm.faces.new((hub, rings[0][k], rings[0][(k + 1) % n])) for k in range(n)]
-            made += [p.bm.faces.new((u[k], v[k], v[(k + 1) % n], u[(k + 1) % n])) for u, v in zip(rings, rings[1:]) for k in range(n)]
-            p._finish(made, mat, 0, "edge")
+    skin(p, "rubber", [[b @ Vector((r * math.sin(t * math.tau / sides), y, r * math.cos(t * math.tau / sides))) for t in range(sides)] for y, r in prof], ends=False)
+    wrap(p, b, "worn_pad", 0.0360, 0.0, 28, 10.0, 9, 0.0003, False)  # on the side the palms are
     p.done()
 
 
@@ -536,8 +511,8 @@ def flask():
     random.seed(63)
     prof = [(0.1300, -0.2920), (0.1460, -0.2900), (0.1535, -0.2820), (0.1550, -0.2700)]
     prof += [(0.1550, y) for y in (-0.240, -0.205, -0.170, -0.135, -0.100, -0.065, -0.030, 0.005, 0.040, 0.075, 0.098)]
-    for r, y in ((0.1535, 0.114), (0.1480, 0.132), (0.1390, 0.150), (0.1270, 0.166), (0.1120, 0.181), (0.0950, 0.194), (0.0770, 0.206), (0.0600, 0.216)):
-        prof += [(r, y), (r - 0.0012, y + 0.0016)]  # the line the spinner's roller left, going round
+    for r, y in ((0.1546, 0.106), (0.1535, 0.114), (0.1512, 0.123), (0.1480, 0.132), (0.1438, 0.141), (0.1390, 0.150), (0.1333, 0.158), (0.1270, 0.166), (0.1198, 0.1738), (0.1120, 0.181), (0.1037, 0.1877), (0.0950, 0.194), (0.0862, 0.2002), (0.0770, 0.206), (0.0685, 0.2112), (0.0600, 0.216)):
+        prof += [(r, y)]  # the line the spinner's roller left, going round
     prof += [(0.0470, 0.2240), (0.0390, 0.2330), (0.0368, 0.2440)]
     sides = 44
     dents = [(200, -0.150, 0.048, 0.0075), (150, -0.030, 0.034, 0.0045), (330, 0.020, 0.040, 0.0060), (30, -0.215, 0.036, 0.0050), (85, -0.120, 0.050, 0.0040), (280, -0.190, 0.030, 0.0050)]
@@ -557,7 +532,8 @@ def flask():
     p.lathe("hand_steel", lid, [(0.0286, 0.0005), (0.0470, 0.0000), (0.0480, 0.0012), (0.0480, 0.0060), (0.0465, 0.0078), (0.0300, 0.0100), (0.0140, 0.0110)], 22)
     for a in (20, 140, 260):  # it breathes by three slots
         p.box("shadow", lid @ at(0, 0.0091, 0, a) @ at(0.0380, 0, 0, 0, 0, -6), (0.0120, 0.0006, 0.0040), 0)
-    p.lathe("hand_red", lid, [(0.0140, 0.0105), (0.0110, 0.0170), (0.0110, 0.0260), (0.0165, 0.0330), (0.0185, 0.0410), (0.0165, 0.0490), (0.0100, 0.0528), (0, 0.0535)], 16)
+    p.lathe("hand_red", lid, [(0.0100, 0.0105), (0.0100, 0.0145), (0.0085, 0.0155), (0, 0.0155)], 10)
+    p.pipe("hand_red", [lid @ Vector(c) for c in ((-0.0310, 0.0080, 0), (-0.0270, 0.0480, 0), (0.0270, 0.0480, 0), (0.0310, 0.0080, 0))], 0.0055, 0.012, 9)
     p.pipe("hand_steel", [lid @ Vector((-0.0440, 0.0060, 0.0100)), (-0.0560, 0.2920, 0.0200), (-0.0620, 0.2550, 0.0300), (-0.0480, 0.2390, 0.0240), (-0.0350, 0.2400, 0.0170)], 0.0014, 0.012, 5)  # and cannot be lost
     # The foot: a ring of rubber it stands in, ground away on the side it is always tipped over.
     ring = []
@@ -601,9 +577,9 @@ def flask():
             loft(p, "hand_steel", at(s * 0.1585, y, 0, 90 * s), [(0.034, 0.024, 0.003, 0), (0.034, 0.024, 0.003, 0.0045), (0.030, 0.020, 0.002, 0.0055)], n=2)
             hexed(p, at(s * 0.1640, y, 0.0110, 0, 0, -90 * s), 0.0040, 0.0036)
             hexed(p, at(s * 0.1640, y, -0.0110, 0, 0, -90 * s), 0.0040, 0.0036)
-        p.pipe("hand_red" if s > 0 else "hand_red", [(s * 0.1600, -0.0580, 0.0), (s * 0.2150, -0.0480, 0.0), (s * 0.2150, 0.0600, 0.0), (s * 0.1600, 0.0700, 0.0)], 0.0140, 0.030, 12)
-    wrap(p, at(0.2150, 0.006, 0), "bare_dark", 0.0140, 0.0, 70, 6.5, 8, 0.0004, False)
-    wrap(p, at(-0.2150, 0.006, 0), "grease", 0.0140, -0.01, -70, 6.0, 8, 0.0004, False)
+        p.pipe("hand_red" if s > 0 else "hand_red", [(s * 0.1600, -0.0580, 0.0), (s * 0.2195, -0.0480, 0.0), (s * 0.2195, 0.0600, 0.0), (s * 0.1600, 0.0700, 0.0)], 0.0095, 0.026, 10)
+    wrap(p, at(0.2195, 0.006, 0), "bare_dark", 0.0095, 0.0, 70, 9.0, 8, 0.0004, False)
+    wrap(p, at(-0.2195, 0.006, 0), "bare_dark", 0.0095, -0.01, -70, 10.0, 8, 0.0004, False)
     wrap(p, at(), "flask_name", 0.1550, 0.0060, 0, 8.0, 9)
     for turn, dots, y in ((-70, 4.6, -0.226), (48, 5.4, -0.230), (165, 4.2, -0.224)):
         wrap(p, at(), "bloom", 0.1550, y, turn, dots, 7, 0.0003)
@@ -618,15 +594,26 @@ def coil():
     """Fifteen metres of lead laid up by hand, held by three ties of webbing. Its two ends are tucked in where nobody treads on them."""
     p = Raw("CableCoil")
     random.seed(5)
-    lay_at = ((0.0, -0.026), (0.036, -0.026), (0.018, 0.004), (-0.018, 0.006), (0.004, 0.034), (0.042, 0.012))
-    turns, step, pts = 6, 30, []
-    for k in range(turns * step + 1):
-        a, t = k * math.tau / step, k / step
-        base, nxt = lay_at[int(t) % 6], lay_at[min(5, int(t) % 6 + 1)]
-        f = max(0.0, (t % 1.0 - 0.75) * 4) if t < turns - 1 else 0.0
-        f = f * f * (3 - 2 * f)
-        r = 0.190 + base[0] * (1 - f) + nxt[0] * f + 0.006 * math.sin(k * 0.184 + int(t) % 6)
-        pts.append(Vector((r * math.cos(a), base[1] * (1 - f) + nxt[1] * f + 0.004 * math.sin(k * 0.248), r * math.sin(a))))
+    # Five turns, three on the deck and two in the hollows of those; the last climbs over them and comes in to its plug. u: turns gone, the way it was laid.
+    low, mid, start = -0.0418, -0.0113, 148.6
+
+    def eased(v, a, b):
+        v = min(1.0, max(0.0, (v - a) / (b - a)))
+        return v * v * (3 - 2 * v)
+
+    def lay(r, y, u):  # where that is, a hair out of true: it was done by hand
+        a = math.radians(start - 360 * u)
+        r += 0.0022 * math.sin(a * 3 + 1) - 0.0085 * max(0.0, -math.cos(a)) ** 2
+        return Vector((r * math.cos(a), y + 0.0010 * math.sin(a * 5), r * math.sin(a)))
+    pts = []
+    for k in range(int(4.85 * 32) + 1):
+        u = k / 32
+        n, v = int(u), u % 1.0
+        out, bump = eased(v, 0.85, 1.0), 0.0045 * (eased(v, 0.80, 0.86) - eased(v, 0.99, 1.0))
+        r, y = ((0.164 + 0.036 * out, low), (0.200 + 0.036 * out, low), (0.236 - 0.018 * eased(v, 0.56, 0.68), low + (mid - low) * eased(v, 0.56, 0.68) + bump),
+                (0.218 - 0.036 * eased(v, 0.44, 0.56), mid + bump + 0.0045 * eased(v, 0.42, 0.48) * (1 - eased(v, 0.52, 0.58))),
+                (0.182 + 0.018 * eased(v, 0.35, 0.45), mid + 0.0316 * eased(v, 0.33, 0.44) + 0.0070 * eased(v, 0.40, 0.46) * (1 - eased(v, 0.55, 0.64))))[n]
+        pts.append(lay(r, y, u))
 
     def lead(line, n=8):
         rows, side = [], None
@@ -635,20 +622,23 @@ def coil():
             side = way.cross(Vector((0, 1, 0))).normalized()
             rows.append([c + (side * math.cos(t * math.tau / n) + way.cross(side) * math.sin(t * math.tau / n)) * 0.0177 for t in range(n)])
         skin(p, "hand_lead", rows, smooth=True)
-    lead(pts, 9)
     for s in (1, -1):  # each end comes off the top of the coil, over the other's nose, and lies in the middle
         turn = at(0, 0, 0, 0 if s > 0 else 180)
         lie = turn @ at(0.0190, -0.0135, 0.0480, -90, 0, 0)
-        plug_on(p, lie @ at(0, 0, 0, 0, -FACE, 25), tail=False, sides=12, plain=True)
+        plug_on(p, lie @ at(0, 0, 0, 0, -FACE) @ at(0, 0, 0, 25), tail=False, sides=12, plain=True)
         tail = lie @ Vector((0, 0, 0.1540))
         way = (lie @ Vector((0, 0, 0.16)) - lie @ Vector((0, 0, 0.10))).normalized()
-        line = [tail, tail + way * 0.022 + Vector((0, 0.010, 0))]
-        line += [turn @ Vector(c) for c in ((-0.1620, 0.0210, 0.0320), (-0.1760, 0.0420, 0.0000), (-0.1800, 0.0465, -0.0500), (-0.1600, 0.0460, -0.1080), (-0.1180, 0.0380, -0.1500), (-0.0600, 0.0250, -0.1780), (-0.0200, 0.0120, -0.1880))]
-        lead(curve(line, 0.024), 8)
+        over = [tail + way * -0.012, tail + way * -0.002, tail + way * 0.012 + Vector((0, 0.004, 0))]
+        over += [turn @ Vector(c) for c in ((-0.1655, 0.0200, 0.0330), (-0.1810, 0.0416, 0.0020), (-0.1890, 0.0462, -0.0330))]
+        if s > 0:  # the last turn's own end
+            lead(pts + curve([pts[-1]] + over[::-1], 0.016)[1:], 9)
+        else:  # the first turn's, brought up inside and out over the rest; where the two pass is under a tie
+            top = [lay(0.200, 0.0195, k / 32) for k in range(0, 10)]
+            lead(top + curve([top[-1]] + over[::-1], 0.016)[1:], 9)
     for k in range(3):
-        a = k * math.tau / 3 + 0.5
-        w = at(0.205 * math.cos(a), 0.002, 0.205 * math.sin(a), -math.degrees(a) + (4, -6, 3)[k])
-        line = [w @ Vector((x, y, 0)) for x, y in rounded(0.116, 0.112, 0.046, 4)]
+        a = k * math.tau / 3 + 0.525
+        w = at(0.2030 * math.cos(a), -0.0092, 0.2030 * math.sin(a), -math.degrees(a) + (3, 0, -3)[k])
+        line = [w @ Vector((x, y, 0)) for x, y in rounded(0.1185, 0.0998, 0.036, 4)]
         line.append(line[0])
         strip(p, "hand_web", line, outs_of(line, w.to_3x3() @ Vector((0, 0, 1)), w.translation), w.to_3x3() @ Vector((0, 0, 1)), 0.025, 0.0018, 0.0005)
         c = at(0.268 * math.cos(a), 0.0, 0.268 * math.sin(a), -math.degrees(a) + 90)  # a buckle of bent wire, and the end left over
@@ -686,7 +676,7 @@ def gyre():
             hexed(p, w @ at(0.1545, 0.0415, 0), 0.0050, 0.0060)
         hexed(p, w @ at(0.1545, 0.0210, 0, 0, 180), 0.0050, 0.0055)
     # The stirrup: 6 mm plate bent up both sides from under it, a tie across the top that is the red handle, and two trunnion bolts.
-    line = [Vector((s * x, y, 0.0310)) for s, x, y in ((1, 0.2050, 0.2010 - 0.0140), (1, 0.2050, 0.1200), (1, 0.2050, 0.0), (1, 0.2050, -0.1500), (1, 0.1960, -0.1800), (1, 0.1700, -0.1980), (1, 0.1300, -0.2040))]
+    line = [Vector((s * x, y, 0.0310)) for s, x, y in ((1, 0.2050, 0.1965), (1, 0.2050, 0.1200), (1, 0.2050, 0.0), (1, 0.2050, -0.1500), (1, 0.1960, -0.1800), (1, 0.1700, -0.1980), (1, 0.1300, -0.2040))]
     line += [Vector((-c.x, c.y, c.z)) for c in reversed(line)]
     strip(p, "hand_cast", line, outs_of(line, (0, 0, 1), (0, 0.02, 0.031)), (0, 0, 1), 0.090, 0.006, 0.0014)
     for s in (-1, 1):
@@ -707,6 +697,9 @@ def gyre():
         hexed(p, at(0, 0, 0, 0, -FACE) @ at(0, 0, 0, k * 90 + 45) @ at(0.0680, 0.1080, 0), 0.0065, 0.0060)
     plug_on(p, at(0, 0, -0.1100, 0, -FACE), head=True)
     put(p, at(0, 0.0800, 0.1060), "gyre_name", 8.0, lift=0.0005)
+    for s in (-1, 1):  # what is in it when it runs, on both sides of the stirrup
+        put(p, at(s * 0.2110, 0.095, 0.0310, 90 * s), "gyre_side", 6.4, lift=0.0004)
+        put(p, at(s * 0.2110, -0.060, 0.0350, 90 * s), "scrapes", 11.0, 80, lift=0.0004)
     put(p, at(-0.030, -0.0840, 0.1060), "grease", 5.0, 30, lift=0.0004)
     put(p, at(0.055, -0.0700, 0.1060), "scrapes", 10.0, -38, lift=0.0004)
     p.done()
@@ -769,19 +762,16 @@ def crate():
     loft(p, "hand_crate", u, [(1.080, 0.640, 0.040, 0.8595), (1.064, 0.624, 0.034, 0.8670), (1.054, 0.614, 0.030, 0.8680)], n=3)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            # Cast corners, 8 thick: one low, one on the lid. Two bolts each way.
-            for y0, y1, out in ((0.118, 0.250, 0.0), (0.700, 0.800, 0.004)):
-                a, b, t = sx * (0.6845 if y0 < 0.5 else 0.6885), sz * (0.4640 if y0 < 0.5 else 0.4680), 0.008
+            # Cast corners, 8 thick: one low, one on the lid that stands up past it, for the skids of the next. Two bolts each way.
+            for y0, y1, out in ((0.118, 0.250, 0.0), (0.700, 0.922, 0.0036)):
+                a, b, t = sx * (0.6845 if y0 < 0.5 else 0.6920), sz * (0.4640 if y0 < 0.5 else 0.4715), 0.008
                 k, r = 0.105, 0.012
                 line = [(a, b - sz * k), (a, b - sz * r), (a - sx * r * 0.29, b - sz * r * 0.29), (a - sx * r, b), (a - sx * k, b), (a - sx * k, b - sz * t), (a - sx * t * 1.4, b - sz * t * 1.4), (a - sx * t, b - sz * k)]
                 m = [(x * 1.0, z) for x, z in line]
                 skin(p, "hand_cast", [[Vector((x, y0, z)) for x, z in m], [Vector((x, y1 - 0.004, z)) for x, z in m]])
-                for y in (y0 + 0.028, y1 - 0.030):
+                for y in (y0 + 0.028, y0 + 0.102):
                     hexed(p, at(a - sx * 0.074, y, b, 0, 90 * sz), 0.0065, 0.0060)
                     hexed(p, at(a, y, b - sz * 0.074, 0, 0, -90 * sx), 0.0065, 0.0060)
-            # Angle on the lid's corners, for the skids of the one above.
-            p.box("hand_cast", at(sx * 0.625, 0.888, sz * 0.462), (0.124, 0.060, 0.006), 0.0012)
-            p.box("hand_cast", at(sx * 0.684, 0.888, sz * 0.405), (0.006, 0.060, 0.120), 0.0012)
     places = [(at(x, 0, s * 0.4600, 0 if s > 0 else 180), s) for x in (-0.18, 0.18) for s in (-1, 1)] + [(at(s * 0.6800, 0, 0, 90 * s), s) for s in (-1, 1)]
     for q, s in places:  # what holds the lid down: a keep on the lid, a plate on the case, a lever that lies flat and a loop of wire
         p.box("hand_steel", q @ at(0, 0.6000, 0.0020), (0.062, 0.110, 0.004), 0.0008, "hand_steel")
@@ -810,6 +800,8 @@ def crate():
         put(p, f @ at(0.115, 0.420, 0), "scrapes", 3.0, -4 * s, lift=0.0005)
         put(p, f @ at(-0.185, 0.520, 0.001), "wept", 4.0, lift=0.0005)
         put(p, at(0.05 * s, 0.790, s * 0.468, yaw), "bare_long", 5.0, lift=0.0005)
+    for s in (-1, 1):
+        put(p, at(s * 0.6800, 0.515, 0.20, 90 * s), "crate_name", 5.0, lift=0.0006)
     put(p, at(0.680, 0.250, 0.02, 90), "scuffs", 3.0, -10, lift=0.0005)
     put(p, at(-0.680, 0.235, -0.06, -90), "scuffs2", 2.6, 8, lift=0.0005)
     put(p, up(0.12, 0.868, 0.05, 15), "scrapes", 1.8, lift=0.0005)
@@ -826,7 +818,7 @@ def bin_():
     random.seed(91)
 
     def round_(w, d, r, y, knock=0.0):
-        line = rounded(w, d, r, 5)
+        line = rounded(w, d, r, 9)
         out = []
         for k, (x, z) in enumerate(line):  # cut the two long walls finer: it is there that they give
             out.append((x, z))
@@ -843,7 +835,7 @@ def bin_():
              (1.284, 1.244, 0.215, 0.8690, k), (1.294, 1.254, 0.220, 0.8715, k), (1.300, 1.260, 0.223, 0.8765, k), (1.300, 1.260, 0.223, 0.9190, k), (1.294, 1.254, 0.220, 0.9240, k), (1.284, 1.244, 0.215, 0.9260, k),
              (1.200, 1.160, 0.176, 0.9260, k), (1.190, 1.150, 0.172, 0.9240, k), (1.184, 1.144, 0.170, 0.9190, k), (1.176, 1.136, 0.168, 0.8600, k), (1.130, 1.090, 0.165, 0.6600, 0.02)]
     skin(p, "hand_tub", [round_(*w) for w in walls[:10]], ends=False)
-    skin(p, "hand_steel", [round_(*w) for w in walls[9:13]], ends=False)
+    skin(p, "hand_tub", [round_(*w) for w in walls[9:13]], ends=False)
     skin(p, "shadow", [round_(*w) for w in walls[12:]], ends=False)
     loft(p, "shadow", up(), [(1.130, 1.090, 0.165, 0.698), (1.130, 1.090, 0.165, 0.700)], n=5)
     loft(p, "hand_tub", up(), [(0.990, 0.950, 0.140, 0.105), (0.990, 0.950, 0.140, 0.108)], n=5)
@@ -864,7 +856,7 @@ def bin_():
         p.tube("hand_steel", (s * 0.660, 0.620, -0.27), (s * 0.660, 0.620, 0.27), 0.0170, 12)
     # The lid: one sheet, folded down all round and creased corner to corner, thrown on.
     u = at(0.004, 0, -0.012, 1.8) @ up()
-    loft(p, "hand_lid", u, [(1.232, 1.176, 0.190, 0.9290), (1.236, 1.180, 0.192, 0.9290), (1.236, 1.180, 0.192, 0.9530), (1.233, 1.177, 0.190, 0.9560), (1.226, 1.170, 0.187, 0.9575), (0.840, 0.790, 0.120, 0.9790), (0.820, 0.770, 0.110, 0.9795), (0.100, 0.080, 0.010, 0.9900)], n=4)
+    loft(p, "hand_lid", u, [(1.232, 1.176, 0.190, 0.9290), (1.236, 1.180, 0.192, 0.9290), (1.236, 1.180, 0.192, 0.9530), (1.233, 1.177, 0.190, 0.9560), (1.226, 1.170, 0.187, 0.9575), (0.840, 0.790, 0.120, 0.9790), (0.820, 0.770, 0.110, 0.9795), (0.100, 0.080, 0.010, 0.9900)], n=8)
     for x in (-0.150, 0.150):
         p.box("hand_steel", u @ at(x, 0, 0.9890), (0.050, 0.070, 0.006), 0.001, "hand_steel")
     p.pipe("hand_steel", [u @ Vector(c) for c in ((-0.150, 0, 0.990), (-0.150, 0, 1.0621), (0.150, 0, 1.0621), (0.150, 0, 0.990))], 0.0100, 0.030, 10)
@@ -876,13 +868,14 @@ def bin_():
             put(p, f @ at(x, y, 0), name, dots, turn, lift=0.0006)
         for x, dots in ((-0.27, 2.6), (0.235, 3.0)):
             put(p, f @ at(x, 0.125, 0), "wept", dots, lift=0.0007)
-        for x in (-0.42, -0.24, 0.30, 0.47):
-            put(p, at(x, 0.8980, s * 0.6300, yaw), "bare_long", 4.6, random.uniform(-2, 2), lift=0.0004, laid=True)
+        for x, dots in ((-0.40, 7.0), (0.36, 4.2)):
+            put(p, at(x, 0.9010, s * 0.6300, yaw), "bare_long", dots, 0, lift=0.0004, laid=True)
     for s in (-1, 1):
-        for z in (-0.32, 0.02, 0.30):
-            put(p, at(s * 0.6500, 0.8980, z, 90 * s), "bare_long", 4.4, random.uniform(-2, 2), lift=0.0004, laid=True)
+        put(p, at(s * 0.6500, 0.9000, 0.14 * s, 90 * s), "bare_long", 4.8, 0, lift=0.0004, laid=True)
         put(p, at(s * 0.5270, 0.360, 0.06, 90 * s, 6.2), "scuffs2", 2.2, 10 * s, lift=0.0007)
         put(p, at(s * 0.5800, 0.800, -0.05, 90 * s, 6.2), "wept", 2.4, lift=0.0007)
+    for x, z, turn, dots in ((0.30, 0.603, 0, 4.4), (-0.12, -0.603, 0, 5.6)):  # and along its top, where what is thrown in lands
+        put(p, up(x, 0.9260, z, turn), "bare_long", dots, lift=0.0004)
     put(p, up(0.22, 0.9800, 0.20, 30), "scrapes", 2.0, lift=0.0006)
     put(p, up(-0.24, 0.9800, -0.14, -50), "scuffs2", 1.6, lift=0.0006)
     p.done()
@@ -908,19 +901,19 @@ def lockers():
         for s in (-1, 1):
             p.box("hand_locker", q @ at(s * (wide / 2 + 0.0068), 0, 0.0070), (0.0136, high + 0.028, 0.0140), 0.0012)
             p.box("hand_locker", q @ at(0, s * (high / 2 + 0.0068), 0.0070), (wide, 0.0136, 0.0140), 0.0012)
-        w, h = wide - 0.006, high - 0.006
+        w, h = wide - 0.008, high - 0.008
         rows, nx, ny = [], 5, 9
         bent = k == 2
         mat = "hand_locker" if k != 2 else "hand_locker_b"
 
         def off(u, v):  # how far the bent one stands out: u from its hinges, v up it, 0 to 1
-            return (0.026 * max(0.0, 1 - v / 0.42) ** 1.6 * u ** 1.4 + 0.006 * math.exp(-((v - 0.30) / 0.16) ** 2) * math.sin(u * math.pi)) if bent else 0.0
+            return (0.044 * max(0.0, 1 - v / 0.42) ** 1.6 * u ** 1.4 + 0.006 * math.exp(-((v - 0.30) / 0.16) ** 2) * math.sin(u * math.pi)) if bent else 0.0
         for j in range(ny + 1):  # its face, and its edge turned in
             v = j / ny
             row = []
             for i in range(nx + 1):
                 t = i / nx
-                row.append(q @ Vector(((t - 0.5) * (w - 0.004), (v - 0.5) * (h - 0.004), 0.0140 + off(t, v))))
+                row.append(q @ Vector(((t - 0.5) * (w - 0.004), (v - 0.5) * (h - 0.004), 0.0095 + off(t, v))))
             rows.append(row)
         vs = [[p.bm.verts.new(c) for c in row] for row in rows]
         faces = [p.bm.faces.new((a[i], a[i + 1], b[i + 1], b[i])) for a, b in zip(vs, vs[1:]) for i in range(nx)]
@@ -931,7 +924,7 @@ def lockers():
             d = e.co - c
             sx, sy = (1 if d.x > w / 2 - 0.003 else -1 if d.x < -w / 2 + 0.003 else 0), (1 if d.y > h / 2 - 0.003 else -1 if d.y < -h / 2 + 0.003 else 0)
             soft.append(p.bm.verts.new(e.co + Vector((sx * 0.002, sy * 0.002, -0.002))))
-            deep.append(p.bm.verts.new(e.co + Vector((sx * 0.002, sy * 0.002, -0.0125))))
+            deep.append(p.bm.verts.new(e.co + Vector((sx * 0.002, sy * 0.002, -0.0085 if not bent else -0.0085))))
         for a, b in ((rim, soft), (soft, deep)):
             for i in range(len(rim)):
                 j = (i + 1) % len(rim)
@@ -939,18 +932,18 @@ def lockers():
         p._finish(faces, mat, 0, "edge")
         # Three slots to breathe by, each with its lip pressed out.
         for y in (0.800, 0.772, 0.744):
-            p.box("shadow", q @ at(0, y, 0.0141), (0.170, 0.0070, 0.0006), 0)
-            skin(p, mat, [[q @ Vector((s * (0.090 - i), y + a, 0.0138 + b)) for a, b in ((0.0085, 0), (0.0075, 0.0060), (0.0010, 0.0072), (0.0012, 0.0060), (0.0060, 0.0048), (0.0065, 0))] for s, i in ((-1, 0), (-1, 0.004), (1, 0.004), (1, 0))])
+            p.box("shadow", q @ at(0, y, 0.0096), (0.170, 0.0070, 0.0006), 0)
+            skin(p, mat, [[q @ Vector((s * (0.090 - i), y + a, 0.0093 + b)) for a, b in ((0.0085, 0), (0.0075, 0.0060), (0.0010, 0.0072), (0.0012, 0.0060), (0.0060, 0.0048), (0.0065, 0))] for s, i in ((-1, 0), (-1, 0.004), (1, 0.004), (1, 0))])
         for y in (-0.690, 0.0, 0.690):  # its hinges
-            p.lathe("hand_steel", q @ at(-wide / 2 - 0.0005, y, 0.0165), [(0, -0.0320), (0.0050, -0.0315), (0.0050, 0.0315), (0, 0.0320)], 8)
+            p.lathe("hand_steel", q @ at(-wide / 2 - 0.0005, y, 0.0155), [(0, -0.0320), (0.0050, -0.0315), (0.0050, 0.0315), (0, 0.0320)], 8)
         # The card of whoever had it, in a holder of bent tin. The last one's was taken.
-        pierced(p, "hand_steel", q @ at(0, 0.648, 0.0152), rounded(0.084, 0.036, 0.002, 1), [rounded(0.068, 0.0205, 0.001, 1)], 0.0024, 0.0004, "hand_steel")
+        pierced(p, "hand_steel", q @ at(0, 0.648, 0.0107), rounded(0.084, 0.036, 0.002, 1), [rounded(0.068, 0.0205, 0.001, 1)], 0.0024, 0.0004, "hand_steel")
         if k < 3:
-            p.box("hand_card", q @ at(0, 0.648, 0.0146), (0.074, 0.026, 0.0008), 0)
-            put(p, q @ at(0, 0.648, 0.0150), "card_" + ("Marsh", "Anders", "Pell")[k], 8.4, lift=0.0002, laid=True)
+            p.box("hand_card", q @ at(0, 0.648, 0.0101), (0.074, 0.026, 0.0008), 0)
+            put(p, q @ at(0, 0.648, 0.0105), "card_" + ("Marsh", "Anders", "Pell")[k], 8.4, lift=0.0002, laid=True)
         # The pull: flat bar bent to a stirrup, red, on two bolts; under it the lock.
-        g = q @ at(0.205, 0.010, 0.0140 + off(0.87, 0.5))
-        line = [g @ Vector((0, y, z)) for y, z in ((-0.098, 0.0030), (-0.076, 0.0030), (-0.0700, 0.0065), (-0.0640, 0.0440), (-0.0580, 0.0500), (0.0580, 0.0500), (0.0640, 0.0440), (0.0700, 0.0065), (0.076, 0.0030), (0.098, 0.0030))]
+        g = q @ at(0.205, 0.010, 0.0095 + off(0.87, 0.5))
+        line = [g @ Vector((0, y, z)) for y, z in ((-0.098, 0.0030), (-0.076, 0.0030), (-0.0700, 0.0065), (-0.0640, 0.0465), (-0.0580, 0.0525), (0.0580, 0.0525), (0.0640, 0.0465), (0.0700, 0.0065), (0.076, 0.0030), (0.098, 0.0030))]
         strip(p, "hand_red", line, outs_of(line, (1, 0, 0), g @ Vector((0, 0, -0.05))), (1, 0, 0), 0.026, 0.0030, 0.0008)
         strip(p, "hand_red", list(reversed([c - Vector((0, 0, 0.0001)) for c in line])), [-o for o in reversed(outs_of(line, (1, 0, 0), g @ Vector((0, 0, -0.05))))], (1, 0, 0), 0.026, 0.0004, 0.0002)
         for y in (-0.087, 0.087):
@@ -958,10 +951,11 @@ def lockers():
         p.lathe("hand_steel", g @ at(0, -0.150, 0, 0, FACE), [(0.0150, 0), (0.0150, 0.0020), (0.0110, 0.0030), (0.0110, 0.0100), (0.0100, 0.0110), (0, 0.0110)], 12)
         p.box("shadow", g @ at(0, -0.150, 0.0110), (0.0022, 0.0090, 0.0006), 0)
         # Hands wore it by the pull, boots at the foot.
-        put(p, q @ at(0.150, 0.03 + 0.03 * k, 0.0140), "grease", (2.2, 2.0, 2.4, 2.1)[k], (0, 90, 40, 200)[k], lift=0.0005)
-        put(p, q @ at((-0.08, 0.06, -0.12, 0.03)[k], (-0.76, -0.79, -0.60, -0.74)[k], 0.0140 + off(0.3, 0.17)), ("scuffs", "scuffs2", "scuffs2", "scuffs")[k], (2.6, 2.2, 3.0, 2.1)[k], (4, -10, 16, 175)[k], lift=0.0008)
-        if k != 1:
-            put(p, q @ at((0.05, 0, -0.10, 0.09)[k], (0.30, 0, 0.36, -0.36)[k], 0.0140), "scrapes", (4.2, 0, 3.6, 3.0)[k], (18, 0, -30, 64)[k], lift=0.0006)
+        if k in (1, 2):  # behind the pull, and down the edge it is pushed shut by
+            put(p, q @ at(0.214, (0.02, -0.03)[k - 1], 0.0095), "grease", (1.7, 2.1)[k - 1], (0, 90)[k - 1], lift=0.0005)
+        put(p, q @ at((-0.08, 0.06, -0.12, 0.03)[k], (-0.76, -0.79, -0.60, -0.74)[k], 0.0095 + off(0.3, 0.17)), ("scuffs", "scuffs2", "scuffs2", "scuffs")[k], (2.6, 2.2, 3.0, 2.1)[k], (4, -10, 16, 175)[k], lift=0.0008)
+        if k == 2:
+            put(p, q @ at((0.05, 0, -0.10, 0.09)[k], (0.30, 0, 0.36, -0.36)[k], 0.0095), "scrapes", (4.2, 0, 3.6, 3.0)[k], (18, 0, -30, 64)[k], lift=0.0006)
     for s in (-1, 1):
         put(p, at(s * 1.200, 0.60, 0.0, 90 * s), "scuffs", 2.2, 20, lift=0.0004, laid=True)
         put(p, at(s * 1.200, 1.35, 0.03, 90 * s), "scrapes", 2.6, -70, lift=0.0004, laid=True)
@@ -999,8 +993,11 @@ def drum():
     for s in (-1, 1):
         p.box("hand_steel", b @ at(s * 0.0165, 0.0150, 0, 0), (0.0090, 0.0100, 0.0070), 0.0008, "hand_steel")
     p.lathe("hand_steel", at(-0.030, 0.4050, -0.182), [(0.0230, 0), (0.0230, 0.0030), (0.0180, 0.0050), (0.0180, 0.0130), (0.0165, 0.0145), (0.0100, 0.0145), (0.0100, 0.0060), (0, 0.0060)], 14)
-    # What ran out of it: over the rim and down the wall in three tongues, and a skin of it on the head.
-    for turn, low, wide, fat in ((0, -0.215, 0.019, 0.0050), (6.5, 0.215, 0.013, 0.0036), (-6.5, 0.012, 0.011, 0.0036), (11.5, 0.300, 0.017, 0.0040)):
+    pool = [Vector((0.022 + (0.052 + 0.010 * math.sin(k * 3 * math.tau / 22 + 1) + 0.006 * math.sin(k * 5 * math.tau / 22)) * math.cos(k * math.tau / 22), 0, 0.222 + (0.044 + 0.006 * math.sin(k * 2 * math.tau / 22)) * math.sin(k * math.tau / 22))) for k in range(22)]
+    mid = sum(pool, Vector()) / 22
+    skin(p, "hand_resin", [[mid + (c - mid) * f + Vector((0, h, 0)) for c in pool] for f, h in ((1.0, 0.4045), (0.99, 0.4085), (0.92, 0.4108), (0.6, 0.4120))])
+    # What ran out of it: out of the bung, over the rim and down the wall in tongues, and a pool of it left on the head.
+    for turn, low, wide, fat in ((3.0, 0.352, 0.029, 0.0062), (0, -0.215, 0.019, 0.0050), (6.5, 0.215, 0.013, 0.0036), (-6.5, 0.012, 0.011, 0.0036), (11.5, 0.300, 0.017, 0.0040)):
         q = at(0, 0, 0, turn)
         path = [(0.2100, 0.4055, 0.6, 0.3), (0.2500, 0.4090, 0.9, 0.5), (0.2780, 0.4170, 1.0, 0.5), (0.2860, 0.4305, 1.0, 0.45), (0.2930, 0.4330, 1.0, 0.36), (0.2995, 0.4280, 1.0, 0.5), (0.3000, 0.4160, 1.0, 0.6), (0.2950, 0.4000, 0.9, 0.7), (0.2945, 0.3600, 0.95, 0.7), (0.2945, 0.3300, 0.80, 0.6), (0.2945, 0.2900, 0.70, 0.6), (0.2945, 0.2500, 0.85, 0.7), (0.2945, 0.2100, 0.62, 0.55), (0.2945, 0.1800, 0.60, 0.55)]
         path = [c for c in path if c[1] > low + 0.05]
@@ -1020,8 +1017,8 @@ def drum():
             rows.append(row)
         skin(p, "hand_resin", rows)
     wrap(p, at(), "drum_name", 0.2945, 0.0, -46, 4.0, 14, 0.0005)
-    wrap(p, at(), "drum_name", 0.2945, 0.0, 134, 4.0, 14, 0.0005)
-    for turn, y, name, dots in ((-90, -0.30, "scuffs", 2.6), (60, -0.32, "scrapes", 3.0), (170, 0.27, "scrapes", 3.2), (-48, 0.29, "scuffs2", 2.6), (110, 0.05, "scuffs2", 2.0)):
+    wrap(p, at(), "drum_name", 0.2945, 0.0, 176, 4.0, 14, 0.0005)
+    for turn, y, name, dots in ((-90, -0.30, "scuffs", 2.6), (60, -0.32, "scrapes", 3.0), (-48, 0.29, "scuffs2", 2.6), (110, 0.05, "scuffs2", 2.0)):
         wrap(p, at(), name, 0.2945, y, turn, dots, 8, 0.0006)
     for turn in (0, 72, 140, 215, 300):
         for y in (-0.150, 0.130):
@@ -1038,21 +1035,21 @@ def case():
     foot = [(w - 0.090, d - 0.090, 0.040, -0.2130), (w - 0.052, d - 0.052, 0.052, -0.2080), (w - 0.026, d - 0.026, 0.064, -0.1950), (w - 0.012, d - 0.012, 0.071, -0.1750), (w - 0.008, d - 0.008, 0.073, -0.150)]
     loft(p, "hand_white", u, foot + [(w - 0.002, d - 0.002, r, 0.0560), (w + 0.014, d + 0.014, r + 0.008, 0.0610), (w + 0.018, d + 0.018, r + 0.010, 0.0650), (w + 0.018, d + 0.018, r + 0.010, 0.0800), (w + 0.015, d + 0.015, r + 0.008, 0.0830)], n=5)
     loft(p, "shadow", u, [(w + 0.004, d + 0.004, r, 0.0820), (w + 0.004, d + 0.004, r, 0.0860)], n=5)
-    loft(p, "hand_white", u, [(w + 0.015, d + 0.015, r + 0.008, 0.0850), (w + 0.018, d + 0.018, r + 0.010, 0.0880), (w + 0.018, d + 0.018, r + 0.010, 0.1010), (w + 0.014, d + 0.014, r + 0.008, 0.1050), (w - 0.002, d - 0.002, r, 0.1090), (w - 0.006, d - 0.006, r, 0.1450), (w - 0.012, d - 0.012, 0.071, 0.1650), (w - 0.026, d - 0.026, 0.064, 0.1830), (w - 0.052, d - 0.052, 0.052, 0.1950), (w - 0.090, d - 0.090, 0.040, 0.2000)], n=5)
+    loft(p, "hand_white", u, [(w + 0.015, d + 0.015, r + 0.008, 0.0850), (w + 0.018, d + 0.018, r + 0.010, 0.0880), (w + 0.018, d + 0.018, r + 0.010, 0.1010), (w + 0.014, d + 0.014, r + 0.008, 0.1050), (w - 0.002, d - 0.002, r, 0.1090), (w - 0.006, d - 0.006, r, 0.1350), (w - 0.012, d - 0.012, 0.071, 0.1480), (w - 0.026, d - 0.026, 0.064, 0.1630), (w - 0.052, d - 0.052, 0.052, 0.1735), (w - 0.090, d - 0.090, 0.040, 0.1780)], n=5)
     for x in (-0.215, 0.215):  # two ribs moulded over the lid and down it, that the next one's foot sits between
         rows = []
-        for y, z in ((0.1120, 0.2020), (0.1480, 0.2000), (0.1700, 0.1940), (0.1870, 0.1820), (0.1980, 0.1620), (0.2030, 0.1400)):
+        for y, z in ((0.1120, 0.2020), (0.1360, 0.2000), (0.1510, 0.1940), (0.1665, 0.1820), (0.1765, 0.1620), (0.1810, 0.1400)):
             rows.append((y, z))
         rows += [(y, -z) for y, z in reversed(rows)]
         line = [Vector((x - 0.004, y, z)) for y, z in rows]
         strip(p, "hand_white", line, outs_of(line, (1, 0, 0), (x, 0, 0)), (1, 0, 0), 0.046, 0.0060, 0.0040)
     # The handle on the lid, let down into a dish; and one of rope at the end, pulled through and knotted.
     for s in (-1, 1):
-        p.box("hand_cast", at(-0.004 + s * 0.100, 0.2050, 0), (0.030, 0.012, 0.050), 0.003, "hand_cast")
-        hexed(p, at(-0.004 + s * 0.100, 0.2110, 0.0150), 0.0050, 0.0045)
-        hexed(p, at(-0.004 + s * 0.100, 0.2110, -0.0150), 0.0050, 0.0045)
-    p.pipe("hand_red", [(-0.104, 0.2080, 0), (-0.092, 0.2345, 0), (0.084, 0.2345, 0), (0.096, 0.2080, 0)], 0.0098, 0.018, 10)
-    p.pipe("hand_canvas", [(-0.296, 0.012, 0.080), (-0.3165, 0.006, 0.076), (-0.3165, -0.050, 0.030), (-0.3165, -0.050, -0.030), (-0.3165, 0.006, -0.076), (-0.296, 0.012, -0.080)], 0.0074, 0.020, 7)
+        p.box("hand_cast", at(-0.004 + s * 0.100, 0.1830, 0), (0.030, 0.012, 0.050), 0.003, "hand_cast")
+        hexed(p, at(-0.004 + s * 0.100, 0.1890, 0.0150), 0.0050, 0.0045)
+        hexed(p, at(-0.004 + s * 0.100, 0.1890, -0.0150), 0.0050, 0.0045)
+    p.pipe("hand_red", [(-0.104, 0.1860, 0), (-0.100, 0.2347, 0), (0.092, 0.2347, 0), (0.096, 0.1860, 0)], 0.0098, 0.018, 10)
+    p.pipe("hand_lead", [(-0.296, 0.012, 0.080), (-0.3165, 0.006, 0.076), (-0.3165, -0.050, 0.030), (-0.3165, -0.050, -0.030), (-0.3165, 0.006, -0.076), (-0.296, 0.012, -0.080)], 0.0074, 0.020, 7)
     for z in (-0.080, 0.080):
         p.lathe("hand_steel", at(-0.2985, 0.012, z, 0, 0, 90), [(0.0150, -0.002), (0.0150, 0.0010), (0.0110, 0.0026), (0.0075, 0.0026)], 12)
     # Latches: a keep on the lid, a base on the body, a lever and its wire between. One hangs undone.
@@ -1060,13 +1057,13 @@ def case():
         f = at(x, 0.0, 0.2130)
         p.box("hand_steel", f @ at(0, 0.0250, -0.0030), (0.060, 0.056, 0.016), 0.0015, "hand_steel")
         p.box("hand_steel", f @ at(0, 0.1230, -0.0030), (0.054, 0.026, 0.016), 0.0015, "hand_steel")
-        skin(p, "hand_steel", [[f @ Vector((a, y, z)) for y, z in ((0.1200, 0.0040), (0.1300, 0.0040), (0.1310, 0.0180), (0.1240, 0.0210), (0.1210, 0.0170))] for a in (-0.019, 0.019)])
+        skin(p, "hand_bright", [[f @ Vector((a, y, z)) for y, z in ((0.1200, 0.0040), (0.1300, 0.0040), (0.1310, 0.0180), (0.1240, 0.0210), (0.1210, 0.0170))] for a in (-0.019, 0.019)])
         for s in (-1, 1):
             p.box("hand_steel", f @ at(s * 0.0250, 0.0330, 0.0130), (0.003, 0.030, 0.018), 0.0006, "hand_steel")
             hexed(p, f @ at(s * 0.0180, 0.0060, 0.0050, 0, FACE), 0.0045, 0.0040)
             p.pipe("hand_bright", [f @ Vector(c) for c in (((s * 0.0190, 0.0420, 0.0180), (s * 0.0190, 0.1180, 0.0240), (s * 0.0180, 0.1320, 0.0225), (0, 0.1330, 0.0225)) if k == 0 else ((s * 0.0190, 0.0300, 0.0260), (s * 0.0190, -0.0280, 0.0370), (s * 0.0180, -0.0400, 0.0380), (0, -0.0410, 0.0380)))], 0.0024, 0.006, 6)
         lever = [f @ Vector((0, y, z)) for y, z in (((0.0500, 0.0180), (0.0350, 0.0225), (0.0000, 0.0200), (-0.0350, 0.0190), (-0.0520, 0.0270)) if k == 0 else ((0.0520, 0.0170), (0.0380, 0.0230), (0.0100, 0.0290), (-0.0200, 0.0330), (-0.0380, 0.0388)))]
-        strip(p, "hand_steel", lever, [Vector((0, 0, 1))] * 5, (1, 0, 0), 0.034, 0.003, 0.0008)
+        strip(p, "hand_bright", lever, [Vector((0, 0, 1))] * 5, (1, 0, 0), 0.034, 0.003, 0.0008)
     for x in (-0.170, 0.162):
         p.lathe("hand_steel", at(x, 0.0840, -0.2090, 0, 0, 90), [(0, -0.040), (0.0050, -0.040), (0.0050, 0.040), (0, 0.040)], 8)
         p.box("hand_steel", at(x, 0.0840, -0.2065), (0.072, 0.052, 0.012), 0.001, "hand_steel")
@@ -1078,11 +1075,9 @@ def case():
             hexed(p, e @ at(a, b, 0.0140, 0, FACE), 0.0050, 0.0015 + (0.0 if (a, b) == (0.058, 0.030) else 0.0))
     put(p, at(-0.018, -0.098, 0.2040), "case_name", 4.0, lift=0.0006)
     put(p, at(-0.004, -0.075, -0.2040, 180), "case_name", 4.0, lift=0.0006)
-    put(p, up(0.06, 0.2000, 0.08, 20), "scuffs", 3.6, lift=0.0006)
-    put(p, up(-0.09, 0.2000, -0.09, 70), "scrapes", 3.6, lift=0.0006)
+    put(p, up(0.06, 0.1780, 0.08, 20), "scuffs", 3.6, lift=0.0006)
     put(p, at(-0.205, -0.140, 0.2030), "scuffs2", 4.4, 6, lift=0.0006)
     put(p, at(0.10, 0.020, -0.2045, 180), "scrapes", 4.4, 22, lift=0.0006)
-    put(p, up(0.04, 0.2000, -0.10, 200), "grease", 3.0, lift=0.0006)
     p.done()
 
 
@@ -1096,7 +1091,7 @@ def fan():
     pierced(p, "hand_motor", at(0, 0, 0.0520), rounded(0.794, 0.794, 0.020, 2), [[(0.372 * math.cos(-k * math.tau / 40), 0.372 * math.sin(-k * math.tau / 40)) for k in range(40)]], 0.0030, 0.0005, "hand_motor")
     for k in range(4):
         q = at(0, 0, 0, 0, 0, 90 * k)
-        p.box("hand_motor", q @ at(0, 0.3985, 0.0300), (0.780, 0.0030, 0.0460), 0.0008)
+        p.box("hand_motor", q @ at(0, 0.3985, 0.0300), (0.7985, 0.0030, 0.0460), 0.0008)
         for x in (-0.300, 0.0, 0.300):
             p.lathe("shadow", q @ at(x + 0.075, 0.3770, 0.0536, 0, FACE), [(0.0055, 0), (0, 0.0001)], 8)
         w = q @ at(0.3500, 0.3500, 0.0535, 0, FACE)  # it was held by four bolts, sheared or left in
@@ -1150,6 +1145,8 @@ def fan():
         p.box("hand_motor", q @ at(0.3440, 0, -0.0760), (0.0050, 0.0500, 0.0260), 0.001)
         for y in (-0.016, 0.016):
             hexed(p, q @ at(0.3492, y, -0.0650, 0, 0, -90), 0.0050, 0.0050)
+    loft(p, "hand_alu", at(0.262, 0.362, 0.0535), [(0.066, 0.032, 0.002, 0), (0.066, 0.032, 0.002, 0.0008)], n=1)
+    put(p, at(0.262, 0.362, 0.0543), "fan_plate", 6.0, lift=0.0003)
     lead = [Vector(c) for c in ((0.050, 0.040, -0.118), (0.090, 0.075, -0.150), (0.190, 0.150, -0.1610), (0.300, 0.235, -0.1450), (0.395, 0.250, -0.090), (0.4600, 0.170, -0.040), (0.440, 0.120, -0.020))]
     line = curve(lead, 0.022)
     p.pipe("hand_lead", line, 0.0095, 0, 9)
@@ -1160,7 +1157,7 @@ def fan():
         p.tube(("hand_red", "hand_drum", "hand_canvas")[k], e + side * 0.0035, e + way * 0.022 + side * 0.0100, 0.0028, 6)
         p.tube("hand_copper", e + way * 0.022 + side * 0.0100, e + way * 0.030 + side * 0.0125, 0.0016, 5)
     put(p, at(-0.318, -0.290, 0.0535), "scuffs2", 6.0, 75, lift=0.0005)
-    put(p, at(0.330, -0.345, 0.0535), "scrapes", 7.0, 8, lift=0.0005)
+    put(p, at(0.120, -0.385, 0.0535), "scrapes", 9.0, 2, lift=0.0005)
     put(p, at(0.10, 0.4000, 0.032, 0, -FACE), "bare_long", 6.0, lift=0.0003, laid=True)
     put(p, at(-0.4000, 0.05, 0.032, -90), "scrapes", 5.0, lift=0.0002, laid=True)
     p.done()
@@ -1193,7 +1190,8 @@ def chair():
             p.box("hand_motor", b @ at(x, y, -0.0650), (0.050, 0.034, 0.010), 0.002)
             hexed(p, b @ at(x, y, -0.0700, 0, -FACE), 0.0065, 0.0055)
         p.tube("hand_steel", b @ Vector((x * 0.62, 0.27, -0.026)), b @ Vector((x * 0.62, 0.405, -0.026)), 0.0070, 8)
-    pad(b @ at(0, 0.3992, -0.0360), 0.262, 0.118, 0.034, 0.060)
+    pad(b @ at(0, 0.3992, -0.0300), 0.262, 0.118, 0.034, 0.054)
+    loft(p, "hand_motor", b @ at(0, 0.3992, -0.0360), [(0.246, 0.102, 0.028, 0), (0.262, 0.118, 0.034, 0.0030), (0.262, 0.118, 0.034, 0.0070)], n=4)
     # Arms: flat bar bent up from the pan, a slab of hard rubber on each. The left one's end has been chewed off.
     for s in (-1, 1):
         line = [Vector((s * x, y, -0.080)) for x, y in ((0.200, -0.1220), (0.285, -0.1220), (0.303, -0.1130), (0.3120, -0.0950), (0.3120, 0.085))]
@@ -1230,7 +1228,6 @@ def chair():
         p.box("hand_tape", base @ at(-0.080 + x, -0.186, 0.1274, 0, 0, 8 + x * 300), (0.024, 0.062, 0.0016), 0.0003)
     put(p, base @ at(0.02, 0.112, 0.1235), "scuffs", 3.4, 20, lift=0.0006)
     put(p, b @ at(-0.03, -0.10, 0.0480), "scuffs2", 3.4, 70, lift=0.0006)
-    put(p, b @ at(0.05, 0.10, -0.0440, 180), "scrapes", 4.0, 20, lift=0.0006)
     p.done()
 
 
@@ -1242,7 +1239,7 @@ def motor():
     p.lathe("hand_motor", w, [(0.1480, -0.1300), (0.1480, 0.1400)], 36)
     for k in range(30):  # cast fins, 6 at the root, 4 at the tip
         a = k * 12 + 6
-        if 44 < a < 82 or 172 < a < 188:
+        if 174 < a < 186:
             continue
         q = at(0.005, 0, 0, 0, a)
         t = [(0.0030, 0.1460), (0.0022, 0.1700), (0.0010, 0.1720), (-0.0010, 0.1720), (-0.0022, 0.1700), (-0.0030, 0.1460)]
@@ -1296,7 +1293,7 @@ def motor():
     for s in (-1, 1):  # one long foot each side, a wall up from it to the barrel, and three webs
         p.box("hand_motor", at(0.005, -0.1960, s * 0.128), (0.268, 0.0180, 0.074), 0.004)
         skin(p, "hand_motor", [[Vector((x, y, s * z)) for y, z in ((-0.1900, 0.112), (-0.1900, 0.100), (-0.0980, 0.098), (-0.0980, 0.110))] for x in (-0.124, 0.134)])
-        for x in (-0.050, 0.005, 0.060):
+        for x in (-0.118, -0.050, 0.005, 0.060, 0.128):
             skin(p, "hand_motor", [[Vector((x + a, y, s * z)) for y, z in ((-0.1880, 0.156), (-0.1880, 0.108), (-0.1000, 0.100), (-0.0900, 0.116))] for a in (-0.0045, 0.0045)])
     for x in (-0.095, 0.105):
         for s in (-1, 1):
@@ -1309,14 +1306,14 @@ def motor():
     p.lathe("hand_steel", at(-0.070, 0.1480, 0, 0, 0, 0), [(0.0100, 0), (0.0100, 0.0280)], 9)  # an eye to lift it by
     ring_ = [Vector((-0.070, 0.1960 + 0.0210 * math.sin(t * math.tau / 16), 0.0210 * math.cos(t * math.tau / 16))) for t in range(17)]
     p.pipe("hand_steel", ring_, 0.0060, 0, 7)
-    f = at(0.010, 0, 0, 0, 0) @ at(0, 0.078, 0.1530, 0, -28)
-    loft(p, "hand_alu", f @ at(0, 0, 0.0040), [(0.098, 0.044, 0.004, -0.0220), (0.098, 0.044, 0.004, 0.0170), (0.097, 0.043, 0.0035, 0.0180)], n=2)
-    put(p, f @ at(0, 0, 0.0220), "motor_plate", 8.0, lift=0.0004)
+    f = up(0.010, 0.2390, 0.0230)
+    loft(p, "hand_alu", f, [(0.098, 0.044, 0.004, 0), (0.098, 0.044, 0.004, 0.0008), (0.097, 0.043, 0.0035, 0.0010)], n=2)
+    put(p, f @ at(0, 0, 0.0010), "motor_plate", 8.0, lift=0.0003, laid=True)
     for x in (-0.0445, 0.0445):
-        rivet(p, f @ at(x, 0, 0.0220, 0, FACE), 0.0020, 0.0010)
+        rivet(p, f @ at(x, 0, 0.0010, 0, FACE), 0.0020, 0.0008)
+    put(p, up(0.004, 0.2390, -0.0300, 3), "seized", 4.4, lift=0.0004)
     for turn, x, name, dots in ((35, -0.215, "scuffs", 6.0), (150, -0.100, "scrapes", 7.0)):
         wrap(p, w, name, 0.1725 if name == "scrapes" else 0.0705, 0.1490 if name == "scrapes" else 0.2280, turn, 11.0, 7, 0.0004)
-    put(p, up(0.02, 0.2390, 0.01, 15), "scrapes", 6.0, lift=0.0004)
     p.done()
 
 
@@ -1324,13 +1321,30 @@ def box_():
     """The works of a weigher: sealed, so it is finned all round to lose its heat. Its cover is gone and one of its boards is half drawn out."""
     p = Raw("JunkBox")
     random.seed(16)
-    loft(p, "hand_cast", at(0, 0, -0.205), [(0.390, 0.240, 0.050, 0), (0.412, 0.262, 0.060, 0.004), (0.418, 0.268, 0.063, 0.012), (0.418, 0.268, 0.063, 0.350)], n=2)
-    for x in (-0.170, 0.170):
-        for y in (-0.095, 0.095):
-            hexed(p, at(x, y, -0.2050, 0, -FACE) @ at(0, -0.0, 0), 0.0050, 0.0002 + 0.0)
-    for k in range(13):  # plates of 3, all cast in one with it
-        z = -0.180 + k * 0.0245
-        loft(p, "hand_fins", at(), [(0.410, 0.260, 0.060, z - 0.0030), (0.508, 0.343, 0.094, z - 0.0016), (0.511, 0.346, 0.096, z), (0.508, 0.343, 0.094, z + 0.0016), (0.410, 0.260, 0.060, z + 0.0030)], ends=False, n=3)
+    loft(p, "hand_cast", at(0, 0, -0.205), [(0.440, 0.276, 0.056, 0.0040), (0.452, 0.288, 0.062, 0.0060), (0.456, 0.292, 0.064, 0.0100), (0.456, 0.292, 0.064, 0.0180), (0.398, 0.236, 0.050, 0.0200), (0.398, 0.236, 0.050, 0.350)], n=4)
+    # Its back: a plate on six screws, the mouths of three leads, two of them shut with caps.
+    b = at(0, 0, -0.2010, 180)
+    for x in (-0.190, 0.0, 0.190):
+        for y in (-0.118, 0.118):
+            if (x, y) != (0.190, -0.118):
+                hexed(p, b @ at(x, y, 0, 0, FACE), 0.0050, 0.0040)
+            else:
+                p.lathe("shadow", b @ at(x, y, 0, 0, FACE), [(0.0045, 0.0002), (0, 0.0003)], 8)
+    for x, r_ in ((-0.120, 0.0300), (-0.040, 0.0300), (0.030, 0.0210)):
+        w = b @ at(x, 0.040, 0, 0, FACE)
+        p.lathe("hand_steel", w, [(r_, 0), (r_, 0.0030), (r_ - 0.002, 0.0040), (r_ - 0.005, 0.0040)] + ([(r_ - 0.0055, 0.0005)] if x == -0.040 else []), 18)
+        if x == -0.040:
+            p.lathe("shadow", w, [(r_ - 0.0050, 0.0008), (0, 0.0008)], 16)
+            for k in range(5):
+                p.lathe("bronze", w @ at(0.0140 * math.cos(k * math.tau / 5), 0.0008, 0.0140 * math.sin(k * math.tau / 5)), [(0.0024, 0), (0.0020, 0.0028), (0, 0.0030)], 6)
+        else:
+            p.lathe("hand_red" if x == 0.030 else "hand_lead", w, [(r_ - 0.0050, 0.0036), (0, 0.0036)], 16)
+    put(p, b @ at(0.0, -0.055, 0), "box_name", 5.0, lift=0.0004, laid=True)
+    pierced(p, "hand_steel", b @ at(0.135, 0.040, 0.0008), rounded(0.110, 0.070, 0.004, 2), [rounded(0.090, 0.050, 0.003, 2)], 0.0030, 0.0005, "hand_steel")
+    p.box("shadow", b @ at(0.135, 0.040, 0.0004), (0.092, 0.052, 0.0008), 0)
+    for k in range(9):  # plates cast in one with it, 50 deep
+        z = -0.158 + k * 0.0345
+        loft(p, "hand_fins", at(), [(0.396, 0.234, 0.050, z - 0.0040), (0.508, 0.343, 0.090, z - 0.0018), (0.511, 0.346, 0.092, z), (0.508, 0.343, 0.090, z + 0.0018), (0.396, 0.234, 0.050, z + 0.0040)], ends=False, n=4)
     bezel(p, "hand_cast", at(0, 0, 0.1420), (0.505, 0.340, 0.092), (0.350, 0.190, 0.030), 0.0500, 0.0060, n=4, lip=0.004)
     p.box("shadow", at(0, 0, 0.1480), (0.366, 0.206, 0.004), 0)
     for x, y in ((-0.215, 0.0), (0.215, 0.0), (0.0, 0.1335), (-0.176, 0.125), (0.176, 0.125), (-0.196, -0.110), (0.196, -0.110)):
@@ -1375,7 +1389,6 @@ def box_():
     put(p, at(-0.020, -0.1335, 0.1920), "box_name", 4.6, lift=0.0005)
     put(p, at(-0.160, 0.0, 0.1920), "scrapes", 9.0, 86, lift=0.0004)
     put(p, at(0.06, 0.1200, 0.1920), "scuffs", 9.0, 6, lift=0.0004)
-    put(p, at(0.05, -0.02, -0.2050, 180), "scuffs2", 3.0, 10, lift=0.0004, laid=True)
     p.done()
 
 
@@ -1384,8 +1397,8 @@ def elbow():
     p = Raw("JunkPipe")
     random.seed(62)
     # The bend is a bought fitting: a weld where it meets each straight.
-    line = [Vector((-0.470, -0.160, 0)), Vector((-0.240, -0.160, 0)), Vector((0.020, -0.160, 0))]
-    line += [Vector((0.020 + 0.220 * math.sin(a), -0.160 + 0.220 * (1 - math.cos(a)), 0)) for a in (math.radians(90 * k / 9) for k in range(1, 10))]
+    line = [Vector((-0.470, -0.160, 0)), Vector((-0.340, -0.160, 0)), Vector((-0.300, -0.160, 0)), Vector((-0.115, -0.160, 0)), Vector((-0.080, -0.160, 0)), Vector((-0.050, -0.160, 0)), Vector((-0.020, -0.160, 0)), Vector((0.020, -0.160, 0))]
+    line += [Vector((0.020 + 0.220 * math.sin(a), -0.160 + 0.220 * (1 - math.cos(a)), 0)) for a in (math.radians(90 * k / 18) for k in range(1, 19))]
     line += [Vector((0.240, 0.200, 0)), Vector((0.240, 0.370, 0))]
     p.pipe("hand_pipe", line, 0.0800, 0, 26)
     for w in (at(0.020, -0.160, 0, 0, 0, 90), at(0.240, 0.060, 0), at(-0.4400, -0.160, 0, 0, 0, 90), at(0.240, 0.3400, 0)):
@@ -1401,8 +1414,8 @@ def elbow():
                 hexed(p, q @ at(0, -0.0270, 0, 0, 180), 0.0085, 0.0085)
                 p.lathe("hand_steel", q, [(0.0060, -0.0050), (0.0060, -0.0005), (0, 0.0)], 8)
             else:
-                p.lathe("shadow", q @ at(0, -0.0040, 0), [(0.0070, 0), (0, 0.0001)], 9)
-                p.lathe("shadow", q @ at(0, -0.0262, 0, 0, 180), [(0.0070, 0), (0, 0.0001)], 9)
+                p.lathe("shadow", q @ at(0, -0.0036, 0), [(0.0070, 0), (0, 0.0001)], 9)
+                p.lathe("shadow", q @ at(0, -0.0266, 0, 0, 180), [(0.0070, 0), (0, 0.0001)], 9)
     # Lagging: cloth over glass wool, two bands of tin round it, torn off at the bend.
     q, rows = random.Random(3), []
     ragged = [0.013 * math.sin(k * math.tau / 44 * 2 + 1) + 0.009 * math.sin(k * math.tau / 44 * 5) + q.uniform(-0.005, 0.005) for k in range(44)]
@@ -1410,8 +1423,8 @@ def elbow():
         row = []
         for t in range(44):
             a = t * math.tau / 44
-            sag = 0.0040 * max(0.0, -math.cos(a))
-            rr = r + (sag + 0.0022 * math.sin(a * 5 + j * 1.3)) * (1 if 1 < j else 0)
+            sag = 0.0085 * max(0.0, -math.cos(a)) * (1 if j not in (4, 5, 8, 9) else 0.2)
+            rr = r + (sag + 0.0026 * math.sin(a * 5 + j * 1.3) + 0.0014 * math.sin(a * 11 + j * 2.1)) * (1 if 1 < j else 0)
             row.append(Vector((x + (ragged[t] if j > 9 else 0), -0.160 + rr * math.cos(a), rr * math.sin(a))))
         rows.append(row)
     skin(p, "hand_canvas", rows, ends=False)
@@ -1427,8 +1440,6 @@ def elbow():
     p.lathe("hand_steel", at(-0.4000, -0.0820, 0), [(0.0190, -0.004), (0.0190, 0.0140), (0.0175, 0.0160), (0.0120, 0.0160)], 14)
     p.lathe("bronze", at(-0.4000, -0.0660, 0, 20), [(0.0150, 0), (0.0150, 0.0110), (0.0135, 0.0125), (0, 0.0125)], 6)
     wrap(p, at(0.240, 0.250, 0), "scuffs", 0.0800, 0.0, 20, 5.0, 9, 0.0006)
-    wrap(p, at(0.240, 0.170, 0), "scrapes", 0.0800, 0.0, -80, 5.0, 9, 0.0006)
-    wrap(p, at(0.240, 0.270, 0), "wept", 0.0800, 0.0, 130, 5.0, 5, 0.0006)
     wrap(p, at(0, -0.160, 0, 0, 0, 90), "grease", 0.0800, 0.392, 60, 4.4, 6, 0.0006)
     p.done()
 
