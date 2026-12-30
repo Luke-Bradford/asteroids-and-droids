@@ -12,6 +12,11 @@
 #include "res://kit/shaft.gdshaderinc"
 uniform float bleaches = 0.0;                // how far the sun can take its colour
 #endif
+#ifdef RING
+// Out at the Gate's ring.
+#include "res://kit/ring.gdshaderinc"
+uniform float ends_at = -1.0e6;              // cloth that is wound up past here is not there, metres along the twelfth
+#endif
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -50,16 +55,31 @@ varying float astray;
 varying vec3 nrm;
 varying float part;
 varying vec3 pos;
+#if defined(RING) && defined(FOLDS)
+varying vec3 on_it;                          // where on its own breadth of cloth, metres: x along the blind, z across it
+#endif
 
 vec2 shift(float k) { return fract(sin(vec2(k * 127.1 + 3.7, k * 311.7 + 9.2)) * 43758.5453); }
 
 void vertex() {
+#ifdef CURLS
+	{ // Two metals, one on the other: warm, the one is longer than the other. How far round it comes by its end is in INSTANCE_CUSTOM.x.
+		float turn = INSTANCE_CUSTOM.x; float s = max(VERTEX.z, 0.0); float round_ = turn / 0.86; float a = s * round_;
+		if (s > 0.0 && abs(round_) > 0.001) { vec2 on_ = vec2((1.0 - cos(a)), sin(a)) / round_; vec2 n = vec2(cos(a), -sin(a)); float up = VERTEX.y; VERTEX.y = on_.x + n.x * up; VERTEX.z = on_.y + n.y * up; NORMAL = vec3(NORMAL.x, NORMAL.y * n.x + NORMAL.z * sin(a), NORMAL.z * cos(a) + NORMAL.y * n.y); }
+	}
+#endif
 	astray = (VERTEX.x - lane.x) / lane.y;
 	nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	part = COLOR.b; pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#if defined(RING) && defined(FOLDS)
+	on_it = VERTEX;
+#endif
 }
 
 void fragment() {
+#ifdef RING
+	if (pos.x - ground.x < ends_at) discard;
+#endif
 	vec2 at = UV2 * across;
 	vec2 dx = dFdx(at); vec2 dy = dFdy(at);
 	vec2 own = shift(floor(part * 211.0) + 1.0 + which);
@@ -89,6 +109,9 @@ void fragment() {
 		way = normalize(MODEL_NORMAL_MATRIX * told);
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(way, 0.0)).xyz);
+#ifdef RING
+	if (!FRONT_FACING) { way = -way; NORMAL = -NORMAL; }
+#endif
 	if (moves) { // and the weave runs as the page does
 		TANGENT = normalize(aside - NORMAL * dot(NORMAL, aside));
 		BINORMAL = normalize(up - NORMAL * dot(NORMAL, up));
@@ -138,7 +161,12 @@ void fragment() {
 	float went = walked * (0.20 + 0.80 * smoothstep(1.35, 0.35, abs(off_) + (far.a - 0.3) * 0.7)) * smoothstep(0.15, 0.7, m.b);
 	float trod = went * smoothstep(1.02, 1.35, light + (far.b - 0.35) * 0.35 + (near.r - 0.25) * 0.3 + (went - 0.7) * 0.3);
 	lost = max(lost, trod * 0.75); r = mix(r, r * 0.72, went); col *= mix(1.0, 1.18, went);
-	col = mix(col, under * mix(0.85, 1.1, near.b), lost); r = mix(r, 0.42, lost); me = mix(me, under_metal, lost);
+#ifdef RING
+	const float BARE = 0.62; // the sun is so hard here that anything smoother is a lamp
+#else
+	const float BARE = 0.42;
+#endif
+	col = mix(col, under * mix(0.85, 1.1, near.b), lost); r = mix(r, BARE, lost); me = mix(me, under_metal, lost);
 	// Dirt lies where nobody could get at it, and dust on whatever looks up.
 	float shut = smoothstep(0.16, 0.92, m.g + (far.a - 0.3) * 0.35 + (near.b - 0.35) * 0.15) * dirt;
 	col = mix(col, col * vec3(0.34, 0.29, 0.24) + vec3(0.004, 0.003, 0.002), shut * 0.85); r = mix(r, 0.92, shut * 0.8); me *= 1.0 - shut * 0.7;
@@ -146,14 +174,14 @@ void fragment() {
 #ifdef OUTSIDE
 	ledge = 0.0;
 #endif
-#ifdef SHAFT
+#if defined(SHAFT) || defined(RING)
 	ledge = 0.0;
 #endif
 	col = mix(col, vec3(0.23, 0.21, 0.185), ledge * 0.55); r = mix(r, 0.95, ledge * 0.8); me *= 1.0 - ledge * 0.7;
 
 	// What was swept off the lane lies along the walls and round the foot of everything that stands on the floor.
 	float foot = step(0.0001, walked) * clamp(smoothstep(0.10, 0.65, m.g + (far.a - 0.3) * 0.3) + smoothstep(0.55, 0.15, m.b) * 0.4, 0.0, 1.0);
-#ifdef SHAFT
+#if defined(SHAFT) || defined(RING)
 	foot *= 0.35;
 #endif
 	col = mix(col, vec3(0.020, 0.018, 0.015), foot * 0.62); r = mix(r, 0.93, foot * 0.8);
@@ -180,6 +208,20 @@ void fragment() {
 		col = mix(col, vec3(0.42, 0.49, 0.54), ice * 0.8); r = mix(r, 0.55 + near.b * 0.3, ice); me *= 1.0 - ice;
 	}
 
+#if defined(RING) && defined(FOLDS)
+	{ // The face of it looks straight at the sun, which shows no hollow: what one sees is what a hundred years left. It was sewn of cloth a metre and a
+	  // half wide, no two lengths of it alike; the tapes went brown first; it is dirty where it was bent round the roller, along its hems, and in every crease.
+		vec3 lean = texture(folds, UV2).xyz * 2.0 - 1.0; vec2 q = on_it.xz + vec2(0.75, 0.75); vec2 cell = floor(q / 1.5); float lot = which * 1.37;
+		col *= mix(0.80, 1.12, dice(cell + lot)) * mix(0.86, 1.08, dice(vec2(lot, 4.0))); col = mix(col, col * vec3(1.05, 0.93, 0.74), clamp(0.25 + 0.9 * (far.b - 0.35) + 0.5 * dice(cell.yx + lot + 7.0), 0.0, 1.0));
+		vec2 off_tape = abs(mod(on_it.xz + vec2(0.0, 0.75), 1.5) - 0.75); float px_ = max(length(vec2(dFdx(on_it.x), dFdy(on_it.x))), length(vec2(dFdx(on_it.z), dFdy(on_it.z)))) * 0.7;
+		vec2 tape = 1.0 - smoothstep(vec2(0.036 - px_), vec2(0.036 + px_), off_tape); float on_tape = max(tape.x, tape.y) * clamp(0.036 / max(px_, 0.036), 0.0, 1.0); col = mix(col, col * vec3(0.66, 0.55, 0.40), on_tape * (0.75 + 0.5 * (near.b - 0.35)));
+		vec2 by = 1.0 - smoothstep(vec2(0.034), vec2(0.075 + px_), off_tape); col *= 1.0 - 0.22 * max(by.x, by.y) * (1.0 - on_tape) * smoothstep(0.2, 0.6, near.b + far.b * 0.4);
+		float turn_ = (on_it.x + 2.75 + 0.18 * (far.a - 0.3) + 0.10 * sin(on_it.z * 0.9 + lot)) / 0.98; float bent_ = abs(fract(turn_ + 0.5) - 0.5) * 0.98; col *= 1.0 - (0.20 * exp(-pow(bent_ / 0.045, 2.0)) + 0.13 * exp(-pow(bent_ / 0.22, 2.0))) * smoothstep(0.05, 0.6, far.b + near.b * 0.5);
+		float hem_ = smoothstep(0.75, 0.0, 4.43 - abs(on_it.z) + (far.b - 0.35) * 0.9); col = mix(col, col * vec3(0.55, 0.50, 0.43), hem_ * 0.75); float hands = smoothstep(1.7, 0.4, on_it.z + 4.43 + (near.b - 0.35) * 1.2) * smoothstep(0.32, 0.60, near.b * 0.6 + far.b * 0.6); col *= 1.0 - 0.28 * hands;
+		float crease = smoothstep(0.10, 0.42, length(lean.xz)); col *= 1.0 - 0.38 * crease; r = mix(r, 0.85, max(crease, hem_) * 0.7); }
+	// The back of a blind is metal laid on the cloth, thin enough for some sun to come through it, and grit has made holes in it.
+	if (!FRONT_FACING) { col = vec3(0.30, 0.295, 0.28) * mix(0.75, 1.05, near.b); r = 0.42 + far.a * 0.2; me = 1.0; EMISSION = vec3(1.0, 0.86, 0.62) * (0.006 + 1.2 * pinholes(at)) * lets_by; }
+#endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
 	// What reaches a corner off the walls is in the baked light already. The engine darkens that a second time by AO, which is here for what
@@ -188,6 +230,8 @@ void fragment() {
 	AO = a.r * open; AO_LIGHT_AFFECT = 0.25;
 #ifdef OUTSIDE
 	IRRADIANCE = vec4((fill * pow(clamp(dot(way, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around) * mix(1.0, open, 0.5) / open, 1.0);
+#elif defined(RING)
+	IRRADIANCE = vec4(thrown(pos - ground, way) * mix(1.0, open, 0.6) / open, 1.0);
 #elif defined(SHAFT)
 	IRRADIANCE = vec4(thrown(here, way) * mix(1.0, open, 0.6) / open, 1.0);
 #else

@@ -25,18 +25,28 @@ var _damps := Vector2(0.15, 0.6)
 
 
 func setup(hall: MillHall, n: int, what: Dictionary) -> void:
-	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true); model.reparent(self, false); model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	if OPEN.has(look):
+	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND and not MillGate.STONES.has(kind) else _plain(); if model.get_parent() != self: model.reparent(self, false)
+	model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if kind == MillSleeve.KIND: MillSleeves.solid(self)
+	elif OPEN.has(look):
 		for bar: Array in OPEN[look]: var s := BoxShape3D.new(); s.size = bar[1]; var part := CollisionShape3D.new(); part.shape = s; part.position = bar[0]; add_child(part)
 	else:
-		if not _hulls.has(look): _hulls[look] = model.mesh.create_convex_shape(true, true)
+		if not _hulls.has(look): _hulls[look] = (MillGate.cut(kind) if MillGate.STONES.has(kind) else model.mesh).create_convex_shape(true, true)
 		var c := CollisionShape3D.new(); c.shape = _hulls[look]; add_child(c)
-	size = model.mesh.get_aabb().size.length() * 0.5
+	var room := MillSleeves.ROOM if kind == MillSleeve.KIND else MillGate.cut(kind).get_aabb() if MillGate.STONES.has(kind) else model.mesh.get_aabb(); size = room.size.length() * 0.5
 	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6
-	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = model.mesh.get_aabb().get_center(); var p := PhysicsMaterial.new(); p.friction = 0.75; p.bounce = 0.06; physics_material_override = p
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = room.get_center(); var p := PhysicsMaterial.new(); p.friction = 0.75; p.bounce = 0.06; physics_material_override = p
 	if kind == "Gyre": wheel = hall.put("GyreWheel", Vector3.ZERO, 0, true); wheel.reparent(model, false); wheel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if kind == MillHome.BOARD: MillHomes.written(self)
 	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
+
+
+## A hoop or a cut stone, out of what tools/blender/weigh_house.py draws. Which of a pair a hoop is goes by its number: they are made one after the other.
+func _plain() -> MeshInstance3D:
+	var set_ := MillSleeves.fitted(); if kind != MillSleeve.KIND: var stone := set_.put(kind); add_child(stone); return stone
+	var m := set_.put("Sleeve%d" % (1 + id % 2)); add_child(m)
+	for s: float in [-1.0, 1.0]: var foot := set_.put("SleeveFoot", Vector3(s, 1, 1) * MillSleeves.FOOT); m.add_child(foot)
+	return m
 
 
 ## Stand it somewhere, still, or let it go.
@@ -52,7 +62,7 @@ func afloat() -> void: _new = 3; gravity_scale = 0.0
 ## What is out among the rocks is lit as they are, and nothing slows it.
 var _out := false
 func _lit() -> void:
-	_out = MillPick.out(position) and not MillTurn.within(position); var aboard := MillKettle.within(position) or MillParasol.within(position); linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE if _out else RigidBody3D.DAMP_MODE_COMBINE; angular_damp_mode = linear_damp_mode as int as RigidBody3D.DampMode; linear_damp = 0.0 if _out else _damps.x; angular_damp = 0.02 if _out else _damps.y
+	_out = MillPick.out(position) and not MillTurn.within(position); var aboard := MillKettle.within(position) or MillParasol.within(position) or MillGate.within(position); linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE if _out else RigidBody3D.DAMP_MODE_COMBINE; angular_damp_mode = linear_damp_mode as int as RigidBody3D.DampMode; linear_damp = 0.0 if _out else _damps.x; angular_damp = 0.02 if _out else _damps.y
 	for m: Node in find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = MillRock.ADRIFT if _out and not aboard else 1
 
 

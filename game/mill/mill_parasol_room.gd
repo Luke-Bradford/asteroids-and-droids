@@ -43,7 +43,7 @@ var _cords: MultiMeshInstance3D
 var _skin_paint := ShaderMaterial.new()
 ## How all of it looks out here, and the drum one comes in by.
 var _looks: MillParasolDeck
-var _drum := Node3D.new()
+var _drum: Node3D
 var _back: MillShade
 ## Where the light that sheets send on comes down, and how much of it.
 var _lands := []
@@ -90,10 +90,10 @@ func _solids() -> void:
 	for r: Array in [[-22.0, -13.0], [-10.5, -3.6], [-1.4, 9.0], [11.4, 22.0]]:
 		MillSolid.box(self, Vector3(0.07, 0.07, r[1] - r[0]), Vector3(22.035, 0.985, (r[0] + r[1]) * 0.5))
 	# The lock one comes in by: a drum on its side, open towards the mast.
-	var way := Vector3(-LOCK.x, 0, -LOCK.z).normalized(); var drum := _drum; drum.position = LOCK; drum.basis = Basis.looking_at(-way); add_child(drum)
+	var way := Vector3(-LOCK.x, 0, -LOCK.z).normalized(); _drum = Node3D.new(); var drum := _drum; drum.position = LOCK; drum.basis = Basis.looking_at(-way); add_child(drum)
 	for k in 12: var a := k * TAU / 12.0; var m := _bars(Vector3(-0.33, 1.15, -1.3), Vector3(0.33, 1.3, 1.3), drum, false); m.transform = Transform3D(Basis(Vector3.BACK, a), Vector3(0, 1.15, 0)) * m.transform; MillSolid.box(drum, (m.mesh as BoxMesh).size, m.position, m.rotation)
 	var lid := _bars(Vector3(-1.2, 0, -1.42), Vector3(1.2, 2.35, -1.3), drum, false); MillSolid.box(drum, (lid.mesh as BoxMesh).size, lid.position)
-	_stores(); _mast(); _ward(); _side(); _over()
+	_stores(); _mast(); _ward(); _side(); _over(); MillParasolLeft.solids(self)
 
 
 ## Plates laid on one solid slab, so that there is no edge for a foot to find.

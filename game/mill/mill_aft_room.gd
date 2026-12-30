@@ -99,7 +99,7 @@ func _hung() -> void:
 		for c in 3: for k in ROW: hang.call(["SlingOpen", "SlingLeft"][(k + c) % 2] if rng.randf() < 0.22 else "Sling", Vector3(b.position.x + c * cell + 0.42 + (k + 0.5) * (cell - 0.84) / ROW, 0.04, wall), 0.0 if s < 0.0 else 180.0)
 		for c: int in [1, 2]: for face: float in [-1.0, 1.0]: for k in LINE: hang.call(["SlingOpen", "SlingLeft"][k % 2] if rng.randf() < 0.3 else "Sling", Vector3(b.position.x + c * cell + face * 0.03, 0.02, wall - s * (0.36 + 0.62 * k)), 90.0 * face)
 	_put("SlingSmall", Vector3(MillAft.PLANT.position.x + 0.04, 0.55, -18.62), 90.0); _put("SlingLeast", Vector3(MillAft.PLANT.position.x + 0.04, 0.68, -18.10), 90.0)
-	for k in range(MillSleep.HERS, MillSleep.STALLS.size()): _put("SlingOpen" if k == MillSleep.HERS else "SlingLeft", MillSleep.STALLS[k] - MillKettle.AT - Vector3(0.21, 0, 0), 90.0)
+	for k in range(MillSleep.HERS, MillSleep.SITS): _put("SlingOpen" if k == MillSleep.HERS else "SlingLeft", MillSleep.STALLS[k] - MillKettle.AT - Vector3(0.21, 0, 0), 90.0)
 
 
 ## The gate's leaf, and a wheel for it and for each of the great ones outside.

@@ -66,7 +66,7 @@ const BUS_GIVES := 40.0
 const CABLE := 15.0
 
 ## Nothing aboard takes these apart.
-const WHOLE: Array[String] = ["Ticker", "Board", "SeedCase"]
+const WHOLE: Array[String] = ["Ticker", "Board", "SeedCase", "Sleeve", "Stone20", "Stone40", "Stone60"]
 
 ## name, kilograms, does it fit the back tray, what the grinder gets from it, what it is for
 const ITEMS := {
@@ -114,6 +114,10 @@ const ITEMS := {
 	"Foil": ["Sheet of foil", 3.4, false, {"metal": 1}, "Sends light on, or keeps it off"],
 	"IceBlock": ["Block of clear ice", 198.0, false, {}, "Water, and nothing else at all"],
 	"PartCoat": ["Bright coat", 1.6, true, {"resin": 2}, "Keeps in what little warmth a droid makes, where there is no sun"],
+	"Sleeve": ["Hoop", 25.0, false, {"metal": 2}, "One of two. What goes in at this one comes out at the other"],
+	"Stone20": ["Stone, 20 kg", 20.0, false, {}, "Cut to weigh that and nothing else"],
+	"Stone40": ["Stone, 40 kg", 40.0, false, {}, "Cut to weigh that and nothing else"],
+	"Stone60": ["Stone, 60 kg", 60.0, false, {}, "Cut to weigh that and nothing else"],
 	"PartArm": ["Cutter arm", 6.0, true, {"metal": 1, "chips": 1}, "Yours, or as good as"],
 	"Gloves": ["Pair of gloves", 0.6, false, {"resin": 1}, "Clipped together by the cuffs"],
 	"Cup": ["Cup", 0.4, false, {"metal": 1}, "With a lid, for where nothing falls"],

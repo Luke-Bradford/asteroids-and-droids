@@ -34,10 +34,12 @@ const RIM := Vector3(0, 1.12, 0.30)
 var wound := SHUT
 ## Somebody stands in the way of the outer door, or of the inner.
 var blocked: Array[bool] = [false, false]
+## How far the boat's cloth is out over the outer door: with that on there is air on both sides of it, and it stands open behind a curtain.
+var cloth := 0.0
 
 
 static func grip(k: int) -> Vector3: return (WHEELS[k][0] as Vector3) + Basis(Vector3.UP, deg_to_rad(WHEELS[k][1])) * RIM
-func outer() -> float: return clampf((-wound - SHUT) / (1.0 - SHUT), 0.0, 1.0)
+func outer() -> float: return maxf(clampf((-wound - SHUT) / (1.0 - SHUT), 0.0, 1.0), smoothstep(0.7, 1.0, cloth))
 func inner() -> float: return clampf((wound - SHUT) / (1.0 - SHUT), 0.0, 1.0)
 ## How much of the garden's air is in the lock, 0 to 1.
 func air() -> float: return clampf(wound / SHUT * 0.5 + 0.5, 0.0, 1.0)
@@ -57,6 +59,7 @@ func why(s: MillSim, k: int) -> String:
 	if to == 0:
 		if s.open >= 1.0: return DONE
 		return "" if s.clear("car2") else "Something stands against it, on the other side."
+	if to < 0 and cloth > 0.0: return "There is somebody's cloth over it."
 	if wound == to: return DONE
 	return "Something is in the doorway." if (to > 0 and outer() > 0.0 and blocked[0]) or (to < 0 and inner() > 0.0 and blocked[1]) else ""
 
