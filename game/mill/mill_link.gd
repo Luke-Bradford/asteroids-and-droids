@@ -69,8 +69,13 @@ func call_up(address: String, what: String, port := PORT) -> String:
 	_begun = 0.0; _peer.peer_connected.connect(func(id: int) -> void: _other = id; _patience(id); send({"k": "hello", "speaks": SPEAKS, "word": guest_word})); _peer.peer_disconnected.connect(_gone); return ""
 
 
-## Building the hall takes seconds, and nobody is hung up on for that.
-func _patience(id: int) -> void: var p := _peer.get_peer(id); if p != null: p.set_timeout(32, 15000, 40000)
+## Silence that is put up with, in milliseconds, before the line is taken for dead. A machine that builds the hall says nothing while it does,
+## which on an old one is most of a minute: until it has said that it is there, it is waited for.
+const BUILDS := Vector2i(90000, 150000)
+const TALKS := Vector2i(15000, 40000)
+func _patience(id: int, how := BUILDS) -> void: var p := _peer.get_peer(id); if p != null: p.set_timeout(32, how.x, how.y)
+## Both halls stand.
+func settled() -> void: if _other != 0: _patience(_other, TALKS)
 
 
 func _gone(id: int) -> void:

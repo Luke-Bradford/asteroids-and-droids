@@ -655,3 +655,11 @@ func _guest_23() -> void:
 	await put(MillMap.place("pilot", Vector3(0.7, 0.05, 1.3))); check(await machine("pilot", Vector3(0.70, 1.15, -0.45), Vector3(0.7, 0, 1.0)), "the pilot"); await tap(KEY_E); await idle(0.6); await tap(KEY_E); await idle(0.8); check(s.gives("pilot") > 0.0, "and it lives"); _still("lives"); check(s.aim()[0] == "Get some light", s.aim()[0]); tell("fed")
 	await hear("light"); await idle(0.6); check(s.flags.has("balcony"), "the lamps above come on"); await face(Vector3(-6.0, 9.2, 5.0)); _still("above"); for k in 3: await tap(KEY_T); await idle(0.4)
 	check(g.settings.knocked, "the key is found"); tell("knocked"); await _same("first"); await hear("done"); tell("away")
+
+
+# --- 24: a machine so slow that it says nothing for most of a minute while it builds the ship -----------------------------
+
+func _host_24() -> void: await _open(); check(await real(func() -> bool: return g.net.mate.here, 40.0), "it is here, however long it took"); await hear("in", 60.0); await idle(2.0); check(not g.net.alone(), "and stays")
+func _guest_24() -> void:
+	var word := await hear("word"); var was := g.get_instance_id(); check(g.board("127.0.0.1:%s" % OS.get_environment("CALLS"), word) == "", "calling"); check(await real(func() -> bool: return MillLink.now != null and MillLink.now.up, 10.0), "let in")
+	OS.delay_msec(55000); check(await _elsewhere(was, true), "the ship is handed over and built"); tell("in"); await idle(4.0); check(g.follows() and not g.net.alone(), "and it is still aboard")

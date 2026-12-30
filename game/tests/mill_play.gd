@@ -63,8 +63,8 @@ func walk(points: Array) -> bool:
 	for p: Vector3 in points: if not await steer(p, 0.45 if p == points.back() else 0.7): return false
 	return true
 
-## The words at the side for what is looked at, without the one for the aim that is there until it has been found.
-func _words() -> Array: return g.hud.keys.filter(func(w: Array) -> bool: return w[1] != "Aim")
+## The words at the side for what is looked at, without those that are always there: the aim until it has been found, and a knock for whoever else is aboard.
+func _words() -> Array: return g.hud.keys.filter(func(w: Array) -> bool: return w[1] not in ["Aim", "Knock"])
 
 func near_item(kind: String) -> int:
 	var best := -1
