@@ -8,7 +8,7 @@ shader_type spatial;
 #include "res://kit/air.gdshaderinc"
 uniform float wet = 0.30;        // how much of it shines
 uniform float shine = 70.0;      // how hard the eyes throw a lamp back
-uniform float fuzz = 0.40;       // how much light catches along its edges
+uniform float fuzz = 0.20;       // how much light catches along its edges
 uniform vec3 shine_colour : source_color = vec3(0.80, 1.0, 0.66);
 varying float eye;
 varying vec3 rest;
@@ -41,15 +41,18 @@ vec2 cushion(vec3 p) {
 
 void fragment() {
 	// Folds too fine to see from here are left out, or they would sparkle.
-	float dot_size = length(fwidth(rest)); float near = 1.0 - smoothstep(0.0012, 0.0045, dot_size); float mid = 1.0 - smoothstep(0.0040, 0.0130, dot_size);
+	float dot_size = length(fwidth(rest)); float near = 1.0 - smoothstep(0.0012, 0.0045, dot_size); float mid = 1.0 - smoothstep(0.0040, 0.0130, dot_size); float far = 1.0 - smoothstep(0.0140, 0.0380, dot_size);
 	float broad = lump(rest * 11.0) * 0.65 + lump(rest * 27.0 + 5.0) * 0.35; float grain = lump(rest * vec3(330.0));
 	vec3 bent = rest + (vec3(lump(rest * 23.0), lump(rest * 23.0 + 17.0), lump(rest * 23.0 + 41.0)) - 0.5) * 0.030;
 	vec2 big = vec2(0.45, 0.5); vec2 small = vec2(0.45, 0.5);
 	if (mid > 0.0) big = mix(big, cushion(bent * vec3(52.0, 52.0, 74.0)), mid);
 	if (near > 0.0) small = mix(small, cushion(bent * vec3(150.0, 150.0, 190.0) + 7.0), near);
+	// Every few fingers' width a deeper crack, long round a limb: the one that still shows from across a room.
+	vec2 wide = far > 0.0 ? mix(vec2(0.45, 0.5), cushion((bent + (vec3(lump(rest * 9.0), lump(rest * 9.0 + 13.0), lump(rest * 9.0 + 29.0)) - 0.5) * 0.09) * vec3(15.0, 15.0, 23.0)), far) : vec2(0.45, 0.5);
+	float deep = smoothstep(0.0, 0.30, wide.x);
 	float plump = smoothstep(0.0, 0.50, big.x); float fine = smoothstep(0.0, 0.45, small.x);
 	float ore = smoothstep(0.30, 0.62, COLOR.g + (broad - 0.5) * 0.45 + (grain - 0.5) * 0.25 * near);
-	float h = mix(plump * 0.0022 * mid * mix(0.4, 1.0, broad) + fine * 0.0007 * near + grain * 0.00022 * near, grain * 0.0012 * near + broad * 0.002, ore) * (1.0 - eye);
+	float h = mix(deep * 0.0050 * far + plump * 0.0022 * mid * mix(0.4, 1.0, broad) + fine * 0.0007 * near + grain * 0.00022 * near, grain * 0.0012 * near + broad * 0.002, ore) * (1.0 - eye);
 	vec3 dx = dFdx(VERTEX); vec3 dy = dFdy(VERTEX); vec3 a = cross(dy, NORMAL); vec3 b = cross(NORMAL, dx); float det = dot(dx, a);
 	NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * a + dFdy(h) * b) + NORMAL * 1e-12);
 
@@ -58,15 +61,15 @@ void fragment() {
 	float lines = max(smoothstep(0.90, 0.985, 1.0 - abs(lump(slant * vec3(3.0, 46.0, 9.0)) * 2.0 - 1.0)), smoothstep(0.92, 0.985, 1.0 - abs(lump(slant.yzx * vec3(5.0, 52.0, 8.0) + 9.0) * 2.0 - 1.0)));
 	lines *= smoothstep(0.52, 0.72, lump(rest * 7.0 + 21.0)) * mid;
 	// Black in the grooves, a dull brown black over the cushions, and grey only where it has been rubbed for a hundred years.
-	float top = mix(0.80, smoothstep(0.02, 0.22, big.x), mid) * mix(0.85, 0.70 + 0.30 * smoothstep(0.0, 0.3, small.x), near); float worn = smoothstep(0.22, 0.95, rub + (broad - 0.5) * 0.5 + (big.y - 0.5) * 0.10) * mix(0.50, 1.0, top);
-	vec3 skin = mix(vec3(0.0036, 0.0034, 0.0038), vec3(0.0145, 0.0124, 0.0112), top * mix(0.25, 1.0, smoothstep(0.30, 0.70, blotch * 0.6 + broad * 0.4)) * (0.88 + 0.24 * big.y));
-	skin = mix(skin, vec3(0.066, 0.060, 0.054) * (0.80 + 0.40 * grain), max(worn, lines * 0.55));
+	float top = mix(0.80, smoothstep(0.02, 0.22, big.x), mid) * mix(0.85, 0.70 + 0.30 * smoothstep(0.0, 0.3, small.x), near); float worn = smoothstep(0.25, 1.25, rub + (broad - 0.5) * 0.8 + (blotch - 0.5) * 0.5 + (wide.y - 0.5) * 0.20) * mix(0.50, 1.0, top) * mix(0.45, 1.0, deep);
+	vec3 skin = mix(vec3(0.0036, 0.0034, 0.0038), vec3(0.0145, 0.0124, 0.0112), top * mix(0.25, 1.0, smoothstep(0.30, 0.70, blotch * 0.6 + broad * 0.4)) * (0.88 + 0.24 * big.y) * mix(0.30, 1.0, deep) * (0.70 + 0.60 * wide.y));
+	skin = mix(skin, vec3(0.052, 0.047, 0.042) * (0.80 + 0.40 * grain), max(worn, lines * 0.55));
 	float bloom = smoothstep(0.35, 0.65, lump(rest * 19.0 + 11.0) * 0.7 + grain * 0.3);
 	vec3 mineral = mix(vec3(0.036, 0.040, 0.046), vec3(0.092, 0.042, 0.025), bloom) * mix(0.35, 1.35, COLOR.r * grain);
 	ALBEDO = mix(skin, mineral, ore) * mix(0.18, 1.0, smoothstep(0.20, 0.88, COLOR.r)) * (1.0 - eye * 0.7);
 	float slick = smoothstep(0.52, 0.74, broad) * top * wet * COLOR.r * mid;
 	ROUGHNESS = mix(mix(mix(0.88, mix(0.80, 0.68, mid), top), 0.30, slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(ROUGHNESS, 0.12, eye);
-	METALLIC = 0.0; SPECULAR = mix(mix(0.08, 0.24, top) + 0.35 * slick, 0.2, ore); AO = mix(0.25, 1.0, COLOR.r); AO_LIGHT_AFFECT = 0.5;
+	METALLIC = 0.0; SPECULAR = mix(mix(0.08, 0.24, top * mix(0.4, 1.0, deep)) + 0.35 * slick, 0.2, ore); AO = mix(0.25, 1.0, COLOR.r); AO_LIGHT_AFFECT = 0.5;
 	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }
 
@@ -77,7 +80,7 @@ void light() {
 	float gloss = r * r / (PI * d * d) * 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)); float bent = 0.04 + 0.96 * pow(1.0 - max(dot(VIEW, half_way), 0.0), 5.0);
 	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * nl * min(gloss, 7.0) * bent * SPECULAR_AMOUNT * 2.0;
 	// A nap finer than can be seen: light creeps round the edge of it.
-	float edge = pow(1.0 - nv, 3.5); SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * edge * clamp((dot(NORMAL, LIGHT) + 0.35) / 1.35, 0.0, 1.0) * fuzz * 0.030 * (1.0 - eye);
+	float edge = pow(1.0 - nv, 3.5); SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * edge * clamp((dot(NORMAL, LIGHT) + 0.35) / 1.35, 0.0, 1.0) * fuzz * min(SPECULAR_AMOUNT * 4.0, 1.0) * 0.030 * (1.0 - eye);
 	// An eye sends light straight back the way it came: seen only by whoever stands beside the lamp.
 	float back = smoothstep(0.978, 0.9992, dot(LIGHT, VIEW)); vec3 thrown = LIGHT_COLOR * ATTENUATION * shine; thrown *= min(1.0, 9.0 / max(thrown.r, max(thrown.g, max(thrown.b, 1e-4))));
 	SPECULAR_LIGHT += thrown * back * back * shine_colour * eye * smoothstep(0.05, 0.5, nv);
