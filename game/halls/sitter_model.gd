@@ -4,6 +4,9 @@ extends Node3D
 ## hangs on, turned about its own joint, so whoever brings it to life only has to turn `joints`. It stands on nought and faces -z.
 
 const TOLD := "res://halls/sitter.json"
+const SHOULDERS: Array[String] = ["UpperArm", "UpperArmL"]
+## How far the first joints of a hand are turned as its fingers were drawn: CLOSES in tools/blender/sitter.py.
+const FLAT := -7.0
 
 static var _told := {}
 static var _skin: Fitted
@@ -20,6 +23,12 @@ var cape: MeshInstance3D
 ## Two such rows: with the elbow as in "stand_wrapped", and with it bent as in "holds"; and how far bent it is in those two.
 var _ways: Array[Array] = [[], []]
 var _bends := Vector2.ZERO
+## And for how far the legs are apart, the right one before the left, in degrees: laid over whatever the arm makes of it.
+var _steps: Array[Vector2] = [Vector2(0, -1)]
+## The fingers of either hand close joint by joint as "Fingers" is turned, for they are shapes too: how many degrees, and which shape.
+var _curls: Array[Vector2] = [Vector2(FLAT, -1)]
+var _hands: Array[MeshInstance3D] = []
+var _was := {}
 
 
 func _init(how := "sit", wrapped := true) -> void:
@@ -30,40 +39,70 @@ func _init(how := "sit", wrapped := true) -> void:
 		if n.ends_with("L"): m.scale.x = -1.0; m.set_instance_shader_parameter("which", 41.0) # its left is its right in a glass, but was not knocked in the same places
 	blanket = _skin.put("S1_Blanket"); blanket.visible = wrapped; add_child(blanket)
 	cape = _skin.put("S1_BlanketStanding"); cape.visible = false; joints.Torso.add_child(cape)
+	_hands = [joints.Fingers.get_child(0), joints.FingersL.get_child(0)]; for k in _hands[0].get_blend_shape_count(): _curls.append(Vector2(_named(_hands[0], k).trim_prefix("curl").to_float(), k))
 	pose("holds"); _bends.y = _bend(); var up := _forward(); pose("stand_wrapped"); _bends.x = _bend(); _ways[0].append(Vector2(_forward(), -1)); pose(how)
-	for k in cape.get_blend_shape_count(): # called for the arm and tenths of a degree, "arm132", or "bent-98" if it is only for a bent one
-		var called: String = (cape.mesh as ArrayMesh).get_blend_shape_name(k); var on := Vector2(called.substr(4 if called.begins_with("bent") else 3).to_float() / 10.0, k)
-		if not called.begins_with("bent"): _ways[0].append(on)
+	for k in cape.get_blend_shape_count(): # called for the arm and tenths of a degree, "arm132", or "bent-98" if it is only for a bent one and "loose152" if it is only for a straight one
+		var called := _named(cape, k); var on := Vector2(called.lstrip("abcdefghijklmnopqrstuvwxyz").to_float() / 10.0, k)
+		if called.begins_with("step"): _steps.append(on); continue
+		if called.begins_with("loose"): _ways[0].append(on); continue
+		if not called.begins_with("bent") and absf(on.x - up) > 1.0: _ways[0].append(on) # an arm that swings as it walks is not one held out
 		if called.begins_with("bent") or on.x > up - 1.0: _ways[1].append(on)
-	for row in _ways: row.sort()
+	for row: Array in [_ways[0], _ways[1], _steps, _curls]: row.sort()
 
 
-func _process(_dt: float) -> void: if cape.visible: _lay()
+static func _named(m: MeshInstance3D, k: int) -> String: return (m.mesh as ArrayMesh).get_blend_shape_name(k)
+
+
+func _process(_dt: float) -> void:
+	for k in 2: _close(_hands[k], _turned(k == 1))
+	if cape.visible: _lay()
 
 
 ## The blanket as it lies with the right arm where it is now.
 func _lay() -> void:
 	var on := PackedFloat32Array(); on.resize(cape.get_blend_shape_count()); var bent := clampf(inverse_lerp(_bends.x, _bends.y, _bend()), 0.0, 1.0)
-	for r in 2:
-		var row := _ways[r]; var share := bent if r else 1.0 - bent
-		if row.size() < 2: continue
-		var a := clampf(_forward(), row[0].x, row[-1].x); var k := 0
-		while k < row.size() - 2 and a > row[k + 1].x: k += 1
-		var t := inverse_lerp(row[k].x, row[k + 1].x, a)
-		if row[k].y >= 0.0: on[int(row[k].y)] += (1.0 - t) * share
-		if row[k + 1].y >= 0.0: on[int(row[k + 1].y)] += t * share
-	for k in on.size(): cape.set_blend_shape_value(k, on[k])
+	_mix(on, _ways[0], _forward(), 1.0 - bent); _mix(on, _ways[1], _forward(), bent); _mix(on, _steps, _apart(), 1.0); _shape(cape, on)
+
+
+func _close(hand: MeshInstance3D, much: float) -> void: var on := PackedFloat32Array(); on.resize(hand.get_blend_shape_count()); _mix(on, _curls, much, 1.0); _shape(hand, on)
+
+
+## Between which two shapes of `row` it is, and how much of either.
+static func _mix(on: PackedFloat32Array, row: Array, at: float, share: float) -> void:
+	if row.size() < 2: return
+	var a := clampf(at, row[0].x, row[-1].x); var k := 0
+	while k < row.size() - 2 and a > row[k + 1].x: k += 1
+	var t := inverse_lerp(row[k].x, row[k + 1].x, a)
+	if row[k].y >= 0.0: on[int(row[k].y)] += (1.0 - t) * share
+	if row[k + 1].y >= 0.0: on[int(row[k + 1].y)] += t * share
+
+
+## Only what is not so already: the card works a shape out anew for every one that is told it.
+func _shape(m: MeshInstance3D, on: PackedFloat32Array) -> void:
+	if _was.get(m) == on: return
+	_was[m] = on; for k in on.size(): m.set_blend_shape_value(k, on[k])
 
 
 func _forward() -> float: var d := (joints.UpperArm as Node3D).basis * Vector3.DOWN; return rad_to_deg(atan2(-d.z, -d.y))
 func _bend() -> float: return rad_to_deg(((joints.Forearm as Node3D).basis * Vector3.DOWN).angle_to(Vector3.DOWN))
 
 
-## Turn every joint at once, `share` of the way from one pose to another.
-func pose(to: String, from := "", share := 1.0) -> void:
-	for n: String in joints: var j: Node3D = joints[n]; j.basis = Basis(_turn(from if from else to, n).slerp(_turn(to, n), share))
+func _apart() -> float: var a := (joints.Thigh as Node3D).basis * Vector3.DOWN; var b := (joints.ThighL as Node3D).basis * Vector3.DOWN; return rad_to_deg(atan2(-a.z, -a.y) - atan2(-b.z, -b.y)) * 0.5
+func _turned(left: bool) -> float: var x := (joints["FingersL" if left else "Fingers"] as Node3D).basis.x; return rad_to_deg(atan2(x.y, x.x)) * (1.0 if left else -1.0)
+
+
+## Turn every joint at once, `share` of the way from one pose to another; or only these.
+func pose(to: String, from := "", share := 1.0, only: Array = joints.keys()) -> void:
+	for n: String in only: var j: Node3D = joints[n]; j.basis = Basis(_turn(from if from else to, n).slerp(_turn(to, n), share))
+	if only.has("Hips"): _sets_down(to, from, share)
+	for n in SHOULDERS: if only.has(n): var on: Array = _told.joints[n]; (joints[n] as Node3D).position = Vector3(on[1], on[2], on[3]) + _off(from if from else to, n).lerp(_off(to, n), share)
+
+
+func _sets_down(to: String, from: String, share: float) -> void:
 	var hips: Array = _told.joints.Hips; var a := _down(from if from else to).lerp(_down(to), share); joints.Hips.position = Vector3(hips[1], hips[2], hips[3]) + a
 
 
 static func _turn(how: String, joint: String) -> Quaternion: var t: Array = _told.poses[how].get(joint, [0, 0, 0]); return Quaternion.from_euler(Vector3(t[0], t[1], t[2]) * PI / 180.0)
 static func _down(how: String) -> Vector3: var a: Array = _told.poses[how].get("at", [0, 0, 0]); return Vector3(a[0], a[1], a[2])
+## How far a joint is off its place in this pose.
+static func _off(how: String, joint: String) -> Vector3: var a: Array = _told.poses[how].get("moves", {}).get(joint, [0, 0, 0]); return Vector3(a[0], a[1], a[2])

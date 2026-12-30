@@ -3,7 +3,7 @@ extends SceneTree
 ## into anything they cannot feel, and that light has no way in but its own.
 
 ## Triangles for all of it.
-const MOST := 60000
+const MOST := 63000  # 60000 until the roof light got its shoes and straps and the felt its joint plates
 ## Where people go, and where nothing may stand that is not also a body: down the aisle and in through the lobby, to the height of a head.
 const CLEAR: Array[AABB] = [AABB(Vector3(38.7, 0.05, -19.0), Vector3(2.0, 1.9, 32.0)), AABB(Vector3(36.6, 0.05, 13.6), Vector3(5.6, 1.9, 2.4))]
 

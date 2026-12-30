@@ -373,7 +373,7 @@ def overhead(name, z0, z1, seed, halves=False, full=False, sags=False):
         for k in range(n):
             each = wide / n
             low = at(0, -0.020, 0, 0, 0, 1.7) @ at(0, 0, 0, 0, -0.55) if sags and k == 0 else at()  # one that has let go at its far corner
-            sheet(p, at(x + (k + 0.5) * each - wide / 2, LINING, c) @ low @ at(pitch=90), each - 0.008, long, seed + k, FELT, corner=0.03, rim=0.030, rise=0.016, bow=-0.014, n=1, dots=False)
+            sheet(p, at(x + (k + 0.5) * each - wide / 2, LINING, c) @ low @ at(pitch=90), each - 0.008, long, seed + k, FELT, corner=0.03, rim=0.030, rise=0.016, bow=-0.014 if full else -0.021, n=1, dots=False)
         for k in range(1, n):
             p.box("alu", at(x + k * wide / n - wide / 2, LINING - 0.004, c), (0.030, 0.006, long), 0)
         for s in (-1, 1):
@@ -381,6 +381,11 @@ def overhead(name, z0, z1, seed, halves=False, full=False, sags=False):
                 p.box("alu", at(x + s * (wide / 2 - 0.014), LINING - 0.005, c), (0.040, 0.008, long), 0)
                 row(p, at(x + s * (wide / 2 - 0.014), LINING - 0.0092, c, 90) @ at(pitch=90), 0.036, long)
             p.box("alu", at(x, LINING - 0.005, c + s * (long / 2 - 0.006)), (wide - 0.05, 0.008, 0.030), 0)
+        for k in range(1, n):  # the two sheets are drawn up to one joint between them, by plates with a screw in each
+            for z in (-0.90, -0.30, 0.30, 0.90):
+                w_ = at(x + k * wide / n - wide / 2, LINING - 0.0075, c + z * long / 2.4, 0, 90)
+                skin(p, FRAME, [[w_ @ Vector((x, y, z_)) for x, z_ in ((-0.031, -0.003), (-0.030, 0.0025), (0.030, 0.0025), (0.031, -0.003))] for y in (-0.022, 0.022)], ends=False)
+                dot(p, w_ @ at(0, 0, 0.0025), 0.0065)
     return p
 
 
@@ -391,9 +396,14 @@ def light():
     """One bay of the roof light: its two sides, painted white once to send down what they could, the bar half way, and the tie at its far end."""
     p = Raw("RoofLight")
     for s in (-1, 1):
-        drawn(p, "long_white", [(s * x, y) for x, y in SILL], -PITCH / 2, PITCH / 2, (0, 1.2), 2)
+        drawn(p, "long_white", [(s * x, y) for x, y in SILL], -PITCH / 2, PITCH / 2, (0, 1.2))
         for z in (-0.92, -0.30, 0.30, 0.92):
             dot(p, at(s * 0.5025, 3.05, z, -90 * s), 0.0055)
+        # Its lip is one length of rolled sheet from rafter to rafter: a cast shoe takes either end of it, and two straps hold it up between.
+        for z, long, mat, out in ((-PITCH / 2 + 0.092, 0.068, FRAME, 0.006), (PITCH / 2 - 0.092, 0.068, FRAME, 0.006), (-0.40, 0.034, "steel", 0.0022), (0.40, 0.034, "steel", 0.0022)):
+            hold = [(0.560 + out, 3.040), (0.557 + out, 2.989 - out * 0.4), (0.547, 2.977 - out), (0.524, 2.975 - out), (0.507 - out * 0.4, 2.985 - out * 0.7), (0.5025 - out, 3.004), (0.5025 - out, 3.052)]
+            skin(p, mat, [[Vector((s * x, y, z + a * long / 2)) for x, y in hold] for a in (-1, 1)], smooth=mat == "steel")
+            dot(p, at(s * 0.5355, 2.976 - out, z, 0, 90), 0.0065)
     tie(p, -PITCH / 2)
     p.box("long_white", at(0, 3.386, 0), (SLOT * 2 + 0.006, 0.052, 0.034), 0)
     return p
@@ -858,6 +868,7 @@ def leaf():
     for s in (-1, 1):
         p.box("alu", c @ at(0, s * 0.17, 0.020), (0.022, 0.030, 0.044), 0.003)
         p.box("alu", c @ at(0, s * 0.17, 0.003), (0.054, 0.086, 0.006), 0.002)
+    mark(p, c @ at(-0.001, -0.02, 0.0662), "grip1", 0.165)  # red once all along it
     mark(p, f @ at(0.02, 1.64, 0.012), "softly", 0.150, 0.6)
     mark(p, f @ at(0.30, 1.48, 0.012), "listen", 0.052, 2)
     mark(p, f @ at(-0.32, 1.02, 0.011), "palm1", 0.40)
@@ -894,7 +905,7 @@ def signs():
     for k in range(BAYS + 1):
         z = FIRST + PITCH / 2 - PITCH * k
         for s in (-1, 1):
-            mark(p, at(s * (RIB - 0.002), 1.22 + q.uniform(-0.09, 0.09), z, -90 * s), f"grip{q.randint(1, 6)}", q.uniform(0.62, 0.80), q.choice((0, 180)))
+            mark(p, at(s * (RIB - 0.002), 1.22 + q.uniform(-0.09, 0.09), z, -90 * s), f"grip{q.randint(1, 6)}", q.uniform(0.54, 0.62), q.choice((0, 180)))  # no wider than the flat of the lip
     for s, z, y, k in ((-1, 11.7, 0.62, 1), (1, 12.0, 0.80, 2)):
         mark(p, wall(s, z, y), f"scrape{k}", 0.10, q.uniform(-1, 1))
     # On the floor.
