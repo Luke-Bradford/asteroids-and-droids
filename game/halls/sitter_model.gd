@@ -41,10 +41,11 @@ func _init(how := "sit", wrapped := true) -> void:
 	cape = _skin.put("S1_BlanketStanding"); cape.visible = false; joints.Torso.add_child(cape)
 	_hands = [joints.Fingers.get_child(0), joints.FingersL.get_child(0)]; for k in _hands[0].get_blend_shape_count(): _curls.append(Vector2(_named(_hands[0], k).trim_prefix("curl").to_float(), k))
 	pose("holds"); _bends.y = _bend(); var up := _forward(); pose("stand_wrapped"); _bends.x = _bend(); _ways[0].append(Vector2(_forward(), -1)); pose(how)
-	for k in cape.get_blend_shape_count(): # called for the arm and tenths of a degree, "arm132", or "bent-98" if it is only for a bent one
-		var called := _named(cape, k); var on := Vector2(called.substr(3 if called.begins_with("arm") else 4).to_float() / 10.0, k)
+	for k in cape.get_blend_shape_count(): # called for the arm and tenths of a degree, "arm132", or "bent-98" if it is only for a bent one and "loose152" if it is only for a straight one
+		var called := _named(cape, k); var on := Vector2(called.lstrip("abcdefghijklmnopqrstuvwxyz").to_float() / 10.0, k)
 		if called.begins_with("step"): _steps.append(on); continue
-		if not called.begins_with("bent"): _ways[0].append(on)
+		if called.begins_with("loose"): _ways[0].append(on); continue
+		if not called.begins_with("bent") and absf(on.x - up) > 1.0: _ways[0].append(on) # an arm that swings as it walks is not one held out
 		if called.begins_with("bent") or on.x > up - 1.0: _ways[1].append(on)
 	for row: Array in [_ways[0], _ways[1], _steps, _curls]: row.sort()
 

@@ -23,6 +23,11 @@ func _init() -> void:
 			var all := 0.0; var step := 0.0
 			for k in count: all += on[k]; step = maxf(step, absf(on[k] - was[k]) if was else 0.0)
 			ok(all < 1.001 and on.min() >= 0.0, "%s %d: never more than one of it: %.2f" % [how, turn, all]); ok(step < 0.35, "%s %d: it does not jump: %.2f" % [how, turn, step]); was = on
+	# As it walks its right arm swings, straight: nothing lifts the blanket then, and it is laid in none of the ways it has for an arm held out.
+	s.pose("stand_wrapped"); var hangs: Basis = s.joints.UpperArm.basis
+	for turn in range(-int(MillNurseBody.ARMS), int(MillNurseBody.ARMS) + 1):
+		s.joints.UpperArm.basis = Basis(Vector3.RIGHT, deg_to_rad(turn)) * hangs; var on := _lies(s)
+		ok(range(count).all(func(k: int) -> bool: return on[k] < 0.01 or names[k].begins_with("loose") or names[k].begins_with("arm-")), "an arm that swings %d degrees lifts nothing: %s" % [turn, on])
 	s.pose("stand_wrapped"); var steps := names.filter(func(n: String) -> bool: return n.begins_with("step")); ok(steps.size() == 2, "and one for a step with either leg")
 	for n: String in steps:
 		var a := deg_to_rad(n.trim_prefix("step").to_float() / 10.0); (s.joints.Thigh as Node3D).basis = Basis(Vector3.RIGHT, a); (s.joints.ThighL as Node3D).basis = Basis(Vector3.RIGHT, -a); ok(absf(_lies(s)[names.find(n)] - 1.0) < 0.001, "%s is for that leg in front" % n)
@@ -44,4 +49,4 @@ func _most(s: SitterModel) -> int: var on := _lies(s); return on.find(on.max())
 
 ## The shape that was laid with the arm as far forward as it is now.
 func _nearest(names: Array[String], s: SitterModel) -> int:
-	var off: Array = names.map(func(n: String) -> float: return 999.0 if n.begins_with("step") else absf(n.trim_prefix("arm").trim_prefix("bent").to_float() / 10.0 - s._forward())); return off.find(off.min())
+	var off: Array = names.map(func(n: String) -> float: return 999.0 if n.begins_with("step") else absf(n.trim_prefix("arm").trim_prefix("bent").trim_prefix("loose").to_float() / 10.0 - s._forward())); return off.find(off.min())

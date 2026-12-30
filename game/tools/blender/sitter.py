@@ -352,10 +352,18 @@ def hand():
     limb(p, "sit_palm", DOWN, [(-0.004, 0.030, 0.048, 2.4), (0.018, 0.033, 0.066, 2.6), (0.050, 0.031, 0.082, 2.9), (0.078, 0.025, 0.082, 2.9), (0.088, 0.018, 0.078, 2.6)], 0.006, 20, 2)
     # Its pads: the heel, the ball of the thumb, and one under each finger.
     pads = [(-0.028, 0.020, 0.023, 0.019, 0.011), (-0.036, -0.022, 0.026, 0.018, 0.013), *((-0.073 - low, z, 0.0120, 0.0094, 0.0050) for z, _, low, _, _ in KNUCKLES)]
-    for y, z, a, b, c in pads:
-        n = 14 if a > 0.02 else 9
-        rows = [[Vector((-0.0105 - c * math.cos(t), y + a * math.sin(t) * math.cos(u), z + b * math.sin(t) * math.sin(u))) for u in (k * math.tau / n for k in range(n))] for t in (1.5, 1.05, 0.62, 0.26)]
-        skin(p, "sit_palm", rows)
+    # Where a wrist lay, a hundred years of them, the rubber is through, and what it was cast on shines: how far that goes on each, as an angle from the top.
+    through = (0.95, 0.80, 0.86, 0.92, 0.62, 0.0)
+    for k_, ((y, z, a, b, c), gone) in enumerate(zip(pads, through)):
+        n = 22 if a > 0.02 else 12
+        spot_ = lambda t, u, deep=0.0: Vector((-0.0105 - (c - deep) * math.cos(t), y + a * math.sin(t) * math.cos(u), z + b * math.sin(t) * math.sin(u)))
+        turns = [k * math.tau / n for k in range(n)]
+        edge = lambda u: gone * (1 + 0.16 * math.sin(2 * u + k_) + 0.10 * math.sin(5 * u + 2.1 * k_))  # no rounder than wear is
+        if not gone:
+            skin(p, "sit_palm", [[spot_(t, u) for u in turns] for t in (1.5, 1.05, 0.62, 0.26)])
+            continue
+        skin(p, "sit_palm", [[spot_(1.5, u) for u in turns], [spot_(max(1.22, edge(u) + 0.12), u) for u in turns], [spot_(edge(u) + 0.05, u) for u in turns], [spot_(edge(u), u, 0.0008) for u in turns]], ends=False)
+        skin(p, "sit_held", [[spot_(edge(u) * f, u, 0.0008) for u in turns] for f in (1.0, 0.62, 0.22)])
     plate = [(0.008, 0.040, 0.060, 2.8), (0.030, 0.043, 0.080, 3.0), (0.049, 0.041, 0.086, 3.0)]
     pressed(p, "sit_shell_held", DOWN, plate, -56, 56, 0.0045, 12, 1)
     screws(p, DOWN, plate, [(-34, 0.022), (34, 0.022)], 0.0028)
@@ -403,7 +411,7 @@ def fingers():
             fat = r * (1.0, 0.95, 0.89)[n]
             if n == 0:
                 p.lathe("sit_bare", w @ at(0, 0, 0, 0, FACE), [(0, -r * 0.90), (r * 0.74, -r * 0.88), (r * 1.06, -r * 0.50), (r * 1.14, 0), (r * 1.06, r * 0.50), (r * 0.74, r * 0.88), (0, r * 0.90)], 12)
-            bone(p, w, LENGTHS[n] * long, fat, "sit_shell_held" if n == 0 else "sit_bare", n == 2, n == 2 and finger < 3)
+            bone(p, w, LENGTHS[n] * long, fat, ("sit_shell" if finger == 2 else "sit_shell_held") if n == 0 else "sit_bare", n == 2, n == 2 and finger < 3)
             back = w.inverted()
             for v in p.bm.verts:
                 if v not in old:
@@ -587,7 +595,7 @@ def thrown(obs, pose="sit", fine=0.024, frames=160):
 
 ROUND, DEEP_ = 1.68, 0.90  # the same blanket with its long edge turned in by a sixth, to be walked about in
 PULL, STIFF, SLANT = (float(v) for v in os.environ.get("CLOTH", "14,0.05,0.10").split(","))
-RAISED = {"back": ("stand_wrapped", -17), "bent": ("holds", -25), "holds": ("holds", 0), "low": ("palm", -14), "palm": ("palm", 0), "high": ("palm", 25)}  # how its right arm may be, beside hanging: in which pose, and how many degrees further forward
+RAISED = {"back": ("stand_wrapped", -17), "loose": ("stand_wrapped", 13), "bent": ("holds", -25), "holds": ("holds", 0), "low": ("palm", -14), "palm": ("palm", 0), "high": ("palm", 25)}  # how its right arm may be, beside hanging: in which pose, and how many degrees further forward
 
 
 def raised(way):
@@ -609,9 +617,9 @@ def bend(pose):
 
 
 def called(far):
-    """The shapes of it by name: for how far forward the arm is, in tenths of a degree; "bent" is only for an arm bent as in "holds"; and "step" for
+    """The shapes of it by name: for how far forward the arm is, in tenths of a degree; "bent" is only for an arm bent as in "holds", "loose" for one as straight as in "stand_wrapped"; and "step" for
     how far its legs are apart, the right one before the left."""
-    return [] if len(far) < 2 else [f"step{a * 10:.0f}" for a in STEPS] + [f"{'bent' if w == 'bent' else 'arm'}{a * 10:.0f}" for w, a in zip(RAISED, far[1:])]
+    return [] if len(far) < 2 else [f"step{a * 10:.0f}" for a in STEPS] + [f"{w if w in ('bent', 'loose') else 'arm'}{a * 10:.0f}" for w, a in zip(RAISED, far[1:])]
 
 
 CUFFS = 7  # how many folds there are in it round the wrist that comes out of it
@@ -889,10 +897,12 @@ def standing(ways, held, mended):
             drape.moved(p, k)
         got, *others = [drape.gathered(drape.creased(drape.finer(ways[0], 2), ROUND, DEEP_, 5, 0.0045), ROUND, DEEP_, held, 0.011, 0.30)] if fine else ways
         stripes = ((DEEP_ - 0.24, DEEP_ - 0.19, "wool_dark_worn"), (DEEP_ - 0.16, DEEP_ - 0.135, "wool_dark_worn"))
-        how = {"hem": None if fine else "wool_dark_worn", "folded": True, "ways": others, "rim_": FINER}
+        bare = held[0][0], held[1][0]  # its binding goes on up either edge into the fist; what comes out above that is a fold, and has none
+        share = tuple(x / ROUND for x in bare)
+        how = {"hem": None if fine else "wool_dark_worn", "folded": bare, "ways": others, "rim_": FINER}
         top, _, _ = drape.sheet(p, got, ROUND, DEEP_, "wool_oat_worn", 1, False, 0.0065, stripes, **how)
         under, _, _ = drape.sheet(p, got, ROUND, DEEP_, "wool_oat_worn", 1, True, -0.0035, stripes, **how)
-        drape.bound(p, top, under, "wool_dark_worn", "wool_oat_worn")
+        drape.bound(p, top, under, "wool_dark_worn", "wool_oat_worn", share)
         handful(p)
         cuff(p)
         if not fine:
@@ -900,7 +910,7 @@ def standing(ways, held, mended):
             wrist = where("stand_wrapped", "Torso").inverted() @ where("stand_wrapped", "HandL").translation
             for spot, turn in ((wrist + Vector((-0.07, -0.03, -0.05)), 25), (Vector((0.10, 0.27, -0.13)), -50)):  # the grease of its own hands, and of others'
                 drape.patch(p, got, 1, ROUND, DEEP_, *drape.nearest(got, spot, ROUND, DEEP_), 0.19, 0.17, "held", 0.0118, turn, (18, 16), ways=others)
-            drape.stitched(p, got, "hem_stitch", 6 * FINER, 0.0088, others, FINER)
+            drape.stitched(p, got, "hem_stitch", 6 * FINER, 0.0088, others, FINER, share)
         out.append(p.done())
     return out
 
@@ -916,7 +926,7 @@ def lie(ob, pose, far):
     apart = (POSES[pose].get("Thigh", (0, 0, 0))[0] - POSES[pose].get("ThighL", (0, 0, 0))[0]) / 2
     for k in keys:
         k.value, k.slider_min = 0, -1
-    rows = (([(far[0], None), *((q, k) for w, q, k in said if w == "arm")], 1 - share, a), ([(q, k) for w, q, k in said if w == "bent" or w == "arm" and q > forward("holds") - 1], share, a),
+    rows = (([(far[0], None), *((q, k) for w, q, k in said if w == "loose" or w == "arm" and abs(q - forward("holds")) > 1)], 1 - share, a), ([(q, k) for w, q, k in said if w == "bent" or w == "arm" and q > forward("holds") - 1], share, a),
             ([(0.0, None), *((q, k) for w, q, k in said if w == "step")], 1, apart))
     for row, on, at_ in rows:
         if len(row) < 2:
