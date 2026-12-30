@@ -241,7 +241,7 @@ func _perform(verb: String, args: Array) -> void:
 		"mast": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillParasol.AT + MillParasol.LEVER, ARM): sim.mast()
 		"wrist": sim.wrist()
 		"lean": sim.lean()
-		"unstrap": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillRing.CLAMP, ARM): sim.unstrap()
+		"unstrap": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillRing.HANDLE, ARM): sim.unstrap()
 		"hook": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillGate.HOOK, ARM): sim.hook()
 		"bolt": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillGate.BOLT, ARM): sim.bolt()
 		"enter":

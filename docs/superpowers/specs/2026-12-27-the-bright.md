@@ -232,6 +232,74 @@ SEEN FROM 1 M    Thirty-five empty slots with a name under each: who has it. Fol
 LEAVES OUT    Boxes with labels. Bottles. Red crosses.
 ```
 
+## The ship behind the deck, before she is modelled
+
+All that is seen of her from the *Harrow*, and on the way over. On her deck none of it shows.
+
+**Four lives.** *One of the hurt* comes by boat to the wide door under the edge of the deck, is sorted on the table behind it, goes along the round
+walk to a long ward, and is asleep within the hour. Woken, he goes up to the short ward on the deck, where there is a window, and sits with the next.
+*One watt* is made in front of the shade, comes down the stem, and works a pump, a lamp or a warm hand; what is left of it goes out by a fin that never
+sees the sun. *One breath* comes out of a round bottle by the plant, and goes back in without its damp and its foul air. *One nurse, at the end of a
+night*, went down the line outside five wards and set the shutters by hand, a little more or a little less.
+
+```
+NAME          The Parasol, from behind. The five long wards are the hand.
+WHAT IT DOES  Keeps a hundred and sixty people asleep, in five rooms, so that nothing that goes wrong in one of them goes wrong in all.
+REAL TRADE    A pavilion hospital: long wards standing apart, each with its own air, joined at one end by one walk. The shutters are what small
+              craft have now: polished slats over a black plate. Shut, they lose a twenty-fifth of what the plate would; open, most of it.
+              Invented: how long people keep.
+HOW           The long wards spread from the stem like fingers, so that none of them sees much of another, and each looks at the black sky with
+              its belly. On its back a white quilt, on its belly a black plate behind slats. Slats shut, it stays warm on its own breath. Slats
+              open, it goes down to four degrees and stops there. No machine for cold anywhere.
+WHY SO        A round shade has room for a hand and not for a street. And people who are kept in one great hall catch one great cold.
+WHO MINDED IT Nine nurses. A line runs along every ward outside, at the height of a hand, and at each bay there is a grip to turn the slats by.
+A HUNDRED YEARS LATER   The boats are gone and their forks stand open, all twelve. Eleven of the hoses they fed by were coiled and tied. The
+              twelfth hangs out as it was let go, for nobody was left to coil it. The seam in the shade went while two wards were still full:
+              somebody hung sheets of the shade's own film over those two, and the light has browned them ever since, and everything else that
+              stands further out than the seam's near end. Nearer in she is as white as she was. The slats stand as each bay was last set.
+THE PLAYER    Comes up under her with nothing on but its own lamp and one small light that is still going, over the name. Follows the hand line
+              up over the edge to the lock.
+SEEN FROM 700 M  Black on a black disc with a burning rim: a hand of five fingers, unequal, spread out from under a square plate, and on the
+              other side a long arm of empty forks. What moves is the light: it goes down the fingers one after another.
+SEEN FROM 1 M A grip on a slat, worn bright on one side. The line's end, spliced and whipped. Words by the wide door: LEAVE THEM ON THE BOARD.
+              WE WILL COME OUT TO YOU.
+SOUND         Asleep: none; there is nothing to carry it. Holding on to her: ticking, that comes and goes round.
+LEAVES OUT    Red crosses. A boat. Rust, runs, anything that drips. Windows with somebody at home. Guns, and dishes. A second lamp.
+```
+
+> The disc had been a coin, and then a plate, and then there was no sky but a line of fire round the edge of things. The walker's own lamp found
+> nothing. Then, a long way up, something white began at one end and was drawn along, as a finger is drawn along a sill, and it was a ward, as long as
+> a street, and it went out, and the next one came. There were five. Past them stood an arm with forks along it, in pairs, all of them open. The
+> walker counted twelve, and at the last one a hose hung out. Then it was dark again, but not quite, for there was a lamp. It was very small. It was
+> over a name. Under the lamp a line went up over the edge, and it had been spliced, once, by somebody with time.
+
+**The sums.** Sun there, 15 kW a square metre; on the whole shade, 170 MW, which none of what follows would survive.
+
+| What | How much | So |
+|---|---|---|
+| Sleepers | 20 bays of eight. Bays 5 m, wards of 4, 5, 5, 3 and 3 | 160, in drums 5.8 m across |
+| Heat to lose | At 18 °C a body burns between an eighth and a quarter of what it does warm ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC7859156/), [older one](https://www.ahajournals.org/doi/pdf/10.1161/01.CIR.26.2.292)): some 10 to 20 W. All of them, 3 kW at the most, and the wards' lamps and pumps as much again | A black plate at 4 °C loses 300 W/m². Two square metres of shutter to a bay would do it; there are seven, for the day some of them stick |
+| Shutters | Slats shut, 0.04 of a black plate ([Pioneer's](https://arxiv.org/pdf/0710.0191)) | From 12 W to nearly 300 W for each square metre, by hand |
+| Fins | 150 kW of machines at 17 °C needs 106 m² seen from both sides | One fin does it. There are three, for this is a hospital. One was never unfolded |
+| Air | 0.84 kg of oxygen a day for whoever is up ([NASA](https://ntrs.nasa.gov/api/citations/20210013975/downloads/Life%20Support%20Presentation%20to%20Space%20Portal%2004_21_2021%20V2.pdf)): nine nurses and the sleepers, 24 kg a day; all awake, 142 | 17 t for two years, or four months of everybody. Four bottles 3.8 m across hold 115 m³ and that takes 15 of it; the rest is what it is mixed with, and water |
+| Boats | 169 people. Twelve boats of fifteen | Twelve pairs of forks. 180 seats |
+| Getting there | From Earth's road round the sun to this one: 9.5 km/s to leave and 13 to stay | At 50 km/s out of the bell, 860 t for 1,500 t of ship. Four tanks; two were dropped on the way in, and their straps stand open. The other two are dry |
+| Her own light | A dark plate of a quarter of a square metre, on the edge the light goes over, 17 s in each five minutes, at a twentieth of what it gave when new | 10 W, all round the clock. It is one small lamp |
+| Light off the shade | When the light lies on her deck, 5.6 MW falls there. A third comes back up, and most of that down again | 100 W/m² on whatever sticks out from under the deck: as bright as a grey day |
+| Light off the *Harrow* | When it lies on her stern, 740 m off | 1 W/m² on the *Parasol's* dark side, for some 17 s: as bright as a room with the lamps on |
+
+She was looked at from the outside in the order one comes to her, and what each of these is for can be told from its shape. Where the light of a
+hundred years could reach she is brown, with a hard edge to it at 20 m from the stem and another at 50. That edge is the one mark on her that
+nobody made.
+
+**As she was made.** Five things light her, and each has its cause: the shaft through the tear, wherever it is just then; what it throws up off her own
+deck or a ward and the shade throws down again; the *Harrow's* stern, when the light lies there; the rim, faintly, on what looks out or up; and the one
+lamp over the name. Which of them reaches what was worked out in Blender once and is on her pages; how strong each is just now is worked out in the
+shader. Two of them are stronger than the sums say, so that one can see her at all: the *Harrow's* stern and the rim. From 700 m she is therefore grey on
+black and not black on black. The rim is a line that is never thinner than a pixel and grows fainter instead; film throws light on past it and little to
+the side, so it is brightest in line with the sun. Nothing on her may go through a tank: the script refuses to make her if a strut does. What is called
+Copy in the model stands for her deck as seen from afar, and is put away when somebody is on it.
+
 ## Measured
 
 Metres from the foot of the mast, on the deck: x out along her side, z along it, y up, towards the sun. Nothing falls anywhere here; feet hold to steel.

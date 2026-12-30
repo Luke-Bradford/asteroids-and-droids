@@ -25,10 +25,10 @@ var _bolt: Node3D
 var _reed: Node3D
 var _swing := 0.0
 var _fit: Fitted
-var _lit: Node3D
+var _lit := Node3D.new()
 
 
-func setup(g: MillGame) -> void: game = g; position = MillGate.AT; ring.setup(g); add_child(ring)
+func setup(g: MillGame) -> void: game = g; position = MillGate.AT; ring.setup(g); add_child(ring); add_child(_lit)
 
 
 func here() -> bool: return MillGate.within(game.body.position)
@@ -83,7 +83,7 @@ func _dress() -> void:
 				"HouseShade": m.layers = SHUTS; var dark := StandardMaterial3D.new(); dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dark.albedo_color = Color.BLACK; dark.cull_mode = BaseMaterial3D.CULL_DISABLED; m.material_override = dark
 				# The star is a sheet of light drawn over all that is seen through. The panes are nearer than that, so they come after it.
 				"HouseWindow": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name.ends_with("glass"): m.get_surface_override_material(k).render_priority = 3
-	_lit = Node3D.new(); add_child(_lit); _fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
+	_fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
 	for l: Node in _lit.get_children(): if l is Light3D: (l as Light3D).shadow_caster_mask &= ~SHUTS
 
 
