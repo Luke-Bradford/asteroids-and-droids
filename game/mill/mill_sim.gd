@@ -871,7 +871,7 @@ func aim() -> Array[String]:
 		return ["Wake the pilot", "It is a pillar on the floor below, and has nothing to live on."]
 	if not flags.has("ground"): return ["Feed the ship", "Its mouths are in the wall. They want power, and then anything at all."]
 	if not flags.has("hall"): return ["Light the hall", "Something is missing from its panel. The ship can make what it has the stuff for."]
-	if not armed: return ["Find your cutter", "Something has it, over on the dark side. The ship could make you another."]
+	if not armed and not flags.has("commons"): return ["Find your cutter", "Something has it, over on the dark side. The ship could make you another."]
 	if not flags.has("hauler") and not flags.has("mill"): return ["Something is alive under the wreck", "Nothing may lie on it. How is your own affair." if shape == "climber" or not flags.has("climber") and items.values().all(func(i: Dictionary) -> bool: return i.kind != "Husk" or i.where == "gone") else "It was not the only one here. The other was built to climb, and the ship can learn a shape."]
 	if not flags.has("mill"):
 		if tripped: return ["Start Mill 1", "The pilot was asked for more than it had."]

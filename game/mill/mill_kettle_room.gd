@@ -72,28 +72,28 @@ func round_of(k: int) -> float: return (aft.round_of(k) if _built else 0.0) if k
 # --- as it is built ---------------------------------------------------------------------------------
 
 func _build() -> void:
-	_built = true; var hall := game.view.hall; fitted = Fitted.new(MESS)
+	var hall := game.view.hall; fitted = Fitted.new(MESS); await game.ahead.breath()
 	if not hall.pieces.has("KettlePass"): hall._load(PATH)
 	if not hall.pieces.has("AftBeds"): hall._load(MillAftRoom.PATH)
-	hall.wear(fitted, {}, true); hall.wear(Fitted.new(AFT), {}, true)
+	hall.wear(fitted, {}, true); hall.wear(Fitted.new(AFT), {}, true); await game.ahead.breath()
 	var was := hall.filth; hall.filth = 0.25; hall.aired = false
-	var passage := _put("KettlePass", Vector3.ZERO); var mess := _put("KettleMess", Vector3.ZERO); for more: String in ["KettlePorch", "KettleWare"]: _put(more, Vector3.ZERO)
+	var passage := _put("KettlePass", Vector3.ZERO); var mess := _put("KettleMess", Vector3.ZERO); for more: String in ["KettlePorch", "KettleWare"]: await game.ahead.breath(); _put(more, Vector3.ZERO)
 	MillSolid.like(_put("KettleTable", Vector3(0.6, 0, -15.9)))
-	_shell(); var door: float = MillKettle.FACES[MillKettle.DOOR][1].z
+	await game.ahead.breath(); _shell(); await game.ahead.breath(); var door: float = MillKettle.FACES[MillKettle.DOOR][1].z
 	for w in 2:
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.position.z = 0.0 if w == 0 else door; add_child(b); var m := _put("KettleLeaf", Vector3.ZERO, 0.0, true); m.reparent(b, false); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(1.10, 2.1, 0.09); c.shape = x; c.position.y = 1.06; b.add_child(c); b.set_meta("hoar", MillKettle.WAYS[w]); _leaves.append(b)
 	for k in 4:
 		var at := MillLock.grip(FIRST + k) - MillKettle.AT; var h := Node3D.new(); h.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(MillLock.WHEELS[FIRST + k][1])), at); add_child(h); _put("KettleHub", Vector3.ZERO).reparent(h, false); var rim := Node3D.new(); h.add_child(rim); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(rim, false); _hubs.append(rim)
 	hall.filth = was; hall.aired = true
 	# Toward the passage is -z from the hatch and +z from the inner door. It grows out into the room, and leans to where it comes from.
-	_feathers("hatch", _leaves[0].get_child(0), _leaves[0], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z < -0.4 else 0.0, Vector3.FORWARD)
-	_feathers("door", _leaves[1].get_child(0), _leaves[1], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z > 0.4 else 0.0, Vector3.BACK)
-	_feathers("hoops", passage, self, TAKES, func(p: Vector3, n: Vector3) -> float: return 0.0 if p.z > -0.05 or p.z < door + 0.3 or absf(p.x) > 1.21 or n.dot(Vector3(-p.x, 1.1 - p.y, 0)) < -0.2 else (1.0 if p.z > -0.45 else 0.55), Vector3.FORWARD)
-	_feathers("window", mess, self, TAKES, func(p: Vector3, n: Vector3) -> float: return _leaks(p) * smoothstep(0.045, 0.0, maxf(absf(p.x) - PANE.x * 0.5, absf(p.y - 1.5) - PANE.y * 0.5)) if p.z < -19.0 and absf(p.x) < 1.6 and n.z > -0.2 else 0.0, Vector3.BACK, 0.42)
+	await _feathers("hatch", _leaves[0].get_child(0), _leaves[0], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z < -0.4 else 0.0, Vector3.FORWARD)
+	await _feathers("door", _leaves[1].get_child(0), _leaves[1], TAKES, func(p: Vector3, n: Vector3) -> float: return (0.35 + 0.65 * _rimmed(p)) if n.z > 0.4 else 0.0, Vector3.BACK)
+	await _feathers("hoops", passage, self, TAKES, func(p: Vector3, n: Vector3) -> float: return 0.0 if p.z > -0.05 or p.z < door + 0.3 or absf(p.x) > 1.21 or n.dot(Vector3(-p.x, 1.1 - p.y, 0)) < -0.2 else (1.0 if p.z > -0.45 else 0.55), Vector3.FORWARD)
+	await _feathers("window", mess, self, TAKES, func(p: Vector3, n: Vector3) -> float: return _leaks(p) * smoothstep(0.045, 0.0, maxf(absf(p.x) - PANE.x * 0.5, absf(p.y - 1.5) - PANE.y * 0.5)) if p.z < -19.0 and absf(p.x) < 1.6 and n.z > -0.2 else 0.0, Vector3.BACK, 0.42)
 	var patchy := FastNoiseLite.new(); patchy.seed = 12; patchy.frequency = 1.1
-	_feathers("rims", passage, self, ["kettle_bare", "copper", "alu", "lagging"] as Array[String], func(p: Vector3, _n: Vector3) -> float: var in_ := smoothstep(0.75, 0.10, -p.z) + 0.45 * smoothstep(0.50, 0.12, p.z - door); return in_ * smoothstep(0.02, 0.34, patchy.get_noise_3dv(p * 2.0)) * (1.0 if absf(p.x) < 0.72 or p.y > 2.4 else 0.0), Vector3.FORWARD)
-	_whitens("hatch", _leaves[0].get_child(0)); _whitens("door", _leaves[1].get_child(0)); _whitens("hoops", passage)
-	_glazed(door); _grains(door); _ferns(); _crusted(); _weightless(); long_way = MillLongWay.new(); aft = MillAftRoom.new(); add_child(long_way); long_way.setup(self); add_child(aft); aft.setup(self); show_as(0.0)
+	await _feathers("rims", passage, self, ["kettle_bare", "copper", "alu", "lagging"] as Array[String], func(p: Vector3, _n: Vector3) -> float: var in_ := smoothstep(0.75, 0.10, -p.z) + 0.45 * smoothstep(0.50, 0.12, p.z - door); return in_ * smoothstep(0.02, 0.34, patchy.get_noise_3dv(p * 2.0)) * (1.0 if absf(p.x) < 0.72 or p.y > 2.4 else 0.0), Vector3.FORWARD)
+	await game.ahead.breath(); _whitens("hatch", _leaves[0].get_child(0)); _whitens("door", _leaves[1].get_child(0)); _whitens("hoops", passage)
+	_glazed(door); _grains(door); _ferns(); _crusted(); _weightless(); long_way = MillLongWay.new(); aft = MillAftRoom.new(); add_child(long_way); add_child(aft); await game.ahead.breath(); await long_way.setup(self); await game.ahead.breath(); await aft.setup(self); _built = true; show_as(0.0)
 
 
 func _put(name: String, at: Vector3, yaw := 0.0, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, yaw, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(self, false); return m
@@ -142,11 +142,14 @@ func _feathers(name: String, m: MeshInstance3D, on: Node3D, metals: Array, likes
 	for t in range(0, tris.size(), 3):
 		var n := (tris[t + 2] - tris[t]).cross(tris[t + 1] - tris[t]); var area := n.length() * 0.5; if area < 1.0e-7: continue
 		var like: float = likes.call((tris[t] + tris[t + 1] + tris[t + 2]) / 3.0, n.normalized()); for c in 3: like = maxf(like, likes.call(tris[t + c], n.normalized()))
+		if t % 1536 == 0: await game.ahead.breath()
 		if like <= 0.0: continue
 		sum += area * like; sums.append(sum); from.append(t)
 	if sums.is_empty(): return
+	await game.ahead.breath()
 	var rng := RandomNumberGenerator.new(); rng.seed = 9 + name.length(); var stand: Array[Array] = [[], [], []]
 	for k in MANY[name] if game.settings.quality > 0 else MANY[name] / 2:
+		if k % 64 == 0: await game.ahead.breath()
 		var at := Vector3.ZERO; var n := Vector3.ZERO; var like := 0.0
 		for tried in 6:  # a face may be long, and damp at one end of it only
 			var t := from[mini(sums.bsearch(rng.randf() * sum), from.size() - 1)]; var u := rng.randf(); var v := rng.randf(); if u + v > 1.0: u = 1.0 - u; v = 1.0 - v
@@ -214,7 +217,7 @@ func _grains(z: float) -> void:
 
 ## Until there is a floor there, what lies there is held; and where a hot thing has drifted to is told to whoever does the sums.
 func step(_dt: float) -> void:
-	var near := anybody(); if near and not _built: _build()
+	var near := anybody(); if near and not _built: game.ahead.now(self)
 	if game.follows(): return
 	for id: int in game.things:
 		var i: Dictionary = game.sim.items[id]; if i.where != "world": continue

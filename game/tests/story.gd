@@ -67,6 +67,8 @@ func _ends() -> void:
 
 func _aims() -> void:
 	var s := _late(); s.flags.erase("row"); s.flags.erase("door"); var a := s.aim()[0]; s.flags.row = true; var b := s.aim()[0]; s.flags.door = true; var c := s.aim()[0]; ok(a != b and b != c and c == "Stop the works", "%s, %s, %s" % [a, b, c])
+	# What the creature has made off with is asked for only while everything else waits on it.
+	s.armed = false; ok(s.aim()[0] == c, "without a cutter it still says what comes next: %s" % s.aim()[0]); s.flags.erase("commons"); ok(s.aim()[0] == "Find your cutter", "but not before anybody has got through: %s" % s.aim()[0]); s.flags.commons = true; s.armed = true
 	for id: String in ["lance", "intake", "grinder"]: s.lever(id)
 	var d := s.aim()[0]; s.lever("commons"); ok(d != c and s.aim()[0] == "Keep still", "%s, %s" % [d, s.aim()[0]]); s.flags.ended = true; ok(s.aim()[0] not in [c, d, "Keep still"], "and on: " + s.aim()[0])
 

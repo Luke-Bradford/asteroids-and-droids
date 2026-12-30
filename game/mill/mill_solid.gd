@@ -27,6 +27,32 @@ static func like(m: MeshInstance3D) -> StaticBody3D:
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = _shapes[by]; b.add_child(c); b.collision_mask = 0; m.add_child(b); return b
 
 
+## The same, but for a great piece that is built ahead of time (mill/mill_ahead.gd): the engine takes half a second over a room's shell in one, so it is
+## given it by handfuls.
+const HANDFUL := 2500 ## faces
+static func slowly(m: MeshInstance3D, ahead: MillAhead) -> StaticBody3D:
+	var by: Mesh = m.get_meta(PLAIN, m.mesh); if _shapes.has(by) or _faces(by) <= HANDFUL * 4: return like(m)
+	var b := StaticBody3D.new(); b.collision_mask = 0; m.add_child(b)
+	if _handfuls.has(by):
+		for s: Shape3D in _handfuls[by]: await ahead.breath(); _hangs(b, s)
+		return b
+	# Kept for the next only once it is whole: the ship may be left in the middle of this.
+	var all: Array[Shape3D] = []
+	for k in by.get_surface_count():
+		await ahead.breath(); var part := by.surface_get_arrays(k); var at: PackedVector3Array = part[Mesh.ARRAY_VERTEX]; var ids: PackedInt32Array = part[Mesh.ARRAY_INDEX]
+		for from in range(0, ids.size(), HANDFUL * 3):
+			await ahead.breath(); var tris := PackedVector3Array(); for i in ids.slice(from, from + HANDFUL * 3): tris.append(at[i])
+			var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(tris); all.append(s); _hangs(b, s)
+	_handfuls[by] = all; return b
+
+
+static var _handfuls := {}
+static func _hangs(b: StaticBody3D, s: Shape3D) -> void: var c := CollisionShape3D.new(); c.shape = s; b.add_child(c)
+static func _faces(m: ArrayMesh) -> int:
+	var n := 0; for k in m.get_surface_count(): n += m.surface_get_array_index_len(k) / 3
+	return n
+
+
 ## Solid to only so much of its mesh as is made of `what`: a wall's cupboards and stairs, and not every weld behind them.
 static func some(m: MeshInstance3D, what: Array[String]) -> StaticBody3D:
 	var tris := PackedVector3Array()
