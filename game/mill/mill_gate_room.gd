@@ -22,7 +22,7 @@ var _fit: Fitted
 var _lit := Node3D.new()
 
 
-func setup(g: MillGame) -> void: game = g; position = MillGate.AT; ring.setup(g); add_child(ring)
+func setup(g: MillGame) -> void: game = g; position = MillGate.AT; ring.setup(g); add_child(ring); add_child(_lit)
 
 
 func here() -> bool: return MillGate.within(game.body.position)
@@ -71,7 +71,7 @@ func _dress() -> void:
 			match n:
 				"HouseLever": _bolt = m
 				"HouseReed": _reed = m
-	add_child(_lit); _fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
+	_fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
 
 
 ## How much more stands on the pan out here than on the one in the pen, in kilos. The balance is for looking at: no rule asks it anything.
