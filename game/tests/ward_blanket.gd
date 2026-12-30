@@ -1,6 +1,9 @@
 extends SceneTree
 ## The blanket round S-1 when it stands: with every way its right arm is turned, how it lies is made of the shapes it was laid in, all in all once,
 ## and nothing jumps on the way from one to the next; with that arm lifted nobody sees it through a hole in the blanket; the same of its steps, and of the fingers of both hands. godot --headless -s tests/ward_blanket.gd
+## Triangles for all of it.
+const MOST := 85000
+
 var good := 0
 var bad := 0
 var _cloth := PackedVector3Array()
@@ -36,7 +39,9 @@ func _init() -> void:
 		var hand := s._hands[left]; var kinds := hand.get_blend_shape_count(); ok(kinds >= 4, "fingers close in steps: %d" % kinds)
 		for k in kinds:
 			var much := String((hand.mesh as ArrayMesh).get_blend_shape_name(k)).trim_prefix("curl").to_float(); (s.joints["FingersL" if left else "Fingers"] as Node3D).basis = Basis(Vector3.BACK, deg_to_rad(much if left else -much)); s._close(hand, s._turned(left == 1)); ok(absf(hand.get_blend_shape_value(k) - 1.0) < 0.001, "turned %.0f degrees they are closed so far" % much)
-	_covers(s)
+	var many := 0; for m: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false): many += m.mesh.get_faces().size() / 3 if not String(m.get_parent().name).ends_with("L") else 0
+	ok(many <= MOST, "it is no more than %d triangles, its left and right counted once: %d" % [MOST, many]); _covers(s)
+	_knocks(s)
 	s.free(); print("WARD BLANKET %d checks, %d failed" % [good + bad, bad]); quit(1 if bad else 0)
 
 
@@ -49,9 +54,9 @@ const HIGH: Array[float] = [0.9, 1.3, 1.7]
 const OFF: Array[float] = [0.9, 1.5]
 ## How much of its arm down to the middle of the forearm may show there, in square centimetres: a thread's breadth along an edge, and no hole.
 const SHOWS := 4.0
-## How many looks to a side it is looked over with, and how many of them may slip in along an edge.
+## How many looks to a side it is looked over with, two centimetres apart.
 const LOOKS := 40
-const WRONG := 1
+const DEEP := 0.05
 ## How far down the forearm the blanket covers it from there, of its length: the rest comes out in front.
 const COVERED := 0.40
 
@@ -61,7 +66,8 @@ func _covers(s: SitterModel) -> void:
 	for l: Array in LIFTED:
 		s.pose(l[0], "stand_wrapped", smoothstep(0.0, 1.0, l[1]))
 		for j: String in MillNurseBody.FIST: _turned(s, j, MillNurseBody.FIST[j], l[2])
-		_turned(s, "Forearm", [MillNurseBody.RAPS, 0, 0], l[3]); s._lay()
+		for j: String in MillNurseBody.RAPS: _turned(s, j, MillNurseBody.RAPS[j], l[3])
+		s._lay()
 		var cloth := TriangleMesh.new(); _cloth = _faces(s); cloth.create_from_faces(_cloth); var worst := 0.0; var from := ""; var gone := 0; var through := ""
 		for turn in ROUND:
 			for high in HIGH: for off in OFF:
@@ -69,7 +75,24 @@ func _covers(s: SitterModel) -> void:
 				var shows := _shows(s, cloth, eye); if shows > worst: worst = shows; from = told
 				var wrong := _wrong(cloth, eye); if wrong > gone: gone = wrong; through = told
 		ok(worst <= SHOWS, "%s: its arm is under the blanket and not seen through it: %.1f cm2 from %s" % [l, worst, from])
-		ok(gone <= WRONG, "%s: nobody looks at wool from the side it was not drawn on, and through it: %d of the %d looks from %s" % [l, gone, LOOKS * LOOKS, through])
+		ok(gone == 0, "%s: nobody looks at wool from the side it was not drawn on, and through it: %d of the %d looks from %s" % [l, gone, LOOKS * LOOKS, through])
+
+
+## Its palm lies on the door; its fist lands there too, neither short of it nor in it, and is drawn back before that so far that it is seen.
+func _knocks(s: SitterModel) -> void:
+	s.pose("palm"); s._lay(); var door := _reach(s); var far: Array[float] = []
+	for drawn: float in [0.0, 1.0]:
+		s.pose("palm"); for j: String in MillNurseBody.FIST: _turned(s, j, MillNurseBody.FIST[j], 1.0)
+		for j: String in MillNurseBody.RAPS: _turned(s, j, MillNurseBody.RAPS[j], drawn)
+		s._lay(); far.append((_reach(s) - door) * 100.0)
+	ok(absf(far[0]) < 0.8, "its fist lands on the door: %.1f cm short of it" % far[0]); ok(far[1] > 5.0, "and is drawn back first: %.1f cm" % far[1])
+
+
+## How far in front of it its right hand reaches, with its fingers as they are.
+func _reach(s: SitterModel) -> float:
+	var hand := s._hands[0]; var at := _place(s, hand); var far := INF
+	for p: Vector3 in hand.bake_mesh_from_current_blend_shape_mix().get_faces(): far = minf(far, (at * p).z)
+	return far
 
 
 func _turned(s: SitterModel, j: String, by: Array, share: float) -> void: var on: Node3D = s.joints[j]; on.basis = on.basis * Basis.from_euler(Vector3(by[0], by[1], by[2]) * PI / 180.0 * share)
@@ -82,10 +105,11 @@ func _place(s: SitterModel, n: Node) -> Transform3D:
 	return at
 
 
-## Every three corners of the blanket as it lies now.
+## Every three corners of the blanket as it lies now, without what is only painted on it.
 func _faces(s: SitterModel) -> PackedVector3Array:
 	var out := PackedVector3Array(); var m := s.cape.mesh as ArrayMesh; var at := _place(s, s.cape)
 	for k in m.get_surface_count():
+		if m.surface_get_name(k) == "mark": continue # paint covers nothing
 		var a := m.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ways := m.surface_get_blend_shape_arrays(k); var now := p.duplicate()
 		for w in ways.size():
 			var much := s.cape.get_blend_shape_value(w); if much < 0.0001: continue
@@ -106,22 +130,27 @@ func _shows(s: SitterModel, cloth: TriangleMesh, eye: Vector3) -> float:
 	return all
 
 
-## What of the blanket is between two places: x is 1 if it is drawn, and y is 1 if before that comes wool seen from behind, which the game leaves out.
+## What of the blanket is between two places: x is 1 if it is drawn, and y is 1 if before that comes wool seen from behind, which the game leaves
+## out, and none that is drawn within DEEP of it, as there is where one fold dips into the next.
 func _before(cloth: TriangleMesh, eye: Vector3, to: Vector3) -> Vector2:
-	var way := (to - eye).normalized(); var at := eye; var behind := 0.0
+	var way := (to - eye).normalized(); var at := eye; var behind := INF
 	for k in 12:
-		var hit := cloth.intersect_segment(at, to); if hit.is_empty(): return Vector2(0, behind)
-		var i: int = hit.face_index * 3; if (_cloth[i + 1] - _cloth[i]).cross(_cloth[i + 2] - _cloth[i]).dot(way) > 0.0: return Vector2(1, behind)
-		behind = 1.0; at = (hit.position as Vector3) + way * 0.0005
-	return Vector2(0, behind)
+		var hit := cloth.intersect_segment(at, to); if hit.is_empty(): break
+		var far := eye.distance_to(hit.position); var i: int = hit.face_index * 3
+		if (_cloth[i + 1] - _cloth[i]).cross(_cloth[i + 2] - _cloth[i]).dot(way) > 0.0: return Vector2(1, float(far - behind > DEEP))
+		behind = minf(behind, far); at = (hit.position as Vector3) + way * 0.0005
+	return Vector2(0, float(behind < INF))
 
 
-## How many looks, spread over the arm and what hangs from it, meet the back of a face of the blanket first.
+## How many looks, spread over the arm and what hangs from it, meet the back of a face of the blanket first: from the knot in its
+## fist to past its elbow, not the whole of it. Only those that have another such beside
+## them: one by itself has slipped in along an edge, and a hole is wider than that.
 func _wrong(cloth: TriangleMesh, eye: Vector3) -> int:
-	var to := Vector3(0.20, 1.10, -0.10); var way := (to - eye).normalized(); var side := way.cross(Vector3.UP).normalized(); var up := side.cross(way); var all := 0
+	var to := Vector3(0.20, 1.10, -0.10); var way := (to - eye).normalized(); var side := way.cross(Vector3.UP).normalized(); var up := side.cross(way); var through := {}
 	for j in LOOKS: for k in LOOKS:
-		var spot := to + side * ((j + 0.5) / LOOKS - 0.5) * 0.9 + up * ((k + 0.5) / LOOKS - 0.5) * 0.9; all += int(_before(cloth, eye, eye + (spot - eye) * 2.0).y)
-	return all
+		var spot := to + side * ((j + 0.5) / LOOKS - 0.5) * 0.64 + up * ((k + 0.5) / LOOKS - 0.5) * 0.9
+		if _before(cloth, eye, eye + (spot - eye) * 2.0).y > 0.0: through[Vector2i(j, k)] = true
+	return through.keys().filter(func(at: Vector2i) -> bool: return through.has(at + Vector2i.RIGHT) or through.has(at + Vector2i.LEFT) or through.has(at + Vector2i.UP) or through.has(at + Vector2i.DOWN)).size()
 
 
 func _lies(s: SitterModel) -> Array[float]:

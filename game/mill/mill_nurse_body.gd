@@ -11,14 +11,15 @@ const STRIDE := 1.15
 const SWINGS := 21.0
 const BENDS := 38.0
 const ARMS := 9.0
-## What a hand that knocks has more than one that lies on a door: it is shut, and a little back.
-const FIST := {"Fingers": [0, 0, -86], "Thumb": [-11.6, 47.6, 7.0], "UpperArm": [-10, 0, 0]}
+## What a hand that knocks has more than one that lies on a door: it is shut, and so far back that its knuckles are at the door and not in it.
+const FIST := {"Fingers": [0, 0, -86], "Thumb": [-21.4, 1.3, 26.7], "UpperArm": [-10, 0, 0], "Forearm": [0, 0, 6]}
 ## Before it gets up it takes the blanket together in its left hand, and its right comes in under it: how much of RISES that is, and when it is shut.
 const TAKES := 0.24
 const SHUT := 0.14
 const CLUTCH := ["UpperArm", "Forearm", "Hand", "Fingers", "Thumb", "UpperArmL", "ForearmL", "HandL", "FingersL", "ThumbL"]
-## How far a knock goes, in degrees at the elbow, and how fast it comes back.
-const RAPS := 24.0
+## How far its fist is drawn back for a knock, more from the wrist than from the elbow, which is in the blanket; and how many seconds before it lands that begins, is done, and turns into the blow.
+const RAPS := {"Forearm": [0, 0, 8], "Hand": [0, 0, 32]}
+const DRAWN := Vector3(0.45, 0.16, 0.08)
 ## How far its head turns to either side and up or down, in radians, and how fast it follows.
 const NECK := Vector2(1.15, 0.7)
 const LOOKS := 2.2
@@ -40,7 +41,8 @@ var _how := ""
 var _share := 0.0
 var _fist := 0.0
 var _head := Vector2.ZERO
-var _lean := 0.0
+## How long until it knocks again.
+var _next := 0.0
 var _jerk := 0.0
 var _tick := 0.0
 var _pads := 0.0
@@ -61,14 +63,14 @@ func hand() -> Vector3: return (model.joints.Hand as Node3D).global_position if 
 
 
 func cracks() -> void: _jerk = 1.0
-func raps() -> void: _lean = 1.0
+func raps() -> void: _next = MillNurse.KNOCK
 
 
 func show_as(dt: float) -> void:
 	var s := game.sim; var n := s.parasol.nurse; visible = n.home or n.what != MillNurse.CROSSES and game.parasol.visible; if not visible: return
 	if model == null: _build()
 	_above(n, dt)
-	_jerk = move_toward(_jerk, 0.0, dt * 3.0); _lean = move_toward(_lean, 0.0, dt * 5.0)
+	_jerk = move_toward(_jerk, 0.0, dt * 3.0)
 	if n.what >= MillNurse.WAITS: _up = move_toward(_up, 1.0, dt / RISES)
 	elif n.what < MillNurse.WAITS: _up = 0.0
 	model.blanket.visible = _up < SHUT; model.cape.visible = not model.blanket.visible
@@ -108,7 +110,9 @@ func _holds(n: MillNurse, dt: float) -> void:
 	_share = move_toward(_share, 1.0 if _how == to and to != "" else 0.0, dt * EASES * 0.5); _fist = move_toward(_fist, 1.0 if n.what == MillNurse.KNOCKS else 0.0, dt * 3.0)
 	if _how != "" and _up >= 1.0: model.pose(_how, "stand_wrapped", smoothstep(0.0, 1.0, _share))
 	if _fist > 0.0: _more(FIST, _fist)
-	if _lean > 0.0: _more({"Forearm": [RAPS * _lean, 0, 0]}, 1.0)
+	# Back, and it lands when it is heard.
+	_next = maxf(0.0, _next - dt) if n.what == MillNurse.KNOCKS else MillNurse.KNOCK
+	if n.what == MillNurse.KNOCKS: _more(RAPS, (1.0 - smoothstep(DRAWN.y, DRAWN.x, _next)) * smoothstep(0.0, DRAWN.z, _next))
 
 
 ## A leg goes forward with its knee bent and comes back straight, and the whole of it sinks a little between.
