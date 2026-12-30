@@ -220,11 +220,25 @@ func fix(n: int, at: Transform3D, where: Vector3, face: Vector3, other := -1) ->
 	if items[n].where != "world" or not items[n].has("steel"): return -1
 	var t := Transform3D(Basis(at.basis.get_rotation_quaternion()), at.origin); items[n].at = t.origin; items[n].turn = t.basis.get_rotation_quaternion()
 	if other < 0:
-		var into := t.affine_inverse(); for p: Dictionary in MillSteel.weld(where, face): p.at = into * p.at; items[n].steel.pins.append(p)
+		var into := t.affine_inverse(); var pins := MillSteel.weld(where, face); for p: Dictionary in pins: p.at = into * p.at
+		if not takes_weld(n, [[where, face, -1]]) or not MillSteel.can_be_kept(MillSteel.whole(items[n].steel.parts, [], pins)): return -1
+		items[n].steel.pins.append_array(pins)
 		_say("fixed", {"item": n, "at": where}); return n
 	if other == n or not items[other].has("steel") or items[other].where != "world": return -1
-	var one := MillSteel.together(items[other].steel, Transform3D(Basis(items[other].turn as Quaternion), items[other].at), items[n].steel, t, where); items[n].where = "gone"; items[other].where = "gone"
+	var one := MillSteel.together(items[other].steel, Transform3D(Basis(items[other].turn as Quaternion), items[other].at), items[n].steel, t, where); if not MillSteel.can_be_kept(one.steel): return -1
+	items[n].where = "gone"; items[other].where = "gone"
 	var made := add("Steel", one.shift); items[made].steel = one.steel; _say("joined", {"item": made, "from": [n, other], "at": where}); return made
+
+
+## Would a steel welded to all of these still be small enough to be kept? Each is a place, the way it faces, and the other steel or -1 for the ship.
+func takes_weld(n: int, spots: Array) -> bool:
+	var all := [n]; var pins := 0
+	for f: Array in spots:
+		if f[2] < 0: pins += 3
+		elif items.has(f[2]) and items[f[2]].has("steel") and not f[2] in all: all.append(f[2])
+	var parts := 0; var joins := all.size() - 1
+	for i: int in all: parts += items[i].steel.parts.size(); joins += items[i].steel.joins.size(); pins += items[i].steel.pins.size()
+	return MillSteel.fits(parts, joins, pins)
 
 
 ## A pin has given way.
@@ -625,6 +639,7 @@ func working(id: String) -> bool:
 
 ## Throw a machine's switch. Says why not, or "".
 func lever(id: String) -> String:
+	if not on.has(id): return ""  # The ring and the phases take cables, and have no switch.
 	if on[id]:
 		if id == "pilot" and tripped: tripped = false; _say("lever", {"machine": id, "on": true}); _solve(); return ""
 		on[id] = false; _say("lever", {"machine": id, "on": false}); _solve(); return ""

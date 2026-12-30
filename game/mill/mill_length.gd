@@ -72,9 +72,24 @@ func _unpin() -> void:
 	_joints.clear(); _anchor = null
 
 
+## Which length each pin is in, as long as there are as many of both.
+var _in := PackedInt32Array()
+var _in_of := Vector2i(-1, -1)
+## What each pin bears now.
+func _strong() -> Array[float]:
+	var pins: Array = steel.pins; var many := Vector2i(pins.size(), (steel.parts as Array).size()); var out: Array[float] = []
+	if many != _in_of: _in_of = many; _in.clear(); for p: Dictionary in pins: _in.append(MillSteel.nearest(steel, p.at)[0])
+	for k in pins.size(): out.append(MillSteel.bears_in(steel, pins[k], _in[k]))
+	return out
+
+
+## Asked of every steel at every tick, and the answer is the last one unless something has moved, warmed or been set down.
+var _asked: Array = []
 func _judge(extra: Array) -> void:
-	var l := MillSteel.loads(steel, global_basis, extra, MillSteel.G * falls); worst = 0.0; _hardest = -1
-	for k: int in (steel.pins as Array).size(): var f: float = l.each[k] / MillSteel.bears(steel, steel.pins[k]); if f > worst: worst = f; _hardest = k
+	var strong := _strong(); var ask := [global_basis, falls, extra.duplicate(true), strong]
+	if ask == _asked: return
+	_asked = ask; var l := MillSteel.loads(steel, global_basis, extra, MillSteel.G * falls, strong); worst = 0.0; _hardest = -1
+	for k: int in strong.size(): var f: float = l.each[k] / strong[k]; if f > worst: worst = f; _hardest = k
 
 
 ## What stands on it is [place in its own space, kilograms]. A pin that has had more than it can bear for
@@ -82,14 +97,14 @@ func _judge(extra: Array) -> void:
 func bear(extra: Array, raised: float, dt: float, heard: Array) -> int:
 	if _anchor != null: _anchor.position.y += raised - _anchored; if raised != _anchored: sleeping = false
 	_anchored = raised
-	if not pinned() or falls <= 0.0: worst = 0.0; _over = 0.0; return -1
+	if not pinned() or falls <= 0.0: worst = 0.0; _asked = []; _over = 0.0; return -1
 	if held: _judge(extra)
 	else:
 		# Swinging, a hard stop pulls more than hanging does.
 		var hangs := mass * MillSteel.G; for e: Array in extra: hangs += e[1] * MillSteel.G
 		hangs *= falls
-		var per := hangs * (1.0 + linear_velocity.length() * 0.5) / (steel.pins as Array).size(); worst = 0.0
-		for k: int in (steel.pins as Array).size(): var f := per / MillSteel.bears(steel, steel.pins[k]); if f > worst: worst = f; _hardest = k
+		var per := hangs * (1.0 + linear_velocity.length() * 0.5) / (steel.pins as Array).size(); worst = 0.0; _asked = []; var strong := _strong()
+		for k: int in strong.size(): var f := per / strong[k]; if f > worst: worst = f; _hardest = k
 		# Wound in against something that will not follow, whatever holds it down is what gives.
 		if _anchor != null:
 			for k: int in (steel.pins as Array).size():

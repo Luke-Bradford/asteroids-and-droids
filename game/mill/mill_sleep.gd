@@ -32,7 +32,9 @@ const BRIM := "The wheels are full."
 const NEAR := 1.0
 const FAR := 120.0
 ## And under way, with more than so many days still to go and nothing being cut.
-const YEARS := 3600.0
+const YEARS := 4.0 * 3600.0
+## Whoever lets the days by does it in bits of at least so many seconds, or a whole stride, and looks up between them.
+const BIT := 240.0
 const LONG_AWAY := 1.0
 ## What a droid is woken for. The ship says what happened, and then that.
 const WAKES: Array[String] = ["shed", "trip", "halted", "backwards", "slipped", "sank", "died", "arrived", "roused"]
@@ -142,12 +144,14 @@ func leaf() -> float: return clampf(grown / GROWN, 0.0, 1.0)
 func step(s: MillSim, dt: float) -> void: if s.working("commons"): grown = minf(GROWN, grown + dt / DAY)
 
 
+## How much of it to let by at a time. Less than a stride at once, and a year of night takes minutes to work out.
+func bit(s: MillSim) -> float: return maxf(BIT, stride(s))
 ## Let up to so many seconds go by, or until something wakes them, or the lance wants to bite.
 func pass_by(s: MillSim, seconds: float) -> void:
 	var to := maxf(0.0, left - seconds); s.intake.due = false
 	var ripe := s.garden.ripe()
 	while asleep and left > to and not s.intake.due:
-		var dt := minf(left - to, _stride(s)); var from := s.events.size(); s.step(dt); left -= dt; gone += dt / DAY; days += dt / DAY
+		var dt := minf(left - to, stride(s)); var from := s.events.size(); s.step(dt); left -= dt; gone += dt / DAY; days += dt / DAY
 		if s.working("hall"): dark = false
 		_clear(s, dt); _prowl(s, dt)
 		for k in range(from, s.events.size()):
@@ -161,7 +165,7 @@ func pass_by(s: MillSim, seconds: float) -> void:
 
 
 ## How long a stride may be: a bite of the lance, or until the next of what hangs out there comes in.
-func _stride(s: MillSim) -> float:
+func stride(s: MillSim) -> float:
 	# Nobody aboard the Kettle hears what goes on at home, so it need not be gone into so closely.
 	if hers() and not s.intake.cutting(s): return FAR * 4.0
 	var pull := s.intake.pull(s); if s.intake.cutting(s): return NEAR

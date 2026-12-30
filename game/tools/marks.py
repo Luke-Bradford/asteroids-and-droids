@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 FONTS, OUT, SIZE = Path(sys.argv[1]), Path(__file__).resolve().parent.parent / "assets" / "marks", 4096
 STENCIL, TEXT, BOLD, HAND, PEN = "SairaStencilOne-Regular", "BarlowCondensed-Medium", "BarlowCondensed-SemiBold", "PermanentMarker-Regular", "ReenieBeanie"
@@ -2777,10 +2777,54 @@ def ring_yard():
         yield f"scrape{k}", scraped(k * 41 - 12)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "ward_shell": (ward_shell, 4096, 3072), "parasol_left": (parasol_left, 4096, 1024), "ring": (ring_yard, 4096, 2048), "forty_room": (forty_room, 4096, 3072), "weigh_house": (weigh_house, 4096, 3072)}  # what is on it, how wide it is and how high
+# what is on it, how wide it is and how high. One to a line, or two branches cannot both add one.
+SHEETS = {
+    "landing": (landing, 2048, 2048),
+    "sides": (sides, 2048, 2048),
+    "mills": (mills, 2048, 2048),
+    "plant": (plant, 4096, 2048),
+    "shaft": (shaft, 2048, 2048),
+    "melt": (melt, 4096, 2048),
+    "dray": (dray, 4096, 2048),
+    "mess": (mess, 4096, 4096),
+    "aft": (aft, 4096, 2048),
+    "berths": (berths, 4096, 4096),
+    "quarters": (quarters, 4096, 4096),
+    "garden": (garden, 2048, 1024),
+    "vault": (vault, 2048, 2048),
+    "airlock": (airlock, 2048, 3072),
+    "ward": (ward, 2048, 2048),
+    "sitter": (sitter, 1024, 512),
+    "parasol_deck": (parasol_deck, 4096, 4096),
+    "ward_shell": (ward_shell, 4096, 3072),
+    "parasol_left": (parasol_left, 4096, 1024),
+    "ring": (ring_yard, 4096, 2048),
+    "weigh_house": (weigh_house, 4096, 3072),
+    "forty_room": (forty_room, 4096, 3072),
+}
+
+
+def weigh():
+    """What is painted over the weigh house's door once more, as high as a floor of it, for ships: rolled on by hand, far enough apart to be told from afar."""
+    f, wide, high, apart = font(BOLD, 330), 768, 256, 26
+    there = Image.new("L", (wide * 2, high * 2), 0)
+    d, x = ImageDraw.Draw(there), 0
+    for c in "WEIGH":
+        l, t, r, b = f.getbbox(c, stroke_width=5)
+        d.text((x - l, 8 - t), c, font=f, fill=255, stroke_width=5)
+        x += r - l + apart
+    there = there.crop(there.getbbox()).resize((wide - 16, high - 16), Image.LANCZOS)
+    word = Image.new("RGBA", (wide, high), (40, 44, 46, 0))
+    word.putalpha(ImageOps.expand(there, 8, 0))
+    word = worn(word, 0.10)
+    ink = Image.new("RGBA", word.size, (40, 44, 46, 0))
+    ink.putalpha(word.getchannel("A"))
+    ink.save(OUT / "weigh.png", optimize=True)
 
 
 def main(name="marks"):
+    if name == "weigh":
+        return weigh()
     global SIZE
     if name != "marks":
         SIZE = SHEETS[name][1]

@@ -7,7 +7,7 @@ const float OUT_FROM = -37.4;
 const vec3 MIDDLE = vec3(0.0, 55.0, 187.0); const vec3 FACES = vec3(0.0, 0.6340, -0.7733); const vec3 FOOT = vec3(0.0, -0.7733, -0.6340);
 const vec3 TWELVE = vec3(0.0, -57.05, 95.13); // the middle of it
 const vec3 CLOTH = vec3(0.61, 0.61, 0.55);   // what sunlit cloth gives off, and the walk's plates, and what the eleven come to from down here
-const vec3 PLATES = vec3(0.125, 0.135, 0.140); const vec3 ELEVEN = vec3(0.030, 0.030, 0.027); const vec3 STARS = vec3(0.0060, 0.0062, 0.0068);
+const vec3 PLATES = vec3(0.125, 0.135, 0.140); const vec3 ELEVEN = vec3(0.030, 0.030, 0.027); const vec3 STARS = vec3(0.090, 0.092, 0.098); // and the ringed planet, which is reckoned here for five times what it gives, or nothing could be told in the shade
 uniform float lets_by = 1.0;
 
 // How much of all that a surface at nought looking along n can see is this four-cornered thing (Lambert, 1760).
@@ -21,9 +21,15 @@ vec3 thrown(vec3 p, vec3 n) {
 	vec3 sum = STARS + ELEVEN * pow(clamp(dot(n, normalize(MIDDLE - p)) * 0.5 + 0.5, 0.0, 1.0), 2.0);
 	if (abs(p.x) > 70.0 || distance(p, TWELVE) > 75.0) return sum;
 	vec3 o = TWELVE + FACES * 6.05 - p; float front = -dot(o, FACES);
+#ifndef FOLDS // the cloth does not light itself: its waves stand to both sides of the plane it is reckoned as
 	if (out_to > OUT_FROM + 0.2) {
 		vec3 l = vec3(OUT_FROM, 0.0, 0.0); vec3 r = vec3(out_to, 0.0, 0.0); vec3 w = FOOT * 4.45;
 		sum += (front > 0.03 ? CLOTH : CLOTH * 0.012) * (abs(front) < 0.03 ? 0.0 : seen(n, o + l + w, o + r + w, o + r - w, o + l - w));
+	}
+#endif
+	{ // What is still wound up stands in the sun as well, as thick as a door is high, and looks at whoever is at the bar.
+		float thick = sqrt(max(0.12, 1.2 * (1.0 - 0.9 * clamp((out_to - OUT_FROM) / 75.0, 0.0, 1.0)))); vec3 c = o + vec3(-37.6, 0.0, 0.0); vec3 across_ = vec3(0.974, 0.0, 0.0) - FACES * 0.225; vec3 sun = FACES * 0.974 + vec3(0.225, 0.0, 0.0);
+		c += sun * thick * 0.5; if (dot(-c, sun) > 0.03) sum += CLOTH * 0.8 * seen(n, c + across_ * thick + FOOT * 4.4, c + across_ * thick - FOOT * 4.4, c - across_ * thick - FOOT * 4.4, c - across_ * thick + FOOT * 4.4);
 	}
 	if (p.y > -56.99) sum += PLATES * seen(n, vec3(-42.0, -57.0, 85.25) - p, vec3(42.0, -57.0, 85.25) - p, vec3(42.0, -57.0, 87.35) - p, vec3(-42.0, -57.0, 87.35) - p);
 	return sum;

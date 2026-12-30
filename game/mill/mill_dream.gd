@@ -109,7 +109,7 @@ func passing() -> bool: return _phase == "passes"
 
 ## As much of it as there is time for in this frame.
 func _pass() -> void:
-	var s := sim.sleep; var from := Time.get_ticks_usec(); while s.asleep and s.left > _to + 0.001 and Time.get_ticks_usec() - from < BUSY: s.pass_by(sim, minf(s.left - _to, 240.0)); if sim.intake.due: game.rock.lance()
+	var s := sim.sleep; var from := Time.get_ticks_usec(); while s.asleep and s.left > _to + 0.001 and Time.get_ticks_usec() - from < BUSY: s.pass_by(sim, minf(s.left - _to, s.bit(sim))); if sim.intake.due: game.rock.lance()
 	# What happened while nobody looked is not heard one by one: only what woke them, and what the ship remembers.
 	sim.events = sim.events.filter(func(e: Dictionary) -> bool: return e.what in MillSleep.WAKES or e.what in ["remember", "bite"])
 	if s.asleep and s.left > _to + 0.001: return

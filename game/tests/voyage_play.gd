@@ -1,6 +1,6 @@
 extends "res://tests/fire_play.gd"
 ## The first journey, played for real: the desk, the plug, a week in a stall; then over to Long Tom by the beam, and home again.
-## AAD_SANDBOX=1 PART=sail|cross|fall|bright|lone godot --path game -s tests/voyage_play.gd
+## AAD_SANDBOX=1 PART=sail|cross|fall|bright|lone|long godot --path game -s tests/voyage_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -12,6 +12,7 @@ func _initialize() -> void:
 		"fall": await _fall()
 		"bright": await _bright()
 		"lone": await _lone()
+		"long": await _long()
 	check(_errors.count == 0, "no script or shader errors"); print("VOYAGE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -26,6 +27,14 @@ func _sail() -> void:
 		if g.dream._phase == "opens" and g.dream.shut < 0.05 and n < 4 and int(g.dream._age * 10) == 12: _still("open%d" % n); n += 1; await idle(0.3)
 	print("  slept %.1f days in %.1f s, woken for: %s" % [s.sleep.gone, (Time.get_ticks_msec() - t) / 1000.0, s.sleep.why]); check(s.voyage.here == "yards", "she is at the Yards"); check(s.fire.lit, "with the fire burning"); await tap(KEY_SPACE); await idle(5.5); _still("title"); print("  aim ", s.aim())
 	await put(Vector3(24.4, 0.05, 40.0)); await face(MillTurn.PLACE); await idle(1.0); _still("there"); check(g.tom.visible, "and Long Tom is out there")
+
+
+## The longest way there is, slept through from one end to the other: twenty months, and not so long for whoever lies there.
+func _long() -> void:
+	var s := g.sim; s.on.lance = false; s.intake.hung.clear(); s.flags.m_green = true; s.voyage.here = MillVoyage.OUTER; s.voyage.bound = MillVoyage.OUTER; s.flags.cold = true; await idle(0.4); check(s.course(MillVoyage.PLACES.find(MillVoyage.INNER)) == "", "a course for the Bright")
+	for k in 200: if not s.voyage.going(): s.lock.turn(s, MillVoyage.WHEEL, 0.1)
+	check(s.voyage.going(), "she is under way: " + s.voyage.holds(s)); g.ask("lie", [0]); g.ask("doze", []); await idle(0.3); check(s.sleep.asleep, "asleep"); var t := Time.get_ticks_msec(); while s.sleep.asleep and Time.get_ticks_msec() - t < 200000: await process_frame
+	var took := (Time.get_ticks_msec() - t) / 1000.0; print("  slept %.0f days in %.1f s, woken for: %s" % [s.sleep.gone, took, s.sleep.why]); check(s.voyage.here == MillVoyage.INNER, "she is at the Bright"); check(took < 60.0, "in less than a minute"); g.ask("rise", []); await idle(2.0); _still("woke")
 
 
 func _arrive() -> void:

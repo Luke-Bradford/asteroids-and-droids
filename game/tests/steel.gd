@@ -27,6 +27,20 @@ static func beam(l := 4.0, shape := "beam", at := Vector3.ZERO) -> Dictionary: r
 static func pin(at: Vector3, holds := 9000.0) -> Dictionary: return {"at": at, "holds": holds, "to": "hull"}
 
 
+## Whoever builds on and on is told when it is enough, and what they built is there when they come back.
+func test_all_that_can_be_built_can_be_kept() -> void:
+	var s := MillSim.new_game(true, 1); var one := s.add_steel(beam(2.0), Vector3(0, 2, 20)); var turned_away := 0
+	for k in 260:
+		var n := s.add_steel(beam(2.0), Vector3(0, 2, 20)); var t := Transform3D(Basis(), Vector3(fmod(k, 7.0), 2, 20)); s.fix(n, t, t.origin, Vector3.UP)
+		var made := s.fix(n, t, t.origin, Vector3.UP, one) if s.takes_weld(n, [[t.origin, Vector3.UP, one]]) else -1
+		if made < 0: turned_away += 1; one = n
+		else: one = made
+	check(turned_away > 0, "there is an end to it"); check(turned_away < 4, "and it is a long way off: turned away %d times" % turned_away)
+	check(MillSim.new().restore(JSON.parse_string(JSON.stringify(s.save()))), "all of it can be kept")
+	var far := s.add_steel(beam(2.0), Vector3(0, 2, 20)); var end := s.add_steel(beam(2.0), Vector3(300, 2, 20))
+	check(s.fix(far, Transform3D(Basis(), Vector3(0, 2, 20)), Vector3(0, 2, 20), Vector3.UP, end) < 0 and s.items[far].where == "world" and s.items[end].where == "world", "nothing is made too long to be kept, and nothing is lost by trying")
+
+
 func test_weight_goes_by_length() -> void:
 	check(near(MillSteel.weigh(beam(4.0)), 4.0 * MillSteel.weigh(beam(1.0))), "four metres weigh four times one")
 	check(MillSteel.weigh(beam(2.0, "girder")) > MillSteel.weigh(beam(2.0, "beam")), "a girder is heavier than a beam")
