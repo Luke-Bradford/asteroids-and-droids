@@ -24,7 +24,7 @@ var _boat: Node3D
 const UP_OVER := 170.0
 const AWAY := Vector3(-60, 50, 130)
 ## How small she is once she has come out over there, and in how long she is out of sight.
-const FAR_OFF := Vector2(0.13, 0.02)
+const FAR_OFF := Vector2(0.30, 0.05)
 const FADES := 40.0
 
 

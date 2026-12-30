@@ -25,6 +25,10 @@ vec3 thrown(vec3 p, vec3 n) {
 		vec3 l = vec3(OUT_FROM, 0.0, 0.0); vec3 r = vec3(out_to, 0.0, 0.0); vec3 w = FOOT * 4.45;
 		sum += (front > 0.03 ? CLOTH : CLOTH * 0.012) * (abs(front) < 0.03 ? 0.0 : seen(n, o + l + w, o + r + w, o + r - w, o + l - w));
 	}
+	{ // What is still wound up stands in the sun as well, as thick as a door is high, and looks at whoever is at the bar.
+		float thick = sqrt(max(0.12, 1.2 * (1.0 - 0.9 * clamp((out_to - OUT_FROM) / 75.0, 0.0, 1.0)))); vec3 c = o + vec3(-37.6, 0.0, 0.0); vec3 across_ = vec3(0.974, 0.0, 0.0) - FACES * 0.225; vec3 sun = FACES * 0.974 + vec3(0.225, 0.0, 0.0);
+		c += sun * thick * 0.5; if (dot(-c, sun) > 0.03) sum += CLOTH * 0.8 * seen(n, c + across_ * thick + FOOT * 4.4, c + across_ * thick - FOOT * 4.4, c - across_ * thick - FOOT * 4.4, c - across_ * thick + FOOT * 4.4);
+	}
 	if (p.y > -56.99) sum += PLATES * seen(n, vec3(-42.0, -57.0, 85.25) - p, vec3(42.0, -57.0, 85.25) - p, vec3(42.0, -57.0, 87.35) - p, vec3(-42.0, -57.0, 87.35) - p);
 	return sum;
 }

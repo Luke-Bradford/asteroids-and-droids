@@ -240,7 +240,13 @@ func house() -> void:
 	for i in 5: for j in 3: put(["QuiltA", "QuiltTwin", "Plate", "QuiltA"][(i * 2 + j) % 4], Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(1, 16.6 / 3.0 / CELL.y, 1)), Vector3((i - 2) * CELL.x, 14.72, 8.3 - j * 16.6 / 3.0)))
 	for piece: String in ["HouseDoor", "HouseWindow", "HouseKeel", "HousePorch"]: put(piece, Transform3D.IDENTITY)
 	var h := MillGate.HOOK; for k in 3: put(["StoneC", "StoneA", "StoneD"][k], Transform3D(Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.RIGHT, 0.6 + 2.1 * k) * Basis.from_scale(Vector3(0.33, 0.36, 0.34)), h + Vector3(-0.27, -0.25 - k * 0.36, 0)))
-	_under = null
+	_under = null; _shades()
+
+
+## What is hung on the house is put away for whoever stands on the walk, and is too fine to draw twice: so plain slabs in its place throw its shadow down on the walk.
+func _shades() -> void:
+	var w := HOUSE_WALLS; var tall := CELL.y * 3.0; var mid := w.y + tall * 0.5; for q: Array in [[Vector3(w.x * 2.0, tall, 0.04), Vector3(0, mid, w.z)], [Vector3(0.04, tall, w.z * 2.0), Vector3(-w.x, mid, 0)], [Vector3(0.04, tall, w.z * 2.0), Vector3(w.x, mid, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y + tall, 0)], [Vector3(w.x * 2.0, CELL.y * 2.0, 0.04), Vector3(0, w.y + CELL.y * 2.0, -w.z)]]:
+		var b := BoxMesh.new(); b.size = q[0]; var m := MeshInstance3D.new(); m.mesh = b; m.position = q[1]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m)
 
 
 # --- the star ----------------------------------------------------------------------------------------------

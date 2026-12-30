@@ -195,13 +195,19 @@ void fragment() {
 	{ // The face of it looks straight at the sun, which shows no hollow: what one sees is what a hundred years left. It was sewn of cloth a metre and a
 	  // half wide, no two lengths of it alike; the tapes went brown first; it is dirty where it was bent round the roller, along its hems, and in every crease.
 		vec3 lean = texture(folds, UV2).xyz * 2.0 - 1.0; vec2 q = on_it.xz + vec2(0.75, 0.75); vec2 cell = floor(q / 1.5); float lot = which * 1.37;
-		col *= mix(0.80, 1.12, dice(cell + lot)) * mix(0.86, 1.08, dice(vec2(lot, 4.0))); col = mix(col, col * vec3(1.05, 0.93, 0.74), clamp(0.25 + 0.9 * (far.b - 0.35) + 0.5 * dice(cell.yx + lot + 7.0), 0.0, 1.0));
+		col *= mix(0.80, 1.12, dice(cell + lot)) * mix(0.86, 1.08, dice(vec2(lot, 4.0))); col = mix(col, col * vec3(1.05, 0.93, 0.74), clamp(0.25 + 0.25 * (far.b - 0.35) + 0.6 * dice(cell.yx + lot + 7.0), 0.0, 1.0));
 		vec2 off_tape = abs(mod(on_it.xz + vec2(0.0, 0.75), 1.5) - 0.75); float px_ = max(length(vec2(dFdx(on_it.x), dFdy(on_it.x))), length(vec2(dFdx(on_it.z), dFdy(on_it.z)))) * 0.7;
 		vec2 tape = 1.0 - smoothstep(vec2(0.036 - px_), vec2(0.036 + px_), off_tape); float on_tape = max(tape.x, tape.y) * clamp(0.036 / max(px_, 0.036), 0.0, 1.0); col = mix(col, col * vec3(0.66, 0.55, 0.40), on_tape * (0.75 + 0.5 * (near.b - 0.35)));
 		vec2 by = 1.0 - smoothstep(vec2(0.034), vec2(0.075 + px_), off_tape); col *= 1.0 - 0.22 * max(by.x, by.y) * (1.0 - on_tape) * smoothstep(0.2, 0.6, near.b + far.b * 0.4);
-		float turn_ = (on_it.x + 2.75 + 0.18 * (far.a - 0.3) + 0.10 * sin(on_it.z * 0.9 + lot)) / 0.98; float bent_ = abs(fract(turn_ + 0.5) - 0.5) * 0.98; col *= 1.0 - (0.20 * exp(-pow(bent_ / 0.045, 2.0)) + 0.13 * exp(-pow(bent_ / 0.22, 2.0))) * smoothstep(0.05, 0.6, far.b + near.b * 0.5);
-		float hem_ = smoothstep(0.75, 0.0, 4.43 - abs(on_it.z) + (far.b - 0.35) * 0.9); col = mix(col, col * vec3(0.55, 0.50, 0.43), hem_ * 0.75); float hands = smoothstep(1.7, 0.4, on_it.z + 4.43 + (near.b - 0.35) * 1.2) * smoothstep(0.32, 0.60, near.b * 0.6 + far.b * 0.6); col *= 1.0 - 0.28 * hands;
-		float crease = smoothstep(0.10, 0.42, length(lean.xz)); col *= 1.0 - 0.38 * crease; r = mix(r, 0.85, max(crease, hem_) * 0.7); }
+		float turn_ = (on_it.x + 2.75 + 0.18 * (far.a - 0.3) + 0.10 * sin(on_it.z * 0.9 + lot)) / 0.98; float bent_ = abs(fract(turn_ + 0.5) - 0.5) * 0.98; col *= 1.0 - (0.20 * exp(-pow(bent_ / 0.045, 2.0)) + 0.13 * exp(-pow(bent_ / 0.22, 2.0))) * (0.55 + 0.6 * near.b);
+		float hem_ = smoothstep(0.75, 0.0, 4.43 - abs(on_it.z) + (far.b - 0.35) * 0.35 + (near.b - 0.35) * 0.3); col = mix(col, col * vec3(0.55, 0.50, 0.43), hem_ * 0.75); float hands = smoothstep(1.7, 0.4, on_it.z + 4.43 + (near.b - 0.35) * 1.2) * smoothstep(0.15, 0.75, near.b); col *= 1.0 - 0.28 * hands;
+		float crease = smoothstep(0.05, 0.30, length(lean.xz)); col *= 1.0 - 0.42 * crease;
+		// Each tape is held by two rows of thread. And what came through it left a hole with a burnt lip, seldom wider than a finger.
+		vec2 row_ = abs(off_tape - 0.027); vec2 run = on_it.zx; float fine_ = clamp(0.004 / max(px_, 0.004), 0.0, 1.0); vec2 thread = (1.0 - smoothstep(vec2(0.003), vec2(0.007 + px_), row_)) * step(vec2(0.35), fract(run / 0.024)); col *= 1.0 - 0.45 * fine_ * max(thread.x, thread.y);
+		for (int k = 0; k < 2; k++) {
+			vec2 h = on_it.xz / (k == 0 ? 0.47 : 0.21) + lot * 3.1; vec2 c = floor(h); if (dice(c + float(k) * 5.0) < 0.55) continue; float much = dice(c + 2.2); float w = mix(0.003, 0.014, much * much) * (k == 0 ? 1.0 : 0.5); float d = length(h - c - 0.25 - 0.5 * vec2(dice(c + 1.7), dice(c + 9.1))) * (k == 0 ? 0.47 : 0.21); float soft = max(px_, 0.0008);
+			col *= 1.0 - 0.45 * exp(-pow(d / (w * 2.6 + soft), 2.0)) * min(1.0, w * 2.6 / soft); col = mix(col, vec3(0.004), (1.0 - smoothstep(w - soft, w + soft, d)) * min(1.0, w * w / (soft * soft)));
+		} r = mix(r, 0.85, max(crease, hem_) * 0.7); }
 	// The back of a blind is metal laid on the cloth, thin enough for some sun to come through it, and grit has made holes in it.
 	if (!FRONT_FACING) { col = vec3(0.30, 0.295, 0.28) * mix(0.75, 1.05, near.b); r = 0.42 + far.a * 0.2; me = 1.0; EMISSION = vec3(1.0, 0.86, 0.62) * (0.006 + 1.2 * pinholes(at)) * lets_by; }
 #endif
