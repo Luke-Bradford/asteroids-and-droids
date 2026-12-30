@@ -116,12 +116,14 @@ func _nearest(s: MillSim) -> int:
 	return best
 
 
+## Has it hold of that droid's wrist?
+func has(k: int) -> bool: return what == HOLDS and who == k
 func _take(s: MillSim, k: int) -> void: who = k; took = true; counts = 0.0; _trail.clear(); _was = Vector3.INF; _do(HOLDS); s.flags.sitter = true; s._say("wristed")
 
 
 ## Give it a wrist, or have it back. Why not, or nothing.
 func wrist(s: MillSim, k: int) -> String:
-	if what == HOLDS and who == k: who = -1; _trail.clear(); _do(WAITS); return ""
+	if has(k): who = -1; _trail.clear(); _do(WAITS); return ""
 	if home: return "It is where it wants to be."
 	if what != WAITS: return "It has hold of somebody." if what == HOLDS else "Not yet."
 	if k < 0 or k >= s.about.size() or s.about[k].distance_to(at) > GIVES: return "Out of reach."

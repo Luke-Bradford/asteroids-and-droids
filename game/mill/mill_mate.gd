@@ -39,6 +39,10 @@ var _bears := 0.0
 ## Where what it holds is, and how far to either side of that its hands go.
 var _hold := Vector3.ZERO
 var _wide := 0.15
+var _given := 0.0
+## How far before its middle a walker has a hand that it gives: its shoulders are well before the eye it is steered by, and so it is seen to
+## stand so much further back.
+const GIVES := 1.08
 var _beam := MeshInstance3D.new()
 var _sparks := MillSparks.new()
 var _spits := 0.0
@@ -101,14 +105,21 @@ func show_as(dt: float) -> void:
 	var coat: bool = MillMap.COAT in game.sim.bodies[who].worn; if coat != _coated: _coated = coat; DroidModel.coat(walker, coat); legs.coat(coat)
 	if climbs(): legs.frame = turn * Basis(_up); body.velocity = pace; legs.show_as(p, stance, pace.length(), dt); legs.lit_torch(game.sim.bodies[who].armed)
 	else:
-		walker.transform = Transform3D((turn * Basis(Vector3.UP, _yaw)).scaled_local(Vector3.ONE * MillArms.SIZE), p); walker.pose(_stride / 1.5, _effort); walker.head.rotation = Vector3(clampf(_pitch, -0.7, 0.7), 0, 0)
+		var palm := game.nurse.palm() if game.sim.parasol.nurse.has(who) else Vector3.INF; var ahead := (palm - p).dot(-stance.z) if palm != Vector3.INF else 0.0; _given = move_toward(_given, 1.0 if ahead > 0.2 and ahead < 1.6 and _bears == 0.0 else 0.0, dt * 3.0)
+		walker.transform = Transform3D((turn * Basis(Vector3.UP, _yaw)).scaled_local(Vector3.ONE * MillArms.SIZE), p + stance.z * maxf(0.0, GIVES - ahead) * _given if palm != Vector3.INF else p); walker.pose(_stride / 1.5, _effort); walker.head.rotation = Vector3(clampf(_pitch, -0.7, 0.7), 0, 0)
 		if holds != null: _hold = holds[1].origin; _wide = clampf((game.things[holds[0]] as MillItem).size * 0.4, 0.08, 0.26) if game.things.has(holds[0]) else 0.15
 		elif is_at("end") != null: _hold = is_at("end")[2].origin; _wide = 0.05
 		elif hangs: _on_line(p, dt)
 		if is_at("wheel") != null: _winds(is_at("wheel"))
 		elif _bears > 0.0: for a in walker.arms: _reach(a, _hold + stance * Vector3(_wide * signf((a.upper as Node3D).position.x), 0, 0.05))
+		if _given > 0.0 and palm != Vector3.INF: put_hand(_left(), palm + Vector3(0, MillArms.LIES, 0), _given)
 	if _pads > (0.35 if climbs() else 0.8): _pads = 0.0; game.air.at("pad%d" % randi_range(1, 3), p, 0.10 if climbs() else 0.35, 1.7 if climbs() else 1.0, 7.0)
 	var look := stance * Basis(Vector3.RIGHT, _pitch); lamp.visible = lit; lamp.transform = Transform3D(look, p + (stance * Vector3(0, 0.36, -0.34) if climbs() else Vector3(0, 1.12, 0) + stance * Vector3(0, 0, -0.78))); _torch(dt, lamp.position + look * Vector3(0.10, -0.08, -0.05))
+
+
+func _left() -> Dictionary: return walker.arms[0] if (walker.arms[0].upper as Node3D).position.x < 0.0 else walker.arms[1]
+## Where the wrist of its left arm is: the one it gives to be counted.
+func wrist() -> Vector3: return (_left().fore as Node3D).to_global(Vector3(0, 0, -MillArms.FORE))
 
 
 ## Its hands on a wheel, one over the other as anybody's go.
