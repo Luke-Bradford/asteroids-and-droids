@@ -58,8 +58,8 @@ func _sails(eye: Vector3) -> void:
 	if s < 1.0:
 		var at := goes(s); var near := clampf(at.origin.distance_to(MillRing.MIDDLE) / maxf(MillRingLook.mouth(f.wide), 0.1), 0.0, 1.0); _boat.transform = at.scaled_local(Vector3.ONE * lerpf(FAR_OFF.x, 1.0, near)); return
 	# What is seen in the open way is what lies beyond it: whoever looks sees her there, going on.
-	var since := f.since - MillForty.SAILS - MillSleeve.LATE; var to := (_all.global_transform.affine_inverse() * eye - MillRing.MIDDLE).normalized(); var u := clampf(since / FADES, 0.0, 1.0); var side := to.cross(Vector3.UP).normalized(); var open := MillRingLook.mouth(f.wide)
-	_boat.visible = open > 2.0; _boat.transform = Transform3D(Basis.looking_at((side * 0.8 - to * 0.6).normalized()).scaled(Vector3.ONE * lerpf(FAR_OFF.x, FAR_OFF.y, sqrt(u))), MillRing.MIDDLE + to * (open + 0.6) + (side * lerpf(0.12, 0.42, u) + Vector3.UP * 0.06) * open)
+	var since := f.since - MillForty.SAILS - MillSleeve.LATE; var to := (_all.global_transform.affine_inverse() * eye - MillRing.MIDDLE).normalized(); var u := clampf(since / FADES, 0.0, 1.0); var side := Vector3.UP.cross(to).normalized(); var open := MillRingLook.mouth(f.wide)
+	_boat.visible = open > 2.0; _boat.transform = Transform3D(Basis.looking_at((side * 0.8 - to * 0.6).normalized()).scaled(Vector3.ONE * lerpf(FAR_OFF.x, FAR_OFF.y, sqrt(u))), MillRing.MIDDLE + to * (open + 0.6) + (side * lerpf(0.26, 0.52, u) + Vector3.UP * lerpf(-0.02, -0.16, u)) * open)
 
 
 func step() -> void: if not _built and game.gate.anybody(): _build()

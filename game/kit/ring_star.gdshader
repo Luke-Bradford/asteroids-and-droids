@@ -11,10 +11,10 @@ uniform float bends = 5.0;                    // Einstein's ring, metres
 uniform sampler2D deep : hint_depth_texture, repeat_disable, filter_nearest;
 uniform mat3 elsewhere = mat3(1.0);
 uniform vec3 own_sun = vec3(0.70, 1.0, 0.80); // green-white, and no star of ours is that
-const vec3 WORLD = vec3(-0.98, 0.34, 1.0); const float WORLD_WIDE = 0.74; // where in that sky it lies, and how wide it is from its middle, radians
+const vec3 WORLD = vec3(-1.55, 0.62, 1.0); const float WORLD_WIDE = 1.02; // where in that sky it lies, and how wide it is from its middle, radians
 const vec4 LIT[6] = {vec4(0.10, -0.95, 1.0, 0.80), vec4(0.28, -1.08, 1.0, 0.45), vec4(0.42, -1.00, 1.0, 0.70), vec4(0.86, -1.02, 1.0, 0.35), vec4(1.04, -0.88, 1.0, 0.55), vec4(1.70, 0.40, 1.0, 0.40)};
 // Their sun, all but behind whoever looks in. It is nearer to them than ours is to us, so what it shines on is bright, and it shines out through here.
-const vec3 SUN = vec3(-0.62, 0.74, -0.27);
+const vec3 SUN = vec3(-0.16, 0.86, -0.55);
 varying vec3 at_; varying flat vec3 mid_;
 float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float noise(vec3 p) { vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
@@ -27,15 +27,15 @@ float stars(vec3 d, float scale, float rare, float px) {
 }
 vec3 sky(vec3 d, float px) {
 	float gas = fbm(d * 1.6 + 11.0); float band = exp(-pow(dot(d, normalize(vec3(0.62, 0.70, 0.35))) * 2.4, 2.0)); float dark = smoothstep(0.44, 0.60, fbm(d * 4.0 + 4.0));
-	vec3 col = vec3(0.0035, 0.0045, 0.0046) + vec3(0.105, 0.120, 0.112) * band * smoothstep(0.25, 0.72, gas) * (1.0 - 0.92 * dark);
+	vec3 col = vec3(0.0035, 0.0045, 0.0046) + vec3(0.150, 0.165, 0.150) * band * smoothstep(0.25, 0.72, gas) * (1.0 - 0.92 * dark);
 	col += vec3(0.92, 1.0, 0.95) * stars(d, 13.0, 0.80, px) * 0.75 + vec3(1.0, 0.82, 0.60) * stars(d.yzx, 21.0, 0.86, px) * 0.45 + vec3(0.9, 0.95, 1.0) * stars(d.zxy, 60.0, 0.80 - band * 0.25, px) * 0.22;
 	// The world: a thin day on the side of its sun, cloud, and dark beyond.
 	vec3 c = normalize(WORLD); float a = acos(clamp(dot(d, c), -1.0, 1.0)); float on = 1.0 - smoothstep(WORLD_WIDE - px * 0.6, WORLD_WIDE + px * 0.6, a);
 	if (on > 0.0) {
 		vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), c)); vec3 y = cross(c, x); vec2 q = vec2(dot(d, x), dot(d, y)) / sin(WORLD_WIDE); vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
-		float day = smoothstep(-0.05, 0.75, dot(n, normalize(vec3(-0.45, 0.62, 0.50)))); float sea = fbm(n * 2.3 + 5.0); float cloud = smoothstep(0.42, 0.66, fbm(n * vec3(2.6, 6.5, 2.6) + 2.0 + 0.6 * sea));
+		float day = smoothstep(-0.05, 0.75, dot(n, normalize(vec3(-0.42, 0.66, 0.36)))); float sea = fbm(n * 2.3 + 5.0); float cloud = smoothstep(0.42, 0.66, fbm(n * vec3(2.6, 6.5, 2.6) + 2.0 + 0.6 * sea));
 		vec3 ground_ = mix(vec3(0.020, 0.075, 0.085), vec3(0.120, 0.110, 0.065), smoothstep(0.50, 0.56, sea)); ground_ = mix(ground_, vec3(0.50, 0.52, 0.50), cloud * 0.85);
-		float air_ = pow(1.0 - n.z, 3.0); col = mix(col, vec3(0.0008) + (ground_ + vec3(0.05, 0.11, 0.12) * air_) * mix(vec3(1.0), own_sun, 0.35) * day * 3.1, on);
+		float air_ = pow(1.0 - n.z, 3.0); col = mix(col, vec3(0.0008) + (ground_ + vec3(0.05, 0.11, 0.12) * air_) * mix(vec3(1.0), own_sun, 0.35) * day * 3.6, on);
 	}
 	{ float far = acos(clamp(dot(d, normalize(SUN)), -1.0, 1.0)); float wide_ = max(0.030, px * 0.7); col += mix(vec3(1.0), own_sun, 0.4) * 14.0 * (1.0 - smoothstep(wide_ * 0.7, wide_ * 1.3, far)) * min(1.0, 0.008 / (wide_ * wide_)); }
 	// Lights that somebody lit: a few by the world's dark side, no two as far apart as the next, and one by itself.

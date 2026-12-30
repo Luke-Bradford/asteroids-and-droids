@@ -16,6 +16,8 @@ const CORNER := 150.01
 const HAND_GAP := Vector2(-38.2, -35.8)
 const HOUSE_WALLS := Vector3(7.3, -0.4, 8.3)
 const CELL := Vector2(2.92, 5.03)
+## The window's panes in its far side: from how high to how high.
+const HOUSE_PANES := Vector2(5.46, 9.24)
 const NO_LENGTH := -1.0
 ## Beyond this a wire of the yard has stones that are only lumps.
 const LUMPS := 18.0
@@ -245,8 +247,8 @@ func house() -> void:
 
 ## What is hung on the house is put away for whoever stands on the walk, and is too fine to draw twice: so plain slabs in its place throw its shadow down on the walk.
 func _shades() -> void:
-	var w := HOUSE_WALLS; var tall := CELL.y * 3.0; var mid := w.y + tall * 0.5; for q: Array in [[Vector3(w.x * 2.0, tall, 0.04), Vector3(0, mid, w.z)], [Vector3(0.04, tall, w.z * 2.0), Vector3(-w.x, mid, 0)], [Vector3(0.04, tall, w.z * 2.0), Vector3(w.x, mid, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y + tall, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y - 0.1, 0)], [Vector3(w.x * 2.0, CELL.y * 2.0, 0.04), Vector3(0, w.y + CELL.y * 2.0, -w.z)]]:
-		var b := BoxMesh.new(); b.size = q[0]; var m := MeshInstance3D.new(); m.mesh = b; m.position = q[1]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m)
+	var w := HOUSE_WALLS; var tall := CELL.y * 3.0; var mid := w.y + tall * 0.5; for q: Array in [[Vector3(w.x * 2.0, HOUSE_PANES.x - w.y, 0.04), Vector3(0, (w.y + HOUSE_PANES.x) * 0.5, w.z)], [Vector3(w.x * 2.0, w.y + tall - HOUSE_PANES.y, 0.04), Vector3(0, (w.y + tall + HOUSE_PANES.y) * 0.5, w.z)], [Vector3(0.04, tall, w.z * 2.0), Vector3(-w.x, mid, 0)], [Vector3(0.04, tall, w.z * 2.0), Vector3(w.x, mid, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y + tall, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y - 0.1, 0)], [Vector3(w.x * 2.0, CELL.y * 2.0, 0.04), Vector3(0, w.y + CELL.y * 2.0, -w.z)]]:
+		var b := BoxMesh.new(); b.size = q[0]; var m := MeshInstance3D.new(); m.mesh = b; m.position = q[1]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.layers = 1 | SHADES; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m)
 
 
 # --- the star ----------------------------------------------------------------------------------------------
@@ -258,13 +260,15 @@ const OPEN := 28.0
 const HEAD := 0.15
 const SPREADS := 1.6
 const AROUND := Vector2(22.0, 104.0)
-## Their sun shines out through it. A round mouth sends what goes in at one side out to every side: a quarter of our own sun at the
-## ring, and as much as our sun beside the boat. A stretch: it should fall off with the square of the way, and the boat would then be burnt white.
-const SHINES := 160.0
+## Their sun shines out through it. A round mouth sends what goes in at one side out to every side: four tenths of our own sun at the
+## ring, and more than our sun beside the boat. A stretch: it should fall off with the square of the way, and the boat would then be burnt white.
+const SHINES := 260.0
 const THEIR_SUN := Color(0.86, 1.0, 0.92)
 const REACHES := 270.0
 ## What is far off is lit by its own sums and not by that lamp.
 const FAR_LAYER := 1 << 15
+## What throws a shadow in the light out of the way: the house, so that it shines in by the window and not through the walls. The rest lets it by.
+const SHADES := 1 << 18
 ## From where that other sky was drawn: between the weigh house's window and the ship's deck, which see it from nearly the same side.
 const DRAWN_FROM := Vector3(-3, -40, -300)
 
@@ -276,9 +280,9 @@ static func looks(open: float, freed: float) -> float: return maxf(open, pow((HE
 static func shines(open: float) -> Vector3: return Vector3(THEIR_SUN.r, THEIR_SUN.g, THEIR_SUN.b) * SHINES * pow(mouth(open) / OPEN, 2.0)
 
 
-static func star_made() -> MeshInstance3D:
+static func star_made(shaded := false) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.name = "Star"; m.mesh = QuadMesh.new(); m.position = MillRing.MIDDLE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_star.gdshader"); p.render_priority = -1; m.material_override = p
-	var lamp := OmniLight3D.new(); lamp.name = "Shines"; lamp.light_color = THEIR_SUN; lamp.omni_range = REACHES; lamp.omni_attenuation = 1.0; lamp.shadow_enabled = false; lamp.light_cull_mask = 0xFFFFFFFF & ~FAR_LAYER; lamp.light_specular = 0.6; m.add_child(lamp); star_opened(m, 0.0); return m
+	var lamp := OmniLight3D.new(); lamp.name = "Shines"; lamp.light_color = THEIR_SUN; lamp.omni_range = REACHES; lamp.omni_attenuation = 1.0; lamp.shadow_enabled = shaded; lamp.shadow_caster_mask = SHADES; lamp.light_cull_mask = 0xFFFFFFFF & ~FAR_LAYER; lamp.light_specular = 0.6; m.add_child(lamp); star_opened(m, 0.0); return m
 
 
 ## From a fist to fifty-six metres across, 0 to 1: as MillForty.wide counts it.
