@@ -26,6 +26,19 @@ func _thrown() -> void:
 		var c := g.sim.add("PartFuse", at + Vector3(0.5, 1.5, 0)); g._embody(c); (g.things[c] as MillItem).position = at + Vector3(1500, 0, 0)
 		await idle(15.0); print("  after 15 s: %.1f m off, going %.1f m/s" % [(g.things[n] as Node3D).position.distance_to(at), (g.things[n] as RigidBody3D).linear_velocity.length()] if g.things.has(n) else "  gone"); g.keep(); check(MillSim.new().restore(JSON.parse_string(JSON.stringify(g.sim.save()))), "thrown from %s it is at %s, and the ship can be put away" % [at, (g.things[n] as Node3D).position.round() if g.things.has(n) else "no place"])
 		check(MillTurn.somewhere(g.sim.items[n].at, MillWire.FAR) and MillTurn.somewhere(g.sim.items[c].at, MillWire.FAR), "both are somewhere: %s, %s" % [g.sim.items[n].at, g.sim.items[c].at])
+	await _flung()
+
+
+## However fast, and from whatever cause, nobody is ever told of or put away at no place: the other droid would take the ship's word for nonsense, and go home.
+func _flung() -> void:
+	for fast: Vector3 in [Vector3(90000, -160000, -20000), Vector3(0, 900, 0)]:
+		await put(Vector3(58.0, 20.0, 60.0)); g.body.velocity = fast; var nowhere := 0
+		for k in 90: await physics_frame; nowhere += int(not MillTurn.somewhere(g.sim.me.at, MillWire.FAR)); g.keep(); nowhere += int(not MillTurn.somewhere(g.sim.me.at, MillWire.FAR))
+		check(nowhere == 0, "flung at %d m/s it is always somewhere (%d times not)" % [fast.length(), nowhere]); check(await until(func() -> bool: return g.floats.jets.brought == MillJets.NOT and not g.rock.lost(g.body.position), 60.0), "and is had back: %s" % is_so())
+	# Put somewhere else in the middle of being brought over, and out of it by a hop at that moment: it leaves as fast as the way goes, and no faster.
+	await put(MillTurn.STILL + Vector3(-5.0, 0, 0)); g.floats.fetched(); await idle(4.0); check(g.floats.over.on == MillOver.HOME, "on its way home"); var fastest := 0.0
+	g.body.position = Vector3(-300, 200, 900); for k in 20: await physics_frame; fastest = maxf(fastest, g.body.velocity.length())
+	check(fastest < 200.0, "%.0f m/s at most" % fastest)
 
 
 ## Adrift with gas.
