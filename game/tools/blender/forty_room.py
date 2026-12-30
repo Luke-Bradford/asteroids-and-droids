@@ -504,10 +504,10 @@ def loops():
 
 
 def last():
-    """The ends of the two rows."""
+    """What the two rows still want: each berth brings the post at its own left, so on the right that is the last one, and on the left the first."""
     p = Raw("FortyLast")
     for s in (-1, 1):
-        w = side(s, START + EACH * IN_ROW)
+        w = side(s, START + (EACH * IN_ROW if s > 0 else 0.0))
         post(p, w, 0.0)
         divider(p, w, 0.0, 3)
     return p
@@ -1225,12 +1225,13 @@ def hung():
         def spot(u, v, x0=x0, long=long, s=s, k=k):
             a = long * v
             over = long * 0.36
-            wave = 0.005 * math.sin(u * 14 + k) * min(1, abs(a - over) * 9)
-            x = s * (x0 + 0.34 * u + 0.012 * math.sin(a * 7 + k))
+            down = min(1.0, max(0.0, a - over) * 4)  # held flat by the rail, and in folds as it comes away from it
+            wave = 0.014 * down * (1 + math.sin(u * 17 + k + 0.9 * math.sin(a * 5)))
+            x = s * (x0 + 0.34 * (u - 0.5) * (1 - 0.13 * down) + 0.17 + 0.012 * math.sin(a * 7 + k))
             if a < over:
                 return (x, t + 0.056 - (over - a) * 0.7, 0.868 - 0.25 * (over - a) - wave)
-            return (x, t + 0.056 - (a - over), 0.917 + 0.006 + wave + 0.02 * (a - over))
-        cloth(p, mat, w, spot, 8, 12, 0.34, long)
+            return (x, t + 0.056 - (a - over) + 0.020 * down * (u - 0.4), 0.917 + 0.006 + wave + 0.02 * (a - over))
+        cloth(p, mat, w, spot, 16, 10, 0.34, long)
     w = at(1.52, 0, TO, 180)
 
     def spot(u, v):
