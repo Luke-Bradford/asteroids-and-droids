@@ -2586,7 +2586,30 @@ def ring_yard():
         yield f"scrape{k}", scraped(k * 41 - 12)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "ward_shell": (ward_shell, 4096, 3072), "parasol_left": (parasol_left, 4096, 1024), "ring": (ring_yard, 4096, 2048)}  # what is on it, how wide it is and how hig, "weigh_house": (weigh_house, 4096, 3072)}
+# what is on it, how wide it is and how high. One to a line, or two branches cannot both add one.
+SHEETS = {
+    "landing": (landing, 2048, 2048),
+    "sides": (sides, 2048, 2048),
+    "mills": (mills, 2048, 2048),
+    "plant": (plant, 4096, 2048),
+    "shaft": (shaft, 2048, 2048),
+    "melt": (melt, 4096, 2048),
+    "dray": (dray, 4096, 2048),
+    "mess": (mess, 4096, 4096),
+    "aft": (aft, 4096, 2048),
+    "berths": (berths, 4096, 4096),
+    "quarters": (quarters, 4096, 4096),
+    "garden": (garden, 2048, 1024),
+    "vault": (vault, 2048, 2048),
+    "airlock": (airlock, 2048, 3072),
+    "ward": (ward, 2048, 2048),
+    "sitter": (sitter, 1024, 512),
+    "parasol_deck": (parasol_deck, 4096, 4096),
+    "ward_shell": (ward_shell, 4096, 3072),
+    "parasol_left": (parasol_left, 4096, 1024),
+    "ring": (ring_yard, 4096, 2048),
+    "weigh_house": (weigh_house, 4096, 3072),
+}
 
 
 def main(name="marks"):
