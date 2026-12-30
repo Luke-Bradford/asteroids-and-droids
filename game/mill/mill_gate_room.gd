@@ -74,7 +74,8 @@ func _dress() -> void:
 				"HouseLever": _bolt = m
 				"HouseReed": _reed = m
 				# Only the sun is to be stopped by it. Its sides are ten metres in one piece, and a lamp near by would throw them crooked.
-				"HouseShade": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.layers = SHUTS
+				# It is the dark behind every joint, too: without it the sunlit outside shows through them.
+				"HouseShade": m.layers = SHUTS; var dark := StandardMaterial3D.new(); dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dark.albedo_color = Color.BLACK; dark.cull_mode = BaseMaterial3D.CULL_DISABLED; m.material_override = dark
 				# The star is a sheet of light drawn over all that is seen through. The panes are nearer than that, so they come after it.
 				"HouseWindow": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name.ends_with("glass"): m.get_surface_override_material(k).render_priority = 3
 	add_child(_lit); _fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
