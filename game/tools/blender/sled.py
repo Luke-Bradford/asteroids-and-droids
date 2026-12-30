@@ -5,10 +5,12 @@ The rail is drawn in place. The sled is five pieces that fit together about one 
 What it is after: a tray of superconductor chilled over a rail of permanent magnets. It locks to the rail where it was chilled, so it is
 chilled standing on feet, a few centimetres up, and the feet are folded after. The rail wants no power.
 """
+import json
 import math
 import os
 import random
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import FACE, squared, shell, soften  # noqa: E402
@@ -79,6 +81,29 @@ def run():
     p.done()
 
 
+MARKS = json.loads((Path(__file__).resolve().parents[2] / "assets/marks/sled.json").read_text(encoding="utf8"))  # drawn by tools/marks.py
+
+
+def label(p, w, name, high, round_=0.0, r=0.0):
+    """What is painted or rubbed on it, out of the sled's own sheet, facing +z of `w`. With `r` it is laid round a bar of that radius that lies along x,
+    `round_` degrees of it."""
+    u0, v0, u1, v1, shape = MARKS[name]
+    uv, wide, n = p.bm.loops.layers.uv.verify(), high * shape, 8 if r else 1
+    rows = []
+    for k in range(n + 1):
+        t = k / n
+        a = math.radians((t - 0.5) * round_)
+        y, z = (r * math.sin(a), r * math.cos(a)) if r else ((t - 0.5) * high, 0.0)
+        rows.append((t, [p.bm.verts.new(w @ Vector((s * wide / 2, y, z))) for s in (-1, 1)]))
+    for (s, a), (t, b) in zip(rows, rows[1:]):
+        f = p.bm.faces.new((a[0], a[1], b[1], b[0]))
+        f.material_index, f.smooth = p._slot("mark"), bool(r)
+        c = f.calc_center_median()
+        p.inward.append((f, c * 2 - w.translation if r else w @ Vector((0, 0, 1))))
+        for l, (i, j) in zip(f.loops, ((0, s), (1, s), (1, t), (0, t))):
+            l[uv].uv = (u0 + (u1 - u0) * i, v0 + (v1 - v0) * j)
+
+
 def sled():
     """No wheels. Two sealed trays of cold underneath, a keel between them with the mouth they are filled by, and a bed of two plates."""
     # The trays: vacuum round them, so black, plain and thick, with a thin pale window below that the field goes through.
@@ -127,6 +152,11 @@ def sled():
             for x in (-0.185, 0.185):
                 shell(p, "steel", w @ at(x, -0.035, -0.006), (0.088, 0.044, 0.006), 0.006, 0.001)  # a foot for each end, bolted through the plate, and its weld
                 p.lathe("steel", w @ at(x, -0.035, -0.003, 0, FACE), [(0.0150, 0), (0.0095, 0.0060)], 14)
+            k = (s > 0) * 2 + (z > 0)  # what hands have done: grease on the sleeve and about it, the plate rubbed bright below, and it says so above
+            label(p, w @ at(0.012 - 0.008 * k, 0.045, 0.052), f"held{k}", 0.088, 250, 0.0146)
+            label(p, w @ at(0.0, 0.020, -0.0082), f"held{3 - k}", 0.150)
+            label(p, w @ at(0.03 - 0.02 * k, -0.062, -0.0076), f"rubbed{k % 2}", 0.058)
+            label(p, at(s * 0.52, 0.304, z * (WIDE / 2 + 0.0014), 0 if z > 0 else 180), f"lift{k // 2 ^ k % 2}", 0.058)
             p.box("iron", at(s * 1.02, 0.45, z * 0.575), (0.12, 0.13, 0.045), 0.015)  # a stake, to keep a load on
         for x in (0.14, 0.42, 0.70, 0.98):  # low ribs bars lie across, worn bright
             p.slab("steel", at(s * x, 0.398, 0), soften([(-0.036, 0), (0.036, 0), (0.026, 0.038), (-0.026, 0.038)], 0.008), 1.02, 0.008)
@@ -196,4 +226,4 @@ def flask():
 if __name__ == "__main__":
     start(soft=0.02)
     run(), sled(), bars(), flask()
-    export(sys.argv[sys.argv.index("--") + 1])
+    export(sys.argv[sys.argv.index("--") + 1], marks=True)

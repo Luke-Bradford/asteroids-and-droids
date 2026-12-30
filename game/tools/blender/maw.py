@@ -75,8 +75,23 @@ def push(p, x, y, z):
     p.box("shadow", at(x, y, z), (0.180, 0.180, 0.002), 0)
 
 
-def socket_well(p, x, y, z, w):
-    """A box of folded sheet, open below, and a conduit for each half of it down into the deck."""
+def front(p, x, y0, y1, z, half):
+    """The cover down the front of a desk, which comes off when its screws are out: a sheet with the dark of its gap round it. It stands 5 mm out."""
+    y, h = (y0 + y1) / 2, y1 - y0
+    for s in (-1, 1):  # four strips and not one sheet: dress.py throws away a face whose middle nobody can see
+        p.box("shadow", at(x + s * (half + 0.0015), y, z), (0.007, h - 0.004, 0.003), 0)
+        p.box("shadow", at(x, y + s * (h / 2 + 0.0015), z), (half * 2 + 0.010, 0.007, 0.003), 0)
+    shell(p, "hull", at(x, y, z + 0.0025), (half * 2, h, 0.005), 0.0025, 0.0014)
+    n = max(2, round(h / 0.21))
+    a, b = half - 0.017, h / 2 - 0.017
+    for u, v in [(s * a, -b + 2 * b * k / n) for s in (-1, 1) for k in range(n + 1)] + [(0, -b), (0, b)]:
+        w = at(x + u, y + v, z + 0.005, 0, FACE)
+        p.lathe("iron", w, [(0.0105, 0), (0.0105, 0.0008), (0, 0.0008)], 14)
+        p.lathe("steel", w, [(0.0075, 0.0008), (0.0075, 0.0070), (0.0064, 0.0081), (0, 0.0081)], 6)
+
+
+def socket_well(p, x, y, z, w, foot=0.0):
+    """A box of folded sheet, open below, and a conduit for each half of it down through a gland into what the desk stands on, whose top is at `foot`."""
     p.box("iron", at(x, y, z), (w, 0.260, 0.070), 0.002)
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -84,6 +99,10 @@ def socket_well(p, x, y, z, w):
         c = x + sx * w * 0.24
         top = y - 0.130
         p.pipe("steel", [(c, top + 0.010, z + 0.014), (c, top * 0.62, z + 0.014), (c, top * 0.30, z + 0.014), (c, 0.0, z + 0.014)], 0.013, 0, 14)
+        g = at(c, foot, z + 0.014)
+        p.lathe("steel", g, [(0.0300, 0), (0.0300, 0.0035), (0.0225, 0.0045)], 18)
+        p.lathe("steel", g, [(0.0225, 0.0040), (0.0225, 0.0190), (0.0210, 0.0205), (0.0165, 0.0205)], 6)
+        p.lathe("steel", g, [(0.0165, 0.0200), (0.0165, 0.0290), (0.0130, 0.0310)], 14)
         p.lathe("steel", at(c, top - 0.022, z + 0.014), [(0.013, 0), (0.0195, 0.002), (0.0195, 0.022), (0.013, 0.022)], 6)
         for t in (0.28, 0.72):  # a saddle over it, a screw each side
             p.lathe("steel", at(c, top * t, z + 0.014), [(0.0132, -0.009), (0.0155, -0.009), (0.0155, 0.009), (0.0132, 0.009)], 14)
@@ -193,9 +212,11 @@ def maw():
         p.lathe(vein, q, [(0.25, 0.02), (0, 0.02)], 22)
     # The right shoulder is where a hand comes. The left has the other socket, and a tally the crew scratched.
     screen(p, 2.94, 1.60, 2.70, 0.54, 0.42)
-    push(p, 2.94, 0.98, 2.90)
+    for s in (-1, 1):
+        front(p, s * 2.94, 0.285, 1.105, 2.90, 0.345)
+    push(p, 2.94, 0.98, 2.905)
     for s in (-1, 1):  # one to each side of the plates, so that no lead need cross it
-        socket_well(p, s * 2.94, 0.62, 2.90, 0.40)
+        socket_well(p, s * 2.94, 0.62, 2.90, 0.40, 0.26)
     q0, r_ = at(-2.94, 1.605, 2.678, 0, -LEAN), random.Random(3)
     shell(p, "bone", q0, (0.58, 0.62, 0.03), 0.04, 0.010)
     for row in range(5):
@@ -372,7 +393,8 @@ def give():
     # To the right, where you ask. To the left, a service hatch.
     p.slab("hull", at(1.52, 0, 0, 90), soften([(-2.02, 0.0), (-2.02, 0.22), (-2.12, 0.30), (-2.12, 1.20), (-1.92, 1.80), (-1.70, 1.90), (-1.70, 0.0)], 0.03), 0.64, 0.03)
     screen(p, 1.52, 1.47, 2.075, 0.46, 0.36)
-    push(p, 1.52, 1.00, 2.12)
+    front(p, 1.52, 0.335, 1.160, 2.12, 0.284)
+    push(p, 1.52, 1.00, 2.125)
     socket_well(p, 1.52, 0.60, 2.12, 0.54)
     armour(p, "hull", at(-1.52, 1.20, 1.95), 0.56, 1.90, 0.07, 0.10)
     louvres(p, at(-1.52, 0.75, 2.02), 0.36, 0.56, 5)
