@@ -38,6 +38,8 @@ var _other := 0
 var _door := {}
 var _wrong := 0
 var _begun := 0.0
+## The way in from another house, once it has been asked for.
+var way: MillWay
 
 
 static func open_to(tree: SceneTree) -> MillLink: shut(); now = MillLink.new(); now.name = "Link"; tree.root.add_child(now); return now
@@ -51,6 +53,12 @@ func serve(port := answers_at) -> String:
 	host = true; _peer.set_bind_ip(answers_on); if _peer.create_server(port, 4) != OK: return "The line is in use by something else on this machine."
 	var r := RandomNumberGenerator.new(); r.randomize(); for k in 6: word += LETTERS[r.randi_range(0, LETTERS.length() - 1)]
 	_peer.peer_connected.connect(func(id: int) -> void: _door[id] = WAITS; _patience(id)); _peer.peer_disconnected.connect(_gone); return ""
+
+
+## Let them in from another house too.
+func widely() -> MillWay:
+	if way == null: way = MillWay.new(); add_child(way)
+	return way
 
 
 func call_up(address: String, what: String, port := PORT) -> String:

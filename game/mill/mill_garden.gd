@@ -10,6 +10,13 @@ const DRINKS := 5.4
 const SOWS := 5.0
 ## It is wetted a piece at a time, each by a block from the Kettle: two tonnes for all of it, a fifth of what the soil takes up.
 const PLOTS := 9
+## What comes up in each piece, and where the first of them lies: by the shoot. Each is also what a handful of it is called among things.
+const SORTS: Array[String] = ["Wheat", "Beans", "Greens", "Wheat", "Wheat", "Beans", "Greens", "Wheat", "Greens"]
+const SHOOT := Vector2(-1.5, -1.7)
+## How far a hand goes in over the rim, how far out what is picked is held, and how much of it may lie about.
+const PICKS := 4.6
+const RIM := Vector2(2.2, 3.0)
+const ENOUGH := 4
 const NEEDS := MillFloe.KG * PLOTS
 ## Days of light from seed to food, and kilowatts for the lamps over it, which is what one person's food costs.
 const SEASON := 100.0
@@ -35,8 +42,16 @@ func _init() -> void: plots.resize(PLOTS); plots.fill(0.0)
 func damp(k: int) -> float: return clampf(wet / MillFloe.KG - k, 0.0, 1.0)
 func grows() -> bool: return sown and wet > 0.0
 func ripe() -> int: return plots.count(1.0)
+## Seconds until another piece of it is ready, as its lamps are now; or never.
+func eta(s: MillSim) -> float:
+	if not grows() or not s.working("commons"): return INF
+	var soon := INF; for k in PLOTS: if plots[k] < 1.0 and damp(k) > 0.0: soon = minf(soon, (1.0 - plots[k]) / damp(k))
+	return soon * SEASON * MillSleep.DAY / maxf(s.pace("commons"), 0.01)
 ## What its lamps ask for besides the light people see by.
 func lamps() -> float: return LAMPS if grows() else 0.0
+## Which piece lies that way from the middle, and what of it a hand goes to.
+static func piece(a: float) -> int: return posmod(roundi((a - SHOOT.angle()) / (TAU / PLOTS)), PLOTS)
+static func handful(k: int) -> Vector3: var d := Vector2.from_angle(SHOOT.angle() + TAU / PLOTS * k) * RIM.x; return MIDDLE + Vector3(d.x, 0.78, d.y)
 static func by_it(p: Vector3, near: float) -> bool: return absf(p.y - MIDDLE.y) < 3.0 and Vector2(p.x - MIDDLE.x, p.z - MIDDLE.z).length() < near
 
 
@@ -46,6 +61,14 @@ func sow(s: MillSim, n: int) -> String:
 	if sown: return "It is sown already."
 	if not by_it(s.items[n].at, SOWS): return "Not here."
 	sown = true; s._say("sown"); return ""
+
+
+## A handful from where one stands, if it is ready. Why not, or nothing.
+func pick(s: MillSim) -> String:
+	if s.acting >= s.about.size() or not by_it(s.about[s.acting], PICKS): return "Out of reach."
+	var from := s.about[s.acting] - MIDDLE; var way := Vector2(from.x, from.z); var k := piece(way.angle()); if plots[k] < 1.0: return "It is not ready."
+	if s.items.values().filter(func(i: Dictionary) -> bool: return i.kind in SORTS and i.where == "world").size() >= ENOUGH: return "There is enough of it lying about."
+	var out := way.normalized() * RIM.y; s._say("picked", {"item": s.add(SORTS[k], MIDDLE + Vector3(out.x, 1.0, out.y))}); return ""
 
 
 func step(s: MillSim, dt: float) -> void:

@@ -29,7 +29,7 @@ func _a_year() -> void:
 func _strides() -> void:
 	var a := lit(); var b := lit(); for s: MillSim in [a, b]: s.flags.board = true; s.course(2); pull(s)
 	for k in 10 * 720: a.step(120.0)
-	for k in 10 * 24: b.step(MillSleep.YEARS)
+	for k in int(10.0 * MillSleep.DAY / MillSleep.YEARS): b.step(MillSleep.YEARS)
 	ok(absf(a.voyage.gone - b.voyage.gone) < 1e-6, "as far on"); ok(absf(a.wheels.kilojoules() - b.wheels.kilojoules()) < maxf(1.0, a.wheels.kilojoules() * 0.02), "the wheels hold as much: %.0f and %.0f MJ" % [a.wheels.kilojoules() / 1000.0, b.wheels.kilojoules() / 1000.0]); ok(a.fire.lit and b.fire.lit, "both burn")
 	for k in MillFire.HOOPS: if absf(a.fire.cold[k] - b.fire.cold[k]) > 0.01: ok(false, "hoop %d differs" % k)
 	ok(a.tripped == b.tripped, "and nothing has tripped in one only")

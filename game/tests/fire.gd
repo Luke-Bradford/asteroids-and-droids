@@ -11,7 +11,7 @@ func ok(is_so: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	_place(); _door(); _vessel(); _cold(); _mends(); _links(); _strike(); _power(); _out(); _sleeps(); _saves(); _wire()
+	_place(); _door(); _vessel(); _cold(); _mends(); _links(); _strike(); _power(); _out(); _sleeps(); _green(); _saves(); _wire()
 	print("FIRE %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
@@ -117,6 +117,18 @@ func _sleeps() -> void:
 	var s := ready(); for k in MillFire.HOOPS: s.fire.cold[k] = 0.0
 	s.lever("strike"); ok("hoop" in s.sleep.says(s), "it is told of: " + s.sleep.says(s)); s.lie(0); s.span_to(1); s.doze(); var t := Time.get_ticks_msec(); while s.sleep.asleep: s.sleep.pass_by(s, 3600.0)
 	ok(s.fire.ready_hoops(), "cold by the third day"); ok(Time.get_ticks_msec() - t < 9000, "in %d ms" % (Time.get_ticks_msec() - t))
+
+
+## The watch's chairs are as good as a stall, and what is sown can be slept for.
+func _green() -> void:
+	var s := ready(); s.lever("strike"); join(s, "post4", "commons"); s.on.commons = true; run(s, 1.0); ok(s.fire.lit and s.working("commons"), "the garden lit off the long fire")
+	ok(MillSleep.GREEN not in s.sleep.may(s), "nothing is sown"); s.garden.sown = true; s.garden.wet = MillGarden.NEEDS; run(s, 0.5); ok(MillSleep.GREEN in s.sleep.may(s), "now there is a season to wait for: %s" % [s.sleep.may(s)])
+	ok(s.lie(MillSleep.CHAIRS) == "" and s.flags.has("lain"), "in a chair of the watch's"); ok(not s.sleep.sitting() and not s.sleep.hers(), "which is not by anybody's bed"); for k in 9: s.span_to(s.sleep.other(s, 1))
+	ok(s.sleep.span == MillSleep.GREEN and s.sleep.named(s) == "Until it is green", s.sleep.named(s)); ok(absf(s.sleep.lasts(s) - MillGarden.SEASON) < 15.0, "%.0f days" % s.sleep.lasts(s)); ok(s.sleep.other(s, -1) == s.sleep.may(s)[-2], "and back one")
+	ok(s.doze() == "", "asleep"); var t := Time.get_ticks_msec(); var turns := 0; while s.sleep.asleep and turns < 9000: s.sleep.pass_by(s, 3600.0); turns += 1
+	ok(s.sleep.why == MillSleep.GREENS and s.garden.ripe() > 0, "woken for it: %s, after %.0f days" % [s.sleep.why, s.sleep.gone]); ok(turns < 3200, "in strides: %d, %d ms" % [turns, Time.get_ticks_msec() - t]); s.rise()
+	s.on.commons = false; run(s, 0.2); ok(MillSleep.GREEN not in s.sleep.may(s), "not in the dark"); s.on.commons = true; run(s, 0.2); s.voyage.bound = "yards"; s.voyage.here = "shoal"; ok(not s.voyage.going() or MillSleep.GREEN not in s.sleep.may(s), "nor under way")
+	ok(s.lie(MillSleep.SITS) != "", "and a stool is still for sitting with somebody")
 
 
 func _saves() -> void:

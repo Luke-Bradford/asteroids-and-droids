@@ -14,7 +14,7 @@ func pull(s: MillSim) -> String:
 	return "never"
 ## Under way for the Yards.
 func away() -> MillSim: var s := lit(); s.lever("strike"); pull(s); return s
-func days(s: MillSim, n: float) -> void: for k in int(n * 720.0): s.step(120.0)
+func days(s: MillSim, n: float) -> void: for k in int(n * 144.0): s.step(600.0)
 
 
 func _kept() -> void:
@@ -47,18 +47,25 @@ func _sleeps_through() -> void:
 
 func _there() -> void:
 	var s := away(); days(s, 8.0); ok(s.voyage.here == "yards" and s.voyage.bound == "yards", "she is there"); ok(s.voyage.plug == 0.0, "the plug has sprung shut"); ok(s.flags.has("yards") and said(s, "arrived"), "it is told of"); ok(s.fire.lit, "and the fire burns on")
-	ok(s.belt.middle(0).length() > 20000.0, "no rock lies here"); ok(s.cast_off(1) != "", "nor can she sidle to one"); s.on.lance = true; s.intake.fresh(); s.power.solve(s); ok(s.belt.along(MillIntake.SEAT, s.intake.way()).is_empty(), "the lance has nothing to cut")
+	ok(s.belt.middle(0).length() > 20000.0, "no rock of the Shoal lies here"); ok(s.cast_off(1) != "" and s.cast_off(MillBelt.SHOAL) != "", "nor can she sidle to one"); s.on.lance = true; s.intake.fresh(); s.power.solve(s)
+	var own := s.belt.at("yards"); ok(own >= MillBelt.SHOAL and s.belt.here == own and s.belt.lay == 0, "but the Yards have one of their own"); ok(s.belt.along(MillIntake.SEAT, s.intake.way()).get("rock", -1) == own, "and the lance is turned on it"); ok(MillBelt.berth(0) == s.belt.ship, "where she lay is remembered")
 	ok(s.voyage.stands() == Vector3.ZERO, "Long Tom stands off her side"); ok(s.pot.sound(s.pot.save()), "and is as it was")
 
 
 func _back() -> void:
 	var s := away(); var n := s.add("Bars", MillTurn.STILL + Vector3(-4, -122, 0)); var lay: Vector3 = s.items[n].at; days(s, 8.0); s.lever("strike"); ok(s.voyage.bound == "shoal", "from there she can go home"); ok(pull(s) == MillLock.DONE and s.voyage.going(), "and goes"); run(s, 3600.0, 1.0)
-	ok(s.voyage.stands().length() > 5000.0, "Long Tom falls behind"); days(s, 8.0); ok(s.voyage.here == "shoal", "she is back"); ok(s.belt.middle(0).distance_to(-MillBelt.berth(0)) < 0.1, "the rock is where it was"); ok(s.items[n].where == "world" and s.items[n].at == lay, "and what lay at Long Tom lies there still")
+	ok(s.voyage.stands().length() > 5000.0, "Long Tom falls behind"); days(s, 8.0); ok(s.voyage.here == "shoal" and s.belt.here == 0, "she is back"); ok(s.belt.middle(0).distance_to(-MillBelt.berth(0)) < 0.1, "the rock is where it was"); ok(s.items[n].where == "world" and s.items[n].at == lay, "and what lay at Long Tom lies there still")
 
 
 ## What was out on a rock stays by that rock.
 func _stays_put() -> void:
 	var s := lit(); var n := s.add("Bars", Vector3(100, 10, 44)); s.lever("strike"); pull(s); ok(s.items[n].where == "rock:0", "what is left out there stays by its rock: " + s.items[n].where); days(s, 8.0); s.lever("strike"); pull(s); days(s, 8.0); ok(s.items[n].where == "world" and s.items[n].at.distance_to(Vector3(100, 10, 44)) < 0.1, "and is there when she comes back")
+	# What lies aboard another ship stays aboard her, wherever this one goes, and all of it can be kept.
+	for there: Vector3 in [MillTurn.STILL + Vector3(-4, -122, 0), MillKettle.AT + Vector3(10, 0.3, -16), MillKettle.AT + Vector3(-110, 0.3, -16), MillParasol.AT + Vector3(30, 1, 3), MillGate.AT + Vector3(0, 0.3, 2)]:
+		s = lit(); n = s.add("Bars", there); s.lever("strike"); pull(s); ok(s.voyage.going() and s.items[n].where == "world" and s.items[n].at == there, "what lies at %s stays there: %s at %s" % [there, s.items[n].where, s.items[n].at]); ok(MillSim.new().restore(JSON.parse_string(JSON.stringify(s.save()))), "and can be kept")
+	# At the Bright there is no rock at all: what is out on the last of them stays out there, and what hangs by the ship can be kept.
+	s = lit(); s.flags.m_green = true; s.picks.part(s); n = s.add("Bars", Vector3(100, 10, 44)); s.course(MillVoyage.PLACES.find(MillVoyage.INNER)); pull(s); s.voyage.gone = 0.9999999; run(s, 60.0); ok(s.voyage.here == MillVoyage.INNER, "she is at the Bright"); ok(s.items[n].where == "rock:0", "it is out there still: %s %s" % [s.items[n].where, s.items[n].at]); ok(MillSim.new().restore(JSON.parse_string(JSON.stringify(s.save()))), "and all can be kept")
+	n = s.add("Bars", Vector3(100, 10, 44)); s.course(0); pull(s); ok(s.voyage.going() and s.items[n].at.length() < 200.0, "what is let go of there is not lost: %s" % s.items[n].at); ok(MillSim.new().restore(JSON.parse_string(JSON.stringify(s.save()))), "and can be kept")
 	s = away(); run(s, 100.0); var went := s.voyage.gone; s.fire.cold[5] = 0.0; run(s, 1.0); ok(not s.fire.lit, "with a hoop warm the fire goes out"); went = s.voyage.gone; run(s, 1000.0, 1.0); ok(s.voyage.gone == went and s.voyage.going(), "and she is no nearer until it is lit")
 
 

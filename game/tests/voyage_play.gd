@@ -1,6 +1,6 @@
 extends "res://tests/fire_play.gd"
 ## The first journey, played for real: the desk, the plug, a week in a stall; then over to Long Tom by the beam, and home again.
-## AAD_SANDBOX=1 PART=sail|cross|fall|bright godot --path game -s tests/voyage_play.gd
+## AAD_SANDBOX=1 PART=sail|cross|fall|bright|lone|long godot --path game -s tests/voyage_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -11,6 +11,8 @@ func _initialize() -> void:
 		"cross": await _cross()
 		"fall": await _fall()
 		"bright": await _bright()
+		"lone": await _lone()
+		"long": await _long()
 	check(_errors.count == 0, "no script or shader errors"); print("VOYAGE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -25,6 +27,14 @@ func _sail() -> void:
 		if g.dream._phase == "opens" and g.dream.shut < 0.05 and n < 4 and int(g.dream._age * 10) == 12: _still("open%d" % n); n += 1; await idle(0.3)
 	print("  slept %.1f days in %.1f s, woken for: %s" % [s.sleep.gone, (Time.get_ticks_msec() - t) / 1000.0, s.sleep.why]); check(s.voyage.here == "yards", "she is at the Yards"); check(s.fire.lit, "with the fire burning"); await tap(KEY_SPACE); await idle(5.5); _still("title"); print("  aim ", s.aim())
 	await put(Vector3(24.4, 0.05, 40.0)); await face(MillTurn.PLACE); await idle(1.0); _still("there"); check(g.tom.visible, "and Long Tom is out there")
+
+
+## The longest way there is, slept through from one end to the other: twenty months, and not so long for whoever lies there.
+func _long() -> void:
+	var s := g.sim; s.on.lance = false; s.intake.hung.clear(); s.flags.m_green = true; s.voyage.here = MillVoyage.OUTER; s.voyage.bound = MillVoyage.OUTER; s.flags.cold = true; await idle(0.4); check(s.course(MillVoyage.PLACES.find(MillVoyage.INNER)) == "", "a course for the Bright")
+	for k in 200: if not s.voyage.going(): s.lock.turn(s, MillVoyage.WHEEL, 0.1)
+	check(s.voyage.going(), "she is under way: " + s.voyage.holds(s)); g.ask("lie", [0]); g.ask("doze", []); await idle(0.3); check(s.sleep.asleep, "asleep"); var t := Time.get_ticks_msec(); while s.sleep.asleep and Time.get_ticks_msec() - t < 200000: await process_frame
+	var took := (Time.get_ticks_msec() - t) / 1000.0; print("  slept %.0f days in %.1f s, woken for: %s" % [s.sleep.gone, took, s.sleep.why]); check(s.voyage.here == MillVoyage.INNER, "she is at the Bright"); check(took < 60.0, "in less than a minute"); g.ask("rise", []); await idle(2.0); _still("woke")
 
 
 func _arrive() -> void:
@@ -67,3 +77,16 @@ func _bright() -> void:
 	await frames(2); _still("after"); check(g.body.position.distance_to(MillParasol.AT + MillParasol.PORCH) < 0.8, "it is let go of outside the lock: %s" % (g.body.position - MillParasol.AT)); await idle(1.5); check(g.floats.footed, "on its feet"); print("  aim ", s.aim()); check(s.aim()[0] == "Get in at the ward", "with something to do")
 	await face(MillParasol.AT + Vector3(0, 30, 0)); await idle(0.5); _still("mast"); await put(MillParasol.AT + Vector3(-9.6, -0.4, -10)); await face(MillParasol.AT + Vector3(-40, -260, -10)); await idle(0.5); _still("home")
 	await put(MillParasol.AT + MillParasol.PORCH); await face(MillParasol.AT + Vector3(9.2, 1, -40)); await idle(0.6); check("Cross" in key_look(), "and may go home: %s" % [key_look()]); await tap(KEY_E); await idle(6.0); _still("leaves"); await until(func() -> bool: return g.floats.jets.brought == MillJets.NOT, 120.0); await idle(2.0); check(g.body.position.distance_to(g.floats.stood) < 3.0, "and is home: %s" % g.body.position); _still("back")
+
+
+## The one rock at the Yards, and the one at the Cold: seen from the deck, looked at through the lance, and cut. What is cut stays cut.
+func _lone() -> void:
+	var s := g.sim; join("post5", "lance"); join("post5", "intake"); var bit := Vector3.ZERO
+	for place: String in ["yards", MillVoyage.OUTER, "yards"]:
+		s.on.lance = false; s.on.intake = true; g.rock.keep(); s.voyage.bound = place; s.voyage.plug = 1.0; s._say("sails"); await idle(2.0); s.voyage.gone = 0.99999999; check(await until(func() -> bool: return s.voyage.here == place and not s.voyage.going(), 20.0), "she is at %s" % place); await idle(0.5)
+		var k := s.belt.here; check(k == s.belt.at(place) and k >= MillBelt.SHOAL and g.rock.body.radius == MillBelt.ROCKS[k].size, "with a rock of its own"); check(g.rock.ground.visible and g.rock.ground.position.distance_to(MillBelt.FORE) < 0.1, "drawn where it is: %s" % g.rock.ground.position)
+		if bit != Vector3.ZERO and place == "yards": check(g.rock.body.depth_at(bit) < 0.0, "with the hole still in it"); break
+		await put(Vector3(24.4, 0.05, 40.0)); await face(MillBelt.FORE); await idle(1.0); _still("%s-deck" % place); await face(MillTurn.PLACE if place == "yards" else MillKettle.PLACE); await idle(0.6); _still("%s-out" % place)
+		await put(Vector3(13.4, 0.05, 50.6)); check(await machine("sight", Vector3(0, 1.33, 0.1), Vector3(0, 0, 1.0)), "the sight"); await tap(KEY_E); await idle(1.0); check(g.hud.sight.has("ore"), "the lance is on it: %s" % [g.hud.sight]); _still("%s-sight" % place); if place == "yards": bit = g.hud.sight.get("at", Vector3.ZERO) - g.rock.ground.position
+		s.on.lance = true; s.power.solve(s); check(await until(func() -> bool: return not s.intake.hung.is_empty(), 8.0), "it cuts"); check(await until(func() -> bool: return s.intake.hopper.any(func(n: float) -> bool: return n > 0.05), 25.0), "and it comes in: %s" % [s.intake.hopper]); _still("%s-cut" % place); if place == "yards": bit -= (MillIntake.SEAT - g.rock.ground.position - bit).normalized() * 0.7
+		s.on.lance = false; s.power.solve(s); await tap(KEY_E); check(await until(func() -> bool: return s.intake.hung.is_empty(), 20.0), "and is all in")

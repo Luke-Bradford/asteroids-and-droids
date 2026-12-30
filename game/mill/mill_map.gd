@@ -66,7 +66,7 @@ const BUS_GIVES := 40.0
 const CABLE := 15.0
 
 ## Nothing aboard takes these apart.
-const WHOLE: Array[String] = ["Ticker", "Board", "SeedCase", "Sleeve", "Stone20", "Stone40", "Stone60"]
+const WHOLE: Array[String] = ["Ticker", "Board", "SeedCase", "Sleeve", "Stone20", "Stone40", "Stone60", "Wheat", "Beans", "Greens"]
 
 ## name, kilograms, does it fit the back tray, what the grinder gets from it, what it is for
 const ITEMS := {
@@ -103,6 +103,9 @@ const ITEMS := {
 	"OreCopper": ["Copper ore", 18.0, false, {"copper": 4}, "What the ship was built to eat"],
 	"OreIce": ["Dirty ice", 9.0, false, {"resin": 1}, "Alcohol and ammonia are frozen in it. The pilot can live on those"],
 	"Pallet": ["Pallet of bars", 420.0, false, {"metal": 24}, "Was on its way to somebody"],
+	"Wheat": ["Handful of wheat", 0.3, false, {}, "Grown aboard"],
+	"Beans": ["Bean plant", 0.4, false, {}, "Grown aboard"],
+	"Greens": ["Head of greens", 0.4, false, {}, "Grown aboard"],
 	"SeedCase": ["Case of seed", 14.0, false, {"metal": 1}, "Marked for whoever comes next"],
 	"Board": ["Painted board", 5.0, false, {"metal": 1}, "Off a wall at Long Tom"],
 	"Ticker": ["Ticker", 260.0, false, {"metal": 6}, "Warm for a century, and good for four more"],
@@ -154,7 +157,12 @@ const RECIPES := {
 	"PartLead": [{"copper": 4, "resin": 1}, 9.0],
 	"PartPipe": [{"metal": 3}, 7.0],
 	"PartCoat": [{"resin": 4, "metal": 1}, 10.0],
+	"PartDrill": [{"metal": 4, "copper": 2, "chips": 1}, 14.0],
+	"PartSounder": [{"chips": 3, "copper": 2}, 10.0],
+	"Foil": [{"metal": 1, "resin": 1}, 5.0],
 }
+## What it can only make once it has been fed one, whole; and what is remembered of that.
+const LEARNS := {"PartDrill": "fed_drill", "PartSounder": "fed_sounder", "Foil": "fed_foil"}
 ## The flywheel somebody left down the hall, and how much is still in it. It stays out of the game
 ## until there is a piece called "Gyre" to show it with and a way to put it in a socket.
 const GYRE_READY := true

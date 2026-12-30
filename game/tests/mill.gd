@@ -76,6 +76,10 @@ func _grind_and_print() -> void:
 	ok(s.grind(j) and s.items[j].where == "gone" and s.store.copper == 3, "a winding is three copper"); ok(not s.grind(j), "only once"); ok(s.make("PartFuse") != "", "no resin, no fuse"); ok(s.store.copper == 3, "and nothing taken")
 	s.grind(item(s, "JunkCase")); ok(s.make("PartFuse") != "", "the printer needs power"); join(s, "grinder", "printer"); run(s, 0.2); ok(s.make("PartFuse") == "", "now it prints"); ok(s.store.copper == 1 and s.store.resin == 2, "paid for"); ok(s.make("PartFuse") != "", "one at a time"); run(s, 6)
 	ok(s.items.values().any(func(i: Dictionary) -> bool: return i.kind == "PartFuse" and i.where == "tray_out"), "a fuse in the chamber"); ok(s.wanted()[0] == "PartFuse", "what is wanted comes first")
+	for kind: String in MillMap.LEARNS: # what it is fed whole, it can make another of
+		ok(not s.knows(kind) and s.make(kind) != "" and "learn" in s.uncuttable(s.add(kind, Vector3.ZERO)), "no pattern for a %s yet" % kind); ok(s.grind(s.add(kind, Vector3.ZERO)) and s.knows(kind) and s.events.back().what == "ground" and s.events.any(func(e: Dictionary) -> bool: return e.what == "learned" and e.kind == kind), "and then there is"); ok(s.uncuttable(s.add(kind, Vector3.ZERO)) == "That still works.", "which it says no more about")
+	for m: String in s.store: s.store[m] = 9
+	s.items[s.in_place("tray_out")].where = "world"; ok(s.make("PartDrill") == "", "another drill"); run(s, 15.0); ok(s.items[s.in_place("tray_out")].kind == "PartDrill", "in the chamber")
 	ok(s.fit("grinder", j) != "", "scrap is not a part"); var f := item(s, "PartRelay"); ok(s.fit("hall", f) != "", "the wrong part is refused")
 
 ## Two bays, one store. What is too heavy to lift can be dragged, and only that.
@@ -198,7 +202,7 @@ func said(s: MillSim, what: String) -> int: return s.events.filter(func(e: Dicti
 
 ## Up to the moment the hall is lit, nothing is different from before: no sag, no trouble, no wheel.
 func _opening() -> void:
-	var s := MillSim.new_game(); ok(s.wanted().size() == MillMap.RECIPES.size() - 3 and MillMap.RECIPES.has("Gyre"), "the printer offers all it can make"); var aims: Array[String] = [s.aim()[0]]; var see := func() -> void: run(s, 30); if s.aim()[0] != aims.back(): aims.append(s.aim()[0])
+	var s := MillSim.new_game(); ok(s.wanted().size() == MillMap.RECIPES.size() - 3 - MillMap.LEARNS.size() and MillMap.RECIPES.has("Gyre"), "the printer offers all it can make"); var aims: Array[String] = [s.aim()[0]]; var see := func() -> void: run(s, 30); if s.aim()[0] != aims.back(): aims.append(s.aim()[0])
 	s.plug(0, 1, "balcony", 0); see.call(); s.fit("pilot", item(s, "Canister")); see.call(); s.lever("pilot"); see.call(); join(s, "pilot", "grinder"); see.call(); s.lever("grinder"); run(s, 1); for kind: String in ["JunkCoil", "JunkCase"]: s.grind(item(s, kind))
 	see.call(); join(s, "grinder", "printer"); see.call(); ok(s.make("PartFuse") == "", "a fuse"); run(s, 5.1); var f := s.in_place("tray_out"); ok(f >= 0, "in five seconds, as ever"); s.take(f); see.call(); s.fit("hall", f); see.call(); join(s, "printer", "hall")
 	# However long it is left like this, the ship leaves a newcomer alone.
