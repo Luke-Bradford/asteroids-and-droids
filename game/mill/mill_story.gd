@@ -175,6 +175,8 @@ func _left(s: MillSim) -> Array[String]:
 	if s.flags.has(MillVoyage.LAST) and (r.strap or not r.cold()): return ["Go back to the Turnstile", "Its ring is not whole yet."]
 	if s.flags.has(MillVoyage.LAST) and f.up == MillForty.MANY: return ["Go back to the Gate", "They are all awake, and it is open to them."]
 	if s.pot.where != MillPot.HOME: return ["Go back to Long Tom", "Its heart is still there. It is four tonnes, and there is a place for it here."]
+	if s.flags.has("yards") and not s.flags.has("board"): return ["Ask after them", "Somebody lived at the far end of Long Tom. They may have left word of where they went."]
+	if not s.flags.has("cast"): return ["Cast something", "It stands on the deck by the mouth, and wants what only the fire gives."]
 	return ["The works are yours", "There is power aboard for every hall she has."]
 
 

@@ -2,6 +2,7 @@ extends "res://tests/voyage.gd"
 ## One game from the first waking to the last goodbye, by nothing but what the ship says it wants: whatever it asks for next is done, by the
 ## same verbs hands use, and it is saved and taken up again in between. It fails where the ship goes on asking for what has been done.
 ## godot --headless --path game -s tests/whole.gd   SAY=1 prints each thing it asks for
+## WANDER=n plays it as somebody does who minds what they are told only now and then: off to anywhere they know of in between, another way for each n.
 ##
 ## Where somebody has to stand, look or fly is the plays' business. What only that sets is set here by `been`, and nothing else is.
 
@@ -19,7 +20,10 @@ var _t0 := 0
 
 func _initialize() -> void:
 	s = MillSim.new_game(); _t0 = Time.get_ticks_msec(); var on := true; var turn := 0
-	while on and turn < TURNS: turn += 1; on = _next()
+	var luck := RandomNumberGenerator.new(); var wander := OS.get_environment("WANDER"); luck.seed = int(wander)
+	while on and turn < TURNS:
+		turn += 1; if wander != "" and s.flags.has("lit") and luck.randf() < 0.3: _wanders(luck)
+		on = _next()
 	ok(s.aim()[0] == DONE_WITH, "it is played through: after %d turns it still wants %s" % [turn, s.aim()])
 	ok(s.flags.has("gone") and s.forty.phase == MillForty.GONE, "and they are away")
 	for place: String in MillVoyage.PLACES: ok(place == "shoal" or s.flags.has(place), "by way of " + place)
@@ -37,6 +41,13 @@ func _next() -> bool:
 	var does := "_" + a[0].to_lower().replace(" ", "_").replace("'", "").replace("-", "_")
 	if not has_method(does): ok(false, "nobody knows how to: %s" % key); return false
 	call(does); go(1.0); _keeps_it(); return true
+
+
+## Off somewhere for no reason, if anything lets her go.
+func _wanders(luck: RandomNumberGenerator) -> void:
+	var could := MillVoyage.PLACES.filter(func(place: String) -> bool: return place != s.voyage.here and s.voyage.knows(s, place)); if could.is_empty() or s.forty.phase in [MillForty.BOARDS, MillForty.WAITS, MillForty.GOES] or not s.fire.lit: return
+	var place: String = could[luck.randi() % could.size()]; if OS.get_environment("SAY") != "": print("%5.0f d          off to %s, for no reason" % [s.sleep.days, place])
+	sails(place); go(1.0); order.append("wandering to " + place); _keeps_it(); asked.clear()
 
 
 func _how() -> String: return "fire %s, faults %s, holds '%s', at %s, wheels %s" % [s.fire.lit, s.fire.faults(s), s.voyage.holds(s), s.voyage.here, s.wheels.held]
@@ -185,10 +196,13 @@ func _bring_its_heart_home() -> void:
 		so(s.hook_on(), "the hook"); for k in MillPot.JAWS: while p.held(k): p.saw(s, k, 0.1)
 		cable("suns", "winch")
 	while p.where == MillPot.ROPE and p.high < MillPot.TOP and s.time < 1.0e12:
-		so(s.winch(2) if s.live("winch") else "", "wind it up"); var was := p.high; go(1800.0, func() -> bool: return p.stuck != "" or p.high >= MillPot.TOP)
+		if not go(3600.0, func() -> bool: return s.live("winch")): break # the cells look away from the sun for a while of each turn
+		so(s.winch(2), "wind it up"); var was := p.high; go(1800.0, func() -> bool: return p.stuck != "" or p.high >= MillPot.TOP)
 		for k in MillPot.BENT.size(): if p.stuck != "" and absf(MillPot.rim(p.high) - MillPot.BENT[k]) < 0.5: while p.bent[k] < 1.0: p.shear(s, k, 0.1)
 		if p.high <= was and p.stuck == "": break
 	so(s.hook_off(), "let it go"); go(600.0, func() -> bool: return p.where == MillPot.HOME)
+func _go_back_to_long_tom() -> void: sails("yards")
+func _ask_after_them() -> void: sails("yards")
 func _cast_something() -> void: so(s.cast("beam"), "cast a beam"); go(1200.0, func() -> bool: return s.flags.has("cast"))
 func _see_who_lived_there() -> void: been("board")
 
