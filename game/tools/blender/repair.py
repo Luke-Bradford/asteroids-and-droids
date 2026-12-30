@@ -39,6 +39,7 @@ from shapes import aim, at, start  # noqa: E402
 PAGES = {
     "hands": (2048, []),
 }
+WIRE = 0.060  # how long the picture of a cord is
 SHEET = 2048  # how many dots high the sheet of marks is
 ALONG = (0, 0, 0, 0, 0, 90)  # what stands along y laid along x
 AHEAD = (0, 0, 0, 0, -90)  # and laid along -z
@@ -76,6 +77,29 @@ class Own(Raw):
             every = [v.co for f in new[k:k + sides] for v in f.verts]
             mid = sum(every, Vector()) / len(every)
             self.inward += [(f, f.calc_center_median() * 2 - mid) for f in new[k:k + sides]]
+
+    def wire(self, points, r, bend=None, sides=5):
+        """A cord laid up of strands: round it lies the picture of them, for so many are not worth modelling."""
+        n = len(self.bm.faces)
+        self.pipe("m1_wire", points, r, bend, sides)
+        if "wire" not in fit.MARKS:
+            return
+        u0, v0, u1, v1, _ = fit.MARKS["wire"]
+        along, slot, laid = 0.0, self._slot("mark"), self.bm.faces.layers.int.get("laid") or self.bm.faces.layers.int.new("laid")
+        self.bm.faces.ensure_lookup_table()
+        new = self.bm.faces[n:]
+        for k in range(0, len(new), sides):
+            some = new[k:k + sides]
+            corners = [[v.co.copy() for v in f.verts] for f in some]
+            near, far = (sum((c[i] for c in corners), Vector()) / sides for i in (0, 3))
+            step = (far - near).length / WIRE
+            for t, c in enumerate(corners):
+                f = self.bm.faces.new([self.bm.verts.new(q + (q - m).normalized() * 0.00007) for q, m in zip(c, (near, near, far, far))])
+                f.material_index, f.smooth, f[laid] = slot, True, 1
+                self.inward.append((f, sum(c, Vector()) / 2 - (near + far) / 2))
+                for l, (a, b) in zip(f.loops, ((along, t), (along, t + 1), (along + step, t + 1), (along + step, t))):
+                    l[self.marked].uv = (u0 + (u1 - u0) * min(a, 1), v0 + (v1 - v0) * b / sides)
+            along += step
 
     def over(self):
         """Turn a right-hand piece into a left-hand one, before anything is written on it."""
@@ -133,13 +157,25 @@ def over_it(p, w, name, high, cuts=(8, 6), lift=0.0002, deep=0.05):
         p.bm.verts.remove(v)
 
 
-def cheek(p, mat, line, soft=0.0007):
+def rubbed(p, n):
+    """Of what was drawn since there were `n` faces, the broken upper edges: there the black has gone, for they knock on everything."""
+    p.bm.faces.ensure_lookup_table()
+    slot = p._slot("m1_edge")
+    for f in p.bm.faces[n:]:
+        f.normal_update()
+        if abs(f.normal.x) > 0.4 and abs(f.normal.y) > 0.4 and f.calc_center_median().y > 0:
+            f.material_index = slot
+
+
+def cheek(p, mat, line, soft=0.0010):
     """A plate on edge that runs along z: (z, lowest, highest, its face toward the middle, its outer face) at each place along it. The outer corners are broken."""
     rings = []
     for z, lo, hi, a, b in line:
         o = math.copysign(soft, b - a)
         rings.append([Vector((a, lo, z)), Vector((b - o, lo, z)), Vector((b, lo + soft, z)), Vector((b, hi - soft, z)), Vector((b - o, hi, z)), Vector((a, hi, z))])
+    n = len(p.bm.faces)
     skin(p, mat, rings)
+    rubbed(p, n)
 
 
 def lobe(z, r, a, b, angles, y=0.0):
@@ -175,7 +211,7 @@ def tongue(p):
     p.lathe("m1_bush", at(*ALONG), [(0.0046, -0.0016), (0.0062, -0.0015), (0.0056, 0), (0.0062, 0.0015), (0.0046, 0.0016)], 12)
 
 
-def finger(name="M1_Finger", steel="m1_steel"):
+def finger(name="M1_Finger", steel="m1_steel", worn=False):
     """Between two joints: two cheeks, spread to a fork at the far end, and air between them. One was made new, and nobody blackened it."""
     p = Own(name)
     tongue(p)
@@ -188,24 +224,35 @@ def finger(name="M1_Finger", steel="m1_steel"):
         cheek(p, steel, [(-0.0335, -0.0050, 0.0066, a2, b2), (-0.0400, -0.0050, 0.0066, a2, b2), (-0.0440, -0.0056, 0.0070, a2, b2)] + lobe(-LINK, PIN, a2, b2, (36, 12, -12, -36, -60)))
         # The pin's end: a wheel for the outer cord, a washer, a flat head worn bright.
         w = at(s * 0.0100, 0, -LINK, 0, 0, -90 * s)
-        p.lathe("m1_bush", w, [(0.0064, 0), (0.0052, 0.0010), (0.0064, 0.0018), (0.0064, 0.0022), (0.0036, 0.0022)], 12)
-        p.lathe("m1_bright", w, [(0.0040, 0.0022), (0.0040, 0.0028), (0.0034, 0.0032), (0, 0.0032)], 10)
+        p.lathe("m1_bush", w, [(0.0064, 0), (0.0052, 0.0010), (0.0064, 0.0018), (0.0064, 0.0022), (0.0036, 0.0022)], 18)
+        p.lathe("m1_bright", w, [(0.0040, 0.0022), (0.0040, 0.0028), (0.0034, 0.0032), (0, 0.0032)], 14)
         p.lathe("shadow", w, [(0.0016, 0.0033), (0, 0.0033)], 6)
         # The outer cord comes out of the cheek through an eye and goes forward to that wheel.
         eye = Vector((s * 0.0100, 0.0044, -0.0150))
         p.lathe("m1_bush", aim(eye, eye + Vector((s, 0, 0))), [(0.0022, -0.5), (0.0020, -0.4988), (0, -0.4988)], 7)
-        p.pipe("m1_cord", [(s * 0.0096, 0.0044, -0.0150), (s * 0.0111, 0.0046, -0.0185), (s * 0.0111, 0.0053, -LINK)], 0.0010, 0.001, 5)
+        p.wire([(s * 0.0096, 0.0044, -0.0150), (s * 0.0111, 0.0046, -0.0185), (s * 0.0111, 0.0053, -LINK)], 0.0008, 0.001)
         # The ears of the pad's shoe, a screw through each.
         p.box(steel, at(s * 0.0106, -0.0046, -0.0270), (0.0013, 0.0066, 0.0080), 0.0005, steel)
         socket(p, at(s * 0.0112, -0.0036, -0.0270, 0, 0, -90 * s), 0.0019, 0.0013)
     for z, y in ((-0.0215, -0.0030), (-0.0365, 0.0030)):  # what keeps the cheeks apart
         p.lathe(steel, at(0, y, z, 0, 0, 90), [(0.0019, -0.0062), (0.0019, 0.0062)], 8)
-    p.pipe("m1_cord", [(0, 0.0064, 0.0000), (0, 0.0064, -LINK)], 0.0011, 0.0, 6)
-    p.pipe("m1_lead", [(-0.0040, 0.0030, -0.0010), (-0.0042, 0.0036, -0.0140), (-0.0050, 0.0052, -0.0365), (-0.0044, 0.0030, -LINK)], 0.0008, 0.008, 5)
+    p.wire([(0, 0.0064, 0.0000), (0, 0.0064, -LINK)], 0.0008, 0.0)
+    p.pipe("m1_lead", [(-0.0036, 0.0020, -0.0115), (-0.0042, 0.0034, -0.0165), (-0.0044, 0.0020, -0.0270), (-0.0036, -0.0030, -0.0330)], 0.0010, 0.006, 5)  # what the pad feels, from its plug to a hole in the root
+    p.box("m1_sheath", at(-0.0036, -0.0040, -0.0332), (0.0042, 0.0030, 0.0044), 0.0004, "m1_sheath")
+    p.box(steel, at(0, 0.0008, -0.0118), (0.0118, 0.0060, 0.0022), 0.0004, steel)
     # The shoe, and the pad vulcanised on it.
     p.box(steel, at(0, -0.0060, -0.0265), (0.0212, 0.0014, 0.0290), 0.0004, steel)
-    drawn(p, "m1_pad", [(-0.0122, -0.0067), (-0.0122, -0.0115), (-0.0132, -0.0125), (-0.0208, -0.0125), (-0.0214, -0.0110), (-0.0226, -0.0110), (-0.0232, -0.0125), (-0.0308, -0.0125), (-0.0314, -0.0110), (-0.0326, -0.0110), (-0.0332, -0.0125), (-0.0398, -0.0125), (-0.0408, -0.0115), (-0.0408, -0.0067)],
-          ((-0.0120, 0.0008), (-0.0112, 0), (0.0112, 0), (0.0120, 0.0008)))
+    n = len(p.bm.verts)
+    if worn:  # to nothing but a skin, and a piece torn out of it
+        drawn(p, "m1_pad_worn", [(-0.0122, -0.0067), (-0.0124, -0.0104), (-0.0138, -0.0114), (-0.0230, -0.0117), (-0.0262, -0.0118), (-0.0284, -0.0118), (-0.0310, -0.0117), (-0.0396, -0.0114), (-0.0407, -0.0105), (-0.0408, -0.0067)],
+              ((-0.0119, 0.0008), (-0.0111, 0), (0.0111, 0), (0.0119, 0.0008)))
+        p.bm.verts.ensure_lookup_table()
+        for v in p.bm.verts[n:]:
+            if v.co.x > 0.01 and -0.0290 < v.co.z < -0.0255:
+                v.co.x -= 0.0034
+    else:
+        drawn(p, "m1_pad", [(-0.0122, -0.0067), (-0.0122, -0.0115), (-0.0132, -0.0125), (-0.0208, -0.0125), (-0.0214, -0.0110), (-0.0226, -0.0110), (-0.0232, -0.0125), (-0.0308, -0.0125), (-0.0314, -0.0110), (-0.0326, -0.0110), (-0.0332, -0.0125), (-0.0398, -0.0125), (-0.0408, -0.0115), (-0.0408, -0.0067)],
+              ((-0.0120, 0.0008), (-0.0112, 0), (0.0112, 0), (0.0120, 0.0008)))
     return p
 
 
@@ -225,7 +272,17 @@ def pad_line(ribs, flat=0.0):
     return under + [(-0.0440, -0.0125 + flat * 0.6), (-0.0478, -0.0112), (-0.0500, -0.0082), (-0.0505, -0.0040), (-0.0502, 0.0002), (-0.0492, 0.0014), (-0.0474, 0.0010), (-0.0466, -0.0050)]
 
 
-def tip(name, kind):
+def tip(name, kind, more=0.0):
+    """`more`: how much longer it is than the common one. No three fingers end level."""
+    p = tip_end(name, kind)
+    for v in p.bm.verts:
+        if v.co.z < -0.0268:
+            v.co.z -= more
+    p.inward = [(f, Vector((c.x, c.y, c.z - (more if c.z < -0.0268 else 0)))) for f, c in p.inward]
+    return p
+
+
+def tip_end(name, kind):
     """The end of a finger: a small forging with a pad under it and round its end. kind: "worn" flat, "new" enough to have its ribs, or "cut" from a belt."""
     p = Own(name)
     tongue(p)
@@ -234,10 +291,11 @@ def tip(name, kind):
         cheek(p, "m1_steel", lobe(0, 0.0081, a, b, (58, 34, 10, -14, -38)) + [(-0.0092, -0.0050, 0.0060, a, b), (-0.0145, -0.0050, 0.0062, a, b)])
     def ring(z, half, lo, hi, c=0.0020):
         return [Vector((x, y, z)) for x, y in ((half, lo + c), (half, hi - c), (half - c, hi), (-half + c, hi), (-half, hi - c), (-half, lo + c), (-half + c, lo), (half - c, lo))]
+    n = len(p.bm.faces)
     skin(p, "m1_steel", [ring(*q) for q in BODY[:4]])
-    skin(p, "m1_bare", [ring(*q) for q in BODY[4:]])  # it finds its way in the dark by knocking on things
-    p.pipe("m1_cord", [(0, 0.0064, 0.0), (0, 0.0062, -0.0110), (0, 0.0040, -0.0145)], 0.0011, 0.004, 6)
-    p.pipe("m1_lead", [(-0.0040, 0.0030, -0.0010), (-0.0046, 0.0046, -0.0100), (-0.0046, 0.0036, -0.0145)], 0.0008, 0.004, 5)
+    rubbed(p, n)
+    skin(p, "m1_edge", [ring(*q) for q in BODY[4:]])  # it finds its way in the dark by knocking on things
+    p.wire([(0, 0.0064, 0.0), (0, 0.0062, -0.0110), (0, 0.0040, -0.0145)], 0.0008, 0.004)
     if kind == "cut":
         # A piece of drive belt, sawn off by eye: too wide, not square, its canvas showing at the edges.
         w = at(0.0006, 0.0, 0.0, 4.0)
@@ -264,6 +322,7 @@ def tip(name, kind):
 
 # --- the hand --------------------------------------------------------------------------------------------
 
+STOP = 0.86  # the stops of the sheaths stand nearer the middle than the knuckles do, for the lid has to shut over them
 KNUCKLES = (-0.031, 0.0, 0.031)
 LID = ((0.0165, 0.0280), (0.0240, 0.0305), (0.0720, 0.0352), (0.0745, 0.0352))  # how far forward, and half how wide it is there
 
@@ -276,13 +335,13 @@ def lid(p):
         inn = [(half - 0.0017, 0.0085), (half - 0.0017, 0.0130), (0.0208 * k, 0.0195), (-0.0208 * k, 0.0195), (-half + 0.0017, 0.0130), (-half + 0.0017, 0.0085)]
         # The corner over the last finger was caught under something once.
         return [Vector((x, v + y - bent * max(0.0, (x - 0.012) / 0.023) ** 1.6, -f)) for x, v in out + inn]
-    skin(p, "m1_lid", [across(0.0165, 0.0280, -0.0004), across(0.0180, 0.0286), across(0.0440, 0.0320), across(0.0600, 0.0340, 0, 0.0004), across(0.0680, 0.0350, 0, 0.0020), across(0.0732, 0.0352, 0, 0.0040), across(0.0745, 0.0352, -0.0004, 0.0046)])
+    skin(p, "m1_lid", [across(0.0165, 0.0280, -0.0004), across(0.0180, 0.0286), across(0.0440, 0.0320), across(0.0600, 0.0340, 0, 0.0004), across(0.0680, 0.0350, 0, 0.0010), across(0.0732, 0.0352, 0, 0.0020), across(0.0745, 0.0352, -0.0004, 0.0024)])
     for x, f, top in ((-0.0155, 0.0235, 0.0216), (0.0155, 0.0235, 0.0216), (-0.0165, 0.0665, 0.0216), (0.0165, 0.0665, 0.0213)):
         p.lathe("m1_bush", at(x, 0.0, -f), [(0.0030, 0.0030), (0.0030, 0.0196)], 8)
         if (x > 0) != (f > 0.05) or x < 0:
             socket(p, at(x, top, -f), 0.0030, 0.0022)
         else:  # not one of its own: longer, and it stands crooked on two washers
-            p.lathe("m1_bright", at(x, top, -f), [(0.0042, 0), (0.0042, 0.0013), (0, 0.0013)], 12)
+            p.lathe("m1_bright", at(x, top, -f), [(0.0042, 0), (0.0042, 0.0013), (0, 0.0013)], 18)
             hexed(p, at(x, top + 0.0012, -f, 0, 3), 0.0030, 0.0030, "m1_steel", 17)
 
 
@@ -305,15 +364,15 @@ def palm(name):
             a, b = x + s * 0.0061, x + s * 0.0100
             cheek(p, "m1_steel", [(-0.0790, -0.0062, 0.0058, a, b), (-0.0860, -0.0066, 0.0070, a, b)] + lobe(-0.098, PIN, a, b, (30, 4, -22, -46, -66)))
             w = at(b, 0, -0.098, 0, 0, -90 * s)
-            p.lathe("m1_bush", w, [(0.0060, 0), (0.0060, 0.0009), (0.0036, 0.0009)], 12)
+            p.lathe("m1_bush", w, [(0.0060, 0), (0.0060, 0.0009), (0.0036, 0.0009)], 16)
             p.lathe("m1_bright", w, [(0.0040, 0.0009), (0.0040, 0.0017), (0.0034, 0.0021), (0, 0.0021)], 10)
             p.lathe("shadow", w, [(0.0016, 0.0022), (0, 0.0022)], 6)
         # Three cords to a finger: each comes in its own sheath as far as a stop screwed to the plate, and goes on bare.
-        for d, y in ((0, 0.0100), (-0.0058, 0.0082), (0.0058, 0.0082)):
-            p.pipe("m1_sheath", [(x * 0.20 + d * 0.5, 0.0070 + abs(d) * 0.2, -0.0190), (x * 0.36 + d * 0.8, 0.0112 + (0.002 if d else 0.0035), -0.0360), (x * 0.88 + d, 0.0112, -0.0600), (x + d, y, -0.0755)], 0.0021, 0.003, 6)
-            p.lathe("m1_bright", at(x + d, y, 0, 0, -90), [(0.0021, 0.0738), (0.0027, 0.0742), (0.0027, 0.0790), (0.0010, 0.0800)], 8)
-            p.pipe("m1_cord", [(x + d, y, -0.0795), (x + d * 0.35, 0.0062, -0.0955)], 0.0011, 0.0, 5)
-        p.box("m1_steel", at(x, 0.0070, -0.0768), (0.0205, 0.0100, 0.0030), 0.0006, "m1_steel")
+        for d, y in ((0, 0.0094), (-0.0046, 0.0074), (0.0046, 0.0074)):
+            p.pipe("m1_sheath", [(x * 0.30 + d * 0.7, 0.0100 + (0.002 if d else 0.0035), -0.0200), (x * 0.80 + d, 0.0092 if d else 0.0112, -0.0600), (x * STOP + d, y, -0.0755)], 0.0021, 0.003, 6)
+            p.lathe("m1_bright", at(x * STOP + d, y, 0, 0, -90), [(0.0021, 0.0738), (0.0027, 0.0742), (0.0027, 0.0790), (0.0010, 0.0800)], 8)
+            p.wire([(x * STOP + d, y, -0.0795), (x + d * 0.35, 0.0062, -0.0955)], 0.0008, 0.0)
+        p.box("m1_steel", at(x * STOP, 0.0062, -0.0768), (0.0166, 0.0104, 0.0030), 0.0006, "m1_steel")
     lid(p)
     # Under the plate a cast box, that takes the load of whatever lies in the hand; and the pad on that.
     loft(p, "m1_cast", at(0.002, 0, -0.0520, 0, 90), [(0.0640, 0.0600, 0.008, 0.0028), (0.0690, 0.0650, 0.009, 0.0060), (0.0690, 0.0650, 0.009, 0.0100), (0.0640, 0.0610, 0.009, 0.0200), (0.0560, 0.0560, 0.009, 0.0238)], n=3)
@@ -325,8 +384,11 @@ def palm(name):
         loft(p, "m1_pad_worn" if k in (1, 2) else "m1_pad", at(0.002, 0, -f, 0, 90), [(0.0620, 0.0126, 0.002, 0.0244), (0.0620, 0.0126, 0.002, 0.0298), (0.0600, 0.0104, 0.002, 0.0310)], n=1)
     # The thumb hangs on a turret at the side, its joint shut in a rubber boot.
     t = Vector((-0.043, -0.012, -0.040))
-    p.lathe("m1_cast", at(-0.0330, -0.0120, -0.0400, 0, 0, 90), [(0, -0.0060), (0.0140, -0.0060), (0.0160, -0.0040), (0.0160, 0.0040), (0.0145, 0.0060), (0.0125, 0.0068)], 18)
-    p.lathe("m1_pad", at(*t, 0, 0, 90), [(0.0128, -0.0050), (0.0136, -0.0030), (0.0122, -0.0012), (0.0132, 0.0008), (0.0114, 0.0026), (0.0118, 0.0046), (0.0090, 0.0066), (0.0070, 0.0070)], 16)
+    p.lathe("m1_cast", at(-0.0330, -0.0120, -0.0400, 0, 0, 90), [(0, -0.0060), (0.0140, -0.0060), (0.0160, -0.0040), (0.0160, 0.0040), (0.0145, 0.0060), (0.0125, 0.0068)], 26)
+    p.lathe("m1_pad", at(*t, 0, 0, 90), [(0.0150, -0.0052), (0.0152, -0.0030), (0.0140, -0.0022), (0.0136, -0.0014), (0.0146, 0.0000), (0.0142, 0.0016), (0.0129, 0.0024), (0.0126, 0.0032), (0.0133, 0.0046), (0.0126, 0.0062), (0.0108, 0.0072), (0.0104, 0.0080), (0.0100, 0.0094), (0.0070, 0.0114), (0, 0.0122)], 24)  # shut all round, folded so that it can follow
+    p.lathe("m1_bright", at(*t, 0, 0, 90), [(0.0150, -0.0056), (0.0156, -0.0054), (0.0156, -0.0026), (0.0150, -0.0024)], 24)
+    p.box("m1_bright", at(-0.0390, 0.0044, -0.0400), (0.0030, 0.0030, 0.0070), 0.0004, "m1_bright")
+    socket(p, at(-0.0390, 0.0044, -0.0434, 0, -90), 0.0016, 0.0014)
     for k in range(5):
         a = math.radians(k * 60 - 30)
         socket(p, at(-0.0382, -0.0120 + 0.0142 * math.sin(a), -0.0400 + 0.0142 * math.cos(a), 0, 0, 90), 0.0016, 0.0014)
@@ -335,7 +397,7 @@ def palm(name):
     k = -1 if left else 1
     if "hand_r" in fit.MARKS:
         over_it(p, at(k * 0.0035, 0.0230, -0.0450, 0, -90), "hand_l" if left else "hand_r", 0.0280, (3, 3), 0.0002)
-        over_it(p, at(k * -0.0020, 0.0230, -0.0728, 0, -90, 3 * k), "lid_front", 0.0200, (14, 8), 0.0003, 0.019)
+        over_it(p, at(0, 0.0230, -0.0687, 0, -90), "lid_front", 0.0118, (16, 5), 0.0003, 0.0215)
         over_it(p, at(k * -0.0148, 0.0230, -0.0440, 0, -90, 90), "tally", 0.0107, (4, 2), 0.0004)
     return p
 
@@ -370,8 +432,10 @@ def wrist():
 PIECES = {
     "M1_Finger": finger,
     "M1_FingerBare": lambda: finger("M1_FingerBare", "m1_bare"),
+    "M1_FingerWorn": lambda: finger("M1_FingerWorn", worn=True),
     "M1_Tip": lambda: tip("M1_Tip", "worn"),
-    "M1_TipNew": lambda: tip("M1_TipNew", "new"),
+    "M1_TipNew": lambda: tip("M1_TipNew", "new", -0.0033),
+    "M1_TipLong": lambda: tip("M1_TipLong", "worn", 0.0060),
     "M1_TipCut": lambda: tip("M1_TipCut", "cut"),
     "M1_Palm": lambda: palm("M1_Palm"),
     "M1_PalmL": lambda: palm("M1_PalmL"),

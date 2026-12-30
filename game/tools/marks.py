@@ -2885,13 +2885,72 @@ def sock():
         yield f"tread{k}", trodden(60 + k)
 
 
+def knocked(seed, w=704, h=132, dots=11):
+    """Along the top of it a sheet's edge that is knocked on everything: paint off in shell-shaped chips, a rim of primer round the steel, most at
+    the corners. `dots` to the millimetre."""
+    q = random.Random(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    rag = (noise(w, h, 26, 3) - 0.5) * 1.1 + (noise(w, h, 7, 2) - 0.5) * 0.7
+    deep = np.full((h, w), 99.0, np.float32)
+    for _ in range(46):
+        a = q.random()
+        cx = w * (0.10 * q.random() ** 1.5 if a < 0.32 else 1 - 0.16 * q.random() ** 1.3 if a < 0.72 else q.random())
+        r = q.uniform(0.7, 2.6) * dots * (1.3 if a < 0.72 else 0.9)
+        deep = np.minimum(deep, np.hypot((x - cx) / (r * q.uniform(1.0, 1.9)), (y - q.uniform(-0.3, 0.5) * r) / r))
+    for _ in range(12):  # and here and there one that something flying did
+        r = q.uniform(0.3, 0.8) * dots
+        deep = np.minimum(deep, np.hypot((x - q.uniform(0.05, 0.95) * w) / (r * q.uniform(1, 2)), (y - q.uniform(0.2, 0.85) * h) / r))
+    deep = deep + rag * 0.55
+    steel, primer = np.clip((0.86 - deep) * 9, 0, 1), np.clip((1.06 - deep) * 9, 0, 1)
+    tone = 0.75 + 0.5 * noise(w, h, 14, 3)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = (np.array((104, 103, 100)) * tone[..., None]) * steel[..., None] + np.array((52, 38, 30)) * (1 - steel)[..., None]
+    img[..., 3] = np.maximum(primer * 0.95, np.clip(1 - y / h * 1.4, 0, 1) * 0.22 * noise(w, h, 60, 3)) * 255
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    pen = ImageDraw.Draw(out)
+    for _ in range(16):  # what scraped along over it
+        a, b, long, turn = q.uniform(0.05, 0.9) * w, q.uniform(0.1, 0.8) * h, q.uniform(3, 12) * dots, q.gauss(1.4, 0.35)
+        pen.line([(a, b), (a + long * math.cos(turn), b + long * math.sin(turn))], fill=(112, 108, 98, q.randint(60, 150)), width=q.choice((1, 1, 2)))
+    return out
+
+
+def reached(img, seed):
+    """A letter on the back of a hand that is pushed into gaps: scraped along the way the hand goes in, most at the end that goes first."""
+    q, (w, h) = random.Random(seed), img.size
+    gone_ = Image.new("L", (w, h), 0)
+    pen = ImageDraw.Draw(gone_)
+    for _ in range(34):
+        a, b, long, lean = q.gauss(0.62, 0.22) * w, h * q.random() ** 1.7 * 0.8, h * q.uniform(0.05, 0.42), q.gauss(0.0, 0.05)
+        pen.line([(a, b), (a + long * lean, b + long)], fill=q.randint(120, 255), width=q.choice((1, 1, 2, 2, 3, 5)))
+    rag = noise(w, h, 9, 3)
+    keep = 1 - np.clip(np.asarray(gone_.filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255 * (0.5 + rag), 0, 1)
+    y = np.mgrid[0:h, 0:w][0] / h
+    keep *= np.clip((noise(w, h, 24, 3) - (0.50 - y * 1.6)) * 12, 0, 1)
+    out = img.copy()
+    out.putalpha(Image.fromarray((np.asarray(img.getchannel("A"), np.float32) * keep).astype(np.uint8)))
+    return out
+
+
+def laid_up(w=840, h=64, strands=6, turn=100):
+    """The strands of a cord, unrolled: dark between them, a thin line of shine on each. `turn`: how many dots along one goes once round."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = (y / h * strands + x / turn * strands) % 1.0
+    far = np.abs(t - 0.5) * 2
+    dark, shine = np.clip((far - 0.55) / 0.35, 0, 1) * 0.85, np.clip(1 - np.abs(t - 0.42) / 0.10, 0, 1) * (0.35 + 0.5 * noise(w, h, 40))
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.where((shine > dark)[..., None], (214, 206, 184), (18, 15, 11))
+    img[..., 3] = np.maximum(dark, shine) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
 def repair():
     """On M-1, and on the others of its make."""
     yield "load", plate(["60 KG"], CREAM, BLACK, 60, rim=False, much=0.2)
-    yield "hand_r", words(["R"], STENCIL, tall(27, 11), (26, 27, 27), much=0.10, spread=3)
-    yield "hand_l", words(["L"], STENCIL, tall(27, 11), (26, 27, 27), much=0.10, spread=3)
-    yield "lid_front", rubbed_bare(61, 760, 170, (124, 122, 116), (58, 48, 40))
+    yield "hand_r", reached(words(["R"], STENCIL, tall(27, 11), (26, 27, 27), much=0.0, spread=3), 82)
+    yield "hand_l", reached(words(["L"], STENCIL, tall(27, 11), (26, 27, 27), much=0.0, spread=3), 76)
+    yield "lid_front", knocked(17)
     yield "tally", fives(14, 560, 150)
+    yield "wire", laid_up()
 
 
 def hauler():

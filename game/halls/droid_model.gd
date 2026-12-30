@@ -50,12 +50,12 @@ static func lend(hall: Hall, name: String, called: String) -> void:
 	if _worn.has(name): (_worn[name] as Fitted).also(called, name); hall.dressed[called] = _worn[name]
 
 
-## No two of the player's kind of fingers are alike: which end each of a hand's four has, the thumb last, and which of them is a link made new. Right, then left.
-const ENDS: Array = [["", "", "New", "Cut"], ["Cut", "", "", "New"]]
-const MADE_NEW: Array[int] = [1, 2]
+## No two of the player's kind of fingers are alike: which link and which end each of a hand's four has, the thumb last. Right, then left.
+const ENDS: Array = [["", "Long", "New", "Cut"], ["Cut", "Long", "", "New"]]
+const LINKS: Array = [["Worn", "Bare", "", ""], ["", "Worn", "Bare", "Worn"]]
 ## The piece for finger `k`'s first bone or its end, or the common one where no other has been drawn.
 static func bone(k: int, end: bool, right: bool) -> String:
-	var own := "M1_Tip" + str(ENDS[0 if right else 1][k]) if end else "M1_FingerBare" if MADE_NEW[0 if right else 1] == k else "M1_Finger"
+	var own := "M1_Tip" + str(ENDS[0 if right else 1][k]) if end else "M1_Finger" + str(LINKS[0 if right else 1][k])
 	return own if _pieces.has(own) else "M1_Tip" if end else "M1_Finger"
 
 
