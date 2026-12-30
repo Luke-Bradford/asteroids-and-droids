@@ -439,14 +439,13 @@ def finish(k):
         n = F.normals(F.smoothed(on, low.cut.faces, 6), lf)
         d = ((x - on) * n).sum(1)
         x = x + n * (_eased(np.maximum(0, ease - d) * (ease > 0.001), low.cut.faces, 6) + ring + bends(*pose[i]))[:, None]
-        on = sum(sw[:, q:q + 1] * ((sco - b.head[j]) @ pose[i][1][j].T + pose[i][0][j]) for q, j in enumerate(feet))
-        more = _out_of(x, n, near, BVHTree.FromPolygons(on.tolist(), sf), 0.035, 0.03)
-        x = x + n * _eased(np.where(more > 0, more + 0.008, 0), low.cut.faces, 5)[:, None]
-        # And they end above the heel, not on the floor.
+        # They end above the heel, not on the floor.
         for q, side in enumerate("lr"):
             up_ = pose[i][0][b.at[f"calf_{side}"]] - pose[i][0][b.at[f"foot_{side}"]]
             x = x + (short * ((low.co[:, 0] < 0) == bool(q)))[:, None] * up_ / np.linalg.norm(up_)
-        legs[i] = x
+        on = sum(sw[:, q:q + 1] * ((sco - b.head[j]) @ pose[i][1][j].T + pose[i][0][j]) for q, j in enumerate(feet))
+        more = _out_of(x, n, near, BVHTree.FromPolygons(on.tolist(), sf), 0.035, 0.03)
+        legs[i] = x + n * _eased(np.where(more > 0, more + 0.008, 0), low.cut.faces, 5)[:, None]
     np.savez(f"{WORK}/cloth/{k}_low_worn.npz", at=legs)
     # The jumper.
     arm = top.w @ np.array([1.0 if any(a in n for a in ("lowerarm", "hand", "upperarm")) else 0.0 for n in b.names])

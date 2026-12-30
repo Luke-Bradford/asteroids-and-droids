@@ -1,7 +1,7 @@
 // What of them does not bend: head, hands, collar, cuffs, shoes, cap and cup.
 #include "res://kit/folk.gdshaderinc"
 uniform sampler2DArray weaves : repeat_enable, filter_linear_mipmap_anisotropic;
-const vec3 SOCKS[4] = vec3[](vec3(0.150, 0.158, 0.165), vec3(0.165, 0.062, 0.046), vec3(0.070, 0.088, 0.122), vec3(0.112, 0.124, 0.078));
+const vec3 SOCKS[4] = vec3[](vec3(0.150, 0.158, 0.165), vec3(0.060, 0.061, 0.066), vec3(0.070, 0.088, 0.122), vec3(0.112, 0.124, 0.078));
 varying flat float stuff; varying float open_; varying float shade; varying float hair; varying vec3 rest;
 
 void vertex() {

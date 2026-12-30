@@ -493,6 +493,15 @@ def head(b, skull, under, scalp):
     return out
 
 
+def below(p, high):
+    """Only so much of a piece as is lower than this."""
+    co, faces, used = S._only(p["co"], p["faces"], [p["co"][list(f), 2].min() < high for f in p["faces"]])
+    n = len(p["co"])
+    q = {m: v[used] if isinstance(v, np.ndarray) and len(v) == n else v for m, v in p.items()}
+    q.update(co=co, faces=faces, bones={m: v[used] if isinstance(v, np.ndarray) and v.ndim else v for m, v in p["bones"].items()})
+    return q
+
+
 def solid_shape(pieces):
     """Pieces into one shape."""
     j = lambda n: np.concatenate([p[n] for p in pieces])
@@ -601,7 +610,11 @@ def pack(k):
         cp = H.cap(skull) if capped else None
         scalp = {"thin": lambda h: np.where(h[:, 2] > 0.045, 0.25, 0.7), "back": lambda h: np.clip((h[:, 1] + 0.055 + 0.35 * np.abs(h[:, 0])) / 0.05, 0, 1), "nap": lambda h: 1.0 + 0 * h[:, 0]}.get(style, lambda h: 1.0 + 0 * h[:, 0])
         ps = list(common) + head(b, skull, cp and cp["under"], scalp) + [S.collar(b, c.wear["top"], neck)]
-        ps += getattr(S, shoes)(b) + (S.socks(b) if shoes == "slippers" else S.socks(b, 0.23) if shoes == "boots" else [])
+        feet = getattr(S, shoes)(b) + (S.socks(b) if shoes == "slippers" else S.socks(b, 0.23) if shoes == "boots" else [])
+        if k not in K.LONG_JOHNS:  # what is up a trouser leg is never seen, unless it comes through
+            low = c.pages[c.kinds.index("low")][0]
+            feet = [below(p, low[:, 2].min() + 0.050) for p in feet]
+        ps += [p for p in feet if len(p["faces"])]
         if cp:
             q = S.piece(cp["co"], cp["faces"], cp["uv"], cp["shade"][:, 0], {"head": 1.0}, "cap")
             q["n"], q["hair"] = cp["n"], cp["shade"][:, 1]

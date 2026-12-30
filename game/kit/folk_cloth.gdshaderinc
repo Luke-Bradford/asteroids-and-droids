@@ -57,7 +57,7 @@ void fragment() {
 		} else if (luck < (kind > 1.5 ? 0.26 : kind < 0.5 && which > 2.5 ? 0.12 : 0.55) || tape) {
 			int cell = tape ? 6 : int(dice(vec2(seed + 11.0, which + kind * 5.0)) * 5.99); vec2 u = (vec2(mend.x, -mend.y) + 0.5 + vec2(float(cell % 4), float(cell / 4))) / vec2(4.0, 2.0); vec4 m = texture(mends, u); vec3 other = tape ? vec3(0.27, 0.25, 0.205) : mix(WOOLS[int(dice(vec2(seed + 5.0, which * 3.0 + kind)) * 5.99)], col, kind > 1.5 ? 0.78 : 0.55) * (0.82 + 0.30 * mist(mend * 5.0 + seed));
 			if (cell == 5) { col = mix(col, col * 1.35 + 0.012, m.a * 0.8); deep = mix(deep, 0.92, m.a * 0.6); lean *= 1.0 - 0.6 * m.a; }
-			else { float a = smoothstep(0.3, 0.6, m.a); col = mix(col, other, a); deep = mix(deep, min(m.b / 0.72, 1.0) * mix(0.62, 0.86, big), a); lean = mix(lean, (m.rg * 2.0 - 1.0) * vec2(1.0, 1.0), a); }
+			else { float a = smoothstep(0.3, 0.6, m.a); if (!tape) { vec3 l = vec3(0.3, 0.6, 0.1); other *= pow(clamp(dot(col, l) / max(dot(other, l), 0.001), 0.3, 3.0), 0.90) * 1.12; } col = mix(col, other, a); deep = mix(deep, min(m.b / 0.72, 1.0) * mix(0.62, 0.86, big), a); lean = mix(lean, (m.rg * 2.0 - 1.0) * vec2(1.0, 1.0), a); }
 		}
 	}
 	n = leans(n, VERTEX, UV, lean * (kind > 1.5 ? 0.58 : 1.15));
