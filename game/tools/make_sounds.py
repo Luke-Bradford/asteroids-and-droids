@@ -111,6 +111,12 @@ def ship_sounds(sec):
         save(f"tread{k + 1}", [(0.8 * tone(f, i / RATE) + 0.4 * tone(f * 3.9, i / RATE)) * math.exp(-i / RATE * 30) + tap[i] * math.exp(-i / RATE * 55) for i in range(n)], 0.45)
 
 
+def ring_note(sec):
+    """What a ring of current sounds like through whatever is made fast to it: one note, whole turns of it to the loop, so that it has no seam."""
+    n = sec(4)
+    save("note", [tone(74, i / RATE) + 0.42 * tone(148, i / RATE) + 0.20 * tone(222, i / RATE) + 0.07 * tone(370, i / RATE) for i in range(n)], 0.6)
+
+
 def people_sounds(sec, only=random):
     """People, heard and never quite: somebody asleep in a cold room, and talk in the next one."""
     rnd = only.Random(41)
@@ -286,6 +292,7 @@ def main():
     ring = lambda t: (tone(1870, t) + 0.6 * tone(3140, t) + 0.35 * tone(4720, t)) * math.exp(-t * 34) if t > 0 else 0.0
     save("cup", [ring(i / RATE) + 0.4 * ring(i / RATE - 0.085) for i in range(n)], 0.5)
     people_sounds(sec)
+    ring_note(sec)
     print(f"{len(list(OUT.glob('*.wav')))} sounds")
 
 
