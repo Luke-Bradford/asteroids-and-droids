@@ -186,7 +186,7 @@ class Wear:
         ease = np.full(self.cut.n, EASE * s)
         if kind == "low":
             z = co[:, 2] / b.tall
-            ease += np.interp(z, [0.05, 0.25, 0.42, 0.55], [0.002, 0.007, 0.006, 0.003] if b.k in LONG_JOHNS else [0.020, 0.016, 0.010, 0.004]) * s
+            ease += np.interp(z, [0.05, 0.25, 0.42, 0.55], [0.002, 0.007, 0.006, 0.003] if b.k in LONG_JOHNS else [0.024, 0.024, 0.021, 0.013]) * s
         self.co = flat + F.normals(flat, self.cut.faces) * ease[:, None]
         self.held, self.tight = np.zeros(self.cut.n), np.zeros(self.cut.n)
         first = rims[0][1]  # the collar, or the waist
@@ -249,7 +249,7 @@ def dress(k, kinds=("low", "top")):
                 over.append((kind, g.cut.faces, None, 0.004, g.co))
             continue
         rows = np.array([rig.skin(g.co, g.w, p) for p in posed], np.float32)
-        how = dict(mass=0.30, stiff=1.6, firm=16, loose=0.045) if kind == "top" else dict(mass=0.32, stiff=2.2, firm=18, loose=0.04)
+        how = dict(mass=0.30, stiff=1.6, firm=16, loose=0.045) if kind == "top" else dict(mass=0.32, stiff=2.2, firm=18, loose=0.055)
         hip = b.head[b.at["thigh_l"], 2]
         arms = skin.on(b.holds("lowerarm_l", "lowerarm_r")) > 0.5
         if kind == "low":
@@ -376,6 +376,39 @@ def creases(g, b, arm, seed):
     return F.smoothed(np.repeat(out[:, None], 3, 1), g.cut.faces, 2)[:, 0] * 1.25
 
 
+def knees(g, b, seed, much):
+    """What years of sitting have done to trousers: they bag at the knee, and behind it, under the seat and in the lap they fold. Gives back how far it all
+    stands out for one way of standing."""
+    rng = np.random.default_rng(seed)
+    s, co = b.tall / 1.83, g.co
+    one = lambda x: F.smoothed(np.repeat(x[:, None], 3, 1), g.cut.faces, 2)[:, 0] * 1.25
+    legs = []
+    for k, x in (("l", 1), ("r", -1)):
+        th, ca, fo = (b.at[f"{n}_{k}"] for n in ("thigh", "calf", "foot"))
+        a = rng.uniform(0, math.tau, 6)
+        mine = np.clip(co[:, 0] * x / 0.02, 0, 1)
+        z = co[:, 2]
+        back = np.clip((co[:, 1] - np.interp(z, b.head[[fo, ca, th], 2], b.head[[fo, ca, th], 1])) / (0.05 * s), -1, 1)
+        t, up = (z - b.head[ca, 2]) / s, (z - b.head[th, 2]) / s
+        way = 1.4 * np.sin(co[:, 0] * 45 + a[0]) + 0.7 * np.sin(co[:, 0] * 90 + a[1])
+        bag = 0.011 * np.exp(-((t - 0.012) / 0.060) ** 2) * np.clip(-back, 0, 1)
+        crook = 0.0075 * np.sin(t * 120 + way + a[2]) * np.exp(-(t / 0.070) ** 2) * np.clip(back + 0.45, 0, 1)
+        shin = 0.0045 * np.sin(t * 78 + way * 1.4 + a[3]) * np.exp(-((t + 0.13) / 0.09) ** 2)
+        seat = 0.0080 * np.sin(up * 95 + way + a[4]) * np.exp(-((up + 0.10) / 0.055) ** 2) * np.clip(back + 0.2, 0, 1)
+        lap = 0.0075 * np.sin(up * 110 + way + a[5]) * np.exp(-((up + 0.02) / 0.060) ** 2) * np.clip(0.3 - back, 0, 1)
+        legs.append((th, ca, [one(mine * q * much) for q in (bag, crook, shin, seat, lap)]))
+    pel = b.at["pelvis"]
+
+    def out(P, G):
+        x = 0
+        for th, ca, (bag, crook, shin, seat, lap) in legs:
+            angle = lambda p, q: math.degrees(math.acos(np.clip((np.trace(p.T @ q) - 1) / 2, -1, 1)))
+            knee, hip = min(1, angle(G[th], G[ca]) / 70), min(1, angle(G[pel], G[th]) / 65)
+            x = x + bag * (1 - 0.6 * knee) + crook * (0.35 + 0.65 * knee) + shin * (1 - 0.5 * knee) + seat * (1 - hip) + lap * hip
+        return x
+    return out
+
+
 def finish(k):
     """What the working out does not know: there is an arm in a sleeve, a jumper is wider than whoever is in it, and trousers go over boots."""
     t0 = time.time()
@@ -391,11 +424,13 @@ def finish(k):
     n = F.normals(low.co, lf)
     near = np.nonzero(low.co[:, 2] < 0.27 * s)[0]
     ease = _out_of(low.co, n, near, BVHTree.FromPolygons(sco.tolist(), sf), 0.012, 0.07)
-    ease = _eased(np.where(ease > 0, np.minimum(ease, 0.020) + 0.005, 0), low.cut.faces, 14)
+    ease = _eased(np.where(ease > 0, np.minimum(ease, 0.024) + 0.011, 0), low.cut.faces, 14)
     foot = np.array([b.head[b.at["foot_l"]], b.head[b.at["foot_r"]]])
     c = foot[(low.co[:, 0] < 0).astype(int)]
     turn, h = np.arctan2(low.co[:, 0] - c[:, 0], low.co[:, 1] - c[:, 1]), low.co[:, 2] - low.co[:, 2].min()
     ring = 0.0 if k in LONG_JOHNS else 0.0050 * np.sin(h * 135 + 1.6 * np.sin(turn + ord(k)) + 0.7 * np.sin(turn * 3)) * np.exp(-((h - 0.085) / 0.05) ** 2)
+    bends = knees(low, b, ord(k), 0.6 if k in LONG_JOHNS else 1.0)
+    short = (0.0 if k in LONG_JOHNS else 0.026) * s * np.clip(1 - h / 0.16, 0, 1) ** 1.3
     raw = np.load(f"{WORK}/cloth/{k}_low.npz")["at"]
     legs = np.empty_like(raw)
     pose = list(zip(z["P"], z["G"]))
@@ -403,10 +438,15 @@ def finish(k):
         on = rig.skin(low.co, low.w, pose[i])
         n = F.normals(F.smoothed(on, low.cut.faces, 6), lf)
         d = ((x - on) * n).sum(1)
-        x = x + n * (_eased(np.maximum(0, ease - d) * (ease > 0.001), low.cut.faces, 6) + ring)[:, None]
+        x = x + n * (_eased(np.maximum(0, ease - d) * (ease > 0.001), low.cut.faces, 6) + ring + bends(*pose[i]))[:, None]
         on = sum(sw[:, q:q + 1] * ((sco - b.head[j]) @ pose[i][1][j].T + pose[i][0][j]) for q, j in enumerate(feet))
         more = _out_of(x, n, near, BVHTree.FromPolygons(on.tolist(), sf), 0.035, 0.03)
-        legs[i] = x + n * _eased(np.where(more > 0, more + 0.004, 0), low.cut.faces, 5)[:, None]
+        x = x + n * _eased(np.where(more > 0, more + 0.008, 0), low.cut.faces, 5)[:, None]
+        # And they end above the heel, not on the floor.
+        for q, side in enumerate("lr"):
+            up_ = pose[i][0][b.at[f"calf_{side}"]] - pose[i][0][b.at[f"foot_{side}"]]
+            x = x + (short * ((low.co[:, 0] < 0) == bool(q)))[:, None] * up_ / np.linalg.norm(up_)
+        legs[i] = x
     np.savez(f"{WORK}/cloth/{k}_low_worn.npz", at=legs)
     # The jumper.
     arm = top.w @ np.array([1.0 if any(a in n for a in ("lowerarm", "hand", "upperarm")) else 0.0 for n in b.names])
@@ -417,6 +457,7 @@ def finish(k):
     hem = np.where(body, np.clip(1 - (top.co[:, 2] - end) / 0.17, 0, 1), 0)[:, None] * 0.85
     trunk = F.smoothed((np.clip(1 - arm / 0.30, 0, 1) * np.clip((end + 0.40 * s - top.co[:, 2]) / (0.12 * s), 0, 1))[:, None], top.cut.faces, 4)
     near = np.nonzero((top.co[:, 2] < end + 0.24) & (arm < 0.05))[0]
+    over_ = np.clip(1 - arm / 0.20, 0, 1) * np.clip((b.head[b.at["upperarm_l"], 2] - 0.02 * s - top.co[:, 2]) / (0.10 * s), 0, 1)
     raw = np.load(f"{WORK}/cloth/{k}_top.npz")["at"]
     out = np.empty_like(raw)
     most = 0.0
@@ -427,6 +468,8 @@ def finish(k):
         n /= np.linalg.norm(n, axis=1)[:, None]
         x = x * (1 - hem) + (on + n * 0.006) * hem
         d = ((x - on) * n).sum(1)
+        x = x - n * (np.maximum(0, d - 0.020) * 0.7 * sleeve)[:, None]  # and there is no more in a sleeve than an arm
+        d = np.where(sleeve > 0, ((x - on) * n).sum(1), d)
         # Where it had crept up and lay double over the small of the back it is pulled down straight.
         x = on + n * d[:, None] + (x - on - n * d[:, None]) * (1 - 0.88 * trunk)
         push = np.clip(0.001 - d, 0, 0.09) * sleeve
@@ -437,7 +480,11 @@ def finish(k):
         more = _out_of(x, n, near, tree, 0.055, 0.05)
         most = max(most, more.max())
         more = _eased(np.where(more > 0, more + 0.006, 0), top.cut.faces, 12)
-        out[i] = x + n * more[:, None]
+        x = x + n * more[:, None]
+        # Wool goes over a hollow and not into it: whatever lies in one is brought out to where its surroundings would have it.
+        for _ in range(3):
+            x = x + n * (np.maximum(0, ((F.smoothed(x, top.cut.faces, 14) - x) * n).sum(1)) * over_)[:, None]
+        out[i] = x
     np.savez(f"{WORK}/cloth/{k}_top_worn.npz", at=out)
     print(f"{k}: worn in {time.time() - t0:.0f} s, {len(raw)} pictures; slack {wide.max():.3f}, over shoes {ease.max():.3f}, over trousers {most:.3f}", flush=True)
 
@@ -588,6 +635,21 @@ def grip(rig, P, G, k):
     return P[i] + (f * 0.088 + palm * 0.034) * rig.s, f, little, palm
 
 
+def lies_on(k, how, rows, faces, over, u, v, folded):
+    """The same blanket let go of: from where it would hang by itself it falls on to whatever is under it. The hand holds it, and the shoulders keep it
+    from going altogether."""
+    half, n = how["wide"] / 2, len(rows)
+    hand = np.exp(-((np.abs(u) - (half - 0.035)) ** 2 + (v - CELL) ** 2) / 0.045 ** 2) if how["kind"] == "round" else np.zeros(len(u))
+    held = np.maximum(np.maximum(np.clip(hand * 1.6, 0, 1), 0.8 * np.clip(1.15 - v / 0.34, 0, 1)), 0.12)
+    got = hang("wool", k + "_lies", rows, faces, over, held, n, mass=0.45, stiff=0.6, firm=12, thick=0.007, rub=25.0, quality=7, air=1.5)
+    for q in range(FREE - 2, n):
+        nn = F.normals(F.smoothed(rows[q].astype(float), faces, 4), F.tris(faces))
+        nn *= np.sign((nn * (rows[q] - rows[q].mean(0))).sum())
+        x = got[q] + nn * (0.5 * np.clip(folded, -0.012, 0.03) * (1 - hand))[:, None]
+        got[q] = clear(x, nn, [(over[1][1], over[1][2][q]), (over[0][1], over[0][2][q])], faces, 0.012)
+    return got
+
+
 def wrap(k):
     t0 = time.time()
     how = WOOLS[k]
@@ -610,7 +672,7 @@ def wrap(k):
     nco, nw = neck.on(b.co), neck.on(b.w)
     over.append(("neck", neck.faces, np.array([rig.skin(nco, nw, (P[i], G[i])) for i in order], np.float32), 0.006))
     y = way.ahead * s
-    seat = [(x, yy, zz) for zz in (0.36, 0.430) for x, yy in ((-0.30, y - 0.19), (0.30, y - 0.19), (0.30, y + 0.21), (-0.30, y + 0.21))]
+    seat = [(x, yy, zz) for zz in (0.36, 0.456) for x, yy in ((-0.60, y - 0.19), (0.60, y - 0.19), (0.60, y + 0.21), (-0.60, y + 0.21))]
     box = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
     over.append(("seat", box, np.repeat(np.array(seat, np.float32)[None], n, 0), 0.006))
     floor = [(-1.5, -1.5, 0), (1.5, -1.5, 0), (1.5, 1.5, 0), (-1.5, 1.5, 0)]
@@ -679,6 +741,7 @@ def wrap(k):
                 near = np.exp(-((np.abs(u) - (wide / 2 - 0.035)) ** 2 + (v - CELL) ** 2) / 0.04 ** 2)[:, None]
                 x = x * (1 - near) + rows[q] * near
             rows[q] = clear(x, nn, [(over[1][1], over[1][2][q]), (over[0][1], over[0][2][q])], faces, 0.012) if q >= FREE - 2 else x
+        rows = lies_on(k, how, rows, faces, over, u, v, up)
     if how["kind"] == "over":
         rows = hang("wool", k + "_round", rows, sheet(m, r), over, held, n, thick=0.007, rub=14.0, quality=10, air=1.5, **move)
     np.savez(f"{WORK}/cloth/{k}_wool.npz", at=rows[FREE:], size=np.array([m, r, wide, high]), first=first)

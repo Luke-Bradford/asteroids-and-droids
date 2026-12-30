@@ -35,7 +35,7 @@ TURNS = {"spine_01": (0.33, 0), "spine_02": (0.66, 0), "neck_01": (1, 0.5), "hea
 KINDS = ["top", "low", "wool"]
 # Two heads each, and what is on their feet: hair, cap, the jumper's neck in metres, shoes.
 LOOKS = {
-    "a": [("short", 0, 0.024, "boots"), ("short", 1, 0.024, "socks")], "b": [("low", 0, 0.062, "slippers"), ("low", 1, 0.062, "boots")], "c": [("thick", 0, 0.024, "socks"), ("thick", 1, 0.024, "boots")],
+    "a": [("short", 0, 0.024, "boots"), ("short", 1, 0.024, "socks")], "b": [("low", 0, 0.062, "slippers"), ("jaw", 1, 0.062, "boots")], "c": [("thick", 0, 0.024, "socks"), ("thick", 1, 0.024, "boots")],
     "d": [("jaw", 0, 0.024, "slippers"), ("low", 0, 0.024, "socks")], "e": [("thin", 0, 0.024, "slippers"), ("thin", 1, 0.024, "boots")], "f": [("nap", 0, 0.062, "boots"), ("nap", 1, 0.062, "slippers")],
     "g": [("back", 0, 0.024, "socks"), ("back", 1, 0.024, "boots")], "h": [("high", 0, 0.024, "boots"), ("jaw", 0, 0.024, "slippers")], "i": [("short", 0, 0.024, "boots"), ("thick", 0, 0.024, "socks")],
     "j": [("plait", 1, 0.024, "socks"), ("plait", 0, 0.024, "slippers")],
@@ -161,25 +161,6 @@ def unwrap(co, faces, seams, grain):
     return out, isle, first
 
 
-def cluster(co, tri, key, size):
-    """Fewer faces: all the corners in one small box become the one nearest its middle. `key`: what may not be joined to what."""
-    q = np.floor(co / size).astype(int)
-    c = {}
-    idx = np.empty(len(co), int)
-    for i, k in enumerate(zip(key.tolist(), *q.T.tolist())):
-        idx[i] = c.setdefault(k, len(c))
-    n = len(c)
-    mid = np.stack([np.bincount(idx, co[:, j], n) for j in range(3)], 1) / np.bincount(idx, minlength=n)[:, None]
-    d = ((co - mid[idx]) ** 2).sum(1)
-    order = np.lexsort((d, idx))
-    first = np.unique(idx[order], return_index=True)[1]
-    pick = order[first]
-    t = pick[idx[tri]]
-    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
-    s = np.sort(t, 1)
-    return t[np.unique(s, axis=0, return_index=True)[1]]
-
-
 RAYS = None
 
 
@@ -253,16 +234,28 @@ def elbows(b, kind):
     return [(j("calf_l") + V(0, -0.09, 0.02) * s, 0.13, 0.1), (j("calf_r") + V(0, -0.09, 0.03) * s, 0.12, -0.15), (j("thigh_r") + V(-0.06, -0.10, -0.24) * s, 0.10, 0.4)]
 
 
+def outseam(b, co):
+    """How far round a trouser leg each corner is from the seam down the outside of it, in metres: more than nought in front of it."""
+    out = np.zeros(len(co))
+    for k, x in (("l", 1), ("r", -1)):
+        j = np.array([b.head[b.at[f"{n}_{k}"]] for n in ("foot", "calf", "thigh")])
+        on = co[:, 0] * x >= 0
+        q = np.stack([np.interp(co[on, 2], j[:, 2], j[:, i]) for i in (0, 1)], 1)
+        out_, front = (co[on, 0] - q[:, 0]) * x, q[:, 1] - co[on, 1]
+        out[on] = np.arctan2(front, out_) * np.hypot(front, out_)
+    return out
+
+
 def cloth_shape(c, normals):
     """All the cloth of one of them, as one shape. Each corner says which on the page it is."""
     b, s = c.b, c.b.tall / 1.83
-    col, uv, inner, edge, tag, mend, turn, tris, half, isles = [], [], [], [], [], [], [], [], [], []
+    col, uv, inner, edge, tag, mend, turn, tris = [], [], [], [], [], [], [], []
     at = 0
 
-    def put(cols, u, inn, ed, tg, me, tu, tr, hf, isle):
+    def put(cols, u, inn, ed, tg, me, tu, tr):
         nonlocal at
-        col.append(cols), uv.append(u), inner.append(inn), edge.append(ed), tag.append(tg), mend.append(me), turn.append(tu), isles.append(isle)
-        tris.append(np.asarray(tr) + at), half.append(np.asarray(hf) + at)
+        col.append(cols), uv.append(u), inner.append(inn), edge.append(ed), tag.append(tg), mend.append(me), turn.append(tu)
+        tris.append(np.asarray(tr) + at)
         at += len(cols)
     tw = np.array([TURNS.get(n, (0, 0) if n.startswith(("thigh", "calf", "foot", "ball")) else (1, 0)) for n in b.names], float)
     near_co, near_t = [], []
@@ -286,11 +279,10 @@ def cloth_shape(c, normals):
                 t = ((p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4).reshape(-1, 2)
             t[:, 1] = 0
             tr = F.tris(faces)
-            hf = F.tris([(j * m + i, j * m + min(i + 2, m - 1), min(j + 2, r - 1) * m + min(i + 2, m - 1), min(j + 2, r - 1) * m + i) for j in range(0, r - 1, 2) for i in range(0, m - 1, 2)])
             ed = np.minimum(np.minimum(u, wide - u), np.minimum(v, high - v))
             none = np.full((len(u), 2), 9.0)
             # Four mends, and the bed's name on a tape at one corner.
-            spots = [(0.30, 0.55, 0.11, 0.2), (0.77, 0.30, 0.14, -0.2), (0.55, 0.80, 0.09, 0.6), (0.17, 0.25, 0.10, 0.0)]
+            spots = [(0.30, 0.55, 0.085, 0.2), (0.77, 0.30, 0.105, -0.2), (0.55, 0.80, 0.075, 0.6), (0.17, 0.25, 0.08, 0.0)]
             idx, me = np.zeros(len(u), int), none.copy()
             for q, (a, bb, size, rot) in enumerate(spots):
                 du, dv = u - a * wide, v - bb * high
@@ -314,14 +306,10 @@ def cloth_shape(c, normals):
                             cc.append(v_), uu.append(K.WIDE - 0.10 - wide + u[v_] if far else u[v_] + 0.10), mm.append(me[v_] if idx[v_] == k else (9.0, 9.0)), ii.append(k)
                     look.append([keys[(v_, k, far)] for v_ in f])
                 cc = np.array(cc)
-                base = {}
-                for i, v_ in enumerate(cc.tolist()):
-                    base.setdefault(v_, i)
-                h2 = np.vectorize(base.get)(hf)
                 t2 = F.tris(look)
                 if side < 0:
-                    t2, h2 = t2[:, ::-1], h2[:, ::-1]
-                put(cc + first, np.stack([high - v[cc], u[cc]], 1) if wide < 1 else np.stack([np.array(uu), v[cc]], 1), np.full(len(cc), -th * side), ed[cc], np.full(len(cc), 2) + 4 * np.array(ii), np.array(mm), t[cc], t2, h2, np.full(len(cc), 1000 + side))
+                    t2 = t2[:, ::-1]
+                put(cc + first, np.stack([high - v[cc], u[cc]], 1) if wide < 1 else np.stack([np.array(uu), v[cc]], 1), np.full(len(cc), -th * side), ed[cc], np.full(len(cc), 2) + 4 * np.array(ii), np.array(mm), t[cc], t2)
             # Its edge, turned over and sewn.
             rim = list(range(m)) + [j * m + m - 1 for j in range(1, r)] + [(r - 1) * m + i for i in range(m - 2, -1, -1)] + [j * m for j in range(r - 2, 0, -1)]
             rim = np.array(rim + rim[:1])
@@ -330,7 +318,7 @@ def cloth_shape(c, normals):
             for s0, s1 in ((-th, th),):
                 cc = np.concatenate([rim, rim])
                 f = [(i, i + q, i + 1 + q, i + 1) for i in range(q - 1)]
-                put(cc + first, np.stack([np.concatenate([along, along]), np.repeat([0.0, 0.007], q)], 1), np.repeat([s0, s1], q), np.zeros(2 * q), np.full(2 * q, 2), np.full((2 * q, 2), 9.0), t[cc], F.tris(f), F.tris(f), np.full(2 * q, 1003))
+                put(cc + first, np.stack([np.concatenate([along, along]), np.repeat([0.0, 0.007], q)], 1), np.repeat([s0, s1], q), np.zeros(2 * q), np.full(2 * q, 2), np.full((2 * q, 2), 9.0), t[cc], F.tris(f))
             continue
         g_ = c.wear[kind]
         cut = g_.cut
@@ -345,6 +333,8 @@ def cloth_shape(c, normals):
         luv, isle, fst = unwrap(co, faces, cut.seams, grain)
         t = g_.w @ tw
         near_co.append(x0), near_t.append(t)
+        if kind == "low":  # no head turns these: that place says how far it is to the seam, for the shader to draw it
+            t = np.stack([t[:, 0], outseam(b, co)], 1)
         rims = K.rows_of(cut, 14)
         rims.sort(key=lambda z: -co[z[0], 2].mean())
         ed = np.full(len(co), 0.12)
@@ -369,13 +359,7 @@ def cloth_shape(c, normals):
         back = back.ravel()
         look = [back[fst[i]:fst[i + 1]] for i in range(len(faces))]
         cc = corner[one]
-        # Half as fine: the faces as they were before each was cut in four.
-        _, (edges_, coarse, _) = cut.steps[-1]
-        hf, i = [], 0
-        for p in coarse:
-            hf.append([look[i + q][0] for q in range(len(p))])
-            i += len(p)
-        put(cc + first, luv[one], np.zeros(len(cc)), ed[cc], np.full(len(cc), g) + 4 * fmend[fi][one], me[one], t[cc], F.tris(look), F.tris(hf), isle[fi][one] + 10000 * g)
+        put(cc + first, luv[one], np.zeros(len(cc)), ed[cc], np.full(len(cc), g) + 4 * fmend[fi][one], me[one], t[cc], F.tris(look))
         # Hems have a thickness.
         for z, _ in rims[0 if kind == "low" else 1:]:
             z = np.array(z + z[:1])
@@ -383,11 +367,11 @@ def cloth_shape(c, normals):
             l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(co[z], axis=0), axis=1))])
             cc = np.concatenate([z, z])
             f = [(i, i + 1, i + 1 + q, i + q) for i in range(q - 1)]
-            put(cc + first, np.stack([np.concatenate([l, l]), np.repeat([0, 0.006], q)], 1), np.repeat([0.0, 0.0055], q), np.zeros(2 * q), np.full(2 * q, g), np.full((2 * q, 2), 9.0), t[cc], F.tris(f), F.tris(f), np.full(2 * q, 20000 + g))
+            put(cc + first, np.stack([np.concatenate([l, l]), np.repeat([0, 0.006], q)], 1), np.repeat([0.0, 0.0055], q), np.zeros(2 * q), np.full(2 * q, g), np.full((2 * q, 2), 9.0), t[cc], F.tris(f))
     j = np.concatenate
     col, inner = j(col), j(inner)
     pos, nor = np.concatenate([p[0] for p in c.pages]), np.concatenate([n[0] for n in normals])
-    return dict(col=col, uv=j(uv), inner=inner, edge=j(edge), tag=j(tag), mend=j(mend), turn=j(turn), tris=j(tris), half=j(half), isle=j(isles), co=pos[col] - nor[col] * inner[:, None], n=nor[col] * np.where(inner > 0.001, -1, 1)[:, None])
+    return dict(col=col, uv=j(uv), inner=inner, edge=j(edge), tag=j(tag), mend=j(mend), turn=j(turn), tris=j(tris), co=pos[col] - nor[col] * inner[:, None], n=nor[col] * np.where(inner > 0.001, -1, 1)[:, None])
 
 
 # --- what does not bend ----------------------------------------------------------------------------------
@@ -582,7 +566,6 @@ def pack(k):
     c = Clothes(k, canon, b, rig, part, away)
     nn = c.normals()
     M = bones_page(b, rig, way, P, G, part, away)
-    first = part["stand"][0][0]
     book, more = Book(), dict(tall=b.tall, ahead=float(way.ahead * rig.s), stride=float(2 * way.step * rig.s), keys=KEYS, wool=k in K.WOOLS, kind=K.WOOLS.get(k, {}).get("kind", "none"))
     x = game(np.concatenate(c.pages, 1).astype(np.float32))
     n = game(np.concatenate(nn, 1))
@@ -600,11 +583,13 @@ def pack(k):
     T = np.einsum("xy,fjy->fjx", C, M[..., 3])
     book.put("bones", np.concatenate([MG, T[..., None]], -1), "<f4")
     more["bones"] = len(BONES)
+    # For the dark under their feet: the middle of each, as it was made, how long it is and how far out it points.
+    sole = [(b.head[b.at[f"foot_{x}"]] + b.head[b.at[f"ball_{x}"]]) / 2 * (1, 1, 0) for x in "lr"]
+    toe = [b.head[b.at[f"ball_{x}"]] - b.head[b.at[f"foot_{x}"]] for x in "lr"]
+    more["soles"] = [[*game(p).tolist(), math.atan2(t[0], -t[1]) * -1] for p, t in zip(sole, toe)]
 
     shape = cloth_shape(c, nn)
     skull = H.Skull(b, canon)
-    stand = Q.V(0, 0, 0)
-    posed0 = (P[first], G[first])
     common = hands(b, rig, rig.pose(way.stands(0))) + S.cuffs(b)
     if way.arms == "cup":
         for co, f, uv, sh, st in S.cup():
@@ -643,7 +628,7 @@ def pack(k):
         for i, (sh, g, br, style) in enumerate(looks):
             pc, pn = posed(sh, M[f])
             sh[f"ao{q}"] = shut_in(tree, pc, pn)
-    print(f"{k}: clothes {len(shape['col'])} corners, {len(shape['tris'])} faces, half {len(shape['half'])}; open {shape['ao0'].mean():.2f} {shape['ao1'].mean():.2f}", flush=True)
+    print(f"{k}: clothes {len(shape['col'])} corners, {len(shape['tris'])} faces; open {shape['ao0'].mean():.2f} {shape['ao1'].mean():.2f}", flush=True)
 
     def put(name, sh, lv, extra):
         book.put(name + "_co", game(sh["co"]), "<f4")
@@ -653,18 +638,16 @@ def pack(k):
             book.put(f"{name}_{m}", a, kind)
         return lods(book, name, lv)
     byte = lambda *a: (np.clip(np.stack(a, 1), 0, 1) * 255 + 0.5).astype(np.uint8)
-    key = shape["isle"] * 100 + shape["tag"]
-    more["cloth"] = put("cloth", shape, [(0, shape["tris"]), (0.0025, shape["half"]), (0.012, cluster(shape["co"], shape["half"], shape["isle"], 0.055)), (0.032, cluster(shape["co"], shape["half"], shape["tag"] % 4 * 3 + np.sign(shape["inner"]), 0.12))], dict(
+    more["cloth"] = put("cloth", shape, [(0, shape["tris"])], dict(
         uv2=(np.stack([shape["col"], shape["inner"]], 1), "<f4"), colour=(np.concatenate([byte(shape["ao0"], shape["ao1"], shape["edge"] / 0.12), shape["tag"][:, None].astype(np.uint8)], 1), "u1"), own=(np.concatenate([shape["mend"], shape["turn"]], 1), "<f4")))
     for i, (sh, g, br, style) in enumerate(looks):
         t = sh["tris"]
-        more[f"solid{i}"] = put(f"solid{i}", sh, [(0, t), (0.0022, cluster(sh["co"], t, sh["part"], 0.0075)), (0.007, cluster(sh["co"], t, sh["part"], 0.020)), (0.02, cluster(sh["co"], t, sh["part"], 0.045))], dict(
+        more[f"solid{i}"] = put(f"solid{i}", sh, [(0, t)], dict(
             uv2=(sh["turn"], "<f4"), colour=(byte(sh["ao0"], sh["ao1"], sh["shade"], sh["hair"]), "u1"), own=(np.concatenate([sh["bones"], sh["stuff"][:, None]], 1), "<f4")))
         # Hair: whole strips are left out from further off, never half of one.
         m = len(g["co"])
         co, no, uv, sd = np.concatenate([g["co"], br["co"]]), np.concatenate([g["n"], br["n"]]), np.concatenate([g["uv"], br["uv"]]), np.concatenate([g["shade"], br["shade"]])
         faces = np.concatenate([np.asarray(g["faces"]), np.asarray(br["faces"]) + m])
-        first_ = np.zeros(len(co), int)
         strip = np.arange(len(co))
         for _ in range(16):
             lo_ = np.minimum.reduceat(strip[faces].ravel(), np.arange(0, faces.size, faces.shape[1]))

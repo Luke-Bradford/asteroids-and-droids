@@ -187,8 +187,8 @@ class Way:
         """A whole pace of each foot. Short steps, flat feet, both of them down for a good part of it: they have lain a long time."""
         w = TAU * u
         s, p = self.step, self.stand
-        q = but(p, hips=V(0.022 * math.cos(w), 0.0, 0.0), pelvis=V(3 + 3 * self.stoop, -1.6 * math.cos(w), 4 * math.sin(w)), spine=p["spine"] * (1, 0, 0) + V(1.5, 1.0 * math.cos(w), -3 * math.sin(w)), chest=p["chest"] * (1, 0, 0) + V(1.0, 1.0 * math.cos(w), -3.5 * math.sin(w)),
-                neck=p["neck"] * (1, 1, 0), head=p["head"] * (1, 1, 0) + V(1.0 * math.sin(2 * w), 0, 2.0 * math.sin(w)), sink=V(0.007 + 0.010 * self.stoop, 0, 0))
+        q = but(p, hips=V(0.022 * math.cos(w), 0.0, 0.0), pelvis=V(1 + 1.5 * self.stoop, -1.6 * math.cos(w), 4 * math.sin(w)), spine=p["spine"] * (0.5, 0, 0) + V(0.5, 1.0 * math.cos(w), -3 * math.sin(w)), chest=p["chest"] * (1, 0, 0) + V(1.0, 1.0 * math.cos(w), -3.5 * math.sin(w)),
+                neck=p["neck"] * (1, 1, 0), head=p["head"] * (1, 1, 0) + V(1.0 * math.sin(2 * w), 0, 2.0 * math.sin(w)), sink=V(0.002 + 0.004 * self.stoop, 0, 0))
         for k, o, x in (("foot_l", 0.0, 1), ("foot_r", 0.5, -1)):
             t = (u + o + 0.33) % 1.0
             down = 0.66

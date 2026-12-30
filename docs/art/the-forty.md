@@ -3,7 +3,7 @@
 ## The card
 
 ```
-NAME          The Forty. Each has a name, and it is on a tape inside the collar of whatever they have on.
+NAME          The Forty. Each has a name, and it is on a tape sewn to the hem of the blanket they lay under.
 WHAT IT DOES  They lay down in what they had on, with one blanket each, and got up again.
 REAL TRADE    Nobody is put to sleep naked in a ship that is running out of everything. Long underwear, two pairs of socks, a jumper: what
               trawler crews, polar huts and miners' dry rooms all came to. Invented: only the hundred years.
@@ -50,9 +50,9 @@ All of it by script, in game/tools, and none of what comes out is in git:
 2. `blender/folk_cut.py`: a jumper and trousers cut out of a body. All ten have the same corners in the same order, so what is cut once fits all.
 3. `blender/folk_pose.py`: how each stands, sits, gets up and walks. Own work: figures for hips, feet and hands, and the joints follow.
 4. `blender/folk_cloth.py`: trousers, then jumper over them, worked out as cloth over twenty seconds of going about. Then what that does not know:
-   a jumper hangs from the chest and the shoulder blades and gathers at its welt, there is an arm in each sleeve, and trousers go over boots. A blanket round somebody is not
-   let fall as cloth, which bunched up and never settled: for each picture it is laid round what they have on, from the neck down, and hangs from
-   wherever that holds it. The one folded over an arm is cloth.
+   a jumper hangs from the chest and the shoulder blades and gathers at its welt, there is an arm in each sleeve, and trousers go over boots. A blanket is first laid round
+   what they have on, for each picture, from the neck down, and then let go of as cloth: a hand has its edge, the shoulders keep it, and the rest
+   falls on to whatever is under it. Without the first of the two it bunched up and never settled.
 5. `folk_threads.py`: knitting, thermal, drill and blanket wool, drawn stitch by stitch; darns, patches, a name tape. `blender/folk_hair.py`: hair and caps.
 6. `blender/folk_small.py`: collars, cuffs, socks, slippers, boots, a cup. `blender/folk_beds.py`: those still asleep, and beds that somebody has left.
 7. `blender/folk_pack.py`, then `folk_make.gd`: into what the game loads. Where every corner of the cloth is goes on a page, picture by picture, and

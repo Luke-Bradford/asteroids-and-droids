@@ -3,6 +3,7 @@ extends SceneTree
 ## FOLK_WORK=<folder> godot --headless --path . -s tools/folk_make.gd [-- a b ..]
 const OUT := "res://assets/models/folk/"
 const WEAVES := 8
+const LATER := 1.6
 
 
 func _initialize() -> void:
@@ -52,7 +53,7 @@ func _one(path: String, k: String) -> void:
 	var tall := int(d.pictures) * int(d.lines); var page := Image.create_from_data(4096, tall, false, Image.FORMAT_RGBA16, row.call("page")); ResourceSaver.save(ImageTexture.create_from_image(page), OUT + k + "_page.res", ResourceSaver.FLAG_COMPRESS)
 	var held := Image.create_from_data(int(d.bones) * 3, int(d.pictures), false, Image.FORMAT_RGBAF, row.call("bones")); ResourceSaver.save(ImageTexture.create_from_image(held), OUT + k + "_bones.res", ResourceSaver.FLAG_COMPRESS)
 	var box := AABB(Vector3(d.low[0], 0, d.low[2]), Vector3.ZERO).expand(Vector3(d.high[0], d.tall * 1.03, d.high[2])).grow(0.12); var cloth := ArrayMesh.new(); _surface(cloth, "cloth", d, row); cloth.custom_aabb = box
-	for n: String in ["tall", "ahead", "stride", "keys", "lines", "pictures", "low", "high", "kind", "wool"]: cloth.set_meta(n, d[n])
+	for n: String in ["tall", "ahead", "stride", "keys", "lines", "pictures", "low", "high", "kind", "wool", "soles"]: cloth.set_meta(n, d[n])
 	ResourceSaver.save(cloth, OUT + k + "_cloth.res", ResourceSaver.FLAG_COMPRESS)
 	for i in 2: var m := ArrayMesh.new(); _surface(m, "solid%d" % i, d, row); _surface(m, "hair%d" % i, d, row); m.custom_aabb = box; ResourceSaver.save(m, OUT + "%s_who%d.res" % [k, i], ResourceSaver.FLAG_COMPRESS)
 	print(k, ": ", tall, " lines, ", box)
@@ -62,7 +63,11 @@ func _surface(m: ArrayMesh, n: String, d: Dictionary, row: Callable) -> void:
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = _three(row.call(n + "_co")); a[Mesh.ARRAY_NORMAL] = _three(row.call(n + "_n")); a[Mesh.ARRAY_TEX_UV] = _two(row.call(n + "_uv")); if d.rows.has(n + "_uv2"): a[Mesh.ARRAY_TEX_UV2] = _two(row.call(n + "_uv2"))
 	var c: PackedByteArray = row.call(n + "_colour"); var colours := PackedColorArray(); colours.resize(c.size() / 4); for i in colours.size(): colours[i] = Color8(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3])
 	a[Mesh.ARRAY_COLOR] = colours; a[Mesh.ARRAY_CUSTOM0] = (row.call(n + "_own") as PackedByteArray).to_float32_array(); a[Mesh.ARRAY_INDEX] = (row.call(n + "_i0") as PackedByteArray).to_int32_array(); var less := {}
-	for i in range(1, (d[n] as Array).size()): less[float(d[n][i])] = (row.call("%s_i%d" % [n, i]) as PackedByteArray).to_int32_array()
+	if n.begins_with("hair") or n.ends_with("hair"): for i in range(1, (d[n] as Array).size()): less[float(d[n][i])] = (row.call("%s_i%d" % [n, i]) as PackedByteArray).to_int32_array()
+	else:
+		# What is seen from further off, with fewer faces: worked out for how they stand, and so called for a little later than it says.
+		var all := ImporterMesh.new(); all.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); all.generate_lods(25.0, 60.0, [])
+		for i in all.get_surface_lod_count(0): var off := all.get_surface_lod_size(0, i); if off < 0.09: less[off * (LATER if n == "cloth" else 1.2)] = all.get_surface_lod_indices(0, i)
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], less, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 
 

@@ -3,6 +3,7 @@
 #include "res://kit/air.gdshaderinc"
 uniform sampler2D bones : repeat_disable, filter_nearest;
 uniform float walks = 24.0; // the first picture of somebody walking
+uniform float paced = 20.0; // and how many there are of it
 instance uniform vec4 now : instance_index(0);     // two pictures, how far from the one to the other, and how much of the next line there is
 instance uniform vec4 then : instance_index(1);    // the same for what they were doing before; and how far they sit
 instance uniform vec4 turned : instance_index(2);  // shoulders, head, which of them it is, and whether they have a blanket
@@ -12,12 +13,13 @@ instance uniform vec4 on_back : instance_index(5);
 instance uniform vec4 of_skin : instance_index(6); // and how red
 instance uniform vec4 of_hair : instance_index(7); // and how grey
 instance uniform vec4 of_cap : instance_index(8);  // and for shoes and socks, how dark
-instance uniform vec4 paces : instance_index(9);   // walking: where they are, how many pictures go to a metre, and how many of walking there are
+instance uniform vec4 paces : instance_index(9);   // walking: where they are, and how many pictures go to a metre; and how far the head is bowed
 
 // Of ten bodies some stand there turned left for right, and the engine then takes the outside of them for the inside.
 varying flat float other_way;
 float turned_over(mat4 m) { return sign(determinant(mat3(m))); }
 
+vec3 bowed(vec3 v, float a) { float c = cos(a); float s = sin(a); return vec3(v.x, c * v.y + s * v.z, c * v.z - s * v.y); }
 vec3 spun(vec3 v, float a) { float c = cos(a); float s = sin(a); return vec3(c * v.x + s * v.z, v.y, c * v.z - s * v.x); }
 
 mat4 _bone(int j, float picture) {
@@ -30,14 +32,14 @@ mat4 _bone(int j, float picture) {
 vec4 when(mat4 m, float first) {
 	if (paces.z <= 0.0) return now;
 	float on = dot(m[3].xz - paces.xy, normalize(-m[2].xz)); if (abs(on) < 0.0001 || abs(on) > 0.4) return now;
-	float at = mod(now.x - first + now.z + on * paces.z, paces.w); float i = floor(at); return vec4(first + i, first + mod(i + 1.0, paces.w), at - i, now.w);
+	float at = mod(now.x - first + now.z + on * paces.z, paced); float i = floor(at); return vec4(first + i, first + mod(i + 1.0, paced), at - i, now.w);
 }
 
 mat4 bone(int j, vec4 now_) { mat4 m = _bone(j, now_.x) * (1.0 - now_.z) + _bone(j, now_.y) * now_.z; if (now_.w > 0.001) { mat4 q = _bone(j, then.x) * (1.0 - then.z) + _bone(j, then.y) * then.z; m = m * (1.0 - now_.w) + q * now_.w; } return m; }
 
-// Looking away: the shoulders go some of the way about the hips, and the head the rest of it about the neck. The feet stay where they are.
+// Looking away: the shoulders go some of the way about the hips, and the head the rest of it about the neck, and down. The feet stay where they are.
 void turn_away(inout vec3 p, inout vec3 n, vec2 goes, vec4 now_) {
-	vec3 neck = bone(12, now_)[3].xyz; float head = turned.y * goes.y; if (abs(head) > 0.0001) { p = neck + spun(p - neck, head); n = spun(n, head); }
+	vec3 neck = bone(12, now_)[3].xyz; float head = turned.y * goes.y; float down = paces.w * goes.y; if (abs(head) + abs(down) > 0.0001) { p = neck + spun(bowed(p - neck, down), head); n = spun(bowed(n, down), head); }
 	float body = turned.x * goes.x; p = spun(p, body); n = spun(n, body);
 }
 

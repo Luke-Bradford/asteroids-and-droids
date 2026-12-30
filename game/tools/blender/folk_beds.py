@@ -52,7 +52,9 @@ def laid(k, over, knees, arms, out):
         # That arm lies along them, on top of the blanket.
         p = Q.but(p, hand_l=V(0.10, -0.20, -0.36), point_l=V(-0.5, -0.45, -0.75), palm_l=V(-0.35, 0.95, 0.1), elbow_l=V(1, 0.1, -0.5), curl_l=V(14, 22, 15))
     if "edge" in out:
-        p = Q.but(p, hand_l=V(0.475, 0.075, -0.24), point_l=V(0.95, 0.12, -0.30), palm_l=V(0.12, 1, 0.05), elbow_l=V(0.5, 0.6, -0.4), curl_l=V(34, 42, 22), thumb_l=V(4, 8, 8), head=V(4, 0, -48))
+        p = Q.but(p, hand_l=V(0.475, 0.075, -0.24), point_l=V(0.95, 0.12, -0.30), palm_l=V(0.12, 1, 0.05), elbow_l=V(0.5, 0.6, -0.4), curl_l=V(34, 42, 22), thumb_l=V(4, 8, 8))
+    if abs(over) < 40:  # nobody's face is turned up to a lamp
+        p = Q.but(p, head=V(4, 0, -58))
     P, G = rig.pose(p)
     # The legs by themselves: so far forward at the hip, so far back at the knee, the lower one a little less than the upper.
     for x, more in (("l", 1.0), ("r", 0.82)):
@@ -75,7 +77,7 @@ def laid(k, over, knees, arms, out):
     top = q[:, 1].max()
     move = V(-0.03 - (q[:, 0].min() + q[:, 0].max()) / 2, LONG - 0.05 - top, -np.percentile(q[:, 2], 2.5))
     # The head is on the pillow, and the neck goes up to it.
-    head = [b.at["head"]] + ([b.at["neck_01"]] if False else [])
+    head = [b.at["head"]]
     P = P + move
     hq = rig.skin(co, w, (P, G))
     hd = w[:, b.at["head"]] > 0.6
@@ -330,7 +332,7 @@ def pack():
         put(f"{name}_wool", C, NN, uv, np.concatenate([byte(ao, ao, ed / 0.12), (2 + 4 * idx)[:, None].astype(np.uint8)], 1), np.concatenate([me, np.zeros((len(C), 2))], 1), list(zip((0, 0.002, 0.008, 0.03), lv)))
         if name in LIES:
             a = W.shut_in(tree, sh["pc"], sh["pn"])
-            put(f"{name}_solid", sh["pc"], sh["pn"], sh["uv"], byte(a, a, sh["shade"], sh["hair"]), np.concatenate([sh["bones"], sh["stuff"][:, None]], 1), [(0, sh["tri"]), (0.0022, W.cluster(sh["pc"], sh["tri"], sh["part"], 0.0075)), (0.007, W.cluster(sh["pc"], sh["tri"], sh["part"], 0.020))])
+            put(f"{name}_solid", sh["pc"], sh["pn"], sh["uv"], byte(a, a, sh["shade"], sh["hair"]), np.concatenate([sh["bones"], sh["stuff"][:, None]], 1), [(0, sh["tri"])])
             near = ((hair["co"][:, None] - sh["pc"][None, ::9]) ** 2).sum(-1).argmin(1) * 9
             t0 = F.tris(hair["faces"])
             some = np.random.default_rng(1).random(len(hair["co"]))

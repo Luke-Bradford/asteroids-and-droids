@@ -8,9 +8,14 @@ const FROM := "res://assets/models/folk/"
 const PACE := 0.75
 const TURNS := 1.9
 ## How near a droid may come before they look away from its lamp; how far the shoulders go, and the head.
-const MINDS := 3.6
+const MINDS := 8.0
 const SHOULDERS := 0.42
 const HEAD := 0.95
+## How much further their heads go down for a lamp they cannot turn from; and how far they lift them, now and then, when there is none.
+const BOWS := 0.42
+const LIFTS := 0.30
+## Of so many who sit, one has nodded off.
+const DOZES := 6
 ## Seconds: standing comes round, sitting comes round, getting up, sitting down, and from one thing into the next.
 const STANDS := 8.0
 const SAT := 8.0
@@ -34,7 +39,7 @@ const JOHNS := "bd"
 ## What is done once and does not come round.
 const ONCE := ["rise", "offers"]
 const HOLDS_OUT := 2.2
-const TOPS: Array[Color] = [Color(0.503, 0.399, 0.257, CABLE), Color(0.257, 0.275, 0.174, KNIT), Color(0.103, 0.134, 0.164, KNIT), Color(0.302, 0.329, 0.337, KNIT), Color(0.311, 0.110, 0.079, KNIT), Color(0.554, 0.468, 0.320, CABLE), Color(0.174, 0.122, 0.087, KNIT), Color(0.155, 0.192, 0.155, CABLE), Color(0.364, 0.248, 0.097, KNIT), Color(0.211, 0.229, 0.248, CABLE), Color(0.202, 0.097, 0.116, KNIT)]
+const TOPS: Array[Color] = [Color(0.503, 0.399, 0.257, CABLE), Color(0.257, 0.275, 0.174, KNIT), Color(0.160, 0.200, 0.235, KNIT), Color(0.302, 0.329, 0.337, KNIT), Color(0.311, 0.110, 0.079, KNIT), Color(0.554, 0.468, 0.320, CABLE), Color(0.225, 0.162, 0.118, KNIT), Color(0.155, 0.192, 0.155, CABLE), Color(0.364, 0.248, 0.097, KNIT), Color(0.211, 0.229, 0.248, CABLE), Color(0.250, 0.125, 0.148, KNIT)]
 const LEGS: Array[Color] = [Color(0.173, 0.189, 0.211, DRILL), Color(0.342, 0.298, 0.222, DRILL), Color(0.238, 0.250, 0.198, DRILL), Color(0.134, 0.144, 0.164, DRILL), Color(0.382, 0.355, 0.304, DRILL)]
 const UNDER: Array[Color] = [Color(0.464, 0.424, 0.344, WAFFLE), Color(0.287, 0.295, 0.295, WAFFLE), Color(0.352, 0.295, 0.229, WAFFLE)]
 const WOOLS: Array[Color] = [Color(0.520, 0.440, 0.310, BLANKET), Color(0.330, 0.360, 0.370, BLANKET), Color(0.275, 0.295, 0.200, BLANKET), Color(0.185, 0.225, 0.265, BLANKET), Color(0.380, 0.230, 0.150, BLANKET)]
@@ -46,6 +51,7 @@ const HAIR := {"a": Color(0.012, 0.010, 0.009, 0.30), "b": Color(0.13, 0.11, 0.0
 static var _made := {}
 static var _weaves: Texture2DArray
 static var _covers := {}
+static var _dark: ArrayMesh
 static var _still: Array[ShaderMaterial] = []
 static var _everybody: Array[MillPeople] = []
 
@@ -72,6 +78,8 @@ var _speed := 0.0
 var _held := 0.0
 var _off := 0.0
 var _away := Vector2.ZERO
+var _nod := 0.0
+var _under := MeshInstance3D.new()
 var _age := 0.0
 var _tick := 0
 
@@ -89,8 +97,18 @@ static func _load(k: String) -> Dictionary:
 	var m := ShaderMaterial.new(); m.shader = preload("res://kit/folk_cloth.gdshader"); m.set_shader_parameter("page", load(FROM + k + "_page.res")); m.set_shader_parameter("lines", int(cloth.get_meta("lines"))); m.set_shader_parameter("low", _three(cloth.get_meta("low"))); m.set_shader_parameter("high", _three(cloth.get_meta("high")))
 	m.set_shader_parameter("mends", load(FROM + "mends.res")); m.set_shader_parameter("johns", k in JOHNS); var s := ShaderMaterial.new(); s.shader = preload("res://kit/folk_solid.gdshader"); var h := ShaderMaterial.new(); h.shader = preload("res://kit/folk_hair.gdshader"); h.set_shader_parameter("strands", load(FROM + "strands.res"))
 	for q: ShaderMaterial in [m, s, h]: q.set_shader_parameter("bones", bones); q.set_shader_parameter("weaves", _weaves)
+	var u := ShaderMaterial.new(); u.shader = preload("res://kit/folk_under.gdshader"); u.set_shader_parameter("bones", bones); var soles: Array = cloth.get_meta("soles"); u.set_shader_parameter("left", _four(soles[0])); u.set_shader_parameter("right", _four(soles[1])); d.under = u
 	d.wear = m; d.solid = s; d.hair = h; _made[k] = d; return d
 static func _three(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+static func _four(a: Array) -> Vector4: return Vector4(a[0], a[1], a[2], a[3])
+
+
+## Three flat squares: one under each foot, and one under all of them.
+static func _flat() -> ArrayMesh:
+	if _dark != null: return _dark
+	var t := SurfaceTool.new(); t.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 3: for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]: t.set_uv(c); t.set_uv2(Vector2(k, 0)); t.add_vertex(Vector3(c.x * 2.0 - 1.0, 0, c.y * 2.0 - 1.0))
+	_dark = t.commit(); _dark.custom_aabb = AABB(Vector3(-0.8, -0.05, -0.8), Vector3(1.6, 0.1, 1.6)); return _dark
 
 
 ## A bed, from the foot at nought to the head at +z, the wall at +x: a cover over whoever lies there, or as they left it. `side`: -1 with the wall at -x.
@@ -108,8 +126,8 @@ static func _stills() -> void:
 
 
 func _init(k: int) -> void:
-	n = k; add_child(_cloth); add_child(_body); var me := who(k); var b: String = me[0]; var d := _load(b); var s: float = me[3]; var side := -1.0 if me[2] else 1.0
-	_cloth.mesh = d.cloth; _cloth.material_override = d.wear; _body.mesh = d.who[me[1]]; _body.set_surface_override_material(0, d.solid); _body.set_surface_override_material(1, d.hair)
+	n = k; add_child(_cloth); add_child(_body); add_child(_under); _under.mesh = _flat(); _under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var me := who(k); var b: String = me[0]; var d := _load(b); var s: float = me[3]; var side := -1.0 if me[2] else 1.0
+	_cloth.mesh = d.cloth; _cloth.material_override = d.wear; _under.material_override = d.under; _body.mesh = d.who[me[1]]; _body.set_surface_override_material(0, d.solid); _body.set_surface_override_material(1, d.hair)
 	var from := 0; for c: String in ["stand", "walk", "sit", "rise", "offers"]: if d.cloth.get_meta("keys").has(c): _keys[c] = int(d.cloth.get_meta("keys")[c]); _first[c] = from; from += _keys[c]
 	_ahead = float(d.cloth.get_meta("ahead")) * s; _stride = float(d.cloth.get_meta("stride")) * s; var dice := RandomNumberGenerator.new(); dice.seed = 71 + k * 13; _u = dice.randf(); _age = dice.randf() * 60.0; _without = k > 2 and not (b in "fhij") and dice.randf() < 0.28
 	var lots := func(all: Array[Color], off: int) -> Color: return all[(k * 7 + k / all.size() + off) % all.size()]
@@ -117,6 +135,7 @@ func _init(k: int) -> void:
 	for m: MeshInstance3D in [_cloth, _body]:
 		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.scale = Vector3(side * s, s, s); m.set_instance_shader_parameter("on_top", lots.call(TOPS, 0)); m.set_instance_shader_parameter("on_legs", lots.call(UNDER if b in JOHNS else LEGS, 1)); m.set_instance_shader_parameter("on_back", lots.call(WOOLS, 2))
 		m.set_instance_shader_parameter("of_skin", Color(skin.r * tan, skin.g * tan, skin.b * tan, skin.a)); m.set_instance_shader_parameter("of_hair", hair); var c: Color = lots.call(CAPS, 1); m.set_instance_shader_parameter("of_cap", Color(c.r, c.g, c.b, dice.randf()))
+	_under.scale = Vector3(side * s, s, s); _under.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
 
 func _enter_tree() -> void: _everybody.append(self)
@@ -201,19 +220,21 @@ func _met(on: Vector3, lamps: Array, dt: float) -> bool:
 
 ## Never toward a lamp. Whoever has their back to it already leaves it at that; whoever faces it turns their head from it, then their shoulders, and last their feet.
 func _looks(dt: float, lamps: Array, turning: float) -> void:
-	var far := 0.0; var from := 0.0
+	var far := 0.0; var near := 0.0; var left := PI
 	for p: Vector3 in lamps:
 		var by := (p - position) * Vector3(1, 0, 1); var d := by.length(); if d > MINDS or d < 0.05: continue
-		var f := angle_difference(atan2(-by.x, -by.z), _yaw); var much := clampf(PI * 0.66 - absf(f), 0.0, SHOULDERS + HEAD + 0.5) * smoothstep(MINDS, MINDS - 0.8, d); if much > absf(far): far = much * (1.0 if f >= 0.0 else -1.0); from = f
+		var f := angle_difference(atan2(-by.x, -by.z), _yaw); var much := clampf(PI * 0.66 - absf(f), 0.0, SHOULDERS + HEAD + 0.5) * smoothstep(MINDS, MINDS - 2.5, d); if much > absf(far): far = much * (1.0 if f >= 0.0 else -1.0); near = smoothstep(MINDS, MINDS - 2.5, d); left = absf(f)
 	# And when nobody shines at them they look about a little, each when they feel like it.
 	var idle := (sin(_age * 0.31 + n) * 0.5 + sin(_age * 0.127 + n * 2.3) * 0.5); idle = signf(idle) * smoothstep(0.35, 0.75, absf(idle)) * 0.42 if turning < 0.2 and _does != "walk" else 0.0
 	var head := clampf(far, -HEAD, HEAD) if far != 0.0 else idle; var body := clampf(far - head, -SHOULDERS, SHOULDERS) + head * 0.12; _off = (clampf(far - head - body, -0.5, 0.5) if _to.is_empty() and not sits else 0.0)
+	# What they cannot turn from they look down from. With no lamp there, somebody now and then looks up, at nothing.
+	var nod := BOWS * near * smoothstep(1.75, 0.7, left + absf(head) + absf(body)) if far != 0.0 else BOWS * 0.7 if _does == "sit" and n % DOZES == 2 else -LIFTS * smoothstep(0.62, 0.92, sin(_age * 0.19 + n * 1.9)) if _does in ["sit", "stand"] else 0.0; _nod = lerpf(_nod, nod, 1.0 - exp(-dt * 1.5))
 	_away.x = lerpf(_away.x, body, 1.0 - exp(-dt * 1.7)); _away.y = lerpf(_away.y, head, 1.0 - exp(-dt * 2.6))
 
 
 func _shown() -> void:
 	var p := _pictures(); var left := smoothstep(0.0, 1.0, _left / INTO) if _left > 0.0 else 0.0; var low := 1.0 if _does == "sit" else 1.0 - smoothstep(0.25, 0.85, _u) if _does == "rise" else smoothstep(0.15, 0.75, _u) if _does == "down" else 0.0; var side := signf(_body.scale.x)
-	var now := Vector4(p.x, p.y, p.z, left); var then := Vector4(_was.x, _was.y, _was.z, low); var paces := Vector4(global_position.x, global_position.z, _keys.walk / _stride if _does == "walk" and _speed > 0.04 else 0.0, _keys.walk); var turned := Vector4(_away.x * side, _away.y * side, n + 1.0, 1.0 if _without else 0.0)
-	for m: MeshInstance3D in [_cloth, _body]: m.set_instance_shader_parameter("now", now); m.set_instance_shader_parameter("then", then); m.set_instance_shader_parameter("turned", turned); m.set_instance_shader_parameter("paces", paces)
+	var now := Vector4(p.x, p.y, p.z, left); var then := Vector4(_was.x, _was.y, _was.z, low); var paces := Vector4(global_position.x, global_position.z, _keys.walk / _stride if _does == "walk" and _speed > 0.04 else 0.0, _nod); var turned := Vector4(_away.x * side, _away.y * side, n + 1.0, 1.0 if _without else 0.0)
+	for m: MeshInstance3D in [_cloth, _body, _under]: m.set_instance_shader_parameter("now", now); m.set_instance_shader_parameter("then", then); m.set_instance_shader_parameter("turned", turned); m.set_instance_shader_parameter("paces", paces)
 	# A shadow is only drawn again when what throws it is seen to have moved.
 	if _does in ["rise", "down"] or _left > 0.0: _body.position.y = 0.0001 * (_tick % 2); _cloth.position.y = _body.position.y
