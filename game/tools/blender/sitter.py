@@ -1,6 +1,7 @@
 """The Sitter, S-1: it sat beside people while they woke. A piece to every moving part, each round its own joint, standing and facing -z.
 
 blender --background --factory-startup --python tools/blender/sitter.py -- <work.blend>
+and once bake.py has written its marks:  ... --python tools/blender/sitter.py -- <work.blend> aired <sitter_marks.png>
 halls/sitter.json says where each joint is and how it sits; halls/sitter_model.gd puts it together from the same file.
 
 NAME          The Sitter. S-1 on its back; nobody used it.
@@ -1040,7 +1041,53 @@ def draw():
     return obs
 
 
+def aired(page):
+    """What is shut in a fold only while its arm hangs is not black in there when that goes up: on the page of marks, wool that moves with the arm is
+    half as sheltered, and half as dark, as bake.py found it. Run on the work once its marks are baked: ... -- <sitter.blend> aired <sitter_marks.png>"""
+    np = drape.np
+    me = bpy.data.objects["S1_BlanketStanding"].data
+    told = [k for k in me.shape_keys.key_blocks if k.name.startswith(("bent", "arm"))]
+    lies = lambda k: np.array([c for v in k.data for c in v.co]).reshape(-1, 3)
+    rest = lies(me.shape_keys.key_blocks[0])
+    moves = np.clip(np.max([np.linalg.norm(lies(k) - rest, axis=1) for k in told], axis=0) / 0.12, 0, 1)
+    img = bpy.data.images.load(page)
+    img.colorspace_settings.name = "Non-Color"
+    size = img.size[0]
+    px = np.empty(size * size * 4, "f4")
+    img.pixels.foreach_get(px)
+    px, much = px.reshape(size, size, 4), np.zeros((size, size), "f4")
+    me.calc_loop_triangles()
+    uv = me.uv_layers["page"].data
+    for tri in me.loop_triangles:
+        q = np.array([uv[i].uv for i in tri.loops]) * size - 0.5
+        lo, hi = np.maximum(np.floor(q.min(0)).astype(int), 0), np.minimum(np.ceil(q.max(0)).astype(int), size - 1)
+        (ax, ay), (bx, by) = q[1] - q[0], q[2] - q[0]
+        whole = ax * by - ay * bx
+        if abs(whole) < 1e-9:
+            continue
+        y, x = np.mgrid[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1]
+        s_, t_ = ((x - q[0][0]) * by - (y - q[0][1]) * bx) / whole, ((y - q[0][1]) * ax - (x - q[0][0]) * ay) / whole
+        a, b, c = moves[list(tri.vertices)]
+        on = (s_ > -0.02) & (t_ > -0.02) & (s_ + t_ < 1.02)
+        there = much[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1]
+        there[on] = np.maximum(there[on], (a + (b - a) * s_ + (c - a) * t_)[on])
+    for _ in range(4):  # and what bake.py laid round the edges of each piece
+        for way in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            near = np.roll(much, way[1], way[0])
+            much = np.where(much > 0, much, near)
+    px[..., 1] *= 1 - 0.55 * much
+    px[..., 2] += (1 - px[..., 2]) * 0.55 * much
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw, img.file_format = page, "PNG"
+    img.save()
+    print(f"aired {(much > 0.5).mean() * 100:.0f} % of the page", flush=True)
+
+
 def main(out):
+    if "aired" in sys.argv:
+        bpy.ops.wm.open_mainfile(filepath=out)
+        aired(sys.argv[sys.argv.index("aired") + 1])
+        return
     obs = draw()
     if "look" in sys.argv:  # in one of its poses, for a quick picture
         how = sys.argv[sys.argv.index("look") + 1]
