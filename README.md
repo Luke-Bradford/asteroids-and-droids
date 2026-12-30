@@ -11,8 +11,16 @@ from the waste, and what is left feeds the mill. Then she moves on to the next.
 
 The current build opens in Mill Hall 4, a hundred metres of ore works with one lamp left
 burning, and goes on behind its far door: the crew's garden, three great wheels under it, and the
-fire that moves the ship. Light that and she can leave. The first place she goes is the Yards, where
-the refinery that used to buy her metal still turns, end over end, on four ropes.
+fire that moves the ship. Light that and she can leave.
+
+There is one star system and no way out of it, or so everybody thought. Each great place in it holds
+something that the way to the next one needs. First come the Yards, where the refinery that used to buy
+her metal still turns, end over end, on four ropes. Then a ship full of ice, in the cold, and somebody
+frozen into it. Then a hospital behind a sunshade, close to the star, where one has to carry light by
+hand. The last is a ring that was never finished. Forty people are asleep behind a door that they welded
+shut themselves, and they would like to go home.
+
+Nothing hurries you, and nothing you do wrong costs more than the walk back.
 
 ## Play the demo
 
