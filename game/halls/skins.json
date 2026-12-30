@@ -334,6 +334,6 @@
 "forty_seat2": {"cloth": 1, "colour": [0.13, 0.15, 0.17], "scan": "Fabric063", "metres": 0.35, "rough": 0.95, "bump": 1.1, "grain": 0.8, "wear": 0.6, "dirt": 0.5},
 "forty_sleeve": {"cloth": 1, "colour": [0.45, 0.3, 0.16], "scan": "Fabric063", "metres": 0.2, "rough": 0.95, "bump": 1.2, "grain": 0.8, "dirt": 0.2},
 "forty_bulb": {"colour": [1.0, 0.72, 0.44], "lamp": "strip", "throws": 22.0, "gives": 1.0},
-"forty_low": {"colour": [1.0, 0.76, 0.5], "lamp": "strip", "throws": 1.6, "gives": 1.4},
-"forty_night": {"colour": [1.0, 0.74, 0.47], "lamp": "fire", "throws": 0.5, "bright": 0.5}
+"forty_low": {"colour": [1.0, 0.63, 0.33], "lamp": "strip", "throws": 1.6, "gives": 1.4},
+"forty_night": {"colour": [1.0, 0.62, 0.32], "lamp": "fire", "throws": 0.5, "bright": 0.5}
 }

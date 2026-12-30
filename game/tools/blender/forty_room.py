@@ -32,7 +32,7 @@ PAGES = {
     "shell": (2048, ["FortyWallA", "FortyWallB", "FortyWallC", "FortyWallD", "FortyCeilA", "FortyCeilB", "FortyEnd", "FortyFront", "FortyWay", "FortyRim"]),
     "berth": (2048, ["FortyBerthA", "FortyBerthB", "FortyBerthC", "FortyBerthD", "FortyLast", "FortyLoops"]),
     "things": (2048, ["FortyTable", "FortyOnIt", "FortyLamp", "FortySleeve", "FortyClip", "FortyStoolA", "FortyStoolB", "FortyStoolC", "FortyBootsA", "FortyBootsB", "FortyBootsC", "FortySlippers", "FortyBox", "FortyBag",
-                       "FortyPillowA", "FortyPillowB", "FortyCold", "FortyPot", "FortyWash", "FortyLine", "FortyTorch", "FortyRoster", "FortyKept", "FortyOwn", "FortyTally"]),
+                       "FortyPillowA", "FortyPillowB", "FortyCold", "FortyPot", "FortyWash", "FortyLine", "FortyTorch", "FortyRoster", "FortyKept", "FortyOwn", "FortyHung", "FortyTally"]),
 }
 FOLDS = "things"
 AIR = "-3.7,-0.3,-0.6,3.7,3.6,20.8 0.4 512"
@@ -184,7 +184,7 @@ def wall(name, s, seed, odd):
     p = Raw(name)
     q, w, a, b = random.Random(seed), at(), -EACH / 2 + 0.0015, EACH / 2 - 0.0015
     backing(p, w, -EACH / 2, EACH / 2, (0.288, 1.443, 2.555), (-EACH / 2, 0.0, EACH / 2))
-    flat(p, "crew_alu", w, a, b, 0.0, 0.285, 0.0, 0.012, 0.004, 0.002)
+    flat(p, "forty_green", w, a, b, 0.0, 0.285, 0.0, 0.012, 0.004, 0.002)
     for y0, y1 in ((0.291, 1.44), (1.446, 2.552)):
         n = 2 if (seed + (y0 > 1)) % 2 else 1
         for k in range(n):
@@ -315,7 +315,7 @@ def end_wall():
     xs = (-3.5, -2.35, -1.18, 0.0, 1.18, 2.35, 3.5)
     backing(p, w, -3.5, 3.5, (0.288, 1.443, 2.555), xs[1:-1])
     for a, b in zip(xs, xs[1:]):
-        flat(p, "crew_alu", w, a + 0.002, b - 0.002, 0.0, 0.285, 0.0, 0.012, 0.004, 0.002)
+        flat(p, "forty_green", w, a + 0.002, b - 0.002, 0.0, 0.285, 0.0, 0.012, 0.004, 0.002)
         for y0, y1 in ((0.291, 1.44), (1.446, 2.552)):
             flat(p, "forty_cream", w, a + 0.002, b - 0.002, y0, y1, 0.0, 0.012, 0.008, 0.0025)
             for x in (a + 0.05, b - 0.05):
@@ -327,7 +327,7 @@ def end_wall():
     loft(p, "forty_green", w @ at(-3.5, 3.105, 0.006, 90), [(0.014, 0.05, 0.003, 0.0), (0.014, 0.05, 0.003, 7.0)], n=2)
     # What was gone: the two pieces of wall between the last berth and here.
     for s in (-1, 1):
-        for y0, y1, mat in ((0.0, 0.285, "crew_alu"), (0.291, 2.552, "forty_cream"), (2.558, 3.07, "forty_pale")):
+        for y0, y1, mat in ((0.0, 0.285, "forty_green"), (0.291, 2.552, "forty_cream"), (2.558, 3.07, "forty_pale")):
             sheet(p, mat, side(s, (TO + START + EACH * IN_ROW) / 2), -0.18, 0.18, y0, y1, 0.3)
         c = side(s, (TO + START + EACH * IN_ROW) / 2)
         trunk_end(p, c, 0.18)
@@ -344,7 +344,7 @@ def front():
     for s in (-1, 1):
         a, b = sorted((s * (W + 0.055), s * 3.5))
         backing(p, w, a, b, (0.288, 1.443, 2.555), ((a + b) / 2,))
-        flat(p, "crew_alu", w, a, b, 0.0, 0.285, 0.0, 0.012, 0.004, 0.002)
+        flat(p, "forty_green", w, a, b, 0.0, 0.285, 0.0, 0.012, 0.004, 0.002)
         for x0, x1 in ((a, (a + b) / 2 - 0.002), ((a + b) / 2 + 0.002, b)):
             for y0, y1 in ((0.291, 1.44), (1.446, 2.552)):
                 flat(p, "forty_cream", w, x0, x1, y0, y1, 0.0, 0.012, 0.008, 0.0025)
@@ -352,7 +352,7 @@ def front():
                     for y in (y0 + 0.05, y1 - 0.05):
                         dot(p, w @ at(x, y))
         sheet(p, "forty_pale", w, a, b, 2.558, 3.07, 0.24, 0.001, s)
-        for y0, y1, mat in ((0.0, 0.285, "crew_alu"), (0.291, 2.552, "forty_cream"), (2.558, 3.07, "forty_pale")):
+        for y0, y1, mat in ((0.0, 0.285, "forty_green"), (0.291, 2.552, "forty_cream"), (2.558, 3.07, "forty_pale")):
             sheet(p, mat, side(s, (FROM + START) / 2), -0.045, 0.045, y0, y1, 0.3)
         trunk_end(p, side(s, (FROM + START) / 2), 0.05)
         mark(p, w @ at(s * 1.62, 1.18, 0.0), f"grip{s > 0:d}", 0.34)
@@ -440,7 +440,7 @@ def berth(name, s, seed):
     for k, t in enumerate(TIERS):
         # The rail: pressed, with a rolled lip. Everybody who ever looked in at who lies there held on to it.
         prof = [(t - 0.160, 0.868), (t - 0.160, 0.892), (t - 0.140, 0.902), (t + 0.020, 0.902), (t + 0.026, 0.907), (t + 0.036, 0.909), (t + 0.045, 0.904), (t + 0.048, 0.895), (t + 0.045, 0.886), (t + 0.036, 0.881), (t + 0.026, 0.883), (t + 0.015, 0.886), (t - 0.130, 0.886)]
-        n = 4
+        n = 3
         skin(p, "forty_green", [[w @ Vector((a + (b - a) * i / n, y + 0.0012 * math.sin(i * 1.7 + seed), z)) for y, z in prof] for i in range(n + 1)])
         for x in (a, b):
             cap(p, "crew_alu", w @ at(x + (0.030 if x < 0 else -0.030), t - 0.07, 0.905), (0.050, 0.130, 0.006))
@@ -576,7 +576,7 @@ def on_it():
     x, z = TABLE
     w = at(x, 0.738, z)
     # The plate: a cast slab on four feet, a knob, and a flex down to the floor.
-    shell(p, "cast_dark", w @ at(0, 0.036, -0.76, 0, 90), (0.30, 0.30, 0.036), 0.03, 0.008)
+    shell(p, "ceramic", w @ at(0, 0.036, -0.76, 0, 90), (0.30, 0.30, 0.036), 0.03, 0.008)
     for a in (-0.115, 0.115):
         for b in (-0.115, 0.115):
             p.lathe("rubber", w @ at(a, 0, -0.76 + b), [(0, 0), (0.014, 0), (0.012, 0.018), (0, 0.018)], 9)
@@ -933,8 +933,8 @@ def pot():
         for y in (0.40, 1.64):
             nut(p, w @ at(x, y, 0.020, 0, FACE), 0.009)
     c = w @ at(-0.13, 0.62, 0.135)
-    p.lathe("crew_top", c, [(0, 0.0), (0.050, 0.004), (0.095, 0.040), (0.112, 0.085), (0.112, 0.30), (0.112, 0.505), (0.120, 0.510), (0.120, 0.522), (0.112, 0.527)], 22)
-    p.lathe("crew_top", c, [(0.112, 0.527), (0.120, 0.532), (0.120, 0.544), (0.100, 0.562), (0.050, 0.580), (0, 0.584)], 22)
+    p.lathe("tom_enamel", c, [(0, 0.0), (0.050, 0.004), (0.095, 0.040), (0.112, 0.085), (0.112, 0.30), (0.112, 0.505), (0.120, 0.510), (0.120, 0.522), (0.112, 0.527)], 22)
+    p.lathe("tom_enamel", c, [(0.112, 0.527), (0.120, 0.532), (0.120, 0.544), (0.100, 0.562), (0.050, 0.580), (0, 0.584)], 22)
     for k in range(6):  # screws with wings, so that it can be scalded without a spanner
         d = c @ at(0, 0, 0, k * 60 + 20) @ at(0.126, 0.527, 0)
         p.lathe("crew_bronze", d, [(0.008, -0.020), (0.008, 0.024), (0, 0.026)], 8)
@@ -1009,16 +1009,6 @@ def wash():
     mark(p, c @ at(0, -0.03, 0.014), "drew8", 0.13, -2)
     # A towel on a rail, darned; soap in half a tin; a comb.
     p.pipe("crew_bronze", [w @ Vector(v) for v in ((0.36, 1.24, 0.0), (0.36, 1.24, 0.060), (0.74, 1.24, 0.060), (0.74, 1.24, 0.0))], 0.0075, 0.02, 9)
-
-    def spot(u, v):
-        x = 0.40 + 0.29 * u
-        long, over = 0.80, 0.44
-        s = v * long
-        fold_ = 0.007 * math.sin(u * 15 + 1) * min(1, abs(s - over + 0.02) * 6)
-        if s < over:
-            return (x + 0.008 * math.sin(s * 9), 1.250 - (over - s), 0.071 + fold_ + 0.004)
-        return (x, 1.250 - (s - over), 0.048 - 0.4 * fold_)
-    cloth(p, "tom_tick", w, spot, 14, 18, 0.31, 0.80)
     c = w @ at(0.17, 0.912, 0.20)
     p.lathe("crew_alu", w @ at(-0.17, 0.905, 0.045), [(0, 0), (0.036, 0), (0.038, 0.004), (0.038, 0.020), (0.035, 0.020), (0.034, 0.005), (0, 0.004)], 18)
     pod(p, "forty_soap", w @ at(-0.17, 0.910, 0.045, 25, -90), (0.045, 0.030, 0.016), 0.010, 0.007, n=3, turns=3)
@@ -1193,21 +1183,8 @@ def coat(p, w, long, seed, mat, sleeves=0.60, buttons=True):
 
 
 def own():
-    """What is somebody's: a towel over a rail, two jumpers on the posts, paper on a pin, birds folded out of forms."""
+    """What is somebody's: jumpers on the posts, paper on a pin, birds folded out of forms."""
     p = Raw("FortyOwn")
-    for s, k, x0, mat, long in ((-1, 2, 0.35, "tom_tick", 0.62), (1, 5, 1.10, "tom_stripe", 0.50), (-1, 7, 0.75, "crew_moss", 0.56)):
-        t = TIERS[1]
-        w = side(s, START + EACH * k)
-
-        def spot(u, v, x0=x0, long=long, s=s, k=k):
-            a = long * v
-            over = long * 0.36
-            wave = 0.005 * math.sin(u * 14 + k) * min(1, abs(a - over) * 9)
-            x = s * (x0 + 0.34 * u + 0.012 * math.sin(a * 7 + k))
-            if a < over:
-                return (x, t + 0.056 - (over - a) * 0.7, 0.868 - 0.25 * (over - a) - wave)
-            return (x, t + 0.056 - (a - over), 0.917 + 0.006 + wave + 0.02 * (a - over))
-        cloth(p, mat, w, spot, 8, 12, 0.34, long)
     for s, k, y, mat, seed in ((1, 4, 2.02, "crew_rust", 3), (-1, 6, 1.98, "tom_grey", 9), (1, 8, 2.05, "crew_moss", 5)):
         w = side(s, START + EACH * k, y, RAIL + 0.010)
         coat(p, w, 0.62, seed, mat, 0.46, False)
@@ -1231,6 +1208,36 @@ def own():
                     f.material_index = p._slot("forty_paper")
                     f.normal_update()
                     p.inward.append((f, f.calc_center_median() + f.normal))
+    return p
+
+
+def hung():
+    """What is as thin as a sheet, and so throws no shadow of its own: towels over the rails of the berths, and the one by the basin."""
+    p = Raw("FortyHung")
+    for s, k, x0, mat, long in ((-1, 2, 0.35, "tom_tick", 0.62), (1, 5, 1.10, "tom_stripe", 0.50), (-1, 7, 0.75, "crew_moss", 0.56)):
+        t = TIERS[1]
+        w = side(s, START + EACH * k)
+
+        def spot(u, v, x0=x0, long=long, s=s, k=k):
+            a = long * v
+            over = long * 0.36
+            wave = 0.005 * math.sin(u * 14 + k) * min(1, abs(a - over) * 9)
+            x = s * (x0 + 0.34 * u + 0.012 * math.sin(a * 7 + k))
+            if a < over:
+                return (x, t + 0.056 - (over - a) * 0.7, 0.868 - 0.25 * (over - a) - wave)
+            return (x, t + 0.056 - (a - over), 0.917 + 0.006 + wave + 0.02 * (a - over))
+        cloth(p, mat, w, spot, 8, 12, 0.34, long)
+    w = at(1.52, 0, TO, 180)
+
+    def spot(u, v):
+        x = 0.40 + 0.29 * u
+        long, over = 0.80, 0.44
+        s = v * long
+        fold_ = 0.007 * math.sin(u * 15 + 1) * min(1, abs(s - over + 0.02) * 6)
+        if s < over:
+            return (x + 0.008 * math.sin(s * 9), 1.250 - (over - s), 0.071 + fold_ + 0.004)
+        return (x, 1.250 - (s - over), 0.048 - 0.4 * fold_)
+    cloth(p, "tom_tick", w, spot, 14, 18, 0.31, 0.80)
     return p
 
 
@@ -1325,7 +1332,7 @@ def eyes():
     return [(x, -z, y) for x, y, z in out]
 
 
-SINGLE = ("FortyOnIt", "FortyLamp", "FortySleeve", "FortyClip", "FortyLine", "FortyKept", "FortyTorch", "FortyOwn", "FortyTally")
+SINGLE = ("FortyOnIt", "FortyLamp", "FortySleeve", "FortyClip", "FortyLine", "FortyKept", "FortyTorch", "FortyOwn", "FortyHung", "FortyTally")
 LOOSE = ("FortyBoots", "FortySlippers", "FortyBox", "FortyBag", "FortyStool", "FortyPillow")
 
 
@@ -1337,7 +1344,7 @@ def draw():
     made = [floor(), wall("FortyWallA", 1, 1, False), wall("FortyWallB", 1, 6, True), wall("FortyWallC", -1, 3, False), wall("FortyWallD", -1, 8, True), ceiling("FortyCeilA", 1, False), ceiling("FortyCeilB", 2, True),
             end_wall(), front(), way(), rim(), berth("FortyBerthA", 1, 2), berth("FortyBerthB", 1, 5), berth("FortyBerthC", -1, 4), berth("FortyBerthD", -1, 7), last(), loops(),
             table(), on_it(), lamp(), sleeve(), clip(), stool("FortyStoolA", 1), stool("FortyStoolB", 2), stool("FortyStoolC", 3), boots("FortyBootsA", 1, "strap", 0.205), boots("FortyBootsB", 2, "crew_pad", 0.17), boots("FortyBootsC", 3, "crew_slate", 0.0),
-            slippers(), kit_box(), bag(), pillow("FortyPillowA", 1), pillow("FortyPillowB", 4), cold(), pot(), wash(), line(), torch(), roster(), kept(), own(), tally()]
+            slippers(), kit_box(), bag(), pillow("FortyPillowA", 1), pillow("FortyPillowB", 4), cold(), pot(), wash(), line(), torch(), roster(), kept(), own(), hung(), tally()]
     obs = [p.done() for p in made]
     for ob in obs:
         bpy.context.view_layer.objects.active = ob

@@ -38,7 +38,7 @@ const PLACES: Array = [[Vector3(0.62, 0, 160.6), -90, true], [Vector3(0.62, 0, 1
 	[Vector3(11.5, 0, 129.4), -90, false], [Vector3(11.5, 0, 130.6), -90, false], [Vector3(11.4, 0, 131.7), -110, false], [Vector3(-4.6, 0, 137.4), -65, false], [Vector3(-3.3, 0, 131.2), -130, false], [Vector3(4.9, 0, 133.6), 100, false], [Vector3(3.6, 0, 138.8), 45, false], [Vector3(0.4, 0, 140.2), 5, false],
 	[Vector3(-11.6, 0, 125.2), 90, false], [Vector3(-11.6, 0, 126.6), 90, false], [Vector3(-11.6, 0, 140.0), 90, false], [Vector3(-11.4, 0, 135.4), 75, false], [Vector3(-11.4, 0, 120.4), 100, false], [Vector3(7.4, 0, 146.2), 150, false], [Vector3(8.2, 0, 147.0), 100, false], [Vector3(6.9, 0, 147.3), -20, false],
 	[Vector3(-7.0, 0, 145.0), 200, false], [Vector3(-7.9, 0, 144.0), 280, false], [Vector3(2.4, 0, 154.4), 200, false], [Vector3(-3.0, 0, 154.9), 160, false], [Vector3(6.2, 0, 122.3), 30, false], [Vector3(7.1, 0, 121.6), 80, false], [Vector3(-5.6, 0, 122.6), 330, false], [Vector3(-6.6, 0, 121.7), 290, false], [Vector3(9.6, 0, 135.2), 95, false], [Vector3(-9.0, 0, 130.0), 85, false], [Vector3(4.6, 0, 150.4), 170, false], [Vector3(-4.2, 0, 149.8), 185, false]]
-const WARM := Color(1.0, 0.72, 0.44)
+const WARM := Color(1.0, 0.75, 0.50)
 const ROOM := "forty_room"
 ## What stops the light that is outside from coming in, and is not seen: none of this room's own lamps is to throw a shadow by it.
 const SHUTS := MillGateRoom.SHUTS
@@ -47,7 +47,7 @@ const LAMP := Vector3(1.63, 1.12, 3.55)
 const CLIP := Vector3(1.79, 2.71, 1.22)
 const WRITES := Vector3(2.44, 2.33, 0.75)
 ## How brightly the room's own lamps burn with one up, and with all of them.
-const NIGHT := Vector2(0.30, 1.0)
+const NIGHT := Vector2(0.70, 1.0)
 ## How far off talk is heard, and how often there is any; and between one breath of the room and the next.
 const TALKS := 17.0
 const BREATHES := 3.4
@@ -229,8 +229,8 @@ func _dress() -> void:
 		if not n.begins_with("Forty"): continue
 		for q: Array in told.get(n, [[0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]]):
 			var m := _fit.put(n); m.transform = Transform3D(Vector3(q[3], q[4], q[5]), Vector3(q[6], q[7], q[8]), Vector3(q[9], q[10], q[11]), Vector3(q[0], q[1], q[2])); m.layers = MillGateRoom.UNSUNNED
-			# What is never seen of it was not drawn, so its shadow is thrown by either side of what was. The shell throws none on itself.
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if n in ["FortyFloor", "FortyEnd", "FortyFront", "FortyTally", "FortySleeve", "FortyWay"] or n.begins_with("FortyWall") or n.begins_with("FortyCeil") else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+			# What is never seen of it was not drawn, so its shadow is thrown by either side of what was. The shell throws none on itself, and nor does cloth as thin as a sheet, whose one side would lie in the shade of the other.
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if n in ["FortyFloor", "FortyEnd", "FortyFront", "FortyTally", "FortySleeve", "FortyWay", "FortyHung", "FortyLine"] or n.begins_with("FortyWall") or n.begins_with("FortyCeil") else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 			m.set_instance_shader_parameter("which", float(absi(hash(m.position)) % 97)); add_child(m)
 			if n == "FortySleeve": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "forty_sleeve": m.set_surface_override_material(k, _glowing())
 	_lamps = Node3D.new(); add_child(_lamps); _fit.light_up(_lamps, AABB(Vector3(-HALF, 0, FROM), Vector3(HALF * 2.0, HIGH, TO - FROM)), AT, 5.0)
@@ -238,7 +238,7 @@ func _dress() -> void:
 	var down := SpotLight3D.new(); down.position = LAMP; down.rotation_degrees.x = -90; down.spot_angle = 44; down.spot_angle_attenuation = 0.6; down.spot_range = 5.0; down.light_energy = 4.2
 	var round := OmniLight3D.new(); round.position = LAMP + Vector3(0, 0.02, 0); round.light_energy = 1.5; round.omni_range = 15.0; round.omni_attenuation = 1.0; round.light_specular = 0.35
 	var over := SpotLight3D.new(); _lamps.add_child(over); over.position = CLIP; over.look_at_from_position(CLIP, WRITES, Vector3.UP); over.spot_angle = 62; over.spot_angle_attenuation = 0.8; over.spot_range = 5.0; over.light_energy = 1.6
-	for l: Light3D in [down, round, over]: l.light_color = WARM; l.shadow_enabled = true; l.light_size = 0.05; l.shadow_bias = 0.03; if l.get_parent() == null: _lamps.add_child(l)
+	for l: Light3D in [down, round, over]: l.light_color = WARM; l.shadow_enabled = true; l.light_size = 0.10; l.shadow_bias = 0.03; if l.get_parent() == null: _lamps.add_child(l)
 	for l: Node in _lamps.get_children(): if l is Light3D: (l as Light3D).shadow_caster_mask &= ~SHUTS
 	game.sun.light_cull_mask &= ~MillGateRoom.UNSUNNED
 
@@ -246,7 +246,7 @@ func _dress() -> void:
 ## Knitted wool with a lamp behind it: light where it is thin, and warm where it is not.
 static func _glowing() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 1.0; m.albedo_color = Color(0.62, 0.44, 0.28); m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 7.0
-	m.albedo_texture = load("res://assets/textures/Fabric063/diff.jpg"); m.normal_enabled = true; m.normal_texture = load("res://assets/textures/Fabric063/nor.jpg"); m.emission_enabled = true; m.emission = Color(1.0, 0.50, 0.20); m.emission_energy_multiplier = 1.5; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = m.albedo_texture; return m
+	m.albedo_texture = load("res://assets/textures/Fabric063/diff.jpg"); m.normal_enabled = true; m.normal_texture = load("res://assets/textures/Fabric063/nor.jpg"); m.emission_enabled = true; m.emission = Color(1.0, 0.62, 0.30); m.emission_energy_multiplier = 8.0; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = m.albedo_texture; return m
 
 
 ## Who is still under their cover: nobody in the first bed for a hundred years, and then the second, and the rest as it falls.
