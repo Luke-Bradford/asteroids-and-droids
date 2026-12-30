@@ -576,7 +576,7 @@ def on_it():
     x, z = TABLE
     w = at(x, 0.738, z)
     # The plate: a cast slab on four feet, a knob, and a flex down to the floor.
-    shell(p, "iron", w @ at(0, 0.036, -0.76, 0, 90), (0.30, 0.30, 0.036), 0.03, 0.008)
+    shell(p, "cast_dark", w @ at(0, 0.036, -0.76, 0, 90), (0.30, 0.30, 0.036), 0.03, 0.008)
     for a in (-0.115, 0.115):
         for b in (-0.115, 0.115):
             p.lathe("rubber", w @ at(a, 0, -0.76 + b), [(0, 0), (0.014, 0), (0.012, 0.018), (0, 0.018)], 9)
