@@ -1,5 +1,5 @@
 {
-"about": "S-1. Every joint, what it hangs on, and where from it. At rest (all turns nought) it stands, facing -z, feet on nought. Turns are degrees about x, y, z, put on as Godot does by default (y, then x, then z). 'moves' are metres a joint is off its place in that pose: shoulders drawn in. In 'holds' the right hand is held out open, palm up, 0.95 m up; in 'palm' it lies flat on a wall 0.36 m in front of nought, 1.35 m up.",
+"about": "S-1. Every joint, what it hangs on, and where from it. At rest (all turns nought) it stands, facing -z, feet on nought. Turns are degrees about x, y, z, put on as Godot does by default (y, then x, then z). 'moves' are metres a joint is off its place in that pose: shoulders drawn in. In 'holds' the right hand is held out open, palm up, 1.1 m up; in 'palm' it lies flat on a wall 0.36 m in front of nought, 1.35 m up.",
 "joints": {
 "Hips": ["", 0.0, 0.865, 0.0],
 "Torso": ["Hips", 0.0, 0.095, 0.0],
@@ -54,9 +54,9 @@
 "UpperArmL": [-8.0, -45.3, -21.7],
 "ForearmL": [51.5, 175.8, 178.0],
 "HandL": [-17.0, 5.5, -31.4],
-"UpperArm": [8.5, 19.9, 12.7],
-"Forearm": [22.0, -88.4, -89.2],
-"Hand": [6.7, -16.1, 15.7],
+"UpperArm": [8.2, 15.9, 15.6],
+"Forearm": [19.6, -99.4, -119.9],
+"Hand": [1.0, -16.8, 33.1],
 "at": [0, 0, 0],
 "FingersL": [0, 0, 88],
 "ThumbL": [-11.6, -39.6, -7.0],

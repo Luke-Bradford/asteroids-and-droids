@@ -309,9 +309,9 @@ def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5
                 l[p.marked].uv = (u0 + (u1 - u0) * a / cuts[0], v1 + (v0 - v1) * b / cuts[1])
 
 
-def stitched(p, rows, name, cells, off, ways=()):
+def stitched(p, rows, name, cells, off, ways=(), rim_=1):
     """The yarn that holds the binding on, round the three edges that have one: a strip out of the sheet of marks, `cells` squares of the cloth long,
-    over and over. Its upper edge is the one towards the middle of the cloth."""
+    over and over, and `rim_` wide. Its upper edge is the one towards the middle of the cloth."""
     import fit
     n, m = rows.shape[:2]
     lies = [r + facing(r) * off for r in (rows, *ways)]
@@ -324,12 +324,13 @@ def stitched(p, rows, name, cells, off, ways=()):
             for k in range(len(ways)):
                 v[moved(p, k)] = lies[k + 1][j, i] - lies[0][j, i]
         return seen[j, i]
-    edges = [[((n - 2, i), (n - 2, i + 1), (n - 1, i + 1), (n - 1, i)) for i in range(1, m - 2)]]
-    edges += [[((j, a), (j + 1, a), (j + 1, b), (j, b)) for j in range(0, n - 1)] for a, b in ((1, 0), (m - 2, m - 1))]
-    for line in edges:
+    edges = [(h, [((n - 1 - h - 1, i), (n - 1 - h - 1, i + 1), (n - 1 - h, i + 1), (n - 1 - h, i)) for i in range(rim_, m - 1 - rim_)]) for h in range(rim_)]
+    edges += [(h, [((j, a), (j + 1, a), (j + 1, b), (j, b)) for j in range(0, n - 1)]) for h in range(rim_) for a, b in ((h + 1, h), (m - 2 - h, m - 1 - h))]
+    for h, line in edges:
         for k, q in enumerate(line):
             a, b = u0 + (u1 - u0) * (k % cells) / cells, u0 + (u1 - u0) * (k % cells + 1) / cells
-            flat = [(a, v1), (b, v1), (b, v0), (a, v0)]
+            top, low = v0 + (v1 - v0) * (h + 1) / rim_, v0 + (v1 - v0) * h / rim_
+            flat = [(a, top), (b, top), (b, low), (a, low)]
             (j0, i0), (j1, i1) = min(q), max(q)
             first = (j0, i0), (j1, i1)
             second = (j0, i1), (j1, i0)
@@ -390,6 +391,11 @@ def creased(rows, wide, high, seed, much=0.0016):
     return out
 
 
+def rounded(x):
+    """A fold as thick wool lays it: round on top and wide, and narrow at its foot. From -1 to 1, as a sine is."""
+    return 1 - 2 * ((1 - np.sin(x)) / 2) ** 1.8
+
+
 def gathered(rows, wide, high, spots, much=0.0055, reach=0.17, folds=(11, 23)):
     """Folds that run out from where it is held in a fist, or caught; `spots`: across and down it, in metres; `folds`: how many great and small ones
     there are all the way round."""
@@ -399,13 +405,13 @@ def gathered(rows, wide, high, spots, much=0.0055, reach=0.17, folds=(11, 23)):
     for k, (a, b) in enumerate(spots):
         far, turn = np.hypot(u - a, v - b), np.arctan2(v - b, u - a)
         bent = turn + 0.10 * np.sin(far * 21 + k)
-        up += np.exp(-far / reach) * np.clip(far / 0.05, 0, 1) * (np.sin(bent * folds[0] + k * 2) + 0.5 * np.sin(bent * folds[1] + k * 5) * np.exp(-far / 0.09))
+        up += np.exp(-far / reach) * np.clip(far / 0.05, 0, 1) * (rounded(bent * folds[0] + k * 2) + 0.5 * np.sin(bent * folds[1] + k * 5) * np.exp(-far / 0.09))
     return rows + facing(rows) * (up * much)[..., None]
 
 
-def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0, folded=False, ways=()):
+def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0, folded=False, ways=(), rim_=1):
     """Lay the finished cloth into a piece, every `step`th thread of it. `turned`: its other side. `stripes`: (from, to, what), measured down it in
-    metres. `hem`: what the outermost row is bound with. `keep`: told where a square of it is and which way that faces, says whether it is wanted.
+    metres. `hem`: what the outermost `rim_` rows are bound with. `keep`: told where a square of it is and which way that faces, says whether it is wanted.
     `folded`: its first row is where it was folded over, and has no hem. `ways`: the same cloth as it lies at other times; see `moved`.
     Gives back its corners."""
     face = facing(rows)
@@ -426,7 +432,7 @@ def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(),
         for b, (i0, i1) in enumerate(zip(is_, is_[1:])):
             if keep and not keep(rows[(j0 + j1) // 2, (i0 + i1) // 2], face[(j0 + j1) // 2, (i0 + i1) // 2] * (-1 if turned else 1)):
                 continue
-            rim = hem and (a in ((len(js) - 2,) if folded else (0, len(js) - 2)) or b in (0, len(is_) - 2))
+            rim = hem and (a > len(js) - 2 - rim_ or a < rim_ and not folded or b < rim_ or b > len(is_) - 2 - rim_)
             q = [(vs[a][b], i0, j0), (vs[a][b + 1], i1, j0), (vs[a + 1][b + 1], i1, j1), (vs[a + 1][b], i0, j1)]
             # Cut along the longer way: a fold runs along that one, and the shorter goes over it. And the same on both sides, or one comes through the other.
             long = np.linalg.norm(rows[j0, i0] - rows[j1, i1]) < np.linalg.norm(rows[j0, i1] - rows[j1, i0])
