@@ -17,7 +17,9 @@ var blanket: MeshInstance3D
 ## with it by itself, however it is turned. Out of sight until whoever brings S-1 to life changes the one for the other.
 var cape: MeshInstance3D
 ## How far forward the right upper arm is, in degrees, in each of the ways the blanket was laid, from the least; and which shape that is, -1 the first.
-var _ways: Array[Vector2] = []
+## Two such rows: with the elbow as in "stand_wrapped", and with it bent as in "holds"; and how far bent it is in those two.
+var _ways: Array[Array] = [[], []]
+var _bends := Vector2.ZERO
 
 
 func _init(how := "sit", wrapped := true) -> void:
@@ -27,9 +29,13 @@ func _init(how := "sit", wrapped := true) -> void:
 		var m := _skin.put("S1_" + n.trim_suffix("L")); j.add_child(m)
 		if n.ends_with("L"): m.scale.x = -1.0; m.set_instance_shader_parameter("which", 41.0) # its left is its right in a glass, but was not knocked in the same places
 	blanket = _skin.put("S1_Blanket"); blanket.visible = wrapped; add_child(blanket)
-	cape = _skin.put("S1_BlanketStanding"); cape.visible = false; joints.Torso.add_child(cape); pose("stand_wrapped"); _ways.append(Vector2(_forward(), -1)); pose(how)
-	for k in cape.get_blend_shape_count(): _ways.append(Vector2((cape.mesh as ArrayMesh).get_blend_shape_name(k).trim_prefix("arm").to_float() / 10.0, k)) # tenths of a degree
-	_ways.sort()
+	cape = _skin.put("S1_BlanketStanding"); cape.visible = false; joints.Torso.add_child(cape)
+	pose("holds"); _bends.y = _bend(); var up := _forward(); pose("stand_wrapped"); _bends.x = _bend(); _ways[0].append(Vector2(_forward(), -1)); pose(how)
+	for k in cape.get_blend_shape_count(): # called for the arm and tenths of a degree, "arm132", or "bent-98" if it is only for a bent one
+		var called: String = (cape.mesh as ArrayMesh).get_blend_shape_name(k); var on := Vector2(called.substr(4 if called.begins_with("bent") else 3).to_float() / 10.0, k)
+		if not called.begins_with("bent"): _ways[0].append(on)
+		if called.begins_with("bent") or on.x > up - 1.0: _ways[1].append(on)
+	for row in _ways: row.sort()
 
 
 func _process(_dt: float) -> void: if cape.visible: _lay()
@@ -37,16 +43,20 @@ func _process(_dt: float) -> void: if cape.visible: _lay()
 
 ## The blanket as it lies with the right arm where it is now.
 func _lay() -> void:
-	var a := clampf(_forward(), _ways[0].x, _ways[-1].x)
-	for k in _ways.size():
-		if _ways[k].y < 0.0: continue
-		var on := 0.0
-		if k > 0 and a <= _ways[k].x and a >= _ways[k - 1].x: on = inverse_lerp(_ways[k - 1].x, _ways[k].x, a)
-		elif k + 1 < _ways.size() and a > _ways[k].x and a < _ways[k + 1].x: on = inverse_lerp(_ways[k + 1].x, _ways[k].x, a)
-		cape.set_blend_shape_value(int(_ways[k].y), on)
+	var on := PackedFloat32Array(); on.resize(cape.get_blend_shape_count()); var bent := clampf(inverse_lerp(_bends.x, _bends.y, _bend()), 0.0, 1.0)
+	for r in 2:
+		var row := _ways[r]; var share := bent if r else 1.0 - bent
+		if row.size() < 2: continue
+		var a := clampf(_forward(), row[0].x, row[-1].x); var k := 0
+		while k < row.size() - 2 and a > row[k + 1].x: k += 1
+		var t := inverse_lerp(row[k].x, row[k + 1].x, a)
+		if row[k].y >= 0.0: on[int(row[k].y)] += (1.0 - t) * share
+		if row[k + 1].y >= 0.0: on[int(row[k + 1].y)] += t * share
+	for k in on.size(): cape.set_blend_shape_value(k, on[k])
 
 
 func _forward() -> float: var d := (joints.UpperArm as Node3D).basis * Vector3.DOWN; return rad_to_deg(atan2(-d.z, -d.y))
+func _bend() -> float: return rad_to_deg(((joints.Forearm as Node3D).basis * Vector3.DOWN).angle_to(Vector3.DOWN))
 
 
 ## Turn every joint at once, `share` of the way from one pose to another.

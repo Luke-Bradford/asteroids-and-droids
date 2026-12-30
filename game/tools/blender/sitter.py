@@ -525,7 +525,7 @@ def thrown(obs, pose="sit", fine=0.024, frames=160):
 
 ROUND, DEEP_ = 1.68, 0.90  # the same blanket with its long edge turned in by a sixth, to be walked about in
 PULL, STIFF, SLANT = (float(v) for v in os.environ.get("CLOTH", "14,0.05,0.10").split(","))
-RAISED = {"back": ("stand_wrapped", -17), "holds": ("holds", 0), "palm": ("palm", 0), "high": ("palm", 25)}  # how its right arm may be, beside hanging: in which pose, and how many degrees further forward
+RAISED = {"back": ("stand_wrapped", -17), "bent": ("holds", -25), "holds": ("holds", 0), "low": ("palm", -14), "palm": ("palm", 0), "high": ("palm", 25)}  # how its right arm may be, beside hanging: in which pose, and how many degrees further forward
 
 
 def raised(way):
@@ -538,6 +538,17 @@ def forward(pose):
     """How far forward an upper arm is, in degrees: what halls/sitter_model.gd reads off the arm to know how the blanket lies on it."""
     way = where(pose, "Torso").to_3x3().inverted() @ where(pose, "UpperArm").to_3x3() @ Vector((0, -1, 0))
     return math.degrees(math.atan2(-way.z, -way.y))
+
+
+def bend(pose):
+    """How far its elbow is bent, in degrees."""
+    x, y, z = POSES[pose]["Forearm"]
+    return math.degrees((at(0, 0, 0, y, x, z).to_3x3() @ Vector((0, -1, 0))).angle(Vector((0, -1, 0))))
+
+
+def called(far):
+    """The shapes of it by name: for how far forward the arm is, in tenths of a degree; "bent" is only for an arm bent as in "holds"."""
+    return [f"{'bent' if w == 'bent' else 'arm'}{a * 10:.0f}" for w, a in zip(RAISED, far[1:])]
 
 
 def wrapped(obs, fine=0.032):
@@ -595,7 +606,7 @@ def wrapped(obs, fine=0.032):
         base_into = some
         round_off([((0, -0.005, 0), 0.072), ((0.006, -0.29, 0), 0.050)] if joint == "UpperArm" else [((0, 0, 0), 0.050)], Matrix.Identity(4))
         bpy.context.view_layer.update()
-        arm[joint] = drape.filled(drape.solid(some, joint + "_solid", faces=2500, fat=0.026 if joint == "UpperArm" else 0.034))
+        arm[joint] = drape.filled(drape.solid(some, joint + "_solid", faces=2500, fat=0.026 if joint == "UpperArm" else 0.044))
         stood += some
     for o in stood:
         bpy.data.objects.remove(o)
@@ -631,8 +642,8 @@ def wrapped(obs, fine=0.032):
         trees[pose] = drape.BVHTree.FromPolygons(verts, faces)
     # Its long edge, from the corner in its fist round the back of its neck and down to the fist again, over the other.
     nape = (0.0, 1.424, 0.066)
-    right = [(0.066, 1.414, 0.036), (0.074, 1.368, -0.050), (0.022, 1.322, -0.122), (-0.026, 1.262, -0.156), (-0.040, 1.194, -0.172)]
-    left = [(-0.066, 1.414, 0.036), (-0.080, 1.368, -0.050), (-0.066, 1.318, -0.140), (-0.082, 1.256, -0.222), (-0.078, 1.190, -0.284), (-0.036, 1.128, -0.272), (0.016, 1.066, -0.246)]
+    right = [(0.066, 1.414, 0.036), (0.064, 1.392, -0.044), (0.012, 1.352, -0.108), (-0.030, 1.280, -0.152), (-0.040, 1.194, -0.172)]
+    left = [(-0.066, 1.414, 0.036), (-0.064, 1.392, -0.046), (-0.016, 1.360, -0.120), (-0.036, 1.314, -0.176), (-0.080, 1.254, -0.224), (-0.078, 1.190, -0.284), (-0.036, 1.128, -0.272), (0.016, 1.066, -0.246)]
     n, m = round(DEEP_ / fine) + 1, round(ROUND / fine) + 1
     long = lambda line: along([nape, *line], 9)[1]
     tail = round(0.34 / fine)  # of the right one, below the fist, under the left
@@ -647,8 +658,8 @@ def wrapped(obs, fine=0.032):
     both = lambda r, l, o=nape: [*drawn([o, *r], mid - tail)[::-1], *drawn([o, *l], end - mid)[1:]]
     BUNCH, HEM = 3, ((12, 0), (13, 0), (14, 0))  # the fold that stands up behind its neck; and where the short edge lies on its arm
     # And what else of it is in that fist, from where the edge is: a good handful of each side, laid in pleats, so that folds run out from there.
-    GRIP = {(k + 1, tail): (0.012 + 0.010 * (k % 4 > 1), -0.006 - 0.004 * k, 0.012 * (k % 2)) for k in range(1, 6)}
-    GRIP |= {(k + 1, fist): (-0.006 - 0.012 * (k % 4 > 1), -0.010 - 0.005 * k, -0.010 * (k % 2)) for k in range(1, 9)}
+    GRIP = {(k + 1, tail): (0.012 + 0.008 * (k % 4 > 1), -0.006 - 0.004 * k, 0.006 * (k % 2)) for k in range(1, 6)}
+    GRIP |= {(k + 1, fist): (-0.008 - 0.008 * (k % 4 > 1), -0.010 - 0.005 * k, -0.004 * (k % 2)) for k in range(1, 9)}
     neckwards = range(mid - 2, mid + 3)
     rows = [[Vector(((mid - i) * fine, 1.50, 0.09 + j * fine)) for i in range(m)] for j in range(n)]
 
@@ -693,9 +704,9 @@ def wrapped(obs, fine=0.032):
         for g in got:
             left = g[:, mid + 5:]
             for q in (q for row in left for q in row if (Vector(q) - wrist).length < 0.12):
-                spot, _, _, far = fist_.ray_cast(shapes.TO_BLENDER @ (Vector(q) + out * 0.2), -turned, 0.2 + 0.009)
+                spot, _, _, far = fist_.ray_cast(shapes.TO_BLENDER @ (Vector(q) + out * 0.2), -turned, 0.2 + 0.014)
                 if spot is not None and far > 0.05:
-                    q[:] = shapes.TO_BLENDER.inverted() @ spot + out * 0.010
+                    q[:] = shapes.TO_BLENDER.inverted() @ spot + out * 0.015
             if last:
                 continue
             near = drape.np.exp(-(drape.np.linalg.norm(left - drape.np.array(wrist), axis=2) / 0.10) ** 2)[..., None]
@@ -714,8 +725,8 @@ def handful(p):
     the fist by a few fingers' breadth, the way cloth does that is held tight. On the joint of the torso, as the rest."""
     hand_, hang, w = where("stand_wrapped", "HandL") @ OVER, where("stand_wrapped", "Torso").inverted(), 30
     # Along the hollow of the hand, from below: how far along, how fat, how deep its pleats; then the way it falls over at the top, and back in.
-    line = [(0.118, 0.044, 0.40), (0.088, 0.034, 0.36), (0.058, 0.024, 0.26), (0.030, 0.021, 0.16), (-0.030, 0.021, 0.16), (-0.052, 0.024, 0.22), (-0.068, 0.031, 0.30), (-0.086, 0.038, 0.34), (-0.098, 0.040, 0.34)]
-    inside = [(-0.097, 0.033, 0.38), (-0.080, 0.022, 0.36), (-0.062, 0.010, 0.20)]
+    line = [(0.066, 0.026, 0.26), (0.030, 0.021, 0.16), (-0.030, 0.021, 0.16), (-0.050, 0.023, 0.20), (-0.060, 0.027, 0.24), (-0.070, 0.032, 0.28), (-0.077, 0.033, 0.28)]
+    inside = [(-0.076, 0.026, 0.30), (-0.066, 0.018, 0.26), (-0.056, 0.009, 0.16)]
     rows, long, was = [], 0.0, None
     for z, r, deep in line + inside:
         up = max(0.0, -z - 0.045)
@@ -741,7 +752,7 @@ def handful(p):
             c = f.calc_center_median()
             out = (c - (rows[j][2] + rows[j + 1][2]) / 2) * (1 if j < turned - 1 else -1) if j != turned - 1 else rows[turned - 1][2] - rows[0][2]
             p.inward.append((f, c + out))
-            p.lay(f, [(i * 0.0085, rows[y][1]) for i, y in ((k, j), (k + 1, j), (k + 1, j + 1), (k, j + 1))])
+            p.lay(f, [(i * 0.0075, rows[y][1]) for i, y in ((k, j), (k + 1, j), (k + 1, j + 1), (k, j + 1))])
 
 
 def standing(ways, held, mended):
@@ -760,6 +771,9 @@ def standing(ways, held, mended):
         handful(p)
         if not fine:
             drape.patch(p, got, 1, ROUND, DEEP_, *drape.nearest(got, mended, ROUND, DEEP_), 0.115, 0.086, "darn", 0.0105, 14, ways=others)
+            wrist = where("stand_wrapped", "Torso").inverted() @ where("stand_wrapped", "HandL").translation
+            for spot, turn in ((wrist + Vector((-0.07, -0.03, -0.05)), 25), (Vector((0.10, 0.27, -0.13)), -50)):  # the grease of its own hands, and of others'
+                drape.patch(p, got, 1, ROUND, DEEP_, *drape.nearest(got, spot, ROUND, DEEP_), 0.19, 0.17, "held", 0.0118, turn, ways=others)
             drape.stitched(p, got, "hem_stitch", 6, 0.0088, others)
         out.append(p.done())
     return out
@@ -767,15 +781,21 @@ def standing(ways, held, mended):
 
 def lie(ob, pose, far):
     """Let it lie as it does with the arm where this pose has it, as halls/sitter_model.gd does."""
-    keys = {float(k.name[3:]) / 10: k for k in ob.data.shape_keys.key_blocks[1:]}
+    keys, a = ob.data.shape_keys.key_blocks[1:], forward(pose)
     if not keys:
         return
-    stops, a = sorted([*keys, far[0]]), forward(pose)
-    a = min(max(a, stops[0]), stops[-1])
-    k = next(k for k in range(len(stops) - 1) if a <= stops[k + 1])
-    t = (a - stops[k]) / (stops[k + 1] - stops[k])
-    for q, key in keys.items():
-        key.value = 1 - t if q == stops[k] else t if q == stops[k + 1] else 0
+    said = [(float(k.name[4 if k.name[:4] == "bent" else 3:]) / 10, k.name[:4] == "bent", k) for k in keys]
+    share = min(max((bend(pose) - bend("stand_wrapped")) / (bend("holds") - bend("stand_wrapped")), 0), 1)
+    for k in keys:
+        k.value = 0
+    for row, on in (([(far[0], None), *((q, k) for q, b, k in said if not b)], 1 - share), ([(q, k) for q, b, k in said if b or q > forward("holds") - 1], share)):
+        row.sort(key=lambda w: w[0])
+        x = min(max(a, row[0][0]), row[-1][0])
+        i = next(i for i in range(len(row) - 1) if x <= row[i + 1][0])
+        t = (x - row[i][0]) / (row[i + 1][0] - row[i][0])
+        for (_, k), much in ((row[i], 1 - t), (row[i + 1], t)):
+            if k:
+                k.value += much * on
 
 
 def blanket(name, got, mended):
@@ -823,7 +843,7 @@ def main(out):
             ways, far, held = wrapped(obs)
             cape, high = standing(ways, held, DARN_UP)
             high.hide_render = True
-            drape.ways_of(cape, [f"arm{a * 10:.0f}" for a in far[1:]])
+            drape.ways_of(cape, called(far))
             lie(cape, how, far)
             cape.matrix_world = shapes.TO_BLENDER @ where(how, "Torso") @ shapes.TO_BLENDER.inverted()
         stand(obs, how)
@@ -835,7 +855,7 @@ def main(out):
             only_seen([ob], round_about(ob), keep=("mark",), backs=False)
         size = PAGES["sitter"][0]
         wide = lay_out(every, size)
-        drape.ways_of(cape, [f"arm{a * 10:.0f}" for a in far[1:]])
+        drape.ways_of(cape, called(far))
         for ob in every:
             ob["page"], ob["dots"], ob["across"] = "sitter", size, wide
             print(f"{ob.name}: {sum(len(f.vertices) - 2 for f in ob.data.polygons)} triangles", flush=True)
