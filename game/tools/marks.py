@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock|carried]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -684,7 +684,7 @@ def sides():
     """What is written down the sides of Mill Hall 4: what a thing is and how much it holds. Nothing that tells anybody what to do."""
     yield "deck", words(["DECK 2", "MILL HALL 4"], STENCIL, 190, CREAM, much=0.2, spread=4)
     for k, holds in enumerate((14, 13, 13, 10, 15, 13), 1):
-        yield f"tank{k}", plate(["Mill coolant", f"{holds} cubic metres"], CREAM, BLACK, 40, f"SETTLING {k}", much=0.05)
+        yield f"tank{k}", plate(["Mill coolant", f"{holds} cubic metres"], CREAM, BLACK, 40, f"SETTLING {k}", much=-0.35)
     yield "main", words(["MILL COOLANT, COLD"], STENCIL, 96, CREAM, much=0.35, spread=3)
     yield "fan", plate(["Hall extract", "48 cubic metres a second"], CREAM, BLACK, 38, "HX")
     yield "purge", plate(["Nitrogen, 5 bottles", "Lays dust that has caught"], CREAM, BLACK, 38, "N2")
@@ -2600,11 +2600,11 @@ def weigh_house():
     yield "kick", kicked(faint=0.7)
     yield "scuff", scuffed()
     for k in (20, 40, 60):
-        yield f"rack{k}", plate([f"{k}"], CREAM, BLACK, 90, wide=190, much=0.05)
-    yield "bolt", plate(["Down draws it. Up shoots it", "Ask who is in there first"], CREAM, BLACK, 40, "GATE BOLT", much=0.05)
-    yield "reed", plate(["Wait till it stands", "Then write it down"], CREAM, BLACK, 48, "REED", much=0.05)
-    yield "pull", plate(["The floor stops pulling here"], (196, 146, 34), BLACK, 52, "MIND THE SILL", much=0.05)
-    yield "hang", plate(["One on, one off", "No stone leaves without its number"], CREAM, BLACK, 44, "STONES", much=0.05)
+        yield f"rack{k}", plate([f"{k}"], CREAM, BLACK, 90, wide=190, much=-0.35)
+    yield "bolt", plate(["Down draws it. Up shoots it", "Ask who is in there first"], CREAM, BLACK, 40, "GATE BOLT", much=-0.35)
+    yield "reed", plate(["Wait till it stands", "Then write it down"], CREAM, BLACK, 48, "REED", much=-0.35)
+    yield "pull", plate(["The floor stops pulling here"], (196, 146, 34), BLACK, 52, "MIND THE SILL", much=-0.35)
+    yield "hang", plate(["One on, one off", "No stone leaves without its number"], CREAM, BLACK, 44, "STONES", much=-0.35)
     yield "glass", words(["DO NOT LEAN A HOOP ON THE GLASS"], STENCIL, 54, CREAM, much=0.24, spread=2)
     for k in (1, 2):
         yield f"side{k}", words([f"7-{k}"], STENCIL, 130, ink, much=0.09, spread=2)
@@ -2886,6 +2886,176 @@ def sock():
 
 
 # what is on it, how wide it is and how high. One to a line, or two branches cannot both add one.
+# --- what is carried ----------------------------------------------------------------------------------
+
+TIN, INK = (152, 147, 132), (34, 34, 32)  # nothing that is held in a lamp's beam may be paler than this
+
+
+def tall(mm, dots=8):
+    """The size a letter of the Barlow has to be asked for in, to stand so many millimetres high at `dots` to the millimetre."""
+    return round(mm * dots / 0.70)
+
+
+def printed(rows, dots=8, ground=None, ink=INK, wide=0, high=0, much=0.10, edge=0):
+    """Lines of (words, millimetres high), each under the last: on a plate of its own if `ground` is given, or straight on the thing."""
+    fonts = [font(BOLD, tall(mm, dots)) for _, mm in rows]
+    boxes = [f.getbbox(x, anchor="ls") for f, (x, _) in zip(fonts, rows)]
+    pad = round((4 if ground else 1.5) * dots)
+    w, h = max(wide * dots, max(b[2] for b in boxes) + pad * 2), max(high * dots, round(sum(mm * 1.62 for _, mm in rows) * dots - rows[-1][1] * 0.62 * dots) + pad * 2)
+    img = Image.new("RGBA", (int(w), int(h)), (*(ground or ink), 255 if ground else 0))
+    d, y = ImageDraw.Draw(img), pad
+    for f, (x, mm) in zip(fonts, rows):
+        y += round(mm * dots)
+        d.text((pad, y), x, font=f, fill=(*ink, 255), anchor="ls")
+        y += round(mm * 0.62 * dots)
+    if ground:
+        a = Image.new("L", img.size, 0)
+        ImageDraw.Draw(a).rounded_rectangle((0, 0, w - 1, h - 1), round(2 * dots), fill=255)
+        img.putalpha(a)
+        if edge:
+            d.rounded_rectangle((edge, edge, w - 1 - edge, h - 1 - edge), dots, outline=(*ink, 255), width=3)
+    return worn(img, much, 90)
+
+
+def punched(n, row=10, step=76, seed=6):
+    """A mark with a centre punch for every time it was filled: rows of ten by eye, never quite level, some hit twice."""
+    q = random.Random(seed)
+    w, h = step * (row + 1), step * (math.ceil(n / row) + 1)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    dark, light = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
+    for k in range(n):
+        cx, cy = step * (1 + k % row) + q.gauss(0, 5), step * (1 + k // row) + q.gauss(0, 5) + (k % row) * q.uniform(-0.6, 0.6)
+        for _ in range(2 if q.random() < 0.12 else 1):
+            r = q.uniform(11, 15)
+            d = np.hypot(x - cx, y - cy)
+            dark = np.maximum(dark, np.clip((r - d) / 4, 0, 1) * np.clip(1.05 - ((x - cx) + (y - cy)) / r * 0.35, 0.35, 1))
+            rim = np.exp(-((d - r - 1.5) / 3.0) ** 2) * np.clip(((x - cx) + (y - cy)) / r * 0.7 + 0.25, 0, 1)
+            light = np.maximum(light, rim)
+            cx, cy = cx + q.gauss(0, 14), cy + q.gauss(0, 14)
+    on = np.maximum(dark, light * 0.75)
+    tone = np.where(light * 0.75 > dark, 150, 14)
+    return Image.fromarray(np.dstack([tone, tone, tone, np.clip(on, 0, 0.95) * 255]).astype(np.uint8))
+
+
+def rubbed_bare(seed, w=500, h=260, tone=(112, 110, 104), under=(62, 50, 40), much=1.0):
+    """Paint gone where one hand always closed or one strap always lay: metal in the middle, its edge in ragged bites, the grease of hands round it."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    n, fine = noise(w, h, min(w, h) * 0.30), noise(w, h, 8, 3)
+    d = np.hypot((x - w / 2) / (w * 0.40), (y - h / 2) / (h * 0.38)) + (n - 0.5) * 1.1 + (fine - 0.5) * 0.45
+    bare, greased = np.clip((0.66 - d) * 8, 0, 1), np.clip((1.12 - d) * 1.6, 0, 1) * 0.42
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array(tone) * bare[..., None] + np.array(under) * (1 - bare)[..., None]
+    img[..., 3] = np.clip(np.maximum(bare * (0.62 + 0.36 * noise(w, h, 18, 3)), greased) * much, 0, 0.95) * 255
+    img[..., 3] *= np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 18, 0, 1)
+    out, q = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)), random.Random(seed)
+    pen = ImageDraw.Draw(out)
+    for _ in range(26):
+        a, b, long, turn = q.gauss(w / 2, w * 0.14), q.gauss(h / 2, h * 0.13), q.uniform(10, w * 0.16), q.gauss(0.2, 0.7)
+        pen.line([(a, b), (a + long * math.cos(turn), b + long * math.sin(turn))], fill=(140, 138, 132, q.randint(70, 180)) if q.random() < 0.6 else (30, 28, 26, 150), width=1)
+    return out
+
+
+def chipped(seed, w=220, h=150):
+    """A piece the size of a thumbnail out of a glaze: a shell-shaped hollow, rough and paler than what is round it, dark along one lip."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    n, fine = noise(w, h, 46), noise(w, h, 7, 3)
+    d = np.hypot((x - w / 2) / (w * 0.38), (y - h / 2) / (h * 0.36)) + (n - 0.5) * 1.0
+    on = np.clip((0.86 - d) * 14, 0, 1)
+    waves = 0.5 + 0.5 * np.sin(np.hypot(x - w * 0.2, y + 10) / 5.5)
+    tone = 104 + waves * 16 + (fine - 0.5) * 50 - np.clip((x - w * 0.46) / w, 0, 1) * 60
+    rim = np.exp(-((d - 0.84) / 0.05) ** 2)
+    tone = tone * (1 - rim * 0.6)
+    return Image.fromarray(np.dstack([tone * 1.02, tone, tone * 0.92, on * 235]).clip(0, 255).astype(np.uint8))
+
+
+def ran(seed, tone, w=300, h=620, n=7):
+    """What ran down a side from one edge, thick, and set: a few runs, each with a bead at its foot. The upper edge is where it came over."""
+    q = random.Random(seed)
+    k = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(k)
+    d.rectangle((w * 0.16, 0, w * 0.84, h * 0.03), fill=255)
+    for _ in range(n):
+        x, long, wide = q.uniform(0.18, 0.82) * w, q.uniform(0.18, 0.92) * h, q.uniform(5, 13)
+        px = x
+        for y in range(0, int(long), 6):
+            px += q.gauss(0, 0.35)
+            r = wide * (1 - 0.45 * y / long)
+            d.ellipse((px - r, y - r, px + r, y + r), fill=255)
+        d.ellipse((px - wide * 1.1, long - wide * 1.2, px + wide * 1.1, long + wide * 1.5), fill=255)
+    soft = np.asarray(k.filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255
+    lit = np.clip(np.asarray(ImageChops.offset(k.filter(ImageFilter.GaussianBlur(4)), 5, 3), np.float32) / 255 - soft * 0.72, -0.4, 0.4)
+    img = np.array(tone)[None, None] * (0.80 + 0.2 * noise(w, h, 60)[..., None] - lit[..., None] * 0.7)
+    return Image.fromarray(np.dstack([np.clip(img, 0, 255), np.clip(soft * 1.6 - 0.35, 0, 0.93) * 255]).astype(np.uint8))
+
+
+def rimed(seed, w=700, h=180):
+    """Rime on a cold neck: thick at the upper edge, thinning down into single feathers."""
+    y = np.linspace(0, 1, h)[:, None]
+    n, fine = noise(w, h, 60), noise(w, h, 5, 2)
+    on = np.clip((1.05 - y * 1.25 + (n - 0.5) * 0.9 + (fine - 0.5) * 0.9 - 0.25) * 2.2, 0, 1)
+    tone = 132 + fine * 34
+    return Image.fromarray(np.dstack([tone * 0.96, tone, tone * 1.03, on * 205]).clip(0, 255).astype(np.uint8))
+
+
+def bloomed(seed, w=700, h=240):
+    """What wet decks do to bare aluminium: white salts, thickest at the lower edge, in rings where drops dried."""
+    y = np.linspace(1, 0, h)[:, None]
+    n, fine = noise(w, h, 50), noise(w, h, 9, 3)
+    on = np.clip((0.75 - y * 1.1 + (n - 0.5) * 1.5) * 1.6, 0, 1) * (0.35 + 0.65 * (fine > 0.5))
+    tone = 146 + (fine - 0.5) * 30
+    img = Image.fromarray(np.dstack([tone, tone, tone * 0.96, on * 150]).clip(0, 255).astype(np.uint8))
+    return img.filter(ImageFilter.GaussianBlur(0.8))
+
+
+def card_name(name, seed):
+    """A name on a card slipped into a holder, the ink all but gone and one corner of the card with it."""
+    img = printed([(name, 8)], ground=(150, 138, 108), ink=(60, 58, 66), wide=70, high=22, much=0.22)
+    q, a = random.Random(seed), np.asarray(img).astype(np.float32).copy()
+    h, w = a.shape[:2]
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    corner = (w if q.random() < 0.5 else 0, h)
+    a[..., 3] *= np.clip((np.hypot(x - corner[0], y - corner[1]) - w * q.uniform(0.18, 0.30) + (noise(w, h, 30) - 0.5) * 60) / 3, 0, 1)
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def carried():
+    yield "can_plate", printed([("HYDRIDE 12", 9), ("Tare 11.7 kg", 6), ("Gas 0.27 kg", 6), ("18 MJ out", 6)], ground=TIN, wide=106, high=56, edge=8)
+    yield "can_stamp", cut_in(["TF 2288", "04417", "Tested 2289 2290 2291"], tall(6, 10), 7, (120, 118, 110), 0.95)
+    yield "can_filled", punched(31)
+    yield "can_12", words(["12"], STENCIL, tall(60, 4), TIN, much=0.45, spread=2)
+    yield "relay_name", printed([("PHASE RELAY 3300 V", 12)], ink=TIN, much=-0.35)
+    yield "relay_line", printed([("LINE", 8)], ink=TIN, much=-0.35)
+    yield "relay_load", printed([("LOAD", 8)], ink=TIN, much=-0.35)
+    yield "relay_pen", words(["in 6 mar  J.R."], PEN, 190, (22, 24, 30), much=0.12)
+    yield "plug_rate", printed([("63 A", 5), ("900 V", 5)], dots=10, ink=(118, 116, 108), much=-0.35)
+    yield "fuse_rate", printed([("900 V  63 A", 6), ("Sand filled", 6), ("Do not refill", 6)], ink=(14, 14, 13), much=-0.35)
+    for k in "1234":
+        yield f"grip_{k}", printed([(k, 6)], dots=10, ink=(20, 20, 20), much=0.0)
+    yield "flask_name", printed([("NITROGEN SLUSH  63 K", 10), ("Loose plug. Never seal.", 5)], ink=INK, much=-0.2)
+    yield "gyre_name", printed([("Never open while turning", 8)], ink=TIN, much=-0.3)
+    yield "crate_name", words(["C-4"], STENCIL, tall(60, 4), TIN, much=0.05, spread=2)
+    yield "crate_load", words(["Tare 38", "Max 160 kg"], STENCIL, tall(30, 4), TIN, much=0.0, spread=2, gap=1.05)
+    yield "bin_name", words(["OFFCUTS"], STENCIL, tall(100, 3), TIN, much=0.4, spread=3)
+    for k, name in enumerate(("Marsh", "Anders", "Pell")):
+        yield f"card_{name}", card_name(name, k + 3)
+    yield "drum_name", words(["RESIN 60 L"], STENCIL, tall(45, 4), INK, much=0.2, spread=2)
+    yield "case_name", words(["MED 2"], STENCIL, tall(60, 4), (128, 34, 24), much=0.2, spread=2)
+    yield "motor_plate", printed([("11 kW   900 V", 6), ("1480 rpm   IP 55", 4), ("Tay Forge  2286", 4)], ground=TIN, wide=90, high=36, edge=6)
+    yield "box_name", words(["WEIGH 3"], STENCIL, tall(40, 4), TIN, much=0.15, spread=2)
+    for k in range(3):
+        yield f"bare{k}", rubbed_bare(40 + k)
+    yield "bare_dark", rubbed_bare(47, tone=(80, 78, 74), under=(20, 19, 18))
+    yield "bare_long", rubbed_bare(52, 900, 170)
+    yield "chip", chipped(8)
+    yield "resin", ran(4, (92, 62, 24))
+    yield "rime", rimed(5)
+    yield "bloom", bloomed(6)
+    yield "scrapes", slid_over(9, 700, 170)
+    yield "scuffs", kicked(0.5, 0.75).resize((570, 345), Image.LANCZOS)
+    yield "grease", handled(12, 260, 260)
+    yield "wept", wept(31, 200, 360)
+
+
 SHEETS = {
     "landing": (landing, 2048, 2048),
     "sides": (sides, 2048, 2048),
@@ -2910,6 +3080,7 @@ SHEETS = {
     "weigh_house": (weigh_house, 4096, 3072),
     "forty_room": (forty_room, 4096, 3072),
     "sock": (sock, 2048, 2048),
+    "carried": (carried, 4096, 2048),
 }
 
 
