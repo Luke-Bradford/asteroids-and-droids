@@ -5,6 +5,8 @@ extends Node3D
 
 const THICK := 0.017
 const LINK := 0.25
+## How far behind the middle of a plug its sleeve lets the cable out.
+const TAIL := 0.150
 const SIDES := 12
 ## How many rings of the tube to a link, and the most points there can be: `MOST` in the shader.
 const RINGS := 5
@@ -197,6 +199,11 @@ func _show(part: float) -> void:
 		if held[e] == null: continue
 		ends[e] = held[e]; if _held_from[e] != null and (_held_from[e] as Transform3D).origin.distance_squared_to(ends[e].origin) < 0.25: ends[e] = (_held_from[e] as Transform3D).interpolate_with(ends[e], part)
 		line[(n - 1) * e] = ends[e].origin
+	for e in 2:
+		if held[e] != null: continue
+		var tip := line[(n - 1) * e]; var way := (tip - line[1 if e == 0 else n - 2]).normalized()
+		ends[e] = Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT), tip + Vector3(0, 0.02, 0)) if way.length_squared() > 0.5 else plugs[e].transform
+	for e in 2: plugs[e].transform = ends[e]; line[(n - 1) * e] = ends[e] * Vector3(0, 0, TAIL)
 	# A side for each point, carried along the line so that the stripe does not spin round it.
 	var sides := PackedVector3Array(); sides.resize(n); var side := Vector3.ZERO; var box := AABB(line[0], Vector3.ZERO)
 	for k in n:
@@ -205,10 +212,6 @@ func _show(part: float) -> void:
 		if side == Vector3.ZERO: side = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT)
 		side -= way * side.dot(way); side = side.normalized() if side.length_squared() > 0.0001 else way.cross(Vector3(0.3, 0.9, 0.2)).normalized(); sides[k] = side
 	skin.set_shader_parameter("points", line); skin.set_shader_parameter("sides", sides); _tube.custom_aabb = box.grow(0.3)
-	for e in 2:
-		if held[e] != null: plugs[e].transform = ends[e]; continue
-		var tip := line[(n - 1) * e]; var way := (tip - line[1 if e == 0 else n - 2]).normalized()
-		if way.length_squared() > 0.5: plugs[e].transform = Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT), tip + Vector3(0, 0.02, 0))
 
 
 ## Show what it carries: kW from the first end to the second, and how hard the source works.
