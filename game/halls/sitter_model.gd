@@ -17,7 +17,7 @@ var joints := {}
 var blanket: MeshInstance3D
 ## The same blanket when S-1 is on its feet and cold: round both shoulders and shut in its left fist, on the joint of its torso. Pose it from
 ## "stand_wrapped", in which that fist is where the blanket is held; "holds" and "palm" keep it there. The right arm is free, and the blanket goes
-## with it by itself, however it is turned. Out of sight until whoever brings S-1 to life changes the one for the other.
+## with it by itself, however it is turned. Out of sight until whoever brings S-1 to life changes the one for the other; see `sits`.
 var cape: MeshInstance3D
 ## How far forward the right upper arm is, in degrees, in each of the ways the blanket was laid, from the least; and which shape that is, -1 the first.
 ## Two such rows: with the elbow as in "stand_wrapped", and with it bent as in "holds"; and how far bent it is in those two.
@@ -25,6 +25,10 @@ var _ways: Array[Array] = [[], []]
 var _bends := Vector2.ZERO
 ## And for how far the legs are apart, the right one before the left, in degrees: laid over whatever the arm makes of it.
 var _steps: Array[Vector2] = [Vector2(0, -1)]
+## How much of it, 1 to 0, lies as `blanket` does while S-1 sits, whatever its arms and legs do: at 1 the one can be changed for the other and nobody
+## sees it. And which shapes there are for that, and for how it lies on the way, by how much of it.
+var sits := 0.0
+var _sats: Array[Vector2] = [Vector2(0, -1)]
 ## The fingers of either hand close joint by joint as "Fingers" is turned, for they are shapes too: how many degrees, and which shape.
 var _curls: Array[Vector2] = [Vector2(FLAT, -1)]
 var _hands: Array[MeshInstance3D] = []
@@ -42,12 +46,13 @@ func _init(how := "sit", wrapped := true) -> void:
 	_hands = [joints.Fingers.get_child(0), joints.FingersL.get_child(0)]; for k in _hands[0].get_blend_shape_count(): _curls.append(Vector2(_named(_hands[0], k).trim_prefix("curl").to_float(), k))
 	pose("holds"); _bends.y = _bend(); var up := _forward(); pose("stand_wrapped"); _bends.x = _bend(); _ways[0].append(Vector2(_forward(), -1)); pose(how)
 	for k in cape.get_blend_shape_count(): # called for the arm and tenths of a degree, "arm132", or "bent-98" if it is only for a bent one and "loose152" if it is only for a straight one
-		var called := _named(cape, k); var on := Vector2(called.lstrip("abcdefghijklmnopqrstuvwxyz").to_float() / 10.0, k)
+		var called := _named(cape, k); if called.begins_with("sits"): _sats.append(Vector2(called.trim_prefix("sits").to_float() / 100.0 if called != "sits" else 1.0, k)); continue
+		var on := Vector2(called.lstrip("abcdefghijklmnopqrstuvwxyz").to_float() / 10.0, k)
 		if called.begins_with("step"): _steps.append(on); continue
 		if called.begins_with("loose"): _ways[0].append(on); continue
 		if not called.begins_with("bent") and absf(on.x - up) > 1.0: _ways[0].append(on) # an arm that swings as it walks is not one held out
 		if called.begins_with("bent") or on.x > up - 1.0: _ways[1].append(on)
-	for row: Array in [_ways[0], _ways[1], _steps, _curls]: row.sort()
+	for row: Array in [_ways[0], _ways[1], _steps, _sats, _curls]: row.sort()
 
 
 static func _named(m: MeshInstance3D, k: int) -> String: return (m.mesh as ArrayMesh).get_blend_shape_name(k)
@@ -61,7 +66,11 @@ func _process(_dt: float) -> void:
 ## The blanket as it lies with the right arm where it is now.
 func _lay() -> void:
 	var on := PackedFloat32Array(); on.resize(cape.get_blend_shape_count()); var bent := clampf(inverse_lerp(_bends.x, _bends.y, _bend()), 0.0, 1.0)
-	_mix(on, _ways[0], _forward(), 1.0 - bent); _mix(on, _ways[1], _forward(), bent); _mix(on, _steps, _apart(), 1.0); _shape(cape, on)
+	_mix(on, _ways[0], _forward(), 1.0 - bent); _mix(on, _ways[1], _forward(), bent); _mix(on, _steps, _apart(), 1.0)
+	if sits > 0.0 and _sats.size() > 1:
+		var worn := 1.0 - clampf(sits / _sats[1].x, 0.0, 1.0); for k in on.size(): on[k] *= worn
+		_mix(on, _sats, sits, 1.0)
+	_shape(cape, on)
 
 
 func _close(hand: MeshInstance3D, much: float) -> void: var on := PackedFloat32Array(); on.resize(hand.get_blend_shape_count()); _mix(on, _curls, much, 1.0); _shape(hand, on)

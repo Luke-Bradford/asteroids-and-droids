@@ -625,10 +625,13 @@ def bend(pose):
 
 def called(far):
     """The shapes of it by name: for how far forward the arm is, in tenths of a degree; "bent" is only for an arm bent as in "holds", "loose" for one as straight as in "stand_wrapped"; and "step" for
-    how far its legs are apart, the right one before the left."""
-    return [] if len(far) < 2 else [f"step{a * 10:.0f}" for a in STEPS] + [f"{w if w in ('bent', 'loose') else 'arm'}{a * 10:.0f}" for w, a in zip(RAISED, far[1:])]
+    how far its legs are apart, the right one before the left. "sits" is how the loose one lies: it has that one's place when S-1 gets up, and nobody
+    sees which it is; and "sits66" is so many hundredths of the way back there from how it is worn."""
+    return SATS if len(far) < 2 else [f"step{a * 10:.0f}" for a in STEPS] + [f"{w if w in ('bent', 'loose') else 'arm'}{a * 10:.0f}" for w, a in zip(RAISED, far[1:])] + SATS
 
 
+DRAWN = (66, 33)  # how it lies on the way from how it lay as S-1 sat to how it is worn, in hundredths of that way: see `drawn_in`
+SATS = [*(f"sits{s}" for s in DRAWN), "sits"]
 CUFFS = 7  # how many folds there are in it round the wrist that comes out of it
 FINER = 2  # into how many each thread that falls is cut to be drawn
 STEPS = (-24, 24)  # degrees a leg is off straight below, either way, where the blanket was laid for it
@@ -963,29 +966,116 @@ def rolled(p, line, inside, ring_, w):
     p.inward += [(f, c + n * math.copysign(1, outward)) for f, c, n in faces]
 
 
-def standing(ways, held, mended):
-    """That one as it is seen, with the shapes it goes over into; and as it lies with the arm hanging, with every crease in it, for bake.py."""
+THIN = 38  # the thread of the loose one that lies at the upper edge of its thin stripe
+LOOSE = {"fine": 8, "also": (THIN,)}  # which more of its threads it is drawn with: see drape.threads
+
+
+def striped(got):
+    """The loose one with its thread THIN where that stripe begins, which would fall between two of them."""
+    got = got.copy()
+    got[THIN] += (got[THIN + 1] - got[THIN]) * ((HIGH - 0.16) / HIGH * (len(got) - 1) - THIN)
+    return got
+
+
+def as_sat(got, cape, held):
+    """The one it has on when it stands, as `cape` lies there, lying just as the loose one does while S-1 sits: on the joint of the torso. Every place on it is where the same
+    place on the cloth is in the other: hem on hem, stripe on stripe, the mended one on the mended one, and what is between them drawn out evenly. And from where
+    to where across the loose one its upper edge has no binding: there the other is folded over."""
+    np = drape.np
+    (n, m), (a, b) = got.shape[:2], cape.shape[:2]
+    u, v = drape.nearest(got, DARN, WIDE, HIGH)
+    u_, v_ = drape.nearest(cape, DARN_UP, ROUND, DEEP_)
+    u, v, u_, v_ = u / WIDE * (m - 1), v / HIGH * (n - 1), u_ / ROUND * (b - 1), v_ / DEEP_ * (a - 1)
+    sewn = lambda half, wide, count, wide_, count_: (half / wide_ * (count_ - 1), half / wide * (count - 1))
+    (du_, du), (dv_, dv) = sewn(0.07, WIDE, m, ROUND, b), sewn(0.055, HIGH, n, DEEP_, a)
+    broad, thin = (rows_of(a, DEEP_, *q[:2]) for q in STRIPES_UP)
+    across = [(0, 0), (FINER, 1), (u_ - du_, u - du), (u_ + du_, u + du), (b - 1 - FINER, m - 2), (b - 1, m - 1)]
+    # Its binding ends where it does on the other, which has fewer threads for it to end at.
+    drawn = drape.threads(m, 2, True)
+    ends = [(round(x / ROUND * (b - 1)), min(drawn, key=lambda i: abs(i - np.interp(x / ROUND * (b - 1), *np.array(across).T)))) for x, _ in held[:2]]
+    across = np.array(sorted([*across, *ends])).T
+    down = np.array([(0, 0), (FINER, 1), (v_ - dv_, v - dv), (v_ + dv_, v + dv), *zip(broad, (THIN - 3, THIN - 1)), *zip(thin, (THIN, THIN + 1)), (a - 1 - FINER, n - 2), (a - 1, n - 1)]).T
+    lies = drape.on_drawn(got, drape.threads(n, 2, True, **LOOSE), drawn, np.interp(range(a), *down), np.interp(range(b), *across))
+    back = np.array([tuple(r) for r in where("sit", "Torso").inverted()])
+    return lies @ back[:3, :3].T + back[:3, 3], [i / (m - 1) * WIDE for _, i in ends]
+
+
+
+
+def drawn_in(obs, sat, worn, share):
+    """The wool on its way from how it lay as S-1 sat, all of it at 1, to how it is worn, at 0: between the two, but out over its shoulders, over either
+    arm and over its lap, and not through them. Its arms are where they are while it holds the blanket shut, and the rest of it still sits."""
+    np = drape.np
+    POSES["draws"] = POSES["sit"] | {j: a for j, a in POSES["stand_wrapped"].items() if j == "moves" or j.rstrip("L") in ("UpperArm", "Forearm", "Hand", "Fingers", "Thumb")}
+    lefts = stand(obs, "draws")
+    own = lambda *names: [obs[n] for n in names]
+    others = lambda *names: [o for o in lefts if o.name in [obs[n].name + "Copy" for n in names]]
+    solid = lambda name, some: drape.filled(drape.solid(some, name, fat=0.014))
+    legs = ("Thigh", "Shin", "Foot")
+    made = [solid("right", own("Torso", "UpperArm", "Forearm")), solid("left", own("Torso") + others("UpperArm", "Forearm")), solid("legs", own("Hips", *legs) + others(*legs))]
+    right, left, lap = (drape.tree(o) for o in made)
+    torso = np.array([tuple(r) for r in where("draws", "Torso")])
+    q = (sat * share + worn * (1 - share)) @ torso[:3, :3].T + torso[:3, 3]
+    ways = drape.smoothed(drape.facing(drape.smoothed(sat, 6)) + drape.facing(drape.smoothed(worn, 6)), 10)
+    ways = ways / np.maximum(np.linalg.norm(ways, axis=2, keepdims=True), 1e-6) @ torso[:3, :3].T
+    ups = np.zeros_like(q) + (0, 1, 0)
+    half = round(q.shape[1] * 0.54)  # the thread on the back of its neck
+    for _ in range(3):
+        for side, tree_ in ((np.s_[:, :half], right), (np.s_[:, half:], left)):
+            q[side] = drape.out_of(q[side], ways[side], tree_, 0.010, 0.22)
+        q = drape.out_of(q, ups, lap, 0.010, 0.20)
+        q = drape.smoothed(q, 6)
+    for side, tree_ in ((np.s_[:, :half], right), (np.s_[:, half:], left)):
+        q[side] = drape.clear_of(q[side], tree_, 0.008, 2)
+    for o in made:
+        bpy.data.objects.remove(o)
+    del POSES["draws"]
+    return (q - torso[:3, 3]) @ torso[:3, :3]
+
+
+def sats_of(obs, sat, worn):
+    return [*(drawn_in(obs, sat, worn, s / 100) for s in DRAWN), sat]
+
+
+def rows_of(n, high, lo, hi):
+    """The first and the last thread of a stripe, as drape.sheet draws it."""
+    some = [j for j in range(n - 1) if lo <= (j + 0.5) / (n - 1) * high < hi]
+    return some[0], some[-1] + 1
+
+
+STRIPES_UP = ((DEEP_ - 0.24, DEEP_ - 0.19, "wool_dark_worn"), (DEEP_ - 0.16, DEEP_ - 0.135, "wool_dark_worn"))
+
+
+def standing(ways, held, mended, sats):
+    """That one as it is seen, with the shapes it goes over into, `sats` the last of them; and as it lies with the arm hanging, with every crease in it, for bake.py."""
     out = []
     for name in ("S1_BlanketStanding", "S1_BlanketStandingHigh"):
         p, fine = Own(name), name.endswith("High")
-        for k in range(0 if fine else len(ways) - 1):  # before there is anything in it: a new layer moves all that is
+        for k in range(0 if fine else len(ways) - 1 + len(sats)):  # before there is anything in it: a new layer moves all that is
             drape.moved(p, k)
-        got, *others = [drape.gathered(drape.creased(drape.finer(ways[0], 2), ROUND, DEEP_, 5, 0.0045), ROUND, DEEP_, held, 0.011, 0.30)] if fine else ways
-        stripes = ((DEEP_ - 0.24, DEEP_ - 0.19, "wool_dark_worn"), (DEEP_ - 0.16, DEEP_ - 0.135, "wool_dark_worn"))
+        got, *others = [drape.gathered(drape.creased(drape.finer(ways[0], 2), ROUND, DEEP_, 5, 0.0045), ROUND, DEEP_, held, 0.011, 0.30)] if fine else [*ways, *sats]
         bare = held[0][0], held[1][0]  # its binding goes on up either edge into the fist; what comes out above that is a fold, and has none
         share = tuple(x / ROUND for x in bare)
         how = {"hem": None if fine else "wool_dark_worn", "folded": bare, "ways": others, "rim_": FINER}
-        top, _, _ = drape.sheet(p, got, ROUND, DEEP_, "wool_oat_worn", 1, False, 0.0065, stripes, **how)
-        under, _, _ = drape.sheet(p, got, ROUND, DEEP_, "wool_oat_worn", 1, True, -0.0035, stripes, **how)
+        top, _, _ = drape.sheet(p, got, ROUND, DEEP_, "wool_oat_worn", 1, False, 0.0065, STRIPES_UP, **how)
+        under, _, _ = drape.sheet(p, got, ROUND, DEEP_, "wool_oat_worn", 1, True, -0.0035, STRIPES_UP, **how)
         drape.bound(p, top, under, "wool_dark_worn", "wool_oat_worn", share)
+        cloth = len(p.bm.verts)
         handful(p)
         cuff(p)
         if not fine:
+            # What is round its left hand comes out of the wool once that is nearly drawn in; before, it is within its thickness and nobody sees it.
+            p.bm.verts.ensure_lookup_table()
+            i = round(held[1][0] / ROUND * (got.shape[1] - 1))
+            for k, sat in enumerate(sats):
+                to, there, much = drape.moved(p, len(ways) - 1 + k), Vector((sat + drape.facing(sat) * 0.0015)[1, i]), 0.5 if sat is sats[-2] else 1
+                for v in p.bm.verts[cloth:]:
+                    v[to] = (there - v.co) * much
             drape.patch(p, got, 1, ROUND, DEEP_, *drape.nearest(got, mended, ROUND, DEEP_), 0.115, 0.086, "darn", 0.0105, 14, (12, 9), ways=others)
             wrist = where("stand_wrapped", "Torso").inverted() @ where("stand_wrapped", "HandL").translation
             for spot, turn in ((wrist + Vector((-0.07, -0.03, -0.05)), 25), (Vector((0.10, 0.27, -0.13)), -50)):  # the grease of its own hands, and of others'
-                drape.patch(p, got, 1, ROUND, DEEP_, *drape.nearest(got, spot, ROUND, DEEP_), 0.19, 0.17, "held", 0.0118, turn, (22, 20), ways=others)
-            drape.stitched(p, got, "hem_stitch", 6 * FINER, 0.0088, others, FINER, share)
+                drape.patch(p, got, 1, ROUND, DEEP_, *drape.nearest(got, spot, ROUND, DEEP_), 0.19, 0.17, "held", 0.0118, turn, (22, 20), ways=others, sunk=0.002)
+            drape.stitched(p, got, "hem_stitch", 6 * FINER, 0.0088, others, FINER, share, 0.002)
         out.append(p.done())
     return out
 
@@ -995,7 +1085,7 @@ def lie(ob, pose, far):
     keys, a = ob.data.shape_keys.key_blocks[1:], forward(pose)
     if not keys:
         return
-    said = [(k.name.rstrip("-0123456789"), k) for k in keys]
+    said = [(k.name.rstrip("-0123456789"), k) for k in keys if k.name not in SATS]
     said = [(what, float(k.name[len(what):]) / 10, k) for what, k in said]
     share = min(max((bend(pose) - bend("stand_wrapped")) / (bend("holds") - bend("stand_wrapped")), 0), 1)
     apart = (POSES[pose].get("Thigh", (0, 0, 0))[0] - POSES[pose].get("ThighL", (0, 0, 0))[0]) / 2
@@ -1015,18 +1105,19 @@ def lie(ob, pose, far):
                 k.value += much * on
 
 
-def blanket(name, got, mended):
-    """As it is seen, and the same with every crease in it, for bake.py to take them from."""
+def blanket(name, got, mended, bare):
+    """As it is seen, and the same with every crease in it, for bake.py to take them from. `bare`: see `as_sat`."""
     out = []
+    share = tuple(x / WIDE for x in bare)
     for name_, rows, step in ((name, got, 2), (name + "High", drape.creased(drape.finer(got, 3), WIDE, HIGH, 5), 1)):
         p = Own(name_)
-        hem = {"hem": "wool_dark" if step == 2 else None, "fine": 9}
+        hem = {"hem": "wool_dark" if step == 2 else None, "folded": bare, **(LOOSE if step == 2 else {})}
         stripes = ((HIGH - 0.24, HIGH - 0.19, "wool_dark"), (HIGH - 0.16, HIGH - 0.145, "wool_dark"))
         top, _, _ = drape.sheet(p, rows, WIDE, HIGH, "wool_oat", step, False, 0.0045, stripes, **hem)
         under, _, _ = drape.sheet(p, rows, WIDE, HIGH, "wool_oat", step, True, -0.0025, stripes, **hem)
-        drape.bound(p, top, under, "wool_dark")
+        drape.bound(p, top, under, "wool_dark", "wool_oat", share)
         if step == 2:
-            drape.patch(p, rows, step, WIDE, HIGH, *drape.nearest(rows, mended, WIDE, HIGH), 0.115, 0.086, "darn", 0.0062, 14, fine=9)
+            drape.patch(p, rows, step, WIDE, HIGH, *drape.nearest(rows, mended, WIDE, HIGH), 0.115, 0.086, "darn", 0.0062, 14, **LOOSE)
         out.append(p.done())
     return out
 
@@ -1100,19 +1191,21 @@ def main(out):
     if "look" in sys.argv:  # in one of its poses, for a quick picture
         how = sys.argv[sys.argv.index("look") + 1]
         if how == "sit":
-            _, high = blanket("S1_Blanket", thrown(obs), DARN)
+            got, (ways, _, held) = striped(thrown(obs)), wrapped(obs)
+            _, high = blanket("S1_Blanket", got, DARN, as_sat(got, ways[0], held)[1])
             high.hide_render = True
         else:
             ways, far, held = wrapped(obs)
-            cape, high = standing(ways, held, DARN_UP)
+            cape, high = standing(ways, held, DARN_UP, sats_of(obs, as_sat(striped(thrown(obs)), ways[0], held)[0], ways[0]))
             high.hide_render = True
             drape.ways_of(cape, called(far))
             lie(cape, how, far)
             cape.matrix_world = shapes.TO_BLENDER @ where(how, "Torso") @ shapes.TO_BLENDER.inverted()
         stand(obs, how)
     else:
-        (low, high), (ways, far, held) = blanket("S1_Blanket", thrown(obs), DARN), wrapped(obs)
-        cape, cape_high = standing(ways, held, DARN_UP)
+        got, (ways, far, held) = striped(thrown(obs)), wrapped(obs)
+        sat, bare = as_sat(got, ways[0], held)
+        (low, high), (cape, cape_high) = blanket("S1_Blanket", got, DARN, bare), standing(ways, held, DARN_UP, sats_of(obs, sat, ways[0]))
         every = [*obs.values(), low, cape]
         for ob in (ob for ob in every if ob is not obs["Fingers"] and ob is not cape):  # what cannot be seen of those open can be when they close; of that, when its arm goes up
             only_seen([ob], round_about(ob), keep=("mark",), backs=False)
