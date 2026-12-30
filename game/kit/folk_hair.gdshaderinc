@@ -4,10 +4,11 @@ uniform sampler2D strands : repeat_disable, filter_linear_mipmap_anisotropic;
 varying float open_; varying float tone; varying float along; varying vec3 facing; varying flat float nap;
 
 void vertex() {
+	other_way = turned_over(MODEL_MATRIX);
 #ifdef STILL
 	open_ = COLOR.r; tone = COLOR.b; along = COLOR.a; nap = CUSTOM0.x; facing = MODELVIEW_NORMAL_MATRIX * NORMAL;
 #else
-	mat4 a = bone(2); vec3 p = (a * vec4(VERTEX, 1.0)).xyz; vec3 n = normalize((a * vec4(NORMAL, 0.0)).xyz); open_ = mix(COLOR.r, COLOR.g, then.w); tone = COLOR.b; along = COLOR.a; nap = CUSTOM0.x; turn_away(p, n, vec2(1.0)); VERTEX = p; NORMAL = n; facing = MODELVIEW_NORMAL_MATRIX * n;
+	vec4 now_ = when(MODEL_MATRIX, walks); mat4 a = bone(2, now_); vec3 p = (a * vec4(VERTEX, 1.0)).xyz; vec3 n = normalize((a * vec4(NORMAL, 0.0)).xyz); open_ = mix(COLOR.r, COLOR.g, then.w); tone = COLOR.b; along = COLOR.a; nap = CUSTOM0.x; turn_away(p, n, vec2(1.0), now_); VERTEX = p; NORMAL = n; facing = MODELVIEW_NORMAL_MATRIX * n;
 #endif
 }
 

@@ -213,7 +213,7 @@ func _looks(dt: float, lamps: Array, turning: float) -> void:
 
 func _shown() -> void:
 	var p := _pictures(); var left := smoothstep(0.0, 1.0, _left / INTO) if _left > 0.0 else 0.0; var low := 1.0 if _does == "sit" else 1.0 - smoothstep(0.25, 0.85, _u) if _does == "rise" else smoothstep(0.15, 0.75, _u) if _does == "down" else 0.0; var side := signf(_body.scale.x)
-	var now := Vector4(p.x, p.y, p.z, left); var then := Vector4(_was.x, _was.y, _was.z, low); var turned := Vector4(_away.x * side, _away.y * side, n + 1.0, 1.0 if _without else 0.0)
-	for m: MeshInstance3D in [_cloth, _body]: m.set_instance_shader_parameter("now", now); m.set_instance_shader_parameter("then", then); m.set_instance_shader_parameter("turned", turned)
+	var now := Vector4(p.x, p.y, p.z, left); var then := Vector4(_was.x, _was.y, _was.z, low); var paces := Vector4(global_position.x, global_position.z, _keys.walk / _stride if _does == "walk" and _speed > 0.04 else 0.0, _keys.walk); var turned := Vector4(_away.x * side, _away.y * side, n + 1.0, 1.0 if _without else 0.0)
+	for m: MeshInstance3D in [_cloth, _body]: m.set_instance_shader_parameter("now", now); m.set_instance_shader_parameter("then", then); m.set_instance_shader_parameter("turned", turned); m.set_instance_shader_parameter("paces", paces)
 	# A shadow is only drawn again when what throws it is seen to have moved.
 	if _does in ["rise", "down"] or _left > 0.0: _body.position.y = 0.0001 * (_tick % 2); _cloth.position.y = _body.position.y

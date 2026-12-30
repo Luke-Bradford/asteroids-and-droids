@@ -275,14 +275,21 @@ def dress(k, kinds=("low", "top")):
 
 # --- as it is worn ---------------------------------------------------------------------------------------
 
+FEET = ("foot_l", "foot_r", "ball_l", "ball_r")
+
+
 def shoes(b):
     """Everything any of them may have on their feet, as one thing to go over."""
     import folk_small as S
-    co, faces, at = [], [], 0
+    co, w, faces, at = [], [], [], 0
     for q in S.boots(b) + S.slippers(b) + S.socks(b, 0.23):
+        if q["stuff"] in ("lace", "rubber"):
+            continue
         co.append(q["co"]), faces.extend([[v + at for v in f] for f in q["faces"]])
+        w.append(np.stack([q["bones"].get(n, np.zeros(len(q["co"]))) for n in FEET], 1))
         at += len(q["co"])
-    return np.concatenate(co), faces
+    w = np.concatenate(w)
+    return np.concatenate(co), w / w.sum(1, keepdims=True), faces
 
 
 def _out_of(x, n, idx, tree, by, far):
@@ -379,7 +386,8 @@ def finish(k):
     tf, lf = F.tris(top.cut.faces), F.tris(low.cut.faces)
     s = b.tall / 1.83
     # Trousers, over whatever is on the feet, and in rings above it.
-    sco, sf = shoes(b)
+    sco, sw, sf = shoes(b)
+    feet = [b.at[n] for n in FEET]
     n = F.normals(low.co, lf)
     near = np.nonzero(low.co[:, 2] < 0.27 * s)[0]
     ease = _out_of(low.co, n, near, BVHTree.FromPolygons(sco.tolist(), sf), 0.012, 0.07)
@@ -395,7 +403,10 @@ def finish(k):
         on = rig.skin(low.co, low.w, pose[i])
         n = F.normals(F.smoothed(on, low.cut.faces, 6), lf)
         d = ((x - on) * n).sum(1)
-        legs[i] = x + n * (_eased(np.maximum(0, ease - d) * (ease > 0.001), low.cut.faces, 6) + ring)[:, None]
+        x = x + n * (_eased(np.maximum(0, ease - d) * (ease > 0.001), low.cut.faces, 6) + ring)[:, None]
+        on = sum(sw[:, q:q + 1] * ((sco - b.head[j]) @ pose[i][1][j].T + pose[i][0][j]) for q, j in enumerate(feet))
+        more = _out_of(x, n, near, BVHTree.FromPolygons(on.tolist(), sf), 0.035, 0.03)
+        legs[i] = x + n * _eased(np.where(more > 0, more + 0.004, 0), low.cut.faces, 5)[:, None]
     np.savez(f"{WORK}/cloth/{k}_low_worn.npz", at=legs)
     # The jumper.
     arm = top.w @ np.array([1.0 if any(a in n for a in ("lowerarm", "hand", "upperarm")) else 0.0 for n in b.names])
@@ -421,8 +432,9 @@ def finish(k):
         push = np.clip(0.001 - d, 0, 0.09) * sleeve
         push = _eased(np.maximum(push, np.clip(wide - d, 0, 0.09) * (1 - sleeve)), top.cut.faces, 3)
         x = x + n * (push + soft)[:, None]
+        x = x + (F.smoothed(x, top.cut.faces, 10) - x) * np.minimum(hem, trunk) / 0.85
         tree = BVHTree.FromPolygons(legs[i].tolist(), low.cut.faces)
-        more = _out_of(x, n, near, tree, 0.03, 0.05)
+        more = _out_of(x, n, near, tree, 0.055, 0.05)
         most = max(most, more.max())
         more = _eased(np.where(more > 0, more + 0.006, 0), top.cut.faces, 12)
         out[i] = x + n * more[:, None]

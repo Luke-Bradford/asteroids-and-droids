@@ -4,17 +4,18 @@ uniform sampler2DArray weaves : repeat_enable, filter_linear_mipmap_anisotropic;
 varying flat float stuff; varying float open_; varying float shade; varying float hair; varying vec3 rest;
 
 void vertex() {
+	other_way = turned_over(MODEL_MATRIX);
 #ifdef STILL
 	stuff = floor(CUSTOM0.w + 0.5); open_ = COLOR.r; shade = COLOR.b; hair = COLOR.a; rest = VERTEX;
 #else
-	mat4 a = bone(int(CUSTOM0.x + 0.5)); vec3 p = (a * vec4(VERTEX, 1.0)).xyz; vec3 n = (a * vec4(NORMAL, 0.0)).xyz; rest = VERTEX;
-	if (CUSTOM0.z > 0.002) { mat4 b = bone(int(CUSTOM0.y + 0.5)); p = mix(p, (b * vec4(VERTEX, 1.0)).xyz, CUSTOM0.z); n = mix(n, (b * vec4(NORMAL, 0.0)).xyz, CUSTOM0.z); }
-	stuff = floor(CUSTOM0.w + 0.5); open_ = mix(COLOR.r, COLOR.g, then.w); shade = COLOR.b; hair = COLOR.a; n = normalize(n); turn_away(p, n, UV2); VERTEX = p; NORMAL = n;
+	vec4 now_ = when(MODEL_MATRIX, walks); mat4 a = bone(int(CUSTOM0.x + 0.5), now_); vec3 p = (a * vec4(VERTEX, 1.0)).xyz; vec3 n = (a * vec4(NORMAL, 0.0)).xyz; rest = VERTEX;
+	if (CUSTOM0.z > 0.002) { mat4 b = bone(int(CUSTOM0.y + 0.5), now_); p = mix(p, (b * vec4(VERTEX, 1.0)).xyz, CUSTOM0.z); n = mix(n, (b * vec4(NORMAL, 0.0)).xyz, CUSTOM0.z); }
+	stuff = floor(CUSTOM0.w + 0.5); open_ = mix(COLOR.r, COLOR.g, then.w); shade = COLOR.b; hair = COLOR.a; n = normalize(n); turn_away(p, n, UV2, now_); VERTEX = p; NORMAL = n;
 #endif
 }
 
 void fragment() {
-	vec3 col = of_skin.rgb; float r = 0.52; float sp = 0.34; vec3 n = normalize(NORMAL); float seed = turned.z; vec2 lean = vec2(0.0); float deep = 1.0; int k = int(stuff); float me = 0.0; float graze = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
+	vec3 col = of_skin.rgb; float r = 0.52; float sp = 0.34; vec3 n = normalize(NORMAL) * other_way; float seed = turned.z; vec2 lean = vec2(0.0); float deep = 1.0; int k = int(stuff); float me = 0.0; float graze = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
 	if (k == 0) {
 		// Skin that has not seen the sun for a hundred years: thin, uneven, redder where blood lies near.
 		float blot = mist(rest.xy * 60.0 + rest.z * 41.0) * 0.55 + mist(rest.zy * 190.0 + rest.x * 90.0) * 0.45; float pore = mist(rest.xy * 1500.0 + rest.z * 900.0);
@@ -37,7 +38,7 @@ void fragment() {
 	else if (k == 8) { col = vec3(0.11, 0.095, 0.070); r = 0.9; deep = shade; }
 	else if (k == 9) { float w = mist(UV * 60.0); col = vec3(0.36, 0.35, 0.31) * (0.9 + 0.15 * w) * shade; col = mix(col, vec3(0.03, 0.03, 0.035), smoothstep(0.0855, 0.0865, UV.y) * 0.85); r = 0.34; sp = 0.5; }
 	else if (k == 11) { col = vec3(0.030, 0.013, 0.006); r = 0.06; }
-	n = leans(n, VERTEX, UV, lean); if (!FRONT_FACING) col *= 0.35;
+	n = leans(n, VERTEX, UV, lean); if (FRONT_FACING != (other_way > 0.0)) col *= 0.35;
 	NORMAL = n; ALBEDO = col * deep; ROUGHNESS = r; SPECULAR = sp; METALLIC = me; float open = max(open_, 0.06); AO = open; AO_LIGHT_AFFECT = 0.45;
 	vec3 way = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); IRRADIANCE = room_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, way, open);
 }
