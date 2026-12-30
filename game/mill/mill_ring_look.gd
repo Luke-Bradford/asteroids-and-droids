@@ -17,7 +17,8 @@ const HAND_GAP := Vector2(-38.2, -35.8)
 const HOUSE_WALLS := Vector3(7.3, -0.4, 8.3)
 const CELL := Vector2(2.92, 5.03)
 ## The window's panes in its far side: from how high to how high.
-const NAME_WIDE := 13.0
+const NAME_WIDE := 13.6
+const NAME_HIGH := 4.7
 const HOUSE_PANES := Vector2(5.46, 9.24)
 const NO_LENGTH := -1.0
 ## Beyond this a wire of the yard has stones that are only lumps.
@@ -208,12 +209,24 @@ func strung(all: Array[Transform3D], close: bool) -> void:
 ## x and y the ways the rows lie. `clear`: whether a place is free of what is there already.
 func loom(at: Transform3D, rows: Vector2i, apart: Vector2, near_to: Vector3, clear: Callable) -> void:
 	var half := Vector2(rows.x - 1, rows.y - 1) * apart * 0.5; var parts: Array[Transform3D] = []
+	if specks: _loom_lines(at, half, rows, apart, clear); return
 	for j in rows.y: var n := ceili(half.x * 2.0 / GIRDER); for k in n: parts.append(Transform3D(Basis.IDENTITY, Vector3(-half.x + (k + 0.5) * GIRDER, (j - (rows.y - 1) * 0.5) * apart.y, 0)))
 	for x: float in [-half.x, -half.x / 3.0, half.x / 3.0, half.x]: var n := roundi(half.y * 2.0 / GIRDER); for k in n: parts.append(Transform3D(Basis(Vector3.UP, Vector3.LEFT, Vector3.BACK).scaled_local(Vector3(half.y * 2.0 / GIRDER / n, 1, 1)), Vector3(x, -half.y + (k + 0.5) * half.y * 2.0 / n, 0)))
 	for t in parts:
 		var w := at * t; if not clear.call(w.origin): continue
 		if w.origin.distance_to(near_to) < 26.0: put("Girder", w)
-		else: _add("SpeckGirder" if specks else "FarGirder", w)
+		else: _add("FarGirder", w)
+
+
+## The same from the ship: one line for a whole row, from one crossing to another, let through by as much as a girder is.
+func _loom_lines(at: Transform3D, half: Vector2, rows: Vector2i, apart: Vector2, clear: Callable) -> void:
+	var xs: Array[float] = [-half.x, -half.x / 3.0, half.x / 3.0, half.x]; var ys: Array[float] = []; for j in rows.y: ys.append(-half.y + j * apart.y)
+	for flat: bool in [true, false]:
+		for still: float in (ys if flat else xs):
+			var cross := xs if flat else ys
+			for k in cross.size() - 1:
+				var a := at * (Vector3(cross[k], still, 0) if flat else Vector3(still, cross[k], 0)); var b := at * (Vector3(cross[k + 1], still, 0) if flat else Vector3(still, cross[k + 1], 0)); var many := ceili(a.distance_to(b) / GIRDER)
+				if range(many + 1).all(func(i: int) -> bool: return clear.call(a.lerp(b, float(i) / many))): wire(a, b, FROM_AFAR)
 
 
 ## What gets away ends here, or did: a net hung slack across the end of the yard, with a few stones that nobody has come for.
@@ -250,6 +263,8 @@ func house() -> void:
 
 ## The beam it hangs from, longer to the one side than to the other, and the stays from its ends to the ring's joints: nothing else keeps a house in
 ## its place out here. Where they are, for both the near and the far one.
+## How thick a girder comes to from the ship, rods and gaps together, metres from its middle.
+const FROM_AFAR := 0.15
 const BEAM := {"from": -16.5, "many": 6, "at": Vector2(15.6, 5.5), "thick": 2.4}
 static func beam() -> Array[Transform3D]:
 	var all: Array[Transform3D] = []; for k: int in BEAM.many: all.append(Transform3D(Basis.from_scale(Vector3(1, BEAM.thick, BEAM.thick)), Vector3(BEAM.from + (k + 0.5) * GIRDER, BEAM.at.x, BEAM.at.y)))
@@ -259,7 +274,11 @@ static func beam() -> Array[Transform3D]:
 ## Its stays, and what is painted on it, as high as a floor of it, for ships.
 func stayed() -> void:
 	for k: Array in [[BEAM.from + 0.2, 9], [BEAM.from + BEAM.many * GIRDER - 0.2, 2]]: wire(Vector3(k[0], BEAM.at.x, BEAM.at.y), joint(k[1]), 0.04)
-	var d := Decal.new(); d.texture_albedo = load("res://assets/marks/weigh.png"); d.size = Vector3(NAME_WIDE, 1.4, NAME_WIDE * d.texture_albedo.get_height() / d.texture_albedo.get_width()); d.albedo_mix = 0.85; d.upper_fade = 0.02; d.lower_fade = 0.02
+	if specks: # open work, that one sees the night through
+		var from := Vector3(BEAM.from, BEAM.at.x, BEAM.at.y); var deep := Vector3(0, 0.34 * BEAM.thick, 0); var each := Vector3(GIRDER * 0.5, 0, 0); var many: int = BEAM.many * 2
+		for s: float in [-1.0, 1.0]: wire(from + deep * s, from + each * many + deep * s, FROM_AFAR)
+		for k in many: var s := 1.0 if k % 2 else -1.0; wire(from + each * k + deep * s, from + each * (k + 1) - deep * s, FROM_AFAR * 0.6)
+	var d := Decal.new(); d.texture_albedo = load("res://assets/marks/weigh.png"); d.size = Vector3(NAME_WIDE, 1.4, NAME_HIGH); d.albedo_mix = 0.85; d.upper_fade = 0.02; d.lower_fade = 0.02
 	d.transform = Transform3D(Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN), Vector3(0, HOUSE_WALLS.y + CELL.y * 2.5, -HOUSE_WALLS.z)); on.add_child(d)
 
 

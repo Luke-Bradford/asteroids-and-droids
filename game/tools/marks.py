@@ -2321,8 +2321,8 @@ def weigh():
     sheet = Image.open(OUT / "ring.png")
     u0, v0, u1, v1, _ = json.loads((OUT / "ring.json").read_text())["house"]
     word = sheet.crop((round(u0 * sheet.width), round((1 - v1) * sheet.height), round((u0 + (u1 - u0) * 0.478) * sheet.width), round((1 - v0) * sheet.height)))
-    word = word.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(5))  # fresher than the small one: nobody rubs along it up there
-    word.resize((768, 192), Image.LANCZOS).save(OUT / "weigh.png", optimize=True)
+    word = word.filter(ImageFilter.MaxFilter(19)).filter(ImageFilter.MinFilter(15))  # fresher than the small one: nobody rubs along it up there
+    word.resize((768, 256), Image.LANCZOS).save(OUT / "weigh.png", optimize=True)
 
 
 def main(name="marks"):

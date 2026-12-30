@@ -29,7 +29,7 @@ void fragment() {
 	vec3 col = COLOR.rgb; float r = 0.62; float s = 0.35; vec3 way = nrm * (FRONT_FACING ? 1.0 : -1.0); float gloss = 0.0;
 	if (UV.x >= 200.0) {
 		vec2 at = UV - vec2(200.0, 0.0); float lot = which_.x * 91.0;
-		bool newer = which_.x > 0.9; col *= (newer ? 1.55 : mix(0.98, 1.52, which_.x)) * mix(vec3(1.0, 0.965, 0.90), vec3(1.0), smoothstep(0.35, 0.75, which_.x)); r = 0.9; s = 0.2;
+		bool newer = which_.x > 0.9; col *= (newer ? 2.0 : mix(1.20, 1.85, which_.x)) * mix(vec3(1.0, 0.965, 0.90), vec3(1.0), smoothstep(0.35, 0.75, which_.x)); r = 0.9; s = 0.2;
 		float px = max(length(dFdx(at)), length(dFdy(at)));
 		vec2 q = vec2(at.x * 0.55, at.y * 0.9) + lot; float e = 0.08; float h = grain(q); vec2 lean = vec2(grain(q + vec2(e, 0.0)) - h, grain(q + vec2(0.0, e)) - h) / e * smoothstep(0.6, 0.1, px);
 		way = normalize(way + (dFdx(vec3(0.0)) + turn * (vec3(1.0, 0.0, 0.0) * lean.x + FOOT * lean.y)) * 0.11);
@@ -59,5 +59,5 @@ void fragment() {
 	float keep = max(share, 0.004); ALBEDO = col * keep; ROUGHNESS = r; SPECULAR = s * keep; METALLIC = 0.0;
 	vec3 to_mid = turn * normalize(vec3(0.0, 0.28, 0.96));
 	vec3 n_ = transpose(turn) * way; float d2 = max(dot(from_mid, from_mid), 400.0); vec3 way_in = way_light * max(dot(n_, -from_mid) / sqrt(d2), 0.0) / sqrt(d2);
-	IRRADIANCE = vec4((way_in + vec3(0.0060, 0.0062, 0.0068) + vec3(0.030, 0.030, 0.027) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 2.0)) / keep, 1.0);
+	IRRADIANCE = vec4((way_in + vec3(0.018, 0.0186, 0.0204) + vec3(0.030, 0.030, 0.027) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 2.0)) / keep, 1.0);
 }

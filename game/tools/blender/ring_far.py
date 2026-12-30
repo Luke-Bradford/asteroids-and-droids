@@ -289,13 +289,6 @@ def girder():
     return p.done()
 
 
-def beam():
-    """A girder from so far that its rods are finer than a dot: one stick as thick as the whole of it, and as dark as rods and gaps come to together."""
-    p = Far("SpeckGirder")
-    p.stick([v * 0.24 for v in SKINS["ring_frame"]["colour"]], (-3.75, 0, 0), (3.75, 0, 0), 0.5, 3)
-    return p.done()
-
-
 def house():
     """The weigh house, at its own nought: bays that are not all of one cloth, a window, a door, a porch, a keel."""
     p, q = Far("FarHouse"), random.Random(8)
@@ -306,7 +299,7 @@ def house():
                 if (i, j) in skip:
                     continue
                 x, y = (-n / 2 + i + 0.5) * long / n, -0.4 + 5.03 * (j + 0.5)
-                p.box(q.choice(mats), w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), q.uniform(0.96, 1.03))
+                p.box(q.choice(mats), w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), 0.80 * q.uniform(0.97, 1.03))
         for i in range(n + 1):
             p.box("ring_frame", w @ at((-n / 2 + i) * long / n, 7.15, 0.05), (0.11, 15.1, 0.12))
         for j in range(m + 1):
@@ -317,7 +310,7 @@ def house():
     wall(at(-7.3, 0, 0, -90), 16.6, mats)
     wall(at(0, 0, -8.3, 180), 14.6, mats, ((2, 0), (1, 0)))
     wall(at(0, 0, 8.3), 14.6, mats, tuple((i, 1) for i in range(5)))
-    p.box("ring_plate", at(1.46, 2.1, -8.33), (5.7, 4.9, 0.06))
+    p.box("ring_plate", at(1.46, 2.1, -8.33), (5.7, 4.9, 0.06), 0.80)
     p.box("ring_core", at(0, 1.15, -8.36), (1.8, 2.3, 0.06))
     p.box("ring_plate", at(1.85, 1.15, -8.42), (1.8, 2.3, 0.08))
     for y in (5.06, 9.45):
@@ -343,7 +336,7 @@ def house():
 
 def main(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), stone("FarStoneA", 1), stone("FarStoneB", 2), stone("LumpA", 1, 2), stone("LumpB", 3, 2), girder(), speck(), beam(), house()
+    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), stone("FarStoneA", 1), stone("FarStoneB", 2), stone("LumpA", 1, 2), stone("LumpB", 3, 2), girder(), speck(), house()
     path = Path(folder) / "ring_far.glb"
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_texcoords=True, export_normals=True, export_materials="EXPORT", export_vertex_color="NAME",
