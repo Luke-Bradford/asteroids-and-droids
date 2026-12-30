@@ -5,8 +5,6 @@ extends Node3D
 
 ## Within this all of it is drawn; beyond, it is a speck with the sun on it.
 const FULL := 8000.0
-## How wide the ringed planet stands in the sky where she has always been, and from out here, from its middle, in radians: the Gate is a long way off from it.
-const PLANET := Vector2(0.42, 0.035)
 
 var game: MillGame
 var _built := false
@@ -16,7 +14,7 @@ var _ship: Harrow
 var _speck: MeshInstance3D
 var _sun := Basis.IDENTITY
 var _here := false
-var _wide := PLANET.x
+var _wide: float = MillVoyage.PLANET.shoal
 var _paint: ShaderMaterial
 var _star: MeshInstance3D
 var _boat: Node3D
@@ -75,10 +73,9 @@ func show_as(_dt: float) -> void:
 	if near: _ship.visible = here and v.here == MillVoyage.LAST and not v.going(); _ship.lit(game.sim.on.commons)
 
 
-## She has days to get here, and all the while it grows smaller behind her.
+## She has days to get anywhere, and all the while it grows smaller behind her, or larger.
 func _planet() -> void:
-	var v := game.sim.voyage; var far := float(v.here == MillVoyage.LAST); if v.going(): far = 1.0 - v.gone if v.here == MillVoyage.LAST else v.gone if v.bound == MillVoyage.LAST else 0.0
-	var wide := lerpf(PLANET.x, PLANET.y, smoothstep(0.0, 1.0, far)); if is_equal_approx(wide, _wide): return
+	var wide := game.sim.voyage.planet(); if is_equal_approx(wide, _wide): return
 	_wide = wide; (game.world.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("planet_size", wide)
 
 
