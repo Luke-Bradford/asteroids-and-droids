@@ -46,7 +46,7 @@ void fragment() {
 		if (!FRONT_FACING) { col = vec3(0.08, 0.077, 0.073); r = 0.5; }
 	} else if (UV.x >= 100.0) {
 		dark_ = 1.0; vec2 at = vec2(UV.x - 100.0, UV.y); vec2 cell = vec2(floor(at.x / 4.133), floor(at.y / 2.042)) + which_ * 31.0; float tone = dice(cell);
-		col *= mix(0.72, 1.35, tone) * (tone > 0.95 ? 1.9 : 1.0); r = mix(0.50, 0.66, dice(cell + 4.0));
+		col *= mix(0.86, 1.14, tone) * (tone > 0.95 ? 1.25 : 1.0); r = mix(0.50, 0.66, dice(cell + 4.0));
 		float gap = max(line_(at.x, 4.133, 0.05), line_(at.y, 2.042, 0.05)); col *= 1.0 - 0.8 * gap;
 		col += vec3(0.016) * (line_(at.x + 0.06, 4.133, 0.03) + line_(at.y + 0.05, 2.042, 0.025)) * 0.5;
 	}
