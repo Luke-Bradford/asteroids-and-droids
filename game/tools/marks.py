@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|parasol_left|weigh_house|ring]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|parasol_left|weigh_house|ring|sock]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -2313,7 +2313,46 @@ def ring_yard():
         yield f"scrape{k}", scraped(k * 41 - 12)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "parasol_left": (parasol_left, 4096, 1024), "ring": (ring_yard, 4096, 2048)}  # what is on it, how wide it is and how hig, "weigh_house": (weigh_house, 4096, 3072)}
+def sat_on(seed, size=820, inner=0.335, outer=0.425, half=0.5):
+    """Where hoops came to rest on their iron: a round track that is clean, and grease worked out to either side of it."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size * 2 * half - half
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    push = 0.010 * np.sin(a * 3 + 1.1) + 0.006 * np.sin(a * 7 + 0.4)
+    n = noise(size, size, 60) * 0.6 + noise(size, size, 9, 2) * 0.4
+    out = np.zeros((size, size, 4), np.float32)
+    lip = np.exp(-((r - outer - 0.012 + push) / 0.014) ** 2) + 0.8 * np.exp(-((r - inner + 0.012 + push) / 0.012) ** 2)
+    film = np.clip((r - outer) / 0.05, 0, 1) * np.clip((half - r) / 0.03, 0, 1) * 0.35
+    out[..., :3] = (22, 20, 17)
+    out[..., 3] = np.clip((lip * 0.85 + film) * np.clip((n - 0.30) * 4, 0, 1), 0, 1) * 235
+    for _ in range(26):  # and the odd one set down askew
+        c, rr = (q.normal(0, 0.012), q.normal(0, 0.012)), q.uniform(inner + 0.01, outer - 0.01)
+        d, b = np.hypot(x - c[0], y - c[1]), q.uniform(-math.pi, math.pi)
+        on = np.exp(-((d - rr) / 0.0012) ** 2) * (np.abs(np.angle(np.exp(1j * (a - b)))) < q.uniform(0.15, 0.7)) * 150
+        up = on > out[..., 3]
+        out[up, :3] = (150, 146, 138)
+        out[..., 3] = np.maximum(out[..., 3], on)
+    return Image.fromarray(out.astype(np.uint8))
+
+
+def sock():
+    """On the cloth passage the boat runs out to the crew's lock, and on the seat for a hoop by the great plant's last coil."""
+    yield "feed", words(["FEED, OUT"], STENCIL, 190, CREAM, much=0.30, spread=3)
+    yield "seat", plate(["From the last coil", "Set the hoop square, then let go"], CREAM, BLACK, 44, "FEED, OUT", much=0.10, foot="11 x")
+    yield "track1", sat_on(1)
+    yield "claws", plate(["All six claws", "Then air", "Then the door"], (196, 146, 34), BLACK, 46, "BEFORE ANYBODY", much=0.16)
+    yield "sock", plate(["18 bays, 9.0 m", "Fold it dry", "Fold it the same way"], CREAM, BLACK, 40, "PASSAGE", much=0.20)
+    yield "end", words(["SHIP END"], STENCIL, 110, CREAM, much=0.42, spread=2)
+    yield "drive", plate(["Out", "In"], CREAM, BLACK, 40, "LATTICE", much=0.2)
+    yield "roll", plate(["No hands", "Rope runs"], (196, 146, 34), BLACK, 46, "HAUL", much=0.24)
+    for k in (1, 2, 3):
+        yield f"scrape{k}", scraped(k * 53 - 21)
+    for k in (1, 2):
+        yield f"grease{k}", handled(310 + k)
+        yield f"tread{k}", trodden(60 + k)
+
+
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "parasol_left": (parasol_left, 4096, 1024), "ring": (ring_yard, 4096, 2048), "weigh_house": (weigh_house, 4096, 3072), "sock": (sock, 2048, 2048)}  # what is on it, how wide it is and how high
 
 
 def main(name="marks"):

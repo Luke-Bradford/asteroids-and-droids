@@ -66,6 +66,56 @@ Then one of them hangs up their cup, and the rest follow.
 - **They go two by two**, through the garden and the lock, and past the strips. Then she lies off a little way and waits.
 - If the ring is let go warm, the plant dies or the ship sails, they turn round and come back the same way, and sit down again.
 
+### What it is all made of
+
+Sums first. The passage is 2.3 by 2.7 m inside and near enough square, 5.7 m². The ship's air is thin, a third of what there is at sea on Earth: 35 kPa. So with air in it the passage pushes boat and ship apart with 200 kN, twenty tonnes, and it tries to go round. Cloth carries neither. Eight straps carry the length (25 kN each: a lorry's lashing strap breaks at 50). Hoops as deep as a wrist, one every half metre, keep it square. The cloth only has to hold air over half a metre at a time, which it does by standing out between them like a sail. There is no air in it until its far end is shut to the ship, so air cannot be what drives it out. Real: *Voskhod 2* had a cloth lock blown up in orbit in 1965; hoops and straps are what every blown-up tunnel has had since. The lattice that drives it is a lift gate's.
+
+```
+NAME          The sock
+WHAT IT DOES  A corridor that a boat carries folded, for doors that do not fit each other.
+REAL TRADE    Boarding bridge, cloth airlock. Invented: that anything sewn holds air after a century folded. They have mended it to be sure.
+HOW           Eighteen bays between nineteen hoops. Down each side a lattice of crossed links, as on a folding gate: draw its first pair together and the whole length goes out at once, every bay alike. Its front frame has six claws that take hold of the lock's coaming. Then air is let in, and the cloth stands out with a clap.
+WHY SO        A stiff corridor cannot give. Boat and ship both move, and he who built the boat did not know what she would have to be made fast to.
+WHO MINDED IT Whoever had the boat. Two hands to a claw. A lamp hung in every sixth bay, and a rope to go along, for there is no weight in there.
+A HUNDRED YEARS LATER   It was folded at every half bay, and there it has cracked pale and will never lie flat. The corners are crushed into diamonds. One bay was sewn anew this week, in blanket stitch, by somebody whose hands had not done it for a while.
+THE PLAYER    Cannot go in. Can stand on the walk and see it lit from within, and the shadows of forty people go by on the cloth.
+SEEN FROM 20 M   A paper lantern nine metres long, laid across the walk. The shadows move.
+SEEN FROM 1 M    The crease in each bay. The lacing round each hoop. A square of another cloth, with the stitches too long.
+SOUND         The lattice, all its pins. Then the clap. Feet cannot be heard: they are not touching anything.
+LEAVES OUT    A hard gangway. Ribbed plastic hose. Windows. Lights along the floor.
+
+NAME          The strips
+WHAT IT DOES  They hang in the way out, so that nobody has to look at how far it is.
+REAL TRADE    A cold store's strip door. It is the same cloth: what was cut off when the sock was mended.
+HOW           Six strips on a rail, each a third over the next, a rod sewn in the hem. Whoever goes through pushes two aside. They swing back, and the one behind goes through before they hang still.
+WHY SO        Both doors stand open while they cross. Loose things drift out of a lock with no weight on one side.
+A HUNDRED YEARS LATER   New. They are the only new thing here, and made of the oldest cloth.
+THE PLAYER    No droid goes past them.
+SEEN FROM 1 M    A cut edge that frays, and a crease across each where it was folded with the rest.
+LEAVES OUT    Clear plastic. A gate. A sign that says no.
+
+NAME          The line
+WHAT IT DOES  Holds the boat to the ship, and pulls her in.
+REAL TRADE    Warping a ship alongside by her own rope: make fast ashore, haul aboard.
+HOW           It always went through the ring under her hatch, was turned back on itself and bound. Cut the binding and it can run. Two rubber rollers behind the ring pinch it and walk her along it. She keeps none of it: it goes out behind her, and with no weight and no air it stays more or less as it was let go of.
+WHY SO        Engines so near the ship would burn the walk. A rope does not.
+A HUNDRED YEARS LATER   Bare where it worked the most. One can count the torn lengths of its skin going in at the ring.
+THE PLAYER    Climbed it for days. Now sees it go taut for the first time.
+SEEN FROM 20 M   A straight line where there was always a slack one. Behind her a long loose curve that never quite comes to rest.
+LEAVES OUT    A winch drum. Five cubic metres of rope will not go into her, and nobody would look for them.
+
+NAME          The seat (the ship's end)
+WHAT IT DOES  Where what the great plant gives goes into a hoop.
+REAL TRADE    A magnet's pole piece with a feeder's two leads: the sister of the one at the ring's foot, and out of the same works.
+HOW           A disc of iron as wide as the hoop. Two flat arms to the wall, a strut under it. Two leads come down to it from the last coil. What goes in at one hoop comes out at the other.
+WHO MINDED IT Nobody. It was fitted for the first ring, and used eleven times.
+A HUNDRED YEARS LATER   A clean round track on the iron where hoops sat, and grease outside it. FEED, OUT, wiped by a sleeve.
+SEEN FROM 1 M    Three red pieces to set a hoop down by. The two leads, and which way up they go.
+LEAVES OUT    A socket. A screen. Anything that lights up.
+```
+
+> The walker had come out to see her in. She came along her own line with nothing burning, and the line had never been straight before. She stopped a boat's width off the walk. Something unfolded from her side with a sound like a hundred gates and took hold of the ship, and then it filled, all at once, and stood across the walk so that there was no way on. The walker put its lamp out, because there was light in the cloth. It was old light, the colour of tea. A shadow came into it from the ship's end, very large, and grew small, and had a hood. There was another beside it. They were holding on to something at the height of a hand. The walker stood and counted them, and lost count, and did not mind.
+
 **The *Harrow* leans on the ring.** Her plant must reach the ring's switch, half a kilometre off across the dark. There is no cable that long. There is a pair of hoops.
 
 - One seat for a hoop is on the wall by the great plant's last coil, where its lead comes to. The words there are FEED, OUT. The other is on the post where the strap was, and is of no use while the strap is on.
