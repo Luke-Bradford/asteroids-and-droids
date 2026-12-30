@@ -167,7 +167,7 @@ func _board() -> void:
 
 ## Home, set in its ring, and put to work: a girder thrown in, a beam poured, and the beam taken away.
 func _cast() -> void:
-	var s := g.sim; var h := s.heart; s.flags.gap = true; await put(Vector3(23.7, 0.05, 58.4)); await face(MillMap.place("heart", Vector3(0, 1.42, 0.2))); await idle(0.5); check(g.look.get("machine", "") == "heart" and g.hud.keys.is_empty(), "an empty ring offers nothing: %s" % [g.hud.keys]); _still("cast_empty")
+	var s := g.sim; var h := s.heart; s.flags.gap = true; await put(Vector3(23.7, 0.05, 58.4)); await face(MillMap.place("heart", Vector3(0, 1.42, 0.2))); await idle(0.5); check(g.look.get("machine", "") == "heart" and _words().is_empty(), "an empty ring offers nothing: %s" % [g.hud.keys]); _still("cast_empty")
 	s.pot.where = MillPot.HOME; s.flags.mill = true; s.on.drive = true; s.spin = 1.0; s.fire.lit = true; for k in MillFire.HOOPS: s.fire.cold[k] = 1.0
 	s.on.strike = true; s.store.metal = 30; s._solve(); await idle(0.6); check(h.strong, "the fire is behind it"); await put(Vector3(23.6, 0.05, 53.0)); await face(Vector3(26.9, 1.2, 57.6)); await idle(0.4); _still("cast_stands")
 	var n := s.add_steel(MillSteel.whole([MillSteel.part("girder", 2.4)]), MillHeart.PLATE + Vector3(0, 0.5, 0)); g._embody(n); await until(func() -> bool: return h.lifts.size() == 3 and h.lifts[1] > 0.45, 6.0); check(s.items[n].where == MillHeart.ID, "it takes a girder off the plate"); _still("cast_lifts"); await until(func() -> bool: return h.melts > 0.0, 5.0); await idle(0.1); check(not g.things.has(n), "and it is gone into it"); await idle(4.0); _still("cast_melts")

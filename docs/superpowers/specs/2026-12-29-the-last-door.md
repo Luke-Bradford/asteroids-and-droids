@@ -142,7 +142,7 @@ They stay. The table is full every evening. Nobody asks. It is no worse an endin
 | The weld | 40 s all the way round, then 6 s for the leaves |
 | The first waking | 18 hours with somebody on a stool |
 | The rest | the number up doubles in every 24 hours |
-| The way opens | 50 s, from a fist to 24 m across; held for 60 s; 40 s to draw in |
+| The way opens | 50 s, from a fist to 56 m across; held for 60 s; 40 s to draw in |
 | The boat comes in | 45 s down her line, 6 s for her cloth, 72 s for all of them to cross |
 | The boat goes | 45 s from the lock to the ring |
 | The stones | the first after 3 days, then one every 4 |

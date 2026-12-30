@@ -43,7 +43,9 @@ LEAVES OUT    Any dial, any screen, any figure lit up. Balances with chains. A l
 
 **The pen.** What had come through stood in here until it was paid for. Bars, since it has to be seen, and counted, and not touched.
 
-**The door** slid along the outside. It is held open by a pin dropped through its upper rail, on a strap: whoever was last did not mean to come back, and did not want anybody shut out.
+**From outside** the house, its porch, its door and the stones on the hook are the ring's (`tools/blender/ring.py`, `mill_ring_look.gd`), for they are seen from the ring and from the ship. Between that and the room stands a shut box, `HouseShade`, that nobody sees: it lets the sun in at the door and the window and by no crack.
+
+**The door** slid along the outside. It stands open: whoever was last did not mean to come back, and did not want anybody shut out.
 
 > The walker stood on the plate because it was there. Something moved. It was a long way up, against the front of the gallery: a pale reed as tall as two droids that had stood upright, and now leaned. It stepped off. The reed came back past the mark, thought about it, and stopped. The walker fetched a stone. The number on it was 60, and its two short ends had gone smooth as soap from being carried. It put it on the other plate, beyond the bars, by way of the hoop. Then a second one. Then it stood on the first plate again. So this was how much it weighed. Somebody had sat up there year after year and looked at that reed, and beside the chair there was a slate.
 
@@ -82,4 +84,4 @@ LEAVES OUT    Iron weights with a ring. Any sticker.
 
 ## Budget
 
-150,000 triangles as placed for the house and 12,000 for a hoop; five pages of 2048 (walls, floor, gear, outside, and the hoops with the stones) and one sheet of marks. The light is in the air of the place (`tools/blender/air.py`), worked out for its lamps and for the sun through the door.
+150,000 triangles as placed for the house and 12,000 for a hoop; four pages of 2048 (walls, floor, gear, and the hoops with the stones) and one sheet of marks. The light is in the air of the place (`tools/blender/air.py`), worked out for its lamps and for the sun through the door.

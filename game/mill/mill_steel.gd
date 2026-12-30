@@ -183,14 +183,15 @@ static func together(a: Dictionary, at: Transform3D, b: Dictionary, bt: Transfor
 
 ## What each pin bears, in newtons, turned as it is and with `extra` standing on it: [place, kilograms].
 ## `falls` is how hard things fall there. `held` is false if it could still swing or roll; `worst` is the hardest worked pin, 1 being all it can take.
-static func loads(s: Dictionary, turned := Basis.IDENTITY, extra: Array = [], falls := G) -> Dictionary:
+## `strong` is what each pin bears, by one who has it already.
+static func loads(s: Dictionary, turned := Basis.IDENTITY, extra: Array = [], falls := G, strong: Array[float] = []) -> Dictionary:
 	var n: int = (s.pins as Array).size(); var each := PackedFloat32Array(); each.resize(n); var out := {"held": false, "each": each, "worst": 0.0}
 	if n == 0: return out
 	var kg := weigh(s); var push := Vector3(0, -kg * falls, 0); var twist := Vector3.ZERO
 	for e: Array in extra: var f := Vector3(0, -e[1] * falls, 0); push += f; twist += (turned * (e[0] as Vector3)).cross(f)
 	# The least effort that keeps it still, stronger pins doing more of it: six sums, one for each way it could go.
 	var at: Array[Vector3] = []; var share: Array[float] = []; var holds: Array[float] = []
-	for p: Dictionary in s.pins: at.append(turned * (p.at as Vector3)); holds.append(bears(s, p)); share.append(holds[-1] / PIN)
+	for k in n: at.append(turned * (s.pins[k].at as Vector3)); holds.append(strong[k] if not strong.is_empty() else bears(s, s.pins[k])); share.append(holds[-1] / PIN)
 	var m: Array = []
 	for r in 6: var row: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; row[6] = -(push[r] if r < 3 else twist[r - 3]); m.append(row)
 	for k in n:
@@ -224,7 +225,9 @@ static func _solve(m: Array) -> Array[float]:
 
 
 ## What one pin will bear now: less if the steel it is in is cold.
-static func bears(s: Dictionary, p: Dictionary) -> float: return p.holds * lerpf(1.0, COLD_HOLDS, s.parts[nearest(s, p.at)[0]].cold)
+static func bears(s: Dictionary, p: Dictionary) -> float: return bears_in(s, p, nearest(s, p.at)[0])
+## The same, by one who knows already which length it is in: that never changes, and looking for it is most of the work.
+static func bears_in(s: Dictionary, p: Dictionary, part: int) -> float: return p.holds * lerpf(1.0, COLD_HOLDS, s.parts[part].cold)
 
 
 static func chill(s: Dictionary, at: Vector3, reach: float) -> bool:
@@ -256,9 +259,20 @@ static func thaw(s: Dictionary, dt: float) -> void: for p: Dictionary in s.parts
 
 # --- keeping -------------------------------------------------------------------------------------------
 
+## As much as one steel may be: lengths, joins, pins, and how far any of it is from its middle. What is over cannot be kept, so it is never made.
+const MOST_PARTS := 200
+const MOST_JOINS := 400
+const MOST_PINS := 300
+const REACH := 60.0
+static func fits(parts: int, joins: int, pins: int) -> bool: return parts <= MOST_PARTS and joins <= MOST_JOINS and pins <= MOST_PINS
+static func can_be_kept(s: Dictionary) -> bool:
+	return fits(s.parts.size(), s.joins.size(), s.pins.size()) and s.parts.all(func(p: Dictionary) -> bool: return p.at.length() < REACH - 1.0) \
+		and s.joins.all(func(j: Array) -> bool: return j[2].length() < REACH - 1.0) and s.pins.all(func(p: Dictionary) -> bool: return p.at.length() < REACH - 1.0)
+
+
 static func _v(p: Vector3) -> Array: return [snappedf(p.x, 0.0001), snappedf(p.y, 0.0001), snappedf(p.z, 0.0001)]
 static func _num(v: Variant) -> bool: return (v is float or v is int) and is_finite(v)
-static func _place(v: Variant) -> bool: return v is Array and v.size() == 3 and v.all(_num) and Vector3(v[0], v[1], v[2]).length() < 60.0
+static func _place(v: Variant) -> bool: return v is Array and v.size() == 3 and v.all(_num) and Vector3(v[0], v[1], v[2]).length() < REACH
 
 
 ## A turn as it is saved. Rounded: a number next to nothing does not come back from a file as it went in.
@@ -279,7 +293,7 @@ static func packed(s: Dictionary) -> Dictionary:
 
 ## A steel out of a saved game, or {} if any of it makes no sense.
 static func unpacked(d: Variant) -> Dictionary:
-	if not d is Dictionary or not d.get("parts") is Array or not d.get("joins") is Array or not d.get("pins") is Array or d.parts.is_empty() or d.parts.size() > 64 or d.joins.size() > 128 or d.pins.size() > 96: return {}
+	if not d is Dictionary or not d.get("parts") is Array or not d.get("joins") is Array or not d.get("pins") is Array or d.parts.is_empty() or not fits(d.parts.size(), d.joins.size(), d.pins.size()): return {}
 	var s := whole([])
 	for p: Variant in d.parts:
 		if not p is Dictionary or not SHAPES.has(p.get("p")) or not _num(p.get("l")) or p.l < 0.05 or p.l > 30.0 or not _place(p.get("at")) or not _num(p.get("run")) or not p.get("full") is bool or not p.get("ours", false) is bool or not _num(p.get("hot", 0.0)) or not _num(p.get("cold")): return {}

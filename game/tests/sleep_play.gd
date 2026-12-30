@@ -31,7 +31,9 @@ func _in(k := 0) -> void:
 ## In each of the watch's chairs, by the plant they minded, with the garden growing overhead.
 func _chairs() -> void:
 	await _late(); var s := g.sim; s.fire.door = 1.0; for k in MillFire.HOOPS: s.fire.out[k] = false; s.fire.cold[k] = 1.0
-	s.fire.vent = 1.0; s.fire.air = 0.0; s.fire.cover = 1.0; s.fire.lit = true; s.on.commons = true; s.garden.sown = true; s.garden.wet = MillGarden.NEEDS; join("post4", "commons"); await idle(1.0)
+	s.fire.vent = 1.0; s.fire.air = 0.0; s.fire.cover = 1.0; s.fire.lit = true; s.on.commons = true; s.garden.sown = true; s.garden.wet = MillGarden.NEEDS; join("post4", "commons")
+	# What keeps it burning for a season: the cold goes round every hoop.
+	s.fitted.lead = true; s.fitted.coldline = true; join("post6", "chill"); s.on.chill = true; await idle(1.0); check(s.working("chill") and s.fire.lit, "the plant burns, and is kept cold")
 	for k in range(MillSleep.CHAIRS, MillSleep.STALLS.size()):
 		var from := MillSleep.stall(k); await put(from * Vector3(0.1, 0.05, -1.25)); await face(from * Vector3(0, 0.46, 0)); await idle(0.3); check(g.look.get("what", "") == "stall" and g.look.get("stall", -1) == k, "chair %d is seen: %s" % [k, g.look]); _still("chair%d" % k)
 		await tap(KEY_E); await idle(0.6); check(g.dream.lying(), "and sat in"); _still("sat%d" % k); if k < MillSleep.STALLS.size() - 1: await tap(KEY_SPACE); await idle(0.5); check(not g.dream.lying() and g.body.is_on_floor(), "and up again"); check(await walk([from * Vector3(0.0, 0.05, -2.0)]), "and away")

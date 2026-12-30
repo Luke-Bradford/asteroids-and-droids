@@ -162,6 +162,7 @@ func _ready() -> void:
 	if aboard and link.whole.save.has("sleep"): sim.sleep.restore(link.whole.save.sleep, true)
 	if not aboard:
 		MillLink.shut(); if not sandbox: _load()
+		elif OS.has_environment("AAD_SAVE"): _load(OS.get_environment("AAD_SAVE"))
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); eye.setup(world); add_child(eye); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = 0.8; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.setup()
@@ -256,11 +257,14 @@ func _seat(c: int) -> void:
 
 # --- starting, saving --------------------------------------------------------------------------
 
-func _load() -> void:
-	if not FileAccess.file_exists(SAVE): return
-	var f := FileAccess.open(SAVE, FileAccess.READ); if f == null or f.get_length() > 4000000: return
-	var d: Variant = JSON.parse_string(f.get_as_text()); f.close()
-	if not sim.restore(d): DirAccess.copy_absolute(SAVE, SAVE + ".bad"); hud.tell("The saved game could not be read. A copy is kept beside it.", "warn")
+## No game is as long as this, in bytes, by a long way.
+const LONGEST := 32000000
+func _load(from := SAVE) -> void:
+	if not FileAccess.file_exists(from): return
+	var f := FileAccess.open(from, FileAccess.READ); var d: Variant = null
+	if f != null: d = JSON.parse_string(f.get_as_text()) if f.get_length() <= LONGEST else null; f.close()
+	# What cannot be read is kept: the next save would be written over it.
+	if not sim.restore(d): DirAccess.copy_absolute(from, from + ".bad"); hud.tell("The saved game could not be read. A copy is kept beside it.", "warn")
 	# Whoever comes back is told again the last thing the ship said to them.
 	var last := sim.story.last(sim); if last != "": hud.remember(last)
 	# What a mate had on its back when it was last heard of lies where it stood.
@@ -279,7 +283,11 @@ func save() -> void:
 func keep() -> void:
 	if not dream.passing(): for id: int in things: var t: MillItem = things[id]; if sim.items[id].where == "world": sim.items[id].at = t.position; sim.items[id].turn = t.quaternion.normalized()
 	for c: int in ropes:
-		for e in 2: if sim.cables[c].ends[e].machine == "": sim.cables[c].ends[e].at = (ropes[c] as MillRope).at[0 if e == 0 else -1]
+		for e in 2:
+			if sim.cables[c].ends[e].machine != "": continue
+			# An end that is nowhere at all would spoil the whole of what is kept: it lies by the other, or by whoever has it.
+			var line: PackedVector3Array = (ropes[c] as MillRope).at; var ends: Array[Vector3] = [line[0 if e == 0 else -1], line[-1 if e == 0 else 0], floats.stood]
+			for p in ends: if MillTurn.somewhere(p, MillWire.FAR): sim.cables[c].ends[e].at = p; break
 	rock.keep(); sim.me = {"at": floats.stood if floats.over.on != MillOver.NOT else body.position, "yaw": yaw, "pitch": pitch}; sim.hauler = {"at": hauler.position, "yaw": hauler.rotation.y}
 
 
@@ -906,7 +914,7 @@ func _fill_list() -> void:
 func _make(n: int) -> void:
 	if n >= hud.list.size(): return
 	if hud.list[n].has("off") and follows(): net.ask("shed", [hud.list[n].off]); _close_list(); return
-	if hud.list[n].has("off"): _close_list(); _embody(sim.shed(hud.list[n].off, MillMap.place("printer", Vector3(0.9, 1.2, 2.9)))); _dress(); return
+	if hud.list[n].has("off"): var what: String = hud.list[n].off; _close_list(); _embody(sim.shed(what, MillMap.place("printer", Vector3(0.9, 1.2, 2.9)))); _dress(); return
 	var why := ask("cast", [hud.list[n].cast]) if hud.list[n].has("cast") else ask("become", [hud.list[n].shape]) if hud.list[n].has("shape") else ask("make", [hud.list[n].kind]); if why != "": hud.tell(why, "warn"); air.at("click", camera.position, 0.5, 0.6); return
 	_close_list()
 
@@ -1292,7 +1300,7 @@ func _open_eyes(dt: float) -> void:
 	if inside != (sun.directional_shadow_max_distance < 110.0): Hall.reach(sun, inside)
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, dt * 0.8); sun.light_energy = lerpf(Hall.SUNLIGHT, lerpf(MillHall.SUN_DARK, MillHall.SUN_LIT, _lit) * lerpf(1.0, Commons.GLASS, _crew), _indoors) * lee.lets; sun.light_volumetric_fog_energy = Hall.SUN_IN_DUST * Hall.SUNLIGHT / sun.light_energy
 	# Out there it is hard black and hard light: nothing hangs in it.
-	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting); _echoes(dt)
+	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting); _echoes(dt)
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)
 
 
