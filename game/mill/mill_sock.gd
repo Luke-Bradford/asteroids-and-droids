@@ -72,7 +72,7 @@ func _init(sill: Vector3, hangs: Vector3) -> void:
 	_front = _put("SockFront"); _put("SockBack"); _inner = _light(4.2, LAYER); _spill = _light(5.0, ~LAYER); look.tell("by_air", true)
 	add_child(_strips); _strips.top_level = true; _strips.position = hangs; var rail := look.put("StripRail", Vector3(0, RAIL_Y, 0)); _strips.add_child(rail)
 	for k in STRIPS:
-		var at := Vector3(-0.024 + 0.048 * (k % 2), RAIL_Y - 0.02, -0.5 * EACH * (STRIPS - 1) + EACH * k); var s := look.put("StripA" if k % 3 != 1 else "StripB", at, 0.0 if k % 4 < 2 else 180.0); s.extra_cull_margin = 1.0; _strips.add_child(s); _strip.append(s)
+		var at := Vector3(-0.034 + 0.068 * (k % 2), RAIL_Y - 0.02, -0.5 * EACH * (STRIPS - 1) + EACH * k); var s := look.put("StripA" if k % 3 != 1 else "StripB", at, 0.0 if k % 4 < 2 else 180.0); s.extra_cull_margin = 1.0; _strips.add_child(s); _strip.append(s)
 		var r := look.put("StripRod"); r.scale = Vector3(0.6, 0.6, 1.0); _strips.add_child(r); _rods.append(r); _swing.append(Vector2.ZERO); _speed.append(Vector2.ZERO)
 	look.tell("by_air", true); _through.resize(MOST); visible = false; _strips.visible = false
 

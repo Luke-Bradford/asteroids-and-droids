@@ -4,7 +4,7 @@ uniform vec4 lamp_at[3];                      // where in the world each hangs, 
 uniform float burns = 0.0;
 uniform vec4 walks[9];                        // where each one's feet are, and whether there is anybody
 const vec3 TEA = vec3(1.0, 0.63, 0.30);
-const float LETS = 0.74;                      // of what falls on it within, how much is seen from without, beside the cloth's own colour
+const float LETS = 1.05;                      // of what falls on it within, how much is seen from without, beside the cloth's own colour
 
 float _behind(vec3 lamp, vec3 p) {
 	float open = 1.0; vec2 d = p.xz - lamp.xz; float long = max(dot(d, d), 0.0001);
@@ -23,7 +23,7 @@ float lantern(vec3 p, vec3 out_) {
 	float sum = 0.0; if (burns <= 0.0) return sum;
 	for (int k = 0; k < 3; k++) {
 		vec3 d = p - lamp_at[k].xyz; float far = length(d); vec3 way = d / max(far, 0.01); if (far > 5.4) continue;
-		float on = max(dot(way, out_), 0.0) * (0.10 + 0.90 * smoothstep(-0.15, 0.35, way.z * lamp_at[k].w)) / (0.55 + 0.50 * far * far) * smoothstep(5.4, 3.0, far);
+		float on = max(dot(way, out_), 0.0) * (0.10 + 0.90 * smoothstep(-0.15, 0.35, way.z * lamp_at[k].w)) / (0.32 + 0.58 * far * far) * smoothstep(5.4, 3.0, far);
 		if (on > 0.002) sum += on * _behind(lamp_at[k].xyz, p);
 	}
 	return (sum + 0.012) * burns;            // and what goes from wall to wall

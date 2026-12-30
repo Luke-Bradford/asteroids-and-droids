@@ -323,6 +323,12 @@ def front():
         a, b = put(-0.060, 0.073), put(-0.085, 0.073, 0.19)
         pipe(p, "ring_red", [a, a.lerp(b, 0.3) - o * 0.02, b], 0.0145, 8)
         spun(p, "steel", from_to(put(-0.080, 0.073), put(-0.035, 0.073)), [(0, 0), (0.024, 0), (0.024, 0.045), (0, 0.045)], 10)
+    n = round(ROUND / 0.172)  # the eyes the last hoop's lacing goes in by: see hoop_
+    for k in range(n):
+        for h in (0.25, 0.75):
+            u = ROUND * (k + 0.25 + h) / n
+            c = spot(u, 0.050, 0.109)
+            spun(p, "alu", from_to(c, c + Vector((0.006, 0, 0))), [(0.015, 0.0), (0.012, 0.005), (0.006, 0.006)], 6)
     for side in (-1, 1):  # what the lattice's last pair of links is pinned to
         z = side * (WIDE + SIDE)
         for d in (-0.021, 0.021):
@@ -331,10 +337,10 @@ def front():
         spun(p, "steel", from_to((0.112, MID, z - 0.034), (0.112, MID, z + 0.034)), [(0, 0), (0.015, 0), (0.015, 0.008), (0.010, 0.010), (0.010, 0.058), (0.015, 0.060), (0.015, 0.068), (0, 0.068)], 9)
     # A plate on the side that is seen from the walk, over the upper claw: what is to be done, and in what order.
     z = -(WIDE + 0.128)
-    for x in (0.045, 0.105):
-        bx(p, "ring_frame2", at(x, 2.215, z + 0.075), (0.022, 0.10, 0.17), 0.003)
-    bx(p, "ring_plate", at(0.075, 2.215, z, 180), (0.42, 0.245, 0.006), 0.001)
-    lay_on(p, at(0.075, 2.215, z - 0.002, 180), "claws", 0.215, 1.0, 0.002, tree=BVHTree.FromBMesh(p.bm))
+    for x in (0.050, 0.095):
+        bx(p, "ring_frame2", at(x, 2.215, z + 0.084), (0.022, 0.10, 0.158), 0.003)
+    bx(p, "ring_plate", at(0.232, 2.215, z, 180), (0.42, 0.245, 0.006), 0.001)
+    lay_on(p, at(0.232, 2.215, z - 0.002, 180), "claws", 0.215, 1.0, 0.002, tree=BVHTree.FromBMesh(p.bm))
     return p.done()
 
 
@@ -396,7 +402,7 @@ def rail():
         spun(p, "ring_frame2", at(0, 0, s * 1.10, 0, FACE * s), [(0.040, -0.012), (0.040, 0.0), (0.022, 0.004), (0.022, 0.03), (0.014, 0.03)][::-1], 12)
     for k in range(7):
         for d in (-0.13, 0.13):
-            z, x = -0.975 + 0.325 * k + d, -0.024 + 0.048 * (k % 2)
+            z, x = -0.975 + 0.325 * k + d, -0.034 + 0.068 * (k % 2)
             bx(p, "alu", at(x, -0.012, z), (0.034, 0.05, 0.036), 0.004)
             nut(p, at(x + 0.017, -0.020, z, 0, 0, -90), 0.007, "steel")
     return p.done()

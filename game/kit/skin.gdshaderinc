@@ -254,8 +254,8 @@ void fragment() {
 		float lot = mod(which, 10.0); float s = sewn.y; float u = sewn.x;
 		float hem = max(smoothstep(0.074, 0.070, s), smoothstep(LONG - 0.074, LONG - 0.070, s)); float k = abs(mod(u - 0.62, 1.55) - 0.775); float tape = smoothstep(0.031, 0.029, k); double_ = max(hem, tape);
 		float rows = max(smoothstep(0.0016, 0.0008, abs(abs(min(s, LONG - s) - 0.062) - 0.004)) * step(0.30, fract(u / 0.0085)), smoothstep(0.0016, 0.0008, abs(k - 0.023)) * step(0.30, fract(s / 0.0085))); thread = rows * fine_ * 0.7;
-		float j = s - LONG * 0.5 + (near.b - 0.35) * 0.030 + (far.a - 0.3) * 0.02; float ragged = smoothstep(0.10, 0.45, near.a + far.b * 0.6 - 0.25);
-		crack = (exp(-pow(j / 0.0060, 2.0)) + 0.55 * exp(-pow((abs(j) - 0.034) / 0.0035, 2.0))) * ragged * mix(0.45, 1.0, fine_);
+		vec2 its = fract(sin(floor(which * 0.1) * vec2(12.99, 78.23) + 0.7) * 4375.5); float j = s - LONG * 0.5 + (its.x - 0.5) * 0.10 + (near.b - 0.35) * 0.030 + (far.a - 0.3) * 0.02; float ragged = smoothstep(0.10, 0.45, near.a + far.b * 0.6 - 0.25);
+		crack = (exp(-pow(j / 0.0060, 2.0)) + 0.55 * exp(-pow((abs(j) - 0.034) / 0.0035, 2.0))) * ragged * mix(0.45, 1.0, fine_) * mix(0.12, 1.0, smoothstep(0.25, 0.75, its.y)); // no two bays were folded alike
 		if (lot > 2.5) { // one bay was sewn anew with what there was: a blanket's cloth, and long stitches over its edge by hand
 			float e = min(min(stood.y - 0.62, 1.78 - stood.y), min(s, LONG - s) - 0.07) + (near.b - 0.35) * 0.010; other = step(0.9, abs(stood.z)) * smoothstep(-0.001, 0.001, e);
 			float along = min(stood.y - 0.62, 1.78 - stood.y) < min(s, LONG - s) - 0.07 ? s : stood.y; float n_ = floor(along / 0.026); float lean_ = (fract(sin(n_ * 91.7) * 4375.3) - 0.5) * 0.4;

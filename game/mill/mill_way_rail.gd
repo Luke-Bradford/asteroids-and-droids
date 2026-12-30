@@ -71,6 +71,8 @@ func _lay() -> void:
 		for k in BITS + 1:
 			var t := float(k) / BITS; var u := t * wide; var hung := a.lerp(b, t) - Vector3(0, 0.09 * sin(PI * t), 0); var f := smoothstep(0.0, falls, u); var low := lerpf(y, 0.018, f * f * (3.0 - 2.0 * f)); if top: low = maxf(low, lerpf(0.018, b.y, smoothstep(0.42, 0.04, wide - u)))
 			path.append(hung.lerp(Vector3(a.x + signf(b.x - a.x) * u, low, lerpf(OUT, b.z, smoothstep(0.0, 0.7, t)) - 0.07 * y * sin(PI * t)), smoothstep(0.15, 1.0, _down)))
+		# A cable as thick as a finger does not kink.
+		for n in 5: for k in range(1, BITS): path[k] = path[k].lerp((path[k - 1] + path[k + 1]) * 0.5, 0.6 * _down)
 		for k in path.size():
 			var d := (path[mini(k + 1, path.size() - 1)] - path[maxi(k - 1, 0)]).normalized(); var side := Vector3.BACK; var up := side.cross(d)
 			for j in 7: var r := TAU * j / 6.0; var n := side * cos(r) + up * sin(r); s.set_normal(n); s.set_tangent(Plane(d, 1.0)); s.set_uv(Vector2(j / 6.0, 0.13 * k)); s.set_uv2(Vector2(0.5, 0.5)); s.set_color(Color(0, 0, 0.5)); s.add_vertex(path[k] + n * THICK)

@@ -36,7 +36,7 @@ func _init() -> void:
 	_path = _wander(); for lot: Array in [[_taut, straight], [_loose, _path]]:
 		for thick: float in [MillDray.CORE, MillDray.SKIN]:
 			var p := ShaderMaterial.new(); p.shader = load("res://mill/rope.gdshader" if thick == MillDray.CORE else "res://mill/rope_skin.gdshader"); _paints.append(p); if thick == MillDray.CORE: p.set_shader_parameter("fresh", Vector3(0.100, 0.086, 0.064)); p.set_shader_parameter("bleached", Vector3(0.270, 0.240, 0.185)); p.set_shader_parameter("thrown_at", 0.20) # drawn through her rollers it is wrung clean
-			if thick == MillDray.SKIN: p.set_shader_parameter("skinned", there); p.set_shader_parameter("all_", LONG); p.set_shader_parameter("nor", load("res://assets/textures/Rubber004/nor.jpg"))
+			if thick == MillDray.SKIN: p.set_shader_parameter("skinned", there); p.set_shader_parameter("all_", LONG); p.set_shader_parameter("age", load("res://assets/marks/age.png")); p.set_shader_parameter("nor", load("res://assets/textures/Rubber004/nor.jpg"))
 			var m := MillDray.round_(lot[1], func(a: float, t: float, _k: int) -> float: return thick + (MillDray._bulge(a, t) if thick == MillDray.CORE else 0.004 * sin(t * 2.7)), MillDray._flat, p, 0.0); m.extra_cull_margin = 6.0; (lot[0] as Node3D).add_child(m)
 	for k in [2, 3]: _paints[k].set_shader_parameter("sways", SWAYS)
 	_beads.transform_format = MultiMesh.TRANSFORM_3D; _beads.mesh = MillDray.bead(); _beads.instance_count = int(LONG / MillDray.BEADS); var i := MultiMeshInstance3D.new(); i.multimesh = _beads; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.custom_aabb = AABB(Vector3.ONE * -260.0, Vector3.ONE * 520.0); add_child(i); i.top_level = true
