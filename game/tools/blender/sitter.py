@@ -628,7 +628,9 @@ def called(far):
 CUFFS = 7  # how many folds there are in it round the wrist that comes out of it
 FINER = 2  # into how many each thread that falls is cut to be drawn
 STEPS = (-24, 24)  # degrees a leg is off straight below, either way, where the blanket was laid for it
-TUCKED = 0.013  # metres: the solid of its arm is thicker than the arm by more than this
+LIFTED = ("bent_", "holds_", "low_", "palm_", "high_")  # those in which its arm holds the blanket up
+FLAP = (9, 9)  # what hangs down from that arm: so many threads across, and from which down
+TIMES = 6
 GRASP = (-0.030, -0.066)  # the hollow of a shut hand, on the hand's own joint: x and y, the bunch in it running along z
 
 
@@ -826,12 +828,28 @@ def wrapped(obs, fine=0.026):
     # What sags in front of the arm that hangs is one deep fold, without a knot of little ones at the bottom of it.
     sags = drape.np.exp(-(drape.np.linalg.norm(got[0] - drape.np.array(SAG[0]), axis=2, keepdims=True) / SAG[1]) ** 2) * (1 - soft) * (1 - shut)
     got = [g * (1 - sags) + drape.clear_of(drape.smoothed(g, 60), trees[p], 0.008, 2) * sags if p in ("up", "back_", "loose_") or p.startswith("step") else g for g, p in zip(got, ORDER)]
-    # The hem on its arm lies close to that, under what hangs over it, and not up in it.
-    for g, p in zip(got, ORDER):
-        elbow, along_ = where(p, "UpperArm") @ Vector((0, -0.24, 0)), drape.np.array(where(p, "UpperArm").to_3x3() @ Vector((0, 1, 0)))
-        off = g - drape.np.array(elbow)
-        off -= (off @ along_)[..., None] * along_
-        g -= off / drape.np.maximum(drape.np.linalg.norm(off, axis=2, keepdims=True), 1e-6) * TUCKED * soft
+    # What hangs down from its arm hangs outside the rest of it, all the way down, whether that arm is up or not: or it would go through on the way.
+    # In the crook of the arm no fold goes through another.
+    loose = (1 - drape.np.clip(eased_ * 2, 0, 1)) * (1 - shut)
+    flap = drape.np.clip((drape.np.arange(got[0].shape[0]) / FINER - FLAP[1]) / 3, 0, 1)[:, None] * drape.np.clip((FLAP[0] - drape.np.arange(got[0].shape[1]) / FINER) / 4, 0, 1)
+    rows_ = drape.np.arange(got[0].shape[0])[:, None] / FINER
+    edge = drape.np.clip((rows_ - 7) / 9, 0, 1)
+    across = drape.np.arange(got[0].shape[1])[None, :] / FINER
+    crook = (drape.np.clip((rows_ - 0.5) / 4, 0, 1) * drape.np.clip((18 - rows_) / 6, 0, 1) * drape.np.clip((14 - across) / 6, 0, 1))[..., None] * (1 - shut)
+    away = drape.np.min([drape.np.linalg.norm(got[0] - drape.np.array(grasp(z)), axis=2, keepdims=True) for z in (0.0, 0.06, 0.12)], axis=0)
+    crook = crook * drape.np.clip((away - 0.07) / 0.07, 0, 1)
+    for k, p in enumerate(ORDER):
+        for _ in range(TIMES):
+            got[k] = got[k] * (1 - crook) + drape.smoothed(got[k], 16) * crook  # it goes up through the crook in one bend
+            got[k] = drape.over(got[k], slice(0, FLAP[0] * FINER), slice(FLAP[0] * FINER, 40 * FINER), 0.014, flap)
+            knots, many = drape.tangled(got[k])
+            got[k] = got[k] * (1 - knots * loose) + drape.smoothed(got[k], 8) * knots * loose
+            got[k] = drape.flat_edge(got[k], fine / FINER, edge)
+        got[k] = drape.over(got[k], slice(0, FLAP[0] * FINER), slice(FLAP[0] * FINER, 40 * FINER), 0.014, flap)
+        if p not in LIFTED:
+            near = drape.np.exp(-(drape.np.linalg.norm(got[k] - drape.np.array(SAG[0]), axis=2, keepdims=True) / 0.085) ** 2) * (1 - shut)
+            got[k] = got[k] * (1 - near) + drape.clear_of(drape.smoothed(got[k], 60), trees[p], 0.008, 1) * near
+        print("through itself", p, many, "to", drape.tangled(got[k])[1])
     # A step moves the cloth below its hips, and nothing above.
     low = drape.np.clip((1.02 - got[0][..., 1:2]) / 0.22, 0, 1)
     got = [got[0] + (g - got[0]) * low * low * (3 - 2 * low) if p.startswith("step") else g for g, p in zip(got, ORDER)]
@@ -846,7 +864,7 @@ def wrapped(obs, fine=0.026):
 
 SAG = ((0.125, 0.905, -0.22), 0.075)  # where the blanket sags in front of its right arm while that hangs, and how far about
 PLEATS = (  # from the fist to where: across and up from it, in metres; how far one is from the next out there, and how deep they are
-    ((-0.150, 0.240), 0.092, 0.023), ((0.150, 0.235), 0.086, 0.023), ((-0.030, -0.430), 0.084, 0.026), ((-0.185, -0.360), 0.092, 0.024), ((0.100, -0.330), 0.084, 0.020))
+    ((-0.150, 0.240), 0.092, 0.026), ((0.150, 0.235), 0.086, 0.026), ((-0.030, -0.520), 0.084, 0.034), ((-0.200, -0.450), 0.092, 0.031), ((0.110, -0.420), 0.084, 0.028))
 
 
 def pleated(g, hub):
