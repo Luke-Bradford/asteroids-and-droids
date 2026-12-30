@@ -2316,7 +2316,18 @@ def ring_yard():
 SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "parasol_left": (parasol_left, 4096, 1024), "ring": (ring_yard, 4096, 2048)}  # what is on it, how wide it is and how hig, "weigh_house": (weigh_house, 4096, 3072)}
 
 
+def weigh():
+    """The first word of what is painted over the weigh house's door, by itself: it is on the wall once more, as high as a floor, for ships."""
+    sheet = Image.open(OUT / "ring.png")
+    u0, v0, u1, v1, _ = json.loads((OUT / "ring.json").read_text())["house"]
+    word = sheet.crop((round(u0 * sheet.width), round((1 - v1) * sheet.height), round((u0 + (u1 - u0) * 0.478) * sheet.width), round((1 - v0) * sheet.height)))
+    word = word.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(5))  # fresher than the small one: nobody rubs along it up there
+    word.resize((768, 192), Image.LANCZOS).save(OUT / "weigh.png", optimize=True)
+
+
 def main(name="marks"):
+    if name == "weigh":
+        return weigh()
     global SIZE
     if name != "marks":
         SIZE = SHEETS[name][1]

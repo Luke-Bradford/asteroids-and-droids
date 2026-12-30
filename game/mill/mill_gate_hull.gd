@@ -38,7 +38,8 @@ func setup(g: MillGame) -> void:
 
 func _build() -> void:
 	_built = true; var look := MillRingLook.new(_far); look.specks = true; for k in MillRing.MANY: look.far_bays(k)
-	var walk := Vector3(0, MillRing.WALK_Y, MillRing.WALK_Z); look._add("FarWalk", Transform3D(Basis.IDENTITY, walk)); look._add("FarBar", Transform3D(Basis.IDENTITY, MillRing.plate_at(0.0))); look._add("FarRoll", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(MillRingLook.ROLLER, MillRing.OFF, 0))); look._add("FarHouse", Transform3D.IDENTITY)
+	var walk := Vector3(0, MillRing.WALK_Y, MillRing.WALK_Z); look._add("FarWalk", Transform3D(Basis.IDENTITY, walk)); look._add("FarBar", Transform3D(Basis.IDENTITY, MillRing.plate_at(0.0))); look._add("FarRoll", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(MillRingLook.ROLLER, MillRing.OFF, 0))); look._add("FarHouse", Transform3D.IDENTITY); for t in MillRingLook.beam(): look._add("SpeckGirder", t)
+	look.stayed()
 	MillRingRoom.yard(look, false); look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); look.spread(); _paint = look.far_paint; _star = MillRingLook.star_made(); _far.add_child(_star)
 	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillGate.LIE.inverse(), MillGate.LIE.inverse() * (MillYards.SHIP - MillGate.PLACE)); _all.add_child(_ship)
 
@@ -59,7 +60,7 @@ func _sails(eye: Vector3) -> void:
 		var at := goes(s); var near := clampf(at.origin.distance_to(MillRing.MIDDLE) / maxf(MillRingLook.mouth(f.wide), 0.1), 0.0, 1.0); _boat.transform = at.scaled_local(Vector3.ONE * lerpf(FAR_OFF.x, 1.0, near)); return
 	# What is seen in the open way is what lies beyond it: whoever looks sees her there, going on.
 	var since := f.since - MillForty.SAILS - MillSleeve.LATE; var to := (_all.global_transform.affine_inverse() * eye - MillRing.MIDDLE).normalized(); var u := clampf(since / FADES, 0.0, 1.0); var side := Vector3.UP.cross(to).normalized(); var open := MillRingLook.mouth(f.wide)
-	_boat.visible = open > 2.0; _boat.transform = Transform3D(Basis.looking_at((side * 0.8 - to * 0.6).normalized()).scaled(Vector3.ONE * lerpf(FAR_OFF.x, FAR_OFF.y, sqrt(u))), MillRing.MIDDLE + to * (open + 0.6) + (side * lerpf(0.26, 0.52, u) + Vector3.UP * lerpf(-0.02, -0.16, u)) * open)
+	_boat.visible = open > 2.0; _boat.transform = Transform3D(Basis.looking_at((side * 0.8 - to * 0.6).normalized()).scaled(Vector3.ONE * lerpf(FAR_OFF.x, FAR_OFF.y, sqrt(u))), MillRing.MIDDLE + to * (open + 0.6) + (side * lerpf(0.34, 0.52, u) + Vector3.UP * lerpf(0.06, -0.04, u)) * open)
 
 
 func step() -> void: if not _built and game.gate.anybody(): _build()

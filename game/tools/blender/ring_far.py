@@ -277,15 +277,22 @@ def speck():
     return p.done(False)
 
 
-def girder(name="FarGirder", crossed=True):
-    p = Far(name)
+def girder():
+    p = Far("FarGirder")
     long, r = 7.5, 0.34
     cs = [Vector((0, r * math.cos(a), r * math.sin(a))) for a in (math.radians(90), math.radians(210), math.radians(330))]
     for j, c in enumerate(cs):
         p.stick("ring_frame", c - Vector((long / 2, 0, 0)), c + Vector((long / 2, 0, 0)), 0.030, 3)
-        for k in range(4 if crossed else 0):
+        for k in range(4):
             a, b = cs[j], cs[(j + 1) % 3]
             p.stick("ring_frame", a + Vector((-long / 2 + long * k / 4, 0, 0)), b + Vector((-long / 2 + long * (k + 0.5) / 4, 0, 0)), 0.013, 3)
+    return p.done()
+
+
+def beam():
+    """A girder from so far that its rods are finer than a dot: one stick as thick as the whole of it, and as dark as rods and gaps come to together."""
+    p = Far("SpeckGirder")
+    p.stick([v * 0.24 for v in SKINS["ring_frame"]["colour"]], (-3.75, 0, 0), (3.75, 0, 0), 0.5, 3)
     return p.done()
 
 
@@ -299,7 +306,7 @@ def house():
                 if (i, j) in skip:
                     continue
                 x, y = (-n / 2 + i + 0.5) * long / n, -0.4 + 5.03 * (j + 0.5)
-                p.box(q.choice(mats), w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), q.uniform(0.86, 1.10))
+                p.box(q.choice(mats), w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), q.uniform(0.96, 1.03))
         for i in range(n + 1):
             p.box("ring_frame", w @ at((-n / 2 + i) * long / n, 7.15, 0.05), (0.11, 15.1, 0.12))
         for j in range(m + 1):
@@ -320,7 +327,7 @@ def house():
     p.box("ring_plate", at(0, 9.42, 8.66), (14.4, 0.03, 0.68))
     for i in range(5):
         for j in range(3):
-            p.box(q.choice(mats), at((i - 2) * 2.92, 14.76, (j - 1) * 5.5), (2.8, 0.10, 5.36), q.uniform(0.88, 1.08))
+            p.box(q.choice(mats), at((i - 2) * 2.92, 14.76, (j - 1) * 5.5), (2.8, 0.10, 5.36), q.uniform(0.96, 1.03))
     p.box("ring_deck", at(-4.0, -0.12, -9.85), (11.2, 0.25, 3.1))
     p.box("ring_deck", at(-8.45, -0.12, -3.15), (2.3, 0.25, 10.3))
     p.box("ring_keel", at(0, -0.46, 0), (14.9, 0.12, 16.9))
@@ -336,7 +343,7 @@ def house():
 
 def main(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), stone("FarStoneA", 1), stone("FarStoneB", 2), stone("LumpA", 1, 2), stone("LumpB", 3, 2), girder(), speck(), girder("SpeckGirder", False), house()
+    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), stone("FarStoneA", 1), stone("FarStoneB", 2), stone("LumpA", 1, 2), stone("LumpB", 3, 2), girder(), speck(), beam(), house()
     path = Path(folder) / "ring_far.glb"
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_texcoords=True, export_normals=True, export_materials="EXPORT", export_vertex_color="NAME",

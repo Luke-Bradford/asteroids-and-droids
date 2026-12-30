@@ -17,6 +17,7 @@ const HAND_GAP := Vector2(-38.2, -35.8)
 const HOUSE_WALLS := Vector3(7.3, -0.4, 8.3)
 const CELL := Vector2(2.92, 5.03)
 ## The window's panes in its far side: from how high to how high.
+const NAME_WIDE := 13.0
 const HOUSE_PANES := Vector2(5.46, 9.24)
 const NO_LENGTH := -1.0
 ## Beyond this a wire of the yard has stones that are only lumps.
@@ -167,8 +168,9 @@ func _swap(m: MeshInstance3D, was: String, now: String) -> void:
 
 
 ## The corner between a length and the one after it.
+static func joint(k: int) -> Vector3: var a := TAU * (k + 0.5) / MillRing.MANY; return MillRing.MIDDLE + (MillRing.FOOT * cos(a) + Vector3.RIGHT * sin(a)) * CORNER
 func wrist(k: int) -> void:
-	var a := TAU * (k + 0.5) / MillRing.MANY; var out := MillRing.FOOT * cos(a) + Vector3.RIGHT * sin(a); var runs := Vector3.RIGHT * cos(a) - MillRing.FOOT * sin(a); put("Wrist", Transform3D(Basis(runs, MillRing.FACES, runs.cross(MillRing.FACES)), MillRing.MIDDLE + out * CORNER))
+	var a := TAU * (k + 0.5) / MillRing.MANY; var runs := Vector3.RIGHT * cos(a) - MillRing.FOOT * sin(a); put("Wrist", Transform3D(Basis(runs, MillRing.FACES, runs.cross(MillRing.FACES)), joint(k)))
 
 
 # --- the walk -----------------------------------------------------------------------------------------------
@@ -242,7 +244,23 @@ func house() -> void:
 	for i in 5: for j in 3: put(["QuiltA", "QuiltTwin", "Plate", "QuiltA"][(i * 2 + j) % 4], Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(1, 16.6 / 3.0 / CELL.y, 1)), Vector3((i - 2) * CELL.x, 14.72, 8.3 - j * 16.6 / 3.0)))
 	for piece: String in ["HouseDoor", "HouseWindow", "HouseKeel", "HousePorch"]: put(piece, Transform3D.IDENTITY)
 	var h := MillGate.HOOK; for k in 3: put(["StoneC", "StoneA", "StoneD"][k], Transform3D(Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.RIGHT, 0.6 + 2.1 * k) * Basis.from_scale(Vector3(0.33, 0.36, 0.34)), h + Vector3(-0.27, -0.25 - k * 0.36, 0)))
-	_under = null; _shades()
+	for t in beam(): put("Girder", t); _afar("FarGirder", t, lump())
+	_under = null; _shades(); stayed()
+
+
+## The beam it hangs from, longer to the one side than to the other, and the stays from its ends to the ring's joints: nothing else keeps a house in
+## its place out here. Where they are, for both the near and the far one.
+const BEAM := {"from": -16.5, "many": 6, "at": Vector2(15.6, 5.5), "thick": 2.4}
+static func beam() -> Array[Transform3D]:
+	var all: Array[Transform3D] = []; for k: int in BEAM.many: all.append(Transform3D(Basis.from_scale(Vector3(1, BEAM.thick, BEAM.thick)), Vector3(BEAM.from + (k + 0.5) * GIRDER, BEAM.at.x, BEAM.at.y)))
+	return all
+
+
+## Its stays, and what is painted on it, as high as a floor of it, for ships.
+func stayed() -> void:
+	for k: Array in [[BEAM.from + 0.2, 9], [BEAM.from + BEAM.many * GIRDER - 0.2, 2]]: wire(Vector3(k[0], BEAM.at.x, BEAM.at.y), joint(k[1]), 0.04)
+	var d := Decal.new(); d.texture_albedo = load("res://assets/marks/weigh.png"); d.size = Vector3(NAME_WIDE, 1.4, NAME_WIDE * d.texture_albedo.get_height() / d.texture_albedo.get_width()); d.albedo_mix = 0.85; d.upper_fade = 0.02; d.lower_fade = 0.02
+	d.transform = Transform3D(Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN), Vector3(0, HOUSE_WALLS.y + CELL.y * 2.5, -HOUSE_WALLS.z)); on.add_child(d)
 
 
 ## What is hung on the house is put away for whoever stands on the walk, and is too fine to draw twice: so plain slabs in its place throw its shadow down on the walk.

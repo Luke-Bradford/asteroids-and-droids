@@ -29,7 +29,7 @@ void fragment() {
 	vec3 col = COLOR.rgb; float r = 0.62; float s = 0.35; vec3 way = nrm * (FRONT_FACING ? 1.0 : -1.0); float gloss = 0.0;
 	if (UV.x >= 200.0) {
 		vec2 at = UV - vec2(200.0, 0.0); float lot = which_.x * 91.0;
-		col *= mix(0.72, 1.22, which_.x) * mix(vec3(1.0, 0.965, 0.90), vec3(1.0), smoothstep(0.35, 0.75, which_.x)); r = 0.9; s = 0.2;
+		bool newer = which_.x > 0.9; col *= (newer ? 1.55 : mix(0.98, 1.52, which_.x)) * mix(vec3(1.0, 0.965, 0.90), vec3(1.0), smoothstep(0.35, 0.75, which_.x)); r = 0.9; s = 0.2;
 		float px = max(length(dFdx(at)), length(dFdy(at)));
 		vec2 q = vec2(at.x * 0.55, at.y * 0.9) + lot; float e = 0.08; float h = grain(q); vec2 lean = vec2(grain(q + vec2(e, 0.0)) - h, grain(q + vec2(0.0, e)) - h) / e * smoothstep(0.6, 0.1, px);
 		way = normalize(way + (dFdx(vec3(0.0)) + turn * (vec3(1.0, 0.0, 0.0) * lean.x + FOOT * lean.y)) * 0.11);
@@ -37,7 +37,10 @@ void fragment() {
 		// Every square of it was cut from another roll. Where one breadth is lapped on the next it is dark, and brown to either side. Ships went in and
 		// out through the middle for a lifetime, and what they breathed out lies on the side toward it.
 		col *= mix(0.84, 1.10, dice(floor((at + 0.75) / 1.5) + lot)); float join = 1.0 - smoothstep(0.10, 0.10 + max(px, 0.05), min(at.x, 6.0 - at.x)); col *= 1.0 - 0.62 * join; col *= 1.0 - 0.16 * smoothstep(0.9, 0.0, min(at.x, 6.0 - at.x));
-		float soot = grain(vec2(lit.x * 0.11 + which_.y * 7.0, lit.z * 0.30)) * 0.7 + grain(vec2(lit.x * 0.42 + which_.y * 3.0, lit.z * 0.9)) * 0.3; soot = smoothstep(0.30, 0.85, soot + (lit.z + 4.5) * 0.055); col *= mix(vec3(1.0), vec3(0.52, 0.48, 0.43), soot);
+		float soot = grain(vec2(lit.x * 0.11 + which_.y * 7.0, lit.z * 0.30)) * 0.7 + grain(vec2(lit.x * 0.42 + which_.y * 3.0, lit.z * 0.9)) * 0.3; soot = smoothstep(0.30, 0.80, soot + (lit.z + 4.5) * 0.060);
+		// Two lengths lay behind where ships stood to burn before they went in: a fan of it on each, from the edge out.
+		if (which_.y == 2.0 || which_.y == 9.0) { float out_ = 4.6 - lit.z; float aside = abs(lit.x - (which_.y == 2.0 ? 9.0 : -14.0) - 0.25 * out_); float fan = (1.0 - smoothstep(0.25, 1.0, aside / (2.6 + 0.80 * out_) + 0.45 * (grain(vec2(lit.x * 0.8, lit.z * 0.35)) - 0.5))) * (1.0 - smoothstep(1.5, 10.5, out_)); col *= mix(vec3(1.0), vec3(0.13, 0.12, 0.11), fan); }
+		col *= mix(vec3(1.0), vec3(0.46, 0.42, 0.37), 0.8 * soot * (newer ? 0.25 : 1.0));
 		if (!FRONT_FACING) { col = vec3(0.08, 0.077, 0.073); r = 0.5; }
 	} else if (UV.x >= 100.0) {
 		vec2 at = vec2(UV.x - 100.0, UV.y); vec2 cell = vec2(floor(at.x / 4.133), floor(at.y / 2.042)) + which_ * 31.0; float tone = dice(cell);
