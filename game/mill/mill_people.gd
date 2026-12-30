@@ -129,20 +129,21 @@ func _ahead_of(yaw: float) -> Vector3: return Vector3(-sin(yaw), 0, -cos(yaw))
 
 ## There already, without having been seen to go.
 func is_at(at: Vector3, yaw: float, seated: bool) -> void:
-	position = at; _yaw = yaw; rotation.y = yaw; _off = 0.0; _to.clear(); sits = seated; _speed = 0.0; _left = 0.0; _u = fposmod(_u + 0.37, 1.0); _does = "sit" if seated else "stand"; if is_inside_tree(): _shown()
+	position = at; _yaw = yaw; rotation.y = yaw; _off = 0.0; _to.clear(); _then = false; sits = seated; _speed = 0.0; _left = 0.0; _u = fposmod(_u + 0.37, 1.0); _does = "sit" if seated else "stand"; if is_inside_tree(): _shown()
 ## Get up and go, by these places, and there face so.
 func goes(way: Array[Vector3], yaw: float, seated := false) -> void:
+	if seated and _does == "sit" and not way.is_empty() and way[-1].distance_to(position) < 0.1 and absf(angle_difference(yaw, rotation.y)) < 0.1: return # They are.
 	_to = way.duplicate(); _yaw = yaw; _then = seated; if _does == "sit": _into("rise", 0.0)
 	if seated and not _to.is_empty():
 		# To the front of the seat, and round it if it is in the way.
 		var seat: Vector3 = _to[-1]; var on := _ahead_of(yaw); var by := (_to[-2] if _to.size() > 1 else position) - seat; var side := Vector3(-on.z, 0, on.x); side *= 1.0 if by.dot(side) >= 0.0 else -1.0
-		if by.dot(on) < _ahead + 0.1: _to.insert(_to.size() - 1, seat + side * 0.62 + on * (_ahead - 0.05))
+		if by.dot(on) < _ahead + 0.1 and by.distance_to(on * _ahead) > 0.1: _to.insert(_to.size() - 1, seat + side * 0.62 + on * (_ahead - 0.05))
 		_to[-1] = seat + on * _ahead
 ## The first of them can hold out a wrist, to whoever may want to feel for what beats in it.
 func offers(on: bool) -> void:
 	if on and _does == "stand" and _to.is_empty() and _keys.has("offers"): _into("offers", 0.0)
 	elif not on and _does == "offers": _into("stand", 0.0, 1.2)
-func going() -> bool: return not _to.is_empty() or _does in ["rise", "down"]
+func going() -> bool: return _then or not _to.is_empty() or _does in ["rise", "down"]
 
 
 func _into(what: String, u: float, over := INTO) -> void: _was = _pictures(); _left = over; _does = what; _u = u; sits = what in ["sit", "down"]
@@ -179,7 +180,7 @@ func _on_foot(dt: float, lamps: Array) -> float:
 		var by := (_to[0] - position) * Vector3(1, 0, 1); var last := _to.size() == 1; var d := by.length()
 		if d < (0.05 if last else 0.30): position = _to[0] if last else position; _to.pop_front(); return 0.0
 		want = atan2(-by.x, -by.z); var off := absf(angle_difference(rotation.y, want)); fast = PACE * clampf(1.25 - off * 1.1, 0.0, 1.0) * (clampf(d / 0.45, 0.35, 1.0) if last else 1.0)
-		if _met(by / maxf(d, 0.001), lamps): fast = 0.0
+		if _met(by / maxf(d, 0.001), lamps, dt): fast = 0.0
 	elif _then and absf(angle_difference(rotation.y, _yaw)) < 0.02: _then = false; position -= _ahead_of(rotation.y) * _ahead; _into("down", 0.0, 0.25); _speed = 0.0; return 0.0
 	_speed = move_toward(_speed, fast, dt * 1.3); var was := rotation.y; rotation.y = rotate_toward(rotation.y, want, dt * TURNS * (0.55 if fast <= 0.0 else 1.0)); var turned := absf(angle_difference(was, rotation.y)) / maxf(dt, 0.0001)
 	if _speed > 0.0:
@@ -192,10 +193,10 @@ func _on_foot(dt: float, lamps: Array) -> float:
 
 
 ## Is a droid, or somebody else, where they want to go? Of two people the one who came later waits, and not for ever.
-func _met(on: Vector3, lamps: Array) -> bool:
+func _met(on: Vector3, lamps: Array, dt: float) -> bool:
 	for p: Vector3 in lamps: var by := (p - position) * Vector3(1, 0, 1); if by.length() < 0.9 and by.dot(on) > 0.0: return true
-	if _held < 2.5: for o in _everybody: if o.n < n and o != self and o.visible and absf(o.position.x - position.x) < 0.8: var by := (o.position - position) * Vector3(1, 0, 1); if by.length() < 0.75 and by.dot(on) > 0.35 * by.length(): _held += 0.016; return true
-	_held = maxf(0.0, _held - 0.004) if _held < 2.5 else (0.0 if randf() < 0.004 else _held); return false
+	if _held < 2.5: for o in _everybody: if o.n < n and o != self and o.visible and absf(o.position.x - position.x) < 0.8: var by := (o.position - position) * Vector3(1, 0, 1); if by.length() < 0.75 and by.dot(on) > 0.35 * by.length(): _held += dt; return true
+	_held = maxf(0.0, _held - dt * 0.25) if _held < 2.5 else 0.0 if _held > 6.0 else _held + dt; return false
 
 
 ## Never toward a lamp. Whoever has their back to it already leaves it at that; whoever faces it turns their head from it, then their shoulders, and last their feet.

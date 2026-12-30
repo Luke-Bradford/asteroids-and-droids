@@ -49,7 +49,9 @@ All of it by script, in game/tools, and none of what comes out is in git:
 1. `blender/folk_bodies.py`: ten bodies out of MPFB 2, a Blender add-on, each scaled to its height, with a skeleton and with the eyelids most of the way down.
 2. `blender/folk_cut.py`: a jumper and trousers cut out of a body. All ten have the same corners in the same order, so what is cut once fits all.
 3. `blender/folk_pose.py`: how each stands, sits, gets up and walks. Own work: figures for hips, feet and hands, and the joints follow.
-4. `blender/folk_cloth.py`: trousers, then jumper over them, then blanket over both, worked out as cloth over twenty seconds of going about.
+4. `blender/folk_cloth.py`: trousers, then jumper over them, worked out as cloth over twenty seconds of going about. A blanket round somebody is not
+   let fall as cloth, which bunched up and never settled: for each picture it is laid round what they have on, from the neck down, and hangs from
+   wherever that holds it. The one folded over an arm is cloth.
 5. `folk_threads.py`: knitting, thermal, drill and blanket wool, drawn stitch by stitch; darns, patches, a name tape. `blender/folk_hair.py`: hair and caps.
 6. `blender/folk_small.py`: collars, cuffs, socks, slippers, boots, a cup. `blender/folk_beds.py`: those still asleep, and beds that somebody has left.
 7. `blender/folk_pack.py`, then `folk_make.gd`: into what the game loads. Where every corner of the cloth is goes on a page, picture by picture, and
@@ -58,7 +60,7 @@ All of it by script, in game/tools, and none of what comes out is in git:
 ```
 FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_bodies.py          (MPFB 2 enabled)
 FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_cloth.py -- a      (each of a to j; an hour or so, several at once)
-FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_beds.py -- lies0   (each of lies0 to lies5, empty0 to empty2; then -- pack)
+FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_beds.py -- lies0   (each of lies0 to lies6, empty0 to empty2; then -- pack)
 FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_pack.py -- a       (each)
 python game/tools/folk_threads.py; python game/tools/blender/folk_hair.py game/assets/models/folk/strands.png
 FOLK_WORK=<folder> godot --headless --path game -s tools/folk_make.gd
