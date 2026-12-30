@@ -2161,7 +2161,7 @@ def lain(seed, w=880):
     return Image.fromarray(np.dstack([np.full((w, w), v, np.float32) for v in (150, 149, 144)] + [on * 255]).astype(np.uint8))
 
 
-def scuffed(seed, w=900, h=220):
+def slid_over(seed, w=900, h=220):
     """Stones pushed and dragged one way over a plate, year after year: long bright scores, all but side by side."""
     q = random.Random(seed)
     img = Image.new("L", (w, h), 0)
@@ -2233,7 +2233,7 @@ def weigh_house():
     for k in (1, 2):
         yield f"pan{k}", words([f"PAN {k}"], STENCIL, 150, (196, 192, 180), much=0.34, spread=3)
         yield f"lain{k}", lain(k)
-        yield f"drag{k}", scuffed(k)
+        yield f"drag{k}", slid_over(k)
         yield f"nick{k}", nicked(k)
         yield f"grease{k}", fainter(handled(200 + k, 420, 300), 0.5)
         yield f"scrape{k}", scraped(k * 46 - 18)
