@@ -2888,6 +2888,10 @@ def sock():
 def repair():
     """On M-1, and on the others of its make."""
     yield "load", plate(["60 KG"], CREAM, BLACK, 60, rim=False, much=0.2)
+    yield "hand_r", words(["R"], STENCIL, tall(27, 11), (26, 27, 27), much=0.10, spread=3)
+    yield "hand_l", words(["L"], STENCIL, tall(27, 11), (26, 27, 27), much=0.10, spread=3)
+    yield "lid_front", rubbed_bare(61, 760, 170, (124, 122, 116), (58, 48, 40))
+    yield "tally", fives(14, 560, 150)
 
 
 def hauler():
@@ -3341,7 +3345,7 @@ SHEETS = {
     "landing": (landing, 2048, 2048),
     "sides": (sides, 2048, 2048),
     "mills": (mills, 2048, 2048),
-    "repair": (repair, 1024, 1024),
+    "repair": (repair, 2048, 2048),
     "hauler": (hauler, 1024, 1024),
     "climb": (climb, 1024, 512),
     "plant": (plant, 4096, 2048),

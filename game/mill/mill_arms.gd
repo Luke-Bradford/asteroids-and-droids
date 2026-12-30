@@ -92,10 +92,10 @@ func setup() -> void:
 	DroidModel.ready_pieces(); _chance.seed = 41; _all.scale = Vector3.ONE * SIZE; add_child(_all)
 	for s: float in [-1.0, 1.0]:
 		var a := Arm.new(); a.side = s; a.shoulder = Vector3(s * 0.30, -0.31, 0.02); _arms.append(a); var l := "" if s > 0 else "L"; var names := {"upper": "M1_Arm" + l, "cyl": "M1_Cyl", "rod": "M1_Rod", "fore": "M1_Fore" + l, "ram1": "M1_Ram1", "ram2": "M1_Ram2", "ram3": "M1_Ram3", "collar": "M1_Collar" + l, "wrist": "M1_Wrist", "palm": "M1_Palm" + l}
-		for k in FINGERS: names["bone%d" % k] = "M1_Finger"; names["tip%d" % k] = "M1_Tip"
+		for k in FINGERS: names["bone%d" % k] = DroidModel.bone(k, false, s > 0); names["tip%d" % k] = DroidModel.bone(k, true, s > 0)
 		if s > 0: names["cutter"] = "M1_Cutter"
 		else: _worn_at = _all
-		for n: String in names: var m := DroidModel.piece(names[n], 0.25); m.layers = OWN; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _all.add_child(m); a.parts[n] = m
+		for n: String in names: var m := DroidModel.piece(names[n], 0.25); m.layers = OWN; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.set_instance_shader_parameter("which", float(absi(hash(n)) % 89) + s); _all.add_child(m); a.parts[n] = m
 		a.hose = MultiMesh.new(); a.hose.transform_format = MultiMesh.TRANSFORM_3D; a.hose.mesh = DroidModel._pieces["M1_Link"]; a.hose.instance_count = HOSE; a.hose.visible_instance_count = 0
 		var h := MultiMeshInstance3D.new(); h.multimesh = a.hose; h.material_override = Hall.paint("rubber", true, 0.25); h.layers = OWN; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; h.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8)); _all.add_child(h)
 		_rest(a, 0); a.at = a.to; a.turn = a.to_turn; a.elbow = _outward(a)

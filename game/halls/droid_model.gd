@@ -50,6 +50,15 @@ static func lend(hall: Hall, name: String, called: String) -> void:
 	if _worn.has(name): (_worn[name] as Fitted).also(called, name); hall.dressed[called] = _worn[name]
 
 
+## No two of the player's kind of fingers are alike: which end each of a hand's four has, the thumb last, and which of them is a link made new. Right, then left.
+const ENDS: Array = [["", "", "New", "Cut"], ["Cut", "", "", "New"]]
+const MADE_NEW: Array[int] = [1, 2]
+## The piece for finger `k`'s first bone or its end, or the common one where no other has been drawn.
+static func bone(k: int, end: bool, right: bool) -> String:
+	var own := "M1_Tip" + str(ENDS[0 if right else 1][k]) if end else "M1_FingerBare" if MADE_NEW[0 if right else 1] == k else "M1_Finger"
+	return own if _pieces.has(own) else "M1_Tip" if end else "M1_Finger"
+
+
 ## One painted piece, not yet put anywhere. Lit surfaces are noted in `lit` as [piece, surface, lamp].
 static func piece(name: String, filth := 0.45, lit: Array[Array] = [], led: Array[String] = []) -> MeshInstance3D: return painted(_pieces[name], name, filth, lit, _worn.get(name), led)
 
@@ -110,7 +119,7 @@ func _repair() -> void:
 		_part("M1_Fore" + l, fore); _part("M1_Ram1", fore, Vector3(0, 0, -0.02)); _part("M1_Collar" + l, fore, Vector3(0, 0, -0.318)); _part("M1_Wrist", fore, Vector3(0, 0, -0.328)); var palm := Node3D.new(); palm.position = Vector3(0, 0, -MillArms.FORE); palm.rotation = Vector3(-0.5, 0, s * -1.1); fore.add_child(palm); _part("M1_Palm" + l, palm); arms.append({"upper": upper, "fore": fore, "palm": palm})
 		for k in MillArms.FINGERS:
 			var bones := MillArms.finger(k, 0.45); var flip := Basis.from_scale(Vector3(s, 1, 1))
-			for b in 2: _part(["M1_Finger", "M1_Tip"][b], palm).transform = Transform3D(flip * bones[b].basis * flip, flip * bones[b].origin)
+			for b in 2: _part(bone(k, b == 1, s > 0.0), palm).transform = Transform3D(flip * bones[b].basis * flip, flip * bones[b].origin)
 	pose(0.0, 0.0)
 
 
