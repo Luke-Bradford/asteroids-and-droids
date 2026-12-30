@@ -254,6 +254,9 @@ func _shades() -> void:
 ## How wide the hole is, metres from its middle, shut and open; and how far about it anything is bent.
 const FIST := 0.06
 const OPEN := 28.0
+## With the strap off it is as wide as a head, before anything is fed to it.
+const HEAD := 0.15
+const SPREADS := 1.6
 const AROUND := Vector2(22.0, 104.0)
 ## Their sun shines out through it. A round mouth sends what goes in at one side out to every side: a quarter of our own sun at the
 ## ring, and as much as our sun beside the boat. A stretch: it should fall off with the square of the way, and the boat would then be burnt white.
@@ -267,7 +270,9 @@ const DRAWN_FROM := Vector3(-3, -40, -300)
 
 
 ## How wide it is, metres from its middle, so far open.
-static func mouth(open: float) -> float: return lerpf(FIST, OPEN, pow(clampf(open, 0.0, 1.0), 1.6))
+static func mouth(open: float) -> float: return lerpf(FIST, OPEN, pow(clampf(open, 0.0, 1.0), SPREADS))
+## How far open it looks: as far as the rules have it, and no less than the strap lets it. `freed`: 0 held, 1 let go of.
+static func looks(open: float, freed: float) -> float: return maxf(open, pow((HEAD - FIST) / (OPEN - FIST) * smoothstep(0.0, 1.0, freed), 1.0 / SPREADS))
 static func shines(open: float) -> Vector3: return Vector3(THEIR_SUN.r, THEIR_SUN.g, THEIR_SUN.b) * SHINES * pow(mouth(open) / OPEN, 2.0)
 
 
@@ -279,7 +284,7 @@ static func star_made() -> MeshInstance3D:
 ## From a fist to fifty-six metres across, 0 to 1: as MillForty.wide counts it.
 static func star_opened(m: MeshInstance3D, open: float) -> void:
 	var p := m.material_override as ShaderMaterial; var now := mouth(open); if p.get_shader_parameter("mouth") == now: return
-	var wide := lerpf(AROUND.x, AROUND.y, clampf(open * 1.6, 0.0, 1.0)); (m.mesh as QuadMesh).size = Vector2.ONE * wide * 2.0; p.set_shader_parameter("wide", wide); p.set_shader_parameter("mouth", now); var lamp := m.get_node("Shines") as OmniLight3D; lamp.light_energy = shines(open).y; lamp.visible = open > 0.001; p.set_shader_parameter("bends", maxf(4.0, now))
+	var wide := lerpf(AROUND.x, AROUND.y, clampf(open * 1.6, 0.0, 1.0)); (m.mesh as QuadMesh).size = Vector2.ONE * wide * 2.0; p.set_shader_parameter("wide", wide); p.set_shader_parameter("mouth", now); var lamp := m.get_node("Shines") as OmniLight3D; lamp.light_energy = shines(open).y; lamp.visible = open > 0.05; p.set_shader_parameter("bends", maxf(4.0, now))
 
 
 ## It is a round hole from every side, so what stands for it turns to whoever looks. That other sky stays where it is.

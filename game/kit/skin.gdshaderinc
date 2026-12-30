@@ -87,9 +87,12 @@ void fragment() {
 	float n = far.b * 5.0 + part * 7.0; float f = fract(n);
 	vec2 u = at / metres + own; vec2 ux = dx / metres; vec2 uy = dy / metres;
 	vec2 one = u + shift(floor(n)); vec2 two = u + shift(floor(n) + 1.0); float mixed = smoothstep(0.35, 0.65, f);
-	vec3 scan = mix(textureGrad(diff, one, ux, uy).rgb, textureGrad(diff, two, ux, uy).rgb, mixed);
-	vec3 a = mix(textureGrad(arm, one, ux, uy).rgb, textureGrad(arm, two, ux, uy).rgb, mixed);
-	vec3 bend = mix(textureGrad(nor, one, ux, uy).xyz, textureGrad(nor, two, ux, uy).xyz, mixed);
+	// Over most of it only one of the two is seen, and looking up the other would cost as much as all the rest.
+	vec2 mostly = mixed < 0.5 ? one : two; vec3 scan = textureGrad(diff, mostly, ux, uy).rgb; vec3 a = textureGrad(arm, mostly, ux, uy).rgb; vec3 bend = textureGrad(nor, mostly, ux, uy).xyz;
+	if (mixed > 0.0 && mixed < 1.0) {
+		vec2 less = mixed < 0.5 ? two : one; float much = min(mixed, 1.0 - mixed);
+		scan = mix(scan, textureGrad(diff, less, ux, uy).rgb, much); a = mix(a, textureGrad(arm, less, ux, uy).rgb, much); bend = mix(bend, textureGrad(nor, less, ux, uy).xyz, much);
+	}
 	vec3 mean = textureLod(diff, vec2(0.5), 16.0).rgb; float even = textureLod(arm, vec2(0.5), 16.0).g;
 	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83, dy * 0.83);
 	vec3 m = texture(marks, UV2).rgb;

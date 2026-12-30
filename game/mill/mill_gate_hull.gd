@@ -19,6 +19,9 @@ var _here := false
 var _wide := PLANET.x
 var _paint: ShaderMaterial
 var _star: MeshInstance3D
+## How far the strap has let go of what hangs in the middle, 0 to 1; the ring's own room looks here as well.
+var freed := -1.0
+const FREES := 4.0
 var _boat: Node3D
 ## The way the boat takes, told from the weigh house, from where she lay off the lock: out past the house, up over the ring, and down through it.
 const UP_OVER := 170.0
@@ -62,7 +65,8 @@ func _sails(eye: Vector3) -> void:
 func step() -> void: if not _built and game.gate.anybody(): _build()
 
 
-func show_as(_dt: float) -> void:
+func show_as(dt: float) -> void:
+	var loose := float(not game.sim.gate.ring.strap); freed = loose if freed < 0.0 else move_toward(freed, loose, dt / FREES)
 	var v := game.sim.voyage; var here := game.gate.here(); var off := v.ring(); visible = here or not game.yards.here() and not game.kettle.here() and not game.parasol.here() and off.length() < MillVoyage.SEEN
 	if here != _here: _turned(here)
 	_planet()
@@ -72,7 +76,7 @@ func show_as(_dt: float) -> void:
 	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far)); _speck.scale = Vector3.ONE * maxf(1.0, far / 1500.0)
 	if near and not here: _paint.set_shader_parameter("turn", basis.orthonormalized()); _paint.set_shader_parameter("scale", basis.get_scale().x); _paint.set_shader_parameter("middle", global_transform * MillRing.MIDDLE); _paint.set_shader_parameter("sun_way", MillGate.LIE.inverse() * _sun.z); MillRingLook.star_turned(_star, eye)
-	if near: MillRingRoom.star(_star, game.sim.forty.wide); _paint.set_shader_parameter("way_light", MillRingLook.shines(game.sim.forty.wide)); _sails(eye)
+	if near: MillRingRoom.star(_star, MillRingLook.looks(game.sim.forty.wide, freed)); _paint.set_shader_parameter("way_light", MillRingLook.shines(game.sim.forty.wide)); _sails(eye)
 	if near: _ship.visible = here and v.here == MillVoyage.LAST and not v.going(); _ship.lit(game.sim.on.commons)
 
 

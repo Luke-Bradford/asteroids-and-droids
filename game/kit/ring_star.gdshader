@@ -61,5 +61,5 @@ void fragment() {
 	float line = max(mouth * 0.007, px * 0.6); float edge = exp(-pow((b - mouth) / line, 2.0)) * min(1.0, mouth * 0.010 / line) * (0.6 + 0.4 * noise(vec3(way * 3.0, 3.0))); col += vec3(0.17, 0.20, 0.19) * edge; back += vec3(0.17, 0.20, 0.19) * edge;
 	// While it is shut one sees a point: as bright as it is, and no bigger than an eye makes of it.
 	float dot_ = max(px * 1.15, mouth); float point = exp(-b * b / (dot_ * dot_)) * smoothstep(px * 6.0, px * 1.5, mouth);
-	ALBEDO = mix(back, col, in_ * (1.0 - smoothstep(px * 3.0, px * 1.0, mouth))) + mix(vec3(1.0), own_sun, 0.8) * point * 0.9;
+	ALBEDO = mix(back, col, in_ * (1.0 - smoothstep(px * 3.0, px * 1.0, mouth))) + mix(vec3(1.0), own_sun, 0.8) * point * clamp(mouth / 0.12, 0.45, 1.3);
 }
