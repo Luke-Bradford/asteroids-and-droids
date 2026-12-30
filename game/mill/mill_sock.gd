@@ -72,7 +72,7 @@ func _init(sill: Vector3, hangs: Vector3) -> void:
 	_front = _put("SockFront"); _put("SockBack"); _inner = _light(4.2, LAYER); _spill = _light(5.0, ~LAYER); look.tell("by_air", true)
 	add_child(_strips); _strips.top_level = true; _strips.position = hangs; var rail := look.put("StripRail", Vector3(0, RAIL_Y, 0)); _strips.add_child(rail)
 	for k in STRIPS:
-		var at := Vector3(-0.034 + 0.068 * (k % 2), RAIL_Y - 0.02, -0.5 * EACH * (STRIPS - 1) + EACH * k); var s := look.put("StripA" if k % 3 != 1 else "StripB", at, 0.0 if k % 4 < 2 else 180.0); s.extra_cull_margin = 1.0; _strips.add_child(s); _strip.append(s)
+		var at := Vector3(-0.034 + 0.068 * (k % 2), RAIL_Y - 0.02, -0.5 * EACH * (STRIPS - 1) + EACH * k); var s := look.put("StripA" if k % 3 != 1 else "StripB", at, 0.0 if k % 4 < 2 else 180.0); s.extra_cull_margin = 1.0; _strips.add_child(s); _strip.append(s); s.set_instance_shader_parameter("which", float(k))
 		var r := look.put("StripRod"); r.scale = Vector3(0.6, 0.6, 1.0); _strips.add_child(r); _rods.append(r); _swing.append(Vector2.ZERO); _speed.append(Vector2.ZERO)
 	look.tell("by_air", true); _through.resize(MOST); visible = false; _strips.visible = false
 
@@ -138,7 +138,16 @@ func _part(folk: Array, dt: float) -> void:
 		for p in all:
 			var d := p - _strips.position; var off := mine.z - d.z; if absf(off) > 0.42: continue
 			var to := clampf(d.x + 0.34, 0.0, 0.85) * smoothstep(0.42, 0.20, absf(off)) * smoothstep(0.85, 0.55, d.x); if to > pull.x: pull = Vector2(to, (0.16 if off >= 0.0 else -0.16) * minf(1.0, to * 3.0)); hard = 60.0
-		var t := minf(dt, 0.05); _speed[k] += ((pull - _swing[k]) * hard - _speed[k] * (STOPS if hard < 50.0 else 11.0)) * t; _swing[k] += _speed[k] * t; var s := _swing[k]; var turned := absf(_strip[k].rotation.y) > 1.0
+		var t := minf(dt, 0.05); _speed[k] += ((pull - _swing[k]) * hard - _speed[k] * (STOPS if hard < 50.0 else 11.0)) * t; _swing[k] += _speed[k] * t
+	# None goes through the next: one of the row behind takes those before it along, and is stopped by them when it swings back.
+	for k in range(0, STRIPS, 2):
+		for j: int in [k - 1, k + 1]:
+			if j < 0 or j >= STRIPS: continue
+			var by := _swing[k].x - _swing[j].x - 0.012; if by <= 0.0: continue
+			if _swing[k].x > 0.0: _swing[j].x += by; _speed[j].x = maxf(_speed[j].x, _speed[k].x)
+			else: _swing[k].x -= by; _speed[k].x = minf(_speed[k].x, _speed[j].x)
+	for k in STRIPS:
+		var mine := _strip[k].position; var s := _swing[k]; var turned := absf(_strip[k].rotation.y) > 1.0
 		_strip[k].set_instance_shader_parameter("swung", -s if turned else s); _rods[k].position = mine + Vector3(s.x, -HANGS + 0.035 + s.length_squared() * 0.30, s.y); _rods[k].rotation.z = atan(s.x * 1.6 / HANGS)
 
 

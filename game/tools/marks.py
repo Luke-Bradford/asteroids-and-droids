@@ -2610,7 +2610,7 @@ def sat_on(seed, size=820, inner=0.335, outer=0.425, half=0.5):
 
 def sock():
     """On the cloth passage the boat runs out to the crew's lock, and on the seat for a hoop by the great plant's last coil."""
-    yield "feed", words(["FEED, OUT"], STENCIL, 190, CREAM, much=0.30, spread=3)
+    yield "feed", words(["FEED, OUT"], STENCIL, 190, CREAM, much=0.10, spread=3)
     yield "seat", plate(["From the last coil", "Set the hoop square, then let go"], CREAM, BLACK, 44, "FEED, OUT", much=0.10, foot="11 x")
     yield "track1", sat_on(1)
     yield "claws", plate(["All six claws", "Then air", "Then the door"], (196, 146, 34), BLACK, 46, "BEFORE ANYBODY", much=0.16)

@@ -7,7 +7,7 @@ const float STRANDS = 8.0; const float LAY = 9.0;
 varying vec2 at;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-void vertex() { at = runs(UV, VERTEX); }
+void vertex() { at = runs(UV, VERTEX); bends(UV.y, VERTEX, NORMAL, TANGENT); }
 void fragment() {
 	if (over(at.y)) discard;
 	float s = at.x * STRANDS - at.y * LAY; float f = fract(s) - 0.5; float crown = sqrt(max(0.0, 1.0 - 4.0 * f * f));

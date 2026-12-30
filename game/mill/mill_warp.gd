@@ -19,6 +19,8 @@ var _hauled := -1.0
 var _slack := 0.0
 var _now := 0.0
 const SWAYS := 0.35
+## From so far before the ring it is bent round it: runs.gdshaderinc's.
+const BENDS := 0.30
 
 
 ## Which lengths of it have their skin: from, to.
@@ -33,7 +35,8 @@ func _init() -> void:
 	add_child(_taut); add_child(_loose); var bits := Image.create(int(LONG * EVERY), 1, false, Image.FORMAT_R8)
 	for s in skins(): for k in range(int(s.x * EVERY), int(s.y * EVERY)): bits.set_pixel(k, 0, Color.WHITE)
 	var there := ImageTexture.create_from_image(bits); var straight: Array[Vector3] = []; for k in int(LONG / 0.6) + 1: straight.append(Vector3(0, k * 0.6, 0))
-	_path = _wander(); for lot: Array in [[_taut, straight], [_loose, _path]]:
+	_path = _wander(); var fine: Array[Vector3] = []; for k in 20: fine.append(Vector3.DOWN * (k * 0.03))
+	fine.append_array(_path.slice(2)); for lot: Array in [[_taut, straight], [_loose, fine]]:
 		for thick: float in [MillDray.CORE, MillDray.SKIN]:
 			var p := ShaderMaterial.new(); p.shader = load("res://mill/rope.gdshader" if thick == MillDray.CORE else "res://mill/rope_skin.gdshader"); _paints.append(p); if thick == MillDray.CORE: p.set_shader_parameter("fresh", Vector3(0.100, 0.086, 0.064)); p.set_shader_parameter("bleached", Vector3(0.270, 0.240, 0.185)); p.set_shader_parameter("thrown_at", 0.20) # drawn through her rollers it is wrung clean
 			if thick == MillDray.SKIN: p.set_shader_parameter("skinned", there); p.set_shader_parameter("all_", LONG); p.set_shader_parameter("age", load("res://assets/marks/age.png")); p.set_shader_parameter("nor", load("res://assets/textures/Rubber004/nor.jpg"))
@@ -63,11 +66,18 @@ func lies(ring: Vector3, idle: float, dt: float) -> void:
 	if not (is_equal_approx(long, _hauled) and is_equal_approx(idle, _slack)): _tell(long, idle, _taut.basis.inverse() * hangs)
 	for k in _beads.instance_count:
 		var m := (k + 0.6) * MillDray.BEADS; var way := d / long; var at := MillTender.FROM + way * m + hangs * sin(PI * minf(1.0, m / long))
-		if m > long: var s := m - long; var j := clampi(int(s / STEP), 0, _path.size() - 2); way = (_path[j + 1] - _path[j]).normalized(); at = ring + _path[j].lerp(_path[j + 1], fposmod(s / STEP, 1.0)) + _sway(s)
+		if m > long - BENDS: var s := m - long + BENDS; var j := clampi(int(s / STEP), 0, _path.size() - 2); way = (_path[j + 1] - _path[j]).normalized(); at = ring + _path[j].lerp(_path[j + 1], fposmod(s / STEP, 1.0)) + _sway(s)
 		_beads.set_instance_transform(k, Transform3D(Basis(Quaternion(Vector3.UP, way)), at))
+
+
+## Where it goes through an upright plane so far out from the ship: the place.
+func through(x: float) -> Vector3:
+	var way := _taut.basis.y; var t := (x - MillTender.FROM.x) / way.x; return MillTender.FROM + way * t + Vector3(0, -0.5, 0) * _slack * sin(PI * t / _hauled)
 
 
 func _tell(long: float, idle: float, sag: Vector3) -> void:
 	_hauled = long; _slack = idle
-	for k in 2: _paints[k].set_shader_parameter("shown", Vector2(0.0, long + 0.05)); _paints[k].set_shader_parameter("long_", long); _paints[k].set_shader_parameter("sags", sag)
-	for k in [2, 3]: _paints[k].set_shader_parameter("slid", long); _paints[k].set_shader_parameter("shown", Vector2(0.0, LONG))
+	for k in 2: _paints[k].set_shader_parameter("shown", Vector2(0.0, long - BENDS)); _paints[k].set_shader_parameter("long_", long); _paints[k].set_shader_parameter("sags", sag)
+	# One line, though it is two pieces: a strand of the one goes on in the other.
+	var way := _taut.basis.y; var after := Basis(Quaternion(Vector3.DOWN, way)); var strand := _taut.basis * Vector3.FORWARD; var turn := atan2(strand.dot(after.x), strand.dot(after.z)) / TAU
+	for k in [2, 3]: _paints[k].set_shader_parameter("comes", way); _paints[k].set_shader_parameter("round_by", -turn); _paints[k].set_shader_parameter("slid", long - BENDS); _paints[k].set_shader_parameter("shown", Vector2(0.0, LONG))

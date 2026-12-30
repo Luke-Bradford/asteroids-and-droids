@@ -157,7 +157,7 @@ func _lies(dt: float) -> void:
 	_her.process_mode = Node.PROCESS_MODE_DISABLED if gone else Node.PROCESS_MODE_INHERIT; var seat: StaticBody3D = game.view.bodies.dray; (seat.get_parent() as Node3D).visible = not off; seat.collision_layer = 0 if off else 1; (game.view.levers.dray as Node3D).visible = not off
 	var plant := game.sim.in_place(MillTender.seat("dray")); if game.things.has(plant): (game.things[plant] as Node3D).visible = not off
 	# Her line comes in through the ring under her hatch, and goes out behind her. Once she has gone it lies where she let go of it.
-	_taut.visible = off; _taut.lies(MillTender.lies(MillForty.OFF if gone else f.berth) + MillTender.CLEAT, smoothstep(0.0, 25.0, f.since) if gone else 0.0, dt)
+	_taut.visible = off; _taut.lies(MillTender.lies(MillForty.OFF if gone else f.berth) + MillTender.CLEAT, smoothstep(0.0, 25.0, f.since) if gone else 0.0, dt); _rail.crossed(_taut.through(_rail.out()) if off else Vector3.INF)
 	_cloth.position.x = MillTender.lies(f.berth).x + SILL; _cloth.position.y = MillTender.lies(f.berth).y; _cloth.visible = off and not gone; _cloth.hang(f.cloth > 0.6); _cloth.lies(f.cloth); _cloth.show_as(f, game.forty.folk.filter(func(p: MillPeople) -> bool: return p.visible).map(func(p: MillPeople) -> Vector3: return p.position), dt)
 	_bars.collision_layer = 1 if f.cloth > 0.3 else 0; _across.collision_layer = 1 if f.cloth >= 1.0 else 0; _sounds(f)
 	var near := f.berth >= 1.0; if near != _near: _near = near; game.air.at("thump", MillPorch.AT + Vector3(6.0, 1.2, 0), 1.1, 0.42, 60.0); game.air.tremor = maxf(game.air.tremor, 0.22)

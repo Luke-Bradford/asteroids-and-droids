@@ -6,7 +6,7 @@ uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotr
 uniform sampler2D age : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float all_ = 162.0; uniform float thrown_at = 0.20; // see rope.gdshader
 varying vec2 at;
-void vertex() { at = runs(UV, VERTEX); }
+void vertex() { at = runs(UV, VERTEX); bends(UV.y, VERTEX, NORMAL, TANGENT); }
 void fragment() {
 	float a = at.x * 6.28318; float rag = (abs(sin(a * 2.0 + floor(at.y / 9.0) * 3.1) + 0.6 * sin(a * 5.0 + floor(at.y / 9.0))) - 0.7) * 0.13;
 	if (over(at.y) || texture(skinned, vec2((at.y + rag) / all_, 0.5)).r < 0.5) discard;

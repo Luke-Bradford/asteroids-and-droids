@@ -22,6 +22,8 @@ const VIEWS := {
 	"rail": [Vector3(25.4, 0.05, 111.4), Vector3(27.4, 0.5, 115.0), 1.0, 0.0, 0.0, MillForty.BOARDS],
 	"glow": [Vector3(26.0, 0.05, 110.6), Vector3(26.0, 1.3, Z), 1.0, 1.0, 40.0, MillForty.BOARDS],
 	"haul": [Vector3(26.6, 0.05, 118.0), Vector3(30.1, -0.4, 115.5), 1.0, 0.0, 0.0, MillForty.BOARDS],
+	"ring": [Vector3(28.5, -1.7, 113.7), Vector3(30.1, -0.75, 115.5), 1.0, 0.0, 0.0, MillForty.BOARDS],
+	"passes": [Vector3(26.6, 0.05, 116.6), Vector3(27.4, 0.6, 118.1), 1.0, 0.0, 0.0, MillForty.BOARDS],
 	"tail": [Vector3(36.0, 6.0, 96.0), Vector3(58.0, -4.0, 118.0), 0.93, 0.0, 72.0, MillForty.WAITS],
 	"seat": [Vector3(0.4, -0.95, 2.6), Vector3(0, -0.1, 0), 0.0, 0.0, 0.0, MillForty.HERE],
 	"seat2": [Vector3(-1.2, -0.95, 0.9), Vector3(0, 0.0, -0.3), 0.0, 0.0, 0.0, MillForty.HERE],
@@ -49,13 +51,13 @@ func _initialize() -> void:
 func _so(v: Array, on := 0.0) -> void: var f := g.sim.forty; f.berth = v[2]; f.cloth = v[3]; f.crossed = v[4] + (on if v[4] > 0.0 and v[5] == MillForty.BOARDS else 0.0); f.phase = v[5]; f.since = 80.0
 
 
-## What a picture costs the card, with what goes out from her and without, and how much of it her skins take up.
+## What a picture costs the card, with what goes out from her and without, and how much of it her skins take up. The two take turns, twelve short
+## lots of each, and the quick frames count: whatever else is at work on the card slows some of them and hastens none.
 func _times(name: String, v: Array) -> void:
-	var it := root.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(it, true); var out: Array[String] = []; var d := g.dray
-	for shown: bool in [true, false, true, false]:
-		var all := PackedFloat32Array(); var cpu := PackedFloat32Array()
-		for k in 90:
-			_so(v, 1.6); await process_frame; for n: Node3D in [d._cloth, d._cloth._strips, d._taut]: if not shown: n.visible = false
-			await RenderingServer.frame_post_draw; if k > 20: all.append(RenderingServer.viewport_get_measured_render_time_gpu(it)); cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(it))
-		all.sort(); cpu.sort(); out.append("%s %.2f ms, cpu %.2f" % ["with" if shown else "without", all[all.size() / 2], cpu[cpu.size() / 2]])
+	var it := root.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(it, true); var d := g.dray; var card: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]; var cpu: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]
+	for lot in 24:
+		for k in 16:
+			_so(v, 1.6); await process_frame; for n: Node3D in [d._cloth, d._cloth._strips, d._taut]: if lot % 2: n.visible = false
+			await RenderingServer.frame_post_draw; if k > 5: card[lot % 2].append(RenderingServer.viewport_get_measured_render_time_gpu(it)); cpu[lot % 2].append(RenderingServer.viewport_get_measured_render_time_cpu(it))
+	var out: Array[String] = []; for k in 2: card[k].sort(); cpu[k].sort(); out.append("%s %.2f ms, cpu %.2f" % [["with", "without"][k], card[k][card[k].size() / 5], cpu[k][cpu[k].size() / 5]])
 	print("TIMES ", name, ": ", "; ".join(out), "; pictures in memory %d MB" % int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0))
