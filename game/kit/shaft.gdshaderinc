@@ -2,6 +2,7 @@
 // round. What the shaft lies on throws some of it back: along the deck, and up to the shade, which is bright film and sends it down again as a
 // soft light from everywhere above. mill/mill_parasol_deck.gd says where light lies just now. Lengths are metres from the foot of her mast.
 uniform vec3 ground = vec3(3000.0, 0.0, 3000.0); // where in the world that foot is
+uniform mat3 lies = mat3(1.0);                  // and the world as she lies in it: whoever is on the way to her sees her turned
 uniform vec4 pools[8];                          // a place light lies on, and how much it throws back
 uniform int pooled = 0;
 uniform float shade = 0.05;                     // what comes down off the back of the shade
