@@ -1,7 +1,7 @@
 class_name MillFortyRoom
 extends Node3D
 ## The room behind the welded door, as one is in it, and those who come out of it: the weld going, the leaves, forty beds, whoever has the day, and
-## where they all are once they are up. What is so is MillForty's business. Plain so far.
+## where they all are once they are up. What is so is MillForty's business. What the room is made of: tools/blender/forty_room.py; how it is lit: Fitted.
 
 const AT := Vector3(0, 0, 158)
 ## Half its width, how high it is, from where to where, and the way in.
@@ -38,7 +38,16 @@ const PLACES: Array = [[Vector3(0.62, 0, 160.6), -90, true], [Vector3(0.62, 0, 1
 	[Vector3(11.5, 0, 129.4), -90, false], [Vector3(11.5, 0, 130.6), -90, false], [Vector3(11.4, 0, 131.7), -110, false], [Vector3(-4.6, 0, 137.4), -65, false], [Vector3(-3.3, 0, 131.2), -130, false], [Vector3(4.9, 0, 133.6), 100, false], [Vector3(3.6, 0, 138.8), 45, false], [Vector3(0.4, 0, 140.2), 5, false],
 	[Vector3(-11.6, 0, 125.2), 90, false], [Vector3(-11.6, 0, 126.6), 90, false], [Vector3(-11.6, 0, 140.0), 90, false], [Vector3(-11.4, 0, 135.4), 75, false], [Vector3(-11.4, 0, 120.4), 100, false], [Vector3(7.4, 0, 146.2), 150, false], [Vector3(8.2, 0, 147.0), 100, false], [Vector3(6.9, 0, 147.3), -20, false],
 	[Vector3(-7.0, 0, 145.0), 200, false], [Vector3(-7.9, 0, 144.0), 280, false], [Vector3(2.4, 0, 154.4), 200, false], [Vector3(-3.0, 0, 154.9), 160, false], [Vector3(6.2, 0, 122.3), 30, false], [Vector3(7.1, 0, 121.6), 80, false], [Vector3(-5.6, 0, 122.6), 330, false], [Vector3(-6.6, 0, 121.7), 290, false], [Vector3(9.6, 0, 135.2), 95, false], [Vector3(-9.0, 0, 130.0), 85, false], [Vector3(4.6, 0, 150.4), 170, false], [Vector3(-4.2, 0, 149.8), 185, false]]
-const WARM := Color(1.0, 0.72, 0.44)
+const WARM := Color(1.0, 0.75, 0.50)
+const ROOM := "forty_room"
+## What stops the light that is outside from coming in, and is not seen: none of this room's own lamps is to throw a shadow by it.
+const SHUTS := MillGateRoom.SHUTS
+## The lamp on the table, what comes out of its open end and what comes through the sleeve; and the one clipped to a post, where the writing goes on.
+const LAMP := Vector3(1.63, 1.12, 3.55)
+const CLIP := Vector3(1.79, 2.71, 1.22)
+const WRITES := Vector3(2.44, 2.33, 0.75)
+## How brightly the room's own lamps burn with one up, and with all of them.
+const NIGHT := Vector2(2.4, 2.9)
 ## How far off talk is heard, and how often there is any; and between one breath of the room and the next.
 const TALKS := 17.0
 const BREATHES := 3.4
@@ -58,6 +67,9 @@ var _glows: MultiMeshInstance3D
 var _path: PackedVector3Array = []
 var _torch: MeshInstance3D
 var _lit: OmniLight3D
+var _fit: Fitted
+var _lamps: Node3D
+var _day_bright := 0.0
 var _slip: Node3D
 var _day := -1
 var _was := -1
@@ -192,46 +204,48 @@ func _open_wall() -> void:
 
 func _build() -> void:
 	_built = true; _open_wall(); var w := DOOR.x + 0.02; var h := DOOR.y + 0.02
-	# The way through, and the shell: floor, roof, walls.
-	_box(Vector3(-w, -0.3, -0.30), Vector3(w, 0.0, FROM), "deck"); for s: float in [-1.0, 1.0]: for z: Vector2 in [Vector2(-0.10, POCKET.x), Vector2(POCKET.y, FROM)]: _box(Vector3(s * w, 0, z.x), Vector3(s * (w + 0.2), h, z.y), "liner_dark")
-	_box(Vector3(-w - 0.2, h, -0.10), Vector3(w + 0.2, h + 0.2, FROM), "liner_dark")
-	_box(Vector3(-HALF, -0.3, FROM), Vector3(HALF, 0, TO), "deck"); _box(Vector3(-HALF, HIGH, FROM), Vector3(HALF, HIGH + 0.2, TO), "liner"); _box(Vector3(-HALF - 0.2, 0, FROM), Vector3(-HALF, HIGH, TO), "liner"); _box(Vector3(HALF, 0, FROM), Vector3(HALF + 0.2, HIGH, TO), "liner"); _box(Vector3(-HALF, 0, TO), Vector3(HALF, HIGH, TO + 0.2), "liner")
-	_box(Vector3(-HALF, 0, FROM - 0.05), Vector3(-w, HIGH, FROM), "liner"); _box(Vector3(w, 0, FROM - 0.05), Vector3(HALF, HIGH, FROM), "liner"); _box(Vector3(-w, h, FROM - 0.05), Vector3(w, HIGH, FROM), "liner")
-	# Beds in two tiers, and a post between each and the next.
-	for s: float in [-1.0, 1.0]:
-		for t: float in TIERS:
-			var z1 := FIRST + EACH * IN_ROW - 0.06; _box(Vector3(s * (BED_X - 0.45), t - 0.24, FIRST - 0.04), Vector3(s * HALF, t - 0.02, z1), "tan"); _box(Vector3(s * (BED_X - 0.46), t - 0.03, FIRST - 0.04), Vector3(s * (BED_X - 0.43), t + 0.05, z1), "steel", false)
-		for k in IN_ROW + 1: var z := FIRST - 0.06 + EACH * k; _box(Vector3(s * (BED_X - 0.46), 0, z - 0.03), Vector3(s * (BED_X - 0.40), 2.55, z + 0.03), "frame", false); _box(Vector3(s * (BED_X - 0.40), 0.3, z - 0.012), Vector3(s * HALF, 2.55, z + 0.012), "liner", false)
+	# What can be bumped into, and keeps the light out: the way through, and the shell.
+	_shut_in(Vector3(-w, -0.3, -0.30), Vector3(w, 0.0, FROM)); for s: float in [-1.0, 1.0]: for z: Vector2 in [Vector2(-0.10, POCKET.x), Vector2(POCKET.y, FROM)]: _shut_in(Vector3(s * w, 0, z.x), Vector3(s * (w + 0.2), h, z.y))
+	_shut_in(Vector3(-w - 0.2, h, -0.10), Vector3(w + 0.2, h + 0.2, FROM))
+	_shut_in(Vector3(-HALF, -0.3, FROM), Vector3(HALF, 0, TO)); _shut_in(Vector3(-HALF, HIGH, FROM), Vector3(HALF, HIGH + 0.2, TO)); _shut_in(Vector3(-HALF - 0.2, 0, FROM), Vector3(-HALF, HIGH, TO)); _shut_in(Vector3(HALF, 0, FROM), Vector3(HALF + 0.2, HIGH, TO)); _shut_in(Vector3(-HALF, 0, TO), Vector3(HALF, HIGH, TO + 0.2))
+	_shut_in(Vector3(-HALF, 0, FROM - 0.05), Vector3(-w, HIGH, FROM)); _shut_in(Vector3(w, 0, FROM - 0.05), Vector3(HALF, HIGH, FROM)); _shut_in(Vector3(-w, h, FROM - 0.05), Vector3(w, HIGH, FROM))
+	# Beds in two tiers, and the table of whoever has the day.
+	for s: float in [-1.0, 1.0]: for t: float in TIERS: _solid(Vector3(s * (BED_X - 0.45), t - 0.24, FIRST - 0.04), Vector3(s * HALF, t - 0.02, FIRST + EACH * IN_ROW - 0.06))
+	var t := TABLE; _solid(t + Vector3(-0.40, 0.70, -0.95), t + Vector3(0.40, 0.74, 0.95)); for z: float in [-0.85, 0.85]: _solid(t + Vector3(-0.05, 0, z - 0.05), t + Vector3(0.05, 0.70, z + 0.05))
 	for k in IN_ROW * 4:
-		var c := MeshInstance3D.new(); c.position = bed(k); c.material_override = MillPeople.cloth(k * 3 + k / 7); c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(c); _covers.append(c); var p := bed(k); _box(p + Vector3(-0.24, 0.0, 1.60), p + Vector3(0.24, 0.07, 1.84), "pad", false)
-	# Everybody a day each, in turn: strokes along both walls, over the upper beds, and round once.
-	_strokes()
-	# The table of whoever has the day: a lamp with a sleeve pulled over it, a cup, something to boil water on.
-	var t := TABLE; _box(t + Vector3(-0.40, 0.70, -0.95), t + Vector3(0.40, 0.74, 0.95), "crew_grey" if Hall.PAINTS.has("crew_grey") else "bone"); for z: float in [-0.85, 0.85]: _box(t + Vector3(-0.05, 0, z - 0.05), t + Vector3(0.05, 0.70, z + 0.05), "frame")
-	_box(t + Vector3(-0.17, 0.74, -0.92), t + Vector3(0.17, 0.80, -0.60), "iron", false); _box(t + Vector3(-0.10, 0.80, -0.86), t + Vector3(0.10, 0.98, -0.66), "steel", false)
-	for p: Array in PLACES.slice(0, 3): _stool((p[0] as Vector3) - AT + Vector3(0, 0, 0))
-	for k in [MillSleep.SITS, MillSleep.SITS + 1]: _stool(MillSleep.STALLS[k] - AT)
-	var post := t + Vector3(0.18, 0.74, 0.55); _box(post - Vector3(0.012, 0, 0.012), post + Vector3(0.012, 0.36, 0.012), "bronze", false); var shade := MeshInstance3D.new(); var cone := CylinderMesh.new(); cone.top_radius = 0.055; cone.bottom_radius = 0.13; cone.height = 0.20; cone.cap_top = false; cone.cap_bottom = false; shade.mesh = cone; shade.position = post + Vector3(0, 0.40, 0)
-	var glows := StandardMaterial3D.new(); glows.albedo_color = Color(0.5, 0.36, 0.22); glows.emission_enabled = true; glows.emission = Color(1.0, 0.55, 0.24); glows.emission_energy_multiplier = 0.55; glows.cull_mode = BaseMaterial3D.CULL_DISABLED; glows.roughness = 1.0; shade.material_override = glows; shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(shade)
-	# What it throws down through the open end, and what comes through the sleeve.
-	var down := SpotLight3D.new(); down.position = post + Vector3(0, 0.42, 0); down.rotation_degrees.x = -90; down.spot_angle = 58; down.spot_range = 5.0; down.light_color = WARM; down.light_energy = 5.0; down.shadow_enabled = true; add_child(down)
-	var round := OmniLight3D.new(); round.position = post + Vector3(-0.25, 0.55, 0); round.light_color = WARM; round.light_energy = 1.25; round.omni_range = 17.0; round.omni_attenuation = 1.0; round.shadow_enabled = true; round.light_size = 0.12; round.light_specular = 0.3; add_child(round)
-	_sleepers()
+		var c := MeshInstance3D.new(); c.position = bed(k); c.material_override = MillPeople.cloth(k * 3 + k / 7); c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(c); _covers.append(c)
+	_dress(); _sleepers()
 
 
-func _stool(at: Vector3) -> void: _box(at + Vector3(-0.18, 0.42, -0.18), at + Vector3(0.18, 0.46, 0.18), "tan_pale", false); _box(at + Vector3(-0.03, 0.02, -0.03), at + Vector3(0.03, 0.42, 0.03), "steel", false); _box(at + Vector3(-0.15, 0, -0.15), at + Vector3(0.15, 0.02, 0.15), "steel", false)
+func _solid(from: Vector3, to: Vector3) -> void: MillSolid.box(self, (to - from).abs(), (from + to) * 0.5)
+## A side of the room as the light outside finds it. Nobody sees it: what they see is drawn.
+func _shut_in(from: Vector3, to: Vector3) -> void: var m := _box(from, to, "liner"); m.layers = SHUTS; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
-func _strokes() -> void:
-	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; var q := QuadMesh.new(); q.size = Vector2(0.006, 0.085); m.mesh = q; var rng := RandomNumberGenerator.new(); rng.seed = 41; var all: Array[Transform3D] = []
-	for s: float in [-1.0, 1.0]: for row in 3:
-		var z := FIRST; while z < TO - 0.4:
-			var hand := rng.randf_range(-0.22, 0.22); var tall := rng.randf_range(0.75, 1.2)
-			for k in 5:
-				var on := Basis(Vector3.UP, -s * PI * 0.5) * Basis(Vector3.BACK, hand + rng.randf_range(-0.05, 0.05) + (1.15 if k == 4 else 0.0)); all.append(Transform3D(on.scaled_local(Vector3(1, tall * (1.4 if k == 4 else 1.0), 1)), Vector3(s * (HALF - 0.004), 2.72 + row * 0.16 + rng.randf_range(-0.01, 0.01), z + (0.017 * k if k < 4 else 0.026))))
-			z += rng.randf_range(0.105, 0.135)
-	m.instance_count = all.size(); for k in all.size(): m.set_instance_transform(k, all[k])
-	var ink := StandardMaterial3D.new(); ink.albedo_color = Color(0.03, 0.03, 0.035); ink.roughness = 0.8; ink.cull_mode = BaseMaterial3D.CULL_DISABLED; var i := MultiMeshInstance3D.new(); i.multimesh = m; i.material_override = ink; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(i)
+## Every piece of it where the drawing says it goes, and its lamps.
+func _dress() -> void:
+	_fit = Fitted.new(ROOM); var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/%s/%s.json" % [ROOM, ROOM])).stands
+	for n: String in _fit.pieces:
+		if not n.begins_with("Forty"): continue
+		for q: Array in told.get(n, [[0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]]):
+			var m := _fit.put(n); m.transform = Transform3D(Vector3(q[3], q[4], q[5]), Vector3(q[6], q[7], q[8]), Vector3(q[9], q[10], q[11]), Vector3(q[0], q[1], q[2])); m.layers = MillGateRoom.UNSUNNED
+			# What is never seen of it was not drawn, so its shadow is thrown by either side of what was. The shell throws none on itself, and nor does cloth as thin as a sheet, whose one side would lie in the shade of the other.
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if n in ["FortyFloor", "FortyEnd", "FortyFront", "FortyTally", "FortySleeve", "FortyWay", "FortyHung", "FortyLine"] or n.begins_with("FortyWall") or n.begins_with("FortyCeil") else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+			m.set_instance_shader_parameter("which", float(absi(hash(m.position)) % 97)); add_child(m)
+			if n == "FortySleeve": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "forty_sleeve": m.set_surface_override_material(k, _glowing())
+	_lamps = Node3D.new(); add_child(_lamps); _fit.light_up(_lamps, AABB(Vector3(-HALF, 0, FROM), Vector3(HALF * 2.0, HIGH, TO - FROM)), AT, 5.0)
+	# What the lamp on the table throws down through its open end, and what comes through the sleeve; and the writing lamp, that is turned to the wall.
+	var down := SpotLight3D.new(); down.position = LAMP; down.rotation_degrees.x = -90; down.spot_angle = 44; down.spot_angle_attenuation = 0.6; down.spot_range = 5.0; down.light_energy = 2.8
+	var round := OmniLight3D.new(); round.position = LAMP + Vector3(0, 0.02, 0); round.light_energy = 2.2; round.omni_range = 15.0; round.omni_attenuation = 1.0; round.light_specular = 0.35
+	var over := SpotLight3D.new(); _lamps.add_child(over); over.position = CLIP; over.look_at_from_position(CLIP, WRITES, Vector3.UP); over.spot_angle = 62; over.spot_angle_attenuation = 0.8; over.spot_range = 5.0; over.light_energy = 1.6
+	for l: Light3D in [down, round, over]: l.light_color = WARM; l.shadow_enabled = true; l.light_size = 0.10; l.shadow_bias = 0.03; if l.get_parent() == null: _lamps.add_child(l)
+	for l: Node in _lamps.get_children(): if l is Light3D: (l as Light3D).shadow_caster_mask &= ~SHUTS
+	game.sun.light_cull_mask &= ~MillGateRoom.UNSUNNED
+
+
+## Knitted wool with a lamp behind it: light where it is thin and near the lamp, and dark in its folds.
+static func _glowing() -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://kit/wool_lit.gdshader"); m.set_shader_parameter("diff", load("res://assets/textures/Fabric063/diff.jpg")); m.set_shader_parameter("lamp", LAMP); return m
 
 
 ## Who is still under their cover: nobody in the first bed for a hundred years, and then the second, and the rest as it falls.
@@ -355,7 +369,12 @@ func show_as(dt: float) -> void:
 	if _slip != null: _slip.visible = f.trust >= MillForty.SLIP
 	var hot := f.weld > 0.0 and f.open < 1.0 and f.trust == MillForty.OPENS; _glows.visible = hot; var burns := hot and f.weld < 1.0; _torch.visible = burns; _lit.visible = burns
 	if hot: _burn(f, dt)
-	if not _built or not _near(game.camera.position): return
+	if not _built: return
+	# As more of them are up the room's own lamps are turned up, one notch after another.
+	var near := _near(game.camera.position) and f.open > 0.0; _lamps.visible = near; var bright := lerpf(NIGHT.x, NIGHT.y, clampf(f.up / 40.0, 0.0, 1.0)) if f.phase != MillForty.GONE else NIGHT.x; _day_bright = bright if _day_bright == 0.0 or dream_time() else move_toward(_day_bright, bright, dt * 0.05)
+	if near: _fit.shine(1.0, snappedf(_day_bright, 0.02))
+	else: _fit.leave()
+	if not _near(game.camera.position): return
 	_breath -= dt
 	if _breath <= 0.0 and within(game.camera.position) and f.up < MillForty.MANY and f.phase == MillForty.HERE: _breath = BREATHES * randf_range(0.5, 1.4); var b := bed(_order[randi_range(f.up, MillForty.MANY - 1)]); game.air.at("breath", AT + b + Vector3(0, 0.1, 1.7), 0.35, randf_range(0.72, 0.95), 7.0)
 	_talk -= dt
