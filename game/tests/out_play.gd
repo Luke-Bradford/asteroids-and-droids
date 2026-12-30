@@ -19,6 +19,28 @@ func _deck() -> void:
 	await put(Vector3(24.6, 0.05, 44.0)); var n := g.sim.add("OreIron", Vector3(24.6, 1.4, 45.4)); g._embody(n); var t: MillItem = g.things[n]; await idle(0.2); t.linear_velocity = Vector3.ZERO; await idle(2.0); check(t.position.y > 1.2, "nor does a lump: %s" % t.position)
 
 
+## Thrown as hard as one can, out where nothing stops it, at the ship and at every place she goes to: it may be lost, but never the ship with it.
+func _thrown() -> void:
+	for at: Vector3 in [Vector3(24.6, 3.0, 44.0), MillTurn.STILL + Vector3(-5.0, 0, 0), MillKettle.AT + Vector3(-9.0, 1.0, 0), MillParasol.AT + MillParasol.PORCH, MillGate.AT + Vector3(0, 6.0, -12.0)]:
+		await put(at); var n := g.sim.add("OreIron", at + Vector3(0, 1.5, 0)); g._embody(n); var t: MillItem = g.things[n]; await idle(0.2); t.linear_velocity = Vector3(1, 2, -1).normalized() * 9.0
+		var c := g.sim.add("PartFuse", at + Vector3(0.5, 1.5, 0)); g._embody(c); (g.things[c] as MillItem).position = at + Vector3(1500, 0, 0)
+		await idle(15.0); print("  after 15 s: %.1f m off, going %.1f m/s" % [(g.things[n] as Node3D).position.distance_to(at), (g.things[n] as RigidBody3D).linear_velocity.length()] if g.things.has(n) else "  gone"); g.keep(); check(MillSim.new().restore(JSON.parse_string(JSON.stringify(g.sim.save()))), "thrown from %s it is at %s, and the ship can be put away" % [at, (g.things[n] as Node3D).position.round() if g.things.has(n) else "no place"])
+		check(MillTurn.somewhere(g.sim.items[n].at, MillWire.FAR) and MillTurn.somewhere(g.sim.items[c].at, MillWire.FAR), "both are somewhere: %s, %s" % [g.sim.items[n].at, g.sim.items[c].at])
+	await _flung()
+
+
+## However fast, and from whatever cause, nobody is ever told of or put away at no place: the other droid would take the ship's word for nonsense, and go home.
+func _flung() -> void:
+	for fast: Vector3 in [Vector3(90000, -160000, -20000), Vector3(0, 900, 0)]:
+		await put(Vector3(58.0, 20.0, 60.0)); g.body.velocity = fast; var nowhere := 0
+		for k in 90: await physics_frame; nowhere += int(not MillTurn.somewhere(g.sim.me.at, MillWire.FAR)); g.keep(); nowhere += int(not MillTurn.somewhere(g.sim.me.at, MillWire.FAR))
+		check(nowhere == 0, "flung at %d m/s it is always somewhere (%d times not)" % [fast.length(), nowhere]); check(await until(func() -> bool: return g.floats.jets.brought == MillJets.NOT and not g.rock.lost(g.body.position), 60.0), "and is had back: %s" % is_so())
+	# Put somewhere else in the middle of being brought over, and out of it by a hop at that moment: it leaves as fast as the way goes, and no faster.
+	await put(MillTurn.STILL + Vector3(-5.0, 0, 0)); g.floats.fetched(); await idle(4.0); check(g.floats.over.on == MillOver.HOME, "on its way home"); var fastest := 0.0
+	g.body.position = Vector3(-300, 200, 900); for k in 20: await physics_frame; fastest = maxf(fastest, g.body.velocity.length())
+	check(fastest < 200.0, "%.0f m/s at most" % fastest)
+
+
 ## Adrift with gas.
 func _gas() -> void:
 	await put(Vector3(48.0, 14.0, 60.0)); await idle(0.4); check(g.floats.loose() and not g.floats.near, "adrift: " + is_so()); check(["W", "Gas 100%"] in g.hud.keys, "said in one word: %s" % [g.hud.keys]); await face(Vector3(80, 14, 60)); key(KEY_W, true); await idle(0.6); _still("puff"); await idle(1.6); key(KEY_W, false)

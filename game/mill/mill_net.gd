@@ -72,7 +72,7 @@ func setup(g: MillGame, l: MillLink) -> void:
 	if host:
 		link.joined.connect(_let_in); if link.up: _let_in()
 	else:
-		_kept = link.whole.save; link.whole = {}; mate.arrive(sim.bodies[0].me.at); _armed = sim.armed; _dressed = sim.worn.duplicate(); link.send({"k": "here"})
+		_kept = link.whole.save; link.whole = {}; mate.arrive(sim.bodies[0].me.at); _armed = sim.armed; _dressed = sim.worn.duplicate(); link.send({"k": "here"}); link.settled()
 
 
 ## Nobody else is aboard.
@@ -125,7 +125,7 @@ func settle(dt: float) -> void:
 func _hear(m: Dictionary) -> void:
 	match m.k:
 		"pose": if mate.here and MillWire.is_pose(m, sim): mate.hear(m)
-		"here": if host and not mate.here and not _known.is_empty(): mate.arrive(sim.bodies[1].me.at); game.hud.tell("Another droid is awake.", "good"); game.menu.refresh()
+		"here": if host and not mate.here and not _known.is_empty(): link.settled(); mate.arrive(sim.bodies[1].me.at); game.hud.tell("Another droid is awake.", "good"); game.menu.refresh()
 		"ask": if host and mate.here and m.get("n") is int: _seen = maxi(_seen, m.n); if MillWire.may_ask(m.get("verb"), m.get("args"), sim): _do(m.verb, m.args)
 		"state": if not host and m.get("seen") is int and m.get("d") is Dictionary and m.get("hands") is Dictionary: _due.append(m); if not MillWire.merge(_kept, m.d): game.go_home("What the ship says makes no sense.")
 		"moves": if not host: _heard_moves(MillWire.moves_in(m.get("f")))
@@ -137,7 +137,7 @@ func _hear(m: Dictionary) -> void:
 
 ## Somebody has given the word: the ship as it is, all of it.
 func _let_in() -> void:
-	hands = {"item": -1, "end": []}; _seen = 0; _told = {}; _events = []; _moved = {}; _still = {}; mate.leave(); game.keep(); sim.bodies[1].me = {"at": game.beside(), "yaw": game.yaw, "pitch": 0.0}; _known = sim.save().duplicate(true); link.send({"k": "whole", "save": _known, "time": sim.time})
+	hands = {"item": -1, "end": []}; _seen = 0; _told = {}; _events = []; _moved = {}; _still = {}; mate.leave(); game.keep(); var apart := sim.first_night() and game.body.position.y > MillSim.UP_THERE; sim.bodies[1].me = {"at": MillSim.WAKES_BELOW if apart else game.beside(), "yaw": -PI * 0.5 if apart else game.yaw, "pitch": 0.0}; _known = sim.save().duplicate(true); link.send({"k": "whole", "save": _known, "time": sim.time})
 
 
 ## The rules have told of something. What that droid did itself it has seen already.
@@ -237,8 +237,10 @@ func _perform(verb: String, args: Array) -> void:
 		"lie": if hands.item < 0 and hands.end.is_empty() and args[0] < MillSleep.STALLS.size() and mate.reaches(MillDream.sees(args[0]), ARM): sim.lie(args[0])
 		"link": if hands.item < 0 and hands.end.is_empty() and args[0] < MillFire.HOOPS and mate.reaches(MillFire.grip(args[0]), ARM): sim.link(args[0])
 		"sow": if hands.item == args[0]: sim.items[args[0]].at = mate.at + Vector3(0, 1, 0); sim.sow(args[0])
+		"pick": if hands.item < 0 and hands.end.is_empty(): sim.pick()
 		"tap": if hands.item < 0 and hands.end.is_empty() and args[0] < 2 and mate.reaches(MillAftRoom.grip(args[0]), ARM): sim.tap(args[0])
 		"mast": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillParasol.AT + MillParasol.LEVER, ARM): sim.mast()
+		"knock": if mate.reaches(args[0], ARM + 0.6): sim.knock(args[0])
 		"wrist": sim.wrist()
 		"lean": sim.lean()
 		"unstrap": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillRing.HANDLE, ARM): sim.unstrap()

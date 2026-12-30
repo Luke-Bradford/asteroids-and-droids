@@ -7,6 +7,7 @@ extends RefCounted
 ## How one can have ended: its tank burst; a foot let go; it was sold and swept clean; or it was switched off by hand, and waits.
 const ENDS: Array[String] = ["tank", "foot", "sold", "waiting"]
 const FEW := 3
+const DRILLER := "foot"
 ## Where a thing is that lies on a rock the ship is not beside: this, and which rock. Its place is then told from the rock's middle.
 const ON := "rock:"
 ## A droid this near has seen what became of it.
@@ -44,8 +45,10 @@ var deals := 0
 
 ## Which rock has which: {rock: how it ended}. Never the first rock, whose light is already lit and whose boat is gone.
 static func dealt(by: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new(); rng.seed = hash([by, "picks"]); var rocks := range(1, MillBelt.ROCKS.size()); var ends := ENDS.duplicate(); var out := {}
+	var rng := RandomNumberGenerator.new(); rng.seed = hash([by, "picks"]); var rocks := range(1, MillBelt.SHOAL); var ends := ENDS.duplicate(); var out := {}
 	for k in FEW: out[rocks.pop_at(rng.randi_range(0, rocks.size() - 1))] = ends.pop_at(rng.randi_range(0, ends.size() - 1))
+	# The one with the drill in it is always among them, for there is no other drill.
+	if DRILLER in ends: out[out.keys().back()] = DRILLER
 	return out
 
 
@@ -257,13 +260,16 @@ func lay(s: MillSim) -> void:
 static func out(p: Vector3) -> bool: return p.x > MillReel.OVER and not MillTender.HULL.grow(6.0).has_point(p - MillTender.AT)
 
 
-## The ship goes: what is out there stays by the rock it is by.
+## The ship goes: what is out there stays by the rock it is by. The other ships are thousands of metres off in the numbers, and what lies aboard
+## one, or adrift by her, is hers and no rock's.
 func part(s: MillSim) -> void:
-	for i: Dictionary in s.items.values(): if i.where == "world" and out(i.at) and not MillTurn.within(i.at): i.where = ON + str(s.belt.here); i.at -= s.belt.middle(s.belt.here)
+	var rock := s.belt.middle(s.belt.here); var near := func(p: Vector3) -> bool: return p.length() < MillWire.FAR and p.distance_to(rock) < MillWire.FAR
+	for i: Dictionary in s.items.values(): if i.where == "world" and out(i.at) and near.call(i.at): i.where = ON + str(s.belt.here); i.at -= rock
 
 
-## The ship has come: what is on this rock can be got at.
+## The ship has come: what is on this rock can be got at. There are places with no rock, and the last of them is a long way off then.
 func come(s: MillSim) -> void:
+	if s.belt.middle(s.belt.here).length() > MillWire.FAR: return
 	for i: Dictionary in s.items.values(): if i.where == ON + str(s.belt.here): i.where = "world"; i.at += s.belt.middle(s.belt.here)
 
 

@@ -409,7 +409,7 @@ func _handle(things: Dictionary, up: bool, dt: float) -> void:
 		if _squaring <= 0.0: _pick = minf(1.0, _pick + dt / PICKING)
 		var t := smoothstep(0.50, 1.0, _pick); var to := global_transform * _bears()
 		if t < 1.0: to = _from.interpolate_with(to, t); to.origin.y += sin(t * PI) * 0.08
-		if state == "load" and _pick >= 1.0 and not _told: to = global_transform * model.rig.transform * _thrown(model.rig.transform.affine_inverse() * _bears())
+		if state == "load" and _pick >= 1.0 and not _told and not _slot.is_empty(): to = global_transform * model.rig.transform * _thrown(model.rig.transform.affine_inverse() * _bears())
 		if not _told: i.stand(to)
 	if state == "load" and _toss > LETS_GO: i = null
 	var into := (global_transform * model.rig.transform).affine_inverse()

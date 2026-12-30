@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|commons|tender|ship|parasol|house|ring|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|commons|tender|ship|parasol|ward|house|ring|over|berth|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -43,6 +43,11 @@ func _initialize() -> void:
 	if OS.get_environment("ONLY") == "parasol":
 		g.body.position = MillParasolRoom.WAKES; g._was_at = g.body.position; for f in 90: await process_frame
 		for q: Vector3 in [Vector3(6.4, 1.32, -14.6), Vector3(8.0, 1.2, -18.0), Vector3(2.6, 1.32, -4.6), Vector3(1.6, 1.32, 2.2), Vector3(-2.4, 1.32, 0.4), Vector3(-6.0, 1.32, 8.0), Vector3(12.0, 1.32, 2.0), Vector3(20.0, 1.32, -6.0), Vector3(24.4, 1.32, -8.0), Vector3(28.6, 1.32, -7.0), Vector3(33.4, 1.32, -11.5), Vector3(35.2, 1.32, -11.5), Vector3(33.4, 1.32, -4.0), Vector3(35.2, 1.32, 3.5), Vector3(33.6, 1.32, 9.0), Vector3(34.4, 1.32, 14.6), Vector3(34.6, 1.32, 16.8), Vector3(26.0, 1.32, 16.0), Vector3(24.4, 1.32, -20.0), Vector3(16.2, 1.32, -13.0), Vector3(16.2, 1.32, -17.0), Vector3(20.5, 1.32, -20.0), Vector3(16.2, 1.32, -23.4), Vector3(13.9, 1.32, -23.6), Vector3(18.6, 1.32, -23.6), Vector3(2.4, 9.0, 1.0), Vector3(3.0, 57.0, 1.6), Vector3(24.0, 58.4, 1.0)]: tom.append(MillParasol.AT + q)
+	# The ward at her side: the lobby, down the aisle and between the beds, both faces of the door, and what is behind the plate that is up.
+	if OS.get_environment("ONLY") == "ward":
+		g.sim.parasol.door = 1.0; g.body.position = MillParasol.AT + Vector3(39.7, 0.05, 8.0); g._was_at = g.body.position; for f in 90: await process_frame
+		if g.parasol.find_children("RoofLight*", "MeshInstance3D", true, false).is_empty(): load("res://dev/ward_aboard.gd").lined(g.parasol)
+		for q: Vector3 in [Vector3(37.4, 1.32, 14.6), Vector3(39.7, 1.32, 14.2), Vector3(42.2, 1.32, 13.6), Vector3(41.0, 1.32, 16.8), Vector3(37.4, 1.32, 17.0), Vector3(39.7, 1.32, 11.4), Vector3(37.4, 1.32, 11.6), Vector3(42.2, 1.32, 11.6), Vector3(39.7, 1.32, 6.0), Vector3(37.4, 1.32, 0.6), Vector3(41.9, 1.32, -1.9), Vector3(37.4, 1.32, -6.9), Vector3(39.4, 1.32, -9.6), Vector3(41.9, 1.32, -11.9), Vector3(39.7, 1.32, -15.4), Vector3(39.2, 1.32, -18.4), Vector3(41.6, 1.32, -18.6), Vector3(37.6, 0.7, -5.6)]: tom.append(MillParasol.AT + q)
 	# The weigh house: its floor, the pen, the gallery, the porch, close to each hoop and to the stones, and off down the wire.
 	if OS.get_environment("ONLY") == "house":
 		g.body.position = MillGate.WAKES; g._was_at = g.body.position; for f in 90: await process_frame
@@ -72,6 +77,12 @@ func _initialize() -> void:
 	if OS.get_environment("ONLY") == "over":
 		g.sim.voyage.here = MillVoyage.INNER; g.sim.voyage.bound = MillVoyage.INNER; g.sim.belt.off = g.sim.voyage.rocks(); g.body.position = Vector3(24.4, 0.05, 40.0); g._was_at = g.body.position; for f in 60: await process_frame
 		for q: Vector3 in [Vector3(48, -110, -38), Vector3(30, -54, -38), Vector3(20, -20, -38), Vector3(6, -5.5, -34), Vector3(13.5, -4.0, -30.5), Vector3(9, -4.5, -28.0), Vector3(-2, -9.5, -20), Vector3(9, 3, -30), Vector3(-14, -6, -26), Vector3(-26, -10, -26), Vector3(-34, -9, -17), Vector3(-44, -3, -10), Vector3(-34, 4, -8), Vector3(20, -9, -12), Vector3(21, -4, -4), Vector3(33, -14, -22), Vector3(33, -13, 2), Vector3(46, -5, -6), Vector3(12, -14, -9), Vector3(-4, -16, -8), Vector3(14, -24, 9), Vector3(5, -36, 12), Vector3(-3, -12, 10), Vector3(4, -11, 22), Vector3(-4, -15, 33), Vector3(9, -9, 32), Vector3(-10, -6, 30), Vector3(0, -2, 48), Vector3(0, 1, 38), Vector3(-24, -10, 24), Vector3(24, -9, 38), Vector3(-34, -34, 52), Vector3(10, 30, -20), Vector3(40, 50, 30)]: tom.append(Transform3D(MillParasol.LIE, MillParasol.PLACE) * q)
+	# Round the crew's lock with the boat at it: along her cloth, both ends of it, in under the strips, and the rollers her line goes through. And the seat for a hoop.
+	if OS.get_environment("ONLY") == "berth":
+		g.body.position = Vector3(25.0, 0.05, 100.0); g._was_at = g.body.position; g.sim.lock.wound = 1.0
+		for f in 90: var b := g.sim.forty; b.phase = MillForty.BOARDS; b.berth = 1.0; b.cloth = 1.0; b.crossed = 26.0; await process_frame
+		for q: Vector3 in [Vector3(25.6, 1.4, 105.0), Vector3(26.0, 1.4, 112.2), Vector3(23.2, 1.4, 112.6), Vector3(25.2, 1.4, 119.4), Vector3(22.9, 1.8, 118.0), Vector3(29.4, 2.2, 112.8), Vector3(29.4, 1.2, 118.4), Vector3(27.0, 4.6, 114.0), Vector3(26.0, -1.4, 115.5), Vector3(19.6, 1.4, 115.5), Vector3(24.0, 1.3, 115.5), Vector3(28.6, 1.3, 115.3), Vector3(29.6, -1.6, 114.6), Vector3(28.6, -2.4, 116.6)]: tom.append(q)
+		for q: Vector3 in [Vector3(0.4, 0.3, 1.6), Vector3(-1.1, 0.2, 0.7), Vector3(1.1, 0.1, 0.6), Vector3(0.9, 0.6, -0.4)]: tom.append(MillRing.post(0) * q)
 	if OS.get_environment("ONLY") in ["tom", "front", "homes"]: print("in it: ", g.yards.here(), " built ", g.yards._built, " the homes' side ", g.yards._tops)
 	if OS.get_environment("ONLY") in ["fire", ""]: for m in g.gallery._parts + g.deep._parts: m.visible = true
 	g.process_mode = Node.PROCESS_MODE_DISABLED; g.view.crew.visible = true; g.hud.visible = false; g.eye.tune(0.0, 0); _paint(root)

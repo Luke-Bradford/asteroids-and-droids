@@ -19,6 +19,8 @@ const CURL := 7
 var _needle: MeshInstance3D
 var _paints: Array[ShaderMaterial] = []
 var _hub: Node3D
+var _all: Array[Node3D] = []
+var _hidden := false
 
 
 func _init(hub: Node3D, paint: ShaderMaterial, skins: Fitted) -> void:
@@ -43,8 +45,8 @@ static func dressed(piece: String, skins: Fitted) -> Mesh:
 
 func _plain(m: GeometryInstance3D) -> void: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.layers = MillParasolDeck.LAYER
 func _hang(mesh: Mesh, paint: Material, up: float) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.mesh = mesh; m.position.y = MillGlare.HIGH + up; m.material_override = paint; _plain(m); m.custom_aabb = AABB(Vector3(-MillGlare.OVER, -1.5, -MillGlare.OVER), Vector3(MillGlare.OVER * 2.0, 2.0, MillGlare.OVER * 2.0)); _hub.add_child(m); return m
-func _many(many: MultiMesh, up: float) -> MultiMeshInstance3D: var m := MultiMeshInstance3D.new(); m.multimesh = many; m.position.y = MillGlare.HIGH + up; _plain(m); m.custom_aabb = AABB(Vector3(-MillGlare.OVER, -1.5, -MillGlare.OVER), Vector3(MillGlare.OVER * 2.0, 2.0, MillGlare.OVER * 2.0)); _hub.add_child(m); return m
+	var m := MeshInstance3D.new(); m.mesh = mesh; m.position.y = MillGlare.HIGH + up; m.material_override = paint; _plain(m); m.custom_aabb = AABB(Vector3(-MillGlare.OVER, -1.5, -MillGlare.OVER), Vector3(MillGlare.OVER * 2.0, 2.0, MillGlare.OVER * 2.0)); _hub.add_child(m); _all.append(m); return m
+func _many(many: MultiMesh, up: float) -> MultiMeshInstance3D: var m := MultiMeshInstance3D.new(); m.multimesh = many; m.position.y = MillGlare.HIGH + up; _plain(m); m.custom_aabb = AABB(Vector3(-MillGlare.OVER, -1.5, -MillGlare.OVER), Vector3(MillGlare.OVER * 2.0, 2.0, MillGlare.OVER * 2.0)); _hub.add_child(m); _all.append(m); return m
 func _lip_paint(layer: int, cut: bool) -> ShaderMaterial: var p := ShaderMaterial.new(); p.shader = load("res://kit/shade_lip.gdshader"); p.set_shader_parameter("layer", float(layer)); p.set_shader_parameter("cut", cut); _paints.append(p); return p
 func _tell(what: String, value: Variant) -> void: for p in _paints: p.set_shader_parameter(what, value)
 
@@ -68,7 +70,13 @@ static func now(p: ShaderMaterial, g: MillGlare) -> void:
 ## What is torn, laced and cut has changed.
 func is_now(g: MillGlare) -> void:
 	for p in _paints: now(p, g)
-	_needle.visible = g.laced < 1.0; _needle.position = Vector3(lerpf(MillGlare.IN, MillGlare.OUT, g.laced) + 0.35, MillGlare.HIGH - 0.10, 0.02); _needle.rotation_degrees = Vector3(24, 18, -38)
+	_needle.visible = g.laced < 1.0 and not _hidden; _needle.position = Vector3(lerpf(MillGlare.IN, MillGlare.OUT, g.laced) + 0.35, MillGlare.HIGH - 0.10, 0.02); _needle.rotation_degrees = Vector3(24, 18, -38)
+
+
+## Somebody else draws it just now.
+func hide_as(yes: bool) -> void:
+	_hidden = yes; for m in _all: m.visible = not yes
+	if yes: _needle.visible = false
 
 
 func turns(angle: float) -> void: _tell("turned", angle)

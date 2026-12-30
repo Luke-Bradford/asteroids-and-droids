@@ -38,6 +38,8 @@ var _other := 0
 var _door := {}
 var _wrong := 0
 var _begun := 0.0
+## The way in from another house, once it has been asked for.
+var way: MillWay
 
 
 static func open_to(tree: SceneTree) -> MillLink: shut(); now = MillLink.new(); now.name = "Link"; tree.root.add_child(now); return now
@@ -53,6 +55,12 @@ func serve(port := answers_at) -> String:
 	_peer.peer_connected.connect(func(id: int) -> void: _door[id] = WAITS; _patience(id)); _peer.peer_disconnected.connect(_gone); return ""
 
 
+## Let them in from another house too.
+func widely() -> MillWay:
+	if way == null: way = MillWay.new(); add_child(way)
+	return way
+
+
 func call_up(address: String, what: String, port := PORT) -> String:
 	host = false; guest_word = what.strip_edges().to_upper(); address = address.strip_edges(); if address == "" or address.length() > 200: return "It needs an address."
 	# "10.0.0.4:5000": somebody whose way in is another number than usual.
@@ -61,8 +69,13 @@ func call_up(address: String, what: String, port := PORT) -> String:
 	_begun = 0.0; _peer.peer_connected.connect(func(id: int) -> void: _other = id; _patience(id); send({"k": "hello", "speaks": SPEAKS, "word": guest_word})); _peer.peer_disconnected.connect(_gone); return ""
 
 
-## Building the hall takes seconds, and nobody is hung up on for that.
-func _patience(id: int) -> void: var p := _peer.get_peer(id); if p != null: p.set_timeout(32, 15000, 40000)
+## Silence that is put up with, in milliseconds, before the line is taken for dead. A machine that builds the hall says nothing while it does,
+## which on an old one is most of a minute: until it has said that it is there, it is waited for.
+const BUILDS := Vector2i(90000, 150000)
+const TALKS := Vector2i(15000, 40000)
+func _patience(id: int, how := BUILDS) -> void: var p := _peer.get_peer(id); if p != null: p.set_timeout(32, how.x, how.y)
+## Both halls stand.
+func settled() -> void: if _other != 0: _patience(_other, TALKS)
 
 
 func _gone(id: int) -> void:

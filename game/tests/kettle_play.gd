@@ -83,6 +83,10 @@ func _coat() -> void:
 	g.sim.worn.append(MillMap.COAT); c.warm = MillChill.FULL; g._dress(); var d := DroidModel.make("repair"); d.scale = Vector3.ONE * MillArms.SIZE; d.position = at(0, 0, -4.4); g.add_child(d); d.wake(true); DroidModel.coat(d, true); await idle(3.0); await face(at(0, 0.9, -4.4)); await idle(0.6); _still("other")
 	await put(at(0.35, 0.05, -3.2)); await face(at(-0.1, 0.75, -4.4)); await idle(0.6); _still("near"); d.queue_free(); await put(at(-0.75, 0.05, -10.4)); await face(MillLock.grip(16)); await idle(0.4); ice(MillKettle.DOOR).ice = 0.0; key(KEY_E, true); await idle(0.9); _still("winds"); key(KEY_E, false)
 	var n := g.sim.add(MillMap.COAT, at(0.1, 0.4, -9.2)); g._embody(n); await put(at(0.1, 0.05, -8.1)); await face((g.things[n] as MillItem).global_position); await idle(0.6); _still("folded")
+	# And off again where one is dressed: back aboard, by the list.
+	give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "printer"); await put(MillMap.place("printer", Vector3(0.0, 0.05, 3.3))); g._open_list(); await frames(3)
+	var off: Array = range(g.hud.list.size()).filter(func(k: int) -> bool: return g.hud.list[k].get("off", "") == MillMap.COAT); check(off.size() == 1, "it can be asked for: %s" % [g.hud.list.map(func(l: Dictionary) -> String: return l.name)]); if off.is_empty(): return
+	g.hud.picked = off[0]; await tap(KEY_ENTER); check(not g.sim.wears(MillMap.COAT) and g.hud.list.is_empty(), "off it comes"); var lies := g.sim.items.keys().filter(func(k: int) -> bool: return g.sim.items[k].kind == MillMap.COAT and g.things.has(k) and (g.things[k] as Node3D).global_position.distance_to(g.body.position) < 3.0); check(not lies.is_empty(), "and lies by the printer")
 
 
 const MID := MillLongWay.MID

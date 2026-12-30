@@ -220,11 +220,25 @@ func fix(n: int, at: Transform3D, where: Vector3, face: Vector3, other := -1) ->
 	if items[n].where != "world" or not items[n].has("steel"): return -1
 	var t := Transform3D(Basis(at.basis.get_rotation_quaternion()), at.origin); items[n].at = t.origin; items[n].turn = t.basis.get_rotation_quaternion()
 	if other < 0:
-		var into := t.affine_inverse(); for p: Dictionary in MillSteel.weld(where, face): p.at = into * p.at; items[n].steel.pins.append(p)
+		var into := t.affine_inverse(); var pins := MillSteel.weld(where, face); for p: Dictionary in pins: p.at = into * p.at
+		if not takes_weld(n, [[where, face, -1]]) or not MillSteel.can_be_kept(MillSteel.whole(items[n].steel.parts, [], pins)): return -1
+		items[n].steel.pins.append_array(pins)
 		_say("fixed", {"item": n, "at": where}); return n
 	if other == n or not items[other].has("steel") or items[other].where != "world": return -1
-	var one := MillSteel.together(items[other].steel, Transform3D(Basis(items[other].turn as Quaternion), items[other].at), items[n].steel, t, where); items[n].where = "gone"; items[other].where = "gone"
+	var one := MillSteel.together(items[other].steel, Transform3D(Basis(items[other].turn as Quaternion), items[other].at), items[n].steel, t, where); if not MillSteel.can_be_kept(one.steel): return -1
+	items[n].where = "gone"; items[other].where = "gone"
 	var made := add("Steel", one.shift); items[made].steel = one.steel; _say("joined", {"item": made, "from": [n, other], "at": where}); return made
+
+
+## Would a steel welded to all of these still be small enough to be kept? Each is a place, the way it faces, and the other steel or -1 for the ship.
+func takes_weld(n: int, spots: Array) -> bool:
+	var all := [n]; var pins := 0
+	for f: Array in spots:
+		if f[2] < 0: pins += 3
+		elif items.has(f[2]) and items[f[2]].has("steel") and not f[2] in all: all.append(f[2])
+	var parts := 0; var joins := all.size() - 1
+	for i: int in all: parts += items[i].steel.parts.size(); joins += items[i].steel.joins.size(); pins += items[i].steel.pins.size()
+	return MillSteel.fits(parts, joins, pins)
 
 
 ## A pin has given way.
@@ -391,8 +405,9 @@ func uncuttable(n: int) -> String:
 	var kind: String = items[n].kind
 	if kind == "Canister": return "Hydride, under pressure. Not with a torch."
 	if kind == "Bars": return "That is as good as metal gets. The ship would take it whole."
-	if kind == "Husk": return "The ship could learn from that, whole."
+	if kind == "Husk" or MillMap.LEARNS.has(kind) and not flags.has(MillMap.LEARNS[kind]): return "The ship could learn from that, whole."
 	if kind == "Steel": return ""
+	if kind in MillGarden.SORTS: return "Somebody could eat that."
 	if kind == MillFloe.BLOCK: return "Ice, and in nobody's way."
 	if kind == MillGarden.SEED: return "Not that. Not after they left it."
 	return "" if kind.begins_with("Junk") or kind.begins_with("Ore") or kind.begins_with("Sled") or kind == "Rubble" or MillMap.INTO.has(kind) else "That still works."
@@ -425,6 +440,7 @@ func haul(n: int) -> String:
 	return ""
 
 
+func pick() -> String: return garden.pick(self)
 func sow(n: int) -> String: return garden.sow(self, n)
 func heavy(n: int) -> bool: return weight(n) > MillMap.LIFTS
 ## It is somewhere that nothing falls, and anybody can move it.
@@ -435,7 +451,8 @@ func adrift(n: int) -> bool: return tender.adrift(self, items[n].at)
 func grind(n: int, bay := "grinder") -> bool:
 	if items[n].where == "gone" or bay not in MillMap.BAYS or not working(bay) or items[n].kind in MillMap.WHOLE: return false
 	items[n].where = "gone"; var got := gets(n)
-	if items[n].kind == "Husk" and not flags.has("climber"): flags.climber = true; _say("learned", {"shape": "climber"})
+	if items[n].kind == "Husk" and not flags.has("climber"): flags.climber = true; _say("learned", {"kind": "Husk"})
+	var was: String = MillMap.LEARNS.get(items[n].kind, ""); if was != "" and not flags.has(was): flags[was] = true; _say("learned", {"kind": items[n].kind})
 	for m: String in got: store[m] += got[m]
 	flags.ground = true; _say("ground", {"item": n, "got": got}); return true
 
@@ -448,7 +465,7 @@ func wanted() -> Array[String]:
 	first.append_array(rest); return first
 
 
-func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (kind != "Gyre" or flags.has("gyre")) and (kind not in ["PartLead", "PartPipe"] or flags.has("gallery")) and (kind != MillMap.COAT or voyage.knows(self, MillVoyage.OUTER))
+func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (not MillMap.LEARNS.has(kind) or flags.has(MillMap.LEARNS[kind])) and (kind != "Gyre" or flags.has("gyre")) and (kind not in ["PartLead", "PartPipe"] or flags.has("gallery")) and (kind != MillMap.COAT or voyage.knows(self, MillVoyage.OUTER))
 
 
 ## The machine that is waiting for this part, or "".
@@ -622,6 +639,7 @@ func working(id: String) -> bool:
 
 ## Throw a machine's switch. Says why not, or "".
 func lever(id: String) -> String:
+	if not on.has(id): return ""  # The ring and the phases take cables, and have no switch.
 	if on[id]:
 		if id == "pilot" and tripped: tripped = false; _say("lever", {"machine": id, "on": true}); _solve(); return ""
 		on[id] = false; _say("lever", {"machine": id, "on": false}); _solve(); return ""
@@ -690,7 +708,7 @@ func step(dt: float) -> void:
 		if items[n].kind != "Flask" or items[n].where == "gone" or not (items[n].fuel > 0.0 or items[n].where == "rack"): continue
 		if items[n].where != "rack": items[n].fuel = maxf(0.0, items[n].fuel - dt / BOILS)
 		elif pumping() and items[n].fuel < 1.0: items[n].fuel = minf(1.0, items[n].fuel + dt / FILLS); if items[n].fuel == 1.0: _say("filled", {"machine": "coolant"})
-	if belt.step(dt): flags.moved = true; picks.come(self); intake.laid = MillIntake.aim_of(belt.middle(belt.here)); intake.fresh(); _say("berthed", {"rock": belt.here})
+	if belt.step(dt): flags.moved = true; picks.come(self); intake.faces(belt); intake.fresh(); _say("berthed", {"rock": belt.here})
 	for n: int in items: if items[n].has("steel") and items[n].where == "world": 
 		MillSteel.thaw(items[n].steel, dt)
 		# Aboard the Kettle time goes by hers, and she has seen to it.
@@ -722,7 +740,7 @@ func leaves() -> String:
 	return "Somebody is still out there. The ship waits." if bodies.any(func(b: Dictionary) -> bool: return MillPick.out(b.me.at)) else ""
 ## Let go of this rock and make for another. Why not, or nothing.
 func cast_off(k: int) -> String:
-	if voyage.here != "shoal" or voyage.going(): return "There is no rock here."
+	if voyage.here != "shoal" or voyage.going(): return "There is no other rock here."
 	var no := leaves(); if no == "" and k == belt.here: no = "It is already there."
 	if no == "" and not belt.going(): picks.part(self)
 	return belt.go(k) if no == "" else no
@@ -738,18 +756,20 @@ func reel_mind(what: int) -> String: return reel.mind(acting, what)
 
 ## Into a stall, out of it, for how long, and off to sleep. Why not, or nothing.
 func lie(stall: int) -> String:
-	var no := sleep.lie(acting, stall) if stall < MillSleep.SITS or forty.waits() else "There is nobody to sit with."; if no == "" and stall < MillSleep.HERS: flags.lain = true; if voyage.going() and not sleep.asleep: sleep.span = MillSleep.TILL
+	var no := sleep.lie(acting, stall) if not MillSleep.stool(stall) or forty.waits() else "There is nobody to sit with."; if no == "" and (stall < MillSleep.HERS or MillSleep.chair(stall)): flags.lain = true; if voyage.going() and not sleep.asleep: sleep.span = MillSleep.TILL
 	return no
 func rise() -> String: return sleep.rise(acting)
 func span_to(k: int) -> String:
 	if sleep.asleep or sleep.lies[acting] < 0: return "Not now."
-	sleep.span = clampi(k, 0, sleep.choices(self) - 1); sleep.willing = [false, false]; return ""
+	var may := sleep.may(self).filter(func(one: int) -> bool: return one <= k); sleep.span = 0 if may.is_empty() else may.back(); sleep.willing = [false, false]; return ""
 func doze() -> String: return sleep.doze(self, acting)
 ## Turn one of the taps at the Kettle's plant the other way.
 func tap(k: int) -> String:
 	if k < 0 or k > 1: return "There is no such tap."
 	kettle.aft.ways[k] = not kettle.aft.ways[k]; _say("tap", {"which": k, "out": kettle.aft.ways[k]}); return ""
 ## Throw the lever at the foot of the Parasol's mast the other way.
+## Strike the ship with a hand, so that whoever else is aboard hears where one is. It goes through metal, and so it is heard outside too.
+func knock(p: Vector3) -> String: _say("knock", {"at": p}); return ""
 func mast() -> String: parasol.held = not parasol.held; _say("mast", {"on": parasol.held}); return ""
 ## Put a stitch in her shade, from where one is. Why not, or nothing.
 func lace() -> String:
@@ -834,8 +854,17 @@ const MILL_OUT := Vector3(-7.6, 0.8, 24.6)
 # --- what to do next --------------------------------------------------------------------------
 
 ## What is wanted, and a nudge for whoever asks. Never where to go and what to press.
-const FOLLOW: Array[String] = ["Follow the boats", "They went for water, to where it is cold. The desk can find it now."]
+## While nothing has been woken but the first droid, another that comes aboard wakes where it was left: on the floor below, by the dead
+## pilot. What each needs is within reach of the other, and there is rubble in the stair between them.
+const WAKES_BELOW := Vector3(-8.2, 0.05, 18.0)
+const UP_THERE := 6.0
+func first_night() -> bool: return gives("pilot") == 0.0 and not flags.has("ground") and not flags.has("printed")
+
+
 func aim() -> Array[String]:
+	if not flags.has("balcony") and (me.at as Vector3).y < UP_THERE:
+		if gives("pilot") == 0.0: return ["Wake the pilot", "It is the pillar by you, and has nothing to live on."]
+		return ["Get some light", "What feeds the lamps above has come out of its socket."]
 	if not flags.has("balcony"): return ["Get some light", "One thing up here is still warm. Something used to be joined to it."]
 	if gives("pilot") == 0.0 and not flags.has("ground"):
 		if tripped: return ["Wake the pilot", "It was asked for more than it had."]
@@ -858,12 +887,7 @@ func aim() -> Array[String]:
 	if not flags.has("moved"): return ["Find a better rock", "The lance has eyes, and there are others out there."]
 	if voyage.going() and fire.lit: return ["Sleep", "It is %s to %s, and nothing here needs a hand." % [MillSleep.days_of(voyage.left()), MillVoyage.NAMES[voyage.bound]]]
 	if flags.has("lit") and not fire.lit: return ["Light the long fire again", "It went out, as they do."]
-	if voyage.here == MillVoyage.OUTER: return story.aim_cold(self)
-	if voyage.here == MillVoyage.INNER: return story.aim_bright(self)
-	if voyage.here == MillVoyage.LAST: return story.aim_gate(self)
-	if voyage.here == "yards": return ["Get aboard Long Tom", "All of it moves but one place."] if not flags.has("aboard") else (["Bring its heart home", "It is four tonnes, and down where things weigh."] if pot.where != MillPot.HOME else ((["The Yards are yours", "There is steel enough here for every hall she has."] if not flags.has("board") else FOLLOW) if flags.has("cast") else ["Cast something", "It stands on the deck by the mouth, and wants what only the fire gives."]))
-	if flags.has("board") and not flags.has("cold"): return FOLLOW
-	if flags.has("lit"): return ["Find who is left", "She can go again. The watch's desk knows of one place that still turns."] if not flags.has("sailed") else ["The works are yours", "There is power aboard for every hall she has."]
+	if flags.has("lit"): return story.onward(self)
 	if flags.has("under"):
 		if not wheels.up: return ["Wake the wheels", "They float, or they stand. What floats them must never stop, and one thing aboard never does."]
 		if wheels.loose.min() < 1.0 and not on.wheels: return ["Wake the wheels", "Each has its stop in."]
@@ -981,13 +1005,13 @@ func restore(d: Variant) -> bool:
 	bodies[0] = _as_body(d); bodies[1] = _as_body(d.mate) if d.has("mate") else _new_body(); raised = clampf(d.raised, 0.0, WINDS)
 	port = clampf(d.port, 0.0, 1.0); lock.wound = clampf(d.lock, -1.0, 1.0); tender.hatch = clampf(d.tender, 0.0, 1.0); reel = MillReel.new(); if d.has("reel"): reel.restore(d.reel)
 	if d.has("sleep"): sleep.restore(d.sleep)
-	wheels.restore(d.get("wheels", {"hatch": 0.0, "loose": [0.0, 0.0, 0.0], "held": [0.0, 0.0, 0.0]})); fire.restore(d.get("fire", MillFire.new().save())); turn.restore(d.get("turn", MillTurn.new().save())); pot.restore(d.get("pot", MillPot.new().save())); voyage.restore(d.get("voyage", MillVoyage.new().save())); belt.off = voyage.rocks()
+	wheels.restore(d.get("wheels", {"hatch": 0.0, "loose": [0.0, 0.0, 0.0], "held": [0.0, 0.0, 0.0]})); fire.restore(d.get("fire", MillFire.new().save())); turn.restore(d.get("turn", MillTurn.new().save())); pot.restore(d.get("pot", MillPot.new().save())); voyage.restore(d.get("voyage", MillVoyage.new().save()))
 	home = MillHome.new(); if d.has("home"): home.restore(d.home)
 	else: _stock()
 	heart.restore(d.get("heart", MillHeart.new().save())); kettle.restore(d.get("kettle", MillKettle.new().save())); parasol.restore(d.get("parasol", MillParasol.new().save())); sleeve.restore(d.get("sleeve", MillSleeve.new().save())); gate.restore(d.get("gate", MillGate.new().save())); forty.restore(d.get("forty", MillForty.new().save()))
 	garden = MillGarden.new(); if d.has("garden"): garden.restore(d.garden)
 	else: _left_there()
-	belt.restore(d.belt); rocks = {}; for k: Variant in d.rocks: rocks[int(str(k))] = d.rocks[k]
+	belt.restore(d.belt); voyage.tells(belt); rocks = {}; for k: Variant in d.rocks: rocks[int(str(k))] = d.rocks[k]
 	for k in 4: dug[k] = clampf(d.dug[k], 0.0, 999.0)
 	flags = {}; for f: Variant in d.flags: if f is String and (f as String).length() < 24: flags[f] = true
 	for w: String in MillMap.WRECKS: cuts[w] = d.cuts[w].map(func(x: float) -> float: return clampf(x, 0.0, 99.0))

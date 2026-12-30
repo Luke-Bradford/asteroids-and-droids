@@ -6,6 +6,10 @@ extends Node3D
 
 const PATH := "res://assets/models/parasol_hull/parasol_hull.glb"
 const SKIN := "res://assets/textures/parasol_hull/"
+## Her own shaders work out what the shaft does, so the lamp that is the shaft for all that is on the deck passes her by. And what the engine lights on
+## the deck, as long as it is seen from here: her own shaft lights it, and not the ship's sun.
+const LAYER := 1 << 15
+const LEE := 1 << 18
 const SMALL := "Small"
 const FINE := "Fine"
 ## What stands for what others draw when somebody is on her deck.
@@ -16,7 +20,7 @@ const FINE_SEEN := 450.0
 ## Paint: colour as light has it, how it shines, how much of it is metal, and what else is told to its shader.
 const PAINTS := {
 	"quilt": [Color(0.74, 0.73, 0.69), 0.34, 0.0, {"quilted": 1.0, "cell": Vector2(1.25, 1.14), "plate": Vector2(5.0, 4.56), "seam": 0.05, "tilt": 0.03, "rubs": 0.0, "burns": Color(0.62, 0.44, 0.27)}],
-	"hull": [Color(0.60, 0.595, 0.56), 0.45, 0.0, {"plate": Vector2(9.2, 3.4), "cell": Vector2(1.15, 3.4), "bow": 0.05, "tilt": 0.012, "burns": Color(0.74, 0.60, 0.42)}],
+	"hull": [Color(0.60, 0.595, 0.56), 0.45, 0.0, {"plate": Vector2(9.2, 3.4), "cell": Vector2(1.15, 3.4), "bow": 0.05, "tilt": 0.0, "uneven": 0.35, "burns": Color(0.74, 0.60, 0.42)}],
 	"under": [Color(0.115, 0.118, 0.116), 0.40, 0.2, {"plate": Vector2(6.0, 2.5), "bow": 0.07}],
 	"frame": [Color(0.145, 0.146, 0.142), 0.44, 0.3, {"bow": 0.0}],
 	"strut": [Color(0.36, 0.36, 0.345), 0.45, 0.1, {"blotch": 0.12}],
@@ -58,6 +62,12 @@ const SHADE := 2.5
 const NEVER := 0.40
 const STERN := 0.65
 const ALWAYS := 0.35
+## An eye that has a lamp's light on something near stops down for that, and all that is lit by less goes dark round it: how much of it is left, and
+## between how near and how far off her that is. Then too the lamp's shadows of her handholds are worth drawing.
+const HELD := 0.30
+const HOLDS := Vector2(9.0, 34.0)
+## All of her behind the deck, about.
+const BULK := AABB(Vector3(-32, -36, -52), Vector3(80, 34, 108))
 ## The rim: how wide the front skin's hem stands out past the others, at the most and the least, and how much brighter it is by the tear, where that
 ## skin has let go of the rest. Then how many pieces it is drawn in.
 const HEM := Vector2(0.16, 0.27)
@@ -75,6 +85,9 @@ static var _names: Array[String] = []
 var turns := Node3D.new()
 var _skins := {}
 var _copies: Array[Node3D] = []
+## What throws a shadow by a lamp that is near.
+var _throws: Array[GeometryInstance3D] = []
+var _lit := false
 var _tear: MeshInstance3D
 var _laced := -1.0
 var _holed := -1
@@ -89,7 +102,7 @@ func _init() -> void:
 	add_child(turns); var rim := _hang(_ribbon(_rim()), 0.0).material_override as ShaderMaterial; rim.set_shader_parameter("over", 6.0); rim.set_shader_parameter("ahead", 1.0); _hang(_ribbon(_parted()), -0.05, 2.0); _tear = _hang(ArrayMesh.new(), 0.1, 5.0, Vector2(70, 220)); _tear.custom_aabb = AABB(Vector3(-60, -1, -60), Vector3(120, 2, 120)); _loose()
 
 
-func _plain(m: GeometryInstance3D) -> void: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+func _plain(m: GeometryInstance3D) -> void: m.layers = LAYER; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
 
 func _piece(what: String, mesh: Mesh) -> void:
@@ -98,7 +111,17 @@ func _piece(what: String, mesh: Mesh) -> void:
 	if kind != "": m.visibility_range_end = SMALL_SEEN if kind == SMALL else FINE_SEEN; m.visibility_range_end_margin = 20.0
 	if what.begins_with("Glint"): m.extra_cull_margin = 40.0
 	if what.begins_with(COPY) or what.begins_with("Glint"): _copies.append(m)
-	add_child(m)
+	add_child(m); if what.begins_with(COPY) or what.begins_with("Glint") or what.begins_with("Signs"): return
+	if kind != FINE: _throws.append(m); return
+	# What is drawn thinner than a dot is let through, and what is let through throws nothing: the same again throws it.
+	var solid := MeshInstance3D.new(); solid.mesh = mesh; solid.layers = LAYER; solid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; solid.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; solid.material_override = StandardMaterial3D.new(); solid.visible = false; add_child(solid); _throws.append(solid)
+
+
+## Somebody's lamp is near enough to her for that.
+func _near(yes: bool) -> void:
+	if yes == _lit: return
+	_lit = yes; for m in _throws: if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: m.visible = yes
+	for m in _throws: if m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if yes else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _skin(what: String, kind: String) -> Material:
@@ -114,7 +137,7 @@ func _skin(what: String, kind: String) -> Material:
 	if s[3].has("burns"): var b: Color = s[3].burns; set.call("burns", Vector3(b.r, b.g, b.b))
 	if kind == FINE: return m
 	set.call("scan", load(Harrow.SKIN + "scan.jpg")); set.call("nor", load("res://assets/textures/blue_metal_plate/nor.jpg")); set.call("grime", Hall._dirt())
-	if kind == "": set.call("page", load(SKIN + "page.webp")); set.call("lamplight", load(SKIN + "light.webp"))
+	if kind == "": set.call("page", Pages.read(SKIN + "page.webp")); set.call("lamplight", Pages.read(SKIN + "light.webp"))
 	for p: String in s[3]: if p != "burns": set.call(p, s[3][p])
 	return m
 
@@ -208,9 +231,11 @@ static func lands(turn: float) -> float:
 
 
 ## `on_stern`: how much of the sun the ship behind her has just now, against what it is at the most. `aboard`: somebody is on her deck, and what is
-## up there is drawn by others.
-func show_as(g: MillGlare, on_stern: float, aboard: bool) -> void:
-	for c in _copies: c.visible = not aboard
-	turns.visible = not aboard; turns.rotation.y = -g.turn; var open := 1.0 - g.laced; var told := {"turned": g.turn, "laced": g.laced, "many": g.holes.size(), "shade": SHADE * lerpf(NEVER, 1.0, lands(g.turn)) * maxf(open, 0.1), "stern": STERN * lerpf(ALWAYS, 1.0, clampf(on_stern, 0.0, 1.0))}
+## up there is drawn by others, the shade as well. `real`: they draw the deck, for whoever comes over is near it, and the shade is still mine.
+## `eye`: where it is, in her metres, and whether it has a lamp lit.
+func show_as(g: MillGlare, on_stern: float, aboard: bool, real: bool, eye: Vector3, lamp: bool) -> void:
+	var off := (eye - eye.clamp(BULK.position, BULK.end)).length(); _near(lamp and off < HOLDS.y and not aboard); var held := lerpf(HELD, 1.0, smoothstep(HOLDS.x, HOLDS.y, off)) if lamp else 1.0
+	for c in _copies: c.visible = not aboard and not real
+	turns.visible = not aboard; turns.rotation.y = -g.turn; var open := 1.0 - g.laced; var told := {"turned": g.turn, "laced": g.laced, "many": g.holes.size(), "shade": held * SHADE * lerpf(NEVER, 1.0, lands(g.turn)) * maxf(open, 0.1), "rim": 0.05 * held, "stern": held * STERN * lerpf(ALWAYS, 1.0, clampf(on_stern, 0.0, 1.0))}
 	var new := g.laced != _laced or g.holes.size() != _holed; if new: _laced = g.laced; _holed = g.holes.size(); _tear.mesh = _ribbon(_torn(g)); var all := PackedVector2Array(g.holes); all.resize(MillGlare.HOLES); told.holes = all
 	for m: Material in _skins.values(): if m is ShaderMaterial: for p: String in told: (m as ShaderMaterial).set_shader_parameter(p, told[p])

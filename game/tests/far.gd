@@ -3,7 +3,7 @@ extends "res://tests/voyage.gd"
 ## godot --headless --path game -s tests/far.gd
 
 func _initialize() -> void:
-	_far_out(); _a_year(); _strides()
+	_far_out(); _a_year(); _strides(); _leaves_the_planet()
 	print("FAR %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
@@ -29,7 +29,16 @@ func _a_year() -> void:
 func _strides() -> void:
 	var a := lit(); var b := lit(); for s: MillSim in [a, b]: s.flags.board = true; s.course(2); pull(s)
 	for k in 10 * 720: a.step(120.0)
-	for k in 10 * 24: b.step(MillSleep.YEARS)
+	for k in int(10.0 * MillSleep.DAY / MillSleep.YEARS): b.step(MillSleep.YEARS)
 	ok(absf(a.voyage.gone - b.voyage.gone) < 1e-6, "as far on"); ok(absf(a.wheels.kilojoules() - b.wheels.kilojoules()) < maxf(1.0, a.wheels.kilojoules() * 0.02), "the wheels hold as much: %.0f and %.0f MJ" % [a.wheels.kilojoules() / 1000.0, b.wheels.kilojoules() / 1000.0]); ok(a.fire.lit and b.fire.lit, "both burn")
 	for k in MillFire.HOOPS: if absf(a.fire.cold[k] - b.fire.cold[k]) > 0.01: ok(false, "hoop %d differs" % k)
 	ok(a.tripped == b.tripped, "and nothing has tripped in one only")
+
+
+## The ringed planet is by the Shoal and the Yards. It is small from the Gate, and from the Cold and the Bright there is nothing of it to see.
+func _leaves_the_planet() -> void:
+	var v := MillVoyage.new(); var near := v.planet(); ok(near > 0.4, "it fills a good part of the sky at home: %.2f" % near)
+	var at := func(from: String, to: String, gone: float) -> float: v.here = from; v.bound = to; v.plug = 1.0; v.gone = gone; return v.planet()
+	ok(at.call("shoal", "yards", 0.5) == near, "and all the way to the Yards"); ok(at.call("shoal", "cold", 0.0001) > near * 0.95, "an hour out for the Cold it is as it was"); ok(at.call("shoal", "cold", 0.5) < 0.01, "half way it is gone: %.4f" % v.planet()); ok(at.call("cold", "shoal", 0.9999) > near * 0.95, "and it is there again when she comes home")
+	var last := 1.0; for k in 50: var now: float = at.call("shoal", "cold", k / 50.0); if now > last: ok(false, "it grows as she leaves it"); last = now
+	v = MillVoyage.new(); v.here = "cold"; v.bound = "cold"; ok(v.planet() == 0.0, "none of it at the Cold"); v.here = "bright"; v.bound = "bright"; ok(v.planet() == 0.0, "nor at the Bright"); v.here = "gate"; v.bound = "gate"; ok(v.planet() > 0.01 and v.planet() < 0.1, "a small thing from the Gate: %.3f" % v.planet())

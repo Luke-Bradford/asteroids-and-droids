@@ -100,8 +100,8 @@ func of(what: String, page: String, across: float) -> Material:
 	var key := what + "/" + page
 	if _made.has(key): return _made[key]
 	var p: Dictionary = _paints[what]; var m: Material
-	if what.ends_with("glass"): m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("dusty", p.get("dusty", 1.0))
-	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", load(_sheet))
+	if what.ends_with("glass"): m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", Pages.read("res://assets/marks/age.png")); m.set_shader_parameter("marks", Pages.read(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("dusty", p.get("dusty", 1.0))
+	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", Pages.read(_sheet))
 	elif p.has("round"):
 		m = ShaderMaterial.new(); m.shader = load("res://kit/porthole.gdshader"); m.set_shader_parameter("smoked", float(p.get("smoked", false))); m.set_meta("bright", 1.0 / GLOW); _flames.append(m)
 	elif p.has("lamp"):
@@ -114,10 +114,10 @@ func of(what: String, page: String, across: float) -> Material:
 	else:
 		# Cloth has every crease of it on a page, where there is one.
 		var creased: bool = p.has("cloth") and ResourceLoader.exists(_from + page + "_folds.png")
-		m = _shader("res://kit/skin_folds.gdshader" if creased else "res://kit/skin_curls.gdshader" if p.has("curls") else "res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
-		if creased: m.set_shader_parameter("folds", load(_from + page + "_folds.png"))
-		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
-		m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)
+		m = _shader("res://kit/skin_%s.gdshader" % p.sewn if p.has("sewn") else "res://kit/skin_folds.gdshader" if creased else "res://kit/skin_curls.gdshader" if p.has("curls") else "res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
+		if creased: m.set_shader_parameter("folds", Pages.read(_from + page + "_folds.png")); m.set_shader_parameter("moves", int(p.cloth) == 2)
+		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, Pages.read(dir + part + ".jpg"))
+		m.set_shader_parameter("age", Pages.read("res://assets/marks/age.png")); m.set_shader_parameter("marks", Pages.read(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)
 		for part: String in ["colour", "under"]: if p.has(part): m.set_shader_parameter(part, Vector3(p[part][0], p[part][1], p[part][2]))
 		for part: String in ["metres", "rough", "metal", "sheen", "bump", "grain", "wear", "chips", "dirt", "walked"] + (["bleaches"] if _shaft else []): if p.has(part): m.set_shader_parameter(part, p[part])
 	_made[key] = m; return m
@@ -127,7 +127,7 @@ func _shader(path: String, page: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load(path.replace(".gdshader", "_shaft.gdshader") if _shaft else path.replace(".gdshader", "_ring.gdshader") if _ring else path.replace(".gdshader", "_outside.gdshader") if page in _out else path)
 	if _airy: m.set_shader_parameter("by_air", true); return m
 	if _dark: return m
-	for part: String in ["lamps", "stair"]: m.set_shader_parameter(part, load(_from + page + "_" + part + ".exr"))
+	for part: String in ["lamps", "stair"]: m.set_shader_parameter(part, Pages.read(_from + page + "_" + part + ".exr"))
 	return m
 
 

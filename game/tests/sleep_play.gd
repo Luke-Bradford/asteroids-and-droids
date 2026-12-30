@@ -1,6 +1,6 @@
 extends "res://tests/story_play.gd"
 ## Lying down, played for real: into the stall, how long, and what the hall is like when the eyes come open.
-## AAD_SANDBOX=1 PART=lit|dark|woken godot --path game -s tests/sleep_play.gd
+## AAD_SANDBOX=1 PART=lit|dark|woken|chair godot --path game -s tests/sleep_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -10,6 +10,7 @@ func _initialize() -> void:
 		"lit": await _lit()
 		"dark": await _dark_one()
 		"woken": await _woken()
+		"chair": await _chairs()
 	check(_errors.count == 0, "no script or shader errors"); print("SLEEP PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -25,6 +26,20 @@ func until(what: Callable, seconds: float) -> bool:
 ## Up to the stall and into it, as anyone would.
 func _in(k := 0) -> void:
 	await put(MillSleep.STALLS[k] + Vector3(0.3, 0.05, 2.3)); await face(MillSleep.STALLS[k] + Vector3(0, 1.05, 0.2)); check(g.look.get("what", "") == "stall", "the stall is seen: %s" % g.look.get("what", "")); check(g.hud.keys.any(func(h: Array) -> bool: return h[1] == "Rest"), "and can be rested in"); _still("stall"); await tap(KEY_E); await idle(0.4); check(g.dream.lying(), "into it"); check(g.camera.position.distance_to(MillSleep.STALLS[k]) < 1.8, "eyes in the stall"); _still("lying")
+
+
+## In each of the watch's chairs, by the plant they minded, with the garden growing overhead.
+func _chairs() -> void:
+	await _late(); var s := g.sim; s.fire.door = 1.0; for k in MillFire.HOOPS: s.fire.out[k] = false; s.fire.cold[k] = 1.0
+	s.fire.vent = 1.0; s.fire.air = 0.0; s.fire.cover = 1.0; s.fire.lit = true; s.on.commons = true; s.garden.sown = true; s.garden.wet = MillGarden.NEEDS; join("post4", "commons")
+	# What keeps it burning for a season: the cold goes round every hoop.
+	s.fitted.lead = true; s.fitted.coldline = true; join("post6", "chill"); s.on.chill = true; await idle(1.0); check(s.working("chill") and s.fire.lit, "the plant burns, and is kept cold")
+	for k in range(MillSleep.CHAIRS, MillSleep.STALLS.size()):
+		var from := MillSleep.stall(k); await put(from * Vector3(0.1, 0.05, -1.25)); await face(from * Vector3(0, 0.46, 0)); await idle(0.3); check(g.look.get("what", "") == "stall" and g.look.get("stall", -1) == k, "chair %d is seen: %s" % [k, g.look]); _still("chair%d" % k)
+		await tap(KEY_E); await idle(0.6); check(g.dream.lying(), "and sat in"); _still("sat%d" % k); if k < MillSleep.STALLS.size() - 1: await tap(KEY_SPACE); await idle(0.5); check(not g.dream.lying() and g.body.is_on_floor(), "and up again"); check(await walk([from * Vector3(0.0, 0.05, -2.0)]), "and away")
+	for n in 5: if s.sleep.span != MillSleep.GREEN: await tap(KEY_W)
+	check(g.hud.aim[0] == "Until it is green", g.hud.aim[0]); await tap(KEY_E); check(s.sleep.asleep, "asleep"); var t := Time.get_ticks_msec(); while s.sleep.asleep and Time.get_ticks_msec() - t < 90000: await process_frame
+	print("  %.0f days in %.1f s: %s" % [s.sleep.gone, (Time.get_ticks_msec() - t) / 1000.0, s.sleep.why]); check(s.garden.ripe() > 0, "it is green"); await idle(1.0); _still("green")
 
 
 ## Three days with the lamps and the lance on.

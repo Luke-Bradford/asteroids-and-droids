@@ -154,7 +154,8 @@ func _told_from(b: MillBerth, p: Vector3, by: Basis) -> void:
 
 
 func _carried(hop: bool, dt: float) -> void:
-	var b := game.body; var t := game.sim.turn; var to := over.step(t, dt); b.velocity = (to - b.position) / dt; b.position = to
+	# How fast one goes is how fast the way does, wherever one was put meanwhile: a hop leaves with it.
+	var b := game.body; var t := game.sim.turn; var was := over.at(t); var to := over.step(t, dt); b.velocity = (to - was) / dt; b.position = to
 	if over.on == MillOver.HOME and (over.done() or hop and jets.gas > 0.0 and not game.rock.lost(to)): var done := over.done(); over.leave(); jets.brought = MillJets.NOT; _off = 0.8; if done: fetched(); return
 	if not over.done(): return
 	var hers := over.berth; over.leave(); jets.leave(); _off = 0.0; if hers != null: _told_from(hers, hers.at + hers.porch, hers.lies.inverse()); b.velocity = Vector3.ZERO; if hers == MillBerth.of(MillVoyage.OUTER): game.sim.flags.kettle = true

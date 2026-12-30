@@ -3,6 +3,8 @@ extends RefCounted
 ## The people behind the welded door: what they must see before they open it, how they are woken, and how they go. Rules only.
 
 const MANY := 40
+## Where the door stands.
+const DOOR := Vector3(0, 0, 158)
 ## What comes back when the Sitter has knocked, step by step.
 enum {KNOCKS_ONCE, THREE, LOWER, SLIP, OPENS}
 ## How long it has to have stood at the door; and seconds the torch takes round the weld, and the leaves to open.
@@ -63,12 +65,21 @@ func looks(s: MillSim) -> void:
 		KNOCKS_ONCE: so = s.working("commons")
 		THREE: so = s.story.hushed(s)
 		LOWER: so = stood >= STANDS
-		SLIP: so = s.garden.ripe() > 0
 	if so: trust += 1
 	s._say("heard", {"step": trust})
 
 
+## They have asked for the one thing they cannot see from in there. Somebody has to bring it to the hole and hold it there a moment.
+const EYE := Vector3(0, 1.45, -0.5)
+const SEES := 1.7
+const LOOKS := 1.6
+var _shown := 0.0
+static func shown(s: MillSim) -> bool: return s.items.values().any(func(i: Dictionary) -> bool: return i.kind in MillGarden.SORTS and i.where == "world" and (i.at as Vector3).distance_to(DOOR + EYE) < SEES)
+func _asks(s: MillSim, dt: float) -> void: _shown = _shown + dt if shown(s) else 0.0; if _shown >= LOOKS: trust = OPENS; s._say("heard", {"step": trust})
+
+
 func step(s: MillSim, dt: float) -> void:
+	if trust == SLIP: _asks(s, dt)
 	if s.parasol.nurse.what >= MillNurse.KNOCKS: stood += dt
 	if trust == OPENS and open < 1.0:
 		if weld < 1.0: weld = minf(1.0, weld + dt / WELDS)

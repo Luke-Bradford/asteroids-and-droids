@@ -71,6 +71,9 @@ var _turned_down := 1.0
 ## What it is turned down for besides what is close: the room is not to go dark because the droid has gone up to a wall.
 var _held_down := 1.0
 const LAMP_WIDE := 45.0
+## A thing that floats and is held is caught on something once it lags so far behind the hands, and is lifted so high to clear it.
+const SNAGS := 0.7
+const OVER_IT := 1.4
 var lamp := SpotLight3D.new()
 var world := WorldEnvironment.new()
 var sun: DirectionalLight3D
@@ -89,6 +92,7 @@ var _latched := false
 var _pressed := -1.0
 var _far := 0.0
 var _grip := Basis.IDENTITY
+var _lift := 0.0
 var _strain := 0.0
 ## Where on a heavy thing it is held, while it is being dragged. Not carried: one end only.
 var _tow: Variant = null
@@ -149,6 +153,8 @@ var _assayed := 0.0
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; get_tree().physics_interpolation = true
+	if sandbox: settings.fullscreen = false; settings.quality = int(OS.get_environment("AAD_QUALITY")) if OS.has_environment("AAD_QUALITY") else 2
+	Pages.small = settings.quality == 0
 	add_child(hud); hud.title = "HARROW\nWaking"; hud.quiet = false; await get_tree().process_frame; await get_tree().process_frame
 	sim.start(MillMap.GYRE_READY, int(OS.get_environment("AAD_DEALS")) if sandbox else randi()); var link := MillLink.now; var aboard := link != null and not link.host and not link.whole.is_empty()
 	if aboard: sim.acting = 1; aboard = sim.restore(link.whole.get("save")); if not aboard: sim = MillSim.new(); sim.start(); _left = "What the ship says makes no sense."
@@ -156,11 +162,12 @@ func _ready() -> void:
 	if aboard and link.whole.save.has("sleep"): sim.sleep.restore(link.whole.save.sleep, true)
 	if not aboard:
 		MillLink.shut(); if not sandbox: _load()
+		elif OS.has_environment("AAD_SAVE"): _load(OS.get_environment("AAD_SAVE"))
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); eye.setup(world); add_child(eye); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = 0.8; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.setup()
 	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
-	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
+	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.widened.connect(open_widely); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
 	if sandbox or aboard: menu.close(); _resume()
 	else: open_menu()
@@ -250,11 +257,16 @@ func _seat(c: int) -> void:
 
 # --- starting, saving --------------------------------------------------------------------------
 
-func _load() -> void:
-	if not FileAccess.file_exists(SAVE): return
-	var f := FileAccess.open(SAVE, FileAccess.READ); if f == null or f.get_length() > 4000000: return
-	var d: Variant = JSON.parse_string(f.get_as_text()); f.close()
-	if not sim.restore(d): DirAccess.copy_absolute(SAVE, SAVE + ".bad"); hud.tell("The saved game could not be read. A copy is kept beside it.", "warn")
+## No game is as long as this, in bytes, by a long way.
+const LONGEST := 32000000
+func _load(from := SAVE) -> void:
+	if not FileAccess.file_exists(from): return
+	var f := FileAccess.open(from, FileAccess.READ); var d: Variant = null
+	if f != null: d = JSON.parse_string(f.get_as_text()) if f.get_length() <= LONGEST else null; f.close()
+	# What cannot be read is kept: the next save would be written over it.
+	if not sim.restore(d): DirAccess.copy_absolute(from, from + ".bad"); hud.tell("The saved game could not be read. A copy is kept beside it.", "warn")
+	# Whoever comes back is told again the last thing the ship said to them.
+	var last := sim.story.last(sim); if last != "": hud.remember(last)
 	# What a mate had on its back when it was last heard of lies where it stood.
 	sim.acting = 1; for n in sim.tray(): sim.items[n].where = "world"; sim.items[n].at = (sim.me.at as Vector3) + Vector3(0, 0.6, 0)
 	sim.acting = 0
@@ -271,7 +283,11 @@ func save() -> void:
 func keep() -> void:
 	if not dream.passing(): for id: int in things: var t: MillItem = things[id]; if sim.items[id].where == "world": sim.items[id].at = t.position; sim.items[id].turn = t.quaternion.normalized()
 	for c: int in ropes:
-		for e in 2: if sim.cables[c].ends[e].machine == "": sim.cables[c].ends[e].at = (ropes[c] as MillRope).at[0 if e == 0 else -1]
+		for e in 2:
+			if sim.cables[c].ends[e].machine != "": continue
+			# An end that is nowhere at all would spoil the whole of what is kept: it lies by the other, or by whoever has it.
+			var line: PackedVector3Array = (ropes[c] as MillRope).at; var ends: Array[Vector3] = [line[0 if e == 0 else -1], line[-1 if e == 0 else 0], floats.stood]
+			for p in ends: if MillTurn.somewhere(p, MillWire.FAR): sim.cables[c].ends[e].at = p; break
 	rock.keep(); sim.me = {"at": floats.stood if floats.over.on != MillOver.NOT else body.position, "yaw": yaw, "pitch": pitch}; sim.hauler = {"at": hauler.position, "yaw": hauler.rotation.y}
 
 
@@ -303,11 +319,35 @@ func ask(verb: String, args: Array) -> String:
 	return why
 
 
+## With a hand on whatever is before one, or a foot on what one stands on. Where there is nothing to strike there is nothing to hear.
+const KNOCKS := 1.9
+func _knock() -> void:
+	var p := camera.position; var space := get_world_3d().direct_space_state; var hit := {}
+	for way: Vector3 in [-camera.basis.z * KNOCKS, -body.up_direction * 2.1]:
+		var ask_ := PhysicsRayQueryParameters3D.create(p, p + way, 1); ask_.exclude = [body.get_rid()]; hit = space.intersect_ray(ask_); if not hit.is_empty(): break
+	if hit.is_empty(): return
+	if not settings.knocked and net != null: settings.knocked = true; if not sandbox: settings.store()
+	if carrying < 0: arms.gesture("use", hit.position)
+	ask("knock", [hit.position])
+
+
+func _pick() -> void:
+	if follows(): arms.gesture("use", look.where); net.ask("pick", []); return
+	sim.about[sim.acting] = body.position; arms.gesture("use", look.where); var no := ask("pick", []); if no != "": hud.tell(no, "warn")
+
+
 ## Let another droid aboard. Why not, or nothing.
 func open_ship() -> String:
 	if net != null: return ""
 	var l := MillLink.open_to(get_tree()); var no := l.serve(); if no != "": MillLink.shut(); return no
 	net = MillNet.new(); add_child(net); net.setup(self, l); return ""
+
+
+## Whoever is in another house is to be let in as well.
+func open_widely() -> void:
+	if net == null or not net.host: return
+	var w := net.link.widely(); if not w.turned.is_connected(menu.refresh): w.turned.connect(menu.refresh)
+	w.ask(MillLink.answers_at)
 
 
 func close_ship() -> void:
@@ -327,7 +367,7 @@ func go_home(why: String) -> void:
 	_left = why; ready_to_play = false; MillLink.shut(); get_tree().reload_current_scene.call_deferred()
 
 
-func _together() -> Dictionary: return {"open": net != null and net.host, "aboard": follows(), "mate": net != null and not net.alone(), "word": net.link.word if net != null else "", "at": MillLink.addresses()}
+func _together() -> Dictionary: return {"open": net != null and net.host, "aboard": follows(), "mate": net != null and not net.alone(), "word": net.link.word if net != null else "", "at": MillLink.addresses(), "way": net.link.way.state if net != null and net.link.way != null else MillWay.NOT, "says": net.link.way.says if net != null and net.link.way != null else ""}
 
 
 ## Somewhere to stand beside this droid, or a place on the line near it when it stands on nothing.
@@ -351,7 +391,6 @@ func _capture() -> void: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _drag_lo
 
 
 func _apply() -> void:
-	if sandbox: settings.fullscreen = false; settings.quality = int(OS.get_environment("AAD_QUALITY")) if OS.has_environment("AAD_QUALITY") else 2
 	settings.apply(get_viewport(), world.environment, sun); eye.tune(settings.eye, settings.quality); world.environment.ssr_enabled = false; sun.shadow_enabled = true; rock.shade_finely(settings.quality > 0); get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][settings.quality], settings.quality < 2)
 	RenderingServer.environment_set_volumetric_fog_volume_size([48, 96, 160][settings.quality], [48, 64, 128][settings.quality]); RenderingServer.voxel_gi_set_quality(RenderingServer.VOXEL_GI_QUALITY_HIGH if settings.quality == 2 else RenderingServer.VOXEL_GI_QUALITY_LOW); RenderingServer.gi_set_use_half_resolution(settings.quality < 2)
 
@@ -419,6 +458,7 @@ func _act(event: InputEvent) -> void:
 	elif c.is_for(event, "use"): use()
 	elif c.is_for(event, "stow"): _stow()
 	elif c.is_for(event, "lamp"): lamp.visible = not lamp.visible; air.at("click", camera.position, 0.4)
+	elif c.is_for(event, "knock"): _knock()
 	elif c.is_for(event, "hop"): _throw_or_hop()
 
 
@@ -633,8 +673,14 @@ func _see_what() -> Dictionary:
 		if panes.more():
 			var s: float = off.call(MillPanes.at(), 0.55)
 			if s < score: score = s; best = {"what": "pane", "where": MillPanes.at()}
-		for k in MillSleep.STALLS.size() if sim.forty.waits() else MillSleep.SITS:
+		if MillGarden.by_it(body.position, MillGarden.PICKS) and sim.garden.ripe() > 0:
+			var from := body.position - MillGarden.MIDDLE; var k := MillGarden.piece(Vector2(from.x, from.z).angle()); var s: float = off.call(MillGarden.handful(k), 0.6) if sim.garden.plots[k] >= 1.0 else INF
+			if s < score: score = s; best = {"what": "bed", "where": MillGarden.handful(k)}
+		for k in MillSleep.STALLS.size():
+			if MillSleep.stool(k) and not sim.forty.waits(): continue
 			var s: float = off.call(MillSleep.stall(k) * (Vector3(0, 0.46, 0) if k >= MillSleep.SITS else Vector3(0, 1.05, 0.12)), 0.55)
+			# From behind, all there is to see of a chair is its back.
+			if MillSleep.chair(k): s = minf(s, off.call(MillSleep.stall(k) * Vector3(0, 0.80, -0.36), 0.50))
 			if s < score: score = s; best = {"what": "stall", "stall": k, "where": MillDream.sees(k)}
 		for e: Array in ([["reel", MillReel.GRIP, 0.40]] if sim.reel.is_home() or sim.reel.fast or floats.minds() else []) + ([["foot", sim.reel.end, 0.24]] if sim.reel.fast else []):
 			var s: float = off.call(e[1], e[2])
@@ -693,12 +739,13 @@ func use() -> void:
 		"reel": _use_reel(); return
 		"foot": _take_line(); return
 		"stall": dream.lie(look.stall); return
+		"bed": _pick(); return
 		"pane": panes.next(); return
 		"link": var no := ask("link", [look.link]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
 		"rock": _line_does("reel_fast", [look.where]); return
 		"tap": var no := ask("tap", [look.tap]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
-		"mast", "lace", "wrist", "bolt", "unstrap", "hook": var no := ask(look.what, []); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
-	if look.get("what", "") in ["link", "tap", "mast", "lace", "wrist", "bolt", "unstrap", "hook"]: return
+		"mast", "lace", "wrist", "bolt", "unstrap", "peg": var no := ask("hook" if look.what == "peg" else look.what, []); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
+	if look.get("what", "") in ["link", "tap", "mast", "lace", "wrist", "bolt", "unstrap", "peg"]: return
 	if look.get("what", "") in ["hook", "throw", "winding"] or look.get("machine", "") == "winch" and look.what == "machine": _tom_does(look.what if look.what != "machine" else "winding", 0 if sim.pot.run != 0 else 1); return
 	if look.get("what", "") == "port":
 		if not holding.is_empty(): _plug_in(); return
@@ -867,7 +914,7 @@ func _fill_list() -> void:
 func _make(n: int) -> void:
 	if n >= hud.list.size(): return
 	if hud.list[n].has("off") and follows(): net.ask("shed", [hud.list[n].off]); _close_list(); return
-	if hud.list[n].has("off"): _close_list(); _embody(sim.shed(hud.list[n].off, MillMap.place("printer", Vector3(0.9, 1.2, 2.9)))); _dress(); return
+	if hud.list[n].has("off"): var what: String = hud.list[n].off; _close_list(); _embody(sim.shed(what, MillMap.place("printer", Vector3(0.9, 1.2, 2.9)))); _dress(); return
 	var why := ask("cast", [hud.list[n].cast]) if hud.list[n].has("cast") else ask("become", [hud.list[n].shape]) if hud.list[n].has("shape") else ask("make", [hud.list[n].kind]); if why != "": hud.tell(why, "warn"); air.at("click", camera.position, 0.5, 0.6); return
 	_close_list()
 
@@ -890,6 +937,8 @@ func _physics_process(dt: float) -> void:
 		if dream.lying() or sleeves.inside(): pass
 		elif not sighting: _walk(dt)
 		elif playing: _steer(dt)
+		# No place at all: neither a saved game nor the other droid would take it for one.
+		if not MillTurn.somewhere(body.position, MillWire.FAR): floats.over.leave(); floats.jets.leave(); wake_at(floats.stood)
 		_carry(dt); cuts = []; if playing: _cut(dt)
 		dream.step(dt)
 	var space := get_world_3d().direct_space_state
@@ -1066,6 +1115,10 @@ func _carry(dt: float) -> void:
 	if t.freeze: t.loose()
 	# On the line it hangs under you, and goes where you go.
 	if floats.on >= 0.0: to = floats.rope.at(floats.on) - floats.rope.side(floats.on) * (0.35 + t.size); gap = to - middle
+	# Out on the deck nothing weighs anything: what catches on an edge is lifted over that.
+	elif floats.footed:
+		_lift = move_toward(_lift, OVER_IT, dt * 2.4) if t.get_contact_count() > 0 and gap.slide(body.up_direction).length() > SNAGS else move_toward(_lift, 0.0, dt); to += body.up_direction * _lift; gap = to - middle
+	else: _lift = 0.0
 	var wants := stance() * _grip; var as_held: Variant = parasol.held(t); if as_held == null: as_held = sleeves.held(t, to)
 	if as_held != null: wants = (as_held as Transform3D).basis; to = (as_held as Transform3D).origin; gap = to - middle
 	t.linear_velocity = (gap * 11.0 * quick).limit_length(9.0 * quick) + body.velocity * (1.0 if climb.pull < 0.05 or floats.on >= 0.0 else 0.6); var turn := (wants * t.basis.inverse()).orthonormalized().get_rotation_quaternion(); var a := turn.get_angle(); a = a - TAU if a > PI else a
@@ -1231,7 +1284,7 @@ static func eased(fars: Array[float]) -> float:
 func _ahead() -> Array[float]:
 	var fars: Array[float] = []; var p := lamp.global_position; var b := lamp.global_basis.orthonormalized(); var space := get_world_3d().direct_space_state
 	for aside: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		var ask := PhysicsRayQueryParameters3D.create(p, p + b * Vector3(aside.x * LAMP_ASIDE, aside.y * LAMP_ASIDE, -1.0).normalized() * LAMP_NEAR, 1); ask.exclude = [body.get_rid()]
+		var ask := PhysicsRayQueryParameters3D.create(p, p + b * Vector3(aside.x * LAMP_ASIDE, aside.y * LAMP_ASIDE, -1.0).normalized() * LAMP_NEAR, 1 | 4 | MillSolid.SEEN); ask.exclude = [body.get_rid()]
 		var hit := space.intersect_ray(ask); fars.append(LAMP_NEAR if hit.is_empty() else p.distance_to(hit.position))
 	return fars
 
@@ -1249,7 +1302,7 @@ func _open_eyes(dt: float) -> void:
 	if inside != (sun.directional_shadow_max_distance < 110.0): Hall.reach(sun, inside)
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, dt * 0.8); sun.light_energy = lerpf(Hall.SUNLIGHT, lerpf(MillHall.SUN_DARK, MillHall.SUN_LIT, _lit) * lerpf(1.0, Commons.GLASS, _crew), _indoors) * lee.lets; sun.light_volumetric_fog_energy = Hall.SUN_IN_DUST * Hall.SUNLIGHT / sun.light_energy
 	# Out there it is hard black and hard light: nothing hangs in it.
-	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting); _echoes(dt)
+	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting); _echoes(dt)
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)
 
 
@@ -1328,7 +1381,7 @@ func _news() -> void:
 			"berthed": rock.arrived(); come_upon(); air.tremor = maxf(air.tremor, 0.3); air.at("thump", camera.position, 0.7, 0.45, 60.0)
 			"port": air.at("thump", MillRock.PORT_AT, 1.0, 0.7, 40.0); air.tremor = maxf(air.tremor, 0.3)
 			"became": _become(e.shape)
-			"learned": _title("CLIMBER\nThe ship knows its shape now.", 6.0); air.at("good", MillMap.MACHINES.printer.at, 0.8, 0.7, 40.0)
+			"learned": _title("%s\nThe ship knows its shape now." % ("CLIMBER" if e.kind == "Husk" else (MillMap.ITEMS[e.kind][0] as String).to_upper()), 6.0); air.at("good", MillMap.MACHINES.printer.at, 0.8, 0.7, 40.0)
 			"disarmed": arms.lose(true); climb.lit_torch(false); air.at("strike", camera.position, 1.0, 0.8, 8.0)
 			"rearmed": _forget(e.item); arms.lose(false); climb.lit_torch(true); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.8); hud.tell("Whole again.", "good")
 			"slipped": air.at("breaker", at, 0.9, 0.7, 24.0); hud.tell("The hoist slips. Something still holds the other end.", "warn")
@@ -1353,7 +1406,7 @@ func _news() -> void:
 			"link": air.at("breaker", MillFire.grip(e.which), 0.9, 0.6 if e.out else 0.8, 16.0); air.at("clank2", MillFire.grip(e.which), 0.5, 0.8)
 			"struck": gallery.struck(); air.at("breaker", MillMap.MACHINES.strike.at + Vector3(0, 1, 0), 1.0, 0.4, 60.0); air.at("charge", MillFire.AT + Vector3(0, 3, 0), 1.0, 0.35, 90.0); air.at("bank", MillFire.AT + Vector3(0, 3, 0), 1.0, 0.4, 90.0); air.tremor = 1.0; get_tree().create_timer(MillGallery.CATCHES).timeout.connect(func() -> void: if sim.fire.lit: _title("THE LONG FIRE IS LIT", 7.0); air.at("thump", camera.position, 1.0, 0.4, 60.0))
 			"course": hud.tell("Bound for %s." % MillVoyage.NAMES[sim.voyage.bound] if sim.voyage.bound != sim.voyage.here else "She stays where she is."); air.at("click", MillMap.place("strike", Vector3(0, 1.1, 0.3)), 0.5, 0.7)
-			"sails": leave_behind(); boats.look(); air.tremor = 0.8; air.at("breaker", MillLock.grip(MillVoyage.WHEEL), 1.0, 0.35, 60.0); air.at("groan2", camera.position, 0.8, 0.35, 90.0); hud.tell("She is moving. Nobody could feel it yet.", "good")
+			"sails": leave_behind(); rock.sails(); boats.look(); air.tremor = 0.8; air.at("breaker", MillLock.grip(MillVoyage.WHEEL), 1.0, 0.35, 60.0); air.at("groan2", camera.position, 0.8, 0.35, 90.0); hud.tell("She is moving. Nobody could feel it yet.", "good")
 			"arrived": come_upon(); boats.look(); air.tremor = maxf(air.tremor, 0.2); get_tree().create_timer(4.5).timeout.connect(func() -> void: _title(MillVoyage.NAMES[sim.voyage.here].to_upper(), 6.0))
 			"died": hud.tell("The fire is out. The hoops were too warm to hold it.", "warn"); air.at("groan2", MillFire.AT, 1.0, 0.4, 90.0)
 			"jaw": air.at("strike", MillTurn.STILL + MillPour._jaw_at(e.which), 1.0, 0.6, 30.0); air.tremor = maxf(air.tremor, 0.2)
@@ -1367,10 +1420,13 @@ func _news() -> void:
 			"tap": air.at("clank2", MillAftRoom.grip(e.which), 0.5, 0.7, 16.0); air.at("steam", MillAftRoom.grip(e.which), 0.35, 0.5, 20.0)
 			"mast", "stitch", "snip", "holed", "cracks", "wakes", "wristed", "led_home", "raps", "answered": parasol.hears(e)
 			"bolt", "unstrap", "hook": gate.hears(e)
+			"knock": air.at("knock", e.at, 1.3, 0.85, 50.0); dread.knocked(e.at)
 			"heard", "unwelded", "roused", "boards", "think_again", "in_boat", "cast_off", "went", "came_back": forty.hears(e)
 			"thaws": if kettle.long_way != null: kettle.long_way.fellow.thaws()
 			"follows": hud.tell("K-2 has come after you.", "good"); air.at("clank2", MillGarden.MIDDLE + Vector3(MillFellow.ROUND, 1, 0), 0.8, 0.7, 40.0)
 			"sown": hud.tell("Half of it. The rest is for whoever comes next.", "good"); air.at("grit2", MillGarden.MIDDLE + Vector3(0, 0.5, 0), 0.6, 1.2, 14.0)
+			"picked":
+				_embody(e.item); air.at("grit1", sim.items[e.item].at, 0.5, 1.5, 9.0); if e.get("by", 0) == sim.acting and carrying < 0 and things.has(e.item): grab(e.item)
 			"soaked": air.at("drip", MillGarden.MIDDLE + Vector3(0, 0.3, 0), 0.6, 0.6, 14.0)
 			"hewn": if kettle.long_way != null: kettle.long_way.hears(e.at)
 			"seized": wake_at(MillParasolRoom.WAKES if parasol.here() else MillKettleRoom.WAKES, "You stopped. Your line wound you back.")
@@ -1420,6 +1476,9 @@ func _write(dt: float) -> void:
 	hud.hot = not look.is_empty(); hud.progress = -1.0; hud.keys = []
 	if not playing or not hud.list.is_empty() or hud.title != "": return
 	if (MillMap.BAYS + ["printer"]).any(func(m: String) -> bool: return body.position.distance_to(MillMap.MACHINES[m].at) < 9.0): hud.store_shown = maxf(hud.store_shown, 1.0)
+	if hud.recall and not dream.lying() and not settings.asked: settings.asked = true; if not sandbox: settings.store()
+	if not settings.asked and settings.hints > 0 and hud.says_aim(): hud.keys.append([settings.controls.named("aim"), "Aim"])
+	if not settings.knocked and settings.hints > 0 and net != null and not net.alone() and net.mate.at.distance_to(body.position) > 12.0: hud.keys.append([settings.controls.named("knock"), "Knock"])
 	_offer()
 
 
@@ -1454,6 +1513,7 @@ func _offer() -> void:
 		if floats.minds(): can.append(["hands", "Brake" if sim.reel.minds == MillReel.RUNS_OUT else "Free"]); can.append(["use", "Haul" if sim.reel.minds != MillReel.HAULS else "Stop"])
 		else: can.append(["hands", "Take"] if sim.reel.is_home() else ["use", "Call in"])
 	elif what == "foot": can.append(["hands", "Take"])
+	elif what == "bed": can.append(["use", "Pick"])
 	elif what == "stall": can.append(["use", "Sit" if look.stall >= MillSleep.SITS else "Rest"])
 	elif what == "pane": can.append(["use", "Next"])
 	elif what == "hook": can.append(["use", "Unhook" if sim.pot.hooked else "Hook"])
@@ -1464,7 +1524,7 @@ func _offer() -> void:
 	elif what == "lace": can.append(["use", "Lace"])
 	elif what == "bolt": can.append(["use", "Bolt"])
 	elif what == "unstrap": can.append(["use", "Strap"])
-	elif what == "hook": can.append(["use", "Stone"])
+	elif what == "peg": can.append(["use", "Stone"])
 	elif what == "wrist": can.append(["use", "Let go" if sim.parasol.nurse.what == MillNurse.HOLDS else "Wrist"])
 	elif what == "link": can.append(["use", "Join" if sim.fire.out[look.link] else "Bypass"])
 	elif what == "plug": can.append(["hands", "Take"])
