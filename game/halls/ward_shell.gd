@@ -21,9 +21,12 @@ const TO := 9.4
 const PLACES := 18
 ## The colour of it by then, for the lining is cream.
 const WARM := Color(1.0, 0.93, 0.80)
+## How bright the dust on the roof's glass is from below, with the sun behind all of it.
+const PANES := 0.22
 
 var skin := Fitted.new(SET)
 var _again: Array[OmniLight3D] = []
+var _panes: ShaderMaterial
 
 
 ## All of it under `into`, whose nought is the ward's; and the inner face of the door on `leaf`, whose nought is the same with the door shut.
@@ -31,7 +34,7 @@ func fill(into: Node3D, leaf: Node3D) -> void:
 	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/%s/%s.json" % [SET, SET]))
 	for s: Array in told.stands:
 		var m := _put(s[0], MID + Vector3(s[1], s[2], s[3]), s[4], into); m.scale.z = s[5]
-		if s[0] == "RoofPanes": m.layers = MillParasolDeck.LAYER # the lamps that stand in for light off the floor would each show in the glass
+		if s[0] == "RoofPanes": m.layers = MillParasolDeck.LAYER; _panes = m.get_active_material(0) as ShaderMaterial # the lamps that stand in for light off the floor would each show in the glass
 	var f := MillParasol.LEAF.get_center(); _put("LeafInside", Vector3(f.x, 0, f.z), 90.0, leaf)
 	for b in _dark(): var m := MeshInstance3D.new(); var box := BoxMesh.new(); box.size = b.size; m.mesh = box; m.position = b.get_center(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; into.add_child(m)
 	for a: Array in AGAIN:
@@ -47,6 +50,7 @@ static func on_aisle(g: MillGlare) -> float:
 
 ## Light off the lining, by how much sun lies on the aisle. Whoever turns the shade says so.
 func thrown_back(much: float) -> void:
+	if _panes != null: _panes.set_shader_parameter("lit", PANES * much)
 	for k in _again.size(): _again[k].light_energy = AGAIN[k][2] * much; _again[k].visible = much > 0.01
 
 
