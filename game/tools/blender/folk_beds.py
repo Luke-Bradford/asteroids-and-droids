@@ -31,14 +31,14 @@ ON_BELLY = dict(hand_r=V(0.05, -0.16, -0.34), point_r=V(0.9, -0.2, -0.1), palm_r
 LIES = {
     "lies0": ("c", "thick", 0, -98, (38, 62), UNDER_CHIN, 0.20, ()),                 # face to the wall, the back of a black head
     "lies1": ("b", "low", 0, -72, (55, 80), UNDER_CHIN, 0.23, ("hand_l",)),           # the same, thin, grey hair; a hand on top of it
-    "lies2": ("g", "back", 0, 8, (6, 12), ON_BELLY, 0.34, ("hand_l",)),               # on his back, too long for the bed, an arm over
+    "lies2": ("g", "back", 0, 8, (50, 100), ON_BELLY, 0.34, ("hand_l",)),               # on his back, too long for the bed, an arm over
     "lies3": ("f", "nap", 1, 100, (45, 85), UNDER_CHIN, 0.10, ()),                   # facing out, but deep under it: a cap
     "lies4": ("e", "thin", 0, -115, (20, 35), UNDER_CHIN, 0.22, ()),                 # nearly on his face
     "lies5": ("h", "high", 0, -85, (75, 105), UNDER_CHIN, 0.17, ()),                 # curled up small
 }
 # The one by the stools, when she is about to wake: on her back, and her hand has come out to the edge of the bed. Knuckles up, fingers over the rail.
 WAKES = "lies6"
-LIES[WAKES] = ("b", "low", 0, 14, (16, 24), ON_BELLY, 0.27, ("hand_l", "edge"))
+LIES[WAKES] = ("b", "low", 0, 14, (36, 70), ON_BELLY, 0.27, ("hand_l", "edge"))
 EMPTY = {"empty0": dict(to=V(-0.10, 0.45), much=0.95), "empty1": dict(to=V(-0.38, 1.05), much=0.72), "empty2": dict(to=V(0.05, 0.10), much=0.88)}
 
 
@@ -52,7 +52,7 @@ def laid(k, over, knees, arms, out):
         # That arm lies along them, on top of the blanket.
         p = Q.but(p, hand_l=V(0.10, -0.20, -0.36), point_l=V(-0.5, -0.45, -0.75), palm_l=V(-0.35, 0.95, 0.1), elbow_l=V(1, 0.1, -0.5), curl_l=V(14, 22, 15))
     if "edge" in out:
-        p = Q.but(p, hand_l=V(0.475, -0.115, -0.165), point_l=V(0.95, 0.12, -0.30), palm_l=V(0.12, 1, 0.05), elbow_l=V(0.5, 0.6, -0.4), curl_l=V(34, 42, 22), thumb_l=V(4, 8, 8))
+        p = Q.but(p, hand_l=V(0.60, -0.115, -0.165), point_l=V(0.95, 0.12, -0.30), palm_l=V(0.12, 1, 0.05), elbow_l=V(0.5, 0.6, -0.4), curl_l=V(34, 42, 22), thumb_l=V(4, 8, 8))
     if abs(over) < 40:  # nobody's face is turned up to a lamp
         p = Q.but(p, head=V(-2, 0, -58), spine=V(1, 0, 0), chest=V(0, 0, 0), neck=V(3, 0, 0))  # flat, but for the pillow
     P, G = rig.pose(p)
@@ -60,6 +60,8 @@ def laid(k, over, knees, arms, out):
     for x, more in (("l", 1.0), ("r", 0.82)):
         t, c, f, ball = (b.at[f"{n}_{x}"] for n in ("thigh", "calf", "foot", "ball"))
         a = Q.turn(V(1, 0, 0), -knees[0] * more)
+        if abs(over) > 40 and (x == "l") == (over < 0):  # whoever lies on their side has the upper leg down on the lower one
+            a = a @ Q.turn(V(0, 1, 0), 15 if x == "l" else -15)
         G[t] = a
         P[c] = P[t] + a @ (b.head[c] - b.head[t])
         a = a @ Q.turn(V(1, 0, 0), knees[1] * more)
@@ -78,6 +80,8 @@ def laid(k, over, knees, arms, out):
     move = V(-0.03 - (q[:, 0].min() + q[:, 0].max()) / 2, LONG - 0.05 - top, -np.percentile(q[w[:, [i for i, x in enumerate(b.names) if any(y in x for y in ("hand", "arm_", "index", "middle", "ring", "pinky", "thumb"))]].sum(1) < 0.5, 2], 2.5))
     if abs(over) < 40 and "edge" not in out:
         move[0] += -0.02 - (P[b.at["head"]][0] + move[0])
+    if "edge" in out:  # as near the edge as lets that hand go over it
+        move[0] += 0.06
     # The head is on the pillow, and the neck goes up to it.
     head = [b.at["head"]]
     P = P + move
@@ -227,11 +231,11 @@ def finer(a, m, r):
     return one(one(g).swapaxes(0, 1)).swapaxes(0, 1)
 
 
-def over_rail(x):
+def over_rail(x, up=0.056):
     """The bed's rail stands a hand's breadth proud of it, and what hangs out of the bed goes over that: so far up, and so far out."""
     t = np.clip((x[:, 0] - 0.33) / 0.095, 0, 1)
     t = t * t * (3 - 2 * t)
-    return x + t[:, None] * V(0.024, 0, 0.056)
+    return x + t[:, None] * V(0.024, 0, up)
 
 
 def pack():
@@ -324,7 +328,7 @@ def pack():
             tri = sh["tris"]
             keep = pc[tri][:, :, 1].max(1) > pc[:, 1].max() - 0.55 * b.tall / 1.83
             keep |= np.isin(sh["part"][tri[:, 0]], [i for i, p in enumerate(ps) if "hand_l" in p["bones"] or "lowerarm_l" in p["bones"] or "whole" in p])
-            sh.update(pc=over_rail(pc), pn=pn, tri=tri[keep])
+            sh.update(pc=over_rail(pc, 0.022), pn=pn, tri=tri[keep])
         tr, cs = [lv[0]], [C]
         if name in LIES:
             tr.append(sh["tri"] + len(C)), cs.append(sh["pc"])
