@@ -129,7 +129,7 @@ func _machine(id: String) -> void:
 
 
 func _port(id: String, k: int) -> void:
-	var t := MillMap.port(id, k); var s := hall.put("Socket", t.origin, 0); s.basis = t.basis; var r := hall.put("SocketRing", t.origin, 0, true); r.basis = t.basis; r.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; rings["%s:%d" % [id, k]] = r
+	var t := MillMap.port(id, k); var s := hall.put("Socket", t.origin, 0); s.basis = t.basis; s.set_instance_shader_parameter("which", MillItem.COPIES + absi(hash([id, k])) % 997); var r := hall.put("SocketRing", t.origin, 0, true); r.basis = t.basis; r.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; rings["%s:%d" % [id, k]] = r
 	if [id, k] in MillMap.CAPPED and hall.pieces.has("SocketCap"): hall.put("SocketCap", t.origin, 0, true).basis = t.basis
 	r.set_surface_override_material(0, _ring(Color(0.25, 0.85, 1.0), 0.0))
 

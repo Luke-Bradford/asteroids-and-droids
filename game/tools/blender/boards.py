@@ -635,7 +635,6 @@ def socket():
         p.lathe("hand_copper", q, [(0.0104, 0.0195), (0.0104, 0.0248), (0.0098, 0.0254), (0.0068, 0.0254), (0.0062, 0.0246), (0.0062, 0.0170)], 14)
         p.lathe("shadow", q, [(0.0062, 0.0172), (0, 0.0172)], 10)
     dots = (fit.MARKS["sock900"][3] - fit.MARKS["sock900"][1]) * SHEET
-    mark(p, at(0, 0, 0.0072), "missed3", 0.128, 160, 0.0004, laid=True)
     mark(p, at(0, 0.0649, 0.0072), "sock900", 0.0180 * dots / (dots - 16), lift=0.0008, laid=True)
     p.done()
     p = Raw("SocketRing")

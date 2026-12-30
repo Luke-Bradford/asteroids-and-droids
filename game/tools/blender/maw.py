@@ -81,7 +81,7 @@ def front(p, x, y0, y1, z, half):
     for s in (-1, 1):  # four strips and not one sheet: dress.py throws away a face whose middle nobody can see
         p.box("shadow", at(x + s * (half + 0.0015), y, z), (0.007, h - 0.004, 0.003), 0)
         p.box("shadow", at(x, y + s * (h / 2 + 0.0015), z), (half * 2 + 0.010, 0.007, 0.003), 0)
-    shell(p, "hull", at(x, y, z + 0.0025), (half * 2, h, 0.005), 0.0025, 0.0014)
+    p.box("hull", at(x, y, z + 0.0025), (half * 2, h, 0.005), 0.0014)  # its corners are square: rounded tighter than its rim is rolled, they fold over themselves
     n = max(2, round(h / 0.21))
     a, b = half - 0.017, h / 2 - 0.017
     for u, v in [(s * a, -b + 2 * b * k / n) for s in (-1, 1) for k in range(n + 1)] + [(0, -b), (0, b)]:
