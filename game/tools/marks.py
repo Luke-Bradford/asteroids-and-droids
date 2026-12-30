@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|parasol_left|weigh_house]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|parasol_left|weigh_house|ring]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -2161,7 +2161,7 @@ def lain(seed, w=880):
     return Image.fromarray(np.dstack([np.full((w, w), v, np.float32) for v in (150, 149, 144)] + [on * 255]).astype(np.uint8))
 
 
-def dragged(seed, w=900, h=220):
+def scuffed(seed, w=900, h=220):
     """Stones pushed and dragged one way over a plate, year after year: long bright scores, all but side by side."""
     q = random.Random(seed)
     img = Image.new("L", (w, h), 0)
@@ -2233,7 +2233,7 @@ def weigh_house():
     for k in (1, 2):
         yield f"pan{k}", words([f"PAN {k}"], STENCIL, 150, (196, 192, 180), much=0.34, spread=3)
         yield f"lain{k}", lain(k)
-        yield f"drag{k}", dragged(k)
+        yield f"drag{k}", scuffed(k)
         yield f"nick{k}", nicked(k)
         yield f"grease{k}", fainter(handled(200 + k, 420, 300), 0.5)
         yield f"scrape{k}", scraped(k * 46 - 18)
@@ -2261,7 +2261,59 @@ def weigh_house():
     yield "level", worn(img, 0.16)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "parasol_left": (parasol_left, 4096, 1024), "weigh_house": (weigh_house, 4096, 3072)}  # what is on it, how wide it is and how high
+def ring_yard():
+    """The Gate's ring, its yard and the weigh house from outside: numbers for whoever has to find a thing again, weights cut in stone, the names of
+    those who asked to be left there, and strokes in pairs, out and in, by whoever walked the twelfth blind."""
+    dark, pale, cut = (40, 44, 46), (150, 150, 143), (26, 24, 22)
+
+    def said(w, h, seed, draw, sleeve=0.10):
+        c = Chalked(w, h, seed)
+        draw(c)
+        return c.done(sleeve)
+
+    for k in range(1, 13):  # which length this is
+        yield f"n{k}", words([str(k)], STENCIL, 330, pale, much=0.42, spread=3)
+    for k in range(8):  # on the black: which panel, and which lot it came from
+        yield f"p{k}", words([f"{'ABCDEFGH'[k]} {(k * 37) % 72 + 1:02d}", f"LOT {(k * 53) % 90 + 7:02d} / 4 OF 6"], TEXT, 64, (118, 118, 112), much=0.34)
+    yield "house", words(["WEIGH HOUSE"], STENCIL, 300, dark, much=0.50, spread=3)
+    yield "door", words(["WEIGH HOUSE"], STENCIL, 90, dark, much=0.40, spread=2)
+    yield "floor", words(["FLOOR PULLS", "FROM THIS LINE"], STENCIL, 110, dark, much=0.46, spread=2, middle=True)
+    yield "foot", words(["TO TWELVE"], STENCIL, 100, dark, much=0.40, spread=2)
+    yield "walk", words(["WALK 12"], STENCIL, 110, (176, 172, 158), much=0.50, spread=2)
+    yield "eleven", words(["11"], STENCIL, 200, dark, much=0.36, spread=2)
+    yield "one", words(["1"], STENCIL, 200, dark, much=0.36, spread=2)
+    yield "bar", plate(["900 kg with cloth", "Runs out only"], CREAM, BLACK, 44, "BLIND 12", much=0.18)
+    yield "strapped", plate(["Carries all of it", "while 12 is warm"], CREAM, BLACK, 44, "STRAP", much=0.18)
+    yield "sling", plate(["Check twine yearly", "Never oil"], CREAM, BLACK, 36, "SLINGS", much=0.24)
+    yield "lap", plate(["Lap 1 to 18", "Clean copper. No glove prints"], CREAM, BLACK, 36, "WRIST", much=0.24)
+    yield "hook", plate(["60 kg each", "One at a time"], CREAM, BLACK, 44, "STONES", much=0.2)
+    yield "shade", plate(["Behind here it stays dark", "No lamps left on"], CREAM, BLACK, 36, "COLD SIDE", much=0.2)
+    for k in range(4):  # the wrong way round, but that is how each was found: strokes, two and two
+        def pairs(c, k=k):
+            for row in range(3 if k < 3 else 2):
+                x, y = 34, 112 + row * 108
+                for n in range(9 if row < 2 or k == 1 else 6):
+                    for s in (0, 1):
+                        a = x + s * 19 + c.q.gauss(0, 1.4)
+                        c.line([(a + c.q.gauss(0, 1.5), y + c.q.gauss(0, 3)), (a + 5 + c.q.gauss(0, 1.5), y - 62 + c.q.gauss(0, 4))], 1.05)
+                    x += 60 + c.q.gauss(0, 2.5)
+                if k == 3 and row == 1:  # out, and nobody to bring it in
+                    c.line([(x + 6, y + 2), (x + 13, y - 64)], 1.2)
+        yield f"pairs{k + 1}", said(620, 360, 40 + k, pairs, 0.08)
+    yield "outin", said(430, 120, 50, lambda c: c.write("OUT  IN", 26, 88, "BRANDT"))
+    yield "nights", said(560, 120, 51, lambda c: c.write("two nights", 24, 78, "Josune"))
+    yield "sticks", said(620, 120, 52, lambda c: c.write("shoe drags here", 20, 78, "MAREK"))
+    for kg in (20, 40, 60):  # cut in with a point, and dark in the cut
+        yield f"kg{kg}", words([str(kg)], STENCIL, 220, cut, much=0.08)
+    for k, names in enumerate((["I. HALLORAN", "HER BOYS"], ["OKAFOR", "LONG TOM"], ["ALL OF", "DECK FOUR"], ["M. DELGADO", "STAYED"], ["LINDIWE", "AND CO."], ["YUSUF", "KETTLE"])):
+        yield f"name{k + 1}", words(names, BOLD, 74, cut, much=0.14, middle=True)
+    yield "new", words(["REPL. 88"], STENCIL, 90, dark, much=0.30, spread=2)
+    for k in (1, 2):
+        yield f"grease{k}", handled(260 + k)
+        yield f"scrape{k}", scraped(k * 41 - 12)
+
+
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "parasol_left": (parasol_left, 4096, 1024), "ring": (ring_yard, 4096, 2048)}  # what is on it, how wide it is and how hig, "weigh_house": (weigh_house, 4096, 3072)}
 
 
 def main(name="marks"):

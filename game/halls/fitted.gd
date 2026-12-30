@@ -48,6 +48,8 @@ var _dark := false
 var _out: Array = []
 ## All of it is out under the Parasol's shade, where the sun comes round: see kit/shaft.gdshaderinc.
 var _shaft := false
+## Or out at the Gate's ring, where the sun is all the light there is, and what the sun lies on: see kit/ring.gdshaderinc.
+var _ring := false
 var _second := STAIR
 var _exposed := EXPOSED
 ## The sheet its paint and labels are cut from: its own, if tools/marks.py drew it one.
@@ -61,7 +63,7 @@ func _init(name: String, folder := "") -> void:
 	if _dress.is_empty(): _dress = JSON.parse_string(FileAccess.get_file_as_string(DRESS))
 	_as = table(name)
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _dark = told.has("dark"); _lent = told.get("lent", ""); _out = told.get("outside", []); _shaft = told.has("shaft"); if _alone: _second = FLAME
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _dark = told.has("dark"); _lent = told.get("lent", ""); _out = told.get("outside", []); _shaft = told.has("shaft"); _ring = told.has("ring"); if _alone: _second = FLAME
 	var root := (load(_from + name + ".glb") as PackedScene).instantiate()
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): pieces[String(m.name)] = m.mesh
 	root.free()
@@ -112,7 +114,7 @@ func of(what: String, page: String, across: float) -> Material:
 	else:
 		# Cloth has every crease of it on a page, where there is one.
 		var creased: bool = p.has("cloth") and ResourceLoader.exists(_from + page + "_folds.png")
-		m = _shader("res://kit/skin_folds.gdshader" if creased else "res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
+		m = _shader("res://kit/skin_folds.gdshader" if creased else "res://kit/skin_curls.gdshader" if p.has("curls") else "res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
 		if creased: m.set_shader_parameter("folds", load(_from + page + "_folds.png"))
 		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
 		m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)
@@ -122,7 +124,7 @@ func of(what: String, page: String, across: float) -> Material:
 
 
 func _shader(path: String, page: String) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load(path.replace(".gdshader", "_shaft.gdshader") if _shaft else path.replace(".gdshader", "_outside.gdshader") if page in _out else path)
+	var m := ShaderMaterial.new(); m.shader = load(path.replace(".gdshader", "_shaft.gdshader") if _shaft else path.replace(".gdshader", "_ring.gdshader") if _ring else path.replace(".gdshader", "_outside.gdshader") if page in _out else path)
 	if _airy: m.set_shader_parameter("by_air", true); return m
 	if _dark: return m
 	for part: String in ["lamps", "stair"]: m.set_shader_parameter(part, load(_from + page + "_" + part + ".exr"))
