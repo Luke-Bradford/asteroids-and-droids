@@ -232,9 +232,10 @@ def cut_out(rects, hole):
 
 def plates(p, rects, y, seed, mat="gate_deck"):
     q = random.Random(seed)
+    joints = {tuple(round(v, 3) for v in e) for x0, z0, x1, z1 in rects for e in ((x0, z0, x1, z0), (x0, z0, x0, z1), (x1, z0, x1, z1), (x0, z1, x1, z1))}
+    for a, b, c, d in sorted(joints):  # the dark under its joints, and only there
+        p.box("gate_kick", at((a + c) / 2, y - 0.012, (b + d) / 2), (c - a + 0.016, 0.006, d - b + 0.016), 0)
     for x0, z0, x1, z1 in rects:
-        for a, b, c, d in ((x0, z0, x1, z0), (x0, z0, x0, z1), (x1, z0, x1, z1), (x0, z1, x1, z1)):  # the dark under its joints, and only there
-            p.box("gate_kick", at((a + c) / 2, y - 0.012, (b + d) / 2), (c - a + 0.016, 0.006, d - b + 0.016), 0)
         h = y + q.uniform(-0.0012, 0.0)
         p.box(mat, at((x0 + x1) / 2, h - 0.010, (z0 + z1) / 2), (x1 - x0 - 0.006, 0.020, z1 - z0 - 0.006), 0.0025)
         if x1 - x0 > 0.5 and z1 - z0 > 0.4:
@@ -492,6 +493,7 @@ def window():
     # Under the gallery, between the lining and the plates overhead; and behind the foot of the wall, or one saw out by the joint.
     plating(p, w, -X, X, LINED - 0.05, PEN + 0.12, "gate_plate", -0.07, False, (), 2.0)
     p.box("gate_plate", w @ at(0, G, -0.045), (14.2, 0.30, 0.012), 0)
+    p.box("gate_frame", w @ at(0, PEN + 0.09, -0.045), (14.0, 0.16, 0.10), 0)
     for k in range(8):
         p.box("gate_frame", w @ at(-X + 2 * k, (LINED + PEN) / 2, -0.006), (0.12, PEN - LINED, 0.012), 0.003)
     p.box("gate_frame", w @ at(0, G + 0.485, -0.12), (14.0, 0.030, 0.30), 0.006)
