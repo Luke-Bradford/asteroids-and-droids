@@ -6,6 +6,7 @@ FOLK_WORK=<folder> blender -b -P folk_pack.py -- a b ...     then, from game/: g
 A page: the corners go along it, 4096 to a line, and the pictures down it. Red, green and blue are where; alpha is which way it faces, in two bytes.
 What does not bend (heads, hands, shoes) is held by a few bones, whose places are on a small page of their own.
 """
+import ast
 import json
 import math
 import os
@@ -568,7 +569,7 @@ def pack(k):
     canon, b = F.Body(F.CANON), F.Body(k)
     rig, way = Q.Rig(b), Q.WAYS[k]
     z = np.load(f"{WORK}/cloth/{k}_going.npz")
-    P, G, part = z["P"], z["G"], eval(str(z["part"]))
+    P, G, part = z["P"], z["G"], ast.literal_eval(str(z["part"]))
     away = V(0, way.ahead * rig.s, 0)
     if "offers" in part:
         KEYS["offers"] = ONCE["offers"]

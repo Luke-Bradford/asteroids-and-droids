@@ -3,6 +3,7 @@
 FOLK_WORK=<folder> blender -b -P folk_cloth.py -- a [wear | low | top] [wool]
 Each is worked out once, at thirty pictures a second, over one long piece of going about; folk_pack.py takes what the game wants out of that.
 """
+import ast
 import math
 import os
 import sys
@@ -707,7 +708,7 @@ def wrap(k):
     canon, b = F.Body(F.CANON), F.Body(k)
     rig, way, s = Q.Rig(b), Q.WAYS[k], b.tall / 1.83
     z = np.load(f"{WORK}/cloth/{k}_going.npz")
-    P, G, part = z["P"], z["G"], eval(str(z["part"]))
+    P, G, part = z["P"], z["G"], ast.literal_eval(str(z["part"]))
     first = part["stand"][0][0] - 1
     order = np.concatenate([np.full(FREE, first), np.arange(first, len(P))])
     n = len(order)
