@@ -8,6 +8,8 @@ signal changed
 ## The ship is to be opened to another droid, shut again, or left for another ship.
 signal opened
 signal shut
+## Whoever is in another house is to be let in too.
+signal widened
 signal boarded(address: String, word: String)
 signal left
 
@@ -63,7 +65,12 @@ func _company_page() -> void:
 		if not now.mate:
 			var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 30); _box.add_child(row); for t: Array in [["Word", now.word], ["Address", now.at[0] if now.at.size() else "none"]]: var l := Label.new(); l.text = "%s   %s" % t; _style(l, 24, true); row.add_child(l)
 			if now.at.size() > 1: _label("If that does not answer: %s" % ", ".join(now.at.slice(1)), 14)
-			_label("From another house they need this house's outside address instead, and\nport %d (UDP) let through to this machine." % MillLink.PORT, 14)
+			match now.way:
+				MillWay.NOT:
+					_label("That is for somebody in this house. From another house they have to be let in by your router,\nand it can be asked to, for as long as the ship is open.", 14); _button("Ask the router", func() -> void: widened.emit(); _fill(), 17)
+				MillWay.ASKS: _label("Asking the router...", 17)
+				MillWay.OPEN: _label("From another house the address is   %s" % now.says, 20, true); _label("Give it to nobody else. It is taken back when the ship is shut.", 14)
+				MillWay.SHUT: _label(now.says, 15); _button("Ask it again", func() -> void: widened.emit(); _fill(), 17)
 		_button("Shut the ship again", func() -> void: shut.emit(); _fill(), 17)
 	else:
 		_label("Your ship, with another droid in it", 20, true); _button("Let another droid aboard", func() -> void: _said = ""; opened.emit(); _fill(), 20); _label("Somebody else's ship", 20, true); _field("Address", _address, func(t: String) -> void: _address = t); _field("Word", _word, func(t: String) -> void: _word = t)

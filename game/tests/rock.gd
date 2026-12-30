@@ -12,7 +12,7 @@ func ok(is_so: bool, what: String) -> void:
 
 func _initialize() -> void:
 	var t := Time.get_ticks_msec(); var r := MillGround.make(0); print("  made in %d ms, %d points" % [Time.get_ticks_msec() - t, r.count()]); ok(Time.get_ticks_msec() - t < 6000, "made while the game loads")
-	_shapes(); _broken(); _faces(r); _dig(r); _hang(); _keeps(r); _belt(); _lays(); _ways(); _belt_saves()
+	_shapes(); _broken(); _faces(r); _dig(r); _hang(); _keeps(r); _belt(); _alone(); _lays(); _ways(); _belt_saves()
 	print("ROCK %d checks, %d failed" % [_good + _bad, _bad]); quit(1 if _bad else 0)
 
 
@@ -72,11 +72,21 @@ func _keeps(r: VoxelRock) -> void:
 
 func _belt() -> void:
 	var b := MillBelt.new(); ok(not b.going() and b.here == 0, "it lies at the first")
-	for k in MillBelt.ROCKS.size(): b.ship = MillBelt.berth(k); var m := b.middle(k); ok(absf(m.x - float(MillBelt.ROCKS[k].size) - MillGround.HULL - MillBelt.GAP) < 0.01 and absf(m.z - MillGround.MOUTH) < 0.01, "rock %d stands off the throat" % k)
+	for k in MillBelt.SHOAL: b.ship = MillBelt.berth(k); var m := b.middle(k); ok(absf(m.x - float(MillBelt.ROCKS[k].size) - MillGround.HULL - MillBelt.GAP) < 0.01 and absf(m.z - MillGround.MOUTH) < 0.01, "rock %d stands off the throat" % k)
 	b = MillBelt.new(); ok(b.go(0) != "" and b.go(-1) != "" and b.go(99) != "", "nowhere to go"); ok(b.go(1) == "" and b.going(), "off to another"); ok(b.go(2) != "", "one at a time"); var t := 0.0; var fast := 0.0; var was := b.ship; var came := 0
 	while b.going() and t < 400.0: came += int(b.step(0.1)); fast = maxf(fast, was.distance_to(b.ship) / 0.1); was = b.ship; t += 0.1
 	ok(b.here == 1 and came == 1 and t > 20.0 and t < 90.0, "there in %.0f s" % t); ok(fast <= MillBelt.PACE * 1.01, "gently: %.1f m a second" % fast); ok(b.ship == MillBelt.berth(1), "and lies still")
 	var sees := b.along(MillIntake.SEAT, Vector3.RIGHT); ok(sees.get("rock", -1) == 1 and absf(sees.far - MillBelt.GAP) < 12.0, "straight out is the one it is at"); var next := b.along(MillIntake.SEAT, (b.middle(2) - MillIntake.SEAT).normalized()); ok(next.get("rock", -1) == 2 and next.far > 150.0, "and beyond it the next: %s" % next); ok(b.along(MillIntake.SEAT, Vector3.LEFT).is_empty(), "nothing the other way")
+
+
+## What lies elsewhere lies by itself, clear of her and of whatever else is there, where the lance and a line both reach it.
+func _alone() -> void:
+	var b := MillBelt.new(); var seen := {}; ok(MillBelt.ROCKS.slice(0, MillBelt.SHOAL).all(func(o: Dictionary) -> bool: return not o.has("by")), "the first are the Shoal's")
+	for k in range(MillBelt.SHOAL, MillBelt.ROCKS.size()):
+		var by: String = MillBelt.ROCKS[k].by; var r: float = MillBelt.ROCKS[k].size * 1.25; ok(by in MillVoyage.PLACES and by != "shoal" and not seen.has(by), "%s has one" % by); seen[by] = true; b.aways = {by: Vector3.ZERO}; ok(b.settle(by) and b.here == k and not b.settle(by) and not b.going(), "she lies at it");
+		b = MillBelt.new(); b.aways = {by: Vector3.ZERO}; b.off = MillBelt.FARTHEST; b.settle(by); var m := b.middle(k); ok(m.x - r - MillGround.HULL > 40.0, "clear of her: %.0f m" % (m.x - r - MillGround.HULL)); ok(MillReel.EYE.distance_to(m) - MillBelt.ROCKS[k].size * 0.8 < MillReel.LONG, "a line reaches: %.0f m" % (MillReel.EYE.distance_to(m) - MillBelt.ROCKS[k].size * 0.8))
+		var w := MillIntake.aim_of(m); ok(absf(w.x) < MillIntake.SIDE and w.y > MillIntake.DOWN and w.y < MillIntake.UP and b.along(MillIntake.SEAT, (m - MillIntake.SEAT).normalized()).get("rock", -1) == k, "and the lance"); ok(b.go(k) != "", "it is the only one"); ok(MillBelt.sound(b.save()), "it can be kept"); var c := MillBelt.new(); c.restore(JSON.parse_string(JSON.stringify(b.save()))); ok(c.here == k and c.lay == 0 and c.ship == MillBelt.berth(0), "and is taken up"); ok(b.settle("shoal") and b.here == 0, "and the Shoal is as she left it")
+	ok(not MillBelt.sound({"here": 0, "bound": MillBelt.SHOAL, "went": 0.0}) and not MillBelt.sound({"here": 0, "bound": 0, "went": 1.0, "lay": MillBelt.SHOAL}), "there is no sidling from one place to another"); ok((MillKettle.PLACE - MillBelt.FORE).length() > 100.0 and absf(MillBelt.FORE.z - MillTurn.PLACE.z) > 60.0, "and nothing else is in its way")
 
 
 ## The ship turns its lance on what it has come to.
@@ -88,14 +98,14 @@ func _lays() -> void:
 ## Wherever it goes from wherever it is, no rock comes near the ship; and from each some other can be pointed at.
 func _ways() -> void:
 	var near := INF; var reach := {}; var b := MillBelt.new()
-	for a in MillBelt.ROCKS.size():
+	for a in MillBelt.SHOAL:
 		b.ship = MillBelt.berth(a); reach[a] = []
-		for k in MillBelt.ROCKS.size(): var w := MillIntake.aim_of(b.middle(k)); if k != a and absf(w.x) < MillIntake.SIDE and w.y > MillIntake.DOWN and w.y < MillIntake.UP and b.along(MillIntake.SEAT, (b.middle(k) - MillIntake.SEAT).normalized()).rock == k: reach[a].append(k)
-		for c in MillBelt.ROCKS.size():
-			for s in 41: b.ship = MillBelt.berth(a).lerp(MillBelt.berth(c), s / 40.0); for k in MillBelt.ROCKS.size(): near = minf(near, b.middle(k).x - float(MillBelt.ROCKS[k].size) * 1.25 - MillGround.HULL)
+		for k in MillBelt.SHOAL: var w := MillIntake.aim_of(b.middle(k)); if k != a and absf(w.x) < MillIntake.SIDE and w.y > MillIntake.DOWN and w.y < MillIntake.UP and b.along(MillIntake.SEAT, (b.middle(k) - MillIntake.SEAT).normalized()).rock == k: reach[a].append(k)
+		for c in MillBelt.SHOAL:
+			for s in 41: b.ship = MillBelt.berth(a).lerp(MillBelt.berth(c), s / 40.0); for k in MillBelt.SHOAL: near = minf(near, b.middle(k).x - float(MillBelt.ROCKS[k].size) * 1.25 - MillGround.HULL)
 	ok(near > 20.0, "nothing passes nearer than %.0f m" % near); print("  to be pointed at from each: ", reach); var got := {0: true}; var todo: Array = [0]
 	while not todo.is_empty(): for k: int in reach[todo.pop_back()]: if not got.has(k): got[k] = true; todo.append(k)
-	ok(got.size() == MillBelt.ROCKS.size(), "every rock can be come to: %d" % got.size()); ok(reach.values().all(func(l: Array) -> bool: return not l.is_empty()), "and left")
+	ok(got.size() == MillBelt.SHOAL, "every rock can be come to: %d" % got.size()); ok(reach.values().all(func(l: Array) -> bool: return not l.is_empty()), "and left")
 
 
 func _belt_saves() -> void:
