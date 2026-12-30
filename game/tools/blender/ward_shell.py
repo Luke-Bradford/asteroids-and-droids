@@ -710,6 +710,14 @@ def coat(p, where, long, seed, mat, arms=True):
     cord(p, "long_tape", [where @ Vector(v) for v in ((-0.018, -0.012, 0.030), (-0.010, 0.036, 0.022), (0.010, 0.036, 0.022), (0.018, -0.012, 0.030))], 0.004)
 
 
+def turned_up(p, w, wide):
+    """The lobby's floor where it goes up the foot of a wall that faces +z of `w`."""
+    lofted(p, SHEET, [[w @ Vector((x * wide / 2, y, d)) for x in (-1, 1)] for y, d in ((0.002, 0.075), (0.010, 0.040), (0.034, 0.016), (0.128, 0.010))], False, w @ Vector((0, 1.2, 40)))
+
+
+DOOR_WALL = ((DOOR + 0.2, 13.93), (15.27, BACK))  # either side of the door, from z to z
+
+
 def lobby():
     """Low, and lined like the rest: coats on one side, the slate and the flags on the other two sides of the way through, a bench to sit and pull boots on."""
     p = Raw("Lobby")
@@ -725,7 +733,7 @@ def lobby():
             sheet(p, w @ at((a + b) / 2, (sill + top) / 2), b - a - 0.008, top - sill - 0.006, seed + k, every=0.7, rim=0.024, rise=0.005, corner=0.03)
         p.box("alu", w @ at(0, 0.163, 0.022), (wide - 0.01, 0.078, 0.044), 0.002)
         p.box("alu", w @ at(0, LOW - 0.014, 0.010), (wide - 0.01, 0.028, 0.020), 0.002)
-        lofted(p, SHEET, [[w @ Vector((x * wide / 2, y, d)) for x in (-1, 1)] for y, d in ((0.002, 0.075), (0.010, 0.040), (0.034, 0.016), (0.128, 0.010))], False, w @ Vector((0, 1.2, 40)))
+        turned_up(p, w, wide)
     out = at(x1, 0, mid, -90)  # the wall across from the door; its x runs to +z
     lined(out, long, (-1.0, 1.1), 200)
     lined(at((x0 + x1) / 2, 0, z1, 180), x1 - x0, (-1.4, 1.3), 210)
@@ -736,7 +744,7 @@ def lobby():
     # The door's own wall: either side of it, and over it. Its leaf runs in behind the sheet on the side of the ward.
     d0, d1 = 14.0, 15.2
     w = lambda z: at(x0, 0, z, 90)
-    for a, b, k in ((z0, d0 - 0.07, 0), (d1 + 0.07, z1, 1)):
+    for k, (a, b) in enumerate(DOOR_WALL):
         q = at(x0, 0, (a + b) / 2, 90)
         behind(p, q, b - a, low, high)
         sheet(p, q @ at(0, (low + high) / 2), b - a - 0.008, high - low - 0.006, 230 + k, every=0.7, rim=0.024, rise=0.005, corner=0.03)
@@ -861,6 +869,15 @@ def leaf():
 def signs():
     """What nobody made twice: numbers, and where hands, heads and heels went."""
     p, q = Raw("Signs"), random.Random(77)
+    # And what shuts the door's wall in the lobby at floor and roof: in here, for it is hardly seen and needs no place on a page.
+    for a, b in DOOR_WALL:
+        w = at(-MID + 36.30, 0, (a + b) / 2, 90)
+        turned_up(p, w, b - a)
+    a, b = DOOR_WALL[0][0], DOOR_WALL[1][1]
+    p.box("alu", at(-MID + 36.30, 0, (a + b) / 2, 90) @ at(0, LOW - 0.014, 0.010), (b - a, 0.028, 0.020), 0)
+    # The roof between the last rafter but one and where the slot stops, either side of the slot.
+    for s in (-1, 1):
+        flat(p, at(s * 1.577, LINING - 0.004, (OPEN[0] - 16.94) / 2) @ at(pitch=90), 2.10, -16.94 - OPEN[0] + 0.02, FELT)
     ends = lambda n: (1 if n % 2 == 0 else -1, FIRST - PITCH * ((n - 1) // 2))
     wall = lambda s, z, y, off=0.03: at(s * (WALL - off), y, z, -90 * s)
     for n in range(1, 2 * BAYS + 1):

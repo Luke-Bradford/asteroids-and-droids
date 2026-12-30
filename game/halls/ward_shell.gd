@@ -13,8 +13,8 @@ const STANDS_OUT: Array[String] = ["Rib", "RoofLight", "RoofLightEnd", "RoofTie"
 const THIN := 0.05
 
 ## Where light that has already been round the room once comes off a pale wall: at the far end of the ward, and in the lobby off the wall behind
-## the bench. Each: where, how far it goes, how much of it.
-const AGAIN: Array[Array] = [[Vector3(39.7, 1.5, -14.0), 9.0, 2.2], [Vector3(39.9, 1.3, 16.4), 5.5, 2.3]]
+## the bench, and off the floor to the foot of the wall with the slate. Each: where, how far it goes, how much of it.
+const AGAIN: Array[Array] = [[Vector3(39.7, 1.5, -14.0), 9.0, 3.6], [Vector3(39.9, 1.3, 16.4), 5.5, 3.2], [Vector3(38.3, 0.7, 14.7), 3.6, 1.5]]
 ## The aisle, from its far end to the door, and at how many places on it the sun is asked after.
 const FROM := -17.0
 const TO := 9.4
