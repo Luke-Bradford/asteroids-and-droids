@@ -691,7 +691,7 @@ def lies_on(k, how, rows, faces, over, u, v, folded, fists):
         x = got[q] + nn * (0.5 * np.clip(folded, -0.012, 0.03) * (1 - hand))[:, None]
         worn = [(o[1], o[2][q]) for o in over if o[0] in ("low", "top")]
         x = clear(x, nn, worn, faces, 0.012)
-        x = clear(x, nn, [(o[1], o[2][q]) for o in over if o[0] == "hand"], faces, 0.03)
+        x = clear(x, nn, [(o[1], o[2][q]) for o in over if o[0] == "hand"], faces, 0.045)
         if fists[q] and not any(o[0] == "hand" for o in over):  # round this one the wool goes behind the fingers, and is over the sleeve again right after them
             fist, away = fists[q][0]
             x = before(x, fist, away)

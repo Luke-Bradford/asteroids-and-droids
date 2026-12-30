@@ -40,6 +40,9 @@ void fragment() {
 		float far = min(UV.x, 1.95 - UV.x); float s = smoothstep(0.215, 0.218, far) * smoothstep(0.263, 0.260, far) + smoothstep(0.279, 0.281, far) * smoothstep(0.289, 0.287, far); vec3 stripe = WOOLS[int(dice(vec2(seed, 9.0)) * 5.99)]; col = mix(col, distance(stripe, col) < 0.09 ? col * 0.45 : stripe, s * mix(0.35, 0.75, mist(UV * 9.0 + seed * 3.0)));
 		// Where a hand has had hold of it, for years, it is dark and flat with grease.
 		float held = exp(-pow(length(vec2(far - 0.135, UV.y - 0.02)) / 0.13, 2.0)) + 0.5 * smoothstep(0.10, 0.0, UV.y) * mist(UV * 6.0 + seed); col *= 1.0 - 0.38 * min(held, 1.0) * (0.6 + 0.4 * mist(UV * 30.0)); lean *= 1.0 - 0.45 * min(held, 1.0);
+		// Folded for a hundred years along the same lines, and lain on: pale along the folds, flat between some of them, and bits of everything in it.
+		vec2 fold = abs(vec2(UV.x - 0.985, UV.y - 0.68) + (vec2(mist(UV * 5.0), mist(UV * 5.0 + 7.0)) - 0.5) * 0.012); float line = max(exp(-pow(fold.x / 0.007, 2.0)), exp(-pow(fold.y / 0.007, 2.0))) * (0.4 + 0.6 * mist(UV * 26.0 + seed)); col = mix(col, col * 1.35 + 0.004, 0.55 * line);
+		float lain = smoothstep(0.42, 0.62, mist(UV * 2.6 + seed * 1.9)); lean *= 1.0 - 0.45 * lain; col *= 1.0 - 0.09 * lain; col += 0.05 * smoothstep(0.90, 0.96, mist(UV * 210.0 + seed)) * step(0.5, mist(UV * 9.0));
 		float hem = smoothstep(0.013, 0.010, edge); col *= 1.0 - 0.30 * hem; float stitch = smoothstep(0.0022, 0.0010, abs(edge - 0.009)) * step(0.45, fract((UV.x + UV.y) * 90.0)); col = mix(col, WOOLS[0] * 0.8, stitch * 0.7);
 	} else if (kind > 0.5 && !johns) { float s = abs(edge - 0.026); col *= 1.0 - 0.35 * smoothstep(0.0022, 0.0008, s); col *= 1.0 - 0.22 * smoothstep(0.004, 0.0, edge);
 		// Sewn up the outside of the leg, one edge laid over the other, with two rows of stitching; it wears pale along the ridge.

@@ -33,6 +33,8 @@ const WAFFLE := 3.0
 const DRILL := 4.0
 const BLANKET := 5.0
 ## Whose head it is in each of the beds folk_beds.py made up.
+const ROW := 10                                # beds in one, and all of them
+const MOST_BEDS := 40
 const LIES := ["c", "b", "g", "f", "e", "h"]
 const WAKES := "lies6"
 const JOHNS := "bd"
@@ -49,6 +51,7 @@ const SKIN := {"a": Color(0.150, 0.078, 0.044, 0.12), "b": Color(0.50, 0.335, 0.
 const HAIR := {"a": Color(0.012, 0.010, 0.009, 0.30), "b": Color(0.13, 0.11, 0.09, 0.80), "c": Color(0.011, 0.009, 0.008, 0.04), "d": Color(0.013, 0.010, 0.009, 0.08), "e": Color(0.045, 0.036, 0.028, 0.75), "f": Color(0.010, 0.009, 0.008, 0.22), "g": Color(0.060, 0.036, 0.020, 0.28), "h": Color(0.011, 0.009, 0.008, 0.0), "i": Color(0.115, 0.042, 0.017, 0.0), "j": Color(0.050, 0.028, 0.015, 0.0)}
 
 static var _made := {}
+static var _beds: Array[Vector2i] = []
 static var _weaves: Texture2DArray
 static var _covers := {}
 static var _dark: ArrayMesh
@@ -118,10 +121,20 @@ static func _flat() -> ArrayMesh:
 static func lies(c: MeshInstance3D, there: bool, k: int, side := 1.0, wakes := false) -> void:
 	c.mesh = cover(there, k, wakes); c.scale.x = side; c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; if _still.is_empty(): _stills()
 	for i in c.mesh.get_surface_count(): c.set_surface_override_material(i, _still[i])
-	var b := BODIES[(k * 5 + 2) % BODIES.length()]; var cap := CAPS[k % CAPS.size()]; c.set_instance_shader_parameter("turned", Vector4(0, 0, k + 50.0, 0)); c.set_instance_shader_parameter("on_back", WOOLS[(k * 3 + k / 5) % WOOLS.size()]); c.set_instance_shader_parameter("on_top", TOPS[(k * 7 + 3) % TOPS.size()])
-	c.set_instance_shader_parameter("of_skin", SKIN[LIES[k % LIES.size()]]); c.set_instance_shader_parameter("of_hair", HAIR[LIES[k % LIES.size()]]); c.set_instance_shader_parameter("of_cap", Color(cap.r, cap.g, cap.b, 0.5))
+	var b := BODIES[(k * 5 + 2) % BODIES.length()]; var cap := CAPS[k % CAPS.size()]; c.set_instance_shader_parameter("turned", Vector4(0, 0, k + 50.0, 0)); c.set_instance_shader_parameter("on_back", WOOLS[_dealt(k).y]); c.set_instance_shader_parameter("on_top", TOPS[(k * 7 + 3) % TOPS.size()])
+	c.set_instance_shader_parameter("of_skin", SKIN[LIES[_dealt(k).x]]); c.set_instance_shader_parameter("of_hair", HAIR[LIES[_dealt(k).x]]); c.set_instance_shader_parameter("of_cap", Color(cap.r, cap.g, cap.b, 0.5))
+## Which sleeper is in a bed, and which wool is over them: in no order, and never the same in two beds that are seen together.
+static func _dealt(k: int) -> Vector2i:
+	if _beds.is_empty():
+		var dice := RandomNumberGenerator.new(); dice.seed = 23
+		for n in MOST_BEDS:
+			var near: Array = [1, 2, ROW - 1, ROW, ROW + 1, ROW * 2].filter(func(d: int) -> bool: return d <= n).map(func(d: int) -> Vector2i: return _beds[n - d]); var got := Vector2i.ZERO
+			for turn in 40:
+				got = Vector2i(1 if n == 1 else dice.randi() % LIES.size(), dice.randi() % WOOLS.size()); if not near.any(func(o: Vector2i) -> bool: return o.y == got.y) and not near.slice(0, 1).any(func(o: Vector2i) -> bool: return o.x == got.x): break
+			_beds.append(got)
+	return _beds[k % MOST_BEDS]
 static func cover(there: bool, k: int, wakes := false) -> ArrayMesh:
-	var n := WAKES if there and wakes else "lies%d" % (k % LIES.size()) if there else "empty%d" % (k % 3); if not _covers.has(n): _covers[n] = load(FROM + n + ".res")
+	var n := WAKES if there and wakes else "lies%d" % _dealt(k).x if there else "empty%d" % (k % 3); if not _covers.has(n): _covers[n] = load(FROM + n + ".res")
 	return _covers[n]
 static func _stills() -> void:
 	_load("c"); for n: String in ["cloth", "solid", "hair"]: var m := ShaderMaterial.new(); m.shader = load("res://kit/folk_%s_still.gdshader" % n); m.set_shader_parameter("weaves", _weaves); m.set_shader_parameter("mends", load(FROM + "mends.res")); m.set_shader_parameter("strands", load(FROM + "strands.res")); _still.append(m)
