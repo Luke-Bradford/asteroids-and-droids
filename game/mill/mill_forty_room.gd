@@ -235,7 +235,7 @@ func _dress() -> void:
 			if n == "FortySleeve": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "forty_sleeve": m.set_surface_override_material(k, _glowing())
 	_lamps = Node3D.new(); add_child(_lamps); _fit.light_up(_lamps, AABB(Vector3(-HALF, 0, FROM), Vector3(HALF * 2.0, HIGH, TO - FROM)), AT, 5.0)
 	# What the lamp on the table throws down through its open end, and what comes through the sleeve; and the writing lamp, that is turned to the wall.
-	var down := SpotLight3D.new(); down.position = LAMP; down.rotation_degrees.x = -90; down.spot_angle = 44; down.spot_angle_attenuation = 0.6; down.spot_range = 5.0; down.light_energy = 4.2
+	var down := SpotLight3D.new(); down.position = LAMP; down.rotation_degrees.x = -90; down.spot_angle = 44; down.spot_angle_attenuation = 0.6; down.spot_range = 5.0; down.light_energy = 2.8
 	var round := OmniLight3D.new(); round.position = LAMP + Vector3(0, 0.02, 0); round.light_energy = 2.2; round.omni_range = 15.0; round.omni_attenuation = 1.0; round.light_specular = 0.35
 	var over := SpotLight3D.new(); _lamps.add_child(over); over.position = CLIP; over.look_at_from_position(CLIP, WRITES, Vector3.UP); over.spot_angle = 62; over.spot_angle_attenuation = 0.8; over.spot_range = 5.0; over.light_energy = 1.6
 	for l: Light3D in [down, round, over]: l.light_color = WARM; l.shadow_enabled = true; l.light_size = 0.10; l.shadow_bias = 0.03; if l.get_parent() == null: _lamps.add_child(l)

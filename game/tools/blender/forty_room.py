@@ -442,14 +442,14 @@ def berth(name, s, seed):
     divider(p, w, -EACH / 2, seed)
     a, b = -EACH / 2 + 0.028, EACH / 2 - 0.028
     for k, t in enumerate(TIERS):
-        # The rail: pressed, with a rolled lip. Everybody who ever looked in at who lies there held on to it.
-        prof = [(t - 0.160, 0.868), (t - 0.160, 0.892), (t - 0.140, 0.902), (t + 0.020, 0.902), (t + 0.026, 0.907), (t + 0.036, 0.909), (t + 0.045, 0.904), (t + 0.048, 0.895), (t + 0.045, 0.886), (t + 0.036, 0.881), (t + 0.026, 0.883), (t + 0.015, 0.886), (t - 0.130, 0.886)]
+        # The rail: pressed, with a rolled lip, no higher than the mattress and no further out than 0.895, where a cover goes over it (folk_beds.py). Everybody who ever looked in at who lies there held on to it.
+        prof = [(t - 0.160, 0.853), (t - 0.160, 0.877), (t - 0.140, 0.887), (t - 0.034, 0.887), (t - 0.028, 0.890), (t - 0.018, 0.892), (t - 0.009, 0.888), (t - 0.006, 0.880), (t - 0.009, 0.871), (t - 0.018, 0.867), (t - 0.028, 0.868), (t - 0.039, 0.871), (t - 0.130, 0.871)]
         n = 3
         skin(p, "forty_green", [[w @ Vector((a + (b - a) * i / n, y + 0.0012 * math.sin(i * 1.7 + seed), z)) for y, z in prof] for i in range(n + 1)])
         for x in (a, b):
-            cap(p, "crew_alu", w @ at(x + (0.030 if x < 0 else -0.030), t - 0.07, 0.905), (0.050, 0.130, 0.006))
-            for y in (-0.105, -0.035):
-                stud(p, w @ at(x + (0.030 if x < 0 else -0.030), t + y, 0.908, 0, FACE), 0.0080)
+            cap(p, "crew_alu", w @ at(x + (0.030 if x < 0 else -0.030), t - 0.087, 0.890), (0.050, 0.100, 0.006))
+            for y in (-0.115, -0.060):
+                stud(p, w @ at(x + (0.030 if x < 0 else -0.030), t + y, 0.893, 0, FACE), 0.0080)
         # What it lies in: a pan of thin plate with wadding in it, strapped up from below.
         if k:
             pod(p, "forty_quilt", w @ at(0, t - 0.150, 0.445, 0, 90), (EACH - 0.08, 0.84, 0.086), 0.03, 0.03, n=2, turns=2)
@@ -465,7 +465,7 @@ def berth(name, s, seed):
             x = a + 0.012 + (b - a - 0.024) * u
             end = min(1.0, 14 * u, 14 * (1 - u)) ** 0.5
             row = []
-            for z, y in ((0.030, -0.130), (0.018, -0.060), (0.040, -0.006), (0.20, 0.0), (0.45, 0.0), (0.70, 0.0), (0.835, -0.006), (0.872, -0.050), (0.858, -0.130)):
+            for z, y in ((0.030, -0.130), (0.018, -0.060), (0.040, -0.006), (0.20, 0.0), (0.45, 0.0), (0.70, 0.0), (0.832, -0.006), (0.864, -0.046), (0.850, -0.130)):
                 dip = 0.010 * math.exp(-(((z - 0.45) / 0.22) ** 2)) * (0.6 + 0.8 * math.exp(-(((u - (0.52 if s > 0 else 0.48)) / 0.16) ** 2)))
                 row.append(w @ Vector((x, t - 0.002 + y - 0.030 * (1 - end) - dip + 0.0015 * noise.noise(Vector((u * 14, z * 9, seed + k))), z)))
             rows.append(row)
@@ -479,7 +479,7 @@ def berth(name, s, seed):
     else:
         c = w @ at(-EACH / 2 + 0.05, 2.12, RAIL - 0.02)
         p.pipe("crew_bronze", [c @ Vector(v) for v in ((-0.028, -0.17, 0.012), (-0.028, -0.16, 0.058), (-0.028, 0.16, 0.058), (-0.028, 0.17, 0.012))], 0.0100, 0.030, 7)
-    mark(p, w @ at(-EACH / 2 + 0.36 * (1 if seed % 2 else 2.2), TIERS[1] - 0.055, 0.902), f"grip{seed % 2}", 0.15, 90)
+    mark(p, w @ at(-EACH / 2 + 0.36 * (1 if seed % 2 else 2.2), TIERS[1] - 0.085, 0.887), f"grip{seed % 2}", 0.15, 90)
     return p
 
 
@@ -1229,8 +1229,8 @@ def hung():
             wave = 0.014 * down * (1 + math.sin(u * 17 + k + 0.9 * math.sin(a * 5)))
             x = s * (x0 + 0.34 * (u - 0.5) * (1 - 0.13 * down) + 0.17 + 0.012 * math.sin(a * 7 + k))
             if a < over:
-                return (x, t + 0.056 - (over - a) * 0.7, 0.868 - 0.25 * (over - a) - wave)
-            return (x, t + 0.056 - (a - over) + 0.020 * down * (u - 0.4), 0.917 + 0.006 + wave + 0.02 * (a - over))
+                return (x, t + 0.007 + 0.3 * wave, 0.880 - (over - a))
+            return (x, t + 0.004 - (a - over) + 0.020 * down * (u - 0.4), 0.898 + wave + 0.02 * (a - over))
         cloth(p, mat, w, spot, 16, 10, 0.34, long)
     w = at(1.52, 0, TO, 180)
 
@@ -1283,7 +1283,7 @@ def tally():
         for t in range(2):
             for k in range(IN_ROW):
                 n = (0 if s < 0 else 20) + t * 10 + k
-                mark(p, side(s, START + EACH * k + 0.62 + q.uniform(-0.12, 0.35), TIERS[t] - 0.052 + q.uniform(-0.012, 0.012), RAIL + 0.0072), f"name{n}", 0.036, q.uniform(-1.5, 1.5), 0.0012, True)
+                mark(p, side(s, START + EACH * k + 0.62 + q.uniform(-0.12, 0.35), TIERS[t] - 0.082 + q.uniform(-0.012, 0.012), RAIL - 0.0078), f"name{n}", 0.036, q.uniform(-1.5, 1.5), 0.0012, True)
     return p
 
 
