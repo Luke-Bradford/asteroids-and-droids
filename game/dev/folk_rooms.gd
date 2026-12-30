@@ -1,7 +1,7 @@
 extends "res://tests/forty_play.gd"
 ## Pictures of the Forty where they live, for judging: no words, and no droid's eye over it unless EYE=1. One for each line of a list, so that one turn at
 ## the graphics card does for all: name, where the feet are, what is looked at, and maybe fov=60 many=8 every=0.25 (one after another) lamp=0 day=1
-## AAD_SANDBOX=1 AAD_QUALITY=2 SHOTS=<folder> LIST=<file> [UP=40] [EYE=1] [BALLS=1] godot -s dev/folk_rooms.gd
+## AAD_SANDBOX=1 AAD_QUALITY=2 SHOTS=<folder> LIST=<file> [UP=40] [EYE=1] [BALLS=1] [STIRS=1] godot -s dev/folk_rooms.gd
 
 func _place_of(s: String) -> Vector3: var a := s.split_floats(","); return Vector3(a[0], a[1], a[2])
 
@@ -11,6 +11,8 @@ func _initialize() -> void:
 	while not g.ready_to_play: await process_frame
 	await frames(20); g.dread.wait = 9999.0; await _late(); _plant(); _burning(); _there(); _knocks(); _opened(int(OS.get_environment("UP")) if OS.has_environment("UP") else 40); g.hud.quiet = true; g.hud.visible = false; await idle(1.0)
 	if OS.get_environment("EYE") != "1": g.eye.tune(0.0, 0)
+	# She who is about to wake, in her bed again.
+	if OS.has_environment("STIRS"): var k := MillFortyRoom.SECOND; MillPeople.lies(g.forty._covers[k], true, k, signf(g.forty.bed(k).x), true)
 	# Plain balls of a known grey beside them, to tell what is their light from what is their colour.
 	if OS.has_environment("BALLS"): for p in g.forty.folk: _ball(p.position + p.global_basis.x * 0.55 + Vector3(0, 1.1, 0))
 	for line: String in FileAccess.get_file_as_string(OS.get_environment("LIST")).split("\n", false):

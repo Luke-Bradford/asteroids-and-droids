@@ -48,7 +48,7 @@ void fragment() {
 	// Wool that has been washed for years: lighter where it rubs, felted in patches, never one colour.
 	float big = mist(UV * 5.0 + seed * 7.1) * 0.6 + mist(UV * 17.0 + seed) * 0.4; float fine = mist(UV * 140.0); col *= 0.80 + 0.30 * big + 0.14 * (fine - 0.5);
 	// And not clean: spilt on, sat on, knelt in. Thin and pale where it is rubbed most.
-	float spilt = smoothstep(0.52, 0.84, mist(UV * 6.5 + seed * 3.7)) * (0.5 + 0.5 * mist(UV * 23.0 + seed)); col *= 1.0 - (kind < 0.5 ? 0.18 : 0.30) * spilt; float thin = smoothstep(0.50, 0.90, mist(UV * 8.0 - seed * 5.3)); col = mix(col, col * 1.22 + 0.006, thin * (kind < 0.5 ? 0.35 : 0.5));
+	float spilt = smoothstep(0.52, 0.84, mist(UV * 6.5 + seed * 3.7)) * (0.5 + 0.5 * mist(UV * 23.0 + seed)); col *= 1.0 - (kind < 0.5 ? 0.18 : 0.30) * spilt; float thin = smoothstep(0.50, 0.90, mist(UV * 8.0 - seed * 5.3)); col = mix(col, col * 1.20, thin * (kind < 0.5 ? 0.30 : 0.5));
 	if (kind < 1.5 && which > 0.5 && which < 2.5) { float rub = exp(-dot(mend, mend) * 7.0); col = mix(col, col * 1.45 + 0.012, rub * 0.55); lean *= 1.0 - 0.6 * rub; }
 	if (kind > 0.5 && kind < 1.5) col *= mix(0.72, 1.0, smoothstep(0.0, 0.11, edge + 0.03 * mist(UV * 30.0)));
 	float deep = mix(0.42, 1.12, t.b) * mix(0.72, 1.0, t.a); float depth_ = 1.0;

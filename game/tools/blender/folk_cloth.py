@@ -691,8 +691,8 @@ def lies_on(k, how, rows, faces, over, u, v, folded, fists):
         x = got[q] + nn * (0.5 * np.clip(folded, -0.012, 0.03) * (1 - hand))[:, None]
         worn = [(o[1], o[2][q]) for o in over if o[0] in ("low", "top")]
         x = clear(x, nn, worn, faces, 0.012)
-        x = clear(x, nn, [(o[1], o[2][q]) for o in over if o[0] == "hand"], faces, 0.03)  # the other hand is inside
-        if fists[q]:  # round this one the wool goes behind the fingers, and is over the sleeve again right after them
+        x = clear(x, nn, [(o[1], o[2][q]) for o in over if o[0] == "hand"], faces, 0.03)
+        if fists[q] and not any(o[0] == "hand" for o in over):  # round this one the wool goes behind the fingers, and is over the sleeve again right after them
             fist, away = fists[q][0]
             x = before(x, fist, away)
             off = np.linalg.norm(x - fist - ((x - fist) @ away)[:, None] * away, axis=1)
@@ -722,10 +722,8 @@ def wrap(k):
     neck.keep([nco[f, 2].max() < b.head[b.at["head"], 2] + 0.05 * s for f in neck.faces])
     nco, nw = neck.on(b.co), neck.on(b.w)
     over.append(("neck", neck.faces, np.array([rig.skin(nco, nw, (P[i], G[i])) for i in order], np.float32), 0.006))
-    if way.arms == "both":  # the left hand is under it
+    if way.arms == "both":  # these two are both under it
         hand = F.bare(b, "hands")
-        hco = hand.on(b.co)
-        hand.keep([hco[f, 0].mean() * b.head[b.at["hand_l"], 0] > 0 for f in hand.faces])
         hco, hw = hand.on(b.co), hand.on(b.w)
         over.append(("hand", hand.faces, np.array([rig.skin(hco, hw, (P[i], G[i])) for i in order], np.float32), 0.006))
     y = way.ahead * s
