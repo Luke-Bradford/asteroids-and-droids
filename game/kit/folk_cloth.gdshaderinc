@@ -7,7 +7,7 @@ uniform sampler2DArray weaves : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D mends : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform bool johns = false;                  // long underwear, with a ribbed end
 const float ACROSS[8] = float[](0.080, 0.088, 0.150, 0.064, 0.040, 0.110, 0.120, 0.060);
-const vec3 WOOLS[6] = vec3[](vec3(0.27, 0.21, 0.13), vec3(0.085, 0.058, 0.040), vec3(0.155, 0.17, 0.175), vec3(0.13, 0.14, 0.085), vec3(0.048, 0.064, 0.080), vec3(0.21, 0.065, 0.045));
+const vec3 WOOLS[6] = vec3[](vec3(0.480, 0.381, 0.245), vec3(0.166, 0.117, 0.083), vec3(0.288, 0.313, 0.322), vec3(0.245, 0.262, 0.166), vec3(0.098, 0.128, 0.157), vec3(0.381, 0.129, 0.092));
 varying flat float what; varying float edge; varying float open_; varying vec2 mend; varying float inside;
 
 void _corner(int col, float picture, out vec3 p, out vec3 n) {
@@ -44,7 +44,7 @@ void fragment() {
 	// Darns and patches, in some other wool than it was made of. Not everybody has all of them.
 	if (which > 0.5 && max(abs(mend.x), abs(mend.y)) < 0.5) {
 		bool tape = which > 4.5; float luck = dice(vec2(seed * 1.7 + kind, which)); if (luck < 0.62 || tape) {
-			int cell = tape ? 6 : int(dice(vec2(seed + 11.0, which + kind * 5.0)) * 5.99); vec2 u = (vec2(mend.x, -mend.y) + 0.5 + vec2(float(cell % 4), float(cell / 4))) / vec2(4.0, 2.0); vec4 m = texture(mends, u); vec3 other = tape ? vec3(0.42, 0.40, 0.34) : WOOLS[int(dice(vec2(seed + 5.0, which * 3.0 + kind)) * 5.99)];
+			int cell = tape ? 6 : int(dice(vec2(seed + 11.0, which + kind * 5.0)) * 5.99); vec2 u = (vec2(mend.x, -mend.y) + 0.5 + vec2(float(cell % 4), float(cell / 4))) / vec2(4.0, 2.0); vec4 m = texture(mends, u); vec3 other = tape ? vec3(0.50, 0.47, 0.40) : WOOLS[int(dice(vec2(seed + 5.0, which * 3.0 + kind)) * 5.99)];
 			if (cell == 5) { col = mix(col, col * 1.35 + 0.012, m.a * 0.8); deep = mix(deep, 0.92, m.a * 0.6); lean *= 1.0 - 0.6 * m.a; }
 			else { float a = smoothstep(0.3, 0.6, m.a); col = mix(col, other, a); deep = mix(deep, m.b / 0.6, a); lean = mix(lean, (m.rg * 2.0 - 1.0) * vec2(1.0, 1.0), a); }
 		}

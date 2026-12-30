@@ -29,12 +29,16 @@ const DRILL := 4.0
 const BLANKET := 5.0
 ## Whose head it is in each of the beds folk_beds.py made up.
 const LIES := ["c", "b", "g", "f", "e", "h"]
+const WAKES := "lies6"
 const JOHNS := "bdj"
-const TOPS: Array[Color] = [Color(0.27, 0.21, 0.13, CABLE), Color(0.13, 0.14, 0.085, KNIT), Color(0.048, 0.064, 0.080, KNIT), Color(0.155, 0.17, 0.175, KNIT), Color(0.16, 0.052, 0.036, KNIT), Color(0.30, 0.25, 0.165, CABLE), Color(0.085, 0.058, 0.040, KNIT), Color(0.075, 0.095, 0.075, CABLE), Color(0.19, 0.125, 0.045, KNIT), Color(0.105, 0.115, 0.125, CABLE), Color(0.10, 0.045, 0.055, KNIT)]
-const LEGS: Array[Color] = [Color(0.095, 0.105, 0.118, DRILL), Color(0.200, 0.172, 0.125, DRILL), Color(0.135, 0.142, 0.110, DRILL), Color(0.072, 0.078, 0.090, DRILL), Color(0.225, 0.208, 0.176, DRILL)]
-const UNDER: Array[Color] = [Color(0.27, 0.245, 0.195, WAFFLE), Color(0.16, 0.165, 0.165, WAFFLE), Color(0.20, 0.165, 0.125, WAFFLE)]
-const WOOLS: Array[Color] = [Color(0.255, 0.215, 0.150, BLANKET), Color(0.135, 0.150, 0.155, BLANKET), Color(0.105, 0.115, 0.075, BLANKET), Color(0.060, 0.076, 0.092, BLANKET), Color(0.155, 0.085, 0.052, BLANKET)]
-const CAPS: Array[Color] = [Color(0.075, 0.085, 0.060), Color(0.15, 0.052, 0.036), Color(0.050, 0.062, 0.075), Color(0.22, 0.18, 0.12), Color(0.055, 0.045, 0.040)]
+## What is done once and does not come round.
+const ONCE := ["rise", "offers"]
+const HOLDS_OUT := 2.2
+const TOPS: Array[Color] = [Color(0.503, 0.399, 0.257, CABLE), Color(0.257, 0.275, 0.174, KNIT), Color(0.103, 0.134, 0.164, KNIT), Color(0.302, 0.329, 0.337, KNIT), Color(0.311, 0.110, 0.079, KNIT), Color(0.554, 0.468, 0.320, CABLE), Color(0.174, 0.122, 0.087, KNIT), Color(0.155, 0.192, 0.155, CABLE), Color(0.364, 0.248, 0.097, KNIT), Color(0.211, 0.229, 0.248, CABLE), Color(0.202, 0.097, 0.116, KNIT)]
+const LEGS: Array[Color] = [Color(0.173, 0.189, 0.211, DRILL), Color(0.342, 0.298, 0.222, DRILL), Color(0.238, 0.250, 0.198, DRILL), Color(0.134, 0.144, 0.164, DRILL), Color(0.382, 0.355, 0.304, DRILL)]
+const UNDER: Array[Color] = [Color(0.464, 0.424, 0.344, WAFFLE), Color(0.287, 0.295, 0.295, WAFFLE), Color(0.352, 0.295, 0.229, WAFFLE)]
+const WOOLS: Array[Color] = [Color(0.428, 0.366, 0.263, BLANKET), Color(0.238, 0.263, 0.271, BLANKET), Color(0.189, 0.206, 0.139, BLANKET), Color(0.113, 0.141, 0.168, BLANKET), Color(0.271, 0.156, 0.099, BLANKET)]
+const CAPS: Array[Color] = [Color(0.155, 0.174, 0.126), Color(0.293, 0.110, 0.079), Color(0.107, 0.130, 0.155), Color(0.416, 0.346, 0.238), Color(0.116, 0.097, 0.087)]
 ## Skin, and how red it goes; hair, and how much of it is grey.
 const SKIN := {"a": Color(0.085, 0.043, 0.024, 0.10), "b": Color(0.50, 0.335, 0.265, 0.55), "c": Color(0.27, 0.150, 0.092, 0.30), "d": Color(0.41, 0.265, 0.180, 0.30), "e": Color(0.36, 0.222, 0.150, 0.40), "f": Color(0.115, 0.058, 0.034, 0.10), "g": Color(0.46, 0.30, 0.235, 0.55), "h": Color(0.45, 0.30, 0.215, 0.30), "i": Color(0.52, 0.345, 0.275, 0.70), "j": Color(0.35, 0.215, 0.145, 0.35)}
 const HAIR := {"a": Color(0.012, 0.010, 0.009, 0.30), "b": Color(0.13, 0.11, 0.09, 0.80), "c": Color(0.011, 0.009, 0.008, 0.04), "d": Color(0.013, 0.010, 0.009, 0.08), "e": Color(0.045, 0.036, 0.028, 0.75), "f": Color(0.010, 0.009, 0.008, 0.22), "g": Color(0.060, 0.036, 0.020, 0.28), "h": Color(0.011, 0.009, 0.008, 0.0), "i": Color(0.115, 0.042, 0.017, 0.0), "j": Color(0.050, 0.028, 0.015, 0.0)}
@@ -88,13 +92,14 @@ static func _three(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
 
 ## A bed, from the foot at nought to the head at +z, the wall at +x: a cover over whoever lies there, or as they left it. `side`: -1 with the wall at -x.
-static func lies(c: MeshInstance3D, there: bool, k: int, side := 1.0) -> void:
-	c.mesh = cover(there, k); c.scale.x = side; c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; if _still.is_empty(): _stills()
+## `wakes`: there is a hand on the edge of the bed.
+static func lies(c: MeshInstance3D, there: bool, k: int, side := 1.0, wakes := false) -> void:
+	c.mesh = cover(there, k, wakes); c.scale.x = side; c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; if _still.is_empty(): _stills()
 	for i in c.mesh.get_surface_count(): c.set_surface_override_material(i, _still[i])
 	var b := BODIES[(k * 5 + 2) % BODIES.length()]; var cap := CAPS[k % CAPS.size()]; c.set_instance_shader_parameter("turned", Vector4(0, 0, k + 50.0, 0)); c.set_instance_shader_parameter("on_back", WOOLS[(k * 3 + k / 5) % WOOLS.size()]); c.set_instance_shader_parameter("on_top", TOPS[(k * 7 + 3) % TOPS.size()])
 	c.set_instance_shader_parameter("of_skin", SKIN[LIES[k % LIES.size()]]); c.set_instance_shader_parameter("of_hair", HAIR[LIES[k % LIES.size()]]); c.set_instance_shader_parameter("of_cap", Color(cap.r, cap.g, cap.b, 0.5))
-static func cover(there: bool, k: int) -> ArrayMesh:
-	var n := "lies%d" % (k % LIES.size()) if there else "empty%d" % (k % 3); if not _covers.has(n): _covers[n] = load(FROM + n + ".res")
+static func cover(there: bool, k: int, wakes := false) -> ArrayMesh:
+	var n := WAKES if there and wakes else "lies%d" % (k % LIES.size()) if there else "empty%d" % (k % 3); if not _covers.has(n): _covers[n] = load(FROM + n + ".res")
 	return _covers[n]
 static func _stills() -> void:
 	_load("c"); for n: String in ["cloth", "solid", "hair"]: var m := ShaderMaterial.new(); m.shader = load("res://kit/folk_%s_still.gdshader" % n); m.set_shader_parameter("weaves", _weaves); m.set_shader_parameter("mends", load(FROM + "mends.res")); m.set_shader_parameter("strands", load(FROM + "strands.res")); _still.append(m)
@@ -103,7 +108,7 @@ static func _stills() -> void:
 func _init(k: int) -> void:
 	n = k; add_child(_cloth); add_child(_body); var me := who(k); var b: String = me[0]; var d := _load(b); var s: float = me[3]; var side := -1.0 if me[2] else 1.0
 	_cloth.mesh = d.cloth; _cloth.material_override = d.wear; _body.mesh = d.who[me[1]]; _body.set_surface_override_material(0, d.solid); _body.set_surface_override_material(1, d.hair)
-	var from := 0; for c: String in ["stand", "walk", "sit", "rise"]: _keys[c] = int(d.cloth.get_meta("keys")[c]); _first[c] = from; from += _keys[c]
+	var from := 0; for c: String in ["stand", "walk", "sit", "rise", "offers"]: if d.cloth.get_meta("keys").has(c): _keys[c] = int(d.cloth.get_meta("keys")[c]); _first[c] = from; from += _keys[c]
 	_ahead = float(d.cloth.get_meta("ahead")) * s; _stride = float(d.cloth.get_meta("stride")) * s; var dice := RandomNumberGenerator.new(); dice.seed = 71 + k * 13; _u = dice.randf(); _age = dice.randf() * 60.0
 	var lots := func(all: Array[Color], off: int) -> Color: return all[(k * 7 + k / all.size() + off) % all.size()]
 	var skin: Color = SKIN[b]; var tan := dice.randf_range(0.90, 1.10); var hair: Color = HAIR[b]
@@ -131,6 +136,10 @@ func goes(way: Array[Vector3], yaw: float, seated := false) -> void:
 		var seat: Vector3 = _to[-1]; var on := _ahead_of(yaw); var by := (_to[-2] if _to.size() > 1 else position) - seat; var side := Vector3(-on.z, 0, on.x); side *= 1.0 if by.dot(side) >= 0.0 else -1.0
 		if by.dot(on) < _ahead + 0.1: _to.insert(_to.size() - 1, seat + side * 0.62 + on * (_ahead - 0.05))
 		_to[-1] = seat + on * _ahead
+## The first of them can hold out a wrist, to whoever may want to feel for what beats in it.
+func offers(on: bool) -> void:
+	if on and _does == "stand" and _to.is_empty() and _keys.has("offers"): _into("offers", 0.0)
+	elif not on and _does == "offers": _into("stand", 0.0, 1.2)
 func going() -> bool: return not _to.is_empty() or _does in ["rise", "down"]
 
 
@@ -140,7 +149,7 @@ func _into(what: String, u: float, over := INTO) -> void: _was = _pictures(); _l
 ## The two pictures that what they are doing lies between, and how far.
 func _pictures() -> Vector3:
 	var c := "rise" if _does == "down" else _does; var many: int = _keys[c]; var first: int = _first[c]; var u := 1.0 - _u if _does == "down" else _u
-	if c == "rise": var x := clampf(u, 0.0, 1.0) * (many - 1); var i := mini(int(x), many - 2); return Vector3(first + i, first + i + 1, x - i)
+	if c in ONCE: var x := clampf(u, 0.0, 1.0) * (many - 1); var i := mini(int(x), many - 2); return Vector3(first + i, first + i + 1, x - i)
 	var y := fposmod(u, 1.0) * many; var j := int(y) % many; return Vector3(first + j, first + (j + 1) % many, y - floorf(y))
 
 
@@ -154,6 +163,7 @@ func step(dt: float, lamps: Array) -> void:
 		"down":
 			_u += dt / DOWN
 			if _u >= 1.0: _into("sit", 0.0, 0.3); if not _to.is_empty(): goes(_to, _yaw, _then)
+		"offers": _u = minf(1.0, _u + dt / HOLDS_OUT); if not _to.is_empty(): _into("stand", 0.0)
 		"sit": _u = fposmod(_u + dt / SAT, 1.0)
 		_: turns = _on_foot(dt, lamps)
 	_looks(dt, lamps, turns); _tick += 1; var eye := get_viewport().get_camera_3d() if is_inside_tree() else null

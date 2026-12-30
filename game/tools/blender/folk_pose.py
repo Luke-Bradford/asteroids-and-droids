@@ -143,6 +143,16 @@ class Way:
                 chest=p["chest"] * (1, 1 - 0.8 * go, 1 - 0.5 * go) + V(-1.5 * self.breath(2 * u), 0, 0), neck=p["neck"] + V(0.7 * self.breath(2 * u), 0, 0), head=p["head"] + V(1.4 * math.sin(w + 4), 0.8 * math.sin(w + 1), 2.6 * math.sin(w + 2.4)), shrug=V(0.007 * self.breath(2 * u), 0, 0))
         return s
 
+    def offers(self, u):
+        """The left hand held out to somebody, wrist up. The right one keeps the cup."""
+        t = ease(u / 0.8)
+        p = self.stand
+        q = but(p, hand_l=V(0.095, -0.50, -0.10), point_l=V(-0.05, -1, 0.10), palm_l=V(-0.25, 0.1, 1), elbow_l=V(0.45, 0.25, -1), curl_l=V(12, 18, 12), thumb_l=V(2, 6, 6),
+                chest=p["chest"] + V(2.5, 0, -5), neck=p["neck"] + V(3, 0, 0), head=p["head"] + V(4, 0, 6))
+        q = between(p, q, t)
+        q["hand_l"] = q["hand_l"] + V(0, 0, -0.03 * math.sin(math.pi * t))
+        return q
+
     def sits(self, u):
         w = TAU * u
         p = self.sit

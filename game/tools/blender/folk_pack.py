@@ -28,6 +28,7 @@ WORK, OUT = F.WORK, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..
 ALONG = 4096
 # Of each thing they do so many pictures are kept: a little over three a second, and more where somebody moves faster.
 KEYS = {"stand": 24, "walk": 20, "sit": 18, "rise": 24}
+ONCE = {"rise": 24, "offers": 14}  # these do not come round
 BONES = ["spine_03", "neck_01", "head", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "foot_l", "foot_r", "ball_l", "ball_r", "cup", "turns"]
 # How much of a turn of the shoulders, and of the head, each part of somebody goes with.
 TURNS = {"spine_01": (0.33, 0), "spine_02": (0.66, 0), "neck_01": (1, 0.5), "head": (1, 1), "pelvis": (0, 0), "Root": (0, 0)}
@@ -46,8 +47,8 @@ LOOKS = {
 def kept(x, part, away, name):
     """The pictures that are kept of one thing, made to come round, or to begin and end where the next thing does."""
     n = KEYS[name]
-    if name == "rise":
-        f, m = part["rise"][0]
+    if name in ONCE:
+        f, m = part[name][0]
         t = f + np.arange(n) / (n - 1) * (m - 1)
     else:
         f, m = part[name][-1]
@@ -57,7 +58,7 @@ def kept(x, part, away, name):
     out = x[i] * (1 - q) + x[np.minimum(i + 1, len(x) - 1)] * q
     if name in ("sit", "rise"):
         out = out - away
-    if name != "rise":
+    if name not in ONCE:
         u = (np.arange(n) / n).reshape(-1, *[1] * (x.ndim - 1))
         out = out - (x[f + m] - x[f]) * u
     return out
@@ -208,6 +209,22 @@ def shut_in(tree, co, n, far=0.40, many=40):
 
 # --- clothes ---------------------------------------------------------------------------------------------
 
+def filled(x, g, b, rig, part, away):
+    """There is an arm in a sleeve, and wool does not go through it: what the working out let fall flat is put back round it."""
+    z = np.load(f"{WORK}/cloth/{b.k}_going.npz")
+    arm = g.w @ np.array([1.0 if any(a in n for a in ("lowerarm", "hand", "upperarm")) else 0.0 for n in b.names])
+    arm = np.clip((arm - 0.35) / 0.4, 0, 1)
+    on = clips(np.array([rig.skin(g.co, g.w, q) for q in zip(z["P"], z["G"])], np.float32), part, away)
+    out = x.copy()
+    for i in range(len(x)):
+        n = F.normals(on[i].astype(float), F.tris(g.cut.faces))
+        d = ((x[i] - on[i]) * n).sum(1)
+        push = np.clip(0.001 - d, 0, 0.09) * arm
+        push = np.maximum(push, F.smoothed(np.repeat(push[:, None], 3, 1), g.cut.faces, 2)[:, 0])
+        out[i] = x[i] + n * push[:, None]
+    return calm(out, g.cut.faces, 1)
+
+
 class Clothes:
     def __init__(self, k, canon, b, rig, part, away):
         self.k, self.b = k, b
@@ -231,6 +248,8 @@ class Clothes:
                 self.wear[kind] = g
                 faces, x, times = g.cut.faces, z["at"], 2
             x = clips(calm(x, faces, times), part, away)
+            if kind == "top":
+                x = filled(x, g, b, rig, part, away)
             self.kinds.append(kind)
             self.pages.append(x)
             self.faces.append(faces)
@@ -269,6 +288,7 @@ def cloth_shape(c, normals):
         x0, g = page[0], KINDS.index(kind)
         if kind == "wool":
             m, r, wide, high = c.sheet
+            th = 0.0095 if wide < 1 else 0.006 if high < 1 else 0.0035  # folded, it is as thick as its folds
             u, v = np.meshgrid(np.linspace(0, wide, m), np.linspace(0, high, r))
             u, v = u.ravel(), v.ravel()
             nc, nt = np.concatenate(near_co), np.concatenate(near_t)
@@ -317,13 +337,13 @@ def cloth_shape(c, normals):
                 t2 = F.tris(look)
                 if side < 0:
                     t2, h2 = t2[:, ::-1], h2[:, ::-1]
-                put(cc + first, np.stack([u, v], 1)[cc], np.full(len(cc), -0.0035 * side) if side > 0 else np.full(len(cc), 0.0035), ed[cc], np.full(len(cc), 2) + 4 * np.array(ii), np.array(mm), t[cc], t2, h2, np.full(len(cc), 1000 + side))
+                put(cc + first, (np.stack([high - v, u], 1) if wide < 1 else np.stack([u, v], 1))[cc], np.full(len(cc), -th * side), ed[cc], np.full(len(cc), 2) + 4 * np.array(ii), np.array(mm), t[cc], t2, h2, np.full(len(cc), 1000 + side))
             # Its edge, turned over and sewn.
             rim = list(range(m)) + [j * m + m - 1 for j in range(1, r)] + [(r - 1) * m + i for i in range(m - 2, -1, -1)] + [j * m for j in range(r - 2, 0, -1)]
             rim = np.array(rim + rim[:1])
             q = len(rim)
             along = np.arange(q) * K.CELL
-            for s0, s1 in ((-0.0035, 0.0035),):
+            for s0, s1 in ((-th, th),):
                 cc = np.concatenate([rim, rim])
                 f = [(i, i + q, i + 1 + q, i + 1) for i in range(q - 1)]
                 put(cc + first, np.stack([np.concatenate([along, along]), np.repeat([0.0, 0.007], q)], 1), np.repeat([s0, s1], q), np.zeros(2 * q), np.full(2 * q, 2), np.full((2 * q, 2), 9.0), t[cc], F.tris(f), F.tris(f), np.full(2 * q, 1003))
@@ -398,6 +418,10 @@ def bones_page(b, rig, way, P, G, part, away):
                 a, c = (K.grip(rig, P[i], G[i], k) for k in "lr")
                 M[i, j, :, :3] = np.eye(3)
                 M[i, j, :, 3] = (a[0] + c[0]) / 2 + V(0, 0, -0.045)
+                if i == 0 or "offers" not in part or i < part["offers"][0][0]:
+                    by = G[i][b.at["hand_r"]].T @ (M[i, j, :, 3] - c[0])
+                else:  # one hand has it to itself
+                    M[i, j, :, 3] = c[0] + G[i][b.at["hand_r"]] @ by
         elif n == "turns":
             M[:, j, :, :3] = np.eye(3)
             M[:, j, :, 3] = P[:, b.at["neck_01"]]
@@ -417,8 +441,8 @@ def clips_m(M, part, away):
     off[..., :, 3] = away
     got = []
     for n in KEYS:
-        if n == "rise":
-            f, m = part["rise"][0]
+        if n in ONCE:
+            f, m = part[n][0]
             t = f + np.arange(KEYS[n]) / (KEYS[n] - 1) * (m - 1)
         else:
             f, m = part[n][-1]
@@ -468,6 +492,9 @@ def head(b, skull, under, scalp):
         wt = np.exp(((dirs @ (p / pr[:, None]).T) - 1) / 0.004)
         want = (wt * pr).sum(1) / wt.sum(1) + 0.001
         co = np.where((r > want)[:, None], skull.mid + dirs * (r + (want - r) * d)[:, None], co)
+    # What is under the jumper keeps well under it.
+    low = np.clip((b.head[b.at["neck_01"], 2] - 0.005 - co[:, 2]) / 0.05, 0, 1)
+    co = co - F.normals(co, c.faces) * (0.024 * low)[:, None]
     lip = np.zeros(len(b.co))
     lip[b.group["lips"]] = 1.0
     ear = np.zeros(len(b.co))
@@ -559,6 +586,8 @@ def pack(k):
     z = np.load(f"{WORK}/cloth/{k}_going.npz")
     P, G, part = z["P"], z["G"], eval(str(z["part"]))
     away = V(0, way.ahead * rig.s, 0)
+    if "offers" in part:
+        KEYS["offers"] = ONCE["offers"]
     c = Clothes(k, canon, b, rig, part, away)
     nn = c.normals()
     M = bones_page(b, rig, way, P, G, part, away)

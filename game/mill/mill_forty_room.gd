@@ -61,6 +61,7 @@ var _lit: OmniLight3D
 var _slip: Node3D
 var _day := -1
 var _was := -1
+var _stirs := false
 var _breath := 2.0
 var _talk := 6.0
 var _hard := 0.0
@@ -241,7 +242,7 @@ func _sleepers() -> void:
 		for k in range(_order.size() - 1, 0, -1): var j := rng.randi_range(0, k); var was := _order[k]; _order[k] = _order[j]; _order[j] = was
 		_order.push_front(SECOND); _order.push_front(0)
 	var up := MillForty.MANY if sim.forty.phase == MillForty.GONE else sim.forty.up
-	for k in _order.size(): MillPeople.lies(_covers[_order[k]], k >= up, _order[k], signf(bed(_order[k]).x))
+	for k in _order.size(): MillPeople.lies(_covers[_order[k]], k >= up, _order[k], signf(bed(_order[k]).x), _stirs and _order[k] == SECOND)
 
 
 # --- as it is lived in ------------------------------------------------------------------------------
@@ -260,7 +261,8 @@ func step(dt: float) -> void:
 	for k in 2: _leaves[k].position = Vector3((-1.0 if k == 0 else 1.0) * way * (DOOR.x + 0.04), 0, BACK * smoothstep(0.0, 0.20, u))
 	if _plate != null: _plate.visible = u <= 0.0
 	if not _built: return
-	if _was != f.up: _sleepers(); _was = f.up
+	var stirs := f.up == 1 and f.sat > MillForty.WAKING * 0.9
+	if _was != f.up or _stirs != stirs: _stirs = stirs; _sleepers(); _was = f.up
 	_people(dt)
 
 
@@ -296,6 +298,8 @@ func _people(dt: float) -> void:
 		_rank.clear()
 		if day != _day and _day >= 0 and many > 1: for k in many: var to := _place(k, day); folk[k].is_at(to[0], deg_to_rad(to[1]), to[2]) if not seen or dream_time() else folk[k].goes(_way_to(folk[k].position, to[0]), deg_to_rad(to[1]), to[2])
 		elif not folk[0].sits and not folk[0].going() and sim.parasol.nurse.what == MillNurse.TENDS: folk[0].goes([PLACES[0][0]] as Array[Vector3], deg_to_rad(PLACES[0][1]), true)
+	# The Sitter comes in, and whoever opened to it holds out a wrist.
+	var nurse := sim.parasol.nurse; folk[0].offers(nurse.what == MillNurse.GOES_IN and not folk[0].going() and folk[0].position.distance_to(nurse.at) < 3.2)
 	_day = day; if not seen and f.phase == MillForty.HERE and f.crossed <= 0.0: return
 	var lamps := game.folk().map(func(w: Dictionary) -> Vector3: return w.at); for p in folk: p.step(dt, lamps)
 

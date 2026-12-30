@@ -36,6 +36,9 @@ LIES = {
     "lies4": ("e", "thin", 0, -115, (20, 35), UNDER_CHIN, 0.22, ()),                 # nearly on his face
     "lies5": ("h", "high", 0, -85, (75, 105), UNDER_CHIN, 0.17, ()),                 # curled up small
 }
+# The one by the stools, when she is about to wake: on her back, and her hand has come out to the edge of the bed. Knuckles up, fingers over the rail.
+WAKES = "lies6"
+LIES[WAKES] = ("b", "low", 0, 14, (16, 24), ON_BELLY, 0.27, ("hand_l", "edge"))
 EMPTY = {"empty0": dict(to=V(-0.10, 0.45), much=0.95), "empty1": dict(to=V(-0.38, 1.05), much=0.72), "empty2": dict(to=V(0.05, 0.10), much=0.88)}
 
 
@@ -48,6 +51,8 @@ def laid(k, over, knees, arms, out):
     if "hand_l" in out:
         # That arm lies along them, on top of the blanket.
         p = Q.but(p, hand_l=V(0.10, -0.20, -0.36), point_l=V(-0.5, -0.45, -0.75), palm_l=V(-0.35, 0.95, 0.1), elbow_l=V(1, 0.1, -0.5), curl_l=V(14, 22, 15))
+    if "edge" in out:
+        p = Q.but(p, hand_l=V(0.475, 0.075, -0.24), point_l=V(0.95, 0.12, -0.30), palm_l=V(0.12, 1, 0.05), elbow_l=V(0.5, 0.6, -0.4), curl_l=V(34, 42, 22), thumb_l=V(4, 8, 8), head=V(4, 0, -48))
     P, G = rig.pose(p)
     # The legs by themselves: so far forward at the hip, so far back at the knee, the lower one a little less than the upper.
     for x, more in (("l", 1.0), ("r", 0.82)):
@@ -114,7 +119,7 @@ def asleep(name):
     n = 130
     m, r, u, v = grid()
     keep = [True] * len(skin.faces)
-    if "hand_l" in out:
+    if "hand_l" in out and "edge" not in out:
         # The arm that is out is not under it.
         arm = skin.on(b.holds("lowerarm_l"))
         keep = [arm[f].max() < 0.5 for f in skin.faces]
@@ -125,7 +130,7 @@ def asleep(name):
         q_ = rig.skin(b.co, b.w, (P, G))[(b.holds(f"foot_{x_}") > 0.5) & np.isin(np.arange(len(b.co)), b.group["body"])]
         mid = q_.mean(0)
         a_, _, c_ = np.linalg.svd(q_ - mid, full_matrices=False)
-        half = np.abs((q_ - mid) @ c_.T).max(0) * V(1.02, 1.25, 1.45) + 0.012
+        half = np.abs((q_ - mid) @ c_.T).max(0) * V(1.0, 1.06, 1.12) + 0.005
         g_ = [(math.cos(i / 16 * math.tau) * math.cos(j / 8 * math.pi - math.pi / 2), math.sin(i / 16 * math.tau) * math.cos(j / 8 * math.pi - math.pi / 2), math.sin(j / 8 * math.pi - math.pi / 2)) for j in range(9) for i in range(17)]
         ball = np.array(g_) * half @ c_ + mid
         ball[:, 2] = np.maximum(ball[:, 2], 0.004)
@@ -137,6 +142,8 @@ def asleep(name):
     # Held out flat above them, let down, and drawn in to the neck a little.
     rng = np.random.default_rng(len(name) * 7 + int(name[-1]))
     x = RAIL + 0.13 + rng.uniform(-0.05, 0.05) - u
+    if "edge" in out:  # it has gone over toward the wall, and stops short of her wrist
+        x = 0.29 - u
     y = top - v * (top + 0.015) / K.WIDE
     skew = rng.uniform(-0.05, 0.05)
     rows = np.zeros((n, len(u), 3), np.float32)

@@ -128,7 +128,7 @@ STYLES = {
     # Gone back from the forehead at both sides, and thin on the crown.
     "back": dict(many=470, long=(0.040, 0.065), wide=0.014, lift=0.15, comb="back", falls=0.35, steps=5, where=lambda h: np.clip((h[:, 1] + 0.055 + 0.35 * np.abs(h[:, 0])) / 0.05, 0, 1) * np.where((h[:, 2] > 0.07) & (h[:, 1] > 0.02), 0.45, 1.0)),
     # What an old man has left: the sides and the back, and a few across.
-    "thin": dict(many=430, long=(0.022, 0.040), wide=0.013, lift=0.15, comb="crown", falls=0.5, steps=4, lanes=(4, 8), where=lambda h: np.where(h[:, 2] > 0.045, 0.07, 1.0) * np.where(h[:, 1] < -0.075, 0.1, 1.0)),
+    "thin": dict(many=720, long=(0.022, 0.040), wide=0.017, lift=0.15, comb="crown", falls=0.5, steps=4, lanes=(4, 8), where=lambda h: np.where(h[:, 2] > 0.045, 0.0, 1.0) * np.where(h[:, 1] < -0.075, 0.1, 1.0)),
     "low": dict(many=460, long=None, wide=0.018, comb="knot", knot=V(0, 0.105, -0.055), tail="bun", steps=9),
     "high": dict(many=460, long=None, wide=0.018, comb="knot", knot=V(0, 0.098, 0.030), tail="tail", steps=9),
     "plait": dict(many=440, long=None, wide=0.018, comb="knot", knot=V(0, 0.085, -0.075), tail="plait", steps=9),

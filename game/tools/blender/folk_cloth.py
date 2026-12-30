@@ -46,6 +46,8 @@ def going(way, s):
     add("sit", 90, way.sits, 1.0)
     add("rise", 72, way.rises, 1.0, False)
     add("rest", 14, lambda u: Q.between(up1, stand, Q.ease(u)))
+    if way.arms == "cup":  # one of them, who has the day when the door opens
+        add("offers", 60, way.offers, 0.0, False)
     return out, part, pace
 
 
@@ -271,10 +273,10 @@ def dress(k, kinds=("low", "top")):
 
 WIDE, HIGH, CELL = 1.95, 1.30, 0.025
 FREE = 64  # pictures in which somebody stands still while it is put round them
-# What each does with theirs. `grip`: how far from its middle an edge is taken hold of. `slip`: it has gone to one side, and down.
+# What each does with theirs. `high`: how much of it hangs, if they have folded it first. `grip`: how far from its middle an edge is taken hold of. `slip`: it has gone to one side, and down.
 WOOLS = {
-    "a": dict(kind="round", grip=0.42), "b": dict(kind="round", grip=0.47), "c": dict(kind="loose", slip=0.10), "d": dict(kind="round", grip=0.40, slip=-0.05),
-    "e": dict(kind="round", grip=0.44, slip=0.12), "f": dict(kind="over"), "g": dict(kind="round", grip=0.45), "h": dict(kind="over"), "j": dict(kind="round", grip=0.36),
+    "a": dict(kind="round", grip=0.42), "b": dict(kind="round", grip=0.47), "c": dict(kind="loose", slip=0.10, high=0.65), "d": dict(kind="round", grip=0.40, slip=-0.05, high=0.65),
+    "e": dict(kind="round", grip=0.44, slip=0.12, high=0.875), "f": dict(kind="over"), "g": dict(kind="round", grip=0.45), "h": dict(kind="over"), "j": dict(kind="round", grip=0.36, high=0.65),
 }
 
 
@@ -321,11 +323,14 @@ def wrap(k):
     over.append(("floor", [(0, 1, 2, 3)], np.repeat(np.array(floor, np.float32)[None], n, 0), 0.004))
 
     if how["kind"] == "over":
-        m, r = 19, 53
-        wide, high = 0.42, 1.24
+        m, r = 14, 27  # folded three times one way and four the other
+        wide, high = 0.32, 0.64
     else:
         m, r = round(WIDE / CELL) + 1, round(HIGH / CELL) + 1
         wide, high = WIDE, HIGH
+    if "high" in how:  # folded along its length, like a shawl
+        high = how["high"]
+        r = round(high / CELL) + 1
     u, v = np.meshgrid(np.linspace(-wide / 2, wide / 2, m), np.linspace(0, high, r))
     u, v = u.ravel(), v.ravel()
     held = np.zeros(len(u))
@@ -333,21 +338,26 @@ def wrap(k):
     P0, G0 = P[first], G[first]
     sp = b.at["spine_03"]
     if how["kind"] == "over":
-        # Laid over the left forearm, half of it on either side.
-        a, w = P0[b.at["lowerarm_l"]], P0[b.at["hand_l"]]
-        d = (w - a) / np.linalg.norm(w - a)
-        mid = a + (w - a) * 0.62
-        side = np.cross(d, Q.UP)
-        side /= np.linalg.norm(side)
-        start = mid + d * u[:, None] + side * (v - high * 0.52)[:, None] + V(0, 0, 0.085 * s)
-        rows[:] = start
-        near = (np.abs(v - high * 0.52) < 0.035) & (np.abs(u) < 0.15)
-        held[near] = 0.75
+        # Laid over the left forearm: a hand's breadth of it goes in between arm and body, the rest hangs outside.
         i = b.at["lowerarm_l"]
-        rest = (start[near] - V(0, 0, 0.030 * s) - P0[i]) @ G0[i]
+        a, w = P0[i], P0[b.at["hand_l"]]
+        d = (w - a) / np.linalg.norm(w - a)
+        mid = a + (w - a) * 0.50
+        side = np.cross(d, Q.UP)
+        side *= np.sign(side @ (mid - P0[sp])) / np.linalg.norm(side)
+        up = np.cross(side, d)
+        up *= np.sign(up[2])
+        rad = 0.066 * s
+        turn = np.clip((v - 0.085) / rad, -1.3, 1.2)
+        more = np.maximum(0, v - 0.085 - 1.2 * rad)
+        lie = mid + d * u[:, None] + (np.sin(turn) * rad)[:, None] * side + (np.cos(turn) * rad)[:, None] * up
+        start = lie + (side * 0.35 - Q.UP * 0.94) * more[:, None]
+        rows[:] = start
+        near = v < 0.125
+        held[near] = 0.95
+        rest = (start[near] - P0[i]) @ G0[i]
         for q in range(n):
-            t = Q.ease(q / 30)
-            rows[q, near] = start[near] * (1 - t) + (P[order[q]][i] + rest @ G[order[q]][i].T) * t
+            rows[q, near] = P[order[q]][i] + rest @ G[order[q]][i].T
         move = dict(mass=0.7, stiff=5.0, firm=25)
     else:
         slip = how.get("slip", 0.0)
@@ -388,13 +398,23 @@ def wrap(k):
                     return c + np.outer(du * 0.45 * (-1 if hand == "l" else 1) * (1 if both else x * -1), fing) + np.outer(dv, little) + palm * (0.0 if both else 0.007 * x)
                 hold(near, at, 1.0, 0 if x > 0 else 4)
         else:
+            # Up beside the neck, over, and down the front of either side: the wool of the jumper says where that is.
             for x in (1, -1):
-                near = (np.abs(u - 0.235 * x) < CELL * 1.6) & (v < CELL * 2.6)
-                sh = P0[b.at["upperarm_l" if x > 0 else "upperarm_r"]]
-                spot = sh + V(-0.035 * x, -0.055 * s, (0.062 - (0.05 if x * slip > 0 else 0)) * s) + np.outer(u[near] - 0.235 * x, V(0.3 * x, -0.9, -0.1) * x) + np.outer(v[near], V(0.75 * x, 0.1, -0.6))
-                rest = (spot - P0[sp]) @ G0[sp]
-                hold(near, lambda f, rest=rest: P[f][sp] + rest @ G[f][sp].T, 0.6)
-        move = dict(mass=0.42, stiff=2.6, firm=22)
+                away = 0.105 + (0.035 if x * slip > 0 else 0.0)
+                strip = at0[np.abs(at0[:, 0] - x * away * s) < 0.02]
+                top_ = strip[np.argmax(strip[:, 2])]
+                low_ = strip[np.abs(strip[:, 2] - top_[2] + 0.13 * s) < 0.02]
+                front = low_[np.argmin(low_[:, 1])]
+                one = np.linalg.norm(top_ - back) * 1.04
+                two = one + np.linalg.norm(front - top_) * 1.10
+                for d, spot_, much in ((one, top_ + V(0, 0, 0.014), 0.8), (two, front + V(0, -0.016, 0), 0.6)):
+                    near = (np.abs(u - d * x) < CELL * 1.1) & (v < CELL * 2.6)
+                    along = V(0, -0.75, 0.1) if d == one else V(0, -0.1, -0.9)
+                    out__ = V(0.85 * x, 0, -0.30) if d == one else V(0.9 * x, 0.15, 0)
+                    spot = spot_ + np.outer((u[near] - d * x) * x, along) + np.outer(v[near], out__)
+                    rest = (spot - P0[sp]) @ G0[sp]
+                    hold(near, lambda f, rest=rest: P[f][sp] + rest @ G[f][sp].T, much)
+        move = dict(mass=0.6 if gap else 0.42, stiff=4.0 if gap else 2.6, firm=22)
     got = hang("wool", k + "_round", rows, sheet(m, r), over, held, n, thick=0.007, rub=14.0, quality=10, air=1.5, **move)
     np.savez(f"{WORK}/cloth/{k}_wool.npz", at=got[FREE:], size=np.array([m, r, wide, high]), first=first)
     print(f"{k}: wrapped in {time.time() - t0:.0f} s", flush=True)
