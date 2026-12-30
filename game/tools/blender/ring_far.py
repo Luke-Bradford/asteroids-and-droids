@@ -16,12 +16,16 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
-from ring import BAND, BAY, FORMS, OFF, OUTER, PANEL, RAIL, STRIPS, TUBE, WIDE, depth, drawn, formed, spot  # noqa: E402
+from ring import BAND, BAY, FORMS, HOOD, OFF, OUTER, PANEL, RAIL, STRIPS, TANK, TANKS, TUBE, WIDE, depth, drawn, formed, spot  # noqa: E402
 from shapes import TO_BLENDER, aim, at  # noqa: E402
 
 SKINS = json.loads((Path(__file__).resolve().parents[2] / "halls/skins.json").read_text(encoding="utf8"))
 PANELS, CLOTH = 100.0, 200.0
+# The hoop's bands seen edge on, and the rods between its posts, are less than a fifth of a dot from the ship, and came to pieces: here they are stouter
+# than in ring.py (0.07 through, and 0.022).
+BAND_FAR, ROD_FAR = 0.20, 0.07
 
 
 class Far:
@@ -153,7 +157,7 @@ def girth(k):
         for i in range(n + 1):
             x = (k + i / n) * BAY
             out = Vector((x, 0, -math.sqrt(BAND * BAND - x * x))).normalized()
-            rows.append([Vector((x, y + u, depth(x))) + out * v for u, v in ((-0.32, -0.035), (0.32, -0.035), (0.32, 0.035), (-0.32, 0.035))])
+            rows.append([Vector((x, y + u, depth(x))) + out * v for u, v in ((-0.32, -BAND_FAR / 2), (0.32, -BAND_FAR / 2), (0.32, BAND_FAR / 2), (-0.32, BAND_FAR / 2))])
         for a, b in zip(rows, rows[1:]):
             mid = sum((*a, *b), Vector()) / 8
             for j in range(4):
@@ -162,9 +166,9 @@ def girth(k):
     post(p, (k + 1) * BAY)
     foot = -4.2
     for s in (-1, 1):
-        p.stick("ring_alu", (k * BAY, s * 2.05, foot), ((k + 1) * BAY, s * 1.02, depth((k + 1) * BAY) + 0.42), 0.022, 3)
+        p.stick("ring_alu", (k * BAY, s * 2.05, foot), ((k + 1) * BAY, s * 1.02, depth((k + 1) * BAY) + 0.42), ROD_FAR, 3)
         if k < 2:
-            p.stick("ring_alu", ((k + 1) * BAY, s * 2.05, foot), (k * BAY, s * 1.02, depth(k * BAY) + 0.42), 0.022, 3)
+            p.stick("ring_alu", ((k + 1) * BAY, s * 2.05, foot), (k * BAY, s * 1.02, depth(k * BAY) + 0.42), ROD_FAR, 3)
     return p.done()
 
 
@@ -191,7 +195,7 @@ def end():
     x1 = BAND * math.sin(math.radians(15))
     for y in STRIPS:
         c = Vector(((x + x1) / 2, y, (depth(x) + depth(x1)) / 2))
-        p.box("ring_band", at(*c, -math.degrees(math.atan2(depth(x1) - depth(x), x1 - x))), (x1 - x + 0.05, 0.64, 0.07))
+        p.box("ring_band", at(*c, -math.degrees(math.atan2(depth(x1) - depth(x), x1 - x))), (x1 - x + 0.05, 0.64, BAND_FAR))
     return p.done()
 
 
@@ -310,11 +314,11 @@ def girder():
 
 def house():
     """The weigh house, at its own nought: bays that are not all of one cloth between ribs that stand proud, a window, a door, a porch, a keel, and what
-    it hangs by. No shadow is drawn so far off, so what its ribs and ledges keep from the sun is painted dark: the sun stands high, before it, and to +x."""
+    it hangs by. No shadow is drawn so far off, so what keeps the sun off what is worked out here, once: see `shaded`."""
     p, q = Far("FarHouse"), random.Random(8)
     proud = 0.42
 
-    def wall(w, long, tones, skip=(), sunny=False):
+    def wall(w, long, tones, skip=()):
         n, m = 5, 3
         for i in range(n):
             for j in range(m):
@@ -326,9 +330,6 @@ def house():
                     p.box(mat, w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), tone * q.uniform(0.98, 1.02))
                 else:
                     p.pillow(mat, w @ at(x, y, 0.02), long / n - 0.14, 4.86, 0.34, tone * q.uniform(0.94, 1.06))
-                if sunny:  # what the ledge over it and the rib beside it keep off: the light comes down 0.81 and across 0.30 for every one in
-                    p.box(mat, w @ at(x, y + 2.43 - 0.17 - proud * 0.40, 0.108), (long / n - 0.14, proud * 0.81, 0.012), tone * 0.10)
-                    p.box(mat, w @ at(x - long / n / 2 + 0.17 + proud * 0.15 + 0.10, y - 0.2, 0.109), (proud * 0.30 + 0.2, 4.4, 0.012), tone * 0.10)
         for i in range(n + 1):
             p.box("ring_plate", w @ at((-n / 2 + i) * long / n, 7.15, proud / 2), (0.34, 15.1, proud), 1.15)
         for j in range(m + 1):
@@ -342,7 +343,7 @@ def house():
     wall(at(-7.3, 0, 0, -90), 16.6, (foot, middle_, top))
     # Its front looks at the ship. It is drawn from behind, so its left is towards +x.
     front = Matrix(((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, -1, -8.3), (0, 0, 0, 1)))
-    wall(front, 14.6, (foot[::-1], middle_[::-1], [(quilt, 0.95)] * 5), ((2, 0), (3, 0)), True)
+    wall(front, 14.6, (foot[::-1], middle_[::-1], [(quilt, 0.95)] * 5), ((2, 0), (3, 0)))
     wall(at(0, 0, 8.3), 14.6, (foot, middle_, top), tuple((i, 1) for i in range(5)))
     # The door: a dark hole in a plate, its frame standing out and bright, and a ledge over it.
     p.box(plate, at(1.46, 2.1, -8.33), (5.7, 4.9, 0.06), 0.46)
@@ -350,7 +351,15 @@ def house():
     for x in (-1.2, 1.2):
         p.box("ring_frame", at(x, 1.3, -8.52), (0.36, 2.7, 0.36), 1.9)
     p.box("ring_frame", at(0, 2.85, -8.72), (3.0, 0.34, 0.80), 1.9)
-    p.box(plate, at(0, 3.6, -8.37), (3.0, 0.5, 0.02), 0.06)
+    x0, x1, high, out, falls = HOOD
+    p.box(plate, at((x0 + x1) / 2, high - falls / 2, -8.33 - out / 2, 0, -math.degrees(math.atan2(falls, out))), (x1 - x0, 0.16, math.hypot(out, falls)), 1.25)
+    for k in range(4):
+        x = x0 + (x1 - x0) * k / 3
+        p.stick("ring_frame2", (x, high + (2.3 if x < 1.6 else 0.9), -8.35), (x, high - falls * 0.86, -8.33 - out * 0.86), 0.05)
+    for x in TANKS:
+        r, y0, y1, off = TANK
+        for a, b, wide in ((y0 - 0.15, y0 + 0.25, 0.80), (y0 + 0.20, y1 - 0.20, 1.0), (y1 - 0.25, y1 + 0.15, 0.80)):
+            p.stick(quilt, (x, a, -8.3 - off), (x, b, -8.3 - off), r * wide, 14)
     p.box(plate, at(2.45, 1.25, -8.42), (1.9, 2.4, 0.10), 0.95)
     for y in (5.06, 9.45):
         p.box(plate, at(0, y, 8.32), (14.5, 0.8, 0.10))
@@ -380,7 +389,30 @@ def house():
         p.box("ring_frame2", at(x + s * 0.05, 15.6, 5.5), (0.10, 2.1, 2.0), 1.5)
         p.stick("ring_frame", (x + s * 0.1, 15.6, 5.5), (x + s * 0.95, 15.6, 5.5), 0.46, 10)
         p.box("ring_frame2", at(x + s * 0.88, 15.6, 5.5), (0.10, 1.24, 1.24), 1.5)
+    shaded(p)
     return p.done()
+
+
+SUN_WAY = Vector((0.225, 0.613, -0.757)).normalized()  # toward it, as the place has it: the same as in kit/ring_far.gdshader
+
+
+def shaded(p, cell=0.55):
+    """What another part of it keeps the sun from is painted dark. Its faces are cut small first, for that is said at their corners."""
+    for _ in range(6):
+        long = [e for e in p.bm.edges if e.calc_length() > cell]
+        if not long:
+            break
+        bmesh.ops.subdivide_edges(p.bm, edges=long, cuts=1, use_grid_fill=True)
+    p.bm.normal_update()
+    tree = BVHTree.FromBMesh(p.bm)
+    for f in p.bm.faces:
+        if f.normal.dot(SUN_WAY) < 0.02:
+            continue
+        mid = f.calc_center_median()
+        for l in f.loops:
+            from_ = l.vert.co.lerp(mid, 0.12) + f.normal * 0.03
+            if tree.ray_cast(from_, SUN_WAY, 40.0)[0] is not None:
+                l[p.paint] = (*(v * 0.05 for v in l[p.paint][:3]), 1.0)
 
 
 def main(folder):
