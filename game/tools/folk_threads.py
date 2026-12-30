@@ -123,6 +123,103 @@ def band():
     return stitches(36, 24) * (0.4 + 0.6 * c) + 2.4 * c ** 0.7 + 0.04 * fuzz(60, 200, 11), 0.0020
 
 
+# --- what was mended ------------------------------------------------------------------------------------
+# Eight small pictures, four by two: which way it faces (red, green), how light it is (blue), and how much of the wool below it hides (alpha).
+CELL = 256
+
+
+def _cell():
+    x, y = np.meshgrid((np.arange(CELL) + 0.5) / CELL - 0.5, (np.arange(CELL) + 0.5) / CELL - 0.5)
+    return x, y
+
+
+def _bent(h, deep):
+    gx, gy = np.gradient(h, axis=1) * CELL, np.gradient(h, axis=0) * CELL
+    n = np.stack([-gx * deep, gy * deep, np.ones_like(h)], -1)
+    return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+def darn(seed, long=0.40, wide=0.33, threads=17):
+    """Over and under, thread by thread, each as long as whoever did it thought it should be."""
+    r = np.random.default_rng(seed)
+    x, y = _cell()
+    x = x + 0.012 * np.sin(y * 9 + seed)
+    h, a, l = np.zeros_like(x), np.zeros_like(x), np.zeros_like(x)
+    step = 2 * wide / threads
+    for way in (0, 1):
+        p, q = (x, y) if way == 0 else (y, x)
+        for i in range(threads):
+            c = -wide + (i + 0.5) * step + r.normal(0, step * 0.10)
+            end0, end1 = -long * r.uniform(0.86, 1.05), long * r.uniform(0.86, 1.05)
+            if way:
+                end0, end1 = end0 * 0.94, end1 * 0.94
+            d = (p - c - 0.006 * np.sin(q * 14 + i)) / (step * 0.50)
+            up = np.sin(q / step * np.pi + np.pi * (i + way)) * 0.45
+            z = np.sqrt(np.clip(1 - d ** 2, 0, 1)) + up
+            on = (np.abs(d) < 1) & (q > end0) & (q < end1)
+            z = np.where(on, z + 0.5, 0)
+            top = z > h
+            h = np.where(top, z, h)
+            l = np.where(top & on, r.uniform(0.80, 1.05) * (0.86 + 0.14 * np.sin(q * 260 + d * 2)), l)
+            a = np.maximum(a, on * 1.0)
+    return _bent(h, 0.012), l * np.clip(0.45 + h * 0.45, 0, 1.1), a
+
+
+def patch(seed, square):
+    r = np.random.default_rng(seed)
+    x, y = _cell()
+    e = np.maximum(np.abs(x) / 0.36, np.abs(y) / 0.42) if square else np.hypot(x / 0.34, y / 0.44)
+    a_ = np.arctan2(y, x)
+    e = e + 0.015 * np.sin(a_ * 5 + seed) + 0.01 * np.sin(a_ * 11)
+    a = np.clip((1 - e) * 60, 0, 1)
+    round_ = np.clip((1 - e) / 0.06, 0, 1)
+    grain_ = 0.05 * np.sin((x + y) * 60 * 2 * np.pi) + 0.03 * r.normal(size=x.shape)
+    h = np.sqrt(round_) * 1.2 + grain_
+    # Sewn down all round, in big stitches.
+    s = a_ * 13
+    on = (np.abs(e - 0.985) < 0.055) & ((s % (np.pi * 0.5)) < 0.42)
+    h = np.where(on, 1.7 + 0.3 * np.cos((s % (np.pi * 0.5)) * 7), h)
+    l = np.where(on, 1.25, 0.90 + grain_) * (0.75 + 0.25 * round_)
+    return _bent(h, 0.012), l, np.maximum(a, on * 1.0)
+
+
+def tape():
+    """A woven tape with a name inked on it, too small and too worn to read."""
+    r = np.random.default_rng(3)
+    x, y = _cell()
+    e = np.maximum(np.abs(x) / 0.44, np.abs(y) / 0.115)
+    a = np.clip((1 - e) * 40, 0, 1)
+    h = 0.8 * np.clip((1 - e) / 0.05, 0, 1) + 0.08 * np.sin(y * 90 * 2 * np.pi)
+    ink, at = np.zeros_like(x), -0.36
+    while at < 0.30:
+        w = r.uniform(0.022, 0.040)
+        for _ in range(3):
+            p, q = (at + r.uniform(0, w), r.uniform(-0.05, 0.05)), (at + r.uniform(0, w), r.uniform(-0.05, 0.05))
+            d = np.hypot(q[0] - p[0], q[1] - p[1]) + 1e-6
+            u = np.clip(((x - p[0]) * (q[0] - p[0]) + (y - p[1]) * (q[1] - p[1])) / d ** 2, 0, 1)
+            ink = np.maximum(ink, np.clip(1.6 - np.hypot(x - p[0] - u * (q[0] - p[0]), y - p[1] - u * (q[1] - p[1])) / 0.0055, 0, 1))
+        at += w + (0.012 if r.random() > 0.18 else 0.05)
+    return _bent(h, 0.010), 1.35 * (1 - 0.72 * ink), a
+
+
+def worn(seed):
+    """Rubbed thin: the same wool, lighter and flatter."""
+    f = np.random.default_rng(seed).normal(size=(CELL, CELL))
+    k = np.hypot(*np.meshgrid(np.fft.fftfreq(CELL) * CELL, np.fft.fftfreq(CELL) * CELL))
+    n = np.fft.ifft2(np.fft.fft2(f) * ((k > 1) & (k < 12))).real
+    x, y = _cell()
+    a = np.clip(1.15 - np.hypot(x / 0.36, y / 0.42) + n / n.std() * 0.16, 0, 1) ** 1.5
+    return _bent(np.zeros_like(x), 0.0), np.ones_like(x), a
+
+
+def mends():
+    cells = [darn(1), darn(2, 0.42, 0.26, 13), patch(3, False), patch(4, True), darn(5, 0.30, 0.38, 21), worn(6), tape(), worn(8)]
+    rows = []
+    for j in range(2):
+        rows.append(np.concatenate([np.concatenate([n[..., :2] * 0.5 + 0.5, np.clip(l * 0.6, 0, 1)[..., None], a[..., None]], -1) for n, l, a in cells[j * 4:j * 4 + 4]], 1))
+    Image.fromarray((np.concatenate(rows) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(OUT / "mends.png")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     all_ = []
@@ -135,6 +232,7 @@ def main():
         all_.append(np.concatenate([f[..., :2] * 0.5 + 0.5, hi[..., None], shut[..., None]], -1))
         print(n, "leans", np.abs(f[..., :2]).mean().round(3))
     Image.fromarray((np.concatenate(all_) * 255 + 0.5).astype(np.uint8)).save(OUT / "weaves.png")
+    mends()
 
 
 if __name__ == "__main__":

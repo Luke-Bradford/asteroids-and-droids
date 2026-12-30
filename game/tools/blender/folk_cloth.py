@@ -1,6 +1,6 @@
 """The clothes of the Forty, and the blanket each has round them, as they hang while somebody stands, walks, sits down and gets up again.
 
-FOLK_WORK=<folder> blender -b -P folk_cloth.py -- a [wear] [wool]
+FOLK_WORK=<folder> blender -b -P folk_cloth.py -- a [wear | low | top] [wool]
 Each is worked out once, at thirty pictures a second, over one long piece of going about; folk_pack.py takes what the game wants out of that.
 """
 import os
@@ -119,7 +119,7 @@ def hang(name, tag, rows, faces, over, held, frames, mass=0.3, stiff=1.0, firm=1
         for i in np.nonzero(tighter > 0.001)[0]:
             t.add([int(i)], float(tighter[i]), "REPLACE")
         c.vertex_group_shrink, c.shrink_max = "tight", 0.10
-    h.use_collision, h.distance_min, h.collision_quality = True, thick, 4
+    h.use_collision, h.distance_min, h.collision_quality = True, thick, 3
     h.use_self_collision, h.self_distance_min, h.self_friction = own, 0.006, 5
     s.gravity, s.frame_start, s.frame_end = (0, 0, -9.81), 1, frames
     m.point_cache.frame_start, m.point_cache.frame_end = 1, frames
@@ -129,7 +129,7 @@ def hang(name, tag, rows, faces, over, held, frames, mass=0.3, stiff=1.0, firm=1
         me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
         me.vertices.foreach_get("co", buf)
         out[f - 1] = buf.reshape(-1, 3)
-        if f % 100 == 0:
+        if f % 50 == 0:
             print(f"{tag} {name}: {f} of {frames}, {time.time() - t0:.0f} s, within {out[f - 1].min(0).round(2)} {out[f - 1].max(0).round(2)}", flush=True)
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
@@ -160,6 +160,9 @@ def rows_of(cut, times):
     return out
 
 
+LONG_JOHNS = "bdj"  # these stayed in what they slept in; the rest have trousers over it
+
+
 class Wear:
     """One garment on one body: as it is cut, how it would lie if it were painted on, and where it is held."""
 
@@ -178,21 +181,29 @@ class Wear:
         ease = np.full(self.cut.n, EASE * s)
         if kind == "low":
             z = co[:, 2] / b.tall
-            ease += np.interp(z, [0.05, 0.25, 0.42, 0.55], [0.030, 0.018, 0.010, 0.004]) * s
+            ease += np.interp(z, [0.05, 0.25, 0.42, 0.55], [0.002, 0.007, 0.006, 0.003] if b.k in LONG_JOHNS else [0.020, 0.016, 0.010, 0.004]) * s
         self.co = flat + F.normals(flat, self.cut.faces) * ease[:, None]
         self.held, self.tight = np.zeros(self.cut.n), np.zeros(self.cut.n)
         first = rims[0][1]  # the collar, or the waist
         self.held = np.maximum(self.held, np.clip(1 - first / 4.0, 0, 1) if kind == "top" else np.clip(1.0 - np.maximum(0, first - 1) / 3.0, 0, 1))
         for r, d in rims[1:]:
             small = np.ptp(co[r], axis=0).max() < 0.2
-            if kind == "top" and small:  # cuffs
+            if small and (kind == "top" or b.k in LONG_JOHNS):  # cuffs
                 self.held = np.maximum(self.held, np.where(d < 1, 0.55, 0))
                 self.tight = np.maximum(self.tight, np.clip(1 - (d - 3) / 2.0, 0, 1) * (d < 6))
-            elif kind == "top":  # and the welt round the hips
+            elif not small and kind == "top":  # and the welt round the hips
                 self.tight = np.maximum(self.tight, 0.7 * np.clip(1 - (d - 3) / 2.0, 0, 1) * (d < 6))
 
 
-def dress(k):
+def some(faces, rows, keep):
+    """Only what of a thing cloth can touch: the working out is quicker by so much."""
+    f = [p for p in faces if keep[p].all()]
+    used = sorted({v for p in f for v in p})
+    to = {v: i for i, v in enumerate(used)}
+    return [[to[v] for v in p] for p in f], rows[:, used]
+
+
+def dress(k, kinds=("low", "top")):
     t0 = time.time()
     canon, b = F.Body(F.CANON), F.Body(k)
     rig, way = Q.Rig(b), Q.WAYS[k]
@@ -217,11 +228,22 @@ def dress(k):
     over = [("body", skin.faces, body, 0.004)]
     for kind in ("low", "top"):
         g = Wear(kind, canon, b)
+        if kind not in kinds:
+            if kind == "low":
+                over.append((kind, g.cut.faces, None, 0.004, g.co))
+            continue
         rows = np.array([rig.skin(g.co, g.w, p) for p in posed], np.float32)
         how = dict(mass=0.30, stiff=1.6, firm=16, loose=0.045) if kind == "top" else dict(mass=0.32, stiff=2.2, firm=18, loose=0.04)
-        got[kind] = hang(kind, k, rows, g.cut.faces, over, g.held, n, tighter=g.tight, rub=6.0 if kind == "top" else 2.0, own=kind == "top", **how)
-        over.append((kind, g.cut.faces, got[kind], 0.004))
-        np.savez(f"{WORK}/cloth/{k}_{kind}.npz", at=got[kind], stuck=rows[part["hang"][0][0]:part["hang"][0][0] + 1])
+        hip = b.head[b.at["thigh_l"], 2]
+        arms = skin.on(b.holds("lowerarm_l", "lowerarm_r")) > 0.5
+        if kind == "low":
+            touch = [("body", *some(skin.faces, body, (sco[:, 2] < hip + 0.30 * rig.s) & ~arms), 0.004)]
+        else:
+            low = np.load(f"{WORK}/cloth/{k}_low.npz")["at"]
+            touch = [("body", *some(skin.faces, body, (sco[:, 2] > hip - 0.10 * rig.s) | arms), 0.004), ("low", *some(over[1][1], low, over[1][4][:, 2] > hip - 0.22 * rig.s), 0.004)]
+        got[kind] = hang(kind, k, rows, g.cut.faces, touch, g.held, n, tighter=g.tight, rub=6.0 if kind == "top" else 2.0, own=False, quality=6, **how)
+        over.append((kind, g.cut.faces, None, 0.004, g.co))
+        got[kind] = np.savez(f"{WORK}/cloth/{k}_{kind}.npz", at=got[kind], stuck=rows[part["hang"][0][0]:part["hang"][0][0] + 1])
     print(f"{k}: dressed in {time.time() - t0:.0f} s, {n} pictures", flush=True)
 
 
@@ -362,7 +384,7 @@ if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:]
     for d in ("tmp", "cloth"):
         os.makedirs(f"{WORK}/{d}", exist_ok=True)
-    if len(a) == 1 or "wear" in a:
-        dress(a[0])
+    if len(a) == 1 or {"wear", "low", "top"} & set(a):
+        dress(a[0], [x for x in ("low", "top") if x in a] or ("low", "top"))
     if (len(a) == 1 or "wool" in a) and a[0] in WOOLS:
         wrap(a[0])

@@ -203,7 +203,7 @@ func _build() -> void:
 			var z1 := FIRST + EACH * IN_ROW - 0.06; _box(Vector3(s * (BED_X - 0.45), t - 0.24, FIRST - 0.04), Vector3(s * HALF, t - 0.02, z1), "tan"); _box(Vector3(s * (BED_X - 0.46), t - 0.03, FIRST - 0.04), Vector3(s * (BED_X - 0.43), t + 0.05, z1), "steel", false)
 		for k in IN_ROW + 1: var z := FIRST - 0.06 + EACH * k; _box(Vector3(s * (BED_X - 0.46), 0, z - 0.03), Vector3(s * (BED_X - 0.40), 2.55, z + 0.03), "frame", false); _box(Vector3(s * (BED_X - 0.40), 0.3, z - 0.012), Vector3(s * HALF, 2.55, z + 0.012), "liner", false)
 	for k in IN_ROW * 4:
-		var c := MeshInstance3D.new(); c.position = bed(k); c.material_override = MillPeople.cloth(k * 3 + k / 7); c.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(c); _covers.append(c); var p := bed(k); _box(p + Vector3(-0.24, 0.0, 1.60), p + Vector3(0.24, 0.07, 1.84), "pad", false)
+		var c := MeshInstance3D.new(); c.position = bed(k); add_child(c); _covers.append(c); var p := bed(k); _box(p + Vector3(-0.24, 0.0, 1.60), p + Vector3(0.24, 0.07, 1.84), "pad", false)
 	# Everybody a day each, in turn: strokes along both walls, over the upper beds, and round once.
 	_strokes()
 	# The table of whoever has the day: a lamp with a sleeve pulled over it, a cup, something to boil water on.
@@ -241,7 +241,7 @@ func _sleepers() -> void:
 		for k in range(_order.size() - 1, 0, -1): var j := rng.randi_range(0, k); var was := _order[k]; _order[k] = _order[j]; _order[j] = was
 		_order.push_front(SECOND); _order.push_front(0)
 	var up := MillForty.MANY if sim.forty.phase == MillForty.GONE else sim.forty.up
-	for k in _order.size(): _covers[_order[k]].mesh = MillPeople.cover(k >= up, _order[k])
+	for k in _order.size(): MillPeople.lies(_covers[_order[k]], k >= up, _order[k], signf(bed(_order[k]).x))
 
 
 # --- as it is lived in ------------------------------------------------------------------------------

@@ -289,6 +289,24 @@ def grow(skull, style, seed=1, under=None):
     return _join(parts)
 
 
+def brows(skull, seed=1, thick=1.0):
+    """Two eyebrows, a little rough."""
+    rng = np.random.default_rng(seed + 90)
+    b, k = skull.b, skull.k
+    parts = []
+    for x, g in ((1, "helper-l-eye"), (-1, "helper-r-eye")):
+        eye = b.co[b.group[g]].mean(0)
+        n = int(46 * thick)
+        t = rng.uniform(0, 1, n)
+        p = eye + np.stack([x * (-0.017 + 0.043 * t), np.full(n, -0.03), 0.0195 + 0.0055 * np.sin(np.clip(t * 1.35, 0, 1) * math.pi * 0.62) - 0.008 * np.clip(t - 0.7, 0, 1) + rng.normal(0, 0.0014, n) * (1.2 - t)], 1) * k
+        s, nn, h = skull.near(p)
+        p = s
+        d = unit(np.stack([np.full(n, x * 1.0), np.full(n, 0.12), 0.55 - 0.95 * t + rng.normal(0, 0.15, n)], 1))
+        line, face = _march(skull, p, d, rng.uniform(0.007, 0.012, n), 2, 0.0, 0.10, lambda q: d, rng, 0.0, 0.0010, 0.0010)
+        parts.append(_strips(line, face, 0.0045 * k, (4, 8), rng, 0.8, 0.2))
+    return _join(parts)
+
+
 def nap(skull, canon, deep=0.007, layers=5):
     """Hair cut nearly to the skin: thin skins one over another, each with fewer hairs left in it."""
     c = F.Cut(skull.scalp, len(canon.co))
@@ -311,60 +329,71 @@ def nap(skull, canon, deep=0.007, layers=5):
     return _join(parts)
 
 
-def cap(skull, canon, low=-0.048, tall=0.012, roll=0.055):
-    """A knitted cap pulled down to the ears, its edge turned up."""
-    b, k, mid = skull.b, skull.k, skull.mid
-    cm = canon.head[canon.at["head"]] + V(0, 0, 0.075)
-    c = F._skin(canon)
-    q = canon.co - cm
-    f = q[:, 2] - (0.012 + low) + q[:, 1] * 0.42
-    f = np.where(canon.co[:, 2] < cm[2] - 0.12, -1.0, f)
-    side, _ = c.split(f)
-    c.keep(side > 0)
-    c.main()
-    seam = c.on(canon.co)[:, 0] * 0 + (c.on(canon.co)[:, 1] - cm[1])
-    c.finer()
-    co = c.on(b.co)
-    rim = c.rims()[0]
-    d = np.full(c.n, 0.0)
-    d[rim] = 1
-    co = F.smoothed(co, c.faces, 26, 0.5)
-    n = F.normals(co, c.faces)
-    h = (co - mid) / k
-    up = np.clip((h[:, 2] + 0.02) / 0.10, 0, 1)
-    co = co + n * (0.0085 + 0.008 * up)[:, None] * k + V(0, 0.016, 0.012 + tall) * (up ** 2)[:, None] * k
+def cap(skull, low=-0.048, tall=0.012, roll=0.055):
+    """A knitted cap pulled down over the tops of the ears, its edge turned up. Worked out going round and up, so that ears do not come into it."""
+    k, mid = skull.k, skull.mid
+    on = skull.ear < 0.02
+    p = (skull.co[on] - mid) / k
+    r = np.linalg.norm(p, axis=1)
+    p = p / r[:, None]
+    M, R = 72, 20
+    a = np.arange(M) / M * math.tau
+    under = lambda h: h[..., 2] - (0.012 + low) + h[..., 1] * 0.42
+
+    def head(d):
+        w = np.exp((np.einsum("...i,ji->...j", d, p) - 1) / 0.006)
+        return (w * r).sum(-1) / w.sum(-1)
+    # How far down it comes, all the way round.
+    lo, hi = np.full(M, -1.2), np.full(M, 1.2)
+    way = lambda e: np.stack([np.sin(a) * np.cos(e), np.cos(a) * np.cos(e), np.sin(e)], -1)
+    for _ in range(22):
+        e = (lo + hi) / 2
+        f = under(way(e) * head(way(e))[:, None])
+        lo, hi = np.where(f < 0, e, lo), np.where(f < 0, hi, e)
+    first = (lo + hi) / 2
+    t = np.linspace(0, 1, R)
+    e = first[None] + (math.pi / 2 - 0.02 - first[None]) * t[:, None]
+    d = np.stack([way(x) for x in e])
+    rad = head(d)
+    for _ in range(3):
+        rad = rad * 0.5 + (np.roll(rad, 1, 1) + np.roll(rad, -1, 1)) * 0.25
+    up = np.clip((d[..., 2] * rad + 0.02) / 0.10, 0, 1)
     # Wool that stands up by itself never does so evenly.
-    a = np.arctan2(h[:, 0], h[:, 1])
-    co = co + n * ((np.sin(a * 5 + 1) * 0.0022 + np.sin(a * 3 + 4 * up) * 0.0026) * up)[:, None] * k
-    n = F.normals(co, c.faces)
-    edge = F.spread(d, c.faces, 6)
-    parts = [(co, n, np.stack([a * 0.095, h[:, 2]], 1), np.stack([1 - np.clip(edge * 2.4, 0, 0.55), np.zeros(len(co))], -1), c.faces)]
+    rad = rad + 0.0085 + 0.007 * up + (np.sin(a * 5 + 1) * 0.0022 + np.sin(a * 3 + 4 * up) * 0.0026) * up
+    co = d * rad[..., None] + V(0, 0.016, 0.012 + tall) * (up ** 2)[..., None]
+    ring, out = co[0], unit(d[0] * V(1, 1, 0.2))
+    grid = lambda n: [(j * (M + 1) + i, j * (M + 1) + i + 1, (j + 1) * (M + 1) + i + 1, (j + 1) * (M + 1) + i) for j in range(n - 1) for i in range(M)]
+    shut = lambda q: np.concatenate([q, q[:, :1]], 1).reshape(-1, 3)
+    whole = np.append(a, math.tau) * 0.088 * 7 / math.tau / 0.088 * 0.088
+    parts = []
+
+    def add(q, along, shade, rib):
+        c, f = shut(q) * k + mid, grid(len(q))
+        n = F.normals(c, f)
+        if (n * (c - mid)).sum() < 0:
+            f, n = [x[::-1] for x in f], -n
+        # Both ends of the way round are the same place.
+        n = n.reshape(len(q), M + 1, 3)
+        n[:, 0] = n[:, -1] = unit(n[:, 0] + n[:, -1])
+        parts.append((c, n.reshape(-1, 3), np.stack([np.tile(whole, len(q)), np.repeat(along, M + 1)], 1), np.stack([np.repeat(shade, M + 1), np.full(len(c), rib)], -1), f))
+    add(co, t * 0.15, 1 - 0.55 * np.clip(1 - t / 0.30, 0, 1), 0.0)
     # The turned up edge: a band of its own, thick, a little uneven.
-    ring = co[rim]
-    out = n[rim] * 1.0
-    m = len(rim)
-    ang = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.concatenate([ring, ring[:1]]), axis=0), axis=1))])
     prof = [(0.0008, 0.004, 0.45), (0.0055, -0.001, 0.8), (0.0085, 0.006, 1.0), (0.0090, 0.3, 1.0), (0.0085, 0.75, 1.0), (0.0065, 0.97, 0.95), (0.0010, 0.985, 0.5)]
-    upd = unit(mid + V(0, 0.02, 0.12) * k - ring)
-    upd = unit(upd - out * (upd * out).sum(1, keepdims=True))
-    rows, shade = [], []
-    for o, t, s in prof:
-        w = roll * (1 + 0.10 * np.sin(np.arange(m) / m * math.tau * 2 + 1)) * k
-        base = ring + upd * (t * w)[:, None]
-        _, sn, sh = skull.near(base)
-        rows.append(base + out * o * k + sn * np.maximum(0, 0.008 * k + o * k - sh)[:, None])
-        shade.append(np.full(m, s))
-    rows = np.array(rows)
-    co2 = np.concatenate([rows, rows[:, :1]], 1).reshape(-1, 3)
-    mm = m + 1
-    faces = [(j * mm + i, j * mm + i + 1, (j + 1) * mm + i + 1, (j + 1) * mm + i) for j in range(len(prof) - 1) for i in range(m)]
-    nn = F.normals(co2, faces)
-    if (nn * np.concatenate([np.tile(np.concatenate([out, out[:1]]), (len(prof), 1))])).sum() < 0:
-        faces, nn = [f[::-1] for f in faces], -nn
-    uv = np.stack([np.tile(ang, len(prof)), np.repeat([p[1] * roll for p in prof], mm)], 1)
-    parts.append((co2, nn, uv, np.stack([np.repeat([p[2] for p in prof], mm), np.ones(len(co2))], -1), faces))
+    rows = []
+    for o, u, s in prof:
+        w = roll * (1 + 0.10 * np.sin(a * 2 + 1))
+        z = ring[:, 2] + u * w
+        # Out as far as the cap is at that height.
+        j = np.argmax(co[..., 2] > z[None], axis=0)
+        j = np.maximum(j, 1)
+        i = np.arange(M)
+        q = (z - co[j - 1, i, 2]) / np.maximum(co[j, i, 2] - co[j - 1, i, 2], 1e-6)
+        c = co[j - 1, i] + (co[j, i] - co[j - 1, i]) * np.clip(q, 0, 1)[:, None]
+        c[:, 2] = z
+        rows.append(c + out * (o + 0.0015))
+    add(np.array(rows), np.array([x[1] for x in prof]) * roll, np.array([x[2] for x in prof]), 1.0)
     got = _join(parts)
-    got["under"] = lambda p: ((p - mid) / k)[:, 2] - (0.012 + low) + ((p - mid) / k)[:, 1] * 0.42
+    got["under"] = lambda q: under((q - mid) / k)
     return got
 
 
