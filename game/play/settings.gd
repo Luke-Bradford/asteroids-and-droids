@@ -14,6 +14,8 @@ var damage := 1.0
 var eye := 1.0
 ## Show which keys work on what is being looked at.
 var hints := 1
+## Has the key that brings the aim back been found? Until then it is named beside every new aim.
+var asked := false
 var controls := Controls.new()
 
 
@@ -29,13 +31,13 @@ func read(f: ConfigFile) -> void:
 	fullscreen = bool(f.get_value("video", "fullscreen", true)); sensitivity = clampf(float(f.get_value("input", "sensitivity", 1.0)), 0.2, 3.0)
 	volume = clampf(float(f.get_value("audio", "volume", 0.8)), 0.0, 1.0); damage = clampf(float(f.get_value("video", "damage", 1.0)), 0.0, 1.0)
 	eye = clampf(float(f.get_value("video", "eye", 1.0)), 0.0, 1.0)
-	hints = clampi(int(f.get_value("play", "hints", 1)), 0, 1); controls.restore(f)
+	hints = clampi(int(f.get_value("play", "hints", 1)), 0, 1); asked = bool(f.get_value("play", "asked", false)); controls.restore(f)
 
 
 func store() -> void:
 	var f := ConfigFile.new()
 	f.set_value("video", "quality", quality); f.set_value("video", "chosen", quality_chosen); f.set_value("video", "fullscreen", fullscreen); f.set_value("video", "damage", damage); f.set_value("video", "eye", eye)
-	f.set_value("input", "sensitivity", sensitivity); f.set_value("audio", "volume", volume); f.set_value("play", "hints", hints); controls.store(f)
+	f.set_value("input", "sensitivity", sensitivity); f.set_value("audio", "volume", volume); f.set_value("play", "hints", hints); f.set_value("play", "asked", asked); controls.store(f)
 	f.save(PATH)
 
 

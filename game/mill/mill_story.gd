@@ -87,6 +87,12 @@ func step(s: MillSim) -> void:
 		s.flags["m_" + id] = true; s.events.append({"what": "remember", "id": id, "text": LINES[id]})
 
 
+## The last thing it said, or nothing if it has not spoken.
+func last(s: MillSim) -> String:
+	var out := ""; for f: String in s.flags: if f.begins_with("m_") and LINES.has(f.substr(2)): out = LINES[f.substr(2)]
+	return out
+
+
 func _so(s: MillSim, id: String) -> bool:
 	match id:
 		"crew": return s.gives("pilot") > 0.0

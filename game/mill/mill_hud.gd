@@ -56,6 +56,8 @@ func tell(text: String, kind := "") -> void:
 
 
 func remember(text: String) -> void: memories.append(text)
+## Is what is wanted next on show just now?
+func says_aim() -> bool: return aim[0] != "" and _aim_age < AIM_STAYS + 1.0
 ## How long one stays, by how much there is to read.
 static func _reads(text: String) -> float: return 2.6 + text.length() * 0.062
 

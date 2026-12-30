@@ -261,6 +261,8 @@ func _load() -> void:
 	var f := FileAccess.open(SAVE, FileAccess.READ); if f == null or f.get_length() > 4000000: return
 	var d: Variant = JSON.parse_string(f.get_as_text()); f.close()
 	if not sim.restore(d): DirAccess.copy_absolute(SAVE, SAVE + ".bad"); hud.tell("The saved game could not be read. A copy is kept beside it.", "warn")
+	# Whoever comes back is told again the last thing the ship said to them.
+	var last := sim.story.last(sim); if last != "": hud.remember(last)
 	# What a mate had on its back when it was last heard of lies where it stood.
 	sim.acting = 1; for n in sim.tray(): sim.items[n].where = "world"; sim.items[n].at = (sim.me.at as Vector3) + Vector3(0, 0.6, 0)
 	sim.acting = 0
@@ -1429,6 +1431,8 @@ func _write(dt: float) -> void:
 	hud.hot = not look.is_empty(); hud.progress = -1.0; hud.keys = []
 	if not playing or not hud.list.is_empty() or hud.title != "": return
 	if (MillMap.BAYS + ["printer"]).any(func(m: String) -> bool: return body.position.distance_to(MillMap.MACHINES[m].at) < 9.0): hud.store_shown = maxf(hud.store_shown, 1.0)
+	if hud.recall and not dream.lying() and not settings.asked: settings.asked = true; if not sandbox: settings.store()
+	if not settings.asked and settings.hints > 0 and hud.says_aim(): hud.keys.append([settings.controls.named("aim"), "Aim"])
 	_offer()
 
 

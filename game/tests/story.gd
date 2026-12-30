@@ -21,7 +21,7 @@ func _order() -> void:
 	var s := MillSim.new_game(); run(s, 2); ok(said(s).is_empty(), "nothing is remembered in the dark")
 	s.plug(0, 1, "balcony", 0); run(s, 0.5); ok(said(s) == [line("wake")], "light, and the first line: %s" % [said(s)])
 	for k in 2: s.fit("pilot", s.add("Canister", Vector3.ZERO))
-	run(s, 0.5); ok(said(s).size() == 1, "a cold pilot says nothing"); s.lever("pilot"); run(s, 0.5); ok(said(s).back() == line("crew"), "the pilot wakes")
+	run(s, 0.5); ok(said(s).size() == 1, "a cold pilot says nothing"); s.lever("pilot"); run(s, 0.5); ok(said(s).back() == line("crew"), "the pilot wakes"); var back := MillSim.new(); ok(back.restore(JSON.parse_string(JSON.stringify(s.save()))) and back.story.last(back) == line("crew"), "whoever comes back hears it once more"); ok(MillSim.new_game().story.last(MillSim.new_game()) == "", "and nothing, where nothing was said")
 	s.fit("hall", s.add("PartFuse", Vector3.ZERO)); run(s, 0.5); ok(said(s).back() == line("fuse"), "the fuse"); s.fit("coolant", s.add("Grip", Vector3.ZERO)); run(s, 0.5); ok(said(s).back() == line("grip"), "the grip")
 	s.fit("drive", s.add("PartRelay", Vector3.ZERO)); run(s, 0.5); ok(said(s).back() == line("relay"), "the relay")
 	for k in MillMap.CAR.size(): s.cut("car1", k, 9.0)
