@@ -65,6 +65,9 @@ def screen(p, x, y, z, w, h):
     pierced(p, "iron", q @ at(0, 0, -0.040), rounded(w + 0.040, h + 0.040, 0.010, 3), [rounded(w - 0.004, h - 0.004, 0.006, 3)], 0.120, 0.002)
     p.box("shadow", q @ at(0, 0, -0.030), (w + 0.010, h + 0.010, 0.020), 0)
     p.box("screen", q @ at(0, 0, -0.008), (w, h, 0.004), 0)
+    for s in (-1, 1):  # what holds the box to the desk
+        for y in (-h * 0.30, h * 0.30):
+            p.lathe("steel", q @ at(s * (w / 2 + 0.020), y, 0.004, 0, 0, -90 * s), [(0.0060, 0), (0.0060, 0.005), (0.0050, 0.006), (0, 0.006)], 6)
 
 
 def push(p, x, y, z):
@@ -82,7 +85,11 @@ def socket_well(p, x, y, z, w):
         top = y - 0.130
         p.pipe("steel", [(c, top + 0.010, z + 0.014), (c, top * 0.62, z + 0.014), (c, top * 0.30, z + 0.014), (c, 0.0, z + 0.014)], 0.013, 0, 14)
         p.lathe("steel", at(c, top - 0.022, z + 0.014), [(0.013, 0), (0.0195, 0.002), (0.0195, 0.022), (0.013, 0.022)], 6)
-        p.box("steel", at(c, top * 0.50, z + 0.0275), (0.030, 0.018, 0.003), 0)
+        for t in (0.28, 0.72):  # a saddle over it, a screw each side
+            p.lathe("steel", at(c, top * t, z + 0.014), [(0.0132, -0.009), (0.0155, -0.009), (0.0155, 0.009), (0.0132, 0.009)], 14)
+            for s in (-1, 1):
+                p.box("steel", at(c + s * 0.023, top * t, z + 0.0055), (0.020, 0.018, 0.003), 0)
+                p.lathe("steel", at(c + s * 0.025, top * t, z + 0.007, 0, FACE), [(0.0055, 0), (0.0055, 0.004), (0, 0.004)], 6)
 
 
 def shoulder(p, s):

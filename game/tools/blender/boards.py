@@ -141,13 +141,16 @@ def palm(p, w, name):
         for y, out, z in ((-0.075, 0.0036, 0.036), (-0.0735, 0.0034, 0.041), (-0.055, 0.0002, 0.049), (0.055, 0.0002, 0.049), (0.0735, 0.0034, 0.041), (0.075, 0.0036, 0.036)):
             x = s * (0.0745 + out)
             rings.append([w @ Vector((x + s * a, y, b)) for a, b in ((0, 0.003), (0.005, 0.003), (0.005, z - 0.001), (0.004, z), (0.001, z), (0, z - 0.001))])
-        skin(p, "steel", rings)
+        skin(p, "hand_dark", rings)
+        for a in (-0.0016, 0.0066):  # its weld
+            p.pipe("hand_dark", [w @ Vector((s * (0.0745 + a), y, 0.0045)) for y in (-0.070, 0.070)], 0.0022, 0, 6)
     word(p, w @ at(0, 0.0865, 0.004), name, 12)
     word(p, w @ at(0, 0.0705, 0.004), "onoff", 9)
     # Its red has gone through to steel where the heel of a hand comes down, low and to the right.
-    oval = [(q(a) * (0.0315 * math.cos(a) + 0.0080 * math.sin(a)) + 0.009, q(a) * (0.0385 * math.sin(a) - 0.0060 * math.cos(a)) - 0.008) for q in (lambda a: 1 + 0.05 * math.sin(3 * a + 1) + 0.035 * math.sin(7 * a) + 0.02 * math.sin(13 * a + 2),) for a in [k * math.tau / 56 for k in range(56)]]
-    skin(p, "steel", [[w @ Vector((x, y, z)) for x, y in oval] for z in (0.0416, 0.0422)])
-    mark(p, w @ at(0, 0, 0.0422), "palm1", 0.114, lift=0.0006)
+    n, off, down = {"burner": (1, 10, -9), "coldfeed": (2, 14, -6), "reclaim": (3, 5, -14), "bed": (4, 13, 3)}[name]
+    oval = [(q(a) * (0.0315 * math.cos(a) + 0.0080 * math.sin(a)) + off / 1000 - 0.001, q(a) * (0.0385 * math.sin(a) - 0.0060 * math.cos(a)) + down / 1000 + 0.001) for q in (lambda a: 1 + 0.05 * math.sin(3 * a + n) + 0.035 * math.sin(7 * a + n * 2) + 0.02 * math.sin(13 * a + 2),) for a in [k * math.tau / 56 for k in range(56)]]
+    skin(p, "dull", [[w @ Vector((x, y, z)) for x, y in oval] for z in (0.0416, 0.0422)])
+    mark(p, w @ at(0, 0, 0.0422), f"palm{n}", 0.114, lift=0.0006)
     mark(p, w @ at(0.010, -0.0640, 0.004), "grease3", 0.066, lift=0.0008)
 
 
@@ -552,16 +555,21 @@ def cold_wall():
         mark(p, g @ at(0.0, -0.052, 0.006), f"grease{k + 1}", 0.10, lift=0.0008)
     # The third: its line burst, tore its cover open like a door, and has been empty since.
     w = face(1.0, GLASS_AT)
-    low, high = w @ Vector((0.02, -0.64, 0.055)), w @ Vector((-0.02, 0.64, 0.045))
-    a, b = w @ Vector((0.02, -0.22, 0.055)), w @ Vector((-0.02, 0.16, 0.045))
+    low, high, r = w @ Vector((0.02, -0.72, 0.043)), w @ Vector((-0.02, 0.72, 0.041)), 0.036  # in at the foot of the box and out at the head of it
+    a, b = w @ Vector((0.02, -0.22, 0.043)), w @ Vector((-0.02, 0.16, 0.041))
     for root, tip, seed, squash in ((low, a, 3, 0.25), (high, b, 8, 0.40)):
         near = root + (tip - root) * 0.55
-        p.tube("dull", root, near, 0.078, 26)
-        broken(p, "dull", near, tip, 0.078, seed, squash, 0.008)
+        p.tube("dull", root, near, r, 24)
+        broken(p, "dull", near, tip, r, seed, squash, 0.004)
         way = (tip - root).normalized()
-        for d in (0.03, 0.20):  # the straps that held it
-            c = root + way * d
-            p.lathe("steel", aim(c, c + way), [(0.0785, -0.516), (0.082, -0.516), (0.082, -0.484), (0.0785, -0.484)], 26)
+        c = root + way * 0.21  # a saddle still holds what is left of it
+        q = aim(c, c + way)
+        q.translation = c
+        p.lathe("steel", q, [(r + 0.0004, -0.016), (r + 0.0034, -0.016), (r + 0.0034, 0.016), (r + 0.0004, 0.016)], 24)
+        for s in (-1, 1):
+            g = w @ at(root.x - w.translation.x + s * (r + 0.020), c.y - w.translation.y, 0.007)
+            p.box("steel", g, (0.044, 0.032, 0.004), 0.0005)
+            head(p, g @ at(s * 0.006, 0, 0.002, 0, FACE), M8, gone=0)
     q = w @ at(0.205, 0, 0.096, 104) @ at(-0.19, 0, 0)
     pierced(p, coat, q @ at(0, 0, 0.0), [(-0.19, -0.63), (0.19, -0.63), (0.19, 0.58), (0.10, 0.63), (-0.12, 0.56), (-0.19, 0.40)], [], 0.003, 0.0008)
     for x0, y0, x1, y1 in ((-0.19, -0.6285, 0.19, -0.6285), (-0.1885, -0.63, -0.1885, 0.40)):  # its folded edge, where it is not torn
@@ -592,7 +600,7 @@ def cold_wall():
         mark(p, at(a, 0.78 - 0.0575, z + 0.035), f"missed{k + 1}", 0.115, lift=0.0008)
     palm(p, at(-1.86, 0.78, z), "coldfeed")
     slots(p, at(-1.86, 0.505, z), 0.300, 0.180, 6, coat)
-    mark(p, at(-1.93, 1.164, -0.008, 0, -math.degrees(math.atan2(0.108, 0.268))), "elbow", 0.170)
+    mark(p, at(-1.90, 1.056, 0.072, 0, -math.degrees(math.atan2(0.208, 0.268))), "edge1", 0.062, 1)
     # What has been written on it, and boots.
     mark(p, face(-0.16, 0.705), "chalk", 0.062, 1)
     for x, n in ((-0.95, "toes3"), (0.12, "toes1"), (0.98, "toes4")):
@@ -609,10 +617,12 @@ def socket():
     """A port for a cable: a flange with six slots for the spanner that turns it home, a turned barrel, and a throat of black rubber with two key slots in
     its lip. Its three contacts stand down inside sleeves, where no finger reaches them. Its lit ring is a piece of its own."""
     p, w = Raw("Socket"), at(0, 0, 0, 0, FACE)
-    p.lathe("cast_dark", w, [(0, 0), (0.0670, 0), (0.0670, 0.0055), (0.0662, 0.0062), (0.0600, 0.0062), (0.0600, 0.0085), (0.0645, 0.0095), (0.0645, 0.0105), (0.0655, 0.0115), (0.0655, 0.0275), (0.0645, 0.0290), (0.0520, 0.0290), (0.0510, 0.0300), (0.0450, 0.0300), (0.0440, 0.0290)], 34)
+    p.lathe("cast_dark", w, [(0, 0), (0.0670, 0), (0.0670, 0.0055), (0.0662, 0.0062), (0.0600, 0.0062), (0.0600, 0.0085)], 34)
+    p.lathe("dull", w, [(0.0600, 0.0080), (0.0645, 0.0095), (0.0645, 0.0105), (0.0655, 0.0115), (0.0655, 0.0275), (0.0645, 0.0290), (0.0520, 0.0290), (0.0510, 0.0300), (0.0450, 0.0300), (0.0440, 0.0290)], 34)
     p.lathe("rubber", w, [(0.0440, 0.0290), (0.0435, 0.0280), (0.0425, 0.0080), (0, 0.0080)], 26)
     for k in range(6):
         p.box("shadow", at(0, 0, 0, 0, 0, k * 60 + 12) @ at(0, 0.0650, 0.0060), (0.0090, 0.0060, 0.0012), 0)
+    mark(p, at(0, 0.0552, 0.0290), "sock900", 0.0056, lift=0.0004, laid=True)
     for a in (-120, -60):  # five and seven o'clock
         p.box("shadow", at(0, 0, 0, 0, 0, a) @ at(0.0465, 0, 0.0290), (0.0090, 0.0085, 0.0024), 0)
     for k in range(3):
@@ -662,9 +672,9 @@ def post():
     bezel(p, "hand_dark", c, (0.196, 0.044, 0.008), (0.172, 0.022, 0.005), 0.0050, 0.0012, n=3)
     p.box("strip", c @ at(0, 0, 0.0020), (0.172, 0.022, 0.0030), 0)
     top = at(0, 0.9632, 0.0055, 0, -90 + math.degrees(math.atan2(0.0515, 0.295)))
-    mark(p, top @ at(0, -0.050, 0.0002), "v900", 0.066)
-    mark(p, top @ at(0.045, 0.060, 0.0002), "sat", 0.150, 8, 0.0010)
-    word(p, at(0.121, 0.888, 0.156), "bus", 12)
+    mark(p, at(0.018, 0.415, z), "v900", 0.044)
+    mark(p, top @ at(0.030, -0.122, 0.0002), "edge2", 0.050, 1, 0.0010)
+    word(p, at(0.121, 0.888, 0.156), "bus", 15)
     # What comes up out of the deck, and a horn for slack cable. Somebody's tie still hangs on it.
     conduit(p, [(0.050, 0.010, -0.170), (0.050, 0.300, -0.170), (0.050, 0.300, -0.128)], 0.024, 0.040, glands=(True, True), clips=[((0.050, 0.180, -0.170), (0, 1, 0), (0, 0, -1))])
     p.box("steel", at(0.050, 0.180, -0.134), (0.050, 0.020, 0.030), 0.001)
@@ -675,7 +685,7 @@ def post():
     p.pipe("strap", loop + loop[:1], 0.0028, 0.0, 6)
     p.box("strap", at(0.186, 0.688, 0.010, 0, -9, -6), (0.0050, 0.076, 0.0016), 0)
     mark(p, at(-0.030, 0.092, z), "toes1", 0.080)
-    mark(p, at(0.040, 0.800, z), "elbow", 0.070, 0, 0.0010)
+    mark(p, at(-0.045, 0.560, z + 0.003), "missed4", 0.080, 0, 0.0008)
     p.done()
 
 
@@ -695,11 +705,11 @@ def panel_parts():
         else:
             heads(p, b @ at(-0.1255, y, 0.030, -90), [(0, -0.018), (0, 0.018)], 0.010, 1.0)
     mark(p, b @ at(0, 0.128, 0.1165), "fuse", 0.062)
-    for y in (-0.030, 0.030):
-        p.box("tag_red", b @ at(0.060, -0.080 + y, 0.1265), (0.024, 0.007, 0.020), 0.001)
-    p.box("tag_red", b @ at(0.060, -0.080, 0.1385), (0.024, 0.090, 0.007), 0.002)
-    mark(p, b @ at(0.052, -0.150, 0.1165), "grease2", 0.090, lift=0.0008)
-    heads(p, b @ at(0, 0, 0.1165), [(-0.108, 0.193), (0.108, 0.193), (-0.108, -0.193), (0.108, -0.193)], 0.010, 0)
+    c = b @ at(0.094, -0.040, 0.1165, 0, FACE)  # what shuts it: a quarter turn, in a dished plate
+    p.lathe("steel", c, [(0, 0), (0.0270, 0), (0.0270, 0.0025), (0.0255, 0.0035), (0.0170, 0.0035), (0.0160, 0.0015), (0, 0.0015)], 24)
+    p.lathe("steel", c, [(0.0110, 0.0015), (0.0110, 0.0090), (0, 0.0090)], 16)
+    p.slab("tag_red", b @ at(0.094, -0.040, 0.1285, 0, 0, 12), [(-0.0085, -0.022), (0.0085, -0.022), (0.0070, 0.052), (0.0, 0.058), (-0.0070, 0.052)], 0.008, 0.002)
+    mark(p, b @ at(0.080, -0.070, 0.1165), "grease2", 0.090, lift=0.0008)
     p.done()
 
     p = Raw("Lever")  # turns about its own x, at the panel's (0.18, 1.02, 0.25)
@@ -827,7 +837,7 @@ def sight():
     b = h @ at(0, 0, -0.400, 180)
     heads(p, b, [(s * 0.205, t * 0.085) for s in (-1, 1) for t in (-1, 1)], M8, 0)
     slots(p, b @ at(0, 0.020, 0), 0.240, 0.110, 5, coat)
-    lead = [b @ Vector((0.0, -0.070, 0.0)), b @ Vector((0.0, -0.070, 0.040)), Vector((0, 1.120, -0.420)), Vector((0, 0.960, -0.098)), Vector((0, 0.240, -0.098)), Vector((0, 0.050, -0.330)), Vector((0, 0.014, -0.420)), Vector((0, 0.014, -0.600))]
+    lead = [b @ Vector((0.0, -0.070, 0.0)), b @ Vector((0.0, -0.070, 0.040)), Vector((0, 1.120, -0.420)), Vector((0, 0.960, -0.098)), Vector((0, 0.240, -0.098)), Vector((0, 0.050, -0.300)), Vector((0, 0.014, -0.380)), Vector((0, 0.014, -0.500)), Vector((0, 0.030, -0.560)), Vector((0, 0.030, -0.600))]
     p.pipe("rubber", lead, 0.0130, 0.060, 12)
     p.lathe("steel", aim(lead[0], lead[1]) @ at(0, -0.020, 0), [(0.021, 0), (0.021, 0.012), (0.018, 0.014), (0.017, 0.026), (0.013, 0.028)], 6)
     for y in (0.860, 0.660, 0.340):
@@ -835,8 +845,13 @@ def sight():
         p.box("steel", at(0, y, -0.0835), (0.060, 0.020, 0.003), 0.0005)
         for s in (-1, 1):
             head(p, at(s * 0.023, y, -0.085, 180, FACE), 0.010, gone=0)
-    p.box("steel", at(0, 0.004, -0.610), (0.090, 0.008, 0.050), 0.001)
-    p.lathe("steel", at(0, 0.014, -0.590, 0, -FACE), [(0.013, 0), (0.024, 0.001), (0.024, 0.022), (0, 0.022)], 6)
+    p.box("cast_dark", at(0, 0.034, -0.650), (0.150, 0.068, 0.110), 0.004)  # the box it goes into the deck by
+    p.box("hand_dark", at(0, 0.0695, -0.650), (0.142, 0.003, 0.102), 0.0006)
+    heads(p, at(0, 0.071, -0.650, 0, -FACE), [(a, b) for a in (-0.060, 0.060) for b in (-0.040, 0.040)], 0.010, 0)
+    for s in (-1, 1):
+        p.box("cast_dark", at(s * 0.092, 0.004, -0.650), (0.040, 0.008, 0.060), 0.001)
+        foot(p, at(s * 0.096, 0.008, -0.650), M8)
+    p.lathe("steel", at(0, 0.030, -0.594, 0, FACE), [(0, -0.004), (0.024, -0.004), (0.024, 0.014), (0.021, 0.020), (0.0135, 0.026)], 6)
     mark(p, at(0.004, 0.012, 0.235, 0, -FACE), "boots1", 0.110, 0, 0.0100)
     p.done()
 
@@ -886,21 +901,27 @@ def flask_stand():
     p.lathe("steel", aim(tip - way * 0.150, tip) @ at(0, -0.075, 0), [(0.0240, -0.006), (0.0285, -0.006), (0.0285, 0.006), (0.0240, 0.006)], 22)
     # Frost: thickest at the lip, thinner back up the pipe, and it leans the way the air falls.
     q, r = random.Random(4), []
-    for k in range(9):
-        t = k / 8
-        c = tip - way * (0.150 * (1 - t))
+    lump = lambda e, t: 0.5 + 0.28 * math.sin(3 * e + 9 * t) + 0.22 * math.sin(7 * e - 17 * t + 1) + 0.16 * math.sin(11 * e + 31 * t)  # noqa: E731
+    for k in range(13):
+        t = k / 12
+        c = tip - way * (0.165 * (1 - t))
         side, lift = Vector((1, 0, 0)), way.cross(Vector((1, 0, 0)))
         rows = []
-        for j in range(18):
-            e = j * math.tau / 18
-            fat = 0.0245 + (0.0075 * t * (1 - 0.35 * math.sin(e)) + q.uniform(0, 0.0022)) * (0 < k)
+        for j in range(20):
+            e = j * math.tau / 20  # it begins where it begins, in tongues, and sinks into the pipe above that
+            thick = min(1.0, max(-0.12, (t - 0.42 * lump(e, 0.3)) * 1.7))
+            fat = 0.0240 + thick * 0.0125 * (0.35 + 0.65 * max(0.0, lump(e, t))) * (1 - 0.35 * math.sin(e)) + q.uniform(0, 0.0006)
             rows.append(c + side * fat * math.cos(e) + lift * fat * math.sin(e))
         r.append(rows)
     skin(p, "hand_frost", r, ends=False, smooth=True)
     spout = Vector((0, 0.790, 0.0))
     p.pipe("steel", [tip - way * 0.010, Vector((0, 0.850, 0.0)), spout], 0.0170, 0.026, 16)
     p.lathe("bronze", at(*spout), [(0.0180, 0.030), (0.0240, 0.026), (0.0240, 0.004), (0.0220, 0.0), (0.0130, 0.0), (0.0130, 0.016), (0, 0.016)], 20)
-    p.lathe("hand_frost", at(*spout), [(0.0180, 0.046), (0.0212, 0.042), (0.0205, 0.034), (0.0180, 0.030)], 18)
+    p.lathe("hand_frost", at(*spout), [(0.0168, 0.046), (0.0190, 0.041), (0.0186, 0.034), (0.0170, 0.030)], 18)
+    # A ball valve in the riser, shut across it, and its lever.
+    p.lathe("steel", at(0, 0.830, zp), [(0.0240, -0.050), (0.0330, -0.050), (0.0330, -0.032), (0.0290, -0.028), (0.0290, 0.028), (0.0330, 0.032), (0.0330, 0.050), (0.0240, 0.050)], 8)
+    p.lathe("steel", at(0, 0.830, zp, 0, FACE), [(0.0150, 0.020), (0.0150, 0.044), (0.0070, 0.045), (0.0070, 0.058), (0, 0.058)], 14)
+    p.slab("hand_dark", at(0.052, 0.830, zp + 0.049), [(-0.068, -0.011), (0.070, -0.009), (0.076, 0.0), (0.070, 0.009), (-0.068, 0.011)], 0.005, 0.001)
     # Its own plate, on a bracket off the pipe where it can be read.
     c = at(0, 0.690, zp + 0.034)
     p.box("steel", at(0, 0.690, zp + 0.026), (0.030, 0.050, 0.010), 0.001)
@@ -1063,13 +1084,17 @@ def rig():
     way = (b - a).normalized()
     off = way.cross(Vector((1, 0, 0))) * -0.030
     run = [q @ (a + (b - a) * m + off * (1.0 if off.y > 0 else -1.0)) for m in (0.10, 0.30, 0.52, 0.78, 0.95)]
-    p.pipe("rubber", [Vector((0, 1.550, -0.080)), Vector((0, 1.490, -0.085)), Vector((-0.030, 1.300, -0.210)), Vector((-0.040, 1.050, -0.170)), *run, Vector((-0.300, 0.012, -0.470)), Vector((-0.300, 0.012, -0.640))], 0.0100, 0.045, 10)
+    p.pipe("rubber", [Vector((0, 1.550, -0.080)), Vector((0, 1.490, -0.085)), Vector((-0.030, 1.300, -0.210)), Vector((-0.040, 1.050, -0.170)), *run, Vector((-0.300, 0.012, -0.440)), Vector((-0.300, 0.012, -0.500)), Vector((-0.300, 0.030, -0.545)), Vector((-0.300, 0.030, -0.570))], 0.0100, 0.045, 10)
     p.lathe("steel", at(0, 1.552, -0.080), [(0.017, -0.020), (0.017, -0.006), (0.020, -0.004), (0.020, 0.006), (0.010, 0.006)], 6)
     for c in (run[1], run[3]):
         w = q @ aim(Vector(), way)
         w.translation = c
         p.lathe("strap", w, [(0.0100, -0.009), (0.0118, -0.009), (0.0118, 0.009), (0.0100, 0.009)], 12)
-    p.lathe("copper", aim((-0.300, 0.012, -0.640), (-0.302, 0.013, -0.670)), [(0.0065, -0.015), (0.0075, 0.012), (0.0030, 0.020), (0, 0.021)], 9)
+    b = at(-0.300, 0, -0.600)  # where it is fed from: a box on the deck with a lid
+    p.box("cast_dark", b @ at(0, 0.034, 0), (0.130, 0.068, 0.080), 0.004)
+    p.box(coat, b @ at(0, 0.0695, 0), (0.122, 0.003, 0.072), 0.0006)
+    heads(p, b @ at(0, 0.071, 0, 0, -FACE), [(x, y) for x in (-0.051, 0.051) for y in (-0.027, 0.027)], 0.010, 0)
+    p.lathe("steel", b @ at(0, 0.030, 0.038, 0, FACE), [(0, 0), (0.019, 0), (0.019, 0.012), (0.017, 0.017), (0.0105, 0.022)], 6)
     p.done()
 
 

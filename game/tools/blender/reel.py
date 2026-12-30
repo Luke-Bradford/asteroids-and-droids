@@ -91,10 +91,10 @@ def drum():
         turns += [(big - 0.010, y - 0.011), (big, y - 0.004), (big, y + 0.004), (big - 0.010, y + 0.011)]
     turns += [(0.36, 0.265), (0.36, 0.29), (0, 0.29)]
     q = at(0, 0, 0, 0, FACE)
-    p.lathe("rope", q, turns[2:-3], 48)
-    # Row on row, and one bad crossing, where it was let run in without a hand on it.
-    p.pipe("rope", [(0.3085 * math.cos(a), 0.3085 * math.sin(a), 0.030 - 0.180 * (k / 22) ** 1.4) for k, a in enumerate([math.radians(120 + 6 * k) for k in range(23)])], 0.0105, 0, 8)
-    p.pipe("rope", [(0.3080 * math.cos(a), 0.3080 * math.sin(a), -0.120 + 0.150 * (k / 18) ** 0.8) for k, a in enumerate([math.radians(150 + 7 * k) for k in range(19)])], 0.0105, 0, 8)
+    p.lathe("rope", q, [(0, -0.264), *turns[3:-3], (0, 0.264)], 48)
+    # Row on row, and one bad crossing, where it was let run in without a hand on it: each turn of it comes up from under the others and goes back.
+    p.pipe("rope", [((0.3085 - 0.030 * (k in (0, 22))) * math.cos(a), (0.3085 - 0.030 * (k in (0, 22))) * math.sin(a), 0.030 - 0.180 * (k / 22) ** 1.4) for k, a in enumerate([math.radians(120 + 6 * k) for k in range(23)])], 0.0105, 0, 8)
+    p.pipe("rope", [((0.3080 - 0.030 * (k in (0, 18))) * math.cos(a), (0.3080 - 0.030 * (k in (0, 18))) * math.sin(a), -0.120 + 0.150 * (k / 18) ** 0.8) for k, a in enumerate([math.radians(150 + 7 * k) for k in range(19)])], 0.0105, 0, 8)
     for s in (-1, 1):
         p.lathe("frame", q, [(0, s * 0.265 - 0.012), (0.37, s * 0.265 - 0.012), (0.375, s * 0.265), (0.37, s * 0.265 + 0.012), (0, s * 0.265 + 0.012)], 48)
     # The shaft it turns on, and a crank to help the spring.

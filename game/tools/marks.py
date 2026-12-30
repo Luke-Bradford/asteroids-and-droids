@@ -2945,18 +2945,43 @@ def missed(seed, w=360, h=166):
 
 def struck(seed, x, y, w=380):
     """The face of a palm plate, 114 mm of it, round a place `x`, `y` mm off its middle where the red is gone (the steel there is drawn, not painted):
-    the paint thin and dark about it, broken into it, and black grease past that."""
+    a broad ragged border of the primer that was under the red, laid over the edge of the steel so that no clean edge shows; a film of dirt on the steel;
+    round about it the red worn thin and dark, broken in places."""
     m = w / 114
     v, u = np.mgrid[0:w, 0:w].astype(np.float32)
     a, b = (u - w / 2 - x * m) / m, -(v - w / 2 + y * m) / m
-    d = np.hypot((a - 0.17 * b) / 32, (b + 0.16 * a) / 39) + (noise(w, w, 60, 4) - 0.5) * 0.22 + (noise(w, w, 6, 2) - 0.5) * 0.16
-    thin = np.clip((d - 0.90) / 0.10, 0, 1) * np.clip((1.45 - d) / 0.45, 0, 1) ** 1.5
-    spots = np.clip((noise(w, w, 9, 3) - 0.50 - (d - 1.0) * 0.80) * 9, 0, 1) * (d > 0.93) * (d < 1.5)
-    dirt = np.clip((1.9 - d) * 0.9, 0, 1) * np.clip((d - 0.75) * 3, 0, 1) * (0.25 + 0.55 * noise(w, w, 80, 4)) * (0.55 + 0.45 * np.clip(-b / 40, -0.5, 1))
-    img = np.zeros((w, w, 4), np.float32)
-    img[..., :3] = np.array((46, 24, 20)) + (np.array((126, 122, 116)) - np.array((46, 24, 20))) * spots[..., None]
-    img[..., 3] = np.maximum(np.maximum(thin * 0.62, spots * 0.85), dirt * 0.75) * np.clip((w / 2 - 3 - np.hypot(u - w / 2, v - w / 2)) / 3, 0, 1) * 255
-    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    d = np.hypot((a - 0.17 * b) / 32, (b + 0.16 * a) / 39)
+    broad, fine = noise(w, w, 70, 4) - 0.5, noise(w, w, 8, 3) - 0.5
+    ramp = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+    primer = ramp((d - 0.80 + broad * 0.60 + fine * 0.42) / 0.10) * ramp((1.11 - d + broad * 0.45 + fine * 0.50) / 0.10)
+    primer = np.maximum(primer, ((d > 0.92) & (d < 1.075)) * 0.94)  # the steel's own drawn edge never shows
+    film = ramp((0.95 - d) / 0.2) * (0.30 + 0.35 * noise(w, w, 46, 4))
+    thin = ramp((1.62 - d + broad * 0.5) / 0.5) * (0.22 + 0.42 * noise(w, w, 30, 4))
+    tone = 1 + 0.34 * broad + 0.40 * fine
+    layers = ((np.array((58, 24, 20)), thin), (np.array((58, 54, 50)), film), (np.array((84, 44, 36)), primer * 0.94))
+    img, cover = np.zeros((w, w, 3), np.float32), np.zeros((w, w), np.float32)
+    for colour, over in layers:
+        total = over + cover * (1 - over)
+        img = (colour * tone[..., None] * over[..., None] + img * (cover * (1 - over))[..., None]) / np.maximum(total, 1e-4)[..., None]
+        cover = total
+    cover = cover * np.clip((w / 2 - 3 - np.hypot(u - w / 2, v - w / 2)) / 3, 0, 1) * 255
+    return Image.fromarray(np.clip(np.dstack((img, cover)), 0, 255).astype(np.uint8))
+
+
+def runs(seed, w=200, h=440):
+    """What crept out of a seam at a few places, and ran: each a drop wide where it starts and nothing where it ends."""
+    q, a, down = np.random.default_rng(seed), np.zeros((h, w), np.float32), np.arange(h, dtype=np.float32) / h
+    for k in range(7):
+        x, long, much = q.uniform(0.18, 0.82) * w, q.choice((0.22, 0.34, 0.5, 0.95)) * q.uniform(0.8, 1.0), q.uniform(0.18, 0.5)
+        t = np.clip(down / long, 0, 1)
+        path, wide = x + np.cumsum(q.normal(0, 0.22, h)), 0.8 + q.uniform(3.0, 6.5) * (1 - t) ** 1.4
+        side = np.exp(-(np.abs(np.arange(w)[None] - path[:, None]) / wide[:, None]) ** 2.4)
+        a = np.maximum(a, side * much * (np.clip(1 - t, 0, 1) ** 0.7 * np.clip(down * 40, 0, 1))[:, None])
+    bloom = np.clip(1 - down * 9, 0, 1)[:, None] * np.clip(np.minimum(np.arange(w), w - 1 - np.arange(w)) / 40, 0, 1)[None] * 0.30  # the damp along the seam itself
+    a = np.clip(np.maximum(a, bloom) * (0.45 + 0.9 * noise(w, h, 40, 4)), 0, 0.6)
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3], img[..., 3] = (56, 40, 27), a * 255
+    return Image.fromarray(img)
 
 
 def dragged(seed, w, h, **more):
@@ -3076,6 +3101,8 @@ def boards():
     # Wear.
     yield "palm1", struck(3, 10, -9)
     yield "palm2", struck(4, 14, -6)
+    yield "palm3", struck(5, 5, -14)
+    yield "palm4", struck(6, 13, 3)
     yield "rested1", dragged(5, 640, 170, bare=0.40, grease=0.30, along=0.9, many=90)
     yield "rested2", dragged(16, 420, 210, bare=0.46, grease=0.30, along=1.9, many=60)
     yield "rested3", dragged(27, 700, 170, bare=0.34, grease=0.25, along=1.4, many=110)
@@ -3097,7 +3124,7 @@ def boards():
     for k in range(1, 5):
         yield f"toes{k}", scuffed(k)
     for k in range(1, 5):
-        yield f"wept{k}", wept(k + 70, 200, 440)
+        yield f"wept{k}", runs(k + 70)
     yield "melt1", frosted(31)
     yield "chalk", worn(fives(17), 0.10, 30)
 
