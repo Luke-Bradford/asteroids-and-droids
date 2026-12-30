@@ -69,6 +69,7 @@ func build() -> void:
 	hall.dress(Fitted.new(MillHomes.SEEN, MillHomes.SEEN), true)
 	# The bay behind the great doors, and the crew's lock: tools/blender/airlock.py draws these over again.
 	if Commons.baked() and ResourceLoader.exists("res://assets/models/airlock/airlock.glb"): hall.dress(Fitted.new("airlock", "airlock"))
+	hall.hand_over()
 	for n: String in crew.dressed: if hall.pieces.get(n) == crew.pieces[n]: hall.dressed[n] = crew.dressed[n]
 	DroidModel.ready_pieces(); hall.pieces.PartArm = DroidModel._pieces.M1_Cutter
 	hall.group = "lock"; hall.filth = 0.22; hall.put("Lock", Vector3(0, 0, LOCK)); hall.put("LockEnd", Vector3(0, 0, LOCK + 10.0))

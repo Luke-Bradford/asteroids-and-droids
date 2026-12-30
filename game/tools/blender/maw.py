@@ -60,22 +60,29 @@ def shut_out(p, holes=()):
 
 
 def screen(p, x, y, z, w, h):
-    """A dark glass in a thick rolled frame, lying back. Its middle is at x, y, z."""
+    """A dark glass in a folded box with a lip of 20 mm, lying back. Its middle is at x, y, z."""
     q = at(x, y, z, 0, -LEAN)
-    pierced(p, "iron", q, rounded(w + 0.12, h + 0.12, 0.05), [rounded(w - 0.02, h - 0.02, 0.025)], 0.07, 0.02)
+    pierced(p, "iron", q @ at(0, 0, -0.040), rounded(w + 0.040, h + 0.040, 0.010, 3), [rounded(w - 0.004, h - 0.004, 0.006, 3)], 0.120, 0.002)
+    p.box("shadow", q @ at(0, 0, -0.030), (w + 0.010, h + 0.010, 0.020), 0)
     p.box("screen", q @ at(0, 0, -0.008), (w, h, 0.004), 0)
 
 
 def push(p, x, y, z):
-    """The switch: a worn red plunger in a deep guard."""
-    w = at(x, y, z, 0, FACE)
-    p.lathe("steel", w, [(0, -0.03), (0.115, -0.03), (0.115, 0.030), (0.100, 0.050), (0.082, 0.050), (0.076, 0.012), (0, 0.012)], 28)
-    p.lathe("red", w, [(0, 0), (0.062, 0), (0.062, 0.028), (0.052, 0.038), (0, 0.040)], 28)
+    """Where the palm plate goes. It is drawn in tools/blender/boards.py, which has letters, and mill/mill_map.gd puts it here."""
+    p.box("shadow", at(x, y, z), (0.180, 0.180, 0.002), 0)
 
 
 def socket_well(p, x, y, z, w):
-    shell(p, "iron", at(x, y, z), (w, 0.32, 0.07), 0.06, 0.022)
-    sunk(p, at(x, y, z + 0.035), [(sx * (w / 2 - 0.045), sy * 0.115) for sx in (-1, 1) for sy in (-1, 1)], 0.012)
+    """A box of folded sheet, open below, and a conduit for each half of it down into the deck."""
+    p.box("iron", at(x, y, z), (w, 0.260, 0.070), 0.002)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.lathe("steel", at(x + sx * (w / 2 - 0.018), y + sy * 0.112, z + 0.035, 0, FACE), [(0.0075, 0), (0.0075, 0.007), (0.0064, 0.0081), (0, 0.0081)], 6)
+        c = x + sx * w * 0.24
+        top = y - 0.130
+        p.pipe("steel", [(c, top + 0.010, z + 0.014), (c, top * 0.62, z + 0.014), (c, top * 0.30, z + 0.014), (c, 0.0, z + 0.014)], 0.013, 0, 14)
+        p.lathe("steel", at(c, top - 0.022, z + 0.014), [(0.013, 0), (0.0195, 0.002), (0.0195, 0.022), (0.013, 0.022)], 6)
+        p.box("steel", at(c, top * 0.50, z + 0.0275), (0.030, 0.018, 0.003), 0)
 
 
 def shoulder(p, s):
@@ -325,24 +332,6 @@ def veil():
 
 # --- the give --------------------------------------------------------------------------------
 
-def store_mark(p, q, kind):
-    """What a slot holds, by shape as well as colour, on a plate facing +z."""
-    shell(p, "iron", q, (0.30, 0.30, 0.03), 0.05, 0.010)
-    f = q @ at(0, 0, 0.020)
-    if kind == 0:
-        p.slab("bone", f, [(-0.08, -0.038), (0.08, -0.038), (0.053, 0.038), (-0.053, 0.038)], 0.010, 0.003)
-    elif kind == 1:
-        for r in (0.030, 0.064):
-            p.lathe("bone", f @ at(0, 0, 0, 0, FACE), [(r, -0.005), (r + 0.016, -0.005), (r + 0.016, 0.005), (r, 0.005)], 24)
-    elif kind == 2:
-        p.box("bone", f, (0.082, 0.082, 0.010), 0.003)
-        for k in (-1, 0, 1):
-            p.box("bone", f @ at(k * 0.028, 0, -0.001), (0.012, 0.132, 0.008), 0.002)
-            p.box("bone", f @ at(0, k * 0.028, -0.001), (0.132, 0.012, 0.008), 0.002)
-    else:
-        p.slab("bone", f, [(0.05 * math.cos(a), -0.018 + 0.05 * math.sin(a)) for a in [math.radians(-215 + k * 250 / 18) for k in range(19)]] + [(0.0, 0.08)], 0.010, 0.003)
-
-
 SLOTS = (-2.86, -2.14, 2.14, 2.86)
 
 
@@ -390,7 +379,6 @@ def give():
         for j in range(9):
             p.box("bone", at(x - 0.145 + (0 if j % 2 else 0.012), 1.40 + j * 0.365, 1.915), (0.030 if j % 2 else 0.054, 0.010, 0.003), 0)
         p.box(col, at(x, 1.03, 1.965), (0.44, 0.035, 0.04), 0.010)
-        store_mark(p, at(x, 0.80, 1.965), k)
         armour(p, "hull", at(x, 0.36, 1.95), 0.60, 0.44, 0.05, 0.08, False)
     # Overhead: the hull closes over it. A trunk of feed lines crosses behind a cut-away and is gone.
     armour(p, "hull", at(0, 6.30, 1.95), 3.70, 1.36, 0.14, 0.26)

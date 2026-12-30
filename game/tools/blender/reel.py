@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from parts import FACE, bolt_head, girder, loft, pod, soften, wear_rims  # noqa: E402
-from shapes import Piece, at, export, start  # noqa: E402
+from parts import FACE, bolt_head, girder, loft, moved, pierced, pod, rounded, skin, soften, wear_rims  # noqa: E402
+from shapes import Piece, Vector, at, export, start  # noqa: E402
 
 UP = -90
 A, B = (0.10, 1.50), (12.10, 4.20)  # the jib, from the deck to its eye
@@ -33,10 +33,20 @@ def reel():
     loft(p, "hull", at(0, 0, 0, 0, UP), [(1.10, 0.98, 0.16, 0.0), (1.08, 0.96, 0.16, 0.05), (0.98, 0.80, 0.18, 0.10), (0.70, 0.74, 0.20, 0.24), (0.52, 0.72, 0.18, 0.34)], n=9)
     for x in (-0.44, 0.44):
         for z in (-0.38, 0.38):
-            bolt_head(p, at(x, 0.075, z), 0.040, "steel", 8)
+            w = at(x, 0.072, z, r.uniform(0, 60))  # 30 mm nuts on 60 mm washers, the stud standing out of each
+            p.lathe("steel", w, [(0.030, 0), (0.030, 0.005), (0, 0.005)], 20)
+            p.lathe("steel", w, [(0.0173, 0.005), (0.0173, 0.021), (0.0155, 0.023), (0.010, 0.023), (0.010, 0.036), (0, 0.037)], 6)
     for s in (-1, 1):
-        loft(p, "hull", at(0, 0.26, s * 0.355, 0, UP), [(0.52, 0.11, 0.05, 0.0), (0.50, 0.11, 0.05, 0.20), (0.44, 0.10, 0.05, 0.50), (0.32, 0.10, 0.05, 0.74), (0.18, 0.09, 0.04, 0.84)], n=8)
-        p.lathe("iron", at(0, 0.76, s * 0.41, 0, FACE * s), [(0, 0), (0.17, 0), (0.17, 0.02), (0.13, 0.045), (0.07, 0.055), (0, 0.055)], 32)
+        # A cheek of 8 mm plate with windows cut in it, on a foot of its own; a stiffener down each edge.
+        side = [(-0.260, 0.300), (0.260, 0.300), (0.250, 0.520), (0.215, 0.860), (0.120, 1.060), (0.070, 1.100), (-0.070, 1.100), (-0.120, 1.060), (-0.215, 0.860), (-0.250, 0.520)]
+        windows = [moved(rounded(0.150, 0.110, 0.030, 3), sx * 0.115, 0.440) for sx in (-1, 1)] + [moved(rounded(0.120, 0.075, 0.024, 3), 0, 1.005)]
+        pierced(p, "hull", at(0, 0, s * 0.360), side, windows, 0.008, 0.001)
+        for sx in (-1, 1):
+            girder(p, "hull", (sx * 0.255, 0.300, s * 0.372), (sx * 0.217, 0.850, s * 0.372), 0.008, 0.032, 0.001, 0.001)
+        p.box("hull", at(0, 0.350, s * 0.385), (0.500, 0.010, 0.060), 0.002)
+        for x in (-0.19, 0.0, 0.19):
+            p.lathe("steel", at(x, 0.355, s * 0.392), [(0.0110, 0), (0.0110, 0.012), (0.0095, 0.0135), (0, 0.0135)], 6)
+        p.lathe("iron", at(0, 0.76, s * 0.41, 0, FACE * s), [(0, -0.050), (0.115, -0.050), (0.115, 0), (0.17, 0), (0.17, 0), (0.17, 0.02), (0.13, 0.045), (0.07, 0.055), (0, 0.055)], 32)
         for k in range(6):
             a = k * math.tau / 6
             bolt_head(p, at(0.135 * math.cos(a), 0.76 + 0.135 * math.sin(a), s * 0.436, 0, FACE * s), 0.013, "steel", 6)
@@ -47,7 +57,11 @@ def reel():
         bolt_head(p, at(0.178 * math.cos(a), 0.76 + 0.178 * math.sin(a), 0.617, 0, FACE), 0.011, "steel", 6)
         girder(p, "liner_dark", (0.232 * math.cos(a), 0.76 + 0.232 * math.sin(a), 0.475), (0.232 * math.cos(a), 0.76 + 0.232 * math.sin(a), 0.585), 0.022, 0.022, 0.006, 0.004)
     # The brake: a band round the drum's edge, and the lever that draws it tight, on the side a droid comes to.
-    p.pipe("iron", [(0.395 * math.cos(a), 0.76 + 0.395 * math.sin(a), -0.265) for a in [math.radians(-40 + 5 * k) for k in range(50)]], 0.014, 0, 8)
+    rows = []
+    for a in [math.radians(-40 + 7.2 * k) for k in range(35)]:  # 40 wide, 3 thick
+        c, s = math.cos(a), math.sin(a)
+        rows.append([Vector((q * c, 0.76 + q * s, -0.265 + z)) for q, z in ((0.393, -0.020), (0.396, -0.020), (0.396, 0.020), (0.393, 0.020))])
+    skin(p, "iron", rows)
     q = 0.395 * math.cos(math.radians(205)), 0.76 + 0.395 * math.sin(math.radians(205))
     p.pipe("steel", [(q[0], q[1], -0.265), (-0.44, 0.70, -0.30), (-0.50, 0.95, -0.33), (-0.52, 1.10, -0.33)], 0.014, 0.06, 12)
     p.lathe("red", at(-0.52, 1.08, -0.33, 0, 0, 6), [(0, -0.02), (0.020, -0.02), (0.026, 0.02), (0.026, 0.09), (0.017, 0.115), (0, 0.115)], 18)
@@ -78,6 +92,9 @@ def drum():
     turns += [(0.36, 0.265), (0.36, 0.29), (0, 0.29)]
     q = at(0, 0, 0, 0, FACE)
     p.lathe("rope", q, turns[2:-3], 48)
+    # Row on row, and one bad crossing, where it was let run in without a hand on it.
+    p.pipe("rope", [(0.3085 * math.cos(a), 0.3085 * math.sin(a), 0.030 - 0.180 * (k / 22) ** 1.4) for k, a in enumerate([math.radians(120 + 6 * k) for k in range(23)])], 0.0105, 0, 8)
+    p.pipe("rope", [(0.3080 * math.cos(a), 0.3080 * math.sin(a), -0.120 + 0.150 * (k / 18) ** 0.8) for k, a in enumerate([math.radians(150 + 7 * k) for k in range(19)])], 0.0105, 0, 8)
     for s in (-1, 1):
         p.lathe("frame", q, [(0, s * 0.265 - 0.012), (0.37, s * 0.265 - 0.012), (0.375, s * 0.265), (0.37, s * 0.265 + 0.012), (0, s * 0.265 + 0.012)], 48)
     # The shaft it turns on, and a crank to help the spring.
