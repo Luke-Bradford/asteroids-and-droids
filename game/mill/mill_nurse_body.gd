@@ -13,6 +13,8 @@ const BENDS := 38.0
 const ARMS := 9.0
 ## What a hand that knocks has more than one that lies on a door: it is shut, and so far back that its knuckles are at the door and not in it.
 const FIST := {"Fingers": [0, 0, -86], "Thumb": [-21.4, 1.3, 26.7], "UpperArm": [-10, 0, 0], "Forearm": [0, 0, 6]}
+## What its fingers do when there is a wrist in them.
+const ROUND := {"Fingers": [0, 0, -42], "Thumb": [-12, 0, 14]}
 ## Before it gets up it takes the blanket together in its left hand, and its right comes in under it: how much of RISES that is, and when it is shut.
 const TAKES := 0.24
 const SHUT := 0.14
@@ -44,6 +46,7 @@ var _head := Vector2.ZERO
 ## How long until it knocks again.
 var _next := 0.0
 var _jerk := 0.0
+var _grips := 0.0
 var _tick := 0.0
 var _pads := 0.0
 var _foot := 0
@@ -62,6 +65,8 @@ func _build() -> void:
 func hand() -> Vector3: return (model.joints.Hand as Node3D).global_position if model != null else Vector3.ZERO
 
 
+## The middle of that hand's palm.
+func palm() -> Vector3: return (hand() + (model.joints.Fingers as Node3D).global_position) * 0.5 if model != null else Vector3.INF
 func cracks() -> void: _jerk = 1.0
 func raps() -> void: _next = MillNurse.KNOCK
 
@@ -110,6 +115,7 @@ func _holds(n: MillNurse, dt: float) -> void:
 	_share = move_toward(_share, 1.0 if _how == to and to != "" else 0.0, dt * EASES * 0.5); _fist = move_toward(_fist, 1.0 if n.what == MillNurse.KNOCKS else 0.0, dt * 3.0)
 	if _how != "" and _up >= 1.0: model.pose(_how, "stand_wrapped", smoothstep(0.0, 1.0, _share))
 	if _fist > 0.0: _more(FIST, _fist)
+	_grips = move_toward(_grips, 1.0 if n.what == MillNurse.HOLDS and _share >= 1.0 else 0.0, dt * 1.6); if _grips > 0.0: _more(ROUND, smoothstep(0.0, 1.0, _grips))
 	# Back, and it lands when it is heard.
 	_next = maxf(0.0, _next - dt) if n.what == MillNurse.KNOCKS else MillNurse.KNOCK
 	if n.what == MillNurse.KNOCKS: _more(RAPS, (1.0 - smoothstep(DRAWN.y, DRAWN.x, _next)) * smoothstep(0.0, DRAWN.z, _next))
