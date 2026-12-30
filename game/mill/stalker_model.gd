@@ -59,7 +59,7 @@ func build() -> void:
 	while _rest.has("S%d" % _spine.size()): _spine.append(Transform3D.IDENTITY); _nodes.append(Vector3.ZERO)
 	_gap = (_rest.S1 as Vector3).distance_to(_rest.S0)
 	for k in 4:
-		var l := _chain("L%d_" % k); l.side = signf((l.root as Vector3).x); l.rear = k / 2; l.reach.append((l.root as Vector3).distance_to(_rest["L%d_d0" % k]) - l.reach[0] - l.reach[1])
+		var l := _chain("L%d_" % k); l.side = signf((l.root as Vector3).x); l.rear = k / 2; l.reach.append((_rest["L%d_2" % k] as Vector3).distance_to(_rest["L%d_d0" % k]))
 		l.fingers = [_bones["L%d_d0" % k], _bones["L%d_d1" % k], _bones["L%d_d2" % k]]; l.merge({"tip": Vector3.ZERO, "from": Vector3.ZERO, "goal": Vector3.ZERO, "up": Vector3.UP, "goal_up": Vector3.UP, "t": 1.0, "time": 0.5, "lift": 0.1, "high": 0.0}); _limbs.append(l)
 	for k in 2: var h := _chain("A%d_" % k); h.side = signf((h.root as Vector3).x); h.reach.append(0.15); h.at = Vector3.ZERO; _hands.append(h)
 	while _rest.has("F%d_0" % _feelers.size()): var f := _chain("F%d_" % _feelers.size()); f.reach.append(f.reach[1]); f.turn = atan2((f.root as Vector3).y, (f.root as Vector3).x); f.out = Vector2((f.root as Vector3).x, (f.root as Vector3).y).length() / 0.036; _feelers.append(f)
@@ -234,11 +234,13 @@ func _walk(dt: float, ground: Callable) -> void:
 func _draw_limb(l: Dictionary, most: float) -> void:
 	var root: Vector3 = l.root; var b := _frame(root.z); var from := _on_back(root); var stand: Vector3 = l.tip; var up := _unit((l.up as Vector3).lerp(l.goal_up, l.t), b.y); var wrist := stand + up * 0.040
 	var p := _bend(from, wrist, l.reach, b.y * (0.34 if l.rear == 0 else 0.20) + b.x * l.side * 0.30 + b.z, b.x * l.side, up, stand, l, most)
-	for k in 3: _lay(l.bones[k], Transform3D(_basis(p[k] - p[k + 1], b.x), p[k]))
+	# All three turn about the hinge of the elbow, as they were drawn: so the hide round a joint bends and is never wrung.
+	var hinge := _unit((p[0] - p[1]).cross(p[1] - p[2]), b.x)
+	for k in 3: _lay(l.bones[k], Transform3D(_basis(p[k] - p[k + 1], hinge), p[k]))
 	# Fingers: spread flat and bowed where it stands, drawn together while it is in the air.
 	var last := _unit(p[3] - p[2], -b.z); var along := _unit(last - up * last.dot(up), -b.z); var open := 1.0 if l.t >= 1.0 else maxf(1.0 - smoothstep(0.0, 0.22, l.t), smoothstep(0.62, 0.96, l.t))
 	for k in 3:
-		var flat: Vector3 = along.rotated(up, [-0.15, 0.75, -0.95][k] * l.side) - up * [0.19, 0.24, 0.28][k]; var shut: Vector3 = last + b.x * [0.0, 0.09, -0.09][k]; var way := _unit(shut.lerp(flat, open), last); _lay(l.fingers[k], Transform3D(_basis(-way, b.x), p[3]))
+		var flat: Vector3 = along.rotated(up, [-0.15, 0.75, -0.95][k] * l.side) - up * [0.19, 0.24, 0.28][k]; var shut: Vector3 = last + b.x * [0.0, 0.09, -0.09][k]; var way := _unit(shut.lerp(flat, open), last); _lay(l.fingers[k], Transform3D(_basis(-way, along.cross(up)), p[3]))
 
 
 ## Joints for three bones between two places. `first` is the way the first bone would like to go; it gives way as far as the reach
