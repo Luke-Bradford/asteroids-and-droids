@@ -78,7 +78,12 @@ godot --path game                       # run it
   -s tests/garden_play.gd` plays it (`found`, `bed`, `green` or `haul`), and part 17 of `tests/net_play.gd` does so with two droids.
 - `godot --headless --path game -s tests/glare.gd` tests the light at the Bright: the shaft, mirrors, and what heat does to a droid.
   `AAD_SANDBOX=1 PART=door godot --path game -s tests/parasol_play.gd` plays carrying it (`look`, `door`, `shade`). `tests/sitter.gd`
-  tests waking the droid at the last bed. Only tests can get there yet.
+  tests waking the droid at the last bed.
+- `godot --headless --path game -s tests/gate.gd` tests the weigh house at the Gate, `tests/ring.gd` the ring outside it, `tests/sleeve.gd` the
+  hoops that carry power through a wall, `tests/forty.gd` the people behind the welded door and how they go, and `tests/story.gd` that every
+  step of the story leads to the next. `AAD_SANDBOX=1 PART=stone godot --path game -s tests/sleeve_play.gd` plays the Gate (`stone`, `walk`,
+  `lift`, `fall`, `house`, `ring`), and `tests/forty_play.gd` the ending (`door`, `sits`, `table`, `feeds`, `boards`, `goes`). Two droids do
+  it in parts 21 and 22 of `tests/net_play.gd`.
 - `godot --headless --path game -s tests/voyage.gd` tests the journey, `tests/turn.gd` the refinery that turns, `tests/pot.gd` its furnace,
   `tests/over.gd` flying across, `tests/home.gd` the homes at its other end, and `tests/heart.gd` the furnace at work aboard. `AAD_SANDBOX=1
   PART=sail godot --path game -s tests/voyage_play.gd` plays going there (`sail`, `cross`, `fall`), and `tests/yards_play.gd` the place
@@ -86,7 +91,7 @@ godot --path game                       # run it
 - `AAD_SANDBOX=1 PART=lens godot --path game -s tests/eye_play.gd` tests the camera a droid sees through: that it touches no word on the screen
   and is gone at nothing (`lens`), how far its iris closes (`iris`), and another droid's eye on the watch's glass (`pane`). The dust on its front
   glass is drawn by `game/tools/eye_glass.py`.
-- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `16`) and the
+- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `22`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
   -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number

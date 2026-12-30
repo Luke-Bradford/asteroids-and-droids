@@ -234,7 +234,7 @@ func _perform(verb: String, args: Array) -> void:
 		"notice": sim.flags[args[0]] = true
 		"reel_take": if mate.reaches(sim.reel.end if sim.reel.fast else MillReel.GRIP, ARM): sim.reel_take()
 		"reel_fast": if mate.reaches(args[0], ARM) and game.rock.touches(args[0]): sim.reel_fast(args[0])
-		"lie": if hands.item < 0 and hands.end.is_empty() and args[0] < MillSleep.STALLS.size() and mate.reaches(MillSleep.stall(args[0]) * MillDream.EYE, ARM): sim.lie(args[0])
+		"lie": if hands.item < 0 and hands.end.is_empty() and args[0] < MillSleep.STALLS.size() and mate.reaches(MillDream.sees(args[0]), ARM): sim.lie(args[0])
 		"link": if hands.item < 0 and hands.end.is_empty() and args[0] < MillFire.HOOPS and mate.reaches(MillFire.grip(args[0]), ARM): sim.link(args[0])
 		"sow": if hands.item == args[0]: sim.items[args[0]].at = mate.at + Vector3(0, 1, 0); sim.sow(args[0])
 		"tap": if hands.item < 0 and hands.end.is_empty() and args[0] < 2 and mate.reaches(MillAftRoom.grip(args[0]), ARM): sim.tap(args[0])

@@ -12,6 +12,9 @@ const BUSY := 9000
 const EYE := Vector3(0, 1.42, 0.30)
 const FEET := Vector3(0, 0.05, 0.42)
 const TURNS := Vector2(1.15, 0.75)
+## On a stool the eye is lower, and one gets up backwards, for before it there is a bed.
+const SEATED := Vector3(0, 1.13, 0.06)
+const BACK := Vector3(0, 0.05, -0.95)
 const STEPS := Vector3(0, 0.05, 1.55)
 ## Where it stands to look at who is asleep, and how often it does after the first time.
 const COMES := Vector3(-0.5, 0.0, 2.7)
@@ -43,7 +46,9 @@ func setup(g: MillGame) -> void:
 
 func stall() -> int: return sim.sleep.lies[sim.acting]
 func lying() -> bool: return stall() >= 0
-func eye() -> Vector3: return MillSleep.stall(stall()) * EYE
+func eye() -> Vector3: return sees(stall())
+## Where the eye is of whoever is in stall `k`, or on that stool.
+static func sees(k: int) -> Vector3: return MillSleep.stall(k) * (SEATED if k >= MillSleep.SITS else EYE)
 ## The yaw of somebody who lies there looking straight out. Turning is about -z, and a stall looks along its z.
 func faces() -> float: return wrapf(PI + deg_to_rad(MillSleep.FACING[stall()]), -PI, PI)
 
@@ -54,8 +59,8 @@ func lie(k: int) -> void:
 
 
 func rise() -> void:
-	var from := MillSleep.stall(stall()); if game.ask("rise", []) != "": return
-	game.body.position = from * STEPS; game.body.velocity = Vector3.ZERO; game._was_at = game.body.position; game.air.at("servo", from * EYE, 0.6, 0.9)
+	var k := stall(); if game.ask("rise", []) != "": return
+	game.body.position = MillSleep.stall(k) * (BACK if k >= MillSleep.SITS else STEPS); game.body.velocity = Vector3.ZERO; game._was_at = game.body.position; game.air.at("servo", sees(k), 0.6, 0.9)
 
 
 ## A key, for somebody in a stall.
@@ -72,7 +77,7 @@ func key(event: InputEvent) -> void:
 
 func offers() -> Array:
 	if sim.sleep.asleep: return [["hop", "Wake"]]
-	return [["forward", "Longer"], ["back", "Shorter"]] + ([["use", "Sleep"]] if not sim.sleep.willing[sim.acting] else []) + [["hop", "Rise"]]
+	return ([["forward", "Longer"], ["back", "Shorter"]] if sim.sleep.choices(sim) > 1 else []) + ([["use", "Sleep"]] if not sim.sleep.willing[sim.acting] else []) + [["hop", "Rise"]]
 
 
 ## What the ship says to somebody lying there.
@@ -83,7 +88,7 @@ func aim() -> Array[String]:
 
 func step(dt: float) -> void:
 	var s := sim.sleep; s.company = 2 if game.net != null and not game.net.alone() else 1; s.rests = game.hauler.resting
-	if lying(): game.body.position = MillSleep.stall(stall()) * FEET; game.body.velocity = Vector3.ZERO; game._was_at = game.body.position
+	if lying(): game.body.position = MillSleep.stall(stall()) * (Vector3(0, 0.05, 0) if stall() >= MillSleep.SITS else FEET); game.body.velocity = Vector3.ZERO; game._was_at = game.body.position
 	if s.asleep and not _slept: _slept = true; _phase = "shuts"; _age = 0.0; _part = minf(s.left, s.lasts(sim) * MillSleep.DAY) / TIMES[s.span]
 	elif _slept and not s.asleep: _slept = false; _phase = ""; _woken()
 	if game.follows(): return
@@ -124,7 +129,7 @@ func settle() -> void:
 
 ## Something may be seen at it when the eyes come open: H-4 somewhere on its rounds, or what walks in the dark, come to look.
 func _pass_by_you() -> void:
-	if sim.sleep.hers(): return
+	if sim.sleep.hers() or sim.sleep.sitting(): return
 	if sim.sleep.cleared > 0: game.hauler.turn_up()
 	if not sim.sleep.dark or not sim.flags.has("hall") or sim.sleep.gone < 0.3 or _visited or (sim.flags.has("watched") and randf() > AGAIN): return
 	_visited = game.dread.watch_over(MillSleep.STALLS[maxi(0, stall())] + COMES); if _visited: sim.flags.watched = true
@@ -133,7 +138,7 @@ func _leave() -> void: if game.dread.over: game.dread.over = false; game.dread._
 
 func _woken() -> void:
 	var s := sim.sleep; _visited = false; game.dread.over = false; game.dread.wait = maxf(game.dread.wait, 90.0); game.air.at("good", game.camera.position, 0.35, 0.7)
-	if s.gone > 0.02: var n := roundi(s.gone); game._title(MillSleep.NAMES[s.span].to_upper() if s.span != MillSleep.TILL and absf(s.gone - MillSleep.SPANS[s.span]) < 0.01 else ("%d DAYS" % n if n > 1 else ("ONE DAY" if n == 1 else ("%d HOURS" % roundi(s.gone * 24.0) if s.gone > 1.5 / 24.0 else "AN HOUR"))), 3.5)
+	if s.gone > 0.02: var n := roundi(s.gone); game._title(MillSleep.NAMES[s.span].to_upper() if s.span != MillSleep.TILL and absf(s.gone - MillSleep.SPANS[s.span]) < 0.01 else ("%d DAYS" % n if n > 1 else ("ONE DAY" if n == 1 and s.gone > 0.9 else ("%d HOURS" % roundi(s.gone * 24.0) if s.gone > 1.5 / 24.0 else "AN HOUR"))), 3.5)
 	if game.follows(): return
 	settle(); if s.why != "": game.get_tree().create_timer(0.8).timeout.connect(game.hud.tell.bind(s.why, "good" if s.why in [MillSleep.BRIM, MillVoyage.THERE, MillAft.DRY] else "warn"))
 	if s.cleared > 0: game.hud.tell("H-4 has cleared %d thing%s away." % [s.cleared, "" if s.cleared == 1 else "s"])

@@ -57,13 +57,20 @@ What was left out: warming each bed by hand at the right rate, as you did for th
 
 The boat has stood at the crew's lock since the first day: *there was air in her for forty-one, and nobody cast off.*
 
-What has to be so: the ring is whole, she lies at the Gate, all forty are up, and the great plant burns. Then one of them hangs up their cup, and the rest follow. They go and sit in the boat.
+What has to be so: the ring is whole, she lies at the Gate, all forty are up, the great plant burns, and **the boat has its own plant back in its seat**. That was the first thing the player ever took from it. Nobody gets into a cold boat. (What it held up, the bearings of the great wheels, the isotope cell can hold up as well. So giving it back never strands anybody.)
+
+Then one of them hangs up their cup, and the rest follow.
+
+- **The boat hauls herself in.** The line from the post by the lock has always run to a ring under her hatch. Now it comes in through that ring, and she comes down it. She does not stir with a droid in her, on her line, or where she will lie.
+- **Her cloth.** With her hatch to the lock she runs out nine metres of pleated cloth on hoops, over the lock's outer door. They wind the lock to themselves from inside. With air on both sides of it both doors can stand open. Strips of the same cloth hang over the way out, and no droid goes past them.
+- **They go two by two**, through the garden and the lock, and past the strips. Then she lies off a little way and waits.
+- If the ring is let go warm, the plant dies or the ship sails, they turn round and come back the same way, and sit down again.
 
 **The *Harrow* leans on the ring.** Her plant must reach the ring's switch, half a kilometre off across the dark. There is no cable that long. There is a pair of hoops.
 
-- One seat for a hoop is on the great plant's last coil, where the lead comes off. The other is on the post where the strap was.
+- One seat for a hoop is on the wall by the great plant's last coil, where its lead comes to. The words there are FEED, OUT. The other is on the post where the strap was, and is of no use while the strap is on.
 - With a hoop on each, what she gives comes out over there. Every lamp aboard goes down. The hum climbs. The star opens: a head, a door, a house.
-- The boat casts off by itself, goes by the weigh house, and in. **Three seconds later, small, on the far side, it comes out.** Then the way draws in to the size of a fist, because she cannot hold it any longer, and the lamps come up again on an empty table.
+- The boat goes by the weigh house, up over the ring, and in. **Three seconds later, small, on the far side, it comes out.** Then the way draws in to the size of a fist, because she cannot hold it any longer, and the lamps come up again on an empty table.
 
 A real sum: forty people, their beds and the boat are some sixteen tonnes. By the rule of the hoops this end is that much too heavy for ever after, until as much comes back.
 
@@ -86,7 +93,8 @@ They stay. The table is full every evening. Nobody asks. It is no worse an endin
 | The first waking | 18 hours with somebody on a stool |
 | The rest | the number up doubles in every 24 hours |
 | The way opens | 50 s, from a fist to 24 m across; held for 60 s; 40 s to draw in |
-| The boat | 45 s from the lock to the ring |
+| The boat comes in | 45 s down her line, 6 s for her cloth, 72 s for all of them to cross |
+| The boat goes | 45 s from the lock to the ring |
 | The stones | the first after 3 days, then one every 4 |
 
 ## To build

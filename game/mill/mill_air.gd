@@ -30,7 +30,7 @@ func setup() -> void:
 	_reverb.room_size = 0.96; _reverb.damping = 0.35; _reverb.wet = 0.30; _reverb.dry = 0.9; _reverb.predelay_msec = 60.0
 	for k in 16: var p := AudioStreamPlayer3D.new(); p.bus = "Hall"; p.attenuation_filter_cutoff_hz = 6000; add_child(p); _pool.append(p)
 	for id: String in _places: var s: Array = _places[id]; var p := AudioStreamPlayer3D.new(); p.bus = "Hall"; p.stream = _loop(s[0]); p.position = s[1]; p.unit_size = s[3] * 0.45; p.max_distance = s[3] * 6.0; p.volume_db = -80; add_child(p); p.play(randf()); _loops[id] = p
-	for name: String in ["void", "hum", "motion", "cutting", "scrape", "grind"]: var p := AudioStreamPlayer.new(); p.stream = _loop(name); p.volume_db = -80; add_child(p); p.play(); _own[name] = p
+	for name: String in ["void", "hum", "motion", "cutting", "scrape", "grind", "note", "note2"]: var p := AudioStreamPlayer.new(); p.stream = _loop(name.trim_suffix("2")); p.volume_db = -80; add_child(p); p.play(); _own[name] = p
 	_dust()
 
 
@@ -46,6 +46,13 @@ func at(name: String, where: Vector3, volume := 1.0, pitch := 1.0, far := 10.0) 
 
 func own(name: String, amount: float, pitch: float, dt: float) -> void:
 	var p: AudioStreamPlayer = _own[name]; p.volume_db = linear_to_db(maxf(0.0001, lerpf(db_to_linear(p.volume_db), amount, minf(1.0, dt * 9.0)))); p.pitch_scale = lerpf(p.pitch_scale, pitch, minf(1.0, dt * 7.0))
+
+
+## The ring's note, through the walk and the wires and what stands on them. While one length of the twelve does not carry there are two of them, not quite
+## in tune, and they beat; that slows as it cools, and with the strap off there is one.
+func _ring(sim: MillSim, ear: Vector3, dt: float) -> void:
+	var r := sim.gate.ring; var loud := 0.0 if not MillGate.within(ear) else 0.16 if MillGate.at_ring(ear) else 0.05; var off := 0.0 if not r.strap else 0.006 if r.cold() else 0.022
+	own("note", loud * (1.0 + sim.forty.wide), 1.0 + 0.12 * sim.forty.wide, dt); own("note2", loud * 0.9 * float(r.strap), 1.0 + off, dt)
 
 
 func outside(how: float, dt: float) -> void: _out = move_toward(_out, how, dt * 1.6); _thin.cutoff_hz = lerpf(18000.0, 420.0, sqrt(_out)); _reverb.wet = minf(_reverb.wet, lerpf(0.30, 0.02, _out)); _motes.emitting = _out < 0.5
@@ -74,5 +81,5 @@ func follow(sim: MillSim, ear: Vector3, bays: Array[MillReclaim], hauler: Vector
 		elif id == "coolant" and want[id] > 0.0: pitch = 0.34 + 0.16 * sim.pace(id)
 		p.pitch_scale = maxf(0.05, lerpf(p.pitch_scale, pitch, minf(1.0, dt * 2.5)))
 	var small := ear.z > 98.0 and MillPorch.aboard(ear); _reverb.room_size = lerpf(_reverb.room_size, 0.72 if small else 0.96, dt); _reverb.wet = lerpf(_reverb.wet, 0.2 if small else 0.30, dt)
-	own("void", 0.34 if not small else 0.16, 1.0, dt); own("hum", 0.12 if sim.working("hall") and not small else (0.06 if sim.working("commons") and small else 0.0), 1.0, dt); _groan -= dt
+	own("void", 0.34 if not small else 0.16, 1.0, dt); own("hum", (0.12 if sim.working("hall") and not small else (0.06 if sim.working("commons") and small else 0.0)) + 0.34 * sim.forty.wide, 1.0 + 0.45 * sim.forty.wide, dt); _ring(sim, ear, dt); _groan -= dt
 	if _groan <= 0.0: _groan = randf_range(24, 60); at("groan%d" % randi_range(1, 4), ear + Vector3(randf_range(-1, 1), randf_range(0.2, 0.9), randf_range(-1, 1)).normalized() * randf_range(18, 40), 0.6, randf_range(0.7, 1.0), 30.0); tremor = maxf(tremor, 0.12)

@@ -42,6 +42,10 @@ var waits: Array[Dictionary] = []
 
 func there() -> bool: return ids[0] >= 0 and ids[1] >= 0
 func which(id: int) -> int: return ids.find(id) if id >= 0 else -1
+## Which of them has been set down just there, or -1.
+func stands_at(p: Vector3) -> int:
+	for k in 2: if set_[k] and hoops[k].origin.distance_to(p) < 0.3: return k
+	return -1
 ## 1 wide open, and hardly anything when it is far out of balance.
 func wide(k: int) -> float: return maxf(LEAST, 1.0 - absf(bears[k]) / SHUTS)
 func rim(k: int) -> float: return RIM * wide(k)

@@ -9,7 +9,7 @@ extends RefCounted
 const VERBS := {"bolt": "", "lean": "", "unstrap": "", "hook": "", "enter": "ptv", "reel_take": "", "reel_fast": "a", "reel_free": "", "reel_in": "", "reel_mind": "p", "lever": "m", "plug": "cemp", "unplug": "ce", "free": "", "fit": "mi", "stow": "i", "take": "i", "haul": "i", "dock": "imp", "pour": "wi", "wear": "i", "sow": "i", "rearm": "i", "become": "s", "make": "k", "cast": "q", "shed": "k", "uncoil": "imp", "wind": "", "drop": "itv", "fix": "itl", "rest": "", "go": "r", "notice": "f", "lie": "p", "link": "p", "tap": "p", "mast": "", "lace": "", "wrist": "", "hook_on": "", "hook_off": "", "let_go_pot": "", "winch": "p", "rise": "", "span_to": "p", "doze": ""}
 ## These the guest has already done by the same rules, and heard and seen it happen.
 const FORESEEN: Array[String] = ["lever", "plug", "unplug", "fit", "stow", "take", "dock", "pour", "wear", "rearm", "become", "make"]
-const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under", "gallery", "fuel"]
+const NOTICED: Array[String] = ["shoot", "row", "door", "rock", "cabin", "gap", "crewlock", "dray", "under", "gallery", "fuel", "hand"]
 ## Far enough for anything aboard, all that is cut outside, and the way over to Long Tom. A saved game is held to the same.
 const FAR := 1000.0
 

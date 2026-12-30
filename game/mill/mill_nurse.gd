@@ -32,7 +32,7 @@ const LISTEN := 14.0
 const ANSWER := 6.5
 const REST := 260.0
 ## Once the door is open: in by it, and to the stool by the second bed.
-const IN: Array[Vector3] = [Vector3(0.74, 0, 157.32), Vector3(0.1, 0, 158.4), Vector3(0.1, 0, 160.6), Vector3(-2.2, 0, 162.3)]
+const IN: Array[Vector3] = [Vector3(0.74, 0, 157.32), Vector3(0.0, 0, 157.6), Vector3(0.0, 0, 159.2), Vector3(-0.5, 0, 160.4), Vector3(-0.8, 0, 162.75), Vector3(-2.0, 0, 162.75)]
 ## How long before it knocks again, when somebody has slept.
 const MORNING := 14.0
 ## The ward, its door, and the way through that: from its aisle out on to the deck.

@@ -77,6 +77,7 @@ func next(s: MillSim) -> int:
 func holds(s: MillSim) -> String:
 	if not s.fire.lit: return "The fire is out."
 	if here == bound: return "She has nowhere to go."
+	if s.forty.phase in [MillForty.BOARDS, MillForty.WAITS, MillForty.GOES] or not s.forty.moored() and s.forty.phase != MillForty.GONE: return "The boat is not away yet."
 	if s.belt.going(): return "She is on her way to a rock."
 	if s.pot.where == MillPot.FLIES: return "The pot is still out there."
 	var no := s.leaves(); if no != "": return no

@@ -15,6 +15,13 @@ func _initialize() -> void:
 		preload("res://dev/crew_stills.gd").power(g); s.fire.door = 1.0; s.open = 1.0
 		await _at("commons, way in", Vector3(-4.6, 0.05, 111.2)); await _at("commons, garden", Vector3(4, 0.05, 128)); await _at("crew's lock", Vector3(17.6, 0.05, 115.4)); await _at("long fire", MillFire.AT + Vector3(3.8, 0.05, -20)); await _at("the watch", MillFire.AT + Vector3(6.6, 0.05, 0.6)); await _at("homes", MillHome.at(3.0, 1.2, 0.1)); quit(); return
 	if OS.get_environment("ONLY") == "kettle": await _kettle(); quit(); return
+	if OS.get_environment("ONLY") == "ring":
+		s.voyage.here = MillVoyage.LAST; s.voyage.bound = MillVoyage.LAST; for b in s.bodies: b.worn.append(MillMap.COAT)
+		await _at("deck, by the Gate", Vector3(24.4, 0.05, 24)); var r := s.gate.ring
+		for k in 2:
+			if k == 1: r.along = MillRing.LONG; r.kelvin = 84.0
+			for q: Array in [["porch", Vector3(-4.5, 0.05, -10.4)], ["window", Vector3(0.6, 5.05, 7.0)], ["yard", Vector3(-20, -20, 28)], ["walk, by the bar", Vector3(-37, -56.95, 86.2)], ["walk, middle", Vector3(0, -56.95, 86.2)], ["walk, far end", Vector3(38, -56.95, 86.2)]]: await _at(q[0] + (", blind out" if k else ""), MillGate.AT + q[1])
+		quit(); return
 	s.wheels.hatch = 1.0; s.wheels.up = true; await _at("wheel room", MillWheels.AT + Vector3(3.2, 0.05, -6.0)); await _at("wheel room, aft", MillWheels.AT + Vector3(3.6, 0.05, 7.0))
 	if OS.get_environment("ONLY") == "tender":  # her own lamps burning, and one place beside her from which nearly nothing but her is seen
 		s.flags.dray = true; s.tender.hatch = 1.0; var t := MillTender.AT; for f in 60: await process_frame

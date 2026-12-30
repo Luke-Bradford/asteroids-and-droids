@@ -1,0 +1,42 @@
+// What is thrown on things at the Gate's ring by whatever the sun lies on there: the twelfth's blind, as far as it is out, the walk before it, and the
+// eleven other blinds, which are white and look at the weigh house. Beyond that there are the stars. Lengths are metres from the weigh house's floor.
+// Where all of it lies is MillRing's, and the two have to agree.
+uniform vec3 ground = vec3(3000.0, 0.0, 6000.0);
+uniform float out_to = -37.4;                // how far along the twelfth its blind reaches
+const float OUT_FROM = -37.4;
+const vec3 MIDDLE = vec3(0.0, 55.0, 187.0); const vec3 FACES = vec3(0.0, 0.6340, -0.7733); const vec3 FOOT = vec3(0.0, -0.7733, -0.6340);
+const vec3 TWELVE = vec3(0.0, -57.05, 95.13); // the middle of it
+const vec3 CLOTH = vec3(0.61, 0.61, 0.55);   // what sunlit cloth gives off, and the walk's plates, and what the eleven come to from down here
+const vec3 PLATES = vec3(0.125, 0.135, 0.140); const vec3 ELEVEN = vec3(0.030, 0.030, 0.027); const vec3 STARS = vec3(0.0060, 0.0062, 0.0068);
+uniform float lets_by = 1.0;
+
+// How much of all that a surface at nought looking along n can see is this four-cornered thing (Lambert, 1760).
+float seen(vec3 n, vec3 a, vec3 b, vec3 c, vec3 d) {
+	a = normalize(a); b = normalize(b); c = normalize(c); d = normalize(d); vec3 sum = vec3(0.0); vec3 q[5] = {a, b, c, d, a};
+	for (int k = 0; k < 4; k++) { vec3 x = cross(q[k], q[k + 1]); float l = length(x); if (l > 1e-5) sum += x / l * acos(clamp(dot(q[k], q[k + 1]), -1.0, 1.0)); }
+	return max(0.0, abs(dot(sum, n)) * step(0.0, dot(n, normalize(a + b + c + d)) + 0.35)) / TAU;
+}
+
+vec3 thrown(vec3 p, vec3 n) {
+	vec3 sum = STARS + ELEVEN * pow(clamp(dot(n, normalize(MIDDLE - p)) * 0.5 + 0.5, 0.0, 1.0), 2.0);
+	if (abs(p.x) > 70.0 || distance(p, TWELVE) > 75.0) return sum;
+	vec3 o = TWELVE + FACES * 6.05 - p; float front = -dot(o, FACES);
+	if (out_to > OUT_FROM + 0.2) {
+		vec3 l = vec3(OUT_FROM, 0.0, 0.0); vec3 r = vec3(out_to, 0.0, 0.0); vec3 w = FOOT * 4.45;
+		sum += (front > 0.03 ? CLOTH : CLOTH * 0.012) * (abs(front) < 0.03 ? 0.0 : seen(n, o + l + w, o + r + w, o + r - w, o + l - w));
+	}
+	if (p.y > -56.99) sum += PLATES * seen(n, vec3(-42.0, -57.0, 85.25) - p, vec3(42.0, -57.0, 85.25) - p, vec3(42.0, -57.0, 87.35) - p, vec3(-42.0, -57.0, 87.35) - p);
+	return sum;
+}
+
+float dice(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+// A hundred years of grit: holes no wider than a grain of rice, let go of where they are finer than the screen.
+float pinholes(vec2 at) {
+	float sum = 0.0; float px = max(length(dFdx(at)), length(dFdy(at)));
+	for (int k = 0; k < 2; k++) {
+		float each = k == 0 ? 0.22 : 0.61; vec2 q = at / each; vec2 cell = floor(q); if (dice(cell + float(k) * 17.0) < 0.62) continue;
+		float wide = mix(0.0015, 0.0045, dice(cell + 3.3)); float far = length((q - cell - 0.2 - 0.6 * vec2(dice(cell + 1.7), dice(cell + 9.1))) * each); float fat = max(wide, px * 0.7);
+		sum += smoothstep(fat, fat * 0.4, far) * (wide * wide) / (fat * fat);
+	}
+	return sum;
+}
