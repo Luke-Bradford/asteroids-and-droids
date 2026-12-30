@@ -101,7 +101,7 @@ var _outside := Node3D.new()
 ## Work it all out. Takes about a second, on as many threads as there are.
 func setup(g: MillGame) -> void:
 	game = g; add_child(_outside); skin.shader = load("res://mill/ground.gdshader"); var dir := "res://assets/textures/%s/"
-	for m: String in ["diff", "nor", "arm"]: skin.set_shader_parameter(m, load(dir % "dark_rock" + m + ".jpg")); skin.set_shader_parameter("low_" + m, load(dir % "rock_ground" + m + ".jpg"))
+	for m: String in ["diff", "nor", "arm"]: skin.set_shader_parameter(m, Pages.read(dir % "dark_rock" + m + ".jpg")); skin.set_shader_parameter("low_" + m, Pages.read(dir % "rock_ground" + m + ".jpg"))
 	skin.set_shader_parameter("cracks", load(dir % "rock_boulder_cracked" + "nor.jpg")); _hot.resize(12)
 	for s in 4: _stone.append(_whole(MillGround.stone(s + 3)))
 	_loose = skin.duplicate(); _loose.set_shader_parameter("loose", true)

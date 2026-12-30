@@ -113,7 +113,7 @@ func _skin(what: String, kind: String, where := "") -> Material:
 	set.call("paint", (s[0] as Color).linear_to_srgb()); set.call("gloss", s[1]); set.call("metal", s[2])
 	if kind != FINE:
 		set.call("scan", load(SKIN + "scan.jpg")); set.call("nor", load("res://assets/textures/blue_metal_plate/nor.jpg")); set.call("grime", Hall._dirt())
-		if kind == "": set.call("page", load(SKIN + "page.webp")); set.call("lamplight", load(SKIN + "light.webp"))
+		if kind == "": set.call("page", Pages.read(SKIN + "page.webp")); set.call("lamplight", Pages.read(SKIN + "light.webp"))
 		for p: String in s[3]: set.call(p, (s[3][p] as Color).linear_to_srgb() if s[3][p] is Color else s[3][p])
 	return m
 
