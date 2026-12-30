@@ -1,7 +1,7 @@
 extends SceneTree
 ## Hunts for surfaces that share a place. Every surface is painted one flat colour that is its number, and each view is taken three
 ## times from places half a millimetre apart: where a patch changes colour, two surfaces are fighting for it, and it would flicker.
-## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|commons|tender|ship|parasol|ward|house|ring|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
+## AAD_SANDBOX=1 OUT=<folder> [ONLY=deep|fire|tom|front|homes|kettle|garden|commons|tender|ship|parasol|ward|house|forty|ring|reel|tank|foot|sold|waiting, the last four with AAD_DEALS] godot --disable-vsync -s dev/flicker.gd ; python tools/flicker.py <folder>
 const SIZE := Vector2i(960, 540)
 const LEVELS := 24
 const NUDGE: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0004, 0.0003), Vector3(-0.0004, 0.0006, -0.0005)]
@@ -52,6 +52,10 @@ func _initialize() -> void:
 	if OS.get_environment("ONLY") == "house":
 		g.body.position = MillGate.WAKES; g._was_at = g.body.position; for f in 90: await process_frame
 		for q: Vector3 in [Vector3(0.3, 1.32, -7.2), Vector3(-4.6, 1.32, -5.4), Vector3(4.4, 1.32, -4.6), Vector3(2.6, 1.32, 0.6), Vector3(-2.4, 1.1, -2.9), Vector3(-1.4, 1.1, 0.8), Vector3(-5.6, 1.32, 3.2), Vector3(4.6, 1.32, 6.0), Vector3(-0.4, 1.1, 3.6), Vector3(-4.6, 1.32, 6.8), Vector3(-2.6, 6.3, 3.4), Vector3(1.6, 6.3, 5.6), Vector3(5.4, 6.3, 7.2), Vector3(0.0, 9.0, -3.0), Vector3(-2.6, 1.32, -10.6), Vector3(0.6, 1.32, -9.8), Vector3(-8.4, 1.32, -1.0), Vector3(-14.0, 3.0, -14.0), Vector3(6.0, 6.0, -20.0), Vector3(-26.0, 14.0, 30.0)]: tom.append(MillGate.AT + q)
+	# The forty's room with its door open: down the middle, between the berths, the table, both ends, and close to what is written.
+	if OS.get_environment("ONLY") == "forty":
+		var f := g.sim.forty; f.trust = MillForty.OPENS; f.weld = 1.0; f.open = 1.0; f.up = 1; g.sim.flags.forty = true; g.body.position = MillFortyRoom.AT + Vector3(-0.5, 0.05, 1.4); g._was_at = g.body.position; for n in 90: await process_frame
+		for q: Vector3 in [Vector3(-0.35, 1.32, 1.2), Vector3(0.35, 1.32, 1.9), Vector3(0.75, 1.1, 2.9), Vector3(0.75, 1.32, 4.4), Vector3(-1.3, 1.1, 3.7), Vector3(-2.4, 2.4, 1.4), Vector3(1.6, 2.3, 1.6), Vector3(0.0, 1.32, 6.2), Vector3(0.7, 2.4, 7.0), Vector3(-0.7, 2.4, 11.0), Vector3(0.0, 1.32, 12.5), Vector3(0.9, 0.5, 9.0), Vector3(-0.9, 0.5, 14.0), Vector3(0.0, 1.32, 17.6), Vector3(-0.9, 1.2, 19.2), Vector3(1.2, 1.5, 19.2)]: tom.append(MillFortyRoom.AT + q)
 	# The Gate's ring: the porch, all round the house, the walk with its blind half out, the wrists, the yard.
 	if OS.get_environment("ONLY") == "ring":
 		g.sim.voyage.here = MillVoyage.LAST; g.sim.voyage.bound = MillVoyage.LAST; g.sim.gate.ring.along = 41.0; g.body.position = MillGate.AT + Vector3(-20, -56.9, 86.2); g._was_at = g.body.position; for f in 120: await process_frame

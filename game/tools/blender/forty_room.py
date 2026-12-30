@@ -440,7 +440,7 @@ def berth(name, s, seed):
     for k, t in enumerate(TIERS):
         # The rail: pressed, with a rolled lip. Everybody who ever looked in at who lies there held on to it.
         prof = [(t - 0.160, 0.868), (t - 0.160, 0.892), (t - 0.140, 0.902), (t + 0.020, 0.902), (t + 0.026, 0.907), (t + 0.036, 0.909), (t + 0.045, 0.904), (t + 0.048, 0.895), (t + 0.045, 0.886), (t + 0.036, 0.881), (t + 0.026, 0.883), (t + 0.015, 0.886), (t - 0.130, 0.886)]
-        n = 6
+        n = 4
         skin(p, "forty_green", [[w @ Vector((a + (b - a) * i / n, y + 0.0012 * math.sin(i * 1.7 + seed), z)) for y, z in prof] for i in range(n + 1)])
         for x in (a, b):
             cap(p, "crew_alu", w @ at(x + (0.030 if x < 0 else -0.030), t - 0.07, 0.905), (0.050, 0.130, 0.006))
@@ -563,8 +563,7 @@ def table():
         p.tube("steel", c @ Vector((0.028, 0.46, 0)), c @ Vector((0.27, 0.675, 0)), 0.008, 8)
         p.tube("steel", c @ Vector((-0.028, 0.46, 0)), c @ Vector((-0.27, 0.675, 0)), 0.008, 8)
     p.tube("forty_green", w @ Vector((0, 0.16, -0.83)), w @ Vector((0, 0.16, 0.83)), 0.016, 10)
-    mark(p, w @ at(-0.20, 0.738, 0.44, 90, -90), "grip0", 0.42)
-    mark(p, w @ at(-0.22, 0.738, -0.40, 78, -90), "grip1", 0.40)
+    mark(p, w @ at(-0.235, 0.738, 0.44, 90, -90), "worn", 0.62)
     for k, (a, b) in enumerate(((-0.24, 0.10), (0.10, -0.42), (0.02, 0.72), (-0.27, -0.20))):
         mark(p, w @ at(a, 0.738, b, k * 70, -90), f"ring{k % 2}", 0.075)
     # The order of the day, under a bent wire, where whoever sits down cannot help but see it.
@@ -1046,8 +1045,9 @@ def line():
         for i in range(11):
             u = i / 10
             r = 0.036 + 0.008 * math.sin(u * 5 + k)
-            bend = 0.050 * math.exp(-((u - 0.38) / 0.12) ** 2)
-            rows.append([c + Vector((r * math.cos(g) * (0.75 + 0.35 * min(1, u * 6)) + bend + 0.006 * math.sin(u * 7 + k), 0.004 - 0.39 * u, 0.011 * math.sin(g) * (1 + 0.5 * math.sin(g * 3 + u * 6)))) for g in [math.tau * j / 10 for j in range(10)]])
+            heel, way = 0.026 * math.exp(-((u - 0.52) / 0.10) ** 2), 1 if k % 2 else -1
+            r *= 0.86 + 0.14 * min(1, abs(u - 0.62) * 6)
+            rows.append([c + Vector((r * math.cos(g) * (0.62 + 0.40 * min(1, u * 7)) + heel * max(0.0, math.cos(g) * way) + 0.010 * u * way + 0.004 * math.sin(u * 6 + k), 0.004 - 0.39 * u, 0.011 * math.sin(g) * (1 + 0.5 * math.sin(g * 3 + u * 6)))) for g in [math.tau * j / 10 for j in range(10)]])
         skin(p, mat, rows)
         peg(p, at(c.x, c.y, z, q.uniform(-8, 8)))
     for t0, t1, long, mat, seed in ((0.30, 0.425, 0.66, "tom_sheet", 2), (0.60, 0.72, 0.52, "tom_stripe", 5)):

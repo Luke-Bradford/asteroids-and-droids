@@ -1,7 +1,7 @@
 extends "res://tests/deep_play.gd"
 ## Places seen while something moves: walking the common room, the sun going round the homes, Long Tom turning, the pot, a droid along the ice.
 ## Six frames a strip, each the middle of the screen at its full size, so that what crawls, swims or jumps shows from one to the next.
-## AAD_SANDBOX=1 AAD_QUALITY=2 SHOTS=<folder> [ONLY=commons,homes,tom,pour,ice,house,ring] godot --path game -s dev/motion_places.gd
+## AAD_SANDBOX=1 AAD_QUALITY=2 SHOTS=<folder> [ONLY=commons,homes,tom,pour,ice,house,forty,ring] godot --path game -s dev/motion_places.gd
 const FRAMES := 6
 const CROP := Vector2i(960, 540)
 
@@ -51,6 +51,10 @@ func _initialize() -> void:
 		var h := MillGate.AT; await put(MillGate.WAKES); await frames(90); hide.call()
 		await _strip("house-bars", h + Vector3(0.6, 0.05, -3.0), h + Vector3(2.0, 0.05, -3.0), h + Vector3(-1.2, 2.0, 3.0), h + Vector3(0.2, 2.0, 3.0)); await _strip("house-reed", h + Vector3(-2.2, 0.05, -4.6), h + Vector3(-2.2, 0.05, -3.4), h + Vector3(-1.3, 3.4, 2.0), h + Vector3(-1.3, 3.4, 2.0))
 		await _strip("house-hoop", h + Vector3(-1.4, 0.05, -3.2), h + Vector3(-3.0, 0.05, -3.2), h + Vector3(-2.2, 0.7, -1.6), h + Vector3(-2.2, 0.7, -1.6)); await _strip("house-roof", h + Vector3(-4.0, 0.05, -5.4), h + Vector3(-4.0, 0.05, -5.4), h + Vector3(1.0, 9.5, 2.0), h + Vector3(3.0, 9.5, 1.0)); await _strip("house-gallery", h + Vector3(-3.0, 5.05, 4.0), h + Vector3(-1.8, 5.05, 4.0), h + Vector3(1.0, 6.0, 8.0), h + Vector3(2.0, 6.0, 8.0))
+	if _wanted("forty"):
+		var f := s.forty; f.trust = MillForty.OPENS; f.weld = 1.0; f.open = 1.0; f.up = 1; s.flags.forty = true; var r := MillFortyRoom.AT; await put(r + Vector3(-0.5, 0.05, 1.4)); await frames(120); hide.call(); g.lamp.visible = false
+		await _strip("forty-walk", r + Vector3(-0.3, 0.05, 1.2), r + Vector3(-0.3, 0.05, 2.6), r + Vector3(0.1, 1.1, 9.0), r + Vector3(0.1, 1.1, 10.4)); await _strip("forty-beds", r + Vector3(0.3, 0.05, 6.2), r + Vector3(0.3, 0.05, 7.4), r + Vector3(-3.2, 1.05, 8.6), r + Vector3(-3.2, 1.05, 9.8))
+		await _strip("forty-table", r + Vector3(0.35, 0.05, 1.9), r + Vector3(0.6, 0.05, 1.7), r + Vector3(1.5, 0.8, 3.1), r + Vector3(1.5, 0.8, 3.1)); await _strip("forty-lines", r + Vector3(0.7, 0.05, 5.3), r + Vector3(0.7, 0.05, 6.5), r + Vector3(-3.5, 2.75, 7.0), r + Vector3(-3.5, 2.75, 8.2))
 	if _wanted("ring"):
 		s.voyage.here = MillVoyage.LAST; s.voyage.bound = MillVoyage.LAST; s.belt.off = s.voyage.rocks(); s.flags.gate = true; var a := MillGate.AT; await put(a + Vector3(-33, -56.95, 86.2)); await frames(120); hide.call(); g.lamp.visible = false
 		await _strip("ring-walk", a + Vector3(-33.0, -57.0, 86.2), a + Vector3(-31.4, -57.0, 86.2), a + Vector3(8, -55.0, 90.5), a + Vector3(9.6, -55.0, 90.5)); await _strip("ring-yard", a + Vector3(-20, -21.6, 28), a + Vector3(-20, -23.0, 30), a + Vector3(10, -36, 70), a + Vector3(10, -36, 70)); await _strip("ring-window", a + Vector3(0.6, 5.0, 7.0), a + Vector3(1.6, 5.0, 7.0), a + Vector3(-40, -10, 150), a + Vector3(-40, -10, 150))

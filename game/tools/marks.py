@@ -2466,6 +2466,32 @@ def nicked(seed, w=700, h=130):
     return Image.fromarray(np.dstack([col, a * 255]).astype(np.uint8))
 
 
+def leaned_on(seed, w=460, h=300):
+    """Where a pair of forearms lay, every day somebody else's: the paint gone thin and pale and its edge ragged, with fine scratches across it."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    rough, fine = noise(w, h, 46, seed), noise(w, h, 7, seed + 1)
+    d = np.full((h, w), 9.0, np.float32)
+    for side in (-1, 1):
+        a, cx, cy = side * -0.42, w * (0.5 + 0.21 * side), h * 0.50
+        u, v = (x - cx) * math.cos(a) + (y - cy) * math.sin(a), -(x - cx) * math.sin(a) + (y - cy) * math.cos(a)
+        d = np.minimum(d, np.hypot(u / (w * 0.085), v / (h * 0.40)))
+    d += (rough - 0.5) * 0.9 + (fine - 0.5) * 0.35
+    thin = np.clip((1.05 - d) / 0.55, 0, 1)
+    through = np.clip((0.55 - d) / 0.10, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((176, 158, 130), np.float32) * (1 - through[..., None]) + np.array((168, 166, 160), np.float32) * through[..., None]
+    img[..., 3] = (thin * 0.30 + through * 0.38) * (0.75 + 0.5 * (fine - 0.5)) * 255
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    pen, q = ImageDraw.Draw(out), random.Random(seed)
+    for _ in range(46):
+        a, b, long, turn = q.uniform(60, w - 60), q.uniform(50, h - 50), q.uniform(14, 70), q.uniform(-0.5, 0.5)
+        pen.line([(a, b), (a + long * math.cos(turn), b + long * math.sin(turn))], fill=(196, 186, 166, q.randint(30, 90)) if q.random() < 0.6 else (74, 62, 48, q.randint(30, 80)), width=1)
+    edge = np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 20, 0, 1)
+    a = np.asarray(out).copy()
+    a[..., 3] = (a[..., 3] * edge).astype(np.uint8)
+    return Image.fromarray(a)
+
+
 def fainter(img, much):
     a = np.asarray(img).copy()
     a[..., 3] = (a[..., 3] * much).astype(np.uint8)
@@ -2694,8 +2720,9 @@ def forty_room():
         yield f"grip{k}", fainter(handled(500 + k, 260, 260), 0.30)
         yield f"burn{k}", burnt(60 + k, 560, 230)
         yield f"ring{k}", cup_ring(90 + k)
-    yield "limed", limed(9, 360, 300)
-    yield "scuff", scuffed()
+    yield "limed", limed(9, 240, 200)
+    yield "worn", leaned_on(77)
+    yield "scuff", scuffed().resize((500, 302), Image.LANCZOS)
 
 
 def ring_yard():
