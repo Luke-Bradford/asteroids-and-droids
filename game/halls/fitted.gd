@@ -114,7 +114,7 @@ func of(what: String, page: String, across: float) -> Material:
 	else:
 		# Cloth has every crease of it on a page, where there is one.
 		var creased: bool = p.has("cloth") and ResourceLoader.exists(_from + page + "_folds.png")
-		m = _shader("res://kit/skin_folds.gdshader" if creased else "res://kit/skin_curls.gdshader" if p.has("curls") else "res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
+		m = _shader("res://kit/skin_%s.gdshader" % p.sewn if p.has("sewn") else "res://kit/skin_folds.gdshader" if creased else "res://kit/skin_curls.gdshader" if p.has("curls") else "res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
 		if creased: m.set_shader_parameter("folds", load(_from + page + "_folds.png"))
 		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
 		m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)

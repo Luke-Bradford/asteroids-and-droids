@@ -320,6 +320,7 @@ const CLOSE := 55.0
 const SIDE := AABB(Vector3(OUT_X - 1.0, -6, SPAN), Vector3(6, 26, 14 * SPAN))
 var ship: Harrow
 var _near := Node3D.new()
+var _by_lock: MeshInstance3D
 ## What the near plates are painted with, theirs alone, and the lamps over them.
 var _own := {}
 var _brow: Array[SpotLight3D] = []
@@ -342,7 +343,7 @@ func _hull() -> void:
 	for r: Array in [[-420.0, WORKS, -60.0, GUNWALE], [WORKS, 18.4, -60.0, 78.0], [21.6, 40.6, -60.0, 78.0], [47.4, way - half, -60.0, 78.0], [way + half, 500.0, -60.0, 78.0], [way - half, way + half, top, 78.0], [way - half, way + half, -60.0, -0.05], [18.4, 21.6, 3.2, 78.0], [18.4, 21.6, -60.0, -0.05], [40.6, 47.4, 7.8, 78.0], [40.6, 47.4, -60.0, 1.2]]: _backing(AABB(Vector3(OUT_X - 0.25, r[2], r[0]), Vector3(0.7, r[3] - r[2], r[1] - r[0])))
 	_holds()
 	# The deck the crew worked from, out along her side.
-	for k: int in DECK: for part: String in (["ApronCutA", "ApronCutB"] if DECK[k] == "ApronCut" else [DECK[k]]): _set_out(part, Vector3(OUT_X, 0, (k + 0.5) * SPAN), 90, true).reparent(_near, false)
+	for k: int in DECK: for part: String in (["ApronCutA", "ApronCutB"] if DECK[k] == "ApronCut" else [DECK[k]]): _by_lock = _set_out(part, Vector3(OUT_X, 0, (k + 0.5) * SPAN), 90, true); _by_lock.reparent(_near, false)
 	_grates()
 	for k: int in [DECK.keys().min(), DECK.keys().max() + 1]: _set_out("ApronEnd", Vector3(OUT_X, 0, k * SPAN), 90, true).reparent(_near, false)
 	_like_her()
@@ -350,6 +351,10 @@ func _hull() -> void:
 	for z: float in BROW: _brow.append(_burns(Vector3(47.8, 27.0, z), Vector3(43.5, 9.0, z + 1.5), BURNS, 26.0, 56.0, 1.5, _outside))
 	# And those under the deck, on what hangs below it.
 	for z: float in UNDER: _burns(Vector3(50.6, 7.6, z), Vector3(44.2, -4.0, z), 127.0, 14.0, 60.0, 2.0, _near)
+
+
+## The length of deck that has the crew's lock behind it.
+func by_the_lock() -> MeshInstance3D: return _by_lock
 
 
 ## The number of the frame behind a batten, on its plate. It is read from the deck and nowhere else.
