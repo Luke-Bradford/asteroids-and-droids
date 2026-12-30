@@ -13,9 +13,13 @@ const ENDS := -37.4
 const SIX := 6.0
 ## How far from its middle a wrist is, and how far each length is turned from the next.
 const CORNER := 150.01
-const HAND_GAP := Vector2(-38.2, -35.8)
+const HAND_GAP := Vector2(-38.2, -35.8); const HAND := -1.0; const HIGH := 1.0 # the opening in the handrail; how far out from the walk it stands and how high, as in tools/blender/ring.py
 const HOUSE_WALLS := Vector3(7.3, -0.4, 8.3)
 const CELL := Vector2(2.92, 5.03)
+## The window's panes in its far side: from how high to how high.
+const NAME_WIDE := 13.6
+const NAME_HIGH := 4.7
+const HOUSE_PANES := Vector2(5.46, 9.24)
 const NO_LENGTH := -1.0
 ## Beyond this a wire of the yard has stones that are only lumps.
 const LUMPS := 18.0
@@ -69,7 +73,7 @@ func put(piece: String, at: Transform3D, under: Node3D = null) -> MeshInstance3D
 ## Two of the same place, one for near by and one for far off. What is put out after this belongs to the near one, until `_under` is let go of.
 func _pair(at: Vector3) -> void: var n := Node3D.new(); var f := Node3D.new(); on.add_child(n); on.add_child(f); f.visible = false; _both.append([at, n, f]); _under = n
 func _afar(piece: String, at: Transform3D, paint: Material = null) -> void:
-	var m := MeshInstance3D.new(); m.mesh = far(piece); m.transform = at; m.material_override = paint if paint else far_paint; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (_both[-1][2] as Node3D).add_child(m)
+	var m := MeshInstance3D.new(); m.mesh = far(piece); m.transform = at; m.material_override = paint if paint else far_paint; m.layers = FAR_LAYER; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (_both[-1][2] as Node3D).add_child(m)
 
 
 ## Which of the two it is just now, for an eye at `eye`, told from the house.
@@ -97,7 +101,7 @@ func spread() -> void:
 
 func _multi(mesh: Mesh, all: Array, paint: Material = null) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = all.size(); for k in all.size(): mm.set_instance_transform(k, all[k][0]); mm.set_instance_custom_data(k, all[k][1])
-	var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; if paint: m.material_override = paint; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; if paint: m.material_override = paint; m.layers = FAR_LAYER; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	on.add_child(m); return m
 
 
@@ -165,8 +169,9 @@ func _swap(m: MeshInstance3D, was: String, now: String) -> void:
 
 
 ## The corner between a length and the one after it.
+static func joint(k: int) -> Vector3: var a := TAU * (k + 0.5) / MillRing.MANY; return MillRing.MIDDLE + (MillRing.FOOT * cos(a) + Vector3.RIGHT * sin(a)) * CORNER
 func wrist(k: int) -> void:
-	var a := TAU * (k + 0.5) / MillRing.MANY; var out := MillRing.FOOT * cos(a) + Vector3.RIGHT * sin(a); var runs := Vector3.RIGHT * cos(a) - MillRing.FOOT * sin(a); put("Wrist", Transform3D(Basis(runs, MillRing.FACES, runs.cross(MillRing.FACES)), MillRing.MIDDLE + out * CORNER))
+	var a := TAU * (k + 0.5) / MillRing.MANY; var runs := Vector3.RIGHT * cos(a) - MillRing.FOOT * sin(a); put("Wrist", Transform3D(Basis(runs, MillRing.FACES, runs.cross(MillRing.FACES)), joint(k)))
 
 
 # --- the walk -----------------------------------------------------------------------------------------------
@@ -177,10 +182,16 @@ func walk() -> void:
 	for h in 7: put("Bearer", Transform3D(Basis.IDENTITY, Vector3((h - 3) * BAY, y, z)))
 	var short := (HAND_GAP.x + 42.0) / SIX; put("Hand", Transform3D(Basis.from_scale(Vector3(short, 1, 1)), Vector3(-42.0 + SIX * short * 0.5, y, z))); var many := 13; var each := (42.0 - HAND_GAP.y) / many
 	for k in many: put("Hand", Transform3D(Basis.from_scale(Vector3(each / SIX, 1, 1)), Vector3(HAND_GAP.y + each * (k + 0.5), y, z)))
+	for x: float in [HAND_GAP.x, HAND_GAP.y]: _ends(Vector3(x, y, z + HAND))
 	put("Gate11", Transform3D(Basis.IDENTITY, Vector3(-41.6, y, z))); put("Gate1", Transform3D(Basis.IDENTITY, Vector3(41.6, y, z))); put("Tally", Transform3D(Basis.IDENTITY, Vector3(-40.25, y, z + 1.02)))
 	var c := MillRing.CLAMP; put("Jaw", Transform3D(Basis.IDENTITY, Vector3(c.x, y, c.z))); put("Jaw", Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD) * Basis.from_scale(Vector3(1, 1, -1)), Vector3(-c.x, y, c.z)))
 	put("Seat", Transform3D(Basis.IDENTITY, MillRing.post(1).origin - MillGate.AT)); var w: Vector3 = MillGate.WIRE[1]; put("WirePost", Transform3D(Basis(Vector3.UP, 0.4), Vector3(w.x, y, w.z)))
 	for i in 6: put("Rack", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(bay(i), MillRing.OFF, -RAIL - 0.152)))
+
+## Where the handrail leaves off for the bar it ends on a post, and the cord under it is tied round that.
+func _ends(foot: Vector3) -> void:
+	for a: Array in [[-0.12, HIGH + 0.032, 0.031, "ring_frame"], [0.485, 0.555, 0.052, "ring_twine"]]:
+		var c := CylinderMesh.new(); c.top_radius = a[2]; c.bottom_radius = a[2]; c.height = a[1] - a[0]; c.radial_segments = 10; c.rings = 1; var m := MeshInstance3D.new(); m.mesh = c; m.position = foot + Vector3.UP * (a[0] + a[1]) * 0.5; m.material_override = plain(a[3]); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m)
 
 
 # --- the yard -----------------------------------------------------------------------------------------------
@@ -197,19 +208,31 @@ func strung(all: Array[Transform3D], close: bool) -> void:
 		if specks: _add("SpeckStone", all[k])
 		elif not close: _add("FarStoneA" if k % 2 else "FarStoneB", all[k])
 		else:
-			var m := put(["StoneA", "StoneB", "StoneC", "StoneD"][k % 4], all[k]); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("LumpA" if k % 2 else "LumpB"); f.transform = all[k]; f.material_override = lump(); f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
+			var m := put(["StoneA", "StoneB", "StoneC", "StoneD"][k % 4], all[k]); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("LumpA" if k % 2 else "LumpB"); f.transform = all[k]; f.material_override = lump(); f.layers = FAR_LAYER; f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
 
 
 ## A frame of light girder that the wires are stretched on: one across at every row of them, and four that hold those together. `at`: its middle, its
 ## x and y the ways the rows lie. `clear`: whether a place is free of what is there already.
 func loom(at: Transform3D, rows: Vector2i, apart: Vector2, near_to: Vector3, clear: Callable) -> void:
 	var half := Vector2(rows.x - 1, rows.y - 1) * apart * 0.5; var parts: Array[Transform3D] = []
+	if specks: _loom_lines(at, half, rows, apart, clear); return
 	for j in rows.y: var n := ceili(half.x * 2.0 / GIRDER); for k in n: parts.append(Transform3D(Basis.IDENTITY, Vector3(-half.x + (k + 0.5) * GIRDER, (j - (rows.y - 1) * 0.5) * apart.y, 0)))
 	for x: float in [-half.x, -half.x / 3.0, half.x / 3.0, half.x]: var n := roundi(half.y * 2.0 / GIRDER); for k in n: parts.append(Transform3D(Basis(Vector3.UP, Vector3.LEFT, Vector3.BACK).scaled_local(Vector3(half.y * 2.0 / GIRDER / n, 1, 1)), Vector3(x, -half.y + (k + 0.5) * half.y * 2.0 / n, 0)))
 	for t in parts:
 		var w := at * t; if not clear.call(w.origin): continue
 		if w.origin.distance_to(near_to) < 26.0: put("Girder", w)
-		else: _add("SpeckGirder" if specks else "FarGirder", w)
+		else: _add("FarGirder", w)
+
+
+## The same from the ship: one line for a whole row, from one crossing to another, let through by as much as a girder is.
+func _loom_lines(at: Transform3D, half: Vector2, rows: Vector2i, apart: Vector2, clear: Callable) -> void:
+	var xs: Array[float] = [-half.x, -half.x / 3.0, half.x / 3.0, half.x]; var ys: Array[float] = []; for j in rows.y: ys.append(-half.y + j * apart.y)
+	for flat: bool in [true, false]:
+		for still: float in (ys if flat else xs):
+			var cross := xs if flat else ys
+			for k in cross.size() - 1:
+				var a := at * (Vector3(cross[k], still, 0) if flat else Vector3(still, cross[k], 0)); var b := at * (Vector3(cross[k + 1], still, 0) if flat else Vector3(still, cross[k + 1], 0)); var many := ceili(a.distance_to(b) / GIRDER)
+				if range(many + 1).all(func(i: int) -> bool: return clear.call(a.lerp(b, float(i) / many))): wire(a, b, FROM_AFAR)
 
 
 ## What gets away ends here, or did: a net hung slack across the end of the yard, with a few stones that nobody has come for.
@@ -239,32 +262,77 @@ func house() -> void:
 	for k in 4: var turn := Basis(Vector3.UP, k * PI * 0.5); put("HouseCorner", Transform3D(turn, (turn * Vector3(1, 0, 1)).sign() * Vector3(w.x, 0, w.z) + Vector3(0, w.y, 0)))
 	for i in 5: for j in 3: put(["QuiltA", "QuiltTwin", "Plate", "QuiltA"][(i * 2 + j) % 4], Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(1, 16.6 / 3.0 / CELL.y, 1)), Vector3((i - 2) * CELL.x, 14.72, 8.3 - j * 16.6 / 3.0)))
 	for piece: String in ["HouseDoor", "HouseWindow", "HouseKeel", "HousePorch"]: put(piece, Transform3D.IDENTITY)
-	var h := MillGate.HOOK; for k in 3: put(["StoneC", "StoneA", "StoneD"][k], Transform3D(Basis(Vector3.BACK, PI * 0.5) * Basis(Vector3.RIGHT, 0.6 + 2.1 * k) * Basis.from_scale(Vector3(0.33, 0.36, 0.34)), h + Vector3(-0.27, -0.25 - k * 0.36, 0)))
-	_under = null
+	# The stones by the door are those that lie on the bench inside, one on the other on their bar as weights are on a stand, and none laid square.
+	var set_ := MillSleeves.fitted(); var stone: String = MillGate.STONES.keys()[-1]; var high := MillGate.cut(stone).size.y + 0.012
+	for k in 3: var m := set_.put(stone); m.transform = Transform3D(Basis(Vector3.UP, [0.16, PI - 0.22, 0.05][k]), MillGate.HOOK + Vector3(-0.27, -1.04 + high * (k + 0.5), 0)); (_under if _under else on).add_child(m)
+	for t in beam(): put("Girder", t); _afar("FarGirder", t, lump())
+	_under = null; _shades(); stayed()
+
+
+## The beam it hangs from, longer to the one side than to the other, and the stays from its ends to the ring's joints: nothing else keeps a house in
+## its place out here. Where they are, for both the near and the far one.
+## How thick a girder comes to from the ship, rods and gaps together, metres from its middle.
+const FROM_AFAR := 0.15
+const BEAM := {"from": -16.5, "many": 6, "at": Vector2(15.6, 5.5), "thick": 2.4}
+static func beam() -> Array[Transform3D]:
+	var all: Array[Transform3D] = []; for k: int in BEAM.many: all.append(Transform3D(Basis.from_scale(Vector3(1, BEAM.thick, BEAM.thick)), Vector3(BEAM.from + (k + 0.5) * GIRDER, BEAM.at.x, BEAM.at.y)))
+	return all
+
+
+## Its stays, and what is painted on it, as high as a floor of it, for ships.
+func stayed() -> void:
+	for k: Array in [[BEAM.from + 0.2, 9], [BEAM.from + BEAM.many * GIRDER - 0.2, 2]]: wire(Vector3(k[0], BEAM.at.x, BEAM.at.y), joint(k[1]), 0.04)
+	if specks: # the two long ones of it: what goes between them is finer than a dot
+		var from := Vector3(BEAM.from, BEAM.at.x, BEAM.at.y); var deep := Vector3(0, 0.34 * BEAM.thick, 0); var along := Vector3(GIRDER * BEAM.many, 0, 0)
+		for s: float in [-1.0, 1.0]: wire(from + deep * s, from + along + deep * s, FROM_AFAR * 2.0)
+	var d := Decal.new(); d.texture_albedo = load("res://assets/marks/weigh.png"); d.size = Vector3(NAME_WIDE, 1.4, NAME_HIGH); d.albedo_mix = 0.85; d.upper_fade = 0.02; d.lower_fade = 0.02
+	d.transform = Transform3D(Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN), Vector3(0, HOUSE_WALLS.y + CELL.y * 2.5, -HOUSE_WALLS.z)); on.add_child(d)
+
+
+## What is hung on the house is put away for whoever stands on the walk, and is too fine to draw twice: so plain slabs in its place throw its shadow down on the walk.
+func _shades() -> void:
+	var w := HOUSE_WALLS; var tall := CELL.y * 3.0; var mid := w.y + tall * 0.5; for q: Array in [[Vector3(w.x * 2.0, HOUSE_PANES.x - w.y, 0.04), Vector3(0, (w.y + HOUSE_PANES.x) * 0.5, w.z)], [Vector3(w.x * 2.0, w.y + tall - HOUSE_PANES.y, 0.04), Vector3(0, (w.y + tall + HOUSE_PANES.y) * 0.5, w.z)], [Vector3(0.04, tall, w.z * 2.0), Vector3(-w.x, mid, 0)], [Vector3(0.04, tall, w.z * 2.0), Vector3(w.x, mid, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y + tall, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y - 0.1, 0)], [Vector3(w.x * 2.0, CELL.y * 2.0, 0.04), Vector3(0, w.y + CELL.y * 2.0, -w.z)]]:
+		var b := BoxMesh.new(); b.size = q[0]; var m := MeshInstance3D.new(); m.mesh = b; m.position = q[1]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.layers = 1 | SHADES; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m)
 
 
 # --- the star ----------------------------------------------------------------------------------------------
 
 ## How wide the hole is, metres from its middle, shut and open; and how far about it anything is bent.
 const FIST := 0.06
-const OPEN := 12.0
-const AROUND := Vector2(22.0, 62.0)
+const OPEN := 28.0
+## With the strap off it is as wide as a head, before anything is fed to it.
+const HEAD := 0.15
+const SPREADS := 1.6
+const AROUND := Vector2(22.0, 104.0)
+## Their sun shines out through it. A round mouth sends what goes in at one side out to every side: four tenths of our own sun at the
+## ring, and more than our sun beside the boat. A stretch: it should fall off with the square of the way, and the boat would then be burnt white.
+const SHINES := 260.0
+const THEIR_SUN := Color(0.86, 1.0, 0.92)
+const REACHES := 270.0
+## What is far off is lit by its own sums and not by that lamp.
+const FAR_LAYER := 1 << 15
+## What throws a shadow in the light out of the way: the house, so that it shines in by the window and not through the walls. The rest lets it by.
+const SHADES := 1 << 18
 ## From where that other sky was drawn: between the weigh house's window and the ship's deck, which see it from nearly the same side.
 const DRAWN_FROM := Vector3(-3, -40, -300)
 
 
 ## How wide it is, metres from its middle, so far open.
-static func mouth(open: float) -> float: return lerpf(FIST, OPEN, pow(clampf(open, 0.0, 1.0), 1.6))
+static func mouth(open: float) -> float: return lerpf(FIST, OPEN, pow(clampf(open, 0.0, 1.0), SPREADS))
+## How far open it looks: as far as the rules have it, and no less than the strap lets it. `freed`: 0 held, 1 let go of.
+static func looks(open: float, freed: float) -> float: return maxf(open, pow((HEAD - FIST) / (OPEN - FIST) * smoothstep(0.0, 1.0, freed), 1.0 / SPREADS))
+static func shines(open: float) -> Vector3: return Vector3(THEIR_SUN.r, THEIR_SUN.g, THEIR_SUN.b) * SHINES * pow(mouth(open) / OPEN, 2.0)
 
 
-static func star_made() -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.name = "Star"; m.mesh = QuadMesh.new(); m.position = MillRing.MIDDLE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_star.gdshader"); p.render_priority = 2; m.material_override = p; star_opened(m, 0.0); return m
+static func star_made(shaded := false) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); m.name = "Star"; m.mesh = QuadMesh.new(); m.position = MillRing.MIDDLE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_star.gdshader"); p.render_priority = -1; m.material_override = p
+	var lamp := OmniLight3D.new(); lamp.name = "Shines"; lamp.light_color = THEIR_SUN; lamp.omni_range = REACHES; lamp.omni_attenuation = 1.0; lamp.shadow_enabled = shaded; lamp.shadow_caster_mask = SHADES; lamp.light_cull_mask = 0xFFFFFFFF & ~FAR_LAYER; lamp.light_specular = 0.6; m.add_child(lamp); star_opened(m, 0.0); return m
 
 
-## From a fist to twenty-four metres across, 0 to 1: as MillForty.wide counts it.
+## From a fist to fifty-six metres across, 0 to 1: as MillForty.wide counts it.
 static func star_opened(m: MeshInstance3D, open: float) -> void:
 	var p := m.material_override as ShaderMaterial; var now := mouth(open); if p.get_shader_parameter("mouth") == now: return
-	var wide := lerpf(AROUND.x, AROUND.y, clampf(open * 1.6, 0.0, 1.0)); (m.mesh as QuadMesh).size = Vector2.ONE * wide * 2.0; p.set_shader_parameter("wide", wide); p.set_shader_parameter("mouth", now); p.set_shader_parameter("bends", maxf(4.0, now))
+	var wide := lerpf(AROUND.x, AROUND.y, clampf(open * 1.6, 0.0, 1.0)); (m.mesh as QuadMesh).size = Vector2.ONE * wide * 2.0; p.set_shader_parameter("wide", wide); p.set_shader_parameter("mouth", now); var lamp := m.get_node("Shines") as OmniLight3D; lamp.light_energy = shines(open).y; lamp.visible = open > 0.05; p.set_shader_parameter("bends", maxf(4.0, now))
 
 
 ## It is a round hole from every side, so what stands for it turns to whoever looks. That other sky stays where it is.

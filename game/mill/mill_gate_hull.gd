@@ -17,12 +17,15 @@ var _here := false
 var _wide: float = MillVoyage.PLANET.shoal
 var _paint: ShaderMaterial
 var _star: MeshInstance3D
+## How far the strap has let go of what hangs in the middle, 0 to 1; the ring's own room looks here as well.
+var freed := -1.0
+const FREES := 4.0
 var _boat: Node3D
 ## The way the boat takes, told from the weigh house, from where she lay off the lock: out past the house, up over the ring, and down through it.
 const UP_OVER := 170.0
 const AWAY := Vector3(-60, 50, 130)
 ## How small she is once she has come out over there, and in how long she is out of sight.
-const FAR_OFF := Vector2(0.13, 0.02)
+const FAR_OFF := Vector2(0.9, 0.10)
 const FADES := 40.0
 
 
@@ -34,6 +37,7 @@ func setup(g: MillGame) -> void:
 func _build() -> void:
 	_built = true; var look := MillRingLook.new(_far); look.specks = true; for k in MillRing.MANY: look.far_bays(k)
 	var walk := Vector3(0, MillRing.WALK_Y, MillRing.WALK_Z); look._add("FarWalk", Transform3D(Basis.IDENTITY, walk)); look._add("FarBar", Transform3D(Basis.IDENTITY, MillRing.plate_at(0.0))); look._add("FarRoll", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(MillRingLook.ROLLER, MillRing.OFF, 0))); look._add("FarHouse", Transform3D.IDENTITY)
+	look.stayed()
 	MillRingRoom.yard(look, false); look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); look.spread(); _paint = look.far_paint; _star = MillRingLook.star_made(); _far.add_child(_star)
 	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillGate.LIE.inverse(), MillGate.LIE.inverse() * (MillYards.SHIP - MillGate.PLACE)); _all.add_child(_ship)
 
@@ -50,16 +54,18 @@ func _sails(eye: Vector3) -> void:
 	var f := game.sim.forty; var on := f.phase == MillForty.GOES; if on and _boat == null: _boat = game.dray.like_her(); _all.add_child(_boat)
 	if _boat == null: return
 	var s := f.sails(); _boat.visible = on and (s < 1.0 or f.across()); if not _boat.visible: return
-	if s < 1.0: _boat.transform = goes(s); return
+	if s < 1.0:
+		var at := goes(s); var near := clampf(at.origin.distance_to(MillRing.MIDDLE) / maxf(MillRingLook.mouth(f.wide), 0.1), 0.0, 1.0); _boat.transform = at.scaled_local(Vector3.ONE * lerpf(FAR_OFF.x, 1.0, near)); return
 	# What is seen in the open way is what lies beyond it: whoever looks sees her there, going on.
-	var since := f.since - MillForty.SAILS - MillSleeve.LATE; var to := (_all.global_transform.affine_inverse() * eye - MillRing.MIDDLE).normalized(); var u := clampf(since / FADES, 0.0, 1.0); var side := to.cross(Vector3.UP).normalized(); var open := MillRingLook.mouth(f.wide)
-	_boat.visible = open > 2.0; _boat.transform = Transform3D(Basis.looking_at((side * 0.8 - to * 0.6).normalized()).scaled(Vector3.ONE * lerpf(FAR_OFF.x, FAR_OFF.y, sqrt(u))), MillRing.MIDDLE + to * (open + 0.6) + (side * lerpf(-0.2, 0.35, u) + Vector3.UP * 0.12) * open)
+	var since := f.since - MillForty.SAILS - MillSleeve.LATE; var to := (_all.global_transform.affine_inverse() * eye - MillRing.MIDDLE).normalized(); var u := clampf(since / FADES, 0.0, 1.0); var side := Vector3.UP.cross(to).normalized(); var open := MillRingLook.mouth(f.wide)
+	_boat.visible = open > 2.0; _boat.transform = Transform3D(Basis.looking_at((side * 0.8 - to * 0.6).normalized()).scaled(Vector3.ONE * lerpf(FAR_OFF.x, FAR_OFF.y, sqrt(u))), MillRing.MIDDLE + to * (open + 0.6) + (side * lerpf(0.34, 0.52, u) + Vector3.UP * lerpf(0.06, -0.04, u)) * open)
 
 
 func step() -> void: if not _built and game.gate.anybody(): _build()
 
 
-func show_as(_dt: float) -> void:
+func show_as(dt: float) -> void:
+	var loose := float(not game.sim.gate.ring.strap); freed = loose if freed < 0.0 else move_toward(freed, loose, dt / FREES)
 	var v := game.sim.voyage; var here := game.gate.here(); var off := v.ring(); visible = here or not game.yards.here() and not game.kettle.here() and not game.parasol.here() and off.length() < MillVoyage.SEEN
 	if here != _here: _turned(here)
 	_planet()
@@ -69,7 +75,7 @@ func show_as(_dt: float) -> void:
 	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far)); _speck.scale = Vector3.ONE * maxf(1.0, far / 1500.0)
 	if near and not here: _paint.set_shader_parameter("turn", basis.orthonormalized()); _paint.set_shader_parameter("scale", basis.get_scale().x); _paint.set_shader_parameter("middle", global_transform * MillRing.MIDDLE); _paint.set_shader_parameter("sun_way", MillGate.LIE.inverse() * _sun.z); MillRingLook.star_turned(_star, eye)
-	if near: MillRingRoom.star(_star, game.sim.forty.wide); _sails(eye)
+	if near: MillRingRoom.star(_star, MillRingLook.looks(game.sim.forty.wide, freed)); _paint.set_shader_parameter("way_light", MillRingLook.shines(game.sim.forty.wide)); _sails(eye)
 	if near: _ship.visible = here and v.here == MillVoyage.LAST and not v.going(); _ship.lit(game.sim.on.commons)
 
 

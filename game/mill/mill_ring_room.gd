@@ -54,7 +54,7 @@ func _solids() -> void:
 func build() -> void:
 	_built = true; _solids(); _look = MillRingLook.new(self); _look.near_bays(0); _look.near_bays(1, 0, NEXT); _look.near_bays(MillRing.MANY - 1, 6 - NEXT, 6); _look.far_bays(1, NEXT, 6); _look.far_bays(MillRing.MANY - 1, 0, 6 - NEXT); for k in range(2, MillRing.MANY - 1): _look.far_bays(k)
 	_look.wrist(0); _look.wrist(MillRing.MANY - 1); for q: Array in [[0, "N12"], [1, "N1"], [MillRing.MANY - 1, "N11"]]: _look.put(q[1], MillRing.length(q[0]) * Transform3D(Basis.IDENTITY, Vector3({0: -14.4, 1: -26.8, MillRing.MANY - 1: 27.0}[q[0]], 0, 0)))
-	_star = MillRingLook.star_made(); add_child(_star); _twelfth(); yard(_look, true); _look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); _look.house(); _look.spread(); _put_away()
+	_star = MillRingLook.star_made(true); add_child(_star); _twelfth(); yard(_look, true); _look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); _look.house(); _look.spread(); _put_away()
 
 
 ## What the weigh house's builder set outside its walls as plain boxes is drawn here now. What one stands on and bumps into stays.
@@ -153,7 +153,8 @@ func offers() -> Array: return [["unstrap", MillGate.AT + MillRing.HANDLE, 0.34]
 
 func show_as(dt: float) -> void:
 	if not _built: return
-	star(_star, game.sim.forty.wide); var r := rules(); var foot := MillRing.length(0); MillRingLook.star_turned(_star, game.camera.global_position); _look.parted(game.camera.global_position - MillGate.AT)
+	star(_star, MillRingLook.looks(game.sim.forty.wide, maxf(0.0, game.arch.freed))); for p: ShaderMaterial in [_look.far_paint, _look.lump()]: p.set_shader_parameter("way_light", MillRingLook.shines(game.sim.forty.wide))
+	var r := rules(); var foot := MillRing.length(0); MillRingLook.star_turned(_star, game.camera.global_position); _look.parted(game.camera.global_position - MillGate.AT)
 	if absf(r.along - _out) > 0.0005: _out = r.along; _draw_out(foot, MillRing.FROM_X + r.along, r.shade())
 	if absf(r.kelvin - _was) > 0.2:
 		_was = r.kelvin; for k in LEAVES * 2: var u := float(k % LEAVES) / LEAVES; var t := lerpf(STANDS_AT.x, STANDS_AT.y, u); _leaves.multimesh.set_instance_custom_data(k, Color(lerpf(LIES, STANDS, smoothstep(t - 4.0, t + 4.0, r.kelvin)), 0, 0, 0))

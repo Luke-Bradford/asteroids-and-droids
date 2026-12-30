@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 FONTS, OUT, SIZE = Path(sys.argv[1]), Path(__file__).resolve().parent.parent / "assets" / "marks", 4096
 STENCIL, TEXT, BOLD, HAND, PEN = "SairaStencilOne-Regular", "BarlowCondensed-Medium", "BarlowCondensed-SemiBold", "PermanentMarker-Regular", "ReenieBeanie"
@@ -2612,7 +2612,27 @@ SHEETS = {
 }
 
 
+def weigh():
+    """What is painted over the weigh house's door once more, as high as a floor of it, for ships: rolled on by hand, far enough apart to be told from afar."""
+    f, wide, high, apart = font(BOLD, 330), 768, 256, 26
+    there = Image.new("L", (wide * 2, high * 2), 0)
+    d, x = ImageDraw.Draw(there), 0
+    for c in "WEIGH":
+        l, t, r, b = f.getbbox(c, stroke_width=5)
+        d.text((x - l, 8 - t), c, font=f, fill=255, stroke_width=5)
+        x += r - l + apart
+    there = there.crop(there.getbbox()).resize((wide - 16, high - 16), Image.LANCZOS)
+    word = Image.new("RGBA", (wide, high), (40, 44, 46, 0))
+    word.putalpha(ImageOps.expand(there, 8, 0))
+    word = worn(word, 0.10)
+    ink = Image.new("RGBA", word.size, (40, 44, 46, 0))
+    ink.putalpha(word.getchannel("A"))
+    ink.save(OUT / "weigh.png", optimize=True)
+
+
 def main(name="marks"):
+    if name == "weigh":
+        return weigh()
     global SIZE
     if name != "marks":
         SIZE = SHEETS[name][1]
