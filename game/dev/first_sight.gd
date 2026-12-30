@@ -25,8 +25,12 @@ func _initialize() -> void:
 	_find("res://assets/"); _find("res://kit/"); _find("res://mill/"); print("quality %d" % g.settings.quality)
 	for place: String in AT:
 		var before := files.filter(func(f: String) -> bool: return not ResourceLoader.has_cached(f))
-		g.sim.voyage.here = place; g.sim.voyage.bound = place; var slow: Array[float] = []; var began := Time.get_ticks_msec(); var pictures := 0; var ago := Time.get_ticks_usec()
+		g.sim.voyage.bound = place; g.rock.sails(); var slow: Array[float] = []; var began := Time.get_ticks_msec(); var pictures := 0; var ago := Time.get_ticks_usec()
 		while not OS.has_environment("SOON") and Time.get_ticks_msec() - began < 40000 and (pictures < 3 or not g.ahead.idle()): await process_frame; pictures += 1; var now := Time.get_ticks_usec(); slow.append((now - ago) / 1000.0); ago = now
+		# She comes there, as at the end of a voyage: the rock that lies there has been worked out on the way.
+		if not OS.has_environment("SOON"): while g.rock._next >= 0: await process_frame
+		g.sim.voyage.here = place; g.sim.voyage.tells(g.sim.belt); ago = Time.get_ticks_usec(); for k in 5: await process_frame; var now := Time.get_ticks_usec(); slow.append((now - ago) / 1000.0); ago = now
+		print("%-7s she arrives: %s" % [place, slow.slice(-5).map(func(f: float) -> String: return "%.0f" % f)])
 		slow.sort(); slow.reverse(); if not slow.is_empty(): print("%-7s ahead of time: %d pictures, %.1f s, the longest %s" % [place, pictures, (Time.get_ticks_msec() - began) / 1000.0, slow.slice(0, 8).map(func(f: float) -> String: return "%.0f" % f)])
 		if OS.has_environment("FLY"): await _fly(place); continue
 		g.body.position = BY[place] + AT[place]; g._was_at = g.body.position; g.body.velocity = Vector3.ZERO
