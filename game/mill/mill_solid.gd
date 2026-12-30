@@ -3,7 +3,14 @@ extends RefCounted
 ## What can be walked on and bumped into. Big plain surfaces are boxes; anything with a shape
 ## worth climbing or catching a cable on uses its own mesh.
 
+## What nobody can bump into and a lamp still falls on: somebody who is only seen. A lamp asks for this, and turns itself down for them.
+const SEEN := 1 << 15
+
 static var _shapes := {}
+
+
+static func seen(on: Node3D, wide: float, high: float) -> AnimatableBody3D:
+	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = SEEN; b.collision_mask = 0; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = wide; s.height = high; c.shape = s; c.position = Vector3(0, high * 0.5, 0); b.add_child(c); on.add_child(b); return b
 
 
 static func box(on: Node3D, size: Vector3, at: Vector3, turn := Vector3.ZERO) -> StaticBody3D:

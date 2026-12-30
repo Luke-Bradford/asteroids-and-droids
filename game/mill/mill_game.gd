@@ -640,7 +640,8 @@ func _see_what() -> Dictionary:
 		if panes.more():
 			var s: float = off.call(MillPanes.at(), 0.55)
 			if s < score: score = s; best = {"what": "pane", "where": MillPanes.at()}
-		for k in MillSleep.STALLS.size() if sim.forty.waits() else MillSleep.SITS:
+		for k in MillSleep.STALLS.size():
+			if MillSleep.stool(k) and not sim.forty.waits(): continue
 			var s: float = off.call(MillSleep.stall(k) * (Vector3(0, 0.46, 0) if k >= MillSleep.SITS else Vector3(0, 1.05, 0.12)), 0.55)
 			if s < score: score = s; best = {"what": "stall", "stall": k, "where": MillDream.sees(k)}
 		for e: Array in ([["reel", MillReel.GRIP, 0.40]] if sim.reel.is_home() or sim.reel.fast or floats.minds() else []) + ([["foot", sim.reel.end, 0.24]] if sim.reel.fast else []):
@@ -1242,7 +1243,7 @@ static func eased(fars: Array[float]) -> float:
 func _ahead() -> Array[float]:
 	var fars: Array[float] = []; var p := lamp.global_position; var b := lamp.global_basis.orthonormalized(); var space := get_world_3d().direct_space_state
 	for aside: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		var ask := PhysicsRayQueryParameters3D.create(p, p + b * Vector3(aside.x * LAMP_ASIDE, aside.y * LAMP_ASIDE, -1.0).normalized() * LAMP_NEAR, 1); ask.exclude = [body.get_rid()]
+		var ask := PhysicsRayQueryParameters3D.create(p, p + b * Vector3(aside.x * LAMP_ASIDE, aside.y * LAMP_ASIDE, -1.0).normalized() * LAMP_NEAR, 1 | 4 | MillSolid.SEEN); ask.exclude = [body.get_rid()]
 		var hit := space.intersect_ray(ask); fars.append(LAMP_NEAR if hit.is_empty() else p.distance_to(hit.position))
 	return fars
 

@@ -35,6 +35,11 @@ func _init() -> void: plots.resize(PLOTS); plots.fill(0.0)
 func damp(k: int) -> float: return clampf(wet / MillFloe.KG - k, 0.0, 1.0)
 func grows() -> bool: return sown and wet > 0.0
 func ripe() -> int: return plots.count(1.0)
+## Seconds until another piece of it is ready, as its lamps are now; or never.
+func eta(s: MillSim) -> float:
+	if not grows() or not s.working("commons"): return INF
+	var soon := INF; for k in PLOTS: if plots[k] < 1.0 and damp(k) > 0.0: soon = minf(soon, (1.0 - plots[k]) / damp(k))
+	return soon * SEASON * MillSleep.DAY / maxf(s.pace("commons"), 0.01)
 ## What its lamps ask for besides the light people see by.
 func lamps() -> float: return LAMPS if grows() else 0.0
 static func by_it(p: Vector3, near: float) -> bool: return absf(p.y - MIDDLE.y) < 3.0 and Vector2(p.x - MIDDLE.x, p.z - MIDDLE.z).length() < near

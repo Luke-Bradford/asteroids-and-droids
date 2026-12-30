@@ -738,12 +738,12 @@ func reel_mind(what: int) -> String: return reel.mind(acting, what)
 
 ## Into a stall, out of it, for how long, and off to sleep. Why not, or nothing.
 func lie(stall: int) -> String:
-	var no := sleep.lie(acting, stall) if stall < MillSleep.SITS or forty.waits() else "There is nobody to sit with."; if no == "" and stall < MillSleep.HERS: flags.lain = true; if voyage.going() and not sleep.asleep: sleep.span = MillSleep.TILL
+	var no := sleep.lie(acting, stall) if not MillSleep.stool(stall) or forty.waits() else "There is nobody to sit with."; if no == "" and (stall < MillSleep.HERS or MillSleep.chair(stall)): flags.lain = true; if voyage.going() and not sleep.asleep: sleep.span = MillSleep.TILL
 	return no
 func rise() -> String: return sleep.rise(acting)
 func span_to(k: int) -> String:
 	if sleep.asleep or sleep.lies[acting] < 0: return "Not now."
-	sleep.span = clampi(k, 0, sleep.choices(self) - 1); sleep.willing = [false, false]; return ""
+	var may := sleep.may(self).filter(func(one: int) -> bool: return one <= k); sleep.span = 0 if may.is_empty() else may.back(); sleep.willing = [false, false]; return ""
 func doze() -> String: return sleep.doze(self, acting)
 ## Turn one of the taps at the Kettle's plant the other way.
 func tap(k: int) -> String:
