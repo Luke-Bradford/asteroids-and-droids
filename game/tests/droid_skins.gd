@@ -34,6 +34,11 @@ func _initialize() -> void:
 	var hall := Hall.new(); DroidModel.lend(hall, "M1_Cutter", "PartArm"); var part := hall.put("PartArm", Vector3.ZERO); ok(part.mesh == plates.pieces[FROM] and not _paints(part).has(null), "the hall can lay one out under another name")
 	DroidModel.lend(hall, "M1_Hip", "OldPart"); ok(not hall.dressed.has("OldPart") and not _paints(hall.put("OldPart", Vector3.ZERO)).has(null), "and an old one")
 
+	var six := DroidModel.make("hauler"); root.add_child(six); var stands := {}; var knocked := {}
+	for w in six.wheels: stands[snappedf(fposmod(w.rotation.x, TAU), 0.01)] = true; knocked[(w as MeshInstance3D).get_instance_shader_parameter("which")] = true
+	ok(stands.size() == six.wheels.size(), "no two wheels stand at the same angle"); ok(knocked.size() == six.wheels.size() or not DroidModel._worn.has("H4_Tyre"), "nor were they knocked in the same places")
+	ok(not DroidModel._worn.has("H4_Arm") or (six.arms[0].upper as MeshInstance3D).get_instance_shader_parameter("which") != (six.arms[1].upper as MeshInstance3D).get_instance_shader_parameter("which"), "nor its two arms")
+
 	var h := DroidModel.make("hauler"); root.add_child(h); var ram: MeshInstance3D = h.arms[0].cyl; ok(is_equal_approx(ram.transform.basis.x.length(), DroidModel.BORROWED) == not DroidModel._pieces.has("H4_Cyl"), "a borrowed ram is made bigger")
 	DroidModel._pieces.H4_Cyl = DroidModel._pieces.M1_Cyl; DroidModel._pieces.H4_Rod = DroidModel._pieces.M1_Rod; var own := DroidModel.make("hauler"); root.add_child(own); ok(is_equal_approx((own.arms[0].cyl as Node3D).transform.basis.x.length(), 1.0), "its own is as big as it was drawn")
 	ok((own.arms[0].cyl as Node3D).transform.origin.is_equal_approx(ram.transform.origin), "and stands where the other did")

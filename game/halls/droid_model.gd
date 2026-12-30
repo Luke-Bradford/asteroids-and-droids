@@ -89,9 +89,13 @@ static func lamp(what: String, on: bool) -> StandardMaterial3D:
 	return m
 
 
+## How many of each piece it has already, less one.
+var _alike := {}
 func _part(name: String, on: Node3D, at := Vector3.ZERO, flip := false) -> MeshInstance3D:
 	var m := piece(name, 0.45, _lit, lives); m.position = at
 	if flip: m.scale.x = -1.0
+	# Four legs, six wheels, two arms: each was knocked in places of its own.
+	_alike[name] = _alike.get(name, -1) + 1; if _worn.has(name) and _alike[name] > 0: m.set_instance_shader_parameter("which", float((absi(hash(name)) + _alike[name] * 37) % 97))
 	for l in lives: if _pieces.has(name + "_" + l): m.add_child(piece(name + "_" + l, 0.45, _lit, lives))
 	on.add_child(m); return m
 
@@ -143,7 +147,7 @@ func _hauler() -> void:
 	for s: float in [-1.0, 1.0]: ears.append(_part("H4_Ear" if s > 0.0 else "H4_EarL", head, Vector3(s * 0.292, 0.285, -0.08))); _name("H-4", bed, Vector3(s * 0.682, 1.035, 0.60) - HINGE, s * 90, 0.15)
 	for z: float in [-0.72, 0.36, 1.18]:
 		for s: float in [-1.0, 1.0]:
-			var hub := Node3D.new(); hub.position = Vector3(s * 0.80, HUB, z); add_child(hub); steers.append(hub); wheels.append(_part("H4_Tyre", hub)); _links.append(_part("H4_Link", self))
+			var hub := Node3D.new(); hub.position = Vector3(s * 0.80, HUB, z); add_child(hub); steers.append(hub); wheels.append(_part("H4_Tyre", hub)); wheels[-1].rotation.x = wheels.size() * 2.4; _links.append(_part("H4_Link", self))
 	for s: float in [-1.0, 1.0]:
 		var a := {"side": s, "upper": _part("H4_Arm", rig), "fore": _part("H4_Fore", rig), "hand": _part("H4_Hand", rig), "cyl": _part("H4_Cyl" if _pieces.has("H4_Cyl") else "M1_Cyl", rig), "rod": _part("H4_Rod" if _pieces.has("H4_Rod") else "M1_Rod", rig), "claws": []}
 		for k in 3: a.claws.append([_part("H4_Claw", rig), _part("H4_Tip", rig)])
