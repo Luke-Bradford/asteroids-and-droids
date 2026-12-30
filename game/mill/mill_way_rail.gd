@@ -93,7 +93,7 @@ func _lay() -> void:
 			var t := float(k) / BITS; var u := t * wide; var hung := a.lerp(b, t) - Vector3(0, 0.09 * sin(PI * t), 0); var f := smoothstep(0.0, falls, u); var low := lerpf(y, 0.018, f * f * (3.0 - 2.0 * f)); if top: low = maxf(low, lerpf(0.018, b.y, smoothstep(0.42, 0.04, wide - u)))
 			path.append(hung.lerp(Vector3(a.x + signf(b.x - a.x) * u, low, lerpf(OUT, b.z, smoothstep(0.0, 0.7, t)) - 0.07 * y * sin(PI * t)), smoothstep(0.15, 1.0, _down)))
 		# A cable as thick as a finger does not kink.
-		for n in 5: for k in range(1, BITS): path[k] = path[k].lerp((path[k - 1] + path[k + 1]) * 0.5, 0.6 * _down)
+		for n in 10: for k in range(1, BITS): path[k] = path[k].lerp((path[k - 1] + path[k + 1]) * 0.5, 0.6 * _down)
 		from = _draw(s, path, from)
 	_cables.mesh = s.commit(); _cables.material_override = _steel
 

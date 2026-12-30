@@ -17,6 +17,16 @@ vec2 runs(vec2 uv, inout vec3 v) {
 // where there is no bend. From so far before the ring to so far below it, and what is drawn there was drawn hanging straight down.
 uniform vec3 comes = vec3(0.0);
 const float BENDS = 0.30;
+// And it is the end of the turns on the post: it comes out of the last of them, at `turn_at` and going `turn_way`, and is in its true run by `LEAVES`.
+uniform vec3 turn_at = vec3(0.0); uniform vec3 turn_way = vec3(0.0);
+const float LEAVES = 1.2;
+void leaves(float s, inout vec3 v, inout vec3 n, inout vec3 t) {
+	if (s >= LEAVES || dot(turn_way, turn_way) < 0.01) return;
+	float u = s / LEAVES; float q = 1.0 - u; vec3 up = vec3(0.0, 1.0, 0.0); vec3 b = turn_at + turn_way; vec3 c = up * (LEAVES * 0.62); vec3 e = up * LEAVES;
+	vec3 d = normalize(3.0 * q * q * (b - turn_at) + 6.0 * q * u * (c - b) + 3.0 * u * u * (e - c)); vec3 ax = cross(up, d); float k = dot(up, d); vec3 w = (v - up * s) * mix(0.77, 1.0, smoothstep(0.0, 0.7, u));
+	v = q * q * q * turn_at + 3.0 * q * q * u * b + 3.0 * q * u * u * c + u * u * u * e + w * k + cross(ax, w) + ax * dot(ax, w) / (1.0 + k);
+	n = n * k + cross(ax, n) + ax * dot(ax, n) / (1.0 + k); t = t * k + cross(ax, t) + ax * dot(ax, t) / (1.0 + k);
+}
 void bends(float s, inout vec3 v, inout vec3 n, inout vec3 t) {
 	if (s >= BENDS || dot(comes, comes) < 0.5) return;
 	float u = s / BENDS; vec3 down = vec3(0.0, -1.0, 0.0); vec3 d = normalize(mix(comes, down, u)); vec3 ax = cross(down, d); float c = dot(down, d); vec3 w = v - down * s;

@@ -21,6 +21,9 @@ var _now := 0.0
 const SWAYS := 0.35
 ## From so far before the ring it is bent round it: runs.gdshaderinc's.
 const BENDS := 0.30
+## Where the last turn on the post ends (tools/blender/tender.py, `bollard`), and which way it points there.
+const TURN := Vector3(-0.03, -0.039, -0.505)
+const TURNS_TO := Vector3(0.38, 0, 0)
 
 
 ## Which lengths of it have their skin: from, to.
@@ -34,7 +37,8 @@ static func skins() -> Array[Vector2]:
 func _init() -> void:
 	add_child(_taut); add_child(_loose); var bits := Image.create(int(LONG * EVERY), 1, false, Image.FORMAT_R8)
 	for s in skins(): for k in range(int(s.x * EVERY), int(s.y * EVERY)): bits.set_pixel(k, 0, Color.WHITE)
-	var there := ImageTexture.create_from_image(bits); var straight: Array[Vector3] = []; for k in int(LONG / 0.6) + 1: straight.append(Vector3(0, k * 0.6, 0))
+	var there := ImageTexture.create_from_image(bits); var straight: Array[Vector3] = []; for k in 30: straight.append(Vector3(0, k * 0.04, 0))
+	for k in range(2, int(LONG / 0.6) + 1): straight.append(Vector3(0, k * 0.6, 0))
 	_path = _wander(); var fine: Array[Vector3] = []; for k in 20: fine.append(Vector3.DOWN * (k * 0.03))
 	fine.append_array(_path.slice(2)); for lot: Array in [[_taut, straight], [_loose, fine]]:
 		for thick: float in [MillDray.CORE, MillDray.SKIN]:
@@ -77,6 +81,7 @@ func through(x: float) -> Vector3:
 
 func _tell(long: float, idle: float, sag: Vector3) -> void:
 	_hauled = long; _slack = idle
+	var to := _taut.basis.inverse(); for k in 2: _paints[k].set_shader_parameter("turn_at", to * TURN); _paints[k].set_shader_parameter("turn_way", to * TURNS_TO)
 	for k in 2: _paints[k].set_shader_parameter("shown", Vector2(0.0, long - BENDS)); _paints[k].set_shader_parameter("long_", long); _paints[k].set_shader_parameter("sags", sag)
 	# One line, though it is two pieces: a strand of the one goes on in the other.
 	var way := _taut.basis.y; var after := Basis(Quaternion(Vector3.DOWN, way)); var strand := _taut.basis * Vector3.FORWARD; var turn := atan2(strand.dot(after.x), strand.dot(after.z)) / TAU

@@ -266,7 +266,7 @@ void fragment() {
 			thread = max(thread, step(0.9, abs(stood.z)) * smoothstep(0.0032, 0.0022, abs(fract(along / 0.026 + lean_ * e * 30.0) - 0.5) * 0.026) * step(-0.016, e) * step(e, 0.018) * mix(0.35, 1.0, fine_));
 			double_ = max(double_, other); crack *= 1.0 - other; }
 #else
-		float hem = smoothstep(HANGS - 0.072, HANGS - 0.069, sewn.y); double_ = max(hem, smoothstep(0.1235, 0.1265, abs(sewn.x)) * smoothstep(0.30, 0.05, length(swung))); // and where the next one hangs behind it
+		float hem = smoothstep(HANGS - 0.072, HANGS - 0.069, sewn.y); double_ = max(hem, smoothstep(0.116, 0.134, abs(sewn.x)) * smoothstep(0.30, 0.05, length(swung))); // and where the next one hangs behind it
 		thread = smoothstep(0.0016, 0.0008, abs(sewn.y - HANGS + 0.062)) * step(0.30, fract(sewn.x / 0.0085)) * fine_ * 0.7;
 		if (0.200 - abs(sewn.x) < (near.b - 0.32) * 0.016 + (fract(sin(floor(sewn.y / 0.0022) * 12.9) * 4375.5) - 0.6) * 0.005) discard; // cut with whatever cut, and not hemmed
 		crack = exp(-pow((mod(sewn.y + which * 0.071, 0.295) - 0.1475 + (far.b - 0.35) * 0.03) / 0.0060, 2.0)) * smoothstep(0.05, 0.75, near.a + far.b * 0.6 - 0.25) * 0.8;
