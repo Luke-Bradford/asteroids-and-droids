@@ -528,7 +528,7 @@ func _far_end(from: Vector3) -> Array:
 	return []
 
 func _host_18() -> void:
-	await _open(); var id := int(await hear("reached")); check(g.net.hands.item == -1, "the ship says no"); var t: MillItem = g.things[id]; t.loose(); t.position += Vector3(0, 1.0, 0); t.linear_velocity = Vector3(0, 2.0, 1.0); await idle(3.0); tell("moved", var_to_str(t.position))
+	g.sim.flags.ground = true; await _open(); var id := int(await hear("reached")); check(g.net.hands.item == -1, "the ship says no"); var t: MillItem = g.things[id]; t.loose(); t.position += Vector3(0, 1.0, 0); t.linear_velocity = Vector3(0, 2.0, 1.0); await idle(3.0); tell("moved", var_to_str(t.position))
 	var end: Array = str_to_var(await hear("pulled")); check(g.net.hands.end == [], "and no again"); if not end.is_empty(): tell("lies", var_to_str((g.ropes[end[0]] as MillRope).plugs[end[1]].global_position))
 	await _same("no"); await hear("end")
 

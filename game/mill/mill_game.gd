@@ -937,6 +937,8 @@ func _physics_process(dt: float) -> void:
 		if dream.lying() or sleeves.inside(): pass
 		elif not sighting: _walk(dt)
 		elif playing: _steer(dt)
+		# No place at all: neither a saved game nor the other droid would take it for one.
+		if not MillTurn.somewhere(body.position, MillWire.FAR): floats.over.leave(); floats.jets.leave(); wake_at(floats.stood)
 		_carry(dt); cuts = []; if playing: _cut(dt)
 		dream.step(dt)
 	var space := get_world_3d().direct_space_state

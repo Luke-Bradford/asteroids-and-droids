@@ -53,6 +53,10 @@ func _init(room: Node3D, hub: Node3D) -> void: _room = room; _hub = hub; left = 
 func _tell(what: String, value: Variant) -> void: skins.tell(what, value); left.skins.tell(what, value); _film.set_shader_parameter(what, value)
 
 
+## Where in the world the foot of her stem is, and how she lies: her skins work out their light in her own metres.
+func stands(at: Transform3D) -> void: _tell("ground", at.origin); _tell("lies", at.basis.inverse())
+
+
 ## A sheet of foil shows what is round it as long as it is here.
 func shows(t: MillItem, dull: float) -> void:
 	var here := MillParasol.within(t.position); var now := [here, dull]; if t.get_meta("shown", []) == now: return

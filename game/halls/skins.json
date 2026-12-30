@@ -335,5 +335,14 @@
 "forty_sleeve": {"cloth": 1, "colour": [0.45, 0.3, 0.16], "scan": "Fabric063", "metres": 0.2, "rough": 0.95, "bump": 1.2, "grain": 0.8, "dirt": 0.2},
 "forty_bulb": {"colour": [1.0, 0.72, 0.44], "lamp": "strip", "throws": 22.0, "gives": 1.0},
 "forty_low": {"colour": [1.0, 0.63, 0.33], "lamp": "strip", "throws": 1.6, "gives": 1.4},
-"forty_night": {"colour": [1.0, 0.62, 0.32], "lamp": "fire", "throws": 0.5, "bright": 0.26}
+"forty_night": {"colour": [1.0, 0.62, 0.32], "lamp": "fire", "throws": 0.5, "bright": 0.26},
+"sock_cloth": {"sewn": "sock", "colour": [0.215, 0.188, 0.138], "scan": "Fabric063", "metres": 0.34, "rough": 0.90, "cloth": 1, "sheen": 0.22, "bump": 0.75, "grain": 0.6, "dirt": 0.7},
+"sock_strip": {"sewn": "strips", "colour": [0.31, 0.288, 0.232], "scan": "Fabric063", "metres": 0.34, "rough": 0.90, "cloth": 1, "sheen": 0.22, "bump": 0.75, "grain": 0.6, "dirt": 0.7},
+"sock_hoop": {"colour": [0.150, 0.165, 0.150], "scan": "Paint004", "metres": 0.7, "rough": 0.48, "sheen": 0.4, "grain": 0.4, "bump": 0.6, "wear": 0.95, "chips": 0.12, "dirt": 0.6, "under": [0.30, 0.305, 0.30], "metal": 0.0},
+"sock_link": {"colour": [0.225, 0.150, 0.040], "scan": "Paint004", "metres": 0.5, "rough": 0.5, "grain": 0.5, "bump": 0.6, "wear": 1.2, "chips": 0.22, "dirt": 0.7, "under": [0.24, 0.24, 0.235], "metal": 0.0},
+"sock_worn": {"colour": [0.165, 0.162, 0.154], "scan": "Metal046B", "metres": 0.55, "rough": 0.40, "metal": 0.55, "grain": 0.9, "wear": 0.9, "dirt": 0.55, "under": [0.24, 0.235, 0.23]},
+"sock_cord": {"colour": [0.115, 0.082, 0.045], "scan": "Fabric063", "metres": 0.06, "rough": 0.94, "grain": 0.8, "dirt": 0.6},
+"sock_grip": {"colour": [0.030, 0.030, 0.029], "scan": "Rubber004", "metres": 0.3, "rough": 0.85, "grain": 0.7, "dirt": 0.8},
+"sock_strap": {"colour": [0.165, 0.145, 0.095], "scan": "Fabric063", "metres": 0.14, "rough": 0.86, "grain": 0.8, "bump": 1.1, "dirt": 0.7},
+"sock_hand": {"colour": [0.215, 0.030, 0.018], "scan": "Fabric063", "metres": 0.07, "rough": 0.90, "grain": 0.8, "dirt": 0.8}
 }
