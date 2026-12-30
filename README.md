@@ -123,7 +123,11 @@ godot --path game                       # run it
   `dev/mill_stills.gd` every part of the hall. Then somebody who did not make it looks at the pictures and lists what is wrong.
 - `godot --headless --path game -s dev/check.gd` compiles every script, and refuses a one-line `if` that would
   steal the `else` below it.
-- `godot --headless --path game --export-release Windows` builds the program.
+- `godot --headless --path game --export-release Windows` builds the program: an `.exe` and a `.pck` that belong side by side, for a Windows
+  program may not be larger than 4 GB. Run `python tools/pack_list.py` from `game/` first: it keeps raw scans the game never uses out of the build.
+- `godot --headless --path game --export-pack Proof <file.pck>` packs the same with the tests in it, and
+  `godot --headless --main-pack <file.pck> -s res://tests/sleeve_play.gd`, from an empty folder, plays a scene out of the pack itself. That finds
+  what is missing from a build and there on the machine it was built on.
 
 Models and textures are CC0 from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com); the worn paint of the ship's own
 outside is mixed from three of the latter's scans (PaintedMetal002, PaintedMetal012, Paint004). The font is B612 Mono (SIL Open Font License).
