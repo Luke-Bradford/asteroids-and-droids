@@ -19,7 +19,7 @@ void fragment() {
 		// Skin that has not seen the sun for a hundred years: thin, uneven, redder where blood lies near.
 		float blot = mist(rest.xy * 60.0 + rest.z * 41.0) * 0.55 + mist(rest.zy * 190.0 + rest.x * 90.0) * 0.45; float pore = mist(rest.xy * 1500.0 + rest.z * 900.0);
 		col *= 0.90 + 0.20 * blot; col = mix(col, col * vec3(1.12, 0.74, 0.70), clamp(shade * 0.75 + of_skin.a * (blot - 0.3), 0.0, 1.0)); lean = vec2(pore - 0.5, mist(rest.yz * 1300.0) - 0.5) * 0.16; r = 0.50 + 0.12 * blot;
-		float h = smoothstep(0.35, 0.85, hair * 0.85 + (mist(rest.xy * 700.0 + rest.z * 500.0) - 0.5) * 0.45 * step(0.02, hair)); col = mix(col, of_hair.rgb * 0.55, h * 0.88); r = mix(r, 0.8, h); sp = mix(sp, 0.2, h);
+		float h = smoothstep(0.35, 0.85, hair * 0.85 + (mist(rest.xy * 700.0 + rest.z * 500.0) - 0.5) * 0.45 * step(0.02, hair)); col = mix(col, of_hair.rgb * 0.40, h * 0.93); r = mix(r, 0.8, h); sp = mix(sp, 0.2, h);
 		// Light goes a little way into it and comes out red at the edge of a shadow.
 		col += col * vec3(0.10, 0.02, 0.01);
 	} else if (k == 1) { col = mix(vec3(0.20, 0.17, 0.15), vec3(0.012, 0.009, 0.007), smoothstep(0.15, 0.4, shade)); r = 0.25; }

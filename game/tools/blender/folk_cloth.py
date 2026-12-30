@@ -195,6 +195,17 @@ class Wear:
                 self.tight = np.maximum(self.tight, 0.7 * np.clip(1 - (d - 3) / 2.0, 0, 1) * (d < 6))
 
 
+def coarse(cut):
+    """A piece as it was before every face was cut in four, and what makes the one out of the other again."""
+    _, (edges, faces, n) = cut.steps[-1]
+
+    def back(x):
+        mid = np.stack([x[:, f].mean(1) for f in faces], 1)
+        y = np.concatenate([x, (x[:, edges[:, 0]] + x[:, edges[:, 1]]) / 2, mid], 1)
+        return np.array([F.smoothed(q.astype(float), cut.faces, 2) for q in y], np.float32)
+    return [list(f) for f in faces], n, back
+
+
 def some(faces, rows, keep):
     """Only what of a thing cloth can touch: the working out is quicker by so much."""
     f = [p for p in faces if keep[p].all()]
@@ -241,7 +252,16 @@ def dress(k, kinds=("low", "top")):
         else:
             low = np.load(f"{WORK}/cloth/{k}_low.npz")["at"]
             touch = [("body", *some(skin.faces, body, (sco[:, 2] > hip - 0.10 * rig.s) | arms), 0.004), ("low", *some(over[1][1], low, over[1][4][:, 2] > hip - 0.22 * rig.s), 0.004)]
-        got[kind] = hang(kind, k, rows, g.cut.faces, touch, g.held, n, tighter=g.tight, rub=6.0 if kind == "top" else 2.0, own=False, quality=6, **how)
+        if kind == "top":
+            # Thick knitting hangs in few and big folds, so half as many corners each way will do for it. It is stitched to nothing, but it is held a
+            # little to where it would lie by itself, or what is shut between an arm and a chest has nowhere to go.
+            f, m, back = coarse(g.cut)
+            arm = g.w[:m] @ np.array([1.0 if any(a in x for a in ("lowerarm", "hand", "upperarm")) else 0.0 for x in b.names])
+            high = np.clip((g.co[:m, 2] - b.head[b.at["spine_03"], 2] + 0.02 * rig.s) / (0.12 * rig.s), 0, 1)
+            held = np.maximum(g.held[:m], 0.10 + 0.22 * high * (1 - arm) + 0.20 * arm)
+            got[kind] = back(hang(kind, k, rows[:, :m], f, touch, held, n, tighter=g.tight[:m], rub=3.0, own=False, quality=6, **how))
+        else:
+            got[kind] = hang(kind, k, rows, g.cut.faces, touch, g.held, n, tighter=g.tight, rub=2.0, own=False, quality=6, **how)
         over.append((kind, g.cut.faces, None, 0.004, g.co))
         got[kind] = np.savez(f"{WORK}/cloth/{k}_{kind}.npz", at=got[kind], stuck=rows[part["hang"][0][0]:part["hang"][0][0] + 1])
     print(f"{k}: dressed in {time.time() - t0:.0f} s, {n} pictures", flush=True)
@@ -375,7 +395,7 @@ def wrap(k):
                 rest = (spot - P0[sp]) @ G0[sp]
                 hold(near, lambda f, rest=rest: P[f][sp] + rest @ G[f][sp].T, 0.6)
         move = dict(mass=0.42, stiff=2.6, firm=22)
-    got = hang("wool", k, rows, sheet(m, r), over, held, n, thick=0.007, rub=14.0, quality=10, air=1.5, **move)
+    got = hang("wool", k + "_round", rows, sheet(m, r), over, held, n, thick=0.007, rub=14.0, quality=10, air=1.5, **move)
     np.savez(f"{WORK}/cloth/{k}_wool.npz", at=got[FREE:], size=np.array([m, r, wide, high]), first=first)
     print(f"{k}: wrapped in {time.time() - t0:.0f} s", flush=True)
 

@@ -85,8 +85,8 @@ ARMS = {
     # The blanket is folded over the left forearm, and the right hand holds the left wrist or hangs.
     "over": dict(hand_l=V(0.02, -0.27, -0.27), point_l=V(-0.75, -0.75, 0.05), palm_l=V(-0.3, 0.55, 0.75), elbow_l=V(0.6, 0.35, -1), curl_l=V(35, 45, 30), thumb_l=V(10, 15, 15)),
     # Arms round oneself: cold.
-    "hugs": dict(hand_r=V(0.135, -0.175, -0.175), point_r=V(0.85, 0.30, 0.35), palm_r=V(-0.35, 0.95, 0.0), elbow_r=V(-0.6, -0.35, -1), curl_r=V(20, 28, 20),
-                 hand_l=V(-0.125, -0.150, -0.265), point_l=V(-0.85, 0.30, 0.10), palm_l=V(0.35, 0.95, 0.0), elbow_l=V(0.6, -0.35, -1), curl_l=V(20, 28, 20)),
+    "hugs": dict(hand_r=V(0.135, -0.175, -0.175), point_r=V(0.85, 0.30, 0.35), palm_r=V(-0.35, 0.95, 0.0), elbow_r=V(-0.6, -0.35, -1), curl_r=V(42, 40, 24),
+                 hand_l=V(-0.125, -0.150, -0.265), point_l=V(-0.85, 0.30, 0.10), palm_l=V(0.35, 0.95, 0.0), elbow_l=V(0.6, -0.35, -1), curl_l=V(42, 40, 24)),
     # Both hands round a cup, close under the chin.
     "cup": dict(hand_r=V(-0.052, -0.255, -0.135), point_r=V(0.42, -0.82, 0.35), palm_r=V(1, 0.45, 0.1), elbow_r=V(-0.55, 0.15, -1), curl_r=V(32, 42, 28), thumb_r=V(5, 12, 12),
                 hand_l=V(0.052, -0.255, -0.135), point_l=V(-0.42, -0.82, 0.35), palm_l=V(-1, 0.45, 0.1), elbow_l=V(0.55, 0.15, -1), curl_l=V(32, 42, 28), thumb_l=V(5, 12, 12)),

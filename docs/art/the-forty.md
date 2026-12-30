@@ -33,9 +33,43 @@ LEAVES OUT    Hoods, robes, bare feet, uniform, sandals, one colour for all, any
 | d | woman, east Asian | 38 | small, slight, 1.57 m | black, to the jaw | jumper, thermals, slippers |
 | e | man, Levantine | 66 | heavy, stooped, 1.71 m | thin on top, grey | jumper, work trousers, slippers |
 | f | woman, West African | 52 | broad, 1.68 m | cropped | roll-neck, work trousers, boots |
-| g | man, Slav | 57 | tall, gaunt, 1.88 m | brown, receding | thermal top, work trousers, socks |
+| g | man, Slav | 57 | tall, gaunt, 1.88 m | brown, receding | jumper, work trousers, socks |
 | h | woman, Korean | 24 | slim, 1.66 m | black, tied high | jumper, work trousers, boots |
-| i | man, Irish | 27 | big shoulders, 1.83 m | red-brown | jumper, thermals, socks |
+| i | man, Irish | 27 | big shoulders, 1.83 m | red-brown | jumper, work trousers, boots |
 | j | girl | 13 | 1.50 m, thin | brown, tied | jumper handed down, thermals, socks |
 
+Each comes twice over: a second head of hair or a cap, other shoes, other wool, and the other way round.
+
 A child's drawings hang in the homes, so there was one. She is always dressed as the others are, and her jumper is too big for her.
+
+## How they are made
+
+All of it by script, in game/tools, and none of what comes out is in git:
+
+1. `blender/folk_bodies.py`: ten bodies out of MPFB 2, a Blender add-on, each scaled to its height, with a skeleton and with the eyelids most of the way down.
+2. `blender/folk_cut.py`: a jumper and trousers cut out of a body. All ten have the same corners in the same order, so what is cut once fits all.
+3. `blender/folk_pose.py`: how each stands, sits, gets up and walks. Own work: figures for hips, feet and hands, and the joints follow.
+4. `blender/folk_cloth.py`: trousers, then jumper over them, then blanket over both, worked out as cloth over twenty seconds of going about.
+5. `folk_threads.py`: knitting, thermal, drill and blanket wool, drawn stitch by stitch; darns, patches, a name tape. `blender/folk_hair.py`: hair and caps.
+6. `blender/folk_small.py`: collars, cuffs, socks, slippers, boots, a cup. `blender/folk_beds.py`: those still asleep, and beds that somebody has left.
+7. `blender/folk_pack.py`, then `folk_make.gd`: into what the game loads. Where every corner of the cloth is goes on a page, picture by picture, and
+   `kit/folk_cloth.gdshader` reads it; heads, hands and shoes hang from a few bones on a second, very small page.
+
+```
+FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_bodies.py          (MPFB 2 enabled)
+FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_cloth.py -- a      (each of a to j; an hour or so, several at once)
+FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_beds.py -- lies0   (each of lies0 to lies5, empty0 to empty2; then -- pack)
+FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_pack.py -- a       (each)
+python game/tools/folk_threads.py; python game/tools/blender/folk_hair.py game/assets/models/folk/strands.png
+FOLK_WORK=<folder> godot --headless --path game -s tools/folk_make.gd
+```
+
+## What is whose
+
+| What | From | Licence | In the game? |
+|---|---|---|---|
+| Base body, its skeleton's weights and its shape targets | MakeHuman core assets, as they come inside MPFB 2.0.18 | CC0 (makehumancommunity.org says so of the core assets) | Yes, changed: heads and hands |
+| MPFB 2 itself | makehumancommunity.org / static.makehumancommunity.org | GPL 3 | No. Used as a tool; none of its code is here |
+| Clothes, hair, caps, shoes, weaves, darns, movement, skin | Made for this, by the scripts above | Own | Yes |
+
+Nothing else was used. MakeHuman's packs of clothes, hair and skins were not taken: many are CC-BY, and the servers that hold them ask not to be fetched from by programs.

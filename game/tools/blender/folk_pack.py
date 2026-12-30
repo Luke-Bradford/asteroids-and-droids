@@ -341,11 +341,12 @@ def cloth_shape(c, normals):
         luv, isle, fst = unwrap(co, faces, cut.seams, grain)
         t = g_.w @ tw
         near_co.append(x0), near_t.append(t)
-        rims = K.rows_of(cut, 9)
-        size = np.median(np.linalg.norm(co[[f[0] for f in faces]] - co[[f[1] for f in faces]], axis=1))
+        rims = K.rows_of(cut, 14)
         rims.sort(key=lambda z: -co[z[0], 2].mean())
-        ed = np.min([d for _, d in (rims[1:] if kind == "top" else rims[1:])], axis=0) * size
-        ed = np.minimum(ed, 0.12)
+        ed = np.full(len(co), 0.12)
+        for z, d in rims[1:]:
+            on = np.nonzero(d < 99)[0]
+            ed[on] = np.minimum(ed[on], np.sqrt(((co[on][:, None] - co[z][None]) ** 2).sum(-1).min(1)))
         fi = np.repeat(np.arange(len(faces)), [len(f) for f in faces])
         corner = np.concatenate([np.asarray(f) for f in faces])
         fmend, me = np.zeros(len(faces), int), np.full((len(corner), 2), 9.0)
@@ -509,7 +510,7 @@ def solid_shape(pieces):
     order = np.argsort(-held, 1)[:, :2]
     a, b = np.take_along_axis(held, order, 1).T
     turn = np.array([{"neck_01": (1, 0.5), "head": (1, 1)}.get(x, (0, 0) if x.startswith(("foot", "ball")) else (1, 0)) for x in BONES], float)
-    w = held / held.sum(1, keepdims=True)
+    w = held / np.maximum(held.sum(1, keepdims=True), 1e-9)
     return dict(co=co, n=n, uv=uv, shade=shade, hair=hair, stuff=stuff, bones=np.stack([order[:, 0], order[:, 1], b / np.maximum(a + b, 1e-9)], 1), turn=w @ turn, tris=np.concatenate(tr), part=np.concatenate(part))
 
 
@@ -584,7 +585,7 @@ def pack(k):
     skull = H.Skull(b, canon)
     stand = Q.V(0, 0, 0)
     posed0 = (P[first], G[first])
-    common = hands(b, rig, posed0) + S.cuffs(b)
+    common = hands(b, rig, rig.pose(way.stands(0))) + S.cuffs(b)
     if way.arms == "cup":
         for co, f, uv, sh, st in S.cup():
             common.append(S.piece(co, f, uv, sh, {"cup": 1.0}, st))
