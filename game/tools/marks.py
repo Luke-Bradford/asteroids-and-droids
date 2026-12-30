@@ -2973,6 +2973,9 @@ def repair():
     yield "small_hands", small_hands(6)
     yield "runs", ran_down(12)
     yield "splash", thrown_up(9)
+    yield "lift_b", worn(words(["LIFT", "HERE"], STENCIL, 110, (26, 27, 27), middle=True, gap=0.95, much=0.0, spread=3), 0.16, 60)
+    yield "row_a", screwed(3, (2,))
+    yield "row_b", screwed(4, ())
 
 
 def hauler():
@@ -3043,6 +3046,28 @@ def thrown_up(seed, w=560, h=190):
     img[..., :3] = np.array((62, 55, 45)) * (0.8 + 0.4 * noise(w, h, 30, 3))[..., None]
     img[..., 3] = np.clip(much, 0, 1) * np.clip(np.minimum(x, w - 1 - x) / 50, 0, 1) * np.clip(y / 6, 0, 1) * 225
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def screwed(seed, lost, n=6, w=900, h=36):
+    """Small screws along the edge of a cover, `n` of them to 220 mm, too small to be worth drawing any other way: a dark ring, a head, the slot that
+    a key goes in. `lost`: holes."""
+    q = random.Random(seed)
+    k4 = 4
+    img = Image.new("RGBA", (w * k4, h * k4), (30, 28, 25, 0))
+    d = ImageDraw.Draw(img)
+    for k in range(n):
+        x, y, r = ((k + 0.5) * w / n + q.uniform(-3, 3)) * k4, (h / 2 + q.uniform(-1, 1)) * k4, 11 * k4
+        for e in range(6, 0, -1):
+            d.ellipse([x - r - e * k4, y - r - e * k4, x + r + e * k4, y + r + e * k4], fill=(34, 30, 25, 30 + 28 * (6 - e)))
+        if k in lost:
+            d.ellipse([x - r * 0.8, y - r * 0.8, x + r * 0.8, y + r * 0.8], fill=(8, 8, 8, 255))
+            continue
+        t = q.choice((118, 126, 96, 84))
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(t, t - 2, t - 7, 255))
+        d.ellipse([x - r * 0.8, y - r * 0.8, x + r * 0.8, y + r * 0.8], fill=(t + 16, t + 14, t + 8, 255))
+        a = q.uniform(0, 1)
+        d.polygon([(x + r * 0.45 * math.cos(a + i * math.tau / 6), y + r * 0.45 * math.sin(a + i * math.tau / 6)) for i in range(6)], fill=(10, 10, 10, 255))
+    return img.resize((w, h), Image.LANCZOS)
 
 
 def small_hands(seed, w=480, h=480):
