@@ -55,6 +55,8 @@ func _initialize() -> void:
 	# The forty's room with its door open: down the middle, between the berths, the table, both ends, and close to what is written.
 	if OS.get_environment("ONLY") == "forty":
 		var f := g.sim.forty; f.trust = MillForty.OPENS; f.weld = 1.0; f.open = 1.0; f.up = 1; g.sim.flags.forty = true; g.body.position = MillFortyRoom.AT + Vector3(-0.5, 0.05, 1.4); g._was_at = g.body.position; for n in 90: await process_frame
+		for p in g.forty.folk: p.queue_free()  # they move, and flat paint knows nothing of where to
+		g.forty.folk.clear(); g.forty.set_process(false); g.forty.set_physics_process(false)
 		for q: Vector3 in [Vector3(-0.35, 1.32, 1.2), Vector3(0.35, 1.32, 1.9), Vector3(0.75, 1.1, 2.9), Vector3(0.75, 1.32, 4.4), Vector3(-1.3, 1.1, 3.7), Vector3(-2.4, 2.4, 1.4), Vector3(1.6, 2.3, 1.6), Vector3(0.0, 1.32, 6.2), Vector3(0.7, 2.4, 7.0), Vector3(-0.7, 2.4, 11.0), Vector3(0.0, 1.32, 12.5), Vector3(0.9, 0.5, 9.0), Vector3(-0.9, 0.5, 14.0), Vector3(0.0, 1.32, 17.6), Vector3(-0.9, 1.2, 19.2), Vector3(1.2, 1.5, 19.2)]: tom.append(MillFortyRoom.AT + q)
 	# The Gate's ring: the porch, all round the house, the walk with its blind half out, the wrists, the yard.
 	if OS.get_environment("ONLY") == "ring":
