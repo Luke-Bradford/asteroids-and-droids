@@ -249,6 +249,58 @@ def clear_of(rows, tree_, by, times=1):
     return q
 
 
+def over(rows, flap, under, gap, much, reach=0.06, times=6):
+    """What hangs over the rest of the same cloth lies outside all of it, by `gap`: the threads of `flap` over those of `under` (slices across it),
+    as far as `much` says for each point. It goes through nowhere, and comes out of its fold in one clean line."""
+    q, (n, m, _) = rows.copy(), rows.shape
+    a, b = under.start, min(under.stop, m)
+    for _ in range(times):
+        spots = [Vector(c) for c in q[:, a:b].reshape(-1, 3)]
+        w = b - a
+        below = BVHTree.FromPolygons(spots, [(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(n - 1) for i in range(w - 1)])
+        push = np.zeros_like(q)
+        for j in range(n):
+            for i in range(flap.start, flap.stop):
+                if much[j, i] <= 0:
+                    continue
+                spot, out, _, _ = below.find_nearest(Vector(q[j, i]), reach)
+                if spot is not None:
+                    off = Vector(q[j, i]) - spot
+                    high = off.dot(out)
+                    if high < gap and (off - out * high).length < 0.02:  # only over it, and not beyond its edge
+                        push[j, i] = out * (gap - high)
+        if not push.any():
+            break
+        q += np.maximum(np.abs(push), np.abs(smoothed(push, 6))) * np.sign(np.where(push != 0, push, smoothed(push, 6))) * much[..., None]
+    return q
+
+
+def flat_edge(rows, step, much, cuts=5):
+    """The first `cuts` threads along its short edge lie on from those beside them, as far apart as they are woven: a bound edge does not crumple.
+    `much` for each row."""
+    q = rows.copy()
+    way = smoothed(q[:, cuts:cuts + 1] - q[:, cuts + 5:cuts + 6], 0)[:, 0]
+    for _ in range(12):
+        way[1:-1] = way[1:-1] * 0.5 + (way[2:] + way[:-2]) * 0.25
+    way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
+    for i in range(cuts):
+        q[:, i] = q[:, i] * (1 - much) + (q[:, cuts] + way * step * (cuts - i)) * much
+    return q
+
+
+def tangled(rows, apart=3):
+    """1 where the cloth goes through itself, and less the further from there."""
+    n, m, _ = rows.shape
+    t = BVHTree.FromPolygons([Vector(c) for c in rows.reshape(-1, 3)], [(j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i) for j in range(n - 1) for i in range(m - 1)])
+    at_, many = np.zeros((n, m, 1)), 0
+    for a, b in t.overlap(t):
+        (j, i), (l, k) = divmod(a, m - 1), divmod(b, m - 1)
+        if a < b and max(abs(j - l), abs(i - k)) > apart:
+            at_[j:j + 2, i:i + 2] = at_[l:l + 2, k:k + 2] = 1
+            many += 1
+    return np.clip(smoothed(at_, 6) * 3, 0, 1), many
+
+
 def moved(p, k):
     """How far every point of a piece goes from where it is to where it is at the `k`th other time. A layer of its own: it lives through whatever
     is done to the piece until it is laid out, and `ways_of` makes shapes of it."""

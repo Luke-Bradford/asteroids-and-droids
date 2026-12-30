@@ -1,6 +1,7 @@
 """The Sitter, S-1: it sat beside people while they woke. A piece to every moving part, each round its own joint, standing and facing -z.
 
 blender --background --factory-startup --python tools/blender/sitter.py -- <work.blend>
+and once bake.py has written its marks:  ... --python tools/blender/sitter.py -- <work.blend> aired <sitter_marks.png>
 halls/sitter.json says where each joint is and how it sits; halls/sitter_model.gd puts it together from the same file.
 
 NAME          The Sitter. S-1 on its back; nobody used it.
@@ -382,6 +383,8 @@ def hand():
 KNUCKLES = ((-0.0315, 0.0097, 0.001, 0.95, 6), (-0.0098, 0.0104, 0.008, 1.07, 1.5), (0.0117, 0.0092, 0.004, 0.98, -3), (0.0303, 0.0073, -0.009, 0.76, -9))
 # And how far each first joint stands out of the back of the hand: they lie on an arc, the second highest.
 ARC = (0.0, 0.0022, 0.0004, -0.0042)
+# How far each leans once they are shut: all of them towards the root of the thumb, the least the most.
+SHUT = (-2.5, 1.0, 4.0, 7.5)
 LENGTHS = (0.045, 0.029, 0.023)
 # How they close: for how far the first joints have turned, in degrees, how far the second and the third have. The first line is how they are
 # drawn; the others are shapes of them, "curl20" and so on, and halls/sitter_model.gd mixes them by how far "Fingers" is turned.
@@ -393,8 +396,9 @@ def pinned(finger, k):
     """The frames of a finger's three lengths when all of them are closed as far as the `k`th line of CLOSES says: the outer ones a little further."""
     z, _, low, long, fan = KNUCKLES[finger]
     first, second, third = CLOSES[k]
-    more = (-0.13, 0.0, 0.05, 0.15)[finger]  # no two of them close alike
-    on = at(ARC[finger], -low, z, 0, fan * max(0.15, 1 - max(0, first) / 80), -max(0, first) * more * 0.6)
+    more = (-0.16, 0.0, 0.06, 0.18)[finger]  # no two of them close alike
+    shut = min(1, max(0, first) / 80)
+    on = at(ARC[finger], -low, z, 0, fan * (1 - shut) + SHUT[finger] * shut, -max(0, first) * more * 0.6)
     out = [on]
     for bone_, turn in zip(LENGTHS, (second, third)):
         on = on @ at(0, -bone_ * long, 0, 0, 0, -turn * (1 + more))
@@ -448,8 +452,8 @@ def thumb():
     back = -(faces - down * faces.dot(down)).normalized()
     w = Matrix((back, -down, back.cross(-down))).transposed().to_4x4()
     p.lathe("sit_bare", w @ at(0, 0, 0, 0, FACE), [(0, -0.0125), (0.0085, -0.0122), (0.0122, -0.007), (0.0130, 0), (0.0122, 0.007), (0.0085, 0.0122), (0, 0.0125)], 12)
-    bone(p, w, 0.041, 0.0108, "sit_shell_held")
-    bone(p, w @ at(0, -0.041, 0, 0, 0, -30), 0.032, 0.0101, "sit_bare", True)
+    bone(p, w, 0.046, 0.0108, "sit_shell_held")
+    bone(p, w @ at(0, -0.046, 0, 0, 0, -30), 0.038, 0.0101, "sit_bare", True)
     return p
 
 
@@ -628,7 +632,9 @@ def called(far):
 CUFFS = 7  # how many folds there are in it round the wrist that comes out of it
 FINER = 2  # into how many each thread that falls is cut to be drawn
 STEPS = (-24, 24)  # degrees a leg is off straight below, either way, where the blanket was laid for it
-TUCKED = 0.013  # metres: the solid of its arm is thicker than the arm by more than this
+LIFTED = ("bent_", "holds_", "low_", "palm_", "high_")  # those in which its arm holds the blanket up
+FLAP = (9, 9)  # what hangs down from that arm: so many threads across, and from which down
+TIMES = 6
 GRASP = (-0.030, -0.066)  # the hollow of a shut hand, on the hand's own joint: x and y, the bunch in it running along z
 
 
@@ -826,12 +832,28 @@ def wrapped(obs, fine=0.026):
     # What sags in front of the arm that hangs is one deep fold, without a knot of little ones at the bottom of it.
     sags = drape.np.exp(-(drape.np.linalg.norm(got[0] - drape.np.array(SAG[0]), axis=2, keepdims=True) / SAG[1]) ** 2) * (1 - soft) * (1 - shut)
     got = [g * (1 - sags) + drape.clear_of(drape.smoothed(g, 60), trees[p], 0.008, 2) * sags if p in ("up", "back_", "loose_") or p.startswith("step") else g for g, p in zip(got, ORDER)]
-    # The hem on its arm lies close to that, under what hangs over it, and not up in it.
-    for g, p in zip(got, ORDER):
-        elbow, along_ = where(p, "UpperArm") @ Vector((0, -0.24, 0)), drape.np.array(where(p, "UpperArm").to_3x3() @ Vector((0, 1, 0)))
-        off = g - drape.np.array(elbow)
-        off -= (off @ along_)[..., None] * along_
-        g -= off / drape.np.maximum(drape.np.linalg.norm(off, axis=2, keepdims=True), 1e-6) * TUCKED * soft
+    # What hangs down from its arm hangs outside the rest of it, all the way down, whether that arm is up or not: or it would go through on the way.
+    # In the crook of the arm no fold goes through another.
+    loose = (1 - drape.np.clip(eased_ * 2, 0, 1)) * (1 - shut)
+    flap = drape.np.clip((drape.np.arange(got[0].shape[0]) / FINER - FLAP[1]) / 3, 0, 1)[:, None] * drape.np.clip((FLAP[0] - drape.np.arange(got[0].shape[1]) / FINER) / 4, 0, 1)
+    rows_ = drape.np.arange(got[0].shape[0])[:, None] / FINER
+    edge = drape.np.clip((rows_ - 7) / 9, 0, 1)
+    across = drape.np.arange(got[0].shape[1])[None, :] / FINER
+    crook = (drape.np.clip((rows_ - 0.5) / 4, 0, 1) * drape.np.clip((18 - rows_) / 6, 0, 1) * drape.np.clip((14 - across) / 6, 0, 1))[..., None] * (1 - shut)
+    away = drape.np.min([drape.np.linalg.norm(got[0] - drape.np.array(grasp(z)), axis=2, keepdims=True) for z in (0.0, 0.06, 0.12)], axis=0)
+    crook = crook * drape.np.clip((away - 0.07) / 0.07, 0, 1)
+    for k, p in enumerate(ORDER):
+        for _ in range(TIMES):
+            got[k] = got[k] * (1 - crook) + drape.smoothed(got[k], 16) * crook  # it goes up through the crook in one bend
+            got[k] = drape.over(got[k], slice(0, FLAP[0] * FINER), slice(FLAP[0] * FINER, 40 * FINER), 0.014, flap)
+            knots, many = drape.tangled(got[k])
+            got[k] = got[k] * (1 - knots * loose) + drape.smoothed(got[k], 8) * knots * loose
+            got[k] = drape.flat_edge(got[k], fine / FINER, edge)
+        got[k] = drape.over(got[k], slice(0, FLAP[0] * FINER), slice(FLAP[0] * FINER, 40 * FINER), 0.014, flap)
+        if p not in LIFTED:
+            near = drape.np.exp(-(drape.np.linalg.norm(got[k] - drape.np.array(SAG[0]), axis=2, keepdims=True) / 0.085) ** 2) * (1 - shut)
+            got[k] = got[k] * (1 - near) + drape.clear_of(drape.smoothed(got[k], 60), trees[p], 0.008, 1) * near
+        print("through itself", p, many, "to", drape.tangled(got[k])[1])
     # A step moves the cloth below its hips, and nothing above.
     low = drape.np.clip((1.02 - got[0][..., 1:2]) / 0.22, 0, 1)
     got = [got[0] + (g - got[0]) * low * low * (3 - 2 * low) if p.startswith("step") else g for g, p in zip(got, ORDER)]
@@ -846,7 +868,7 @@ def wrapped(obs, fine=0.026):
 
 SAG = ((0.125, 0.905, -0.22), 0.075)  # where the blanket sags in front of its right arm while that hangs, and how far about
 PLEATS = (  # from the fist to where: across and up from it, in metres; how far one is from the next out there, and how deep they are
-    ((-0.150, 0.240), 0.092, 0.023), ((0.150, 0.235), 0.086, 0.023), ((-0.030, -0.430), 0.084, 0.026), ((-0.185, -0.360), 0.092, 0.024), ((0.100, -0.330), 0.084, 0.020))
+    ((-0.150, 0.240), 0.092, 0.026), ((0.150, 0.235), 0.086, 0.026), ((-0.030, -0.520), 0.084, 0.034), ((-0.200, -0.450), 0.092, 0.031), ((0.110, -0.420), 0.084, 0.028))
 
 
 def pleated(g, hub):
@@ -868,6 +890,7 @@ def pleated(g, hub):
         total += w * much * (0.8 + 0.55 * drape.rounded(math.tau * lie + k * 1.3) + 0.45 * np.sin(math.tau * lie + k * 1.3))
         share += w
         first = w if k == 0 else first
+    total = total * np.clip((g.shape[0] - 1 - np.arange(g.shape[0])[:, None]) / FINER / 7, 0.25, 1)  # flatter where it is bound
     return (total / np.maximum(share, 1) * front)[..., None], drape.smoothed((np.clip(share, 0, 1) * front)[..., None], 3), drape.smoothed((first * front)[..., None], 6)
 
 
@@ -875,9 +898,9 @@ def handful(p):
     """What of it is in the fist: both edges, taken up in pleats. It goes in under the thumb and out below the little finger, and stands up out of
     the fist by two fingers, a thick knot of it: what goes on from there is the blanket's own, see `pleated`. On the joint of the torso, as the rest."""
     # Along the hollow of the hand, from below: how far along, how fat, how deep its pleats; then the way it falls over at the top, and back in.
-    line = [(0.066, 0.005, 0.10), (0.061, 0.013, 0.14), (0.052, 0.017, 0.16), (0.042, 0.018, 0.14), (0.0, 0.017, 0.08), (-0.040, 0.019, 0.12), (-0.054, 0.025, 0.20)]
-    line += [(-0.063, 0.029, 0.24), (-0.072, 0.033, 0.27), (-0.080, 0.034, 0.29), (-0.087, 0.031, 0.30), (-0.091, 0.025, 0.32)]
-    inside = [(-0.091, 0.017, 0.34), (-0.086, 0.010, 0.30), (-0.080, 0.004, 0.10)]
+    line = [(0.070, 0.005, 0.10), (0.066, 0.014, 0.14), (0.058, 0.019, 0.16), (0.045, 0.020, 0.14), (0.030, 0.019, 0.12), (0.021, 0.018, 0.10), (0.010, 0.018, 0.08), (0.0, 0.017, 0.08), (-0.040, 0.019, 0.12), (-0.054, 0.026, 0.20)]
+    line += [(-0.063, 0.032, 0.24), (-0.072, 0.037, 0.27), (-0.080, 0.039, 0.29), (-0.087, 0.036, 0.30), (-0.091, 0.029, 0.32)]
+    inside = [(-0.091, 0.019, 0.34), (-0.086, 0.010, 0.30), (-0.080, 0.004, 0.10)]
 
     def at_(z, a):
         up = max(0.0, -z - 0.050)
@@ -886,7 +909,11 @@ def handful(p):
     def ring_(z, r, deep, a):
         c, wide, long, high, much = at_(z, a)
         q = r * (1 + deep * (float(drape.rounded(a * 4 + z * 9 + 0.7 * math.sin(a))) * 0.62 + float(drape.rounded(a * 7 - z * 13 + 1)) * 0.16 + math.sin(a * 2 + 1.3 - z * 10) * 0.30))
-        return c, c + Vector((q * math.cos(a) * wide, q * math.sin(a) * long, high * much))
+        # It wells out past the ends of its fingers, under the thumb, and each of them sinks into it.
+        wells = min(1, max(0, (z + 0.012) / 0.022)) * min(1, max(0, (0.070 - z) / 0.022)) * max(0.0, -math.cos(a)) ** 1.5
+        out = 0.016 * wells
+        wells *= 0.034 + 0.007 * math.cos((z - 0.021) / 0.0186 * math.tau)
+        return c, c + Vector((q * math.cos(a) * wide - wells, q * math.sin(a) * long - out, high * much))
     rolled(p, line, inside, ring_, 48)
 
 
@@ -1022,7 +1049,53 @@ def draw():
     return obs
 
 
+def aired(page):
+    """What is shut in a fold only while its arm hangs is not black in there when that goes up: on the page of marks, wool that moves with the arm is
+    half as sheltered, and half as dark, as bake.py found it. Run on the work once its marks are baked: ... -- <sitter.blend> aired <sitter_marks.png>"""
+    np = drape.np
+    me = bpy.data.objects["S1_BlanketStanding"].data
+    told = [k for k in me.shape_keys.key_blocks if k.name.startswith(("bent", "arm"))]
+    lies = lambda k: np.array([c for v in k.data for c in v.co]).reshape(-1, 3)
+    rest = lies(me.shape_keys.key_blocks[0])
+    moves = np.clip(np.max([np.linalg.norm(lies(k) - rest, axis=1) for k in told], axis=0) / 0.12, 0, 1)
+    img = bpy.data.images.load(page)
+    img.colorspace_settings.name = "Non-Color"
+    size = img.size[0]
+    px = np.empty(size * size * 4, "f4")
+    img.pixels.foreach_get(px)
+    px, much = px.reshape(size, size, 4), np.zeros((size, size), "f4")
+    me.calc_loop_triangles()
+    uv = me.uv_layers["page"].data
+    for tri in me.loop_triangles:
+        q = np.array([uv[i].uv for i in tri.loops]) * size - 0.5
+        lo, hi = np.maximum(np.floor(q.min(0)).astype(int), 0), np.minimum(np.ceil(q.max(0)).astype(int), size - 1)
+        (ax, ay), (bx, by) = q[1] - q[0], q[2] - q[0]
+        whole = ax * by - ay * bx
+        if abs(whole) < 1e-9:
+            continue
+        y, x = np.mgrid[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1]
+        s_, t_ = ((x - q[0][0]) * by - (y - q[0][1]) * bx) / whole, ((y - q[0][1]) * ax - (x - q[0][0]) * ay) / whole
+        a, b, c = moves[list(tri.vertices)]
+        on = (s_ > -0.02) & (t_ > -0.02) & (s_ + t_ < 1.02)
+        there = much[lo[1]:hi[1] + 1, lo[0]:hi[0] + 1]
+        there[on] = np.maximum(there[on], (a + (b - a) * s_ + (c - a) * t_)[on])
+    for _ in range(4):  # and what bake.py laid round the edges of each piece
+        for way in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            near = np.roll(much, way[1], way[0])
+            much = np.where(much > 0, much, near)
+    px[..., 1] *= 1 - 0.55 * much
+    px[..., 2] += (1 - px[..., 2]) * 0.55 * much
+    img.pixels.foreach_set(px.ravel())
+    img.filepath_raw, img.file_format = page, "PNG"
+    img.save()
+    print(f"aired {(much > 0.5).mean() * 100:.0f} % of the page", flush=True)
+
+
 def main(out):
+    if "aired" in sys.argv:
+        bpy.ops.wm.open_mainfile(filepath=out)
+        aired(sys.argv[sys.argv.index("aired") + 1])
+        return
     obs = draw()
     if "look" in sys.argv:  # in one of its poses, for a quick picture
         how = sys.argv[sys.argv.index("look") + 1]
