@@ -7,7 +7,7 @@ func how() -> String: var r := g.sim.reel; return "%s going %.1f, on %.1f of %.1
 
 ## Off the reel, and out along the jib to its tip.
 func _outward() -> void:
-	await put(Vector3(25.3, 0.05, 68.0)); await idle(0.3); await face(MillReel.GRIP); check(g.look.get("what", "") == "reel", "the reel is in view: " + how()); check(g.hud.keys == [["LMB", "Take"]], "one word: %s" % [g.hud.keys]); _still("reel")
+	await put(Vector3(25.3, 0.05, 68.0)); await idle(0.3); await face(MillReel.GRIP); check(g.look.get("what", "") == "reel", "the reel is in view: " + how()); check(_words() == [["LMB", "Take"]], "one word: %s" % [g.hud.keys]); _still("reel")
 	await click(); check(g.floats.tied(), "its end is in hand"); check(g.sim.leaves() != "", "and the ship stays")
 	await put(Vector3(25.6, 0.05, 67.2)); await face(MillReel.JIB.at(1.3)); check(g.look.get("what", "") == "line" and g.look.rope == MillReel.JIB, "the jib to hold: " + how()); await click(); check(g.floats.on >= 0.0 and g.floats.rope == MillReel.JIB, "held")
 	key(KEY_SHIFT, true); check(await go(MillReel.EYE, KEY_W, func() -> bool: return g.floats.on >= MillReel.JIB.last() - 0.05, 8.0), "out to its tip: " + how()); key(KEY_SHIFT, false); await idle(0.4); check(g.floats.loose() and g.floats.on >= 0.0, "where nothing falls, and still held on: " + how()); _still("tip")
@@ -33,7 +33,7 @@ func _across() -> void:
 	# Home by it.
 	var l := g.sim.reel.span(Vector3.ZERO); await on_span(l, l.last() - 3.0); key(KEY_SHIFT, true); check(await go(MillReel.EYE, KEY_W, func() -> bool: return g.floats.on >= 0.0 and g.floats.rope == MillReel.JIB, 40.0), "back along it to the jib, and on to that: " + how())
 	check(await go(MillReel.AT + Vector3(-3, 1.2, 0), KEY_W, func() -> bool: return g.floats.on < 0.0, 12.0), "to the deck: " + how()); key(KEY_SHIFT, false); await idle(0.8); check(g.body.position.y > -0.2 and g.body.position.y < 0.5 and g.body.position.x < 27.6, "and standing on it: " + how())
-	await put(Vector3(25.3, 0.05, 68.0)); await face(MillReel.GRIP); check(g.hud.keys == [["E", "Call in"]], "it can be called in: %s" % [g.hud.keys]); await tap(KEY_E); check(not g.sim.reel.fast, "it lets go"); check(await until(func() -> bool: return g.sim.reel.is_home(), 20.0), "and runs home"); check(g.sim.leaves() == "", "the ship may go"); await idle(0.5); _still("home")
+	await put(Vector3(25.3, 0.05, 68.0)); await face(MillReel.GRIP); check(_words() == [["E", "Call in"]], "it can be called in: %s" % [g.hud.keys]); await tap(KEY_E); check(not g.sim.reel.fast, "it lets go"); check(await until(func() -> bool: return g.sim.reel.is_home(), 20.0), "and runs home"); check(g.sim.leaves() == "", "the ship may go"); await idle(0.5); _still("home")
 
 
 func on_span(l: MillSpan, t: float) -> void: await put(l.at(t) + Vector3(0, -MillGame.EYE if not g.climbing() else 0.0, 0)); g.floats.take(t, l); await frames(20)

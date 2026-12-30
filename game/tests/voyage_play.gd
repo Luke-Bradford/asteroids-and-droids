@@ -68,12 +68,15 @@ func _bright() -> void:
 	var most := 0.0; var best := 0.0
 	for k in 72: var a := k * TAU / 72.0; gl.turn = a; if g.lee._falls(Vector3.ZERO) > most: most = g.lee._falls(Vector3.ZERO); best = a
 	gl.turn = best; await idle(0.4); _still("aft_lit"); await face(Vector3(30, 2, 20)); await idle(0.4); _still("deck"); check(g.sun.light_energy > least * 20.0 and least < 0.1, "the tear goes over her deck: %.2f, and %.2f between" % [g.sun.light_energy, least])
-	await face(MillParasol.PLACE); await idle(0.4); check("Cross" in key_look(), "she offers to take one over: %s" % [key_look()]); await tap(KEY_E); check(g.floats.over.on == MillOver.OUT, "off it goes"); var n := 0
+	await face(MillParasol.PLACE); await idle(0.4); var small := g.sim.add("PartFuse", g.body.position + Vector3(0, 1, 0)); g._embody(small); g.grab(small); await idle(0.3); check(g.carrying == small, "a fuse in the hand")
+	check("Cross" in key_look(), "she offers to take one over: %s" % [key_look()]); await tap(KEY_E); check(g.floats.over.on == MillOver.OUT, "off it goes"); var n := 0; var asked := 0.0; var lost: Array = []
 	while g.floats.over.on != MillOver.NOT:
+		if g.sim.time - asked > 1.0: asked = g.sim.time; g.keep(); if not MillSim.new().restore(JSON.parse_string(JSON.stringify(g.sim.save()))): lost.append(g.body.position.round())
 		await process_frame; var o := g.floats.over; if o.on == MillOver.NOT: break
 		if o.age < o.takes - MillOver.TURNS: var d := MillParasol.PLACE - g.camera.position; g.pitch = lerp_angle(g.pitch, atan2(d.y, Vector2(d.x, d.z).length()), 0.05); g.yaw = lerp_angle(g.yaw, atan2(-d.x, -d.z), 0.05)
 		if o.age > n * 10.0 + 2.0: _still("over%d" % n); n += 1
 		if o.takes - o.age < 0.08: _still("before")
+	check(lost.is_empty(), "the ship can be put away and taken up at any moment of it, but for: %s" % [lost]); check(g.carrying == small, "and it is still in the hand"); g.let_go()
 	await frames(2); _still("after"); check(g.body.position.distance_to(MillParasol.AT + MillParasol.PORCH) < 0.8, "it is let go of outside the lock: %s" % (g.body.position - MillParasol.AT)); await idle(1.5); check(g.floats.footed, "on its feet"); print("  aim ", s.aim()); check(s.aim()[0] == "Get in at the ward", "with something to do")
 	await face(MillParasol.AT + Vector3(0, 30, 0)); await idle(0.5); _still("mast"); await put(MillParasol.AT + Vector3(-9.6, -0.4, -10)); await face(MillParasol.AT + Vector3(-40, -260, -10)); await idle(0.5); _still("home")
 	await put(MillParasol.AT + MillParasol.PORCH); await face(MillParasol.AT + Vector3(9.2, 1, -40)); await idle(0.6); check("Cross" in key_look(), "and may go home: %s" % [key_look()]); await tap(KEY_E); await idle(6.0); _still("leaves"); await until(func() -> bool: return g.floats.jets.brought == MillJets.NOT, 120.0); await idle(2.0); check(g.body.position.distance_to(g.floats.stood) < 3.0, "and is home: %s" % g.body.position); _still("back")
