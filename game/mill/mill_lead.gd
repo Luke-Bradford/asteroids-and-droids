@@ -23,8 +23,10 @@ func setup(g: MillGame) -> void: game = g; add_child(_stones); _aboard()
 
 
 static func _plate(on: Node3D, k: int, at: Transform3D, deep: float) -> void:
-	var c := CylinderMesh.new(); c.top_radius = 0.50; c.bottom_radius = 0.56; c.height = deep; c.radial_segments = 36; var m := MeshInstance3D.new(); m.mesh = c; m.material_override = Hall.paint("accent", false, 0.25); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	m.transform = at * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.142 - deep * 0.5)); on.add_child(m); var b := MillSolid.box(on, Vector3.ONE, Vector3.ZERO); b.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.142 - deep * 0.5)); ((b.get_child(0) as CollisionShape3D).shape as BoxShape3D).size = Vector3(1.0, 1.0, deep); b.set_meta(POST, k)
+	if k == 0: # the one at the ring is drawn with the stand it is on: MillRingLook.walk
+		var c := CylinderMesh.new(); c.top_radius = 0.50; c.bottom_radius = 0.56; c.height = deep; c.radial_segments = 36; var m := MeshInstance3D.new(); m.mesh = c; m.material_override = Hall.paint("accent", false, 0.25); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		m.transform = at * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.142 - deep * 0.5)); on.add_child(m)
+	var b := MillSolid.box(on, Vector3.ONE, Vector3.ZERO); b.transform = at * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.142 - deep * 0.5)); ((b.get_child(0) as CollisionShape3D).shape as BoxShape3D).size = Vector3(1.0, 1.0, deep); b.set_meta(POST, k)
 
 
 ## The last coil's two leads come down to it, and two feet hold it up.
@@ -52,6 +54,6 @@ static func says(k: int) -> String:
 
 func _stone(k: int) -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 900 + k; var big := Vector3(0.36, 0.30, 0.22); var at := MillGate.AT + Vector3(FROM_X - EACH * (k % ROOM), MillRing.WALK_Y + big.y * 0.5, MillRing.WALK_Z - 0.72); var n := Node3D.new(); n.transform = Transform3D(Basis(Vector3.UP, r.randf_range(-0.22, 0.22)), at); _stones.add_child(n)
-	var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = big; m.mesh = b; m.material_override = Hall.paint("liner", false, 0.4); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; n.add_child(m); MillSolid.box(n, big, Vector3.ZERO)
+	var m := MillRingLook.near().put("StoneNamed"); m.position.y = -big.y * 0.5; m.set_instance_shader_parameter("which", float(k)); n.add_child(m); MillSolid.box(n, big, Vector3.ZERO)
 	for f: Array in [[says(k), Transform3D(Basis.IDENTITY, Vector3(0, 0, big.z * 0.5 + 0.002)), 0.00074], [str(KG), Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, big.y * 0.5 + 0.002, 0)), 0.0018]]:
 		var l := Label3D.new(); l.text = f[0]; l.font_size = 64; l.pixel_size = f[2]; l.modulate = Color(0.05, 0.05, 0.05); l.outline_size = 0; l.shaded = true; l.double_sided = false; l.line_spacing = -6; l.transform = f[1]; n.add_child(l)

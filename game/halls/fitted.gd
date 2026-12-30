@@ -48,6 +48,8 @@ var _dark := false
 var _out: Array = []
 ## All of it is out under the Parasol's shade, where the sun comes round: see kit/shaft.gdshaderinc.
 var _shaft := false
+## Or out at the Gate's ring, where the sun is all the light there is, and what the sun lies on: see kit/ring.gdshaderinc.
+var _ring := false
 var _second := STAIR
 var _exposed := EXPOSED
 ## The sheet its paint and labels are cut from: its own, if tools/marks.py drew it one.
@@ -61,7 +63,7 @@ func _init(name: String, folder := "") -> void:
 	if _dress.is_empty(): _dress = JSON.parse_string(FileAccess.get_file_as_string(DRESS))
 	_as = table(name)
 	if _paints.is_empty(): _paints = JSON.parse_string(FileAccess.get_file_as_string(PAINTS))
-	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _dark = told.has("dark"); _lent = told.get("lent", ""); _out = told.get("outside", []); _shaft = told.has("shaft"); if _alone: _second = FLAME
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_from + name + ".json")); _on = told.pieces; lit = told.lit; lane = Vector2(told.lane[0], told.lane[1]); reach = told.get("reach", reach); _exposed = EXPOSED * float(told.get("bright", 1.0)); _airy = _airy or told.has("airy"); _alone = told.has("airy"); _dark = told.has("dark"); _lent = told.get("lent", ""); _out = told.get("outside", []); _shaft = told.has("shaft"); _ring = told.has("ring"); if _alone: _second = FLAME
 	var root := (load(_from + name + ".glb") as PackedScene).instantiate()
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): pieces[String(m.name)] = m.mesh
 	root.free()
@@ -112,7 +114,7 @@ func of(what: String, page: String, across: float) -> Material:
 	else:
 		# Cloth has every crease of it on a page, where there is one.
 		var creased: bool = p.has("cloth") and ResourceLoader.exists(_from + page + "_folds.png")
-		m = _shader("res://kit/skin_folds.gdshader" if creased else "res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
+		m = _shader("res://kit/skin_folds.gdshader" if creased else "res://kit/skin_curls.gdshader" if p.has("curls") else "res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
 		if creased: m.set_shader_parameter("folds", load(_from + page + "_folds.png"))
 		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, load(dir + part + ".jpg"))
 		m.set_shader_parameter("age", load("res://assets/marks/age.png")); m.set_shader_parameter("marks", load(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)
@@ -122,7 +124,7 @@ func of(what: String, page: String, across: float) -> Material:
 
 
 func _shader(path: String, page: String) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load(path.replace(".gdshader", "_shaft.gdshader") if _shaft else path.replace(".gdshader", "_outside.gdshader") if page in _out else path)
+	var m := ShaderMaterial.new(); m.shader = load(path.replace(".gdshader", "_shaft.gdshader") if _shaft else path.replace(".gdshader", "_ring.gdshader") if _ring else path.replace(".gdshader", "_outside.gdshader") if page in _out else path)
 	if _airy: m.set_shader_parameter("by_air", true); return m
 	if _dark: return m
 	for part: String in ["lamps", "stair"]: m.set_shader_parameter(part, load(_from + page + "_" + part + ".exr"))
@@ -160,7 +162,7 @@ func light_up(into: Node3D, room: AABB, at := Vector3.ZERO, each := 1000.0, eye 
 		var a := AreaLight3D.new(); a.position = Vector3(l[0], l[1], l[2]); a.basis = Basis.looking_at(Vector3.DOWN, Vector3(l[3], l[4], l[5])); a.set("area_size", Vector2(0.07, l[6])); a.set("area_range", reach); a.set("area_attenuation", 1.0); a.set("area_normalize_energy", true)
 		# Many small lamps: those far off are dropped, for each costs half a millisecond, and past a dozen or so their shadows push one another out and are drawn anew each frame.
 		if reach < 16.0: a.distance_fade_enabled = true; a.distance_fade_begin = 24.0; a.distance_fade_length = 8.0; a.distance_fade_shadow = 12.0
-		a.light_color = _colour(_paints[l[7] if l.size() > 7 else "strip"]); a.shadow_enabled = true; a.shadow_bias = 0.03; a.light_volumetric_fog_energy = 0.3; into.add_child(a); _lights.append(a)
+		a.light_color = _colour(_paints[l[7] if l.size() > 7 else "strip"]); a.set_meta("gives", float(_paints[l[7] if l.size() > 7 else "strip"].get("gives", 1.0))); a.shadow_enabled = true; a.shadow_bias = 0.03; a.light_volumetric_fog_energy = 0.3; into.add_child(a); _lights.append(a)
 	var many := maxi(1, roundi(room.size.z / each))
 	for k in many:
 		var p := ReflectionProbe.new(); p.size = Vector3(room.size.x, room.size.y, room.size.z / many); p.position = Vector3(room.get_center().x, room.get_center().y, room.position.z + p.size.z * (k + 0.5)); p.origin_offset = eye; p.box_projection = true; p.interior = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.max_distance = 60.0; into.add_child(p); _probes.append(p)
@@ -188,6 +190,6 @@ func shine(lamps: float, stair: float) -> void:
 	for m: Material in _made.values(): if m is ShaderMaterial: m.set_shader_parameter("lamps_on", lamps * _exposed); m.set_shader_parameter("stair_on", stair * _second)
 	for m: ShaderMaterial in _strips: m.set_shader_parameter("glow", GLOW * lamps * float(m.get_meta("bright")))
 	for m: ShaderMaterial in _flames: m.set_shader_parameter("glow", GLOW * stair * float(m.get_meta("bright")))
-	for l in _lights: l.visible = lamps > 0.0; l.light_energy = lamps * _exposed * FROM_LAMP
+	for l in _lights: l.visible = lamps > 0.0; l.light_energy = lamps * _exposed * FROM_LAMP * float(l.get_meta("gives", 1.0))
 	for m: StandardMaterial3D in _small: m.emission_enabled = lamps > 0.0
 	_stale = true # a mirror is taken again when what it shows has stopped changing

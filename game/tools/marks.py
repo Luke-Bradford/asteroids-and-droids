@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|parasol_left]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|parasol_left|weigh_house|ring]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -1857,6 +1857,7 @@ LETTERS = {
     "i": "26 20;28 29", "j": "36 3-1 1-3;38 39", "k": "09 00;46 03 50", "l": "19 11 30", "m": "06 00;04 26 34 30;34 56 64 60", "n": "06 00;04 36 54 50", "o": "26 05 02 20 42 45 26", "p": "06 0-3;04 36 53 30 01", "q": "55 26 03 20 53;56 5-3",
     "r": "06 00;04 26 45", "s": "55 26 05 43 20 01", "t": "28 21 40;06 46", "u": "06 02 20 53;56 50", "v": "06 20 46", "w": "06 10 34 50 66", "x": "06 40;46 00", "y": "06 23;56 0-3", "z": "06 46 00 50",
     ".": "10 11", " ": "", "7": "09 69 20", "'": "19 17",
+    "0": "39 17 04 12 30 52 64 57 39", "1": "17 39 30", "2": "07 29 49 57 55 00 60", "3": "08 39 57 35 53 30 01", "4": "49 03 63;46 40", "6": "59 26 03 11 30 52 44 25 04",
 }
 ROUND = set("BCDGJOPQRSUabcdefghjmnopqrstuwy")
 # Whose hand: letters (print is stiff, script leans and runs), how high in mm, lean, how wide, how it wanders, how hard it presses, how far apart. And
@@ -1868,7 +1869,7 @@ HANDS = {
     "COOK": (72, -0.06, 1.00, 1.3, 1.50, 1.12, "gate"), "Rosa M.": (50, 0.24, 0.90, 0.9, 0.78, 1.10, "row"), "PEARL 7": (64, -0.03, 0.96, 3.4, 1.00, 1.25, "child"), "Pearls dad": (46, 0.10, 0.84, 1.0, 1.05, 1.04, "gate"),
     "Yusuf": (56, -0.10, 0.90, 0.8, 0.88, 1.10, "threes"), "HAAKON": (56, 0.0, 0.76, 0.5, 1.10, 1.24, "gate"), "Lindiwe": (52, 0.20, 0.82, 0.6, 0.70, 1.04, "box"), "old Petrov": (42, 0.30, 0.80, 2.4, 0.72, 1.02, "row"),
     "MAREK": (58, 0.08, 0.86, 1.1, 1.30, 1.06, "gate"), "Josune": (56, 0.14, 1.00, 0.7, 0.84, 1.08, "six"), "B. Quist": (48, 0.26, 0.76, 0.9, 0.95, 1.06, "threes"), "Noor": (62, 0.12, 1.04, 0.6, 0.76, 1.12, "gate"),
-    "Ilse": (60, 0.06, 0.90, 1.8, 0.66, 1.14, ""), "Ilse2": (60, 0.06, 0.90, 1.8, 0.80, 1.14, "row"), "S-1": (46, 0.0, 1.0, 0.0, 0.85, 1.0, "even"),
+    "Ilse": (60, 0.06, 0.90, 1.8, 0.66, 1.14, ""), "Ilse2": (60, 0.06, 0.90, 1.8, 0.80, 1.14, "row"), "nurse_": (118, 0.05, 0.86, 0.5, 2.40, 1.10, "six"), "S-1": (46, 0.0, 1.0, 0.0, 0.85, 1.0, "even"),
 }
 # The rails in the order they were woken: how many hours it took. Each name kept count on the next rail. S-1 kept count on the last of all, and
 # ran down first.
@@ -2099,7 +2100,220 @@ def parasol_left():
         yield f"scrape{k}", scraped(k * 46 - 18)
 
 
-SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "parasol_left": (parasol_left, 4096, 1024)}  # what is on it, how wide it is and how high
+def cut_in(lines, size, deep=5, chalk=(205, 202, 190), gap=1.0, name=BOLD, faint=1.0):
+    """Letters cut in stone with a point: one side of each stroke is in shade, the other catches the light, and chalk was rubbed into the foot of it."""
+    f = font(name, size)
+    boxes = [f.getbbox(t) for t in lines]
+    w, step = max(b[2] for b in boxes) + deep * 6, int(size * gap)
+    a = Image.new("L", (w, step * len(lines) + size // 3), 0)
+    for k, t in enumerate(lines):
+        ImageDraw.Draw(a).text(((w - boxes[k][2]) / 2, k * step), t, font=f, fill=255)
+    a = a.filter(ImageFilter.GaussianBlur(deep * 0.35))
+    up, down = (np.asarray(ImageChops.offset(a, d, d), np.float32) / 255 for d in (-max(1, deep // 2), max(1, deep // 2)))
+    on, h, w = np.asarray(a, np.float32) / 255, *a.size[::-1]
+    n, fine = noise(w, h, 40), noise(w, h, 5, 2)
+    full = np.clip(on * 1.4 - 0.2 - np.clip((fine - 0.52) * 2.2, 0, 1) * 0.6 - np.clip((n - 0.55) * 3, 0, 1) * 0.5, 0, 1) * faint
+    dark, light = np.clip(up - on, 0, 1), np.clip(down - on, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array(chalk) * full[..., None] + np.array((24, 23, 22)) * (1 - full)[..., None]
+    img[..., 3] = np.clip(on * (0.55 + 0.4 * full) + dark * 0.55, 0, 1) * 255
+    lit = light > np.maximum(on, dark)
+    img[lit, :3], img[lit, 3] = (150, 146, 138), light[lit] * 90
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def proved(seed, w=220):
+    """A plug of lead, dressed flat with a hammer, and a stamp in it for each time it was proved."""
+    q = random.Random(seed)
+    y, x = np.mgrid[0:w, 0:w].astype(np.float32)
+    d = np.hypot(x - w / 2, y - w / 2) / (w / 2)
+    tone = 92 + (noise(w, w, 26) - 0.5) * 60 + (noise(w, w, 6, 2) - 0.5) * 34
+    img = Image.fromarray(np.clip(tone, 0, 255).astype(np.uint8))
+    f, o = font(BOLD, 34), ImageDraw.Draw(img)
+    for k in range(q.randint(3, 5)):
+        a, r = k * 1.7 + q.uniform(-0.3, 0.3), w * q.uniform(0.17, 0.25)
+        cx, cy = w / 2 + math.cos(a) * r, w / 2 + math.sin(a) * r
+        o.rounded_rectangle((cx - 21, cy - 21, cx + 21, cy + 21), 5, fill=46, outline=150, width=2)
+        o.text((cx - 9, cy - 22), "TWGS"[k % 4], font=f, fill=128)
+    a = np.dstack([np.asarray(img, np.float32) * c for c in (1.0, 1.0, 1.03)] + [np.clip((1 - d) * 40, 0, 1) * 255])
+    a[..., :3] *= np.clip(1.15 - np.exp(-((d - 0.96) / 0.03) ** 2) * 0.8, 0, 1)[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def lain(seed, w=880):
+    """Where a hoop lay on steel for years and was taken up again: its rim worn in, round and round and never twice in one place, and the shoes' four short scars."""
+    q = random.Random(seed)
+    img = Image.new("L", (w, w), 0)
+    d = ImageDraw.Draw(img)
+    for _ in range(46):
+        r, x, y, a = w * 0.44 + q.gauss(0, 4), w / 2 + q.gauss(0, 9), w / 2 + q.gauss(0, 9), q.uniform(0, 360)
+        d.arc((x - r, y - r, x + r, y + r), a, a + q.uniform(30, 150), fill=q.randint(90, 230), width=q.choice((1, 2, 2, 3, 5)))
+    for k in range(4):
+        for _ in range(4):
+            a, r = math.radians(45 + 90 * k + q.gauss(0, 3)), w * 0.33 + q.gauss(0, 5)
+            x, y, s = w / 2 + math.cos(a) * r, w / 2 + math.sin(a) * r, 26
+            d.line((x - s * math.sin(a), y + s * math.cos(a), x + s * math.sin(a), y - s * math.cos(a)), fill=q.randint(50, 120), width=q.choice((1, 2, 3)))
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255
+    y, x = np.mgrid[0:w, 0:w].astype(np.float32)
+    r = np.hypot(x - w / 2, y - w / 2) / w
+    band = np.exp(-((r - 0.44 + (noise(w, w, 150) - 0.5) * 0.02) / 0.028) ** 2) * (0.25 + 0.5 * noise(w, w, 30))
+    on = np.clip(a * (0.35 + 0.9 * noise(w, w, 70)) + band * 0.42, 0, 0.85)
+    return Image.fromarray(np.dstack([np.full((w, w), v, np.float32) for v in (150, 149, 144)] + [on * 255]).astype(np.uint8))
+
+
+def slid_over(seed, w=900, h=220):
+    """Stones pushed and dragged one way over a plate, year after year: long bright scores, all but side by side."""
+    q = random.Random(seed)
+    img = Image.new("L", (w, h), 0)
+    for _ in range(120):
+        y, x, long = q.gauss(h / 2, h * 0.17), q.uniform(-60, w), q.uniform(60, w * 0.6)
+        ImageDraw.Draw(img).line([(x, y), (x + long, y + q.gauss(0, 7))], fill=q.randint(40, 210), width=q.choice((1, 1, 2, 2, 4)))
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255 * (0.4 + 0.9 * noise(w, h, 60))
+    x = np.linspace(0, 1, w)[None]
+    a *= np.clip(np.minimum(x, 1 - x) * 7, 0, 1)
+    return Image.fromarray(np.dstack([np.full((h, w), v, np.float32) for v in (158, 157, 152)] + [np.clip(a, 0, 0.8) * 255]).astype(np.uint8))
+
+
+def nicked(seed, w=700, h=130):
+    """Along the foot of a hoop's mouth: enamel gone in thousands of short nicks, thickest at the lip. The upper edge is the lip."""
+    q = random.Random(seed)
+    grey, red, bare = (Image.new("L", (w, h), 0) for _ in range(3))
+    for _ in range(420):
+        x, y, long, a = q.gauss(w / 2, w * 0.22), min(h - 8, abs(q.gauss(0, h * 0.30))), q.uniform(4, 26), q.gauss(1.35, 0.35)
+        line = (x, y, x + long * math.cos(a), y + long * math.sin(a))
+        wide = q.choice((2, 3, 4, 6))
+        for img, more in ((grey, 6), (red, 3), (bare, 0)):
+            ImageDraw.Draw(img).line(line, fill=255, width=wide + more)
+    g, r, b = (np.asarray(i.filter(ImageFilter.GaussianBlur(0.8)), np.float32)[..., None] / 255 for i in (grey, red, bare))
+    col = np.array((92, 94, 92), np.float32) * (1 - r) + np.array((96, 44, 32), np.float32) * r
+    col = col * (1 - b) + np.array((146, 146, 142), np.float32) * b
+    y = np.linspace(0, 1, h)[:, None]
+    x = np.linspace(0, 1, w)[None]
+    a = np.clip(np.maximum(np.maximum(g, r), b)[..., 0] * np.clip((1.0 - y) * 4, 0, 1) * np.clip(np.minimum(x, 1 - x) * 9, 0, 1), 0, 1)
+    return Image.fromarray(np.dstack([col, a * 255]).astype(np.uint8))
+
+
+def fainter(img, much):
+    a = np.asarray(img).copy()
+    a[..., 3] = (a[..., 3] * much).astype(np.uint8)
+    return Image.fromarray(a)
+
+
+def weigh_house():
+    """In the weigh house of the Turnstile, and on its hoops and stones. What is written there was written to be believed by two sides at once."""
+    for k in (20, 40, 60):
+        yield f"n{k}", cut_in([str(k)], 230, 9)
+    yield "names1", cut_in(["J. ABARA", "H. LINDQVIST", "OLD PETROV", "NAN & TOBY"], 40, 3, faint=0.35, name=TEXT)
+    for k in range(1, 4):
+        yield f"lead{k}", proved(k)
+
+    c = Chalked(1220, 1000, 41)
+    c.write("HARROW", 70, 200, "nurse_")
+    c.write("41", 900, 200, "nurse_")
+    for row, many in enumerate((9, 9, 7)):
+        for k in range(many * 4):
+            x, y = 76 + (k // 4) * 122 + (k % 4) * 21, 440 + row * 190
+            c.line([(x + c.q.gauss(0, 1.6), y + c.q.gauss(0, 3)), (x + 5 + c.q.gauss(0, 2.0), y - 112 + c.q.gauss(0, 4))], c.q.uniform(0.7, 1.15), 5.6)
+    yield "slate", c.done(0.05)
+
+    def said(w, h, seed, draw, tint=(52, 58, 66)):  # a wax pencil, on pale paint
+        c = Chalked(w, h, seed)
+        draw(c)
+        a = np.asarray(c.done(0.02)).copy()
+        a[..., :3], a[..., 3] = tint, np.minimum(235, a[..., 3].astype(np.float32) * 1.9)
+        return Image.fromarray(a)
+    yield "paid", said(900, 560, 5, lambda c: (c.write("LONG TOM", 20, 100, "COOK"), c.write("60", 560, 100, "COOK"), c.write("KETTLE", 20, 230, "COOK"), c.write("66", 560, 230, "COOK"), c.write("PARASOL", 20, 360, "COOK"), c.write("160", 560, 360, "COOK"),
+                                              [c.line([(12, y), (400, y - 9), (760, y - 4)], 1.1, 7) for y in (72, 202, 332)], c.write("none came", 60, 500, "Ilse")))
+    yield "sum", said(560, 330, 6, lambda c: (c.write("60 60 60 40", 20, 70, "Josune"), c.write("60 60 20", 20, 150, "Josune"), c.line([(16, 176), (430, 172)], 1.0, 6), c.write("360", 250, 270, "Josune")))
+    ink = (58, 62, 62)
+    yield "house", words(["WEIGH HOUSE"], STENCIL, 300, (70, 74, 76), much=0.35, spread=4)
+    yield "gate", words(["TURNSTILE"], STENCIL, 150, (70, 74, 76), much=0.4, spread=3)
+    yield "unpaid", words(["NOT YET PAID FOR"], STENCIL, 130, CREAM, much=0.24, spread=3)
+    yield "stand", words(["STAND CLEAR", "OF THE PAN"], STENCIL, 90, (150, 118, 40), much=0.32, spread=2)
+    for k in (1, 2):
+        yield f"pan{k}", words([f"PAN {k}"], STENCIL, 150, (196, 192, 180), much=0.34, spread=3)
+        yield f"lain{k}", lain(k)
+        yield f"drag{k}", slid_over(k)
+        yield f"nick{k}", nicked(k)
+        yield f"grease{k}", fainter(handled(200 + k, 420, 300), 0.5)
+        yield f"scrape{k}", scraped(k * 46 - 18)
+    yield "nick3", nicked(7, 460, 110)
+    yield "kick", kicked(faint=0.7)
+    yield "scuff", scuffed()
+    for k in (20, 40, 60):
+        yield f"rack{k}", plate([f"{k}"], CREAM, BLACK, 90, wide=190, much=0.05)
+    yield "bolt", plate(["Down draws it. Up shoots it", "Ask who is in there first"], CREAM, BLACK, 40, "GATE BOLT", much=0.05)
+    yield "reed", plate(["Wait till it stands", "Then write it down"], CREAM, BLACK, 48, "REED", much=0.05)
+    yield "pull", plate(["The floor stops pulling here"], (196, 146, 34), BLACK, 52, "MIND THE SILL", much=0.05)
+    yield "hang", plate(["One on, one off", "No stone leaves without its number"], CREAM, BLACK, 44, "STONES", much=0.05)
+    yield "glass", words(["DO NOT LEAN A HOOP ON THE GLASS"], STENCIL, 54, CREAM, much=0.24, spread=2)
+    for k in (1, 2):
+        yield f"side{k}", words([f"7-{k}"], STENCIL, 130, ink, much=0.09, spread=2)
+        yield f"back{k}", plate(["What goes in here comes out of the other", "Three seconds late", "Keep the two of them even"], (150, 152, 150), BLACK, 46, f"SLEEVE 7-{k}", much=0.07, foot="Wound in one length. Do not open")
+    yield "set", words(["CURRENT SET 2219"], STENCIL, 46, ink, much=0.14, spread=1)
+    # The white the reed stands before: one mark in the middle and, to either side, nothing but how far off it is.
+    w, h = 1700, 300
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for k in range(-7, 8):
+        x = w / 2 + k * 108
+        d.rectangle((x - (11 if k == 0 else 4), 20 if k == 0 else 150, x + (11 if k == 0 else 4), 280), fill=(*BLACK, 255))
+    yield "level", worn(img, 0.16)
+
+
+def ring_yard():
+    """The Gate's ring, its yard and the weigh house from outside: numbers for whoever has to find a thing again, weights cut in stone, the names of
+    those who asked to be left there, and strokes in pairs, out and in, by whoever walked the twelfth blind."""
+    dark, pale, cut = (40, 44, 46), (150, 150, 143), (26, 24, 22)
+
+    def said(w, h, seed, draw, sleeve=0.10):
+        c = Chalked(w, h, seed)
+        draw(c)
+        return c.done(sleeve)
+
+    for k in range(1, 13):  # which length this is
+        yield f"n{k}", words([str(k)], STENCIL, 330, pale, much=0.42, spread=3)
+    for k in range(8):  # on the black: which panel, and which lot it came from
+        yield f"p{k}", words([f"{'ABCDEFGH'[k]} {(k * 37) % 72 + 1:02d}", f"LOT {(k * 53) % 90 + 7:02d} / 4 OF 6"], TEXT, 64, (118, 118, 112), much=0.34)
+    yield "house", words(["WEIGH HOUSE"], STENCIL, 300, dark, much=0.50, spread=3)
+    yield "door", words(["WEIGH HOUSE"], STENCIL, 90, dark, much=0.40, spread=2)
+    yield "floor", words(["FLOOR PULLS", "FROM THIS LINE"], STENCIL, 110, dark, much=0.46, spread=2, middle=True)
+    yield "foot", words(["TO TWELVE"], STENCIL, 100, dark, much=0.40, spread=2)
+    yield "walk", words(["WALK 12"], STENCIL, 110, (176, 172, 158), much=0.50, spread=2)
+    yield "eleven", words(["11"], STENCIL, 200, dark, much=0.36, spread=2)
+    yield "one", words(["1"], STENCIL, 200, dark, much=0.36, spread=2)
+    yield "bar", plate(["900 kg with cloth", "Runs out only"], CREAM, BLACK, 44, "BLIND 12", much=0.18)
+    yield "strapped", plate(["Carries all of it", "while 12 is warm"], CREAM, BLACK, 44, "STRAP", much=0.18)
+    yield "sling", plate(["Check twine yearly", "Never oil"], CREAM, BLACK, 36, "SLINGS", much=0.24)
+    yield "lap", plate(["Lap 1 to 18", "Clean copper. No glove prints"], CREAM, BLACK, 36, "WRIST", much=0.24)
+    yield "hook", plate(["60 kg each", "One at a time"], CREAM, BLACK, 44, "STONES", much=0.2)
+    yield "shade", plate(["Behind here it stays dark", "No lamps left on"], CREAM, BLACK, 36, "COLD SIDE", much=0.2)
+    for k in range(4):  # the wrong way round, but that is how each was found: strokes, two and two
+        def pairs(c, k=k):
+            for row in range(3 if k < 3 else 2):
+                x, y = 34, 112 + row * 108
+                for n in range(9 if row < 2 or k == 1 else 6):
+                    for s in (0, 1):
+                        a = x + s * 19 + c.q.gauss(0, 1.4)
+                        c.line([(a + c.q.gauss(0, 1.5), y + c.q.gauss(0, 3)), (a + 5 + c.q.gauss(0, 1.5), y - 62 + c.q.gauss(0, 4))], 1.05)
+                    x += 60 + c.q.gauss(0, 2.5)
+                if k == 3 and row == 1:  # out, and nobody to bring it in
+                    c.line([(x + 6, y + 2), (x + 13, y - 64)], 1.2)
+        yield f"pairs{k + 1}", said(620, 360, 40 + k, pairs, 0.08)
+    yield "outin", said(430, 120, 50, lambda c: c.write("OUT  IN", 26, 88, "BRANDT"))
+    yield "nights", said(560, 120, 51, lambda c: c.write("two nights", 24, 78, "Josune"))
+    yield "sticks", said(620, 120, 52, lambda c: c.write("shoe drags here", 20, 78, "MAREK"))
+    for kg in (20, 40, 60):  # cut in with a point, and dark in the cut
+        yield f"kg{kg}", words([str(kg)], STENCIL, 220, cut, much=0.08)
+    for k, names in enumerate((["I. HALLORAN", "HER BOYS"], ["OKAFOR", "LONG TOM"], ["ALL OF", "DECK FOUR"], ["M. DELGADO", "STAYED"], ["LINDIWE", "AND CO."], ["YUSUF", "KETTLE"])):
+        yield f"name{k + 1}", words(names, BOLD, 74, cut, much=0.14, middle=True)
+    yield "new", words(["REPL. 88"], STENCIL, 90, dark, much=0.30, spread=2)
+    for k in (1, 2):
+        yield f"grease{k}", handled(260 + k)
+        yield f"scrape{k}", scraped(k * 41 - 12)
+
+
+SHEETS = {"landing": (landing, 2048, 2048), "sides": (sides, 2048, 2048), "mills": (mills, 2048, 2048), "plant": (plant, 4096, 2048), "shaft": (shaft, 2048, 2048), "melt": (melt, 4096, 2048), "dray": (dray, 4096, 2048), "mess": (mess, 4096, 4096), "aft": (aft, 4096, 2048), "berths": (berths, 4096, 4096), "quarters": (quarters, 4096, 4096), "garden": (garden, 2048, 1024), "vault": (vault, 2048, 2048), "airlock": (airlock, 2048, 3072), "ward": (ward, 2048, 2048), "sitter": (sitter, 1024, 512), "parasol_deck": (parasol_deck, 4096, 4096), "parasol_left": (parasol_left, 4096, 1024), "ring": (ring_yard, 4096, 2048)}  # what is on it, how wide it is and how hig, "weigh_house": (weigh_house, 4096, 3072)}
 
 
 def main(name="marks"):
