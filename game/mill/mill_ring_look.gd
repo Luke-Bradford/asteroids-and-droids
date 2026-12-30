@@ -274,10 +274,9 @@ static func beam() -> Array[Transform3D]:
 ## Its stays, and what is painted on it, as high as a floor of it, for ships.
 func stayed() -> void:
 	for k: Array in [[BEAM.from + 0.2, 9], [BEAM.from + BEAM.many * GIRDER - 0.2, 2]]: wire(Vector3(k[0], BEAM.at.x, BEAM.at.y), joint(k[1]), 0.04)
-	if specks: # open work, that one sees the night through
-		var from := Vector3(BEAM.from, BEAM.at.x, BEAM.at.y); var deep := Vector3(0, 0.34 * BEAM.thick, 0); var each := Vector3(GIRDER * 0.5, 0, 0); var many: int = BEAM.many * 2
-		for s: float in [-1.0, 1.0]: wire(from + deep * s, from + each * many + deep * s, FROM_AFAR)
-		for k in many: var s := 1.0 if k % 2 else -1.0; wire(from + each * k + deep * s, from + each * (k + 1) - deep * s, FROM_AFAR * 0.6)
+	if specks: # the two long ones of it: what goes between them is finer than a dot
+		var from := Vector3(BEAM.from, BEAM.at.x, BEAM.at.y); var deep := Vector3(0, 0.34 * BEAM.thick, 0); var along := Vector3(GIRDER * BEAM.many, 0, 0)
+		for s: float in [-1.0, 1.0]: wire(from + deep * s, from + along + deep * s, FROM_AFAR * 2.0)
 	var d := Decal.new(); d.texture_albedo = load("res://assets/marks/weigh.png"); d.size = Vector3(NAME_WIDE, 1.4, NAME_HIGH); d.albedo_mix = 0.85; d.upper_fade = 0.02; d.lower_fade = 0.02
 	d.transform = Transform3D(Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN), Vector3(0, HOUSE_WALLS.y + CELL.y * 2.5, -HOUSE_WALLS.z)); on.add_child(d)
 
