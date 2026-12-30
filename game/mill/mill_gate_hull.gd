@@ -34,7 +34,7 @@ func setup(g: MillGame) -> void:
 
 
 func _build() -> void:
-	_built = true; var look := MillRingLook.new(_far); for k in MillRing.MANY: look.far_bays(k)
+	_built = true; var look := MillRingLook.new(_far); look.specks = true; for k in MillRing.MANY: look.far_bays(k)
 	var walk := Vector3(0, MillRing.WALK_Y, MillRing.WALK_Z); look._add("FarWalk", Transform3D(Basis.IDENTITY, walk)); look._add("FarBar", Transform3D(Basis.IDENTITY, MillRing.plate_at(0.0))); look._add("FarRoll", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(MillRingLook.ROLLER, MillRing.OFF, 0))); look._add("FarHouse", Transform3D.IDENTITY)
 	MillRingRoom.yard(look, false); look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); look.spread(); _paint = look.far_paint; _star = MillRingLook.star_made(); _far.add_child(_star)
 	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillGate.LIE.inverse(), MillGate.LIE.inverse() * (MillYards.SHIP - MillGate.PLACE)); _all.add_child(_ship)

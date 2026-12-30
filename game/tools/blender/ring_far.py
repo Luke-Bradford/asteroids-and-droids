@@ -156,7 +156,7 @@ def girth(k):
 def end():
     """The end of a length at +x: its cap, half the wrist, and the last of the hoop."""
     p = Far("FarEnd")
-    x, n = 3 * BAY, 24
+    x, n = 3 * BAY, 16
     for (r0, x0), (r1, x1), mat in (((TUBE, x), (3.0, x + 0.58), "ring_black"), ((3.0, x + 0.6), (0.0, x + 0.68), "ring_frame2")):
         for k in range(n):
             a, b = math.tau * k / n, math.tau * (k + 1) / n
@@ -169,7 +169,7 @@ def end():
         r = 2.28 if k % 2 else 1.72
         y, e = r * math.cos(a), r * math.sin(a)
         far = (38.825 - e * math.tan(math.radians(15)))  # where it meets the other half
-        p.stick("ring_lead", (x + 0.6, y, e), (far, y * 1.04, e), 0.15, 5)
+        p.stick("ring_lead", (x + 0.6, y, e), (far, y * 1.04, e), 0.15, 3)
         p.box("ring_copper", at(far - min(0.16, (far - x - 0.6) * 0.3), y * 1.04, e, 0, -math.degrees(a)), (min(0.32, (far - x - 0.6) * 0.6), 0.36, 0.40))
     for s in (-1, 1):
         p.box("ring_frame2", at(x + 0.8, s * 4.36, 0.0), (1.65, 0.13, 0.40))
@@ -183,7 +183,7 @@ def end():
 def blind():
     """One breadth of it with its curtains. It has no thickness: the shader makes the back of it foil."""
     p = Far("FarBlind")
-    nu, nv = 5, 8
+    nu, nv = 5, 6
 
     def spot_(i, j):
         u = PANEL * (i / nu - 0.5)
@@ -192,7 +192,7 @@ def blind():
             y, into = drawn(u, v, 1)
             return Vector((u, OFF + 0.02 + y, v - math.copysign(into, v)))
         q = spot_(i, 0 if j < 0 else nv)
-        return q + Vector((0, -0.5, 0.05 * math.sin(u * 5) * (1 if j > 0 else -1)))
+        return q + Vector((0, -0.24, 0.02 * math.sin(u * 5) * (1 if j > 0 else -1)))
     for i in range(nu):
         for j in range(-1, nv + 1):
             c = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
@@ -266,13 +266,24 @@ def stone(name, seed, fine=1):
     return ob
 
 
-def girder():
-    p = Far("FarGirder")
+def speck():
+    """A stone as it is from the ship: a dot with a lit side."""
+    p = Far("SpeckStone")
+    c = [Vector(v) * 0.54 for v in ((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0))]
+    for k in range(4):
+        for z in (-0.5, 0.5):
+            q = [c[k], c[(k + 1) % 4], Vector((0, 0, z))]
+            p.face(q, "ring_stone", to=sum(q, Vector()) * 3)
+    return p.done(False)
+
+
+def girder(name="FarGirder", crossed=True):
+    p = Far(name)
     long, r = 7.5, 0.34
     cs = [Vector((0, r * math.cos(a), r * math.sin(a))) for a in (math.radians(90), math.radians(210), math.radians(330))]
     for j, c in enumerate(cs):
         p.stick("ring_frame", c - Vector((long / 2, 0, 0)), c + Vector((long / 2, 0, 0)), 0.030, 3)
-        for k in range(4):
+        for k in range(4 if crossed else 0):
             a, b = cs[j], cs[(j + 1) % 3]
             p.stick("ring_frame", a + Vector((-long / 2 + long * k / 4, 0, 0)), b + Vector((-long / 2 + long * (k + 0.5) / 4, 0, 0)), 0.013, 3)
     return p.done()
@@ -325,7 +336,7 @@ def house():
 
 def main(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), stone("FarStoneA", 1), stone("FarStoneB", 2), stone("LumpA", 1, 2), stone("LumpB", 3, 2), girder(), house()
+    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), stone("FarStoneA", 1), stone("FarStoneB", 2), stone("LumpA", 1, 2), stone("LumpB", 3, 2), girder(), speck(), girder("SpeckGirder", False), house()
     path = Path(folder) / "ring_far.glb"
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_texcoords=True, export_normals=True, export_materials="EXPORT", export_vertex_color="NAME",

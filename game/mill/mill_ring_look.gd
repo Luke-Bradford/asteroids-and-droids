@@ -32,6 +32,8 @@ static var _far := {}
 
 var on: Node3D
 var far_paint := ShaderMaterial.new()
+## Seen from the ship and from no nearer: what stands in the yard is dots.
+var specks := false
 var _many := {}
 ## [where, the node of it near by, the node of it far off]
 var _both: Array = []
@@ -192,7 +194,8 @@ func wire(a: Vector3, b: Vector3, thick: float) -> void:
 ## One wire of stones. `all`: where each is, along x as it is threaded.
 func strung(all: Array[Transform3D], close: bool) -> void:
 	for k in all.size():
-		if not close: _add("FarStoneA" if k % 2 else "FarStoneB", all[k])
+		if specks: _add("SpeckStone", all[k])
+		elif not close: _add("FarStoneA" if k % 2 else "FarStoneB", all[k])
 		else:
 			var m := put(["StoneA", "StoneB", "StoneC", "StoneD"][k % 4], all[k]); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("LumpA" if k % 2 else "LumpB"); f.transform = all[k]; f.material_override = lump(); f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
 
@@ -206,7 +209,7 @@ func loom(at: Transform3D, rows: Vector2i, apart: Vector2, near_to: Vector3, cle
 	for t in parts:
 		var w := at * t; if not clear.call(w.origin): continue
 		if w.origin.distance_to(near_to) < 26.0: put("Girder", w)
-		else: _add("FarGirder", w)
+		else: _add("SpeckGirder" if specks else "FarGirder", w)
 
 
 ## What gets away ends here, or did: a net hung slack across the end of the yard, with a few stones that nobody has come for.
