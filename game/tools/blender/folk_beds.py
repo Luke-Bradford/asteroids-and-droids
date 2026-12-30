@@ -225,6 +225,13 @@ def finer(a, m, r):
     return one(one(g).swapaxes(0, 1)).swapaxes(0, 1)
 
 
+def over_rail(x):
+    """The bed's rail stands a hand's breadth proud of it, and what hangs out of the bed goes over that: so far up, and so far out."""
+    t = np.clip((x[:, 0] - 0.33) / 0.095, 0, 1)
+    t = t * t * (3 - 2 * t)
+    return x + t[:, None] * V(0.024, 0, 0.056)
+
+
 def pack():
     book, more = W.Book(), dict(names=[])
     for name in [*LIES, *EMPTY]:
@@ -236,7 +243,7 @@ def pack():
         x = F.smoothed(z["at"].astype(float), K.sheet(m, r), 1)
         g = finer(x, m, r)
         r2, m2 = g.shape[:2]
-        co = g.reshape(-1, 3)
+        co = over_rail(g.reshape(-1, 3))
         faces = K.sheet(m2, r2)
         t = F.tris(faces)
         n = F.normals(co, t)
@@ -315,7 +322,7 @@ def pack():
             tri = sh["tris"]
             keep = pc[tri][:, :, 1].max(1) > pc[:, 1].max() - 0.55 * b.tall / 1.83
             keep |= np.isin(sh["part"][tri[:, 0]], [i for i, p in enumerate(ps) if "hand_l" in p["bones"] or "lowerarm_l" in p["bones"] or "whole" in p])
-            sh.update(pc=pc, pn=pn, tri=tri[keep])
+            sh.update(pc=over_rail(pc), pn=pn, tri=tri[keep])
         tr, cs = [lv[0]], [C]
         if name in LIES:
             tr.append(sh["tri"] + len(C)), cs.append(sh["pc"])

@@ -613,7 +613,7 @@ def pack(k):
         feet = getattr(S, shoes)(b) + (S.socks(b) if shoes == "slippers" else S.socks(b, 0.23) if shoes == "boots" else [])
         if k not in K.LONG_JOHNS:  # what is up a trouser leg is never seen, unless it comes through
             low = c.pages[c.kinds.index("low")][0]
-            feet = [below(p, low[:, 2].min() + 0.050) for p in feet]
+            feet = [below(p, low[:, 2].min() + 0.120) for p in feet]
         ps += [p for p in feet if len(p["faces"])]
         if cp:
             q = S.piece(cp["co"], cp["faces"], cp["uv"], cp["shade"][:, 0], {"head": 1.0}, "cap")

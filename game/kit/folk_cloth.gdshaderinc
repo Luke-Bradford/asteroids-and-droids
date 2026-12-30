@@ -46,18 +46,23 @@ void fragment() {
 		for (int i = 0; i < 2; i++) col *= 1.0 - 0.30 * smoothstep(0.0009 + w, 0.0003, abs(x - 0.0022 - 0.0056 * float(i))) * step(0.35, fract(UV.y * 260.0)); }
 	// Wool that has been washed for years: lighter where it rubs, felted in patches, never one colour.
 	float big = mist(UV * 5.0 + seed * 7.1) * 0.6 + mist(UV * 17.0 + seed) * 0.4; float fine = mist(UV * 140.0); col *= 0.80 + 0.30 * big + 0.14 * (fine - 0.5);
+	// And not clean: spilt on, sat on, knelt in. Thin and pale where it is rubbed most.
+	float spilt = smoothstep(0.52, 0.84, mist(UV * 6.5 + seed * 3.7)) * (0.5 + 0.5 * mist(UV * 23.0 + seed)); col *= 1.0 - (kind < 0.5 ? 0.18 : 0.30) * spilt; float thin = smoothstep(0.50, 0.90, mist(UV * 8.0 - seed * 5.3)); col = mix(col, col * 1.22 + 0.006, thin * (kind < 0.5 ? 0.35 : 0.5));
+	if (kind < 1.5 && which > 0.5 && which < 2.5) { float rub = exp(-dot(mend, mend) * 7.0); col = mix(col, col * 1.45 + 0.012, rub * 0.55); lean *= 1.0 - 0.6 * rub; }
+	if (kind > 0.5 && kind < 1.5) col *= mix(0.72, 1.0, smoothstep(0.0, 0.11, edge + 0.03 * mist(UV * 30.0)));
 	float deep = mix(0.42, 1.12, t.b) * mix(0.72, 1.0, t.a); float depth_ = 1.0;
+	vec2 mend_ = kind > 1.5 && which < 4.5 ? mend * 1.7 : mend;
 	// Darns and patches, in some other wool than it was made of. Not everybody has all of them.
-	if (which > 0.5 && max(abs(mend.x), abs(mend.y)) < 0.5) {
+	if (which > 0.5 && max(abs(mend_.x), abs(mend_.y)) < 0.5) {
 		bool tape = which > 4.5; float luck = dice(vec2(seed * 1.7 + kind, which)); bool pocket = !johns && kind > 0.5 && kind < 1.5 && which > 2.5;
 		if (pocket) {
 			// Not worn through but sewn on: a pocket, with a flap.
-			vec2 q = abs(mend) - vec2(0.40, 0.44); float e = max(q.x, q.y); float w = 0.006 + fwidth(mend.x); float flap = abs(mend.y - 0.22) + step(0.40, abs(mend.x)); col *= 1.0 - 0.55 * smoothstep(w * 2.0, 0.0, abs(e)); col *= 1.0 - 0.60 * smoothstep(w * 2.0, 0.0, flap); col *= 1.0 - 0.22 * smoothstep(w, 0.0, abs(e + 0.045)) * step(0.4, fract((mend.x + mend.y) * 26.0));
-			col *= 1.0 + 0.10 * smoothstep(0.0, -0.03, e); lean += mend * 0.9 * smoothstep(-0.12, 0.0, e) * step(e, 0.0); lean.y -= 0.6 * smoothstep(0.05, 0.0, abs(mend.y - 0.19)) * step(e, 0.0);
+			vec2 q = abs(mend_) - vec2(0.40, 0.44); float e = max(q.x, q.y); float w = 0.006 + fwidth(mend_.x); float flap = abs(mend_.y - 0.22) + step(0.40, abs(mend_.x)); col *= 1.0 - 0.55 * smoothstep(w * 2.0, 0.0, abs(e)); col *= 1.0 - 0.60 * smoothstep(w * 2.0, 0.0, flap); col *= 1.0 - 0.22 * smoothstep(w, 0.0, abs(e + 0.045)) * step(0.4, fract((mend_.x + mend_.y) * 26.0));
+			col *= 1.0 + 0.10 * smoothstep(0.0, -0.03, e); lean += mend_ * 0.9 * smoothstep(-0.12, 0.0, e) * step(e, 0.0); lean.y -= 0.6 * smoothstep(0.05, 0.0, abs(mend_.y - 0.19)) * step(e, 0.0);
 		} else if (luck < (kind > 1.5 ? 0.26 : kind < 0.5 && which > 2.5 ? 0.12 : 0.55) || tape) {
-			int cell = tape ? 6 : int(dice(vec2(seed + 11.0, which + kind * 5.0)) * 5.99); vec2 u = (vec2(mend.x, -mend.y) + 0.5 + vec2(float(cell % 4), float(cell / 4))) / vec2(4.0, 2.0); vec4 m = texture(mends, u); vec3 other = tape ? vec3(0.27, 0.25, 0.205) : mix(WOOLS[int(dice(vec2(seed + 5.0, which * 3.0 + kind)) * 5.99)], col, kind > 1.5 ? 0.78 : 0.55) * (0.82 + 0.30 * mist(mend * 5.0 + seed));
-			if (cell == 5) { col = mix(col, col * 1.35 + 0.012, m.a * 0.8); deep = mix(deep, 0.92, m.a * 0.6); lean *= 1.0 - 0.6 * m.a; }
-			else { float a = smoothstep(0.3, 0.6, m.a); if (!tape) { vec3 l = vec3(0.3, 0.6, 0.1); other *= pow(clamp(dot(col, l) / max(dot(other, l), 0.001), 0.3, 3.0), 0.90) * 1.12; } col = mix(col, other, a); deep = mix(deep, min(m.b / 0.72, 1.0) * mix(0.62, 0.86, big), a); lean = mix(lean, (m.rg * 2.0 - 1.0) * vec2(1.0, 1.0), a); }
+			int cell = tape ? 6 : int(dice(vec2(seed + 11.0, which + kind * 5.0)) * 5.99); vec2 u = (vec2(mend_.x, -mend_.y) + 0.5 + vec2(float(cell % 4), float(cell / 4))) / vec2(4.0, 2.0); vec4 m = texture(mends, u); vec3 other = tape ? vec3(0.27, 0.25, 0.205) : mix(WOOLS[int(dice(vec2(seed + 5.0, which * 3.0 + kind)) * 5.99)], col, kind > 1.5 ? 0.78 : 0.55) * (0.82 + 0.30 * mist(mend_ * 5.0 + seed));
+			if (cell == 5) { col = mix(col, col * 1.20 + 0.006, m.a * 0.7); deep = mix(deep, 0.92, m.a * 0.6); lean *= 1.0 - 0.6 * m.a; }
+			else { float a = smoothstep(0.3, 0.6, m.a); if (!tape) { vec3 l = vec3(0.3, 0.6, 0.1); other *= pow(clamp(dot(col, l) / max(dot(other, l), 0.001), 0.3, 3.0), 0.90) * 1.12; } col = mix(col, other, a); deep = mix(deep, min(m.b / 0.72, 1.0) * mix(0.62, 0.86, big), a); lean = mix(lean, (m.rg * 2.0 - 1.0) * 1.7, a); float round_ = max(abs(mend_.x) / 0.36, abs(mend_.y) / 0.42); if (!tape) col *= 1.0 - 0.35 * smoothstep(0.10, 0.0, abs(round_ - 1.10)); }
 		}
 	}
 	n = leans(n, VERTEX, UV, lean * (kind > 1.5 ? 0.58 : 1.15));
