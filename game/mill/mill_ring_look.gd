@@ -234,31 +234,18 @@ func strung(all: Array[Transform3D], close: bool) -> void:
 			var m := put("Stone" + is_, at); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("Lump" + is_); f.transform = at; f.material_override = lump(); f.layers = FAR_LAYER; f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
 
 
-## A frame of light girder that the wires are stretched on: one across at every row of them, and four that hold those together. `at`: its middle, its
-## x and y the ways the rows lie. `clear`: whether a place is free of what is there already.
-func loom(at: Transform3D, rows: Vector2i, apart: Vector2, near_to: Vector3, clear: Callable) -> void:
+## A frame of light girder that the wires are stretched on: one across at every row of them, and three that hold those together. `at`: its middle, its x
+## and y the ways the rows lie. `held`: what its corners are stayed to, as (x, y) goes from (-1, -1), or it would go where the wires pull it.
+func loom(at: Transform3D, rows: Vector2i, apart: Vector2, held: Dictionary) -> void:
 	if specks: return # from the ship a frame of girder is thinner than a dot, and a line that is there now and then is worse than none
-	var half := Vector2(rows.x - 1, rows.y - 1) * apart * 0.5; var xs: Array[float] = [-half.x, -half.x / 3.0, half.x / 3.0, half.x]; var spot := func(n: Vector2i) -> Vector3: return at * Vector3(xs[n.x], n.y * apart.y - half.y, 0)
-	# From crossing to crossing: whole, or as much of it as there is room for, from either end.
-	var whole := {}; var cut: Array = []
-	for i in xs.size(): for j in rows.y: for way: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
-		var n := Vector2i(i, j); var m := n + way; if m.x >= xs.size() or m.y >= rows.y: continue
-		var a: Vector3 = spot.call(n); var b: Vector3 = spot.call(m); var many := maxi(1, roundi(a.distance_to(b) / GIRDER)); var free := range(many).map(func(k: int) -> bool: return clear.call(a.lerp(b, (k + 0.5) / many)))
-		if false not in free: whole[[n, m]] = many; continue
-		cut.append([n, m, many, free.find(false)]); free.reverse(); cut.append([m, n, many, free.find(false)])
-	# What hangs together with the most of it stays; a corner with nothing to hold it is not there.
-	var held := {}; for from: Array in whole:
-		if held.has(from[0]): continue
-		var all := {from[0]: true}; var grew := true
-		while grew: grew = false; for e: Array in whole: if all.has(e[0]) != all.has(e[1]): all[e[0]] = true; all[e[1]] = true; grew = true
-		if all.size() > held.size(): held = all
-	for e: Array in whole: if held.has(e[0]): _girders(at, spot.call(e[0]), spot.call(e[1]), whole[e], whole[e], near_to)
-	# And an end that stands out by itself is stayed to the next crossing beside it.
-	for c: Array in cut:
-		if c[3] < 1 or not held.has(c[0]): continue
-		var a: Vector3 = spot.call(c[0]); var b: Vector3 = spot.call(c[1]); var tip := a.lerp(b, float(c[3]) / c[2]); var stays := whole.keys().filter(func(e: Array) -> bool: return c[0] in e and absf((spot.call(e[1]) - spot.call(e[0]) as Vector3).normalized().dot((b - a).normalized())) < 0.1)
-		if stays.is_empty(): continue
-		_girders(at, a, b, c[2], c[3], near_to); for e: Array in stays: _rod(tip, spot.call(e[1] if e[0] == c[0] else e[0]))
+	var half := Vector2(rows.x - 1, rows.y - 1) * apart * 0.5
+	for j in rows.y: var y := j * apart.y - half.y; truss(at * Vector3(-half.x, y, 0), at * Vector3(half.x, y, 0))
+	for x: float in [-half.x, 0.0, half.x]: truss(at * Vector3(x, -half.y, 0), at * Vector3(x, half.y, 0))
+	for c: Vector2 in held: _rod(at * Vector3(c.x * half.x, c.y * half.y, 0), held[c])
+
+
+## Girders from one place to another, end to end.
+func truss(a: Vector3, b: Vector3) -> void: var many := maxi(1, roundi(a.distance_to(b) / GIRDER)); _girders(Transform3D(Basis.looking_at((b - a).cross(Vector3(0.3, 0.2, 1.0))), a), a, b, many, many, Vector3.INF)
 
 
 ## So `many` girders from `a` to `b`, or the first `upto` of them.
@@ -288,7 +275,7 @@ func net(corners: Array[Vector3]) -> void:
 	for j in many.y + 1: for i in many.x + 1: var x := float(i) / many.x; var y := float(j) / many.y; s.set_uv(Vector2(x * u.length(), y * v.length())); s.add_vertex(spot.call(x, y))
 	for j in many.y: for i in many.x: var k := j * (many.x + 1) + i; for q: int in [k, k + 1, k + many.x + 2, k, k + many.x + 2, k + many.x + 1]: s.add_index(q)
 	s.generate_normals(); var m := MeshInstance3D.new(); m.mesh = s.commit(); var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_net.gdshader"); m.material_override = p; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; on.add_child(m)
-	for k in 4: wire(corners[k], corners[(k + 1) % 4], 0.012)
+	wire(corners[1], corners[2], 0.012); for q: Vector2i in [Vector2i(3, 0), Vector2i(3, 2), Vector2i(0, 1)]: truss(corners[q.x], corners[q.y]) # it hangs on two booms, and those on a post that stands on the ring
 	var luck := RandomNumberGenerator.new(); luck.seed = 12; for k in 6: var x := luck.randf_range(0.3, 0.7); var y := luck.randf_range(0.25, 0.6); var wide := luck.randf_range(0.3, 0.55); put(["StoneA", "StoneD", "StoneB"][k % 3], Transform3D(Basis.from_euler(Vector3(luck.randf(), luck.randf(), luck.randf()) * TAU).scaled_local(Vector3.ONE * wide), (spot.call(x, y) as Vector3) - out * wide * 0.45))
 
 
@@ -308,7 +295,7 @@ func house() -> void:
 		var wide: float = q[2] * 2.0 / 5.0; for j in 3: for i in 5: var piece: String = WALLS[q[0]][j][i]; if piece != "": put(piece, (q[1] as Transform3D) * Transform3D(Basis.from_scale(Vector3(wide / CELL.x, 1, 1)), Vector3((i - 2) * wide, j * CELL.y, 0.004)))
 	for k in 4: var turn := Basis(Vector3.UP, k * PI * 0.5); put("HouseCorner", Transform3D(turn, (turn * Vector3(1, 0, 1)).sign() * Vector3(w.x, 0, w.z) + Vector3(0, w.y, 0)))
 	for i in 5: for j in 3: put(["QuiltA", "QuiltTwin", "Plate", "QuiltA"][(i * 2 + j) % 4], Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(1, 16.6 / 3.0 / CELL.y, 1)), Vector3((i - 2) * CELL.x, 14.72, 8.3 - j * 16.6 / 3.0)))
-	for piece: String in ["HouseDoor", "HouseWindow", "HouseKeel", "HousePorch"]: put(piece, Transform3D.IDENTITY)
+	for piece: String in ["HouseDoor", "HouseWindow", "HouseKeel", "HousePorch", "DoorHood", "GasBottles"]: put(piece, Transform3D.IDENTITY)
 	# The stones by the door are those that lie on the bench inside, one on the other on their bar as weights are on a stand, and none laid square.
 	var set_ := MillSleeves.fitted(); var stone: String = MillGate.STONES.keys()[-1]; var high := MillGate.cut(stone).size.y + 0.012
 	for k in 3: var m := set_.put(stone); m.transform = Transform3D(Basis(Vector3.UP, [0.16, PI - 0.22, 0.05][k]), MillGate.HOOK + Vector3(-0.27, -1.04 + high * (k + 0.5), 0)); (_under if _under else on).add_child(m)

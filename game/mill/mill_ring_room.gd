@@ -4,11 +4,15 @@ extends Node3D
 ## stones between that and the weigh house. Told from the weigh house, whose child it is. How it looks is in mill_ring_look.gd.
 
 const PLATE := "ring_plate"
-## Rows of stones on their wires, and how far they keep off the way one goes.
-const ROWS := Vector2i(9, 5)
+## The numbers were drawn to be read with the ring's middle below; whoever reads them has it above: so half round, about the way they face on the tube.
+static var NUMBERS := Basis(Vector3(0, cos(0.30), -sin(0.30)), PI)
+## Rows of stones on their wires: how many, how far apart, how far off to the side of the wire that one goes by the middle of them is, and how far from
+## either end of that the two looms stand. All of a loom is clear of the ring, the house and whoever goes by, and out of the shadow that the house throws along that wire.
+const ROWS := Vector2i(5, 4)
 const APART := Vector2(15.0, 9.0)
 const EACH := 2.6
-const KEEPS := 5.0
+const ASIDE := 54.0
+const LOOMS := Vector2(34.0, 24.0)
 ## Leaves of two metals along a length, and how warm the first and the last of them are when they lie down.
 const LEAVES := 60
 ## How far round one is bent when it lies, and when it stands.
@@ -16,7 +20,7 @@ const LIES := -0.20
 const STANDS := 1.55
 ## So many bays of either neighbour one can walk up to; and wires of stones that pass so near to the way one goes are drawn as they are.
 const NEXT := 2
-const CLOSE := 17.0
+const CLOSE := 26.0
 const STANDS_AT := Vector2(150.0, 90.0)
 const TOLD := 0.25
 
@@ -54,7 +58,7 @@ func _solids() -> void:
 func build() -> void:
 	_solids(); _look = MillRingLook.new(self); _look.near_bays(0); await game.ahead.breath(); _look.near_bays(1, 0, NEXT); await game.ahead.breath(); _look.near_bays(MillRing.MANY - 1, 6 - NEXT, 6); await game.ahead.breath(); _look.far_bays(1, NEXT, 6); _look.far_bays(MillRing.MANY - 1, 0, 6 - NEXT)
 	for k in range(2, MillRing.MANY - 1): _look.far_bays(k); await game.ahead.breath()
-	_look.wrist(0); _look.wrist(MillRing.MANY - 1); for q: Array in [[0, "N12"], [1, "N1"], [MillRing.MANY - 1, "N11"]]: _look.put(q[1], MillRing.length(q[0]) * Transform3D(Basis.IDENTITY, Vector3({0: -14.4, 1: -26.8, MillRing.MANY - 1: 27.0}[q[0]], 0, 0)))
+	_look.wrist(0); _look.wrist(MillRing.MANY - 1); for q: Array in [[0, "N12"], [1, "N1"], [MillRing.MANY - 1, "N11"]]: _look.put(q[1], MillRing.length(q[0]) * Transform3D(NUMBERS, Vector3({0: -14.4, 1: -26.8, MillRing.MANY - 1: 27.0}[q[0]], 0, 0)))
 	_star = MillRingLook.star_made(true); add_child(_star); await game.ahead.breath(); _twelfth(); await game.ahead.breath(); yard(_look, true); await game.ahead.breath(); _look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); _look.house(); await game.ahead.breath(); _look.spread(); await game.ahead.breath(); _put_away(); _stands(); _built = true
 
 
@@ -63,10 +67,11 @@ func _put_away() -> void:
 	var house := MillGate.HOUSE.grow(0.29); for m in get_parent().get_children(): if m is MeshInstance3D and m.mesh is BoxMesh and not house.has_point(m.position): m.visible = false
 
 
-## What one can fly or stumble into besides: the beam over the house, its shoes and its ends, and the posts that the handrail leaves off at.
+## What one can fly or stumble into besides: the hood over the house's door and the two bottles by it (HOOD, TANK in tools/blender/ring.py), the beam over it, its shoes and its ends, and the posts that the handrail leaves off at.
 func _stands() -> void:
 	var b := MillRingLook.BEAM; var long: float = MillRingLook.GIRDER * b.many; var mid := Vector3(b.from + long * 0.5, b.at.x, b.at.y); var thick: float = 0.7 * b.thick; MillSolid.box(self, Vector3(long, thick, thick), mid)
 	for s: float in [-1.0, 1.0]: MillSolid.box(self, Vector3(1.0, 1.9, 1.9), mid + Vector3(s * (long * 0.5 + 0.5), 0, 0))
+	MillSolid.box(self, Vector3(11.8, 0.4, 3.5), Vector3(-1.3, 4.80, -10.1)); MillSolid.box(self, Vector3(4.3, 4.1, 2.2), Vector3(4.2, 7.45, -9.5))
 	for x: float in MillRingLook.SADDLES: MillSolid.box(self, Vector3(1.5, 1.8, 2.2), Vector3(x, MillRingLook.ROOF + 0.9, b.at.y))
 	for x: float in [MillRingLook.HAND_GAP.x, MillRingLook.HAND_GAP.y]: MillSolid.box(self, Vector3(0.07, MillRingLook.HIGH + 0.03, 0.07), Vector3(x, MillRing.WALK_Y + (MillRingLook.HIGH + 0.03) * 0.5, MillRing.WALK_Z + MillRingLook.HAND))
 
@@ -114,12 +119,12 @@ static func _leaf(k: int) -> Transform3D:
 	return Transform3D(Basis(Vector3.RIGHT, -0.7 * side - 0.25), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * 0.001) if gone else own, Vector3(x, 3.945, 0))
 
 
-## Thousands of stones on wires, side by side with the way one goes, and none in it. The wires are stretched between two looms.
+## Hundreds of stones on wires, to one side of the way one goes. The wires are stretched between two looms; those pull at one another by them, and are
+## held apart by what they are stayed to: one to the ring, the other to the beam and the keel of the house.
 static func yard(look: MillRingLook, solid: bool) -> void:
 	var a: Vector3 = MillGate.WIRE[0]; var b: Vector3 = MillGate.WIRE[1]; var d := (b - a).normalized(); var side := Vector3.UP.cross(d).normalized(); var up := d.cross(side); var luck := RandomNumberGenerator.new(); luck.seed = 41
 	for i in ROWS.x: for j in ROWS.y:
-		var off := side * (i - ROWS.x * 0.5 + 0.5) * APART.x + up * (j - ROWS.y * 0.5 + 0.5) * APART.y + Vector3(26, 0, 0); if off.slide(d).length() < KEEPS + 2.0: continue
-		var from := a + off + d * 34.0; var to := b + off - d * 9.0; if from.z < 14.0 and absf(from.x) < 12.0: from += d * 16.0
+		var off := side * ((i - ROWS.x * 0.5 + 0.5) * APART.x + ASIDE) + up * (j - ROWS.y * 0.5 + 0.5) * APART.y; var from := a + off + d * LOOMS.x; var to := b + off - d * LOOMS.y
 		look.wire(from, to, 0.008); var n := int(from.distance_to(to) / EACH); var all: Array[Transform3D] = []; var body: StaticBody3D; if solid: body = StaticBody3D.new(); body.collision_mask = 0; look.on.add_child(body)
 		for k in n:
 			# It is threaded, so it can turn about the wire and no other way.
@@ -127,16 +132,16 @@ static func yard(look: MillRingLook, solid: bool) -> void:
 			if not solid: continue
 			var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = wide * 0.55; c.shape = s; c.position = at.origin; body.add_child(c)
 		look.strung(all, solid and Geometry3D.get_closest_point_to_segment(from.lerp(to, 0.5), a, b).distance_to(from.lerp(to, 0.5)) < CLOSE)
-	var way := Transform3D(Basis(side, up, side.cross(up)), Vector3.ZERO); var clear := func(p: Vector3) -> bool: return _free(p, a, b)
-	look.loom(way.translated(a + d * 34.0 + Vector3(26, 0, 0)), ROWS, APART, Vector3.INF, clear); look.loom(way.translated(b - d * 9.0 + Vector3(26, 0, 0)), ROWS, APART, b, clear)
+	var beam := Vector3(MillRingLook.BEAM.from, MillRingLook.BEAM.at.x, MillRingLook.BEAM.at.y); var far := beam + Vector3(MillRingLook.GIRDER * MillRingLook.BEAM.many, 0, 0); var rail := Vector3(0, MillRing.OFF, MillRingLook.RAIL + 0.3); var one := MillRing.length(0); var next := MillRing.length(1)
+	look.loom(_loom(true), ROWS, APART, {Vector2(-1, -1): Vector3(-5.2, -1.9, 8.6), Vector2(-1, 1): beam, Vector2(1, -1): Vector3(5.2, -1.9, 8.6), Vector2(1, 1): far})
+	look.loom(_loom(false), ROWS, APART, {Vector2(-1, -1): one * (rail - Vector3(MillRingLook.BAY, 0, 0)), Vector2(-1, 1): one * rail, Vector2(1, -1): next * (rail - Vector3(MillRingLook.BAY * 2.0, 0, 0)), Vector2(1, 1): next * (rail - Vector3(MillRingLook.BAY, 0, 0))})
 	var h := MillRing.length(MillRing.MANY - 1) * Vector3(20, -7.0, -11.0); look.net([h, h + Vector3(-9, 1, -11), h + Vector3(-11, 11, -9), h + Vector3(-2, 12, 1)])
 
 
-## Is there room for a piece of loom? Not where one goes along the wire, nor in a tube, nor in the house.
-static func _free(p: Vector3, a: Vector3, b: Vector3) -> bool:
-	if Geometry3D.get_closest_point_to_segment(p, a, b).distance_to(p) < KEEPS + 3.0 or p.distance_to(MillGate.HOUSE.get_center()) < 22.0: return false
-	for k in MillRing.MANY: var l := MillRing.length(k).affine_inverse() * p; if absf(l.x) < 45.0 and Vector2(l.y, l.z).length() < 14.0: return false
-	return true
+## Where a loom stands: the one by the house, or the one by the ring. Its middle; x and y are the ways the rows lie.
+static func _loom(first: bool) -> Transform3D:
+	var a: Vector3 = MillGate.WIRE[0]; var b: Vector3 = MillGate.WIRE[1]; var d := (b - a).normalized(); var side := Vector3.UP.cross(d).normalized(); var up := d.cross(side)
+	return Transform3D(Basis(side, up, d), (a + d * LOOMS.x if first else b - d * LOOMS.y) + side * ASIDE)
 
 
 ## What sits on the strap, and how far along it, 0 to 1. They go with it, however it lies.

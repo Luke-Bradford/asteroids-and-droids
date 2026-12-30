@@ -259,7 +259,7 @@ void fragment() {
 		// Each tape is held by two rows of thread. And what came through it left a hole with a burnt lip, seldom wider than a finger.
 		vec2 row_ = abs(off_tape - 0.027); vec2 run = on_it.zx; float fine_ = clamp(0.004 / max(px_, 0.004), 0.0, 1.0); vec2 thread = (1.0 - smoothstep(vec2(0.003), vec2(0.007 + px_), row_)) * step(vec2(0.35), fract(run / 0.024)); col *= 1.0 - 0.45 * fine_ * max(thread.x, thread.y);
 		for (int k = 0; k < 2; k++) {
-			vec2 h = on_it.xz / (k == 0 ? 0.47 : 0.21) + lot * 3.1; vec2 c = floor(h); if (dice(c + float(k) * 5.0) < 0.55) continue; float much = dice(c + 2.2); float w = mix(0.003, 0.014, much * much) * (k == 0 ? 1.0 : 0.5); float d = length(h - c - 0.25 - 0.5 * vec2(dice(c + 1.7), dice(c + 9.1))) * (k == 0 ? 0.47 : 0.21); float soft = max(px_, 0.0008);
+			vec2 h = on_it.xz / (k == 0 ? 0.47 : 0.21) + lot * 3.1; vec2 c = floor(h); float swarm = mix(dice(floor(c / 5.0) + lot), dice(floor(c / 5.0 + 0.5) + lot + 3.0), 0.5); if (dice(c + float(k) * 5.0) < mix(0.99, 0.30, smoothstep(0.30, 0.80, swarm))) continue; float much = dice(c + 2.2); float w = mix(0.003, 0.014, much * much) * (k == 0 ? 1.0 : 0.5); float d = length(h - c - 0.25 - 0.5 * vec2(dice(c + 1.7), dice(c + 9.1))) * (k == 0 ? 0.47 : 0.21); float soft = max(px_, 0.0008);
 			col *= 1.0 - 0.45 * exp(-pow(d / (w * 2.6 + soft), 2.0)) * min(1.0, w * 2.6 / soft); col = mix(col, vec3(0.004), (1.0 - smoothstep(w - soft, w + soft, d)) * min(1.0, w * w / (soft * soft)));
 		} r = mix(r, 0.85, max(crease, hem_) * 0.7); }
 	// The back of a blind is metal laid on the cloth, thin enough for some sun to come through it, and grit has made holes in it.

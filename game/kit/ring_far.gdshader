@@ -39,8 +39,8 @@ void fragment() {
 		// out through the middle for a lifetime, and what they breathed out lies on the side toward it.
 		col *= mix(0.84, 1.10, dice(floor((at + 0.75) / 1.5) + lot)); float join = 1.0 - smoothstep(0.10, 0.10 + max(px, 0.05), min(at.x, 6.0 - at.x)); col *= 1.0 - 0.62 * join; col *= 1.0 - 0.16 * smoothstep(0.9, 0.0, min(at.x, 6.0 - at.x));
 		float soot = grain(vec2(lit.x * 0.11 + which_.y * 7.0, lit.z * 0.30)) * 0.7 + grain(vec2(lit.x * 0.42 + which_.y * 3.0, lit.z * 0.9)) * 0.3; soot = smoothstep(0.30, 0.80, soot + (lit.z + 4.5) * 0.060);
-		// Two lengths lay behind where ships stood to burn before they went in: a fan of it on each, from the edge out.
-		if (which_.y == 2.0 || which_.y == 9.0) { float out_ = 4.6 - lit.z; float aside = abs(lit.x - (which_.y == 2.0 ? 9.0 : -14.0) - 0.25 * out_); float fan = (1.0 - smoothstep(0.25, 1.0, aside / (2.6 + 0.80 * out_) + 0.45 * (grain(vec2(lit.x * 0.8, lit.z * 0.35)) - 0.5))) * (1.0 - smoothstep(1.5, 10.5, out_)); col *= mix(vec3(1.0), vec3(0.13, 0.12, 0.11), fan); }
+		// One length lay behind where ships stood to burn before they went in: a fan of it, from the edge out.
+		if (which_.y == 2.0) { float out_ = 4.6 - lit.z; float aside = abs(lit.x - 9.0 - 0.25 * out_); float fan = (1.0 - smoothstep(0.25, 1.0, aside / (2.6 + 0.80 * out_) + 0.45 * (grain(vec2(lit.x * 0.8, lit.z * 0.35)) - 0.5))) * (1.0 - smoothstep(1.5, 10.5, out_)); col *= mix(vec3(1.0), vec3(0.13, 0.12, 0.11), fan); }
 		col *= mix(vec3(1.0), vec3(0.46, 0.42, 0.37), 0.8 * soot * (newer ? 0.25 : 1.0));
 		if (which_.x > 1.5) col *= vec3(0.70, 0.50, 0.31) * mix(0.75, 1.15, dice(floor(vec2(at.x / 3.0, at.y / 2.25)) + lot)); // canvas off some ship
 		if (which_.x < -0.5) col = vec3(0.050, 0.053, 0.060) * mix(0.7, 1.3, h) * (1.0 - 0.5 * join); // foil: it shows the dark that it looks at
@@ -65,5 +65,6 @@ void fragment() {
 	vec3 n_ = transpose(turn) * way; float d2 = max(dot(from_mid, from_mid), 400.0); vec3 way_in = way_light * max(dot(n_, -from_mid) / sqrt(d2), 0.0) / sqrt(d2);
 	vec3 falls = way_in + vec3(0.050, 0.051, 0.055) + vec3(0.110, 0.110, 0.100) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 2.0);
 	vec3 near_by = abs(which_.y) < 0.5 ? bounced(lit.x, -n_.z, mix(-37.4, 36.5, out_share)) : vec3(0.0);
+	if (which_.y < -0.5) falls = way_in + vec3(0.012, 0.012, 0.013) + vec3(0.190, 0.188, 0.172) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 3.0); // what hangs in the open has the white of the ring to one side of it and nothing to the other
 	RADIANCE = vec4((falls * mix(1.0, 2.0, dark_) + near_by * 0.35) / keep, 1.0); IRRADIANCE = vec4((falls * mix(1.0, 12.0, dark_) + near_by * mix(1.0, 4.0, dark_)) / keep, 1.0); // black panels: see kit/skin.gdshaderinc
 }
