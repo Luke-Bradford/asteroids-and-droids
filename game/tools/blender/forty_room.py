@@ -117,8 +117,12 @@ def cloth(p, mat, w, spot, n, m, wide, high, both=True, edge="same"):
     """A thin thing: `spot(u, v)` in w's own metres, u across and v down, laid flat on its page as it was woven."""
     slot = p._slot(mat)
     rows = [[w @ Vector(spot(i / n, j / m)) for i in range(n + 1)] for j in range(m + 1)]
+    # Its other side is two threads off, or the two would fight for the same place.
+    def out(i, j):
+        across, down = rows[j][min(i + 1, n)] - rows[j][max(i - 1, 0)], rows[min(j + 1, m)][i] - rows[max(j - 1, 0)][i]
+        return down.cross(across).normalized() * 0.0022
     for s in ((1, -1) if both else (1,)):
-        vs = [[p.bm.verts.new(v) for v in row] for row in rows]
+        vs = [[p.bm.verts.new(v if s > 0 else v - out(i, j)) for i, v in enumerate(row)] for j, row in enumerate(rows)]
         for j in range(m):
             for i in range(n):
                 q = (vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1])

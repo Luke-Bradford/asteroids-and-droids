@@ -47,7 +47,7 @@ const LAMP := Vector3(1.63, 1.12, 3.55)
 const CLIP := Vector3(1.79, 2.71, 1.22)
 const WRITES := Vector3(2.44, 2.33, 0.75)
 ## How brightly the room's own lamps burn with one up, and with all of them.
-const NIGHT := Vector2(0.70, 1.0)
+const NIGHT := Vector2(1.7, 2.3)
 ## How far off talk is heard, and how often there is any; and between one breath of the room and the next.
 const TALKS := 17.0
 const BREATHES := 3.4
@@ -236,17 +236,16 @@ func _dress() -> void:
 	_lamps = Node3D.new(); add_child(_lamps); _fit.light_up(_lamps, AABB(Vector3(-HALF, 0, FROM), Vector3(HALF * 2.0, HIGH, TO - FROM)), AT, 5.0)
 	# What the lamp on the table throws down through its open end, and what comes through the sleeve; and the writing lamp, that is turned to the wall.
 	var down := SpotLight3D.new(); down.position = LAMP; down.rotation_degrees.x = -90; down.spot_angle = 44; down.spot_angle_attenuation = 0.6; down.spot_range = 5.0; down.light_energy = 4.2
-	var round := OmniLight3D.new(); round.position = LAMP + Vector3(0, 0.02, 0); round.light_energy = 1.5; round.omni_range = 15.0; round.omni_attenuation = 1.0; round.light_specular = 0.35
+	var round := OmniLight3D.new(); round.position = LAMP + Vector3(0, 0.02, 0); round.light_energy = 1.9; round.omni_range = 15.0; round.omni_attenuation = 1.0; round.light_specular = 0.35
 	var over := SpotLight3D.new(); _lamps.add_child(over); over.position = CLIP; over.look_at_from_position(CLIP, WRITES, Vector3.UP); over.spot_angle = 62; over.spot_angle_attenuation = 0.8; over.spot_range = 5.0; over.light_energy = 1.6
 	for l: Light3D in [down, round, over]: l.light_color = WARM; l.shadow_enabled = true; l.light_size = 0.10; l.shadow_bias = 0.03; if l.get_parent() == null: _lamps.add_child(l)
 	for l: Node in _lamps.get_children(): if l is Light3D: (l as Light3D).shadow_caster_mask &= ~SHUTS
 	game.sun.light_cull_mask &= ~MillGateRoom.UNSUNNED
 
 
-## Knitted wool with a lamp behind it: light where it is thin, and warm where it is not.
-static func _glowing() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new(); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 1.0; m.albedo_color = Color(0.62, 0.44, 0.28); m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 7.0
-	m.albedo_texture = load("res://assets/textures/Fabric063/diff.jpg"); m.normal_enabled = true; m.normal_texture = load("res://assets/textures/Fabric063/nor.jpg"); m.emission_enabled = true; m.emission = Color(1.0, 0.62, 0.30); m.emission_energy_multiplier = 8.0; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = m.albedo_texture; return m
+## Knitted wool with a lamp behind it: light where it is thin and near the lamp, and dark in its folds.
+static func _glowing() -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://kit/wool_lit.gdshader"); m.set_shader_parameter("diff", load("res://assets/textures/Fabric063/diff.jpg")); m.set_shader_parameter("lamp", LAMP); return m
 
 
 ## Who is still under their cover: nobody in the first bed for a hundred years, and then the second, and the rest as it falls.
