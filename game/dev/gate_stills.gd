@@ -8,7 +8,7 @@ const OUT := "out"    # the blind out, the length cold, the strap slack
 const VIEWS := [
 	["walk_in", IN, Vector3(-33.2, -55.4, 86.2), Vector3(8, -55.0, 90.5)], ["walk_wire", IN, Vector3(-38.6, -55.3, 86.4), Vector3(-30, -56.2, 87.2)], ["bar", IN, Vector3(-36.9, -55.45, 85.8), Vector3(-34.9, -56.35, 86.7)], ["chalk", IN, Vector3(-37.3, -55.5, 86.1), Vector3(-37.7, -55.6, 90.0)], ["leaves", IN, Vector3(12.0, -54.8, 87.0), Vector3(24.0, -55.5, 93.5)], ["up", IN, Vector3(-37.4, -55.4, 86.1), Vector3(0, 40, 187)],
 	["joint", IN, Vector3(33.0, -55.4, 86.2), Vector3(42.5, -56.6, 94.0)], ["under", IN, Vector3(-30.0, -72.0, 78.0), Vector3(12, -58, 94)], ["window", IN, Vector3(0.6, 6.5, 7.4), Vector3(0, 6, 120)], ["foot", IN, Vector3(3.4, 6.5, 7.5), Vector3(0, -58, 92)], ["porch", IN, Vector3(-4.5, 1.5, -10.6), Vector3(1.4, 1.5, -8.6)], ["porch_far", IN, Vector3(-16, 7, -27), Vector3(-1, 5, -2)], ["house_back", IN, Vector3(-20, -8, 36), Vector3(-1, 5, 4)],
-	["yard", IN, Vector3(-20.0, -20.0, 28.0), Vector3(10, -36, 70)], ["stones", IN, Vector3(-26.5, -33.0, 57.0), Vector3(-34.0, -35.0, 60.0)], ["net", IN, Vector3(-40.4, -55.4, 86.2), Vector3(-90, -54, 84)], ["star", IN, Vector3(0, 12, 60), Vector3(0, 55, 187)], ["whole", IN, Vector3(-120, 60, -50), Vector3(0, 40, 150)], ["blind", IN, Vector3(66, -36, 74), Vector3(112, 10, 142)],
+	["yard", IN, Vector3(-20.0, -20.0, 28.0), Vector3(10, -36, 70)], ["stones", IN, Vector3(-26.5, -33.0, 57.0), Vector3(-34.0, -35.0, 60.0)], ["net", IN, Vector3(-40.4, -55.4, 86.2), Vector3(-90, -54, 84)], ["star", IN, Vector3(0, 12, 60), Vector3(0, 55, 187)], ["whole", IN, Vector3(-120, 60, -50), Vector3(0, 40, 150)], ["open_window", IN, Vector3(-2.0, 6.5, 7.4), Vector3(0, 55, 187)], ["open_star", IN, Vector3(0, 40, 130), Vector3(0, 55, 187)], ["pair", IN, Vector3(-36.6, -55.5, 86.6), Vector3(-39.6, -56.2, 85.2)], ["tally", IN, Vector3(-40.2, -55.6, 86.0), Vector3(-40.25, -56.5, 87.3)], ["wrist", IN, Vector3(40.6, -55.3, 86.0), Vector3(39.4, -58.0, 95.0)], ["blind", IN, Vector3(66, -36, 74), Vector3(112, 10, 142)],
 	["walk_half", HALF, Vector3(-6.0, -55.4, 86.2), Vector3(24, -56.2, 90.0)],
 	["walk_out", OUT, Vector3(-38.2, -55.4, 86.2), Vector3(0, -55.5, 89.0)], ["walk_back", OUT, Vector3(30.0, -55.4, 86.2), Vector3(-20, -56.0, 89.5)], ["strap", OUT, Vector3(-30.0, -55.6, 86.0), Vector3(-10, -56.0, 84.4)], ["strap_out", OUT, Vector3(-14.0, -55.0, 81.0), Vector3(4, -56.0, 85.0)], ["window_out", OUT, Vector3(0.6, 6.5, 7.4), Vector3(0, 6, 120)],
 ]
@@ -37,10 +37,11 @@ func _initialize() -> void:
 	g.hud.quiet = true; g.hud.visible = false; if OS.get_environment("EYE") != "1": g.eye.tune(0.0, 0)
 	if _wanted("ship"): await _take("ship", Vector3(24.4, 1.6, 24.0), MillGate.PLACE + MillGate.LIE * Vector3(0, 40, 150))
 	if _wanted("ship_near"): await _take("ship_near", MillGate.PLACE + MillGate.LIE * Vector3(-40, 20, -120), MillGate.PLACE + MillGate.LIE * Vector3(0, 40, 150))
+	if _wanted("open_ship"): await _hold(Vector3(24.4, 1.6, 24.0), MillGate.PLACE + MillGate.LIE * MillRing.MIDDLE, 30); MillRingRoom.star(g.arch._star, 1.0); await _take("open_ship", Vector3(24.4, 1.6, 24.0), MillGate.PLACE + MillGate.LIE * MillRing.MIDDLE)
 	for v: Array in VIEWS:
 		if not _wanted(v[0]): continue
 		if state != v[1]:
 			if state == "": await _hold(MillGate.AT + Vector3(-3, 1.6, -9.8), MillGate.AT + Vector3(0, 1.2, 0), 90); g.lamp.visible = false; for m: Node3D in g.arms.get_children(): m.visible = false
 			state = v[1]; var r := s.gate.ring; r.along = {IN: 0.0, HALF: 41.0, OUT: MillRing.LONG}[state]; r.kelvin = 84.0 if state == OUT else 124.0 if state == HALF else MillRing.SUNNY; await _hold(MillGate.AT + v[2], MillGate.AT + v[3], 700 if state == OUT else 60)
-		await _take(v[0], MillGate.AT + v[2], MillGate.AT + v[3])
+		MillRingRoom.star(g.gate.ring._star, float((v[0] as String).begins_with("open_"))); await _take(v[0], MillGate.AT + v[2], MillGate.AT + v[3])
 	quit()

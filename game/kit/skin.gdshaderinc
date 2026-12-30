@@ -12,6 +12,11 @@
 #include "res://kit/shaft.gdshaderinc"
 uniform float bleaches = 0.0;                // how far the sun can take its colour
 #endif
+#ifdef RING
+// Out at the Gate's ring.
+#include "res://kit/ring.gdshaderinc"
+uniform float ends_at = -1.0e6;              // cloth that is wound up past here is not there, metres along the twelfth
+#endif
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -53,12 +58,21 @@ varying vec3 pos;
 vec2 shift(float k) { return fract(sin(vec2(k * 127.1 + 3.7, k * 311.7 + 9.2)) * 43758.5453); }
 
 void vertex() {
+#ifdef CURLS
+	{ // Two metals, one on the other: warm, the one is longer than the other. How far round it comes by its end is in INSTANCE_CUSTOM.x.
+		float turn = INSTANCE_CUSTOM.x; float s = max(VERTEX.z, 0.0); float round_ = turn / 0.86; float a = s * round_;
+		if (s > 0.0 && abs(round_) > 0.001) { vec2 on_ = vec2((1.0 - cos(a)), sin(a)) / round_; vec2 n = vec2(cos(a), -sin(a)); float up = VERTEX.y; VERTEX.y = on_.x + n.x * up; VERTEX.z = on_.y + n.y * up; NORMAL = vec3(NORMAL.x, NORMAL.y * n.x + NORMAL.z * sin(a), NORMAL.z * cos(a) + NORMAL.y * n.y); }
+	}
+#endif
 	astray = (VERTEX.x - lane.x) / lane.y;
 	nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	part = COLOR.b; pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
+#ifdef RING
+	if (pos.x - ground.x < ends_at) discard;
+#endif
 	vec2 at = UV2 * across;
 	vec2 dx = dFdx(at); vec2 dy = dFdy(at);
 	vec2 own = shift(floor(part * 211.0) + 1.0 + which);
@@ -76,6 +90,9 @@ void fragment() {
 #ifdef FOLDS
 	vec3 way = normalize(MODEL_NORMAL_MATRIX * (texture(folds, UV2).xyz * 2.0 - 1.0));
 	NORMAL = normalize((VIEW_MATRIX * vec4(way, 0.0)).xyz);
+#ifdef RING
+	if (!FRONT_FACING) { way = -way; NORMAL = -NORMAL; }
+#endif
 #else
 	vec3 way = nrm;
 #endif
@@ -129,14 +146,14 @@ void fragment() {
 #ifdef OUTSIDE
 	ledge = 0.0;
 #endif
-#ifdef SHAFT
+#if defined(SHAFT) || defined(RING)
 	ledge = 0.0;
 #endif
 	col = mix(col, vec3(0.23, 0.21, 0.185), ledge * 0.55); r = mix(r, 0.95, ledge * 0.8); me *= 1.0 - ledge * 0.7;
 
 	// What was swept off the lane lies along the walls and round the foot of everything that stands on the floor.
 	float foot = step(0.0001, walked) * clamp(smoothstep(0.10, 0.65, m.g + (far.a - 0.3) * 0.3) + smoothstep(0.55, 0.15, m.b) * 0.4, 0.0, 1.0);
-#ifdef SHAFT
+#if defined(SHAFT) || defined(RING)
 	foot *= 0.35;
 #endif
 	col = mix(col, vec3(0.020, 0.018, 0.015), foot * 0.62); r = mix(r, 0.93, foot * 0.8);
@@ -163,6 +180,10 @@ void fragment() {
 		col = mix(col, vec3(0.42, 0.49, 0.54), ice * 0.8); r = mix(r, 0.55 + near.b * 0.3, ice); me *= 1.0 - ice;
 	}
 
+#if defined(RING) && defined(FOLDS)
+	// The back of a blind is metal laid on the cloth, thin enough for some sun to come through it, and grit has made holes in it.
+	if (!FRONT_FACING) { col = vec3(0.30, 0.295, 0.28) * mix(0.75, 1.05, near.b); r = 0.42 + far.a * 0.2; me = 1.0; EMISSION = vec3(1.0, 0.86, 0.62) * (0.006 + 1.2 * pinholes(at)) * lets_by; }
+#endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
 	// What reaches a corner off the walls is in the baked light already. The engine darkens that a second time by AO, which is here for what
@@ -171,6 +192,8 @@ void fragment() {
 	AO = a.r * open; AO_LIGHT_AFFECT = 0.25;
 #ifdef OUTSIDE
 	IRRADIANCE = vec4((fill * pow(clamp(dot(way, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around) * mix(1.0, open, 0.5) / open, 1.0);
+#elif defined(RING)
+	IRRADIANCE = vec4(thrown(pos - ground, way) * mix(1.0, open, 0.6) / open, 1.0);
 #elif defined(SHAFT)
 	IRRADIANCE = vec4(thrown(here, way) * mix(1.0, open, 0.6) / open, 1.0);
 #else
