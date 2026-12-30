@@ -25,12 +25,14 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 import fit  # noqa: E402
 import shapes  # noqa: E402
 from fit import Raw, mark  # noqa: E402
-from landing import finish, marks_of  # noqa: E402
+from landing import finish, marks_of, round_about  # noqa: E402
 from parts import FACE, rounded, skin  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
 PAGES = {
-    "front": (2048, ["H4_Arm", "H4_Fore", "H4_Hand", "H4_Claw", "H4_Tip", "H4_Cyl", "H4_Rod"]),
+    "front": (2048, ["H4_Arm", "H4_Fore", "H4_Hand", "H4_Claw", "H4_Tip", "H4_Cyl", "H4_Rod", "H4_Head", "H4_Eye", "H4_Ear", "H4_EarL", "H4_Pulse"]),
+    "body": (2048, ["H4_Body"]),
+    "bed": (2048, ["H4_Bed", "H4_Gate", "H4_Ram0", "H4_Ram1", "H4_Ram2", "H4_Link", "H4_Tyre"]),
 }
 SHEET = 2048  # how many dots high the sheet of marks is
 ALONG = at(0, 0, 0, 0, -90)  # a lathe whose height runs down the limb, along -z
@@ -307,8 +309,8 @@ def arm():
     lead(p)
     # Marks. Where the oil has been, and where it met doors.
     for s in (-1, 1):
-        smear(p, side(s, 0.101) @ at(s * 0.225, -0.150, 0), "greased1" if s > 0 else "greased2", 3.4, 0, (8, 7))
-        smear(p, side(s, 0.101) @ at(s * (UPPER - 0.110), -0.070 * s, 0), "greased1", 4.0, 40 * s, (6, 5), 0.03, 0.0009, 0.012)
+        smear(p, side(s, 0.101) @ at(s * 0.225, -0.150, 0), "greased1" if s > 0 else "greased2", 2.4, 0, (8, 7))
+        smear(p, side(s, 0.101) @ at(s * (UPPER - 0.110), -0.070 * s, 0), "greased1", 2.8, 40 * s, (6, 5), 0.03, 0.0009, 0.012)
         smear(p, side(s, 0.119) @ at(s * (UPPER + 0.050), 0.035, 0), "rub1" if s > 0 else "rub2", 6.0, 60 + s * 12, (6, 4), 0.03, 0.0009, 0.012)
     put(p, side(1, 0.091) @ at(0.481, -0.018, 0), "clear", 4.4, 0)
     smear(p, side(1, 0.101) @ at(0.415, -0.095, 0.0), "scores", 4, -8, (6, 2))
@@ -517,7 +519,470 @@ def tip():
     return p
 
 
-BODY = (arm, fore, cylinder, rod, hand, claw, tip)
+# --- the head ----------------------------------------------------------------------------------------
+
+SIGHT = 0.283  # how high the window stands over the neck
+GLASS, FRONT, VISOR = -0.288, -0.303, -0.343
+
+
+def louvre(p, w, wide, high, n, mat="h4_dark"):
+    """Slots pressed out of a plate, each with a hood over it."""
+    for k in range(n):
+        y = (k - (n - 1) / 2) * high / n
+        skin(p, mat, [[w @ Vector((x, y + a, z)) for a, z in ((0.30 * high / n, -0.001), (0.10 * high / n, 0.010), (-0.36 * high / n, 0.010), (-0.36 * high / n, -0.001))] for x in (-wide / 2, wide / 2)])
+
+
+def head():
+    """It measures how far off a load is, by two ports as far apart as it is wide. All of it is plate, folded once and welded, but the neck, which is cast."""
+    p = Raw("H4_Head")
+    # The neck: a ball in the shoulders, a collar, and a foot of four ribs under the box.
+    turned(p, "h4_ball", at(), [(0.108 * math.cos(math.radians(a)), 0.108 * math.sin(math.radians(a))) for a in (-40, -20, 0, 20, 38)], 24)
+    turned(p, "droid_rubber", at(), [(0.088, 0.060), (0.094, 0.066), (0.094, 0.074), (0.088, 0.078)], 24)
+    turned(p, "h4_dark", at(), [(0.106, 0.076), (0.110, 0.079), (0.110, 0.094), (0.106, 0.097), (0.066, 0.100), (0.060, 0.106), (0.060, 0.200)], 24)
+    ringed(p, at(0, 0.097, 0), 0.090, 8, 0.019, 0.008, 22, None, 4)
+    for k in range(4):
+        w = at(0, 0, 0, 45 + k * 90)
+        milled(p, "h4_dark", w @ at(-0.006, 0, 0, 90), [(0.050, 0.098), (0.102, 0.098), (0.100, 0.108), (0.070, 0.150), (0.088, 0.200), (0.050, 0.200)], 0.012, 0.0015)
+    top, foot = SIGHT + 0.085, SIGHT - 0.085
+    # The box: in plan square in front, and its ends cut back behind.
+    plan = [(-0.247, -0.272), (0.247, -0.272), (0.247, -0.120), (0.182, -0.007), (-0.182, -0.007), (-0.247, -0.120)]
+    up = at(0, foot, 0, 0, -90)  # x to the right, y to the front, z up: so y is turned about
+    flat = [(x, -z) for x, z in plan]
+    milled(p, "h4_orange", up, flat[::-1], 0.17, 0)
+    # The top of it is one plate, let out over the window for a visor and turned down at its ends.
+    lid = [(-0.253, -VISOR), (-0.253, 0.118), (-0.186, 0.001), (0.186, 0.001), (0.253, 0.118), (0.253, -VISOR)]
+    milled(p, "h4_orange", at(0, top, 0, 0, -90), lid, 0.006, 0.0015)
+    for s in (-1, 1):
+        fold = [(0.100, 0.0), (-VISOR, 0.0), (-VISOR, -0.012), (-FRONT, -0.052), (0.100, -0.052)]
+        milled(p, "h4_orange", at(s * 0.2475, top, 0, 90 * s), [(z * (1 if s > 0 else -1), y) for z, y in fold], 0.0055, 0.001)
+        for z in (-0.150, -0.250):
+            bolt(p, at(s * 0.253, top - 0.028, z, 0, 0, -90 * s), 0.0150, 0.0055, turn=z * 900)
+        for z in (-0.17, -0.08):
+            bolt(p, at(s * 0.13, top + 0.006, z), 0.0150, 0.0055, turn=z * 700)
+    bead(p, [(x, foot + 0.001, z) for x, z in ((-0.247, -0.268), (-0.247, -0.120), (-0.182, -0.007), (0.182, -0.007), (0.247, -0.120), (0.247, -0.268))], (0, -1, 0), 0.010, 3)
+    # Its face is a plate by itself, held by ten bolts, so that the glass can be got at.
+    f = at(0, SIGHT, -0.270, 180)
+    face = rounded(0.500, 0.170, 0.010, 1)
+    milled(p, "h4_dark", f, face, 0.033, 0.003, holes=[rounded(0.262, 0.047, 0.006, 1)], back=False)
+    for x, y in [(x, y) for y in (-0.072, 0.066) for x in (-0.150, -0.050, 0.050, 0.150)] + [(-0.238, -0.004), (0.238, -0.004)]:
+        bolt(p, f @ at(x, y, 0.033, 0, FACE), 0.0150, 0.0055, turn=x * 900 + y * 500)
+    p.box("droid_lens", at(0, SIGHT, GLASS + 0.004), (0.272, 0.056, 0.008), 0)
+    put(p, at(0, SIGHT, GLASS, 180), "wiped", 4)
+    for y in (-0.0155, 0.0155):  # what the bar of light runs on
+        p.tube("h4_bare", (-0.131, SIGHT + y, -0.2935), (0.131, SIGHT + y, -0.2935), 0.0016, 6)
+    milled(p, "h4_bare", f @ at(0, 0, 0.033), rounded(0.294, 0.077, 0.012, 1), 0.004, 0.001, holes=[rounded(0.262, 0.047, 0.006, 1)], back=False)
+    for x, y in [(x, y) for y in (-0.031, 0.031) for x in (-0.135, -0.045, 0.045, 0.135)]:
+        turned(p, "h4_bolt", f @ at(x, y, 0.037, 0, FACE), [(0.0042, -0.001), (0.0042, 0.0015), (0.003, 0.0026), (0, 0.0026)], 7)
+    # The two ports, each bored in a block of steel that nothing can shift: all it knows hangs on their standing still.
+    for s in (-1, 1):
+        b = f @ at(s * 0.210, 0, 0.033)
+        ring = [arc(0, 0, 0.0125, 0, 330, 11)]
+        milled(p, "h4_steel", b, rounded(0.047, 0.060, 0.004, 1), 0.016, 0.0025, holes=ring, back=False)
+        turned(p, "shadow", b @ at(0, 0, 0, 0, FACE), [(0.0125, 0.0), (0.0123, 0.012)], 12)
+        turned(p, "droid_lens", b @ at(0, 0, -0.001, 0, FACE), [(0.0128, 0.002), (0.0080, 0.0050), (0, 0.0062)], 12)
+        for x, y in ((-0.017, -0.0235), (0.017, 0.0235)):
+            turned(p, "h4_dark", b @ at(x, y, 0.016, 0, FACE), [(0.0035, -0.001), (0.0035, 0.0012), (0, 0.0012)], 6)
+    # The wiper: its spindle under the glass, its arm laid over to one side, where it stops.
+    hub = f @ at(-0.031, -0.0365, 0.033)
+    turned(p, "h4_dark", hub @ at(0, 0, 0, 0, FACE), [(0.0125, 0.0), (0.0125, 0.008), (0.0095, 0.011), (0.0095, 0.015), (0.005, 0.017), (0, 0.017)], 12)
+    arm_ = hub @ at(0, 0, 0.0115, 0, 0, 58)
+    p.box("h4_bare", arm_ @ at(0, 0.021, 0), (0.0055, 0.042, 0.0025), 0)
+    p.box("droid_rubber", arm_ @ at(0, 0.033, -0.0065), (0.0045, 0.036, 0.012), 0)
+    put(p, f @ at(0.125, -0.0530, 0.033), "range", 5.6)
+    # The corner that met the same door for years, and the shoe that was bolted over it in the end.
+    side_ = at(-0.2525, SIGHT, 0, -90)  # x to the back, y up, z out
+    milled(p, "h4_shoe", side_, [(-0.125, -0.090), (-0.307, -0.090), (-0.307, 0.030), (-0.290, 0.047), (-0.160, 0.047), (-0.125, 0.010)], 0.009, 0.0025, back=False)
+    milled(p, "h4_shoe", at(-0.2525, SIGHT, -0.299, 180), [(0.0, 0.034), (0.0, 0.047), (0.009, 0.047), (0.009, -0.090), (-0.050, -0.090), (-0.050, -0.040), (0.0, -0.034)][::-1], 0.012, 0.002, back=False)
+    for z, y in ((0.150, -0.065), (0.215, -0.065), (0.280, -0.065), (0.175, 0.022), (0.268, 0.022)):
+        bolt(p, side_ @ at(-z, y, 0.009, 0, FACE), 0.0195, 0.0080, turn=z * 1500)
+    smear(p, side_ @ at(-0.225, -0.022, 0.009), "rub1", 5.2, 8, (6, 3), 0.03, 0.0009, 0.004)
+    # Behind: what it does its sums in, ribbed to keep it cool, and the lead that is all it says to the rest of H-4.
+    p.box("h4_dark", at(0, SIGHT + 0.004, 0.016), (0.300, 0.128, 0.046), 0.005)
+    for k in range(11):
+        p.box("h4_dark", at((k - 5) * 0.026, SIGHT + 0.004, 0.054), (0.0045, 0.112, 0.034), 0)
+    line_(p, [(0.050, foot + 0.012, 0.030), (0.052, 0.155, 0.075), (0.050, 0.120, 0.105), (0.050, 0.108, 0.080), (0.050, 0.096, 0.072)], 0.011, bend=0.02)
+    # A loop of lead at each end, slack enough for all that the lamps turn.
+    for s in (-1, 1):
+        a, b = Vector((s * 0.196, foot, -0.150)), Vector((s * 0.108, 0.088, -0.020))
+        line_(p, [a, a + Vector((s * 0.012, -0.034, 0)), (s * 0.224, 0.120, -0.110), (s * 0.170, 0.075, -0.060), (s * 0.126, 0.084, -0.030), b], 0.0085, "h4_lead", 0.028)
+        line_(p, [a + Vector((0, 0, 0.034)), (s * 0.204, 0.170, -0.112), (s * 0.206, 0.128, -0.080), (s * 0.156, 0.095, -0.040), (s * 0.104, 0.092, 0.012)], 0.0055, bend=0.025, sides=6)
+        p.box("h4_bare", at(s * 0.193, 0.106, -0.082, s * -40), (0.012, 0.030, 0.030), 0.001)
+    # Where a lamp's stalk goes in.
+    for s in (-1, 1):
+        w = at(s * 0.247, 0.285, -0.080, 0, 0, -90 * s)
+        turned(p, "h4_dark", w, [(0.040, -0.040), (0.040, 0.010), (0.036, 0.014), (0.029, 0.014), (0.029, 0.030), (0, 0.030)], 16)
+        ringed(p, w @ at(0, 0.010, 0), 0.0335, 4, 0.0105, 0.005, 45, None, 7)
+    return p
+
+
+def eye():
+    """The bar of light, that slides to whatever it looks at. It has a black carriage at each end of it."""
+    p = Raw("H4_Eye")
+    for s in (-1, 1):
+        p.box("h4_dark", at(s * 0.0395, 0, 0), (0.009, 0.037, 0.0065), 0.001)
+    p.box("window", at(), (0.070, 0.012, 0.005), 0.001)
+    return p
+
+
+def ear(s):
+    """A work lamp off any quayside: a cast box, ribs behind it, and the light a long way in, behind a grid. It stands out along s*x on a stalk."""
+    p = Raw("H4_Ear" if s > 0 else "H4_EarL")
+    out = at(0, 0, 0, 0, 0, -90 * s)
+    turned(p, "h4_bare", out, [(0.022, -0.020), (0.022, 0.034), (0.030, 0.036), (0.030, 0.046), (0.024, 0.048)], 14)
+    # A yoke that the box is pinched in.
+    p.box("h4_dark", at(s * 0.052, 0.006, -0.020), (0.012, 0.074, 0.050), 0.002)
+    for y in (-0.018, 0.030):
+        bolt(p, at(s * 0.0465, y, -0.030, 0, 0, 90 * s), 0.0150, 0.0060, turn=y * 900)
+    c = at(s * 0.133, 0.006, -0.020, 180)  # x across, z to the front
+    outer, inner = rounded(0.150, 0.110, 0.012, 2), rounded(0.132, 0.092, 0.006, 1)
+    milled(p, "h4_dark", c @ at(0, 0, -0.030), outer, 0.095, 0.003, [(inner, [])], 0.030, "shadow")
+    n, deep, wide, high = (4, 3), 0.035, 0.0250, 0.0215
+    for i in range(n[0]):
+        for j in range(n[1]):
+            w = c @ at((i - 1.5) * 0.0315, (j - 1) * 0.0285, deep)
+            turned(p, "h4_cell", w @ at(0, 0, 0, 0, FACE) @ at(0, 0, 0, 45), [(wide * 0.62, 0.012), (wide * 0.40, 0.002)], 4)
+    for i in range(3):
+        p.box("h4_dark", c @ at((i - 1) * 0.0315, 0, deep + 0.0065), (0.0030, 0.092, 0.013), 0)
+    for j in range(2):
+        p.box("h4_dark", c @ at(0, (j - 0.5) * 0.0285, deep + 0.0065), (0.132, 0.0030, 0.013), 0)
+    for k in range(6):
+        p.box("h4_dark", c @ at((k - 2.5) * 0.0245, 0, -0.045), (0.0045, 0.092, 0.032), 0)
+    for x, y in ((-0.066, -0.046), (0.066, -0.046), (0.066, 0.046), (-0.066, 0.046)):
+        bolt(p, c @ at(x, y, 0.065, 0, FACE), 0.0085, 0.0040, turn=x * 900)
+    line_(p, [(s * 0.133, -0.030, 0.016), (s * 0.120, -0.062, 0.034), (s * 0.060, -0.070, 0.030), (s * 0.015, -0.046, 0.022)], 0.0060, bend=0.025, sides=6, nut="droid_rubber")
+    for i in range(n[0]):
+        for j in range(n[1]):
+            p.box("beam", c @ at((i - 1.5) * 0.0315, (j - 1) * 0.0285, deep + 0.0005), (0.0150, 0.0130, 0.004), 0)
+    return p
+
+
+def pulse():
+    """The one light that never goes out, behind a ring too deep for a boot or a chain to reach it. Its lamp has to be the last thing on it."""
+    p = Raw("H4_Pulse")
+    turned(p, "h4_dark", ALONG, [(0.052, -0.030), (0.052, 0.014), (0.048, 0.018), (0.038, 0.018), (0.036, 0.0), (0, 0.0)], 20)
+    for k in range(3):
+        bolt(p, ALONG @ at(0.0435 * math.cos(k * math.tau / 3), 0.018, 0.0435 * math.sin(k * math.tau / 3)), 0.0085, 0.003)
+    turned(p, "lamp", ALONG, [(0.030, -0.001), (0.026, 0.006), (0.014, 0.010), (0, 0.011)], 16)
+    return p
+
+
+# --- the body ----------------------------------------------------------------------------------------
+
+EDGE, TOP = (0.640, 1.120), (0.360, 1.345)  # its cover, seen from the front: the one crease on each side of it, and where that slope starts from
+HUBS = (-0.72, 0.36, 1.18)
+
+
+def across(z, s=1):
+    """Drawing a thing by its side: x to the back, y up, and thick along s*x from there."""
+    return at(z, 0, 0, 90 * s)
+
+
+def sunk_head(p, w, wide):
+    """A bolt a finger's depth down its own hole."""
+    turned(p, "shadow", w, [(wide * 0.80, 0.001), (0, 0.001)], 10)
+    bolt(p, w, wide, wide * 0.42)
+
+
+def body():
+    p = Raw("H4_Body")
+    # What all of it stands on: a box of plate, two rails down its sides, pierced to save weight.
+    p.box("h4_dark", at(0, 0.725, 0.130), (0.900, 0.270, 2.80), 0.012)
+    for s in (-1, 1):
+        rail = [(s * -z, y) for z, y in ((-1.290, 0.640), (-1.200, 0.580), (1.500, 0.580), (1.560, 0.640), (1.560, 0.820), (1.500, 0.885), (-1.200, 0.885), (-1.290, 0.820))]
+        holes = [arc(s * -z, 0.800, 0.038, 0, 330, 11) for z in (-0.20, -0.06, 0.08, 0.72, 0.86)]
+        w = at(s * 0.450, 0, 0, s * 90)
+        milled(p, "h4_dark", w, rail, 0.050, 0.004, [(h, []) for h in holes], 0.020, "shadow", back=False)
+        for z in HUBS:  # what the swing arms turn in
+            b = at(s * 0.500, 0.600, z + 0.300, 0, 0, -90 * s)
+            turned(p, "h4_dark", b, [(0.125, -0.004), (0.125, 0.012), (0.105, 0.018), (0.098, 0.030), (0.098, 0.052)], 18)
+            ringed(p, b @ at(0, 0.012, 0), 0.114, 6, 0.0130, 0.006, 20, None, 8)
+        # Air for its brakes, in a pipe along the rail, clipped at every arm's length.
+        p.pipe("h4_bare", [(s * 0.508, 0.862, -1.10), (s * 0.508, 0.862, 1.46)], 0.0065, 0.02, 6)
+        for z in (-0.95, -0.34, 0.02, 0.70, 0.95, 1.42):
+            p.box("h4_bolt", at(s * 0.507, 0.862, z), (0.022, 0.026, 0.014), 0)
+    guards(p)
+    cover(p)
+    breast(p)
+    for s in (-1, 1):
+        shoulder(p, s)
+    # Behind, a beam of rubber on two brackets, at the height of a dock.
+    p.box("h4_dark", at(0, 0.740, 1.565), (1.02, 0.090, 0.030), 0.004)
+    p.box("droid_rubber", at(0, 0.740, 1.610), (1.10, 0.105, 0.065), 0.018)
+    for x in (-0.44, -0.15, 0.15, 0.44):
+        sunk_head(p, at(x, 0.740, 1.6428, 0, FACE), 0.026)
+    # What the bed lies down on.
+    p.box("shadow", at(0, 0.8990, 0.42), (0.62, 0.008, 1.30), 0)
+    return p
+
+
+def cover(p):
+    """Over its shoulders: plate folded once along each side, in two lengths, on a dark bulkhead that shows between them."""
+    line = [(-0.600, 0.760), (0.600, 0.760), EDGE, TOP, (-TOP[0], TOP[1]), (-EDGE[0], EDGE[1])]
+    inner = shrunk(line, 0.014)
+    milled(p, "shadow", at(0, 0, -0.440), inner, 0.004, 0)
+    milled(p, "h4_dark", at(0, 0, -1.318, 180), inner, 0.004, 0)
+    milled(p, "h4_dark", at(0, 0, -0.640, 180), inner, 0.036, 0, back=False)
+    milled(p, "h4_orange", at(0, 0, -0.668, 180), line, 0.680, 0.007, back=False)
+    milled(p, "h4_other", at(0, 0, -0.432, 180), line, 0.216, 0.007)  # that length came off another machine
+    for x, y in ((-0.300, 1.305), (-0.100, 1.305), (0.100, 1.305), (0.300, 1.305), (-0.590, 1.130), (0.590, 1.130), (-0.460, 1.225), (0.460, 1.225)):
+        bolt(p, at(x, y, -1.348, 180) @ at(0, 0, 0, 0, FACE), 0.0190, 0.0075, turn=x * 700)
+    # Where its edges are held.
+    slope = math.degrees(math.atan2(EDGE[1] - TOP[1], EDGE[0] - TOP[0]))
+    for s in (-1, 1):
+        for z in (-1.315, -1.17, -0.80, -0.695, -0.620, -0.460):
+            bolt(p, at(s * 0.6305, 1.060, z, 0, 0, -90 * s - s * 3), 0.0190, 0.0075, turn=z * 700)
+        for z in (-1.315, -0.695, -0.620, -0.460):
+            for t in (0.10, 0.90):
+                x, y = TOP[0] + (EDGE[0] - TOP[0]) * t, TOP[1] + (EDGE[1] - TOP[1]) * t
+                bolt(p, at(s * x, y, z, 0, 0, -s * slope), 0.0190, 0.0075, turn=z * 500 + t * 90)
+    mid = at(TOP[0] + (EDGE[0] - TOP[0]) * 0.30, TOP[1] + (EDGE[1] - TOP[1]) * 0.30, -1.005, 0, 0, -slope) @ at(0, 0, 0, 0, -90)  # on the slope of its left: x down it, y to the front
+    lid = rounded(0.160, 0.420, 0.022, 2)
+    milled(p, "droid_rubber", mid, rounded(0.172, 0.432, 0.026, 2), 0.003, 0, back=False)
+    milled(p, "h4_plate", mid @ at(0, 0, 0.003), lid, 0.008, 0.002, back=False)
+    for k, (x, y) in enumerate([(x, y) for x in (-0.062, 0.062) for y in (-0.192, -0.064, 0.064, 0.192)]):
+        if k != 5:
+            bolt(p, mid @ at(x, y, 0.011, 0, FACE), 0.0190, 0.0075, turn=k * 23)
+    for y in (-0.055, 0.055):
+        p.box("h4_bare", mid @ at(0.010, y, 0.020), (0.022, 0.018, 0.020), 0.002)
+    p.tube("h4_bare", mid @ Vector((0.010, -0.066, 0.033)), mid @ Vector((0.010, 0.066, 0.033)), 0.0085, 8)
+    other = at(-TOP[0] - (EDGE[0] - TOP[0]) * 0.30, TOP[1] + (EDGE[1] - TOP[1]) * 0.30, -1.0, 0, 0, slope) @ at(0, 0, 0, 0, -90)
+    put(p, other @ at(0.0, 0.03, 0), "step", 3, -90)
+    smear(p, other @ at(0.0, -0.20, 0), "scores", 3.8, 80, (5, 2), 0.02, 0.0012)
+    for x in (-0.29, 0.29):  # two eyes to lift the cover off by
+        ring = [arc(0, 0.036, 0.017, 0, 330, 11)]
+        milled(p, "h4_steel", at(x - 0.008, TOP[1], -1.235, 90), [(-0.045, 0.0), (0.045, 0.0), (0.032, 0.036), *arc(0, 0.036, 0.032, 20, 160, 5), (-0.032, 0.036)], 0.016, 0.003, holes=ring)
+    # What ran down out of its seams, and what climbed on it.
+    for x, y, z, yaw, name, dots, turn in ((-0.300, 1.225, -1.348, 180, "ran", 2.6, 0), (0.330, 1.205, -1.348, 180, "ran", 3.0, 0), (0.640, 0.960, -0.560, 90, "ran", 2.2, 0), (-0.640, 0.960, -0.560, -90, "ran", 2.4, 0), (0.640, 0.900, -0.770, 90, "ran", 2.6, 0), (-0.640, 0.900, -0.790, -90, "ran", 2.9, 0)):
+        smear(p, at(x, y, z, yaw), name, dots, turn, (4, 4), 0.04, 0.0010, 0.03)
+    for s in (-1, 1):
+        smear(p, at(s * 0.52, 1.228, -0.545, 0, 0, -s * slope) @ at(0, 0, 0, 0, -90), "boots", 2.4, 60 * s, (5, 4), 0.03, 0.0012, 0.004)
+    smear(p, at(-0.10, TOP[1], -1.18, 0, -90), "boots", 2.6, 10, (5, 4), 0.03, 0.0012, 0.004)
+    # Where the neck stands in it: a ring, a lip of rubber on the ball.
+    w = at(0, TOP[1], -0.920)
+    turned(p, "h4_dark", w, [(0.215, -0.002), (0.215, 0.012), (0.205, 0.018), (0.170, 0.018), (0.158, 0.026), (0.144, 0.026)], 26)
+    turned(p, "droid_rubber", w, [(0.146, 0.018), (0.146, 0.028), (0.136, 0.031), (0.122, 0.026), (0.118, 0.010)], 26)
+    ringed(p, w @ at(0, 0.018, 0), 0.188, 12, 0.0190, 0.0080, 8, 5, 6)
+    # The pack it wakes on, strapped down behind the neck.
+    b = at(0.150, TOP[1], -0.545)
+    p.box("h4_plate", b @ at(0, 0.062, 0), (0.340, 0.120, 0.180), 0.010)
+    p.box("droid_rubber", b @ at(0, 0.002, 0), (0.356, 0.010, 0.196), 0)
+    for x in (-0.115, 0.115):
+        p.box("h4_bare", b @ at(x, 0.062, 0), (0.026, 0.124, 0.184), 0.002)
+        bolt(p, b @ at(x, 0.124, 0), 0.0190, 0.0075, turn=x * 300)
+    p.tube("h4_red", b @ Vector((-0.060, 0.152, 0)), b @ Vector((0.060, 0.152, 0)), 0.0100, 8)
+    for x in (-0.055, 0.055):
+        p.box("h4_dark", b @ at(x, 0.136, 0), (0.014, 0.034, 0.024), 0.002)
+    line_(p, [b @ Vector(q) for q in ((-0.168, 0.050, 0.010), (-0.230, 0.050, 0.010), (-0.260, 0.020, -0.010), (-0.260, -0.006, -0.010))], 0.013, "h4_lead", 0.035)
+
+
+def breast(p):
+    """It pushes, so it has an inch of steel to push with, standing off on four buffers. Its lower edge is a bar that is thrown away when it is worn."""
+    plate = [(-0.420, -0.270), (0.420, -0.270), (0.560, -0.130), (0.500, 0.110), (0.300, 0.190), (-0.300, 0.190), (-0.500, 0.110), (-0.560, -0.130)]
+    w = at(0, 0.945, -1.400, 180)
+    milled(p, "h4_breast", w, plate, 0.025, 0.004)
+    for x, y in ((-0.40, 0.050), (0.40, 0.050), (-0.34, -0.140), (0.34, -0.140)):
+        turned(p, "droid_rubber", w @ at(x, y, 0, 0, FACE), [(0.050, -0.088), (0.056, -0.070), (0.052, -0.045), (0.056, -0.020), (0.050, 0.0)], 14)
+        turned(p, "h4_steel", w @ at(x, y, 0.025, 0, FACE), [(0.034, -0.001), (0.034, 0.004), (0, 0.004)], 16)
+        bolt(p, w @ at(x, y, 0.029, 0, FACE), 0.0400, 0.0150, turn=x * 200)
+    bar = [(-0.410, -0.278), (0.410, -0.278), (0.490, -0.198), (-0.490, -0.198)]
+    milled(p, "h4_shoe", w @ at(0, 0, 0.025), bar, 0.022, 0.005)
+    for k in range(6):
+        sunk_head(p, w @ at((k - 2.5) * 0.150, -0.232, 0.0475, 0, FACE), 0.022)
+    smear(p, w @ at(0.10, -0.240, 0.047), "shoved", 2.6, 1, (10, 3), 0.03, 0.0010, 0.004)
+    smear(p, w @ at(-0.17, -0.120, 0.025), "rub1", 2.4, 6, (7, 3), 0.03, 0.0010, 0.004)
+    smear(p, w @ at(0.24, -0.090, 0.025), "rub2", 2.2, -9, (6, 3), 0.03, 0.0010, 0.004)
+    put(p, w @ at(0, 0.146, 0.025), "tare", 3.4)
+    # Two blocks of rubber, two bolts in each a long way down.
+    for s in (-1, 1):
+        b = w @ at(s * 0.170, -0.010, 0.025)
+        holes = [[(x, y + d) for x, y in arc(0, 0, 0.020, 0, 330, 11)] for d in (-0.055, 0.055)]
+        milled(p, "droid_rubber", b, rounded(0.115, 0.200, 0.012, 2), 0.060, 0.007, holes=holes, back=False)
+        for d in (-0.055, 0.055):
+            bolt(p, b @ at(0, d, 0.022, 0, FACE), 0.0240, 0.0100, turn=d * 900)
+            turned(p, "shadow", b @ at(0, d, 0.021, 0, FACE), [(0.021, 0), (0, 0)], 10)
+    # Two eyes to drag it out by, on the ends of the rails.
+    for s in (-1, 1):
+        ring = [arc(0.052, 0, 0.022, 0, 330, 11)]
+        milled(p, "h4_steel", at(s * 0.300 - 0.0125, 0.640, -1.265, 90), [(-0.02, -0.050), (0.052, -0.046), *arc(0.052, 0, 0.046, -80, 80, 6), (0.052, 0.046), (-0.02, 0.050)], 0.025, 0.004, holes=ring)
+    # A strip of light each side, down behind a lip.
+    for s in (-1, 1):
+        b = at(s * 0.590, 0.985, -1.340, 180)
+        milled(p, "h4_dark", b, rounded(0.068, 0.250, 0.010, 1), 0.046, 0.003, [(rounded(0.040, 0.214, 0.005, 1), [])], 0.026, "h4_cell", back=False)
+        for k in range(5):
+            p.box("h4_dark", b @ at(0, (k - 2) * 0.0357, 0.028), (0.040, 0.004, 0.018), 0)
+        for y in (-0.116, 0.116):
+            bolt(p, b @ at(0, y, 0.046, 0, FACE), 0.0100, 0.0040, turn=y * 600)
+        for k in range(6):
+            p.box("beam", b @ at(0, (k - 2.5) * 0.0357, 0.0215), (0.018, 0.018, 0.004), 0)
+
+
+def shoulder(p, s):
+    """What an arm hangs on: a casting bolted to the side of it, a neck, and a cup with a lip of rubber that keeps grit off the ball."""
+    w = at(s * 0.602, 1.080, -1.040, 0, 0, -90 * s)
+    turned(p, "h4_dark", w, [(0.180, -0.200), (0.180, 0.034), (0.174, 0.050), (0.150, 0.056), (0.140, 0.100), (0.126, 0.128), (0.112, 0.146), (0.108, 0.210), (0.116, 0.216), (0.116, 0.236), (0.110, 0.241)], 26)
+    turned(p, "droid_rubber", w, [(0.112, 0.238), (0.112, 0.250), (0.104, 0.256), (0.094, 0.250), (0.090, 0.236)], 26)
+    ringed(p, w @ at(0, 0.052, 0), 0.1620, 10, 0.0240, 0.0100, 18, 3 if s > 0 else None, 12 + s)
+    for k in range(5):
+        a = 36 + k * 72
+        milled(p, "h4_dark", w @ at(0, 0, 0, a) @ at(0, 0, -0.007), [(0.120, 0.050), (0.150, 0.050), (0.150, 0.064), (0.122, 0.150), (0.100, 0.150)], 0.014, 0.002)
+    turned(p, "h4_bolt", w @ at(0, 0, 0, 100 if s > 0 else 80) @ at(0.110, 0.178, 0, 0, 0, -90), [(0.013, -0.004), (0.013, 0.006), (0.008, 0.008), (0.008, 0.016), (0, 0.018)], 8)
+    smear(p, w @ at(0, 0.226, 0, 0, 0, 0) @ at(0, 0, 0.116), "greased1", 3.0, 0, (5, 4), 0.03, 0.0009, 0.02)
+    for k, (z, mat) in enumerate(((-0.735, "h4_hose"), (-0.785, "h4_hose"))):
+        line_(p, [(s * 0.560, 1.212, z), (s * 0.600, 1.262, z), (s * (0.690 - k * 0.02), 1.262, z - 0.060), (s * (0.700 - k * 0.02), 1.215, z - 0.130 + k * 0.02), (s * (0.690 - k * 0.02), 1.170, z - 0.150 + k * 0.02)], 0.0125, mat, 0.035)
+
+
+def guards(p):
+    """Over the wheels a sheet of steel rolled to them, one in front and a long one behind, and a flap of rubber along the outside of each."""
+    def sheet(r, thick, first, last, long, n):
+        turn = [first + (last - first) * k / n for k in range(n + 1)]
+        spots = [(math.radians(a), long / 2 if k <= n // 2 else -long / 2) for k, a in enumerate(turn)]
+        if long:
+            spots.insert(n // 2 + 1, (math.pi / 2, -long / 2))
+        return [((r + thick) * math.cos(a) + d, (r + thick) * math.sin(a)) for a, d in spots] + [(r * math.cos(a) + d, r * math.sin(a)) for a, d in reversed(spots)]
+    for s in (-1, 1):
+        for z, long, n in ((-0.72, 0.0, 12), (0.77, 0.82, 12)):
+            w = at(s * 0.630, 0.440, z, 90 * s)
+            milled(p, "h4_guard", w, [(-s * x, y) for x, y in sheet(0.493, 0.010, 24, 156, long, n)], 0.372, 0)
+            milled(p, "h4_guard", at(s * 0.992, 0.440, z, 90 * s), [(-s * x, y) for x, y in sheet(0.470, 0.036, 24, 156, long, n)], 0.010, 0.002)
+            milled(p, "droid_rubber", at(s * 1.002, 0.440, z, 90 * s), [(-s * x, y) for x, y in sheet(0.462, 0.052, 22, 158, long, n)], 0.024, 0.004)
+            for k in range(9 if long else 6):
+                a = 34 + k * (112 / (8 if long else 5))
+                d = (long / 2 if a < 85 else -long / 2 if a > 95 else 0) if long else 0
+                t = math.radians(a)
+                bolt(p, at(s * 1.026, 0.440 + 0.490 * math.sin(t), z + 0.490 * math.cos(t) + d, 0, 0, -90 * s), 0.0150, 0.0050, turn=k * 17)
+        for z in HUBS:  # what holds them off the rail
+            p.box("h4_dark", at(s * 0.565, 0.895, z), (0.150, 0.075, 0.110), 0.006)
+            for x in (0.53, 0.60):
+                bolt(p, at(s * x, 0.9325, z + 0.036), 0.0190, 0.0075, turn=x * 900)
+        for z, turn in ((-0.72, 12), (0.52 if s < 0 else 0.33, -14), (1.12, 9)):
+            smear(p, at(s * 0.800, 0.960, z, 0, -90), "boots", 2.0, turn + s * 5, (5, 5), 0.05, 0.0012, 0.03)
+        for z in (0.48, 1.06):
+            p.box("h4_steel", at(s * 0.812, 0.9475, z), (0.350, 0.009, 0.046), 0.002)
+            for x in (0.66, 0.96):
+                bolt(p, at(s * x, 0.952, z), 0.0150, 0.0050, turn=x * 900)
+        if s > 0:  # and a length of it that came off something else
+            p.box("h4_patch", at(s * 0.812, 0.9460, 0.77), (0.362, 0.007, 0.440), 0.002)
+            for x, z in ((0.65, 0.57), (0.97, 0.57), (0.65, 0.97), (0.97, 0.97)):
+                bolt(p, at(x, 0.9495, z), 0.0190, 0.0065, turn=x * z * 900)
+
+
+def bed():
+    """A tray with doubled sides and a rail round it. It stands on its hinge, at the back and under the floor."""
+    p = Raw("H4_Bed")
+    p.box("h4_deck", at(0, 0.9150, 0.600), (1.140, 0.050, 1.920), 0)
+    for k in range(5):  # flat irons across it, so that a load can be got under
+        p.box("h4_steel", at(0, 0.9475, 0.600 + (k - 2) * 0.36), (1.080, 0.020, 0.090), 0.006)
+    for z in (-0.10, 0.45, 1.00):
+        p.box("h4_dark", at(0, 0.8780, z), (0.960, 0.030, 0.090), 0.004)
+    p.box("h4_orange", at(0, 1.020, -0.345), (1.140, 0.180, 0.012), 0.002)
+    for s in (-1, 1):
+        wall = [(-0.390, 0.885), (1.555, 0.885), (1.555, 1.150), (1.530, 1.178), (-0.365, 1.178), (-0.390, 1.150)]
+        milled(p, "h4_orange", at(s * 0.568, 0, 0, 90 * s), [(-s * z, y) for z, y in wall], 0.087, 0.012)
+        p.pipe("h4_rail", [(s * 0.612, 1.177, -0.340), (s * 0.612, 1.225, -0.340), (s * 0.612, 1.225, 1.500), (s * 0.612, 1.177, 1.500)], 0.030, 0.050, 12)
+        for z in (-0.06, 0.58, 1.22):
+            p.box("h4_dark", at(s * 0.612, 1.194, z), (0.074, 0.070, 0.070), 0.006)
+            bolt(p, at(s * 0.649, 1.196, z, 0, 0, -90 * s), 0.0190, 0.0075, turn=z * 700)
+        for z in (0.285, 0.915, -0.355, 1.520):  # posts between the lids
+            p.box("h4_dark", at(s * 0.660, 1.030, z), (0.018, 0.270, 0.044), 0.004)
+            for y in (0.925, 1.135):
+                bolt(p, at(s * 0.669, y, z, 0, 0, -90 * s), 0.0150, 0.0055, turn=y * z * 900)
+        for z, mat, long in ((-0.035, "h4_plate", 0.490), (0.600, "h4_dark" if s < 0 else "h4_orange_in", 0.490), (1.2175, "h4_plate", 0.470)):
+            w = at(s * 0.655, 1.035, z, s * 90)
+            milled(p, "droid_rubber", w, rounded(long + 0.012, 0.202, 0.022, 2), 0.004, 0, back=False)
+            milled(p, mat, w @ at(0, 0, 0.004), rounded(long, 0.190, 0.018, 2), 0.014, 0.003, back=False)
+            for x in (-long / 2 + 0.028, long / 2 - 0.028):
+                for y in (-0.066, 0.066):
+                    bolt(p, w @ at(x, y, 0.018, 0, FACE), 0.0150, 0.0055, turn=x * y * 9000)
+            if mat == "h4_plate":  # a latch let into it, and red where a glove goes
+                p.box("shadow", w @ at(0.150, 0, 0.0165), (0.070, 0.100, 0.004), 0)
+                p.box("h4_red", w @ at(0.150, 0.004, 0.022), (0.022, 0.080, 0.012), 0.003)
+                for y in (-0.045, 0.045):
+                    p.box("h4_bare", w @ at(-long / 2 + 0.004, y, 0.018), (0.016, 0.040, 0.014), 0.002)
+        for x in (0.33, 0.47):
+            turned(p, "h4_steel", at(s * x, 0.885, 1.555, 0, 0, 90), [(0, -0.030), (0.040, -0.030), (0.040, 0.030), (0, 0.030)], 14)
+        for z in (0.300, 0.870):
+            smear(p, at(s * 0.655, 1.035, z, s * 90), "ran", 2.3, 0, (4, 4), 0.03, 0.0010, 0.006)
+        smear(p, at(s * 0.568, 1.080, 0.55 + s * 0.2, -s * 90), "shoved", 1.3, 4, (8, 3), 0.03, 0.0010, 0.006)
+        smear(p, at(s * 0.655, 1.155, 0.30, s * 90), "scores", 2.4, 2 * s, (8, 2), 0.03, 0.0010, 0.004)
+    # A roll of bedding that nobody has undone since, two straps round it.
+    roll = [(0, -0.440), (0.030, -0.455), (0.060, -0.445), (0.088, -0.462), (0.118, -0.445), (0.130, -0.410), (0.123, -0.275), (0.132, -0.140), (0.128, 0.0), (0.132, 0.140), (0.123, 0.275), (0.130, 0.410), (0.118, 0.445), (0.088, 0.462), (0.060, 0.445), (0.030, 0.455), (0, 0.440)]
+    turned(p, "h4_roll", at(0, 1.085, -0.200, 0, 0, 90), roll, 22)
+    for x in (-0.275, 0.275):
+        turned(p, "h4_strap", at(x, 1.085, -0.200, 0, 0, 90), [(0.120, -0.022), (0.1285, -0.021), (0.1285, 0.021), (0.120, 0.022)], 22)
+        p.box("h4_bare", at(x, 1.2145, -0.200), (0.052, 0.008, 0.034), 0.002)
+    return stood_on(p, 0.90, 1.50)
+
+
+def stood_on(p, y, z):
+    """Drawn where it is in the droid, and moved to stand on its hinge."""
+    p.bm.transform(Matrix.Translation((0, -y, -z)))
+    p.inward = [(f, to - Vector((0, y, z))) for f, to in p.inward]
+    return p
+
+
+def gate():
+    p = Raw("H4_Gate")
+    milled(p, "h4_orange", at(0, 1.030, 1.548), rounded(1.220, 0.320, 0.026, 2), 0.076, 0.012)
+    w = at(0, 1.035, 1.624)
+    milled(p, "droid_rubber", w, rounded(0.712, 0.212, 0.026, 2), 0.004, 0, back=False)
+    milled(p, "h4_plate", w @ at(0, 0, 0.004), rounded(0.700, 0.200, 0.022, 2), 0.010, 0.003, back=False)
+    for x in (-0.325, -0.11, 0.11, 0.325):
+        for y in (-0.078, 0.078):
+            bolt(p, w @ at(x, y, 0.014, 0, FACE), 0.0150, 0.0055, turn=x * y * 9000)
+    put(p, w @ at(-0.165, -0.004, 0.014), "clear", 2.6)
+    for x in (0.075, 0.275):
+        p.box("h4_dark", w @ at(x, 0, 0.030), (0.020, 0.026, 0.036), 0.003)
+    p.tube("h4_red", w @ Vector((0.066, 0, 0.050)), w @ Vector((0.284, 0, 0.050)), 0.0110, 8)
+    for s in (-1, 1):
+        b = at(s * 0.490, 1.050, 1.624)
+        milled(p, "h4_dark", b, rounded(0.150, 0.080, 0.010, 1), 0.034, 0.003, [(rounded(0.124, 0.054, 0.006, 1), [])], 0.022, "h4_cell", back=False)
+        for x in (-0.021, 0.021):
+            p.box("h4_dark", b @ at(x, 0, 0.020), (0.0035, 0.054, 0.016), 0)
+        for x in (-0.042, 0.0, 0.042):
+            p.box("lamp", b @ at(x, 0, 0.0140), (0.024, 0.026, 0.004), 0)
+        turned(p, "h4_steel", at(s * 0.400, 0.885, 1.585, 0, 0, 90), [(0, -0.036), (0.036, -0.036), (0.036, 0.036), (0, 0.036)], 14)
+    smear(p, w @ at(0.10, -0.125, 0), "scores", 2.6, 0, (8, 2), 0.03, 0.0010, 0.004)
+    return stood_on(p, 0.885, 1.585)
+
+
+def lift(k):
+    """One length of the ram that tips the bed: three of them, one in another, each 0.42 along -z."""
+    p, r = Raw(f"H4_Ram{k}"), (0.052, 0.040, 0.028)[k]
+    turned(p, "h4_dark" if k == 0 else "h4_rod", ALONG, [(0, 0), (r, 0), (r, 0.390)], 18)
+    turned(p, "h4_steel", ALONG, [(r, 0.388), (r + 0.007, 0.392), (r + 0.007, 0.416), (r + 0.003, 0.420), (0, 0.420)], 18)
+    return p
+
+
+def link():
+    """A swing arm, from the rail to a hub 0.33 further on."""
+    p = Raw("H4_Link")
+    line = [*arc(0, 0, 0.082, 70, 290, 8), (0.230, -0.056), (0.330, -0.056), (0.330, 0.056), (0.230, 0.056)]
+    for s in (-1, 1):
+        milled(p, "h4_dark", side(s, 0), flip(line, s), 0.042, 0.006, [(flip([(0.090, -0.036), (0.210, -0.030), (0.210, 0.030), (0.090, 0.036)], s), [])], 0.016, back=False)
+        turned(p, "h4_steel", onto(s, 0, 0, 0.042), [(0.052, -0.001), (0.052, 0.008), (0.030, 0.010), (0, 0.010)], 14)
+    turned(p, "h4_dark", at(0.020, 0, -0.330, 0, 0, 90), [(0.060, -0.080), (0.118, -0.080), (0.125, -0.073), (0.125, 0.073), (0.118, 0.080), (0.060, 0.080)], 20)
+    return p
+
+
+def tyre():
+    p = Raw("H4_Tyre")
+    w = at(0, 0, 0, 0, 0, 90)
+    turned(p, "h4_tyre", w, [(0.235, -0.115), (0.262, -0.142), (0.315, -0.150), (0.365, -0.138), (0.394, -0.105), (0.402, 0.0), (0.394, 0.105), (0.365, 0.138), (0.315, 0.150), (0.262, 0.142), (0.235, 0.115)], 30)
+    for t in range(20):
+        for s in (-1, 1):
+            b = w @ at(0, s * 0.074, 0, t * 18 + s * 4.5) @ at(0.402, 0, 0, 0, s * 24)
+            skin(p, "h4_tyre", [[b @ Vector((-0.016, y, -0.030)), b @ Vector((0.0195 - abs(y) * 0.10, y, -0.021)), b @ Vector((0.0195 - abs(y) * 0.10, y, 0.021)), b @ Vector((-0.016, y, 0.030))] for y in (-0.074, 0.074)])
+    for s in (-1, 1):
+        turned(p, "h4_guard", w, [(r, s * y) for r, y in ((0.244, 0.118), (0.254, 0.128), (0.240, 0.135), (0.223, 0.122), (0.208, 0.075), (0.150, 0.062))], 26)
+        turned(p, "h4_plate", w, [(r, s * y) for r, y in ((0.156, 0.058), (0.151, 0.085), (0.138, 0.096), (0.086, 0.099), (0.077, 0.124), (0.064, 0.133), (0, 0.133))], 20)
+        for k in range(8):
+            a = math.radians(k * 45 + 11)
+            bolt(p, w @ at(0.112 * math.cos(a), s * 0.097, 0.112 * math.sin(a), 0, 0 if s > 0 else 180), 0.0277, 0.0140, turn=k * 13)
+        turned(p, "h4_bare", w @ at(0.222, s * 0.098, 0.0, 0, 0, 0 if s > 0 else 180), [(0.0055, -0.02), (0.0055, 0.018), (0.0075, 0.019), (0.0075, 0.030), (0, 0.032)], 6)
+    return p
+
+
+BODY = (arm, fore, cylinder, rod, hand, claw, tip, head, eye, lambda: ear(1), lambda: ear(-1), pulse, body, bed, gate, lambda: lift(0), lambda: lift(1), lambda: lift(2), link, tyre)
 
 
 # --- a quick look, by the processor alone --------------------------------------------------------------
@@ -551,7 +1016,7 @@ def posed(s, to=None, way=None, shut=0.55):
     return got
 
 
-SHOTS = {"i": ((-2.3, 1.34, -2.1), (-0.95, 1.0, -1.3), 72), "j": ((-1.6, 1.0, -2.5), (-0.72, 0.5, -1.75), 72), "f": ((-1.2, 1.34, -4.0), (0, 0.95, -0.6), 72), "u": ((-1.75, 1.75, -2.2), (-1.05, 0.95, -1.45), 50), "r": ((1.75, 1.7, -2.4), (1.05, 0.95, -1.45), 50), "n": ((-1.3, 1.1, -2.6), (-0.9, 0.75, -1.65), 50)}
+SHOTS = {"b": ((1.7, 1.45, -3.1), (0, 0.95, -0.9), 50), "c": ((3.0, 1.5, -1.4), (0.3, 0.8, 0.1), 60), "d": ((2.2, 1.7, 3.2), (0, 0.85, 0.5), 50), "g": ((0.45, 1.75, -2.25), (0, 1.66, -1.0), 34), "h": ((-1.35, 1.95, -1.75), (0, 1.66, -1.0), 34), "k": ((1.1, 1.9, 0.35), (0, 1.64, -0.95), 34), "i": ((-2.3, 1.34, -2.1), (-0.95, 1.0, -1.3), 72), "j": ((-1.6, 1.0, -2.5), (-0.72, 0.5, -1.75), 72), "f": ((-1.2, 1.34, -4.0), (0, 0.95, -0.6), 72), "u": ((-1.75, 1.75, -2.2), (-1.05, 0.95, -1.45), 50), "r": ((1.75, 1.7, -2.4), (1.05, 0.95, -1.45), 50), "n": ((-1.3, 1.1, -2.6), (-0.9, 0.75, -1.65), 50)}
 
 
 def look(path, which, poses=()):
@@ -567,6 +1032,12 @@ def look(path, which, poses=()):
                 new.keep_sharp, new.weight = True, 60
                 sc.collection.objects.link(o)
                 o.matrix_world = put_ @ m @ put_.inverted()
+    neck = Matrix.Translation((0, 1.36, -0.92)) @ Matrix.Rotation(-0.12, 4, "X") @ Matrix.Scale(1.18, 4)
+    for name, m in (("H4_Head", neck), ("H4_Eye", neck @ at(0.03, 0.283, -0.294)), ("H4_Ear", neck @ at(0.292, 0.285, -0.08)), ("H4_EarL", neck @ at(-0.292, 0.285, -0.08)), ("H4_Pulse", at(0, 1.205, -1.345)), ("H4_Body", at()), ("H4_Bed", at(0, 0.90, 1.50)), ("H4_Gate", at(0, 0.885, 1.585)), *(("H4_Tyre", at(s * 0.80, 0.42, z)) for s in (-1, 1) for z in HUBS), *(("H4_Link", at(s * 0.575, 0.60, z + 0.30, 0, -math.degrees(math.atan2(0.18, 0.30)))) for s in (-1, 1) for z in HUBS)):
+        if name in drawn:
+            o = bpy.data.objects.new(name + "Now", drawn[name].data)
+            sc.collection.objects.link(o)
+            o.matrix_world = put_ @ m @ put_.inverted()
     for o in drawn.values():
         o.hide_render = True
     for m in bpy.data.materials:
@@ -627,7 +1098,8 @@ def main(out):
         look(sys.argv[k + 1], sys.argv[k + 2] if len(sys.argv) > k + 2 else "u")
         return
     names = [o.name for o in bpy.data.objects]
-    finish(out, {n: [(k * 5.0, 0, 0, 0)] for k, n in enumerate(names)}, (), PAGES, [], {"front": lambda c: (math.floor(c.y / 0.22), math.floor(c.z / 0.22))})
+    finish(out, {n: [(k * 5.0, 0, 0, 0)] for k, n in enumerate(names)}, (), PAGES, [], {k: lambda c, d=d: (math.floor(c.x / d), math.floor(c.y / d), math.floor(c.z / d)) if d > 0.5 else (math.floor(c.y / d), math.floor(c.z / d)) for k, d in (("front", 0.22), ("body", 0.60), ("bed", 0.60))},
+           lambda ob: [e for e in round_about(ob) if ob.name != "H4_Body" or e.z > 0.35])
     for n in names:
         print(f"wrote {n}: {sum(len(f.vertices) - 2 for f in bpy.data.objects[n].data.polygons)} triangles", flush=True)
 

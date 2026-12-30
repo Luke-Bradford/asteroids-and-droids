@@ -2921,10 +2921,11 @@ def door_struck(seed, w=760, h=260, many=9):
             y, reach, slip = cy + q.normal(0, wide * 0.5), long * q.uniform(0.25, 1.0), q.normal(0, long * 0.16)
             pen.line([(cx + slip - reach, y - reach * lean), (cx + slip + reach, y + reach * lean)], fill=int(q.uniform(60, 235)), width=int(q.choice((1, 1, 2, 2, 3))))
         a = 1 - (1 - a) * (1 - np.asarray(one.filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255)
-    a *= np.clip(noise(w, h, 26, 3) * 2.4 - 0.35, 0, 1)
+    drawn = np.asarray(Image.fromarray((noise(w // 12, h, 9, 3) * 255).astype(np.uint8)).resize((w, h), Image.BILINEAR), np.float32) / 255  # it lifts and bites along the stroke
+    a *= np.clip(drawn * 2.0 - 0.35, 0, 1)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     a *= np.clip(np.minimum(np.minimum(x, w - 1 - x) / 50, np.minimum(y, h - 1 - y) / 14), 0, 1)
-    tone = np.array((60, 55, 48)) + (np.array((132, 130, 124)) - np.array((60, 55, 48))) * np.clip(a * 1.5 - 0.35, 0, 1)[..., None]
+    tone = np.array((60, 55, 48)) + (np.array((112, 110, 104)) - np.array((60, 55, 48))) * np.clip(a * 1.5 - 0.35, 0, 1)[..., None]
     return Image.fromarray(np.dstack([tone, np.clip(a * 1.5, 0, 0.95) * 255]).clip(0, 255).astype(np.uint8))
 
 
@@ -2940,17 +2941,38 @@ def pinch_bars(w=230, h=520, wide=58):
     return worn(out, 0.40)
 
 
+def wiped_glass(w=1040, h=184, dots=4):
+    """The dust on a long low window that has one wiper: all of it grey but the fan that the blade can reach, and a crescent of dirt where it turns back."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    x, y = (x - w * 0.62) / dots, (h - y) / dots + 9  # in millimetres from the spindle, that stands under the glass
+    r, a = np.hypot(x, y), np.degrees(np.arctan2(x, y))
+    clean = np.clip((r - 13) / 1.5, 0, 1) * np.clip((52 - r) / 1.0, 0, 1) * np.clip((62 - np.abs(a)) / 2.0, 0, 1)
+    bank = np.exp(-((np.abs(a) - 63) / 2.6) ** 2) * (r < 53) + np.exp(-((r - 53) / 1.3) ** 2) * (np.abs(a) < 64)
+    dust = 0.13 * (0.40 + 1.2 * noise(w, h, 90, 4)) + 0.10 * noise(w, h, 5, 2)
+    arcs = 0.10 * np.clip(noise(w, h, 60, 2) * 2 - 0.8, 0, 1) * (np.sin(r * 5.1) > 0.75)
+    edge = np.clip(1 - np.minimum(np.minimum(np.arange(w), w - 1 - np.arange(w))[None], np.minimum(np.arange(h), h - 1 - np.arange(h))[:, None]) / 14, 0, 1)
+    a = np.clip(dust * (1 - 0.92 * clean) + 0.26 * bank * noise(w, h, 9, 2) + arcs * clean + 0.25 * edge, 0, 0.75)
+    return Image.fromarray(np.dstack([np.full((h, w), v, np.float32) for v in (104, 98, 86)] + [a * 255]).astype(np.uint8))
+
+
 def hauler():
     """On H-4. Sizes are in millimetres, at three or six dots to each: see put() in tools/blender/hauler.py."""
     yield "swl", words(["SWL", "400 KG"], STENCIL, tall(47, 4), CREAM, much=0.16, spread=2, gap=0.88)
     yield "clear", words(["KEEP", "CLEAR"], STENCIL, tall(33, 4), CREAM, much=0.18, spread=2, gap=0.86)
     yield "knocks", words(["elbow", "knocks"], HAND, tall(27, 4), (150, 146, 134), much=0.10, gap=0.90)
     for k in (1, 2):
-        yield f"greased{k}", pin_grease(700 + k, run=0.4 + 0.5 * k)
+        yield f"greased{k}", pin_grease(700 + k, 360, 320, run=0.4 + 0.5 * k)
     yield "rub1", door_struck(711, 760, 260, 10)
     yield "rub2", door_struck(712, 560, 200, 5)
     yield "scores", slid_over(714, 900, 220)
     yield "bars", pinch_bars()
+    yield "range", words(["0.3 - 9 M"], STENCIL, tall(20, 5), CREAM, much=0.10, spread=1)
+    yield "wiped", wiped_glass()
+    yield "step", words(["NO STEP"], STENCIL, tall(44, 3), CREAM, much=0.30, spread=2)
+    yield "tare", words(["TARE 1.9 T"], STENCIL, tall(44, 3), CREAM, much=0.36, spread=2)
+    yield "shoved", door_struck(716, 1200, 200, 26)
+    yield "ran", runs(717, 420, 260)
+    yield "boots", kicked_at(718, 620, 200)
 
 
 def climb():
