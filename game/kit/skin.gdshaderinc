@@ -200,7 +200,7 @@ void fragment() {
 		vec2 tape = 1.0 - smoothstep(vec2(0.036 - px_), vec2(0.036 + px_), off_tape); float on_tape = max(tape.x, tape.y) * clamp(0.036 / max(px_, 0.036), 0.0, 1.0); col = mix(col, col * vec3(0.66, 0.55, 0.40), on_tape * (0.75 + 0.5 * (near.b - 0.35)));
 		vec2 by = 1.0 - smoothstep(vec2(0.034), vec2(0.075 + px_), off_tape); col *= 1.0 - 0.22 * max(by.x, by.y) * (1.0 - on_tape) * smoothstep(0.2, 0.6, near.b + far.b * 0.4);
 		float turn_ = (on_it.x + 2.75 + 0.18 * (far.a - 0.3) + 0.10 * sin(on_it.z * 0.9 + lot)) / 0.98; float bent_ = abs(fract(turn_ + 0.5) - 0.5) * 0.98; col *= 1.0 - (0.20 * exp(-pow(bent_ / 0.045, 2.0)) + 0.13 * exp(-pow(bent_ / 0.22, 2.0))) * (0.55 + 0.6 * near.b);
-		float hem_ = smoothstep(0.75, 0.0, 4.43 - abs(on_it.z) + (far.b - 0.35) * 0.35 + (near.b - 0.35) * 0.3); col = mix(col, col * vec3(0.55, 0.50, 0.43), hem_ * 0.75); float hands = smoothstep(1.7, 0.4, on_it.z + 4.43 + (near.b - 0.35) * 1.2) * smoothstep(0.15, 0.75, near.b); col *= 1.0 - 0.28 * hands;
+		float hem_ = smoothstep(0.75, 0.0, 4.43 - abs(on_it.z) + (far.b - 0.35) * 0.2); col = mix(col, col * vec3(0.55, 0.50, 0.43), hem_ * 0.75); float hands = smoothstep(1.7, 0.4, on_it.z + 4.43) * smoothstep(0.10, 0.90, near.b); col *= 1.0 - 0.20 * hands;
 		float crease = smoothstep(0.05, 0.30, length(lean.xz)); col *= 1.0 - 0.42 * crease;
 		// Each tape is held by two rows of thread. And what came through it left a hole with a burnt lip, seldom wider than a finger.
 		vec2 row_ = abs(off_tape - 0.027); vec2 run = on_it.zx; float fine_ = clamp(0.004 / max(px_, 0.004), 0.0, 1.0); vec2 thread = (1.0 - smoothstep(vec2(0.003), vec2(0.007 + px_), row_)) * step(vec2(0.35), fract(run / 0.024)); col *= 1.0 - 0.45 * fine_ * max(thread.x, thread.y);

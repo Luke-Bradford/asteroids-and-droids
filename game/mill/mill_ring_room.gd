@@ -153,7 +153,8 @@ func offers() -> Array: return [["unstrap", MillGate.AT + MillRing.HANDLE, 0.34]
 
 func show_as(dt: float) -> void:
 	if not _built: return
-	star(_star, game.sim.forty.wide); var r := rules(); var foot := MillRing.length(0); MillRingLook.star_turned(_star, game.camera.global_position); _look.parted(game.camera.global_position - MillGate.AT)
+	star(_star, game.sim.forty.wide); for p: ShaderMaterial in [_look.far_paint, _look.lump()]: p.set_shader_parameter("way_light", MillRingLook.shines(game.sim.forty.wide))
+	var r := rules(); var foot := MillRing.length(0); MillRingLook.star_turned(_star, game.camera.global_position); _look.parted(game.camera.global_position - MillGate.AT)
 	if absf(r.along - _out) > 0.0005: _out = r.along; _draw_out(foot, MillRing.FROM_X + r.along, r.shade())
 	if absf(r.kelvin - _was) > 0.2:
 		_was = r.kelvin; for k in LEAVES * 2: var u := float(k % LEAVES) / LEAVES; var t := lerpf(STANDS_AT.x, STANDS_AT.y, u); _leaves.multimesh.set_instance_custom_data(k, Color(lerpf(LIES, STANDS, smoothstep(t - 4.0, t + 4.0, r.kelvin)), 0, 0, 0))

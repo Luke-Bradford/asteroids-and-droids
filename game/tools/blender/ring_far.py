@@ -273,7 +273,7 @@ def speck():
     for k in range(4):
         for z in (-0.5, 0.5):
             q = [c[k], c[(k + 1) % 4], Vector((0, 0, z))]
-            p.face(q, "ring_stone", to=sum(q, Vector()) * 3)
+            p.face(q, "ring_stone2", to=sum(q, Vector()) * 3)
     return p.done(False)
 
 

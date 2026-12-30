@@ -69,7 +69,7 @@ func put(piece: String, at: Transform3D, under: Node3D = null) -> MeshInstance3D
 ## Two of the same place, one for near by and one for far off. What is put out after this belongs to the near one, until `_under` is let go of.
 func _pair(at: Vector3) -> void: var n := Node3D.new(); var f := Node3D.new(); on.add_child(n); on.add_child(f); f.visible = false; _both.append([at, n, f]); _under = n
 func _afar(piece: String, at: Transform3D, paint: Material = null) -> void:
-	var m := MeshInstance3D.new(); m.mesh = far(piece); m.transform = at; m.material_override = paint if paint else far_paint; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (_both[-1][2] as Node3D).add_child(m)
+	var m := MeshInstance3D.new(); m.mesh = far(piece); m.transform = at; m.material_override = paint if paint else far_paint; m.layers = FAR_LAYER; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (_both[-1][2] as Node3D).add_child(m)
 
 
 ## Which of the two it is just now, for an eye at `eye`, told from the house.
@@ -97,7 +97,7 @@ func spread() -> void:
 
 func _multi(mesh: Mesh, all: Array, paint: Material = null) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = all.size(); for k in all.size(): mm.set_instance_transform(k, all[k][0]); mm.set_instance_custom_data(k, all[k][1])
-	var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; if paint: m.material_override = paint; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; if paint: m.material_override = paint; m.layers = FAR_LAYER; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	on.add_child(m); return m
 
 
@@ -197,7 +197,7 @@ func strung(all: Array[Transform3D], close: bool) -> void:
 		if specks: _add("SpeckStone", all[k])
 		elif not close: _add("FarStoneA" if k % 2 else "FarStoneB", all[k])
 		else:
-			var m := put(["StoneA", "StoneB", "StoneC", "StoneD"][k % 4], all[k]); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("LumpA" if k % 2 else "LumpB"); f.transform = all[k]; f.material_override = lump(); f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
+			var m := put(["StoneA", "StoneB", "StoneC", "StoneD"][k % 4], all[k]); m.visibility_range_end = LUMPS; var f := MeshInstance3D.new(); f.mesh = far("LumpA" if k % 2 else "LumpB"); f.transform = all[k]; f.material_override = lump(); f.layers = FAR_LAYER; f.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; f.visibility_range_begin = LUMPS; on.add_child(f)
 
 
 ## A frame of light girder that the wires are stretched on: one across at every row of them, and four that hold those together. `at`: its middle, its
@@ -245,7 +245,7 @@ func house() -> void:
 
 ## What is hung on the house is put away for whoever stands on the walk, and is too fine to draw twice: so plain slabs in its place throw its shadow down on the walk.
 func _shades() -> void:
-	var w := HOUSE_WALLS; var tall := CELL.y * 3.0; var mid := w.y + tall * 0.5; for q: Array in [[Vector3(w.x * 2.0, tall, 0.04), Vector3(0, mid, w.z)], [Vector3(0.04, tall, w.z * 2.0), Vector3(-w.x, mid, 0)], [Vector3(0.04, tall, w.z * 2.0), Vector3(w.x, mid, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y + tall, 0)], [Vector3(w.x * 2.0, CELL.y * 2.0, 0.04), Vector3(0, w.y + CELL.y * 2.0, -w.z)]]:
+	var w := HOUSE_WALLS; var tall := CELL.y * 3.0; var mid := w.y + tall * 0.5; for q: Array in [[Vector3(w.x * 2.0, tall, 0.04), Vector3(0, mid, w.z)], [Vector3(0.04, tall, w.z * 2.0), Vector3(-w.x, mid, 0)], [Vector3(0.04, tall, w.z * 2.0), Vector3(w.x, mid, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y + tall, 0)], [Vector3(w.x * 2.0, 0.04, w.z * 2.0), Vector3(0, w.y - 0.1, 0)], [Vector3(w.x * 2.0, CELL.y * 2.0, 0.04), Vector3(0, w.y + CELL.y * 2.0, -w.z)]]:
 		var b := BoxMesh.new(); b.size = q[0]; var m := MeshInstance3D.new(); m.mesh = b; m.position = q[1]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m)
 
 
@@ -253,24 +253,33 @@ func _shades() -> void:
 
 ## How wide the hole is, metres from its middle, shut and open; and how far about it anything is bent.
 const FIST := 0.06
-const OPEN := 12.0
-const AROUND := Vector2(22.0, 62.0)
+const OPEN := 28.0
+const AROUND := Vector2(22.0, 104.0)
+## Their sun shines out through it. A round mouth sends what goes in at one side out to every side: a quarter of our own sun at the
+## ring, and as much as our sun beside the boat. A stretch: it should fall off with the square of the way, and the boat would then be burnt white.
+const SHINES := 160.0
+const THEIR_SUN := Color(0.86, 1.0, 0.92)
+const REACHES := 270.0
+## What is far off is lit by its own sums and not by that lamp.
+const FAR_LAYER := 1 << 15
 ## From where that other sky was drawn: between the weigh house's window and the ship's deck, which see it from nearly the same side.
 const DRAWN_FROM := Vector3(-3, -40, -300)
 
 
 ## How wide it is, metres from its middle, so far open.
 static func mouth(open: float) -> float: return lerpf(FIST, OPEN, pow(clampf(open, 0.0, 1.0), 1.6))
+static func shines(open: float) -> Vector3: return Vector3(THEIR_SUN.r, THEIR_SUN.g, THEIR_SUN.b) * SHINES * pow(mouth(open) / OPEN, 2.0)
 
 
 static func star_made() -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.name = "Star"; m.mesh = QuadMesh.new(); m.position = MillRing.MIDDLE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_star.gdshader"); p.render_priority = 2; m.material_override = p; star_opened(m, 0.0); return m
+	var m := MeshInstance3D.new(); m.name = "Star"; m.mesh = QuadMesh.new(); m.position = MillRing.MIDDLE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_star.gdshader"); p.render_priority = -1; m.material_override = p
+	var lamp := OmniLight3D.new(); lamp.name = "Shines"; lamp.light_color = THEIR_SUN; lamp.omni_range = REACHES; lamp.omni_attenuation = 1.0; lamp.shadow_enabled = false; lamp.light_cull_mask = 0xFFFFFFFF & ~FAR_LAYER; lamp.light_specular = 0.6; m.add_child(lamp); star_opened(m, 0.0); return m
 
 
-## From a fist to twenty-four metres across, 0 to 1: as MillForty.wide counts it.
+## From a fist to fifty-six metres across, 0 to 1: as MillForty.wide counts it.
 static func star_opened(m: MeshInstance3D, open: float) -> void:
 	var p := m.material_override as ShaderMaterial; var now := mouth(open); if p.get_shader_parameter("mouth") == now: return
-	var wide := lerpf(AROUND.x, AROUND.y, clampf(open * 1.6, 0.0, 1.0)); (m.mesh as QuadMesh).size = Vector2.ONE * wide * 2.0; p.set_shader_parameter("wide", wide); p.set_shader_parameter("mouth", now); p.set_shader_parameter("bends", maxf(4.0, now))
+	var wide := lerpf(AROUND.x, AROUND.y, clampf(open * 1.6, 0.0, 1.0)); (m.mesh as QuadMesh).size = Vector2.ONE * wide * 2.0; p.set_shader_parameter("wide", wide); p.set_shader_parameter("mouth", now); var lamp := m.get_node("Shines") as OmniLight3D; lamp.light_energy = shines(open).y; lamp.visible = open > 0.001; p.set_shader_parameter("bends", maxf(4.0, now))
 
 
 ## It is a round hole from every side, so what stands for it turns to whoever looks. That other sky stays where it is.
