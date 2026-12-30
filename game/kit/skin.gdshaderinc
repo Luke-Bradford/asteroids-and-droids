@@ -64,6 +64,7 @@ uniform float frost = 0.0;                   // hoar just laid down on bare meta
 uniform float gone = 0.0;                    // taken apart: how much of it has gone. Whole parts loosen one after another, hot where they part
 #endif
 instance uniform float which = 0.0;          // of several made alike, which one: no two were knocked in the same place
+const float COPIES = 100.0;                  // from here on it is one of many loose things alike, see mill_item.gd: they were not used alike either
 varying float astray;
 varying vec3 nrm;
 varying float part;
@@ -109,6 +110,8 @@ void fragment() {
 #endif
 	vec2 dx = dFdx(at); vec2 dy = dFdy(at);
 	vec2 own = shift(floor(part * 211.0) + 1.0 + which);
+	float worn = wear; float knocks = chips; float dirty = dirt; float faded = 1.0;
+	if (which >= COPIES) { vec3 lot = fract(which * vec3(0.6180340, 0.7548777, 0.5698403)); worn += step(0.001, wear) * mix(-0.10, 0.75, lot.x * lot.x); knocks += step(0.001, wear) * 0.26 * lot.x * lot.y; dirty *= mix(0.4, 2.6, lot.y * lot.y); faded = mix(0.60, 1.10, lot.z); }
 #if defined(RING) && defined(FOLDS)
 	vec2 soft_x = vec2(0.035, 0.0); vec2 soft_y = vec2(0.0, 0.035); // looked up as if from further off: a stain with a sharp edge is one that dried, and nothing here was ever wet
 #else
@@ -164,20 +167,20 @@ void fragment() {
 #endif
 
 	float light = dot(scan, vec3(0.33)) / max(dot(mean, vec3(0.33)), 0.001);
-	vec3 col = colour * mix(vec3(1.0), scan / max(mean, vec3(0.004)), grain) * mix(0.94, 1.06, part);
+	vec3 col = colour * mix(vec3(1.0), scan / max(mean, vec3(0.004)), grain) * mix(0.94, 1.06, part) * faded;
 	float r = clamp(rough * mix(1.0, a.g / max(even, 0.05), 0.8), 0.04, 1.0);
 	float me = metal;
 	float painted = 1.0 - metal;
 
 	// Hands, breath and wiping: seen in how it shines and hardly at all in its colour.
 	r = clamp(r + (far.a - 0.25) * 0.22 + (near.b - 0.3) * 0.08, 0.05, 1.0);
-	col *= mix(1.0, 0.90 + 0.16 * far.a, dirt);
+	col *= mix(1.0, 0.90 + 0.16 * far.a, dirty);
 	// Scratches, and the top coat gone at corners and wherever something hit it.
 	float scratch = near.g * smoothstep(0.25, 0.6, far.b);
 	r = mix(r, 0.35, scratch * 0.5 * painted); col *= 1.0 + scratch * 0.25 * painted;
 	float corner = m.r * (1.0 - 0.75 * smoothstep(0.35, 0.9, m.g));
-	float lost = smoothstep(0.42, 0.60, corner * wear * 1.25 + (near.r - 0.30) * 0.45 * wear + (far.a - 0.4) * 0.15);
-	lost = max(lost * step(0.001, wear), step(0.001, chips) * smoothstep(0.45, 0.62, near.r) * smoothstep(0.80 - chips, 0.95 - chips, far.a + (far.b - 0.35) * 0.3));
+	float lost = smoothstep(0.42, 0.60, corner * worn * 1.25 + (near.r - 0.30) * 0.45 * worn + (far.a - 0.4) * 0.15);
+	lost = max(lost * step(0.001, wear), step(0.001, knocks) * smoothstep(0.45, 0.62, near.r) * smoothstep(0.80 - knocks, 0.95 - knocks, far.a + (far.b - 0.35) * 0.3));
 #ifdef SHAFT
 	vec3 here = lies * (pos - ground); vec3 looks = lies * nrm; float sun = sunned(here, looks) * bleaches;
 	{ float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey), col, 0.35) * 1.28 + vec3(0.030, 0.029, 0.026), sun * (0.80 + 0.35 * (far.b - 0.4))); r = mix(r, 0.86, sun * 0.7); }
@@ -205,9 +208,9 @@ void fragment() {
 #endif
 	col = mix(col, under * mix(0.85, 1.1, near.b), lost); r = mix(r, BARE, lost); me = mix(me, under_metal, lost);
 	// Dirt lies where nobody could get at it, and dust on whatever looks up.
-	float shut = smoothstep(0.16, 0.92, m.g + (far.a - 0.3) * 0.35 + (near.b - 0.35) * 0.15) * dirt;
+	float shut = smoothstep(0.16, 0.92, m.g + (far.a - 0.3) * 0.35 + (near.b - 0.35) * 0.15) * dirty;
 	col = mix(col, col * vec3(0.34, 0.29, 0.24) + vec3(0.004, 0.003, 0.002), shut * 0.85); r = mix(r, 0.92, shut * 0.8); me *= 1.0 - shut * 0.7;
-	float ledge = smoothstep(0.75, 0.97, way.y) * dirt * (1.0 - walked) * clamp(0.25 + far.b * 0.7 + m.g * 0.4 - m.r * 0.3, 0.0, 1.0);
+	float ledge = smoothstep(0.75, 0.97, way.y) * dirty * (1.0 - walked) * clamp(0.25 + far.b * 0.7 + m.g * 0.4 - m.r * 0.3, 0.0, 1.0);
 #if defined(OUTSIDE) || defined(SEWN)
 	ledge = 0.0;
 #endif
