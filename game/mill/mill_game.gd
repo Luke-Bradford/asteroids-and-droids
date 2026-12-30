@@ -808,7 +808,7 @@ func use() -> void:
 
 
 ## Is there a switch on it to throw?
-func _switched(id: String) -> bool: return id in ["pilot", "dray", "wheels", "strike"] or MillMap.MACHINES.get(id, {}).has("draws")
+func _switched(id: String) -> bool: return id in ["pilot", "dray", "wheels", "strike"] or (MillMap.MACHINES.get(id, {}).has("draws") and id not in MillMap.UNSWITCHED)
 
 
 ## Take hold of a cold line's grip. While it is held, the keys that walk push it and pull it.

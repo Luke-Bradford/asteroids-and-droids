@@ -120,7 +120,7 @@ static func new_game(gyre := MillMap.GYRE_READY, deals := 0) -> MillSim: var s :
 
 ## `deals` is what is different from one game to the next.
 func start(gyre := MillMap.GYRE_READY, deals := 0) -> void:
-	for id: String in MillMap.MACHINES: on[id] = id in ["balcony", "commons", "dray", "suns", "winch", "lamp", "stall"]
+	for id: String in MillMap.MACHINES: on[id] = id in ["balcony", "commons", "dray", "lamp", "stall"] or id in MillMap.UNSWITCHED
 	var c := new_cable("power", 9.0); cables[c].ends[0] = {"machine": "cell", "port": 0, "at": MillMap.port("cell", 0).origin}; cables[c].ends[1].at = Vector3(-8.6, 8.05, 3.4)
 	for k in 3:
 		var p := new_cable("phase", 7.0); cables[p].phase = k; cables[p].ends[0] = {"machine": "phases", "port": k, "at": MillMap.port("phases", k).origin}; cables[p].ends[1].at = Vector3(7.4 + k * 0.7, 0.05, 40.4 - k * 0.5)
@@ -639,7 +639,7 @@ func working(id: String) -> bool:
 
 ## Throw a machine's switch. Says why not, or "".
 func lever(id: String) -> String:
-	if not on.has(id): return ""  # The ring and the phases take cables, and have no switch.
+	if not on.has(id) or id in MillMap.UNSWITCHED: return ""  # Nor have the ring and the phases, which take cables.
 	if on[id]:
 		if id == "pilot" and tripped: tripped = false; _say("lever", {"machine": id, "on": true}); _solve(); return ""
 		on[id] = false; _say("lever", {"machine": id, "on": false}); _solve(); return ""
@@ -1000,7 +1000,7 @@ func restore(d: Variant) -> bool:
 	items = things; cables = lines; _next = most + 1; _next_cable = last + 1; _cell_rest = 0.0; power.restore(d.power); intake.restore(d.intake); sleds.restore(d.sleds)
 	for m: String in store: store[m] = clampi(int(d.store[m]), 0, 9999)
 	for id: String in MillMap.MACHINES: on[id] = d.on.get(id, false)
-	on.suns = true; on.winch = true
+	for id in MillMap.UNSWITCHED: on[id] = true
 	fitted = {}; for id: Variant in d.fitted: if id is String and MillMap.MACHINES.has(id): fitted[id] = true
 	bodies[0] = _as_body(d); bodies[1] = _as_body(d.mate) if d.has("mate") else _new_body(); raised = clampf(d.raised, 0.0, WINDS)
 	port = clampf(d.port, 0.0, 1.0); lock.wound = clampf(d.lock, -1.0, 1.0); tender.hatch = clampf(d.tender, 0.0, 1.0); reel = MillReel.new(); if d.has("reel"): reel.restore(d.reel)

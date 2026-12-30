@@ -104,7 +104,7 @@ godot --path game                       # run it
 - `AAD_SANDBOX=1 PART=lens godot --path game -s tests/eye_play.gd` tests the camera a droid sees through: that it touches no word on the screen
   and is gone at nothing (`lens`), how far its iris closes (`iris`), and another droid's eye on the watch's glass (`pane`). The dust on its front
   glass is drawn by `game/tools/eye_glass.py`.
-- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `23`) and the
+- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `24`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
   -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number
