@@ -250,7 +250,7 @@ void fragment() {
 #ifdef FOLDS
 	falls *= 1.5;
 #endif
-	IRRADIANCE = vec4(falls * mix(1.0, 5.0, black), 1.0);
+	IRRADIANCE = vec4(falls * mix(1.0, 9.0, black), 1.0);
 #elif defined(SHAFT)
 	IRRADIANCE = vec4(thrown(here, way) * mix(1.0, open, 0.6) / open, 1.0);
 #else

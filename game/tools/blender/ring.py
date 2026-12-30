@@ -526,9 +526,10 @@ def strip(p, seed, kind):
         for u in LACES:
             y, into = drawn(u, s * WIDE * 0.4925, seed)
             a = Vector((u, OFF + 0.022 + y, s * (WIDE * 0.4925 - 0.04)))
-            spun(p, "ring_alu", at(*a, 0, 0), [(0.030, 0), (0.036, 0.006), (0.020, 0.010)], 8)
+            spun(p, "ring_alu", at(*a, 0, 0), [(0.037, -0.002), (0.036, 0.007), (0.028, 0.010), (0.018, 0.007), (0.017, -0.002)], 14)  # a ring, with a hole that the cord goes down
+            spun(p, "ring_core", at(*a, 0, 0), [(0.0175, 0.0015), (0, 0.0015)], 14)
             b = Vector((u + q.uniform(-0.05, 0.05), OFF + LINE[0] + 0.018, s * (RAIL - LINE[1])))  # over the tube along the rail, and back
-            pipe(p, "ring_twine", [a + Vector((0, 0.008, 0)), a.lerp(b, 0.5) + Vector((0.02, 0.02, 0)), b, b + Vector((0, -0.022, s * 0.012)), b + Vector((0, -0.036, -s * 0.010)), a.lerp(b, 0.4) + Vector((-0.03, -0.012, 0))], 0.0085, 5)
+            pipe(p, "ring_twine", [a + Vector((0.007, -0.004, 0)), a + Vector((0.008, 0.016, s * 0.012)), a.lerp(b, 0.5) + Vector((0.02, 0.02, 0)), b, b + Vector((0, -0.022, s * 0.012)), b + Vector((0, -0.036, -s * 0.010)), a.lerp(b, 0.5) + Vector((-0.024, 0.006, 0)), a + Vector((-0.008, 0.017, s * 0.012)), a + Vector((-0.007, -0.004, 0))], 0.0075, 5)
     if kind in ("torn", "patched"):  # the end of one strip has come away and stands a hand's breadth off it
         x, v0, rows = -0.75, 1.2, []
         for k in range(15):
