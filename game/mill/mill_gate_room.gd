@@ -11,6 +11,10 @@ const LEANS := 0.085
 const MOST := 180.0
 ## Whatever is on this layer stops no light of the lamps in here.
 const SHUTS := 1 << 18
+## And on this one the sun shines on nothing. It comes in at the door, on the floor; these stand so close before the outside that its shadow, which is
+## out by some centimetres, would let it through on their edges.
+const UNSUNNED := 1 << 19
+const INNER: Array[String] = ["HouseBay", "HouseTops", "HouseOver", "HouseRoof", "HouseCrown", "HouseFront", "HouseUnder", "HouseWindow"]
 
 var game: MillGame
 var _built := false
@@ -21,7 +25,7 @@ var _bolt: Node3D
 var _reed: Node3D
 var _swing := 0.0
 var _fit: Fitted
-var _lit := Node3D.new()
+var _lit: Node3D
 
 
 func setup(g: MillGame) -> void: game = g; position = MillGate.AT; ring.setup(g); add_child(ring)
@@ -58,7 +62,7 @@ func _build() -> void:
 	_leaf = AnimatableBody3D.new(); _leaf.sync_to_physics = false; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(2.0, MillGate.GATE_HIGH, 0.08); c.shape = s; c.position = Vector3(4.0, MillGate.GATE_HIGH * 0.5, z + 0.12); _leaf.add_child(c); add_child(_leaf)
 	# What draws its bolt is on the far wall of the pen; and the rack the stones stand on.
 	_box(MillGate.BOLT + Vector3(-0.16, -0.35, 0.08), MillGate.BOLT + Vector3(0.16, 0.35, 0.2)); _box(Vector3(5.5, 0.42, -6.1), Vector3(6.4, 0.5, -1.7))
-	_dress(); _room_falls()
+	_dress(); game.sun.light_cull_mask &= ~UNSUNNED; _room_falls()
 
 
 ## Every piece of it where the drawing says it goes, and its lamps.
@@ -70,6 +74,7 @@ func _dress() -> void:
 			# What is never seen of it was not drawn, so its shadow is thrown by either side of what was.
 			var m := _fit.put(n); m.transform = Transform3D(Vector3(q[3], q[4], q[5]), Vector3(q[6], q[7], q[8]), Vector3(q[9], q[10], q[11]), Vector3(q[0], q[1], q[2])); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 			m.set_instance_shader_parameter("which", float(absi(hash(m.position)) % 97)); (_leaf if n == "HouseGate" else self).add_child(m)
+			if INNER.any(func(i: String) -> bool: return n.begins_with(i)): m.layers = UNSUNNED
 			match n:
 				"HouseLever": _bolt = m
 				"HouseReed": _reed = m
@@ -78,7 +83,7 @@ func _dress() -> void:
 				"HouseShade": m.layers = SHUTS; var dark := StandardMaterial3D.new(); dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dark.albedo_color = Color.BLACK; dark.cull_mode = BaseMaterial3D.CULL_DISABLED; m.material_override = dark
 				# The star is a sheet of light drawn over all that is seen through. The panes are nearer than that, so they come after it.
 				"HouseWindow": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name.ends_with("glass"): m.get_surface_override_material(k).render_priority = 3
-	add_child(_lit); _fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
+	_lit = Node3D.new(); add_child(_lit); _fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
 	for l: Node in _lit.get_children(): if l is Light3D: (l as Light3D).shadow_caster_mask &= ~SHUTS
 
 
