@@ -22,7 +22,7 @@ const PLACES := 18
 ## The colour of it by then, for the lining is cream.
 const WARM := Color(1.0, 0.93, 0.80)
 ## How bright the dust on the roof's glass is from below, with the sun behind all of it.
-const PANES := 0.22
+const PANES := 0.55
 
 var skin := Fitted.new(SET)
 var _again: Array[OmniLight3D] = []

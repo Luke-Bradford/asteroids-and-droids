@@ -740,20 +740,35 @@ def palmed(seed, w=300, h=300, wide=0.40):
     all_ = np.zeros((h * 2, w * 2), np.float32)
     for k in range(46):
         one = Image.new("L", (w * 2, h * 2), 0)
-        pen, out = ImageDraw.Draw(one), k % 5 == 0
+        pen, out = ImageDraw.Draw(one), k % 7 == 0
         a, s = math.radians(q.gauss(-18, 26)), q.uniform(0.86, 1.08) * m
         cx, cy = w + q.gauss(0, 0.075 if out else 0.036) * m, h + q.gauss(0, 0.075 if out else 0.040) * m
         spot = lambda x, y: (cx + (x * math.cos(a) - y * math.sin(a)) * s, cy + (x * math.sin(a) + y * math.cos(a)) * s)
         blob = lambda x, y, r: pen.ellipse((spot(x, y)[0] - r * s, spot(x, y)[1] - r * s, spot(x, y)[0] + r * s, spot(x, y)[1] + r * s), fill=255)
-        for x, y, r in ((-0.018, 0.026, 0.021), (0.020, 0.022, 0.019), (-0.024, -0.006, 0.016), (0.0, -0.010, 0.015), (0.024, -0.006, 0.015)):
+        for x, y, r in ((-0.020, 0.026, 0.019), (0.022, 0.020, 0.017), (0.016, 0.034, 0.013), (-0.026, 0.004, 0.013), (-0.028, -0.010, 0.010), (-0.010, -0.014, 0.010), (0.010, -0.013, 0.010), (0.027, -0.007, 0.010)):
             blob(x, y, r)
         for x, lean, long_ in ((-0.031, -0.16, 0.062), (-0.010, -0.04, 0.072), (0.012, 0.06, 0.068), (0.033, 0.18, 0.052), (0.048, 1.0, 0.040)):
             foot = 0.026 if lean < 0.9 else -0.012
-            for j in range(3):  # each length of a finger comes down by itself
-                d = foot + long_ * (j + 0.35) / 3
-                pen.line((*spot(x + math.sin(lean) * (d - 0.008), -math.cos(lean) * (d - 0.008)), *spot(x + math.sin(lean) * (d + 0.006), -math.cos(lean) * (d + 0.006))), fill=255, width=int(0.0135 * s))
-        soft = np.asarray(one.filter(ImageFilter.GaussianBlur(q.uniform(3, 7))), np.float32) / 255
-        all_ = 1 - (1 - all_) * (1 - soft * (q.uniform(0.10, 0.20) if out else q.uniform(0.02, 0.06)))
+            for j, r in enumerate((0.0076, 0.0072, 0.0082)):  # each length of a finger comes down by itself, and the tip of it hardest
+                for t in (-0.0055, 0.0, 0.0055) if j < 2 else (-0.003, 0.002):
+                    d = foot + long_ * (j + 0.35) / 3 + t
+                    blob(x + math.sin(lean) * d, -math.cos(lean) * d, r - abs(t) * 0.25)
+        soft = np.asarray(one.filter(ImageFilter.GaussianBlur(0.0036 * m)), np.float32) / 255
+        soft = np.clip((soft - 0.28) / 0.50, 0, 1) if out else np.asarray(one.filter(ImageFilter.GaussianBlur(q.uniform(5, 9))), np.float32) / 255
+        soft = soft * (0.35 + 0.65 * noise(w * 2, h * 2, 70, 3)) if out else soft  # a hand is never flat on a door all over
+        all_ = 1 - (1 - all_) * (1 - soft * (q.uniform(0.18, 0.32) if out else q.uniform(0.015, 0.045)))
+    drags = Image.new("L", (w * 2, h * 2), 0)
+    pen = ImageDraw.Draw(drags)
+    for _ in range(5):  # and some slid off it, all four fingers together
+        a, x0, y0, long_ = math.radians(q.gauss(28, 14)), w + q.gauss(0, 0.05) * m, h + q.gauss(0.01, 0.05) * m, q.uniform(0.05, 0.11) * m
+        for k in range(4):
+            x1, y1 = x0 + k * 0.021 * math.cos(a) * m, y0 - (k * 0.021 * math.sin(a) + 0.006 * (k % 3)) * m
+            much, far = q.randint(26, 58), q.uniform(0.7, 1.1)
+            for j in range(30):  # hard where it came down, and thinner as it goes
+                t = j / 29
+                cx, cy, r_ = x1 + math.sin(a) * long_ * t * far, y1 + math.cos(a) * long_ * t * far, 0.0062 * m * (1 - 0.6 * t)
+                pen.ellipse((cx - r_, cy - r_, cx + r_, cy + r_), fill=int(much * (1 - t) ** 0.8))
+    all_ = 1 - (1 - all_) * (1 - np.asarray(drags.filter(ImageFilter.GaussianBlur(3)), np.float32) / 255)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     a = np.asarray(Image.fromarray((all_ * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), np.float32) / 255
     a *= np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 16, 0, 1) * (0.70 + 0.5 * noise(w, h, 10, 3))
@@ -2149,25 +2164,27 @@ def bleached(seed, w=650, h=1250, wide=1.30, tie=0.10, bar=0.045):
     broad, fine, grain_ = noise(w, h, 260, 4), noise(w, h, 40, 4), noise(w, h, 5, 2)
     a = across[None] * (1 - under * 0.92)[:, None] * (0.50 + 0.16 * broad + 0.10 * fine)
     # It was walked on while it paled: down the middle the top of it is polished off again, in strokes that go the way people went.
-    drawn = np.asarray(Image.fromarray((np.random.default_rng(seed).random((h // 14, w // 2)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255
+    drawn = np.asarray(Image.fromarray((np.random.default_rng(seed).random((h // 26, w // 5)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), np.float32) / 255
     # People kept to one side going and to the other coming back, and turned in at the beds: two lanes, each as wide as a trolley.
     side = np.arange(w) / m - wide / 2
     lane = np.exp(-(((np.abs(side) - 0.265) / 0.150) ** 2) ** 1.5)[None] * (0.86 + 0.28 * noise(w, h, 420, 2))
-    a *= 1 - np.clip(0.66 * lane * (0.55 + 0.75 * drawn), 0, 0.88)
+    a *= 1 - np.clip(0.62 * lane * (0.78 + 0.40 * drawn), 0, 0.88)
     a *= 0.90 + 0.18 * grain_
     img = np.dstack([np.full((h, w), v, np.float32) * (0.92 + 0.14 * fine) for v in (166, 163, 146)] + [np.clip(a, 0, 1) * 255])
     out, heels = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)), Image.new("RGBA", (w, h), (0, 0, 0, 0))
     q, pen = random.Random(seed), ImageDraw.Draw(heels)
-    for k in range(34):  # heels and trolley wheels: most of them along the lanes, some swinging out of one towards a bed
+    for k in range(22):  # heels and trolley wheels: most of them along the lanes, some swinging out of one towards a bed
         s, y0 = q.choice((-1, 1)), q.uniform(40, h - 40)
         x0, r = w / 2 + s * (0.265 + q.gauss(0, 0.075)) * m, q.uniform(60, 300)
         if k % 3 == 0:
             at_ = q.uniform(-24, 24) + (0 if s > 0 else 180)
-            pen.arc((x0 - r * (1 + s), y0 - r, x0 + r * (1 - s), y0 + r), at_, at_ + q.uniform(9, 30), fill=(24, 23, 21, q.randint(60, 150)), width=q.randint(2, 7))
+            pen.arc((x0 - r * (1 + s), y0 - r, x0 + r * (1 - s), y0 + r), at_, at_ + q.uniform(9, 30), fill=(24, 23, 21, q.randint(35, 85)), width=q.randint(2, 4))
         else:
-            long_ = q.uniform(14, 90)
-            pen.line((x0, y0 - long_ / 2, x0 + q.gauss(0, 7), y0 + long_ / 2), fill=(24, 23, 21, q.randint(50, 130)), width=q.randint(2, 6))
-    out.alpha_composite(heels.filter(ImageFilter.GaussianBlur(1.1)))
+            long_, lean = q.uniform(8, 34), q.gauss(0, 7)
+            for j in range(q.randint(1, 3)):  # a heel that caught, and went on catching a little beside itself
+                a, b = x0 + j * q.uniform(3, 7), y0 + j * q.uniform(-14, 14)
+                pen.line((a, b - long_ / 2, a + lean, b + long_ / 2), fill=(24, 23, 21, q.randint(30, 90)), width=q.randint(1, 3))
+    out.alpha_composite(heels.filter(ImageFilter.GaussianBlur(1.6)))
     return out
 
 
