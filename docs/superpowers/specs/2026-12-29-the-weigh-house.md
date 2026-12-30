@@ -43,7 +43,7 @@ LEAVES OUT    Any dial, any screen, any figure lit up. Balances with chains. A l
 
 **The pen.** What had come through stood in here until it was paid for. Bars, since it has to be seen, and counted, and not touched.
 
-**The door** slid along the outside. It is held open by a stone of 60 on the rail: whoever was last did not mean to come back, and did not want anybody shut out.
+**The door** slid along the outside. It is held open by a pin dropped through its upper rail, on a strap: whoever was last did not mean to come back, and did not want anybody shut out.
 
 > The walker stood on the plate because it was there. Something moved. It was a long way up, against the front of the gallery: a pale reed as tall as two droids that had stood upright, and now leaned. It stepped off. The reed came back past the mark, thought about it, and stopped. The walker fetched a stone. The number on it was 60, and its two short ends had gone smooth as soap from being carried. It put it on the other plate, beyond the bars, by way of the hoop. Then a second one. Then it stood on the first plate again. So this was how much it weighed. Somebody had sat up there year after year and looked at that reed, and beside the chair there was a slate.
 

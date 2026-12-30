@@ -23,6 +23,6 @@ func _initialize() -> void:
 	await shot("h-set", at(-2.6, 0.05, -4.0), at(-2.15, 0.62, -1.6)); await shot("h-behind", at(-1.6, 0.05, -0.1), at(-2.2, 0.6, -1.6)); await shot("h-near", at(-2.05, 0.05, -2.75), at(-2.3, 0.75, -1.6))
 	if wants("i-held"):
 		await put(at(-2.2, 0.05, -3.2)); await face(hoop(0).position); await idle(0.4); await click(); await idle(0.8); print("in hand ", g.carrying == s().ids[0]); for m: Node3D in g.arms.get_children(): m.visible = true
-		await put(at(1.0, 0.05, -4.4)); await face(at(3.4, 0.4, -4.6)); await idle(1.2); g.hud.visible = false; await keep("i-held"); await face(at(1.2, 0.0, -3.6)); g.pitch = -1.3; await idle(1.2); await keep("i-flat"); await click(); await idle(1.5); s().bears.assign([-140.0, 140.0]); await put(at(1.0, 0.05, -5.0)); await face(hoop(0).position); await idle(1.0); for m: Node3D in g.arms.get_children(): m.visible = false
+		await face(at(4.4, 0.7, -4.0)); await idle(2.0); g.hud.visible = false; await keep("i-held"); await face(at(-0.6, 0.0, -4.6)); g.pitch = -1.0; await idle(1.6); await keep("i-flat"); await click(); await idle(1.5); s().bears.assign([-140.0, 140.0]); await put(at(1.0, 0.05, -5.0)); await face(hoop(0).position); await idle(1.0); for m: Node3D in g.arms.get_children(): m.visible = false
 		await keep("i-floor")
 	quit()

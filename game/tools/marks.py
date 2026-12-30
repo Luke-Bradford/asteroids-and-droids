@@ -2149,10 +2149,10 @@ def lain(seed, w=880):
         r, x, y, a = w * 0.44 + q.gauss(0, 4), w / 2 + q.gauss(0, 9), w / 2 + q.gauss(0, 9), q.uniform(0, 360)
         d.arc((x - r, y - r, x + r, y + r), a, a + q.uniform(30, 150), fill=q.randint(90, 230), width=q.choice((1, 2, 2, 3, 5)))
     for k in range(4):
-        for _ in range(9):
+        for _ in range(4):
             a, r = math.radians(45 + 90 * k + q.gauss(0, 3)), w * 0.33 + q.gauss(0, 5)
             x, y, s = w / 2 + math.cos(a) * r, w / 2 + math.sin(a) * r, 26
-            d.line((x - s * math.sin(a), y + s * math.cos(a), x + s * math.sin(a), y - s * math.cos(a)), fill=q.randint(120, 240), width=q.choice((2, 3, 6)))
+            d.line((x - s * math.sin(a), y + s * math.cos(a), x + s * math.sin(a), y - s * math.cos(a)), fill=q.randint(50, 120), width=q.choice((1, 2, 3)))
     a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255
     y, x = np.mgrid[0:w, 0:w].astype(np.float32)
     r = np.hypot(x - w / 2, y - w / 2) / w
@@ -2193,6 +2193,12 @@ def nicked(seed, w=700, h=130):
     return Image.fromarray(np.dstack([col, a * 255]).astype(np.uint8))
 
 
+def fainter(img, much):
+    a = np.asarray(img).copy()
+    a[..., 3] = (a[..., 3] * much).astype(np.uint8)
+    return Image.fromarray(a)
+
+
 def weigh_house():
     """In the weigh house of the Turnstile, and on its hoops and stones. What is written there was written to be believed by two sides at once."""
     for k in (20, 40, 60):
@@ -2222,15 +2228,14 @@ def weigh_house():
     ink = (58, 62, 62)
     yield "house", words(["WEIGH HOUSE"], STENCIL, 300, (70, 74, 76), much=0.35, spread=4)
     yield "gate", words(["TURNSTILE"], STENCIL, 150, (70, 74, 76), much=0.4, spread=3)
-    yield "unpaid", words(["NOT YET PAID FOR"], STENCIL, 130, CREAM, much=0.38, spread=3)
-    yield "stand", words(["STAND CLEAR", "OF THE PAN"], STENCIL, 90, (150, 118, 40), much=0.55, spread=2)
+    yield "unpaid", words(["NOT YET PAID FOR"], STENCIL, 130, CREAM, much=0.24, spread=3)
+    yield "stand", words(["STAND CLEAR", "OF THE PAN"], STENCIL, 90, (150, 118, 40), much=0.32, spread=2)
     for k in (1, 2):
-        yield f"pan{k}", words([f"PAN {k}"], STENCIL, 150, (196, 192, 180), much=0.6, spread=3)
+        yield f"pan{k}", words([f"PAN {k}"], STENCIL, 150, (196, 192, 180), much=0.34, spread=3)
         yield f"lain{k}", lain(k)
         yield f"drag{k}", dragged(k)
         yield f"nick{k}", nicked(k)
-        yield f"grease{k}", handled(200 + k)
-        yield f"tread{k}", trodden(200 + k)
+        yield f"grease{k}", fainter(handled(200 + k, 420, 300), 0.5)
         yield f"scrape{k}", scraped(k * 46 - 18)
     yield "nick3", nicked(7, 460, 110)
     yield "kick", kicked(faint=0.7)
@@ -2241,11 +2246,11 @@ def weigh_house():
     yield "reed", plate(["Wait till it stands", "Then write it down"], CREAM, BLACK, 48, "REED", much=0.05)
     yield "pull", plate(["The floor stops pulling here"], (196, 146, 34), BLACK, 52, "MIND THE SILL", much=0.05)
     yield "hang", plate(["One on, one off", "No stone leaves without its number"], CREAM, BLACK, 44, "STONES", much=0.05)
-    yield "glass", words(["DO NOT LEAN A HOOP ON THE GLASS"], STENCIL, 54, CREAM, much=0.4, spread=2)
+    yield "glass", words(["DO NOT LEAN A HOOP ON THE GLASS"], STENCIL, 54, CREAM, much=0.24, spread=2)
     for k in (1, 2):
-        yield f"side{k}", words([f"7-{k}"], STENCIL, 130, ink, much=0.22, spread=2)
+        yield f"side{k}", words([f"7-{k}"], STENCIL, 130, ink, much=0.09, spread=2)
         yield f"back{k}", plate(["What goes in here comes out of the other", "Three seconds late", "Keep the two of them even"], (150, 152, 150), BLACK, 46, f"SLEEVE 7-{k}", much=0.07, foot="Wound in one length. Do not open")
-    yield "set", words(["CURRENT SET 2219"], STENCIL, 46, ink, much=0.3, spread=1)
+    yield "set", words(["CURRENT SET 2219"], STENCIL, 46, ink, much=0.14, spread=1)
     # The white the reed stands before: one mark in the middle and, to either side, nothing but how far off it is.
     w, h = 1700, 300
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))

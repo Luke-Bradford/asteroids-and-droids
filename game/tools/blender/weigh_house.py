@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
@@ -28,7 +29,7 @@ from pages import lay_out  # noqa: E402
 from seen import only_seen, round_about  # noqa: E402
 
 PAGES = {
-    "wall": (2048, ["HouseLow", "HouseSplit", "HouseOpen", "HouseBay", "HouseBayB", "HouseTops", "HouseOver", "HouseRoof", "HouseCrown"]),
+    "wall": (2048, ["HouseLow", "HouseSplit", "HouseOpen", "HouseBay", "HouseBayB", "HouseBayC", "HouseTops", "HouseOver", "HouseRoof", "HouseCrown"]),
     "floor": (2048, ["HouseFloor", "HouseGallery", "HouseUnder", "HouseFront"]),
     "gear": (2048, ["HouseBars", "HouseGate", "HouseBolt", "HouseLever", "HouseRack", "HouseReed", "HouseFoot", "HouseRail", "HouseWindow", "HouseSeat", "HouseDoor", "HouseLamps"]),
     "out": (2048, ["HouseShell", "HouseSkin", "HouseCells", "HousePorch"]),
@@ -104,7 +105,10 @@ def dot(p, w, r=0.008, mat="steel"):
 
 def base(p, w):
     """What every length of lining has: the dark behind its joints, a foot of rubber against what is dragged past, and an angle along its top."""
-    p.box("shadow", w @ at(0, LINED / 2, -0.040), (2.0, LINED, 0.010), 0)
+    for x in (-0.985, 0.985):
+        p.box("shadow", w @ at(x, LINED / 2, -0.040), (0.03, LINED, 0.010), 0)
+    p.box("shadow", w @ at(0, 1.216, -0.040), (1.94, 0.04, 0.010), 0)
+    p.box("shadow", w @ at(0, 0.18, -0.040), (1.94, 0.04, 0.010), 0)
     shell(p, "gate_kick", w @ at(0, 0.088, -0.007), (1.996, 0.164, 0.030), 0.004, 0.004)
     p.box("gate_frame", w @ at(0, LINED - 0.028, -0.020), (2.0, 0.056, 0.064), 0.004)
 
@@ -147,7 +151,7 @@ def opened():
             p.lathe("shadow", w @ at(x, y, -0.0258, 0, FACE), [(0.012, 0), (0, 0)], 10)
     fit.quilt(p, w, -0.485, 1.33, 0.86, 0.90, 5, tie=0.45, fat=0.05, mat="kettle_bag", z=-0.135, deep=0.17)
     fit.quilt(p, w, 0.485, 1.60, 0.86, 1.42, 8, tie=0.47, fat=0.05, mat="kettle_bag", z=-0.135, deep=0.17, fallen=("tl", 0.40), lining="foil")
-    fit.loom(p, [w @ Vector(q) for q in ((-0.97, 2.18, -0.075), (-0.5, 2.14, -0.072), (0.0, 2.17, -0.075), (0.5, 2.13, -0.060), (0.97, 2.18, -0.075))], 5, 3, spread=0.018, sizes=(0.005, 0.010))
+    fit.loom(p, [w @ Vector(q) for q in ((-0.97, 2.18, -0.075), (-0.5, 2.14, -0.072), (0.0, 2.17, -0.075), (0.5, 2.13, -0.060), (0.97, 2.18, -0.075))], 5, 3, spread=0.018, sizes=(0.005, 0.010), mats=("cable", "cable", "cable_pale"))
     return p
 
 
@@ -155,7 +159,15 @@ def high(name, extra=False):
     p = Raw(name)
     w = at()
     bay(p, w, LINED, TOP, first=1.10)
-    if extra:  # wires go up here to the lamps, out of a box somebody could reach from a hoop
+    if extra == 2:  # mended from inside, twice, in two different years
+        for x, y, a, b, turn in ((-0.30, 4.35, 0.78, 0.56, 1.2), (0.42, 6.62, 0.52, 0.70, -0.8)):
+            c = w @ at(x, y, -DEEP + 0.006, 0, 0, turn)
+            shell(p, "gate_pale" if y < 5 else "gate_frame", c, (a, b, 0.006), 0.035, 0.002)
+            for i in range(-1, 2):
+                for j in (-1, 1):
+                    dot(p, c @ at(i * (a / 2 - 0.045), j * (b / 2 - 0.045), 0.003), 0.009)
+        fit.loom(p, [w @ Vector(q) for q in ((0.80, LINED + 0.05, -0.100), (0.78, 3.4, -0.098), (0.82, 5.0, -0.098), (0.79, 7.4, -0.098), (0.81, TOP, -0.100))], 4, 7, spread=0.014, sizes=(0.005, 0.009), mats=("cable", "cable_pale", "cable"), tie=1.0, sides=6, step=0.5)
+    elif extra:  # wires go up here to the lamps, out of a box somebody could reach from a hoop
         fit.box(p, w @ at(0.35, 3.05, -DEEP + 0.002), 0.30, 0.38, 0.11, "gate_pale", 0, 4)
         for x in (0.28, 0.42):
             p.tube("steel", w @ Vector((x, 3.24, -0.095)), w @ Vector((x, TOP, -0.095)), 0.014, 10)
@@ -221,6 +233,8 @@ def cut_out(rects, hole):
 def plates(p, rects, y, seed, mat="gate_deck"):
     q = random.Random(seed)
     for x0, z0, x1, z1 in rects:
+        for a, b, c, d in ((x0, z0, x1, z0), (x0, z0, x0, z1), (x1, z0, x1, z1), (x0, z1, x1, z1)):  # the dark under its joints, and only there
+            p.box("gate_kick", at((a + c) / 2, y - 0.012, (b + d) / 2), (c - a + 0.016, 0.006, d - b + 0.016), 0)
         h = y + q.uniform(-0.0012, 0.0)
         p.box(mat, at((x0 + x1) / 2, h - 0.010, (z0 + z1) / 2), (x1 - x0 - 0.006, 0.020, z1 - z0 - 0.006), 0.0025)
         if x1 - x0 > 0.5 and z1 - z0 > 0.4:
@@ -231,7 +245,6 @@ def plates(p, rects, y, seed, mat="gate_deck"):
 
 def floor():
     p = Raw("HouseFloor")
-    p.box("shadow", at(0, -0.030, 0), (14.0, 0.010, 16.0), 0)
     rects = []
     for j in range(16):
         z = -8 + j
@@ -249,7 +262,7 @@ def floor():
             for b in (-0.90, 0.0, 0.90):
                 if a or b:
                     stud(p, up(x + a, 0.006, z + b), 0.014)
-        mark(p, up(x - 0.62 * (1 - 2 * k), 0.006, z - 0.76, 0), f"pan{k + 1}", 0.17)
+        mark(p, up(x - 0.62 * (1 - 2 * k), 0.006, z - 0.76, 180 * (1 - k)), f"pan{k + 1}", 0.17)
         mark(p, up(x, 0.006, z, 40 + 90 * k), f"lain{k + 1}", 1.40)
         mark(p, up(x + 0.1, 0.006, z + 0.2, 80), "drag1", 0.42)
         mark(p, up(x - 0.2, 0.006, z - 0.3, 15), "drag2", 0.36)
@@ -260,23 +273,22 @@ def floor():
     turn, long = math.degrees(math.atan2(d.x, d.z)), (b - a).length
     for k in range(4):
         c = a + d * (long * (k + 0.5) / 4)
-        w = at(c.x, 0.0035, c.z, turn)
-        p.box("gate_frame", w, (0.46, 0.007, long / 4 - 0.008), 0.002)
+        w = at(c.x, 0.0015, c.z, turn)
+        p.box("gate_pan", w, (0.46, 0.010, long / 4 - 0.006), 0.002)
         for x in (-0.19, 0.19):
             for z in (-0.40, 0.0, 0.40):
-                stud(p, w @ up(x, 0.0035, z), 0.011)
+                stud(p, w @ up(x, 0.005, z), 0.011)
     # What feet, stones and hoops have done: from the door to the pan, from the rack to the pan, and where somebody stood to look up.
     y = 0.0
-    for n, x, z, yaw, h in (("tread1", 0.05, -6.7, 80, 0.95), ("tread2", -0.3, -5.2, 70, 1.05), ("lain1", 0.9, -4.0, 20, 1.40), ("tread1", 4.75, -5.2, 95, 0.9), ("tread2", 4.8, -3.9, 85, 0.95), ("tread1", 4.75, -2.6, 100, 0.85),
-                            ("drag1", 3.4, -4.4, 200, 0.34), ("drag2", 2.0, -3.6, 208, 0.38), ("drag1", 0.5, -2.8, 212, 0.34), ("tread2", -2.3, -3.3, 5, 1.0), ("tread1", -0.6, 0.75, 20, 0.8), ("scuff", 3.9, 1.35, 0, 0.6), ("tread2", 4.0, 3.1, 0, 0.9),
-                            ("tread1", -5.1, 7.0, 0, 0.8), ("tread2", -0.5, 3.8, 0, 0.9), ("drag2", 2.6, 6.2, 170, 0.36), ("scrape1", -5.4, -3.0, 40, 0.30), ("scrape2", 2.6, 0.2, 100, 0.28), ("lain2", -4.6, -5.6, 0, 1.40)):
+    for n, x, z, yaw, h in (("scuff", 0.10, -7.1, 4, 0.55), ("lain1", 0.9, -4.0, 20, 1.40), ("scuff", 4.7, -3.7, 92, 0.6), ("drag1", 3.4, -4.4, 200, 0.34), ("drag2", 2.0, -3.6, 208, 0.38), ("drag1", 0.5, -2.8, 212, 0.34),
+                            ("scuff", 3.9, 1.35, 0, 0.6), ("drag2", 2.6, 6.2, 170, 0.36), ("scrape1", -5.4, -3.0, 40, 0.30), ("scrape2", 2.6, 0.2, 100, 0.28), ("lain2", -4.6, -5.6, 0, 1.40)):
         mark(p, up(x, y, z, yaw), n, h)
     # And on the walls.
-    for s, z, y, n, h, turn_ in ((1, -5.2, 1.52, "sum", 0.26, 1), (1, -2.9, 1.45, "grease1", 0.5, 0), (1, -3.2, 0.60, "scrape1", 0.22, 4), (1, -4.9, 0.66, "scrape2", 0.20, -3), (-1, -2.4, 0.50, "kick", 0.36, 0), (-1, -5.0, 1.35, "paid", 0.62, 0),
-                                 (-1, 0.7, 1.20, "grease2", 0.5, 0), (-1, 4.2, 0.45, "scrape2", 0.26, 8), (1, 5.8, 0.40, "scrape1", 0.24, -6), (1, -4.05, 2.10, "hang", 0.20, 0)):
+    for s, z, y, n, h, turn_ in ((1, -5.2, 1.52, "sum", 0.26, 1), (1, -3.2, 0.60, "scrape1", 0.22, 4), (1, -4.9, 0.66, "scrape2", 0.20, -3), (-1, -2.4, 0.50, "kick", 0.36, 0), (-1, -5.0, 1.35, "paid", 0.62, 0),
+                                 (-1, 4.2, 0.45, "scrape2", 0.26, 8), (1, 5.8, 0.40, "scrape1", 0.24, -6), (1, -3.05, 1.92, "hang", 0.20, 0)):
         mark(p, side(s, z, y), n, h, turn_)
     mark(p, at(1.85, 1.62, -8), "pull", 0.15)
-    mark(p, at(-1.75, 1.18, -8), "grease1", 0.45)
+    mark(p, at(-1.75, 1.18, -8), "grease1", 0.42)
     mark(p, at(-4.8, 1.55, 8, 180), "bolt", 0.17)
     mark(p, at(-5.2, 0.95, 8, 180), "grease2", 0.42)
     return p
@@ -285,7 +297,6 @@ def floor():
 def gallery():
     p = Raw("HouseGallery")
     plates(p, [(-1, BARS + 0.004, 0, 5), (0, BARS + 0.004, 1, 5), (-1, 5, 1, 6.5), (-1, 6.5, 0, 8), (0, 6.5, 1, 8)], G, 6)
-    p.box("shadow", at(0, G - 0.030, 5), (2.0, 0.010, 6.0), 0)
     return p
 
 
@@ -307,14 +318,14 @@ def front():
         x = -X + k
         p.box("gate_frame", w @ at(x, (G + PEN) / 2, -0.037), (0.012, 1.80, 0.070), 0)
         p.box("gate_frame", w @ at(x, (G + PEN) / 2, -0.005), (0.075, 1.76, 0.010), 0.002)
-    c = w @ at(-PIVOT[0], 4.42, 0.004)
-    shell(p, "gate_reed", c, (1.86, 0.40, 0.010), 0.02, 0.003)
-    for x in (-0.88, 0.88):
-        for y in (-0.15, 0.15):
+    c = w @ at(-PIVOT[0], 4.40, 0.004)
+    shell(p, "gate_reed", c, (2.56, 0.58, 0.010), 0.02, 0.003)
+    for x in (-1.23, 0.0, 1.23):
+        for y in (-0.24, 0.24):
             stud(p, c @ at(x, y, 0.005), 0.009)
-    mark(p, c @ at(0, 0.0, 0.005), "level", 0.30)
+    mark(p, c @ at(0, 0.0, 0.005), "level", 0.42)
     mark(p, w @ at(-4.0, 3.62, -0.07), "unpaid", 0.20)
-    mark(p, w @ at(-PIVOT[0] - 1.32, 4.42, -0.07), "reed", 0.22)
+    mark(p, w @ at(-PIVOT[0] - 1.72, 4.42, -0.07), "reed", 0.22)
     # A light lane up its middle where a hoop's rim was let slide, many times.
     mark(p, w @ at(2.6, G - 0.06, 0.0), "scrape2", 0.10)
     return p
@@ -478,6 +489,11 @@ def window():
     p = Raw("HouseWindow")
     w = at(0, 0, Z, 180)
     shell(p, "gate_pale", w @ at(0, G + 0.24, -0.012), (13.99, 0.44, 0.024), 0.01, 0.003)
+    # Under the gallery, between the lining and the plates overhead; and behind the foot of the wall, or one saw out by the joint.
+    plating(p, w, -X, X, LINED - 0.05, PEN + 0.12, "gate_plate", -0.07, False, (), 2.0)
+    p.box("gate_plate", w @ at(0, G, -0.045), (14.2, 0.30, 0.012), 0)
+    for k in range(8):
+        p.box("gate_frame", w @ at(-X + 2 * k, (LINED + PEN) / 2, -0.006), (0.12, PEN - LINED, 0.012), 0.003)
     p.box("gate_frame", w @ at(0, G + 0.485, -0.12), (14.0, 0.030, 0.30), 0.006)
     p.box("gate_frame", w @ at(0, 9.2 - 0.03, -0.12), (14.0, 0.060, 0.26), 0.006)
     for k in range(5):
@@ -487,7 +503,7 @@ def window():
     for k in range(4):
         x = -X + 3.5 * (k + 0.5)
         bezel(p, "gate_kick", w @ at(x, 7.33, -0.16), (3.36, 3.64, 0.05), (3.28, 3.56, 0.04), 0.03, 0.006, n=3)
-        p.box("kettle_glass", w @ at(x, 7.33, -0.150), (3.32, 3.60, 0.004), 0)
+        p.box("gate_glass", w @ at(x, 7.33, -0.150), (3.32, 3.60, 0.004), 0)
         for a in (-1, 1):
             for b in range(5):
                 stud(p, w @ at(x + a * 1.69, 5.72 + b * 0.80, -0.070 if False else -0.131), 0.008)
@@ -548,28 +564,23 @@ def seat():
         p.pipe("gate_frame", [m @ Vector(q) for q in ((s * 0.17, 0.41, 0.10), (s * 0.17, 0.41, -0.355), (s * 0.17, 0.80, -0.362), (s * 0.17, 1.05, -0.362))], 0.013, 0.05, 10)
         for y in (0.70, 1.02):
             p.box("steel", m @ at(s * 0.17, y, -0.352), (0.05, 0.03, 0.012), 0.003)
-    # A blanket over the back of it: it was never warm by the glass.
-    slot, n, wide = p._slot("kettle_cloth_new"), 16, 0.46
-    way = [(-0.075, 0.62), (-0.085, 0.80), (-0.080, 0.98), (-0.062, 1.105), (-0.020, 1.135), (0.030, 1.125), (0.062, 1.06), (0.072, 0.93), (0.074, 0.78), (0.080, 0.70)]
-    gone = [0.0]
-    for a, b in zip(way, way[1:]):
-        gone.append(gone[-1] + math.dist(a, b))
-    rows = []
-    for j, (z, y) in enumerate(way):
-        t = j / (len(way) - 1)
-        row = []
-        for i in range(n + 1):
-            u = i / n
-            f_ = 0.010 * math.sin(u * 19 + 1) + 0.007 * math.sin(u * 41 + t * 2)
-            hem = 0.03 * math.sin(u * 5 + (0 if t < 0.5 else 2)) * (abs(t - 0.5) * 2) ** 3
-            row.append(p.bm.verts.new(m @ Vector((-0.05 + (u - 0.5) * wide * (1 + 0.05 * math.sin(t * 7)), y + hem, -0.335 + z + (f_ if z > 0 else -f_) * min(1.0, abs(t - 0.45) * 5 + 0.15)))))
-        rows.append(row)
-    for j in range(len(way) - 1):
-        for i in range(n):
-            f = p.bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
-            f.material_index, f.smooth = slot, True
-            p.lay(f, [((i + a) * wide / n, gone[j + b]) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))])
-            p.inward.append((f, m @ Vector((-0.05, 0.80, -0.335))))
+    # A blanket folded over the back of it: it was never warm by the glass.
+    way = [(-0.050, 0.66), (-0.052, 0.82), (-0.050, 1.00), (-0.040, 1.09), (-0.018, 1.122), (0.012, 1.126), (0.036, 1.105), (0.050, 1.03), (0.054, 0.92), (0.056, 0.80)]
+    rows, n = [], 14
+    for i in range(n + 1):
+        u = i / n
+        inner, outer = [], []
+        for j, (z, y) in enumerate(way):
+            a, b = way[max(0, j - 1)], way[min(len(way) - 1, j + 1)]
+            o = Vector((0, b[0] - a[0], a[1] - b[1])).normalized()  # away from the chair, as (x, y, z)
+            t, hang = j / (len(way) - 1), abs(j / (len(way) - 1) - 0.5) * 2
+            fold = 0.006 * hang * (math.sin(u * 17 + t * 1.5) + 0.6 * math.sin(u * 37 + 2))
+            fat = 0.016 * min(1.0, min(u, 1 - u) * 12 + 0.45)
+            c = Vector((-0.04 + (u - 0.5) * 0.40 * (1 + 0.04 * math.sin(t * 7)), y + 0.018 * hang ** 3 * math.sin(u * 4 + (0 if t < 0.5 else 2.4)), z)) + o * (fold + 0.007)
+            inner.append(m @ (c + Vector((0, 0, -0.335))))
+            outer.append(m @ (c + o * fat + Vector((0, 0, -0.335))))
+        rows.append(outer + inner[::-1])
+    skin(p, "crew_wool", rows, smooth=True)
     # The slate, on two brackets off the wall under the glass.
     w = at(1.85, G + 1.05, 7.735, 180)
     shell(p, "para_slate", w @ at(0, 0, -0.006), (1.27, 1.07, 0.018), 0.006, 0.002)
@@ -583,7 +594,7 @@ def seat():
         p.lathe("para_chalk", w @ at(x, -0.550, 0.028, 0, 0, 90 + k * 7) @ at(0, 0, 0), [(0, -long / 2), (0.0052, -long / 2), (0.0056, long / 2 - 0.004), (0.002, long / 2), (0, long / 2)], 8)
     mark(p, w @ at(0, 0.0, 0.003), "slate", 1.0)
     # And where they sat, stood and got up from, and where the hoop was that they came up by.
-    for q, x, z, yaw, h in (("tread1", 0.0, 6.55, 0, 0.62), ("tread2", 0.75, 6.4, 60, 0.7), ("lain2", -3.2, 4.4, 30, 1.40), ("tread2", -2.2, 5.1, 70, 0.75), ("tread1", -1.2, 2.55, 0, 0.7)):
+    for q, x, z, yaw, h in (("scuff", 0.1, 6.62, 8, 0.34), ("lain2", -3.2, 4.4, 30, 1.40)):
         mark(p, up(x, G, z, yaw), q, h)
     return p
 
@@ -637,12 +648,16 @@ def skin_panel():
     """Two metres of her side, from under the floor to where the roof begins."""
     p = Raw("HouseSkin")
     w = at()
-    p.box("shadow", w @ at(0, 5.6, -0.03), (2.0, 10.6, 0.01), 0)
+    for x in (-0.985, 0.985):
+        p.box("shadow", w @ at(x, 5.6, -0.03), (0.03, 10.6, 0.01), 0)
+    for y in (3.555, 7.205):
+        p.box("shadow", w @ at(0, y, -0.03), (1.94, 0.03, 0.01), 0)
     for a, b in ((0.02, 3.55), (3.56, 7.2), (7.21, TOP)):
-        shell(p, "hull_pale", w @ at(0, (a + b) / 2, -0.014), (1.984, b - a, 0.028), 0.02, 0.006)
+        shell(p, "gate_hide", w @ at(0, (a + b) / 2, -0.014), (1.984, b - a, 0.028), 0.02, 0.006)
         for x in (-0.93, 0.93):
             for y in (a + 0.09, (a + b) / 2, b - 0.09):
                 dot(p, w @ at(x, y, 0), 0.012)
+    loft(p, "gate_hide", w @ at(0, 5.5, -0.002), [(0.15, 10.2, 0.006, 0.0), (0.15, 10.2, 0.006, 0.004), (0.085, 10.14, 0.006, 0.034), (0.075, 10.13, 0.006, 0.036)], n=2)  # pressed in, to keep it from drumming
     p.box("hull_dark", w @ at(0, 0.0, -0.016), (2.0, 0.05, 0.045), 0.004)
     return p
 
@@ -657,37 +672,52 @@ def skins():
             w = at(s * o, 0, z, 90 * s)
             a, b = roof_at(z - 1) + 0.31, roof_at(z + 1) + 0.31
             l, r = (b, a) if s > 0 else (a, b)
-            p.slab("hull_pale", w @ at(0, 0, -0.014), [(-0.992, TOP + 0.01), (0.992, TOP + 0.01), (0.992, r), (-0.992, l)], 0.028, 0.004)
-        p.box("hull_pale", at(s * o, 5.6, -8.15, 90 * s) @ at(0, 0, -0.016), (0.30, 11.4, 0.028), 0.004)
-        p.box("hull_pale", at(s * o, 7.0, 8.15, 90 * s) @ at(0, 0, -0.016), (0.30, 14.6, 0.028), 0.004)
+            p.slab("gate_hide", w @ at(0, 0, -0.014), [(-0.992, TOP + 0.01), (0.992, TOP + 0.01), (0.992, r), (-0.992, l)], 0.028, 0.004)
+        p.box("gate_hide", at(s * o, 5.6, -8.15, 90 * s) @ at(0, 0, -0.016), (0.30, 11.4, 0.028), 0.004)
+        p.box("gate_hide", at(s * o, 7.0, 8.15, 90 * s) @ at(0, 0, -0.016), (0.30, 14.6, 0.028), 0.004)
         bed(p, (s * (o - 0.0), 0, -8.3), (s * (o - 0.0), 0, 8.3), -0.4, -0.02, (s, 0, 0), 5 + s)
     w = at(0, 0, -8.3, 180)
     for a, b in ((2.42, 5.2), (5.21, 8.0), (8.01, TOP)):
-        shell(p, "hull_pale", w @ at(0, (a + b) / 2, -0.014), (1.984, b - a, 0.028), 0.02, 0.006)
-    p.box("shadow", w @ at(0, 6.5, -0.032), (2.0, 8.4, 0.01), 0)
-    p.box("hull_pale", w @ at(0, 11.1, -0.016), (14.6, 0.42, 0.028), 0.004)
+        shell(p, "gate_hide", w @ at(0, (a + b) / 2, -0.014), (1.984, b - a, 0.028), 0.02, 0.006)
+    for x in (-0.985, 0.985):
+        p.box("shadow", w @ at(x, 6.5, -0.032), (0.03, 8.4, 0.01), 0)
+    for y in (5.205, 8.005):
+        p.box("shadow", w @ at(0, y, -0.032), (1.94, 0.03, 0.01), 0)
+    p.box("gate_hide", w @ at(0, 11.1, -0.016), (14.6, 0.42, 0.028), 0.004)
     for s in (-1, 1):
-        p.box("hull_pale", w @ at(s * 7.15, 5.45, -0.016), (0.30, 10.9, 0.028), 0.004)
+        p.box("gate_hide", w @ at(s * 7.15, 5.45, -0.016), (0.30, 10.9, 0.028), 0.004)
         p.box("hull_dark", w @ at(s * 1.0, 1.22, -0.005), (0.10, 2.44, 0.035), 0.006)
     p.box("hull_dark", w @ at(0, 2.40, -0.005), (2.1, 0.09, 0.035), 0.006)
     bed(p, (1.6, 0, -8.3), (o, 0, -8.3), -0.4, -0.02, (0, 0, -1), 3)
     f = at(0, 0, 8.3)
     for k in range(7):
         x = -6 + 2 * k
-        p.box("hull_pale", f @ at(x, 2.70, -0.014), (1.984, 5.40, 0.028), 0.006)
-        p.box("hull_pale", f @ at(x, 11.78, -0.014), (1.984, 5.02, 0.028), 0.006)
+        p.box("gate_hide", f @ at(x, 2.70, -0.014), (1.984, 5.40, 0.028), 0.006)
+        p.box("gate_hide", f @ at(x, 11.78, -0.014), (1.984, 5.02, 0.028), 0.006)
     for s in (-1, 1):
-        p.box("hull_pale", f @ at(s * 7.15, 7.0, -0.016), (0.30, 14.6, 0.028), 0.004)
+        p.box("gate_hide", f @ at(s * 7.15, 7.0, -0.016), (0.30, 14.6, 0.028), 0.004)
     bed(p, (-o, 0, 8.3), (o, 0, 8.3), -0.4, -0.02, (0, 0, 1), 4)
     p.box("hull_plate", at(0, -0.405, 0), (14.6, 0.010, 16.6), 0)
+    # Along the top of the walls, where the roof does not reach: without this the sun came in at the corners.
+    for s in (-1, 1):
+        x = s * (X + 0.16)
+        for a, b in ((Vector((x, LOW + 0.20, -Z - 0.30)), Vector((x, HIGH + 0.27, LEVEL))), (Vector((x, HIGH + 0.27, LEVEL - 0.02)), Vector((x, HIGH + 0.27, Z + 0.30)))):
+            p.box("hull_dark", aim(a, b), (0.40, (b - a).length, 0.030), 0.004)
+    # What feeds the lamp over the door, in a pipe, along where nobody reaches.
+    p.tube("steel", w @ Vector((-7.0, 2.86, 0.052)), w @ Vector((7.0, 2.86, 0.052)), 0.016, 10)
+    for k in range(15):
+        p.box("hull_dark", w @ at(-6.9 + 13.8 * k / 14, 2.86, 0.026), (0.045, 0.075, 0.052), 0.003)
+    fit.box(p, w @ at(2.6, 2.86, 0.002), 0.30, 0.24, 0.09, "gate_hide", 0, 4)
+    shell(p, "hull_dark", w @ at(0, 2.86, 0.052), (0.62, 0.15, 0.060), 0.03, 0.008)
+    p.box("strip_dead", w @ at(0, 2.86, 0.0835), (0.52, 0.06, 0.006), 0.002)
     mark(p, w @ at(0, 4.35, 0), "house", 0.62)
     mark(p, w @ at(0, 3.55, 0), "gate", 0.30)
     # The door, slid along outside on its two rails, and the pin that has kept it there.
     d = at(1.85, 1.15, -8.42, 180)
     shell(p, "hull_dark", d @ at(0, 0, -0.050), (1.80, 2.30, 0.09), 0.05, 0.012)
-    shell(p, "hull_pale", d @ at(0, 0, 0.000), (1.62, 2.12, 0.012), 0.05, 0.005)
+    shell(p, "gate_hide", d @ at(0, 0, 0.000), (1.62, 2.12, 0.012), 0.05, 0.005)
     for y in (-0.55, 0.55):
-        shell(p, "hull_pale", d @ at(0, y, 0.008), (1.30, 0.70, 0.010), 0.08, 0.004)
+        shell(p, "gate_hide", d @ at(0, y, 0.008), (1.30, 0.70, 0.010), 0.08, 0.004)
     for y in (2.40, -0.02):
         p.box("steel", at(1.05, y + 0.02, -8.375), (3.9, 0.045, 0.020), 0.003)
     for x in (1.25, 2.45):
@@ -712,7 +742,7 @@ def cells():
             for j in range(2):
                 p.box("para_cell", c @ at((i - 0.5) * 0.95, (j - 0.5) * 0.91, 0.016), (0.92, 0.88, 0.004), 0)
     p.box("hull_plate", at(0, HIGH + 0.29, (LEVEL + 8.3) / 2), (2.0, 0.02, 8.3 - LEVEL), 0)
-    p.box("hull_pale", at(0, HIGH + 0.305, 5.65), (1.98, 0.02, 5.2), 0.004)
+    p.box("gate_hide", at(0, HIGH + 0.305, 5.65), (1.98, 0.02, 5.2), 0.004)
     return p
 
 
@@ -760,8 +790,7 @@ def porch():
         p.box("webbing", at(x - 0.27 + s * 0.062, 1.722, z), (0.040, 0.004, 0.300), 0.001)
     for k in range(3):
         cut_stone(p, at(x - 0.27, 1.04 - 0.36 * k, z, 180 * (k % 2)), 60, 40 + k, 7)
-    mark(p, at(0.0, 0.0, -9.4) @ up(0, 0, 0, 90), "tread1", 0.9)
-    mark(p, at(-3.2, 0.0, -9.9) @ up(0, 0, 0, 10), "tread2", 0.9)
+    mark(p, at(0.0, 0.0, -8.9) @ up(0, 0, 0, 4), "scuff", 0.6)
     return p
 
 
@@ -858,8 +887,8 @@ def sleeve(k):
     p_ = lambda t: (0.584 - 0.536 * t, -0.016 - 0.098 * math.sin(t * math.pi / 2) ** 0.8)
     for i in range(turns):
         a, b = p_(i / turns), p_((i + 1) / turns)
-        turned(p, "gate_turns", [a, (a[0] * 0.86 + b[0] * 0.14, a[1] * 0.86 + b[1] * 0.14 + 0.0045), (a[0] * 0.20 + b[0] * 0.80, a[1] * 0.20 + b[1] * 0.80 + 0.0045), (a[0] * 0.10 + b[0] * 0.90, a[1] * 0.10 + b[1] * 0.90)], 60)
-        turned(p, "gate_resin", [(a[0] * 0.10 + b[0] * 0.90, a[1] * 0.10 + b[1] * 0.90), b], 60)
+        turned(p, "gate_turns", [a, (a[0] * 0.86 + b[0] * 0.14, a[1] * 0.86 + b[1] * 0.14 + 0.0045), (a[0] * 0.20 + b[0] * 0.80, a[1] * 0.20 + b[1] * 0.80 + 0.0045), (a[0] * 0.10 + b[0] * 0.90, a[1] * 0.10 + b[1] * 0.90)], 44)
+        turned(p, "gate_resin", [(a[0] * 0.10 + b[0] * 0.90, a[1] * 0.10 + b[1] * 0.90), b], 44)
     turned(p, "gate_lip", [(0.048, -0.114), (0.046, -0.106), (0.040, -0.104), (0.0004, -0.104)], 36)
     # The lip: the one part meant to be struck.
     turned(p, "gate_lip", [(0.590, -0.020), (0.580, -0.018), (0.5795, 0.004), (0.583, 0.0095), (0.588, 0.0115), (0.595, 0.0115), (0.6000, 0.0085), (0.6015, 0.0)], 96)
@@ -946,12 +975,12 @@ def sleeve_foot():
 
 def stands():
     """What is set down more than once, or not drawn where it is: place and turn."""
-    out = {"HouseLow": [], "HouseSplit": [], "HouseOpen": [], "HouseBay": [], "HouseBayB": [], "HouseSkin": []}
+    out = {"HouseLow": [], "HouseSplit": [], "HouseOpen": [], "HouseBay": [], "HouseBayB": [], "HouseBayC": [], "HouseSkin": []}
     lined = [side(1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [side(-1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [at(x, 0, -8) for x in (-6, -4, -2, 2, 4, 6)] + [at(x, 0, 8, 180) for x in (-6, -4, -2, 0, 2, 4, 6)]
     for k, w in enumerate(lined):
         out["HouseOpen" if k in (11, 21) else "HouseSplit" if k in (2, 6, 9, 13, 18, 24, 27) else "HouseLow"].append(w)
     for k, w in enumerate([side(1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [side(-1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [at(x, 0, -8) for x in (-6, -4, -2, 0, 2, 4, 6)]):
-        out["HouseBayB" if k in (2, 11, 20) else "HouseBay"].append(w)
+        out["HouseBayB" if k in (2, 11, 20) else "HouseBayC" if k in (4, 9, 14, 17) else "HouseBay"].append(w)
     seven = [at(x) for x in (-6, -4, -2, 0, 2, 4, 6)]
     for n in ("HouseRoof", "HouseCrown", "HouseGallery", "HouseUnder", "HouseCells"):
         out[n] = seven
@@ -989,11 +1018,34 @@ def looks():
     return [(x, -z, y) for x, y, z in out]
 
 
+def behind(name, mat, n, c):
+    """Is this the back of something that is laid down, or hung, with its back to what nobody gets behind? n: the way it faces, c: where it is; both in
+    Blender's axes. `only_seen` keeps these, because a ray through a joint finds them."""
+    if name in ("HouseFloor", "HouseGallery"):
+        return n.z < -0.9 and mat in ("gate_deck", "gate_kick")
+    if name == "HousePorch":
+        return n.z < -0.9 and mat in ("hull_dark", "shadow") and c.z > -0.04 or n.z > 0.9 and mat == "hull_plate"
+    if name == "HouseShell":
+        return n.z > 0.9 and mat == "hull_plate" and c.z < 0 or mat == "gate_hide" and (abs(n.x) > 0.9 and abs(c.x) > 7.0 and abs(c.y) < 7.1 and n.x * c.x < 0 or abs(n.y) > 0.9 and abs(c.y) > 8.1 and abs(c.x) < 6.9 and n.y * c.y < 0)
+    if name == "HouseCells":
+        return n.z < -0.6
+    return name == "HouseSkin" and mat == "gate_hide" and n.y > 0.9
+
+
+def backs(ob):
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    names = [m.name for m in ob.data.materials]
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if behind(ob.name, names[f.material_index], f.normal, f.calc_center_median())], context="FACES")
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 def draw():
     start()
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/weigh_house.json").read_text()).items()})
-    made = [low(), split(), opened(), high("HouseBay"), high("HouseBayB", True), tops(), over(), roof("HouseRoof", ROOF, SLOPE), roof("HouseCrown", CROWN, Z - LEVEL),
+    made = [low(), split(), opened(), high("HouseBay"), high("HouseBayB", 1), high("HouseBayC", 2), tops(), over(), roof("HouseRoof", ROOF, SLOPE), roof("HouseCrown", CROWN, Z - LEVEL),
             floor(), gallery(), under(), front(), bars(), gate(), bolt(), lever(), rack(), reed(), foot(), rail(), window(), seat(), door(), lamps(),
             skins(), skin_panel(), cells(), porch(), sleeve(1), sleeve(2), sleeve_foot(), stone(20), stone(40), stone(60)]
     obs = [p.done() for p in made]
@@ -1002,6 +1054,7 @@ def draw():
         bpy.ops.object.select_all(action="DESELECT")
         ob.select_set(True)
         bpy.ops.object.convert(target="MESH")
+        backs(ob)
     put, back = shapes.TO_BLENDER, shapes.TO_BLENDER.inverted()
     where, copies = stands(), []
     for ob in obs:
@@ -1041,8 +1094,9 @@ def main(out, quick=False):
         for ob in these:
             ob["page"], ob["dots"], ob["across"] = name, size, wide
     s = bpy.context.scene
-    s["lane"], s["airy"], s["reach"], s["bright"] = [0.0, 4.0], 1, 20.0, 0.3
+    s["lane"], s["airy"], s["reach"], s["bright"] = [0.0, 4.0], 1, 20.0, 0.24
     s["outside"], s["sun"] = OUTSIDE, SUN
+    s["passing"] = json.dumps({"floor": ["Sleeve", "Stone"], "gear": ["Sleeve", "Stone"], "wall": ["Sleeve", "Stone", "HouseRack"], "things": ["House"]})  # what is carried off leaves no shade behind
     s["lit"] = json.dumps([[*(round(v, 4) for v in (*e[0], *e[1])), round(e[2], 3), *e[3:]] for e in fit.LIT])
     s["stands"] = json.dumps({n: [[round(v, 4) for v in (*q.translation, *(c for r in range(3) for c in q.col[r].to_3d()))] for q in places] for n, places in where.items() if n not in THINGS})
     bpy.ops.wm.save_as_mainfile(filepath=out)
