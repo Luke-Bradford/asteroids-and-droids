@@ -54,12 +54,20 @@ func _solids() -> void:
 func build() -> void:
 	_built = true; _solids(); _look = MillRingLook.new(self); _look.near_bays(0); _look.near_bays(1, 0, NEXT); _look.near_bays(MillRing.MANY - 1, 6 - NEXT, 6); _look.far_bays(1, NEXT, 6); _look.far_bays(MillRing.MANY - 1, 0, 6 - NEXT); for k in range(2, MillRing.MANY - 1): _look.far_bays(k)
 	_look.wrist(0); _look.wrist(MillRing.MANY - 1); for q: Array in [[0, "N12"], [1, "N1"], [MillRing.MANY - 1, "N11"]]: _look.put(q[1], MillRing.length(q[0]) * Transform3D(Basis.IDENTITY, Vector3({0: -14.4, 1: -26.8, MillRing.MANY - 1: 27.0}[q[0]], 0, 0)))
-	_star = MillRingLook.star_made(true); add_child(_star); _twelfth(); yard(_look, true); _look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); _look.house(); _look.spread(); _put_away()
+	_star = MillRingLook.star_made(true); add_child(_star); _twelfth(); yard(_look, true); _look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); _look.house(); _look.spread(); _put_away(); _stands()
 
 
 ## What the weigh house's builder set outside its walls as plain boxes is drawn here now. What one stands on and bumps into stays.
 func _put_away() -> void:
 	var house := MillGate.HOUSE.grow(0.29); for m in get_parent().get_children(): if m is MeshInstance3D and m.mesh is BoxMesh and not house.has_point(m.position): m.visible = false
+
+
+## What one can fly or stumble into besides: the beam over the house, its shoes and its ends, and the posts that the handrail leaves off at.
+func _stands() -> void:
+	var b := MillRingLook.BEAM; var long: float = MillRingLook.GIRDER * b.many; var mid := Vector3(b.from + long * 0.5, b.at.x, b.at.y); var thick: float = 0.7 * b.thick; MillSolid.box(self, Vector3(long, thick, thick), mid)
+	for s: float in [-1.0, 1.0]: MillSolid.box(self, Vector3(1.0, 1.9, 1.9), mid + Vector3(s * (long * 0.5 + 0.5), 0, 0))
+	for x: float in MillRingLook.SADDLES: MillSolid.box(self, Vector3(1.5, 1.8, 2.2), Vector3(x, MillRingLook.ROOF + 0.9, b.at.y))
+	for x: float in [MillRingLook.HAND_GAP.x, MillRingLook.HAND_GAP.y]: MillSolid.box(self, Vector3(0.07, MillRingLook.HIGH + 0.03, 0.07), Vector3(x, MillRing.WALK_Y + (MillRingLook.HIGH + 0.03) * 0.5, MillRing.WALK_Z + MillRingLook.HAND))
 
 
 ## A cable or a rod from one place to another, `wide` from its middle.
@@ -80,7 +88,7 @@ func _twelfth() -> void:
 	for k in MillRingLook.PANELS + 1:
 		var n := Node3D.new(); add_child(n); _breadths.append(n)
 		for m in _look.breadth(Transform3D.IDENTITY, ["ClothA", "ClothC", "ClothB"][k % 3], k == 4, n): _wound_up(m)
-	_leaves = _put_leaves(foot); _strap = MeshInstance3D.new(); _strap.material_override = MillRingLook.plain("ring_strap"); _strap.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_strap); _lay_strap(0.0)
+	_leaves = _put_leaves(foot); _strap = MeshInstance3D.new(); _strap.material_override = MillRingLook.plain("ring_strap"); _strap.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_strap); for what: String in ON_STRAP: _worn.append(_look.put(what, Transform3D.IDENTITY)); _lay_strap(0.0)
 
 
 ## Each skin on the twelfth's blind is one of its own, that ends at the roller.
@@ -127,6 +135,11 @@ static func _free(p: Vector3, a: Vector3, b: Vector3) -> bool:
 	return true
 
 
+## What sits on the strap, and how far along it, 0 to 1. They go with it, however it lies.
+const ON_STRAP := {"Splice": 0.062, "Clamp": 0.107}
+var _worn: Array[MeshInstance3D] = []
+
+
 ## Drawn hard between its jaws, or standing in the slow curves of something that nothing pulls at. `loose`: the near end has been let go of.
 func _lay_strap(slack: float, loose := 0.0) -> void:
 	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var many := 150; var sides := 14; var c := MillRing.CLAMP; var at := func(u: float) -> Vector3: var free := loose * pow(1.0 - u, 14.0); return Vector3(lerpf(c.x + 0.16, -c.x - 0.16, u) + free * 0.55, c.y + slack * sin(u * PI) * (sin(u * 9.0) * 0.8 - 0.3) + free * 0.42, c.z - slack * sin(u * PI) * (0.9 + sin(u * 13.0 + 1.0) * 0.5) - free * 0.60)
@@ -135,6 +148,7 @@ func _lay_strap(slack: float, loose := 0.0) -> void:
 		for j in sides + 1: var a := TAU * j / sides; var n := x * cos(a) + y * sin(a); s.set_normal(n); s.set_color(Color(1, 0, 0.3 if bound > 0.0 else 0.6)); s.set_uv(Vector2.ZERO); s.set_uv2(Vector2(0.82 * j / sides, u * 78.5)); s.add_vertex(p + n * (0.13 + bound))
 	for k in many: for j in sides: var i := k * (sides + 1) + j; for q: int in [i, i + 1, i + sides + 2, i, i + sides + 2, i + sides + 1]: s.add_index(q)
 	s.generate_tangents(); _strap.mesh = s.commit()
+	for i in _worn.size(): var u: float = ON_STRAP.values()[i]; var d := ((at.call(u + 0.004) as Vector3) - (at.call(u - 0.004) as Vector3)).normalized(); var x := d.cross(Vector3.UP).normalized(); _worn[i].transform = Transform3D(Basis(d, x.cross(d), d.cross(x.cross(d))), at.call(u))
 
 
 # --- as it is lived in ------------------------------------------------------------------------------

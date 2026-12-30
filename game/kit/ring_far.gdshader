@@ -26,10 +26,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 col = COLOR.rgb; float r = 0.62; float s = 0.35; vec3 way = nrm * (FRONT_FACING ? 1.0 : -1.0); float gloss = 0.0;
+	vec3 col = COLOR.rgb; float r = 0.62; float s = 0.35; vec3 way = nrm * (FRONT_FACING ? 1.0 : -1.0); float dark_ = 0.0;
 	if (UV.x >= 200.0) {
 		vec2 at = UV - vec2(200.0, 0.0); float lot = which_.x * 91.0;
-		bool newer = which_.x > 0.9; col *= (newer ? 2.0 : mix(1.20, 1.85, which_.x)) * mix(vec3(1.0, 0.965, 0.90), vec3(1.0), smoothstep(0.35, 0.75, which_.x)); r = 0.9; s = 0.2;
+		bool newer = which_.x > 0.9 && which_.x < 1.5; float tone_ = clamp(which_.x, 0.0, 0.9); col *= (newer ? 2.0 : mix(1.20, 1.85, tone_)) * mix(vec3(1.0, 0.965, 0.90), vec3(1.0), smoothstep(0.35, 0.75, newer ? which_.x : tone_)); r = 0.9; s = 0.2;
 		float px = max(length(dFdx(at)), length(dFdy(at)));
 		vec2 q = vec2(at.x * 0.55, at.y * 0.9) + lot; float e = 0.08; float h = grain(q); vec2 lean = vec2(grain(q + vec2(e, 0.0)) - h, grain(q + vec2(0.0, e)) - h) / e * smoothstep(0.6, 0.1, px);
 		way = normalize(way + (dFdx(vec3(0.0)) + turn * (vec3(1.0, 0.0, 0.0) * lean.x + FOOT * lean.y)) * 0.11);
@@ -41,10 +41,12 @@ void fragment() {
 		// Two lengths lay behind where ships stood to burn before they went in: a fan of it on each, from the edge out.
 		if (which_.y == 2.0 || which_.y == 9.0) { float out_ = 4.6 - lit.z; float aside = abs(lit.x - (which_.y == 2.0 ? 9.0 : -14.0) - 0.25 * out_); float fan = (1.0 - smoothstep(0.25, 1.0, aside / (2.6 + 0.80 * out_) + 0.45 * (grain(vec2(lit.x * 0.8, lit.z * 0.35)) - 0.5))) * (1.0 - smoothstep(1.5, 10.5, out_)); col *= mix(vec3(1.0), vec3(0.13, 0.12, 0.11), fan); }
 		col *= mix(vec3(1.0), vec3(0.46, 0.42, 0.37), 0.8 * soot * (newer ? 0.25 : 1.0));
+		if (which_.x > 1.5) col *= vec3(0.70, 0.50, 0.31) * mix(0.75, 1.15, dice(floor(vec2(at.x / 3.0, at.y / 2.25)) + lot)); // canvas off some ship
+		if (which_.x < -0.5) col = vec3(0.050, 0.053, 0.060) * mix(0.7, 1.3, h) * (1.0 - 0.5 * join); // foil: it shows the dark that it looks at
 		if (!FRONT_FACING) { col = vec3(0.08, 0.077, 0.073); r = 0.5; }
 	} else if (UV.x >= 100.0) {
-		vec2 at = vec2(UV.x - 100.0, UV.y); vec2 cell = vec2(floor(at.x / 4.133), floor(at.y / 2.042)) + which_ * 31.0; float tone = dice(cell);
-		col *= mix(0.72, 1.35, tone) * (tone > 0.95 ? 1.9 : 1.0); r = mix(0.50, 0.66, dice(cell + 4.0));
+		dark_ = 1.0; vec2 at = vec2(UV.x - 100.0, UV.y); vec2 cell = vec2(floor(at.x / 4.133), floor(at.y / 2.042)) + which_ * 31.0; float tone = dice(cell);
+		col *= mix(0.86, 1.14, tone) * (tone > 0.95 ? 1.25 : 1.0); r = mix(0.50, 0.66, dice(cell + 4.0));
 		float gap = max(line_(at.x, 4.133, 0.05), line_(at.y, 2.042, 0.05)); col *= 1.0 - 0.8 * gap;
 		col += vec3(0.016) * (line_(at.x + 0.06, 4.133, 0.03) + line_(at.y + 0.05, 2.042, 0.025)) * 0.5;
 	}
@@ -59,5 +61,6 @@ void fragment() {
 	float keep = max(share, 0.004); ALBEDO = col * keep; ROUGHNESS = r; SPECULAR = s * keep; METALLIC = 0.0;
 	vec3 to_mid = turn * normalize(vec3(0.0, 0.28, 0.96));
 	vec3 n_ = transpose(turn) * way; float d2 = max(dot(from_mid, from_mid), 400.0); vec3 way_in = way_light * max(dot(n_, -from_mid) / sqrt(d2), 0.0) / sqrt(d2);
-	IRRADIANCE = vec4((way_in + vec3(0.050, 0.051, 0.055) + vec3(0.110, 0.110, 0.100) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 2.0)) / keep, 1.0);
+	vec3 falls = way_in + vec3(0.050, 0.051, 0.055) + vec3(0.110, 0.110, 0.100) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 2.0);
+	RADIANCE = vec4(falls * mix(1.0, 2.0, dark_) / keep, 1.0); IRRADIANCE = vec4(falls * mix(1.0, 12.0, dark_) / keep, 1.0); // black panels: see kit/skin.gdshaderinc
 }

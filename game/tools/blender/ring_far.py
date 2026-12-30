@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
-from mathutils import Vector, noise  # noqa: E402
+from mathutils import Matrix, Vector, noise  # noqa: E402
 
 from ring import BAND, BAY, OFF, OUTER, PANEL, RAIL, STRIPS, TUBE, WIDE, depth, drawn, spot  # noqa: E402
 from shapes import TO_BLENDER, aim, at  # noqa: E402
@@ -61,6 +61,21 @@ class Far:
             v = [c[i] for i in q]
             self.face(v, mat, to=sum(v, Vector()) / 4 * 9 - mid * 8, tint=tint)
 
+    def pillow(self, mat, where, wide, high, deep, tint):
+        """A square of blanket held down along its edges: it stands out in its middle, and is dark where it goes in under the ribs."""
+        n, spot, c = 4, {}, SKINS[mat]["colour"]
+        for i in range(n + 1):
+            for j in range(n + 1):
+                u, v = i / n * 2 - 1, j / n * 2 - 1
+                spot[i, j] = (where @ Vector((u * wide / 2, v * high / 2, deep * (1 - u * u) * (1 - v ** 4))), tint * (0.42 + 0.66 * ((1 - u ** 4) * (1 - v ** 6)) ** 0.7) * (1 + 0.10 * v))
+        for i in range(n):
+            for j in range(n):
+                q = [spot[i, j], spot[i + 1, j], spot[i + 1, j + 1], spot[i, j + 1]]
+                f = self.face([a for a, _ in q], mat, to=where @ Vector((0, 0, 99)))
+                tone = {tuple(a): t for a, t in q}
+                for l in f.loops:
+                    l[self.paint] = (*(min(1.0, x * tone[tuple(l.vert.co)]) for x in c), 1.0)
+
     def ring(self, mat, x, r0, r1, wide, n):
         """A hoop round the tube: its outer face and both its sides."""
         for k in range(n):
@@ -70,11 +85,11 @@ class Far:
                 mid = sum(c, Vector()) / 4
                 self.face(c, mat, to=mid + (Vector((way, 0, 0)) if way else Vector((0, mid.y, mid.z))))
 
-    def done(self, merge=True):
+    def done(self, merge=True, sharp=40):
         if merge:
             bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-4)
         for e in self.bm.edges:
-            e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(40)
+            e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(sharp)
         self.bm.transform(TO_BLENDER)
         me = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(me)
@@ -258,12 +273,11 @@ def stone(name, seed, fine=1):
     for v in made["verts"]:
         v.co *= 1.05 + 0.34 * noise.noise(v.co * 1.9 + push)
     for f in p.bm.faces:
-        f.smooth = False
+        f.smooth = True
         for l in f.loops:
             l[p.paint] = (*SKINS["ring_stone"]["colour"], 1.0)
     p.bm.normal_update()
-    ob = p.done(False)
-    return ob
+    return p.done(False, 62)  # at this size a stone has no edges but its worst
 
 
 def speck():
@@ -290,37 +304,57 @@ def girder():
 
 
 def house():
-    """The weigh house, at its own nought: bays that are not all of one cloth, a window, a door, a porch, a keel."""
+    """The weigh house, at its own nought: bays that are not all of one cloth between ribs that stand proud, a window, a door, a porch, a keel, and what
+    it hangs by. No shadow is drawn so far off, so what its ribs and ledges keep from the sun is painted dark: the sun stands high, before it, and to +x."""
     p, q = Far("FarHouse"), random.Random(8)
-    def wall(w, long, mats, skip=()):
+    proud = 0.42
+
+    def wall(w, long, tones, skip=(), sunny=False):
         n, m = 5, 3
         for i in range(n):
             for j in range(m):
                 if (i, j) in skip:
                     continue
                 x, y = (-n / 2 + i + 0.5) * long / n, -0.4 + 5.03 * (j + 0.5)
-                p.box(q.choice(mats), w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), 0.80 * q.uniform(0.97, 1.03))
+                mat, tone = tones[j][i]
+                if mat == "ring_plate" or j == 2:  # and the word stands on the uppermost row
+                    p.box(mat, w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), tone * q.uniform(0.98, 1.02))
+                else:
+                    p.pillow(mat, w @ at(x, y, 0.02), long / n - 0.14, 4.86, 0.34, tone * q.uniform(0.94, 1.06))
+                if sunny:  # what the ledge over it and the rib beside it keep off: the light comes down 0.81 and across 0.30 for every one in
+                    p.box(mat, w @ at(x, y + 2.43 - 0.17 - proud * 0.40, 0.108), (long / n - 0.14, proud * 0.81, 0.012), tone * 0.10)
+                    p.box(mat, w @ at(x - long / n / 2 + 0.17 + proud * 0.15 + 0.10, y - 0.2, 0.109), (proud * 0.30 + 0.2, 4.4, 0.012), tone * 0.10)
         for i in range(n + 1):
-            p.box("ring_frame", w @ at((-n / 2 + i) * long / n, 7.15, 0.05), (0.11, 15.1, 0.12))
+            p.box("ring_plate", w @ at((-n / 2 + i) * long / n, 7.15, proud / 2), (0.34, 15.1, proud), 1.15)
         for j in range(m + 1):
-            p.box("ring_frame", w @ at(0, -0.4 + 5.03 * j, 0.045), (long, 0.10, 0.12))
-    mats = ["ring_quilt", "ring_quilt", "ring_quilt2", "ring_plate"]
+            p.box("ring_plate", w @ at(0, -0.4 + 5.03 * j, proud / 2), (long + 0.3, 0.34, proud), 1.15)
+    quilt, quilt2, plate = "ring_quilt", "ring_quilt2", "ring_plate"
+    top = [(quilt, 0.92)] * 5
+    middle_ = [(plate, 0.58), (quilt, 0.84), (plate, 0.55), (quilt, 0.80), (quilt2, 0.80)]
+    foot = [(quilt, 0.72), (plate, 0.46), (plate, 0.46), (plate, 0.40), (quilt2, 0.66)]
     p.box("ring_core", at(0, 7.15, 0), (14.6, 15.0, 16.6))
-    wall(at(7.3, 0, 0, 90), 16.6, mats)
-    wall(at(-7.3, 0, 0, -90), 16.6, mats)
-    wall(at(0, 0, -8.3, 180), 14.6, mats, ((2, 0), (1, 0)))
-    wall(at(0, 0, 8.3), 14.6, mats, tuple((i, 1) for i in range(5)))
-    p.box("ring_plate", at(1.46, 2.1, -8.33), (5.7, 4.9, 0.06), 0.80)
-    p.box("ring_core", at(0, 1.15, -8.36), (1.8, 2.3, 0.06))
-    p.box("ring_plate", at(1.85, 1.15, -8.42), (1.8, 2.3, 0.08))
+    wall(at(7.3, 0, 0, 90), 16.6, (foot, middle_, top))
+    wall(at(-7.3, 0, 0, -90), 16.6, (foot, middle_, top))
+    # Its front looks at the ship. It is drawn from behind, so its left is towards +x.
+    front = Matrix(((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, -1, -8.3), (0, 0, 0, 1)))
+    wall(front, 14.6, (foot[::-1], middle_[::-1], [(quilt, 0.95)] * 5), ((2, 0), (3, 0)), True)
+    wall(at(0, 0, 8.3), 14.6, (foot, middle_, top), tuple((i, 1) for i in range(5)))
+    # The door: a dark hole in a plate, its frame standing out and bright, and a ledge over it.
+    p.box(plate, at(1.46, 2.1, -8.33), (5.7, 4.9, 0.06), 0.46)
+    p.box("ring_core", at(0, 1.25, -8.40), (2.0, 2.5, 0.06), 0.3)
+    for x in (-1.2, 1.2):
+        p.box("ring_frame", at(x, 1.3, -8.52), (0.36, 2.7, 0.36), 1.9)
+    p.box("ring_frame", at(0, 2.85, -8.72), (3.0, 0.34, 0.80), 1.9)
+    p.box(plate, at(0, 3.6, -8.37), (3.0, 0.5, 0.02), 0.06)
+    p.box(plate, at(2.45, 1.25, -8.42), (1.9, 2.4, 0.10), 0.95)
     for y in (5.06, 9.45):
-        p.box("ring_plate", at(0, y, 8.32), (14.5, 0.8, 0.10))
+        p.box(plate, at(0, y, 8.32), (14.5, 0.8, 0.10))
     for k in range(5):
         p.box("ring_frame", at(-7.1 + 3.55 * k, 7.35, 8.36), (0.22, 3.7, 0.10))
-    p.box("ring_plate", at(0, 9.42, 8.66), (14.4, 0.03, 0.68))
+    p.box(plate, at(0, 9.42, 8.66), (14.4, 0.03, 0.68))
     for i in range(5):
         for j in range(3):
-            p.box(q.choice(mats), at((i - 2) * 2.92, 14.76, (j - 1) * 5.5), (2.8, 0.10, 5.36), q.uniform(0.96, 1.03))
+            p.box((quilt, quilt2, plate)[(i * 2 + j) % 3], at((i - 2) * 2.92, 14.76, (j - 1) * 5.5), (2.8, 0.10, 5.36), 0.85)
     p.box("ring_deck", at(-4.0, -0.12, -9.85), (11.2, 0.25, 3.1))
     p.box("ring_deck", at(-8.45, -0.12, -3.15), (2.3, 0.25, 10.3))
     p.box("ring_keel", at(0, -0.46, 0), (14.9, 0.12, 16.9))
@@ -331,6 +365,16 @@ def house():
             p.stick("ring_keel", (-3.3 + 3.3 * i, -0.52, -6.5 + 3.25 * j), (-3.3 + 3.3 * i, -1.1, -6.5 + 3.25 * j), 1.4, 10)
     for x in (-9.0, -3.6, 1.3):
         p.stick("ring_frame", (x, -0.24, -11.0), (x, -1.35, -8.45), 0.055)
+    # What it hangs by: a shoe on the roof at each third, the beam between its cheeks, and at either end of that a plate and a drum for the stay.
+    for x in (-4.4, 4.4):
+        for z in (4.52, 6.48):
+            p.box("ring_frame", at(x, 15.66, z), (1.15, 1.72, 0.10), 1.6)
+        p.box("ring_frame2", at(x, 16.52, 5.5), (0.80, 0.10, 2.14), 1.4)
+        p.box("ring_frame2", at(x, 14.84, 5.5), (1.7, 0.12, 2.5), 1.4)
+    for x, s in ((-16.5, -1), (28.5, 1)):
+        p.box("ring_frame2", at(x + s * 0.05, 15.6, 5.5), (0.10, 2.1, 2.0), 1.5)
+        p.stick("ring_frame", (x + s * 0.1, 15.6, 5.5), (x + s * 0.95, 15.6, 5.5), 0.46, 10)
+        p.box("ring_frame2", at(x + s * 0.88, 15.6, 5.5), (0.10, 1.24, 1.24), 1.5)
     return p.done()
 
 
