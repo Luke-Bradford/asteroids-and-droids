@@ -18,9 +18,9 @@ const HOUSE_WALLS := Vector3(7.3, -0.4, 8.3)
 const CELL := Vector2(2.92, 5.03)
 const NO_LENGTH := -1.0
 ## Beyond this a wire of the yard has stones that are only lumps.
-const LUMPS := 30.0
+const LUMPS := 18.0
 ## So near a bay of the twelfth, or a wall of the house, is drawn as it is; past that as it is from far off.
-const NEARBY := 46.0
+const NEARBY := 34.0
 ## What throws no shadow that anybody could see: it falls on the dark, or is thinner than the shadow is sharp, or what lies behind throws the same.
 const QUIET := ["Girth", "Post", "Cap", "Wrist", "Stone", "N1", "Girder", "Eye", "House", "Quilt", "Plate", "Tube", "Rack", "Spreader", "Bearer", "Leaf"]
 const GIRDER := 7.5
@@ -177,7 +177,7 @@ func walk() -> void:
 	for k in many: put("Hand", Transform3D(Basis.from_scale(Vector3(each / SIX, 1, 1)), Vector3(HAND_GAP.y + each * (k + 0.5), y, z)))
 	put("Gate11", Transform3D(Basis.IDENTITY, Vector3(-41.6, y, z))); put("Gate1", Transform3D(Basis.IDENTITY, Vector3(41.6, y, z))); put("Tally", Transform3D(Basis.IDENTITY, Vector3(-40.25, y, z + 1.02)))
 	var c := MillRing.CLAMP; put("Jaw", Transform3D(Basis.IDENTITY, Vector3(c.x, y, c.z))); put("Jaw", Transform3D(Basis(Vector3.LEFT, Vector3.UP, Vector3.FORWARD) * Basis.from_scale(Vector3(1, 1, -1)), Vector3(-c.x, y, c.z)))
-	var w: Vector3 = MillGate.WIRE[1]; put("WirePost", Transform3D(Basis(Vector3.UP, 0.4), Vector3(w.x, y, w.z)))
+	put("Seat", Transform3D(Basis.IDENTITY, MillRing.post(1).origin - MillGate.AT)); var w: Vector3 = MillGate.WIRE[1]; put("WirePost", Transform3D(Basis(Vector3.UP, 0.4), Vector3(w.x, y, w.z)))
 	for i in 6: put("Rack", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(bay(i), MillRing.OFF, -RAIL - 0.152)))
 
 
@@ -223,10 +223,10 @@ func net(corners: Array[Vector3]) -> void:
 
 ## What the bays of each side are, from its left as one stands before it, a row at a time from the foot. Nothing where something else is.
 const WALLS := {
-	"front": [["QuiltA", "", "", "Pipes", "QuiltTwin"], ["Plate", "QuiltA", "Plate", "QuiltA", "QuiltB"], ["QuiltTwin", "QuiltA", "QuiltA", "Plate", "QuiltA"]],
-	"back": [["Plate", "QuiltA", "Pipes", "QuiltTwin", "QuiltA"], ["", "", "", "", ""], ["QuiltA", "QuiltB", "QuiltA", "Plate", "QuiltTwin"]],
+	"front": [["QuiltA", "", "", "Pipes", "QuiltTwin"], ["Plate", "QuiltC", "Plate", "QuiltA", "QuiltB"], ["QuiltTwin", "QuiltA", "QuiltA", "Plate", "QuiltA"]],
+	"back": [["Plate", "QuiltA", "Pipes", "QuiltTwin", "QuiltA"], ["", "", "", "", ""], ["QuiltA", "QuiltB", "QuiltC", "Plate", "QuiltTwin"]],
 	"left": [["Pipes", "Pipes", "QuiltA", "QuiltTwin", "Plate"], ["QuiltA", "QuiltTwin", "Plate", "QuiltA", "QuiltA"], ["QuiltTwin", "QuiltA", "QuiltA", "QuiltB", "Plate"]],
-	"right": [["QuiltA", "Plate", "Pipes", "Pipes", "QuiltA"], ["QuiltB", "QuiltA", "QuiltA", "Plate", "QuiltTwin"], ["Plate", "QuiltTwin", "QuiltA", "QuiltA", "QuiltA"]]}
+	"right": [["QuiltC", "Plate", "Pipes", "Pipes", "QuiltA"], ["QuiltB", "QuiltA", "QuiltA", "Plate", "QuiltTwin"], ["Plate", "QuiltTwin", "QuiltA", "QuiltA", "QuiltA"]]}
 
 
 func house() -> void:
@@ -246,6 +246,13 @@ func house() -> void:
 const FIST := 0.06
 const OPEN := 12.0
 const AROUND := Vector2(22.0, 62.0)
+## From where that other sky was drawn: between the weigh house's window and the ship's deck, which see it from nearly the same side.
+const DRAWN_FROM := Vector3(-3, -40, -300)
+
+
+## How wide it is, metres from its middle, so far open.
+static func mouth(open: float) -> float: return lerpf(FIST, OPEN, pow(clampf(open, 0.0, 1.0), 1.6))
+
 
 static func star_made() -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.name = "Star"; m.mesh = QuadMesh.new(); m.position = MillRing.MIDDLE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_star.gdshader"); p.render_priority = 2; m.material_override = p; star_opened(m, 0.0); return m
@@ -253,10 +260,11 @@ static func star_made() -> MeshInstance3D:
 
 ## From a fist to twenty-four metres across, 0 to 1: as MillForty.wide counts it.
 static func star_opened(m: MeshInstance3D, open: float) -> void:
-	var p := m.material_override as ShaderMaterial; var mouth := lerpf(FIST, OPEN, clampf(open, 0.0, 1.0)); var wide := lerpf(AROUND.x, AROUND.y, clampf(open * 1.6, 0.0, 1.0)); (m.mesh as QuadMesh).size = Vector2.ONE * wide * 2.0; p.set_shader_parameter("wide", wide); p.set_shader_parameter("mouth", mouth); p.set_shader_parameter("bends", lerpf(4.0, OPEN, clampf(open, 0.0, 1.0)))
+	var p := m.material_override as ShaderMaterial; var now := mouth(open); if p.get_shader_parameter("mouth") == now: return
+	var wide := lerpf(AROUND.x, AROUND.y, clampf(open * 1.6, 0.0, 1.0)); (m.mesh as QuadMesh).size = Vector2.ONE * wide * 2.0; p.set_shader_parameter("wide", wide); p.set_shader_parameter("mouth", now); p.set_shader_parameter("bends", maxf(4.0, now))
 
 
 ## It is a round hole from every side, so what stands for it turns to whoever looks. That other sky stays where it is.
 static func star_turned(m: MeshInstance3D, eye: Vector3) -> void:
 	var from := eye - m.global_position; if from.length() < 0.1: return
-	var up := Vector3.UP if absf(from.normalized().y) < 0.98 else Vector3.RIGHT; var size := m.global_basis.get_scale(); m.global_basis = Basis.looking_at(-from, up).scaled(size); (m.material_override as ShaderMaterial).set_shader_parameter("elsewhere", Basis.looking_at(-from, up))
+	var up := Vector3.UP if absf(from.normalized().y) < 0.98 else Vector3.RIGHT; var size := m.global_basis.get_scale(); m.global_basis = Basis.looking_at(-from, up).scaled(size); (m.material_override as ShaderMaterial).set_shader_parameter("elsewhere", Basis.looking_at(-DRAWN_FROM, Vector3.UP).inverse() * (m.get_parent() as Node3D).global_basis.orthonormalized().inverse() * Basis.looking_at(-from, up))

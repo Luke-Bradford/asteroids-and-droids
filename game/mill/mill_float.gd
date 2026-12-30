@@ -197,7 +197,8 @@ func lines() -> Array[MillSpan]:
 	if MillTurn.within(middle()):
 		if MillTurn.top(middle()): return MillYards.UP
 		return [MillYards.HOIST]
-	var out: Array[MillSpan] = [MillTender.ROPE, MillReel.JIB]; if game.sim.reel.fast or tied(): out.append(game.sim.reel.span(middle()))
+	var out: Array[MillSpan] = [MillReel.JIB]; if game.sim.forty.moored(): out.push_front(MillTender.ROPE)
+	if game.sim.reel.fast or tied(): out.append(game.sim.reel.span(middle()))
 	return out
 
 

@@ -62,6 +62,11 @@ func _put_away() -> void:
 	var house := MillGate.HOUSE.grow(0.29); for m in get_parent().get_children(): if m is MeshInstance3D and m.mesh is BoxMesh and not house.has_point(m.position): m.visible = false
 
 
+## A cable or a rod from one place to another, `wide` from its middle.
+static func wire(on: Node3D, a: Vector3, b: Vector3, wide: float, paint: Material) -> void:
+	var d := b - a; var c := CylinderMesh.new(); c.top_radius = wide; c.bottom_radius = wide; c.height = d.length(); c.radial_segments = 6; c.rings = 1; var m := MeshInstance3D.new(); m.mesh = c; m.transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())), (a + b) * 0.5); m.material_override = paint; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; on.add_child(m)
+
+
 ## What hangs in the middle, as it is when it is so far open: 0 a fist, 1 wide enough for a boat.
 static func star(it: Node3D, open: float) -> void: MillRingLook.star_opened(it as MeshInstance3D, open)
 
@@ -148,7 +153,7 @@ func offers() -> Array: return [["unstrap", MillGate.AT + MillRing.CLAMP, 0.4]] 
 
 func show_as(dt: float) -> void:
 	if not _built: return
-	var r := rules(); var foot := MillRing.length(0); MillRingLook.star_turned(_star, game.camera.global_position); _look.parted(game.camera.global_position - MillGate.AT)
+	star(_star, game.sim.forty.wide); var r := rules(); var foot := MillRing.length(0); MillRingLook.star_turned(_star, game.camera.global_position); _look.parted(game.camera.global_position - MillGate.AT)
 	if absf(r.along - _out) > 0.0005: _out = r.along; _draw_out(foot, MillRing.FROM_X + r.along, r.shade())
 	if absf(r.kelvin - _was) > 0.2:
 		_was = r.kelvin; for k in LEAVES * 2: var u := float(k % LEAVES) / LEAVES; var t := lerpf(STANDS_AT.x, STANDS_AT.y, u); _leaves.multimesh.set_instance_custom_data(k, Color(lerpf(LIES, STANDS, smoothstep(t - 4.0, t + 4.0, r.kelvin)), 0, 0, 0))
