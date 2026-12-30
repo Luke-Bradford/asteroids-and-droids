@@ -96,6 +96,7 @@ func _feel(dt: float) -> void:
 func fix() -> bool:
 	if touching.is_empty() or not game.things.get(game.carrying) is MillLength: return false
 	if not sim.armed: game.hud.tell("No cutter, no weld.", "warn"); return true
+	if not sim.takes_weld(game.carrying, touching): game.hud.tell("No more on this one. Start another.", "warn"); return true
 	var id := game.carrying; var t: MillLength = game.things[id]; var at := t.global_transform; game.let_go(); var spots := touching.duplicate(); touching = []
 	for f: Array in spots: game.arms.scorch(f[0], f[1])
 	if game.follows(): game.net.ask("fix", [id, at.orthonormalized(), spots]); return true
