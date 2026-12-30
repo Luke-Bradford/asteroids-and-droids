@@ -72,6 +72,8 @@ var _turned_down := 1.0
 ## What it is turned down for besides what is close: the room is not to go dark because the droid has gone up to a wall.
 var _held_down := 1.0
 const LAMP_WIDE := 45.0
+## How much of the ship's dust there is in the air behind the welded door.
+const CLEAN := 0.15
 ## A thing that floats and is held is caught on something once it lags so far behind the hands, and is lifted so high to clear it.
 const SNAGS := 0.7
 const OVER_IT := 1.4
@@ -136,6 +138,7 @@ var _tells := 0.0
 ## Where the feet were last on something solid.
 var _firm := Vector3.ZERO
 var _stiff := false
+var _clean := 0.0
 var _bare := 0.0
 ## How far the eye has given up on there being a floor, eased.
 var _hung := 0.0
@@ -1304,6 +1307,8 @@ func _open_eyes(dt: float) -> void:
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, dt * 0.8); sun.light_energy = lerpf(Hall.SUNLIGHT, lerpf(MillHall.SUN_DARK, MillHall.SUN_LIT, _lit) * lerpf(1.0, Commons.GLASS, _crew), _indoors) * lee.lets; sun.light_volumetric_fog_energy = Hall.SUN_IN_DUST * Hall.SUNLIGHT / sun.light_energy
 	# Out there it is hard black and hard light: nothing hangs in it.
 	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting); _echoes(dt)
+	# Behind the welded door the air has gone round through a filter for a hundred years, and there is next to nothing in it.
+	_clean = move_toward(_clean, 1.0 if MillFortyRoom.within(camera.position) else 0.0, dt * 0.8); e.volumetric_fog_density *= lerpf(1.0, CLEAN, _clean)
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)
 
 
