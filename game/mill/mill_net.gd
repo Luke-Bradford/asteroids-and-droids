@@ -72,7 +72,7 @@ func setup(g: MillGame, l: MillLink) -> void:
 	if host:
 		link.joined.connect(_let_in); if link.up: _let_in()
 	else:
-		_kept = link.whole.save; link.whole = {}; mate.arrive(sim.bodies[0].me.at); _armed = sim.armed; _dressed = sim.worn.duplicate(); link.send({"k": "here"})
+		_kept = link.whole.save; link.whole = {}; mate.arrive(sim.bodies[0].me.at); _armed = sim.armed; _dressed = sim.worn.duplicate(); link.send({"k": "here"}); link.settled()
 
 
 ## Nobody else is aboard.
@@ -125,7 +125,7 @@ func settle(dt: float) -> void:
 func _hear(m: Dictionary) -> void:
 	match m.k:
 		"pose": if mate.here and MillWire.is_pose(m, sim): mate.hear(m)
-		"here": if host and not mate.here and not _known.is_empty(): mate.arrive(sim.bodies[1].me.at); game.hud.tell("Another droid is awake.", "good"); game.menu.refresh()
+		"here": if host and not mate.here and not _known.is_empty(): link.settled(); mate.arrive(sim.bodies[1].me.at); game.hud.tell("Another droid is awake.", "good"); game.menu.refresh()
 		"ask": if host and mate.here and m.get("n") is int: _seen = maxi(_seen, m.n); if MillWire.may_ask(m.get("verb"), m.get("args"), sim): _do(m.verb, m.args)
 		"state": if not host and m.get("seen") is int and m.get("d") is Dictionary and m.get("hands") is Dictionary: _due.append(m); if not MillWire.merge(_kept, m.d): game.go_home("What the ship says makes no sense.")
 		"moves": if not host: _heard_moves(MillWire.moves_in(m.get("f")))

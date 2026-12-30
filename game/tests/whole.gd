@@ -57,6 +57,7 @@ func _how() -> String: return "fire %s, faults %s, holds '%s', at %s, wheels %s"
 func _keeps_it() -> void:
 	var was := s.aim(); var u := MillSim.new(); var d: Dictionary = JSON.parse_string(JSON.stringify(s.save()))
 	var good := u.restore(d); ok(good, "it can be kept after: %s, but for %s" % [order[-1], "" if good else _spoils(d)]); if not good: return
+	if OS.has_environment("KEEP"): var f := FileAccess.open("%s/%02d.save" % [OS.get_environment("KEEP"), order.size()], FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
 	s = u; s.about.assign([stands]); s.me.at = HOME; go(0.2); ok(s.aim()[0] == was[0], "the same after a rest: %s, and then %s" % [was, s.aim()])
 
 

@@ -63,6 +63,9 @@ func walk(points: Array) -> bool:
 	for p: Vector3 in points: if not await steer(p, 0.45 if p == points.back() else 0.7): return false
 	return true
 
+## The words at the side for what is looked at, without those that are always there: the aim until it has been found, and a knock for whoever else is aboard.
+func _words() -> Array: return g.hud.keys.filter(func(w: Array) -> bool: return w[1] not in ["Aim", "Knock"])
+
 func near_item(kind: String) -> int:
 	var best := -1
 	for id: int in g.things: if g.sim.items[id].kind == kind and g.sim.items[id].where == "world" and absf(g.things[id].position.y - g.body.position.y) < 2.5 and (best < 0 or g.things[id].position.distance_to(g.body.position) < g.things[best].position.distance_to(g.body.position)): best = id
@@ -100,14 +103,14 @@ func _initialize() -> void:
 
 ## Light, the stair, the pilot.
 func _one() -> void:
-	var r: MillRope = g.ropes[0]; await steer(r.plugs[1].position, 1.0); await face(r.plugs[1].position); check(g.look.get("what", "") == "plug", "the loose end is in view"); check(g.hud.keys == [["LMB", "Take"]], "one word and its key: %s" % [g.hud.keys]); _still("prompt"); await click(); check(g.holding == [0, 1], "and in hand")
-	check(await port("balcony", 0), "the panel's socket is in view"); check(g.hud.keys == [["LMB", "Plug"], ["F", "Wind"]], "two words now: %s" % [g.hud.keys]); await click(); check(g.holding.is_empty() and g.sim.working("balcony"), "light on the balcony"); await idle(0.5); check(r.strain() < 1.05, "the cable is not stretched: %.2f" % r.strain()); check(g.view.hall.groups.bank0.on, "lamps lit")
+	var r: MillRope = g.ropes[0]; await steer(r.plugs[1].position, 1.0); await face(r.plugs[1].position); check(g.look.get("what", "") == "plug", "the loose end is in view"); check(_words() == [["LMB", "Take"]], "one word and its key: %s" % [g.hud.keys]); _still("prompt"); await click(); check(g.holding == [0, 1], "and in hand")
+	check(await port("balcony", 0), "the panel's socket is in view"); check(_words() == [["LMB", "Plug"], ["F", "Wind"]], "two words now: %s" % [g.hud.keys]); await click(); check(g.holding.is_empty() and g.sim.working("balcony"), "light on the balcony"); await idle(0.5); check(r.strain() < 1.05, "the cable is not stretched: %.2f" % r.strain()); check(g.view.hall.groups.bank0.on, "lamps lit")
 	# The rubbish in the stairhead has weight: shift it.
 	for kind: String in ["JunkCase", "JunkPanel", "JunkBeam", "JunkRack", "JunkChair"]:
 		var id := near_item(kind)
 		if check(await take(id), "pick up the " + kind): await steer(Vector3(-9.5, 8, 3.6), 0.6, 8.0); await face(Vector3(-4.5, 9.6, 3.2)); await tap(KEY_SPACE); check(g.carrying < 0, "and throw it"); await idle(0.4)
 	var c := near_item("Canister"); check(await take(c), "take the canister"); check(await walk([Vector3(-14, 8, 3.6), Vector3(-14, 8, 5.4), Vector3(-14, 0, 12.0), Vector3(-14, 0, 14.6)]), "down the stair with it"); check(g.body.position.y < 0.3 and g.carrying == c, "on the floor, still carrying: %.1f" % g.body.position.y)
-	check(await walk([Vector3(-9.2, 0, 16.2)]), "across to the pilot"); check(await machine("pilot", Vector3(0.70, 1.15, -0.45), Vector3(0.7, 0, 1.0)), "the pilot"); await tap(KEY_E); check(g.sim.fuel_in(0) == c or g.sim.fuel_in(1) == c, "canister in its mouth"); g.settings.controls.bind("use", KEY_R); await frames(4); check(g.hud.keys == [["R", "On"]], "a changed key shows its new name: %s" % [g.hud.keys]); await tap(KEY_E); check(g.sim.gives("pilot") == 0.0, "the old key does nothing"); await tap(KEY_R); check(g.sim.gives("pilot") == 12.0, "the new one lights the pilot"); g.settings.controls.reset()
+	check(await walk([Vector3(-9.2, 0, 16.2)]), "across to the pilot"); check(await machine("pilot", Vector3(0.70, 1.15, -0.45), Vector3(0.7, 0, 1.0)), "the pilot"); await tap(KEY_E); check(g.sim.fuel_in(0) == c or g.sim.fuel_in(1) == c, "canister in its mouth"); g.settings.controls.bind("use", KEY_R); await frames(4); check(_words() == [["R", "On"]], "a changed key shows its new name: %s" % [g.hud.keys]); await tap(KEY_E); check(g.sim.gives("pilot") == 0.0, "the old key does nothing"); await tap(KEY_R); check(g.sim.gives("pilot") == 12.0, "the new one lights the pilot"); g.settings.controls.reset()
 	# Walking: even down the stair, and even with something loose shoved along in front.
 	await put(Vector3(-14.0, 8.05, 6.4)); g.yaw = PI; var slow := await _pace(1.6); check(slow[0] < 0.12 and slow[1] > 2.0, "the stair is an even walk: %.0f%% uneven at %.1f m/s" % [slow[0] * 100.0, slow[1]])
 	await put(Vector3(-9.0, 0.05, 24.0)); var n := g.sim.add("JunkCase", Vector3(-9.0, 0.4, 25.6)); g._embody(n); await idle(0.8); g.yaw = PI; slow = await _pace(1.8); check(slow[2] < 4 and g.things[n].position.distance_to(Vector3(-9.0, 0, 25.6)) > 0.6, "a loose case is shoved along without stopping: %d ticks stood still, it went %.1f m" % [slow[2], g.things[n].position.distance_to(Vector3(-9.0, 0, 25.6))])
@@ -140,7 +143,7 @@ func _two(fresh: bool) -> void:
 	var metal: int = g.sim.store.metal; await walk([Vector3(-9.5, 0, 28.0), Vector3(-11.9, 0, 24.4)]); check(await until(func() -> bool: return g.sim.items[crate].where == "gone", 25.0), "it goes in whole"); check(g.sim.store.metal == metal + 4, "for all its metal"); _still("crate")
 	# The cutter: scrap comes apart where it lies, a shut bin breaks open, what works is left alone.
 	var box := g.sim.add("JunkCase", g.body.position + Vector3(1.6, 0.5, -1.2)); g._embody(box); await idle(0.8); await steer(g.things[box].position, 1.6); await face(g.things[box].to_global(g.things[box].center_of_mass)); var resin: int = g.sim.store.resin; key(KEY_Q, true); check(await until(func() -> bool: return g.sim.items[box].where == "gone", 4.0), "Q cuts up a case"); key(KEY_Q, false); check(g.sim.store.resin == resin + 1, "for half of what is in it: %d" % (g.sim.store.resin - resin))
-	var can := near_item("Canister"); await steer(g.things[can].position, 1.6); await face(g.things[can].to_global(g.things[can].center_of_mass)); key(KEY_Q, true); await idle(1.6); key(KEY_Q, false); check(g.sim.items[can].where == "world" and not g.hud.lines.is_empty(), "but not a full canister, and it says why"); await frames(4); check(g.hud.keys == [["LMB", "Take"]], "and only offers to take it: %s" % [g.hud.keys])
+	var can := near_item("Canister"); await steer(g.things[can].position, 1.6); await face(g.things[can].to_global(g.things[can].center_of_mass)); key(KEY_Q, true); await idle(1.6); key(KEY_Q, false); check(g.sim.items[can].where == "world" and not g.hud.lines.is_empty(), "but not a full canister, and it says why"); await frames(4); check(_words() == [["LMB", "Take"]], "and only offers to take it: %s" % [g.hud.keys])
 	check(g.sim.store.copper >= 2 and g.sim.store.resin >= 1, "enough for a fuse: " + str(g.sim.store)); await idle(1.0); _still("enough")
 
 ## Printer, fuse, hall lights.

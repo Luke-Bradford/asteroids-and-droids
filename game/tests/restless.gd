@@ -125,6 +125,16 @@ func _whole(n: int, k: int) -> bool:
 ## What of all that was put away is not believed: each part of it, and each thing, is tried in a game that is otherwise new.
 static func _spoils(d: Dictionary) -> String:
 	var new: Dictionary = JSON.parse_string(JSON.stringify(MillSim.new_game().save())); var out := ""
+	# The rest leans on the cables: if it is one of them there is no more to be learned.
+	var taken := {}
+	for c: String in d.cables:
+		var one := new.duplicate(); one.cables = new.cables.duplicate(); if not one.cables.has(c): one.cables = {"1": one.cables["1"], "2": one.cables["2"], "3": one.cables["3"]}
+		one.cables[c] = d.cables[c]; if not MillSim.new().restore(one): out += "cable %s %s  " % [c, JSON.stringify(d.cables[c])]
+		for e: Array in d.cables[c].ends:
+			var at := "%s %d" % [e[0], int(e[1])]
+			if e[0] != "" and taken.has(at): out += "cables %s and %s are both in %s  " % [taken[at], c, at]
+			taken[at] = c
+	if out != "": return out
 	for part: String in d:
 		if part == "items": continue
 		var one := new.duplicate(); one[part] = d[part]; one.cables = d.cables; if not MillSim.new().restore(one): out += "%s %s  " % [part, JSON.stringify(d[part]).left(300)]
