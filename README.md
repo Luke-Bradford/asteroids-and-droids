@@ -20,6 +20,10 @@ Download the zip from [Releases](https://github.com/Luke-Bradford/asteroids-and-
 unzip it, and run `AsteroidsAndDroids.exe`. It needs 64-bit Windows 10 or 11 and a graphics
 card that supports Vulkan. Controls are in the menu.
 
+Two can play one ship. In the menu, "Two droids" opens yours and shows a word and an address: whoever comes aboard needs both.
+Within one house that is all. From another house your router has to let them in, and "Ask the router" does that for as long
+as the ship is open. Some routers refuse, and the menu then says which port to open by hand.
+
 ## Work on it
 
 The game is a [Godot 4.8](https://godotengine.org) project in `game/`.
@@ -91,7 +95,7 @@ godot --path game                       # run it
 - `AAD_SANDBOX=1 PART=lens godot --path game -s tests/eye_play.gd` tests the camera a droid sees through: that it touches no word on the screen
   and is gone at nothing (`lens`), how far its iris closes (`iris`), and another droid's eye on the watch's glass (`pane`). The dust on its front
   glass is drawn by `game/tools/eye_glass.py`.
-- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `22`) and the
+- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `23`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
   -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number

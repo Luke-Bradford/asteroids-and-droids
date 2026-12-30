@@ -21,14 +21,15 @@ func _dealt() -> void:
 	for by in 200:
 		var d := MillPick.dealt(by)
 		var seen: Array = d.values(); if seen.size() != 3 or seen[0] == seen[1] or seen[1] == seen[2] or seen[0] == seen[2] or d.has(0): ok(false, "game %d: %s" % [by, d])
+		if MillPick.DRILLER not in seen: ok(false, "game %d has no drill" % by)
 		for k: int in d: rocks[k] = true; ends[d[k]] = true
 		ways[str(d)] = true
-	ok(rocks.size() == MillBelt.ROCKS.size() - 1, "any rock but the first may have one"); ok(ends.size() == MillPick.ENDS.size(), "and any end may be met"); ok(ways.size() > 100, "%d different games in 200" % ways.size()); ok(str(MillPick.dealt(7)) == str(MillPick.dealt(7)), "one game is always the same one")
+	ok(rocks.size() == MillBelt.SHOAL - 1, "any rock but the first may have one"); ok(ends.size() == MillPick.ENDS.size(), "and any end may be met"); ok(ways.size() > 100, "%d different games in 200" % ways.size()); ok(str(MillPick.dealt(7)) == str(MillPick.dealt(7)), "one game is always the same one")
 
 
 ## On the side that is seen, where the line reaches, out of the way of the beam, with stone under it.
 func _sits() -> void:
-	for k in range(1, MillBelt.ROCKS.size()):
+	for k in range(1, MillBelt.SHOAL):
 		for by in 6:
 			var t := MillPick.spot(k, by); var g := MillGround.new(MillBelt.ROCKS[k]); var size: float = MillBelt.ROCKS[k].size; var eye := MillReel.EYE - Vector3(MillGround.HULL + MillBelt.GAP + size, MillBelt.HIGH, MillGround.MOUTH); var name := "rock %d game %d" % [k, by]
 			ok(eye.distance_to(t.origin) < MillReel.LONG - 5.0, "%s: the line reaches: %.0f" % [name, eye.distance_to(t.origin)]); ok(t.basis.y.dot((eye - t.origin).normalized()) > 0.4, "%s: it is on the near side" % name)

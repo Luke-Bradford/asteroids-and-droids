@@ -42,11 +42,33 @@ func setup(g: MillGame) -> void:
 	game = g; sim = g.sim; body.collision_layer = 0; body.collision_mask = 1 | MillClimb.CLING; add_child(body); legs.plain = true; legs.setup(body); add_child(legs); add_child(model); model.build(); model.visible = false
 
 
+## Somebody has knocked on the ship. In the dark, once in a while, something gives it back: as many as there were, from somewhere else.
+const GIVES_BACK := 240.0
+const GAP := 0.42
+var _raps := 0
+var _rapped := 0.0
+var _back := 0
+var _quiet := 0.0
+var _where := Vector3.ZERO
+func knocked(at: Vector3) -> void: if _back == 0: _raps = mini(_raps + 1, 9); _rapped = 0.0; _where = at
+
+
+func _gives_back(dt: float) -> void:
+	_quiet = maxf(0.0, _quiet - dt); if _raps == 0 and _back == 0: return
+	_rapped += dt
+	if _back > 0:
+		if _rapped < GAP: return
+		_rapped = 0.0; _back -= 1; game.air.at("knock", _where, 0.75, 0.46, 40.0); return
+	if _rapped < 2.6: return
+	var many := _raps; _raps = 0; if dark_for < 20.0 or _quiet > 0.0 or act != "" or _done.has("back") and randf() < 0.5: return
+	var side := -signf(_where.x) if absf(_where.x) > 1.0 else 1.0; _where = Vector3(side * 15.0, 13.0, clampf(_where.z + (22.0 if _where.z < 50.0 else -22.0), 6.0, 92.0)); _back = many; _rapped = 0.0; _quiet = GIVES_BACK; _done.back = true; wait = minf(wait, 45.0)
+
+
 func step(dt: float) -> void:
 	# Nothing at all until the hall has once been lit: first the ship is empty, and only then is it not.
 	if not sim.flags.has("hall"): return
 	if not _solid: _solid = true; MillClimb.make_solid(game.view.hall); return
-	dark_for = 0.0 if sim.working("hall") else dark_for + dt
+	dark_for = 0.0 if sim.working("hall") else dark_for + dt; _gives_back(dt)
 	var near := game.folk().filter(func(f: Dictionary) -> bool: return f.at.z <= 98.0); if near.is_empty(): return
 	if act == "" and sim.sleep.asleep: return
 	if act == "": _on = near[0].k if near.size() < 2 or fmod(wait, 40.0) < 20.0 else near[1].k; _choose(dt); return

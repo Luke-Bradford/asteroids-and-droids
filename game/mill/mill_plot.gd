@@ -4,9 +4,7 @@ extends Node3D
 ## foot, and K-2 going round it once it lives here. What grows and why is MillGarden's business. Stands in the middle of the bed.
 
 const PATH := "res://assets/models/garden/garden.glb"
-## What is sown in each piece, and where the first of them lies: by the shoot. Pieces stand a little apart.
-const SORTS: Array[String] = ["Wheat", "Beans", "Greens", "Wheat", "Wheat", "Beans", "Greens", "Wheat", "Greens"]
-const SHOOT := Vector2(-1.5, -1.7)
+## Pieces stand a little apart.
 const APART := 0.10
 ## How far apart each sort stands, between which rings, clear of the roots, and how near the shoot anything is put.
 const STANDS := {"Wheat": 0.135, "Beans": 0.27, "Greens": 0.235}
@@ -55,26 +53,23 @@ static func _leaf(kind: String, was: Material) -> ShaderMaterial:
 
 ## How high the soil stands, so far out: as the bed is modelled.
 static func soil(r: float) -> float: return lerpf(0.58, 0.47, (r - 0.7) / 1.1) if r < 1.8 else lerpf(0.47, 0.40, (r - 1.8) / 0.96)
-static func middle(k: int) -> float: return SHOOT.angle() + TAU / MillGarden.PLOTS * k
-## Which piece lies that way from the middle.
-static func piece(a: float) -> int: return posmod(roundi((a - SHOOT.angle()) / (TAU / MillGarden.PLOTS)), MillGarden.PLOTS)
-
-
+static func middle(k: int) -> float: return MillGarden.SHOOT.angle() + TAU / MillGarden.PLOTS * k
 ## Where everything will stand. It is the same bed each time.
 func _lay() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 40; for kind: String in STANDS: _all[kind] = []
 	for k in MillGarden.PLOTS:
-		var kind := SORTS[k]; var step: float = STANDS[kind]; var r := RINGS.x
+		var kind := MillGarden.SORTS[k]; var step: float = STANDS[kind]; var r := RINGS.x
 		while r <= RINGS.y:
 			var half := PI / MillGarden.PLOTS - APART * 0.5 / r; var many := maxi(1, floori(half * 2.0 * r / step))
 			for j in many:
 				var a := middle(k) - half + (j + 0.5) * half * 2.0 / many; var p := Vector2.from_angle(a) * r + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * step * 0.13; var big := rng.randf_range(0.82, 1.12); var turn := rng.randf() * TAU; var own := Vector3(rng.randf(), rng.randf(), rng.randf())
-				if p.distance_to(SHOOT) > CLEAR: _all[kind].append([k, Vector3(p.x, soil(p.length()) - 0.005, p.y), turn, big, own])
+				if p.distance_to(MillGarden.SHOOT) > CLEAR: _all[kind].append([k, Vector3(p.x, soil(p.length()) - 0.005, p.y), turn, big, own])
 			r += step * 0.95
 
 
 func step() -> void:
 	if game.follows(): return
+	for id: int in game.things: if game.sim.items[id].kind in MillGarden.SORTS and game.sim.items[id].where == "world": game.sim.items[id].at = (game.things[id] as MillItem).position
 	for id: int in game.things: if game.sim.items[id].kind == MillFloe.BLOCK and game.sim.items[id].where == "world": var t: MillItem = game.things[id]; if MillGarden.by_it(t.position, MillGarden.DRINKS + 1.0): game.sim.items[id].at = t.position
 
 
@@ -95,7 +90,7 @@ func _wets() -> void:
 	var lumps := FastNoiseLite.new(); lumps.frequency = 0.035; lumps.seed = 7
 	for y in DOTS: for x in DOTS:
 		var p := (Vector2(x + 0.5, y + 0.5) / DOTS - Vector2(0.5, 0.5)) * 5.6; var r := p.length(); if r > 2.76: continue
-		var n := lumps.get_noise_2d(x, y); var a := p.angle() + n * 0.35; var at := (a - SHOOT.angle()) / (TAU / MillGarden.PLOTS); var k := roundi(at); var off := at - k; var here := g.damp(posmod(k, MillGarden.PLOTS)); var next := g.damp(posmod(k + (1 if off > 0.0 else -1), MillGarden.PLOTS)); var much := lerpf(here, next, smoothstep(0.30, 0.70, absf(off)))
+		var n := lumps.get_noise_2d(x, y); var a := p.angle() + n * 0.35; var at := (a - MillGarden.SHOOT.angle()) / (TAU / MillGarden.PLOTS); var k := roundi(at); var off := at - k; var here := g.damp(posmod(k, MillGarden.PLOTS)); var next := g.damp(posmod(k + (1 if off > 0.0 else -1), MillGarden.PLOTS)); var much := lerpf(here, next, smoothstep(0.30, 0.70, absf(off)))
 		var u := smoothstep(0.0, 0.35, much * 1.5 - (2.72 - r) / 2.72 * 0.75 + n * 0.25) * float(much > 0.0); _dark.set_pixel(x, y, Color(0.03, 0.022, 0.015, 0.88 * u))
 	# A decal keeps its own copy of the picture it was given, so it has to be given another.
 	_damp.texture_albedo = ImageTexture.create_from_image(_dark)

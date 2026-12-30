@@ -108,6 +108,7 @@ func setup(g: MillGame) -> void:
 	var b := g.sim.belt; body = MillGround.make(b.here); var lie_ := MillGround.new(MillBelt.ROCKS[b.here]).stones(body); if not body.restore(g.sim.rocks.get(b.here, "")): g.sim.rocks.erase(b.here)
 	var made := _all_of(body, false); ground = _hold(b.here, body); for k in made.size(): _show(ground, _spot(body, k), made[k])
 	_strew(ground, b.here, body, lie_); body.dirty.clear(); g.sun.light_cull_mask &= ~(SHADE | ADRIFT); _sidelight(); _others(); _hull(); _lights(); _bits(); _echoes(); _port_leaf(); _held_air(); _claimed(); if b.going(): _ready_next(b.bound)
+	elif g.sim.voyage.going(): _ready_next(b.at(g.sim.voyage.bound))
 	_drift(0.0)
 
 
@@ -214,7 +215,10 @@ static func _whole(r: VoxelRock) -> ArrayMesh:
 ## The rest of the belt: those it can go to, the many it cannot, and the small stuff between.
 func _others() -> void:
 	add_child(_adrift); var few: Array[ArrayMesh] = []
-	for k in MillBelt.ROCKS.size(): var m := _adrift_one(_whole(MillGround.make(k, COARSE))); _far.append(m); few.append(m.mesh)
+	for k in MillBelt.ROCKS.size():
+		var m := _adrift_one(_whole(MillGround.make(k, COARSE))); _far.append(m)
+		if k < MillBelt.SHOAL: few.append(m.mesh)
+		else: m.reparent(self, false)
 	var rng := RandomNumberGenerator.new(); rng.seed = 77
 	# Too far to come any nearer for all that the ship can do.
 	for k in 26:
@@ -284,6 +288,8 @@ func go(k: int) -> String:
 
 ## The ship is on its way there, by somebody else's word.
 func follow_to(k: int) -> void: _finish(); _ready_next(k)
+## She makes for another place, and whatever lies there.
+func sails() -> void: keep(); var k := game.sim.belt.at(game.sim.voyage.bound); if not _fine.has(k): follow_to(k)
 
 
 ## It has come to rest by a rock.
@@ -301,9 +307,9 @@ func lies(k: int) -> Transform3D: return _far[k].transform
 func _drift(clock: float) -> void:
 	var b := game.sim.belt
 	for k in _far.size():
-		var at := b.middle(k); var off := b.ship.distance_to(MillBelt.berth(k)); var turn := Basis(Vector3(sin(k * 2.1), cos(k * 1.3), sin(k * 0.7)).normalized(), (off * 0.0035 + sin(clock * 0.011 + k) * 0.6 * smoothstep(20.0, 160.0, off))); _far[k].transform = Transform3D(turn, at); var fine: Node3D = _fine[k].node if _fine.has(k) else null
+		var at := b.middle(k); var off := b.away(k).length() if k >= MillBelt.SHOAL else b.ship.distance_to(MillBelt.berth(k)); var turn := Basis(Vector3(sin(k * 2.1), cos(k * 1.3), sin(k * 0.7)).normalized(), (off * 0.0035 + sin(clock * 0.011 + k) * 0.6 * smoothstep(20.0, 160.0, off))); _far[k].transform = Transform3D(turn, at); var fine: Node3D = _fine[k].node if _fine.has(k) else null
 		if fine != null: fine.transform = _far[k].transform
-		_far[k].visible = fine == null or not fine.visible
+		_far[k].visible = (fine == null or not fine.visible) and b.away(k).length() < MillVoyage.SEEN
 	if _claim != null: _claim.transform = _far[0].transform * Transform3D(Basis.IDENTITY, _claim.get_meta("at")); (_claim.get_node("Bulb") as Node3D).visible = fmod(clock, 2.6) < 0.35
 	_adrift.visible = b.off.length() < 6000.0; (_adrift.get_node("Small") as Node3D).position = b.off - b.ship
 	for m in _adrift.get_children(): if m.has_meta("at"): (m as Node3D).position = (m.get_meta("at") as Vector3) - b.ship * 0.9 + b.off
@@ -510,6 +516,7 @@ func step(dt: float) -> void:
 	_harden(); var line := game.sim.reel
 	# What it was fast to has been cut away.
 	if line.fast and not game.follows() and body.depth_at(line.end - ground.position) < -1.2: line.let_go(line.end)
+	if ground != _fine.get(game.sim.belt.here, {}).get("node") and not game.sim.belt.going(): arrived()
 	_bring_next(); if game.sim.port != _was_port: _was_port = game.sim.port; _roll()
 	if outside(game.body.position) and not game.sim.flags.has("rock"): game.sim.flags.rock = true
 

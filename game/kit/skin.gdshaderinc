@@ -24,6 +24,7 @@ uniform sampler2D age : repeat_enable, filter_linear_mipmap_anisotropic; // chip
 uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;
 #ifdef FOLDS
 uniform sampler2D folds : repeat_disable, filter_linear_mipmap_anisotropic; // which way cloth faces, thread by thread, in the thing's own axes
+uniform bool moves = false;                  // or, of cloth that moves, from how it lies there: across the page, up it, and out of it
 #endif
 uniform sampler2D lamps : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform sampler2D stair : repeat_disable, filter_linear_mipmap, hint_default_black;
@@ -94,11 +95,27 @@ void fragment() {
 	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83, dy * 0.83);
 	vec3 m = texture(marks, UV2).rgb;
 #ifdef FOLDS
-	vec3 way = normalize(MODEL_NORMAL_MATRIX * (texture(folds, UV2).xyz * 2.0 - 1.0));
+	vec3 told = texture(folds, UV2).xyz * 2.0 - 1.0;
+	vec3 way, aside, up;
+	if (moves) {
+		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
+		vec2 ux = dFdx(UV2), uy = dFdy(UV2);
+		float turn = sign(ux.x * uy.y - uy.x * ux.y);
+		aside = (px * uy.y - py * ux.y) * turn; up = (px * uy.x - py * ux.x) * turn;
+		aside = normalize(aside - NORMAL * dot(NORMAL, aside) + vec3(1e-7));
+		up = normalize(up - NORMAL * dot(NORMAL, up) - aside * dot(aside, up) + vec3(1e-7));
+		way = normalize(mat3(INV_VIEW_MATRIX) * (aside * told.x + up * told.y + NORMAL * told.z));
+	} else {
+		way = normalize(MODEL_NORMAL_MATRIX * told);
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(way, 0.0)).xyz);
 #ifdef RING
 	if (!FRONT_FACING) { way = -way; NORMAL = -NORMAL; }
 #endif
+	if (moves) { // and the weave runs as the page does
+		TANGENT = normalize(aside - NORMAL * dot(NORMAL, aside));
+		BINORMAL = normalize(up - NORMAL * dot(NORMAL, up));
+	}
 #else
 	vec3 way = nrm;
 #endif

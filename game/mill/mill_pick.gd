@@ -7,6 +7,7 @@ extends RefCounted
 ## How one can have ended: its tank burst; a foot let go; it was sold and swept clean; or it was switched off by hand, and waits.
 const ENDS: Array[String] = ["tank", "foot", "sold", "waiting"]
 const FEW := 3
+const DRILLER := "foot"
 ## Where a thing is that lies on a rock the ship is not beside: this, and which rock. Its place is then told from the rock's middle.
 const ON := "rock:"
 ## A droid this near has seen what became of it.
@@ -44,8 +45,10 @@ var deals := 0
 
 ## Which rock has which: {rock: how it ended}. Never the first rock, whose light is already lit and whose boat is gone.
 static func dealt(by: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new(); rng.seed = hash([by, "picks"]); var rocks := range(1, MillBelt.ROCKS.size()); var ends := ENDS.duplicate(); var out := {}
+	var rng := RandomNumberGenerator.new(); rng.seed = hash([by, "picks"]); var rocks := range(1, MillBelt.SHOAL); var ends := ENDS.duplicate(); var out := {}
 	for k in FEW: out[rocks.pop_at(rng.randi_range(0, rocks.size() - 1))] = ends.pop_at(rng.randi_range(0, ends.size() - 1))
+	# The one with the drill in it is always among them, for there is no other drill.
+	if DRILLER in ends: out[out.keys().back()] = DRILLER
 	return out
 
 

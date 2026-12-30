@@ -8,7 +8,7 @@ func ok(is_so: bool, what: String) -> void:
 	else: _bad += 1; print("FAIL ", what)
 
 func _initialize() -> void:
-	_bodies(); _kept(); _asks(); _poses(); _news(); _moves(); _changes(); _packs(); await _line(); print("NET RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
+	_bodies(); _kept(); _asks(); _poses(); _news(); _moves(); _changes(); _packs(); await _line(); await _way(); print("NET RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
 
 
 # --- two bodies, one ship -----------------------------------------------------------------------------------------
@@ -94,3 +94,40 @@ func _line() -> void:
 	guest.send({"k": "x", "x": var_to_bytes(range(20000))}); await _until(func() -> bool: return false, 0.5); ok(heard.size() == 2, "a guest cannot send too much at once")
 	var gone := [""]; host.lost.connect(func(w: String) -> void: gone[0] = w); guest._peer.close(); ok(await _until(func() -> bool: return gone[0] != "", 8.0), "and when it goes, that is noticed: %s" % gone[0]); ok(not host.up, "and the ship is on its own"); guest.queue_free()
 	var again := MillLink.new(); root.add_child(again); again.call_up("127.0.0.1", host.word, port); ok(await _until(func() -> bool: return let_in[0] == 2, 5.0), "it can come back"); again._peer.close(); again.queue_free(); host._peer.close(); host.queue_free()
+
+
+# --- a way in from another house -------------------------------------------------------------------------------------
+
+## Something that answers as a router does. No test may ask a real one for anything.
+class Router:
+	var there := true
+	var refuses := 0
+	var only_for_good := false
+	var at := "81.2.69.142"
+	var held := {}
+	var asked := 0
+	func get_device_count() -> int: return 0
+	func discover(_wait: int, _far: int, _what: String) -> int: return UPNP.UPNP_RESULT_SUCCESS if there else UPNP.UPNP_RESULT_NO_DEVICES
+	func get_gateway() -> Variant: return self if there else null
+	func add_port_mapping(port: int, inside: int, _name: String, kind: String, long: int) -> int:
+		asked += 1; if refuses != 0: return refuses
+		if only_for_good and long != 0: return UPNP.UPNP_RESULT_ONLY_PERMANENT_LEASE_SUPPORTED
+		held["%d%s" % [port, kind]] = [inside, long]; return UPNP.UPNP_RESULT_SUCCESS
+	func query_external_address() -> String: return at
+	func delete_port_mapping(port: int, kind: String) -> int: held.erase("%d%s" % [port, kind]); return UPNP.UPNP_RESULT_SUCCESS
+
+
+func _asked(r: Router) -> MillWay:
+	var w := MillWay.new(); w.asks = r; root.add_child(w); w.ask(24642); ok(w.state == MillWay.ASKS, "it is being asked"); ok(await _until(func() -> bool: return w.state != MillWay.ASKS, 5.0), "and answers"); return w
+
+
+func _way() -> void:
+	var r := Router.new(); var w := await _asked(r); ok(w.state == MillWay.OPEN and w.says == r.at, "they are told where to call: %s" % w.says); ok(r.held == {"24642UDP": [24642, MillWay.LEASE]}, "one door, and for no longer than it is wanted: %s" % [r.held]); w.ask(24642); ok(r.asked == 1, "it is asked once")
+	w._since = MillWay.AGAIN + 1.0; ok(await _until(func() -> bool: return r.asked == 2, 5.0) and w.state == MillWay.OPEN, "and again before it runs out"); w.free(); ok(r.held.is_empty(), "shut again with the ship")
+	r = Router.new(); r.only_for_good = true; w = await _asked(r); ok(w.state == MillWay.OPEN and r.held["24642UDP"][1] == 0, "one that knows no end to it"); w.free(); ok(r.held.is_empty(), "is made to forget it")
+	r = Router.new(); r.there = false; w = await _asked(r); ok(w.state == MillWay.SHUT and "24642" in w.says, "none there: it says what to do by hand"); r.there = true; w.ask(24642); ok(await _until(func() -> bool: return w.state == MillWay.OPEN, 5.0), "it can be asked again"); w.free()
+	r = Router.new(); r.refuses = UPNP.UPNP_RESULT_NOT_AUTHORIZED; w = await _asked(r); ok(w.state == MillWay.SHUT and w.says == MillWay.REFUSED % 24642, "one that will not"); w.free(); r = Router.new(); r.refuses = UPNP.UPNP_RESULT_CONFLICT_WITH_OTHER_MAPPING; w = await _asked(r); ok(w.says == MillWay.TAKEN % 24642, "one that is spoken for"); w.free()
+	r = Router.new(); r.at = "100.72.3.4"; w = await _asked(r); ok(w.state == MillWay.SHUT and w.says == MillWay.SHARED and r.held.is_empty(), "an address shared between houses is no use, and nothing is left open"); w.free()
+	r = Router.new(); w = MillWay.new(); w.asks = r; root.add_child(w); w.ask(24642); w.free(); ok(r.held.is_empty(), "nor when the ship is shut before it has answered")
+	for a: String in ["81.2.69.142", "100.63.1.1", "172.32.0.1", "192.169.1.1"]: ok(MillWay.outside(a), "%s can be called" % a)
+	for a: String in ["", "x", "10.0.0.1", "192.168.1.1", "172.16.0.9", "100.64.0.1", "127.0.0.1", "169.254.1.1", "0.0.0.0", "300.1.1.1", "224.0.0.1"]: ok(not MillWay.outside(a), "'%s' cannot" % a)
