@@ -18,9 +18,9 @@ The Sitter stands at it and knocks: three times, then waits. It does so every fe
 | 1 | The lamp over the door burns, and it is the ship that feeds it | Three knocks, as one ought to |
 | 2 | The works are silent while they listen | A knock lower down, and something dragged away from the door |
 | 3 | Whoever knocks has stood there a day and a night | A slip of paper through the hole: **IS IT GREEN** |
-| 4 | The bed in the garden is green | A point of white light in the weld. It goes all the way round. The leaves open |
+| 4 | Somebody picks a handful from the garden and holds it to the hole | A point of white light in the weld. It goes all the way round. The leaves open |
 
-- The slip is the only word they ever send, and it asks for the one thing they cannot see from there. It is the hint for whoever has not planted the bed.
+- The slip is the only word they ever send, and it asks for the one thing they cannot see from there. It is the hint for whoever has not planted the bed; and by the time it comes the bed is mostly green, so it has to be **answered**: a green bed they cannot see proves nothing to them.
 - **Cut at the weld** and there is one hard knock. Nothing else happens, nothing is lost, and no message says so.
 - Nothing here needs the ring. A player who did the garden first may have people aboard before ever sailing to the Gate. That is allowed: it is a sandbox.
 

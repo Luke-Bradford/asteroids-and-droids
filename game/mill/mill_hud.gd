@@ -56,6 +56,8 @@ func tell(text: String, kind := "") -> void:
 
 
 func remember(text: String) -> void: memories.append(text)
+## Is what is wanted next on show just now?
+func says_aim() -> bool: return aim[0] != "" and _aim_age < AIM_STAYS + 1.0
 ## How long one stays, by how much there is to read.
 static func _reads(text: String) -> float: return 2.6 + text.length() * 0.062
 
@@ -148,9 +150,15 @@ func _scope(s: Vector2, u: float) -> void:
 	canvas.draw_arc(c, 118 * u, 0, TAU, 72, Color(COOL, 0.22), 1.3 * u, true); if sight.has("going"): canvas.draw_arc(c, 118 * u, -PI / 2, -PI / 2 + TAU * float(sight.going), 72, Color(COOL, 0.8), 2.6 * u, true)
 	if not sight.has("far"): return
 	_shade(Rect2(c.x + 104 * u, c.y - 62 * u, 260 * u, 124 * u), 0.5); _say(c + Vector2(136, -34) * u, "%.0f m" % sight.far, int(15 * u), Color(PALE, 0.8)); if not sight.has("ore"): return
-	for k in range(1, 4):
-		var at := c + Vector2(136, -34 + k * 23) * u; var much: float = sight.ore[k]; var col := [PALE, Color(0.92, 0.72, 0.62), Color(1.0, 0.62, 0.34), Color(0.55, 0.85, 1.0)][k] as Color; _say(at, ["", "Iron", "Copper", "Ice"][k], int(14 * u), Color(col, 0.4 + 0.6 * minf(1.0, much * 8.0)))
-		canvas.draw_rect(Rect2(at + Vector2(66, -9) * u, Vector2(90, 7) * u), Color(PALE, 0.10)); canvas.draw_rect(Rect2(at + Vector2(66, -9) * u, Vector2(90 * minf(1.0, much * 1.6), 7) * u), col)
+	var y := -10.0; for l: Array in tells(sight.ore): _say(c + Vector2(136, y) * u, l[0], int(15 * u), l[1]); y += 24.0
+
+
+## What is in the stone looked at, in words, from the most of it to the least; or that there is nothing.
+const ORES: Array = [["stone", PALE], ["iron", Color(0.92, 0.72, 0.62)], ["copper", Color(1.0, 0.62, 0.34)], ["ice", Color(0.55, 0.85, 1.0)]]
+static func tells(ore: Array) -> Array:
+	var all: Array = range(1, 4).filter(func(k: int) -> bool: return ore[k] >= 0.02); all.sort_custom(func(a: int, b: int) -> bool: return ore[a] > ore[b])
+	if all.is_empty(): return [["Bare stone", Color(PALE, 0.7)]]
+	return all.map(func(k: int) -> Array: return [("Mostly %s" if ore[k] > 0.5 else "Rich in %s" if ore[k] > 0.2 else "Some %s" if ore[k] > 0.07 else "A trace of %s") % ORES[k][0], ORES[k][1]])
 
 
 ## A line saying what is wanted. How, only when it is asked for.

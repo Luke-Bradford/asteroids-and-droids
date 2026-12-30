@@ -137,7 +137,7 @@ func _skin(what: String, kind: String) -> Material:
 	if s[3].has("burns"): var b: Color = s[3].burns; set.call("burns", Vector3(b.r, b.g, b.b))
 	if kind == FINE: return m
 	set.call("scan", load(Harrow.SKIN + "scan.jpg")); set.call("nor", load("res://assets/textures/blue_metal_plate/nor.jpg")); set.call("grime", Hall._dirt())
-	if kind == "": set.call("page", load(SKIN + "page.webp")); set.call("lamplight", load(SKIN + "light.webp"))
+	if kind == "": set.call("page", Pages.read(SKIN + "page.webp")); set.call("lamplight", Pages.read(SKIN + "light.webp"))
 	for p: String in s[3]: if p != "burns": set.call(p, s[3][p])
 	return m
 

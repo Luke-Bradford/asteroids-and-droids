@@ -47,7 +47,7 @@ func setup(g: MillGame) -> void: game = g; visible = false
 
 
 func _build() -> void:
-	model = SitterModel.new("sit"); add_child(model); _seat = WardSet.beside(WardSet.BEDS, WardSet.SITS).translated(MillParasol.AT)
+	model = SitterModel.new("sit"); add_child(model); MillSolid.seen(model, 0.26, 1.6); _seat = WardSet.beside(WardSet.BEDS, WardSet.SITS).translated(MillParasol.AT)
 	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false): m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	var n := game.sim.parasol.nurse; _up = 1.0 if n.what >= MillNurse.WAITS else 0.0; _at = n.at; _yaw = n.yaw
 
@@ -74,7 +74,7 @@ func show_as(dt: float) -> void:
 	var was := _at; _at = _at.lerp(n.at, 1.0 - exp(-dt * 10.0)); _yaw = lerp_angle(_yaw, n.yaw, 1.0 - exp(-dt * 6.0)); var went := Vector2(_at.x - was.x, _at.z - was.z).length(); var pace := went / maxf(dt, 0.001)
 	_walks = lerpf(_walks, clampf(pace / 0.7, 0.0, 1.0), 1.0 - exp(-dt * 7.0)); _stride = fposmod(_stride + went / STRIDE, 1.0)
 	var u := smoothstep(0.0, 1.0, _up); model.global_transform = Transform3D(_seat.basis.orthonormalized().slerp(Basis(Vector3.UP, _yaw), u), _seat.origin.lerp(_at, u) if not n.home else _at)
-	model.pose("stand", "sit", u); _holds(n, dt); _legs(n); _look(s, n, dt)
+	model.pose("stand_wrapped", "sit", u); _holds(n, dt); _legs(n); _look(s, n, dt)
 
 
 ## Still cold, or not yet up: what stirs in it, in the order in which it comes back.
@@ -101,7 +101,7 @@ func _holds(n: MillNurse, dt: float) -> void:
 	var to := "holds" if n.what in [MillNurse.HOLDS, MillNurse.CROSSES] else "palm" if n.what in [MillNurse.KNOCKS, MillNurse.LISTENS, MillNurse.STAYS] else ""
 	if _how != to and _share <= 0.0: _how = to
 	_share = move_toward(_share, 1.0 if _how == to and to != "" else 0.0, dt * EASES * 0.5); _fist = move_toward(_fist, 1.0 if n.what == MillNurse.KNOCKS else 0.0, dt * 3.0)
-	if _how != "" and _up >= 1.0: model.pose(_how, "stand", smoothstep(0.0, 1.0, _share))
+	if _how != "" and _up >= 1.0: model.pose(_how, "stand_wrapped", smoothstep(0.0, 1.0, _share))
 	if _fist > 0.0: _more(FIST, _fist)
 	if _lean > 0.0: _more({"Forearm": [RAPS * _lean, 0, 0]}, 1.0)
 
@@ -113,7 +113,8 @@ func _legs(n: MillNurse) -> void:
 	for k in 2:
 		var l := "" if k == 0 else "L"; var p := fposmod(_stride + 0.5 * k, 1.0) * TAU; var swing := sin(p) * SWINGS * _walks; var knee := maxf(0.0, cos(p)) * BENDS * _walks + 4.0 * _walks
 		_more({"Thigh" + l: [swing + knee * 0.35, 0, 0], "Shin" + l: [-knee, 0, 0], "Foot" + l: [knee * 0.65 - swing, 0, 0]}, 1.0); low = maxf(low, absf(sin(p)))
-		if k == 1 or _share < 0.1: _more({"UpperArm" + l: [-swing * ARMS / SWINGS, 0, 0], "Forearm" + l: [8.0 * _walks, 0, 0]}, 1.0)
+		# Its left hand has the blanket shut, and stays where it is.
+		if k == 0 and _share < 0.1: _more({"UpperArm" + l: [-swing * ARMS / SWINGS, 0, 0], "Forearm" + l: [8.0 * _walks, 0, 0]}, 1.0)
 	(model.joints.Hips as Node3D).position.y -= 0.77 * (1.0 - cos(deg_to_rad(SWINGS * low * _walks)))
 	var foot := int(_stride * 2.0); if foot != _foot: _foot = foot; game.air.at("tread%d" % randi_range(1, 4), _at, 0.32, 1.25 if n.home else 1.0, 12.0)
 

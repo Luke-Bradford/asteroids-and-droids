@@ -90,7 +90,7 @@ func _tends(s: MillSim, dt: float) -> void:
 	if _stops > 0.0: _stops -= dt; return
 	var ahead := x + way * (SHIES * 0.6 / ROUND); var to := MillGarden.MIDDLE + Vector3(cos(ahead), 0, sin(ahead)) * ROUND
 	if s.about.any(func(p: Vector3) -> bool: return absf(p.y) < 1.5 and Vector2(p.x - to.x, p.z - to.z).length() < SHIES): return
-	at = -1; var was := MillPlot.piece(x); x = wrapf(x + way * WALKS * dt / ROUND, 0.0, TAU); var now := MillPlot.piece(x)
+	at = -1; var was := MillGarden.piece(x); x = wrapf(x + way * WALKS * dt / ROUND, 0.0, TAU); var now := MillGarden.piece(x)
 	if now != was: at = now; _stops = TENDS
 
 

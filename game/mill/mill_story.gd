@@ -53,7 +53,8 @@ const LINES := {
 	"ways": "Dry, from end to end. She could carry again. I would have liked to tell her so.",
 	"seed": "Sixty mouths to feed, and they left it for somebody they would never meet.",
 	"green": "That bed feeds one. It always did feed one. I never asked who.",
-	"bright": "That light has gone round for ninety years. I took it for a fault in my eye.",
+	"winks": "There is a light far down by the sun that comes and goes. I had it down as a fault in my eye. I have asked the desk.",
+	"bright": "It has gone round for ninety years. It was never my eye.",
 	"parasol": "The Parasol. One of mine learned her trade there. I marked it down as time lost to the works.",
 	"ward": "Keep them cold until relieved. She had that order, and I had mine. She stopped waiting.",
 	"sitter": "It has nothing to count, and it is counting. I have done that.",
@@ -86,6 +87,12 @@ func step(s: MillSim) -> void:
 		s.flags["m_" + id] = true; s.events.append({"what": "remember", "id": id, "text": LINES[id]})
 
 
+## The last thing it said, or nothing if it has not spoken.
+func last(s: MillSim) -> String:
+	var out := ""; for f: String in s.flags: if f.begins_with("m_") and LINES.has(f.substr(2)): out = LINES[f.substr(2)]
+	return out
+
+
 func _so(s: MillSim, id: String) -> bool:
 	match id:
 		"crew": return s.gives("pilot") > 0.0
@@ -103,6 +110,7 @@ func _so(s: MillSim, id: String) -> bool:
 		"thaws": return s.kettle.fellow.free
 		"seed": return s.items.values().any(func(i: Dictionary) -> bool: return i.kind == MillGarden.SEED and i.where != MillGarden.KEPT)
 		"green": return s.garden.ripe() > 0
+		"winks": return s.flags.has("m_green") and s.voyage.knows(s, MillVoyage.INNER)
 		"ward": return s.about.any(MillParasol.warded)
 		"slate": return s.about.any(MillGate.watched)
 		"warm": return s.about.any(MillGate.at_ring) and not s.gate.ring.cold()
@@ -127,7 +135,58 @@ func end(s: MillSim) -> void:
 	seen = false; s.flags.ended = true; s.events.append({"what": "ended"})
 
 
-## What is wanted at the Cold. It says what, and never how.
+## What is wanted once she can sail, wherever she lies: first what is to be done where she is, then what those behind the door want, then a place that
+## is known of and where nobody has been, and last what was left half done. There is always something, until there is nothing.
+func onward(s: MillSim) -> Array[String]:
+	var here: Array[String] = []
+	match s.voyage.here:
+		"yards": here = _aim_yards(s)
+		MillVoyage.OUTER: here = aim_cold(s)
+		MillVoyage.INNER: here = aim_bright(s)
+		MillVoyage.LAST: here = aim_gate(s)
+	if not here.is_empty(): return here
+	var up := aim_forty(s); if not up.is_empty(): return up
+	if not s.flags.has("sailed"): return ["Find who is left", "She can go again. The watch's desk knows of one place that still turns."]
+	for place: String in NEXT: if s.voyage.knows(s, place) and not s.flags.has(place): return _two(NEXT[place])
+	return _left(s)
+
+
+## What is said of each place from when it is known of until she has been there.
+const NEXT := {
+	"cold": ["Follow the boats", "They went for water, to where it is cold. The desk can find it now."],
+	"bright": ["Look into that light", "Far down by the sun something comes and goes. The desk has it now."],
+	"gate": ["Answer the call", "It came every day for eleven years, and they had a place for forty-one. The desk knows from where."],
+}
+static func _two(a: Array) -> Array[String]: var out: Array[String] = []; out.assign(a); return out
+
+
+## What was begun somewhere and is not done.
+func _left(s: MillSim) -> Array[String]:
+	var r := s.gate.ring; var f := s.forty
+	if f.phase == MillForty.GONE: return ["The garden wants water", "There is nothing else that has to be done."]
+	if s.flags.has(MillVoyage.OUTER) and not s.garden.sown:
+		if s.items.values().any(func(i: Dictionary) -> bool: return i.kind == MillGarden.SEED and i.where != MillGarden.KEPT): return ["Sow what they left", "There is a bed of dry soil in the garden."]
+		return ["Go back to the Kettle", "Somebody there left a case, marked for whoever comes next."]
+	if s.garden.sown and s.garden.wet <= 0.0: return ["Water the bed", "It drinks from its foot, and ice is water."]
+	if s.garden.sown and s.garden.ripe() == 0: return ["Let it grow", "It wants light, and a season."]
+	if s.flags.has(MillVoyage.INNER) and not s.parasol.nurse.home: return ["Go back to the Parasol", "Somebody is still at the last bed there, and knows what to do at a door."]
+	if s.parasol.nurse.home and f.trust == MillForty.SLIP: return ["Answer them", "They have asked for one thing they cannot see from in there. It was put in writing."]
+	if s.parasol.nurse.home and not f.opened(): return ["Let it knock", "Somebody is awake behind that door. They will want to know who is out here, and what it has turned into."]
+	if s.flags.has(MillVoyage.LAST) and (r.strap or not r.cold()): return ["Go back to the Turnstile", "Its ring is not whole yet."]
+	if s.flags.has(MillVoyage.LAST) and f.up == MillForty.MANY: return ["Go back to the Gate", "They are all awake, and it is open to them."]
+	if s.pot.where != MillPot.HOME: return ["Go back to Long Tom", "Its heart is still there. It is four tonnes, and there is a place for it here."]
+	return ["The works are yours", "There is power aboard for every hall she has."]
+
+
+func _aim_yards(s: MillSim) -> Array[String]:
+	if not s.flags.has("aboard"): return ["Get aboard Long Tom", "All of it moves but one place."]
+	if s.pot.where != MillPot.HOME: return ["Bring its heart home", "It is four tonnes, and down where things weigh."]
+	if not s.flags.has("cast"): return ["Cast something", "It stands on the deck by the mouth, and wants what only the fire gives."]
+	if not s.flags.has("board"): return ["See who lived there", "The far end of it goes round slowly. There are windows."]
+	return []
+
+
+## What is wanted at the Cold, or nothing if all is done there. It says what, and never how.
 func aim_cold(s: MillSim) -> Array[String]:
 	var k := s.kettle
 	if not s.flags.has("kettle"): return ["Get aboard the Kettle", "She lies off the deck, and the beam reaches as far as her porch." if s.wears(MillMap.COAT) else "It is colder over there than a bare droid can stand for long."]
@@ -136,11 +195,10 @@ func aim_cold(s: MillSim) -> Array[String]:
 	if not k.dry(): return ["Clear her ways", "There is a season's work in it for two droids, or for her. She is set for something else."]
 	if not s.garden.sown: return ["Take home what was left", "By her hold there is a case, marked for whoever comes next. There is a bed of dry soil in the garden."]
 	if s.garden.wet <= 0.0: return ["Water the bed", "There is ice here for years, and it drinks from its foot."]
-	if s.garden.ripe() == 0: return ["Let it grow", "It wants light, and a season."]
-	return ["The garden is green", "Nobody has to go back to the way it was."]
+	return []
 
 
-## What is wanted at the Bright. The same: what, and never how.
+## What is wanted at the Bright. The same.
 func aim_bright(s: MillSim) -> Array[String]:
 	var p := s.parasol
 	if not s.flags.has(MillParasol.SEEN): return ["Get aboard the Parasol", "She keeps the sun off whatever lies behind her. One thing gets by."]
@@ -148,23 +206,20 @@ func aim_bright(s: MillSim) -> Array[String]:
 	if not p.sitter.awake: return ["See to whoever is at the last bed", "Eighteen hours for each, it says on the rails, and somebody beside them for all of it."]
 	if not p.nurse.home: return ["Take it home", "It knows what to do at a door that nobody has opened."]
 	if not s.flags.has("nurse"): return ["Let it knock", "It found the door by itself."]
-	var up := aim_forty(s); if not up.is_empty(): return up
-	return ["Stay a while", "Somebody is awake behind that door. All that they need, you have seen done."]
+	return []
 
 
-## What is wanted at the Gate. The same: what, and never how.
+## What is wanted at the Gate. The same.
 func aim_gate(s: MillSim) -> Array[String]:
 	var r := s.gate.ring
 	if not s.flags.has(MillGate.SEEN): return ["Get over to the Turnstile", "It has had one ship left on its list for a hundred years."]
 	if not r.out(): return ["See what ails the ring", "Twelve lengths, and eleven of them alike." if not s.flags.has("m_warm") else "The sun is on it. It was never meant to be for long."]
 	if not r.cold(): return ["Let it go cold", "It has its shade again. The rest is a night or two."]
 	if r.strap: return ["See to the strap", "It carried what the length should. It carries nothing now."]
-	if s.forty.phase == MillForty.GONE: return ["The garden wants water", "There is nothing else that has to be done."]
+	if s.forty.phase == MillForty.GONE: return []
 	if s.forty.phase == MillForty.GOES: return ["Watch", "They will not look back. They were asked not to."]
 	var up := aim_forty(s); if not up.is_empty(): return up
 	if not s.forty.opened(): return ["The ring is whole", "It wants a ship's weight put through it, and there is somebody to ask first."]
-	if not s.fire.lit: return ["Light the long fire again", "Nothing less will open a way that wide."]
-	if s.voyage.here != MillVoyage.LAST: return ["Go back to the Gate", "They are all awake, and it is open to them."]
 	if not s.tender.alive(s): return ["Put back what was hers", "There was air in that boat for forty-one. It is dark in her now, and cold."]
 	if s.forty.phase == MillForty.WAITS and not r.fed(): return ["Give the ring what she has", "It is half a kilometre from the last coil to where the strap was. No cable is that long."]
 	return ["Let them go", "They know the way from here."]

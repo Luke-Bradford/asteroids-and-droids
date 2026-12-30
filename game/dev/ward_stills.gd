@@ -24,7 +24,7 @@ func _go() -> void:
 	var set_ := WardSet.new(); set_.fill(world)
 	# On its feet in the aisle, in each of the poses it has for that: STOOD=1, and SPOTS to look from.
 	if OS.get_environment("STOOD") != "":
-		for k in 3: var up := SitterModel.new(["stand", "holds", "palm"][k], false); up.cape.visible = true; up.position = Vector3(38.7 + k * 1.05, 0, -5.0); up.rotation.y = PI; world.add_child(up)
+		for k in 3: var up := SitterModel.new(["stand_wrapped", "holds", "palm"][k], false); up.cape.visible = true; up.position = Vector3(38.7 + k * 1.05, 0, -5.0); up.rotation.y = PI; world.add_child(up)
 	var env := WorldEnvironment.new(); var e := Hall.environment(not dark); env.environment = e; e.volumetric_fog_density = 0.0042; e.ambient_light_energy = 0.13 if dark else 0.14; e.tonemap_exposure = 1.52 if dark else 1.1; world.add_child(env)
 	var eye := Camera3D.new(); eye.near = 0.03; world.add_child(eye); eye.current = true
 	var glass := MillEye.new(); root.add_child(glass); glass.setup(env); glass.tune(0.0 if OS.get_environment("EYE") == "0" else 1.0, 1)

@@ -31,7 +31,7 @@ var shades := false
 var _seen := Node3D.new()
 var _built := false
 ## Where what she is made of lies, and what of it is being read.
-const MODELS: Array[String] = ["res://assets/models/parasol_deck/", "res://assets/models/parasol_left/"]
+const MODELS: Array[String] = ["res://assets/models/parasol_deck/", "res://assets/models/parasol_left/", "res://assets/models/ward_shell/"]
 var _wants: Array[String] = []
 var _here := false
 ## Shown to somebody who is on the way: how she lies out there, or null.
@@ -43,6 +43,7 @@ var _hub := Node3D.new()
 var _shaft: SpotLight3D
 var _glow: OmniLight3D
 var _thrown: Array[OmniLight3D] = []
+var _shell: WardShell
 var _leaf: AnimatableBody3D
 var _door: Node3D
 var _sent: Array[SpotLight3D] = []
@@ -98,7 +99,7 @@ func _bars(from: Vector3, to: Vector3, on: Node3D = _seen, solid := true) -> Mes
 func _solids() -> void:
 	# The deck, in the dark round the mast and then along her side, with a rail between them that has three gaps in it.
 	for r: Array in [[Vector3(-9, 0, -26), Vector3(22, 0, 14)], [Vector3(22, 0, -22), Vector3(36, 0, 22)]]: MillSolid.box(self, Vector3(r[1].x - r[0].x, 0.25, r[1].z - r[0].z), (r[0] + r[1]) * 0.5 - Vector3(0, 0.125, 0))
-	_floor(Vector3(36, 0, -20.4), Vector3(43.7, 0, 18), "deck")
+	MillSolid.box(self, Vector3(7.7, 0.25, 38.4), Vector3(39.85, -0.125, -1.2))
 	for r: Array in [[-22.0, -13.0], [-10.5, -3.6], [-1.4, 9.0], [11.4, 22.0]]:
 		MillSolid.box(self, Vector3(0.07, 0.07, r[1] - r[0]), Vector3(22.035, 0.985, (r[0] + r[1]) * 0.5))
 	# The lock one comes in by: a drum on its side, open towards the mast.
@@ -106,16 +107,6 @@ func _solids() -> void:
 	for k in 12: var a := k * TAU / 12.0; var m := _bars(Vector3(-0.33, 1.15, -1.3), Vector3(0.33, 1.3, 1.3), drum, false); m.transform = Transform3D(Basis(Vector3.BACK, a), Vector3(0, 1.15, 0)) * m.transform; MillSolid.box(felt, (m.mesh as BoxMesh).size, m.position, m.rotation)
 	var lid := _bars(Vector3(-1.2, 0, -1.42), Vector3(1.2, 2.35, -1.3), drum, false); MillSolid.box(felt, (lid.mesh as BoxMesh).size, lid.position)
 	_stores(); _mast(); _ward(); _side(); _over(); MillParasolLeft.solids(self)
-
-
-## Plates laid on one solid slab, so that there is no edge for a foot to find.
-func _floor(from: Vector3, to: Vector3, paint: String) -> void:
-	var size := to - from; MillSolid.box(self, Vector3(size.x, 0.25, size.z), (from + to) * 0.5 - Vector3(0, 0.125, 0)); var n := ceili(size.x / 3.6); var m := ceili(size.z / 3.6); var step_ := Vector3(size.x / n, 0, size.z / m)
-	for i in n: for j in m: var p := from + step_ * Vector3(i, 0, j); _box(p + Vector3(0.02, -0.25, 0.02), p + step_ - Vector3(0.02, 0, 0.02), paint if (i * 3 + j * 5) % 7 else "liner_dark", _seen, false)
-
-
-## Walls and roofs are the very ones the light is stopped by.
-func _slabs(all: Array, paint: String, which: Callable) -> void: for b: AABB in all: if which.call(b.get_center()): _box(b.position, b.end, paint)
 
 
 func _stores() -> void:
@@ -149,9 +140,10 @@ func _side() -> void:
 
 
 func _ward() -> void:
-	var there := func(c: Vector3) -> bool: return c.x >= 36.0
-	_slabs(MillParasol.ROOFS, "frame", there); _slabs(MillParasol.WALLS, "liner", there)
-	_leaf = AnimatableBody3D.new(); _leaf.sync_to_physics = false; add_child(_leaf); _door = Node3D.new(); _seen.add_child(_door); var f := MillParasol.LEAF; _bars(f.position, f.end, _door, false); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = f.size; c.shape = b; c.position = f.get_center(); _leaf.add_child(c)
+	# What one meets is the very boxes the light is stopped by. What one sees is the lining, and it sees to its own shadows.
+	for b: AABB in MillParasol.ROOFS + MillParasol.WALLS: if b.get_center().x >= 36.0: MillSolid.box(self, b.size, b.get_center())
+	_leaf = AnimatableBody3D.new(); _leaf.sync_to_physics = false; add_child(_leaf); var f := MillParasol.LEAF; _door = Node3D.new(); _seen.add_child(_door); _bars(f.position, f.end, _door, false); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = f.size; c.shape = b; c.position = f.get_center(); _leaf.add_child(c)
+	_shell = WardShell.new(); _shell.fill(_seen, _door)
 	# Twelve beds a side with their heads to the walls, and beyond each a stool. Whoever sits at the last is not furniture: see MillNurseBody.
 	var set_ := WardSet.new(); var solid := Vector3(0.96, 0.62, 2.10)
 	for n in range(1, WardSet.BEDS + 1):
@@ -300,6 +292,7 @@ func show_as(dt: float) -> void:
 ## What the floor of the ward throws back of the light that comes down through its roof on to the aisle: that is what the room is seen by, and
 ## it goes down the aisle with the blade.
 func _throws(g: MillGlare) -> void:
+	_shell.thrown_back(WardShell.on_aisle(g))
 	while _thrown.size() < THROWS:
 		var l := OmniLight3D.new(); l.light_color = WARM; l.omni_range = 11.0; l.omni_attenuation = 0.9; l.light_specular = 0.25; l.light_volumetric_fog_energy = 0.0; l.light_cull_mask = ~(MillParasolDeck.LAYER | MillParasolOutside.LAYER); _seen.add_child(l); _thrown.append(l)
 	var aisle := MillNurse.WARD.position.y + 3.2; var end := MillNurse.WARD.end.y - 3.2
