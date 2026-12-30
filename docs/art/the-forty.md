@@ -49,7 +49,8 @@ All of it by script, in game/tools, and none of what comes out is in git:
 1. `blender/folk_bodies.py`: ten bodies out of MPFB 2, a Blender add-on, each scaled to its height, with a skeleton and with the eyelids most of the way down.
 2. `blender/folk_cut.py`: a jumper and trousers cut out of a body. All ten have the same corners in the same order, so what is cut once fits all.
 3. `blender/folk_pose.py`: how each stands, sits, gets up and walks. Own work: figures for hips, feet and hands, and the joints follow.
-4. `blender/folk_cloth.py`: trousers, then jumper over them, worked out as cloth over twenty seconds of going about. A blanket round somebody is not
+4. `blender/folk_cloth.py`: trousers, then jumper over them, worked out as cloth over twenty seconds of going about. Then what that does not know:
+   a jumper hangs from the chest and the shoulder blades and gathers at its welt, there is an arm in each sleeve, and trousers go over boots. A blanket round somebody is not
    let fall as cloth, which bunched up and never settled: for each picture it is laid round what they have on, from the neck down, and hangs from
    wherever that holds it. The one folded over an arm is cloth.
 5. `folk_threads.py`: knitting, thermal, drill and blanket wool, drawn stitch by stitch; darns, patches, a name tape. `blender/folk_hair.py`: hair and caps.

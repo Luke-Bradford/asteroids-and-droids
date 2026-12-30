@@ -6,7 +6,7 @@ uniform vec3 low; uniform vec3 high;
 uniform sampler2DArray weaves : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D mends : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform bool johns = false;                  // long underwear, with a ribbed end
-const float ACROSS[8] = float[](0.080, 0.088, 0.150, 0.064, 0.040, 0.110, 0.120, 0.060);
+const float ACROSS[8] = float[](0.080, 0.088, 0.150, 0.064, 0.040, 0.085, 0.120, 0.060);
 const vec3 WOOLS[6] = vec3[](vec3(0.390, 0.310, 0.200), vec3(0.166, 0.117, 0.083), vec3(0.288, 0.313, 0.322), vec3(0.245, 0.262, 0.166), vec3(0.098, 0.128, 0.157), vec3(0.255, 0.080, 0.055));
 varying flat float what; varying float edge; varying float open_; varying vec2 mend; varying float inside;
 
@@ -49,7 +49,7 @@ void fragment() {
 			else { float a = smoothstep(0.3, 0.6, m.a); col = mix(col, other, a); deep = mix(deep, min(m.b / 0.72, 1.0) * mix(0.62, 0.86, big), a); lean = mix(lean, (m.rg * 2.0 - 1.0) * vec2(1.0, 1.0), a); }
 		}
 	}
-	n = leans(n, VERTEX, UV, lean * 1.15);
+	n = leans(n, VERTEX, UV, lean * (kind > 1.5 ? 0.75 : 1.15));
 	// Hairs that stand up off it catch what light there is at its edge.
 	float graze = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 3.0); col = col * deep + (col * 0.55 + 0.010) * graze * (kind > 0.5 && kind < 1.5 && !johns ? 0.35 : 1.0);
 	if (!FRONT_FACING && kind < 1.5) col *= 0.45;

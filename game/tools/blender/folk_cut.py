@@ -189,16 +189,28 @@ def normals(co, faces):
     return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
 
 
+_SIDES = {}
+
+
+def sides(faces, n):
+    """Which corners are next to which, and how many each has beside it. Kept, for it is asked for again and again."""
+    got = _SIDES.get(id(faces))
+    if got is None or got[0] is not faces or len(got[2]) != n:
+        e = np.array(sorted({(min(a, b), max(a, b)) for p in faces for a, b in zip(p, list(p[1:]) + [p[0]])}))
+        got = _SIDES[id(faces)] = (faces, e, np.bincount(e.ravel(), minlength=n))
+    return got[1], got[2]
+
+
 def smoothed(co, faces, times, much=0.5, fixed=None):
-    e = np.array(sorted({(min(a, b), max(a, b)) for p in faces for a, b in zip(p, list(p[1:]) + [p[0]])}))
-    many = np.bincount(e.ravel(), minlength=len(co))[:, None]
-    free = np.ones((len(co), 1)) if fixed is None else 1 - np.asarray(fixed, float)[:, None]
-    co = co.copy()
+    e, many = sides(faces, len(co))
+    many = np.maximum(many, 1)
+    free = np.ones(len(co)) if fixed is None else 1 - np.asarray(fixed, float)
+    co = np.array(co, float)
     for _ in range(times):
-        s = np.zeros_like(co)
-        np.add.at(s, e[:, 0], co[e[:, 1]])
-        np.add.at(s, e[:, 1], co[e[:, 0]])
-        co += (s / np.maximum(many, 1) - co) * much * free
+        for c in range(co.shape[1]):
+            v = co[:, c]
+            s = np.bincount(e[:, 0], v[e[:, 1]], len(v)) + np.bincount(e[:, 1], v[e[:, 0]], len(v))
+            co[:, c] = v + (s / many - v) * much * free
     return co
 
 

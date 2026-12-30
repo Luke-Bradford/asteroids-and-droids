@@ -209,26 +209,6 @@ def shut_in(tree, co, n, far=0.40, many=40):
 
 # --- clothes ---------------------------------------------------------------------------------------------
 
-def filled(x, g, b, rig, part, away):
-    """There is an arm in a sleeve, and wool does not go through it: what the working out let fall flat is put back round it."""
-    z = np.load(f"{WORK}/cloth/{b.k}_going.npz")
-    arm = g.w @ np.array([1.0 if any(a in n for a in ("lowerarm", "hand", "upperarm")) else 0.0 for n in b.names])
-    arm = np.clip((arm - 0.35) / 0.4, 0, 1)
-    on = clips(np.array([rig.skin(g.co, g.w, q) for q in zip(z["P"], z["G"])], np.float32), part, away)
-    # And its welt stays down over the trousers, where it would have crept up when they sat.
-    body = arm < 0.01
-    hem = np.where(body, np.clip(1 - (g.co[:, 2] - g.co[body, 2].min()) / 0.17, 0, 1), 0)[None, :, None] * 0.85
-    x = x * (1 - hem) + (on + np.array([F.normals(o.astype(float), F.tris(g.cut.faces)) for o in on], np.float32) * 0.010) * hem
-    out = x.copy()
-    for i in range(len(x)):
-        n = F.normals(on[i].astype(float), F.tris(g.cut.faces))
-        d = ((x[i] - on[i]) * n).sum(1)
-        push = np.clip(0.001 - d, 0, 0.09) * arm
-        push = np.maximum(push, F.smoothed(np.repeat(push[:, None], 3, 1), g.cut.faces, 2)[:, 0])
-        out[i] = x[i] + n * push[:, None]
-    return calm(out, g.cut.faces, 1)
-
-
 class Clothes:
     def __init__(self, k, canon, b, rig, part, away):
         self.k, self.b = k, b
@@ -236,7 +216,7 @@ class Clothes:
         self.wear = {"top": K.Wear("top", canon, b)}
         self.kinds = []
         for kind in KINDS:
-            path = f"{WORK}/cloth/{k}_{kind}.npz"
+            path = f"{WORK}/cloth/{k}_{kind}{'' if kind == 'wool' else '_worn'}.npz"
             if not os.path.exists(path):
                 print(k, "has no", kind)
                 continue
@@ -252,8 +232,6 @@ class Clothes:
                 self.wear[kind] = g
                 faces, x, times = g.cut.faces, z["at"], 2
             x = clips(calm(x, faces, times), part, away)
-            if kind == "top":
-                x = filled(x, g, b, rig, part, away)
             self.kinds.append(kind)
             self.pages.append(x)
             self.faces.append(faces)
