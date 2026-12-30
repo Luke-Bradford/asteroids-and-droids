@@ -26,6 +26,9 @@ const INTO := 0.5
 const FAR := 13.0
 ## The order they come in: whoever has the day is the first, with a cup. The girl is there once.
 const BODIES := "cbfahegdi"
+## After the first so many there is no more of the last of those: a man with his arms folded is known again.
+const TWICE := 18
+const LATER := "cbfahegd"
 const GIRL := 9
 const KNIT := 0.0
 const CABLE := 2.0
@@ -37,11 +40,16 @@ const ROW := 10                                # beds in one, and all of them
 const MOST_BEDS := 40
 const WOKEN := 1                              # the bed, and who gets up out of it, and she is a "b"
 const LIES := ["c", "b", "g", "f", "e", "h"]
+## Out of how many it is dealt: more of those whose head is seen from the foot of the bed as well.
+const LYING := [0, 0, 2, 2, 3, 3, 1, 4, 5]
 const WAKES := "lies6"
 const JOHNS := "bd"
 ## What is done once and does not come round.
 const ONCE := ["rise", "offers"]
 const HOLDS_OUT := 2.2
+## Coming to lean on something, and off it again; and who can: their hands were worked out for a counter as high as it is.
+const SETTLES := 1.1
+const LEANERS: Array[int] = [8, 2]
 const TOPS: Array[Color] = [Color(0.503, 0.399, 0.257, CABLE), Color(0.257, 0.275, 0.174, KNIT), Color(0.160, 0.200, 0.235, KNIT), Color(0.302, 0.329, 0.337, KNIT), Color(0.311, 0.110, 0.079, KNIT), Color(0.554, 0.468, 0.320, CABLE), Color(0.225, 0.162, 0.118, KNIT), Color(0.155, 0.192, 0.155, CABLE), Color(0.364, 0.248, 0.097, KNIT), Color(0.211, 0.229, 0.248, CABLE), Color(0.250, 0.125, 0.148, KNIT)]
 const LEGS: Array[Color] = [Color(0.173, 0.189, 0.211, DRILL), Color(0.342, 0.298, 0.222, DRILL), Color(0.238, 0.250, 0.198, DRILL), Color(0.134, 0.144, 0.164, DRILL), Color(0.382, 0.355, 0.304, DRILL)]
 const UNDER: Array[Color] = [Color(0.464, 0.424, 0.344, WAFFLE), Color(0.287, 0.295, 0.295, WAFFLE), Color(0.352, 0.295, 0.229, WAFFLE)]
@@ -88,12 +96,16 @@ var _nod := 0.0
 var _under := MeshInstance3D.new()
 var _age := 0.0
 var _tick := 0
+## They stand where there is something to lean on, and so to the hand's breadth.
+var _leaning := false
 
 
 ## Which body, which of its two heads, and whether turned left to right.
 static func who(k: int) -> Array:
 	if k == GIRL: return ["j", 0, false, 1.0]
-	var m := k if k < GIRL else k - 1; var turn := m / BODIES.length(); return [BODIES[m % BODIES.length()], turn % 2, turn in [1, 2], [1.0, 0.985, 1.015, 0.965, 1.03][turn % 5]]
+	var m := k if k < GIRL else k - 1; var turn := m / BODIES.length(); var b := BODIES[m % BODIES.length()]
+	if m >= TWICE: turn = 2 + (m - TWICE) / LATER.length(); b = LATER[(m - TWICE) % LATER.length()]
+	return [b, turn % 2, turn in [1, 2], [1.0, 0.985, 1.015, 0.965, 1.03][turn % 5]]
 
 
 ## One body as it is loaded: its shapes, and what they are shown with.
@@ -134,7 +146,7 @@ static func _dealt(k: int) -> Vector2i:
 		for n in MOST_BEDS:
 			var near: Array = [1, 2, ROW - 1, ROW, ROW + 1, ROW * 2].filter(func(d: int) -> bool: return d <= n).map(func(d: int) -> Vector2i: return _beds[n - d]); var got := Vector2i.ZERO
 			for turn in 40:
-				got = Vector2i(1 if n == WOKEN else dice.randi() % LIES.size(), dice.randi() % WOOLS.size()); if not near.any(func(o: Vector2i) -> bool: return o.y == got.y) and not near.slice(0, 1).any(func(o: Vector2i) -> bool: return o.x == got.x): break
+				got = Vector2i(1 if n == WOKEN else LYING[dice.randi() % LYING.size()], dice.randi() % WOOLS.size()); if not near.any(func(o: Vector2i) -> bool: return o.y == got.y) and not [1, ROW].any(func(d: int) -> bool: return d <= n and _beds[n - d].x == got.x): break
 			_beds.append(got)
 	return _beds[k % MOST_BEDS]
 static func cover(there: bool, k: int, wakes := false) -> ArrayMesh:
@@ -151,7 +163,7 @@ static func _lot(all: Array[Color], k: int, off: int) -> Color: return all[(k * 
 func _init(k: int) -> void:
 	n = k; add_child(_cloth); add_child(_body); add_child(_under); _under.mesh = _flat(); _under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var me := who(k); var b: String = me[0]; var d := _load(b); var s: float = me[3]; var side := -1.0 if me[2] else 1.0
 	_cloth.mesh = d.cloth; _cloth.material_override = d.wear; _under.material_override = d.under; _body.mesh = d.who[me[1]]; _body.set_surface_override_material(0, d.solid); _body.set_surface_override_material(1, d.hair)
-	var from := 0; for c: String in ["stand", "walk", "sit", "rise", "offers"]: if d.cloth.get_meta("keys").has(c): _keys[c] = int(d.cloth.get_meta("keys")[c]); _first[c] = from; from += _keys[c]
+	var from := 0; for c: String in ["stand", "walk", "sit", "rise", "offers", "leans"]: if d.cloth.get_meta("keys").has(c): _keys[c] = int(d.cloth.get_meta("keys")[c]); _first[c] = from; from += _keys[c]
 	_ahead = float(d.cloth.get_meta("ahead")) * s; _stride = float(d.cloth.get_meta("stride")) * s; var dice := RandomNumberGenerator.new(); dice.seed = 71 + k * 13; _u = dice.randf(); _age = dice.randf() * 60.0; _without = k > 2 and not (b in "fhij") and dice.randf() < 0.14; _askew = 0.0 if k < 3 else dice.randf_range(-0.30, 0.30)
 	var lots := func(all: Array[Color], off: int) -> Color: return _lot(all, k, off)
 	var skin: Color = SKIN[b]; var tan := dice.randf_range(0.90, 1.10); var hair: Color = HAIR[b]
@@ -185,6 +197,11 @@ func goes(way: Array[Vector3], yaw: float, seated := false) -> void:
 func offers(on: bool) -> void:
 	if on and _does == "stand" and _to.is_empty() and _keys.has("offers"): _into("offers", 0.0)
 	elif not on and _does == "offers": _into("stand", 0.0, 1.2)
+## A hand flat on the counter before them, for as long as they stand there.
+func leans(on: bool) -> void:
+	if on and _does == "stand" and _to.is_empty() and not _then and _keys.has("leans") and absf(angle_difference(rotation.y, _yaw)) < 0.03: _into("leans", 0.0, SETTLES)
+	_leaning = on and _keys.has("leans")
+	if not on and _does == "leans": _into("stand", 0.0, SETTLES)
 func going() -> bool: return _then or not _to.is_empty() or _does in ["rise", "down"]
 
 
@@ -209,6 +226,7 @@ func step(dt: float, lamps: Array) -> void:
 			_u += dt / DOWN
 			if _u >= 1.0: _into("sit", 0.0, 0.3); if not _to.is_empty(): goes(_to, _yaw, _then)
 		"offers": _u = minf(1.0, _u + dt / HOLDS_OUT); if not _to.is_empty(): _into("stand", 0.0)
+		"leans": _u = fposmod(_u + dt / STANDS, 1.0); if not _to.is_empty(): _into("stand", 0.0)
 		"sit": _u = fposmod(_u + dt / SAT, 1.0)
 		_: turns = _on_foot(dt, lamps)
 	_looks(dt, lamps, turns); _tick += 1; var eye := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -217,7 +235,7 @@ func step(dt: float, lamps: Array) -> void:
 
 ## Standing, walking, and turning on the spot, which is done by stepping round. Gives back how fast they turn.
 func _on_foot(dt: float, lamps: Array) -> float:
-	var want := _yaw + _off + (0.0 if _then or sits else _askew); var fast := 0.0
+	var want := _yaw + _off + (0.0 if _then or sits or _leaning else _askew); var fast := 0.0
 	if not _to.is_empty():
 		var by := (_to[0] - position) * Vector3(1, 0, 1); var last := _to.size() == 1; var d := by.length()
 		if d < (0.05 if last else 0.30): position = _to[0] if last else position; _to.pop_front(); return 0.0
@@ -249,7 +267,8 @@ func _looks(dt: float, lamps: Array, turning: float) -> void:
 		var f := angle_difference(atan2(-by.x, -by.z), _yaw); var much := clampf(PI * 0.66 - absf(f), 0.0, SHOULDERS + HEAD + 0.5) * smoothstep(MINDS, MINDS - 2.5, d); if much > absf(far): far = much * (1.0 if f >= 0.0 else -1.0); near = smoothstep(MINDS, MINDS - 2.5, d); left = absf(f)
 	# And when nobody shines at them they look about a little, each when they feel like it.
 	var idle := (sin(_age * 0.31 + n) * 0.5 + sin(_age * 0.127 + n * 2.3) * 0.5); idle = signf(idle) * smoothstep(0.35, 0.75, absf(idle)) * 0.42 if turning < 0.2 and _does != "walk" else 0.0
-	var head := clampf(far, -HEAD, HEAD) if far != 0.0 else idle; var body := clampf(far - head, -SHOULDERS, SHOULDERS) + head * 0.12; _off = (clampf(far - head - body, -0.5, 0.5) if _to.is_empty() and not sits else 0.0)
+	var head := clampf(far, -HEAD, HEAD) if far != 0.0 else idle; var body := clampf(far - head, -SHOULDERS, SHOULDERS) + head * 0.12; _off = (clampf(far - head - body, -0.5, 0.5) if _to.is_empty() and not sits and not _leaning else 0.0)
+	if _does == "leans": body = 0.0
 	# What they cannot turn from they look down from. With no lamp there, somebody now and then looks up, at nothing.
 	var nod := BOWS * near * smoothstep(1.75, 0.7, left + absf(head) + absf(body)) if far != 0.0 else BOWS * 0.7 if _does == "sit" and n % DOZES == 2 else -LIFTS * smoothstep(0.62, 0.92, sin(_age * 0.19 + n * 1.9)) if _does in ["sit", "stand"] else 0.0; if _does == "walk": nod = maxf(nod, BOWS * (0.35 + 0.85 * near))
 	_nod = lerpf(_nod, nod, 1.0 - exp(-dt * 1.5))

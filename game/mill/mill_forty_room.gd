@@ -35,9 +35,11 @@ const THROUGH := Vector3(0, 0, 156.6)
 ## Where people are when they are up: where, which way they look, and whether they sit. The first six are in here.
 const PLACES: Array = [[Vector3(0.62, 0, 160.6), -90, true], [Vector3(0.62, 0, 161.5), -90, true], [Vector3(2.26, 0, 161.0), 90, true], [Vector3(-1.2, 0, 167.0), 90, false], [Vector3(1.4, 0, 170.2), -90, false], [Vector3(-0.4, 0, 174.5), 0, false],
 	[Vector3(12.2, 0, 125.0), 90, true], [Vector3(12.2, 0, 126.1), 90, true], [Vector3(12.2, 0, 140.1), 90, true], [Vector3(12.2, 0, 141.2), 90, true], [Vector3(-12.2, 0, 150.1), -90, true], [Vector3(-12.2, 0, 151.1), -90, true],
-	[Vector3(11.5, 0, 129.4), -90, false], [Vector3(11.5, 0, 130.6), -90, false], [Vector3(11.4, 0, 131.7), -110, false], [Vector3(-4.6, 0, 137.4), -65, false], [Vector3(-3.3, 0, 131.2), -130, false], [Vector3(4.9, 0, 133.6), 100, false], [Vector3(3.6, 0, 138.8), 45, false], [Vector3(0.4, 0, 140.2), 5, false],
-	[Vector3(-11.6, 0, 125.2), 90, false], [Vector3(-11.6, 0, 126.6), 90, false], [Vector3(-11.6, 0, 140.0), 90, false], [Vector3(-11.4, 0, 135.4), 75, false], [Vector3(-11.4, 0, 120.4), 100, false], [Vector3(7.4, 0, 146.2), 150, false], [Vector3(8.2, 0, 147.0), 100, false], [Vector3(6.9, 0, 147.3), -20, false],
-	[Vector3(-7.0, 0, 145.0), 200, false], [Vector3(-7.9, 0, 144.0), 280, false], [Vector3(2.4, 0, 154.4), 200, false], [Vector3(-3.0, 0, 154.9), 160, false], [Vector3(6.2, 0, 122.3), 30, false], [Vector3(7.1, 0, 121.6), 80, false], [Vector3(-5.6, 0, 122.6), 330, false], [Vector3(-6.6, 0, 121.7), 290, false], [Vector3(9.6, 0, 135.2), 95, false], [Vector3(-9.0, 0, 130.0), 85, false], [Vector3(4.6, 0, 150.4), 170, false], [Vector3(-4.2, 0, 149.8), 185, false]]
+	[Vector3(12.18, 0, 129.15), -132, false], [Vector3(12.24, 0, 130.05), -34, false], [Vector3(12.255, 0, 131.20), -90, false], [Vector3(-4.6, 0, 137.4), -65, false], [Vector3(-3.3, 0, 131.2), -130, false], [Vector3(4.9, 0, 133.6), 100, false], [Vector3(3.6, 0, 138.8), 45, false], [Vector3(0.4, 0, 140.2), 5, false],
+	[Vector3(-11.6, 0, 125.2), 122, false], [Vector3(-11.4, 0, 126.25), 58, false], [Vector3(-11.6, 0, 140.0), 90, false], [Vector3(-11.4, 0, 135.4), 75, false], [Vector3(-11.4, 0, 120.4), 100, false], [Vector3(7.4, 0, 146.2), 150, false], [Vector3(8.2, 0, 147.0), 100, false], [Vector3(6.9, 0, 147.3), -20, false],
+	[Vector3(-7.0, 0, 145.0), 76, false], [Vector3(-7.75, 0, 144.2), 188, false], [Vector3(2.4, 0, 154.4), 200, false], [Vector3(-3.0, 0, 154.9), 160, false], [Vector3(6.2, 0, 122.3), 30, false], [Vector3(7.1, 0, 121.6), 80, false], [Vector3(-5.6, 0, 122.6), 330, false], [Vector3(-6.6, 0, 121.7), 290, false], [Vector3(9.6, 0, 135.2), 95, false], [Vector3(-9.0, 0, 130.0), 85, false], [Vector3(4.6, 0, 150.4), 170, false], [Vector3(-4.2, 0, 149.8), 185, false]]
+## Which of them is by the hot plate, where whoever stands leans on the counter.
+const LEANS_AT := 14
 const WARM := Color(1.0, 0.75, 0.50)
 const ROOM := "forty_room"
 ## What stops the light that is outside from coming in, and is not seen: none of this room's own lamps is to throw a shadow by it.
@@ -283,7 +285,13 @@ func step(dt: float) -> void:
 func _place(k: int, day: int) -> Array:
 	# The one who had the day always keeps to the table; and each day everybody else is somewhere else.
 	if k == 0: return PLACES[0]
-	var most := PLACES.size() - 1; return PLACES[1 + (k - 1 + day * 11) % most] if sim.forty.up > 8 else PLACES[1 + (k - 1 + day * 3) % 14]
+	var by := _leaner(day)
+	if k == by: return PLACES[LEANS_AT]
+	return PLACES[_turn_of(by if by > 0 and _turn_of(k, day) == LEANS_AT else k, day)]
+func _turn_of(k: int, day: int) -> int: return 1 + (k - 1 + day * 11) % (PLACES.size() - 1) if sim.forty.up > 8 else 1 + (k - 1 + day * 3) % 14
+## Only some of them can lean, so whoever's turn it is there changes with one of those: nobody, while none of them is up.
+func _leaner(day: int) -> int:
+	var can := MillPeople.LEANERS.filter(func(k: int) -> bool: return k < sim.forty.up); return can[posmod(day, can.size())] if not can.is_empty() else -1
 
 
 func _way_to(from: Vector3, to: Vector3) -> Array[Vector3]:
@@ -314,6 +322,7 @@ func _people(dt: float) -> void:
 		elif not folk[0].sits and not folk[0].going() and sim.parasol.nurse.what == MillNurse.TENDS: folk[0].goes([PLACES[0][0]] as Array[Vector3], deg_to_rad(PLACES[0][1]), true)
 	# The Sitter comes in, and whoever opened to it holds out a wrist.
 	var nurse := sim.parasol.nurse; folk[0].offers(nurse.what == MillNurse.GOES_IN and not folk[0].going() and folk[0].position.distance_to(nurse.at) < 3.2)
+	var leans := _leaner(day) if f.phase == MillForty.HERE and f.crossed <= 0.0 else -1; for p in folk: p.leans(p.n == leans and p.position.distance_to(PLACES[LEANS_AT][0]) < 0.1)
 	_day = day; if not seen and f.phase == MillForty.HERE and f.crossed <= 0.0: return
 	var lamps := game.folk().map(func(w: Dictionary) -> Vector3: return w.at); for p in folk: p.step(dt, lamps)
 

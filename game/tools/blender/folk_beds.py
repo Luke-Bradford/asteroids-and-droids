@@ -24,17 +24,18 @@ import folk_small as S  # noqa: E402
 V = Q.V
 WORK = F.WORK
 LONG, HALF, RAIL, WALL, FOOT = 1.86, 0.40, 0.445, -0.43, -0.045
-UNDER_CHIN = dict(hand_r=V(0.02, -0.16, 0.10), point_r=V(0.35, -0.35, 1), palm_r=V(1, 0.4, 0), elbow_r=V(-0.4, -0.5, -1), curl_r=V(25, 35, 25), hand_l=V(0.05, -0.17, 0.07), point_l=V(-0.35, -0.35, 1), palm_l=V(-1, 0.4, 0), elbow_l=V(0.4, -0.5, -1), curl_l=V(25, 35, 25))
+SPARE, WAVES, LIGHTLY = 1.17, 0.37, 0.45  # how much longer a blanket is than what it covers; how it is held out before it falls; and how hard its top edge is kept where it was put
+UNDER_CHIN = dict(hand_r=V(0.02, -0.21, -0.03), point_r=V(0.35, -0.8, 0.5), palm_r=V(1, 0.4, 0), elbow_r=V(-0.15, 0.1, -1), curl_r=V(25, 35, 25), hand_l=V(0.05, -0.22, -0.07), point_l=V(-0.35, -0.8, 0.5), palm_l=V(-1, 0.4, 0), elbow_l=V(0.15, 0.1, -1), curl_l=V(25, 35, 25))
 ON_BELLY = dict(hand_r=V(0.05, -0.16, -0.34), point_r=V(0.9, -0.2, -0.1), palm_r=V(0, 1, 0), elbow_r=V(-0.8, 0.2, -1), curl_r=V(12, 18, 12), hand_l=V(-0.03, -0.15, -0.26), point_l=V(-0.9, -0.2, -0.1), palm_l=V(0, 1, 0), elbow_l=V(0.8, 0.2, -1), curl_l=V(12, 18, 12))
 # Who lies how: which body and hair; how far over on their side (nought on their back, 90 facing the open side, -90 facing the wall); knees, how far drawn up
 # (degrees at the hip, at the knee); the hands; how far up the blanket comes, from the crown down; what of them is out of it.
 LIES = {
-    "lies0": ("c", "thick", 0, -98, (38, 62), UNDER_CHIN, 0.20, ()),                 # face to the wall, the back of a black head
-    "lies1": ("b", "low", 0, -72, (55, 80), UNDER_CHIN, 0.23, ("hand_l",)),           # the same, thin, grey hair; a hand on top of it
+    "lies0": ("c", "thick", 0, -26, (12, 24), ON_BELLY, 0.31, ()),                   # on his back, a little toward the wall, legs out straight
+    "lies1": ("b", "low", 0, -52, (50, 78), UNDER_CHIN, 0.29, ()),                    # face to the wall, thin, grey hair
     "lies2": ("g", "back", 0, 8, (50, 100), ON_BELLY, 0.34, ("hand_l",)),               # on his back, too long for the bed, an arm over
-    "lies3": ("f", "nap", 1, 100, (45, 85), UNDER_CHIN, 0.10, ()),                   # facing out, but deep under it: a cap
-    "lies4": ("e", "thin", 0, -115, (20, 35), UNDER_CHIN, 0.22, ()),                 # nearly on his face
-    "lies5": ("h", "high", 0, -85, (75, 105), UNDER_CHIN, 0.17, ()),                 # curled up small
+    "lies3": ("f", "nap", 1, -34, (46, 92), ON_BELLY, 0.29, ()),                     # on her back, broad, in a cap, her knees fallen to the wall
+    "lies4": ("e", "thin", 0, -140, (18, 40), UNDER_CHIN, 0.32, ()),                 # nearly on his face
+    "lies5": ("h", "high", 0, -56, (68, 100), UNDER_CHIN, 0.31, ()),                 # curled up small
 }
 # The one by the stools, when she is about to wake: on her back, and her hand has come out to the edge of the bed. Knuckles up, fingers over the rail.
 WAKES = "lies6"
@@ -46,7 +47,7 @@ def laid(k, over, knees, arms, out):
     """The bones of somebody lying down, their feet at nought, not lower than the bed."""
     canon, b = F.Body(F.CANON), F.Body(k)
     rig, s = Q.Rig(b), b.tall / 1.83
-    p = Q.but(Q.STAND, spine=V(10, 0, 0), chest=V(9, 0, 0), neck=V(16 if abs(over) > 40 else 8, 0, 0), head=V(4, 0, 0), sink=V(0.01, 0, 0))
+    p = Q.but(Q.STAND, spine=V(10, 0, 0), chest=V(9, 0, 0), neck=V(2 if abs(over) > 40 else 8, 0, 0), head=V(-2 if abs(over) > 40 else 4, 0, 0), sink=V(0.01, 0, 0))
     p = Q.but(p, **arms)
     if "hand_l" in out:
         # That arm lies along them, on top of the blanket.
@@ -80,14 +81,16 @@ def laid(k, over, knees, arms, out):
     move = V(-0.03 - (q[:, 0].min() + q[:, 0].max()) / 2, LONG - 0.05 - top, -np.percentile(q[w[:, [i for i, x in enumerate(b.names) if any(y in x for y in ("hand", "arm_", "index", "middle", "ring", "pinky", "thumb"))]].sum(1) < 0.5, 2], 2.5))
     if abs(over) < 40 and "edge" not in out:
         move[0] += -0.02 - (P[b.at["head"]][0] + move[0])
+    if abs(over) > 40:  # so far from the wall that the head can be seen past the shoulder
+        move[0] += np.clip(0.04 - (P[b.at["head"]][0] + move[0]), 0, 0.36 - (q[:, 0].max() + move[0]))
     if "edge" in out:  # as near the edge as lets that hand go over it
         move[0] += 0.06
-    # The head is on the pillow, and the neck goes up to it.
+    # The head is on the pillow, and the neck goes up to it; on their side it is higher, level with the back.
     head = [b.at["head"]]
     P = P + move
     hq = rig.skin(co, w, (P, G))
     hd = w[:, b.at["head"]] > 0.6
-    up = 0.055 - np.percentile(hq[hd, 2], 3)
+    up = (0.100 if abs(over) > 40 else 0.055) - np.percentile(hq[hd, 2], 3)
     P[head] += V(0, 0, up)
     return canon, b, rig, P, G, skin, co, w
 
@@ -124,7 +127,7 @@ def asleep(name):
     k, hair, look, over, knees, arms, down, out = LIES[name]
     canon, b, rig, P, G, skin, co, w = laid(k, over, knees, arms, out)
     body = rig.skin(co, w, (P, G))
-    n = 130
+    n = 170
     m, r, u, v = grid()
     keep = [True] * len(skin.faces)
     if "hand_l" in out and "edge" not in out:
@@ -155,14 +158,14 @@ def asleep(name):
     y = top - v * (top + 0.015) / K.WIDE
     skew = rng.uniform(-0.05, 0.05)
     rows = np.zeros((n, len(u), 3), np.float32)
-    # Pulled up round them before they slept: along its top edge, and again at the hips, it lies where it was put.
+    # Pulled up round them before they slept: its top edge is brought to where it was put, and is hardly held there.
     held = np.zeros(len(u))
     pins = []
     # The last is where it is tucked in under the mattress.
-    for row, much in ((0, 0.95), (22, 0.12), (r - 2, 1.0), (r - 1, 1.0)):
+    for row, much in ((0, LIGHTLY), (r - 2, 1.0), (r - 1, 1.0)):
         on = np.nonzero((np.abs(v - row * K.CELL) < 1e-6) & (x < RAIL - 0.03))[0]
         yy = y[on[0]]
-        by = body[np.abs(body[:, 1] - yy) < 0.045]
+        by = body[np.abs(body[:, 1] - yy - 0.10) < 0.03]  # in to the neck, and not up over the shoulder like a hoop
         by = by if row < r - 3 else V(0, 0, -1)[None]
         xs = np.maximum(x[on], WALL + 0.02)
         z = np.array([max(0.012, (by[:, 2] - 1.5 * np.maximum(0, np.abs(by[:, 0] - q) - 0.02)).max() + 0.022) for q in xs])
@@ -174,14 +177,19 @@ def asleep(name):
         path_ = np.stack([xs, np.full(len(xs), yy), z], 1)
         path_ = path_[i] * (1 - f_) + path_[i + 1] * f_
         pins.append((on, path_))
-        held[on] = much
+        held[on] = np.where((xs > by[:, 0].min() - 0.02) | (row > 0), much, 0.0)  # nothing holds it up between them and the wall
+    # What there is too much of stands in waves over them to begin with.
+    wave = WAVES / math.pi * math.sqrt(SPARE - 1)
     for t in range(n):
         a = Q.ease(t / 44)
         z = 0.56 * (1 - a)
-        rows[t] = within(x + skew * (v - 1), y, np.full(len(u), z + 0.02) + 0.02 * np.sin(u * 11 + v * 5))
+        rows[t] = within(x + skew * (v - 1), y, np.full(len(u), z + 0.07) + 0.005 * np.sin(u * 11 + v * 5) + wave * np.sin(y * math.tau / WAVES + u * 1.5))
         for on, path_ in pins:
             rows[t, on] = rows[0, on] * (1 - a) + path_ * a
-    got = K.hang("wool", name, rows, K.sheet(m, r), [(a_, f_, np.repeat(np.asarray(c_, np.float32)[None], n, 0), t_) for a_, f_, c_, t_ in o], held, n, mass=0.55, stiff=2.2, firm=22, thick=0.007, rub=35.0, quality=9, air=2.0)
+    # There is more of it than there is of the bed, or it would lie from the shoulder to the hip like a board, and never go down to the waist between them.
+    long = np.stack([u, np.zeros(len(u)), -v * (top + 0.015) / K.WIDE * SPARE], 1)
+    how = dict(mass=0.55, stiff=0.9, firm=14, thick=0.007, rub=35.0, quality=9, air=1.5, cut=long)
+    got = K.hang("wool", name, rows, K.sheet(m, r), [(a_, f_, np.repeat(np.asarray(c_, np.float32)[None], n, 0), t_) for a_, f_, c_, t_ in o], held, n, **how)
     np.savez(f"{WORK}/beds/{name}.npz", at=got[-1], size=np.array([m, r]), P=P, G=G)
     print(f"{name}: laid, {body.min(0).round(2)} {body.max(0).round(2)}, cloth {got[-1].min(0).round(2)} {got[-1].max(0).round(2)}", flush=True)
 
@@ -246,7 +254,7 @@ def pack():
             continue
         z = np.load(path)
         m, r = map(int, z["size"])
-        x = F.smoothed(z["at"].astype(float), K.sheet(m, r), 1)
+        x = F.smoothed(z["at"].astype(float), K.sheet(m, r), 3, 0.5)
         g = finer(x, m, r)
         r2, m2 = g.shape[:2]
         co = over_rail(g.reshape(-1, 3))
@@ -299,7 +307,7 @@ def pack():
                 ps += hd + [c for c in S.cuffs(b) if "hand_l" in c["bones"]]
             # The jumper they have on, as far down as the blanket may let it be seen.
             g_ = K.Wear("top", canon, b)
-            low = b.head[b.at["spine_03"], 2] - 0.05
+            low = b.head[b.at["spine_03"], 2] - 0.30
             on = np.array([g_.co[p, 2].min() > low or (("hand_l" in out) and g_.co[p, 0].min() > 0.16) for p in g_.cut.faces])
             c_, f2, used = S._only(g_.co, g_.cut.faces, on)
             wr = np.sin(c_[:, 2] * 95 + np.sin(c_[:, 0] * 30) * 2) * np.sin(c_[:, 0] * 60 + c_[:, 1] * 45)

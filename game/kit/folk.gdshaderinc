@@ -2,7 +2,7 @@
 // where each corner of them is in each; heads, hands and shoes hang from a few bones. Nothing is worked out by the processor but which picture it is.
 #include "res://kit/air.gdshaderinc"
 uniform sampler2D bones : repeat_disable, filter_nearest;
-uniform float walks = 24.0; // the first picture of somebody walking
+uniform float walks = 20.0; // the first picture of somebody walking
 uniform float paced = 20.0; // and how many there are of it
 instance uniform vec4 now : instance_index(0);     // two pictures, how far from the one to the other, and how much of the next line there is
 instance uniform vec4 then : instance_index(1);    // the same for what they were doing before; and how far they sit

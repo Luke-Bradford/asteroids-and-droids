@@ -49,12 +49,18 @@ All of it by script, in game/tools, and none of what comes out is in git:
 1. `blender/folk_bodies.py`: ten bodies out of MPFB 2, a Blender add-on, each scaled to its height, with a skeleton and with the eyelids most of the way down.
 2. `blender/folk_cut.py`: a jumper and trousers cut out of a body. All ten have the same corners in the same order, so what is cut once fits all.
 3. `blender/folk_pose.py`: how each stands, sits, gets up and walks. Own work: figures for hips, feet and hands, and the joints follow.
+   Two of them, f and i, can also lean: a flat right hand put on something 0.90 m high, the weight on one leg, the head down (`Way.leans`).
 4. `blender/folk_cloth.py`: trousers, then jumper over them, worked out as cloth over twenty seconds of going about. Then what that does not know:
    a jumper hangs from the chest and the shoulder blades and gathers at its welt, there is an arm in each sleeve, and trousers go over boots. A blanket is first laid round
    what they have on, for each picture, from the neck down, and then let go of as cloth: a hand has its edge, the shoulders keep it, and the rest
    falls on to whatever is under it. Without the first of the two it bunched up and never settled.
+   Standing, it is laid differently: over the shoulders and down the upper arms, its edges brought to the hand at the breast, one side further down than
+   the other, narrower at the hem than at the elbows. `throw` lays it and `upright` lets it fall.
+   Trousers are creased where trousers are: out from the crotch, behind the knee, and in a break over the shoe. Their hem is open, and the shoe comes out of it.
 5. `folk_threads.py`: knitting, thermal, drill and blanket wool, drawn stitch by stitch; darns, patches, a name tape. `blender/folk_hair.py`: hair and caps.
 6. `blender/folk_small.py`: collars, cuffs, socks, slippers, boots, a cup. `blender/folk_beds.py`: those still asleep, and beds that somebody has left.
+   A blanket has a sixth more length than the bed it covers, or it lies from shoulder to hip like a board and whoever is under it looks boxed. Three lie on
+   their backs, three on their sides or their faces, and one is about to wake; the three whose heads show from the foot of the bed as well are dealt twice as often.
 7. `blender/folk_pack.py`, then `folk_make.gd`: into what the game loads. Where every corner of the cloth is goes on a page, picture by picture, and
    `kit/folk_cloth.gdshader` reads it; heads, hands and shoes hang from a few bones on a second, very small page.
 
@@ -66,6 +72,11 @@ FOLK_WORK=<folder> blender -b -P game/tools/blender/folk_pack.py -- a       (eac
 python game/tools/folk_threads.py; python game/tools/blender/folk_hair.py game/assets/models/folk/strands.png
 FOLK_WORK=<folder> godot --headless --path game -s tools/folk_make.gd
 ```
+
+Their clothes as they sit are from an earlier run of the same script than their clothes as they stand. A run from nothing makes all of it again, and those
+who sit will then have other folds than they have now.
+
+Do their feet slide? `godot --headless --path game -s dev/folk_feet.gd` sends each of the ten over a floor and says how far a sole that is down moves.
 
 ## What is whose
 

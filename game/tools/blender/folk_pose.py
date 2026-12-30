@@ -55,7 +55,9 @@ STAND = dict(
     # Hands are told from the breastbone; which way the fingers point, and which way the palm looks.
     hand_l=V(0.27, -0.02, -0.52), hand_r=V(-0.27, -0.02, -0.52), elbow_l=V(0.5, 0.8, -0.2), elbow_r=V(-0.5, 0.8, -0.2),
     point_l=V(0.02, -0.12, -1), point_r=V(-0.02, -0.12, -1), palm_l=V(-1, 0.25, 0), palm_r=V(1, 0.25, 0),
-    curl_l=V(22, 28, 18), curl_r=V(22, 28, 18), thumb_l=V(8, 10, 10), thumb_r=V(8, 10, 10), shrug=V(0, 0, 0), sat=V(0, 0, 0))
+    curl_l=V(22, 28, 18), curl_r=V(22, 28, 18), thumb_l=V(8, 10, 10), thumb_r=V(8, 10, 10), shrug=V(0, 0, 0), sat=V(0, 0, 0),
+    # How far the fingers are drawn together; and a hand that is put on something: where its wrist is, in the room, and how much it goes by that.
+    shut_l=V(0, 0, 0), shut_r=V(0, 0, 0), put=V(-0.20, -0.45, 0.94), leans=V(0, 0, 0))
 
 
 def but(p, **k):
@@ -105,11 +107,24 @@ SAT_ARMS = {
 }
 
 
+# And when they are on their feet: shoulders let hang, elbows in at the ribs, and no hand that has nothing to hold.
+UPRIGHT = {
+    "holds": dict(hand_r=V(0.030, -0.185, -0.085), elbow_r=V(-0.30, 0.22, -1), elbow_l=V(0.34, 0.25, -1)),
+    "both": dict(hand_r=V(0.03, -0.185, -0.135), elbow_r=V(-0.34, 0.20, -1), elbow_l=V(0.34, 0.20, -1)),
+    # The right hand lies round the left sleeve above the elbow; the left one is under the right arm.
+    "hugs": dict(hand_r=V(0.118, -0.158, -0.115), point_r=V(0.96, 0.06, 0.20), palm_r=V(0.10, 1, -0.05), elbow_r=V(-0.42, -0.10, -1), curl_r=V(34, 40, 24), thumb_r=V(12, 14, 12), shut_r=V(1.5, 0, 0),
+                 hand_l=V(-0.108, -0.150, -0.170), point_l=V(-0.66, 0.68, 0.30), palm_l=V(0.70, 0.62, 0), elbow_l=V(0.42, -0.10, -1), curl_l=V(38, 45, 30), shut_l=V(1, 0, 0)),
+}
+SLOPE = V(-0.013, 0, 0)
+# How high a counter is.
+COUNTER = 0.90
+
+
 class Way:
     """One person's way of standing, sitting and walking. `stoop`: how far bent; `rests`: which leg they stand on, 1 the left; `wide`: their feet;
     `down`: how far they look down; `side`: how far the head hangs to one side."""
 
-    def __init__(self, arms, stoop=0.0, rests=1, wide=1.0, down=0.0, side=0.0, lean=0.0, knees=1.0, step=0.47, free=None):
+    def __init__(self, arms, stoop=0.0, rests=1, wide=1.0, down=0.0, side=0.0, lean=0.0, knees=1.0, step=0.47, free=None, leans=False):
         r = rests
         a = ARMS[arms]
         self.arms, self.stoop, self.step, self.rests = arms, stoop, step, rests
@@ -130,6 +145,8 @@ class Way:
                 neck=V(15 + 10 * stoop + down * 0.4, side * 0.5, 0), head=V(-14 - 18 * stoop - 4 * lean + down * 0.6, side, 3 * r), foot_l=V(d + 0.01, -self.ahead - 0.02 * r, 0), foot_r=V(-d - 0.01, -self.ahead + 0.02 * r, 0),
                 way_l=V(0, 0, 9), way_r=V(0, 0, -11), sat=V(1, 0, 0), knee_l=V(0.16 * knees, -1, 0.9), knee_r=V(-0.16 * knees, -1, 0.9))
         self.sit = but(q, **{**a, **SAT_ARMS[arms]})
+        self.stand = but(self.stand, shrug=SLOPE, **UPRIGHT.get(arms, {}))
+        self.leans_ = leans
 
     # --- the four things they do, `u` from nought to one
 
@@ -140,8 +157,16 @@ class Way:
         p = self.stand
         r = self.rests
         s = but(p, hips=p["hips"] + V(-0.034 * r * go + 0.004 * math.sin(2 * w + 1), 0.006 * math.sin(w + 0.6), 0), pelvis=p["pelvis"] * (1, 1 - 1.15 * go, 1 - 0.7 * go), spine=p["spine"] * (1, 1 - 1.15 * go, 1 - 0.7 * go) + V(0.8 * math.sin(w + 2), 0, 0),
-                chest=p["chest"] * (1, 1 - 0.8 * go, 1 - 0.5 * go) + V(-1.5 * self.breath(2 * u), 0, 0), neck=p["neck"] + V(0.7 * self.breath(2 * u), 0, 0), head=p["head"] + V(1.4 * math.sin(w + 4), 0.8 * math.sin(w + 1), 2.6 * math.sin(w + 2.4)), shrug=V(0.007 * self.breath(2 * u), 0, 0))
+                chest=p["chest"] * (1, 1 - 0.8 * go, 1 - 0.5 * go) + V(-1.5 * self.breath(2 * u), 0, 0), neck=p["neck"] + V(0.7 * self.breath(2 * u), 0, 0), head=p["head"] + V(1.4 * math.sin(w + 4), 0.8 * math.sin(w + 1), 2.6 * math.sin(w + 2.4)), shrug=p["shrug"] + V(0.007 * self.breath(2 * u), 0, 0))
         return s
+
+    def leans(self, u):
+        """The right hand flat on the edge of a counter, and whoever it is hangs on that arm, on one leg, and looks at nothing. The feet are where they were."""
+        w = TAU * u
+        p, b = self.stand, self.breath(2 * u)
+        return but(p, hips=p["hips"] + V(0.014 * self.rests, 0.030, 0), pelvis=V(13, -4.0 * self.rests, 5), spine=V(13 + 0.6 * math.sin(w), -2.5, 3), chest=V(12 - 1.4 * b, -3.0, 5), neck=V(17 + 0.7 * b, -2, 0), head=V(13 + 1.6 * math.sin(w + 4), -4 + 0.8 * math.sin(w + 1), 4 + 2.4 * math.sin(w + 2.4)),
+                   shrug=V(0.004 + 0.007 * b, 0, 0), leans=V(1, 0, 0), put=V(-0.215, -0.455, COUNTER + 0.036), point_r=V(0.10, -1, 0.06), palm_r=V(0, 0, -1), elbow_r=V(-0.75, 0.55, -0.35), curl_r=V(2, 6, 5), thumb_r=V(-6, 2, 2), shut_r=V(0.35, 0, 0),
+                   **(dict(hand_l=V(0.25, -0.33, -0.40), point_l=V(0.0, -0.72, -0.75), palm_l=STAND["palm_l"], elbow_l=STAND["elbow_l"], curl_l=V(24, 32, 20), shut_l=V(0.6, 0, 0)) if self.arms == "hugs" else {}))
 
     def offers(self, u):
         """The left hand held out to somebody, wrist up. The right one keeps the cup."""
@@ -195,10 +220,9 @@ class Way:
             long = s * 2 * down
             if t < down:  # on the floor, and going back with it
                 y, z, pitch = -long / 2 + long * t / down, 0.0, 10 * (1 - ease(t / 0.10)) - 24 * ease((t - 0.50) / 0.16)
-                z = 0.028 * ease((t - 0.50) / 0.16) * 0.7
             else:
                 v = (t - down) / (1 - down)
-                y, z = long / 2 - long * (v - math.sin(TAU * v) / TAU * 0.55), 0.020 * (1 - v) + 0.040 * math.sin(math.pi * v)
+                y, z = long / 2 - long * (v - math.sin(TAU * v) / TAU * 0.55), 0.046 * math.sin(math.pi * v)
                 pitch = -24 * (1 - ease(v / 0.55)) + 10 * ease((v - 0.45) / 0.55)
             q[k] = V(0.085 * x, y - 0.03, z)
             q["way_l" if x > 0 else "way_r"] = V(pitch, 0, 8 * x)
@@ -237,7 +261,7 @@ class Rig:
         pel = bent(p["pelvis"])
         ankle = {}
         for k in "lr":
-            f = bent(p[f"way_{k}"])
+            f = bent(p[f"way_{k}"] * (-1, 1, 1))  # more than nought: toes up
             rest = H[at[f"foot_{k}"]]
             heel = V(rest[0], rest[1] + 0.035 * s, 0)
             ball = H[at[f"ball_{k}"]] * (1, 1, 0)
@@ -280,13 +304,15 @@ class Rig:
             sh, el, ha = (at[n] for n in (f"upperarm_{k}", f"lowerarm_{k}", f"hand_{k}"))
             after(f"upperarm_{k}")
             l1, l2 = np.linalg.norm(H[el] - H[sh]), np.linalg.norm(H[ha] - H[el])
-            e, w = two(P[sh], breast + chest @ (p[f"hand_{k}"] * s), chest @ p[f"elbow_{k}"], l1, l2)
+            put = p["leans"][0] if k == "r" else 0.0
+            by = part_turn(chest, 1 - put) if put else chest
+            e, w = two(P[sh], (breast + chest @ (p[f"hand_{k}"] * s)) * (1 - put) + p["put"] * put, chest @ p[f"elbow_{k}"], l1, l2)
             h = np.cross(e - P[sh], w - e)
             h0 = self.hinge["arm_" + k]
             G[sh] = frame(e - P[sh], h) @ frame(H[el] - H[sh], h0).T
             P[el], P[ha] = e, w
             low = frame(w - e, h) @ frame(H[ha] - H[el], h0).T
-            hand = frame(chest @ p[f"point_{k}"], chest @ p[f"palm_{k}"]) @ self.hinge["hand_" + k].T
+            hand = frame(by @ p[f"point_{k}"], by @ p[f"palm_{k}"]) @ self.hinge["hand_" + k].T
             # The forearm turns with the hand, most of the way, about its own length.
             d = (w - e) / np.linalg.norm(w - e)
             r = hand @ low.T
@@ -298,8 +324,10 @@ class Rig:
             G[ha] = hand
             fing, palm = self.hinge["hand_" + k][:, 0], self.hinge["hand_" + k][:, 1]
             bend = np.cross(fing, palm)
+            along = {n: H[at[f"{n}_02_{k}"]] - H[at[f"{n}_01_{k}"]] for n in ("index", "middle", "ring", "pinky")}
+            aside = {n: math.degrees(math.atan2(v @ bend, v @ fing)) for n, v in along.items()}
             for n, more in (("index", 0.92), ("middle", 1.0), ("ring", 1.05), ("pinky", 1.10)):
-                r = hand
+                r = hand @ turn(np.cross(fing, bend), (aside["middle"] - aside[n]) * p[f"shut_{k}"][0])
                 for j in range(3):
                     r = r @ turn(bend, p[f"curl_{k}"][j] * more)
                     after(f"{n}_0{j + 1}_{k}", r)
@@ -323,7 +351,7 @@ class Rig:
             G[ca] = frame(an - kn, h) @ frame(H[fo] - H[ca], np.cross(H[fo] - H[ca], ahead)).T
             P[fo] = an
             G[fo] = f
-            after(f"ball_{k}", f if p[f"way_{k}"][0] >= 0 else turn(V(*(f @ V(1, 0, 0))), -p[f"way_{k}"][0]) @ f)
+            after(f"ball_{k}", f if p[f"way_{k}"][0] >= 0 else turn(V(*(f @ V(1, 0, 0))), p[f"way_{k}"][0]) @ f)
         return np.array(P), np.array(G)
 
     def under(self):
@@ -356,9 +384,9 @@ WAYS = {
     "c": Way("cup", stoop=0.2, rests=-1, wide=1.1, down=10, lean=0.8),
     "d": Way("holds", stoop=0.25, rests=1, wide=0.75, down=12, side=-4, knees=0.5),
     "e": Way("holds", stoop=0.85, rests=-1, wide=1.2, down=6, side=2, lean=0.3, knees=1.3, step=0.40),
-    "f": Way("over", stoop=0.2, rests=1, wide=1.1, down=3),
+    "f": Way("over", stoop=0.2, rests=1, wide=1.1, down=3, leans=True),
     "g": Way("both", stoop=0.7, rests=1, wide=1.0, down=12, side=-3, lean=0.9, knees=1.1),
     "h": Way("over", stoop=0.05, rests=-1, wide=0.8, down=5, side=5, knees=0.6),
-    "i": Way("hugs", stoop=0.1, rests=1, wide=1.3, down=8, lean=0.7, knees=1.3),
+    "i": Way("hugs", stoop=0.1, rests=1, wide=1.3, down=8, lean=0.7, knees=1.3, leans=True),
     "j": Way("holds", stoop=0.2, rests=-1, wide=0.8, down=10, side=4, knees=0.5),
 }

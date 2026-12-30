@@ -26,11 +26,14 @@ import folk_small as S  # noqa: E402
 
 V = Q.V
 WORK, OUT = F.WORK, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "models", "folk")
-ALONG = 4096
+ALONG, MOST_LINES = 4096, 5
 # Of each thing they do so many pictures are kept: a little over three a second, and more where somebody moves faster.
-KEYS = {"stand": 24, "walk": 20, "sit": 18, "rise": 24}
+KEYS = {"stand": 20, "walk": 20, "sit": 18, "rise": 24}
 ONCE = {"rise": 24, "offers": 14}  # these do not come round
 BONES = ["spine_03", "neck_01", "head", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "foot_l", "foot_r", "ball_l", "ball_r", "cup", "turns"]
+# Whoever puts a hand flat on something has fingers that move, after all the others. Everybody else's are shut as they are when they stand.
+LEANS = 12
+FINGERS = [f"{n}_0{j}_r" for n in ("thumb", "index", "middle", "ring", "pinky") for j in (1, 2, 3)]
 # How much of a turn of the shoulders, and of the head, each part of somebody goes with.
 TURNS = {"spine_01": (0.33, 0), "spine_02": (0.66, 0), "neck_01": (1, 0.5), "head": (1, 1), "pelvis": (0, 0), "Root": (0, 0)}
 KINDS = ["top", "low", "wool"]
@@ -61,7 +64,7 @@ def kept(x, part, away, name):
         out = out - away
     if name not in ONCE:
         u = (np.arange(n) / n).reshape(-1, *[1] * (x.ndim - 1))
-        out = out - (x[f + m] - x[f]) * u
+        out = out - (x[min(f + m, len(x) - 1)] - x[f]) * u
     return out
 
 
@@ -205,8 +208,14 @@ class Clothes:
             z = np.load(path)
             if kind == "wool":
                 m, r = map(int, z["size"][:2])
+                x, room = z["at"], (MOST_LINES * ALONG - sum(q.shape[1] for q in self.pages)) // r
+                if m > room:  # a line more on the page for a few corners is a megabyte or two for nothing
+                    a = np.linspace(0, m - 1.0001, room)
+                    i, f = a.astype(int), (a % 1)[None, None, :, None]
+                    x = x.reshape(len(x), r, m, 3)
+                    x, m = (x[:, :, i] * (1 - f) + x[:, :, i + 1] * f).reshape(len(x), -1, 3).astype(np.float32), room
                 self.sheet = (m, r, *z["size"][2:])
-                faces, x = K.sheet(m, r), z["at"]
+                faces = K.sheet(m, r)
                 x = np.concatenate([np.repeat(x[:1], int(z["first"]), 0), x])
                 times = 1
             else:
@@ -264,7 +273,7 @@ def cloth_shape(c, normals):
         x0, g = page[0], KINDS.index(kind)
         if kind == "wool":
             m, r, wide, high = c.sheet
-            th = 0.0095 if wide < 1 else 0.006 if high < 1 else 0.0035  # folded, it is as thick as its folds
+            th = 0.0095 if wide < 1 else 0.006 if high < 1.05 else 0.0035  # folded, it is as thick as its folds
             u, v = np.meshgrid(np.linspace(0, wide, m), np.linspace(0, high, r))
             u, v = u.ravel(), v.ravel()
             nc, nt = np.concatenate(near_co), np.concatenate(near_t)
@@ -315,7 +324,7 @@ def cloth_shape(c, normals):
             rim = list(range(m)) + [j * m + m - 1 for j in range(1, r)] + [(r - 1) * m + i for i in range(m - 2, -1, -1)] + [j * m for j in range(r - 2, 0, -1)]
             rim = np.array(rim + rim[:1])
             q = len(rim)
-            along = np.arange(q) * K.CELL
+            along = np.arange(q) * wide / (m - 1)
             for s0, s1 in ((-th, th),):
                 cc = np.concatenate([rim, rim])
                 f = [(i, i + q, i + 1 + q, i + 1) for i in range(q - 1)]
@@ -381,6 +390,8 @@ def bones_page(b, rig, way, P, G, part, away):
     """For every picture, where each of BONES takes whatever it holds: three lines of a matrix each."""
     f = len(P)
     M = np.zeros((f, len(BONES), 3, 4))
+    P0, G0 = rig.pose(way.stands(0))
+    hand, flat = b.at["hand_r"], range(part["to"][0][0], sum(part["leans"][0]) + 1) if way.leans_ else ()
     for j, n in enumerate(BONES):
         if n == "cup":
             for i in range(f):
@@ -396,8 +407,13 @@ def bones_page(b, rig, way, P, G, part, away):
             M[:, j, :, 3] = P[:, b.at["neck_01"]]
         else:
             i = b.at[n]
-            M[:, j, :, :3] = G[:, i]
-            M[:, j, :, 3] = P[:, i] - np.einsum("fxy,y->fx", G[:, i], b.head[i])
+            Gi, Pi = G[:, i].copy(), P[:, i].copy()
+            if n in FINGERS:
+                shut = np.array([q not in flat for q in range(f)])
+                Gi[shut] = G[shut, hand] @ (G0[hand].T @ G0[i])
+                Pi[shut] = P[shut, hand] + G[shut, hand] @ (G0[hand].T @ (P0[i] - P0[hand]))
+            M[:, j, :, :3] = Gi
+            M[:, j, :, 3] = Pi - np.einsum("fxy,y->fx", Gi, b.head[i])
     # Everything they do is told from where they stand, as the clothes are.
     q = M.copy()
     out = clips_m(q, part, away)
@@ -439,10 +455,13 @@ def hands(b, rig, posed):
         rest = np.where((wl < 0.35)[:, None], (done - P[i]) @ G[i] + b.head[i], co)
         t = np.clip((wl - 0.05) / 0.3, 0, 1)[:, None]
         rest = ((done - P[i]) @ G[i] + b.head[i]) * (1 - t) + co * t
+        moves = {n: w[:, b.at[n]] for n in FINGERS if n in BONES and k == "r"}
+        if moves:
+            rest = co
         c2, f, used = S._only(rest, c.faces, [on[p].all() for p in c.faces])
         nail = np.zeros(len(b.co))
         nail[b.group["fingernails"]] = 1
-        p = S.piece(c2, f, c2[:, [0, 2]], c.on(nail)[used] * 0.35, {f"lowerarm_{k}": wl[used], f"hand_{k}": 1 - wl[used]}, "skin")
+        p = S.piece(c2, f, c2[:, [0, 2]], c.on(nail)[used] * 0.35, {f"lowerarm_{k}": wl[used], f"hand_{k}": 1 - wl[used] - sum(q[used] for q in moves.values()), **{n: q[used] for n, q in moves.items()}}, "skin")
         out.append(p)
     return out
 
@@ -573,6 +592,9 @@ def pack(k):
     away = V(0, way.ahead * rig.s, 0)
     if "offers" in part:
         KEYS["offers"] = ONCE["offers"]
+    if way.leans_:
+        KEYS["leans"] = LEANS
+        BONES.extend(FINGERS)
     c = Clothes(k, canon, b, rig, part, away)
     nn = c.normals()
     M = bones_page(b, rig, way, P, G, part, away)
