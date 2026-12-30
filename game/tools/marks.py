@@ -2948,29 +2948,30 @@ def wiped_glass(w=1040, h=184, dots=4):
     r, a = np.hypot(x, y), np.degrees(np.arctan2(x, y))
     clean = np.clip((r - 13) / 1.5, 0, 1) * np.clip((52 - r) / 1.0, 0, 1) * np.clip((62 - np.abs(a)) / 2.0, 0, 1)
     bank = np.exp(-((np.abs(a) - 63) / 2.6) ** 2) * (r < 53) + np.exp(-((r - 53) / 1.3) ** 2) * (np.abs(a) < 64)
-    dust = 0.13 * (0.40 + 1.2 * noise(w, h, 90, 4)) + 0.10 * noise(w, h, 5, 2)
+    dust = 0.05 * (0.30 + 1.2 * noise(w, h, 90, 4)) + 0.04 * noise(w, h, 5, 2)
     arcs = 0.10 * np.clip(noise(w, h, 60, 2) * 2 - 0.8, 0, 1) * (np.sin(r * 5.1) > 0.75)
     edge = np.clip(1 - np.minimum(np.minimum(np.arange(w), w - 1 - np.arange(w))[None], np.minimum(np.arange(h), h - 1 - np.arange(h))[:, None]) / 14, 0, 1)
-    a = np.clip(dust * (1 - 0.92 * clean) + 0.26 * bank * noise(w, h, 9, 2) + arcs * clean + 0.25 * edge, 0, 0.75)
+    a = np.clip(dust * (1 - 0.92 * clean) + 0.16 * bank * noise(w, h, 9, 2) + arcs * clean + 0.22 * edge, 0, 0.75)
     return Image.fromarray(np.dstack([np.full((h, w), v, np.float32) for v in (104, 98, 86)] + [a * 255]).astype(np.uint8))
 
 
 def hauler():
     """On H-4. Sizes are in millimetres, at three or six dots to each: see put() in tools/blender/hauler.py."""
-    yield "swl", words(["SWL", "400 KG"], STENCIL, tall(47, 4), CREAM, much=0.16, spread=2, gap=0.88)
-    yield "clear", words(["KEEP", "CLEAR"], STENCIL, tall(33, 4), CREAM, much=0.18, spread=2, gap=0.86)
-    yield "knocks", words(["elbow", "knocks"], HAND, tall(27, 4), (150, 146, 134), much=0.10, gap=0.90)
+    yield "swl", words(["SWL", "400 KG"], STENCIL, tall(47, 4), (138, 131, 110), much=0.16, spread=2, gap=0.88)
+    yield "clear", words(["KEEP", "CLEAR"], STENCIL, tall(33, 4), (138, 131, 110), much=0.18, spread=2, gap=0.86)
+    yield "knocks", words(["elbow", "knocks"], HAND, tall(27, 4), (118, 115, 105), much=0.12, gap=0.90)
     for k in (1, 2):
         yield f"greased{k}", pin_grease(700 + k, 360, 320, run=0.4 + 0.5 * k)
     yield "rub1", door_struck(711, 760, 260, 10)
     yield "rub2", door_struck(712, 560, 200, 5)
     yield "scores", slid_over(714, 900, 220)
     yield "bars", pinch_bars()
-    yield "range", words(["0.3 - 9 M"], STENCIL, tall(20, 5), CREAM, much=0.10, spread=1)
+    yield "range", words(["0.3 - 9 M"], STENCIL, tall(20, 5), (138, 131, 110), much=0.10, spread=1)
     yield "wiped", wiped_glass()
-    yield "step", words(["NO STEP"], STENCIL, tall(44, 3), CREAM, much=0.30, spread=2)
-    yield "tare", words(["TARE 1.9 T"], STENCIL, tall(44, 3), CREAM, much=0.36, spread=2)
+    yield "step", words(["NO STEP"], STENCIL, tall(44, 3), (138, 131, 110), much=0.30, spread=2)
+    yield "tare", words(["TARE 1.9 T"], STENCIL, tall(44, 3), (138, 131, 110), much=0.36, spread=2)
     yield "shoved", door_struck(716, 1200, 200, 26)
+    yield "wall", words(["11.0-16  LOAD 900 KG"], BOLD, tall(17, 4), (58, 56, 52), much=0.25)
     yield "ran", runs(717, 420, 260)
     yield "boots", kicked_at(718, 620, 200)
 
