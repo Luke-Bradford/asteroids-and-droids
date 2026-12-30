@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from parts import FACE, squared, shell, soften  # noqa: E402
-from shapes import Piece, at, export, start  # noqa: E402
+from shapes import Piece, Vector, at, export, start  # noqa: E402
 
 UP = -90
 # The run, as mill/mill_run.gd has it: up the aisle past the mouth of every drum, then over to the middle of the door.
@@ -118,10 +118,15 @@ def sled():
         shell(p, "oxide" if s < 0 else "ceramic", at(s * 1.252, 0.302, 0, 90 * s), (0.92, 0.085, 0.030), 0.035, 0.012)
         for z in (-1, 1):  # skirts, that keep the grit out of the gap; one has been changed
             w = at(s * 0.52, 0.180, z * 0.622, 0 if z > 0 else 180)
-            shell(p, "liner_dark" if (s, z) == (1, 1) else "ceramic", w, (0.66, 0.215, 0.036), 0.05, 0.013)
-            shell(p, "shadow", w @ at(0, 0.035, 0.0185), (0.34, 0.040, 0.004), 0.019, 0)
-            for x in (-0.28, 0.28):
-                p.lathe("steel", w @ at(x, -0.065, 0.018, 0, FACE), [(0, 0), (0.013, 0), (0.013, 0.004), (0, 0.005)], 12)
+            shell(p, "steel" if (s, z) == (1, 1) else "liner_dark", w @ at(0, 0, -0.012), (0.66, 0.200, 0.006), 0.012, 0.002)
+            for x, y in [(x, y) for x in (-0.300, 0.300) for y in (-0.075, 0.005)] + [(x + d, -0.035) for x in (-0.185, 0.185) for d in (-0.030, 0.030)]:
+                p.lathe("steel", w @ at(x, y, -0.009 if abs(x) > 0.25 else -0.003, 0, FACE), [(0.0075, 0), (0.0075, 0.007), (0.0064, 0.008), (0, 0.008)], 6)
+            # What it is drawn by: a bar bent out from the slab and sleeved, where a hand finds it without looking.
+            p.pipe("steel", [w @ Vector(q) for q in ((-0.185, -0.035, -0.009), (-0.185, -0.035, 0.030), (-0.185, 0.045, 0.052), (0.185, 0.045, 0.052), (0.185, -0.035, 0.030), (0.185, -0.035, -0.009))], 0.0095, 0.026, 12)
+            p.lathe("red", w @ at(0, 0.045, 0.052, 0, 0, 90), [(0.0095, -0.128), (0.0135, -0.127), (0.0140, -0.124), (0.0140, 0.124), (0.0135, 0.127), (0.0095, 0.128)], 16)
+            for x in (-0.185, 0.185):
+                shell(p, "steel", w @ at(x, -0.035, -0.006), (0.088, 0.044, 0.006), 0.006, 0.001)  # a foot for each end, bolted through the plate, and its weld
+                p.lathe("steel", w @ at(x, -0.035, -0.003, 0, FACE), [(0.0150, 0), (0.0095, 0.0060)], 14)
             p.box("iron", at(s * 1.02, 0.45, z * 0.575), (0.12, 0.13, 0.045), 0.015)  # a stake, to keep a load on
         for x in (0.14, 0.42, 0.70, 0.98):  # low ribs bars lie across, worn bright
             p.slab("steel", at(s * x, 0.398, 0), soften([(-0.036, 0), (0.036, 0), (0.026, 0.038), (-0.026, 0.038)], 0.008), 1.02, 0.008)
