@@ -44,8 +44,8 @@ const ROOM := "forty_room"
 const SHUTS := MillGateRoom.SHUTS
 ## The lamp on the table, what comes out of its open end and what comes through the sleeve; and the one clipped to a post, where the writing goes on.
 const LAMP := Vector3(1.63, 1.12, 3.55)
-const CLIP := Vector3(-2.80, 2.42, 2.54)
-const WRITES := Vector3(-3.5, 2.36, 2.72)
+const CLIP := Vector3(1.79, 2.71, 1.22)
+const WRITES := Vector3(2.44, 2.33, 0.75)
 ## How brightly the room's own lamps burn with one up, and with all of them.
 const NIGHT := Vector2(0.30, 1.0)
 ## How far off talk is heard, and how often there is any; and between one breath of the room and the next.

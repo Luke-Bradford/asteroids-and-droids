@@ -58,7 +58,7 @@ SUMS          39 asleep give off some 100 W, what leaks in round the covers 600 
 WHY SO        Nobody knew how long. So nothing was used that could run out, and nothing was thrown away.
 WHO MINDED IT Whoever had the day: look at all forty, feel their feet, water, cold, air, the pot twice, turn one row, then your stroke, wake the next.
 THE WRITING   A stroke for a day, seven to a week, a week to a centimetre. A year is half a metre. Round the four walls it is 51 metres: so it goes
-              round once in a hundred years, and by the door, over the first bed, it has started on a second line. Every fortieth stroke
+              round once in a hundred years, and at the right of the door, where it began, it has started on a second line. Every fortieth stroke
               leans the same way. Over each year is its number, and a word if there was one to say.
 A HUNDRED YEARS LATER   Clean. The paint is through to the metal at the edge of every upper berth, where a hand took hold to look in. The floor is
               worn in one line, down and back. One pump of the two is a box of parts for the other. All the stools were made here.

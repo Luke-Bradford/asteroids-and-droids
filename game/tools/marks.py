@@ -2670,8 +2670,9 @@ def forty_room():
         return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS)
     yield "day", sheet([(t, 26, 74 + k * 62, "Okafor") for k, t in enumerate(("whoever has the day", "look at all forty", "feel their feet", "water. cold. air", "the pot twice", "turn one row", "then your stroke", "wake the next at six"))], 640, 560, 81)
     yield "left", sheet([("told by Reyes", 22, 66, "Ines"), ("cock 14 drips", 22, 128, "Ines"), ("cup under it", 22, 186, "Ines")], 470, 220, 82, (176, 170, 150))
-    yield "page1", sheet([("turned the left side", 18, 60, "Yusuf"), ("Blom warm at the feet", 18, 122, "Yusuf"), ("so I put wool on her", 18, 184, "Yusuf"), ("nothing at the door", 18, 246, "Yusuf"), ("OKAFOR next", 18, 330, "HAAKON")], 560, 420, 83, (200, 192, 168))
-    yield "page2", sheet([("she got up well", 18, 60, "HAAKON"), ("two cups", 18, 122, "HAAKON"), ("lamp again", 18, 184, "HAAKON")], 560, 420, 84, (200, 192, 168))
+    ink = (40, 40, 52)  # on the paper of the book itself
+    yield "page1", pencil(700, 500, 83, lambda c: [c.write(t, 10, 60 + k * 82, "Yusuf" if k < 4 else "HAAKON") for k, t in enumerate(("turned the left side", "Blom warm at the feet", "so I put wool on her", "nothing at the door", "OKAFOR next"))], ink, 0.0, 1.9).resize((490, 350), Image.LANCZOS)
+    yield "page2", pencil(700, 500, 84, lambda c: [c.write(t, 10, 60 + k * 82, "HAAKON") for k, t in enumerate(("she got up well", "two cups", "lamp again"))], ink, 0.0, 1.9).resize((490, 350), Image.LANCZOS)
     yield "store", words(["STORM ROOM"], STENCIL, 150, (74, 80, 78), much=0.36, spread=3)
     yield "berths", words(["40 BERTHS"], STENCIL, 96, (74, 80, 78), much=0.36, spread=2)
     yield "water", plate(["In the walls. 9,400 litres", "Boil what comes brown"], CREAM, BLACK, 34, "WATER", much=0.08)
@@ -2690,7 +2691,7 @@ def forty_room():
         d.text((84, 146), ("C", "BAR", "L")[k], font=font(BOLD, 30), fill=BLACK)
         yield f"dial{k}", d_
     for k in range(2):
-        yield f"grip{k}", fainter(handled(500 + k, 260, 260), 0.75)
+        yield f"grip{k}", fainter(handled(500 + k, 260, 260), 0.30)
         yield f"burn{k}", burnt(60 + k, 560, 230)
         yield f"ring{k}", cup_ring(90 + k)
     yield "limed", limed(9, 360, 300)
