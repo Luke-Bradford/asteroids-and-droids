@@ -10,6 +10,7 @@ uniform sampler2D stair : repeat_disable, filter_linear_mipmap, hint_default_bla
 uniform bool by_air = false; // see skin.gdshader
 uniform float across = 24.0;
 uniform float dusty = 1.0;  // how much of that dust there is: people kept some windows clean while they could
+uniform float lit = 0.0;  // how much of the sun stands behind that dust, for whoever looks up through it
 instance uniform float which = 0.0;
 
 void fragment() {
@@ -18,6 +19,7 @@ void fragment() {
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = mix(vec3(0.02, 0.035, 0.035), vec3(0.20, 0.185, 0.16), dust); ALPHA = clamp(mix(0.10, 0.62, dust) + edge * 0.35, 0.0, 0.92);
 	ROUGHNESS = mix(0.06, 0.85, smoothstep(0.05, 0.7, dust)); SPECULAR = 0.6; METALLIC = 0.0;
+	EMISSION = vec3(1.0, 0.94, 0.84) * lit * dust * (0.45 + 0.55 * dust);
 	if (by_air) IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	else IRRADIANCE = vec4(texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on, 1.0);
 }

@@ -225,8 +225,9 @@ def folds(page, folder):
         if not fine:
             own = px
     # Where a cloth lies close over itself, what was found was the other layer of it, facing some other way: there it keeps its own.
-    other = ((px[..., :3] * 2 - 1) * (own[..., :3] * 2 - 1)).sum(2) < 0.45
-    px[other] = own[other]
+    # The less the two agree the more of its own it keeps, or there would be a hard edge round every such place.
+    same = np.clip((((px[..., :3] * 2 - 1) * (own[..., :3] * 2 - 1)).sum(2, keepdims=True) - 0.50) / 0.35, 0, 1)
+    px[..., :3] = own[..., :3] * (1 - same) + px[..., :3] * same
     px = spread_out(px, 8)
     px[..., :3][px[..., :3].sum(2) == 0] = 0.5
     plain = bpy.data.images.new("plain", size, size, alpha=False, is_data=True)
