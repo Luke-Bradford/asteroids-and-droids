@@ -34,7 +34,10 @@ void fragment() {
 	float ribbed = 0.0; if (kind < 0.5 || (kind < 1.5 && johns)) { ribbed = 1.0 - smoothstep(0.052, 0.054, edge); if (ribbed > 0.5) weave = kind < 0.5 ? 1 : 7; }
 	// Cuffs let out, and knitted on again of whatever wool there was.
 	if (kind < 0.5 && ribbed > 0.5 && dice(vec2(seed, 3.0)) < 0.35) col = WOOLS[int(dice(vec2(seed, 4.0)) * 5.99)];
-	vec2 at = UV / ACROSS[weave]; vec4 t = texture(weaves, vec3(at.x, 1.0 - at.y, float(weave))); vec2 lean = (t.rg * 2.0 - 1.0); float shine = 0.0;
+	vec2 at = UV / ACROSS[weave]; vec4 t = texture(weaves, vec3(at.x, 1.0 - at.y, float(weave))); 
+	// Where a jumper is pulled out over a shoulder its stitches would be as big as thumbs: there it is told again at half the size.
+	if (kind < 0.5) { vec3 a = dFdx(VERTEX); vec3 b = dFdy(VERTEX); vec2 c = dFdx(UV); vec2 d = dFdy(UV); float tight = sqrt(abs(c.x * d.y - c.y * d.x) / max(length(cross(a, b)), 1e-12)); t = mix(texture(weaves, vec3(at.x * 2.0, 1.0 - at.y * 2.0, float(weave))), t, smoothstep(0.50, 0.68, tight)); }
+	vec2 lean = (t.rg * 2.0 - 1.0); float shine = 0.0;
 	vec3 view = VIEW; vec3 n = normalize(NORMAL) * other_way;
 	if (kind > 1.5) { // The bed's own blanket: a stripe at either end, and a thinner one by it.
 		float far = min(UV.x, 1.95 - UV.x); float s = smoothstep(0.215, 0.218, far) * smoothstep(0.263, 0.260, far) + smoothstep(0.279, 0.281, far) * smoothstep(0.289, 0.287, far); vec3 stripe = WOOLS[int(dice(vec2(seed, 9.0)) * 5.99)]; col = mix(col, distance(stripe, col) < 0.09 ? col * 0.45 : stripe, s * mix(0.35, 0.75, mist(UV * 9.0 + seed * 3.0)));

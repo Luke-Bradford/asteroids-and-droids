@@ -20,8 +20,11 @@ void fragment() {
 	if (k == 0) {
 		// Skin that has not seen the sun for a hundred years: thin, uneven, redder where blood lies near.
 		float blot = mist(rest.xy * 60.0 + rest.z * 41.0) * 0.55 + mist(rest.zy * 190.0 + rest.x * 90.0) * 0.45; float pore = mist(rest.xy * 1500.0 + rest.z * 900.0);
-		col = mix(vec3(dot(col, vec3(0.3, 0.6, 0.1))), col, 0.86); col *= 0.84 + 0.32 * blot; col = mix(col, col * vec3(1.12, 0.74, 0.70), clamp(shade * 0.75 + of_skin.a * (blot - 0.3), 0.0, 1.0)); lean = vec2(pore - 0.5, mist(rest.yz * 1300.0) - 0.5) * 0.16; r = 0.46 + 0.16 * blot;
-		float h = smoothstep(0.18, 0.62, hair * 0.85 + (mist(rest.xy * 700.0 + rest.z * 500.0) - 0.5) * 0.45 * step(0.02, hair)); col = mix(col, mix(of_hair.rgb * 0.75, vec3(0.135, 0.128, 0.118), of_hair.a * 0.85), h * mix(0.97, 0.84, of_hair.a)); r = mix(r, 0.8, h); sp = mix(sp, 0.2, h);
+		col = mix(vec3(dot(col, vec3(0.3, 0.6, 0.1))), col, 0.86); col *= 0.76 + 0.48 * blot; col = mix(col, col * vec3(1.08, 0.80, 0.76), 0.7 * smoothstep(0.50, 0.75, mist(rest.xy * 24.0 + rest.z * 19.0 + seed))); col = mix(col, col * vec3(1.12, 0.74, 0.70), clamp(shade * 0.75 + of_skin.a * (blot - 0.3), 0.0, 1.0)); lean = vec2(pore - 0.5, mist(rest.yz * 1300.0) - 0.5) * 0.16; r = 0.40 + 0.16 * blot; sp = 0.42;
+		// Lines, across the neck and round the wrist, more of them in whoever is grey; and the spots that come with years.
+		float old = 0.35 + 0.65 * of_hair.a; float line = pow(1.0 - abs(2.0 * mist(vec2(rest.y * 150.0 + 2.0 * mist(rest.xz * 40.0), (rest.x + rest.z) * 14.0 + seed)) - 1.0), 7.0); col *= 1.0 - 0.07 * line * old; lean.y += 0.16 * line * old;
+		col *= 1.0 - 0.14 * of_hair.a * smoothstep(0.80, 0.90, mist(rest.xy * 170.0 + rest.z * 130.0 + seed));
+		float h = smoothstep(0.10, 0.56, hair * 0.85 + (mist(rest.xy * 700.0 + rest.z * 500.0) - 0.5) * 0.45 * step(0.02, hair)); col = mix(col, mix(of_hair.rgb * 0.75, vec3(0.135, 0.128, 0.118), of_hair.a * 0.85), h * mix(0.97, 0.84, of_hair.a)); r = mix(r, 0.8, h); sp = mix(sp, 0.2, h);
 		// Light goes a little way into it and comes out red at the edge of a shadow.
 		col += col * vec3(0.10, 0.02, 0.01);
 	} else if (k == 1) { col = mix(vec3(0.20, 0.17, 0.15), vec3(0.012, 0.009, 0.007), smoothstep(0.15, 0.4, shade)); r = 0.25; }

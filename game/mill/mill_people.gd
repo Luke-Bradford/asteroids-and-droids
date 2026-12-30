@@ -243,7 +243,7 @@ func _looks(dt: float, lamps: Array, turning: float) -> void:
 	var idle := (sin(_age * 0.31 + n) * 0.5 + sin(_age * 0.127 + n * 2.3) * 0.5); idle = signf(idle) * smoothstep(0.35, 0.75, absf(idle)) * 0.42 if turning < 0.2 and _does != "walk" else 0.0
 	var head := clampf(far, -HEAD, HEAD) if far != 0.0 else idle; var body := clampf(far - head, -SHOULDERS, SHOULDERS) + head * 0.12; _off = (clampf(far - head - body, -0.5, 0.5) if _to.is_empty() and not sits else 0.0)
 	# What they cannot turn from they look down from. With no lamp there, somebody now and then looks up, at nothing.
-	var nod := BOWS * near * smoothstep(1.75, 0.7, left + absf(head) + absf(body)) if far != 0.0 else BOWS * 0.7 if _does == "sit" and n % DOZES == 2 else -LIFTS * smoothstep(0.62, 0.92, sin(_age * 0.19 + n * 1.9)) if _does in ["sit", "stand"] else 0.0; if _does == "walk": nod = maxf(nod, BOWS * (0.25 + 0.5 * near))
+	var nod := BOWS * near * smoothstep(1.75, 0.7, left + absf(head) + absf(body)) if far != 0.0 else BOWS * 0.7 if _does == "sit" and n % DOZES == 2 else -LIFTS * smoothstep(0.62, 0.92, sin(_age * 0.19 + n * 1.9)) if _does in ["sit", "stand"] else 0.0; if _does == "walk": nod = maxf(nod, BOWS * (0.35 + 0.85 * near))
 	_nod = lerpf(_nod, nod, 1.0 - exp(-dt * 1.5))
 	_away.x = lerpf(_away.x, body, 1.0 - exp(-dt * 1.7)); _away.y = lerpf(_away.y, head, 1.0 - exp(-dt * 2.6))
 

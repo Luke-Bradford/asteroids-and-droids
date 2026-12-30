@@ -117,7 +117,7 @@ def unwrap(co, faces, seams, grain):
     ob.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0.0)
+    bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", iterations=30, margin=0.0)
     bpy.ops.object.mode_set(mode="OBJECT")
     uv = np.empty(len(me.loops) * 2)
     me.uv_layers[0].data.foreach_get("uv", uv)
