@@ -249,6 +249,33 @@ def clear_of(rows, tree_, by, times=1):
     return q
 
 
+def out_of(rows, ways, tree_, by, reach):
+    """Whatever has something solid still before it, on its way out (`ways`, one for each point), goes on to the far side of that and `by` beyond; what
+    is beside it goes along. Not further than `reach`."""
+    q, n, m = rows.copy(), *rows.shape[:2]
+    for _ in range(5):
+        push = np.zeros((n, m, 1))
+        for j in range(n):
+            for i in range(m):
+                a, d, far = PUT @ Vector(q[j, i]), PUT.to_3x3() @ Vector(ways[j, i]), 0.0
+                if d.length < 0.5:
+                    continue
+                a -= d * by
+                while True:
+                    spot, face, _, on = tree_.ray_cast(a + d * far, d, reach - far)
+                    if spot is None:
+                        break
+                    far += on + 0.0005
+                    if face.dot(d) > 0:
+                        push[j, i] = far
+                    if far >= reach:
+                        break
+        if not push.any():
+            break
+        q += ways * np.maximum(push, smoothed(push, 12))
+    return q
+
+
 def over(rows, flap, under, gap, much, reach=0.06, times=6):
     """What hangs over the rest of the same cloth lies outside all of it, by `gap`: the threads of `flap` over those of `under` (slices across it),
     as far as `much` says for each point. It goes through nowhere, and comes out of its fold in one clean line."""
@@ -320,18 +347,18 @@ def ways_of(ob, names):
         me.attributes.remove(me.attributes[f"to{k}"])
 
 
-def threads(n, step, hem, fine=0):
-    """Which rows of `n` are kept: every `step`th, one more close to either edge where it has a hem, and all of the first `fine`."""
+def threads(n, step, hem, fine=0, also=()):
+    """Which rows of `n` are kept: every `step`th, one more close to either edge where it has a hem, all of the first `fine`, and these `also`."""
     if step == 1:
         return [*range(n)]
-    return sorted({0, *range(fine), *range(1 if hem else 0, n - 1, step), *([n - 2] if hem else []), n - 1})
+    return sorted({0, *range(fine), *also, *range(1 if hem else 0, n - 1, step), *([n - 2] if hem else []), n - 1})
 
 
-def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5), fine=0, ways=()):
-    """Something sewn on the cloth, out of the sheet of marks: `u`, `v` metres across and down it, `w` by `h`, bent as the cloth is there."""
+def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5), fine=0, ways=(), also=(), sunk=None):
+    """Something sewn on the cloth, out of the sheet of marks: `u`, `v` metres across and down it, `w` by `h`, bent as the cloth is there. `sunk`: how far off the cloth it is in the last of `ways`, if that is not seen there."""
     import fit
     n, m = rows.shape[:2]
-    js, is_ = threads(n, step, True, fine), threads(m, step, True)
+    js, is_ = threads(n, step, True, fine, also), threads(m, step, True)
     lies = [(r[np.ix_(js, is_)], facing(r)[np.ix_(js, is_)]) for r in (rows, *ways)]
 
     def spot(a, b, way=0):
@@ -340,7 +367,7 @@ def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5
         i, j = min(int(x), len(is_) - 2), min(int(y), len(js) - 2)
         s, t = x - i, y - j
         mix = lambda g: (g[j, i] * (1 - s) + g[j, i + 1] * s) * (1 - t) + (g[j + 1, i] * (1 - s) + g[j + 1, i + 1] * s) * t
-        return Vector(mix(low) + mix(face) * off)
+        return Vector(mix(low) + mix(face) * (off if sunk is None or way < len(ways) else sunk))
     u0, v0, u1, v1, _ = fit.MARKS[name]
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     at_ = [[(u + (x * c - y * s), v + (x * s + y * c)) for x in ((i / cuts[0] - 0.5) * w for i in range(cuts[0] + 1))] for y in ((j / cuts[1] - 0.5) * h for j in range(cuts[1] + 1))]
@@ -361,13 +388,13 @@ def patch(p, rows, step, wide, high, u, v, w, h, name, off, turn=0.0, cuts=(6, 5
                 l[p.marked].uv = (u0 + (u1 - u0) * a / cuts[0], v1 + (v0 - v1) * b / cuts[1])
 
 
-def stitched(p, rows, name, cells, off, ways=(), rim_=1, bare=None):
+def stitched(p, rows, name, cells, off, ways=(), rim_=1, bare=None, sunk=None):
     """The yarn that holds the binding on, round the three edges that have one: a strip out of the sheet of marks, `cells` squares of the cloth long,
     over and over, and `rim_` wide. Its upper edge is the one towards the middle of the cloth. `bare`: the first
-    row has it too, but for what is between these two shares of its length."""
+    row has it too, but for what is between these two shares of its length. `sunk`: see `patch`."""
     import fit
     n, m = rows.shape[:2]
-    lies = [r + facing(r) * off for r in (rows, *ways)]
+    lies = [r + facing(r) * (off if sunk is None or k < len(ways) else sunk) for k, r in enumerate((rows, *ways))]
     u0, v0, u1, v1, _ = fit.MARKS[name]
     slot, seen = p._slot("mark"), {}
 
@@ -401,6 +428,16 @@ def stitched(p, rows, name, cells, off, ways=(), rim_=1, bare=None):
                 p.lay(f, [(q[x][1] * 0.02, q[x][0] * 0.02) for x in t])
                 for l, x in zip(f.loops, t):
                     l[p.marked].uv = flat[x]
+
+
+def on_drawn(rows, js, is_, v, u):
+    """Where the cloth is as it is drawn, with only these of its threads: at each of the rows `v` and columns `u`, told in threads and parts of one."""
+    g = rows[np.ix_(js, is_)]
+    y, x = np.interp(v, js, range(len(js))), np.interp(u, is_, range(len(is_)))
+    j, i = np.minimum(y.astype(int), len(js) - 2), np.minimum(x.astype(int), len(is_) - 2)
+    t, s = (y - j)[:, None, None], (x - i)[None, :, None]
+    at_ = lambda a, b: g[np.ix_(j + a, i + b)]
+    return (at_(0, 0) * (1 - s) + at_(0, 1) * s) * (1 - t) + (at_(1, 0) * (1 - s) + at_(1, 1) * s) * t
 
 
 def nearest(rows, spot, wide, high):
@@ -464,7 +501,7 @@ def gathered(rows, wide, high, spots, much=0.0055, reach=0.17, folds=(11, 23)):
     return rows + facing(rows) * (up * much)[..., None]
 
 
-def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0, folded=False, ways=(), rim_=1):
+def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(), hem=None, keep=None, fine=0, folded=False, ways=(), rim_=1, also=()):
     """Lay the finished cloth into a piece, every `step`th thread of it. `turned`: its other side. `stripes`: (from, to, what), measured down it in
     metres. `hem`: what the outermost `rim_` rows are bound with. `keep`: told where a square of it is and which way that faces, says whether it is wanted.
     `folded`: its first row is where it was folded over, and has no hem; or from where to where across it, in metres, that has none. `ways`: the same cloth as it lies at other times; see `moved`.
@@ -472,7 +509,7 @@ def sheet(p, rows, wide, high, cloth, step=1, turned=False, off=0.0, stripes=(),
     face = facing(rows)
     n, m = rows.shape[:2]
     bare = lambda i: folded is True or bool(folded) and folded[0] <= i / (m - 1) * wide <= folded[1]
-    js, is_ = threads(n, step, hem, fine), threads(m, step, hem)
+    js, is_ = threads(n, step, hem, fine, also), threads(m, step, hem)
     vs = [[p.bm.verts.new(Vector(rows[j, i] + face[j, i] * off)) for i in is_] for j in js]
     for k, other in enumerate(ways):
         to, far = moved(p, k), other + facing(other) * off - rows - face * off

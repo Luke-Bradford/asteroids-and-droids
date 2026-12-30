@@ -13,11 +13,15 @@ const BENDS := 38.0
 const ARMS := 9.0
 ## What a hand that knocks has more than one that lies on a door: it is shut, and so far back that its knuckles are at the door and not in it.
 const FIST := {"Fingers": [0, 0, -86], "Thumb": [-17.8, 46.7, 28.3], "UpperArm": [-10, 0, 0], "Forearm": [0, 0, 6]}
-## What its fingers do when there is a wrist in them.
-const ROUND := {"Fingers": [0, 0, -42], "Thumb": [-12, 0, 14]}
+## What it does when there is a wrist in its hand: that turns in under the arm that lies there, across it, about the middle of its own palm, which stays
+## where it was; and its fingers and its thumb close round until they are on it. HOOKS: how many degrees more their own joints bend than the first of them.
+const ROUND := {"UpperArm": [2.0, -0.8, 1.5], "Forearm": [1.6, 2.2, 0.3], "Hand": [-20.6, -16.3, 19.9], "Fingers": [-26.0, -20.4, 7.9], "Thumb": [53.6, 32.1, -60.5]}
+const HOOKS := 74.0
 ## Before it gets up it takes the blanket together in its left hand, and its right comes in under it: how much of RISES that is, and when it is shut.
 const TAKES := 0.24
 const SHUT := 0.14
+## From then on it draws the wool in, out of how it lay on it as it sat, for so much of RISES.
+const DRAWS := 0.27
 const CLUTCH := ["UpperArm", "Forearm", "Hand", "Fingers", "Thumb", "UpperArmL", "ForearmL", "HandL", "FingersL", "ThumbL"]
 ## How far its fist is drawn back for a knock, more from the wrist than from the elbow, which is in the blanket; and how many seconds before it lands that begins, is done, and turns into the blow.
 const RAPS := {"Forearm": [0, 0, 8], "Hand": [0, 0, 32]}
@@ -79,15 +83,25 @@ func show_as(dt: float) -> void:
 	_jerk = move_toward(_jerk, 0.0, dt * 3.0)
 	if n.what >= MillNurse.WAITS: _up = move_toward(_up, 1.0, dt / RISES)
 	elif n.what < MillNurse.WAITS: _up = 0.0
-	model.blanket.visible = _up < SHUT; model.cape.visible = not model.blanket.visible
+	wears(_up)
 	if _up <= 0.0: _sits(s, dt); return
 	# From the stool to where it stands, and then wherever it goes.
 	var far := _at.distance_to(n.at); if far > 4.0: _at = n.at; _yaw = n.yaw
 	var was := _at; _at = _at.lerp(n.at, 1.0 - exp(-dt * 10.0)); _yaw = lerp_angle(_yaw, n.yaw, 1.0 - exp(-dt * 6.0)); var went := Vector2(_at.x - was.x, _at.z - was.z).length(); var pace := went / maxf(dt, 0.001)
 	_walks = lerpf(_walks, clampf(pace / 0.7, 0.0, 1.0), 1.0 - exp(-dt * 7.0)); _stride = fposmod(_stride + went / STRIDE, 1.0)
-	var u := smoothstep(TAKES * 0.6, 1.0, _up); model.global_transform = Transform3D(_seat.basis.orthonormalized().slerp(Basis(Vector3.UP, _yaw), u), _seat.origin.lerp(_at, u) if not n.home else _at)
-	model.pose("stand_wrapped", "sit", u); if u < 1.0: model.pose("stand_wrapped", "sit", smoothstep(0.0, TAKES, _up), CLUTCH)
+	var u := gets_up(_up); model.global_transform = Transform3D(_seat.basis.orthonormalized().slerp(Basis(Vector3.UP, _yaw), u), _seat.origin.lerp(_at, u) if not n.home else _at)
 	_holds(n, dt); _legs(n); _look(s, n, dt)
+
+
+## Which of its blankets it has on, so far up, and how much of that lies as it did on the stool.
+func wears(up: float) -> void:
+	model.blanket.visible = up < SHUT; model.cape.visible = not model.blanket.visible; model.sits = 1.0 - smoothstep(SHUT, SHUT + DRAWS, up)
+
+
+## So far up off the stool, 0 to 1: how it holds itself, and what of the way to where it stands is behind it.
+func gets_up(up: float) -> float:
+	var u := smoothstep(TAKES * 0.6, 1.0, up); model.pose("stand_wrapped", "sit", u); if u < 1.0: model.pose("stand_wrapped", "sit", smoothstep(0.0, TAKES, up), CLUTCH)
+	return u
 
 
 ## Still cold, or not yet up: what stirs in it, in the order in which it comes back.
@@ -116,7 +130,7 @@ func _holds(n: MillNurse, dt: float) -> void:
 	_share = move_toward(_share, 1.0 if _how == to and to != "" else 0.0, dt * EASES * 0.5); _fist = move_toward(_fist, 1.0 if n.what == MillNurse.KNOCKS else 0.0, dt * 3.0)
 	if _how != "" and _up >= 1.0: model.pose(_how, "stand_wrapped", smoothstep(0.0, 1.0, _share))
 	if _fist > 0.0: _more(FIST, _fist)
-	_grips = move_toward(_grips, 1.0 if n.what == MillNurse.HOLDS and _share >= 1.0 else 0.0, dt * 1.6); if _grips > 0.0: _more(ROUND, smoothstep(0.0, 1.0, _grips))
+	_grips = move_toward(_grips, 1.0 if n.what == MillNurse.HOLDS and _share >= 1.0 else 0.0, dt * 1.6); var shut := smoothstep(0.0, 1.0, _grips); model.hooks = HOOKS * shut; if _grips > 0.0: _more(ROUND, shut)
 	# Back, and it lands when it is heard.
 	_next = maxf(0.0, _next - dt) if n.what == MillNurse.KNOCKS else MillNurse.KNOCK
 	if n.what == MillNurse.KNOCKS: _more(RAPS, (1.0 - smoothstep(DRAWN.y, DRAWN.x, _next)) * smoothstep(0.0, DRAWN.z, _next))

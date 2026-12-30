@@ -1,6 +1,7 @@
 extends SceneTree
 ## The blanket round S-1 when it stands: with every way its right arm is turned, how it lies is made of the shapes it was laid in, all in all once,
-## and nothing jumps on the way from one to the next; with that arm lifted nobody sees it through a hole in the blanket; the same of its steps, and of the fingers of both hands. godot --headless -s tests/ward_blanket.gd
+## and nothing jumps on the way from one to the next; with that arm lifted nobody sees it through a hole in the blanket; the same of its steps, and of the fingers of both hands. And the blanket it
+## sat in is changed for this one without anybody seeing it. godot --headless -s tests/ward_blanket.gd
 ## Triangles for all of it.
 const MOST := 85000
 
@@ -41,12 +42,12 @@ func _init() -> void:
 			var much := String((hand.mesh as ArrayMesh).get_blend_shape_name(k)).trim_prefix("curl").to_float(); (s.joints["FingersL" if left else "Fingers"] as Node3D).basis = Basis(Vector3.BACK, deg_to_rad(much if left else -much)); s._close(hand, s._turned(left == 1)); ok(absf(hand.get_blend_shape_value(k) - 1.0) < 0.001, "turned %.0f degrees they are closed so far" % much)
 	var many := 0; for m: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false): many += m.mesh.get_faces().size() / 3 if not String(m.get_parent().name).ends_with("L") else 0
 	ok(many <= MOST, "it is no more than %d triangles, its left and right counted once: %d" % [MOST, many]); _covers(s)
-	_knocks(s)
+	_knocks(s); _gets_up()
 	s.free(); print("WARD BLANKET %d checks, %d failed" % [good + bad, bad]); quit(1 if bad else 0)
 
 
-## Its right arm lifted, as the game lifts it: into which pose, how much of the way, how far its hand is shut, how far on a knock is.
-const LIFTED: Array[Array] = [["holds", 0.25, 0, 0], ["holds", 0.5, 0, 0], ["holds", 0.75, 0, 0], ["holds", 1.0, 0, 0], ["palm", 0.25, 0, 0], ["palm", 0.5, 0, 0],
+## Its right arm lifted, as the game lifts it: into which pose, how much of the way, how far its hand is shut, how far on a knock is; and how far it is round a wrist.
+const LIFTED: Array[Array] = [["holds", 0.25, 0, 0], ["holds", 0.5, 0, 0], ["holds", 0.75, 0, 0], ["holds", 1.0, 0, 0], ["holds", 1.0, 0, 0, 0.5], ["holds", 1.0, 0, 0, 1.0], ["palm", 0.25, 0, 0], ["palm", 0.5, 0, 0],
 	["palm", 0.75, 0, 0], ["palm", 1.0, 0, 0], ["palm", 1.0, 0.5, 0], ["palm", 1.0, 1.0, 0], ["palm", 1.0, 1.0, 0.5], ["palm", 1.0, 1.0, 1.0]]
 ## From where it is looked at then: degrees round it from its right side on to behind it, and how high. And how far off: beside it, or a step away.
 const ROUND: Array[int] = [0, 25, 50, 75, 90, 110, 135]
@@ -67,6 +68,9 @@ func _covers(s: SitterModel) -> void:
 		s.pose(l[0], "stand_wrapped", smoothstep(0.0, 1.0, l[1]))
 		for j: String in MillNurseBody.FIST: _turned(s, j, MillNurseBody.FIST[j], l[2])
 		for j: String in MillNurseBody.RAPS: _turned(s, j, MillNurseBody.RAPS[j], l[3])
+		if l.size() > 4:
+			var was := _palm(s); for j: String in MillNurseBody.ROUND: _turned(s, j, MillNurseBody.ROUND[j], l[4])
+			ok(_palm(s).distance_to(was) < 0.005, "closing round a wrist, %.1f of the way, its palm stays under it: %.1f mm" % [l[4], _palm(s).distance_to(was) * 1000.0])
 		s._lay()
 		var cloth := TriangleMesh.new(); _cloth = _faces(s); cloth.create_from_faces(_cloth); var worst := 0.0; var from := ""; var gone := 0; var through := ""
 		for turn in ROUND:
@@ -88,11 +92,97 @@ func _knocks(s: SitterModel) -> void:
 	ok(absf(far[0]) < 0.8, "its fist lands on the door: %.1f cm short of it" % far[0]); ok(far[1] > 5.0, "and is drawn back first: %.1f cm" % far[1])
 
 
+## The middle of its right palm, as MillNurseBody.palm() has it.
+func _palm(s: SitterModel) -> Vector3: return (_place(s, s.joints.Hand).origin + _place(s, s.joints.Fingers).origin) * 0.5
+
+
 ## How far in front of it its right hand reaches, with its fingers as they are.
 func _reach(s: SitterModel) -> float:
 	var hand := s._hands[0]; var at := _place(s, hand); var far := INF
 	for p: Vector3 in hand.bake_mesh_from_current_blend_shape_mix().get_faces(): far = minf(far, (at * p).z)
 	return far
+
+
+## Pictures a second; how far, in metres, any of the blanket goes between two of them; and how far off what it was there may be, where one
+## blanket is changed for the other. One corner in so many is followed.
+const RATE := 60.0
+const GOES := 0.06
+const CHANGES := 0.02
+const FEW := 5
+
+
+## All the way up off its stool nothing of the blanket jumps: not where the loose one is changed for the one it wears, nor in its stripes, its binding and what is sewn on it.
+func _gets_up() -> void:
+	var body := MillNurseBody.new(); body.model = SitterModel.new("sit"); body.add_child(body.model); var seat := WardSet.beside(WardSet.BEDS, WardSet.SITS); var stands := Transform3D(Basis(Vector3.UP, MillNurse.new().yaw), MillNurse.STANDS)
+	var was: Array[PackedVector3Array] = []; var worn := false; var most := 0.0; var when := 0.0; var up := 0.0; var changed := 0; var few: Array = []
+	while up < 1.0:
+		up = minf(1.0, up + 1.0 / RATE / MillNurseBody.RISES); body.wears(up); var u := body.gets_up(up); var s := body.model; if s.cape.visible: s._lay()
+		if few.is_empty() or s.cape.visible != worn: few = _few(s.cape if s.cape.visible else s.blanket)
+		var at := Transform3D(seat.basis.orthonormalized().slerp(stands.basis, u), seat.origin.lerp(stands.origin, u))
+		if was.is_empty() or s.cape.visible == worn:
+			var now := _followed(s, at, few)
+			if was: for k in now.size(): for i in now[k].size(): var far := was[k][i].distance_to(now[k][i]); if far > most: most = far; when = up
+			was = now
+		else:
+			# Nothing says which corner of the one is which of the other: so whatever is of one stuff has that stuff near it in the other.
+			changed += 1; var before := _spread(s, at, s.blanket); var after := _spread(s, at, s.cape)
+			for kind: String in before:
+				var off := _off(before[kind], after[kind]); if kind != "mark": off = maxf(off, _off(after[kind], before[kind])) # the worn one has more sewn on it
+				ok(off <= CHANGES, "where the one blanket is changed for the other, what is %s of it stays: %.1f cm off" % [kind, off * 100.0])
+			was = _followed(s, at, few)
+		worn = s.cape.visible
+	ok(changed == 1, "it is changed once"); ok(most <= GOES, "getting up, no part of the blanket goes more than %.1f cm from one picture to the next: %.1f cm, %.2f of the way up" % [GOES * 100.0, most * 100.0, when]); body.free()
+
+
+## One corner in FEW of every surface of a blanket, and of its shapes.
+func _few(m: MeshInstance3D) -> Array:
+	var mesh := m.mesh as ArrayMesh; var some := func(p: PackedVector3Array) -> PackedVector3Array: return PackedVector3Array(range(0, p.size(), FEW).map(func(i: int) -> Vector3: return p[i]))
+	return range(mesh.get_surface_count()).map(func(k: int) -> Array: return [some.call(mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]), mesh.surface_get_blend_shape_arrays(k).map(func(a: Array) -> PackedVector3Array: return some.call(a[Mesh.ARRAY_VERTEX]))])
+
+
+## Where those are of the one it has on now.
+func _followed(s: SitterModel, at: Transform3D, few: Array) -> Array[PackedVector3Array]:
+	var m := s.cape if s.cape.visible else s.blanket; var to := at * _place(s, m); var out: Array[PackedVector3Array] = []
+	for l: Array in few: out.append(to * _mixed(m, l[0], l[1]))
+	return out
+
+
+## Places all over it, FINE apart or less, by what it is of there: "oat", "dark", or "mark".
+const FINE := 0.015
+func _spread(s: SitterModel, at: Transform3D, m: MeshInstance3D) -> Dictionary:
+	var out := {}; var to := at * _place(s, m); var mesh := m.mesh as ArrayMesh
+	for k in mesh.get_surface_count():
+		var kind := mesh.surface_get_name(k).trim_prefix("wool_").get_slice("_", 0); var p := _now(m, k); var of: PackedInt32Array = mesh.surface_get_arrays(k)[Mesh.ARRAY_INDEX]; var some: PackedVector3Array = out.get(kind, PackedVector3Array())
+		for i in range(0, of.size(), 3):
+			var a := to * p[of[i]]; var b := to * p[of[i + 1]]; var c := to * p[of[i + 2]]; var n := ceili(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / FINE); n = maxi(n, 1)
+			for x in n + 1: for y in n + 1 - x: some.append(a + (b - a) * x / n + (c - a) * y / n)
+		out[kind] = some
+	return out
+
+
+## How far the one of these places is that lies furthest from any of those; no more than three times FINE is told apart.
+func _off(these: PackedVector3Array, those: PackedVector3Array) -> float:
+	var near := {}; var most := 0.0
+	for p in those: near.get_or_add(Vector3i((p / FINE).floor()), []).append(p)
+	for p in these:
+		var c := Vector3i((p / FINE).floor()); var best := FINE * 3.0
+		for reach in range(0, 4):
+			if best <= FINE * (reach - 1): break
+			for x in range(-reach, reach + 1): for y in range(-reach, reach + 1): for z in range(-reach, reach + 1):
+				if maxi(absi(x), maxi(absi(y), absi(z))) == reach: for q: Vector3 in near.get(c + Vector3i(x, y, z), []): best = minf(best, p.distance_to(q))
+		most = maxf(most, best)
+	return most
+
+
+## Where its corners are, with its shapes as they are.
+func _now(m: MeshInstance3D, k: int) -> PackedVector3Array:
+	var mesh := m.mesh as ArrayMesh; return _mixed(m, mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX], mesh.surface_get_blend_shape_arrays(k).map(func(a: Array) -> PackedVector3Array: return a[Mesh.ARRAY_VERTEX]))
+func _mixed(m: MeshInstance3D, p: PackedVector3Array, ways: Array) -> PackedVector3Array:
+	var now := p.duplicate(); var whole := (m.mesh as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	for w in ways.size():
+		var much := m.get_blend_shape_value(w); if much < 0.0001: continue
+		var q: PackedVector3Array = ways[w]; for i in p.size(): now[i] += (q[i] - p[i] if whole else q[i]) * much
+	return now
 
 
 func _turned(s: SitterModel, j: String, by: Array, share: float) -> void: var on: Node3D = s.joints[j]; on.basis = on.basis * Basis.from_euler(Vector3(by[0], by[1], by[2]) * PI / 180.0 * share)
@@ -110,11 +200,7 @@ func _faces(s: SitterModel) -> PackedVector3Array:
 	var out := PackedVector3Array(); var m := s.cape.mesh as ArrayMesh; var at := _place(s, s.cape)
 	for k in m.get_surface_count():
 		if m.surface_get_name(k) == "mark": continue # paint covers nothing
-		var a := m.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ways := m.surface_get_blend_shape_arrays(k); var now := p.duplicate()
-		for w in ways.size():
-			var much := s.cape.get_blend_shape_value(w); if much < 0.0001: continue
-			var q: PackedVector3Array = ways[w][Mesh.ARRAY_VERTEX]; for i in p.size(): now[i] += (q[i] - p[i] if m.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED else q[i]) * much
-		var of: PackedInt32Array = a[Mesh.ARRAY_INDEX]; for i in of: out.append(at * now[i])
+		var now := _now(s.cape, k); var of: PackedInt32Array = m.surface_get_arrays(k)[Mesh.ARRAY_INDEX]; for i in of: out.append(at * now[i])
 	return out
 
 
@@ -164,4 +250,4 @@ func _most(s: SitterModel) -> int: var on := _lies(s); return on.find(on.max())
 
 ## The shape that was laid with the arm as far forward as it is now.
 func _nearest(names: Array[String], s: SitterModel) -> int:
-	var off: Array = names.map(func(n: String) -> float: return 999.0 if n.begins_with("step") else absf(n.trim_prefix("arm").trim_prefix("bent").trim_prefix("loose").to_float() / 10.0 - s._forward())); return off.find(off.min())
+	var off: Array = names.map(func(n: String) -> float: return 999.0 if n.begins_with("step") or n.begins_with("sits") else absf(n.trim_prefix("arm").trim_prefix("bent").trim_prefix("loose").to_float() / 10.0 - s._forward())); return off.find(off.min())
