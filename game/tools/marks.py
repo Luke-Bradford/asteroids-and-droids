@@ -2890,9 +2890,67 @@ def repair():
     yield "load", plate(["60 KG"], CREAM, BLACK, 60, rim=False, much=0.2)
 
 
+def pin_grease(seed, w=520, h=460, run=0.5):
+    """Round a pin that is greased every week: what came out of it and was never wiped, black where it is thick, thrown a little way and gone down."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    cx, cy, few = w * 0.5, h * 0.40, min(w, h) * 0.5
+    n, fine = noise(w, h, few * 0.35), noise(w, h, 9, 3)
+    d = np.hypot((x - cx) / few, (y - cy) / few * np.where(y > cy, 1 - 0.35 * run, 1.15)) + (n - 0.5) * 0.9
+    thick, film = np.clip((0.62 - d) * 5, 0, 1), np.clip((1.05 - d) * 1.3, 0, 1) * 0.55
+    for _ in range(26):
+        a, r = q.uniform(0, math.tau), few * q.uniform(0.55, 1.0)
+        thick = np.maximum(thick, np.clip((q.uniform(2, 9) - np.hypot(x - cx - r * math.cos(a), y - cy - r * math.sin(a))) * 0.8, 0, 1))
+    tone = np.array((17, 15, 12)) + (np.array((52, 43, 31)) - np.array((17, 15, 12))) * np.clip(film * 1.6 - thick, 0, 1)[..., None]
+    tone = tone + (np.clip((fine - 0.62) * 5, 0, 1) * thick * 26)[..., None]
+    edge = np.clip(np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / 20, 0, 1)
+    a = np.clip(np.maximum(thick * 0.93, film * (0.5 + 0.8 * n)), 0, 1) * edge * 255
+    return Image.fromarray(np.dstack([tone, a]).clip(0, 255).astype(np.uint8))
+
+
+def door_struck(seed, w=760, h=260, many=9):
+    """Paint that has met the same door frame for years: not a patch but strokes, each a bundle of scratches side by side, lifting off at both ends. Where
+    they fall over one another it is down to steel."""
+    q = np.random.default_rng(seed)
+    a = np.zeros((h, w), np.float32)
+    for _ in range(many):
+        one = Image.new("L", (w, h), 0)
+        pen, lean = ImageDraw.Draw(one), q.normal(0, 0.07)
+        cx, cy, long, wide = q.normal(w / 2, w * 0.10), q.normal(h / 2, h * 0.16), q.uniform(0.18, 0.40) * w, q.uniform(8, 34)
+        for _ in range(int(wide * 1.3)):
+            y, reach, slip = cy + q.normal(0, wide * 0.5), long * q.uniform(0.25, 1.0), q.normal(0, long * 0.16)
+            pen.line([(cx + slip - reach, y - reach * lean), (cx + slip + reach, y + reach * lean)], fill=int(q.uniform(60, 235)), width=int(q.choice((1, 1, 2, 2, 3))))
+        a = 1 - (1 - a) * (1 - np.asarray(one.filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255)
+    a *= np.clip(noise(w, h, 26, 3) * 2.4 - 0.35, 0, 1)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    a *= np.clip(np.minimum(np.minimum(x, w - 1 - x) / 50, np.minimum(y, h - 1 - y) / 14), 0, 1)
+    tone = np.array((60, 55, 48)) + (np.array((132, 130, 124)) - np.array((60, 55, 48))) * np.clip(a * 1.5 - 0.35, 0, 1)[..., None]
+    return Image.fromarray(np.dstack([tone, np.clip(a * 1.5, 0, 0.95) * 255]).clip(0, 255).astype(np.uint8))
+
+
+def pinch_bars(w=230, h=520, wide=58):
+    """Slanting bars where a hand would be crushed. Turned upside down they are the same bars, so one lid serves both arms."""
+    img = Image.new("L", (w, h), 0)
+    pen = ImageDraw.Draw(img)
+    for k in range(-6, 7):
+        c = h / 2 + k * wide * 2
+        pen.polygon([(0, c + w / 2 - wide / 2), (w, c - w / 2 - wide / 2), (w, c - w / 2 + wide / 2), (0, c + w / 2 + wide / 2)], fill=255)
+    out = Image.new("RGBA", (w, h), (138, 92, 18, 255))
+    out.putalpha(img.filter(ImageFilter.GaussianBlur(1.0)))
+    return worn(out, 0.40)
+
+
 def hauler():
-    """On H-4."""
-    yield "clear", words(["KEEP CLEAR", "SWL 400"], STENCIL, 90, CREAM, much=0.3, spread=3)
+    """On H-4. Sizes are in millimetres, at three or six dots to each: see put() in tools/blender/hauler.py."""
+    yield "swl", words(["SWL", "400 KG"], STENCIL, tall(47, 4), CREAM, much=0.16, spread=2, gap=0.88)
+    yield "clear", words(["KEEP", "CLEAR"], STENCIL, tall(33, 4), CREAM, much=0.18, spread=2, gap=0.86)
+    yield "knocks", words(["elbow", "knocks"], HAND, tall(27, 4), (150, 146, 134), much=0.10, gap=0.90)
+    for k in (1, 2):
+        yield f"greased{k}", pin_grease(700 + k, run=0.4 + 0.5 * k)
+    yield "rub1", door_struck(711, 760, 260, 10)
+    yield "rub2", door_struck(712, 560, 200, 5)
+    yield "scores", slid_over(714, 900, 220)
+    yield "bars", pinch_bars()
 
 
 def climb():
@@ -3342,7 +3400,7 @@ SHEETS = {
     "sides": (sides, 2048, 2048),
     "mills": (mills, 2048, 2048),
     "repair": (repair, 1024, 1024),
-    "hauler": (hauler, 1024, 1024),
+    "hauler": (hauler, 2048, 2048),
     "climb": (climb, 1024, 512),
     "plant": (plant, 4096, 2048),
     "shaft": (shaft, 2048, 2048),
