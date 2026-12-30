@@ -215,6 +215,10 @@ def filled(x, g, b, rig, part, away):
     arm = g.w @ np.array([1.0 if any(a in n for a in ("lowerarm", "hand", "upperarm")) else 0.0 for n in b.names])
     arm = np.clip((arm - 0.35) / 0.4, 0, 1)
     on = clips(np.array([rig.skin(g.co, g.w, q) for q in zip(z["P"], z["G"])], np.float32), part, away)
+    # And its welt stays down over the trousers, where it would have crept up when they sat.
+    body = arm < 0.01
+    hem = np.where(body, np.clip(1 - (g.co[:, 2] - g.co[body, 2].min()) / 0.17, 0, 1), 0)[None, :, None] * 0.85
+    x = x * (1 - hem) + (on + np.array([F.normals(o.astype(float), F.tris(g.cut.faces)) for o in on], np.float32) * 0.010) * hem
     out = x.copy()
     for i in range(len(x)):
         n = F.normals(on[i].astype(float), F.tris(g.cut.faces))
@@ -268,7 +272,7 @@ def elbows(b, kind):
     if kind == "top":
         c = j("spine_02")
         return [(j("lowerarm_l") + V(0, 0.07, -0.01) * s, 0.105, 0.2), (j("lowerarm_r") + V(0, 0.07, -0.01) * s, 0.115, -0.3), (c + V(0.10, -0.16, -0.06) * s, 0.075, 0.5), (c + V(-0.07, 0.16, 0.16) * s, 0.085, -0.15)]
-    return [(j("calf_l") + V(0, -0.09, 0.02) * s, 0.13, 0.1), (j("calf_r") + V(0, -0.09, 0.03) * s, 0.12, -0.15), (j("thigh_r") + V(-0.02, 0.16, -0.02) * s, 0.10, 0.4)]
+    return [(j("calf_l") + V(0, -0.09, 0.02) * s, 0.13, 0.1), (j("calf_r") + V(0, -0.09, 0.03) * s, 0.12, -0.15), (j("thigh_r") + V(-0.06, -0.10, -0.24) * s, 0.10, 0.4)]
 
 
 def cloth_shape(c, normals):
@@ -321,14 +325,16 @@ def cloth_shape(c, normals):
             # Told apart by faces, so that a mend is not smeared into the next one.
             for side in (1, -1):
                 keys, look, cc, uu, mm, ii = {}, [], [], [], [], []
+                # Told from the nearer end, for the stripes there: what is turned in at the edges is not seen, nor where the weave meets behind.
                 for f in faces:
                     k = max(idx[list(f)])
+                    far = wide >= 1 and u[list(f)].mean() > wide / 2
                     for v_ in f:
-                        kk = (v_, k)
+                        kk = (v_, k, far)
                         if kk not in keys:
                             keys[kk] = len(cc)
-                            cc.append(v_), mm.append(me[v_] if idx[v_] == k else (9.0, 9.0)), ii.append(k)
-                    look.append([keys[(v_, k)] for v_ in f])
+                            cc.append(v_), uu.append(K.WIDE - 0.10 - wide + u[v_] if far else u[v_] + 0.10), mm.append(me[v_] if idx[v_] == k else (9.0, 9.0)), ii.append(k)
+                    look.append([keys[(v_, k, far)] for v_ in f])
                 cc = np.array(cc)
                 base = {}
                 for i, v_ in enumerate(cc.tolist()):
@@ -337,7 +343,7 @@ def cloth_shape(c, normals):
                 t2 = F.tris(look)
                 if side < 0:
                     t2, h2 = t2[:, ::-1], h2[:, ::-1]
-                put(cc + first, (np.stack([high - v, u], 1) if wide < 1 else np.stack([u, v], 1))[cc], np.full(len(cc), -th * side), ed[cc], np.full(len(cc), 2) + 4 * np.array(ii), np.array(mm), t[cc], t2, h2, np.full(len(cc), 1000 + side))
+                put(cc + first, np.stack([high - v[cc], u[cc]], 1) if wide < 1 else np.stack([np.array(uu), v[cc]], 1), np.full(len(cc), -th * side), ed[cc], np.full(len(cc), 2) + 4 * np.array(ii), np.array(mm), t[cc], t2, h2, np.full(len(cc), 1000 + side))
             # Its edge, turned over and sewn.
             rim = list(range(m)) + [j * m + m - 1 for j in range(1, r)] + [(r - 1) * m + i for i in range(m - 2, -1, -1)] + [j * m for j in range(r - 2, 0, -1)]
             rim = np.array(rim + rim[:1])
@@ -503,6 +509,13 @@ def head(b, skull, under, scalp):
     s[b.group["scalp"]] = 1.0
     lip = F.spread(c.on(np.maximum(lip, ear)), c.faces, 1)
     hair = F.spread(c.on(s), c.faces, 2) * scalp(((co - skull.mid) / skull.k))
+    # Under the hairs of an eyebrow the skin is darker too.
+    for g in ("helper-l-eye", "helper-r-eye"):
+        eye = b.co[b.group[g]].mean(0)
+        x = (co[:, 0] - eye[0]) * np.sign(eye[0]) / skull.k
+        up = (co[:, 2] - eye[2]) / skull.k - (0.0195 + 0.0055 * np.sin(np.clip((x + 0.017) / 0.043 * 1.35, 0, 1) * math.pi * 0.62))
+        on = np.clip(1.4 - np.abs(up) / 0.0045, 0, 1) * np.clip((x + 0.022) / 0.006, 0, 1) * np.clip((0.031 - x) / 0.010, 0, 1) * (co[:, 1] < eye[1] + 0.012)
+        hair = np.maximum(hair, 0.62 * on)
     neck = w[:, b.at["neck_01"]]
     hd = w[:, b.at["head"]]
     p = S.piece(co, c.faces, np.stack([np.arctan2(co[:, 0], co[:, 1] - skull.mid[1]) * 0.08, co[:, 2]], 1), lip, {"spine_03": np.maximum(0, 1 - neck - hd), "neck_01": neck, "head": hd}, "skin")
@@ -663,7 +676,7 @@ def pack(k):
         return lods(book, name, lv)
     byte = lambda *a: (np.clip(np.stack(a, 1), 0, 1) * 255 + 0.5).astype(np.uint8)
     key = shape["isle"] * 100 + shape["tag"]
-    more["cloth"] = put("cloth", shape, [(0, shape["tris"]), (0.0035, shape["half"]), (0.018, cluster(shape["co"], shape["half"], shape["isle"], 0.055)), (0.05, cluster(shape["co"], shape["half"], shape["tag"] % 4 * 3 + np.sign(shape["inner"]), 0.12))], dict(
+    more["cloth"] = put("cloth", shape, [(0, shape["tris"]), (0.0025, shape["half"]), (0.012, cluster(shape["co"], shape["half"], shape["isle"], 0.055)), (0.032, cluster(shape["co"], shape["half"], shape["tag"] % 4 * 3 + np.sign(shape["inner"]), 0.12))], dict(
         uv2=(np.stack([shape["col"], shape["inner"]], 1), "<f4"), colour=(np.concatenate([byte(shape["ao0"], shape["ao1"], shape["edge"] / 0.12), shape["tag"][:, None].astype(np.uint8)], 1), "u1"), own=(np.concatenate([shape["mend"], shape["turn"]], 1), "<f4")))
     for i, (sh, g, br, style) in enumerate(looks):
         t = sh["tris"]

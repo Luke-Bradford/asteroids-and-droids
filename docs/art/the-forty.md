@@ -36,7 +36,7 @@ LEAVES OUT    Hoods, robes, bare feet, uniform, sandals, one colour for all, any
 | g | man, Slav | 57 | tall, gaunt, 1.88 m | brown, receding | jumper, work trousers, socks |
 | h | woman, Korean | 24 | slim, 1.66 m | black, tied high | jumper, work trousers, boots |
 | i | man, Irish | 27 | big shoulders, 1.83 m | red-brown | jumper, work trousers, boots |
-| j | girl | 13 | 1.50 m, thin | brown, tied | jumper handed down, thermals, socks |
+| j | girl | 13 | 1.50 m, thin | brown, tied | jumper handed down, work trousers taken in, socks |
 
 Each comes twice over: a second head of hair or a cap, other shoes, other wool, and the other way round.
 

@@ -24,7 +24,7 @@ func _covers(path: String) -> void:
 
 func _shared(from: String) -> void:
 	var all := Image.load_from_file(OUT + "weaves.png"); var w := all.get_width(); var each: Array[Image] = []
-	for k in WEAVES: var i := all.get_region(Rect2i(0, k * w, w, w)); i.generate_mipmaps(); each.append(i)
+	for k in WEAVES: var i := all.get_region(Rect2i(0, k * w, w, w)); i.convert(Image.FORMAT_RGBA8); i.generate_mipmaps(); i.compress(Image.COMPRESS_BPTC, Image.COMPRESS_SOURCE_GENERIC); each.append(i)
 	var t := Resource.new(); t.set_meta("each", each); ResourceSaver.save(t, OUT + "weaves.res", ResourceSaver.FLAG_COMPRESS)
 	var m := Image.load_from_file(OUT + "mends.png"); m.generate_mipmaps(); ResourceSaver.save(ImageTexture.create_from_image(m), OUT + "mends.res", ResourceSaver.FLAG_COMPRESS)
 	# Hair that is made smaller must not get thinner: each smaller picture is let hide as much as the first.

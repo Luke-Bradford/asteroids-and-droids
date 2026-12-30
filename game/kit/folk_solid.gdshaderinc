@@ -14,12 +14,12 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 col = of_skin.rgb; float r = 0.52; float sp = 0.42; vec3 n = normalize(NORMAL); float seed = turned.z; vec2 lean = vec2(0.0); float deep = 1.0; int k = int(stuff); float me = 0.0; float graze = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
+	vec3 col = of_skin.rgb; float r = 0.52; float sp = 0.34; vec3 n = normalize(NORMAL); float seed = turned.z; vec2 lean = vec2(0.0); float deep = 1.0; int k = int(stuff); float me = 0.0; float graze = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
 	if (k == 0) {
 		// Skin that has not seen the sun for a hundred years: thin, uneven, redder where blood lies near.
 		float blot = mist(rest.xy * 60.0 + rest.z * 41.0) * 0.55 + mist(rest.zy * 190.0 + rest.x * 90.0) * 0.45; float pore = mist(rest.xy * 1500.0 + rest.z * 900.0);
-		col *= 0.90 + 0.20 * blot; col = mix(col, col * vec3(1.12, 0.74, 0.70), clamp(shade * 0.75 + of_skin.a * (blot - 0.3), 0.0, 1.0)); lean = vec2(pore - 0.5, mist(rest.yz * 1300.0) - 0.5) * 0.16; r = 0.50 + 0.12 * blot;
-		float h = smoothstep(0.35, 0.85, hair * 0.85 + (mist(rest.xy * 700.0 + rest.z * 500.0) - 0.5) * 0.45 * step(0.02, hair)); col = mix(col, of_hair.rgb * 0.40, h * 0.93); r = mix(r, 0.8, h); sp = mix(sp, 0.2, h);
+		col *= 0.90 + 0.20 * blot; col = mix(col, col * vec3(1.12, 0.74, 0.70), clamp(shade * 0.75 + of_skin.a * (blot - 0.3), 0.0, 1.0)); lean = vec2(pore - 0.5, mist(rest.yz * 1300.0) - 0.5) * 0.16; r = 0.55 + 0.12 * blot;
+		float h = smoothstep(0.35, 0.85, hair * 0.85 + (mist(rest.xy * 700.0 + rest.z * 500.0) - 0.5) * 0.45 * step(0.02, hair)); col = mix(col, mix(of_hair.rgb * 0.45, vec3(0.085, 0.080, 0.073), of_hair.a * 0.8), h * 0.93); r = mix(r, 0.8, h); sp = mix(sp, 0.2, h);
 		// Light goes a little way into it and comes out red at the edge of a shadow.
 		col += col * vec3(0.10, 0.02, 0.01);
 	} else if (k == 1) { col = mix(vec3(0.20, 0.17, 0.15), vec3(0.012, 0.009, 0.007), smoothstep(0.15, 0.4, shade)); r = 0.25; }

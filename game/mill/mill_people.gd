@@ -30,7 +30,7 @@ const BLANKET := 5.0
 ## Whose head it is in each of the beds folk_beds.py made up.
 const LIES := ["c", "b", "g", "f", "e", "h"]
 const WAKES := "lies6"
-const JOHNS := "bdj"
+const JOHNS := "bd"
 ## What is done once and does not come round.
 const ONCE := ["rise", "offers"]
 const HOLDS_OUT := 2.2
@@ -40,7 +40,7 @@ const UNDER: Array[Color] = [Color(0.464, 0.424, 0.344, WAFFLE), Color(0.287, 0.
 const WOOLS: Array[Color] = [Color(0.428, 0.366, 0.263, BLANKET), Color(0.238, 0.263, 0.271, BLANKET), Color(0.189, 0.206, 0.139, BLANKET), Color(0.113, 0.141, 0.168, BLANKET), Color(0.271, 0.156, 0.099, BLANKET)]
 const CAPS: Array[Color] = [Color(0.155, 0.174, 0.126), Color(0.293, 0.110, 0.079), Color(0.107, 0.130, 0.155), Color(0.416, 0.346, 0.238), Color(0.116, 0.097, 0.087)]
 ## Skin, and how red it goes; hair, and how much of it is grey.
-const SKIN := {"a": Color(0.085, 0.043, 0.024, 0.10), "b": Color(0.50, 0.335, 0.265, 0.55), "c": Color(0.27, 0.150, 0.092, 0.30), "d": Color(0.41, 0.265, 0.180, 0.30), "e": Color(0.36, 0.222, 0.150, 0.40), "f": Color(0.115, 0.058, 0.034, 0.10), "g": Color(0.46, 0.30, 0.235, 0.55), "h": Color(0.45, 0.30, 0.215, 0.30), "i": Color(0.52, 0.345, 0.275, 0.70), "j": Color(0.35, 0.215, 0.145, 0.35)}
+const SKIN := {"a": Color(0.150, 0.078, 0.044, 0.12), "b": Color(0.50, 0.335, 0.265, 0.55), "c": Color(0.27, 0.150, 0.092, 0.30), "d": Color(0.41, 0.265, 0.180, 0.30), "e": Color(0.36, 0.222, 0.150, 0.40), "f": Color(0.185, 0.098, 0.056, 0.12), "g": Color(0.46, 0.30, 0.235, 0.55), "h": Color(0.45, 0.30, 0.215, 0.30), "i": Color(0.52, 0.345, 0.275, 0.70), "j": Color(0.35, 0.215, 0.145, 0.35)}
 const HAIR := {"a": Color(0.012, 0.010, 0.009, 0.30), "b": Color(0.13, 0.11, 0.09, 0.80), "c": Color(0.011, 0.009, 0.008, 0.04), "d": Color(0.013, 0.010, 0.009, 0.08), "e": Color(0.045, 0.036, 0.028, 0.75), "f": Color(0.010, 0.009, 0.008, 0.22), "g": Color(0.060, 0.036, 0.020, 0.28), "h": Color(0.011, 0.009, 0.008, 0.0), "i": Color(0.115, 0.042, 0.017, 0.0), "j": Color(0.050, 0.028, 0.015, 0.0)}
 
 static var _made := {}
@@ -57,6 +57,8 @@ var _then := false
 var _cloth := MeshInstance3D.new()
 var _body := MeshInstance3D.new()
 var _solid: StaticBody3D
+## Their blanket is on their bed.
+var _without := false
 var _keys := {}
 var _first := {}
 var _ahead := 0.4
@@ -109,7 +111,7 @@ func _init(k: int) -> void:
 	n = k; add_child(_cloth); add_child(_body); var me := who(k); var b: String = me[0]; var d := _load(b); var s: float = me[3]; var side := -1.0 if me[2] else 1.0
 	_cloth.mesh = d.cloth; _cloth.material_override = d.wear; _body.mesh = d.who[me[1]]; _body.set_surface_override_material(0, d.solid); _body.set_surface_override_material(1, d.hair)
 	var from := 0; for c: String in ["stand", "walk", "sit", "rise", "offers"]: if d.cloth.get_meta("keys").has(c): _keys[c] = int(d.cloth.get_meta("keys")[c]); _first[c] = from; from += _keys[c]
-	_ahead = float(d.cloth.get_meta("ahead")) * s; _stride = float(d.cloth.get_meta("stride")) * s; var dice := RandomNumberGenerator.new(); dice.seed = 71 + k * 13; _u = dice.randf(); _age = dice.randf() * 60.0
+	_ahead = float(d.cloth.get_meta("ahead")) * s; _stride = float(d.cloth.get_meta("stride")) * s; var dice := RandomNumberGenerator.new(); dice.seed = 71 + k * 13; _u = dice.randf(); _age = dice.randf() * 60.0; _without = k > 2 and not (b in "fhij") and dice.randf() < 0.28
 	var lots := func(all: Array[Color], off: int) -> Color: return all[(k * 7 + k / all.size() + off) % all.size()]
 	var skin: Color = SKIN[b]; var tan := dice.randf_range(0.90, 1.10); var hair: Color = HAIR[b]
 	for m: MeshInstance3D in [_cloth, _body]:
@@ -210,7 +212,7 @@ func _looks(dt: float, lamps: Array, turning: float) -> void:
 
 func _shown() -> void:
 	var p := _pictures(); var left := smoothstep(0.0, 1.0, _left / INTO) if _left > 0.0 else 0.0; var low := 1.0 if _does == "sit" else 1.0 - smoothstep(0.25, 0.85, _u) if _does == "rise" else smoothstep(0.15, 0.75, _u) if _does == "down" else 0.0; var side := signf(_body.scale.x)
-	var now := Vector4(p.x, p.y, p.z, left); var then := Vector4(_was.x, _was.y, _was.z, low); var turned := Vector4(_away.x * side, _away.y * side, n + 1.0, 0.0)
+	var now := Vector4(p.x, p.y, p.z, left); var then := Vector4(_was.x, _was.y, _was.z, low); var turned := Vector4(_away.x * side, _away.y * side, n + 1.0, 1.0 if _without else 0.0)
 	for m: MeshInstance3D in [_cloth, _body]: m.set_instance_shader_parameter("now", now); m.set_instance_shader_parameter("then", then); m.set_instance_shader_parameter("turned", turned)
 	# A shadow is only drawn again when what throws it is seen to have moved.
 	if _does in ["rise", "down"] or _left > 0.0: _body.position.y = 0.0001 * (_tick % 2); _cloth.position.y = _body.position.y
