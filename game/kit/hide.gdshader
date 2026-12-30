@@ -75,8 +75,8 @@ void fragment() {
 	// Ship's yellow, scraped off some edge it squeezed past, dragged along its left side and worn thin.
 	vec3 off = (lay - vec3(-0.42, 0.20, 0.57)) / vec3(0.17, 0.085, 0.21); float drag = lump(lay * vec3(95.0, 150.0, 4.0) + 3.0) * 0.6 + lump(lay * vec3(240.0, 330.0, 9.0)) * 0.4;
 	float smear = (1.0 - smoothstep(0.55, 1.0, length(off) + (lump(lay * vec3(9.0, 60.0, 5.0)) - 0.5) * 0.7)) * smoothstep(0.50, 0.66, drag) * mix(0.35, 1.0, top) * mix(0.5, 1.0, deep);
-	skin = mix(skin, vec3(0.165, 0.098, 0.020), smear * 0.70 * (1.0 - eye));
-	skin = mix(skin, vec3(0.074, 0.061, 0.044) * mix(0.35, 1.20, lump(rest * vec3(90.0, 14.0, 90.0)) * 0.6 + broad * 0.4), horn);
+	skin = mix(skin, vec3(0.120, 0.074, 0.020), smear * 0.55 * (1.0 - eye));
+	skin = mix(skin, vec3(0.054, 0.044, 0.032) * mix(0.22, 1.25, lump(rest * vec3(90.0, 14.0, 90.0)) * 0.6 + broad * 0.4), horn);
 	float bloom = smoothstep(0.35, 0.65, lump(rest * 19.0 + 11.0) * 0.7 + grain * 0.3);
 	vec3 mineral = mix(vec3(0.036, 0.040, 0.046), vec3(0.092, 0.042, 0.025), bloom) * mix(0.35, 1.35, COLOR.r * grain);
 	ALBEDO = mix(skin, mineral, ore) * mix(0.18, 1.0, smoothstep(0.20, 0.88, COLOR.r)) * (1.0 - eye * 0.7);

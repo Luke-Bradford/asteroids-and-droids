@@ -153,8 +153,8 @@ PLEATS = [
 # The same for a limb: which bone, how far down it, how far the sheet leans toward the inside of the bend, and how far round from there it runs (1 all round, 0 inside only).
 RINGS = [
     (0, 0.30, -0.75, 0.014, 0.085, 0.35), (0, 0.55, 0.45, 0.011, 0.060, 0.5), (0, 0.82, 0.30, 0.019, 0.042, 0.1),
-    (1, 0.14, -0.30, 0.019, 0.046, 0.1), (1, 0.33, -0.25, 0.009, 0.060, 0.4), (1, 0.79, 0.30, 0.011, 0.050, 0.4), (1, 0.93, 0.10, 0.014, 0.032, 0.1),
-    (2, 0.10, -0.20, 0.015, 0.038, 0.1), (2, 0.42, 0.55, 0.007, 0.080, 0.3), (2, 0.67, -0.45, 0.008, 0.060, 0.4), (2, 0.775, 0.38, 0.012, 0.060, 0.8), (2, 0.880, -0.16, 0.010, 0.040, 0.7),
+    (1, 0.14, -0.30, 0.019, 0.046, 0.1), (1, 0.33, -0.25, 0.009, 0.060, 0.4), (1, 0.76, 0.42, 0.008, 0.055, 0.1), (1, 0.93, 0.34, 0.013, 0.036, 0.0),
+    (2, 0.12, -0.42, 0.012, 0.044, 0.0), (2, 0.42, 0.55, 0.007, 0.080, 0.3), (2, 0.67, -0.45, 0.008, 0.060, 0.4), (2, 0.775, 0.38, 0.012, 0.060, 0.8), (2, 0.880, -0.16, 0.010, 0.040, 0.7),
 ]
 
 
@@ -237,7 +237,7 @@ class Beast:
         d2 = join(d2, ball(p, c + low * .40 + fall * .050 * s, (.034 * s, .055 * s, .190), frame(c - e, np.cross(-fall, c - e))), .05)
         d = join(join(d0, d1, .15), d2, .08)
         # The point of the elbow and of the joint below it: bone under hide, so that they are corners and not bends in a pipe.
-        for j, off, r, k in ((1, .074, .050, .055), (2, .052, .036, .040)):
+        for j, off, r, k in ((1, .092, .046, .050), (2, .066, .034, .036)):
             d = join(d, ball(p, l.at[j] + unit(l.at[j] - (l.at[j - 1] + l.at[j + 1]) / 2) * off * s, (r * s, r * s, r * s)), k)
         # The foot: one broad pad, flat under, and three short blunt toes.
         up = np.array([0, 1.0, 0])
@@ -619,15 +619,18 @@ def nails(h, beast):
     rng = random.Random(9)
     for l in beast.limbs:
         for j, (way, long, wide) in enumerate(zip(l.toes, (.128, .116, .116), (.0315, .0300, .0295))):
+            if (l.k, j) == (2, 1):
+                continue  # torn off long ago
             tip = l.at[3] + way * long
             tip[1] = l.floor + wide * 0.80
             flat = unit(way - np.array([0, way[1], 0]))
             side, up = np.cross(flat, (0, 1.0, 0)), unit(np.array([0, 1.0, 0]) - flat * 0.45)
-            size = wide * rng.uniform(0.84, 1.0), wide * rng.uniform(0.58, 0.70), wide * 0.34
+            size = wide * rng.uniform(0.66, 0.94), wide * rng.uniform(0.48, 0.70), wide * 0.34
+            worn, askew = -rng.uniform(0.35, 0.85), rng.uniform(-0.35, 0.35)
             # It sits on the hide itself, wherever the folds have left that.
             line = (tip + up * wide * 0.15 + flat * np.linspace(0.0, wide * 2.2, 90)[:, None]).astype(np.float32)
             front = line[np.nonzero(beast.solid(line) < 0)[0][-1]]
-            at, out, pull, rings = front - flat * wide * 0.05, np.cross(side, up), {f"L{l.k}_d{j}": 1.0}, []
+            at, out, pull, rings = front - flat * wide * 0.17, np.cross(side, up), {f"L{l.k}_d{j}": 1.0}, []
             out = out * np.sign(out @ flat)
             for i in range(1, 6):
                 lat = math.pi * i / 6
@@ -636,7 +639,7 @@ def nails(h, beast):
                     a = -math.tau * t / 12
                     # Squarer than round, and cut off straight below where it wears.
                     c, u = [math.copysign(abs(v) ** 0.72, v) for v in (math.cos(a), math.sin(a))]
-                    p = at + (side * c * size[0] + up * max(u, -0.80) * size[1]) * math.sin(lat) ** 0.6 + out * -math.cos(lat) * size[2]
+                    p = at + (side * c * size[0] + up * max(u, worn + askew * c) * size[1]) * math.sin(lat) ** 0.6 + out * -math.cos(lat) * size[2]
                     ring.append(h.vert(p, (0.92 if i > 2 else 0.5, 0.0, 0.62), pull))
                 rings.append(ring)
             if np.dot(np.cross(side, up), out) > 0:
