@@ -59,6 +59,8 @@ var _all := Node3D.new()
 var rim := Transform3D()
 var turned := 0.0
 var round := false
+## Whose palm one's wrist is in: where that is, or INF.
+var given := Vector3.INF
 var _arms: Array[Arm] = []
 var _clock := 0.0
 var _burns: Array[Decal] = []
@@ -115,6 +117,7 @@ func follow(left: Vector3, right: Vector3, pace: float, dt: float, held: Node3D 
 		var a := _arms[k]; var want: Vector3 = [left, right][k]
 		if held != null and a.holds: _hold(a, held, dt)
 		elif held == null and round: _wind(a)
+		elif held == null and k == 0 and given != Vector3.INF: _give(a)
 		elif held == null and want != Vector3.INF and not _cutting: _touch(a, want)
 		else: a.stuck = 0.0; _rest(a, k)
 		if k == 1 and _cutting: _aim_cutter(a)
@@ -253,6 +256,22 @@ func _rest(a: Arm, k: int) -> void:
 ## Straight to a place, for a thing we were told nothing about.
 func _touch(a: Arm, want: Vector3) -> void:
 	a.to = want; a.to_turn = _palm_on(Vector3(a.side, 0.15, 0.1), Vector3(-a.side * 0.1, 0.08, -1)).get_rotation_quaternion(); _set_curl(a, 0.32); a.quick = 20.0; a.loose = 0.75
+
+
+## In somebody's hand, that counts what is in a wrist: one's own lies on their palm, turned up, across their fingers, and is left there. Out of
+## reach, or looked away from, it is only held out that way. LIES: how far the middle of a wrist is over the middle of the hand it lies
+## in; NARROW: how far behind the joint it is thinnest.
+const LIES := 0.078
+const NARROW := 0.045
+const HANDS_OUT := 1.15
+const ACROSS := Vector3(0.97, 0.0, -0.24)
+func _give(a: Arm) -> void:
+	var t := global_transform.affine_inverse(); var into := t * given; var up := (t.basis * Vector3.UP).normalized(); var way := (ACROSS - up * up.dot(ACROSS)).normalized(); var hand := _palm_on(-up, way)
+	var at_ := into + up * LIES + way * NARROW + hand * _grip(a); var far := at_ - a.shoulder; var there := into.z < -0.12 and far.length() < HANDS_OUT; a.to = at_ if there else a.shoulder + far.limit_length(0.62)
+	a.to_turn = hand.get_rotation_quaternion(); _set_curl(a, 0.40, 0.05); a.close.fill(0.55); a.quick = 9.0; a.loose = 0.85; a.stuck = minf(1.0, a.stuck + 0.05) if there and (a.stuck > 0.0 or a.at.distance_to(a.to) < 0.03) else 0.0
+func _grip(a: Arm) -> Vector3: return Vector3(GRIP.x * a.side, GRIP.y, GRIP.z) * SIZE
+## The thin of the left wrist, for whoever would hold it.
+func wrist() -> Vector3: var a := _arms[0]; var hand := Basis(a.turn); return global_transform * (a.at - hand * _grip(a) + hand.z * NARROW)
 
 
 ## How far out from the middle of a wheel its rim is, and how thick that is.

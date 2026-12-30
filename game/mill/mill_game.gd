@@ -1341,6 +1341,7 @@ func _reach(dt: float) -> void:
 	elif grasp >= 0: var bar := into * view.windows.bar_at(grasp); left = bar + Vector3(-0.09, 0.03, 0.05); right = bar + Vector3(0.09, 0.03, 0.05)
 	arms.round = winding >= 0 and carrying < 0 and holding.is_empty() and not _cutting
 	if arms.round: var on := wheel(winding); arms.rim = on[0]; arms.turned = on[1]
+	arms.given = nurse.palm() if sim.parasol.nurse.what == MillNurse.HOLDS and sim.parasol.nurse.who == sim.acting and floats.on < 0.0 else Vector3.INF
 	if floats.on >= 0.0 and winding < 0: var on := floats.hands(); left = into * on[0]; right = into * on[1]
 	var held: Node3D = things[carrying] if carrying >= 0 and floats.on < 0.0 else ((ropes[holding[0]] as MillRope).plugs[holding[1]] if not holding.is_empty() else null)
 	arms.follow(left, right, clampf(Vector2(body.velocity.x, body.velocity.z).length() / 5.0, 0, 1), dt, held)
