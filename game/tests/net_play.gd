@@ -657,9 +657,9 @@ func _guest_23() -> void:
 	check(g.settings.knocked, "the key is found"); tell("knocked"); await _same("first"); await hear("done"); tell("away")
 
 
-# --- 24: a machine so slow that it says nothing for most of a minute while it builds the ship -----------------------------
+# --- 24: a machine so slow that it says nothing for most of a minute while it builds the ship (its clock then leaps on, so it waits for a word and not for seconds) -----------------------------
 
-func _host_24() -> void: await _open(); check(await real(func() -> bool: return g.net.mate.here, 40.0), "it is here, however long it took"); await hear("in", 60.0); await idle(2.0); check(not g.net.alone(), "and stays")
+func _host_24() -> void: await _open(); check(await real(func() -> bool: return g.net.mate.here, 40.0), "it is here, however long it took"); await hear("in", 60.0); await idle(2.0); check(not g.net.alone(), "and stays"); tell("stays"); await hear("bye")
 func _guest_24() -> void:
 	var word := await hear("word"); var was := g.get_instance_id(); check(g.board("127.0.0.1:%s" % OS.get_environment("CALLS"), word) == "", "calling"); check(await real(func() -> bool: return MillLink.now != null and MillLink.now.up, 10.0), "let in")
-	OS.delay_msec(55000); check(await _elsewhere(was, true), "the ship is handed over and built"); tell("in"); await idle(4.0); check(g.follows() and not g.net.alone(), "and it is still aboard")
+	OS.delay_msec(55000); check(await _elsewhere(was, true), "the ship is handed over and built"); tell("in"); await hear("stays"); check(g.follows() and not g.net.alone(), "and it is still aboard"); tell("bye")
