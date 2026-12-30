@@ -219,7 +219,7 @@ void fragment() {
 #if defined(RING) && defined(FOLDS)
 	{ // The face of it looks straight at the sun, which shows no hollow: what one sees is what a hundred years left. It was sewn of cloth a metre and a
 	  // half wide, no two lengths of it alike; the tapes went brown first; it is dirty where it was bent round the roller, along its hems, and in every crease.
-		vec3 lean = textureLod(folds, UV2, max(3.0, textureQueryLod(folds, UV2).x)).xyz * 2.0 - 1.0; vec2 q = on_it.xz + vec2(0.75, 0.75); vec2 cell = floor(q / 1.5); float lot = which * 1.37;
+		vec3 lean = textureLod(folds, UV2, max(3.0, textureQueryLod(folds, UV2).x)).xyz * 2.0 - 1.0; vec2 q = on_it.xz + vec2(0.75, 0.0); vec2 cell = floor(q / 1.5); float lot = which * 1.37;
 		col *= mix(0.80, 1.12, dice(cell + lot)) * mix(0.86, 1.08, dice(vec2(lot, 4.0))); col = mix(col, col * vec3(1.05, 0.93, 0.74), clamp(0.25 + 0.25 * (far.b - 0.35) + 0.6 * dice(cell.yx + lot + 7.0), 0.0, 1.0));
 		vec2 off_tape = abs(mod(on_it.xz + vec2(0.0, 0.75), 1.5) - 0.75); float px_ = max(length(vec2(dFdx(on_it.x), dFdy(on_it.x))), length(vec2(dFdx(on_it.z), dFdy(on_it.z)))) * 0.7;
 		vec2 tape = 1.0 - smoothstep(vec2(0.036 - px_), vec2(0.036 + px_), off_tape); float on_tape = max(tape.x, tape.y) * clamp(0.036 / max(px_, 0.036), 0.0, 1.0); col = mix(col, col * vec3(0.66, 0.55, 0.40), on_tape * (0.75 + 0.5 * (near.b - 0.35)));

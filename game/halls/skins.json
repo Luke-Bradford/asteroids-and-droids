@@ -293,6 +293,8 @@
 "ring_iron": {"colour": [0.078, 0.076, 0.073], "scan": "Metal046B", "metres": 0.55, "rough": 0.5, "metal": 0.45, "grain": 0.8, "wear": 1.1, "dirt": 0.45, "under": [0.24, 0.235, 0.23]},
 "ring_copper": {"colour": [0.12, 0.064, 0.04], "scan": "Metal047B", "metres": 0.45, "rough": 0.46, "metal": 0.85, "grain": 0.6, "bump": 0.5, "wear": 0.9, "under": [0.36, 0.2, 0.125], "dirt": 0.6},
 "ring_lead": {"colour": [0.0095, 0.0095, 0.01], "scan": "Rubber004", "metres": 0.3, "rough": 0.6, "grain": 0.6, "dirt": 0.5},
+"ring_strapworn": {"colour": [0.15, 0.142, 0.12], "scan": "Fabric063", "metres": 0.14, "rough": 0.5, "grain": 0.5, "bump": 0.5, "dirt": 0.3},
+"ring_bright": {"colour": [0.34, 0.335, 0.32], "scan": "Metal038", "metres": 0.6, "rough": 0.55, "metal": 0.35, "grain": 0.4, "dirt": 0.2},
 "ring_strap": {"colour": [0.082, 0.076, 0.062], "scan": "Fabric063", "metres": 0.14, "rough": 0.78, "grain": 0.9, "bump": 1.2, "dirt": 0.7},
 "ring_red": {"colour": [0.2, 0.02, 0.014], "scan": "Plastic018B", "metres": 0.35, "rough": 0.4, "wear": 1.6, "chips": 0.4, "dirt": 0.35, "grain": 0.5, "under": [0.17, 0.168, 0.165]},
 "ring_ochre": {"colour": [0.18, 0.11, 0.02], "scan": "Plastic018B", "metres": 0.5, "rough": 0.46, "wear": 1.1, "chips": 0.2, "dirt": 0.5, "grain": 0.5, "under": [0.15, 0.15, 0.145]},
