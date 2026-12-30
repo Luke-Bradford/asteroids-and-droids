@@ -148,7 +148,7 @@ func step(dt: float) -> void:
 		if b.get_slide_collision(k).get_collider() == _bar and b.get_slide_collision(k).get_normal().x < -0.7: _tells = TOLD; game.ask("lean", []); return
 
 
-func offers() -> Array: return [["unstrap", MillGate.AT + MillRing.CLAMP, 0.4]] if _built and rules().strap else []
+func offers() -> Array: return [["unstrap", MillGate.AT + MillRing.HANDLE, 0.34]] if _built and rules().strap else []
 
 
 func show_as(dt: float) -> void:
