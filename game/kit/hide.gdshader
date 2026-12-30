@@ -2,7 +2,7 @@ shader_type spatial;
 // The skin of the thing in the dark: a thick loose hide, nearly black, crazed all over as an old animal's is, rubbed grey
 // where it leans on things, with ore grown out of its back. The folds that show from three metres off are in the shape itself;
 // here is what shows from one. tools/blender/stalker.py says where: COLOR.r is how open a spot is,
-// COLOR.g how much mineral is on it, COLOR.b a number of its own up to a half, or one for an eye,
+// COLOR.g how much mineral is on it, COLOR.b a number of its own up to a half, 0.62 for a nail, or one for an eye,
 // COLOR.a how firmly it is held: the hems of its loose skin hang and stir.
 // The first three of the UVs hold where a point lay before anything bent, so nothing swims as it moves. The last is how far it is rubbed.
 #include "res://kit/air.gdshaderinc"
@@ -11,11 +11,14 @@ uniform float shine = 70.0;      // how hard the eyes throw a lamp back
 uniform float fuzz = 0.20;       // how much light catches along its edges
 uniform vec3 shine_colour : source_color = vec3(0.80, 1.0, 0.66);
 varying float eye;
-varying vec3 rest;
+varying vec3 rest;   // where it lay, and moved apart for pieces that must not share a pattern
+varying vec3 lay;    // where it lay
 varying float rub;
+varying float horn;
+varying vec3 plain;
 
 void vertex() {
-	eye = step(0.75, COLOR.b); rub = UV2.y; rest = vec3(UV.x, UV.y, UV2.x) + step(COLOR.b, 0.7) * COLOR.b * vec3(7.3, 3.1, 5.7);
+	eye = step(0.75, COLOR.b); horn = step(0.56, COLOR.b) - eye; rub = UV2.y; lay = vec3(UV.x, UV.y, UV2.x); rest = lay + step(COLOR.b, 0.7) * COLOR.b * vec3(7.3, 3.1, 5.7);
 	float loose = 1.0 - COLOR.a; VERTEX += vec3(sin(TIME * 1.1 + UV2.x * 8.0 + UV.x * 5.0), 0.35 * sin(TIME * 0.8 + UV2.x * 5.0), cos(TIME * 0.9 + UV2.x * 6.0)) * loose * loose * 0.014;
 	// Far away an eye would be smaller than a dot of the screen and flicker: it is never let get that small.
 	VERTEX += NORMAL * eye * clamp((length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz) - 2.0) * 0.0019, 0.0, 0.03);
@@ -43,17 +46,19 @@ void fragment() {
 	// Folds too fine to see from here are left out, or they would sparkle.
 	float dot_size = length(fwidth(rest)); float near = 1.0 - smoothstep(0.0012, 0.0045, dot_size); float mid = 1.0 - smoothstep(0.0040, 0.0130, dot_size); float far = 1.0 - smoothstep(0.0140, 0.0380, dot_size);
 	float broad = lump(rest * 11.0) * 0.65 + lump(rest * 27.0 + 5.0) * 0.35; float grain = lump(rest * vec3(330.0));
-	vec3 bent = rest + (vec3(lump(rest * 23.0), lump(rest * 23.0 + 17.0), lump(rest * 23.0 + 41.0)) - 0.5) * 0.030;
+	vec3 bent = rest + (vec3(lump(rest * 23.0), lump(rest * 23.0 + 17.0), lump(rest * 23.0 + 41.0)) - 0.5) * 0.015;
 	vec2 big = vec2(0.45, 0.5); vec2 small = vec2(0.45, 0.5);
 	if (mid > 0.0) big = mix(big, cushion(bent * vec3(52.0, 52.0, 74.0)), mid);
 	if (near > 0.0) small = mix(small, cushion(bent * vec3(150.0, 150.0, 190.0) + 7.0), near);
 	// Every few fingers' width a deeper crack, long round a limb: the one that still shows from across a room.
-	vec2 wide = far > 0.0 ? mix(vec2(0.45, 0.5), cushion((bent + (vec3(lump(rest * 9.0), lump(rest * 9.0 + 13.0), lump(rest * 9.0 + 29.0)) - 0.5) * 0.09) * vec3(15.0, 15.0, 23.0)), far) : vec2(0.45, 0.5);
+	vec2 wide = far > 0.0 ? mix(vec2(0.45, 0.5), cushion((bent + (vec3(lump(rest * 9.0), lump(rest * 9.0 + 13.0), lump(rest * 9.0 + 29.0)) - 0.5) * 0.045) * vec3(15.0, 15.0, 23.0)), far) : vec2(0.45, 0.5);
 	float deep = smoothstep(0.0, 0.30, wide.x);
+	// It is strong where the hide works, and nearly gone on the plain stretches between.
+	float works = clamp(smoothstep(0.38, 0.66, lump(rest * 4.3 + 31.0)) + rub * 0.8, 0.0, 1.0) * (1.0 - horn); deep = mix(1.0, deep, mix(0.42, 1.0, works));
 	float plump = smoothstep(0.0, 0.50, big.x); float fine = smoothstep(0.0, 0.45, small.x);
 	float ore = smoothstep(0.30, 0.62, COLOR.g + (broad - 0.5) * 0.45 + (grain - 0.5) * 0.25 * near);
-	float h = mix(deep * 0.0050 * far + plump * 0.0022 * mid * mix(0.4, 1.0, broad) + fine * 0.0007 * near + grain * 0.00022 * near, grain * 0.0012 * near + broad * 0.002, ore) * (1.0 - eye);
-	vec3 dx = dFdx(VERTEX); vec3 dy = dFdy(VERTEX); vec3 a = cross(dy, NORMAL); vec3 b = cross(NORMAL, dx); float det = dot(dx, a);
+	float h = mix(deep * 0.0050 * far + (plump * 0.0022 * mid * mix(0.4, 1.0, broad) * mix(0.55, 1.0, works) + fine * 0.0007 * near) * (1.0 - horn) + grain * 0.00022 * near, grain * 0.0012 * near + broad * 0.002, ore) * (1.0 - eye);
+	plain = NORMAL; vec3 dx = dFdx(VERTEX); vec3 dy = dFdy(VERTEX); vec3 a = cross(dy, NORMAL); vec3 b = cross(NORMAL, dx); float det = dot(dx, a);
 	NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * a + dFdy(h) * b) + NORMAL * 1e-12);
 
 	// Old scratches, long and thin, from whatever it has squeezed past: thickest where the blotches are palest.
@@ -64,17 +69,26 @@ void fragment() {
 	float top = mix(0.80, smoothstep(0.02, 0.22, big.x), mid) * mix(0.85, 0.70 + 0.30 * smoothstep(0.0, 0.3, small.x), near); float worn = smoothstep(0.25, 1.25, rub + (broad - 0.5) * 0.8 + (blotch - 0.5) * 0.5 + (wide.y - 0.5) * 0.20) * mix(0.50, 1.0, top) * mix(0.45, 1.0, deep);
 	vec3 skin = mix(vec3(0.0036, 0.0034, 0.0038), vec3(0.0145, 0.0124, 0.0112), top * mix(0.25, 1.0, smoothstep(0.30, 0.70, blotch * 0.6 + broad * 0.4)) * (0.88 + 0.24 * big.y) * mix(0.30, 1.0, deep) * (0.70 + 0.60 * wide.y));
 	skin = mix(skin, vec3(0.052, 0.047, 0.042) * (0.80 + 0.40 * grain), max(worn, lines * 0.55));
+	// Dust and dried mud, dull grey brown, on whatever faces up as it rests; dirt from the floors on its feet.
+	float dust = smoothstep(-0.06, 0.20, lay.y + (blotch - 0.5) * 0.24) * mix(0.35, 1.0, smoothstep(0.30, 0.65, broad)) * COLOR.r; float floors = (1.0 - smoothstep(-0.35, -0.27, lay.y + (broad - 0.5) * 0.07)) * 0.7;
+	skin = mix(skin, vec3(0.041, 0.035, 0.029) * mix(0.55, 1.0, top) * mix(0.45, 1.0, deep) * (0.80 + 0.40 * grain), max(dust, floors) * 0.80);
+	// Ship's yellow, scraped off some edge it squeezed past, dragged along its left side and worn thin.
+	vec3 off = (lay - vec3(-0.42, 0.20, 0.57)) / vec3(0.17, 0.085, 0.21); float drag = lump(lay * vec3(95.0, 150.0, 4.0) + 3.0) * 0.6 + lump(lay * vec3(240.0, 330.0, 9.0)) * 0.4;
+	float smear = (1.0 - smoothstep(0.55, 1.0, length(off) + (lump(lay * vec3(9.0, 60.0, 5.0)) - 0.5) * 0.7)) * smoothstep(0.50, 0.66, drag) * mix(0.35, 1.0, top) * mix(0.5, 1.0, deep);
+	skin = mix(skin, vec3(0.165, 0.098, 0.020), smear * 0.70 * (1.0 - eye));
+	skin = mix(skin, vec3(0.074, 0.061, 0.044) * mix(0.35, 1.20, lump(rest * vec3(90.0, 14.0, 90.0)) * 0.6 + broad * 0.4), horn);
 	float bloom = smoothstep(0.35, 0.65, lump(rest * 19.0 + 11.0) * 0.7 + grain * 0.3);
 	vec3 mineral = mix(vec3(0.036, 0.040, 0.046), vec3(0.092, 0.042, 0.025), bloom) * mix(0.35, 1.35, COLOR.r * grain);
 	ALBEDO = mix(skin, mineral, ore) * mix(0.18, 1.0, smoothstep(0.20, 0.88, COLOR.r)) * (1.0 - eye * 0.7);
 	float slick = smoothstep(0.52, 0.74, broad) * top * wet * COLOR.r * mid;
-	ROUGHNESS = mix(mix(mix(0.88, mix(0.80, 0.68, mid), top), 0.30, slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(ROUGHNESS, 0.12, eye);
+	ROUGHNESS = mix(mix(mix(0.88, mix(0.80, 0.68, mid), top), 0.30, slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(mix(ROUGHNESS, 0.62, horn), 0.12, eye);
 	METALLIC = 0.0; SPECULAR = mix(mix(0.08, 0.24, top * mix(0.4, 1.0, deep)) + 0.35 * slick, 0.2, ore); AO = mix(0.25, 1.0, COLOR.r); AO_LIGHT_AFFECT = 0.5;
 	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }
 
 void light() {
-	float nl = max(dot(NORMAL, LIGHT), 0.0); float nv = max(dot(NORMAL, VIEW), 1e-3); vec3 half_way = normalize(LIGHT + VIEW + vec3(1e-6)); float nh = max(dot(NORMAL, half_way), 0.0);
+	// The light is gone before the shape's own shadow begins, or that shadow shows the edges of its triangles.
+	float nl = max(dot(NORMAL, LIGHT), 0.0) * smoothstep(0.0, 0.28, dot(plain, LIGHT)); float nv = max(dot(NORMAL, VIEW), 1e-3); vec3 half_way = normalize(LIGHT + VIEW + vec3(1e-6)); float nh = max(dot(NORMAL, half_way), 0.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * nl / PI;
 	float r = max(ROUGHNESS * ROUGHNESS, 0.01); float d = nh * nh * (r * r - 1.0) + 1.0; float k = r * 0.5;
 	float gloss = r * r / (PI * d * d) * 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k)); float bent = 0.04 + 0.96 * pow(1.0 - max(dot(VIEW, half_way), 0.0), 5.0);

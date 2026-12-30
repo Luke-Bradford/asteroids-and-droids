@@ -13,7 +13,7 @@ Every bone but a feeler's lies with z back along itself. A limb's x is the hinge
 to the right. The game must turn them the same way.
 
 A point's colour, for kit/hide.gdshader: red, how open it is; green, how much mineral has grown on
-it; blue, a number of its own up to a half, or one for an eye; alpha, how firmly it is held, none at
+it; blue, a number of its own up to a half, 0.62 for a nail or one for an eye; alpha, how firmly it is held, none at
 a loose hem. Its place at rest is in the two UVs, and in the last of them how far it has been rubbed grey.
 """
 import math
@@ -140,11 +140,11 @@ PLEATS = [
     ((0.0, 0.0, 0.092), (0, 0.20, -1), 0.008, 0.028, (0.3, 0.3, 0.2)),
     ((0.0, 0.0, 0.142), (0, 0.10, -1), 0.011, 0.034, (0.3, 0.3, 0.2)),
     ((0.0, 0.0, 0.205), (0, 0.24, -1), 0.014, 0.042, (0.4, 0.3, 0.2)),
-    ((0.0, 0.0, 0.288), (0, 0.32, -1), 0.020, 0.060, (0.5, 0.5, 0.3)),
+    ((0.0, 0.0, 0.288), (0, 0.32, -1), 0.031, 0.065, (0.5, 0.5, 0.3)),
     # Behind the shoulders, before the haunches, and down the tail.
-    ((0.0, 0.10, 0.655), (0, 0.25, 1), 0.017, 0.075, (0.5, 0.5, 0.3)),
+    ((0.0, 0.10, 0.655), (0, 0.25, 1), 0.030, 0.080, (0.5, 0.5, 0.3)),
     ((0.0, 0.10, 0.800), (0, 0.10, 1), 0.007, 0.050, (0.5, 0.5, 0.3)),
-    ((0.0, 0.10, 0.885), (0, -0.25, -1), 0.013, 0.070, (0.5, 0.5, 0.3)),
+    ((0.0, 0.10, 0.885), (0, -0.25, -1), 0.027, 0.075, (0.5, 0.5, 0.3)),
     ((0.0, 0.0, 1.185), (0, 0.25, 1), 0.012, 0.055, (0.4, 0.4, 0.3)),
     ((0.0, 0.0, 1.290), (0, 0.10, 1), 0.009, 0.045, (0.3, 0.3, 0.2)),
     ((0.0, 0.0, 1.385), (0, 0.20, 1), 0.008, 0.040, (0.3, 0.3, 0.2)),
@@ -152,9 +152,9 @@ PLEATS = [
 ]
 # The same for a limb: which bone, how far down it, how far the sheet leans toward the inside of the bend, and how far round from there it runs (1 all round, 0 inside only).
 RINGS = [
-    (0, 0.30, -0.75, 0.014, 0.085, 0.35), (0, 0.55, 0.45, 0.011, 0.060, 0.5), (0, 0.82, 0.30, 0.012, 0.040, 0.1),
-    (1, 0.14, -0.30, 0.012, 0.045, 0.1), (1, 0.33, -0.25, 0.009, 0.060, 0.4), (1, 0.79, 0.30, 0.011, 0.050, 0.4), (1, 0.93, 0.10, 0.009, 0.030, 0.1),
-    (2, 0.10, -0.20, 0.010, 0.036, 0.1), (2, 0.42, 0.55, 0.007, 0.080, 0.3), (2, 0.67, -0.45, 0.008, 0.060, 0.4), (2, 0.775, 0.38, 0.012, 0.060, 0.8), (2, 0.880, -0.16, 0.010, 0.040, 0.7),
+    (0, 0.30, -0.75, 0.014, 0.085, 0.35), (0, 0.55, 0.45, 0.011, 0.060, 0.5), (0, 0.82, 0.30, 0.019, 0.042, 0.1),
+    (1, 0.14, -0.30, 0.019, 0.046, 0.1), (1, 0.33, -0.25, 0.009, 0.060, 0.4), (1, 0.79, 0.30, 0.011, 0.050, 0.4), (1, 0.93, 0.10, 0.014, 0.032, 0.1),
+    (2, 0.10, -0.20, 0.015, 0.038, 0.1), (2, 0.42, 0.55, 0.007, 0.080, 0.3), (2, 0.67, -0.45, 0.008, 0.060, 0.4), (2, 0.775, 0.38, 0.012, 0.060, 0.8), (2, 0.880, -0.16, 0.010, 0.040, 0.7),
 ]
 
 
@@ -190,6 +190,9 @@ class Beast:
         x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]
         s = np.clip(z, 0.0, LONG)
         w, h = np.interp(s, GIRTH[:, 0], GIRTH[:, 1]), np.interp(s, GIRTH[:, 0], GIRTH[:, 2])
+        # A neck, pinched in behind a blunt head, before the hood of its shoulders begins.
+        neck = 1.0 + 0.10 * np.exp(-((s - 0.085) / 0.050) ** 2) - 0.21 * np.exp(-((s - 0.205) / 0.048) ** 2)
+        w, h = w * neck, h * neck
         # Heavier below than above, with a flat keel, and nothing quite even.
         w = w * (1.0 - 0.10 * np.clip(y / h, -1, 1))
         q = np.sqrt((x / w) ** 2 + (y / h) ** 2) + 1e-6
@@ -205,7 +208,7 @@ class Beast:
         q[..., 0] = np.abs(q[..., 0])
         # The hump of its shoulders and the haunches; then the cape of hide and fat that runs from its back out over the roots of its limbs.
         for at, size, k in (((0.125, 0.125, 0.395), (0.120, 0.130, 0.165), 0.07), ((0.120, 0.080, 1.030), (0.125, 0.125, 0.200), 0.08), ((0.0, 0.175, 0.44), (0.100, 0.085, 0.25), 0.09),
-                            ((0.190, 0.115, 0.545), (0.110, 0.095, 0.165), 0.09), ((0.170, 0.060, 1.130), (0.120, 0.090, 0.180), 0.08), ((0.0, -0.120, 0.330), (0.110, 0.085, 0.150), 0.08)):
+                            ((0.190, 0.115, 0.545), (0.110, 0.095, 0.165), 0.09), ((0.170, 0.060, 1.130), (0.120, 0.090, 0.180), 0.08), ((0.0, -0.120, 0.330), (0.110, 0.085, 0.150), 0.08), ((0.125, 0.185, 0.925), (0.040, 0.034, 0.075), 0.05)):
             d = join(d, ball(q, at, size), k)
         # Loose hide hanging along the flank, between the limbs, in a heavy hem.
         z = q[..., 2]
@@ -233,10 +236,13 @@ class Beast:
         fall = -unit(np.array([0, 1.0, 0]) - low * low[1] / (low @ low))
         d2 = join(d2, ball(p, c + low * .40 + fall * .050 * s, (.034 * s, .055 * s, .190), frame(c - e, np.cross(-fall, c - e))), .05)
         d = join(join(d0, d1, .15), d2, .08)
+        # The point of the elbow and of the joint below it: bone under hide, so that they are corners and not bends in a pipe.
+        for j, off, r, k in ((1, .074, .050, .055), (2, .052, .036, .040)):
+            d = join(d, ball(p, l.at[j] + unit(l.at[j] - (l.at[j - 1] + l.at[j + 1]) / 2) * off * s, (r * s, r * s, r * s)), k)
         # The foot: one broad pad, flat under, and three short blunt toes.
         up = np.array([0, 1.0, 0])
         turn = np.stack([l.right, up, -l.ahead], axis=1)
-        foot = ball(p, e + l.ahead * .036 - up * .010, (.082, .056, .092), turn)
+        foot = ball(p, e + l.ahead * .036 - up * .010, (.092, .056, .096), turn)
         for way, long, wide in zip(l.toes, (.128, .116, .116), (.0315, .0300, .0295)):
             tip = e + way * long
             tip[1] = l.floor + wide * 0.55
@@ -253,8 +259,14 @@ class Beast:
         for at, way, deep, swell, reach in PLEATS:
             off = np.sqrt((((p - np.asarray(at, np.float32)) / np.asarray(reach, np.float32)) ** 2).sum(-1))
             u = (p - np.asarray(at, np.float32)) @ unit(way).astype(np.float32) + wander
-            out += lap(u, deep, swell) * thin * (1 - step(0.75, 1.0, off))
-        return out + creased(p, np.array([0, 0, 1.0]), 3)
+            under = 0.45 + 0.55 * step(-0.16, -0.04, p[..., 1])  # its belly has little room above the floor
+            out += lap(u, deep, swell) * thin * under * (1 - step(0.75, 1.0, off))
+        # Between the great folds the hide is drawn over its ribs and nearly plain.
+        z, y = p[..., 2], p[..., 1]
+        flank = step(0.60, 0.68, z) * (1 - step(0.84, 0.90, z)) * step(-0.12, -0.02, y) * (1 - step(0.13, 0.20, y))
+        ribs = 0.0060 * np.cos((z + 0.30 * y) * math.tau / 0.066) * flank * np.clip(0.8 + noise(p, 6.0, 71), 0.2, 1.3)
+        quiet = np.exp(-((z - 0.47) / 0.10) ** 2) + np.exp(-((z - 0.77) / 0.09) ** 2) + np.exp(-((z - 1.04) / 0.10) ** 2)
+        return out + ribs + creased(p, np.array([0, 0, 1.0]), 3) * (1 - 0.62 * np.minimum(quiet, 1))
 
     def crumple(self, p, l):
         """Creases across each bone, crowded at the joints."""
@@ -265,7 +277,7 @@ class Beast:
         near = np.exp((near.min(-1, keepdims=True) - near) / 0.016)
         near /= near.sum(-1, keepdims=True)
         for j in range(3):
-            crowd = 0.80 + 0.60 * np.maximum(step(0.70, 1.0, t[j][0]), 1 - step(0.0, 0.25, t[j][0]))
+            crowd = 0.34 + 1.10 * np.maximum(step(0.70, 1.0, t[j][0]), 1 - step(0.0, 0.25, t[j][0]))
             out = out + near[..., j] * creased(p, unit(l.at[j + 1] - l.at[j]), 7 + j + 3 * l.k) * crowd
         return out
 
@@ -602,6 +614,36 @@ def crust(h, beast):
         flower(h, p, up, size, h.pull[i], rng.random() * 0.5, rng, rng.randint(4, 7))
 
 
+def nails(h, beast):
+    """A blunt plate of horn on the front of each toe, as an elephant has: worn flat by the floor, and no two the same."""
+    rng = random.Random(9)
+    for l in beast.limbs:
+        for j, (way, long, wide) in enumerate(zip(l.toes, (.128, .116, .116), (.0315, .0300, .0295))):
+            tip = l.at[3] + way * long
+            tip[1] = l.floor + wide * 0.80
+            flat = unit(way - np.array([0, way[1], 0]))
+            side, up = np.cross(flat, (0, 1.0, 0)), unit(np.array([0, 1.0, 0]) - flat * 0.45)
+            size = wide * rng.uniform(0.84, 1.0), wide * rng.uniform(0.58, 0.70), wide * 0.34
+            # It sits on the hide itself, wherever the folds have left that.
+            line = (tip + up * wide * 0.15 + flat * np.linspace(0.0, wide * 2.2, 90)[:, None]).astype(np.float32)
+            front = line[np.nonzero(beast.solid(line) < 0)[0][-1]]
+            at, out, pull, rings = front - flat * wide * 0.05, np.cross(side, up), {f"L{l.k}_d{j}": 1.0}, []
+            out = out * np.sign(out @ flat)
+            for i in range(1, 6):
+                lat = math.pi * i / 6
+                ring = []
+                for t in range(12):
+                    a = -math.tau * t / 12
+                    # Squarer than round, and cut off straight below where it wears.
+                    c, u = [math.copysign(abs(v) ** 0.72, v) for v in (math.cos(a), math.sin(a))]
+                    p = at + (side * c * size[0] + up * max(u, -0.80) * size[1]) * math.sin(lat) ** 0.6 + out * -math.cos(lat) * size[2]
+                    ring.append(h.vert(p, (0.92 if i > 2 else 0.5, 0.0, 0.62), pull))
+                rings.append(ring)
+            if np.dot(np.cross(side, up), out) > 0:
+                rings = [list(reversed(r)) for r in rings]
+            h.skin(rings)
+
+
 def eyes(h, beast):
     """Seven points, set as if they had simply come up there."""
     for (at, up), (s, _, r) in zip(beast.eyes, EYES):
@@ -735,11 +777,11 @@ def stitches(h, beast):
         rings = []
         for j in range(9):
             a = math.pi * (j / 8) * 1.24 - 0.12 * math.pi
-            c = at + cross * math.cos(a) * 0.017 + up * (math.sin(a) * 0.0070 - 0.0045)
+            c = at + cross * math.cos(a) * 0.017 + up * (math.sin(a) * 0.0062 - 0.0036)
             way = -cross * math.sin(a) + up * math.cos(a) * 0.6
             x = unit(np.cross(up, cross))
             y = np.cross(unit(way), x)
-            rings.append([h.vert(c + (x * math.cos(t) + y * math.sin(t)) * 0.0019, (0.9, 0.62, 0.3), h.pull[near]) for t in (-math.tau * s / 5 for s in range(5))])
+            rings.append([h.vert(c + (x * math.cos(t) + y * math.sin(t)) * 0.0028, (0.9, 0.62, 0.3), h.pull[near]) for t in (-math.tau * s / 5 for s in range(5))])
         h.skin(rings)
 
 
@@ -793,7 +835,7 @@ if __name__ == "__main__":
     body(hide, beast)
     beast.skin = len(hide.verts)
     count.append(f"body {len(hide.faces)}")
-    for make in (lambda h: stitches(h, beast), lambda h: crust(h, beast), lambda h: eyes(h, beast), lambda h: hands(h, beast), feelers, frayed):
+    for make in (lambda h: stitches(h, beast), lambda h: crust(h, beast), lambda h: eyes(h, beast), lambda h: hands(h, beast), lambda h: nails(h, beast), feelers, frayed):
         make(hide)
         count.append(str(sum(len(f) - 2 for f in hide.faces)))
     tris = build(hide)
