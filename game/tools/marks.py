@@ -2962,30 +2962,32 @@ def chipped(seed, w=220, h=150):
     d = np.hypot((x - w / 2) / (w * 0.38), (y - h / 2) / (h * 0.36)) + (n - 0.5) * 1.0
     on = np.clip((0.86 - d) * 14, 0, 1)
     waves = 0.5 + 0.5 * np.sin(np.hypot(x - w * 0.2, y + 10) / 5.5)
-    tone = 104 + waves * 16 + (fine - 0.5) * 50 - np.clip((x - w * 0.46) / w, 0, 1) * 60
+    tone = 62 + waves * 14 + (fine - 0.5) * 50 - np.clip((x - w * 0.46) / w, 0, 1) * 60
     rim = np.exp(-((d - 0.84) / 0.05) ** 2)
     tone = tone * (1 - rim * 0.6)
     return Image.fromarray(np.dstack([tone * 1.02, tone, tone * 0.92, on * 235]).clip(0, 255).astype(np.uint8))
 
 
-def ran(seed, tone, w=300, h=620, n=7):
-    """What ran down a side from one edge, thick, and set: a few runs, each with a bead at its foot. The upper edge is where it came over."""
-    q = random.Random(seed)
-    k = Image.new("L", (w, h), 0)
-    d = ImageDraw.Draw(k)
-    d.rectangle((w * 0.16, 0, w * 0.84, h * 0.03), fill=255)
-    for _ in range(n):
-        x, long, wide = q.uniform(0.18, 0.82) * w, q.uniform(0.18, 0.92) * h, q.uniform(5, 13)
-        px = x
-        for y in range(0, int(long), 6):
-            px += q.gauss(0, 0.35)
-            r = wide * (1 - 0.45 * y / long)
-            d.ellipse((px - r, y - r, px + r, y + r), fill=255)
-        d.ellipse((px - wide * 1.1, long - wide * 1.2, px + wide * 1.1, long + wide * 1.5), fill=255)
-    soft = np.asarray(k.filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255
-    lit = np.clip(np.asarray(ImageChops.offset(k.filter(ImageFilter.GaussianBlur(4)), 5, 3), np.float32) / 255 - soft * 0.72, -0.4, 0.4)
-    img = np.array(tone)[None, None] * (0.80 + 0.2 * noise(w, h, 60)[..., None] - lit[..., None] * 0.7)
-    return Image.fromarray(np.dstack([np.clip(img, 0, 255), np.clip(soft * 1.6 - 0.35, 0, 0.93) * 255]).astype(np.uint8))
+def smeared(seed, w=570, h=345, lean=0.10, n=13):
+    """Where boots, skids and other things' corners went along it: black rubbed on, all but one way, each smear made of the grain of what made it, and a
+    few thin scores through to what is under the paint."""
+    q, on, lit = random.Random(seed), np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    grain = noise(w * 2, h, 5, 3)
+    for k in range(n):
+        cx, cy, a = q.gauss(w / 2, w * 0.13), q.gauss(h / 2, h * 0.17), q.gauss(0.06, lean)
+        long, wide, bend = q.uniform(0.10, 0.30) * w, q.uniform(4, 17), q.gauss(0, 0.0006)
+        u = (x - cx) * math.cos(a) + (y - cy) * math.sin(a)
+        v = (y - cy) * math.cos(a) - (x - cx) * math.sin(a) + bend * u * u
+        taper = np.clip(1 - np.abs(u / long) ** 2.5, 0, 1)
+        rows = np.interp(v.ravel(), np.arange(-60, 61), np.random.default_rng(seed * 50 + k).uniform(0.15, 1.0, 121)).reshape(v.shape)  # its own threads
+        one = taper * np.clip(1.3 - np.abs(v / wide) ** 3, 0, 1) * rows * q.uniform(0.35, 0.85)
+        on = 1 - (1 - on) * (1 - one * np.clip(grain[:, k * 9:k * 9 + w] * 2.2 - 0.45, 0, 1))
+        if k % 3 == 0:
+            lit = np.maximum(lit, np.clip(1.4 - np.abs(v + wide * 0.6), 0, 1) * np.clip(1 - np.abs(u / long * 1.4) ** 3, 0, 1) * 0.7)
+    edge = np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 24, 0, 1)
+    tone = np.where(lit > on * 0.6, 132, 24)
+    return Image.fromarray(np.dstack([tone, tone, tone * 0.97, np.clip(np.maximum(on, lit) * edge, 0, 0.86) * 255]).astype(np.uint8))
 
 
 def rimed(seed, w=700, h=180):
@@ -3002,6 +3004,8 @@ def bloomed(seed, w=700, h=240):
     y = np.linspace(1, 0, h)[:, None]
     n, fine = noise(w, h, 50), noise(w, h, 9, 3)
     on = np.clip((0.75 - y * 1.1 + (n - 0.5) * 1.5) * 1.6, 0, 1) * (0.35 + 0.65 * (fine > 0.5))
+    x = np.linspace(0, 1, w)[None]
+    on *= np.clip(np.minimum(x, 1 - x) * 9 - n * 0.6, 0, 1)
     tone = 146 + (fine - 0.5) * 30
     img = Image.fromarray(np.dstack([tone, tone, tone * 0.96, on * 150]).clip(0, 255).astype(np.uint8))
     return img.filter(ImageFilter.GaussianBlur(0.8))
@@ -3022,7 +3026,7 @@ def carried():
     yield "can_plate", printed([("HYDRIDE 12", 9), ("Tare 11.7 kg", 6), ("Gas 0.27 kg", 6), ("18 MJ out", 6)], ground=TIN, wide=106, high=56, edge=8)
     yield "can_stamp", cut_in(["TF 2288", "04417", "Tested 2289 2290 2291"], tall(6, 10), 7, (120, 118, 110), 0.95)
     yield "can_filled", punched(31)
-    yield "can_12", words(["12"], STENCIL, tall(60, 4), TIN, much=0.45, spread=2)
+    yield "can_12", words(["12"], STENCIL, tall(60, 4), TIN, much=-0.35, spread=2)
     yield "relay_name", printed([("PHASE RELAY 3300 V", 12)], ink=TIN, much=-0.35)
     yield "relay_line", printed([("LINE", 8)], ink=TIN, much=-0.35)
     yield "relay_load", printed([("LOAD", 8)], ink=TIN, much=-0.35)
@@ -3038,7 +3042,7 @@ def carried():
     yield "bin_name", words(["OFFCUTS"], STENCIL, tall(100, 3), TIN, much=0.4, spread=3)
     for k, name in enumerate(("Marsh", "Anders", "Pell")):
         yield f"card_{name}", card_name(name, k + 3)
-    yield "drum_name", words(["RESIN 60 L"], STENCIL, tall(45, 4), INK, much=0.2, spread=2)
+    yield "drum_name", words(["RESIN 200 L"], STENCIL, tall(45, 4), INK, much=0.2, spread=2)
     yield "case_name", words(["MED 2"], STENCIL, tall(60, 4), (128, 34, 24), much=0.2, spread=2)
     yield "motor_plate", printed([("11 kW   900 V", 6), ("1480 rpm   IP 55", 4), ("Tay Forge  2286", 4)], ground=TIN, wide=90, high=36, edge=6)
     yield "box_name", words(["WEIGH 3"], STENCIL, tall(40, 4), TIN, much=0.15, spread=2)
@@ -3047,11 +3051,11 @@ def carried():
     yield "bare_dark", rubbed_bare(47, tone=(80, 78, 74), under=(20, 19, 18))
     yield "bare_long", rubbed_bare(52, 900, 170)
     yield "chip", chipped(8)
-    yield "resin", ran(4, (92, 62, 24))
     yield "rime", rimed(5)
     yield "bloom", bloomed(6)
     yield "scrapes", slid_over(9, 700, 170)
-    yield "scuffs", kicked(0.5, 0.75).resize((570, 345), Image.LANCZOS)
+    yield "scuffs", smeared(5)
+    yield "scuffs2", smeared(11, 420, 330, 0.16, 9)
     yield "grease", handled(12, 260, 260)
     yield "wept", wept(31, 200, 360)
 
