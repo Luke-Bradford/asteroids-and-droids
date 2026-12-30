@@ -5,6 +5,7 @@ extends "res://tests/net_play.gd"
 const Hands := preload("res://tests/restless_hands.gd")
 const ROUNDS := 4
 const DEEDS := 24
+const LAGS := 4.0 ## What still moves may be this many times as far behind for the second as it went since they were last asked.
 
 
 func _host_wild() -> void: print("starts at: ", g.sim.aim()); await _open(); await _wild(1); await hear("off"); check(g.sim.aim().size() == 2, "there is still something to do")
@@ -36,16 +37,22 @@ func _wild(who: int) -> void:
 ## The ship goes on while the two are asked: a winch runs, ice drifts, somebody small makes off with a cutter. So they are asked again and again, and
 ## what counts is what they never once agreed on.
 func _one_ship(n: int) -> void:
-	await idle(2.5); var never: Array = []
+	await idle(2.5); var never: Array = []; var before := {}
 	for k in 8:
 		var name := "round %d.%d" % [n, k]
 		if _host: tell(name, var_to_str(_said())); await hear(name + " seen", 90.0); continue
 		var o: Dictionary = str_to_var(await hear(name, 90.0)); var mine := _said()
 		# The hook on its way up or down is never told of twice alike.
 		if absf(float(mine.pot.hook) - float(o.pot.hook)) < 2.0: mine.pot.hook = o.pot.hook
-		var now: Array = _differs(mine, o)[0]
+		var now: Array = _differs(mine, o)[0].filter(func(a: Array) -> bool: return a[0] != "lies elsewhere" or a[3] > LAGS * _went(before, o, a[1])); before = o
 		never = now if k == 0 else never.filter(func(a: Array) -> bool: return now.any(func(b: Array) -> bool: return _about(a) == _about(b))); await real(func() -> bool: return false, 0.4); tell(name + " seen")
 	if not _host: check(never.is_empty(), "round %d: one ship, but for %s" % [n, never.slice(0, 6)])
+
+
+## How far a thing went by the first's own word, from one asking to the next.
+func _went(before: Dictionary, now: Dictionary, id: String) -> float:
+	if not before.get("items", {}).has(id) or before.items[id].where != "world": return 0.0
+	var a: Array = before.items[id].at; var b: Array = now.items[id].at; return Vector3(a[0], a[1], a[2]).distance_to(Vector3(b[0], b[1], b[2]))
 
 
 ## What a difference is about: a part of the ship, or one thing.

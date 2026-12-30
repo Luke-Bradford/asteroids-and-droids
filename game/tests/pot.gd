@@ -37,6 +37,7 @@ func plant(s: MillSim, on: String) -> void:
 
 ## More is asked than there is: the winch is let go of like anything else, but it has no switch, so what stops is the hook, and it can be sent up again.
 func _let_go() -> void:
+	var still := MillSim.new_game(); for id: String in MillMap.UNSWITCHED: still.lever(id); ok(still.on[id], "there is no switch on the %s to put it off with" % id)
 	var s := MillSim.new_game(); var p := s.pot; p.hang(s); freed(s); plant(s, "grinder"); ok(s.lever("grinder") == "", "a grinder on five kilowatts")
 	var c := s.new_cable("power", 9.0); s.plug(c, 0, "grinder", s.free_port("grinder")); ok(s.plug(c, 1, "winch", s.free_port("winch")) == "", "and the winch after it"); run(s, 1.0); p.wind(s, 1)
 	run(s, 30.0, func() -> bool: return said(s, "shed")); ok(s.events.any(func(e: Dictionary) -> bool: return e.what == "shed" and e.machine == "winch"), "too much is asked, and the winch goes: %s" % [s.events.filter(func(e: Dictionary) -> bool: return e.what == "shed")]); ok(p.run == 0, "the hook stops")

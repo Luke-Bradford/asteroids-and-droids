@@ -2736,7 +2736,16 @@ def ring_yard():
         return c.done(sleeve)
 
     for k in range(1, 13):  # which length this is
-        yield f"n{k}", words([str(k)], STENCIL, 330, pale, much=0.42, spread=3)
+        before = random.getstate(), rng.bit_generator.state
+        mark = words([str(k)], STENCIL, 330, pale, much=0.42, spread=3)
+        if k == 12:  # it is read from the house, eighty metres off, so somebody has been over it since; and no other mark is to be worn otherwise for that
+            after = random.getstate(), rng.bit_generator.state
+            random.setstate(before[0])
+            rng.bit_generator.state = before[1]
+            mark = words([str(k)], STENCIL, 330, pale, much=0.10, spread=3)
+            random.setstate(after[0])
+            rng.bit_generator.state = after[1]
+        yield f"n{k}", mark
     for k in range(8):  # on the black: which panel, and which lot it came from
         yield f"p{k}", words([f"{'ABCDEFGH'[k]} {(k * 37) % 72 + 1:02d}", f"LOT {(k * 53) % 90 + 7:02d} / 4 OF 6"], TEXT, 64, (118, 118, 112), much=0.34)
     yield "house", words(["WEIGH HOUSE"], STENCIL, 300, dark, much=0.50, spread=3)

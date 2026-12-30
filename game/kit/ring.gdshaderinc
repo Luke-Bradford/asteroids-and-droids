@@ -19,6 +19,8 @@ float seen(vec3 n, vec3 a, vec3 b, vec3 c, vec3 d) {
 
 vec3 thrown(vec3 p, vec3 n) {
 	vec3 sum = STARS + ELEVEN * pow(clamp(dot(n, normalize(MIDDLE - p)) * 0.5 + 0.5, 0.0, 1.0), 2.0);
+	// Away from the walk nothing stands near: the white of the ring is to one side, and to the other there is nothing.
+	float lone = smoothstep(26.0, 44.0, distance(p.yz, TWELVE.yz)) * step(abs(p.x), 60.0); sum = mix(sum, vec3(0.055, 0.056, 0.057) + vec3(0.190, 0.188, 0.172) * pow(clamp(dot(n, normalize(MIDDLE - p)) * 0.5 + 0.5, 0.0, 1.0), 3.0), lone);
 	if (abs(p.x) > 70.0 || distance(p, TWELVE) > 75.0) return sum;
 	vec3 o = TWELVE + FACES * 6.05 - p; float front = -dot(o, FACES);
 #ifndef FOLDS // the cloth does not light itself: its waves stand to both sides of the plane it is reckoned as

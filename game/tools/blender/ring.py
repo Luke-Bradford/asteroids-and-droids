@@ -31,6 +31,10 @@ TUBE, INNER, OUTER = 3.9, 4.12, 4.5
 OFF, RAIL = 6.0, 4.7  # how far off the blinds are, and their rails to either side
 OUT_BY, BAND = 144.9, 155.0  # from the ring's middle to a length, and to the hoop, which is round
 PANEL, WIDE = 6.0, 9.0  # one breadth of blind
+# On the house's front: the hood over its door, from x to x, how high at the wall, how far out and how far let down; and two bottles: how thick, from how high
+# to how high, how far their middles stand off the wall, and where.
+HOOD = (-7.2, 4.6, 5.02, 3.5, 0.30)
+TANK, TANKS = (1.02, 5.55, 9.35, 1.22), (3.05, 5.35)
 WIRE, FALLS = 0.011, math.atan2(56.8, 100.1)  # the wire from the house to the walk: half as thick as it is, and how steeply it comes down (MillGate.WIRE)
 SHEETS = Path(__file__).resolve().parents[2] / "assets/marks"
 
@@ -1195,6 +1199,41 @@ def house_window():
     return p.done()
 
 
+def door_hood():
+    """What keeps the sun off the door and off the stones that hang by it: a stone that has hung in the sun is too hot to hold. Thin plate on ribs, let down a
+    little to the front, held up by ties from the wall. `HOOD` is where it is; ring_far.py draws the same."""
+    p = Raw("DoorHood")
+    x0, x1, y, out, falls = HOOD
+    z, slope = -8.33, math.degrees(math.atan2(falls, out))
+    n = 6
+    for k in range(n):
+        w = (x1 - x0) / n
+        bx(p, "ring_plate", at(x0 + w * (k + 0.5), y - falls / 2, z - out / 2, 0, -slope), (w - 0.02, 0.035, math.hypot(out, falls)), 0.004)
+    for k in range(n + 1):
+        x = x0 + (x1 - x0) * k / n
+        bx(p, "ring_frame", at(x, y - falls / 2 - 0.09, z - out / 2, 0, -slope), (0.07, 0.15, out), 0.006)
+        if k % 2 == 0:
+            pipe(p, "ring_frame2", [Vector((x, y + 2.3 if x < 1.6 else y + 0.9, z)), Vector((x, y - falls * 0.86, z - out * 0.86))], 0.026, 7)
+    bx(p, "ring_frame", at((x0 + x1) / 2, y - falls - 0.06, z - out), (x1 - x0 + 0.07, 0.20, 0.06), 0.008)
+    bx(p, "ring_frame", at((x0 + x1) / 2, y - 0.08, z - 0.03), (x1 - x0 + 0.07, 0.20, 0.08), 0.008)
+    return p.done()
+
+
+def gas_bottles():
+    """Two bottles of gas, as tall as a floor of the house, wound in blanket: what the house is blown clean with, and what steadied it when it swung."""
+    p = Raw("GasBottles")
+    r, y0, y1, z = TANK[0], TANK[1], TANK[2], -8.3 - TANK[3]
+    for x in TANKS:
+        spun(p, "ring_quilt", at(x, 0, z), [(0.10, y0 - 0.18), (r * 0.62, y0 - 0.10), (r * 0.92, y0 + 0.16), (r, y0 + 0.48), (r, y1 - 0.48), (r * 0.92, y1 - 0.16), (r * 0.62, y1 + 0.10), (0.10, y1 + 0.18)], 28)
+        for y in (y0 + 0.62, (y0 + y1) / 2, y1 - 0.62):
+            spun(p, "ring_band", at(x, y, z), [(r + 0.002, -0.05), (r + 0.012, -0.045), (r + 0.012, 0.045), (r + 0.002, 0.05)], 28)
+        for y in (y0 + 0.62, y1 - 0.62):
+            bx(p, "ring_frame", at(x, y, z + r + 0.10), (0.9, 0.16, TANK[3] - r + 0.05), 0.008)
+        pipe(p, "ring_alu", [Vector((x, y0 - 0.18, z)), Vector((x, y0 - 0.42, z)), Vector((x, y0 - 0.42, -8.3))], 0.035, 8, 0.1)
+    pipe(p, "ring_alu", [Vector((TANKS[0], y1 + 0.18, z)), Vector((TANKS[0], y1 + 0.36, z)), Vector((TANKS[1], y1 + 0.36, z)), Vector((TANKS[1], y1 + 0.18, z))], 0.03, 8, 0.1)
+    return p.done()
+
+
 def keel():
     """What pulls: under the floor, and as heavy as it looks. Coils in iron, side by side, and two beams that carry them."""
     p = Raw("HouseKeel")
@@ -1273,7 +1312,7 @@ PAGES = {
     "frame": (2048, ["TubePlain", "TubeHatch", "TubeNew", "TubeGone", "Cap", "Hoop", "Bay", "Post0", "Post1", "Post2", "Post3", "Girth0", "Girth1", "Girth2", "Girth3", "Outrigger", "Rail", "Wrist", "N12", "N1", "N11"]),
     "walk": (2048, ["Walk", "Hand", "Bearer", "Gate11", "Gate1", "Jaw", "Seat", "Tally", "WirePost", "Bar", "Rack", "Roller", "Leaf", "StoneA", "StoneB", "StoneC", "StoneD", "StoneE", "StoneNamed", "Girder", "Eye", "Splice", "Clamp", "Bush", "Saddle", "Head"]),
     "cloth": (2048, ["ClothA", "ClothB", "ClothC", "Spreader", "Roll"]),
-    "house": (2048, ["QuiltA", "QuiltB", "QuiltC", "QuiltTwin", "Plate", "Pipes", "HouseCorner", "HouseDoor", "HouseWindow", "HouseKeel", "HousePorch"]),
+    "house": (2048, ["QuiltA", "QuiltB", "QuiltC", "QuiltTwin", "Plate", "Pipes", "HouseCorner", "HouseDoor", "HouseWindow", "HouseKeel", "HousePorch", "DoorHood", "GasBottles"]),
 }
 
 
@@ -1284,7 +1323,7 @@ def draw():
     obs = [sector("TubePlain", 1, "plain"), sector("TubeHatch", 2, "hatch"), sector("TubeNew", 3, "new"), sector("TubeGone", 4, "gone"), cap(), hoop_frame(), bay(), *(post(k) for k in range(4)), *(girth(k) for k in range(4)),
            outrigger(), rail(), rack(), wrist(), number("N12", "n12"), number("N1", "n1"), number("N11", "n11"), spreader(), roll(), roller(), walk(), handrail("Hand"), bearer(), gate("Gate11", "eleven"), gate("Gate1", "one"), jaw(), seat(),
            splice(), clamp(), bush(), saddle(), head(), box_by_roller(), wire_post(), bar(), leaf(), stone("A", 1, "kg60"), stone("B", 2, "name1"), stone("C", 3, "kg40"), stone("D", 5, "name4"), stone("E", 8, "kg60"), named(), girder(), yard_eye(),
-           clad("QuiltA", 3, "quilt"), clad("QuiltC", 4, "mended"), clad("QuiltB", 5, "loose"), clad("QuiltTwin", 8, "twin"), clad("Plate", 9, "plate"), clad("Pipes", 11, "pipes"), house_corner(), house_door(), house_window(), keel(), porch()]
+           clad("QuiltA", 3, "quilt"), clad("QuiltC", 4, "mended"), clad("QuiltB", 5, "loose"), clad("QuiltTwin", 8, "twin"), clad("Plate", 9, "plate"), clad("Pipes", 11, "pipes"), house_corner(), house_door(), house_window(), keel(), porch(), door_hood(), gas_bottles()]
     for name, seed, kind in (("ClothA", 1, "plain"), ("ClothB", 2, "patched"), ("ClothC", 3, "torn")):
         obs += [cloth(name, seed, False, kind), cloth(name, seed, True)]
     k = 0

@@ -285,14 +285,19 @@ func save() -> void:
 
 ## Tell the rules where everything has got to. But while a night is being worked through it is they who know, and the bodies follow when it is done.
 func keep() -> void:
-	if not dream.passing(): for id: int in things: var t: MillItem = things[id]; if sim.items[id].where == "world": sim.items[id].at = t.position; sim.items[id].turn = t.quaternion.normalized()
+	if not dream.passing(): for id: int in things: var t: MillItem = things[id]; if sim.items[id].where == "world": sim.items[id].at = _place(t.position, sim.items[id].at); sim.items[id].turn = t.quaternion.normalized()
 	for c: int in ropes:
 		for e in 2:
 			if sim.cables[c].ends[e].machine != "": continue
 			# An end that is nowhere at all would spoil the whole of what is kept: it lies by the other, or by whoever has it.
 			var line: PackedVector3Array = (ropes[c] as MillRope).at; var ends: Array[Vector3] = [line[0 if e == 0 else -1], line[-1 if e == 0 else 0], floats.stood]
 			for p in ends: if MillTurn.somewhere(p, MillWire.FAR): sim.cables[c].ends[e].at = p; break
-	rock.keep(); sim.me = {"at": floats.stood if floats.over.on != MillOver.NOT else body.position, "yaw": yaw, "pitch": pitch}; sim.hauler = {"at": hauler.position, "yaw": hauler.rotation.y}
+	rock.keep(); sim.me = {"at": floats.stood if floats.over.on != MillOver.NOT else _place(body.position, sim.me.at), "yaw": yaw, "pitch": pitch}; sim.hauler = {"at": _place(hauler.position, sim.hauler.at), "yaw": hauler.rotation.y}
+
+
+## Where something is, or where it last was if that is no place at all: what is flung may be anywhere before it is fetched back, and neither a saved
+## game nor the other droid would take the ship's word for it.
+static func _place(p: Vector3, was: Vector3) -> Vector3: return p if MillTurn.somewhere(p, MillWire.FAR) else was
 
 
 # --- company -----------------------------------------------------------------------------------
@@ -808,7 +813,7 @@ func use() -> void:
 
 
 ## Is there a switch on it to throw?
-func _switched(id: String) -> bool: return id in ["pilot", "dray", "wheels", "strike"] or MillMap.MACHINES.get(id, {}).has("draws")
+func _switched(id: String) -> bool: return id in ["pilot", "dray", "wheels", "strike"] or (MillMap.MACHINES.get(id, {}).has("draws") and id not in MillMap.UNSWITCHED)
 
 
 ## Take hold of a cold line's grip. While it is held, the keys that walk push it and pull it.
@@ -935,7 +940,7 @@ func _physics_process(dt: float) -> void:
 	_shaping = maxf(0.0, _shaping - dt); hud.dark = maxf(dream.shut, clampf(_shaping - 1.0, 0.0, 1.0) if _shaping < 2.7 else 1.0)
 	var led := follows(); if net != null: net.step(dt)
 	if runs():
-		sim.me.at = body.position
+		sim.me.at = _place(body.position, sim.me.at)
 		if led: sim.drift(dt)
 		else: sim.step(dt)
 		if dream.lying() or sleeves.inside(): pass
