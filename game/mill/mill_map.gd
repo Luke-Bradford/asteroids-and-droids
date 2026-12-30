@@ -154,7 +154,12 @@ const RECIPES := {
 	"PartLead": [{"copper": 4, "resin": 1}, 9.0],
 	"PartPipe": [{"metal": 3}, 7.0],
 	"PartCoat": [{"resin": 4, "metal": 1}, 10.0],
+	"PartDrill": [{"metal": 4, "copper": 2, "chips": 1}, 14.0],
+	"PartSounder": [{"chips": 3, "copper": 2}, 10.0],
+	"Foil": [{"metal": 1, "resin": 1}, 5.0],
 }
+## What it can only make once it has been fed one, whole; and what is remembered of that.
+const LEARNS := {"PartDrill": "fed_drill", "PartSounder": "fed_sounder", "Foil": "fed_foil"}
 ## The flywheel somebody left down the hall, and how much is still in it. It stays out of the game
 ## until there is a piece called "Gyre" to show it with and a way to put it in a socket.
 const GYRE_READY := true

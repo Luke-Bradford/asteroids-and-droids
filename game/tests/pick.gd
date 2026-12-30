@@ -21,6 +21,7 @@ func _dealt() -> void:
 	for by in 200:
 		var d := MillPick.dealt(by)
 		var seen: Array = d.values(); if seen.size() != 3 or seen[0] == seen[1] or seen[1] == seen[2] or seen[0] == seen[2] or d.has(0): ok(false, "game %d: %s" % [by, d])
+		if MillPick.DRILLER not in seen: ok(false, "game %d has no drill" % by)
 		for k: int in d: rocks[k] = true; ends[d[k]] = true
 		ways[str(d)] = true
 	ok(rocks.size() == MillBelt.ROCKS.size() - 1, "any rock but the first may have one"); ok(ends.size() == MillPick.ENDS.size(), "and any end may be met"); ok(ways.size() > 100, "%d different games in 200" % ways.size()); ok(str(MillPick.dealt(7)) == str(MillPick.dealt(7)), "one game is always the same one")

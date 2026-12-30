@@ -391,7 +391,7 @@ func uncuttable(n: int) -> String:
 	var kind: String = items[n].kind
 	if kind == "Canister": return "Hydride, under pressure. Not with a torch."
 	if kind == "Bars": return "That is as good as metal gets. The ship would take it whole."
-	if kind == "Husk": return "The ship could learn from that, whole."
+	if kind == "Husk" or MillMap.LEARNS.has(kind) and not flags.has(MillMap.LEARNS[kind]): return "The ship could learn from that, whole."
 	if kind == "Steel": return ""
 	if kind == MillFloe.BLOCK: return "Ice, and in nobody's way."
 	if kind == MillGarden.SEED: return "Not that. Not after they left it."
@@ -435,7 +435,8 @@ func adrift(n: int) -> bool: return tender.adrift(self, items[n].at)
 func grind(n: int, bay := "grinder") -> bool:
 	if items[n].where == "gone" or bay not in MillMap.BAYS or not working(bay) or items[n].kind in MillMap.WHOLE: return false
 	items[n].where = "gone"; var got := gets(n)
-	if items[n].kind == "Husk" and not flags.has("climber"): flags.climber = true; _say("learned", {"shape": "climber"})
+	if items[n].kind == "Husk" and not flags.has("climber"): flags.climber = true; _say("learned", {"kind": "Husk"})
+	var was: String = MillMap.LEARNS.get(items[n].kind, ""); if was != "" and not flags.has(was): flags[was] = true; _say("learned", {"kind": items[n].kind})
 	for m: String in got: store[m] += got[m]
 	flags.ground = true; _say("ground", {"item": n, "got": got}); return true
 
@@ -448,7 +449,7 @@ func wanted() -> Array[String]:
 	first.append_array(rest); return first
 
 
-func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (kind != "Gyre" or flags.has("gyre")) and (kind not in ["PartLead", "PartPipe"] or flags.has("gallery")) and (kind != MillMap.COAT or voyage.knows(self, MillVoyage.OUTER))
+func knows(kind: String) -> bool: return MillMap.RECIPES.has(kind) and (not MillMap.LEARNS.has(kind) or flags.has(MillMap.LEARNS[kind])) and (kind != "Gyre" or flags.has("gyre")) and (kind not in ["PartLead", "PartPipe"] or flags.has("gallery")) and (kind != MillMap.COAT or voyage.knows(self, MillVoyage.OUTER))
 
 
 ## The machine that is waiting for this part, or "".
@@ -750,6 +751,8 @@ func tap(k: int) -> String:
 	if k < 0 or k > 1: return "There is no such tap."
 	kettle.aft.ways[k] = not kettle.aft.ways[k]; _say("tap", {"which": k, "out": kettle.aft.ways[k]}); return ""
 ## Throw the lever at the foot of the Parasol's mast the other way.
+## Strike the ship with a hand, so that whoever else is aboard hears where one is. It goes through metal, and so it is heard outside too.
+func knock(p: Vector3) -> String: _say("knock", {"at": p}); return ""
 func mast() -> String: parasol.held = not parasol.held; _say("mast", {"on": parasol.held}); return ""
 ## Put a stitch in her shade, from where one is. Why not, or nothing.
 func lace() -> String:
@@ -834,7 +837,17 @@ const MILL_OUT := Vector3(-7.6, 0.8, 24.6)
 # --- what to do next --------------------------------------------------------------------------
 
 ## What is wanted, and a nudge for whoever asks. Never where to go and what to press.
+## While nothing has been woken but the first droid, another that comes aboard wakes where it was left: on the floor below, by the dead
+## pilot. What each needs is within reach of the other, and there is rubble in the stair between them.
+const WAKES_BELOW := Vector3(-8.2, 0.05, 18.0)
+const UP_THERE := 6.0
+func first_night() -> bool: return gives("pilot") == 0.0 and not flags.has("ground") and not flags.has("printed")
+
+
 func aim() -> Array[String]:
+	if not flags.has("balcony") and (me.at as Vector3).y < UP_THERE:
+		if gives("pilot") == 0.0: return ["Wake the pilot", "It is the pillar by you, and has nothing to live on."]
+		return ["Get some light", "What feeds the lamps above has come out of its socket."]
 	if not flags.has("balcony"): return ["Get some light", "One thing up here is still warm. Something used to be joined to it."]
 	if gives("pilot") == 0.0 and not flags.has("ground"):
 		if tripped: return ["Wake the pilot", "It was asked for more than it had."]

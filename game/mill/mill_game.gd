@@ -311,6 +311,18 @@ func ask(verb: String, args: Array) -> String:
 	return why
 
 
+## With a hand on whatever is before one, or a foot on what one stands on. Where there is nothing to strike there is nothing to hear.
+const KNOCKS := 1.9
+func _knock() -> void:
+	var p := camera.position; var space := get_world_3d().direct_space_state; var hit := {}
+	for way: Vector3 in [-camera.basis.z * KNOCKS, -body.up_direction * 2.1]:
+		var ask_ := PhysicsRayQueryParameters3D.create(p, p + way, 1); ask_.exclude = [body.get_rid()]; hit = space.intersect_ray(ask_); if not hit.is_empty(): break
+	if hit.is_empty(): return
+	if not settings.knocked and net != null: settings.knocked = true; if not sandbox: settings.store()
+	if carrying < 0: arms.gesture("use", hit.position)
+	ask("knock", [hit.position])
+
+
 ## Let another droid aboard. Why not, or nothing.
 func open_ship() -> String:
 	if net != null: return ""
@@ -426,6 +438,7 @@ func _act(event: InputEvent) -> void:
 	elif c.is_for(event, "use"): use()
 	elif c.is_for(event, "stow"): _stow()
 	elif c.is_for(event, "lamp"): lamp.visible = not lamp.visible; air.at("click", camera.position, 0.4)
+	elif c.is_for(event, "knock"): _knock()
 	elif c.is_for(event, "hop"): _throw_or_hop()
 
 
@@ -1340,7 +1353,7 @@ func _news() -> void:
 			"berthed": rock.arrived(); come_upon(); air.tremor = maxf(air.tremor, 0.3); air.at("thump", camera.position, 0.7, 0.45, 60.0)
 			"port": air.at("thump", MillRock.PORT_AT, 1.0, 0.7, 40.0); air.tremor = maxf(air.tremor, 0.3)
 			"became": _become(e.shape)
-			"learned": _title("CLIMBER\nThe ship knows its shape now.", 6.0); air.at("good", MillMap.MACHINES.printer.at, 0.8, 0.7, 40.0)
+			"learned": _title("%s\nThe ship knows its shape now." % ("CLIMBER" if e.kind == "Husk" else (MillMap.ITEMS[e.kind][0] as String).to_upper()), 6.0); air.at("good", MillMap.MACHINES.printer.at, 0.8, 0.7, 40.0)
 			"disarmed": arms.lose(true); climb.lit_torch(false); air.at("strike", camera.position, 1.0, 0.8, 8.0)
 			"rearmed": _forget(e.item); arms.lose(false); climb.lit_torch(true); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.8); hud.tell("Whole again.", "good")
 			"slipped": air.at("breaker", at, 0.9, 0.7, 24.0); hud.tell("The hoist slips. Something still holds the other end.", "warn")
@@ -1379,6 +1392,7 @@ func _news() -> void:
 			"tap": air.at("clank2", MillAftRoom.grip(e.which), 0.5, 0.7, 16.0); air.at("steam", MillAftRoom.grip(e.which), 0.35, 0.5, 20.0)
 			"mast", "stitch", "snip", "holed", "cracks", "wakes", "wristed", "led_home", "raps", "answered": parasol.hears(e)
 			"bolt", "unstrap", "hook": gate.hears(e)
+			"knock": air.at("knock", e.at, 1.3, 0.85, 50.0); dread.knocked(e.at)
 			"heard", "unwelded", "roused", "boards", "think_again", "in_boat", "cast_off", "went", "came_back": forty.hears(e)
 			"thaws": if kettle.long_way != null: kettle.long_way.fellow.thaws()
 			"follows": hud.tell("K-2 has come after you.", "good"); air.at("clank2", MillGarden.MIDDLE + Vector3(MillFellow.ROUND, 1, 0), 0.8, 0.7, 40.0)
@@ -1434,6 +1448,7 @@ func _write(dt: float) -> void:
 	if (MillMap.BAYS + ["printer"]).any(func(m: String) -> bool: return body.position.distance_to(MillMap.MACHINES[m].at) < 9.0): hud.store_shown = maxf(hud.store_shown, 1.0)
 	if hud.recall and not dream.lying() and not settings.asked: settings.asked = true; if not sandbox: settings.store()
 	if not settings.asked and settings.hints > 0 and hud.says_aim(): hud.keys.append([settings.controls.named("aim"), "Aim"])
+	if not settings.knocked and settings.hints > 0 and net != null and not net.alone() and net.mate.at.distance_to(body.position) > 12.0: hud.keys.append([settings.controls.named("knock"), "Knock"])
 	_offer()
 
 

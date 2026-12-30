@@ -137,7 +137,7 @@ func _hear(m: Dictionary) -> void:
 
 ## Somebody has given the word: the ship as it is, all of it.
 func _let_in() -> void:
-	hands = {"item": -1, "end": []}; _seen = 0; _told = {}; _events = []; _moved = {}; _still = {}; mate.leave(); game.keep(); sim.bodies[1].me = {"at": game.beside(), "yaw": game.yaw, "pitch": 0.0}; _known = sim.save().duplicate(true); link.send({"k": "whole", "save": _known, "time": sim.time})
+	hands = {"item": -1, "end": []}; _seen = 0; _told = {}; _events = []; _moved = {}; _still = {}; mate.leave(); game.keep(); var apart := sim.first_night() and game.body.position.y > MillSim.UP_THERE; sim.bodies[1].me = {"at": MillSim.WAKES_BELOW if apart else game.beside(), "yaw": -PI * 0.5 if apart else game.yaw, "pitch": 0.0}; _known = sim.save().duplicate(true); link.send({"k": "whole", "save": _known, "time": sim.time})
 
 
 ## The rules have told of something. What that droid did itself it has seen already.
@@ -239,6 +239,7 @@ func _perform(verb: String, args: Array) -> void:
 		"sow": if hands.item == args[0]: sim.items[args[0]].at = mate.at + Vector3(0, 1, 0); sim.sow(args[0])
 		"tap": if hands.item < 0 and hands.end.is_empty() and args[0] < 2 and mate.reaches(MillAftRoom.grip(args[0]), ARM): sim.tap(args[0])
 		"mast": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillParasol.AT + MillParasol.LEVER, ARM): sim.mast()
+		"knock": if mate.reaches(args[0], ARM + 0.6): sim.knock(args[0])
 		"wrist": sim.wrist()
 		"lean": sim.lean()
 		"unstrap": if hands.item < 0 and hands.end.is_empty() and mate.reaches(MillGate.AT + MillRing.HANDLE, ARM): sim.unstrap()
