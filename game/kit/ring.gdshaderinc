@@ -35,6 +35,10 @@ vec3 thrown(vec3 p, vec3 n) {
 	return sum;
 }
 
+#include "res://kit/ring_bounce.gdshaderinc"
+// The same for what stands within the frame of the twelfth, and for nothing past it.
+vec3 on_coil(vec3 p, vec3 n) { vec3 q = p - TWELVE; return bounced(p.x, -n.z, out_to) * (1.0 - smoothstep(6.2, 7.6, length(q.yz))) * (1.0 - smoothstep(38.0, 41.0, abs(p.x))); }
+
 float dice(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 // A hundred years of grit: holes no wider than a grain of rice, let go of where they are finer than the screen.
 float pinholes(vec2 at) {
