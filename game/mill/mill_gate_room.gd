@@ -107,7 +107,7 @@ func step(_dt: float) -> void:
 
 
 ## What there is to do by hand here just now: what it is, where, and how near one has to look.
-func offers() -> Array: return [["bolt", position + MillGate.BOLT, 0.34], ["hook", position + MillGate.HOOK + Vector3(-0.27, -0.6, 0), 0.5]] + ring.offers() if _built else []
+func offers() -> Array: return [["bolt", position + MillGate.BOLT, 0.34], ["peg", position + MillGate.HOOK + Vector3(-0.27, -0.6, 0), 0.5]] + ring.offers() if _built else []
 
 
 func hears(e: Dictionary) -> void:

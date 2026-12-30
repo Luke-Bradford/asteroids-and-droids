@@ -71,6 +71,9 @@ var _turned_down := 1.0
 ## What it is turned down for besides what is close: the room is not to go dark because the droid has gone up to a wall.
 var _held_down := 1.0
 const LAMP_WIDE := 45.0
+## A thing that floats and is held is caught on something once it lags so far behind the hands, and is lifted so high to clear it.
+const SNAGS := 0.7
+const OVER_IT := 1.4
 var lamp := SpotLight3D.new()
 var world := WorldEnvironment.new()
 var sun: DirectionalLight3D
@@ -89,6 +92,7 @@ var _latched := false
 var _pressed := -1.0
 var _far := 0.0
 var _grip := Basis.IDENTITY
+var _lift := 0.0
 var _strain := 0.0
 ## Where on a heavy thing it is held, while it is being dragged. Not carried: one end only.
 var _tow: Variant = null
@@ -698,8 +702,8 @@ func use() -> void:
 		"link": var no := ask("link", [look.link]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
 		"rock": _line_does("reel_fast", [look.where]); return
 		"tap": var no := ask("tap", [look.tap]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
-		"mast", "lace", "wrist", "bolt", "unstrap", "hook": var no := ask(look.what, []); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
-	if look.get("what", "") in ["link", "tap", "mast", "lace", "wrist", "bolt", "unstrap", "hook"]: return
+		"mast", "lace", "wrist", "bolt", "unstrap", "peg": var no := ask("hook" if look.what == "peg" else look.what, []); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
+	if look.get("what", "") in ["link", "tap", "mast", "lace", "wrist", "bolt", "unstrap", "peg"]: return
 	if look.get("what", "") in ["hook", "throw", "winding"] or look.get("machine", "") == "winch" and look.what == "machine": _tom_does(look.what if look.what != "machine" else "winding", 0 if sim.pot.run != 0 else 1); return
 	if look.get("what", "") == "port":
 		if not holding.is_empty(): _plug_in(); return
@@ -1067,6 +1071,10 @@ func _carry(dt: float) -> void:
 	if t.freeze: t.loose()
 	# On the line it hangs under you, and goes where you go.
 	if floats.on >= 0.0: to = floats.rope.at(floats.on) - floats.rope.side(floats.on) * (0.35 + t.size); gap = to - middle
+	# Out on the deck nothing weighs anything: what catches on an edge is lifted over that.
+	elif floats.footed:
+		_lift = move_toward(_lift, OVER_IT, dt * 2.4) if t.get_contact_count() > 0 and gap.slide(body.up_direction).length() > SNAGS else move_toward(_lift, 0.0, dt); to += body.up_direction * _lift; gap = to - middle
+	else: _lift = 0.0
 	var wants := stance() * _grip; var as_held: Variant = parasol.held(t); if as_held == null: as_held = sleeves.held(t, to)
 	if as_held != null: wants = (as_held as Transform3D).basis; to = (as_held as Transform3D).origin; gap = to - middle
 	t.linear_velocity = (gap * 11.0 * quick).limit_length(9.0 * quick) + body.velocity * (1.0 if climb.pull < 0.05 or floats.on >= 0.0 else 0.6); var turn := (wants * t.basis.inverse()).orthonormalized().get_rotation_quaternion(); var a := turn.get_angle(); a = a - TAU if a > PI else a
@@ -1465,7 +1473,7 @@ func _offer() -> void:
 	elif what == "lace": can.append(["use", "Lace"])
 	elif what == "bolt": can.append(["use", "Bolt"])
 	elif what == "unstrap": can.append(["use", "Strap"])
-	elif what == "hook": can.append(["use", "Stone"])
+	elif what == "peg": can.append(["use", "Stone"])
 	elif what == "wrist": can.append(["use", "Let go" if sim.parasol.nurse.what == MillNurse.HOLDS else "Wrist"])
 	elif what == "link": can.append(["use", "Join" if sim.fire.out[look.link] else "Bypass"])
 	elif what == "plug": can.append(["hands", "Take"])

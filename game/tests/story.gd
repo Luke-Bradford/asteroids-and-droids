@@ -13,7 +13,7 @@ func link(s: MillSim, a: String, b: String) -> void: var c := s.new_cable("power
 func line(id: String) -> String: return MillStory.LINES[id]
 
 func _initialize() -> void:
-	_order(); _once(); _any_order(); _hush(); _ends(); _aims(); _cold(); print("STORY RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
+	_order(); _once(); _any_order(); _hush(); _ends(); _aims(); _cold(); _onward(); print("STORY RULES %d good, %d wrong" % [_good, _bad]); quit(1 if _bad else 0)
 
 
 ## Each thing made whole brings its own line back, when it is done and not before.
@@ -100,6 +100,27 @@ func _cold() -> void:
 	# Asleep at home, for as long as it takes to get there, nothing changes aboard her.
 	var far := MillSim.new_game(); var was := far.kettle.floe.left(); var had := far.kettle.ice.faces[MillKettle.HATCH].ice; far.sleep.asleep = true; for k in 24 * 355: far.kettle.step(far, 3600.0)
 	ok(far.kettle.floe.left() == was and not far.kettle.fellow.free and absf(far.kettle.ice.faces[MillKettle.HATCH].ice - had) < 5.0, "a year of nobody there is like any other: %d, %.2f and %.2f" % [far.kettle.floe.left(), had, far.kettle.ice.faces[MillKettle.HATCH].ice])
+
+
+## Wherever she lies, one true next thing: what is open here, then where nobody has been, then what was left half done.
+func _onward() -> void:
+	var s := _late(); for f: String in ["ended", "rock", "moved", "lit", "sailed", "yards", "aboard", "cast", "board"]: s.flags[f] = true
+	s.pot.where = MillPot.HOME; s.voyage.here = "shoal"; s.voyage.bound = "shoal"; ok(wants(s)[0] == "Follow the boats", "from the Shoal: %s" % [wants(s)])
+	_all_of_her(s); s.flags.kettle = true; s.kettle.fellow.free = true; s.garden.sown = true
+	for at: String in ["shoal", "yards", MillVoyage.OUTER]:
+		s.voyage.here = at; s.voyage.bound = at; ok(wants(s)[0] not in ["Follow the boats", "Get aboard the Kettle"], "no aim for what is done, at %s: %s" % [at, wants(s)])
+	s.flags.m_green = true; for at: String in ["shoal", "yards", MillVoyage.OUTER]:
+		s.voyage.here = at; s.voyage.bound = at; s.garden.wet = 1.0; ok(wants(s)[0] == MillStory.NEXT.bright[0], "the light, at %s: %s" % [at, wants(s)])
+	run(s, 0.3); ok(said(s).has(line("winks")), "and it is told of when it is known of")
+	s.flags[MillVoyage.INNER] = true; s.voyage.here = "yards"; ok(wants(s)[0] == "Go back to the Parasol", "left half done: %s" % [wants(s)])
+	s.voyage.here = MillVoyage.INNER; ok(wants(s)[0] == "Get aboard the Parasol", "and there it says what: %s" % [wants(s)])
+	s.flags[MillParasol.SEEN] = true; s.parasol.door = 1.0; s.parasol.sitter.awake = true; s.parasol.nurse.home = true; s.flags.nurse = true
+	for at: String in ["shoal", MillVoyage.INNER]: s.voyage.here = at; ok(wants(s)[0] == MillStory.NEXT.gate[0], "the call, at %s: %s" % [at, wants(s)])
+	s.flags[MillVoyage.LAST] = true; s.voyage.here = "shoal"; ok(wants(s)[0] == "Let it knock", "the door first: %s" % [wants(s)])
+	s.forty.open = 1.0; ok(wants(s)[0] == "Sit with them", "then who is in there: %s" % [wants(s)]); s.forty.up = MillForty.MANY; ok(wants(s)[0] == "Go back to the Turnstile", "then the ring: %s" % [wants(s)])
+	s.gate.ring.strap = false; s.gate.ring.kelvin = 20.0; ok(wants(s)[0] == "Go back to the Gate", "then all of them: %s" % [wants(s)])
+	s.forty.phase = MillForty.GONE; ok(wants(s)[0] == "The garden wants water", "and after: %s" % [wants(s)])
+	for place: String in MillStory.NEXT: ok(MillVoyage.PLACES.has(place) and MillStory.NEXT[place].size() == 2, "%s is a place there is" % place)
 
 
 ## The hall as it is once everything has been done but the last thing.
