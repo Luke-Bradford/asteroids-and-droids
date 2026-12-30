@@ -52,9 +52,9 @@ def laid(k, over, knees, arms, out):
         # That arm lies along them, on top of the blanket.
         p = Q.but(p, hand_l=V(0.10, -0.20, -0.36), point_l=V(-0.5, -0.45, -0.75), palm_l=V(-0.35, 0.95, 0.1), elbow_l=V(1, 0.1, -0.5), curl_l=V(14, 22, 15))
     if "edge" in out:
-        p = Q.but(p, hand_l=V(0.475, 0.075, -0.24), point_l=V(0.95, 0.12, -0.30), palm_l=V(0.12, 1, 0.05), elbow_l=V(0.5, 0.6, -0.4), curl_l=V(34, 42, 22), thumb_l=V(4, 8, 8))
+        p = Q.but(p, hand_l=V(0.475, -0.115, -0.165), point_l=V(0.95, 0.12, -0.30), palm_l=V(0.12, 1, 0.05), elbow_l=V(0.5, 0.6, -0.4), curl_l=V(34, 42, 22), thumb_l=V(4, 8, 8))
     if abs(over) < 40:  # nobody's face is turned up to a lamp
-        p = Q.but(p, head=V(4, 0, -58))
+        p = Q.but(p, head=V(-2, 0, -58), spine=V(1, 0, 0), chest=V(0, 0, 0), neck=V(3, 0, 0))  # flat, but for the pillow
     P, G = rig.pose(p)
     # The legs by themselves: so far forward at the hip, so far back at the knee, the lower one a little less than the upper.
     for x, more in (("l", 1.0), ("r", 0.82)):
@@ -75,14 +75,16 @@ def laid(k, over, knees, arms, out):
     co, w = skin.on(b.co), skin.on(b.w)
     q = rig.skin(co, w, (P, G))
     top = q[:, 1].max()
-    move = V(-0.03 - (q[:, 0].min() + q[:, 0].max()) / 2, LONG - 0.05 - top, -np.percentile(q[:, 2], 2.5))
+    move = V(-0.03 - (q[:, 0].min() + q[:, 0].max()) / 2, LONG - 0.05 - top, -np.percentile(q[w[:, [i for i, x in enumerate(b.names) if any(y in x for y in ("hand", "arm_", "index", "middle", "ring", "pinky", "thumb"))]].sum(1) < 0.5, 2], 2.5))
+    if abs(over) < 40 and "edge" not in out:
+        move[0] += -0.02 - (P[b.at["head"]][0] + move[0])
     # The head is on the pillow, and the neck goes up to it.
     head = [b.at["head"]]
     P = P + move
     hq = rig.skin(co, w, (P, G))
     hd = w[:, b.at["head"]] > 0.6
     up = 0.055 - np.percentile(hq[hd, 2], 3)
-    P[head] += V(0, 0, max(0, up))
+    P[head] += V(0, 0, up)
     return canon, b, rig, P, G, skin, co, w
 
 

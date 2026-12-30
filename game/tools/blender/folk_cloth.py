@@ -669,13 +669,13 @@ def unit(v):
     return v / np.linalg.norm(v)
 
 
-def before(x, fist, away, size=1.0):
+def before(x, fist, away):
     """A hand that holds wool shut is in front of it: round the fist the wool goes back behind the fingers."""
-    d = (x - fist) / size
+    d = x - fist
     deep = d @ away
     off = np.linalg.norm(d - deep[:, None] * away, axis=1)
-    most = -0.034 + 0.075 * (off / 0.105) ** 2
-    return x - away * size * (np.clip(deep - most, 0, 0.10) * (off < 0.13) * (np.abs(deep) < 0.16))[:, None]
+    most = -0.034 + 0.075 * (off / 0.066) ** 2
+    return x - away * (np.clip(deep - most, 0, 0.10) * (off < 0.13) * (np.abs(deep) < 0.16))[:, None]
 
 
 def lies_on(k, how, rows, faces, over, u, v, folded, fists):
@@ -683,15 +683,20 @@ def lies_on(k, how, rows, faces, over, u, v, folded, fists):
     from going altogether."""
     half, n = how["wide"] / 2, len(rows)
     hand = np.exp(-((np.abs(u) - (half - 0.035)) ** 2 + (v - CELL) ** 2) / 0.045 ** 2) if how["kind"] == "round" else np.zeros(len(u))
-    held = np.maximum(np.maximum(np.clip(hand * 1.6, 0, 1), 0.8 * np.clip(1.15 - v / 0.34, 0, 1)), 0.12)
+    held = np.maximum(np.maximum(np.clip(hand * 1.6, 0, 1), 0.8 * np.clip(1.15 - v / 0.30, 0, 1)), 0.03)
     got = hang("wool", k + "_lies", rows, faces, over, held, n, mass=0.75, stiff=0.6, firm=14, thick=0.007, rub=25.0, quality=7, air=0.8)
     for q in range(FREE - 2, n):
         nn = F.normals(F.smoothed(rows[q].astype(float), faces, 4), F.tris(faces))
         nn *= np.sign((nn * (rows[q] - rows[q].mean(0))).sum())
         x = got[q] + nn * (0.5 * np.clip(folded, -0.012, 0.03) * (1 - hand))[:, None]
-        x = clear(x, nn, [(over[1][1], over[1][2][q]), (over[0][1], over[0][2][q])], faces, 0.012)
-        for i, (fist, away) in enumerate(fists[q]):  # the second hand only has an edge of it
-            x = before(x, fist, away, 0.6 if i else 1.0)
+        worn = [(o[1], o[2][q]) for o in over if o[0] in ("low", "top")]
+        x = clear(x, nn, worn, faces, 0.012)
+        x = clear(x, nn, [(o[1], o[2][q]) for o in over if o[0] == "hand"], faces, 0.03)  # the other hand is inside
+        if fists[q]:  # round this one the wool goes behind the fingers, and is over the sleeve again right after them
+            fist, away = fists[q][0]
+            x = before(x, fist, away)
+            off = np.linalg.norm(x - fist - ((x - fist) @ away)[:, None] * away, axis=1)
+            x += (clear(x, nn, worn, faces, 0.010) - x) * np.clip((off - 0.040) / 0.025, 0, 1)[:, None]
         got[q] = x
     return got
 
@@ -717,6 +722,12 @@ def wrap(k):
     neck.keep([nco[f, 2].max() < b.head[b.at["head"], 2] + 0.05 * s for f in neck.faces])
     nco, nw = neck.on(b.co), neck.on(b.w)
     over.append(("neck", neck.faces, np.array([rig.skin(nco, nw, (P[i], G[i])) for i in order], np.float32), 0.006))
+    if way.arms == "both":  # the left hand is under it
+        hand = F.bare(b, "hands")
+        hco = hand.on(b.co)
+        hand.keep([hco[f, 0].mean() * b.head[b.at["hand_l"], 0] > 0 for f in hand.faces])
+        hco, hw = hand.on(b.co), hand.on(b.w)
+        over.append(("hand", hand.faces, np.array([rig.skin(hco, hw, (P[i], G[i])) for i in order], np.float32), 0.006))
     y = way.ahead * s
     seat = [(x, yy, zz) for zz in (0.36, 0.456) for x, yy in ((-0.60, y - 0.19), (0.60, y - 0.19), (0.60, y + 0.21), (-0.60, y + 0.21))]
     box = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]

@@ -23,6 +23,7 @@ void vertex() {
 	vec4 now_ = when(MODEL_MATRIX, walks); int col = int(UV2.x + 0.5); vec3 p; vec3 n; vec3 q; vec3 m; _corner(col, now_.x, p, n); _corner(col, now_.y, q, m); p = mix(p, q, now_.z); n = mix(n, m, now_.z);
 	if (now.w > 0.001) { vec3 p2; vec3 n2; _corner(col, then.x, p2, n2); _corner(col, then.y, q, m); p = mix(p, mix(p2, q, then.z), now.w); n = mix(n, mix(n2, m, then.z), now.w); }
 	n = normalize(n); p -= n * UV2.y; inside = step(0.001, UV2.y); n = inside > 0.5 ? -n : n; what = floor(COLOR.a * 255.0 + 0.5); edge = COLOR.b * 0.12; open_ = mix(COLOR.r, COLOR.g, then.w); mend = CUSTOM0.xy; seam = 1.0; vec2 goes = CUSTOM0.zw; if (mod(what, 4.0) > 0.5 && mod(what, 4.0) < 1.5) { seam = goes.y; goes.y = 0.0; }
+	if (mod(what, 4.0) > 1.5) goes.x *= smoothstep(0.50, 0.68, p.y); // what lies over the knees stays with the knees
 	turn_away(p, n, goes, now_); if (mod(what, 4.0) > 1.5 && turned.w > 0.5) p = vec3(0.0, -1.0, 0.0);
 	VERTEX = p; NORMAL = n;
 #endif
@@ -59,8 +60,8 @@ void fragment() {
 			// Not worn through but sewn on: a pocket, with a flap.
 			vec2 q = abs(mend_) - vec2(0.40, 0.44); float e = max(q.x, q.y); float w = 0.006 + fwidth(mend_.x); float flap = abs(mend_.y - 0.22) + step(0.40, abs(mend_.x)); col *= 1.0 - 0.55 * smoothstep(w * 2.0, 0.0, abs(e)); col *= 1.0 - 0.60 * smoothstep(w * 2.0, 0.0, flap); col *= 1.0 - 0.22 * smoothstep(w, 0.0, abs(e + 0.045)) * step(0.4, fract((mend_.x + mend_.y) * 26.0));
 			col *= 1.0 + 0.10 * smoothstep(0.0, -0.03, e); lean += mend_ * 0.9 * smoothstep(-0.12, 0.0, e) * step(e, 0.0); lean.y -= 0.6 * smoothstep(0.05, 0.0, abs(mend_.y - 0.19)) * step(e, 0.0);
-		} else if (luck < (kind > 1.5 ? 0.26 : kind < 0.5 && which > 2.5 ? 0.12 : 0.55) || tape) {
-			int cell = tape ? 6 : int(dice(vec2(seed + 11.0, which + kind * 5.0)) * 5.99); vec2 u = (vec2(mend_.x, -mend_.y) + 0.5 + vec2(float(cell % 4), float(cell / 4))) / vec2(4.0, 2.0); vec4 m = texture(mends, u); vec3 other = tape ? vec3(0.27, 0.25, 0.205) : mix(WOOLS[int(dice(vec2(seed + 5.0, which * 3.0 + kind)) * 5.99)], col, kind > 1.5 ? 0.78 : 0.55) * (0.82 + 0.30 * mist(mend_ * 5.0 + seed));
+		} else if (luck < (kind > 1.5 ? 0.45 : kind < 0.5 && which > 2.5 ? 0.12 : 0.55) || tape) {
+			int cell = tape ? 6 : int(dice(vec2(seed + 11.0, which + kind * 5.0)) * 5.99); vec2 u = (vec2(mend_.x, -mend_.y) + 0.5 + vec2(float(cell % 4), float(cell / 4))) / vec2(4.0, 2.0); vec4 m = texture(mends, u); vec3 other = tape ? vec3(0.27, 0.25, 0.205) : mix(WOOLS[int(dice(vec2(seed + 5.0, which * 3.0 + kind)) * 5.99)], col, kind > 1.5 ? 0.90 : 0.55) * (0.82 + 0.30 * mist(mend_ * 5.0 + seed));
 			if (cell == 5) { col = mix(col, col * 1.20 + 0.006, m.a * 0.7); deep = mix(deep, 0.92, m.a * 0.6); lean *= 1.0 - 0.6 * m.a; }
 			else { float a = smoothstep(0.3, 0.6, m.a); if (!tape) { vec3 l = vec3(0.3, 0.6, 0.1); other *= pow(clamp(dot(col, l) / max(dot(other, l), 0.001), 0.3, 3.0), 0.90) * 1.12; } col = mix(col, other, a); deep = mix(deep, min(m.b / 0.72, 1.0) * mix(0.62, 0.86, big), a); lean = mix(lean, (m.rg * 2.0 - 1.0) * 1.7, a); float round_ = max(abs(mend_.x) / 0.36, abs(mend_.y) / 0.42); if (!tape) col *= 1.0 - 0.35 * smoothstep(0.10, 0.0, abs(round_ - 1.10)); }
 		}
