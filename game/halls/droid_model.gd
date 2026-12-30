@@ -120,7 +120,7 @@ func _repair() -> void:
 			var thigh := Node3D.new(); thigh.position = Vector3(s * 0.20, 0, 0); hip.add_child(thigh); _part("M1_Thigh" + l, thigh); if _pieces.has("M1_Guard%d" % legs.size()): _part("M1_Guard%d" % legs.size(), thigh)
 			var shin := Node3D.new(); shin.position = Vector3(0, -0.30, 0); thigh.add_child(shin); _part("M1_Shin", shin)
 			legs.append({"hip": hip, "thigh": thigh, "shin": shin, "front": z < 0})
-			var d := Decal.new(); d.texture_albedo = _under(); d.size = Vector3(0.19, 0.10, 0.19); d.normal_fade = 0.7; d.upper_fade = 0.02; d.lower_fade = 0.6; d.cull_mask = 1; d.distance_fade_enabled = true; d.distance_fade_begin = 16.0; d.distance_fade_length = 5.0; add_child(d); _shades.append(d)
+			var d := Decal.new(); d.texture_albedo = _under(); d.size = Vector3(0.155, 0.10, 0.155); d.normal_fade = 0.7; d.upper_fade = 0.02; d.lower_fade = 0.6; d.cull_mask = 1; d.distance_fade_enabled = true; d.distance_fade_begin = 16.0; d.distance_fade_length = 5.0; add_child(d); _shades.append(d)
 	# The same arms the player sees, a little smaller.
 	for s: float in [-1.0, 1.0]:
 		var l := "" if s > 0.0 else "L"; var upper := Node3D.new(); upper.position = Vector3(s * 0.155, 0.03, -0.52); upper.scale = Vector3.ONE * 0.86; body.add_child(upper); _part("M1_Arm" + l, upper); var fore := Node3D.new(); fore.position = Vector3(0, 0, -MillArms.UPPER); upper.add_child(fore)

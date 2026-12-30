@@ -586,7 +586,8 @@ def fore(name):
         over_it(p, at(0, 0.0560, -0.1965, 0, -90), "fore_front", 0.0160, (20, 4), 0.0003, 0.040)
         over_it(p, at(0, 0.0560, -0.1040, 0, -90), "arm_no", 0.0170, (3, 3), 0.0003, 0.030)
         over_it(p, at(k * -0.0040, 0.0600, -0.1550, 3 * k, -90), "half_other" if left else "half_word", 0.0360 if left else 0.0480, (4, 4), 0.0003, 0.030)
-        over_it(p, at(k * -0.0560, 0.0120, -0.1300 if left else -0.1650, -90 * k, 0), "fore_rub", 0.0250 if left else 0.0360, (8, 4), 0.0003, 0.050)
+        if not left:
+            over_it(p, at(-0.0560, 0.0120, -0.1650, -90, 0), "fore_rub", 0.0360, (8, 4), 0.0003, 0.050)
     return p
 
 
@@ -703,7 +704,7 @@ def cutter():
 def hood(p, mat, line, low, slope, t=0.0030, narrow=0.0):
     """A cover folded from sheet: flanks upright, shoulders sloped by `slope` (in, down), flat on top. (z, half its width, how high) at each place along
     it. `narrow`: how far its lower edges are drawn in."""
-    (dx, dy), e = slope, 0.0040
+    (dx, dy), e = slope, 0.0016
     def ring(z, half, top):
         def side(k, d):
             h, u = half - d, top - d
@@ -818,10 +819,10 @@ def body():
         p.pipe("m1_rubber_sheath", [(s * 0.0950, 0.0560, -0.4660), (s * 0.0950, 0.0640, -0.5000), (s * 0.1020, 0.0720, -0.5250), (s * 0.0900, 0.0640, -0.5860), (s * 0.0800, 0.0300, -0.5940), (s * 0.0800, 0.0300, -0.5600)], 0.0070, 0.014, 7)
         p.lathe("m1_steel", at(s * 0.0800, 0.0300, -0.5470, 0, -90), [(0.0130, 0), (0.0130, 0.0120), (0.0100, 0.0140), (0.0100, 0.0220), (0.0070, 0.0230)], 6)
     # Behind: a grille over the fan, the plug it feeds by with its cap on a chain, a handle to lift by.
-    pierced(p, "m1_dark", at(0, 0.0200, 0.4500), [(-0.1600, -0.0850), (0.1600, -0.0850), (0.1600, 0.0500), (0.1300, 0.0900), (-0.1300, 0.0900), (-0.1600, 0.0500)], [[(x + 0.0400, y) for x, y in rounded(0.1500, 0.1000, 0.0140, 2)]], 0.0040, 0.0008, "m1_dark")
-    p.box("shadow", at(0.0400, 0.0200, 0.4420), (0.1540, 0.1040, 0.0020), 0)
+    pierced(p, "m1_dark", at(0, 0.0200, 0.4500), [(-0.1600, -0.0850), (0.1600, -0.0850), (0.1600, 0.0500), (0.1300, 0.0900), (-0.1300, 0.0900), (-0.1600, 0.0500)], [[(x + 0.0110, y) for x, y in rounded(0.1500, 0.1000, 0.0140, 2)]], 0.0040, 0.0008, "m1_dark")
+    p.box("shadow", at(0.0110, 0.0200, 0.4420), (0.1540, 0.1040, 0.0020), 0)
     for k in range(6):
-        p.box("m1_steel", at(0.0400, 0.0610 - k * 0.0165, 0.4520, 0, 34), (0.1540, 0.0140, 0.0020), 0, "m1_steel")
+        p.box("m1_steel", at(0.0110, 0.0610 - k * 0.0165, 0.4520, 0, 34), (0.1540, 0.0140, 0.0020), 0, "m1_steel")
     p.lathe("m1_steel", at(-0.0980, 0.0100, 0.4520, 0, 90), [(0.0290, 0), (0.0290, 0.0060), (0.0220, 0.0080), (0.0220, 0.0220), (0.0190, 0.0230)], 16)
     bore(p, at(-0.0980, 0.0100, 0.4750, 0, 90), 0.0190, 0.0180, "m1_bush", sides=14)
     p.pipe("m1_wire", [(-0.0740, 0.0000, 0.4560), (-0.0600, -0.0350, 0.4640), (-0.0680, -0.0620, 0.4660)], 0.0016, 0.012, 5)
@@ -841,15 +842,15 @@ def body():
         over_it(p, at(0.2400, 0.0290, -0.0300, 90, 0, 2), "half_long", 0.0620, (4, 3), 0.0005, 0.05)
         over_it(p, at(-0.2400, -0.0300, 0.0900, -90), "fore_rub", 0.0400, (6, 4), 0.0005, 0.05)
         for x, y, z, w_, turn, name in ((1, 0.0380, -0.2950, 0, 0, "row_a"), (-1, 0.0380, -0.3000, 0, 0, "row_b"), (1, 0.0360, 0.3000, 0, 0, "row_b"), (-1, 0.0360, 0.3000, 0, 0, "row_a"), (-1, 0.0040, 0.1530, 0, 90, "row_b"), (1, 0.0060, -0.1530, 0, 90, "row_a")):
-            over_it(p, at(x * 0.2400, y, z, 90 * x, 0, turn), name, 0.0085 if turn == 0 else 0.0062, (2, 1), 0.0004, 0.05)  # what holds the covers down
-        for x, y, turn in ((0.0400, 0.0830, 0), (0.0400, -0.0550, 0)):
-            over_it(p, at(x, y, 0.4700, 0, 0, turn), "row_a" if y > 0 else "row_b", 0.0080, (2, 1), 0.0004, 0.03)
+            over_it(p, at(x * 0.2400, y, z, 90 * x, 0, turn), name, 0.0100 if turn == 0 else 0.0074, (2, 1), 0.0004, 0.05)  # what holds the covers down
+        for x, y, turn in ((0.0110, 0.0800, 0), (0.0110, -0.0550, 0)):
+            over_it(p, at(x, y, 0.4700, 0, 0, turn), "row_a" if y > 0 else "row_b", 0.0072, (2, 1), 0.0004, 0.03)
         # Where loads went over the edge of the tray; and where doorways took the corners.
         for x, y, z, turn, high in ((0.24, 0.0400, -0.4000, 0, 0.0170), (-0.24, 0.0390, -0.3500, 180, 0.0140), (0.24, 0.0000, 0.1530, 90, 0.0150), (-0.24, 0.0300, -0.1540, -90, 0.0170), (-0.24, 0.0400, 0.3800, 180, 0.0170), (0.24, -0.0260, -0.1000, 0, 0.0130)):
             over_it(p, at(x, y, z, 90 if x > 0 else -90, 0, turn), "fore_front", high, (12, 2), 0.0005, 0.05)
         over_it(p, at(0.0400, 0.1900, -0.4840, 180, -90), "fore_front", 0.0170, (12, 2), 0.0005, 0.08)
         over_it(p, at(-0.0700, 0.1900, -0.1870, 0, -90), "fore_front", 0.0150, (12, 2), 0.0005, 0.06)
-        over_it(p, at(-0.0980, 0.0900, 0.4700, 0, 0), "feed", 0.0200, (2, 2), 0.0005, 0.06)
+        over_it(p, at(-0.0980, 0.0540, 0.4700, 0, 0), "feed", 0.0200, (2, 2), 0.0005, 0.06)
     return p
 
 
@@ -878,7 +879,7 @@ def head():
     # The box: four walls you see the thickness of, corners cut flat, its face set back in them.
     def ring(z, half, high, c):
         return [Vector((x, H.y + y, z)) for x, y in ((half, high - c), (half - c, high), (-half + c, high), (-half, high - c), (-half, -high + c), (-half + c, -high), (half - c, -high), (half, -high + c))]
-    skin(p, "m1_dark", [ring(0.0350, 0.1080, 0.0540, 0.0140), ring(0.0290, 0.1180, 0.0640, 0.0170), ring(-0.1640, 0.1200, 0.0650, 0.0180), ring(-0.1650, 0.1192, 0.0642, 0.0178), ring(-0.1650, 0.1160, 0.0610, 0.0165), ring(-0.1520, 0.1160, 0.0610, 0.0165)])
+    skin(p, "m1_dark", [ring(0.0350, 0.1080, 0.0540, 0.0140), ring(0.0290, 0.1180, 0.0640, 0.0170), ring(-0.1640, 0.1200, 0.0650, 0.0180), ring(-0.1650, 0.1192, 0.0642, 0.0178), ring(-0.1650, 0.1160, 0.0610, 0.0165), ring(-0.1300, 0.1160, 0.0610, 0.0165)])  # shut behind the glass and not in front of it
     long_, wide = (-0.0620, H.y + 0.0080), (0.0560, H.y - 0.0120)
     circle = lambda x, y, r, n: [(x + r * math.cos(k * math.tau / n), y + r * math.sin(k * math.tau / n)) for k in range(n)]
     pierced(p, "m1_cast", at(0, 0, -0.1520, 180), [(-v.x, v.y) for v in ring(0, 0.1150, 0.0600, 0.0165)], [circle(-long_[0], long_[1], 0.0300, 20), [(-wide[0] + a, wide[1] + b) for a, b in rounded(0.0900, 0.0340, 0.0040, 1)], circle(-0.0560, H.y - 0.0440, 0.0070, 10)], 0.0040, 0.0004, "m1_cast")
@@ -886,13 +887,13 @@ def head():
     w = at(long_[0], long_[1], -0.1520, 0, -90)
     p.lathe("m1_steel", w, [(0.0365, 0.0010), (0.0365, 0.0040), (0.0330, 0.0060), (0.0318, 0.0220), (0.0300, 0.0230)], 26)
     p.lathe("m1_dark", w, [(0.0300, 0.0230), (0.0262, 0.0060), (0.0262, 0.0010), (0.0232, 0.0010), (0.0232, -0.0060)], 24)
-    p.lathe("droid_lens", w, [(0.0232, -0.0030), (0.0160, 0.0010), (0.0080, 0.0030), (0, 0.0036)], 24)
+    p.lathe("m1_eye", w, [(0.0232, -0.0030), (0.0160, 0.0010), (0.0080, 0.0030), (0, 0.0036)], 24)
     bolts(p, w @ at(0, 0.0040, 0), 0.0345, 6, 0.0018, 0.4)
     # Near sight, from other stores: a flat pane in a housing of its own, on a bracket that was made for it by hand.
     for sx, sy, x, y in ((0.1060, 0.0080, 0, 0.0210), (0.1060, 0.0080, 0, -0.0210), (0.0080, 0.0340, 0.0490, 0), (0.0080, 0.0340, -0.0490, 0)):
         p.box("m1_oxide", at(wide[0] + x, wide[1] + y, -0.1570), (sx, sy, 0.0120), 0.0012, "m1_oxide")
         p.box("m1_dark", at(wide[0] + x * 0.96, wide[1] + y * 0.94, -0.1430), (sx, sy, 0.0200), 0, "m1_dark")
-    p.box("droid_lens", at(wide[0], wide[1], -0.1390), (0.0940, 0.0380, 0.0020), 0, "droid_lens")
+    p.box("m1_eye", at(wide[0], wide[1], -0.1390), (0.0940, 0.0380, 0.0020), 0, "m1_eye")
     for s in (-1, 1):
         for t in (-1, 1):
             p.lathe("m1_bright", at(wide[0] + s * 0.0490, wide[1] + t * 0.0210, -0.1630, 0, -90), [(0.0028, 0), (0.0028, 0.0020), (0, 0.0020)], 6)
@@ -1041,7 +1042,8 @@ def knocks(k):
     else:  # something dragged along it, once
         socket(p, at(0.0000, -0.0700, -0.0402, 0, -90), 0.0030, 0.0022)
         if marked:
-            over_it(p, at(0.0060, -0.1700, -0.0600, 180, 0, 78), "fore_rub", 0.0260, (7, 3), 0.0005, 0.045, under)
+            over_it(p, at(0.0020, -0.2500, -0.0600, 180, 0, 180), "lip", 0.0100, (8, 1), 0.0005, 0.045, under, True)
+            over_it(p, at(0.0260, -0.1000, -0.0600, 160, 0, 90), "fore_front", 0.0110, (6, 1), 0.0005, 0.045, under)
     return p
 
 

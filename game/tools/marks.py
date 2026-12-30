@@ -3056,8 +3056,8 @@ def screwed(seed, lost, n=6, w=900, h=36):
     img = Image.new("RGBA", (w * k4, h * k4), (30, 28, 25, 0))
     d = ImageDraw.Draw(img)
     for k in range(n):
-        x, y, r = ((k + 0.5) * w / n + q.uniform(-3, 3)) * k4, (h / 2 + q.uniform(-1, 1)) * k4, 11 * k4
-        for e in range(6, 0, -1):
+        x, y, r = ((k + 0.5) * w / n + q.uniform(-3, 3)) * k4, (h / 2 + q.uniform(-1, 1)) * k4, 12.5 * k4
+        for e in range(5, 0, -1):
             d.ellipse([x - r - e * k4, y - r - e * k4, x + r + e * k4, y + r + e * k4], fill=(34, 30, 25, 30 + 28 * (6 - e)))
         if k in lost:
             d.ellipse([x - r * 0.8, y - r * 0.8, x + r * 0.8, y + r * 0.8], fill=(8, 8, 8, 255))
