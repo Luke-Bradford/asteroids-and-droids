@@ -1,7 +1,7 @@
 extends "res://tests/deep_play.gd"
-## The Sitter as it moves, eight frames to a strip: getting up off its stool, walking, taking a wrist, knocking at the welded door; and what it
+## The Sitter as it moves, eight frames to a strip: waking on its stool, getting up off it, walking, taking a wrist, one knock at the welded door; and what it
 ## costs the graphics card to have it in view. With others at the same card, go by the quickest.
-## AAD_SANDBOX=1 AAD_QUALITY=1 SHOTS=<folder> [ONLY=rises,front,side,back,takes,knocks,near,cost] [EYE=0] godot --disable-vsync -s dev/nurse_strip.gd
+## AAD_SANDBOX=1 AAD_QUALITY=1 SHOTS=<folder> [ONLY=sits,rises,front,side,back,takes,knocks,near,cost] [EYE=0] godot --disable-vsync -s dev/nurse_strip.gd
 const AT := MillParasol.AT
 const FRAMES := 8
 const CROP := Vector2i(480, 540)
@@ -31,7 +31,16 @@ func _initialize() -> void:
 	if OS.get_environment("EYE") == "0": g.eye.tune(0.0, 0)
 	s.parasol.door = 1.0; s.parasol.held = true; s.parasol.glare.turn = fposmod(atan2(-6.0, 41.0), TAU); s.parasol.glare.rate = 0.0; s.parasol.glare.brake = 1.0; s.parasol.sitter.awake = true
 	_eye(AT + Vector3(39.9, 1.5, -16.0), AT + MillNurse.STANDS + Vector3(0, 0.9, 0)); await idle(1.5); for m: Node3D in g.arms.get_children(): m.visible = false
-	n.took = true; n.what = MillNurse.WAITS
+	n.took = true
+	if _wanted("sits"): # as it is found, and as it comes back: its head, and then its hands
+		var w := s.parasol.sitter; w.awake = false; n.what = MillNurse.COLD; g.nurse._up = 0.0
+		var wakes := func(t: float) -> void:
+			n.what = MillNurse.COLD; w.awake = false
+			for k in MillSitter.PARTS: w.warm[k] = lerpf(MillSitter.GIVES, MillSitter.LIMBS, clampf(t / 2.4, 0.0, 1.0))
+			_eye(AT + Vector3(40.0, 1.35, -17.6), AT + Vector3(41.35, 0.72, -19.3))
+		await _strip("sits", 0.35, wakes)
+		w.awake = true
+	n.what = MillNurse.WAITS
 	if _wanted("rises"):
 		g.nurse._up = 0.0; var up := func(t: float) -> void: _eye(AT + Vector3(40.0, 1.35, -17.2), AT + Vector3(41.2, 0.85, -19.3)); n.since = 0.0; if t == 0.0: g.nurse._up = 0.0
 		await _strip("rises", 0.42, up)
@@ -47,7 +56,11 @@ func _initialize() -> void:
 	if _wanted("knocks") or _wanted("near"):
 		s.voyage.here = MillVoyage.INNER; s.voyage.bound = MillVoyage.INNER; for f: String in ["commons", "shoot", "ended", "lit", "board", "cold", "kettle", "bright", "sailed", "row", "door", "hauler", "rock", "moved"]: s.flags[f] = true
 		s.on.commons = true; s.power.solve(s); n.home = true; n.gone = MillNurse.long(); n.at = DOOR; n.yaw = PI; n.what = MillNurse.KNOCKS; n.since = 0.0; _eye(Vector3(-1.2, 1.55, 154.6), DOOR + Vector3(0, 1.1, 0)); await idle(2.0)
-		if _wanted("knocks"): await _strip("knocks", 0.12, func(t: float) -> void: _eye(DOOR + Vector3(-1.15, 1.5, -0.75), DOOR + Vector3(0.12, 1.15, 0.22)); if t == 0.0: n.what = MillNurse.KNOCKS; n.since = 0.55; n._beat = 0)
+		if _wanted("knocks"): # one knock, from beside it and along the door: drawn back, and landed
+			var knocks := func(t: float) -> void:
+				_eye(DOOR + Vector3(-1.15, 1.45, 0.02), DOOR + Vector3(-0.10, 1.25, 0.30)); n.what = MillNurse.KNOCKS; n.since = 0.1; n._beat = 0
+				if t == 0.0: g.nurse._fist = 1.0; g.nurse._next = 0.44
+			await _strip("knocks", 0.065, knocks)
 		if _wanted("near"): n.what = MillNurse.STAYS; n.since = 0.0; await idle(2.0); await _strip("near", 0.1, func(_t: float) -> void: _eye(DOOR + Vector3(-0.75, 1.55, -0.45), DOOR + Vector3(0.1, 1.25, 0.3)))
 	quit()
 
