@@ -67,15 +67,18 @@ func setup(r: MillKettleRoom) -> void:
 	_ice = ShaderMaterial.new(); _ice.shader = load("res://mill/block_ice.gdshader"); _ice.set_shader_parameter("lumps", Hall.ice().get_shader_parameter("lumps")); _lumps.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; _lumps.frequency = 0.55; _lumps.seed = 5
 	_mesh.material_override = _ice; _mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_mesh); _body.collision_mask = 0; _body.collision_layer = 1 | MillClimb.CLING; _body.set_meta("floe", true); add_child(_body)
 	_ice.set_shader_parameter("sill", MillKettle.AT); _ice.set_shader_parameter("breaks", BREAKS); _ice.set_shader_parameter("lies", LIES.map(func(v: Vector3) -> Vector3: return v.normalized())); _left.create(Image.FORMAT_R8, MillFloe.MANY.x, MillFloe.MANY.y, MillFloe.MANY.z, false, _dots()); _ice.set_shader_parameter("left", _left); _bubbled()
-	_burst(); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 28; ball.rings = 14; var rime := ShaderMaterial.new(); rime.shader = load("res://mill/cuff.gdshader"); rime.set_shader_parameter("lumps", Hall.ice().get_shader_parameter("lumps")); ball.material = rime
+	await room.game.ahead.breath(); _burst(); await room.game.ahead.breath(); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 28; ball.rings = 14; var rime := ShaderMaterial.new(); rime.shader = load("res://mill/cuff.gdshader"); rime.set_shader_parameter("lumps", Hall.ice().get_shader_parameter("lumps")); ball.material = rime
 	_cuffs.multimesh = MultiMesh.new(); _cuffs.multimesh.transform_format = MultiMesh.TRANSFORM_3D; _cuffs.multimesh.mesh = ball; _cuffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _cuffs.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_cuffs)
 	# Whoever it is stands as they were when it met behind them, scraping, with their lamp lit.
-	fellow = MillFellowBody.new(); add_child(fellow); fellow.setup(room.game, MillKettle.AT)
+	await room.game.ahead.breath(); fellow = MillFellowBody.new(); add_child(fellow); fellow.setup(room.game, MillKettle.AT)
 	_glow.light_color = LAMP_HUE; _glow.light_energy = 0.9; _glow.omni_range = 4.5; _glow.omni_attenuation = 1.4; _glow.position = LAMP; _glow.light_specular = 0.0; add_child(_glow)
 	_spill.light_color = LAMP_HUE; _spill.light_energy = SPILLS; _spill.spot_range = LAMP.x - 3.95; _spill.spot_angle = 17.0; _spill.spot_attenuation = 0.35; _spill.spot_angle_attenuation = 0.5; _spill.light_specular = 0.2; _spill.position = LAMP; _spill.rotation_degrees.y = 90.0; add_child(_spill)
 	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = Vector3.ONE * MillFloe.SIZE * 0.5; m.direction = Vector3.LEFT; m.spread = 70.0; m.initial_velocity_min = 0.1; m.initial_velocity_max = 0.9; m.gravity = Vector3.ZERO; m.scale_min = 0.3; m.scale_max = 1.6; m.angular_velocity_min = -90; m.angular_velocity_max = 90
 	var q := PrismMesh.new(); q.size = Vector3(0.012, 0.020, 0.004); var s := StandardMaterial3D.new(); s.albedo_color = Color(0.86, 0.93, 0.98); s.roughness = 0.25; q.material = s
 	_chips.process_material = m; _chips.draw_pass_1 = q; _chips.amount = 90; _chips.lifetime = 5.0; _chips.explosiveness = 0.96; _chips.one_shot = true; _chips.emitting = false; _chips.visibility_aabb = AABB(Vector3.ONE * -4, Vector3.ONE * 8); add_child(_chips)
+	# Its sides are what takes long: one at a time, and what is in store when it is put together is not made again.
+	var f := room.game.sim.kettle.floe
+	for n in f.full.size(): if f.full[n] == 1 and f.bare(n): for k in MillFloe.SIDES.size(): if f._open(MillFloe.cell(n) + MillFloe.SIDES[k]): _have(n, k); await room.game.ahead.breath()
 	show_as(0.0)
 
 
@@ -148,8 +151,7 @@ func _made() -> void:
 		var c := MillFloe.cell(n); var x := BoxShape3D.new(); x.size = Vector3.ONE * MillFloe.SIZE; var one := CollisionShape3D.new(); one.shape = x; one.position = MillFloe.middle(n); _body.add_child(one)
 		for k in MillFloe.SIDES.size():
 			if not f._open(c + MillFloe.SIDES[k]): continue
-			var d := MillFloe.SIDES[k]; var round_ := 0; for j in 27: var o := Vector3i(j % 3 - 1, j / 3 % 3 - 1, j / 9 - 1); if o.x * d.x + o.y * d.y + o.z * d.z >= 0 and f.has(c + o): round_ |= 1 << j
-			var key := Vector3i(n, k, round_); if not _sides.has(key): _sides[key] = _side(c, d)
+			var key := _have(n, k)
 			var side: Array = _sides[key]; kept[key] = side; var from := at.size(); at.append_array(side[0]); nors.append_array(side[1]); uvs.append_array(side[2]); var col := PackedColorArray(); col.resize(side[0].size()); col.fill(Color8(c.x, c.y, c.z)); cols.append_array(col)
 			const ROW := 11
 			for j in ROW - 1: for i in ROW - 1: var a := from + j * ROW + i; ids.append_array([a, a + ROW, a + 1, a + 1, a + ROW, a + ROW + 1])
@@ -160,6 +162,13 @@ func _made() -> void:
 		if _told and f.full[n] == _had[n]: continue
 		for k: int in _in[n]: _bubbles.multimesh.set_instance_transform(k, _lie[k] if f.full[n] == 1 else Transform3D(Basis.from_scale(Vector3.ZERO), _lie[k].origin))
 	_had = f.full.duplicate(); _told = true; _rimed()
+
+
+## Side k of block n is in store, by what stands round it.
+func _have(n: int, k: int) -> Vector3i:
+	var f := room.game.sim.kettle.floe; var c := MillFloe.cell(n); var d := MillFloe.SIDES[k]; var round_ := 0; for j in 27: var o := Vector3i(j % 3 - 1, j / 3 % 3 - 1, j / 9 - 1); if o.x * d.x + o.y * d.y + o.z * d.z >= 0 and f.has(c + o): round_ |= 1 << j
+	var key := Vector3i(n, k, round_); if not _sides.has(key): _sides[key] = _side(c, d)
+	return key
 
 
 ## A pipe never ends at a face of the ice: it goes in through a cuff of rime, wherever that face is by now.

@@ -41,6 +41,38 @@ SOUND         Breathing, very slow, and not all together. A kettle. When the wor
 LEAVES OUT    Glass pods. Blue light. Machines that go beep. Any face.
 ```
 
+### The same room, as it is made (30 December)
+
+What it was before: the **storm room**. When the sun throws a storm, everybody aboard goes to one place in the middle of the ship with water all round it, and stays there for a day or two with the plant shut down. So it has a berth for each, water in its walls, air and current of its own, and nothing of the ship's in it: her systems are off in a storm. That is why forty people had somewhere to go where she could not reach.
+
+```
+NAME          Storm room, on the drawings. The ward, for the first year. Then nothing.
+WHAT IT DOES  Keeps thirty-nine people cold and one warm.
+REAL TRADE    A ship's storm shelter; a ward at night; a watch-keeper's table. Invented: that a person can lie at a few degrees for forty days and get up.
+HOW           Under each mattress is a thin mat with brine at two degrees in it. The cold set on the end wall pumps it round two pipes, one along
+              each side, with a cock for every berth. What it takes out of thirty-nine people comes out of its back as warmth, and that heats
+              the washing water and dries the socks. The pot beside it grows a yellow meal out of current, water and the breath of forty; the
+              wall gives the water, and takes back what drips off the cold pipes.
+SUMS          39 asleep give off some 100 W, what leaks in round the covers 600 W, and it takes 150 W to lift that out. Half a kilo of meal a day costs
+              300 W. Lamps 60 W, the kettle a little. Under a kilowatt, day and night, from a cell of its own.
+WHY SO        Nobody knew how long. So nothing was used that could run out, and nothing was thrown away.
+WHO MINDED IT Whoever had the day: look at all forty, feel their feet, water, cold, air, the pot twice, turn one row, then your stroke, wake the next.
+THE WRITING   A stroke for a day, seven to a week, a week to a centimetre. A year is half a metre. Round the four walls it is 51 metres: so it goes
+              round once in a hundred years, and at the right of the door, where it began, it has started on a second line. Every fortieth stroke
+              leans the same way. Over each year is its number, and a word if there was one to say.
+A HUNDRED YEARS LATER   Clean. The paint is through to the metal at the edge of every upper berth, where a hand took hold to look in. The floor is
+              worn in one line, down and back. One pump of the two is a box of parts for the other. All the stools were made here.
+THE PLAYER    Walks down it and back. Reads as much of the wall as they like. Sits.
+SEEN FROM 20 M   A low lamp with a sleeve on it, and a second at the far end over the water. Between them two long rows of covers pulled straight.
+SEEN FROM 1 M    A name inked on tape on every rail. A hollow in a stool's edge, where one thumb after another lay. A jar under a cock that drips.
+SOUND         Breath. One small pump. A kettle.
+LEAVES OUT    Glass over anybody. Screens. Blue light. Candles, a shrine, anything that asks for a lowered head. New things.
+```
+
+> Nothing in there was spare. The jug had a wire handle. Beside the jug lay a needle, stuck in a cork, with wool in it. The walker turned its lamp to the wall and there were scratches on it, and then it saw how far the scratches went. They went down one side to the end, and along the end, and came back up the other side to the door. There was a number over them every half metre. It found the last one. The pencil hung there on a string. Under the pencil was one stroke that was darker than the rest, and somebody's hand had rubbed the wall smooth beside it, leaning there, thinking.
+
+150,000 triangles as placed, four pages of 2048 (floor, shell, berths, things) and one sheet of marks. It is drawn by `game/tools/blender/forty_room.py`; what can be bumped into stays in `mill/mill_forty_room.gd`. A cover goes over the rail of a berth at the height of the mattress and 0.895 m out from the wall, so the rail stands neither higher nor further out than that.
+
 **Faces.** Nobody's is ever shown. People here go hooded in their blankets, for it is cold, and they turn away from a droid's lamp. It is a matter of respect, and also of what can be made well. A hand is shown, once, held out to the Sitter.
 
 > The leaves went back a hand's width and stuck, and somebody on the other side put a shoulder to them. The walker had its lamp on. It put it out. There was one light in there, low down, with a sleeve pulled over it. There were beds, and beds above them, and all of them were full and none of them moved. The one who had opened the door stood in the way with a blanket round them and the torch still hot in one hand. They were not looking at the walker. They were looking at the thing beside it with the warm palms. After a time they held out a wrist.
@@ -65,6 +97,56 @@ Then one of them hangs up their cup, and the rest follow.
 - **Her cloth.** With her hatch to the lock she runs out nine metres of pleated cloth on hoops, over the lock's outer door. They wind the lock to themselves from inside. With air on both sides of it both doors can stand open. Strips of the same cloth hang over the way out, and no droid goes past them.
 - **They go two by two**, through the garden and the lock, and past the strips. Then she lies off a little way and waits.
 - If the ring is let go warm, the plant dies or the ship sails, they turn round and come back the same way, and sit down again.
+
+### What it is all made of
+
+Sums first. The passage is 2.3 by 2.7 m inside and near enough square, 5.7 m². The ship's air is thin, a third of what there is at sea on Earth: 35 kPa. So with air in it the passage pushes boat and ship apart with 200 kN, twenty tonnes, and it tries to go round. Cloth carries neither. Eight straps carry the length (25 kN each: a lorry's lashing strap breaks at 50). Hoops as deep as a wrist, one every half metre, keep it square. The cloth only has to hold air over half a metre at a time, which it does by standing out between them like a sail. There is no air in it until its far end is shut to the ship, so air cannot be what drives it out. Real: *Voskhod 2* had a cloth lock blown up in orbit in 1965; hoops and straps are what every blown-up tunnel has had since. The lattice that drives it is a lift gate's.
+
+```
+NAME          The sock
+WHAT IT DOES  A corridor that a boat carries folded, for doors that do not fit each other.
+REAL TRADE    Boarding bridge, cloth airlock. Invented: that anything sewn holds air after a century folded. They have mended it to be sure.
+HOW           Eighteen bays between nineteen hoops. Down each side a lattice of crossed links, as on a folding gate: draw its first pair together and the whole length goes out at once, every bay alike. Its front frame has six claws that take hold of the lock's coaming. Then air is let in, and the cloth stands out with a clap.
+WHY SO        A stiff corridor cannot give. Boat and ship both move, and he who built the boat did not know what she would have to be made fast to.
+WHO MINDED IT Whoever had the boat. Two hands to a claw. A lamp hung in every sixth bay, and a rope to go along, for there is no weight in there.
+A HUNDRED YEARS LATER   It was folded at every half bay, and there it has cracked pale and will never lie flat. The corners are crushed into diamonds. One bay was sewn anew this week, in blanket stitch, by somebody whose hands had not done it for a while.
+THE PLAYER    Cannot go in. Can stand on the walk and see it lit from within, and the shadows of forty people go by on the cloth.
+SEEN FROM 20 M   A paper lantern nine metres long, laid across the walk. The shadows move.
+SEEN FROM 1 M    The crease in each bay. The lacing round each hoop. A square of another cloth, with the stitches too long.
+SOUND         The lattice, all its pins. Then the clap. Feet cannot be heard: they are not touching anything.
+LEAVES OUT    A hard gangway. Ribbed plastic hose. Windows. Lights along the floor.
+
+NAME          The strips
+WHAT IT DOES  They hang in the way out, so that nobody has to look at how far it is.
+REAL TRADE    A cold store's strip door. It is the same cloth: what was cut off when the sock was mended.
+HOW           Six strips on a rail, each a third over the next, a rod sewn in the hem. Whoever goes through pushes two aside. They swing back, and the one behind goes through before they hang still.
+WHY SO        Both doors stand open while they cross. Loose things drift out of a lock with no weight on one side.
+A HUNDRED YEARS LATER   New. They are the only new thing here, and made of the oldest cloth.
+THE PLAYER    No droid goes past them.
+SEEN FROM 1 M    A cut edge that frays, and a crease across each where it was folded with the rest.
+LEAVES OUT    Clear plastic. A gate. A sign that says no.
+
+NAME          The line
+WHAT IT DOES  Holds the boat to the ship, and pulls her in.
+REAL TRADE    Warping a ship alongside by her own rope: make fast ashore, haul aboard.
+HOW           It always went through the ring under her hatch, was turned back on itself and bound. Cut the binding and it can run. Two rubber rollers behind the ring pinch it and walk her along it. She keeps none of it: it goes out behind her, and with no weight and no air it stays more or less as it was let go of.
+WHY SO        Engines so near the ship would burn the walk. A rope does not.
+A HUNDRED YEARS LATER   Bare where it worked the most. One can count the torn lengths of its skin going in at the ring.
+THE PLAYER    Climbed it for days. Now sees it go taut for the first time.
+SEEN FROM 20 M   A straight line where there was always a slack one. Behind her a long loose curve that never quite comes to rest.
+LEAVES OUT    A winch drum. Five cubic metres of rope will not go into her, and nobody would look for them.
+
+NAME          The seat (the ship's end)
+WHAT IT DOES  Where what the great plant gives goes into a hoop.
+REAL TRADE    A magnet's pole piece with a feeder's two leads: the sister of the one at the ring's foot, and out of the same works.
+HOW           A disc of iron as wide as the hoop. Two flat arms to the wall, a strut under it. Two leads come down to it from the last coil. What goes in at one hoop comes out at the other.
+WHO MINDED IT Nobody. It was fitted for the first ring, and used eleven times.
+A HUNDRED YEARS LATER   A clean round track on the iron where hoops sat, and grease outside it. FEED, OUT, wiped by a sleeve.
+SEEN FROM 1 M    Three red pieces to set a hoop down by. The two leads, and which way up they go.
+LEAVES OUT    A socket. A screen. Anything that lights up.
+```
+
+> The walker had come out to see her in. She came along her own line with nothing burning, and the line had never been straight before. She stopped a boat's width off the walk. Something unfolded from her side with a sound like a hundred gates and took hold of the ship, and then it filled, all at once, and stood across the walk so that there was no way on. The walker put its lamp out, because there was light in the cloth. It was old light, the colour of tea. A shadow came into it from the ship's end, very large, and grew small, and had a hood. There was another beside it. They were holding on to something at the height of a hand. The walker stood and counted them, and lost count, and did not mind.
 
 **The *Harrow* leans on the ring.** Her plant must reach the ring's switch, half a kilometre off across the dark. There is no cable that long. There is a pair of hoops.
 

@@ -99,38 +99,39 @@ func anybody() -> bool: return here() or game.net != null and game.net.mate.here
 
 
 func _build() -> void:
-	_built = true; var hall := game.view.hall; if not hall.pieces.has("TomBay"): hall._load(PATH)
+	var hall := game.view.hall; if not hall.pieces.has("TomBay"): hall._load(PATH)
 	# It parted a hundred years ago, and the shaft has had no air in it since: bare metal and primer there, and no rust.
 	var was := hall.filth; hall.filth = 0.5; var had := hall.group; hall.group = LAMPS; hall.aired = false
 	for e: Array in pieces():
-		var m := _put(e[0], e[1])
-		if e[2]: MillSolid.like(m)
+		await game.ahead.breath(); var m := _put(e[0], e[1])
+		if e[2]: await MillSolid.slowly(m, game.ahead)
 		if e[2]: m.visible = false
 		if e[0] == "TomRopes": laid(m)
 		# And the whole of it again from the other side.
 		var n := _put(e[0], MillTurn.OVER * (e[1] as Vector3)); n.basis = MillTurn.OVER; n.reparent(_high, false); if e[0] == "TomRopes": laid(n)
-		if e[0] in ["TomStill", FELT]: MillSolid.like(n)
+		if e[0] in ["TomStill", FELT]: await MillSolid.slowly(n, game.ahead)
 		if e[2]: n.visible = false
-	_seen(hall)
+	await _seen(hall)
 	for k in BAYS - 1: for side: Node3D in [_low, _high]:
 		var l := OmniLight3D.new(); l.position = Vector3(-1.86, -BAY * (k + 1.5) - 1.0, 0) * (1.0 if side == _low else -1.0); l.light_color = Color(0.93, 0.96, 1.0); l.light_energy = 3.4; l.omni_range = 11.5; l.omni_attenuation = 1.3; l.light_specular = 0.2; hall.hang(l); l.reparent(side, false)
-	for k in 2: var c := TomCoat.new(); (_low if k == 0 else _high).add_child(c); c.basis = Basis.IDENTITY if k == 0 else MillTurn.OVER; _coats.append(c)
-	hall.filth = was; hall.group = had; _head = MillHomes.head(hall, _low, Transform3D(MillTurn.OVER, Vector3(0, -MillHome.DECK, 0))); _ship = Harrow.new(game.sim.on.commons); _ship.position = SHIP - MillTurn.PLACE; _far.add_child(_ship)
+	for k in 2: var c := TomCoat.new(); (_low if k == 0 else _high).add_child(c); c.basis = Basis.IDENTITY if k == 0 else MillTurn.OVER; _coats.append(c); await game.ahead.breath()
+	hall.filth = was; hall.group = had; _head = MillHomes.head(hall, _low, Transform3D(MillTurn.OVER, Vector3(0, -MillHome.DECK, 0))); await game.ahead.breath(); _ship = Harrow.new(game.sim.on.commons); _ship.position = SHIP - MillTurn.PLACE; _far.add_child(_ship)
 	for at: Vector3 in [Vector3.ZERO, MillTurn.HEAD - MillTurn.STILL]: _weightless(at)
 	if Air.kept(SKINS): _air = Air.new(SKINS, MillTurn.STILL); _air.rest = RINGS * 0.16
 	var lamp := OmniLight3D.new(); lamp.position = TomCoat.LAMP; lamp.light_color = TomCoat.GLOW; lamp.omni_range = 14.0; lamp.light_energy = 5.0; _low.add_child(lamp)
-	pour.setup(game); homes.setup(game); for id: int in game.things: _hold(id, false)
+	await game.ahead.breath(); await pour.setup(game); await game.ahead.breath(); await homes.setup(game)
 	hall.aired = true; for c: int in game.ropes: homes.strings(c)
 	# The homes' plain shell is what one stands on and bumps into there. What is seen of it from outside is the coat's.
 	for m: MeshInstance3D in homes.find_children("*", "MeshInstance3D", true, false): if m.mesh == game.view.hall.pieces.HomeShell: m.visible = false
-	_coats[1].lived(true); TomCoat.shut_out(self, [lamp] + homes.find_children("Burns", "", true, false) + _head.find_children("Burns", "", true, false))
+	_coats[1].lived(true); TomCoat.shut_out(self, [lamp] + homes.find_children("Burns", "", true, false) + _head.find_children("Burns", "", true, false)); _built = true
+	for id: int in game.things: _hold(id, false)
 
 
 ## What is seen of the shaft, over what is felt of it: once from this side of the still point and once from the other.
 func _seen(hall: Hall) -> void:
-	hall.dress(Fitted.new(SEEN, SEEN)); var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(STANDS))
+	hall.dress(Fitted.new(SEEN, SEEN)); await game.ahead.breath(); var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(STANDS))
 	for n: String in all: for p: Array in all[n]:
-		var at := Vector3(p[0], p[1], p[2]); _put(n, at, p[3]); var o := _put(n, MillTurn.OVER * at, p[3]); o.basis = MillTurn.OVER * o.basis; o.reparent(_high, false)
+		await game.ahead.breath(); var at := Vector3(p[0], p[1], p[2]); _put(n, at, p[3]); var o := _put(n, MillTurn.OVER * at, p[3]); o.basis = MillTurn.OVER * o.basis; o.reparent(_high, false)
 
 
 ## Until there is a floor there, what lies there is held.
@@ -157,7 +158,7 @@ func step(dt: float) -> void:
 	if not anybody():
 		if not _built: for id: int in game.things: _hold(id, true)
 		return
-	if not _built: _build()
+	if not _built: game.ahead.now(self)
 	var t := game.sim.turn; _turn_over(); homes.step()
 	for id: int in game.things:
 		var i: MillItem = game.things[id]; if game.sim.items[id].where != "world" or i.freeze or not MillTurn.within(i.position): continue

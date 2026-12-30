@@ -237,6 +237,8 @@ def receiving(s):
     for k in (0, 1, 2, 4):  # a mat on it, in five pieces, of which one was taken
         a = 10.02 + k * 0.634
         s.box(a, a + 0.625, y - 0.01, y + 0.055, z0 - 2.72, z0 - 0.42, "cloth", 0.03, SMALL)
+    for j in range(5):  # what it lay on, clear of its neighbours, whose shade at two far corners would be drawn right across
+        s.box(11.96, 12.51, y - 0.01, y + 0.012, z0 - 2.70 + 0.452 * j, z0 - 2.70 + 0.452 * (j + 1), "board", 0, SMALL)
     for x in (9.7, 13.5):
         s.beam((x, y - 0.05, z0 - 0.05), (x, y - 0.05, z0 - 3.0), 0.12, 0.22, "frame")
         s.beam((x, y - 0.42, z0 + 0.32), (x, y - 0.12, z0 - 2.2), 0.09, 0.09, "steel")

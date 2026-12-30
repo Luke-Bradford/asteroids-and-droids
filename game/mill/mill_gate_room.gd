@@ -45,7 +45,7 @@ func _slope(from: Vector3, to: Vector3) -> void:
 
 
 func _build() -> void:
-	_built = true; var h := MillGate.HOUSE; var a := Vector3(h.position.x, 0, h.position.z); var b := h.end; var g := MillGate.GALLERY; var z := MillGate.BARS
+	var h := MillGate.HOUSE; var a := Vector3(h.position.x, 0, h.position.z); var b := h.end; var g := MillGate.GALLERY; var z := MillGate.BARS
 	# Floor, roof and walls. The far one is glass above the gallery, from knee height up, and through it one sees the ring.
 	_box(a - Vector3(0.3, 0.4, 0.3), Vector3(b.x + 0.3, 0, b.z + 0.3)); _box(Vector3(a.x, b.y, MillGate.LEVEL_AT), Vector3(b.x, b.y + 0.3, b.z)); _slope(Vector3(a.x, MillGate.LOW, a.z), Vector3(b.x, b.y, MillGate.LEVEL_AT)); _box(Vector3(a.x - 0.3, 0, a.z), Vector3(a.x, b.y, b.z)); _box(Vector3(b.x, 0, a.z), Vector3(b.x + 0.3, b.y, b.z))
 	_box(Vector3(a.x, 0, a.z - 0.3), Vector3(-0.9, b.y, a.z)); _box(Vector3(0.9, 0, a.z - 0.3), Vector3(b.x, b.y, a.z)); _box(Vector3(-0.9, 2.3, a.z - 0.3), Vector3(0.9, b.y, a.z))
@@ -62,7 +62,7 @@ func _build() -> void:
 	_leaf = AnimatableBody3D.new(); _leaf.sync_to_physics = false; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(2.0, MillGate.GATE_HIGH, 0.08); c.shape = s; c.position = Vector3(4.0, MillGate.GATE_HIGH * 0.5, z + 0.12); _leaf.add_child(c); add_child(_leaf)
 	# What draws its bolt is on the far wall of the pen; and the rack the stones stand on.
 	_box(MillGate.BOLT + Vector3(-0.16, -0.35, 0.08), MillGate.BOLT + Vector3(0.16, 0.35, 0.2)); _box(Vector3(5.5, 0.42, -6.1), Vector3(6.4, 0.5, -1.7))
-	_dress(); game.sun.light_cull_mask &= ~UNSUNNED; _room_falls()
+	await game.ahead.breath(); _dress(); await game.ahead.breath(); game.sun.light_cull_mask &= ~UNSUNNED; _room_falls(); await ring.build(); _built = true
 
 
 ## Every piece of it where the drawing says it goes, and its lamps.
@@ -111,7 +111,7 @@ func _room_falls() -> void:
 # --- as it is lived in ------------------------------------------------------------------------------
 
 func step(_dt: float) -> void:
-	if not _built and anybody(): _build(); ring.build()
+	if not _built and anybody(): game.ahead.now(self)
 	ring.step(_dt)
 	if _built and not here() and game.body.position.distance_to(MillGate.AT) < MillGate.STRAYS: game.wake_at(MillGate.WAKES, "Your line wound you back.")
 	if not anybody(): return

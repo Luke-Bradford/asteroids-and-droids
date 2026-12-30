@@ -28,7 +28,14 @@ func _visit() -> void:
 		var beside := on_boat(Vector3(x, MillPick.HIGH - 0.5, 2.5)); await go(beside, KEY_W, func() -> bool: return g.floats.middle().distance_to(beside) < 0.4, 5.0); await go(g.things[n].position, KEY_W, func() -> bool: return g.look.get("item", -1) == n, 5.0); await idle(0.4); await aim(g.things[n].position); await frames(3); print("    from beside, %.1f: %s from the door" % [x, (boat.affine_inverse() * g.floats.middle()).snapped(Vector3.ONE * 0.01)])
 	_still("inside")
 	check(g.look.get("item", -1) == n, "the cores in view, %.1f m off: %s" % [g.floats.middle().distance_to(g.things[n].position), how()]); await tap(KEY_E); check(g.carrying == n, "in hand"); check(g.floats.tied(), "with the line still tied")
-	check(await go(on_boat(Vector3(0, MillPick.HIGH, 4.0)), KEY_W, func() -> bool: return g.floats.middle().distance_to(on_boat(Vector3(0, MillPick.HIGH, 0))) > 1.9 and not g.floats.near, 9.0), "out at the door, and clear of it, with them: " + how()); var mine := g.sim.reel.span(g.floats.middle()); await idle(0.8); mine = g.sim.reel.span(g.floats.middle()); await aim(mine.at(mine.last() - 1.3)); await idle(0.3); check(g.look.get("what", "") == "line", "its own line, back to the ship: " + how()); _still("back"); await tap(KEY_E); check(g.floats.on > 60.0 and g.carrying == n, "in hand, and the cores too: " + how())
+	# Straight out; or, with the leaf of the door in the way, over it. Hands go no further from a hull than they reach: from there one pushes off.
+	var clear := func() -> bool: return g.floats.middle().distance_to(on_boat(Vector3(0, MillPick.HIGH, 0))) > 1.9 and not g.floats.near
+	for by: Vector3 in [Vector3(0, MillPick.HIGH, 4.0), Vector3(-1.4, MillPick.HIGH + 3.6, 1.6), Vector3(0, MillPick.HIGH + 3.6, 4.5)]:
+		if await go(on_boat(by), KEY_W, clear, 6.0): break
+		await aim(on_boat(by)); await tap(KEY_SPACE); print("    pushed off, %s from the door" % (boat.affine_inverse() * g.floats.middle()).snapped(Vector3.ONE * 0.1)); check(g.carrying == n, "and not without them"); if await until(clear, 2.0): break
+	check(clear.call(), "out at the door, and clear of it, with them: " + how()); await _snagged(n, "adrift"); var mine := g.sim.reel.span(g.floats.middle()); await idle(0.8); mine = g.sim.reel.span(g.floats.middle()); await aim(mine.at(mine.last() - 1.3)); await idle(0.3); check(g.look.get("what", "") == "line", "its own line, back to the ship: " + how()); _still("back"); await tap(KEY_E); check(g.floats.on > 60.0 and g.carrying == n, "in hand, and the cores too: " + how())
+	# Caught for a moment on the wreck's edge, as they may well be, they come after: nobody would let go of what they came for.
+	await _snagged(n, "on the line")
 	key(KEY_SHIFT, true); await go(MillReel.EYE, KEY_W, func() -> bool: return false, 5.0); check(g.carrying == n, "going home with them: " + how()); _still("home")
 	check(await go(MillReel.EYE, KEY_W, func() -> bool: return g.floats.on >= 0.0 and g.floats.rope == MillReel.JIB, 50.0), "to the jib: " + how()); key(KEY_SHIFT, false); check(g.carrying == n, "with them still")
 	check(not g.rock.cored, "the ship knows nothing yet")
@@ -81,3 +88,14 @@ func _stay() -> void:
 	await _to("tank"); var k := g.sim.belt.here; var b := steel(); var parts := (b.steel.parts as Array).size(); var mast: Dictionary = b.steel.parts.filter(func(p: Dictionary) -> bool: return p.p == "mast")[0]; g.yard.cut(b, b.to_global(mast.at), 99.0); await frames(6); check(steel() != b and steel() != null, "its light cut off"); var lamps := get_nodes_in_group("boat_lamps").size(); check(lamps == 2, "and out: what fed it was in the cab: %d" % lamps)
 	var ids := g.sim.items.keys().filter(func(n: int) -> bool: return g.sim.items[n].where == "world" and MillPick.out(g.things[n].position) and not MillTurn.within(g.things[n].position)); check(g.rock.go(0) == "", "the ship goes"); await frames(4); check(ids.all(func(n: int) -> bool: return g.sim.items[n].where == MillPick.ON + str(k) and not g.things.has(n)), "all of it stays there"); check(g.boats._on.has(k), "to be looked at"); g.sim.belt.went = 0.9999; await until(func() -> bool: return not g.sim.belt.going(), 4.0); await idle(1.0)
 	check(g.rock.go(k) == "", "and back"); await frames(4); g.sim.belt.went = 0.9999; await until(func() -> bool: return not g.sim.belt.going(), 4.0); await idle(1.0); check(ids.all(func(n: int) -> bool: return g.things.has(n)), "all of it there again"); check(steel().steel.parts.size() == parts, "as it was left: %d parts, %d" % [steel().steel.parts.size(), parts])
+
+
+## Hold a thing where it is, as an edge it has caught on would.
+func _pinned(t: MillItem, on: bool) -> void: t.axis_lock_linear_x = on; t.axis_lock_linear_y = on; t.axis_lock_linear_z = on
+
+
+## What is in hand catches on something for a moment, comes free, and is had again.
+func _snagged(n: int, where: String) -> void:
+	var held: MillItem = g.things[n]; if g.carrying != n: check(false, "nothing in hand to be caught, " + where); return
+	held.position += Vector3(0, 0, 2.4); _pinned(held, true); await idle(1.2); check(g.floats.lags.length() > 1.5, "caught, %s, %.2f m behind" % [where, g.floats.lags.length()]); check(g.carrying == n, "and not let go of, " + where)
+	_pinned(held, false); await idle(1.5); check(g.carrying == n and g.floats.lags.length() < 0.6, "and there again, %s: %.2f m" % [where, g.floats.lags.length()])

@@ -35,7 +35,7 @@ const NIGH := 13.0
 const TOWARD := 0.80
 ## The places there are to be taken to, and where each stands off the ship.
 const FAR_SIDE := {"yards": MillTurn.PLACE, "cold": MillKettle.PLACE, "bright": MillParasol.PLACE, "gate": MillGate.PLACE}
-## Seconds something heavy may lag far behind the hands, with no weight, before they lose it.
+## Seconds something may lag far behind the hands before they lose it, where nothing weighs anything or it is heavy: it caught on an edge, no more.
 const CLINGS := 4.0
 const CREEPS := 0.25
 
@@ -71,6 +71,9 @@ func _init(g: MillGame) -> void: game = g; var s := SphereShape3D.new(); s.radiu
 
 ## Does nothing fall at the middle of this body, nor its feet hold it?
 func loose() -> bool: return not footed and at_loose(middle())
+## Close to a hull hands carry a body no further than they reach, so with something in hand too it is oneself that is pushed off, and not the thing.
+## But in the boat, where there is a wall all round, what is light is thrown across her.
+func pushes() -> bool: return near and (game._burdened() or not _within(middle()))
 func at_loose(p: Vector3) -> bool: return game.sim.tender.adrift(game.sim, p)
 func middle() -> Vector3: return game.body.position + (game.climb.frame.y * MillClimb.HIGH if game.climbing() else Vector3(0, 0.75, 0))
 ## With a line in hand there is always a way back.
@@ -154,7 +157,8 @@ func _told_from(b: MillBerth, p: Vector3, by: Basis) -> void:
 
 
 func _carried(hop: bool, dt: float) -> void:
-	var b := game.body; var t := game.sim.turn; var to := over.step(t, dt); b.velocity = (to - b.position) / dt; b.position = to
+	# How fast one goes is how fast the way does, wherever one was put meanwhile: a hop leaves with it.
+	var b := game.body; var t := game.sim.turn; var was := over.at(t); var to := over.step(t, dt); b.velocity = (to - was) / dt; b.position = to
 	if over.on == MillOver.HOME and (over.done() or hop and jets.gas > 0.0 and not game.rock.lost(to)): var done := over.done(); over.leave(); jets.brought = MillJets.NOT; _off = 0.8; if done: fetched(); return
 	if not over.done(): return
 	var hers := over.berth; over.leave(); jets.leave(); _off = 0.0; if hers != null: _told_from(hers, hers.at + hers.porch, hers.lies.inverse()); b.velocity = Vector3.ZERO; if hers == MillBerth.of(MillVoyage.OUTER): game.sim.flags.kettle = true

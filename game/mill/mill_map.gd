@@ -58,6 +58,8 @@ const PHASE_IN: Array = [[Vector3(-0.42, 0.0, 0.04), 0.0], [Vector3(0.0, 0.0, 0.
 const PHASE_COLOURS: Array[Color] = [Color(0.25, 0.85, 1.0), Color(1.0, 0.62, 0.12), Color(0.95, 0.30, 0.75)]
 ## Where a canister lies in each of the pilot's mouths.
 const MOUTHS: Array[Vector3] = [Vector3(0.36, 0.76, -0.62), Vector3(1.04, 0.76, -0.62)]
+## Always on: there is no switch on them to throw.
+const UNSWITCHED: Array[String] = ["suns", "winch"]
 ## Which of the things in play belong to the mill's own bus once it runs.
 const BUS: Array[String] = ["drive", "post1", "post2", "post3", "post4", "post5", "wheels", "post6", "strike", "tanks", "heart"]
 ## And which of those only come to life with the great switch, or the fire itself.

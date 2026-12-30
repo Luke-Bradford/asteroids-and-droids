@@ -29,18 +29,19 @@ func setup(g: MillGame) -> void:
 
 
 func _build() -> void:
-	_built = true; var hall := game.view.hall; if not hall.pieces.has("TomBay"): hall._load(MillYards.PATH)
+	var hall := game.view.hall; if not hall.pieces.has("TomBay"): hall._load(MillYards.PATH)
 	var was := hall.filth; hall.filth = 0.5; hall.aired = false
 	for e: Array in MillYards.pieces():
 		if e[0] == MillYards.FELT: continue
+		await game.ahead.breath()
 		_hang(e[0], e[1])
 		if e[0] == "TomRopes": _ropes.append(_all.get_child(-1)); MillYards.laid(_all.get_child(-1))
 		else: _bays.append(_all.get_child(-1))
-	_coat = TomCoat.new(); _all.add_child(_coat)
+	await game.ahead.breath(); _coat = TomCoat.new(); _all.add_child(_coat); await game.ahead.breath()
 	_head = MillHomes.head(hall, _all, Transform3D(MillTurn.OVER, Vector3(0, -MillHome.DECK, 0)), true)
 	# The rope hangs in it whether anybody is there or not.
-	var top := Vector3(MillPot.OUT, MillPour.TOP_Y, 0); _hang("TomWheel", top); for k in int((MillPour.TOP_Y - MillPour.FLOOR) / MillPour.LENGTH): _hang("TomRope", top - Vector3(0, (k + 1) * MillPour.LENGTH, 0)); _bays.append(_all.get_child(-1)); MillYards.laid(_all.get_child(-1), true)
-	hall.filth = was; hall.aired = true
+	var top := Vector3(MillPot.OUT, MillPour.TOP_Y, 0); _hang("TomWheel", top); for k in int((MillPour.TOP_Y - MillPour.FLOOR) / MillPour.LENGTH): _hang("TomRope", top - Vector3(0, (k + 1) * MillPour.LENGTH, 0)); _bays.append(_all.get_child(-1)); MillYards.laid(_all.get_child(-1), true); await game.ahead.breath()
+	hall.filth = was; hall.aired = true; _built = true
 
 
 func _hang(name: String, at: Vector3) -> void: var m := game.view.hall.put(name, at, 0.0, true, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(_all, false)
@@ -49,7 +50,7 @@ func _hang(name: String, at: Vector3) -> void: var m := game.view.hall.put(name,
 ## Each drawn frame.
 func show_as(_dt: float) -> void:
 	var v := game.sim.voyage; var off := v.stands(); visible = not game.yards.here() and off.length() < MillVoyage.SEEN; if not visible: return
-	var near := off.length() < FULL - MillTurn.PLACE.length(); if near and not _built: _build()
+	var near := off.length() < FULL - MillTurn.PLACE.length(); if near and not _built: game.ahead.now(self)
 	transform = Transform3D(Basis(Vector3.BACK, game.sim.turn.angle), MillTurn.PLACE + off); _all.visible = near
 	# Past what the eye is drawn to, along the same line and no farther.
 	var eye := get_viewport().get_camera_3d().global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8

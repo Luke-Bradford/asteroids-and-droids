@@ -15,13 +15,17 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
-from mathutils import Vector, noise  # noqa: E402
+from mathutils import Matrix, Vector, noise  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
-from ring import BAND, BAY, OFF, OUTER, PANEL, RAIL, STRIPS, TUBE, WIDE, depth, drawn, spot  # noqa: E402
+from ring import BAND, BAY, FORMS, HOOD, OFF, OUTER, PANEL, RAIL, STRIPS, TANK, TANKS, TUBE, WIDE, depth, drawn, formed, spot  # noqa: E402
 from shapes import TO_BLENDER, aim, at  # noqa: E402
 
 SKINS = json.loads((Path(__file__).resolve().parents[2] / "halls/skins.json").read_text(encoding="utf8"))
 PANELS, CLOTH = 100.0, 200.0
+# The hoop's bands seen edge on, and the rods between its posts, are less than a fifth of a dot from the ship, and came to pieces: here they are stouter
+# than in ring.py (0.07 through, and 0.022).
+BAND_FAR, ROD_FAR = 0.20, 0.07
 
 
 class Far:
@@ -61,6 +65,21 @@ class Far:
             v = [c[i] for i in q]
             self.face(v, mat, to=sum(v, Vector()) / 4 * 9 - mid * 8, tint=tint)
 
+    def pillow(self, mat, where, wide, high, deep, tint):
+        """A square of blanket held down along its edges: it stands out in its middle, and is dark where it goes in under the ribs."""
+        n, spot, c = 4, {}, SKINS[mat]["colour"]
+        for i in range(n + 1):
+            for j in range(n + 1):
+                u, v = i / n * 2 - 1, j / n * 2 - 1
+                spot[i, j] = (where @ Vector((u * wide / 2, v * high / 2, deep * (1 - u * u) * (1 - v ** 4))), tint * (0.42 + 0.66 * ((1 - u ** 4) * (1 - v ** 6)) ** 0.7) * (1 + 0.10 * v))
+        for i in range(n):
+            for j in range(n):
+                q = [spot[i, j], spot[i + 1, j], spot[i + 1, j + 1], spot[i, j + 1]]
+                f = self.face([a for a, _ in q], mat, to=where @ Vector((0, 0, 99)))
+                tone = {tuple(a): t for a, t in q}
+                for l in f.loops:
+                    l[self.paint] = (*(min(1.0, x * tone[tuple(l.vert.co)]) for x in c), 1.0)
+
     def ring(self, mat, x, r0, r1, wide, n):
         """A hoop round the tube: its outer face and both its sides."""
         for k in range(n):
@@ -70,11 +89,11 @@ class Far:
                 mid = sum(c, Vector()) / 4
                 self.face(c, mat, to=mid + (Vector((way, 0, 0)) if way else Vector((0, mid.y, mid.z))))
 
-    def done(self, merge=True):
+    def done(self, merge=True, sharp=40):
         if merge:
             bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-4)
         for e in self.bm.edges:
-            e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(40)
+            e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(sharp)
         self.bm.transform(TO_BLENDER)
         me = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(me)
@@ -138,7 +157,7 @@ def girth(k):
         for i in range(n + 1):
             x = (k + i / n) * BAY
             out = Vector((x, 0, -math.sqrt(BAND * BAND - x * x))).normalized()
-            rows.append([Vector((x, y + u, depth(x))) + out * v for u, v in ((-0.32, -0.035), (0.32, -0.035), (0.32, 0.035), (-0.32, 0.035))])
+            rows.append([Vector((x, y + u, depth(x))) + out * v for u, v in ((-0.32, -BAND_FAR / 2), (0.32, -BAND_FAR / 2), (0.32, BAND_FAR / 2), (-0.32, BAND_FAR / 2))])
         for a, b in zip(rows, rows[1:]):
             mid = sum((*a, *b), Vector()) / 8
             for j in range(4):
@@ -147,9 +166,9 @@ def girth(k):
     post(p, (k + 1) * BAY)
     foot = -4.2
     for s in (-1, 1):
-        p.stick("ring_alu", (k * BAY, s * 2.05, foot), ((k + 1) * BAY, s * 1.02, depth((k + 1) * BAY) + 0.42), 0.022, 3)
+        p.stick("ring_alu", (k * BAY, s * 2.05, foot), ((k + 1) * BAY, s * 1.02, depth((k + 1) * BAY) + 0.42), ROD_FAR, 3)
         if k < 2:
-            p.stick("ring_alu", ((k + 1) * BAY, s * 2.05, foot), (k * BAY, s * 1.02, depth(k * BAY) + 0.42), 0.022, 3)
+            p.stick("ring_alu", ((k + 1) * BAY, s * 2.05, foot), (k * BAY, s * 1.02, depth(k * BAY) + 0.42), ROD_FAR, 3)
     return p.done()
 
 
@@ -176,7 +195,7 @@ def end():
     x1 = BAND * math.sin(math.radians(15))
     for y in STRIPS:
         c = Vector(((x + x1) / 2, y, (depth(x) + depth(x1)) / 2))
-        p.box("ring_band", at(*c, -math.degrees(math.atan2(depth(x1) - depth(x), x1 - x))), (x1 - x + 0.05, 0.64, 0.07))
+        p.box("ring_band", at(*c, -math.degrees(math.atan2(depth(x1) - depth(x), x1 - x))), (x1 - x + 0.05, 0.64, BAND_FAR))
     return p.done()
 
 
@@ -251,19 +270,23 @@ def bar():
     return p.done()
 
 
-def stone(name, seed, fine=1):
-    p = Far(name)
+def stone(form, seed, fine=1):
+    """The five of tools/blender/ring.py. `fine`: 2 for one that stands in for its near one, 1 for one that is never seen from near."""
+    p, q = Far(("FarStone" if fine == 1 else "Lump") + form), random.Random(seed)
+    flats = [(Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1))).normalized(), q.uniform(0.33, 0.43)) for _ in range(FORMS[form][1])] + [(Vector((0, 0.25, 1)).normalized(), 0.36)]
     made = bmesh.ops.create_icosphere(p.bm, subdivisions=fine, radius=0.5)
     push = Vector((seed * 3.3, seed * 1.9, 0))
     for v in made["verts"]:
-        v.co *= 1.05 + 0.34 * noise.noise(v.co * 1.9 + push)
+        c = v.co * (1.03 + 0.24 * noise.noise(v.co * 1.7 + push))
+        for n, d in flats:
+            c -= n * max(0.0, c.dot(n) - d) * 0.9
+        v.co = formed(c, form)
     for f in p.bm.faces:
-        f.smooth = False
+        f.smooth = True
         for l in f.loops:
-            l[p.paint] = (*SKINS["ring_stone"]["colour"], 1.0)
+            l[p.paint] = (*SKINS[FORMS[form][4]]["colour"], 1.0)
     p.bm.normal_update()
-    ob = p.done(False)
-    return ob
+    return p.done(False, 38)  # at this size a stone has no edges but its worst
 
 
 def speck():
@@ -290,37 +313,62 @@ def girder():
 
 
 def house():
-    """The weigh house, at its own nought: bays that are not all of one cloth, a window, a door, a porch, a keel."""
+    """The weigh house, at its own nought: bays that are not all of one cloth between ribs that stand proud, a window, a door, a porch, a keel, and what
+    it hangs by. No shadow is drawn so far off, so what keeps the sun off what is worked out here, once: see `shaded`."""
     p, q = Far("FarHouse"), random.Random(8)
-    def wall(w, long, mats, skip=()):
+    proud = 0.42
+
+    def wall(w, long, tones, skip=()):
         n, m = 5, 3
         for i in range(n):
             for j in range(m):
                 if (i, j) in skip:
                     continue
                 x, y = (-n / 2 + i + 0.5) * long / n, -0.4 + 5.03 * (j + 0.5)
-                p.box(q.choice(mats), w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), 0.80 * q.uniform(0.97, 1.03))
+                mat, tone = tones[j][i]
+                if mat == "ring_plate" or j == 2:  # and the word stands on the uppermost row
+                    p.box(mat, w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), tone * q.uniform(0.98, 1.02))
+                else:
+                    p.pillow(mat, w @ at(x, y, 0.02), long / n - 0.14, 4.86, 0.34, tone * q.uniform(0.94, 1.06))
         for i in range(n + 1):
-            p.box("ring_frame", w @ at((-n / 2 + i) * long / n, 7.15, 0.05), (0.11, 15.1, 0.12))
+            p.box("ring_plate", w @ at((-n / 2 + i) * long / n, 7.15, proud / 2), (0.34, 15.1, proud), 1.15)
         for j in range(m + 1):
-            p.box("ring_frame", w @ at(0, -0.4 + 5.03 * j, 0.045), (long, 0.10, 0.12))
-    mats = ["ring_quilt", "ring_quilt", "ring_quilt2", "ring_plate"]
+            p.box("ring_plate", w @ at(0, -0.4 + 5.03 * j, proud / 2), (long + 0.3, 0.34, proud), 1.15)
+    quilt, quilt2, plate = "ring_quilt", "ring_quilt2", "ring_plate"
+    top = [(quilt, 0.92)] * 5
+    middle_ = [(plate, 0.58), (quilt, 0.84), (plate, 0.55), (quilt, 0.80), (quilt2, 0.80)]
+    foot = [(quilt, 0.72), (plate, 0.46), (plate, 0.46), (plate, 0.40), (quilt2, 0.66)]
     p.box("ring_core", at(0, 7.15, 0), (14.6, 15.0, 16.6))
-    wall(at(7.3, 0, 0, 90), 16.6, mats)
-    wall(at(-7.3, 0, 0, -90), 16.6, mats)
-    wall(at(0, 0, -8.3, 180), 14.6, mats, ((2, 0), (1, 0)))
-    wall(at(0, 0, 8.3), 14.6, mats, tuple((i, 1) for i in range(5)))
-    p.box("ring_plate", at(1.46, 2.1, -8.33), (5.7, 4.9, 0.06), 0.80)
-    p.box("ring_core", at(0, 1.15, -8.36), (1.8, 2.3, 0.06))
-    p.box("ring_plate", at(1.85, 1.15, -8.42), (1.8, 2.3, 0.08))
+    wall(at(7.3, 0, 0, 90), 16.6, (foot, middle_, top))
+    wall(at(-7.3, 0, 0, -90), 16.6, (foot, middle_, top))
+    # Its front looks at the ship. It is drawn from behind, so its left is towards +x.
+    front = Matrix(((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, -1, -8.3), (0, 0, 0, 1)))
+    wall(front, 14.6, (foot[::-1], middle_[::-1], [(quilt, 0.95)] * 5), ((2, 0), (3, 0)))
+    wall(at(0, 0, 8.3), 14.6, (foot, middle_, top), tuple((i, 1) for i in range(5)))
+    # The door: a dark hole in a plate, its frame standing out and bright, and a ledge over it.
+    p.box(plate, at(1.46, 2.1, -8.33), (5.7, 4.9, 0.06), 0.46)
+    p.box("ring_core", at(0, 1.25, -8.40), (2.0, 2.5, 0.06), 0.3)
+    for x in (-1.2, 1.2):
+        p.box("ring_frame", at(x, 1.3, -8.52), (0.36, 2.7, 0.36), 1.9)
+    p.box("ring_frame", at(0, 2.85, -8.72), (3.0, 0.34, 0.80), 1.9)
+    x0, x1, high, out, falls = HOOD
+    p.box(plate, at((x0 + x1) / 2, high - falls / 2, -8.33 - out / 2, 0, -math.degrees(math.atan2(falls, out))), (x1 - x0, 0.16, math.hypot(out, falls)), 1.25)
+    for k in range(4):
+        x = x0 + (x1 - x0) * k / 3
+        p.stick("ring_frame2", (x, high + (2.3 if x < 1.6 else 0.9), -8.35), (x, high - falls * 0.86, -8.33 - out * 0.86), 0.05)
+    for x in TANKS:
+        r, y0, y1, off = TANK
+        for a, b, wide in ((y0 - 0.15, y0 + 0.25, 0.80), (y0 + 0.20, y1 - 0.20, 1.0), (y1 - 0.25, y1 + 0.15, 0.80)):
+            p.stick(quilt, (x, a, -8.3 - off), (x, b, -8.3 - off), r * wide, 14)
+    p.box(plate, at(2.45, 1.25, -8.42), (1.9, 2.4, 0.10), 0.95)
     for y in (5.06, 9.45):
-        p.box("ring_plate", at(0, y, 8.32), (14.5, 0.8, 0.10))
+        p.box(plate, at(0, y, 8.32), (14.5, 0.8, 0.10))
     for k in range(5):
         p.box("ring_frame", at(-7.1 + 3.55 * k, 7.35, 8.36), (0.22, 3.7, 0.10))
-    p.box("ring_plate", at(0, 9.42, 8.66), (14.4, 0.03, 0.68))
+    p.box(plate, at(0, 9.42, 8.66), (14.4, 0.03, 0.68))
     for i in range(5):
         for j in range(3):
-            p.box(q.choice(mats), at((i - 2) * 2.92, 14.76, (j - 1) * 5.5), (2.8, 0.10, 5.36), q.uniform(0.96, 1.03))
+            p.box((quilt, quilt2, plate)[(i * 2 + j) % 3], at((i - 2) * 2.92, 14.76, (j - 1) * 5.5), (2.8, 0.10, 5.36), 0.85)
     p.box("ring_deck", at(-4.0, -0.12, -9.85), (11.2, 0.25, 3.1))
     p.box("ring_deck", at(-8.45, -0.12, -3.15), (2.3, 0.25, 10.3))
     p.box("ring_keel", at(0, -0.46, 0), (14.9, 0.12, 16.9))
@@ -331,12 +379,45 @@ def house():
             p.stick("ring_keel", (-3.3 + 3.3 * i, -0.52, -6.5 + 3.25 * j), (-3.3 + 3.3 * i, -1.1, -6.5 + 3.25 * j), 1.4, 10)
     for x in (-9.0, -3.6, 1.3):
         p.stick("ring_frame", (x, -0.24, -11.0), (x, -1.35, -8.45), 0.055)
+    # What it hangs by: a shoe on the roof at each third, the beam between its cheeks, and at either end of that a plate and a drum for the stay.
+    for x in (-4.4, 4.4):
+        for z in (4.52, 6.48):
+            p.box("ring_frame", at(x, 15.66, z), (1.15, 1.72, 0.10), 1.6)
+        p.box("ring_frame2", at(x, 16.52, 5.5), (0.80, 0.10, 2.14), 1.4)
+        p.box("ring_frame2", at(x, 14.84, 5.5), (1.7, 0.12, 2.5), 1.4)
+    for x, s in ((-16.5, -1), (28.5, 1)):
+        p.box("ring_frame2", at(x + s * 0.05, 15.6, 5.5), (0.10, 2.1, 2.0), 1.5)
+        p.stick("ring_frame", (x + s * 0.1, 15.6, 5.5), (x + s * 0.95, 15.6, 5.5), 0.46, 10)
+        p.box("ring_frame2", at(x + s * 0.88, 15.6, 5.5), (0.10, 1.24, 1.24), 1.5)
+    shaded(p)
     return p.done()
+
+
+SUN_WAY = Vector((0.225, 0.613, -0.757)).normalized()  # toward it, as the place has it: the same as in kit/ring_far.gdshader
+
+
+def shaded(p, cell=0.55):
+    """What another part of it keeps the sun from is painted dark. Its faces are cut small first, for that is said at their corners."""
+    for _ in range(6):
+        long = [e for e in p.bm.edges if e.calc_length() > cell]
+        if not long:
+            break
+        bmesh.ops.subdivide_edges(p.bm, edges=long, cuts=1, use_grid_fill=True)
+    p.bm.normal_update()
+    tree = BVHTree.FromBMesh(p.bm)
+    for f in p.bm.faces:
+        if f.normal.dot(SUN_WAY) < 0.02:
+            continue
+        mid = f.calc_center_median()
+        for l in f.loops:
+            from_ = l.vert.co.lerp(mid, 0.12) + f.normal * 0.03
+            if tree.ray_cast(from_, SUN_WAY, 40.0)[0] is not None:
+                l[p.paint] = (*(v * 0.05 for v in l[p.paint][:3]), 1.0)
 
 
 def main(folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), stone("FarStoneA", 1), stone("FarStoneB", 2), stone("LumpA", 1, 2), stone("LumpB", 3, 2), girder(), speck(), house()
+    bay(), middle(), [girth(k) for k in range(3)], end(), blind(), rolled(), full(), walk(), bar(), *(stone(f, s, n) for n in (1, 2) for f, s in zip("ABCDE", (1, 2, 3, 5, 8))), girder(), speck(), house()
     path = Path(folder) / "ring_far.glb"
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_texcoords=True, export_normals=True, export_materials="EXPORT", export_vertex_color="NAME",

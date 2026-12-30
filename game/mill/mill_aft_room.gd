@@ -69,7 +69,8 @@ func setup(r: MillKettleRoom) -> void:
 	room = r; var hall := r.game.view.hall
 	var was := hall.filth; hall.filth = 0.18; hall.aired = false; var b := MillAft.BEDS; var p := MillAft.PLANT; var h := MillAft.HOLD
 	var beds := _put("AftBeds", Vector3(b.position.x, 0, MID), -90.0); var first := _put("AftPartition", Vector3(b.position.x - 0.4, 0, MID), -90.0); var last := _put("AftPartition", Vector3(b.end.x, 0, MID), -90.0); _put("AftPlant", Vector3(p.position.x, 0, MID), -90.0); _put("AftGate", Vector3(p.end.x, 0, MID), -90.0)
-	MillSolid.like(_put("Ticker2", STANDS)); hall.filth = 0.35; _put("HoldHead", Vector3(h.position.x, 0, MID), -90.0); _put("HoldEnd", Vector3(h.end.x, 0, MID), -90.0)
+	await room.game.ahead.breath(); MillSolid.like(_put("Ticker2", STANDS)); hall.filth = 0.35; _put("HoldHead", Vector3(h.position.x, 0, MID), -90.0); _put("HoldEnd", Vector3(h.end.x, 0, MID), -90.0)
+	await room.game.ahead.breath()
 	for k in 4: _put("HoldBay", Vector3(h.position.x + MillAft.BAY * k, 0, MID), -90.0)
 	for k in [1, 2, 3]: _put("HoldRail", Vector3(h.position.x + MillAft.BAY * k, 0, MID), -90.0)
 	hall.filth = 0.0
@@ -77,8 +78,8 @@ func setup(r: MillKettleRoom) -> void:
 	for k in 2: for s in 2: _says(MillAft.TO[s], STANDS + TAPS[k] + Vector3(0.215, 0.42 if s == 0 else -0.42, -0.174), 0.0, 0.040, Color(0.07, 0.07, 0.07))
 	_says(ORDER, Vector3(p.end.x - 0.034, 2.62, MID), -90.0, 0.13, Color(0.74, 0.72, 0.64))
 	_put("SeedRack", MillGarden.LEFT - Vector3(0.12, 0, 0), 90.0); for l: Array in [["FOR WHOEVER", 0.62, 0.075], ["COMES NEXT", 0.52, 0.075], ["PLANT HALF.", 0.39, 0.06], ["KEEP HALF.", 0.31, 0.06]]: _says(l[0], Vector3(MillGarden.LEFT.x - 0.108, MillGarden.LEFT.y + l[1], MillGarden.LEFT.z), 90.0, l[2], Color(0.07, 0.07, 0.07))
-	_hung(); _wound(); _outside(); _dark(); hall.filth = 0.18; _plated(); _skins.clear()
-	for m: Node in [beds, first, last] + get_tree().get_nodes_in_group("slings"): _whitens(m as MeshInstance3D)
+	await _hung(); await room.game.ahead.breath(); _wound(); await room.game.ahead.breath(); _outside(); _dark(); hall.filth = 0.18; await room.game.ahead.breath(); _plated(); _skins.clear()
+	for m: Node in [beds, first, last] + get_tree().get_nodes_in_group("slings"): _whitens(m as MeshInstance3D); await room.game.ahead.breath()
 	hall.filth = was; hall.aired = true; _solids(); _lit()
 
 
@@ -95,7 +96,7 @@ func _hung() -> void:
 	var hang := func(name: String, at: Vector3, yaw: float) -> void:
 		var m := _put(name, at + Vector3(0, rng.randf_range(-0.03, 0.04), 0), yaw); m.rotation_degrees.z = rng.randfn(0.0, 1.3); m.rotation_degrees.x = rng.randf_range(-1.5, 0.5); m.add_to_group("slings"); m.set_meta("hue", rng.randi() % HUES.size())
 	for s: float in [-1.0, 1.0]:
-		var wall := MID + s * (b.size.z * 0.5 - 0.06)
+		await room.game.ahead.breath(); var wall := MID + s * (b.size.z * 0.5 - 0.06)
 		for c in 3: for k in ROW: hang.call(["SlingOpen", "SlingLeft"][(k + c) % 2] if rng.randf() < 0.22 else "Sling", Vector3(b.position.x + c * cell + 0.42 + (k + 0.5) * (cell - 0.84) / ROW, 0.04, wall), 0.0 if s < 0.0 else 180.0)
 		for c: int in [1, 2]: for face: float in [-1.0, 1.0]: for k in LINE: hang.call(["SlingOpen", "SlingLeft"][k % 2] if rng.randf() < 0.3 else "Sling", Vector3(b.position.x + c * cell + face * 0.03, 0.02, wall - s * (0.36 + 0.62 * k)), 90.0 * face)
 	_put("SlingSmall", Vector3(MillAft.PLANT.position.x + 0.04, 0.55, -18.62), 90.0); _put("SlingLeast", Vector3(MillAft.PLANT.position.x + 0.04, 0.68, -18.10), 90.0)

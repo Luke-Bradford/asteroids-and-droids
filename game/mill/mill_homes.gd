@@ -92,14 +92,14 @@ func _init() -> void: for n: Node in [_body, _leaf, _lamp, _warm]: add_child(n)
 func setup(g: MillGame) -> void:
 	game = g; var hall := g.view.hall; var was := hall.filth; hall.filth = FILTH; if Commons.baked() and Air.kept(SKINS): _air = Air.new(SKINS, MillHome.at(0, 0)); _air.rest = Hall.AIR * 0.08
 	# The lamp on the roof has to throw a shadow here, or it lights the rooms below straight through the roof.
-	MillSolid.like(_put("HomeShell", Vector3.ZERO)); _head = head(hall, self, Transform3D.IDENTITY); (_head.get_node("Burns") as OmniLight3D).shadow_enabled = true; MillSolid.like(_put("HomeDeck", Vector3.ZERO)); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
-	for n in ROOMS: _rooms[n] = _put(n, Vector3.ZERO)
+	await game.ahead.breath(); await MillSolid.slowly(_put("HomeShell", Vector3.ZERO), game.ahead); await game.ahead.breath(); _head = head(hall, self, Transform3D.IDENTITY); (_head.get_node("Burns") as OmniLight3D).shadow_enabled = true; await game.ahead.breath(); await MillSolid.slowly(_put("HomeDeck", Vector3.ZERO), game.ahead); await game.ahead.breath(); _put("HomeStair", Vector3.ZERO); MillSolid.like(_put("HomePane", PANE)); _slope()
+	for n in ROOMS: await game.ahead.breath(); _rooms[n] = _put(n, Vector3.ZERO)
 	(_rooms.HomeString as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # its cages stand round the very lights
-	for n: String in TABLES: _like("HomeTable", _put(n, Vector3(PANE.x - 0.4, 0, TABLES[n])))
-	MillSolid.like(_put("HomeCounter", Vector3(PANE.x, 0, -7.02))); for e: Array in HOOKS: _like("HomeHooks", _put(e[0], e[1], e[2]))
-	_put("HomeNail", MillHome.HANGS + Vector3(-0.005, NAIL, 0), -90.0); _beds(); _put("HomePalm", PALM, -90.0); _put("HomeLeaf", Vector3.ZERO, 0.0, true).reparent(_leaf, false)
+	for n: String in TABLES: await game.ahead.breath(); _like("HomeTable", _put(n, Vector3(PANE.x - 0.4, 0, TABLES[n])))
+	MillSolid.like(_put("HomeCounter", Vector3(PANE.x, 0, -7.02))); for e: Array in HOOKS: await game.ahead.breath(); _like("HomeHooks", _put(e[0], e[1], e[2]))
+	_put("HomeNail", MillHome.HANGS + Vector3(-0.005, NAIL, 0), -90.0); await game.ahead.breath(); _beds(); await game.ahead.breath(); _put("HomePalm", PALM, -90.0); _put("HomeLeaf", Vector3.ZERO, 0.0, true).reparent(_leaf, false)
 	_leaf.sync_to_physics = false; _leaf.collision_mask = 0; _leaf.set_meta("leaf", true); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(0.12, 2.3, 1.72); c.shape = x; c.position.y = 1.13; _leaf.add_child(c); _leaf.position = Vector3(DOOR_X, 0, 0)
-	_house(); hall.filth = was
+	await game.ahead.breath(); _house(); await game.ahead.breath(); hall.filth = was
 	_lamp.position = Vector3(6.41, 1.30, 0); _lamp.rotation_degrees = Vector3(-82, -90, 0); _lamp.spot_angle = 62; _lamp.spot_range = 9.0; _lamp.light_color = LAMPLIGHT; _lamp.light_energy = BURNS; _lamp.set_meta("throws", ["lamp", BURNS]); _lamp.shadow_enabled = true; _lamp.light_specular = 0.4
 	_warm.position = Vector3(7.1, 0.9, 0); _warm.light_color = LAMPLIGHT; _warm.omni_range = 9.5; _warm.light_specular = 0.0
 	for at: Vector3 in ([Vector3(8.3, 2.3, 0), Vector3(0.6, 2.2, 0)] if _air == null else []): var l := OmniLight3D.new(); l.position = at; l.light_color = Color(0.92, 0.94, 1.0); l.omni_range = 11.0; l.light_specular = 0.0; add_child(l); _slap.append(l)

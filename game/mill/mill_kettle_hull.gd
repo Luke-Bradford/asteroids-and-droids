@@ -38,18 +38,18 @@ func _put(name: String, at: Vector3, on: Node3D, moves := false) -> MeshInstance
 
 
 func _build() -> void:
-	_built = true; var hall := game.view.hall
+	var hall := game.view.hall
 	for e: Array in [["HullHead", PATH], ["GreatLeaf", MillAftRoom.PATH]]: if not hall.pieces.has(e[0]): hall._load(e[1])
-	var was := hall.filth; hall.filth = 0.15; hall.aired = false
-	for name in PIECES: _put(name, Vector3.ZERO, _all)
-	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillKettle.LIES.inverse(), MillKettle.LIES.inverse() * (MillYards.SHIP - MillKettle.PLACE)); _all.add_child(_ship)
+	await game.ahead.breath(); var was := hall.filth; hall.filth = 0.15; hall.aired = false
+	for name in PIECES: _put(name, Vector3.ZERO, _all); await game.ahead.breath()
+	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillKettle.LIES.inverse(), MillKettle.LIES.inverse() * (MillYards.SHIP - MillKettle.PLACE)); _all.add_child(_ship); await game.ahead.breath()
 	hall.filth = 0.0
 	for k in MillAft.LEAVES:
 		var n := MillAftRoom.hinge(k); _all.add_child(n); var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, near, true); var far := Node3D.new(); far.position = Vector3(0, 0, MillAftRoom.HALF); near.add_child(far); _put(MillAftRoom.OUTER[k], Vector3.ZERO, far, true); _leaves.append([near, far, n]); _was.append(-1.0)
 	hall.filth = was; hall.aired = true
 	var l := Label3D.new(); l.text = "KETTLE"; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 160; l.pixel_size = NAME_HIGH / 160.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.07, 0.075, 0.085, 0.82); l.double_sided = false; l.position = NAME_AT; _all.add_child(l)
 	var way := (MillKettle.LIES.inverse() * (LANCE - MillKettle.PLACE)).normalized(); _lamp = SpotLight3D.new(); _lamp.position = MillKettle.PORCH + way * HANGS; _lamp.basis = Basis.looking_at(-way); _lamp.spot_range = HANGS * 1.5; _lamp.spot_angle = rad_to_deg(atan(MillKettle.LIT * 1.15 / HANGS)); _lamp.spot_angle_attenuation = 0.35; _lamp.spot_attenuation = 0.2; _lamp.light_color = GLOW; _lamp.light_energy = 5.0; _lamp.light_specular = 0.3; _lamp.shadow_enabled = game.settings.quality > 0; _all.add_child(_lamp)
-	_solids()
+	_solids(); _built = true
 
 
 ## What is bumped into and walked on, all of it plain. Nothing of it stands where her rooms are.
@@ -93,14 +93,14 @@ func _rod(a: Vector3, b: Vector3, wide: float) -> void: _round(Transform3D(Basis
 
 
 ## On the clock of the physics: there has to be something to stand on before anybody does.
-func step() -> void: if not _built and game.kettle.anybody(): _build()
+func step() -> void: if not _built and game.kettle.anybody(): game.ahead.now(self)
 
 
 func show_as(_dt: float) -> void:
 	var v := game.sim.voyage; var here := game.kettle.here(); var off := v.kettle(); visible = here or not game.yards.here() and off.length() < MillVoyage.SEEN
 	if here != _here: _turned(here)
 	if not visible: return
-	var near := here or off.length() < FULL; if near and not _built: _build()
+	var near := here or off.length() < FULL; if near and not _built: game.ahead.now(self)
 	transform = Transform3D(Basis.IDENTITY, MillKettle.AT) if here else Transform3D(MillKettle.LIES, MillKettle.PLACE + off); _all.visible = near; _speck.visible = not near
 	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far)); _speck.scale = Vector3.ONE * maxf(1.0, far / 1500.0)

@@ -94,6 +94,9 @@ godot --path game                       # run it
   real game, from any point of the story, and `tests/restless_pair.gd` does it by two: how to start them is at the top of each.
 - None of the plays needs a window: with `--headless` they run a dozen side by side and leave the graphics card alone. Leave out `SHOTS`, for there is
   nothing to take a picture of. `dev/step_cost.gd` measures one stride of the rules.
+- The great places are built while the ship is on her way to them, a little in each picture (`game/mill/mill_ahead.gd`), so that nobody stands still on
+  arriving. `AAD_SANDBOX=1 godot --headless --path game -s dev/first_sight.gd` measures the longest picture on the way and on arriving, and `SOON=1` with
+  no time given to build. `dev/memory.gd` says what the game holds in memory.
 - `godot --headless --path game -s tests/voyage.gd` tests the journey, `tests/turn.gd` the refinery that turns, `tests/pot.gd` its furnace,
   `tests/over.gd` flying across, `tests/home.gd` the homes at its other end, and `tests/heart.gd` the furnace at work aboard. `AAD_SANDBOX=1
   PART=sail godot --path game -s tests/voyage_play.gd` plays going there (`sail`, `cross`, `fall`), and `tests/yards_play.gd` the place
@@ -101,7 +104,7 @@ godot --path game                       # run it
 - `AAD_SANDBOX=1 PART=lens godot --path game -s tests/eye_play.gd` tests the camera a droid sees through: that it touches no word on the screen
   and is gone at nothing (`lens`), how far its iris closes (`iris`), and another droid's eye on the watch's glass (`pane`). The dust on its front
   glass is drawn by `game/tools/eye_glass.py`.
-- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `23`) and the
+- `tests/net_play.gd` plays two droids in one ship: start it twice, `ROLE=host` and `ROLE=guest`, with the same `PART` (`1` to `24`) and the
   same empty folder in `NET`.
 - Nothing that changes how the game looks goes in before three checks. `AAD_SANDBOX=1 OUT=<folder> godot --disable-vsync --path game
   -s dev/flicker.gd`, then `python game/tools/flicker.py <folder>`, finds surfaces that share a place and fails above a set number

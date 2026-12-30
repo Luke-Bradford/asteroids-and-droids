@@ -75,22 +75,22 @@ var _panes: Array[ShaderMaterial] = []
 
 func setup(g: MillGame) -> void:
 	game = g; var hall := g.view.hall; if not hall.pieces.has("TomPour"): hall._load(PATH)
-	var was := hall.filth; hall.filth = 0.55; var had := hall.group; hall.group = MillYards.LAMPS; worn(hall)
-	for e: Array in [["TomPour", Vector3(0, FLOOR, 0)], ["TomNeck", Vector3(MillPot.OUT, FOOT, 0)], ["TomSight", Vector3(13.2, FLOOR, 0)], ["TomStand", Vector3(LEVER.x, FLOOR, LEVER.z)], ["TomBars", Vector3(-8.2, FLOOR, 9.6)], ["TomBars", Vector3(-11.6, FLOOR, 9.6)]]: _felt(_put(e[0], e[1]))
+	var was := hall.filth; hall.filth = 0.55; var had := hall.group; hall.group = MillYards.LAMPS; worn(hall); await game.ahead.breath()
+	for e: Array in [["TomPour", Vector3(0, FLOOR, 0)], ["TomNeck", Vector3(MillPot.OUT, FOOT, 0)], ["TomSight", Vector3(13.2, FLOOR, 0)], ["TomStand", Vector3(LEVER.x, FLOOR, LEVER.z)], ["TomBars", Vector3(-8.2, FLOOR, 9.6)], ["TomBars", Vector3(-11.6, FLOOR, 9.6)]]: var m := _put(e[0], e[1]); m.visible = false; await MillSolid.slowly(m, game.ahead)
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(STANDS)); for n: String in all: for p: Array in all[n]:
-		var m := _put(n, Vector3(p[0], FLOOR + p[1], p[2]), p[3]); if FLAT.any(func(f: String) -> bool: return n.begins_with(f)): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		await game.ahead.breath(); var m := _put(n, Vector3(p[0], FLOOR + p[1], p[2]), p[3]); if FLAT.any(func(f: String) -> bool: return n.begins_with(f)): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false): if m.mesh == hall.pieces.PourLamp: for k in m.mesh.get_surface_count(): var glass := m.get_active_material(k) as ShaderMaterial; if glass != null and glass.shader == TUBE and glass not in _panes: _panes.append(glass)
 	_pot = AnimatableBody3D.new(); _pot.sync_to_physics = false; _pot.collision_mask = 0; _pot.set_meta("pot", true); add_child(_pot); for part: String in ["PourPot", "PourArch"]: _put(part, Vector3.ZERO, 0.0, true).reparent(_pot, false)
 	for e: Array in [[1.24, 1.92, -0.06], [0.14, 0.7, 1.35]]: var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = e[0]; s.height = e[1]; c.shape = s; c.position.y = e[2]; _pot.add_child(c)
 	for k in MillPot.JAWS:
-		var turn := Node3D.new(); turn.position = _jaw_at(k); turn.rotation.y = TAU * k / 3.0; add_child(turn); var j := Node3D.new(); turn.add_child(j); var m := _put("TomJaw", Vector3.ZERO, 0.0, true); m.reparent(j, false); var b := _felt(m); b.set_meta("jaw", k); _put("PourJaw", Vector3.ZERO, 0.0, true).reparent(j, false); _jaws.append(j)
+		await game.ahead.breath(); var turn := Node3D.new(); turn.position = _jaw_at(k); turn.rotation.y = TAU * k / 3.0; add_child(turn); var j := Node3D.new(); turn.add_child(j); var m := _put("TomJaw", Vector3.ZERO, 0.0, true); m.reparent(j, false); var b := _felt(m); b.set_meta("jaw", k); _put("PourJaw", Vector3.ZERO, 0.0, true).reparent(j, false); _jaws.append(j)
 	for k in MillPot.BENT.size():
 		var at := Vector3(4.0, MillPot.BENT[k] + DIPS, 0); var b := _felt(_put("TomBent", at)); b.set_meta("bent", k); _bent.append(b); _torn.append(_put("PourBent", at))
 	_hook = _put("PourHook", Vector3(MillPot.OUT, 0, 0), 0.0, true); for k in ceili((TOP_Y - FLOOR) / LENGTH) + 3: _ropes.append(_put("TomRope", Vector3(MillPot.OUT, 0, 0), 0.0, true)); MillYards.laid(_ropes[k], true)
 	# The wheel at the top is drawn with the bay it hangs in (tools/blender/shaft.py).
 	# The other fall of it: from the winch's last wheel up the shaft to the far side of the one at the top.
 	_taut(UP_FROM, OVER_WHEEL); for e: Array in FALLS: _taut(e[0] + Vector3(0, FLOOR, 0), e[1] + Vector3(0, FLOOR, 0))
-	_wound()
+	await game.ahead.breath(); _wound(); await game.ahead.breath()
 	for s: float in [1.0, -1.0]:
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.position = LEAF; b.rotation.y = 0.0 if s > 0.0 else PI; add_child(b); _put("PourDoor", Vector3.ZERO, 0.0, true).reparent(b, false); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.65, 0.30, 5.2); c.shape = x; c.position = Vector3(1.32, -0.14, 0); b.add_child(c); _leaves.append(b)
 	var stand: Vector3 = MillLock.WHEELS[WHEEL][0]; var yaw: float = MillLock.WHEELS[WHEEL][1]; MillSolid.like(_put("Windlass", stand - MillTurn.STILL, yaw)); _hub = Node3D.new(); _hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(WHEEL) - MillTurn.STILL).translated_local(Vector3(0, 0, -0.03)); add_child(_hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(_hub, false)

@@ -53,6 +53,10 @@ func _init(room: Node3D, hub: Node3D) -> void: _room = room; _hub = hub; left = 
 func _tell(what: String, value: Variant) -> void: skins.tell(what, value); left.skins.tell(what, value); _film.set_shader_parameter(what, value)
 
 
+## Where in the world the foot of her stem is, and how she lies: her skins work out their light in her own metres.
+func stands(at: Transform3D) -> void: _tell("ground", at.origin); _tell("lies", at.basis.inverse())
+
+
 ## A sheet of foil shows what is round it as long as it is here.
 func shows(t: MillItem, dull: float) -> void:
 	var here := MillParasol.within(t.position); var now := [here, dull]; if t.get_meta("shown", []) == now: return
@@ -65,9 +69,9 @@ func _put(piece: String, at: Vector3, yaw := 0.0, on: Node3D = _room, casts := t
 	var m := skins.put(piece, at, yaw); m.layers = LAYER; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; on.add_child(m); return m
 
 
-func build(lever: Node3D, leaf: Node3D, drum: Node3D) -> void:
-	_stem(lever); _plates(); _side(leaf); for n: String in ["LinenWalls", "LinenRoof", "LinenRacks", "Rails"]: _put(n, Vector3.ZERO)
-	_put("LockDrum", Vector3.ZERO, 0.0, drum); left.build(); _tells()
+func build(ahead: MillAhead, lever: Node3D, leaf: Node3D, drum: Node3D) -> void:
+	_stem(lever); await ahead.breath(); _plates(); await ahead.breath(); _side(leaf); await ahead.breath(); for n: String in ["LinenWalls", "LinenRoof", "LinenRacks", "Rails"]: _put(n, Vector3.ZERO)
+	_put("LockDrum", Vector3.ZERO, 0.0, drum); await ahead.breath(); left.build(); await ahead.breath(); _tells()
 
 
 func _stem(lever: Node3D) -> void:

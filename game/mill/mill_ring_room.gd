@@ -4,11 +4,15 @@ extends Node3D
 ## stones between that and the weigh house. Told from the weigh house, whose child it is. How it looks is in mill_ring_look.gd.
 
 const PLATE := "ring_plate"
-## Rows of stones on their wires, and how far they keep off the way one goes.
-const ROWS := Vector2i(9, 5)
+## The numbers were drawn to be read with the ring's middle below; whoever reads them has it above: so half round, about the way they face on the tube.
+static var NUMBERS := Basis(Vector3(0, cos(0.30), -sin(0.30)), PI)
+## Rows of stones on their wires: how many, how far apart, how far off to the side of the wire that one goes by the middle of them is, and how far from
+## either end of that the two looms stand. All of a loom is clear of the ring, the house and whoever goes by, and out of the shadow that the house throws along that wire.
+const ROWS := Vector2i(5, 4)
 const APART := Vector2(15.0, 9.0)
 const EACH := 2.6
-const KEEPS := 5.0
+const ASIDE := 54.0
+const LOOMS := Vector2(34.0, 24.0)
 ## Leaves of two metals along a length, and how warm the first and the last of them are when they lie down.
 const LEAVES := 60
 ## How far round one is bent when it lies, and when it stands.
@@ -16,7 +20,7 @@ const LIES := -0.20
 const STANDS := 1.55
 ## So many bays of either neighbour one can walk up to; and wires of stones that pass so near to the way one goes are drawn as they are.
 const NEXT := 2
-const CLOSE := 17.0
+const CLOSE := 26.0
 const STANDS_AT := Vector2(150.0, 90.0)
 const TOLD := 0.25
 
@@ -52,14 +56,24 @@ func _solids() -> void:
 
 
 func build() -> void:
-	_built = true; _solids(); _look = MillRingLook.new(self); _look.near_bays(0); _look.near_bays(1, 0, NEXT); _look.near_bays(MillRing.MANY - 1, 6 - NEXT, 6); _look.far_bays(1, NEXT, 6); _look.far_bays(MillRing.MANY - 1, 0, 6 - NEXT); for k in range(2, MillRing.MANY - 1): _look.far_bays(k)
-	_look.wrist(0); _look.wrist(MillRing.MANY - 1); for q: Array in [[0, "N12"], [1, "N1"], [MillRing.MANY - 1, "N11"]]: _look.put(q[1], MillRing.length(q[0]) * Transform3D(Basis.IDENTITY, Vector3({0: -14.4, 1: -26.8, MillRing.MANY - 1: 27.0}[q[0]], 0, 0)))
-	_star = MillRingLook.star_made(true); add_child(_star); _twelfth(); yard(_look, true); _look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); _look.house(); _look.spread(); _put_away()
+	_solids(); _look = MillRingLook.new(self); _look.near_bays(0); await game.ahead.breath(); _look.near_bays(1, 0, NEXT); await game.ahead.breath(); _look.near_bays(MillRing.MANY - 1, 6 - NEXT, 6); await game.ahead.breath(); _look.far_bays(1, NEXT, 6); _look.far_bays(MillRing.MANY - 1, 0, 6 - NEXT)
+	for k in range(2, MillRing.MANY - 1): _look.far_bays(k); await game.ahead.breath()
+	_look.wrist(0); _look.wrist(MillRing.MANY - 1); for q: Array in [[0, "N12"], [1, "N1"], [MillRing.MANY - 1, "N11"]]: _look.put(q[1], MillRing.length(q[0]) * Transform3D(NUMBERS, Vector3({0: -14.4, 1: -26.8, MillRing.MANY - 1: 27.0}[q[0]], 0, 0)))
+	_star = MillRingLook.star_made(true); add_child(_star); await game.ahead.breath(); _twelfth(); await game.ahead.breath(); yard(_look, true); await game.ahead.breath(); _look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); _look.house(); await game.ahead.breath(); _look.spread(); await game.ahead.breath(); _put_away(); _stands(); _built = true
 
 
 ## What the weigh house's builder set outside its walls as plain boxes is drawn here now. What one stands on and bumps into stays.
 func _put_away() -> void:
 	var house := MillGate.HOUSE.grow(0.29); for m in get_parent().get_children(): if m is MeshInstance3D and m.mesh is BoxMesh and not house.has_point(m.position): m.visible = false
+
+
+## What one can fly or stumble into besides: the hood over the house's door and the two bottles by it (HOOD, TANK in tools/blender/ring.py), the beam over it, its shoes and its ends, and the posts that the handrail leaves off at.
+func _stands() -> void:
+	var b := MillRingLook.BEAM; var long: float = MillRingLook.GIRDER * b.many; var mid := Vector3(b.from + long * 0.5, b.at.x, b.at.y); var thick: float = 0.7 * b.thick; MillSolid.box(self, Vector3(long, thick, thick), mid)
+	for s: float in [-1.0, 1.0]: MillSolid.box(self, Vector3(1.0, 1.9, 1.9), mid + Vector3(s * (long * 0.5 + 0.5), 0, 0))
+	MillSolid.box(self, Vector3(11.8, 0.4, 3.5), Vector3(-1.3, 4.80, -10.1)); MillSolid.box(self, Vector3(4.3, 4.1, 2.2), Vector3(4.2, 7.45, -9.5))
+	for x: float in MillRingLook.SADDLES: MillSolid.box(self, Vector3(1.5, 1.8, 2.2), Vector3(x, MillRingLook.ROOF + 0.9, b.at.y))
+	for x: float in [MillRingLook.HAND_GAP.x, MillRingLook.HAND_GAP.y]: MillSolid.box(self, Vector3(0.07, MillRingLook.HIGH + 0.03, 0.07), Vector3(x, MillRing.WALK_Y + (MillRingLook.HIGH + 0.03) * 0.5, MillRing.WALK_Z + MillRingLook.HAND))
 
 
 ## A cable or a rod from one place to another, `wide` from its middle.
@@ -80,7 +94,7 @@ func _twelfth() -> void:
 	for k in MillRingLook.PANELS + 1:
 		var n := Node3D.new(); add_child(n); _breadths.append(n)
 		for m in _look.breadth(Transform3D.IDENTITY, ["ClothA", "ClothC", "ClothB"][k % 3], k == 4, n): _wound_up(m)
-	_leaves = _put_leaves(foot); _strap = MeshInstance3D.new(); _strap.material_override = MillRingLook.plain("ring_strap"); _strap.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_strap); _lay_strap(0.0)
+	_leaves = _put_leaves(foot); _strap = MeshInstance3D.new(); _strap.material_override = MillRingLook.plain("ring_strap"); _strap.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_strap); for what: String in ON_STRAP: _worn.append(_look.put(what, Transform3D.IDENTITY)); _lay_strap(0.0)
 
 
 ## Each skin on the twelfth's blind is one of its own, that ends at the roller.
@@ -97,17 +111,20 @@ func _put_leaves(foot: Transform3D) -> MultiMeshInstance3D:
 	var all: Array = []; for k in LEAVES * 2: all.append([foot * _leaf(k), Color(LIES, 0, 0, 0)])
 	var m := _look._multi(MillRingLook.near().pieces["Leaf"], all); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; var own := m.multimesh.mesh.duplicate() as Mesh; m.multimesh.mesh = own; for k in own.get_surface_count(): own.surface_set_material(k, MillRingLook.near().clad("Leaf", own.surface_get_material(k).resource_name))
 	return m
-## Where one of them is held. There is none where a hoop goes round.
+## How far one was bent by hands, or by whatever flew into it, past what warmth does to it: most are as they were made.
+static func _bent(k: int) -> float: var luck := RandomNumberGenerator.new(); luck.seed = 7000 + k; return luck.randf_range(0.3, 1.0) if luck.randf() < 0.18 else luck.randf_range(-0.06, 0.10)
+## Where one of them is held. There is none where a hoop goes round, and here and there one has gone. No two were cut to one length.
 static func _leaf(k: int) -> Transform3D:
-	var side := -1.0 if k < LEAVES else 1.0; var x := (float(k % LEAVES) + 0.5) / LEAVES * MillRing.LONG - MillRing.LONG * 0.5; var hoop := absf(x - roundf(x / MillRingLook.BAY) * MillRingLook.BAY) < 0.82; return Transform3D(Basis(Vector3.RIGHT, -0.7 * side - 0.25), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * (0.001 if hoop else 1.0)), Vector3(x, 3.945, 0))
+	var side := -1.0 if k < LEAVES else 1.0; var x := (float(k % LEAVES) + 0.5) / LEAVES * MillRing.LONG - MillRing.LONG * 0.5; var luck := RandomNumberGenerator.new(); luck.seed = 1900 + k; x += luck.randf_range(-0.3, 0.3); var gone := absf(x - roundf(x / MillRingLook.BAY) * MillRingLook.BAY) < 0.82 or luck.randf() < 0.13; var knocked := 5.0 if _bent(k) > 0.2 else 1.0; var own := Basis(Vector3.UP, luck.randf_range(-0.07, 0.07) * knocked) * Basis(Vector3.BACK, luck.randf_range(-0.03, 0.03) * knocked) * Basis.from_scale(Vector3(luck.randf_range(0.65, 1.3), 1.0, luck.randf_range(0.60, 1.08)))
+	return Transform3D(Basis(Vector3.RIGHT, -0.7 * side - 0.25), Vector3.ZERO) * Transform3D(Basis.from_scale(Vector3.ONE * 0.001) if gone else own, Vector3(x, 3.945, 0))
 
 
-## Thousands of stones on wires, side by side with the way one goes, and none in it. The wires are stretched between two looms.
+## Hundreds of stones on wires, to one side of the way one goes. The wires are stretched between two looms; those pull at one another by them, and are
+## held apart by what they are stayed to: one to the ring, the other to the beam and the keel of the house.
 static func yard(look: MillRingLook, solid: bool) -> void:
 	var a: Vector3 = MillGate.WIRE[0]; var b: Vector3 = MillGate.WIRE[1]; var d := (b - a).normalized(); var side := Vector3.UP.cross(d).normalized(); var up := d.cross(side); var luck := RandomNumberGenerator.new(); luck.seed = 41
 	for i in ROWS.x: for j in ROWS.y:
-		var off := side * (i - ROWS.x * 0.5 + 0.5) * APART.x + up * (j - ROWS.y * 0.5 + 0.5) * APART.y + Vector3(26, 0, 0); if off.slide(d).length() < KEEPS + 2.0: continue
-		var from := a + off + d * 34.0; var to := b + off - d * 9.0; if from.z < 14.0 and absf(from.x) < 12.0: from += d * 16.0
+		var off := side * ((i - ROWS.x * 0.5 + 0.5) * APART.x + ASIDE) + up * (j - ROWS.y * 0.5 + 0.5) * APART.y; var from := a + off + d * LOOMS.x; var to := b + off - d * LOOMS.y
 		look.wire(from, to, 0.008); var n := int(from.distance_to(to) / EACH); var all: Array[Transform3D] = []; var body: StaticBody3D; if solid: body = StaticBody3D.new(); body.collision_mask = 0; look.on.add_child(body)
 		for k in n:
 			# It is threaded, so it can turn about the wire and no other way.
@@ -115,16 +132,21 @@ static func yard(look: MillRingLook, solid: bool) -> void:
 			if not solid: continue
 			var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = wide * 0.55; c.shape = s; c.position = at.origin; body.add_child(c)
 		look.strung(all, solid and Geometry3D.get_closest_point_to_segment(from.lerp(to, 0.5), a, b).distance_to(from.lerp(to, 0.5)) < CLOSE)
-	var way := Transform3D(Basis(side, up, side.cross(up)), Vector3.ZERO); var clear := func(p: Vector3) -> bool: return _free(p, a, b)
-	look.loom(way.translated(a + d * 34.0 + Vector3(26, 0, 0)), ROWS, APART, Vector3.INF, clear); look.loom(way.translated(b - d * 9.0 + Vector3(26, 0, 0)), ROWS, APART, b, clear)
+	var beam := Vector3(MillRingLook.BEAM.from, MillRingLook.BEAM.at.x, MillRingLook.BEAM.at.y); var far := beam + Vector3(MillRingLook.GIRDER * MillRingLook.BEAM.many, 0, 0); var rail := Vector3(0, MillRing.OFF, MillRingLook.RAIL + 0.3); var one := MillRing.length(0); var next := MillRing.length(1)
+	look.loom(_loom(true), ROWS, APART, {Vector2(-1, -1): Vector3(-5.2, -1.9, 8.6), Vector2(-1, 1): beam, Vector2(1, -1): Vector3(5.2, -1.9, 8.6), Vector2(1, 1): far})
+	look.loom(_loom(false), ROWS, APART, {Vector2(-1, -1): one * (rail - Vector3(MillRingLook.BAY, 0, 0)), Vector2(-1, 1): one * rail, Vector2(1, -1): next * (rail - Vector3(MillRingLook.BAY * 2.0, 0, 0)), Vector2(1, 1): next * (rail - Vector3(MillRingLook.BAY, 0, 0))})
 	var h := MillRing.length(MillRing.MANY - 1) * Vector3(20, -7.0, -11.0); look.net([h, h + Vector3(-9, 1, -11), h + Vector3(-11, 11, -9), h + Vector3(-2, 12, 1)])
 
 
-## Is there room for a piece of loom? Not where one goes along the wire, nor in a tube, nor in the house.
-static func _free(p: Vector3, a: Vector3, b: Vector3) -> bool:
-	if Geometry3D.get_closest_point_to_segment(p, a, b).distance_to(p) < KEEPS + 3.0 or p.distance_to(MillGate.HOUSE.get_center()) < 22.0: return false
-	for k in MillRing.MANY: var l := MillRing.length(k).affine_inverse() * p; if absf(l.x) < 45.0 and Vector2(l.y, l.z).length() < 14.0: return false
-	return true
+## Where a loom stands: the one by the house, or the one by the ring. Its middle; x and y are the ways the rows lie.
+static func _loom(first: bool) -> Transform3D:
+	var a: Vector3 = MillGate.WIRE[0]; var b: Vector3 = MillGate.WIRE[1]; var d := (b - a).normalized(); var side := Vector3.UP.cross(d).normalized(); var up := d.cross(side)
+	return Transform3D(Basis(side, up, d), (a + d * LOOMS.x if first else b - d * LOOMS.y) + side * ASIDE)
+
+
+## What sits on the strap, and how far along it, 0 to 1. They go with it, however it lies.
+const ON_STRAP := {"Splice": 0.062, "Clamp": 0.107}
+var _worn: Array[MeshInstance3D] = []
 
 
 ## Drawn hard between its jaws, or standing in the slow curves of something that nothing pulls at. `loose`: the near end has been let go of.
@@ -135,6 +157,7 @@ func _lay_strap(slack: float, loose := 0.0) -> void:
 		for j in sides + 1: var a := TAU * j / sides; var n := x * cos(a) + y * sin(a); s.set_normal(n); s.set_color(Color(1, 0, 0.3 if bound > 0.0 else 0.6)); s.set_uv(Vector2.ZERO); s.set_uv2(Vector2(0.82 * j / sides, u * 78.5)); s.add_vertex(p + n * (0.13 + bound))
 	for k in many: for j in sides: var i := k * (sides + 1) + j; for q: int in [i, i + 1, i + sides + 2, i, i + sides + 2, i + sides + 1]: s.add_index(q)
 	s.generate_tangents(); _strap.mesh = s.commit()
+	for i in _worn.size(): var u: float = ON_STRAP.values()[i]; var d := ((at.call(u + 0.004) as Vector3) - (at.call(u - 0.004) as Vector3)).normalized(); var x := d.cross(Vector3.UP).normalized(); _worn[i].transform = Transform3D(Basis(d, x.cross(d), d.cross(x.cross(d))), at.call(u))
 
 
 # --- as it is lived in ------------------------------------------------------------------------------
@@ -157,7 +180,7 @@ func show_as(dt: float) -> void:
 	var r := rules(); var foot := MillRing.length(0); MillRingLook.star_turned(_star, game.camera.global_position); _look.parted(game.camera.global_position - MillGate.AT)
 	if absf(r.along - _out) > 0.0005: _out = r.along; _draw_out(foot, MillRing.FROM_X + r.along, r.shade())
 	if absf(r.kelvin - _was) > 0.2:
-		_was = r.kelvin; for k in LEAVES * 2: var u := float(k % LEAVES) / LEAVES; var t := lerpf(STANDS_AT.x, STANDS_AT.y, u); _leaves.multimesh.set_instance_custom_data(k, Color(lerpf(LIES, STANDS, smoothstep(t - 4.0, t + 4.0, r.kelvin)), 0, 0, 0))
+		_was = r.kelvin; for k in LEAVES * 2: var u := float(k % LEAVES) / LEAVES; var t := lerpf(STANDS_AT.x, STANDS_AT.y, u); _leaves.multimesh.set_instance_custom_data(k, Color(lerpf(LIES, STANDS, smoothstep(t - 4.0, t + 4.0, r.kelvin)) + _bent(k), 0, 0, 0))
 	var want := 1.0 if r.cold() else 0.0; var off := 0.0 if r.strap else 1.0
 	if _slack != want or _loose != off: _slack = move_toward(_slack, want, dt * 0.12); _loose = move_toward(_loose, off, dt * 0.35); _lay_strap(smoothstep(0.0, 1.0, _slack), smoothstep(0.0, 1.0, _loose))
 
