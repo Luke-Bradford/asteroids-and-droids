@@ -47,6 +47,7 @@ var _head := Vector2.ZERO
 var _next := 0.0
 var _jerk := 0.0
 var _grips := 0.0
+var _built := false
 var _tick := 0.0
 var _pads := 0.0
 var _foot := 0
@@ -58,7 +59,7 @@ func setup(g: MillGame) -> void: game = g; visible = false
 func _build() -> void:
 	model = SitterModel.new("sit"); add_child(model); MillSolid.seen(model, 0.26, 1.6); _seat = WardSet.beside(WardSet.BEDS, WardSet.SITS).translated(MillParasol.AT)
 	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false): m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	var n := game.sim.parasol.nurse; _up = 1.0 if n.what >= MillNurse.WAITS else 0.0; _at = n.at; _yaw = n.yaw
+	var n := game.sim.parasol.nurse; _up = 1.0 if n.what >= MillNurse.WAITS else 0.0; _at = n.at; _yaw = n.yaw; _built = true
 
 
 ## Where its hand is that holds, and where it looks from.
@@ -73,7 +74,7 @@ func raps() -> void: _next = MillNurse.KNOCK
 
 func show_as(dt: float) -> void:
 	var s := game.sim; var n := s.parasol.nurse; visible = n.home or n.what != MillNurse.CROSSES and game.parasol.visible; if not visible: return
-	if model == null: _build()
+	if not _built: game.ahead.now(self)
 	_above(n, dt)
 	_jerk = move_toward(_jerk, 0.0, dt * 3.0)
 	if n.what >= MillNurse.WAITS: _up = move_toward(_up, 1.0, dt / RISES)

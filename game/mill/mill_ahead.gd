@@ -37,7 +37,7 @@ func _of(place: String) -> Array[Node3D]:
 	match place:
 		"yards": return [game.tom, game.yards]
 		"cold": return [game.hull, game.kettle]
-		"bright": return [game.lee, game.parasol]
+		"bright": return [game.lee, game.parasol, game.nurse]
 		"gate": return [game.arch, game.gate]
 	return []
 
