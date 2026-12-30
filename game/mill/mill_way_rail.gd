@@ -1,5 +1,5 @@
 class_name MillWayRail
-extends Node3D
+extends RefCounted
 ## The rail along the edge of the deck, where the boat's cloth has to come through it. One post there goes down through its foot, and the two cables
 ## that run through it lie slack on the deck, until she has gone. On all other days nothing here is seen, and the deck is as it was drawn
 ## (tools/blender/rock_side.py, `apron`): what moves is cut out of that the first time it is wanted.
@@ -10,11 +10,11 @@ const POST := 1.0
 const BESIDE := Vector2(-1.0, 3.0)
 const OUT := 5.71
 const HIGH: Array[float] = [0.56, 1.04]
-const SINKS := 1.075
+const SINKS := 0.845
 ## How near she is when it starts, and when it is down.
 const BY := Vector2(0.955, 0.992)
 const THICK := 0.013
-const BITS := 14
+const BITS := 24
 
 var _deck: MeshInstance3D
 var _whole: Mesh
@@ -66,10 +66,11 @@ func _cut() -> void:
 func _lay() -> void:
 	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var from := 0
 	for y in HIGH: for x: float in [BESIDE.x, BESIDE.y]:
-		var a := Vector3(x + signf(POST - x) * 0.05, y, OUT); var b := Vector3(POST, y - SINKS * _down, OUT); var path: Array[Vector3] = []; var short := 0.16 if x < 0.0 else 0.62
+		# The upper one still goes through the post's head, that stands on its foot now; the lower one is let out of its hole and lies along beside the foot.
+		var a := Vector3(x + signf(POST - x) * 0.05, y, OUT); var top := y > 0.8; var b := Vector3(POST, y - SINKS * _down if top else lerpf(y, 0.018, _down), OUT - (0.0 if top else 0.15 * _down)); var path: Array[Vector3] = []; var wide := absf(b.x - a.x); var falls := 0.24 + 0.34 * y if x < 0.0 else 0.42 + 0.60 * y
 		for k in BITS + 1:
-			var t := float(k) / BITS; var hung := a.lerp(b, t) - Vector3(0, 0.09 * sin(PI * t), 0); var u := t * absf(b.x - a.x); var low := lerpf(y, 0.022, smoothstep(0.0, short + 0.30 * y, u)); var lies_ := Vector3(a.x + signf(b.x - a.x) * u, low, OUT - 0.10 * sin(PI * t) * y)
-			path.append(hung.lerp(lies_, smoothstep(0.15, 1.0, _down)))
+			var t := float(k) / BITS; var u := t * wide; var hung := a.lerp(b, t) - Vector3(0, 0.09 * sin(PI * t), 0); var f := smoothstep(0.0, falls, u); var low := lerpf(y, 0.018, f * f * (3.0 - 2.0 * f)); if top: low = maxf(low, lerpf(0.018, b.y, smoothstep(0.42, 0.04, wide - u)))
+			path.append(hung.lerp(Vector3(a.x + signf(b.x - a.x) * u, low, lerpf(OUT, b.z, smoothstep(0.0, 0.7, t)) - 0.07 * y * sin(PI * t)), smoothstep(0.15, 1.0, _down)))
 		for k in path.size():
 			var d := (path[mini(k + 1, path.size() - 1)] - path[maxi(k - 1, 0)]).normalized(); var side := Vector3.BACK; var up := side.cross(d)
 			for j in 7: var r := TAU * j / 6.0; var n := side * cos(r) + up * sin(r); s.set_normal(n); s.set_tangent(Plane(d, 1.0)); s.set_uv(Vector2(j / 6.0, 0.13 * k)); s.set_uv2(Vector2(0.5, 0.5)); s.set_color(Color(0, 0, 0.5)); s.add_vertex(path[k] + n * THICK)

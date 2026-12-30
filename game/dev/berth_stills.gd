@@ -40,10 +40,22 @@ func _initialize() -> void:
 		_so(v); await frames(3); await put(here); await face(there); var t := 0.0
 		if OS.get_environment("LAMP") == "0" or name in ["strips", "lock", "glow"]: g.lamp.visible = false
 		while t < 1.6: t += root.get_process_delta_time(); _so(v, t); g.body.velocity = Vector3.ZERO; await process_frame
-		if OS.get_environment("TIMES") == "1": var n := 0; var began := Time.get_ticks_usec(); while n < 150: _so(v, t); await process_frame; n += 1
+		if OS.get_environment("TIMES") == "1": await _times(name, v)
 		else: root.get_texture().get_image().save_png("%s/%s.png" % [to, name]); print("shot ", name)
 	print("BERTH STILLS, %d errors" % _errors.count); quit()
 
 
 ## So it is, and stays so but for whoever is on the way through.
 func _so(v: Array, on := 0.0) -> void: var f := g.sim.forty; f.berth = v[2]; f.cloth = v[3]; f.crossed = v[4] + (on if v[4] > 0.0 and v[5] == MillForty.BOARDS else 0.0); f.phase = v[5]; f.since = 80.0
+
+
+## What a picture costs the card, with what goes out from her and without, and how much of it her skins take up.
+func _times(name: String, v: Array) -> void:
+	var it := root.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(it, true); var out: Array[String] = []; var d := g.dray
+	for shown: bool in [true, false, true, false]:
+		var all := PackedFloat32Array(); var cpu := PackedFloat32Array()
+		for k in 90:
+			_so(v, 1.6); await process_frame; for n: Node3D in [d._cloth, d._cloth._strips, d._taut]: if not shown: n.visible = false
+			await RenderingServer.frame_post_draw; if k > 20: all.append(RenderingServer.viewport_get_measured_render_time_gpu(it)); cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(it))
+		all.sort(); cpu.sort(); out.append("%s %.2f ms, cpu %.2f" % ["with" if shown else "without", all[all.size() / 2], cpu[cpu.size() / 2]])
+	print("TIMES ", name, ": ", "; ".join(out), "; pictures in memory %d MB" % int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0))

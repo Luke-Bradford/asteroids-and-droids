@@ -51,7 +51,7 @@ var _full := false
 var _near := false
 ## The sill her cloth is made fast to, how far it goes, and where what hangs over the lock's door hangs.
 const SILL := -3.0
-const REACHES := 9.0
+const REACHES := 8.24
 const HANGS := 21.42
 
 
@@ -86,7 +86,7 @@ static func _flat(_a: float, _k: int) -> float: return 0.0
 
 
 static func bead() -> CylinderMesh:
-	var skin := StandardMaterial3D.new(); skin.albedo_color = Color(0.5, 0.5, 0.46); skin.roughness = 0.9; skin.emission_enabled = true; skin.emission = Color(0.80, 0.86, 0.90); skin.emission_energy_multiplier = 0.06
+	var skin := StandardMaterial3D.new(); skin.albedo_color = Color(0.30, 0.295, 0.27); skin.roughness = 0.9; skin.emission_enabled = true; skin.emission = Color(0.80, 0.86, 0.90); skin.emission_energy_multiplier = 0.022
 	var c := CylinderMesh.new(); c.top_radius = SKIN + 0.012; c.bottom_radius = SKIN + 0.012; c.height = 0.15; c.radial_segments = 28; c.rings = 0; c.material = skin; return c
 
 

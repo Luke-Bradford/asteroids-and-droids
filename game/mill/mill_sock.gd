@@ -13,15 +13,17 @@ const LINK := 0.54
 const MID := 1.24
 const HANGS := 2.36
 ## How many bays, and how thick each lies when it is folded.
-const BAYS := 18
+const BAYS := 16
 const FOLDED := 0.052
+## And how far apart they stand when her front frame is up against the ring round the lock's door.
+const OPEN := 0.5076
 ## The one that was sewn anew.
 const MENDED := 12
 ## By what part of the time her lattice has run it out, and when the air is let in.
 const OUT_BY := 0.70
 const AIR := Vector2(0.74, 0.92)
 ## Which hoops the lamps hang from, and on which side.
-const LAMPS: Array[Vector2i] = [Vector2i(3, 1), Vector2i(9, -1), Vector2i(15, 1)]
+const LAMPS: Array[Vector2i] = [Vector2i(2, 1), Vector2i(8, -1), Vector2i(13, 1)]
 const LAMP_Y := 1.66
 const BURNS := 1.0
 const GLOW := 9.0
@@ -30,21 +32,21 @@ const LAYER := 1 << 19
 ## How fast they pull themselves along the ropes, and how long after their turn the first and the last of them are at its door.
 const PULLS := 1.4
 const COMES := Vector2(12.1, 8.7)
-const ABREAST := 0.42
+const ABREAST := 0.64
 const MOST := 9
 ## The strips: how many, how far from one to the next, how quickly each swings and how soon it stops.
-const STRIPS := 6
-const EACH := 0.36
+const STRIPS := 7
+const EACH := 0.325
 const SWINGS := 2.7
 const STOPS := 1.3
 const RAIL_Y := 2.45
 
 var look := Fitted.new(SET)
 var _bays: Array[MeshInstance3D] = []
-var _runs: Array[MeshInstance3D] = []
+var _runs: MultiMesh
 var _hoops: Array[MeshInstance3D] = []
 var _slats: Array[MeshInstance3D] = []
-var _links: Array[MeshInstance3D] = []
+var _links: MultiMesh
 var _lamps: Array[MeshInstance3D] = []
 var _front: MeshInstance3D
 var _inner: OmniLight3D
@@ -63,19 +65,26 @@ func _init(sill: Vector3, hangs: Vector3) -> void:
 	position = sill; look.tell("by_air", true)
 	for k in BAYS:
 		var kind := 3 if k == MENDED else 1 + (k + k / 5) % 2; _bays.append(_put("Bay" + "ABC"[kind - 1])); _bays[-1].set_instance_shader_parameter("which", kind + 10.0 * k)
-		_runs.append(_put("SockRun")); _slats.append(_put("SockSlat"))
-		for side: float in [-1.0, 1.0]: for lean: float in [-1.0, 1.0]: _links.append(_put("SockTong"))
+		_slats.append(_put("SockSlat"))
+	_runs = _many("SockRun", BAYS); _links = _many("SockTong", BAYS * 4)
 	for k in BAYS + 1: _hoops.append(_put("SockHoop"))
 	for l in LAMPS: _lamps.append(_put("SockLamp"))
 	_front = _put("SockFront"); _put("SockBack"); _inner = _light(4.2, LAYER); _spill = _light(5.0, ~LAYER); look.tell("by_air", true)
 	add_child(_strips); _strips.top_level = true; _strips.position = hangs; var rail := look.put("StripRail", Vector3(0, RAIL_Y, 0)); _strips.add_child(rail)
 	for k in STRIPS:
-		var at := Vector3(0.016 * (k % 2), RAIL_Y - 0.02, -0.5 * EACH * (STRIPS - 1) + EACH * k); var s := look.put("StripA" if k % 3 != 1 else "StripB", at, 0.0 if k % 4 < 2 else 180.0); s.extra_cull_margin = 1.0; _strips.add_child(s); _strip.append(s)
-		var r := look.put("StripRod"); _strips.add_child(r); _rods.append(r); _swing.append(Vector2.ZERO); _speed.append(Vector2.ZERO)
+		var at := Vector3(-0.024 + 0.048 * (k % 2), RAIL_Y - 0.02, -0.5 * EACH * (STRIPS - 1) + EACH * k); var s := look.put("StripA" if k % 3 != 1 else "StripB", at, 0.0 if k % 4 < 2 else 180.0); s.extra_cull_margin = 1.0; _strips.add_child(s); _strip.append(s)
+		var r := look.put("StripRod"); r.scale = Vector3(0.6, 0.6, 1.0); _strips.add_child(r); _rods.append(r); _swing.append(Vector2.ZERO); _speed.append(Vector2.ZERO)
 	look.tell("by_air", true); _through.resize(MOST); visible = false; _strips.visible = false
 
 
 func _put(piece: String) -> MeshInstance3D: var m := look.put(piece); m.layers = 1 | LAYER; add_child(m); return m
+
+
+## So many of one piece that need nothing of their own but a place.
+func _many(piece: String, count: int) -> MultiMesh:
+	var one := look.put(piece); var mesh: Mesh = one.mesh.duplicate(); for k in mesh.get_surface_count(): mesh.surface_set_material(k, one.get_surface_override_material(k))
+	var out := MultiMesh.new(); out.transform_format = MultiMesh.TRANSFORM_3D; out.mesh = mesh; out.instance_count = count; one.free()
+	var i := MultiMeshInstance3D.new(); i.multimesh = out; i.layers = 1 | LAYER; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.custom_aabb = AABB(Vector3(-BAYS * OPEN - 0.3, -0.3, -1.6), Vector3(BAYS * OPEN + 0.6, 3.4, 3.2)); add_child(i); return out
 
 
 func _light(far: float, whom: int) -> OmniLight3D: var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.72, 0.42); l.omni_range = far; l.omni_attenuation = 1.0; l.light_cull_mask = whom; l.light_volumetric_fog_energy = 0.0; l.light_specular = 0.2; add_child(l); return l
@@ -86,16 +95,16 @@ static func folded(on: Node3D, at: Vector3) -> void: var s := MillSock.new(at, V
 
 
 ## How far it is from hoop to hoop, `cloth` of the way through its being run out.
-static func pitch(cloth: float) -> float: return lerpf(FOLDED, BAY, smoothstep(0.0, OUT_BY, cloth))
+static func pitch(cloth: float) -> float: return lerpf(FOLDED, OPEN, smoothstep(0.0, OUT_BY, cloth))
 
 
 func lies(cloth: float) -> void:
 	if is_equal_approx(cloth, _was): return
 	_was = cloth; var p := pitch(cloth); var full := smoothstep(AIR.x, AIR.y, cloth); full += 0.10 * sin(PI * smoothstep(AIR.y - 0.06, 1.0, cloth)); look.tell("blown", full)
-	var a := asin(clampf(p / LINK, 0.0, 1.0)); var lies_down := acos(clampf((p - 0.06) / (BAY - 0.06), 0.0, 1.0)); var thin := p / BAY
+	var a := asin(clampf(p / LINK, 0.0, 1.0)); var lies_down := acos(clampf((p - 0.06) / (OPEN - 0.06), 0.0, 1.0)); var thin := p / BAY
 	for k in BAYS:
-		var x := -(k + 1) * p; _bays[k].transform = Transform3D(Basis.from_scale(Vector3(thin, 1, 1)), Vector3(x, 0, 0)); _runs[k].transform = _bays[k].transform; _slats[k].transform = Transform3D(Basis(Vector3.BACK, lies_down), Vector3(x + 0.02, -0.018, 0))
-		for j in 4: var side := -1.0 if j < 2 else 1.0; var lean := -1.0 if j % 2 else 1.0; _links[k * 4 + j].transform = Transform3D(Basis(Vector3.BACK, a * lean), Vector3(x + p * 0.5, MID, side * (WIDE + SIDE + (0.006 if j % 2 else -0.006))))
+		var x := -(k + 1) * p; _bays[k].transform = Transform3D(Basis.from_scale(Vector3(thin, 1, 1)), Vector3(x, 0, 0)); _runs.set_instance_transform(k, _bays[k].transform); _slats[k].transform = Transform3D(Basis(Vector3.BACK, lies_down), Vector3(x + 0.02, -0.018, 0))
+		for j in 4: var side := -1.0 if j < 2 else 1.0; var lean := -1.0 if j % 2 else 1.0; _links.set_instance_transform(k * 4 + j, Transform3D(Basis(Vector3.BACK, a * lean), Vector3(x + p * 0.5, MID, side * (WIDE + SIDE + (0.006 if j % 2 else -0.006)))))
 	for k in BAYS + 1: _hoops[k].position = Vector3(-k * p, 0, 0)
 	for k in LAMPS.size(): _lamps[k].transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * LAMPS[k].y), Vector3(-LAMPS[k].x * p, LAMP_Y, LAMPS[k].y * (WIDE - 0.05))); _lamps[k].visible = full > 0.0
 	_front.position = Vector3(-BAYS * p - 0.112, 0, 0); _inner.position = Vector3(-BAYS * p * 0.5, 1.5, 0); _spill.position = _inner.position
@@ -112,7 +121,7 @@ func show_as(f: MillForty, folk: Array, dt: float) -> void:
 ## Who is on the way through, k-th of them with their shoulder to one rope or the other.
 func _crowd(f: MillForty) -> void:
 	var n := 0; _through.fill(Vector4.ZERO); if f.crossed <= 0.0 or f.phase > MillForty.WAITS: return
-	var back := f.phase == MillForty.HERE; var long := BAYS * BAY
+	var back := f.phase == MillForty.HERE; var long := BAYS * OPEN
 	for k in range(MillForty.MANY - 1, -1, -1):
 		var gone := (f.crossed - MillFortyRoom.THROUGH_BY.x - MillFortyRoom.THROUGH_BY.y * k - (0.0 if back else lerpf(COMES.x, COMES.y, k / 39.0))) * PULLS
 		if gone < -0.6 or gone > long + 0.4 or n >= MOST: continue

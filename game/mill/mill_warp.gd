@@ -35,7 +35,7 @@ func _init() -> void:
 	var there := ImageTexture.create_from_image(bits); var straight: Array[Vector3] = []; for k in int(LONG / 0.6) + 1: straight.append(Vector3(0, k * 0.6, 0))
 	_path = _wander(); for lot: Array in [[_taut, straight], [_loose, _path]]:
 		for thick: float in [MillDray.CORE, MillDray.SKIN]:
-			var p := ShaderMaterial.new(); p.shader = load("res://mill/rope.gdshader" if thick == MillDray.CORE else "res://mill/rope_skin.gdshader"); _paints.append(p)
+			var p := ShaderMaterial.new(); p.shader = load("res://mill/rope.gdshader" if thick == MillDray.CORE else "res://mill/rope_skin.gdshader"); _paints.append(p); if thick == MillDray.CORE: p.set_shader_parameter("fresh", Vector3(0.100, 0.086, 0.064)); p.set_shader_parameter("bleached", Vector3(0.270, 0.240, 0.185)); p.set_shader_parameter("thrown_at", 0.20) # drawn through her rollers it is wrung clean
 			if thick == MillDray.SKIN: p.set_shader_parameter("skinned", there); p.set_shader_parameter("all_", LONG); p.set_shader_parameter("nor", load("res://assets/textures/Rubber004/nor.jpg"))
 			var m := MillDray.round_(lot[1], func(a: float, t: float, _k: int) -> float: return thick + (MillDray._bulge(a, t) if thick == MillDray.CORE else 0.004 * sin(t * 2.7)), MillDray._flat, p, 0.0); m.extra_cull_margin = 6.0; (lot[0] as Node3D).add_child(m)
 	for k in [2, 3]: _paints[k].set_shader_parameter("sways", SWAYS)
@@ -46,7 +46,7 @@ func _init() -> void:
 func _wander() -> Array[Vector3]:
 	var out: Array[Vector3] = [Vector3.ZERO]; var p := Vector3.ZERO; var s := 0.0
 	while s < LONG:
-		var u := smoothstep(DOWN - 1.6, DOWN + 2.6, s); var far := smoothstep(6.0, 40.0, s); var yaw := far * (0.95 * sin(s / 13.0) + 0.55 * sin(s / 5.3 + 1.0)); var lift := far * (0.42 * sin(s / 9.0 + 0.8) - 0.10)
+		var u := smoothstep(DOWN - 1.6, DOWN + 2.6, s); var far := smoothstep(6.0, 40.0, s); var yaw := far * (0.95 * sin(s / 13.0) + 0.42 * sin(s / 7.9 + 1.0)); var lift := far * (0.42 * sin(s / 9.0 + 0.8) - 0.10)
 		var d := Vector3.DOWN.slerp(Vector3(cos(yaw) * cos(lift), sin(lift), sin(yaw) * cos(lift)), u).normalized(); p += d * STEP; s += STEP; out.append(p)
 	return out
 

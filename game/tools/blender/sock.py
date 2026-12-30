@@ -170,7 +170,7 @@ def bay(name, seed, fine):
 
 
 def strip(name, seed, fine):
-    """One of six, hung by its top at nought, its breadth along z: cut off what was left over, folded with the rest until this week."""
+    """One of seven, hung by its top at nought, its breadth along z: cut off what was left over, folded with the rest until this week."""
     p, q = Raw(name + ("High" if fine else "")), random.Random(seed)
     wide, high = STRIP
     slot = p._slot("sock_strip")
@@ -266,7 +266,7 @@ def slat():
     for z in (-0.52, 0.52):
         pipe(p, "steel", [Vector((0, 0, z - 0.045)), Vector((0, 0, z + 0.045))], 0.011, 7)
         bx(p, "alu", at(0.05, -0.012, z), (0.10, 0.014, 0.07), 0)
-    lay_on(p, at(0.22, 0.012, 0.0, 90, -FACE), "tread1", 0.36, 1.0, tree=BVHTree.FromBMesh(p.bm))
+    lay_on(p, at(0.22, 0.012, 0.0, 90, -FACE), "tread1", 0.36, 4.0, 0.007, tree=BVHTree.FromBMesh(p.bm))
     return p.done()
 
 
@@ -316,9 +316,19 @@ def front():
             n = o if x > -0.08 else (Vector((-1, 0, 0)) if x < -0.11 else (o - Vector((1, 0, 0))).normalized())
             rows.append([put(d, x) + way * a * 0.030 + n * b * thick for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
         skin(p, "ring_frame", rows)
+        shoe = ((0.100, 0.002), (0.176, 0.002), (0.180, 0.006), (0.180, 0.018), (0.146, 0.026), (0.100, 0.026))
+        skin(p, "ring_frame2", [[put(d, x) + way * b for d, x in shoe] for b in (-0.048, 0.048)])  # the claw's shoe, flat on the ring's face
+        for q in (-0.036, 0.036):
+            spun(p, "steel", from_to(put(0.160, 0.016, q), put(0.160, 0.034, q)), [(0.011, 0.0), (0.011, 0.012), (0.0, 0.014)], 6)
         a, b = put(-0.060, 0.073), put(-0.085, 0.073, 0.19)
         pipe(p, "ring_red", [a, a.lerp(b, 0.3) - o * 0.02, b], 0.0145, 8)
         spun(p, "steel", from_to(put(-0.080, 0.073), put(-0.035, 0.073)), [(0, 0), (0.024, 0), (0.024, 0.045), (0, 0.045)], 10)
+    for side in (-1, 1):  # what the lattice's last pair of links is pinned to
+        z = side * (WIDE + SIDE)
+        for d in (-0.021, 0.021):
+            bx(p, "sock_hoop", at(0.100, MID, z + d), (0.075, 0.135, 0.010), 0.002)
+        bx(p, "sock_hoop", at(0.068, MID, z), (0.030, 0.150, 0.056), 0.004)
+        spun(p, "steel", from_to((0.112, MID, z - 0.034), (0.112, MID, z + 0.034)), [(0, 0), (0.015, 0), (0.015, 0.008), (0.010, 0.010), (0.010, 0.058), (0.015, 0.060), (0.015, 0.068), (0, 0.068)], 9)
     # A plate on the side that is seen from the walk, over the upper claw: what is to be done, and in what order.
     z = -(WIDE + 0.128)
     for x in (0.045, 0.105):
@@ -384,9 +394,9 @@ def rail():
     pipe(p, "steel", [Vector((0, 0, -1.10)), Vector((0, 0, 1.10))], 0.014, 9)
     for s in (-1, 1):
         spun(p, "ring_frame2", at(0, 0, s * 1.10, 0, FACE * s), [(0.040, -0.012), (0.040, 0.0), (0.022, 0.004), (0.022, 0.03), (0.014, 0.03)][::-1], 12)
-    for k in range(6):
+    for k in range(7):
         for d in (-0.13, 0.13):
-            z, x = -0.90 + 0.36 * k + d, 0.016 * (k % 2)
+            z, x = -0.975 + 0.325 * k + d, -0.024 + 0.048 * (k % 2)
             bx(p, "alu", at(x, -0.012, z), (0.034, 0.05, 0.036), 0.004)
             nut(p, at(x + 0.017, -0.020, z, 0, 0, -90), 0.007, "steel")
     return p.done()
@@ -417,15 +427,20 @@ def seat():
         bx(p, "ring_frame2", at(x * 1.55, -0.02, -0.40), (0.09, 0.10, 0.25), 0.010)
     # The two leads, in at its back: which is which is painted on neither, for it was always the left one first.
     for s in (-1, 1):
-        a, b = Vector((s * 0.27, 0.553, -0.55)), Vector((s * 0.20, 0.27, -0.285))
-        pipe(p, "ring_lead", [a, a + Vector((0, 0.05, 0.10)), Vector((s * 0.25, 0.54, -0.40)), Vector((s * 0.215, 0.42, -0.345)), Vector((s * 0.20, 0.31, -0.335))], 0.042, 10, 0.05)
-        bx(p, "ring_copper", at(b.x, b.y, -0.318), (0.10, 0.13, 0.060), 0.008)
+        a, b = Vector((s * 0.27, 0.553, -0.55)), Vector((s * 0.405, 0.378, -0.255))  # to its rim, where one sees them
+        pipe(p, "ring_lead", [a, a + Vector((0, 0.05, 0.10)), Vector((s * 0.345, 0.605, -0.40)), Vector((s * 0.440, 0.545, -0.300)), Vector((s * 0.435, 0.445, -0.262)), Vector((s * 0.420, 0.400, -0.258))], 0.036, 10, 0.05)
+        bx(p, "ring_copper", at(b.x, b.y, -0.222, 0, 0, s * 43.0 + (0 if s > 0 else 180)), (0.075, 0.125, 0.050), 0.006)
         spun(p, "ring_copper", at(a.x, a.y, a.z - 0.01, 0, FACE), [(0.052, -0.05), (0.056, -0.045), (0.056, 0.045), (0.046, 0.055)], 12)
-        for yy in (b.y - 0.045, b.y + 0.045):
-            nut(p, at(b.x, yy, -0.348, 0, -FACE), 0.012)
+        for q in (-0.045, 0.045):
+            nut(p, at(b.x - s * q * 0.70, b.y + q * 0.70, -0.197, 0, FACE), 0.011)
     for k in range(3):  # what hands set a hoop down by
         a = math.radians(90 + 120 * k)
-        bx(p, "ring_red", at(0.53 * math.cos(a), 0.53 * math.sin(a), -0.205, 0, 0, math.degrees(a)), (0.035, 0.11, 0.07), 0.008)
+        bx(p, "ring_red", at(0.53 * math.cos(a), 0.53 * math.sin(a), -0.205, 0, 0, math.degrees(a)), (0.035, 0.11, 0.07), 0.003)
+        for q in (-0.034, 0.034):
+            c, s_ = math.cos(a), math.sin(a)
+            nut(p, at(0.53 * c - q * s_, 0.53 * s_ + q * c, -0.170, 0, FACE), 0.008, "steel")
+    # Where hoops sat, let go and were turned square: bright.
+    spun(p, "sock_worn", at(0, 0, 0, 0, FACE), [(0.346, -0.1518), (0.350, -0.1508), (0.410, -0.1508), (0.414, -0.1518)], 72)
     bx(p, "ring_plate", at(0, -0.735, -0.270), (0.40, 0.185, 0.012), 0.004)
     tree = BVHTree.FromBMesh(p.bm)
     lay_on(p, at(0, 0, -0.142), "track1", 0.98, 0.09, 0.003, tree=tree)  # its corners lie past the iron's edge, where nothing of it is drawn
