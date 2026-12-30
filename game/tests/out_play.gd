@@ -35,6 +35,11 @@ func _flung() -> void:
 		await put(Vector3(58.0, 20.0, 60.0)); g.body.velocity = fast; var nowhere := 0
 		for k in 90: await physics_frame; nowhere += int(not MillTurn.somewhere(g.sim.me.at, MillWire.FAR)); g.keep(); nowhere += int(not MillTurn.somewhere(g.sim.me.at, MillWire.FAR))
 		check(nowhere == 0, "flung at %d m/s it is always somewhere (%d times not)" % [fast.length(), nowhere]); check(await until(func() -> bool: return g.floats.jets.brought == MillJets.NOT and not g.rock.lost(g.body.position), 60.0), "and is had back: %s" % is_so())
+	# And should the ship be asked in the one moment when somebody or something is nowhere, she tells of the last place she knew.
+	await put(Vector3(24.6, 0.05, 44.0)); var n := g.sim.add("OreIron", Vector3(24.6, 1.4, 45.4)); g._embody(n); await idle(0.5); g.keep(); var was: Vector3 = g.sim.items[n].at; var stood: Vector3 = g.sim.me.at
+	(g.things[n] as MillItem).position = Vector3(-866, 39, 1588); g.body.position = Vector3(-31, 3.5, 1208); g.hauler.position = Vector3(0, -4000, 0); g.keep()
+	check(g.sim.items[n].at == was and (g.sim.me.at as Vector3).distance_to(stood) < 0.1, "it is kept where it was, and so is one's body: %s, %s" % [g.sim.items[n].at, g.sim.me.at])
+	check(MillSim.new().restore(JSON.parse_string(JSON.stringify(g.sim.save()))), "and the ship can be put away"); g.body.position = Vector3(-31, 3.5, 1208); g._physics_process(1.0 / 60.0); check(MillTurn.somewhere(g.sim.me.at, MillWire.FAR), "nor is the other told of it"); g.hauler.position = MillMap.H4_AT; await put(Vector3(24.6, 0.05, 44.0))
 	# Put somewhere else in the middle of being brought over, and out of it by a hop at that moment: it leaves as fast as the way goes, and no faster.
 	await put(MillTurn.STILL + Vector3(-5.0, 0, 0)); g.floats.fetched(); await idle(4.0); check(g.floats.over.on == MillOver.HOME, "on its way home"); var fastest := 0.0
 	g.body.position = Vector3(-300, 200, 900); for k in 20: await physics_frame; fastest = maxf(fastest, g.body.velocity.length())
