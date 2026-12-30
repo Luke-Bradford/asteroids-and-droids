@@ -323,6 +323,11 @@ func _knock() -> void:
 	ask("knock", [hit.position])
 
 
+func _pick() -> void:
+	if follows(): arms.gesture("use", look.where); net.ask("pick", []); return
+	sim.about[sim.acting] = body.position; arms.gesture("use", look.where); var no := ask("pick", []); if no != "": hud.tell(no, "warn")
+
+
 ## Let another droid aboard. Why not, or nothing.
 func open_ship() -> String:
 	if net != null: return ""
@@ -653,6 +658,9 @@ func _see_what() -> Dictionary:
 		if panes.more():
 			var s: float = off.call(MillPanes.at(), 0.55)
 			if s < score: score = s; best = {"what": "pane", "where": MillPanes.at()}
+		if MillGarden.by_it(body.position, MillGarden.PICKS) and sim.garden.ripe() > 0:
+			var from := body.position - MillGarden.MIDDLE; var k := MillGarden.piece(Vector2(from.x, from.z).angle()); var s: float = off.call(MillGarden.handful(k), 0.6) if sim.garden.plots[k] >= 1.0 else INF
+			if s < score: score = s; best = {"what": "bed", "where": MillGarden.handful(k)}
 		for k in MillSleep.STALLS.size():
 			if MillSleep.stool(k) and not sim.forty.waits(): continue
 			var s: float = off.call(MillSleep.stall(k) * (Vector3(0, 0.46, 0) if k >= MillSleep.SITS else Vector3(0, 1.05, 0.12)), 0.55)
@@ -714,6 +722,7 @@ func use() -> void:
 		"reel": _use_reel(); return
 		"foot": _take_line(); return
 		"stall": dream.lie(look.stall); return
+		"bed": _pick(); return
 		"pane": panes.next(); return
 		"link": var no := ask("link", [look.link]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
 		"rock": _line_does("reel_fast", [look.where]); return
@@ -1397,6 +1406,8 @@ func _news() -> void:
 			"thaws": if kettle.long_way != null: kettle.long_way.fellow.thaws()
 			"follows": hud.tell("K-2 has come after you.", "good"); air.at("clank2", MillGarden.MIDDLE + Vector3(MillFellow.ROUND, 1, 0), 0.8, 0.7, 40.0)
 			"sown": hud.tell("Half of it. The rest is for whoever comes next.", "good"); air.at("grit2", MillGarden.MIDDLE + Vector3(0, 0.5, 0), 0.6, 1.2, 14.0)
+			"picked":
+				_embody(e.item); air.at("grit1", sim.items[e.item].at, 0.5, 1.5, 9.0); if e.get("by", 0) == sim.acting and carrying < 0 and things.has(e.item): grab(e.item)
 			"soaked": air.at("drip", MillGarden.MIDDLE + Vector3(0, 0.3, 0), 0.6, 0.6, 14.0)
 			"hewn": if kettle.long_way != null: kettle.long_way.hears(e.at)
 			"seized": wake_at(MillParasolRoom.WAKES if parasol.here() else MillKettleRoom.WAKES, "You stopped. Your line wound you back.")
@@ -1483,6 +1494,7 @@ func _offer() -> void:
 		if floats.minds(): can.append(["hands", "Brake" if sim.reel.minds == MillReel.RUNS_OUT else "Free"]); can.append(["use", "Haul" if sim.reel.minds != MillReel.HAULS else "Stop"])
 		else: can.append(["hands", "Take"] if sim.reel.is_home() else ["use", "Call in"])
 	elif what == "foot": can.append(["hands", "Take"])
+	elif what == "bed": can.append(["use", "Pick"])
 	elif what == "stall": can.append(["use", "Sit" if look.stall >= MillSleep.SITS else "Rest"])
 	elif what == "pane": can.append(["use", "Next"])
 	elif what == "hook": can.append(["use", "Unhook" if sim.pot.hooked else "Hook"])

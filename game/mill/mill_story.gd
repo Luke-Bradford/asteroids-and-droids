@@ -170,6 +170,7 @@ func _left(s: MillSim) -> Array[String]:
 	if s.garden.sown and s.garden.wet <= 0.0: return ["Water the bed", "It drinks from its foot, and ice is water."]
 	if s.garden.sown and s.garden.ripe() == 0: return ["Let it grow", "It wants light, and a season."]
 	if s.flags.has(MillVoyage.INNER) and not s.parasol.nurse.home: return ["Go back to the Parasol", "Somebody is still at the last bed there, and knows what to do at a door."]
+	if s.parasol.nurse.home and f.trust == MillForty.SLIP: return ["Answer them", "They have asked for one thing they cannot see from in there. It was put in writing."]
 	if s.parasol.nurse.home and not f.opened(): return ["Let it knock", "Somebody is awake behind that door. They will want to know who is out here, and what it has turned into."]
 	if s.flags.has(MillVoyage.LAST) and (r.strap or not r.cold()): return ["Go back to the Turnstile", "Its ring is not whole yet."]
 	if s.flags.has(MillVoyage.LAST) and f.up == MillForty.MANY: return ["Go back to the Gate", "They are all awake, and it is open to them."]

@@ -393,6 +393,7 @@ func uncuttable(n: int) -> String:
 	if kind == "Bars": return "That is as good as metal gets. The ship would take it whole."
 	if kind == "Husk" or MillMap.LEARNS.has(kind) and not flags.has(MillMap.LEARNS[kind]): return "The ship could learn from that, whole."
 	if kind == "Steel": return ""
+	if kind in MillGarden.SORTS: return "Somebody could eat that."
 	if kind == MillFloe.BLOCK: return "Ice, and in nobody's way."
 	if kind == MillGarden.SEED: return "Not that. Not after they left it."
 	return "" if kind.begins_with("Junk") or kind.begins_with("Ore") or kind.begins_with("Sled") or kind == "Rubble" or MillMap.INTO.has(kind) else "That still works."
@@ -425,6 +426,7 @@ func haul(n: int) -> String:
 	return ""
 
 
+func pick() -> String: return garden.pick(self)
 func sow(n: int) -> String: return garden.sow(self, n)
 func heavy(n: int) -> bool: return weight(n) > MillMap.LIFTS
 ## It is somewhere that nothing falls, and anybody can move it.

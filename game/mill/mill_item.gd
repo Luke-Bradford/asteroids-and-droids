@@ -27,6 +27,7 @@ var _damps := Vector2(0.15, 0.6)
 func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND and not MillGate.STONES.has(kind) else _plain(); if model.get_parent() != self: model.reparent(self, false)
 	model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if kind in MillGarden.SORTS: for k in model.mesh.get_surface_count(): model.set_surface_override_material(k, MillPlot._leaf(kind, model.mesh.surface_get_material(k)))
 	if kind == MillSleeve.KIND: MillSleeves.solid(self)
 	elif OPEN.has(look):
 		for bar: Array in OPEN[look]: var s := BoxShape3D.new(); s.size = bar[1]; var part := CollisionShape3D.new(); part.shape = s; part.position = bar[0]; add_child(part)
