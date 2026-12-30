@@ -927,7 +927,7 @@ def main(out, quick=False):
         for ob in these:
             ob["page"], ob["dots"], ob["across"] = name, size, wide
     s = bpy.context.scene
-    s["lane"], s["airy"], s["reach"], s["bright"] = [0.0, 4.0], 1, 20.0, 0.24
+    s["lane"], s["airy"], s["reach"], s["bright"] = [0.0, 4.0], 1, 20.0, 0.205
     s["sun"] = SUN
     s["passing"] = json.dumps({"floor": ["Sleeve", "Stone"], "gear": ["Sleeve", "Stone"], "wall": ["Sleeve", "Stone", "HouseRack"], "things": ["House"]})  # what is carried off leaves no shade behind
     s["lit"] = json.dumps([[*(round(v, 4) for v in (*e[0], *e[1])), round(e[2], 3), *e[3:]] for e in fit.LIT])

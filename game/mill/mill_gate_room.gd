@@ -9,6 +9,8 @@ const FAR := 60.0
 ## The reed leans this far, and that is for so many kilos more on the one pan than on the other.
 const LEANS := 0.085
 const MOST := 180.0
+## Whatever is on this layer stops no light of the lamps in here.
+const SHUTS := 1 << 18
 
 var game: MillGame
 var _built := false
@@ -71,9 +73,12 @@ func _dress() -> void:
 			match n:
 				"HouseLever": _bolt = m
 				"HouseReed": _reed = m
+				# Only the sun is to be stopped by it. Its sides are ten metres in one piece, and a lamp near by would throw them crooked.
+				"HouseShade": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.layers = SHUTS
 				# The star is a sheet of light drawn over all that is seen through. The panes are nearer than that, so they come after it.
 				"HouseWindow": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name.ends_with("glass"): m.get_surface_override_material(k).render_priority = 3
 	add_child(_lit); _fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
+	for l: Node in _lit.get_children(): if l is Light3D: (l as Light3D).shadow_caster_mask &= ~SHUTS
 
 
 ## How much more stands on the pan out here than on the one in the pen, in kilos. The balance is for looking at: no rule asks it anything.
