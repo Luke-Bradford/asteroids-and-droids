@@ -50,8 +50,8 @@ They do the work a boss does: known of long before you can face them, prepared f
 | Region | The great place | Its problem | What you win | What that opens |
 |---|---|---|---|---|
 | **The Shoal**, where you wake | *The tender*, still on her mooring line | A dead ship with one live plant | The push that lights the great plant | The main engines |
-| **The Yards** | A refinery station, broken in two and still turning | Everything has weight outwards, and lets go if cut | A furnace core and big steel | Heavy halls; heat to live in the cold |
-| **The Cold**, far from the sun | An ice hauler frozen into her own cargo | Heat frees her, and turns what you stand on to vapour that freezes again wherever it is colder | Water and seed for forty | The garden at full size |
+| **The Yards** | A refinery station, broken in two and still turning, and the last stump of the rock it was fed from | Everything has weight outwards, and lets go if cut | A furnace core and big steel | Heavy halls; heat to live in the cold |
+| **The Cold**, far from the sun | An ice hauler frozen into her own cargo, and a lump of dirty ice she was brought and never took in | Heat frees her, and turns what you stand on to vapour that freezes again wherever it is colder | Water and seed for forty | The garden at full size |
 | **The Bright**, close to the sun | A hospital ship, always turning her shade to the sun | Step out of the shadow and you cook | How to wake a sleeper | The welded door |
 | **The Gate** | The place ships used to jump from | Needs all you have learned | The heart of a drive | The way home |
 
