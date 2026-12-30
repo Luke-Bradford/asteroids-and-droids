@@ -12,7 +12,11 @@ const SWINGS := 21.0
 const BENDS := 38.0
 const ARMS := 9.0
 ## What a hand that knocks has more than one that lies on a door: it is shut, and a little back.
-const FIST := {"Fingers": [0, 0, -72], "UpperArm": [-10, 0, 0]}
+const FIST := {"Fingers": [0, 0, -86], "Thumb": [-11.6, 47.6, 7.0], "UpperArm": [-10, 0, 0]}
+## Before it gets up it takes the blanket together in its left hand, and its right comes in under it: how much of RISES that is, and when it is shut.
+const TAKES := 0.24
+const SHUT := 0.14
+const CLUTCH := ["UpperArm", "Forearm", "Hand", "Fingers", "Thumb", "UpperArmL", "ForearmL", "HandL", "FingersL", "ThumbL"]
 ## How far a knock goes, in degrees at the elbow, and how fast it comes back.
 const RAPS := 24.0
 ## How far its head turns to either side and up or down, in radians, and how fast it follows.
@@ -67,14 +71,15 @@ func show_as(dt: float) -> void:
 	_jerk = move_toward(_jerk, 0.0, dt * 3.0); _lean = move_toward(_lean, 0.0, dt * 5.0)
 	if n.what >= MillNurse.WAITS: _up = move_toward(_up, 1.0, dt / RISES)
 	elif n.what < MillNurse.WAITS: _up = 0.0
-	model.blanket.visible = _up < 0.05; model.cape.visible = not model.blanket.visible
+	model.blanket.visible = _up < SHUT; model.cape.visible = not model.blanket.visible
 	if _up <= 0.0: _sits(s, dt); return
 	# From the stool to where it stands, and then wherever it goes.
 	var far := _at.distance_to(n.at); if far > 4.0: _at = n.at; _yaw = n.yaw
 	var was := _at; _at = _at.lerp(n.at, 1.0 - exp(-dt * 10.0)); _yaw = lerp_angle(_yaw, n.yaw, 1.0 - exp(-dt * 6.0)); var went := Vector2(_at.x - was.x, _at.z - was.z).length(); var pace := went / maxf(dt, 0.001)
 	_walks = lerpf(_walks, clampf(pace / 0.7, 0.0, 1.0), 1.0 - exp(-dt * 7.0)); _stride = fposmod(_stride + went / STRIDE, 1.0)
-	var u := smoothstep(0.0, 1.0, _up); model.global_transform = Transform3D(_seat.basis.orthonormalized().slerp(Basis(Vector3.UP, _yaw), u), _seat.origin.lerp(_at, u) if not n.home else _at)
-	model.pose("stand_wrapped", "sit", u); _holds(n, dt); _legs(n); _look(s, n, dt)
+	var u := smoothstep(TAKES * 0.6, 1.0, _up); model.global_transform = Transform3D(_seat.basis.orthonormalized().slerp(Basis(Vector3.UP, _yaw), u), _seat.origin.lerp(_at, u) if not n.home else _at)
+	model.pose("stand_wrapped", "sit", u); if u < 1.0: model.pose("stand_wrapped", "sit", smoothstep(0.0, TAKES, _up), CLUTCH)
+	_holds(n, dt); _legs(n); _look(s, n, dt)
 
 
 ## Still cold, or not yet up: what stirs in it, in the order in which it comes back.

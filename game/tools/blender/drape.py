@@ -390,15 +390,16 @@ def creased(rows, wide, high, seed, much=0.0016):
     return out
 
 
-def gathered(rows, wide, high, spots, much=0.0055, reach=0.17):
-    """Folds that run out from where it is held in a fist, or caught; `spots`: across and down it, in metres."""
+def gathered(rows, wide, high, spots, much=0.0055, reach=0.17, folds=(11, 23)):
+    """Folds that run out from where it is held in a fist, or caught; `spots`: across and down it, in metres; `folds`: how many great and small ones
+    there are all the way round."""
     n, m = rows.shape[:2]
     v, u = np.mgrid[0:n, 0:m].astype(float)
     u, v, up = u / (m - 1) * wide, v / (n - 1) * high, np.zeros((n, m))
     for k, (a, b) in enumerate(spots):
         far, turn = np.hypot(u - a, v - b), np.arctan2(v - b, u - a)
         bent = turn + 0.10 * np.sin(far * 21 + k)
-        up += np.exp(-far / reach) * np.clip(far / 0.05, 0, 1) * (np.sin(bent * 11 + k * 2) + 0.5 * np.sin(bent * 23 + k * 5) * np.exp(-far / 0.09))
+        up += np.exp(-far / reach) * np.clip(far / 0.05, 0, 1) * (np.sin(bent * folds[0] + k * 2) + 0.5 * np.sin(bent * folds[1] + k * 5) * np.exp(-far / 0.09))
     return rows + facing(rows) * (up * much)[..., None]
 
 

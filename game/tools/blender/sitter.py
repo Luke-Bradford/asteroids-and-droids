@@ -57,6 +57,7 @@ class Own(Raw):
 def where(pose, joint):
     """Where a joint stands and how it is turned, on an S-1 at nought in this pose."""
     on, x, y, z = JOINTS[joint]
+    x, y, z = (a + b for a, b in zip((x, y, z), POSES[pose].get("moves", {}).get(joint, (0, 0, 0))))
     turn = POSES[pose].get(joint, (0, 0, 0))
     own = at(x, y, z, turn[1], turn[0], turn[2])
     if joint == "Hips":  # the whole of it goes down on to the stool, and leans
@@ -318,76 +319,126 @@ def forearm():
     return p
 
 
-def bent(points, r, mat, p, back=None, flat=0.86, sides=9):
-    """A finger, one length running into the next: fat over each bone, drawn in at each joint, and round at the end. `points`: (x, y, z, fat)."""
-    line = [Vector(q[:3]) for q in points]
-    side, rows = None, []
-    for k, c in enumerate(line):
-        way = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
-        side = Vector((0, 0, 1)) if side is None else side
-        side = (side - way * side.dot(way)).normalized()
-        over = way.cross(side)
-        fat = points[k][3]
-        rows.append([c + (side * math.cos(t * math.tau / sides) * fat + over * math.sin(t * math.tau / sides) * fat * flat) for t in range(sides)])
-    skin(p, mat, rows)
-    return line
+def bone(p, w, long, r, cover, last=False, feels=False):
+    """One length of a finger, `long` from its own pin to the next, down -y of `w` with its back to +x, about a pin along z. A dark bar; a hard scale
+    along the back of it; two ears, and between them the drum of the next; and a rubber pad where it touches whoever it holds."""
+    d, end = w @ DOWN, long + (r * 0.10 if last else -r * 0.62)
+    limb(p, "sit_core", d, [(r * 0.50, r * 1.50, r * 1.46, 3.0, r * 0.05), (end - r * 0.25, r * 1.30, r * 1.36, 3.0, r * 0.05)], 0.0012, 10, 1)
+    # The scale: an arch with its lips turned down, drawn in at both ends.
+    rows, wide = [], 7
+    for z, fat, pull in ((r * 0.62, 0.90, 0.16), (r * 0.80, 1.0, 0.0), (long * 0.5, 0.95, 0.0), (end - r * 0.30, 0.93, 0.0), (end, 0.72 if last else 0.84, 0.20)):
+        arch = [math.radians(-72 + 144 * k / wide) for k in range(wide + 1)]
+        rows.append([d @ Vector((r * (0.18 + (0.98 - pull) * math.cos(a) ** 0.8), r * fat * math.sin(a) / 0.951, z)) for a in arch])
+        rows[-1] += [d @ Vector((r * 0.30, r * fat * s * 0.80, z)) for s in (1, -1)]
+    skin(p, cover, rows)
+    if not last:
+        for s in (-1, 1):
+            p.lathe("sit_bare", w @ at(0, -long, s * r * 0.80, 0, FACE), [(0, -r * 0.17), (r * 0.76, -r * 0.15), (r * 0.80, 0), (r * 0.76, r * 0.15), (r * 0.36, r * 0.17), (r * 0.30, r * 0.05), (0, r * 0.05)] if s > 0 else
+                    [(0, -r * 0.05), (r * 0.30, -r * 0.05), (r * 0.36, -r * 0.17), (r * 0.76, -r * 0.15), (r * 0.80, 0), (r * 0.76, r * 0.15), (0, r * 0.17)], 9)
+        p.lathe("sit_core", w @ at(0, -long, 0, 0, FACE), [(r * 0.70, -r * 0.66), (r * 0.78, -r * 0.5), (r * 0.70, 0), (r * 0.78, r * 0.5), (r * 0.70, r * 0.66)], 9)
+    # The pad is fullest where it presses, and the last one goes round the end of the finger.
+    a, b = r * 0.50, long + (r * 0.55 if last else -r * 0.50)
+    pads = [(a, r * 0.74, r * 1.36, 2.3, -r * 0.62), (a + (b - a) * 0.22, r * 1.06, r * 1.66, 2.3, -r * 0.74), (a + (b - a) * 0.62, r * 1.12, r * 1.70, 2.3, -r * 0.76)]
+    pads += [(b - r * 0.42, r * 1.16, r * 1.54, 2.2, -r * 0.44), (b - r * 0.10, r * 0.74, r * 1.02, 2.0, -r * 0.26), (b, r * 0.30, r * 0.44, 2.0, -r * 0.22)] if last else [(b, r * 0.74, r * 1.40, 2.3, -r * 0.62)]
+    skin(p, "sit_palm", [[d @ _spot((*s, 0.0), k * 30) for k in range(12)] for s in pads])
+    if feels:  # what it felt a pulse with, let into the rubber
+        p.lathe("copper", w @ at(-r * 1.27, -long * 0.56, 0, 0, 0, 90), [(r * 0.46, -r * 0.10), (r * 0.44, r * 0.05), (r * 0.32, r * 0.01), (0, r * 0.03)], 10)
 
 
 def hand():
-    """Broad and soft. The back of it is the only hard thing: the rest is one glove, of what a warm palm wants to be made of."""
+    """What a wrist lies in is rubber, warm once; what does the holding is metal. The paint on the back of it stops half way: from there on
+    other people's hands lay over this one, and took it off."""
     p = Own("S1_Hand")
-    palm = [(-0.006, 0.034, 0.050, 2.4), (0.018, 0.038, 0.070, 2.6), (0.050, 0.036, 0.086, 2.8), (0.086, 0.030, 0.084, 2.8), (0.100, 0.022, 0.078, 2.6)]
-    limb(p, "sit_palm", DOWN, palm, 0.008, 22, 2)
-    # Its pads: the heel, the ball of the thumb, and one long one under the fingers. That is where it is warm.
-    for y, z, a, b, c in ((-0.026, 0.020, 0.024, 0.020, 0.011), (-0.034, -0.024, 0.027, 0.019, 0.013), (-0.074, 0.000, 0.016, 0.038, 0.009)):
-        rows = [[Vector((-0.012 - c * math.cos(t), y + a * math.sin(t) * math.cos(u), z + b * math.sin(t) * math.sin(u))) for u in (k * math.tau / 14 for k in range(14))] for t in (1.5, 1.1, 0.7, 0.32)]
+    limb(p, "sit_palm", DOWN, [(-0.004, 0.030, 0.048, 2.4), (0.018, 0.033, 0.066, 2.6), (0.050, 0.031, 0.082, 2.9), (0.078, 0.025, 0.082, 2.9), (0.088, 0.018, 0.078, 2.6)], 0.006, 20, 2)
+    # Its pads: the heel, the ball of the thumb, and one under each finger.
+    pads = [(-0.028, 0.020, 0.023, 0.019, 0.011), (-0.036, -0.022, 0.026, 0.018, 0.013), *((-0.073 - low, z, 0.0120, 0.0094, 0.0050) for z, _, low, _, _ in KNUCKLES)]
+    for y, z, a, b, c in pads:
+        n = 14 if a > 0.02 else 9
+        rows = [[Vector((-0.0105 - c * math.cos(t), y + a * math.sin(t) * math.cos(u), z + b * math.sin(t) * math.sin(u))) for u in (k * math.tau / n for k in range(n))] for t in (1.5, 1.05, 0.62, 0.26)]
         skin(p, "sit_palm", rows)
-    plate = [(0.012, 0.047, 0.064, 2.8), (0.045, 0.046, 0.088, 3.0), (0.080, 0.040, 0.088, 3.0)]
-    pressed(p, "sit_shell", DOWN, plate, -52, 52, 0.0045, 12, 2)
-    screws(p, DOWN, plate, [(-30, 0.066), (30, 0.066), (0, 0.024)], 0.0028)
+    plate = [(0.008, 0.040, 0.060, 2.8), (0.030, 0.043, 0.080, 3.0), (0.049, 0.041, 0.086, 3.0)]
+    pressed(p, "sit_shell", DOWN, plate, -56, 56, 0.0045, 12, 1)
+    screws(p, DOWN, plate, [(-34, 0.022), (34, 0.022)], 0.0028)
+    # Out from under it a bar to every finger, fat at its far end, with the fork its first pin goes through.
+    for z, r, low, _, fan in KNUCKLES:
+        a, b = Vector((0.0125, -0.040, z * 0.80)), Vector((0.0085, -0.088 - low, z))
+        w = aim(a, b)
+        long = (b - a).length / 2
+        limb(p, "sit_bare", w @ at(0, 0, 0, 0, -90), [(-long, 0.0070, r * 0.86, 2.6), (long * 0.10, 0.0074, r * 0.90, 2.6), (long * 0.72, 0.0100, r * 1.62, 2.8), (long * 0.94, 0.0090, r * 1.70, 2.8)], 0.0014, 10, 1)
+    ring(p, "steel", DOWN, 0.0205, 0.004, 0.006, 0.0035)
     return p
 
 
-KNUCKLES = ((-0.0305, 0.0098, 0.000, 0.92), (-0.0100, 0.0104, 0.004, 1.0), (0.0105, 0.0100, 0.003, 0.97), (0.0300, 0.0086, -0.003, 0.80))  # z, how fat, how far down, how long
+# Of each finger: where across the hand, how fat, how far down it starts, how long, and how far it leans out from the others, open.
+KNUCKLES = ((-0.0305, 0.0092, 0.001, 0.94, 5), (-0.0100, 0.0096, 0.005, 1.03, 1.5), (0.0105, 0.0093, 0.004, 0.98, -2), (0.0300, 0.0081, -0.003, 0.79, -7))
+LENGTHS = (0.045, 0.029, 0.023)
+# How they close: for how far the first joints have turned, in degrees, how far the second and the third have. The first line is how they are
+# drawn; the others are shapes of them, "curl20" and so on, and halls/sitter_model.gd mixes them by how far "Fingers" is turned.
+CLOSES = ((-7, 5, 4), (20, 27, 17), (45, 50, 32), (75, 72, 46), (106, 96, 62))
+CURLS = [f"curl{q[0]}" for q in CLOSES[1:]]
+
+
+def pinned(finger, k):
+    """The frames of a finger's three lengths when all of them are closed as far as the `k`th line of CLOSES says: the outer ones a little further."""
+    z, _, low, long, fan = KNUCKLES[finger]
+    first, second, third = CLOSES[k]
+    more = (-0.10, 0.0, 0.04, 0.12)[finger]
+    on = at(0, -low, z, 0, fan * max(0.15, 1 - max(0, first) / 80), -max(0, first) * more * 0.6)
+    out = [on]
+    for bone_, turn in zip(LENGTHS, (second, third)):
+        on = on @ at(0, -bone_ * long, 0, 0, 0, -turn * (1 + more))
+        out.append(on)
+    return out
 
 
 def fingers():
-    """Four that close as one. They are bent a little even when open, as a hand's are that has held on to things."""
+    """Four, each on its own pins. Three of them have a button to feel a pulse with; the least has not."""
     p = Own("S1_Fingers")
-    for z, r, low, long in KNUCKLES:
-        x, y, a, points = 0.0, 0.010 - low, math.radians(4), []
-        # three bones, and between them a joint one can see
-        for n, (bone, turn) in enumerate(((0.040, 20), (0.026, 24), (0.021, 20))):
-            bone *= long
-            for t in (0.0, 0.2, 0.5, 0.8):
-                fat = r * (1.0 - 0.06 * n) * {0.0: 0.93, 0.2: 1.06, 0.5: 1.0, 0.8: 1.03}[t]
-                points.append((x - math.sin(a) * bone * t, y - math.cos(a) * bone * t, z, fat))
-            x, y = x - math.sin(a) * bone, y - math.cos(a) * bone
-            a += math.radians(turn)
-        points += [(x, y, z, r * 0.78), (x - math.sin(a) * r * 0.45, y - math.cos(a) * r * 0.45, z, r * 0.42)]
-        line = bent(points, r, "sit_palm", p)
-        # A hard scale over each of the first two bones, and the drum it turns on.
-        for i, j in ((1, 3), (5, 7)):
-            c, d = line[i], line[j]
-            w = aim(c, d)
-            n = Vector((1, 0, 0)) - (d - c).normalized() * (d - c).normalized().x
-            w = Matrix.Translation((c + d) / 2 + n.normalized() * r * 0.74) @ Matrix((n.normalized(), (d - c).normalized(), n.normalized().cross((d - c).normalized()))).transposed().to_4x4()
-            p.box("sit_shell", w, (0.0036, (d - c).length * 1.18, r * 1.42), 0.0015)
-        p.lathe("sit_core", at(0.001, 0.001 - low, z, 0, FACE), [(0, -r * 0.98), (r * 0.86, -r * 0.94), (r * 0.86, r * 0.94), (0, r * 0.98)], 10)
+    for k in range(len(CURLS)):  # before there is anything in it: a new layer moves all that is
+        drape.moved(p, k)
+    for finger, (_, r, _, long, _) in enumerate(KNUCKLES):
+        rest, then = pinned(finger, 0), [pinned(finger, k) for k in range(1, len(CLOSES))]
+        for n, w in enumerate(rest):
+            old = set(p.bm.verts)
+            fat = r * (1.0, 0.95, 0.89)[n]
+            if n == 0:
+                p.lathe("sit_bare", w @ at(0, 0, 0, 0, FACE), [(0, -r * 0.90), (r * 0.74, -r * 0.88), (r * 1.06, -r * 0.50), (r * 1.14, 0), (r * 1.06, r * 0.50), (r * 0.74, r * 0.88), (0, r * 0.90)], 12)
+            bone(p, w, LENGTHS[n] * long, fat, "sit_shell" if n == 0 else "sit_bare", n == 2, n == 2 and finger < 3)
+            back = w.inverted()
+            for v in p.bm.verts:
+                if v not in old:
+                    for k, lot in enumerate(then):
+                        v[drape.moved(p, k)] = lot[n] @ (back @ v.co) - v.co
     return p
 
 
+def turned(pose, left=False):
+    """How far the first joints of a hand are closed in this pose, in degrees."""
+    return POSES[pose].get("FingersL" if left else "Fingers", (0, 0, 0))[2] * (1 if left else -1)
+
+
+def closed(ob, much):
+    """The fingers' mesh with their first joints turned so many degrees, as the game would mix it."""
+    me, stops = ob.data.copy(), [q[0] for q in CLOSES]
+    x = min(max(much, stops[0]), stops[-1])
+    i = next(i for i in range(len(stops) - 1) if x <= stops[i + 1])
+    t = (x - stops[i]) / (stops[i + 1] - stops[i])
+    for k, share in ((i - 1, 1 - t), (i, t)):
+        if k >= 0:
+            for v, a in zip(me.vertices, ob.data.attributes[f"to{k}"].data):
+                v.co += shapes.TO_BLENDER.to_3x3() @ a.vector * share
+    return me
+
+
 def thumb():
+    """Two lengths on a short thick root, turned to meet the others."""
     p = Own("S1_Thumb")
-    p.lathe("sit_core", at(0, 0, 0, 0, 0, 30), [(0, -0.013), (0.0125, -0.012), (0.0125, 0.012), (0, 0.013)], 12)
-    x, y, z, points = 0.0, 0.0, 0.0, []
-    for n, (bone, way) in enumerate(((0.034, (-0.30, -0.62, -0.72)), (0.026, (-0.52, -0.72, -0.46)))):
-        way = Vector(way).normalized()
-        for t in (0.0, 0.25, 0.55, 0.85):
-            points.append((x + way.x * bone * t, y + way.y * bone * t, z + way.z * bone * t, 0.0122 * (1 - 0.08 * n) * {0.0: 0.92, 0.25: 1.06, 0.55: 1.0, 0.85: 1.02}[t]))
-        x, y, z = x + way.x * bone, y + way.y * bone, z + way.z * bone
-    points += [(x, y, z, 0.0092), (x + way.x * 0.006, y + way.y * 0.006, z + way.z * 0.006, 0.005)]
-    bent(points, 0.012, "sit_palm", p, flat=0.9, sides=10)
+    down, faces = Vector((-0.30, -0.66, -0.69)).normalized(), Vector((-0.80, 0.0, 0.60))
+    back = -(faces - down * faces.dot(down)).normalized()
+    w = Matrix((back, -down, back.cross(-down))).transposed().to_4x4()
+    p.lathe("sit_bare", w @ at(0, 0, 0, 0, FACE), [(0, -0.0125), (0.0085, -0.0122), (0.0122, -0.007), (0.0130, 0), (0.0122, 0.007), (0.0085, 0.0122), (0, 0.0125)], 12)
+    bone(p, w, 0.036, 0.0108, "sit_shell")
+    bone(p, w @ at(0, -0.036, 0, 0, 0, -16), 0.029, 0.0103, "sit_bare", True)
     return p
 
 
@@ -406,8 +457,11 @@ def thigh():
 
 def shin():
     p = Own("S1_Shin")
-    drum(p, at(0, 0, 0, 0, 0, 90), 0.048, 0.092)
-    pad(p, DOWN, [(-0.040, 0.066, 0.100, 2.4), (0.0, 0.086, 0.116, 2.5), (0.048, 0.076, 0.104, 2.5)], 222, 318, 0.010, around=10, along=3)
+    drum(p, at(0, 0, 0, 0, 0, 90), 0.048, 0.092, "sit_bare")
+    # It has gone down on its knees beside a great many beds: the pad is worn through, and what one sees is the cup that was under it.
+    pad(p, DOWN, [(-0.040, 0.066, 0.100, 2.4), (0.0, 0.086, 0.116, 2.5), (0.048, 0.076, 0.104, 2.5)], 222, 318, 0.009, around=10, along=3)
+    rows = ((-0.027, 0.072, 0.108, 0.008), (-0.018, 0.079, 0.112, 0.0125), (0.0, 0.086, 0.117, 0.0135), (0.024, 0.082, 0.112, 0.0125), (0.034, 0.080, 0.109, 0.008))
+    skin(p, "sit_bare", [[DOWN @ _spot((z, w, d, 2.5, 0, 0), 236 + 8.5 * k, 0.002 - out * math.sin(math.pi * (0.12 + 0.095 * k)) ** 0.4) for k in range(9)] + [DOWN @ _spot((z, w, d, 2.5, 0, 0), a, 0.004) for a in (300, 240)] for z, w, d, out in rows])
     limb(p, "sit_core", DOWN, [(0.030, 0.062, 0.070, 2.4), (0.150, 0.066, 0.078, 2.4), (0.330, 0.046, 0.054, 2.4)], 0.008, 18, 1)
     shell = [(0.064, 0.086, 0.102, 2.7), (0.140, 0.092, 0.110, 2.7, 0, 0.003), (0.290, 0.066, 0.078, 2.5)]
     pressed(p, "sit_shell", DOWN, shell, 176, 364, 0.007, 20, 2)
@@ -436,15 +490,23 @@ OVER = Matrix.Diagonal((-1, 1, 1, 1))  # right made left
 
 
 def stand(obs, pose):
-    """Set every piece where it is in this pose, and its left where there is one."""
+    """Set every piece where it is in this pose, and its left where there is one; and fingers closed as they are in it, in the place of those drawn."""
     put, far = shapes.TO_BLENDER, []
     for name in BODY:
         ob = obs[name]
         ob.matrix_world = put @ where(pose, name) @ put.inverted()
+        if name == "Fingers":
+            curl = {left: closed(ob, turned(pose, left)) for left in (False, True)}
+            o = bpy.data.objects.get("S1_FingersNow") or bpy.data.objects.new("S1_FingersNow", curl[False])
+            if o.name not in bpy.context.scene.collection.objects:
+                bpy.context.scene.collection.objects.link(o)
+            o.data, o.matrix_world, ob.hide_render = curl[False], ob.matrix_world, True
+            far.append(o)
         if name + "L" in JOINTS:
             o = bpy.data.objects.get(ob.name + "Copy") or bpy.data.objects.new(ob.name + "Copy", ob.data)
             if o.name not in bpy.context.scene.collection.objects:
                 bpy.context.scene.collection.objects.link(o)
+            o.data = curl[True] if name == "Fingers" else ob.data
             o.matrix_world = put @ where(pose, name + "L") @ OVER @ put.inverted()
             far.append(o)
     bpy.context.view_layer.update()
@@ -485,7 +547,7 @@ def thrown(obs, pose="sit", fine=0.024, frames=160):
     """Put round it from behind by somebody who had not much time: over the back of the neck, down over the left arm it was holding out, down its
     right side, across the lap and in under the far thigh. That one edge is all that was placed by hand; the rest fell. Its chest is bare."""
     lefts = stand(obs, pose)
-    body = drape.solid([*obs.values(), *lefts, seat()], "body", fat=0.013)
+    body = drape.solid([*(ob for name, ob in obs.items() if name != "Fingers"), *lefts, seat()], "body", fat=0.013)
     skin_ = drape.tree(body)
     # The edge, both ways from the back of the neck; and where the hands carried it on the way there.
     if pose == "sit":
@@ -547,78 +609,82 @@ def bend(pose):
 
 
 def called(far):
-    """The shapes of it by name: for how far forward the arm is, in tenths of a degree; "bent" is only for an arm bent as in "holds"."""
-    return [f"{'bent' if w == 'bent' else 'arm'}{a * 10:.0f}" for w, a in zip(RAISED, far[1:])]
+    """The shapes of it by name: for how far forward the arm is, in tenths of a degree; "bent" is only for an arm bent as in "holds"; and "step" for
+    how far its legs are apart, the right one before the left."""
+    return [] if len(far) < 2 else [f"step{a * 10:.0f}" for a in STEPS] + [f"{'bent' if w == 'bent' else 'arm'}{a * 10:.0f}" for w, a in zip(RAISED, far[1:])]
 
 
-def wrapped(obs, fine=0.032):
-    """The same blanket when S-1 is up and cold: over both shoulders, its two edges drawn together at the breastbone and shut in its left fist, the
-    left one lapped over the right and both tails hanging. The right arm is free: on that side the hem is laid back over the elbow, so that the
-    forearm comes out from under it. Only what a hand put somewhere is held; the rest falls. Gives back how it lies with that arm hanging,
-    and then for each of RAISED, all on the joint of the torso; and how
-    far forward the arm is in each, and where on it, across and down it in metres, it is held."""
-    flat = {j: (0, 0, 0) for j in ("Hips", "Torso", "Neck", "Head")} | {"at": (0, 0, 0)}
-    POSES["up"] = POSES["stand_wrapped"] | flat
+STEPS = (-24, 24)  # degrees a leg is off straight below, either way, where the blanket was laid for it
+GRASP = (-0.030, -0.066)  # the hollow of a shut hand, on the hand's own joint: x and y, the bunch in it running along z
+
+
+def wrapped(obs, fine=0.026):
+    """The same blanket when S-1 is up and cold: high about its neck, sloping off both shoulders, its two edges drawn together before the breastbone
+    and shut in its left fist, and both tails hanging from there. The right arm is free: on that side the hem is laid back over the elbow, so that the
+    forearm comes out from under it. Only what a hand put somewhere is held; the rest falls. Gives back how it lies with that arm hanging, then for
+    each of STEPS and each of RAISED, all on the joint of the torso; and how far forward the arm is in each, and where on it, across and down it in
+    metres, it is held."""
+    fine = float(os.environ.get("FINE", fine))
+    POSES["up"] = POSES["stand_wrapped"] | {"Hips": (0, 0, 0), "at": (0, 0, 0)}
     for w in RAISED:
         POSES[w + "_"] = POSES["up"] | raised(w)
-    for a in (-27, 27):
-        POSES[f"stride{a}"] = POSES["up"] | {"Thigh": (a, 0, 0), "ThighL": (-a, 0, 0), "Shin": (min(0, a), 0, 0), "ShinL": (min(0, -a), 0, 0)}
+    for a in STEPS:
+        POSES[f"step{a}"] = POSES["up"] | {"Thigh": (a, 0, 0), "ThighL": (-a, 0, 0)}
     them, stood = bpy.context.scene.collection.objects, []
     free = ("UpperArm", "Forearm", "Hand", "Fingers", "Thumb")
+    put = lambda pose, joint, over=Matrix.Identity(4): shapes.TO_BLENDER @ where(pose, joint) @ over @ shapes.TO_BLENDER.inverted()
+    here = {left: closed(obs["Fingers"], turned("up", left)) for left in (False, True)}
 
-    def copied(ob, m, into):
-        o = bpy.data.objects.new("way", ob.data)
+    def copied(name, m, into, left=False):
+        o = bpy.data.objects.new("way", here[left] if name == "Fingers" else obs[name].data)
         them.link(o)
         o.matrix_world = m
         into.append(o)
-    for pose in ("up", "stride-27", "stride27"):
-        stand(obs, pose)
-        for name, ob in obs.items():
-            for o, left in ((ob, False), (bpy.data.objects.get(ob.name + "Copy"), True)):
-                if o is None or name in free and (not left or name in ("Hand", "Fingers", "Thumb")) or pose != "up" and name not in ("Thigh", "Shin"):
-                    continue
-                copied(o, o.matrix_world.copy(), stood)
-    # Round over every lip of it that cloth would catch under, as a hand smooths it down there.
-    def round_off(spots, base):
+
+    # What it hangs over is not all metal: round every lip that cloth would catch under, as a hand smooths it down there.
+    def round_off(spots, base, into):
         for c, r_ in spots:
             p = Raw("ball")
             p.lathe("sit_core", at(*c), [(r_ * math.sin(k * math.pi / 8), -r_ * math.cos(k * math.pi / 8)) for k in range(9)], 16)
             o = p.done()
-            copied(o, shapes.TO_BLENDER @ base @ shapes.TO_BLENDER.inverted(), base_into)
-            bpy.data.objects.remove(o)
-    base_into, hand = stood, []
-    for name in ("Forearm", "Hand", "Fingers", "Thumb"):
-        copied(obs[name], shapes.TO_BLENDER @ where("up", name + "L") @ OVER @ shapes.TO_BLENDER.inverted(), hand)
-    round_off([((0, -0.005, 0), 0.072), ((-0.006, -0.29, 0), 0.072)], where("up", "UpperArmL"))
-    round_off([((s_ * 0.10, 0.345, 0.012), 0.080) for s_ in (-1, 1)], where("up", "Torso"))
+            o.matrix_world = shapes.TO_BLENDER @ base @ shapes.TO_BLENDER.inverted()
+            into.append(o)
+    for name in obs:
+        if name not in free and name not in ("Thigh", "Shin", "Foot"):
+            copied(name, put("up", name), stood)
+        if name in ("UpperArm", "Forearm"):
+            copied(name, put("up", name + "L", OVER), stood)
+    hand = []
+    for name in ("Hand", "Fingers", "Thumb"):
+        copied(name, put("up", name + "L", OVER), hand, True)
+    round_off([((0, -0.005, 0), 0.066), ((-0.006, -0.29, 0), 0.070)], where("up", "UpperArmL"), stood)
+    # It has drawn its shoulders in: from the side of its neck one slope goes down over each, and its back is round.
+    slope = [((s_ * x, y, z), r_) for s_ in (-1, 1) for x, y, z, r_ in ((0.045, 0.442, 0.014, 0.060), (0.085, 0.412, 0.004, 0.068), (0.125, 0.380, -0.012, 0.072), (0.160, 0.352, -0.028, 0.072))]
+    round_off([*slope, ((0, 0.340, 0.066), 0.100), ((0, 0.235, 0.066), 0.105), ((-0.06, 0.290, 0.050), 0.105), ((0.06, 0.290, 0.050), 0.105)], where("up", "Torso"), stood)
     bpy.context.view_layer.update()
     body = drape.filled(drape.solid(stood, "body", faces=12000, fat=0.012))
-    hand_ = drape.solid(hand, "hand", voxel=0.006, faces=2500, fat=0.008)
-    for o in hand:
-        bpy.data.objects.remove(o)
-    # The arm that moves: two stiff lengths, each on its own joint.
-    arm = {}
-    for joint, parts in (("UpperArm", ("UpperArm",)), ("Forearm", ("Forearm", "Hand", "Fingers", "Thumb"))):
-        some = []
-        base = where("up", joint).inverted()
+    hand_ = drape.filled(drape.solid(hand, "hand", voxel=0.006, faces=2500, fat=0.004))
+    stood += hand
+    # And what moves: the arm in two stiff lengths, and either leg in one, each on its own joint.
+    limbs = {}
+    for joint, parts in (("UpperArm", ("UpperArm",)), ("Forearm", ("Forearm", "Hand", "Fingers", "Thumb")), ("Thigh", ("Thigh", "Shin", "Foot")), ("ThighL", ("Thigh", "Shin", "Foot"))):
+        some, base, left = [], where("up", joint).inverted(), joint[-1] == "L"
         for n in parts:
-            copied(obs[n], shapes.TO_BLENDER @ base @ where("up", n) @ shapes.TO_BLENDER.inverted(), some)
-        base_into = some
-        round_off([((0, -0.005, 0), 0.072), ((0.006, -0.29, 0), 0.050)] if joint == "UpperArm" else [((0, 0, 0), 0.050)], Matrix.Identity(4))
+            copied(n, shapes.TO_BLENDER @ base @ where("up", n + "L" * left) @ (OVER if left else Matrix.Identity(4)) @ shapes.TO_BLENDER.inverted(), some)
+        round_off({"UpperArm": [((0, -0.005, 0), 0.066), ((0.006, -0.29, 0), 0.050)], "Forearm": [((0, 0, 0), 0.050)]}.get(joint, []), Matrix.Identity(4), some)
         bpy.context.view_layer.update()
-        arm[joint] = drape.filled(drape.solid(some, joint + "_solid", faces=2500, fat=0.026 if joint == "UpperArm" else 0.044))
+        limbs[joint] = drape.filled(drape.solid(some, joint + "_solid", faces=2500, fat={"UpperArm": 0.022, "Forearm": 0.040}.get(joint, 0.014)))
         stood += some
     for o in stood:
         bpy.data.objects.remove(o)
-    put = lambda pose, joint: shapes.TO_BLENDER @ where(pose, joint) @ shapes.TO_BLENDER.inverted()
     # When each of them is reached, and when it has come to rest there.
-    ORDER, PLACED, STILL = ("up", *(w + "_" for w in RAISED if "QUICK" not in os.environ)), 150, 60
+    ORDER, PLACED, STILL = ("up", *(p for p in (*(f"step{a}" for a in STEPS), *(w + "_" for w in RAISED)) if "QUICK" not in os.environ)), 170, 50
     times, f = {}, PLACED
     for k, pose in enumerate(ORDER):
         f += 0 if k == 0 else 35
-        times[pose] = (f, f + STILL)
-        f += STILL
-    stood_at = {(joint, pose): put(pose, joint).decompose()[:2] for joint in arm for pose in ORDER}
+        times[pose] = (f, f + STILL + (30 if k == 0 else 0))
+        f = times[pose][1]
+    stood_at = {(joint, pose): put(pose, joint).decompose()[:2] for joint in limbs for pose in ORDER}
 
     def eased(f, stops):
         """Between which two of these frames it is, and how far on its way."""
@@ -628,7 +694,7 @@ def wrapped(obs, fine=0.032):
         t = (f - stops[k]) / (stops[k + 1] - stops[k])
         return k, k + 1, t * t * (3 - 2 * t)
 
-    def arm_at(joint, f):
+    def limb_at(joint, f):
         poses = [p for p in ORDER for _ in (0, 1)]
         i, j, t = eased(f, [g for p in ORDER for g in times[p]])
         (a, p), (b, q) = stood_at[joint, poses[i]], stood_at[joint, poses[j]]
@@ -636,49 +702,62 @@ def wrapped(obs, fine=0.032):
     trees = {}
     for pose in ORDER:
         verts, faces = [], []
-        for o, m in ((body, body.matrix_world), *((o, put(pose, j)) for j, o in arm.items())):
+        for o, m in ((body, body.matrix_world), (hand_, hand_.matrix_world), *((o, put(pose, j)) for j, o in limbs.items())):
             faces += [[len(verts) + i for i in p.vertices] for p in o.data.polygons]
             verts += [m @ v.co for v in o.data.vertices]
         trees[pose] = drape.BVHTree.FromPolygons(verts, faces)
-    # Its long edge, from the corner in its fist round the back of its neck and down to the fist again, over the other.
-    nape = (0.0, 1.424, 0.066)
-    right = [(0.066, 1.414, 0.036), (0.064, 1.392, -0.044), (0.012, 1.352, -0.108), (-0.030, 1.280, -0.152), (-0.040, 1.194, -0.172)]
-    left = [(-0.066, 1.414, 0.036), (-0.064, 1.392, -0.046), (-0.016, 1.360, -0.120), (-0.036, 1.314, -0.176), (-0.080, 1.254, -0.224), (-0.078, 1.190, -0.284), (-0.036, 1.128, -0.272), (0.016, 1.066, -0.246)]
+    # Its long edge, from the back of its neck down either side to the fist, through that and on; the neck's part of it is on the joint of the torso.
+    torso, palm = where("up", "Torso"), where("up", "HandL") @ OVER
+    grasp = lambda z, x=0.0, y=0.0: palm @ Vector((GRASP[0] + x, GRASP[1] + y, z))
+    nape = torso @ Vector((0.0, 0.488, 0.078))
+    sides = {s_: [torso @ Vector((s_ * x, y, z)) for x, y, z in ((0.074, 0.482, 0.046), (0.094, 0.450, -0.034), (0.062, 0.372, -0.120))] for s_ in (1, -1)}
+    into = lambda y: [grasp(z, 0.0, y) for z in (-0.062, -0.030, 0.0, 0.030, 0.060)]
+    hangs = grasp(0.060) - Vector((0, 0.10, -0.012))
+    right, left = [*sides[1], *into(0.007)], [*sides[-1], *into(-0.007), hangs, hangs - Vector((0.004, 0.09, 0))]
     n, m = round(DEEP_ / fine) + 1, round(ROUND / fine) + 1
     long = lambda line: along([nape, *line], 9)[1]
-    tail = round(0.34 / fine)  # of the right one, below the fist, under the left
-    mid = tail + round(long(right) / fine)
+    tail = round(float(os.environ.get("TAIL", 0.40)) / fine)  # of the right one, below the fist, under the left
+    down = round(0.060 / fine)  # from the middle of the fist to where it comes out below
+    mid = tail - down + round(long(right) / fine)
     end = mid + round(long(left) / fine)
-    fist = end - round(0.16 / fine)
+    fist = end - down - round((long(left) - long(left[:-2])) / fine)
+    tail -= down  # where what is held of it begins, below
 
     def drawn(line, count):
         """So many threads of it along this line from its first place on, as far apart as they are woven, however long the line is."""
         q, far = along(line, 400)
         return [q[min(round(k * fine / far * 399), 399)] for k in range(count + 1)] if far > (count + 0.5) * fine else along(line, count + 1)[0]
     both = lambda r, l, o=nape: [*drawn([o, *r], mid - tail)[::-1], *drawn([o, *l], end - mid)[1:]]
-    BUNCH, HEM = 3, ((12, 0), (13, 0), (14, 0))  # the fold that stands up behind its neck; and where the short edge lies on its arm
-    # And what else of it is in that fist, from where the edge is: a good handful of each side, laid in pleats, so that folds run out from there.
-    GRIP = {(k + 1, tail): (0.012 + 0.008 * (k % 4 > 1), -0.006 - 0.004 * k, 0.006 * (k % 2)) for k in range(1, 6)}
-    GRIP |= {(k + 1, fist): (-0.008 - 0.008 * (k % 4 > 1), -0.010 - 0.005 * k, -0.004 * (k % 2)) for k in range(1, 9)}
-    neckwards = range(mid - 2, mid + 3)
-    rows = [[Vector(((mid - i) * fine, 1.50, 0.09 + j * fine)) for i in range(m)] for j in range(n)]
+    # What else of it is in that fist, from where the edge is: a good handful of either side, laid in pleats, so that folds run out from there.
+    GRIP = {}
+    for c, away, out_, many in ((tail + down, 1, 0.004, 7), (fist, -1, -0.004, 9)):
+        for up in range(-down, down + 1):  # threads along the hand, the upper ones towards the neck
+            for k in range(1, many - abs(up) * 2):
+                GRIP[k, c + up * away] = grasp(-up * fine, out_ + 0.007 * (1 if k % 2 else -1), 0.018 * away - away * 0.030 * k / many)
+    BUNCH = 3  # the fold that stands up behind its neck; and where the short edge lies on its arm
+    HEM = tuple((round(far / fine), 0) for far in (0.440, 0.470, 0.500))
+    neckwards = range(mid - 3, mid + 4)
+    rows = [[Vector(((mid - i) * fine, 1.50, 0.12 + j * fine)) for i in range(m)] for j in range(n)]
 
-    def held(line, bunch, hem):
+    def held(line, bunch, hem, grip):
         got = {(0, tail + i): q for i, q in enumerate(line)}
-        got |= {(BUNCH, i): line[i - tail] + Vector(bunch) + Vector(((mid - i) * 0.012, 0, 0)) for i in neckwards}
-        got |= {(j, i): line[i - tail] + Vector(q) for (j, i), q in GRIP.items()}
+        got |= {(BUNCH, i): line[i - tail] + Vector(bunch) + Vector(((mid - i) * 0.008, 0, 0)) for i in neckwards}
+        # Before it is in the hand it hangs behind the edge it goes with, a little apart.
+        got |= {(j, i): q if grip else line[i - tail] + Vector((0.0, -0.004 * j, 0.010 * j)) for (j, i), q in GRIP.items()}
         return got | {q: Vector(p) for q, p in zip(HEM, hem)}
     lies = [Vector(q) for q in ((0.022, -0.238, -0.064), (0.050, -0.242, -0.056), (0.070, -0.246, -0.032))]  # on its upper arm, and it goes where that goes
     on_arm = lambda pose: [where(pose, "UpperArm") @ q for q in lies]
-    out_ = lambda q: [Vector(q) + Vector((0.25, -0.95, 0.15)).normalized() * fine * j + Vector((0, 0, 0.032 * i)) for j, i in HEM]
+    out = lambda q: [Vector(q) + Vector((0.25, -0.95, 0.15)).normalized() * fine * j + Vector((0, 0, 0.032 * i)) for j, i in HEM]
     # Laid over both shoulders from behind and let hang there; then both ends brought round, and shut.
     wide = [(0.20, 1.50, 0.05), (0.42, 1.45, 0.0), (0.60, 1.30, -0.05), (0.64, 1.05, -0.10)]
-    near_r, near_l = [(0.14, 1.47, -0.03), (0.24, 1.39, -0.20), (0.14, 1.26, -0.36)], [(-0.14, 1.47, -0.03), (-0.32, 1.38, -0.22), (-0.30, 1.24, -0.44), (-0.12, 1.10, -0.48)]
+    near_r, near_l = [(0.14, 1.47, -0.08), (0.26, 1.37, -0.26), (0.14, 1.22, -0.42)], [(-0.14, 1.47, -0.08), (-0.34, 1.36, -0.28), (-0.30, 1.20, -0.50), (-0.12, 1.06, -0.52)]
     a, b, path = both(wide, [(-x, y, z) for x, y, z in wide], (0, 1.50, 0.07)), both(near_r, near_l, (0, 1.47, 0.07)), both(right, left)
-    path = [Vector(q) for q in drape.clear_of(drape.np.array([[tuple(q) for q in path]]), drape.tree(body), 0.006)[0]]
-    moves = [(g, held(a, (0, 0.0, fine * BUNCH), out_(a[0]))) for g in (35, 65)] + [(105, held(b, (0, 0.0, 0.08), [Vector(q) + Vector((0.05, 0.03, -0.05)) for q in on_arm("up")]))]
+    ends = tail + 2 * down + 1, fist - down - 1  # what of the edge is not in the fist
+    path = [Vector(q) if ends[0] <= tail + i <= ends[1] else p for i, (p, q) in enumerate(zip(path, drape.clear_of(drape.np.array([[tuple(q) for q in path]]), drape.tree(body), 0.006)[0]))]
+    moves = [(g, held(a, (0, 0.0, fine * BUNCH), out(a[0]), False)) for g in (35, 65)] + [(110, held(b, (0, 0.0, 0.08), [Vector(q) + Vector((0.05, 0.03, -0.05)) for q in on_arm("up")], False))]
+    moves += [(140, held(path, (0, 0.006, 0.050), on_arm("up"), False))]
     for pose in ORDER:
-        moves += [(g, held(path, (0, 0.004, 0.058), on_arm(pose))) for g in times[pose]]
+        moves += [(g, held(path, (0, 0.006, 0.050), on_arm(pose), True)) for g in times[pose]]
 
     def pins(f):
         i, j, t = eased(f, [1, *[g for g, _ in moves]])
@@ -687,62 +766,55 @@ def wrapped(obs, fine=0.032):
             a = {(r, c): rows[r][c] for r, c in b}
         return {q: Vector(a[q]).lerp(Vector(b[q]), t) for q in b}
     still = Matrix.Identity(4)
-    solids = [(drape.tree(body), lambda f: still), *((drape.tree(o), lambda f, j=j: arm_at(j, f)) for j, o in arm.items())]
-    got = drape.settle(rows, fine, solids, pins, int(os.environ.get("AT", f)), [int(os.environ.get("AT", times[p][1])) for p in ORDER], pull=PULL, stiff=STIFF, slant=SLANT)
-    # A hand holds more than one thread at a time: what lies about each place that is held goes along with it.
-    soft = drape.np.zeros((n, m, 1))
-    for r, c in (*GRIP, *HEM):
+    solids = [(drape.tree(body), lambda f: still), (drape.tree(hand_), lambda f: still), *((drape.tree(o), lambda f, j=j: limb_at(j, f)) for j, o in limbs.items())]
+    got = drape.settle(rows, fine, solids, pins, int(os.environ.get("AT", f)), [int(os.environ.get("AT", times[p][1])) for p in ORDER], pull=PULL, stiff=STIFF, slant=SLANT, apart=fine * 0.8)
+    # What lies about each place that is held goes along with it a little; what is in the fist stays as the hand has it.
+    soft, shut = drape.np.zeros((n, m, 1)), drape.np.zeros((n, m, 1))
+    for r, c in HEM:
         j, i = drape.np.ogrid[:n, :m]
-        soft = drape.np.maximum(soft, drape.np.exp(-((j - r) ** 2 + (i - c) ** 2) / 3.0)[..., None])
-    got = [drape.smoothed(g, 2) for g in got]
-    got = [g * (1 - soft) + drape.smoothed(g, 9) * soft for g in got]
-    got = [drape.clear_of(g, trees[p], 0.005, 3) for g, p in zip(got, ORDER)]
-    # The right edge is in that fist; the left one goes over the back of it, whichever side of it was nearer.
-    fist_, out = drape.tree(hand_), Vector((-0.45, 0, -0.9)).normalized()
-    turned, wrist = shapes.TO_BLENDER.to_3x3() @ out, where("up", "HandL").translation
-    for last in (False, False, True):
-        for g in got:
-            left = g[:, mid + 5:]
-            for q in (q for row in left for q in row if (Vector(q) - wrist).length < 0.12):
-                spot, _, _, far = fist_.ray_cast(shapes.TO_BLENDER @ (Vector(q) + out * 0.2), -turned, 0.2 + 0.014)
-                if spot is not None and far > 0.05:
-                    q[:] = shapes.TO_BLENDER.inverted() @ spot + out * 0.015
-            if last:
-                continue
-            near = drape.np.exp(-(drape.np.linalg.norm(left - drape.np.array(wrist), axis=2) / 0.10) ** 2)[..., None]
-            g[:, mid + 5:] = left * (1 - near) + drape.smoothed(left, 2) * near
-    for o in (body, hand_, *arm.values()):
+        soft = drape.np.maximum(soft, drape.np.exp(-((j - r) ** 2 + (i - c) ** 2) / 4.0)[..., None])
+    for r, c in (*GRIP, *((0, i) for i in range(tail, end + 1) if not ends[0] <= i <= ends[1])):
+        shut[r, c] = 1
+    got = [g * shut + drape.smoothed(g, 1) * (1 - shut) for g in got]
+    got = [g * (1 - soft) + drape.smoothed(g, 6) * soft for g in got]
+    # Wool this thick keeps the folds the fist makes in it a good way out, deeper than threads this coarse would lay them.
+    got = [g * shut + drape.gathered(g, ROUND, DEEP_, [((tail + down) * fine, 0.0), (fist * fine, 0.0)], 0.013, 0.20, (9, 14)) * (1 - shut) for g in got]
+    got = [g * shut + drape.clear_of(g, trees[p], 0.005, 3) * (1 - shut) for g, p in zip(got, ORDER)]
+    # A step moves the cloth below its hips, and nothing above.
+    low = drape.np.clip((1.02 - got[0][..., 1:2]) / 0.22, 0, 1)
+    got = [got[0] + (g - got[0]) * low * low * (3 - 2 * low) if p.startswith("step") else g for g, p in zip(got, ORDER)]
+    for o in (body, hand_, *limbs.values()):
         bpy.data.objects.remove(o)
-    far = [forward(p) for p in ORDER]
-    for p in [p for p in POSES if p == "up" or p[-1] == "_" or p.startswith("stride")]:
+    far = [forward(p) for p in ORDER if not p.startswith("step")]
+    for p in [p for p in POSES if p == "up" or p[-1] == "_" or p.startswith("step")]:
         del POSES[p]
-    hang = drape.np.array(where("stand", "Torso").translation)
-    return [g - hang for g in got], far, [(i * fine, j * fine) for j, i in ((0, tail), (0, fist), (HEM[1]))]
+    back = drape.np.array([tuple(r) for r in torso.inverted()])
+    return [g @ back[:3, :3].T + back[:3, 3] for g in got], far, [(i * fine, j * fine) for j, i in ((0, tail + down), (0, fist), (HEM[1]))]
 
 
 def handful(p):
     """What of it is in the fist: both edges, taken up in pleats. It goes in under the thumb and out below the little finger, and stands up out of
-    the fist by a few fingers' breadth, the way cloth does that is held tight. On the joint of the torso, as the rest."""
-    hand_, hang, w = where("stand_wrapped", "HandL") @ OVER, where("stand_wrapped", "Torso").inverted(), 30
+    the fist by the breadth of a hand, the way cloth does that is held tight. On the joint of the torso, as the rest."""
+    hand_, hang, w = where("stand_wrapped", "HandL") @ OVER, where("stand_wrapped", "Torso").inverted(), 40
     # Along the hollow of the hand, from below: how far along, how fat, how deep its pleats; then the way it falls over at the top, and back in.
-    line = [(0.066, 0.026, 0.26), (0.030, 0.021, 0.16), (-0.030, 0.021, 0.16), (-0.050, 0.023, 0.20), (-0.060, 0.027, 0.24), (-0.070, 0.032, 0.28), (-0.077, 0.033, 0.28)]
-    inside = [(-0.076, 0.026, 0.30), (-0.066, 0.018, 0.26), (-0.056, 0.009, 0.16)]
+    line = [(0.136, 0.014, 0.30), (0.118, 0.026, 0.36), (0.092, 0.033, 0.36), (0.066, 0.027, 0.28), (0.044, 0.019, 0.16), (0.0, 0.017, 0.10), (-0.044, 0.018, 0.14), (-0.060, 0.023, 0.24), (-0.076, 0.030, 0.32), (-0.094, 0.036, 0.36), (-0.106, 0.036, 0.36)]
+    inside = [(-0.103, 0.027, 0.42), (-0.086, 0.017, 0.36), (-0.070, 0.008, 0.16)]
     rows, long, was = [], 0.0, None
     for z, r, deep in line + inside:
-        up = max(0.0, -z - 0.045)
-        c = Vector((-0.034 + up * 0.55, -0.055 - up * 0.10, z))
+        up = max(0.0, -z - 0.050)
+        c = Vector((GRASP[0] + up * 0.25, GRASP[1] - up * 0.45, z))
         ring_ = []
         for k in range(w):
             a = k * math.tau / w
-            wave = math.sin(a * 7 + z * 11) * 0.50 + math.sin(a * 4 + 1.3 - z * 14) * 0.34 + math.sin(a + 0.5) * 0.16
+            wave = math.sin(a * 6 + z * 9) * 0.52 + math.sin(a * 4 + 1.3 - z * 14) * 0.32 + math.sin(a + 0.5) * 0.16
             q = r * (1 + deep * wave)
-            ring_.append(hang @ (hand_ @ (c + Vector((q * math.cos(a) * 0.92, q * math.sin(a), 0.010 * math.sin(a * 2 + 0.6) * min(1, up / 0.05))))))
+            ring_.append(hang @ (hand_ @ (c + Vector((q * math.cos(a) * 0.80, q * math.sin(a) * 1.15, 0.016 * math.sin(a * 2 + 0.6) * min(1, up / 0.05))))))
         middle = hang @ (hand_ @ c)
         long += (middle - was).length if was else 0.0
         was = middle
         rows.append((ring_, long, middle))
     vs = [[p.bm.verts.new(q) for q in ring_] for ring_, _, _ in rows]
-    slot, turned = p._slot("wool_oat_held"), len(line)
+    slot, over = p._slot("wool_oat_held"), len(line)
     for j in range(len(rows) - 1):
         for k in range(w):
             n = (k + 1) % w
@@ -750,7 +822,7 @@ def handful(p):
             f.material_index, f.smooth = slot, True
             f.normal_update()
             c = f.calc_center_median()
-            out = (c - (rows[j][2] + rows[j + 1][2]) / 2) * (1 if j < turned - 1 else -1) if j != turned - 1 else rows[turned - 1][2] - rows[0][2]
+            out = (c - (rows[j][2] + rows[j + 1][2]) / 2) * (1 if j < over - 1 else -1) if j != over - 1 else rows[over - 1][2] - rows[0][2]
             p.inward.append((f, c + out))
             p.lay(f, [(i * 0.0075, rows[y][1]) for i, y in ((k, j), (k + 1, j), (k + 1, j + 1), (k, j + 1))])
 
@@ -784,13 +856,19 @@ def lie(ob, pose, far):
     keys, a = ob.data.shape_keys.key_blocks[1:], forward(pose)
     if not keys:
         return
-    said = [(float(k.name[4 if k.name[:4] == "bent" else 3:]) / 10, k.name[:4] == "bent", k) for k in keys]
+    said = [(k.name.rstrip("-0123456789"), k) for k in keys]
+    said = [(what, float(k.name[len(what):]) / 10, k) for what, k in said]
     share = min(max((bend(pose) - bend("stand_wrapped")) / (bend("holds") - bend("stand_wrapped")), 0), 1)
+    apart = (POSES[pose].get("Thigh", (0, 0, 0))[0] - POSES[pose].get("ThighL", (0, 0, 0))[0]) / 2
     for k in keys:
-        k.value = 0
-    for row, on in (([(far[0], None), *((q, k) for q, b, k in said if not b)], 1 - share), ([(q, k) for q, b, k in said if b or q > forward("holds") - 1], share)):
+        k.value, k.slider_min = 0, -1
+    rows = (([(far[0], None), *((q, k) for w, q, k in said if w == "arm")], 1 - share, a), ([(q, k) for w, q, k in said if w == "bent" or w == "arm" and q > forward("holds") - 1], share, a),
+            ([(0.0, None), *((q, k) for w, q, k in said if w == "step")], 1, apart))
+    for row, on, at_ in rows:
+        if len(row) < 2:
+            continue
         row.sort(key=lambda w: w[0])
-        x = min(max(a, row[0][0]), row[-1][0])
+        x = min(max(at_, row[0][0]), row[-1][0])
         i = next(i for i in range(len(row) - 1) if x <= row[i + 1][0])
         t = (x - row[i][0]) / (row[i + 1][0] - row[i][0])
         for (_, k), much in ((row[i], 1 - t), (row[i + 1], t)):
@@ -851,7 +929,7 @@ def main(out):
         (low, high), (ways, far, held) = blanket("S1_Blanket", thrown(obs), DARN), wrapped(obs)
         cape, cape_high = standing(ways, held, DARN_UP)
         every = [*obs.values(), low, cape]
-        for ob in every:
+        for ob in (ob for ob in every if ob is not obs["Fingers"]):  # what cannot be seen of those open can be when they close
             only_seen([ob], round_about(ob), keep=("mark",), backs=False)
         size = PAGES["sitter"][0]
         wide = lay_out(every, size)
@@ -860,7 +938,9 @@ def main(out):
             ob["page"], ob["dots"], ob["across"] = "sitter", size, wide
             print(f"{ob.name}: {sum(len(f.vertices) - 2 for f in ob.data.polygons)} triangles", flush=True)
         # It gathers dust standing, both arms on; and its blanket by itself, for it may be taken off.
-        stand(obs, "stand")
+        bpy.data.objects.remove(next(o for o in stand(obs, "stand") if o.name == "S1_FingersNow"))
+        obs["Fingers"].hide_render = False
+        drape.ways_of(obs["Fingers"], CURLS)
         for k, lot in enumerate(((low, high), (cape, cape_high)), 1):
             for ob in lot:
                 ob.matrix_world = Matrix.Translation((5 * k, 0, 0)) @ ob.matrix_world
