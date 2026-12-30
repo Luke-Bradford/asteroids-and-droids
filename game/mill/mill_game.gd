@@ -149,6 +149,8 @@ var _assayed := 0.0
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; get_tree().physics_interpolation = true
+	if sandbox: settings.fullscreen = false; settings.quality = int(OS.get_environment("AAD_QUALITY")) if OS.has_environment("AAD_QUALITY") else 2
+	Pages.small = settings.quality == 0
 	add_child(hud); hud.title = "HARROW\nWaking"; hud.quiet = false; await get_tree().process_frame; await get_tree().process_frame
 	sim.start(MillMap.GYRE_READY, int(OS.get_environment("AAD_DEALS")) if sandbox else randi()); var link := MillLink.now; var aboard := link != null and not link.host and not link.whole.is_empty()
 	if aboard: sim.acting = 1; aboard = sim.restore(link.whole.get("save")); if not aboard: sim = MillSim.new(); sim.start(); _left = "What the ship says makes no sense."
@@ -351,7 +353,6 @@ func _capture() -> void: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _drag_lo
 
 
 func _apply() -> void:
-	if sandbox: settings.fullscreen = false; settings.quality = int(OS.get_environment("AAD_QUALITY")) if OS.has_environment("AAD_QUALITY") else 2
 	settings.apply(get_viewport(), world.environment, sun); eye.tune(settings.eye, settings.quality); world.environment.ssr_enabled = false; sun.shadow_enabled = true; rock.shade_finely(settings.quality > 0); get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][settings.quality], settings.quality < 2)
 	RenderingServer.environment_set_volumetric_fog_volume_size([48, 96, 160][settings.quality], [48, 64, 128][settings.quality]); RenderingServer.voxel_gi_set_quality(RenderingServer.VOXEL_GI_QUALITY_HIGH if settings.quality == 2 else RenderingServer.VOXEL_GI_QUALITY_LOW); RenderingServer.gi_set_use_half_resolution(settings.quality < 2)
 
