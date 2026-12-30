@@ -55,9 +55,9 @@ func setup(g: MillGame) -> void:
 
 ## What hangs behind her deck, where only the dark sees it; and over the deck, for those who are not on it, the shade.
 func _build() -> void:
-	_built = true; _hull = MillParasolOutside.new(); _all.add_child(_hull); var p := PlaneMesh.new(); p.size = Vector2.ONE * MillGlare.OVER * 2.0
-	var film := MeshInstance3D.new(); film.mesh = p; film.position = Vector3(0, MillGlare.HIGH, 0); film.material_override = game.parasol._skin_paint; film.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _shade.add_child(film); game.parasol.told_skin()
-	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillParasol.LIE.inverse(), MillParasol.LIE.inverse() * (MillYards.SHIP - MillParasol.PLACE)); _all.add_child(_ship)
+	_hull = MillParasolOutside.new(); _all.add_child(_hull); await game.ahead.breath(); var p := PlaneMesh.new(); p.size = Vector2.ONE * MillGlare.OVER * 2.0
+	var film := MeshInstance3D.new(); film.mesh = p; film.position = Vector3(0, MillGlare.HIGH, 0); film.material_override = game.parasol._skin_paint; film.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _shade.add_child(film); game.parasol.told_skin(); await game.ahead.breath()
+	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillParasol.LIE.inverse(), MillParasol.LIE.inverse() * (MillYards.SHIP - MillParasol.PLACE)); _all.add_child(_ship); _built = true
 
 
 func step() -> void: pass
@@ -72,7 +72,7 @@ func show_as(dt: float) -> void:
 	_wash.visible = _is == "lee"
 	if not visible: game.parasol.from_afar(null); return
 	var near := here or off.length() < FULL; if not near: game.parasol.from_afar(null)
-	if near and not _built: _build(); game.parasol.readies()
+	if near and not _built: game.ahead.now(self); game.parasol.readies()
 	transform = Transform3D(Basis.IDENTITY, MillParasol.AT) if here else Transform3D(MillParasol.LIE, MillParasol.PLACE + off); _all.visible = near; _speck.visible = not near
 	var eye := get_viewport().get_camera_3d().global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far))

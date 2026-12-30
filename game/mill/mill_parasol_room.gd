@@ -10,6 +10,8 @@ const WARM := Color(1.0, 0.95, 0.88)
 ## cannot be got through a slit sixty metres up. How high, how much it takes in either way, and how bright full sun is there.
 const UP := 120.0
 const TAKES := 25.5
+## Points along each side of the slide in the lamp.
+const SLIDE := 256
 const BRIGHT := 14.0
 ## How a sheet is held: low and before one to send light, or flat overhead.
 const LOW := -0.72
@@ -82,8 +84,8 @@ func held(t: MillItem) -> Variant:
 # --- as it is built ---------------------------------------------------------------------------------
 
 func _build() -> void:
-	var held := _wants.map(func(f: String) -> Resource: return ResourceLoader.load_threaded_get(f)); _built = true; _looks = MillParasolDeck.new(_seen, _hub); _solids(); _light(); _looks.build(_lever, _door, _drum); for n: GeometryInstance3D in _seen.find_children("*", "GeometryInstance3D", true, false): if n.layers == 1: _plain.append(n)
-	var a := Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = MillParasol.SPACE.size; c.shape = x; a.add_child(c); a.position = MillParasol.SPACE.get_center(); a.priority = 3; a.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; a.gravity = 0.0; a.collision_mask = 2 | 8; a.collision_layer = 0; add_child(a)
+	var held := _wants.map(func(f: String) -> Resource: return ResourceLoader.load_threaded_get(f)); _looks = MillParasolDeck.new(_seen, _hub); await game.ahead.breath(); _solids(); await game.ahead.breath(); _light(); await _looks.build(game.ahead, _lever, _door, _drum); for n: GeometryInstance3D in _seen.find_children("*", "GeometryInstance3D", true, false): if n.layers == 1: _plain.append(n)
+	var a := Area3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = MillParasol.SPACE.size; c.shape = x; a.add_child(c); a.position = MillParasol.SPACE.get_center(); a.priority = 3; a.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE; a.gravity = 0.0; a.collision_mask = 2 | 8; a.collision_layer = 0; add_child(a); _built = true
 
 
 func _box(from: Vector3, to: Vector3, paint: String, on: Node3D = _seen, solid := true) -> MeshInstance3D:
@@ -184,11 +186,21 @@ func _light() -> void:
 	_glow = OmniLight3D.new(); _glow.position = Vector3(middle, 3.0, 0); _glow.light_color = WARM; _glow.light_energy = 1.1; _glow.omni_range = 24.0; _glow.omni_attenuation = 1.2; _glow.light_specular = 0.0; _glow.light_cull_mask = ~(MillParasolDeck.LAYER | MillParasolDeck.INSIDE | MillParasolOutside.LAYER); _hub.add_child(_glow)
 
 
+## One row of it: how much of the sun gets by at each point.
+static func _row(g: MillGlare, b: int) -> PackedByteArray:
+	var out := PackedByteArray(); out.resize(SLIDE); var middle := (MillGlare.IN + MillGlare.OUT) * 0.5; var half := SLIDE * 0.5
+	for a in SLIDE: out[a] = roundi(clampf(g._through(Vector2(middle + ((a + 0.5) / half - 1.0) * TAKES, ((b + 0.5) / half - 1.0) * TAKES), MillGlare.BLURS * MillGlare.HIGH), 0.0, 1.0) * 255.0)
+	return out
+
+
 ## The slide in the lamp: the tear, and whatever holes there are, as they are now.
 func _slide() -> void:
 	var g := game.sim.parasol.glare; var now := [snappedf(g.laced, 0.001), g.holes.duplicate()]; if now == _drawn: return
-	_drawn = now; var i := Image.create(256, 256, true, Image.FORMAT_L8); var middle := (MillGlare.IN + MillGlare.OUT) * 0.5; var was := g.turn; g.turn = 0.0
-	for a in 256: for b in 256: i.set_pixel(a, b, Color.WHITE * g._through(Vector2(middle + ((a + 0.5) / 128.0 - 1.0) * TAKES, ((b + 0.5) / 128.0 - 1.0) * TAKES), MillGlare.BLURS * MillGlare.HIGH))
+	# It is drawn anew at every pull of the cord, and is four pictures' work for one: so each row is given to whoever is free, and all are waited for.
+	_drawn = now; var was := g.turn; g.turn = 0.0; var rows: Array[PackedByteArray] = []; rows.resize(SLIDE)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(b: int) -> void: rows[b] = _row(g, b), SLIDE, -1, true))
+	var all := PackedByteArray(); for r in rows: all.append_array(r)
+	var i := Image.create_from_data(SLIDE, SLIDE, false, Image.FORMAT_L8, all)
 	# The last slide is held until the lamp has let go of it, or the engine looks for it when it is gone.
 	g.turn = was; i.generate_mipmaps(); var last := _shaft.light_projector; _shaft.light_projector = ImageTexture.create_from_image(i); last = null
 	told_skin(); _cords.multimesh.visible_instance_count = roundi(g.laced * STITCHES)
@@ -201,7 +213,7 @@ func told_skin() -> void: var g := game.sim.parasol.glare; MillShade.fits(_skin_
 # --- as it is lived in ------------------------------------------------------------------------------
 
 func step(dt: float) -> void:
-	if not _built and anybody(): _build()
+	if not _built and anybody(): game.ahead.now(self)
 	if _built and not here() and game.body.position.distance_to(MillParasol.AT) < MillParasol.STRAYS: game.wake_at(WAKES, "Your line wound you back.")
 	if not anybody(): return
 	var p := game.sim.parasol; for id: int in game.sim.items: if game.sim.items[id].kind == MillParasol.FOIL and not game.things.has(id) and not game.follows() and game.sim.items[id].where == "world": game._embody(id)
@@ -259,13 +271,13 @@ func readies() -> void:
 
 
 ## And now build her, a quarter of a second's work: while she is still small and far, and not under somebody's feet.
-func built() -> void: if not _built: _build()
+func built() -> void: game.ahead.now(self)
 
 
 ## Somebody is on the way here and can see her: `lies` is how she lies out there. Or nobody is, and it is null.
 func from_afar(lies: Variant) -> void:
 	_from_afar = lies; if lies == null: return
-	if not _built: _build()
+	game.ahead.now(self)
 	if not _afar or not visible: show_as(0.0)
 
 
