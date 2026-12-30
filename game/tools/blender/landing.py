@@ -402,11 +402,23 @@ def panel():
         for s in (-1, 1):
             p.slab("bronze", at(-0.17, 1.02 + y, 0.215, 0, FACE), [(s * 0.060, -0.065), (s * 0.074, -0.065), (s * 0.074, 0.055), (s * 0.052, 0.075), (s * 0.048, 0.060), (s * 0.060, 0.040)][::s], 0.030, 0.002)
         p.box("bronze", at(-0.17, 1.02 + y, 0.156), (0.13, 0.034, 0.014), 0.003)
-    # The lever's plate, yellow because a hand goes there, on a dark block with the slot through both.
-    loft(p, "cast_dark", at(0.165, 1.02, 0.194), [(0.250, 0.430, 0.014, 0.0), (0.250, 0.430, 0.014, 0.044)], n=3)
-    slot = [(x + 0.015, y) for x, y in rounded(0.052, 0.320, 0.025, 4)]
-    p.box("shadow", at(0.18, 1.02, 0.2385), (0.060, 0.330, 0.002), 0)
+    # The lever's plate, yellow because a hand goes there, on a dark block. The slot goes through both, with a plate of steel round it for what rubs, and
+    # in it one can see the jaws the lever's blade closes on. A bar in rubber at each end is what it comes to rest against.
+    slot = [(x + 0.015, y) for x, y in rounded(0.064, 0.330, 0.030, 5)]
+    pierced(p, "cast_dark", at(0.165, 1.02, 0.216), rounded(0.250, 0.430, 0.014, 3), [slot], 0.044, 0.003)
+    p.box("shadow", at(0.18, 1.02, 0.1955), (0.070, 0.336, 0.002), 0)
     pierced(p, "mill_yellow", at(0.165, 1.02, 0.2425), rounded(0.236, 0.416, 0.010, 3), [slot], 0.005, 0.001)
+    pierced(p, "steel", at(0.18, 1.02, 0.2465), rounded(0.092, 0.372, 0.012, 3), [rounded(0.060, 0.326, 0.0285, 5)], 0.003, 0.0006)
+    for t in (-1, 1):
+        for s in (-1, 1):
+            p.box("bronze", at(0.18 + s * 0.0088, 1.02 + t * 0.042, 0.211), (0.0055, 0.036, 0.030), 0.001)
+            p.box("steel", at(0.18 + s * 0.040, 1.02 + t * 0.066, 0.2745), (0.005, 0.030, 0.053), 0.001)
+            p.box("steel", at(0.18 + s * 0.0510, 1.02 + t * 0.066, 0.2495), (0.022, 0.030, 0.003), 0.0005)
+            p.lathe("steel", at(0.18 + s * 0.0540, 1.02 + t * 0.066, 0.251, 0, FACE), [(0.0058, 0), (0.0058, 0.0050), (0.0050, 0.0058), (0, 0.0058)], 6)
+            p.lathe("steel", at(0.18 + s * 0.037, 1.02 + t * 0.176, 0.248, 0, FACE), [(0.0045, 0), (0.0040, 0.0022), (0, 0.0022)], 7)
+        p.lathe("steel", at(0.18, 1.02 + t * 0.062, 0.290, 0, 0, 90), [(0, -0.047), (0.0055, -0.046), (0.0055, 0.046), (0, 0.047)], 9)
+        p.lathe("rubber", at(0.18, 1.02 + t * 0.062, 0.290, 0, 0, 90), [(0.0055, -0.036), (0.0085, -0.036), (0.0085, 0.036), (0.0055, 0.036)], 12)
+        mark(p, at(0.0885, 1.02 + t * 0.150, 0.245), "on" if t > 0 else "off", 0.030, lift=0.0008)
     for s in (-1, 1):
         p.slab("cast_dark", at(0.18 + s * 0.044, 1.02, 0.258, 90), [(0.030, -0.052), (0.030, 0.052)][::-1] + [(-0.030 * math.cos(t), 0.034 * math.sin(t)) for t in [math.pi / 2 * (k / 4 - 1) for k in range(9)]], 0.020, 0.003)
         for y in (-0.185, 0.185):

@@ -27,7 +27,7 @@ PAGES = {
     "pilot": (4096, ["Pilot"]),
     "drive": (4096, ["Drive"]),
     "cold": (4096, ["ColdWall"]),
-    "small": (4096, ["Post", "PanelLid", "Lever", "Stand", "Socket", "SocketRing", "Sight", "FlaskStand", "Windlass", "Wheel", "PalmMaw", "PalmGive", "SignMetal", "SignCopper", "SignChips", "SignResin"]),
+    "small": (4096, ["Post", "PanelLid", "Lever", "Stand", "Socket", "SocketRing", "SlotRing", "SocketCap", "Sight", "FlaskStand", "Windlass", "Wheel", "PalmMaw", "PalmGive", "SignMetal", "SignCopper", "SignChips", "SignResin"]),
     "out": (2048, ["Rig", "LinePlate"]),
 }
 OUTSIDE = ["out"]  # pages lit as the ship's outside is: by the planet's face, where the sun does not come
@@ -614,25 +614,49 @@ def cold_wall():
 # --- where a cable goes in ------------------------------------------------------------------------------------------
 
 def socket():
-    """A port for a cable: a flange with six slots for the spanner that turns it home, a turned barrel, and a throat of black rubber with two key slots in
-    its lip. Its three contacts stand down inside sleeves, where no finger reaches them. Its lit ring is a piece of its own."""
+    """A port for a cable: a flange with four screws in it and a lug on top that says what is in it, a turned barrel, and an insert of smooth black
+    moulding with two key slots in its lip. Three rings of copper stand up out of it, each in a sleeve. Its lit ring is a piece of its own."""
     p, w = Raw("Socket"), at(0, 0, 0, 0, FACE)
-    p.lathe("cast_dark", w, [(0, 0), (0.0670, 0), (0.0670, 0.0055), (0.0662, 0.0062), (0.0600, 0.0062), (0.0600, 0.0085)], 34)
-    p.lathe("dull", w, [(0.0600, 0.0080), (0.0645, 0.0095), (0.0645, 0.0105), (0.0655, 0.0115), (0.0655, 0.0275), (0.0645, 0.0290), (0.0520, 0.0290), (0.0510, 0.0300), (0.0450, 0.0300), (0.0440, 0.0290)], 34)
-    p.lathe("rubber", w, [(0.0440, 0.0290), (0.0435, 0.0280), (0.0425, 0.0080), (0, 0.0080)], 26)
-    for k in range(6):
-        p.box("shadow", at(0, 0, 0, 0, 0, k * 60 + 12) @ at(0, 0.0650, 0.0060), (0.0090, 0.0060, 0.0012), 0)
-    mark(p, at(0, 0.0552, 0.0290), "sock900", 0.0056, lift=0.0004, laid=True)
+    line = [(0.0670 * math.cos(math.radians(a)), 0.0670 * math.sin(math.radians(a))) for a in [113.3 + k * 313.4 / 40 for k in range(41)]]
+    line += [(0.0265, 0.0738), (0.0252, 0.0762), (-0.0252, 0.0762), (-0.0265, 0.0738)]  # no wider: a post has two of these close together
+    pierced(p, "hand_rubber", at(0, 0, 0.0006), [(x * 1.018, y * 1.018) for x, y in line], [], 0.0012, 0)
+    pierced(p, "hand_dark", at(0, 0, 0.0042), line, [], 0.0060, 0.0011)
+    for a in (40, 140, 220, 320):
+        head(p, at(0.0598 * math.cos(math.radians(a)), 0.0598 * math.sin(math.radians(a)), 0.0072, 0, FACE), 0.010, gone=0)
+    p.lathe("dull", w, [(0.0540, 0.0070), (0.0540, 0.0092), (0.0515, 0.0104), (0.0515, 0.0240), (0.0525, 0.0250), (0.0525, 0.0283), (0.0518, 0.0290), (0.0462, 0.0290)], 34)
+    p.lathe("hand_bright", w, [(0.0462, 0.0290), (0.0458, 0.0300), (0.0444, 0.0300), (0.0436, 0.0288)], 34)
+    p.lathe("hand_mould", w, [(0.0436, 0.0288), (0.0428, 0.0276), (0.0418, 0.0150), (0, 0.0150)], 30)
     for a in (-120, -60):  # five and seven o'clock
-        p.box("shadow", at(0, 0, 0, 0, 0, a) @ at(0.0465, 0, 0.0290), (0.0090, 0.0085, 0.0024), 0)
+        p.box("shadow", at(0, 0, 0, 0, 0, a) @ at(0.0452, 0, 0.0292), (0.0070, 0.0085, 0.0024), 0)
     for k in range(3):
         a = k * math.tau / 3 + math.pi / 2
-        q = at(0.021 * math.cos(a), 0.021 * math.sin(a), 0, 0, FACE)
-        p.lathe("hand_dark", q, [(0.0115, 0.008), (0.0112, 0.0215), (0.0085, 0.0215), (0.0080, 0.010)], 11)
-        p.lathe("copper", q, [(0.0080, 0.008), (0.0080, 0.0165), (0.0058, 0.0165), (0.0055, 0.009), (0, 0.009)], 9)
+        q = at(0.0215 * math.cos(a), 0.0215 * math.sin(a), 0, 0, FACE)
+        p.lathe("hand_mould", q, [(0.0142, 0.0148), (0.0136, 0.0225), (0.0128, 0.0232), (0.0106, 0.0232), (0.0104, 0.0200)], 16)
+        p.lathe("hand_copper", q, [(0.0104, 0.0195), (0.0104, 0.0248), (0.0098, 0.0254), (0.0068, 0.0254), (0.0062, 0.0246), (0.0062, 0.0170)], 14)
+        p.lathe("shadow", q, [(0.0062, 0.0172), (0, 0.0172)], 10)
+    dots = (fit.MARKS["sock900"][3] - fit.MARKS["sock900"][1]) * SHEET
+    mark(p, at(0, 0.0649, 0.0072), "sock900", 0.0180 * dots / (dots - 16), lift=0.0008, laid=True)
     p.done()
     p = Raw("SocketRing")
+    p.lathe("seam", w, [(0.0466, 0.0288), (0.0470, 0.0322), (0.0480, 0.0336), (0.0503, 0.0336), (0.0513, 0.0324), (0.0517, 0.0288)], 34)
+    p.done()
+    p = Raw("SlotRing")  # the same lamp round a seat for a fuse, a relay or a grip, which is as wide as it always was
     p.lathe("seam", w, [(0.0585, 0.0290), (0.0590, 0.0330), (0.0602, 0.0345), (0.0625, 0.0345), (0.0640, 0.0332), (0.0645, 0.0290)], 34)
+    p.done()
+    # What was meant to cover it. Few of them are left, and they hang by a chain from the flange. mill/mill_map.gd says which sockets have one.
+    p = Raw("SocketCap")
+    a = Vector((0.0598 * math.cos(math.radians(220)), 0.0598 * math.sin(math.radians(220)), 0.0135))
+    p.lathe("steel", at(*a, 0, FACE), [(0.0082, 0), (0.0082, 0.0014), (0, 0.0014)], 12)
+    many, long = 7, 0.0098
+    for k in range(many):
+        c = a + Vector((0.0004 * k, -0.0078 - long * k, 0.0020))
+        flat = Vector((1, 0, 0)) if k % 2 else Vector((0, 0, 1))
+        p.pipe("steel", [c + flat * 0.0032 * math.cos(t) + Vector((0, 0.0068 * math.sin(t), 0)) for t in [j * math.tau / 10 for j in range(11)]], 0.0011, 0, 5)
+    c = at(a.x + 0.003, a.y - 0.0078 - long * many - 0.049, 0.0100, 0, -5, 4)
+    f = c @ at(0, 0, 0, 0, FACE)
+    p.lathe("hand_rubber", f, [(0, 0.0170), (0.0400, 0.0170), (0.0440, 0.0150), (0.0455, 0.0125), (0.0455, 0.0080), (0.0478, 0.0068), (0.0478, 0.0030), (0.0455, 0.0018), (0.0455, -0.0050), (0.0420, -0.0050), (0.0420, 0.0100), (0, 0.0100)], 30)
+    p.lathe("hand_rubber", f, [(0.0300, 0.0168), (0.0300, 0.0184), (0.0270, 0.0184), (0.0270, 0.0168)], 26)
+    p.box("hand_rubber", c @ at(0, 0.0485, 0.0050), (0.0110, 0.0100, 0.0050), 0.0010)
     p.done()
 
 
@@ -645,10 +669,16 @@ def post():
     for sx in (-1, 1):
         for sz in (-1, 1):
             foot(p, at(sx * 0.185, 0.010, sz * 0.185), M16)
-        p.slab("cast_dark", at(sx * (half + 0.001), 0, 0, 0), [(0, 0.010), (sx * 0.062, 0.010), (sx * 0.062, 0.018), (sx * 0.004, 0.110), (0, 0.110)][::sx], 0.006, 0.001)
+    # A foot of plate it stands in, run round with weld where that meets the base, and screwed to it from outside.
+    loft(p, "cast_dark", up(), [(0.316, 0.274, 0.006, 0.009, 0, 0.013), (0.316, 0.274, 0.006, 0.054, 0, 0.013), (0.290, 0.248, 0.005, 0.068, 0, 0.013), (0.276, 0.234, 0.004, 0.068, 0, 0.013)], n=2)
+    ring = [(0.159, 0.151), (0.159, -0.125), (-0.159, -0.125), (-0.159, 0.151)]
+    p.pipe("cast_dark", [(x, 0.0115, y) for x, y in ring + ring[:1]], 0.0042, 0.004, 6)
+    heads(p, at(0, 0.032, 0.150), [(-0.120, 0), (0, 0), (0.120, 0)], M10, 0)
+    for sx in (-1, 1):
+        heads(p, at(sx * 0.158, 0.032, 0.013, sx * 90), [(-0.095, 0), (0.095, 0)], M10, 0)
     loft(p, coat, up(), [(half * 2, 0.236, 0.004, 0.010, 0, 0.013), (half * 2, 0.236, 0.004, 0.850, 0, 0.013)], n=2)
     p.box("shadow", at(0, 0.44, 0.1055), (half * 2 - 0.016, 0.80, 0.002), 0)
-    cover(p, coat, at(0, 0, z), [(-half + 0.002, 0.034), (half - 0.002, 0.034), (half - 0.002, 0.846), (-half + 0.002, 0.846)], deep=0.022)
+    cover(p, coat, at(0, 0, z), [(-half + 0.002, 0.074), (half - 0.002, 0.074), (half - 0.002, 0.846), (-half + 0.002, 0.846)], deep=0.022)
     for y in (0.150, 0.500):  # its two hinges, and the catch
         p.lathe("steel", at(half + 0.003, y, z - 0.012), [(0, -0.034), (0.0070, -0.034), (0.0070, -0.001), (0.0062, 0), (0.0070, 0.001), (0.0070, 0.034), (0, 0.034)], 12)
     q = at(-half + 0.026, 0.440, z, 0, FACE)
@@ -672,10 +702,15 @@ def post():
     bezel(p, "hand_dark", c, (0.196, 0.044, 0.008), (0.172, 0.022, 0.005), 0.0050, 0.0012, n=3)
     p.box("strip", c @ at(0, 0, 0.0020), (0.172, 0.022, 0.0030), 0)
     top = at(0, 0.9632, 0.0055, 0, -90 + math.degrees(math.atan2(0.0515, 0.295)))
-    mark(p, at(0.018, 0.415, z), "v900", 0.044)
+    mark(p, at(0.018, 0.425, z), "v900", 0.066)
     mark(p, top @ at(0.030, -0.122, 0.0002), "edge2", 0.050, 1, 0.0010)
-    word(p, at(0.121, 0.888, 0.156), "bus", 15)
-    # What comes up out of the deck, and a horn for slack cable. Somebody's tie still hangs on it.
+    mark(p, top @ at(0, 0.030, 0.0002), "busbig", 0.105, 0, 0.0008)  # on the slope, where it is read from across the hall
+    # What feeds it comes up out of the deck at its flank, through its foot, and goes in at a gland. What it sends on goes down behind.
+    q = Vector((0.186, 0.010, 0.062))
+    p.lathe("steel", at(*q), [(0.040, 0), (0.040, 0.004), (0.026, 0.005)], 20)
+    conduit(p, [q, (q.x, 0.330, q.z), (half + 0.001, 0.330, q.z)], 0.020, 0.036, glands=(True, True), clips=[((q.x, 0.190, q.z), (0, 1, 0), (1, 0, 0))])
+    p.box("steel", at(0.1535, 0.190, q.z), (0.026, 0.020, 0.060), 0.001)
+    # And a horn for slack cable. Somebody's tie still hangs on it.
     conduit(p, [(0.050, 0.010, -0.170), (0.050, 0.300, -0.170), (0.050, 0.300, -0.128)], 0.024, 0.040, glands=(True, True), clips=[((0.050, 0.180, -0.170), (0, 1, 0), (0, 0, -1))])
     p.box("steel", at(0.050, 0.180, -0.134), (0.050, 0.020, 0.030), 0.001)
     p.lathe("steel", at(half, 0.760, 0, 0, 0, -90), [(0.030, 0), (0.030, 0.004), (0.014, 0.005)], 20)
@@ -684,7 +719,7 @@ def post():
     loop = [(0.180 + 0.004 * math.sin(t * 2), 0.752 + 0.024 * math.sin(t) - (0.030 if math.sin(t) < -0.2 else 0) * -math.sin(t), 0.017 * math.cos(t)) for t in [k * math.tau / 14 for k in range(14)]]
     p.pipe("strap", loop + loop[:1], 0.0028, 0.0, 6)
     p.box("strap", at(0.186, 0.688, 0.010, 0, -9, -6), (0.0050, 0.076, 0.0016), 0)
-    mark(p, at(-0.030, 0.092, z), "toes1", 0.080)
+    mark(p, at(-0.030, 0.128, z), "toes1", 0.080, 0, 0.0008)
     mark(p, at(-0.045, 0.560, z + 0.003), "missed4", 0.080, 0, 0.0008)
     p.done()
 
@@ -717,6 +752,8 @@ def panel_parts():
     p.lathe("steel", w, [(0, -0.070), (0.0090, -0.070), (0.0095, -0.068), (0.0095, 0.064), (0.0165, 0.064), (0.0165, 0.070), (0.0095, 0.0705), (0, 0.0705)], 20)
     p.lathe("cast_dark", w, [(0.0095, -0.028), (0.0210, -0.028), (0.0225, -0.026), (0.0225, 0.026), (0.0210, 0.028), (0.0095, 0.028)], 24)
     loft(p, "steel", at(0, 0, 0.012), [(0.012, 0.036, 0.002, 0), (0.012, 0.034, 0.002, 0.060), (0.012, 0.028, 0.002, 0.148)], n=2)
+    # Behind the pivot it is a blade, which goes in through the slot and closes on one pair of jaws or the other.
+    loft(p, "hand_bright", at(0, 0, -0.046), [(0.008, 0.022, 0.001, 0), (0.010, 0.026, 0.001, 0.004), (0.010, 0.028, 0.001, 0.042)], n=2)
     g = at(0, 0, 0.172, 0, 0, 90)
     line = [(0, -0.080), (0.0190, -0.080), (0.0220, -0.0785), (0.0245, -0.0745), (0.0245, -0.0665), (0.0225, -0.0650)]
     for k in range(6):
@@ -1142,6 +1179,8 @@ STANDS = {
     "Lever": [(24.0, 1.0, 12.0, 0)],
     "Socket": [(24.5, 1.0, 12.0, 0)],
     "SocketRing": [(24.5, 1.0, 12.0, 0)],
+    "SlotRing": [(24.5, 2.0, 12.0, 0)],
+    "SocketCap": [(24.5, 1.0, 12.0, 0)],
     "Sight": [(14.4, 0, 49.9, -90)],
     "FlaskStand": [(4.6, 0, 24.8, 180)],
     "Windlass": [(26.0, 0, 12.0, 0)],

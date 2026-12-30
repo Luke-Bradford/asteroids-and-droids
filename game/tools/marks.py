@@ -267,6 +267,8 @@ def landing():
         yield f"wept{k}", wept(k)
     for k in range(1, 3):
         yield f"spilt{k}", spilt(k)
+    yield "on", words(["ON"], BOLD, 130, BLACK, much=-0.25)
+    yield "off", words(["OFF"], BOLD, 130, BLACK, much=-0.25)
 
 
 def scaled(seed, w=150, h=420):
@@ -3191,7 +3193,8 @@ def boards():
     yield "gripR", words(["R"], BOLD, 88, CREAM, much=0.9)
     yield "clip", plate(["Clip on first"], BLACK, CREAM, 66, "130 m", much=0.14)
     yield "w400", words(["900 V  400 W"], BOLD, 60, CREAM, much=-0.25)
-    yield "sock900", words(["900 V"], BOLD, 60, CREAM, much=-0.25)
+    yield "sock900", words(["900 V"], BOLD, 110, CREAM, much=-0.30)
+    yield "busbig", words(["BUS"], STENCIL, 260, BLACK, much=0.14, spread=3)
     yield "winds", swing("OPEN", 3)
     yield "sighttally", tally(9).resize((420, 132), Image.LANCZOS)
     # Wear.
@@ -3223,6 +3226,21 @@ def boards():
         yield f"wept{k}", runs(k + 70)
     yield "melt1", frosted(31)
     yield "chalk", worn(fives(17), 0.10, 30)
+
+
+def sled():
+    """On the sled: where it is lifted by, and what hands have left on the four bars."""
+    for k in range(2):
+        yield f"lift{k}", words(["LIFT HERE"], STENCIL, 150, CREAM, much=0.26 + 0.10 * k, spread=3)
+    for k in range(4):  # black grease, thick where the fingers close
+        img = np.asarray(handled(90 + k, 420, 200)).astype(np.float32).copy()
+        img[..., :3] = (24, 20, 17)
+        img[..., 3] = np.clip(img[..., 3] * 2.3, 0, 225)
+        yield f"held{k}", Image.fromarray(img.astype(np.uint8))
+    for k in range(2):
+        yield f"rubbed{k}", gone(40 + k, 520, 150, 0.40, 0.45, 0.1, 40)
+
+
 # --- what is carried ----------------------------------------------------------------------------------
 
 TIN, INK = (152, 147, 132), (34, 34, 32)  # nothing that is held in a lamp's beam may be paler than this
@@ -3446,6 +3464,7 @@ SHEETS = {
     "forty_room": (forty_room, 4096, 3072),
     "sock": (sock, 2048, 2048),
     "boards": (boards, 4096, 2048),
+    "sled": (sled, 2048, 512),
     "carried": (carried, 4096, 2048),
 }
 

@@ -129,6 +129,7 @@
 "c2_green": {"colour": [0.115, 0.135, 0.112], "scan": "Plastic018B", "metres": 0.7, "rough": 0.47, "sheen": 0.4, "grain": 0.2, "bump": 0.35, "wear": 0.9, "chips": 0.1, "dirt": 1.0, "under": [0.2, 0.2, 0.19]},
 "hand_yellow": {"colour": [0.235, 0.135, 0.022], "scan": "Plastic018B", "metres": 0.8, "rough": 0.5, "grain": 0.3, "bump": 0.4, "wear": 0.55, "chips": 0.03, "dirt": 0.5},
 "hand_rubber": {"colour": [0.022, 0.022, 0.023], "scan": "Rubber004", "metres": 0.35, "rough": 0.72, "grain": 0.5, "dirt": 0.22},
+"hand_mould": {"colour": [0.024, 0.0245, 0.026], "scan": "Plastic018B", "metres": 0.6, "rough": 0.36, "grain": 0.0, "bump": 0.0, "dirt": 0.2},
 "hand_lens": {"colour": [0.022, 0.010, 0.040], "scan": "Plastic018B", "metres": 0.6, "rough": 0.07, "grain": 0.0, "bump": 0.0, "dirt": 0.25},
 "coat_sand": {"colour": [0.25, 0.215, 0.15], "scan": "Plastic018B", "metres": 0.8, "rough": 0.45, "grain": 0.18, "bump": 0.35, "wear": 0.45, "dirt": 0.35, "under": [0.2, 0.2, 0.19]},
 "coat_silver": {"colour": [0.3, 0.3, 0.285], "scan": "Plastic018B", "metres": 0.8, "rough": 0.45, "grain": 0.18, "bump": 0.35, "wear": 0.45, "dirt": 0.35, "under": [0.2, 0.2, 0.19], "metal": 0.3},
