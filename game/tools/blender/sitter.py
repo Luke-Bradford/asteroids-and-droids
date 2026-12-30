@@ -383,6 +383,8 @@ def hand():
 KNUCKLES = ((-0.0315, 0.0097, 0.001, 0.95, 6), (-0.0098, 0.0104, 0.008, 1.07, 1.5), (0.0117, 0.0092, 0.004, 0.98, -3), (0.0303, 0.0073, -0.009, 0.76, -9))
 # And how far each first joint stands out of the back of the hand: they lie on an arc, the second highest.
 ARC = (0.0, 0.0022, 0.0004, -0.0042)
+# How far each leans once they are shut: all of them towards the root of the thumb, the least the most.
+SHUT = (-2.5, 1.0, 4.0, 7.5)
 LENGTHS = (0.045, 0.029, 0.023)
 # How they close: for how far the first joints have turned, in degrees, how far the second and the third have. The first line is how they are
 # drawn; the others are shapes of them, "curl20" and so on, and halls/sitter_model.gd mixes them by how far "Fingers" is turned.
@@ -394,8 +396,9 @@ def pinned(finger, k):
     """The frames of a finger's three lengths when all of them are closed as far as the `k`th line of CLOSES says: the outer ones a little further."""
     z, _, low, long, fan = KNUCKLES[finger]
     first, second, third = CLOSES[k]
-    more = (-0.13, 0.0, 0.05, 0.15)[finger]  # no two of them close alike
-    on = at(ARC[finger], -low, z, 0, fan * max(0.15, 1 - max(0, first) / 80), -max(0, first) * more * 0.6)
+    more = (-0.16, 0.0, 0.06, 0.18)[finger]  # no two of them close alike
+    shut = min(1, max(0, first) / 80)
+    on = at(ARC[finger], -low, z, 0, fan * (1 - shut) + SHUT[finger] * shut, -max(0, first) * more * 0.6)
     out = [on]
     for bone_, turn in zip(LENGTHS, (second, third)):
         on = on @ at(0, -bone_ * long, 0, 0, 0, -turn * (1 + more))
@@ -449,8 +452,8 @@ def thumb():
     back = -(faces - down * faces.dot(down)).normalized()
     w = Matrix((back, -down, back.cross(-down))).transposed().to_4x4()
     p.lathe("sit_bare", w @ at(0, 0, 0, 0, FACE), [(0, -0.0125), (0.0085, -0.0122), (0.0122, -0.007), (0.0130, 0), (0.0122, 0.007), (0.0085, 0.0122), (0, 0.0125)], 12)
-    bone(p, w, 0.041, 0.0108, "sit_shell_held")
-    bone(p, w @ at(0, -0.041, 0, 0, 0, -30), 0.032, 0.0101, "sit_bare", True)
+    bone(p, w, 0.046, 0.0108, "sit_shell_held")
+    bone(p, w @ at(0, -0.046, 0, 0, 0, -30), 0.038, 0.0101, "sit_bare", True)
     return p
 
 
@@ -887,6 +890,7 @@ def pleated(g, hub):
         total += w * much * (0.8 + 0.55 * drape.rounded(math.tau * lie + k * 1.3) + 0.45 * np.sin(math.tau * lie + k * 1.3))
         share += w
         first = w if k == 0 else first
+    total = total * np.clip((g.shape[0] - 1 - np.arange(g.shape[0])[:, None]) / FINER / 7, 0.25, 1)  # flatter where it is bound
     return (total / np.maximum(share, 1) * front)[..., None], drape.smoothed((np.clip(share, 0, 1) * front)[..., None], 3), drape.smoothed((first * front)[..., None], 6)
 
 
@@ -894,9 +898,9 @@ def handful(p):
     """What of it is in the fist: both edges, taken up in pleats. It goes in under the thumb and out below the little finger, and stands up out of
     the fist by two fingers, a thick knot of it: what goes on from there is the blanket's own, see `pleated`. On the joint of the torso, as the rest."""
     # Along the hollow of the hand, from below: how far along, how fat, how deep its pleats; then the way it falls over at the top, and back in.
-    line = [(0.066, 0.005, 0.10), (0.061, 0.013, 0.14), (0.052, 0.017, 0.16), (0.042, 0.018, 0.14), (0.0, 0.017, 0.08), (-0.040, 0.019, 0.12), (-0.054, 0.025, 0.20)]
-    line += [(-0.063, 0.029, 0.24), (-0.072, 0.033, 0.27), (-0.080, 0.034, 0.29), (-0.087, 0.031, 0.30), (-0.091, 0.025, 0.32)]
-    inside = [(-0.091, 0.017, 0.34), (-0.086, 0.010, 0.30), (-0.080, 0.004, 0.10)]
+    line = [(0.070, 0.005, 0.10), (0.066, 0.014, 0.14), (0.058, 0.019, 0.16), (0.045, 0.020, 0.14), (0.030, 0.019, 0.12), (0.021, 0.018, 0.10), (0.010, 0.018, 0.08), (0.0, 0.017, 0.08), (-0.040, 0.019, 0.12), (-0.054, 0.026, 0.20)]
+    line += [(-0.063, 0.032, 0.24), (-0.072, 0.037, 0.27), (-0.080, 0.039, 0.29), (-0.087, 0.036, 0.30), (-0.091, 0.029, 0.32)]
+    inside = [(-0.091, 0.019, 0.34), (-0.086, 0.010, 0.30), (-0.080, 0.004, 0.10)]
 
     def at_(z, a):
         up = max(0.0, -z - 0.050)
@@ -905,7 +909,11 @@ def handful(p):
     def ring_(z, r, deep, a):
         c, wide, long, high, much = at_(z, a)
         q = r * (1 + deep * (float(drape.rounded(a * 4 + z * 9 + 0.7 * math.sin(a))) * 0.62 + float(drape.rounded(a * 7 - z * 13 + 1)) * 0.16 + math.sin(a * 2 + 1.3 - z * 10) * 0.30))
-        return c, c + Vector((q * math.cos(a) * wide, q * math.sin(a) * long, high * much))
+        # It wells out past the ends of its fingers, under the thumb, and each of them sinks into it.
+        wells = min(1, max(0, (z + 0.012) / 0.022)) * min(1, max(0, (0.070 - z) / 0.022)) * max(0.0, -math.cos(a)) ** 1.5
+        out = 0.016 * wells
+        wells *= 0.034 + 0.007 * math.cos((z - 0.021) / 0.0186 * math.tau)
+        return c, c + Vector((q * math.cos(a) * wide - wells, q * math.sin(a) * long - out, high * much))
     rolled(p, line, inside, ring_, 48)
 
 

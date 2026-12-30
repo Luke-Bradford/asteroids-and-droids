@@ -12,7 +12,7 @@ const SWINGS := 21.0
 const BENDS := 38.0
 const ARMS := 9.0
 ## What a hand that knocks has more than one that lies on a door: it is shut, and so far back that its knuckles are at the door and not in it.
-const FIST := {"Fingers": [0, 0, -86], "Thumb": [-21.4, 1.3, 26.7], "UpperArm": [-10, 0, 0], "Forearm": [0, 0, 6]}
+const FIST := {"Fingers": [0, 0, -86], "Thumb": [-17.8, 46.7, 28.3], "UpperArm": [-10, 0, 0], "Forearm": [0, 0, 6]}
 ## What its fingers do when there is a wrist in them.
 const ROUND := {"Fingers": [0, 0, -42], "Thumb": [-12, 0, 14]}
 ## Before it gets up it takes the blanket together in its left hand, and its right comes in under it: how much of RISES that is, and when it is shut.
