@@ -32,7 +32,8 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	elif OPEN.has(look):
 		for bar: Array in OPEN[look]: var s := BoxShape3D.new(); s.size = bar[1]; var part := CollisionShape3D.new(); part.shape = s; part.position = bar[0]; add_child(part)
 	else:
-		if not _hulls.has(look): _hulls[look] = (MillGate.cut(kind) if MillGate.STONES.has(kind) else model.mesh).create_convex_shape(true, true)
+		# A cut stone is a box: there is nothing about it to make simpler, and trying takes four pictures' time.
+		if not _hulls.has(look): _hulls[look] = MillGate.cut(kind).create_convex_shape(true, false) if MillGate.STONES.has(kind) else model.mesh.create_convex_shape(true, true)
 		var c := CollisionShape3D.new(); c.shape = _hulls[look]; add_child(c)
 	var room := MillSleeves.ROOM if kind == MillSleeve.KIND else MillGate.cut(kind).get_aabb() if MillGate.STONES.has(kind) else model.mesh.get_aabb(); size = room.size.length() * 0.5
 	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6

@@ -52,9 +52,10 @@ func _solids() -> void:
 
 
 func build() -> void:
-	_built = true; _solids(); _look = MillRingLook.new(self); _look.near_bays(0); _look.near_bays(1, 0, NEXT); _look.near_bays(MillRing.MANY - 1, 6 - NEXT, 6); _look.far_bays(1, NEXT, 6); _look.far_bays(MillRing.MANY - 1, 0, 6 - NEXT); for k in range(2, MillRing.MANY - 1): _look.far_bays(k)
+	_solids(); _look = MillRingLook.new(self); _look.near_bays(0); await game.ahead.breath(); _look.near_bays(1, 0, NEXT); await game.ahead.breath(); _look.near_bays(MillRing.MANY - 1, 6 - NEXT, 6); await game.ahead.breath(); _look.far_bays(1, NEXT, 6); _look.far_bays(MillRing.MANY - 1, 0, 6 - NEXT)
+	for k in range(2, MillRing.MANY - 1): _look.far_bays(k); await game.ahead.breath()
 	_look.wrist(0); _look.wrist(MillRing.MANY - 1); for q: Array in [[0, "N12"], [1, "N1"], [MillRing.MANY - 1, "N11"]]: _look.put(q[1], MillRing.length(q[0]) * Transform3D(Basis.IDENTITY, Vector3({0: -14.4, 1: -26.8, MillRing.MANY - 1: 27.0}[q[0]], 0, 0)))
-	_star = MillRingLook.star_made(true); add_child(_star); _twelfth(); yard(_look, true); _look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); _look.house(); _look.spread(); _put_away(); _stands()
+	_star = MillRingLook.star_made(true); add_child(_star); await game.ahead.breath(); _twelfth(); await game.ahead.breath(); yard(_look, true); await game.ahead.breath(); _look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); _look.house(); await game.ahead.breath(); _look.spread(); await game.ahead.breath(); _put_away(); _stands(); _built = true
 
 
 ## What the weigh house's builder set outside its walls as plain boxes is drawn here now. What one stands on and bumps into stays.

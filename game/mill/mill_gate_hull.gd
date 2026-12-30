@@ -35,11 +35,12 @@ func setup(g: MillGame) -> void:
 
 
 func _build() -> void:
-	_built = true; var look := MillRingLook.new(_far); look.specks = true; for k in MillRing.MANY: look.far_bays(k)
+	var look := MillRingLook.new(_far); look.specks = true
+	for k in MillRing.MANY: look.far_bays(k); await game.ahead.breath()
 	var walk := Vector3(0, MillRing.WALK_Y, MillRing.WALK_Z); look._add("FarWalk", Transform3D(Basis.IDENTITY, walk)); look._add("FarBar", Transform3D(Basis.IDENTITY, MillRing.plate_at(0.0))); look._add("FarRoll", MillRing.length(0) * Transform3D(Basis.IDENTITY, Vector3(MillRingLook.ROLLER, MillRing.OFF, 0))); look._add("FarHouse", Transform3D.IDENTITY)
-	look.stayed()
-	MillRingRoom.yard(look, false); look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); look.spread(); _paint = look.far_paint; _star = MillRingLook.star_made(); _far.add_child(_star)
-	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillGate.LIE.inverse(), MillGate.LIE.inverse() * (MillYards.SHIP - MillGate.PLACE)); _all.add_child(_ship)
+	look.stayed(); await game.ahead.breath()
+	MillRingRoom.yard(look, false); await game.ahead.breath(); look.wire(MillGate.WIRE[0], MillGate.WIRE[1], 0.011); look.spread(); await game.ahead.breath(); _paint = look.far_paint; _star = MillRingLook.star_made(); _far.add_child(_star)
+	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillGate.LIE.inverse(), MillGate.LIE.inverse() * (MillYards.SHIP - MillGate.PLACE)); _all.add_child(_ship); _built = true
 
 
 ## The boat's middle and how she lies, so far on her way.
@@ -61,7 +62,7 @@ func _sails(eye: Vector3) -> void:
 	_boat.visible = open > 2.0; _boat.transform = Transform3D(Basis.looking_at((side * 0.8 - to * 0.6).normalized()).scaled(Vector3.ONE * lerpf(FAR_OFF.x, FAR_OFF.y, sqrt(u))), MillRing.MIDDLE + to * (open + 0.6) + (side * lerpf(0.34, 0.52, u) + Vector3.UP * lerpf(0.06, -0.04, u)) * open)
 
 
-func step() -> void: if not _built and game.gate.anybody(): _build()
+func step() -> void: if not _built and game.gate.anybody(): game.ahead.now(self)
 
 
 func show_as(dt: float) -> void:
@@ -70,7 +71,7 @@ func show_as(dt: float) -> void:
 	if here != _here: _turned(here)
 	_planet()
 	if not visible: return
-	var near := here or off.length() < FULL; if near and not _built: _build()
+	var near := here or off.length() < FULL; if near and not _built: game.ahead.now(self)
 	transform = Transform3D(Basis.IDENTITY, MillGate.AT) if here else Transform3D(MillGate.LIE, MillGate.PLACE + off); _all.visible = near; _far.visible = not here; _speck.visible = not near
 	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far)); _speck.scale = Vector3.ONE * maxf(1.0, far / 1500.0)

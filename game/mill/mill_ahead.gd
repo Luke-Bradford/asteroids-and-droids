@@ -13,6 +13,7 @@ const EACH := 4000
 const READS := {
 	"yards": ["yards", "tom", "shaft", "shaft_skins", "pour", "melt", "melt_skins", "homes", "homes_skins", "berths", "res://assets/marks/shaft.png", "res://assets/marks/melt.png"],
 	"cold": ["kettle", "kettle_aft", "kettle_hull", "mess", "aft", "res://assets/marks/aft.png", "res://assets/marks/mess.png", "res://mill/crust.png", "res://mill/crust_n.png", "res://mill/crust_orm.png"],
+	"gate": ["ring", "weigh_house", "res://assets/marks/weigh.png"],
 }
 
 signal _go
@@ -35,6 +36,7 @@ func _of(place: String) -> Array[Node3D]:
 	match place:
 		"yards": return [game.tom, game.yards]
 		"cold": return [game.hull, game.kettle]
+		"gate": return [game.arch, game.gate]
 	return []
 
 
