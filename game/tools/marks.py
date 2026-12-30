@@ -3016,7 +3016,7 @@ def rimed(seed, w=700, h=180):
     return Image.fromarray(np.dstack([tone * 0.96, tone, tone * 1.03, on * 205]).clip(0, 255).astype(np.uint8))
 
 
-def bloomed(seed, w=700, h=240):
+def salted(seed, w=700, h=240):
     """What wet decks do to bare aluminium: white salts, thickest at the lower edge, in rings where drops dried."""
     y = np.linspace(1, 0, h)[:, None]
     n, fine = noise(w, h, 50), noise(w, h, 9, 3)
@@ -3073,7 +3073,7 @@ def carried():
     yield "fan_plate", printed([("Axial 690", 6), ("1.1 kW  900 V", 4), ("Tay Forge  2286", 4)], dots=6, ground=TIN, wide=64, high=30, edge=5)
     yield "seized", words(["seized 4 may"], PEN, 120, (150, 148, 138), much=0.1)
     yield "rime", rimed(5)
-    yield "bloom", bloomed(6)
+    yield "bloom", salted(6)
     yield "scrapes", slid_over(9, 700, 170)
     yield "scuffs", smeared(5)
     yield "scuffs2", smeared(11, 420, 330, 0.16, 9)
