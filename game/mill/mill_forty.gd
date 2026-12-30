@@ -17,7 +17,7 @@ enum {HERE, BOARDS, WAITS, GOES, GONE}
 ## Seconds the boat takes to haul herself in on her line, and her cloth to be run out to the lock; and all of them to go through it.
 const COMES := 45.0
 const CLOTH := 6.0
-const CROSSES := 62.0
+const CROSSES := 72.0
 ## How far along she lies off again, once they are in her.
 const OFF := 0.93
 const SAILS := 45.0

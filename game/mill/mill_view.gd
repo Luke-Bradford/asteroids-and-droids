@@ -3,6 +3,8 @@ extends Node3D
 ## The mill hall as the rules say it is: what stands in it, what is lit, what turns.
 
 const LOCK := 97.4
+## How much of their light the lamps lose while all she has goes to the ring.
+const LEANS := 0.62
 const CREW := 108.0
 ## Which way a screen that lies back faces.
 const LEAN := Vector3(0, 0.469, 0.883)
@@ -207,7 +209,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	_switch(hall, "cabin", _bank >= 13.0 and not sim.flags.has("cabin"))
 	# Short of power they burn low, and a supply near its limit makes them flutter.
 	for id: String in ["balcony", "hall", "commons"]:
-		var full := (1.0 - sim.sag(id)) * (1.0 - sim.strain(id) * (0.05 + 0.10 * absf(sin(_clock * 17.0) * sin(_clock * 6.3)))); var to := snappedf(clampf(full, 0.25, 1.0), 0.02)
+		var full := (1.0 - LEANS * smoothstep(0.0, 1.0, sim.forty.wide)) * (1.0 - sim.sag(id)) * (1.0 - sim.strain(id) * (0.05 + 0.10 * absf(sin(_clock * 17.0) * sin(_clock * 6.3)))); var to := snappedf(clampf(full, 0.25, 1.0), 0.02)
 		if id == "hall":
 			hall.dim("walks", to)
 			for k in MillHall.BAYS: hall.dim("bank%d" % k, to)

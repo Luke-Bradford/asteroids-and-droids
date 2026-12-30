@@ -58,6 +58,11 @@ static func figure(on: Node3D, solid: bool) -> MultiMeshInstance3D:
 	return leaves
 
 
+## How far open the way is, from a fist on a pillar of nothing to wide enough for a boat: what hangs in the middle, and how it is seen.
+const WIDE := 12.0
+static func star(it: Node3D, open: float) -> void: it.scale = Vector3.ONE * lerpf(1.0, WIDE / 0.9, pow(clampf(open, 0.0, 1.0), 1.6))
+
+
 func build() -> void:
 	_built = true; var steel := Hall.paint("steel", false, 0.2, false); _leaves = figure(self, true); _star = get_node("Star"); _twelfth(Hall.paint("liner", false, 0.05, false), Hall.paint("frame", false, 0.2, false), steel); yard(self, steel, true); wire(self, MillGate.WIRE[0], MillGate.WIRE[1], 0.02, steel)
 
@@ -132,7 +137,7 @@ func offers() -> Array: return [["unstrap", MillGate.AT + MillRing.CLAMP, 0.4]] 
 
 func show_as(dt: float) -> void:
 	if not _built: return
-	var r := rules(); var x := MillRing.FROM_X + r.along; var foot := MillRing.length(0); var long := maxf(0.05, r.along + 2.4)
+	star(_star, game.sim.forty.wide); var r := rules(); var x := MillRing.FROM_X + r.along; var foot := MillRing.length(0); var long := maxf(0.05, r.along + 2.4)
 	_blind.transform = foot * Transform3D(Basis.from_scale(Vector3(long, 1, 1)), Vector3(x - long * 0.5, MillRing.OFF, 0)); var wound := sqrt(maxf(0.35 * 0.35, 1.1 * 1.1 * (1.0 - r.shade() * 0.9))); _roll.transform = foot * Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, r.along * 1.5).scaled(Vector3(wound, 1, wound)), Vector3(-37.6, MillRing.OFF, 0))
 	if absf(r.kelvin - _was) > 0.2:
 		_was = r.kelvin; for k in LEAVES * 2: var u := float(k % LEAVES) / LEAVES; var t := lerpf(STANDS_AT.x, STANDS_AT.y, u); _leaves.multimesh.set_instance_transform(k, _leaf(k, smoothstep(t - 4.0, t + 4.0, r.kelvin)))

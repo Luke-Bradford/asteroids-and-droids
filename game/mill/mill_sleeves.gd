@@ -219,6 +219,10 @@ func set_down(t: MillItem, itself := false) -> void:
 	# On the plate of the ring's bar it goes along with that, square in the middle of it.
 	var ring := game.sim.gate.ring; if (best.collider as Node).has_meta(MillRingRoom.PLATE) and ring.rider == MillRing.NOBODY and absf(best.normal.x) > 0.9:
 		ring.rider = k; ring.looks = signf(best.normal.x); rules().set_[k] = true; var on := ring.seat(); t.stand(Transform3D(on.basis, MillGate.AT + on.origin)); game.air.at("clank2", t.position, 0.8, 0.7, 24.0); return
+	# On either of the places made for one it goes square, too.
+	if (best.collider as Node).has_meta(MillLead.POST):
+		var j: int = best.collider.get_meta(MillLead.POST); var to := MillRing.post(j)
+		if (j == 0 or not ring.strap) and (best.normal as Vector3).dot(to.basis.z) > 0.8 and rules().stands_at(to.origin) in [-1, k]: rules().set_[k] = true; t.stand(to); rules().hoops[k] = to; game.air.at("clank2", t.position, 0.9, 0.55, 24.0); return
 	var n: Vector3 = best.normal; var turn := Basis(Quaternion(b.y if how == 0 else b.z, n)) * b; rules().set_[k] = true; t.stand(Transform3D(turn.orthonormalized(), (best.position as Vector3) + n * (0.67 if how == 0 else 0.142))); game.air.at("clank2", t.position, 0.6, 0.8, 16.0)
 
 

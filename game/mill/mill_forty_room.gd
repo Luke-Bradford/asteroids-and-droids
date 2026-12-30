@@ -24,7 +24,13 @@ const TABLE := Vector3(1.45, 0, 3.0)
 ## Whose bed is the one with the stools by it: along the left, below, the second.
 const SECOND := 1
 ## The way to the boat: across the commons and out by the crew's own lock.
-const OUT: Array[Vector3] = [Vector3(9.6, 0, 115.5), Vector3(13.2, 0, 115.5), Vector3(17.5, 0, 115.5)]
+const OUT: Array[Vector3] = [Vector3(13.6, 0, 115.5), Vector3(17.5, 0, 115.5), Vector3(22.0, 0, 115.5)]
+## Two by two before the lock; after how many seconds of the boat's cloth the first goes through it, and each after that; and where nobody sees them any more.
+const WAITS_AT := Vector3(12.4, 0, 115.5)
+const ABREAST := Vector2(0.72, 0.44)
+const THROUGH_BY := Vector2(1.0, 1.42)
+const BEHIND := 21.5
+const LEAVES := "leaves"
 const THROUGH := Vector3(0, 0, 156.6)
 ## Where people are when they are up: where, which way they look, and whether they sit. The first six are in here.
 const PLACES: Array = [[Vector3(0.62, 0, 160.6), -90, true], [Vector3(0.62, 0, 161.5), -90, true], [Vector3(2.26, 0, 161.0), 90, true], [Vector3(-1.2, 0, 167.0), 90, false], [Vector3(1.4, 0, 170.2), -90, false], [Vector3(-0.4, 0, 174.5), 0, false],
@@ -59,6 +65,8 @@ var _breath := 2.0
 var _talk := 6.0
 var _hard := 0.0
 var _says: Array = []
+## Who goes first: whoever has the shortest way.
+var _rank: Array[int] = []
 
 
 func setup(g: MillGame) -> void: game = g; sim = g.sim; position = AT; _door()
@@ -280,14 +288,36 @@ func _people(dt: float) -> void:
 		if folk.size() == 1 and f.open < 1.0: p.is_at(AT + Vector3(0.75, 0, FROM + 0.5), 0.15, false)
 	if many == 0: return
 	if f.phase == MillForty.BOARDS:
-		for k in many: if not folk[k].has_meta("leaves") and f.since > k * 0.75: folk[k].set_meta("leaves", true); var way := _way_to(folk[k].position, OUT[0]); way.append_array(OUT.slice(1)); folk[k].goes(way, -PI * 0.5)
-		for p in folk: p.visible = p.position.x < 16.5
+		if _rank.size() != many: _rank.assign(range(many)); var far := folk.map(func(p: MillPeople) -> float: return p.position.distance_to(WAITS_AT)); _rank.sort_custom(func(a: int, b: int) -> bool: return far[a] < far[b])
+		for r in many: _leaves_by(r, folk[_rank[r]], f)
+	elif f.crossed > 0.0 or folk.any(func(p: MillPeople) -> bool: return p.has_meta(LEAVES)):
+		for r in many: _comes_back(r, _rank[r] if r < _rank.size() else r, f, day)
 	else:
-		for p in folk: if p.has_meta("leaves"): p.remove_meta("leaves"); p.visible = true
+		_rank.clear()
 		if day != _day and _day >= 0 and many > 1: for k in many: var to := _place(k, day); folk[k].is_at(to[0], deg_to_rad(to[1]), to[2]) if not seen or dream_time() else folk[k].goes(_way_to(folk[k].position, to[0]), deg_to_rad(to[1]), to[2])
 		elif not folk[0].sits and not folk[0].going() and sim.parasol.nurse.what == MillNurse.TENDS: folk[0].goes([PLACES[0][0]] as Array[Vector3], deg_to_rad(PLACES[0][1]), true)
-	_day = day; if not seen: return
+	_day = day; if not seen and f.phase == MillForty.HERE and f.crossed <= 0.0: return
 	var lamps := game.folk().map(func(w: Dictionary) -> Vector3: return w.at); for p in folk: p.step(dt, lamps)
+
+
+## Up from the table when it is their turn to think of it; two by two before the lock; and through.
+func _leaves_by(k: int, p: MillPeople, f: MillForty) -> void:
+	var turn := _turn(k); var went := clampi(ceili((f.crossed - THROUGH_BY.x) / THROUGH_BY.y), 0, folk.size()) if f.crossed > 0.0 else 0; var now: int = p.get_meta(LEAVES, -1)
+	if f.crossed > turn:
+		if now == -1 and f.crossed > turn + 25.0: p.is_at(OUT[-1], -PI * 0.5, false)
+		elif now != 99: var way := _way_to(p.position, OUT[0]); way.append_array(OUT.slice(1)); p.goes(way, -PI * 0.5)
+		p.set_meta(LEAVES, 99)
+	elif f.since > k * 0.6 and now != k - went: p.set_meta(LEAVES, k - went); p.goes(_way_to(p.position, WAITS_AT + Vector3(-ABREAST.x * ((k - went) / 2), 0, ABREAST.y * (1.0 if k % 2 else -1.0))), -PI * 0.5)
+	p.visible = p.position.x < BEHIND
+static func _turn(k: int) -> float: return THROUGH_BY.x + THROUGH_BY.y * k
+
+
+## It was no use: whoever was through comes back through it, and all of them go and sit down again.
+func _comes_back(r: int, k: int, f: MillForty, day: int) -> void:
+	var p := folk[k]; if not p.has_meta(LEAVES) and f.crossed <= _turn(r): return
+	if f.crossed > _turn(r): p.is_at(OUT[-1], PI * 0.5, false); p.visible = false; p.set_meta(LEAVES, 99); return
+	var to := _place(k, day); var way: Array[Vector3] = []; if p.position.x > OUT[0].x - 0.5: way.assign([OUT[1], OUT[0]] if p.position.x > OUT[1].x else [OUT[0]])
+	way.append_array(_way_to(way[-1] if way else p.position, to[0])); p.goes(way, deg_to_rad(to[1]), to[2]); p.visible = true; p.remove_meta(LEAVES)
 
 
 ## Is it a night that is going by, so that nobody is seen to go from one place to another?
@@ -311,11 +341,14 @@ func hears(e: Dictionary) -> void:
 				MillForty.OPENS: _says = [[0.0, "knock", 0.5, 0.7, 0.45], [1.0, "breaker", 0.4, 1.4, 0.4]]
 		"unwelded": game.air.at("thump", AT + Vector3(0, 1.5, 0), 0.8, 0.6, 40.0)
 		"roused": game.air.at("grab", AT + bed(SECOND) + Vector3(0, 0.6, 1), 0.4, 0.7, 10.0)
+		"cast_off": game.air.at("clank2", MillPorch.AT + Vector3(7, 1, 0), 1.0, 0.5, 60.0)
+		"went": game.air.at("bank", game.camera.position + Vector3(0, 3, 0), 0.7, 0.6, 30.0)
+		"came_back": for k in 3: _says.append([0.4 + 0.95 * k, "knock", 1.4, 0.42, 1.5, true]); game.air.tremor = maxf(game.air.tremor, 0.12)
 		"boards": game.air.at("cup", Vector3(11.4, 1.2, 130.5), 0.7, 0.8, 30.0)
 
 
 func show_as(dt: float) -> void:
-	while not _says.is_empty() and _says[0][0] <= 0.0: var s: Array = _says.pop_front(); game.air.at(s[1], AT + Vector3(0.3, s[4], 0.2), s[2], s[3], 26.0)
+	while not _says.is_empty() and _says[0][0] <= 0.0: var s: Array = _says.pop_front(); game.air.at(s[1], game.camera.position + Vector3(0.5, -1.0, 1.5) if s.size() > 5 else AT + Vector3(0.3, s[4], 0.2), s[2], s[3], 26.0)
 	for s: Array in _says: s[0] -= dt
 	var f := sim.forty
 	if f.trust >= MillForty.SLIP and _slip == null: _paper()
