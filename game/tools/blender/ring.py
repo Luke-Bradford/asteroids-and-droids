@@ -529,16 +529,17 @@ def strip(p, seed, kind):
             spun(p, "ring_alu", at(*a, 0, 0), [(0.030, 0), (0.036, 0.006), (0.020, 0.010)], 8)
             b = Vector((u + q.uniform(-0.05, 0.05), OFF + LINE[0] + 0.018, s * (RAIL - LINE[1])))  # over the tube along the rail, and back
             pipe(p, "ring_twine", [a + Vector((0, 0.008, 0)), a.lerp(b, 0.5) + Vector((0.02, 0.02, 0)), b, b + Vector((0, -0.022, s * 0.012)), b + Vector((0, -0.036, -s * 0.010)), a.lerp(b, 0.4) + Vector((-0.03, -0.012, 0))], 0.0085, 5)
-    if kind in ("torn", "patched"):  # one strip has come away and stands up off it in a curl
+    if kind in ("torn", "patched"):  # the end of one strip has come away and stands a hand's breadth off it
         x, v0, rows = -0.75, 1.2, []
         for k in range(15):
             t = k / 14
-            a = t * 2.6
-            v = v0 + (math.sin(a) * 0.62 if a > 0.2 else a * 0.62)
+            a = t * 0.95
+            v = v0 + math.sin(a) * 0.62
             y, _ = drawn(x, v, seed)
-            h = (1 - math.cos(a)) * 0.40 + 0.006
+            h = (1 - math.cos(a)) * 0.34 + 0.006
             c = Vector((x + 0.10 * t * t, OFF + 0.02 + y + h, v))
-            rows.append([c + Vector((u, 0, 0)) for u in (-0.034, 0.034)] + [c + Vector((u, 0.002, 0.002)) for u in (0.034, -0.034)])
+            lean = 0.5 * t * t  # it turns as it lifts
+            rows.append([c + Vector((u, u * lean, 0)) for u in (-0.034, 0.034)] + [c + Vector((u, u * lean + 0.002, 0.002)) for u in (0.034, -0.034)])
         skin(p, "ring_strip", rows)
     if kind == "patched":
         for u, v, w, h, t in ((1.35, -1.9, 0.62, 0.44, 8), (1.72, -1.55, 0.30, 0.38, -14), (-2.05, 2.7, 0.40, 0.40, 3)):
@@ -842,9 +843,9 @@ def box_by_roller():
 def wire_post():
     """Where the wire from the house ends. It stands in the walk's kerb, in the gap that the handrail has there."""
     p = Raw("WirePost")
-    pipe(p, "ring_frame", [Vector((0, -0.1, 0)), Vector((0, 1.60, 0))], 0.05, 10)
+    pipe(p, "ring_frame", [Vector((0, -0.1, 0)), Vector((0, 1.60, 0))], 0.05, 18)
     bx(p, "ring_frame2", at(0, 0.02, 0), (0.30, 0.04, 0.30), 0.006)
-    spun(p, "ring_alu", at(0, 1.70, 0, 0, FACE), [(0.03, -0.05), (0.13, -0.05), (0.13, -0.025), (0.10, 0), (0.13, 0.025), (0.13, 0.05), (0.03, 0.05)], 16)
+    spun(p, "ring_alu", at(0, 1.70, 0, 0, FACE), [(0.03, -0.05), (0.13, -0.05), (0.13, -0.025), (0.10, 0), (0.13, 0.025), (0.13, 0.05), (0.03, 0.05)], 40)
     for z in (-0.07, 0.07):
         bx(p, "ring_frame2", at(0, 1.66, z), (0.09, 0.22, 0.02), 0.004)
     pipe(p, "ring_frame", [Vector((0, 1.45, 0)), Vector((0.55, 0.0, 0.0))], 0.026, 7)

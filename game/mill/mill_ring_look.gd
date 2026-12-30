@@ -212,8 +212,14 @@ static func _tube() -> Mesh: var c := CylinderMesh.new(); c.top_radius = 1.0; c.
 static func _wire_paint(thick: float) -> ShaderMaterial: var p := ShaderMaterial.new(); p.shader = load("res://kit/ring_wire.gdshader"); p.set_shader_parameter("thick", thick); return p
 
 
+## Where the ship lies, as the place has it.
+static var SHIP_LIES := MillGate.LIE.inverse() * (MillYards.SHIP - MillGate.PLACE)
+
+
 ## One wire of stones. `all`: where each is, along x as it is threaded.
 func strung(all: Array[Transform3D], close: bool) -> void:
+	# A row that the ship looks along is one heap of dots, and says nothing of a wire.
+	if specks and all.size() > 1 and absf((all[-1].origin - all[0].origin).normalized().dot((all[0].origin - SHIP_LIES).normalized())) > 0.985: return
 	for k in all.size():
 		if specks: _add("SpeckStone", all[k])
 		elif not close: _add("FarStoneA" if k % 2 else "FarStoneB", all[k])
@@ -225,11 +231,34 @@ func strung(all: Array[Transform3D], close: bool) -> void:
 ## x and y the ways the rows lie. `clear`: whether a place is free of what is there already.
 func loom(at: Transform3D, rows: Vector2i, apart: Vector2, near_to: Vector3, clear: Callable) -> void:
 	if specks: return # from the ship a frame of girder is thinner than a dot, and a line that is there now and then is worse than none
-	var half := Vector2(rows.x - 1, rows.y - 1) * apart * 0.5; var parts: Array[Transform3D] = []
-	for j in rows.y: var n := ceili(half.x * 2.0 / GIRDER); for k in n: parts.append(Transform3D(Basis.IDENTITY, Vector3(-half.x + (k + 0.5) * GIRDER, (j - (rows.y - 1) * 0.5) * apart.y, 0)))
-	for x: float in [-half.x, -half.x / 3.0, half.x / 3.0, half.x]: var n := roundi(half.y * 2.0 / GIRDER); for k in n: parts.append(Transform3D(Basis(Vector3.UP, Vector3.LEFT, Vector3.BACK).scaled_local(Vector3(half.y * 2.0 / GIRDER / n, 1, 1)), Vector3(x, -half.y + (k + 0.5) * half.y * 2.0 / n, 0)))
-	for t in parts:
-		var w := at * t; if not clear.call(w.origin): continue
+	var half := Vector2(rows.x - 1, rows.y - 1) * apart * 0.5; var xs: Array[float] = [-half.x, -half.x / 3.0, half.x / 3.0, half.x]; var spot := func(n: Vector2i) -> Vector3: return at * Vector3(xs[n.x], n.y * apart.y - half.y, 0)
+	# From crossing to crossing: whole, or as much of it as there is room for, from either end.
+	var whole := {}; var cut: Array = []
+	for i in xs.size(): for j in rows.y: for way: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		var n := Vector2i(i, j); var m := n + way; if m.x >= xs.size() or m.y >= rows.y: continue
+		var a: Vector3 = spot.call(n); var b: Vector3 = spot.call(m); var many := maxi(1, roundi(a.distance_to(b) / GIRDER)); var free := range(many).map(func(k: int) -> bool: return clear.call(a.lerp(b, (k + 0.5) / many)))
+		if false not in free: whole[[n, m]] = many; continue
+		cut.append([n, m, many, free.find(false)]); free.reverse(); cut.append([m, n, many, free.find(false)])
+	# What hangs together with the most of it stays; a corner with nothing to hold it is not there.
+	var held := {}; for from: Array in whole:
+		if held.has(from[0]): continue
+		var all := {from[0]: true}; var grew := true
+		while grew: grew = false; for e: Array in whole: if all.has(e[0]) != all.has(e[1]): all[e[0]] = true; all[e[1]] = true; grew = true
+		if all.size() > held.size(): held = all
+	for e: Array in whole: if held.has(e[0]): _girders(at, spot.call(e[0]), spot.call(e[1]), whole[e], whole[e], near_to)
+	# And an end that stands out by itself is stayed to the next crossing beside it.
+	for c: Array in cut:
+		if c[3] < 1 or not held.has(c[0]): continue
+		var a: Vector3 = spot.call(c[0]); var b: Vector3 = spot.call(c[1]); var tip := a.lerp(b, float(c[3]) / c[2]); var stays := whole.keys().filter(func(e: Array) -> bool: return c[0] in e and absf((spot.call(e[1]) - spot.call(e[0]) as Vector3).normalized().dot((b - a).normalized())) < 0.1)
+		if stays.is_empty(): continue
+		_girders(at, a, b, c[2], c[3], near_to); for e: Array in stays: _rod(tip, spot.call(e[1] if e[0] == c[0] else e[0]))
+
+
+## So `many` girders from `a` to `b`, or the first `upto` of them.
+func _girders(at: Transform3D, a: Vector3, b: Vector3, many: int, upto: int, near_to: Vector3) -> void:
+	var x := (b - a).normalized(); var turned := Basis(x, at.basis.z.cross(x), at.basis.z)
+	for k in upto:
+		var w := Transform3D(turned.scaled_local(Vector3(a.distance_to(b) / GIRDER / many, 1, 1)), a.lerp(b, (k + 0.5) / many))
 		if w.origin.distance_to(near_to) < 26.0: put("Girder", w)
 		else: _rods_of(w)
 
@@ -247,6 +276,7 @@ static func _along(a: Vector3, b: Vector3) -> Transform3D: var d := b - a; retur
 
 ## What gets away ends here, or did: a net hung slack across the end of the yard, with a few stones that nobody has come for.
 func net(corners: Array[Vector3]) -> void:
+	if specks: return # it lets the dark through, and from the ship is a grey pane
 	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var many := Vector2i(16, 12); var a := corners[0]; var u := corners[1] - a; var v := corners[3] - a; var out := u.cross(v).normalized(); var spot := func(x: float, y: float) -> Vector3: return a.lerp(corners[1], x).lerp(corners[3].lerp(corners[2], x), y) + out * (2.6 * pow(sin(PI * x) * sin(PI * y), 0.7) + 0.35 * sin(x * 11.0 + 2.0) * sin(y * 8.0) * sin(PI * x) * sin(PI * y))
 	for j in many.y + 1: for i in many.x + 1: var x := float(i) / many.x; var y := float(j) / many.y; s.set_uv(Vector2(x * u.length(), y * v.length())); s.add_vertex(spot.call(x, y))
 	for j in many.y: for i in many.x: var k := j * (many.x + 1) + i; for q: int in [k, k + 1, k + many.x + 2, k, k + many.x + 2, k + many.x + 1]: s.add_index(q)

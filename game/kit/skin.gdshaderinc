@@ -245,7 +245,12 @@ void fragment() {
 #ifdef OUTSIDE
 	IRRADIANCE = vec4((fill * pow(clamp(dot(way, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around) * mix(1.0, open, 0.5) / open, 1.0);
 #elif defined(RING)
-	IRRADIANCE = vec4(thrown(pos - ground, way) * mix(1.0, open, 0.6) / open, 1.0);
+	// What is thrown on it is also what it shows, where it is metal or is seen from the side; and what is black by its paint is seen as well as that lets one.
+	vec3 falls = thrown(pos - ground, way) * mix(1.0, open, 0.6) / open; float black = smoothstep(0.022, 0.006, max(max(col.r, col.g), col.b)); RADIANCE = vec4(falls * mix(0.35, 1.0, max(me, black)), 1.0);
+#ifdef FOLDS
+	falls *= 1.5;
+#endif
+	IRRADIANCE = vec4(falls * mix(1.0, 5.0, black), 1.0);
 #elif defined(SHAFT)
 	IRRADIANCE = vec4(thrown(here, way) * mix(1.0, open, 0.6) / open, 1.0);
 #else

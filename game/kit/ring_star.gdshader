@@ -60,7 +60,9 @@ void fragment() {
 	// And just outside it all that stands round about here is seen a second time, bent the whole way round and squeezed to a thread: eleven lengths
 	// in the sun, most of it. What stands square to the line of sight comes at 1.092 times the mouth, for a mouth with no length to it (Ellis's), and a
 	// length ten metres thick comes there 0.008 of it thick. So it has a rim that no world would have, thin, whole, and with a dark line inside it.
-	float thread = max(mouth * 0.006, px * 0.55); float out_ = (b - mouth * 1.092) / thread; back += vec3(0.30, 0.295, 0.27) * exp(-out_ * out_) * min(1.0, mouth * 0.016 / thread) * smoothstep(1.0, 6.0, mouth) * (0.75 + 0.25 * sin(atan(q.y, q.x) * 12.0));
+	// Twelve arcs of it: fainter at each corner, no two as bright, and the lowest, which has no blind out, hardly there.
+	float turns = atan(q.x, -q.y) / TAU * 12.0 + 0.5; float along = fract(turns); float arc = mix(0.55, 1.0, smoothstep(0.0, 0.22, min(along, 1.0 - along))) * mix(0.25, 0.70, noise(vec3(turns * 0.8, 3.0, 7.0))) * mix(0.3, 1.0, smoothstep(0.4, 1.6, min(turns, 12.0 - turns)));
+	float thread = max(mouth * 0.005, px * 0.5); float out_ = (b - mouth * 1.092) / thread; back += vec3(0.30, 0.295, 0.27) * exp(-out_ * out_) * min(1.0, mouth * 0.010 / thread) * smoothstep(1.0, 6.0, mouth) * arc;
 	// While it is shut one sees a point: as bright as it is, and no bigger than an eye makes of it.
 	float dot_ = max(px * 1.15, mouth); float point = exp(-b * b / (dot_ * dot_)) * smoothstep(px * 6.0, px * 1.5, mouth);
 	ALBEDO = mix(back, col, in_ * (1.0 - smoothstep(px * 3.0, px * 1.0, mouth))) + mix(vec3(1.0), own_sun, 0.8) * point * clamp(mouth / 0.12, 0.45, 1.3);
