@@ -113,7 +113,7 @@ three braces with a real edge, 180 mm deep, and a kerb; the awning a shutter tha
 **A loose sliver** floats off the hull near frames 158 and 159 (`tour/out/o03hull1m.png`): find it, fix it.
 
 ## 6. Later, in this order
-E the Kettle outside and its black hold, and shadows on its plant room's walls that no object throws; F the hall's far end, roof and belt; G the commons' floor and panes; then the Parasol's deck, the crew's lock, the pilot's tower.
+E the Kettle outside and its black hold, and shadows on its plant room's walls that no object throws; F the hall's far end, roof and lift rail; G the commons' floor and panes; then the Parasol's deck, the crew's lock, the pilot's tower.
 
 ### Job E, written out: the Kettle outside, and her hold
 
@@ -174,6 +174,35 @@ LEAVES OUT    Black smears. Rain. Frost flowers (it was kept warm).
 - Paths, bleaching and stains belong to the room and not to the tile: they come from one plan of the whole floor (as the hall's deck now has, `tools/deck_plan.py` on branch `hall-decks`: read it, write your own).
 - The sun's patch is the brightest thing here, and the floor throws it back over the whole room (`Commons.SUN_BOUNCE` 12): a floor that is paler or darker as a whole changes the room. Keep its mean colour within a tenth, or weigh the bounce again and show both.
 - FIXED: walking height, the way down to the wheel room (`way`), the weld, the wreck, the garden's rim, creepers, where seats stand (people sit on them at the end: `folk_*`, `mill_forty*`), everything the creature's visit counts on, solids.
+
+### Job F, written out: what hangs over the hall, and its far end
+
+Now: `crown()`, `highbay()`, `crane()`, `belt()`, `bridge()`, `shoulder_solid()`, `shoulder_window()`, `frame()` and the blast door with its wall (`leaves`, `EndWallOpen`) in `mill_hall.py`; pictures `-16up`, `-17far`, `-29crane`, `-10length`, `dark-02over`.
+A new set, `over`. What is above a player is seen in almost every picture of the hall and is flat grey boxes with one oval pressed in it, over and over.
+
+```
+NAME          The lift rail (in the files: Belt).
+WHAT IT DOES  Lifts the cold plates out of the drums and carries them to the bench, without touching them.
+REAL TRADE    An overhead travelling hoist: a runway hung from the frames, something that travels, something that grips, stops at both ends, a feed for its power, a walkway or a hatch to
+              get at it. Only the grip, which is a magnet, is invented.
+HOW           Two plate girders with stiffeners, flanges you can see the thickness of, spliced every eight metres with a plate and forty bolts. Between them the magnets, a pale row in potting, each with two leads to a bar that runs the
+              length. It hangs on rods with a turnbuckle, two at each frame, with a sway brace to the wall every third.
+WHY SO        The crane was always wanted elsewhere.
+WHO MINDED IT A fitter on their back on a plank laid across the flanges. The plank is still there.
+A HUNDRED YEARS LATER   Three magnets have let go of their potting and hang by their leads. Dust lies on every flange that faces up. One splice has half its bolts and a clamp.
+SEEN FROM 20 M  Two straight dark lines down the length of the hall, cut into lengths, with pale teeth between.
+SEEN FROM 1 M (from the bridge)   Bolt heads with a chalk tick on each. A load written on the web, and the date it was tried.
+LEAVES OUT    Ovals pressed in plate. A belt. A box with no way in.
+```
+
+- **The roof.** It is the inside of a hull: ring frames, long bars through notches in them, plate, and hung under these the thick grey cloth that kept the noise and the heat in, pinned on washers in rows, gone in places so the plate shows with its
+  frost-pale welds. One bay repaired in new plate. Pipes run along it on hangers in a family of three. The high lamps hang on two chains each, with a cable; some out, one down to one chain.
+- **The crane** stays orange, a third darker and chalked: plate girders and not cushions, a footway with a rail along one, its number and its load, wheels in boxes with a wiper, festoon cable on a wire along the runway.
+- **The windows in the shoulder**: panes in deep steel frames with a drip groove and clips, outer shutters that can be seen half down behind two of them.
+- **The far end.** The great door is right in colour and size (4 in white, orange): what is missing is how it moves and seals: rails above and below, rollers in boxes, dogs all round with one bent, a seal as thick as an arm, a small door in the big one with a sill to trip on. The wall
+  beside it gets the hall's own frames and plate, a hose reel, a board with names and hours, pipes that go through it in sleeves. Rubbing marks at the height of the hauler's bed.
+- FIXED: sizes and places of everything that is walked on, stood under or bumped into; the ore pipe; `leaves` and how they slide; the crane's hook and where the rubble's chain hangs; the lamps' places and switches; the two lamps under the rail (from job B); all solids.
+- Little of this is ever nearer than five metres: spend the page on edges, splices, letters and dirt, not on fine grain. Three or four drawings of a bay, not one.
 
 ## 7. When is it done
 15 of 20 by a reader who has not seen it before, no zero, measured on every picture; pictures from the reader's own places (`tour/`), plus one from a metre away and one from the far end. Then the hall's light is baked again with everything in it, and the usual checks.
