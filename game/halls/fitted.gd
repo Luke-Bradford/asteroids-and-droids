@@ -128,6 +128,8 @@ func of(what: String, page: String, across: float) -> Material:
 		m.set_shader_parameter("age", Pages.read("res://assets/marks/age.png")); m.set_shader_parameter("marks", Pages.read(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)
 		for part: String in ["colour", "under"]: if p.has(part): m.set_shader_parameter(part, Vector3(p[part][0], p[part][1], p[part][2]))
 		for part: String in ["metres", "rough", "metal", "sheen", "bump", "grain", "wear", "chips", "dirt", "walked"] + (["bleaches"] if _shaft else []): if p.has(part): m.set_shader_parameter(part, p[part])
+		# What a skin with a shader of its own asks for besides: numbers, and pictures by where they are in assets.
+		for part: String in p.get("with", {}): m.set_shader_parameter(part, Pages.read("res://assets/" + p.with[part]) if p.with[part] is String else p.with[part])
 	_made[key] = m; return m
 
 

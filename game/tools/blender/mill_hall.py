@@ -467,86 +467,6 @@ def crown():
 
 # --- the deck --------------------------------------------------------------------------------
 
-def deck(name, seed):
-    """Eight metres of deck: one skin, welded tight. Ore dust gets into every gap there is, wears what turns, shorts what carries current
-    and burns when it is fine enough; so a floor in a place like this has none. Plates meet at a weld ground nearly flush. Whatever
-    has to lift sits down on a gasket, proud of the floor. Dust is hosed and drawn to a gutter along each wall, under solid covers.
-    What runs the length of the hall is the same in every one; how the plates are cut, and what stands on them, is not."""
-    p, r = Piece(name), random.Random(seed)
-    p.box("shadow", at(0, -0.4, 0), (42, 0.2, BAY + 0.1), 0)
-    p.box("deck", at(0, -0.05, 0), (41.0, 0.10, BAY), 0)
-    for s in (-1, 1):  # the skin turns up at the ship's side in a round corner: nothing to sweep out of
-        p.slab("deck", at(s * 20.5, 0, 0), [(-s * 0.42, -0.02), (-s * 0.30, 0.012), (-s * 0.19, 0.045), (-s * 0.09, 0.115), (-s * 0.03, 0.22), (0, 0.36), (0, 0.70), (s * 0.25, 0.70), (s * 0.25, -0.02)][::s], BAY, 0)
-
-    def weld(x0, z0, x1, z1):
-        """A bead laid by hand and ground back: low, soft-edged, never quite the same width."""
-        n = max(2, round(max(abs(x1 - x0), abs(z1 - z0)) / 0.5))
-        p.pipe("steel", [(x0 + (x1 - x0) * t / n + r.uniform(-0.004, 0.004), -0.0155, z0 + (z1 - z0) * t / n + r.uniform(-0.004, 0.004)) for t in range(n + 1)], 0.0215, None, 8)
-
-    def standing(x, z, w, d, kind):
-        """What stands on a plate: a way down, a doubler where the floor was wearing thin, or a repair."""
-        q = at(x, 0, z, 0, UP)
-        if kind == "round":  # a way down, screwed tight on a gasket: a domed lid, and three lugs to turn it by
-            a = min(w, d) * 0.27
-            p.lathe("frame", at(x, 0, z), [(a + 0.15, -0.01), (a + 0.145, 0.010), (a + 0.12, 0.018), (a + 0.012, 0.018), (a + 0.012, -0.01)], 40)
-            p.lathe("rubber", at(x, 0, z), [(a + 0.014, 0.013), (a - 0.012, 0.013)], 40)
-            p.lathe("steel", at(x, 0, z), [(a, 0.0), (a - 0.004, 0.020), (a - 0.03, 0.028), (a * 0.6, 0.036), (0, 0.038)], 40)
-            for k in range(3):
-                shell(p, "frame", q @ at(0, 0, 0.034, 0, 0, k * 120 + 20) @ at(a * 0.70, 0, 0), (0.15, 0.06, 0.036), 0.02, 0.010)
-        elif kind == "worn":  # a doubler: a second skin welded on where everything is dragged
-            a, b = w - r.uniform(0.5, 0.9), d - r.uniform(0.6, 1.2)
-            line = squared(a, b, 0.22, 0.05)
-            p.slab("tread", q @ at(0, 0, 0.0), line, 0.018, 0.004)
-            ring = [q @ Vector((x_, y_, 0.0015)) for x_, y_ in line]
-            p.pipe("steel", ring + ring[:1], 0.0125, None, 6)  # all round: no seam in this floor stops in the middle of it
-        elif kind == "patch":  # a plate laid over a hole, a little crooked, with a fat weld all round it
-            a, b, turn = r.uniform(0.7, max(0.8, min(1.7, w - 0.8))), r.uniform(0.6, max(0.7, min(1.5, d - 0.9))), r.uniform(-9, 9)
-            o = q @ at(r.uniform(-0.2, 0.2), r.uniform(-0.3, 0.3), 0.002, 0, 0, turn)
-            line = squared(a, b, r.uniform(0.10, 0.24), 0.04)
-            p.slab(r.choice(("frame", "steel", "oxide")), o, line, 0.026, 0.006)
-            ring = [o @ Vector((x_, y_, 0.004)) for x_, y_ in line]
-            p.pipe("steel", ring + ring[:1], 0.013, None, 6)
-        elif kind == "lid":  # a lid over a pump or a valve: lifted by two eyes, held by eight fat screws
-            a, b = min(1.5, w - 0.7), min(1.3, d - 0.9)
-            shell(p, "rubber", q @ at(0, 0, 0.002), (a + 0.03, b + 0.03, 0.020), 0.13, 0)
-            shell(p, "liner_dark", q @ at(0, 0, 0.014), (a, b, 0.036), 0.12, 0.010)
-            shell(p, "frame", q @ at(0, 0, 0.032), (a * 0.62, 0.20, 0.014), 0.05, 0.006)
-            sunk(p, q @ at(0, 0, 0.031), [(sx * (a / 2 - 0.10), sy * (b / 2 - 0.10)) for sx in (-1, 0, 1) for sy in (-1, 1)] + [(sx * (a / 2 - 0.10), 0) for sx in (-1, 1)], 0.028)
-    cuts = ((4.0, 4.0), (2.6, 5.4), (5.2, 2.8), (8.0,), (3.4, 4.6))
-    for x, w, use in ((-17.2, 5.6, True), (-11.6, 2.8, True), (-8.6, 3.2, False), (-3.4, 7.2, True), (4.9, 7.6, True), (10.6, 3.8, True), (17.4, 5.2, True)):
-        z = -BAY / 2
-        weld(x - w / 2, -BAY / 2, x - w / 2, BAY / 2)
-        for d in r.choice(cuts):
-            if z > -BAY / 2 + 0.1:
-                weld(x - w / 2, z, x + w / 2, z)
-            if use and r.random() < 0.55:
-                u = max(0.0, w / 2 - 1.5)
-                standing(x + r.uniform(-u, u) * 0.7, z + d / 2, min(w, 3.4), d, r.choice(("round", "worn", "worn", "patch", "patch", "lid")))
-            z += d
-    # The gutters: a dark channel under solid covers, each on its gasket and lapped over the next, with two eyes to lift it by.
-    for x, w in ((-13.75, 1.5), (13.7, 1.6)):
-        for s in (-1, 1):
-            p.box("rubber", at(x + s * (w / 2 - 0.02), 0.002, 0), (0.05, 0.012, BAY), 0)
-        for k in range(4):
-            q = at(x, 0.004, k * 2 - 3, 0, UP)
-            shell(p, "steel", q, (w - 0.07, 1.975, 0.028), 0.03, 0.008)
-            shell(p, "rubber", q @ at(0, -1.0, -0.002), (w - 0.07, 0.05, 0.016), 0.01, 0)
-            for s in (-1, 1):
-                shell(p, "frame", q @ at(0, s * 0.72, 0.012), (0.46, 0.13, 0.014), 0.05, 0.005)
-                sunk(p, q @ at(0, s * 0.72, 0.0185), [(-0.16, 0), (0.16, 0)], 0.022)
-    # The cable way down the middle: lids that lift, butted on rubber.
-    p.box("rubber", at(0.6, 0.0, 0), (0.80, 0.012, BAY), 0)
-    for k in range(5):
-        q = at(0.6, 0.004, k * 1.6 - 3.2, 0, UP)
-        shell(p, "liner_dark", q, (0.74, 1.575, 0.032), 0.05, 0.010)
-        shell(p, "liner_dark", q @ at(0, 0, 0.017), (0.44, 0.90, 0.014), 0.10, 0.006)
-    # Two lines of paint to walk between. Paint has a thickness: laid level with the plate it would fight it for the light.
-    for x in (-7.6, 11.4):
-        for k in range(2):
-            shell(p, "line", at(x, 0.001, k * 4 - 2, 0, UP), (0.20, 3.55, 0.006), 0.08, 0)
-    return p.done()
-
-
 # --- ore -------------------------------------------------------------------------------------
 
 def rock(p, where, size, seed, fine):
@@ -570,70 +490,6 @@ def rock(p, where, size, seed, fine):
     slot = p._slot("ore")
     for f in {f for v in new for f in v.link_faces}:
         f.material_index, f.smooth = slot, True
-
-
-def ore():
-    """What the hall was for, and what is left of it: heaps, spills and drifts of dust."""
-
-    def mound(name, wx, wz, high, lots, seed, n=44, ridge=0.0):
-        """A poured heap: straight slopes, gullies, fines on top and the big lumps rolled to the foot. ridge: how far its spine wanders."""
-        r = random.Random(seed)
-        p = Piece(name)
-
-        def bare(x, z):
-            z += ridge * math.sin(x / wx * 2.4 + seed)
-            a = math.atan2(z / wz, x / wx)
-            e = math.hypot(x / wx, z / wz) * (1 + 0.16 * noise.noise(Vector((math.cos(a) * 1.6 + seed, math.sin(a) * 1.6, 0))))
-            e += 0.10 * noise.noise(Vector((x * 0.9 + seed, z * 0.9, 0)))
-            foot = max(0.0, 1.06 - e)
-            slope = foot - 0.10 * (1 - math.exp(-foot * 9)) + max(0.0, 0.06 - abs(foot - 0.03)) * 0.12
-            gully = 0.055 * noise.noise(Vector((math.cos(a) * 5 + seed, math.sin(a) * 5, e * 1.5))) * min(1.0, foot * 4)
-            return max(0.0, slope if slope < 0.62 else 0.62 + (1 - math.exp(-(slope - 0.62) * 2.6)) * 0.30) * high * 1.18 + gully * high + 0.022 * noise.noise(Vector((x * 5, z * 5, seed))) * min(1.0, foot * 8) - 0.02
-        stones = []
-        for count, small, big, near, far, fine in lots:
-            for _ in range(count):
-                a, e = r.uniform(0, math.tau), r.uniform(near, far)
-                stones.append((math.cos(a) * wx * e, math.sin(a) * wz * e, r.uniform(small, big), fine))
-        big_ones = [s for s in stones if s[2] > 0.11]
-
-        def top(x, z):  # dust banked up round every stone big enough to stop it
-            y = bare(x, z)
-            for sx, sz, d, _ in big_ones:
-                k = ((x - sx) ** 2 + (z - sz) ** 2) / (d * 1.5) ** 2
-                if k < 4:
-                    y += d * 0.34 * math.exp(-k * 1.4)
-            return y
-        grid = [[p.bm.verts.new((x, top(x, z), z)) for x in [wx * 1.12 * (2 * i / n - 1) for i in range(n + 1)]] for z in [wz * 1.12 * (2 * k / n - 1) for k in range(n + 1)]]
-        slot = p._slot("dust")
-        for a, b in zip(grid, grid[1:]):
-            for i in range(n):
-                q = (a[i], b[i], b[i + 1], a[i + 1])
-                if max(v.co.y for v in q) < -0.012:
-                    continue
-                f = p.bm.faces.new(q)
-                f.material_index, f.smooth = slot, True
-                p.inward.append((f, Vector((0, 1000, 0))))
-        for v in [v for row in grid for v in row if not v.link_faces]:
-            p.bm.verts.remove(v)
-        for k, (x, z, d, fine) in enumerate(stones):
-            rock(p, at(x, max(-0.01, bare(x, z)) + d * r.uniform(0.02, 0.30), z, r.uniform(0, 360), r.uniform(-35, 35), r.uniform(-35, 35)), d, seed * 100 + k, fine)
-        p.done()
-    # Each lot: how many, smallest and biggest, how near the middle and how far out, how finely cut.
-    big = ((7, 0.27, 0.42, 0.62, 1.05, 3), (30, 0.13, 0.26, 0.10, 1.1, 2), (76, 0.05, 0.12, 0.0, 1.2, 1))
-    for k, (wx, wz, high) in enumerate(((2.6, 2.0, 1.5), (2.3, 2.3, 1.7), (3.0, 1.7, 1.25))):
-        mound(f"Heap{k}", wx, wz, high, big, 1 + k * 10, 38, 0.25 * k)
-    for k, (wx, wz, high, lots) in enumerate((
-            (1.5, 1.3, 0.70, ((4, 0.22, 0.32, 0.55, 1.0, 3), (22, 0.10, 0.20, 0.1, 1.2, 2), (50, 0.04, 0.09, 0.0, 1.3, 1))),
-            (1.9, 1.0, 0.50, ((2, 0.26, 0.38, 0.40, 0.9, 3), (16, 0.09, 0.18, 0.1, 1.2, 2), (44, 0.04, 0.09, 0.0, 1.4, 1))),
-            (1.2, 1.2, 0.85, ((5, 0.17, 0.27, 0.70, 1.1, 3), (26, 0.09, 0.16, 0.2, 1.3, 2), (40, 0.04, 0.08, 0.0, 1.5, 1))),
-            (1.6, 1.4, 0.30, ((6, 0.24, 0.42, 0.10, 0.8, 3), (18, 0.10, 0.22, 0.1, 1.1, 2), (40, 0.04, 0.09, 0.0, 1.3, 1))))):
-        mound(f"Mound{k}", wx, wz, high, lots, 2 + k * 10, 28, 0.15 * k)
-    for k, (wx, wz, high, wander) in enumerate(((3.6, 0.90, 0.34, 0.0), (3.2, 0.70, 0.26, 0.25), (3.7, 1.00, 0.42, 0.35), (2.4, 0.95, 0.38, 0.20), (3.6, 0.65, 0.20, 0.30), (2.9, 0.85, 0.46, 0.10))):
-        stones = ((k % 3 + 1, 0.16, 0.30, 0.3, 0.9, 3), (10 + k * 5 % 13, 0.08, 0.17, 0.1, 1.1, 2), (30 + k * 11 % 25, 0.03, 0.08, 0.0, 1.25, 1))
-        mound(f"Drift{k}", wx, wz, high, stones, 3 + k * 10, 32, wander)
-    for k, (wx, wz, high) in enumerate(((3.0, 2.6, 0.12), (3.4, 1.9, 0.16), (2.4, 2.6, 0.10), (2.8, 2.2, 0.20))):
-        stones = ((3 + k % 3, 0.16, 0.30, 0.1, 0.9, 3), (14 + k * 7 % 12, 0.08, 0.17, 0.0, 1.05, 2), (44 + k * 9 % 20, 0.04, 0.08, 0.0, 1.2, 1))
-        mound(f"Spill{k}", wx, wz, high, stones, 4 + k * 10, 30, 0.2 * k)
 
 
 def under_frame(x):
@@ -1356,10 +1212,8 @@ def lockers():
 
 if __name__ == "__main__":
     start(soft=0.045, grid=0.5, near=0.9)
-    ore(), catwalk(), platform(), railing(), torn(), waymark(), stairs(), bridge(), cabin(), door(), highbay(), lightbar(), flood(), crate(), bin_(), lockers()
+    catwalk(), platform(), railing(), torn(), waymark(), stairs(), bridge(), cabin(), door(), highbay(), lightbar(), flood(), crate(), bin_(), lockers()
     shapes.GRID = 1.2  # the great things: fewer cuts, there are many of them and most are seen from far off
-    for k in range(4):
-        deck(f"Deck{k}", 40 + k)
     for k in range(3):
         for turned in (False, True):
             wall_lower(f"WallLower{k + 3 * turned}", 21 + k + 30 * turned, turned)

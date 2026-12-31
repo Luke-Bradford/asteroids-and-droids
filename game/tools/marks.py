@@ -3066,6 +3066,15 @@ def hauler():
     yield "boots", kicked_at(718, 620, 200)
 
 
+def decks():
+    """Stencilled on the deck of Mill Hall 4, through a hundred years of boots: which frame one stands at, and three things it was not to be used for."""
+    for k in range(1, 12):
+        yield f"f{k}", words([f"FR {k * 8}"], STENCIL, 110, (150, 143, 122), much=0.62, spread=3)
+    yield "clear", words(["KEEP CLEAR"], STENCIL, 230, (150, 143, 122), much=0.66, spread=4)
+    yield "load", words(["5 T TO THE METRE", "NOTHING STOOD ON THE LIDS"], STENCIL, 96, (150, 143, 122), much=0.60, spread=3)
+    yield "lash", words(["LASH HERE", "BEFORE SHE TURNS"], STENCIL, 96, (150, 143, 122), much=0.66, spread=3)
+
+
 def climb():
     """On S-6, and on the dead one of another make."""
     yield "name", words(["S-6"], BOLD, 150, BLACK, much=0.2, spread=2)
@@ -3603,6 +3612,7 @@ def carried():
 
 
 SHEETS = {
+    "decks": (decks, 2048, 1024),
     "landing": (landing, 2048, 2048),
     "sides": (sides, 2048, 2048),
     "mills": (mills, 2048, 2048),
