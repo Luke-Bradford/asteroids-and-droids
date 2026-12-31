@@ -35,10 +35,14 @@ const WIDTHS: Array[float] = [0.9, 1.4, 1.0, 0.5, 0.30, 0.22, 0.09]
 ## grey, green and cream can be told apart. How much, as the curve each is bent by, and in how many steps it finds its way there.
 const WHITE := Vector3(0.92, 1.0, 1.15)
 const STEPS := 12
+## In open sunlight nothing hangs in the way and nothing is grey: what lies full in it all but burns out. How far what is bright is pushed up, and
+## between which tones that sets in.
+const GLARE := 0.55
+const SETS_IN := Vector2(0.55, 0.90)
 
 var much := 1.0
-var _balance: Array[GradientTexture1D] = []
-var _step := -1
+var _balance: Dictionary[Vector2i, GradientTexture1D] = {}
+var _step := Vector2i(-1, -1)
 var _plain: Array[float] = []
 var _glass := ColorRect.new()
 var _lens := ShaderMaterial.new()
@@ -68,15 +72,17 @@ func gives(lit: float, crew: float) -> float: return lerpf(1.0, lerpf(lerpf(1.0,
 
 
 ## How far it has made up its mind that the light here is yellow, 0 to 1.
-func balances(how: float) -> void:
-	var k := roundi(how * STEPS); if k == _step: return
-	if _balance.is_empty(): for j in STEPS + 1: _balance.append(_curve(Vector3.ONE.lerp(WHITE, j / float(STEPS))))
-	_step = k; _world.environment.adjustment_color_correction = _balance[k] if k > 0 else null
+func balances(white: float, glare: float) -> void:
+	var k := Vector2i(roundi(white * STEPS), roundi(glare * STEPS)); if k == _step: return
+	if not _balance.has(k): _balance[k] = _curve(Vector3.ONE.lerp(WHITE, k.x / float(STEPS)), GLARE * k.y / STEPS)
+	_step = k; _world.environment.adjustment_color_correction = _balance[k] if k != Vector2i.ZERO else null
 
 
-static func _curve(by: Vector3) -> GradientTexture1D:
+static func _curve(by: Vector3, glare: float) -> GradientTexture1D:
 	var g := Gradient.new(); var at := PackedFloat32Array(); var to := PackedColorArray()
-	for k in 33: var x := k / 32.0; at.append(x); to.append(Color(pow(x, 1.0 / by.x), pow(x, 1.0 / by.y), pow(x, 1.0 / by.z)))
+	for k in 33:
+		var x := k / 32.0; var up := x + glare * (1.0 - x) * smoothstep(SETS_IN.x, SETS_IN.y, x)
+		at.append(x); to.append(Color(pow(up, 1.0 / by.x), pow(up, 1.0 / by.y), pow(up, 1.0 / by.z)))
 	g.offsets = at; g.colors = to; var t := GradientTexture1D.new(); t.width = 256; t.gradient = g; return t
 
 
