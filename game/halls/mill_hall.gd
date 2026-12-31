@@ -149,6 +149,7 @@ func _walks() -> void:
 		for k in 8: put("Bridge", Vector3(-14.0 + k * 4.0, y, z)); put("BridgeUnder", Vector3(-14.0 + k * 4.0, y, z)); put("Railing", Vector3(-14.0 + k * 4.0, y, z + 0.05), 180)
 		put("BridgeEnd", Vector3(16, y, z)); put("BridgeEnd", Vector3(-16, y, z + 1.62), 180)
 		for x: float in [-11.97, -2.87, 2.87, 11.97]: put("BridgeHanger", Vector3(x, y, z))
+		put("BridgeHead", Vector3(0, 0, z)); put("BridgeHead", Vector3(0, 0, z + 1.62), 180)
 	put("FlueDuct", Vector3(-3.95, 0, 18.2))
 
 

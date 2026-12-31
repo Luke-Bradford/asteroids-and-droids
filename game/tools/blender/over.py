@@ -40,7 +40,7 @@ from sides import DARK, MAIN, RACK, STOPS, foot, inside, lane, pipe, strap, thro
 from sides import frame as ring  # noqa: E402
 
 PAGES = {
-    "rail": (4096, ["Belt", "BeltClamp", "BeltEnd", "Magnets", "MagnetsLoose", "MagnetsFew", "RailHang", "RailSway", "RailPlank", "RailStop", "LightBar", "LightBarOut", "LightBarOne", "Crane", "Hook", "Runway", "Festoon", "BridgeHanger", "BridgeUnder", "BridgeEnd"]),
+    "rail": (4096, ["Belt", "BeltClamp", "BeltEnd", "Magnets", "MagnetsLoose", "MagnetsFew", "RailHang", "RailSway", "RailPlank", "RailStop", "LightBar", "LightBarOut", "LightBarOne", "Crane", "Hook", "Runway", "Festoon", "BridgeHanger", "BridgeHead", "BridgeUnder", "BridgeEnd"]),
     "roof": (4096, ["Crown", "CrownTorn", "CrownOld", "CrownNew", "RoofPipes", "ShoulderSolid", "ShoulderCloth", "ShoulderBare", "ShoulderPatch", "ShoulderWindow", "ShoulderShut"]),
     "end": (4096, ["EndWallOpen", "BlastLeaf", "BlastWicket", "BlastRubs"]),
 }
@@ -948,7 +948,8 @@ def bridge_bits():
         for y in (3.6, 10.4, 16.8):
             for side in (-1, 1):
                 p.box("ov_splice", at(0, y, z + side * 0.014), (0.215, 0.62, 0.014), 0)
-                bolts(p, at(0, y, z + side * 0.021, 0 if side > 0 else 180), [(a, b) for a in (-0.055, 0.055) for b in (-0.23, -0.08, 0.08, 0.23)], 0.018)
+                if y < 16:  # nobody gets near the topmost
+                    bolts(p, at(0, y, z + side * 0.021, 0 if side > 0 else 180), [(a, b) for a in (-0.055, 0.055) for b in (-0.23, -0.08, 0.08, 0.23)], 0.018)
         # Its foot: a cleat on either side of the cross beam, and a gusset up the back.
         p.box("ov_splice", at(0, -0.10, z + s * 0.078), (0.30, 0.62, 0.016), 0)
         bolts(p, at(0, -0.10, z + s * 0.086, 0 if s > 0 else 180), [(a, b) for a in (-0.09, 0.09) for b in (-0.22, -0.05, 0.12, 0.26)], 0.020)
@@ -957,6 +958,22 @@ def bridge_bits():
     p.box("mill_frame", at(0, -0.44, 0.81), (0.014, 0.21, 2.2), 0)
     for z in (-0.10, 0.55, 1.10, 1.72):
         p.box("mill_frame", at(0, -0.44, z), (0.32, 0.20, 0.012), 0)
+    p.done()
+
+    # What the inner two hang from, for no ring is over a bridge: a header under two of the roof's long bars, on the right; turned round, on the left.
+    # It stands at the hall's own height.
+    p, w = Raw("BridgeHead"), slope_of(1)
+    a, b = BARS[1], BARS[2]  # the deep one, and the next, that has to be packed out to it
+    mid = 0.51 + 0.10
+    x = (2.87 - 6.0 + mid * math.sin(math.radians(LIE))) / math.cos(math.radians(LIE))  # where on the slope the hanger comes up through it
+    for z in (-0.12, 1.74):
+        for side in (-1, 1):
+            p.box("ov_bar", w @ at((a + b) / 2, z + side * 0.085, mid), (b - a + 0.36, 0.014, 0.20), 0)
+            foot_ = w @ Vector((x, z, mid))
+            p.box("ov_splice", at(2.87, foot_.y, z + side * 0.100), (0.36, 0.34, 0.016), 0)
+            bolts(p, at(2.87, foot_.y, z + side * 0.108, 0 if side > 0 else 180), [(c, d) for c in (-0.08, 0.08) for d in (-0.09, 0.09)], 0.022)
+        p.box("ov_bar", w @ at((a + b) / 2, z, 0.507), (b - a + 0.36, 0.26, 0.016), 0)
+        p.box("ov_bar", w @ at(b, z, 0.325), (0.10, 0.18, 0.36), 0)
     p.done()
 
     p = Raw("BridgeUnder")  # four metres of what is under the walk: flats that cross from beam to beam, and what goes over with it in a ladder
@@ -1372,7 +1389,7 @@ STANDS = {
     **{"Shoulder" + n: slopes(n) for n in ("Solid", "Cloth", "Bare", "Patch", "Window", "Shut")},
     "LightBar": [(-9, 26, 28, 0), (9, 26, 36, 0)], "LightBarOut": [(-9, 26, 20, 0)], "LightBarOne": [(9, 26, 76, 0)],
     "Crane": [(0, 24, 44, 0)], "Hook": [(-4, 23.4, 44, 0)], "Runway": [(15, 22.83, 36, 0), (15, 22.83, 28, 0), (-15, 22.83, 44, 180)], "Festoon": [(15, 22.83, 28, 0)],
-    "BridgeHanger": [(2.87, 11.4, 67, 0), (-2.87, 11.4, 67, 0)], "BridgeUnder": [(2, 11.4, 67, 0), (6, 11.4, 67, 0)], "BridgeEnd": [(16, 11.4, 67, 0), (-16, 11.4, 68.62, 180)],
+    "BridgeHanger": [(2.87, 11.4, 67, 0), (-2.87, 11.4, 67, 0)], "BridgeHead": [(0, 0, 67, 0), (0, 0, 68.62, 180)], "BridgeUnder": [(2, 11.4, 67, 0), (6, 11.4, 67, 0)], "BridgeEnd": [(16, 11.4, 67, 0), (-16, 11.4, 68.62, 180)],
     "EndWallOpen": [(0, 0, 95.6, 180)], "BlastLeaf": [(0, 0, 96.8, 180), ASIDE], "BlastWicket": [ASIDE], "BlastRubs": [ASIDE],
 }
 MOVES = ("BlastLeaf", "BlastWicket", "BlastRubs", "Hook")
