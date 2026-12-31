@@ -425,7 +425,7 @@ def hold_end():
     mid = (ROOF + FLOOR) / 2
     wide = 9.4
     ring = [(wide / 2 * math.cos(a * math.tau / 72), wide / 2 * math.sin(a * math.tau / 72)) for a in range(72)]
-    p.box("shadow", at(0, mid, -0.9), (HW + 0.6, ROOF - FLOOR + 0.6, 0.03), 0)
+    p.lathe("shadow", at(0, mid, -0.80, 0, FACE), [(0, -0.015), (4.68, -0.015), (4.68, 0.015), (0, 0.015)], 48)  # no wider than the neck: out past the wall it would be seen from outside
     pierced(p, "ceramic", at(0, mid, 0.0), rounded(HW + 0.4, ROOF - FLOOR + 0.4, 0.1, 2), [ring], 0.24, 0.04)
     p.lathe("frame", at(0, mid, 0.0, 0, FACE), [(4.66, -0.85), (4.66, 0.02), (4.72, 0.24), (5.10, 0.24), (5.22, 0.16), (5.22, 0.10)], 96)
     for k in range(36):
