@@ -14,7 +14,7 @@ void vertex() { own = VERTEX; }
 
 void fragment() {
 	vec3 p = lies * ((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - ground); float n6 = mod(drawn, 6.0); vec2 u = clamp(own.xy / SHEET * vec2(1.0, -1.0) + 0.5, 0.004, 0.996);
-	vec3 c = texture(creases, (u + vec2(mod(n6, 3.0), floor(n6 / 3.0))) / vec2(3.0, 2.0)).rgb; vec2 slope = (c.rg - 0.5) * 1.0; float lost = max(c.b * 0.5 - length(slope), 0.0) * 0.6 * smoothstep(0.0006, 0.004, fwidth(own.x) + fwidth(own.y));
+	vec3 c = texture(creases, (u + vec2(mod(n6, 3.0), floor(n6 / 3.0))) / vec2(3.0, 2.0)).rgb; vec2 slope = (c.rg - 0.5) * 1.0 + (u - 0.5) * vec2(0.26, -0.20); float lost = max(c.b * 0.5 - length(slope), 0.0) * 0.25 * smoothstep(0.0006, 0.004, fwidth(own.x) + fwidth(own.y));
 	vec3 across = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * vec3(1.0, 0.0, 0.0), 0.0)).xyz); vec3 up_ = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * vec3(0.0, 1.0, 0.0), 0.0)).xyz); float back = sign(dot(NORMAL, (VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * vec3(0.0, 0.0, 1.0), 0.0)).xyz));
 	NORMAL = normalize(NORMAL - (across * slope.x + up_ * slope.y) * back);
 	vec3 see = -normalize(VIEW); vec3 way = normalize(lies * (INV_VIEW_MATRIX * vec4(reflect(see, NORMAL), 0.0)).xyz); vec3 looks = lies * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
@@ -25,5 +25,5 @@ void fragment() {
 // A lamp held close to it is a small sun on every crease; an eye takes each of them for white and little more.
 void light() {
 	vec3 h = normalize(VIEW + LIGHT); float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0); float nh = clamp(dot(NORMAL, h), 0.0, 1.0); float a = max(ROUGHNESS * ROUGHNESS * 0.4, 0.022); float d = nh * nh * (a * a - 1.0) + 1.0;
-	vec3 sent = LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT * nl * (a * a / (PI * d * d)) * 0.013 + LIGHT_COLOR * ATTENUATION * nl * 0.010; SPECULAR_LIGHT += sent * ALBEDO / (1.0 + 0.45 * max(sent.r, max(sent.g, sent.b)));
+	vec3 sent = LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT * nl * (a * a / (PI * d * d)) * 0.009 + LIGHT_COLOR * ATTENUATION * nl * 0.010; SPECULAR_LIGHT += sent * ALBEDO / (1.0 + 0.45 * max(sent.r, max(sent.g, sent.b)));
 }

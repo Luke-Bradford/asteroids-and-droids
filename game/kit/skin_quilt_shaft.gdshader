@@ -33,9 +33,9 @@ void fragment() {
 	// stitches the cloth is gathered in small tucks, no two alike.
 	float hung = 0.0; if (stands > 0.5) {
 		float row = floor(on.y / 0.4); float v = fract(on.y / 0.4); float cell = row * 7.0 + floor((on.x + 1.8) / 1.2) * 3.0 + number; vec2 c = lot2(cell); float side = min(abs(abs(on.x) - 0.6), 1.2 - abs(on.x)); float full = smoothstep(0.0, 0.16, side + 0.05) * mix(0.55, 1.15, c.x) * mix(0.8, 1.2, far.a + 0.3);
-		float a = 1.35 + 0.8 * c.y; float t_ = pow(v, a); slope.y -= 0.026 * full * PI * cos(PI * t_) * a * pow(max(v, 0.01), a - 1.0) / 0.4; float near_ = min(v, 1.0 - v) * 0.4;
-		float s = along.x * here.x + along.z * here.z; float tucks = sin(s * 118.0 + 5.0 * sin(s * 19.0 + c.x * 9.0) + 2.0 * sin(s * 47.0)) * (0.55 + 0.45 * sin(s * 31.0 + c.y * 7.0)); slope.x += tucks * 0.42 * exp(-near_ / mix(0.030, 0.065, c.y)) * smoothstep(0.004, 0.012, near_ + 0.006) * smoothstep(0.012, 0.004, px);
-		hung = smoothstep(0.030 * full + 0.022, 0.0, v * 0.4 + tucks * 0.006) + smoothstep(0.012, 0.002, near_) * 0.6; hung = min(hung, 1.0); see *= 1.0 - 0.42 * hung;
+		float a = 1.35 + 0.8 * c.y; float t_ = pow(v, a); slope.y -= 0.050 * full * PI * cos(PI * t_) * a * pow(max(v, 0.01), a - 1.0) / 0.4; float near_ = min(v, 1.0 - v) * 0.4;
+		float s = along.x * here.x + along.z * here.z; float tucks = sin(s * 118.0 + 5.0 * sin(s * 19.0 + c.x * 9.0) + 2.0 * sin(s * 47.0)) * (0.55 + 0.45 * sin(s * 31.0 + c.y * 7.0)); slope.x += tucks * 0.75 * exp(-near_ / mix(0.030, 0.065, c.y)) * smoothstep(0.004, 0.012, near_ + 0.006) * smoothstep(0.012, 0.004, px);
+		hung = smoothstep(0.030 * full + 0.022, 0.0, v * 0.4 + tucks * 0.006) + smoothstep(0.012, 0.002, near_) * 0.6; hung = min(hung, 1.0); see *= 1.0 - 0.62 * hung;
 	}
 	// The weave, which runs as the panel does.
 	vec2 u = vec2(dot(p, right), dot(p, down_)) / metres * (1.0 + 1.4 * stands) + lot; vec2 ux = vec2(dot(dx, right), dot(dx, down_)) / metres * (1.0 + 1.4 * stands); vec2 uy = vec2(dot(dy, right), dot(dy, down_)) / metres * (1.0 + 1.4 * stands);

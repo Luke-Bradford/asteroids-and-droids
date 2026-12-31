@@ -318,7 +318,7 @@ void fragment() {
 	IRRADIANCE = vec4(falls * mix(1.0, 9.0, black) + near_by * mix(1.0, 4.0, black), 1.0);
 #elif defined(SHAFT)
 	IRRADIANCE = vec4(thrown(here, lies * way) * mix(1.0, open, 0.6) / open, 1.0);
-	if (rough < 0.25 && r < 0.4) RADIANCE = vec4(met(here, reflect(-normalize(lies * (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), normalize(lies * way)), r * r + 0.02, 14.0), 1.0); // glass, and what is as smooth
+	if ((rough < 0.25 || (metal > 0.9 && rough < 0.45)) && r < 0.55) { vec3 shown = met(here, reflect(-normalize(lies * (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), normalize(lies * way)), r * r * (1.0 + metal) + 0.02, mix(14.0, 5.0, metal)); RADIANCE = vec4(mix(shown, thrown(here, lies * way), 0.45 * metal), 1.0); } // glass, and what is as smooth
 #else
 	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, way); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
 	else IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);

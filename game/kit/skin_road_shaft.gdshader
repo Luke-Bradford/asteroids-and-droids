@@ -23,13 +23,13 @@ void fragment() {
 	// Boots: the grey is rubbed through, most in the middle and less and less to either side, and what is under it is bare and smooth.
 	vec4 grit = textureGrad(age, p * 7.3 + lot, dx * 7.3, dy * 7.3); float trod = floor_ * lane * (1.0 - step(0.5, kind) * 0.5); worn = smoothstep(0.05, 0.62, trod + (near.b - 0.35) * 0.10 + (fine.b - 0.35) * 0.08 * smoothstep(0.0, 0.3, trod)) * smoothstep(0.015, 0.10, trod); float smooth_ = worn * (1.0 - home);
 	{ // Indoors it was painted, and soles take the shine off paint: a dull lane from the door to the racks. Along the walls lies what nobody swept.
-		float dulled = home * smoothstep(0.05, 0.55, trod + (near.b - 0.35) * 0.12); col = mix(col, col * 1.5 + vec3(0.020), dulled * 0.85); r = mix(r, 0.86, dulled); me *= 1.0 - 0.6 * dulled; worn *= 1.0 - home;
-		float wall = min(in_of(g, room), 9.0); float lint = home * smoothstep(0.42, 0.02, wall + (near.b - 0.35) * 0.35 + (fine.b - 0.35) * 0.18); col = mix(col, vec3(0.20, 0.192, 0.172), lint * 0.75); r = mix(r, 0.97, lint); me *= 1.0 - lint; }
+		float dulled = home * smoothstep(0.03, 0.34, trod + (near.b - 0.35) * 0.12); col = mix(col, col * 1.75 + vec3(0.036, 0.034, 0.030), dulled * 0.9); r = mix(r, 0.86, dulled); me *= 1.0 - 0.6 * dulled; worn *= 1.0 - home;
+		float wall = min(in_of(g, room), 9.0); float lint = home * smoothstep(0.60, 0.04, wall + (near.b - 0.35) * 0.35 + (fine.b - 0.35) * 0.18); col = mix(col, vec3(0.27, 0.258, 0.228), lint * 0.85); r = mix(r, 0.97, lint); me *= 1.0 - lint; }
 	worn = max(worn, floor_ * smoothstep(0.012, 0.001, edge) * smoothstep(0.05, 0.4, lane) * 0.5 * step(kind, 0.5));                    // and every edge on the way
 	worn = max(worn, step(0.5, kind) * smoothstep(0.0075, 0.0015, edge + (fine.b - 0.35) * 0.010 + (near.b - 0.35) * 0.012) * (0.30 + 0.9 * t.a));    // a kerb by knees, along its two folds
 	col = mix(col, polished * mix(0.90, 1.04, near.b + 0.2), worn); r = mix(r, 0.27 + 0.10 * fine.a + 0.10 * (grit.b - 0.2), worn); me = mix(me, 0.95, worn);
 	// Beside that, where nobody trod, what boots brought: packed along the kerb, and in every joint.
-	float grime = floor_ * clamp(smoothstep(0.84, 0.99, w.a) * step(kind, 0.5) * 0.8 + smoothstep(0.018, 0.004, edge) * step(kind, 0.5) * 0.5, 0.0, 1.0) * clamp(0.35 + (near.b - 0.3) * 1.5 + (fine.b - 0.35), 0.0, 1.0);
+	float grime = floor_ * (1.0 - 0.75 * home) * clamp(smoothstep(0.84, 0.99, w.a) * step(kind, 0.5) * 0.8 + smoothstep(0.018, 0.004, edge) * step(kind, 0.5) * 0.5, 0.0, 1.0) * clamp(0.35 + (near.b - 0.3) * 1.5 + (fine.b - 0.35), 0.0, 1.0);
 	col = mix(col, vec3(0.050, 0.046, 0.041), grime * 0.8); r = mix(r, 0.95, grime); me *= 1.0 - grime * 0.8;
 	// Twenty-four beds: hard rubber, laid down thin.
 	float wheel = floor_ * w.g * clamp(0.80 + (fine.b - 0.35) * 0.8 + (near.a - 0.35) * 0.4, 0.0, 1.0); col = mix(col, vec3(0.030, 0.029, 0.027), wheel * 0.72); r = mix(r, 0.50, wheel * 0.7); me *= 1.0 - wheel * 0.7;

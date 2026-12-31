@@ -2425,9 +2425,9 @@ def strip_name(name, seed):
 
 
 def parasol_left():
-    """What was chalked on the deck of the Parasol the night they left her: white where the plate is dark, a builder's blue where it is pale. And the tags
+    """What was chalked on the deck of the Parasol the night they left her: white where the plate is dark, black wax where it is pale. And the tags
     that hung on the line, one to a bed."""
-    blue = (16, 25, 58)
+    blue = (17, 17, 19)
 
     def said(w, h, seed, draw, tint=None, sleeve=0.10):
         c = Chalked(w, h, seed)
