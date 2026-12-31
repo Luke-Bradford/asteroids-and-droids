@@ -26,7 +26,8 @@ const WARM: Array = [Color(1.0, 0.90, 0.775), 12.0]
 const REST := 0.018
 ## How strongly what the sun throws off the garden's floor counts in the shade, as in the hall (MillHall.SUN_BOUNCE): at its true weight the shade is
 ## black, for a droid's eye is set for the sunlit floor; from about 20 the shadows go grey and the garden is no longer a dark place.
-const SUN_BOUNCE := 12.0
+## It was 12 until the floor had dark tile let into it, which throws a seventh less.
+const SUN_BOUNCE := 14.0
 ## What its windows let through of the sun: old glass, and dust on it. And how far eyes open in here, where so much of the room is out of that sun.
 const GLASS := 0.49
 const EYES := 1.13
@@ -86,7 +87,7 @@ func build(with_power := true) -> void:
 		elif powered and baked() and k != WAY: _small(Vector3(13.82, 2.10, z), WARM[0], 0.20, 1.9); (_of("commons").lights.back() as Light3D).light_specular = 0.0
 		for s: float in ([-1.0, 1.0] if fakes and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)
 		if k in WINDOWS: MillSolid.like(put(_kind("Sill", k), Vector3(0, 0, z)))
-	if laid: put("DeckOnce", Vector3.ZERO); _glaze()
+	if laid: put("FloorMix", Vector3.ZERO); _glaze()
 	_furniture()
 	put("EndOpen", Vector3(0, 0, 0.1)); put("End", Vector3(0, 0, BAYS * BAY - 0.1), 180)
 	if again: put("EndOpenLow", Vector3(0, 0, 0.1)); put("EndLow", Vector3(0, 0, BAYS * BAY - 0.1), 180)

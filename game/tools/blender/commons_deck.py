@@ -24,7 +24,7 @@ go of the floor at a quarter turn. One pad of one couch was made anew, out of wh
 FIXED, and counted on elsewhere to the centimetre:
   y = 0 is what is walked on, a plain box in mill/mill_solid.gd with a hole for the stair. Nothing here that a foot could meet stands over 2 mm of it.
   Floor, FloorB, FloorOpen are 5 m of the room each, their nought in the middle of the bay; Commons._kind says which stands where. The way down is
-  FloorOpen's, x 6.6 to 8.8, the whole bay. DeckOnce, the mix and its lids, is in the room's own place, z aft from the way in, and there is one of it.
+  FloorOpen's, x 6.6 to 8.8, the whole bay. FloorMix, the mix and its lids, is in the room's own place, z aft from the way in, and there is one of it.
   The lines of light at x = -9 and 9 and which of their lengths burn: tools/blender/place.py has them in the room's light.
   Window: what is glass of it lies between HEAD and FOOT up the vault and HALF to either side; the sun comes in by what the outermost step leaves
   open, and tools/commons_plan.py bleaches that shape. vault.py's ShellWindow leaves the hole.
@@ -56,7 +56,7 @@ from shapes import at, start  # noqa: E402
 from vault import FOOT, HALF, HEAD, eyes, frame, stand_ins  # noqa: E402
 
 PAGES = {
-    "deck": (2048, ["Floor", "FloorB", "FloorOpen", "DeckOnce"]),
+    "deck": (2048, ["Floor", "FloorB", "FloorOpen", "FloorMix"]),
     "window": (2048, ["Window", "HandPane", "HandPaneB", "Blind", "BlindB"]),
     "seats": (4096, ["Sill", "SillB", "SillC", "Couch", "CouchB", "CouchC", "Table", "TableB"]),
 }
@@ -203,7 +203,7 @@ def socket(p, x, z, turn=0.0):
 
 def once():
     """What there is one of: the mix, the lids in it, and a socket for every foot that ever stood somewhere else."""
-    p = Raw("DeckOnce")
+    p = Raw("FloorMix")
     mix(p)
     for one in LIDS:
         lid(p, *one)
@@ -651,7 +651,7 @@ def table(name="Table", left=False):
 
 
 STANDS = {
-    "Floor": bays(0, 2, 4, 6, 9), "FloorB": bays(1, 3, 5, 7), "FloorOpen": bays(8), "DeckOnce": [at()],
+    "Floor": bays(0, 2, 4, 6, 9), "FloorB": bays(1, 3, 5, 7), "FloorOpen": bays(8), "FloorMix": [at()],
     "Window": bays(2, 3, 4, 5, 6, 7), "HandPane": bays(2, 3, 4, 6, 7), "HandPaneB": bays(5), "Blind": bays(4), "BlindB": bays(6),
     "Sill": bays(2, 5), "SillB": bays(3), "SillC": bays(4, 6, 7),
     "Couch": [at(-8.3, 0.02, 34)], "CouchC": [at(-5.0, 0.02, 17.2, 176)], "CouchB": [at(6.6, 0.02, 18, 172)], "Table": [at(-6.9, 0.02, 34.2)], "TableB": [at(-6.8, 0.02, 16.4, 20)],

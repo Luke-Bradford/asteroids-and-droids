@@ -113,7 +113,7 @@ def feet(told):
     pen, over = ImageDraw.Draw(sheet), ImageDraw.Draw(near)
     kinds, made = {5126: "<f4", 5123: "<u2", 5125: "<u4"}, {}
     for name, path, flat, *_ in told["pieces"]:
-        if name.startswith(("Floor", "DeckOnce", "Litter", "Creeper", "Shell", "Halo", "Trail", "Marks")) or not 95 < flat[11] < 162 or abs(flat[3]) > 16:
+        if name.startswith(("Floor", "Litter", "Creeper", "Shell", "Halo", "Trail", "Marks")) or not 95 < flat[11] < 162 or abs(flat[3]) > 16:
             continue
         if path not in made:
             f = Path(path).read_bytes()

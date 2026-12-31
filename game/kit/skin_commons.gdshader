@@ -10,9 +10,9 @@ uniform sampler2D age : repeat_enable, filter_linear_mipmap_anisotropic;        
 uniform sampler2D trod : repeat_disable, filter_linear_mipmap_anisotropic;              // walked through, dirt at the foot of things, dust, bleached
 uniform sampler2D left : repeat_disable, filter_linear_mipmap_anisotropic;              // water, scrapes, what a thing that lay there kept, how far the steel under it works
 uniform vec3 colour = vec3(0.08);       // all of it together, for tools/blender/place.py
-uniform vec3 sealed = vec3(0.047, 0.0435, 0.0375);
+uniform vec3 sealed = vec3(0.0525, 0.0486, 0.0419);
 uniform vec3 worn = vec3(0.138, 0.1355, 0.125);
-uniform vec3 bleached = vec3(0.068, 0.063, 0.053);
+uniform vec3 bleached = vec3(0.079, 0.0732, 0.0618);
 uniform vec3 filler = vec3(0.082, 0.067, 0.050); // what the cracks were made good with, out of another tin
 uniform vec3 bronze = vec3(0.42, 0.265, 0.135);
 uniform float metres = 1.28;
