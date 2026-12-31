@@ -109,13 +109,19 @@ def boards(p, side, rect, across, up, seed, gone=(), loose=(), new=(), mat="hold
         p.box("hold_frame", m @ at(x - w / 2, 0, -0.065), (0.09, h, 0.03), 0.002)
 
 
+#: What whoever cut the boards pencilled on them, in the order they were cut; and on the rest nothing.
+NOTES = ["cut1", "cut4", "cut2", "cut1", "cut3", "cut2", "cut1"]
+
+
 def used(p, m, w, h, r):
     """What a board has had done to it, in what is left of its face: scraped by a corner of ice, scuffed by whoever pushed, written on by who cut it, and here
     and there a strap of steel screwed over where it split."""
     room = lambda name, high: ((w - high * fit.MARKS[name][4]) / 2 - 0.05, (h - high) / 2 - 0.05)
-    for name, high, odds in ((r.choice(("scrape1", "scrape2", "scrape3", "scrape4", "scrape5")), r.uniform(0.35, 0.75), 0.75), (r.choice(("scuff1", "scuff2")), r.uniform(0.30, 0.55), 0.45), (r.choice(("cut1", "cut2", "cut3", "cut4")), 0.17, 0.45)):
+    for name, high, odds in ((r.choice(("scrape1", "scrape2", "scrape3", "scrape4", "scrape5")), r.uniform(0.35, 0.75), 0.75), (r.choice(("scuff1", "scuff2")), r.uniform(0.30, 0.55), 0.45), *((q, 0.17, 0.30) for q in NOTES[:1])):
         x, y = room(name, high)
         if r.random() < odds and x > 0 and y > 0:
+            if name in NOTES:
+                NOTES.remove(name)
             mark(p, m @ at(r.uniform(-x, x), r.uniform(-y, y), 0.0005), name, high, r.uniform(-9, 9) if name[:3] == "cut" else r.choice((0, 180)) + r.uniform(-14, 14), laid=True)
     if r.random() < 0.40 and w > 1.0 and h > 1.0:
         q = m @ at(r.uniform(-0.3, 0.3) * w, r.uniform(-0.3, 0.3) * h, 0.002, 0, 0, r.uniform(0, 180))
