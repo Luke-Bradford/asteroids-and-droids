@@ -14,7 +14,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 GAME = Path(__file__).resolve().parent.parent
 BIG, SMALL = Path(sys.argv[1]) / "SairaStencilOne-Regular.ttf", GAME / "assets/fonts/B612Mono-Bold.ttf"
-WIDE, HIGH = 4096, 1024
+WIDE, HIGH = 4096, 1152
 rng = np.random.default_rng(4)
 random.seed(4)
 
@@ -77,6 +77,10 @@ def marks():
     yield "berth", words(["TENDER"], SMALL, 64, 0.5, 2)
     # On plate that came from somewhere else, part of what it used to say.
     yield "other", words(["NER MAR"], BIG, 260, 0.75, 5).crop((60, 0, 1010, 210))
+    # On the garden's side: the lids, by number, and the other way out.
+    for k in (7, 8, 9, 10, 11, 12, 14):
+        yield f"g{k}", words([f"G {k}"], SMALL, 72, 0.15 + 0.04 * (k * 3 % 5), 2)
+    yield "way_out", words(["ESCAPE", "KEEP CLEAR"], SMALL, 60, 0.3, 2)
 
 
 sheet, where, x, y, row = Image.new("L", (WIDE, HIGH), 0), {}, 8, 8, 0
