@@ -63,7 +63,7 @@ X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 #: Towards the sun, as she has lain all this time.
 SUN = Vector((-0.225, 0.614, 0.757))
 #: What is drawn as cloth (kit/skin.gdshaderinc, HUNG): it has to be told where on its own sheet it is, and how much sun it had.
-WOVEN = ("kt_cloth", "kt_crate", "kt_crate_new", "kt_scrim", "kt_foil", "kt_tape", "kt_lag", "kt_lag_new")
+WOVEN = ("kt_cloth", "kt_sail", "kt_crate", "kt_crate_new", "kt_scrim", "kt_foil", "kt_tape", "kt_lag", "kt_lag_new")
 
 
 class Raw(fit.Raw):
@@ -223,7 +223,7 @@ def bolt(p, where, r=0.012, mat="kt_steel"):
 
 def eyelet(p, m, r=0.011):
     """A brass ring let into cloth, facing +z."""
-    p.lathe("kt_brass", m @ at(0, 0, 0.0, 0, FACE), [(r * 1.8, 0.0), (r * 1.6, 0.004), (r, 0.0035), (r * 0.85, -0.004)], 7)
+    p.lathe("kt_brass", m @ at(0, 0, 0.0, 0, FACE), [(r * 1.8, 0.0), (r * 1.6, 0.004), (r, 0.0035), (r * 0.85, -0.004)], 6)
 
 
 def laced(p, ends, pitch=0.16, seed=1, gone=None, mat="kt_cord"):
@@ -380,7 +380,7 @@ class Wrapped:
     """A round of rings with cloth on it, laced along one line: `seam` metres round. `opened`: between which rings the lacing has let go, and how far
     the cloth has come away there. `gone`: other runs of the cord that are missing: (bay, first eyelet, last)."""
 
-    def __init__(self, on, rings, seam, opened=None, gone=(), sag=0.034, rough_=0.018):
+    def __init__(self, on, rings, seam, opened=None, gone=(), sag=0.034, rough_=0.024):
         self.on, self.rings, self.seam, self.opened, self.gone, self.sag, self.rough = on, rings, seam, opened or {}, gone, sag, rough_
 
     def off(self, u, s, seed):
@@ -1232,8 +1232,8 @@ def waist():
         lift = 0.012 * (k % 2)
         lay(p, "kt_plate" if k != 5 else "kt_plate_new", spread(a - 0.03 * (k % 2), b + 0.03 * (k % 2), 9), [full * i / 66 for i in range(67)], lambda u, s: WAIST(u, s % full, lift + dent(u, s, k) * math.sin(math.pi * min(1, max(0, (u - a) / (b - a))))))
         for u in ((a + 0.045, b - 0.045) if k % 2 else ()):
-            for i in range(118):
-                p.lathe("kt_steel", WAIST.where(u - (0.03 if u < (a + b) / 2 else -0.03), full * (i + 0.5) / 118, lift) @ at(0, 0, 0, 0, FACE), [(0.012, 0), (0.009, 0.005), (0, 0.0065)], 5)
+            for i in range(96):
+                p.lathe("kt_steel", WAIST.where(u - (0.03 if u < (a + b) / 2 else -0.03), full * (i + 0.5) / 96, lift) @ at(0, 0, 0, 0, FACE), [(0.012, 0), (0.009, 0.005), (0, 0.0065)], 5)
     for s in (0.95, 7.6, 14.2, 20.7):  # and along her, a strap over each long joint
         s = s % full
         g = [WAIST0 + 0.02 + (WAIST1 - WAIST0 - 0.04) * i / 36 for i in range(37)]
@@ -1429,7 +1429,7 @@ def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36, tied=True):
         a, b = spans[k], spans[k + 1]
         d, e = min(u - a, b - u), min(abs(v - y) for y in ribs)
         t = math.sin(math.pi * min(1.0, max(0.0, (u - a) / (b - a))))
-        return 0.045 / (1 + (d / 0.10) ** 2) + 0.030 * t / (1 + (e / 0.10) ** 2) + t * (0.15 * noise.noise(Vector((k * 3.3, v * 0.28, seed + 0.5))) - 0.010) + 0.030 * rough(v, u, seed + k, 1.7) * t ** 0.6 + (bows(u, v, k, d) if tied else 0.0)
+        return 0.045 / (1 + (d / 0.10) ** 2) + 0.030 * t / (1 + (e / 0.10) ** 2) + t * (0.15 * noise.noise(Vector((k * 3.3, v * 0.28, seed + 0.5))) - 0.010) + 0.042 * rough(v, u, seed + k, 1.7) * t ** 0.6 + (bows(u, v, k, d) if tied else 0.0)
 
     def sheet(k, lo, hi, tear):
         """`tear`: -1, its lower edge is torn; 1, its upper."""
@@ -1481,9 +1481,9 @@ def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36, tied=True):
 
         near = high == (FOOT, TOP)  # her sides one comes close to, and not her top
         for t, front, behind, deep, across, step in (
-                (Tear(a, b, seed * 9 + k, root), mat, "kt_scrim", 0.0, (us, 4 if near else 2), 8 if near else 6),
-                (Tear(a, b, seed * 31 + k * 5, root, 3, 0.22, 0.75), "kt_scrim", "kt_foil", 0.045, (us, 2 if near else 1), 5 if near else 4),
-                (Tear(a, b, seed * 57 + k * 7, root, 2, -0.10, 0.35), "kt_foil", "kt_foil", 0.075, (us, 1), 3)):
+                (Tear(a, b, seed * 9 + k, root), mat, "kt_scrim", 0.0, (us, 6 if near else 3), 7 if near else 5),
+                (Tear(a, b, seed * 31 + k * 5, root, 3, 0.22, 0.75), "kt_scrim", "kt_foil", 0.045, (us, 3 if near else 1), 4),
+                (Tear(a, b, seed * 57 + k * 7, root, 2, -0.10, 0.35), "kt_foil", "kt_foil", 0.075, (us, 2 if near else 1), 3)):
             across = t.across(*across)
             ds = [root * (0.86 * (i / step) ** 1.75 + 0.14 * i / step) for i in range(step + 1)]
             order = ds if tear < 0 else ds[::-1]
@@ -1522,7 +1522,7 @@ def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36, tied=True):
         for run_ in runs:
             if len(run_) > 1:
                 # It lies on the cloth, and is lifted by it where that stands up.
-                strap(p, lambda v, d: on(u + d, v, max(0.053, 0.016 + off(u + d, v, min(max(k if d > 0 else k - 1, 0), len(spans) - 2)))), run_, 0.045, on)
+                strap(p, lambda v, d: on(u + d, v, max(0.053, 0.016 + off(u + d, v, min(max(k if d > 0 else k - 1, 0), len(spans) - 2)))), run_ if high == (FOOT, TOP) else sorted({*run_[::2], run_[-1]}), 0.045, on)
                 for v in (v for v in run_ if v in ties):
                     p.lathe("kt_steel", on.where(u, v, 0.053) @ at(0, 0, 0, 0, FACE), [(0.026, 0), (0.020, 0.009), (0, 0.012)], 6)
 
@@ -2046,7 +2046,7 @@ def tent():
         long, wide = 36.0 * max(reach), 8.0
         flat = lambda i, j: ((i / n - 0.5) * (2.0 + (wide - 2.0) * j / rows), j / rows * long * edge(i / n) / max(reach))
         for a, b in ((0, n // 2), (n // 2, n)):
-            lay(p, "kt_cloth", list(range(a, b + 1)), list(range(rows + 1)), spot, turned=True, flat=flat)
+            lay(p, "kt_sail", list(range(a, b + 1)), list(range(rows + 1)), spot, turned=True, flat=flat)
             lay(p, "kt_foil", list(range(a, b + 1)), list(range(rows + 1)), lambda i, j: spot(i, j, 0.02), flat=flat)
     return p.done()
 
