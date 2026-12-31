@@ -47,7 +47,7 @@ void fragment() {
 		vec4 its = fract(vec4(off.x * 3.1, off.y * 5.3, off.x * 11.7, off.y * 13.9)); float left_ = length(vec2(HALF + at.x, at.y * 0.62)); float right_ = length(vec2(HALF - at.x, at.y * 0.62)); float drift = smoothstep(0.38, 0.72, cloud(vec2(at.x * 1.3 + off.x * 50.0, 3.0)) * 0.7 + 0.3 * cloud(vec2(at.x * 5.0, off.y * 20.0)));
 		float low = (0.16 + 0.50 * its.x * its.x) * exp(-left_ / mix(0.06, 0.20, its.z)) + (0.16 + 0.50 * its.y * its.y) * exp(-right_ / mix(0.06, 0.20, its.w)) + exp(-at.y / mix(0.020, 0.050, its.x)) * 0.45 * drift + exp(-at.y / 0.8) * 0.030 * drift;
 		dust = clamp(low * (0.35 + 1.1 * patchy) + 0.0025 + 0.004 * patchy, 0.0, 0.70);
-		dust += 0.05 * smoothstep(0.2, 0.7, textureGrad(age, UV * 2.1 + off, dx * 2.1, dy * 2.1).g) * smoothstep(2.4, 1.0, at.y); // what buttons, cups and cleaning left in it, no higher than an arm
+		dust += 0.085 * smoothstep(0.2, 0.7, textureGrad(age, UV * 2.1 + off, dx * 2.1, dy * 2.1).g) * smoothstep(2.9, 1.0, at.y) * mix(0.6, 1.3, its.z); // what buttons, cups and cleaning left in it, no higher than an arm
 		// Nobody ever got the last of it off: a cloth went round, and what it left shows only before the sun.
 		for (int k = 0; k < 3; k++) { vec2 e = at - vec2((fract(off.x * (3.7 + float(k) * 2.9)) - 0.5) * 3.0, tall * (0.15 + 0.35 * float(k) + 0.2 * fract(off.y * (5.1 + float(k))))); float turn = atan(e.y, e.x); film_ += smoothstep(1.5, 0.5, length(e)) * smoothstep(0.42, 0.72, cloud(vec2(length(e * vec2(0.85, 1.0)) * 46.0, turn * 1.6 + float(k) * 9.0))) * (0.4 + 0.6 * cloud(at * 3.0 + off * 11.0)) * smoothstep(0.012, 0.004, px); }
 		if (pane == 2 && which == 3.0) { // The best one. Somebody wiped it, round and round, and leant on it, and it was so on the last day.

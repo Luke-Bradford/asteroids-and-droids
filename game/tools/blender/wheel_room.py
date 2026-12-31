@@ -325,7 +325,17 @@ def overhead(p, f):
     # The hole's own lining, up to the garden's floor. On the one side it stops short, for the floor runs back over it.
     for x, z, turn, w, h in ((x1 + 0.06, (z0 + z1) / 2, -90, z1 - z0 + 0.24, 1.22), ((x0 + x1) / 2, z0 - 0.06, 0, x1 - x0, 1.22), ((x0 + x1) / 2, z1 + 0.06, 180, x1 - x0, 1.22), (x0 - 0.06, (z0 + z1) / 2, 90, z1 - z0 + 0.24, 0.90)):
         lining(p, at(x, H - 0.02, z, turn), w, h, round(x * 10 + z))
-        p.box("strip", at(x, H + 0.13, z, turn) @ at(0, 0, 0.066), (w - 0.6, 0.035, 0.012), 0.003)
+        lamp = at(x, H + 0.13, z, turn) @ at(0, 0, 0.060)  # a tube in a trough of folded sheet, open in front, a cap on either end, and the wire of it into the wall
+        long = w - 0.6
+        p.box("strip", lamp @ at(0, 0, 0.022), (long - 0.012, 0.024, 0.016), 0.003)
+        p.box("crew_slate", lamp @ at(0, 0, 0.004), (long + 0.05, 0.078, 0.008), 0.001, "crew_slate")
+        for e in (-1, 1):
+            p.box("crew_slate", lamp @ at(0, e * 0.036, 0.021), (long + 0.05, 0.004, 0.034), 0.001, "crew_slate")
+            shell(p, "crew_slate", lamp @ at(e * (long / 2 + 0.045), 0, 0.024), (0.100, 0.088, 0.048), 0.008, 0.003)
+            for u in (-0.028, 0.028):
+                p.lathe("steel", lamp @ at(e * (long / 2 + 0.045), u, 0.048, 0, FACE), [(0.0065, 0.0), (0.0055, 0.0028), (0, 0.0028)], 7)
+        for k in range(1, n := max(2, round(long / 0.62))):  # and clips over it
+            p.box("alu", lamp @ at(-long / 2 + long * k / n, 0, 0.0365), (0.020, 0.084, 0.0040), 0, "alu")
     # What is said on it: which frame of the ship this is, on the side one has by one's hand going down; and to whoever comes up under the leaf, to look.
     side = at(x1 + 0.06, H, 0, -90)
     for z, name in ((z0 + 1.05, "fr149"), (z0 + 2.05, "fr150"), (z0 + 4.05, "fr152")):
