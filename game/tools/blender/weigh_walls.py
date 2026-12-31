@@ -182,6 +182,9 @@ def holed(p, mat, w, x0, x1, y=0.0, high=0.085, proud=0.012, every=0.10, r=0.016
         p.inward.append((f, c * 2 - mid + (c - mid)))
 
 
+RAILS = []  # a piece of their own, for they stand a thumb off the wall and throw no shadow that a lamp could draw there without steps
+
+
 def lashing(p, w, x0, x1, y, joints=()):
     """A strap rail on the wall: the bar with its holes, a stand-off behind at every frame, two bolts there."""
     ends = [x0, *joints, x1]
@@ -507,8 +510,8 @@ def left(p):
     for x in (-8 + 0.06, -6, -4, -2, 0, 2 - 0.0615):
         rib(p, w, x, LINED, STOWED + 0.001)
     wires(p, w, -0.70, LINED - 0.05, STOWED, (0, 0.01, 0))  # up from the shaker, which had to be fed
-    lashing(p, w, -7.93, 1.98, 2.80, (-5.05, -1.2))
-    lashing(p, w, -7.93, 1.98, 3.86, (-3.4,))
+    lashing(RAILS[0], w, -7.93, 1.98, 2.80, (-5.05, -1.2))
+    lashing(RAILS[0], w, -7.93, 1.98, 3.86, (-3.4,))
     for x in (2, 4, 6):  # what shows between the lining and the plates overhead
         backing(p, w, x, x + 2, LINED - 0.02, PEN + 0.14, "wh_back", -DEEP, 0.5, x)
         rib(p, w, x, LINED, PEN + 0.12)
@@ -536,8 +539,10 @@ def right(p):
         p.box("wh_frame", m @ at(x, 1.70, -0.098), (0.008, 1.72, 0.130), 0)
         for y in (0.98, 1.36, 1.75, 2.12, 2.45):
             p.lathe("shadow", m @ at(x, y, -0.0258, 0, FACE), [(0.012, 0), (0, 0)], 10)
-    fit.quilt(p, m, -0.485, 1.33, 0.86, 0.90, 5, tie=0.45, fat=0.05, mat="wh_quilt_pale", z=-0.135, deep=0.165)
-    fit.quilt(p, m, 0.485, 1.60, 0.86, 1.42, 8, tie=0.47, fat=0.05, mat="wh_quilt_pale", z=-0.135, deep=0.165, fallen=("tl", 0.40), lining="foil")
+    fit.quilt(p, m, -0.485, 1.33, 0.86, 0.90, 5, tie=0.45, fat=0.058, mat="wh_quilt_old", z=-0.135, deep=0.165)
+    fit.quilt(p, m, 0.485, 1.60, 0.86, 1.42, 8, tie=0.47, fat=0.066, mat="wh_quilt", z=-0.135, deep=0.165, fallen=("tl", 0.46), lining="wh_quilt_old", slack=1.3)
+    for x, y, z, long, s in ((0.13, 2.22, -0.05, 0.16, 1), (0.21, 2.275, -0.05, 0.09, -1), (0.34, 2.30, -0.052, 0.13, 1), (0.52, 2.302, -0.055, 0.07, -1)):  # and the cord it was tied with, torn, on the frame still
+        p.pipe("wh_web", [m @ Vector(q) for q in ((x, y, z - 0.012), (x + s * 0.006, y - 0.004, z + 0.016), (x + s * 0.014, y - long * 0.55, z + 0.020), (x + s * 0.004, y - long, z + 0.028))], 0.0028, 0.012, 5)
     fit.loom(p, [m @ Vector(q) for q in ((-0.97, 2.18, -0.075), (-0.5, 2.14, -0.072), (0.0, 2.17, -0.075), (0.5, 2.13, -0.060), (0.97, 2.18, -0.075))], 5, 3, spread=0.018, sizes=(0.005, 0.010), mats=("cable", "cable", "cable_pale"))
     # Nobody came here.
     on = sheets(p, w, -2, 0, 35, None, ("wh_sheet", "wh_sheet"))
@@ -564,8 +569,8 @@ def right(p):
     for x in (-2 + 0.0615, 0, 2, 4, 6, 8 - 0.06):
         rib(p, w, x, LINED, STOWED + 0.001)
     wires(p, w, -0.70, LINED - 0.05, STOWED, (0, 0.01, 0))
-    lashing(p, w, -1.98, 7.93, 2.80, (1.0, 4.95))
-    lashing(p, w, -1.98, 7.93, 3.86, (3.05,))
+    lashing(RAILS[0], w, -1.98, 7.93, 2.80, (1.0, 4.95))
+    lashing(RAILS[0], w, -1.98, 7.93, 3.86, (3.05,))
     for x in (-8, -6, -4):
         backing(p, w, x, x + 2, LINED - 0.02, PEN + 0.14, "wh_back", -DEEP, 0.5, x)
         rib(p, w, x if x != -8 else -8 + 0.06, LINED, PEN + 0.12)
@@ -598,7 +603,7 @@ def by_door(p):
         stringer(p, w, x, x + 2, 4.46)
     for x in (-7 + 0.06, -5, -3, -1, 1, 3, 5, 7 - 0.06):
         rib(p, w, x, LINED, STOWED + 0.001)
-    lashing(p, w, -6.93, 6.93, 2.80, (-2.1, 2.9))
+    lashing(RAILS[0], w, -6.93, 6.93, 2.80, (-2.1, 2.9))
     # Six pegs, for there were six of them, and what the last one on watch did not take.
     mark(p, w @ at(1.85, 1.62, 0), "pull", 0.15)
     b = w @ at(2.12, 2.02, 0)
@@ -660,12 +665,13 @@ def far(p):
 
 
 def walls():
+    RAILS[:] = [fit.Raw("HouseRails")]
     out = []
     for name, draw in (("HouseWallA", left), ("HouseWallB", right), ("HouseWallC", by_door), ("HouseWallD", far)):
         p = fit.Raw(name)
         draw(p)
         out.append(p)
-    return out
+    return [*out, *RAILS]
 
 
 # --- far up ---------------------------------------------------------------------------------------------------------------
@@ -682,7 +688,7 @@ def upper(name, kind):
     if kind == 1:  # one long one
         fit.quilt(p, w, 0.0, 7.92, 1.84, 2.86, 61, tie=0.46, fat=0.075, mat="wh_quilt", z=-0.108, deep=DEEP, fine=2.6)
     if kind == 5:  # the one that has come down
-        fit.quilt(p, w, 0.0, 8.67, 1.84, 1.38, 77, tie=0.46, fat=0.070, mat="wh_quilt_old", z=-0.108, deep=DEEP, fine=1.7, fallen=("tl", 1.05), lining="foil", slack=1.25)
+        fit.quilt(p, w, 0.0, 8.67, 1.84, 1.38, 77, tie=0.46, fat=0.070, mat="wh_quilt_old", z=-0.108, deep=DEEP, fine=1.7, fallen=("tl", 1.05), lining="wh_quilt", slack=1.25)
     if kind == 4:
         fit.quilt(p, w, 0.0, 8.67, 1.84, 1.38, 74, tie=0.46, fat=0.070, mat="wh_quilt_old", z=-0.108, deep=DEEP, fine=2.4)
     if kind == 2:  # mended from inside, twice, in two different years

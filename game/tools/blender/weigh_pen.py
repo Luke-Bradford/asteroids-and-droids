@@ -316,54 +316,111 @@ def dado():
 
 
 def desk():
-    """A shelf as deep as a forearm under the glass, between the chair and the slate: a cup, a tin of lead seals, a pencil on its string, the cloth for the slate."""
+    """What six people needed who took turns in one chair: a board to write on, on an arm that swings on the chair's own post, and on it a cup, a tin of lead seals and a
+    grease pencil on its string; two hooks on the frame of the glass, and the coat of whoever was last; and the switch of the slate's lamp, with its pipe."""
     p = fit.Raw("HouseDesk")
-    w = at(0.12, G + 0.76, Z, 180)  # its x is the house's the other way about
-    p.box("wh_sheet_low", w @ at(0, 0, 0.150), (1.62, 0.022, 0.290), 0.004)
-    p.box("wh_steel", w @ at(0, 0.006, 0.297), (1.62, 0.036, 0.006), 0.002)
-    for x in (-0.62, 0.62):
-        skin(p, "wh_frame", [[w @ Vector((x + s * 0.005, y, z)) for y, z in ((-0.012, 0.012), (-0.012, 0.260), (-0.030, 0.260), (-0.215, 0.020), (-0.215, 0.012))] for s in (-1, 1)])
-        p.box("wh_frame", w @ at(x, -0.115, 0.010), (0.060, 0.230, 0.010), 0.002)
-        for y in (-0.19, -0.06):
-            head(p, w @ at(x, y, 0.015), 0.007)
-    top = 0.011
-    c = w @ at(-0.36, top, 0.150)  # the cup
-    p.lathe("gate_reed", c, [(0, 0.001), (0.034, 0.0), (0.038, 0.006), (0.040, 0.082), (0.0385, 0.084), (0.037, 0.082), (0.035, 0.010), (0, 0.009)], 22)
-    p.pipe("gate_reed", [c @ Vector(q) for q in ((0.038, 0.070, 0), (0.068, 0.066, 0), (0.066, 0.026, 0), (0.038, 0.020, 0))], 0.0048, 0.014, 8)
-    c = w @ at(0.42, top, 0.135)  # the seals
+    post = Vector((0, G, 5.9))
+    # The arm. It is folded back beside the seat, where it was in nobody's way.
+    p.lathe("wh_steel", at(0, G + 0.275, 5.9), [(0.037, 0), (0.052, 0.001), (0.054, 0.004), (0.054, 0.046), (0.052, 0.049), (0.037, 0.050)], 20)
+    p.box("wh_steel", at(0.066, G + 0.300, 5.9), (0.034, 0.040, 0.020), 0.003)
+    p.lathe("wh_bolt", at(0.070, G + 0.300, 5.910, 0, FACE), [(0.009, 0), (0.009, 0.007), (0, 0.008)], 6)
+    p.pipe("wh_frame", [post + Vector(q) for q in ((-0.045, 0.300, 0.004), (-0.415, 0.300, 0.040), (-0.415, 0.664, 0.040))], 0.0135, 0.07, 12)
+    p.lathe("wh_steel", at(-0.415, G + 0.640, 5.940), [(0.0135, 0), (0.022, 0.001), (0.022, 0.018), (0.070, 0.022), (0.070, 0.027), (0, 0.027)], 18)
+    w = at(-0.425, G + 0.674, 5.955, 84)  # its x runs from the back of the chair to the front, near enough
+    shell(p, "wh_desk", w @ at(0, 0, 0, 0, FACE), (0.43, 0.285, 0.014), 0.018, 0.003)
+    for a, b, c, d in ((0, 0.1425, 0.43, 0.007), (0, -0.1425, 0.43, 0.007), (-0.2150, 0, 0.007, 0.285)):  # a lip, for whatever rolls
+        p.box("wh_steel", w @ at(a, 0.006, -b), (c, 0.026, d), 0.002)
+    top = 0.0072
+    c = w @ at(0.150, top, 0.075, 40)  # the cup
+    p.lathe("wh_cup", c, [(0, 0.001), (0.034, 0.0), (0.038, 0.006), (0.040, 0.082), (0.0385, 0.084), (0.037, 0.082), (0.035, 0.010), (0, 0.009)], 22)
+    p.pipe("wh_cup", [c @ Vector(q) for q in ((0.038, 0.070, 0), (0.068, 0.066, 0), (0.066, 0.026, 0), (0.038, 0.020, 0))], 0.0048, 0.014, 8)
+    c = w @ at(-0.135, top, 0.058)  # the seals
     p.lathe("wh_strip", c, [(0, 0.001), (0.062, 0.0), (0.064, 0.003), (0.064, 0.044), (0.062, 0.045), (0.060, 0.044), (0.060, 0.020), (0, 0.018)], 24)
     q = random.Random(4)
     for k in range(17):
         a, d = k * 2.4, 0.046 * math.sqrt((k + 0.4) / 17)
         p.lathe("gate_lead", c @ at(d * math.cos(a), 0.022 + 0.004 * (k % 3), d * math.sin(a), 0, q.uniform(-24, 24), q.uniform(-24, 24)), [(0, 0), (0.0095, 0), (0.010, 0.004), (0, 0.0048)], 9)
-    a, b = w @ Vector((0.06, top + 0.006, 0.215)), w @ Vector((0.20, top + 0.006, 0.170))  # the pencil
+    a, b = w @ Vector((0.030, top + 0.006, -0.050)), w @ Vector((-0.112, top + 0.006, -0.078))  # the pencil, and its string to a screw at the back
     p.lathe("wh_kick", aim(a, b), [(0, 0), (0.0025, 0.004), (0.0055, 0.018), (0.0055, 0.140), (0, 0.141)], 7)
-    way = [b, *[w @ Vector(q) for q in ((0.245, top + 0.003, 0.176), (0.285, top + 0.0025, 0.205), (0.300, top + 0.0025, 0.250), (0.312, top + 0.003, 0.285), (0.318, top + 0.0145, 0.302),
-                                         (0.322, top - 0.010, 0.3040), (0.330, -0.060, 0.3045), (0.336, -0.110, 0.303), (0.322, -0.148, 0.302), (0.296, -0.152, 0.301), (0.278, -0.118, 0.302), (0.272, -0.060, 0.303), (0.270, -0.012, 0.3035))]]
-    curve = []  # one line all the way, over the edge and up again to the screw it was tied to
-    for k in range(len(way) - 1):
-        a, b_, c_, d = way[max(0, k - 1)], way[k], way[k + 1], way[min(len(way) - 1, k + 2)]
-        for t in (0.0, 0.25, 0.5, 0.75):
-            curve.append(0.5 * ((2 * b_) + (c_ - a) * t + (2 * a - 5 * b_ + 4 * c_ - d) * t * t + (3 * b_ - a - 3 * c_ + d) * t ** 3))
-    p.pipe("wh_web", [*curve, way[-1]], 0.0017, 0.002, 6)
-    head(p, w @ at(0.270, -0.008, 0.300), 0.0045)
-    c, laid = w @ at(-0.62, top, 0.150, 11), []  # the cloth, folded once and dropped, stiff with chalk
-    for sheet, (wide, long, up_) in enumerate(((0.150, 0.185, 0.0016), (0.141, 0.168, 0.0048), (0.066, 0.160, 0.0085))):
-        rows = []
-        for i in range(17):
-            row = []
-            for s in (0, 1):
-                line = []
-                for j in range(13):
-                    u, v = i / 16 - 0.5, j / 12 - 0.5
-                    rim = max(abs(u), abs(v)) * 2
-                    lift = up_ + 0.0035 * (1 + rnd(u * 4 + sheet, v * 4, 3 + sheet)) * (0.4 + rim ** 3) + 0.006 * max(0.0, rnd(u * 2.5, v * 2.5, 9)) * sheet
-                    line.append(c @ Vector(((v + 0.02 * math.sin(u * 9)) * wide - 0.018 * (sheet == 2), lift + 0.0016 * s, (u + 0.015 * math.sin(v * 7 + sheet)) * long)))
-                row += line if s == 0 else line[::-1]
-            rows.append(row)
-        laid.append(rows)
-        skin(p, "wh_quilt_pale", rows, smooth=True)
+    way = [b, *[w @ Vector(v) for v in ((-0.150, top + 0.003, -0.080), (-0.178, top + 0.0025, -0.060), (-0.182, top + 0.0025, -0.020), (-0.160, top + 0.0025, -0.012), (-0.168, top + 0.0025, -0.040), (-0.196, top + 0.003, -0.070), (-0.206, top + 0.0145, -0.080), (-0.2145, 0.0215, -0.082), (-0.2205, 0.010, -0.082))]]
+    p.pipe("wh_web", smoothed(way), 0.0017, 0.002, 6)
+    head(p, w @ at(-0.2185, 0.008, 0.082 - 0.164, -90), 0.0045)
+    for y, q in ((0.302, 0.004), (0.655, 0.040)):  # welded, the pipe to the ring and to its plate
+        p.lathe("wh_weld", at(-0.056 if y < 0.5 else -0.415, G + y, 5.9 + q, 0, 0, 90 if y < 0.5 else 0), [(0.0135, -0.004), (0.0185, -0.001), (0.0185, 0.001), (0.0135, 0.004)], 14)
+    # What he called the floor by: a box to speak into, on the same post and the same pipe.
+    b = at(0.0, G + 0.985, Z - 0.0005, 180)
+    shell(p, "wh_strip", b @ at(0, 0, 0.0275), (0.170, 0.235, 0.055), 0.012, 0.005)
+    shell(p, "wh_back", b @ at(0, 0.036, 0.0565), (0.128, 0.120, 0.006), 0.010, 0.002)
+    for k in range(7):
+        p.box("shadow", b @ at(0, -0.012 + 0.016 * k, 0.0598), (0.100, 0.0070, 0.0008), 0)
+    p.lathe("wh_kick", b @ at(-0.038, -0.076, 0.055, 0, FACE), [(0.019, 0), (0.019, 0.005), (0.015, 0.007)], 18)
+    p.lathe("gate_grip", b @ at(-0.038, -0.076, 0.055, 0, FACE), [(0.0145, 0.004), (0.0145, 0.012), (0.011, 0.014), (0, 0.014)], 18)
+    p.box("wh_label", b @ at(0.030, -0.076, 0.0556), (0.066, 0.026, 0.0008), 0)
+    for x in (-0.072, 0.072):
+        for y in (-0.105, 0.105):
+            head(p, b @ at(x, y, 0.0545), 0.0050)
+    # The hooks.
+    h = at(3.5, G + 1.62, Z, 180)
+    p.box("wh_strip", h @ at(0, 0, 0.005), (0.150, 0.050, 0.010), 0.003)
+    for x in (-0.052, 0.052):
+        head(p, h @ at(x * 0.30, 0, 0.010), 0.0055)
+        p.pipe("wh_steel", [h @ Vector(v) for v in ((x, 0.012, 0.006), (x, -0.030, 0.034), (x, -0.028, 0.058), (x, -0.004, 0.066))], 0.0050, 0.018, 8)
+    coat(p, h @ at(-0.052, -0.020, 0.050))
+    # The wire to the slate's lamp: up through the sill, by a switch as high as whoever sat there could reach, up the frame and along it.
+    f = at(0.022, 0, Z - 0.0025, 180)
+    p.lathe("wh_pipe", at(0.022, G + 0.500, Z - 0.015), [(0.030, 0), (0.030, 0.004), (0.016, 0.007), (0.016, 0.022), (0.011, 0.024)], 14)
+    p.tube("wh_pipe", (0.022, G + 0.50, Z - 0.015), (0.022, G + 1.245, Z - 0.015), 0.0095, 10)
+    p.pipe("wh_pipe", [Vector(v) for v in ((0.022, G + 1.365, Z - 0.015), (0.022, 9.165, Z - 0.022), (1.030, 9.165, Z - 0.022))], 0.0095, 0.06, 10)
+    shell(p, "wh_strip", f @ at(0, G + 1.305, 0.022), (0.074, 0.124, 0.044), 0.008, 0.004)
+    p.lathe("wh_kick", f @ at(0, G + 1.305, 0.044, 0, FACE), [(0.016, 0), (0.016, 0.004), (0.010, 0.006), (0, 0.006)], 16)
+    p.box("gate_grip", f @ at(0, G + 1.312, 0.058, 0, -32), (0.011, 0.030, 0.012), 0.003)
+    for y in (0.80, 1.62, 2.55, 3.50):
+        p.box("wh_steel", f @ at(0, G + y, 0.0135 if y > 1 else 0.0125), (0.050, 0.016, 0.022), 0.003)
+    for x in (0.30, 0.75):
+        p.box("wh_steel", at(x, 9.165, Z - 0.0200), (0.016, 0.044, 0.026), 0.003)
+    shell(p, "wh_strip", at(1.075, 9.165, Z - 0.030, 180), (0.090, 0.070, 0.044), 0.008, 0.004)
     return p
+
+
+def smoothed(way):
+    """One line all the way, through all of them."""
+    curve = []
+    for k in range(len(way) - 1):
+        a, b, c, d = way[max(0, k - 1)], way[k], way[k + 1], way[min(len(way) - 1, k + 2)]
+        for t in (0.0, 0.25, 0.5, 0.75):
+            curve.append(0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return [*curve, way[-1]]
+
+
+def coat(p, w):
+    """A quilted jacket hung up by the loop in its collar: everything in it runs down from there. w: the loop, z off the wall."""
+    rows, n = [], 40
+    for j, (y, wide, deep, fold) in enumerate(((-0.012, 0.050, 0.020, 0.0), (-0.030, 0.085, 0.034, 0.002), (-0.075, 0.120, 0.046, 0.005), (-0.115, 0.185, 0.050, 0.007), (-0.165, 0.215, 0.052, 0.009), (-0.28, 0.208, 0.054, 0.012),
+                                               (-0.42, 0.205, 0.056, 0.015), (-0.56, 0.212, 0.058, 0.018), (-0.70, 0.218, 0.060, 0.020), (-0.775, 0.220, 0.060, 0.021), (-0.782, 0.205, 0.048, 0.018))):
+        row = []
+        for k in range(n):
+            a = math.tau * k / n
+            c, s = math.cos(a), math.sin(a)
+            x, z = wide * math.copysign(abs(c) ** 0.85, c), deep * math.copysign(abs(s) ** 0.8, s)
+            drape = fold * (math.sin(5.0 * a + 0.9 + y * 1.2) + 0.5 * math.sin(11.0 * a + 2.0 - y * 2.0))
+            low = -0.020 * (0.5 + 0.5 * math.sin(3 * a + 1)) * (j > 6)
+            row.append(w @ Vector((x * (1 + drape), y + low, max(-0.046, z + (drape if s > 0 else drape * 0.2)))))
+        rows.append(row)
+    skin(p, "wh_coat", rows, smooth=True)
+    for s in (-1, 1):  # its sleeves, flat, each its own way
+        arm = [(s * 0.150, -0.125, 0.020), (s * 0.215, -0.200, 0.026), (s * (0.238 + 0.008 * s), -0.34, 0.030), (s * 0.236, -0.48, 0.036 + 0.010 * s), (s * 0.224, -0.62, 0.042), (s * 0.222, -0.655, 0.042)]
+        rows = []
+        for i, q in enumerate(arm):
+            d = (Vector(arm[min(i + 1, 5)]) - Vector(arm[max(i - 1, 0)])).normalized()
+            u = d.cross(Vector((0, 0, 1))).normalized()
+            v = u.cross(d)
+            r_ = (0.050, 0.062, 0.058, 0.054, 0.050, 0.047)[i]
+            rows.append([w @ (Vector(q) + u * math.cos(math.tau * k / 16) * r_ * (1 + 0.05 * math.sin(k * 2.2 + i * 1.9)) + v * math.sin(math.tau * k / 16) * r_ * 0.52 * (1 + 0.16 * math.sin(k * 1.7 + i * 2.6))) for k in range(16)])
+        skin(p, "wh_coat", rows, smooth=True)
+    for k in range(5):  # shut by nobody: one side of its front lies over the other, with its studs
+        p.lathe("wh_steel", w @ at(0.020 + 0.004 * k, -0.17 - 0.125 * k, 0.0625 + 0.0035 * k, 0, FACE), [(0.0075, 0), (0.0070, 0.003), (0, 0.004)], 10)
+    p.pipe("wh_web", smoothed([w @ Vector(v) for v in ((0.036, -0.095, 0.054), (0.032, -0.25, 0.066), (0.040, -0.45, 0.074), (0.046, -0.65, 0.078), (0.050, -0.785, 0.074))]), 0.0028, 0.01, 6)
+    p.pipe("wh_web", [w @ Vector(v) for v in ((-0.020, -0.022, 0.004), (-0.010, 0.004, 0.006), (0.010, 0.004, 0.006), (0.020, -0.022, 0.004))], 0.0030, 0.008, 6)
 
 
 # --- the roof ---------------------------------------------------------------------------------------------------------------
@@ -464,7 +521,7 @@ def portals():
 # --- the light ---------------------------------------------------------------------------------------------------------------
 
 def lamps():
-    """Eleven. Each was put where somebody had to see: over the pan, over the rack, at the door, in the pen, at the slate. The roof's own went first."""
+    """Twelve. Each was put where somebody had to see: over the pan, over the rack, at the door, in the pen, at the slate. The roof's own went first."""
     p = fit.Raw("HouseLamps")
     for x, z, lit in ((-3.0, -4.6, False), (3.0, -4.6, True), (-1.0, 1.0, False), (-1.0, 5.4, False)):
         top = roof_at(z) - 0.42
@@ -485,7 +542,23 @@ def lamps():
             p.box("wh_frame", w @ at(s, -0.045, 0.006), (0.070, 0.150, 0.012), 0.002)
             skin(p, "wh_frame", [[w @ Vector((s + d, v, u)) for u, v in ((0.012, 0.006), (0.150, 0.006), (0.012, -0.105))] for d in (-0.004, 0.004)])
             head(p, w @ at(s, -0.090, 0.012), 0.008)
-        p.pipe("cable", [w @ Vector(q) for q in ((0.1, 0.0, 0.17), (0.1, 0.07, 0.12), (0.12, 0.05, 0.02), (0.12, 0.05, -0.12))], 0.007, 0.04, 7)
+        p.pipe("cable", [w @ Vector(q) for q in ((0.1, 0.0, 0.17), (0.1, 0.07, 0.12), (0.12, 0.05, 0.02), (0.12, 0.05, -0.12 if w.translation.z < 7 else 0.012))], 0.007, 0.04, 7)
+    # And one that somebody carried up to where the blankets were being taken down, hooked over a bar between two frames, and turned to the roof to see their knots by. It was left.
+    w = at(-X, 0, 0, 90)
+    p.box("wh_strip", w @ at(2.965, 7.52, 0.006), (2.03, 0.060, 0.012), 0.003)
+    for x in (2.0, 3.945):
+        head(p, w @ at(x, 7.52, 0.012), 0.010)
+    hung_lamp(p, w @ at(2.92, 7.560, 0.330, 0, 0, 180), 1.6, True, "wh_ochre", "wh_roof_lamp")
+    for x in (2.40, 3.44):
+        p.pipe("wh_steel", [w @ Vector((x, y, z)) for y, z in ((7.500, -0.006), (7.500, 0.022), (7.553, 0.030), (7.553, 0.395), (7.610, 0.395))], 0.0085, 0.014, 8)
+    p.pipe("cable", smoothed([w @ Vector(q) for q in ((2.13, 7.600, 0.330), (2.05, 7.590, 0.320), (1.985, 7.45, 0.20), (1.965, 7.10, 0.055), (1.960, 6.6, 0.020), (1.960, 5.4, 0.018), (1.962, 4.52, 0.024), (1.958, 4.40, 0.030),
+                                                       (1.955, 3.2, 0.050), (1.945, 2.74, 0.075), (1.932, 2.60, 0.078), (1.925, 2.50, 0.020), (1.925, 2.435, -0.055), (1.925, 2.370, -0.070))]), 0.0085, 0.05, 7)
+    shell(p, "wh_strip", w @ at(1.925, 2.300, -0.0425), (0.078, 0.130, 0.055), 0.008, 0.004)  # to a box on the frame, where that wall stands open
+    p.lathe("wh_kick", w @ at(1.925, 2.365, -0.070), [(0.015, 0), (0.015, 0.010), (0.0105, 0.016)], 12)
+    for y in (-0.050, 0.050):
+        head(p, w @ at(1.925, 2.300 + y, -0.0155), 0.0050)
+    for y in (6.85, 5.95, 5.05):
+        p.box("wh_steel", w @ at(1.960, y, 0.0125), (0.046, 0.015, 0.027), 0.003)
     for x, lit in ((-4.4, True), (0.0, False), (4.0, True)):
         hung_lamp(p, at(x, PEN - 0.035, 5.0, 90), 1.6, lit, "wh_frame", "gate_low")
     return p

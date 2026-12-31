@@ -33,7 +33,7 @@ from pages import lay_out  # noqa: E402
 from seen import only_seen, round_about  # noqa: E402
 
 PAGES = {
-    "wall": (4096, ["HouseWallA", "HouseWallB", "HouseWallC", "HouseWallD", "HouseWallE", "HouseLeft"]),
+    "wall": (4096, ["HouseWallA", "HouseWallB", "HouseWallC", "HouseWallD", "HouseWallE", "HouseLeft", "HouseRails"]),
     "high": (2048, ["HouseBay", "HouseBayB", "HouseBayC", "HouseBayD", "HouseBayE", "HouseBayF", "HouseTops", "HouseOver", "HouseRoof", "HouseRoofB", "HouseRoofC", "HouseCrown", "HouseCrownB", "HouseSock", "HousePortal"]),
     "floor": (2048, ["HouseFloor", "HouseGallery"]),
     "front": (2048, ["HouseFront", "HousePenTop"]),
@@ -215,10 +215,22 @@ def rack():
             for s in (-1, 1):
                 nut(p, at(x + s * 0.055, 0.020, q - s * 0.050), 0.010)
         p.box("wh_frame", at(5.95, 0.12, q), (0.64, 0.045, 0.030), 0.004)
+    for q in (-6.0, -3.9, -1.8):  # welded, each leg to its foot and to what it carries
+        for x in (5.60, 6.30):
+            for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                c, d = Vector((x + a * 0.040, 0, q + b * 0.040)), Vector((b, 0, a)) * 0.036
+                p.tube("wh_weld", c + d + Vector((0, 0.022, 0)), c - d + Vector((0, 0.022, 0)), 0.0065, 6)
+        for x in (5.60 + 0.040, 6.30 - 0.040):
+            for y in (0.0965, 0.1435):
+                p.tube("wh_weld", Vector((x, y, q - 0.014)), Vector((x, y, q + 0.014)), 0.0055, 6)
     for n, z in ((20, -5.35), (40, -4.1), (60, -2.6)):
         mark(p, at(x0 + 0.005, 0.448, z, -90), f"rack{n}", 0.062)
     for z, n in ((-5.3, "drag1"), (-4.1, "drag2"), (-2.6, "drag1"), (-3.4, "drag2")):
         mark(p, up(5.93, 0.5, z, 90 if n == "drag1" else 96), n, 0.40)
+    # Under each of them the plate is as it was before the dust; and so it is where one more stood, till it was carried to the pen.
+    for kg, x, z, a in ((20, 5.9, -5.6, 5), (20, 5.9, -5.1, -8), (40, 5.9, -4.4, -3), (40, 5.9, -3.8, 6), (60, 5.9, -3.0, 4), (60, 5.9, -2.2, -5), (40, 5.84, -4.765, 14)):
+        wide = (kg / 2800.0) ** (1 / 3)
+        p.box("wh_stood", at(x, 0.5001, z, -90 + a), (wide * 1.12 - 0.012, 0.0016, wide - 0.012), 0)
     return p
 
 
@@ -259,8 +271,15 @@ def window():
     p.box("wh_frame", w @ at(0, PEN + 0.09, -0.045), (14.0, 0.16, 0.10), 0)
     for k in range(8):
         p.box("wh_frame", w @ at(-X + 2 * k, (LINED + PEN) / 2, -0.006), (0.12, PEN - LINED, 0.012), 0.003)
-    p.box("wh_frame", w @ at(0, G + 0.485, -0.12), (14.0, 0.030, 0.30), 0.006)
+    p.box("wh_sill", w @ at(0, G + 0.485, -0.12), (14.0, 0.030, 0.30), 0.006)  # rubbed bare where they leaned on it
     p.box("wh_frame", w @ at(0, 9.2 - 0.03, -0.12), (14.0, 0.060, 0.26), 0.006)
+    for k in range(9):  # its sheets meet behind the posts of the glass and half way between, each joint under a strip
+        x = -7.0 + 1.75 * k
+        if abs(x) > 6.9 or x == 3.5:  # there the plate is whole, for what is written on it
+            continue
+        p.box("wh_strip", w @ at(x, G + 0.245, 0.0025), (0.060, 0.420, 0.005), 0.0015)
+        for y in (0.085, 0.245, 0.405):
+            stud(p, w @ at(x, G + y, 0.005), 0.0065)
     for k in range(5):
         x = -X + 3.5 * k
         c = min(X - 0.08, max(-X + 0.08, x))
@@ -321,17 +340,17 @@ def seat():
             rings.append([c + (s * math.cos(q * math.tau / 6) + o * math.sin(q * math.tau / 6)) * 0.006 for q in range(6)])
         skin(p, "strap", rings, loop=True, smooth=True)
         p.lathe("strap", where @ at(0, 0, d * 0.80 - 0.018, 0, FACE), [(0.014, 0), (0.012, 0.004), (0, 0.006)], 10)
-    cushion(m @ up(0, 0.436, 0), 0.54, 0.52, 0.062, "crew_ochre", 3)
+    cushion(m @ up(0, 0.436, 0), 0.54, 0.52, 0.062, "wh_seat", 3)
     back = m @ at(0, 0, -0.335)
     loft(p, "wh_back", back @ at(0, 0.86, -0.016), [(0.54, 0.50, 0.09, 0.0), (0.54, 0.50, 0.09, 0.012), (0.52, 0.48, 0.08, 0.016)], n=6)
-    cushion(back @ at(0, 0.86, 0.0), 0.50, 0.46, 0.045, "crew_ochre", 9)
+    cushion(back @ at(0, 0.86, 0.0), 0.50, 0.46, 0.045, "wh_seat", 9)
     for s in (-1, 1):
         p.pipe("wh_frame", [m @ Vector(q) for q in ((s * 0.17, 0.41, 0.10), (s * 0.17, 0.41, -0.355), (s * 0.17, 0.80, -0.362), (s * 0.17, 1.05, -0.362))], 0.013, 0.05, 10)
         for y in (0.70, 1.02):
             p.box("steel", m @ at(s * 0.17, y, -0.352), (0.05, 0.03, 0.012), 0.003)
     # A blanket folded over the back of it: it was never warm by the glass.
     way = [(-0.050, 0.66), (-0.052, 0.82), (-0.050, 1.00), (-0.040, 1.09), (-0.018, 1.122), (0.012, 1.126), (0.036, 1.105), (0.050, 1.03), (0.054, 0.92), (0.056, 0.80)]
-    rows, n = [], 14
+    rows, n = [], 26
     for i in range(n + 1):
         u = i / n
         inner, outer = [], []
@@ -339,13 +358,13 @@ def seat():
             a, b = way[max(0, j - 1)], way[min(len(way) - 1, j + 1)]
             o = Vector((0, b[0] - a[0], a[1] - b[1])).normalized()  # away from the chair, as (x, y, z)
             t, hang = j / (len(way) - 1), abs(j / (len(way) - 1) - 0.5) * 2
-            fold = 0.006 * hang * (math.sin(u * 17 + t * 1.5) + 0.6 * math.sin(u * 37 + 2))
-            fat = 0.016 * min(1.0, min(u, 1 - u) * 12 + 0.45)
+            fold = 0.022 * (0.25 + 0.75 * hang) * noise.noise(Vector((u * 4.6 + t * 0.9, t * 1.3, 4.4))) + 0.009 * hang * noise.noise(Vector((u * 11.0 - t * 1.7, t * 2.1, 9.1)))
+            fat = 0.024 * min(1.0, min(u, 1 - u) * 12 + 0.45)
             c = Vector((-0.04 + (u - 0.5) * 0.40 * (1 + 0.04 * math.sin(t * 7)), y + 0.018 * hang ** 3 * math.sin(u * 4 + (0 if t < 0.5 else 2.4)), z)) + o * (fold + 0.007)
             inner.append(m @ (c + Vector((0, 0, -0.335))))
             outer.append(m @ (c + o * fat + Vector((0, 0, -0.335))))
         rows.append(outer + inner[::-1])
-    skin(p, "crew_wool", rows, smooth=True)
+    skin(p, "wh_wool", rows, smooth=True)
     # The slate, on two brackets off the wall under the glass.
     w = at(1.85, G + 1.05, 7.735, 180)
     shell(p, "para_slate", w @ at(0, 0, -0.006), (1.27, 1.07, 0.018), 0.006, 0.002)
