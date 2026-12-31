@@ -1,0 +1,119 @@
+# The hall, looked at again
+
+A fresh reader walked the whole game on 31 December and scored 15 places from where a player really stands. The rooms done last score 15 and 16.
+The first hall, where a player spends the first hour, scores 12, and six of the ten worst things in the game stand in it. They were drawn first,
+before this project knew how. This is their second drawing, and that of two hulls that are seen on every trip out.
+
+What the reader saw, in one line: big soft shapes with one colour and nothing on them that says how they are made, held, reached or worn.
+
+## 1. For every job here
+
+- Say first how it is MADE (folded, rolled, cast, welded, bolted), then what HOLDS it to the ship, then what TOUCHES it, then what was MENDED. Draw those
+  four. Nothing else needs adding.
+- Machines grow out of the hull (settled). So a foot is a welded seat with brackets that run into the deck, not a block stood on the floor.
+- A corner radius bigger than 15 mm on sheet steel makes a toy. Folded sheet turns at two or three times its own thickness. Only castings and mouldings are fat and round, and they are small.
+- Two thirds of a surface stays plain. Detail sits on seams, edges, fixings and where hands or wheels go.
+- When a thing stands in the game several times, what is mended or scratched belongs to its place, not to the thing. Where one copy must differ, draw a second.
+- Shut cracks: 4 to 8 mm wide, 15 mm deep or more, dark. Door gaps have hinges on one side and a latch on the other.
+- Rust starts at edges and only inside the ship. Red is only for what hands use. No light without a fitting. No pipe or bar ending in nothing.
+- FIXED means the game counts on it: find out what does before the first line (grep the piece's name in `game/`, and its material names). Origins, names, solids (`MillSolid`) and every number the game puts things at stay.
+- Budget: each job has at most two pages of 4096, or as many smaller ones, and may not add more than 60,000 triangles to what is in sight at once. Say what it came to.
+
+## 2. Job A: the printer's front and the grinder's cheeks
+
+Now: `give()`, `give_ring()`, `maw()`, `shoulder()` in `tools/blender/maw.py`. Pictures: `tour/hall/mill-work-14printer.png`, `-13grinder.png`. New set: `fronts`.
+
+```
+NAME          The Give. FB-3 on its plate.
+WHAT IT DOES  Lays a part down out of metal, layer on layer, and hands it to you.
+REAL TRADE    Metal printing by feeding wire or powder into a hot spot: feed, melt, lay, keep the air off it, cool, cut loose, hand over. The ring that holds
+              the melt in the air without touching it is the invented part. The rest is not: a hot part throws spatter and soot, wants gas round it, and must be lifted out.
+HOW           Metal comes down from the four glass stores. The ring rides up two rails, one each side of the bed, and draws the part up under it. Gas comes in
+              along the sill and is drawn off at the top. The shutter behind opens to the tool room.
+WHY SO        The first ones had an arm. The arm got in the way of anything bigger than a bucket.
+WHO MINDED IT One printer hand a shift. Wiped the bed, scraped spatter off the sill, leaned on the shelf's edge to look in, and signed each hundredth part.
+A HUNDRED YEARS LATER   Soot up the back and over the lintel. The shelf's front edge is bright in the middle, where every part came out over it, and painted at
+              its ends. One stand-off of the ring was replaced by one off something else.
+THE PLAYER    Stands at the shelf, plugs in, presses, watches the ring climb, lifts the part out.
+SEEN FROM 20 M  A lit mouth with a bright line across it, between four tall lit glasses.
+SEEN FROM 1 M   Rails with a rack cut in them and the grease gone black. A cable chain to the ring. Spatter beads on the sill. Dents in the shelf's lip.
+SOUND         As now.
+LEAVES OUT    A robot arm. A nozzle on a gantry. Moulded beige plastic. Blank raised squares that open nothing.
+```
+
+- The front is folded sheet, 3 mm, on a frame that shows at the joints. It comes apart: doors with hinges and a quarter-turn at each corner under the stores (that is where the feed is changed), a lift-off apron
+  under the shelf on two hooks, the panel left of the mouth a narrow door with its handle worn.
+- The mouth is a separate heavy frame, 40 mm plate, bolted on through the sheet: it takes the heat. Paint is burnt off round its top corners.
+- The ring needs its two rails, two carriages and one cable chain that folds as it climbs. The ring stays `GiveRing`, lifted and turned by the game: so what slides with it and does not turn is a piece of its own
+  (`GiveCarriage`), and the caller moves it. Write down exactly how it must be moved.
+- The shelf is a plate with a turned-down edge on two gussets, not a cushion. Its lip is a bar that can be changed: four bolts.
+- Colour stays sand, a third darker than now, chalked by age; it is this machine's own colour.
+- The grinder's cheeks (left and right of the bore): the same story the other way about. Things are swung and dragged in. So: wear plates 20 mm thick, bolted, each with its own dents and drag marks running INTO the
+  mouth, bright at the near edge, one newer and another colour; a sill plate worn hollow in the middle with a weld laid along it since; no white kiosk. The desk stays where it is, cut in behind a kerb that has been hit.
+- Keep: the bore, the rings, the glasses and their fills, the desks drawn this week (`Maw`'s and `Give`'s screens, sockets, red buttons).
+
+## 3. Job B: the deck and what lies on it
+
+Now: `deck()`, `rock()`, `ore()` in `tools/blender/mill_hall.py`. Pictures: `-24floor`, `-12back`, `-17far`, `-15mill`, `-23sidefar`. New set: `decks`.
+
+```
+NAME          Four deck.
+WHAT IT DOES  Carries the mills, the hauler and everything ever dropped on it.
+REAL TRADE    A ship's working deck: plates butted and welded over frames, a thick coat with grit in it, rails or lanes for wheels, sockets to lash things to, gutters to a drain.
+HOW           Plates 2.4 by 8 m lie along the ship. They have dished a few millimetres between the frames, as thin plate does, so light pools along the frames. The seams were ground where
+              wheels cross and left proud where they do not.
+WHY SO        Loose plates rattled, and lifted when the heating failed. So everything is welded and only the lids over the gutter lift.
+WHO MINDED IT Hosed every shift towards the gutter. Painted by whoever was being punished.
+A HUNDRED YEARS LATER   Two wheel lanes polished to steel down the hall, curving in to each mill, the printer and the grinder. Black packed along the foot of everything. Paint left only where nothing went.
+SEEN FROM 20 M  Two dull bright lanes and the gutter, running away from you.
+SEEN FROM 1 M   A weld bead with a stop and a start in it. Grit stuck in the paint. A lashing socket with a pebble in it. A burnt square where a table was cut off the deck.
+LEAVES OUT    White lines for joints. Coloured squares dropped about. Tread plate everywhere. Shiny.
+```
+
+- Tread plate only where a foot could slip: along the gutter, at the foot of stairs. The rest is flat plate with worn grit coat.
+- Few colours: one dark grey-green coat, primer where it is gone, steel where wheels went. The yellow line down the middle stays, worn through at the crossings.
+- The sun's patch falls here and is the brightest thing in the hall: judge it lit, dark, and in the sun.
+- **What was spilt.** Crushed rock stands at 35 to 38 degrees. The coarse lumps roll to the foot, the fine stays high. A heap under a pipe is a cone cut off by what it leans on; one that has been walked through has a
+  path in it; round it lies single rubble and then dust that thins to nothing over a metre, with no edge to be seen. Sizes from fist to flour, broken faces, two or three kinds of stone. No smooth clay with stones stuck in.
+- **Broken now, cure here:** white shards of deck stand through the spills down the starboard side (`-23sidefar`); one plate of the bridge near (-3, 43) is almost black beside bright ones (`-22bridge`, baked light: find out why first).
+- What sinks into or stands on the deck (solids, sockets, gutter, drag lanes, things in `mill_map.gd`) is counted on by the game to the centimetre: the walking surface does not move. Dishing is in the normals, 3 mm at most in the shape.
+
+## 4. Job C: what the mills stand in
+
+Now: the seats in `mill()`, `feed()` and `plinth()` in `mill_hall.py`; the ends and pads of the drum in `tools/blender/mills.py`. Pictures: `-28drums`, `-15mill`, `-12back`. New set: `seats`. Redraw what must change of `mills` there too.
+
+```
+NAME          The cradle.
+WHAT IT DOES  Holds four hundred tonnes of turning drum so that it floats.
+REAL TRADE    Big ore mills ride on pads. Oil is pumped in under the shell and the drum floats on a film thinner than paper. Lose the oil and it welds itself fast, so every pad has its own pipe, and a gauge for its heat.
+HOW           Four pads under the shell, two each end, each on a ball so that it lies true. Under them a box girder, ribbed, welded through the deck to the frame below. A tray under each pad catches the oil and sends it back.
+WHY SO        On trunnions the ends cracked. Pads can be changed one at a time with the drum jacked up a hand's breadth.
+WHO MINDED IT The oiler, twice a shift: hand on the pipe, hand on the pad, a mark on the wall.
+A HUNDRED YEARS LATER   Trays full, a skin on the oil, dust stuck to every place that was ever wet. Mill 2's near pad was changed last and never painted. Mill 3 has jacks still under it.
+SEEN FROM 20 M  A drum on four dark feet, each with its ribs, daylight under the belly.
+SEEN FROM 1 M   Shims of three thicknesses under a pad. A bolt as thick as a wrist with paint across its nut, so that you see if it has turned. A pipe the size of a thumb, bright where the hand went.
+LEAVES OUT    Concrete. A slab with bent-box feet. Cream squares. Studs on black pads.
+```
+
+- Do the sum for the drum's weight and what the ribs must be, once, and write it in the file.
+- The three mills differ in what was mended: 1 plain; 2 the new pad and a rib welded over a crack; 3 the jacks and a missing tray. Draw those as pieces apart.
+- The drum's end: its studs carry the lining, so they go in rings, all the same thread, each with a cup washer; a few are gone and plugged. The rubber pads become what they are, or go. The brown bar that ends bluntly goes, or is held at both ends.
+- FIXED: the drum's axis, its turning (`hall.drums`), the ring drive, X1 to X3, where parts go in, the feed pipe's end, every solid the player climbs.
+
+## 5. Job D: two hulls seen from the boat
+
+**The wall under the garden's windows.** `garden()` in `tools/blender/harrow.py`; `tour/boat/garden.png`. About 20 metres of flat wall with thin lines. The wall next to it is good: go by that. A pressure hull this old has sagged a little between its frames; plates lap; there
+are frames that show, access covers with their numbers, two families of pipe that come out of it, run along it and go in again, a handrail with stand-offs from hatch to hatch, a burnt patch where something was once welded to it, a line of blanked holes. Shade under each
+ledge. Sun-yellowed cloth where the garden's heat pipes come through, for that room was kept warm.
+
+**The weigh house.** `clad()`, `house_corner()`, `porch()` in `tools/blender/ring.py`, and the far one, `house()` in `ring_far.py`, which must match; `tour/gate/g07house.png`, `g05porch.png`, `g08whole.png`. It is a cube with a word on it. It is a guard post hung on a ring that turns:
+so its frame is outside, corner posts half a metre deep with the ring's hangers landing on them; between those, quilt that has let go at two corners and sags; on its roof what keeps people alive (tanks, a cold plate on edge, the lock's gas, an aerial cut off short); the porch a grating on
+three braces with a real edge, 180 mm deep, and a kerb; the awning a shutter that came down and jammed. The word WEIGH stays, painted over the joints. What is inside stays (13 to 16 already).
+
+**A loose sliver** floats off the hull near frames 158 and 159 (`tour/out/o03hull1m.png`): find it, fix it.
+
+## 6. Later, in this order
+E the Kettle outside and its black hold, and shadows on its plant room's walls that no object throws; F the hall's far end, roof and belt; G the commons' floor and panes; then the Parasol's deck, the crew's lock, the pilot's tower.
+
+## 7. When is it done
+15 of 20 by a reader who has not seen it before, no zero, measured on every picture; pictures from the reader's own places (`tour/`), plus one from a metre away and one from the far end. Then the hall's light is baked again with everything in it, and the usual checks.
