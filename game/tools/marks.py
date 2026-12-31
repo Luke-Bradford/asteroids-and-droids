@@ -2607,10 +2607,10 @@ def boats_board(w=2200, h=860):
     """The board on the gallery's front: every boat that went through, OUT and BACK, in the keepers' hands, a dot to a millimetre and a half. The two columns
     agree all the way down but for the last three."""
     c = Chalked(w, h, 77)
-    for x in (640, 900, 1240, 1640, 1870):
+    for x in (640, 900, 1226, 1650, 1900):
         c.line([(x, 26), (x + 3, h - 20)], 0.55, 3.4)
     c.line([(24, 116), (w - 24, 110)], 0.8, 4.4)
-    for x, t in ((40, "BOAT"), (690, "OUT"), (950, "BACK"), (1290, "BOAT"), (1680, "OUT"), (1905, "BACK")):
+    for x, t in ((40, "BOAT"), (690, "OUT"), (922, "BACK"), (1262, "BOAT"), (1675, "OUT"), (1925, "BACK")):
         c.write(t, x, 92, "COOK")
     for k, (name, n) in enumerate((("TWO SISTERS", 12), ("ANNA K", 9), ("LONG TOM", 60), ("GRAY LARK", 21), ("KETTLE", 66), ("ANNA K", 9), ("TWO SISTERS", 12))):
         y, who = 204 + k * 98, ("Josune", "Ilse2", "Josune", "COOK", "Ilse2")[k % 5]
@@ -2619,8 +2619,8 @@ def boats_board(w=2200, h=860):
         c.write(str(n), 990, y, ("Josune", "Ilse", "COOK")[k % 3])
     for k, (name, n) in enumerate((("LONG TOM", 60), ("KETTLE", 66), ("PARASOL", 160))):
         y = 204 + k * 98
-        c.write(name, 1290, y, "Ilse2")
-        c.write(str(n), 1700, y, "Ilse2")
+        c.write(name, 1250, y, "Ilse2")
+        c.write(str(n), 1725, y, "Ilse2")
     return c.done(0.10)
 
 
@@ -2698,7 +2698,7 @@ def weigh_house():
         a = np.asarray(c.done(0.02)).copy()
         a[..., :3], a[..., 3] = tint, np.minimum(235, a[..., 3].astype(np.float32) * 1.9)
         return Image.fromarray(a)
-    yield "paid", said(900, 560, 5, lambda c: (c.write("LONG TOM", 20, 100, "COOK"), c.write("60", 560, 100, "COOK"), c.write("KETTLE", 20, 230, "COOK"), c.write("66", 560, 230, "COOK"), c.write("PARASOL", 20, 360, "COOK"), c.write("160", 560, 360, "COOK"),
+    yield "paid", said(900, 560, 5, lambda c: (c.write("LONG TOM", 20, 100, "COOK"), c.write("60", 640, 100, "COOK"), c.write("KETTLE", 20, 230, "COOK"), c.write("66", 640, 230, "COOK"), c.write("PARASOL", 20, 360, "COOK"), c.write("160", 560, 360, "COOK"),
                                               [c.line([(12, y), (400, y - 9), (760, y - 4)], 1.1, 7) for y in (72, 202, 332)], c.write("none came", 60, 500, "Ilse")))
     yield "sum", said(560, 330, 6, lambda c: (c.write("60 60 60 40", 20, 70, "Josune"), c.write("60 60 20", 20, 150, "Josune"), c.line([(16, 176), (430, 172)], 1.0, 6), c.write("360", 250, 270, "Josune")))
     ink = (58, 62, 62)

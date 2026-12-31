@@ -119,7 +119,7 @@ def backing(p, w, x0, x1, y0, y1, mat="wh_back", z=-DEEP, cell=0.25, seed=1):
 
     def rim(x, y):  # true where it is welded, so that it meets the next plate
         return max(0.0, min(1.0, min(x - x0, x1 - x, y - y0, y1 - y) / 0.3))
-    vs = [[p.bm.verts.new(w @ Vector((x, y, z + 0.007 * rnd(x * 0.9, y * 0.9, seed) * rim(x, y) - 0.006 * abs(math.sin(math.pi * bays * (x - x0) / (x1 - x0))) ** 0.7))) for x, y in row] for row in rows]
+    vs = [[p.bm.verts.new(w @ Vector((x, y, z + 0.0025 * rnd(x * 0.9, y * 0.9, seed) * rim(x, y) - 0.0022 * abs(math.sin(math.pi * bays * (x - x0) / (x1 - x0))) ** 0.7))) for x, y in row] for row in rows]
     for j in range(ny):
         for i in range(nx):
             q = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))
@@ -310,7 +310,8 @@ def battens(p, w, x0, x1, seed, chew=0.4, new=(), out=(), split=None, dropped=No
         else:
             batten(p, w, x0 + 0.006, x1 - 0.006, y, seed * 31 + k, hit, mat, turn=-7.5 if k == dropped else 0.0, held=(0,) if k == dropped else (0, 1))
     for x in (x0, x1):  # and what they are screwed to
-        p.box("wh_frame", w @ at(x, (0.14 + top) / 2, -0.024), (0.26, top - 0.14, 0.012), 0)
+        for i in range(14):  # in short lengths, for of one long face mostly battens are seen, and it was taken for hidden
+            p.box("wh_frame", w @ at(x, 0.14 + (top - 0.14) * (i + 0.5) / 14, -0.024), (0.26, (top - 0.14) / 14, 0.012), 0)
     p.box("wh_strip", w @ at((x0 + x1) / 2, top - 0.004, -0.008), (x1 - x0 - 0.01, 0.030, 0.030), 0.003)
     return sheets(p, w, x0, x1, seed + 500, foot=top + 0.012)
 
@@ -584,7 +585,6 @@ def by_door(p):
     laid_on(p, w, "grease1", -1.62, 1.18, 0.42, on)
     on = sheets(p, w, 1.02, 3, 54, ("x", 2.35), ("wh_sheet", "wh_sheet_new"))
     on = sheets(p, w, 3, 5, 55, ("y", 1.7), ("wh_sheet", "wh_sheet"), [(3.6, 0.9, 0.13, 0.009)])
-    laid_on(p, w, "scrape1", 3.7, 0.9, 0.24, on, 8)
     on = sheets(p, w, 5, 7, 56, None, ("wh_sheet", "wh_sheet"), [(5.7, 1.2, 0.2, 0.010)])
     laid_on(p, w, "load2", 5.9, 1.05, 0.22, on, 0, 12)
     for x in (-5, -3, 3, 5):

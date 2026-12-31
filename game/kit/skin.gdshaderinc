@@ -63,6 +63,7 @@ uniform float frost = 0.0;                   // hoar just laid down on bare meta
 #ifdef PLAN
 // The weigh house's floors: what feet, loads and brooms did to each hand's breadth of them, tools/weigh_plan.py. Red: trodden; green: packed dirt; blue: scored.
 uniform sampler2D plan : repeat_disable, filter_linear_mipmap_anisotropic;
+uniform float laid = 0.0;                    // 1 for the deck itself, whose joints and screws are drawn by where they lie
 varying vec3 lies_at;                        // where in the house
 #endif
 #ifdef STRIP
@@ -107,6 +108,23 @@ void vertex() {
 #endif
 }
 
+#if defined(PLAN) || defined(STILL)
+float tossed(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float grit(vec2 p) { vec2 c = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(tossed(c), tossed(c + vec2(1.0, 0.0)), f.x), mix(tossed(c + vec2(0.0, 1.0)), tossed(c + vec2(1.0, 1.0)), f.x), f.y); }
+// Straight thin scratches, a hand long or less, most of them lying the way things were pushed: 0 to 1.
+float drawn_over(vec2 p) {
+	float sum = 0.0; float px = fwidth(p.x) + fwidth(p.y);
+	for (int k = 0; k < 4; k++) {
+		float turn = vec4(1.45, 1.75, 1.22, 0.35)[k]; vec2 q = mat2(vec2(cos(turn), -sin(turn)), vec2(sin(turn), cos(turn))) * p + float(k) * 7.3; vec2 size = vec2(0.24, 0.055);
+		float row = floor(q.y / size.y); q.x += tossed(vec2(row, float(k))) * size.x; vec2 c = vec2(floor(q.x / size.x), row); vec2 in_ = q - c * size; float h = tossed(c + float(k) * 19.0); float h2 = tossed(c.yx + 5.0 + float(k) * 3.0);
+		if (h > 0.55) continue;
+		float long_ = mix(0.02, 0.11, h2 * h2); float along = abs(in_.x - 0.12) / long_; float across_ = abs(in_.y - 0.0275 - (h - 0.27) * 0.14 * (in_.x - 0.12)); float thin_ = mix(0.00025, 0.0007, h2);
+		sum += smoothstep(thin_ + px * 0.7, thin_, across_) * min(1.0, thin_ * 2.0 / max(px, 0.00001)) * smoothstep(1.0, 0.5, along) * (0.35 + 0.65 * tossed(c + 41.0));
+	}
+	return min(sum, 1.0);
+}
+#endif
+
 void fragment() {
 #ifdef RING
 	if (pos.x - ground.x < ends_at) discard;
@@ -140,8 +158,17 @@ void fragment() {
 	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83 + soft_x, dy * 0.83 + soft_y);
 #if defined(PLAN) || defined(STILL)
 	far.a = mix(0.30, far.a, STILL); near.r = mix(0.24, near.r, STILL); near.b = mix(0.35, near.b, 0.4 + 0.6 * STILL); // a coat rolled on in one go and kept swept: no clouds in it
-	float wide = textureLod(arm, mostly, max(5.0, 11.0 + 0.5 * log2(max(dot(ux, ux), dot(uy, uy))))).g; float hair = a.g - wide; // the scan's clouds go, its fine marks stay
-	a.g = even + (wide - even) * STILL + hair * 1.3;
+	float wide = textureLod(arm, mostly, max(5.0, 11.0 + 0.5 * log2(max(dot(ux, ux), dot(uy, uy))))).g;
+	a.g = even + (wide - even) * STILL; // the scan is of a sheet that something crawled over: none of that is wanted, neither in its shine nor in how it stands
+	scan = mix(mean, scan, 0.25); bend = mix(vec3(0.5, 0.5, 1.0), bend, 0.12); float hair = 0.0;
+	{ // What is wanted: the skin of rolled paint, a millimetre or two from hill to hill, seen from near by
+		float far_off = max(length(dx), length(dy)); float peel = smoothstep(0.0022, 0.0006, far_off);
+		if (peel > 0.0) { vec2 q = at / 0.0026; float h = grit(q); bend.xy += vec2(grit(q + vec2(0.4, 0.0)) - h, grit(q + vec2(0.0, 0.4)) - h) * 0.22 * peel; }
+	}
+#ifdef PLAN
+	hair = drawn_over(lies_at.xz);
+	a.g += hair * 0.25;
+#endif
 #endif
 	vec3 m = texture(marks, UV2).rgb;
 #ifdef FOLDS
@@ -186,7 +213,7 @@ void fragment() {
 	float painted = 1.0 - metal;
 
 #if defined(PLAN) || defined(STILL)
-	col *= clamp(1.0 + hair * 1.1, 0.75, 1.35); // and a fine mark is a little paler than what it is in
+	col *= 1.0 + hair * 0.55; // a scratch is a little paler than what it is in
 #endif
 	// Hands, breath and wiping: seen in how it shines and hardly at all in its colour.
 	r = clamp(r + (far.a - 0.25) * 0.22 + (near.b - 0.3) * 0.08, 0.05, 1.0);
@@ -243,7 +270,14 @@ void fragment() {
 #ifdef PLAN
 	{ // Somebody swept here. What is left is where the broom did not go: black along the foot of things, and a film of grey where nobody went.
 		float pack = smoothstep(0.26, 0.74, trod_.g + ((near.b - 0.35) * 0.20 + (fine_.b - 0.35) * 0.12) * smoothstep(0.02, 0.22, trod_.g) + m.g * 0.12); ledge = 0.13 * dirty * smoothstep(0.75, 0.97, way.y) * (1.0 - smoothstep(0.04, 0.35, trod_.r)) * (1.0 - pack) * mix(0.85, 1.15, fine_.a);
-		col = mix(col, vec3(0.019, 0.0165, 0.0135) * mix(0.7, 1.5, fine_.a), pack * 0.85); r = mix(r, 0.92, pack); me *= 1.0 - pack; }
+		col = mix(col, vec3(0.019, 0.0165, 0.0135) * mix(0.7, 1.5, fine_.a), pack * 0.85); r = mix(r, 0.92, pack); me *= 1.0 - pack; 
+		// Plates of two metres by one, every other row half a plate along; the dark in their joints, and sunk screws along their long sides, a few of them gone.
+		float px_ = max(fwidth(lies_at.x), fwidth(lies_at.z)); float row_ = floor(lies_at.z + 8.0); vec2 in_ = vec2(mod(lies_at.x + 7.0 + mod(row_, 2.0), 2.0), fract(lies_at.z + 8.0)); float up_ = smoothstep(0.8, 0.95, nrm.y) * laid;
+		vec2 side_ = min(in_, vec2(2.0, 1.0) - in_); float gap_ = (1.0 - smoothstep(0.0018, 0.0026 + px_, min(side_.x, side_.y))) * min(1.0, 0.0100 / max(px_, 0.0001)); col = mix(col, vec3(0.008, 0.007, 0.006), gap_ * up_ * 0.92); r = mix(r, 0.95, gap_ * up_);
+		float nth_ = clamp(round((in_.x - 0.055) / 0.315), 0.0, 6.0); float off_it = length(vec2(in_.x - 0.055 - nth_ * 0.315, side_.y - 0.050)); float there_ = min(1.0, 0.02 / max(px_, 0.0001)) * up_; float gone_ = step(0.96, tossed(vec2(nth_ + 7.0 * floor((lies_at.x + 7.0 + mod(row_, 2.0)) * 0.5), row_ * 2.0 + step(0.5, in_.y))));
+		float cup_ = (1.0 - smoothstep(0.0125, 0.0135 + px_, off_it)) * there_; float top_ = (1.0 - smoothstep(0.0085, 0.0092 + px_, off_it)) * (1.0 - gone_) * smoothstep(0.0026, 0.0034 + px_, off_it) * there_;
+		col = mix(col, vec3(0.010, 0.009, 0.008), cup_ * 0.9); col = mix(col, vec3(0.115, 0.112, 0.104) * mix(0.8, 1.2, near.b), top_); r = mix(mix(r, 0.9, cup_), 0.45, top_); me = mix(me * (1.0 - cup_), 0.6, top_);
+		}
 #endif
 #if defined(SHAFT) || defined(RING)
 	ledge = 0.0;

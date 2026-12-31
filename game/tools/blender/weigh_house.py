@@ -240,6 +240,7 @@ def rail():
     w = weigh_pen.faced(m, (eye - m).normalized() + (sees - m).normalized())
     shell(p, "wh_frame", w @ at(0, 0, -0.012), (0.44, 0.32, 0.022), 0.02, 0.004)
     p.box("wh_mirror", w @ at(0, 0, 0.0002), (0.405, 0.285, 0.003), 0)
+    p.box("gate_reed", w @ at(0.02, 0.01, 0.0020), (0.235, 0.046, 0.0006), 0)  # what is seen in it from the chair: the white strip
     foot_ = Vector((-0.95, y, z))
     p.lathe("wh_frame", at(foot_.x, y, z, 0, 0, 90), [(0.0275, -0.034), (0.036, -0.032), (0.036, 0.032), (0.0275, 0.034)], 14)
     p.pipe("wh_pipe", [foot_ + Vector((0, 0.030, 0)), foot_ + Vector((0, 0.20, -0.02)), w @ Vector((0, 0.0, -0.12)), w @ Vector((0, 0, -0.022))], 0.0115, 0.06, 9)

@@ -39,25 +39,17 @@ def cut_out(rects, hole):
 def flat_head(p, w, r=0.013, mat="wh_bolt"):
     """A sunk screw in a floor, facing +y: its cup and its head."""
     first = len(p.bm.faces)
-    p.lathe("shadow", w, [(r * 1.40, 0.0005), (r * 0.98, 0.0005)], 6)
-    p.lathe(mat, w, [(r * 0.98, 0.0008), (0, 0.0006)], 6)
+    p.lathe("shadow", w, [(r * 1.50, 0.0012), (r * 0.98, 0.0012)], 6)
+    p.lathe(mat, w, [(r * 0.98, 0.0022), (0, 0.0020)], 6)
     proud(p, first, w @ Vector((0, -r, 0)))
 
 
 def plates(p, rects, y, seed, mat="wh_deck"):
     q = random.Random(seed)
-    joints = {tuple(round(v, 3) for v in e) for x0, z0, x1, z1 in rects for e in ((x0, z0, x1, z0), (x0, z0, x0, z1), (x1, z0, x1, z1), (x0, z1, x1, z1))}
-    for a, b, c, d in sorted(joints):  # the dark under its joints, and only there
-        p.box("gate_kick", at((a + c) / 2, y - 0.012, (b + d) / 2), (c - a + 0.016, 0.006, d - b + 0.016), 0)
+    # Its joints and its screws are drawn on it by kit/skin_weigh.gdshader, which counts on this grid: small as they are, as shapes they shimmered.
     for x0, z0, x1, z1 in rects:
         h = y + q.uniform(-0.0012, 0.0)
-        p.box(mat, at((x0 + x1) / 2, h - 0.0045, (z0 + z1) / 2), (x1 - x0 - 0.006, 0.009, z1 - z0 - 0.006), 0.0025)
-        if x1 - x0 > 0.35 and z1 - z0 > 0.35:
-            nx = max(1, round((x1 - x0 - 0.11) / 0.62))
-            for k in range(nx + 1):
-                for z in (z0 + 0.050, z1 - 0.050):
-                    if q.random() > 0.03:
-                        flat_head(p, at(x0 + 0.055 + (x1 - x0 - 0.11) * k / nx, h, z), 0.011)
+        p.box(mat, at((x0 + x1) / 2, h - 0.0045, (z0 + z1) / 2), (x1 - x0, 0.009, z1 - z0), 0.0025)
 
 
 def eye(p, w):
@@ -120,9 +112,6 @@ def floor(pivot):
         for x in (-0.19, 0.19):
             for z in (-0.40, 0.0, 0.40):
                 flat_head(p, w @ up(x, 0.005, z), 0.011)
-    # Two rims let down where they always were, coming in and in the corner by the big lots.
-    mark(p, up(0.9, 0.0, -4.0, 20), "lain1", 1.40)
-    mark(p, up(-4.6, 0.0, -5.6), "lain2", 1.40)
     # The straps of the last lot, still hooked in where they were let go.
     left_lying(p)
     return p
@@ -150,6 +139,5 @@ def gallery():
         xs = [-7.0, *[x for x in (-5 + off + 2 * k for k in range(-1, 7)) if -6.5 < x < 6.5], 7.0]
         rects += [(a, z0, b, z1) for a, b in zip(xs, xs[1:])]
     plates(p, rects, G, 6)
-    mark(p, up(-3.2, G, 4.4, 30), "lain2", 1.40)
     mark(p, up(0.1, G, 6.62, 8), "scuff", 0.34)
     return p

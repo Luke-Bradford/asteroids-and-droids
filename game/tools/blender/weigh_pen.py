@@ -147,9 +147,9 @@ def pen_top():
     backing(p, w, -X, X, 0.02, 6.0, "wh_back", -deep, 0.5, 3)
     for k in range(8):
         x = min(X - 0.07, max(-X + 0.07, -X + 2 * k))
-        p.box("wh_girder", w @ at(x, 3.0, -0.0085), (0.14, 5.98, 0.015), 0.003)
-        p.box("wh_girder", w @ at(x, 3.0, -deep / 2 - 0.008), (0.012, 5.98, deep - 0.018), 0)
-        for y in (0.12, 5.86):
+        p.box("wh_girder", w @ at(x, 3.086, -0.0085), (0.14, 5.808, 0.015), 0.003)
+        p.box("wh_girder", w @ at(x, 3.086, -deep / 2 - 0.008), (0.012, 5.808, deep - 0.018), 0)
+        for y in (0.25, 5.86):
             for s in (-1, 1):
                 head(p, w @ at(x + s * 0.045, y, -0.001), 0.010)
     for k in range(7):
@@ -391,10 +391,10 @@ def roof(name, where, long, kind):
 
 def sock():
     """The way air came in: a cloth pipe along the roof, hung from rings. Nothing has blown it up for a hundred years: between two rings it hangs flat, its top fallen in
-    on its bottom, and at the end where the air came out it is open."""
+    on its bottom. It came in over the door and went out over the window."""
     p = fit.Raw("HouseSock")
-    x, n, k_, m = 2.0, 9, 6, 16
-    zs = [-7.68 + 12.6 * k / (n * k_) for k in range(n * k_ + 1)]
+    x, n, k_, m = 2.0, 11, 6, 16
+    zs = [-7.68 + 15.36 * k / (n * k_) for k in range(n * k_ + 1)]
 
     def middle(z):
         return Vector((x + 0.03 * math.sin(z * 1.3), roof_at(z) - 0.86, z))
@@ -412,7 +412,6 @@ def sock():
             ring.append(c + Vector((wide * math.cos(a) + 0.4 * fold, (up_ if s > 0 else low) * s + fold * abs(s) - 0.050 * limp * (1 - math.cos(a) ** 2) * (s > 0), 0)))
         rings.append(ring)
     skin(p, "wh_quilt_old", rings, ends=False, smooth=True)
-    skin(p, "shadow", [[middle(zs[-1]) + (q - middle(zs[-1])) * f + Vector((0, 0, -d)) for q in rings[-1]] for f, d in ((0.985, 0.0), (0.93, 0.35))], smooth=True)  # and into its mouth
     for i in range(0, len(zs), k_):
         z = zs[i]
         c = middle(z)
@@ -421,11 +420,12 @@ def sock():
         p.box("wh_steel", at(c.x, c.y + 0.222, z), (0.050, 0.030, 0.024), 0.002)
         for s in (-1, 1):
             p.tube("wh_steel", c + Vector((s * 0.018, 0.225, 0)), Vector((c.x + s * 0.17, roof_at(z) - 0.02, z)), 0.0045, 6)
-    # Where it comes out of the wall, over the door.
-    c = middle(-7.68)
-    c.z = -Z
-    p.lathe("wh_frame", aim(c, c + Vector((0, 0, 1))), [(0.33, -0.12), (0.33, 0.004), (0.225, 0.012), (0.216, 0.030), (0.216, 0.330), (0.205, 0.332)], 26)
-    p.lathe("wh_steel", aim(c, c + Vector((0, 0, 1))), [(0.2165, 0.275), (0.224, 0.277), (0.224, 0.306), (0.2165, 0.308)], 26)
+    # Where it comes out of the wall, over the door, and where it goes into the other, over the window.
+    for s in (-1, 1):
+        c = middle(7.68 * s)
+        c.z = Z * s
+        p.lathe("wh_frame", aim(c, c + Vector((0, 0, -s))), [(0.33, -0.12), (0.33, 0.004), (0.225, 0.012), (0.216, 0.030), (0.216, 0.330), (0.205, 0.332)], 26)
+        p.lathe("wh_steel", aim(c, c + Vector((0, 0, -s))), [(0.2165, 0.275), (0.224, 0.277), (0.224, 0.306), (0.2165, 0.308)], 26)
     return p
 
 
