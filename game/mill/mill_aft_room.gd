@@ -44,7 +44,7 @@ const BOUNCE := Vector3(0.35, -3.0, 18.0)
 const GLOW := Color(1.0, 0.66, 0.36)
 ## A lamp on one's head, in here: fifty metres off it has a white wall to fall on, further than a lamp goes in any other room, and what comes back off that is
 ## all there is. How strong it is at that length, how far it goes, how it falls off; and how strong what it throws back, and how far that goes.
-const BEAM := Vector3(0.10, 72.0, 0.25)
+const BEAM := Vector3(0.055, 72.0, 0.25)
 const THROWN := Vector2(0.13, 34.0)
 const FROM := Vector2(0.3, 16.0)  # as a share of the way to where the lamp falls, and never further: its walls are lit all along, and throw back as well
 const NEARLY := Vector2(5.0, 13.0)  # nearer than this what comes back is told already (MillGame._echoes)
