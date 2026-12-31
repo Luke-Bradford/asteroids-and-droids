@@ -1,6 +1,6 @@
-"""Mineral decking as it is trowelled on to a ship's steel: magnesia and sawdust, ground flat. A square of 1.28 m that repeats. Drawn here, from nothing.
+"""Mineral decking as it is trowelled on to a ship's steel: magnesia, crushed stone and sawdust, ground flat. A square of 1.28 m that repeats. Drawn here, from nothing.
 
-It has no chips in it and no speckle: soft clouds where it was mixed, the grain of the sawdust in it, a few pin holes, and the arcs the trowel left,
+It has no chips in it and no speckle: soft clouds where it was mixed, the grain of what is in it, a few pin holes, and the arcs the trowel left,
 which are seen in how it shines and hardly at all in its colour.
 
 python game/tools/screed.py       writes assets/textures/commons_screed/{diff,nor,arm}.jpg     arm: open, rough, how high it stands
@@ -43,7 +43,19 @@ def fibres(many, long, wide):
     for _ in range(many):
         a, l, v = rng.uniform(0, np.pi), rng.uniform(*long), int(rng.uniform(70, 255))
         c, s = np.cos(a) * l, np.sin(a) * l
-        over(lambda x, y: pen.line([(x - c, y - s), (x + c, y + s)], fill=v, width=wide), rng.uniform(0, SIZE), rng.uniform(0, SIZE), 20)
+        over(lambda x, y: pen.line([(x - c, y - s), (x + c, y + s)], fill=v, width=wide), rng.uniform(0, SIZE), rng.uniform(0, SIZE), 140)
+    return soft(np.asarray(sheet, np.float32) / 255, 0.6)
+
+
+def grains(many, big):
+    """Stone, crushed: no two the same shape, and cut flat with the rest."""
+    sheet = Image.new("L", (SIZE, SIZE), 0)
+    pen = ImageDraw.Draw(sheet)
+    for _ in range(many):
+        r_, a, n = rng.uniform(*big), rng.uniform(0, 6.28), int(rng.integers(4, 7))
+        rim = [(r_ * rng.uniform(0.6, 1.25) * np.cos(a + 6.28 * k / n), r_ * rng.uniform(0.6, 1.25) * np.sin(a + 6.28 * k / n)) for k in range(n)]
+        v = int(rng.uniform(50, 255))
+        over(lambda x, y: pen.polygon([(x + p, y + q) for p, q in rim], fill=v), rng.uniform(0, SIZE), rng.uniform(0, SIZE), 8)
     return soft(np.asarray(sheet, np.float32) / 255, 0.6)
 
 
@@ -63,6 +75,8 @@ def sweeps(many):
 
 
 pale, dark = fibres(15000, (1.5, 5.0), 1), fibres(19000, (1.5, 6.0), 1)
+chips, shavings = grains(15000, (1.0, 3.6)), grains(17000, (1.0, 4.2))  # and the coarse of it: crushed stone, a match's thickness, ground through
+scuffs = fibres(900, (20.0, 130.0), 1)  # grit under a heel
 holes = np.zeros((SIZE, SIZE), np.float32)
 ys, xs = rng.integers(0, SIZE, (2, 900))
 holes[ys, xs] = rng.uniform(0.4, 1.0, 900)
@@ -70,14 +84,14 @@ holes = np.clip(soft(holes, 1.3) * 11, 0, 1)
 arcs = sweeps(520)
 fine = cloud(0.9)
 mix = 0.55 * cloud(60) + 0.55 * cloud(22) + 0.40 * cloud(8) + 0.25 * cloud(3)
-tone = 112 * (1 + 0.040 * mix + 0.035 * fine + 0.13 * pale - 0.17 * dark - 0.42 * holes + 0.012 * arcs)
+tone = 112 * (1 + 0.029 * mix + 0.035 * fine + 0.07 * pale - 0.09 * dark + 0.17 * chips - 0.20 * shavings - 0.42 * holes + 0.10 * scuffs + 0.018 * arcs)
 OUT.mkdir(parents=True, exist_ok=True)
 tint = 0.012 * cloud(40)[..., None] * np.array([1.0, 0.0, -1.0])
 Image.fromarray(np.clip(tone[..., None] * (np.array([1.0, 1.0, 1.0]) + tint), 0, 255).astype(np.uint8)).save(OUT / "diff.jpg", quality=94)
-high = 0.5 + 0.10 * (0.6 * cloud(5) + 0.5 * fine + 0.5 * cloud(16)) + 0.10 * pale - 0.12 * dark - 0.5 * holes
+high = 0.5 + 0.10 * (0.6 * cloud(5) + 0.5 * fine + 0.5 * cloud(16)) + 0.05 * pale - 0.06 * dark + 0.03 * chips - 0.05 * shavings - 0.10 * scuffs - 0.5 * holes
 low = soft(high, 0.8)
 gx, gy = np.roll(low, -1, 1) - np.roll(low, 1, 1), np.roll(low, -1, 0) - np.roll(low, 1, 0)
-n = np.dstack([-gx * 1.5, gy * 1.5, np.ones_like(gx)])
+n = np.dstack([-gx * 1.1, gy * 1.1, np.ones_like(gx)])
 n /= np.linalg.norm(n, axis=2, keepdims=True)
 Image.fromarray(((n * 0.5 + 0.5) * 255).astype(np.uint8)).save(OUT / "nor.jpg", quality=94)
 rough = np.clip(128 + 11 * arcs + 9 * mix + 8 * fine, 20, 235)

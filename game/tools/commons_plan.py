@@ -219,16 +219,16 @@ def main(told, out):
     def scrape(pts, much, wide=2): pen.line([tuple(2 * d for d in dots(*q)) for q in smooth(pts, 0.03)], fill=int(255 * much), width=wide)
     for s in (-1, 1):
         for k in range(11):
-            for _ in range(int(rng.integers(7, 16))):  # one place at the table, over and over
+            for _ in range(int(rng.integers(6, 12))):  # one place at the table, over and over
                 a, b = t0 + 0.42 + k * 0.625 + rng.normal(0, 0.05), rng.uniform(0.10, 0.42)
                 for leg in (-0.19, 0.19):
                     x0 = tx + s * rng.uniform(0.52, 0.74)
-                    scrape([(x0, a + leg), (x0 + s * b * 0.5, a + leg + rng.normal(0, 0.02)), (x0 + s * b, a + leg + rng.normal(0, 0.06))], rng.uniform(0.25, 0.9), int(rng.integers(1, 4)))
+                    scrape([(x0, a + leg), (x0 + s * b * 0.5, a + leg + rng.normal(0, 0.006)), (x0 + s * b, a + leg + rng.normal(0, 0.022))], rng.uniform(0.12, 0.60), 1)
     for _ in range(26):
         a, p = rng.uniform(0, 2 * np.pi), (rng.uniform(-8, 8), rng.uniform(4, 47))
         d = np.array([np.cos(a), np.sin(a)]) * rng.uniform(0.2, 1.4)
         for off in (0.0, 0.46)[:int(rng.integers(1, 3))]:
-            scrape([(p[0] - d[1] * off, p[1] + d[0] * off), (p[0] + d[0] * 0.5 - d[1] * off, p[1] + d[1] * 0.5 + d[0] * off + rng.normal(0, 0.03)), (p[0] + d[0] - d[1] * off, p[1] + d[1] + d[0] * off)], rng.uniform(0.3, 0.7), int(rng.integers(1, 3)))
+            scrape([(p[0] - d[1] * off, p[1] + d[0] * off), (p[0] + d[0] * 0.5 - d[1] * off, p[1] + d[1] * 0.5 + d[0] * off + rng.normal(0, 0.03)), (p[0] + d[0] - d[1] * off, p[1] + d[1] + d[0] * off)], rng.uniform(0.2, 0.5), 1)
     for (px, pz, _), (qx, qz) in zip(old, ((-8.6, 16.0), (6.6, 18.0), (-8.6, 34.0), (6.4, 36.0))):  # from where it stood to where it stands
         for a in (-1.53, 1.53):
             for b in (-0.30, 0.30):

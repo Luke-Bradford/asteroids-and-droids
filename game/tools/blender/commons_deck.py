@@ -49,7 +49,7 @@ from commons import BAY, LONG, on  # noqa: E402
 from fit import Raw, mark  # noqa: E402
 from pages import lay_out  # noqa: E402
 from parts import FACE, bend, bezel, loft, moved, pierced, rounded, skin, up  # noqa: E402
-from quarters import anodised, catch, folded, known, round_about  # noqa: E402
+from quarters import anodised, catch, known, round_about  # noqa: E402
 from seen import only_seen  # noqa: E402
 from shapes import at, start  # noqa: E402
 from vault import FOOT, HALF, HEAD, eyes, frame, stand_ins  # noqa: E402
@@ -248,6 +248,7 @@ def window():
     loft(p, "co_rail", w @ at(-HALF + 0.045, 0, 0.066, 90), [(0.034, 0.018, 0.008, 0.0), (0.034, 0.018, 0.008, HALF * 2 - 0.09)], n=3)
     for x in (-HALF + 0.060, HALF - 0.060):
         p.lathe("alu", w @ at(x, 0, 0, 0, FACE), [(0.026, 0.0), (0.026, 0.006), (0.0115, 0.010), (0.0105, 0.060)], 12)
+    mark(p, frame(FOOT - 0.066, 1.10, 0.1212), "pane", 0.052, 180)
     return p.done()
 
 
@@ -316,9 +317,10 @@ class Used(Raw):
                 v[paint] = (1.0 - much, q[1], q[2], q[3])
 
 
-def pad(p, w, a, d, fat, seed, mat, sat, welt="co_welt", nu=20, nv=15, r=0.045):
+def pad(p, w, a, d, fat, seed, mat, sat, welt="co_welt", nu=20, nv=15, r=0.060, tufts=()):
     """A loose cushion, sewn: a top, a band round its side, and piping where the two meet. It lies flat below. `sat`: where somebody sat, as
-    (x, z, how deep, how wide, how long). What is sat on sinks, and pulls its own seam down with it, and never comes back all the way."""
+    (x, z, how deep, how wide, how long). What is sat on sinks, and pulls its own seam down with it, and never comes back all the way.
+    `tufts`: where a button on a cord draws the top down to the back, as (x, z)."""
     push, slot = Vector((seed * 1.9, seed * 0.7, 0)), p._slot(mat)
 
     def low(x, z):
@@ -345,7 +347,12 @@ def pad(p, w, a, d, fat, seed, mat, sat, welt="co_welt", nu=20, nv=15, r=0.045):
         for x0, z0, deep, rx, rz in sat:  # drawn creases run out from where the weight was
             q = math.hypot((x - x0) / rx, (z - z0) / rz)
             fold += deep * 0.06 * math.exp(-((q - 1.15) / 0.45) ** 2) * math.sin(math.atan2((z - z0) / rz, (x - x0) / rx) * 9 + seed)
-        c = noise.noise(Vector((x * 8, z * 8, 1)) + push) * 0.004 + noise.noise(Vector((x * 24, z * 21, 2)) + push) * 0.0014
+        for x0, z0 in tufts:
+            q, t = math.hypot(x - x0, z - z0), math.atan2(z - z0, x - x0)
+            fold -= 0.034 * math.exp(-(q / 0.060) ** 2) + 0.0045 * math.exp(-((q - 0.10) / 0.07) ** 2) * math.sin(t * 5 + seed + x0 * 9)
+        # Slack: it has been leant on for years, and lies in long shallow creases along its low side.
+        slack = 0.0085 * math.exp(-((z + d * 0.22) / (d * 0.20)) ** 2) * math.sin(z * 62 + 5 * noise.noise(Vector((x * 2.2, z * 2, 7)) + push)) * (1.0 if tufts else 0.0)
+        c = slack + noise.noise(Vector((x * 8, z * 8, 1)) + push) * 0.004 + noise.noise(Vector((x * 24, z * 21, 2)) + push) * 0.0014
         return seam_at(x, z) + full * (fat * 0.32 - 0.40 * low(x, z) + c) + pull + fold
     spots = [[lies(i, j) for i in range(nu + 1)] for j in range(nv + 1)]
     vs = [[p.bm.verts.new(w @ Vector((x, top(x, z), z))) for x, z in row] for row in spots]
@@ -378,6 +385,8 @@ def pad(p, w, a, d, fat, seed, mat, sat, welt="co_welt", nu=20, nv=15, r=0.045):
         p.inward.append((f, f.calc_center_median() + way))
     line = [w @ Vector((spots[j][i][0] * 1.004, seam_at(*spots[j][i]) + 0.001, spots[j][i][1] * 1.006)) for j, i in rim]
     p.pipe(welt, [*line, line[0]], 0.0042, 0, 5)
+    for x, z in tufts:
+        p.lathe(welt, w @ at(x, top(x, z) + 0.004, z), [(0.0135, 0.0), (0.0125, 0.0045), (0.0070, 0.0070), (0, 0.0075)], 12)
 
 
 def tab(p, w, wide=0.045, out=0.055):
@@ -413,7 +422,9 @@ def sill(name, seed, kind):
         gone = kind == "read" and k == 2
         p.box("co_board", at(-13.19, 0.3745, z), (0.72, 0.009, wide / 3 - 0.010), 0.002, "co_board")
         if gone:
-            folded(p, at(-13.10, 0, z, 90), 0, 0.380, 0, 0.52, 0.16, 0.34, "crew_rust", 3, 4)
+            y = 0.380
+            for j, (mat, turn, long, deep) in enumerate((("co_patch", 88, 0.54, 0.35), ("co_wool_b", 93, 0.50, 0.37), ("co_wool", 85, 0.52, 0.33))):
+                y += blanket(p, at(-13.10 + 0.012 * (j - 1), y, z - 0.10 + 0.014 * (j % 2), turn), long, deep, mat, 5 + j)
             continue
         q = random.Random(seed * 7 + k)
         sat = [(q.uniform(-0.16, 0.16), 0.10, q.uniform(0.030, 0.048) * (1.25 if kind == "read" else 1.0), 0.21, 0.22)]
@@ -422,16 +433,49 @@ def sill(name, seed, kind):
         tab(p, at(-12.838 + slip, 0.440, z + q.uniform(-0.2, 0.2), 90))
     if kind == "read":  # a cup, and what was being read
         p.lathe("ceramic", at(-13.66, 0.732, 0.62), [(0, 0), (0.034, 0), (0.038, 0.006), (0.038, 0.085), (0.035, 0.085), (0.034, 0.010), (0, 0.010)], 16)
-        loft(p, "crew_rust", at(-13.12, 0.462, -0.20, 34, 2) @ up(), [(0.150, 0.210, 0.004, 0.0), (0.150, 0.210, 0.004, 0.022)], n=2)
+        lies = at(-13.12, 0.462, -0.20, 34, 2) @ up()
+        for a, b in ((0.0, 0.0022), (0.0202, 0.0224)):
+            loft(p, "co_hide", lies, [(0.150, 0.210, 0.003, a), (0.150, 0.210, 0.003, b)], n=2)
+        loft(p, "paper", lies @ at(-0.002, 0, 0), [(0.140, 0.202, 0.001, 0.0020), (0.142, 0.203, 0.001, 0.0110), (0.140, 0.202, 0.001, 0.0204)], n=2)
+        p.box("co_hide", lies @ at(-0.0745, 0, 0.0112), (0.0024, 0.208, 0.0224), 0.001, "co_hide")
+        p.box("co_welt", lies @ at(0.020, 0.090, 0.0229), (0.012, 0.060, 0.0006), 0)
     mark(p, at(-12.7696, 0.115, 1.72, 90), "tag7" if kind == "read" else "tag8", 0.018)
+    mark(p, at(-12.7692, 0.225, -1.25 if seed != 3 else 0.02, 90), {1: "blankets", 2: "cushions", 3: "games"}[seed], 0.050)
     return p.done()
+
+
+def blanket(p, w, long, deep, mat, seed, turns=4, t=0.0105):
+    """One length of thick cloth, folded back and forth on itself: from the front its folds show, from the end its edges. How high it lies is given back."""
+    h, push = t * 1.22, Vector((seed * 3.1, 0, 0))
+    q = random.Random(seed)
+    ends = [q.uniform(0.0, 0.016) for _ in range(turns + 1)]
+    way = []
+    for k in range(turns):
+        side = 1 if k % 2 else -1
+        a, b = -side * (deep / 2 - h - ends[k]), side * (deep / 2 - h - ends[k + 1])
+        way += [(a + (b - a) * v, h * (k + 0.5)) for v in (0.0, 0.2, 0.5, 0.8, 1.0)]
+        if k < turns - 1:
+            way += [(b + side * h * 0.62 * math.cos(v), h * (k + 1) + h * 0.5 * math.sin(v)) for v in (-0.8, 0.0, 0.8)]
+    line = [Vector((x, y)) for x, y in way]
+    out = []
+    for k, c in enumerate(line):
+        d = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
+        out.append(Vector((-d.y, d.x)) * t / 2)
+    ring = [c + n for c, n in zip(line, out)] + [c - n for c, n in reversed(list(zip(line, out)))]
+    rows = []
+    for k in range(11):
+        x = (k / 10 - 0.5) * long
+        rows.append([w @ Vector((x + 0.006 * noise.noise(Vector((c.y * 60, c.x * 3, 1)) + push), max(0.0005, c.y) * (1.0 + 0.16 * noise.noise(Vector((x * 5, c.x * 6, 0)) + push)) - 0.010 * (c.y / (h * turns)) * max(0.0, abs(x) / (long / 2) - 0.75) * 4 * 0.4, c.x + 0.007 * noise.noise(Vector((x * 7, c.y * 30, 3)) + push))) for c in ring])
+    skin(p, mat, rows, smooth=True)
+    return h * turns
 
 
 def shoe(p, x, z, turn=0.0, up_to=0.075, r=0.0175):
     """A cast shoe that locks into a socket in the floor: a quarter turn of its lever, and it lets go."""
     w = at(x, 0, z, turn)
     loft(p, "co_cast", w @ up(), [(0.104, 0.078, 0.022, 0.0), (0.104, 0.078, 0.022, 0.010), (0.098, 0.072, 0.020, 0.016), (0.062, 0.058, 0.022, 0.026), (0.054, 0.054, 0.022, up_to - 0.004), (0.048, 0.048, 0.020, up_to)], n=3)
-    p.box("crew_bronze", w @ at(0.060, 0.0195, 0.0, 0, 8), (0.058, 0.0055, 0.016), 0.002, "crew_bronze")
+    p.box("co_cast", w @ at(0.052, 0.0190, 0.0, 0, 6), (0.040, 0.0070, 0.015), 0.002, "co_cast")  # its lever, no longer than a thumb, with an eye to hook it by
+    p.lathe("co_cast", w @ at(0.074, 0.0135, 0.0), [(0.0125, 0.0), (0.0125, 0.0085), (0.0110, 0.0100), (0.0055, 0.0100), (0.0055, 0.0030), (0, 0.0030)], 14)
 
 
 def couch(name, other=None):
@@ -473,15 +517,16 @@ def couch(name, other=None):
         mat = "co_patch" if other == k else "co_cloth"
         deep = (0.056, 0.038, 0.068)[k] if other != k else 0.016
         pad(p, at(0.052 + q.uniform(-0.006, 0.006), 0.296, z, 90 + q.uniform(-0.6, 0.6), 2.4), 1.000, 0.80, 0.142, 20 + k + (30 if other else 0), mat, [(q.uniform(-0.08, 0.08), 0.02, deep, 0.24, 0.23), (q.uniform(-0.05, 0.05), 0.40, deep * 0.35, 0.28, 0.12)], nu=24, nv=18)
-        lean = at(-0.418, 0.640, z) @ at(0, 0, 0, 90) @ at(0, 0, 0, 0, 72.8)
-        pad(p, lean, 1.000, 0.45, 0.118, 30 + k + (30 if other else 0), "co_cloth", [(q.uniform(-0.05, 0.05), -0.02, deep * 0.55, 0.26, 0.15)], nu=20, nv=11)
+        lean = at(-0.418, 0.640 - q.uniform(0.0, 0.016), z + q.uniform(-0.004, 0.004)) @ at(0, 0, 0, 90) @ at(0, 0, 0, 0, 72.8) @ at(0, 0, 0, q.uniform(-1.6, 1.6))
+        back = [(q.uniform(-0.07, 0.07), 0.03, 0.040 + deep * 0.35, 0.27, 0.13), (q.uniform(-0.10, 0.10), -0.19, 0.026, 0.17, 0.07)]  # shoulders, and a head at the top of it
+        pad(p, lean, 1.000, 0.45, 0.126, 30 + k + (30 if other else 0), "co_cloth", back, nu=30, nv=16, tufts=((-0.25, 0.02), (0.25, 0.02)))
         tab(p, at(0.448, 0.372 + 0.012, z + 0.31, 90), 0.034, 0.040)
-    mark(p, at(0.4388, 0.285, 1.36, 90), "tag3", 0.014)
+    mark(p, at(0.4388, 0.285, 1.36, 90), "tag3", 0.020)
     return p.done()
 
 
 def table():
-    """To eat at: a round of sheet with its rim rolled under, so that nobody cuts a wrist on it, a column that goes up and down, and a cast foot of four
+    """To eat at: a round top in a rim of sheet that is rolled under, so that nobody cuts a wrist on it, a column that goes up and down, and a cast foot of four
     arms, each with its own shoe."""
     p = Raw("Table")
     for k in range(4):
@@ -493,7 +538,24 @@ def table():
     p.lathe("co_tube", at(), [(0.0445, 0.095), (0.0445, 0.400), (0.0500, 0.403), (0.0500, 0.452), (0.0460, 0.456), (0.0345, 0.456), (0.0345, 0.700)], 20)
     p.lathe("tag_red", at(0.050, 0.428, 0, 0, 0, -90), [(0.007, 0), (0.007, 0.026), (0.014, 0.030), (0.015, 0.056), (0.010, 0.061), (0, 0.062)], 12)
     p.lathe("co_cast", at(), [(0.0345, 0.655), (0.050, 0.665), (0.120, 0.705), (0.210, 0.7165), (0.210, 0.720)], 28)
-    p.lathe("co_top", at(), [(0, 0.7415), (0.606, 0.7415), (0.6225, 0.7440), (0.6330, 0.7410), (0.6400, 0.7310), (0.6400, 0.7210), (0.6330, 0.7110), (0.6230, 0.7090), (0.6170, 0.7130), (0.6170, 0.7190), (0, 0.7195)], 56)
+    p.lathe("co_top", at(), [(0.560, 0.7408), (0.606, 0.7411), (0.6065, 0.7415), (0.6225, 0.7440), (0.6330, 0.7410), (0.6400, 0.7310), (0.6400, 0.7210), (0.6330, 0.7110), (0.6230, 0.7090), (0.6170, 0.7130), (0.6170, 0.7190), (0, 0.7195)], 56)
+    # The top is strips of bamboo, glued up: the garden grew it, once the first tops had worn through. No two strips came out of one cane.
+    q, r, wide = random.Random(12), 0.606, 0.0466
+    far = lambda x: math.sqrt(max(0.0, r * r - x * x))
+    for k in range(26):
+        z0, z1 = -r + wide * k, -r + wide * (k + 1)
+        reach = far(0.0 if z0 * z1 < 0 else min(abs(z0), abs(z1)))
+        cuts = [-reach + 0.0005]
+        while cuts[-1] < reach - 0.40:
+            cuts.append(cuts[-1] + q.uniform(0.20, 0.48))
+        for a, b in zip(cuts, [*cuts[1:], reach - 0.0005]):
+            xs = [a + (b - a) * t / 6 for t in range(7)]
+            rim = [(x, min(max(z1, -far(x)), far(x))) for x in xs] + [(x, min(max(z0, -far(x)), far(x))) for x in reversed(xs)]
+            rim = [v for v, u in zip(rim, rim[-1:] + rim) if math.dist(u, v) > 0.0004]
+            f = p.bm.faces.new([p.bm.verts.new((x, 0.7415, z)) for x, z in rim])
+            f.material_index, f.smooth = p._slot("co_top"), True
+            p.lay(f, rim)
+            p.inward.append((f, f.calc_center_median() + Vector((0, 9, 0))))
     mark(p, up(0.16, 0.7417, -0.18), "rings1", 0.17), mark(p, up(-0.26, 0.7417, 0.10), "rings2", 0.15, 70), mark(p, up(-0.05, 0.7417, 0.32), "splash", 0.20, 120)
     return p.done()
 

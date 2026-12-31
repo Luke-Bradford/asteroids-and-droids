@@ -432,9 +432,13 @@ def vault():
 
 
 def commons_floor():
-    """What is written on the commons' floor, seats and tables: a lid that says to be left, three small numbers, and what cups left."""
+    """What is written on the commons' floor, seats and tables: a lid that says to be left, three small numbers, what is
+    under each seat, how a pane comes out, and what cups left."""
     want = {"stay", "splash", "rings1", "rings2", "tag3", "tag7", "tag8"}
     yield from ((name, img) for name, img in quarters() if name in want)
+    for name, text in (("blankets", "BLANKETS"), ("cushions", "CUSHIONS  1 OF 3"), ("games", "GAMES  CARDS")):
+        yield name, words([text], STENCIL, 84, (58, 62, 62), much=0.30, spread=2)
+    yield "pane", plate(["Turn the clips, lift it out", "Wash it flat. Never the one behind"], CREAM, BLACK, 40, "HAND PANE", much=0.02)
 
 
 def burnt(seed, w=620, h=270):
