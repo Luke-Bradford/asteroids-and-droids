@@ -41,21 +41,23 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
-from mathutils import Matrix, Vector, noise  # noqa: E402
+from mathutils import Vector, noise  # noqa: E402
 
 import fit  # noqa: E402
 import shapes  # noqa: E402
 from commons import BAY, LONG, on  # noqa: E402
-from fit import Raw, mark, nut  # noqa: E402
+from fit import Raw, mark  # noqa: E402
 from pages import lay_out  # noqa: E402
-from parts import FACE, bend, bezel, curve, loft, moved, pierced, rounded, skin, up  # noqa: E402
-from quarters import anodised, catch, cushion, folded, known, panel, round_about  # noqa: E402
+from parts import FACE, bend, bezel, loft, moved, pierced, rounded, skin, up  # noqa: E402
+from quarters import anodised, catch, folded, known, round_about  # noqa: E402
 from seen import only_seen  # noqa: E402
 from shapes import at, start  # noqa: E402
-from vault import FOOT, HALF, HEAD, eyes, frame, sheet_of, stand_ins  # noqa: E402
+from vault import FOOT, HALF, HEAD, eyes, frame, stand_ins  # noqa: E402
 
 PAGES = {
     "deck": (2048, ["Floor", "FloorB", "FloorOpen", "DeckOnce"]),
+    "window": (2048, ["Window", "HandPane", "HandPaneB", "Blind", "BlindB"]),
+    "seats": (4096, ["Sill", "SillB", "SillC", "Couch", "CouchB", "Table"]),
 }
 AIR = ""  # no light of its own: tools/build_dressed.sh works out the whole hall's
 
@@ -63,7 +65,7 @@ LINE = 9.0            # the lines of light
 WAY = (6.6, 8.8)      # the way down
 SINK = 0.060          # what lies under the grilles
 OLD = [(-9.1, 16.8), (7.3, 17.4), (-9.0, 33.2), (7.2, 35.3)]  # where couches stood once, as tools/commons_plan.py has it
-SHOES = [(x, z) for x in (-0.30, 0.28) for z in (-1.05, 1.05)]
+SHOES = [(x, z) for x in (-0.30, 0.30) for z in (-1.528, 0.0, 1.528)]  # of a couch
 
 
 def bays(*ks):
@@ -145,7 +147,7 @@ def floor(name, seed, way=None):
     for g in warm:
         grille(p, *g)
     for a, b in [(-14.0, 14.0)] if way is None else [(-14.0, way[0]), (way[1], 14.0)]:  # the dark under it
-        p.box("shadow", at((a + b) / 2, -SINK - 0.07, 0), (b - a, 0.14, L), 0)
+        flat(p, "shadow", oblong(a, b, -L / 2, L / 2), [], -SINK)
     if way:  # a lip of steel round the hole
         for x in way:
             p.box("steel", at(x, -0.10, 0), (0.05, 0.21, L), 0.004, "steel")
@@ -180,18 +182,344 @@ def once():
     return p.done()
 
 
+# --- the windows ------------------------------------------------------------------------------------------------------------------------------
+
+MIDDLE, TALL = (HEAD + FOOT) / 2, FOOT - HEAD
+WIDTH = HALF * 2 - 0.30
+PANES = [(-TALL / 2 + 0.16, 4.10), (-TALL / 2 + 4.42, 4.10), (-TALL / 2 + 8.68, TALL - 8.84)]  # where each of the three begins, and how tall; the last is the lowest
+FRONT, MIDST, OUTER = 0.030, -0.025, -0.060  # how much wider to every side the hole in each step is than what was cut for the pane
+HAND, HOLDS, GRIT = 0.0705, -0.0190, -0.1020  # how far in from the vault each pane lies
+
+
+def hole(k, more, r=0.20):
+    a, h = PANES[k]
+    return moved(rounded(h + more * 2, WIDTH + more * 2, r + more, 6), a + h / 2, 0)
+
+
+def lay(p, draw, every=0.30):
+    """What is drawn flat, x along the vault and y aft, laid on it."""
+    bend(p, draw, lambda v: on(MIDDLE + v.x, v.z, v.y), every, True)
+
+
+def pane(p, mat, k, more, d):
+    """A pane, one face thick, looking in. Its first UVs say where on it one is, in metres: aft from its middle, and up from its foot, ten on for every one."""
+    a, h = PANES[k]
+    s0, s1, w, r, slot = MIDDLE + a - more, MIDDLE + a + h + more, WIDTH / 2 + more, 0.20 + more, p._slot(mat)
+    ends = [r * (1 - math.cos(math.pi / 2 * t / 5)) for t in range(6)]
+    n = round((s1 - s0 - 2 * r) / 0.34)
+    ss = [s0 + e for e in ends] + [s0 + r + (s1 - s0 - 2 * r) * t / n for t in range(1, n)] + [s1 - e for e in reversed(ends)]
+    rows = []
+    for s in ss:
+        e = min(s - s0, s1 - s)
+        half = w - (r - math.sqrt(max(0.0, r * r - (r - e) ** 2)) if e < r else 0.0)
+        rows.append([(p.bm.verts.new(on(s, d, z)), z, s) for z in (-half, half)])
+    for (u, v), (x, y) in zip(rows, rows[1:]):
+        ring = (u, v, y, x)
+        f = p.bm.faces.new([q[0] for q in ring])
+        f.material_index, f.smooth = slot, True
+        p.lay(f, [(q[1] * 0.03, q[2] * 0.03) for q in ring])
+        for l, q in zip(f.loops, ring):
+            l[p.marked].uv = (q[1], 10 * k + MIDDLE + a + h - q[2])
+        p.inward.append((f, Vector((0, 4, 0))))
+
+
+def window():
+    """The frame of three panes one above another, going back in steps, a gasket on every step; and the two panes that were put in from outside."""
+    p = Raw("Window")
+    whole = rounded(TALL, HALF * 2, 0.004, 1)
+    for deep, back, more in ((0.120, 0.060, FRONT), (0.060, -0.032, MIDST), (-0.032, -0.150, OUTER)):
+        lay(p, lambda deep=deep, back=back, more=more: pierced(p, "crew_grey", at(0, 0, (deep + back) / 2), whole, [hole(k, more) for k in range(3)], deep - back, 0.003, "crew_grey"))
+    for k, (a, h) in enumerate(PANES):
+        # What each pane lies on: black, square, a finger wide, and pressed out a hair past the edge of its glass.
+        lay(p, lambda k=k: pierced(p, "rubber", at(0, 0, 0.0645), hole(k, MIDST + 0.026), [hole(k, MIDST - 0.003)], 0.009, 0.002, "rubber"))
+        lay(p, lambda k=k: pierced(p, "rubber", at(0, 0, -0.0265), hole(k, OUTER + 0.030), [hole(k, OUTER - 0.004)], 0.011, 0.002, "rubber"))
+        lay(p, lambda k=k: pierced(p, "rubber", at(0, 0, -0.1000), hole(k, OUTER + 0.002), [hole(k, OUTER - 0.012)], 0.008, 0.002, "rubber"))
+        pane(p, "co_mid_glass", k, MIDST - 0.002, HOLDS)
+        pane(p, "co_grit_glass", k, OUTER - 0.004, GRIT)
+    # What holds the frame: a screw an arm's length from the next, down either side and across between the panes.
+    for z in (-1, 1):
+        for j in range(16):
+            catch(p, frame(HEAD + 0.09 + j * (TALL - 0.18) / 15, z * (HALF - 0.052), 0.1205), 0, 0, 0, 0.0095, 17 * j)
+    for a in (PANES[1][0] - 0.080, PANES[2][0] - 0.080):
+        for j in range(4):
+            catch(p, frame(MIDDLE + a, (j - 1.5) * 1.05, 0.1205), 0, 0, 0, 0.0075, 31 * j)
+    # A rail to hold, at the height of a hand, across the lowest pane.
+    w = frame(LONG - 1.32, 0, 0.12)
+    loft(p, "co_rail", w @ at(-HALF + 0.045, 0, 0.066, 90), [(0.034, 0.018, 0.008, 0.0), (0.034, 0.018, 0.008, HALF * 2 - 0.09)], n=3)
+    for x in (-HALF + 0.060, HALF - 0.060):
+        p.lathe("alu", w @ at(x, 0, 0, 0, FACE), [(0.026, 0.0), (0.026, 0.006), (0.0115, 0.010), (0.0105, 0.060)], 12)
+    return p.done()
+
+
+def clip(p, s, z, way, turned):
+    """What holds a hand pane: a bronze tab on a stud, that a thumb turns off the edge of the glass. `way`: degrees, to where the glass is."""
+    w = frame(s, z, 0.0605) @ at(0, 0, 0, 0, 0, way + turned)
+    p.lathe("crew_bronze", w @ at(0, 0, 0, 0, FACE), [(0.0110, 0.0), (0.0110, 0.0165), (0.0085, 0.0185), (0, 0.0185)], 10)
+    p.box("crew_bronze", w @ at(0.018, 0, 0.0132), (0.046, 0.016, 0.0030), 0.001, "crew_bronze")
+    p.box("shadow", w @ at(0, 0, 0.0186, 0, 0, 25), (0.013, 0.0024, 0.0006), 0)
+
+
+def hand_panes(name, gone=()):
+    """The inmost panes and what holds them. Of one that is `gone` there are only the clips, turned back as whoever took it out left them."""
+    p, q = Raw(name), random.Random(4)
+    for k, (a, h) in enumerate(PANES):
+        out = k in gone
+        if not out:
+            pane(p, "co_hand_glass", k, MIDST + 0.020, HAND)
+        s0, s1, w = MIDDLE + a - 0.012, MIDDLE + a + h + 0.012, WIDTH / 2 + 0.012
+        n = 5
+        for j in range(n):
+            s = s0 + 0.40 + (s1 - s0 - 0.80) * j / (n - 1)
+            clip(p, s, -w, 0, (88 + q.uniform(-9, 5)) if out else q.uniform(-4, 4)), clip(p, s, w, 180, (-88 + q.uniform(-5, 9)) if out else q.uniform(-4, 4))
+        for j in range(4):
+            z = (j - 1.5) * 1.05
+            clip(p, s0, z, 90, 86 if out else 0), clip(p, s1, z, -90, -91 if out else 0)
+    return p.done()
+
+
+def blind(name, drop):
+    """A blind run some way down the top pane, and stuck there: two sheets of cloth on a roller."""
+    p = Raw(name)
+    loft(p, "alu", frame(HEAD + 0.24, -HALF + 0.12, 0.185) @ at(0, 0, 0, 90), [(0.10, 0.10, 0.03, 0.0), (0.10, 0.10, 0.03, HALF * 2 - 0.24)], n=4)
+    for z in (-HALF + 0.10, HALF - 0.10):  # what holds its roller
+        p.box("crew_slate", frame(HEAD + 0.24, z, 0.170), (0.024, 0.130, 0.110), 0.004, "crew_slate")
+    a, b, slot = HEAD + 0.05, HEAD + drop, p._slot("blind")  # wider than its pane and from over its top, or the sun draws lines round it on the floor
+    n, k_ = max(5, round((b - a) / 0.17)), 10
+    vs = [[p.bm.verts.new(on(a + (b - a) * j / n, 0.150 + 0.012 * math.sin(i * 1.9 + j * 0.35) * (j / n), -HALF + 0.06 + (HALF * 2 - 0.12) * i / k_)) for i in range(k_ + 1)] for j in range(n + 1)]
+    for j in range(n):
+        for i in range(k_):
+            for back_ in (0, 1):
+                four = (vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i])
+                f = p.bm.faces.new([p.bm.verts.new(v.co + Vector((0, -0.002, 0))) for v in four] if back_ else four)
+                f.material_index, f.smooth = slot, True
+                c = f.calc_center_median()
+                p.inward.append((f, c + (Vector((0, 5, 0)) - c) * (-1 if back_ else 1)))
+    p.box("alu", frame(b, 0, 0.150), (HALF * 2 - 0.11, 0.030, 0.016), 0.003, "alu")
+    return p.done()
+
+
+# --- to sit on, and what they sat round -----------------------------------------------------------------------------------------------------
+
+class Used(Raw):
+    """A piece some of which was sat on. How much, point by point, goes to its skin in the first of its colours (kit/skin_sat.gdshader)."""
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.sat = {}
+
+    def _measure(self):
+        super()._measure()
+        paint = self.bm.verts.layers.float_color["Color"]
+        for v, much in self.sat.items():
+            if v.is_valid:
+                q = v[paint]
+                v[paint] = (1.0 - much, q[1], q[2], q[3])
+
+
+def pad(p, w, a, d, fat, seed, mat, sat, welt="co_welt", nu=20, nv=15, r=0.045):
+    """A loose cushion, sewn: a top, a band round its side, and piping where the two meet. It lies flat below. `sat`: where somebody sat, as
+    (x, z, how deep, how wide, how long). What is sat on sinks, and pulls its own seam down with it, and never comes back all the way."""
+    push, slot = Vector((seed * 1.9, seed * 0.7, 0)), p._slot(mat)
+
+    def low(x, z):
+        return sum(deep * math.exp(-(((x - x0) / rx) ** 2 + ((z - z0) / rz) ** 2)) for x0, z0, deep, rx, rz in sat)
+
+    def lies(i, j):
+        """In from a square to a square with round corners."""
+        x, z = -math.cos(math.pi * i / nu) * a / 2, -math.cos(math.pi * j / nv) * d / 2
+        dx, dz = abs(x) - a / 2 + r, abs(z) - d / 2 + r
+        if dx > 0 and dz > 0:
+            k = max(dx, dz) / math.hypot(dx, dz)
+            x, z = math.copysign(a / 2 - r + dx * k, x), math.copysign(d / 2 - r + dz * k, z)
+        return x, z
+
+    def seam_at(x, z):
+        c = 0.004 * noise.noise(Vector((x * 7, z * 7, 4)) + push)
+        return fat * 0.70 - 0.60 * low(x, z) + c
+
+    def top(x, z):
+        near = min(a / 2 - abs(x), d / 2 - abs(z))
+        full = 1 - math.exp(-max(0.0, near) / 0.055)
+        pull = 0.0035 * math.exp(-near / 0.05) * math.sin((x if d / 2 - abs(z) < a / 2 - abs(x) else z) * 52 + 2.5 * noise.noise(Vector((x * 5, z * 5, 0)) + push))
+        fold = 0.0
+        for x0, z0, deep, rx, rz in sat:  # drawn creases run out from where the weight was
+            q = math.hypot((x - x0) / rx, (z - z0) / rz)
+            fold += deep * 0.06 * math.exp(-((q - 1.15) / 0.45) ** 2) * math.sin(math.atan2((z - z0) / rz, (x - x0) / rx) * 9 + seed)
+        c = noise.noise(Vector((x * 8, z * 8, 1)) + push) * 0.004 + noise.noise(Vector((x * 24, z * 21, 2)) + push) * 0.0014
+        return seam_at(x, z) + full * (fat * 0.32 - 0.40 * low(x, z) + c) + pull + fold
+    spots = [[lies(i, j) for i in range(nu + 1)] for j in range(nv + 1)]
+    vs = [[p.bm.verts.new(w @ Vector((x, top(x, z), z))) for x, z in row] for row in spots]
+    most = max([deep for _, _, deep, _, _ in sat] or [1.0])
+    for row, at_ in zip(vs, spots):
+        for v, (x, z) in zip(row, at_):
+            p.sat[v] = min(1.0, low(x, z) / most) ** 0.7 if sat else 0.0
+    faces = []
+    for j in range(nv):
+        for i in range(nu):
+            f = p.bm.faces.new((vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1]))
+            faces.append((f, w.to_3x3() @ Vector((0, 1, 0))))
+            p.lay(f, [spots[j][i], spots[j + 1][i], spots[j + 1][i + 1], spots[j][i + 1]])
+    rim = [(j, i) for j, i in [(0, i) for i in range(nu)] + [(j, nu) for j in range(nv)] + [(nv, i) for i in range(nu, 0, -1)] + [(j, 0) for j in range(nv, 0, -1)]]
+    band = []
+    for share, out in ((1.0, 0.0), (0.78, 0.0125), (0.42, 0.0145), (0.03, 0.0)):
+        ring = []
+        for j, i in rim:
+            x, z = spots[j][i]
+            far = Vector((x / a, 0, z / d)).normalized() * out
+            ring.append(p.bm.verts.new(w @ Vector((x + far.x, max(0.0, seam_at(x, z)) * share, z + far.z))))
+        band.append(ring)
+    for u, v in zip(band, band[1:]):
+        for k in range(len(rim)):
+            m = (k + 1) % len(rim)
+            f = p.bm.faces.new((u[k], u[m], v[m], v[k]))
+            faces.append((f, f.calc_center_median() - w @ Vector((0, fat * 0.4, 0))))
+    for f, way in faces:
+        f.material_index, f.smooth = slot, True
+        p.inward.append((f, f.calc_center_median() + way))
+    line = [w @ Vector((spots[j][i][0] * 1.004, seam_at(*spots[j][i]) + 0.001, spots[j][i][1] * 1.006)) for j, i in rim]
+    p.pipe(welt, [*line, line[0]], 0.0042, 0, 5)
+
+
+def tab(p, w, wide=0.045, out=0.055):
+    """A loop of webbing sewn into a seam, to lift by."""
+    skin(p, "co_web", [[w @ Vector((x, y, z)) for x, y, z in ((-wide / 2, a, b), (wide / 2, a, b), (wide / 2, a + n, b + m), (-wide / 2, a + n, b + m))]
+                       for a, b, n, m in ((0.0, 0.0, 0.003, 0.0), (-0.004, out * 0.7, 0.003, 0.0), (-0.012, out, 0.0, 0.003), (-0.020, out * 0.7, -0.003, 0.0), (-0.018, 0.0, -0.003, 0.0))])
+
+
+def sill(name, seed, kind):
+    """The seat under the windows: a long box of folded sheet, its front edge turned over a rod and bare where knees and heels came; boards on it that lift,
+    a cushion on each; and warm air and a line of light out of its foot."""
+    p, wide = Used(name), HALF * 2 - 0.04
+    p.box("co_sheet", at(-13.37, 0.205, 0), (1.14, 0.33, wide), 0.003, "co_sheet")
+    p.box("rubber", at(-13.40, 0.030, 0), (1.10, 0.060, wide - 0.008), 0.002, "rubber")
+    p.box("shadow", at(-12.797, 0.060, 0), (0.02, 0.055, wide - 0.04), 0)
+    # Its front, in three lengths with a crack between: each is one sheet, its foot turned in and its top turned over. A key's two holes in every one, no handle.
+    cuts = [-wide / 2, -0.70 + 0.09 * (seed % 3 - 1), 0.70, wide / 2]
+    face = [(-12.796, 0.094), (-12.778, 0.080), (-12.771, 0.086), (-12.770, 0.300), (-12.774, 0.334), (-12.790, 0.345), (-12.800, 0.340)]
+    for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
+        skin(p, "co_sheet", [[Vector((x, y, z)) for x, y in face] for z in (a + 0.003, b - 0.003)])
+        for z in (a + 0.09, b - 0.09):
+            catch(p, at(-12.7698, 0.145, z, 90), 0, 0, 0, 0.0085, (12, 80, 41, 5)[(k + seed) % 4])
+    p.box("strip", at(-12.7965, 0.0830, 0), (0.012, 0.006, wide - 0.36), 0.001)
+    # The rod its edge is turned over, in a bow's length from end to end: this is what one holds on to getting up.
+    roll = [(-12.777 + 0.0185 * math.cos(t), 0.3555 + 0.0185 * math.sin(t)) for t in [math.radians(-100 + 25 * k) for k in range(12)]]
+    skin(p, "co_nose", [[Vector((x, y, z)) for x, y in [*roll, (-12.830, 0.371), (-12.830, 0.350)]] for z in (-wide / 2, wide / 2)])
+    # Its back, up to the frame of the window, and the ledge there.
+    p.box("co_sheet", at(-13.62, 0.545, 0), (0.06, 0.36, wide), 0.004, "co_sheet")
+    ledge = [(-13.780, 0.731), (-13.572, 0.731), (-13.562, 0.727), (-13.559, 0.717), (-13.562, 0.706), (-13.570, 0.703), (-13.570, 0.708), (-13.566, 0.717), (-13.572, 0.723), (-13.780, 0.723)]
+    skin(p, "co_ledge", [[Vector((x, y, z)) for x, y in ledge] for z in (-wide / 2, wide / 2)])
+    for k in range(3):
+        z = (k - 1) * (wide / 3)
+        gone = kind == "read" and k == 2
+        p.box("co_board", at(-13.19, 0.3745, z), (0.72, 0.009, wide / 3 - 0.010), 0.002, "co_board")
+        if gone:
+            folded(p, at(-13.10, 0, z, 90), 0, 0.380, 0, 0.52, 0.16, 0.34, "crew_rust", 3, 4)
+            continue
+        q = random.Random(seed * 7 + k)
+        sat = [(q.uniform(-0.16, 0.16), 0.10, q.uniform(0.030, 0.048) * (1.25 if kind == "read" else 1.0), 0.21, 0.22)]
+        slip = q.uniform(-0.010, 0.010)
+        pad(p, at(-13.185 + slip, 0.379, z, 90 + q.uniform(-0.8, 0.8)), wide / 3 - 0.022, 0.70, 0.098, seed * 3 + k, "co_wool_b" if (seed, k) in ((1, 0), (3, 1)) else "co_wool", sat)
+        tab(p, at(-12.838 + slip, 0.440, z + q.uniform(-0.2, 0.2), 90))
+    if kind == "read":  # a cup, and what was being read
+        p.lathe("ceramic", at(-13.66, 0.732, 0.62), [(0, 0), (0.034, 0), (0.038, 0.006), (0.038, 0.085), (0.035, 0.085), (0.034, 0.010), (0, 0.010)], 16)
+        loft(p, "crew_rust", at(-13.12, 0.462, -0.20, 34, 2) @ up(), [(0.150, 0.210, 0.004, 0.0), (0.150, 0.210, 0.004, 0.022)], n=2)
+    mark(p, at(-12.7696, 0.115, 1.72, 90), "tag7" if kind == "read" else "tag8", 0.018)
+    return p.done()
+
+
+def shoe(p, x, z, turn=0.0, up_to=0.075, r=0.0175):
+    """A cast shoe that locks into a socket in the floor: a quarter turn of its lever, and it lets go."""
+    w = at(x, 0, z, turn)
+    loft(p, "co_cast", w @ up(), [(0.104, 0.078, 0.022, 0.0), (0.104, 0.078, 0.022, 0.010), (0.098, 0.072, 0.020, 0.016), (0.062, 0.058, 0.022, 0.026), (0.054, 0.054, 0.022, up_to - 0.004), (0.048, 0.048, 0.020, up_to)], n=3)
+    p.box("crew_bronze", w @ at(0.060, 0.0195, 0.0, 0, 8), (0.058, 0.0055, 0.016), 0.002, "crew_bronze")
+
+
+def couch(name, other=None):
+    """For three. Two loops of bent tube and a hoop between them carry four rails; webbing is stretched over those, and six cushions lie on it. The arms are
+    lapped with hide, for hands; the tube under a thigh and at the shoulder has gone bright. `other`: a cushion that was made anew, of what there was."""
+    p, long, R = Used(name), 3.10, 0.0175
+    end = long / 2 - 0.022
+    for s in (-1, 1):
+        z = s * end
+        loop = [(0.300, 0.050), (0.395, 0.300), (0.452, 0.545), (0.380, 0.592), (-0.430, 0.612), (-0.545, 0.560), (-0.420, 0.300), (-0.300, 0.050)]
+        p.pipe("co_tube", [Vector((x, y, z)) for x, y in loop], R, 0.075, 12)
+        p.pipe("co_hide", [Vector((x, y, z)) for x, y in ((0.350, 0.5927), (-0.300, 0.6088))], R + 0.0055, 0, 14)
+        for x, y in ((0.350, 0.5927), (-0.300, 0.6088)):  # whipped with cord at either end
+            p.pipe("co_welt", [Vector((x - 0.006, y, z)), Vector((x + 0.006, y, z))], R + 0.0070, 0, 12)
+        for x in (-0.300, 0.300):
+            shoe(p, x, z, 0 if x > 0 else 180)
+    p.pipe("co_tube", [Vector((x, y, 0)) for x, y in ((0.300, 0.050), (0.385, 0.252), (-0.395, 0.222), (-0.300, 0.050))], R, 0.060, 10)
+    for x in (-0.300, 0.300):
+        shoe(p, x, 0, 0 if x > 0 else 180)
+    rails = ((0.420, 0.285), (-0.400, 0.248), (-0.452, 0.360), (-0.602, 0.845))
+    for k, (x, y) in enumerate(rails):  # front, back, and the two of the back rest; the top one comes down to the loops at either end
+        line = [(x, y, -end), (x, y, end)] if k < 3 else [(-0.523, 0.590, -end + 0.012), (x, y, -end + 0.012), (x, y, end - 0.012), (-0.523, 0.590, end - 0.012)]
+        p.pipe("co_tube", [Vector(q) for q in line], R, 0.070, 10)
+    # Webbing: over the front rail and under the back one, and up the back behind the cushions. It has stretched.
+    def web(a, b, z, sag, out, w=0.052):
+        a, b = Vector((*a, 0)), Vector((*b, 0))
+        n = Vector((-(b - a).y, (b - a).x, 0)).normalized() * out
+        rows = [[a.lerp(b, t / 6) + n * (R + 0.002 - sag * math.sin(math.pi * t / 6)) + n * e + Vector((0, 0, z + c)) for c, e in ((-w / 2, 0), (w / 2, 0), (w / 2, -0.003), (-w / 2, -0.003))] for t in range(7)]
+        skin(p, "co_web", rows)
+        for q in (a, b):  # sewn round the rail
+            p.pipe("co_web", [q + Vector((0, 0, z - w / 2)), q + Vector((0, 0, z + w / 2))], R + 0.0028, 0, 10)
+    for k in range(13):
+        z = (k - 6) * 0.232
+        web(rails[1], rails[0], z, 0.020 if k % 4 else 0.010, 1)
+    for k in range(10):
+        web(rails[3], rails[2], (k - 4.5) * 0.300, 0.012, 1)
+    for k in range(3):
+        z, q = (k - 1) * 1.012, random.Random(40 + k + (9 if other else 0))
+        mat = "co_patch" if other == k else "co_cloth"
+        deep = (0.056, 0.038, 0.068)[k] if other != k else 0.016
+        pad(p, at(0.052 + q.uniform(-0.006, 0.006), 0.296, z, 90 + q.uniform(-0.6, 0.6), 2.4), 1.000, 0.80, 0.142, 20 + k + (30 if other else 0), mat, [(q.uniform(-0.08, 0.08), 0.02, deep, 0.24, 0.23), (q.uniform(-0.05, 0.05), 0.40, deep * 0.35, 0.28, 0.12)], nu=24, nv=18)
+        lean = at(-0.418, 0.640, z) @ at(0, 0, 0, 90) @ at(0, 0, 0, 0, 72.8)
+        pad(p, lean, 1.000, 0.45, 0.118, 30 + k + (30 if other else 0), "co_cloth", [(q.uniform(-0.05, 0.05), -0.02, deep * 0.55, 0.26, 0.15)], nu=20, nv=11)
+        tab(p, at(0.448, 0.372 + 0.012, z + 0.31, 90), 0.034, 0.040)
+    mark(p, at(0.4388, 0.285, 1.36, 90), "tag3", 0.014)
+    return p.done()
+
+
+def table():
+    """To eat at: a round of sheet with its rim rolled under, so that nobody cuts a wrist on it, a column that goes up and down, and a cast foot of four
+    arms, each with its own shoe."""
+    p = Raw("Table")
+    for k in range(4):
+        t = math.radians(45 + 90 * k)
+        c, s = math.cos(t), math.sin(t)
+        loft(p, "co_cast", at(0.030 * c, 0.052, 0.030 * s, 90 - math.degrees(t), 4.5), [(0.062, 0.058, 0.018, 0.0), (0.046, 0.034, 0.014, 0.200), (0.044, 0.026, 0.012, 0.275)], n=3)
+        shoe(p, 0.300 * c, 0.300 * s, -math.degrees(t), 0.045)
+    p.lathe("co_cast", at(), [(0.0, 0.020), (0.058, 0.020), (0.072, 0.034), (0.072, 0.070), (0.056, 0.092), (0.048, 0.100), (0.0465, 0.100)], 20)
+    p.lathe("co_tube", at(), [(0.0445, 0.095), (0.0445, 0.400), (0.0500, 0.403), (0.0500, 0.452), (0.0460, 0.456), (0.0345, 0.456), (0.0345, 0.700)], 20)
+    p.lathe("tag_red", at(0.050, 0.428, 0, 0, 0, -90), [(0.007, 0), (0.007, 0.026), (0.014, 0.030), (0.015, 0.056), (0.010, 0.061), (0, 0.062)], 12)
+    p.lathe("co_cast", at(), [(0.0345, 0.655), (0.050, 0.665), (0.120, 0.705), (0.210, 0.7165), (0.210, 0.720)], 28)
+    p.lathe("co_top", at(), [(0, 0.7415), (0.606, 0.7415), (0.6225, 0.7440), (0.6330, 0.7410), (0.6400, 0.7310), (0.6400, 0.7210), (0.6330, 0.7110), (0.6230, 0.7090), (0.6170, 0.7130), (0.6170, 0.7190), (0, 0.7195)], 56)
+    mark(p, up(0.16, 0.7417, -0.18), "rings1", 0.17), mark(p, up(-0.26, 0.7417, 0.10), "rings2", 0.15, 70), mark(p, up(-0.05, 0.7417, 0.32), "splash", 0.20, 120)
+    return p.done()
+
+
 STANDS = {
     "Floor": bays(0, 2, 4, 6, 9), "FloorB": bays(1, 3, 5, 7), "FloorOpen": bays(8), "DeckOnce": [at()],
+    "Window": bays(2, 3, 4, 5, 6, 7), "HandPane": bays(2, 3, 4, 6, 7), "HandPaneB": bays(5), "Blind": bays(4), "BlindB": bays(6),
+    "Sill": bays(2, 5), "SillB": bays(3), "SillC": bays(4, 6, 7),
+    "Couch": [at(-8.6, 0.02, 16)], "CouchB": [at(6.6, 0.02, 18, 172)], "Table": [at(-6.8, 0.02, 16.4)],
 }
-ROUND = ()  # seen from every side, and carried about
-KEEP = ("strip", "mark", "sun_stop", "co_floor")
+ROUND = ("Couch", "CouchB", "Table")  # seen from every side, and carried about
+KEEP = ("strip", "mark", "shadow", "sun_stop", "co_floor", "co_hand_glass", "co_mid_glass", "co_grit_glass", "blind")
 
 
 def draw():
     start()
-    fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/vault.json").read_text()).items()})
+    fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/commons_deck.json").read_text()).items()})
     floor("Floor", 3), floor("FloorB", 4), floor("FloorOpen", 6, WAY), once()
+    window(), hand_panes("HandPane"), hand_panes("HandPaneB", (2,)), blind("Blind", 2.35), blind("BlindB", 1.30)
+    sill("Sill", 1, ""), sill("SillB", 2, "read"), sill("SillC", 3, ""), couch("Couch"), couch("CouchB", 1), table()
     anodised()
+
+
+def hoops(c):
+    """How a page's long arches are cut, so that they do not lie on it with nothing in the middle."""
+    return math.floor(math.atan2(c.z, c.x) / math.radians(9)), c.y > 0
 
 
 def main(out):
@@ -210,6 +538,9 @@ def main(out):
                 bpy.context.scene.collection.objects.link(ob)
             ob.matrix_world = put @ where @ put.inverted()
     known(obs.values())
+    told = json.loads((Path(__file__).resolve().parents[2] / "halls/skins.json").read_text(encoding="utf8"))
+    strange = {m.name for ob in obs.values() for m in ob.data.materials if m.name.startswith("co_")} - set(told)
+    assert not strange, f"not in skins.json: {sorted(strange)}"
     bpy.context.view_layer.update()
     for ob in obs.values():
         fit.settle_marks([ob])
@@ -220,7 +551,7 @@ def main(out):
     only_seen([obs[n] for n in obs if n not in ROUND], eyes(), keep=KEEP, also=[o for o in bpy.data.objects if o.type == "MESH" and "Copy" in o.name], backs=False)
     for name, (size, names) in PAGES.items():
         some = [obs[n] for n in names]
-        wide = lay_out(some, size, cell=2.5)
+        wide = lay_out(some, size, cell=hoops if name == "window" else 2.5)
         for ob in some:
             ob["page"], ob["dots"], ob["across"] = name, size, wide
     for n, ob in obs.items():

@@ -108,7 +108,9 @@ func of(what: String, page: String, across: float) -> Material:
 	var key := what + "/" + page
 	if _made.has(key): return _made[key]
 	var p: Dictionary = _paints[what]; var m: Material
-	if what.ends_with("glass"): m = _shader("res://kit/pane.gdshader", page); m.set_shader_parameter("age", Pages.read("res://assets/marks/age.png")); m.set_shader_parameter("marks", Pages.read(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("dusty", p.get("dusty", 1.0))
+	if what.ends_with("glass"):
+		m = _shader("res://kit/%s.gdshader" % p.get("pane", "pane"), page); m.set_shader_parameter("age", Pages.read("res://assets/marks/age.png")); m.set_shader_parameter("marks", Pages.read(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("dusty", p.get("dusty", 1.0))
+		for part: String in p.get("with", {}): m.set_shader_parameter(part, Pages.read("res://assets/" + p.with[part]) if p.with[part] is String else p.with[part])
 	elif what == "mark": m = _shader("res://kit/mark.gdshader", page); m.set_shader_parameter("sheet", Pages.read(_sheet))
 	elif p.has("round"):
 		m = ShaderMaterial.new(); m.shader = load("res://kit/porthole.gdshader"); m.set_shader_parameter("smoked", float(p.get("smoked", false))); m.set_meta("bright", 1.0 / GLOW); _flames.append(m)

@@ -50,13 +50,15 @@ var whole := false
 var laid := false
 const SKIN: Array[String] = ["ShellSolid", "ShellDoor", "ShellOpen", "ShellWindow", "ShellWindowB", "ShellWindow", "ShellWindowB", "ShellWindow", "ShellSolidB", "ShellSolid"]
 const SEATS: Array[int] = [3, 6]
+## The window people liked best: somebody's cup is there yet, and what they were reading.
+const READ := 3
 
 
 ## The piece that stands in bay `k`, of the three that have more than one kind.
 func _kind(piece: String, k: int) -> String:
 	if piece == "Shell": return SKIN[k] if whole else "ShellWindow" if k in WINDOWS else "ShellDoor" if k == WAY else "ShellSolid"
 	if piece == "Floor": return "FloorOpen" if k == DOWN else "FloorB" if whole and k % 2 else "Floor"
-	return "SillB" if whole and k in SEATS else "Sill"
+	return ("SillB" if k == READ else "SillC" if k in [4, 6, 7] else "Sill") if laid else "SillB" if whole and k in SEATS else "Sill"
 
 
 func build(with_power := true) -> void:
@@ -84,7 +86,7 @@ func build(with_power := true) -> void:
 		elif powered and baked() and k != WAY: _small(Vector3(13.82, 2.10, z), WARM[0], 0.20, 1.9); (_of("commons").lights.back() as Light3D).light_specular = 0.0
 		for s: float in ([-1.0, 1.0] if fakes and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)
 		if k in WINDOWS: MillSolid.like(put(_kind("Sill", k), Vector3(0, 0, z)))
-	if laid: put("DeckOnce", Vector3.ZERO)
+	if laid: put("DeckOnce", Vector3.ZERO); _glaze()
 	_furniture()
 	put("EndOpen", Vector3(0, 0, 0.1)); put("End", Vector3(0, 0, BAYS * BAY - 0.1), 180)
 	if again: put("EndOpenLow", Vector3(0, 0, 0.1)); put("EndLow", Vector3(0, 0, BAYS * BAY - 0.1), 180)
@@ -110,6 +112,24 @@ func build(with_power := true) -> void:
 ## The strip along the lip of the gallery, turned a little to the wall it lights.
 func _under(at: Vector3) -> void:
 	var l := SpotLight3D.new(); l.position = at; l.basis = Basis.looking_at(Vector3(0.30, -1, 0), Vector3.BACK); l.spot_angle = 66; l.spot_angle_attenuation = 1.0; l.spot_range = 8.0; l.spot_attenuation = 0.9; l.light_color = WARM[0]; l.light_energy = 3.6; l.light_specular = 0.25; l.light_size = 0.3; hang(l)
+
+
+## The windows, each of three panes that stand apart. From one a hand pane was taken; two have a blind that stuck where it hung.
+const BARE := 5
+const BLINDS := {4: "Blind", 6: "BlindB"}
+func _glaze() -> void:
+	for k in WINDOWS:
+		var at := Vector3(0, 0, (k + 0.5) * BAY)
+		for m: MeshInstance3D in [put("Window", at), put("HandPaneB" if k == BARE else "HandPane", at)]: m.set_instance_shader_parameter("which", float(k))
+		if BLINDS.has(k): put(BLINDS[k], at)
+	_told()
+
+
+## What the glass shows of the room's lamps goes with how brightly they burn.
+func _told() -> void: if laid: var c: Color = burning().get("commons", Color.BLACK); (dressed["Window"] as Fitted).tell("burns", Vector3(c.r, c.g, c.b))
+func light(name: String, on: bool) -> bool:
+	var changed := super(name, on); _told(); return changed
+func dim(name: String, to: float) -> void: super(name, to); _told()
 
 
 ## Does the lamp at the gallery's lip burn in this bay?

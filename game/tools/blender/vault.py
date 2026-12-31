@@ -1,4 +1,4 @@
-"""The commons between its ribs: the floor, the skin of the vault, the windows and the seats under them, the two rings of light, and the garden's bed.
+"""The commons between its ribs: the skin of the vault, the two rings of light, and the garden's bed.
 Drawn as quarters.py draws the wall under the gallery, and with its panels, so that the whole room was fitted out by one yard.
 
 blender --background --factory-startup --python tools/blender/vault.py -- <out.blend>
@@ -18,17 +18,16 @@ import commons  # noqa: E402
 import fit  # noqa: E402
 import shapes  # noqa: E402
 from commons import BAY, LONG, on  # noqa: E402
-from fit import Raw, mark, nut  # noqa: E402
+from fit import Raw, mark  # noqa: E402
 from pages import lay_out  # noqa: E402
-from parts import FACE, bend, bezel, curve, loft, moved, pierced, rounded, skin, up  # noqa: E402
-from quarters import MID, anodised, catch, cushion, dry_leaf, folded, known, leaf_door, lined, louvre, low_panels, panel, rail, round_about, stile, upper_pads  # noqa: E402
+from parts import FACE, bend, curve, loft, pierced, rounded, skin, up  # noqa: E402
+from quarters import MID, anodised, catch, dry_leaf, folded, known, leaf_door, lined, louvre, low_panels, panel, rail, round_about, stile, upper_pads  # noqa: E402
 from seen import only_seen  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
 PAGES = {
-    "floor": (4096, ["Floor", "FloorB", "FloorOpen"]),
     "skin": (4096, ["ShellSolid", "ShellSolidB", "ShellDoor", "ShellWindow", "ShellWindowB", "ShellOpen"]),
-    "seats": (4096, ["Sill", "SillB", "Garden", "Couch", "Table", "Halo", "FallenPanel", "Hanging"]),
+    "seats": (4096, ["Garden", "Halo", "FallenPanel", "Hanging"]),
     "grown": (1024, ["Litter", "Creeper"]),
 }
 AIR = ""
@@ -46,121 +45,6 @@ def frame(s, z=0.0, d=0.0, turn=0.0):
     m = Matrix((Vector((0, 0, 1)), tall, out)).transposed().to_4x4()
     m.translation = on(s, d, z)
     return m @ at(0, 0, 0, 0, 0, turn)
-
-
-# --- the floor --------------------------------------------------------------------------------------------
-
-def track(p, x):
-    """A rail let into the floor, as in an aircraft: whatever stands in here is locked into it, and can be moved along."""
-    p.box("steel", at(x, 0.0005, 0), (0.046, 0.005, BAY - 0.004), 0.0008, "steel")
-    p.box("shadow", at(x, 0.0032, 0), (0.011, 0.0005, BAY - 0.004), 0)
-    for k in range(40):
-        z = (k + 0.5) * BAY / 40 - BAY / 2
-        p.box("shadow", at(x, 0.0033, z), (0.022, 0.0005, 0.022), 0)
-
-
-def plate(p, x, z, a, b, name=None, seed=0):
-    """A lid in the floor over something that has to be got at: chequered steel in a frame, two rings let into it to lift it by."""
-    bezel(p, "alu", up(x, -0.004, z), (a, b, 0.020), (a - 0.050, b - 0.050, 0.012), 0.0075, 0.002, n=3)
-    p.box("crew_top", at(x, -0.003, z), (a - 0.056, 0.010, b - 0.056), 0.001, "crew_top")
-    for s in (-1, 1):
-        c = at(x + s * (a / 2 - 0.16), 0.0022, z)
-        p.lathe("shadow", c, [(0.036, 0.0013), (0, 0.0015)], 18)
-        ring = [c @ Vector((0.028 * math.cos(math.tau * k / 14), 0.0025, 0.028 * math.sin(math.tau * k / 14))) for k in range(15)]
-        p.pipe("steel", ring, 0.0035, 0, 6)
-    for u in (-1, 1):
-        for v in (-1, 0, 1):
-            catch(p, up(x, 0.0035, z), u * (a / 2 - 0.013), v * (b / 2 - 0.013), 0, 0.007, 20 * v)
-    if name:
-        mark(p, up(x, 0.0024, z), name, 0.060)
-
-
-def grille(p, x, z, a, b):
-    """Where warm air comes up along the windows, to keep them dry."""
-    p.box("shadow", at(x, -0.004, z), (a - 0.03, 0.002, b - 0.03), 0)
-    bezel(p, "alu", up(x, -0.004, z), (a, b, 0.010), (a - 0.040, b - 0.040, 0.004), 0.0075, 0.002, n=2)
-    n = round((b - 0.05) / 0.028)
-    for k in range(n):
-        p.box("alu", at(x, -0.0005, z - (b - 0.05) / 2 + (k + 0.5) * (b - 0.05) / n), (a - 0.042, 0.007, 0.007), 0)
-
-
-def floor(name, seed, way=None):
-    """Five metres of it: rubber in sheets, welded where they meet, on plates; carpet where people sat by the windows; and what is let into it.
-    `way`: from where to where it is left out, for a way down."""
-    p, q, L = Raw(name), random.Random(seed), BAY
-    spans = [(-14.0, 14.0)] if way is None else [(-14.0, way[0]), (way[1], 14.0)]
-    for a, b in spans:  # what is under it stops short of the two channels that the lines of light lie in
-        ends = [a, *(x for s in (-9.0, 9.0) if a < s < b for x in (s - 0.055, s + 0.055)), b]
-        for c, d in zip(ends[::2], ends[1::2]):
-            p.box("shadow", at((c + d) / 2, -0.104, 0), (d - c, 0.192, L), 0)
-    if way:  # a lip of steel round the hole
-        for x in way:
-            p.box("steel", at(x, -0.10, 0), (0.05, 0.21, L), 0.004, "steel")
-        for z in (-L / 2, L / 2):
-            p.box("steel", at(sum(way) / 2, -0.10, z), (way[1] - way[0], 0.21, 0.05), 0.004, "steel")
-
-    def sheet(mat, x0, x1, z0, z1, gap=0.004):
-        if way and x1 > way[0] and x0 < way[1]:
-            for a, b in ((x0, way[0] - 0.026), (way[1] + 0.026, x1)):
-                if b - a > 0.05:
-                    sheet(mat, a, b, z0, z1, gap)
-            return
-        p.box(mat, at((x0 + x1) / 2, -0.010, (z0 + z1) / 2), (x1 - x0 - gap, 0.020, z1 - z0 - gap), 0.0012, mat)
-    # The room's own floor, between the two lines of light. One sheet in a while was cut out and made good with what there was.
-    cuts = [-8.86, -7.14, -5.42, -3.70, -1.85, 0.0, 1.85, 3.70, 5.42, 7.14, 8.86]
-    for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
-        z = q.choice((-0.62, 0.0, 0.62)) if k % 2 else q.choice((-1.25, 1.25))
-        for z0, z1 in ((-L / 2, z), (z, L / 2)):
-            sheet("crew_patch" if (k, z0 > -L / 2) in ({3: ((6, True),), 4: ((1, False),), 6: ()}[seed]) else "crew_floor", a, b, z0, z1)
-    # Under the gallery, harder: it gets washed.
-    for z0, z1 in ((-L / 2, -L / 6), (-L / 6, L / 6), (L / 6, L / 2)):
-        sheet("crew_hard", 9.14, 11.55, z0, z1), sheet("crew_hard", 11.55, 13.98, z0, z1)
-    # By the windows, carpet, in tiles, in a frame, and the grilles along the foot of the seats.
-    for i in range(3):
-        for k in range(4):
-            a, z = -12.30 + i * 1.04, -L / 2 + k * L / 4
-            sheet("crew_carpet", a, a + 1.04, z, z + L / 4, 0.0015)
-    p.box("alu", at(-9.165, 0.0005, 0), (0.028, 0.008, L), 0.002, "alu")
-    p.box("alu", at(-12.315, 0.0005, 0), (0.028, 0.008, L), 0.002, "alu")
-    sheet("crew_floor", -13.98, -12.33, -L / 2, L / 2)
-    grille(p, -12.49, -1.05, 0.22, 1.60), grille(p, -12.49, 1.05, 0.22, 1.60)
-    # The two lines of light, each in its own drawn section, in lengths. A length here and there has gone.
-    for s in (-1, 1):
-        x = s * 9.0
-        for u in (-1, 1):  # a flange to tread on, screwed down, and the side of the channel under its edge
-            p.box("crew_tread", at(x + u * 0.092, 0.0008, 0), (0.084, 0.0086, L), 0.002, "crew_tread")
-            p.box("crew_slate", at(x + u * 0.052, -0.012, 0), (0.004, 0.022, L), 0)
-            for k in range(9):
-                p.lathe("steel", at(x + u * 0.103, 0.0050, (k - 4) * L / 9), [(0.0115, 0.0), (0.0098, 0.0014), (0.0050, 0.0014), (0.0050, 0.0004), (0, 0.0004)], 10)
-        p.box("crew_slate", at(x, -0.021, 0), (0.108, 0.004, L), 0)
-        for k in range(4):  # each length: a lens sunk below the tread, bars across it for heels, and a cap where the next begins
-            z = (k - 1.5) * L / 4
-            p.box("strip" if s < 0 and (seed, k) not in ((4, 0), (6, 2)) or (seed, s, k) in ((4, 1, 1), (4, 1, 2)) else "strip_dead", at(x, -0.0135, z), (0.070, 0.0090, L / 4 - 0.150), 0.002)
-            for j in range(-1, 2):  # as wide as a thumb: thinner ones come and go as one walks
-                p.box("crew_tread", at(x, -0.0030, z + j * 0.290), (0.099, 0.0070, 0.024), 0.0015, "crew_tread")
-            for u in (-1, 1):  # down either side of the lens, what a broom never got out: deepest in the corners
-                long = L / 4 - 0.165
-                rows = [[Vector((x + u * a, -0.0186 + h * (0.35 + 0.65 * noise.noise(Vector((z * 3 + t * 9, u * 5 + seed, s))) ** 2 * 2.2 + 0.5 * abs(2 * t - 1) ** 6), z + (t - 0.5) * long)) for a, h in ((0.0300, 0.0050), (0.0400, 0.0062), (0.0498, 0.0125))] for t in [k_ / 22 for k_ in range(23)]]
-                slot, vs = p._slot("dust"), [[p.bm.verts.new(v) for v in row] for row in rows]
-                for m_, n_ in zip(vs, vs[1:]):
-                    for i in (0, 1):
-                        f = p.bm.faces.new((m_[i], m_[i + 1], n_[i + 1], n_[i]))
-                        f.material_index, f.smooth = slot, True
-                        p.inward.append((f, f.calc_center_median() + Vector((0, 1, 0))))
-            p.box("crew_tread", at(x, 0.0002, z + L / 8), (0.0985, 0.0086, 0.165), 0.0015, "crew_tread")
-            for j in (-1, 1):
-                p.lathe("steel", at(x, 0.0045, z + L / 8 + j * 0.056), [(0.0115, 0.0), (0.0098, 0.0014), (0.0050, 0.0014), (0.0050, 0.0004), (0, 0.0004)], 10)
-    for x in (-5.42, -3.70, 3.70, 5.42):
-        track(p, x)
-    if seed == 3:
-        plate(p, 6.28, 0.62, 0.92, 0.92, "stay")
-    elif seed == 4:
-        plate(p, -6.28, -1.30, 0.92, 0.70)
-        plate(p, 10.35, 0.0, 0.70, 0.50)
-        mark(p, up(9.95, 0.0004, 1.7), "spilt", 0.42, 30)
-    else:
-        plate(p, -1.0, 1.60, 0.92, 0.92)
-    return p.done()
 
 
 # --- the skin between the ribs ------------------------------------------------------------------------------
@@ -341,142 +225,21 @@ def top_shut(p):
     p.box("sun_stop", frame(HEAD - 0.02, 0, -0.165), (BAY, 0.012, 0.300), 0)
 
 
-def window(p, shade):
-    """Glass from the seat to the shoulder: three panes to a bay, each held in by a ring of screws, in a frame deep enough to stand a cup on."""
-    s0, s1 = HEAD, FOOT
-    m, long = (s0 + s1) / 2, s1 - s0
-    panes = [(-long / 2 + 0.16, 4.10), (-long / 2 + 4.42, 4.10), (-long / 2 + 8.68, long - 8.68 - 0.16)]
-    holes = [moved(rounded(h, HALF * 2 - 0.30, 0.20, 6), a + h / 2, 0) for a, h in panes]
-
-    def lay(draw, every=0.30):
-        bend(p, draw, lambda v: on(m + v.x, v.z, v.y), every, True)
-    lay(lambda: pierced(p, "crew_grey", at(0, 0, 0.02), rounded(long, HALF * 2, 0.004, 1), holes, 0.20, 0.006, "crew_grey"))
-    for (a, h), hole in zip(panes, holes):
-        c, wide = a + h / 2, HALF * 2 - 0.30
-        lay(lambda c=c, h=h: pierced(p, "crew_slate", at(0, 0, 0.126), moved(rounded(h + 0.17, wide + 0.17, 0.26, 6), c, 0), [moved(rounded(h + 0.004, wide + 0.004, 0.20, 6), c, 0)], 0.012, 0.002, "crew_slate"))
-        lay(lambda c=c, h=h: pierced(p, "rubber", at(0, 0, 0.030), moved(rounded(h + 0.02, wide + 0.02, 0.20, 6), c, 0), [moved(rounded(h - 0.05, wide - 0.05, 0.18, 6), c, 0)], 0.030, 0.006, "rubber"))
-        n = round(h / 0.30)
-        for k in range(n):
-            for z in (-1, 1):
-                nut(p, frame(m + c - h / 2 + (k + 0.5) * h / n, z * (wide / 2 + 0.042), 0.132) @ at(pitch=FACE), 0.0080)
-        for k in range(12):
-            for e in (-1, 1):
-                nut(p, frame(m + c + e * (h / 2 + 0.042), (k - 5.5) * (wide - 0.3) / 12, 0.132) @ at(pitch=FACE), 0.0080)
-    sheet_of(p, "crew_glass", s0 + 0.1, s1 - 0.1, 0.1 - HALF, HALF - 0.1, 0.022, 40, 0.3)
-    top_shut(p)
-    if shade:  # a blind run half way down the top pane, and stuck there
-        for s in (HEAD + 0.24,):
-            loft(p, "alu", frame(s, -HALF + 0.12, 0.185) @ at(0, 0, 0, 90), [(0.10, 0.10, 0.03, 0.0), (0.10, 0.10, 0.03, HALF * 2 - 0.24)], n=4)
-            for z in (-HALF + 0.10, HALF - 0.10):  # what holds its roller
-                p.box("crew_slate", frame(s, z, 0.170), (0.024, 0.130, 0.110), 0.004, "crew_slate")
-        a, b, slot = HEAD + 0.05, HEAD + 2.35, p._slot("blind")  # wider than its pane and from over its top, or the sun draws lines round it on the floor
-        n, k_ = 14, 10
-        vs = [[p.bm.verts.new(on(a + (b - a) * j / n, 0.150 + 0.012 * math.sin(i * 1.9 + j * 0.35) * (j / n), -HALF + 0.06 + (HALF * 2 - 0.12) * i / k_)) for i in range(k_ + 1)] for j in range(n + 1)]
-        for j in range(n):
-            for i in range(k_):
-                for back_ in (0, 1):
-                    f = p.bm.faces.new([p.bm.verts.new(v.co + Vector((0, -0.002, 0)) * back_) for v in (vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i])]) if back_ else p.bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
-                    f.material_index, f.smooth = slot, True
-                    c = f.calc_center_median()
-                    p.inward.append((f, c + (Vector((0, 5, 0)) - c) * (-1 if back_ else 1)))
-        p.box("alu", frame(b, 0, 0.150), (HALF * 2 - 0.11, 0.030, 0.016), 0.003, "alu")
-    # A rail to hold, at the height of a hand, across the lowest pane.
-    w = frame(LONG - 1.32, 0, 0.13)
-    loft(p, "crew_bronze", w @ at(-HALF + 0.10, 0, 0.070, 90), [(0.034, 0.018, 0.008, 0.0), (0.034, 0.018, 0.008, HALF * 2 - 0.20)], n=3)
-    for x in (-HALF + 0.14, 0.0, HALF - 0.14):
-        if x:
-            p.lathe("alu", w @ at(x, 0, 0, 0, FACE), [(0.030, 0.0), (0.030, 0.006), (0.012, 0.012), (0.011, 0.064)], 12)
-
-
-def shell_of(name, seed, windowed=False, way=False, left=0, open_=False, shade=False):
+def shell_of(name, seed, windowed=False, way=False, left=0, open_=False):
     p = Raw(name)
     top = HEAD if windowed else LONG
     back(p, top, way)
     if windowed:
         courses(p, seed, 5.24, HEAD - 0.05, True, open_)
         seam(p, HEAD - 0.03, 0.07)
-        window(p, shade)
+        top_shut(p)
     else:
         courses(p, seed, 5.24, LONG - 3.80, False, open_)
         left_wall(p, left, seed)
     return p.done()
 
 
-# --- to sit on, and what they sat round ----------------------------------------------------------------------
-
-def sill(name, seed, left_there=False):
-    """The seat under the windows: a long box with a lid that lifts, lids on its front, three pads, and warm air out of its foot."""
-    p, wide = Raw(name), HALF * 2 - 0.04
-    p.box("crew_grey", at(-13.36, 0.205, 0), (1.16, 0.33, wide), 0.003, "crew_grey")
-    p.box("rubber", at(-13.40, 0.030, 0), (1.10, 0.060, wide - 0.008), 0.002, "rubber")
-    p.box("shadow", at(-12.797, 0.060, 0), (0.02, 0.055, wide - 0.04), 0)
-    w = at(-12.776, 0, 0, 90)
-    cuts = [-wide / 2, -0.70, 0.70, wide / 2]
-    for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
-        panel(p, w, a, b, 0.092, 0.362, ("crew_cream", "crew_cream", "crew_grey")[(k + seed) % 3], 0.006, 0.008, 0.010, 0.003, seed=seed + k)
-        p.box("shadow", w @ at((a + b) / 2, 0.318, 0.0063), (0.130, 0.024, 0.001), 0)
-        bezel(p, "crew_bronze", w @ at((a + b) / 2, 0.318, 0.006), (0.142, 0.036, 0.014), (0.128, 0.022, 0.010), 0.004, 0.001, n=2)
-    p.box("strip", at(-12.788, 0.073, 0), (0.006, 0.016, wide - 0.36), 0.001)
-    loft(p, "crew_top", at(-12.758, 0.370, -wide / 2) @ at(), [(0.030, 0.020, 0.006, 0.0), (0.030, 0.020, 0.006, wide)], n=3)
-    # Its back, up to the frame of the window.
-    p.box("crew_cream", at(-13.62, 0.545, 0), (0.06, 0.36, wide), 0.004, "crew_cream")
-    p.box("crew_top", at(-13.66, 0.730, 0), (0.20, 0.014, wide), 0.003, "crew_top")
-    for k in range(3):
-        z = (k - 1) * (wide / 3)
-        if left_there and k == 2:
-            p.box("crew_grey", at(-13.18, 0.374, z), (0.72, 0.010, wide / 3 - 0.03), 0.002, "crew_grey")
-            folded(p, at(-13.10, 0, z, 90), 0, 0.380, 0, 0.52, 0.16, 0.34, "crew_rust", 3, 4)
-            continue
-        cushion(p, at(-13.18, 0.371, z, 90), wide / 3 - 0.016, 0.70, 0.100, seed * 3 + k, "crew_moss" if (k + seed) % 2 else "crew_pad", (0.30, 0.44, 0.22)[k])
-    if left_there:  # a cup, and what was being read
-        p.lathe("ceramic", at(-13.66, 0.737, 0.62), [(0, 0), (0.034, 0), (0.038, 0.006), (0.038, 0.085), (0.035, 0.085), (0.034, 0.010), (0, 0.010)], 16)
-        loft(p, "crew_rust", at(-13.10, 0.478, -0.10, 34) @ up(), [(0.150, 0.210, 0.004, 0.0), (0.150, 0.210, 0.004, 0.022)], n=2)
-    mark(p, w @ at(-1.72, 0.20, 0.006), "tag7" if left_there else "tag8", 0.020)
-    return p.done()
-
-
-def couch():
-    """For three: a frame of folded sheet on two feet that lock into the floor, a back that tips, pads strapped on, gone thin where people were."""
-    p, long = Raw("Couch"), 3.10
-    for s in (-1, 1):  # feet
-        for x in (-0.30, 0.28):
-            loft(p, "crew_slate", at(x, 0, s * 1.05) @ up(), [(0.150, 0.110, 0.012, 0.0), (0.150, 0.110, 0.012, 0.014), (0.060, 0.050, 0.010, 0.030), (0.055, 0.045, 0.010, 0.230)], n=3)
-            nut(p, at(x + 0.052, 0.014, s * 1.05), 0.008), nut(p, at(x - 0.052, 0.014, s * 1.05), 0.008)
-        p.box("crew_slate", at(0.0, 0.205, s * 1.05), (0.86, 0.050, 0.060), 0.004, "crew_slate")
-    pan = [(-0.46, 0.225), (0.47, 0.225), (0.50, 0.255), (0.50, 0.300), (0.485, 0.300), (0.485, 0.262), (0.462, 0.240), (-0.46, 0.240)]
-    skin(p, "crew_grey", [[Vector((x, y, z)) for x, y in pan] for z in (-long / 2, long / 2)])
-    # The back: a tube frame and a sheet across it.
-    for s in (-1, 1):
-        p.pipe("alu", [(-0.40, 0.23, s * 1.45), (-0.44, 0.40, s * 1.45), (-0.60, 0.86, s * 1.45), (-0.60, 0.86, 0)], 0.016, 0.07, 10)
-        # An arm each end: a pad on a bent plate.
-        w = at(0, 0, s * 1.60)
-        pierced(p, "crew_grey", w, [(-0.56, 0.22), (0.40, 0.22), (0.46, 0.28), (0.46, 0.52), (0.40, 0.575), (-0.56, 0.62)], [moved(rounded(0.56, 0.14, 0.05, 4), -0.06, 0.40)], 0.014, 0.003, "crew_grey")
-        loft(p, "strap", at(-0.52, 0.622, s * 1.60, 90, -2.8), [(0.080, 0.026, 0.010, 0.0), (0.094, 0.040, 0.014, 0.02), (0.094, 0.040, 0.014, 0.90), (0.080, 0.026, 0.010, 0.93)], n=3)
-    p.slab("crew_slate", at(0, 0, 0), [(-0.415, 0.30), (-0.427, 0.303), (-0.582, 0.812), (-0.570, 0.815)], 2.90, 0.002, edge="crew_slate")
-    for k in range(3):
-        z = (k - 1) * 1.015
-        cushion(p, at(0.045, 0.243, z, 90) @ at(0, 0, 0), 1.000, 0.83, (0.150, 0.150, 0.150)[k], 20 + k, "crew_ochre", (0.34, 0.26, 0.44)[k])
-        lean = at(-0.385, 0.395, z) @ at(0, 0, 0, 90) @ at(0, 0, 0, 0, 73)
-        cushion(p, lean @ at(0, 0.0, -0.215), 1.000, 0.44, 0.130, 30 + k, "crew_ochre", 0.24)
-    mark(p, at(0.5005, 0.268, 1.20, 90), "tag3", 0.018)
-    return p.done()
-
-
-def table():
-    p = Raw("Table")
-    loft(p, "crew_slate", up(), [(0.42, 0.42, 0.05, 0.0), (0.42, 0.42, 0.05, 0.014), (0.40, 0.40, 0.045, 0.018)], n=4)
-    for x in (-1, 1):
-        for z in (-1, 1):
-            nut(p, at(x * 0.165, 0.018, z * 0.165), 0.010)
-    p.lathe("alu", at(), [(0.060, 0.018), (0.060, 0.030), (0.045, 0.036), (0.045, 0.40), (0.052, 0.402), (0.052, 0.45), (0.036, 0.455), (0.036, 0.70)], 22)
-    p.lathe("tag_red", at(0.052, 0.426, 0, 0, 0, -90), [(0.008, 0), (0.008, 0.030), (0.016, 0.034), (0.016, 0.060), (0, 0.064)], 12)
-    for k in range(4):
-        pierced(p, "crew_slate", at(0, 0, 0, k * 90), [(0.036, 0.60), (0.50, 0.700), (0.50, 0.712), (0.036, 0.712)], [], 0.012, 0.002, "crew_slate")
-    p.lathe("crew_top", at(), [(0, 0.712), (0.60, 0.712), (0.606, 0.716), (0.606, 0.728), (0.60, 0.732), (0, 0.732)], 48)
-    p.lathe("rubber", at(), [(0.600, 0.708), (0.632, 0.712), (0.640, 0.722), (0.640, 0.740), (0.632, 0.750), (0.612, 0.750), (0.604, 0.742), (0.602, 0.732)], 48)
-    mark(p, up(0.16, 0.7322, -0.18), "rings1", 0.17), mark(p, up(-0.26, 0.7322, 0.10), "rings2", 0.15, 70), mark(p, up(-0.05, 0.7322, 0.32), "splash", 0.20, 120)
-    return p.done()
-
+# --- what they sat round ----------------------------------------------------------------------
 
 def halo():
     """The light the room was built round: two great rings, each bent up in twelve lengths, a sleeve at every joint, hung on rods."""
@@ -706,14 +469,11 @@ def bays(*ks):
 
 
 STANDS = {
-    "Floor": bays(0, 2, 4, 6, 9), "FloorB": bays(1, 3, 5, 7), "FloorOpen": bays(8),
     "ShellSolid": bays(0, 9), "ShellSolidB": bays(8), "ShellDoor": bays(1), "ShellOpen": bays(2), "ShellWindow": bays(3, 5, 7), "ShellWindowB": bays(4, 6),
-    "Sill": bays(2, 4, 5, 7), "SillB": bays(3, 6),
     "Garden": [at(0, 0, 27)], "Litter": [at(0, 0, 27)], "Creeper": [at(0, 0, 27)], "Halo": [at(0, 10.4, 27)],
     "FallenPanel": [at(3.6, 0, 11.4, 30)], "Hanging": [at(3.2, 14.80, 11.6)],
-    "Couch": [at(-8.6, 0.02, 16)], "Table": [at(-6.8, 0.02, 16.4)],
 }
-ROUND = ("Garden", "Litter", "Creeper", "Halo", "Couch", "Table", "FallenPanel", "Hanging")  # seen from every side, and the last two are carried about
+ROUND = ("Garden", "Litter", "Creeper", "Halo", "FallenPanel", "Hanging")  # seen from every side, and the last two are carried about
 
 
 def eyes():
@@ -746,10 +506,9 @@ def draw():
     """Every piece, and each of them set down wherever it stands."""
     start()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/vault.json").read_text()).items()})
-    floor("Floor", 3), floor("FloorB", 4), floor("FloorOpen", 6, (6.6, 8.8))
     shell_of("ShellSolid", 31, left=0), shell_of("ShellSolidB", 38, left=1), shell_of("ShellDoor", 33, way=True, left=1)
-    shell_of("ShellWindow", 34, True), shell_of("ShellWindowB", 35, True, shade=True), shell_of("ShellOpen", 36, True, open_=True)
-    sill("Sill", 1), sill("SillB", 2, True), couch(), table(), halo(), bed(), litter(), creeper(), fallen(), hanging()
+    shell_of("ShellWindow", 34, True), shell_of("ShellWindowB", 35, True), shell_of("ShellOpen", 36, True, open_=True)
+    halo(), bed(), litter(), creeper(), fallen(), hanging()
     anodised()
     put, obs = shapes.TO_BLENDER, {n: bpy.data.objects[n] for n in STANDS}
     for ob in obs.values():  # weigh the normals before anything is thrown away

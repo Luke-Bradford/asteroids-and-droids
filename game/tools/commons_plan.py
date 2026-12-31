@@ -28,6 +28,7 @@ TREE, ROUND = (0.0, 27.0), 4.75
 BEST = (-11.95, 17.5)             # before the window people liked best
 RUG = (-6.75, 16.5, 4.3, 3.0, -2.0)  # x, z, wide, long, turned: gone too
 SUNS = [((0.74, -0.60, 0.22), 1.0, 9.0), ((0.70, -0.60, 0.26), 0.45, 16.0), ((0.50, -0.72, -0.48), 0.62, 12.0)]
+BLINDS = {4: 2.35, 6: 1.30}  # by bay, how far down the top pane one has stuck: tools/blender/commons_deck.py
 # Hall.SUN first, as she has lain since. Then as she wandered about it. Then as she lay in the yards while the room was being lived in, the other way about.
 
 
@@ -159,21 +160,21 @@ def sun():
         pen = ImageDraw.Draw(sheet)
         for bay in range(2, 8):
             for a, h in ((-tall / 2 + 0.16, 4.10), (-tall / 2 + 4.42, 4.10), (-tall / 2 + 8.68, tall - 8.84)):
-                w = 3.88
-                ring = []
-                for u, v, a0 in ((w / 2, h, 0), (-w / 2, h, 1), (-w / 2, 0, 2), (w / 2, 0, 3)):
-                    cu, cv = u - np.sign(u) * 0.2, v + (0.2 if v == 0 else -0.2)
-                    ring += [(cu + 0.2 * np.cos(np.pi / 2 * (a0 + t)), cv + 0.2 * np.sin(np.pi / 2 * (a0 + t))) for t in np.linspace(0, 1, 5)]
-                n = len(ring)
-                full = [(p[0] + (q[0] - p[0]) * k / 6, p[1] + (q[1] - p[1]) * k / 6) for p, q in zip(ring, ring[1:] + ring[:1]) for k in range(6)]
-                lands = []
-                for u, v in full:
-                    s = mid + a + v
-                    x, y = np.interp(s, run, line[:, 0]), np.interp(s, run, line[:, 1])
-                    t = y / -way[1]
-                    lands.append(dots(x + way[0] * t, (bay + 0.5) * 5 + u + way[2] * t))
-                pen.polygon(lands, fill=255)
-                assert n
+                a, h, w = a + 0.07, h - 0.14, 3.79  # what the outermost step of the frame leaves open
+                top = BLINDS.get(bay, 0.0) if a < -tall / 4 else 0.0
+                for lo, much_ in ((0.0, 0.45), (top - 0.23, 1.0)) if top else ((0.0, 1.0),):  # behind a blind it went on for half of the time
+                    ring = []
+                    for u, v, a0 in ((w / 2, h, 0), (-w / 2, h, 1), (-w / 2, lo, 2), (w / 2, lo, 3)):
+                        cu, cv = u - np.sign(u) * 0.2, v + (0.2 if v == lo else -0.2)
+                        ring += [(cu + 0.2 * np.cos(np.pi / 2 * (a0 + t)), cv + 0.2 * np.sin(np.pi / 2 * (a0 + t))) for t in np.linspace(0, 1, 5)]
+                    lands = []
+                    for p, q in zip(ring, ring[1:] + ring[:1]):
+                        for k in range(6):  # the vault is a curve, and so is the edge of what comes through it
+                            u, s = p[0] + (q[0] - p[0]) * k / 6, mid + a + p[1] + (q[1] - p[1]) * k / 6
+                            x, y = np.interp(s, run, line[:, 0]), np.interp(s, run, line[:, 1])
+                            t = y / -way[1]
+                            lands.append(dots(x + way[0] * t, (bay + 0.5) * 5 + u + way[2] * t))
+                    pen.polygon(lands, fill=int(255 * much_))
         out = 1 - (1 - out) * (1 - much * np.clip(soft(np.asarray(sheet, np.float32) / 255, blur), 0, 1))
     return out
 
@@ -229,8 +230,8 @@ def main(told, out):
         for off in (0.0, 0.46)[:int(rng.integers(1, 3))]:
             scrape([(p[0] - d[1] * off, p[1] + d[0] * off), (p[0] + d[0] * 0.5 - d[1] * off, p[1] + d[1] * 0.5 + d[0] * off + rng.normal(0, 0.03)), (p[0] + d[0] - d[1] * off, p[1] + d[1] + d[0] * off)], rng.uniform(0.3, 0.7), int(rng.integers(1, 3)))
     for (px, pz, _), (qx, qz) in zip(old, ((-8.6, 16.0), (6.6, 18.0), (-8.6, 34.0), (6.4, 36.0))):  # from where it stood to where it stands
-        for a in (-1.33, 1.33):
-            for b in (-0.36, 0.40):
+        for a in (-1.53, 1.53):
+            for b in (-0.30, 0.30):
                 scrape([(px + b, pz + a), ((px + qx) / 2 + b + 0.04, (pz + qz) / 2 + a), (qx + b, qz + a)], 0.8, 3)
     for k in range(5):  # the long table went out by the way in, on its feet
         scrape([(tx + rng.normal(0, 0.05) + (k % 2) * 0.62 - 0.31, t0 + 0.3 + k * 1.2), (6.6 + k * 0.05, 19.0 + k * 0.8), (3.4 + k * 0.1, 11.0 + k * 0.3), (1.0 + 0.1 * k, 4.0), (0.3 + 0.16 * k, 0.3)], 0.55, 2)

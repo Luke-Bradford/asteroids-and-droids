@@ -65,6 +65,9 @@ uniform float gone = 0.0;                    // taken apart: how much of it has 
 #endif
 instance uniform float which = 0.0;          // of several made alike, which one: no two were knocked in the same place
 const float COPIES = 100.0;                  // from here on it is one of many loose things alike, see mill_item.gd: they were not used alike either
+#ifdef SAT
+varying float sat;                           // cloth that was sat on: how much, tools/blender/commons_deck.py
+#endif
 varying float astray;
 varying vec3 nrm;
 varying float part;
@@ -94,6 +97,9 @@ void vertex() {
 	astray = (VERTEX.x - lane.x) / lane.y;
 	nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	part = COLOR.b; pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifdef SAT
+	sat = 1.0 - COLOR.r;
+#endif
 #if defined(RING) && defined(FOLDS)
 	on_it = VERTEX;
 #endif
@@ -299,6 +305,10 @@ void fragment() {
 		float to_boat = way.x; float on = lantern(pos, vec3(-abs(way.x), way.yz * sign(-way.x))); EMISSION = to_boat < 0.0 ? TEA * TEA * on * lets * LETS : TEA * col * on * 0.9;
 #endif
 	}
+#endif
+#ifdef SAT
+	{ // Its nap is gone there: thinner, greyer, a little greasy, and at the rim of it the colour it was.
+		float gone_ = smoothstep(0.18, 0.95, sat + (near.b - 0.35) * 0.30 + (far.b - 0.35) * 0.25); float grey_ = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey_), col, 0.62) * 1.42, gone_ * 0.75); r = mix(r, 0.66, gone_); bend = mix(bend, vec3(0.5, 0.5, 1.0), gone_ * 0.55); }
 #endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);

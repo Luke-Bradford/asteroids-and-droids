@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock|boards|carried]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|commons_deck|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock|boards|carried]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -429,6 +429,12 @@ def vault():
         yield f"worn{k}", rubbed(90 + k)
     yield "tree2", card(340, 440, tree_drawn)
     yield "h_tree", words(["how it was.  N."], PEN, 90, (40, 48, 96), much=0.1)
+
+
+def commons_floor():
+    """What is written on the commons' floor, seats and tables: a lid that says to be left, three small numbers, and what cups left."""
+    want = {"stay", "splash", "rings1", "rings2", "tag3", "tag7", "tag8"}
+    yield from ((name, img) for name, img in quarters() if name in want)
 
 
 def burnt(seed, w=620, h=270):
@@ -3633,6 +3639,7 @@ SHEETS = {
     "quarters": (quarters, 4096, 4096),
     "garden": (garden, 2048, 1024),
     "vault": (vault, 2048, 2048),
+    "commons_deck": (commons_floor, 1024, 1024),
     "airlock": (airlock, 2048, 3072),
     "ward": (ward, 2048, 2048),
     "sitter": (sitter, 1024, 512),
