@@ -44,5 +44,10 @@ func _initialize() -> void:
 	var own := DroidModel.make("hauler"); root.add_child(own); ok(is_equal_approx((own.arms[0].cyl as Node3D).transform.basis.x.length(), 1.0), "its own is as big as it was drawn")
 	ok((own.arms[0].cyl as Node3D).transform.origin.is_equal_approx(ram.transform.origin), "and stands where the other did")
 
-	var c := ClimberModel.new(); root.add_child(c); c.build(); ok(c.find_children("*", "MeshInstance3D", true, false).size() == 41, "the climber is whole, %d" % c.find_children("*", "MeshInstance3D", true, false).size())
+	var c := ClimberModel.new(); root.add_child(c); c.build(); var whole := c.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return not (String(m.get_meta("piece")).begins_with("S6_Upper") or String(m.get_meta("piece")).begins_with("S6_Lower")))
+	ok(whole.size() == 41, "the climber is whole, %d" % whole.size()); var shins := {}; var over := {}
+	for m: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false):
+		if m.get_meta("piece") == "S6_Shin": shins[m.get_instance_shader_parameter("which")] = true
+		if m not in whole: over[m.get_meta("piece")] = true
+	if ClimberModel._worn.has("S6_Shin"): ok(shins.size() == 6, "no two of its legs carry the same scratches"); ok(over.size() == 12, "and each has things of its own on it, %d" % over.size())
 	hall.free(); print("%d good, %d wrong" % [good, wrong]); quit(wrong)
