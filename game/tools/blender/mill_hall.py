@@ -11,7 +11,7 @@ import bmesh
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector, noise  # noqa: E402
-from parts import (FACE, bend, broken, bumper, clamp, eye, grab, handrail, hatch, hose, moved, squared,  # noqa: E402
+from parts import (FACE, bend, broken, clamp, eye, grab, handrail, hatch, hose, moved, squared,  # noqa: E402
                    moulded, rounded, shell, soften, bolt_head, sunk, up, vent)
 import shapes  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
@@ -399,65 +399,6 @@ def wall_upper(name, seed, other=False):
     return p.done()
 
 
-def shoulder_window():
-    """The sloped bay over the wall: two armoured slots, deep set, so light falls in beams."""
-    p = Piece("ShoulderWindow")
-    n = math.hypot(8.0, 11.0)
-    # Local: x along the hall, y up the slope, z in toward the hall. One casting, its openings rolled.
-    y0, y1, high = n * 0.28, n * 0.72, n * 0.40
-    holes = [moved(rounded(1.9, high, 0.42, 5), x, y - n / 2) for x in (-1.68, 1.68) for y in (y0, y1)]
-    moulded(p, "frame", at(0, n / 2, -0.08), [(-4.0, -n / 2 - 0.3), (4.0, -n / 2 - 0.3), (4.0, n / 2 + 0.3), (-4.0, n / 2 + 0.3)], 0.70, holes, 0.11)
-    for x in (-1.68, 1.68):
-        for y in (y0, y1):
-            p.box("glass", at(x, y, -0.2), (1.94, high + 0.04, 0.04), 0)
-    for x in (-3.35, 0.0, 3.35):
-        for k in range(3):
-            q = at(x, n * (k + 0.5) / 3, 0.27)
-            cut_plate(p, "liner_dark", q @ at(0, 0, 0.06), 0.94 if x == 0 else 0.90, n / 3 - 0.20, 0.13, 0.20, 0.04)
-            sunk(p, q @ at(0, 0, 0.125), [(0, s * (n / 6 - 0.34)) for s in (-1, 1)], 0.045)
-    for y in (0.35, n / 2, n - 0.35):
-        for x in (-1.68, 1.68):
-            p.box("frame", at(x, y, 0.28), (2.1, 0.42, 0.22), 0.09)
-    return p.done()
-
-
-def shoulder_solid():
-    p = Piece("ShoulderSolid")
-    n = math.hypot(8.0, 11.0)
-    r = random.Random(3)
-    p.box("shadow", at(0, n / 2, -0.35), (BAY + 0.2, n + 0.6, 0.2), 0)
-    for k in range(4):
-        for x in (-2.0, 2.0):
-            wall_plate(p, r, at(x, n * (k + 0.5) / 4, -0.22), 3.86, n / 4 - 0.08, "liner_dark", ("ribs", "field", "plain", "field")[(k + (x > 0)) % 4], 0.20)
-    for x, d, mat, y0, y1 in ((-1.0, 0.20, "pipe", 0.8, n - 1.0), (-0.45, 0.12, "motor", 1.5, n - 1.7)):  # out of the plate and back into it
-        p.pipe(mat, [(x, y0, -0.2), (x, y0, 0.40), (x, y1, 0.40), (x, y1, -0.2)], d, d * 2.4, 22)
-        for y in (y0, y1):
-            sleeve(p, at(x, y, 0.05, 0, FACE), d)
-    for y in (2.2, 6.8, 11.4):
-        p.box("frame", at(-0.75, y, 0.18), (1.2, 0.34, 0.30), 0.07)
-        clamp(p, at(-1.0, y, 0.40), 0.20, 0.2, "steel")
-    return p.done()
-
-
-def crown():
-    """The roof between frames: broad plate, deep longitudinals and a lamp rail."""
-    p = Piece("Crown")
-    for s in (-1, 1):
-        w = at(s * 6.0, 31.35, 0, 0, 0, -s * math.degrees(math.atan2(2.5, 12.0)))
-        p.box("shadow", w @ at(0, 0.2, 0), (12.6, 0.2, BAY + 0.1), 0)
-        for k in range(4):
-            x = -4.75 + k * 3.1
-            for z in (-2.0, 2.0):
-                p.slab("liner_dark", w @ at(x, 0.02, z, 0, FACE), squared(2.72, 3.84, 0.4, 0.1), 0.20, 0.05)
-                p.slab("liner_dark", w @ at(x, -0.09, z, 0, FACE), squared(2.0, 3.1, 0.34, 0.1), 0.12, 0.05)
-            p.box("frame", w @ at(x + 1.55, -0.16, 0), (0.30, 0.56, BAY), 0.07)
-        p.box("frame", w @ at(-2.0, -0.62, 0), (0.80, 0.20, BAY), 0.06)
-        p.pipe("pipe", [(s * 9.0, 29.9, -4), (s * 9.0, 29.9, 4)], 0.30, 0, 24)
-        flange(p, (s * 9.0, 29.9, 0), (s * 9.0, 29.9, 1), 0.30, "frame")
-    p.box("frame", at(0, 31.8, 0), (1.1, 0.9, BAY), 0.12)
-    return p.done()
-
-
 # --- the deck --------------------------------------------------------------------------------
 
 # --- ore -------------------------------------------------------------------------------------
@@ -651,16 +592,9 @@ def feed():
 
 # --- overhead --------------------------------------------------------------------------------
 
-def lightbar():
-    """Four metres of light let into a deep rounded housing on two hangers, up to the roof."""
-    p = Piece("LightBar")
-    p.slab("frame", at(), soften([(-0.60, -0.03), (-0.37, -0.03), (-0.34, 0.05), (0.34, 0.05), (0.37, -0.03), (0.60, -0.03), (0.56, 0.16), (0.34, 0.36), (-0.34, 0.36), (-0.56, 0.16)], 0.05), 5.0, 0.03)
-    p.box("strip", at(0, 0.03, 0), (0.62, 0.05, 4.7), 0.01)
-    for z in (-1.8, 1.8):
-        p.box("frame", at(0, 0.38, z), (0.44, 0.14, 0.34), 0.05)
-        p.tube("frame", (0, 0.3, z), (0, 4.75, z), 0.05, 12)
-    p.done()
-    p = Piece("LampArm")  # a smaller one on a bracket from the wall behind it, 1.8 back in z
+def lamp_arm():
+    """A lamp on a bracket from the wall behind it, 1.8 back in z."""
+    p = Piece("LampArm")
     p.slab("frame", at(0, 0, 0, 90), soften([(-0.36, -0.01), (-0.20, 0.04), (0.20, 0.04), (0.36, -0.01), (0.32, 0.12), (0.16, 0.20), (-0.16, 0.20), (-0.32, 0.12)], 0.04), 3.0, 0.03)
     p.box("strip", at(0, 0.03, 0), (2.8, 0.03, 0.36), 0.008)
     for x in (-1.0, 1.0):
@@ -669,85 +603,9 @@ def lightbar():
     p.done()
 
 
-def highbay():
-    """A high-bay lamp on a drop rod."""
-    p = Piece("HighBay")
-    p.tube("frame", (0, 2.4, 0), (0, 0.5, 0), 0.04, 12)
-    p.lathe("frame", at(), [(0, 0.62), (0.16, 0.62), (0.22, 0.54), (0.24, 0.36), (0.58, 0.06), (0.68, -0.02), (0.68, -0.12), (0.60, -0.14), (0.56, -0.06), (0.2, 0.25)], 28)
-    p.lathe("bulb", at(), [(0, -0.05), (0.5, -0.05), (0.5, -0.02), (0, -0.02)], 24)
-    return p.done()
-
-
-def crane():
-    """The bridge crane: two box girders across the hall, a trolley between, a hook on ropes, and the runway it rolls on."""
-    p = Piece("Crane")
-    for z in (-1.5, 1.5):
-        p.box("accent", at(0, 0, z), (30.6, 1.5, 0.66), 0.13)
-        for k in range(8):
-            shell(p, "accent", at(-13.1 + k * 3.74, 0, z), (3.3, 1.02, 0.80), 0.24, 0.05)
-        p.box("steel", at(0, 0.80, z), (30.4, 0.16, 0.20), 0.04)
-    for s in (-1, 1):
-        p.box("accent", at(s * 15.0, -0.1, 0), (1.1, 1.3, 5.4), 0.18)
-        for z in (-1.9, 1.9):
-            p.lathe("steel", at(s * 15.0, -0.78, z, 0, 0, 90), [(0, -0.20), (0.42, -0.20), (0.46, -0.14), (0.38, -0.10), (0.38, 0.10), (0.46, 0.14), (0.42, 0.20), (0, 0.20)], 24)
-            p.box("frame", at(s * 15.0, -0.62, z), (0.80, 0.44, 0.6), 0.08)
-        for z in (-2.85, 2.85):
-            bumper(p, at(s * 15.0, -0.1, z), 0.6, 0.16)
-    p.box("frame", at(-4, 1.35, 0), (3.2, 0.9, 3.5), 0.14)
-    p.lathe("motor", at(-4.9, 2.1, 0, 0, FACE), [(0, -1.0), (0.38, -1.0), (0.54, -0.86), (0.58, -0.6), (0.58, 0.7), (0.50, 0.86), (0, 0.9)], 26)
-    p.lathe("steel", at(-3.4, 2.05, 0, 0, FACE), [(0, -1.3), (0.62, -1.3), (0.66, -1.2), (0.62, -1.05), (0.46, -1.0)] + [(0.46 + 0.03 * (k % 2), -0.9 + k * 0.15) for k in range(13)] + [(0.46, 1.0), (0.62, 1.05), (0.66, 1.2), (0.62, 1.3), (0, 1.3)], 26)
-    # The driver's cab hangs under one girder.
-    p.slab("liner", at(9, -2.05, 2.3, 90), soften([(-1.0, 1.35), (-1.0, -0.2), (-0.62, -1.25), (1.0, -1.25), (1.0, 1.35)], 0.22, 5), 2.3, 0.12)
-    p.slab("glass", at(9, -2.05, 3.31), rounded(1.9, 1.1, 0.16), 0.03, 0)
-    p.slab("shadow", at(9, -1.75, 3.295), rounded(1.9, 1.0, 0.16), 0.03, 0)
-    p.done()
-    p = Piece("Hook")
-    for x in (-0.35, 0.35):
-        for z in (-0.14, 0.14):
-            p.tube("steel", (x, 1.515, z), (x * 0.9, -5.2, z), 0.035, 10)
-    for z in (-0.20, 0.20):
-        p.slab("accent", at(0, -5.75, z), soften([(-0.72, 0.5), (0.72, 0.5), (0.72, -0.2), (0.34, -0.72), (-0.34, -0.72), (-0.72, -0.2)], 0.24, 5), 0.16, 0.05)
-    for x in (-0.33, 0.33):
-        p.lathe("steel", at(x, -5.55, 0, 0, FACE), [(0, -0.12), (0.32, -0.12), (0.36, -0.10), (0.28, 0), (0.36, 0.10), (0.32, 0.12), (0, 0.12)], 24)
-    p.lathe("steel", at(0, -6.55, 0), [(0, -0.12), (0.18, -0.12), (0.22, 0.0), (0.18, 0.14), (0, 0.14)], 20)
-    pts = [Vector((0, -6.6, 0)), Vector((0, -6.9, 0))] + [Vector((0.52 * math.sin(a) + 0.02, -7.45 + 0.52 * math.cos(a), 0)) for a in [math.radians(d) for d in range(30, 251, 20)]]
-    n = len(pts)
-    for k, (a, b) in enumerate(zip(pts, pts[1:])):  # thickest at the bottom of the bend, tapered to a point
-        ra, rb = (0.12 + 0.07 * math.sin(math.pi * min(1.0, q / (n - 1))) if q < n - 1 else 0.05 for q in (k, k + 1))
-        long = (b - a).length
-        p.lathe("steel", aim(a, b), [(0, -long / 2 - ra * 0.4), (ra * 0.8, -long / 2 - ra * 0.2), (ra, -long / 2), (rb, long / 2), (rb * 0.8, long / 2 + rb * 0.2), (0, long / 2 + rb * 0.4)], 16)
-    p.done()
-    p = Piece("Runway")  # eight metres of it, on a corbel off each ring frame. x 0 is the rail, +x the wall
-    p.box("frame", at(0.06, -0.55, 0), (0.62, 0.80, BAY), 0.09)
-    p.box("steel", at(0, -0.12, 0), (0.18, 0.18, BAY), 0.04)
-    p.slab("frame", at(0, 0, -4), soften([(-0.36, -0.90), (1.0, -0.90), (1.6, -1.9), (1.2, -2.3), (0.5, -1.6), (-0.36, -1.25)], 0.12), 0.56, 0.08)
-    p.done()
-
-
-def belt():
-    """Eight metres of the rail over the aisle: two deep pressed girders, a row of pale magnets between them that carry a load without
-    touching it, and hangers up to the ring frame at one end. It was put there to lift the drums' cold plates in and out."""
-    p = Piece("Belt")
-    for s in (-1, 1):
-        moulded(p, "frame", at(s * 1.3, 0.72, 0, 90), [(-BAY / 2, -0.80), (BAY / 2, -0.80), (BAY / 2, 0.80), (-BAY / 2, 0.80)], 0.14, [moved(rounded(1.34, 0.78, 0.28, 4), -3 + k * 2, 0.05) for k in range(4)], 0.04)
-        for y in (-0.08, 1.52):
-            p.box("frame", at(s * 1.3, y, 0), (0.32, 0.20, BAY), 0.05)
-        p.box("frame", at(s * 1.3, 8.5, -4), (0.18, 14.0, 0.30), 0.05)
-        p.box("frame", at(s * 1.3, 1.70, -4), (0.44, 0.34, 0.6), 0.07)
-    for k in range(4):
-        z = -3 + k * 2
-        moulded(p, "liner_dark", at(0, 0.04, z, 0, UP), rounded(2.5, 1.94, 0.12, 3), 0.10, [rounded(1.3, 0.62, 0.26, 4)], 0.03)
-        p.box("frame", at(0, 1.30, z), (2.5, 0.14, 0.16), 0.04)
-    p.box("hull", at(0, 0.62, 0), (0.95, 0.46, BAY), 0.08)
-    for k in range(8):
-        p.box("ceramic", at(0, 0.40, -3.5 + k), (0.80, 0.30, 0.90), 0.09)
-        p.box("copper", at(0, 0.40, -3 + k), (0.60, 0.20, 0.10), 0.02)
-    return p.done()
-
-
 def bridge():
-    """The way across between two mills: a walkway on hangers from the roof, and at each end a ladder down to the wall walk."""
-    p = Piece("Bridge")  # four metres of it
+    """Four metres of the way across between two mills. What it hangs from and its ends are in over.py."""
+    p = Piece("Bridge")
     for x in (-1.335, 0.0, 1.335):
         tread(p, at(x, 0, 0.81), 1.32, 1.42)
     seal(p, 0, 0.81, 3.98, 1.5)
@@ -756,24 +614,6 @@ def bridge():
     for x in (-1.88, -0.667, 0.667, 1.88):
         p.box("frame", at(x, -0.18, 0.8), (0.16, 0.20, 1.5), 0.04)
     rail(p, -2, 2, 1.58)
-    p.done()
-    p = Piece("BridgeHanger")
-    for z in (-0.12, 1.74):
-        p.box("frame", at(0, 9.95, z), (0.26, 20.6, 0.14), 0.04)
-    p.box("frame", at(0, -0.44, 0.81), (0.34, 0.24, 2.2), 0.06)
-    p.done()
-    p = Piece("BridgeEnd")  # x 0 meets the bridge, +x is toward the wall
-    tread(p, at(0.47, 0, 0.81), 0.90, 1.40)
-    for z in (0.045, 1.575):
-        p.box("frame", at(0.47, -0.17, z), (0.96, 0.36, 0.13), 0.04)
-        p.box("frame", at(0.90, -1.62, z), (0.20, 3.5, 0.20), 0.05)
-        p.box("frame", at(0.90, -3.36, z), (0.36, 0.10, 0.36), 0.03)
-        handrail(p, [(0.0, 1.07, z), (0.90, 1.07, z), (0.90, -0.1, z)], 0.047)
-    p.box("frame", at(0.90, -0.17, 0.81), (0.16, 0.36, 1.5), 0.04)
-    for v in (0.55, 1.07):
-        handrail(p, [(1.02, -3.4, v), (1.02, 0.9, v), (0.72, 1.07, v)], 0.034)
-    for k in range(11):
-        p.tube("line", (1.02, -3.1 + k * 0.29, 0.55), (1.02, -3.1 + k * 0.29, 1.07), 0.021, 12)
     p.done()
 
 
@@ -1041,11 +881,11 @@ def lockers():
 
 if __name__ == "__main__":
     start(soft=0.045, grid=0.5, near=0.9)
-    catwalk(), platform(), railing(), torn(), waymark(), stairs(), bridge(), cabin(), door(), highbay(), lightbar(), flood(), crate(), bin_(), lockers()
+    catwalk(), platform(), railing(), torn(), waymark(), stairs(), bridge(), cabin(), door(), lamp_arm(), flood(), crate(), bin_(), lockers()
     shapes.GRID = 1.2  # the great things: fewer cuts, there are many of them and most are seen from far off
     for k in range(3):
         for turned in (False, True):
             wall_lower(f"WallLower{k + 3 * turned}", 21 + k + 30 * turned, turned)
             wall_upper(f"WallUpper{k + 3 * turned}", k + 30 * turned, turned)
-    frame(), wall_door(), shoulder_window(), shoulder_solid(), crown(), feed(), crane(), belt(), flue_duct(), swag(), end_wall()
+    frame(), wall_door(), feed(), flue_duct(), swag(), end_wall()
     export(sys.argv[sys.argv.index("--") + 1])

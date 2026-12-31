@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import bpy  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
 import fit  # noqa: E402
@@ -34,8 +35,9 @@ from fit import DEEP, Raw, mark  # noqa: E402
 from landing import bays, channel, finish, hand_bar, marks_of, rib, stub  # noqa: E402
 from landing import roof as roof_at  # noqa: E402
 from parts import FACE, bezel, curve, loft, pierced, rounded, skin  # noqa: E402
-from shapes import aim, at  # noqa: E402
-from sides import DARK, GATE, MAIN, RACK, SLOPE, STOPS, foot, inside, lane, on_slope, pipe, strap, through  # noqa: E402
+from shapes import TO_BLENDER, aim, at  # noqa: E402
+from sides import DARK, MAIN, RACK, STOPS, foot, inside, lane, pipe, strap, through  # noqa: E402
+from sides import frame as ring  # noqa: E402
 
 PAGES = {
     "rail": (4096, ["Belt", "BeltClamp", "BeltEnd", "Magnets", "MagnetsLoose", "MagnetsFew", "RailHang", "RailSway", "RailPlank", "RailStop", "LightBar", "LightBarOut", "LightBarOne", "Crane", "Hook", "Runway", "Festoon", "BridgeHanger", "BridgeUnder", "BridgeEnd"]),
@@ -44,6 +46,8 @@ PAGES = {
 }
 AIR = ""  # no light of its own: tools/build_dressed.sh works out the whole hall's
 BAY = 8.0
+SLOPE = math.hypot(8.0, 11.0)  # how long the slope over a wall is
+GATE = (8.0, 14.8)  # the opening at the far end: half as wide as it is, and how high
 RAIL = (-7.4, 14.0)  # the middle of the rail: x and y in the hall
 GIRDER = 1.3  # from there to the middle of either girder
 FOOT, HEAD = -0.18, 1.62  # its underside and its top
@@ -142,6 +146,8 @@ def clamp(p, c):
     p.lathe("ov_rod", w @ at(0.07, 0, 0), [(0.020, -0.33), (0.020, -0.012), (0.036, -0.010), (0.036, 0.0), (0, 0.0)], 8)
     p.lathe("ov_rod", w @ at(0.07, 0, 0), [(0, -0.36), (0.030, -0.36), (0.030, -0.32), (0.020, -0.32)], 8)
     p.tube("ov_rod", w @ Vector((0.07 - 0.13, -0.34, 0.05)), w @ Vector((0.07 + 0.14, -0.34, -0.06)), 0.009, 6)
+    for q in ((0.07 - 0.13, -0.34, 0.05), (0.07 + 0.14, -0.34, -0.06)):
+        p.box("ov_rod", w @ at(*q, 22), (0.026, 0.026, 0.026), 0.006)
 
 
 def ties(p, z0, z1):
@@ -489,9 +495,9 @@ def roof_pipes():
     p = Raw("RoofPipes")
     for x, y, r, mat in PIPES:
         joint = {"lagging": 1.4, "mill_pipe": -0.4, "ov_pipe_old": 2.6}[mat]
-        pipe(p, [(x, y, -4), (x, y, 4)], r, mat, [((x, y, joint), (0, 0, 1))], [((x, y, z), (0, 0, 1)) for z in (-3.2, -1.0, 2.6)] if mat == "lagging" else (), sides=14)
+        pipe(p, [(x, y, -4), (x, y, 4)], r, mat, [((x, y, joint), (0, 0, 1))], [((x, y, z), (0, 0, 1)) for z in (-3.2, -1.0, 2.6)] if mat == "lagging" else (), sides=10)
         for s in (-1, 1):
-            p.lathe("ov_bar", at(x, y, s * 4, 0, FACE * -s), [(r + 0.16, 0.016), (r + 0.16, 0.030), (r + 0.035, 0.034), (r + 0.030, 0.09), (r - 0.002, 0.092)], 14)
+            p.lathe("ov_bar", at(x, y, s * 4, 0, FACE * -s), [(r + 0.16, 0.016), (r + 0.16, 0.030), (r + 0.035, 0.034), (r + 0.030, 0.09), (r - 0.002, 0.092)], 10)
     for z in (-1.9, 2.0):
         a, b = PIPES[0][0] - 0.40, PIPES[2][0] + 0.22
         low = PIPES[0][1] - 0.30
@@ -500,10 +506,11 @@ def roof_pipes():
             p.box("ov_bar", at(x, (low + y - r) / 2, z), (0.06, max(0.02, y - r - low), 0.05), 0)
         for x in (a + 0.05, b - 0.05):
             top = 30.0 + (12.0 - x) * 2.5 / 12.0 - 0.27
-            p.tube("ov_rod", (x, low - 0.16, z), (x, top + 0.2, z), 0.014, 6)
+            p.tube("ov_rod", (x, low - 0.125, z), (x, top + 0.07, z), 0.014, 6)
+            p.box("ov_bar", at(x, top + 0.07, z, 0, 0, -LIE), (0.13, 0.012, 0.13), 0)  # a plate through the cloth, on the bars' own feet
             stub(p, at(x, low - 0.10, z, 0, 180), 0.024, "ov_bolt")
         for x, y, r, mat in PIPES:
-            strap(p, (x, y, z), (0, 0, 1), r + 0.001, 0.06, sides=14)
+            strap(p, (x, y, z), (0, 0, 1), r + 0.001, 0.06, sides=10)
     x, y = LADDER
     q = random.Random(9)
     for s in (-1, 1):
@@ -517,7 +524,9 @@ def roof_pipes():
     for z in (-2.6, 0.4, 3.0):
         p.box("ov_bar", at(x, y - 0.07, z), (0.66, 0.045, 0.045), 0)
         for s in (-1, 1):
-            p.tube("ov_rod", (x + s * 0.30, y - 0.11, z), (x + s * 0.30, 30.0 + (12.0 + x + s * 0.30) * 2.5 / 12.0, z), 0.011, 6)
+            top = 30.0 + (12.0 + x + s * 0.30) * 2.5 / 12.0
+            p.tube("ov_rod", (x + s * 0.30, y - 0.11, z), (x + s * 0.30, top - 0.17, z), 0.011, 6)
+            p.box("ov_bar", at(x + s * 0.30, top - 0.18, z, 0, 0, LIE), (0.11, 0.012, 0.11), 0)
     p.done()
 
 
@@ -693,9 +702,9 @@ def lamps():
         # Its cable, tied to the chain here and there; and where that failed, all that weight on it.
         a = w @ Vector((0.10, 0.40, -1.45))
         if one:
-            line = curve([a, a + Vector((0.02, 0.45, 0.05)), Vector((0.10, 2.3, -1.72)), Vector((0.06, 3.4, -1.80)), Vector((0.05, top + 0.1, -1.8))], 0.30)
+            line = curve([a, a + Vector((0.02, 0.45, 0.05)), Vector((0.10, 2.3, -1.72)), Vector((0.06, 3.4, -1.80)), Vector((0.05, top, -1.8))], 0.30)
         else:
-            line = curve([a, Vector((0.14, 0.75, -1.50)), Vector((0.10, 1.15, -1.74)), Vector((0.16, 1.9, -1.86)), Vector((0.05, 2.7, -1.78)), Vector((0.15, 3.5, -1.88)), Vector((0.05, top + 0.1, -1.80))], 0.30)
+            line = curve([a, Vector((0.14, 0.75, -1.50)), Vector((0.10, 1.15, -1.74)), Vector((0.16, 1.9, -1.86)), Vector((0.05, 2.7, -1.78)), Vector((0.15, 3.5, -1.88)), Vector((0.05, top, -1.80))], 0.30)
         p.pipe("cable", line, 0.022, 0, 6)
         p.done()
 
@@ -780,10 +789,10 @@ def crab(p):
         p.box("ov_gear", at(c + (a + b) / 2, 1.27, 0), (b - a, 0.020, 2.9), 0)
     # The drum: grooved, the rope still on it, a bearing at either end.
     turns = [(0.42 + 0.022 * (k % 2), -0.95 + k * 0.10) for k in range(20)]
-    p.lathe("ov_wheel", at(c + 0.10, 1.82, 0, 0, FACE), [(0, -1.16), (0.56, -1.16), (0.56, -1.10), (0.42, -1.08), *turns, (0.42, 1.08), (0.56, 1.10), (0.56, 1.16), (0, 1.16)], 20)
+    p.lathe("ov_wheel", at(c, 1.82, 0, 0, FACE), [(0, -1.16), (0.56, -1.16), (0.56, -1.10), (0.42, -1.08), *turns, (0.42, 1.08), (0.56, 1.10), (0.56, 1.16), (0, 1.16)], 20)
     for z in (-1.28, 1.28):
-        pierced(p, "ov_gear", at(c + 0.10, 1.27, z), [(-0.42, 0), (0.42, 0), (0.20, 0.72), (-0.20, 0.72)], [], 0.07, 0.004)
-        p.lathe("ov_bolt", at(c + 0.10, 1.82, z + (0.035 if z > 0 else -0.035), 0, FACE if z > 0 else -FACE), [(0.15, 0), (0.15, 0.03), (0.07, 0.05), (0, 0.05)], 10)
+        pierced(p, "ov_gear", at(c, 1.27, z), [(-0.42, 0), (0.42, 0), (0.20, 0.72), (-0.20, 0.72)], [], 0.07, 0.004)
+        p.lathe("ov_bolt", at(c, 1.82, z + (0.035 if z > 0 else -0.035), 0, FACE if z > 0 else -FACE), [(0.15, 0), (0.15, 0.03), (0.07, 0.05), (0, 0.05)], 10)
     p.box("ov_gear", at(c - 1.02, 1.62, 0.86), (0.62, 0.66, 0.62), 0.03)
     p.lathe("ov_gear", at(c - 1.02, 1.62, -0.18, 0, FACE), [(0, -0.62), (0.26, -0.62), (0.30, -0.56), (0.30, 0.56), (0.24, 0.64), (0.10, 0.66), (0.10, 0.76)], 16)
     for k in range(6):
@@ -846,6 +855,7 @@ def way(p):
         p.tube("mill_yellow", (a, y + v, z1 + 0.012), (b, y + v, z1 + 0.012), 0.017, 7)
     for x in (a, b):
         p.tube("mill_yellow", (x, y + 1.07, z1 + 0.012), (x, y + 1.07, z0 + 0.1), 0.017, 7)
+        p.box("mill_yellow", at(x, (y + 1.09 + 0.768) / 2, z0 + 0.1), (0.045, y + 1.09 - 0.768, 0.012), 0)  # down to the girder's own top
 
 
 def hook():
@@ -853,7 +863,7 @@ def hook():
     p = Raw("Hook")
     for x in (-0.35, 0.35):
         for z in (-0.14, 0.14):
-            p.tube("ov_rope", (x, 2.10, z), (x * 0.9, -5.2, z), 0.026, 7)
+            p.tube("ov_rope", (x, 2.30, z), (x * 0.9, -5.2, z), 0.026, 7)
     for z in (-0.20, 0.20):
         pierced(p, "ov_crane", at(0, -5.75, z), [(-0.60, 0.48), (0.60, 0.48), (0.72, 0.30), (0.72, -0.16), (0.34, -0.70), (-0.34, -0.70), (-0.72, -0.16), (-0.72, 0.30)], [], 0.050, 0.008)
         s = 1 if z > 0 else -1
@@ -905,6 +915,8 @@ def festoon():
     for z in (-3.6, 0.0, 3.6):  # arms off the runway to carry the wire
         p.box("ov_girder", at(-0.34, y + 0.06, z), (0.50, 0.05, 0.04), 0)
     p.tube("ov_rod", (-0.55, y, -4), (-0.55, y, 4), 0.010, 6)
+    for z in (-3.97, 3.97):  # and what it is drawn tight between
+        p.box("ov_girder", at(-0.34, y, z), (0.54, 0.06, 0.05), 0)
     n = 8
     for k in range(n):
         z = -3.5 + k
@@ -985,15 +997,25 @@ def bridge_bits():
         p.box("ov_splice", at(0.90, -3.375, z), (0.36, 0.030, 0.36), 0)
         bolts(p, at(0.90, -3.36, z, 0, -FACE), [(a, b) for a in (-0.135, 0.135) for b in (-0.13, 0.13)], 0.018)
         hand_bar(p, [*curve([(0.0, 1.07, z), (0.70, 1.07, z), (0.86, 1.02, z), (0.90, 0.88, z)], 0.10), (0.90, 0.50, z), (0.90, -0.02, z)])
-        p.tube("steel", (0.0, 0.55, z), (0.90, 0.55, z), 0.0105, 8)
+        p.box("mill_yellow", at(0.05, 0.535, z), (0.014, 1.07, 0.045), 0)
+        for v in (0.36, 0.71):
+            p.tube("steel", (0.05, v, z), (0.90, v, z), 0.0105, 6)
     for v in (0.55, 1.07):
         line = curve([(1.02, 0.80, v), (1.00, 0.98, v), (0.90, 1.05, v), (0.74, 1.07, v)], 0.10)
         p.pipe("mill_yellow", [(1.02, -3.4, v), *line], 0.026, 0, 9)
+        p.lathe("mill_yellow", at(0.735, 1.07, v, 0, 0, 90), [(0, -0.006), (0.024, -0.006), (0.029, 0.0), (0.024, 0.012), (0, 0.016)], 9)
     for k in range(11):
         p.tube("ov_rod", (1.02, -3.1 + k * 0.29, 0.55), (1.02, -3.1 + k * 0.29, 1.07), 0.017, 8)
     for y in (-2.6, -0.9):
         for v in (0.55, 1.07):
             p.box("mill_frame", at(0.965, y, v), (0.11, 0.05, 0.030), 0)
+    # What goes over with the bridge comes together in one long box under its end, and goes down to the wall walk in one pipe.
+    p.box("mill_grey", at(0.17, -0.345, 0.81), (0.30, 0.15, 1.58), 0.006)
+    p.box("mill_grey", at(0.17, -0.424, 0.81), (0.33, 0.010, 1.60), 0)
+    bolts(p, at(0.17, -0.429, 0.81, 0, FACE), [(a, b) for a in (-0.14, 0.14) for b in (-0.72, -0.24, 0.24, 0.72)], 0.011)
+    pipe(p, [(0.31, -0.345, 0.21), (0.77, -0.345, 0.21), (0.77, -3.36, 0.21)], 0.028, "steel", straps=[((0.77, y, 0.21), (0, 1, 0)) for y in (-1.3, -2.7)], sides=8)
+    for y in (-1.3, -2.7):
+        p.box("ov_bolt", at(0.80, y, 0.165), (0.04, 0.04, 0.07), 0)
     p.done()
 
 
@@ -1089,7 +1111,7 @@ def far_end():
     mark(p, at(14.3, 1.73, -DEEP + 0.160), "hours", 0.92)
     fit.box(p, at(-12.1, 1.70, -DEEP + 0.13), 0.62, 0.86, 0.24, "mill_grey", 3, 71, "lamp_dead")
     mark(p, at(-12.1, 1.86, -DEEP + 0.375), "doorgear", 0.15)
-    pipe(p, [(-12.1, 2.12, -DEEP + 0.24), (-12.1, 3.05, -DEEP + 0.24), (-9.2, 3.05, -DEEP + 0.24), (-9.2, 3.05, 0.10)], 0.035, "steel", straps=[((-11.4, 3.05, -DEEP + 0.24), (1, 0, 0)), ((-10.0, 3.05, -DEEP + 0.24), (1, 0, 0))], sides=8)
+    pipe(p, [(-12.1, 2.12, -DEEP + 0.24), (-12.1, 3.05, -DEEP + 0.24), (-8.70, 3.05, -DEEP + 0.24)], 0.035, "steel", straps=[((-11.4, 3.05, -DEEP + 0.24), (1, 0, 0)), ((-10.0, 3.05, -DEEP + 0.24), (1, 0, 0))], sides=8)
     mark(p, at(-14.3, 5.0, -DEEP + 0.13), "deck1", 1.05)
     p.done()
 
@@ -1239,8 +1261,8 @@ def wicket():
     p.done()
     p = Raw("BlastRubs")  # drawn where that half is, to -x, for this one is not in a mirror
     for x, y, name, high in ((3.08, 1.02, "rub1", 0.40), (4.36, 0.94, "rub3", 0.36), (5.60, 1.06, "rub2", 0.42), (3.10, 0.66, "rub3", 0.22)):
-        mark(p, at(-x, y, 0.052), name, high)
-    mark(p, at(-5.62, 2.25, 0.052), "ride", 0.42)
+        mark(p, at(-x, y, 0.052), name, high, laid=True)
+    mark(p, at(-5.62, 2.25, 0.052), "ride", 0.42, laid=True)
     p.done()
 
 
@@ -1250,22 +1272,63 @@ def railed(z):
     return (*RAIL, z)
 
 
-def bay(k):
-    return (0, 0, 4 + 8 * k, 0)
+def bay(k, yaw=0):
+    return (0, 0, 4 + 8 * k, yaw)
 
 
+def on_slope(z):
+    """As halls/mill_hall.gd stands a shoulder: x along the hall, y up the slope, z in."""
+    up_, along = Vector((8.0, 11.0, 0)).normalized(), Vector((0, 0, -1))
+    return Matrix.Translation((-20.0, 19.0, z)) @ Matrix((along, up_, along.cross(up_))).transposed().to_4x4()
+
+
+def leaning(k, s=-1):
+    """A slope in bay k, on the left, or for s 1 on the right: the same turned half round the middle of the bay."""
+    z = 4 + 8 * k
+    return on_slope(z) if s < 0 else at(0, 0, z, 180) @ at(0, 0, -z) @ on_slope(z)
+
+
+# Which roof and which slope stands in which bay is said in halls/mill_hall.gd, and is the same here, or cloth would be thrown away that shows.
+ROOF = (("Crown", 0), ("CrownOld", 180), ("Crown", 180), ("CrownTorn", 0), ("Crown", 0), ("CrownOld", 0), ("Crown", 180), ("CrownNew", 0), ("CrownOld", 180), ("Crown", 0), ("CrownTorn", 180), ("Crown", 180))
+LEFT = "Cloth Window Shut Bare Window Window Patch Window Shut Cloth Window Solid".split()
+RIGHT = "Solid Cloth Bare Cloth Solid Bare Cloth Solid Cloth Bare Solid Cloth".split()
+
+
+def rings():
+    """The frames the roof lies on, that hide what is over them. They are the hall's own, from sides.py, and are not saved with these."""
+    ring()
+    one = bpy.data.objects["Frame"]
+    one.name = "FrameCopy"
+    for k in range(13):
+        ob = one if k == 0 else bpy.data.objects.new("FrameCopy", one.data)
+        if k:
+            bpy.context.scene.collection.objects.link(ob)
+        ob.matrix_world = TO_BLENDER @ at(0, 0, 8 * k) @ TO_BLENDER.inverted()
+
+
+def roofs(name):
+    """Where one kind stands, the first of them well inside."""
+    out = [bay(k, yaw) for k, (n, yaw) in enumerate(ROOF) if n == name]
+    return out[1:] + out[:1]
+
+
+def slopes(name):
+    out = [leaning(k, s) for s, row in ((-1, LEFT), (1, RIGHT)) for k, n in enumerate(row) if n == name]
+    return out[1:] + out[:1]
+
+
+ASIDE = (0, 0, 160, 180)  # a second leaf, for what is on one of the two only: it must throw no shade on the one that is painted, for that is both
 STANDS = {
     "Belt": [railed(4 + 8 * k) for k in (1, 0, 2, 3, 4, 6)], "BeltClamp": [railed(44)], "BeltEnd": [railed(92)],
     "Magnets": [railed(12), railed(4), railed(20), railed(44)], "MagnetsLoose": [railed(28)], "MagnetsFew": [railed(92)],
     "RailHang": [railed(16), railed(8), railed(24), railed(40), railed(48), railed(88)], "RailSway": [railed(24), railed(48)],
     "RailPlank": [railed(45.4)], "RailStop": [railed(1.2)],
-    "Crown": [bay(4), bay(0), bay(9)], "CrownTorn": [bay(3)], "CrownOld": [bay(5)], "CrownNew": [bay(7)], "RoofPipes": [bay(4), bay(3), bay(5), bay(7)],
-    "ShoulderSolid": [on_slope(92)], "ShoulderCloth": [on_slope(4), on_slope(76)], "ShoulderBare": [on_slope(28)], "ShoulderPatch": [on_slope(52)],
-    "ShoulderWindow": [on_slope(12), on_slope(36), on_slope(84)], "ShoulderShut": [on_slope(20)],
+    **{n: roofs(n) for n in ("Crown", "CrownTorn", "CrownOld", "CrownNew")}, "RoofPipes": [bay(k) for k in (4, 0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11)],
+    **{"Shoulder" + n: slopes(n) for n in ("Solid", "Cloth", "Bare", "Patch", "Window", "Shut")},
     "LightBar": [(-9, 26, 28, 0), (9, 26, 36, 0)], "LightBarOut": [(-9, 26, 20, 0)], "LightBarOne": [(9, 26, 76, 0)],
     "Crane": [(0, 24, 44, 0)], "Hook": [(-4, 23.4, 44, 0)], "Runway": [(15, 22.83, 36, 0), (15, 22.83, 28, 0), (-15, 22.83, 44, 180)], "Festoon": [(15, 22.83, 28, 0)],
     "BridgeHanger": [(2.87, 11.4, 67, 0), (-2.87, 11.4, 67, 0)], "BridgeUnder": [(2, 11.4, 67, 0), (6, 11.4, 67, 0)], "BridgeEnd": [(16, 11.4, 67, 0), (-16, 11.4, 68.62, 180)],
-    "EndWallOpen": [(0, 0, 95.6, 180)], "BlastLeaf": [(0, 0, 96.8, 180)], "BlastWicket": [(0, 0, 96.8, 180)], "BlastRubs": [(0, 0, 96.8, 180)],
+    "EndWallOpen": [(0, 0, 95.6, 180)], "BlastLeaf": [(0, 0, 96.8, 180), ASIDE], "BlastWicket": [ASIDE], "BlastRubs": [ASIDE],
 }
 MOVES = ("BlastLeaf", "BlastWicket", "BlastRubs", "Hook")
 FIXED = tuple(n for n in STANDS if n not in MOVES)
@@ -1288,7 +1351,8 @@ def main(out):
     marks_of("over")
     for make in (belt, magnets, rail_hung, rail_plank, rail_stop, crowns, roof_pipes, shoulders, windows, lamps, crane, hook, runway, festoon, bridge_bits, far_end, leaf, wicket):
         make()
-    finish(out, STANDS, FIXED, PAGES, eyes(), {"end": 0.0}, eyes_of=lambda ob: [*eyes(), (0, -99, 3)], taken=())
+    rings()
+    finish(out, STANDS, FIXED, PAGES, eyes(), {"end": 0.0}, eyes_of=lambda ob: [*eyes(), (0, -99, 3)], backs=False, small=("shadow",))
 
 
 if __name__ == "__main__":

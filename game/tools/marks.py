@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|seats|fronts|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock|boards|carried]
+python game/tools/marks.py <folder with the fonts> [over|landing|sides|mills|seats|fronts|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock|boards|carried]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
