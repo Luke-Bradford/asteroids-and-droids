@@ -204,5 +204,39 @@ LEAVES OUT    Ovals pressed in plate. A belt. A box with no way in.
 - FIXED: sizes and places of everything that is walked on, stood under or bumped into; the ore pipe; `leaves` and how they slide; the crane's hook and where the rubble's chain hangs; the lamps' places and switches; the two lamps under the rail (from job B); all solids.
 - Little of this is ever nearer than five metres: spend the page on edges, splices, letters and dirt, not on fine grain. Three or four drawings of a bay, not one.
 
+### Job H, written out: the Parasol's deck and her linen room
+
+Now: `parasol_deck.py`, `parasol_left.py`; pictures `tour/ward/p01arrive.png` to `p07racks.png`. What each thing on it is stands in `2026-12-27-the-bright.md` and holds. This is what the pictures do not yet say.
+It is one pale plate as big as a field under a black sky, with small things a long way apart, and nothing tells you that people were carried over it, or that a light has gone round it for a hundred years.
+
+```
+NAME          The top deck. The nurses said "upstairs".
+WHAT IT DOES  Lets people walk from the lock to the ward and the stem in the open, in the shade.
+REAL TRADE    The outside of a station today: cloth-covered shields in panels a person can lift off, handrails on short posts in two rows along every way that is used, sockets to stand in, lines clipped along the rails, and numbers on
+              everything, because from up close every panel is like the next. Only walking on it with feet that hold to steel is invented.
+HOW           A steel road, 1.6 m wide, goes from the lock to the stem, from the stem to the rail, and along the rail to the ward door. Beside the road it is not steel: it is quilted cloth over a grit shield, laced panel to panel, a
+              hand's depth higher than the road, with frames showing through it as low ridges every 2.4 m. Hatches, vents and standpipes come up through collars.
+WHY SO        Steel all over was twice the weight and rang in every ward.
+WHO MINDED IT Whoever had the watch at the stem, once a watch, along the line, with a hand on it.
+A HUNDRED YEARS LATER   Between 20 and 50 m from the stem the light has gone over it 10 million times: the cloth there is brown, stiff and split, and under every split the next sheet shines. Inside 20 m it is as white as it was made. The edge
+              between the two is an arc, as sharp as if drawn with a compass, and it runs over road, rail, trolley and wall alike. Where something stood in the light all that time its shadow is still white behind it, and where a thing has
+              been moved since, its shape is left.
+              The road is worn bright by feet down its middle. Twenty-four beds went over it in one day: two thin lines beside the bright one, and scuffs where they turned at the rail.
+THE PLAYER    Finds the way by hand and by lamp. Reads the arc, and knows before the light comes round where it will be.
+SEEN FROM 20 M   White ground in low quilted fields with a dull steel path through it, posts and a line along it, and a brown country beyond a curved edge.
+SEEN FROM 1 M    Lacing. A torn grommet. A panel's number, sewn on. A boot's scuff in brown dust that has never been blown away.
+LEAVES OUT    One flat plate. Speckle. Paint in stripes. Anything dropped and just lying there: nothing falls here, so what is loose is tied or gone.
+```
+
+- **The wall of the ward and the stem's screen** get what such walls are made of: cloth laced over frames, or folded plate with a seam you can follow, hand holds, vents, the shutters' grips in a row with the line that nurses followed. PARASOL stays, larger than a person, worn from
+  the brown side in.
+- **The linen room** is black from end to end in `p07racks`. A lamp in it must find pale cloth: forty slots, five sheets in sleeves, blankets folded square, names, and the bleached stripe under the seam in the roof. Draw the rack as a rack (uprights, runners worn by sleeves, a stop at the
+  back), not as a grid.
+- **The dark deck**: a droid's lamp and the shade's faint glow are all there is within 20 m, and it should still read as white ground. Say how it is lit (`parasol_deck` layer, `MillParasol*`), and weigh it as the hall's dark now is: black below 11 %.
+- **The far view stays right**: `Copy` stands for this deck from afar and is put away when somebody is on it; its colours must meet the new ones, arc and all.
+- FIXED: every place in the table "Measured", all in `mill_parasol*.gd`, `mill_glare*`, what a hand holds and what casts the shaft's shadow (walls, alcoves, rail, trolley), solids and walking height on the road; the quilt may be higher than the deck only where nobody is asked to walk, and
+  a foot that steps on it must not catch. The plays `q:*` and rules `glare`, `ward_*` say whether it holds.
+- Not more than 120,000 triangles more on the whole deck; cloth panels come in four drawings and are told apart by where they lie.
+
 ## 7. When is it done
 15 of 20 by a reader who has not seen it before, no zero, measured on every picture; pictures from the reader's own places (`tour/`), plus one from a metre away and one from the far end. Then the hall's light is baked again with everything in it, and the usual checks.
