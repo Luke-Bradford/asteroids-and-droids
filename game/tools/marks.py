@@ -1248,26 +1248,26 @@ def shaft():
 def melt():
     """What is written in the Pour of Long Tom: whose bank is which, what goes past in the pipes, the last nine heats, and where soot and boots went."""
     for k in range(1, 8):
-        yield f"rib{k}", words([str(k)], STENCIL, 190, CREAM, much=0.30 + 0.03 * k, spread=4)
+        yield f"rib{k}", words([str(k)], STENCIL, 190, CREAM, much=-0.10 + 0.02 * k, spread=4)
     rows = ["HEAT   IN    OUT   BARS  FOR", "2261  06:10  07:31   4   HARROW", "2262  07:50  09:04   4   HARROW", "2263  09:20  10:37   4   PLAIN JANE", "2264  13:05  14:22   4   PLAIN JANE", "2265  14:40  15:55   4   HARROW",
             "2266  16:15  17:31   4   HARROW", "2267  05:55  07:20   4   ODD FELLOW", "2268  07:45  09:02   4   ODD FELLOW", "2269  09:20  10:40   2+  HOLD", "2270  11:10"]
-    yield "heats", words(rows, HAND, 60, (40, 42, 48), gap=1.32, much=0.18)
+    yield "heats", words(rows, HAND, 60, (40, 42, 48), gap=1.32, much=-0.6)
     yield "heathead", plate(["The Pour, heats this month"], CREAM, BLACK, 44, "HEAT BOOK", much=0.10)
     yield "dry", plate(["In the sun since 06:00. Goes in after 11.", "Wet scrap killed two at Kessock."], YELLOW, BLACK, 40, "NOT DRY", much=0.15)
     yield "bank1", plate(["Capacitor bank 1  1000 kVAr", "Let it stand 10 min before you open it"], YELLOW, BLACK, 40, "BANK 1", much=0.12)
     yield "bank2", plate(["Capacitor bank 2  1000 kVAr", "Let it stand 10 min before you open it"], YELLOW, BLACK, 40, "BANK 2", much=0.24)
-    yield "bank3", words(["cans to the homes", "14 of 40  taken 6 may"], HAND, 74, (44, 42, 38), much=0.25)
+    yield "bank3", words(["cans to the homes", "14 of 40  taken 6 may"], HAND, 74, (44, 42, 38), much=-0.4)
     yield "hot", arrow("WATER 98 C, TO THE WINGS", (52, 60, 62), CREAM, 52)
     yield "cold", arrow("WATER 41 C, FROM THE WINGS", (52, 60, 62), CREAM, 52)
     yield "argon", arrow("ARGON 4 BAR", YELLOW, BLACK, 52)
-    yield "drained", words(["drained 8 may", "both sides"], HAND, 74, (44, 42, 38), much=0.25)
+    yield "drained", words(["drained 8 may", "both sides"], HAND, 74, (44, 42, 38), much=-0.4)
     yield "swl", plate(["Safe load 5 t", "Proved 8 t   HW-2"], (150, 152, 150), BLACK, 40, None, much=0.2)
     for k in (1, 2, 3):
         yield f"burnt{k}", charred(k * 11)
     yield "rail", plate(["Safe load 1 t on this rail"], CREAM, BLACK, 44, None, much=0.2)
     yield "maker", plate(["Cold hearth furnace 4 t  3000 kW", "Tay Forge, Dundee  2258"], (150, 152, 150), BLACK, 36, "CH-4", much=0.12)
     yield "winchplate", plate(["Hoist winch 4.2 kW  gear 186:1", "Rope 110 mm  320 m"], (150, 152, 150), BLACK, 36, "W-1", much=0.16)
-    yield "spoons", words(["put them back"], HAND, 80, (44, 42, 38), much=0.25)
+    yield "spoons", words(["put them back"], HAND, 80, (44, 42, 38), much=-0.4)
     yield "bricks", words(["TRENCH  LEADS UNDER"], STENCIL, 84, BLACK, much=0.4, spread=3)
     yield "pit", words(["OPEN PIT"], STENCIL, 150, BLACK, much=0.45, spread=4)
     for k in (1, 2, 3):
@@ -1280,6 +1280,8 @@ def melt():
         yield f"trail{k}", trailed(k + 40)
     for k in (1, 2, 3):
         yield f"drift{k}", dusted(k + 50)
+    for k, (n, uf, heat) in enumerate((("B1-04", 212, 1187), ("B2-31", 208, 1192), ("B1-17", 215, 1187), ("B3-09", 211, 1204), ("B2-22", 209, 1190), ("B1-38", 214, 1201), ("B3-26", 210, 1188))):
+        yield f"can{k}", plate([f"{uf} uF   1.2 kV", f"proved  no. {heat}{(k * 37) % 90 + 10}"], (150, 152, 150) if k % 3 else (168, 160, 138), BLACK, 34, n, much=0.06 + 0.05 * (k % 3))
 
 
 def trailed(seed, w=800, h=300):
@@ -4155,7 +4157,98 @@ def overhead():
     yield "halfout", words(["half out", "for mill 2", "clamp stays"], HAND, 86, chalk, much=0.12)
 
 
+def struck_out(seed, w=300, h=130):
+    """A number crossed through by whoever gave that sheet another."""
+    q, img = random.Random(seed), Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    a = words([str(q.randrange(11, 99))], STENCIL, 96, (58, 54, 47), much=0.55, spread=3)
+    img.alpha_composite(a, ((w - a.width) // 2, (h - a.height) // 2))
+    d = ImageDraw.Draw(img)
+    for k in range(2):
+        d.line([(18 + q.randrange(12), h * 0.62 - k * 22 + q.randrange(-6, 6)), (w - 20 - q.randrange(14), h * 0.42 - k * 18 + q.randrange(-6, 6))], fill=(34, 32, 29, 220), width=7)
+    return img
+
+
+def arrow_back(text, ground=GREEN, ink=WHITE, size=54, much=0.08):
+    """As arrow(), for a thing that is to the left."""
+    f = font(BOLD, size)
+    w, h = f.getbbox(text)[2] + size * 3, int(size * 1.5)
+    img = Image.new("RGBA", (w, h), (*ground, 255))
+    d = ImageDraw.Draw(img)
+    d.text((size * 2.5, size * 0.02), text, font=f, fill=(*ink, 255))
+    x = size * 2
+    d.polygon([(x, h * 0.36), (x - size * 0.9, h * 0.36), (x - size * 0.9, h * 0.12), (x - size * 1.7, h * 0.5), (x - size * 0.9, h * 0.88), (x - size * 0.9, h * 0.64), (x, h * 0.64)], fill=(*ink, 255))
+    return worn(img, much)
+
+
+def soles(seed, w=620, h=440):
+    """Boots in dry grit: each sole pressed down, darker for its shadow, with a rim pushed up round it."""
+    q, dark, pale = np.random.default_rng(seed), Image.new("L", (w, h), 0), Image.new("L", (w, h), 0)
+    for k in range(5):
+        cx, cy, turn = 80 + k * 112 + q.normal(0, 8), h / 2 + (62 if k % 2 else -62) + q.normal(0, 12), q.normal(0, 7)
+        one, rim = Image.new("L", (200, 200), 0), Image.new("L", (200, 200), 0)
+        for img, grow, v in ((rim, 7, 190), (one, 0, 235)):
+            d = ImageDraw.Draw(img)
+            d.rounded_rectangle((38 - grow, 66 - grow, 122 + grow, 124 + grow), 27 + grow, fill=v), d.rounded_rectangle((116 - grow, 72 - grow, 166 + grow, 120 + grow), 18 + grow, fill=v)
+        d = ImageDraw.Draw(one)
+        for i in range(8):  # cleats
+            d.rectangle((44 + i * 10, 68, 47 + i * 10, 122), fill=120)
+        dark.paste(255, (int(cx - 100), int(cy - 100)), one.rotate(turn, Image.BICUBIC)), pale.paste(255, (int(cx - 100), int(cy - 100)), rim.rotate(turn, Image.BICUBIC))
+    a, b = (np.asarray(i.filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255 for i in (dark, pale))
+    ragged = np.clip((noise(w, h, 26, 4) - 0.30) * 4, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.where(a[..., None] > 0.35, np.array([62, 57, 49]), np.array([150, 142, 126]))
+    img[..., 3] = np.maximum(a * 0.85, np.clip(b - a, 0, 1) * 0.22) * ragged * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def keep_back(seed, w=1240, h=40):
+    """Four metres of a painted line on a floor that is walked over."""
+    img = Image.new("RGBA", (w, h), (*YELLOW, 255))
+    a = np.asarray(img).astype(np.float32)
+    n = noise(w, h, 70, 5) * 0.6 + noise(w, h, 9, 2) * 0.4 + np.linspace(0, 1, h)[:, None] * 0.0
+    gone = np.clip((np.roll(noise(w, h, 260, 2), seed * 97, 1) - 0.45) * 2.4, 0, 0.5)
+    a[..., 3] *= np.clip((n - 0.36 - gone) * 7, 0, 1) * 0.86
+    a[..., :3] *= (0.55 + 0.35 * noise(w, h, 60))[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def casting():
+    """What is written on the walls, the slips and the floor of the Pour: numbers, days, what to keep back from, and who hung what."""
+    ink, chalk = (48, 45, 40), (188, 186, 176)
+    for k in range(1, 97):
+        yield f"n{k}", words([str(k)], STENCIL, 96, ink, much=0.28 + 0.03 * (k % 9), spread=3)
+    for k in (1, 2):
+        yield f"struck{k}", struck_out(k + 5)
+    for k, n in ((1, 9), (2, 5), (3, 7)):
+        a = np.asarray(tally(n)).copy()
+        a[..., :3] = chalk
+        yield f"tally{k}", Image.fromarray(a).crop((0, 0, 60 + n * 66, 220))
+    yield "cooling", words(["2268 HOT till 14:00", "2269 leave it"], HAND, 74, chalk, much=-0.4)
+    yield "off", words(["pipe behind here", "back Thurs. or ask Ro"], HAND, 74, chalk, much=-0.4)
+    yield "frame", words(["LT 14-3 P"], STENCIL, 90, CREAM, much=0.45, spread=3)
+    yield "winchman", plate(["Look down the shaft before you wind", "Two rings: stop. One: up. Three: down"], CREAM, BLACK, 40, "HOIST", much=0.07)
+    yield "spares", words(["beaten + clean", "4 new ones, then no more"], HAND, 74, chalk, much=-0.4)
+    yield "wayout", arrow_back("LADDER TO THE WALK", GREEN, WHITE, 52)
+    yield "dross", plate(["Knock spoons off HERE", "Not on the floor"], CREAM, BLACK, 42, None, much=0.08)
+    yield "rank", plate(["100 heats, then in the pot", "Chalk it when you put it back"], CREAM, BLACK, 42, "TROUGHS", much=0.06)
+    yield "trench", words(["TRENCH  LEADS UNDER"], STENCIL, 84, BLACK, much=0.4, spread=3)
+    yield "openpit", words(["OPEN PIT"], STENCIL, 150, BLACK, much=0.45, spread=4)
+    yield "standoff", words(["KEEP BACK", "WHILE IT RUNS"], STENCIL, 120, YELLOW, gap=1.05, much=0.55, spread=4)
+    yield "walkload", plate(["3 persons and 2 slips. No more"], CREAM, BLACK, 44, None, much=0.07)
+    yield "cross", words(["X"], HAND, 260, chalk, much=-0.4)
+    yield "runout", words(["run-out 3 may", "Ade's boot"], HAND, 84, chalk, much=-0.4)
+    for k, t in enumerate(("IIII IIII II  62", "88 last", "new apr", "41")):
+        yield f"cast{k + 1}", words([t], HAND, 80, chalk, much=-0.4)
+    for k in (1, 2, 3):
+        yield f"line{k}", keep_back(k)
+    for k in (1, 2):
+        yield f"feet{k}", scuffed().resize((400, 296), Image.LANCZOS)
+    for k in (1, 2):
+        yield f"trod{k}", soles(k + 60)
+
+
 SHEETS = {
+    "casting": (casting, 4096, 1408),
     "over": (overhead, 4096, 2048),
     "decks": (decks, 2048, 1024),
     "landing": (landing, 2048, 2048),

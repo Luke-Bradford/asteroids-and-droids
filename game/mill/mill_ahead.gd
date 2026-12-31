@@ -11,7 +11,7 @@ extends Node
 const EACH := 4000
 ## What is read from the disk for each place, on other threads, before anything is made of it: folders under assets/models, and single files.
 const READS := {
-	"yards": ["yards", "tom", "shaft", "shaft_skins", "pour", "melt", "melt_skins", "homes", "homes_skins", "berths", "res://assets/marks/shaft.png", "res://assets/marks/melt.png"],
+	"yards": ["yards", "tom", "shaft", "shaft_skins", "pour", "melt", "melt_skins", "casting", "homes", "homes_skins", "berths", "res://assets/marks/shaft.png", "res://assets/marks/melt.png", "res://assets/marks/casting.png", "res://assets/marks/casting_plan.png"],
 	"cold": ["kettle", "kettle_aft", "mess", "aft", "kettle_out", "res://assets/marks/kettle_out.png", "res://assets/marks/aft.png", "res://assets/marks/mess.png", "res://mill/crust.png", "res://mill/crust_n.png", "res://mill/crust_orm.png"],
 	"bright": ["parasol", "parasol_hull", "parasol_deck", "parasol_ground", "parasol_left", "ward", "ward_shell", "sitter", "res://assets/marks/parasol_deck.png", "res://assets/marks/parasol_left.png", "res://assets/marks/ward.png", "res://assets/marks/ward_shell.png", "res://assets/marks/sitter.png", "res://assets/textures/parasol_hull/light.webp", "res://assets/textures/parasol_hull/marks.png", "res://assets/textures/parasol_hull/page.webp"],
 	"gate": ["ring", "weigh_house", "res://assets/marks/weigh.png"],

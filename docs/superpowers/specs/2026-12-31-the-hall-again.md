@@ -238,5 +238,48 @@ LEAVES OUT    One flat plate. Speckle. Paint in stripes. Anything dropped and ju
   a foot that steps on it must not catch. The plays `q:*` and rules `glare`, `ward_*` say whether it holds.
 - Not more than 120,000 triangles more on the whole deck; cloth panels come in four drawings and are told apart by where they lie.
 
+### Job I, written out: the Pour
+
+Now: `melt.py`, `mill_pour.gd`; pictures `other1/y04pour.png` to `y07wall.png`. What is in it, the wagon, the four troughs, the door, the long window and the winch are settled in `2026-12-26-the-yards.md` ("The Pour from within") and hold. This is what the pictures do not yet say.
+It is a box with one good machine in the middle. Six bays of wall are one bay six times, the floor is one plate many times, and nothing in the room knows that iron has been open in it for a hundred years.
+
+**The sums, before the cards.** The open melt is 1.7 m² at about 1,600 °C. Iron at that heat gives off 5 to 8 Pa of its own vapour, and in a vacuum nothing holds it back: 14 to 22 kg an hour for every square metre, so **some 25 to 35 kg of every heat boils off and lands in this room**. It goes in straight lines, as light
+does. On a side wall that is 3 to 4 thousandths of a millimetre a heat, most of it between 4 and 9 m up, where the wall can look down into the pot; hardly any below 1.5 m; three times as much on whatever hangs straight above. In a thousand heats it is over 3 mm thick and begins to come away in leaves, and leaves that fall in the pot spoil the metal.
+*Real:* furnaces that melt in a vacuum have the same crust and must be scraped of it, and machines that lay metal on glass in a vacuum are lined with loose shields, taken out when the crust begins to flake. An old lamp bulb goes brown and then grey for the same reason. *Stretched:* only the size of the room.
+*Checked and thrown out:* a wall burnt by the melt's heat. At 10.7 m it gets 360 W a square metre, a quarter of what sunlight gives. Paint does not burn at that. The brown on the walls is iron, not scorch. **Scorch is real only on the hearth, on the pit's lip and on the flue over the pot.**
+
+```
+NAME          The Pour. The shields in it are "slips": you slip one off, you slip one on.
+WHAT IT DOES  Melts, pours downward into four troughs, lets four bars set, lifts them out, stacks them.
+REAL TRADE    Two trades in one room. The casting bay of a steelworks: a pit, a dry floor nobody is allowed to wet, moulds standing in a rank to cool and to be looked at, sand to catch what is spilt, a walk along the wall above the heat. And the vacuum coater's
+              chamber: loose sheets over everything the metal can see. Invented: no air, so no smoke, no rust, no roar.
+HOW           The walls are frames with the services behind and plain steel plate in front up to a person's reach. From there to the roof the lining is slips, one metre by 2.75, each on two hooks along its top edge, in tiers that overlap like slates. A heat is
+              74 minutes. When a slip sheds leaves it is unhooked from the walk, handed down, beaten flat and clean outside, and hung again wherever there is a gap. So their numbers are out of order.
+WHY SO        Scraping a wall takes a crew a week with the pot cold. Changing a slip takes two people one heat.
+WHO WORKED IT Four: at the coil's board, at the skimmer, at the wagon, at the long window. And the shield hand, who went round after them, one bay a week.
+A HUNDRED YEARS LATER   The bloom. Pale green-grey at a person's height, straw at three metres, brown at four, dull grey iron above that, and it lies only where the pot can be seen. Every pipe, frame and bracket has kept its own shadow, clean and sharp-edged, on the wall
+              behind it, and all the shadows point away from the pot. Where a thing was taken away its shadow stays. New slips are pale among brown ones. Some have curled off their lower hook. Three are gone.
+THE PLAYER    Sees which way every shadow points and finds the pot by it. The slip that is clean says somebody was here late.
+SEEN FROM 20 M   A room dark brown-grey above and pale green below, as if filled from the top; one torn flue of black sheets over the pot; a walk along one side.
+SEEN FROM 1 M    Chalk marks of heats. A slip's number, struck out and painted again. A leaf of grey iron, thin as paper, curling off an edge.
+LEAVES OUT    Soot, rust, drips, glow. Ladles: metal here falls straight from the pot, nobody carries it. Chains hung about for effect. A crane. Scorched wall paint.
+```
+
+- **The flue.** Over the pot the roof is a round hole into the turning arm. What went straight up was to go up there, and not on the lamps and the rail: so three rings of slips, rolled, hang under the hole, 4 m across, down to 7 m over the floor. They got three times what the walls got and the heat besides, and nobody could reach them with the pot full.
+  Black, curled, two hanging by one corner, half the lowest ring gone, a gap where the works' rope goes through. The rail for the bars passes 0.25 m outside it. **This is the room's outline.**
+- **The walk.** On the side of the troughs a gallery runs 5 m up from the third bay to the window wall and down its ladder. From here slips and lamps are changed and the shield hand looked into the pot. The wall under it is clean: it stands in the walk's shadow.
+- **The rank.** Under the walk six spare troughs stand on end against the wall, 3 m tall, strapped back. A trough lasts about a hundred heats before its face crazes; then it goes back in the pot as metal. One place empty. One cracked from top to bottom, with a chalk cross.
+- **Six bays on each side, six different days' work.** Toward the bars' stack: rubbed bright by bars at knee height. Skimmer: plate taking splashes, tools under it. Rank. Window: the watch's hooks. By the winch: the board. By the bins: dented where the basket swung. One bay open: frames, and two pipes lagged and strapped, and the ship's own number on the frame.
+- **The floor.** Long plates laid along the hall, not chequer: tread only at the pit's lip, the lever and the wagon's crew. Around the pit a shallow tray of dry grit, held by a curb, to catch spills: metal on bare plate sticks to it and takes the plate with it. It has the last rake marks in it. No wind. Spatter lies in it as flat grey tears, largest nearest the
+  pot. Three lanes are worn down to steel: pit to stack, bins to pot, window to lever.
+- **What two readings added.** A cooling bed by the stack: old rails on edge, four bars on them, one crooked, so that iron touches iron along a line and no more (a real cooling bank is just that). A slip on two timbers where slips were beaten, its crust half off, and the leaves that came off it lying about and along the feet of the walls.
+  The pot is as dirty as the walls are: iron that boiled off the melt sits on its wraps, posts, jaws and rim, brown thinning to nothing at the pit's edge, a broken crust on the lip and ten runs that froze on their way down. It is condensed metal, not soot: nothing burnt there. Each bar shows where it was pulled, and is rusty where it was cut.
+  Each lead goes into the bank through a flange with six bolts; every can has its own number.
+- **Heat goes out** through the roof and the flue to the sky and into the arm's iron; the floor under the grit keeps a slab of iron blocks. Bars on the stack stand on edge with a hand between them, because they shine their heat at each other.
+- **The light.** Lamps hang under the walk and at the ribs, pointing where hands were: pit, stack, rank, lever. One is dead. What is between them is dark and can still be read. The bloom takes light: the top half of the room is darker than the lower, and that is right.
+
+FIXED: `MillPour`, `MillTurn` constants, `pour.py`'s solids; the pot, spout, dogs, cans, baskets, winch, windlass, wagon, door, window, trench, leads and everything the plays touch; walking height; the works' rope and the rail with its hoist; the good things already there: the banks over the pot, the winch, the frozen bent bar, the heat book.
+MEASURES: frames every 5.533 m from x -13.80; wall face 10.73 m from the middle; roof beams 11.70; slips 1.00 × 2.75; walk 5.0 up, 1.20 deep (0.65 clear of the ribs), rail 1.08; troughs 3.04 long, 0.34 wide; flue 2.0 from the middle, 12.0 down to about 7.3; tray's curb 0.034, so that a foot slides over. Not more than 200,000 triangles more, two pages of 4096 more, no shared planes.
+
 ## 7. When is it done
 15 of 20 by a reader who has not seen it before, no zero, measured on every picture; pictures from the reader's own places (`tour/`), plus one from a metre away and one from the far end. Then the hall's light is baked again with everything in it, and the usual checks.

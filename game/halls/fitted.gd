@@ -131,6 +131,8 @@ func of(what: String, page: String, across: float) -> Material:
 		for part: String in ["colour", "under"]: if p.has(part): m.set_shader_parameter(part, Vector3(p[part][0], p[part][1], p[part][2]))
 		for part: String in ["metres", "rough", "metal", "sheen", "bump", "grain", "wear", "chips", "dirt", "walked"] + (["bleaches"] if _shaft else []): if p.has(part): m.set_shader_parameter(part, p[part])
 		if p.has("walked") and _from.ends_with("/landing/"): m.set_shader_parameter("footways", PackedVector4Array(WAYS)); m.set_shader_parameter("footways_many", WAYS.size())
+		# And in the Pour, how much iron has settled on it.
+		if p.get("sewn", "") == "cast" and ResourceLoader.exists(_from + page + "_bloom.png"): m.set_shader_parameter("bloom", Pages.read(_from + page + "_bloom.png")); m.set_shader_parameter("told", true)
 		# What a skin with a shader of its own asks for besides: numbers, and pictures by where they are in assets.
 		for part: String in p.get("with", {}): m.set_shader_parameter(part, Pages.read("res://assets/" + p.with[part]) if p.with[part] is String else p.with[part])
 	_made[key] = m; return m
