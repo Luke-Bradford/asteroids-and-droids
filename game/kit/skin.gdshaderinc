@@ -61,7 +61,7 @@ uniform float rime = 0.0;                    // how cold it is, 0 to 1: so far h
 uniform vec3 rime_from[5]; uniform float rime_reach = 0.4; // past two metres it is not frost but a crust
 uniform float frost = 0.0;                   // hoar just laid down on bare metal, 0 to 1: at its edges first, then all over
 #if defined(PLAN) || defined(FALLEN)
-const vec3 DUST = vec3(0.206, 0.186, 0.152);  // skin, cloth and paint, a hundred years dry
+const vec3 DUST = vec3(0.196, 0.183, 0.158);  // skin, cloth and paint, a hundred years dry
 #endif
 #ifdef FALLEN
 uniform float fallen = 0.8;                  // how much dust lies on what looks up of it
@@ -257,7 +257,7 @@ void fragment() {
 	float trod = went * smoothstep(1.02, 1.35, light + (far.b - 0.35) * 0.35 + (near.r - 0.25) * 0.3 + (went - 0.7) * 0.3);
 	lost = max(lost, trod * 0.75); r = mix(r, r * 0.72, went); col *= mix(1.0, 1.18, went);
 #ifdef PLAN
-	vec4 trod_ = texture(plan, vec2((lies_at.x + 7.0) / 14.0, (lies_at.z + (lies_at.y > 3.0 ? 14.0 : 8.0)) / 22.0)); vec4 fine_ = textureGrad(age, at * 2.1 + own, dx * 2.1, dy * 2.1);
+	float seam_ = 0.0; vec4 trod_ = texture(plan, vec2((lies_at.x + 7.0) / 14.0, (lies_at.z + (lies_at.y > 3.0 ? 14.0 : 8.0)) / 22.0)); vec4 fine_ = textureGrad(age, at * 2.1 + own, dx * 2.1, dy * 2.1);
 	float thin = smoothstep(0.10, 0.60, trod_.r + (far.b - 0.35) * 0.08);
 	float fine_px = max(fwidth(lies_at.x), fwidth(lies_at.z)); vec2 lie_ = lies_at.xz; // scoured in lines, the way things were pushed
 	float lines_ = mix(0.5, grit(vec2(lie_.x + lie_.y * 0.22 + (near.b - 0.35) * 0.008, lie_.y - lie_.x * 0.22) * vec2(150.0, 3.1)) * 0.42 + grit(vec2(lie_.x + lie_.y * 0.34 + (near.b - 0.35) * 0.012, lie_.y - lie_.x * 0.34 + 3.1) * vec2(63.0, 1.9)) * 0.28 + fine_.b * 0.22 + tossed(floor(vec2(lie_.x * 420.0 + lie_.y * 92.0, lie_.y * 5.0 - lie_.x))) * 0.10, smoothstep(0.018, 0.004, fine_px));
@@ -293,7 +293,10 @@ void fragment() {
 		float px_ = max(fwidth(lies_at.x), fwidth(lies_at.z)); float row_ = floor(lies_at.z + 8.0); vec2 in_ = vec2(mod(lies_at.x + 7.0 + mod(row_, 2.0), 2.0), fract(lies_at.z + 8.0)); float up_ = smoothstep(0.8, 0.95, nrm.y) * laid;
 		vec2 side_ = min(in_, vec2(2.0, 1.0) - in_); float pressed = 0.0018 + 0.0070 * smoothstep(0.15, 0.7, trod_.r) * smoothstep(0.15, 0.55, near.b + fine_.b * 0.4); // where boots went they pressed dirt into them
 		float gap_ = (1.0 - smoothstep(pressed, pressed * 1.6 + 0.0004 + px_, min(side_.x, side_.y))) * min(1.0, (pressed * 2.0 + 0.0064) / max(px_, 0.0001)); col = mix(col, vec3(0.008, 0.007, 0.006), gap_ * up_ * 0.92); r = mix(r, 0.95, gap_ * up_);
-		float nth_ = clamp(round((in_.x - 0.055) / 0.315), 0.0, 6.0); float off_it = length(vec2(in_.x - 0.055 - nth_ * 0.315, side_.y - 0.050)); float there_ = min(1.0, 0.02 / max(px_, 0.0001)) * up_; float gone_ = step(0.96, tossed(vec2(nth_ + 7.0 * floor((lies_at.x + 7.0 + mod(row_, 2.0)) * 0.5), row_ * 2.0 + step(0.5, in_.y))));
+		// One edge of each plate stands a hair proud and is rubbed bright; the dust sinks into the gap.
+		float near_ = min(in_.x, in_.y); float lip_ = smoothstep(pressed, pressed + 0.0015 + px_ * 0.5, near_) * (1.0 - smoothstep(pressed + 0.0045, pressed + 0.0075 + px_, near_)) * min(1.0, 0.0065 / max(px_, 0.0001)) * up_;
+		col = mix(col, under * 0.9, lip_ * (0.25 + 0.55 * trod_.r) * smoothstep(0.15, 0.45, near.b + 0.3 * trod_.r)); seam_ = gap_ * up_;
+		float nth_ = clamp(round((in_.x - 0.055) / 0.315), 0.0, 6.0); float off_it = length(vec2(in_.x - 0.055 - nth_ * 0.315, side_.y - 0.050)); float there_ = min(1.0, 0.02 / max(px_, 0.0001)) * up_; float gone_ = step(0.90, tossed(vec2(nth_ + 7.0 * floor((lies_at.x + 7.0 + mod(row_, 2.0)) * 0.5), row_ * 2.0 + step(0.5, in_.y))));
 		float cup_ = (1.0 - smoothstep(0.0125, 0.0135 + px_, off_it)) * there_; float top_ = (1.0 - smoothstep(0.0085, 0.0092 + px_, off_it)) * (1.0 - gone_) * smoothstep(0.0026, 0.0034 + px_, off_it) * there_;
 		col = mix(col, vec3(0.010, 0.009, 0.008), cup_ * 0.9); col = mix(col, vec3(0.115, 0.112, 0.104) * mix(0.8, 1.2, near.b), top_); r = mix(mix(r, 0.9, cup_), 0.45, top_); me = mix(me * (1.0 - cup_), 0.6, top_);
 		}
@@ -388,9 +391,9 @@ void fragment() {
 #if defined(PLAN) || defined(FALLEN)
 	{ // Dust, over everything else, for it came last. It fell, so it lies on what looks up, and it throws no lamp back.
 #ifdef PLAN
-		float lies_on = trod_.a * smoothstep(0.80, 0.97, nrm.y);
+		float lies_on = trod_.a * smoothstep(0.80, 0.97, nrm.y) * (1.0 - 0.72 * seam_);
 #else
-		float lies_on = fallen * smoothstep(0.50, 0.92, looks_up) * (1.0 - 0.45 * m.r);
+		float lies_on = fallen * smoothstep(0.50, 0.92, looks_up) * (1.0 - 0.85 * smoothstep(0.15, 0.6, m.r));
 		float rubbed_ = rubbed * exp(-pow((lies_at.x - rubbed_at) / rubbed_wide, 2.0)); lies_on *= 1.0 - rubbed_; float bared = rubbed_ * smoothstep(0.18, 0.80, near.b * 0.7 + m.r * 0.6 + rubbed_ * 0.25); col = mix(col * mix(1.0, 0.7, rubbed_), under, bared * 0.85); r = mix(r, 0.42, rubbed_ * 0.6); me = mix(me, 0.6, bared);
 #endif
 		float seen_ = max(length(dx), length(dy)); float clumps = mix(0.5, grit(at / 0.0055) * 0.6 + grit(at / 0.021) * 0.4, smoothstep(0.020, 0.003, seen_));

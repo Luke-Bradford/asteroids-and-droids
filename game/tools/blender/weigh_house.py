@@ -215,6 +215,14 @@ def rack():
             for s in (-1, 1):
                 nut(p, at(x + s * 0.055, 0.020, q - s * 0.050), 0.010)
         p.box("wh_frame", at(5.95, 0.12, q), (0.64, 0.045, 0.030), 0.004)
+    for q in (-6.0, -3.9, -1.8):  # welded, each leg to its foot and to what it carries
+        for x in (5.60, 6.30):
+            for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                c, d = Vector((x + a * 0.040, 0, q + b * 0.040)), Vector((b, 0, a)) * 0.036
+                p.tube("wh_weld", c + d + Vector((0, 0.022, 0)), c - d + Vector((0, 0.022, 0)), 0.0065, 6)
+        for x in (5.60 + 0.040, 6.30 - 0.040):
+            for y in (0.0965, 0.1435):
+                p.tube("wh_weld", Vector((x, y, q - 0.014)), Vector((x, y, q + 0.014)), 0.0055, 6)
     for n, z in ((20, -5.35), (40, -4.1), (60, -2.6)):
         mark(p, at(x0 + 0.005, 0.448, z, -90), f"rack{n}", 0.062)
     for z, n in ((-5.3, "drag1"), (-4.1, "drag2"), (-2.6, "drag1"), (-3.4, "drag2")):
@@ -265,6 +273,13 @@ def window():
         p.box("wh_frame", w @ at(-X + 2 * k, (LINED + PEN) / 2, -0.006), (0.12, PEN - LINED, 0.012), 0.003)
     p.box("wh_sill", w @ at(0, G + 0.485, -0.12), (14.0, 0.030, 0.30), 0.006)  # rubbed bare where they leaned on it
     p.box("wh_frame", w @ at(0, 9.2 - 0.03, -0.12), (14.0, 0.060, 0.26), 0.006)
+    for k in range(9):  # its sheets meet behind the posts of the glass and half way between, each joint under a strip
+        x = -7.0 + 1.75 * k
+        if abs(x) > 6.9 or x == 3.5:  # there the plate is whole, for what is written on it
+            continue
+        p.box("wh_strip", w @ at(x, G + 0.245, 0.0025), (0.060, 0.420, 0.005), 0.0015)
+        for y in (0.085, 0.245, 0.405):
+            stud(p, w @ at(x, G + y, 0.005), 0.0065)
     for k in range(5):
         x = -X + 3.5 * k
         c = min(X - 0.08, max(-X + 0.08, x))
@@ -335,7 +350,7 @@ def seat():
             p.box("steel", m @ at(s * 0.17, y, -0.352), (0.05, 0.03, 0.012), 0.003)
     # A blanket folded over the back of it: it was never warm by the glass.
     way = [(-0.050, 0.66), (-0.052, 0.82), (-0.050, 1.00), (-0.040, 1.09), (-0.018, 1.122), (0.012, 1.126), (0.036, 1.105), (0.050, 1.03), (0.054, 0.92), (0.056, 0.80)]
-    rows, n = [], 14
+    rows, n = [], 26
     for i in range(n + 1):
         u = i / n
         inner, outer = [], []
@@ -343,8 +358,8 @@ def seat():
             a, b = way[max(0, j - 1)], way[min(len(way) - 1, j + 1)]
             o = Vector((0, b[0] - a[0], a[1] - b[1])).normalized()  # away from the chair, as (x, y, z)
             t, hang = j / (len(way) - 1), abs(j / (len(way) - 1) - 0.5) * 2
-            fold = 0.006 * hang * (math.sin(u * 17 + t * 1.5) + 0.6 * math.sin(u * 37 + 2))
-            fat = 0.016 * min(1.0, min(u, 1 - u) * 12 + 0.45)
+            fold = 0.022 * (0.25 + 0.75 * hang) * noise.noise(Vector((u * 4.6 + t * 0.9, t * 1.3, 4.4))) + 0.009 * hang * noise.noise(Vector((u * 11.0 - t * 1.7, t * 2.1, 9.1)))
+            fat = 0.024 * min(1.0, min(u, 1 - u) * 12 + 0.45)
             c = Vector((-0.04 + (u - 0.5) * 0.40 * (1 + 0.04 * math.sin(t * 7)), y + 0.018 * hang ** 3 * math.sin(u * 4 + (0 if t < 0.5 else 2.4)), z)) + o * (fold + 0.007)
             inner.append(m @ (c + Vector((0, 0, -0.335))))
             outer.append(m @ (c + o * fat + Vector((0, 0, -0.335))))

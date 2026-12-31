@@ -18,24 +18,16 @@ OUT = Path(__file__).resolve().parents[1] / "assets/marks/weigh_plan.png"
 DOOR, PAN1, PAN2 = (0.0, -8.4), (-2.2, -1.6), (-0.4, 5.4)
 WAYS = [  # through which places, how many times, how far apart
     ([DOOR, (-0.1, -6.6), (-1.0, -4.0), (-2.0, -2.3), PAN1], 900, 0.17),          # what goes out is brought to the pan
-    ([DOOR, (0.5, -6.6), (2.6, -5.4), (4.7, -4.8), (4.85, -3.6)], 70, 0.26),      # to the rack
-    ([(4.85, -5.7), (4.9, -4.2), (4.85, -2.4)], 190, 0.17),                       # along it
+    ([(4.85, -5.7), (4.9, -4.2), (4.85, -2.4)], 420, 0.12),                       # along it
     ([(4.8, -3.4), (2.4, -2.6), (-0.6, -1.9), PAN1], 620, 0.17),                  # stones carried from the rack to the pan
-    ([(4.9, -2.3), (5.6, -1.4), (6.25, -1.0)], 120, 0.16),                        # and to the shaker
     ([(4.0, 2.9), (4.0, 1.7), (3.0, 0.2), (0.4, -1.1), PAN1], 760, 0.17),         # goods out of the pen
-    ([DOOR, (0.8, -6.0), (2.6, -2.4), (3.7, 0.4), (4.0, 1.9), (4.0, 3.0)], 90, 0.28),
     ([(4.0, 1.6), (4.0, 2.6), (3.0, 4.2), (1.0, 5.2), PAN2], 520, 0.19),
-    ([PAN2, (-2.6, 5.9), (-4.4, 6.8), (-5.1, 7.35)], 150, 0.22),                  # to the bolt
-    ([(-0.9, -3.2), (-0.8, -2.0), (-0.7, -0.6)], 110, 0.26),                      # where one stood to look up at the reed
-    ([(6.2, 0.3), (6.25, 1.5)], 120, 0.18), ([(6.2, 1.1), (5.0, 1.45), (4.0, 1.5)], 110, 0.2),  # the sender's place, and from there to the bars
-    ([(-6.0, -6.8), (-5.9, -3.0)], 60, 0.4), ([DOOR, (-1.6, -7.2), (-5.4, -6.2)], 60, 0.30),    # to what was stacked along the wall
-    ([(2.0, 7.35), (-2.0, 7.4)], 90, 0.28), ([(6.2, 3.0), (6.2, 7.2)], 60, 0.3),
+    ([PAN2, (-2.6, 5.9), (-4.4, 6.8), (-5.1, 7.35)], 330, 0.14),                  # to the bolt
 ]
 UP = [  # on the gallery: from where a sleeve set one down, to the chair, to the slate, along the rail
-    ([(-3.2, 4.4), (-1.6, 5.4), (-0.4, 6.2)], 200, 0.22), ([(0.2, 6.5), (1.2, 7.1), (1.9, 7.3)], 220, 0.18), ([(-3.2, 4.4), (-3.4, 3.2), (-4.9, 2.5)], 170, 0.18),
-    ([(-6.2, 2.45), (-3.4, 2.4), (-1.2, 2.42), (2.0, 2.45), (5.0, 2.5)], 170, 0.10), ([(0.0, 6.2), (-0.8, 3.6), (-1.3, 2.5)], 160, 0.2), ([(0.0, 6.3), (3.6, 6.6), (5.8, 7.1)], 60, 0.35),
+    ([(-3.2, 4.4), (-1.6, 5.4), (-0.4, 6.2)], 380, 0.13), ([(0.2, 6.5), (1.2, 7.1), (1.9, 7.3)], 330, 0.13), ([(-3.2, 4.4), (-3.4, 3.2), (-4.9, 2.5)], 330, 0.13),
+    ([(-6.2, 2.45), (-3.4, 2.4), (-1.2, 2.42), (2.0, 2.45), (5.0, 2.5)], 330, 0.08), ([(0.0, 6.2), (-0.8, 3.6), (-1.3, 2.5)], 330, 0.13),
     ([(-0.40, 6.35), (0.0, 6.48), (0.40, 6.35)], 420, 0.10),  # and before the chair, whose feet were never still
-    ([(0.5, 6.1), (1.9, 6.6), (3.4, 7.2)], 150, 0.2),          # from the chair to the hooks
 ]
 STOOD = [  # what stood there when the sweeping had stopped, and was taken away at the very end: x, z, wide, long, how far turned; nought long is round
     (-6.12, -6.55, 1.20, 0.80, 3), (-6.05, -5.55, 1.20, 0.80, -4), (-5.35, -3.05, 0.58, 0.0, 0), (-6.10, -2.75, 0.58, 0.0, 0), (-6.02, 0.75, 0.90, 0.62, 11),
@@ -149,7 +141,7 @@ WENT = [  # and the last few who went about in it when it lay already: each step
     ([(-0.35, -7.7), (-1.5, -6.6), (-4.3, -5.6), (-5.3, -4.6), (-5.5, -4.2)], 0.03), ([(-5.2, -4.4), (-4.0, -3.4), (-2.9, -2.4)], 0.08),                       # to the three names, and to the pan
     ([(0.4, -7.6), (2.4, -5.6), (4.3, -2.6), (5.9, -0.9), (6.2, -0.75)], 0.13), ([(5.8, -1.0), (4.9, 0.3), (4.2, 1.6)], 0.18),                                 # to the shaker, and to the gate
     ([(3.6, 3.0), (2.4, 5.6), (3.4, 6.7), (4.6, 6.4)], 0.08), ([(-1.6, 6.6), (-3.6, 7.0), (-5.0, 7.3)], 0.03),                                                  # in the pen: to the stones, and to the bolt
-    ([(-5.8, 9.0), (-3.0, 9.6), (-1.0, 11.2), (-0.7, 12.4)], 0.08), ([(0.7, 12.0), (2.6, 10.9), (5.2, 9.2)], 0.23), ([(3.2, 13.2), (1.2, 12.6), (0.5, 12.2)], 0.13),  # up there
+    ([(-5.8, 9.0), (-4.4, 9.3), (-3.4, 10.0)], 0.08), ([(0.7, 12.0), (2.6, 10.9), (5.2, 9.2)], 0.23), ([(3.3, 13.1), (1.2, 12.6), (0.5, 12.2)], 0.10),  # up there
 ]
 
 
@@ -185,8 +177,8 @@ def dusted(red, green):
     x, z = (xx + 0.5) / SX - 7.0, (zz + 0.5) / SZ - 8.0
     house = z < 8.0
     wall = np.where(house, np.minimum(np.minimum(x + 7, 7 - x), np.minimum(z + 8, 8 - z)), np.minimum(np.minimum(x + 7, 7 - x), 16 - 2 - z + 0.0))
-    ragged = cloud(0.9, 4)
-    a = 0.60 + 0.50 * (ragged - 0.5) + 0.50 * np.exp(-np.maximum(wall, 0) / (0.22 + 0.30 * ragged))
+    ragged, frayed, crumbs = cloud(0.9, 4), cloud(0.10, 3), cloud(0.22, 4)
+    a = 0.62 + 0.20 * (ragged - 0.5) + 0.50 * np.exp(-np.maximum(wall, 0) / (0.22 + 0.30 * ragged))
     x0, z0, x1, z1 = UNDER
     a = np.maximum(a, 0.96 * np.clip(np.minimum(np.minimum(x - x0, x1 - x), np.minimum(z - z0, z1 - z)) / 0.30, 0, 1))
     a *= 1 - np.clip((red - 0.10) / 0.42, 0, 1) ** 0.8 * 0.97
@@ -194,8 +186,9 @@ def dusted(red, green):
         t = np.radians(turn)
         u, v = (x - sx) * np.cos(t) + (z - sz) * np.sin(t), -(x - sx) * np.sin(t) + (z - sz) * np.cos(t)
         d = np.maximum(np.abs(u) - wide / 2, np.abs(v) - long / 2) if long else np.hypot(u, v) - wide / 2
-        inside = np.clip(0.5 - d / 0.012, 0, 1)
-        a = np.maximum(a, 0.62 * np.exp(-np.maximum(d, 0) / 0.05) * (d > 0)) * (1 - 0.94 * inside)  # it drifted up against it a little
+        d = d + 0.030 * (frayed - 0.5) + 0.05 * np.clip(crumbs - 0.62, 0, 1)  # its rim fell in where somebody lifted it
+        inside = np.clip(0.5 - d / 0.022, 0, 1)
+        a = np.maximum(a, 0.62 * np.exp(-np.maximum(d, 0) / 0.05) * (d > 0)) * (1 - (0.94 - 0.34 * crumbs) * inside)  # it drifted up against it a little
     a *= 1 - 0.95 * steps(x, z)
     return np.clip(a, 0.03, 1.0)
 

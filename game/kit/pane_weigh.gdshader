@@ -40,8 +40,8 @@ vec3 from_lamps(vec3 p, vec3 n) {
 void fragment() {
 	vec3 in_ = in_house; vec3 d = normalize(in_ - eye_there); vec2 at = in_.xy;
 	float side = 1.75 - abs(mod(at.x + WIDE, 3.5) - 1.75); float low = at.y - 5.53; float high = 9.13 - at.y; float rim = min(side, min(low, high));
-	vec4 a = texture(age, at * 0.23 + 0.31); vec4 b = texture(age, at * 1.3); vec4 run = texture(age, vec2(at.x * 1.9, at.y * 0.10));
-	float dirt = 0.20 + 0.34 * exp(-max(rim, 0.0) / 0.16) + 0.30 * exp(-max(low, 0.0) / 0.55) + (a.a - 0.35) * 0.45 + (run.b - 0.4) * 0.12 + (b.b - 0.4) * 0.12;
+	vec4 a = texture(age, at * 0.23 + 0.31); vec4 b = texture(age, at * 1.3); vec4 smear = texture(age, at * vec2(0.62, 0.41) + 0.7); // nothing ran down it, for nothing was ever wet
+	float dirt = 0.20 + 0.34 * exp(-max(rim, 0.0) / 0.16) + 0.30 * exp(-max(low, 0.0) / 0.55) + (a.a - 0.35) * 0.45 + (smear.b - 0.4) * 0.14 + (b.b - 0.4) * 0.12;
 	float clean = max(max(wiped(at, vec2(-0.62, 5.74), 0.86, 0.10), wiped(at, vec2(0.50, 5.70), 0.80, 0.05)), wiped(at, vec2(-1.02, 5.92), 0.62, -0.35) * 0.7);
 	dirt = clamp(dirt * (1.0 - 0.88 * clamp(clean, 0.0, 1.0)), 0.0, 1.0) * dusty;
 	vec3 here = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 house = here - in_;

@@ -54,9 +54,9 @@ def plates(p, rects, y, seed, mat="wh_deck"):
 
 def eye(p, w):
     """Where a pan is lifted by: a cup, and a bar across it to take a hook."""
-    p.lathe("wh_steel", w, [(0.062, 0.0006), (0.050, 0.0006), (0.049, -0.002)], 18)
-    p.lathe("shadow", w, [(0.049, -0.0002), (0, -0.0002)], 18)
-    p.box("wh_steel", w @ at(0, 0.0008, 0), (0.094, 0.0030, 0.017), 0.001)
+    p.lathe("wh_eye", w, [(0.0565, 0.0006), (0.0500, 0.0006)], 24)
+    p.lathe("shadow", w, [(0.0500, 0.0004), (0, 0.0004)], 24)
+    p.box("wh_eye", w @ at(0, 0.0004, 0), (0.098, 0.0016, 0.014), 0)
 
 
 def floor(pivot):
