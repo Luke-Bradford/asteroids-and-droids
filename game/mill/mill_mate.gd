@@ -25,6 +25,11 @@ var body := CharacterBody3D.new()
 var legs := MillClimb.new()
 var walker: DroidModel
 var lamp := SpotLight3D.new()
+const LAMP := 4.0
+## How much of it the sun leaves to be seen, and how long until that is asked again.
+var _left_of_it := 1.0
+var _would_leave := 1.0
+var _asks := 0.0
 var _capsule := CollisionShape3D.new()
 var _shape := ""
 var _coated := false
@@ -52,7 +57,7 @@ func setup(g: MillGame, which: int) -> void:
 	game = g; who = which; add_child(body); body.collision_layer = 0; body.collision_mask = 0; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; _capsule.disabled = true; body.add_child(_capsule)
 	walker = DroidModel.make("repair"); walker.name = "Walker"; walker.scale = Vector3.ONE * MillArms.SIZE; add_child(walker); walker.wake(true); for l: Label3D in walker.find_children("*", "Label3D", true, false): l.text = "M-%d" % (which + 1)
 	legs.setup(body); add_child(legs)
-	lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = 4.0; lamp.shadow_enabled = true; lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; add_child(lamp)
+	lamp.spot_angle = 34; lamp.spot_range = 24; lamp.spot_attenuation = 0.9; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; add_child(lamp)
 	var c := CylinderMesh.new(); c.top_radius = 0.0022; c.bottom_radius = 0.0022; c.height = 1.0; c.radial_segments = 6; var hot := StandardMaterial3D.new(); hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; hot.albedo_color = Color(1.0, 0.78, 0.55) * 3.2; c.material = hot; _beam.mesh = c; _beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _beam.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_beam)
 	add_child(_sparks); _sparks.setup(); leave()
 
@@ -115,6 +120,8 @@ func show_as(dt: float) -> void:
 		if _given > 0.0 and palm != Vector3.INF: put_hand(_left(), palm + Vector3(0, MillArms.LIES, 0), _given)
 	if _pads > (0.35 if climbs() else 0.8): _pads = 0.0; game.air.at("pad%d" % randi_range(1, 3), p, 0.10 if climbs() else 0.35, 1.7 if climbs() else 1.0, 7.0)
 	var look := stance * Basis(Vector3.RIGHT, _pitch); lamp.visible = lit; lamp.transform = Transform3D(look, p + (stance * Vector3(0, 0.36, -0.34) if climbs() else Vector3(0, 1.12, 0) + stance * Vector3(0, 0, -0.78))); _torch(dt, lamp.position + look * Vector3(0.10, -0.08, -0.05))
+	_asks -= dt; if _asks <= 0.0: _asks = 0.2; _would_leave = game.left_of(lamp)
+	_left_of_it = move_toward(_left_of_it, _would_leave, dt * 1.5); lamp.light_energy = LAMP * _left_of_it
 
 
 func _left() -> Dictionary: return walker.arms[0] if (walker.arms[0].upper as Node3D).position.x < 0.0 else walker.arms[1]

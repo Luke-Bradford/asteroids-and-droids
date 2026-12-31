@@ -1293,15 +1293,24 @@ func _sun_at(p: Vector3) -> bool:
 	return _bare > 0.0 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + sun.global_basis.z * 400.0, 1, [body.get_rid()])).is_empty()
 
 
+## Whether it is on what a lamp is pointed at.
+func _sun_where(l: SpotLight3D) -> bool:
+	if not parasol.here() and _bare == 0.0: return false
+	var p := l.global_position; var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - l.global_basis.z.normalized() * LAMP_LOOKS, 1, [body.get_rid()]))
+	return not hit.is_empty() and _sun_at(hit.position + hit.normal * 0.06)
+
+
+## How much of the other's lamp is left to see, by the same rule as one's own.
+func left_of(l: SpotLight3D) -> float:
+	return lerpf(1.0, lerpf(1.0, LAMP_IN_SUN, float(_sun_at(l.global_position))) * lerpf(1.0, LAMP_ON_SUN, float(_sun_where(l))), lee.lets)
+
+
 ## Whether it is on whoever looks, and on what the lamp is pointed at: asked a few times a second.
 func _feels_sun(dt: float) -> void:
 	var glare := 1.0 if _crew < 0.5 else Commons.GLARE * float(Commons.sun_seen(camera.global_position - view.crew.position)); if glare != _glare: _glare = glare; (world.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("glare", glare)
 	_asks -= dt
 	if _asks <= 0.0:
-		_asks = 0.2; _in_sun = _sun_at(camera.global_position); _falls_there = false; var p := lamp.global_position
-		if parasol.here() or _bare > 0.0:
-			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - lamp.global_basis.z.normalized() * LAMP_LOOKS, 1, [body.get_rid()]))
-			if not hit.is_empty(): _falls_there = _sun_at(hit.position + hit.normal * 0.06)
+		_asks = 0.2; _in_sun = _sun_at(camera.global_position); _falls_there = _sun_where(lamp)
 	_on_sun = move_toward(_on_sun, float(_falls_there) * lee.lets, dt * 1.5)
 	_sunned = move_toward(_sunned, float(_in_sun) * lee.lets, dt * 1.5)
 
