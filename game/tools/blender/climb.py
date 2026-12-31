@@ -395,7 +395,7 @@ def foot(p):
     for x in (-0.0055, 0.0055):
         p.pipe("s6_hose", [(x, -0.0300, 0.0370), (x, -0.0220, 0.0400), (x * 0.8, -0.0130, 0.0350), (x * 0.8, -0.0130, 0.0270)], 0.0020, 0.006, 5)
     # The pot it stands in, and the pole in the middle, that rubs on the deck.
-    p.lathe("s6_steel", at(0, deck, 0), [(0.0420, 0.0050), (0.0420, 0.0166), (0.0400, 0.0186), (0.0290, 0.0190)], 20)
+    p.lathe("s6_steel", at(0, deck, 0), [(0.0420, 0.0050), (0.0420, 0.0216), (0.0400, 0.0236), (0.0290, 0.0240)], 20)
     p.lathe("s6_shoe", at(0, deck, 0), [(0, 0.0025), (0.0100, 0.0025), (0.0110, 0.0004), (0.0270, 0.0004), (0.0275, 0.0030), (0.0400, 0.0030), (0.0420, 0.0050)] if not p.far else [(0, -0.0010), (0.0230, -0.0010), (0.0240, 0.0040), (0.0360, 0.0044), (0.0420, 0.0060)], 14)
     for k, long in enumerate(TOES):
         t, spread, n = at(0, deck, 0, -k * 60), 25.5 if k in (0, 1, 5) else 24.0, 1 if p.far else 3
@@ -406,24 +406,25 @@ def foot(p):
 
         def sector(a, b, y, cut=0.0):
             return rim(a, y, cut)[::-1] + rim(b, y, cut)
-        # The iron, its upper edge taken off all round, and most in front, where it lands.
-        skin(p, "s6_shoe", [sector(0.0440, long, 0.0004)] + [sector(0.0440, long + 0.0004, 0.0100)] * (not p.far) + [sector(0.0452, long - 0.0055, 0.0162, 0.0014)])
+        # The iron, its upper edge taken off all round, and most in front, where it lands. It is a thick casting: the magnet needs it, and the ship's
+        # loose deck plates are drawn as much as 18 mm above what the game stands on.
+        skin(p, "s6_shoe", [sector(0.0440, long, 0.0004)] + [sector(0.0440, long + 0.0004, 0.0190)] * (not p.far) + [sector(0.0452, long - 0.0055, 0.0252, 0.0014)])
         # A plate on it that takes the knocks, painted, on two screws. One is a spare that never was.
         mat = "s6_yellow" if k != 2 else "s6_oxide"
-        plate_ = [sector(0.0480, long - 0.0085, 0.0160, 0.0040), sector(0.0484, long - 0.0092, 0.0188, 0.0044)]
+        plate_ = [sector(0.0480, long - 0.0085, 0.0250, 0.0040), sector(0.0484, long - 0.0092, 0.0278, 0.0044)]
         skin(p, mat, plate_, ends=False)
         _shut(p, mat, plate_[-1])
         wide = (long - 0.02) * math.sin(math.radians(spread)) - 0.0110
         for s in (-1, 1):
-            head(p, t @ at(s * wide, 0.0189, -long + 0.0180), 0.0028)
+            head(p, t @ at(s * wide, 0.0279, -long + 0.0180), 0.0028)
         # A web up to the hinge, two ears on the pot, a pin, and the leaf that lifts the toe when the coil lets go.
-        flank_ = [(0.0400, 0.0100), (0.0390, 0.0230), (0.0440, 0.0262), (0.0500, 0.0252), (long - 0.0220, 0.0185), (long - 0.0220, 0.0150)] if not p.far else [(0.0400, 0.0100), (0.0420, 0.0260), (long - 0.0220, 0.0170)]
+        flank_ = [(0.0400, 0.0190), (0.0390, 0.0310), (0.0440, 0.0342), (0.0500, 0.0332), (long - 0.0220, 0.0275), (long - 0.0220, 0.0240)] if not p.far else [(0.0400, 0.0190), (0.0420, 0.0340), (long - 0.0220, 0.0260)]
         pierced(p, "s6_steel", t @ at(0, 0, 0, 90), flank_, [], 0.0060, 0.0, "s6_steel")
         for s in (-1, 1) if not p.far else ():
-            pierced(p, "s6_steel", t @ at(s * 0.0072, 0, 0, 90), [(0.0390, 0.0170), (0.0400, 0.0258), (0.0470, 0.0258), (0.0488, 0.0215), (0.0430, 0.0110)], [], 0.0046, 0.0, "s6_steel")
-        p.lathe("s6_bright", t @ at(0, 0.0215, -0.0438, 0, 0, 90), [(0, -0.0125), (0.0036, -0.0122), (0.0036, 0.0122), (0, 0.0125)], 6)
+            pierced(p, "s6_steel", t @ at(s * 0.0072, 0, 0, 90), [(0.0390, 0.0250), (0.0400, 0.0338), (0.0470, 0.0338), (0.0488, 0.0295), (0.0430, 0.0190)], [], 0.0046, 0.0, "s6_steel")
+        p.lathe("s6_bright", t @ at(0, 0.0295, -0.0438, 0, 0, 90), [(0, -0.0125), (0.0036, -0.0122), (0.0036, 0.0122), (0, 0.0125)], 6)
         if k % 2 == 0 and not p.far:
-            line = [(0.0362, 0.0250), (0.0410, 0.0282), (0.0520, 0.0272), (0.0590, 0.0212), (0.0625, 0.0190)]
+            line = [(0.0362, 0.0330), (0.0410, 0.0362), (0.0520, 0.0352), (0.0590, 0.0302), (0.0625, 0.0280)]
             skin(p, "s6_bright", [[t @ Vector((x + (0.0118 if k else -0.0118), y + d, -z)) for x, d in ((-0.0030, 0), (0.0030, 0), (0.0030, 0.0010), (-0.0030, 0.0010))] for z, y in line])
 
 
@@ -896,6 +897,8 @@ def husk():
         for q, name, high_ in ((lie @ at(-0.1700, 0.0100, 0.0930, -90), "c2", 0.0480), (lie @ at(0.1700, 0.0100, 0.0930, 90), "c2", 0.0480)):
             over_it(p, q, name, high_, (1, 1), 0.0006, 0.05)
         settle_dust(p)
+        # And under its tail, now on top, one that somebody has wiped with a thumb.
+        over_it(p, lie @ at(0, -0.1100, 0.1880, 0, 90) @ at(0, 0, 0, 0, 0, -90), "c2", 0.0480, (2, 2), 0.0010, 0.05)
     return p
 
 
