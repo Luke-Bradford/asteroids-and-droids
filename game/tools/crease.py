@@ -2,14 +2,16 @@
 across it, sharp at the bottom, a square of old folds every three quarters of a metre, and its coat cracked pale along the worst of them. It is
 what the Kettle is wrapped in (tools/blender/kettle_out.py). Drawn here, from nothing.
 
-python game/tools/crease.py      writes assets/textures/kt_crease/{diff,nor,arm}.jpg, a square of 3 m that repeats
+And what is painted on her, that grit has been coming at for as long: chalky, and pitted all over, each pit with a pale lip.
+
+python game/tools/crease.py      writes assets/textures/kt_crease/{diff,nor,arm}.jpg, a square of 3 m that repeats, and kt_pitted, one of 1.6 m
 """
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-OUT, SIZE, WIDE = Path(__file__).resolve().parent.parent / "assets" / "textures" / "kt_crease", 2048, 3.0
+TEXTURES, SIZE, WIDE = Path(__file__).resolve().parent.parent / "assets" / "textures", 2048, 3.0
 DOT = WIDE / SIZE
 rng = np.random.default_rng(31)
 high, sharp = np.zeros((SIZE, SIZE), np.float32), np.zeros((SIZE, SIZE), np.float32)
@@ -55,17 +57,28 @@ for _ in range(30):
                rng.choice((-1, 1, 1)) * rng.uniform(0.0022, 0.0075), rng.normal(0, 0.55), rng.choice((0, 0, 0, 0, 0.5)))
 for _ in range(110):  # what is too stiff to crease only rolls
     crease(rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi), rng.uniform(0.6, 1.9), rng.uniform(0.030, 0.075), rng.choice((-1, 1)) * rng.uniform(0.005, 0.013), rng.normal(0, 0.12), 0)
-for _ in range(260):
+for _ in range(620):
     crease(rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi), rng.uniform(0.05, 0.26), rng.uniform(0.0050, 0.0120), rng.choice((-1, 1)) * rng.uniform(0.0002, 0.0011), rng.normal(0, 1.2), 0)
 high += cloud(128) * 0.010 + cloud(32) * 0.0016
 weave = rng.normal(0, 1, high.shape).astype(np.float32)
-weave = (weave + np.roll(weave, 1, 0) + np.roll(weave, 1, 1)) * 0.00004
+weave = (weave + np.roll(weave, 1, 0) + np.roll(weave, 1, 1)) * 0.00006
+# So that a hole in it goes no further, a thicker thread every 12 mm both ways.
+k = np.arange(SIZE)
+threads = np.maximum(*np.meshgrid(*(np.where(k % 8 == 0, 1.0, np.where(k % 8 == 1, 0.55, 0.0)) * (0.75 + 0.25 * rng.random(SIZE)) for _ in "xy"))).astype(np.float32)
+weave += threads * 0.00016
 
-gx, gy = (np.roll(high + weave, -1, 1) - np.roll(high + weave, 1, 1)) / (2 * DOT), (np.roll(high + weave, -1, 0) - np.roll(high + weave, 1, 0)) / (2 * DOT)
-n = np.dstack([-gx, gy, np.ones_like(gx)])
-n /= np.linalg.norm(n, axis=2, keepdims=True)
-OUT.mkdir(parents=True, exist_ok=True)
-Image.fromarray(((n * 0.5 + 0.5) * 255).astype(np.uint8)).save(OUT / "nor.jpg", quality=94)
+
+def save(name, high, dot, tone, rough, shade):
+    """`high` in metres, one every `dot`; `tone` three deep, `rough` and `shade`, 0 to 255."""
+    gx, gy = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) / (2 * dot), (np.roll(high, -1, 0) - np.roll(high, 1, 0)) / (2 * dot)
+    gx, gy = (0.40 * np.tanh(g / 0.40) for g in (gx, gy))  # no fold so steep that the lamp beside one's eye could miss a side of it
+    n = np.dstack([-gx, gy, np.ones_like(gx)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    out = TEXTURES / name
+    out.mkdir(parents=True, exist_ok=True)
+    for file, a in (("nor", (n * 0.5 + 0.5) * 255), ("diff", tone), ("arm", np.dstack([shade, rough, np.zeros_like(rough)]))):
+        Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(out / f"{file}.jpg", quality=94)
+    print("wrote", out, "slopes", round(float(np.abs(gx).mean()), 3), round(float(np.percentile(np.abs(gx), 98)), 3))
 
 
 def soft(a, r):
@@ -79,8 +92,22 @@ def soft(a, r):
 low = np.clip((soft(soft(high, 9), 9) - high) / 0.0022, -1, 1)  # how far down in a crease it is
 dirt = np.clip(low, 0, 1) ** 1.2
 crack = sharp * np.clip(0.4 + cloud(16) * 2.4, 0, 1)
-tone = 176 * (1 + cloud(256) * 0.10 + cloud(64) * 0.07 + cloud(8) * 0.03) * (1 - 0.09 * dirt) * (1 + 0.05 * np.clip(-low, 0, 1)) + crack * 16
-Image.fromarray(np.clip(np.dstack([tone, tone * (0.992 - 0.02 * dirt), tone * (0.975 - 0.05 * dirt)]), 0, 255).astype(np.uint8)).save(OUT / "diff.jpg", quality=93)
-rough = np.clip(158 + cloud(64) * 50 + cloud(8) * 18 + dirt * 26 + crack * 40 - np.clip(-low, 0, 1) * 22, 0, 255)
-Image.fromarray(np.dstack([np.clip(254 - dirt * 90, 0, 255), rough, np.zeros_like(rough)]).astype(np.uint8)).save(OUT / "arm.jpg", quality=93)
-print("wrote", OUT, "slopes", round(float(np.abs(gx).mean()), 3), round(float(np.percentile(np.abs(gx), 98)), 3))
+tone = 176 * (1 + cloud(256) * 0.16 + cloud(64) * 0.10 + cloud(16) * 0.08 + cloud(8) * 0.09 + rng.normal(0, 0.022, high.shape)) * (1 - 0.20 * dirt) * (1 + 0.09 * np.clip(-low, 0, 1)) * (1 + 0.075 * threads) + crack * 22
+rough = 158 + cloud(64) * 50 + cloud(8) * 18 + dirt * 26 + crack * 40 - np.clip(-low, 0, 1) * 22
+save("kt_crease", high + weave, DOT, np.dstack([tone, tone * (0.992 - 0.02 * dirt), tone * (0.975 - 0.05 * dirt)]), rough, 254 - dirt * 90)
+
+# Paint, and what has hit it.
+DOT = 1.6 / SIZE
+high, bare, lip = cloud(8) * 0.00010 + cloud(64) * 0.0011, np.zeros((SIZE, SIZE), np.float32), np.zeros((SIZE, SIZE), np.float32)
+for x, y, r in zip(rng.uniform(0, SIZE, 26000), rng.uniform(0, SIZE, 26000), np.minimum(0.00055 * rng.power(2.5, 26000) ** -1.0, 0.0065)):
+    reach = int(r * 2.4 / DOT) + 2
+    k = np.arange(-reach, reach + 1)
+    d = np.hypot(*np.meshgrid(k - x % 1, k - y % 1)) * DOT / r
+    at = np.ix_((k + int(y)) % SIZE, (k + int(x)) % SIZE)
+    high[at] -= (np.clip(1 - d * d, 0, 1) * 0.30 * r - np.exp(-((d - 1.15) / 0.28) ** 2) * 0.07 * r).astype(np.float32)
+    bare[at] = np.maximum(bare[at], np.clip(1.4 - d * 1.4, 0, 1))
+    lip[at] = np.maximum(lip[at], np.exp(-((d - 1.35) / 0.45) ** 2))
+lip *= 1 - bare
+chalk = cloud(256) * 0.11 + cloud(64) * 0.07 + cloud(16) * 0.07 + cloud(4) * 0.10 + rng.normal(0, 0.026, high.shape)
+tone = 172 * (1 + chalk) * (1 - 0.42 * bare) * (1 + 0.13 * lip)
+save("kt_pitted", high, DOT, np.dstack([tone, tone, tone * (1 - 0.03 * lip)]), 140 + chalk * 160 + bare * 40, 254 - bare * 70)

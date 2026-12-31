@@ -157,14 +157,15 @@ def lay(p, mat, us, ss, spot, there=None, turned=False, hem=None, flat=None):
         for i in range(len(us) - 1):
             if there and not there((us[i] + us[i + 1]) / 2, (ss[j] + ss[j + 1]) / 2):
                 continue
-            ring = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-            if turned:
-                ring.reverse()
-            f = p.bm.faces.new([vert(*q) for q in ring])
-            f.material_index, f.smooth = edge if hem and i in (0, len(us) - 2) else slot, True
-            f.normal_update()
-            p.inward.append((f, f.calc_center_median() + f.normal))
-            p.lay(f, [((-1 if turned else 1) * q[0], q[1]) for q in (flat(us[a], ss[b]) for a, b in ring)])
+            # Always cut along the same diagonal: a sheet and its own back, a few millimetres apart, would else come through one another where cloth is twisted.
+            for ring in ([(i, j), (i + 1, j), (i + 1, j + 1)], [(i, j), (i + 1, j + 1), (i, j + 1)]):
+                if turned:
+                    ring.reverse()
+                f = p.bm.faces.new([vert(*q) for q in ring])
+                f.material_index, f.smooth = edge if hem and i in (0, len(us) - 2) else slot, True
+                f.normal_update()
+                p.inward.append((f, f.calc_center_median() + f.normal))
+                p.lay(f, [((-1 if turned else 1) * q[0], q[1]) for q in (flat(us[a], ss[b]) for a, b in ring)])
     return vs
 
 
@@ -321,7 +322,7 @@ class Wrapped:
                 near = [s for s in ss if s < lo + wide * 1.5]
                 lay(p, "kt_foil", us, near, lambda u, s: lie(u, s, 0.004), turned=True)
                 for n, share in enumerate((0.80, 0.62, 0.45, 0.30)):
-                    page = lambda u, s, back=0.0, n=n, share=share: lie(u, s, back, 0.012 + 0.009 * n, share * (1 + 0.16 * noise.noise(Vector((u * 5, n * 3.0, k)))), 0.30 - 0.045 * n)
+                    page = lambda u, s, back=0.0, n=n, share=share: lie(u, s, back, 0.012 + 0.009 * n, share * (1 + 0.10 * noise.noise(Vector((u * 5, n * 3.0, k)))), 0.42 * share)
                     lay(p, "kt_foil" if n % 2 else "kt_scrim", us, near, page)
                     lay(p, "kt_foil", us, near, lambda u, s: page(u, s, 0.003), turned=True)
             # What shows in the lacing, and where it is open: the next sheet, that shines.
@@ -356,6 +357,8 @@ class Wrapped:
                 s = seam + 0.16 + (full - 0.32) * n / (studs - 1)
                 if not (skip and skip(u, s)):
                     p.lathe("kt_steel", on.where(u, s, self.off(u, s, k) + 0.005) @ at(0, 0, 0, 0, FACE), [(0.016, 0), (0.015, 0.004), (0.009, 0.007), (0, 0.008)], 8)
+            # What the lacing of two breadths leaves open between them: there one sees the ring itself.
+            shell(p, "kt_alu", on.where(u, seam, self.off(u, seam, k) - 0.055), (0.090, 0.340, 0.012), 0.012, 0.003)
             for s in (seam + 0.075, seam + full - 0.075):
                 shell(p, "kt_steel", on.where(u, s, self.off(u, s, k) + 0.010), (0.080, 0.050, 0.008), 0.010, 0.002)
 
@@ -717,10 +720,10 @@ def locker(p, m, w, h, label, ajar=0.0, side=1):
             g = [c @ Vector(((0.115 + r.uniform(-0.012, 0.012)) * math.cos(t * math.tau / 18), 0.20 * math.sin(t * math.tau / 18) + r.uniform(-0.003, 0.003), 0.012 * k + 0.016 * math.sin(t * 0.7 + k))) for t in range(19)]
             p.pipe("kt_strap", g, 0.0065, 0.0, 6)
     e = side * (w / 2 - 0.012)
-    door = m @ at(e, 0, 0.040, -ajar * side) @ at(-e, 0, 0)
-    shell(p, "kt_plate", door, (w, h, 0.032), 0.032, 0.005)
+    door = m @ at(e, 0, 0.040, ajar * side) @ at(-e, 0, 0)
+    shell(p, "kt_door", door, (w, h, 0.032), 0.032, 0.005)
     for y, hh in ((h * 0.235, h * 0.40), (-h * 0.235, h * 0.40)):  # pressed, so that it is stiff
-        shell(p, "kt_plate", door @ at(0, y, 0.018), (w - 0.17, hh, 0.014), 0.045, 0.006)
+        shell(p, "kt_door", door @ at(0, y, 0.018), (w - 0.17, hh, 0.014), 0.045, 0.006)
     for y in (-h * 0.36, 0.0, h * 0.36):
         p.tube("kt_steel", door @ Vector((e + side * 0.010, y - 0.045, 0.022)), door @ Vector((e + side * 0.010, y + 0.045, 0.022)), 0.011, 10)
         shell(p, "kt_steel", door @ at(e - side * 0.035, y, 0.0175), (0.07, 0.075, 0.006), 0.008, 0.002)
@@ -1088,7 +1091,7 @@ def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36):
         # What was under it: a last sheet, crushed on to the plate, over bars.
         a, b = spans[k], spans[k + 1]
         g0, g1 = max(y0, gone[0] - 1.6), min(y1, gone[1] + 1.6)
-        lay(p, "kt_foil", spread(a, b, 18), spread(g0, g1, max(6, round((g1 - g0) / 0.22))), lambda u, v: on(u, v, -0.105 + 0.035 * noise.noise(Vector((u * 1.7, v * 1.7, k))) + 0.04 * abs(noise.noise(Vector((u * 4, v * 4, k + 3))))))
+        lay(p, "kt_foil", spread(a, b, 18), spread(g0, g1, max(6, round((g1 - g0) / 0.22))), lambda u, v: on(u, v, -0.130 + 0.022 * noise.noise(Vector((u * 1.7, v * 1.7, k))) + 0.030 * abs(noise.noise(Vector((u * 4, v * 4, k + 3))))))
     # Over each long joint a strap with its studs, where there is cloth to either hand.
     for k in range(len(spans)):
         u = min(max(spans[k], spans[0] + 0.05), spans[-1] - 0.05)
@@ -1120,7 +1123,7 @@ def hold():
     side_of(p, Flat(at(0, TOP, MID + SIDE, 0, -90)), spans, (0.0, SIDE * 2), {k: v for k, v in BARE.items()}, 7, fine=0.4)
     side_of(p, Flat(at(0, FOOT, MID - SIDE, 0, 90)), spans, (0.0, SIDE * 2), {}, 9, fine=0.8)
     # Its two ends: what the waist goes into, and what the neck comes out of.
-    for x, yaw, hole, seed in ((X0, -90, lambda z, y: abs(z) < 3.9 and abs(y - 1.5) < 2.6, 11), (X1, 90, lambda z, y: math.hypot(z, y - 1.0) < 5.25, 13)):
+    for x, yaw, hole, seed in ((X0, -90, lambda z, y: math.dist((z, y), held_in(z, y, 0, 1.5, 7.6, 5.0, 0.62)) < 0.01, 11), (X1, 90, lambda z, y: math.hypot(z, y - 1.0) < 5.25, 13)):
         on = Flat(at(x, 0, MID, yaw))
         us = [-SIDE + SIDE * 2 * k / 5 for k in range(6)]
         for k in range(5):
@@ -1186,19 +1189,25 @@ def rag(p, r, a, b, down, out, long, n=12, rows=16, mat="kt_foil"):
     the shape it had then. `down` is the way it goes from there, `out` the way it curls."""
     a, b, down, out = Vector(a), Vector(b), Vector(down).normalized(), Vector(out).normalized()
     t = [r.uniform(0, math.tau) for _ in range(5)]
-    curl, ends = r.uniform(0.7, 1.7), [r.uniform(0.45, 1.0) for _ in range(4)]
+    curl, wide, side = r.uniform(0.7, 1.5), (b - a).length, (b - a).normalized()
+    cuts = [0.0, r.uniform(0.24, 0.40), r.uniform(0.58, 0.78), 1.0]  # it tore into three, and each lies its own way
+    us = [k / rows for k in range(rows + 1)]
+    for v0, v1 in zip(cuts, cuts[1:]):
+        m = max(3, round(n * (v1 - v0)))
+        end, own, drift, lean = r.uniform(0.5, 1.0), curl * r.uniform(0.75, 1.3), r.uniform(-0.12, 0.12), r.uniform(-0.18, 0.18)
 
-    def spot(v, u, off=0.0):
-        w = v * 3
-        k = min(2, int(w))
-        u = u * (ends[k] + (ends[k + 1] - ends[k]) * (w - k) + 0.09 * math.sin(v * 31 + t[0]) + 0.10 * noise.noise(Vector((v * 9, t[1], 0))))
-        turn = u * curl
-        q = a.lerp(b, v + 0.10 * math.sin(u * 5 + t[1]) * u) + down * long * u * math.cos(turn * 0.8) + out * long * u * math.sin(turn)
-        q += out * (0.10 * math.sin(v * 13 + u * 7 + t[2]) + 0.06 * math.sin(v * 29 - u * 17 + t[3]) + 0.10 * noise.noise(Vector((v * 6, u * long * 0.8, t[4])))) * min(1.0, u * 4) + down * 0.05 * math.sin(v * 19 + t[4])
-        return q + out * off
-    us, ss, wide = [k / n for k in range(n + 1)], [k / rows for k in range(rows + 1)], (b - a).length
-    lay(p, mat, us, ss, spot, flat=lambda u, s: (u * wide, s * long))
-    lay(p, "kt_foil", us, ss, lambda u, s: spot(u, s, -0.012), None, True, flat=lambda u, s: (u * wide, s * long))
+        def spot(w, u, off=0.0, v0=v0, v1=v1, end=end, own=own, drift=drift, lean=lean):
+            free = max(0.0, u - 0.12)
+            v = v0 + (v1 - v0) * (0.5 + (w - 0.5) * (1 - 0.30 * free))
+            u = u * end * (1 + lean * (w - 0.5) + 0.05 * noise.noise(Vector((v * 23, t[1], 0))))
+            turn, far = u * own, u * long
+            q = a.lerp(b, v) + side * drift * far * u + down * far * math.cos(turn * 0.8) + out * far * math.sin(turn)
+            lie = 0.10 * noise.noise(Vector((v * wide * 0.9, far * 0.35, t[4]))) + 0.035 * noise.noise(Vector((v * wide * 2.6, far * 0.9, t[2])))
+            return q + out * (lie * min(1.0, u * 4) + 0.22 * (w - 0.5) ** 2 * free + off)
+        ss = [k / m for k in range(m + 1)]
+        sheet = lambda w, u: (w * wide * (v1 - v0), u * long)
+        lay(p, mat, ss, us, spot, flat=sheet)
+        lay(p, "kt_foil", ss, us, lambda w, u: spot(w, u, -0.012), None, True, flat=sheet)
 
 
 def frames():
@@ -1377,15 +1386,12 @@ def tent():
     p.lathe("kt_alu", at(123.4, 1.0, MID, 90, FACE), [(3.3, 0.0), (4.2, 0.0), (4.3, 0.05), (4.3, 0.85), (4.2, 0.9), (3.3, 0.9)], 60)
     for k in range(40):
         bolt(p, at(123.4, 1.0, MID, 90, FACE) @ at(0, 0, 0, k * 9) @ at(4.05, 0.90, 0), 0.024, "kt_steel")
-    many, bent = 12, {4: 0.55, 9: 0.35}
+    many, bent = 12, {4: 0.55, 9: 0.35}  # snapped off there, and gone
     ends = {}
     for k in range(many):
         most = bent.get(k, 1.0)
         ends[k] = most
         pts = [rib(k, most * i / 14) for i in range(15)]
-        if k in bent:  # snapped, and folded back on itself
-            x, y, z = pts[-1]
-            pts += [(x - 1.6, y + (y - 1) * 0.10, z + (z - MID) * 0.10), (x - 4.2, y + (y - 1) * 0.12, z + (z - MID) * 0.12)]
         p.pipe("kt_strut", pts, 0.115, None, 12)
         inner = [(x + 0.1, 1 + (y - 1) * 0.945, MID + (z - MID) * 0.945) for x, y, z in pts[:15]]
         p.pipe("kt_strut", inner, 0.058, None, 8)

@@ -128,7 +128,11 @@ void fragment() {
 #endif
 	vec4 far = textureGrad(age, at * 0.13 + own, dx * 0.13 + soft_x, dy * 0.13 + soft_y);
 	// A picture laid edge to edge shows where it repeats, so two copies lie at different shifts and a slow noise wanders between them.
+#ifdef HUNG
+	float n = part * 7.0 + 1.3 * sin(at.x * 0.71 + 1.3 * sin(at.y * 0.53)) + 1.3 * sin(at.y * 0.83 + 1.7 * sin(at.x * 0.37)); float f = fract(n); // slower yet: across cloth a join has to be a hand wide, or it shows
+#else
 	float n = far.b * 5.0 + part * 7.0; float f = fract(n);
+#endif
 	vec2 u = at / metres + own; vec2 ux = dx / metres; vec2 uy = dy / metres;
 	vec2 one = u + shift(floor(n)); vec2 two = u + shift(floor(n) + 1.0); float mixed = smoothstep(0.35, 0.65, f);
 	// Over most of it only one of the two is seen, and looking up the other would cost as much as all the rest.

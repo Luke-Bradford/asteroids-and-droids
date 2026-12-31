@@ -3692,7 +3692,7 @@ def chafed(seed, w=620, h=460):
 
 def kettle_out():
     """The Kettle, from outside: what somebody in thick gloves and a lamp had to be told, and what grit, sun and a burst tank wrote there since."""
-    dark, pale = (44, 48, 52), (176, 174, 164)
+    dark, paper = (44, 48, 52), (150, 146, 130)  # a hundred years of sun on the paper too
     for k in range(1, 5):
         yield f"n{k}", words([str(k)], STENCIL, 420, dark, much=0.40, spread=3)
     for k in (1, 2, 3):
@@ -3704,18 +3704,18 @@ def kettle_out():
     yield "kettle", words(["KETTLE"], STENCIL, 190, dark, much=0.36, spread=2)
     yield "line", words(["LINE ON BEFORE YOU LET GO"], STENCIL, 74, dark, much=0.38, spread=2)
     yield "asleep", words(["BEDS BEHIND HERE", "NO HAMMERS"], STENCIL, 100, dark, much=0.44, spread=2)
-    yield "lock1", plate(["Lines, 4", "Lamps, 2", "Put it back wound"], CREAM, BLACK, 52, "LOCKER 1", much=0.26)
-    yield "lock2", plate(["Patches, cord, needles", "For the wrapping only"], CREAM, BLACK, 52, "LOCKER 2", much=0.34)
+    yield "lock1", plate(["Lines, 4", "Lamps, 2", "Put it back wound"], paper, BLACK, 52, "LOCKER 1", much=0.26)
+    yield "lock2", plate(["Patches, cord, needles", "For the wrapping only"], paper, BLACK, 52, "LOCKER 2", much=0.34)
     for k in (1, 2):
         yield f"palm{k}", chafed(300 + k)
     yield "rubbed", chafed(311, 760, 380)
-    yield "hatch_h1", plate(["Dish cable", "Pull 11, 12"], CREAM, BLACK, 52, "HEAD 1", much=0.24)
-    yield "hatch_h2", plate(["Mess drain"], CREAM, BLACK, 52, "HEAD 2", much=0.3)
-    yield "hatch_w", plate(["Plant, cold side", "Two hands. It kicks."], CREAM, BLACK, 52, "WAIST 4", much=0.3)
+    yield "hatch_h1", plate(["Dish cable", "Pull 11, 12"], paper, BLACK, 52, "HEAD 1", much=0.24)
+    yield "hatch_h2", plate(["Mess drain"], paper, BLACK, 52, "HEAD 2", much=0.3)
+    yield "hatch_w", plate(["Plant, cold side", "Two hands. It kicks."], paper, BLACK, 52, "WAIST 4", much=0.3)
     yield "scale", scaled_strip()
-    yield "fill", plate(["WATER ONLY", "Shut by hand. Cap on."], CREAM, BLACK, 44, much=0.30)
-    yield "hatch3", plate(["Heater 2", "Splice B"], CREAM, BLACK, 52, "LONG WAY 3", much=0.24)
-    yield "hatch8", plate(["Heater 5", "Drain, tanks 3 and 4"], CREAM, BLACK, 52, "LONG WAY 8", much=0.36)
+    yield "fill", plate(["WATER ONLY", "Shut by hand. Cap on."], paper, BLACK, 44, much=0.30)
+    yield "hatch3", plate(["Heater 2", "Splice B"], paper, BLACK, 52, "LONG WAY 3", much=0.24)
+    yield "hatch8", plate(["Heater 5", "Drain, tanks 3 and 4"], paper, BLACK, 52, "LONG WAY 8", much=0.36)
 
 
 SHEETS = {
