@@ -34,7 +34,7 @@ var _legs: Array[Dictionary] = []
 var _jaws: Array[Node3D] = []
 var _lit: Array[Array] = []
 ## A foot is the same all round but for what is bolted to it, and nobody put two back the same way.
-const TURNED: Array[float] = [0.0, TAU / 3.0, -TAU / 6.0, TAU / 2.0, TAU / 6.0, -TAU / 3.0]
+const TURNED: Array[float] = [0.0, 2.55, -0.66, 2.98, 1.38, -1.69]
 ## How many of each piece it has already: every one after the first is worn in other places.
 var _alike := {}
 
