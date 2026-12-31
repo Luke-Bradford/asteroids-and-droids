@@ -2038,7 +2038,7 @@ def tent():
             a, b = Vector(rib(k, u)), Vector(rib(q, u))
             c = a.lerp(b, v)
             hang = math.sin(math.pi * v)
-            sag = 1 - (0.13 + 0.05 * math.sin(tears[3] + 7 * u)) * hang - (0.024 * noise.noise(Vector((v * 4, u * 6, tears[1])))) * hang ** 0.4
+            sag = 1 - (0.095 + 0.05 * math.sin(tears[3] + 7 * u)) * hang - (0.024 * noise.noise(Vector((v * 4, u * 6, tears[1])))) * hang ** 0.4
             curl = max(0.0, t - 0.86) / 0.14
             c = Vector((c.x - 0.7 * curl ** 2 * (0.4 + noise.noise(Vector((v * 5, tears[2], 1)))), 1 + (c.y - 1) * sag, MID + (c.z - MID) * sag))
             into = Vector((0, 1 - c.y, MID - c.z)).normalized()
