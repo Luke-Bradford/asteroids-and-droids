@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bpy  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 
+import fit  # noqa: E402
 import shapes  # noqa: E402
 from fit import Raw, mark  # noqa: E402
 from landing import finish, marks_of, stub  # noqa: E402
@@ -91,14 +92,8 @@ def wrist(p, w, r=0.036, mat="steel", told=True):
 
 
 def fillet(p, a, b, n1, n2, w=0.011, mat=DARK, step=0.0, seed=1):
-    """A weld along the corner from a to b between two plates that face n1 and n2. With `step` it is as uneven as a hand is."""
-    a, b, n1, n2 = Vector(a), Vector(b), Vector(n1), Vector(n2)
-    n, q = max(1, round((b - a).length / step)) if step else 1, random.Random(seed)
-    rows = []
-    for k in range(n + 1):
-        c, f = a.lerp(b, k / n), w * (q.uniform(0.78, 1.24) if step else 1)
-        rows.append([c - (n1 + n2) * 0.002, c + n2 * f, c + (n1 + n2) * f * 0.62, c + n1 * f])
-    skin(p, mat, rows)
+    """As fit.py has it, in this set's own paint."""
+    fit.fillet(p, a, b, n1, n2, w, mat, step, seed)
 
 
 def cake(p, line, out, wide, high, seed, step=0.13):

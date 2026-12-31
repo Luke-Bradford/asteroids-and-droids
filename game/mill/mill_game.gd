@@ -55,7 +55,7 @@ var body := CharacterBody3D.new()
 var camera := Camera3D.new()
 ## The droid's own lamp: how bright a metre off where there is no other light, and where there is. Its beam is brightest in the middle and
 ## fades all the way out to beyond the edge of what one sees: a rim one can point at is a stage's. It falls off with distance as a real one does but for the last of it: by the whole square, what is held in front would burn white.
-const LAMP := 6.8
+const LAMP := 9.5
 const LAMP_BY_DAY := 2.9
 ## Out in the sun it is a candle at noon: how much of it is left to see, when the sun is on whoever carries it.
 const LAMP_IN_SUN := 0.42
@@ -1285,7 +1285,8 @@ func _feels_sun(dt: float) -> void:
 	_asks -= dt
 	if _asks <= 0.0:
 		_asks = 0.2; _in_sun = false
-		if _bare > 0.0: var p := camera.global_position; _in_sun = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Hall.SUN.normalized() * 400.0, 1, [body.get_rid()])).is_empty()
+		if parasol.here(): _in_sun = sim.parasol.glare.falls(camera.global_position - parasol.position) > 0.5
+		elif _bare > 0.0: var p := camera.global_position; _in_sun = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Hall.SUN.normalized() * 400.0, 1, [body.get_rid()])).is_empty()
 	_sunned = move_toward(_sunned, float(_in_sun) * lee.lets, dt * 1.5)
 
 

@@ -55,7 +55,9 @@ func build() -> void:
 	for n in PLACED: _put(n, Vector3.ZERO)
 	for n in FLAT: _put(n, Vector3.ZERO, 0.0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for p in POSTS: _put("LinePost", Vector3(p.x, 0, p.y))
-	_stand("LampPost", LAMPS); _stand("Track", TRACKS, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF); _stand("Cleat", CLEATS); _stand("StrapUp", STRAPS); _stand("Reel", [REEL]); _stand("HatchOpen", [OPEN]); _stand("HatchShut", SHUT)
+	_stand("LampPost", LAMPS)
+	for t in TRACKS: _put("Track", Vector3(t.x, 0.0 if t.x > 25.0 and t.x < 29.0 else MillParasolDeck.ON_CLOTH, t.y), t.z, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	_stand("Cleat", CLEATS); _stand("StrapUp", STRAPS); _stand("Reel", [REEL]); _stand("HatchOpen", [OPEN]); _stand("HatchShut", SHUT)
 	var wall := MillParasol.WALLS[0].position.x; var k := 0
 	for d in DUCTS: for n in int(d.y): _put("DuctWallB" if k in BOXED else "DuctWall", Vector3(wall, DUCT, d.x + 1.98 * n), -90.0); k += 1
 	for v in VENTS: _put("Vent", Vector3(wall, v.x, v.y), -90.0)

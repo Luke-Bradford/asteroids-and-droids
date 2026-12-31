@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import fit  # noqa: E402
 from fit import DEEP, LONGS, Raw, gauge, mark, plating, quilt  # noqa: E402
-from landing import FAT, bays, channel, finish, rib, stub  # noqa: E402
+from landing import FAT, bays, channel, finish, rib, stub, welded, wired  # noqa: E402
 from parts import FACE, bezel, flex, loft, pierced, rounded, shell, skin, up  # noqa: E402
 from shapes import aim, at  # noqa: E402
 
@@ -183,9 +183,12 @@ def side(p, stops=STOPS, longs=True, dark="mill_grey", pale="mill_pale"):
     for x in stops:
         rib(p, at(), x, 0.0, 7.82)
         foot(p, x)
+        welded(p, at(), x, 0.10, 3.2, seed=7)
+    wired(p, at(), stops[0], 0.0, 7.82, 1)
+    wired(p, at(), stops[-1], 0.0, 7.82, -1, 1.30)
     for a, b in bays(stops, -4.0, 4.0):
-        plating(p, at(), a + 0.014, b - 0.014, 0.0, DARK, dark, seams=(), longs=longs, fine=2.2)
-        plating(p, at(), a + 0.014, b - 0.014, DARK, 7.82, pale, longs=longs, fine=1.8)
+        plating(p, at(), a + 0.014, b - 0.014, 0.0, DARK, dark, seams=(), longs=longs, fine=2.2, near=(0.0, 3.2))
+        plating(p, at(), a + 0.014, b - 0.014, DARK, 7.82, pale, longs=longs, fine=1.8, near=(0.0, 3.2))
         skin(p, "mill_frame", [[Vector((x, u, v)) for u, v in ((0.0, -0.37), (0.0, -0.20), (0.010, -0.20), (0.010, -0.345), (0.14, -0.350), (0.14, -0.37))] for x in (a, b)])
     girder(p, 7.95)
 
@@ -442,7 +445,7 @@ def air(p, m, coat, sound=True):
     for y in (4.62,):
         strap(p, (x, y, 0.75), (0, 1, 0), 0.62 if coat == "lagging" else 0.60, 0.10, sides=34)
         p.box("mill_frame", at(x, y, 0.12), (0.70, 0.14, 0.24), 0.005)
-    fit.cabinet(p, at(0.98 * m, 0.0, -0.12), 0.80, 1.72, 0.52, 40 + m, "skin_pale" if m > 0 else "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 2)
+    fit.cabinet(p, at(0.98 * m, 0.0, -0.12), 0.80, 1.72, 0.52, 40 + m, "skin_pale" if m > 0 else "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 2, "pumps" if m > 0 else "stirs")
     loose = [(0.98 * m, 1.85, 0.10), (0.98 * m, 2.6, 0.02), (1.05 * m, 5.6, 0.02), (1.05 * m, 7.1, 0.30)]
     fit.loom(p, loose, 4, 7, 0.030, (0.010, 0.018), tie=0.9, sides=6, step=0.30)
 
@@ -641,7 +644,7 @@ def odd():
     flange(p, (-0.95, 0.895, 1.02), (1, 0, 0), 0.24, "oxide", 10, 26)
     flange(p, (-3.42, 0.895, 1.02), (1, 0, 0), 0.24, "oxide", 10, 26)
     # The set they welded with, its lead over the tower's rail, and on the planks what they put down.
-    fit.cabinet(p, at(-0.42, 0.0, 0.62), 0.52, 0.66, 0.60, 71, "mill_yellow", True, None, 1, 0.0, 1)
+    fit.cabinet(p, at(-0.42, 0.0, 0.62), 0.52, 0.66, 0.60, 71, "mill_yellow", True, None, 1, 0.0, 1, "lifts")
     p.pipe("cable", [(-0.30, 0.42, 1.24), (-0.30, 0.05, 1.32), (0.10, 0.02, 1.36), (0.26, 0.05, 1.33), (0.36, 2.0, 1.36), (0.40, 4.12, 1.30), (0.75, 4.20, 0.95), (1.05, 4.19, 0.80)], 0.013, 0.25, 7)
     for k in range(4):
         c = at(1.35 + k * 0.33 + q.uniform(-0.05, 0.05), 4.19, 0.62 + q.uniform(0, 0.5), q.uniform(0, 90))
@@ -745,6 +748,7 @@ def door_bay():
     for x in stops:
         rib(p, at(), x, 0.0, 7.82)
         foot(p, x)
+        welded(p, at(), x, 0.10, 3.2, seed=8)
     for a, b in bays(stops, -4.0, 4.0):
         shut = a < 0 < b
         for y0, y1, mat in ((0.0, DARK, "mill_grey"), (DARK, 7.82, "mill_pale")):
@@ -754,7 +758,7 @@ def door_bay():
     p.box("mill_grey", at(0, 1.45, -DEEP + 0.004), (2.2, 2.95, 0.02), 0)
     p.box("mill_frame", at(0, 2.90, -0.14), (2.24, 0.03, 0.44), 0.004)  # over it, for what falls
     girder(p, 7.95)
-    fit.cabinet(p, at(-2.02, 0.0, -0.10), 1.30, 2.05, 0.46, 61, "mill_grey", True, ("lamp_dead", "lamp_green"), 2, 0.0, 2)
+    fit.cabinet(p, at(-2.02, 0.0, -0.10), 1.30, 2.05, 0.46, 61, "mill_grey", True, ("lamp_dead", "lamp_green"), 2, 0.0, 2, "doors")
     fit.loom(p, [(-2.3, 2.15, 0.10), (-2.3, 2.9, 0.04), (-2.35, 6.2, 0.04), (-2.35, 7.3, 0.34)], 5, 12, 0.036, (0.012, 0.02), tie=0.8, sides=6, step=0.3)
     # Nitrogen, to lay the dust if it ever caught: five bottles in a rack, one gone, a pipe up from their heads.
     for k in range(5):
@@ -789,10 +793,14 @@ def above(p, stops=STOPS, clear=False, low="mill_pale", high="mill_grey"):
     behind(p, stops, 8.0, 19.2)
     for x in stops:
         rib(p, at(), x, LEVEL, WALK - 0.20)
+        welded(p, at(), x, LEVEL + 0.05, WALK - 0.24, seed=9)
         rib(p, at(), x, WALK + 0.20, SHOULDER)
     for a, b in bays(stops, -4.0, 4.0):
-        plating(p, at(), a + 0.014, b - 0.014, LEVEL, WALK - 0.2, low, seams=(LEVEL + 2.72,), fine=2.2)
+        plating(p, at(), a + 0.014, b - 0.014, LEVEL, WALK - 0.2, low, seams=(LEVEL + 2.72,), fine=2.2, near=(LEVEL, WALK - 0.2))
         plating(p, at(), a + 0.014, b - 0.014, WALK - 0.2, 19.2, high, seams=(13.4, 16.3), fine=4)
+    wired(p, at(), stops[0], LEVEL, WALK - 0.20, 1, None if clear else LEVEL + 1.30)
+    if len(stops) > 1:
+        wired(p, at(), stops[-1], LEVEL, WALK - 0.20, -1)
     girder(p, WALK, 0.44, 0.44)
     p.box("mill_deck", at(0, LEVEL - 0.006, -0.02), (BAY, 0.012, 0.66), 0)  # nothing falls down behind
     for k, y in enumerate((0.42, 0.60)):  # two small pipes, the length of the ship; under the sill where there is a door
@@ -1009,7 +1017,7 @@ def upper():
             receiver(p, ("mill_pale", "", "", "alu")[k], (-2.1, -0.7, 0.7, 2.1) if k == 0 else (-1.4, 0.0, 1.4), k)
         elif k == 2:
             grille(p, 1.0, 16.5, 1.55, 1.75)
-            fit.cabinet(p, at(1.0, LEVEL + 0.0, -0.10), 0.82, 1.62, 0.34, 81, "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 1)
+            fit.cabinet(p, at(1.0, LEVEL + 0.0, -0.10), 0.82, 1.62, 0.34, 81, "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 1, "warm")
             fit.loom(p, [(0.86, 9.72, 0.08), (0.86, 10.4, 0.02), (0.95, 10.95, 0.03)], 4, 82, 0.030, (0.010, 0.018), tie=0.6, sides=6, step=0.24)
         elif k == 5:
             grille(p, 3.0, 16.5, 1.55, 1.75)
