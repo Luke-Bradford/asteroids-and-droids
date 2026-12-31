@@ -4031,7 +4031,7 @@ def casting():
 
 
 SHEETS = {
-    "casting": (casting, 4096, 2048),
+    "casting": (casting, 4096, 1408),
     "over": (overhead, 4096, 2048),
     "decks": (decks, 2048, 1024),
     "landing": (landing, 2048, 2048),

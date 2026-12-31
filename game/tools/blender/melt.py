@@ -30,7 +30,7 @@ PAGES = {
     "ahead": (4096, ["PourAhead", "PourRound", "PourNeck"]),
     "pit": (2048, ["PourPit"]),
     "over": (2048, ["PourRibA", "PourRibB", "PourBeam"]),
-    "gear": (4096, ["PourPipes", "PourRail", "PourLamp", "PourOdds"]),
+    "gear": (2048, ["PourPipes", "PourRail", "PourLamp", "PourOdds"]),
     "heavy": (4096, ["PourWinch", "PourSkimmer", "PourBasket", "PourBarsA", "PourBarsB", "PourLeads"]),
     "pot": (4096, ["PourPot", "PourArch", "PourJaw", "PourHook", "PourDoor", "PourWagon", "PourSight", "PourStand", "PourLever", "PourBent", "PourStub"]),
 }
@@ -478,8 +478,8 @@ def pit():
         p.box(POST, q @ at(0, -0.14, 3.54), (0.52, 0.52, 0.05), 0.004)
     # Water: what came from the shaft, to six small hoses and back. Each has a cock, and a claw that was let go of by hand.
     w = at(OUT - half, 0, -1.14, 90)
-    for y, mat, name in ((-0.62, "mill_pipe", "cold"), (-1.05, "lagging", "hot")):
-        p.pipe(mat, [w @ Vector(q) for q in ((1.28, -0.10, 0.20), (1.28, y, 0.20), (-0.62, y, 0.20))], 0.072, 0.16, 16)
+    for y, mat, name, x0 in ((-0.62, "mill_pipe", "cold", 1.16), (-1.05, "lagging", "hot", 1.40)):
+        p.pipe(mat, [w @ Vector(q) for q in ((x0, -0.10, 0.20), (x0, y, 0.20), (-0.62, y, 0.20))], 0.072, 0.16, 16)
         p.lathe(FRAME, w @ at(-0.62, y, 0.20, 0, 0, 90), [(0.072, -0.03), (0.105, -0.03), (0.105, 0.0), (0, 0.004)], 16)
         for x in (1.0, -0.42):
             p.box("steel", w @ at(x, y, 0.10), (0.05, 0.05, 0.20), 0.004), strap(p, w @ Vector((x, y, 0.20)), (1, 0, 0), 0.072, 0.04)
@@ -673,7 +673,7 @@ def odds():
             p.box(SLAG, q @ at(0, -long, 0.03, 0, 12), (0.30, 0.10, 0.012), 0.003)
         elif k == 5:
             p.pipe("steel", [q @ Vector(v) for v in ((0, -long, 0), (0, -long - 0.05, 0.02), (0.05, -long - 0.07, 0.06), (0.10, -long - 0.03, 0.08))], 0.011, 0.03, 7)
-    mark(p, w @ at(-0.36, 2.62, 0.0), "spoons", 0.10)
+    mark(p, w @ at(-0.36, 2.22, 0.02), "spoons", 0.10)
     # And a coat hook that still has something on it.
     hooks(p, side_of(1, RIBS[4] + BAY / 2) @ at(-0.75, 1.72, 0.010), 5, 1.30)
     q = side_of(1, RIBS[5] + BAY / 2)  # what the lamps are thrown by, and its line up to the others

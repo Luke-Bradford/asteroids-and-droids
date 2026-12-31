@@ -24,7 +24,7 @@ def main(work, page, folder, samples):
     s = bpy.context.scene
     every = lift_marks([o for o in bpy.data.objects if o.type == "MESH" and "Copy" not in o.name])
     obs = [o for o in every if o.get("page") == page and o.data.polygons]
-    size = max(1024, obs[0]["dots"] // 2)
+    size = 1024 if page in ("ground", "aloft") else obs[0]["dots"] // 2  # next to nothing of it falls on the floor
     img = bpy.data.images.new("bloom", size, size, alpha=True, float_buffer=True, is_data=True)
     img.pixels.foreach_set(np.zeros(size * size * 4, "f4"))
     for m in bpy.data.materials:

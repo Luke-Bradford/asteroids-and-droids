@@ -681,7 +681,7 @@ def rank():
             for (ax, ay), (bx, by) in zip(line, line[1:]):
                 m = at((ax + bx) / 2, (ay + by) / 2, 0.0515, 0, 0, -math.degrees(math.atan2(bx - ax, by - ay)))
                 p.box("shadow", q @ m, (0.012, math.dist((ax, ay), (bx, by)) + 0.01, 0.002), 0)
-            mark(p, q @ at(0.0, 1.75, 0.27), "cross", 0.34)
+            mark(p, q @ at(0.0, 1.75, 0.054), "cross", 0.16)
         if what in (2, 0):
             mark(p, q @ at(0.0, 0.62 + 0.2 * tilt, 0.053), f"cast{1 + (abs(int(tilt * 10)) % 4)}", 0.13)
         if what == 3:  # a skin of the last bar in it still
