@@ -904,6 +904,7 @@ def eyes_long():
     return [(x, -z, y) for x in (-0.7, 0.0, 0.7) for y in (0.3, 1.2, 1.9) for z in [-0.3 - k * 1.55 for k in range(20)]] + [(0, 4.5, 1.4), (1.6, 3.0, 1.4)]
 
 
+APART = 0.35  # how much further from the sleeping places the wall between is stood while it is painted
 STANDS = {"KettleMouth": [at(0, 0, -LL)], "AftPartition": [at(0, 0, 0.4)], "AftGate": [at(0, 0, -PLANT)]}
 
 # Each room stands far from the next, so that none hides or darkens another; and with each, what stands in it.
@@ -957,6 +958,10 @@ def main(out, quick=False):
         print(f"page of {name}: {wide:.1f} m, {size / wide:.0f} dots to the metre", flush=True)
         for ob in these:
             ob["page"], ob["dots"], ob["across"] = name, size, wide
+    # There are two of the wall between, and only one has the sleeping places' signs before it: what those shade would be printed on the other too, where
+    # nothing hangs. So it is painted standing further off than a shade reaches.
+    ob = bpy.data.objects["AftPartition"]
+    ob.matrix_world = shapes.TO_BLENDER @ at(0, 0, APART) @ shapes.TO_BLENDER.inverted() @ ob.matrix_world
     s = bpy.context.scene
     s["lane"], s["dark"], s["lit"] = [0.0, 0.8], 1, "[]"
     bpy.ops.wm.save_as_mainfile(filepath=out)
