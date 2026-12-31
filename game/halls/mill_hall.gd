@@ -33,6 +33,15 @@ const HANDS: Array[String] = ["boards", "carried"]
 const DECKS: Array[int] = [2, 0, 3, 1, 0, 2, 1, 3, 2, 0, 1, 3]
 const LOWER := {-1.0: [0, 1, 5, 3, 0, 2, 4, 0, 5, 1, 7, 2], 1.0: [4, 2, 0, 1, 3, 5, 4, 6, 0, 2, 8, 3]}
 const UPPER := {-1.0: [0, 2, 4, 3, 5, 1, 0, 4, 2, 3, 6, 5], 1.0: [5, 3, 1, 2, 0, 4, 5, 1, 3, 2, 4, 0]}
+## The lift rail over the aisle, tools/blender/over.py: bay by bay the two girders, then the magnets between them; and at which frames it is stayed to
+## the wall. One joint is held by a clamp, the last bay stops against the girder over the door, and three magnets hang by their leads.
+const RAIL := Vector2(MILL_X - 10.4, 14.0)
+const GIRDERS := {5: "BeltClamp", 11: "BeltEnd"}
+const MAGNETS := {3: "MagnetsLoose", 11: "MagnetsFew"}
+const STAYED: Array[int] = [3, 6, 9]
+## Where along it the boards lie that somebody lay on, by the first bridge; and its two ends, each with a stop.
+const BOARDS := 45.4
+const STOPS := {1.2: 0.0, 94.2: 180.0}
 ## The throat: the line through the middle of its rings, and where the two that stand clear of the wall are.
 const HOLD := Vector3(15.4, 4.5, MillGround.MOUTH)
 const BREAK := Vector3(11.4, 4.5, MillGround.MOUTH)
@@ -71,7 +80,7 @@ func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * REST; _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
-	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "decks"]: dress(Fitted.new(n, n))
+	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "decks", "over"]: dress(Fitted.new(n, n))
 	plain["MillBase"] = pieces["SeatPlain"]
 	for n: String in pieces: if n.begins_with("Mound") or n.begins_with("Spill") or n.begins_with("Drift"): plain[n] = _felt(pieces[n])
 	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
@@ -155,7 +164,7 @@ func _machines() -> void:
 		group = "mill%d" % MILLS.find(z)
 		_seat(MILLS.find(z)); drums.append(put("MillDrum", Vector3(MILL_X, DRUM_UP, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, DRUM_UP, z)))
 		if powered: _small(Vector3(MILL_X + 2.4, 12.6, z - 5.0), Color(0.3, 0.85, 1.0), 2.5, 7.0); _small(Vector3(MILL_X - 1.4, 3.0, z - 6.4), Color(0.3, 0.85, 1.0), 2.5, 7.0)
-	for k in BAYS: put("Belt", Vector3(MILL_X - 10.4, 14.0, (k + 0.5) * BAY))
+	_rail()
 	put("Feed", Vector3.ZERO)
 	group = "m_intake"; put("RingHold", Vector3(HOLD.x, 0, HOLD.z), -90); put("RingBreak", Vector3(BREAK.x, 0, BREAK.z), -90); put("Trunk", Vector3(19.9, 0, MillGround.MOUTH), -90); group = ""
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
@@ -192,6 +201,15 @@ func _machines() -> void:
 	for k in 3: _painted("%d" % (k + 1), Vector3(MILL_X - 2.05, 1.55, MILLS[k] - 4.45), 180, 1.25)
 	_painted("MILL HALL", Vector3(0, 14.05, 0.62), 0, 1.7); names.append(_painted("METAL", Vector3(4.4, 9.0, BAYS * BAY + 0.42), 180, 2.1)); names.append(_painted("4", Vector3(-4.1, 9.0, BAYS * BAY + 0.42), 180, 5.0))
 	for k in 4: _painted("F%d" % (k * 3 + 1), Vector3(-18.33, 5.3, (k * 3 + 1) * BAY), 90, 0.42)
+
+
+func _rail() -> void:
+	var at := func(z: float) -> Vector3: return Vector3(RAIL.x, RAIL.y, z)
+	for k in BAYS:
+		put(GIRDERS.get(k, "Belt"), at.call((k + 0.5) * BAY)); put(MAGNETS.get(k, "Magnets"), at.call((k + 0.5) * BAY))
+		if k > 0: put("RailHang", at.call(k * BAY))
+	for k in STAYED: put("RailSway", at.call(k * BAY))
+	put("RailPlank", at.call(BOARDS)); for z: float in STOPS: put("RailStop", at.call(z), STOPS[z])
 
 
 ## What of a heap a foot can feel: its bed and the great lumps on it, and not the hundreds of small stones.

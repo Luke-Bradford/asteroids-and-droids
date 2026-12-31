@@ -3887,7 +3887,70 @@ def seats():
         yield f"hand{k}", gone(90 + k, 260, 420, bare=0.42, grease=0.6, along=1.5, many=20, tone=(120, 118, 112), ragged=0.6)
 
 
+def chalk_ticks(cols, rows, w=0.88, h=1.46, dots=420, seed=3):
+    """One stroke of chalk by each bolt of a plate, w by h metres of it: whoever pulled them up went along with the spanner in one hand."""
+    q = random.Random(seed)
+    img = Image.new("L", (round(w * dots), round(h * dots)), 0)
+    d = ImageDraw.Draw(img)
+    for x in cols:
+        for y in rows:
+            a, long = q.gauss(-0.7, 0.35), q.uniform(0.030, 0.060)
+            cx, cy = (w / 2 + x + q.gauss(0.030, 0.006)) * dots, (h / 2 - y - q.gauss(0.030, 0.008)) * dots
+            dx, dy = np.cos(a) * long * dots / 2, np.sin(a) * long * dots / 2
+            d.line([(cx - dx, cy - dy), (cx + dx + q.uniform(-2, 2), cy + dy)], fill=q.randint(120, 230), width=q.randint(4, 7))
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.8)), np.float32) * np.clip(noise(*img.size, 6, 2) * 2.1 - 0.35, 0, 1)
+    out = Image.new("RGBA", img.size, (186, 184, 174, 255))
+    out.putalpha(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)))
+    return out
+
+
+def roster(w=900, h=560):
+    """Who was on, and how many hours the hall had run: chalk on slate, wiped with a sleeve and written over, and not since."""
+    q = random.Random(17)
+    img = Image.new("L", (w, h), 0)
+    d, big, small = ImageDraw.Draw(img), font(HAND, 40), font(PEN, 62)
+    d.text((30, 14), "HALL 4", font=big, fill=235)
+    d.text((330, 14), "ON", font=big, fill=200)
+    d.text((520, 14), "HOURS", font=big, fill=200)
+    d.text((720, 14), "OFF", font=big, fill=200)
+    d.line([(24, 74), (w - 24, 70)], fill=190, width=4)
+    for x in (300, 495, 695):
+        d.line([(x, 20), (x + q.uniform(-4, 4), h - 40)], fill=120, width=3)
+    for k, (who, on, hours, off) in enumerate((("J. Ruiz", "6", "412", "18"), ("Quist", "6", "390", "18"), ("Adaeze", "18", "388", "6"), ("B. Moll", "18", "401", ""), ("Petrov", "18", "97", ""), ("relief", "", "", ""))):
+        y = 84 + k * 68
+        for x, t in ((34, who), (345, on), (535, hours), (735, off)):
+            d.text((x + q.uniform(-5, 5), y + q.uniform(-5, 5)), t, font=small, fill=q.randint(170, 240))
+    d.line([(30, 84 + 4 * 68 + 40), (270, 84 + 4 * 68 + 30)], fill=220, width=5)
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.8)), np.float32) * np.clip(noise(w, h, 6, 2) * 2.0 - 0.25, 0, 1)
+    wiped = np.clip(noise(w, h, 150, 3) - 0.42, 0, 1) * 90 * np.clip(noise(w, 1, 9, 2)[0] * 1.4, 0, 1)[None]
+    out = Image.new("RGBA", (w, h), (186, 184, 174, 255))
+    out.putalpha(Image.fromarray(np.clip(np.maximum(a, wiped), 0, 255).astype(np.uint8)))
+    return out
+
+
+def overhead():
+    """Over Mill Hall 4 and at its far end: what a thing holds and when that was tried, what was chalked up by whoever was sent up there, and where
+    haulers went by."""
+    chalk = (188, 186, 176)
+    yield "ticks", chalk_ticks((-0.33, -0.12, 0.12, 0.33), [-0.60 + 0.2 * k for k in range(7)])
+    yield "rail8t", words(["8 T"], STENCIL, 330, CREAM, much=0.30, spread=4)
+    yield "tried", words(["tried 10 t", "14 jun  J.R."], HAND, 86, chalk, much=0.14)
+    yield "renewed", words(["renewed 2 sep", "held 3 hours   J.R."], HAND, 92, chalk, much=0.14)
+    yield "lifts20", worn(words(["20 TONNES"], BOLD, 300, (178, 170, 148), much=0.05, spread=3), 0.42)
+    yield "crane4", worn(words(["CRANE 4"], BOLD, 300, (178, 170, 148), much=0.05, spread=3), 0.42)
+    yield "hours", roster()
+    yield "doorgear", plate(["Great door 4", "Dogs off before it runs"], CREAM, BLACK, 40, "DOOR GEAR", much=0.12)
+    yield "deck1", words(["DECK 1", "MILL HALL 4"], STENCIL, 190, CREAM, much=0.35, spread=4)
+    yield "wicket", plate(["One at a time"], CREAM, BLACK, 48, "MIND THE SILL", much=0.2)
+    yield "weldedup", words(["welded 9 nov", "go round"], HAND, 86, chalk, much=0.10)
+    yield "ride", words(["DO NOT RIDE", "THE DOOR"], STENCIL, 150, CREAM, much=0.42, spread=3)
+    for k in range(1, 4):
+        yield f"rub{k}", bumped_by(130 + k, 900, 300 if k < 3 else 200)
+    yield "halfout", words(["half out", "for mill 2", "clamp stays"], HAND, 86, chalk, much=0.12)
+
+
 SHEETS = {
+    "over": (overhead, 4096, 2048),
     "decks": (decks, 2048, 1024),
     "landing": (landing, 2048, 2048),
     "sides": (sides, 2048, 2048),
