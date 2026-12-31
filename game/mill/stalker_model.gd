@@ -12,10 +12,10 @@ const JUMP := 3.0
 ## It has two ways of carrying itself. On level ground and in no hurry it stands up on its limbs, as a bear does, its head low
 ## in front of its shoulders. On a wall, in flight, or when it hides (`low`), it lies close and spreads them.
 ## Where each limb likes to stand, from its own shoulder: out to the side, and ahead. Front pair, back pair.
-const STAND: Array[Vector2] = [Vector2(0.06, 0.18), Vector2(0.08, 0.075)]
-const STAND_LOW: Array[Vector2] = [Vector2(0.36, 0.34), Vector2(0.33, 0.14)]
+const STAND: Array[Vector2] = [Vector2(0.06, 0.09), Vector2(0.08, 0.075)]
+const STAND_LOW: Array[Vector2] = [Vector2(0.33, 0.28), Vector2(0.33, 0.14)]
 ## How far the back rises above its front or hangs below that, at each bone of it: highest over the shoulders.
-const CARRY: Array[float] = [0.0, 0.05, 0.145, 0.16, 0.14, 0.105, 0.03, -0.06, -0.155]
+const CARRY: Array[float] = [0.0, 0.055, 0.13, 0.155, 0.14, 0.105, 0.03, -0.06, -0.155]
 const CARRY_LOW: Array[float] = [0.0, 0.035, 0.05, 0.005, -0.02, -0.03, -0.095, -0.185, -0.26]
 ## Faster than this it begins to flatten, and at this it is flat: metres a second.
 const FLAT_OUT := Vector2(2.4, 3.8)
@@ -287,7 +287,7 @@ func _draw_limb(l: Dictionary, most: float) -> void:
 	# Straight back, or ahead: were there anything of down in it, it would lie along the limb itself, and the elbow would swing over.
 	var first := _unit((back if l.rear == 0 else -back) + out * lerpf(0.55, 0.22 if l.rear == 0 else 0.36, rise), out)
 	var open := 1.0 if l.t >= 1.0 else maxf(0.45, maxf(1.0 - smoothstep(0.0, 0.22, l.t), smoothstep(0.62, 0.96, l.t)))
-	var along := _toes(l, up, rise, most); var p := _stand_on(from, wrist, l.reach, first, along, up, lerpf(lerpf(1.02, 1.22, rise) if l.rear == 0 else 0.90, 0.62, pow(sin(PI * minf(l.t, 1.0)), 2.0)), l, most)
+	var along := _toes(l, up, rise, most); var p := _stand_on(from, wrist, l.reach, first, along, up, lerpf(lerpf(0.95, 1.07, rise) if l.rear == 0 else 0.90, 0.62, pow(sin(PI * minf(l.t, 1.0)), 2.0)), l, most)
 	# All three turn about the hinge of the elbow, as they were drawn: so the hide round a joint bends and is never wrung.
 	# A limb nearly straight has no hinge to go by: then it is what it would be if it stood.
 	var turn := (p[0] - p[1]).normalized().cross((p[1] - p[2]).normalized()); var hinge := _unit(turn + b.x * (1.0 if l.rear == 0 else -1.0) * 0.30 * (1.0 - smoothstep(0.0, 0.40, turn.length())), b.x)

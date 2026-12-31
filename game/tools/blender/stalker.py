@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 import openvdb  # noqa: E402
+from mathutils.bvhtree import BVHTree
 from mathutils import Matrix, Vector  # noqa: E402
 
 from shapes import TO_BLENDER, start  # noqa: E402
@@ -34,7 +35,7 @@ LONG, FRAMES = 1.66, 9
 GIRTH = np.array([(0.0, .075, .070), (.07, .115, .100), (.18, .165, .140), (.32, .225, .185), (.45, .275, .225), (.60, .265, .215), (.76, .245, .195), (.90, .250, .200),
                   (1.02, .230, .185), (1.17, .180, .150), (1.32, .125, .105), (1.50, .075, .065), (1.66, .035, .030)])
 # Limbs: root x, y, s; which way each of the three bones lies as it stands; how long each is; how stout.
-LIMBS = [((0.200, 0.090, 0.400), ((0.050, -0.240, 0.155), (0.000, -0.265, -0.190), (0.005, -0.045, -0.140)), (0.290, 0.326, 0.147), 1.0),
+LIMBS = [((0.200, 0.090, 0.400), ((0.040, -0.225, 0.188), (0.000, -0.275, -0.196), (0.005, -0.050, -0.104)), (0.296, 0.338, 0.116), 1.0),
          ((0.175, 0.050, 1.030), ((0.070, -0.215, -0.160), (0.000, -0.160, 0.205), (0.010, -0.100, -0.120)), (0.277, 0.260, 0.157), 0.94)]
 # The same turns and dips the game gives the toes of a foot that stands (StalkerModel._draw_limb), and how high its wrist is then.
 TOES, WRIST = ((-0.15, 0.19), (0.75, 0.24), (-0.95, 0.28)), 0.040
@@ -140,11 +141,11 @@ PLEATS = [
     ((0.0, 0.0, 0.092), (0, 0.20, -1), 0.008, 0.028, (0.3, 0.3, 0.2)),
     ((0.0, 0.0, 0.142), (0, 0.10, -1), 0.011, 0.034, (0.3, 0.3, 0.2)),
     ((0.0, 0.0, 0.205), (0, 0.24, -1), 0.014, 0.042, (0.4, 0.3, 0.2)),
-    ((0.0, 0.0, 0.288), (0, 0.32, -1), 0.031, 0.065, (0.5, 0.5, 0.3)),
+    ((0.0, 0.0, 0.288), (0, 0.32, -1), 0.019, 0.075, (0.5, 0.5, 0.3)),
     # Behind the shoulders, before the haunches, and down the tail.
-    ((0.0, 0.10, 0.655), (0, 0.25, 1), 0.030, 0.080, (0.5, 0.5, 0.3)),
+    ((0.0, 0.10, 0.655), (0, 0.25, 1), 0.037, 0.080, (0.5, 0.5, 0.3)),
     ((0.0, 0.10, 0.800), (0, 0.10, 1), 0.007, 0.050, (0.5, 0.5, 0.3)),
-    ((0.0, 0.10, 0.885), (0, -0.25, -1), 0.027, 0.075, (0.5, 0.5, 0.3)),
+    ((0.0, 0.10, 0.885), (0, -0.25, -1), 0.034, 0.075, (0.5, 0.5, 0.3)),
     ((0.0, 0.0, 1.185), (0, 0.25, 1), 0.012, 0.055, (0.4, 0.4, 0.3)),
     ((0.0, 0.0, 1.290), (0, 0.10, 1), 0.009, 0.045, (0.3, 0.3, 0.2)),
     ((0.0, 0.0, 1.385), (0, 0.20, 1), 0.008, 0.040, (0.3, 0.3, 0.2)),
@@ -244,7 +245,7 @@ class Beast:
         # The foot: one broad pad, flat under, and three short blunt toes.
         turn = np.stack([l.right, up, -l.ahead], axis=1)
         foot = ball(p, e + l.ahead * .036 - up * .010, (.092, .056, .096), turn)
-        for way, long, wide in zip(l.toes, (.128, .116, .116), (.0315, .0300, .0295)):
+        for way, long, wide in zip(l.toes, (.110, .100, .100), (.0315, .0300, .0295)):
             tip = e + way * long
             tip[1] = l.floor + wide * 0.55
             foot = join(foot, rod(p, e + way * .03 - up * .012, tip, [(0, wide), (.75, wide * 1.02), (1, wide * .90)]), .012)
@@ -546,7 +547,7 @@ def rubbed(beast, p, n):
             tip = unit(l.at[j] - (l.at[j - 1] + l.at[j + 1]) / 2)
             spot(l.at[j] + tip * (.085 if j == 1 else .050), .085 if j == 1 else .060, 1.25 if j == 1 else 1.0, tip)
         spot(a + (b - a) * .5 + np.array([l.side * .12, .03, 0]), .12, .40, (l.side, .2, 0))
-        for way, long in zip(l.toes, (.128, .116, .116)):
+        for way, long in zip(l.toes, (.110, .100, .100)):
             spot(e + way * long * .95 + np.array([0, .012, 0]), .036, .9, way + np.array([0, .7, 0]))
         spot(e + np.array([0, .035, 0]) + l.ahead * .05, .06, .4, (0, 1, 0))
     under = step(0.35, 0.95, -n[:, 1]) * step(0.35, 0.5, p[:, 2]) * (1 - step(1.35, 1.5, p[:, 2])) * (np.abs(p[:, 0]) < 0.25) * (p[:, 1] > -0.30)
@@ -624,7 +625,7 @@ def nails(h, beast):
     """A blunt plate of horn on the front of each toe, as an elephant has: worn flat by the floor, and no two the same."""
     rng = random.Random(9)
     for l in beast.limbs:
-        for j, (way, long, wide) in enumerate(zip(l.toes, (.128, .116, .116), (.0315, .0300, .0295))):
+        for j, (way, long, wide) in enumerate(zip(l.toes, (.110, .100, .100), (.0315, .0300, .0295))):
             if (l.k, j) == (2, 1):
                 continue  # torn off long ago
             tip = l.at[3] + way * long
@@ -773,6 +774,7 @@ def frayed(h):
 def stitches(h, beast):
     """What closed the tear: six loops of brown wire, put in by a hand that was used to mending. Two have pulled out."""
     rng = random.Random(3)
+    hide = BVHTree.FromPolygons(h.verts[:beast.skin], [f for f in h.faces if max(f) < beast.skin])
     for f in (0.10, 0.24, 0.37, 0.63, 0.78, 0.91):
         q = f * (len(TEAR) - 1)
         i = min(int(q), len(TEAR) - 2)
@@ -780,15 +782,16 @@ def stitches(h, beast):
         at = beast.on_hide(at)
         up = beast.faces(at[None].astype(np.float32), .012)[0]
         cross = unit(np.cross(up, unit(TEAR[i + 1] - TEAR[i])) + rng.uniform(-0.25, 0.25) * unit(TEAR[i + 1] - TEAR[i]))
-        near = int(np.argmin([(v - Vector(at)).length_squared for v in h.verts[:beast.skin]]))
         rings = []
         for j in range(9):
             a = math.pi * (j / 8) * 1.24 - 0.12 * math.pi
-            c = at + cross * math.cos(a) * 0.017 + up * (math.sin(a) * 0.0062 - 0.0036)
+            c = at + cross * math.cos(a) * 0.017
+            c = np.array(hide.ray_cast(Vector(c + up * 0.04), Vector(-up))[0] or c) + up * (math.sin(a) * 0.0050 + 0.0010)
+            near = int(np.argmin([(v - Vector(c)).length_squared for v in h.verts[:beast.skin]]))
             way = -cross * math.sin(a) + up * math.cos(a) * 0.6
             x = unit(np.cross(up, cross))
             y = np.cross(unit(way), x)
-            rings.append([h.vert(c + (x * math.cos(t) + y * math.sin(t)) * 0.0028, (0.9, 0.62, 0.3), h.pull[near]) for t in (-math.tau * s / 5 for s in range(5))])
+            rings.append([h.vert(c + (x * math.cos(t) + y * math.sin(t)) * 0.0028, (0.75, 0.62, 0.3), h.pull[near]) for t in (-math.tau * s / 5 for s in range(5))])
         h.skin(rings)
 
 
