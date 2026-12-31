@@ -8,13 +8,15 @@ instance uniform float dull = 0.0; // how brown it has gone
 varying vec3 own;
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-// Facets, a little hollow, that meet in creases which stand up or go in: a slope, and how far off the nearest crease is.
-vec3 crumpled(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); float near1 = 9.0; float near2 = 9.0; vec2 who = vec2(0.0); vec2 to1 = vec2(0.0); vec2 to2 = vec2(0.0);
-	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = vec2(float(x), float(y)); vec2 h = vec2(hash(i + c), hash(i + c + 57.3)); vec2 d = c + h - f; float l = dot(d, d); if (l < near1) { near2 = near1; to2 = to1; near1 = l; to1 = d; who = i + c; } else if (l < near2) { near2 = l; to2 = d; } }
-	float off = sqrt(near2) - sqrt(near1); vec2 over_ = normalize(to2 - to1 + vec2(0.0001)); float up_ = (hash(who + 17.0) + hash(floor(p + to2) + 17.0) - 1.0) * 1.7; // some deep, some hardly there
-	return vec3((vec2(hash(who + 3.7), hash(who + 91.1)) * 2.0 - 1.0) * 1.0 - to1 * 1.1 + over_ * up_ * exp(-off * off / 0.012) * 1.5, off);
+float soft_noise(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+// A set of folds that run one way, long and never quite straight, each with a sharp back and slack between: how high it stands there.
+float folds(vec2 p, float turn, float many, float long_) {
+	float c = cos(turn); float s = sin(turn); vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x); q.x += (soft_noise(q * 2.3 + turn * 7.0) - 0.5) * 0.34;
+	float a = abs(soft_noise(q * vec2(many, many / long_) + turn * 31.0) * 2.0 - 1.0); float lasts = smoothstep(0.30, 0.75, soft_noise(q * vec2(many * 0.35, many * 0.16) + turn * 11.0)); // they start and end: none of them shuts in a cell
+	return (sqrt(a * a + 0.0012) * -1.0 + 1.0) * lasts / many;
 }
+float crumpled(vec2 p) { return folds(p, 0.25, 5.0, 7.0) * 0.9 + folds(p, 1.95, 8.0, 6.0) * 0.8 + folds(p, 1.05, 14.0, 5.0) * 0.7 + (soft_noise(p * 3.1) - 0.5) * 0.10; }
+float fine_(vec2 p) { return folds(p, 2.6, 34.0, 4.0) + folds(p, 0.7, 47.0, 4.0) * 0.8; }
 
 vec3 met(vec3 p, vec3 way) {
 	float inside = in_room(p); vec3 q; vec3 n; float pale = 0.30;
@@ -33,11 +35,12 @@ void vertex() { own = VERTEX; }
 
 void fragment() {
 	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - ground; float px = fwidth(own.x) + fwidth(own.y); float f1 = 1.0 - smoothstep(0.03, 0.10, px); float f2 = 1.0 - smoothstep(0.008, 0.03, px);
-	vec2 bent = own.xy + vec2(sin(own.y * 9.0), sin(own.x * 7.0 + 1.0)) * 0.012; vec3 c1 = crumpled(bent * vec2(7.0, 5.0)); vec3 c2 = crumpled(bent * 23.0 + 4.0); vec3 c3 = crumpled(bent * 70.0 + 9.0);
-	vec2 slope = c1.xy * 0.085 * f1 + c2.xy * 0.055 * f1 + c3.xy * 0.030 * f2; vec3 across = normalize(dFdx(VERTEX)); vec3 n = NORMAL; vec3 down = normalize(cross(n, across)); across = cross(down, n);
-	NORMAL = normalize(n + across * slope.x + down * slope.y); float crease = max(smoothstep(0.04, 0.0, c1.z), smoothstep(0.06, 0.0, c2.z) * 0.5) * f1;
+	vec2 at_ = own.xy; vec2 e = vec2(0.0022, 0.0); float h0 = crumpled(at_); vec2 slope = vec2(crumpled(at_ + e.xy) - h0, crumpled(at_ + e.yx) - h0) / e.x * 0.17 * f1;
+	if (f2 > 0.0) { vec2 g = vec2(0.0008, 0.0); float k0 = fine_(at_); slope += vec2(fine_(at_ + g.xy) - k0, fine_(at_ + g.yx) - k0) / g.x * 0.045 * f2; }
+	vec3 across = normalize(dFdx(VERTEX)); vec3 n = NORMAL; vec3 down = normalize(cross(n, across)); across = cross(down, n);
+	NORMAL = normalize(n + across * slope.x + down * slope.y);
 	vec3 see = -normalize(VIEW); vec3 way = normalize((INV_VIEW_MATRIX * vec4(reflect(see, NORMAL), 0.0)).xyz);
-	vec3 film = mix(vec3(0.86, 0.855, 0.84), vec3(0.42, 0.30, 0.19), dull * (0.8 + 0.4 * hash(floor(own.xy * 3.0)))) * (1.0 - 0.05 * crease);
+	vec3 film = mix(vec3(0.86, 0.855, 0.84), vec3(0.42, 0.30, 0.19), dull * (0.8 + 0.4 * hash(floor(own.xy * 3.0))));
 	ALBEDO = film; METALLIC = 0.95; ROUGHNESS = 0.14 + 0.20 * dull; EMISSION = film * met(p, way) * mix(0.92, 0.6, dull) + film * thrown(p, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)) * 0.06; IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0); RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
 }
 

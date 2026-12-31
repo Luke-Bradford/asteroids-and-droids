@@ -211,19 +211,19 @@ def splits(seed=4, n=2048, wide=3.2):
     ends = []
 
     def run(p, way, wmax, long):
-        """Woven cloth tears along its threads: straight, a short jog across, and on. Widest half way, and stopped by the next one."""
-        q, step, jog, sign = np.array(p, float), 0.010, 0, 1
-        lean_, steps = rng.normal(0, 0.05), int(long / 0.010)
+        """Woven cloth tears along its threads: straight, until it is stopped by the next tear, or turns the corner on to the other threads and opens a flap."""
+        q, step = np.array(p, float), 0.010
+        lean_, steps = rng.normal(0, 0.02), int(long / step)
         axis = np.array([1.0, 0.0]) if way % 2 == 0 else np.array([0.0, 1.0])
         axis = axis * (1 if way < 2 else -1)
         across = np.array([-axis[1], axis[0]])
+        turns = int(steps * rng.uniform(0.35, 0.7)) if steps > 20 and rng.random() < 0.28 else -1
         line = [q.copy()]
         for k in range(steps):
-            lean_ = lean_ * 0.9 + rng.normal(0, 0.035)
-            if jog == 0 and rng.random() < 0.045:
-                jog, sign = int(rng.integers(1, 5)), rng.choice((-1, 1))
-            d = axis * 0.35 + across * sign if jog else axis + across * (lean_ + rng.normal(0, 0.10))
-            jog = max(0, jog - 1)
+            if k == turns:
+                axis, across = across * rng.choice((-1, 1)), axis
+            lean_ = lean_ * 0.94 + rng.normal(0, 0.018)
+            d = axis + across * (lean_ + rng.normal(0, 0.06))
             q = q + d / np.hypot(*d) * step
             if k > 3 and open_[int(q[1] * per) % n, int(q[0] * per) % n] < 0.0015:
                 line.append(q.copy())
@@ -234,7 +234,7 @@ def splits(seed=4, n=2048, wide=3.2):
             t = (k + 0.5) / m
             stroke(line[k], line[k + 1], max(0.0002, wmax * (4 * t * (1 - t)) ** 0.7 * rng.uniform(0.85, 1.12)))
         if wmax > 0.0022 and m > 24:
-            for _ in range(int(rng.integers(0, 3))):
+            for _ in range(int(rng.integers(0, 2))):
                 k = int(rng.integers(m // 5, m * 4 // 5))
                 ends.append((line[k], (way + rng.choice((1, 3))) % 4, wmax * 0.55, long * rng.uniform(0.25, 0.55)))
 
@@ -256,17 +256,23 @@ def splits(seed=4, n=2048, wide=3.2):
         curl = min(1.0, w / 0.0035)
         side_[at] = np.where(nearer[..., None], np.stack([ox / L * curl, oy / L * curl], -1), side_[at])
 
-    for k in range(15):
-        ends.append((rng.uniform(0, wide, 2), int(rng.choice((0, 1, 1, 1, 2, 3, 3, 3))), 0.0095 * rng.uniform(0.35, 1.0) ** 1.6, rng.uniform(0.30, 1.5)))
-    for _ in range(60):
+    for k in range(9):
+        ends.append((rng.uniform(0, wide, 2), int(rng.choice((0, 1, 1, 1, 2, 3, 3, 3))), 0.0120 * rng.uniform(0.35, 1.0) ** 1.6, rng.uniform(0.20, 0.75)))
+    for _ in range(34):
         ends.append((rng.uniform(0, wide, 2), int(rng.integers(0, 4)), rng.uniform(0.0005, 0.0014), rng.uniform(0.04, 0.26)))
     while ends:
         run(*ends.pop(0))
     fray = soft(rng.standard_normal((n, n)).astype(np.float32), 1.2, True)
     open_ += fray / fray.std() * 0.00035
+    # Here and there a thread or two still goes across, one way or the other as the weave has them.
+    for ax in (0, 1):
+        for _ in range(9000):
+            at, i, j = int(rng.integers(0, n)), int(rng.integers(0, n)), int(rng.integers(14, 30))
+            at = (at, slice(i, i + j)) if ax else (slice(i, i + j), at)
+            open_[at] = np.where(open_[at] < 0, np.maximum(open_[at], 0.0006), open_[at])
     d = np.maximum(open_, 0)
     # A lip curls up as it dries: steep at the break, gone a thumb's breadth away.
-    up = np.exp(-d / 0.0075) * 0.75
+    up = np.exp(-d / 0.011) * 0.95
     lean = -side_ * up[..., None]
     inside = np.clip(0.5 - open_ / 0.008, 0, 1)
     burnt = np.exp(-d / 0.012)
@@ -274,8 +280,11 @@ def splits(seed=4, n=2048, wide=3.2):
     return np.stack([0.5 - lean[..., 0] * 0.5, 0.5 - lean[..., 1] * 0.5, inside, burnt], -1)
 
 
-def main(folder, out):
+def main(folder, out, only=None):
     out.mkdir(parents=True, exist_ok=True)
+    if only == "split":
+        Image.fromarray((np.clip(splits(), 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(out / "split.png")
+        return
     pages, high = [np.zeros((DOTS * 2, DOTS * 2, 4), np.float32) for _ in range(2)], {}
     for k, name in enumerate("ABCD"):
         a = panel(name, folder, 20 + k)
@@ -289,4 +298,4 @@ def main(folder, out):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]), *sys.argv[3:])

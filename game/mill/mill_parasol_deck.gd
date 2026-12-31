@@ -13,7 +13,7 @@ const INSIDE := 1 << 16
 const GROUND := "parasol_ground"
 const ON_CLOTH := 0.058
 ## The round house from its first standing side to its last, and the ward's wall from its far end to the door.
-const HOUSE: Array[String] = ["HouseBare", "HouseQuilt", "HouseSlate", "HouseBoard", "HouseBare", "HouseQuilt", "HouseBare", "HouseBoard"]
+const HOUSE: Array[String] = ["HouseBare", "HouseQuilt", "HouseSlate", "HouseBoard", "HouseCoil", "HouseShelf", "HouseBare", "HouseQuilt"]
 const BAYS: Array[String] = ["WardPlain", "WardPipes", "WardPlain", "WardNew", "WardPlain", "WardPlain", "WardPlain", "WardPlain", "WardGone", "WardPipes"]
 const BAY := 3.44
 const RAILS: Array[float] = [-18.6, -14.9, -8.3, -4.0, 0.2, 6.9, 10.5]

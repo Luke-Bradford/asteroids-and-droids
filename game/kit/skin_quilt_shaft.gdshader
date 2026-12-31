@@ -23,7 +23,8 @@ void fragment() {
 	vec3 along = mix(vec3(way_.x, 0.0, way_.y), vec3(way_.y, 0.0, -way_.x), stands); vec3 downward = mix(vec3(-way_.y, 0.0, way_.x), vec3(0.0, -1.0, 0.0), stands);
 	vec2 p = mix(here.xz, vec2(dot(here, along), -here.y), stands); vec2 dx = dFdx(p); vec2 dy = dFdy(p); float px = max(length(dx), length(dy));
 	float number = floor(UV.x + 0.5); vec2 lot = lot2(number + 2.0); vec2 right = mix(way_, vec2(1.0, 0.0), stands); vec2 down_ = vec2(-right.y, right.x);
-	vec4 m = texture(marks, UV2); vec4 f = texture(folds, UV2); vec2 slope = (f.rg - 0.5) * mix(3.2, 1.9, stands); float see = m.b; float proud = f.a; float hem = f.b; vec2 on = vec2(0.0);
+	vec4 m = texture(marks, UV2); vec4 f = texture(folds, UV2); f.rg = mix(f.rg, texture(folds, UV2, 4.8).rg, stands * 0.94); // the shaft comes down along a wall, and every thread of it would throw a shadow
+	 vec2 slope = (f.rg - 0.5) * mix(3.2, 1.6, stands); float see = m.b; float proud = f.a; float hem = f.b; vec2 on = vec2(0.0);
 	if (loose > 0.5) { m = vec4(0.0, 0.0, 1.0, 0.0); slope = vec2(0.0); see = 0.80 + 0.20 * smoothstep(0.055, 0.12, here.y); proud = 0.5; hem = 0.35; }
 	vec2 q = fract(vec2(UV2.x, UV2.y) * 2.0); on = (q - 0.5) * 2.4;                    // where on its own panel
 	vec4 far = textureGrad(age, p * 0.13 + 0.31, dx * 0.13, dy * 0.13); vec4 near = textureGrad(age, p * 0.71 + lot, dx * 0.71, dy * 0.71); vec4 fine = textureGrad(age, p * 2.7 + lot.yx, dx * 2.7, dy * 2.7);
@@ -41,13 +42,13 @@ void fragment() {
 	// A wall had only what the ground threw at it, and what grazed it: most low down, and on whatever bellies out.
 	sun = mix(sun, step(20.0, length(here.xz)) * clamp(0.30 + 0.55 * exp(-here.y / 0.7) - slope.y * 0.55 + (far.b - 0.35) * 0.5, 0.0, 0.85), stands);
 	float lean = length(slope); float hid = clamp((1.0 - see) * 1.15 + lean * 0.34 + m.a * 0.12 - 0.16, 0.0, 1.0); // a crease that stands on edge had half as much, and the bottom of one none
-	float took = sun * (1.0 - 0.36 * hid * (1.0 - patch_)) * mix(1.0, 0.62, patch_ * step(0.4, lot.y));
+	float took = sun * (1.0 - 0.24 * hid * (1.0 - patch_)) * mix(1.0, 0.62, patch_ * step(0.4, lot.y));
 	float wide = mix(0.86, 1.10, lot.x) * mix(0.90, 1.10, far.b + 0.15);
 	vec3 white = colour * mix(vec3(1.0), scan, grain) * mix(0.93, 1.03, lot.x) * mix(vec3(1.0), vec3(1.0, 0.975, 0.925), lot.y * 0.8) * (1.0 - 0.07 * hem);
-	white *= 1.0 - 0.30 * m.a * smoothstep(0.2, 0.7, near.b + 0.2); // in a hundred years with no air what came off boots went no further than the next crease
+	white *= 1.0 - 0.17 * m.a * smoothstep(0.2, 0.7, near.b + 0.2); // in a hundred years with no air what came off boots went no further than the next crease
 	vec3 brown = mix(tanned, burnt, clamp(took * 1.5 - 0.42 + (far.b - 0.35) * 0.7 + (near.a - 0.35) * 0.35 + (proud - 0.5) * 0.7, 0.0, 1.0)) * mix(vec3(1.0), scan, min(1.0, grain * 1.4)) * wide;
 	brown = mix(brown, brown * vec3(0.72, 0.66, 0.60), hem * 0.55);
-	vec3 col = mix(white, brown, smoothstep(0.0, 0.34, took)); float r = mix(rough, rough * 0.86, took); float me = 0.0;
+	vec3 col = mix(white, brown, smoothstep(0.0, 0.34, took)); float r = mix(rough, rough * 0.97, took); float me = 0.0;
 
 	// Its number.
 	vec2 at = (on - LABEL.xy) / LABEL.zw + 0.5; 
@@ -58,7 +59,7 @@ void fragment() {
 	}
 	if (stands > 0.5 && abs(here.x - 36.0) < 0.3) { // Her name, taller than whoever painted it. It has gone from the bottom up, and wherever the cloth stands out.
 		vec2 l = (vec2(here.z, here.y) - NAME.xy) / vec2(NAME.z, -NAME.w); if (l.x > 0.0 && l.x < 1.0 && l.y > 0.0 && l.y < 1.0) {
-			float ink = textureGrad(letters, NAME_ON.xy + l * NAME_ON.zw, dFdx(l) * NAME_ON.zw, dFdy(l) * NAME_ON.zw).a; float gone = l.y * 0.40 + (proud - 0.5) * 0.55 + (near.b - 0.35) * 0.55 + (fine.b - 0.35) * 0.45 + (far.b - 0.35) * 0.5 - 0.20;
+			float ink = textureGrad(letters, NAME_ON.xy + l * NAME_ON.zw, dFdx(l) * NAME_ON.zw, dFdy(l) * NAME_ON.zw).a; float gone = l.y * 0.40 + (proud - 0.5) * 0.55 + (near.b - 0.35) * 0.55 + (fine.b - 0.35) * 0.45 + (far.b - 0.35) * 0.4 - 0.30;
 			col = mix(col, mix(vec3(0.040, 0.043, 0.045), col * 0.42, 0.18), ink * smoothstep(0.42, 0.20, gone) * 0.96); }
 	}
 	// Boots and knees: grey, and only on what stands up.
@@ -79,11 +80,14 @@ void fragment() {
 	float rim = smoothstep(gap, gap + 0.42, k.b); // the sheet under it lies a finger down: dark along its edges, bright in the middle
 	col = mix(col, vec3(0.80, 0.79, 0.765) * mix(0.10, 0.95, rim), open_); me = mix(me, 0.86, open_); r = mix(r, 0.30 + 0.16 * near.b, open_); see = mix(see, 0.25 + 0.75 * rim, open_); slope = mix(slope, (vec2(near.b, near.a) - 0.35) * 0.5, open_);
 
-	col *= mix(1.0, 0.37, struck(here) * smoothstep(0.1, 0.6, dot(out_, vec3(0.0, 1.0, 0.0)) + 0.35 * loose)); // one looks at what the sun is on with an eye that has stopped down for it
-	slope += weave.xy * vec2(-1.0, 1.0) * bump * 0.35 * smoothstep(0.004, 0.0012, px) * (1.0 - open_);
+	col *= mix(1.0, 0.60, struck(here) * smoothstep(0.1, 0.6, dot(out_, vec3(0.0, 1.0, 0.0)) + 0.35 * loose)); // one looks at what the sun is on with an eye that has stopped down for it
+	float close = smoothstep(0.0075, 0.0010, px) * (1.0 - open_); // near to, one sees the threads, and that no two took the dirt alike
+	slope += weave.xy * vec2(-1.0, 1.0) * bump * 0.9 * close * (1.0 - 0.75 * stands); float nap = dot(textureGrad(diff, u * 0.62 + 0.17, ux * 0.62, uy * 0.62).rgb / max(mean, vec3(0.004)), vec3(0.333));
+	col *= clamp(1.0 + close * (1.0 + 0.8 * struck(here)) * ((dot(scan, vec3(0.333)) - 1.0) * 1.45 * (1.0 - 0.7 * stands) + (nap - 1.0) * 0.55 * (1.0 - 0.6 * stands) + (fine.a - 0.35) * 0.52 + (fine.b - 0.35) * 0.42 + (near.a - 0.35) * 0.14), 0.55, 1.3);
 	vec3 way = normalize((loose > 0.5 ? flat_ : out_) + along * slope.x + downward * slope.y);
+	see = mix(see, mix(1.0, see, 0.68), smoothstep(0.12, 0.45, see) * (1.0 - open_) * (1.0 - loose)); // what stands beside a crease throws light into it
 	see *= 1.0 - 0.34 * smoothstep(0.80, 1.0, w.a) * (1.0 - loose);
 	NORMAL = normalize((VIEW_MATRIX * vec4(transpose(lies) * way, 0.0)).xyz);
-	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = 0.35; AO = see; AO_LIGHT_AFFECT = 0.45;
-	vec3 lit = thrown(here, way); IRRADIANCE = vec4(lit, 1.0); RADIANCE = vec4(lit * 0.8, 1.0);
+	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = 0.22; AO = see; AO_LIGHT_AFFECT = 0.45;
+	vec3 lit = thrown(here, way); IRRADIANCE = vec4(lit, 1.0); RADIANCE = vec4(lit * mix(0.8, 0.26 + 1.3 * smoothstep(0.36, 0.56, near.b * 0.6 + fine.b * 0.4), open_), 1.0); // the sheet has a black sky over it, and gives back the cloth only where it is creased
 }

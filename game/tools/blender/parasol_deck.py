@@ -83,6 +83,16 @@ def cable(p, points, r=0.008, mat="cable", sides=7, step=0.08):
     skin(p, mat, around(line, r, sides))
 
 
+def tape(p, w, x, wide, line, thick=0.0025):
+    """Webbing, flat, along `line` (y and z, each at `x`)."""
+    rows = []
+    for k, (y, z) in enumerate(line):
+        a, b = line[max(k - 1, 0)], line[min(k + 1, len(line) - 1)]
+        n = Vector((0, b[1] - a[1], a[0] - b[0])).normalized() * thick
+        rows.append([w @ v for v in (Vector((x - wide / 2, y, z)), Vector((x + wide / 2, y, z)), Vector((x + wide / 2, y, z)) + n, Vector((x - wide / 2, y, z)) + n)])
+    skin(p, "webbing", rows)
+
+
 def tag(p, where, name, high, wide=None):
     """A plate with words on it, screwed down at its corners."""
     shape = fit.MARKS[name][4]
@@ -140,8 +150,6 @@ def stem_foot():
     for yaw, y in ((62, 1.38), (118, 1.38)):
         grab_rail(p, w @ at(yaw=yaw) @ at(0, y, TUBE), 0.52, "tag_red", 0.07)
     wrap(p, "crown", 0.16, TUBE, 1.62, 150)
-    for k, y in ((1, 2.02), (2, 1.90), (3, 1.80)):
-        wrap(p, f"grease{k}", 0.34, TUBE, y, 122 + 13 * k)
     wrap(p, "stem", 0.17, TUBE, 1.27, 151)
     wrap(p, "scuff1", 0.26, TUBE, 0.36, 205)
     wrap(p, "scuff3", 0.24, TUBE, 0.30, 128)
@@ -317,6 +325,9 @@ def pressed_sheet(p, where, w, y0, y1, mat, folds=4, nuts=None, deep=0.010):
             nut(p, where @ at(-w / 2 + 0.11 + k * (w - 0.22) / m, nuts, -0.002, 0, FACE), 0.0055)
 
 
+CLOTHED = ("HouseSlate", "HouseBare", "HouseCoil")  # what stands where parasol_ground.py hangs cloth: SCREEN there, HOUSE in mill_parasol_deck.gd
+
+
 def house_wall(name, inside, seed, outside=None):
     """One of the twelve sides of the round house, standing on its own foot. Its outside looks along +z. It keeps the light that comes along the deck
     off the crown, and gives whoever is on watch something to have at their back."""
@@ -324,7 +335,7 @@ def house_wall(name, inside, seed, outside=None):
     w, h, d = 1.862, HOUSE[1], HOUSE[2]
     # Outside: two sheets with a lap between them, pressed with long folds so that they stand by themselves.
     # Four sides of it wear cloth instead, laced over the same frame: parasol_ground.py hangs that.
-    for y0, y1, z in ((0.07, 1.22, 0.082), (1.18, h - 0.05, 0.088)) if name not in ("HouseSlate", "HouseBare") else ():
+    for y0, y1, z in ((0.07, 1.22, 0.082), (1.18, h - 0.05, 0.088)) if name not in CLOTHED else ():
         pressed_sheet(p, at(0, 0, z), w, y0, y1, "para_pale", 4, y1 - 0.028 if z > 0.085 else y0 + 0.04)
     # The frame of it: a foot along the deck, a cap that hands went along, a post at one end, and two flats up the inside.
     p.box("para_frame", at(0, 0.035, 0), (w, 0.07, d - 0.012), 0.008)
@@ -343,7 +354,7 @@ def house_wall(name, inside, seed, outside=None):
         inside(p, at(0, 0, -0.030, 180), q)
     if outside:
         outside(p, at(0, 0, 0.083), q)
-    if name in ("HouseSlate", "HouseBare"):  # to hold on by from outside
+    if name in CLOTHED:  # to hold on by from outside
         grab_rail(p, at(0, 1.12, 0.128), 1.3, "para_rail", 0.070)
         for s in (-1, 1):
             p.box("para_frame", at(s * (w / 2 - 0.018), h / 2, 0.090), (0.040, h - 0.09, 0.024), 0.004)
@@ -393,15 +404,36 @@ def in_board(p, w, q):
 
 
 def in_bare(p, w, q):
-    """Nothing was needed here but a rail, and a hook with a line somebody coiled on it."""
+    """Nothing was needed here but a rail, and a hook."""
+    grab_rail(p, w @ at(0, 1.22, 0.046), 1.42, "tag_red", 0.075)
+    c = w @ at(0.34, 1.66, 0.05)
+    p.pipe("steel", [c @ Vector(v) for v in ((0, 0.03, -0.05), (0, 0.03, 0.05), (0, 0.07, 0.07))], 0.007, 0.02, 8)
+    p.lathe("steel", c @ at(0, 0.074, 0.072), [(0, -0.011), (0.009, -0.007), (0.011, 0.0), (0.009, 0.007), (0, 0.011)], 10)
+
+
+def in_coil(p, w, q):
+    """The same, and a line somebody coiled on the hook; the paint is dull under it, where gloves went to it."""
     grab_rail(p, w @ at(0, 1.22, 0.046), 1.42, "tag_red", 0.075)
     c = w @ at(-0.36, 1.66, 0.05)
     p.pipe("steel", [c @ Vector(v) for v in ((0, 0.03, -0.05), (0, 0.03, 0.05), (0, 0.07, 0.07))], 0.007, 0.02, 8)
+    p.lathe("steel", c @ at(0, 0.074, 0.072), [(0, -0.011), (0.009, -0.007), (0.011, 0.0), (0.009, 0.007), (0, 0.011)], 10)
     for k in range(5):
         r = 0.150 + 0.012 * math.sin(k * 2.3)
         line = [c @ Vector((r * math.sin(t) * 0.62 + 0.006 * math.sin(3 * t + k), 0.026 - r * 1.25 + r * 1.25 * math.cos(t), 0.004 + k * 0.011 + 0.006 * math.sin(2 * t + k * 1.7))) for t in (a * math.tau / 30 for a in range(31))]
         skin(p, "cord", around(line, 0.0052, 6), ends=False)
-    mark(p, w @ at(0.40, 1.02, 0.002), "grease1", 0.42)
+    mark(p, w @ at(-0.36, 1.30, 0.002), "grease1", 0.42)
+
+
+def in_shelf(p, w, q):
+    """A shelf with one folded blanket strapped to it, for whoever had the watch after."""
+    p.box("para_frame", w @ at(0.10, 0.98, 0.17), (1.10, 0.030, 0.28), 0.008)
+    for s in (-1, 1):
+        pierced(p, "para_frame", w @ at(0.10 + s * 0.48, 0.965, 0.045, -90), [(0, 0), (0.26, 0), (0.26, -0.03), (0.04, -0.30), (0, -0.30)], [], 0.012, 0.003)
+    for k in range(2):
+        fold(p, w @ at(0.02, 0.996 + k * 0.047, 0.17, 2 - 3 * k), 0.50, 0.25, 0.045, "para_quilt", 40 + k, 2)
+    for x in (-0.13, 0.17):  # two straps, over it and down behind the edge
+        tape(p, w, x, 0.038, ((0.955, 0.313), (1.00, 0.316), (1.090, 0.302), (1.099, 0.26), (1.099, 0.09), (1.088, 0.042), (0.995, 0.034)))
+    grab_rail(p, w @ at(0.0, 1.52, 0.046), 0.62, "tag_red", 0.075)
 
 
 def out_number(p, w, q):
@@ -679,6 +711,8 @@ def eave():
         for a in (-1, 1):
             for b in (-1, 1):
                 nut(p, at(x + a * 0.095, 0.018, deep - 0.06 + b * 0.095), 0.012)
+                nut(p, at(x + a * 0.105, 0.112, deep - 0.06 + b * 0.105), 0.008)
+        loft(p, "para_frame", at(x, 0, deep - 0.06) @ up(0, 0.02), [(0.27, 0.27, 0.030, 0.0), (0.27, 0.27, 0.030, 0.086), (0.262, 0.262, 0.028, 0.092), (0.155, 0.155, 0.022, 0.094), (0.142, 0.142, 0.020, 0.175)], n=4)  # where it comes up through the cloth: a frame that holds the cloth down round it
 
     # A lamp that is out, over the door.
     fit.hung_lamp(p, at(-0.6, 2.90, 0.62), 1.1, lit=False)
@@ -890,17 +924,36 @@ def trolley():
         for t in (-1, 1):
             p.pipe("alu", [(t * 0.036, y + 0.03, s * 0.36), (t * 0.036, 0.575, s * 0.36), (t * 0.060, 0.66, s * 0.36)], 0.007, 0.03, 8)
         p.box("rubber", at(0, 0.588, s * 0.36), (0.080, 0.016, 0.040), 0.004)
+        p.box("para_frame", at(0, y + 0.039, s * 0.36), (0.42, 0.012, 0.060), 0.003)
+        for t in (-1, 1):  # each foot of it stayed both ways, for it carried a sheet at a run
+            p.tube("alu", (t * 0.19, y + 0.045, s * 0.36), (t * 0.036, 0.560, s * 0.36), 0.007, 8)
+            nut(p, at(t * 0.165, y + 0.045, s * 0.36), 0.007)
+    for t in (-1, 1):
+        p.box("para_frame", at(t * 0.036, 0.566, 0), (0.022, 0.030, 0.76), 0.004)
+        p.tube("alu", (t * 0.036, y + 0.045, -0.33), (t * 0.036, 0.552, -0.04), 0.006, 8)
+        p.tube("alu", (t * 0.036, y + 0.045, 0.33), (t * 0.036, 0.552, 0.04), 0.006, 8)
     # A pile of blankets, and one empty sleeve thrown over them.
     for k in range(4):
         fold(p, at(0.44, y + 0.036 + k * 0.052, 0.30 + q.uniform(-0.01, 0.01), 90 + q.uniform(-3, 3)), 0.62, 0.40, 0.050, ("para_quilt", "hull_cloth", "para_quilt", "quilt_grey")[k], k)
+    strapped(p, at(0.44, y + 0.036, 0.30, 90), 0.40, 0.207)
     mark(p, at(0, y + 0.034, 0) @ flat(-0.20, -0.62, 25), "scrape5", 0.40)
     mark(p, at(0.24, y - 0.0, 0.888) @ at(0, 0, 0), "bring", 0.045)
     return p.done()
 
 
+def strapped(p, where, d, h, off=0.0):
+    """A strap over a pile of folded things, d deep and h high, down to what it lies on: `where` is the middle of its foot. Nothing here is held by its weight."""
+    b = d / 2 + 0.012
+    tape(p, where, off, 0.044, [(-0.004, b + 0.004), (h * 0.5, b + 0.002), (h - 0.022, b - 0.004), (h + 0.008, b - 0.034), (h + 0.011, 0.0), (h + 0.008, -b + 0.034), (h - 0.022, -b + 0.004), (h * 0.5, -b - 0.002), (-0.004, -b - 0.004)])
+    c = where @ at(off, max(0.07, h * 0.55), b + 0.008)
+    shell(p, "para_dark", c, (0.060, 0.044, 0.012), 0.006, 0.002)
+    p.box("steel", c @ at(0, 0.004, 0.0075), (0.046, 0.010, 0.004), 0.001)
+
+
 def fold(p, where, w, d, h, mat, seed, turns=4):
     """A blanket folded in four with its corners square: its middle at its foot."""
     push = Vector((seed * 2.9, 0, 0))
+    droop = 0.004 + 0.022 * abs(noise.noise(Vector((seed * 1.37, 2.5, 0.5))))
     t, rim_ = h / turns, rounded(w, d, 0.045, 2)
     cuts = [max(1, round((Vector(b) - Vector(a)).length / 0.06)) for a, b in zip(rim_, rim_[1:] + rim_[:1])]
     for k in range(turns):
@@ -915,11 +968,11 @@ def fold(p, where, w, d, h, mat, seed, turns=4):
             fine = []
             for (a, b), (c, e), n in zip(line, line[1:] + line[:1], cuts):
                 fine += [(a + (c - a) * i / n, b + (e - b) * i / n) for i in range(n)]
-            rows.append([where @ Vector((a + sx + 0.010 * noise.noise(Vector((a * 5, k * 0.6, b * 5)) + push), y + lift + (0.010 * noise.noise(Vector((a * 4, 0, b * 4)) + push) - 0.030 * max(0.0, abs(a) * 2 / w + abs(b) * 2 / d - 1.35)) * (k + 1) / turns, b + sz + 0.010 * noise.noise(Vector((b * 5, k * 0.6, a * 5)) + push))) for a, b in fine])
+            rows.append([where @ Vector((a + sx + 0.010 * noise.noise(Vector((a * 5, k * 0.6, b * 5)) + push), y + lift + (0.010 * noise.noise(Vector((a * 4, 0, b * 4)) + push) - droop * max(0.0, abs(a) * 2 / w + abs(b) * 2 / d - 1.35)) * (k + 1) / turns, b + sz + 0.010 * noise.noise(Vector((b * 5, k * 0.6, a * 5)) + push))) for a, b in fine])
         skin(p, mat, rows)
     # Its top, not a lid but cloth.
     nu, nv = 10, 7
-    vs = [[p.bm.verts.new(where @ Vector(((i / nu - 0.5) * (w - 0.02), h + 0.004 - 0.030 * max(0.0, abs(i / nu * 2 - 1) + abs(j / nv * 2 - 1) - 1.35) + 0.016 * (noise.noise(Vector((i * 0.5, 9, j * 0.5)) + push) + 0.3) * min(1, 4 * min(i / nu, 1 - i / nu, j / nv, 1 - j / nv)), (j / nv - 0.5) * (d - 0.02)))) for i in range(nu + 1)] for j in range(nv + 1)]
+    vs = [[p.bm.verts.new(where @ Vector(((i / nu - 0.5) * (w - 0.02), h + 0.004 - droop * max(0.0, abs(i / nu * 2 - 1) + abs(j / nv * 2 - 1) - 1.35) + 0.016 * (noise.noise(Vector((i * 0.5, 9, j * 0.5)) + push) + 0.3) * min(1, 4 * min(i / nu, 1 - i / nu, j / nv, 1 - j / nv)), (j / nv - 0.5) * (d - 0.02)))) for i in range(nu + 1)] for j in range(nv + 1)]
     for j in range(nv):
         for i in range(nu):
             f = p.bm.faces.new((vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1]))
@@ -945,7 +998,20 @@ def linen_walls():
         for k in range(1, n):
             x = -long / 2 + k * long / n
             loft(p, "para_frame", w @ at(x, 0, 0.012) @ up(), [(0.070, 0.10, 0.008, 0.0), (0.070, 0.10, 0.008, high)], n=2)
+            for s in (-1, 1):  # her plates are screwed down along every frame
+                for i in range(9):
+                    p.lathe("steel", w @ at(x + s * 0.062, 0.20 + i * 0.29, 0.0125, 0, FACE), [(0.0105, 0), (0.0095, 0.0022), (0.0040, 0.0028), (0, 0.0012)], 7)
         loft(p, "para_frame", w @ at(-long / 2, 0.055, 0.020, 90), [(0.030, 0.11, 0.006, 0.0), (0.030, 0.11, 0.006, long)], n=2)
+        # A board all along at the height of the trolley's edge, that took its knocks: in lengths, bolted to the frames.
+        for a, b in {"back": ((2.10, 4.42),), "west": ((-5.90, -1.53), (-1.47, 4.30)), "east": ((-4.30, 0.0), (0.06, 5.90))}[name]:
+            loft(p, "para_slat", w @ at(a, 0.42, 0.086, 90), [(0.016, 0.142, 0.007, 0.0), (0.024, 0.150, 0.009, 0.006), (0.024, 0.150, 0.009, b - a - 0.006), (0.016, 0.142, 0.007, b - a)], n=3)
+            for k in range(1, n):
+                x = -long / 2 + k * long / n
+                if a + 0.05 < x < b - 0.05:
+                    for y in (0.385, 0.455):
+                        p.lathe("steel", w @ at(x, y, 0.0975, 0, FACE), [(0.013, 0), (0.012, 0.003), (0.005, 0.0036), (0, 0.0016)], 9)
+            for k in range(int((b - a) / 1.1)):
+                mark(p, w @ at(a + 0.4 + k * 1.1 + q.uniform(-0.2, 0.2), 0.42 + q.uniform(-0.03, 0.03), 0.0985), f"scrape{q.randint(1, 5)}", q.uniform(0.05, 0.11), q.uniform(-4, 4))
     # The wall with the door in it, both faces, and the door's own frame.
     for face, z, yaw, m in ((1, -14.0, 0, "para_pale"), (-1, -14.3, 180, "para_pale")):
         for a, b, y0, y1 in ((13.0 if face < 0 else 12.7, 15.2, 0, high), (17.2, 22.0 if face < 0 else 22.3, 0, high), (15.2, 17.2, 2.3, high)):
@@ -1016,11 +1082,35 @@ def linen_walls():
     mark(p, at(14.0, 1.72, -14.0 + 0.0535), "linen", 0.34)
     mark(p, at(17.52, 1.2, -14.0 + 0.0445), "grease2", 0.40)
     mark(p, at(18.2, 0.42, -14.0 + 0.0445), "scuff1", 0.30)
-    mark(p, at(13.0 + 0.02, 0.45, -21.3, 90), "scuff2", 0.30)
-    mark(p, at(22.0 - 0.02, 1.1, -19.2, -90), "grease3", 0.40)
+    # A table that folds down off the wall, folded up and strapped; and a line along the wall at the height of a hand, through eyes, to come back by.
+    t = at(22.0, 0, -19.75, -90)
+    for s in (-1, 1):
+        p.box("para_frame", t @ at(s * 0.78, 1.16, 0.128), (0.060, 0.86, 0.020), 0.003)
+        p.tube("steel", t @ Vector((s * 0.78 - 0.06, 0.785, 0.150)), t @ Vector((s * 0.78 + 0.06, 0.785, 0.150)), 0.010, 10)
+        loft(p, "para_frame", t @ at(s * 0.66, 0.84, 0.192) @ up(), [(0.034, 0.022, 0.006, 0.0), (0.034, 0.022, 0.006, 0.62)], n=2)  # its legs, turned in flat
+        tape(p, t, s * 0.42, 0.044, ((1.62, 0.115), (1.60, 0.178), (1.53, 0.179), (1.36, 0.179), (1.34, 0.178)))
+        p.box("steel", t @ at(s * 0.42, 1.37, 0.184), (0.062, 0.046, 0.008), 0.002)
+    shell(p, "para_ward", t @ at(0, 1.17, 0.160), (1.80, 0.72, 0.034), 0.030, 0.004)
+    loft(p, "para_frame", t @ at(-0.66, 0.885, 0.200, 90), [(0.024, 0.030, 0.006, 0.0), (0.024, 0.030, 0.006, 1.32)], n=2)
+    for a, b in ((-24.45, -20.95), (-18.55, -16.55)):
+        n = round((b - a) / 0.75)
+        eyes = [(21.86, 1.0, a + (b - a) * k / n) for k in range(n + 1)]
+        for x, y, z in eyes:
+            p.tube("steel", Vector((22.0, y, z)), Vector((21.875, y, z)), 0.006, 7)
+            hoop(p, "steel", at(x, y, z, 0, FACE), 0.015, 0.0045, 12, 6)
+        cable(p, [v for (c, e) in zip(eyes, eyes[1:]) for v in (c, (c[0], c[1] - 0.030, (c[2] + e[2]) / 2))] + [eyes[-1]], 0.006, "cord", 6, 0.12)
     # A lamp that is out, on the beam over the way in; and the cables to it.
     fit.hung_lamp(p, at(16.2, 2.60, -17.2, 90), 1.3, lit=False)
     fit.hung_lamp(p, at(16.2, 2.60, -21.6, 90), 1.3, lit=False)
+    p.tube("alu", (16.2, 2.606, -17.80), (16.2, 2.606, -21.00), 0.011, 10)  # and from the one to the other in pipe, along under the bearers
+    for z in (-17.86, -20.94):
+        p.lathe("steel", at(16.2, 2.606, z, 0, 90), [(0.0112, -0.028), (0.017, -0.026), (0.017, 0.026), (0.0112, 0.028)], 12)
+    for z in (-19.0, -20.6):
+        p.box("steel", at(16.2, 2.618, z), (0.066, 0.016, 0.022), 0.002)
+    for z in (-18.45, -19.8):
+        for t in (-1, 1):
+            p.tube("steel", Vector((16.2 + t * 0.013, 2.606, z)), Vector((16.2 + t * 0.013, 2.699, z)), 0.0035, 6)
+        p.box("steel", at(16.2, 2.593, z), (0.034, 0.003, 0.018), 0)
     cable(p, [(16.2, 2.61, -16.55), (16.2, 2.62, -15.4), (16.2, 2.60, -14.42), (16.9, 2.50, -14.37), (17.6, 2.50, -14.37), (17.6, 1.6, -14.36)], 0.010, "cable", 7, 0.15)
     fit.box(p, at(17.6, 1.45, -14.3, 180) @ at(0, 0, 0.012), 0.20, 0.28, 0.09, "para_pale", 0, 5, "lamp_dead")
     return p.done()
@@ -1100,19 +1190,22 @@ def linen_racks():
             sleeve(p, at(m, 1.70, top - k * PITCH), 1.06, 0.93, first + k)
     # Blankets, square at the corners.
     mats = ("para_quilt", "hull_cloth", "quilt_grey", "para_quilt", "hull_cloth_new")
-    for (a, b), piles in zip(BAYS, ((4, 5, 2), (5, 0, 3), (0, 4, 5))):
+    for (a, b), piles in zip(BAYS, ((8, 11, 4), (10, 0, 6), (0, 7, 9))):
         p.box("para_slat", at((a + b) / 2, 0.05, -25.05), (b - a - 0.04, 0.020, 0.9), 0.004)
         for s in (-1, 1):
             p.box("para_frame", at((a + b) / 2, 0.02, -25.05 + s * 0.35), (b - a - 0.04, 0.04, 0.04), 0.004)
         for i, many in enumerate(piles):
             for k in range(many):
-                fold(p, at(a + 0.40 + i * 0.64, 0.062 + k * 0.092, -24.92 + q.uniform(-0.012, 0.012), q.uniform(-2, 2)), 0.54, 0.44, 0.088, mats[(i * 2 + k // 2) % 5], i * 7 + k, 3)
-    for x, many in ((13.55, 3), (14.40, 4), (16.7, 2), (18.9, 4)):
+                fold(p, at(a + 0.40 + i * 0.64, 0.062 + k * 0.047, -24.92 + q.uniform(-0.012, 0.012), q.uniform(-2, 2)), 0.54, 0.44, 0.045, mats[(i * 2 + k // 4) % 5], i * 7 + k, 2)
+            if many:
+                strapped(p, at(a + 0.40 + i * 0.64, 0.060, -24.92), 0.44, many * 0.047, (-0.05, 0.04, 0.0)[i])
+    for x, many in ((13.55, 6), (14.40, 9), (16.7, 3), (18.9, 7)):
         for k in range(many):
-            fold(p, at(x, 1.998 + k * 0.092, -24.95 + q.uniform(-0.012, 0.012), q.uniform(-3, 3)), 0.62, 0.46, 0.088, mats[(k // 2 + int(x)) % 5], int(x * 3) + k, 3)
+            fold(p, at(x, 1.998 + k * 0.047, -24.95 + q.uniform(-0.012, 0.012), q.uniform(-3, 3)), 0.62, 0.46, 0.045, mats[(k // 4 + int(x)) % 5], int(x * 3) + k, 2)
+        strapped(p, at(x, 1.996, -24.95), 0.46, many * 0.047, 0.03 if many > 6 else -0.04)
     for k in range(3):  # film on its roll, for the sheets
         c = at(15.5 + k * 0.17, 2.075 + (0.13 if k == 2 else 0) * 0, -25.05)
-        p.lathe("para_film", c @ at(0, 0, 0, 0, 90), [(0.030, -0.55), (0.072, -0.55), (0.074, -0.545), (0.074, 0.545), (0.072, 0.55), (0.030, 0.55)], 22)
+        p.lathe("para_sleeve", c @ at(0, 0, 0, 0, 90), [(0.030, -0.55), (0.072, -0.55), (0.074, -0.545), (0.074, 0.545), (0.072, 0.55), (0.030, 0.55)], 22)
         p.lathe("para_frame", c @ at(0, 0, 0, 0, 90), [(0, 0.56), (0.030, 0.56), (0.030, 0.54)], 14)
     return p.done()
 
@@ -1128,6 +1221,9 @@ def linen_roof():
     for z in (-24.1, -22.62, -20.6, -19.0, -17.38, -15.8):  # bearers across; two of them stop at the seam
         for a, b in (((13.0, x0 - 0.05), (x1 + 0.05, 22.0)) if z0 < z < z1 else ((13.0, 22.0),)):
             loft(p, "para_frame", at(a, 2.662, z, 90), [(0.070, 0.076, 0.010, 0.0), (0.070, 0.076, 0.010, b - a)], n=2)
+            for i in range(int((b - a) / 0.30)):
+                for s in (-1, 1):
+                    p.lathe("steel", at(a + 0.15 + i * 0.30, 2.6995, z + s * 0.058, 0, 180), [(0.0105, 0), (0.0095, 0.0022), (0.0040, 0.0028), (0, 0.0012)], 7)
     # The two sides of the seam, 0.3 deep: skin, wadding, skin.
     for x, s in ((x0, -1), (x1, 1)):
         n = 100
@@ -1309,7 +1405,7 @@ def stitch():
 
 PAGES = {
     "stem": (4096, ["StemFoot", "StemRing", "StemShoes", "StemGuides", "LeverPost", "LeverArm", "LeverRod", "MastLength", "Standoff", "CordLength", "CordEnd", "Head"]),
-    "house": (2048, ["HouseSlate", "HouseQuilt", "HouseBoard", "HouseBare", "HousePost", "LockDrum"]),
+    "house": (2048, ["HouseSlate", "HouseQuilt", "HouseBoard", "HouseBare", "HouseCoil", "HouseShelf", "HousePost", "LockDrum"]),
     "deck": (1024, ["DeckRim"]),
     "side": (2048, ["Rails", "Trolley"]),
     "ward": (2048, ["WardPipes", "WardPlain", "WardGone", "WardNew", "WardRail", "DoorWall", "DoorLeaf"]),
@@ -1325,7 +1421,7 @@ def draw():
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/parasol_deck.json").read_text()).items()})
     obs = [stem_foot(), stem_ring(), stem_shoes(), stem_guides(), lever_post(), lever_arm(), lever_rod(), mast_length(), standoff(), cord_length(), cord_end(), head(),
-           house_wall("HouseSlate", in_slate, 1), house_wall("HouseQuilt", in_quilt, 2, out_patch), house_wall("HouseBoard", in_board, 3, out_number), house_wall("HouseBare", in_bare, 4), lock_drum(),
+           house_wall("HouseSlate", in_slate, 1), house_wall("HouseQuilt", in_quilt, 2, out_patch), house_wall("HouseBoard", in_board, 3, out_number), house_wall("HouseBare", in_bare, 4), house_wall("HouseCoil", in_coil, 5), house_wall("HouseShelf", in_shelf, 6), lock_drum(),
            rim(),
            rails(), trolley(), ward_bay("WardPipes", 1, bay_pipes), ward_bay("WardPlain", 2, bay_plain), ward_bay("WardGone", 3, None, True), ward_bay("WardNew", 4, None, None, 0), ward_rail(), house_post(), door_wall(), door_leaf(),
            alcove("AlcoveA", told_a), alcove("AlcoveB", told_b), eave(), linen_walls(), linen_roof(), linen_racks(), boom(), needle(), stitch(), *[mast_number(k) for k in range(1, 13)], *[number(k) for k in range(1, 11)], ward_letters()]

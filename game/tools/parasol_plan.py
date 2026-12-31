@@ -84,6 +84,8 @@ WALKED = [
     ([(R, -11.4), (25.6, -11.75), (30.0, -11.5), (34.9, -11.5)], 60, 0.17), ([(R, 1.6), (26.0, 3.0), (30.5, 3.5), (34.9, 3.5)], 60, 0.18),
     ([(7.9, -15.9), (10.0, -14.4), (13.6, -13.0), (15.5, -12.4)], 44, 0.16), ([(34.9, -9.8), (35.2, -5.0), (35.2, 1.8)], 26, 0.12), ([(35.0, 5.0), (35.1, 9.0), (35.2, 13.6)], 26, 0.12),
     ([(5.2, -10.6), (3.0, -9.9), (1.6, -9.4)], 20, 0.16), ([(16.6, -3.1), (17.2, -0.7), (17.5, 1.7)], 12, 0.14), ([(11.4, -15.6), (10.0, -15.2), (8.9, -15.6)], 26, 0.2),
+    # In the linen room: from the door to the rack, and along the front of it.
+    ([(16.25, -13.9), (16.3, -17.0), (16.0, -21.0), (15.4, -23.7), (14.2, -24.0)], 130, 0.16), ([(16.2, -14.2), (16.4, -18.0), (17.4, -22.4), (18.4, -24.0)], 110, 0.17), ([(13.4, -24.0), (16.0, -23.95), (19.2, -24.0)], 150, 0.13),
 ]
 BEDS = [(35.9, D), (30, D), (25.4, D), (23.5, D - 0.55), (R + 0.05, D - 1.9), (R, 9), (R, 3), (R - 0.02, -0.4), (R - 0.5, -2.0), (21.7, C), (17, C), (10, C), (4.9, C - 0.03), (3.65, C - 0.75), (3.35, -4.7), (4.9, -9.3), (6.55, -14.1), LOCK]
 
@@ -124,7 +126,7 @@ def wheels():
                 w = dots(p)
                 for k in range(0, len(w) - 9, 8):
                     if rng.random() < 0.90:
-                        pen.line(w[k:k + 9], fill=int(rng.integers(60, 190)), width=int(rng.integers(1, 4)))
+                        pen.line(w[k:k + 9], fill=int(rng.integers(60, 190)), width=int(rng.integers(2, 5)))
         total += down(im)
     # Where they had to be lugged round: short, wide, curved, across the way they went.
     im, pen = sheet()
@@ -134,7 +136,7 @@ def wheels():
             cx, cz = x + rng.normal(0, 0.16), z + rng.normal(0, 0.16)
             arc = [(cx + r * math.cos(a + long * t / 8), cz + r * math.sin(a + long * t / 8)) for t in range(9)]
             pen.line(dots(arc), fill=int(rng.integers(50, 200)), width=int(rng.integers(2, 6)))
-    return np.clip(1 - np.exp(-total / 2.6) + down(im) * 0.75, 0, 1)
+    return np.clip(1 - np.exp(-total / 1.1) + down(im) * 0.75, 0, 1)
 
 
 def far_in(ring, X, Z):

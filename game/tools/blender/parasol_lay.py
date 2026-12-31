@@ -54,7 +54,8 @@ def clip(poly, a, n):
 
 
 WIDE = 1.6
-HOUSE = disc(0, 0, 3.62, 12, 0.0)
+ROUND = 3.70      # from the stem to the middle of any side of its floor
+HOUSE = disc(0, 0, ROUND, 12, math.pi / 12)  # its corners are where the screen's posts are
 LOCK, STEM = (7.30, -16.35), (2.56, -2.56)
 RAIL = 23.0       # the middle of the road along the rail
 CROSS = -2.5      # and of the one from the stem to it
@@ -78,10 +79,10 @@ def _roads():
     """name -> its plates, as convex rings."""
     c, s = math.cos(math.radians(-45)), math.sin(math.radians(-45))
     c2, s2 = math.cos(math.radians(-15)), math.sin(math.radians(-15))
-    off_house = lambda ps: [q for q in (clip(clip(p, (3.62 * c, 3.62 * s), (c, s)) if True else p, (0, 0), (c, s)) for p in ps) if len(q) > 2]
+    off_house = lambda ps: [q for q in (clip(clip(p, (ROUND * c, ROUND * s), (c, s)) if True else p, (0, 0), (c, s)) for p in ps) if len(q) > 2]
     lock = [clip(p, (0, CROSS - WIDE / 2), (0, -1)) for p in _along(LOCK, STEM)]
-    cross = [clip(p, (3.62 * c, 3.62 * s), (c, s)) for p in _along((1.6, CROSS), (21.87, CROSS))]
-    cross = [clip(p, (3.62 * c2, 3.62 * s2), (c2, s2)) for p in cross]
+    cross = [clip(p, (ROUND * c, ROUND * s), (c, s)) for p in _along((1.6, CROSS), (21.87, CROSS))]
+    cross = [q for p in cross for q in (clip(p, (ROUND * c2, ROUND * s2), (c2, s2)), clip(p, (ROUND * c2, ROUND * s2), (-c2, -s2)))]  # round a corner of the house's floor
     return {
         "lock": off_house(lock), "cross": [p for p in cross if len(p) > 2],
         "sill": _along((22.035, -22.0), (22.035, 22.0), 0.33, 2.75),
@@ -110,8 +111,8 @@ CLEATS = [(13.2, -18.6), (10.4, -7.4), (24.3, -4.4), (29.4, -11.0), (4.2, -12.1)
 WAITS = [(35.3, -11.5, 1.4, 3.0), (35.3, 3.5, 1.4, 3.0)]  # the alcoves
 PANS = ([turned(x, z, 1.26, 1.26, a) for x, z, a in HATCHES] + [turned(REEL[0], REEL[1], 1.02, 0.96, REEL[2])] + [turned(x, z, 0.50, 0.50, 45) for x, z in LAMPS]
         + [rect(x - w / 2, z - d / 2, x + w / 2 + 0.05, z + d / 2) for x, z, w, d in WAITS])
-CUFFS = [(x, z, 0.135) for x, z in POSTS] + [(x, z, 0.155) for x, z in CLEATS if not 23.8 < x < 25.0]  # round, and gathered: no kerb
-DUCT = (0.0, 0.192, ((3.62, 21.87), (23.8, 36.0)))  # the cover over the stem's cables: z, half as wide, from where to where
+CUFFS = [(x, z, 0.135) for x, z in POSTS] + [(x, z, 0.155) for x, z in CLEATS if not 23.8 < x < 25.0 and not (12.9 < x < 22.0 and z < -14.2)]  # round, and gathered: no kerb
+DUCT = (0.0, 0.192, ((3.84, 21.87), (23.8, 36.0)))  # the cover over the stem's cables: z, half as wide, from where to where
 TRACKS = [(3.0, -14.75, 0), (3.0, -12.25, 0), (1.6, -14.75, 0), (1.6, -12.25, 0), (14.0, 6.0, 90), (16.5, 6.0, 90), (14.0, 7.4, 90), (16.5, 7.4, 90), (33.0, -16.0, 0), (34.3, -16.0, 0)]
 PRESSED = [turned(x, z, 0.16, 2.56, a) for x, z, a in TRACKS]  # what lies on the quilt and is bolted through it
 

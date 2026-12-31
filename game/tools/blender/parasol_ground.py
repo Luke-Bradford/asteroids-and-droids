@@ -56,6 +56,7 @@ def page(kind, x, z):
 
 
 HOLES = lay.holes()
+UNDER_HEM = 0.112  # so far from an edge it lies flat, with the hem over it
 
 
 def near_hole(x, z, near=1.0):
@@ -66,7 +67,7 @@ def settled(kind, x, z, lx, lz):
     """How high the cloth is at a place on the deck."""
     y = lay.LAID + lift(kind, lx, lz)
     d = min(near_hole(x, z), min(abs(x + 9.0), abs(z + 26.0), abs(36.0 - x), 9.0) if True else 9)
-    t = min(1.0, d / 0.17)
+    t = min(1.0, max(0.0, d - UNDER_HEM + 0.004) / 0.14)
     y = lay.HEM + (y - lay.HEM) * t * t * (3 - 2 * t)
     for p in lay.PRESSED:
         t = min(1.0, max(0.0, -lay.inside((x, z), p)) / 0.14)
@@ -106,6 +107,16 @@ def quilts():
                 touches = lambda f: any(True for v in f.verts) and min(v.co.x for v in f.verts) < x1 and max(v.co.x for v in f.verts) > x0 and min(v.co.z for v in f.verts) < z1 and max(v.co.z for v in f.verts) > z0
                 for a, b in zip(h, h[1:] + h[:1]):
                     slice_(a[0], a[1], b[1] - a[1], a[0] - b[0], touches)
+                x0, x1, z0, z1 = x0 - UNDER_HEM, x1 + UNDER_HEM, z0 - UNDER_HEM, z1 + UNDER_HEM
+                for a, b in zip(h, h[1:] + h[:1]):  # and once more along the far side of the hem
+                    long = math.dist(a, b)
+                    n = ((b[1] - a[1]) / long, (a[0] - b[0]) / long)
+                    m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+                    if lay.inside((m[0] + n[0] * 0.02, m[1] + n[1] * 0.02), h) > 0:
+                        n = (-n[0], -n[1])
+                    m = (m[0] + n[0] * UNDER_HEM, m[1] + n[1] * UNDER_HEM)
+                    if not any(lay.inside(m, g) > 0 for g in HOLES):
+                        slice_(m[0], m[1], n[0], n[1], touches)
                 gone = [f for f in one.faces if lay.inside(f.calc_center_median().xz, h) > 0]
                 bmesh.ops.delete(one, geom=gone, context="FACES")
             for px, nx in ((-9.0, 1), (36.0, 1)):
@@ -245,7 +256,9 @@ def kerbs(duct_holes):
                     c = a + way * t + o * (0.0185 + off)
                     head(p, at(c.x, 0.0705 + tip, c.z, q.uniform(0, 90)), 0.0085)
         # The hem: a hand's breadth of the page's own edge, with its grommets, and the cord that goes over the kerb.
-        kind, side = q.choice(DRAWINGS), 1
+        if long + (min(ca, 0.0) + min(cb, 0.0)) * (base + 0.104) < 0.03:
+            continue  # its neighbours lie over all of it
+        kind = q.choice(DRAWINGS)
         m = max(1, round(long / 0.6))
         shift = q.randrange(0, 12) * 0.15
         angle = math.atan2(way.z, way.x) - math.pi / 2   # its page runs down z as the strip runs along `way`, and out from the edge is -x
@@ -538,23 +551,23 @@ def ducts():
     """The cover over the stem's cables, in lengths, each let a finger's breadth from the next. It lies on the cloth, and goes under the road along the rail."""
     p = Raw("Ducts")
     line = [(-0.200, 0.000), (-0.165, 0.026), (-0.150, 0.030), (0.150, 0.030), (0.165, 0.026), (0.200, 0.000)]
-    for a, b in lay.DUCT[2]:
-        n = round((b - a) / 1.55)
-        for k in range(n):
-            x0, x1 = a + (b - a) * k / n + 0.0025, a + (b - a) * (k + 1) / n - 0.0025
-            q, tip = random.Random(k + int(a)), []
-            for x in (x0, x1):
-                off, up_ = q.uniform(-0.003, 0.003), q.uniform(0, 0.0015)
-                tip.append([Vector((x, lay.LAID + 0.001 + y + up_, z + off)) for z, y in line])
-            strip(p, "para_duct", tip, [Vector((0, y, z)) for z, y in line], x1 - x0)
-            for r, way in zip(tip, (-1, 1)):
-                f = p.bm.faces.new([p.bm.verts.new(c) for c in r])
-                f.material_index, f.smooth = p._slot("para_duct"), False
-                p.lay(f, [(0.0, 0)] * 6)
-                p.inward.append((f, f.calc_center_median() + Vector((way * 5, 0, 0))))
-            for x in (x0 + 0.05, (x0 + x1) / 2, x1 - 0.05):
-                for z in (-0.125, 0.125):
-                    head(p, at(x, lay.LAID + 0.0318, z, q.uniform(0, 60)), 0.0105)
+    runs = [(a + (b - a) * k / n, a + (b - a) * (k + 1) / n, lay.LAID, lay.LAID) for a, b in lay.DUCT[2] for n in [round((b - a) / 1.55)] for k in range(n)]
+    # In the house it lies on her floor, from where the cables come out of the stem, and its last length climbs on to the cloth.
+    for k, (a, b, low, high) in enumerate([(1.125, 2.21, 0.0, 0.0), (2.21, 3.30, 0.0, 0.0), (3.30, lay.DUCT[2][0][0], 0.0, lay.LAID)] + runs):
+        x0, x1 = a + 0.0025, b - 0.0025
+        q, tip = random.Random(k), []
+        for x, on in ((x0, low), (x1, high)):
+            off, up_ = q.uniform(-0.003, 0.003), q.uniform(0, 0.0015)
+            tip.append([Vector((x, on + 0.001 + y + up_, z + off)) for z, y in line])
+        strip(p, "para_duct", tip, [Vector((0, y, z)) for z, y in line], x1 - x0)
+        for r, way in zip(tip, (-1, 1)):
+            f = p.bm.faces.new([p.bm.verts.new(c) for c in r])
+            f.material_index, f.smooth = p._slot("para_duct"), False
+            p.lay(f, [(0.0, 0)] * 6)
+            p.inward.append((f, f.calc_center_median() + Vector((way * 5, 0, 0))))
+        for x in (x0 + 0.05, (x0 + x1) / 2, x1 - 0.05):
+            for z in (-0.125, 0.125) if low == high else ():
+                head(p, at(x, low + 0.0318, z, q.uniform(0, 60)), 0.0105)
     return done(p)
 
 
@@ -588,9 +601,9 @@ def vents():
         w = at(x, 0, z, yaw)
         p.lathe("para_cuff", w, [(0.40, lay.LAID - 0.004), (0.375, lay.LAID + 0.014), (0.30, lay.LAID + 0.020), (0.246, lay.LAID + 0.050), (0.238, lay.LAID + 0.075)], 32)
         hoop(p, "strap", w @ up(0, lay.LAID + 0.064), 0.243, 0.006, 32, 5)
-        p.lathe("para_frame", w, [(0.236, 0.04), (0.236, 0.168), (0.228, 0.174), (0.10, 0.174)], 32)
+        p.lathe("para_pale", w, [(0.236, 0.04), (0.236, 0.168), (0.228, 0.174), (0.10, 0.174)], 32)
         for i in range(8):
-            p.box("para_frame", w @ at(yaw=i * 45) @ at(0.205, 0.186, 0), (0.05, 0.030, 0.008), 0.0015)
+            p.box("para_frame", w @ at(yaw=i * 45) @ at(0.205, 0.186, 0), (0.05, 0.030, 0.016), 0.002)
         p.lathe("para_pale", w, [(0.0, 0.196), (0.262, 0.196), (0.272, 0.192), (0.276, 0.198), (0.270, 0.212), (0.232, 0.228), (0.10, 0.238), (0.0, 0.239)], 36)
         for i in range(6):
             head(p, w @ at(yaw=i * 60 + 12) @ at(0.216, 0.2305, 0, 0, 0, -13), 0.009)

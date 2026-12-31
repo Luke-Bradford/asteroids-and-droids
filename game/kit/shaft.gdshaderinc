@@ -38,7 +38,7 @@ vec3 thrown(vec3 p, vec3 n) {
 	for (int k = 0; k < post_many; k++) { float d = max(0.0, length(p.xz - posts[k].xy) - posts[k].z); open *= 1.0 - floor_ * 0.62 * exp(-d / max(posts[k].w * 0.32, 0.02)); }
 	// The back of the shade is brightest over where the light lies, so what comes down comes down aslant: a fold has a bright side and a dark one.
 	vec3 from = normalize(vec3(cos(swung) * 34.0 - p.x, 30.0, sin(swung) * 34.0 - p.z)); float leans = clamp(dot(n, from) * 0.62 + 0.38, 0.0, 1.0); leans *= leans * 1.35;
-	vec3 sum = (REST + WARM * shade * mix(pow(clamp(n.y * 0.5 + 0.5, 0.0, 1.0), 1.4), leans, 0.75) * 1.2) * mix(open, 0.0, inside) + (REST + WARM * shade) * inside * let_in(p, n) + WARM * shade * 0.10 * mix(1.0, 0.0, inside);
+	vec3 sum = (REST + WARM * shade * mix(pow(clamp(n.y * 0.5 + 0.5, 0.0, 1.0), 1.4), leans, 0.75) * 1.2) * mix(open, 0.0, inside) + (REST + WARM * shade) * inside * let_in(p, n) + WARM * shade * (0.10 + 0.24 * clamp(0.5 - n.y * 0.5, 0.0, 1.0) * smoothstep(9.0, 0.5, p.y)) * mix(1.0, 0.0, inside); // the last of it is what white cloth sends up again
 	for (int k = 0; k < pooled; k++) {
 		vec3 q = pools[k].xyz; vec3 way = q - p; float d2 = dot(way, way); vec3 u = way / sqrt(d2 + 0.0001);
 		float out_ = clamp(-u.y + 0.12, 0.0, 1.0); float on = clamp(dot(n, u) * 0.82 + 0.18, 0.0, 1.0); float same = 1.0 - abs(in_room(q + vec3(0.0, 0.1, 0.0)) - inside);
