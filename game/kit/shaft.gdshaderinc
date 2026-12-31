@@ -52,8 +52,47 @@ vec3 thrown(vec3 p, vec3 n) {
 // How much sun has fallen on a place in a hundred years, 0 to 1.
 float sunned(vec3 p, vec3 n) {
 	float r = length(p.xz); float much = smoothstep(from_ - 0.05, from_ + 0.05, r) * smoothstep(to_ + 0.8, to_ - 0.8, r);
-	for (int k = 0; k < lid_many; k++) { float h = lid_at[k] - p.y; if (h > 0.02) { float soft = 0.016 * h + 0.012; float kept = smoothstep(-soft, soft, in_of(p.xz, lids[k])); if (in_of(slit.xy + (slit.zw - slit.xy) * 0.5, lids[k]) > 0.0) kept *= 1.0 - smoothstep(-0.05, 0.05, in_of(p.xz, slit)); much *= 1.0 - kept; } }
+	for (int k = 0; k < lid_many; k++) { float h = lid_at[k] - p.y; if (h > 0.02) { float soft = 0.016 * h + 0.012; float kept = smoothstep(-soft, soft, in_of(p.xz, lids[k])); if (in_of(slit.xy + (slit.zw - slit.xy) * 0.5, lids[k]) > 0.0) kept *= 1.0 - smoothstep(-0.05, 0.05, min(p.x - slit.x, slit.z - p.x)) * smoothstep(-0.15, 1.1, min(p.z - slit.y, slit.w - p.z)); much *= 1.0 - kept; } }
 	return much * smoothstep(-0.05, 0.55, n.y);
+}
+
+// The back of the shade as one looks up at it along a line: brightest over where the light lies, and past its rim there is nothing. `by`: how far a dull
+// thing smears what it shows, as a share of how far off that is.
+const float OVER = 60.0;
+vec3 overhead(vec3 p, vec3 way, float by) {
+	float t = (OVER - p.y) / max(way.y, 0.02); vec2 q = p.xz + way.xz * t; float wide = by * min(t, 200.0) + 1.0; float d = distance(q, vec2(cos(swung), sin(swung)) * 34.0);
+	return WARM * shade * (0.30 + 2.6 * exp(-d * d / (2.0 * (380.0 + wide * wide)))) * smoothstep(OVER + wide, OVER - wide, length(q)) * smoothstep(-by, by + 0.02, way.y);
+}
+
+// What steel that soles have polished shows, looked at along it: every ridge that is left in it catches what is bright beyond, however low that lies.
+vec3 along_it(vec3 p, vec3 away) {
+	vec3 sum = vec3(0.0);
+	for (int k = 0; k < pooled; k++) { vec3 to = pools[k].xyz + vec3(0.0, 1.2, 0.0) - p; float far = length(to); sum += WARM * pools[k].w * exp(-(1.0 - dot(to / far, away)) * 11.0) / (far * far * 0.25 + 9.0 * far + pools[k].w * 0.6); }
+	return sum;
+}
+
+// What a mirror at p shows along `way`: there is no picture of the place for it to show, so what stands there is worked out. Nothing in it begins at a hard
+// edge unless the mirror is a good one.
+vec3 met(vec3 p, vec3 way, float by, float bright) {
+	if (in_room(p) > 0.5) { // the walls of the room, floor, roof, and its door
+		vec3 low = vec3(room.x + 0.15, 0.0, room.y + 0.15); vec3 high = vec3(room.z - 0.15, 2.7, room.w - 0.15); vec3 far = max((mix(low, high, step(vec3(0.0), way)) - p) / (way + vec3(0.0001) * (step(vec3(0.0), way) * 2.0 - 1.0)), vec3(0.01));
+		float t = min(far.x, min(far.y, far.z)); vec3 much = exp(-(far - t) / (by * t * 1.5 + 0.02)); much /= much.x + much.y + much.z; vec3 sum = vec3(0.0);
+		vec3 q = p + way * min(far.x, 30.0); sum += much.x * 0.34 * thrown(clamp(q, low, high) - vec3(sign(way.x) * 0.03, 0.0, 0.0), vec3(-sign(way.x), 0.0, 0.0));
+		q = clamp(p + way * min(far.y, 30.0), low, high); sum += much.y * mix(0.34, 0.11, step(way.y, 0.0)) * thrown(q - vec3(0.0, sign(way.y) * 0.03, 0.0), vec3(0.0, -sign(way.y), 0.0));
+		q = p + way * min(far.z, 30.0); float soft = by * far.z + 0.02; float door_ = step(0.0, way.z) * smoothstep(-soft, soft, min(1.0 - abs(q.x - 16.2), 2.3 - q.y));
+		return sum + much.z * mix(0.34 * thrown(clamp(q, low, high) - vec3(0.0, 0.0, sign(way.z) * 0.03), vec3(0.0, 0.0, -sign(way.z))), WARM * shade * 0.62, door_);
+	}
+	float down_ = smoothstep(by, -by, way.y); vec3 sum = overhead(p, way, by) * (1.0 - down_);
+	if (down_ > 0.0) {
+		float t = p.y / max(-way.y, 0.03); vec3 q = vec3(p.x + way.x * t, 0.0, p.z + way.z * t); float soft = by * t + 0.02; float r = length(q.xz); float a = atan(q.z, q.x) - swung; a = abs(mod(a + PI, TAU) - PI);
+		float sun = smoothstep(-0.6 - soft, 0.6 + soft, min(min(r - mix(from_, to_, sewn), to_ - r), r * sin(clamp(0.178 - a, -1.5, 1.5)))) * sunned(q, vec3(0.0, 1.0, 0.0));
+		sum += down_ * (thrown(q, vec3(0.0, 1.0, 0.0)) * (1.0 - 0.0) + WARM * bright * sun) * mix(vec3(0.56, 0.55, 0.52), vec3(0.24, 0.145, 0.07), smoothstep(from_ - 0.08 - soft, from_ + 0.08 + soft, r)) * smoothstep(-soft - 0.02, soft + 0.02, in_of(q.xz, vec4(-9.0, -26.0, 36.0, 22.0)));
+	}
+	if (way.x > 0.0 && p.x < 35.8) { // and the ward's long wall, brown below and pale over that
+		float t = (36.0 - p.x) / max(way.x, 0.001); vec3 q = p + way * t; float soft = by * t + 0.02; float on = smoothstep(-soft, soft, min(3.3 - q.y, min(q.z + 20.4, 18.1 - q.z))) * smoothstep(-soft, soft, q.y);
+		if (on > 0.0) sum = mix(sum, thrown(vec3(35.9, clamp(q.y, 0.1, 3.3), clamp(q.z, -20.4, 18.1)), vec3(-1.0, 0.0, 0.0)) * mix(vec3(0.30, 0.19, 0.10), vec3(0.40), smoothstep(2.55 - soft, 2.55 + soft, q.y)), on);
+	}
+	return sum + REST * 0.1;
 }
 
 // Whether the shaft lies on it now. One looks at what the sun is on with an eye that has stopped down for it, so that it is not all one white.

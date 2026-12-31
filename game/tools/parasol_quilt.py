@@ -204,8 +204,8 @@ def panel(name, folder, seed):
     return np.stack([lean(-gx), lean(-gy), s.hem, proud], -1), np.stack([s.metal, s.cord, see, dust], -1), soft(H, 4)
 
 
-def splits(seed=4, n=2048, wide=3.2):
-    """Where brown cloth broke: from a stitch or a grommet, running on until it met another."""
+def splits(seed=4, n=2048, wide=SIDE):
+    """Where the brown cloth of a panel broke: from a stitch or a grommet, widest there, running on along its threads until it met another."""
     rng, per = np.random.default_rng(seed), n / wide
     open_, side_ = np.full((n, n), 99.0, np.float32), np.zeros((n, n, 2), np.float32)
     ends = []
@@ -232,7 +232,7 @@ def splits(seed=4, n=2048, wide=3.2):
         m = len(line) - 1
         for k in range(m):
             t = (k + 0.5) / m
-            stroke(line[k], line[k + 1], max(0.0002, wmax * (4 * t * (1 - t)) ** 0.7 * rng.uniform(0.85, 1.12)))
+            stroke(line[k], line[k + 1], max(0.0002, wmax * min(1.0, 0.35 + t * 7) * (1 - t) ** 0.75 * rng.uniform(0.82, 1.15)))
         if wmax > 0.0022 and m > 24:
             for _ in range(int(rng.integers(0, 2))):
                 k = int(rng.integers(m // 5, m * 4 // 5))
@@ -256,10 +256,17 @@ def splits(seed=4, n=2048, wide=3.2):
         curl = min(1.0, w / 0.0035)
         side_[at] = np.where(nearer[..., None], np.stack([ox / L * curl, oy / L * curl], -1), side_[at])
 
-    for k in range(9):
-        ends.append((rng.uniform(0, wide, 2), int(rng.choice((0, 1, 1, 1, 2, 3, 3, 3))), 0.0120 * rng.uniform(0.35, 1.0) ** 1.6, rng.uniform(0.20, 0.75)))
-    for _ in range(34):
-        ends.append((rng.uniform(0, wide, 2), int(rng.integers(0, 4)), rng.uniform(0.0005, 0.0014), rng.uniform(0.04, 0.26)))
+    middle, rows, lines, hole = wide / 2, (-0.8, -0.4, 0.0, 0.4, 0.8), (-0.6, 0.6), wide / 2 - 0.042
+    for k in range(8):  # off a row of stitches, up or down; the next row stops it
+        ends.append((np.array([middle + rng.choice((-1, 1)) * rng.uniform(0.12, 1.05), middle + rng.choice(rows)]), int(rng.choice((1, 3))), 0.0105 * rng.uniform(0.35, 1.0) ** 1.5, rng.uniform(0.12, 0.37)))
+    for k in range(3):  # or along one
+        ends.append((np.array([middle + rng.choice((-1, 1)) * rng.uniform(0.2, 0.9), middle + rng.choice(rows) + rng.choice((-1, 1)) * 0.007]), int(rng.choice((0, 2))), rng.uniform(0.004, 0.0075), rng.uniform(0.15, 0.42)))
+    for k in range(9):  # and in from where it is laced
+        at, side = rng.integers(-7, 8) * 2 * hole / 15.44, int(rng.integers(0, 4))
+        ends.append((middle + np.array([(-hole, at), (at, -hole), (hole, at), (at, hole)][side]), (0, 1, 2, 3)[side], rng.uniform(0.002, 0.0075), rng.uniform(0.05, 0.24)))
+    for _ in range(26):
+        down = rng.random() < 0.7
+        ends.append((np.array([middle + rng.uniform(-1.1, 1.1), middle + rng.choice(rows)] if down else [middle + rng.choice(lines), middle + rng.uniform(-1.1, 1.1)]), int(rng.choice((1, 3) if down else (0, 2))), rng.uniform(0.0005, 0.0013), rng.uniform(0.03, 0.20)))
     while ends:
         run(*ends.pop(0))
     fray = soft(rng.standard_normal((n, n)).astype(np.float32), 1.2, True)

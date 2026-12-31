@@ -710,13 +710,6 @@ def down(x, z, yaw):
 def chalked(tree):
     """All that was written, drawn where it is."""
     p = Raw("Chalk")
-    k = 0
-    for deg in [-41.0 + 3.6 * n for n in range(21)]:  # where the dark begins
-        k += 1
-        a = math.radians(deg)
-        if abs(deg) < 2.4 or k in (6, 15):  # over the duct it was not worth the trouble; and twice somebody has walked through it
-            continue
-        chalk(p, tree, down(DARK_FROM * math.cos(a), DARK_FROM * math.sin(a), math.degrees(math.atan2(-math.cos(a), -math.sin(a)))), f"edge{k % 2 + 1}", 0.060)
     for name, x, z, yaw, high in (("dark", 17.75, -9.95, 90, 0.17), ("dark", 18.95, 1.45, 90, 0.16), ("each", 20.6, -12.0, 90, 0.26), ("boats", 9.35, -13.95, 138, 0.50), ("lock", 26.3, -11.75, 180, 0.62), ("ward", 34.0, -8.75, -84, 0.60), ("lock", 33.35, 11.3, 90, 0.42), ("along", 31.0, 3.6, -8, 0.36)):
         chalk(p, tree, down(x, z, yaw), name, high)
     chalk(p, tree, at(FOLDS, 1.42, -15.35, -90), "over", 1.0, 0.03)

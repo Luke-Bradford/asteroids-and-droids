@@ -22,8 +22,8 @@ const EDGES: Array = [[Vector3(-9, 0, -26), Vector3(-9, 0, 14), Vector3.LEFT], [
 const RIM := 2.5
 ## Where people went: from x and z to x and z.
 const WAYS: Array[Vector4] = [Vector4(6.6, -15.2, 2.9, -5.4), Vector4(2.9, -5.4, 1.9, -3.4), Vector4(6.6, -15.2, 16.2, -12.6), Vector4(16.2, -12.6, 16.2, -23.4), Vector4(16.2, -12.6, 22.5, -11.8), Vector4(22.5, -11.8, 34.8, -11.6), Vector4(2.9, -5.4, 22.2, -2.5), Vector4(22.2, -2.5, 34.8, 3.4), Vector4(34.8, 3.4, 33.6, 14.2), Vector4(33.6, 14.2, 35.8, 14.6), Vector4(22.2, 10.2, 33.6, 14.2), Vector4(32.2, 2.2, 29.2, -10.9)]
-## What stands on the deck and keeps light off its foot: x, z, how wide, how high.
-const STANDS: Array[Vector4] = [Vector4(0, 0, 0.95, 1.6), Vector4(1.9, -2.4, 0.16, 0.7), Vector4(8, -18, 1.1, 1.8), Vector4(27, -8, 0.7, 0.5), Vector4(11.6, -17.2, 0.7, 0.3), Vector4(20.2, -4.6, 0.42, 0.5), Vector4(0.7, -8.6, 0.62, 0.2), Vector4(5, -19.3, 0.5, 1.0)]
+## What stands on the deck and is too big for tools/parasol_feet.py to tell: x, z, how wide, how high.
+const STANDS: Array[Vector4] = [Vector4(0, 0, 0.95, 1.6), Vector4(8, -18, 1.1, 1.8)]
 const LENGTHS := 12
 const MAST_FROM := 3.45
 const MAST_LONG := 53.4 / LENGTHS
@@ -47,7 +47,7 @@ var _film := ShaderMaterial.new()
 var _told := []
 
 
-func _init(room: Node3D, hub: Node3D) -> void: _room = room; _hub = hub; left = MillParasolLeft.new(room); _film.shader = load("res://kit/film_shaft.gdshader")
+func _init(room: Node3D, hub: Node3D) -> void: _room = room; _hub = hub; left = MillParasolLeft.new(room); _film.shader = load("res://kit/film_shaft.gdshader"); _film.set_shader_parameter("creases", Pages.read("res://assets/models/parasol_deck/film.png"))
 
 
 func _tell(what: String, value: Variant) -> void: skins.tell(what, value); ground.tell(what, value); left.skins.tell(what, value); _film.set_shader_parameter(what, value)
@@ -62,7 +62,7 @@ func shows(t: MillItem, dull: float) -> void:
 	var here := MillParasol.within(t.position); var now := [here, dull]; if t.get_meta("shown", []) == now: return
 	t.set_meta("shown", now)
 	for m: MeshInstance3D in ([t.model] if t.model is MeshInstance3D else []) + t.model.find_children("*", "MeshInstance3D", true, false):
-		for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "mirror": m.set_surface_override_material(k, _film if here else Hall.mirror()); m.set_instance_shader_parameter("dull", dull)
+		for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "mirror": m.set_surface_override_material(k, _film if here else Hall.mirror()); m.set_instance_shader_parameter("dull", dull); m.set_instance_shader_parameter("drawn", float(t.id % 6))
 
 
 func _put(piece: String, at: Vector3, yaw := 0.0, on: Node3D = _room, casts := true) -> MeshInstance3D:

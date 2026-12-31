@@ -1284,7 +1284,8 @@ func _feels_sun(dt: float) -> void:
 	_asks -= dt
 	if _asks <= 0.0:
 		_asks = 0.2; _in_sun = false
-		if _bare > 0.0: var p := camera.global_position; _in_sun = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Hall.SUN.normalized() * 400.0, 1, [body.get_rid()])).is_empty()
+		if parasol.here(): _in_sun = sim.parasol.glare.falls(camera.global_position - parasol.position) > 0.5
+		elif _bare > 0.0: var p := camera.global_position; _in_sun = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Hall.SUN.normalized() * 400.0, 1, [body.get_rid()])).is_empty()
 	_sunned = move_toward(_sunned, float(_in_sun) * lee.lets, dt * 1.5)
 
 

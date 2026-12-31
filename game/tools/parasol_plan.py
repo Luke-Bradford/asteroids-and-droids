@@ -119,7 +119,7 @@ def wheels():
     bend = np.convolve(bend, np.ones(16) / 16, "same") / 0.05
     for bed in range(24):
         im, pen = sheet()
-        off = rng.normal(0, 0.030) + wander(len(line), 2.5) * 0.022
+        off = rng.normal(0, 0.011) + wander(len(line), 2.5) * 0.009
         for s in (-0.34, 0.34):
             for end in (0.0, 0.016):  # its hind wheels follow the front ones, but not quite, and least of all round a corner
                 p = line + side * (off + s + end * rng.normal(0.4, 0.5) + (bend * rng.normal(0, 0.10) if end else 0))[:, None]
