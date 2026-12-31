@@ -269,3 +269,6 @@ What went wrong:
 - **`dev/tell.gd` goes by name.** A piece in one hall whose name also stands in the great hall's set is left out of the air bake without a word. Give it a
   name of its own.
 - **Dark binding on a pale quilt reads as tile grout.** `fit.quilt(..., tape=None)` sews the seams in the quilt's own cloth.
+
+- **Trap: a set that was built again has every page laid out anew**, also the pages none of whose pieces changed. Baking only the page with the change
+  puts the dirt of all the others in the wrong places (seen on `sides`, 31 December 2026). Bake every page of the set, then run `python tools/stale.py assets/models/<set>`.
