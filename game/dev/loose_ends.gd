@@ -6,7 +6,7 @@ extends SceneTree
 const NEAR := 0.03
 const AFT := MillHall.BAYS * MillHall.BAY
 ## Which drawing a piece is taken from, where two sets have one of the same name: the last named is the one that stands there (as MillHall loads them).
-const SETS: Array[String] = ["mill_hall", "mill_props", "maw", "stations", "throat", "intake", "sides", "mills", "seats", "decks", "loose", "fronts", "boards", "carried"]
+const SETS: Array[String] = ["mill_hall", "mill_props", "maw", "stations", "throat", "intake", "sides", "mills", "seats", "decks", "loose", "fronts", "lids", "boards", "carried"]
 var g: MillGame
 
 
