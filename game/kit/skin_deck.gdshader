@@ -188,9 +188,9 @@ void fragment() {
 		vec2 in_way = vec2(texture(strewn, on + vec2(DOT.x * 1.5, 0.0)).g - texture(strewn, on - vec2(DOT.x * 1.5, 0.0)).g, texture(strewn, on + vec2(0.0, DOT.y * 1.5)).g - texture(strewn, on - vec2(0.0, DOT.y * 1.5)).g); in_way /= max(length(in_way), 1e-3);
 		float rim = exp(-max(off_edge, 0.0) / 0.007) * clamp(0.010 / max(px, 0.010), 0.0, 1.0);
 		// Thin along its edge, where the deck is seen brown through it; and dust has come down on it, in rafts that drift together.
-		float deep = smoothstep(0.0, 0.10, off_edge + 0.08 * (near.b - 0.27)); deep *= deep; float raft = smoothstep(0.52, 0.74, cloud(p * 1.7 + 9.0) + 0.30 * (near.b - 0.27)) * deep;
-		vec3 oil = mix(col * vec3(0.66, 0.50, 0.32), vec3(0.0060, 0.0050, 0.0042), deep); oil += DUST * raft * (0.05 + 0.30 * smoothstep(0.45, 0.62, fine.b) * clamp(0.004 / max(px, 0.004), 0.25, 1.0));
-		col = mix(col, oil, wet); r = mix(r, 0.045 + 0.07 * raft, wet); me *= 1.0 - wet; relief *= 1.0 - wet; bared *= 1.0 - wet; lean_ = mix(lean_, -in_way * 0.20 * rim, wet); gloss = mix(gloss, 1.0, wet); open = mix(open, 1.0, wet); pool = wet;
+		float deep = smoothstep(0.0, 0.17, off_edge + 0.025 * (near.b - 0.27)); float raft = smoothstep(0.52, 0.74, cloud(p * 1.7 + 9.0) + 0.30 * (near.b - 0.27)) * deep;
+		vec3 oil = mix(col * vec3(0.62, 0.52, 0.40), vec3(0.0075, 0.0066, 0.0058), deep); oil += DUST * raft * (0.07 + 0.10 * smoothstep(0.20, 0.75, near.b * 0.7 + fine.b * 0.3));
+		col = mix(col, oil, wet); r = mix(r, 0.05 + 0.20 * raft, wet); me *= 1.0 - wet; relief *= 1.0 - wet; bared *= 1.0 - wet; lean_ = mix(lean_, -in_way * 0.20 * rim, wet); gloss = mix(gloss, 1.0, wet); open = mix(open, 1.0, wet); pool = wet;
 	}
 	// Burnt: straw, then blue, then black scale where the flame stood.
 	float hot = t.a + (fine.b - 0.35) * 0.18 * step(0.01, t.a); vec3 fired = mix(vec3(0.074, 0.052, 0.034), vec3(0.030, 0.034, 0.042), smoothstep(0.30, 0.55, hot)); fired = mix(fired, vec3(0.012, 0.011, 0.011), smoothstep(0.60, 0.85, hot));
