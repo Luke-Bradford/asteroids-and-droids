@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|commons_deck|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock|boards|carried]
+python game/tools/marks.py <folder with the fonts> [over|landing|sides|mills|seats|fronts|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|commons_deck|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock|boards|carried]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -2825,6 +2825,8 @@ def ring_yard():
     yield "floor", words(["FLOOR PULLS", "FROM THIS LINE"], STENCIL, 110, dark, much=0.46, spread=2, middle=True)
     yield "foot", words(["TO TWELVE"], STENCIL, 100, dark, much=0.40, spread=2)
     yield "walk", words(["WALK 12"], STENCIL, 110, (176, 172, 158), much=0.50, spread=2)
+    for k in (1, 2):  # on the two bottles by its door
+        yield f"purge{k}", words([f"PURGE {k}", "210 BAR FULL"], STENCIL, 90, dark, much=0.34, spread=2)
     yield "eleven", words(["11"], STENCIL, 200, dark, much=0.36, spread=2)
     yield "one", words(["1"], STENCIL, 200, dark, much=0.36, spread=2)
     yield "bar", plate(["900 kg with cloth", "Runs out only"], CREAM, BLACK, 44, "BLIND 12", much=0.18)
@@ -2856,6 +2858,15 @@ def ring_yard():
     for k in (1, 2):
         yield f"grease{k}", handled(260 + k)
         yield f"scrape{k}", scraped(k * 41 - 12)
+    # On the weigh house's frame, its porch and what stands on its roof (tools/blender/ring_guard.py).
+    for k in range(1, 5):
+        yield f"post{k}", words([f"POST {k}"], STENCIL, 88, dark, much=0.36, spread=2)
+    yield "nostep", words(["NO STEP"], STENCIL, 86, dark, much=0.34, spread=2)
+    yield "load", words(["900 KG"], STENCIL, 84, dark, much=0.44, spread=2)
+    yield "shutter", words(["SHUTTER 1"], STENCIL, 82, dark, much=0.40, spread=2)
+    yield "oxygen", plate(["This house only", "Fill from the dock side"], CREAM, BLACK, 36, "OXYGEN", much=0.24)
+    yield "lockgas", plate(["Six turns of the lock", "Leave one full"], CREAM, BLACK, 36, "LOCK GAS", much=0.24)
+    yield "cold", plate(["Edge to the sun", "Loop 3 shut off"], CREAM, BLACK, 36, "COLD PLATE", much=0.24)
 
 
 def sat_on(seed, size=820, inner=0.335, outer=0.425, half=0.5):
@@ -3074,6 +3085,16 @@ def hauler():
     yield "wall", words(["11.0-16  LOAD 900 KG"], BOLD, tall(17, 4), (58, 56, 52), much=0.25)
     yield "ran", runs(717, 420, 260)
     yield "boots", kicked_at(718, 620, 200)
+
+
+def decks():
+    """Stencilled on the deck of Mill Hall 4, through a hundred years of boots: which frame one stands at, three things it was not to be used for, and one that nobody saw to."""
+    for k in range(1, 12):
+        yield f"f{k}", words([f"FR {k * 8}"], STENCIL, 110, (116, 110, 94), much=0.62, spread=3)
+    yield "clear", words(["KEEP CLEAR"], STENCIL, 230, (116, 110, 94), much=0.52, spread=4)
+    yield "load", words(["5 T TO THE METRE", "NOTHING STOOD ON THE LIDS"], STENCIL, 96, (116, 110, 94), much=0.46, spread=3)
+    yield "lash", words(["LASH HERE", "BEFORE SHE TURNS"], STENCIL, 96, (116, 110, 94), much=0.66, spread=3)
+    yield "leaks", words(["still leaks", "told them 9 may"], HAND, 84, (150, 144, 124), much=0.34)
 
 
 def climb():
@@ -3372,6 +3393,8 @@ def boards():
     yield "sinkO", words(["O"], BOLD, 130, BLACK, much=0.10)
     yield "sinkI", words(["I"], BOLD, 130, BLACK, much=0.10)
     yield "goodwater", words(["good water  J.R."], HAND, 92, (188, 186, 172), much=0.24)
+    yield "airin", words(["AIR IN"], STENCIL, 170, CREAM, much=0.30, spread=3)
+    yield "changed", words(["mat changed", "12 Feb  K.M.", "3 June  J.R.", "9 Nov  J.R.", "2 May  J.R."], HAND, 92, (188, 186, 172), much=0.10)
     yield "wait7", plate(["Wait 7 minutes after OFF"], YELLOW, BLACK, 60, rim=False, much=0.14)
     yield "v900", words(["900 V"], STENCIL, 170, BLACK, much=0.12, spread=2)
     yield "fuse", words(["FUSE", "900 V  63 A"], BOLD, 88, CREAM, much=-0.25)
@@ -3429,6 +3452,158 @@ def sled():
         yield f"held{k}", Image.fromarray(img.astype(np.uint8))
     for k in range(2):
         yield f"rubbed{k}", gone(40 + k, 520, 150, 0.40, 0.45, 0.1, 40)
+
+
+# --- the printer's front and the grinder's cheeks -------------------------------------------------------
+
+def soot_up(seed, w=1400, h=760, wide=0.36, strong=0.9):
+    """What a hundred years of hot parts sent up over a lintel: thickest at the foot of it, drawn out into tongues, gone before the top."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    up = 1 - y / h
+    side = (x / w - 0.5) + (noise(w, h, 260, 3) - 0.5) * 0.10 * up
+    spread = wide * (1 + 0.16 * up)
+    body = np.exp(-np.abs(side / spread) ** 5) * np.clip(1 - up / 0.92, 0, 1) ** 1.5
+    tongues = np.zeros(w, np.float32)
+    for _ in range(26):
+        tongues += np.exp(-((np.arange(w) - q.uniform(0.12, 0.88) * w) / q.uniform(9, 46)) ** 2) * q.uniform(-0.55, 0.5)
+    much = body * (0.78 + tongues[None, :] * np.clip(up * 2.2, 0, 1)) + (noise(w, h, 70, 4) - 0.5) * 0.34 * body
+    much *= np.clip(np.minimum(x, w - 1 - x) / 60, 0, 1) * np.clip(y / 40, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3], img[..., 3] = (17, 14, 12), np.clip(much * strong * 1.25, 0, 0.95) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def burnt_corner(seed, w=560, h=560):
+    """Paint cooked off a heavy plate round a corner of a hot mouth, which is this picture's lower right one: bare and blued nearest the heat, then
+    scale, then paint that has browned, less and less of it."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    n, fine = noise(w, h, 150, 5), noise(w, h, 7, 3)
+    d = np.hypot((w - x) / w, (h - y) / h) + (n - 0.5) * 0.42 + (fine - 0.5) * 0.10  # none at the corner
+    rgb = np.array((70, 67, 64), np.float32) * np.ones((h, w, 1))
+    for at_, thick, tone in ((0.20, 0.10, (86, 72, 54)), (0.34, 0.08, (60, 46, 50)), (0.45, 0.08, (42, 48, 60))):
+        rgb += (np.array(tone, np.float32) - rgb) * (np.exp(-((d - at_) / thick) ** 2) * 0.55)[..., None]
+    rgb *= (0.78 + 0.44 * fine)[..., None]
+    rgb += (np.array((22, 18, 15)) - rgb) * np.clip((d - 0.46) * 7, 0, 1)[..., None]
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = rgb
+    t = np.clip((1.02 - d) / 0.55, 0, 1)
+    img[..., 3] = t * t * (3 - 2 * t) * 0.92 * (0.80 + 0.35 * fine) * 255 * np.clip(np.minimum(x, y) / 110, 0, 1)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def hauled(seed, w=1000, h=560, many=70, tone=(158, 153, 143), slant=0.05, deep=1.0):
+    """What was swung against a plate and dragged on past it, from the left edge of the picture inwards: bright cuts that all go one way, each
+    starting hard and dying out, the dark of rubbed-off paint and rust beside them."""
+    q, up = np.random.default_rng(seed), 3
+    light, dark = Image.new("L", (w * up, h * up), 0), Image.new("L", (w * up, h * up), 0)
+    a, b = ImageDraw.Draw(light), ImageDraw.Draw(dark)
+    lots = [(q.uniform(0.10, 0.90) * h, q.normal(slant, 0.05)) for _ in range(9)]
+    for _ in range(many):
+        y0, lean = lots[q.integers(len(lots))]
+        y0, lean = y0 + q.normal(0, h * 0.045), lean + q.normal(0, 0.016)
+        x0, long = abs(q.normal(0, 0.24)) * w + 6, q.uniform(0.08, 0.70) * w
+        bow, thick, full = q.normal(0, 0.008) * h, q.choice((1, 2, 3, 4, 5, 7, 10)), q.uniform(60, 235)
+        n = max(6, int(long / 3))
+        pts = [((x0 + long * t / n) * up, (y0 + lean * long * t / n + bow * math.sin(math.pi * t / n)) * up) for t in range(n + 1)]
+        beat, late = q.uniform(5, 16), q.uniform(0, 6)
+        for t in range(n):
+            u = t / n
+            v = full * (1 - u) ** 0.7 * (0.72 + 0.28 * math.sin(t * 3 / beat + late))
+            r = max(1, thick * up * min(1.0, 0.25 + u * 9) * (1 - 0.6 * u))
+            a.line([pts[t], pts[t + 1]], fill=int(v), width=round(r))
+            b.line([(pts[t][0], pts[t][1] + r * 0.6), (pts[t + 1][0], pts[t + 1][1] + r * 0.6)], fill=int(v * 0.8), width=round(r + 4))
+    light, dark = light.resize((w, h), Image.LANCZOS), dark.resize((w, h), Image.LANCZOS)
+    edge = np.clip(np.minimum(np.arange(h), np.arange(h)[::-1]) / 24, 0, 1)[:, None] * np.clip((w - np.arange(w)) / 90, 0, 1)[None, :]
+    l, k = np.asarray(light, np.float32) / 255 * edge, np.asarray(dark.filter(ImageFilter.GaussianBlur(1.1)), np.float32) / 255 * edge * 0.75
+    # The edge that everything met first is all but bare.
+    near = np.clip(1 - np.arange(w)[None, :] / (w * (0.03 + 0.26 * noise(w, h, 120, 3))), 0, 1) ** 1.3 * np.clip((noise(w, h, 38, 5) - 0.36) * 3.2, 0, 1) * (0.45 + 0.8 * noise(w, h, 6, 3)) * edge * 0.42
+    l = np.maximum(l, near)
+    much = np.maximum(l, k)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((20, 18, 16)) + (np.array(tone) - np.array((20, 18, 16))) * np.clip(l / np.maximum(much, 0.01), 0, 1)[..., None]
+    img[..., 3] = np.clip(much * deep, 0, 0.95) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def slid_out(seed, w=1500, h=392):
+    """The top of a shelf where every part made there was pulled out over the edge, which is this picture's foot: fine cuts, most of them straight out,
+    thick in the middle and thin to the sides, and the plate polished under them."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    cuts = Image.new("L", (w * 2, h * 2), 0)
+    d = ImageDraw.Draw(cuts)
+    for _ in range(620):
+        x0, lean = q.normal(0.5, 0.155) * w * 2, q.normal(0, 0.09) + (0.6 * q.normal() if q.random() < 0.06 else 0)
+        y1 = h * 2 * (1 - (abs(q.normal(0, 0.25)) if q.random() < 0.25 else 0))  # most of them go out over the edge
+        long = h * 2 * min(0.9, 0.05 + abs(q.normal(0, 0.34)))
+        d.line([(x0, y1), (x0 + lean * long, y1 - long)], fill=int(30 + 200 * q.random() ** 3), width=int(q.choice((1, 1, 2, 2, 3, 5))))
+    cuts = np.asarray(cuts.resize((w, h), Image.LANCZOS), np.float32) / 255
+    mid = np.exp(-np.abs((x / w - 0.5) / 0.25) ** 2.6)
+    sheen = np.clip(mid * (0.25 + 0.75 * y / h) * 0.62 + (noise(w, h, 160, 4) - 0.5) * 0.5 * mid, 0, 1)
+    much = np.clip(sheen * 0.75 + cuts * 0.50, 0, 0.92) * np.clip(np.minimum(np.minimum(x, w - 1 - x) / 160, y / 120), 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((132, 128, 120)) * (0.82 + 0.35 * cuts + 0.10 * noise(w, h, 14, 2))[..., None]
+    img[..., 3] = much * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def flaked(seed, w=420, h=110):
+    """Paint that gives out along a bar: whole at the left of the picture, gone at the right."""
+    x = np.arange(w)[None, :] / w
+    keep = np.clip((0.55 - x + (noise(w, h, 40, 5) - 0.5) * 0.9) * 14, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((110, 102, 84)) * (0.86 + 0.22 * noise(w, h, 30, 3))[..., None]
+    rim = np.clip(keep * (1 - keep) * 4, 0, 1)[..., None]
+    img[..., :3] = img[..., :3] * (1 - rim) + np.array((48, 38, 29)) * rim
+    img[..., 3] = keep * 250
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def filled_to(w=1500, h=30, metres=3.0):
+    """A strip of steel beside a glass: a cut every five centimetres, a longer one at the half, and a figure at each metre."""
+    img = Image.new("L", (w, h * 3), 0)
+    d, n = ImageDraw.Draw(img), round(metres * 20)
+    for k in range(n + 1):
+        x, long = 6 + (w - 12) * k / n, (1.0 if k % 20 == 0 else 0.72 if k % 10 == 0 else 0.42)
+        d.line([(x, h * 3), (x, h * 3 * (1 - long))], fill=235, width=5 if k % 10 == 0 else 3)
+    out = Image.new("RGBA", img.size, (*CREAM, 255))
+    out.putalpha(img)
+    return out.resize((w, h), Image.LANCZOS)
+
+
+def fronts():
+    """On the printer's front and the grinder's cheeks. What is written: the printer's name, that it is hot, and who signed each hundredth part. On
+    the grinder nothing is, for it stands twice. The rest is wear."""
+    ink, pen = (38, 32, 24), (26, 24, 22)
+    yield "fb3", words(["FB-3"], STENCIL, 300, ink, much=0.40, spread=4)
+    yield "hot", words(["HOT"], STENCIL, 200, CREAM, much=0.42, spread=3)
+    yield "hundreds", words(["100   K.M.", "200   K.M.", "300   Osk", "400   K.M.", "500   J.R.", "600   J.R.", "700   Ines", "800   J.R."], HAND, 74, pen, gap=1.16, much=0.10)
+    yield "level", filled_to()
+    yield "soot1", soot_up(3, 1800, 400, 0.40)
+    yield "soot2", soot_up(8, 1720, 320, 0.43)
+    yield "soot3", soot_up(12, 1200, 380, 0.36, 0.7)
+    left = burnt_corner(5)
+    yield "burnt1", left
+    yield "burnt2", ImageOps.mirror(burnt_corner(9))
+    yield "slid", slid_out(4)
+    yield "flake1", flaked(2)
+    yield "flake2", ImageOps.mirror(flaked(6))
+    for k in range(1, 6):
+        yield f"haul{k}", hauled(k * 7, many=(80, 50, 100, 62, 38)[k - 1])
+    for k in range(1, 4):
+        yield f"spat{k}", spattered(k + 40)
+    for k in range(1, 4):
+        yield f"mud{k}", thrown_up(k + 20, 1240, 150)
+    for k in range(1, 4):
+        yield f"toe{k}", kicked_at(k + 9)
+    for k in range(1, 5):
+        yield f"ran{k}", runs(k + 30)
+    yield "grip1", rubbed_bare(21, 260, 420)
+    yield "grip2", rubbed_bare(22, 300, 200)
+    yield "leant", rubbed_bare(25, 560, 150, much=0.6)
+    yield "hand1", handled(81, 300, 300)
+    yield "hand2", handled(82, 300, 300)
 
 
 # --- what is carried ----------------------------------------------------------------------------------
@@ -3626,10 +3801,174 @@ def carried():
     yield "wept", wept(31, 200, 360)
 
 
+def split_open(seed, w=760, h=300):
+    """A crack in thick plate, found with dye: the red drawn back out of it, a hole drilled at each end to stop it, and chalk round about."""
+    q = random.Random(seed)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    pts, y = [], h * 0.5
+    for k in range(30):
+        y += q.uniform(-7, 7) + (h * 0.5 - y) * 0.06
+        pts.append((w * 0.12 + w * 0.76 * k / 29, y))
+    stain = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(stain).line(pts, fill=(96, 40, 34, 150), width=17)
+    img.alpha_composite(stain.filter(ImageFilter.GaussianBlur(6)))
+    d = ImageDraw.Draw(img)
+    d.line(pts, fill=(12, 11, 10, 255), width=4)
+    for x, y in (pts[0], pts[-1]):
+        d.ellipse((x - 13, y - 13, x + 13, y + 13), fill=(120, 118, 112, 255))
+        d.ellipse((x - 10, y - 10, x + 10, y + 10), fill=(10, 10, 9, 255))
+    chalk = Image.new("L", (w, h), 0)
+    c = ImageDraw.Draw(chalk)
+    c.ellipse((w * 0.02, h * 0.10, w * 0.98, h * 0.92), outline=190, width=6)
+    grain = 0.35 + 0.8 * noise(w, h, 5, 2)
+    ring = Image.new("RGBA", (w, h), (208, 206, 196, 255))
+    ring.putalpha(Image.fromarray(np.clip(np.asarray(chalk.filter(ImageFilter.GaussianBlur(1.0)), np.float32) * grain, 0, 255).astype(np.uint8)))
+    img.alpha_composite(ring)
+    return img
+
+
+def oiled(seed, w=300, h=900, many=4):
+    """What ran down from a bearing for a hundred years, out of a joint: each run by itself, wide where it starts, thinner and
+    thinner and at last nothing, with the pale brown rim oil leaves in paint."""
+    q = np.random.default_rng(seed)
+    much, pale, y, x = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32), *np.mgrid[0:h, 0:w].astype(np.float32)
+    for k in range(many):
+        at, wide, long = (0.14 + 0.72 * (k + q.uniform(0.1, 0.9)) / many) * w, q.uniform(4, 13), q.uniform(0.30, 1.0) * h * 0.97
+        top = 2.0
+        way = at + 5 * np.sin(y / q.uniform(90, 200) + q.uniform(0, 6)) + 2 * np.sin(y / q.uniform(22, 45))
+        t = np.clip((y - top) / max(long - top, 1), 0, 1)
+        half = wide * (1.25 - 1.0 * t ** 0.7) + 1.6
+        on = (y > top) * np.clip((y - top) / 7, 0, 1)
+        fade = on * np.clip((1 - t) * 2.2, 0, 1) ** 0.8 * q.uniform(0.55, 0.95)
+        much = np.maximum(much, np.exp(-np.abs((x - way) / half) ** 3) * fade)
+        pale = np.maximum(pale, np.exp(-np.abs((x - way) / (half * 3.4 + 9)) ** 2) * fade * 0.42)
+    broken = np.clip(0.55 + 0.75 * noise(w, h, 22, 3), 0, 1)
+    much, pale = much * broken, pale * (0.4 + 0.9 * noise(w, h, 60, 3))
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((62, 48, 31)) + (np.array((19, 15, 11)) - np.array((62, 48, 31))) * np.clip(much * 1.5 - 0.1, 0, 1)[..., None]
+    img[..., 3] = np.clip(np.maximum(much, pale), 0, 1) * np.clip(np.minimum(x, w - 1 - x) / 20, 0, 1) * 235
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def bumped_by(seed, w=900, h=300):
+    """The height a hauler's bed is: long level scores, bright, one over another, and the paint off in flakes along the worst of them."""
+    q = np.random.default_rng(seed)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    flakes = np.asarray(gone(seed, w, h, bare=0.24, grease=0.15, along=0.0, many=60, tone=(112, 110, 104), ragged=1.25)).copy()
+    img.alpha_composite(Image.fromarray(flakes))
+    for k in range(4):
+        part = int(w * q.uniform(0.35, 0.95))
+        img.alpha_composite(dragged(seed * 10 + k, part), (int(q.uniform(0, w - part)), int(np.clip(q.normal(h * 0.44, h * 0.16), 0, h - 52))))
+    return img
+
+
+def crusted(seed, w=1100, h=200):
+    """Grey dust stuck to where it was once wet: thick along the bottom edge, thin fingers above."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    up = 1 - y / h
+    reach = 0.20 + 0.85 * noise(w, 2, 120, 5)[0] ** 1.4
+    a = np.clip((reach[None] - up) * 2.6, 0, 1) * (0.45 + 0.8 * noise(w, h, 40, 5)) * np.clip(np.minimum(x, w - 1 - x) / 60, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((70, 66, 59)) * (0.80 + 0.4 * noise(w, h, 60, 5))[..., None]
+    img[..., 3] = np.clip(a, 0, 0.9) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def seats():
+    """On what the mills stand in: what the oiler had to know, what he counted, and what a hundred years of oil and dust left there."""
+    for k in range(1, 5):
+        yield f"oiled{k}", oiled(60 + k, 300, 860, (2, 4, 3, 5)[k - 1])
+    for k in range(1, 3):
+        yield f"crust{k}", crusted(70 + k)
+    for k in range(1, 4):
+        yield f"bump{k}", bumped_by(80 + k)
+    yield "split", split_open(5)
+    yield "burnt", scorched()
+    yield "splitby", words(["crack 9 aug", "holed both ends", "rib on 11 aug   J.R."], HAND, 66, (196, 194, 184), much=0.12)
+    yield "jack", words(["JACK HERE", "100 t"], STENCIL, 120, CREAM, much=0.4, spread=3)
+    for k in range(1, 5):
+        yield f"pad{k}", plate(["Oil on before it turns", "Stop at 65 C"], (150, 152, 150), BLACK, 40, f"PAD {k}", much=0.16)
+    yield "bars", plate(["Bars come down hot", "Stand clear of the chute"], YELLOW, BLACK, 48, "HOT", much=0.22)
+    yield "coldline", arrow("COLD LINE", (150, 152, 146), BLACK, 60)
+    for k, n in ((1, 23), (2, 31), (3, 17)):
+        yield f"tally{k}", fives(n, 1000 if n > 23 else 780)
+    yield "notray", words(["tray gone to No 1", "empty this"], HAND, 78, (200, 198, 188), much=0.10)
+    yield "stay", words(["jacks stay in", "till pad comes"], HAND, 86, (200, 198, 188), much=0.10)
+    yield "newpad", words(["new 3 jun", "set 0.30"], HAND, 80, (44, 44, 42), much=0.08)
+    yield "heat", words(["58  60  58", "61  63  70  stop"], HAND, 70, (196, 194, 184), much=0.10)
+    for k in range(1, 3):
+        yield f"hand{k}", gone(90 + k, 260, 420, bare=0.42, grease=0.6, along=1.5, many=20, tone=(120, 118, 112), ragged=0.6)
+
+
+def chalk_ticks(cols, rows, w=0.88, h=1.46, dots=420, seed=3):
+    """One stroke of chalk by each bolt of a plate, w by h metres of it: whoever pulled them up went along with the spanner in one hand."""
+    q = random.Random(seed)
+    img = Image.new("L", (round(w * dots), round(h * dots)), 0)
+    d = ImageDraw.Draw(img)
+    for x in cols:
+        for y in rows:
+            a, long = q.gauss(-0.7, 0.35), q.uniform(0.030, 0.060)
+            cx, cy = (w / 2 + x + q.gauss(0.030, 0.006)) * dots, (h / 2 - y - q.gauss(0.030, 0.008)) * dots
+            dx, dy = np.cos(a) * long * dots / 2, np.sin(a) * long * dots / 2
+            d.line([(cx - dx, cy - dy), (cx + dx + q.uniform(-2, 2), cy + dy)], fill=q.randint(120, 230), width=q.randint(4, 7))
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.8)), np.float32) * np.clip(noise(*img.size, 6, 2) * 2.1 - 0.35, 0, 1)
+    out = Image.new("RGBA", img.size, (186, 184, 174, 255))
+    out.putalpha(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)))
+    return out
+
+
+def roster(w=900, h=560):
+    """Who was on, and how many hours the hall had run: chalk on slate, wiped with a sleeve and written over, and not since."""
+    q = random.Random(17)
+    img = Image.new("L", (w, h), 0)
+    d, big, small = ImageDraw.Draw(img), font(HAND, 40), font(PEN, 62)
+    d.text((30, 14), "HALL 4", font=big, fill=235)
+    d.text((330, 14), "ON", font=big, fill=200)
+    d.text((520, 14), "HOURS", font=big, fill=200)
+    d.text((720, 14), "OFF", font=big, fill=200)
+    d.line([(24, 74), (w - 24, 70)], fill=190, width=4)
+    for x in (300, 495, 695):
+        d.line([(x, 20), (x + q.uniform(-4, 4), h - 40)], fill=120, width=3)
+    for k, (who, on, hours, off) in enumerate((("J. Ruiz", "6", "412", "18"), ("Quist", "6", "390", "18"), ("Adaeze", "18", "388", "6"), ("B. Moll", "18", "401", ""), ("Petrov", "18", "97", ""), ("relief", "", "", ""))):
+        y = 84 + k * 68
+        for x, t in ((34, who), (345, on), (535, hours), (735, off)):
+            d.text((x + q.uniform(-5, 5), y + q.uniform(-5, 5)), t, font=small, fill=q.randint(170, 240))
+    d.line([(30, 84 + 4 * 68 + 40), (270, 84 + 4 * 68 + 30)], fill=220, width=5)
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.8)), np.float32) * np.clip(noise(w, h, 6, 2) * 2.0 - 0.25, 0, 1)
+    wiped = np.clip(noise(w, h, 150, 3) - 0.42, 0, 1) * 90 * np.clip(noise(w, 1, 9, 2)[0] * 1.4, 0, 1)[None]
+    out = Image.new("RGBA", (w, h), (186, 184, 174, 255))
+    out.putalpha(Image.fromarray(np.clip(np.maximum(a, wiped), 0, 255).astype(np.uint8)))
+    return out
+
+
+def overhead():
+    """Over Mill Hall 4 and at its far end: what a thing holds and when that was tried, what was chalked up by whoever was sent up there, and where
+    haulers went by."""
+    chalk = (188, 186, 176)
+    yield "ticks", chalk_ticks((-0.33, -0.12, 0.12, 0.33), [-0.60 + 0.2 * k for k in range(7)])
+    yield "rail8t", words(["8 T"], STENCIL, 330, CREAM, much=0.30, spread=4)
+    yield "tried", words(["tried 10 t", "14 jun  J.R."], HAND, 86, chalk, much=0.14)
+    yield "renewed", words(["renewed 2 sep", "held 3 hours   J.R."], HAND, 92, chalk, much=0.14)
+    yield "lifts20", worn(words(["20 TONNES"], BOLD, 300, (178, 170, 148), much=0.05, spread=3), 0.42)
+    yield "crane4", worn(words(["CRANE 4"], BOLD, 300, (178, 170, 148), much=0.05, spread=3), 0.42)
+    yield "hours", roster()
+    yield "doorgear", plate(["Great door 4", "Dogs off before it runs"], CREAM, BLACK, 40, "DOOR GEAR", much=0.12)
+    yield "deck1", words(["DECK 1", "MILL HALL 4"], STENCIL, 190, CREAM, much=0.35, spread=4)
+    yield "wicket", plate(["One at a time"], CREAM, BLACK, 48, "MIND THE SILL", much=0.2)
+    yield "weldedup", words(["welded 9 nov", "go round"], HAND, 86, chalk, much=0.10)
+    yield "ride", words(["DO NOT RIDE", "THE DOOR"], STENCIL, 150, CREAM, much=0.42, spread=3)
+    for k in range(1, 4):
+        yield f"rub{k}", bumped_by(130 + k, 900, 300 if k < 3 else 200)
+    yield "halfout", words(["half out", "for mill 2", "clamp stays"], HAND, 86, chalk, much=0.12)
+
+
 SHEETS = {
+    "over": (overhead, 4096, 2048),
+    "decks": (decks, 2048, 1024),
     "landing": (landing, 2048, 2048),
     "sides": (sides, 2048, 2048),
     "mills": (mills, 2048, 2048),
+    "seats": (seats, 4096, 2048),
     "repair": (repair, 2048, 2048),
     "hauler": (hauler, 2048, 2048),
     "climb": (climb, 2048, 2048),
@@ -3655,6 +3994,7 @@ SHEETS = {
     "forty_room": (forty_room, 4096, 3072),
     "sock": (sock, 2048, 2048),
     "boards": (boards, 4096, 2048),
+    "fronts": (fronts, 4096, 3072),
     "sled": (sled, 2048, 512),
     "carried": (carried, 4096, 2048),
 }

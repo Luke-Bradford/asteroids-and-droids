@@ -734,13 +734,14 @@ def round_about(ob):
     return [ob.matrix_world @ v for v in out]
 
 
-def finish(out, stands, fixed, pages, eyes_, cells=None, eyes_of=None, keep=(), taken=()):
+def finish(out, stands, fixed, pages, eyes_, cells=None, eyes_of=None, keep=(), taken=(), backs=True, small=()):
     """Stand every piece where it will stand, throw away what nobody can see, lay the rest out on its pages, and save it for bake.py.
     `stands`: by name, places as (x, y, z, yaw) or whole matrices, the first of them baked. `fixed`: what only ever stands there, and so is only
     ever seen from `eyes_`. `cells`: for pages.lay_out, by page.
     `eyes_of`: where what is not fixed can be looked at from, if that is not from all round.
     `keep`: skins none of which is ever thrown away, such as cloth in folds.
-    `taken`: what somebody will carry or draw away, and so hides nothing of what is behind it."""
+    `taken`: what somebody will carry or draw away, and so hides nothing of what is behind it.
+    `backs`: as in seen.only_seen. `small`: as in pages.lay_out."""
     put, obs = shapes.TO_BLENDER, {n: bpy.data.objects[n] for n in stands}
     for ob in obs.values():  # weigh the normals before anything is thrown away
         bpy.context.view_layer.objects.active = ob
@@ -758,13 +759,13 @@ def finish(out, stands, fixed, pages, eyes_, cells=None, eyes_of=None, keep=(), 
     fit.settle_marks([*obs.values(), *(o for o in bpy.data.objects if "Copy" in o.name)])
     for name, ob in obs.items():
         if name not in fixed:
-            only_seen([ob], (eyes_of or round_about)(ob), keep=("strip", "lamp", "window", "screen", "mark", *keep))
+            only_seen([ob], (eyes_of or round_about)(ob), keep=("strip", "lamp", "window", "screen", "mark", *keep), backs=backs)
     rest = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in fixed and o.name not in taken]
     if fixed:
-        only_seen([obs[n] for n in fixed], eyes_, keep=("mill_deck", "mark", "shadow", *keep), also=rest)  # what is black closes the cracks
+        only_seen([obs[n] for n in fixed], eyes_, keep=("mill_deck", "mark", "shadow", *keep), also=rest, backs=backs)  # what is black closes the cracks
     for name, (size, names) in pages.items():
         some = [obs[n] for n in names]
-        wide = lay_out(some, size, cell=(cells or {}).get(name, 6.0))
+        wide = lay_out(some, size, cell=(cells or {}).get(name, 6.0), small=small)
         for ob in some:
             ob["page"], ob["dots"], ob["across"] = name, size, wide
     for n, ob in obs.items():

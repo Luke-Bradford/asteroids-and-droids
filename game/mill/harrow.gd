@@ -10,6 +10,9 @@ const SMALL := "Small"
 const FINE := "Fine"
 const SMALL_SEEN := 900.0
 const FINE_SEEN := 650.0
+## Bolts, dogs, grips and rails that hands go to: from further off than this they are less than a dot.
+const REACH := "Reach"
+const REACH_SEEN := 110.0
 ## The red lamps: on for a breath, out for three.
 const SLOW := 4.2
 ## Paint, and what is under it: colour, how it shines, how much of it is metal, and what else is told to its shader.
@@ -17,6 +20,12 @@ const PAINTS := {
 	"hull": [Color(0.150, 0.150, 0.143), 0.42, 0.0, {"under": Color(0.115, 0.048, 0.036)}],
 	"works": [Color(0.245, 0.243, 0.225), 0.50, 0.0, {"under": Color(0.125, 0.057, 0.042), "aged": 1.0, "crumple": 2.0, "tilt": 0.075}],
 	"crew": [Color(0.300, 0.289, 0.258), 0.40, 0.0, {"under": Color(0.15, 0.072, 0.052), "uneven": 0.9, "crumple": 1.4, "aged": 0.7, "tilt": 0.075, "rubs": 0.0}],
+	# Plate that is drawn plate by plate and dished as it is (below() in tools/blender/harrow.py): no seams of the shader's own, only the frames behind it.
+	"crewplate": [Color(0.290, 0.279, 0.248), 0.44, 0.0, {"under": Color(0.15, 0.072, 0.052), "plate": Vector2(300.0, 300.0), "seam": 0.002, "bow": 0.02, "cell": Vector2(2.5833, 2.8), "uneven": 1.1, "crumple": 3.0, "aged": 0.7, "tilt": 0.03, "rubs": 0.0, "metres": 2.6, "blotch": 0.10, "close": 1.0, "frames": 0.09}],
+	"newplate": [Color(0.205, 0.206, 0.192), 0.46, 0.0, {"under": Color(0.125, 0.057, 0.042), "plate": Vector2(300.0, 300.0), "seam": 0.002, "bow": 0.02, "cell": Vector2(2.5833, 2.8), "uneven": 0.6, "crumple": 3.0, "tilt": 0.03, "rubs": 0.0, "metres": 2.6, "blotch": 0.10, "close": 1.0, "frames": 0.09}],
+	# The welds between them, painted over with the rest, and cloth that has had hot pipes behind it since it was tied on.
+	"bead": [Color(0.262, 0.250, 0.220), 0.50, 0.0, {"plate": Vector2(300.0, 300.0), "bow": 0.0, "ribs": 0.011}],
+	"baked": [Color(0.400, 0.318, 0.190), 0.1, 0.0, {"plate": Vector2(1.6, 90.0), "seam": 0.10, "bow": 0.10, "cell": Vector2(1.6, 1.2)}],
 	"post": [Color(0.300, 0.289, 0.258), 0.56, 0.0, {"under": Color(0.20, 0.115, 0.085), "plate": Vector2(60.0, 60.0), "bow": 0.0}],
 	"lid": [Color(0.200, 0.198, 0.182), 0.36, 0.0, {"plate": Vector2(8.0, 2.6)}],
 	"door": [Color(0.120, 0.125, 0.115), 0.4, 0.0, {"plate": Vector2(5.0, 2.0)}],
@@ -95,6 +104,7 @@ func _piece(what: String, mesh: Mesh) -> void:
 	var where := STAYS if what.begins_with(STAYS) else WALL if what.begins_with(WALL) or what.begins_with(KIT) else ""
 	for k in mesh.get_surface_count(): m.set_surface_override_material(k, _skin(mesh.surface_get_material(k).resource_name, kind, where))
 	if kind != "": m.visibility_range_end = SMALL_SEEN if kind == SMALL else FINE_SEEN; m.visibility_range_end_margin = 20.0
+	if what.begins_with(REACH): m.visibility_range_end = REACH_SEEN; m.visibility_range_end_margin = 8.0
 	if what.begins_with("Glint"): m.extra_cull_margin = 40.0
 	add_child(m)
 

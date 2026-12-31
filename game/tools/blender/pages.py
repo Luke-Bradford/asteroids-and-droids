@@ -211,12 +211,14 @@ def _flat(me):
     bm.free()
 
 
-def _used(obs):
-    """How much skin there is, in m2, and how much of the page it covers."""
+def _used(obs, but=()):
+    """How much skin there is, in m2, and how much of the page it covers. `but`: skins that do not count."""
     skin = flat = 0.0
     for ob in obs:
-        uv = ob.data.uv_layers["page"].uv
+        uv, names = ob.data.uv_layers["page"].uv, [m.name for m in ob.data.materials]
         for f in ob.data.polygons:
+            if names[f.material_index] in but:
+                continue
             q = [uv[i].vector for i in f.loop_indices]
             flat += abs(sum(a.x * b.y - b.x * a.y for a, b in zip(q, q[1:] + q[:1]))) / 2
             skin += f.area
@@ -236,8 +238,9 @@ def _corners(obs, put=None):
     return out
 
 
-def lay_out(obs, size=4096, gap=2, cell=0.0, ways="x"):
-    """Lay all of `obs` on one page of `size` dots across, `gap` dots between islands. `cell`, `ways`: see _seams."""
+def lay_out(obs, size=4096, gap=2, cell=0.0, ways="x", small=()):
+    """Lay all of `obs` on one page of `size` dots across, `gap` dots between islands. `cell`, `ways`: see _seams. `small`: skins on which nothing
+    can be read, such as what is black; they lie there at an eighth of the scale."""
     free = {}
     for ob in obs:
         _seams(ob.data, cell, ways)
@@ -277,6 +280,12 @@ def lay_out(obs, size=4096, gap=2, cell=0.0, ways="x"):
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode="OBJECT")
+    for ob in obs if small else ():
+        uv, names = ob.data.uv_layers["page"].uv, [m.name for m in ob.data.materials]
+        for f in ob.data.polygons:
+            if names[f.material_index] in small:
+                for i in f.loop_indices:
+                    uv[i].vector = uv[i].vector / 8
     start, best = _corners(obs), None
     for shape in ("AABB", "CONCAVE"):  # by the box round each, or by its outline: now one is the fuller, now the other
         _corners(obs, start)
@@ -288,6 +297,6 @@ def lay_out(obs, size=4096, gap=2, cell=0.0, ways="x"):
         if best is None or flat > best[0]:
             best = flat, _corners(obs), shape
     _corners(obs, best[1])
-    skin, flat = _used(obs)
+    skin, flat = _used(obs, small)
     print(f"page of {', '.join(o.name for o in obs)}: {skin:.0f} m2, {flat * 100:.0f} % used, {size * math.sqrt(flat / skin):.0f} dots a metre, {best[2].lower()}", flush=True)
     return math.sqrt(skin / flat)  # how many metres the page is across

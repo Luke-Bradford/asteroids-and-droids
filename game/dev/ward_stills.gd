@@ -66,5 +66,5 @@ func _sun(world: Node3D) -> void:
 
 
 func _lamp() -> SpotLight3D:
-	var l := SpotLight3D.new(); l.spot_angle = MillGame.LAMP_WIDE; l.spot_angle_attenuation = 0.8; l.spot_range = 24; l.spot_attenuation = MillGame.LAMP_FALLS; l.light_color = Color(0.92, 0.96, 1.0); l.shadow_enabled = true; l.position = Vector3(0.12, 0.10, 0.0); l.light_volumetric_fog_energy = 0.6; l.light_specular = 0.25
+	var l := SpotLight3D.new(); l.spot_angle = MillGame.LAMP_WIDE; l.spot_angle_attenuation = MillGame.LAMP_EDGE; l.spot_range = 24; l.spot_attenuation = MillGame.LAMP_FALLS; l.light_color = Color(0.92, 0.96, 1.0); l.shadow_enabled = true; l.position = Vector3(0.12, 0.10, 0.0); l.light_volumetric_fog_energy = 0.6; l.light_specular = 0.25
 	var s := SpotLight3D.new(); s.spot_angle = 80; s.spot_angle_attenuation = 0.3; s.spot_range = 11; s.light_color = l.light_color; s.light_energy = 0.16; s.light_specular = 0.0; l.add_child(s); return l

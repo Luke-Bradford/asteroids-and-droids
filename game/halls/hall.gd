@@ -2,6 +2,9 @@ class_name Hall
 extends Node3D
 ## What every hall is made with: paint, lamps, pieces from Blender, bounce light and air.
 
+## Layers of a deck that has mirrors of its own (MillHall.probes), instead of the first: whatever falls on a floor, a shade or a stain, falls on these too.
+const UNDERFOOT := 0b11110
+
 const PAINTS := {
 	# colour, metres of scan, gloss, metal, bump, chips, worn, dirt, scan
 	"liner": [Color(0.43, 0.43, 0.4), 3.6, 0.42, 0.0, 0.5, 0.02, 0.0, 0.42, "blue_metal_plate"],

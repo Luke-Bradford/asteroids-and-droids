@@ -1,7 +1,7 @@
-"""How the metal leaves: a rail of magnets let into the deck, and the slab that hangs over it.
+"""How the metal leaves: the slab that hangs over a run of magnets let into the deck. The run itself is track.py's, in the deck's own set.
 
 blender --background --factory-startup --python tools/blender/sled.py -- <out.glb>
-The rail is drawn in place. The sled is five pieces that fit together about one middle, x along it, its underside where it rides.
+The sled is five pieces that fit together about one middle, x along it, its underside where it rides.
 What it is after: a tray of superconductor chilled over a rail of permanent magnets. It locks to the rail where it was chilled, so it is
 chilled standing on feet, a few centimetres up, and the feet are folded after. The rail wants no power.
 """
@@ -17,70 +17,9 @@ from parts import FACE, squared, shell, soften  # noqa: E402
 from shapes import Piece, Vector, at, export, start  # noqa: E402
 
 UP = -90
-# The run, as mill/mill_run.gd has it: up the aisle past the mouth of every drum, then over to the middle of the door.
-LANE, FROM, BENDS, MEETS, TO = -6.3, 21.0, 80.0, 93.0, 95.3
-TOP, RIDES = 0.030, 0.065  # the rail's face over the deck, and the sled's underside: the gap is what a real one keeps
+RIDES = 0.065  # the sled's underside over the deck: the gap is what a real one keeps
 LONG, WIDE = 2.40, 1.24
 BAR, BAR_LONG = 0.08, 0.45
-
-
-def run_line(step):
-    """Places along the run and which way it goes there."""
-    over, on = -LANE, MEETS - BENDS
-    turn = 2 * math.atan2(over, on)
-    r = on / (2 * math.sin(turn))
-    lengths = (BENDS - FROM, r * turn, r * turn, TO - MEETS)
-    out, s, whole = [], 0.0, sum(lengths)
-    while s <= whole:
-        a, q = 0, s
-        while a < 3 and q > lengths[a]:
-            q -= lengths[a]
-            a += 1
-        if a == 0:
-            out.append((LANE, FROM + q, 0.0))
-        elif a == 1:
-            t = q / r
-            out.append((LANE + r * (1 - math.cos(t)), BENDS + r * math.sin(t), t))
-        elif a == 2:
-            t = turn - q / r
-            out.append((-r * (1 - math.cos(t)), MEETS - r * math.sin(t), t))
-        else:
-            out.append((0.0, MEETS + q, 0.0))
-        s += step
-    return out
-
-
-def run():
-    """Two rows of magnet stones, each in an iron trough, flush but for a finger's width. Nothing on it moves."""
-    p, r = Piece("Run"), random.Random(5)
-    for k, (x, z, t) in enumerate(run_line(0.5)):
-        q = at(x, 0, z, math.degrees(t))
-        p.box("shadow", q @ at(0, 0.004, 0), (0.62, 0.008, 0.53), 0)
-        for s in (-1, 1):
-            w = q @ at(s * 0.36, 0, 0)
-            p.box("iron", w @ at(0, 0.008, 0), (0.44, 0.030, 0.525), 0)
-            gone = r.random() < 0.03
-            for u in (-1, 1):
-                p.box("iron", w @ at(u * 0.185, 0.020, 0), (0.05, 0.034, 0.525), 0.006)
-                if not gone:
-                    p.box("ceramic" if (k // 2) % 9 == 0 and s > 0 else "steel", w @ at(u * 0.077, 0.018, 0), (0.142, 0.024, 0.488), 0.006)
-            # A century of what iron things shed: washers and screws, stood on edge where the pull holds them up.
-            if r.random() < 0.34:
-                for _ in range(r.randint(1, 3)):
-                    e = w @ at(r.uniform(-0.15, 0.15), TOP + 0.013, r.uniform(-0.22, 0.22), r.uniform(-14, 14), 0, 90)
-                    if r.random() < 0.6:
-                        p.lathe("oxide", e, [(0.006, -0.002), (0.014, -0.002), (0.014, 0.002), (0.006, 0.002)], 10)
-                    else:
-                        p.lathe("steel", e @ at(0, 0, 0, 0, 0, 90), [(0, -0.012), (0.008, -0.012), (0.008, -0.006), (0.004, -0.006), (0.004, 0.018), (0, 0.018)], 8)
-        if k % 6 == 0:  # a tie across, with the paces cut in it
-            p.box("frame", q @ at(0, 0.012, 0.25), (1.22, 0.026, 0.09), 0.008)
-    # Where it starts and where it stops: a low stop, bruised.
-    for x, z, s in ((LANE, FROM - 0.12, 1), (0.0, TO + 0.10, -1)):
-        p.slab("frame", at(x, 0.0, z, 90 * s), soften([(-0.12, 0), (0.16, 0), (0.10, 0.20), (0.02, 0.30), (-0.12, 0.30)], 0.03), 1.10, 0.02)
-        shell(p, "rubber", at(x, 0.20, z + s * 0.10, 0 if s > 0 else 180, -14), (0.84, 0.13, 0.05), 0.05, 0.015)
-    p.done()
-
-
 MARKS = json.loads((Path(__file__).resolve().parents[2] / "assets/marks/sled.json").read_text(encoding="utf8"))  # drawn by tools/marks.py
 
 
@@ -225,5 +164,5 @@ def flask():
 
 if __name__ == "__main__":
     start(soft=0.02)
-    run(), sled(), bars(), flask()
+    sled(), bars(), flask()
     export(sys.argv[sys.argv.index("--") + 1], marks=True)

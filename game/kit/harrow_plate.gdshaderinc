@@ -17,9 +17,12 @@ void fragment() {
 
 	float wide = max(px.x, px.y); vec2 lean = vec2(0.0); float weld = 0.0; float id = part; float tone = 0.0;
 #ifndef SMALL
+	// A number that differs by a hair from one point to the next is no number to draw lots with.
+	if (close > 0.0) part = floor(part * 1024.0 + 0.5) / 1024.0;
 	// Strakes, each with its butts somewhere else.
 	float row = floor(UV.y / plate.y); float along = UV.x / plate.x + hash(vec2(row, part * 17.0)); float butt = floor(along); id = hash(vec2(row + part * 31.0, butt));
 	vec2 f = vec2(fract(along), fract(UV.y / plate.y)); vec2 off = min(f, 1.0 - f) * plate; vec2 which = sign(f - 0.5);
+	if (close > 0.0) { id = hash(vec2(part * 31.0, 3.0)); f = vec2(0.5); off = plate; }  // it is one plate, as it was modelled
 	float a = line(off.x, seam, px.x); float c = line(off.y, seam, px.y); weld = max(a, c);
 	lean += which * vec2(a * step(0.012, off.x), c * step(0.012, off.y)) * 0.55 * smoothstep(0.10, 0.02, wide);
 	tone = (id - 0.5) * 0.16 + (step(0.95, id) * 0.12 - step(id, 0.04) * 0.12); tone *= uneven;
@@ -38,10 +41,16 @@ void fragment() {
 	// The scan twice at two sizes, that it may not be seen to repeat.
 	vec2 at = UV / metres + part * 5.3; vec3 s1 = texture(scan, at).rgb; vec3 s2 = texture(scan, at.yx * 0.37 + 0.31).rgb; float scuff = clamp((s1.r * 0.6 + s2.r * 0.4 - 0.5) * 1.5 + 0.5, 0.0, 1.0); scuff = mix(0.5, scuff, smoothstep(0.30, 0.06, wide)); float rough = s1.g * 0.6 + s2.g * 0.4;
 	vec3 fine = texture(nor, at).xyz * 2.0 - 1.0; lean += fine.xy * 0.05 * smoothstep(0.08, 0.01, wide);
+	float brushed = 0.0; float pits = 0.0;
+	if (close > 0.0) {
+		// Laid on by hand in strokes as long as an arm and none quite level, over pits that were there before it.
+		float here = close * smoothstep(0.012, 0.0025, wide); vec2 s = vec2(UV.x * 0.55 + texture(grime, UV * 0.11).r * 0.12, UV.y * 7.5 + texture(grime, UV * vec2(0.23, 0.17) + 0.4).r * 0.9);
+		brushed = (texture(grime, s + part).r - 0.5) * here; vec2 q = mat2(vec2(0.86, 0.51), vec2(-0.51, 0.86)) * UV / 0.61; float p0 = texture(scan, q).r;
+		pits = smoothstep(0.34, 0.20, p0) * here * smoothstep(0.45, 0.62, texture(grime, UV * 0.31 + 0.7).r); lean += (texture(nor, q).xy * 2.0 - 1.0) * 0.08 * here; lean.y += brushed * 0.22; }
 	float cloud = texture(grime, UV * vec2(0.013, 0.021) + part).r; float speck = texture(grime, UV * vec2(0.19, 0.27) + part * 3.0).r;
 
 	// Painted steel is one colour with an uneven shine. Uneven colour looks like concrete: only bare metal has much of it.
-	vec3 col = paint * (1.0 + tone) * mix(1.0 - blotch, 1.0 + blotch * 0.8, scuff) * mix(0.96, 1.04, cloud); float r = clamp(1.0 - gloss + (id - 0.5) * tilt * 2.4 + (rough - 0.5) * 0.28 + (0.5 - scuff) * 0.10 + (cloud - 0.5) * 0.14, 0.12, 1.0); float m = metal; vec3 bare = vec3(0.30, 0.295, 0.285);
+	vec3 col = paint * (1.0 + tone) * mix(1.0 - blotch, 1.0 + blotch * 0.8, scuff) * mix(0.96, 1.04, cloud); float r = clamp(1.0 - gloss + (id - 0.5) * tilt * 2.4 + (rough - 0.5) * 0.28 + (0.5 - scuff) * 0.10 + (cloud - 0.5) * 0.14, 0.12, 1.0); float m = metal; col *= 1.0 + brushed * 0.16; col *= 1.0 - pits * 0.16; r = clamp(r + brushed * 0.18 + pits * 0.2, 0.12, 1.0); vec3 bare = vec3(0.30, 0.295, 0.285);
 	// The sun has been on some of it for a hundred years, and what it was on is chalk.
 	float bleached = smoothstep(0.25, 0.9, dot(n, vec3(-0.74, 0.60, -0.22))) * lamps.a; col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * 1.18 + 0.012, bleached * 0.18); r = mix(r, 0.85, bleached * 0.5);
 #ifndef SMALL
@@ -83,7 +92,10 @@ void fragment() {
 	if (lamps.r > 0.02 && abs(area) > 1e-12) {
 		vec2 lx = dFdx(UV2); vec2 ly = dFdy(UV2); vec2 du = (lx * uy.y - ly * ux.y) / area * 1.5; vec2 dv = (ly * ux.x - lx * uy.x) / area * 1.5; float far = max(length(du), length(dv)); float fair = min(1.0, 0.0006 / max(far, 1e-9)); du *= fair; dv *= fair;
 		vec4 l = vec4(textureLod(lamplight, UV2 + du, 1.0).r, textureLod(lamplight, UV2 - du, 1.0).r, textureLod(lamplight, UV2 + dv, 1.0).r, textureLod(lamplight, UV2 - dv, 1.0).r); l *= l; float all = l.x + l.y + l.z + l.w + 0.004;
-		vec2 to = clamp(vec2(l.x - l.y, l.z - l.w) / all * 3.0, -1.0, 1.0); rake = clamp(1.0 - dot(lean, to) * 2.6, 0.25, 2.4);
+		vec2 to = clamp(vec2(l.x - l.y, l.z - l.w) / all * 3.0, -1.0, 1.0);
+		// A plate no wider than that has other plates' light a metre and a half off on the page. The lamps over it hang above it, and that is known.
+		if (close > 0.0) to = vec2(0.0, 0.85);
+		rake = clamp(1.0 - dot(lean, to) * 2.6, 0.25, 2.4);
 		vec3 along = normalize((INV_VIEW_MATRIX * vec4(t * to.x + b * to.y, 0.0)).xyz * mat3(MODEL_MATRIX) + 1e-9); lamp = normalize(n * 0.6 + along * min(length(to), 1.0) * 0.9);
 	}
 #endif

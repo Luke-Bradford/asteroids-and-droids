@@ -11,7 +11,8 @@ work="$(cd "$work" && (pwd -W 2>/dev/null || pwd))"
 if [ -n "$3" ]; then blend tools/blender/bake.py -- "$work/$1.blend" "$2" "$3" "$here/assets/models/$1"; exit; fi
 [ -f assets/textures/crew_fleck/diff.jpg ] || python tools/fleck.py
 [ -f assets/textures/commons_screed/diff.jpg ] || python tools/screed.py
-for room in ${1:-wheel_room landing loose sides mills boards carried repair hauler climb plant shaft melt dray mess aft berths quarters vault commons_deck airlock ward sitter parasol_deck ward_shell parasol_left weigh_house forty_room sock}; do
+[ -f assets/textures/deck_tread/diff.jpg ] || python tools/rubble.py
+for room in ${1:-wheel_room landing loose sides mills decks seats fronts over lids boards carried repair hauler climb plant shaft melt dray mess aft berths quarters vault commons_deck airlock ward sitter parasol_deck ward_shell parasol_left weigh_house forty_room sock}; do
 	blend "tools/blender/$room.py" -- "$work/$room.blend"
 	blend tools/blender/bake.py -- "$work/$room.blend" - glb "$here/assets/models/$room"
 	air="$(sed -n 's/^AIR = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"
