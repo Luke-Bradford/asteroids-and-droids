@@ -255,8 +255,8 @@ def band(p, mat, on, u, prof, around=88, skip=None):
 def lid(p, m, w=0.86, h=1.10, name="", tree=None):
     """What a body gets in by, from outside: a casting bolted down round the hole, a lid that is dished in, a wheel, hinges at one side, a grab to either hand."""
     pierced(p, "kt_alu", m, rounded(w + 0.30, h + 0.30, 0.26, 6), [rounded(w + 0.014, h + 0.014, 0.18, 6)], 0.10, 0.008)
-    shell(p, "kt_plate", m @ at(0, 0, 0.030), (w, h, 0.050), 0.17, 0.008)
-    shell(p, "kt_plate", m @ at(0, 0, 0.062), (w - 0.24, h - 0.24, 0.016), 0.11, 0.006)
+    shell(p, "kt_ochre", m @ at(0, 0, 0.030), (w, h, 0.050), 0.17, 0.008)  # as every way in is on her
+    shell(p, "kt_ochre", m @ at(0, 0, 0.062), (w - 0.24, h - 0.24, 0.016), 0.11, 0.006)
     q = rounded(w + 0.17, h + 0.17, 0.22, 5)
     for (a, b), _ in spots([*q, q[0]], 0.155):
         bolt(p, m @ at(a, b, 0.050, 0, FACE), 0.011, "kt_steel")
@@ -1100,7 +1100,7 @@ WAIST = Round((0, 1.5, MID), X, 7.6, 5.0, 0.62)
 JOINTS = (38.95, 46.375)
 
 
-def bolted_ring(p, on, u, many, high=0.105, mat="kt_alu"):
+def bolted_ring(p, on, u, many, high=0.15, mat="kt_bare"):
     """Two rolled rings back to back, a bolt through both every hand or two: what two lengths of a hull are drawn together by."""
     for d in (-1, 1):
         prof = [(0.0015, 0.0), (0.0015, high), (0.016, high), (0.016, 0.016), (0.085, 0.012), (0.085, 0.0)]
@@ -1127,8 +1127,8 @@ def waist_things(p, s):
         if abs(WAIST(x, g).y - 2.80) < 0.13 and abs(WAIST(x, g).z - MID) > 3.7:
             continue  # the rail is there
         m = WAIST.where(x, g, 0.014)
-        p.pipe("kt_ochre", [m @ Vector(q) for q in ((-0.20, 0, 0), (-0.20, 0, 0.11), (-0.17, 0, 0.14), (0.17, 0, 0.14), (0.20, 0, 0.11), (0.20, 0, 0))], 0.0135, None, 7)
-        for a in (-0.20, 0.20):
+        p.pipe("kt_ochre", [m @ Vector(q) for q in ((-0.24, 0, 0), (-0.24, 0, 0.11), (-0.21, 0, 0.14), (0.21, 0, 0.14), (0.24, 0, 0.11), (0.24, 0, 0))], 0.0175, None, 7)
+        for a in (-0.24, 0.24):
             p.box("kt_alu", m @ at(a, 0, 0.004), (0.085, 0.085, 0.010), 0)
     # Cable along her shoulder, out of the long way's and into a box that stands over the plant; and out of that a pair, down and in.
     y = r1 + way * 0.30
@@ -1174,7 +1174,7 @@ def waist_things(p, s):
         m = place(x, y, 0.030)
         c = 0.10
         q = [(-w / 2 + c, -h / 2), (w / 2 - c, -h / 2), (w / 2, -h / 2 + c), (w / 2, h / 2 - c), (w / 2 - c, h / 2), (-w / 2 + c, h / 2), (-w / 2, h / 2 - c), (-w / 2, -h / 2 + c)]
-        pierced(p, "kt_plate_new", m, q, [], 0.008, 0.002)
+        pierced(p, "kt_door", m, q, [], 0.008, 0.002)
         q = [(a * (1 - 0.085 / w), b * (1 - 0.085 / h)) for a, b in q]
         for (a, b), _ in spots([*q, q[0]], 0.11):
             p.lathe("kt_steel", m @ at(a, b, 0.004, 0, FACE), [(0.010, 0), (0.0075, 0.004), (0, 0.0055)], 6)
@@ -1195,7 +1195,7 @@ def waist():
     for s in (0.95, 7.6, 14.2, 20.7):  # and along her, a strap over each long joint
         s = s % full
         g = [WAIST0 + 0.02 + (WAIST1 - WAIST0 - 0.04) * i / 36 for i in range(37)]
-        slot = p._slot("kt_plate")
+        slot = p._slot("kt_alu")
         rows = [[p.bm.verts.new(WAIST(u, s + d, o)) for d, o in ((-0.052, 0.014), (-0.048, 0.022), (0.048, 0.022), (0.052, 0.014))] for u in g]
         for r0, r1 in zip(rows, rows[1:]):
             for i in range(3):
