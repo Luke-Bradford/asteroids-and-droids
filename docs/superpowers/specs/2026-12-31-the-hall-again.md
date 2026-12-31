@@ -281,5 +281,79 @@ LEAVES OUT    Soot, rust, drips, glow. Ladles: metal here falls straight from th
 FIXED: `MillPour`, `MillTurn` constants, `pour.py`'s solids; the pot, spout, dogs, cans, baskets, winch, windlass, wagon, door, window, trench, leads and everything the plays touch; walking height; the works' rope and the rail with its hoist; the good things already there: the banks over the pot, the winch, the frozen bent bar, the heat book.
 MEASURES: frames every 5.533 m from x -13.80; wall face 10.73 m from the middle; roof beams 11.70; slips 1.00 × 2.75; walk 5.0 up, 1.20 deep (0.65 clear of the ribs), rail 1.08; troughs 3.04 long, 0.34 wide; flue 2.0 from the middle, 12.0 down to about 7.3; tray's curb 0.034, so that a foot slides over. Not more than 200,000 triangles more, two pages of 4096 more, no shared planes.
 
+### Job J, written out: the weigh house inside
+
+Now: `weigh_house.py`; pictures `tour/gate/g01door.png` to `g05porch.png`. The house's story stands in `2026-12-29-the-weigh-house.md` and holds. This is what the pictures do not yet say.
+It is one drawing of a wall set down thirty-one times: a frame and a flat every metre from floor to roof, a blank panel under them that burns white in one's own lamp, a floor with clouds on it, and across the middle fourteen metres of blank girder. Nothing in it says that crates came through here
+for ninety years, that people slept behind those bars, or who was cheated.
+
+**What came in.** The Harrow cannot cut a bearing, spin cloth or grow a lemon. The ring's other side could. Whatever came through the ring was put down here first: crates with their straps on, drums, bales, a bed, once a piano. It was let in as far as the pen and no further, because a kilo that
+comes in has to be matched by a kilo that goes out, or the ring will not hold. So everything in the pen was "not yet paid for" until as much slag, or ore, or scrap, had gone the other way. The goods waited in there, and whoever had sent for them waited with them: two days as a rule, for a big
+lot three weeks. They kept count on the wall.
+
+```
+NAME          The weigh house. The keepers said "the floor", the boats said "the turnstile".
+WHAT IT DOES  Finds out whether what came in has been paid for with as much going out.
+REAL TRADE    A balance compares two weights and needs no number of its own; it only needs something that pulls, and here the floor pulls (invented, as before). A cargo hold for the rest: a floor of plates with rows of holes to hook a strap
+              into, rails along the walls at the height of a crate's middle, battens so that a load that swings strikes something that gives.
+              Where nothing pulls, one cannot weigh, one can only shake. On Skylab they sat in a chair on springs and it was timed how fast it swung: 0.2 % out. On the station two springs pull a man by a known force and his start is measured,
+              good to 0.2 kg in 100. A stone cannot be proved on the balance it is meant to judge, so each was proved that second way.
+HOW           The stones were proved on the shaker, in the wall between the rack and the bars. Two cradles hang side by side on leaf springs as long as an arm, one for the keepers' own stone and one for the new one. Both are pulled back to
+              the stop and let go together. If they still swing as one after a hundred swings, the stone is good and gets its lead. 60 kg on springs of 9.5 kN/m swings twice in a second, so that takes fifty seconds, and to be a quarter of a
+              swing apart by the end one of them has to be half a per cent heavier: 300 g, which is as much as a hand can file off one and hope.
+WHY SO        Nobody at either side of the ring trusted a number that came out of the other side's machine. Two things swinging side by side, anybody can see.
+WHO MINDED IT Six keepers, two at a time: one at the rack, who put up the stones, one in the chair on the gallery with the slate, who saw the ring through the glass and the reed in a mirror on the rail. The one who had sent for the goods stood at the bars. The bolt is inside
+              the pen, on the far wall, because the goods' own minder had to agree to have it drawn.
+HELD          In the hall by straps, from holes in the floor to rails in the wall. A load came through the ring moving, and what came through crooked went into the wall at the height of a man's hip: that is why there are battens, and why
+              only on the walls it could reach.
+A HUNDRED YEARS LATER   Ninety years of trade, then the last month. The floor is bright from the door to the first pan and from the pan to the gate, and dark beside the walls. The battens by the door are chewed, three have been
+              renewed in a different stuff, one is gone. The board on the gallery has boats in rows, OUT and BACK, and they agree all the way down, until the last three, with nothing at all under BACK. They were let through on nobody's word.
+              In the pen lie the straps of the last lot, and its claim labels are still wired to the bars.
+THE PLAYER    Reads the room by going round it: here they came in, here it was put down, here it was proved, here it waited. Sees the board before the gate.
+SEEN FROM 20 M   A tall dim box of grey frames with worn low walls, a deep girder across it that carries a white-ruled black board, a cage under it, light standing on one pan of the floor and on the rack.
+SEEN FROM 1 M    A batten with its edge rounded by crates and one bolt newer than the rest. Holes in a rail, bright on the side that was pulled. A claim label, folded. Five scratches and a stroke through them, eleven times.
+SOUND         As it is.
+LEAVES OUT    Dial, screen, ladder, crane, chains, hooks on strings. A second desk. Anything lying on the floor of the hall: people crossed here with sixty kilos in their arms.
+```
+
+**Bay by bay**, coming in, so that no two walls are one drawing. A bay is 2 m. Two thirds of each stays plain sheet.
+
+| where | what was done there | so it has |
+|---|---|---|
+| left hand as one comes in (x 7), z -7 (by the door) | loads swung in at the door and struck here | battens, chewed; strap rail above, a strap hung up on it |
+| left, -5 and -3 | the rack: stones put up and taken | worn plate at the height of stones; the sum; "hang" |
+| left, -1 | stones proved | the shaker, let into the wall; its hundred-swing tally |
+| left, 1 | the sender stood and waited | plain, greasy at the shoulder; rail |
+| right (x -7), -7, -5, -3 | the big lots, stacked and strapped | battens; -5 plain for the writing PAID; rails |
+| right, -1 | the wall was opened for the lamps' wires | wadding in its bags, as now |
+| right, 1 | nobody came here | plain |
+| door wall | in and out | plate, a rail to hold on by, PULL |
+| pen, sides | goods to the roof | battens in the far corners |
+| pen, far wall | people sat against it | plain, polished at a back's height, days in fives |
+
+Above the low walls (2.6 m) every frame stays, because it holds the air in, but the flats between are no longer every 1.15 m: there are strap rails at 2.7 and 3.9 m where a stack could reach, thin stringers above that, and nothing but plate, pinned quilts and one mended bay above seven. Cables come down in one
+run, in one bay. Every bay has its number, as high as a hand, 1 to 8 on the one side and 9 to 16 on the other, because the slips said where a thing stood.
+
+- **The girder.** The long balcony is a plate girder two metres deep, 14 m from wall to wall, and the window wall hangs from it. So: a web set back between two flanges, a stiffener every metre with its corners cut so that weld and water can pass, an end plate with bolts and a knee at either wall, a splice where two lengths
+  were joined. On it: the reed's white (fixed), NOT YET PAID FOR over the gate (fixed), and the boats' board, black, 3.4 m by 1.2 m, over the bars on the right. Along the bottom flange runs the lamps' cable in a tray. Its top edge is worn where they leaned over it to call down.
+- **The floor.** Plates as now, two rows of flush rail with holes along the hall (x = -4 and 4) and one in the pen, dark in the holes. Its wear is drawn as one picture of the whole floor from where people and loads went, not as marks set on a plate. The pan has a lip worn through its paint, four lifting holes, a border not to be stood on.
+- **The pen.** Bars in panels two metres wide, bolted together at a post, each bar through a pierced flat and welded there. The middle flat lies at 1.02 m, below the eye. The gate is a frame of flat bar with one brace, wheels under a hood, a hasp plate where the bolt goes in, a wear stripe where it slides against its keeper; ochre gone
+  dull, and bare where hands took it. Left inside: labels wired on, two straps still hooked in the floor, a net on the wall, the days in fives, and a bunk folded up on the far wall, for some lots took three weeks.
+- **The desk.** A sill under the glass as wide as a forearm, from the slate to the chair: a cup, a tin of lead seals, a grease pencil on its string, the cloth they wiped the slate with.
+- **The roof.** Two portal frames as deep as an arm is long carry it (z = -4 and 0), growing out of the wall from 6 m up; between them light ribs, plate, a few blankets left of many, and one of those come down at a corner; the lamps on rods; a cloth air sock along it, long since limp, on rings.
+- **Light.** Everything has its lamp: one over the first pan, because the reed was no good if the pan could not be seen; one on the wall over the rack; one at the door; two in the pen of three; one at the window for the slate. Of the roof's three only one burns. Nothing glows that is not a lamp.
+- **After the first reading** (31 December: 11 of 20 three times, "a school gym with a police cell in it"). Full-height battens read as wall bars: now five, no higher than a load strikes (0.3 to 1.5 m), at gaps made by eye, one split, one hanging by one end, one gone. Closed white circles read as a court: now
+  broken arcs worn to the metal. Floor rails lie 5 mm below the plates. One torn blanket had been set down five times: now there is one.
+  Not followed, and why: the gallery keeps its single rail, because its solid is one bar and droids go under it, so a second would be walked through; the bars stay round and as far apart as they are, for goods and not people were kept behind them; the names under PAID stay crossed out, being fixed writing.
+- **After the second reading** (31 December: 12, 12 and 9 of 20, wide, near and gallery; both readings are used up, so what follows was not scored). Pale squiggles lay on every surface: they are in the scan Plastic018B itself, in its shine and its relief. Floors and
+  sheets now take next to nothing of either from it (`STILL` in `kit/skin.gdshaderinc`) and have the skin of rolled paint and thin straight scratches of their own. The cloth pipe ended in the air: it now goes out through the wall over the window. Behind the battens one saw
+  black: the frame there had been taken for hidden and thrown away. The plate bows a third as much, so that it no longer hangs like cloth under the stringers. Rims were let down on the pans and nowhere else. The deck's joints and its screws, every 0.3 m, are drawn by its shader and are no shapes: as shapes they shimmered. The rail's paint is darker.
+  Still open: the shelf is out of reach of the chair (both fixed); saw-teeth in the shadow under the strap rails; no worn lane one would name from the door; the roof and upper walls plain; no dust on what looks up; the net's two points; straps flat; panes that mirror lamps and nothing else.
+- FIXED: every `MillGate` constant, all solids and walking height, reed and its white, rings, sleeves and stones, gate, bolt and lever, chair, slate; all that is written (NOT YET PAID FOR, PAID, the sum, pull, hang, bolt, reed, glass, pan 1 and 2); the opened wall; nothing deeper than a hand out of the solid wall below 6 m, or a
+  hoop clamped there would hang in the air.
+- Not more than 200,000 triangles and two 4096 pages more than now.
+- What is real and what is stretched: the two ways of finding a mass are real, with their figures ([Skylab's chair](https://www.researchgate.net/publication/338029982_Evaluation_of_the_Dr_William_Thornton's_Skylab_BMMD), [the station's](https://www.nasa.gov/wp-content/uploads/2018/09/roi_iss_facilities_april2021.pdf)); rails with holes and
+  fittings are what aircraft holds have ([one holds 1.8 t upward](https://www.cargosystems.com/product/40340-21/)). The sums for the shaker are ours: k = 4 pi^2 f^2 m, and a quarter swing in a hundred is 0.25 % of time, so 0.5 % of mass. The pull of the floor is invented.
+
 ## 7. When is it done
 15 of 20 by a reader who has not seen it before, no zero, measured on every picture; pictures from the reader's own places (`tour/`), plus one from a metre away and one from the far end. Then the hall's light is baked again with everything in it, and the usual checks.
