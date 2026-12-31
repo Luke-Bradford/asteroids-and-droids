@@ -16,7 +16,7 @@ const STAND: Array[Vector2] = [Vector2(0.06, 0.18), Vector2(0.08, 0.075)]
 const STAND_LOW: Array[Vector2] = [Vector2(0.36, 0.34), Vector2(0.33, 0.14)]
 ## How far the back rises above its front or hangs below that, at each bone of it: highest over the shoulders.
 const CARRY: Array[float] = [0.0, 0.05, 0.145, 0.16, 0.14, 0.105, 0.03, -0.06, -0.155]
-const CARRY_LOW: Array[float] = [0.0, 0.03, 0.04, -0.01, -0.035, -0.045, -0.11, -0.20, -0.275]
+const CARRY_LOW: Array[float] = [0.0, 0.035, 0.05, 0.005, -0.02, -0.03, -0.095, -0.185, -0.26]
 ## Faster than this it begins to flatten, and at this it is flat: metres a second.
 const FLAT_OUT := Vector2(2.4, 3.8)
 const TRAIL_STEP := 0.04
@@ -284,18 +284,62 @@ func _walk(dt: float, ground: Callable) -> void:
 func _draw_limb(l: Dictionary, most: float) -> void:
 	var root: Vector3 = l.root; var b := _frame(root.z); var from := _on_back(root); var stand: Vector3 = l.tip; var up := _unit((l.up as Vector3).lerp(l.goal_up, l.t), b.y); var wrist := stand + up * 0.040
 	var k := _bone_of(l); var rise := _rise[k]; var over := _over[k]; var back := _unit(b.z - over * b.z.dot(over), b.z); var out: Vector3 = _unit(over.cross(back), b.x) * l.side
-	var first: Vector3; var hang: Vector3
-	if l.rear == 0: first = _unit(out * 0.70 + back * 0.55 - over * 0.40, out).lerp(_unit(out * 0.17 + back * 0.54 - over * 0.82, -over), rise); hang = (out * 0.80 + back * 0.40).lerp(back + out * 0.10, rise)
-	else: first = _unit(out * 0.70 - back * 0.50 - over * 0.35, out).lerp(_unit(out * 0.26 - back * 0.59 - over * 0.76, -over), rise); hang = (out * 0.60 + back * 0.60).lerp(back + out * 0.10, rise)
-	var p := _bend(from, wrist, l.reach, first, out, hang, up, stand, l, most)
+	# Straight back, or ahead: were there anything of down in it, it would lie along the limb itself, and the elbow would swing over.
+	var first := _unit((back if l.rear == 0 else -back) + out * lerpf(0.55, 0.22 if l.rear == 0 else 0.36, rise), out)
+	var open := 1.0 if l.t >= 1.0 else maxf(0.45, maxf(1.0 - smoothstep(0.0, 0.22, l.t), smoothstep(0.62, 0.96, l.t)))
+	var along := _toes(l, up, rise, most); var p := _stand_on(from, wrist, l.reach, first, along, up, lerpf(lerpf(1.02, 1.22, rise) if l.rear == 0 else 0.90, 0.62, pow(sin(PI * minf(l.t, 1.0)), 2.0)), l, most)
 	# All three turn about the hinge of the elbow, as they were drawn: so the hide round a joint bends and is never wrung.
 	# A limb nearly straight has no hinge to go by: then it is what it would be if it stood.
 	var turn := (p[0] - p[1]).normalized().cross((p[1] - p[2]).normalized()); var hinge := _unit(turn + b.x * (1.0 if l.rear == 0 else -1.0) * 0.30 * (1.0 - smoothstep(0.0, 0.40, turn.length())), b.x)
 	for j in 3: _lay(l.bones[j], Transform3D(_basis(p[j] - p[j + 1], hinge), p[j]))
-	# Fingers: spread flat and bowed where it stands, drawn together while it is in the air.
-	var last := _unit(p[3] - p[2], -b.z); var along := _unit(last - up * last.dot(up), -b.z); var open := 1.0 if l.t >= 1.0 else maxf(1.0 - smoothstep(0.0, 0.22, l.t), smoothstep(0.62, 0.96, l.t))
+	# Toes: spread flat and bowed where it stands, half drawn together while it is in the air.
+	var last := _unit(p[3] - p[2], -b.z)
 	for j in 3:
 		var flat: Vector3 = along.rotated(up, [-0.15, 0.75, -0.95][j] * l.side) - up * [0.19, 0.24, 0.28][j]; var shut: Vector3 = last + b.x * [0.0, 0.09, -0.09][j]; var way := _unit(shut.lerp(flat, open), last); _lay(l.fingers[j], Transform3D(_basis(-way, along.cross(up)), p[3]))
+
+
+## Which way its toes point: ahead of the body and a little out, more so when it lies low. A foot that stands keeps the way it
+## came down, and turns on the spot only when the body has gone a long way round over it.
+func _toes(l: Dictionary, up: Vector3, rise: float, most: float) -> Vector3:
+	var b := _stance(l); var want: Vector3 = b.x * l.side * lerpf(0.50, 0.16, rise) - b.z; want -= up * want.dot(up)
+	# Over an edge ahead may be straight into what it stands on: then they go on the way the limb came.
+	if want.length() < 0.35: want = l.tip - _on_back(l.root); want -= up * want.dot(up)
+	want = _unit(want, b.x); var is_at := _unit((l.get("toes", want) as Vector3) - up * (l.get("toes", want) as Vector3).dot(up), want)
+	var off := is_at.signed_angle_to(want, up); var turn := absf(off) if l.t < 1.0 else maxf(0.0, absf(off) - 0.60)
+	if is_finite(most): turn = minf(turn, most * 3.0)
+	l.toes = is_at.rotated(up, signf(off) * turn); return l.toes
+
+
+## Joints for a limb that stands, from the foot up. The heel is behind the toes and above them, leaning back `lean` from upright if
+## it may; as the limb trails it tips up over them, no further than it must for the other two bones to reach. Then the elbow, on
+## the side `first` points to. Where the joints were is kept in `kept`, and they go no further than `most` from there.
+func _stand_on(from: Vector3, to: Vector3, reach: Array[float], first: Vector3, along: Vector3, up: Vector3, lean: float, kept: Dictionary, most: float) -> Array[Vector3]:
+	var a := reach[0]; var b := reach[1]; var c := reach[2]; to = from + (to - from).limit_length((a + b + c) * 0.985); var two := to; var best := INF
+	var tilt := lean; var step := 0.0
+	for k in 17:
+		step = (0.12 * ((k + 1) / 2)) * (-1.0 if k % 2 == 1 else 1.0); if lean + step > 1.40: continue
+		var short := _short(from, to, reach, along, up, lean + step); if short < best: best = short; tilt = lean + step
+		if short <= 0.0: break
+	# Only just as far as it must, or it would go by jerks.
+	if best <= 0.0 and tilt != lean:
+		var bad := tilt - signf(step) * 0.12
+		for k in 4:
+			var mid := (tilt + bad) * 0.5
+			if _short(from, to, reach, along, up, mid) <= 0.0: tilt = mid
+			else: bad = mid
+	two = to + (up * cos(tilt) - along * sin(tilt)) * c
+	# Nothing will do: straight at the shoulder with it.
+	if best > 0.02: two = to + _unit(from - to, up) * c
+	var way := two - from; var n := _unit(way, -up); var e := clampf(way.length(), 0.05, (a + b) * 0.999); var side := _unit(first - n * first.dot(n), _unit(along - n * along.dot(n), up)); var s := clampf((a * a - b * b + e * e) / (2.0 * e), -a, a); var one := from + n * s + side * sqrt(maxf(0.0, a * a - s * s))
+	if kept.has("one") and is_finite(most):
+		var went := from - (kept.hung as Vector3); one = (kept.one as Vector3 + went).move_toward(one, most); two = (kept.two as Vector3 + went).move_toward(two, most)
+	kept.one = one; kept.two = two; kept.hung = from
+	return [from, one, two, to]
+
+
+## How far the first two bones are from fitting between the shoulder and a heel that leans so far back; nothing or less if they fit.
+static func _short(from: Vector3, to: Vector3, reach: Array[float], along: Vector3, up: Vector3, tilt: float) -> float:
+	var d := from.distance_to(to + (up * cos(tilt) - along * sin(tilt)) * reach[2]); return maxf(d - (reach[0] + reach[1]) * 0.985, (reach[0] + reach[1]) * 0.42 - d)
 
 
 ## Joints for three bones between two places. `first` is the way the first bone would like to go; it gives way as far as the reach

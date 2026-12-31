@@ -486,7 +486,7 @@ def along_back(s):
     return {f"S{k}": 1 - t, f"S{k + 1}": t}
 
 
-def held(beast, p, tris, soften=40):
+def held(beast, p, tris, soften=110):
     """Which bones hold each point of the hide, and how much: a list of dicts. Where an arm lies against the flank the change
     from one to the other is spread over the hide between them, so it draws out like a web and does not tear."""
     _, trunk, near = beast.solid(p, parts=True)
