@@ -274,7 +274,7 @@ LEAVES OUT    Soot, rust, drips, glow. Ladles: metal here falls straight from th
   pot. Three lanes are worn down to steel: pit to stack, bins to pot, window to lever.
 - **What two readings added.** A cooling bed by the stack: old rails on edge, four bars on them, one crooked, so that iron touches iron along a line and no more (a real cooling bank is just that). A slip on two timbers where slips were beaten, its crust half off, and the leaves that came off it lying about and along the feet of the walls.
   The pot is as dirty as the walls are: iron that boiled off the melt sits on its wraps, posts, jaws and rim, brown thinning to nothing at the pit's edge, a broken crust on the lip and ten runs that froze on their way down. It is condensed metal, not soot: nothing burnt there. Each bar shows where it was pulled, and is rusty where it was cut.
-  Each lead goes into the bank through a flange with six bolts; every can has its own number.
+  Each lead goes into the bank through a flange with six bolts, and there are seven different labels on the cans instead of one.
 - **Heat goes out** through the roof and the flue to the sky and into the arm's iron; the floor under the grit keeps a slab of iron blocks. Bars on the stack stand on edge with a hand between them, because they shine their heat at each other.
 - **The light.** Lamps hang under the walk and at the ribs, pointing where hands were: pit, stack, rank, lever. One is dead. What is between them is dark and can still be read. The bloom takes light: the top half of the room is darker than the lower, and that is right.
 
