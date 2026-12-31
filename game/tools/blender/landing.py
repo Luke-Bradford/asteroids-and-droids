@@ -11,6 +11,7 @@ import json
 import math
 import random
 import sys
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -20,7 +21,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import fit  # noqa: E402
 import shapes  # noqa: E402
-from fit import DEEP, LONGS, Raw, box, collar, frame, loom, mark, nut, plating, quilt, run, tray  # noqa: E402
+from fit import DEEP, LONGS, Raw, box, collar, frame, loom, mark, nut, plating, run, tray  # noqa: E402
 from pages import lay_out  # noqa: E402
 from parts import FACE, bezel, curve, flex, loft, pierced, rounded, shell, skin, up  # noqa: E402
 from seen import only_seen  # noqa: E402
@@ -44,7 +45,8 @@ DOORS = (-9.0, 9.0)
 WALL = 0.60  # where the inner faces of the posts are, along the hall
 POST = 4.0 / 3  # from one post of the rail to the next
 RAIL = 1.07
-FAT = 0.042  # how thick a quilt is between its ties
+FAT = 0.064  # how thick a quilt is between its ties
+quilt = partial(fit.quilt, tape=None, slack=1.5)
 
 
 # --- ways to walk ------------------------------------------------------------------------------
@@ -585,7 +587,7 @@ def fittings():
     # From the cell to both doors' locks, over everything's head; and the hall's own leads beside them.
     y = 3.26
     tray(p, (-16.6, y, WALL + 0.16), (10.4, y, WALL + 0.16), 0.24, 9, 9, [x + 16.6 for x in POSTS[1:12]], out=(0, 0, 1), mat="alu")
-    for x, end, n, seed in ((-7.55, [(-7.55, y, 0.76), (-7.56, 2.9, 0.60), (-7.55, 1.6, 0.45), (-7.50, 1.10, 0.46), (-7.30, 0.92, 0.60)], 5, 4), (-10.40, [(-10.40, y, 0.76), (-10.42, 2.95, 0.62), (-10.44, 2.2, 0.50), (-10.53, 1.80, 0.635), (-10.53, 1.665, 0.637)], 4, 6),
+    for x, end, n, seed in ((-7.55, [(-7.55, y, 0.76), (-7.56, 2.9, 0.60), (-7.55, 1.6, 0.45), (-7.50, 1.12, 0.44), (-7.30, 0.82, 0.44), (-7.04, 0.65, 0.47), (-6.90, 0.60, 0.62)], 5, 4), (-10.40, [(-10.40, y, 0.76), (-10.42, 2.95, 0.62), (-10.44, 2.2, 0.50), (-10.53, 1.80, 0.635), (-10.53, 1.665, 0.637)], 4, 6),
                             (-11.55, [(-11.55, y, 0.76), (-11.56, 2.8, 0.66), (-11.52, 2.1, 0.66), (-11.54, 1.70, 0.72)], 4, 9), (8.0, [(8.12, y, 0.76), (8.13, 2.9, 0.60), (8.13, 2.3, 0.52), (8.15, 1.25, 0.52)], 4, 2)):
         loom(p, end, n, seed, 0.022, (0.006, 0.011), tie=0.30, sides=6)
     box(p, w @ at(-10.53, 1.55, 0.0), 0.13, 0.24, 0.075, "skin_white", 0, 5, "lamp_green")  # the lock's own box, beside each door

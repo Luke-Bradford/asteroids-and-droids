@@ -282,7 +282,7 @@ func _lights() -> void:
 			_small(Vector3(MILL_X - 9.1, 13.56, z), Color(1.0, 0.86, 0.68), 2.2, 7.0); (get_child(-1) as OmniLight3D).omni_attenuation = 0.7
 			# And its glass throws down past the bridge, on the aisle that the rail would keep black. That beam starts under the bridge: a metre above its hand rail it would burn it white.
 			var l := SpotLight3D.new(); l.position = Vector3(MILL_X - 9.1, LEVEL + 3.0, z); l.rotation_degrees.x = -90; l.spot_angle = 56; l.spot_range = 24; l.spot_attenuation = 0.6; l.spot_angle_attenuation = 1.0; l.light_color = Color(1.0, 0.88, 0.72); l.light_energy = 7.0; l.light_specular = 0.4; l.light_volumetric_fog_energy = 0.2; hang(l)
-	for x: float in [-5.0, 4.0, 11.0]:
+	for x: float in [-11.5, -5.0, 4.0, 11.0]:
 		put("WalkLamp", Vector3(x, LEVEL - 0.162, 2.6))
 		if powered: _small(Vector3(x, LEVEL - 0.42, 2.7), Color(1.0, 0.86, 0.68), 6.0, 10.0)
 	group = ""

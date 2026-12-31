@@ -22,7 +22,9 @@ for room in ${1:-wheel_room landing loose sides mills decks seats fronts over li
 	# A line FOLDS = "..." names those of its pages that have cloth on them.
 	cloth="$(sed -n 's/^FOLDS = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"
 	kinds="marks"; if [ -n "$air" ] && [ -z "$airy" ]; then kinds="marks $light"; fi
-	for page in $(sed -n '/^PAGES/,/^}/s/^ *"\([a-z0-9]*\)":.*/\1/p' "tools/blender/$room.py"); do
+	pages="$(sed -n '/^PAGES.*}/{p;q;};/^PAGES/,/^}/p' "tools/blender/$room.py" | grep -o '"[a-z0-9]*": *[0-9([]' | cut -d'"' -f2)"
+	[ -n "$pages" ] || { echo "error: no pages found in $room.py"; exit 1; }
+	for page in $pages; do
 		for what in $kinds; do blend tools/blender/bake.py -- "$work/$room.blend" "$page" "$what" "$here/assets/models/$room"; done
 		case " $cloth " in *" $page "*) blend tools/blender/bake.py -- "$work/$room.blend" "$page" folds "$here/assets/models/$room";; esac
 	done

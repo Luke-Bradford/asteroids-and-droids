@@ -15,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Matrix, Vector  # noqa: E402
 
 import fit  # noqa: E402
-from fit import DEEP, LONGS, Raw, gauge, mark, plating, quilt  # noqa: E402
-from landing import FAT, bays, channel, finish, rib, stub, welded, wired  # noqa: E402
+from fit import DEEP, LONGS, Raw, gauge, mark, plating  # noqa: E402
+from landing import FAT, bays, channel, finish, quilt, rib, stub, welded, wired  # noqa: E402
 from parts import FACE, bezel, flex, loft, pierced, rounded, shell, skin, up  # noqa: E402
 from shapes import aim, at  # noqa: E402
 
@@ -385,6 +385,32 @@ def manifold(p, m, mats, main):
 
 # --- air ---------------------------------------------------------------------------------------------------------
 
+def seamed(p, x, z, r, coat, m):
+    """How the trunk was made, as far up as a face comes near it: sheet rolled and lapped, riveted down the lap, a hoop round each length with the catch that
+    draws it tight, and a collar bolted to its box. In the lap a door the size of a hand, to see how thick the dust lies."""
+    a, w = math.radians(38 * m), at(x, 0, z)
+    for y0, y1 in ((0.75, 1.32), (1.38, 1.88), (2.94, 3.27)):
+        p.box(coat if coat != "lagging" else "mill_pale", at(x + (r + 0.002) * math.sin(a), (y0 + y1) / 2, z + (r + 0.002) * math.cos(a), math.degrees(a)), (0.052, y1 - y0, 0.007), 0.001)
+        n = max(2, round((y1 - y0) / 0.085))
+        for k in range(n):
+            y = y0 + 0.03 + (y1 - y0 - 0.06) * k / (n - 1)
+            p.lathe("steel", at(x + (r + 0.0055) * math.sin(a), y, z + (r + 0.0055) * math.cos(a), math.degrees(a), FACE), [(0.0065, 0), (0.0050, 0.0030), (0, 0.0038)], 7)
+    for y, turn in ((1.06, 8), (1.70, -20), (3.10, 14)):
+        strap(p, (x, y, z), (0, 1, 0), r + 0.004, 0.032, sides=34)
+        c = at(x, y, z, turn * m) @ at(0, 0, r + 0.012)
+        p.box("cast_dark", c, (0.088, 0.036, 0.018), 0.003)
+        p.box("steel", c @ at(0.012, 0, 0.012, 0, 0, 3), (0.100, 0.014, 0.007), 0.002)
+    p.lathe("mill_frame", w @ at(0, 0.715, 0), [(r - 0.002, 0.0), (r + 0.075, 0.0), (r + 0.075, 0.014), (r + 0.016, 0.016), (r + 0.004, 0.030), (r - 0.002, 0.030)], 34)
+    ring_of(p, w, 16, r + 0.048, 0.010, 0.729)
+    c = at(x, 1.53, z, -26 * m) @ at(0, 0, r + 0.010)
+    shell(p, "mill_grey", c, (0.20, 0.16, 0.016), 0.012, 0.003)
+    for u in (-0.082, 0.082):
+        stub(p, c @ at(u, 0, 0.008, 0, FACE), 0.007)
+    c = at(x, 1.60, z, -2 * m) @ at(0, 0, r + 0.006)
+    p.box("steel", c, (0.30, 0.104, 0.003), 0.001)
+    mark(p, c @ at(0, 0, 0.0025), "trunk" if m > 0 else "trunk2", 0.10)
+
+
 def air(p, m, coat, sound=True):
     """What the mills throw up is drawn off here: a fan three metres across the tips, turning behind three thin stays, and its trunk away
     to the hull's other side."""
@@ -437,7 +463,20 @@ def air(p, m, coat, sound=True):
         tap(p, 5.55, [(TAP[0], 5.55, -DEEP - 0.02)])
         valve(p, (TAP[0], 6.45, TAP[1]), (0, 1, 0), TAP[2], "mill_pipe", (0, 0, 1), 32)
         through(p, TAP[0], 5.55, TAP[2])
-    loft(p, "mill_grey", up(x, 0, 0.75), [(1.60, 1.50, 0.03, 0.0), (1.60, 1.50, 0.03, 0.55), (1.44, 1.38, 0.05, 0.64), (1.30, 1.30, 0.55, 0.72)], n=4)
+    seamed(p, x, 0.75, 0.60, coat, m)
+    # The box it comes up out of: folded sheet on a frame bolted to the deck, and on its top edge the hood that makes it round.
+    p.box("mill_frame", at(x, 0.014, 0.75), (1.76, 0.028, 1.66), 0.003)
+    for u in (-0.82, -0.28, 0.28, 0.82):
+        for v in (-0.78, 0.78):
+            stub(p, at(x + u, 0.028, 0.75 + v), 0.018)
+    for u in (-0.835, 0.835):
+        for v in (-0.30, 0.30):
+            stub(p, at(x + u, 0.028, 0.75 + v), 0.018)
+    loft(p, "mill_grey", up(x, 0.028, 0.75), [(1.60, 1.50, 0.010, 0.0), (1.60, 1.50, 0.010, 0.512)], n=2)
+    loft(p, "mill_frame", up(x, 0.525, 0.75), [(1.64, 1.54, 0.012, 0.0), (1.64, 1.54, 0.012, 0.022)], n=2)
+    loft(p, "mill_grey", up(x, 0.547, 0.75), [(1.52, 1.42, 0.03, 0.0), (1.46, 1.38, 0.05, 0.06), (1.30, 1.30, 0.55, 0.17)], n=4)
+    for u in (-0.6, -0.2, 0.2, 0.6):
+        stub(p, at(x + u, 0.547, 0.75 + 0.74), 0.010)
     shell(p, "mill_grey", at(x - 0.1 * m, 0.30, 1.512), (0.92, 0.36, 0.022), 0.03, 0.004)
     for s in (-1, 1):
         for v in (-0.12, 0.12):
@@ -459,7 +498,7 @@ def lower():
     for a, b in bays(STOPS, -4.0, 4.0):
         sheet(p, at(), a + 0.02 + 0.09, b - 0.11, 0.06, DARK, "mill_grey")
     sheet(p, at(), 2.11, 3.93, DARK, LONGS * 4)
-    quilt(p, at(), -1.0, 6.45, 1.70, 1.50, 41, tie=0.42, fallen=("tr", 0.5), mat="quilt_old", fat=FAT, fine=2.0)
+    quilt(p, at(), -1.0, 6.45, 1.70, 1.50, 41, tie=0.42, fallen=("tr", 0.5), mat="quilt_old", fat=FAT, fine=1.35)
     tanks(p, 1, ((-2.45, 0.96, 5.7, "clad", "tank1"), (0.05, 0.96, 5.1, "bare", "tank2"), (2.5, 0.90, 5.9, "jacket", "tank3")))
     lane(p, 7.36, 0.42, 1)
     p.done()
@@ -488,7 +527,7 @@ def lower():
         if k != 2:
             sheet(p, at(), a + 0.11, b - 0.11, 0.06, LONGS * 4 if k == 0 else DARK, "mill_grey")
     sheet(p, at(), -3.89, -2.11, LONGS * 8, LONGS * 11, "mill_pale")
-    quilt(p, at(), 3.0, 6.75, 1.70, 1.10, 47, tie=0.40, mat="quilt_grey", fat=FAT, fine=2.0)
+    quilt(p, at(), 3.0, 6.75, 1.70, 1.10, 47, tie=0.40, mat="quilt_grey", fat=FAT, fine=1.35)
     tanks(p, -1, ((-2.45, 0.90, 4.6, "bare", "tank4"), (0.05, 0.96, 6.0, "jacket", "tank5"), (2.5, 0.96, 5.2, "clad", "tank6")))
     lane(p, 7.36, 0.42, 4)
     p.done()
@@ -505,7 +544,7 @@ def lower():
     for a, b in bays(STOPS, -4.0, 4.0):
         sheet(p, at(), a + 0.11, b - 0.11, 0.06, DARK, "mill_plate")
     for k, (x, y, h) in enumerate(((-1.0, 2.55, 2.4), (3.0, 6.15, 1.9), (-3.0, 5.05, 1.7))):
-        quilt(p, at(), x, y, 1.70, h, 52 + k, tie=0.44, mat=("quilt_grey", "quilt_old", "quilt")[k], fat=FAT, fine=2.0)
+        quilt(p, at(), x, y, 1.70, h, 52 + k, tie=0.44, mat=("quilt_grey", "quilt_old", "quilt")[k], fat=FAT, fine=1.35)
     air(p, -1, "lagging")
     lane(p, 7.36, 0.42, 6)
     p.done()
@@ -563,6 +602,11 @@ def odd():
     blank(p, (TAP[0], 5.88, TAP[1]), (0, -1, 0), TAP[2], n=6)
     for x0, y0, h in ((-1.89, 2.2, 1.24), (0.11, 0.06, 2.4)):  # two of its sheets are still on, and the rest stand against the frame
         sheet(p, at(), x0, x0 + 1.78, y0, y0 + h, "mill_grey")
+        for x, y in ((x0 + 0.17, y0 + h / 2), (x0 + 1.61, y0 + h / 2)):  # by which two of them lift it
+            for s in (-1, 1):
+                shell(p, "steel", at(x, y + s * 0.085, SHEET + 0.012), (0.034, 0.048, 0.006), 0.006, 0.001)
+            p.pipe("steel", [(x, y - 0.075, SHEET + 0.012), (x, y - 0.075, SHEET + 0.056), (x, y + 0.075, SHEET + 0.056), (x, y + 0.075, SHEET + 0.012)], 0.0068, 0.018, 8)
+        mark(p, at(x0 + 1.42, y0 + h - 0.16, SHEET + 0.012), "sheet_a" if y0 > 1 else "sheet_b", 0.095, 0.6)
     for k in range(5):
         shell(p, ("mill_grey", "mill_pale")[k % 2], at(-3.02 + 0.03 * k, 1.12, 0.40 - k * 0.032, 0, -9 - k * 0.3, q.uniform(-1.2, 1.2)), (1.70, 2.20, 0.006), 0.015, 0.001)
     for x, y, r, n in ((-2.0, 3.45, 0.24, 7), (2.0, 4.3, 0.30, 6), (0.0, 5.0, 0.20, 5)):  # cable, coiled, on hooks in the frames
@@ -574,7 +618,7 @@ def odd():
         p.box("strap", at(x + r * 0.93, y, 0.08), (0.075, 0.03, 0.15), 0.004)
         p.pipe("cable", [(x + 0.03, y + r + 0.03, 0.06), (x + 0.05, 6.4, 0.05), (x + 0.10, 7.25, 0.42), (x + 0.10, 7.37, 0.42)], 0.012, 0.2, 6)
     lane(p, 7.36, 0.42, 9)
-    quilt(p, at(), 1.0, 6.45, 1.70, 1.50, 141, tie=0.42, fallen=("tl", 0.62), mat="quilt_grey", fat=FAT, fine=2.0)
+    quilt(p, at(), 1.0, 6.45, 1.70, 1.50, 141, tie=0.42, fallen=("tl", 0.62), mat="quilt_grey", fat=FAT, fine=1.35)
     mark(p, at(-0.98, 2.95, SHEET + 0.012), "cleared", 0.17)
     p.done()
 
@@ -778,7 +822,7 @@ def door_bay():
     pipe(p, [(1.42, 1.90, -0.06), (2.86, 1.90, -0.06), (2.86, 7.2, -0.06), (2.86, 7.2, -DEEP - 0.02)], 0.024, "copper", sides=8)
     lane(p, 7.36, 0.42, 7, arms=stops)
     mark(p, at(2.10, 2.20, SHEET + 0.01), "purge", 0.16)
-    quilt(p, at(), 0.0, 5.35, 1.96, 2.3, 63, tie=0.40, mat="quilt_old", fat=FAT, fine=1.9)
+    quilt(p, at(), 0.0, 5.35, 1.96, 2.3, 63, tie=0.40, mat="quilt_old", fat=FAT, fine=1.35)
     p.done()
 
 
@@ -1011,7 +1055,7 @@ def upper():
         for x0, x1, y0, y1 in sheets.get(k, ()):
             sheet(p, at(), x0, x1, y0, y1, "mill_pale" if y0 < 9 else "mill_grey")
         for x, y, w, h, seed, fallen in quilts.get(k, ()):
-            quilt(p, at(), x, y, w, h, seed, tie=0.42, fallen=fallen, fat=FAT, fine=2.2)
+            quilt(p, at(), x, y, w, h, seed, tie=0.42, fallen=fallen, fat=FAT, fine=1.5)
         mains(p, stops, on[k])
         if k in (0, 3):
             receiver(p, ("mill_pale", "", "", "alu")[k], (-2.1, -0.7, 0.7, 2.1) if k == 0 else (-1.4, 0.0, 1.4), k)
@@ -1157,7 +1201,7 @@ def ways_out():
     """The port the crew used, and the mouth the ship takes her ore in by: what is round them. The doors themselves are drawn elsewhere."""
     p = Raw("PortWall")
     round_hole(p, 0.0, 1.62, 2.36, 0.0, 7.82, (-3.0, -1.2, 1.2, 3.0), 8)
-    quilt(p, at(), -2.1, 5.55, 1.55, 1.9, 95, tie=0.42, fat=FAT, fine=2.1, mat="quilt_old")
+    quilt(p, at(), -2.1, 5.55, 1.55, 1.9, 95, tie=0.42, fat=FAT, fine=1.35, mat="quilt_old")
     sheet(p, at(), 1.31, 2.89, 4.96, 6.2)
     p.done()
     p = Raw("MouthWall")

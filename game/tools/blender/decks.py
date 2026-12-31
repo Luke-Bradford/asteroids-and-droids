@@ -33,7 +33,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import heaps  # noqa: E402
 import track  # noqa: E402
-from fit import Raw, mark  # noqa: E402
+from fit import Raw, fillet, mark  # noqa: E402
 from landing import finish, marks_of  # noqa: E402
 from parts import FACE, pierced, rounded, skin  # noqa: E402
 from shapes import at, start  # noqa: E402
@@ -189,8 +189,13 @@ def bay(k):
     for i, x in enumerate(SOCKETS):
         for j, z in enumerate(ALONG):
             socket(p, x, z, (0.35, 0.55, 1.0, 0.75, 0.45, 0.9, 0.6)[(i * 3 + j * 5 + k * 2) % 7], q)
-    for s in (-1, 1):  # where deck meets hull: turned up, and welded to her side
-        skin(p, "dk_lid", [[Vector((s * (19.62 + a), y, z)) for a, y in ((0.0, 0.0004), (0.012, 0.006), (0.40, 0.008), (0.52, 0.030), (0.60, 0.10), (0.62, 0.62))] for z in (-4, 0, 4)], ends=False)
+    # Where deck meets hull: a plate laid over the edge, welded down along its front, and turned up low behind the frames. An open sheet, so not parts.skin:
+    # that shuts every outline, and drew a slope from here to the top of it that every frame's foot lay under.
+    for s in (-1, 1):
+        zs, up_ = [-4 + 0.5 * k for k in range(17)], Vector((-s * 0.6, 0.8, 0))
+        track.along(p, "dk_lid", [[Vector((s * (19.62 + a), y, z)) for a, y in ((0.0, 0.0004), (0.010, 0.006), (0.20, 0.0065), (0.42, 0.007))] for z in zs], up_, False)
+        track.along(p, "mill_frame", [[Vector((s * (19.62 + a), y, z)) for a, y in ((0.42, 0.007), (0.50, 0.016), (0.56, 0.040), (0.60, 0.082), (0.635, 0.165))] for z in zs], up_)
+        fillet(p, (s * 19.622, 0.0, -4), (s * 19.622, 0.0, 4), (0, 1, 0), (-s, 0, 0), 0.0085, "dk_weld", 0.045, 90 + k)
     p.done()
 
 

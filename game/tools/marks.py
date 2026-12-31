@@ -696,6 +696,10 @@ def sides():
     yield "doors", plate(["Side door 2", "Bolts and seal heater"], CREAM, BLACK, 38, "D-2")
     yield "warm", plate(["Walk heaters", "Pipe trace, bays 5 to 12"], CREAM, BLACK, 38, "WH-3")
     yield "cleared", words(["CLEARED FOR MILL 4", "PLANT TO FOLLOW"], STENCIL, 110, CREAM, much=0.16, spread=3)
+    yield "trunk", plate(["Extract trunk, 1.2 m", "Dust door: look every 10 days"], CREAM, BLACK, 38, "HX-T")
+    yield "trunk2", plate(["Supply trunk, 1.2 m", "Dust door: look every 10 days"], CREAM, BLACK, 38, "HS-T")
+    yield "sheet_a", plate(["Side sheet, 21 kg", "Two to lift it"], CREAM, BLACK, 38, "P-6A", much=0.1)
+    yield "sheet_b", plate(["Side sheet, 40 kg", "Two to lift it"], CREAM, BLACK, 38, "P-6B", much=0.1)
     yield "outof", plate(["Header 2 open", "Blanked at both ends"], YELLOW, BLACK, 48, "OUT OF USE", much=0.2)
     yield "spares", words(["PIPE 100 TO 400   FLANGES   VALVES   LAGGING"], STENCIL, 90, CREAM, much=0.3, spread=2)
 
