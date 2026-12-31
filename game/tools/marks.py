@@ -2560,6 +2560,117 @@ def fainter(img, much):
     return Image.fromarray(a)
 
 
+def struck_along(seed, w=1500, h=230):
+    """The height at which crates go by a wall: a belt of long thin scores, some to the primer, and rubber and paint off what made them. A dot to the millimetre."""
+    q = np.random.default_rng(seed)
+    a, dark = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
+    for n in range(46):
+        y, x0, long = q.normal(h * 0.5, h * 0.17), q.uniform(0, w * 0.8), q.gamma(1.6, 130) + 30
+        x = np.arange(max(6, int(x0)), min(w - 6, int(x0 + long)))
+        if len(x) < 20:
+            continue
+        lean, wide = q.normal(0, 0.035), max(1, int(q.gamma(1.3, 1.5)))
+        into, hard = dark if n % 3 == 0 else a, q.uniform(0.25, 0.95)
+        for k in range(wide):
+            j = (y + k + lean * (x - x0) + np.sin(x * 0.013 + n) * 1.6).astype(int)
+            ok = (j > 2) & (j < h - 3)
+            line = np.interp(x, [x[0], x[0] + 14, x[-1]], [0, 1, 0]) * hard * (0.5 + 0.5 * q.random())
+            into[j[ok], x[ok]] = np.maximum(into[j[ok], x[ok]], line[ok])
+    much = 0.35 + 0.65 * noise(w, h, 90)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.where((a >= dark)[..., None], np.array((118, 112, 100), np.float32), np.array((34, 32, 30), np.float32))
+    img[..., 3] = np.maximum(a, dark * 0.85) * much * 235
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def leant_on(seed, w=1100, h=420):
+    """A wall people sat against for weeks: one low cloud of grease a back wide, three times over, and the paint rubbed to a shine it does not show here."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    q, a = random.Random(seed), np.zeros((h, w), np.float32)
+    for k in range(3):
+        cx, cy = w * (0.22 + 0.28 * k) + q.gauss(0, 24), h * 0.46 + q.gauss(0, 18)
+        d = np.hypot((x - cx) / q.uniform(150, 190), (y - cy) / q.uniform(120, 160))
+        a = 1 - (1 - a) * (1 - np.clip(1.15 - d, 0, 1) ** 1.3 * q.uniform(0.6, 1.0))
+        d = np.hypot((x - cx) / 62, (y - cy + h * 0.40) / 48)  # and a head
+        a = 1 - (1 - a) * (1 - np.clip(1.1 - d, 0, 1) * 0.35)
+    a *= (0.55 + 0.45 * noise(w, h, 70)) * np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 50, 0, 1)
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3], img[..., 3] = (52, 45, 35), np.clip(a * 0.46, 0, 0.5) * 255
+    return Image.fromarray(img)
+
+
+def boats_board(w=2200, h=860):
+    """The board on the gallery's front: every boat that went through, OUT and BACK, in the keepers' hands, a dot to a millimetre and a half. The two columns
+    agree all the way down but for the last three."""
+    c = Chalked(w, h, 77)
+    for x in (640, 900, 1240, 1690, 1940):
+        c.line([(x, 26), (x + 3, h - 20)], 0.55, 3.4)
+    c.line([(24, 116), (w - 24, 110)], 0.8, 4.4)
+    for x, t in ((40, "BOAT"), (690, "OUT"), (950, "BACK"), (1290, "BOAT"), (1730, "OUT"), (1970, "BACK")):
+        c.write(t, x, 92, "COOK")
+    for k, (name, n) in enumerate((("TWO SISTERS", 12), ("ANNA K", 9), ("LONG TOM", 60), ("GRAY LARK", 21), ("KETTLE", 66), ("ANNA K", 9), ("TWO SISTERS", 12))):
+        y, who = 204 + k * 98, ("Josune", "Ilse2", "Josune", "COOK", "Ilse2")[k % 5]
+        c.write(name, 40, y, who)
+        c.write(str(n), 720, y, who)
+        c.write(str(n), 990, y, ("Josune", "Ilse", "COOK")[k % 3])
+    for k, (name, n) in enumerate((("LONG TOM", 60), ("KETTLE", 66), ("PARASOL", 160))):
+        y = 204 + k * 98
+        c.write(name, 1290, y, "Ilse2")
+        c.write(str(n), 1745, y, "Ilse2")
+    return c.done(0.10)
+
+
+def in_fives(seed, many, w=900, h=360):
+    """Days, by whoever waited with what they had sent for: four and a stroke through them. The last lot is not full."""
+    def strokes(c):
+        q, left = random.Random(seed), many
+        for k in range(many // 5 + 1):
+            x, y = 26 + (k % 9) * 94 + q.gauss(0, 5), 104 + (k // 9) * 112 + q.gauss(0, 4)
+            n = min(4, left)
+            for i in range(n):
+                c.line([(x + i * 17 + q.gauss(0, 1.6), y + q.gauss(0, 3)), (x + i * 17 + q.gauss(0, 2.4) + 3, y - 74 + q.gauss(0, 6))], q.uniform(0.7, 1.1), 3.8)
+            if left >= 5:
+                c.line([(x - 13, y - 14 + q.gauss(0, 5)), (x + 66, y - 58 + q.gauss(0, 5))], 1.0, 3.8)
+            left -= 5
+            if left <= 0:
+                break
+    return pencil(w, h, seed, strokes)
+
+
+def claims(lines, seed, tint=(188, 176, 142)):
+    """A label of waxed cloth with a hole in it, as was wired to whatever waited in the pen."""
+    w, h = 420, 210
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.polygon([(34, 4), (w - 4, 4), (w - 4, h - 4), (34, h - 4), (4, h - 36), (4, 36)], fill=(*tint, 255))
+    for y in (76, 124, 172):
+        d.line([(60, y), (w - 22, y)], fill=(120, 108, 84, 255), width=2)
+    d.ellipse((18, h / 2 - 10, 38, h / 2 + 10), fill=(60, 54, 44, 255))
+    ink = Chalked(w * 2, h * 2, seed)
+    for k, t in enumerate(lines):
+        ink.write(t, 124, 138 + k * 96, ("Josune", "Ilse2", "Josune")[(seed + k) % 3])
+    a = np.asarray(ink.done(0.0).resize((w, h), Image.LANCZOS)).copy()
+    a[..., :3], a[..., 3] = (44, 46, 56), np.minimum(235, a[..., 3].astype(np.float32) * 1.8)
+    img.alpha_composite(Image.fromarray(a))
+    return worn(img, 0.05, 120)
+
+
+def weighed_in():
+    """What the weigh house's walls got when they were drawn bay by bay: which bay, what struck them, who leant there, and the boats' board."""
+    for k in range(1, 17):
+        yield f"bay{k}", words([str(k)], STENCIL, 170, (150, 146, 130), much=0.36, spread=3)
+    yield "boats", boats_board().resize((1650, 645), Image.LANCZOS)
+    for k in (1, 2):
+        yield f"load{k}", struck_along(300 + k)
+        yield f"fives{k}", in_fives(60 + k, (43, 27)[k - 1])
+    yield "backs", leant_on(9).resize((660, 252), Image.LANCZOS)
+    yield "hundred", pencil(520, 560, 12, lambda c: [c.write("100", 20, 86, "Josune"), c.write("100", 20, 170, "Josune"), c.write("100", 20, 254, "COOK"), c.write("98 filed", 20, 338, "Ilse"), c.write("100", 20, 422, "Ilse"), c.write("100", 20, 506, "Josune")])
+    yield "shake", plate(["Both back to the stop. Let go", "Count a hundred", "If they still keep step it is good"], CREAM, BLACK, 40, "PROVE EVERY STONE", much=0.06)
+    yield "edge", words(["NOTHING ON THE EDGE"], STENCIL, 60, (150, 118, 40), much=0.40, spread=2)
+    for k, t in enumerate((["LAMP GLASS", "22 kg", "for Kettle"], ["BEARINGS", "61 kg", "Long Tom"], ["CLOTH 4 bolts", "48 kg", "Parasol"])):
+        yield f"claim{k + 1}", claims(t, 21 + k)
+
+
 def weigh_house():
     """In the weigh house of the Turnstile, and on its hoops and stones. What is written there was written to be believed by two sides at once."""
     for k in (20, 40, 60):
@@ -2620,6 +2731,7 @@ def weigh_house():
         x = w / 2 + k * 108
         d.rectangle((x - (11 if k == 0 else 4), 20 if k == 0 else 150, x + (11 if k == 0 else 4), 280), fill=(*BLACK, 255))
     yield "level", worn(img, 0.16)
+    yield from weighed_in()
 
 
 FORTY = ["OKAFOR", "LINDQVIST", "REYES", "HADDAD", "MBEKI", "TANAKA", "PRICE", "SORENSEN", "ACHTERBERG", "NOVAK", "DUARTE", "OYELARAN", "KIM", "FERRARI", "WALSH", "IBRAHIM", "PETROV", "CHAUDHRY", "LAMB", "ESTEVEZ",
@@ -3979,7 +4091,7 @@ SHEETS = {
     "ward_shell": (ward_shell, 4096, 3072),
     "parasol_left": (parasol_left, 4096, 1024),
     "ring": (ring_yard, 4096, 2048),
-    "weigh_house": (weigh_house, 4096, 3072),
+    "weigh_house": (weigh_house, 4096, 4096),
     "forty_room": (forty_room, 4096, 3072),
     "sock": (sock, 2048, 2048),
     "boards": (boards, 4096, 2048),

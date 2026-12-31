@@ -60,6 +60,11 @@ uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here
 uniform float rime = 0.0;                    // how cold it is, 0 to 1: so far has ice grown out of the air, round the places where the cold comes out
 uniform vec3 rime_from[5]; uniform float rime_reach = 0.4; // past two metres it is not frost but a crust
 uniform float frost = 0.0;                   // hoar just laid down on bare metal, 0 to 1: at its edges first, then all over
+#ifdef PLAN
+// The weigh house's floors: what feet, loads and brooms did to each hand's breadth of them, tools/weigh_plan.py. Red: trodden; green: packed dirt; blue: scored.
+uniform sampler2D plan : repeat_disable, filter_linear_mipmap_anisotropic;
+varying vec3 lies_at;                        // where in the house
+#endif
 #ifdef STRIP
 uniform float gone = 0.0;                    // taken apart: how much of it has gone. Whole parts loosen one after another, hot where they part
 #endif
@@ -94,6 +99,9 @@ void vertex() {
 	astray = (VERTEX.x - lane.x) / lane.y;
 	nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	part = COLOR.b; pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifdef PLAN
+	lies_at = VERTEX;
+#endif
 #if defined(RING) && defined(FOLDS)
 	on_it = VERTEX;
 #endif
@@ -201,6 +209,13 @@ void fragment() {
 	float went = walked * (0.20 + 0.80 * smoothstep(1.35, 0.35, abs(off_) + (far.a - 0.3) * 0.7)) * smoothstep(0.15, 0.7, m.b);
 	float trod = went * smoothstep(1.02, 1.35, light + (far.b - 0.35) * 0.35 + (near.r - 0.25) * 0.3 + (went - 0.7) * 0.3);
 	lost = max(lost, trod * 0.75); r = mix(r, r * 0.72, went); col *= mix(1.0, 1.18, went);
+#ifdef PLAN
+	vec4 trod_ = texture(plan, vec2((lies_at.x + 7.0) / 14.0, (lies_at.z + (lies_at.y > 3.0 ? 14.0 : 8.0)) / 22.0)); vec4 fine_ = textureGrad(age, at * 2.1 + own, dx * 2.1, dy * 2.1);
+	float thin = smoothstep(0.10, 0.75, trod_.r + (far.b - 0.35) * 0.25);
+	float bare_ = smoothstep(0.52, 0.78, trod_.r + (near.b - 0.35) * 0.55 + (fine_.b - 0.35) * 0.35 + (light - 1.0) * 0.30 + (m.r - 0.2) * 0.12);
+	float score = smoothstep(0.22, 0.60, trod_.b * (0.55 + near.b + 0.5 * fine_.b));
+	lost = max(lost, max(bare_ * 0.80, score * 0.70)); col *= mix(1.0, 1.16, thin); r = mix(r, r * 0.80, thin);
+#endif
 #ifdef RING
 	const float BARE = 0.62; // the sun is so hard here that anything smoother is a lamp
 #else
@@ -213,6 +228,11 @@ void fragment() {
 	float ledge = smoothstep(0.75, 0.97, way.y) * dirty * (1.0 - walked) * clamp(0.25 + far.b * 0.7 + m.g * 0.4 - m.r * 0.3, 0.0, 1.0);
 #if defined(OUTSIDE) || defined(SEWN)
 	ledge = 0.0;
+#endif
+#ifdef PLAN
+	{ // Somebody swept here. What is left is where the broom did not go: black along the foot of things, and a film of grey where nobody went.
+		float pack = smoothstep(0.26, 0.74, trod_.g + (near.b - 0.35) * 0.50 + (fine_.b - 0.35) * 0.25 + m.g * 0.12); ledge *= 0.22 * (1.0 - thin) * (1.0 - pack);
+		col = mix(col, vec3(0.019, 0.0165, 0.0135) * mix(0.7, 1.5, fine_.a), pack * 0.85); r = mix(r, 0.92, pack); me *= 1.0 - pack; }
 #endif
 #if defined(SHAFT) || defined(RING)
 	ledge = 0.0;

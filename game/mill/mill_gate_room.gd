@@ -14,7 +14,7 @@ const SHUTS := 1 << 18
 ## And on this one the sun shines on nothing. It comes in at the door, on the floor; these stand so close before the outside that its shadow, which is
 ## out by some centimetres, would let it through on their edges.
 const UNSUNNED := 1 << 19
-const INNER: Array[String] = ["HouseBay", "HouseTops", "HouseOver", "HouseRoof", "HouseCrown", "HouseFront", "HouseUnder", "HouseWindow"]
+const INNER: Array[String] = ["HouseWall", "HouseBay", "HouseTops", "HouseOver", "HouseRoof", "HouseCrown", "HouseFront", "HousePenTop", "HouseWindow"]
 
 var game: MillGame
 var _built := false

@@ -277,13 +277,13 @@ LEAVES OUT    Dial, screen, ladder, crane, chains, hooks on strings. A second de
 
 | where | what was done there | so it has |
 |---|---|---|
-| right hand, z -7 (by the door) | loads swung in at the door and struck here | battens, chewed; strap rail above, a strap hung up on it |
-| right, -5 and -3 | the rack: stones put up and taken | worn plate at the height of stones; the sum; "hang" |
-| right, -1 | stones proved | the shaker, let into the wall; its hundred-swing tally |
-| right, 1 | the sender stood and waited | plain, greasy at the shoulder; rail |
-| left, -7, -5, -3 | the big lots, stacked and strapped | battens; -5 plain for the writing PAID; rails |
-| left, -1 | the wall was opened for the lamps' wires | wadding in its bags, as now |
-| left, 1 | nobody came here | plain |
+| left hand as one comes in (x 7), z -7 (by the door) | loads swung in at the door and struck here | battens, chewed; strap rail above, a strap hung up on it |
+| left, -5 and -3 | the rack: stones put up and taken | worn plate at the height of stones; the sum; "hang" |
+| left, -1 | stones proved | the shaker, let into the wall; its hundred-swing tally |
+| left, 1 | the sender stood and waited | plain, greasy at the shoulder; rail |
+| right (x -7), -7, -5, -3 | the big lots, stacked and strapped | battens; -5 plain for the writing PAID; rails |
+| right, -1 | the wall was opened for the lamps' wires | wadding in its bags, as now |
+| right, 1 | nobody came here | plain |
 | door wall | in and out | plate, a rail to hold on by, PULL |
 | pen, sides | goods to the roof | battens in the far corners |
 | pen, far wall | people sat against it | plain, polished at a back's height, days in fives |
@@ -292,7 +292,7 @@ Above the low walls (2.6 m) every frame stays, because it holds the air in, but 
 run, in one bay. Every bay has its number, as high as a hand, 1 to 8 on the one side and 9 to 16 on the other, because the slips said where a thing stood.
 
 - **The girder.** The long balcony is a plate girder two metres deep, 14 m from wall to wall, and the window wall hangs from it. So: a web set back between two flanges, a stiffener every metre with its corners cut so that weld and water can pass, an end plate with bolts and a knee at either wall, a splice where two lengths
-  were joined. On it: the reed's white (fixed), NOT YET PAID FOR over the gate (fixed), and the boats' board, black, 3.4 m by 1.2 m, over the bars on the left. Along the bottom flange runs the lamps' cable in a tray. Its top edge is worn where they leaned over it to call down.
+  were joined. On it: the reed's white (fixed), NOT YET PAID FOR over the gate (fixed), and the boats' board, black, 3.4 m by 1.2 m, over the bars on the right. Along the bottom flange runs the lamps' cable in a tray. Its top edge is worn where they leaned over it to call down.
 - **The floor.** Plates as now, two rows of flush rail with holes along the hall (x = -4 and 4) and one in the pen, dark in the holes. Its wear is drawn as one picture of the whole floor from where people and loads went, not as marks set on a plate. The pan has a lip worn through its paint, four lifting holes, a border not to be stood on.
 - **The pen.** Bars in panels two metres wide, bolted together at a post, each bar through a pierced flat and welded there. The middle flat lies at 1.02 m, below the eye. The gate is a frame of flat bar with one brace, wheels under a hood, a hasp plate where the bolt goes in, a wear stripe where it slides against its keeper; ochre gone
   dull, and bare where hands took it. Left inside: labels wired on, two straps still hooked in the floor, a net on the wall, the days in fives.
