@@ -657,6 +657,16 @@ STANDS = {"KettleMouth": [at(0, 0, -LL)], "AftPartition": [at(0, 0, 0.4)], "AftG
 ROOMS = [["KettleLong", "KettleMouth"], ["AftBeds", "AftPartition"], ["AftPlant", "AftGate"], ["Ticker2"], ["Tap"], ["Sling"], ["SlingOpen"], ["SlingLeft"], ["SlingSmall"], ["SlingLeast"], ["HoldBay0"], ["HoldBay1"], ["HoldBay2"], ["HoldBay3"], ["HoldHead"], ["HoldEnd"], ["ColdBank"], ["ColdBankHurt"], ["HoldRail"]]
 
 
+def cold_bank(name, hurt=False):
+    """Ten plates over a port; and on two of them what was painted there so that each should go back where it came from."""
+    p = kept(lambda: old.bank(name, hurt), fibre="cold_plate")
+    for k, which in ((0, "plate1"), (3, "plate2"), (9, "plate1")):
+        for side in (-1, 1):  # beside the tube on one face of it, between what is pressed on the other
+            y = old.TALL / 2 - 0.16 - (old.TALL - 0.32) * (0.125 if side > 0 else 0.25)
+            mark(p, at((k - (old.MANY - 1) / 2) * old.GAP, 0, 0.12, 90) @ at(-old.DEEP / 2 + 0.30, y, side * 0.0095, 0 if side > 0 else 180), which, 0.10, laid=True)
+    return p
+
+
 def room(name):
     """How far off a room stands."""
     return 60 * next(k for k, names in enumerate(ROOMS) if name in names)
@@ -667,7 +677,7 @@ def draw():
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/aft.json").read_text()).items()})
     made = [long_way(), mouth(), beds(), partition(), plant_room(), gate(), ticker(), kept(old.tap), sling("Sling", 0.51, 1.78, 1.0, 1), sling("SlingOpen", 0.51, 1.78, 0.60, 2), sling("SlingLeft", 0.55, 1.72, 0.79, 11), sling("SlingSmall", 0.44, 1.12, 1.0, 3), sling("SlingLeast", 0.39, 0.93, 0.70, 17, "kettle_cloth_new"),
-            *(hold_bay(k) for k in range(4)), hold_rail(), hold_head(), hold_end(), kept(old.bank, fibre="cold_plate"), kept(lambda: old.bank("ColdBankHurt", True), fibre="cold_plate")]
+            *(hold_bay(k) for k in range(4)), hold_rail(), hold_head(), hold_end(), cold_bank("ColdBank"), cold_bank("ColdBankHurt", True)]
     obs = [p.done() for p in made]
     put, back = shapes.TO_BLENDER, shapes.TO_BLENDER.inverted()
     for k, names in enumerate(ROOMS):
