@@ -111,7 +111,7 @@ func setup(g: MillGame) -> void:
 	for s: float in [1.0, -1.0]:
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_mask = 0; b.position = LEAF; b.rotation.y = 0.0 if s > 0.0 else PI; add_child(b); _put("PourDoor", Vector3.ZERO, 0.0, true).reparent(b, false); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.65, 0.30, 5.2); c.shape = x; c.position = Vector3(1.32, -0.14, 0); b.add_child(c); _leaves.append(b)
 	var stand: Vector3 = MillLock.WHEELS[WHEEL][0]; var yaw: float = MillLock.WHEELS[WHEEL][1]; MillSolid.like(_put("Windlass", stand - MillTurn.STILL, yaw)); _hub = Node3D.new(); _hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), MillLock.grip(WHEEL) - MillTurn.STILL).translated_local(Vector3(0, 0, -0.03)); add_child(_hub); _put("Wheel", Vector3.ZERO, 0.0, true).reparent(_hub, false)
-	for e: Array in LAMPS: if e[2] > 0.0: _light(Vector3(e[0], FLOOR + GLASS, e[1]), Vector3.DOWN, LAMP, 30.0 * e[2], 19.0, 66.0, e[3])
+	for e: Array in LAMPS: if e[2] > 0.0: _light(Vector3(e[0], FLOOR + GLASS, e[1]), Vector3.DOWN, LAMP, 21.0 * e[2], 19.0, 76.0, e[3])
 	var up := Vector3(0, FLOOR, 0); _light(up + FLOOD[0], (FLOOD[1] - FLOOD[0]).normalized(), FLOOD_TONE, 30.0, 24.0, 27.0, true); for q: Vector3 in UNDER: _light(up + q, Vector3(0, -1, 0.12).normalized(), LAMP, 4.5, 6.5, 66.0, false)
 	for e: Array in STOOD: MillSolid.box(self, e[1], up + e[0])
 	_lever = _put("PourLever", LEVER, 0.0, true); hall.filth = was; hall.group = had
@@ -154,7 +154,7 @@ func _wound() -> void:
 
 ## Each is a dish: what it throws falls where it is turned, and the roof has only what comes back up.
 func _light(at: Vector3, way: Vector3, col: Color, energy: float, reach: float, wide: float, shades: bool) -> void:
-	var l := SpotLight3D.new(); l.transform = Transform3D(Basis.looking_at(way, Vector3.RIGHT), at); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_attenuation = 1.0; l.spot_angle = wide; l.spot_angle_attenuation = 0.55; l.light_specular = 0.4
+	var l := SpotLight3D.new(); l.transform = Transform3D(Basis.looking_at(way, Vector3.RIGHT), at); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_attenuation = 1.0; l.spot_angle = wide; l.spot_angle_attenuation = 0.5; l.light_specular = 0.4
 	l.shadow_enabled = shades; l.shadow_bias = 0.05; l.shadow_normal_bias = 2.5; l.shadow_blur = 1.6; game.view.hall.hang(l); l.reparent(self, false)
 
 
