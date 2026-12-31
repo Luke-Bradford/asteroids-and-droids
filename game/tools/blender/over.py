@@ -418,12 +418,12 @@ def washers(p, w, x, ys, seed, z=0.166, lost=0.05):
             p.lathe("ov_washer", w @ at(x + q.uniform(-0.012, 0.012), y + q.uniform(-0.03, 0.03), z, 0, FACE), [(0.052, -0.012), (0.044, 0.006), (0, 0.009)], 7)
 
 
-def bead(p, w, a, b, wide=0.026):
-    """A run of weld lying on plate that faces +z of w: pale, for nobody painted after it was looked at."""
+def bead(p, w, a, b, wide=0.026, mat="ov_weld"):
+    """A run of weld lying on plate that faces +z of w: pale, where nobody painted after it was looked at."""
     a, b = Vector((*a, 0)), Vector((*b, 0))
     way = (b - a).normalized()
     side = Vector((-way.y, way.x, 0)) * wide / 2
-    skin(p, "ov_weld", [[w @ (c + side * u + Vector((0, 0, v))) for u, v in ((-1, -0.002), (-0.5, 0.007), (0.5, 0.007), (1, -0.002))] for c in (a, b)])
+    skin(p, mat, [[w @ (c + side * u + Vector((0, 0, v))) for u, v in ((-1, -0.002), (-0.5, 0.007), (0.5, 0.007), (1, -0.002))] for c in (a, b)])
 
 
 def roof(name, bare=(), falls=None, new=(), seed=0):
@@ -669,7 +669,7 @@ def lamp_bar(p, w, lit):
     loft(p, "ov_lamp_case", w @ at(0, 0, -2.5), [(1.20, 0.10, 0.02, 0.0, 0, 0.02), (1.20, 0.10, 0.02, 5.0, 0, 0.02)], n=2)
     rows = [[w @ Vector((x, y, z)) for x, y in ((-0.60, 0.06), (0.60, 0.06), (0.44, 0.26), (-0.44, 0.26))] for z in (-2.48, 2.48)]
     skin(p, "ov_lamp_case", rows)
-    p.box("strip" if lit else "strip_dead", w @ at(0, 0.03 - 0.045 + 0.02, 0), (0.62, 0.05, 4.7), 0)
+    p.box("strip" if lit else "strip_dead", w @ at(0, -0.015, 0), (0.62, 0.05, 4.7), 0)  # a finger below the tray, or it lights nothing
     for s in (-1, 1):  # the lips that keep it from blinding whoever looks along the hall
         p.box("ov_lamp_case", w @ at(s * 0.345, -0.045, 0, 0, 0, s * 14), (0.012, 0.13, 4.8), 0)
         p.box("ov_lamp_case", w @ at(0, -0.035, s * 2.41), (0.70, 0.11, 0.012), 0)
@@ -1101,6 +1101,8 @@ def far_end():
         p.lathe("ov_wheel", w @ at(0, -0.04, 0.03, 0, FACE), [(0, 0), (0.17, 0), (0.17, 0.10), (0.15, 0.115), (0.06, 0.115), (0.05, 0.15), (0, 0.15)], 14)
     for k, x in enumerate((-5.7, -1.9, 1.9, 5.7)):  # four more dogs, over their heads
         dog(p, at(x, 15.02 + 0.30, 0.735, 0, 0, 90 if x < 0 else -90), 1)
+    lamp_holds(p)
+    wall_runs(p)
     # What they put up on it. Seen from the hall its right is this side's left.
     reel(p, at(12.1, 1.62, -DEEP + 0.13))
     p.box("mill_frame", at(14.3, 1.72, -DEEP + 0.135), (1.62, 1.14, 0.020), 0)  # a board stands off the plate on its stiffeners
@@ -1114,6 +1116,44 @@ def far_end():
     pipe(p, [(-12.1, 2.12, -DEEP + 0.24), (-12.1, 3.05, -DEEP + 0.24), (-8.70, 3.05, -DEEP + 0.24)], 0.035, "steel", straps=[((-11.4, 3.05, -DEEP + 0.24), (1, 0, 0)), ((-10.0, 3.05, -DEEP + 0.24), (1, 0, 0))], sides=8)
     mark(p, at(-14.3, 5.0, -DEEP + 0.13), "deck1", 1.05)
     p.done()
+
+
+def lamp_holds(p):
+    """What the two lamps are fixed to that mill_hall.gd puts at y 9.4, half a metre out: the one before the door hangs from the girder on two rods, the
+    other stands off a post and the column."""
+    y, z = 9.4, 0.452
+    for x in (0.0, 10.6):
+        channel(p, (x - 2.12, y, z), (x + 2.12, y, z), 0.15, 0.05, 1, 0.008, "ov_splice")
+    for x in (-1.75, 1.75):
+        p.tube("ov_rod", (x, y - 0.06, z - 0.03), (x, 15.0, z - 0.03), 0.021, 8)
+        p.box("ov_splice", at(x, 14.985, z - 0.03), (0.20, 0.024, 0.16), 0)
+        p.lathe("ov_bolt", at(x, 12.3, z - 0.03), [(0.030, -0.10), (0.036, -0.10), (0.036, 0.10), (0.030, 0.10)], 7)  # a sleeve with a thread in it, to set the lamp level
+    p.pipe("cable", curve([(1.30, y + 0.06, z - 0.02), (1.42, y + 0.34, z - 0.02), (1.72, y + 0.62, z + 0.01), (1.78, y + 1.9, z), (1.73, y + 3.4, z + 0.01), (1.79, 15.0, z)], 0.2), 0.013, 0, 6)
+    p.box("ov_bolt", at(1.755, y + 1.9, z - 0.012), (0.075, 0.02, 0.06), 0)
+    p.box("ov_bolt", at(1.755, y + 4.2, z - 0.012), (0.075, 0.02, 0.06), 0)
+    for t in (-0.05, 0.05):  # off the post
+        p.box("ov_splice", at(11.0, y + t, z / 2), (0.09, 0.012, z), 0)
+    p.box("ov_splice", aim((11.0, y - 0.55, 0.02), (11.0, y - 0.06, z - 0.02)), (0.05, 0.66, 0.012), 0)
+    p.box("ov_splice", at(8.62, y, 0.438), (0.24, 0.24, 0.022), 0)
+    bolts(p, at(8.62, y, 0.449), [(a, b) for a in (-0.08, 0.08) for b in (-0.09, 0.09)], 0.014)
+
+
+def wall_runs(p):
+    """On the right as one comes down the hall: water for the hose, two pipes of cable to a box on a post and up to the lamp, and a plate put in new."""
+    fit.box(p, at(11.0, 4.35, 0.022), 0.44, 0.56, 0.20, "mill_grey", 0, 77, None)
+    pipe(p, [(11.12, 9.36, 0.45), (11.12, 9.36, 0.062), (11.12, 4.60, 0.062)], 0.024, "steel", straps=[((11.12, y, 0.062), (0, 1, 0)) for y in (5.2, 6.4, 7.6, 8.7)], sides=8)
+    for y in (4.28, 4.42):
+        pipe(p, [(11.20, y, 0.105), (20.25, y, 0.105)], 0.026, "steel", straps=[((x, y, 0.105), (1, 0, 0)) for x in (13.2, 15.4, 17.6)], sides=8)
+    for x in (13.2, 15.4, 17.6):
+        channel(p, (x, 4.16, 0.045), (x, 4.54, 0.045), 0.05, 0.05, 1, 0.006, "ov_splice")
+        p.box("ov_splice", at(x, 5.52, 0.055), (0.07, 0.16, 0.085), 0)
+    x, y, w, h = 14.3, 9.55, 1.74, 1.98
+    where = at(x, y, -DEEP + 0.133)
+    p.box("ov_plate_new", where, (w, h, 0.014), 0.002)
+    ring = [(a * w / 2, b * h / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        bead(p, where @ at(0, 0, 0.004), a, b, 0.036)
+    mark(p, where @ at(-0.34, 0.62, 0.0075), "renewed", 0.24, 2)
 
 
 def guard(p, s):
@@ -1162,7 +1202,8 @@ def reel(p, w):
     p.pipe("ov_hose", line, 0.024, 0, 8)
     p.lathe("ov_wheel", w @ at(-0.10, -0.42, 0.13), [(0, -0.09), (0.030, -0.08), (0.030, 0.0), (0.020, 0.04), (0.016, 0.16), (0.022, 0.17), (0, 0.17)], 9)
     p.box("ov_bolt", w @ at(-0.10, -0.36, 0.06), (0.09, 0.03, 0.12), 0)
-    pipe(p, [w @ Vector(q) for q in ((0.0, 0.0, 0.10), (0.0, 0.0, 0.065), (0.0, -0.95, 0.065), (0.0, -0.95, -0.14))], 0.030, "mill_pipe", straps=[(w @ Vector((0, -0.70, 0.065)), (0, 1, 0))], bend=1.0, sides=9)
+    pipe(p, [w @ Vector(q) for q in ((0.0, 0.0, 0.10), (0.0, 0.0, 0.065), (0.0, 3.9, 0.065), (0.0, 3.9, 0.365), (8.15, 3.9, 0.365))], 0.036, "mill_pipe", [(w @ Vector((x, 3.9, 0.365)), (1, 0, 0)) for x in (2.4, 6.2)],
+         [(w @ Vector((0, y, 0.065)), (0, 1, 0)) for y in (0.9, 2.4)] + [(w @ Vector((x, 3.9, 0.365)), (1, 0, 0)) for x in (1.1, 3.3, 5.5)], bend=1.6, sides=10)
 
 
 def leaf():
@@ -1182,6 +1223,10 @@ def leaf():
         for x in ups:
             p.box("ov_door", at(x, (lo + hi) / 2, front + 0.055), (0.016, hi - lo, 0.13), 0)
             p.box("ov_door", at(x, (lo + hi) / 2, front + 0.125), (0.10, hi - lo - 0.10, 0.014), 0)
+            for t in (-1, 1):
+                bead(p, at(x + t * 0.017, 0, front + 0.001), (0, lo + 0.03), (0, hi - 0.03), 0.030, "ov_door")
+    for a, b in ((0.10, 1.26), (2.34, 6.36), (7.44, 7.90)):  # the lowest hand of it, between its rollers: a strip that was let on when that was eaten through
+        p.box("ov_door_foot", at((a + b) / 2, 0.255, front + 0.010), (b - a, 0.36, 0.014), 0)
     for y in BEAMS:  # rolled joists on their sides, on cleats, spliced once
         for t in (-1, 1):
             p.box("ov_door_frame", at(4.05, y + t * 0.170, 0.19), (7.70, 0.022, 0.30), 0)
@@ -1210,11 +1255,11 @@ def leaf():
     for k in range(9):
         p.box("mill_yellow", at(0.36, 0.95 + k * 1.62, 0.103), (0.075, 0.80, 0.006), 0)
     # Three bolts that shoot across into the other half, each pushed by its own ram.
-    for y in (1.55, 4.65, 13.2):
-        p.lathe("ov_wheel", at(1.02, y, 0.235, 0, 0, 90), [(0, -0.72), (0.070, -0.72), (0.070, 0.66), (0, 0.66)], 12)
+    for y, back in ((1.55, 0.0), (4.65, 0.24), (13.2, 0.06)):
+        p.lathe("ov_wheel", at(1.02 + back, y, 0.235, 0, 0, 90), [(0, -0.72), (0.070, -0.72), (0.070, 0.66), (0, 0.66)], 12)
         for x in (0.52, 0.98):
             pierced(p, "ov_door_frame", at(x, y, 0.05, 90), [(0.0, -0.20), (-0.17, -0.17), (-0.30, -0.09), (-0.30, 0.09), (-0.17, 0.17), (0.0, 0.20)], [], 0.070, 0.004)
-        p.lathe("ov_gear", at(2.12, y, 0.235, 0, 0, 90), [(0, -0.66), (0.10, -0.66), (0.115, -0.63), (0.115, 0.42), (0.10, 0.45), (0, 0.45)], 13)
+        p.lathe("ov_gear" if y != 4.65 else "ov_lamp_case", at(2.12, y, 0.235, 0, 0, 90), [(0, -0.66), (0.10, -0.66), (0.115, -0.63), (0.115, 0.42), (0.10, 0.45), (0, 0.45)], 13)
         for x in (1.62, 2.62):
             p.box("ov_splice", at(x, y, 0.20), (0.07, 0.32, 0.29), 0)
         p.pipe("cable", [(2.45, y + 0.11, 0.24), (2.45, y + 0.20, 0.24), (2.88, y + 0.20, 0.14), (2.88, y + 0.20, 0.04)], 0.018, 0.06, 6)
@@ -1256,13 +1301,13 @@ def wicket():
             bead(p, q, (-0.075, 0), (0.075, 0), 0.026)
     mark(p, at(x, y + 0.66, 0.163), "wicket", 0.17)
     mark(p, at(x - 0.02, y + 0.12, 0.163), "weldedup", 0.20, 3)
-    mark(p, at(2.35, 0.98, 0.052), "rub2", 0.34)
-    mark(p, at(6.90, 1.05, 0.052), "rub1", 0.36)
+    mark(p, at(1.815, 1.00, 0.052), "rub2", 0.34)
+    mark(p, at(6.895, 1.05, 0.052), "rub1", 0.34)
     p.done()
     p = Raw("BlastRubs")  # drawn where that half is, to -x, for this one is not in a mirror
-    for x, y, name, high in ((3.08, 1.02, "rub1", 0.40), (4.36, 0.94, "rub3", 0.36), (5.60, 1.06, "rub2", 0.42), (3.10, 0.66, "rub3", 0.22)):
+    for x, y, name, high in ((3.085, 1.02, "rub1", 0.35), (4.355, 0.94, "rub3", 0.23), (5.625, 1.06, "rub2", 0.34), (3.085, 0.62, "rub3", 0.20)):
         mark(p, at(-x, y, 0.052), name, high, laid=True)
-    mark(p, at(-5.62, 2.25, 0.052), "ride", 0.42, laid=True)
+    mark(p, at(-5.625, 2.10, 0.054), "ride", 0.29, laid=True)
     p.done()
 
 
@@ -1320,7 +1365,7 @@ def slopes(name):
 ASIDE = (0, 0, 160, 180)  # a second leaf, for what is on one of the two only: it must throw no shade on the one that is painted, for that is both
 STANDS = {
     "Belt": [railed(4 + 8 * k) for k in (1, 0, 2, 3, 4, 6)], "BeltClamp": [railed(44)], "BeltEnd": [railed(92)],
-    "Magnets": [railed(12), railed(4), railed(20), railed(44)], "MagnetsLoose": [railed(28)], "MagnetsFew": [railed(92)],
+    "Magnets": [railed(12), railed(4), railed(20), railed(44)], "MagnetsLoose": [railed(28)], "MagnetsFew": [railed(92), railed(60)],
     "RailHang": [railed(16), railed(8), railed(24), railed(40), railed(48), railed(88)], "RailSway": [railed(24), railed(48)],
     "RailPlank": [railed(45.4)], "RailStop": [railed(1.2)],
     **{n: roofs(n) for n in ("Crown", "CrownTorn", "CrownOld", "CrownNew")}, "RoofPipes": [bay(k) for k in (4, 0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11)],

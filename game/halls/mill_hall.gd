@@ -34,10 +34,10 @@ const DECKS: Array[int] = [2, 0, 3, 1, 0, 2, 1, 3, 2, 0, 1, 3]
 const LOWER := {-1.0: [0, 1, 5, 3, 0, 2, 4, 0, 5, 1, 7, 2], 1.0: [4, 2, 0, 1, 3, 5, 4, 6, 0, 2, 8, 3]}
 const UPPER := {-1.0: [0, 2, 4, 3, 5, 1, 0, 4, 2, 3, 6, 5], 1.0: [5, 3, 1, 2, 0, 4, 5, 1, 3, 2, 4, 0]}
 ## The lift rail over the aisle, tools/blender/over.py: bay by bay the two girders, then the magnets between them; and at which frames it is stayed to
-## the wall. One joint is held by a clamp, the last bay stops against the girder over the door, and three magnets hang by their leads.
+## the wall. One joint is held by a clamp, the last bay stops against the girder over the door, and three magnets hang by their leads, others were taken.
 const RAIL := Vector2(MILL_X - 10.4, 14.0)
 const GIRDERS := {5: "BeltClamp", 11: "BeltEnd"}
-const MAGNETS := {3: "MagnetsLoose", 11: "MagnetsFew"}
+const MAGNETS := {3: "MagnetsLoose", 7: "MagnetsFew", 11: "MagnetsFew"}
 const STAYED: Array[int] = [3, 6, 9]
 ## Where along it the boards lie that somebody lay on, by the first bridge; and its two ends, each with a stop.
 const BOARDS := 45.4
