@@ -319,7 +319,7 @@
 "tom_cane": {"colour": [0.33, 0.215, 0.115], "scan": "Metal009", "metres": 0.35, "rough": 0.50, "grain": 1.0, "bump": 0.3, "wear": 0.4, "under": [0.42, 0.30, 0.17], "dirt": 0.7},
 "tom_runner": {"colour": [0.225, 0.195, 0.145], "scan": "Fabric063", "metres": 0.34, "rough": 0.97, "bump": 2.2, "grain": 1.0, "dirt": 0.6, "walked": 0.4, "under": [0.29, 0.255, 0.19]},
 "tom_stripe": {"colour": [0.058, 0.070, 0.080], "scan": "Fabric063", "metres": 0.6, "rough": 0.97, "bump": 1.5, "grain": 0.9, "dirt": 0.6},
-"tom_sheet": {"colour": [0.57, 0.545, 0.475], "scan": "Fabric063", "metres": 0.5, "rough": 0.94, "bump": 0.7, "grain": 0.5, "dirt": 0.5},
+"tom_sheet": {"colour": [0.42, 0.395, 0.335], "scan": "Fabric063", "metres": 0.5, "rough": 0.94, "bump": 0.7, "grain": 0.5, "dirt": 0.5},
 "tom_tick": {"colour": [0.41, 0.385, 0.32], "scan": "Fabric063", "metres": 0.5, "rough": 0.94, "bump": 0.7, "grain": 0.6, "dirt": 0.8},
 "tom_grey": {"colour": [0.165, 0.163, 0.155], "scan": "Fabric063", "metres": 0.55, "rough": 0.97, "bump": 1.4, "grain": 0.8, "dirt": 0.5},
 "tom_rust": {"colour": [0.200, 0.092, 0.046], "scan": "Fabric063", "metres": 0.55, "rough": 0.97, "bump": 1.4, "grain": 0.8, "dirt": 0.5},
