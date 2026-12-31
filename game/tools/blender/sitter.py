@@ -558,6 +558,18 @@ def along(points, n):
     return out, far[-1]
 
 
+def clothed(obs):
+    """Its blanket as it fell round it, and as it lies when it stands: `thrown` and `wrapped`, once. Cloth falls the same way every time over the same
+    droid, but a lens three millimetres smaller is another droid to it: it lands elsewhere, and not every fall is a good one (tests/ward_blanket.gd says
+    which). So a good one is kept beside this file. After a change that the blanket ought to feel, take that file away and look at what comes."""
+    np, kept = drape.np, Path(os.environ.get("CLOTH_KEPT") or Path(__file__).with_name("sitter_cloth.npz"))
+    if not kept.exists():
+        ways, far, held = wrapped(obs)
+        np.savez_compressed(kept, fell=np.float32(thrown(obs)), ways=np.float32(ways), far=far, held=held)
+    with np.load(kept) as had:
+        return np.float64(had["fell"]), [np.float64(w) for w in had["ways"]], [float(a) for a in had["far"]], [tuple(float(a) for a in q) for q in had["held"]]
+
+
 def thrown(obs, pose="sit", fine=0.024, frames=160):
     """Put round it from behind by somebody who had not much time: over the back of the neck, down over the left arm it was holding out, down its
     right side, across the lap and in under the far thigh. That one edge is all that was placed by hand; the rest fell. Its chest is bare."""
@@ -1191,19 +1203,21 @@ def main(out):
     if "look" in sys.argv:  # in one of its poses, for a quick picture
         how = sys.argv[sys.argv.index("look") + 1]
         if how == "sit":
-            got, (ways, _, held) = striped(thrown(obs)), wrapped(obs)
+            got, ways, _, held = clothed(obs)
+            got = striped(got)
             _, high = blanket("S1_Blanket", got, DARN, as_sat(got, ways[0], held)[1])
             high.hide_render = True
         else:
-            ways, far, held = wrapped(obs)
-            cape, high = standing(ways, held, DARN_UP, sats_of(obs, as_sat(striped(thrown(obs)), ways[0], held)[0], ways[0]))
+            got, ways, far, held = clothed(obs)
+            cape, high = standing(ways, held, DARN_UP, sats_of(obs, as_sat(striped(got), ways[0], held)[0], ways[0]))
             high.hide_render = True
             drape.ways_of(cape, called(far))
             lie(cape, how, far)
             cape.matrix_world = shapes.TO_BLENDER @ where(how, "Torso") @ shapes.TO_BLENDER.inverted()
         stand(obs, how)
     else:
-        got, (ways, far, held) = striped(thrown(obs)), wrapped(obs)
+        got, ways, far, held = clothed(obs)
+        got = striped(got)
         sat, bare = as_sat(got, ways[0], held)
         (low, high), (cape, cape_high) = blanket("S1_Blanket", got, DARN, bare), standing(ways, held, DARN_UP, sats_of(obs, sat, ways[0]))
         every = [*obs.values(), low, cape]
