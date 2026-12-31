@@ -365,7 +365,8 @@ def heap(name):
     lots = [(5 if not spill else 4, 0.125, 0.165, 0.40), (15 if not spill else 9, 0.080, 0.120, 0.26), (120, 0.045, 0.080, 0.24), (330, 0.026, 0.045, 0.30), (900 if spill else 760, 0.011, 0.026, 0.60)]
     if name.startswith("Drift"):
         lots = [(a * 1.25, *b) for a, *b in lots]
-    laid = []
+    laid, fine = [], 0.01
+    all_h, all_off = heaps.lies(name, *np.meshgrid(np.arange(-wx, wx + fine, fine), np.arange(-wz, wz + fine, fine)))
     for many, small, great, foot in lots:
         n = tries = 0
         while n < many and tries < many * 60:
@@ -374,7 +375,8 @@ def heap(name):
             r = q.uniform(small, great) * big
             if abs(px) + r > wx or abs(pz) + r > wz:
                 continue
-            h, off = (float(v) for v in heaps.lies(name, px, pz))
+            j, i = round((pz + wz) / fine), round((px + wx) / fine)
+            h, off = float(all_h[j, i]), float(all_off[j, i])
             up = max(h, 0) / top
             # The coarse lie at the foot and past it, the fine anywhere, and least of all far out.
             if small > 0.12 and h < 0.05:

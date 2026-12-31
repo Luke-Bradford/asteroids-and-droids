@@ -139,7 +139,7 @@ void fragment() {
 	float ring = clamp(mix(smoothstep(grain - 0.06, grain + 0.06, (cover + 0.06) * 1.12 - 0.06), cover, unseen) - bright, 0.0, 1.0) * smoothstep(0.03, 0.15, cover);
 	// Down between the grains, and in the dish of a plate between two frames, no wheel ever reached the paint: it is there yet, in crumbs and in islands.
 	float isle = cloud(p * vec2(9.0, 5.5) + 4.0) * 0.55 + cloud(p * 23.0) * 0.30 + 0.25 * cloud(p * 1.4 + 2.0) - 0.10 * proud - 0.24 * smoothstep(0.55, 1.0, wheels);
-	float hollow = max(0.85 * smoothstep(0.36, 0.20, sand.b) * smoothstep(0.40, 0.56, isle), smoothstep(0.575, 0.615, isle + 0.10 * (0.35 - sand.b))) * step(sharp, 0.5);
+	float hollow = max(0.85 * smoothstep(0.36, 0.20, sand.b) * smoothstep(0.40, 0.56, isle), smoothstep(0.595, 0.645, isle + 0.10 * (0.35 - sand.b))) * step(sharp, 0.5);
 	bright *= 1.0 - 0.92 * hollow * clamp(1.4 - px * 14.0, 0.0, 1.0) - 0.10 * smoothstep(0.02, 0.09, px);
 	col *= 1.0 - 0.22 * smoothstep(0.0, 0.5, cover); // thin
 	// And where something was dropped: down to the steel at one blow, as big as a thumb.
