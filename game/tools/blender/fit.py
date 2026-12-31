@@ -522,3 +522,29 @@ def mark(p, where, name, high, turn=0.0, lift=0.0015, laid=False):
     p.inward.append((f, w @ Vector((0, 0, 1))))  # one face alone has no outside to be guessed at
     for l, c in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
         l[p.marked].uv = c
+
+
+def lay_over(p, where, name, high, fine=0.25, lift=0.004, reach=0.4, tree=None):
+    """A mark laid over whatever is there already, `where` it would lie if that were flat, facing +z."""
+    tree = tree or BVHTree.FromBMesh(p.bm)
+    u0, v0, u1, v1, shape = MARKS[name]
+    wide, n = high * shape, (where.to_3x3() @ Vector((0, 0, 1))).normalized()
+    nu, nv, slot, vs = max(1, round(wide / fine)), max(1, round(high / fine)), p._slot("mark"), []
+    for j in range(nv + 1):
+        row = []
+        for i in range(nu + 1):
+            c = where @ Vector(((i / nu - 0.5) * wide, (j / nv - 0.5) * high, 0))
+            hit, face, *_ = tree.ray_cast(c + n * reach, -n, reach * 2)
+            if hit is None:
+                print(f"{p.name}: {name} has nothing under it at {tuple(round(v, 2) for v in c)}", flush=True)
+            row.append(p.bm.verts.new((hit if hit is not None else c) + n * lift))
+        vs.append(row)
+    for j in range(nv):
+        for i in range(nu):
+            q = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
+            f = p.bm.faces.new([vs[b][a] for a, b in q])
+            f.material_index, f.smooth = slot, True
+            p.lay(f, [(a * 0.004, b * 0.004) for a, b in q])  # never looked up on the page
+            p.inward.append((f, f.calc_center_median() + n))
+            for l, (a, b) in zip(f.loops, q):
+                l[p.marked].uv = (u0 + (u1 - u0) * a / nu, v0 + (v1 - v0) * b / nv)

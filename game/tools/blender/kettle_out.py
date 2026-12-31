@@ -40,8 +40,9 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import fit  # noqa: E402
 import kettle_aft  # noqa: E402
+from dray import fine, ribbon, sweep  # noqa: E402
 from aft import kept  # noqa: E402
-from fit import Raw, loom, mark, nut  # noqa: E402
+from fit import Raw, lay_over, loom, mark, nut  # noqa: E402
 from pages import lay_out  # noqa: E402
 from parts import FACE, bezel, curve, moved, pierced, rounded, shell, skin  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
@@ -53,7 +54,7 @@ PAGES = {
     "body": (2048, ["HullTanks", "HullHead", "HullWaist", "HullRime"]),
     "hard": (2048, ["HullFrame", "HullStern"]),
     "soft": (2048, ["HullHold", "HullNeck", "HullTent"]),
-    "leaf": (2048, ["GreatLeaf", "GreatLeafOut", "GreatLeafTorn", "GreatLeafBare"]),
+    "leaf": (2048, ["GreatLeaf", "GreatLeafOut", "GreatLeafLoose", "GreatLeafMended", "GreatLeafTorn", "GreatLeafBare"]),
 }
 MID = -16.575
 CLEAR = 2.15  # to either side of that, what is kept clear where the long way goes through
@@ -222,32 +223,6 @@ def strap(p, spot, ss, half, on, mat="kt_tape"):
         p.inward.append((f, f.calc_center_median() + on.way((ss[k] + ss[k + 1]) / 2)))
 
 
-def lay_over(p, where, name, high, fine=0.25, lift=0.004, reach=0.4, tree=None):
-    """A mark laid over whatever is there already, `where` it would lie if that were flat, facing +z."""
-    tree = tree or BVHTree.FromBMesh(p.bm)
-    u0, v0, u1, v1, shape = fit.MARKS[name]
-    wide, n = high * shape, (where.to_3x3() @ Z).normalized()
-    nu, nv, slot, vs = max(1, round(wide / fine)), max(1, round(high / fine)), p._slot("mark"), []
-    for j in range(nv + 1):
-        row = []
-        for i in range(nu + 1):
-            c = where @ Vector(((i / nu - 0.5) * wide, (j / nv - 0.5) * high, 0))
-            hit, face, *_ = tree.ray_cast(c + n * reach, -n, reach * 2)
-            if hit is None:
-                print(f"{p.name}: {name} has nothing under it at {tuple(round(v, 2) for v in c)}", flush=True)
-            row.append(p.bm.verts.new((hit if hit is not None else c) + n * lift))
-        vs.append(row)
-    for j in range(nv):
-        for i in range(nu):
-            q = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
-            f = p.bm.faces.new([vs[b][a] for a, b in q])
-            f.material_index, f.smooth = slot, True
-            p.lay(f, [(a * 0.004, b * 0.004) for a, b in q])  # never looked up on the page
-            p.inward.append((f, f.calc_center_median() + n))
-            for l, (a, b) in zip(f.loops, q):
-                l[p.marked].uv = (u0 + (u1 - u0) * a / nu, v0 + (v1 - v0) * b / nv)
-
-
 def rod(p, mat, a, b, r, sides=10, eye=10):
     """A strut with a fork at each end, of `eye` sides: it is pinned, so that it is only ever pulled or pushed."""
     a, b = Vector(a), Vector(b)
@@ -314,7 +289,7 @@ class Wrapped:
         v = min((s - self.seam) % full, (self.seam - s) % full)
         q = 0.030 / (1 + (d / 0.085) ** 2) - hang * (self.sag + self.sag * 0.6 * noise.noise(Vector((seed * 5.1, s * 0.5, 7)))) + rough(u, s, seed, 1.6) * self.rough * hang ** 0.6
         # From the ring the pull goes out into the cloth in folds, some a hand long and some half way over; and from every eyelet too.
-        fold = 1 - abs(math.sin(s * 9.5 + 2.2 * noise.noise(Vector((s * 0.9, seed, 1))) + 1.4 * (u - a)))
+        fold = 1 - abs(math.sin(s * 9.5 + 2.2 * noise.noise(Vector((s * 0.9, seed, 1))) + 1.4 * (u - a) + 2.6 * d * noise.noise(Vector((u * 0.9, s * 1.3, seed * 1.7)))))
         far = 0.10 + 0.55 * max(0.0, noise.noise(Vector((s * 1.6, seed * 2.3, 4 if u - a < b - u else 8))) + 0.25)
         q += 0.030 * (fold ** 2 - 0.3) * math.exp(-max(0.0, d - 0.05) / far) * min(1.0, d / 0.09)
         return q + 0.0100 * math.cos(math.tau * (u - a) / 0.32) * math.exp(-v / 0.13) * min(1.0, d / 0.1)
@@ -702,6 +677,7 @@ def tanks(only=None):
 
 # --- the porch wall --------------------------------------------------------------------------------------------------
 
+LAID = (9.94, 5.44, 0.56)  # how far out the cloth of that wall goes, wide, high, and its corners: its edge is under the rim's
 PORCH = (0.0, 1.28, 3.95, 3.24)  # the hole in it: its middle, how wide, how high
 
 
@@ -786,35 +762,86 @@ def lamp(p, x, y, z, s):
     p.pipe("kt_cable", curve([g + Vector((0, 0, 0.045)), g + Vector((0, -0.02, 0.11)), g + Vector((s * 0.12, -0.11, 0.17)), g + Vector((s * 0.28, -0.06, 0.13)), m @ Vector((0, -0.02, -0.19)), m @ Vector((0, 0, -0.12))], 0.03), 0.0105, 0.0, 8)
 
 
+def over_the_rim(p, z):
+    """What was led over the edge afterwards by somebody who had no wish to cut a hole in it: a cable from a box on that wall to the side of her head, and a line
+    to hold on by, from the grab at the left, under her, slack."""
+    def beside(y, u):
+        """On the cloth of her head's right side."""
+        s = HEAD.level(y)
+        k = max(0, next((i for i, q in enumerate(HOOPS) if q > u), 1) - 1)
+        return HEAD(u, s, HEADED.off(u, s, k) + 0.022)
+    shell(p, "kt_plate_new", at(2.98, 3.66, z + 0.085), (0.34, 0.24, 0.10), 0.020, 0.006)
+    for a in (-0.13, 0.13):
+        for b in (-0.08, 0.08):
+            nut(p, at(2.98 + a, 3.66 + b, z + 0.135, 0, FACE), 0.008, "kt_steel")
+    p.lathe("kt_steel", at(3.145, 3.66, z + 0.085, 0, 0, -90), [(0.030, 0), (0.030, 0.016), (0.022, 0.020), (0.022, 0.040), (0.013, 0.048), (0, 0.048)], 12)
+    line = [Vector(q) for q in ((3.18, 3.66, z + 0.085), (3.40, 3.655, z + 0.10), (3.95, 3.55, z + 0.115), (4.45, 3.36, z + 0.095), (4.86, 3.20, z + 0.075), (5.00, 3.14, z + 0.066), (5.060, 3.11, z + 0.02), (5.075, 3.08, z - 0.10))]
+    line += [beside(y, u) for y, u in ((3.00, 0.55), (2.92, 1.3), (3.02, 2.1), (2.98, 2.75))]
+    end = beside(2.96, 3.0)
+    p.pipe("kt_cable", curve([*line, end + X * 0.04, end - X * 0.03], 0.06), 0.0165, 0.0, 9)
+    gathered(p, HEAD.where(3.0, HEAD.level(2.96), 0.012), 0.0165, 0.034)
+    for c, m in ((line[3], at(4.45, 3.36, z + 0.070, 0, 0, -21)), (line[5], at(4.975, 3.15, z + 0.049, 0, 0, -21)), (line[9], HEAD.where(1.3, HEAD.level(2.92), 0.030))):
+        p.box("kt_steel", m, (0.030, 0.13, 0.004), 0.001)  # a saddle, screwed down either side
+        t = [m @ Vector((0, 0.021 * math.cos(a), 0.012 + 0.024 * math.sin(a))) for a in (k * math.pi / 8 for k in range(9))]
+        ribbon(p, t, 0.028, "kt_steel", m.to_3x3() @ X, 0.03)
+        for a in (-0.048, 0.048):
+            nut(p, m @ at(0, a, 0.002, 0, FACE), 0.007, "kt_steel")
+    knot, foot = Vector((-2.46, 0.30, z + 0.235)), at(-2.85, 1.4 - HEAD.h / 2 - 0.03, 1.02 - 3.1, 0, 90)
+    p.lathe("kt_steel", foot @ at(0, 0, 0, 0, FACE), [(0.045, -0.03), (0.045, 0.006), (0.030, 0.012), (0.012, 0.016), (0.012, 0.040), (0, 0.040)], 12)
+    ring = [foot @ Vector((0.026 * math.cos(a), 0, 0.062 + 0.026 * math.sin(a))) for a in (k * math.tau / 14 for k in range(15))]
+    p.pipe("kt_steel", ring, 0.006, 0.0, 6)
+    slack = [knot + Vector((-0.02, -0.02, 0.028)), Vector((-2.56, 0.12, z + 0.33)), Vector((-2.66, -0.25, z + 0.40)), Vector((-3.02, -0.72, z + 0.31)), Vector((-3.24, -1.10, z + 0.14)), Vector((-3.30, -1.345, z + 0.062)), Vector((-3.31, -1.402, z + 0.02)),
+             Vector((-3.30, -1.43, z - 0.12)), Vector((-3.16, -1.58, 0.2)), Vector((-3.05, -1.62, -0.7)), Vector((-2.92, -1.50, -1.6)), foot @ Vector((0, 0, 0.088))]
+    p.pipe("kt_strap", curve(slack, 0.07), 0.0095, 0.0, 8)
+    for c, way, r in ((knot, Y, 0.0185), (foot @ Vector((0, 0, 0.088)), foot.to_3x3() @ X, 0.006)):  # made fast by a few turns round, and its end put through them
+        m = aim(c, c + way * 0.01)
+        for e in (-1, 0, 1):
+            p.pipe("kt_strap", [m @ Vector(((r + 0.010) * math.cos(a), e * 0.019 + 0.002 * math.sin(a), (r + 0.010) * math.sin(a))) for a in (q * math.tau / 12 for q in range(13))], 0.0095, 0.0, 7)
+    p.pipe("kt_strap", curve([knot + Vector((0.026, 0, 0.0)), knot + Vector((0.05, 0.03, 0.05)), knot + Vector((0.10, 0.02, 0.09)), knot + Vector((0.13, -0.05, 0.10))], 0.03), 0.0095, 0.0, 7)
+
+
 def porch():
     """The wall her hatch is in: a frame of bent plate, two lockers, cloth laced over all the rest of it."""
     p = Raw("HullPorch")
     z = 1.085
     wall, cx, cy = Flat(at(0, 0, z)), PORCH[0], PORCH[1]
-    # The frame that makes the edge, bolted together out of eight lengths; and the casting round the hole.
-    pierced(p, "kt_alu", at(0, 1.4, z + 0.010), rounded(10.12, 5.62, 0.66, 12), [rounded(9.70, 5.20, 0.46, 12)], 0.150, 0.014)
-    q = rounded(9.92, 5.42, 0.57, 12)
+    # The rim is folded sheet: it lies on the edge of the cloth, goes round the corner of the wall and a hand's breadth back, both its edges hemmed. Twice
+    # something came against it. And the casting round the hole.
+    edge = []
+    for x, y in fine([*rounded(10.06, 5.56, 0.62, 10), rounded(10.06, 5.56, 0.62, 10)[0]], 0.16):
+        dent = sum(d * math.exp(-((x - a) ** 2 + (y - b) ** 2) / w ** 2) for a, b, w, d in ((3.55, -2.78, 0.24, 0.045), (-5.03, 1.35, 0.16, 0.030))) + 0.003 * noise.noise(Vector((x * 1.7, y * 1.7, 3)))
+        edge.append((x - math.copysign(dent, x) * (abs(y) < 2.7), 1.4 + y - math.copysign(dent, y) * (abs(y) > 2.7)))
+    edge[-1] = edge[0]
+    sweep(p, "kt_rim", edge, z, [(0.0, -0.062), (-0.004, -0.058), (-0.004, 0.036), (0.003, 0.044), (0.084, 0.044), (0.089, 0.049), (0.098, 0.048), (0.102, 0.041), (0.098, 0.034), (0.012, 0.034), (0.009, 0.030), (0.009, -0.056)], (0.0, 1.4), True)
+    q = rounded(9.95, 5.45, 0.57, 12)
     total = 0.0
     for a, b in zip(q, [*q[1:], q[0]]):
         long = math.dist(a, b)
         for k in range(int(total / 0.34) + 1, int((total + long) / 0.34) + 1):
             t = (k * 0.34 - total) / long
-            nut(p, at(a[0] + (b[0] - a[0]) * t, 1.4 + a[1] + (b[1] - a[1]) * t, z + 0.085, 0, FACE), 0.012, "kt_steel")
+            nut(p, at(a[0] + (b[0] - a[0]) * t, 1.4 + a[1] + (b[1] - a[1]) * t, z + 0.044, 0, FACE), 0.010, "kt_steel")
         total += long
     for x, y, turn in ((-2.6, 4.15, 0), (2.6, 4.15, 0), (-2.6, -1.35, 0), (2.6, -1.35, 0), (-5.0, 2.4, 90), (5.0, 2.4, 90)):
-        shell(p, "kt_alu", at(x * 0.99, 1.4 + (y - 1.4) * 0.985, z + 0.092, 0, 0, turn), (0.36, 0.17, 0.016), 0.012, 0.004)
-        for a in (-0.13, -0.05, 0.05, 0.13):
-            nut(p, at(x * 0.99, 1.4 + (y - 1.4) * 0.985, z + 0.100, 0, 0, turn) @ at(a, 0, 0, 0, FACE), 0.013, "kt_steel")
-    bezel(p, "kt_alu", at(cx, cy, z - 0.07), (4.45, 3.74, 0.42), (3.93, 3.22, 0.30), 0.285, 0.030, n=8)
+        c = at(math.copysign(4.975, x) if turn else x, y if turn else 1.4 + math.copysign(2.725, y - 1.4), z + 0.046, 0, 0, turn)
+        shell(p, "kt_rim", c, (0.30, 0.074, 0.006), 0.008, 0.002)
+        for a in (-0.115, -0.045, 0.045, 0.115):
+            nut(p, c @ at(a, 0, 0.003, 0, FACE), 0.009, "kt_steel")
+    bezel(p, "kt_rim", at(cx, cy, z - 0.07), (4.45, 3.74, 0.42), (3.93, 3.22, 0.30), 0.195, 0.014, n=8)
+    # What boots came down on, over the foot of it: a length of tread plate, worn.
+    shell(p, "kt_step", at(0, -0.46, z + 0.130), (3.36, 0.225, 0.012), 0.010, 0.003)
+    for i in range(9):
+        for y in (-0.555, -0.365):
+            nut(p, at(-1.60 + i * 0.40, y, z + 0.136, 0, FACE), 0.0085, "kt_steel")
     for k in range(34):
         a = k * math.tau / 34 + 0.06
         c = 1 / max(abs(math.cos(a)) / 2.105, abs(math.sin(a)) / 1.750)
-        nut(p, at(cx + math.cos(a) * c, cy + math.sin(a) * c, z + 0.214, 0, FACE), 0.014, "kt_steel")
+        if math.sin(a) > 0 or abs(math.cos(a) * c) > 1.75:
+            nut(p, at(cx + math.cos(a) * c, cy + math.sin(a) * c, z + 0.124, 0, FACE), 0.014, "kt_steel")
     # Over the hole and under it plain plate: what one's back and boots were against.
-    for y0, y1 in ((3.17, 3.97), (-1.17, -0.61)):
+    for y0, y1, nuts in ((3.17, 4.11, (3.225, 4.00)), (-1.31, -0.61, (-1.20, -0.665))):  # out to beneath the rim
         shell(p, "kt_plate", at(0, (y0 + y1) / 2, z), (4.46, y1 - y0, 0.050), 0.040, 0.007)
         for k in range(15):
-            for y in (y0 + 0.055, y1 - 0.055):
+            for y in nuts:
                 nut(p, at(-2.10 + k * 0.30, y, z + 0.025, 0, FACE), 0.0085, "kt_steel")
     for x in (-2.16, 2.16):  # and behind the casting's round corners, where neither these nor the cloth reach
         for y in (3.03, -0.55):
@@ -839,19 +866,19 @@ def porch():
     seams, away = {1: 0.80, -1: 2.12}, {1: 0.0, -1: 0.62}
     for s in (1, -1):
         lx, ly, lw, lh = lockers[s]
-        x0, x1 = sorted((s * 2.16, s * 4.93))
+        x0, x1 = sorted((s * 2.16, s * 4.965))
         seam, seed = seams[s], 60 + s
         hx, hy = (lx - lw / 2 - 0.02, lx + lw / 2 + 0.02), (ly - lh / 2 - 0.02, ly + lh / 2 + 0.02)
         away_ = lambda u: away[s] * max(0.0, math.sin(math.pi * min(1.0, max(0.0, (u - x0 - 0.35) / 1.75)))) ** 0.6
 
         def bulge(u, v):
-            rim = min(u - x0, x1 - u, v + 1.22, 4.02 - v, max(hx[0] - u, u - hx[1], hy[0] - v, v - hy[1]) + 0.02)
+            rim = min(u - x0, x1 - u, v + 1.31, 4.11 - v, max(hx[0] - u, u - hx[1], hy[0] - v, v - hy[1]) + 0.02)
             e = abs(v - seam)
-            q = 0.030 + rough(u, v, seed, 0.8) * 0.030 - 0.045 * math.exp(-max(0.0, rim) / 0.09)
+            q = 0.030 + rough(u, v, seed, 0.8) * 0.030 - 0.030 * math.exp(-max(0.0, rim) / 0.09)
             return q + 0.010 * math.cos(math.tau * (u - x0) / 0.24) * math.exp(-e / 0.13) + 0.006 * math.sin((u + v) * 23 + 2 * math.sin(u * 5 + v * 3)) * math.exp(-max(0.0, rim) / 0.16)
 
         def lie(u, v, back=0.0, upper=True, share=1.0, deep=0.0):
-            u, v = held_in(u, v, 0, 1.4, 9.86, 5.36, 0.54)
+            u, v = held_in(u, v, 0, 1.4, *LAID)
             f = lambda u, v: bulge(u, v) - deep
             return turned_back(wall, seam + GAP, away_(u) * share if upper else 0.0, u, v, f, back, 0.26, seed)
 
@@ -861,9 +888,9 @@ def porch():
                 if a < c < b:
                     g[min(range(1, len(g) - 1), key=lambda i: abs(g[i] - c))] = c
             return g
-        there = lambda u, v: not (hx[0] < u < hx[1] and hy[0] < v < hy[1]) and math.dist((u, v), held_in(u, v, 0, 1.4, 9.86, 5.36, 0.54)) < 0.01
+        there = lambda u, v: not (hx[0] < u < hx[1] and hy[0] < v < hy[1]) and math.dist((u, v), held_in(u, v, 0, 1.4, *LAID)) < 0.01
         us = grid(x0, x1, 0.075, *hx)
-        over, under = grid(seam + GAP, 4.05, 0.075, *hy), grid(-1.25, seam - GAP, 0.075, *hy)
+        over, under = grid(seam + GAP, 4.115, 0.075, *hy), grid(-1.315, seam - GAP, 0.075, *hy)
         lay(p, "kt_cloth", us, over, lie, there)
         lay(p, "kt_cloth", us, under, lambda u, v: lie(u, v, 0, False), there)
         lay(p, "kt_foil", grid(x0, x1, 0.11), grid(seam - 0.20, seam + 0.22 + away[s], 0.10), lambda u, v: wall(u, v, -0.030 + 0.018 * noise.noise(Vector((u * 6, v * 6, seed)))), lambda u, v: not (hx[0] < u < hx[1] and hy[0] < v < hy[1]))
@@ -886,6 +913,7 @@ def porch():
             p.pipe("kt_ochre", [(s * 2.46, y, z - 0.03), (s * 2.46, y, z + 0.235), (s * 2.46, y + 0.9, z + 0.235), (s * 2.46, y + 0.9, z - 0.03)], 0.0185, 0.05, 12)
             for d in (0.0, 0.9):
                 gathered(p, wall.where(s * 2.46, y + d, 0.018), 0.0185, 0.034)
+    over_the_rim(p, z)
     tree = BVHTree.FromBMesh(p.bm)
     for name, x, y, high, turn in (("palm1", 2.75, 1.05, 0.55, 20), ("palm2", -2.72, 2.75, 0.60, -35), ("palm1", 2.75, 3.35, 0.45, 160), ("rubbed", 3.4, -0.05, 0.62, 8), ("rubbed", -3.5, 3.05, 0.45, 183)):
         lay_over(p, at(x, y, z, 0, 0, turn), name, high, 0.10, 0.003, 0.3, tree)
@@ -1075,22 +1103,36 @@ def ragged(a, seed):
     return noise.noise(Vector((a * 0.55, 2, 0)) + q) * 0.9 + noise.noise(Vector((a * 2.3, 5, 0)) + q) * 0.35 + (saw - 0.25) * 0.7
 
 
-def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36):
+def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36, tied=True):
     """One face of the hold: a breadth of cloth from each of `spans` to the next, `high` = (foot, top) of it, laid on bars; `torn` says of which how much is
     gone, and round what is left of it the cloth has curled out and gone stiff."""
     y0, y1 = high
     ribs = [y0 + (y1 - y0) * n / 6 for n in range(7)]
+    first, pitch = y0 + 0.03 + (y1 - y0 - 0.06) * 2 / 90, (y1 - y0 - 0.06) * 5 / 90  # where the straps are tied down, up along them
+
+    def bows(u, v, k, d):
+        """There is more of it than there is room for, and it is held only where a strap is tied down: between one tie and the next it stands up in a bow, and
+        from every tie a few folds go out into it."""
+        a = (v - first) / pitch
+        n, near = round(a), abs(a - round(a)) * pitch
+        left = u - spans[k] < spans[k + 1] - u
+        much = 0.75 + 0.75 * noise.noise(Vector((n * 1.37 + seed, k * 2.1 + (0 if left else 7.7), 5)))
+        far, turn = math.hypot(d, near), math.atan2(v - first - n * pitch, d + 0.02)
+        fold = math.cos(turn * 5 + 2.0 * noise.noise(Vector((n * 0.9, k + (0.5 if left else 0.0), 8)))) * math.exp(-far / (0.55 + 0.35 * much)) * min(1.0, far / 0.25)
+        if high == (FOOT, TOP):  # deeper below the leaves, where there is room for it
+            much *= 1.0 + 0.9 * min(1.0, max(0.0, (0.4 - v) / 1.5))
+        return much * (0.085 * math.sin(math.pi * near / pitch) ** 2 * math.exp(-d / 0.55) * min(1.0, 0.25 + d / 0.12) + 0.050 * fold)
 
     def off(u, v, k):
         a, b = spans[k], spans[k + 1]
         d, e = min(u - a, b - u), min(abs(v - y) for y in ribs)
         t = math.sin(math.pi * min(1.0, max(0.0, (u - a) / (b - a))))
-        return 0.045 / (1 + (d / 0.10) ** 2) + 0.030 * t / (1 + (e / 0.10) ** 2) - 0.075 * t * (0.6 + 0.8 * noise.noise(Vector((u * 0.3, v * 0.3, seed)))) + 0.050 * rough(v, u, seed + k, 1.7) * t ** 0.6
+        return 0.045 / (1 + (d / 0.10) ** 2) + 0.030 * t / (1 + (e / 0.10) ** 2) + t * (0.15 * noise.noise(Vector((k * 3.3, v * 0.28, seed + 0.5))) - 0.010) + 0.050 * rough(v, u, seed + k, 1.7) * t ** 0.6 + (bows(u, v, k, d) if tied else 0.0)
 
     def sheet(k, lo, hi, tear):
         """`tear`: -1, its lower edge is torn; 1, its upper."""
         a, b = spans[k], spans[k + 1]
-        us = spread(a, b, 12, 0.4)
+        us = spread(a, b, 15 if tied else 12, 0.55 if tied else 0.4)
         n = max(3, round((hi - lo) / fine))
         vs = [lo + (hi - lo) * i / n for i in range(n + 1)]
         if tear:  # closer together where it was torn
@@ -1140,6 +1182,7 @@ def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36):
         u = min(max(spans[k], spans[0] + 0.05), spans[-1] - 0.05)
         cut = [torn[q] for q in (k - 1, k) if q in torn]
         runs, vs = [[]], [y0 + 0.03 + (y1 - y0 - 0.06) * i / 90 for i in range(91)]
+        ties = set(vs[2::5])
         for v in vs:
             if any(c[0] - 0.4 < v < c[1] + 0.4 for c in cut):
                 runs.append([])
@@ -1147,8 +1190,9 @@ def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36):
                 runs[-1].append(v)
         for run_ in runs:
             if len(run_) > 1:
-                strap(p, lambda v, d: on(u + d, v, 0.053), run_, 0.045, on)
-                for v in run_[2::5]:
+                # It lies on the cloth, and is lifted by it where that stands up.
+                strap(p, lambda v, d: on(u + d, v, max(0.053, 0.016 + off(u + d, v, min(max(k if d > 0 else k - 1, 0), len(spans) - 2)))), run_, 0.045, on)
+                for v in (v for v in run_ if v in ties):
                     p.lathe("kt_steel", on.where(u, v, 0.053) @ at(0, 0, 0, 0, FACE), [(0.026, 0), (0.024, 0.006), (0.014, 0.011), (0, 0.012)], 7)
 
 
@@ -1163,11 +1207,11 @@ def hold():
     for s in (1, -1):
         on = Flat(at(0, 0, MID + s * SIDE)) if s > 0 else Flat(at(X0 + X1, 0, MID - SIDE, 180))
         if s > 0:
-            side_of(p, on, spans, (FOOT, TOP), TORN[1], 3, ports)
+            side_of(p, on, spans, (FOOT, TOP), TORN[1], 3, ports, 0.25)
         else:  # seen from there it runs the other way
-            side_of(p, on, spans, (FOOT, TOP), {COLUMNS - 1 - k: v for k, v in TORN[-1].items()}, 5, [X0 + X1 - q for q in ports])
+            side_of(p, on, spans, (FOOT, TOP), {COLUMNS - 1 - k: v for k, v in TORN[-1].items()}, 5, [X0 + X1 - q for q in ports], 0.25)
     side_of(p, Flat(at(0, TOP, MID + SIDE, 0, -90)), spans, (0.0, SIDE * 2), {k: v for k, v in BARE.items()}, 7, fine=0.4)
-    side_of(p, Flat(at(0, FOOT, MID - SIDE, 0, 90)), spans, (0.0, SIDE * 2), {}, 9, fine=0.8)
+    side_of(p, Flat(at(0, FOOT, MID - SIDE, 0, 90)), spans, (0.0, SIDE * 2), {}, 9, fine=0.8, tied=False)
     # Its two ends: what the waist goes into, and what the neck comes out of.
     for x, yaw, hole, seed in ((X0, -90, lambda z, y: math.dist((z, y), held_in(z, y, 0, 1.5, 7.6, 5.0, 0.62)) < 0.01, 11), (X1, 90, lambda z, y: math.hypot(z, y - 1.0) < 5.25, 13)):
         on = Flat(at(x, 0, MID, yaw))
@@ -1272,6 +1316,17 @@ def rag(p, r, a, b, down, out, long, n=12, rows=16, mat="kt_foil"):
         lay(p, "kt_foil", ss, us, lambda w, u: spot(w, u, -0.012), None, True, flat=sheet)
 
 
+def wrung_off(p, mat, c, way, r, seed, n=16):
+    """The end of a tube that was bent to and fro until it parted: it went flat first, and tore round from both edges, and the lips stand open a finger."""
+    q, m = random.Random(seed), aim(c, c + way * 0.01)
+    turn = q.uniform(0, math.pi)
+    long = [q.uniform(0.0, 0.10) + 0.13 * abs(math.sin(math.tau * k / n + 0.6)) ** 3 for k in range(n)]
+    rings = []
+    for out, wide, flat, tear in ((-0.03, 1.0, 1.0, 0), (0.10, 1.10, 0.86, 0), (0.22, 1.32, 0.50, 0), (0.34, 1.46, 0.24, 0), (0.44, 1.50, 0.24, 1), (0.435, 1.44, 0.17, 1), (0.30, 1.38, 0.08, 0)):
+        rings.append([m @ at(0, 0, 0, turn * 180 / math.pi) @ Vector((r * wide * math.cos(a), out + tear * long[k], r * flat * math.sin(a) * (1 + 0.5 * tear * long[k] / 0.2))) for k, a in enumerate(math.tau * k / n for k in range(n))])
+    skin(p, mat, rings)
+
+
 def frames():
     """All that is hard about the hold: the bars its cloth is laid on, the casting round each port, the frames the leaves are wound up between, and what
     stands on her top: a yard across each pair of the tall ones, three cradles, two tanks of water still in them, and the lining of the third bay, that
@@ -1318,7 +1373,8 @@ def frames():
                 far = z + s * STANDS
                 for d in (-0.55, 0.55):
                     p.pipe("kt_strut", [(x + d, top, far), (x + d, top + 1.0, far + s * 0.08), (x + d * 1.3, top + 1.9 + d, far + s * 1.08), (x + d * 1.5 + 0.4, top + 2.1 + d, far + s * 2.28)], 0.090, 0.4, 12)
-                    p.lathe("kt_steel", aim((x + d * 1.5 + 0.4, top + 2.1 + d, far + s * 2.28), (x + d * 1.5 + 0.4, top + 2.1 + d, far + s * 2.29)), [(0.090, -0.02), (0.104, -0.01), (0.100, 0.03), (0.074, 0.05), (0.074, -0.10), (0, -0.10)], 10)
+                    a, b = Vector((x + d * 1.3, top + 1.9 + d, far + s * 1.08)), Vector((x + d * 1.5 + 0.4, top + 2.1 + d, far + s * 2.28))
+                    wrung_off(p, "kt_strut", b, (b - a).normalized(), 0.090, 20 + k * 3 + (d > 0))
                 rag(p, r, (x - 0.5, TOP - 0.9, z + s * 0.05), (x + 0.5, TOP - 0.9, z + s * 0.05), (0.1, -1, 0.1 * s), (0.25, 0, s), 6.5)
     for y in (FOOT, TOP):  # the broad ribs over her top and under her foot
         for k in range(5):
@@ -1674,10 +1730,14 @@ def rime():
 
 #: Every plate there is on the outer half of a leaf; and of three of those halves the ones that are left, and what broke across: which, and toward which.
 EVERY = {(i, j) for i in range(4) for j in range(4)}
+#: What covers the outer half of a leaf: is its frame whole; which plates it has; which snapped, and from what; and which lost their screws along an edge, and
+#: which way they were bent up from there. (0, 0) is by the hinge. No two that can be seen at once are alike: MillAftRoom.OUTER says which leaf has which.
 OUTER = {
-    "GreatLeafOut": (True, EVERY, ()),
-    "GreatLeafTorn": (False, EVERY - {(3, 3), (2, 3), (3, 2), (2, 2), (1, 2), (3, 1)}, (((1, 2), (0, 2)), ((2, 2), (2, 1)), ((2, 3), (1, 3)), ((3, 1), (3, 0)))),
-    "GreatLeafBare": (True, {(0, 0), (1, 0), (0, 1), (0, 2), (0, 3)}, (((1, 1), (0, 1)), ((2, 0), (1, 0)), ((1, 2), (0, 2)), ((1, 3), (0, 3)))),
+    "GreatLeafOut": (True, EVERY, (), {(2, 3): (0, 1), (0, 2): (-1, 0)}),
+    "GreatLeafLoose": (True, EVERY - {(3, 3)}, (((3, 3), (2, 3)),), {(1, 0): (1, 0), (3, 1): (0, 1), (2, 1): (1, 0)}),
+    "GreatLeafMended": (True, EVERY - {(1, 1), (0, 3)}, (((1, 1), (1, 0)),), {(3, 2): (1, 0)}),
+    "GreatLeafTorn": (False, EVERY - {(3, 3), (2, 3), (3, 2), (2, 2), (1, 2), (3, 1)}, (((1, 2), (0, 2)), ((2, 2), (2, 1)), ((2, 3), (1, 3)), ((3, 1), (3, 0))), {(0, 1): (-1, 0), (1, 3): (0, 1)}),
+    "GreatLeafBare": (True, {(0, 0), (1, 0), (0, 1), (0, 2), (0, 3)}, (((1, 1), (0, 1)), ((2, 0), (1, 0)), ((1, 2), (0, 2)), ((1, 3), (0, 3))), {(0, 3): (0, 1)}),
 }
 PITCH = 2.38  # from one of the plates to the next
 LEAF_IN = {"fibre": "kt_fin", "ceramic": "kt_plate", "tan": "kt_shield", "copper": "kt_copper", "steel": "kt_steel", "frame": "kt_strut"}
@@ -1687,14 +1747,14 @@ def leaves():
     """What she shed her heat with. Their shape and how they turn are of the hold (kettle_aft.py): here they get what they are painted with, and the plates
     that kept stones off them their screws, their stiffening, what the stones did, and how each of them gave way."""
     done = [kept(lambda: kettle_aft.leaf(), **LEAF_IN).done()]
-    for n, (name, (whole, covers, snapped)) in enumerate(OUTER.items()):
-        fast = {q for q in covers if (q[0] * 3 + q[1]) % 7 != 2}
+    for n, (name, (whole, covers, snapped, loose)) in enumerate(OUTER.items()):
+        fast = covers - loose.keys()
         p, r = kept(lambda: kettle_aft.leaf(name, whole, sorted(fast), ()), **LEAF_IN), random.Random(70 + n)
         tree = BVHTree.FromBMesh(p.bm)
         for i, j in sorted(covers):
             x, z = (i - 1.5) * PITCH, 0.15 + (j + 0.5) * PITCH
             if (i, j) not in fast:  # that one lost its screws along one edge, and was bent up from there
-                bent_plate(p, r, x, z, r.choice(((1, 0), (-1, 0), (0, 1))), 1.0, r.uniform(0.30, 0.75))
+                bent_plate(p, r, x, z, loose[i, j], 1.0, r.uniform(0.22, 0.80))
                 continue
             for a in (-1, 1):
                 for b in (-1, 1):

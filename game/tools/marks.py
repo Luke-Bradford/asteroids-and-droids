@@ -1034,6 +1034,54 @@ def aft():
     for k in range(1, 4):
         yield f"creep{k}", creeping(k * 5 + 2).resize((700, 210), Image.LANCZOS)
     yield "log2", listed("PLANT, BY WATCH", [("24", "steady"), ("4", "steady"), ("8", "beds 9 C"), ("12", "ways off"), ("16", "steady")], 330, 34)
+    # The hold, where ice was landed, lashed down and sent on. Which frame one is at; how much came in; what to mind.
+    for k in range(1, 5):
+        yield f"frame{k}", words([str(k)], STENCIL, 360, (150, 148, 136), much=0.42, spread=3)
+    yield "tally", tallied()
+    for k in (1, 2):
+        yield f"stood{k}", stood(k * 13)
+    yield "lash", words(["LASH TO THE RAIL", "NOT TO THE PADDING"], STENCIL, 110, (62, 64, 62), much=0.42, spread=2)
+    yield "high", words(["TWO HIGH, NO MORE"], STENCIL, 110, (62, 64, 62), much=0.40, spread=2)
+    yield "relined", beside(words(["RELINED"], STENCIL, 84, (62, 64, 62), much=0.3, spread=2), words(["half of it. No more board."], PEN, 104, (44, 48, 92), much=0.10))
+    yield "net", plate(["Haul it tight", "before she turns"], YELLOW, BLACK, 40, "NET 2", much=0.24)
+    yield "beam", words(["500 KG   ONE BLOCK"], STENCIL, 90, (58, 60, 60), much=0.4, spread=2)
+
+
+def tallied(w=900, h=640):
+    """Blocks in and blocks out, a stroke for each and one through every four, in grease pencil on the board by the way in."""
+    q, img = random.Random(5), Image.new("RGBA", (w, h), (46, 46, 44, 0))
+    d, ink = ImageDraw.Draw(img), (44, 44, 46, 230)
+    for row, (word, many) in enumerate((("IN", 43), ("OUT", 41))):
+        y = 60 + row * 300
+        d.text((10, y + 40), word, font=font(HAND, 96), fill=ink)
+        for k in range(many):
+            five, at_ = divmod(k, 5)
+            line, col = divmod(five, 5)
+            x, top = 230 + col * 132, y + line * 128
+            if at_ < 4:
+                x += at_ * 21 + q.uniform(-3, 3)
+                d.line([(x, top + q.uniform(-6, 6)), (x + q.uniform(-6, 6), top + 92 + q.uniform(-9, 9))], fill=ink, width=q.choice((6, 7, 8)))
+            else:
+                d.line([(x - 12, top + 74 + q.uniform(-8, 8)), (x + 82, top + 18 + q.uniform(-8, 8))], fill=ink, width=7)
+    d.text((470, h - 96), "two short. Wyn", font=font(PEN, 92), fill=(44, 48, 92, 235))
+    return worn(img.filter(ImageFilter.GaussianBlur(0.7)), 0.12)
+
+
+def stood(seed, w=820, h=820):
+    """Where a block of ice stood on the floor for years: the square of it, darker, that nobody's boots came to; and round it, where it gave off and that
+    froze again, a white rim that feathers outward. Broken where the straps went under."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    n, fine, slow = noise(w, h, 70), noise(w, h, 9, 3), noise(w, h, 260)
+    half = w * (0.33 + 0.05 * (slow - 0.5))
+    d = np.maximum(np.abs(x - w / 2 + (n - 0.5) * 60), np.abs(y - h / 2 + (n[::-1] - 0.5) * 60) * 1.08) - half  # out from its edge
+    rim = np.where(d > 0, np.exp(-d / (26 + 70 * slow)), np.exp(d / 9.0)) * np.clip((n - 0.30) * 4.0, 0, 1) * (0.45 + 0.9 * fine)
+    grime = np.clip(-d / 24, 0, 1) * (0.20 + 0.26 * np.clip(n * 1.6 - 0.3, 0, 1))
+    for at_, wide in ((0.36, 17), (0.67, 14)):  # the straps under it
+        rim *= 1 - 0.85 * (np.abs(x - w * at_ - seed % 7 * 4) < wide)
+    rim, edge = np.clip(rim, 0, 0.92), np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 60, 0, 1)
+    a = np.maximum(rim, grime) * edge
+    colour = np.where((rim > grime)[..., None], np.array((206, 212, 214), np.float32), np.array((66, 62, 54), np.float32))
+    return Image.fromarray(np.dstack([colour, a * 255]).clip(0, 255).astype(np.uint8))
 
 
 def scraped(seed, w=600, h=230):
@@ -3731,7 +3779,7 @@ SHEETS = {
     "melt": (melt, 4096, 2048),
     "dray": (dray, 4096, 2048),
     "mess": (mess, 4096, 4096),
-    "aft": (aft, 4096, 2048),
+    "aft": (aft, 4096, 4096),
     "berths": (berths, 4096, 4096),
     "quarters": (quarters, 4096, 4096),
     "garden": (garden, 2048, 1024),

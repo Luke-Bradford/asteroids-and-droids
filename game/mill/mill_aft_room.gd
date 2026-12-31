@@ -22,7 +22,7 @@ const HALF := 10.0
 const APART := 0.24
 ## The half of each leaf that lies outermost once they are folded: with the plates on it that kept stones off, or most of them gone, or with a
 ## corner of itself gone too.
-const OUTER: Array[String] = ["GreatLeafOut", "GreatLeafTorn", "GreatLeafOut", "GreatLeafBare", "GreatLeafBare", "GreatLeafOut", "GreatLeafTorn", "GreatLeafOut"]
+const OUTER: Array[String] = ["GreatLeafOut", "GreatLeafTorn", "GreatLeafLoose", "GreatLeafBare", "GreatLeafBare", "GreatLeafMended", "GreatLeafTorn", "GreatLeafLoose"]
 ## The plates over each port, and how they lie: how many, how far apart, how tall and how deep.
 const BANK := Vector3(0, 4.10, 0.14)
 const PLATES := 10
@@ -86,7 +86,7 @@ func setup(r: MillKettleRoom) -> void:
 	var beds := _put("AftBeds", Vector3(b.position.x, 0, MID), -90.0); var first := _put("AftPartition", Vector3(b.position.x - 0.4, 0, MID), -90.0); var last := _put("AftPartition", Vector3(b.end.x, 0, MID), -90.0); _put("AftPlant", Vector3(p.position.x, 0, MID), -90.0); _put("AftGate", Vector3(p.end.x, 0, MID), -90.0)
 	await room.game.ahead.breath(); MillSolid.like(_put("Ticker2", STANDS)); hall.filth = 0.35; _put("HoldHead", Vector3(h.position.x, 0, MID), -90.0); _put("HoldEnd", Vector3(h.end.x, 0, MID), -90.0)
 	await room.game.ahead.breath()
-	for k in 4: _put("HoldBay", Vector3(h.position.x + MillAft.BAY * k, 0, MID), -90.0)
+	for k in 4: _put("HoldBay%d" % k, Vector3(h.position.x + MillAft.BAY * k, 0, MID), -90.0)
 	for k in [1, 2, 3]: _put("HoldRail", Vector3(h.position.x + MillAft.BAY * k, 0, MID), -90.0)
 	hall.filth = 0.0
 	for k in 2: var n := Node3D.new(); n.position = STANDS + TAPS[k]; n.scale = Vector3.ONE * SIZES[k]; add_child(n); _put("Tap", Vector3.ZERO, 0.0, true).reparent(n, false); _handles.append(n)
