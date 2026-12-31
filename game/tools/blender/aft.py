@@ -38,7 +38,7 @@ PAGES = {
     "slung": (2048, ["Sling", "SlingOpen", "SlingLeft", "SlingSmall", "SlingLeast"]),
     "hold": (4096, ["HoldBay0", "HoldBay1"]),
     "hold2": (4096, ["HoldBay2", "HoldBay3"]),
-    "ends": (4096, ["HoldHead", "HoldEnd", "ColdBank", "HoldRail"]),
+    "ends": (4096, ["HoldHead", "HoldEnd", "ColdBank", "ColdBankHurt", "HoldRail"]),
 }
 LW, LH, LL, STEP = 2.4, 2.4, 30.0, 1.5
 L = (1.31, 2.50, 0.50)  # the long way: half as wide as its plate is, how high, how it goes over into the roof
@@ -654,7 +654,7 @@ APART = 0.35  # how much further from the sleeping places the wall between is st
 STANDS = {"KettleMouth": [at(0, 0, -LL)], "AftPartition": [at(0, 0, 0.4)], "AftGate": [at(0, 0, -PLANT)]}
 
 # Each room stands far from the next, so that none hides or darkens another; and with each, what stands in it.
-ROOMS = [["KettleLong", "KettleMouth"], ["AftBeds", "AftPartition"], ["AftPlant", "AftGate"], ["Ticker2"], ["Tap"], ["Sling"], ["SlingOpen"], ["SlingLeft"], ["SlingSmall"], ["SlingLeast"], ["HoldBay0"], ["HoldBay1"], ["HoldBay2"], ["HoldBay3"], ["HoldHead"], ["HoldEnd"], ["ColdBank"], ["HoldRail"]]
+ROOMS = [["KettleLong", "KettleMouth"], ["AftBeds", "AftPartition"], ["AftPlant", "AftGate"], ["Ticker2"], ["Tap"], ["Sling"], ["SlingOpen"], ["SlingLeft"], ["SlingSmall"], ["SlingLeast"], ["HoldBay0"], ["HoldBay1"], ["HoldBay2"], ["HoldBay3"], ["HoldHead"], ["HoldEnd"], ["ColdBank"], ["ColdBankHurt"], ["HoldRail"]]
 
 
 def room(name):
@@ -667,7 +667,7 @@ def draw():
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/aft.json").read_text()).items()})
     made = [long_way(), mouth(), beds(), partition(), plant_room(), gate(), ticker(), kept(old.tap), sling("Sling", 0.51, 1.78, 1.0, 1), sling("SlingOpen", 0.51, 1.78, 0.60, 2), sling("SlingLeft", 0.55, 1.72, 0.79, 11), sling("SlingSmall", 0.44, 1.12, 1.0, 3), sling("SlingLeast", 0.39, 0.93, 0.70, 17, "kettle_cloth_new"),
-            *(hold_bay(k) for k in range(4)), hold_rail(), hold_head(), hold_end(), kept(old.bank, fibre="cold_plate")]
+            *(hold_bay(k) for k in range(4)), hold_rail(), hold_head(), hold_end(), kept(old.bank, fibre="cold_plate"), kept(lambda: old.bank("ColdBankHurt", True), fibre="cold_plate")]
     obs = [p.done() for p in made]
     put, back = shapes.TO_BLENDER, shapes.TO_BLENDER.inverted()
     for k, names in enumerate(ROOMS):

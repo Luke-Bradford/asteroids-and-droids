@@ -21,7 +21,7 @@ import kettle_aft as old
 from dray import buckle, fine, long_, normals, ribbon, spots, sweep
 from fit import Raw, collar, lay_over, loom, mark, nut, quilt, run, tray
 from mess import bolted, rime
-from parts import FACE, bezel, loft, moved, pierced, rounded, shell, skin
+from parts import FACE, bezel, curve, loft, moved, pierced, rounded, shell, skin
 from shapes import aim, at
 
 HW, FLOOR, ROOF, BAY = old.HW, old.FLOOR, old.ROOF, old.BAY
@@ -445,7 +445,7 @@ def lamps(p, bay):
     z = -BAY * 0.5 - 1.6
     for x in (-3.2, 3.2):
         hung = bay == 2 and x < 0
-        m = at(x + 0.55, ROOF - 2.55, z + 0.45, 24, 9, 31) if hung else at(x, ROOF - 0.28, z)
+        m = at(x + 1.35, ROOF - 1.75, z + 0.75, 38, -21, 34) if hung else at(x, ROOF - 0.28, z)
         loft(p, "cast_dark", m @ at(0, 0, 0, 0, -90), [(0.60, 2.60, 0.05, 0.0), (0.60, 2.60, 0.05, 0.02), (0.40, 2.40, 0.05, 0.16)], n=3)
         p.box("strip_dead", m @ at(0, -0.006, 0), (0.42, 0.012, 2.42), 0.002)
         for e in (-1, 1):
@@ -456,7 +456,7 @@ def lamps(p, bay):
         if hung:
             a, b = Vector((x - 0.10, ROOF - 0.06, z - 0.55)), m @ Vector((0, 0.16, -0.7))
             p.lathe("cast_dark", at(a.x, a.y + 0.03, a.z, 0, 180), [(0.075, 0), (0.075, 0.05), (0.03, 0.07), (0, 0.07)], 14)
-            p.pipe("cable", [a, a + Vector((0.02, -0.5, -0.05)), a + Vector((0.32, -1.0, -0.38)), a + Vector((0.10, -1.5, -0.62)), b + Vector((-0.28, 0.45, -0.20)), b], 0.013, 0.22, 7)
+            p.pipe("cable", curve([a, a + Vector((-0.10, -0.42, -0.10)), a + Vector((-0.42, -0.72, 0.25)), a + Vector((-0.20, -1.25, 0.62)), a + Vector((0.38, -1.12, 0.30)), b + Vector((-0.20, 0.16, -0.22)), b], 0.10), 0.013, 0.0, 7)
 
 
 BEAM = 1.35  # the beam along the roof: how far to the right of the middle
@@ -683,7 +683,7 @@ SAID = [[(UNDER, 3.4, -3.7, "stood1", 2.9, 4), (UNDER, 9.0, 0.6, "stood2", 3.3, 
 #: Blankets over holes: which side, u, v, how wide and high, turned how far, which.
 SEWN = [[(LEFT, 7.0, 4.3, 1.7, 1.2, 4, TAN), (LEFT, 2.6, -1.9, 1.1, 1.5, -6, GREY), (OVER, 9.9, -3.6, 1.3, 1.9, 3, TAN)],
         [(LEFT, 3.0, 6.9, 1.9, 1.5, -3, GREY), (LEFT, 4.6, 4.2, 1.2, 1.0, 7, TAN), (LEFT, 10.6, 5.9, 1.4, 2.1, 2, TAN), (OVER, 5.2, 4.3, 1.8, 1.3, -5, GREY), (UNDER, 4.0, 0.3, 1.5, 1.3, 8, TAN)],
-        [(LEFT, 4.2, -2.1, 2.1, 1.4, 3, GREY), (LEFT, 10.3, -2.9, 1.2, 1.2, -8, TAN), (LEFT, 11.2, -1.4, 0.9, 1.1, 4, "hold_cloth"), (OVER, 10.4, 4.6, 1.6, 2.2, 4, GREY), (RIGHT, 7.4, 3.0, 1.2, 0.9, -4, TAN)],
+        [(LEFT, 4.2, -2.1, 2.1, 1.4, 3, GREY), (LEFT, 11.3, -2.6, 1.0, 1.5, -4, TAN), (LEFT, 8.4, -1.3, 0.8, 1.0, 4, "hold_cloth"), (OVER, 10.4, 4.6, 1.6, 2.2, 4, GREY), (RIGHT, 7.4, 3.0, 1.2, 0.9, -4, TAN)],
         [(RIGHT, 5.2, 6.6, 2.0, 1.5, -4, TAN), (RIGHT, 10.9, 4.2, 1.6, 1.6, 6, GREY), (LEFT, 5.9, -3.1, 1.5, 1.3, 5, TAN), (LEFT, 12.2, -5.0, 1.2, 1.7, -3, GREY), (OVER, 11.0, 4.7, 1.9, 1.4, 5, TAN), (UNDER, 3.6, 5.3, 1.5, 1.8, 3, GREY)]]
 
 

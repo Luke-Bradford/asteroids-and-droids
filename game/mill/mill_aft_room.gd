@@ -20,6 +20,8 @@ const ASIDE := 1.14
 const HINGE := Vector2(0.85, -0.35)
 const HALF := 10.0
 const APART := 0.24
+## The cold plates that a block of ice went into once.
+const HURT: Array[int] = [2, 5]
 ## The half of each leaf that lies outermost once they are folded: with the plates on it that kept stones off, or most of them gone, or with a
 ## corner of itself gone too.
 const OUTER: Array[String] = ["GreatLeafOut", "GreatLeafTorn", "GreatLeafLoose", "GreatLeafBare", "GreatLeafBare", "GreatLeafMended", "GreatLeafTorn", "GreatLeafLoose"]
@@ -153,7 +155,7 @@ func _dark() -> void:
 
 ## The plates over each port, and the ice that comes to stand on both sides of every one.
 func _plated() -> void:
-	for k in MillAft.LEAVES: _put("ColdBank", _bank(k).origin, 0.0 if MillAft.side(k) < 0.0 else 180.0)
+	for k in MillAft.LEAVES: _put("ColdBankHurt" if k in HURT else "ColdBank", _bank(k).origin, 0.0 if MillAft.side(k) < 0.0 else 180.0)
 	_ice = Hall.ice().duplicate(); _ice.set_shader_parameter("bends", 0.03); _ice.set_shader_parameter("fogs", 0.6); _ice.set_shader_parameter("throws", 0.30); _ice.set_shader_parameter("white", 0.42)
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = _slab(); mm.instance_count = MillAft.LEAVES * PLATES * 2; _slabs.multimesh = mm; _slabs.material_override = _ice; _slabs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _slabs.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _slabs.visible = false; add_child(_slabs)
 

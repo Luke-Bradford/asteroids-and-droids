@@ -14,7 +14,7 @@ from PIL import Image
 TEXTURES, SIZE, WIDE = Path(__file__).resolve().parent.parent / "assets" / "textures", 2048, 3.0
 DOT = WIDE / SIZE
 rng = np.random.default_rng(31)
-high, sharp = np.zeros((SIZE, SIZE), np.float32), np.zeros((SIZE, SIZE), np.float32)
+high, sharp, taken = (np.zeros((SIZE, SIZE), np.float32) for _ in range(3))
 
 
 def cloud(cell):
@@ -53,7 +53,7 @@ for k in range(4):
 
 def fold(x, y, turn, long, wide, deep, twigs, whole=False):
     """What a hand makes that drags at stiff cloth: it wanders, gets deeper and shallower, throws off one or two of its kind to a side, and dies out.
-    `whole`: it begins as deep as it is, for it comes off another."""
+    `whole`: it begins as deep as it is, for it comes off another. Where one lies already the next one stops: cloth that is folded one way does not fold the other."""
     n = max(6, int(long / 0.02))
     ways = turn + np.cumsum(rng.normal(0, 0.055, n)) + 0.35 * np.sin(np.linspace(0, rng.uniform(2, 6), n) + rng.uniform(0, 6))
     path = np.cumsum(np.column_stack([np.cos(ways), np.sin(ways)]) * long / n, 0)
@@ -73,7 +73,9 @@ def fold(x, y, turn, long, wide, deep, twigs, whole=False):
         best[near], q[near], side[near] = d[near], (a + (b - a) * w)[near], (ex * py - ey * px)[near]
     fall = np.exp(-best / (wide * np.where(side > 0, 1.0, 0.5) * (0.45 + 0.55 * q) + 1e-6)) * q
     i, j = (np.arange(lo[1], hi[1]) + int(y / DOT)) % SIZE, (np.arange(lo[0], hi[0]) + int(x / DOT)) % SIZE
-    high[np.ix_(i, j)] -= (fall * deep).astype(np.float32)
+    there = np.ix_(i, j)
+    high[there] -= (fall * deep * (1 if whole else 1 - 0.9 * np.clip(taken[there] * 1.6, 0, 1))).astype(np.float32)
+    taken[there] = np.maximum(taken[there], (np.exp(-(best / (wide * 2.6)) ** 2) * q).astype(np.float32))
     for _ in range(twigs):
         k = int(n * rng.uniform(0.35, 0.75))
         fold(x + path[k, 0], y + path[k, 1], ways[k] + rng.choice((-1, 1)) * rng.uniform(0.35, 0.85), long * rng.uniform(0.25, 0.5), wide * 0.75, deep * much[k] * 0.8, int(rng.random() < 0.35), True)
@@ -85,7 +87,7 @@ for _ in range(13):
     for _ in range(rng.integers(3, 8)):
         fold(x + rng.normal(0, 0.20), y + rng.normal(0, 0.20), turn + rng.normal(0, 0.30), rng.uniform(0.25, 1.05), rng.uniform(0.012, 0.034), rng.choice((-1, 1, 1)) * rng.uniform(0.0025, 0.0080), rng.integers(0, 3))
 for _ in range(85):  # what is too stiff to crease only rolls
-    crease(rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi), rng.uniform(0.6, 1.9), rng.uniform(0.030, 0.075), rng.choice((-1, 1)) * rng.uniform(0.005, 0.013), rng.normal(0, 0.28), 0)
+    fold(rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi), rng.uniform(0.5, 1.5), rng.uniform(0.030, 0.070), rng.choice((-1, 1)) * rng.uniform(0.005, 0.013), 0)
 for _ in range(240):
     crease(rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi), rng.uniform(0.05, 0.26), rng.uniform(0.0050, 0.0120), rng.choice((-1, 1)) * rng.uniform(0.0002, 0.0011), rng.normal(0, 1.2), 0)
 high += cloud(128) * 0.010 + cloud(32) * 0.0016
