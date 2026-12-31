@@ -36,6 +36,24 @@ const HANDS: Array[String] = ["boards", "carried"]
 const DECKS: Array[int] = [2, 0, 3, 1, 0, 2, 1, 3, 2, 0, 1, 3]
 const LOWER := {-1.0: [0, 1, 5, 3, 0, 2, 4, 0, 5, 1, 7, 2], 1.0: [4, 2, 0, 1, 3, 5, 4, 6, 0, 2, 8, 3]}
 const UPPER := {-1.0: [0, 2, 4, 3, 5, 1, 0, 4, 2, 3, 6, 5], 1.0: [5, 3, 1, 2, 0, 4, 5, 1, 3, 2, 4, 0]}
+## The lift rail over the aisle, tools/blender/over.py: bay by bay the two girders, then the magnets between them; and at which frames it is stayed to
+## the wall. One joint is held by a clamp, the last bay stops against the girder over the door, and three magnets hang by their leads, others were taken.
+const RAIL := Vector2(MILL_X - 10.4, 14.0)
+const GIRDERS := {5: "BeltClamp", 11: "BeltEnd"}
+const MAGNETS := {3: "MagnetsLoose", 7: "MagnetsFew", 11: "MagnetsFew"}
+const STAYED: Array[int] = [3, 6, 9]
+## Where along it the boards lie that somebody lay on, by the first bridge; and its two ends, each with a stop.
+const BOARDS := 45.4
+const STOPS := {1.2: 0.0, 94.2: 180.0}
+## Which roof lies over each bay, and which way round; and what the slopes over the walls are, the left ones with their windows. Written out by hand:
+## cloth lost over the crane, plate let in by the far bridge, a hole that was closed, two shutters that stuck. Its pipes run through all of them.
+## tools/blender/over.py stands them the same way to see what of each can be seen.
+const ROOF := [["Crown", 0], ["CrownOld", 180], ["Crown", 180], ["CrownTorn", 0], ["Crown", 0], ["CrownOld", 0], ["Crown", 180], ["CrownNew", 0], ["CrownOld", 180], ["Crown", 0], ["CrownTorn", 180], ["Crown", 180]]
+const SLOPES := {-1.0: ["Cloth", "Window", "Shut", "Bare", "Window", "Window", "Patch", "Window", "Shut", "Cloth", "Window", "Solid"], 1.0: ["Solid", "Cloth", "Bare", "Cloth", "Solid", "Bare", "Cloth", "Solid", "Cloth", "Bare", "Solid", "Cloth"]}
+## Lamps up there that went out for good, whole or in part. None of them is one of those that light the hall.
+const SPENT := {-1.0: {2: "LightBarOut"}, 1.0: {7: "LightBarOut", 9: "LightBarOne"}}
+## The bays in which the crane's cable hangs gathered up on its wire.
+const GATHERED: Array[int] = [3, 4]
 ## The throat: the line through the middle of its rings, and where the two that stand clear of the wall are.
 const HOLD := Vector3(15.4, 4.5, MillGround.MOUTH)
 const BREAK := Vector3(11.4, 4.5, MillGround.MOUTH)
@@ -76,7 +94,7 @@ func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * (REST if powered else REST_DARK); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
-	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks"]: dress(Fitted.new(n, n))
+	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks", "over"]: dress(Fitted.new(n, n))
 	plain["MillBase"] = pieces["SeatPlain"]
 	for n: String in pieces: if n.begins_with("Mound") or n.begins_with("Spill") or n.begins_with("Drift"): plain[n] = _felt(pieces[n])
 	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
@@ -92,7 +110,8 @@ func _shell() -> void:
 		var z := (k + 0.5) * BAY
 		# tools/blender/decks.py: the plate is every bay's, what is let into it is one of four.
 		for n: String in ["Plate", "Deck%d" % DECKS[k]]: put(n, Vector3(0, 0, z)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		put("Crown", Vector3(0, 0, z))
+		put(ROOF[k][0], Vector3(0, 0, z), ROOF[k][1]); put("RoofPipes", Vector3(0, 0, z))
+		if k in GATHERED: put("Festoon", Vector3(15.0, 22.83, z))
 		for s: float in [-1.0, 1.0]:
 			if s > 0 and k == 5: group = "m_intake"; _small(Vector3(19.4, 4.5, z), Color(0.42, 0.80, 1.0), 3.0, 7.0); _small(Vector3(13.3, 5.2, z), Color(0.42, 0.80, 1.0), 2.6, 6.0); _small(Vector3(13.3, 1.2, z), Color(1.0, 0.80, 0.56), 1.2, 4.0)
 			if s > 0 or k not in WORKING: put(OUTWARD[k] if s > 0 and OUTWARD.has(k) else "WallDoor" if k in DOORS[s] else "WallLower%d" % LOWER[s][k], Vector3(s * 19.9, 0, z), -90 * s)
@@ -102,12 +121,14 @@ func _shell() -> void:
 			# The upper door, on the left at bay 7, and the flue at bay 2 need a wall with nothing running across it: 1 or 4.
 			# The landings' own strip of floor lies a hair under the platform's: they are lit apart, and in one plane they would shimmer.
 			put("WallUpper%d" % UPPER[s][k] if k > 0 else "LandingPort" if s < 0 else "LandingStar", Vector3(s * 19.9, 0.0 if k > 0 else -0.003, z), -90 * s); put("Runway", Vector3(s * 15.0, 22.83, z), 0 if s > 0 else 180)
-			var open := s < 0 and k in [1, 2, 4, 5, 7, 8, 10]
-			var slope := put("ShoulderWindow" if open else "ShoulderSolid", Vector3(s * 20.0, 19.0, z))
+			var slope := put("Shoulder" + SLOPES[s][k], Vector3(s * 20.0, 19.0, z))
 			# Up the slope, facing in and down.
 			var up := Vector3(-s * 8.0, 11.0, 0).normalized(); var along := Vector3(0, 0, s); slope.basis = Basis(along, up, along.cross(up))
 	put("EndWallOpen", Vector3(0, 0, BAYS * BAY - 0.4), 180)
 	for s: float in [-1.0, 1.0]: leaves.append(put("BlastLeaf", Vector3(0, 0, BAYS * BAY + 0.8), 180, true)); leaves[-1].scale.x = s
+	# One leaf is the other in a mirror. What is on one of them only goes with it: what was scraped and written on the left, the small door in the right.
+	var rubs := put("BlastRubs", Vector3.ZERO, 0, true); rubs.reparent(leaves[0], false); rubs.scale.x = -1.0
+	put("BlastWicket", Vector3.ZERO, 0, true).reparent(leaves[1], false)
 	# tools/blender/landing.py draws the wall behind the landing, what hangs on it, and the bay of hull at either end of it.
 	put("EndWall", Vector3(0, 0, 0.4), 0); put("LandingWall", Vector3(0, LEVEL, 0.6)); put("LandingFit", Vector3(0, LEVEL, 0))
 	# And under it what the mills wear out: tools/blender/mills.py.
@@ -131,9 +152,10 @@ func _walks() -> void:
 	# Bridges across, between the mills: under the ore belt with room to stand, a ladder down to each wall walk.
 	for z in BRIDGES:
 		var y := LEVEL + 3.4
-		for k in 8: put("Bridge", Vector3(-14.0 + k * 4.0, y, z)); put("Railing", Vector3(-14.0 + k * 4.0, y, z + 0.05), 180)
+		for k in 8: put("Bridge", Vector3(-14.0 + k * 4.0, y, z)); put("BridgeUnder", Vector3(-14.0 + k * 4.0, y, z)); put("Railing", Vector3(-14.0 + k * 4.0, y, z + 0.05), 180)
 		put("BridgeEnd", Vector3(16, y, z)); put("BridgeEnd", Vector3(-16, y, z + 1.62), 180)
 		for x: float in [-11.97, -2.87, 2.87, 11.97]: put("BridgeHanger", Vector3(x, y, z))
+		put("BridgeHead", Vector3(0, 0, z)); put("BridgeHead", Vector3(0, 0, z + 1.62), 180)
 	put("FlueDuct", Vector3(-3.95, 0, 18.2))
 
 
@@ -160,7 +182,7 @@ func _machines() -> void:
 	for z in MILLS:
 		group = "mill%d" % MILLS.find(z)
 		_seat(MILLS.find(z)); drums.append(put("MillDrum", Vector3(MILL_X, DRUM_UP, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, DRUM_UP, z)))
-	for k in BAYS: put("Belt", Vector3(MILL_X - 10.4, 14.0, (k + 0.5) * BAY))
+	_rail()
 	put("Feed", Vector3.ZERO)
 	group = "m_intake"; put("RingHold", Vector3(HOLD.x, 0, HOLD.z), -90); put("RingBreak", Vector3(BREAK.x, 0, BREAK.z), -90); put("Trunk", Vector3(19.9, 0, MillGround.MOUTH), -90); group = ""
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
@@ -199,6 +221,15 @@ func _machines() -> void:
 	for k in 4: _painted("F%d" % (k * 3 + 1), Vector3(-18.33, 5.3, (k * 3 + 1) * BAY), 90, 0.42)
 
 
+func _rail() -> void:
+	var at := func(z: float) -> Vector3: return Vector3(RAIL.x, RAIL.y, z)
+	for k in BAYS:
+		put(GIRDERS.get(k, "Belt"), at.call((k + 0.5) * BAY)); put(MAGNETS.get(k, "Magnets"), at.call((k + 0.5) * BAY))
+		if k > 0: put("RailHang", at.call(k * BAY))
+	for k in STAYED: put("RailSway", at.call(k * BAY))
+	put("RailPlank", at.call(BOARDS)); for z: float in STOPS: put("RailStop", at.call(z), STOPS[z])
+
+
 ## What of a heap a foot can feel: its bed and the great lumps on it, and not the hundreds of small stones.
 static func _felt(m: ArrayMesh) -> ArrayMesh:
 	var out := ArrayMesh.new()
@@ -231,7 +262,7 @@ func _lights() -> void:
 	for k in BAYS:
 		var bank: Array = []; var z := (k + 0.5) * BAY; group = "bank%d" % k
 		for s: float in [-1.0, 1.0]:
-			put("LightBar", Vector3(s * 9.0, 26.0, z))
+			put(SPENT[s].get(k, "LightBar"), Vector3(s * 9.0, 26.0, z))
 			if (k + int(s > 0)) % 2 == 0: continue
 			var l := SpotLight3D.new(); l.position = Vector3(s * 9.0, 25.8, z); l.rotation_degrees.x = -90; l.spot_angle = 47; l.spot_range = 34; l.spot_attenuation = 0.7; l.spot_angle_attenuation = 1.4; l.light_color = Color(1.0, 0.90, 0.76); l.light_energy = 34.0; l.light_volumetric_fog_energy = 0.7; l.light_specular = 0.3; l.shadow_enabled = true; l.shadow_normal_bias = 3.0; l.shadow_blur = 2.0; l.light_size = 0.3; l.visible = powered; hang(l); bank.append(l)
 		banks.append(bank)
