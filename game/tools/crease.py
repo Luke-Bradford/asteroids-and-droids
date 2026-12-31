@@ -50,14 +50,14 @@ for k in range(4):
                 a, b = 0.375 + k * 0.75 + rng.normal(0, 0.012), n * 0.75 + 0.375 + rng.normal(0, 0.05)
                 crease(*((b, a) if turn == 0 else (a, b)), turn + rng.normal(0, 0.015), rng.uniform(0.5, 1.0), rng.uniform(0.010, 0.020), rng.choice((-1, 1)) * rng.uniform(0.0015, 0.0034), rng.normal(0, 0.02), rng.uniform(0, 0.9))
 # And how it was drawn tight, trodden on, and let go: they come in sheaves, each lot roughly one way.
-for _ in range(30):
+for _ in range(17):
     x, y, turn = rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi)
     for _ in range(rng.integers(4, 11)):
         crease((x + rng.normal(0, 0.16)) % WIDE, (y + rng.normal(0, 0.16)) % WIDE, turn + rng.normal(0, 0.22), rng.uniform(0.18, 0.95), rng.uniform(0.013, 0.038),
                rng.choice((-1, 1, 1)) * rng.uniform(0.0022, 0.0075), rng.normal(0, 0.55), rng.choice((0, 0, 0, 0, 0.5)))
 for _ in range(110):  # what is too stiff to crease only rolls
     crease(rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi), rng.uniform(0.6, 1.9), rng.uniform(0.030, 0.075), rng.choice((-1, 1)) * rng.uniform(0.005, 0.013), rng.normal(0, 0.12), 0)
-for _ in range(620):
+for _ in range(240):
     crease(rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi), rng.uniform(0.05, 0.26), rng.uniform(0.0050, 0.0120), rng.choice((-1, 1)) * rng.uniform(0.0002, 0.0011), rng.normal(0, 1.2), 0)
 high += cloud(128) * 0.010 + cloud(32) * 0.0016
 weave = rng.normal(0, 1, high.shape).astype(np.float32)
@@ -66,6 +66,8 @@ weave = (weave + np.roll(weave, 1, 0) + np.roll(weave, 1, 1)) * 0.00006
 k = np.arange(SIZE)
 threads = np.maximum(*np.meshgrid(*(np.where(k % 8 == 0, 1.0, np.where(k % 8 == 1, 0.55, 0.0)) * (0.75 + 0.25 * rng.random(SIZE)) for _ in "xy"))).astype(np.float32)
 weave += threads * 0.00016
+# No yarn is as thick all along as it was spun: short darker and paler runs, along it and across.
+runs = np.repeat(rng.normal(0, 1, (SIZE, SIZE // 16)), 16, 1) + np.repeat(rng.normal(0, 1, (SIZE // 16, SIZE)), 16, 0)
 
 
 def save(name, high, dot, tone, rough, shade):
@@ -92,14 +94,17 @@ def soft(a, r):
 low = np.clip((soft(soft(high, 9), 9) - high) / 0.0022, -1, 1)  # how far down in a crease it is
 dirt = np.clip(low, 0, 1) ** 1.2
 crack = sharp * np.clip(0.4 + cloud(16) * 2.4, 0, 1)
-tone = 176 * (1 + cloud(256) * 0.16 + cloud(64) * 0.10 + cloud(16) * 0.08 + cloud(8) * 0.09 + rng.normal(0, 0.022, high.shape)) * (1 - 0.20 * dirt) * (1 + 0.09 * np.clip(-low, 0, 1)) * (1 + 0.075 * threads) + crack * 22
+tone = 172 * (1 + cloud(256) * 0.15 + cloud(64) * 0.10 + cloud(16) * 0.08 + cloud(8) * 0.09 + runs * 0.034) * (1 - 0.09 * dirt) * (1 + 0.04 * np.clip(-low, 0, 1)) * (1 + 0.11 * threads) + crack * 22
 rough = 158 + cloud(64) * 50 + cloud(8) * 18 + dirt * 26 + crack * 40 - np.clip(-low, 0, 1) * 22
 save("kt_crease", high + weave, DOT, np.dstack([tone, tone * (0.992 - 0.02 * dirt), tone * (0.975 - 0.05 * dirt)]), rough, 254 - dirt * 90)
 
 # Paint, and what has hit it.
 DOT = 1.6 / SIZE
 high, bare, lip = cloud(8) * 0.00010 + cloud(64) * 0.0011, np.zeros((SIZE, SIZE), np.float32), np.zeros((SIZE, SIZE), np.float32)
-for x, y, r in zip(rng.uniform(0, SIZE, 26000), rng.uniform(0, SIZE, 26000), np.minimum(0.00055 * rng.power(2.5, 26000) ** -1.0, 0.0065)):
+thick = np.clip(cloud(256) * 2.6 + cloud(128) * 1.6 + 0.25, 0.03, 1)  # they come in showers
+for x, y, r in zip(rng.uniform(0, SIZE, 26000), rng.uniform(0, SIZE, 26000), np.minimum(0.00055 * rng.power(2.3, 26000) ** -1.0, 0.0080)):
+    if rng.random() > thick[int(y), int(x)]:
+        continue
     reach = int(r * 2.4 / DOT) + 2
     k = np.arange(-reach, reach + 1)
     d = np.hypot(*np.meshgrid(k - x % 1, k - y % 1)) * DOT / r

@@ -3652,7 +3652,7 @@ def blown(seed=5, size=1150):
     n = noise(size, size, 60) * 0.6 + noise(size, size, 9, 2) * 0.4
     pale = np.clip(ray * 1.1 + np.clip((0.26 - r) / 0.10, 0, 1) + (n - 0.5) * 0.9 * (r < 0.8), 0, 1) * np.clip((0.97 - r) / 0.2, 0, 1)
     bare = np.clip((np.clip((0.20 - r) / 0.12, 0, 1) + ray * 0.35 + (n - 0.62) * 2.2) * 3 - 1.1, 0, 1) * (r < 0.62)
-    col = np.array([188, 190, 188], np.float32) * (1 - bare[..., None]) + np.array([104, 107, 109], np.float32) * bare[..., None]
+    col = np.array([146, 147, 143], np.float32) * (1 - bare[..., None]) + np.array([104, 107, 109], np.float32) * bare[..., None]
     col *= (0.86 + 0.28 * n)[..., None]
     hole = np.clip((0.036 + 0.006 * np.sin(a * 5) - r) * 120, 0, 1)[..., None]
     col = col * (1 - hole) + np.array([14, 14, 15], np.float32) * hole
@@ -3712,6 +3712,7 @@ def kettle_out():
     yield "hatch_h1", plate(["Dish cable", "Pull 11, 12"], paper, BLACK, 52, "HEAD 1", much=0.24)
     yield "hatch_h2", plate(["Mess drain"], paper, BLACK, 52, "HEAD 2", much=0.3)
     yield "hatch_w", plate(["Plant, cold side", "Two hands. It kicks."], paper, BLACK, 52, "WAIST 4", much=0.3)
+    yield "hatch_b", plate(["Leaf gear", "By hand first, then"], paper, BLACK, 52, "HOLD", much=0.3)
     yield "scale", scaled_strip()
     yield "fill", plate(["WATER ONLY", "Shut by hand. Cap on."], paper, BLACK, 44, much=0.30)
     yield "hatch3", plate(["Heater 2", "Splice B"], paper, BLACK, 52, "LONG WAY 3", much=0.24)

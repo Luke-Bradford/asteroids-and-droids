@@ -13,6 +13,10 @@ const HANGS := 70.0
 const GLOW := Color(1.0, 0.70, 0.44)
 ## Where the ship's own lance is, that it comes from.
 const LANCE := Vector3(30, 14, 44)
+## Where the light the tent throws back seems to come from, how far it goes, and how much of it there is.
+const TENT := Vector3(124.0, 4.0, MID + 6.0)
+const TENT_REACH := 26.0
+const TENT_THROWS := 0.8
 const MID := MillLongWay.MID
 
 var game: MillGame
@@ -52,6 +56,8 @@ func _build() -> void:
 		var n := MillAftRoom.hinge(k); _all.add_child(n); var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, near, true); var far := Node3D.new(); far.position = Vector3(0, 0, MillAftRoom.HALF); near.add_child(far); _put(MillAftRoom.OUTER[k], Vector3.ZERO, far, true); _leaves.append([near, far, n]); _was.append(-1.0)
 	hall.filth = was; hall.aired = true
 	var way := (MillKettle.LIES.inverse() * (LANCE - MillKettle.PLACE)).normalized(); _lamp = SpotLight3D.new(); _lamp.position = MillKettle.PORCH + way * HANGS; _lamp.basis = Basis.looking_at(-way); _lamp.spot_range = HANGS * 1.5; _lamp.spot_angle = rad_to_deg(atan(MillKettle.LIT * 1.15 / HANGS)); _lamp.spot_angle_attenuation = 0.35; _lamp.spot_attenuation = 0.2; _lamp.light_color = GLOW; _lamp.light_energy = 5.0; _lamp.light_specular = 0.3; _lamp.shadow_enabled = game.settings.quality > 0; _all.add_child(_lamp)
+	# The torn tent stands in the sun, forty metres of pale cloth, right before the end of her hold that has none: that is what lights it.
+	var pale := OmniLight3D.new(); pale.position = TENT; pale.omni_range = TENT_REACH; pale.omni_attenuation = 0.7; pale.light_color = Color(1.0, 0.95, 0.86); pale.light_energy = TENT_THROWS; pale.light_specular = 0.0; pale.light_volumetric_fog_energy = 0.0; _all.add_child(pale)
 	_solids(); _built = true
 
 

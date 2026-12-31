@@ -248,13 +248,13 @@ def lay_over(p, where, name, high, fine=0.25, lift=0.004, reach=0.4, tree=None):
                 l[p.marked].uv = (u0 + (u1 - u0) * a / nu, v0 + (v1 - v0) * b / nv)
 
 
-def rod(p, mat, a, b, r, sides=10, eye=None):
-    """A strut with a fork at each end: it is pinned, so that it is only ever pulled or pushed."""
+def rod(p, mat, a, b, r, sides=10, eye=10):
+    """A strut with a fork at each end, of `eye` sides: it is pinned, so that it is only ever pulled or pushed."""
     a, b = Vector(a), Vector(b)
     way = (b - a).normalized()
     p.tube(mat, a + way * r * 2.0, b - way * r * 2.0, r, sides)
     for c, d in ((a, way), (b, -way)):
-        p.lathe("kt_steel", aim(c, c + d * 0.01), [(0, -r * 0.6), (r * 0.62, -r * 0.6), (r * 0.62, r * 1.7), (r * 1.18, r * 2.2), (r * 1.18, r * 3.8), (r, r * 4.0)], 10)
+        p.lathe("kt_steel", aim(c, c + d * 0.01), [(0, -r * 0.6), (r * 0.62, -r * 0.6), (r * 0.62, r * 1.7), (r * 1.18, r * 2.2), (r * 1.18, r * 3.8), (r, r * 4.0)], eye)
 
 
 def turned_back(on, lo, much, u, s, out, back=0.0, bow=0.42, k=0):
@@ -275,6 +275,28 @@ def turned_back(on, lo, much, u, s, out, back=0.0, bow=0.42, k=0):
 GAP = 0.040
 
 
+def fray(p, mat, us, hem, many, least, most, wide=0.011, seed=0, sag=0.5):
+    """What is left along a torn edge: threads of it and narrow strips, stiff now, each going on a little way as it hung last. `hem(u)`: a place on the edge,
+    and one a little way back in the cloth."""
+    r = random.Random(seed * 13 + 5)
+    for _ in range(many):
+        i, t = r.randrange(len(us) - 1), r.random()
+        u = us[i] + (us[i + 1] - us[i]) * t
+        (c, back), (d, _) = hem(u), hem(u + 0.02)
+        way, side = (c - back).normalized(), (d - c).normalized()
+        out = side.cross(way).normalized()
+        long, w = least + (most - least) * r.random() ** 2, wide * r.uniform(0.4, 1.9)
+        lean, bend, turn = r.uniform(-0.7, 0.7), r.uniform(-1, 1) * sag, r.uniform(-0.9, 0.9)
+        rows = []
+        for k in range(4):
+            q = k / 3
+            e = (side * math.cos(turn * q) + out * math.sin(turn * q)) * w * (1 - 0.75 * q)
+            m = c - way * 0.012 + (way + side * lean * q) * long * q + out * bend * long * q * q
+            rows.append((m - e, m + e))
+        for turned in (False, True):
+            lay(p, mat, [0, 1], [0, 1, 2, 3], lambda i, j: rows[j][i] + out * (0.0012 if turned else 0.0), None, turned, flat=lambda i, j: (i * w * 2, j * long / 3))
+
+
 class Wrapped:
     """A round of rings with cloth on it, laced along one line: `seam` metres round. `opened`: between which rings the lacing has let go, and how far
     the cloth has come away there. `gone`: other runs of the cord that are missing: (bay, first eyelet, last)."""
@@ -291,17 +313,19 @@ class Wrapped:
         hang = math.sin(math.pi * min(1.0, max(0.0, (u - a) / (b - a))))
         v = min((s - self.seam) % full, (self.seam - s) % full)
         q = 0.030 / (1 + (d / 0.085) ** 2) - hang * (self.sag + self.sag * 0.6 * noise.noise(Vector((seed * 5.1, s * 0.5, 7)))) + rough(u, s, seed, 1.6) * self.rough * hang ** 0.6
-        # From the ring the pull goes out into the cloth in small gathers, and from every eyelet too.
-        q += 0.0055 * math.sin(s * 19 + 3 * noise.noise(Vector((s * 1.3, seed, 1)))) * math.exp(-max(0.0, d - 0.05) / 0.20) * min(1.0, d / 0.09)
+        # From the ring the pull goes out into the cloth in folds, some a hand long and some half way over; and from every eyelet too.
+        fold = 1 - abs(math.sin(s * 9.5 + 2.2 * noise.noise(Vector((s * 0.9, seed, 1))) + 1.4 * (u - a)))
+        far = 0.10 + 0.55 * max(0.0, noise.noise(Vector((s * 1.6, seed * 2.3, 4 if u - a < b - u else 8))) + 0.25)
+        q += 0.030 * (fold ** 2 - 0.3) * math.exp(-max(0.0, d - 0.05) / far) * min(1.0, d / 0.09)
         return q + 0.0100 * math.cos(math.tau * (u - a) / 0.32) * math.exp(-v / 0.13) * min(1.0, d / 0.1)
 
-    def cloth(self, p, bays, around=112, there=None, cuts=(), rows=18):
+    def cloth(self, p, bays, around=136, there=None, cuts=(), rows=18):
         """The cloth of these bays, what is under it, and its lacing. `there`, `cuts`: see lay; places (u, s) that have to be corners of it."""
         on, full, seam = self.on, self.on.full, self.seam
         for k in bays:
             a, b = self.rings[k], self.rings[k + 1]
             wide = self.opened.get(k, 0.0)
-            us = spread(a, b, 34 if wide else rows, 0.62)
+            us = spread(a, b, 40 if wide else rows, 0.62)
             for c, _ in cuts:
                 if a < c < b:
                     us[min(range(1, len(us) - 1), key=lambda i: abs(us[i] - c))] = c
@@ -321,10 +345,13 @@ class Wrapped:
             if wide:  # its back shines, and under it sheet on sheet, each come away a little less
                 near = [s for s in ss if s < lo + wide * 1.5]
                 lay(p, "kt_foil", us, near, lambda u, s: lie(u, s, 0.004), turned=True)
-                for n, share in enumerate((0.80, 0.62, 0.45, 0.30)):
-                    page = lambda u, s, back=0.0, n=n, share=share: lie(u, s, back, 0.012 + 0.009 * n, share * (1 + 0.10 * noise.noise(Vector((u * 5, n * 3.0, k)))), 0.42 * share)
+                for n, share in enumerate((0.86, 0.74, 0.48, 0.40, 0.18)):
+                    page = lambda u, s, back=0.0, n=n, share=share: lie(u, s, back, 0.012 + 0.009 * n, share * (1 + 0.30 * noise.noise(Vector((u * 1.5, n * 3.7, k))) + 0.07 * noise.noise(Vector((u * 6, n * 3.0, k)))), 0.42 * share)
+                    hem_ = lambda u, page=page: (page(u, lo), page(u, lo + 0.03))
+                    fray(p, "kt_foil" if n % 2 else "kt_scrim", us[3:-3], hem_, 7, 0.02, 0.10, seed=k * 9 + n)
                     lay(p, "kt_foil" if n % 2 else "kt_scrim", us, near, page)
                     lay(p, "kt_foil", us, near, lambda u, s: page(u, s, 0.003), turned=True)
+                fray(p, "kt_cloth", us[3:-3], lambda u: (lie(u, lo), lie(u, lo + 0.03)), 26, 0.03, 0.22, seed=k)
             # What shows in the lacing, and where it is open: the next sheet, that shines.
             m = 17 if wide else 7
             crushed = lambda u, s: on(u, s, self.off(u, s, k) - (0.066 if wide else 0.030) + 0.012 * noise.noise(Vector((u * 5, s * 5, k))) + 0.008 * noise.noise(Vector((u * 13, s * 13, k))))
@@ -553,7 +580,7 @@ def barrel(p, mat, x, y, z, long, rad, dome, sides=88, welds=(0.5,), way=1):
                 c = rows[j][k].co + (rows[j][k].co - (m @ Vector((0, long / 2, 0)))) * 0.2
                 face((rows[j][k], rows[j + 1][k], rows[j + 1][i], rows[j][i]), [on(k, j + 1), on(k, j + 2), on(i, j + 2), on(i, j + 1)], c)
     for t in (dome, *(dome + (long - 2 * dome) * w for w in welds), long - dome):
-        p.lathe("kt_weld", m @ at(0, t, 0), [(rad - 0.002, -0.016), (rad + 0.004, -0.010), (rad + 0.006, 0.0), (rad + 0.004, 0.010), (rad - 0.002, 0.016)], sides * 5 // 7)
+        p.lathe("kt_weld", m @ at(0, t, 0), [(rad - 0.002, -0.021), (rad + 0.005, -0.012), (rad + 0.008, 0.0), (rad + 0.005, 0.012), (rad - 0.002, 0.021)], sides * 5 // 7)
     for t, s in ((-0.004, -1), (long + 0.004, 1)):  # the middle of each dome is a plate, where the liner was drawn in
         r = 0.095 * rad
         p.lathe("kt_alu", m @ at(0, t, 0), [(r, -0.05 * s), (r, 0.010 * s), (r - 0.02, 0.018 * s), (0.11, 0.018 * s), (0.11, 0.07 * s), (0.09, 0.08 * s), (0, 0.08 * s)][::s], 30)
@@ -650,7 +677,7 @@ def tank_things(p, n, x, side, tree):
         p.pipe("kt_steel", arc(dx, 0.052), 0.005, 0.0, 6)
     lay_over(p, m @ at(0.16, 0, 0) @ at(0, 0, 0, 0, 0, 0 if side > 0 else 180), "scale", 1.20, 0.3, 0.004, 0.3, tree)
     # Its number, as high as somebody standing by it.
-    lay_over(p, on_tank(c, deg(14), 9.7 if x < 10 else 3.5) @ at(0, 0, 0, 0, 0, 0 if side > 0 else 180), "n%d" % n, 1.35, 0.25, 0.004, 0.4, tree)
+    lay_over(p, on_tank(c, deg(40 if x < 10 else 14), 9.7 if x < 10 else 3.5) @ at(0, 0, 0, 0, 0, 0 if side > 0 else 180), "n%d" % n, 1.35, 0.25, 0.004, 0.4, tree)
 
 
 def tanks(only=None):
@@ -789,9 +816,19 @@ def porch():
         for k in range(15):
             for y in (y0 + 0.055, y1 - 0.055):
                 nut(p, at(-2.10 + k * 0.30, y, z + 0.025, 0, FACE), 0.0085, "kt_steel")
+    # The recess behind the hole has a back, a roof and a floor: what is seen past the wall with the hatch in it.
+    pierced(p, "kt_plate", at(0, 1.20, -0.045), rounded(4.16, 3.66, 0.05, 3), [moved(rounded(2.78, 2.70, 0.50, 7), 0, 0.12)], 0.030, 0)
+    for y, face in ((2.955, 1), (-0.52, -1)):
+        shell(p, "kt_plate", at(0, y, 0.46, 0, 90 * face), (4.16, 1.02, 0.030), 0.02, 0.004)
+        for x in (-1.2, -0.4, 0.4, 1.2):
+            nut(p, at(x, y - 0.015 * face, 0.10), 0.010, "kt_steel")
+    for s in (-1, 1):
+        shell(p, "kt_plate", at(s * 2.04, 1.20, 0.46, -90 * s), (1.02, 3.60, 0.030), 0.02, 0.004)
+        for y in (0.4, 1.4, 2.35, 2.82):
+            nut(p, at(s * 1.66, y, -0.030, 0, FACE), 0.010, "kt_steel")
     mark(p, at(0, 3.57, z + 0.026), "kettle", 0.36)
     shell(p, "kt_black", at(0, -0.79, z + 0.032), (3.0, 0.15, 0.014), 0.02, 0.004)
-    mark(p, at(-1.75, -1.00, z + 0.026), "line", 0.085)
+    mark(p, at(-0.95, -1.00, z + 0.026), "line", 0.085)
     for s in (-1, 1):
         lamp(p, s * 2.0, 3.62, z + 0.025, s)
     # The cloth, two breadths to a side, laced where they meet; and the lockers it is cut out round.
@@ -1072,6 +1109,9 @@ def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36):
                 c = v - tear * near * (ragged(u, seed * 9 + k) * 1.1 + more)
                 curl = near ** 2.2 * (0.42 + 0.55 * noise.noise(Vector((u * 0.9, seed + k * 2.0, 3)))) + near * 0.07 * math.sin(u * 5 + k)
             return on(u, c, off(u, c, k) + curl - deep - back)
+        if tear:
+            end = lo if tear < 0 else hi
+            fray(p, "kt_cloth", us[1:-1], lambda u: (lie(u, end), lie(u, end - tear * 0.10)), 34, 0.08, 0.55, 0.030, seed * 11 + k)
         there = lambda u, v: not any(abs(u - q) < 1.36 and abs(v - PORT[2]) < 0.96 for q in holes)
         lay(p, "kt_crate" if (k * 7 + seed) % 11 else "kt_crate_new", us, vs, lie, there)
         if tear:
@@ -1142,6 +1182,18 @@ def hold():
     # Her name, on the side the ship lies on, on whole cloth between two of the frames; and what grit and sun left.
     tree = BVHTree.FromBMesh(p.bm)
     lay_over(p, at(75.5, -5.1, MID + SIDE), "name", 2.05, 0.30, 0.012, 0.8, tree)
+    # How one got up her: a line of grabs beside a frame, on each side; a small hatch at the foot of it; and which bay it is.
+    for s in (1, -1):
+        for bay in (0, 1, 2, 3):
+            x = min(54.5 + BAY * (bay + (0 if s > 0 else 1)), X1 - 0.7) + s * 1.22
+            m = at(x, 0, MID + s * SIDE, 0 if s > 0 else 180)
+            lay_over(p, m @ at(0.95, -4.35, 0), "n%d" % (bay + 1), 0.55, 0.2, 0.010, 0.5, tree)
+            if bay % 2 == (0 if s > 0 else 1):
+                for i in range(47):
+                    y = FOOT + 0.45 + i * 0.35
+                    a, b, c, d = (m @ Vector(q) for q in ((-0.19, y, -0.10), (-0.19, y, 0.17), (0.19, y, 0.17), (0.19, y, -0.10)))
+                    p.tube("kt_rail", a, b, 0.012, 5), p.tube("kt_rail", m @ Vector((-0.20, y, 0.165)), m @ Vector((0.20, y, 0.165)), 0.0135, 6), p.tube("kt_rail", c, d, 0.012, 5)
+                hand_hatch(p, m @ at(0.95, -5.25, 0.045), "hatch_b")
     r = random.Random(4)
     for k in range(9):
         x, y = r.uniform(56, 109), r.uniform(-6, 0)
@@ -1172,12 +1224,12 @@ def stands(p, x, s, z, y0, y1):
         p.tube("kt_strut", (x + d, y0 - 0.14, far), (x + d, y1 + 0.14, far), 0.095, 14)
         for k, y in enumerate(ys):
             if y < TOP + 0.3:
-                rod(p, "kt_strut", (x + d, y, z - s * 0.02), (x + d, y, far - s * 0.09), 0.050)
+                rod(p, "kt_strut", (x + d, y, z - s * 0.02), (x + d, y, far - s * 0.09), 0.050, eye=6)
                 p.box("kt_alu", at(x + d, y, z - s * 0.02), (0.26, 0.26, 0.05), 0.006)
             if k < n and ys[k + 1] < TOP + 0.3:
                 a, b = ((z, far), (far, z))[k % 2]
                 p.tube("kt_strut", (x + d, y, a), (x + d, ys[k + 1], b), 0.036, 8)
-            p.lathe("kt_steel", at(x + d, y, far), [(0.095, -0.085), (0.112, -0.080), (0.112, 0.080), (0.095, 0.085)], 14)
+            p.lathe("kt_steel", at(x + d, y, far), [(0.095, -0.085), (0.112, -0.080), (0.112, 0.080), (0.095, 0.085)], 10)
     for k, y in enumerate(ys):
         p.tube("kt_strut", (x - 0.55, y, far), (x + 0.55, y, far), 0.050, 10)
         if k < n:
@@ -1194,15 +1246,18 @@ def rag(p, r, a, b, down, out, long, n=12, rows=16, mat="kt_foil"):
     us = [k / rows for k in range(rows + 1)]
     for v0, v1 in zip(cuts, cuts[1:]):
         m = max(3, round(n * (v1 - v0)))
-        end, own, drift, lean = r.uniform(0.5, 1.0), curl * r.uniform(0.75, 1.3), r.uniform(-0.12, 0.12), r.uniform(-0.18, 0.18)
+        end, own, drift, lean, twist = r.uniform(0.36, 1.0), curl * r.uniform(0.6, 1.5), r.uniform(-0.12, 0.12), r.uniform(-0.18, 0.18), r.uniform(-1.9, 1.9)
 
-        def spot(w, u, off=0.0, v0=v0, v1=v1, end=end, own=own, drift=drift, lean=lean):
+        def spot(w, u, off=0.0, v0=v0, v1=v1, end=end, own=own, drift=drift, lean=lean, twist=twist):
             free = max(0.0, u - 0.12)
-            v = v0 + (v1 - v0) * (0.5 + (w - 0.5) * (1 - 0.30 * free))
+            thin = (1 - 0.30 * free) * (1 - 0.82 * max(0.0, (u - 0.62) / 0.38) ** 1.4)  # it tore to a point, and not across
+            v = v0 + (v1 - v0) * 0.5
             u = u * end * (1 + lean * (w - 0.5) + 0.05 * noise.noise(Vector((v * 23, t[1], 0))))
             turn, far = u * own, u * long
-            q = a.lerp(b, v) + side * drift * far * u + down * far * math.cos(turn * 0.8) + out * far * math.sin(turn)
-            lie = 0.10 * noise.noise(Vector((v * wide * 0.9, far * 0.35, t[4]))) + 0.035 * noise.noise(Vector((v * wide * 2.6, far * 0.9, t[2])))
+            half, roll = (w - 0.5) * (v1 - v0) * wide * thin, twist * free * free
+            q = a.lerp(b, v) + side * (drift * far * u + half * math.cos(roll)) + out * half * math.sin(roll) + down * far * math.cos(turn * 0.8) + out * far * math.sin(turn)
+            v += (v1 - v0) * (w - 0.5)
+            lie = 0.12 * noise.noise(Vector((v * wide * 0.9, far * 0.35, t[4]))) + (0.035 + 0.05 * free) * noise.noise(Vector((v * wide * 2.6, far * 0.9, t[2])))
             return q + out * (lie * min(1.0, u * 4) + 0.22 * (w - 0.5) ** 2 * free + off)
         ss = [k / m for k in range(m + 1)]
         sheet = lambda w, u: (w * wide * (v1 - v0), u * long)
@@ -1222,8 +1277,8 @@ def frames():
                 a, b = X0 + (X1 - X0) * k / 8, X0 + (X1 - X0) * (k + 1) / 8
                 p.box("kt_alu", at((a + b) / 2, y - math.copysign(0.10, y), MID + s * (SIDE + 0.075)), (b - a - 0.012, 0.26, 0.030), 0.006)
                 p.box("kt_alu", at((a + b) / 2, y + math.copysign(0.075, y), MID + s * (SIDE - 0.09)), (b - a - 0.012, 0.030, 0.36), 0.006)
-                for i in range(9):
-                    bolt(p, at(a + (b - a) * (i + 0.5) / 9, y - math.copysign(0.13, y), MID + s * (SIDE + 0.09), 0, FACE * s), 0.018, "kt_steel")
+                for i in range(6):
+                    bolt(p, at(a + (b - a) * (i + 0.5) / 6, y - math.copysign(0.13, y), MID + s * (SIDE + 0.09), 0, FACE * s), 0.018, "kt_steel")
         for x, d in ((X0, -1), (X1, 1)):
             p.box("kt_alu", at(x + d * 0.075, cy, MID + s * (SIDE - 0.10)), (0.030, tall, 0.26), 0.006)
             p.box("kt_alu", at(x - d * 0.09, cy, MID + s * (SIDE + 0.075)), (0.36, tall, 0.030), 0.006)
@@ -1402,7 +1457,7 @@ def tent():
         x, y, z = pts[-1]
         p.lathe("kt_steel", aim(pts[-1], Vector(pts[-1]) * 2 - Vector(pts[-2])) @ at(0, -(Vector(pts[-1]) - Vector(pts[-2])).length / 2, 0), [(0.115, -0.06), (0.15, -0.05), (0.15, 0.05), (0, 0.09)], 14)
     # The cloth: whole near the neck, in tatters farther out. It hangs in between, for nothing pulls it any way; and it is laced to the ribs, where it is.
-    n, rows = 30, 34
+    n, rows = 30, 26
     for k in range(many):
         q = (k + 1) % many
         least = min(ends[k], ends[q])
@@ -1609,25 +1664,60 @@ LEAF_IN = {"fibre": "kt_fin", "ceramic": "kt_plate", "tan": "kt_shield", "copper
 
 def leaves():
     """What she shed her heat with. Their shape and how they turn are of the hold (kettle_aft.py): here they get what they are painted with, and the plates
-    that kept stones off them their screws, their stiffening and what the stones did."""
+    that kept stones off them their screws, their stiffening, what the stones did, and how each of them gave way."""
     done = [kept(lambda: kettle_aft.leaf(), **LEAF_IN).done()]
     for n, (name, (whole, covers, snapped)) in enumerate(OUTER.items()):
-        p, r = kept(lambda: kettle_aft.leaf(name, whole, sorted(covers), snapped), **LEAF_IN), random.Random(70 + n)
+        fast = {q for q in covers if (q[0] * 3 + q[1]) % 7 != 2}
+        p, r = kept(lambda: kettle_aft.leaf(name, whole, sorted(fast), ()), **LEAF_IN), random.Random(70 + n)
         tree = BVHTree.FromBMesh(p.bm)
         for i, j in sorted(covers):
             x, z = (i - 1.5) * PITCH, 0.15 + (j + 0.5) * PITCH
-            if (i * 3 + j) % 7 == 2:  # that one hangs by its last screw
+            if (i, j) not in fast:  # that one lost its screws along one edge, and was bent up from there
+                bent_plate(p, r, x, z, r.choice(((1, 0), (-1, 0), (0, 1))), 1.0, r.uniform(0.30, 0.75))
                 continue
             for a in (-1, 1):
                 for b in (-1, 1):
                     c = at(x + a * 0.99, 0.165, z + b * 0.99)
                     p.lathe("kt_steel", c, [(0.050, 0), (0.050, 0.004), (0.030, 0.010), (0.030, 0.022), (0, 0.022)], 8)
-            for b in (-0.5, 0.5):  # pressed, so that it does not drum
+            for b in (-0.5, 0.5) if (i * 5 + j * 3 + n) % 4 else ():  # pressed, so that it does not drum; some are of a later make, and flat
                 shell(p, "kt_shield", at(x, 0.167, z + b * 0.86, 0, -90), (1.66, 0.34, 0.012), 0.16, 0.005)
             if r.random() < 0.55:
                 lay_over(p, at(x + r.uniform(-0.4, 0.4), 0.165, z + r.uniform(-0.4, 0.4), 0, -90) @ at(0, 0, 0, 0, 0, r.uniform(0, 360)), "pits%d" % r.randint(1, 3), r.uniform(0.9, 1.5), 0.35, 0.004, 0.3, tree)
+        for (i, j), (a, b) in snapped[::2]:  # the others went whole, and left their screws
+            bent_plate(p, r, (i - 1.5) * PITCH, 0.15 + (j + 0.5) * PITCH, (i - a, j - b), r.uniform(0.45, 0.8), r.uniform(0.35, 0.8))
+        for (i, j), _ in snapped[1::2]:
+            for a in (-1, 1):
+                for b in (-1, 1):
+                    p.lathe("kt_steel", at((i - 1.5) * PITCH + a * 0.99, 0.135, 0.15 + (j + 0.5) * PITCH + b * 0.99), [(0.045, 0), (0.045, 0.012), (0.024, 0.016), (0.024, 0.050 + 0.05 * r.random()), (0, 0.055)], 8)
         done.append(p.done())
     return done
+
+
+def bent_plate(p, r, x, z, to, keep, up_by):
+    """One of the plates over a leaf that is not as it was: fast along the edge away from `to`, and from there bent up in one or two long folds, by `up_by`
+    metres at its free edge, one corner more than the other. `keep`: how much of it there is, if it parted: along one line, bent at the lips, not saw-toothed."""
+    m = at(x, 0.165, z, 0, -90)
+    d = Vector((to[0], -to[1], 0)).normalized()  # +y of m is towards the hinge
+    e, half, far = Vector((-d.y, d.x, 0)), PITCH / 2 - 0.05, r.uniform(-0.6, 0.6)
+    fold, one, two = r.uniform(0.25, 0.5), r.uniform(-9, 9), r.uniform(-9, 9)
+
+    def spot(a, b, under=0.0):
+        """a: across it, -1 to 1; b: from the fast edge, 0, to the free one, 1."""
+        end = 1.0 if keep == 1.0 else keep * (1 + 0.28 * a * (1 if far > 0 else -1) + 0.14 * noise.noise(Vector((a * 1.3, one, 0))) + 0.05 * noise.noise(Vector((a * 4.5, two, 0))))
+        v = b * min(1.0, end)
+        free = max(0.0, (v - fold - 0.10 * a * far) / (1 - fold))
+        lift = up_by * (free * 0.8 + 0.2 * free * free) * (1 + 0.6 * far * a) + 0.018 * noise.noise(Vector((a * 1.6, v * 2.4, one))) * v
+        if keep < 1.0:
+            lift += 0.05 * max(0.0, b - 0.86) / 0.14 * (1 + noise.noise(Vector((a * 3, two, 3))))
+        return m @ (d * ((v * 2 - 1) * half - 0.35 * lift * free) + e * a * half + Vector((0, 0, lift - under)))
+    us, ss = [k / 7 - 1 for k in range(15)], [k / 9 for k in range(10)]
+    flat = lambda a, b: (a * half, b * half * 2)
+    lay(p, "kt_shield", us, ss, spot, flat=flat)
+    lay(p, "kt_plate", us, ss, lambda a, b: spot(a, b, 0.040), None, True, flat=flat)
+    for line in ([(a, 1.0) for a in us], [(-1.0, b) for b in ss], [(1.0, b) for b in reversed(ss)]):  # and its edge
+        lay(p, "kt_shield", list(range(len(line))), [0, 1], lambda i, j, line=line: spot(*line[i], 0.040 * (1 - j)), None, line[0][0] != 1.0 and line[0][1] == 1.0, flat=lambda i, j: (i * 0.16, j * 0.04))
+    for a in (-0.88, 0.88):
+        p.lathe("kt_steel", m @ at(*(d * -0.88 * half + e * a * half), 0, FACE), [(0.050, 0), (0.050, 0.004), (0.030, 0.010), (0.030, 0.022), (0, 0.022)], 8)
 
 
 # --- all of it -----------------------------------------------------------------------------------------------------

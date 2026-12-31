@@ -48,7 +48,7 @@ const FROM := Vector2(0.3, 16.0)  # as a share of the way to where the lamp fall
 const NEARLY := Vector2(5.0, 13.0)  # nearer than this what comes back is told already (MillGame._echoes)
 ## What the sun does to the whole of it, that comes in past an open leaf and through one port: to each bay from its own two. The far side has it only off the
 ## other wall. How strong with both open, how high it seems to come from (off the floor, where it falls), how far it goes.
-const SUNNED := Vector3(1.5, -3.6, 24.0)
+const SUNNED := Vector3(1.15, -3.6, 24.0)
 const SHADED := 0.25
 const SUNLIGHT := Color(1.0, 0.955, 0.88)
 
