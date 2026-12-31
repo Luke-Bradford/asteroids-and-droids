@@ -71,19 +71,23 @@ func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * REST; _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
-	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts"]: dress(Fitted.new(n, n))
+	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "decks"]: dress(Fitted.new(n, n))
 	plain["MillBase"] = pieces["SeatPlain"]
+	for n: String in pieces: if n.begins_with("Mound") or n.begins_with("Spill") or n.begins_with("Drift"): plain[n] = _felt(pieces[n])
 	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
 	hand_over()
-	pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+	_shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 
 func _shell() -> void:
 	_shade()
+	put("DeckOnce", Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for k in BAYS + 1: put("Frame", Vector3(0, 0, k * BAY))
 	for k in BAYS:
 		var z := (k + 0.5) * BAY
-		put("Deck%d" % DECKS[k], Vector3(0, 0, z)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; put("Crown", Vector3(0, 0, z))
+		# tools/blender/decks.py: the plate is every bay's, what is let into it is one of four.
+		for n: String in ["Plate", "Deck%d" % DECKS[k]]: put(n, Vector3(0, 0, z)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		put("Crown", Vector3(0, 0, z))
 		for s: float in [-1.0, 1.0]:
 			if s > 0 and k == 5: group = "m_intake"; _small(Vector3(19.4, 4.5, z), Color(0.42, 0.80, 1.0), 3.0, 7.0); _small(Vector3(13.3, 5.2, z), Color(0.42, 0.80, 1.0), 2.6, 6.0); _small(Vector3(13.3, 1.2, z), Color(1.0, 0.80, 0.56), 1.2, 4.0)
 			if s > 0 or k not in WORKING: put(OUTWARD[k] if s > 0 and OUTWARD.has(k) else "WallDoor" if k in DOORS[s] else "WallLower%d" % LOWER[s][k], Vector3(s * 19.9, 0, z), -90 * s)
@@ -190,13 +194,19 @@ func _machines() -> void:
 	for k in 4: _painted("F%d" % (k * 3 + 1), Vector3(-18.33, 5.3, (k * 3 + 1) * BAY), 90, 0.42)
 
 
-## Ore on the deck, unless it would lie where a machine stands. MillSolid makes the first few kinds solid; the rest are done here.
+## What of a heap a foot can feel: its bed and the great lumps on it, and not the hundreds of small stones.
+static func _felt(m: ArrayMesh) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for k in m.get_surface_count(): if m.surface_get_material(k).resource_name in ["dk_bed", "dk_lump"]: out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(k))
+	return out
+
+
+## Ore on the deck, unless it would lie where a machine stands.
 func _ore(name: String, at: Vector3, yaw: float) -> void:
 	spilt.append(at)
 	var b := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at) * (pieces[name] as Mesh).get_aabb(); var on := Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
 	if CLEAR.any(func(r: Rect2) -> bool: return r.intersects(on)): return
-	var m := put(name, at, yaw)
-	if name not in ["Heap0", "Heap1", "Drift0", "Spill0"]: MillSolid.like(m)
+	MillSolid.like(put(name, at, yaw))
 
 
 ## A turning drum would have every lamp near it redraw its shadows each frame. It is round, so
@@ -226,7 +236,14 @@ func _lights() -> void:
 		for s: float in [-1.0, 1.0]:
 			put("WalkLamp", Vector3(s * 17.7, LEVEL - 0.162, z + 1.0), -90 * s)
 			if powered: _small(Vector3(s * 17.6, LEVEL - 0.42, z + 1.0), Color(1.0, 0.86, 0.68), 7.0, 12.0)
+	# The rail over the aisle keeps the roof's lamps off the bridges where it crosses them: one hangs under it at each, from the same board.
 	group = "walks"
+	for z: float in [43.8, 67.8]:
+		put("WalkLamp", Vector3(MILL_X - 9.1, 13.82, z), 90)
+		if powered:
+			_small(Vector3(MILL_X - 9.1, 13.56, z), Color(1.0, 0.86, 0.68), 5.0, 7.0)
+			# And its glass throws down past the bridge, on the aisle that the rail would keep black.
+			var l := SpotLight3D.new(); l.position = Vector3(MILL_X - 9.1, 13.5, z); l.rotation_degrees.x = -90; l.spot_angle = 56; l.spot_range = 24; l.spot_attenuation = 0.6; l.spot_angle_attenuation = 1.0; l.light_color = Color(1.0, 0.88, 0.72); l.light_energy = 7.0; l.light_specular = 0.4; l.light_volumetric_fog_energy = 0.2; hang(l)
 	for x: float in [-5.0, 4.0, 11.0]:
 		put("WalkLamp", Vector3(x, LEVEL - 0.162, 2.6))
 		if powered: _small(Vector3(x, LEVEL - 0.42, 2.7), Color(1.0, 0.86, 0.68), 6.0, 10.0)
