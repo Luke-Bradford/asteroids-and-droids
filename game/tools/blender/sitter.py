@@ -276,10 +276,10 @@ def head():
         way = (line[(k + 1) % len(line)] - line[k - 1]).normalized()
         out = f.to_3x3() @ Vector((0, 0, 1))
         rings.append([c + (way.cross(out) * math.cos(t * math.tau / 6) + out * math.sin(t * math.tau / 6)) * 0.0032 for t in range(6)])
-    skin(p, "steel", rings, loop=True)
-    for x, r, mat in ((-0.036, 0.0165, "sit_eye"), (0.030, 0.0115, "sit_eye"), (0.058, 0.0060, "sit_lamp")):
+    skin(p, "sit_core", rings, loop=True)
+    for x, r, mat in ((-0.036, 0.0165, "sit_eye"), (0.030, 0.0080, "sit_eye"), (0.058, 0.0060, "sit_lamp")):
         e = f @ at(x, 0, 0.0065, 0, FACE)
-        p.lathe("steel", e, [(r + 0.0040, 0), (r + 0.0040, 0.0040), (r + 0.0015, 0.0060), (r, 0.0035)], 20)
+        p.lathe("sit_core", e, [(r + 0.0040, 0), (r + 0.0040, 0.0040), (r + 0.0015, 0.0060), (r, 0.0035)], 20)
         p.lathe(mat, e, [(r, 0.0030), (r * 0.72, 0.0062), (r * 0.36, 0.0080), (0, 0.0086)], 18)
     # An ear each side: a fat round pad, to lay against somebody and listen with.
     for s in (-1, 1):
