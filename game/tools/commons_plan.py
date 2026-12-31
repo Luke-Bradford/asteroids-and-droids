@@ -232,7 +232,11 @@ def main(told, out):
     for (px, pz, _), (qx, qz) in zip(old, ((-8.3, 16.0), (6.6, 18.0), (-8.3, 34.0), (6.4, 36.0))):  # from where it stood to where it stands
         for a in (-1.53, 1.53):
             for b in (-0.30, 0.30):
-                scrape([(px + b, pz + a), ((px + qx) / 2 + b + 0.04, (pz + qz) / 2 + a), (qx + b, qz + a)], 0.8, 3)
+                for t in np.arange(0, 1, 0.09):  # they hopped, and did not slide: a line of short marks
+                    if rng.random() < 0.55:
+                        e = t + rng.uniform(0.02, 0.07)
+                        u = [(px + (qx - px) * h + b + 0.05 * np.sin(3 * h) + rng.normal(0, 0.006), pz + (qz - pz) * h + a + rng.normal(0, 0.006)) for h in (t, (t + e) / 2, e)]
+                        scrape(u, rng.uniform(0.2, 0.55), 2)
     for k in range(5):  # the long table went out by the way in, on its feet
         scrape([(tx + rng.normal(0, 0.05) + (k % 2) * 0.62 - 0.31, t0 + 0.3 + k * 1.2), (6.6 + k * 0.05, 19.0 + k * 0.8), (3.4 + k * 0.1, 11.0 + k * 0.3), (1.0 + 0.1 * k, 4.0), (0.3 + 0.16 * k, 0.3)], 0.55, 2)
     marks = np.asarray(sheet.resize((ACROSS, DOWN), Image.BOX), np.float32) / 255

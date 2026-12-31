@@ -12,7 +12,7 @@ uniform sampler2D left : repeat_disable, filter_linear_mipmap_anisotropic;      
 uniform vec3 colour = vec3(0.08);       // all of it together, for tools/blender/place.py
 uniform vec3 sealed = vec3(0.047, 0.0435, 0.0375);
 uniform vec3 worn = vec3(0.138, 0.1355, 0.125);
-uniform vec3 bleached = vec3(0.071, 0.070, 0.064);
+uniform vec3 bleached = vec3(0.068, 0.063, 0.053);
 uniform vec3 filler = vec3(0.082, 0.067, 0.050); // what the cracks were made good with, out of another tin
 uniform vec3 bronze = vec3(0.42, 0.265, 0.135);
 uniform float metres = 1.28;
@@ -35,7 +35,7 @@ void fragment() {
 	vec4 near = textureGrad(age, p * 0.71 + 0.07, dx * 0.71, dy * 0.71); vec4 fine = textureGrad(age, p * 2.3 + 0.17, dx * 2.3, dy * 2.3);
 	float slow = cloud(p * 0.55 + 3.0); float mid = cloud(p * 2.1 + 11.0) * 0.6 + cloud(p.yx * 5.3) * 0.4; float small = mix(0.5, cloud(p * 17.0) * 0.6 + cloud(p.yx * 41.0) * 0.4, clamp(1.6 - px * 26.0, 0.0, 1.0));
 	vec2 stray = (vec2(mid, cloud(p.yx * 2.3 + 5.0)) - 0.5) * 0.0024 + (vec2(small, cloud(p * 19.0 + 9.0)) - 0.5) * 0.0007;
-	vec4 t = texture(trod, on + stray * vec2(0.36, 0.20)); vec4 l = texture(left, on + stray * vec2(0.30, 0.17));
+	vec4 t = texture(trod, on + stray * vec2(0.36, 0.20)); t.r = mix(t.r, textureGrad(trod, on, vec2(max(wide.x, 0.22) / ROOM.x, 0.0), vec2(0.0, max(wide.y, 0.22) / ROOM.y)).r, 0.80); vec4 l = texture(left, on + stray * vec2(0.30, 0.17)); // a path has no coast: it fades out over a foot's breadth
 
 	// The mix itself, twice over at different places, so that it does not show where it repeats.
 	vec2 u = p / metres; vec2 ux = dx / metres; vec2 uy = dy / metres; float other = smoothstep(0.42, 0.58, slow);
@@ -61,15 +61,15 @@ void fragment() {
 	float grime = inside > 0.5 ? stripe(abs(d_r) - W - 0.0022, 0.0022, px) : max(stripe(abs(d_x) - W - 0.0022, 0.0022, wide.x), stripe(abs(d_z) - W - 0.0022, 0.0022, wide.y)); grime = clamp(max(grime, stripe(abs(ring) - W - 0.0022, 0.0022, px_r)) * 2.0, 0.0, 1.0) * (0.62 + 0.38 * smoothstep(0.35, 0.6, mid));
 
 	// How far the seal is walked through. It goes slowly, and last out of what the trowel left hollow.
-	float rub = t.r + ((slow - 0.5) * 0.02 + (mid - 0.5) * 0.05 + (small - 0.5) * 0.16 + (fine.b - 0.5) * 0.10 + (a.b - 0.5) * 0.20) * smoothstep(0.02, 0.4, t.r) + 0.14 * smoothstep(0.03, 0.0, min(abs(d_x), abs(d_z)));
-	float through = smoothstep(0.17, 0.42, rub); float dull = smoothstep(0.04, 0.22, rub);
+	float rub = t.r + ((mid - 0.5) * 0.02 + (small - 0.5) * 0.12 + (fine.b - 0.5) * 0.08 + (a.b - 0.5) * 0.14) * smoothstep(0.02, 0.4, t.r) + 0.14 * smoothstep(0.03, 0.0, min(abs(d_x), abs(d_z)));
+	float through = smoothstep(0.10, 0.46, rub); float dull = smoothstep(0.04, 0.22, rub);
 	vec3 col = sealed * mix(0.70, 1.30, lot) * mix(vec3(1.02, 1.0, 0.97), vec3(0.98, 1.0, 1.03), lot2) * mix(0.94, 1.06, slow); col *= mix(1.0, 0.70, inside);
 	float r = 0.165 + (a.g - 0.5) * 0.30 + (mid - 0.5) * 0.08;
-	float sun = t.a * (1.0 - 0.55 * inside); col = mix(col, bleached * mix(0.80, 1.20, lot) * mix(0.94, 1.06, slow), sun * 0.80); r = mix(r, 0.74 + (a.g - 0.5) * 0.30, sun * 0.8);
+	float sun = t.a * (1.0 - 0.55 * inside); col = mix(col, bleached * mix(0.74, 1.26, lot) * mix(0.94, 1.06, slow), sun * 0.80); r = mix(r, 0.74 + (a.g - 0.5) * 0.30, sun * 0.8);
 	col = mix(col, worn * mix(0.91, 1.09, lot) * mix(1.0, 0.82, inside) * mix(0.90, 1.08, mid), through * 0.88); r = mix(r, 0.80, through);
 	col *= max(mix(1.0, tone, mix(1.65, 2.5, max(sun, through))), 0.25); // worn and sunlit it shows what it is made of
 	// What a rug, a table, the feet of a seat kept from feet and from the sun: dark, shining still, and a line of dirt that no broom got out of its edge.
-	float kept = l.b; col = mix(col, sealed * mix(1.0, tone, 1.5) * 0.98, kept * 0.70); r = mix(r, 0.30 + (a.g - 0.5) * 0.4, kept); col *= 1.0 - 0.16 * smoothstep(0.0, 0.4, kept) * smoothstep(1.0, 0.5, kept);
+	float kept = l.b; col = mix(col, sealed * mix(1.0, tone, 1.5) * 0.98, kept * 0.70); r = mix(r, 0.42 + (a.g - 0.5) * 0.4, kept); col *= 1.0 - 0.55 * smoothstep(0.0, 0.35, kept) * smoothstep(0.72, 0.40, kept) * (0.5 + 0.7 * mid);
 
 	// Water stood here: the salts it brought up lie where it dried.
 	float tide = smoothstep(0.30, 0.75, l.r + (small - 0.5) * 0.25); float stood = smoothstep(0.02, 0.20, l.r) * (1.0 - tide); col *= 1.0 - 0.26 * stood; r = mix(r, 0.62, stood * 0.6); col = mix(col, vec3(0.235, 0.225, 0.198), tide * 0.38 * (0.45 + 0.55 * mid)); r = mix(r, 0.90, tide);
@@ -113,14 +113,15 @@ void fragment() {
 	bright = mix(bright, 0.40 + 0.35 * dull, smoothstep(0.004, 0.012, px)); float own = dice(vec2(floor(p.x / 2.53 + 0.5) * 3.0 + floor(p.x / 2.53), floor(p.y / 2.5 + 0.02) * 5.0 + 2.0) + inside * 17.0); float lost = step(own, 0.075) * (1.0 - inside); // one length in fourteen is gone, and made good with mix
 	vec3 met = mix(bronze * vec3(0.34, 0.29, 0.25), bronze, clamp(bright * mix(0.45, 1.2, fract(own * 7.0)), 0.0, 1.0)); met = mix(met, bronze * 0.30, smoothstep(0.004, 0.016, px) * 0.7); met = mix(met, filler * 0.62, lost); float me = cover * mix(0.55, 0.92, bright) * (1.0 - lost);
 	float shrunk = max(stripe(d_x - W - 0.0004, 0.0006, wide.x), max(stripe(d_z - W - 0.0004, 0.0006, wide.y), 0.0)) * (1.0 - inside) * smoothstep(0.40, 0.60, cloud(p * 1.3 + 40.0)); col *= 1.0 - 0.75 * shrunk;
-	float by_it = max(min(inside > 0.5 ? abs(d_r) : min(abs(d_x), abs(d_z)), abs(ring)) - W, 0.0); col *= 1.0 - (0.30 * exp(-by_it / 0.028) + 0.10 * exp(-by_it / 0.14)) * mix(0.6, 1.2, mid) * (1.0 - 0.5 * lost); // and thins out to a hand's breadth from it, where no pad came
+	float by_it = max(min(inside > 0.5 ? abs(d_r) : min(abs(d_x), abs(d_z)), abs(ring)) - W, 0.0); col *= 1.0 - (mix(0.32, 0.55, sun) * exp(-by_it / 0.028) + mix(0.10, 0.18, sun) * exp(-by_it / 0.14)) * mix(0.6, 1.2, mid) * (1.0 - 0.5 * lost); // and thins out to a hand's breadth from it, where no pad came
 	col *= 1.0 - 0.82 * grime * (1.0 - 0.5 * lost); col = mix(col, met, cover); r = mix(r, mix(0.55, 0.30, bright), cover); relief *= 1.0 - cover;
 	slope += (inside > 0.5 ? vec2(0.0) : (abs(d_x) < abs(d_z) ? vec2(sign(d_x), 0.0) : vec2(0.0, sign(d_z)))) * 0.10 * cover * (seg > 0.5 ? 1.0 : -1.0) * smoothstep(0.006, 0.001, px);
 
 	// Dust, which lies thickest where nobody has been; and what was swept to the foot of everything and stayed there.
 	float film = t.b * clamp(0.50 + 0.5 * (slow - 0.5) + 0.35 * (mid - 0.5), 0.0, 1.0) * (1.0 - 0.8 * smoothstep(0.1, 0.6, t.r)); col = mix(col, DUST, film * 0.17); r = mix(r, 0.90, film * 0.17); me *= 1.0 - film * 0.5; relief *= 1.0 - 0.3 * film;
 	float pack = smoothstep(0.22, 0.80, t.g + (mid - 0.5) * 0.40 + (small - 0.5) * 0.22); col = mix(col, vec3(0.022, 0.019, 0.0155) * mix(0.8, 1.4, small), pack * 0.80); r = mix(r, 0.92, pack); me *= 1.0 - pack; relief *= 1.0 - 0.5 * pack;
-	col *= 1.0 + 0.25 * smoothstep(0.15, 0.5, near.g) * smoothstep(0.45, 0.7, mid) * (0.2 + dull); // scuffs
+	col *= 1.0 + 0.55 * smoothstep(0.12, 0.45, max(near.g, fine.g * 0.8)) * smoothstep(0.35, 0.65, mid) * (0.35 + 0.65 * dull); // scratches, that grit under a sole made
+	{ float gone_by = cloud(p * 1.9 + 60.0); vec4 heel = textureGrad(age, p.yx * vec2(0.45, 0.9) + 0.31, dx.yx * vec2(0.45, 0.9), dy.yx * vec2(0.45, 0.9)); col *= 1.0 - 0.38 * smoothstep(0.30, 0.65, heel.g) * smoothstep(0.52, 0.74, gone_by) * (0.3 + 0.7 * dull); } // and what heels left black
 
 	// Ground flat, by hand: it dishes a hair between the strips, which only a low light shows.
 	vec2 dish = vec2(cloud(p * 1.15 + vec2(0.35, 0.0)) - cloud(p * 1.15 - vec2(0.35, 0.0)), cloud(p * 1.15 + vec2(0.0, 0.35)) - cloud(p * 1.15 - vec2(0.0, 0.35))) * 0.011;
@@ -128,7 +129,7 @@ void fragment() {
 	// What lies on it stands in it. The seal is a skin of glass on something ground by hand: a lamp shows narrow and bright in it, with a wide faint skirt; each bay was
 	// ground on another day, and leans its own hair, so that a streak steps aside at every strip; and where feet have been through the seal there is nothing at all.
 	vec3 eye = CAMERA_POSITION_WORLD - vec3(stands.x, 0.0, stands.y); vec3 at = vec3(p.x, pos.y, p.y); vec3 look = at - eye; float dist = max(length(look), 0.05); look /= dist; vec3 show = vec3(0.0); r = clamp(r, 0.12, 1.0);
-	float whole = (1.0 - smoothstep(0.14, 0.38, rub)) * (1.0 - 0.72 * sun); whole = max(whole, kept * 0.85); whole *= (1.0 - 0.55 * film) * (1.0 - 0.9 * pack) * (1.0 - tide) * (1.0 - 0.6 * stood) * (1.0 - scraped) * (1.0 - clamp(grime + filled + hair, 0.0, 1.0)) * mix(0.70, 1.0, lot2);
+	float whole = (1.0 - smoothstep(0.10, 0.38, rub)) * (1.0 - 0.72 * sun); whole = max(whole, kept * 0.85); whole *= (1.0 - 0.55 * film) * (1.0 - 0.9 * pack) * (1.0 - tide) * (1.0 - 0.6 * stood) * (1.0 - scraped) * (1.0 - clamp(grime + filled + hair, 0.0, 1.0)) * mix(0.70, 1.0, lot2);
 	float glaze = whole * mix(1.0, smoothstep(0.30, 0.62, a.g + (mid - 0.5) * 0.5 + (small - 0.5) * 0.25), 0.55); // hollows in the seal, that the pad never reached
 	if (max(whole, me) > 0.004 && look.y < -0.001) {
 		vec2 its = (vec2(dice(id * 2.3 + 4.1), dice(id * 6.1 + 2.7)) - 0.5) * 0.0105; vec3 n = normalize(vec3(dish.x * 0.32 + its.x, 1.0, dish.y * 0.32 + its.y)); float edge_ = clamp(dot(n, -look), 0.0, 1.0); float shine = 0.04 + 0.96 * pow(1.0 - edge_, 5.0); vec3 way = reflect(look, n); way.y = max(way.y, 0.002); way = normalize(way);
@@ -145,7 +146,7 @@ void fragment() {
 
 // Lamps on things lie in it as they are, above; so of what the engine would add only the sun's own glare is kept, and that of a lamp at the eye.
 void light() {
-	float on = clamp(dot(NORMAL, LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * on / PI; float much = LIGHT_IS_DIRECTIONAL ? 0.28 : smoothstep(0.90, 0.985, dot(VIEW, LIGHT));
+	float on = clamp(dot(NORMAL, LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * on / PI; float much = LIGHT_IS_DIRECTIONAL ? 0.12 : smoothstep(0.90, 0.985, dot(VIEW, LIGHT));
 	if (much > 0.0 && on > 0.0) { vec3 h = normalize(VIEW + LIGHT); float a = max(ROUGHNESS * ROUGHNESS, 0.02); float nh = clamp(dot(NORMAL, h), 0.0, 1.0); float nv = max(dot(NORMAL, VIEW), 1e-3); float d = nh * nh * (a * a - 1.0) + 1.0;
 		vec3 f0 = mix(vec3(0.04), ALBEDO, METALLIC); SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * much * on * (a * a / (PI * d * d)) * (0.5 / max(mix(2.0 * on * nv, on + nv, a), 1e-3)) * (f0 + (1.0 - f0) * pow(1.0 - clamp(dot(VIEW, h), 0.0, 1.0), 5.0)); }
 }

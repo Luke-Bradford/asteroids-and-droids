@@ -380,9 +380,9 @@ def pad(p, w, a, d, fat, seed, mat, sat, welt="co_welt", nu=20, nv=15, r=0.060, 
             fold += deep * 0.06 * math.exp(-((q - 1.15) / 0.45) ** 2) * math.sin(math.atan2((z - z0) / rz, (x - x0) / rx) * 9 + seed)
         for x0, z0 in tufts:
             q, t = math.hypot(x - x0, z - z0), math.atan2(z - z0, x - x0)
-            fold -= 0.034 * math.exp(-(q / 0.060) ** 2) + 0.0045 * math.exp(-((q - 0.10) / 0.07) ** 2) * math.sin(t * 5 + seed + x0 * 9)
+            fold -= 0.040 * math.exp(-(q / 0.080) ** 2) + 0.0085 * math.exp(-((q - 0.12) / 0.08) ** 2) * math.sin(t * 5 + seed + x0 * 9)
         # Slack: it has been leant on for years, and lies in long shallow creases along its low side.
-        slack = 0.0085 * math.exp(-((z + d * 0.22) / (d * 0.20)) ** 2) * math.sin(z * 62 + 5 * noise.noise(Vector((x * 2.2, z * 2, 7)) + push)) * (1.0 if tufts else 0.0)
+        slack = 0.0135 * math.exp(-((z + d * 0.22) / (d * 0.20)) ** 2) * math.sin(z * 62 + 5 * noise.noise(Vector((x * 2.2, z * 2, 7)) + push)) * (1.0 if tufts else 0.0)
         c = slack + noise.noise(Vector((x * 8, z * 8, 1)) + push) * 0.004 + noise.noise(Vector((x * 24, z * 21, 2)) + push) * 0.0014
         return seam_at(x, z) + full * (fat * 0.32 - 0.40 * low(x, z) + c) + pull + fold
     spots = [[lies(i, j) for i in range(nu + 1)] for j in range(nv + 1)]

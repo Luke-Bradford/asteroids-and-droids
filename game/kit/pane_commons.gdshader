@@ -35,9 +35,9 @@ void fragment() {
 		// Rolled glass is never quite flat: what it shows leans a little, and every pane its own way.
 		vec2 w = vec2(cloud(at * 1.3 + off * 40.0) - cloud(at * 1.3 + off * 40.0 + vec2(0.6, 0.0)), cloud(at * 0.9 + off * 70.0) - cloud(at * 0.9 + off * 70.0 + vec2(0.0, 0.6))) * 0.0009 + (fract(off * (kind < 0.5 ? 1.0 : 7.3)) - 0.5) * vec2(0.013, 0.017);
 		vec3 up_ = normalize(vec3(way.y, -way.x, 0.0)); vec3 n = normalize(way + up_ * w.y + vec3(0.0, 0.0, 1.0) * w.x);
-		vec3 r = reflect(look, n); float one = px / max(dist, 0.05) * edge + 0.00003; shown = shows(pos, r, dist, one, vec2(0.0), vec2(0.0), vec2(1.0, 0.0), 1.0);
+		vec3 r = reflect(look, n); float one = px / max(dist, 0.05) * edge + 0.00003; shown = shows(pos, r, dist, one, vec2(0.0), vec2(0.0), vec2(1.0, 0.0), 2.6);
 		// The sun on the floor.
-		if (r.y < -0.01) { float t = -pos.y / r.y; vec3 q = pos + r * t; vec2 on = vec2(q.x / 28.0 + 0.5, q.z / 50.0); if (abs(on.x - 0.5) < 0.5 && abs(on.y - 0.5) < 0.5) shown += vec3(0.15, 0.156, 0.162) * smoothstep(0.80, 0.95, textureLod(trod, on, clamp(log2(one * (dist + t) * 73.0), 0.0, 6.0)).a); }
+		if (r.y < -0.01) { float t = -pos.y / r.y; vec3 q = pos + r * t; vec2 on = vec2(q.x / 28.0 + 0.5, q.z / 50.0); if (abs(on.x - 0.5) < 0.5 && abs(on.y - 0.5) < 0.5) shown += vec3(0.33, 0.343, 0.356) * smoothstep(0.80, 0.95, textureLod(trod, on, clamp(log2(one * (dist + t) * 73.0), 0.0, 6.0)).a); }
 		shown *= turned * (kind < 0.5 ? 0.26 * mix(0.65, 1.30, fract(off.x * 5.7)) : 0.10 * mix(0.35, 1.45, fract(off.y * 9.1))); // the one behind has the thicker coat against it, and no two coats took alike
 	}
 	if (kind < 0.5) {
@@ -65,7 +65,7 @@ void fragment() {
 		float haze = 0.004 + 0.010 * patchy + 0.026 * exp(-at.y / 0.07) * patchy * smoothstep(0.3, 0.8, cloud(vec2(at.x * 0.9, off.x * 30.0)));
 		for (int k = 0; k < 2; k++) { float cell = k == 0 ? 0.055 : 0.017; vec2 g = at / cell + off * 91.0; vec2 c = floor(g); float much = dice(c + float(k) * 9.0); float r = cell * (0.012 + 0.085 * pow(much, 7.0)); vec2 m = c + 0.2 + 0.6 * vec2(dice(c + 1.7), dice(c + 9.1)); float d = length(g - m) * cell; float soft = max(px, 0.0002);
 			pit_ += clamp(0.5 - (d - r) / soft, 0.0, 1.0) * min(1.0, r * r * 3.0 / (soft * soft)) * step(0.35, much) * (0.5 + 1.0 * dice(c + 5.5)); }
-		dust = haze + clamp(pit_, 0.0, 1.0) * 0.10;
+		dust = haze + clamp(pit_, 0.0, 1.0) * 0.035;
 	}
 	float cover = clamp(dust + grease + 0.012 + (kind < 1.5 ? turned * 0.5 : 0.0), 0.02, 0.95); float lies = clamp(dust + grease * 0.8, 0.0, 0.95); dust_ = lies / cover;
 	ALBEDO = DUST * lies / cover; ALPHA = cover; EMISSION = shown / cover;
