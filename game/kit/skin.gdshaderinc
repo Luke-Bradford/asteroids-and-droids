@@ -185,14 +185,13 @@ void fragment() {
 #ifdef SHAFT
 	vec3 here = lies * (pos - ground); vec3 looks = lies * nrm; float sun = sunned(here, looks) * bleaches;
 	{ float grey = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey), col, 0.35) * 1.28 + vec3(0.030, 0.029, 0.026), sun * (0.80 + 0.35 * (far.b - 0.4))); r = mix(r, 0.86, sun * 0.7); }
-	col *= mix(1.0, 0.37, struck(here) * smoothstep(0.2, 0.7, looks.y));
 	float trail = off_way(here.xz);
 	{ // Whatever went by left something: boots a grey lane, wheels two thin lines in it, the edge of a trolley its own along the wall, and hands a band.
 		vec4 fine = textureGrad(age, at * 2.1 + own, dx * 2.1, dy * 2.1); float low = smoothstep(0.7, 0.95, looks.y) * smoothstep(0.08, 0.05, here.y); float up = (1.0 - smoothstep(0.1, 0.3, abs(looks.y))) * step(12.0, here.x);
 		float boots = low * smoothstep(1.25, 0.30, trail + (far.b - 0.4) * 1.1) * clamp(0.25 + (near.b - 0.35) * 1.6 + (fine.b - 0.35) * 1.2, 0.0, 1.0); col *= 1.0 - 0.34 * boots; r = mix(r, r * 0.85, boots);
 		float wheel = low * smoothstep(0.030, 0.008, abs(abs(trail + (far.a - 0.3) * 0.5) - 0.34)) * smoothstep(0.25, 0.55, near.b + (fine.b - 0.35) * 0.6); col *= 1.0 - 0.40 * wheel;
 		float edge_ = up * smoothstep(0.050, 0.012, abs(here.y - 0.37 + (far.a - 0.3) * 0.08)) * smoothstep(0.30, 0.55, near.b + (fine.g - 0.1) * 0.5); col *= 1.0 - 0.45 * edge_;
-		float hands = up * exp(-pow((here.y - 1.12) / 0.17, 2.0)) * smoothstep(0.30, 0.60, far.b * 0.5 + near.b * 0.6); col *= 1.0 - 0.20 * hands; r = mix(r, 0.34, hands * 0.6);
+		float hands = up * exp(-pow((here.y - 1.12) / 0.17, 2.0)) * smoothstep(0.30, 0.60, far.b * 0.5 + near.b * 0.6) * (1.0 - step(-0.1, in_of(here.xz, room))); col *= 1.0 - 0.20 * hands; r = mix(r, 0.34, hands * 0.6);
 		col *= 1.0 - (0.35 * fine.g + 0.16 * (fine.b - 0.35)) * dirt; }
 	float off_ = (trail + (far.b - 0.4) * 1.4 + (near.b - 0.35) * 0.5) / 0.95;
 #else
@@ -322,6 +321,7 @@ void fragment() {
 	IRRADIANCE = vec4(falls * mix(1.0, 9.0, black) + near_by * mix(1.0, 4.0, black), 1.0);
 #elif defined(SHAFT)
 	IRRADIANCE = vec4(thrown(here, lies * way) * mix(1.0, open, 0.6) / open, 1.0);
+	if ((rough < 0.25 || (metal > 0.9 && rough < 0.45)) && r < 0.55) { vec3 shown = met(here, reflect(-normalize(lies * (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), normalize(lies * way)), r * r * (1.0 + metal) + 0.02, mix(14.0, 5.0, metal)); RADIANCE = vec4(mix(shown, thrown(here, lies * way), 0.45 * metal), 1.0); } // glass, and what is as smooth
 #else
 	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, way); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
 	else IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);

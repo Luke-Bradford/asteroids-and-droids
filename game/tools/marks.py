@@ -1069,6 +1069,40 @@ def scraped(seed, w=600, h=230):
     return Image.fromarray(img).filter(ImageFilter.GaussianBlur(0.5))
 
 
+def gone_by(seed, w=560, h=60):
+    """What a rubber corner left on paint, going by: dark, long, thinning out."""
+    q, a = np.random.default_rng(seed), np.zeros((h, w), np.float32)
+    for _ in range(int(q.integers(4, 8))):
+        y, x0, long, wide, lean = q.uniform(12, h - 12), q.uniform(6, w * 0.4), q.uniform(0.25, 0.6) * w, q.uniform(2, 8), q.normal(0, 0.012)
+        for t in np.arange(-wide / 2, wide / 2, 0.8):
+            i0, i1 = int(x0 + q.normal(0, 9)), min(w - 4, int(x0 + long + q.normal(0, 40)))
+            if i1 - i0 < 30 or q.random() < 0.25:
+                continue
+            x = np.arange(i0, i1)
+            j = (y + t + lean * (x - x0)).astype(int)
+            fits = (j >= 2) & (j < h - 2) & (x > 2)
+            a[j[fits], x[fits]] = np.maximum(a[j[fits], x[fits]], (np.interp(x - i0, [0, 10, (i1 - i0) * 0.5, i1 - i0], [0, 1, 0.6, 0]) * q.uniform(0.25, 0.8))[fits])
+    a *= 0.35 + 0.65 * noise(w, h, 30)
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3], img[..., 3] = (44, 43, 41), np.clip(a * 255, 0, 170)
+    return Image.fromarray(img).filter(ImageFilter.GaussianBlur(0.6))
+
+
+def turned_on(seed, w=200, h=60):
+    """What the foot of something heavy did to the floor as it was turned about its other foot: bright, and part of a circle."""
+    q, big = np.random.default_rng(seed), 4
+    im = Image.new("L", (w * big, h * big), 0)
+    d = ImageDraw.Draw(im)
+    for _ in range(9):
+        r, x, y = q.uniform(190, 230) * big, w * big * q.uniform(0.47, 0.53), (h + 145) * big + q.normal(0, 5 * big)
+        a0 = 270 + q.uniform(-24, -8)
+        d.arc((x - r, y - r, x + r, y + r), a0, a0 + q.uniform(12, 40), fill=int(q.uniform(50, 230)), width=int(q.integers(2, 7)))
+    a = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) * (0.4 + 0.6 * noise(w, h, 24)) * np.clip(np.minimum(np.arange(w), np.arange(w)[::-1]) / 16, 0, 1)[None]
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3], img[..., 3] = (150, 152, 150), np.clip(a, 0, 190)
+    return Image.fromarray(img)
+
+
 def creeping(seed, w=1000, h=300):
     """Frost that came through at an edge and grew away from it: thick along the foot where the damp got out, thin between, and bare where none did."""
     q = random.Random(seed)
@@ -1895,6 +1929,14 @@ def parasol_deck():
         yield f"stood{k}", trodden(90 + k)
     line = Image.new("RGBA", (62, 800), (150, 122, 60, 255))  # the way to walk; the sun has had the yellow out of it
     yield "stripe", worn(line, 0.62, 70)
+    # The linen room: which bay this is; what trolleys rubbed off on the wall; and what the feet of a rack did to the floor. None of them is taller than what
+    # was on the sheet before, so that nothing on it moves.
+    for k in range(1, 7):
+        yield f"bay{k}", words([f"L {k}"], STENCIL, 46, (70, 76, 77), pad=4, much=0.06, spread=1)
+    for k in range(1, 4):
+        yield f"rub{k}", gone_by(k * 7 + 1)
+    for k in range(1, 3):
+        yield f"arc{k}", turned_on(k * 5 + 2)
 
 
 # The hands on the rails of the Parasol's ward. Letters are drawn here a stroke at a time, as a stick of chalk makes them, for every one of these
@@ -2388,9 +2430,9 @@ def strip_name(name, seed):
 
 
 def parasol_left():
-    """What was chalked on the deck of the Parasol the night they left her: white where the plate is dark, a builder's blue where it is pale. And the tags
+    """What was chalked on the deck of the Parasol the night they left her: white where the plate is dark, black wax where it is pale. And the tags
     that hung on the line, one to a bed."""
-    blue = (16, 25, 58)
+    blue = (17, 17, 19)
 
     def said(w, h, seed, draw, tint=None, sleeve=0.10):
         c = Chalked(w, h, seed)
