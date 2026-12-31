@@ -71,7 +71,8 @@ func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * REST; _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
-	for n: String in ["landing", "loose", "sides", "mills"]: dress(Fitted.new(n, n))
+	for n: String in ["landing", "loose", "sides", "mills", "seats"]: dress(Fitted.new(n, n))
+	plain["MillBase"] = pieces["SeatPlain"]
 	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
 	hand_over()
 	pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
@@ -126,10 +127,29 @@ func _walks() -> void:
 	put("FlueDuct", Vector3(-3.95, 0, 18.2))
 
 
+## Along the drum's axle: where the two cradles are that a mill lies in. tools/blender/seats.py CRADLES.
+const CRADLES := [-2.05, 3.55]
+## What was mended on one mill and on no other, as [mill, cradle, which side]: the pad put in last, and the tray that is gone.
+const NEW_PAD := [1, 0, -1]
+const NO_TRAY := [2, 1, -1]
+
+
+## What a mill lies in, under the drum and at both its ends: tools/blender/seats.py.
+func _seat(k: int) -> void:
+	var at := Vector3(MILL_X, 1.2, MILLS[k])
+	for n: String in ["MillBase", "SeatCradles", "MillDies", "SeatSays%d" % (k + 1)]: put(n, at)
+	for j in CRADLES.size():
+		for s: int in [1, -1]:
+			var here := at + Vector3(CRADLES[j], 0, 0); var yaw := 0.0 if s > 0 else 180.0
+			put("SeatPadNew" if [k, j, s] == NEW_PAD else "SeatPad", here, yaw); put("SeatCan" if [k, j, s] == NO_TRAY else "SeatTray", here, yaw)
+	if k == NEW_PAD[0]: put("SeatRib", at)
+	if k == NO_TRAY[0]: put("SeatJacks", at)
+
+
 func _machines() -> void:
 	for z in MILLS:
 		group = "mill%d" % MILLS.find(z)
-		put("MillBase", Vector3(MILL_X, 1.2, z)); put("MillDies", Vector3(MILL_X, 1.2, z)); drums.append(put("MillDrum", Vector3(MILL_X, DRUM_UP, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, DRUM_UP, z)))
+		_seat(MILLS.find(z)); drums.append(put("MillDrum", Vector3(MILL_X, DRUM_UP, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, DRUM_UP, z)))
 		if powered: _small(Vector3(MILL_X + 2.4, 12.6, z - 5.0), Color(0.3, 0.85, 1.0), 2.5, 7.0); _small(Vector3(MILL_X - 1.4, 3.0, z - 6.4), Color(0.3, 0.85, 1.0), 2.5, 7.0)
 	for k in BAYS: put("Belt", Vector3(MILL_X - 10.4, 14.0, (k + 0.5) * BAY))
 	put("Feed", Vector3.ZERO)

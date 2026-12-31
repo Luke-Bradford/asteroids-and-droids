@@ -73,6 +73,36 @@ def bolt(p, w, r, mat="steel"):
     p.lathe(mat, w, [(r, r * 0.2), (r, r * 1.05), (r * 0.80, r * 1.2), (0, r * 1.2)], 6)
 
 
+def stud(p, w, r=0.034):
+    """What a piece of the lining hangs by: one thread for the whole mill. A dished cup sits over the hole to keep the dust in, then a nut, then
+    what is left of the thread."""
+    p.lathe("steel", w, [(r * 2.0, 0.0), (r * 1.20, r * 0.66)], 10)
+    p.lathe("steel", w @ at(yaw=(w.translation.x * 7000) % 60), [(r * 1.45, r * 0.55), (r * 1.45, r * 1.75), (r * 1.22, r * 1.98), (0, r * 1.98)], 6)
+    p.lathe("steel", w, [(r * 0.86, r * 1.9), (r * 0.80, r * 2.7), (0, r * 2.7)], 6)
+
+
+def plug(p, w, r=0.034):
+    """Where one sheared: a disc of plate laid over the hole and welded round, by hand. It was never painted."""
+    p.lathe("oxide", w, [(r * 2.3, -0.003), (r * 2.1, r * 0.26), (r * 1.75, r * 0.32), (r * 1.62, r * 0.20), (0, r * 0.20)], 11)
+
+
+def seam(p, mat, line, wide=0.019, high=0.009, step=0.12):
+    """A weld laid by a man along `line`: as uneven as he was. Each point is (where, which way is out)."""
+    rows, q = [], random.Random(7)
+    for (a, m), (b, n) in zip(line, line[1:]):
+        k, side = max(1, round((b - a).length / step)), (b - a).cross(m).normalized()
+        for t in range(k + (b is line[-1][0])):
+            f, c, o = q.uniform(0.8, 1.25), a.lerp(b, t / k), m.lerp(n, t / k).normalized()
+            rows.append([c - side * wide * f - o * 0.003, c - side * wide * f * 0.5 + o * high * f, c + side * wide * f * 0.5 + o * high * f, c + side * wide * f - o * 0.003])
+    skin(p, mat, rows)
+
+
+def flanged(p, w, r):
+    """A nut of a flange that has ninety to a side."""
+    p.lathe("steel", w, [(r * 1.62, 0.0), (r * 1.62, r * 1.3), (r * 1.36, r * 1.55), (0, r * 1.55)], 6)
+    p.lathe("steel", w, [(r * 0.80, r * 1.5), (r * 0.80, r * 2.3), (0, r * 2.3)], 6)
+
+
 def written(p, name, x, r, a, high, way=1):
     """A mark laid round the curve of the drum: cut in strips, each of them flat."""
     u0, v0, u1, v1, shape = fit.MARKS[name]
@@ -116,10 +146,10 @@ def drum():
     rows = [x for x0, x1, n in ((-4.58, -2.80, 5), (1.98, 2.86, 3), (4.24, 4.84, 2)) for x in [x0 + (x1 - x0) * k / (n - 1) for k in range(n)]]
     for k in range(36):
         for x in rows:
-            if q.random() > 0.012:  # a few have sheared, and left the hole they stood in
-                bolt(p, spot(k * 10 + 3, x, R), 0.034)
+            if q.random() > 0.012:  # a few have sheared
+                stud(p, spot(k * 10 + 3, x, R))
             else:
-                p.lathe("shadow", spot(k * 10 + 3, x, R + 0.002), [(0.034, 0), (0, 0)], 8)
+                plug(p, spot(k * 10 + 3, x, R))
     # Where one course is bolted to the next thing: two flanges face to face, and a bolt every four degrees.
     for x, s in ((-4.80, -1), (5.06, 1)):
         for d in (-0.043, 0.043):
@@ -127,7 +157,7 @@ def drum():
         for k in range(90):
             c = spot(k * 4 + 1, x, R + 0.036)
             for t in (-1, 1):
-                nut(p, c @ at(t * 0.082, 0, 0, 0, 0, -t * 90), 0.021)
+                flanged(p, c @ at(t * 0.081, 0, 0, 0, 0, -t * 90), 0.021)
     # The rotor: plates of soft iron stacked and turned true, in the ring's own reach. The ring does the turning; nothing touches it.
     p.lathe("steel", w, [(R - 0.10, -1.42), (R + 0.17, -1.42), (R + 0.24, -1.36), (R + 0.24, 1.66), (R + 0.17, 1.72), (R - 0.10, 1.72)], 100)
     for x in (-0.95, -0.30, 0.35, 1.00, 1.50):
@@ -135,19 +165,29 @@ def drum():
     # Its ends. The near one is open: it turns against the cold plate. The far one is a cone of six plates with a hub bolted into it.
     p.lathe("mill_frame", w, [(R - 0.12, -4.88), (4.90, -4.94), (4.90, -4.80), (R - 0.12, -4.80)], 72)
     cone = [(R - 0.10, 5.10), (4.95, 5.72), (4.0, 6.24), (2.8, 6.62), (2.10, 6.76)]
-    p.lathe("mill_grey", w, cone, 72)
+    back = [(x - 0.06, r - 0.02) for r, x in reversed(cone)]
+    for k in range(6):  # one has been put on since
+        sweep(p, "mill_pale" if k == 4 else "mill_grey", [(x, r) for r, x in cone] + back, k * 60 + 9.05, k * 60 + 68.95, 5.0)
+    lean = [Vector((r0 - r1, x1 - x0)).normalized() for (r0, x0), (r1, x1) in zip(cone, cone[1:])]  # out of each course: along x, and out from the axle
+    lean = [lean[0], *((a + b).normalized() for a, b in zip(lean, lean[1:])), lean[-1]]
     for k in range(12):
         a = k * 30 + 9
-        for (r0, x0), (r1, x1) in zip(cone, cone[1:]):  # a weld down each plate's edge, and a rib standing on it
-            b0, b1 = spot(a, x0, r0).translation, spot(a, x1, r1).translation
-            p.box("mill_grey", aim(b0, b1), (0.035, (b1 - b0).length, 0.022), 0)
+        if k % 2 == 0:
+            seam(p, "mill_grey", [(spot(a, x, r).translation, spot(a, 0, 0).to_3x3() @ Vector((o.x, o.y, 0))) for (r, x), o in zip(cone, lean)])
         pierced(p, "mill_frame", at(0, 0, 0, 0, a + 15), [(6.66, 2.02), (6.82, 1.74), (7.46, 1.44), (7.46, 1.30), (6.95, 1.30), (6.60, 2.02)], [], 0.05, 0.006)
-        for r, x in ((5.10, 5.58), (4.45, 5.99), (3.65, 6.35), (2.95, 6.57)):
-            for d in (-7.5, 7.5) if r > 3 else (0.0,):
-                bolt(p, at(0, 0, 0, 0, a + 15 + d) @ at(x, r, 0, 0, 0, -58 if r > 4 else -72), 0.034)
+    # Its lining hangs in rings, a stud to every end of every piece.
+    for r, n in ((5.10, 36), (4.45, 36), (3.65, 24), (2.95, 24)):
+        (r0, x0), (r1, x1) = next(c for c in zip(cone, cone[1:]) if c[0][0] >= r >= c[1][0])
+        x, tilt = x0 + (x1 - x0) * (r0 - r) / (r0 - r1), -math.degrees(math.atan2(r0 - r1, x1 - x0))
+        for k in range(n):
+            c = spot((k + 0.5) * 360 / n + 9, x, r) @ at(0, 0, 0, 0, 0, tilt)
+            if q.random() > 0.03:
+                stud(p, c)
+            else:
+                plug(p, c)
     p.lathe("mill_frame", w, [(2.16, 6.60), (2.16, 6.86), (2.12, 6.90), (1.62, 6.90), (1.34, 7.02), (1.27, 7.10), (1.24, 7.50)], 64)
     for k in range(36):
-        nut(p, spot(k * 10 + 5, 6.90, 1.96) @ at(0, 0, 0, 0, 0, -90), 0.032)
+        flanged(p, spot(k * 10 + 5, 6.90, 1.96) @ at(0, 0, 0, 0, 0, -90), 0.032)
     written(p, "drum", 2.64, R, 205, 0.27)
     written(p, "drum", 2.64, R, 25, 0.27)
     p.done()

@@ -3,7 +3,7 @@ extends Node3D
 ## The cold end of a drum, where metal is drawn out through a plate as bars. One bar is one of what the mill makes: they all grow
 ## together, each a little further on than the next, and the longest lets go as the count goes up. The rest is for show and changes nothing.
 
-## Where the dies are, as tools/blender/mill_hall.py makes them: radius and how many. The last ring is copper.
+## Where the dies are, as tools/blender/seats.py makes them: radius and how many. The last ring is copper.
 const RINGS: Array[Vector2i] = [Vector2i(446, 24), Vector2i(305, 24)]
 const FACE := -6.20
 const PROUD := 0.12

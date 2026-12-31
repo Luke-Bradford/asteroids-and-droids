@@ -110,13 +110,6 @@ def seal(p, x, z, w, d, y=-0.012):
     p.box("rubber", at(x, y - 0.02, z), (w, 0.04, d), 0)
 
 
-def number_plate(p, where, w, h):
-    """A pale plate for a stencil, facing +z."""
-    p.slab("frame", where @ at(0, 0, 0.02), squared(w + 0.16, h + 0.16, 0.2, 0.06), 0.06, 0.02)
-    p.slab("liner", where @ at(0, 0, 0.055), squared(w, h, 0.15, 0.05), 0.04, 0.015)
-    sunk(p, where @ at(0, 0, 0.075), [(sx * (w / 2 - 0.11), sy * (h / 2 - 0.11)) for sx in (-1, 1) for sy in (-1, 1)], 0.022)
-
-
 # --- the hull --------------------------------------------------------------------------------
 
 def frame():
@@ -780,157 +773,6 @@ def ladder(p, x, z, y0, y1, face):
 
 # --- the mills -------------------------------------------------------------------------------
 
-R, FACE_X = 5.6, -6.20  # the drum's own radius; where the plate stands that the metal is drawn out through, from the middle of the drum
-IRON_DIES, COPPER_DIES = ((4.46, 24),), ((3.05, 24),)  # radius and how many. mill_cold.gd has the same
-
-
-def cog(r0, r1, turn, spread, n=5):
-    """A piece of a flat ring: from r0 to r1, `spread` degrees wide about `turn`."""
-    return [(r * math.cos(math.radians(turn + spread * (t / n - 0.5))), r * math.sin(math.radians(turn + spread * (t / n - 0.5)))) for r, way in ((r0, range(n, -1, -1)), (r1, range(n + 1))) for t in way]
-
-
-def lid(p, w, wide, high, mat="liner_dark", bar=True):
-    """A cover on the mill's castings: sheet, not armour. Small screws all round its edge, and a loop to pull it off by."""
-    shell(p, mat, w @ at(0, 0, 0.007), (wide, high, 0.014), 0.018, 0.004)
-    n, m = max(2, round(wide / 0.30)), max(2, round(high / 0.30))
-    for k in range(n + 1):
-        for j in range(m + 1):
-            if k in (0, n) or j in (0, m):
-                p.lathe("steel", w @ at((k / n - 0.5) * (wide - 0.07), (j / m - 0.5) * (high - 0.07), 0.013, 0, FACE), [(0.013, 0), (0.013, 0.007), (0.010, 0.009), (0, 0.009)], 6)
-    if bar:
-        for t in (-1, 1):
-            p.pipe("steel", [w @ Vector((t * wide * 0.22 - 0.075, 0, 0.0)), w @ Vector((t * wide * 0.22 - 0.075, 0, 0.055)), w @ Vector((t * wide * 0.22 + 0.075, 0, 0.055)), w @ Vector((t * wide * 0.22 + 0.075, 0, 0.0))], 0.008, 0.02, 8)
-
-
-def mill():
-    """A sorting drum the size of a house. Sand comes in by the hub at the far end; a pull that goes round and round drags the iron to the
-    wall and shoves the copper into a hoop inside it, melts them where they float, and throws them at a cold plate on the aisle side. There the
-    metal freezes in rings of dies and is drawn out through them as bars. It rides on nothing: two cradles of magnets hold it off. What turns, and
-    the ring that turns it, are drawn in mills.py: here is what they stand in."""
-    p = Piece("MillBase")
-    mid = 6.2  # the drum's middle; the deck is at -1.2
-    c = at(FACE_X, mid, 0, -FACE)  # flat things on the cold face: x along the hall, y up, z out over the aisle
-    # The rim of the cold end: one heavy rolled ring that never turns, with a gutter in its inner edge for bars to run down.
-    f = at(FACE_X, mid, 0, 0, 0, 90)  # y of the lathe out over the aisle
-    p.lathe("frame", f, [(5.24, -1.25), (5.72, -1.25), (5.98, -1.0), (6.06, -0.5), (6.02, 0.10), (5.86, 0.42), (5.62, 0.56), (5.42, 0.54), (5.31, 0.42), (5.27, 0.24), (5.27, 0.06), (5.02, 0.03), (5.02, -0.10), (5.24, -0.2), (5.24, -1.25)], 200)
-    p.lathe("steel", f, [(5.262, 0.42), (5.262, 0.05), (5.03, 0.036)], 200)
-    for k in range(9):
-        p.slab("oxide" if k == 6 else "liner_dark", c @ at(0, 0, 0.44), soften(cog(5.52, 5.90, k * 40 + 5, 32, 8), 0.10), 0.20, 0.05)
-    # The plate: pale wedges on a black iron back, with the gap they were always given to shrink into.
-    p.lathe("iron", f, [(0, -0.42), (5.1, -0.42), (5.1, -0.14), (0, -0.14)], 72)
-    for k in range(12):
-        a = k * 30 - 90 + 15
-        p.slab("ceramic", c @ at(0, 0, -0.06), soften(cog(3.50, 4.99, a, 29.0, 8), 0.07), 0.20, 0.03)
-        p.slab("ceramic", c @ at(0, 0, -0.06), soften(cog(2.68, 3.42, a, 28.4, 6), 0.07), 0.20, 0.03)
-    # The bottom of the inner gutter, and the way down from it: copper goes by the middle, iron round the outside.
-    p.lathe("steel", f, [(2.62, 0.04), (2.62, 0.20), (2.55, 0.24), (2.40, 0.24), (2.40, 0.02)], 130)
-    for s in (-1, 1):
-        p.box("steel", c @ at(s * 0.13, -3.98, 0.16), (0.045, 2.62, 0.26), 0.015)
-    p.box("iron", c @ at(0, -3.98, 0.05), (0.23, 2.62, 0.02), 0)
-    # The middle: a thick eye to see the metal float through.
-    p.lathe("frame", f, [(2.38, -0.10), (2.38, 0.16), (2.22, 0.30), (1.62, 0.34), (1.18, 0.62), (0.98, 0.64), (0.86, 0.52), (0.80, 0.10)], 130)
-    p.lathe("steel", f, [(0.985, 0.645), (0.90, 0.60), (0.86, 0.50)], 48)
-    p.lathe("shadow", f, [(0.84, 0.10), (0, 0.10)], 40)
-    for k in range(6):
-        p.slab("liner_dark", c @ at(0, 0, 0.32), soften(cog(1.66, 2.16, k * 60 + 30, 50, 6), 0.09), 0.10, 0.035)
-    for k in range(3):  # a guard for it, of three bars
-        p.slab("iron", c @ at(0, 0, 0.62, 0, 0, k * 120 + 90), [(0, -0.06), (0.98, -0.06), (0.98, 0.06), (0, 0.06)], 0.07, 0.02)
-    # What it stands on, and the pan that plain dust comes down into.
-    foot = soften([(-3.3, -1.2), (3.3, -1.2), (3.0, -0.2), (3.35, 0.95), (2.3, 0.62), (1.1, 0.36), (-1.1, 0.36), (-2.3, 0.62), (-3.35, 0.95), (-3.0, -0.2)], 0.14, 4)
-    p.slab("hull", at(FACE_X + 0.45, 0, 0, -FACE), foot, 1.50, 0.05)
-    for s in (-1, 1):  # and behind, under the drum, where the coils' leads come in
-        q = at(FACE_X + 1.20, -0.55, s * 1.45, FACE)
-        shell(p, "frame", q @ at(0, 0, 0.0), (2.30, 0.98, 0.05), 0.03, 0.006)
-        lid(p, q @ at(-0.42, 0, 0.025), 1.20, 0.80, "liner")
-        vent(p, q @ at(0.66, 0, 0.04), 0.62, 0.66)
-    p.pipe("rubber", [(FACE_X + 1.24, -1.2, 0), (FACE_X + 1.30, -0.4, 0.02), (FACE_X + 1.22, 0.34, 0)], 0.07, 0.3, 16)
-    for s in (-1, 1):  # its two flanks: a cast frame, a cover held by four bolts, and an eye to lift it by
-        q = at(FACE_X + 0.45, -0.70, s * 3.15, 0 if s > 0 else 180, -16.7)
-        lid(p, q @ at(0, 0, 0.002), 1.12, 0.78, "liner")
-    for s in (-1, 1):
-        lid(p, at(FACE_X - 0.302, -0.52, s * 1.62, -FACE), 1.90, 0.80, "liner")
-    # The mouth the bars go down by, and the slot it leads to under the deck.
-    p.slab("steel", at(FACE_X - 0.32, 0, 0, -FACE), soften([(-0.62, 0.72), (0.62, 0.72), (0.20, -0.30), (0.20, -1.2), (-0.20, -1.2), (-0.20, -0.30)], 0.05), 0.46, 0.02)
-    p.slab("shadow", at(FACE_X - 0.552, 0, 0, -FACE), [(-0.50, 0.66), (0.50, 0.66), (0.13, -0.32), (0.13, -1.18), (-0.13, -1.18), (-0.13, -0.32)], 0.012, 0)
-    # Cold comes up out of the deck on either hand, lagged as thick as a trunk, and goes square into a boss cast on the rim: the part that never turns.
-    for s in (-1, 1):
-        x, down, foot = FACE_X + 0.56, math.radians(50), 4.5
-
-        def spoke(rad):
-            return Vector((x, mid - rad * math.sin(down), s * rad * math.cos(down)))
-        into = aim(spoke(5.90), spoke(5.92)) @ at(0, -0.01, 0)
-        p.lathe("frame", into, [(0.52, 0.0), (0.52, 0.13), (0.47, 0.20), (0.36, 0.26), (0.335, 0.34), (0, 0.34)], 32)
-        flange(p, spoke(6.30), spoke(6.40), 0.25)
-        p.pipe("bone", [spoke(6.30), spoke(foot / math.cos(down)), (x, -1.2, s * foot)], 0.24, 0.21, 26)
-        flange(p, (x, -0.10, s * foot), (x, 0, s * foot), 0.25)
-        p.lathe("frame", at(x, -1.2, s * foot), [(0.46, -0.02), (0.46, 0.05), (0.43, 0.07), (0.30, 0.07), (0.27, 0.16), (0.24, 0.17)], 28)
-        for k in range(8):
-            bolt_head(p, at(x, -1.13, s * foot, k * 45 + 20) @ at(0.375, 0, 0), 0.020, "steel", 7)
-        for y in (-0.80, 0.22):
-            p.lathe("steel", at(x, y, s * foot), [(0.240, -0.022), (0.246, -0.020), (0.246, 0.020), (0.240, 0.022)], 26)
-    # Two cradles. The drum lies in them on nothing, a finger's width up while they are awake.
-    n, r = 14, R + 0.36
-    arc = [(r * math.cos(math.radians(-130 + 80 * k / n)), mid + r * math.sin(math.radians(-130 + 80 * k / n))) for k in range(n + 1)]
-    for x in (-2.05, 3.55):
-        p.slab("hull", at(x, 0, 0, 90), arc + [(4.30, 1.86), (4.38, 1.0), (3.95, -1.2), (-3.95, -1.2), (-4.38, 1.0), (-4.30, 1.86)], 1.24, 0.035)
-        for k in range(7):
-            a = -124 + k * 68 / 6
-            p.box("ceramic", at(x, mid, 0, 0, 90 + a) @ at(0, -(r - 0.07), 0), (0.90, 0.20, 0.96), 0.02)
-        for u in (-1, 1):
-            for v in (-1, 1):
-                lid(p, at(x + u * 0.62, 0.05, v * 2.7, 90 * u), 1.8, 0.9)
-            p.box("seam", at(x + u * 0.632, -0.62, 0, 90 * u), (1.5, 0.035, 0.012), 0.004)
-        for v in (-1, 1):
-            if (x, v) != (-2.05, -1):  # the ends that carry no number: a cover on four bolts, and a bar to lift it by
-                q = at(x, -0.10, v * 4.165, 0 if v > 0 else 180, 11)
-                lid(p, q @ at(0, 0.0, 0.002), 0.98, 1.62, "liner_dark")
-    number_plate(p, at(-2.05, 0.35, -4.36, 180), 1.10, 1.30)
-    # The far end: a still collar round the hub, where sand comes in from above, standing on what gives the drum its power. Nothing opens it.
-    x = 8.22
-    p.lathe("frame", at(x, mid, 0, 0, 0, -90), [(1.28, -0.86), (1.50, -0.84), (1.58, -0.66), (1.58, 0.40), (1.46, 0.70), (1.1, 0.88), (0.5, 0.94), (0, 0.95)], 48)
-    p.lathe("steel", at(x, mid, 0, 0, 0, -90), [(1.30, -0.92), (1.44, -0.92), (1.44, -0.84)], 48)
-    lid(p, at(x + 0.945, mid, 0, 90), 0.72, 0.72)
-    p.lathe("shell_dark", at(x, 0, 0), [(0, -1.2), (1.50, -1.2), (1.50, -0.92), (1.30, -0.80), (1.18, -0.6), (1.18, 3.6), (1.24, 3.9), (1.10, 4.4), (0.82, 4.75), (0.82, 5.2)], 48)
-    for k in range(18):  # fins, cast with it
-        if k not in (4, 5, 13, 14):
-            p.slab("oxide" if k in (7, 8) else "hull", at(x, 0, 0, k * 20) @ at(0, 0, 1.22, 90), soften([(-0.20, -0.5), (0.13, -0.42), (0.13, 3.3), (0.03, 3.62), (-0.20, 3.7)], 0.05), 0.10, 0.03)
-    for s in (-1, 1):  # its heat goes out by these, to the coolant plant
-        far = s * 2.12
-        for y, r_, on in ((0.3, 0.20, 1.52), (2.7, 0.15, 1.46)):  # a boss on the vessel, clear of its fins, and a bolted joint on that
-            p.lathe("frame", at(x, y, s * 1.10, 0, s * FACE), [(r_ + 0.17, 0.0), (r_ + 0.17, 0.20), (r_ + 0.11, 0.27), (r_ + 0.02, on - 1.12), (0, on - 1.12)], 26)
-            flange(p, (x, y, s * on), (x, y, s * (on + 1)), r_)
-        p.pipe("bone", [(x, 2.7, s * 1.44), (x, 2.7, far), (x, 0.98, far)], 0.15, 0.34, 20)
-        flange(p, (x, 1.0, far), (x, 0, far), 0.15)
-        p.lathe("bone", at(x, 0, far), [(0.15, 0.99), (0.16, 0.90), (0.21, 0.74), (0.22, 0.68), (0.22, -1.2)], 24)  # it widens, takes in the lower one, and goes down
-        p.tube("bone", (x, 0.3, s * 1.50), (x, 0.3, far - s * 0.10), 0.20, 22)
-        p.lathe("steel", at(x, 0.3, far - s * 0.245, 0, s * FACE), [(0.198, -0.035), (0.215, -0.015), (0.225, 0.02), (0.20, 0.06)], 24)  # the bead it is let in with
-        flange(p, (x, -0.55, far), (x, 0, far), 0.22)
-        sleeve(p, at(x, -1.2, far), 0.23)
-    p.box("seam", at(x + 1.19, 2.9, 0), (0.03, 0.9, 0.05), 0.01)
-    p.done()
-
-    # The dies, one to a bar: a piece of their own, for nobody can walk into them.
-    p = Piece("MillDies")
-    for rings, mat, half, wide in ((IRON_DIES, "bronze", 0.040, 0.44), (COPPER_DIES, "steel", 0.025, 0.30)):
-        for rad, many in rings:
-            for k in range(many):
-                a = -90 + (k + 0.5) * 360 / many
-                # A mould: a thick iron block, a ring of something softer let into it, and the hole the bar comes by. Cold is piped to each.
-                m = at(FACE_X, mid, 0, -FACE) @ at(0, 0, 0, 0, 0, a) @ at(rad, 0, 0.09)
-                p.slab("iron", m, rounded(wide, wide, 0.03, 2), 0.10, 0.008)
-                q = m @ at(0, 0, 0.05, 0, FACE)
-                p.lathe(mat, q, [(wide * 0.38, -0.01), (wide * 0.37, 0.022), (wide * 0.27, 0.034), (half + 0.026, 0.026), (half + 0.008, 0.004), (half + 0.004, -0.04)], 28)
-                p.lathe("shadow", q, [(half + 0.005, -0.035), (0, -0.035)], 14)
-                if rad > 4:
-                    p.pipe("bone", [tuple(m @ Vector((-wide * 0.42, 0, 0.02))), tuple(m @ Vector((-wide * 0.42 - 0.36, 0, 0.02)))], 0.032, 0, 12)
-    line = [(FACE_X - 0.115, mid + 3.86 * math.sin(k * math.tau / 96), 3.86 * math.cos(k * math.tau / 96)) for k in range(97)]
-    p.pipe("bone", line, 0.050, 0, 14)
-    for a in (55, 125, 235, 305):  # what fills it, and holds it, comes through the plate
-        c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
-        p.tube("steel", (FACE_X - 0.11, mid + 3.86 * q, 3.86 * c), (FACE_X + 0.17, mid + 3.86 * q, 3.86 * c), 0.032, 12)
-    p.done()
-
-
 def feed():
     """Sand for the second drum and the third: a branch of the throat's duct, hung under the bridges. Drawn in place."""
     p = Piece("Feed")
@@ -949,19 +791,6 @@ def feed():
             p.box("frame", at(11.2 + s * 0.50, 10.65, z), (0.10, 1.3, 0.16), 0.03)
         p.box("frame", at(11.2, 9.58, z), (1.10, 0.10, 0.22), 0.03)
     p.done()
-
-
-def plinth(p, x, z, w, d):
-    """A plinth cast in lengths on a dark core, a thick steel curb round its top, buffers at the corners."""
-    p.box("shadow", at(x, -0.64, z), (w - 0.2, 1.1, d - 0.2), 0)
-    n = int(d / 1.6)
-    for k in range(n):
-        p.box("plinth", at(x, -0.64, z - d / 2 + (k + 0.5) * d / n), (w, 1.16, d / n - 0.04), 0.08)
-    for s in (-1, 1):
-        p.box("frame", at(x + s * (w / 2 - 0.02), -0.10, z), (0.22, 0.26, d + 0.16), 0.06)
-        p.box("frame", at(x, -0.10, z + s * (d / 2 - 0.02)), (w + 0.16, 0.26, 0.22), 0.06)
-        for t in (-1, 1):
-            p.box("line", at(x + s * (w / 2 - 0.05), -0.74, z + t * (d / 2 - 0.05)), (0.30, 0.86, 0.30), 0.09)
 
 
 # --- overhead --------------------------------------------------------------------------------
@@ -1364,5 +1193,5 @@ if __name__ == "__main__":
         for turned in (False, True):
             wall_lower(f"WallLower{k + 3 * turned}", 21 + k + 30 * turned, turned)
             wall_upper(f"WallUpper{k + 3 * turned}", k + 30 * turned, turned)
-    frame(), wall_door(), shoulder_window(), shoulder_solid(), crown(), mill(), feed(), crane(), belt(), flue_duct(), swag(), end_wall()
+    frame(), wall_door(), shoulder_window(), shoulder_solid(), crown(), feed(), crane(), belt(), flue_duct(), swag(), end_wall()
     export(sys.argv[sys.argv.index("--") + 1])
