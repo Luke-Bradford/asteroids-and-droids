@@ -951,7 +951,9 @@ def rib(s, z, y0, y1, k):
     x, n = SIDE - 0.02, max(1, round((y1 - y0) / 1.9))
     for i in range(n):
         a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
-        s.box(x, SIDE + 0.42, a, b, z - 0.025, z + 0.025, "works", kind=SMALL)
+        # In two breadths: its light is kept at its corners, and those behind the plate have none.
+        for c, d in ((x, SIDE + 0.12), (SIDE + 0.12, SIDE + 0.409)):
+            s.box(c, d, a, b, z - 0.025, z + 0.025, "works", kind=SMALL)
         s.box(SIDE + 0.41, SIDE + 0.46, a, b, z - 0.17, z + 0.17, "works", kind=SMALL)
         for d in (-1, 1):
             s.turned((SIDE + 0.27, (a + b) / 2, z + d * 0.024), (0, 0, d), [(0.10, 0.004), (0, 0.004)], "dark", 14, SMALL)
@@ -1058,7 +1060,7 @@ def held(s, z, runs, y0, y1, mat="frame"):
     x = SIDE + min(lies(y0), lies(y1))
     deep = max(a for a, _, _ in runs)
     s.box(x - 0.02, x + 0.03, y0, y1, z - 0.09, z + 0.09, mat, kind=SMALL)
-    s.box(x, SIDE + deep - runs[0][2] - 0.03, y0 + 0.05, y1 - 0.05, z - 0.02, z + 0.02, mat, kind=SMALL)
+    s.box(x + 0.032, SIDE + deep - runs[0][2] - 0.042, y0 + 0.05, y1 - 0.05, z - 0.02, z + 0.02, mat, kind=SMALL)  # clear of both: a corner inside another thing is black
     s.box(SIDE + deep - runs[0][2] - 0.04, SIDE + deep - runs[0][2], y0, y1, z - 0.06, z + 0.06, mat, kind=SMALL)
     for a, y, r in runs:
         s.turned((SIDE + a, y, z - 0.035), (0, 0, 1), [(r, 0), (r + 0.016, 0), (r + 0.016, 0.07), (r, 0.07)], "steel", 12, SMALL)
@@ -1117,7 +1119,7 @@ def heat(s):
         z = a + 0.75
         while z < b - 0.5:  # and tied round every hand's breadth or so, as somebody had the patience
             if not bare[0] - 0.7 < z < bare[1] + 0.5:
-                s.turned((x, y, z - 0.02), (0, 0, 1), [(r - 0.002, 0), (r + 0.008, 0.004), (r + 0.007, 0.040)], "steel", 16, SMALL)
+                s.turned((x, y, z - 0.02), (0, 0, 1), [(r - 0.002, 0), (r + 0.008, 0.004), (r + 0.007, 0.040)], "steel", 12, SMALL)
             z += 0.62
     for z in (40.8, 43.0, 45.5, 48.0, 50.7, 53.2, 55.6):
         held(s, z, runs, 11.1, 12.5)
@@ -1155,7 +1157,7 @@ def blanks(s):
     y = 8.75
     x = SIDE + lies(y)
     for k in range(9):
-        z = 44.9 + 1.28 * k + (0.35 if k > 4 else 0)
+        z = 44.9 + 1.28 * k + (0.62 if k > 4 else 0)  # clear of the frame between
         s.on("Garden")
         s.turned((x - 0.01, y, z), (1, 0, 0), [(0.36, 0), (0.36, 0.07), (0.33, 0.085), (0.22, 0.085)] + ([(0.22, 0.0)] if k == 6 else []), "crew", 18, SMALL)
         if k == 6:
@@ -1190,7 +1192,7 @@ def burnt(s, z=31.4, y=6.1):
             f = []
             for i in range(n):
                 f += [(i, i + 1, m + i + 1, m + i), (2 * m + i, 3 * m + i, 3 * m + i + 1, 2 * m + i + 1), (m + i, m + i + 1, 3 * m + i + 1, 3 * m + i)]
-            s.put(v, f + [q[::-1] for q in f], "edge", SMALL, None, False)
+            s.put(v, f + [q[::-1] for q in f], "worn", SMALL, None, False)
         s.stains.append({"at": (SIDE, c.y - 0.15, c.z), "n": (1, 0, 0), "wide": 0.2, "long": r.uniform(1.0, 2.1), "way": (0, -1, 0), "much": r.uniform(0.7, 0.95), "round": 0.2, "ragged": 1})
     s.stains.append({"at": (SIDE, y - 0.6, z), "n": (1, 0, 0), "wide": 1.2, "long": 4.6, "way": (0, -1, 0), "much": 0.42, "round": 1.0, "ragged": 1})
 
@@ -1211,7 +1213,7 @@ def way_in(s, y, z):
         s.tube([(x + 0.262, y + q - 0.12, z + 0.60), (x + 0.262, y + q + 0.12, z + 0.60)], 0.022, "steel", 10, SMALL)
     for dz, dy, way in ((-0.60, 0.55, 0), (-0.60, 1.0, 0), (-0.60, 1.65, 0), (-0.60, 2.1, 0), (-0.25, 0.16, 1), (0.25, 0.16, 1), (-0.25, 2.48, 1), (0.25, 2.48, 1)):
         a, b = (0.03, 0.085) if way else (0.085, 0.03)
-        s.box(x + 0.235, x + 0.262, y + dy - (b if way else a) * (1 if way else 0.36), y + dy + (b if way else a) * (1 if way else 0.36), z + dz - (a if way else b * 2.6), z + dz + (a if way else b * 2.6), "steel", kind=SMALL)
+        s.box(x + 0.235, x + 0.262, y + dy - (b if way else a) * (1 if way else 0.36), y + dy + (b if way else a) * (1 if way else 0.36), z + dz - (a if way else b * 2.6), z + dz + (a if way else b * 2.6), "frame" if dy > 2.4 else "steel", kind=SMALL)
         s.turned((x + 0.262, y + dy, z + dz), (1, 0, 0), [(0.017, 0), (0.017, 0.016), (0, 0.018)], "steel", 6, SMALL)
     c = Vector((x + 0.245, y + 1.30, z - 0.02))
     s.turned(c, (1, 0, 0), [(0.075, 0), (0.075, 0.035), (0.03, 0.045), (0.03, 0.13), (0.045, 0.135), (0.045, 0.155), (0, 0.16)], "steel", 16, SMALL)
@@ -1225,7 +1227,9 @@ def way_in(s, y, z):
             s.turned((x + 0.02, y + h, q), (1, 0, 0), [(0.05, 0), (0.05, 0.035), (0.02, 0.045), (0.02, 0.15), (0, 0.155)], "steel", 10, SMALL)
         grip_bar(s, [(x + 0.17, y + 0.68 + 0.311 * k, q) for k in range(5)], 0.018, "signal")
     s.on("Garden")
-    s.box(x - 0.02, x + 0.80, y - 0.05, y + 0.05, z - 0.8, z + 0.8, "grate", kind=SMALL)
+    s.box(x + 0.02, x + 0.44, y + 0.09, y + 0.13, z - 0.62, z + 0.62, "grate", kind=SMALL)  # a step, on two knees
+    for d in (-0.5, 0.5):
+        s.slab([(x + 0.02, y + 0.085, z + d), (x + 0.40, y + 0.085, z + d), (x + 0.02, y - 0.02, z + d)], 0.03, "frame", SMALL)
     s.turned((x, y + 2.80, z), (1, 0, 0), [(0.17, 0.0), (0.17, 0.10), (0.13, 0.12)], "frame", 18, SMALL)
     s.turned((x, y + 2.80, z), (1, 0, 0), [(0.13, 0.10), (0.12, 0.17), (0.08, 0.22), (0.0, 0.24)], "dead", 18, SMALL)
 
@@ -1360,8 +1364,8 @@ def garden(s, z0=3.0, z1=62.0):
         s.box(x - 1.5, x + 1.5, top - 0.2, top + 1.7, z - 2, z + 2, "frame", 0.2, SMALL)
         s.turned((x, top + 1.65, z), (0, 1, 0), [(1.1, 0), (1.1, 0.35), (0.95, 0.35), (0, 0.2)], "dark", 18, SMALL)
     s.rail([(42.3, top, 20), (42.3, top, 59.5), (14.5, top, 59.5)])
-    for z in (22.0, 53.4):
-        s.vent(x1, 4.6 - 1.0, z, 2.6, 1.6, stain=7.0)
+    s.vent(x1, 4.05, 22.0, 1.7, 1.15, slats=4, stain=4.0)
+    s.vent(x1, 3.6, 53.4, 2.6, 1.6, slats=6, stain=7.0)
     # The lamp over it is dead, and somebody has put up another before it on an arm, turned down on the leaf and the wheel.
     way_in(s, -4.6, 34.5)
     s.box(x1 - 0.02, x1 + 0.09, -1.62, -1.30, 34.36, 34.64, "frame", kind=SMALL)
@@ -1370,6 +1374,8 @@ def garden(s, z0=3.0, z1=62.0):
     s.flood((x1 + 0.95, -1.62, 34.5), (x1 + 0.12, -3.6, 34.5), 58, 118, True, None, 0.30)
     s.lamps[-1]["wide"] = 0.5
     s.walk((x1, -4.65, 29), (x1, -4.65, 41), 1.4, (1, 0, 0))
+    for k in range(9):  # laid in lengths, each on a flat
+        s.box(x1 + 0.10, x1 + 1.36, -4.605, -4.588, 29.03 + 1.4925 * k - 0.03, 29.03 + 1.4925 * k + 0.03, "worn", kind=SMALL)
     s.ladder((x1, -4.6, 40.2), (x1, 9.8, 40.2), (1, 0, 0))
     s.sign("garden", (0, 2.95, 9.68), (0, 0, -1), (0, 1, 0), 0.78, lies_on)
     # Under it the wheels turn, and there is a way in for one to be brought.

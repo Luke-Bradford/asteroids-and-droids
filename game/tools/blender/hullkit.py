@@ -432,6 +432,7 @@ class Ship:
         """A louvred box on her side, and what a hundred years of its breath has left on the plate, as much above it as below: nothing falls out here."""
         q = x + looks * deep
         self.box(x, q, y + high, y + high + 0.2, z - wide / 2 - 0.2, z + wide / 2 + 0.2, mat, kind=SMALL)
+        self.box(x, q, y - 0.14, y, z - wide / 2 - 0.2, z + wide / 2 + 0.2, mat, kind=SMALL)
         for s in (-1, 1):
             self.box(x, q, y, y + high, z + s * wide / 2, z + s * (wide / 2 + 0.2), mat, kind=SMALL)
         for k in range(slats):

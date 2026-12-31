@@ -414,6 +414,7 @@
 "hu_brass": {"colour": [0.21, 0.145, 0.062], "scan": "Metal038", "metres": 0.5, "rough": 0.5, "metal": 0.85, "grain": 0.5, "dirt": 0.5},
 "hu_block": {"colour": [0.04, 0.036, 0.03], "scan": "Rubber004", "metres": 0.4, "rough": 0.85, "grain": 0.6, "dirt": 0.4},
 "hu_wall": {"colour": [0.06, 0.067, 0.058], "scan": "Metal046B", "metres": 1.0, "rough": 0.58, "grain": 0.28, "bump": 0.6, "wear": 0.5, "chips": 0.02, "dirt": 0.3, "under": [0.4, 0.4, 0.39]},
+"hu_plate": {"colour": [0.082, 0.087, 0.086], "scan": "Metal046B", "metres": 1.4, "rough": 0.42, "grain": 0.16, "bump": 0.6, "wear": 0.6, "chips": 0.04, "dirt": 0.32, "under": [0.3, 0.3, 0.29]},
 "hu_quilt": {"colour": [0.165, 0.143, 0.105], "scan": "Fabric063", "metres": 0.42, "rough": 0.9, "bump": 1.8, "grain": 0.7, "dirt": 0.6},
 "hu_quilt2": {"colour": [0.14, 0.132, 0.112], "scan": "Fabric063", "metres": 0.42, "rough": 0.9, "bump": 1.8, "grain": 0.7, "dirt": 0.6},
 "hu_quilt3": {"colour": [0.203, 0.201, 0.189], "scan": "Fabric063", "metres": 0.42, "rough": 0.86, "bump": 1.8, "grain": 0.5, "dirt": 0.3},

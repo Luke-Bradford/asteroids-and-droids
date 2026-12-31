@@ -323,13 +323,13 @@ func house() -> void:
 	_shine_back(); _under = null; _shades(); stayed()
 
 
-## What the sun lights over against the house (the planet's face, the ship's side, the porch's own floor) lights its dark side: a twentieth of the sun and
+## What the sun lights over against the house (the planet's face, the ship's side, the porch's own floor) lights its dark side: a fourteenth of the sun and
 ## no more, from below and before it, and nothing but the house takes it. The far one has the same in kit/ring_far.gdshader.
 const BACK_LIGHT := 1 << 8
 const BACK_FROM := Vector3(-0.72, -0.35, -0.60)
 func _shine_back() -> void:
 	for m: Node in _under.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers |= BACK_LIGHT
-	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(-BACK_FROM.normalized()); l.light_color = Color(1.0, 0.95, 0.88); l.light_energy = Hall.SUNLIGHT / 20.0; l.light_specular = 0.35; l.shadow_enabled = false; l.light_cull_mask = BACK_LIGHT; l.light_volumetric_fog_energy = 0.0; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; _under.add_child(l)
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(-BACK_FROM.normalized()); l.light_color = Color(1.0, 0.95, 0.88); l.light_energy = Hall.SUNLIGHT / 14.0; l.light_specular = 0.35; l.shadow_enabled = false; l.light_cull_mask = BACK_LIGHT; l.light_volumetric_fog_energy = 0.0; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; _under.add_child(l)
 
 
 func _porch_lamp() -> void:

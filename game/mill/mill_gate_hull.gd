@@ -4,6 +4,8 @@ extends Node3D
 ## comes to it.
 
 ## Within this all of it is drawn; beyond, it is a speck with the sun on it.
+## What stands in the sun out there throws a hard edge: there is no hull over it for a softer one to leak through.
+const SHARP := 0.6
 const FULL := 8000.0
 
 var game: MillGame
@@ -69,6 +71,7 @@ func show_as(dt: float) -> void:
 	var loose := float(not game.sim.gate.ring.strap); freed = loose if freed < 0.0 else move_toward(freed, loose, dt / FREES)
 	var v := game.sim.voyage; var here := game.gate.here(); var off := v.ring(); visible = here or not game.yards.here() and not game.kettle.here() and not game.parasol.here() and off.length() < MillVoyage.SEEN
 	if here != _here: _turned(here)
+	if here: game.sun.shadow_blur = SHARP
 	_planet()
 	if not visible: return
 	var near := here or off.length() < FULL; if near and not _built: game.ahead.now(self)
@@ -88,5 +91,6 @@ func _planet() -> void:
 
 ## The sky and the sun are the ship's, and it lies a quarter turn round from her.
 func _turned(here: bool) -> void:
+	if not here: Hall.reach(game.sun, false)
 	_here = here; var sky := game.world.environment.sky.sky_material as ShaderMaterial; sky.set_shader_parameter("turn", MillGate.LIE if here else Basis.IDENTITY)
 	game.sun.basis = MillGate.LIE.inverse() * _sun if here else _sun; game.rock.visible = not here; game.boats.visible = not here

@@ -72,7 +72,7 @@ for e in said["stains"]:
         d = P[near] - a
         out = np.hypot(np.maximum(np.abs(d @ np.cross(n, w)) - e["wide"] / 2, 0), np.maximum(np.abs(d @ w) - e["round"] / 2, 0))
         if "ragged" in e:  # fire licks about: it is nowhere the same way out
-            out = out * (0.55 + 0.9 * noise(P[near], 0.55, 3))
+            out = np.maximum(np.hypot(d @ np.cross(n, w), np.abs(d @ w)) * (0.35 + 1.3 * noise(P[near], 0.42, 4)) - max(e["wide"], e["round"]) * 0.3, 0) * 0.72
         k = np.exp(-(out / (e["long"] * 0.20)) ** 2) * (np.abs(d @ n) < 2.0) * step(0.35, 0.75, N[near] @ n) * (0.7 + 0.6 * mid[near])
         dirt[near] = np.maximum(dirt[near], np.clip(k * e["much"], 0, 1))
         continue
@@ -170,7 +170,7 @@ def calm(c, near=0.09, reach=2):
     return (total / weight)[used]
 
 
-def soothe(c, on, times=2):
+def soothe(c, on, times=6):
     """On the garden's wall a point of the page is five centimetres, and its lamps are frosted: a shadow's edge there is soft, and what is ragged about it
     is only how few rays were sent."""
     a, w = np.zeros((size, size), np.float32), np.zeros((size, size), np.float32)

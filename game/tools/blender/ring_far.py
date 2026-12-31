@@ -318,7 +318,7 @@ def house():
     a porch, a keel, what stands on its roof, and what it hangs by. No shadow is drawn so far off, so what keeps the sun off what is worked out here,
     once: see `shaded`. Where everything is, and how big, is ring_guard.py's."""
     p, q = Far("FarHouse"), random.Random(8)
-    quilt, quilt2, quilt3, plate, steel, steel2 = "hu_quilt", "ring_quilt", "hu_quilt3", "ring_plate", "hu_frame", "hu_frame2"
+    quilt, quilt2, quilt3, plate, steel, steel2 = "hu_quilt", "ring_quilt", "hu_quilt3", "hu_plate", "hu_frame", "hu_frame2"
     # Row by row from the foot, as MillRingLook.WALLS has them; a number after it is how many bays it goes over.
     walls = {
         "front": ((quilt2, 1, .72), None, None, (plate, 1, .52), (quilt2, 1, .74)), "front2": ((plate, 1, .80), (quilt2, 1, .92), (plate, 1, .78), None, None), "front3": ((quilt2, 1, .94), (quilt2, 1, .98), (quilt, 2, .96), None, (quilt2, 1, .95)),

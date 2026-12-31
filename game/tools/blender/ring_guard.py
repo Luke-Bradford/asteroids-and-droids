@@ -17,7 +17,7 @@ from mathutils.bvhtree import BVHTree
 
 from fit import Raw
 from parts import FACE, loft, pierced, skin
-from ring import CELL, bx, lay_on, nut, pipe, spun
+from ring import CELL, backed, bx, lay_on, nut, pipe, spun
 from shapes import aim, at
 
 HALF = (7.3, 8.3)  # its walls, to either side and to the front and back (MillRingLook.HOUSE_WALLS)
@@ -261,6 +261,7 @@ def bare(p, w, h):
 def guard_quilt(name, seed, kind):
     """Two bays of the house's outside at once: the quilts were cut as wide as the cloth came, and not as wide as the wall was ruled."""
     p, (w, h) = Raw(name), (CELL[0] * 2, CELL[1])
+    backed(p, w, h)
     if kind == "slack":  # its upper corners have let go, and it stands off as it was rolled up in the locker it came out of
         bare(p, w, h)
         wadding(p, at(0, h / 2, 0.045), w - 0.16, h - 0.14, seed, "hu_quilt", sub=7, fat=0.095, back="hu_foil", slack=0.36, straps=((-0.92, 0.5, False), (1.02, -0.4, False)), gone=((1, 1, 2.35, 0.46, 2.3), (-1, 1, 1.45, 0.34, 1.7)))
@@ -630,7 +631,7 @@ def guard_plates():
     # The lamp by the wire, on an arm from the post, in a hood: MillRingLook lights it.
     a, b = Vector(LAMP[0]), Vector(LAMP[1])
     way = (b - a).normalized()
-    turn = aim(a, a + way)
+    turn = aim(a - way, a + way)
     skin(p, "hu_frame2", [[turn @ Vector((u * x_, v, u * z_)) for x_, z_ in ((-0.11, -0.09), (0.11, -0.09), (0.11, 0.09), (-0.11, 0.09))] for u, v in ((0.55, -0.24), (1.0, -0.16), (1.0, 0.05), (0.93, 0.05), (0.93, -0.012))])
     pipe(p, "hu_frame", [Vector((-x - d + 0.06, a.y + 0.30, a.z)), Vector((a.x + 0.05, a.y + 0.30, a.z)), Vector((a.x, a.y + 0.25, a.z)), Vector((a.x, a.y + 0.12, a.z))], 0.024, 8, 0.10)
     pipe(p, "hu_frame", [Vector((-x - d + 0.05, a.y - 0.12, a.z)), Vector((a.x + 0.28, a.y + 0.29, a.z))], 0.015, 7)

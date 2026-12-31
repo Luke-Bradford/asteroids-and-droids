@@ -1080,15 +1080,23 @@ def blanket(p, where, w, h, seed, mat, tie=0.72, sub=4, fat=0.085, loose=None):
             spun(p, "ring_alu", where @ at(*c, 0, -FACE), [(0.026, 0), (0.022, 0.008), (0, 0.010)], 6)
 
 
+def backed(p, w, h):
+    """The skin of the house itself, behind all that is on it: where two cloths do not meet, that is what one sees."""
+    f = p.bm.faces.new([p.bm.verts.new((x, y, -0.012)) for x, y in ((-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h))])
+    f.material_index = p._slot("hu_wall")
+    p.inward.append((f, Vector((0, h / 2, 5))))
+
+
 def clad(name, seed, kind):
     """One bay of the house's outside."""
     p, q = Raw(name), random.Random(seed)
     w, h = CELL
     edges(p)
+    backed(p, w, h)
     if kind in ("quilt", "loose", "mended"):
         blanket(p, at(0.02, h / 2, 0.012), w - 0.17, h - 0.14, seed, "ring_quilt", loose=(1, 1, 1.9) if kind == "loose" else None)
         if kind == "loose":
-            bx(p, "ring_plate", at(0.6, h - 0.8, 0.006), (1.6, 1.5, 0.012), 0.002)
+            bx(p, "hu_plate", at(0.6, h - 0.8, 0.006), (1.6, 1.5, 0.012), 0.002)
         elif kind == "mended":  # with whatever cloth there was
             blanket(p, at(-0.42, 1.75, 0.075), 1.05, 0.92, seed + 1, "ring_quilt2", 0.5, 3, 0.03)
     elif kind == "twin":
@@ -1096,9 +1104,9 @@ def clad(name, seed, kind):
             blanket(p, at(0.02, 0.06 + (h - 0.12) * (k + 0.5) / 2, 0.012), w - 0.17, (h - 0.12) / 2 - 0.05, seed + k, "ring_quilt2" if k else "ring_quilt")
         bx(p, "ring_frame2", at(0, h / 2, 0.06), (w - 0.12, 0.07, 0.03), 0.005)
     else:
-        bx(p, "ring_plate", at(0.02, h / 2, 0.018), (w - 0.14, h - 0.11, 0.024), 0.006)
+        bx(p, "hu_plate", at(0.02, h / 2, 0.018), (w - 0.14, h - 0.11, 0.024), 0.006)
         for x in (-0.82, 0.02, 0.86):  # hat sections, to keep a thin sheet from drumming
-            loft(p, "ring_plate", at(x, h / 2, 0.028), [(0.20, h - 0.55, 0.02, 0.0), (0.12, h - 0.65, 0.02, 0.045)], n=2)
+            loft(p, "hu_plate", at(x, h / 2, 0.028), [(0.20, h - 0.55, 0.02, 0.0), (0.12, h - 0.65, 0.02, 0.045)], n=2)
         for x in (-1.30, 1.34):
             for k in range(9):
                 spun(p, "ring_alu", at(x, 0.24 + k * 0.57, 0.03, 0, -FACE), [(0.017, 0), (0.015, 0.008), (0, 0.010)], 6)
@@ -1109,7 +1117,7 @@ def clad(name, seed, kind):
                 spun(p, "ring_frame2", at(x, y, 0.21, 0, 0, 90), [(r, -0.03), (r + 0.012, -0.03), (r + 0.012, 0.03), (r, 0.03)], 10)
         for x in (-0.95, 0.95):
             bx(p, "ring_frame2", at(x, 3.40, 0.115), (0.07, 0.66, 0.09), 0.006)
-        loft(p, "ring_plate", at(0.42, 1.62, 0.03), [(0.74, 0.96, 0.06, 0.0), (0.74, 0.96, 0.06, 0.20), (0.70, 0.92, 0.05, 0.225)], n=3)
+        loft(p, "hu_plate", at(0.42, 1.62, 0.03), [(0.74, 0.96, 0.06, 0.0), (0.74, 0.96, 0.06, 0.20), (0.70, 0.92, 0.05, 0.225)], n=3)
         for x, y in ((0.22, 2.09), (0.42, 2.09), (0.60, 2.09)):
             pipe(p, "ring_lead", [Vector((x, y, 0.13)), Vector((x, y + 0.35, 0.13)), Vector((x + 0.10, 2.92, 0.16)), Vector((x + 0.12, 3.15, 0.20))], 0.022, 6, 0.12)
         lay_on(p, at(0.42, 1.80, 0.26), "shade", 0.16, 1.0)
@@ -1122,15 +1130,15 @@ def house_door():
     p = Raw("HouseDoor")
     x0, x1, y1, z = -1.46, 4.38, 4.63, -8.3
     face = at(0, 0, z - 0.014, 180)  # x runs the other way from here on
-    pierced(p, "ring_plate", face, [(-x1 + 0.05, -0.34), (-x0 - 0.05, -0.34), (-x0 - 0.05, y1 - 0.05), (-x1 + 0.05, y1 - 0.05)], [rounded_at(0, 1.16, 1.86, 2.32, 0.10)], 0.028, 0.004, edge="ring_plate")
+    pierced(p, "hu_plate", face, [(-x1 + 0.05, -0.34), (-x0 - 0.05, -0.34), (-x0 - 0.05, y1 - 0.05), (-x1 + 0.05, y1 - 0.05)], [rounded_at(0, 1.16, 1.86, 2.32, 0.10)], 0.028, 0.004, edge="hu_plate")
     for x in (x0, x1):
         bx(p, "ring_frame", at(x, 2.12, z - 0.05), (0.11, 5.03, 0.10), 0.008)
     loft(p, "ring_frame", face @ at(0, 1.17, 0), [(2.16, 2.62, 0.16, 0.0), (2.16, 2.62, 0.16, 0.035), (2.12, 2.58, 0.15, 0.045), (1.90, 2.36, 0.10, 0.045), (1.86, 2.32, 0.10, 0.035), (1.86, 2.32, 0.10, -0.32)], ends=False, n=3)
     bx(p, "ring_frame2", at(0.98, 2.62, z - 0.10), (3.9, 0.13, 0.10), 0.008)  # the track, and two wheels in it
     leaf_ = at(1.85, 1.15, z - 0.115, 180)
-    loft(p, "ring_plate", leaf_, [(1.78, 2.26, 0.08, -0.04), (1.80, 2.30, 0.09, -0.02), (1.80, 2.30, 0.09, 0.03), (1.74, 2.24, 0.08, 0.05)], n=3)
+    loft(p, "hu_plate", leaf_, [(1.78, 2.26, 0.08, -0.04), (1.80, 2.30, 0.09, -0.02), (1.80, 2.30, 0.09, 0.03), (1.74, 2.24, 0.08, 0.05)], n=3)
     for y in (-0.62, 0.0, 0.62):
-        loft(p, "ring_plate", leaf_ @ at(0.02, y, 0.045), [(1.44, 0.26, 0.05, 0.0), (1.36, 0.18, 0.04, 0.030)], n=2)
+        loft(p, "hu_plate", leaf_ @ at(0.02, y, 0.045), [(1.44, 0.26, 0.05, 0.0), (1.36, 0.18, 0.04, 0.030)], n=2)
     for x in (1.30, 2.40):
         bx(p, "ring_frame2", at(x, 2.44, z - 0.18), (0.12, 0.34, 0.03), 0.006)
         spun(p, "ring_bare", at(x, 2.62, z - 0.175, 0, FACE), [(0, -0.03), (0.075, -0.03), (0.075, 0.03), (0, 0.03)], 14)
