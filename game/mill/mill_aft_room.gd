@@ -49,7 +49,8 @@ const THROWN := Vector2(0.085, 34.0)
 const FROM := Vector2(0.3, 16.0)  # as a share of the way to where the lamp falls, and never further: its walls are lit all along, and throw back as well
 ## What its glass sends to every side past the beam, as any lamp's does: how strong, how far, how it falls off, and how much of it a rail or a bolt head
 ## throws straight back. In any other room the walls are near enough to drown it. Here it is all that the plates beside one's own shoulder have.
-const ROUND := Vector4(0.90, 18.0, 1.4, 0.8)
+const ROUND := Vector4(0.90, 18.0, 1.4, 0.4)
+const BEHIND := 1.6  # and it is from this far behind the lamp, or a rail held at arm's length would burn white from end to end
 const NEARLY := Vector2(5.0, 13.0)  # nearer than this what comes back is told already (MillGame._echoes)
 ## What the sun does to the whole of it, that comes in past an open leaf and through one port: to each bay from its own two. The far side has it only off the
 ## other wall. How strong with both open, how high it seems to come from (off the floor, where it falls), how far it goes.
@@ -246,7 +247,7 @@ func _seen_by(dt: float) -> void:
 	_beam.visible = within and lamp.is_visible_in_tree(); _thrown.visible = _beam.visible; _round.visible = _beam.visible
 	if not _beam.visible: return
 	var strong := lamp.light_energy * game._held_down / maxf(game._turned_down, 0.01); _beam.global_transform = lamp.global_transform; _beam.spot_angle = lamp.spot_angle; _beam.spot_angle_attenuation = lamp.spot_angle_attenuation; _beam.light_color = lamp.light_color; _beam.light_energy = strong * BEAM.x
-	var p := lamp.global_position; var way := -lamp.global_basis.z; _round.global_position = p; _round.light_color = lamp.light_color; _round.light_energy = strong * ROUND.x; var ask := PhysicsRayQueryParameters3D.create(p, p + way * BEAM.y, 1); ask.exclude = [game.body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+	var p := lamp.global_position; var way := -lamp.global_basis.z; _round.global_position = p - way * BEHIND; _round.light_color = lamp.light_color; _round.light_energy = strong * ROUND.x; var ask := PhysicsRayQueryParameters3D.create(p, p + way * BEAM.y, 1); ask.exclude = [game.body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 	var far := p.distance_to(hit.position) if not hit.is_empty() else BEAM.y; _thrown_far = lerpf(_thrown_far, far, 1.0 - exp(-dt * 6.0)) if dt > 0.0 else far
 	_thrown.global_position = p + way * minf(_thrown_far * FROM.x, FROM.y); _thrown.light_color = lamp.light_color; _thrown.light_energy = strong * THROWN.x * smoothstep(NEARLY.x, NEARLY.y, _thrown_far)
 
