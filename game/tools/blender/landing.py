@@ -368,9 +368,9 @@ def door():
             nut(p, at(x, y, -0.289, 0, FACE), 0.012)
     # The frame the plate shuts on, welded through; the black seal; and the plate, pressed so that it does not drum.
     bezel(p, "steel", at(0, 1.13, -0.30), (1.186, 2.266, 0.173), (1.146, 2.226, 0.153), 0.085, 0.004, n=5)
-    p.box("shadow", at(0, 1.13, -0.27), (1.12, 2.20, 0.02), 0)
     loft(p, "rubber", at(0, 1.13, -0.222), [(1.225, 2.305, 0.19, 0.0), (1.235, 2.315, 0.195, 0.008), (1.225, 2.305, 0.19, 0.016)], ends=False, n=5)  # a ring: a slab of it would stand behind the window
     pane = [(x - 0.0, y + 0.60) for x, y in rounded(0.25, 0.36, 0.07, 5)]
+    pierced(p, "shadow", at(0, 1.13, -0.28), rounded(1.12, 2.20, 0.02, 2), [[(x, y + 0.60) for x, y in rounded(0.29, 0.40, 0.07, 3)]], 0.018, 0)  # nothing is seen past the plate but through its window
     pierced(p, "mill_pale", at(0, 1.13, -0.200), rounded(1.27, 2.35, 0.20, 5), [pane], 0.016, 0.004)
     for y, h in ((-0.78, 0.46), (-0.08, 0.62)):
         loft(p, "mill_pale", at(0, 1.13 + y, -0.193), [(0.92, h, 0.09, 0.0), (0.86, h - 0.06, 0.07, 0.013), (0.84, h - 0.08, 0.06, 0.014)], n=4)
@@ -381,12 +381,12 @@ def door():
     # The pane, and what stands behind it: a lamp far down the passage, the edge of the next door, a rail, and somebody's coat.
     p.box("crew_glass", at(0, 1.73, -0.198), (0.262, 0.372, 0.004), 0)
     # All of it as far behind the pane as the wall allows, so that it moves as one goes by.
-    p.box("window", at(0.03, 1.74, -0.680), (0.30, 0.41, 0.004), 0)
+    p.box("window", at(0.03, 1.74, -0.680), (0.34, 0.45, 0.004), 0)
     p.box("cast_dark", at(0, 1.73, -0.690), (1.50, 1.60, 0.006), 0)
     for s in (-1, 1):
-        p.box("cast_dark", at(0.03 + s * 0.165, 1.74, -0.655), (0.030, 0.47, 0.050), 0.004)
-        p.box("cast_dark", at(0.03, 1.74 + s * 0.220, -0.655), (0.36, 0.030, 0.050), 0.004)
-    p.box("cast_dark", at(0.10, 1.74, -0.640), (0.050, 0.41, 0.030), 0.003)
+        p.box("cast_dark", at(0.03 + s * 0.185, 1.74, -0.655), (0.030, 0.51, 0.050), 0.004)
+        p.box("cast_dark", at(0.03, 1.74 + s * 0.240, -0.655), (0.40, 0.030, 0.050), 0.004)
+    p.box("cast_dark", at(0.12, 1.74, -0.640), (0.030, 0.45, 0.030), 0.003)
     p.tube("cast_dark", (-0.60, 1.640, -0.520), (0.60, 1.640, -0.520), 0.013, 8)
     pierced(p, "shadow", at(-0.050, 1.735, -0.470), [(-0.030, -0.110), (0.026, -0.104), (0.034, -0.02), (0.030, 0.052), (0.010, 0.082), (-0.012, 0.080), (-0.034, 0.045), (-0.038, -0.03)], [], 0.004, 0)
     for s in (-1, 1):  # the thick rim of the plate, seen through it
