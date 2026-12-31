@@ -1310,6 +1310,7 @@ func _open_eyes(dt: float) -> void:
 	var inside := MillHall.INSIDE.has_point(camera.position)
 	if inside != (sun.directional_shadow_max_distance < 110.0): Hall.reach(sun, inside)
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, dt * 0.8); sun.light_energy = lerpf(Hall.SUNLIGHT, lerpf(MillHall.SUN_DARK, MillHall.SUN_LIT, _lit) * lerpf(1.0, Commons.GLASS, _crew), _indoors) * lee.lets; sun.light_volumetric_fog_energy = Hall.SUN_IN_DUST * Hall.SUNLIGHT / sun.light_energy
+	eye.balances(_lit * (1.0 - _crew) * _indoors)
 	# Out there it is hard black and hard light: nothing hangs in it.
 	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting); _echoes(dt)
 	# Behind the welded door the air has gone round through a filter for a hundred years, and there is next to nothing in it.

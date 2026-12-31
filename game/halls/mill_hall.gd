@@ -60,7 +60,7 @@ const SUN_BOUNCE_DARK := 2.4
 ## What is left where not even that comes, of the cold glow an opened eye still finds.
 const REST := 0.014
 ## And with the lamps off. An eye that is given time finds the wall it walks beside: there is dark in here, and nowhere nothing.
-const REST_DARK := 0.045
+const REST_DARK := 0.11
 ## Glass with a lamp behind it, as in Hall.LAMPS: panes of the cabin, seen from the bridge, are not to burn out.
 const CABIN := [Color(1.0, 0.76, 0.48), 1.0]
 
