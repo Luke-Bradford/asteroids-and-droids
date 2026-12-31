@@ -52,6 +52,8 @@ const ROOF := [["Crown", 0], ["CrownOld", 180], ["Crown", 180], ["CrownTorn", 0]
 const SLOPES := {-1.0: ["Cloth", "Window", "Shut", "Bare", "Window", "Window", "Patch", "Window", "Shut", "Cloth", "Window", "Solid"], 1.0: ["Solid", "Cloth", "Bare", "Cloth", "Solid", "Bare", "Cloth", "Solid", "Cloth", "Bare", "Solid", "Cloth"]}
 ## Lamps up there that went out for good, whole or in part. None of them is one of those that light the hall.
 const SPENT := {-1.0: {2: "LightBarOut"}, 1.0: {7: "LightBarOut", 9: "LightBarOne"}}
+## How much a roof lamp shines back out of bare metal. It is a strip of nearly five metres and the light stands in one point of it: any more, and the drums burn out.
+const GLEAM := 0.07
 ## The bays in which the crane's cable hangs gathered up on its wire.
 const GATHERED: Array[int] = [3, 4]
 ## The throat: the line through the middle of its rings, and where the two that stand clear of the wall are.
@@ -264,7 +266,7 @@ func _lights() -> void:
 		for s: float in [-1.0, 1.0]:
 			put(SPENT[s].get(k, "LightBar"), Vector3(s * 9.0, 26.0, z))
 			if (k + int(s > 0)) % 2 == 0: continue
-			var l := SpotLight3D.new(); l.position = Vector3(s * 9.0, 25.8, z); l.rotation_degrees.x = -90; l.spot_angle = 47; l.spot_range = 34; l.spot_attenuation = 0.7; l.spot_angle_attenuation = 1.4; l.light_color = Color(1.0, 0.90, 0.76); l.light_energy = 34.0; l.light_volumetric_fog_energy = 0.7; l.light_specular = 0.3; l.shadow_enabled = true; l.shadow_normal_bias = 3.0; l.shadow_blur = 2.0; l.light_size = 0.3; l.visible = powered; hang(l); bank.append(l)
+			var l := SpotLight3D.new(); l.position = Vector3(s * 9.0, 25.8, z); l.rotation_degrees.x = -90; l.spot_angle = 47; l.spot_range = 34; l.spot_attenuation = 0.7; l.spot_angle_attenuation = 1.4; l.light_color = Color(1.0, 0.90, 0.76); l.light_energy = 34.0; l.light_volumetric_fog_energy = 0.7; l.light_specular = GLEAM; l.shadow_enabled = true; l.shadow_normal_bias = 3.0; l.shadow_blur = 2.0; l.light_size = 0.3; l.visible = powered; hang(l); bank.append(l)
 		banks.append(bank)
 		# Lamps under the side walks and the landing, straight off the hall's board: they come on as soon as it has a cable in it, whatever its fuse is like.
 		if k % 2 == 0: continue
