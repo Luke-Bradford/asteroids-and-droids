@@ -69,11 +69,16 @@ void fragment() {
 	vec2 u = p / metres; vec3 sand = textureGrad(arm, u, dx / metres, dy / metres).rgb; vec2 sand_lean = lean(textureGrad(nor, u, dx / metres, dy / metres).xyz);
 	float tone = textureGrad(diff, u, dx / metres, dy / metres).r / 0.30;
 
-	vec3 col = colour * tone * mix(0.84, 1.14, lot) * mix(0.86, 1.12, far.b) * mix(0.94, 1.06, near.a);
+	vec3 col = colour * mix(1.0, tone, 1.8) * mix(0.84, 1.14, lot) * mix(0.86, 1.12, far.b) * mix(0.94, 1.06, near.a);
 	col = mix(col, colour * vec3(0.92, 1.06, 0.98) * 1.18, step(0.95, lot) * 0.45); // done again later, and not with the same tin
 	// A hundred years of being walked over with wet boots: no hand's breadth of it is one grey.
 	float grime = clamp(0.55 * (near.b - 0.20) + 0.70 * (far.a - 0.20) + 0.60 * (fine.b - 0.30) + 0.5 * (wide.b - 0.25), 0.0, 1.0); col = mix(col, col * vec3(0.44, 0.41, 0.37), grime * 0.85);
 	col = mix(col, col * 1.55 + vec3(0.010), smoothstep(0.42, 0.70, peck.b * 0.7 + sand.b * 0.5) * (0.30 + 0.5 * t.b)); // the sand's own tops, rubbed pale
+	// Grit trodden into the paint, and its small chips: there is always some of it as small as the eye still tells apart, however far off it is.
+	float eye = clamp(log2(sqrt(length(dx) * length(dy)) * 2600.0), 0.0, 6.0); float oct = floor(eye); float s0 = 5.1 * exp2(-oct); float s1 = s0 * 0.5;
+	vec4 g0 = textureGrad(age, p * s0 + oct * 0.37, dx * s0, dy * s0); vec4 g1 = textureGrad(age, p * s1 + oct * 0.37 + 0.37, dx * s1, dy * s1);
+	vec4 grit = mix(g0, g1, fract(eye)); float speck = (grit.b - 0.30) * 0.95 + (grit.a - 0.34) * 0.75; col *= clamp(1.0 + speck, 0.45, 1.8);
+	col = mix(col, vec3(0.022, 0.020, 0.017), smoothstep(0.55, 0.80, grit.b * 0.6 + grit.a * 0.5) * 0.45);
 	col *= 1.0 + 0.55 * smoothstep(0.12, 0.45, near.g + fine.g * 0.5) * smoothstep(0.25, 0.5, far.b); // scuffs
 	float r = rough * mix(0.88, 1.10, near.b) * mix(0.90, 1.12, peck.a); float me = 0.0; float relief = 1.0; float open = sand.r;
 
@@ -91,6 +96,7 @@ void fragment() {
 	float use = wheels * 1.22 + boots * 0.40 + proud * 0.16 * smoothstep(0.02, 0.35, wheels + boots);
 	float gone = use + ragged * (0.35 + 0.5 * smoothstep(0.03, 0.3, use)) + (sand.b - 0.5) * mix(0.32, 0.95, sharp) * smoothstep(0.05, 0.3, use + sharp * 0.2);
 	float knock = smoothstep(0.50, 0.66, near.r) * smoothstep(0.60, 0.72, far.a + 0.35 * boots + 0.6 * wheels + (far.b - 0.35) * 0.3); // and where something was dropped
+	knock = max(knock, smoothstep(0.52, 0.66, fine.r) * smoothstep(0.42, 0.60, near.a * 0.6 + far.b * 0.5 + 0.35 * boots));
 	float bared = max(smoothstep(0.40, 0.50, gone), knock); float bright = max(smoothstep(0.52, 0.78, gone), knock * smoothstep(0.55, 0.8, fine.b + 0.2));
 
 	// The seams. Ground flush where wheels cross them, left as they were laid where none do.
