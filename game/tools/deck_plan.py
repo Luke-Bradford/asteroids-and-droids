@@ -198,7 +198,6 @@ def main(told, feet, out):
     out_, on = np.abs(aside), (along > 0) & (along < run.LENGTH)
     much = np.interp(along, np.arange(0, 80, 1.3), np.clip(0.62 + 0.20 * rng.standard_normal(62), 0.25, 0.95)).astype(np.float32)
     bare = on * np.clip(much * (0.55 + 0.45 * np.clip((out_ - 0.16) / 0.26, 0, 1)) + 0.10 * mid + 0.06 * near, 0, 0.92) * (out_ < run.SLOT[0] + 0.02)
-    bare = np.maximum(bare, on * (out_ > run.HEAD[1] - 0.03) * 0.36 * much * np.exp(-np.maximum(out_ - run.HEAD[1], 0) / 0.09))
     wheels = np.maximum(wheels, bare * (1 - stands)).astype(np.float32)
 
     pack = np.clip(2.6 * soft(stands, 5), 0, 1) * 1.05 + 0.9 * soft(stands, 14) + 0.55 * soft(low_, 34)

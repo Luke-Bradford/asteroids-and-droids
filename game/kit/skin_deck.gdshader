@@ -138,9 +138,9 @@ void fragment() {
 	float bright = mix(smoothstep(grain - 0.06, grain + 0.06, cover * 1.12 - 0.06), cover, unseen);
 	float ring = clamp(mix(smoothstep(grain - 0.06, grain + 0.06, (cover + 0.06) * 1.12 - 0.06), cover, unseen) - bright, 0.0, 1.0) * smoothstep(0.03, 0.15, cover);
 	// Down between the grains, and in the dish of a plate between two frames, no wheel ever reached the paint: it is there yet, in crumbs and in islands.
-	float isle = cloud(p * vec2(9.0, 5.5) + 4.0) * 0.55 + cloud(p * 23.0) * 0.30 + 0.25 * cloud(p * 1.4 + 2.0) - 0.10 * proud - 0.24 * smoothstep(0.55, 1.0, wheels);
-	float hollow = max(0.85 * smoothstep(0.36, 0.20, sand.b) * smoothstep(0.40, 0.56, isle), smoothstep(0.595, 0.645, isle + 0.10 * (0.35 - sand.b))) * step(sharp, 0.5);
-	bright *= 1.0 - 0.92 * hollow * clamp(1.4 - px * 14.0, 0.0, 1.0) - 0.10 * smoothstep(0.02, 0.09, px);
+	float isle = cloud(p * vec2(9.0, 5.5) + 4.0) * 0.55 + mix(cloud(p * 23.0), 0.5, smoothstep(0.006, 0.020, px)) * 0.30 + 0.25 * cloud(p * 1.4 + 2.0) - 0.10 * proud - 0.24 * smoothstep(0.55, 1.0, wheels);
+	float hollow = max(0.85 * smoothstep(0.36, 0.20, sand.b) * smoothstep(0.40, 0.56, isle), smoothstep(0.585 - px, 0.675 + px, isle + 0.10 * (0.35 - sand.b))) * step(sharp, 0.5);
+	bright *= 1.0 - 0.92 * hollow * clamp(1.4 - px * 30.0, 0.0, 1.0) - 0.10 * smoothstep(0.02, 0.09, px);
 	col *= 1.0 - 0.22 * smoothstep(0.0, 0.5, cover); // thin
 	// And where something was dropped: down to the steel at one blow, as big as a thumb.
 	float knock = 0.7 * smoothstep(0.60, 0.66, near.r) * smoothstep(0.74, 0.84, far.a + 0.30 * boots + 0.5 * wheels);
@@ -213,11 +213,12 @@ void fragment() {
 	if (in_run && rail < 0.5) {
 		// Beside the slot the plate was burnt through and never painted again: bitten along its edge, here a finger wide and there not at all.
 		float bite = (0.004 + 0.034 * pow(cloud(vec2(run.y * 3.1, run.x * 2.0)), 2.0) + 0.012 * cloud(vec2(run.y * 23.0, 3.0))) * step(0.0, RUN_SLOT.x + 0.1 - gone);
-		float edge = smoothstep(px * 0.7, -px * 0.7, RUN_SLOT.x - gone - bite) * step(gone, RUN_SLOT.x + 0.001);
+		// It thins out into the paint in specks, and has no edge of its own.
+		float in_ = (RUN_SLOT.x - gone) / bite; float edge = smoothstep(1.5, 0.35, in_ + 1.5 * (cloud(p * 130.0) - 0.5) + 0.9 * (cloud(vec2(run.y * 17.0, run.x * 60.0)) - 0.5)) * step(gone, RUN_SLOT.x + 0.001);
 		// And outside, beside the stitches: rust that crept, and black where water stood.
 		float outer = smoothstep(0.050, 0.0, gone - RUN_HEAD.y) * step(RUN_HEAD.y - 0.001, gone) * smoothstep(0.42, 0.72, cloud(vec2(run.y * 2.3, run.x * 9.0)) + 0.25 * cloud(p * 31.0));
-		vec3 raw = mix(vec3(0.060, 0.036, 0.022), steel * 0.75, smoothstep(0.45, 0.65, cloud(vec2(run.y * 1.7, 8.0)) + 0.3 * (fine.b - 0.27)));
-		col = mix(col, raw * mix(0.7, 1.2, near.b * 2.0), max(edge, outer * 0.75)); r = mix(r, 0.55, max(edge, outer)); me = mix(me, 0.4, edge); relief *= 1.0;
+		vec3 raw = mix(vec3(0.060, 0.036, 0.022), steel * 0.75, smoothstep(0.45, 0.65, cloud(vec2(run.y * 1.7, 8.0)) + 0.3 * (fine.b - 0.27)) * step(gone, RUN_SLOT.x + 0.01));
+		col = mix(col, raw * mix(0.7, 1.2, near.b * 2.0), max(edge * 0.85, outer * 0.75)); r = mix(r, 0.55, max(edge, outer)); me = mix(me, 0.4, edge); relief *= 1.0;
 	}
 	if (rail > 0.5) {
 		vec3 face = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float flat_ = smoothstep(0.75, 0.97, face.y); float deep = clamp(-pos.y / 0.044, 0.0, 1.0);
@@ -237,8 +238,8 @@ void fragment() {
 			col *= mix(1.0, 0.55, m.g);
 		} else {
 			// What a hundred years left: grey flour and rust and filings, oil in it here and there, coarse grit on the top, and steel where it was scraped.
-			float oily = smoothstep(0.50, 0.66, cloud(vec2(run.y * 1.3, run.x * 4.0 + 6.0)) + 0.12 * (near.b - 0.27)); float coarse = smoothstep(0.50, 0.68, cloud(p * 190.0)) * clamp(0.0035 / max(px, 0.0035), 0.0, 1.0);
-			vec3 dirt = mix(vec3(0.074, 0.064, 0.053), vec3(0.052, 0.036, 0.024), smoothstep(0.35, 0.7, cloud(vec2(run.y * 4.0, run.x * 20.0)))) * mix(0.65, 1.35, cloud(p * 70.0));
+			float oily = smoothstep(0.50, 0.66, cloud(vec2(run.y * 1.3, run.x * 4.0 + 6.0)) + 0.12 * (near.b - 0.27)); float coarse = smoothstep(0.56, 0.70, cloud(p * 130.0) * 0.7 + cloud(p * 47.0) * 0.3) * smoothstep(0.40, 0.62, cloud(vec2(run.y * 2.7, run.x * 9.0))) * clamp(0.0035 / max(px, 0.0035), 0.0, 1.0);
+			vec3 dirt = mix(vec3(0.074, 0.064, 0.053), vec3(0.052, 0.036, 0.024), smoothstep(0.35, 0.7, cloud(vec2(run.y * 4.0, run.x * 20.0)))) * mix(0.70, 1.25, cloud(p * 70.0)) * mix(0.45, 1.25, cloud(vec2(run.y * 1.9, 4.0 + run.x * 3.0)));
 			col = mix(dirt, vec3(0.012, 0.010, 0.009), oily * 0.85); col = mix(col, vec3(0.13, 0.12, 0.105), coarse * (1.0 - 0.7 * oily)); r = mix(0.95, 0.30, oily); me = 0.0; lean_ = sand_lean * 1.2 * (1.0 - 0.6 * oily);
 			open *= mix(1.0, 0.7, exp(-min(gone - RUN_SLOT.x, RUN_HEAD.x - gone) / 0.004));
 		}
