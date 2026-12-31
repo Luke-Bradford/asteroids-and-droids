@@ -281,29 +281,70 @@ func net(corners: Array[Vector3]) -> void:
 
 # --- the weigh house from outside --------------------------------------------------------------------------
 
-## What the bays of each side are, from its left as one stands before it, a row at a time from the foot. Nothing where something else is.
+## What the bays of each side are, from its left as one stands before it, a row at a time from the foot. Nothing where something else is, or where one of
+## those that go over two bays (TWO_WIDE) has begun to the left of it.
 const WALLS := {
-	"front": [["QuiltA", "", "", "Pipes", "QuiltTwin"], ["Plate", "QuiltC", "Plate", "QuiltA", "QuiltB"], ["QuiltTwin", "QuiltA", "QuiltA", "Plate", "QuiltA"]],
-	"back": [["Plate", "QuiltA", "Pipes", "QuiltTwin", "QuiltA"], ["", "", "", "", ""], ["QuiltA", "QuiltB", "QuiltC", "Plate", "QuiltTwin"]],
-	"left": [["Pipes", "Pipes", "QuiltA", "QuiltTwin", "Plate"], ["QuiltA", "QuiltTwin", "Plate", "QuiltA", "QuiltA"], ["QuiltTwin", "QuiltA", "QuiltA", "QuiltB", "Plate"]],
-	"right": [["QuiltC", "Plate", "Pipes", "Pipes", "QuiltA"], ["QuiltB", "QuiltA", "QuiltA", "Plate", "QuiltTwin"], ["Plate", "QuiltTwin", "QuiltA", "QuiltA", "QuiltA"]]}
+	"front": [["QuiltA", "", "", "Pipes", "QuiltTwin"], ["Plate", "QuiltC", "Plate", "SlackQuilt", ""], ["QuiltTwin", "QuiltA", "QuiltWide", "", "QuiltA"]],
+	"back": [["QuiltPatched", "", "Pipes", "QuiltTwin", "QuiltA"], ["", "", "", "", ""], ["QuiltA", "QuiltB", "QuiltWide", "", "QuiltTwin"]],
+	"left": [["Pipes", "Pipes", "QuiltPatched", "", "Plate"], ["QuiltWide", "", "Plate", "QuiltA", "QuiltTwin"], ["QuiltA", "QuiltWide", "", "QuiltB", "Plate"]],
+	"right": [["QuiltC", "Plate", "Pipes", "Pipes", "QuiltA"], ["QuiltWide", "", "QuiltA", "Plate", "QuiltTwin"], ["Plate", "QuiltPatched", "", "QuiltA", "QuiltA"]]}
+const TWO_WIDE := ["SlackQuilt", "QuiltWide", "QuiltPatched"]
+const PIPES_IN := [[PI, 1.46, -1], [PI, 4.38, 1], [-PI * 0.5, -1.66, 1], [PI * 0.5, -1.66, -1], [PI * 0.5, 4.98, 1], [0.0, -1.46, -1], [0.0, 1.46, 1]]
+## Its frame, which is all outside it (tools/blender/ring_guard.py): from under the floor to over the roof, how far it stands out, and the beams between.
+const POST := {"foot": -1.90, "head": 15.06, "out": 0.50, "in": 0.12}
+const EDGE := {"high": 0.50, "long": 14.36, "under": -1.86}
+const GRATED := Vector3(1.8667, 0.0, 3.0) ## a panel of the porch, and how near its bars are told apart
+const BARS_SEEN := 5.0
+## The lamp on the post by the wire: where its glass is, and what it is turned to (LAMP in ring_guard.py).
+const PORCH_LAMP: Array[Vector3] = [Vector3(-8.62, 4.05, -8.30), Vector3(-8.45, 0.0, -4.2)]
 
 
 func house() -> void:
 	var w := HOUSE_WALLS; _pair(MillGate.HOUSE.get_center()); _afar("FarHouse", Transform3D.IDENTITY, lump())
 	for q: Array in [["front", Transform3D(Basis(Vector3.UP, PI), Vector3(0, w.y, -w.z)), w.x], ["back", Transform3D(Basis.IDENTITY, Vector3(0, w.y, w.z)), w.x], ["left", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-w.x, w.y, 0)), w.z], ["right", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(w.x, w.y, 0)), w.z]]:
-		var wide: float = q[2] * 2.0 / 5.0; for j in 3: for i in 5: var piece: String = WALLS[q[0]][j][i]; if piece != "": put(piece, (q[1] as Transform3D) * Transform3D(Basis.from_scale(Vector3(wide / CELL.x, 1, 1)), Vector3((i - 2) * wide, j * CELL.y, 0.004)))
-	for k in 4: var turn := Basis(Vector3.UP, k * PI * 0.5); put("HouseCorner", Transform3D(turn, (turn * Vector3(1, 0, 1)).sign() * Vector3(w.x, 0, w.z) + Vector3(0, w.y, 0)))
+		var wide: float = q[2] * 2.0 / 5.0; for j in 3: for i in 5: var piece: String = WALLS[q[0]][j][i]; if piece != "": put(piece, (q[1] as Transform3D) * Transform3D(Basis.from_scale(Vector3(wide / CELL.x, 1, 1)), Vector3((i - (1.5 if piece in TWO_WIDE else 2.0)) * wide, j * CELL.y, 0.004)))
+	for k in 4:
+		var turn := Basis(Vector3.UP, k * PI * 0.5); put("GuardPost", Transform3D(turn, (turn * Vector3(1, 0, 1)).sign() * Vector3(w.x, 0, w.z)))
+		var side := Transform3D(turn, turn.z.abs() * Vector3(w.x, 0, w.z) * turn.z.sign()); var long := (w.z if k % 2 else w.x) * 2.0 - POST.in * 2.0; var fits := Basis.from_scale(Vector3(long / EDGE.long, 1, 1))
+		put("GuardEdge", side * Transform3D(fits, Vector3(0, POST.head - EDGE.high, 0))); put("GuardEdgeMended" if k == 2 else "GuardEdge", side * Transform3D(fits, Vector3(0, EDGE.under, 0)))
+		if k > 0: put("GuardGirt", side * Transform3D(fits, Vector3(0, w.y + CELL.y * 2.0, 0)))
+		if k % 2: put("GuardGirt", side * Transform3D(fits, Vector3(0, w.y + CELL.y, 0)))
 	for i in 5: for j in 3: put(["QuiltA", "QuiltTwin", "Plate", "QuiltA"][(i * 2 + j) % 4], Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(1, 16.6 / 3.0 / CELL.y, 1)), Vector3((i - 2) * CELL.x, 14.72, 8.3 - j * 16.6 / 3.0)))
-	for piece: String in ["HouseDoor", "HouseWindow", "HouseKeel", "HousePorch", "DoorHood", "GasBottles"]: put(piece, Transform3D.IDENTITY)
+	for piece: String in ["HouseDoor", "HouseWindow", "HouseKeel", "GasBottles", "GuardHangers", "GuardShutter", "GuardPorch", "GuardRoof", "GuardPlates"]: put(piece, Transform3D.IDENTITY)
+	_grating(); _porch_lamp()
+	# Where the pipes along its walls go in: [how the wall lies, where along it, which way the run was going].
+	for q: Array in PIPES_IN: var turn := Basis(Vector3.UP, q[0]); put("PipesInA" if q[2] > 0 else "PipesInB", Transform3D(turn, turn.z * (w.z if absf(turn.z.z) > 0.5 else w.x) + turn.x * q[1] + Vector3.UP * w.y))
 	# The stones by the door are those that lie on the bench inside, one on the other on their bar as weights are on a stand, and none laid square.
 	var set_ := MillSleeves.fitted(); var stone: String = MillGate.STONES.keys()[-1]; var high := MillGate.cut(stone).size.y + 0.012
 	for k in 3: var m := set_.put(stone); m.transform = Transform3D(Basis(Vector3.UP, [0.16, PI - 0.22, 0.05][k]), MillGate.HOOK + Vector3(-0.27, -1.04 + high * (k + 0.5), 0)); (_under if _under else on).add_child(m)
 	for t in beam(): put("Girder", t); _afar("FarGirder", t, lump())
-	for x: float in SADDLES: put("Saddle", _x(x, ROOF, BEAM.at.y))
 	for s: float in [-1.0, 1.0]: put("Head", Transform3D(Basis.IDENTITY if s > 0.0 else Basis(Vector3.UP, PI), Vector3(BEAM.from if s < 0.0 else BEAM.from + BEAM.many * GIRDER, BEAM.at.x, BEAM.at.y)))
 	for k in 3: put("Bush", Transform3D(Basis.IDENTITY, MillGate.HOOK + Vector3(-0.27, -1.04 + high * (k + 1.0) - 0.010, 0)))
-	_under = null; _shades(); stayed()
+	_shine_back(); _under = null; _shades(); stayed()
+
+
+## What the sun lights over against the house (the planet's face, the ship's side, the porch's own floor) lights its dark side: a twentieth of the sun and
+## no more, from below and before it, and nothing but the house takes it. The far one has the same in kit/ring_far.gdshader.
+const BACK_LIGHT := 1 << 8
+const BACK_FROM := Vector3(-0.72, -0.35, -0.60)
+func _shine_back() -> void:
+	for m: Node in _under.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers |= BACK_LIGHT
+	var l := DirectionalLight3D.new(); l.basis = Basis.looking_at(-BACK_FROM.normalized()); l.light_color = Color(1.0, 0.95, 0.88); l.light_energy = Hall.SUNLIGHT / 20.0; l.light_specular = 0.35; l.shadow_enabled = false; l.light_cull_mask = BACK_LIGHT; l.light_volumetric_fog_energy = 0.0; l.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; _under.add_child(l)
+
+
+func _porch_lamp() -> void:
+	var way := (PORCH_LAMP[1] - PORCH_LAMP[0]).normalized(); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.84, 0.62); l.light_energy = 5.0; l.light_size = 0.1; l.spot_range = 13.0; l.spot_angle = 68.0; l.spot_attenuation = 1.1; l.shadow_enabled = true; l.transform = Transform3D(Basis.looking_at(way, Vector3.RIGHT), PORCH_LAMP[0]); _under.add_child(l)
+	var glass := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.19, 0.155); glass.mesh = q; var p := StandardMaterial3D.new(); p.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; p.albedo_color = Color(1.0, 0.88, 0.70); p.emission_enabled = true; p.emission = Color(1.0, 0.86, 0.66); p.emission_energy_multiplier = 3.0; glass.material_override = p; glass.transform = Transform3D(Basis.looking_at(-way, Vector3.RIGHT), PORCH_LAMP[0] - way * 0.008); glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _under.add_child(glass)
+
+
+## The porch's floor, a panel at a time: its bars for whoever is near it, and a sheet that is reckoned to look the same from further off.
+func _grating() -> void:
+	var sheet := ShaderMaterial.new(); sheet.shader = load("res://kit/ring_grating.gdshader"); sheet.set_shader_parameter("grime", Hall._dirt()); var all: Array[Transform3D] = []
+	for k in 6: all.append(_x(-9.6 + GRATED.x * (k + 0.5), 0.0, -9.885))
+	for k in 3: all.append(Transform3D(Basis.from_scale(Vector3(2.195 / GRATED.x, 1, 3.458 / GRATED.z)), Vector3(-8.4875, 0, -8.39 + 3.458 * (k + 0.5))))
+	for t in all:
+		var bars := put("GuardBars", t); bars.visibility_range_end = BARS_SEEN; bars.visibility_range_end_margin = 0.2; bars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var one := put("GuardSheet", t); one.visibility_range_begin = BARS_SEEN; one.visibility_range_begin_margin = 0.2; one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; one.set_surface_override_material(0, sheet)
 
 
 ## The beam it hangs from, longer to the one side than to the other, and the stays from its ends to the ring's joints: nothing else keeps a house in
@@ -311,7 +352,7 @@ func house() -> void:
 ## How thick a girder comes to from the ship, rods and gaps together, metres from its middle.
 const FROM_AFAR := 0.15
 const ROOF := 14.76
-const SADDLES: Array[float] = [-4.4, 4.4]
+const SHOES: Array[float] = [-7.52, 7.52] ## where the beam lies on the house's own frame
 const STAY := 0.07
 const BEAM := {"from": -16.5, "many": 6, "at": Vector2(15.6, 5.5), "thick": 2.4}
 static func beam() -> Array[Transform3D]:

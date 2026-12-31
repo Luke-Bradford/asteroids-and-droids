@@ -26,6 +26,7 @@ uniform float dusty = 0.0;                  // how unevenly dust lies on what is
 uniform float ribs = 0.0;                   // tubes laid side by side, this far apart
 uniform float torn = 0.0;                   // 1: what is under the page's fourth number is not another paint but bare drum and frost
 uniform float blotch = 0.07;                // how uneven its colour is; the rest of the scan goes into how it shines
+uniform float close = 0.0;                  // 1: what a hand could feel of it is drawn too, for who comes that near: the brush, the pits, the grit under the paint
 uniform float metres = 3.4;                 // of scan
 uniform vec3 through : source_color = vec3(0.0);  // what sun comes through it from behind
 // Her lamps, and what lies about her: set for all her skins at once by mill/harrow.gd.

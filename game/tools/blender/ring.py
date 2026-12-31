@@ -31,9 +31,8 @@ TUBE, INNER, OUTER = 3.9, 4.12, 4.5
 OFF, RAIL = 6.0, 4.7  # how far off the blinds are, and their rails to either side
 OUT_BY, BAND = 144.9, 155.0  # from the ring's middle to a length, and to the hoop, which is round
 PANEL, WIDE = 6.0, 9.0  # one breadth of blind
-# On the house's front: the hood over its door, from x to x, how high at the wall, how far out and how far let down; and two bottles: how thick, from how high
-# to how high, how far their middles stand off the wall, and where.
-HOOD = (-7.2, 4.6, 5.02, 3.5, 0.30)
+# On the house's front two bottles: how thick, from how high to how high, how far their middles stand off the wall, and where. Its frame, the shutter over its
+# door, its porch and its roof are in ring_guard.py.
 TANK, TANKS = (1.02, 5.55, 9.35, 1.22), (3.05, 5.35)
 WIRE, FALLS = 0.011, math.atan2(56.8, 100.1)  # the wire from the house to the walk: half as thick as it is, and how steeply it comes down (MillGate.WIRE)
 SHEETS = Path(__file__).resolve().parents[2] / "assets/marks"
@@ -805,18 +804,6 @@ def bush():
     return p.done()
 
 
-def saddle():
-    """What the house hangs by: a shoe bolted down on its roof, with the beam lying between two cheeks and a strap over it. The roof is at nought."""
-    p = Raw("Saddle")
-    bx(p, "ring_frame2", at(0, 0.06, 0), (1.70, 0.12, 2.50), 0.015)
-    for s in (-1, 1):
-        pierced(p, "ring_frame", at(0, 0, s * 0.98), [(-0.75, 0.10), (0.75, 0.10), (0.42, 1.72), (-0.42, 1.72)], [[(0.20 * math.cos(math.tau * k / 12), 0.62 + 0.20 * math.sin(math.tau * k / 12)) for k in range(12)]], 0.09, 0.008, edge="ring_frame")
-        for x in (-0.62, 0.0, 0.62):
-            nut(p, at(x, 0.12, s * 1.15), 0.035)
-    bx(p, "ring_frame2", at(0, 1.76, 0), (0.70, 0.08, 2.14), 0.012)
-    return p.done()
-
-
 def head():
     """The end of that beam: a plate over it, and a drum on which the stay is made fast. The beam ends at nought and lies towards -x."""
     p = Raw("Head")
@@ -1054,7 +1041,7 @@ def edges(p):
         nut(p, at(-w / 2, 0.35 + k * 0.72, 0.10, 0, -FACE), 0.017)
 
 
-def blanket(p, where, w, h, seed, mat, tie=0.72, sub=4, fat=0.055, loose=None):
+def blanket(p, where, w, h, seed, mat, tie=0.72, sub=4, fat=0.085, loose=None):
     """Wadding in cloth, tied down in squares. There is no air to stir it: what has come loose stands as it came loose."""
     q = random.Random(seed)
     nx, ny = max(1, round(w / tie)), max(1, round(h / tie))
@@ -1130,21 +1117,6 @@ def clad(name, seed, kind):
     return p.done()
 
 
-def house_corner():
-    """The post up a corner, at nought, its two faces to +x and +z."""
-    p = Raw("HouseCorner")
-    long = 15.1
-    sec = [(-0.16, 0.0), (0.0, 0.0), (0.0, -0.16), (0.13, -0.16), (0.13, 0.05), (0.05, 0.13), (-0.16, 0.13)]
-    skin(p, "ring_frame", [[Vector((x, y, z)) for x, z in sec] for y in (0.0, long / 3, long * 2 / 3, long)])
-    for k in range(4):
-        y = 0.12 + k * (long - 0.24) / 3
-        for w in (at(0.13, y, -0.08, 90), at(-0.08, y, 0.13)):
-            bx(p, "ring_frame2", w, (0.22, 0.34, 0.03), 0.005)
-            for s in (-0.11, 0.11):
-                nut(p, w @ at(0, s, 0.015, 0, -FACE), 0.018)
-    return p.done()
-
-
 def house_door():
     """Round the door, where it stands: the wall it is in, the track, the leaf that has stood open since there was air, and what one holds on to."""
     p = Raw("HouseDoor")
@@ -1188,7 +1160,7 @@ def house_window():
         for y in (5.75, 6.8, 7.9, 8.95):
             nut(p, at(max(-7.10, min(7.10, x)), y, z + 0.105, 0, -FACE), 0.020)
     # The brow, and its stays.
-    pierced(p, "ring_plate", at(0, 9.42, z + 0.36, 0, -84), [(-7.2, -0.34), (7.2, -0.34), (7.2, 0.34), (-7.2, 0.34)], [], 0.022, 0.004, edge="ring_plate")
+    pierced(p, "ring_plate", at(0, 9.42, z + 0.36, 0, -84), [(-7.15, -0.34), (7.15, -0.34), (7.15, 0.34), (-7.15, 0.34)], [], 0.022, 0.004, edge="ring_plate")
     for x in (-7.0, -3.5, 0.0, 3.5, 7.0):
         pipe(p, "ring_frame2", [Vector((x, 9.98, z + 0.10)), Vector((x, 9.46, z + 0.62))], 0.022, 7)
     # A rail along under it: somebody has to clean the outside of a window, even here.
@@ -1199,34 +1171,24 @@ def house_window():
     return p.done()
 
 
-def door_hood():
-    """What keeps the sun off the door and off the stones that hang by it: a stone that has hung in the sun is too hot to hold. Thin plate on ribs, let down a
-    little to the front, held up by ties from the wall. `HOOD` is where it is; ring_far.py draws the same."""
-    p = Raw("DoorHood")
-    x0, x1, y, out, falls = HOOD
-    z, slope = -8.33, math.degrees(math.atan2(falls, out))
-    n = 6
-    for k in range(n):
-        w = (x1 - x0) / n
-        bx(p, "ring_plate", at(x0 + w * (k + 0.5), y - falls / 2, z - out / 2, 0, -slope), (w - 0.02, 0.035, math.hypot(out, falls)), 0.004)
-    for k in range(n + 1):
-        x = x0 + (x1 - x0) * k / n
-        bx(p, "ring_frame", at(x, y - falls / 2 - 0.09, z - out / 2, 0, -slope), (0.07, 0.15, out), 0.006)
-        if k % 2 == 0:
-            pipe(p, "ring_frame2", [Vector((x, y + 2.3 if x < 1.6 else y + 0.9, z)), Vector((x, y - falls * 0.86, z - out * 0.86))], 0.026, 7)
-    bx(p, "ring_frame", at((x0 + x1) / 2, y - falls - 0.06, z - out), (x1 - x0 + 0.07, 0.20, 0.06), 0.008)
-    bx(p, "ring_frame", at((x0 + x1) / 2, y - 0.08, z - 0.03), (x1 - x0 + 0.07, 0.20, 0.08), 0.008)
-    return p.done()
-
-
 def gas_bottles():
     """Two bottles of gas, as tall as a floor of the house, wound in blanket: what the house is blown clean with, and what steadied it when it swung."""
     p = Raw("GasBottles")
     r, y0, y1, z = TANK[0], TANK[1], TANK[2], -8.3 - TANK[3]
     for x in TANKS:
-        spun(p, "ring_quilt", at(x, 0, z), [(0.10, y0 - 0.18), (r * 0.62, y0 - 0.10), (r * 0.92, y0 + 0.16), (r, y0 + 0.48), (r, y1 - 0.48), (r * 0.92, y1 - 0.16), (r * 0.62, y1 + 0.10), (0.10, y1 + 0.18)], 28)
+        dome = [(r * math.cos(a), 0.66 * math.sin(a)) for a in (math.radians(q) for q in (0, 14, 28, 42, 56, 69, 81))]
+        spun(p, "hu_tank", at(x, 0, z), [*((c, y0 + 0.48 - s) for c, s in reversed(dome)), *((c, y1 - 0.48 + s) for c, s in dome)], 40)
+        for y, d in ((y0 - 0.18, -1), (y1 + 0.18, 1)):  # the boss in either end, that the blanket is drawn up to
+            spun(p, "ring_frame2", at(x, y - d * 0.02, z, 0, 0 if d > 0 else 180), [(0.24, -0.03), (0.24, 0.015), (0.10, 0.03), (0.10, 0.07), (0, 0.07)], 16)
+        a = 0.55 if x == TANKS[0] else 1.9  # where the blanket is laced shut, down its side
+        c = Vector((x - math.sin(a) * (r + 0.004), 0, z - math.cos(a) * (r + 0.004)))
+        skin(p, "ring_band", [[Vector((c.x + u * math.cos(a) - v * math.sin(a), y, c.z - u * math.sin(a) - v * math.cos(a))) for u, v in ((-0.055, -0.01), (-0.045, 0.012), (0.045, 0.012), (0.055, -0.01))] for y in (y0 + 0.50, y1 - 0.50)])
+        for k in range(12):
+            y = y0 + 0.66 + (y1 - y0 - 1.32) * k / 11
+            bx(p, "ring_alu", Matrix.Translation(Vector((c.x - math.sin(a) * 0.014, y, c.z - math.cos(a) * 0.014))) @ at(0, 0, 0, 180 + math.degrees(a)), (0.060, 0.018, 0.008), 0)
+        lay_on(p, at(x + 0.06, y0 + 2.35, z - r - 0.05, 180), "purge1" if x == TANKS[0] else "purge2", 0.30, 0.10)
         for y in (y0 + 0.62, (y0 + y1) / 2, y1 - 0.62):
-            spun(p, "ring_band", at(x, y, z), [(r + 0.002, -0.05), (r + 0.012, -0.045), (r + 0.012, 0.045), (r + 0.002, 0.05)], 28)
+            spun(p, "ring_band", at(x, y, z), [(r + 0.002, -0.05), (r + 0.012, -0.045), (r + 0.012, 0.045), (r + 0.002, 0.05)], 40)
         for y in (y0 + 0.62, y1 - 0.62):
             bx(p, "ring_frame", at(x, y, z + r + 0.10), (0.9, 0.16, TANK[3] - r + 0.05), 0.008)
         pipe(p, "ring_alu", [Vector((x, y0 - 0.18, z)), Vector((x, y0 - 0.42, z)), Vector((x, y0 - 0.42, -8.3))], 0.035, 8, 0.1)
@@ -1254,76 +1216,26 @@ def keel():
     return p.done()
 
 
-def porch():
-    """What stands before the door: plates on brackets, the post the wire goes from, the hook the stones hang on."""
-    p = Raw("HousePorch")
-    kerb = 0.05
-    for x0, x1, z0, z1 in ((-9.6, 1.6, -11.4, -8.3), (-9.6, -7.3, -8.3, 2.0)):
-        nx, nz = max(1, round((x1 - x0) / 1.87)), max(1, round((z1 - z0) / 1.6))
-        for i in range(nx):
-            for j in range(nz):
-                w, d = (x1 - x0) / nx, (z1 - z0) / nz
-                bx(p, "ring_deck", at(x0 + w * (i + 0.5), -0.02, z0 + d * (j + 0.5)), (w - 0.012, 0.04, d - 0.012), 0.004)
-                for a in (-1, 1):
-                    for b in (-1, 1):
-                        spun(p, "ring_alu", at(x0 + w * (i + 0.5) + a * (w / 2 - 0.09), 0, z0 + d * (j + 0.5) + b * (d / 2 - 0.09)), [(0.020, 0), (0.019, 0.004), (0, 0.006)], 7)
-    # All round its outer edge an angle, with a lip a boot can feel.
-    rim = [(1.6, -8.35), (1.6, -11.4), (-9.6, -11.4), (-9.6, 2.0), (-7.45, 2.0)]
-    for (ax, az), (bx_, bz) in zip(rim, rim[1:]):
-        c, long = Vector(((ax + bx_) / 2, -0.10, (az + bz) / 2)), math.hypot(bx_ - ax, bz - az)
-        bx(p, "ring_frame", at(*c, math.degrees(math.atan2(-(bz - az), bx_ - ax))), (long + 0.05, 0.30 if True else kerb, 0.05), 0.008)
-    for x in (-9.0, -6.3, -3.6, -0.9, 1.3):
-        bx(p, "ring_frame", at(x, -0.16, -9.85), (0.10, 0.20, 3.0), 0.008)
-        pipe(p, "ring_frame", [Vector((x, -0.24, -11.0)), Vector((x, -1.35, -8.45))], 0.055, 8)
-    for z in (-6.0, -3.0, 0.0, 1.8):
-        bx(p, "ring_frame", at(-8.45, -0.16, z), (2.2, 0.20, 0.10), 0.008)
-        pipe(p, "ring_frame", [Vector((-9.2, -0.24, z)), Vector((-7.45, -1.25, z))], 0.05, 8)
-    # Along the wall, from the door to where the wire goes, something to hold.
-    pipe(p, "ring_red", [Vector((-1.75, 1.05, -8.45)), Vector((-7.75, 1.05, -8.45)), Vector((-7.95, 1.05, -8.25)), Vector((-7.95, 1.05, 1.6))], 0.021, 8)
-    for x in (-2.0, -3.9, -5.8, -7.4):
-        pipe(p, "ring_frame2", [Vector((x, 1.05, -8.45)), Vector((x, 1.05, -8.3))], 0.016, 6)
-    for z in (-7.4, -5.2, -3.0, -0.8, 1.4):
-        pipe(p, "ring_frame2", [Vector((-7.95, 1.05, z)), Vector((-7.42, 1.05, z))], 0.016, 6)
-    # The wire's post.
-    x, y, z = -9.0, 1.5, -10.2
-    pipe(p, "ring_frame", [Vector((x, 0, z)), Vector((x, y - 0.10, z))], 0.06, 12)
-    bx(p, "ring_frame2", at(x, 0.02, z), (0.34, 0.04, 0.34), 0.006)
-    spun(p, "ring_alu", at(x, y, z, -18, FACE), [(0.03, -0.05), (0.12, -0.05), (0.12, -0.025), (0.095, 0), (0.12, 0.025), (0.12, 0.05), (0.03, 0.05)], 16)
-    for s in (-0.07, 0.07):
-        bx(p, "ring_frame2", at(x, y - 0.05, z, -18) @ at(0, 0, s), (0.09, 0.22, 0.02), 0.004)
-    pipe(p, "ring_frame", [Vector((x + 0.7, 0.0, z - 0.35)), Vector((x, y - 0.30, z))], 0.028, 7)
-    # The hook: a post, an arm, and a bent bar that three stones are strung on.
-    hx, hy, hz = 0.95, 1.3, -10.9
-    pipe(p, "ring_frame", [Vector((hx + 0.23, 0, hz)), Vector((hx + 0.23, hy + 0.46, hz))], 0.055, 12)
-    bx(p, "ring_frame2", at(hx + 0.23, 0.02, hz), (0.32, 0.04, 0.32), 0.006)
-    pipe(p, "ring_frame", [Vector((hx + 0.23, hy + 0.38, hz)), Vector((hx - 0.45, hy + 0.38, hz))], 0.036, 9)
-    pipe(p, "ring_frame", [Vector((hx + 0.23, hy + 0.02, hz)), Vector((hx - 0.12, hy + 0.38, hz))], 0.022, 7)
-    pipe(p, "ring_red", [Vector((hx - 0.27, hy + 0.42, hz)), Vector((hx - 0.27, hy - 1.05, hz)), Vector((hx - 0.24, hy - 1.13, hz)), Vector((hx - 0.17, hy - 1.13, hz)), Vector((hx - 0.15, hy - 1.05, hz))], 0.014, 7, 0.04)
-    tag(p, at(hx + 0.23, hy - 0.10, hz - 0.058, 180), "hook", 0.13)
-    tree = BVHTree.FromBMesh(p.bm)
-    lay_on(p, at(0, 0, -8.92, 180, -FACE), "floor", 0.44, 1.0, tree=tree)
-    lay_on(p, at(-7.95, 0, -10.75, 180, -FACE), "foot", 0.20, 1.0, tree=tree)
-    return p.done()
-
-
 # --- all of it ------------------------------------------------------------------------------------------------
 
 PAGES = {
     "frame": (2048, ["TubePlain", "TubeHatch", "TubeNew", "TubeGone", "Cap", "Hoop", "Bay", "Post0", "Post1", "Post2", "Post3", "Girth0", "Girth1", "Girth2", "Girth3", "Outrigger", "Rail", "Wrist", "N12", "N1", "N11"]),
-    "walk": (2048, ["Walk", "Hand", "Bearer", "Gate11", "Gate1", "Jaw", "Seat", "Tally", "WirePost", "Bar", "Rack", "Roller", "Leaf", "StoneA", "StoneB", "StoneC", "StoneD", "StoneE", "StoneNamed", "Girder", "Eye", "Splice", "Clamp", "Bush", "Saddle", "Head"]),
+    "walk": (2048, ["Walk", "Hand", "Bearer", "Gate11", "Gate1", "Jaw", "Seat", "Tally", "WirePost", "Bar", "Rack", "Roller", "Leaf", "StoneA", "StoneB", "StoneC", "StoneD", "StoneE", "StoneNamed", "Girder", "Eye", "Splice", "Clamp", "Bush", "Head"]),
     "cloth": (2048, ["ClothA", "ClothB", "ClothC", "Spreader", "Roll"]),
-    "house": (2048, ["QuiltA", "QuiltB", "QuiltC", "QuiltTwin", "Plate", "Pipes", "HouseCorner", "HouseDoor", "HouseWindow", "HouseKeel", "HousePorch", "DoorHood", "GasBottles"]),
+    "house": (2048, ["QuiltA", "QuiltB", "QuiltC", "QuiltTwin", "Plate", "Pipes", "HouseDoor", "HouseWindow", "HouseKeel", "GasBottles"]),
+    "guard": (2048, ["GuardPost", "GuardEdge", "GuardEdgeMended", "GuardGirt", "GuardHangers", "SlackQuilt", "QuiltWide", "QuiltPatched", "GuardShutter", "GuardBars", "GuardSheet", "GuardPorch", "GuardRoof", "GuardPlates", "PipesInA", "PipesInB"]),
 }
 
 
 def draw():
+    import ring_guard  # it draws with what is here, and so cannot be asked for before this is read
     start(soft=0.004)
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((SHEETS / "ring.json").read_text()).items()})
     obs = [sector("TubePlain", 1, "plain"), sector("TubeHatch", 2, "hatch"), sector("TubeNew", 3, "new"), sector("TubeGone", 4, "gone"), cap(), hoop_frame(), bay(), *(post(k) for k in range(4)), *(girth(k) for k in range(4)),
            outrigger(), rail(), rack(), wrist(), number("N12", "n12"), number("N1", "n1"), number("N11", "n11"), spreader(), roll(), roller(), walk(), handrail("Hand"), bearer(), gate("Gate11", "eleven"), gate("Gate1", "one"), jaw(), seat(),
-           splice(), clamp(), bush(), saddle(), head(), box_by_roller(), wire_post(), bar(), leaf(), stone("A", 1, "kg60"), stone("B", 2, "name1"), stone("C", 3, "kg40"), stone("D", 5, "name4"), stone("E", 8, "kg60"), named(), girder(), yard_eye(),
-           clad("QuiltA", 3, "quilt"), clad("QuiltC", 4, "mended"), clad("QuiltB", 5, "loose"), clad("QuiltTwin", 8, "twin"), clad("Plate", 9, "plate"), clad("Pipes", 11, "pipes"), house_corner(), house_door(), house_window(), keel(), porch(), door_hood(), gas_bottles()]
+           splice(), clamp(), bush(), head(), box_by_roller(), wire_post(), bar(), leaf(), stone("A", 1, "kg60"), stone("B", 2, "name1"), stone("C", 3, "kg40"), stone("D", 5, "name4"), stone("E", 8, "kg60"), named(), girder(), yard_eye(),
+           clad("QuiltA", 3, "quilt"), clad("QuiltC", 4, "mended"), clad("QuiltB", 5, "loose"), clad("QuiltTwin", 8, "twin"), clad("Plate", 9, "plate"), clad("Pipes", 11, "pipes"), house_door(), house_window(), keel(), gas_bottles(), *ring_guard.all_of_it()]
     for name, seed, kind in (("ClothA", 1, "plain"), ("ClothB", 2, "patched"), ("ClothC", 3, "torn")):
         obs += [cloth(name, seed, False, kind), cloth(name, seed, True)]
     k = 0

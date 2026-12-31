@@ -57,6 +57,7 @@ class Ship:
     def __init__(self):
         self.sections, self.at, self.parts = {}, "Works", 0
         self.lamps, self.stains, self.patches, self.signs, self.torn = [], [], [], [], []
+        self.laid = {}
 
     def on(self, section):
         self.at = section
@@ -448,8 +449,10 @@ class Ship:
         self.box(x - looks * 0.05, t, y0, y1, a, b, mat, kind=BIG)
         self.patches.append({"x": x, "looks": looks, "z": (a, b), "y": (y0, y1), "tone": tone})
 
-    def sign(self, mark, at, right, up, high):
-        """Something painted: which, the middle of it, the way it reads, up, and how high it is in metres."""
+    def sign(self, mark, at, right, up, high, lies=None):
+        """Something painted: which, the middle of it, the way it reads, up, and how high it is in metres. `lies`: puts a place on it down on plate that is not flat."""
+        if lies:
+            self.laid[len(self.signs)] = lies
         self.signs.append((mark, Vector(at), Vector(right).normalized(), Vector(up).normalized(), high))
 
     def truss(self, x0, x1, y0, y1, z0, z1, bays, r, thin, mat, skip=()):

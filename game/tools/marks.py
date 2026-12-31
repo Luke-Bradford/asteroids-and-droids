@@ -2815,6 +2815,8 @@ def ring_yard():
     yield "floor", words(["FLOOR PULLS", "FROM THIS LINE"], STENCIL, 110, dark, much=0.46, spread=2, middle=True)
     yield "foot", words(["TO TWELVE"], STENCIL, 100, dark, much=0.40, spread=2)
     yield "walk", words(["WALK 12"], STENCIL, 110, (176, 172, 158), much=0.50, spread=2)
+    for k in (1, 2):  # on the two bottles by its door
+        yield f"purge{k}", words([f"PURGE {k}", "210 BAR FULL"], STENCIL, 90, dark, much=0.34, spread=2)
     yield "eleven", words(["11"], STENCIL, 200, dark, much=0.36, spread=2)
     yield "one", words(["1"], STENCIL, 200, dark, much=0.36, spread=2)
     yield "bar", plate(["900 kg with cloth", "Runs out only"], CREAM, BLACK, 44, "BLIND 12", much=0.18)
@@ -2846,6 +2848,15 @@ def ring_yard():
     for k in (1, 2):
         yield f"grease{k}", handled(260 + k)
         yield f"scrape{k}", scraped(k * 41 - 12)
+    # On the weigh house's frame, its porch and what stands on its roof (tools/blender/ring_guard.py).
+    for k in range(1, 5):
+        yield f"post{k}", words([f"POST {k}"], STENCIL, 88, dark, much=0.36, spread=2)
+    yield "nostep", words(["NO STEP"], STENCIL, 86, dark, much=0.34, spread=2)
+    yield "load", words(["900 KG"], STENCIL, 84, dark, much=0.44, spread=2)
+    yield "shutter", words(["SHUTTER 1"], STENCIL, 82, dark, much=0.40, spread=2)
+    yield "oxygen", plate(["This house only", "Fill from the dock side"], CREAM, BLACK, 36, "OXYGEN", much=0.24)
+    yield "lockgas", plate(["Six turns of the lock", "Leave one full"], CREAM, BLACK, 36, "LOCK GAS", much=0.24)
+    yield "cold", plate(["Edge to the sun", "Loop 3 shut off"], CREAM, BLACK, 36, "COLD PLATE", much=0.24)
 
 
 def sat_on(seed, size=820, inner=0.335, outer=0.425, half=0.5):

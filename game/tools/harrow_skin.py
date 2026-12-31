@@ -71,6 +71,8 @@ for e in said["stains"]:
         near = np.flatnonzero((np.abs(P - a) < e["long"] + e["wide"]).all(1))
         d = P[near] - a
         out = np.hypot(np.maximum(np.abs(d @ np.cross(n, w)) - e["wide"] / 2, 0), np.maximum(np.abs(d @ w) - e["round"] / 2, 0))
+        if "ragged" in e:  # fire licks about: it is nowhere the same way out
+            out = out * (0.55 + 0.9 * noise(P[near], 0.55, 3))
         k = np.exp(-(out / (e["long"] * 0.20)) ** 2) * (np.abs(d @ n) < 2.0) * step(0.35, 0.75, N[near] @ n) * (0.7 + 0.6 * mid[near])
         dirt[near] = np.maximum(dirt[near], np.clip(k * e["much"], 0, 1))
         continue
@@ -103,6 +105,10 @@ other = gone * 0.5
 for e in said["patches"]:
     x, (z0, z1), (y0, y1) = e["x"], e["z"], e["y"]
     on = (np.abs(P[:, 0] - x) < 0.35) & (P[:, 2] > z0 - 0.02) & (P[:, 2] < z1 + 0.02) & (P[:, 1] > y0 - 0.02) & (P[:, 1] < y1 + 0.02)
+    if "ragged" in e:  # bared round a cut in no shape at all, and nobody primed it
+        d = np.hypot(P[on][:, 2] - (z0 + z1) / 2, P[on][:, 1] - (y0 + y1) / 2) + (noise(P[on], 0.24, 3) - 0.5) * 0.42
+        other[on] = np.maximum(other[on], 0.5 * step(e["ragged"] + 0.05, e["ragged"] - 0.04, d))
+        continue
     if e["tone"] == 0:  # painted over since, the one part of her with nothing the matter
         other[on], dirt[on] = 0, dirt[on] * 0.4
     elif e["tone"] == 1:
@@ -164,12 +170,47 @@ def calm(c, near=0.09, reach=2):
     return (total / weight)[used]
 
 
+def soothe(c, on, times=2):
+    """On the garden's wall a point of the page is five centimetres, and its lamps are frosted: a shadow's edge there is soft, and what is ragged about it
+    is only how few rays were sent."""
+    a, w = np.zeros((size, size), np.float32), np.zeros((size, size), np.float32)
+    a[used] = c * on
+    w[used] = on
+    for _ in range(times):
+        for axis in (0, 1):
+            a = sum(k * np.roll(a, i, axis) for i, k in ((-1, 0.27), (0, 0.46), (1, 0.27)))
+            w = sum(k * np.roll(w, i, axis) for i, k in ((-1, 0.27), (0, 0.46), (1, 0.27)))
+    return np.where(on > 0, (a / np.maximum(w, 1e-6))[used], c)
+
+
+garden = ((np.abs(P[:, 0] - 45.75) < 0.2) & (N[:, 0] > 0.7) & (P[:, 1] > -6) & (P[:, 1] < 13.1) & (P[:, 2] > 3) & (P[:, 2] < 60)).astype(np.float32)
+
+
+def rimless(a, wide=3, out=6):
+    """Four points of the page by four are kept as one on the card, and where a plate ends in the midst of such a square its last ones spoil the others.
+    So on the garden's wall a plate's edge, and what lies past it, are as the plate is a hand's breadth further in."""
+    on = np.zeros((size, size), bool)
+    on[used] = garden > 0
+    whole, known = on, on.copy()
+    for _ in range(wide):
+        known = known & np.logical_and.reduce([np.roll(known, i, axis) for axis in (0, 1) for i in (-1, 1)])
+    # What is no wider than its own rim stays as it is.
+    v = np.where(known, a, 0.0)
+    for _ in range(wide + out):
+        n = sum(np.roll(known, i, axis).astype(np.float32) for axis in (0, 1) for i in (-1, 1))
+        m = sum(np.roll(v, i, axis) for axis in (0, 1) for i in (-1, 1))
+        new = ~known & (n > 0) & (whole | ~used)
+        v = np.where(new, m / np.maximum(n, 1), v)
+        known = known | new
+    return np.where(known, v, a)
+
+
 def page(chans, name, exact=False):
     out = np.zeros((size, size, 4), np.uint8)
     for k, c in enumerate(chans):
         a = np.zeros((size, size), np.float32)
         a[used] = np.clip(c, 0, 1)
-        out[..., k] = (spread(a) * 255 + 0.5).astype(np.uint8)
+        out[..., k] = (rimless(spread(a)) * 255 + 0.5).astype(np.uint8)
     # Blender counts rows from the foot, pictures from the top.
     Image.fromarray(out[::-1]).save(OUT / name, lossless=exact, quality=60 if exact else 93, alpha_quality=92, method=4, exact=True)
     print("wrote", name, (OUT / name).stat().st_size // 1024, "kB")
@@ -178,5 +219,5 @@ def page(chans, name, exact=False):
 page([worn, dirt, np.clip(open_, 0, 1), other], "page.webp")
 root = lambda g: np.sqrt(np.clip(one(g) / said["scale"][g], 0, 1))
 # Kept to the last bit: these are roots, and in the dark a small slip in a root is a large one in the light.
-page([calm(root("flood")), calm(root("window")), root("red"), lit], "light.webp", True)
+page([soothe(calm(root("flood")), garden), calm(root("window")), root("red"), lit], "light.webp", True)
 print("scales", said["scale"])

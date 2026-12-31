@@ -581,11 +581,11 @@ def runs_aft(s):
         for a, b, c in zip(line, line[1:], line[2:]):
             a, b, c = Vector(a), Vector(b), Vector(c)
             u, w = (a - b).normalized() * r, (c - b).normalized() * r
-            out += [b + u, b + u * 0.3 + w * 0.3, b + w]
+            out += [b + u * (1 - q) ** 2 + w * q * q for q in (0, 0.2, 0.4, 0.6, 0.8, 1)]
         return out + [Vector(line[-1])]
     x = SIDE + 0.85
     for r, high, low, turn, start, end, mat in ((0.24, 15.1, 12.35, 20.1, 3.2, 34.8, "lagging"), (0.15, 14.35, 11.7, 19.65, 5.6, 31.6, "pipe")):
-        s.tube(bits(bent_round([(x, high, start), (x, high, turn), (x, low, turn), (x, low, end), (SIDE, low, end)])), r, mat, 10, SMALL)
+        s.tube(bits(bent_round([(x, high, start), (x, high, turn), (x, low, turn), (x, low, end), (SIDE, low, end)])), r, mat, 16, SMALL)
         for z in (end,):
             s.turned((SIDE + 0.02, low, z), (1, 0, 0), [(r * 2.1, 0), (r * 2.1, 0.1), (r * 1.2, 0.14), (r * 1.2, 0.3)], "worn", 12, SMALL)
     # The tray: a floor, two lips and what lies in it.
@@ -841,7 +841,7 @@ WINDOWS, PANE = [21.0 + 7.75 * k for k in range(5)], 6.0
 #: a hundred years it has gone out between the frames. For a strip clamped at both edges, w^3 = 3 q a^4 / 64 E t: with 100 kPa, 2.58 m, 200 GPa and
 #: plate of 20 mm that is 37 mm the day she was filled. It has crept since, here more and there less.
 STEP = 7.75 / 3
-FRAME0, OVER, BULGE = 20.13, 0.12, 0.037
+FRAME0, OVER, BULGE = 20.13, 0.032, 0.037
 LAID = [(-6.0, -3.1, 0), (-3.3, -0.5, 1), (-0.6, 2.2, 0), (2.0, 4.9, 1), (4.8, 7.5, 0), (7.3, 10.2, 1), (10.1, 13.1, 0)]
 POSTS = [FRAME0 + 7.75 * k for k in range(5)]
 
@@ -851,11 +851,63 @@ def lies(y):
     return max(OVER * up for a, b, up in LAID if a <= y <= b)
 
 
+SWELL = {}
+
+
+def out_at(z, y, j=None):
+    """Where the outside of the plate is at that place, dished as it is: of strake `j`, or of whichever lies outermost there."""
+    if j is None:
+        return max(out_at(z, y, j) for j, (a, b, _) in enumerate(LAID) if a <= y <= b)
+    y0, y1, up = LAID[j]
+    k, u = divmod((z - FRAME0) / STEP, 1.0)
+    return SIDE + OVER * up + SWELL.get((j, int(k)), BULGE) * math.sin(math.pi * u) ** 2 * max(0.0, math.sin(math.pi * (y - y0) / (y1 - y0))) ** 0.8
+
+
+def lies_on(p):
+    """For what is painted on this wall: it lies where the plate does."""
+    return Vector((out_at(p.z, p.y) + 0.004, p.y, p.z))
+
+
+def bead(s, line, way, off, r, seed=0):
+    """A weld laid along a line, as a hand lays one: never quite straight, never quite as thick. `way`: across it on the plate; `off`: away from the plate."""
+    q, way, off, v, uv, run = random.Random(seed), Vector(way), Vector(off), [], [], 0.0
+    for i, p in enumerate(line):
+        run += (Vector(p) - Vector(line[i - 1])).length if i else 0.0
+        w, h, c = r * q.uniform(0.85, 1.2), r * q.uniform(0.45, 0.7), Vector(p) + way * r * q.uniform(-0.25, 0.25)
+        v += [c - way * w - off * 0.004, c - way * w * 0.5 + off * h * 0.85, c + way * w * 0.5 + off * h * 0.85, c + way * w - off * 0.004]
+        uv.append(run)
+    f, t = [], []
+    for i in range(len(line) - 1):
+        for k in range(3):
+            f.append((i * 4 + k, i * 4 + k + 1, i * 4 + k + 5, i * 4 + k + 4))
+            t.append([(k * r, uv[i]), (k * r + r, uv[i]), (k * r + r, uv[i + 1]), (k * r, uv[i + 1])])
+    a, b, c = v[0], v[1], v[4]
+    if (b - a).cross(c - a).dot(off) < 0:
+        f, t = [g[::-1] for g in f], [g[::-1] for g in t]
+    s.put(v, f, "bead", SMALL, t, False)
+
+
+def grip_bar(s, points, r, mat, n=8):
+    """A bar for hands, round, that is never drawn thinner than a dot: a handrail is less than two of them wide from the tender."""
+    p = [Vector(q) for q in points]
+    v, f = [], []
+    for k, c in enumerate(p):
+        w = ((c - p[k - 1]).normalized() if k else Vector()) + ((p[k + 1] - c).normalized() if k < len(p) - 1 else Vector())
+        w.normalize()
+        a = w.cross(Vector((0, 1, 0) if abs(w.y) < 0.8 else (1, 0, 0))).normalized()
+        b = w.cross(a)
+        v += [c + (a * math.cos(q * math.tau / n) + b * math.sin(q * math.tau / n)) * r for q in range(n)]
+    for k in range(len(p) - 1):
+        f += [(k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n, k * n + n + i) for i in range(n)]
+    s.put(v, f, mat, FINE, [[(r, 0), (r, 0), (r, 1), (r, 1)]] * len(f), False)
+
+
 def plating(s, z0, z1):
     r = random.Random(41)
     frames = [FRAME0 + STEP * k for k in range(-7, 17)]
-    swell = {(j, k): r.uniform(0.75, 1.7) * BULGE for j in range(len(LAID)) for k in range(-8, 17)}
-    swell[4, 9], swell[2, 4], swell[1, 11] = -0.055, -0.035, 0.075  # two were stove in by something, and one has gone further than it should
+    SWELL.clear()
+    SWELL.update({(j, k): r.uniform(0.75, 1.7) * BULGE for j in range(len(LAID)) for k in range(-8, 17)})
+    SWELL[4, 9], SWELL[2, 4], SWELL[1, 11] = -0.055, -0.035, 0.075  # two were stove in by something, and one has gone further than it should
     for j, (y0, y1, up) in enumerate(LAID):
         # A yard puts the ends of a plate between two frames, never on one, and never two of them one over the other.
         ends, k = [z0], -7 + (j * 2) % 3
@@ -868,23 +920,17 @@ def plating(s, z0, z1):
             k += r.choice((2, 3, 3))
         ends.append(z1)
         for n, (a, b) in enumerate(zip(ends, ends[1:])):
-            zs = sorted({round(q, 3) for q in [a, b, *(f + STEP * i / 6 for f in frames for i in range(6))] if a <= q <= b})
-            ys = [y0 + (y1 - y0) * i / 6 for i in range(7)]
+            zs = sorted({round(q, 3) for q in [a, b, *(f + STEP * i / 5 for f in frames for i in range(5))] if a <= q <= b})
+            ys = [y0 + (y1 - y0) * i / 5 for i in range(6)]
 
-            def out(z, y):
-                k, u = divmod((z - FRAME0) / STEP, 1.0)
-                v = (y - y0) / (y1 - y0)
-                return SIDE + OVER * up + swell.get((j, int(k)), BULGE) * math.sin(math.pi * u) ** 2 * math.sin(math.pi * v) ** 0.8
-            v = [(out(z, y), y, z) for z in zs for y in ys]
+            v = [(out_at(z, y, j), y, z) for z in zs for y in ys]
             w = len(ys)
             f = [(i * w + q, i * w + q + 1, (i + 1) * w + q + 1, (i + 1) * w + q) for i in range(len(zs) - 1) for q in range(w - 1)]
             s.put(v, f, "newplate" if (j, n) in ((3, 5), (1, 2)) else "crewplate", BIG, [[(v[c][2] - FRAME0, v[c][1]) for c in q] for q in f], False)
             if n:  # the bead down its end, ground where somebody could reach and left where not
                 s.on("Reach")
-                m = 5
-                line = [(out(a, y0 + (y1 - y0) * i / m), y0 + (y1 - y0) * i / m) for i in range(m + 1)]
-                for (xa, ya), (xb, yb) in zip(line, line[1:]):
-                    s.put([(xa, ya, a - 0.022), (xa + 0.011, ya, a), (xa, ya, a + 0.022), (xb, yb, a - 0.022), (xb + 0.011, yb, a), (xb, yb, a + 0.022)], [(0, 3, 4, 1), (1, 4, 5, 2)], "crewplate", SMALL, None, False)
+                line = [(out_at(a, y, j), y, a) for y in (y0 + (y1 - y0) * i / 6 for i in range(7))]
+                bead(s, line, (0, 0, 1), (1, 0, 0), 0.014, j * 20 + n)
                 s.on("Garden")
         if up:  # its two edges, each with the weld along it
             for a, b in zip([z0, *frames], [*frames, z1]):
@@ -892,8 +938,12 @@ def plating(s, z0, z1):
                 if b - a < 0.05:
                     continue
                 for y, d in ((y0, -1), (y1, 1)):
-                    c = [(SIDE + OVER + 0.002, y, a), (SIDE + OVER + 0.002, y, b), (SIDE + 0.035, y + d * 0.004, b), (SIDE + 0.035, y + d * 0.004, a), (SIDE - 0.02, y + d * 0.055, b), (SIDE - 0.02, y + d * 0.055, a)]
-                    s.put(c, [(0, 1, 2, 3)[::-d], (3, 2, 4, 5)[::-d]], "crewplate", SMALL, None, False)
+                    c = [(SIDE + OVER + 0.001, y, a), (SIDE + OVER + 0.001, y, b), (SIDE - 0.01, y, b), (SIDE - 0.01, y, a)]
+                    s.put(c, [(0, 1, 2, 3)[::-d]], "crewplate", SMALL, None, False)
+                    s.on("Reach")
+                    m = max(1, round((b - a) / 0.65))
+                    bead(s, [(SIDE + 0.007, y + d * 0.006, a + (b - a) * i / m) for i in range(m + 1)], (-0.5, d, 0), (0.5, d, 0), 0.016, round(a * 7) + j)
+                    s.on("Garden")
 
 
 def rib(s, z, y0, y1, k):
@@ -901,17 +951,17 @@ def rib(s, z, y0, y1, k):
     x, n = SIDE - 0.02, max(1, round((y1 - y0) / 1.9))
     for i in range(n):
         a, b = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
-        s.box(x, SIDE + 0.42, a, b, z - 0.025, z + 0.025, "crew", kind=SMALL)
-        s.box(SIDE + 0.41, SIDE + 0.46, a, b, z - 0.17, z + 0.17, "crew", kind=SMALL)
+        s.box(x, SIDE + 0.42, a, b, z - 0.025, z + 0.025, "works", kind=SMALL)
+        s.box(SIDE + 0.41, SIDE + 0.46, a, b, z - 0.17, z + 0.17, "works", kind=SMALL)
         for d in (-1, 1):
-            s.turned((SIDE + 0.27, (a + b) / 2, z + d * 0.024), (0, 0, d), [(0.105, 0), (0.105, 0.012), (0.085, 0.012), (0.085, 0.003), (0, 0.003)], "dark", 12, SMALL)
+            s.turned((SIDE + 0.27, (a + b) / 2, z + d * 0.024), (0, 0, d), [(0.10, 0.004), (0, 0.004)], "dark", 14, SMALL)
     for i, y in enumerate((-3.2, 2.1, 7.4)):
         if y0 < y < y1 - 0.6:
             for d in (-1, 1):
-                s.slab([(SIDE + 0.08, y, z + d * 0.02), (SIDE + 0.40, y, z + d * 0.02), (SIDE + 0.08, y, z + d * 0.46)], 0.03, "crew", SMALL)
+                s.slab([(SIDE + 0.08, y, z + d * 0.02), (SIDE + 0.40, y, z + d * 0.02), (SIDE + 0.08, y, z + d * 0.46)], 0.03, "works", SMALL)
 
 
-def bolts(s, at, way, r, n, mat="worn", size=0.026, turn=0.0):
+def bolts(s, at, way, r, n, mat="worn", size=0.018, turn=0.0):
     a, b = [Vector(q) for q in ((0, 1, 0), (0, 0, 1))]
     for i in range(n):
         t = turn + math.tau * i / n
@@ -919,7 +969,7 @@ def bolts(s, at, way, r, n, mat="worn", size=0.026, turn=0.0):
 
 
 def round_cornered(y, z, w, h, r):
-    return soft([(z - w / 2, y - h / 2), (z + w / 2, y - h / 2), (z + w / 2, y + h / 2), (z - w / 2, y + h / 2)], r, 3)
+    return soft([(z - w / 2, y - h / 2), (z + w / 2, y - h / 2), (z + w / 2, y + h / 2), (z - w / 2, y + h / 2)], r, 7)
 
 
 def lid_on(s, x, y, z, w, h, r, d0, d1, mat, kind=SMALL):
@@ -938,6 +988,7 @@ def cover(s, z, y, w, h, mark=None, mat="crew", hung=1, gone=()):
     x = SIDE + lies(y)
     s.on("Garden")
     lid_on(s, x, y, z, w + 0.26, h + 0.26, 0.20, -0.02, 0.075, "crew")
+    lid_on(s, x, y, z, w + 0.045, h + 0.045, 0.15, 0.07, 0.082, "dark")  # what it shuts on: a cord of grey rubber, gone hard
     lid_on(s, x, y, z, w, h, 0.13, 0.07, 0.125, mat)
     s.on("Reach")
     for q in (-0.28, 0.28):  # hinges
@@ -949,12 +1000,13 @@ def cover(s, z, y, w, h, mark=None, mat="crew", hung=1, gone=()):
             continue
         c = Vector((x + 0.14, y + dy, z + dz))
         s.box(c.x - 0.02, c.x + 0.012, c.y - (0.09 if uy else 0.03), c.y + (0.09 if uy else 0.03), c.z - (0.09 if uz else 0.03), c.z + (0.09 if uz else 0.03), "worn", kind=SMALL)
-        s.turned(c + Vector((0.012, 0, 0)), (1, 0, 0), [(0.028, 0), (0.026, 0.03), (0, 0.03)], "worn", 6, SMALL)
+        s.turned(c + Vector((0.012, 0, 0)), (1, 0, 0), [(0.017, 0), (0.017, 0.016), (0.014, 0.019), (0, 0.019)], "steel", 6, SMALL)
     g = z + hung * w * 0.24
     s.tube([(x + 0.12, y - 0.15, g), (x + 0.20, y - 0.13, g), (x + 0.20, y + 0.13, g), (x + 0.12, y + 0.15, g)], 0.014, "signal", 6, SMALL)
     if mark:
         s.box(x + 0.12, x + 0.129, y + h * 0.10, y + h * 0.10 + 0.24, z - hung * w * 0.10 - 0.30, z - hung * w * 0.10 + 0.30, "frame", kind=SMALL)
         s.sign(mark, (x + 0.134, y + h * 0.10 + 0.12, z - hung * w * 0.10), (0, 0, -1), (0, 1, 0), 0.20)
+        s.sign("dogs", (x + 0.127, y - h * 0.5 + 0.11, z - hung * w * 0.16), (0, 0, -1), (0, 1, 0), 0.085)
 
 
 def wadding(s, y, z, w, h, mat="lagging", tie=0.42, fat=0.07, loose=None, seed=1, hole=None, x=None):
@@ -994,10 +1046,11 @@ def grabbed(s, y, z0, z1, gone=False, bent_=False):
         z = z0 + (z1 - z0) * i / n
         s.turned((x, y, z), (1, 0, 0), [(0.075, 0), (0.075, 0.012), (0.026, 0.02), (0.020, off - 0.03), (0.034, off - 0.02), (0.034, off + 0.028), (0, off + 0.032)], "worn", 8, SMALL)
     if gone:
-        s.tube([(x + off, y, z0 - 0.05), (x + off, y, z0 + 0.5), (x + off + 0.10, y - 0.03, z0 + 0.9), (x + off + 0.34, y - 0.10, z0 + 1.15)], 0.021, "rail", 8, SMALL)
+        grip_bar(s, [(x + off, y, z0 - 0.05), (x + off, y, z0 + 0.5), (x + off + 0.10, y - 0.03, z0 + 0.9), (x + off + 0.34, y - 0.10, z0 + 1.15)], 0.021, "rail")
         return
-    m = n * 2
-    s.tube([(x + off, y, z0 - 0.06 + (z1 - z0 + 0.12) * i / m) for i in range(m + 1)], 0.021, "rail", 8, SMALL)
+    # It keeps its light at its corners, and a corner inside what holds it would be black: so there is one to each side of that.
+    at = [z0 + (z1 - z0) * i / n + d for i in range(n + 1) for d in (-0.075, 0.075, (z1 - z0) / n / 2)][:-1]
+    grip_bar(s, [(x + off, y, z) for z in at], 0.021, "rail")
 
 
 def held(s, z, runs, y0, y1, mat="frame"):
@@ -1008,9 +1061,9 @@ def held(s, z, runs, y0, y1, mat="frame"):
     s.box(x, SIDE + deep - runs[0][2] - 0.03, y0 + 0.05, y1 - 0.05, z - 0.02, z + 0.02, mat, kind=SMALL)
     s.box(SIDE + deep - runs[0][2] - 0.04, SIDE + deep - runs[0][2], y0, y1, z - 0.06, z + 0.06, mat, kind=SMALL)
     for a, y, r in runs:
-        s.turned((SIDE + a, y, z - 0.035), (0, 0, 1), [(r, 0), (r + 0.016, 0), (r + 0.016, 0.07), (r, 0.07)], "worn", 12, SMALL)
+        s.turned((SIDE + a, y, z - 0.035), (0, 0, 1), [(r, 0), (r + 0.016, 0), (r + 0.016, 0.07), (r, 0.07)], "steel", 12, SMALL)
         for d in (-1, 1):
-            s.box(SIDE + a - r * 0.5, SIDE + a + 0.02, y + d * (r + 0.008), y + d * (r + 0.05), z - 0.035, z + 0.035, "worn", kind=SMALL)
+            s.box(SIDE + a - r * 0.5, SIDE + a + 0.02, y + d * (r + 0.008), y + d * (r + 0.05), z - 0.035, z + 0.035, "steel", kind=SMALL)
 
 
 def stepped(points, each=1.25):
@@ -1029,7 +1082,7 @@ def rounded_off(points, r):
     out = [p[0]]
     for a, b, c in zip(p, p[1:], p[2:]):
         u, w = b + (a - b).normalized() * r, b + (c - b).normalized() * r
-        out += [(1 - t) ** 2 * u + 2 * t * (1 - t) * b + t * t * w for t in (0, 0.25, 0.5, 0.75, 1.0)]
+        out += [(1 - t) ** 2 * u + 2 * t * (1 - t) * b + t * t * w for t in (i / 6 for i in range(7))]
     return out + [p[-1]]
 
 
@@ -1038,30 +1091,33 @@ def heat(s):
     through, and what was near the pipes has gone yellow. One length has lost its cloth."""
     z0, z1, x = 38.6, 57.2, SIDE + 0.86
     runs = [(0.86, 12.15, 0.20), (0.86, 11.45, 0.20)]
-    wadding(s, 11.72, z0, 2.9, 2.7, seed=3, loose=(1, -1, 1.2))
-    wadding(s, 11.72, z1 + 0.1, 2.6, 2.7, seed=4, loose=(-1, -1, 0.8))
+    wadding(s, 11.72, z0, 2.9, 2.7, mat="baked", seed=3, loose=(1, -1, 1.2))
+    wadding(s, 11.72, z1 + 0.1, 2.6, 2.7, mat="baked", seed=4, loose=(-1, -1, 0.8))
     for n, (_, y, r) in enumerate(runs):
         a, b = z0 - 0.35 * n, z1 + 0.30 * n
         line = rounded_off([(SIDE, y, a), (x, y, a), (x, y, b), (SIDE, y, b)], 0.42)
         bare = (44.6, 48.1) if n == 1 else (0, 0)
         long = stepped(line[1:-1])
-        s.tube([line[0], *long, line[-1]], r * 0.72, "pipe", 12, SMALL)
+        s.tube([line[0], line[1]], r * 0.72, "pipe", 12, SMALL)
+        s.tube([line[-2], line[-1]], r * 0.72, "pipe", 12, SMALL)
+        if n == 1:
+            s.tube(stepped([(x, y, bare[0] - 0.6), (x, y, bare[1] + 0.6)]), r * 0.72, "pipe", 16, SMALL)
         run = []
         for q in long:
             if bare[0] < q.z < bare[1]:
                 if len(run) > 1:
-                    s.tube(run, r, "lagging", 14, SMALL)
+                    s.tube(run, r, "baked", 18, SMALL)
                 run = []
             else:
                 run.append(q)
-        s.tube(run, r, "lagging", 14, SMALL)
+        s.tube(run, r, "baked", 18, SMALL)
         for q in (a, b):  # bound where it goes through
             for k, (h, e) in enumerate(((0.13, 0.10), (0.24, 0.06), (0.33, 0.035))):
-                s.turned((SIDE + h, y, q), (1, 0, 0), [(r, -0.06), (r + e, -0.045), (r + e, 0.045), (r, 0.06)], "lagging", 14, SMALL)
+                s.turned((SIDE + h, y, q), (1, 0, 0), [(r, -0.06), (r + e, -0.045), (r + e, 0.045), (r, 0.06)], "baked", 18, SMALL)
         z = a + 0.75
         while z < b - 0.5:  # and tied round every hand's breadth or so, as somebody had the patience
             if not bare[0] - 0.7 < z < bare[1] + 0.5:
-                s.turned((x, y, z - 0.02), (0, 0, 1), [(r, 0), (r + 0.008, 0.004), (r + 0.008, 0.036), (r, 0.04)], "frame", 14, SMALL)
+                s.turned((x, y, z - 0.02), (0, 0, 1), [(r - 0.002, 0), (r + 0.008, 0.004), (r + 0.007, 0.040)], "steel", 16, SMALL)
             z += 0.62
     for z in (40.8, 43.0, 45.5, 48.0, 50.7, 53.2, 55.6):
         held(s, z, runs, 11.1, 12.5)
@@ -1075,7 +1131,7 @@ def lines_low(s):
         up = y + 1.6 - n * 0.0
         z0, z1 = a + n * 0.34, b - n * 0.32
         line = rounded_off([(SIDE, y, z0), (SIDE + d, y, z0), (SIDE + d, y, mid - 0.8 + n * 0.12), (SIDE + d, up, mid + 0.8 + n * 0.12), (SIDE + d, up, z1), (SIDE, up, z1)], 0.26)
-        s.tube(stepped(line), r, "rubber" if n == 3 else "pipe", 10, SMALL)
+        s.tube(stepped(line), r, "rubber" if n == 3 else "pipe", (16, 14, 12, 10)[n], SMALL)
     for y, q, d in ((0.66, a + 0.5, -1), (2.26, b - 0.48, 1)):
         x = SIDE + lies(y)
         lid_on(s, x, y + 0.02, q, 1.7, 1.15, 0.10, -0.02, 0.05, "worn")
@@ -1085,7 +1141,7 @@ def lines_low(s):
         s.on("Reach")
         for dz in (-0.75, -0.25, 0.25, 0.75):
             for dy in (-0.48, 0.52):
-                s.turned((x + 0.05, y + dy, q + dz), (1, 0, 0), [(0.03, 0), (0.028, 0.026), (0, 0.026)], "worn", 6, SMALL)
+                s.turned((x + 0.05, y + dy, q + dz), (1, 0, 0), [(0.018, 0), (0.018, 0.016), (0, 0.018)], "steel", 6, SMALL)
         s.on("Garden")
     for z in (24.9, 26.6, 29.2, 31.1):
         held(s, z, way, 0.24, 1.2)
@@ -1101,19 +1157,19 @@ def blanks(s):
     for k in range(9):
         z = 44.9 + 1.28 * k + (0.35 if k > 4 else 0)
         s.on("Garden")
-        s.turned((x - 0.01, y, z), (1, 0, 0), [(0.36, 0), (0.36, 0.07), (0.33, 0.085), (0.22, 0.085)] + ([(0.22, 0.0)] if k == 6 else []), "crew", 20, SMALL)
+        s.turned((x - 0.01, y, z), (1, 0, 0), [(0.36, 0), (0.36, 0.07), (0.33, 0.085), (0.22, 0.085)] + ([(0.22, 0.0)] if k == 6 else []), "crew", 18, SMALL)
         if k == 6:
             s.turned((x, y, z), (1, 0, 0), [(0.225, 0.004), (0, 0.004)], "dark", 20, SMALL)
         elif k == 2:
             s.turned((x + 0.07, y, z), (1, 0, 0), [(0.33, 0), (0.33, 0.04), (0.15, 0.05), (0.13, 0.30), (0.19, 0.31), (0.19, 0.37), (0, 0.375)], "worn", 18, SMALL)
         else:
-            s.turned((x + 0.07, y, z), (1, 0, 0), [(0.33, 0), (0.33, 0.035), (0.315, 0.05), (0.05, 0.05), (0.04, 0.09), (0, 0.09)], "worn" if k in (3, 7) else "crew", 20, SMALL)
+            s.turned((x + 0.07, y, z), (1, 0, 0), [(0.33, 0), (0.33, 0.035), (0.315, 0.05), (0.05, 0.05), (0.04, 0.09), (0, 0.09)], "worn" if k in (3, 7) else "crew", 18, SMALL)
         s.on("Reach")
         for i in range(8):
             if k == 6 and i % 3:
                 continue
             t = math.tau * (i + 0.5) / 8
-            s.turned((x + (0.085 if k == 6 else 0.118), y + 0.275 * math.cos(t), z + 0.275 * math.sin(t)), (1, 0, 0), [(0.030, 0), (0.028, 0.026), (0, 0.026)], "worn", 6, SMALL)
+            s.turned((x + (0.085 if k == 6 else 0.118), y + 0.275 * math.cos(t), z + 0.275 * math.sin(t)), (1, 0, 0), [(0.019, 0), (0.019, 0.017), (0, 0.019)], "steel", 6, SMALL)
 
 
 def burnt(s, z=31.4, y=6.1):
@@ -1122,11 +1178,12 @@ def burnt(s, z=31.4, y=6.1):
     r = random.Random(6)
     for dz, dy in ((-1.0, -0.7), (1.0, -0.7), (-1.0, 0.72), (1.0, 0.72)):
         c, h = Vector((x, y + dy, z + dz)), 0.17
-        s.patches.append({"x": SIDE, "looks": 1, "z": (c.z - 0.42, c.z + 0.42), "y": (c.y - 0.42, c.y + 0.42), "tone": 0.5})
+        s.patches.append({"x": SIDE, "looks": 1, "z": (c.z - 0.7, c.z + 0.7), "y": (c.y - 0.7, c.y + 0.7), "tone": 0.5, "ragged": r.uniform(0.20, 0.29)})
+        ground = (dz, dy) == (1.0, 0.72)  # they began with this one, and thought better of it
         for a, b in (((-h, -h), (-h, h)), ((h, -h), (h, h)), ((-h, 0), (h, 0))):  # an H of plate, cut by hand
             n = 5
             low = [(c.x + 0.02, c.y + a[1] + (b[1] - a[1]) * i / n, c.z + a[0] + (b[0] - a[0]) * i / n) for i in range(n + 1)]
-            top = [(p[0] + r.uniform(0.02, 0.11), p[1], p[2]) for p in low]
+            top = [(p[0] + (r.uniform(-0.012, -0.006) if ground else r.uniform(0.04, 0.17)), p[1], p[2]) for p in low]
             t = Vector((0, 0, 0.012)) if a[0] == b[0] else Vector((0, 0.012, 0))
             v = [Vector(p) + t * e for e in (-1, 1) for p in (*low, *top)]
             m = n + 1
@@ -1134,8 +1191,43 @@ def burnt(s, z=31.4, y=6.1):
             for i in range(n):
                 f += [(i, i + 1, m + i + 1, m + i), (2 * m + i, 3 * m + i, 3 * m + i + 1, 2 * m + i + 1), (m + i, m + i + 1, 3 * m + i + 1, 3 * m + i)]
             s.put(v, f + [q[::-1] for q in f], "edge", SMALL, None, False)
-        s.stains.append({"at": (SIDE, c.y - 0.15, c.z), "n": (1, 0, 0), "wide": 0.3, "long": 3.0, "way": (0, -1, 0), "much": 0.95, "round": 0.3})
-    s.stains.append({"at": (SIDE, y - 0.6, z), "n": (1, 0, 0), "wide": 1.6, "long": 4.6, "way": (0, -1, 0), "much": 0.55, "round": 1.4})
+        s.stains.append({"at": (SIDE, c.y - 0.15, c.z), "n": (1, 0, 0), "wide": 0.2, "long": r.uniform(1.0, 2.1), "way": (0, -1, 0), "much": r.uniform(0.7, 0.95), "round": 0.2, "ragged": 1})
+    s.stains.append({"at": (SIDE, y - 0.6, z), "n": (1, 0, 0), "wide": 1.2, "long": 4.6, "way": (0, -1, 0), "much": 0.42, "round": 1.0, "ragged": 1})
+
+
+def way_in(s, y, z):
+    """The door on the walk. Its leaf shuts from outside over a coaming, so that the air behind it can only push it off: hence so many dogs."""
+    x = SIDE
+    s.on("Garden")
+    lid_on(s, x, y + 1.32, z, 1.46, 2.56, 0.24, -0.02, 0.17, "frame")
+    lid_on(s, x, y + 1.32, z, 1.17, 2.27, 0.17, 0.16, 0.185, "dark")
+    lid_on(s, x, y + 1.32, z, 1.12, 2.22, 0.15, 0.17, 0.245, "door")
+    for q, h in ((0.62, 0.62), (1.42, 0.50), (2.06, 0.46)):  # pressed, for stiffness
+        lid_on(s, x, y + q, z, 0.80, h, 0.08, 0.235, 0.262, "door")
+    s.on("Reach")
+    for q in (0.55, 1.35, 2.12):
+        s.box(x + 0.15, x + 0.275, y + q - 0.05, y + q + 0.05, z + 0.42, z + 0.60, "frame", kind=SMALL)
+        s.box(x + 0.15, x + 0.27, y + q - 0.09, y + q + 0.09, z + 0.60, z + 0.70, "frame", kind=SMALL)
+        s.tube([(x + 0.262, y + q - 0.12, z + 0.60), (x + 0.262, y + q + 0.12, z + 0.60)], 0.022, "steel", 10, SMALL)
+    for dz, dy, way in ((-0.60, 0.55, 0), (-0.60, 1.0, 0), (-0.60, 1.65, 0), (-0.60, 2.1, 0), (-0.25, 0.16, 1), (0.25, 0.16, 1), (-0.25, 2.48, 1), (0.25, 2.48, 1)):
+        a, b = (0.03, 0.085) if way else (0.085, 0.03)
+        s.box(x + 0.235, x + 0.262, y + dy - (b if way else a) * (1 if way else 0.36), y + dy + (b if way else a) * (1 if way else 0.36), z + dz - (a if way else b * 2.6), z + dz + (a if way else b * 2.6), "steel", kind=SMALL)
+        s.turned((x + 0.262, y + dy, z + dz), (1, 0, 0), [(0.017, 0), (0.017, 0.016), (0, 0.018)], "steel", 6, SMALL)
+    c = Vector((x + 0.245, y + 1.30, z - 0.02))
+    s.turned(c, (1, 0, 0), [(0.075, 0), (0.075, 0.035), (0.03, 0.045), (0.03, 0.13), (0.045, 0.135), (0.045, 0.155), (0, 0.16)], "steel", 16, SMALL)
+    s.ring(c + Vector((0.13, 0, 0)), (1, 0, 0), 0.20, 0.028, 0.028, "signal", 24, SMALL)
+    for k in range(4):
+        w = Vector((0, math.sin(k * math.tau / 4 + 0.4), math.cos(k * math.tau / 4 + 0.4))) * 0.195
+        s.tube([c + Vector((0.14, 0, 0)), c + Vector((0.142, 0, 0)) + w], 0.011, "signal", 6, SMALL)
+    for d in (-1, 1):  # and something to hang on by while one turns it
+        q = z + d * 0.92
+        for h in (0.75, 1.85):
+            s.turned((x + 0.02, y + h, q), (1, 0, 0), [(0.05, 0), (0.05, 0.035), (0.02, 0.045), (0.02, 0.15), (0, 0.155)], "steel", 10, SMALL)
+        grip_bar(s, [(x + 0.17, y + 0.68 + 0.311 * k, q) for k in range(5)], 0.018, "signal")
+    s.on("Garden")
+    s.box(x - 0.02, x + 0.80, y - 0.05, y + 0.05, z - 0.8, z + 0.8, "grate", kind=SMALL)
+    s.turned((x, y + 2.80, z), (1, 0, 0), [(0.17, 0.0), (0.17, 0.10), (0.13, 0.12)], "frame", 18, SMALL)
+    s.turned((x, y + 2.80, z), (1, 0, 0), [(0.13, 0.10), (0.12, 0.17), (0.08, 0.22), (0.0, 0.24)], "dead", 18, SMALL)
 
 
 def below(s):
@@ -1151,7 +1243,7 @@ def below(s):
         s.on("Reach")
         for y in (3.2, 3.55, 3.9, 4.3, 4.65, 5.0):
             for e in (0.13, 0.33):
-                s.turned((SIDE + e, y, POSTS[2] + d * 0.055), (0, 0, d), [(0.03, 0), (0.028, 0.03), (0, 0.03)], "worn", 6, SMALL)
+                s.turned((SIDE + e, y, POSTS[2] + d * 0.055), (0, 0, d), [(0.018, 0), (0.018, 0.016), (0, 0.018)], "steel", 6, SMALL)
         s.on("Garden")
     s.box(SIDE - 0.02, SIDE + 0.155, -5.7, -0.4, POSTS[4] - 0.03, POSTS[4] + 0.03, "edge", kind=SMALL)
     s.stains.append({"at": (SIDE, -1.0, POSTS[4]), "n": (1, 0, 0), "wide": 0.4, "long": 3.4, "way": (0, -1, 0), "much": 0.8, "round": 0.8})
@@ -1188,7 +1280,10 @@ def below(s):
     bolts(s, (SIDE + 0.18, y, z), (1, 0, 0), 0.73, 12)
     for d in (-1, 1):
         s.tube([(SIDE, y - 0.45, z + d * 1.1), (SIDE + 0.2, y - 0.42, z + d * 1.1), (SIDE + 0.2, y + 0.42, z + d * 1.1), (SIDE, y + 0.45, z + d * 1.1)], 0.019, "signal", 8, SMALL)
-    s.sign("way_out", (SIDE + OVER + 0.03, y + 1.45, z), (0, 0, -1), (0, 1, 0), 0.34)
+    s.sign("way_out", (0, y + 1.42, z), (0, 0, -1), (0, 1, 0), 0.42, lies_on)
+    # What a hand needs to be told, where the hand is.
+    for mark, q, h, high in (("in_cold", 22.1, 1.55, 0.11), ("press", 41.3, 2.75, 0.11), ("lift", 14.2, -1.35, 0.13), ("lift", 46.0, -1.35, 0.13), ("heat", 41.9, 10.45, 0.20), ("test", 28.7, 6.9, 0.10), ("test", 44.6, 3.4, 0.10), ("blank", 46.9, 8.05, 0.10)):
+        s.sign(mark, (0, h, q), (0, 0, -1), (0, 1, 0), high, lies_on)
     # From the one to the other something to hold, a length between every two frames.
     for k, (a, b) in enumerate(((6.4, 11.6), (13.1, 19.4), (21.0, 27.2), (28.6, 34.9), (36.4, 39.6), (44.2, 50.4), (51.9, 58.4), (40.8, 42.7))):
         grabbed(s, -0.95, a, b, k == 5)
@@ -1267,10 +1362,16 @@ def garden(s, z0=3.0, z1=62.0):
     s.rail([(42.3, top, 20), (42.3, top, 59.5), (14.5, top, 59.5)])
     for z in (22.0, 53.4):
         s.vent(x1, 4.6 - 1.0, z, 2.6, 1.6, stain=7.0)
-    s.door((x1, -4.6, 34.5), (1, 0, 0))
+    # The lamp over it is dead, and somebody has put up another before it on an arm, turned down on the leaf and the wheel.
+    way_in(s, -4.6, 34.5)
+    s.box(x1 - 0.02, x1 + 0.09, -1.62, -1.30, 34.36, 34.64, "frame", kind=SMALL)
+    s.beam((x1, -1.42, 34.5), (x1 + 0.98, -1.42, 34.5), 0.05, 0.07, "frame")
+    s.beam((x1 + 0.05, -1.60, 34.5), (x1 + 0.62, -1.44, 34.5), 0.03, 0.03, "frame")
+    s.flood((x1 + 0.95, -1.62, 34.5), (x1 + 0.12, -3.6, 34.5), 58, 118, True, None, 0.30)
+    s.lamps[-1]["wide"] = 0.5
     s.walk((x1, -4.65, 29), (x1, -4.65, 41), 1.4, (1, 0, 0))
     s.ladder((x1, -4.6, 40.2), (x1, 9.8, 40.2), (1, 0, 0))
-    s.sign("garden", (x1 + 0.06, 1.0, 16.4), (0, 0, -1), (0, 1, 0), 1.25)
+    s.sign("garden", (0, 2.95, 9.68), (0, 0, -1), (0, 1, 0), 0.78, lies_on)
     # Under it the wheels turn, and there is a way in for one to be brought.
     s.box(17, 34, -15.2, -13.2, 32, 55, "works", 0.5)
     for z in (36, 43.5, 51):
