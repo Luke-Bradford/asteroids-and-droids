@@ -25,13 +25,19 @@ void fragment() {
 	vec3 m = texture(marks, UV2).rgb; vec3 n = normalize(nrm); vec3 col; float r; float open = mix(0.30, 1.0, m.b) * mix(1.0, 0.45, m.g); vec3 up = n;
 	if (loose > 1.5) { m = vec3(0.3, 0.0, 1.0); open = mix(0.55, 1.0, smoothstep(-0.3, 0.6, n.y)); }
 	if (loose < 0.5) {
-		vec2 p = pos.xz; vec2 dx = dFdx(p); vec2 dy = dFdy(p);
+		vec2 p = pos.xz; vec3 ex = dFdx(pos); vec3 ey = dFdy(pos); vec2 dx = ex.xz; vec2 dy = ey.xz;
 		float coarse = clamp(smoothstep(0.62, 0.05, pos.y) + (cloud(p * 1.9) - 0.5) * 1.3, 0.0, 1.0);
-		Stone s = rubble(p, dx, dy, smoothstep(0.35, 0.65, coarse));
+		Stone s = rubble(p, dx, dy, smoothstep(0.35, 0.65, coarse)); vec3 leans = vec3(-s.lean.x, 0.0, -s.lean.y);
+		// Where it stands steep the picture is laid on from the side, or every stone would be drawn out down the slope; it goes over stone by stone.
+		float steep = smoothstep(0.84, 0.66, n.y);
+		if (steep > 0.02) {
+			bool along = abs(n.x) > abs(n.z); vec2 q = along ? pos.zy : pos.xy; Stone w = rubble(q + 5.3, along ? ex.zy : ex.xy, along ? ey.zy : ey.xy, smoothstep(0.35, 0.65, coarse));
+			if (w.high + steep * 1.6 - 0.8 > s.high) { s = w; leans = along ? vec3(0.0, -w.lean.y, -w.lean.x) : vec3(-w.lean.x, -w.lean.y, 0.0); }
+		}
 		// High up it is mostly flour, with the stones just showing in it.
 		float flour = smoothstep(0.16, 0.50, pos.y + (cloud(p * 2.7 + 5.0) - 0.5) * 0.45) * 0.30; float shows = smoothstep(0.10, 0.34, s.high);
 		col = mix(s.col, DUST * mix(0.82, 1.08, cloud(p * 9.0)), flour * (1.0 - shows)); r = s.rough; open *= s.open;
-		up = normalize(n + vec3(-s.lean.x, 0.0, -s.lean.y) * mix(1.0, 0.45, flour * (1.0 - shows)));
+		up = normalize(n + leans * mix(1.0, 0.45, flour * (1.0 - shows)));
 	} else {
 		vec2 at = (loose > 1.5 ? vec2(pos.x + pos.y, pos.z - pos.y) : UV2 * across) / metres + part * 17.0; float k = fract(part * 7.31);
 		vec3 kind = k < 0.54 ? vec3(0.062, 0.061, 0.063) : k < 0.80 ? vec3(0.118, 0.104, 0.090) : k < 0.88 ? vec3(0.225, 0.215, 0.195) : vec3(0.088, 0.064, 0.050);

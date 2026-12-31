@@ -57,6 +57,8 @@ var camera := Camera3D.new()
 ## its outer third. It falls off with distance as a real one does but for the last of it: by the whole square, what is held in front would burn white.
 const LAMP := 6.2
 const LAMP_BY_DAY := 2.7
+## Out in the sun it is a candle at noon: how much of it is left to see, when the sun is on whoever carries it.
+const LAMP_IN_SUN := 0.42
 const LAMP_FALLS := 1.25
 ## Climbing, one's nose is on the wall.
 const LAMP_CLIMBS := 0.32
@@ -140,6 +142,9 @@ var _firm := Vector3.ZERO
 var _stiff := false
 var _clean := 0.0
 var _bare := 0.0
+var _sunned := 0.0
+var _in_sun := false
+var _asks := 0.0
 ## How far the eye has given up on there being a floor, eased.
 var _hung := 0.0
 ## Looking through the lance, and not out of your own eyes.
@@ -400,7 +405,7 @@ func _capture() -> void: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _drag_lo
 
 
 func _apply() -> void:
-	settings.apply(get_viewport(), world.environment, sun); eye.tune(settings.eye, settings.quality); world.environment.ssr_enabled = false; sun.shadow_enabled = true; rock.shade_finely(settings.quality > 0); get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][settings.quality], settings.quality < 2)
+	settings.apply(get_viewport(), world.environment, sun); eye.tune(settings.eye, settings.quality); world.environment.ssr_enabled = false; sun.shadow_enabled = true; rock.shade_finely(settings.quality > 0); Litter.scree(view.hall, [0.4, 0.75, 1.0][settings.quality]); get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][settings.quality], settings.quality < 2)
 	RenderingServer.environment_set_volumetric_fog_volume_size([48, 96, 160][settings.quality], [48, 64, 128][settings.quality]); RenderingServer.voxel_gi_set_quality(RenderingServer.VOXEL_GI_QUALITY_HIGH if settings.quality == 2 else RenderingServer.VOXEL_GI_QUALITY_LOW); RenderingServer.gi_set_use_half_resolution(settings.quality < 2)
 
 
@@ -1274,6 +1279,15 @@ const ECHO_REACH := 10.0
 var _echo := OmniLight3D.new()
 var _echo_far := 2.0
 
+## Whether the sun is on whoever looks: asked of what is solid, a few times a second.
+func _feels_sun(dt: float) -> void:
+	_asks -= dt
+	if _asks <= 0.0:
+		_asks = 0.2; _in_sun = false
+		if _bare > 0.0: var p := camera.global_position; _in_sun = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Hall.SUN.normalized() * 400.0, 1, [body.get_rid()])).is_empty()
+	_sunned = move_toward(_sunned, float(_in_sun) * lee.lets, dt * 1.5)
+
+
 func _echoes(dt: float) -> void:
 	if not _echo.is_inside_tree(): _echo.omni_range = ECHO_REACH; _echo.omni_attenuation = 0.7; _echo.light_specular = 0.0; _echo.light_volumetric_fog_energy = 0.0; _echo.light_cull_mask = lamp.light_cull_mask; _echo.top_level = true; add_child(_echo)
 	var shut := lamp.visible and (kettle.here() or MillTender.aboard(camera.position) and not sim.tender.alive(sim)); _echo.visible = shut
@@ -1310,9 +1324,9 @@ func _open_eyes(dt: float) -> void:
 	var inside := MillHall.INSIDE.has_point(camera.position)
 	if inside != (sun.directional_shadow_max_distance < 110.0): Hall.reach(sun, inside)
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, dt * 0.8); sun.light_energy = lerpf(Hall.SUNLIGHT, lerpf(MillHall.SUN_DARK, MillHall.SUN_LIT, _lit) * lerpf(1.0, Commons.GLASS, _crew), _indoors) * lee.lets; sun.light_volumetric_fog_energy = Hall.SUN_IN_DUST * Hall.SUNLIGHT / sun.light_energy
-	eye.balances(_lit * (1.0 - _crew) * _indoors)
 	# Out there it is hard black and hard light: nothing hangs in it.
-	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting); _echoes(dt)
+	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, lerpf(1.25, LAMP_IN_SUN, _sunned), _bare) * float(not sighting); _echoes(dt)
+	eye.balances(_lit * (1.0 - _crew) * _indoors, _bare); _feels_sun(dt)
 	# Behind the welded door the air has gone round through a filter for a hundred years, and there is next to nothing in it.
 	_clean = move_toward(_clean, 1.0 if MillFortyRoom.within(camera.position) else 0.0, dt * 0.8); e.volumetric_fog_density *= lerpf(1.0, CLEAN, _clean)
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)

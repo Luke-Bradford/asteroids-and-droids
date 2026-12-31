@@ -35,6 +35,22 @@ static func strew(hall: Hall, ore: Array[Vector3], works: Array[Vector3], wide: 
 		hall.add_child(m)
 
 
+## The small stones of the heaps, each where tools/deck_plan.py put it. They are what makes a spill a spill and not a mat with stones printed on it, so
+## they lie close and are seen no further than they can be told apart; `share` of them, where the machine is slow.
+const LOOSE := "res://assets/models/decks/loose.bin"
+const TOLD_APART := 15.0
+static func scree(hall: Hall, share: float) -> void:
+	for m in hall.get_meta("scree", []): (m as MultiMeshInstance3D).multimesh.visible_instance_count = int((m as MultiMeshInstance3D).multimesh.instance_count * share)
+	if hall.has_meta("scree") or not FileAccess.file_exists(LOOSE): return
+	var all := []; var f := FileAccess.open(LOOSE, FileAccess.READ)
+	while f.get_position() < f.get_length():
+		var at := [f.get_32(), f.get_32(), f.get_32(), f.get_32()]; var kind := "LitterChip%d" % at[2]
+		var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = hall.pieces[kind]; many.instance_count = at[3]; many.buffer = f.get_buffer(at[3] * 48).to_float32_array(); many.visible_instance_count = int(at[3] * share)
+		var m := MultiMeshInstance3D.new(); m.multimesh = many; m.material_override = _skin(hall, kind); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.visibility_range_end = TOLD_APART; m.visibility_range_end_margin = 3.0; m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		hall.add_child(m); all.append(m)
+	hall.set_meta("scree", all)
+
+
 ## Stones are made of what the heaps are, tools/blender/decks.py; what fell from people's hands has rusted for a hundred years.
 static func _skin(hall: Hall, kind: String) -> Material:
 	var place: Fitted = hall.dressed["LitterChip0"]; return place.clad(kind, "dk_chip") if "Chip" in kind else place.of("dk_scrap", "heaps", 1.0)

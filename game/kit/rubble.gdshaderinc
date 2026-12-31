@@ -25,7 +25,7 @@ Stone _stone(vec2 u, vec2 ux, vec2 uy) {
 	return Stone(min(c, vec3(0.17)), lean(textureGrad(stone_nor, u, ux, uy).xyz) * 1.35, a.r, a.g, a.b);
 }
 
-// At `p`, metres. `coarse`: the picture is a metre across, or two and a half. It is only ever one or the other: a size that changed from place to place would
+// At `p`, metres. `coarse`: the picture is a metre across, or two. It is only ever one or the other: a size that changed from place to place would
 // draw the picture together as many times over as the place is metres from the middle of the ship.
 Stone _sized(vec2 p, vec2 dx, vec2 dy, float t, float seed) {
 	// Turned a little, and turned otherwise in the next patch: the hall is ninety metres long and the picture is one.
@@ -37,7 +37,7 @@ Stone _sized(vec2 p, vec2 dx, vec2 dy, float t, float seed) {
 
 Stone rubble(vec2 p, vec2 dx, vec2 dy, float coarse) {
 	if (coarse < 0.02) return _sized(p, dx, dy, 0.85, 3.7);
-	Stone big = _sized(p, dx, dy, 0.36, 8.1);
+	Stone big = _sized(p, dx, dy, 0.52, 8.1);
 	if (coarse > 0.98) return big;
 	Stone small = _sized(p, dx, dy, 0.85, 3.7); // the small lies between the big, stone by stone
 	if (big.high + coarse * 1.6 - 0.8 > small.high) return big;

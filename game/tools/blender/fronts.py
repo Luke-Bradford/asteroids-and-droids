@@ -912,7 +912,7 @@ def maw():
     first = len(p.bm.faces)
     old.bore(p)
     cx, cy, r = old.BORE
-    pierced(p, "fr_frame", at(0, 0, 0.105), [(-2.60, 0.0), (2.60, 0.0), (2.60, 5.40), (-2.60, 5.40)], [disc(cx, cy, r - 0.03, 60)], 0.030, 0)  # and round it, behind the collar's corners
+    pierced(p, "fr_frame", at(0, 0, 0.109), [(-2.60, 0.0), (2.60, 0.0), (2.60, 5.40), (-2.60, 5.40)], [disc(cx, cy, r - 0.03, 60)], 0.030, 0)  # and round it, behind the collar's corners
     p.bm.faces.ensure_lookup_table()
     tube = {f: min(math.hypot(v.co.x - cx, v.co.y - cy) for v in f.verts) for f in p.bm.faces[first:] if f.calc_area() > 1.0}
     p.inward += [(f, Vector((cx, cy, f.calc_center_median().z))) for f, far in tube.items() if abs(far - r) < 0.01 and len(f.verts) == 4]

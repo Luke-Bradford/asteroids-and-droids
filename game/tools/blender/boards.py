@@ -18,7 +18,7 @@ import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import fit  # noqa: E402
-from fit import Raw, mark  # noqa: E402
+from fit import Raw, mark, quilt  # noqa: E402
 from landing import finish, marks_of  # noqa: E402
 from parts import FACE, bezel, broken, loft, moved, pierced, rounded, shell, skin, up  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
@@ -208,6 +208,102 @@ def kneel(a):
     return 1 + 0.12 * math.sin(2 * a + 1) + 0.09 * math.sin(5 * a + 2) + 0.06 * math.sin(9 * a - 1) + 0.05 * math.sin(16 * a)
 
 
+def back(p, coat):
+    """What nobody was meant to look at, and so where it says how it works. It breathes: a filter as big as a door, black with ore, its last four changes written
+    beside it. What comes out of the cells is made into current people can use in the cabinet under that, and goes down into the deck in three conduits. What
+    must be let off now and then goes up the outside of the pillar in a pipe as thick as a finger, and out over everybody's heads."""
+    z, half = -1.75, 0.770
+    w = at(PX, 0, z, 180)  # its x runs the other way
+    y0, y1, y2 = 0.128, 1.400, 2.925
+    m = 0.190  # where the cabinet's door stops and the plate the conduits come out of begins
+    gap = 0.002
+    for a, b, c, d in ((-half, half, y1, y1), (m, m, y0, y1)):
+        p.box("shadow", w @ at((a + b) / 2, (c + d) / 2, 0.0006), (b - a + 0.02 * (a == b), d - c + 0.02 * (c == d), 0.001), 0)
+    f = w @ at(0, 0, 0.018)
+    # The cabinet: one door on two hinges, that lets its warmth out at the top and draws at the foot.
+    cover(p, coat, f, [(-half, y0), (m - gap, y0), (m - gap, y1 - gap), (-half, y1 - gap)], deep=0.018)
+    mid = (-half + m) / 2
+    slots(p, f @ at(mid, 0.262), 0.66, 0.170, 7, coat)
+    slots(p, f @ at(mid, 1.268), 0.66, 0.146, 6, coat)
+    for y in (0.40, 1.12):
+        p.lathe("steel", f @ at(-half - 0.002, y, 0.007), [(0, -0.050), (0.0085, -0.050), (0.0085, -0.017), (0.0078, -0.017), (0.0078, -0.016), (0.0085, -0.016), (0.0085, 0.016), (0.0078, 0.016), (0.0078, 0.017), (0.0085, 0.017), (0.0085, 0.050), (0, 0.050)], 14)
+        p.box("steel", f @ at(-half + 0.032, y, 0.0015), (0.052, 0.090, 0.003), 0.001)
+        heads(p, f @ at(0, 0, 0.003), [(-half + 0.042, y - 0.030), (-half + 0.042, y + 0.030)], gone=0)
+    c = f @ at(m - 0.066, 0.775)  # a lever that lies in a dish, and the bright place round it
+    shell(p, "steel", c @ at(0, 0, 0.0015), (0.058, 0.190, 0.003), 0.010, 0.001)
+    p.slab("hand_dark", c @ at(0, 0.004, 0.010), [(-0.010, -0.068), (0.010, -0.068), (0.013, 0.040), (0.009, 0.062), (-0.009, 0.062), (-0.013, 0.040)], 0.009, 0.0025)
+    p.lathe("steel", c @ at(0, 0.044, 0.003, 0, FACE), [(0.0105, 0), (0.0105, 0.0150), (0.0090, 0.0165), (0, 0.0165)], 18)
+    mark(p, c @ at(-0.036, -0.036), "grease2", 0.120, 14, 0.0006)
+    mark(p, f @ at(mid - 0.02, 0.815), "v900", 0.190, lift=0.0005)
+    # Beside it a plate, and out of it what goes to the deck.
+    cover(p, coat, f, [(m + gap, y0), (half, y0), (half, y1 - gap), (m + gap, y1 - gap)], deep=0.018)
+    heads(p, f, round_(m + gap, half, y0, y1, every=0.30))
+    x = (m + half) / 2
+    folded(p, "hand_dark", f @ at(x, 1.015), (0.420, 0.270), 0.090)
+    heads(p, f @ at(x, 1.015, 0.090), [(sx * 0.194, sy * 0.119) for sx in (-1, 0, 1) for sy in (-1, 1)], gone=0)
+    for k, u in enumerate((-0.130, 0.0, 0.130)):
+        r = (0.0250, 0.0250, 0.0160)[k]
+        c0 = f @ Vector((x + u, 0.878, 0.046))
+        p1 = f @ Vector((x + u, 0.004, 0.046))
+        clip = [(f @ Vector((x + u, y, 0.046)), (0, 1, 0), (0, 0, -1)) for y in (0.330, 0.640)]
+        conduit(p, [c0, p1], r, clips=clip, glands=(True, False))
+        for y in (0.330, 0.640):  # each saddle on its own block, for the sheet behind it is a hand's breadth away
+            p.box("cast_dark", f @ at(x + u, y, 0.0115), (0.070, 0.030, 0.0235), 0.001)
+        p.lathe("steel", at(p1.x, 0, p1.z), [(r + 0.030, 0), (r + 0.030, 0.006), (r + 0.010, 0.009), (r + 0.006, 0.026), (r, 0.028)], 22)
+    # What it breathes through. A frame of folded sheet, a mat in pleats, and two bars across that keep it from being drawn in.
+    c = f @ at(-0.120, 2.190, -0.012)
+    a, b = 1.200, 1.130
+    cover(p, coat, f, [(-half, y1 + gap), (half, y1 + gap), (half, y2), (-half, y2)], [moved(rounded(a - 0.050, b - 0.050, 0.008, 2), -0.120, 2.190)], deep=0.018)
+    heads(p, f, round_(-half, half, y1, y2, every=0.38, inset=0.021))
+    pierced(p, "hand_dark", c @ at(0, 0, 0.032), rounded(a, b, 0.012, 3), [rounded(a - 0.090, b - 0.090, 0.006, 2)], 0.040, 0.003)
+    many, wide = 46, a - 0.088
+    teeth = [(-wide / 2, -0.020)] + [(-wide / 2 + wide * (k + 0.5 * t) / many + (0.0022 * math.sin(k * 1.7) if t else 0.0), 0.024 + 0.003 * math.sin(k * 0.6) if t else 0.0) for k in range(many) for t in (0, 1)] + [(wide / 2, 0.0), (wide / 2, -0.020)]
+    skin(p, "hand_canvas", [[c @ Vector((u, y, v + 0.004)) for u, v in teeth] for y in (-(b - 0.088) / 2, 0.0, (b - 0.088) / 2)])
+    for y in (-0.180, 0.180):
+        p.box("steel", c @ at(0, y, 0.0420), (a - 0.060, 0.022, 0.0040), 0.001)
+    for sx, sy, turn in ((-1, -0.36, 4), (-1, 0.36, -9), (1, -0.36, 2), (1, 0.36, 78)):  # turned across it to hold it, and one nobody turned back
+        q = c @ at(sx * (a / 2 - 0.004), sy, 0.052)
+        p.lathe("steel", q @ at(0, 0, 0, 0, FACE), [(0.0095, -0.034), (0.0095, 0.0060), (0.0080, 0.0075), (0, 0.0075)], 16)
+        p.slab("hand_dark", q @ at(0, 0, 0.004, 0, 0, turn), [(-0.036, -0.008), (0.036, -0.008), (0.040, 0.0), (0.036, 0.008), (-0.036, 0.008), (-0.040, 0.0)], 0.008, 0.002)
+    word(p, f @ at(-0.120, 2.835), "airin", 46)
+    mark(p, f @ at(0.655, 2.330), "changed", 0.170, 3, 0.0005)
+    mark(p, f @ at(-0.120, 2.700), "soot2", 0.700, 180, 0.0004)
+    # What is let off: from low on the plate, out, and up the side of the pillar to its top.
+    top = 7.06
+    way = [(0.560, 1.250, 0.0), (0.560, 1.250, 0.060), (0.560, 2.940, 0.060), (0.300, 3.840, -0.246), (0.300, top, -0.246)]
+    way = [f @ Vector(q) for q in way]
+    p.pipe("bronze", way, 0.0125, 0.060, 14)
+    p.lathe("steel", f @ at(0.560, 1.250, 0, 0, FACE), [(0.028, 0), (0.028, 0.004), (0.022, 0.005), (0.022, 0.020), (0.0125, 0.021)], 6)
+    p.lathe("bronze", at(way[-1].x, top, way[-1].z), [(0.0125, -0.02), (0.0190, -0.012), (0.0190, 0.030), (0.0150, 0.034), (0.0150, 0.005), (0, 0.005)], 18)
+    tall = at(PX, 0, PZ - 0.360, 180)  # the pillar's back, higher up
+    for y, base in ((1.95, f), (2.75, f), (4.35, tall), (5.25, tall), (6.00, tall), (6.75, tall)):
+        u = 0.560 if base is f else 0.300
+        far = (base.inverted() @ (f @ Vector((u, y, 0.060 if base is f else -0.246)))).z
+        p.box("steel", base @ at(u, y, far / 2), (0.018, 0.016, max(0.004, far - 0.020)), 0.001)
+        p.lathe("steel", base @ at(u, y, far), [(0.0123, -0.011), (0.0155, -0.011), (0.0155, 0.011), (0.0123, 0.011)], 14)
+        p.box("steel", base @ at(u, y, 0.0015), (0.060, 0.026, 0.003), 0.0008)
+        heads(p, base @ at(u, y, 0.003), [(-0.022, 0), (0.022, 0)], gone=0)
+
+
+def chimney(p, coat):
+    """The pillar above a man's reach: sheet, two lengths to a side, each with beads rolled in it so that it does not drum, and lapped at the corners."""
+    for turn, wide, out in ((90, 0.72, 0.430), (-90, 0.72, 0.430), (180, 0.86, 0.360)):
+        c = at(PX, 0, PZ) @ at(yaw=turn) @ at(0, 0, out)
+        for a, b in ((4.040, 5.560), (5.640, 7.060)):
+            u = wide / 2 - 0.012
+            cover(p, coat, c @ at(0, 0, 0.006), [(-u, a), (u, a), (u, b), (-u, b)], deep=0.006)
+            heads(p, c @ at(0, 0, 0.006), round_(-u, u, a, b, every=0.34), 0.010, gone=0.05)
+            n = 4
+            for k in range(n):
+                y = a + (b - a) * (k + 0.5) / n
+                if turn == 180:  # clear of the pipe that goes up it
+                    x0, x1 = -u + 0.075, 0.300 - 0.075 - 0.0
+                    x0, x1 = min(x0, x1), max(x0, x1)
+                else:
+                    x0, x1 = -u + 0.075, u - 0.075
+                skin(p, coat, [[c @ Vector((x, y + v * much, 0.0058 + h * much)) for v, h in ((-0.022, 0), (-0.012, 0.0052), (0, 0.0074), (0.012, 0.0052), (0.022, 0), (0, -0.002))] for x, much in ((x0, 0.05), (x0 + 0.030, 1), (x1 - 0.030, 1), (x1, 0.05))])
+
+
 def pilot():
     """It is olive, and clean about the spout, because people drank from it. A dark frame with five covers screwed on: one down each side of the slit, one
     over it, one with the two mouths in it, and one at the foot. Up behind it the pillar goes on to the roof, as it did."""
@@ -342,6 +438,8 @@ def pilot():
         p.box("steel", at(PX - half - 0.026, y, -0.65), (0.052, 0.026, 0.030), 0.002)
         p.box("steel", at(PX - half - 0.053, y, -0.65), (0.004, 0.026, 0.170), 0.001)
         head(p, at(PX - half - 0.055, y, -0.65, 0, 0, 90), M8, gone=0)
+    back(p, coat)
+    chimney(p, coat)
     # Dirt that ran.
     for a, b, n in ((-0.020, y2 - gap, "wept2"), (0.590, 1.300, "wept3"), (1.290, 1.4175, "wept4")):
         mark(p, at(a, b - 0.11, FRONT), n, 0.22)
@@ -506,6 +604,59 @@ def side(p, mat, x, line, wide, bevel=0.003):
     p.slab(mat, at(x, 0, 0, 90), [(-z, y) for z, y in line], wide, bevel)
 
 
+def cold_back(p, coat):
+    """Its other side, against the drum: what the slush came down in. A riser to each bay, lagged, for they ran colder than the hall; a pipe that gathers what
+    drains from the three, and one way down into the deck. The third blanket was thrown off to get at the split and nobody tied it on again."""
+    turned = SPIN.getstate()  # the bolts of what is drawn after this lie as they did before it
+    w = at(0, 0, -0.478, 180)  # its x runs the other way
+    for x in (-1.5, -0.5, 0.5, 1.5):
+        p.box(coat, w @ at(x, 1.49, 0.006), (0.130, 2.94, 0.012), 0.002)
+        heads(p, w @ at(x, 0, 0.012), [(s * 0.044, y) for y in (0.50, 0.90, 1.30, 1.70, 2.10, 2.50, 2.88) for s in (-1, 1)], M12, 0.03)
+    for y in (0.36, 2.62):  # an angle from rib to rib, above the blankets and below them
+        for x in LINES:
+            p.box(coat, w @ at(x, y, 0.004), (0.864, 0.080, 0.008), 0.0015)
+            p.box(coat, w @ at(x, y + (0.036 if y > 1 else -0.036), 0.032), (0.864, 0.008, 0.056), 0.0015)
+            heads(p, w @ at(x, y, 0.008), [(a, 0) for a in (-0.36, -0.12, 0.12, 0.36)], M10, 0.03)
+    for x in LINES:
+        p.box(coat, w @ at(x, 1.49, 0.0015), (0.868, 2.20, 0.003), 0)
+    foot_, out, r = 0.190, 0.110, 0.045
+    for k, x in enumerate(LINES):
+        p.pipe("dull", [w @ Vector((x, y, out)) for y in (foot_, 0.9, 1.7, 2.40)] + [w @ Vector((x, 2.76, out)), w @ Vector((x, 2.76, -0.02))], 0.030, 0.070, 18)
+        p.lathe("steel", w @ at(x, 2.76, 0, 0, FACE), [(0.066, 0), (0.066, 0.010), (0.044, 0.013), (0.031, 0.020)], 24)
+        heads(p, w @ at(x, 2.76, 0.010), [(0.052 * math.cos(a), 0.052 * math.sin(a)) for a in (math.pi * (q + 0.5) / 3 for q in range(6))], M8, 0)
+        p.lathe("steel", w @ at(x, foot_, out), [(0.034, 0.030), (0.052, 0.050), (0.052, 0.066), (0.031, 0.072)], 24)
+        if k > 0:
+            quilt(p, w @ at(0, 0, out), x, 1.49, 0.845, 2.02, 71 + k, tie=0.34, mat=("quilt_old", "quilt_grey")[k - 1], z=0.040, deep=out, fat=0.052, fine=1.2, fallen=None if k == 1 else ("br", 0.34))
+        else:  # the bare one: held to the plate, black where it split and white where it wept
+            for y in (0.72, 1.40, 2.10):
+                p.box("cast_dark", w @ at(x, y, 0.040), (0.060, 0.040, 0.080), 0.002)
+                p.box("steel", w @ at(x, y, out + 0.0315), (0.120, 0.036, 0.003), 0.001)
+                heads(p, w @ at(x, y, out + 0.033), [(-0.050, 0), (0.050, 0)], M8, 0)
+                p.box("steel", w @ at(x - 0.050, y, 0.070), (0.008, 0.008, 0.120), 0)
+                p.box("steel", w @ at(x + 0.050, y, 0.070), (0.008, 0.008, 0.120), 0)
+            mark(p, w @ at(x + 0.02, 1.05, 0.003), "wept2", 0.46, 180, 0.0005)
+            mark(p, w @ at(x - 0.22, 1.86, 0.003), "wept4", 0.40, 180, 0.0005)
+            for a in (-0.385, 0.385):  # the pins its blanket hung on
+                for y in (0.52, 0.85, 1.17, 1.49, 1.81, 2.13, 2.46):
+                    p.lathe("steel", w @ at(x + a, y, 0.003, 0, FACE), [(0.006, 0), (0.006, 0.105), (0, 0.106)], 8)
+    # What gathers it, on two feet, shut with a blank at one end; at the other it goes down.
+    p.pipe("dull", [w @ Vector(q) for q in ((-1.40, foot_, out), (-0.5, foot_, out), (0.5, foot_, out), (1.42, foot_, out), (1.42, 0.0, out))], r, 0.110, 22)
+    p.lathe("steel", w @ at(-1.43, foot_, out, 0, 0, -90), [(0, 0.0), (0.078, 0.0), (0.078, 0.014), (0.076, 0.016), (0.076, 0.018), (0.078, 0.020), (0.078, 0.034), (r, 0.036)], 28)
+    p.lathe("steel", at(-1.42, 0, -0.478 - out), [(r + 0.040, 0), (r + 0.040, 0.008), (r + 0.012, 0.011), (r + 0.006, 0.030), (r, 0.032)], 26)
+    for x in (-0.72, 0.62):
+        p.box("cast_dark", w @ at(x, 0.074, out), (0.060, 0.148, 0.110), 0.004)
+        p.box("cast_dark", w @ at(x, 0.006, out), (0.150, 0.012, 0.130), 0.002)
+        for s in (-1, 1):
+            foot(p, w @ at(x + s * 0.054, 0.012, out), M10)
+    # The back of the shoulder: one cover, with its breath let out at the top.
+    a, b = 1.604, 2.736
+    c = w @ at(0, 0, 0.014)
+    cover(p, coat, c, [(a, 0.060), (b, 0.060), (b, 1.270), (a, 1.270)], deep=0.014)
+    heads(p, c, round_(a, b, 0.060, 1.270, every=0.29))
+    slots(p, c @ at((a + b) / 2, 1.060), 0.62, 0.170, 6, coat)
+    SPIN.setstate(turned)
+
+
 def cold_wall():
     """The foot of a drum carried down to the deck: three bays between four ribs. Slush comes up inside, behind a strip of thick glass in each bay, and
     the hall's damp freezes on the glass as high as the line is cold. What is frozen is drawn by the game. The third line split, and tore its cover open."""
@@ -601,6 +752,7 @@ def cold_wall():
     palm(p, at(-1.86, 0.78, z), "coldfeed")
     slots(p, at(-1.86, 0.505, z), 0.300, 0.180, 6, coat)
     mark(p, at(-1.90, 1.056, 0.072, 0, -math.degrees(math.atan2(0.208, 0.268))), "edge1", 0.062, 1)
+    cold_back(p, coat)
     # What has been written on it, and boots.
     mark(p, face(-0.16, 0.705), "chalk", 0.062, 1)
     for x, n in ((-0.95, "toes3"), (0.12, "toes1"), (0.98, "toes4")):
