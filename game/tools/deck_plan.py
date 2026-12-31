@@ -54,6 +54,7 @@ OILED = [(-10.3, 31.0, 0.55, 1.6, 8), (-13.9, 27.6, 0.70, 1.2, 8), (-14.0, 76.2,
          (-9.8, 16.0, 0.45, 1.8, 6), (-8.16, 64.2, 0.29, 4.6, 8), (-8.75, 62.2, 0.07, 6.0, 5), (-9.4, 72.6, 0.24, 2.0, 5), (9.8, 66.8, 0.45, 1.2, 6), (1.6, 89.4, 0.60, 1.4, 7), (-11.4, 48.2, 0.40, 1.5, 6)]
 
 TROD = [(-8.25, 65.5, -8.45, 74.0, 11), (-10.6, 32.2, -13.6, 35.0, 7), (4.7, 41.4, 7.6, 41.6, 5)]  # from, towards, how many steps
+ROLLED = [(-8.45, 63.4, -9.35, 70.5, 0.045), (-10.2, 31.6, -9.4, 38.5, 0.05), (-13.6, 27.0, -11.0, 22.6, 0.045), (4.4, 40.0, 3.6, 35.0, 0.045)]  # from, towards, half as wide as the wheel
 
 
 def smooth(pts, step=0.10):
@@ -207,7 +208,7 @@ def main(told, feet, out):
         dx, dz = X[j0:j1, i0:i1] - cx, Z[j0:j1, i0:i1] - cz
         lx, lz = f[0] * dx + f[8] * dz, f[2] * dx + f[10] * dz
         h, off = beside(name, lx, lz)
-        reach = 0.20  # the picture of stone ends soon: past it lie stones, scree()
+        reach = 0.05 + 0.34 * np.clip(0.5 + 0.55 * heaps.noise(X[j0:j1, i0:i1], Z[j0:j1, i0:i1], 0.24, 8) + 0.3 * heaps.noise(X[j0:j1, i0:i1], Z[j0:j1, i0:i1], 0.09, 9), 0, 1) ** 2  # in tongues; it ends soon, and past it lie stones, scree()
         lies = np.where(h > 0, 1.0, np.exp(-off / reach) * 0.93 * (1 - 0.55 * heaps.trodden(name, lx, lz)))
         # Every place where rock comes down has dust round it for metres.
         dust[j0:j1, i0:i1] = np.maximum(dust[j0:j1, i0:i1], np.exp(-off / 1.1) * 0.95)
@@ -240,6 +241,14 @@ def main(told, feet, out):
             sole, heel = np.hypot((u - 0.055) / 0.098, v / 0.052), np.hypot((u + 0.115) / 0.042, v / 0.040)
             print_ = np.clip((1.12 - np.minimum(sole, heel)) / 0.24, 0, 1)
             oil = np.maximum(oil, (print_ * 0.496 * 0.965 ** (k + rng.uniform(0, 1.5))).astype(np.float32))
+    for x0, z0, x1, z1, wide in ROLLED:  # and a small wheel, that takes it along once, twice, three times round
+        far_ = math.hypot(x1 - x0, z1 - z0)
+        way = np.array([x1 - x0, z1 - z0]) / far_
+        u, v = (X - x0) * way[0] + (Z - z0) * way[1], -(X - x0) * way[1] + (Z - z0) * way[0]
+        v = v + 0.05 * np.sin(u * 0.9)
+        tread = 0.88 + 0.12 * np.clip(np.sin((u + np.abs(v) * 0.8) * math.tau / 0.10) * 2 + 0.6, 0, 1)
+        much = 0.485 * np.clip(1.25 - u / far_, 0, 1) ** 0.35 * tread * (1 - 0.10 * np.clip(mid, 0, 1)) * (u > 0) * (u < far_)
+        oil = np.maximum(oil, (much * np.clip((wide - np.abs(v)) / 0.02 + 0.5, 0, 1)).astype(np.float32))
     c, s = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
     # One foot torn off hot, one ground flush, one painted over, one cut in a hurry.
     for (fx, fz), much, wide in zip(LEGS, (1.0, 0.0, 0.42, 0.85), (0.17, 0.12, 0.15, 0.11)):

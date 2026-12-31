@@ -219,8 +219,8 @@ def once():
         bead_(p, [(x + a * c + b * s, z - a * s + b * c) for a, b in pts], 0.0075, 0.0062, q, True, stops=stops)
     for x, z, turn in HATCHES:
         w = flat(x, 0, z, turn)
-        pierced(p, "dk_plate", w @ at(0, 0, 0.002), oval(0.42, 0.32), [oval(0.352, 0.252)], 0.004, 0.0012)
-        pierced(p, "dk_lid", w @ at(0, 0, 0.002), oval(0.347, 0.247), [], 0.006, 0.0014)
+        pierced(p, "dk_plate", w @ at(0, 0, 0.002), oval(0.42, 0.32), [oval(0.352, 0.252)], 0.019, 0.0030)
+        pierced(p, "dk_lid", w @ at(0, 0, 0.002), oval(0.346, 0.246), [], 0.013, 0.0022)
         edge = oval(0.312, 0.212, 72)
         run = [0.0]
         for a, b in zip(edge, edge[1:] + edge[:1]):
@@ -229,10 +229,10 @@ def once():
             i = min(range(72), key=lambda j: abs(run[j] - run[-1] * (k + 0.5) / 20))
             if (k * 7 + round(x * 10)) % 23 == 0:
                 continue  # one was never put back
-            b = w @ at(edge[i][0], edge[i][1], 0.005, 0, FACE, 0)
+            b = w @ at(edge[i][0], edge[i][1], 0.014, 0, FACE, 0)
             p.lathe("dk_bolt", b, [(0.0130, -0.001), (0.0130, 0.0022), (0.0095, 0.0030), (0, 0.0030)], 6)
         for s in (-1, 1):  # two eyes to lift it by, folded flat
-            p.lathe("dk_bolt", w @ at(s * 0.13, 0, 0.0052, 0, FACE, 0), [(0.030, 0), (0.030, 0.0025), (0.022, 0.0032), (0.018, 0.001), (0, 0.001)], 14)
+            p.lathe("dk_bolt", w @ at(s * 0.13, 0, 0.0142, 0, FACE, 0), [(0.030, 0), (0.030, 0.0065), (0.022, 0.0075), (0.018, 0.001), (0, 0.001)], 14)
     for name, x, z, turn, high in WRITTEN:
         mark(p, flat(x, 0.0022, z, turn), name, high, lift=0.0, laid=True)
     tx, tz, turn = TABLE
