@@ -399,7 +399,7 @@ void fragment() {
 			vec2 to_ = vec2(RAILS.x, RAILS[k + 1]) - on_her.yz; vec2 its = normalize(SUNWARD.yz + vec2(0.17, 0.0)); float before = dot(to_, its); // (the sun of all that time stood a hand higher than today's)
 			if (before > 0.0 && before < 2.0) sun *= 1.0 - 0.70 * smoothstep(RAILS.w + 0.012 * before + px_, RAILS.w * 0.4, abs(to_.x * its.y - to_.y * its.x)); }
 		sun *= 1.0 - metal; // (what shines lay under it, and had none)
-		col *= mix(vec3(1.07, 1.07, 1.06), vec3(1.05, 0.90, 0.65), sun); r = mix(r, 0.70, sun * 0.4);
+		col *= mix(vec3(1.07, 1.07, 1.06), vec3(1.08, 0.915, 0.660), sun); r = mix(r, 0.70, sun * 0.4);
 		if (stitched > 0.0) {
 			// Each length was cut from somewhere else on the bolt. Along the seams, where it is folded in and the thread is, it went brown first.
 			col *= mix(0.94, 1.05, dice2(floor(on_seams / square / 3.0) + part * 31.0));
