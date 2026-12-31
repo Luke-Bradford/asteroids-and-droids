@@ -212,9 +212,9 @@ void fragment() {
 #ifdef PLAN
 	vec4 trod_ = texture(plan, vec2((lies_at.x + 7.0) / 14.0, (lies_at.z + (lies_at.y > 3.0 ? 14.0 : 8.0)) / 22.0)); vec4 fine_ = textureGrad(age, at * 2.1 + own, dx * 2.1, dy * 2.1);
 	float thin = smoothstep(0.10, 0.75, trod_.r + (far.b - 0.35) * 0.25);
-	float bare_ = smoothstep(0.52, 0.78, trod_.r + (near.b - 0.35) * 0.55 + (fine_.b - 0.35) * 0.35 + (light - 1.0) * 0.30 + (m.r - 0.2) * 0.12);
+	float bare_ = smoothstep(0.42, 1.02, trod_.r + (near.b - 0.35) * 0.30 + (fine_.b - 0.35) * 0.45 + (fine_.g - 0.1) * 0.20 + (light - 1.0) * 0.45 + (m.r - 0.2) * 0.25);
 	float score = smoothstep(0.22, 0.60, trod_.b * (0.55 + near.b + 0.5 * fine_.b));
-	lost = max(lost, max(bare_ * 0.80, score * 0.70)); col *= mix(1.0, 1.16, thin); r = mix(r, r * 0.80, thin);
+	lost = max(lost, max(bare_ * 0.85, score * 0.70)); col *= mix(1.0, 1.16, thin); r = mix(r, r * 0.80, thin);
 #endif
 #ifdef RING
 	const float BARE = 0.62; // the sun is so hard here that anything smoother is a lamp

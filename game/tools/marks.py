@@ -2564,13 +2564,13 @@ def struck_along(seed, w=1500, h=230):
     """The height at which crates go by a wall: a belt of long thin scores, some to the primer, and rubber and paint off what made them. A dot to the millimetre."""
     q = np.random.default_rng(seed)
     a, dark = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
-    for n in range(46):
+    for n in range(64):
         y, x0, long = q.normal(h * 0.5, h * 0.17), q.uniform(0, w * 0.8), q.gamma(1.6, 130) + 30
         x = np.arange(max(6, int(x0)), min(w - 6, int(x0 + long)))
         if len(x) < 20:
             continue
         lean, wide = q.normal(0, 0.035), max(1, int(q.gamma(1.3, 1.5)))
-        into, hard = dark if n % 3 == 0 else a, q.uniform(0.25, 0.95)
+        into, hard = dark if n % 2 == 0 else a, q.uniform(0.45, 1.0)
         for k in range(wide):
             j = (y + k + lean * (x - x0) + np.sin(x * 0.013 + n) * 1.6).astype(int)
             ok = (j > 2) & (j < h - 3)
@@ -2603,10 +2603,10 @@ def boats_board(w=2200, h=860):
     """The board on the gallery's front: every boat that went through, OUT and BACK, in the keepers' hands, a dot to a millimetre and a half. The two columns
     agree all the way down but for the last three."""
     c = Chalked(w, h, 77)
-    for x in (640, 900, 1240, 1690, 1940):
+    for x in (640, 900, 1240, 1640, 1870):
         c.line([(x, 26), (x + 3, h - 20)], 0.55, 3.4)
     c.line([(24, 116), (w - 24, 110)], 0.8, 4.4)
-    for x, t in ((40, "BOAT"), (690, "OUT"), (950, "BACK"), (1290, "BOAT"), (1730, "OUT"), (1970, "BACK")):
+    for x, t in ((40, "BOAT"), (690, "OUT"), (950, "BACK"), (1290, "BOAT"), (1680, "OUT"), (1905, "BACK")):
         c.write(t, x, 92, "COOK")
     for k, (name, n) in enumerate((("TWO SISTERS", 12), ("ANNA K", 9), ("LONG TOM", 60), ("GRAY LARK", 21), ("KETTLE", 66), ("ANNA K", 9), ("TWO SISTERS", 12))):
         y, who = 204 + k * 98, ("Josune", "Ilse2", "Josune", "COOK", "Ilse2")[k % 5]
@@ -2616,7 +2616,7 @@ def boats_board(w=2200, h=860):
     for k, (name, n) in enumerate((("LONG TOM", 60), ("KETTLE", 66), ("PARASOL", 160))):
         y = 204 + k * 98
         c.write(name, 1290, y, "Ilse2")
-        c.write(str(n), 1745, y, "Ilse2")
+        c.write(str(n), 1700, y, "Ilse2")
     return c.done(0.10)
 
 
@@ -2704,7 +2704,7 @@ def weigh_house():
     yield "stand", words(["STAND CLEAR", "OF THE PAN"], STENCIL, 90, (150, 118, 40), much=0.32, spread=2)
     for k in (1, 2):
         yield f"pan{k}", words([f"PAN {k}"], STENCIL, 150, (196, 192, 180), much=0.34, spread=3)
-        yield f"lain{k}", lain(k)
+        yield f"lain{k}", fainter(lain(k), 0.52)
         yield f"drag{k}", slid_over(k)
         yield f"nick{k}", nicked(k)
         yield f"grease{k}", fainter(handled(200 + k, 420, 300), 0.5)

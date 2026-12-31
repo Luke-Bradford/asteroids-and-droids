@@ -77,7 +77,7 @@ def front():
     fit.box(p, w @ at(-0.5, y + 0.02, -WEB + 0.004), 0.22, 0.26, 0.085, "wh_frame", 0, 4)
     # The white the reed is read against.
     c = w @ at(-PIVOT[0], 4.40, 0.004)
-    shell(p, "gate_reed", c, (2.56, 0.58, 0.010), 0.02, 0.003)
+    shell(p, "wh_reed_white", c, (2.56, 0.58, 0.010), 0.02, 0.003)
     for x in (-1.23, 0.0, 1.23):
         for y in (-0.24, 0.24):
             stud(p, c @ at(x, y, 0.005), 0.009)
@@ -354,15 +354,15 @@ def roof(name, where, long, kind):
     p = fit.Raw(name)
     backing(p, where, -1, 1, 0.0, long, "wh_back", -0.13, 0.7, kind + 21)
     rafter(p, where, -1, 0.0, long)
-    n = max(2, round(long / 1.9))
-    for k in range(1, n):
-        y = long * k / n
+    ways = [0.0, *((0.215, 0.41, 0.63, 0.82) if long > 6 else (0.46,)), 1.0]
+    for t in ways[1:-1]:
+        y = long * t
         p.box("wh_frame", where @ at(0, y, 0.040), (1.98, 0.060, 0.010), 0.002)
         p.box("wh_frame", where @ at(0, y + 0.026, -0.045), (1.98, 0.008, 0.168), 0)
-    for k in range(n):
-        if (k * 2 + kind) % 3 and kind:
-            gone = ("tr", 0.8) if kind == 2 and k == 2 else None
-            fit.quilt(p, where, 0.0, long * (k + 0.5) / n, 1.80, long / n - 0.12, 80 + kind * 9 + k, tie=0.80, fat=0.05, mat="wh_quilt_old" if (k + kind) % 2 else "wh_quilt", z=-0.105, deep=0.13, fine=3.6, fallen=gone, lining="foil")
+    for k in {0: (), 1: (1, 3), 2: (2,)}[kind] if long > 6 else ():  # what is left of the blankets
+        a, b = long * ways[k], long * ways[k + 1]
+        gone = ("tr", 0.8) if kind == 2 else None
+        fit.quilt(p, where, 0.0, (a + b) / 2, 1.80, b - a - 0.12, 80 + kind * 9 + k, tie=0.80, fat=0.05, mat="wh_quilt_old" if kind == 2 else "wh_quilt", z=-0.105, deep=0.13, fine=3.6, fallen=gone, lining="foil")
     return p
 
 

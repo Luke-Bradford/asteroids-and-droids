@@ -27,8 +27,8 @@ X, Z, BARS, PEN = 7.0, 8.0, 2.0, 3.0
 def dot(p, w, r=0.008, mat="wh_bolt"):
     """One flush screw, of next to nothing, for what needs hundreds."""
     c = w @ at(0, 0, 0, 0, FACE)
-    p.lathe("shadow", c, [(r * 1.7, 0.0004), (r, 0.0004)], 8)
-    p.lathe(mat, c, [(r, 0.0010), (0, 0.0014)], 8)
+    p.lathe("shadow", c, [(r * 1.75, 0.0004), (r, 0.0004)], 8)
+    p.lathe(mat, c, [(r, 0.0004), (r * 0.86, 0.0026), (0, 0.0034)], 8)
 
 
 def head(p, w, r=0.013, mat="wh_bolt"):
@@ -118,7 +118,7 @@ def backing(p, w, x0, x1, y0, y1, mat="wh_back", z=-DEEP, cell=0.25, seed=1):
 def rib(p, w, x, y0, y1, wide=0.12, mat="wh_frame", deep=DEEP, splice=None):
     """A frame: its flange where a hand finds it, its web going back to the plate. `splice`: how high up two lengths of it were bolted into one."""
     p.box(mat, w @ at(x, (y0 + y1) / 2, -0.007), (wide, y1 - y0, 0.013), 0.003)
-    p.box(mat, w @ at(x, (y0 + y1) / 2, -deep / 2 - 0.0075), (0.012, y1 - y0, deep - 0.014), 0)
+    p.box(mat, w @ at(x, (y0 + y1) / 2, -deep / 2 - 0.0165), (0.012, y1 - y0, deep + 0.004), 0)  # into the plate, which is pulled in between its welds
     if splice:
         p.box(mat, w @ at(x, splice, 0.0035), (wide - 0.018, 0.44, 0.010), 0.002)
         for s in (-1, 1):
@@ -129,7 +129,7 @@ def rib(p, w, x, y0, y1, wide=0.12, mat="wh_frame", deep=DEEP, splice=None):
 def stringer(p, w, x0, x1, y, mat="wh_frame", deep=DEEP):
     """A light angle from frame to frame, let into both."""
     p.box(mat, w @ at((x0 + x1) / 2, y, -0.022), (x1 - x0 - 0.124, 0.050, 0.009), 0.002)
-    p.box(mat, w @ at((x0 + x1) / 2, y + 0.021, -deep / 2 - 0.013), (x1 - x0 - 0.016, 0.008, deep - 0.026), 0)
+    p.box(mat, w @ at((x0 + x1) / 2, y + 0.021, -deep / 2 - 0.022), (x1 - x0 - 0.016, 0.008, deep - 0.008), 0)
     for s, x in ((1, x0), (-1, x1)):
         skin(p, mat, [[w @ Vector((x + s * a, y + 0.0165 - h, -deep + b)) for a, b in ((0.006, 0), (0.14, 0), (0.006, 0.10))] for h in (0.0, 0.008)])
 
@@ -231,7 +231,7 @@ def strapped(p, w, seed, long=1.1, second=0.75):
 
 # --- what loads struck ------------------------------------------------------------------------------------------
 
-def batten(p, w, x0, x1, y, seed, chew=0.4, mat="wh_batten", high=0.150, front=0.030, thick=0.046, step=0.085, load=1.25, turn=0.0):
+def batten(p, w, x0, x1, y, seed, chew=0.4, mat="wh_batten", high=0.150, front=0.030, thick=0.046, step=0.10, load=1.25, turn=0.0):
     """One plank of the cheap stuff they cast for it, screwed to the frames so that a crate strikes it and not the wall. Its edges go first, and most at the
     height where most was struck."""
     n = max(4, round((x1 - x0) / step))
@@ -241,9 +241,9 @@ def batten(p, w, x0, x1, y, seed, chew=0.4, mat="wh_batten", high=0.150, front=0
     for i in range(n + 1):
         t = i / n
         x = x0 + (x1 - x0) * t
-        a, b = (max(0.0, rnd(x * 5.3, y * 9 + k, seed) * 1.7 + 0.10 * k) for k in (0, 1))
-        if q.random() < 0.10 * hit:
-            a += 0.5
+        a, b = (max(0.0, rnd(x * 2.6, y * 9 + k, seed) * 3.2 - 0.62) for k in (0, 1))
+        if q.random() < 0.09 * hit:
+            a += 0.7
         a, b = min(1.0, a * hit) * 0.030, min(1.0, b * hit) * 0.026
         f = front - 0.004 * hit * max(0.0, rnd(x * 2.2, y * 5, seed + 9))
         lean = math.tan(math.radians(turn)) * (x - (x0 + x1) / 2)
@@ -292,13 +292,15 @@ def kick(p, w, x0, x1, seed):
 def cover(p, w, x, y0, y1, seed=0, gone=()):
     """The flat that lies over the joint of two sheets, and its row of screws."""
     p.box("wh_strip", w @ at(x, (y0 + y1) / 2, 0.0030), (0.074, y1 - y0, 0.0072), 0.0022)
-    n = max(2, round((y1 - y0) / 0.29))
-    for k in range(n + 1):
-        y = y0 + 0.045 + (y1 - y0 - 0.09) * k / n
+    n = max(1, round((y1 - y0) / 0.44))
+    for k in range(n + 1):  # a clip across it that a hand can turn, so that a sheet comes off whole: a bolt in the middle, an ear over either sheet
+        y = y0 + 0.075 + (y1 - y0 - 0.15) * k / n
         if k in gone:
-            p.lathe("shadow", w @ at(x, y, 0.0068, 0, FACE), [(0.0065, 0), (0, 0)], 8)
-        else:
-            dot(p, w @ at(x, y, 0.0066), 0.0085)
+            p.lathe("shadow", w @ at(x, y, 0.0068, 0, FACE), [(0.0075, 0), (0, 0)], 8)
+            continue
+        c = w @ at(x, y, 0.0066, 0, 0, 90 if (k * 7 + round(x) * 3 + seed) % 11 == 0 else 3 * math.sin(k * 5 + x))
+        p.box("wh_steel", c @ at(0, 0, 0.0040), (0.118, 0.034, 0.0080), 0.0022)
+        head(p, c @ at(0, 0, 0.0080), 0.0105)
 
 
 def coping(p, w, x0, x1):
@@ -322,7 +324,7 @@ def sheets(p, w, x0, x1, seed, split=None, mats=("wh_sheet", "wh_sheet"), dents=
         xs = [a + 0.10 + (b - a - 0.20) * i / max(1, round((b - a) / 0.5)) for i in range(max(1, round((b - a) / 0.5)) + 1)]
         for y in (c + 0.040, d - 0.040):
             for x in xs:
-                dot(p, w @ at(x, y, 0.0), 0.0075)
+                dot(p, w @ at(x, y, 0.0), 0.0105)
 
     def on(x, y):
         for (a, b, c, d), f in made:
@@ -330,6 +332,16 @@ def sheets(p, w, x0, x1, seed, split=None, mats=("wh_sheet", "wh_sheet"), dents=
                 return f(x, y)
         return 0.0
     return on
+
+
+def wires(p, w, x, y0, y1, bends):
+    """The way of the wires: a ladder let in between the frames, and what lies in it."""
+    for s in (-1, 1):
+        p.box("wh_rail", w @ at(x + s * 0.13, (y0 + y1) / 2, -0.070), (0.012, y1 - y0, 0.050), 0.002)
+    for k in range(int((y1 - y0 - 0.1) / 0.4) + 1):
+        p.box("wh_rail", w @ at(x, y0 + 0.2 + 0.4 * k, -0.088), (0.25, 0.026, 0.012), 0.002)
+    n = len(bends) - 1
+    fit.loom(p, [w @ Vector((x + b, y0 + (y1 - y0) * k / n, -0.066 + 0.002 * (0 < k < n))) for k, b in enumerate(bends)], 6, 7, spread=0.070, sizes=(0.007, 0.013), mats=("cable", "cable_pale", "cable"), tie=0.8, sides=7, step=0.5)
 
 
 def number(p, w, x, n):
@@ -381,6 +393,9 @@ def shaker(p, w, x, y):
         p.box("wh_steel", b @ at(0, floor_ + 0.088, 0.0735), (0.36, 0.060, 0.006), 0.0015)
         p.box("wh_white", b @ at(0, floor_ + 0.088, 0.0770), (0.007, 0.056, 0.001), 0)  # the line one looks at
         p.box("wh_steel", b @ at(0.0, floor_ + 0.042, 0), (0.44, 0.010, 0.030), 0.002)
+        if s < 0:  # the keepers' own: steel, for nobody can file that and hide it
+            loft(p, "wh_chute", b @ at(0, floor_ + 0.0655 + 0.086, -0.066), [(0.284, 0.162, 0.006, 0.0), (0.292, 0.170, 0.008, 0.005), (0.292, 0.170, 0.008, 0.127), (0.284, 0.162, 0.006, 0.132)], n=3)
+            mark(p, b @ at(0.0, floor_ + 0.188, 0.066), "n60", 0.062)
     # Between them the stop, that lets both go at once, and the white they are looked at against.
     p.box("wh_frame", v @ at(0, -0.255, -0.060), (0.120, 0.150, 0.110), 0.006)
     p.box("wh_white", v @ at(0, -0.235, -0.0042), (0.006, 0.060, 0.0014), 0)
@@ -445,8 +460,9 @@ def left(p):
         number(p, w @ at(0, 0, -DEEP), x + 1.0, k + 1)
         if k != 1:
             stringer(p, w, x, x + 2, 4.46)
-    for x in (-8 + 0.06, -6, -4, -2, 0):
+    for x in (-8 + 0.06, -6, -4, -2, 0, 2 - 0.0615):
         rib(p, w, x, LINED, STOWED + 0.001)
+    wires(p, w, -0.70, LINED - 0.05, STOWED, (0, 0.01, 0))  # up from the shaker, which had to be fed
     lashing(p, w, -7.93, 1.98, 2.80, (-5.05, -1.2))
     lashing(p, w, -7.93, 1.98, 3.86, (-3.4,))
     for x in (2, 4, 6):  # what shows between the lining and the plates overhead
@@ -501,8 +517,9 @@ def right(p):
         number(p, w @ at(0, 0, -DEEP), x + 1.0, 13 - k)
         if k != 2:
             stringer(p, w, x, x + 2, 4.46)
-    for x in (0, 2, 4, 6, 8 - 0.06):
+    for x in (-2 + 0.0615, 0, 2, 4, 6, 8 - 0.06):
         rib(p, w, x, LINED, STOWED + 0.001)
+    wires(p, w, -0.70, LINED - 0.05, STOWED, (0, 0.01, 0))
     lashing(p, w, -1.98, 7.93, 2.80, (1.0, 4.95))
     lashing(p, w, -1.98, 7.93, 3.86, (3.05,))
     for x in (-8, -6, -4):
@@ -585,28 +602,25 @@ def walls():
 # --- far up ---------------------------------------------------------------------------------------------------------------
 
 def upper(name, kind):
-    """Two metres of what nobody reached without a hoop: frames, a light angle at 6.4, 7.9 and 9.4 m, and between them bare plate or a quilt pinned to it."""
+    """Two metres of what nobody reached without a hoop: frames, light angles across, and between them bare plate. Where a lamp once hung close a blanket is laced
+    over it still, for the plate behind is the ship's own side; the rest were taken down for their cloth."""
     p = fit.Raw(name)
     w = at()
     backing(p, w, -1, 1, STOWED, TOP + 0.02, "wh_back", -DEEP, 0.40, kind + 3)
     rib(p, w, -1, STOWED, TOP, splice=5.62 if kind % 2 else 6.95)
-    rows = (6.42, 7.92, 9.42)
-    for y in rows:
+    for y in {0: (6.42, 9.42), 1: (6.42, 9.42), 2: (7.92,), 3: (6.42, 7.92, 9.42), 4: (6.42, 7.92, 9.42)}[kind]:
         stringer(p, w, -1, 1, y)
-    if kind in (1, 4):
-        fit.quilt(p, w, 0.0, 7.17, 1.84, 1.38, 60 + kind, tie=0.62, fat=0.050, mat="wh_quilt", z=-0.108, deep=DEEP, fine=2.4)
-        fit.quilt(p, w, 0.0, 8.67, 1.84, 1.38, 70 + kind, tie=0.62, fat=0.050, mat="wh_quilt_old" if kind == 4 else "wh_quilt", z=-0.108, deep=DEEP, fine=2.4, fallen=("tr", 0.62) if kind == 4 else None, lining="foil")
+    if kind == 1:  # one long one
+        fit.quilt(p, w, 0.0, 7.92, 1.84, 2.86, 61, tie=0.70, fat=0.050, mat="wh_quilt", z=-0.108, deep=DEEP, fine=2.6)
+    if kind == 4:
+        fit.quilt(p, w, 0.0, 8.67, 1.84, 1.38, 74, tie=0.62, fat=0.050, mat="wh_quilt_old", z=-0.108, deep=DEEP, fine=2.4, fallen=("tr", 0.62), lining="foil")
     if kind == 2:  # mended from inside, twice, in two different years
-        for x, y, a, b, turn, m in ((-0.30, 5.62, 0.78, 0.56, 1.2, "wh_sheet"), (0.42, 7.22, 0.52, 0.70, -0.8, "wh_girder")):
+        for x, y, a, b, turn, m in ((-0.30, 5.62, 0.78, 0.56, 1.2, "wh_sheet"), (0.42, 7.12, 0.52, 0.70, -0.8, "wh_girder")):
             c = w @ at(x, y, -DEEP + 0.008, 0, 0, turn)
             shell(p, m, c, (a, b, 0.008), 0.035, 0.002)
             for i in range(-1, 2):
                 for j in (-1, 1):
                     head(p, c @ at(i * (a / 2 - 0.045), j * (b / 2 - 0.045), 0.004), 0.009)
-    if kind == 3:  # the way of the wires, up to the lamps
-        for s in (-1, 1):
-            p.box("wh_rail", w @ at(0.30 + s * 0.13, (STOWED + TOP) / 2, -0.070), (0.012, TOP - STOWED, 0.050), 0.002)
-        for k in range(15):
-            p.box("wh_rail", w @ at(0.30, STOWED + 0.2 + 0.4 * k, -0.088), (0.25, 0.026, 0.012), 0.002)
-        fit.loom(p, [w @ Vector(q) for q in ((0.30, STOWED, -0.066), (0.29, 6.6, -0.064), (0.31, 8.4, -0.064), (0.30, TOP, -0.066))], 6, 7, spread=0.070, sizes=(0.007, 0.013), mats=("cable", "cable_pale", "cable"), tie=0.8, sides=7, step=0.5)
+    if kind == 3:  # up to the lamps
+        wires(p, w, 0.30, STOWED + 0.002, TOP, (0, -0.01, 0.01, 0))
     return p
