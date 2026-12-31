@@ -29,7 +29,7 @@ void fragment() {
 		float coarse = clamp(smoothstep(0.62, 0.05, pos.y) + (cloud(p * 1.9) - 0.5) * 1.3, 0.0, 1.0);
 		Stone s = rubble(p, dx, dy, smoothstep(0.35, 0.65, coarse));
 		// High up it is mostly flour, with the stones just showing in it.
-		float flour = smoothstep(0.16, 0.50, pos.y + (cloud(p * 2.7 + 5.0) - 0.5) * 0.45) * 0.45; float shows = smoothstep(0.15, 0.45, s.high);
+		float flour = smoothstep(0.16, 0.50, pos.y + (cloud(p * 2.7 + 5.0) - 0.5) * 0.45) * 0.30; float shows = smoothstep(0.10, 0.34, s.high);
 		col = mix(s.col, DUST * mix(0.82, 1.08, cloud(p * 9.0)), flour * (1.0 - shows)); r = s.rough; open *= s.open;
 		up = normalize(n + vec3(-s.lean.x, 0.0, -s.lean.y) * mix(1.0, 0.45, flour * (1.0 - shows)));
 	} else {

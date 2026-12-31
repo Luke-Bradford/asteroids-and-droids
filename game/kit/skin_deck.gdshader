@@ -11,7 +11,7 @@ uniform sampler2D worn : repeat_disable, filter_linear_mipmap_anisotropic;   // 
 uniform sampler2D strewn : repeat_disable, filter_linear_mipmap_anisotropic; // stone, oil and rubber, boots, burnt
 uniform vec3 colour = vec3(0.07, 0.08, 0.07);
 uniform vec3 under = vec3(0.13, 0.075, 0.052);       // the primer
-uniform vec3 steel = vec3(0.265, 0.262, 0.255);
+uniform vec3 steel = vec3(0.205, 0.203, 0.198);
 uniform vec3 line = vec3(0.40, 0.245, 0.035);
 uniform float metres = 0.6;
 uniform float rough = 0.7;
@@ -114,7 +114,7 @@ void fragment() {
 	float trod = boots * (0.6 + 0.8 * (near.b - 0.2)); r = mix(r, r * 0.80, clamp(trod, 0.0, 1.0)); col *= 1.0 - 0.18 * clamp(trod, 0.0, 1.0) * (1.0 - bright);
 	// Rubber: a grey smear to either side of where the wheels go.
 	float smear = smoothstep(0.02, 0.20, w.r) * (1.0 - bright) * (0.35 + 0.65 * smoothstep(0.25, 0.55, long_.b * 0.7 + near.b * 0.4)); col = mix(col, vec3(0.026, 0.025, 0.023), smear * 0.55);
-	col = mix(col, vec3(0.030, 0.028, 0.026), bright * smoothstep(0.34, 0.66, long_.b * 0.8 + far.b * 0.45) * 0.55); // and trodden into the lanes themselves
+	col = mix(col, vec3(0.030, 0.028, 0.026), bright * smoothstep(0.34, 0.66, long_.b * 0.8 + far.b * 0.45) * 0.68); // and trodden into the lanes themselves
 	// Oil.
 	float wet = t.g * smoothstep(0.15, 0.55, t.g + (near.b - 0.35) * 0.4); col = mix(col, vec3(0.012, 0.010, 0.008), wet * 0.80); r = mix(r, mix(0.62, 0.24, smoothstep(0.45, 0.9, t.g)), wet * 0.85); me *= 1.0 - wet * 0.8; relief *= 1.0 - 0.7 * wet;
 	// Burnt: straw, then blue, then black scale where the flame stood.
