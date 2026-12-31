@@ -15,7 +15,7 @@ import numpy as np  # noqa: E402
 from bake import blank, gpu, lift_marks, spread_out, write  # noqa: E402
 
 OPEN, MELT, RIM = 0.92, (2.35, 0.0, 0.82), (1.14, 1.24)  # how wide the melt was and where, in Blender's axes; how wide the pot's rim is and how high
-MOST = 0.0043  # what comes to 1: a little over what the walls got at the worst place
+MOST = 0.00022  # what comes to 1: a little over what the walls got at the worst place
 
 
 def main(work, page, folder, samples):
@@ -23,7 +23,9 @@ def main(work, page, folder, samples):
     gpu()
     s = bpy.context.scene
     every = lift_marks([o for o in bpy.data.objects if o.type == "MESH" and "Copy" not in o.name])
-    obs = [o for o in every if o.get("page") == page and o.data.polygons]
+    obs = [o for o in bpy.data.objects if o.get("page") == page and "Copy" not in o.name]
+    marks = [o for o in every if o.name.removesuffix("Marks") in [x.name for x in obs] and o.data.polygons]
+    obs = [o for o in obs if o.data.polygons]
     size = 1024 if page in ("ground", "aloft") else obs[0]["dots"] // 2  # next to nothing of it falls on the floor
     img = bpy.data.images.new("bloom", size, size, alpha=True, float_buffer=True, is_data=True)
     img.pixels.foreach_set(np.zeros(size * size * 4, "f4"))
@@ -46,13 +48,18 @@ def main(work, page, folder, samples):
     s.cycles.samples = samples
     b = s.render.bake
     b.margin, b.use_clear, b.use_pass_direct, b.use_pass_indirect, b.use_pass_color = 0, False, True, False, False
-    bpy.ops.object.select_all(action="DESELECT")
-    for ob in obs:
-        ob.select_set(True)
-        ob.data.uv_layers.active = ob.data.uv_layers["page"]
-        ob.data.uv_layers["page"].active_render = True
-    bpy.context.view_layer.objects.active = obs[0]
-    bpy.ops.object.bake(type="DIFFUSE")
+    for which in (obs, marks):  # first with nothing painted on anything, then the paint
+        for o in every:
+            o.hide_render = which is obs
+        if not which:
+            continue
+        bpy.ops.object.select_all(action="DESELECT")
+        for ob in which:
+            ob.select_set(True)
+            ob.data.uv_layers.active = ob.data.uv_layers["page"]
+            ob.data.uv_layers["page"].active_render = True
+        bpy.context.view_layer.objects.active = which[0]
+        bpy.ops.object.bake(type="DIFFUSE")
     px = np.empty(size * size * 4, "f4")
     img.pixels.foreach_get(px)
     px = px.reshape(size, size, 4)
