@@ -140,6 +140,8 @@ void fragment() {
 	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83 + soft_x, dy * 0.83 + soft_y);
 #if defined(PLAN) || defined(STILL)
 	far.a = mix(0.30, far.a, STILL); near.r = mix(0.24, near.r, STILL); near.b = mix(0.35, near.b, 0.4 + 0.6 * STILL); // a coat rolled on in one go and kept swept: no clouds in it
+	float wide = textureLod(arm, mostly, max(5.0, 11.0 + 0.5 * log2(max(dot(ux, ux), dot(uy, uy))))).g; float hair = a.g - wide; // the scan's clouds go, its fine marks stay
+	a.g = even + (wide - even) * STILL + hair * 1.3;
 #endif
 	vec3 m = texture(marks, UV2).rgb;
 #ifdef FOLDS
@@ -183,6 +185,9 @@ void fragment() {
 	float me = metal;
 	float painted = 1.0 - metal;
 
+#if defined(PLAN) || defined(STILL)
+	col *= clamp(1.0 + hair * 1.1, 0.75, 1.35); // and a fine mark is a little paler than what it is in
+#endif
 	// Hands, breath and wiping: seen in how it shines and hardly at all in its colour.
 	r = clamp(r + (far.a - 0.25) * 0.22 + (near.b - 0.3) * 0.08, 0.05, 1.0);
 	col *= mix(1.0, 0.90 + 0.16 * far.a, dirty);
@@ -217,7 +222,7 @@ void fragment() {
 	float thin = smoothstep(0.10, 0.75, trod_.r + (far.b - 0.35) * 0.08);
 	float bare_ = smoothstep(0.42, 1.02, trod_.r + (near.b - 0.35) * 0.10 + (fine_.b - 0.35) * 0.12 + (fine_.g - 0.1) * 0.25 + (light - 1.0) * 0.45 + (m.r - 0.2) * 0.25);
 	float score = smoothstep(0.22, 0.60, trod_.b * (0.55 + near.b + 0.5 * fine_.b));
-	bare_ *= smoothstep(0.12, 0.60, trod_.r); lost = max(lost * 0.35, max(bare_ * 0.85, score * 0.70)); col *= mix(1.0, 1.16, thin); r = mix(r, r * 0.80, thin);
+	bare_ *= smoothstep(0.12, 0.60, trod_.r); lost = max(lost * 0.35, max(bare_ * 0.85, score * 0.70)); col *= mix(1.0, 1.30, thin); r = mix(r, r * 0.76, thin);
 #endif
 #ifdef RING
 	const float BARE = 0.62; // the sun is so hard here that anything smoother is a lamp
