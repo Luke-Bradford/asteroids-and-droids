@@ -39,8 +39,8 @@ def cut_out(rects, hole):
 def flat_head(p, w, r=0.013, mat="wh_bolt"):
     """A sunk screw in a floor, facing +y: its cup and its head."""
     first = len(p.bm.faces)
-    p.lathe("shadow", w, [(r * 1.40, 0.0005), (r * 0.98, 0.0005)], 8)
-    p.lathe(mat, w, [(r * 0.98, 0.0008), (0, 0.0006)], 8)
+    p.lathe("shadow", w, [(r * 1.40, 0.0005), (r * 0.98, 0.0005)], 6)
+    p.lathe(mat, w, [(r * 0.98, 0.0008), (0, 0.0006)], 6)
     proud(p, first, w @ Vector((0, -r, 0)))
 
 
@@ -88,10 +88,10 @@ def floor(pivot):
         cuts = [a, a + 3.0, a + 6.0, b]
         for c, d in zip(cuts, cuts[1:]):
             if d - c > 0.3:
-                holed(p, "wh_rail", at(x, -0.0125, 0, -90) @ face_up, c + 0.004, d - 0.004, 0.0, WIDE - 0.004, 0.012, 0.10, 0.0165, 0.030, 0.014)
+                holed(p, "wh_rail", at(x, -0.0180, 0, -90) @ face_up, c + 0.004, d - 0.004, 0.0, WIDE - 0.020, 0.012, 0.10, 0.0165, 0.030, 0.014)
     for z, a, b in ACROSS:
         for c, d in zip((a, a + 4.3, a + 8.6), (a + 4.3, a + 8.6, b)):
-            holed(p, "wh_rail", at(0, -0.0125, z) @ face_up, c + 0.004, d - 0.004, 0.0, WIDE - 0.004, 0.012, 0.10, 0.0165, 0.030, 0.014)
+            holed(p, "wh_rail", at(0, -0.0180, z) @ face_up, c + 0.004, d - 0.004, 0.0, WIDE - 0.020, 0.012, 0.10, 0.0165, 0.030, 0.014)
     for k, (x, z) in enumerate(PANS):
         for a, b, c, d in ((0, -1.04, 2.16, 0.08), (0, 1.04, 2.16, 0.08), (-1.04, 0, 0.08, 2.0), (1.04, 0, 0.08, 2.0)):
             p.box("wh_lip", at(x + a, -0.008, z + b), (c, 0.022, d), 0.003)

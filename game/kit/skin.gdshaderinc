@@ -138,6 +138,9 @@ void fragment() {
 	}
 	vec3 mean = textureLod(diff, vec2(0.5), 16.0).rgb; float even = textureLod(arm, vec2(0.5), 16.0).g;
 	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83 + soft_x, dy * 0.83 + soft_y);
+#if defined(PLAN) || defined(STILL)
+	far.a = mix(0.30, far.a, STILL); near.r = mix(0.24, near.r, STILL); near.b = mix(0.35, near.b, 0.4 + 0.6 * STILL); // a coat rolled on in one go and kept swept: no clouds in it
+#endif
 	vec3 m = texture(marks, UV2).rgb;
 #ifdef FOLDS
 	vec3 told = texture(folds, UV2).xyz * 2.0 - 1.0;
@@ -211,8 +214,8 @@ void fragment() {
 	lost = max(lost, trod * 0.75); r = mix(r, r * 0.72, went); col *= mix(1.0, 1.18, went);
 #ifdef PLAN
 	vec4 trod_ = texture(plan, vec2((lies_at.x + 7.0) / 14.0, (lies_at.z + (lies_at.y > 3.0 ? 14.0 : 8.0)) / 22.0)); vec4 fine_ = textureGrad(age, at * 2.1 + own, dx * 2.1, dy * 2.1);
-	float thin = smoothstep(0.10, 0.75, trod_.r + (far.b - 0.35) * 0.25);
-	float bare_ = smoothstep(0.42, 1.02, trod_.r + (near.b - 0.35) * 0.30 + (fine_.b - 0.35) * 0.45 + (fine_.g - 0.1) * 0.20 + (light - 1.0) * 0.45 + (m.r - 0.2) * 0.25);
+	float thin = smoothstep(0.10, 0.75, trod_.r + (far.b - 0.35) * 0.08);
+	float bare_ = smoothstep(0.42, 1.02, trod_.r + (near.b - 0.35) * 0.10 + (fine_.b - 0.35) * 0.12 + (fine_.g - 0.1) * 0.25 + (light - 1.0) * 0.45 + (m.r - 0.2) * 0.25);
 	float score = smoothstep(0.22, 0.60, trod_.b * (0.55 + near.b + 0.5 * fine_.b));
 	bare_ *= smoothstep(0.12, 0.60, trod_.r); lost = max(lost * 0.35, max(bare_ * 0.85, score * 0.70)); col *= mix(1.0, 1.16, thin); r = mix(r, r * 0.80, thin);
 #endif
@@ -234,7 +237,7 @@ void fragment() {
 #endif
 #ifdef PLAN
 	{ // Somebody swept here. What is left is where the broom did not go: black along the foot of things, and a film of grey where nobody went.
-		float pack = smoothstep(0.26, 0.74, trod_.g + (near.b - 0.35) * 0.50 + (fine_.b - 0.35) * 0.25 + m.g * 0.12); ledge = 0.13 * dirty * smoothstep(0.75, 0.97, way.y) * (1.0 - smoothstep(0.04, 0.35, trod_.r)) * (1.0 - pack) * mix(0.85, 1.15, fine_.a);
+		float pack = smoothstep(0.26, 0.74, trod_.g + ((near.b - 0.35) * 0.20 + (fine_.b - 0.35) * 0.12) * smoothstep(0.02, 0.22, trod_.g) + m.g * 0.12); ledge = 0.13 * dirty * smoothstep(0.75, 0.97, way.y) * (1.0 - smoothstep(0.04, 0.35, trod_.r)) * (1.0 - pack) * mix(0.85, 1.15, fine_.a);
 		col = mix(col, vec3(0.019, 0.0165, 0.0135) * mix(0.7, 1.5, fine_.a), pack * 0.85); r = mix(r, 0.92, pack); me *= 1.0 - pack; }
 #endif
 #if defined(SHAFT) || defined(RING)

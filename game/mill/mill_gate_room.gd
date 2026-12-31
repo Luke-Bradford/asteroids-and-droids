@@ -14,7 +14,7 @@ const SHUTS := 1 << 18
 ## And on this one the sun shines on nothing. It comes in at the door, on the floor; these stand so close before the outside that its shadow, which is
 ## out by some centimetres, would let it through on their edges.
 const UNSUNNED := 1 << 19
-const INNER: Array[String] = ["HouseWall", "HouseBay", "HouseTops", "HouseOver", "HouseRoof", "HouseCrown", "HouseFront", "HousePenTop", "HouseWindow"]
+const INNER: Array[String] = ["HouseWall", "HouseBay", "HouseTops", "HouseOver", "HouseRoof", "HouseCrown", "HouseFront", "HousePenTop", "HousePortal", "HouseWindow"]
 
 var game: MillGame
 var _built := false
@@ -84,7 +84,7 @@ func _dress() -> void:
 				# The star is a sheet of light drawn over all that is seen through. The panes are nearer than that, so they come after it.
 				"HouseWindow": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name.ends_with("glass"): m.get_surface_override_material(k).render_priority = 3
 	_fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
-	for l: Node in _lit.get_children(): if l is Light3D: var lamp := l as Light3D; lamp.shadow_caster_mask &= ~SHUTS; lamp.shadow_blur = 2.2; lamp.shadow_normal_bias = 2.0  # they hang close to the walls and shine along them, and a hard shadow there is all steps
+	for l: Node in _lit.get_children(): if l is Light3D: var lamp := l as Light3D; lamp.shadow_caster_mask &= ~SHUTS; lamp.shadow_blur = 1.2; lamp.shadow_normal_bias = 2.0  # they hang close to the walls and shine along them, and a hard shadow there is all steps
 
 
 ## How much more stands on the pan out here than on the one in the pen, in kilos. The balance is for looking at: no rule asks it anything.

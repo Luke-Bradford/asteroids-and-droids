@@ -18,6 +18,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 FONTS, OUT, SIZE = Path(sys.argv[1]), Path(__file__).resolve().parent.parent / "assets" / "marks", 4096
 STENCIL, TEXT, BOLD, HAND, PEN = "SairaStencilOne-Regular", "BarlowCondensed-Medium", "BarlowCondensed-SemiBold", "PermanentMarker-Regular", "ReenieBeanie"
 CREAM, BLACK, YELLOW, RED, WHITE, GREEN = (196, 188, 166), (30, 30, 29), (196, 146, 34), (150, 38, 26), (205, 203, 194), (46, 92, 66)
+OLD_CREAM = (150, 143, 124)  # the same after a hundred years, for plates that are read by a lamp held close
 rng = np.random.default_rng(4)
 random.seed(4)
 
@@ -2476,24 +2477,27 @@ def proved(seed, w=220):
 
 
 def lain(seed, w=880):
-    """Where a hoop lay on steel for years and was taken up again: its rim worn in, round and round and never twice in one place, and the shoes' four short scars."""
+    """Where a hoop lay on steel for years and was taken up again: its rim worn through the paint at each place it was set down, and it was never set down twice in one.
+    So no ring: a few arcs that miss each other by a hand, worn to the metal where it rocked, and the shoes' scars."""
     q = random.Random(seed)
     img = Image.new("L", (w, w), 0)
     d = ImageDraw.Draw(img)
-    for _ in range(46):
-        r, x, y, a = w * 0.44 + q.gauss(0, 4), w / 2 + q.gauss(0, 9), w / 2 + q.gauss(0, 9), q.uniform(0, 360)
-        d.arc((x - r, y - r, x + r, y + r), a, a + q.uniform(30, 150), fill=q.randint(90, 230), width=q.choice((1, 2, 2, 3, 5)))
-    for k in range(4):
-        for _ in range(4):
-            a, r = math.radians(45 + 90 * k + q.gauss(0, 3)), w * 0.33 + q.gauss(0, 5)
-            x, y, s = w / 2 + math.cos(a) * r, w / 2 + math.sin(a) * r, 26
-            d.line((x - s * math.sin(a), y + s * math.cos(a), x + s * math.sin(a), y - s * math.cos(a)), fill=q.randint(50, 120), width=q.choice((1, 2, 3)))
-    a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255
-    y, x = np.mgrid[0:w, 0:w].astype(np.float32)
-    r = np.hypot(x - w / 2, y - w / 2) / w
-    band = np.exp(-((r - 0.44 + (noise(w, w, 150) - 0.5) * 0.02) / 0.028) ** 2) * (0.25 + 0.5 * noise(w, w, 30))
-    on = np.clip(a * (0.35 + 0.9 * noise(w, w, 70)) + band * 0.42, 0, 0.85)
-    return Image.fromarray(np.dstack([np.full((w, w), v, np.float32) for v in (150, 149, 144)] + [on * 255]).astype(np.uint8))
+    for _ in range(4):
+        cx, cy, r = w / 2 + q.gauss(0, 24), w / 2 + q.gauss(0, 24), w * 0.42
+        for _ in range(3):
+            a, long = q.uniform(0, 360), q.uniform(18, 74)
+            for _ in range(q.randint(5, 9)):  # each many fine ones, none as long as the next
+                b, c, e = a + q.gauss(0, 7), long * q.uniform(0.35, 1.0), r + q.gauss(0, 2.6)
+                d.arc((cx - e, cy - e, cx + e, cy + e), b, b + c, fill=q.randint(70, 215), width=q.choice((1, 1, 2, 3)))
+        k = q.randint(0, 3)
+        a = math.radians(45 + 90 * k + q.gauss(0, 5))
+        x, y, s = cx + math.cos(a) * w * 0.33, cy + math.sin(a) * w * 0.33, 22
+        for _ in range(3):
+            o = q.gauss(0, 3)
+            d.line((x - s * math.sin(a) + o, y + s * math.cos(a), x + s * math.sin(a) + o, y - s * math.cos(a)), fill=q.randint(60, 170), width=q.choice((2, 3, 4)))
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255
+    on = np.clip(a * (0.30 + 0.95 * noise(w, w, 60)), 0, 0.9)
+    return Image.fromarray(np.dstack([np.full((w, w), v, np.float32) for v in (118, 116, 110)] + [on * 255]).astype(np.uint8))
 
 
 def slid_over(seed, w=900, h=220):
@@ -2665,7 +2669,7 @@ def weighed_in():
         yield f"fives{k}", in_fives(60 + k, (43, 27)[k - 1])
     yield "backs", leant_on(9).resize((660, 252), Image.LANCZOS)
     yield "hundred", pencil(520, 560, 12, lambda c: [c.write("100", 20, 86, "Josune"), c.write("100", 20, 170, "Josune"), c.write("100", 20, 254, "COOK"), c.write("98 filed", 20, 338, "Ilse"), c.write("100", 20, 422, "Ilse"), c.write("100", 20, 506, "Josune")])
-    yield "shake", plate(["Both back to the stop. Let go", "Count a hundred", "If they still keep step it is good"], CREAM, BLACK, 40, "PROVE EVERY STONE", much=0.06)
+    yield "shake", plate(["Both back to the stop. Let go", "Count a hundred", "If they still keep step it is good"], OLD_CREAM, BLACK, 40, "PROVE EVERY STONE", much=0.06)
     yield "edge", words(["NOTHING ON THE EDGE"], STENCIL, 60, (150, 118, 40), much=0.40, spread=2)
     for k, t in enumerate((["LAMP GLASS", "22 kg", "for Kettle"], ["BEARINGS", "61 kg", "Long Tom"], ["CLOTH 4 bolts", "48 kg", "Parasol"])):
         yield f"claim{k + 1}", claims(t, 21 + k)
@@ -2704,7 +2708,7 @@ def weigh_house():
     yield "stand", words(["STAND CLEAR", "OF THE PAN"], STENCIL, 90, (150, 118, 40), much=0.32, spread=2)
     for k in (1, 2):
         yield f"pan{k}", words([f"PAN {k}"], STENCIL, 150, (196, 192, 180), much=0.34, spread=3)
-        yield f"lain{k}", fainter(lain(k), 0.52)
+        yield f"lain{k}", lain(k)
         yield f"drag{k}", slid_over(k)
         yield f"nick{k}", nicked(k)
         yield f"grease{k}", fainter(handled(200 + k, 420, 300), 0.5)
@@ -2713,11 +2717,11 @@ def weigh_house():
     yield "kick", kicked(faint=0.7)
     yield "scuff", scuffed()
     for k in (20, 40, 60):
-        yield f"rack{k}", plate([f"{k}"], CREAM, BLACK, 90, wide=190, much=0.05)
-    yield "bolt", plate(["Down draws it. Up shoots it", "Ask who is in there first"], CREAM, BLACK, 40, "GATE BOLT", much=0.05)
-    yield "reed", plate(["Wait till it stands", "Then write it down"], CREAM, BLACK, 48, "REED", much=0.05)
+        yield f"rack{k}", plate([f"{k}"], OLD_CREAM, BLACK, 90, wide=190, much=0.05)
+    yield "bolt", plate(["Down draws it. Up shoots it", "Ask who is in there first"], OLD_CREAM, BLACK, 40, "GATE BOLT", much=0.05)
+    yield "reed", plate(["Wait till it stands", "Then write it down"], OLD_CREAM, BLACK, 48, "REED", much=0.05)
     yield "pull", plate(["The floor stops pulling here"], (196, 146, 34), BLACK, 52, "MIND THE SILL", much=0.05)
-    yield "hang", plate(["One on, one off", "No stone leaves without its number"], CREAM, BLACK, 44, "STONES", much=0.05)
+    yield "hang", plate(["One on, one off", "No stone leaves without its number"], OLD_CREAM, BLACK, 44, "STONES", much=0.05)
     yield "glass", words(["DO NOT LEAN A HOOP ON THE GLASS"], STENCIL, 54, CREAM, much=0.24, spread=2)
     for k in (1, 2):
         yield f"side{k}", words([f"7-{k}"], STENCIL, 130, ink, much=0.09, spread=2)

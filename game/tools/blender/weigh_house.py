@@ -34,7 +34,7 @@ from seen import only_seen, round_about  # noqa: E402
 
 PAGES = {
     "wall": (4096, ["HouseWallA", "HouseWallB", "HouseWallC", "HouseWallD", "HouseWallE", "HouseLeft"]),
-    "high": (2048, ["HouseBay", "HouseBayB", "HouseBayC", "HouseBayD", "HouseBayE", "HouseTops", "HouseOver", "HouseRoof", "HouseRoofB", "HouseRoofC", "HouseCrown", "HouseCrownB", "HouseSock"]),
+    "high": (2048, ["HouseBay", "HouseBayB", "HouseBayC", "HouseBayD", "HouseBayE", "HouseBayF", "HouseTops", "HouseOver", "HouseRoof", "HouseRoofB", "HouseRoofC", "HouseCrown", "HouseCrownB", "HouseSock", "HousePortal"]),
     "floor": (2048, ["HouseFloor", "HouseGallery"]),
     "front": (2048, ["HouseFront", "HousePenTop"]),
     "gear": (2048, ["HouseBars", "HouseGate", "HouseBolt", "HouseLever", "HouseRack", "HouseReed", "HouseFoot", "HouseRail", "HouseWindow", "HouseSeat", "HouseDesk", "HouseDoor", "HouseLamps"]),
@@ -150,8 +150,9 @@ def foot():
         nut(p, w @ at(s * 0.225, 0.020, 0.045), 0.012)
         nut(p, w @ at(s * 0.225, 0.020, -0.055), 0.012)
         loft(p, "wh_sheet", w @ up(s * 0.13, 0.018, 0), [(0.075, 0.13, 0.02, 0.0), (0.055, 0.11, 0.02, 0.10), (0.050, 0.09, 0.02, 0.17)], n=3)
-        p.lathe("gate_lip", w @ at(s * 0.13, 0.125, 0, 0, 0, 90), [(0, -0.036), (0.026, -0.036), (0.026, 0.036), (0, 0.036)], 18)
-    p.lathe("steel", w @ at(0, 0.125, 0, 0, 0, 90), [(0, -0.13), (0.012, -0.13), (0.012, 0.13), (0, 0.13)], 12)
+        p.lathe("gate_lip", w @ at(s * 0.13, 0.125, 0, 0, 0, 90), [(0, -0.036), (0.030, -0.036), (0.030, 0.036), (0, 0.036)], 18)
+        p.lathe("wh_bolt", w @ at(s * 0.166, 0.125, 0, 0, 0, -s * 90), [(0.026, 0), (0.026, 0.003), (0.021, 0.003), (0.021, 0.016), (0.0135, 0.0165), (0.0135, 0.026), (0, 0.027)], 6)
+    p.lathe("steel", w @ at(0, 0.125, 0, 0, 0, 90), [(0, -0.13), (0.0145, -0.13), (0.0145, 0.13), (0, 0.13)], 14)  # the pin it turns on
     p.lathe("gate_lip", w @ at(0, 0.125, 0, 0, 0, 90), [(0, -0.034), (0.040, -0.034), (0.040, 0.034), (0, 0.034)], 20)
     return p
 
@@ -234,6 +235,15 @@ def rail():
         p.box("wh_frame", at(x, y - 0.024, z), (0.058, 0.016, 0.045), 0.003)
     for x in (-5.4, 0.2, 4.4):  # where one length of it was let into the next
         p.lathe("wh_rail_hand", at(x, y, z, 0, 0, 90), [(0.0275, -0.05), (0.031, -0.048), (0.031, 0.048), (0.0275, 0.05)], 14)
+    # A mirror on an arm, set so that who sat in the chair saw the reed without getting up.
+    m, eye, sees = Vector((-0.95, G + 1.30, BARS - 0.42)), Vector((0, G + 1.18, 5.9)), Vector((PIVOT[0], 4.40, BARS - 0.10))
+    w = weigh_pen.faced(m, (eye - m).normalized() + (sees - m).normalized())
+    shell(p, "wh_frame", w @ at(0, 0, -0.012), (0.44, 0.32, 0.022), 0.02, 0.004)
+    p.box("wh_mirror", w @ at(0, 0, 0.0002), (0.405, 0.285, 0.003), 0)
+    foot_ = Vector((-0.95, y, z))
+    p.lathe("wh_frame", at(foot_.x, y, z, 0, 0, 90), [(0.0275, -0.034), (0.036, -0.032), (0.036, 0.032), (0.0275, 0.034)], 14)
+    p.pipe("wh_pipe", [foot_ + Vector((0, 0.030, 0)), foot_ + Vector((0, 0.20, -0.02)), w @ Vector((0, 0.0, -0.12)), w @ Vector((0, 0, -0.022))], 0.0115, 0.06, 9)
+    p.lathe("wh_steel", w @ at(0, 0, -0.050, 0, FACE), [(0, 0), (0.030, 0), (0.030, 0.026), (0, 0.026)], 12)
     return p
 
 
@@ -347,9 +357,6 @@ def seat():
     for k, (x, long) in enumerate(((-0.21, 0.052), (-0.13, 0.024), (0.30, 0.035))):
         p.lathe("para_chalk", w @ at(x, -0.550, 0.028, 0, 0, 90 + k * 7) @ at(0, 0, 0), [(0, -long / 2), (0.0052, -long / 2), (0.0056, long / 2 - 0.004), (0.002, long / 2), (0, long / 2)], 8)
     mark(p, w @ at(0, 0.0, 0.003), "slate", 1.0)
-    # And where they sat, stood and got up from, and where the hoop was that they came up by.
-    for q, x, z, yaw, h in (("scuff", 0.1, 6.62, 8, 0.34), ("lain2", -3.2, 4.4, 30, 1.40)):
-        mark(p, up(x, G, z, yaw), q, h)
     return p
 
 
@@ -576,8 +583,8 @@ def sleeve_foot():
 def stands():
     """What is set down more than once, or not drawn where it is: place and turn."""
     out = {f"HouseBay{n}": [] for n in UPPER}
-    # From the door to the window along one side, the same along the other, and across over the door. Bare plate, a quilt, mended, the way of the wires, old quilts.
-    for w, n in zip([side(1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [side(-1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [at(x, 0, -8) for x in (-6, -4, -2, 0, 2, 4, 6)], "0143014" "1" "0104" "3" "012" "1402410"):
+    # From the door to the window along one side, the same along the other, and across over the door. Bare plate, a quilt, mended, the way of the wires, old quilts, the one that has come down.
+    for w, n in zip([side(1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [side(-1, z) for z in (-7, -5, -3, -1, 1, 3, 5, 7)] + [at(x, 0, -8) for x in (-6, -4, -2, 0, 2, 4, 6)], "0143014" "1" "0105" "3" "012" "1402010"):
         out[f"HouseBay{UPPER[int(n)]}"].append(w)
     seven = [at(x) for x in (-6, -4, -2, 0, 2, 4, 6)]
     out["HouseRoof"], out["HouseRoofB"], out["HouseRoofC"] = [seven[k] for k in (0, 3)], [seven[k] for k in (1, 4, 6)], [seven[k] for k in (2, 5)]
@@ -593,7 +600,7 @@ def stands():
     return out
 
 
-UPPER = ("", "B", "C", "D", "E")  # the drawings of weigh_walls.upper, by number
+UPPER = ("", "B", "C", "D", "E", "F")  # the drawings of weigh_walls.upper, by number
 THINGS = ("Sleeve1", "Sleeve2", "SleeveFoot", "Stone20", "Stone40", "Stone60")
 
 

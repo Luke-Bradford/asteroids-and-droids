@@ -12,7 +12,7 @@ import fit  # noqa: E402
 from fit import hung_lamp, mark  # noqa: E402
 from parts import FACE, loft, shell, skin, stud, up  # noqa: E402
 from shapes import aim, at  # noqa: E402
-from weigh_walls import backing, band, dot, head, kick, panel  # noqa: E402
+from weigh_walls import backing, band, dot, head, kick, panel, rnd  # noqa: E402
 
 X, Z, BARS, PEN, G = 7.0, 8.0, 2.0, 3.0, 5.0
 LOW, HIGH, LEVEL = 11.0, 14.0, 3.0
@@ -24,6 +24,15 @@ def frame_of(o, y, z):
     """A place whose y and z point those ways."""
     y, z = Vector(y).normalized(), Vector(z).normalized()
     m = Matrix((y.cross(z), y, z)).transposed().to_4x4()
+    m.translation = Vector(o)
+    return m
+
+
+def faced(o, z):
+    """A place whose z points that way and whose x lies level."""
+    z = Vector(z).normalized()
+    x = Vector((0, 1, 0)).cross(z).normalized()
+    m = Matrix((x, z.cross(x), z)).transposed().to_4x4()
     m.translation = Vector(o)
     return m
 
@@ -65,7 +74,8 @@ def front():
     p.box("wh_frame", c @ at(0, 0, 0.012), (0.72, 1.50, 0.014), 0.003)
     for a in (-0.28, -0.10, 0.10, 0.28):
         for b in range(7):
-            head(p, c @ at(a, -0.63 + 0.21 * b, 0.019), 0.013)
+            head(p, c @ at(a, -0.63 + 0.21 * b, 0.019), 0.0165)
+    p.box("shadow", c @ at(0, 0, 0.0196), (0.007, 1.49, 0.0010), 0)  # laid on in two halves, so that one man could lift it
     # The wires to the pen's lamps, in a pipe that goes through every flat.
     y, z = PEN + 0.27, -WEB + 0.046
     p.tube("wh_pipe", w @ Vector((-X + 0.02, y, z)), w @ Vector((X - 0.02, y, z)), 0.016, 10)
@@ -90,8 +100,8 @@ def front():
     mark(p, c @ at(0, 0, 0.004), "reed", 0.22)
     # What stands over the gate.
     c = w @ at(-4.0, 3.62, 0.004)
-    shell(p, "wh_frame", c, (2.16, 0.36, 0.008), 0.015, 0.002)
-    for x in (-1.0, 0.0, 1.0):
+    shell(p, "wh_frame", c, (2.44, 0.36, 0.008), 0.015, 0.002)
+    for x in (-1.15, 0.0, 1.15):
         for y in (-0.145, 0.145):
             head(p, c @ at(x, y, 0.004), 0.009)
     mark(p, c @ at(0, 0, 0.004), "unpaid", 0.20)
@@ -171,7 +181,7 @@ def bars():
             p.tube("wh_bar", (x, 0.02, BARS), (x, PEN - 0.055, BARS), r, 10)
             for y in (0.22, 1.02, 2.62):
                 for s in (-1, 1):
-                    p.lathe("wh_weld", at(x, y + s * 0.0070, BARS, 0, 0 if s > 0 else 180), [(r + 0.0085, 0), (r + 0.004, 0.006), (r - 0.001, 0.010)], 9)
+                    p.lathe("wh_bar", at(x, y + s * 0.0070, BARS, 0, 0 if s > 0 else 180), [(r + 0.0060, 0), (r - 0.001, 0.0070)], 9)
         for y in (0.22, 1.02, 2.62):
             p.box("wh_bar", at((a + b) / 2, y, BARS), (b - a - 0.07, 0.014, 0.075), 0.003)
         for x in (a + 0.018, b - 0.018):
@@ -236,7 +246,7 @@ def gate():
         x = 3.07 + 1.86 * k / 10
         p.tube("wh_bar", (x, 0.11, z), (x, 2.49, z), 0.0165, 10)
         for s in (-1, 1):
-            p.lathe("wh_weld", at(x, 1.02 + s * 0.007, z, 0, 0 if s > 0 else 180), [(0.0245, 0), (0.0205, 0.005), (0.0155, 0.009)], 8)
+            p.lathe("wh_bar", at(x, 1.02 + s * 0.007, z, 0, 0 if s > 0 else 180), [(0.0225, 0), (0.0200, 0.0045), (0.0155, 0.0070)], 12)
     a, b = Vector((3.09, 0.13, z + 0.0225)), Vector((4.91, 0.99, z + 0.0225))
     p.box("wh_ochre", aim(a, b), (0.045, (b - a).length, 0.008), 0.002)
     for x, y, sx, sy in ((3.07, 0.115, 1, 1), (4.93, 0.115, -1, 1), (3.07, 2.485, 1, -1), (4.93, 2.485, -1, -1)):  # a gusset in each corner
@@ -328,17 +338,31 @@ def desk():
         p.lathe("gate_lead", c @ at(d * math.cos(a), 0.022 + 0.004 * (k % 3), d * math.sin(a), 0, q.uniform(-24, 24), q.uniform(-24, 24)), [(0, 0), (0.0095, 0), (0.010, 0.004), (0, 0.0048)], 9)
     a, b = w @ Vector((0.06, top + 0.006, 0.215)), w @ Vector((0.20, top + 0.006, 0.170))  # the pencil
     p.lathe("wh_kick", aim(a, b), [(0, 0), (0.0025, 0.004), (0.0055, 0.018), (0.0055, 0.140), (0, 0.141)], 7)
-    p.pipe("wh_web", [b, w @ Vector((0.27, top + 0.003, 0.190)), w @ Vector((0.30, top + 0.002, 0.255)), w @ Vector((0.335, top + 0.004, 0.304)), w @ Vector((0.34, -0.06, 0.306)), w @ Vector((0.30, -0.125, 0.300)), w @ Vector((0.27, -0.06, 0.299)), w @ Vector((0.27, 0.0, 0.302))], 0.0016, 0.012, 5)
-    rows = []  # the cloth, folded in three and never square
-    for i in range(13):
-        u = i / 12
-        ring = []
-        for j in range(16):
-            t = j / 16 * math.tau
-            x, y = 0.064 * math.copysign(abs(math.cos(t)) ** 0.5, math.cos(t)), 0.011 + 0.010 * math.copysign(abs(math.sin(t)) ** 0.7, math.sin(t))
-            ring.append(w @ at(-0.62, top, 0.150, 11) @ Vector((x * (1 + 0.05 * math.sin(u * 7)), y * (1 + 0.25 * math.sin(u * 5 + x * 60)), (u - 0.5) * 0.17)))
-        rows.append(ring)
-    skin(p, "wh_quilt_pale", rows, smooth=True)
+    way = [b, *[w @ Vector(q) for q in ((0.245, top + 0.003, 0.176), (0.285, top + 0.0025, 0.205), (0.300, top + 0.0025, 0.250), (0.312, top + 0.003, 0.285), (0.318, top + 0.0145, 0.302),
+                                         (0.322, top - 0.010, 0.3040), (0.330, -0.060, 0.3045), (0.336, -0.110, 0.303), (0.322, -0.148, 0.302), (0.296, -0.152, 0.301), (0.278, -0.118, 0.302), (0.272, -0.060, 0.303), (0.270, -0.012, 0.3035))]]
+    curve = []  # one line all the way, over the edge and up again to the screw it was tied to
+    for k in range(len(way) - 1):
+        a, b_, c_, d = way[max(0, k - 1)], way[k], way[k + 1], way[min(len(way) - 1, k + 2)]
+        for t in (0.0, 0.25, 0.5, 0.75):
+            curve.append(0.5 * ((2 * b_) + (c_ - a) * t + (2 * a - 5 * b_ + 4 * c_ - d) * t * t + (3 * b_ - a - 3 * c_ + d) * t ** 3))
+    p.pipe("wh_web", [*curve, way[-1]], 0.0017, 0.002, 6)
+    head(p, w @ at(0.270, -0.008, 0.300), 0.0045)
+    c, laid = w @ at(-0.62, top, 0.150, 11), []  # the cloth, folded once and dropped, stiff with chalk
+    for sheet, (wide, long, up_) in enumerate(((0.150, 0.185, 0.0016), (0.141, 0.168, 0.0048), (0.066, 0.160, 0.0085))):
+        rows = []
+        for i in range(17):
+            row = []
+            for s in (0, 1):
+                line = []
+                for j in range(13):
+                    u, v = i / 16 - 0.5, j / 12 - 0.5
+                    rim = max(abs(u), abs(v)) * 2
+                    lift = up_ + 0.0035 * (1 + rnd(u * 4 + sheet, v * 4, 3 + sheet)) * (0.4 + rim ** 3) + 0.006 * max(0.0, rnd(u * 2.5, v * 2.5, 9)) * sheet
+                    line.append(c @ Vector(((v + 0.02 * math.sin(u * 9)) * wide - 0.018 * (sheet == 2), lift + 0.0016 * s, (u + 0.015 * math.sin(v * 7 + sheet)) * long)))
+                row += line if s == 0 else line[::-1]
+            rows.append(row)
+        laid.append(rows)
+        skin(p, "wh_quilt_pale", rows, smooth=True)
     return p
 
 
@@ -361,35 +385,79 @@ def roof(name, where, long, kind):
         p.box("wh_frame", where @ at(0, y + 0.026, -0.045), (1.98, 0.008, 0.168), 0)
     for k in {0: (), 1: (1, 3), 2: (2,)}[kind] if long > 6 else ():  # what is left of the blankets
         a, b = long * ways[k], long * ways[k + 1]
-        gone = ("tr", 0.8) if kind == 2 else None
-        fit.quilt(p, where, 0.0, (a + b) / 2, 1.80, b - a - 0.12, 80 + kind * 9 + k, tie=0.80, fat=0.05, mat="wh_quilt_old" if kind == 2 else "wh_quilt", z=-0.105, deep=0.13, fine=3.6, fallen=gone, lining="foil")
+        fit.quilt(p, where, 0.0, (a + b) / 2, 1.80, b - a - 0.12, 80 + kind * 9 + k, tie=0.60, fat=0.07, mat="wh_quilt_old" if kind == 2 else "wh_quilt", z=-0.105, deep=0.13, fine=3.0)
     return p
 
 
 def sock():
-    """The way air came in: a cloth pipe along the roof, on rings. Nothing has blown it up for a hundred years."""
+    """The way air came in: a cloth pipe along the roof, hung from rings. Nothing has blown it up for a hundred years: between two rings it hangs flat, its top fallen in
+    on its bottom, and at the end where the air came out it is open."""
     p = fit.Raw("HouseSock")
-    x, n, k_ = 2.0, 15, 5
-    zs = [-7.72 + 14.6 * k / (n * k_) for k in range(n * k_ + 1)]
-    rings, m = [], 14
+    x, n, k_, m = 2.0, 9, 6, 16
+    zs = [-7.68 + 12.6 * k / (n * k_) for k in range(n * k_ + 1)]
+
+    def middle(z):
+        return Vector((x + 0.03 * math.sin(z * 1.3), roof_at(z) - 0.86, z))
+    rings = []
     for i, z in enumerate(zs):
-        t = (i % k_) / k_
-        limp = math.sin(math.pi * t) ** 0.8
-        wide, high = 0.20 + 0.085 * limp, 0.20 - 0.115 * limp
-        c = Vector((x + 0.02 * math.sin(z * 1.3), roof_at(z) - 0.86 - 0.17 * limp, z))
-        rings.append([c + Vector((wide * math.cos(a) + 0.012 * math.sin(a * 3 + z), high * math.sin(a) * (1.0 if math.sin(a) < 0 else 0.75) + 0.10 * limp * math.cos(a) ** 2, 0)) for a in [j * math.tau / m for j in range(m)]])
-    skin(p, "wh_quilt_old", rings, smooth=True)
+        t, bay = (i % k_) / k_, i // k_
+        limp = math.sin(math.pi * t) ** 0.65
+        down = (0.16 + 0.09 * ((bay * 7) % 5) / 4) * math.sin(math.pi * t) ** 0.9
+        wide, up_, low = 0.200 + 0.075 * limp, 0.200 - 0.150 * limp, 0.200 - 0.125 * limp
+        c = middle(z) + Vector((0, -down, 0))
+        ring = []
+        for a in [j * math.tau / m for j in range(m)]:
+            s = math.sin(a)
+            fold = 0.020 * limp * math.sin(a * 5 + z * 2.1 + bay)
+            ring.append(c + Vector((wide * math.cos(a) + 0.4 * fold, (up_ if s > 0 else low) * s + fold * abs(s) - 0.050 * limp * (1 - math.cos(a) ** 2) * (s > 0), 0)))
+        rings.append(ring)
+    skin(p, "wh_quilt_old", rings, ends=False, smooth=True)
+    skin(p, "shadow", [[middle(zs[-1]) + (q - middle(zs[-1])) * f + Vector((0, 0, -d)) for q in rings[-1]] for f, d in ((0.985, 0.0), (0.93, 0.35))], smooth=True)  # and into its mouth
     for i in range(0, len(zs), k_):
         z = zs[i]
-        c = Vector((x + 0.02 * math.sin(z * 1.3), roof_at(z) - 0.86, z))
+        c = middle(z)
         line = [c + Vector((0.206 * math.cos(a), 0.206 * math.sin(a), 0)) for a in [j * math.tau / 14 for j in range(15)]]
-        p.pipe("wh_steel", line, 0.007, 0.02, 6)
+        p.pipe("wh_steel", line, 0.0085, 0.02, 6)
+        p.box("wh_steel", at(c.x, c.y + 0.222, z), (0.050, 0.030, 0.024), 0.002)
         for s in (-1, 1):
-            p.tube("wh_steel", c + Vector((s * 0.146, 0.146, 0)), Vector((c.x + s * 0.146, roof_at(z) - 0.02, z)), 0.0035, 5)
+            p.tube("wh_steel", c + Vector((s * 0.018, 0.225, 0)), Vector((c.x + s * 0.17, roof_at(z) - 0.02, z)), 0.0045, 6)
     # Where it comes out of the wall, over the door.
-    c = Vector((x + 0.02 * math.sin(-7.72 * 1.3), roof_at(-7.72) - 0.86, -Z))
-    p.lathe("wh_frame", aim(c, c + Vector((0, 0, 1))), [(0.33, -0.12), (0.33, 0.004), (0.225, 0.012), (0.216, 0.030), (0.216, 0.290), (0.205, 0.292)], 26)
-    p.lathe("wh_steel", aim(c, c + Vector((0, 0, 1))), [(0.2165, 0.235), (0.222, 0.237), (0.222, 0.262), (0.2165, 0.264)], 26)
+    c = middle(-7.68)
+    c.z = -Z
+    p.lathe("wh_frame", aim(c, c + Vector((0, 0, 1))), [(0.33, -0.12), (0.33, 0.004), (0.225, 0.012), (0.216, 0.030), (0.216, 0.330), (0.205, 0.332)], 26)
+    p.lathe("wh_steel", aim(c, c + Vector((0, 0, 1))), [(0.2165, 0.275), (0.224, 0.277), (0.224, 0.306), (0.2165, 0.308)], 26)
+    return p
+
+
+def portals():
+    """What the roof hangs on: two frames as deep as an arm is long, up one wall, across, and down the other. They start above the height of anybody's hoop."""
+    p = fit.Raw("HousePortal")
+    mat, foot, deep = "wh_girder", 6.05, 0.36
+    for z in (-4.0, 0.0):
+        top = roof_at(z) - 0.012
+        side_ = [(X, foot, 0.0), (X, foot + 0.35, 0.05), (X, 8.6, 0.24), (X, top - 1.15, 0.36)]
+        outer = [Vector((X + 0.004, y, z)) for _, y, _d in side_]
+        inner = [Vector((X - d, y, z)) for _, y, d in side_]
+        knee = [Vector((X - 0.36 - 0.10, top - 0.78, z)), Vector((X - 0.78, top - deep - 0.10, z)), Vector((X - 1.15, top - deep, z))]
+        for s in (-1, 1):
+            turn = lambda q, s=s: Vector((q.x * s, q.y, q.z))  # noqa: E731
+            line = [turn(q) for q in [*inner, *knee, Vector((0, top - deep, z))]]
+            back = [turn(q) for q in [*outer, Vector((X + 0.004, top - 0.78, z)), Vector((X + 0.004, top, z)), Vector((X - 1.15, top, z)), Vector((0, top, z))]]
+            for a, b, c, d in zip(line, line[1:], back[1:], back):  # its web, in as many plates
+                skin(p, mat, [[q + Vector((0, 0, o)) for q in (a, b, c, d)] for o in (-0.006, 0.006)])
+            band(p, mat, line, (0, 0, 1), 0.150, 0.016)
+            for q, r_ in ((line[3], back[3]), (line[6], back[6])):  # where the leg was made fast to the beam: two plates, back to back, and eight bolts
+                way = (q - r_).normalized()
+                nrm = Vector((0, 0, 1)).cross(way)
+                w = frame_of((q + r_) / 2, way, nrm if nrm.y < 0 or abs(nrm.y) < 0.5 and nrm.x * s < 0 else -nrm)
+                long = (q - r_).length
+                p.box("wh_frame", w, (0.150, long, 0.034), 0.003)
+                for a in (-0.050, 0.050):
+                    for b in range(3):
+                        head(p, w @ at(a, (b - 1) * (long / 2 - 0.05), 0.017), 0.013)
+            for x in (2.0, 4.0):  # stiffeners, on both sides of the web
+                for o in (-1, 1):
+                    p.box(mat, at(s * x, top - deep / 2, z + o * 0.040), (0.010, deep - 0.02, 0.066), 0)
     return p
 
 
@@ -425,7 +493,7 @@ def lamps():
 
 def more():
     return [front(), pen_top(), bars(), gate(), left_behind(), dado(), desk(), roof("HouseRoof", ROOF, SLOPE, 0), roof("HouseRoofB", ROOF, SLOPE, 1), roof("HouseRoofC", ROOF, SLOPE, 2),
-            roof("HouseCrown", CROWN, Z - LEVEL, 0), roof("HouseCrownB", CROWN, Z - LEVEL, 1), sock(), lamps()]
+            roof("HouseCrown", CROWN, Z - LEVEL, 0), roof("HouseCrownB", CROWN, Z - LEVEL, 1), sock(), portals(), lamps()]
 
 
 __all__ = ["CROWN", "ROOF", "SLOPE", "frame_of", "more", "roof_at", "up"]

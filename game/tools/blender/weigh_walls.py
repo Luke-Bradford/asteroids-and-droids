@@ -33,10 +33,10 @@ def proud(p, first, o):
 
 
 def dot(p, w, r=0.008, mat="wh_bolt"):
-    """One flush screw, of next to nothing, for what needs hundreds."""
+    """One flat screw with a socket in its head, of next to nothing, for what needs hundreds."""
     c, first = w @ at(0, 0, 0, 0, FACE), len(p.bm.faces)
-    p.lathe("shadow", c, [(r * 1.75, 0.0004), (r, 0.0004)], 8)
-    p.lathe(mat, c, [(r, 0.0004), (r * 0.86, 0.0026), (0, 0.0034)], 8)
+    p.lathe(mat, c, [(r * 1.5, 0.0003), (r * 1.42, 0.0022), (r * 0.55, 0.0024)], 9)
+    p.lathe("shadow", c, [(r * 0.55, 0.0024), (0, 0.0024)], 6)  # where its key goes
     proud(p, first, w @ Vector((0, 0, -r)))
 
 
@@ -237,65 +237,98 @@ def strapped(p, w, seed, long=1.1, second=0.75):
         turn = q.uniform(0, 3)
         band(p, "wh_web", pts, lambda k, t=turn, s=s: w.to_3x3() @ Vector((math.cos(0.5 * math.sin(k * 0.3 + t)), 0, 0.6 * math.sin(k * 0.24 + t))), 0.046)
         if s > 0:
-            loft(p, "wh_steel", w @ at(c.x + 0.036, c.y - l - 0.02, 0.012, 0, 0, 6), [(0.066, 0.078, 0.008, -0.006), (0.066, 0.078, 0.008, 0.006)], n=2)
+            loft(p, "wh_frame", w @ at(c.x + 0.036, c.y - l - 0.02, 0.012, 0, 0, 6), [(0.066, 0.078, 0.008, -0.006), (0.066, 0.078, 0.008, 0.006)], n=2)
             p.box("shadow", w @ at(c.x + 0.036, c.y - l - 0.03, 0.0185, 0, 0, 6), (0.046, 0.016, 0.001), 0)
+        else:  # its end has come undone
+            e, d = pts[-1], w.to_3x3()
+            for f in range(9):
+                u = (f - 4) / 4
+                band(p, "wh_web", [e + d @ Vector((u * 0.020, 0.004, 0)), e + d @ Vector((u * 0.023 + q.gauss(0, 0.002), -0.014, q.gauss(0, 0.002))), e + d @ Vector((u * 0.027 + q.gauss(0, 0.005), -q.uniform(0.022, 0.050), 0.003 + q.gauss(0, 0.004)))], d @ Vector((1, 0, 0)), 0.0030, 0.0014)
 
 
 # --- what loads struck ------------------------------------------------------------------------------------------
 
-def batten(p, w, x0, x1, y, seed, chew=0.4, mat="wh_batten", high=0.150, front=0.030, thick=0.046, step=0.10, load=1.25, turn=0.0):
-    """One plank of the cheap stuff they cast for it, screwed to the frames so that a crate strikes it and not the wall. Its edges go first, and most at the
-    height where most was struck."""
-    n = max(4, round((x1 - x0) / step))
-    q, c = random.Random(seed), 0.007
-    hit = chew * (0.35 + 0.9 * math.exp(-((y - load) / 0.45) ** 2))
-    rings = []
-    for i in range(n + 1):
-        t = i / n
-        x = x0 + (x1 - x0) * t
-        a, b = (max(0.0, rnd(x * 2.6, y * 9 + k, seed) * 3.2 - 0.62) for k in (0, 1))
-        if q.random() < 0.09 * hit:
-            a += 0.7
-        a, b = min(1.0, a * hit) * 0.030, min(1.0, b * hit) * 0.026
-        f = front - 0.004 * hit * max(0.0, rnd(x * 2.2, y * 5, seed + 9))
-        lean = math.tan(math.radians(turn)) * (x - (x0 + x1) / 2)
-        h = high / 2
-        rings.append([w @ Vector((x, y + lean + v, z)) for v, z in ((-h, front - thick), (h, front - thick), (h, f - c - a), (h - c - a * 0.8, f), (-h + c + b * 0.8, f), (-h, f - c - b))])
+def batten(p, w, x0, x1, y, seed, chew=0.4, mat="wh_batten", high=0.195, front=0.032, thick=0.060, load=0.95, turn=0.0, held=(0, 1)):
+    """One plank of the cheap stuff they cast for it, screwed to the frames so that a crate strikes it and not the wall. A corner takes a bite out of its edge, sharp
+    at both ends; most were struck at `load`. `turn`: how far it has dropped about the bolts it still has, those at the ends named in `held`."""
+    q, c = random.Random(seed), 0.006
+    hit = chew * (0.35 + 0.9 * math.exp(-((y - load) / 0.40) ** 2))
+    bites, x = [], x0 + 0.20
+    while x < x1 - 0.20:
+        x += q.expovariate(5.5 * hit + 0.01)
+        bites.append((x, q.uniform(0.012, 0.055), q.uniform(0.006, 0.024) * (0.6 + hit), q.choice((-1, 1, 1))))
+        x += 0.12
+    xs = {x0, x1, *[x0 + (x1 - x0) * k / 6 for k in range(1, 6)]}
+    for x, long, _deep, _s in bites:
+        xs |= {x - long, x - long * 0.55, x + long * 0.3, x + long}
+    xs, rings, h = sorted(v for v in xs if x0 <= v <= x1), [], high / 2
+    pin = w @ at(x0 + 0.075, y, 0) @ at(0, 0, 0, 0, 0, turn)
+
+    def on(x, v, z):
+        return pin @ Vector((x - x0 - 0.075, v, z))
+    for x in xs:
+        cut = [0.0, 0.0]
+        for at_, long, deep, s in bites:
+            if x - 1e-6 <= at_ + long * 0.31 and x + 1e-6 >= at_ - long * 0.56:
+                cut[s > 0] = max(cut[s > 0], deep)
+        b, a = cut
+        f = front - 0.0035 * hit * max(0.0, rnd(x * 2.2, y * 5, seed + 9))
+        rings.append([on(x, v, z) for v, z in ((-h + b * 0.5, front - thick), (h - a * 0.5, front - thick), (h - a * 0.7, f - c - a * 0.8), (h - c - a, f), (-h + c + b, f), (-h + b * 0.7, f - c - b * 0.8))])
     skin(p, mat, rings)
-    for x in (x0 + 0.075, x1 - 0.075):
+    for k, x in enumerate((x0 + 0.075, x1 - 0.075)):
         for s in (-1, 1):
-            dot(p, w @ at(x, y + math.tan(math.radians(turn)) * (x - (x0 + x1) / 2) + s * 0.040, front + 0.0006), 0.0125)
+            if k in held:
+                dot(p, pin @ at(x - x0 - 0.075, s * 0.055, front + 0.0006), 0.0125)
+            else:
+                p.lathe("shadow", pin @ at(x - x0 - 0.075, s * 0.055, front + 0.0008, 0, FACE), [(0.0085, 0), (0, 0)], 9)
 
 
-def battens(p, w, x0, x1, seed, chew=0.4, new=(), out=(), loose=None):
-    """A bay of them, seven high, with the plate dark behind the gaps."""
-    backing(p, w, x0 + 0.01, x1 - 0.01, 0.10, LINED - 0.05, "wh_back", -DEEP, 0.4, seed)
+ROWS = (0.315, 0.575, 0.870, 1.120, 1.425)  # by eye, and closest where a crate's middle goes by
+
+
+def battens(p, w, x0, x1, seed, chew=0.4, new=(), out=(), split=None, dropped=None):
+    """Five of them, no higher than a load strikes, the plate dark behind the gaps; over them the wall's own sheet. `split`: which was broken in two. `dropped`: which
+    hangs by the bolts of one end, over the place where the next was."""
+    top = 1.60
+    backing(p, w, x0 + 0.01, x1 - 0.01, 0.10, top + 0.05, "wh_back", -DEEP, 0.4, seed)
     q = random.Random(seed)
-    for k in range(9):
-        y = 0.300 + 0.262 * k
+    for k, y in enumerate(ROWS):
+        y += q.uniform(-0.018, 0.018)
         if k in out:
             for x in (x0 + 0.075, x1 - 0.075):  # the clip it was on, and nothing on it
                 p.box("wh_frame", w @ at(x, y, -0.012), (0.055, 0.17, 0.010), 0.002)
                 for s in (-1, 1):
-                    p.lathe("shadow", w @ at(x, y + s * 0.040, -0.0068, 0, FACE), [(0.0105, 0), (0, 0)], 9)
+                    p.lathe("shadow", w @ at(x, y + s * 0.055, -0.0062, 0, FACE), [(0.0105, 0), (0, 0)], 9)
             continue
-        batten(p, w, x0 + 0.006, x1 - 0.006, y + q.uniform(-0.004, 0.004), seed * 31 + k, 0.10 if k in new else chew, "wh_batten_new" if k in new else "wh_batten", turn=loose[1] if loose and loose[0] == k else 0.0)
+        mat, hit = ("wh_batten_new", 0.08) if k in new else ("wh_batten", chew)
+        if k == split:
+            m = x0 + (x1 - x0) * 0.58
+            batten(p, w, x0 + 0.006, m - 0.012, y, seed * 31 + k, hit, mat, turn=-1.7, held=(0,))
+            batten(p, w, m + 0.016, x1 - 0.006, y, seed * 31 + k + 50, hit, mat, held=(1,))
+            for s, a in ((-1, 2), (0, -3), (1, 4)):  # where it tore: splinters of it across the break
+                p.box(mat, w @ at(m, y + s * 0.050, 0.006, 0, 0, a), (0.075, 0.012 + 0.006 * (s + 1), 0.018), 0.002)
+        else:
+            batten(p, w, x0 + 0.006, x1 - 0.006, y, seed * 31 + k, hit, mat, turn=-7.5 if k == dropped else 0.0, held=(0,) if k == dropped else (0, 1))
     for x in (x0, x1):  # and what they are screwed to
-        p.box("wh_frame", w @ at(x, 1.32, -0.024), (0.26, 2.36, 0.012), 0)
+        p.box("wh_frame", w @ at(x, (0.14 + top) / 2, -0.024), (0.26, top - 0.14, 0.012), 0)
+    p.box("wh_strip", w @ at((x0 + x1) / 2, top - 0.004, -0.008), (x1 - x0 - 0.01, 0.030, 0.030), 0.003)
+    return sheets(p, w, x0, x1, seed + 500, foot=top + 0.012)
 
 
 # --- the wall by which hands went ---------------------------------------------------------------------------------
 
 def kick(p, w, x0, x1, seed):
-    """A foot of rubber against what is dragged past, in lengths, torn at its top here and there."""
-    n = max(2, round((x1 - x0) / 0.16))
+    """A strip of plate at the foot of a wall, against what is dragged past: bolted, and beaten in here and there."""
+    n = max(2, round((x1 - x0) / 0.25))
     rows = []
     for i in range(n + 1):
         x = x0 + (x1 - x0) * i / n
-        torn = 0.022 * max(0.0, rnd(x * 2.1, 3, seed) - 0.28) * 3
-        out = 0.004 + 0.003 * rnd(x * 1.6, 8, seed)
-        rows.append([w @ Vector((x, y, z)) for y, z in ((0.004, -0.020), (0.004, out + 0.004), (0.024, out + 0.002), (KICK - 0.012 - torn, out), (KICK - torn, out - 0.006), (KICK - torn, -0.020))])
-    skin(p, "wh_kick", rows)
+        out = 0.007 - 0.005 * max(0.0, rnd(x * 1.9, 8, seed) * 2.0 - 0.25) * min(1.0, i, n - i)
+        rows.append([w @ Vector((x, y, z)) for y, z in ((0.004, -0.020), (0.004, out), (KICK - 0.004, out), (KICK, out - 0.004), (KICK, -0.020))])
+    skin(p, "wh_kickplate", rows)
+    m = max(1, round((x1 - x0) / 0.5))
+    for k in range(m):
+        head(p, w @ at(x0 + (x1 - x0) * (k + 0.5) / m, KICK * 0.55, 0.0062), 0.0085)
 
 
 def cover(p, w, x, y0, y1, seed=0, gone=()):
@@ -350,7 +383,7 @@ def wires(p, w, x, y0, y1, bends):
     for k in range(int((y1 - y0 - 0.1) / 0.4) + 1):
         p.box("wh_rail", w @ at(x, y0 + 0.2 + 0.4 * k, -0.088), (0.25, 0.026, 0.012), 0.002)
     n = len(bends) - 1
-    fit.loom(p, [w @ Vector((x + b, y0 + (y1 - y0) * k / n, -0.066 + 0.002 * (0 < k < n))) for k, b in enumerate(bends)], 6, 7, spread=0.070, sizes=(0.007, 0.013), mats=("cable", "cable_pale", "cable"), tie=0.8, sides=7, step=0.5)
+    fit.loom(p, [w @ Vector((x + b, y0 + (y1 - y0) * k / n, -0.066 + 0.002 * (0 < k < n))) for k, b in enumerate(bends)], 11, 7, spread=0.100, sizes=(0.009, 0.019), mats=("cable", "cable", "cable_pale", "cable"), tie=0.8, sides=7, step=0.5)
 
 
 def number(p, w, x, n):
@@ -412,7 +445,9 @@ def shaker(p, w, x, y):
     p.box("wh_steel", v @ at(0.0, -0.215, 0.016, 0, 0, 14), (0.020, 0.160, 0.008), 0.002)
     loft(p, "gate_grip", v @ at(-0.034, -0.142, 0.022, 0, -90, 0) @ at(0, 0, 0, 0, 0, 0), [(0.026, 0.020, 0.008, 0.0), (0.034, 0.026, 0.011, 0.014), (0.034, 0.026, 0.011, 0.078), (0.024, 0.018, 0.008, 0.090)], n=3)
     for s in (-1, 1):  # a finger to either cradle
-        p.box("wh_steel", v @ at(s * 0.112, -0.262, -0.030), (0.110, 0.020, 0.012), 0.002)
+        p.box("wh_steel", v @ at(s * 0.085, -0.262, -0.030), (0.056, 0.020, 0.012), 0.002)
+        p.box("wh_steel", v @ at(s * 0.110, -0.254, -0.030, 0, 0, -s * 35), (0.006, 0.034, 0.012), 0.001)  # lifted, as it was left
+        p.box("wh_strip", v @ at(s * 0.156, -0.262, -0.040), (0.026, 0.026, 0.020), 0.002)  # and what it takes hold of, on the cradle
     mark(p, v @ at(-0.02, high / 2 + 0.17, 0.0), "shake", 0.17)
 
 
@@ -428,7 +463,7 @@ def left(p):
     rods run along it."""
     w = at(X, 0, 0, -90)  # along it, x is z of the house
     n = 1
-    battens(p, w, -8 + 0.0, -6, 11, 0.75, new=(2, 5), out=(7,), loose=(3, 0.7))
+    battens(p, w, -8 + 0.0, -6, 11, 0.95, new=(3,), split=2)
     on = sheets(p, w, -6, -4, 12, ("y", 1.21), ("wh_sheet_low", "wh_sheet"), [(-5.3, 0.62, 0.10, 0.010), (-4.5, 0.70, 0.07, 0.008), (-4.75, 0.55, 0.14, 0.012)])
     laid_on(p, w, "load1", -5.0, 0.80, 0.24, on, 0.6, 12)
     laid_on(p, w, "scrape2", -4.7, 0.62, 0.20, on, -3)
@@ -451,7 +486,6 @@ def left(p):
     on = sheets(p, w, 2, 4, 18, ("y", 1.7), ("wh_sheet_low", "wh_sheet"), [(3.2, 0.7, 0.12, 0.010)])
     on = sheets(p, w, 4, 6, 19, None, ("wh_sheet", "wh_sheet"), [(5.3, 0.5, 0.16, 0.014), (4.6, 0.8, 0.07, 0.008)], much=0.003)
     laid_on(p, w, "load1", 5.1, 0.56, 0.24, on, 1.0, 12)
-    laid_on(p, w, "fives1", 4.75, 1.62, 0.42, on, -1.0)
     on = sheets(p, w, 6, 8, 20, ("x", 7.1), ("wh_sheet", "wh_sheet_new"), [(6.6, 0.4, 0.10, 0.008)])
     for x in (-6, -4, 4, 6):
         cover(p, w, x, KICK + 0.016, LINED - 0.066, 1, (3,) if x == -4 else ())
@@ -466,7 +500,7 @@ def left(p):
     for k in range(5):
         x = -8 + 2 * k
         stow(p, w, x, x + 2, 40 + k)
-        number(p, w @ at(0, 0, -DEEP), x + 1.0, k + 1)
+        number(p, w @ at(0, 0, -DEEP), x + (0.62 if k == 3 else 1.0), k + 1)
         if k != 1:
             stringer(p, w, x, x + 2, 4.46)
     for x in (-8 + 0.06, -6, -4, -2, 0, 2 - 0.0615):
@@ -486,11 +520,11 @@ def left(p):
 def right(p):
     """The other, x = -7: where the big lots stood stacked and strapped. Along it, x is the other way about: 7 by the door, -8 at the window."""
     w = at(-X, 0, 0, 90)
-    battens(p, w, 6, 8, 31, 0.55, new=(6,), out=(1,))
+    battens(p, w, 6, 8, 31, 0.80, out=(0,), dropped=1)
     on = sheets(p, w, 4, 6, 32, ("y", 0.74), ("wh_sheet_low", "wh_sheet"), [(4.6, 0.55, 0.10, 0.010), (5.4, 0.48, 0.13, 0.012)])
     laid_on(p, w, "load2", 5.1, 0.55, 0.22, on, 0.4, 12)
     laid_on(p, w, "paid", 5.0, 1.35, 0.62, on)
-    battens(p, w, 2, 4, 33, 0.65, new=(0, 1, 8), loose=(4, -0.6))
+    battens(p, w, 2, 4, 33, 0.85, new=(0, 2))
     # Opened, for the wires to the lamps, and never shut.
     panel(p, "wh_sheet", w, 0.0035, 1.9965, KICK + 0.0135, 0.86, 34, [(1.3, 0.5, 0.12, 0.009)])
     p.box("shadow", w @ at(1.0, 0.5, -0.034), (1.98, 0.74, 0.006), 0)
@@ -507,8 +541,8 @@ def right(p):
     # Nobody came here.
     on = sheets(p, w, -2, 0, 35, None, ("wh_sheet", "wh_sheet"))
     # The pen: goods to the roof in this corner.
-    battens(p, w, -4, -2, 36, 0.45, new=(4,))
-    battens(p, w, -6, -4, 37, 0.50, out=(6,), loose=(5, 0.5))
+    battens(p, w, -4, -2, 36, 0.55, new=(4,))
+    battens(p, w, -6, -4, 37, 0.65, out=(3,))
     on = sheets(p, w, -8, -6, 38, ("y", 1.21), ("wh_sheet", "wh_sheet"), [(-7.0, 0.8, 0.14, 0.008)])
     laid_on(p, w, "fives2", -6.75, 1.62, 0.40, on, 1.5)
     laid_on(p, w, "backs", -7.05, 0.66, 0.56, on, 0, 8)
@@ -523,7 +557,7 @@ def right(p):
     for k in range(5):
         x = -2 + 2 * k
         stow(p, w, x, x + 2, 70 + k)
-        number(p, w @ at(0, 0, -DEEP), x + 1.0, 13 - k)
+        number(p, w @ at(0, 0, -DEEP), x + (0.70 if k == 0 else 1.0), 13 - k)
         if k != 2:
             stringer(p, w, x, x + 2, 4.46)
     for x in (-2 + 0.0615, 0, 2, 4, 6, 8 - 0.06):
@@ -579,6 +613,32 @@ def by_door(p):
         band(p, "wh_web", [c @ Vector((s * (0.004 + 0.030 * min(1, t * 2.5)) + 0.008 * math.sin(t * 5), 0.006 - l * t, 0.004 * math.sin(t * 6 + s) - 0.012 * min(1, t * 3))) for t in [k / 10 for k in range(11)]], lambda k: b.to_3x3() @ Vector((0.8, 0, 0.4)), 0.040)
 
 
+def bunk(p, w):
+    """Folded up against the wall and strapped: some lots took three weeks. One sees what it lies on, its two legs, and the edge of a pad worn flat."""
+    wide, high = 1.86, 0.62
+    p.box("wh_back", w @ at(0, high / 2, 0.060), (wide - 0.03, high - 0.03, 0.006), 0)
+    for a, b, c, d in ((0, 0.018, wide, 0.036), (0, high - 0.018, wide, 0.036), (-wide / 2 + 0.018, high / 2, 0.036, high - 0.07), (wide / 2 - 0.018, high / 2, 0.036, high - 0.07), (-0.31, high / 2, 0.036, high - 0.07), (0.31, high / 2, 0.036, high - 0.07)):
+        p.box("wh_strip", w @ at(a, b, 0.066), (c, d, 0.026), 0.004)
+    p.pipe("wh_pipe", [w @ Vector(q) for q in ((-0.78, 0.055, 0.090), (-0.78, 0.47, 0.090), (0.78, 0.47, 0.090), (0.78, 0.055, 0.090))], 0.0105, 0.05, 9)  # its legs, a loop that swings out
+    for x in (-0.78, 0.78):
+        p.box("wh_steel", w @ at(x, 0.055, 0.084), (0.050, 0.060, 0.014), 0.002)
+    for x in (-0.66, 0.66):  # what it turns on
+        p.box("wh_frame", w @ at(x, -0.030, 0.004), (0.090, 0.090, 0.008), 0.002)
+        p.lathe("wh_steel", w @ at(x, 0.002, 0.030, 0, 0, 90), [(0, -0.045), (0.011, -0.045), (0.011, 0.045), (0, 0.045)], 10)
+        for s in (-1, 1):
+            head(p, w @ at(x + s * 0.026, -0.052, 0.008), 0.007)
+    rows = []  # the pad, squeezed between it and the wall
+    for i in range(25):
+        x = (i / 24 - 0.5) * (wide - 0.10)
+        up_ = high + 0.030 + 0.016 * rnd(x * 3, 1, 5) - 0.030 * (abs(x) / (wide / 2)) ** 8
+        rows.append([w @ Vector((x, y, z)) for y, z in ((high - 0.10, 0.010), (high - 0.10, 0.052), (up_ - 0.012, 0.054), (up_, 0.044), (up_ + 0.002, 0.026), (up_ - 0.010, 0.012))])
+    skin(p, "wh_quilt_old", rows, smooth=True)
+    for x in (-0.52, 0.52):  # two straps, over it from the wall and made fast below
+        band(p, "wh_web", [w @ Vector(q) for q in ((x, high + 0.10, 0.004), (x, high + 0.045, 0.030), (x, high + 0.004, 0.0845), (x, high * 0.5, 0.0850), (x + 0.004, 0.10, 0.0850), (x + 0.010, 0.02, 0.088), (x + 0.012, -0.10, 0.086))], (1, 0, 0), 0.040, 0.004)
+        loft(p, "wh_frame", w @ at(x, high * 0.62, 0.084), [(0.056, 0.064, 0.008, 0.0), (0.056, 0.064, 0.008, 0.010)], n=2)
+        p.box("wh_steel", w @ at(x, high + 0.105, 0.006), (0.070, 0.040, 0.010), 0.002)
+
+
 def far(p):
     """The wall the goods' minders sat against: under the window, inside the pen. Along it, x is the house's the other way about."""
     w = at(0, 0, Z, 180)
@@ -593,8 +653,8 @@ def far(p):
         cover(p, w, x, KICK + 0.016, LINED - 0.066, 4, (5,) if x == 1 else ())
     laid_on(p, w, "backs", -2.0 + 0.1, 0.62, 0.56, backs[2], 0, 8)
     laid_on(p, w, "backs", 2.1, 0.66, 0.56, backs[4], 0, 8)
+    bunk(p, w @ at(-4.0, 0.42, 0))
     laid_on(p, w, "fives1", 2.35, 1.62, 0.42, backs[4], 1.0)
-    laid_on(p, w, "fives2", -2.55, 1.66, 0.38, backs[2], -2.0)
     mark(p, w @ at(4.72, 1.55, 0), "bolt", 0.17)
     laid_on(p, w, "grease2", 5.2, 0.95, 0.42, backs[6])
 
@@ -617,14 +677,16 @@ def upper(name, kind):
     w = at()
     backing(p, w, -1, 1, STOWED, TOP + 0.02, "wh_back", -DEEP, 0.40, kind + 3)
     rib(p, w, -1, STOWED, TOP, splice=5.62 if kind % 2 else 6.95)
-    for y in {0: (6.42, 9.42), 1: (6.42, 9.42), 2: (7.92,), 3: (6.42, 7.92, 9.42), 4: (6.42, 7.92, 9.42)}[kind]:
+    for y in {0: (6.42, 9.42), 1: (6.42, 9.42), 2: (7.92,), 3: (6.42, 7.92, 9.42), 4: (6.42, 7.92, 9.42), 5: (6.42, 7.92, 9.42)}[kind]:
         stringer(p, w, -1, 1, y)
     if kind == 1:  # one long one
-        fit.quilt(p, w, 0.0, 7.92, 1.84, 2.86, 61, tie=0.70, fat=0.050, mat="wh_quilt", z=-0.108, deep=DEEP, fine=2.6)
+        fit.quilt(p, w, 0.0, 7.92, 1.84, 2.86, 61, tie=0.46, fat=0.075, mat="wh_quilt", z=-0.108, deep=DEEP, fine=2.6)
+    if kind == 5:  # the one that has come down
+        fit.quilt(p, w, 0.0, 8.67, 1.84, 1.38, 77, tie=0.46, fat=0.070, mat="wh_quilt_old", z=-0.108, deep=DEEP, fine=1.7, fallen=("tl", 1.05), lining="foil", slack=1.25)
     if kind == 4:
-        fit.quilt(p, w, 0.0, 8.67, 1.84, 1.38, 74, tie=0.62, fat=0.050, mat="wh_quilt_old", z=-0.108, deep=DEEP, fine=2.4, fallen=("tr", 0.62), lining="foil")
+        fit.quilt(p, w, 0.0, 8.67, 1.84, 1.38, 74, tie=0.46, fat=0.070, mat="wh_quilt_old", z=-0.108, deep=DEEP, fine=2.4)
     if kind == 2:  # mended from inside, twice, in two different years
-        for x, y, a, b, turn, m in ((-0.30, 5.62, 0.78, 0.56, 1.2, "wh_sheet"), (0.42, 7.12, 0.52, 0.70, -0.8, "wh_girder")):
+        for x, y, a, b, turn, m in ((-0.30, 5.62, 0.78, 0.56, 1.2, "wh_girder"), (0.42, 7.12, 0.52, 0.70, -0.8, "wh_frame")):
             c = w @ at(x, y, -DEEP + 0.008, 0, 0, turn)
             shell(p, m, c, (a, b, 0.008), 0.035, 0.002)
             for i in range(-1, 2):
