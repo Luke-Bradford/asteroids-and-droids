@@ -7,8 +7,8 @@ uniform sampler2D folds : repeat_disable, filter_linear_mipmap_anisotropic; // h
 uniform sampler2D split : repeat_enable, filter_linear_mipmap_anisotropic;  // how a torn lip leans; how far it is open; scorched beside it
 uniform sampler2D digits : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform float loose = 0.0;                // gathered round something: it lies as it is drawn, and is on no page
-uniform vec3 burnt = vec3(0.205, 0.112, 0.050);
-uniform vec3 tanned = vec3(0.42, 0.285, 0.155);
+uniform vec3 burnt = vec3(0.196, 0.116, 0.058);
+uniform vec3 tanned = vec3(0.425, 0.300, 0.175);
 uniform sampler2D letters : repeat_disable, filter_linear_mipmap_anisotropic; 
 const vec4 NAME_ON = vec4(0.0, 0.212891, 0.625244, 0.100342); // her name on the sheet that tools/marks.py draws: "name" in assets/marks/parasol_deck.json
 const vec4 NAME = vec4(-6.87, 2.26, 5.73, 0.92);       // and on the ward: from which z, how high its top is, how long, how tall
@@ -48,13 +48,14 @@ void fragment() {
 	// What the light did.
 	float sun = baked(here, vec3(0.0, 1.0, 0.0), mix(w.b, 0.0, loose), (fine.b - 0.35) * 0.010) * mix(1.0, smoothstep(-0.3, 0.7, flat_.y), loose);
 	// A wall had only what the ground threw at it, and what grazed it: most low down, and on whatever bellies out.
-	sun = mix(sun, step(20.0, length(here.xz)) * clamp(0.30 + 0.55 * exp(-here.y / 0.7) - clamp(slope.y, -0.8, 0.8) * 0.20 + (far.b - 0.35) * 0.5, 0.0, 0.85), stands);
+	sun = mix(sun, step(20.0, length(here.xz)) * clamp(0.62 + 0.20 * exp(-here.y / 0.7) - clamp(slope.y, -0.8, 0.8) * 0.12 + (far.b - 0.35) * 0.10 + (lot.y - 0.5) * 0.12, 0.0, 0.85), stands);
 	float lean = length(slope); float hid = clamp((1.0 - see) * 1.15 + lean * 0.34 + m.a * 0.12 - 0.16, 0.0, 1.0); // a crease that stands on edge had half as much, and the bottom of one none
 	float took = sun * (1.0 - mix(0.13, 0.20, stands) * hid * (1.0 - patch_)) * mix(1.0, 0.62, patch_ * step(0.4, lot.y));
-	float wide = mix(0.86, 1.10, lot.x) * mix(0.90, 1.10, far.b + 0.15);
+	vec2 its = lot2(number + 71.0); took *= 1.0 - 0.80 * step(its.x, 0.045) * (1.0 - stands) * (1.0 - loose); // a few were changed late, and have had ten years of it and not a hundred
+	float wide = mix(0.80, 1.16, lot.x) * mix(0.93, 1.07, far.b + 0.15); float bleak = (its.y - 0.5) * mix(0.78, 0.35, stands); // no two bolts of cloth were coated alike, and they went their own ways
 	vec3 white = colour * mix(vec3(1.0), scan, grain) * mix(0.93, 1.03, lot.x) * mix(vec3(1.0), vec3(1.0, 0.975, 0.925), lot.y * 0.8) * (1.0 - 0.07 * hem);
 	white *= 1.0 - 0.17 * m.a * smoothstep(0.2, 0.7, near.b + 0.2); // in a hundred years with no air what came off boots went no further than the next crease
-	vec3 brown = mix(tanned, burnt, clamp(took * 1.5 - 0.42 + (far.b - 0.35) * 0.7 + (near.a - 0.35) * 0.35 + (proud - 0.5) * 0.7, 0.0, 1.0)) * mix(vec3(1.0), scan, min(1.0, grain * 1.4)) * wide;
+	vec3 brown = mix(tanned, burnt, clamp(took * 1.5 - 0.50 + bleak + (far.b - 0.35) * 0.45 * (1.0 - 0.7 * stands) + (near.a - 0.35) * 0.30 * (1.0 - 0.7 * stands) + (proud - 0.5) * 0.8, 0.0, 1.0)) * mix(vec3(1.0), scan, min(1.0, grain * 1.4)) * wide;
 	brown = mix(brown, brown * vec3(0.72, 0.66, 0.60), hem * 0.55);
 	vec3 col = mix(white, brown, smoothstep(0.0, 0.34, took)); float r = mix(rough, rough * 0.97, took); float me = 0.0;
 
@@ -82,14 +83,14 @@ void fragment() {
 	// Torn: it went where it was tightest, along its threads, and each panel by itself.
 	float thin = clamp(1.0 - m.r * 2.0 - m.g - patch_, 0.0, 1.0) * (1.0 - loose) * step(0.0, number);
 	vec2 turned = vec2(lot.x > 0.5 ? -1.0 : 1.0, lot.y > 0.5 ? -1.0 : 1.0); vec2 s = on * turned / 2.4 + 0.5; vec2 sx = dFdx(UV2) * 2.0 * turned; vec2 sy = dFdy(UV2) * 2.0 * turned; // each panel has it another way about, for its rows of stitches are the same both ways
-	vec4 k = textureGrad(split, s, sx, sy); float much = smoothstep(0.90, 1.0, sun) * (1.0 - stands) * thin * smoothstep(0.18, 0.46, t.g * 0.72 + lot2(number + 40.0).y * 0.34) * (1.0 - 0.55 * hem);
+	vec4 k = textureGrad(split, s, sx, sy); float much = smoothstep(0.90, 1.0, sun) * (1.0 - stands) * thin * step(0.35, its.x + its.y) * smoothstep(0.80, 0.90, lot2(number + 40.0).y + t.g * 0.10) * (1.0 - 0.35 * hem);
 	float gap = 0.5 + 0.16 * (1.0 - much); float soft_ = clamp(px / 0.008, 0.02, 0.5); float open_ = smoothstep(gap - soft_, gap + soft_, k.b + (fine.a - 0.35) * 0.10) * step(0.05, much);
 	slope += (k.rg - 0.5) * 2.0 * turned * much * 1.7 * (1.0 - open_); float lip = smoothstep(gap - 0.42, gap - 0.10, k.b) * (1.0 - open_) * much; col *= 1.0 - 0.50 * k.a * much * (1.0 - open_); col = mix(col, tanned * 0.62, lip * 0.6); // it has frayed, and a thread catches the light
 	float rim = smoothstep(gap, gap + 0.42, k.b); // the sheet under it lies a finger down in the dark, and where the tear is widest something of the sky over it comes back
-	float glint = smoothstep(0.55, 0.95, rim) * smoothstep(0.44, 0.60, near.b * 0.6 + fine.b * 0.5);
+	float glint = smoothstep(0.40, 0.85, rim) * smoothstep(0.34, 0.52, near.b * 0.6 + fine.b * 0.5);
 	col = mix(col, mix(vec3(0.030, 0.024, 0.018), vec3(0.42, 0.415, 0.40), glint), open_); me = mix(me, 0.86 * glint, open_); r = mix(r, 0.30 + 0.16 * near.b, open_); see = mix(see, 0.12 + 0.60 * rim * glint, open_); slope = mix(slope, (vec2(near.b, near.a) - 0.35) * 0.5, open_);
 
-	col *= 1.0 - 0.17 * struck(here) * smoothstep(0.2, 0.8, took) * (1.0 - stands); // an eye that has stopped down for white cloth still sees that this is brown
+	col *= 1.0 - 0.27 * struck(here) * smoothstep(0.2, 0.8, took) * (1.0 - stands); // an eye that has stopped down for white cloth still sees that this is brown
 	float close = smoothstep(0.0075, 0.0010, px) * (1.0 - open_) * fine_; // near to, one sees the threads, and that no two took the dirt alike
 	slope += weave.xy * vec2(-1.0, 1.0) * bump * 0.9 * close * (1.0 - 0.75 * stands); float nap = dot(textureGrad(diff, u * 0.62 + 0.17, ux * 0.62, uy * 0.62).rgb / max(mean, vec3(0.004)), vec3(0.333));
 	col *= clamp(1.0 + close * (1.0 + 0.8 * struck(here)) * ((dot(scan, vec3(0.333)) - 1.0) * 1.45 * (1.0 - 0.7 * stands) + (nap - 1.0) * 0.55 * (1.0 - 0.6 * stands) + (fine.a - 0.35) * 0.52 + (fine.b - 0.35) * 0.42 + (near.a - 0.35) * 0.14), 0.55, 1.3);

@@ -939,19 +939,19 @@ def trolley():
     return p.done()
 
 
-WAIST = 0.13  # how far a strap pulls a pile together
+WAIST, PULL = 0.060, 0.034  # how far a strap pulls a pile together, down and in
 
 
-def drawn_in(x, y, z, off):
-    """Where a point of a pile goes when a strap is pulled tight round it at `off`."""
-    g = math.exp(-((x - off) / 0.085) ** 2)
-    return Vector((x, y * (1 - WAIST * g), z * (1 - 0.055 * g)))
+def drawn_in(x, y, z, offs):
+    """Where a point of a pile goes when straps are pulled tight round it at `offs`."""
+    g = max(math.exp(-((x - off) / 0.050) ** 2) for off in offs)
+    return Vector((x, y * (1 - WAIST * g), z * (1 - PULL * g)))
 
 
 def strapped(p, where, d, h, off=0.0):
     """A strap round a pile of folded things, d deep and h high, in one length from under its front over the top to under its back: `where` is the middle
     of its foot. Nothing here is held by its weight."""
-    b, h = d / 2 * (1 - 0.055) + 0.010, h * (1 - WAIST) + 0.004
+    b, h = d / 2 * (1 - PULL) + 0.010, h * (1 - WAIST) + 0.004
     tape(p, where, off, 0.044, [(-0.004, b - 0.02), (0.006, b), (h * 0.5, b + 0.002), (h - 0.020, b - 0.001), (h - 0.004, b - 0.014), (h + 0.002, b - 0.036), (h + 0.004, 0.0), (h + 0.002, -b + 0.036), (h - 0.004, -b + 0.014), (h - 0.020, -b + 0.001), (h * 0.5, -b - 0.002), (0.006, -b), (-0.004, -b + 0.02)], 0.003)
     c = where @ at(off, max(0.07, h * 0.55), b + 0.009)
     shell(p, "para_dark", c, (0.060, 0.044, 0.010), 0.006, 0.002)
@@ -961,20 +961,22 @@ def strapped(p, where, d, h, off=0.0):
 
 def fold(p, foot, y0, w, d, h, mat, seed, off, open_=False, shift=(0.0, 0.0, 0.0)):
     """A blanket folded in half and in half again: two layers one round the other, folded at the front and with its four hems at the back, or the other
-    way about if `open_`. At its ends one sees how they lie. Its middle over `foot`, y0 up the pile, drawn in with the pile by the strap at `off`."""
+    way about if `open_`. At its ends one sees how they lie. Its middle over `foot`, y0 up the pile, drawn in with the pile by the straps at `off`."""
     q, push = random.Random(seed * 13 + 5), Vector((seed * 2.9, seed * 0.7, 0))
     turn, hem = -1 if open_ else 1, 0.026
-    xs = sorted({-w / 2, -w / 2 + 0.05, -w / 4, *((off - 0.075, off, off + 0.075) if abs(off) < w / 2 else (0.0,)), w / 4, w / 2 - 0.05, w / 2})
+    offs = off if isinstance(off, tuple) else (off,)
+    band = (w / 2 - 0.115, w / 2 - 0.075)                          # a stripe woven in, a hand from its end
+    xs = sorted({-w / 2, -w / 2 + 0.018, -w / 2 + 0.05, -w / 4, *(v for o in offs for v in ((o - 0.06, o - 0.024, o + 0.024, o + 0.06) if abs(o) < w / 2 else (0.0,))), w / 4, *band, w / 2 - 0.018, w / 2})
     c, sn = math.cos(math.radians(shift[2])), math.sin(math.radians(shift[2]))
-    slot = p._slot(mat)
-    wide = [q.uniform(-0.010, 0.010) for _ in range(4)]
+    slot, other = p._slot(mat), p._slot("para_wool" if mat == "para_wool2" else "para_wool2")
+    wide = [q.uniform(-0.014, 0.012) for _ in range(4)]
 
     def put(x, y, z):
-        lift = 0.006 * noise.noise(Vector((x * 5, y0 * 9, z * 4)) + push) + 0.004 * noise.noise(Vector((x * 13, y0 * 9, z * 9)) + push)
-        droop = 0.010 * max(0.0, abs(x) * 2 / w + abs(z) * 2 / d - 1.45)
+        lift = 0.009 * noise.noise(Vector((x * 5, y0 * 9, z * 4)) + push) + 0.005 * noise.noise(Vector((x * 13, y0 * 9, z * 9)) + push)
+        droop = 0.022 * max(0.0, abs(x) * 2 / w + abs(z) * 2 / d - 1.30) + 0.006 * (2 * x / w) ** 4
         z = z * turn + 0.007 * noise.noise(Vector((x * 6, y0 * 30, 3)) + push)
         x, z = x * c - z * sn + shift[0], x * sn + z * c + shift[1]
-        return foot @ drawn_in(x, y0 + y + lift - droop, z, off)
+        return foot @ drawn_in(x, y0 + y + lift - droop, z, offs)
     for outer in (True, False):
         t = h * 0.25                                                   # how thick one layer is
         mid = h / 2
@@ -994,12 +996,12 @@ def fold(p, foot, y0, w, d, h, mat, seed, off, open_=False, shift=(0.0, 0.0, 0.0
             e = min(1.0, 0.45 + (w / 2 - abs(x)) * 12)                 # it is thin along its selvedge
             pull = 0.006 * noise.noise(Vector((x * 9, y0 * 30, 7 if outer else 11)) + push)
             rows.append(([p.bm.verts.new(put(x, mid + y + n[1] * th * e, z + n[0] * th * e + pull)) for z, y, th, n in middle], [p.bm.verts.new(put(x, mid + y - n[1] * th * e, z - n[0] * th * e + pull)) for z, y, th, n in middle], [put(x, mid + y, z + pull) for z, y, th, n in middle]))
-        for (o0, i0, m0), (o1, i1, m1) in zip(rows, rows[1:]):
+        for x_, (o0, i0, m0), (o1, i1, m1) in zip(xs, rows, rows[1:]):
             for k in range(len(middle) - 1):
                 core = (m0[k] + m0[k + 1] + m1[k] + m1[k + 1]) / 4
                 for vs in ((o0[k], o1[k], o1[k + 1], o0[k + 1]), (i0[k], i0[k + 1], i1[k + 1], i1[k])):
                     f = p.bm.faces.new(vs)
-                    f.material_index, f.smooth = slot, True
+                    f.material_index, f.smooth = other if abs(x_ - band[0]) < 1e-6 else slot, True
                     p.inward.append((f, f.calc_center_median() * 2 - core))
             for k in (0, len(middle) - 1):
                 f = p.bm.faces.new((o0[k], i0[k], i1[k], o1[k]))
@@ -1012,14 +1014,21 @@ def fold(p, foot, y0, w, d, h, mat, seed, off, open_=False, shift=(0.0, 0.0, 0.0
                 p.inward.append((f, f.calc_center_median() * 2 - (inner[2][k] + inner[2][k + 1]) / 2))
 
 
-def pile(p, foot, many, w, d, mats, seed, off):
-    """Blankets one on another under one strap, no two put down quite alike."""
+def pile(p, foot, many, w, d, mats, seed, off, how="square"):
+    """Blankets one on another under a strap, no two put down quite alike. `how`: "square"; "leaning", as it was pushed over by its neighbour; "two", for
+    whoever strapped it did not trust one; "loose", where some were taken out from the middle and the strap was only drawn up again."""
     q, y = random.Random(seed), 0.0
+    loose = how == "loose"
+    offs = (-w * 0.27, w * 0.24) if how == "two" else (off,)
+    lean_ = {"leaning": 0.085 * (1 if seed % 2 else -1)}.get(how, 0.0)
     for k in range(many):
-        h = q.uniform(0.040, 0.052)
-        fold(p, foot, y, w * q.uniform(0.955, 1.0), d * q.uniform(0.95, 1.0), h * 1.04, mats[(k * 7 + seed) // 5 % len(mats)], seed + k, off, q.random() < 0.38, (q.uniform(-0.012, 0.012), q.uniform(-0.012, 0.012), q.uniform(-1.8, 1.8)))
+        h = q.uniform(0.042, 0.064) * (1.12 if loose else 1.0)
+        far = 0.032 if loose else 0.014
+        turn = q.uniform(-1.8, 1.8) if not loose else q.uniform(-4.5, 4.5)
+        fold(p, foot, y, w * q.uniform(0.90, 1.0), d * q.uniform(0.92, 1.0), h * 1.04, mats[(k * 7 + seed) // 5 % len(mats)], seed + k, offs, q.random() < 0.34, (lean_ * y + q.uniform(-far, far), q.uniform(-0.012, 0.012), turn))
         y += h
-    strapped(p, foot, d, y, off)
+    for o in offs:
+        strapped(p, foot @ at(0, 0, 0, 5.0 if loose else 0.0, 0, -math.degrees(math.atan(lean_))), d + (0.022 if loose else 0.0), y + (0.012 if loose else 0.0), o)
 
 
 # --- the linen room ------------------------------------------------------------------------------------
@@ -1222,6 +1231,25 @@ def on_walls(p, q):
     for i in (-1, 1):
         for b in (-0.1, 0.0, 0.1):
             p.lathe("steel", c @ at(i * 0.332, b, 0.007, 0, FACE), [(0.0095, 0), (0.0085, 0.0022), (0.0040, 0.0030), (0, 0.0014)], 8)
+    # Two bags for what was still to be washed, on a rail between two posts; and a step to reach the top deck by, tied to its post.
+    w = west(-20.75, 1.70, 0.0)
+    p.box("para_slat", w @ at(0, 0, 0.012), (1.10, 0.090, 0.020), 0.003)
+    for x in (-0.44, 0.44):
+        nut(p, w @ at(x, 0, 0.022, 0, FACE), 0.0065)
+    for x in (-0.36, -0.12, 0.12, 0.36):
+        p.pipe("steel", [w @ at(x, 0, 0.022) @ Vector(v) for v in ((0, 0.012, 0), (0, 0.012, 0.030), (0, -0.036, 0.040), (0, -0.040, 0.064), (0, -0.008, 0.074))], 0.0052, 0.012, 8)
+    for x, long, n_ in ((-0.36, 0.86, 41), (0.12, 0.78, 44)):
+        sleeve(p, w @ at(x, -0.02, 0.040), 0.40, long, n_, True)
+    e = east(-25.15, 0.62, 0.030)
+    for x in (-0.11, 0.11):  # it hangs by its top tread on two pins
+        shell(p, "steel", e @ at(x, 1.03, -0.026), (0.050, 0.090, 0.006), 0.005, 0.002)
+        p.pipe("steel", [e @ Vector(v) for v in ((x, 0.970, -0.026), (x, 0.966, 0.062), (x, 0.975, 0.070), (x, 1.012, 0.071))], 0.0055, 0.010, 8)
+    for s in (-1, 1):
+        loft(p, "alu", e @ at(s * 0.20, 0, 0.030) @ up(), [(0.022, 0.056, 0.004, 0.0), (0.022, 0.056, 0.004, 1.12)], n=3)
+        p.box("rubber", e @ at(s * 0.20, -0.012, 0.030), (0.028, 0.030, 0.062), 0.004)
+    for k in range(4):
+        shell(p, "alu", e @ at(0, 0.18 + k * 0.27, 0.034), (0.376, 0.030, 0.050), 0.005, 0.002)
+    tape(p, e, 0.0, 0.030, [(0.70, -0.020), (0.72, 0.030), (0.735, 0.062), (0.75, 0.064), (0.77, 0.030), (0.78, -0.020)], 0.003)
     # What the feet of the racks did to the floor when they were set: an arc or two to a foot.
     for x in (15.14, 17.34, 19.54, 12.99):
         for k in range(2):
@@ -1298,19 +1326,19 @@ def linen_racks():
             if first + k != 21:
                 mark(p, c @ at(0, 0, 0.0022, 0, 0, q.uniform(-1.6, 1.6)), f"slot{first + k + 1}", 0.036)
         first += n
-        for k in q.sample(range(6, n - 1), 3):
+        for k in q.sample(range(5, n - 1), {0: 6, 13: 4, 27: 5}[first - n]):  # it is a store, and unevenly full
             sleeve(p, at(m, 1.70, top - k * PITCH), 1.06, 0.93, first + k)
     # Blankets, square at the corners.
     mats = ("para_wool", "para_wool2", "para_wool", "para_wool3")
-    for (a, b), piles in zip(BAYS, ((8, 11, 4), (10, 0, 6), (0, 7, 9))):
+    for (a, b), piles in zip(BAYS, ((7, 9, 4), (8, 0, 5), (0, 6, 10))):
         p.box("para_slat", at((a + b) / 2, 0.05, -25.05), (b - a - 0.04, 0.020, 0.9), 0.004)
         for s in (-1, 1):
             p.box("para_frame", at((a + b) / 2, 0.02, -25.05 + s * 0.35), (b - a - 0.04, 0.04, 0.04), 0.004)
         for i, many in enumerate(piles):
             if many:
-                pile(p, at(a + 0.40 + i * 0.64, 0.062, -24.92), many, 0.54, 0.44, mats, i * 7 + many, (-0.05, 0.04, 0.0)[i])
-    for x, many in ((13.55, 6), (14.40, 9), (16.7, 3), (18.9, 7)):
-        pile(p, at(x, 1.998, -24.95), many, 0.62, 0.46, mats, int(x * 3), 0.03 if many > 6 else -0.04)
+                pile(p, at(a + 0.40 + i * 0.64, 0.062, -24.92), many, 0.54, 0.44, mats, i * 7 + many, (-0.05, 0.06, 0.02)[i], {7: "square", 9: "leaning", 4: "loose", 8: "two", 5: "loose", 6: "square", 10: "leaning"}[many])
+    for x, many in ((13.55, 6), (14.40, 8), (16.7, 3), (18.9, 5)):
+        pile(p, at(x, 1.998, -24.95), many, 0.62, 0.46, mats, int(x * 3), 0.03 if many > 6 else -0.04, {6: "loose", 8: "two", 3: "square", 5: "leaning"}[many])
     for k in range(3):  # film on its roll, for the sheets
         c = at(15.5 + k * 0.17, 2.075 + (0.13 if k == 2 else 0) * 0, -25.05)
         p.lathe("para_sleeve", c @ at(0, 0, 0, 0, 90), [(0.030, -0.55), (0.072, -0.55), (0.074, -0.545), (0.074, 0.545), (0.072, 0.55), (0.030, 0.55)], 22)

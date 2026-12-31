@@ -29,10 +29,23 @@ float let_in(vec3 p, vec3 n) {
 	return min(much * 0.55, 0.30) + 0.028;
 }
 
+// The ground right before an upright thing, where the shaft lies on it, is the brightest thing it sees, and most of all at its foot. The ground out along the way
+// it faces is taken in five strips, each as wide as an eye there would see it.
+const float NOON = 14.0; // MillParasolRoom.BRIGHT
+vec3 beside(vec3 p, vec3 n) {
+	float level = length(n.xz); if (pooled == 0 || level < 0.35 || p.y > 9.0) return vec3(0.0);
+	vec2 out_ = n.xz / level; float y = max(p.y, 0.03); float sum = 0.0; float was = 1.0; float d = 0.0; float next = 0.35;
+	for (int k = 0; k < 5; k++) {
+		vec2 q = p.xz + out_ * (d + next) * 0.5; float r = length(q); float a = atan(q.y, q.x) - swung; a = abs(mod(a + PI, TAU) - PI); float soft = 0.9 + next * 0.5;
+		float now = y / sqrt(y * y + next * next); sum += (was - now) * smoothstep(-soft, soft, min(min(r - mix(from_, to_, sewn), to_ - r), r * sin(clamp(0.178 - a, -1.5, 1.5)))); was = now; d = next; next *= 2.3;
+	}
+	return WARM * NOON * 0.5 * level * vec3(0.205, 0.136, 0.078) * sum;
+}
+
 // What a white surface at p that looks along n gets, but for what comes straight down the shaft.
 vec3 thrown(vec3 p, vec3 n) {
 	float inside = in_room(p); float open = 1.0;
-	for (int k = 0; k < lid_many; k++) { float h = lid_at[k] - p.y; if (h > 0.02) open *= 1.0 - 0.94 * smoothstep(-0.9 * h, 1.1 * h, in_of(p.xz, lids[k])); }
+	for (int k = 0; k < lid_many; k++) { float h = lid_at[k] - p.y; if (h > 0.02) open *= 1.0 - 0.84 * smoothstep(-0.9 * h, 1.1 * h, in_of(p.xz, lids[k])); }
 	float floor_ = smoothstep(0.5, 0.9, n.y) * smoothstep(0.12, 0.05, p.y);
 	open *= 1.0 - floor_ * 0.45 * smoothstep(2.4, 0.0, 36.0 - p.x);
 	for (int k = 0; k < post_many; k++) { float d = max(0.0, length(p.xz - posts[k].xy) - posts[k].z); open *= 1.0 - floor_ * 0.62 * exp(-d / max(posts[k].w * 0.32, 0.02)); }
@@ -44,6 +57,7 @@ vec3 thrown(vec3 p, vec3 n) {
 		float out_ = clamp(-u.y + 0.12, 0.0, 1.0); float on = clamp(dot(n, u) * 0.82 + 0.18, 0.0, 1.0); float same = 1.0 - abs(in_room(q + vec3(0.0, 0.1, 0.0)) - inside);
 		sum += WARM * pools[k].w * out_ * on / (d2 + pools[k].w * 0.10 + 0.6) * same;
 	}
+	if (inside < 0.5) sum += beside(p, n);
 	// In the room it goes round and round between pale walls.
 	for (int k = 0; k < pooled; k++) sum += WARM * inside * in_room(pools[k].xyz + vec3(0.0, 0.1, 0.0)) * pools[k].w * 0.016 * (0.65 - 0.35 * n.y);
 	return sum;

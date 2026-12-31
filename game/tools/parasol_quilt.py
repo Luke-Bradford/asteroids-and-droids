@@ -183,14 +183,14 @@ def panel(name, folder, seed):
     for t in spots:
         for side in (0, 1):
             for sg in (-1, 1):
-                far = t + sg * half
+                far = t + (sg if side else -sg) * half  # a panel may lie a quarter turned beside the next, and the cord must still run on
                 if abs(t) > HOLE - 0.01 and abs(far) > HOLE:  # round the corner nothing goes
                     continue
                 p = back(*((t, sg * HOLE) if side else (sg * HOLE, t)))
                 q = (far, sg * SIDE / 2) if side else (sg * SIDE / 2, far)
                 over = lambda k: (p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k)
-                s.cable(p, over(0.55), 0.0031, level(p) - 0.0030, 0.0085, 0.0007)
-                s.cable(over(0.55), (q[0] * 2 - over(0.55)[0], q[1] * 2 - over(0.55)[1]), 0.0031, 0.0085, 0.0085, 0.0007, -0.0012)
+                s.cable(p, over(0.55), 0.0037, level(p) - 0.0020, 0.0095, 0.0008)
+                s.cable(over(0.55), (q[0] * 2 - over(0.55)[0], q[1] * 2 - over(0.55)[1]), 0.0037, 0.0095, 0.0095, 0.0008, -0.0012)
     # What it all comes to.
     H = soft(s.high, 0.75)
     gy, gx = np.gradient(H, 1 / PER)
@@ -217,7 +217,7 @@ def splits(seed=4, n=2048, wide=SIDE):
         axis = np.array([1.0, 0.0]) if way % 2 == 0 else np.array([0.0, 1.0])
         axis = axis * (1 if way < 2 else -1)
         across = np.array([-axis[1], axis[0]])
-        turns = int(steps * rng.uniform(0.35, 0.7)) if steps > 20 and rng.random() < 0.28 else -1
+        turns = int(steps * rng.uniform(0.35, 0.7)) if steps > 20 and rng.random() < 0.10 and wmax < 0.01 else -1
         line = [q.copy()]
         for k in range(steps):
             if k == turns:
@@ -232,7 +232,7 @@ def splits(seed=4, n=2048, wide=SIDE):
         m = len(line) - 1
         for k in range(m):
             t = (k + 0.5) / m
-            stroke(line[k], line[k + 1], max(0.0002, wmax * min(1.0, 0.35 + t * 7) * (1 - t) ** 0.75 * rng.uniform(0.82, 1.15)))
+            stroke(line[k], line[k + 1], max(0.0002, wmax * min(1.0, 0.30 + t * 4) * (1 - t) ** 0.6 * rng.uniform(0.82, 1.15)))
         if wmax > 0.0022 and m > 24:
             for _ in range(int(rng.integers(0, 2))):
                 k = int(rng.integers(m // 5, m * 4 // 5))
@@ -257,16 +257,14 @@ def splits(seed=4, n=2048, wide=SIDE):
         side_[at] = np.where(nearer[..., None], np.stack([ox / L * curl, oy / L * curl], -1), side_[at])
 
     middle, rows, lines, hole = wide / 2, (-0.8, -0.4, 0.0, 0.4, 0.8), (-0.6, 0.6), wide / 2 - 0.042
-    for k in range(8):  # off a row of stitches, up or down; the next row stops it
-        ends.append((np.array([middle + rng.choice((-1, 1)) * rng.uniform(0.12, 1.05), middle + rng.choice(rows)]), int(rng.choice((1, 3))), 0.0105 * rng.uniform(0.35, 1.0) ** 1.5, rng.uniform(0.12, 0.37)))
-    for k in range(3):  # or along one
-        ends.append((np.array([middle + rng.choice((-1, 1)) * rng.uniform(0.2, 0.9), middle + rng.choice(rows) + rng.choice((-1, 1)) * 0.007]), int(rng.choice((0, 2))), rng.uniform(0.004, 0.0075), rng.uniform(0.15, 0.42)))
-    for k in range(9):  # and in from where it is laced
-        at, side = rng.integers(-7, 8) * 2 * hole / 15.44, int(rng.integers(0, 4))
-        ends.append((middle + np.array([(-hole, at), (at, -hole), (hole, at), (at, hole)][side]), (0, 1, 2, 3)[side], rng.uniform(0.002, 0.0075), rng.uniform(0.05, 0.24)))
-    for _ in range(26):
+    # It holds for years, and then it goes in one place, a long way, along the stitches that hold it: and little beside that.
+    ends.append((np.array([middle - 0.95, middle - 0.4 + 0.009]), 0, 0.0170, 0.86))
+    ends.append((np.array([middle + 0.6 - 0.008, middle + 0.02]), 1, 0.0125, 0.62))
+    ends.append((middle + np.array([hole, 0.9 * hole / 1.0 * 0.52]), 2, 0.0105, 0.40))
+    ends.append((np.array([middle - 0.31, middle + 0.8]), 3, 0.0075, 0.33))
+    for _ in range(9):  # and a thread or two that has parted
         down = rng.random() < 0.7
-        ends.append((np.array([middle + rng.uniform(-1.1, 1.1), middle + rng.choice(rows)] if down else [middle + rng.choice(lines), middle + rng.uniform(-1.1, 1.1)]), int(rng.choice((1, 3) if down else (0, 2))), rng.uniform(0.0005, 0.0013), rng.uniform(0.03, 0.20)))
+        ends.append((np.array([middle + rng.uniform(-1.1, 1.1), middle + rng.choice(rows)] if down else [middle + rng.choice(lines), middle + rng.uniform(-1.1, 1.1)]), int(rng.choice((1, 3) if down else (0, 2))), rng.uniform(0.0005, 0.0011), rng.uniform(0.03, 0.14)))
     while ends:
         run(*ends.pop(0))
     fray = soft(rng.standard_normal((n, n)).astype(np.float32), 1.2, True)
@@ -281,7 +279,7 @@ def splits(seed=4, n=2048, wide=SIDE):
     # A lip curls up as it dries: steep at the break, gone a thumb's breadth away.
     up = np.exp(-d / 0.011) * 0.95
     lean = -side_ * up[..., None]
-    inside = np.clip(0.5 - open_ / 0.008, 0, 1)
+    inside = np.clip(0.5 - open_ / 0.016, 0, 1)
     burnt = np.exp(-d / 0.012)
     print(f"splits: {100 * (open_ < 0).mean():.2f} % of it is open", flush=True)
     return np.stack([0.5 - lean[..., 0] * 0.5, 0.5 - lean[..., 1] * 0.5, inside, burnt], -1)

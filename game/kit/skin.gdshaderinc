@@ -190,7 +190,7 @@ void fragment() {
 		float boots = low * smoothstep(1.25, 0.30, trail + (far.b - 0.4) * 1.1) * clamp(0.25 + (near.b - 0.35) * 1.6 + (fine.b - 0.35) * 1.2, 0.0, 1.0); col *= 1.0 - 0.34 * boots; r = mix(r, r * 0.85, boots);
 		float wheel = low * smoothstep(0.030, 0.008, abs(abs(trail + (far.a - 0.3) * 0.5) - 0.34)) * smoothstep(0.25, 0.55, near.b + (fine.b - 0.35) * 0.6); col *= 1.0 - 0.40 * wheel;
 		float edge_ = up * smoothstep(0.050, 0.012, abs(here.y - 0.37 + (far.a - 0.3) * 0.08)) * smoothstep(0.30, 0.55, near.b + (fine.g - 0.1) * 0.5); col *= 1.0 - 0.45 * edge_;
-		float hands = up * exp(-pow((here.y - 1.12) / 0.17, 2.0)) * smoothstep(0.30, 0.60, far.b * 0.5 + near.b * 0.6); col *= 1.0 - 0.20 * hands; r = mix(r, 0.34, hands * 0.6);
+		float hands = up * exp(-pow((here.y - 1.12) / 0.17, 2.0)) * smoothstep(0.30, 0.60, far.b * 0.5 + near.b * 0.6) * (1.0 - step(-0.1, in_of(here.xz, room))); col *= 1.0 - 0.20 * hands; r = mix(r, 0.34, hands * 0.6);
 		col *= 1.0 - (0.35 * fine.g + 0.16 * (fine.b - 0.35)) * dirt; }
 	float off_ = (trail + (far.b - 0.4) * 1.4 + (near.b - 0.35) * 0.5) / 0.95;
 #else

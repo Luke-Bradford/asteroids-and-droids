@@ -23,7 +23,7 @@ const vec4 PLAN = vec4(-9.0, -26.0, 45.0, 48.0);
 
 vec2 lot2(float k) { return fract(sin(vec2(k * 127.1 + 3.7, k * 311.7 + 9.2)) * 43758.5453); }
 vec2 on_plan(vec2 p) { return (p - PLAN.xy) / PLAN.zw; }
-float foot(vec2 p) { float a = texture(feet, on_plan(p)).r; return max(a * sqrt(a), 0.16 + 0.2 * a); }
+float foot(vec2 p) { float a = texture(feet, on_plan(p)).r; return max(a * sqrt(a), 0.26 + 0.2 * a); }
 // And of the sun, where that lies on it: how much is left under what stands or is stretched over it.
 float under(vec3 p) { float a = texture(feet, on_plan(p.xz)).g; return mix(1.0, mix(0.14, 1.0, a * a), struck(p)); }
 // The edge between what the light had and what it did not is as sharp as cloth lets it be. `kept`: the plan's own shape of what stood there. What stood there
