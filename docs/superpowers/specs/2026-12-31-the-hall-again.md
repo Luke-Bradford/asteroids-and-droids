@@ -115,5 +115,32 @@ three braces with a real edge, 180 mm deep, and a kerb; the awning a shutter tha
 ## 6. Later, in this order
 E the Kettle outside and its black hold, and shadows on its plant room's walls that no object throws; F the hall's far end, roof and belt; G the commons' floor and panes; then the Parasol's deck, the crew's lock, the pilot's tower.
 
+### Job E, written out: the Kettle outside, and her hold
+
+Now: `kettle_hull.py`, `kettle_aft.py`; pictures `tour/kettle2/k03out.png` (9 of 20), `k04porch.png`, `k06hold.png`, `k07leaf.png`. Her card stands in `2026-12-27-the-cold.md` ("Her outside"); this is what the picture does not yet say of it.
+
+```
+NAME          Her outside, close to.
+WHAT IT DOES  Keeps the sun's heat off ice and the crew's heat in, with nothing between but cloth and distance.
+REAL TRADE    How cold stores are kept in space today: many thin sheets one behind another, each shiny, none touching; the outermost woven, to take grit. Tied on, laced at the seams, vented so
+              that air can leave. Tanks hang on thin struts of poor conductor, never on a broad shoe. A long hull is rings and long bars; what lies on it is clipped to them.
+HOW           Ring, bars, plate, stand-off pins, cloth. From outside you see cloth, with the rings showing through it as shallow ribs, and hardware wherever something had to come through.
+WHY SO        Panels came first and rang like bells every time she turned to the sun. Then they fell off.
+WHO MINDED IT Two in a sledge on the rail, with a needle as long as a hand. Every patch is sewn by somebody, and no two of them sew alike.
+A HUNDRED YEARS LATER   Grit has made the sunward cloth yellow, stiff and full of holes; the far side is still white. Lacing has let go in runs. Where a sheet hangs open the next one down shines. The tanks'
+              skins are pitted, one has a cold scar where it vented. White grows only at joints that leaked, and all points one way.
+SEEN FROM 100 M   A white spine with four tanks under it, hung and not glued on; a dark head; a grey crate of ice; the torn flower.
+SEEN FROM 1 M     Lacing hooks. A grommet torn to a slot. Sheets like the leaves of a book at the edge of a rip. A rail worn bright with a sledge stopped on it.
+LEAVES OUT    White pillows in rows on the porch wall. Bands on tanks that go round nothing. A mast with no reason. Any straight box edge that no frame makes.
+```
+
+- The porch wall beside the hatch: rows of fat pads become what a hatch wall holds: two lockers with doors, a cloth panel laced over the rest, handholds in reach of the hatch, the two lamps on brackets with their leads.
+- Tanks: domed ends welded on, struts in threes, a filler and a vent each with its pipe running home along the spine, a number, a gauge strip.
+- The long way: ring frames every 2 to 3 metres that you can count, cloth between them, the rail on stand-offs, a run of cable and one of pipe, two hatches for hands.
+- **The hold.** It is right that it is dark; it is not right that it is nothing. A droid's lamp at one end should find the far end as a pale wall. It is full of white cloth and frost, and those hand light on. Weigh what
+  the lamp's first patch throws back, and let sun that comes past an open leaf through its port count for the whole room (as the garden's floor now does, `Commons.SUN_BOUNCE`). With all eight open it should be the brightest cold place in the game.
+- The plant room's walls have dark shapes on them that no object throws. Four stale pages were found and baked again on 31 December: look whether anything is left.
+- FIXED: the hatch, the leaves and their turning, the wheels, ports, rails, every place in `mill_kettle*.gd` and what stands on her outside in the plays. Her rooms inside (15 to 17) stay.
+
 ## 7. When is it done
 15 of 20 by a reader who has not seen it before, no zero, measured on every picture; pictures from the reader's own places (`tour/`), plus one from a metre away and one from the far end. Then the hall's light is baked again with everything in it, and the usual checks.
