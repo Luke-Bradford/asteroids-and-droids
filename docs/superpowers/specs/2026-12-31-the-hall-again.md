@@ -113,7 +113,96 @@ three braces with a real edge, 180 mm deep, and a kerb; the awning a shutter tha
 **A loose sliver** floats off the hull near frames 158 and 159 (`tour/out/o03hull1m.png`): find it, fix it.
 
 ## 6. Later, in this order
-E the Kettle outside and its black hold, and shadows on its plant room's walls that no object throws; F the hall's far end, roof and belt; G the commons' floor and panes; then the Parasol's deck, the crew's lock, the pilot's tower.
+E the Kettle outside and its black hold, and shadows on its plant room's walls that no object throws; F the hall's far end, roof and lift rail; G the commons' floor and panes; then the Parasol's deck, the crew's lock, the pilot's tower.
+
+### Job E, written out: the Kettle outside, and her hold
+
+Now: `kettle_hull.py`, `kettle_aft.py`; pictures `tour/kettle2/k03out.png` (9 of 20), `k04porch.png`, `k06hold.png`, `k07leaf.png`. Her card stands in `2026-12-27-the-cold.md` ("Her outside"); this is what the picture does not yet say of it.
+
+```
+NAME          Her outside, close to.
+WHAT IT DOES  Keeps the sun's heat off ice and the crew's heat in, with nothing between but cloth and distance.
+REAL TRADE    How cold stores are kept in space today: many thin sheets one behind another, each shiny, none touching; the outermost woven, to take grit. Tied on, laced at the seams, vented so
+              that air can leave. Tanks hang on thin struts of poor conductor, never on a broad shoe. A long hull is rings and long bars; what lies on it is clipped to them.
+HOW           Ring, bars, plate, stand-off pins, cloth. From outside you see cloth, with the rings showing through it as shallow ribs, and hardware wherever something had to come through.
+WHY SO        Panels came first and rang like bells every time she turned to the sun. Then they fell off.
+WHO MINDED IT Two in a sledge on the rail, with a needle as long as a hand. Every patch is sewn by somebody, and no two of them sew alike.
+A HUNDRED YEARS LATER   Grit has made the sunward cloth yellow, stiff and full of holes; the far side is still white. Lacing has let go in runs. Where a sheet hangs open the next one down shines. The tanks'
+              skins are pitted, one has a cold scar where it vented. White grows only at joints that leaked, and all points one way.
+SEEN FROM 100 M   A white spine with four tanks under it, hung and not glued on; a dark head; a grey crate of ice; the torn flower.
+SEEN FROM 1 M     Lacing hooks. A grommet torn to a slot. Sheets like the leaves of a book at the edge of a rip. A rail worn bright with a sledge stopped on it.
+LEAVES OUT    White pillows in rows on the porch wall. Bands on tanks that go round nothing. A mast with no reason. Any straight box edge that no frame makes.
+```
+
+- The porch wall beside the hatch: rows of fat pads become what a hatch wall holds: two lockers with doors, a cloth panel laced over the rest, handholds in reach of the hatch, the two lamps on brackets with their leads.
+- Tanks: domed ends welded on, struts in threes, a filler and a vent each with its pipe running home along the spine, a number, a gauge strip.
+- The long way: ring frames every 2 to 3 metres that you can count, cloth between them, the rail on stand-offs, a run of cable and one of pipe, two hatches for hands.
+- **The hold.** It is right that it is dark; it is not right that it is nothing. A droid's lamp at one end should find the far end as a pale wall. It is full of white cloth and frost, and those hand light on. Weigh what
+  the lamp's first patch throws back, and let sun that comes past an open leaf through its port count for the whole room (as the garden's floor now does, `Commons.SUN_BOUNCE`). With all eight open it should be the brightest cold place in the game.
+- The plant room's walls have dark shapes on them that no object throws. Four stale pages were found and baked again on 31 December: look whether anything is left.
+- FIXED: the hatch, the leaves and their turning, the wheels, ports, rails, every place in `mill_kettle*.gd` and what stands on her outside in the plays. Her rooms inside (15 to 17) stay.
+
+### Job G, written out: the commons' floor, its windows and its seats
+
+Now: `floor()`, `skin()`, `sill()`, `seat()`, `furniture()` in `tools/blender/commons.py`; pictures `tour/crew/c01in.png`, `c04garden.png`, `c05back.png`, `c07floor.png`, `c08window.png` (13 of 20).
+The floor is a third of every picture and is speckled grey with a joint now and then. The glass is dark with black brush strokes on it. The seats are white trays with slots.
+
+```
+NAME          The commons' deck.
+WHAT IT DOES  Forty people walked on it in socks.
+REAL TRADE    Ships cover a steel deck where people live with something poured or laid that is warm, quiet and does not burn: a mineral mix trowelled on, or thick sheet stuck down and welded at its seams.
+HOW           Trowelled on in bays between bronze strips, ground flat, sealed. Under it steel, that works; so it has cracked along the frames and been filled.
+WHY SO        Carpet held the damp. The first garden leaked.
+WHO MINDED IT A rota on the galley door. Whoever lost at cards.
+A HUNDRED YEARS LATER   The seal is worn through where people went: door to galley, galley to the long table, round the tree, to the best window. There it is pale and dull; along the walls it is dark and still has a
+              shine under its dust. The sun has bleached the shape of each window into it, and the shape of a rug that is gone. Water stood by the garden's rim and left rings.
+SEEN FROM 20 M  Paths. You can see where they lived without one of them in the room.
+SEEN FROM 1 M   Filled cracks in a slightly wrong colour. A bronze strip bright on its high side. Four dents from a table's feet. Chair scrapes.
+LEAVES OUT    Speckle like a hospital corridor. Tiles in odd colours. A mirror.
+```
+
+```
+NAME          The windows.
+WHAT IT DOES  Hold air in, and let forty people see out.
+REAL TRADE    A ship's window for vacuum is several panes with gaps: one to hold the air, one to spare, one outside to take the grit, one inside to take the hands. Each has its own faint reflection.
+HOW           From inside you see: the hand pane, scratched and wiped; the room's lamps in it twice, a finger apart; the frame going back a hand's depth in steps with its gaskets; outermost the grit pane, pitted. In sun each pit is a spark.
+A HUNDRED YEARS LATER   Dust lies on the ledges and in the lower corners and thins upward; nothing streaks, for nothing ran, but for one pane where water came down inside. Foreheads and hands at the height of a head, on the best one. One hand pane gone, taken out with care, its clips still there.
+LEAVES OUT    Black smears. Rain. Frost flowers (it was kept warm).
+```
+
+- **Seats and tables** near the windows and the garden: how made, held, touched, mended (part 1). Bent tube or folded sheet with a real edge, cloth that has a seam and a sag, worn where people sat, bolted to the deck by feet that can be let go. Not white trays with a slot.
+- Paths, bleaching and stains belong to the room and not to the tile: they come from one plan of the whole floor (as the hall's deck now has, `tools/deck_plan.py` on branch `hall-decks`: read it, write your own).
+- The sun's patch is the brightest thing here, and the floor throws it back over the whole room (`Commons.SUN_BOUNCE` 12): a floor that is paler or darker as a whole changes the room. Keep its mean colour within a tenth, or weigh the bounce again and show both.
+- FIXED: walking height, the way down to the wheel room (`way`), the weld, the wreck, the garden's rim, creepers, where seats stand (people sit on them at the end: `folk_*`, `mill_forty*`), everything the creature's visit counts on, solids.
+
+### Job F, written out: what hangs over the hall, and its far end
+
+Now: `crown()`, `highbay()`, `crane()`, `belt()`, `bridge()`, `shoulder_solid()`, `shoulder_window()`, `frame()` and the blast door with its wall (`leaves`, `EndWallOpen`) in `mill_hall.py`; pictures `-16up`, `-17far`, `-29crane`, `-10length`, `dark-02over`.
+A new set, `over`. What is above a player is seen in almost every picture of the hall and is flat grey boxes with one oval pressed in it, over and over.
+
+```
+NAME          The lift rail (in the files: Belt).
+WHAT IT DOES  Lifts the cold plates out of the drums and carries them to the bench, without touching them.
+REAL TRADE    An overhead travelling hoist: a runway hung from the frames, something that travels, something that grips, stops at both ends, a feed for its power, a walkway or a hatch to
+              get at it. Only the grip, which is a magnet, is invented.
+HOW           Two plate girders with stiffeners, flanges you can see the thickness of, spliced every eight metres with a plate and forty bolts. Between them the magnets, a pale row in potting, each with two leads to a bar that runs the
+              length. It hangs on rods with a turnbuckle, two at each frame, with a sway brace to the wall every third.
+WHY SO        The crane was always wanted elsewhere.
+WHO MINDED IT A fitter on their back on a plank laid across the flanges. The plank is still there.
+A HUNDRED YEARS LATER   Three magnets have let go of their potting and hang by their leads. Dust lies on every flange that faces up. One splice has half its bolts and a clamp.
+SEEN FROM 20 M  Two straight dark lines down the length of the hall, cut into lengths, with pale teeth between.
+SEEN FROM 1 M (from the bridge)   Bolt heads with a chalk tick on each. A load written on the web, and the date it was tried.
+LEAVES OUT    Ovals pressed in plate. A belt. A box with no way in.
+```
+
+- **The roof.** It is the inside of a hull: ring frames, long bars through notches in them, plate, and hung under these the thick grey cloth that kept the noise and the heat in, pinned on washers in rows, gone in places so the plate shows with its
+  frost-pale welds. One bay repaired in new plate. Pipes run along it on hangers in a family of three. The high lamps hang on two chains each, with a cable; some out, one down to one chain.
+- **The crane** stays orange, a third darker and chalked: plate girders and not cushions, a footway with a rail along one, its number and its load, wheels in boxes with a wiper, festoon cable on a wire along the runway.
+- **The windows in the shoulder**: panes in deep steel frames with a drip groove and clips, outer shutters that can be seen half down behind two of them.
+- **The far end.** The great door is right in colour and size (4 in white, orange): what is missing is how it moves and seals: rails above and below, rollers in boxes, dogs all round with one bent, a seal as thick as an arm, a small door in the big one with a sill to trip on. The wall
+  beside it gets the hall's own frames and plate, a hose reel, a board with names and hours, pipes that go through it in sleeves. Rubbing marks at the height of the hauler's bed.
+- FIXED: sizes and places of everything that is walked on, stood under or bumped into; the ore pipe; `leaves` and how they slide; the crane's hook and where the rubble's chain hangs; the lamps' places and switches; the two lamps under the rail (from job B); all solids.
+- Little of this is ever nearer than five metres: spend the page on edges, splices, letters and dirt, not on fine grain. Three or four drawings of a bay, not one.
 
 ## 7. When is it done
 15 of 20 by a reader who has not seen it before, no zero, measured on every picture; pictures from the reader's own places (`tour/`), plus one from a metre away and one from the far end. Then the hall's light is baked again with everything in it, and the usual checks.
