@@ -2587,7 +2587,7 @@ def struck_along(seed, w=1500, h=230):
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
-def leant_on(seed, w=1100, h=420):
+def sat_against(seed, w=1100, h=420):
     """A wall people sat against for weeks: one low cloud of grease a back wide, three times over, and the paint rubbed to a shine it does not show here."""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     q, a = random.Random(seed), np.zeros((h, w), np.float32)
@@ -2667,7 +2667,7 @@ def weighed_in():
     for k in (1, 2):
         yield f"load{k}", struck_along(300 + k)
         yield f"fives{k}", in_fives(60 + k, (43, 27)[k - 1])
-    yield "backs", leant_on(9).resize((660, 252), Image.LANCZOS)
+    yield "backs", sat_against(9).resize((660, 252), Image.LANCZOS)
     yield "hundred", pencil(520, 560, 12, lambda c: [c.write("100", 20, 86, "Josune"), c.write("100", 20, 170, "Josune"), c.write("100", 20, 254, "COOK"), c.write("98 filed", 20, 338, "Ilse"), c.write("100", 20, 422, "Ilse"), c.write("100", 20, 506, "Josune")])
     yield "shake", plate(["Both back to the stop. Let go", "Count a hundred", "If they still keep step it is good"], OLD_CREAM, BLACK, 40, "PROVE EVERY STONE", much=0.06)
     yield "edge", words(["NOTHING ON THE EDGE"], STENCIL, 60, (150, 118, 40), much=0.40, spread=2)

@@ -33,7 +33,7 @@ from pages import lay_out  # noqa: E402
 from seen import only_seen, round_about  # noqa: E402
 
 PAGES = {
-    "wall": (4096, ["HouseWallA", "HouseWallB", "HouseWallC", "HouseWallD", "HouseWallE", "HouseLeft"]),
+    "wall": (4096, ["HouseWallA", "HouseWallB", "HouseWallC", "HouseWallD", "HouseWallE", "HouseLeft", "HouseRails"]),
     "high": (2048, ["HouseBay", "HouseBayB", "HouseBayC", "HouseBayD", "HouseBayE", "HouseBayF", "HouseTops", "HouseOver", "HouseRoof", "HouseRoofB", "HouseRoofC", "HouseCrown", "HouseCrownB", "HouseSock", "HousePortal"]),
     "floor": (2048, ["HouseFloor", "HouseGallery"]),
     "front": (2048, ["HouseFront", "HousePenTop"]),
@@ -219,6 +219,10 @@ def rack():
         mark(p, at(x0 + 0.005, 0.448, z, -90), f"rack{n}", 0.062)
     for z, n in ((-5.3, "drag1"), (-4.1, "drag2"), (-2.6, "drag1"), (-3.4, "drag2")):
         mark(p, up(5.93, 0.5, z, 90 if n == "drag1" else 96), n, 0.40)
+    # Under each of them the plate is as it was before the dust; and so it is where one more stood, till it was carried to the pen.
+    for kg, x, z, a in ((20, 5.9, -5.6, 5), (20, 5.9, -5.1, -8), (40, 5.9, -4.4, -3), (40, 5.9, -3.8, 6), (60, 5.9, -3.0, 4), (60, 5.9, -2.2, -5), (40, 5.84, -4.765, 14)):
+        wide = (kg / 2800.0) ** (1 / 3)
+        p.box("wh_stood", at(x, 0.5001, z, -90 + a), (wide * 1.12 - 0.012, 0.0016, wide - 0.012), 0)
     return p
 
 
@@ -259,7 +263,7 @@ def window():
     p.box("wh_frame", w @ at(0, PEN + 0.09, -0.045), (14.0, 0.16, 0.10), 0)
     for k in range(8):
         p.box("wh_frame", w @ at(-X + 2 * k, (LINED + PEN) / 2, -0.006), (0.12, PEN - LINED, 0.012), 0.003)
-    p.box("wh_frame", w @ at(0, G + 0.485, -0.12), (14.0, 0.030, 0.30), 0.006)
+    p.box("wh_sill", w @ at(0, G + 0.485, -0.12), (14.0, 0.030, 0.30), 0.006)  # rubbed bare where they leaned on it
     p.box("wh_frame", w @ at(0, 9.2 - 0.03, -0.12), (14.0, 0.060, 0.26), 0.006)
     for k in range(5):
         x = -X + 3.5 * k
@@ -321,10 +325,10 @@ def seat():
             rings.append([c + (s * math.cos(q * math.tau / 6) + o * math.sin(q * math.tau / 6)) * 0.006 for q in range(6)])
         skin(p, "strap", rings, loop=True, smooth=True)
         p.lathe("strap", where @ at(0, 0, d * 0.80 - 0.018, 0, FACE), [(0.014, 0), (0.012, 0.004), (0, 0.006)], 10)
-    cushion(m @ up(0, 0.436, 0), 0.54, 0.52, 0.062, "crew_ochre", 3)
+    cushion(m @ up(0, 0.436, 0), 0.54, 0.52, 0.062, "wh_seat", 3)
     back = m @ at(0, 0, -0.335)
     loft(p, "wh_back", back @ at(0, 0.86, -0.016), [(0.54, 0.50, 0.09, 0.0), (0.54, 0.50, 0.09, 0.012), (0.52, 0.48, 0.08, 0.016)], n=6)
-    cushion(back @ at(0, 0.86, 0.0), 0.50, 0.46, 0.045, "crew_ochre", 9)
+    cushion(back @ at(0, 0.86, 0.0), 0.50, 0.46, 0.045, "wh_seat", 9)
     for s in (-1, 1):
         p.pipe("wh_frame", [m @ Vector(q) for q in ((s * 0.17, 0.41, 0.10), (s * 0.17, 0.41, -0.355), (s * 0.17, 0.80, -0.362), (s * 0.17, 1.05, -0.362))], 0.013, 0.05, 10)
         for y in (0.70, 1.02):
@@ -345,7 +349,7 @@ def seat():
             inner.append(m @ (c + Vector((0, 0, -0.335))))
             outer.append(m @ (c + o * fat + Vector((0, 0, -0.335))))
         rows.append(outer + inner[::-1])
-    skin(p, "crew_wool", rows, smooth=True)
+    skin(p, "wh_wool", rows, smooth=True)
     # The slate, on two brackets off the wall under the glass.
     w = at(1.85, G + 1.05, 7.735, 180)
     shell(p, "para_slate", w @ at(0, 0, -0.006), (1.27, 1.07, 0.018), 0.006, 0.002)

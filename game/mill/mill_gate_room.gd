@@ -78,12 +78,16 @@ func _dress() -> void:
 			match n:
 				"HouseLever": _bolt = m
 				"HouseReed": _reed = m
+				# They stand a thumb off the wall, and the shadow a lamp above draws of that is all steps.
+				"HouseRails": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.layers = UNSUNNED
 				# Only the sun is to be stopped by it. Its sides are ten metres in one piece, and a lamp near by would throw them crooked.
 				# It is the dark behind every joint, too: without it the sunlit outside shows through them.
 				"HouseShade": m.layers = SHUTS; var dark := StandardMaterial3D.new(); dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dark.albedo_color = Color.BLACK; dark.cull_mode = BaseMaterial3D.CULL_DISABLED; m.material_override = dark
 				# The star is a sheet of light drawn over all that is seen through. The panes are nearer than that, so they come after it.
-				"HouseWindow": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name.ends_with("glass"): m.get_surface_override_material(k).render_priority = 3
+				"HouseWindow": for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name.ends_with("glass"): var pane := m.get_surface_override_material(k) as ShaderMaterial; pane.shader = load("res://kit/pane_weigh.gdshader"); pane.render_priority = 3
 	_fit.light_up(_lit, AABB(Vector3(-7, 0, -8), Vector3(14, 14, 16)), MillGate.AT, 1000.0, Vector3(0, -2.6, -2.0))
+	# One was turned to the roof by whoever took the blankets down.
+	for k in _fit.lit.size(): if _fit.lit[k].size() > 7 and _fit.lit[k][7] == "wh_roof_lamp": var up := _lit.get_child(k) as Node3D; up.basis = Basis.looking_at(Vector3.UP, up.basis.y)
 	for l: Node in _lit.get_children(): if l is Light3D: var lamp := l as Light3D; lamp.shadow_caster_mask &= ~SHUTS; lamp.shadow_blur = 1.7; lamp.shadow_normal_bias = 2.0  # they hang close to the walls and shine along them, and a hard shadow there is all steps
 
 
