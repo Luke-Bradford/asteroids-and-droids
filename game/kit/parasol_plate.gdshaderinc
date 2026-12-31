@@ -1,6 +1,9 @@
 // Everything on her that is thicker than a rail. SMALL: a piece that keeps its light at its corners, and has no plating of its own.
 #include "res://kit/parasol_light.gdshaderinc"
 #include "res://kit/parasol_crumple.gdshaderinc"
+uniform float ground = 0.0;    // 1: her deck, with her road on it and all that a hundred years did there, as tools/parasol_plan.py has it from afar
+uniform sampler2D from_afar : repeat_disable, filter_linear_mipmap_anisotropic;
+uniform vec4 lies_on = vec4(-9.0, -26.0, 45.0, 48.0);
 uniform float handled = 0.0;   // how much of its paint hands have had off it
 void vertex() { spot = VERTEX; looks = NORMAL; }
 
@@ -53,6 +56,12 @@ void fragment() {
 	float had = clamp(on.a * mix(0.86, 1.10, cloud), 0.0, 1.0); col = mix(col, col * burns * mix(1.04, 0.90, smoothstep(0.3, 0.7, scuff * 0.6 + cloud * 0.4)), had * (1.0 - weld * 0.5)); r = mix(r, 0.88, had * 0.7); m *= 1.0 - had * 0.4;
 	col = mix(col, col * vec3(0.52, 0.50, 0.47), on.g * mix(0.6, 1.2, speck) * 0.8); col = mix(col, vec3(0.32, 0.315, 0.30), smoothstep(0.35, 0.65, on.r + (scuff - 0.5) * 0.4) * rubs * 0.7);
 	if (handled > 0.0) { float bare = smoothstep(0.46, 0.60, texture(grime, vec2(UV.x * 0.21 + part, part * 3.0)).r) * smoothstep(0.30, 0.62, scuff) * handled; col = mix(col, vec3(0.46, 0.45, 0.43), bare); m = mix(m, 0.8, bare); r = mix(r, 0.34, bare); }
+	if (ground > 0.0 && n.y > 0.5) {
+		vec4 g4 = texture(from_afar, (spot.xz - lies_on.xy) / lies_on.zw); had = soft(length(spot.xz) - in_, 0.10) * (1.0 - g4.b);
+		col = paint * mix(0.90, 1.05, id) * mix(0.92, 1.06, cloud) * mix(vec3(1.0), burns * mix(1.15, 0.8, g4.a), had); col *= 1.0 - 0.45 * g4.g * (1.0 - g4.r);
+		vec3 road = mix(vec3(0.115, 0.118, 0.120), vec3(0.30, 0.295, 0.28), g4.g * 0.7) * mix(vec3(1.0), vec3(1.05, 0.92, 0.76), had * 0.7);
+		col = mix(col, road, g4.r); r = mix(r, mix(0.62, 0.44, g4.g), g4.r); m = mix(0.0, 0.55, g4.r); lean *= 1.0 - g4.r; weld *= 1.0 - g4.r; sewn *= 1.0 - g4.r;
+	}
 	col *= (1.0 - weld * 0.42 * step(0.001, seam)) * (1.0 - sewn * 0.55);
 
 	NORMAL = normalize(NORMAL - t * lean.x - b * lean.y); mat3 back = mat3(INV_VIEW_MATRIX); vec3 bent = normalize((back * NORMAL) * mat3(MODEL_MATRIX)); vec3 v = normalize((back * VIEW) * mat3(MODEL_MATRIX));

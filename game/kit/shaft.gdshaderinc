@@ -20,6 +20,15 @@ const vec3 REST = vec3(0.0100, 0.0105, 0.0118);  // her other lit parts, and sta
 float in_of(vec2 p, vec4 r) { return min(min(p.x - r.x, r.z - p.x), min(p.y - r.y, r.w - p.y)); }
 float in_room(vec3 p) { return smoothstep(-0.02, 0.02, min(in_of(p.xz, room), room_high - p.y)); }
 
+// In the room there is what comes in by its door, off the pale ground outside and the shade over that, and what comes down by the split in its roof.
+// It is little, and it falls off across the room as it would. Then once more round the walls.
+const vec3 WAY_IN = vec3(16.2, 1.15, -14.15); const float WAY_IN_WIDE = 4.6;
+float let_in(vec3 p, vec3 n) {
+	vec3 to = WAY_IN - p; float d2 = dot(to, to); vec3 u = to / sqrt(d2); float much = WAY_IN_WIDE * max(u.z, 0.0) * clamp(dot(n, u) * 0.75 + 0.25, 0.0, 1.0) / (d2 + 1.5);
+	to = vec3((slit.x + slit.z) * 0.5, room_high - 0.1, clamp(p.z, slit.y, slit.w)) - p; d2 = dot(to, to); u = to / sqrt(d2 + 0.001); much += (slit.z - slit.x) * (slit.w - slit.y) * max(u.y, 0.0) * clamp(dot(n, u) * 0.75 + 0.25, 0.0, 1.0) / (d2 + 1.5);
+	return min(much * 0.55, 0.30) + 0.028;
+}
+
 // What a white surface at p that looks along n gets, but for what comes straight down the shaft.
 vec3 thrown(vec3 p, vec3 n) {
 	float inside = in_room(p); float open = 1.0;
@@ -27,7 +36,9 @@ vec3 thrown(vec3 p, vec3 n) {
 	float floor_ = smoothstep(0.5, 0.9, n.y) * smoothstep(0.12, 0.05, p.y);
 	open *= 1.0 - floor_ * 0.45 * smoothstep(2.4, 0.0, 36.0 - p.x);
 	for (int k = 0; k < post_many; k++) { float d = max(0.0, length(p.xz - posts[k].xy) - posts[k].z); open *= 1.0 - floor_ * 0.62 * exp(-d / max(posts[k].w * 0.32, 0.02)); }
-	vec3 sum = (REST + WARM * shade * pow(clamp(n.y * 0.5 + 0.5, 0.0, 1.0), 1.4) * 1.2) * mix(open, 0.02, inside) + WARM * shade * 0.10 * mix(1.0, 0.0, inside);
+	// The back of the shade is brightest over where the light lies, so what comes down comes down aslant: a fold has a bright side and a dark one.
+	vec3 from = normalize(vec3(cos(swung) * 34.0 - p.x, 30.0, sin(swung) * 34.0 - p.z)); float leans = clamp(dot(n, from) * 0.62 + 0.38, 0.0, 1.0); leans *= leans * 1.35;
+	vec3 sum = (REST + WARM * shade * mix(pow(clamp(n.y * 0.5 + 0.5, 0.0, 1.0), 1.4), leans, 0.75) * 1.2) * mix(open, 0.0, inside) + (REST + WARM * shade) * inside * let_in(p, n) + WARM * shade * 0.10 * mix(1.0, 0.0, inside);
 	for (int k = 0; k < pooled; k++) {
 		vec3 q = pools[k].xyz; vec3 way = q - p; float d2 = dot(way, way); vec3 u = way / sqrt(d2 + 0.0001);
 		float out_ = clamp(-u.y + 0.12, 0.0, 1.0); float on = clamp(dot(n, u) * 0.82 + 0.18, 0.0, 1.0); float same = 1.0 - abs(in_room(q + vec3(0.0, 0.1, 0.0)) - inside);
@@ -40,7 +51,7 @@ vec3 thrown(vec3 p, vec3 n) {
 
 // How much sun has fallen on a place in a hundred years, 0 to 1.
 float sunned(vec3 p, vec3 n) {
-	float r = length(p.xz); float much = smoothstep(from_ - 0.6, from_ + 1.0, r) * smoothstep(to_ + 0.8, to_ - 0.8, r);
+	float r = length(p.xz); float much = smoothstep(from_ - 0.05, from_ + 0.05, r) * smoothstep(to_ + 0.8, to_ - 0.8, r);
 	for (int k = 0; k < lid_many; k++) { float h = lid_at[k] - p.y; if (h > 0.02) { float soft = 0.016 * h + 0.012; float kept = smoothstep(-soft, soft, in_of(p.xz, lids[k])); if (in_of(slit.xy + (slit.zw - slit.xy) * 0.5, lids[k]) > 0.0) kept *= 1.0 - smoothstep(-0.05, 0.05, in_of(p.xz, slit)); much *= 1.0 - kept; } }
 	return much * smoothstep(-0.05, 0.55, n.y);
 }

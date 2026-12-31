@@ -15,6 +15,9 @@ const VIEWS := {
 	"name": [Vector3(6, -5.5, -37), Vector3(2.5, -4, -25.6), 60.0, 250.0],
 	"board": [Vector3(12.4, -3.7, -31.5), Vector3(9.5, -4.6, -25.6), 72.0, 20.0],
 	"over": [Vector3(9, 15, -38), Vector3(12, 0, -10), 72.0, 20.0],
+	# Her deck, on either side of where what is there gives way to what stands for it: the two have to look the same.
+	"deck": [Vector3(16, 42, -240), Vector3(14, 0, -2), 13.5, 0.0],
+	"copy": [Vector3(16, 47, -272), Vector3(14, 0, -2), 11.9, 0.0],
 	"porch": [Vector3(7, 10, -24), Vector3(9.2, 0, -21), 72.0, 30.0],
 	"hand": [Vector3(-34, -34, 52), Vector3(-4, -6, 24), 62.0, 106.0],
 	"shut": [Vector3(-4, -15, 33), Vector3(-7, -8, 27), 70.0, 84.0],

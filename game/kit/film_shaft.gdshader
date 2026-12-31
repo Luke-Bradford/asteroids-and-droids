@@ -23,7 +23,7 @@ vec3 met(vec3 p, vec3 way) {
 		float t = max(min(far.x, min(far.y, far.z)), 0.0); q = p + way * t; n = t == far.y ? vec3(0.0, -sign(way.y), 0.0) : t == far.x ? vec3(-sign(way.x), 0.0, 0.0) : vec3(0.0, 0.0, -sign(way.z)); q += n * 0.03; if (q.y < 0.1) pale = 0.12;
 	} else if (way.y < -0.01) {
 		q = p + way * (p.y / -way.y); if (q.x < -9.0 || q.x > 36.0 || q.z < -26.0 || q.z > 22.0) { if (q.x > 36.0 && p.x < 36.0 && p.y + way.y * (36.0 - p.x) / max(way.x, 0.001) < 3.4 && way.x > 0.0) { q = p + way * ((36.0 - p.x) / way.x); return thrown(q, vec3(-1.0, 0.0, 0.0)) * 0.36; } return vec3(0.0015); }
-		n = vec3(0.0, 1.0, 0.0); q.y = 0.0; pale = q.x < 22.0 ? 0.13 : 0.24;
+		n = vec3(0.0, 1.0, 0.0); q.y = 0.0; pale = mix(0.52, 0.20, smoothstep(from_ - 0.1, from_ + 0.1, length(q.xz)));
 	} else { if (way.x > 0.0 && p.x < 36.0) { float t = (36.0 - p.x) / max(way.x, 0.001); q = p + way * t; if (q.y < 3.5 && q.z > -20.4 && q.z < 18.0) return thrown(q, vec3(-1.0, 0.0, 0.0)) * 0.36; } return WARM * shade * smoothstep(-0.05, 0.4, way.y) + vec3(0.0015); }
 	float sun = 0.0; if (n.y > 0.5) { float r = length(q.xz); float a = atan(q.z, q.x) - swung; a = abs(mod(a + PI, TAU) - PI); sun = smoothstep(-0.6, 0.6, min(min(r - mix(from_, to_, sewn), to_ - r), r * sin(clamp(0.178 - a, -1.5, 1.5)))) * sunned(vec3(q.x, 0.0, q.z), n); }
 	return (thrown(q, n) + WARM * bright * sun) * pale;
@@ -39,4 +39,10 @@ void fragment() {
 	vec3 see = -normalize(VIEW); vec3 way = normalize((INV_VIEW_MATRIX * vec4(reflect(see, NORMAL), 0.0)).xyz);
 	vec3 film = mix(vec3(0.86, 0.855, 0.84), vec3(0.42, 0.30, 0.19), dull * (0.8 + 0.4 * hash(floor(own.xy * 3.0)))) * (1.0 - 0.05 * crease);
 	ALBEDO = film; METALLIC = 0.95; ROUGHNESS = 0.14 + 0.20 * dull; EMISSION = film * met(p, way) * mix(0.92, 0.6, dull) + film * thrown(p, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)) * 0.06; IRRADIANCE = vec4(0.0, 0.0, 0.0, 1.0); RADIANCE = vec4(0.0, 0.0, 0.0, 1.0);
+}
+
+// A lamp held close to it is a hundred small suns, one to a facet; an eye takes each of them for white and no more.
+void light() {
+	vec3 h = normalize(VIEW + LIGHT); float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0); float nh = clamp(dot(NORMAL, h), 0.0, 1.0); float a = max(ROUGHNESS * ROUGHNESS, 0.02); float d = nh * nh * (a * a - 1.0) + 1.0;
+	vec3 sent = LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT * nl * (a * a / (PI * d * d)) * 0.25 + LIGHT_COLOR * ATTENUATION * nl * 0.02; SPECULAR_LIGHT += sent * ALBEDO / (1.0 + 1.6 * max(sent.r, max(sent.g, sent.b)));
 }

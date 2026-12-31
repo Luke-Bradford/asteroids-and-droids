@@ -8,11 +8,10 @@ const SET := "parasol_deck"
 const LAYER := 1 << 17
 ## The door's leaf has one face in the ward, and what the ward is lit by falls on that.
 const INSIDE := 1 << 16
-## One plate of either deck, and how many there are: from the corner of each.
-const DARK := Vector2(3.1, 5.0)
-const PALE := Vector2(3.5, 44.0 / 12.0)
-const DARKS: Array[String] = ["DeckDarkA", "DeckDarkB", "DeckDarkC", "DeckDarkD", "DeckDarkE", "DeckDarkF"]
-const PALES: Array[String] = ["DeckPaleA", "DeckPaleB", "DeckPaleC", "DeckPaleD", "DeckPaleE"]
+## The ground: a steel road in quilted cloth, drawn where it lies by tools/blender/parasol_ground.py. A foot goes at 0 all over; the cloth stands up to a
+## hand's depth higher than the road, and what lies on it, or goes across it, is lifted by so much.
+const GROUND := "parasol_ground"
+const ON_CLOTH := 0.058
 ## The round house from its first standing side to its last, and the ward's wall from its far end to the door.
 const HOUSE: Array[String] = ["HouseBare", "HouseQuilt", "HouseSlate", "HouseBoard", "HouseBare", "HouseQuilt", "HouseBare", "HouseBoard"]
 const BAYS: Array[String] = ["WardPlain", "WardPipes", "WardPlain", "WardNew", "WardPlain", "WardPlain", "WardPlain", "WardPlain", "WardGone", "WardPipes"]
@@ -34,10 +33,11 @@ const DRUM := 1.4 # how tall the drum of the head is: its top is flat
 const LIFTS := 0.40
 ## What a sunlit plate gives back of what falls on it, and what of that comes down again off the shade with all of the shaft on her.
 const GIVES := 0.18
-const FROM_SHADE := 0.30
+const FROM_SHADE := 0.38
 const LEAST := 0.45
 
 var skins := Fitted.new(SET)
+var ground := Fitted.new(GROUND)
 ## What was left on it: the light is the same on that.
 var left: MillParasolLeft
 var _room: Node3D
@@ -50,7 +50,7 @@ var _told := []
 func _init(room: Node3D, hub: Node3D) -> void: _room = room; _hub = hub; left = MillParasolLeft.new(room); _film.shader = load("res://kit/film_shaft.gdshader")
 
 
-func _tell(what: String, value: Variant) -> void: skins.tell(what, value); left.skins.tell(what, value); _film.set_shader_parameter(what, value)
+func _tell(what: String, value: Variant) -> void: skins.tell(what, value); ground.tell(what, value); left.skins.tell(what, value); _film.set_shader_parameter(what, value)
 
 
 ## Where in the world the foot of her stem is, and how she lies: her skins work out their light in her own metres.
@@ -88,11 +88,7 @@ func _stem(lever: Node3D) -> void:
 
 
 func _plates() -> void:
-	for i in 10: for j in 8: var n := (i * 5 + j * 3 + (i * j) % 4) % 11; _put(DARKS[[0, 1, 5, 3, 0, 4, 5, 0, 2, 1, 5][n]], Vector3(-9.0 + (i + 0.5) * DARK.x, 0, -26.0 + (j + 0.5) * DARK.y), 0.0, _room, false)
-	for i in 4: for j in 12:
-		var piece: String = PALES[[0, 2, 1, 0, 4, 3, 0][(i * 3 + j * 5 + (i * j) % 3) % 7]] if i != 2 else "DeckPaleLine" if j % 3 else "DeckPaleLineB"
-		_put(piece, Vector3(22.0 + (i + 0.5) * PALE.x, 0, -22.0 + (j + 0.5) * PALE.y), 180.0 if (i + j) % 2 and i != 2 else 0.0, _room, false)
-	for k in 22: _put("Duct", Vector3(1.9 + k * 1.55, 0, 0), 0.0, _room, false)
+	for n: String in ground.pieces: var m := ground.put(n); m.layers = LAYER; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n in ["Vents", "Grabs"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _room.add_child(m)
 	for e: Array in EDGES:
 		var long: float = (e[0] as Vector3).distance_to(e[1]); var n := maxi(1, roundi(long / RIM)); var off: Vector3 = e[2]
 		for k in n: var m := _put("DeckRim", (e[0] as Vector3).lerp(e[1], (k + 0.5) / n), rad_to_deg(atan2(off.x, off.z)), _room, false); m.scale = Vector3(long / n / RIM, 1, 1)
@@ -101,7 +97,7 @@ func _plates() -> void:
 func _side(leaf: Node3D) -> void:
 	var wall := MillParasol.WALLS[0].position.x
 	for k in BAYS.size(): var z := -20.4 + (k + 0.5) * BAY; _put(BAYS[k], Vector3(wall, 0, z), -90.0); _put("WardNo%d" % (k + 1), Vector3(wall - 0.054, 2.62, z - 1.22), -90.0, _room, false)
-	_put("WardName", Vector3(wall - 0.055, 1.80, -4.0), -90.0, _room, false); for z in RAILS: _put("WardRail", Vector3(wall, 0, z), -90.0)
+	for z in RAILS: _put("WardRail", Vector3(wall, 0, z), -90.0)
 	_put("AlcoveA", Vector3(wall, 0, -11.5), -90.0); _put("AlcoveB", Vector3(wall, 0, 3.5), -90.0); _put("Eave", Vector3(wall, 0, 15.2), -90.0); _put("Trolley", Vector3(27, 0, -8)); _put("DoorWall", Vector3(wall, 0, 14.6), -90.0)
 	var f := MillParasol.LEAF.get_center(); _put("DoorLeaf", Vector3(f.x, 0, f.z), -90.0, leaf).layers |= INSIDE
 

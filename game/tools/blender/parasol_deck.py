@@ -28,7 +28,6 @@ from shapes import aim, at, start  # noqa: E402
 TUBE, COLLAR, MAST, CROWN = 0.62, 1.0, 0.45, 2.6
 GAP = 0.035  # two fingers
 HOUSE = (1.92, 2.3, 0.2)
-DARK, PALE = (3.1, 5.0), (3.5, 44.0 / 12)  # one plate of either deck, x by z
 BAY = 34.4 / 10  # of the ward's outside wall, up to the door
 LONG = 53.4 / 12  # one length of the mast
 BOOM = 2.0  # and of a boom
@@ -324,7 +323,8 @@ def house_wall(name, inside, seed, outside=None):
     p, q = Raw(name), random.Random(seed)
     w, h, d = 1.862, HOUSE[1], HOUSE[2]
     # Outside: two sheets with a lap between them, pressed with long folds so that they stand by themselves.
-    for y0, y1, z in ((0.07, 1.22, 0.082), (1.18, h - 0.05, 0.088)):
+    # Four sides of it wear cloth instead, laced over the same frame: parasol_ground.py hangs that.
+    for y0, y1, z in ((0.07, 1.22, 0.082), (1.18, h - 0.05, 0.088)) if name not in ("HouseSlate", "HouseBare") else ():
         pressed_sheet(p, at(0, 0, z), w, y0, y1, "para_pale", 4, y1 - 0.028 if z > 0.085 else y0 + 0.04)
     # The frame of it: a foot along the deck, a cap that hands went along, a post at one end, and two flats up the inside.
     p.box("para_frame", at(0, 0.035, 0), (w, 0.07, d - 0.012), 0.008)
@@ -343,7 +343,12 @@ def house_wall(name, inside, seed, outside=None):
         inside(p, at(0, 0, -0.030, 180), q)
     if outside:
         outside(p, at(0, 0, 0.083), q)
-    mark(p, at(-0.2, 0.33, 0.086), "scuff1", 0.22)
+    if name in ("HouseSlate", "HouseBare"):  # to hold on by from outside
+        grab_rail(p, at(0, 1.12, 0.128), 1.3, "para_rail", 0.070)
+        for s in (-1, 1):
+            p.box("para_frame", at(s * (w / 2 - 0.018), h / 2, 0.090), (0.040, h - 0.09, 0.024), 0.004)
+    else:
+        mark(p, at(-0.2, 0.33, 0.086), "scuff1", 0.22)
     return p.done()
 
 
@@ -528,152 +533,9 @@ def head():
 
 # --- the deck --------------------------------------------------------------------------------------
 
-def tie(p, x, z, mat="para_dark"):
-    """A cup let into the plate with a bar across it, to tie down to: from above a dark round with a bright bar."""
-    p.lathe(mat, at(x, 0, z), [(0.092, 0.000), (0.088, 0.005), (0.072, 0.006), (0.064, 0.003)], 20)
-    p.lathe("shadow", at(x, 0, z), [(0.066, 0.0035), (0, 0.0035)], 18)
-    p.box("steel", at(x, 0.0045, z, 35), (0.150, 0.010, 0.018), 0.004)
-
-
-def dark_plate(name, seed, dress=None):
-    """One plate of the deck round the stem: thick, welded to the next one, pulled in a little between the frames under it. Its top is 0. It has a
-    bead along two sides: the others are its neighbours'."""
-    p, (w, d) = Raw(name), DARK
-    plating(p, at(pitch=-90), -w / 2, w / 2, -d / 2, d / 2, "para_dark", z=0.0, longs=False, seams=())
-    q = random.Random(seed)
-    bead(p, (w / 2, 0, -d / 2), (w / 2, 0, d / 2), 0.012, seed=seed)
-    bead(p, (-w / 2, 0, d / 2), (w / 2, 0, d / 2), 0.012, seed=seed + 9)
-    skin(p, "para_dark", [[Vector((x, y, z)) for x, z in ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2))] for y in (-0.25, -0.012)], ends=False)
-    for x, z in ((-0.78, -1.26), (0.78, 1.26), (0.78, -1.26), (-0.78, 1.26)):
-        if q.random() < 0.72:
-            tie(p, x + q.uniform(-0.01, 0.01), z)
-    if dress:
-        dress(p, q)
-    return p.done()
-
-
 def flat(x, z, turn=0.0, y=0.0):
     """A place on the deck to lay a mark at: facing up, its top away to -z, and turned."""
     return at(x, y, z, turn, -90)
-
-
-def seamed(p, q):
-    bead(p, (-DARK[0] / 2, 0, 0.35), (DARK[0] / 2, 0, 0.35), 0.010, seed=31)
-    mark(p, flat(-1.05, 0.52, 0), "fr1", 0.13)
-    mark(p, flat(0.5, -1.7, 70), "scrape1", 0.40)
-
-
-def manhole(p, q):
-    """The way down into the space under the plate, bolted shut."""
-    c = at(0.1, 0, -0.35)
-    p.slab("para_dark", c @ at(0, 0.004, 0, 0, -90), rounded(0.92, 0.70, 0.33, 9), 0.014, 0.003)
-    p.slab("para_frame", c @ at(0, 0.013, 0, 0, -90), rounded(0.78, 0.56, 0.27, 9), 0.014, 0.004)
-    ring = rounded(0.70, 0.48, 0.23, 4)
-    for a, b in ring[::2]:
-        nut(p, c @ at(a, 0.020, -b), 0.011)
-    for s in (-1, 1):
-        p.pipe("steel", [c @ Vector(v) for v in ((s * 0.10 - 0.05, 0.018, 0), (s * 0.10 - 0.05, 0.046, 0), (s * 0.10 + 0.05, 0.046, 0), (s * 0.10 + 0.05, 0.018, 0))], 0.007, 0.02, 8)
-    mark(p, flat(0.1, 0.14, 0), "fr4", 0.12)
-    mark(p, flat(-0.6, 0.9, 20), "scrape3", 0.32)
-
-
-def patched(p, q):
-    """A plate over a hole, with the corners cut round and a bead all the way about it."""
-    c = at(-0.35, 0, 0.55, 12)
-    ring = rounded(0.86, 0.62, 0.10, 5)
-    p.slab("para_dark2", c @ at(0, 0.005, 0, 0, -90), ring, 0.014, 0.002)
-    pts = [c @ Vector((a * 1.012, 0.001, -b * 1.012)) for a, b in ring]
-    for a, b in zip(pts, pts[1:] + pts[:1]):
-        if (b - a).length > 0.004:
-            bead(p, a, b, 0.012, seed=int(a.x * 900) % 97, step=0.03)
-    mark(p, flat(0.7, -0.7, 100), "scrape5", 0.36)
-    mark(p, flat(1.0, 1.9, 0), "fr2", 0.13)
-
-
-def lashed(p, q):
-    """Two chocks welded on for something that stood here once, and a strap still on one of them."""
-    for x in (-0.55, 0.55):
-        c = at(x, 0, -0.4)
-        p.slab("para_frame", c @ at(0, 0.035, 0, 90), [(-0.20, -0.035), (0.20, -0.035), (0.16, 0.035), (-0.16, 0.035)], 0.05, 0.006)
-        bead(p, c @ Vector((0.030, 0.0, -0.20)), c @ Vector((0.030, 0.0, 0.20)), 0.010, seed=5)
-        bead(p, c @ Vector((-0.030, 0.0, -0.20)), c @ Vector((-0.030, 0.0, 0.20)), 0.010, seed=6)
-    line = curve([(0.55, 0.055, -0.4), (0.70, 0.050, -0.34), (0.86, 0.016, -0.10), (0.80, 0.012, 0.28), (0.98, 0.014, 0.52), (0.90, 0.012, 0.86)], 0.05)
-    rows = []
-    for k, c in enumerate(line):
-        way = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
-        s = way.cross(Vector((0, 1, 0))).normalized()
-        rows.append([c + s * a + Vector((0, b, 0)) for a, b in ((-0.022, 0), (0.022, 0), (0.022, 0.003), (-0.022, 0.003))])
-    skin(p, "strap", rows)
-    bezel(p, "steel", at(0.89, 0.004, 0.90, 10, -90), (0.075, 0.055, 0.006), (0.052, 0.030, 0.006), 0.008, 0.002, n=3)
-    mark(p, flat(0.0, 0.5, 5), "stood1", 0.34)
-    mark(p, flat(-1.0, -1.9, 0), "fr3", 0.13)
-
-
-def pale_plate(name, seed, dress=None, line=False):
-    """One of the plates that she wears along her side against the sun: loose, on bolts that can slide, with a gap round it for it to grow in when
-    the light comes over; and no two lie quite as flat as when they were laid."""
-    p, (w, d), q = Raw(name), PALE, random.Random(seed)
-    gap, slot = 0.011, p._slot("para_side")
-    nu, nv, push = 18, 18, Vector((seed * 3.7, 0, seed * 1.3))
-    x0, z0 = w / 2 - gap, d / 2 - gap
-    lift = {k: q.uniform(-0.004, 0.006) for k in range(4)}
-    def high(u, v):
-        edge = min(1.0, min(u, 1 - u, v, 1 - v) / 0.12)
-        c = (lift[0] * (1 - u) + lift[1] * u) * (1 - v) + (lift[2] * (1 - u) + lift[3] * u) * v
-        return c + 0.011 * noise.noise(Vector((u * 1.7, v * 1.7, 0)) + push) * edge + 0.004 * noise.noise(Vector((u * 4, v * 4, 3)) + push)
-    us = [0.0, 0.0035, *[(i + 0.5) / nu for i in range(nu)], 0.9965, 1.0]
-    rows = [[Vector(((u * 2 - 1) * x0, high(u, v) - (0.004 if u in (0.0, 1.0) or v in (0.0, 1.0) else 0.0), (v * 2 - 1) * z0)) for u in us] for v in us]
-    vs = [[p.bm.verts.new(c) for c in r] for r in rows]
-    for j in range(len(us) - 1):
-        for i in range(len(us) - 1):
-            f = p.bm.faces.new((vs[j][i], vs[j + 1][i], vs[j + 1][i + 1], vs[j][i + 1]))
-            f.material_index, f.smooth = slot, True
-            p.lay(f, [(l.vert.co.x, -l.vert.co.z) for l in f.loops])
-            p.inward.append((f, Vector((0, 90, 0))))
-    skin(p, "para_side", [[Vector((x, y, z)) for x, z in ((-x0, -z0), (x0, -z0), (x0, z0), (-x0, z0))] for y in (-0.030, -0.006)], ends=False)
-    # What shows down the gap: the girder it lies on.
-    for a, b in (((-w / 2, -d / 2), (w / 2, -d / 2)), ((-w / 2, -d / 2), (-w / 2, d / 2))):
-        m, s = Vector(((a[0] + b[0]) / 2, -0.036, (a[1] + b[1]) / 2)), (abs(a[0] - b[0]) + 0.07, 0.012, abs(a[1] - b[1]) + 0.07)
-        p.box("shadow", at(*m), s, 0)
-    for sx in (-1, 0, 1):  # each bolt in the middle of a washer that covers its slot, and the pale round where that has slid
-        for sz in (-1, 0, 1):
-            if sx or sz:
-                x, z = sx * (x0 - 0.10), sz * (z0 - 0.10)
-                if q.random() < 0.05:
-                    p.lathe("shadow", at(x, high(x / x0 / 2 + 0.5, z / z0 / 2 + 0.5) + 0.0016, z), [(0.016, 0), (0, 0)], 12)
-                    continue
-                c = at(x + q.uniform(-0.007, 0.007), high(x / x0 / 2 + 0.5, z / z0 / 2 + 0.5) + 0.001, z + q.uniform(-0.007, 0.007), q.uniform(0, 60))
-                p.lathe("steel", c, [(0.036, 0), (0.035, 0.0035), (0.012, 0.004)], 16)
-                p.lathe("steel", c, [(0.0150, 0.0035), (0.0150, 0.011), (0.0130, 0.0125), (0.0085, 0.0125), (0.0080, 0.006), (0, 0.006)], 12)
-    if line:  # the way to walk, painted once
-        for k in range(2):
-            z = (k - 0.5) * d / 2
-            mark(p, flat(0.15, z, 0, 0.012), "stripe", 1.55)
-    if dress:
-        dress(p, q)
-    return p.done()
-
-
-def pale_words(name, x, z, high=0.12, turn=0.0):
-    return lambda p, q: mark(p, flat(x, z, turn, 0.01), name, high)
-
-
-def pale_scraped(p, q):
-    mark(p, flat(-0.5, 0.4, 35, 0.01), "scrape2", 0.5)
-    mark(p, flat(0.8, -1.0, 80, 0.01), "scrape4", 0.4)
-    mark(p, flat(1.3, 1.55, 0, 0.01), "p2", 0.09)
-
-
-def pale_mended(p, q):
-    """One that split in the heat and was stitched across with three straps."""
-    line = [Vector((-0.9 + k * 0.105 + noise.noise(Vector((k * 0.7, 0, 0))) * 0.03, 0.0095, 0.5 - k * 0.055 + noise.noise(Vector((k * 0.6, 5, 0))) * 0.05)) for k in range(16)]
-    skin(p, "shadow", [[c + Vector((s * 0.4, 0, s)) * w for s in (-1, 1)] + [c + Vector((0, -0.004, 0))] for c, w in ((c, 0.0012 + 0.006 * math.sin(k / 15 * math.pi)) for k, c in enumerate(line))])
-    for k in (3, 8, 13):
-        c = at(line[k].x, 0.011, line[k].z, -62 + k)
-        p.box("alu", c, (0.42, 0.006, 0.055), 0.0015)
-        for s in (-0.17, -0.10, 0.10, 0.17):
-            nut(p, c @ at(s, 0.003, 0), 0.0075)
-    mark(p, flat(1.25, -1.5, 0, 0.01), "p4", 0.09)
 
 
 def rim():
@@ -692,18 +554,6 @@ def rim():
         p.box("steel", at(x, -0.545, 0.085), (0.03, 0.12, 0.05), 0.004)
         lifting_eye(p, at(x, 0.074, 0.038), 0.030, 0.009)
     bead(p, (-w / 2, 0.0, -0.022), (w / 2, 0.0, -0.022), 0.010, "para_frame", 7)
-    return p.done()
-
-
-def duct():
-    """A cover over the cables that run from the stem to the ward, 1.55 m of it, along x. No higher than a foot lifts for."""
-    p, w = Raw("Duct"), 1.55
-    line = [(-0.20, -0.004), (-0.165, 0.022), (-0.150, 0.026), (0.150, 0.026), (0.165, 0.022), (0.20, -0.004)]
-    skin(p, "para_frame", [[Vector((x, y, z)) for z, y in line] for x in (-w / 2 + 0.003, w / 2 - 0.003)])
-    p.box("para_frame", at(0, 0.0275, 0), (w - 0.03, 0.004, 0.20), 0.001)
-    for x in (-w / 2 + 0.07, 0.0, w / 2 - 0.07):
-        for s in (-1, 1):
-            nut(p, at(x, 0.026, s * 0.125), 0.0065)
     return p.done()
 
 
@@ -838,34 +688,29 @@ def eave():
 
 
 def ward_bay(name, seed, dress=None, gone=None, new=None):
-    """A length of the ward's outside wall: her pale cladding, in plates that stand a hand's breadth off the wall on clips, so that what the sun puts into
-    them goes back out. Along x, out along +z; its foot on the deck; 0 is the wall itself. The fascia of the roof is its top."""
+    """A length of the ward's outside wall: her pale cladding, that stands a hand's breadth off the wall, so that what the sun puts into it goes back out. Along x, out along +z; its foot on the deck; 0 is the wall itself. The fascia of the roof is its top."""
     p, q = Raw(name), random.Random(seed)
     w = BAY
-    rows, cols = ((0.10, 1.26), (1.275, 2.40), (2.415, 3.06)), 2
     p.box("shadow", at(0, 1.57, 0.003), (w, 3.10, 0.004), 0)
-    for j, (y0, y1) in enumerate(rows):
-        for i in range(cols):
-            x0, x1 = -w / 2 + i * w / cols + 0.008, -w / 2 + (i + 1) * w / cols - 0.008
-            m = "para_ward" if (j, i) != new else "para_new"
-            if (j, i) == gone:  # one that went to mend something else: the clips, the foil behind it, and the number of the plate chalked
-                quilt(p, at((x0 + x1) / 2, (y0 + y1) / 2, 0.004), 0, 0, x1 - x0 - 0.03, y1 - y0 - 0.03, seed, tie=0.40, fat=0.022, z=0.002, deep=0.0, mat="hull_foil", sag=0.01)
-                for a in (x0 + 0.10, x1 - 0.10):
-                    for b in (y0 + 0.12, y1 - 0.12):
-                        p.box("steel", at(a, b, 0.022), (0.06, 0.05, 0.034), 0.003)
-                continue
-            turn = at((x0 + x1) / 2, (y0 + y1) / 2, 0.040 + q.uniform(-0.002, 0.003), q.uniform(-0.25, 0.25), q.uniform(-0.2, 0.2))
-            shell(p, m, turn, (x1 - x0, y1 - y0, 0.018), 0.020, 0.005)
-            for a in (-1, 0, 1):
-                for b in (-1, 1):
-                    c = turn @ at(a * ((x1 - x0) / 2 - 0.07), b * ((y1 - y0) / 2 - 0.06), 0.009, 0, FACE)
-                    p.lathe("steel", c, [(0.022, 0), (0.021, 0.0025), (0.010, 0.0030), (0.010, 0.0065), (0.0055, 0.0065), (0.0055, 0.003), (0, 0.003)], 12)
+    # Up to over a man's head she wears cloth, laced over frames: parasol_ground.py hangs that. Above it her plates, that stand off the wall on clips.
+    y0, y1 = 2.415, 3.06
+    for i in range(2):
+        x0, x1 = -w / 2 + i * w / 2 + 0.008, -w / 2 + (i + 1) * w / 2 - 0.008
+        turn = at((x0 + x1) / 2, (y0 + y1) / 2, 0.040 + q.uniform(-0.002, 0.003), q.uniform(-0.25, 0.25), q.uniform(-0.2, 0.2))
+        shell(p, "para_ward" if new != i else "para_new", turn, (x1 - x0, y1 - y0, 0.018), 0.014, 0.004)
+        for a in (-1, 0, 1):
+            for b in (-1, 1):
+                c = turn @ at(a * ((x1 - x0) / 2 - 0.07), b * ((y1 - y0) / 2 - 0.06), 0.009, 0, FACE)
+                p.lathe("steel", c, [(0.022, 0), (0.021, 0.0025), (0.010, 0.0030), (0.010, 0.0065), (0.0055, 0.0065), (0.0055, 0.003), (0, 0.003)], 12)
+    if gone:  # what was under a cloth that went to mend something else: foil tied over the wall, and the frame it was laced to
+        quilt(p, at(0.84, 1.84, 0.004), 0, 0, 1.63, 1.10, seed, tie=0.40, fat=0.022, z=0.002, deep=0.0, mat="hull_foil", sag=0.01)
+        for y in (1.29, 2.39):
+            p.box("para_frame", at(0.84, y, 0.020), (1.68, 0.045, 0.030), 0.004)
     # A kick plate along the foot, and the roof's edge along the top.
     loft(p, "para_frame", at(-w / 2, 0.048, 0.022, 90), [(0.040, 0.092, 0.008, 0.0), (0.040, 0.092, 0.008, w)], n=2)
     loft(p, "para_ward", at(-w / 2 + 0.004, 3.295, 0.028, 90), [(0.066, 0.43, 0.024, 0.0), (0.066, 0.43, 0.024, w - 0.008)], n=4)
     p.box("para_ward", at(0, 3.512, -0.25), (w - 0.008, 0.020, 0.60), 0.004)
     p.box("shadow", at(0, 3.072, 0.02), (w, 0.022, 0.05), 0)
-    mark(p, at(0.7, 0.20, 0.052), f"scuff{seed % 3 + 1}", 0.20)
     if dress:
         dress(p, q)
     return p.done()
@@ -891,7 +736,7 @@ def bay_pipes(p, q):
 
 
 def bay_plain(p, q):
-    mark(p, at(-0.55, 1.86, 0.052), "scrape3", 0.40, 12)
+    mark(p, at(-0.55, 2.62, 0.052), "scrape3", 0.30, 12)
 
 
 def ward_letters():
@@ -1239,6 +1084,12 @@ def linen_racks():
                     p.box("para_slat", at(m + s * 0.47, y + (0.012 if y < 1 else -0.006), z), (0.026, h, 0.012), 0.003)
             for z in (z0 + 0.10, z1 - 0.10):
                 p.box("para_frame", at(m + s * 0.47, 1.885, z), (0.030, 0.13, 0.030), 0.003)
+            # What each sleeve slid in on, and what it came up against at the back: rubbed to the metal, the one along its top, the other where corners hit it.
+            for x in (0.030, -0.030):
+                p.box("para_bare", at(m + s * 0.47 + x, 0.7325, (z0 + z1) / 2 + 0.01), (0.012, 0.004, 1.30), 0.001)
+            p.box("para_bare", at(m + s * 0.40, 0.98, z0 + 0.052), (0.24, 0.060, 0.006), 0.002)
+        for y in (0.98, 1.56):
+            p.box("para_frame", at(m, y, z0 + 0.034), (w, 0.044, 0.028), 0.004)
         for k in range(n):  # a tag to a slot
             c = at(a + 0.085 + k * (w - 0.17) / (n - 1), 0.673, z1 - 0.003 + 0.004)
             p.box("alu", c @ at(0, 0, 0.0005), (0.142, 0.046, 0.002), 0.0005)
@@ -1456,13 +1307,11 @@ def stitch():
 
 # --- all of it ----------------------------------------------------------------------------------------
 
-DECKS = ["DeckDarkA", "DeckDarkB", "DeckDarkC", "DeckDarkD", "DeckDarkE", "DeckDarkF"]
-PALES = ["DeckPaleA", "DeckPaleB", "DeckPaleC", "DeckPaleD", "DeckPaleE", "DeckPaleLine", "DeckPaleLineB"]
 PAGES = {
     "stem": (4096, ["StemFoot", "StemRing", "StemShoes", "StemGuides", "LeverPost", "LeverArm", "LeverRod", "MastLength", "Standoff", "CordLength", "CordEnd", "Head"]),
     "house": (2048, ["HouseSlate", "HouseQuilt", "HouseBoard", "HouseBare", "HousePost", "LockDrum"]),
-    "deck": (2048, [*DECKS, "DeckRim", "Duct"]),
-    "side": (2048, [*PALES, "Rails", "Trolley"]),
+    "deck": (1024, ["DeckRim"]),
+    "side": (2048, ["Rails", "Trolley"]),
     "ward": (2048, ["WardPipes", "WardPlain", "WardGone", "WardNew", "WardRail", "DoorWall", "DoorLeaf"]),
     "wait": (2048, ["AlcoveA", "AlcoveB", "Eave"]),
     "linen": (4096, ["LinenWalls", "LinenRoof"]),
@@ -1477,9 +1326,8 @@ def draw():
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/parasol_deck.json").read_text()).items()})
     obs = [stem_foot(), stem_ring(), stem_shoes(), stem_guides(), lever_post(), lever_arm(), lever_rod(), mast_length(), standoff(), cord_length(), cord_end(), head(),
            house_wall("HouseSlate", in_slate, 1), house_wall("HouseQuilt", in_quilt, 2, out_patch), house_wall("HouseBoard", in_board, 3, out_number), house_wall("HouseBare", in_bare, 4), lock_drum(),
-           dark_plate("DeckDarkA", 1), dark_plate("DeckDarkB", 2, seamed), dark_plate("DeckDarkC", 3, manhole), dark_plate("DeckDarkD", 4, patched), dark_plate("DeckDarkE", 5, lashed), dark_plate("DeckDarkF", 6), rim(), duct(),
-           pale_plate("DeckPaleA", 1), pale_plate("DeckPaleB", 2, pale_words("p1", 1.25, 1.55, 0.09)), pale_plate("DeckPaleC", 3, pale_scraped), pale_plate("DeckPaleD", 4, pale_mended), pale_plate("DeckPaleE", 5, pale_words("p5", -1.3, -1.5, 0.09)), pale_plate("DeckPaleLine", 6, None, True), pale_plate("DeckPaleLineB", 7, pale_words("p3", 1.25, 1.55, 0.09), True),
-           rails(), trolley(), ward_bay("WardPipes", 1, bay_pipes), ward_bay("WardPlain", 2, bay_plain), ward_bay("WardGone", 3, None, (1, 1)), ward_bay("WardNew", 4, None, None, (0, 0)), ward_rail(), house_post(), door_wall(), door_leaf(),
+           rim(),
+           rails(), trolley(), ward_bay("WardPipes", 1, bay_pipes), ward_bay("WardPlain", 2, bay_plain), ward_bay("WardGone", 3, None, True), ward_bay("WardNew", 4, None, None, 0), ward_rail(), house_post(), door_wall(), door_leaf(),
            alcove("AlcoveA", told_a), alcove("AlcoveB", told_b), eave(), linen_walls(), linen_roof(), linen_racks(), boom(), needle(), stitch(), *[mast_number(k) for k in range(1, 13)], *[number(k) for k in range(1, 11)], ward_letters()]
     # Each by itself, but for the linen room, which shades itself.
     for k, ob in enumerate(obs):

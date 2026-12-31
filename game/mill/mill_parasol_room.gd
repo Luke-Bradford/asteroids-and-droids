@@ -33,7 +33,7 @@ var shades := false
 var _seen := Node3D.new()
 var _built := false
 ## Where what she is made of lies, and what of it is being read.
-const MODELS: Array[String] = ["res://assets/models/parasol_deck/", "res://assets/models/parasol_left/", "res://assets/models/ward_shell/"]
+const MODELS: Array[String] = ["res://assets/models/parasol_deck/", "res://assets/models/parasol_ground/", "res://assets/models/parasol_left/", "res://assets/models/ward_shell/"]
 var _wants: Array[String] = []
 var _here := false
 ## Shown to somebody who is on the way: how she lies out there, or null.
