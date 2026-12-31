@@ -264,7 +264,7 @@ def rail_hung():
     p = Raw("RailHang")
     for s in (-1, 1):
         x = s * GIRDER
-        top = under_frame(RAIL[0] + x) - RAIL[1]
+        top = under_frame(RAIL[0] + x) - RAIL[1] - 0.038  # under the frame's flange, not in it
         lean = math.degrees(math.atan2(2.5, 12.0))  # as the roof does here
         for side in (-1, 1):  # the web is stiffened where the load comes
             for z in (-0.06, 0.06):
@@ -1109,7 +1109,7 @@ def far_end():
     p.box("steel", at(0, 0.01, -0.55), (17.0, 0.06, 0.9), 0.01)
     p.box("mill_frame", at(0, 14.86, -0.70), (17.0, 1.02, 0.32), 0.02)
     p.box("shadow", at(0, 15.10, -1.20), (17.0, 0.50, 0.90), 0)
-    p.box("ov_wheel", at(0, 14.39, -0.565), (17.0, 0.10, 0.05), 0)  # the rail that keeps their heads from leaning in
+    p.box("ov_wheel", at(0, 14.39, -0.577), (16.96, 0.10, 0.05), 0)  # the rail that keeps their heads from leaning in
     for k in range(9):  # and the rollers on it, each in a box one can get a spanner to
         w = at(-7.6 + k * 1.9, 14.66, -0.545)
         for u in (-0.25, 0.25):
