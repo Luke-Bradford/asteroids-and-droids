@@ -3075,7 +3075,7 @@ def climb():
         yield f"leg{k + 1}", worn(words([str(k + 1)], face, 250, ink, pad=30, much=0.0, spread=2), much, 90)
     yield "jaws", worn(words(["JAWS 3 KN"], BOLD, 100, (124, 119, 104), much=0.0, spread=1), 0.10)
     yield "coil", worn(words(["COIL"], BOLD, 90, (124, 119, 104), much=0.0, spread=1), 0.10)
-    yield "c2", plate(["C-2"], (112, 109, 96), INK, 210, much=0.16)
+    yield "c2", plate(["C-2"], (112, 109, 96), INK, 210, much=0.05)
     yield "bare_a", gone(601, 620, 300, bare=0.40, grease=0.16, along=0.02, many=130, tone=(98, 95, 88), ragged=1.35)
     yield "bare_b", gone(602, 520, 330, bare=0.34, grease=0.14, along=-0.05, many=150, tone=(98, 95, 88), ragged=1.35)
     yield "bare_c", gone(603, 560, 260, bare=0.44, grease=0.16, along=0.06, many=120, tone=(98, 95, 88), ragged=1.35)
