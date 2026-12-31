@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
@@ -26,7 +27,7 @@ from seen import only_seen  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
 PAGES = {
-    "skin": (4096, ["ShellSolid", "ShellSolidB", "ShellDoor", "ShellWindow", "ShellWindowB", "ShellOpen"]),
+    "skin": (4096, ["ShellSolid", "ShellSolidB", "ShellDoor", "ShellWindow", "ShellWindowB", "ShellWindowC", "ShellWindowD", "ShellWindowE", "ShellOpen"]),
     "seats": (4096, ["Garden", "Halo", "FallenPanel", "Hanging"]),
     "grown": (1024, ["Litter", "Creeper"]),
 }
@@ -135,9 +136,68 @@ def spine(p, s0, s1, seed):
     fit.tray(p, (c.x, c.y, -2.5), (c.x, c.y, 2.5), 0.30, seed, 9, [], tuple(out), "alu")
 
 
-def courses(p, seed, s_from, s_to, window, open_=False, side=0):
+def soaked(p, s, z, high, turn, name, n=9):
+    """A stain too big to lie flat on a vault: it follows it."""
+    u0, v0, u1, v1, shape = fit.MARKS[name]
+    c, k = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    rows = [[((i / n - 0.5) * high * shape, (j / n - 0.5) * high) for i in range(n + 1)] for j in range(n + 1)]
+    slot, laid = p._slot("mark"), p.bm.faces.layers.int.get("laid") or p.bm.faces.layers.int.new("laid")
+    spots = [[p.bm.verts.new(on(s + x * k + y * c, 0.0016, z + x * c - y * k)) for x, y in row] for row in rows]
+    for j in range(n):
+        for i in range(n):
+            f = p.bm.faces.new((spots[j][i], spots[j][i + 1], spots[j + 1][i + 1], spots[j + 1][i]))
+            f.material_index, f.smooth, f[laid] = slot, False, 1
+            p.inward.append((f, on(s, 1.0, z)))
+            for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                l[p.marked].uv = (u0 + (u1 - u0) * a / n, v0 + (v1 - v0) * b / n)
+
+
+def hung(p, mat, s0, s1, z0, z1, deg, low=True):
+    """A panel whose catches along one edge have let go: it hangs from the others, and one sees in where it was."""
+    a, b, edge = s1 - s0 - 0.03, z1 - z0 - 0.008, s1 if low else s0
+    way = 1 if low else -1
+    w = frame(edge - 0.02 * way, (z0 + z1) / 2, 0.0) @ at(0, 0, 0, 0, -deg * way)
+    pierced(p, mat, w @ at(0, -way * a / 2, 0), rounded(b, a, 0.016, 3), [], 0.008, 0.002, mat)
+    for x in (-b / 2 + 0.07, 0.0, b / 2 - 0.07):  # its back has ribs, and the catches are still on it
+        p.box("primer", w @ at(x, -way * a / 2, -0.020), (0.030, a - 0.10, 0.030), 0.002, "primer")
+        catch(p, w @ at(x, -way * (a - 0.06), 0.004), 0, 0, 0.0005, 0.0125, 30)
+    hollow(p, s0, s1, z0, z1)
+
+
+def hollow(p, s0, s1, z0, z1):
+    """What is behind a panel that is not there: the hull, and the battens it was caught to."""
+    m = (s0 + s1) / 2
+    bend(p, lambda: p.box("primer", at(0, 0, -0.18), (s1 - s0, z1 - z0, 0.006), 0), lambda v: on(m + v.x, v.z, (z0 + z1) / 2 + v.y), 0.36, True)
+    n = max(2, round((z1 - z0) / 0.55))
+    for k in range(n + 1):
+        z = z0 + 0.03 + (z1 - z0 - 0.06) * k / n
+        bend(p, lambda z=z: p.box("primer", at(0, 0, -0.10), (s1 - s0, 0.012, 0.16), 0.001, "primer"), lambda v, z=z: on(m + v.x, v.z, z + v.y), 0.36, True)
+    c0, c1 = on(m - 0.2, -0.10, z0 + 0.03), on(m + 0.1, -0.12, z1 - 0.03)
+    p.pipe("cable", [c0, c0.lerp(c1, 0.4) + Vector((0, -0.05, 0)), c1], 0.013, 0.1, 8)
+
+
+def crown_lid(p, a, b, seed):
+    """Where nobody had been at it for years it was shut, with a slotted plate."""
+    m, q = (a + b) / 2, random.Random(seed)
+    for z0, z1 in ((-HALF + 0.02, -0.02), (0.02, HALF - 0.02)):
+        holes = [moved_(rounded(b - a - 0.30, 0.030, 0.0149, 4), 0, (k - 5) * 0.155) for k in range(11)]
+        bend(p, lambda: pierced(p, "crew_slate", at(0, 0, 0.004), rounded(b - a - 0.02, z1 - z0, 0.012, 3), holes, 0.006, 0.001, "crew_slate"), lambda v, z0=z0, z1=z1: on(m + v.x, v.z, (z0 + z1) / 2 + v.y), 0.40, True)
+        for s in (a + 0.05, b - 0.05):
+            for z in (z0 + 0.06, z1 - 0.06):
+                catch(p, frame(s, z), 0, 0, 0.0085, 0.0125, q.choice((0, 9, 50)))
+
+
+def moved_(line, x, y):
+    return [(u + x, v + y) for u, v in line]
+
+
+def courses(p, seed, s_from, s_to, window, open_=False, side=0, odd=()):
     """The skin itself, in courses of thin panels from the right over the top. Hard where hands and shoulders came, cloth above that, to keep the room
-    quiet, and the crown left open."""
+    quiet, and the crown left open. `odd`: what has happened to this bay and to no other, as (what, how far up the vault, which panel along it, ..):
+    "paint", another; "gone"; "hung", degrees; "lid" over the crown; "hard", panels where there was cloth; "vent" and "none"; "damp", how high, how far along, turned;
+    "says", a mark, how high, how far along."""
+    def told(what, a, b):
+        return [o for o in odd if o[0] == what and a < o[1] < b]
     q = random.Random(seed)
     mid = LONG / 2 - 0.35
     plan = [(5.24, 6.62, "crew_cream", 3), (6.62, 8.00, "crew_wool", 0), (8.00, 9.75, "crew_cream", 2), (9.75, 11.50, "crew_cream", 3), (11.50, 13.35, "crew_felt", 0), (13.35, 15.20, "crew_felt", 0),
@@ -152,7 +212,11 @@ def courses(p, seed, s_from, s_to, window, open_=False, side=0):
         done.append(b)
         if mat == "spine":
             spine(p, a, b, seed)
+            if told("lid", a, b):
+                crown_lid(p, a, b, seed)
             continue
+        for o in told("hard", a, b):
+            mat, n = o[2], o[3]
         if open_ and a < 21.6 < b:  # the one that came down: its battens, and the hull behind it
             bend(p, lambda: p.box("primer", at(0, 0, -0.20), (b - a, HALF * 2, 0.006), 0), lambda v: on((a + b) / 2 + v.x, v.z, v.y), 0.36, True)
             for z in (-1.6, -0.8, 0.0, 0.8, 1.6):
@@ -169,16 +233,29 @@ def courses(p, seed, s_from, s_to, window, open_=False, side=0):
         cuts = [-HALF + 2 * HALF * k / n for k in range(n + 1)]
         if n == 3:
             cuts[1] += q.choice((-0.25, 0.0, 0.2))
+        paint, gone, hangs = {o[2]: o[3] for o in told("paint", a, b)}, [o[2] for o in told("gone", a, b)], {o[2]: o[3] for o in told("hung", a, b)}
         for k, (u, v) in enumerate(zip(cuts, cuts[1:])):
-            bent(p, mat, a + 0.015, b - 0.015, u, v)
+            if k in gone:
+                hollow(p, a + 0.015, b - 0.015, u, v)
+                continue
+            if k in hangs:
+                hung(p, mat, a + 0.015, b - 0.015, u, v, hangs[k])
+                continue
+            bent(p, paint.get(k, mat), a + 0.015, b - 0.015, u, v)
             for zz in (u + 0.05, v - 0.05):
                 for ss in (a + 0.055, b - 0.055):
                     catch(p, frame(ss, zz), 0, 0, 0.0005, 0.0125, q.choice((0, 0, 4, -5)))
-        if a < 9 and side == 0 or 17 < a < 19 or a > LONG - 9:
-            louvre(p, frame((a + b) / 2, q.choice((-1.35, 1.35))), 0, 0, 0.74, 0.52, 11)
+        z_ = q.choice((-1.35, 1.35))
+        if told("vent", a, b) or not told("none", a, b) and (a < 9 and side == 0 or 17 < a < 19 or a > LONG - 9):
+            how = [*told("vent", a, b), (0, 0, z_, 0.74, 0.52)][0]
+            louvre(p, frame((a + b) / 2, how[2]), 0, 0, how[3], how[4], round(how[4] * 21))
     for s in done[:-1]:
         seam(p, s)
     seam(p, max(s_from, 5.24), 0.05)
+    for _, s, z, high, turn, name in [o for o in odd if o[0] == "damp"]:
+        soaked(p, s, z, high, turn, name)
+    for _, s, z, high, turn, name in [o for o in odd if o[0] == "says"]:
+        mark(p, frame(s, z, 0.0012), name, high, turn, laid=True)
     return done
 
 
@@ -220,21 +297,33 @@ def left_wall(p, kind, seed):
     upper_pads(p, w, [-2.06, -1.03, 0.0, 1.03, 2.06], seed, ("crew_wool",))
 
 
+# What a hundred years did to each of the six bays with windows. How far up the vault: 5.2 to 8 is over the gallery's wall, 11.5 to 15.2 cloth, 15.2 to 22.6 the pale panels,
+# 24.4 the crown, and from there down the other side to the glass at 35.4. Panels are counted from forward.
+BAYS_OWN = {
+    "ShellOpen": [("paint", 9, 1, "crew_grey"), ("none", 18, 0), ("damp", 27.6, -0.9, 1.5, 8, "damp1"), ("says", 33.6, 1.30, 0.30, 90, "c3")],
+    "ShellWindow": [("lid", 24.4), ("paint", 28.2, 1, "crew_cream"), ("vent", 18, -1.1, 0.52, 0.74), ("damp", 16.4, 0.7, 1.2, 90, "damp2"), ("hard", 12.4, "crew_grey", 3), ("hard", 6.0, "crew_grey", 2), ("says", 33.6, 1.30, 0.30, 90, "c4")],
+    "ShellWindowB": [("hung", 19.8, 1, 50), ("hard", 14.2, "crew_cream", 3), ("paint", 14.2, 0, "crew_grey"), ("paint", 8.8, 0, "crew_grey"), ("none", 18, 0), ("vent", 26.6, 0.4, 0.74, 0.30), ("damp", 31.0, -1.2, 1.0, 200, "damp2"), ("says", 33.6, 1.30, 0.30, 90, "c5")],
+    "ShellWindowC": [("hard", 12.4, "crew_cream", 2), ("hard", 14.2, "crew_grey", 3), ("gone", 14.2, 2), ("hard", 7.2, "crew_slate", 2), ("hard", 23.1, "crew_grey", 2), ("paint", 16.1, 0, "primer"), ("vent", 21.6, 1.2, 0.52, 0.52), ("none", 18, 0), ("damp", 26.6, 0.6, 1.9, 60, "damp1"), ("says", 33.6, 1.30, 0.30, 90, "c6")],
+    "ShellWindowD": [("gone", 26.9, 0), ("paint", 30.6, 2, "crew_cream"), ("paint", 30.6, 1, "crew_cream"), ("hard", 14.2, "crew_slate", 2), ("paint", 14.2, 1, "crew_cream"), ("paint", 10.6, 2, "primer"), ("damp", 19.6, 1.3, 1.4, 150, "damp2"), ("says", 33.6, 1.30, 0.30, 90, "c7")],
+    "ShellWindowE": [("lid", 24.4), ("hard", 12.4, "crew_grey", 2), ("paint", 12.4, 0, "crew_cream"), ("hard", 14.2, "crew_grey", 3), ("vent", 14.2, 0.3, 0.52, 0.52), ("paint", 8.8, 1, "crew_slate"), ("hard", 25.6, "crew_cream", 2), ("none", 18, 0), ("vent", 16.2, -0.7, 0.74, 0.52), ("paint", 21.6, 1, "crew_slate"), ("damp", 29.3, -0.2, 1.7, 0, "damp1"), ("says", 33.6, 1.30, 0.30, 90, "c8")],
+}
+
+
 def top_shut(p):
     """Over the head of the window, from the back of the panels out to the skin: or the sun slips in above the frame, and draws a line on the floor."""
     p.box("sun_stop", frame(HEAD - 0.02, 0, -0.165), (BAY, 0.012, 0.300), 0)
 
 
-def shell_of(name, seed, windowed=False, way=False, left=0, open_=False):
+def shell_of(name, seed, windowed=False, way=False, left=0, open_=False, odd=()):
     p = Raw(name)
     top = HEAD if windowed else LONG
     back(p, top, way)
     if windowed:
-        courses(p, seed, 5.24, HEAD - 0.05, True, open_)
+        courses(p, seed, 5.24, HEAD - 0.05, True, open_, odd=odd)
         seam(p, HEAD - 0.03, 0.07)
         top_shut(p)
     else:
-        courses(p, seed, 5.24, LONG - 3.80, False, open_)
+        courses(p, seed, 5.24, LONG - 3.80, False, open_, odd=odd)
         left_wall(p, left, seed)
     return p.done()
 
@@ -270,9 +359,150 @@ def halo():
     return p.done()
 
 
+SOIL = ((0.0, 0.62), (0.7, 0.58), (1.8, 0.47), (2.76, 0.40))  # how high it lies, out from the middle: commons.tree
+
+
+def soil(r):
+    for (a, h), (b, k) in zip(SOIL, SOIL[1:]):
+        if r <= b:
+            return h + (k - h) * (r - a) / (b - a)
+    return SOIL[-1][1]
+
+
+class Grown(Raw):
+    """The tree as commons.py grows it, but for its stem and the sticks that stood for roots: those are drawn below."""
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.stem, self.limbs = [], []
+
+    def pipe(self, mat, *more, **named):
+        if mat != "bark":
+            super().pipe(mat, *more, **named)
+
+    def lathe(self, mat, where, profile, *more, **named):
+        if mat == "bark" and len(self.stem) < 4:
+            self.stem.append((where @ Vector((0, profile[0][1] + profile[0][0] * 0.2, 0)), where @ Vector((0, profile[-1][1] - profile[-1][0] * 0.2, 0)), profile[0][0], profile[-1][0]))
+            Grown.last = self
+            return
+        if mat == "bark" and profile[0][0] > 0.028:  # a limb: it is grown on to what bears it, below
+            (r0, y0), (r1, y1) = profile[0], profile[-1]
+            self.limbs.append([[where @ Vector((r * math.cos(math.tau * i / 12), y, r * math.sin(math.tau * i / 12))) for i in range(12)] for r, y in ((r0 * 0.9, y0 + r0 * 0.1), (r0 + (r1 - r0) * 0.3, y0 + (y1 - y0) * 0.3), (r0 + (r1 - r0) * 0.7, y0 + (y1 - y0) * 0.7), (r1, y1))])
+            return
+        super().lathe(mat, where, profile, *more, **named)
+
+
+ROOTS = [(0.15, 0.30, 0.100, 2.2), (1.05, 0.19, 0.074, 1.5), (1.72, 0.34, 0.112, 2.3), (2.75, 0.22, 0.080, 1.7), (3.55, 0.31, 0.104, 2.1), (4.30, 0.17, 0.066, 1.4), (5.20, 0.33, 0.108, 2.3)]  # which way, how far the stem swells out to it, how thick, how far it runs
+
+
+def stem_and_roots(p, stem, limbs):
+    """A stem that swells to its roots; and roots that come out of it, lie half in the soil, fork, wander, and go under."""
+    q, push = random.Random(23), Vector((3.1, 7.7, 1.9))
+    pts = [stem[0][0], *(s[1] for s in stem)]
+    thick = [stem[0][2], *(s[3] for s in stem)]
+    line = [(pts[0] + (pts[0] - pts[1]) * 0.35, thick[0])]
+    for k in range(4):
+        a, b, c, d = pts[max(k - 1, 0)], pts[k], pts[k + 1], pts[min(k + 2, 4)]
+        n = 9 if k == 0 else 6
+        for j in range(n):
+            t = j / n
+            line.append((0.5 * (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t ** 3), thick[k] + (thick[k + 1] - thick[k]) * t))
+    line.append((pts[4] + (pts[4] - pts[3]).normalized() * 0.03, thick[4]))
+    sides, rings = 44, []
+    for c, r in line:
+        high = max(0.0, c.y - 0.46)
+        ring = []
+        for i in range(sides):
+            a = math.tau * i / sides
+            out = r * (1 + 0.13 * noise.noise(Vector((math.cos(a) * 1.7, c.y * 0.9, math.sin(a) * 1.7)) + push) + 0.05 * noise.noise(Vector((math.cos(a) * 6, c.y * 1.6, math.sin(a) * 6)) + push))
+            for way, far, wide, _ in ROOTS:  # a swelling runs down to each, and slackens upwards
+                off = (a - way - 0.16 * high + math.pi) % math.tau - math.pi
+                out += 0.8 * far * math.exp(-high / (0.24 + 0.55 * far)) * math.exp(-(off * (0.30 + far * 0.35) / (wide * 1.05)) ** 2)
+            ring.append(Vector((c.x + out * math.cos(a), c.y, c.z + out * math.sin(a))))
+        rings.append(ring)
+    tubes = [rings, *limbs]
+
+    def root(at_, way, r, long, deep, dips):
+        path, c, turn, n = [], Vector(at_), way, max(5, round(long / 0.085))
+        came, stood = 0.0, at_[1] - soil(math.hypot(at_[0], at_[2]))
+        bias = q.uniform(-0.05, 0.05)
+        for k in range(n + 1):
+            t = k / n
+            path.append((c.copy(), r * (1 - t) ** 0.85 * ((1 + 0.55 * math.exp(-came / 0.30)) if deep == 0 else 0.5 if k == 0 else 1) + 0.004))
+            turn += bias + q.gauss(0, 0.13)
+            c = c + Vector((math.cos(turn), 0, math.sin(turn))) * long / n
+            came += long / n
+            far = math.hypot(c.x, c.z)
+            if far > 2.60:  # it met the wall of its bed, and went along that
+                c.x, c.z = c.x * 2.60 / far, c.z * 2.60 / far
+                turn += 0.5 * (1 if math.sin(math.atan2(c.z, c.x) - turn) < 0 else -1)
+            now = r * (1 - t) ** 0.85
+            lies = soil(far) + now * (0.30 - 0.75 * t) + dips * 0.45 * r * math.sin(came * 6.5 + way * 5) * min(1, came * 1.5) - 0.06 * max(0.0, t - 0.68) / 0.32
+            c.y = lies + (stood * math.exp(-(came / 0.34) ** 1.3) if deep == 0 else 0)
+        rows = []
+        for k, (c, w) in enumerate(path):
+            fore = (path[min(k + 1, n)][0] - path[max(k - 1, 0)][0]).normalized()
+            across = Vector((0, 1, 0)).cross(fore).normalized()
+            over = fore.cross(across)
+            m = 10 if deep == 0 else 7
+            rows.append([c + across * math.cos(math.tau * i / m) * w * (1.08 + 0.16 * noise.noise(c * 5 + Vector((i, 0, 0)))) + over * math.sin(math.tau * i / m) * w * (0.92 + 0.22 * noise.noise(c * 6 + Vector((0, i, 0)))) for i in range(m)])
+        tubes.append(rows)
+        if deep < 2:
+            for _ in range(q.randint(1, 2) if deep == 0 else q.randint(0, 1)):
+                k = q.randint(max(2, round(n * 0.28)), round(n * 0.72))
+                fore = path[k][0] - path[k - 1][0]
+                root(path[k][0] - Vector((0, path[k][1] * 0.15, 0)), math.atan2(fore.z, fore.x) + q.choice((-1, 1)) * q.uniform(0.35, 0.70), path[k][1] * q.uniform(0.55, 0.80), long * q.uniform(0.32, 0.55), deep + 1, dips)
+    foot = line[1][0]
+    for way, far, wide, long in ROOTS:
+        root((foot.x + 0.13 * math.cos(way), 0.66 + wide * 1.9, foot.z + 0.13 * math.sin(way)), way, wide, long, 0, q.uniform(0.4, 1.0))
+    grown_together(p, "bark", tubes)
+
+
+def grown_together(p, mat, tubes, grain=0.015, keep=0.075):
+    """Closed tubes that run into each other, made one skin, with the crotch between any two of them filled as wood fills it."""
+    bm = bmesh.new()
+    for rings in tubes:
+        rows = [[bm.verts.new(v) for v in ring] for ring in rings]
+        n = len(rows[0])
+        for a, b in zip(rows, rows[1:]):
+            for i in range(n):
+                bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+        bm.faces.new(rows[0]), bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("grown")
+    bm.to_mesh(me), bm.free()
+    ob = bpy.data.objects.new("grown", me)
+    bpy.context.scene.collection.objects.link(ob)
+    m = ob.modifiers.new("one", "REMESH")
+    m.mode, m.voxel_size = "VOXEL", grain
+    m = ob.modifiers.new("soft", "SMOOTH")
+    m.factor, m.iterations = 0.5, 9
+    m = ob.modifiers.new("less", "DECIMATE")
+    m.ratio = keep
+    got = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    out = got.to_mesh()
+    slot, now = p._slot(mat), [p.bm.verts.new(v.co) for v in out.vertices]
+    for f in out.polygons:
+        # What is under the soil nobody will ever see.
+        if all(out.vertices[i].co.y < soil(math.hypot(out.vertices[i].co.x, out.vertices[i].co.z)) - 0.03 for i in f.vertices):
+            continue
+        ring = [now[i] for i in f.vertices]
+        if p.bm.faces.get(ring):  # thinning leaves a flap or two folded shut
+            continue
+        g = p.bm.faces.new(ring)
+        g.material_index, g.smooth = slot, True
+        p.inward.append((g, g.calc_center_median() + f.normal))
+    for v in now:
+        if not v.link_faces:
+            p.bm.verts.remove(v)
+    print("grown together:", len(out.polygons), flush=True)
+    got.to_mesh_clear()
+    bpy.data.objects.remove(ob)
+
+
 def bed():
     """The garden: a round bed in a rim wide enough to sit on, and the tree they kept, long dead."""
-    was, commons.Piece, now = commons.Piece, Raw, {}
+    was, commons.Piece, now = commons.Piece, Grown, {}
     commons.rnd.seed(11)  # the tree that was always there, which grew after the furniture did
     commons.furniture()
     ob = commons.tree()
@@ -290,6 +520,7 @@ def bed():
                 now[i] = p.bm.verts.new(back_ @ verts[i])
         f = p.bm.faces.new([now[i] for i in vs])
         f.material_index, f.smooth = p._slot(mat), True
+    stem_and_roots(p, Grown.last.stem, Grown.last.limbs)
     n = 72
 
     def ring(mat, line, a0=0.0, a1=math.tau, m=n):
@@ -455,11 +686,71 @@ def creeper():
         for m, n in zip(soft[1:], soft[2:]):  # and where it runs straight a few points will do
             if (m - thin[-1]).angle(n - m, 0.0) > 0.13 or (m - thin[-1]).length > 0.30:
                 thin.append(m)
-        p.pipe("bark", [*thin, soft[-1]], q.uniform(0.004, 0.011), 0, 5)
-        for c in line[4:]:
-            for _ in range(q.randint(1, 5)):
-                dry_leaf(p, at(c.x + q.uniform(-0.09, 0.09), c.y + q.uniform(0.002, 0.050), c.z + q.uniform(-0.09, 0.09), q.uniform(0, 360), q.uniform(-24, 24), q.uniform(-30, 34)), q.uniform(0.040, 0.085), q, "ivy", "leaf" if q.random() < 0.72 else "bark" if q.random() < 0.7 else "straw")
+        wide = q.uniform(0.004, 0.011)
+        p.pipe("bark", [*thin, soft[-1]], wide, 0, 5)
+        # Every leaf sits on a stalk of its own that comes out of the stem, left and right by turns. On the floor most have sunk down flat.
+        run, want, side, gone = 0.0, 0.05, 1, q.uniform(0.25, 0.60)
+        for m, n in zip(soft[4 * 8:], soft[4 * 8 + 1:]):
+            run += (n - m).length
+            if run < want:
+                continue
+            run, want, side = 0.0, q.uniform(0.035, 0.125), -side
+            if q.random() < gone:
+                continue  # it has dropped: vault.py's litter
+            way = (n - m).normalized()
+            low = n.y < 0.05
+            across = Vector((0, 1, 0)).cross(way)
+            if across.length < 0.3:
+                across = Vector((n.x, 0, n.z)).normalized().cross(Vector((0, 1, 0)))  # where it hangs down over the rim
+            across = across.normalized() * side
+            out = (across + way * q.uniform(-0.1, 0.9)).normalized()
+            long = q.uniform(0.022, 0.055)
+            up_ = q.uniform(0.0, 0.010) if low and q.random() < 0.62 else q.uniform(0.010, 0.034)
+            base = n + out * wide * 0.7
+            tip = n + out * long + Vector((0, up_, 0))
+            tip.y = max(tip.y, 0.004) if low else tip.y
+            ivy_leaf(p, base, tip, out, q.uniform(0.040, 0.085), q, "leaf" if q.random() < 0.70 else "bark" if q.random() < 0.7 else "straw", 0.0035 if low else None)
     return p.done()
+
+
+def ivy_leaf(p, base, tip, out, size, q, mat, floor):
+    """A stalk from `base` to `tip` and the blade it carries, dry, curled in along its rib; one that lies on a `floor` lies on it, and not through it."""
+    way = (tip - base).normalized()
+    aside = way.cross(Vector((0, 1, 0)))
+    aside = aside.normalized() if aside.length > 0.05 else Vector((1, 0, 0))
+    lift = aside.cross(way).normalized()
+    slot = p._slot("bark")
+    a = [p.bm.verts.new(base + aside * math.cos(t) * 0.0014 + lift * math.sin(t) * 0.0014) for t in (0.5, 2.6, 4.7)]
+    b = [p.bm.verts.new(tip + aside * math.cos(t) * 0.0010 + lift * math.sin(t) * 0.0010) for t in (0.5, 2.6, 4.7)]
+    for i in range(3):
+        f = p.bm.faces.new((a[i], a[(i + 1) % 3], b[(i + 1) % 3], b[i]))
+        f.material_index, f.smooth = slot, True
+        p.inward.append((f, f.calc_center_median() * 2 - (base + tip) / 2))
+    slot = p._slot(mat)
+    turn = q.uniform(-0.6, 0.6)
+    fore = Vector((out.x * math.cos(turn) - out.z * math.sin(turn), 0, out.x * math.sin(turn) + out.z * math.cos(turn)))
+    if fore.length < 0.2:
+        fore = Vector((1, 0, 0))
+    fore.normalize()
+    side = Vector((-fore.z, 0, fore.x))
+    flat_ = floor is not None and tip.y < 0.016
+    curl, cup, tilt = q.uniform(0.0, 0.5) if flat_ else q.uniform(0.3, 1.5), q.uniform(0.05, 0.4) if flat_ else q.uniform(0.3, 1.1), q.uniform(-0.12, 0.12) if flat_ else q.uniform(-0.5, 0.5)
+    side = (side + Vector((0, tilt, 0))).normalized()
+    c, pitch, rows = tip.copy(), 0.12 if flat_ else q.uniform(-0.5, 0.3), []
+    for k, half in enumerate((0.05, 0.40, 0.47, 0.27, 0.36, 0.20, 0.0)):  # five points, the two at the shoulders the widest
+        n = Vector((0, 1, 0)) * math.cos(pitch) - fore * math.sin(pitch)
+        rag = half * q.uniform(0.88, 1.12) * size
+        ring = [c + side * s * rag * math.cos(cup) + n * rag * math.sin(cup) * 0.8 for s in ((-1, 1) if half else ())] + [c.copy()]
+        for v in ring:
+            if floor is not None:
+                v.y = max(v.y, floor + 0.0004 * k)
+        rows.append([p.bm.verts.new(v) for v in ring])
+        pitch -= curl * 0.22
+        c = c + (fore * math.cos(pitch) + Vector((0, 1, 0)) * math.sin(pitch)) * size * 0.165
+    for u, v in zip(rows, rows[1:]):
+        for ring in (((u[0], u[2], v[2], v[0]), (u[2], u[1], v[1], v[2])) if len(v) == 3 else ((u[0], u[2], v[0]), (u[2], u[1], v[0]))):
+            f = p.bm.faces.new(ring)
+            f.material_index, f.smooth = slot, True
 
 
 # --- the whole of it, as it is baked ---------------------------------------------------------------------
@@ -469,7 +760,7 @@ def bays(*ks):
 
 
 STANDS = {
-    "ShellSolid": bays(0, 9), "ShellSolidB": bays(8), "ShellDoor": bays(1), "ShellOpen": bays(2), "ShellWindow": bays(3, 5, 7), "ShellWindowB": bays(4, 6),
+    "ShellSolid": bays(0, 9), "ShellSolidB": bays(8), "ShellDoor": bays(1), "ShellOpen": bays(2), "ShellWindow": bays(3), "ShellWindowB": bays(4), "ShellWindowC": bays(5), "ShellWindowD": bays(6), "ShellWindowE": bays(7),
     "Garden": [at(0, 0, 27)], "Litter": [at(0, 0, 27)], "Creeper": [at(0, 0, 27)], "Halo": [at(0, 10.4, 27)],
     "FallenPanel": [at(3.6, 0, 11.4, 30)], "Hanging": [at(3.2, 14.80, 11.6)],
 }
@@ -507,7 +798,8 @@ def draw():
     start()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/vault.json").read_text()).items()})
     shell_of("ShellSolid", 31, left=0), shell_of("ShellSolidB", 38, left=1), shell_of("ShellDoor", 33, way=True, left=1)
-    shell_of("ShellWindow", 34, True), shell_of("ShellWindowB", 35, True), shell_of("ShellOpen", 36, True, open_=True)
+    for name, seed, open_ in (("ShellOpen", 36, True), ("ShellWindow", 34, False), ("ShellWindowB", 35, False), ("ShellWindowC", 37, False), ("ShellWindowD", 39, False), ("ShellWindowE", 40, False)):
+        shell_of(name, seed, True, open_=open_, odd=BAYS_OWN[name])
     halo(), bed(), litter(), creeper(), fallen(), hanging()
     anodised()
     put, obs = shapes.TO_BLENDER, {n: bpy.data.objects[n] for n in STANDS}

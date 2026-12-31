@@ -1,6 +1,6 @@
 shader_type spatial;
-// The commons' floor: a mineral mix trowelled on to the steel in bays, ground flat, sealed. Nothing of it is on a page: what a place looks like goes by
-// where in the room it is. tools/commons_plan.py's two pictures say what forty people did to each hand's breadth of it; whatever is smaller is here.
+// The commons' floor: crushed stone in a mineral mix, poured into pans of folded steel, ground flat, sealed. The pans are a metre and a quarter each way and
+// lift out, for the great plant is right under them; a bronze strip goes round every eight. Nothing of it is on a page: what a place looks like goes by where in the room it is. tools/commons_plan.py's two pictures say what forty people did to each hand's breadth of it; whatever is smaller is here.
 #include "res://kit/air.gdshaderinc"
 #include "res://kit/commons_shows.gdshaderinc"
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic; // the mix, tools/screed.py
@@ -10,18 +10,21 @@ uniform sampler2D age : repeat_enable, filter_linear_mipmap_anisotropic;        
 uniform sampler2D trod : repeat_disable, filter_linear_mipmap_anisotropic;              // walked through, dirt at the foot of things, dust, bleached
 uniform sampler2D left : repeat_disable, filter_linear_mipmap_anisotropic;              // water, scrapes, what a thing that lay there kept, how far the steel under it works
 uniform vec3 colour = vec3(0.08);       // all of it together, for tools/blender/place.py
-uniform vec3 sealed = vec3(0.0525, 0.0486, 0.0419);
-uniform vec3 worn = vec3(0.138, 0.1355, 0.125);
-uniform vec3 bleached = vec3(0.079, 0.0732, 0.0618);
+uniform vec3 sealed = vec3(0.0780, 0.0735, 0.0650);
+uniform vec3 worn = vec3(0.152, 0.148, 0.135);
+uniform vec3 bleached = vec3(0.152, 0.1445, 0.1270);
 uniform vec3 filler = vec3(0.082, 0.067, 0.050); // what the cracks were made good with, out of another tin
 uniform vec3 bronze = vec3(0.42, 0.265, 0.135);
+uniform vec3 steel = vec3(0.155, 0.152, 0.144);
 uniform float metres = 1.28;
 uniform float bump = 1.0;
 const vec2 ROOM = vec2(28.0, 50.0);
 const vec3 DUST = vec3(0.165, 0.152, 0.132);
 const vec2 TREE = vec2(0.0, 27.0);
 const float ROUND = 4.30;               // the strip round the garden
-const float FRAMES = 1.25;              // under it, across the ship
+const float CUTS[13] = float[13](0.0, 1.266, 2.5315, 3.797, 5.063, 6.329, 7.596, 8.8635, 9.1365, 10.343, 11.55, 12.765, 13.98); // from pan to pan, out from the middle; the odd ones as far as 6.329, and 11.55, are strips
+const float PAN = 1.25;                 // and along the room
+const vec3 SPILT[8] = vec3[8](vec3(9.92, 20.55, 0.21), vec3(10.62, 24.35, 0.13), vec3(4.35, 23.9, 0.17), vec3(-5.62, 15.55, 0.16), vec3(-7.72, 35.25, 0.11), vec3(2.75, 12.25, 0.24), vec3(-3.3, 42.4, 0.19), vec3(8.2, 11.6, 0.10)); // what went over, and how wide it ran
 const float RUN = 5.00;                 // and the middle of the tiled way round it
 const float WIDE = 0.70;                // half of how wide that way is
 const vec4 WAYS[5] = vec4[5](vec4(0.0, 10.75, WIDE, 11.25), vec4(0.0, 41.25, WIDE, 9.25), vec4(11.75, 22.5, 0.67, 2.25), vec4(7.40, 7.5, 7.10, WIDE), vec4(6.90, 22.5, 4.75, WIDE)); // to the garden, on to the homes' door, before the counter; from the crew's lock, to the galley. Middle x, z, half as wide, as long
@@ -62,32 +65,41 @@ void fragment() {
 		float cx = stripe(d_x, W, wide.x); float cz = stripe(d_z, W, wide.y); cover = max(cx, cz); across = cx > cz ? d_x / W : d_z / W; }
 	float cr = stripe(ring, W, px_r); if (cr > cover) { cover = cr; across = ring / W; }
 
+	// Which pan of the bay, and how far from its rim. Inside the ring there are none: there it was poured in one, over the bed's own steel.
+	int pk = 0; for (int k = 1; k < 12; k++) if (ax >= CUTS[k]) pk = k; float has = (1.0 - inside) * (pk == 7 ? 0.0 : 1.0);
+	vec2 pan = vec2((float(pk) + 1.0) * (p.x < 0.0 ? -1.0 : 1.0), floor(p.y / PAN)); vec2 ph = vec2((CUTS[pk + 1] - CUTS[pk]) * 0.5, PAN * 0.5); vec2 pq = vec2(ax - CUTS[pk] - ph.x, p.y - (pan.y + 0.5) * PAN); vec2 pe = ph - abs(pq); float to_rim = mix(9.0, min(pe.x, pe.y), has);
+	float pl = dice(pan * 1.9 + 41.3); float pl2 = dice(pan * 3.1 + 7.7); float pl3 = dice(pan * 2.3 + 90.1); float plate = has * step(pl3, 0.050); float fresh = has * step(0.930, pl3); // a few are studded steel, and a few were poured long after the rest
+
 	// Dirt nobody ever got out lies along both sides of every strip, and that is what one sees of them from the door.
-	float grime = inside > 0.5 ? stripe(abs(d_r) - W - 0.0022, 0.0022, px) : max(stripe(abs(d_x) - W - 0.0022, 0.0022, wide.x), stripe(abs(d_z) - W - 0.0022, 0.0022, wide.y)); grime = clamp(max(grime, stripe(abs(ring) - W - 0.0022, 0.0022, px_r)) * 2.0, 0.0, 1.0) * (0.62 + 0.38 * smoothstep(0.35, 0.6, mid));
+	float grit = 0.55 + 0.45 * smoothstep(0.35, 0.60, cloud(p * 47.0) * 0.6 + cloud(p.yx * 13.0) * 0.4); float grime = inside > 0.5 ? stripe(abs(d_r) - W - 0.0022, 0.0022, px) : max(stripe(abs(d_x) - W - 0.0022, 0.0022, wide.x), stripe(abs(d_z) - W - 0.0022, 0.0022, wide.y)); grime = clamp(max(grime, stripe(abs(ring) - W - 0.0022, 0.0022, px_r)) * 2.0, 0.0, 1.0) * grit;
 
 	// How far the seal is walked through. It goes slowly, and last out of what the trowel left hollow.
 	float rub = t.r + ((mid - 0.5) * 0.02 + (small - 0.5) * 0.12 + (fine.b - 0.5) * 0.08 + (a.b - 0.5) * 0.14) * smoothstep(0.02, 0.4, t.r) + 0.14 * smoothstep(0.03, 0.0, min(abs(d_x), abs(d_z)));
-	float through = smoothstep(0.10, 0.46, rub); float dull = smoothstep(0.04, 0.22, rub);
-	vec3 col = sealed * mix(0.70, 1.30, lot) * mix(vec3(1.02, 1.0, 0.97), vec3(0.98, 1.0, 1.03), lot2) * mix(0.94, 1.06, slow); col *= mix(1.0, 0.70, inside);
-	float r = 0.165 + (a.g - 0.5) * 0.30 + (mid - 0.5) * 0.08;
-	float sun = t.a * (1.0 - 0.55 * inside); col = mix(col, bleached * mix(0.74, 1.26, lot) * mix(0.94, 1.06, slow), sun * 0.80); r = mix(r, 0.62 + (a.g - 0.5) * 0.30, sun * 0.8);
-	col = mix(col, worn * mix(0.91, 1.09, lot) * mix(1.0, 0.82, inside) * mix(0.90, 1.08, mid), through * 0.88); r = mix(r, 0.80, through);
-	col *= max(mix(1.0, tone, mix(1.25, 1.55, max(sun, through))), 0.25); // worn and sunlit it shows what it is made of
+	float through = smoothstep(0.10, 0.46, rub); float dull = through;
+	float own_p = mix(1.0, mix(0.84, 1.16, pl), has) * mix(0.93, 1.07, lot); vec3 hue = mix(vec3(1.0), mix(vec3(1.035, 1.0, 0.95), vec3(0.97, 1.0, 1.045), pl2), has); // no two pans out of one tub
+	vec3 col = sealed * own_p * hue; col *= mix(1.0, 0.80, inside);
+	float r = 0.34 + (a.g - 0.5) * 0.30 + (pl2 - 0.5) * 0.12 * has;
+	float sun = t.a * (1.0 - 0.55 * inside); col = mix(col, bleached * own_p * hue, sun * 0.85); r = mix(r, 0.62 + (a.g - 0.5) * 0.30, sun * 0.8);
+	col = mix(col, worn * mix(1.0, own_p, 0.6) * mix(1.0, 0.82, inside), through * 0.80); r = mix(r, 0.80, through);
+	col = mix(col, bleached * vec3(0.94, 0.98, 1.0) * mix(0.96, 1.08, pl), fresh * 0.55); r = mix(r, 0.30, fresh * 0.6);
+	col *= max(mix(1.0, tone, mix(1.0, 1.18, max(sun, through))), 0.25);
+	float verge = smoothstep(0.01, 0.12, t.r) * smoothstep(0.50, 0.12, t.r); col *= 1.0 - 0.06 * verge * grit; // what feet carried out of a lane they left along either side of it
 	// What a rug, a table, the feet of a seat kept from feet and from the sun: dark, shining still, and a line of dirt that no broom got out of its edge.
-	float kept = l.b; col = mix(col, sealed * mix(1.0, tone, 1.5) * 0.98, kept * 0.70); r = mix(r, 0.42 + (a.g - 0.5) * 0.4, kept); col *= 1.0 - 0.20 * smoothstep(0.0, 0.35, kept) * smoothstep(0.72, 0.40, kept) * (0.5 + 0.7 * mid);
+	float kept = l.b; col = mix(col, sealed * mix(1.0, tone, 1.5) * 0.98, kept * 0.70); r = mix(r, 0.42 + (a.g - 0.5) * 0.4, kept); col *= 1.0 - 0.20 * smoothstep(0.0, 0.35, kept) * smoothstep(0.72, 0.40, kept) * (0.75 + 0.35 * small);
 
 	// Water stood here: the salts it brought up lie where it dried.
-	float tide = smoothstep(0.30, 0.75, l.r + (small - 0.5) * 0.25); float stood = smoothstep(0.02, 0.20, l.r) * (1.0 - tide); col *= 1.0 - 0.26 * stood; r = mix(r, 0.62, stood * 0.6); col = mix(col, vec3(0.235, 0.225, 0.198), tide * 0.38 * (0.45 + 0.55 * mid)); r = mix(r, 0.90, tide);
+	float tide = smoothstep(0.42, 0.80, l.r + (small - 0.5) * 0.45 + (fine.b - 0.5) * 0.2); float stood = smoothstep(0.02, 0.16, l.r) * (1.0 - tide); col *= 1.0 - 0.20 * stood; r = mix(r, 0.62, stood * 0.6);
+	col = mix(col, mix(vec3(0.150, 0.128, 0.096), vec3(0.260, 0.250, 0.222), smoothstep(0.45, 0.65, small)), tide * 0.62); r = mix(r, 0.95, tide); // a crust, crumbled where it was thick
+	for (int k = 0; k < 8; k++) { vec2 q = p - SPILT[k].xy; float g = length(q * vec2(1.0, 0.82 + 0.06 * float(k % 3))); if (g > SPILT[k].z * 1.6) continue; float a_ = atan(q.y, q.x); float e = g - SPILT[k].z * (0.78 + 0.42 * cloud(vec2(cos(a_), sin(a_)) * 1.6 + float(k) * 7.0) + 0.06 * cloud(vec2(a_ * 9.0, float(k)))); float d_ = max(px, 0.0015);
+		float in_ = smoothstep(d_, -d_, e); float lip = stripe(e + 0.004, 0.0035, px); col *= 1.0 - in_ * (0.20 + 0.10 * float(k % 2)) - lip * 0.26 * in_; r = mix(r, 0.72, in_ * 0.7); }
 
-	// The steel under it works, and it cracked over the frames. Most of that was cut out and filled.
+	// What a pan has gone through: a corner let go where somebody levered it up by the rim, and crumbs are out of it along the steel.
 	float relief = 1.0; vec2 slope = vec2(0.0); float tile = 0.0; // how much of a shine there is on a tile
-	float n = round(p.y / FRAMES); float at_rib = step(abs(mod(n, 4.0)), 0.01); float works = l.a;
-	float run = p.x * 0.42 + n * 7.31; float stray_ = (cloud(vec2(run * 1.7, n)) - 0.5) * 0.105 + (cloud(vec2(p.x * 4.3, n * 3.0)) - 0.5) * 0.026 + (cloud(vec2(p.x * 21.0, n + 0.5)) - 0.5) * 0.0065;
-	float d = p.y - n * FRAMES - stray_; float bad = works + (cloud(vec2(run, n * 2.0)) - 0.5) * 0.95 + (cloud(vec2(p.x * 1.9, n * 5.0)) - 0.5) * 0.20 - 0.66 - at_rib * 2.0 - inside * 2.0;
-	float rag = cloud(vec2(p.x * 13.0, n * 7.0)); float edge = (cloud(vec2(p.x * 37.0, n * 2.0)) - 0.5) * 0.0052 + (cloud(vec2(p.x * 110.0, n)) - 0.5) * 0.0030;
-	float w = (0.0024 + 0.0044 * smoothstep(0.05, 0.40, bad)) * (0.55 + 0.9 * rag * rag) + 0.0050 * smoothstep(0.80, 0.95, cloud(vec2(p.x * 9.0, n * 11.0))); float fill = smoothstep(0.02, 0.05, bad);
-	float filled = stripe(d + edge, w, wide.y) * fill; float hair = stripe(d + edge * 0.6, 0.0006, wide.y) * smoothstep(-0.15, -0.03, bad) * (1.0 - fill);
-	hair = max(hair, stripe(d + edge - w * 0.96, 0.0005, wide.y) * fill * smoothstep(0.45, 0.62, cloud(vec2(p.x * 2.3, n + 31.0)))); // and it opened again beside the filling
+	float works = l.a; float edge = (cloud(p * 37.0) - 0.5) * 0.0052 + (cloud(p.yx * 110.0) - 0.5) * 0.0030; float filled = 0.0; float hair = 0.0;
+	if (has > 0.5 && plate < 0.5) {
+		if (pl3 > 0.20 && pl3 < 0.315) { vec2 c = vec2(pl > 0.5 ? pq.x : -pq.x, pl2 > 0.5 ? pq.y : -pq.y) + ph; float cut = dot(c, normalize(vec2(1.0, 0.55 + 0.9 * lot2 + 0.4 * pl))) - (0.16 + 0.34 * fract(pl * 7.0)) + (cloud(p * 6.0) - 0.5) * 0.09 + (cloud(p * 23.0) - 0.5) * 0.018;
+			hair = stripe(cut, 0.0009, px) ; if (pl3 < 0.245) { filled = stripe(cut + edge * 1.4, 0.0042, px); hair = 0.0; } else if (pl3 > 0.29) col *= 1.0 - 0.16 * smoothstep(0.002, -0.002, cut); }
+		float crumb = smoothstep(0.62, 0.70, cloud(p * 29.0) * 0.75 + cloud(p.yx * 83.0) * 0.25) * smoothstep(0.020, 0.007, to_rim) * smoothstep(0.45, 0.62, cloud(p * 1.9 + 31.0)); col = mix(col, filler * 0.62 * mix(0.8, 1.2, small), crumb * 0.85); r = mix(r, 0.93, crumb); }
 	// Round the garden, where the water got under it: the same, but running round and out from the rim.
 	{ float a_ = atan(p.y - TREE.y, p.x); float wet = smoothstep(0.62, 0.95, works) * step(from, 5.4) * step(3.0, from);
 		float c1 = (from - 3.42 - 0.20 * sin(a_ * 3.0 + 0.6) - (cloud(vec2(a_ * 6.0, 2.0)) - 0.5) * 0.22 - (cloud(vec2(a_ * 31.0, 3.0)) - 0.5) * 0.035); float here = smoothstep(0.42, 0.50, cloud(vec2(a_ * 1.9 + 4.0, 8.0))) * wet;
@@ -95,8 +107,7 @@ void fragment() {
 		float spoke = a_ * 11.0 / TAU + 0.3; float k_ = floor(spoke); float c2 = (fract(spoke) - 0.5 + (dice(vec2(k_, 4.0)) - 0.5) * 0.5) * TAU / 11.0 * from + (cloud(vec2(from * 3.1, k_)) - 0.5) * 0.16 + (cloud(vec2(from * 17.0, k_)) - 0.5) * 0.02;
 		hair = max(hair, stripe(c2, 0.0007, px) * wet * step(0.45, dice(vec2(k_, 9.0))) * smoothstep(3.6 + 1.1 * dice(vec2(k_, 2.0)), 3.4, from));
 		float rust = wet * (exp(-pow(c1 / 0.035, 2.0)) * (0.35 + 0.65 * smoothstep(0.35, 0.7, mid))) * smoothstep(0.45, 0.75, cloud(vec2(a_ * 2.7, 14.0))); col = mix(col, vec3(0.098, 0.046, 0.021) * mix(0.8, 1.2, small), rust * 0.65); r = mix(r, 0.85, rust); }
-	col = mix(col, filler * mix(0.92, 1.10, cloud(vec2(p.x * 0.8, n * 9.0))) * mix(1.0, tone, 0.6), filled * 0.62); r = mix(r, 0.62, filled); col *= 1.0 - 0.42 * stripe(d + edge + w * 1.25, 0.0016, wide.y) * fill; relief *= 1.0 - 0.8 * filled;
-	slope.y += -clamp(d / w, -1.0, 1.0) * 0.10 * filled * clamp(w / max(wide.y, w * 0.3), 0.0, 1.0);
+	col = mix(col, filler * mix(1.0, tone, 0.6), filled * 0.70); r = mix(r, 0.62, filled); relief *= 1.0 - 0.8 * filled;
 	col *= 1.0 - 0.80 * hair; r = mix(r, 0.95, hair);
 
 	// Scraped by chairs, seats and whatever was dragged out of here; and the six feet of the long table, that stood in one place for forty years.
@@ -109,9 +120,23 @@ void fragment() {
 	bright = mix(bright, 0.40 + 0.35 * dull, smoothstep(0.004, 0.012, px)); float own = dice(vec2(floor(p.x / 2.53 + 0.5) * 3.0 + floor(p.x / 2.53), floor(p.y / 2.5 + 0.02) * 5.0 + 2.0) + inside * 17.0); float lost = step(own, 0.075) * (1.0 - inside); // one length in fourteen is gone, and made good with mix
 	vec3 met = mix(bronze * vec3(0.34, 0.29, 0.25), bronze, clamp(bright * mix(0.45, 1.2, fract(own * 7.0)), 0.0, 1.0)); met = mix(met, bronze * 0.30, smoothstep(0.004, 0.016, px) * 0.7); met = mix(met, filler * 0.62, lost); float me = cover * mix(0.55, 0.92, bright) * (1.0 - lost);
 	float shrunk = max(stripe(d_x - W - 0.0004, 0.0006, wide.x), max(stripe(d_z - W - 0.0004, 0.0006, wide.y), 0.0)) * (1.0 - inside) * smoothstep(0.40, 0.60, cloud(p * 1.3 + 40.0)); col *= 1.0 - 0.75 * shrunk;
-	float by_it = max(min(inside > 0.5 ? abs(d_r) : min(abs(d_x), abs(d_z)), abs(ring)) - W, 0.0); col *= 1.0 - (mix(0.32, 0.55, sun) * exp(-by_it / 0.028) + mix(0.10, 0.18, sun) * exp(-by_it / 0.14)) * mix(0.6, 1.2, mid) * (1.0 - 0.5 * lost); // and thins out to a hand's breadth from it, where no pad came
+	float by_it = max(min(inside > 0.5 ? abs(d_r) : min(abs(d_x), abs(d_z)), abs(ring)) - W, 0.0); col *= 1.0 - (mix(0.32, 0.55, sun) * exp(-by_it / 0.028) + mix(0.10, 0.18, sun) * exp(-by_it / 0.14)) * mix(0.7, 1.15, small) * (1.0 - 0.5 * lost); // and thins out to a hand's breadth from it, where no pad came
 	col *= 1.0 - 0.82 * grime * (1.0 - 0.5 * lost); col = mix(col, met, cover); r = mix(r, mix(0.55, 0.30, bright), cover); relief *= 1.0 - cover;
 	slope += (inside > 0.5 ? vec2(0.0) : (abs(d_x) < abs(d_z) ? vec2(sign(d_x), 0.0) : vec2(0.0, sign(d_z)))) * 0.10 * cover * (seg > 0.5 ? 1.0 : -1.0) * smoothstep(0.006, 0.001, px);
+
+	// The pans' own steel: a rim as thick as a coin that the mix was ground flush to, a crack as wide between two of them and all of it full of grit, a screw at every corner
+	// sunk under the rubbing, and in some a pair of holes for the lifting key. What is let in later is a plain studded plate.
+	if (has > 0.5) {
+		if (plate > 0.5) { vec2 g = vec2(p.x + p.y, p.y - p.x) * 0.70711 / 0.0215; vec2 c = floor(g); vec2 f = fract(g) - 0.5; bool over_ = mod(c.x + c.y, 2.0) > 0.5; vec2 to_ = (over_ ? f.yx : f) / vec2(0.62, 0.185); float e = length(to_) - 1.0; if (over_) to_ = to_.yx; to_ = vec2(to_.x - to_.y, to_.x + to_.y) * 0.70711; float near_ = smoothstep(0.0110, 0.0035, px); float bar = mix(0.30, smoothstep(0.10, -0.10, e), near_); float rubbed = clamp(0.35 + 1.1 * t.r + 0.25 * (mid - 0.5), 0.0, 1.0);
+			col = mix(mix(steel * 0.42, DUST * 0.30, 0.45 * grit), mix(steel * 0.70, steel * 1.55, rubbed), bar) * mix(0.88, 1.12, pl); r = mix(0.78, 0.40, bar * rubbed); me = mix(0.30, 0.85, bar); slope = to_ * smoothstep(0.45, 0.0, abs(e)) * 0.30 * near_; relief = 0.15; }
+		float gap_ = max(stripe(pe.x, 0.0017, wide.x), stripe(pe.y, 0.0017, wide.y)); float rim_ = max(stripe(pe.x - 0.0049, 0.0030, wide.x), stripe(pe.y - 0.0049, 0.0030, wide.y)) * (1.0 - cover);
+		float by_ = max(to_rim - 0.006, 0.0); col *= 1.0 - (0.46 * exp(-by_ / 0.0085) * grit + 0.13 * exp(-by_ / 0.060) * mix(0.6, 1.2, small)) * (1.0 - cover);
+		float shone = clamp(0.25 + 1.3 * t.r + 0.5 * (cloud(p * 3.1 + 9.0) - 0.5), 0.0, 1.0); col = mix(col, steel * mix(0.62, 1.60, shone), rim_ * 0.92); r = mix(r, mix(0.65, 0.34, shone), rim_); me = mix(me, 0.75 * shone, rim_);
+		col = mix(col, vec3(0.0125, 0.0112, 0.0095) * mix(0.7, 1.7, grit), gap_ * (1.0 - cover)); r = mix(r, 0.95, gap_); me *= 1.0 - gap_ * (1.0 - cover); relief *= 1.0 - max(gap_, rim_);
+		vec2 sc = abs(pq) - (ph - 0.045); float sd = length(sc); float corner = dice(pan * 5.3 + sign(pq) * 3.0); float spx = max(px, 0.0006); float fade = min(1.0, 0.00040 / (spx * spx)); float seat = clamp(0.5 - (sd - 0.0140) / spx, 0.0, 1.0) * fade; float head = clamp(0.5 - (sd - 0.0108) / spx, 0.0, 1.0) * fade * step(0.06, corner); vec2 su = vec2(cos(corner * 20.0), sin(corner * 20.0)); float slot = clamp(0.5 - (abs(dot(sc, su)) - 0.0012) / spx, 0.0, 1.0) * smoothstep(0.0035, 0.0012, px);
+		col = mix(col, vec3(0.014, 0.0125, 0.0105), seat * 0.92); col = mix(col, steel * mix(1.0, 1.9, corner) * (1.0 - 0.85 * slot), head); r = mix(r, 0.45, head); me = mix(me * (1.0 - seat), 0.7 * (1.0 - slot), head); relief *= 1.0 - seat;
+		if (fract(pl * 13.0) < 0.36) { float kd = length(vec2(pq.x, abs(pq.y) - (ph.y - 0.115))); float key_ = clamp(0.5 - (kd - 0.0125) / spx, 0.0, 1.0) * fade; float collar = clamp(0.5 - (kd - 0.0165) / spx, 0.0, 1.0) * fade; float open_ = step(dice(pan * 3.1 + sign(pq) + 7.0), 0.12); vec3 plug = steel * mix(0.55, 1.0, corner) * (1.0 - 0.85 * clamp(0.5 - (abs(dot(vec2(pq.x, abs(pq.y) - (ph.y - 0.115)), su)) - 0.0012) / spx, 0.0, 1.0) * smoothstep(0.0035, 0.0012, px)); col = mix(col, steel * 0.30, collar); me = mix(me, 0.4, collar); col = mix(col, mix(plug, vec3(0.004), open_), key_); me = mix(me, 0.6 * (1.0 - open_), key_); r = mix(r, mix(0.5, 0.9, open_), key_); } // a plug sits in most of them
+	}
 
 	// The way: studded tile, four across, laid dry in a thin bronze edge that the mix was ground flush to. Feet have taken the studs off down its middle.
 	// Where two ways meet the one that was laid first runs through, and the other is cut to it.
@@ -146,31 +171,31 @@ void fragment() {
 	{ float v_ = from - DRAIN; float wet_ = clamp(0.5 - (abs(v_) - 0.0685) / max(px_r, 1e-4), 0.0, 1.0); if (wet_ > 0.0) {
 		vec2 e_r = (p - TREE) / max(from, 0.01); vec2 e_t = vec2(-e_r.y, e_r.x); float px_t = length(vec2(dot(dx, e_t), dot(dy, e_t))); float len = TAU * DRAIN / 36.0; float a_ = (atan(e_r.y, e_r.x) / TAU + 0.5) * 36.0; float s_ = (fract(a_) - 0.5) * len; const float STEP = 0.0345; float slot_ = round(s_ / STEP); float at_slot = s_ - slot_ * STEP; float in_it = step(abs(slot_), 9.5);
 		vec3 look_ = normalize(vec3(p.x, pos.y, p.y) - (CAMERA_POSITION_WORLD - vec3(stands.x, 0.0, stands.y))); vec2 deep = look_.xz / max(-look_.y, 0.12) * 0.007; float cut_ = 0.0060 * sqrt(clamp(1.0 - pow(max(abs(v_) - 0.040, 0.0) / 0.0060, 2.0), 0.0, 1.0)); float along_ = stripe(at_slot, cut_, px_t) * in_it * clamp(0.5 - (abs(v_) - 0.046) / max(px_r, 1e-4), 0.0, 1.0);
-		float below = along_ * clamp(0.5 - (abs(at_slot + dot(deep, e_t)) - 0.0060) / max(px_t, 5e-4), 0.0, 1.0) * clamp(0.5 - (abs(v_ + dot(deep, e_r)) - 0.046) / max(px_r, 5e-4), 0.0, 1.0); float own = dice(vec2(floor(a_), 21.0)); float full = smoothstep(0.50, 0.62, cloud(vec2(a_ * 1.7, 5.0)) * 0.7 + 0.3 * dice(vec2(slot_, floor(a_))));
-		vec3 iron = vec3(0.150, 0.146, 0.136) * mix(0.75, 1.20, own) * mix(0.80, 1.15, mid) * mix(0.9, 1.1, small); vec3 cast_ = mix(iron, vec3(0.098, 0.050, 0.024), 0.45 * smoothstep(0.55, 0.75, cloud(vec2(a_ * 2.3, 9.0)) + 0.15 * (small - 0.5))); cast_ = mix(cast_, iron * 0.28, along_); cast_ = mix(cast_, mix(vec3(0.004), vec3(0.030, 0.025, 0.018) * (0.6 + 0.8 * small), full), below);
+		float below = along_ * clamp(0.5 - (abs(at_slot + dot(deep, e_t)) - 0.0060) / max(px_t, 5e-4), 0.0, 1.0) * clamp(0.5 - (abs(v_ + dot(deep, e_r)) - 0.046) / max(px_r, 5e-4), 0.0, 1.0); float own = dice(vec2(floor(a_), 21.0)); float full = smoothstep(0.30, 0.58, cloud(vec2(a_ * 1.7, 5.0)) * 0.6 + 0.4 * dice(vec2(slot_, floor(a_))));
+		vec3 iron = vec3(0.150, 0.146, 0.136) * mix(0.75, 1.20, own) * mix(0.80, 1.15, mid) * mix(0.9, 1.1, small); vec3 cast_ = mix(iron, vec3(0.098, 0.050, 0.024), 0.45 * smoothstep(0.55, 0.75, cloud(vec2(a_ * 2.3, 9.0)) + 0.15 * (small - 0.5))); cast_ = mix(cast_, iron * 0.28, along_); cast_ = mix(cast_, mix(vec3(0.004), vec3(0.050, 0.041, 0.029) * (0.5 + 1.0 * small), full), below);
 		float seam_ = max(stripe(len * 0.5 - abs(s_), 0.0018, px_t), stripe(0.0655 - abs(v_), 0.0016, px_r)); cast_ *= 1.0 - 0.85 * seam_; float hold = clamp(0.5 - (length(vec2(abs(s_) - len * 0.5 + 0.0165, v_)) - 0.0065) / max(max(px_t, px_r), 5e-4), 0.0, 1.0); cast_ *= 1.0 - 0.5 * hold; // a screw at either end of each
 		float frame_ = stripe(abs(v_) - 0.0685, 0.0018, px_r); cast_ = mix(cast_, bronze * 0.40, frame_); col = mix(col, cast_, wet_); r = mix(r, mix(0.52, 0.95, max(along_, seam_)), wet_); me = mix(me, 0.50 * (1.0 - max(along_, seam_)), wet_); relief = mix(relief, 0.3, wet_); slope = mix(slope, vec2(0.0), wet_); tile *= 1.0 - wet_; seal *= 1.0 - wet_; } }
 
 	// Dust, which lies thickest where nobody has been; and what was swept to the foot of everything and stayed there.
-	float film = t.b * clamp(0.50 + 0.5 * (slow - 0.5) + 0.35 * (mid - 0.5), 0.0, 1.0) * (1.0 - 0.8 * smoothstep(0.1, 0.6, t.r)); col = mix(col, DUST, film * 0.17); r = mix(r, 0.90, film * 0.17); me *= 1.0 - film * 0.5; relief *= 1.0 - 0.3 * film;
-	float pack = smoothstep(0.22, 0.80, t.g + (mid - 0.5) * 0.40 + (small - 0.5) * 0.22); col = mix(col, vec3(0.022, 0.019, 0.0155) * mix(0.8, 1.4, small), pack * 0.80); r = mix(r, 0.92, pack); me *= 1.0 - pack; relief *= 1.0 - 0.5 * pack;
-	col *= 1.0 + 0.55 * smoothstep(0.12, 0.45, max(near.g, fine.g * 0.8)) * smoothstep(0.35, 0.65, mid) * (0.35 + 0.65 * dull) * mix(0.5, 1.0, seal); // scratches, that grit under a sole made
-	{ float gone_by = cloud(p * 1.9 + 60.0); vec4 heel = textureGrad(age, p.yx * vec2(0.45, 0.9) + 0.31, dx.yx * vec2(0.45, 0.9), dy.yx * vec2(0.45, 0.9)); col *= 1.0 - 0.38 * smoothstep(0.30, 0.65, heel.g) * smoothstep(0.52, 0.74, gone_by) * (0.3 + 0.7 * dull) * seal; } // and what heels left black
+	float film = t.b * (0.42 + 0.30 * smoothstep(0.35, 0.65, fine.b)) * (1.0 - 0.8 * smoothstep(0.1, 0.6, t.r)); col = mix(col, DUST, film * 0.14); r = mix(r, 0.90, film * 0.35); me *= 1.0 - film * 0.5; relief *= 1.0 - 0.3 * film;
+	float pack = smoothstep(0.22, 0.80, t.g + (mid - 0.5) * 0.10 + (small - 0.5) * 0.34); col = mix(col, vec3(0.022, 0.019, 0.0155) * mix(0.8, 1.4, small), pack * 0.80); r = mix(r, 0.92, pack); me *= 1.0 - pack; relief *= 1.0 - 0.5 * pack;
+	col *= 1.0 + 0.60 * smoothstep(0.12, 0.40, max(near.g, fine.g * 0.8)) * (0.45 + 0.55 * dull) * mix(0.5, 1.0, seal); // scratches, that grit under a sole made
+	{ float gone_by = cloud(p * 1.9 + 60.0); vec4 heel = textureGrad(age, p.yx * vec2(0.45, 0.9) + 0.31, dx.yx * vec2(0.45, 0.9), dy.yx * vec2(0.45, 0.9)); col *= 1.0 - 0.60 * smoothstep(0.24, 0.50, heel.g) * smoothstep(0.42, 0.62, gone_by) * (0.4 + 0.6 * dull) * seal; } // and what heels left black
 
 	// Ground flat, by hand: it dishes a hair between the strips, which only a low light shows.
-	vec2 dish = vec2(cloud(p * 1.15 + vec2(0.35, 0.0)) - cloud(p * 1.15 - vec2(0.35, 0.0)), cloud(p * 1.15 + vec2(0.0, 0.35)) - cloud(p * 1.15 - vec2(0.0, 0.35))) * 0.011;
+	vec2 dish = vec2(cloud(p * 1.15 + vec2(0.35, 0.0)) - cloud(p * 1.15 - vec2(0.35, 0.0)), cloud(p * 1.15 + vec2(0.0, 0.35)) - cloud(p * 1.15 - vec2(0.0, 0.35))) * 0.003;
 	slope += dish + grain * bump * relief * mix(0.16, 1.0, max(through, sun * 0.8)) * smoothstep(0.012, 0.002, px);
-	// What lies on it stands in it. The seal is a skin of glass on something ground by hand: a lamp shows narrow and bright in it, with a wide faint skirt; each bay was
-	// ground on another day, and leans its own hair, so that a streak steps aside at every strip; and where feet have been through the seal there is nothing at all.
+	// What lies on it stands in it, but hardly: a hundred years of grit have taken the glass off the seal. A few pans have kept some of theirs, and those that lie side by side
+	// do not lie in one plane, so that what a lamp throws is a dull patch on this one and nothing on the next, and never a streak across the room.
 	vec3 eye = CAMERA_POSITION_WORLD - vec3(stands.x, 0.0, stands.y); vec3 at = vec3(p.x, pos.y, p.y); vec3 look = at - eye; float dist = max(length(look), 0.05); look /= dist; vec3 show = vec3(0.0); r = clamp(r, 0.12, 1.0);
-	float whole = (1.0 - smoothstep(0.10, 0.38, rub)) * (1.0 - 0.45 * sun); whole = max(whole, kept * 0.85); whole *= (1.0 - 0.55 * film) * (1.0 - 0.9 * pack) * (1.0 - tide) * (1.0 - 0.6 * stood) * (1.0 - scraped) * (1.0 - clamp(grime + filled + hair, 0.0, 1.0)) * mix(0.70, 1.0, lot2) * seal;
-	float glaze = whole * mix(1.0, smoothstep(0.30, 0.62, a.g + (mid - 0.5) * 0.5 + (small - 0.5) * 0.25), 0.18); // hollows in the seal, that the pad never reached
-	whole = max(whole, tile * 0.55 * (1.0 - 0.6 * pack));
+	float whole = (1.0 - smoothstep(0.10, 0.38, rub)) * (1.0 - 0.45 * sun); whole = max(whole, kept * 0.85); whole *= (1.0 - 0.55 * film) * (1.0 - 0.9 * pack) * (1.0 - tide) * (1.0 - 0.6 * stood) * (1.0 - scraped) * (1.0 - clamp(grime + filled + hair, 0.0, 1.0)) * mix(1.0, mix(0.06, 1.0, pl2 * pl2), has) * (1.0 - plate) * seal; whole *= 1.0 - 0.75 * smoothstep(0.10, 0.40, max(near.g, fine.g));
+	float glaze = whole * mix(0.4, 1.0, smoothstep(0.30, 0.62, a.g + (small - 0.5) * 0.4)); // hollows in the seal, that the pad never reached
+	whole = max(whole, tile * 0.30 * (1.0 - 0.6 * pack));
 	if (max(whole, me) > 0.004 && look.y < -0.001) {
-		vec2 its = (vec2(dice(id * 2.3 + 4.1), dice(id * 6.1 + 2.7)) - 0.5) * 0.0105; vec3 n = normalize(vec3(dish.x * 0.32 + its.x, 1.0, dish.y * 0.32 + its.y)); float edge_ = clamp(dot(n, -look), 0.0, 1.0); float shine = 0.04 + 0.96 * pow(1.0 - edge_, 5.0); vec3 way = reflect(look, n); way.y = max(way.y, 0.002); way = normalize(way);
-		vec2 tight = vec2(1.0, max(way.y, 0.03)) * mix(0.095, 0.055, whole); vec2 wide_ = vec2(1.0, max(way.y, 0.12)) * 0.34;
-		show = shows(at, way, dist, px / dist * edge_ + 0.0002, tight, wide_, vec2(0.50 * glaze * glaze, 0.14 * whole), 0.26 * whole) * shine;
-		show = mix(show, shows(at, way, dist, px / dist * edge_ + 0.0002, vec2(0.12), vec2(0.0), vec2(1.0, 0.0), 1.0) * met * 0.7 * step(0.05, me), me * step(0.05, me));
+		vec2 its = (vec2(dice(mix(id, pan, has) * 2.3 + 4.1), dice(mix(id, pan, has) * 6.1 + 2.7)) - 0.5) * 0.046 + (vec2(small, cloud(p * 19.0 + 9.0)) - 0.5) * 0.030; vec3 n = normalize(vec3(dish.x * 0.32 + its.x, 1.0, dish.y * 0.32 + its.y)); float edge_ = clamp(dot(n, -look), 0.0, 1.0); float shine = 0.04 + 0.96 * pow(1.0 - edge_, 5.0); vec3 way = reflect(look, n); way.y = max(way.y, 0.002); way = normalize(way);
+		vec2 tight = vec2(1.0, max(way.y, 0.03)) * mix(0.19, 0.12, whole); vec2 wide_ = vec2(1.0, max(way.y, 0.12)) * 0.34;
+		show = shows(at, way, dist, px / dist * edge_ + 0.0002, tight, wide_, vec2(0.17 * glaze * glaze, 0.05 * whole), 0.14 * whole) * shine;
+		show = mix(show, shows(at, way, dist, px / dist * edge_ + 0.0002, vec2(0.16), vec2(0.0), vec2(1.0, 0.0), 1.0) * mix(met, col, has) * 0.7 * step(0.05, me), me * step(0.05, me));
 		vec2 to_ = normalize(way.xz + vec2(1e-5, 0.0)); vec2 oc = p - BED; float m = dot(oc, to_); float k = m * m - dot(oc, oc) + 9.6; if (k > 0.0 && m < 0.0) show *= mix(1.0 - 0.9 * smoothstep(0.0, 2.0, k), 1.0, smoothstep(0.45, 0.65, (-m - sqrt(k)) * way.y / max(length(way.xz), 1e-3))); } // the garden's rim stands before it
 	EMISSION = show;
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.12, 1.0); METALLIC = me; SPECULAR = 0.5;

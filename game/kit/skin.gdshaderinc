@@ -58,6 +58,7 @@ uniform float dirt = 0.6;
 uniform float walked = 0.0;                  // boots: what stands up of it is rubbed bright where people went
 uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here, this far across the room and this far to either side
 uniform vec4 ways[7]; uniform int ways_many = 0; // or along these, each from one place to another as the hall has them (x, z, x, z)
+uniform float from_it = 0.0;                 // how far off it, in metres, the light in the air is asked: what hangs a hand from a window would else be told of the air outside
 uniform float rime = 0.0;                    // how cold it is, 0 to 1: so far has ice grown out of the air, round the places where the cold comes out
 uniform vec3 rime_from[5]; uniform float rime_reach = 0.4; // past two metres it is not frost but a crust
 uniform float frost = 0.0;                   // hoar just laid down on bare metal, 0 to 1: at its edges first, then all over
@@ -340,7 +341,7 @@ void fragment() {
 	IRRADIANCE = vec4(thrown(here, lies * way) * mix(1.0, open, 0.6) / open, 1.0);
 	if ((rough < 0.25 || (metal > 0.9 && rough < 0.45)) && r < 0.55) { vec3 shown = met(here, reflect(-normalize(lies * (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), normalize(lies * way)), r * r * (1.0 + metal) + 0.02, mix(14.0, 5.0, metal)); RADIANCE = vec4(mix(shown, thrown(here, lies * way), 0.45 * metal), 1.0); } // glass, and what is as smooth
 #else
-	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, way); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
+	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz + way * from_it, way); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
 	else IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);
 #endif
 }

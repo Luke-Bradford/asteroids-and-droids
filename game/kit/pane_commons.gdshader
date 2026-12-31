@@ -15,6 +15,7 @@ instance uniform float which = 0.0;                                // the bay it
 varying vec3 pos;
 varying float dust_;                                               // how much lies on it, for the sun behind it
 varying float pit_;
+varying float film_;                                               // and how thick what a cloth smeared over it
 const vec3 DUST = vec3(0.21, 0.195, 0.17);
 const float HALF = 1.965;                                          // half as wide as a pane
 const vec3 LEANS[3] = vec3[3](vec3(-22.65, -36.13, -51.77), vec3(-5.80, -12.17, -21.75), vec3(-0.09, -1.55, -5.42)); // which way each looks, degrees up from level, at its foot, its middle and its head
@@ -30,7 +31,7 @@ void fragment() {
 	vec3 q_ = LEANS[pane]; float v_ = at.y / tall; float turn_ = radians(q_.x + (4.0 * q_.y - 3.0 * q_.x - q_.z) * v_ + (2.0 * q_.x + 2.0 * q_.z - 4.0 * q_.y) * v_ * v_); vec3 way = vec3(cos(turn_), sin(turn_), 0.0); vec3 eye = CAMERA_POSITION_WORLD - vec3(stands.x, 0.0, stands.y); vec3 look = pos - eye; float dist = length(look); look /= dist;
 	float edge = clamp(dot(way, -look), 0.0, 1.0); float turned = 0.022 + 0.978 * pow(1.0 - edge, 4.6); turned = 2.0 * turned / (1.0 + turned);
 	float side = HALF - abs(at.x);
-	float dust = 0.0; vec3 shown = vec3(0.0); float grease = 0.0; pit_ = 0.0;
+	float dust = 0.0; vec3 shown = vec3(0.0); float grease = 0.0; pit_ = 0.0; film_ = 0.0;
 	if (kind < 1.5) {
 		// Rolled glass is never quite flat: what it shows leans a little, and every pane its own way.
 		vec2 w = vec2(cloud(at * 1.3 + off * 40.0) - cloud(at * 1.3 + off * 40.0 + vec2(0.6, 0.0)), cloud(at * 0.9 + off * 70.0) - cloud(at * 0.9 + off * 70.0 + vec2(0.0, 0.6))) * 0.0009 + (fract(off * (kind < 0.5 ? 1.0 : 7.3)) - 0.5) * vec2(0.013, 0.017);
@@ -44,9 +45,11 @@ void fragment() {
 		// Dust settles out of the air and slides down: thick along the lower rim and up its corners, thin by the shoulder, next to nothing over the head.
 		// In the lower corners it lies deep, in one more than in the other; along the foot in drifts; over the head there is none.
 		vec4 its = fract(vec4(off.x * 3.1, off.y * 5.3, off.x * 11.7, off.y * 13.9)); float left_ = length(vec2(HALF + at.x, at.y * 0.62)); float right_ = length(vec2(HALF - at.x, at.y * 0.62)); float drift = smoothstep(0.38, 0.72, cloud(vec2(at.x * 1.3 + off.x * 50.0, 3.0)) * 0.7 + 0.3 * cloud(vec2(at.x * 5.0, off.y * 20.0)));
-		float low = (0.15 + 0.85 * its.x * its.x) * exp(-left_ / mix(0.05, 0.17, its.z)) + (0.15 + 0.85 * its.y * its.y) * exp(-right_ / mix(0.05, 0.17, its.w)) + exp(-at.y / 0.030) * 0.42 * drift + exp(-at.y / 0.8) * 0.030 * drift;
-		dust = clamp(low * (0.35 + 1.1 * patchy) + 0.004 + 0.010 * patchy, 0.0, 0.70);
+		float low = (0.16 + 0.50 * its.x * its.x) * exp(-left_ / mix(0.06, 0.20, its.z)) + (0.16 + 0.50 * its.y * its.y) * exp(-right_ / mix(0.06, 0.20, its.w)) + exp(-at.y / mix(0.020, 0.050, its.x)) * 0.45 * drift + exp(-at.y / 0.8) * 0.030 * drift;
+		dust = clamp(low * (0.35 + 1.1 * patchy) + 0.0025 + 0.004 * patchy, 0.0, 0.70);
 		dust += 0.05 * smoothstep(0.2, 0.7, textureGrad(age, UV * 2.1 + off, dx * 2.1, dy * 2.1).g) * smoothstep(2.4, 1.0, at.y); // what buttons, cups and cleaning left in it, no higher than an arm
+		// Nobody ever got the last of it off: a cloth went round, and what it left shows only before the sun.
+		for (int k = 0; k < 3; k++) { vec2 e = at - vec2((fract(off.x * (3.7 + float(k) * 2.9)) - 0.5) * 3.0, tall * (0.15 + 0.35 * float(k) + 0.2 * fract(off.y * (5.1 + float(k))))); float turn = atan(e.y, e.x); film_ += smoothstep(1.5, 0.5, length(e)) * smoothstep(0.42, 0.72, cloud(vec2(length(e * vec2(0.85, 1.0)) * 46.0, turn * 1.6 + float(k) * 9.0))) * (0.4 + 0.6 * cloud(at * 3.0 + off * 11.0)) * smoothstep(0.012, 0.004, px); }
 		if (pane == 2 && which == 3.0) { // The best one. Somebody wiped it, round and round, and leant on it, and it was so on the last day.
 			vec2 c = at - vec2(0.12, 0.98); float round_ = length(c * vec2(0.72, 1.0)); float wiped = smoothstep(0.62, 0.40, round_ + (cloud(at * 5.0) - 0.5) * 0.16); dust *= 1.0 - 0.86 * wiped;
 			for (int k = 0; k < 3; k++) { vec2 e = c + vec2(0.30 - 0.27 * float(k), 0.22 - 0.31 * float(k * k % 3)); float turn = atan(e.y, e.x); grease += wiped * 0.020 * smoothstep(0.45, 0.75, cloud(vec2(length(e * vec2(0.8, 1.0)) * 210.0, turn * 2.5 + float(k) * 9.0))) * smoothstep(0.3, 0.6, cloud(vec2(turn * 1.7 + float(k) * 5.0, length(e) * 7.0))) * smoothstep(0.0035, 0.0012, px); } // the way of the cloth
@@ -62,7 +65,7 @@ void fragment() {
 		}
 	} else if (kind < 1.5) { dust = 0.003 + 0.08 * exp(-at.y / 0.022) * smoothstep(0.35, 0.75, cloud(vec2(at.x * 2.1, off.y * 40.0))); } else {
 		// Pitted. Every grain that hit it left a crater with a crushed white lip; one sees the large ones, and the small as a haze.
-		float haze = 0.004 + 0.010 * patchy + 0.026 * exp(-at.y / 0.07) * patchy * smoothstep(0.3, 0.8, cloud(vec2(at.x * 0.9, off.x * 30.0)));
+		float haze = 0.0025 + 0.004 * patchy + 0.026 * exp(-at.y / 0.07) * patchy * smoothstep(0.3, 0.8, cloud(vec2(at.x * 0.9, off.x * 30.0)));
 		for (int k = 0; k < 2; k++) { float cell = k == 0 ? 0.055 : 0.017; vec2 g = at / cell + off * 91.0; vec2 c = floor(g); float much = dice(c + float(k) * 9.0); float r = cell * (0.012 + 0.085 * pow(much, 7.0)); vec2 m = c + 0.2 + 0.6 * vec2(dice(c + 1.7), dice(c + 9.1)); float d = length(g - m) * cell; float soft = max(px, 0.0002);
 			pit_ += clamp(0.5 - (d - r) / soft, 0.0, 1.0) * min(1.0, r * r * 3.0 / (soft * soft)) * step(0.35, much) * (0.5 + 1.0 * dice(c + 5.5)); }
 		dust = haze + clamp(pit_, 0.0, 1.0) * 0.035;
@@ -73,8 +76,8 @@ void fragment() {
 	vec4 off_ = air_at(pos + vec3(stands.x, 0.0, stands.y), way); IRRADIANCE = vec4(off_.rgb, off_.a);
 }
 
-// The sun stands behind it. Dust lets it through, most of it straight on; a pit throws it every way, and is a spark.
+// The sun stands behind it. Dust lets it through, most of it straight on; a pit throws it every way. (It was a bright spark once, and against black every one of them read as a star, before the planet too.)
 void light() {
-	if (LIGHT_IS_DIRECTIONAL) { float on = clamp(dot(VIEW, -LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (0.05 + 0.50 * pow(on, 8.0) + pit_ * (0.25 * pow(on, 16.0) + 420.0 * pow(on, 90.0))) / PI; }
+	if (LIGHT_IS_DIRECTIONAL) { float on = clamp(dot(VIEW, -LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (0.05 + 0.50 * pow(on, 8.0) + film_ * (0.25 * pow(on, 24.0) + 1.6 * pow(on, 160.0)) + pit_ * (0.25 * pow(on, 16.0) + 2.0 * pow(on, 90.0))) / PI; }
 	else DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) / PI;
 }

@@ -37,11 +37,18 @@ def around(k):
     return [(TREE[0] + ROUND * np.cos(t), TREE[1] + ROUND * np.sin(t)) for t in a]
 
 
-# Where everybody went a way of tile is let in, kit/skin_commons.gdshader, and that is where their feet are: nobody wore a lane into the open floor.
+# Where everybody went a way of tile is let in, kit/skin_commons.gdshader, and that is where most of their feet are. But nobody goes round a corner that he can cut:
+# from either door straight to the counter, from the counter to where one sat, and past the couches to the windows, there are lanes in the open floor too.
 PATHS = [  # through where, how many times, how far they strayed
     ([DOOR, (0.0, 7.0), (0.0, 14.0), (0.0, 21.8)], 330, 0.17), ([LOCK, (9.0, 7.5), (4.5, 7.5), (0.5, 7.5)], 170, 0.17),
     ([(3.0, 22.5), (6.0, 22.5), (9.0, 22.5), (11.6, 22.5)], 300, 0.17), ([(11.8, 20.2), (11.75, 22.5), (11.8, 24.8)], 420, 0.17),
     ([(0.0, 32.0), (0.0, 38.0), (0.0, 44.0), LAST], 210, 0.17),
+]
+CUT = [  # the same, for corners cut
+    ([(0.4, 9.5), (3.6, 14.2), (7.6, 18.6), (11.2, 21.0)], 190, 0.15), ([(0.5, 41.0), (3.4, 35.6), (7.9, 29.0), (11.2, 24.2)], 230, 0.15),
+    ([(11.0, 25.6), (9.9, 32.0), (9.9, 40.0), (5.6, 46.6), (1.2, 48.6)], 120, 0.14), ([(4.4, 24.8), (6.6, 23.9), (9.6, 23.3)], 60, 0.14),
+    ([(-0.6, 12.4), (-3.6, 14.4), (-6.2, 15.1), (-10.6, 16.6), (-11.8, 17.4)], 150, 0.14), ([(-0.6, 39.6), (-3.4, 36.9), (-5.6, 35.6), (-10.9, 35.9)], 120, 0.14),
+    ([(-4.9, 28.4), (-7.6, 31.6), (-7.0, 33.2)], 70, 0.12), ([(8.8, 8.2), (10.2, 12.0), (10.6, 16.4), (11.5, 19.6)], 130, 0.13),
 ]
 SLOW = [  # beside the windows, along the seats: a narrow one
     ([(-11.85, 11.0), (-11.80, 17.5), (-11.85, 26.0), (-11.80, 34.0), (-11.85, 39.6)], 70, 0.12)]
@@ -182,8 +189,8 @@ def main(told, out):
     stands, low = feet(told)
 
     round_ = [(around(k), 44, 0.17) for k in (0.3, 1.9, 3.4, 5.0)]
-    steps = passes(PATHS + SLOW + round_, (4, 9), 0.85, (0.35, 1.0))
-    trod = 1 - np.exp(-(0.45 * soft(steps, 3) + 0.55 * soft(steps, 14)) / 2.2)
+    steps = passes(PATHS + SLOW + CUT + round_, (4, 9), 0.85, (0.35, 1.0))
+    trod = 1 - np.exp(-(0.55 * soft(steps, 3) + 0.45 * soft(steps, 9)) / 2.2)
     # Where people stood: before the counter, before the best window, at the table's sides, round the group of seats, at the doors.
     for px, pz, a, b, much in ((-12.05, 17.5, 0.38, 0.90, 0.90), (0.0, 0.6, 0.9, 0.5, 0.7), (0.0, 48.9, 1.0, 0.6, 0.65), (-12.15, 27.4, 0.26, 0.7, 0.40), (-12.15, 37.0, 0.26, 0.6, 0.35),
                                (4.4, 4.95, 0.40, 0.30, 0.45), (11.55, 17.5, 0.24, 0.8, 0.40), (11.55, 32.5, 0.24, 0.8, 0.35)):
@@ -192,7 +199,7 @@ def main(told, out):
     along = np.clip((Z - t0) / 0.3, 0, 1) * np.clip((t1 - Z) / 0.3, 0, 1)
     for s in (-1, 1):  # two rows of heels, the whole length of the table
         trod = 1 - (1 - trod) * (1 - 0.16 * np.exp(-((X - tx - s * 0.34) / 0.13) ** 2) * along * (0.72 + 0.28 * np.sin((Z - t0) * 2 * np.pi / 0.62) ** 2))
-    trod *= np.clip(1.0 + 0.10 * mid + 0.05 * near, 0, 1.3)
+    trod *= np.clip(1.0 + 0.03 * mid + 0.06 * near, 0, 1.3)
 
     # What lay there and is gone. It kept the seal, and it kept the sun off.
     kept = np.zeros_like(X)
@@ -243,15 +250,18 @@ def main(told, out):
     from_rim = np.hypot(X - TREE[0], Z - TREE[1]) - 3.02
     turn = np.arctan2(Z - TREE[1], X - TREE[0])
     far = 0.32 + 0.30 * np.sin(turn * 2 + 0.7) + 0.24 * np.sin(turn * 3 - 1.1) + 0.16 * np.sin(turn * 7 + 2.0) + 0.50 * np.exp(-((turn - 0.9) / 0.35) ** 2) + 0.75 * np.exp(-((turn + 2.3) / 0.25) ** 2)
-    d = from_rim + 0.06 * mid + 0.012 * near
+    ragged = cloud(5)
+    d = from_rim + 0.050 * mid + 0.022 * ragged + 0.006 * near
     water = np.zeros_like(X)
-    for k, much in ((1.0, 0.85), (0.78, 0.55), (0.52, 0.70), (0.30, 0.45)):  # it dried back in steps, and left a line at each
-        e = d - np.maximum(far * k, 0.02)
-        water = np.maximum(water, much * np.exp(-(e / 0.022) ** 2) * (d > -0.1))
-        water = np.maximum(water, 0.26 * much * np.clip(-e / 0.25 + 0.2, 0, 1) * (e < 0) * (d > -0.1))
+    broken = np.clip(0.55 + 0.75 * cloud(26) + 0.25 * cloud(7), 0, 1)  # a crust: it broke up where a foot or a broom came
+    e = d - np.maximum(far, 0.02)
+    water = np.maximum(water, np.where(e < 0, np.exp(e / 0.030), np.exp(-(e / 0.004) ** 2)) * broken * (d > -0.1))  # thick at its outer edge, sharp there, and thinning inwards
+    water = np.maximum(water, 0.24 * (e < 0) * (0.45 + 0.55 * np.clip(1 + e / 0.35, 0, 1)) * (d > -0.1))
+    e = d - np.maximum(far * 0.62 + 0.05 * np.sin(turn * 5), 0.02)  # and one thin line inside it, in places, where it stood a second time
+    water = np.maximum(water, 0.62 * np.exp(-(e / 0.005) ** 2) * np.clip(cloud(18) - 0.2, 0, 1) * (d > -0.1))
     for px, pz, r in ((3.9, 11.2, 0.75), (12.0, 21.4, 0.22), (12.1, 23.0, 0.16), (-11.9, 32.1, 0.55), (-12.0, 33.1, 0.35)):
         e = np.hypot(X - px, (Z - pz) * 0.9) - r * (1 + 0.10 * mid)
-        water = np.maximum(water, 0.75 * np.exp(-(e / 0.016) ** 2) + 0.18 * (e < 0))
+        water = np.maximum(water, 0.80 * np.exp(-((e + 0.02 * ragged * r) / 0.007) ** 2) * np.clip(0.4 + 0.8 * broken, 0, 1) + 0.18 * (e < 0))
 
     lids = np.zeros_like(X)
     for k, (px, pz, w, h) in enumerate(LIDS):  # a broom goes over the frame of a lid, and leaves something against it every time

@@ -423,10 +423,12 @@ def quarters():
 
 def vault():
     """What the floor, the windows and the far wall of the same room have written on them, and what feet did to it."""
-    want = {"stay", "kick", "spilt", "splash", "rings1", "rings2", "hand1", "hand2", "tag3", "tag7", "tag8", "c9", "c10", "scale1", *(f"n{k}" for k in range(29, 35))}
+    want = {"stay", "kick", "spilt", "splash", "rings1", "rings2", "hand1", "hand2", "tag3", "tag7", "tag8", *(f"c{k}" for k in range(3, 11)), "scale1", *(f"n{k}" for k in range(29, 35))}
     yield from ((name, img) for name, img in quarters() if name in want)
     for k in (1, 2):
         yield f"worn{k}", rubbed(90 + k)
+    for k in (1, 2):
+        yield f"damp{k}", damp_mark(120 + k)
     yield "tree2", card(340, 440, tree_drawn)
     yield "h_tree", words(["how it was.  N."], PEN, 90, (40, 48, 96), much=0.1)
 
@@ -438,7 +440,26 @@ def commons_floor():
     yield from ((name, img) for name, img in quarters() if name in want)
     for name, text in (("blankets", "BLANKETS"), ("cushions", "CUSHIONS  1 OF 3"), ("games", "GAMES  CARDS")):
         yield name, words([text], STENCIL, 84, (58, 62, 62), much=0.30, spread=2)
+    yield "chain", plate(["Hang the chain across", "whenever the leaf is open"], CREAM, BLACK, 40, "WHEEL ROOM", much=0.02)
     yield "pane", plate(["Turn the clips, lift it out", "Wash it flat. Never the one behind"], CREAM, BLACK, 40, "HAND PANE", much=0.02)
+
+
+def damp_mark(seed, w=520, h=520):
+    """Where wet came through behind a panel and dried, more than once: hardly a tint inside, brown and thin at each edge it reached, and nowhere round."""
+    q = np.random.default_rng(seed)
+    x, y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(-1, 1, h))
+    a = np.arctan2(y, x)
+    ragged = sum(q.normal() / k ** 0.9 * np.sin(a * k + q.uniform(0, 6.28)) for k in range(2, 16))
+    ragged = 0.13 * ragged / np.abs(ragged).max()
+    fine = 0.07 * (noise(w, h, 40, 2) - 0.5) + 0.03 * (noise(w, h, 9) - 0.5)
+    alpha, patchy = np.zeros((h, w)), np.clip(noise(w, h, 60, 2) * 1.7 - 0.35, 0.05, 1)
+    for size, dx, dy, much in ((0.78, 0.0, 0.0, 0.62), (0.52, q.uniform(-0.14, 0.14), 0.12, 0.50)):
+        d = np.hypot((x - dx) * q.uniform(0.95, 1.35), y - dy) - size - ragged * size * 1.3 - fine
+        inside = np.clip(-d / 0.02, 0, 1)
+        alpha = np.maximum(alpha, inside * (0.13 + 1.25 * much * np.exp(np.minimum(d, 0) / 0.035) * patchy))
+    alpha *= np.clip((1 - np.maximum(np.abs(x), np.abs(y))) / 0.06, 0, 1)
+    tone = np.array([92, 68, 40]) + (noise(w, h, 24)[..., None] - 0.5) * 26
+    return Image.fromarray(np.dstack([np.broadcast_to(tone, (h, w, 3)), alpha * 255]).astype(np.uint8), "RGBA")
 
 
 def burnt(seed, w=620, h=270):
@@ -4029,7 +4050,7 @@ SHEETS = {
     "quarters": (quarters, 4096, 4096),
     "garden": (garden, 2048, 1024),
     "vault": (vault, 2048, 2048),
-    "commons_deck": (commons_floor, 1024, 1024),
+    "commons_deck": (commons_floor, 1024, 1536),
     "airlock": (airlock, 2048, 3072),
     "ward": (ward, 2048, 2048),
     "sitter": (sitter, 1024, 512),

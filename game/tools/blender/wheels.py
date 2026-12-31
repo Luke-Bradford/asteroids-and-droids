@@ -16,7 +16,6 @@ from mathutils import Vector  # noqa: E402
 
 import shapes  # noqa: E402
 from droids import KEEP, lean  # noqa: E402
-from mill_hall import cog  # noqa: E402
 from parts import FACE, bar, bezel, bolt_head, flex, handrail, hazard, loft, pierced, pod, rounded, screws, shell, skin, soften, up, wear_rims  # noqa: E402
 from shapes import Piece, aim, at, export, start  # noqa: E402
 
@@ -30,6 +29,11 @@ STRINGS = (4.88, 6.74)  # the stair's two sides: the wall's posts stand out past
 SWITCH = 2.6  # where the great switch stands, across
 RIBS = [-9.55, -5.75, -3.2, 0.3, 2.85, 6.35, 9.55]
 KEEP |= {"WheelRoom": 0.75, "WheelStair": 0.85, "PitLid": 0.6, "LidStop": 0.8, "StopBar": 0.8, "GreatWheel": 0.6, "GreatSwitch": 0.8, "SwitchArm": 0.8, "HatchLeaf": 0.9}
+
+
+def cog(r0, r1, turn, spread, n=5):
+    """A piece of a flat ring: from r0 to r1, `spread` degrees wide about `turn`."""
+    return [(r * math.cos(math.radians(turn + spread * (t / n - 0.5))), r * math.sin(math.radians(turn + spread * (t / n - 0.5)))) for r, way in ((r0, range(n, -1, -1)), (r1, range(n + 1))) for t in way]
 
 
 def ring_of(r, x=0.0, y=0.0, n=56):

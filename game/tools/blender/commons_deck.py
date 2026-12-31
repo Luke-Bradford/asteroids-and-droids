@@ -2,13 +2,13 @@
 
 blender --background --factory-startup --python tools/blender/commons_deck.py -- <work.blend>
 
-THE FLOOR. Forty people walked on it in socks. HOW IT IS MADE: a mineral mix, trowelled on to the steel wet, in bays between bronze strips, ground
-flat when it was hard, and sealed. That is an old way to cover a ship's deck: magnesia and sawdust from the first years of the twentieth century, a
-polymer cement on a primer now, 6 to 12 mm of it. It does not burn, and it is warm to a foot. WHAT HOLDS IT: it sticks; the strips are there so that
-it shrinks where it was told to. (Strips are how such floors are laid ashore. No ship is known to have had them: that much is made up.) WHY NOT CARPET:
+THE FLOOR. Forty people walked on it in socks. HOW IT IS MADE: pans of folded steel, an arm's length and a bit across, set on the frames and screwed down at their
+corners; and in each a mineral mix with crushed stone in it, trowelled flush, ground flat when it was hard, and sealed. Pans filled with a cement mix are how raised floors
+are made ashore; the mix is an old way to cover a ship's deck: magnesia and sawdust from the first years of the twentieth century, a polymer cement now. It does not burn,
+and it is warm to a foot. WHAT HOLDS IT: the rim it was poured into. A pan comes up by two keys, so that one can get at what lies under it. (That a ship had such pans is made up.) WHY NOT CARPET:
 "Carpet held the damp. The first garden leaked." WHAT TOUCHES IT: feet, on six ways, tools/commons_plan.py; the sun, which has bleached every window's
-shape into it; a rug that is gone and a table that is gone. WHAT WAS MENDED: steel works, so it cracked along the frames under it, and was filled out of
-another tin; beside the garden the water got under it, and there it lifted. What of this a page would have to say is in kit/skin_commons.gdshader.
+shape into it; a rug that is gone and a table that is gone. WHAT WAS MENDED: steel works, so it cracked at the corners of its pans; a few were poured again,
+and some had only a studded plate put in; beside the garden the water got under it, and there it lifted. What of this a page would have to say is in kit/skin_commons.gdshader.
 WHAT IS LET INTO IT: a way of studded tile, where everybody went, from the lock round the garden to the galley and to the homes' door; a drain beside the garden;
 and five steel lids, for the great plant lies right under this deck and its feeders, its cold water and the drain's trap have to be got at.
 
@@ -56,7 +56,7 @@ from shapes import at, start  # noqa: E402
 from vault import FOOT, HALF, HEAD, eyes, frame, stand_ins  # noqa: E402
 
 PAGES = {
-    "deck": (2048, ["Floor", "FloorB", "FloorOpen", "FloorMix"]),
+    "deck": (2048, ["Floor", "FloorB", "FloorOpen", "FloorMix", "WayRail"]),
     "window": (2048, ["Window", "HandPane", "HandPaneB", "Blind", "BlindB"]),
     "seats": (4096, ["Sill", "SillB", "SillC", "Couch", "CouchB", "CouchC", "Table", "TableB"]),
 }
@@ -281,6 +281,57 @@ def bolts(p, k):
             p.lathe("steel", c, [(0.0110, 0.0), (0.0110, 0.0066), (0.0098, 0.0076), (0, 0.0076)], 6)
 
 
+def way_rail():
+    """Round the way down to the wheels, on the three sides one could fall in from; the fourth is where the stair begins, and has a chain. A rail at the height
+    of a hip, one at a knee, a plate at the foot so that nothing rolls over the edge on to whoever is below. Each post stands in a shoe with three bolts. The
+    leaf goes in under the floor on the left, so nothing here is fast to the leaf. Its own place is the middle of the bay, as FloorOpen's."""
+    p, q = Raw("WayRail"), random.Random(14)
+    x0, x1, z0, z1, top, mid = WAY[0] - 0.075, WAY[1] + 0.060, -BAY / 2 - 0.050, BAY / 2 - 0.05, 1.02, 0.55
+    # The posts: where, and which way its shoe reaches, away from the hole.
+    posts = [(x0, z1 - 0.02, -1, 0), (x0, 1.20, -1, 0), (x0, -0.06, -1, 0), (x0, -1.30, -1, 0), (x0, z0, -0.7, -0.7), ((x0 + x1) / 2 + 0.02, z0, 0, -1), (x1, z0, 0.7, -0.7), (x1, -1.26, 1, 0), (x1, 0.02, 1, 0), (x1, 1.22, 1, 0), (x1, z1 - 0.02, 1, 0)]
+    line = [(x0, z1 - 0.02), (x0, z0), (x1, z0), (x1, z1 - 0.02)]
+    p.pipe("co_rail", [Vector((x, top, z)) for x, z in line], 0.0210, 0.09, 14)
+    for x in (x0, x1):  # stopped with a rubber plug at either end
+        p.lathe("rubber", at(x, top, z1 - 0.022, 0, FACE), [(0.0205, 0), (0.0225, 0.003), (0.0215, 0.012), (0.012, 0.017), (0, 0.018)], 14)
+    p.pipe("crew_slate", [Vector((x, mid, z)) for x, z in line], 0.0135, 0.05, 10)
+    for k, (x, z, dx, dz) in enumerate(posts):
+        lean = 0.012 if k == 2 else 0.0  # somebody walked into this one with something heavy
+        p.pipe("crew_slate", [Vector((x + lean, 0.004, z)), Vector((x + lean * 0.4, 0.5, z)), Vector((x, top - 0.012, z))], 0.0170, 0.3, 12)
+        p.lathe("alu", at(x, top - 0.040, z), [(0.0170, 0), (0.0235, 0.004), (0.0235, 0.020), (0.0180, 0.030)], 12)
+        s = at(x + dx * 0.022, 0, z + dz * 0.022, math.degrees(math.atan2(dx, dz)))
+        loft(p, "crew_slate", s @ at(0, 0, 0, 0, FACE), [(0.105, 0.125, 0.018, 0.0), (0.105, 0.125, 0.018, 0.009), (0.050, 0.060, 0.02, 0.020), (0.044, 0.044, 0.021, 0.055)], n=3)
+        for bx, bz in ((-0.036, 0.040), (0.036, 0.040), (0.0, -0.045)):
+            p.lathe("alu", s @ at(bx, 0.009, bz, q.uniform(0, 60)), [(0.0125, 0), (0.0125, 0.0018), (0.0088, 0.0020), (0.0088, 0.0085), (0, 0.0090)], 6)
+    # The plate at the foot, in lengths from post to post, with a finger's gap under it for the mop, and a clip over each end.
+    def plate_(a, b, n):
+        a, b = Vector((a[0], 0, a[1])), Vector((b[0], 0, b[1]))
+        out = (b - a).normalized()
+        for k in range(n):
+            c, d = a.lerp(b, k / n) + out * 0.012, a.lerp(b, (k + 1) / n) - out * 0.012
+            m, way = (c + d) / 2, math.degrees(math.atan2(-out.z, out.x))
+            p.box("crew_grey", at(m.x, 0.066, m.z, way), ((d - c).length, 0.100, 0.0035), 0.0012, "crew_grey")
+            for e in (-1, 1):
+                p.box("alu", at(m.x, 0.066, m.z, way) @ at(e * ((d - c).length / 2 - 0.035), 0, 0), (0.030, 0.108, 0.0085), 0.002, "alu")
+    plate_((x0, z1 - 0.02), (x0, z0), 4), plate_((x0, z0), (x1, z0), 2), plate_((x1, z0), (x1, z1 - 0.02), 4)
+    # The chain: an eye on the last post either side, and the chain left hanging from the right one, its hook on the floor side of it.
+    for x, s in ((x0, 1), (x1, -1)):
+        p.pipe("alu", [Vector((x + s * (0.017 + 0.016 * (1 - math.cos(t))), top - 0.10 + 0.016 * math.sin(t), z1 - 0.02)) for t in (i * math.tau / 8 for i in range(9))], 0.0034, 0, 6)
+    y, n = top - 0.118, 27
+    for k in range(n):
+        c, turn = Vector((x1 - 0.036 + 0.004 * math.sin(k * 0.8), y - 0.0265 * k, z1 - 0.02 + 0.005 * math.sin(k * 0.5))), 90 * (k % 2) + q.uniform(-14, 14)
+        w = at(*c, turn)
+        p.pipe("alu", [w @ Vector((0.0085 * math.cos(t), 0.0175 * math.sin(t), 0)) for t in (i * math.tau / 8 for i in range(9))], 0.0029, 0, 5)
+    w = at(x1 - 0.036, y - 0.0265 * n - 0.012, z1 - 0.02, 40)
+    p.pipe("crew_bronze", [w @ Vector(v) for v in ((0, 0.016, 0), (0, -0.012, 0), (0.012, -0.034, 0), (0.026, -0.030, 0), (0.028, -0.012, 0))], 0.0040, 0.010, 7)
+    # And what it says, on a tag the size of a hand, wired to the middle rail where one comes up to it.
+    w = at(x0 - 0.024, 0.795, 0.62, -90)
+    p.box("crew_cream", w, (0.300, 0.130, 0.0030), 0.001, "crew_cream")
+    for e in (-0.125, 0.125):
+        p.pipe("alu", [w @ Vector((e, 0.050, 0.004)), w @ Vector((e, 0.110, 0.0)), Vector((x0, top + 0.022, (w @ Vector((e, 0, 0))).z)), w @ Vector((e, 0.110, -0.040)), w @ Vector((e, 0.050, -0.003))], 0.0016, 0.012, 5)
+    mark(p, w @ at(0, 0, 0.0016), "chain", 0.108, laid=True)
+    return p.done()
+
+
 def window():
     """The frame of three panes one above another, going back in steps, a gasket on every step; and the two panes that were put in from outside."""
     p = Raw("Window")
@@ -308,7 +359,7 @@ def window():
     # A rail to hold, at the height of a hand, across the lowest pane.
     w = frame(LONG - 1.32, 0, 0.12)
     loft(p, "co_rail", w @ at(-HALF + 0.045, 0, 0.066, 90), [(0.034, 0.018, 0.008, 0.0), (0.034, 0.018, 0.008, HALF * 2 - 0.09)], n=3)
-    for x in (-HALF + 0.060, HALF - 0.060):
+    for x in (-HALF + 0.060, 0.03, HALF - 0.060):
         p.lathe("alu", w @ at(x, 0, 0, 0, FACE), [(0.026, 0.0), (0.026, 0.006), (0.0115, 0.010), (0.0105, 0.060)], 12)
     mark(p, frame(FOOT - 0.066, 1.10, 0.1212), "pane", 0.052, 180)
     return p.done()
@@ -341,23 +392,45 @@ def hand_panes(name, gone=()):
 
 
 def blind(name, drop):
-    """A blind run some way down the top pane, and stuck there: two sheets of cloth on a roller."""
+    """A blind run some way down the top pane, and stuck there: pleated cloth from a rail, a bar at its foot, and cords."""
     p = Raw(name)
     loft(p, "alu", frame(HEAD + 0.24, -HALF + 0.12, 0.185) @ at(0, 0, 0, 90), [(0.10, 0.10, 0.03, 0.0), (0.10, 0.10, 0.03, HALF * 2 - 0.24)], n=4)
     for z in (-HALF + 0.10, HALF - 0.10):  # what holds its roller
         p.box("crew_slate", frame(HEAD + 0.24, z, 0.170), (0.024, 0.130, 0.110), 0.004, "crew_slate")
-    a, b, slot = HEAD + 0.05, HEAD + drop, p._slot("blind")  # wider than its pane and from over its top, or the sun draws lines round it on the floor
-    n, k_ = max(5, round((b - a) / 0.17)), 10
-    vs = [[p.bm.verts.new(on(a + (b - a) * j / n, 0.150 + 0.012 * math.sin(i * 1.9 + j * 0.35) * (j / n), -HALF + 0.06 + (HALF * 2 - 0.12) * i / k_)) for i in range(k_ + 1)] for j in range(n + 1)]
+    # Wider than its pane and from over its top, or the sun draws lines round it on the floor.
+    q, a, b, slot, half = random.Random(len(name)), HEAD + 0.05, HEAD + drop, p._slot("blind"), HALF - 0.06
+    skew = 0.085 if drop > 2 else -0.045  # one cord slipped: its bar hangs askew
+    n = max(8, round((b - a) / 0.050))
+    # Where each fold is, from the roller down: those that were never let out lie close together at the foot.
+    down = [0.0]
+    for j in range(n):
+        down.append(down[-1] + (0.34 if j > n - 7 else 1.0) * q.uniform(0.86, 1.14))
+    fold = [a + (b - a) * v / down[-1] for v in down]
+    k_ = 8
+    rows = []
+    for j, s in enumerate(fold):
+        t, deep = j / n, 0.032 if j > n - 7 else 0.026
+        rows.append([on(s + skew * t * (i / k_ - 0.5), 0.150 + (deep / 2) * (1 if j % 2 else -1) + 0.004 * math.sin(i * 1.7 + j * 0.3) * t, -half + 2 * half * i / k_) for i in range(k_ + 1)])
     for j in range(n):
         for i in range(k_):
             for back_ in (0, 1):
-                four = (vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i])
-                f = p.bm.faces.new([p.bm.verts.new(v.co + Vector((0, -0.002, 0))) for v in four] if back_ else four)
-                f.material_index, f.smooth = slot, True
+                f = p.bm.faces.new([p.bm.verts.new(v + Vector((0, -0.002, 0)) * back_) for v in (rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i])])
+                f.material_index, f.smooth = slot, False
                 c = f.calc_center_median()
                 p.inward.append((f, c + (Vector((0, 5, 0)) - c) * (-1 if back_ else 1)))
-    p.box("alu", frame(b, 0, 0.150), (HALF * 2 - 0.11, 0.030, 0.016), 0.003, "alu")
+    lie = frame(b, 0, 0.150) @ at(0, 0, 0, 0, 0, math.degrees(math.atan2(skew, 2 * half)))
+    p.box("alu", lie @ at(0, 0.012, 0), (2 * half + 0.01, 0.034, 0.026), 0.005, "alu")
+    for e in (-1, 1):
+        p.box("rubber", lie @ at(e * (half + 0.004), 0.012, 0), (0.014, 0.038, 0.030), 0.004, "rubber")
+    # Two cords go down through the folds to the bar; and one hangs at the side to pull it by, with a wooden end.
+    for e in (-0.62, 0.62):
+        p.pipe("blind", [on(a + (b - a) * t + skew * t * e / 2, 0.1685, e * half) for t in (0, 0.33, 0.66, 1.0)], 0.0020, 0, 5)
+        p.lathe("alu", frame(b + skew * e / 2 + 0.008, e * half, 0.163) @ at(0, 0, 0, 0, FACE), [(0.008, 0), (0.008, 0.004), (0, 0.006)], 8)
+    e = half - 0.10
+    long = [on(HEAD + 0.24 + s, 0.205, e) for s in (0.0, 0.1)]
+    long += [Vector((long[1].x, long[1].y - v, e + 0.012 * math.sin(v * 3))) for v in (0.5, 1.1, 1.7)]  # plumb, whatever the wall does
+    p.pipe("blind", long, 0.0024, 0.05, 5)
+    p.lathe("crew_bronze", at(*(long[-1] - Vector((0, 0.030, 0)))), [(0, -0.030), (0.011, -0.026), (0.013, -0.010), (0.007, 0.020), (0.004, 0.032)], 10)
     return p.done()
 
 
@@ -651,7 +724,7 @@ def table(name="Table", left=False):
 
 
 STANDS = {
-    "Floor": bays(0, 2, 4, 6, 9), "FloorB": bays(1, 3, 5, 7), "FloorOpen": bays(8), "FloorMix": [at()],
+    "Floor": bays(0, 2, 4, 6, 9), "FloorB": bays(1, 3, 5, 7), "FloorOpen": bays(8), "FloorMix": [at()], "WayRail": [at(0, 0, (DOWN + 0.5) * BAY)],
     "Window": bays(2, 3, 4, 5, 6, 7), "HandPane": bays(2, 3, 4, 6, 7), "HandPaneB": bays(5), "Blind": bays(4), "BlindB": bays(6),
     "Sill": bays(2, 5), "SillB": bays(3), "SillC": bays(4, 6, 7),
     "Couch": [at(-8.3, 0.02, 34)], "CouchC": [at(-5.0, 0.02, 17.2, 176)], "CouchB": [at(6.6, 0.02, 18, 172)], "Table": [at(-6.9, 0.02, 34.2)], "TableB": [at(-6.8, 0.02, 16.4, 20)],
@@ -663,7 +736,7 @@ KEEP = ("strip", "mark", "shadow", "sun_stop", "co_floor", "co_hand_glass", "co_
 def draw():
     start()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/commons_deck.json").read_text()).items()})
-    floor("Floor", 3), floor("FloorB", 4), floor("FloorOpen", 6, WAY), once()
+    floor("Floor", 3), floor("FloorB", 4), floor("FloorOpen", 6, WAY), once(), way_rail()
     window(), hand_panes("HandPane"), hand_panes("HandPaneB", (2,)), blind("Blind", 2.35), blind("BlindB", 1.30)
     sill("Sill", 1, ""), sill("SillB", 2, "read"), sill("SillC", 3, ""), couch("Couch"), couch("CouchB", 1), couch("CouchC", None, 0, 2), table(), table("TableB", True)
     anodised()
