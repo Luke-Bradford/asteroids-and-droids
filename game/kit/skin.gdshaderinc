@@ -61,7 +61,7 @@ uniform float rime = 0.0;                    // how cold it is, 0 to 1: so far h
 uniform vec3 rime_from[5]; uniform float rime_reach = 0.4; // past two metres it is not frost but a crust
 uniform float frost = 0.0;                   // hoar just laid down on bare metal, 0 to 1: at its edges first, then all over
 #if defined(PLAN) || defined(FALLEN)
-const vec3 DUST = vec3(0.186, 0.168, 0.138);  // skin, cloth and paint, a hundred years dry
+const vec3 DUST = vec3(0.206, 0.186, 0.152);  // skin, cloth and paint, a hundred years dry
 #endif
 #ifdef FALLEN
 uniform float fallen = 0.8;                  // how much dust lies on what looks up of it
@@ -260,10 +260,10 @@ void fragment() {
 	vec4 trod_ = texture(plan, vec2((lies_at.x + 7.0) / 14.0, (lies_at.z + (lies_at.y > 3.0 ? 14.0 : 8.0)) / 22.0)); vec4 fine_ = textureGrad(age, at * 2.1 + own, dx * 2.1, dy * 2.1);
 	float thin = smoothstep(0.10, 0.60, trod_.r + (far.b - 0.35) * 0.08);
 	float fine_px = max(fwidth(lies_at.x), fwidth(lies_at.z)); vec2 lie_ = lies_at.xz; // scoured in lines, the way things were pushed
-	float lines_ = mix(0.5, grit(vec2(lie_.x + lie_.y * 0.22, lie_.y - lie_.x * 0.22) * vec2(95.0, 5.0)) * 0.6 + grit(vec2(lie_.x * 0.8 - lie_.y * 0.6, lie_.x * 0.6 + lie_.y * 0.8) * vec2(70.0, 4.0)) * 0.4, smoothstep(0.018, 0.004, fine_px));
-	float bare_ = smoothstep(0.52, 1.12, trod_.r * 0.92 + (lines_ - 0.5) * 0.60 + (near.b - 0.35) * 0.10 + (fine_.b - 0.35) * 0.12 + (fine_.g - 0.1) * 0.25 + (light - 1.0) * 0.45 + (m.r - 0.2) * 0.25);
+	float lines_ = mix(0.5, grit(vec2(lie_.x + lie_.y * 0.22 + (near.b - 0.35) * 0.008, lie_.y - lie_.x * 0.22) * vec2(150.0, 3.1)) * 0.42 + grit(vec2(lie_.x + lie_.y * 0.34 + (near.b - 0.35) * 0.012, lie_.y - lie_.x * 0.34 + 3.1) * vec2(63.0, 1.9)) * 0.28 + fine_.b * 0.22 + tossed(floor(vec2(lie_.x * 420.0 + lie_.y * 92.0, lie_.y * 5.0 - lie_.x))) * 0.10, smoothstep(0.018, 0.004, fine_px));
+	float bare_ = smoothstep(0.50, 1.34, trod_.r * 0.92 + (lines_ - 0.5) * 0.60 + (near.b - 0.35) * 0.10 + (fine_.b - 0.35) * 0.12 + (fine_.g - 0.1) * 0.25 + (light - 1.0) * 0.45 + (m.r - 0.2) * 0.25);
 	float score = smoothstep(0.22, 0.60, trod_.b * (0.55 + near.b + 0.5 * fine_.b));
-	bare_ *= smoothstep(0.12, 0.60, trod_.r); lost = max(lost * 0.35, max(bare_ * 0.80, score * 0.38)); col *= mix(1.0, 0.62, thin * laid); r = mix(r, r * 0.95, thin); // what soles left in the paint is dark
+	bare_ *= smoothstep(0.12, 0.60, trod_.r); lost = max(lost * 0.35, max(bare_ * 0.80, score * 0.38)); col *= mix(1.0, 0.45, thin * laid); r = mix(r, max(r, 0.60), thin); // what soles left in the paint is dark
 #endif
 #ifdef RING
 	const float BARE = 0.62; // the sun is so hard here that anything smoother is a lamp
@@ -391,11 +391,11 @@ void fragment() {
 		float lies_on = trod_.a * smoothstep(0.80, 0.97, nrm.y);
 #else
 		float lies_on = fallen * smoothstep(0.50, 0.92, looks_up) * (1.0 - 0.45 * m.r);
-		float rubbed_ = rubbed * exp(-pow((lies_at.x - rubbed_at) / rubbed_wide, 2.0)); lies_on *= 1.0 - rubbed_; float bared = rubbed_ * smoothstep(0.30, 0.62, near.b * 0.7 + m.r * 0.6 + rubbed_ * 0.25); col = mix(col * mix(1.0, 0.7, rubbed_), under, bared * 0.85); r = mix(r, 0.42, rubbed_ * 0.6); me = mix(me, 0.6, bared);
+		float rubbed_ = rubbed * exp(-pow((lies_at.x - rubbed_at) / rubbed_wide, 2.0)); lies_on *= 1.0 - rubbed_; float bared = rubbed_ * smoothstep(0.18, 0.80, near.b * 0.7 + m.r * 0.6 + rubbed_ * 0.25); col = mix(col * mix(1.0, 0.7, rubbed_), under, bared * 0.85); r = mix(r, 0.42, rubbed_ * 0.6); me = mix(me, 0.6, bared);
 #endif
 		float seen_ = max(length(dx), length(dy)); float clumps = mix(0.5, grit(at / 0.0055) * 0.6 + grit(at / 0.021) * 0.4, smoothstep(0.020, 0.003, seen_));
-		lies_on = clamp(lies_on * (0.90 + 0.55 * (near.b - 0.35)) + (clumps - 0.5) * 0.55 * lies_on * (1.0 - lies_on) * 2.0, 0.0, 1.0);
-		col = mix(col, DUST * mix(0.82, 1.16, clumps), lies_on * 0.90); r = mix(r, 0.97, smoothstep(0.0, 0.45, lies_on)); me *= 1.0 - smoothstep(0.0, 0.5, lies_on); shines = mix(sheen, 0.12, smoothstep(0.0, 0.5, lies_on)); }
+		lies_on = clamp(lies_on * (0.90 + 0.55 * (near.b - 0.35)) + (clumps - 0.5) * 0.80 * lies_on * (1.0 - lies_on) * 2.0, 0.0, 1.0);
+		col = mix(col, DUST * mix(0.72, 1.24, clumps), lies_on * 0.90); r = mix(r, 0.97, smoothstep(0.0, 0.45, lies_on)); me *= 1.0 - smoothstep(0.0, 0.5, lies_on); shines = mix(sheen, 0.12, smoothstep(0.0, 0.5, lies_on)); }
 #endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = shines;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);

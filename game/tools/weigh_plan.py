@@ -146,10 +146,10 @@ def scored():
 
 
 WENT = [  # and the last few who went about in it when it lay already: each step is to be seen. The numbers are places, the last one how much has fallen in it since
-    ([(-0.35, -7.7), (-1.5, -6.6), (-4.3, -5.6), (-5.3, -4.6), (-5.5, -4.2)], 0.25), ([(-5.2, -4.4), (-4.0, -3.4), (-2.9, -2.4)], 0.30),                       # to the three names, and to the pan
-    ([(0.4, -7.6), (2.4, -5.6), (4.3, -2.6), (5.9, -0.9), (6.2, -0.75)], 0.35), ([(5.8, -1.0), (4.9, 0.3), (4.2, 1.6)], 0.40),                                 # to the shaker, and to the gate
-    ([(3.6, 3.0), (2.4, 5.6), (3.4, 6.7), (4.6, 6.4)], 0.30), ([(-1.6, 6.6), (-3.6, 7.0), (-5.0, 7.3)], 0.25),                                                  # in the pen: to the stones, and to the bolt
-    ([(-5.8, 9.0), (-3.0, 9.6), (-1.0, 11.2), (-0.7, 12.4)], 0.30), ([(0.7, 12.0), (2.6, 10.9), (5.2, 9.2)], 0.45), ([(3.2, 13.2), (1.2, 12.6), (0.5, 12.2)], 0.35),  # up there
+    ([(-0.35, -7.7), (-1.5, -6.6), (-4.3, -5.6), (-5.3, -4.6), (-5.5, -4.2)], 0.03), ([(-5.2, -4.4), (-4.0, -3.4), (-2.9, -2.4)], 0.08),                       # to the three names, and to the pan
+    ([(0.4, -7.6), (2.4, -5.6), (4.3, -2.6), (5.9, -0.9), (6.2, -0.75)], 0.13), ([(5.8, -1.0), (4.9, 0.3), (4.2, 1.6)], 0.18),                                 # to the shaker, and to the gate
+    ([(3.6, 3.0), (2.4, 5.6), (3.4, 6.7), (4.6, 6.4)], 0.08), ([(-1.6, 6.6), (-3.6, 7.0), (-5.0, 7.3)], 0.03),                                                  # in the pen: to the stones, and to the bolt
+    ([(-5.8, 9.0), (-3.0, 9.6), (-1.0, 11.2), (-0.7, 12.4)], 0.08), ([(0.7, 12.0), (2.6, 10.9), (5.2, 9.2)], 0.23), ([(3.2, 13.2), (1.2, 12.6), (0.5, 12.2)], 0.13),  # up there
 ]
 
 
@@ -196,7 +196,7 @@ def dusted(red, green):
         d = np.maximum(np.abs(u) - wide / 2, np.abs(v) - long / 2) if long else np.hypot(u, v) - wide / 2
         inside = np.clip(0.5 - d / 0.012, 0, 1)
         a = np.maximum(a, 0.62 * np.exp(-np.maximum(d, 0) / 0.05) * (d > 0)) * (1 - 0.94 * inside)  # it drifted up against it a little
-    a *= 1 - 0.80 * steps(x, z)
+    a *= 1 - 0.95 * steps(x, z)
     return np.clip(a, 0.03, 1.0)
 
 
