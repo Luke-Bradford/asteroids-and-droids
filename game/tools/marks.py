@@ -3628,22 +3628,26 @@ def split_open(seed, w=760, h=300):
     return img
 
 
-def oiled(seed, w=300, h=900, many=9):
-    """What ran down from a bearing for a hundred years: black in the middle of each run, brown and thin at its edges, dust stuck to all of it."""
+def oiled(seed, w=300, h=900, many=4):
+    """What ran down from a bearing for a hundred years, out of a joint: each run by itself, wide where it starts, thinner and
+    thinner and at last nothing, with the pale brown rim oil leaves in paint."""
     q = np.random.default_rng(seed)
-    much, y, x = np.zeros((h, w), np.float32), *np.mgrid[0:h, 0:w].astype(np.float32)
-    for _ in range(many):
-        at, wide, long = q.normal(0.5, 0.17) * w, q.uniform(5, 20), q.uniform(0.35, 1.0) * h
-        way = at + 6 * np.sin(y / q.uniform(70, 160) + q.uniform(0, 6)) + 3 * np.sin(y / q.uniform(20, 40))
-        down = np.clip(y / long, 0, 1)
-        drop = np.sqrt(np.clip((long - y) / (wide * 1.4), 0, 1))  # round where it stopped, and a little fat there
-        end = np.exp(-(((y - long + wide * 1.6) / (wide * 2.2)) ** 2)) * 0.40
-        much = np.maximum(much, np.exp(-((x - way) / (wide * (1.15 - 0.60 * down + end) * np.maximum(drop, 0.02))) ** 4) * (drop > 0) * q.uniform(0.55, 0.95))
-    top = np.exp(-y / (0.055 * h)) * (0.5 + noise(w, h, 80, 3) * 0.8)
-    much = np.maximum(much, top) * (0.72 + 0.42 * noise(w, h, 16, 3)) * np.clip(np.minimum(x, w - 1 - x) / 24, 0, 1) * np.clip(y / 4, 0, 1)
+    much, pale, y, x = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32), *np.mgrid[0:h, 0:w].astype(np.float32)
+    for k in range(many):
+        at, wide, long = (0.14 + 0.72 * (k + q.uniform(0.1, 0.9)) / many) * w, q.uniform(4, 13), q.uniform(0.30, 1.0) * h * 0.97
+        top = 2.0
+        way = at + 5 * np.sin(y / q.uniform(90, 200) + q.uniform(0, 6)) + 2 * np.sin(y / q.uniform(22, 45))
+        t = np.clip((y - top) / max(long - top, 1), 0, 1)
+        half = wide * (1.25 - 1.0 * t ** 0.7) + 1.6
+        on = (y > top) * np.clip((y - top) / 7, 0, 1)
+        fade = on * np.clip((1 - t) * 2.2, 0, 1) ** 0.8 * q.uniform(0.55, 0.95)
+        much = np.maximum(much, np.exp(-np.abs((x - way) / half) ** 3) * fade)
+        pale = np.maximum(pale, np.exp(-np.abs((x - way) / (half * 3.4 + 9)) ** 2) * fade * 0.42)
+    broken = np.clip(0.55 + 0.75 * noise(w, h, 22, 3), 0, 1)
+    much, pale = much * broken, pale * (0.4 + 0.9 * noise(w, h, 60, 3))
     img = np.zeros((h, w, 4), np.float32)
-    img[..., :3] = np.array((58, 44, 28)) + (np.array((17, 14, 11)) - np.array((58, 44, 28))) * np.clip(much * 1.5 - 0.25, 0, 1)[..., None]
-    img[..., 3] = np.clip(much, 0, 1) * 238
+    img[..., :3] = np.array((62, 48, 31)) + (np.array((19, 15, 11)) - np.array((62, 48, 31))) * np.clip(much * 1.5 - 0.1, 0, 1)[..., None]
+    img[..., 3] = np.clip(np.maximum(much, pale), 0, 1) * np.clip(np.minimum(x, w - 1 - x) / 20, 0, 1) * 235
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
@@ -3674,7 +3678,7 @@ def crusted(seed, w=1100, h=200):
 def seats():
     """On what the mills stand in: what the oiler had to know, what he counted, and what a hundred years of oil and dust left there."""
     for k in range(1, 5):
-        yield f"oiled{k}", oiled(60 + k, 300, 860, 6 + k * 2)
+        yield f"oiled{k}", oiled(60 + k, 300, 860, (2, 4, 3, 5)[k - 1])
     for k in range(1, 3):
         yield f"crust{k}", crusted(70 + k)
     for k in range(1, 4):

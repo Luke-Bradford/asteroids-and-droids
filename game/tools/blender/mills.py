@@ -76,9 +76,10 @@ def bolt(p, w, r, mat="steel"):
 def stud(p, w, r=0.034):
     """What a piece of the lining hangs by: one thread for the whole mill. A dished cup sits over the hole to keep the dust in, then a nut, then
     what is left of the thread."""
-    p.lathe("steel", w, [(r * 2.0, 0.0), (r * 1.20, r * 0.66)], 10)
-    p.lathe("steel", w @ at(yaw=(w.translation.x * 7000) % 60), [(r * 1.45, r * 0.55), (r * 1.45, r * 1.75), (r * 1.22, r * 1.98), (0, r * 1.98)], 6)
-    p.lathe("steel", w, [(r * 0.86, r * 1.9), (r * 0.80, r * 2.7), (0, r * 2.7)], 6)
+    mat = ("steel", "st_stud", "st_stud", "st_stud")[int(abs(w.translation.x * 7919 + w.translation.z * 104729)) % 4]  # they are changed as they go
+    p.lathe(mat, w, [(r * 2.0, 0.0), (r * 1.20, r * 0.66)], 11)
+    p.lathe(mat, w @ at(yaw=(w.translation.x * 7000) % 60), [(r * 1.45, r * 0.55), (r * 1.45, r * 1.75), (r * 1.22, r * 1.98), (0, r * 1.98)], 6)
+    p.lathe(mat, w, [(r * 0.86, r * 1.9), (r * 0.80, r * 2.7), (0, r * 2.7)], 6)
 
 
 def plug(p, w, r=0.034):
@@ -141,7 +142,11 @@ def drum():
     for x in (TYRES[0][0] - 0.06, TYRES[1][0] - 0.06, TYRES[1][1] + 0.06):  # the welds round it
         sweep(p, "mill_grey", [(x - 0.028, R - 0.004), (x + 0.028, R - 0.004), (x + 0.012, R + 0.010), (x - 0.012, R + 0.010)])
     for x0, x1 in TYRES:  # the wear bands: turned true, and run bright by a century of nearly touching
-        sweep(p, "steel", [(x0, R - 0.02), (x1, R - 0.02), (x1, R + 0.026), (x1 - 0.014, R + 0.036), (x0 + 0.014, R + 0.036), (x0, R + 0.026)], step=2.5)
+        # Lanes, as the grit ran: bright where the pads are, brown where the oil never moves, and wet at both edges.
+        lanes = [(x0, "st_film"), (x0 + 0.05, "st_tyre_dull"), (x0 + 0.085, "st_tyre"), (x0 + 0.235, "st_tyre_dull"), (x0 + 0.243, "st_tyre"), (x0 + 0.47, "st_film"), (x0 + 0.474, "st_tyre"),
+                 (x0 + 0.66, "st_tyre_dull"), (x0 + 0.70, "st_tyre"), (x0 + 0.895, "st_tyre_dull"), (x0 + 0.935, "st_film"), (x1, "")]
+        for (a, mat), (b, _) in zip(lanes, lanes[1:]):
+            p.lathe(mat, w, [(R - 0.02, a), (R + 0.026, a), (R + 0.036, a + 0.014), (R + 0.036, b)] if a == x0 else [(R + 0.036, a), (R + 0.036, b - 0.014), (R + 0.026, b), (R - 0.02, b)] if b == x1 else [(R + 0.036, a), (R + 0.036, b)], 75)
     # Liner bolts: thirty-six rows, one from end to end every half metre round.
     rows = [x for x0, x1, n in ((-4.58, -2.80, 5), (1.98, 2.86, 3), (4.24, 4.84, 2)) for x in [x0 + (x1 - x0) * k / (n - 1) for k in range(n)]]
     for k in range(36):
@@ -153,7 +158,7 @@ def drum():
     # Where one course is bolted to the next thing: two flanges face to face, and a bolt every four degrees.
     for x, s in ((-4.80, -1), (5.06, 1)):
         for d in (-0.043, 0.043):
-            sweep(p, "mill_frame", block(x + d - 0.038, x + d + 0.038, R - 0.12, R + 0.085, 0.006), step=2.5)
+            sweep(p, "mill_frame", block(x + d - 0.038, x + d + 0.038, R - 0.12, R + 0.085, 0.006), step=4.0)
         for k in range(90):
             c = spot(k * 4 + 1, x, R + 0.036)
             for t in (-1, 1):
@@ -164,17 +169,20 @@ def drum():
         p.lathe("shadow", w, [(R + 0.2412, x - 0.012), (R + 0.2412, x + 0.012)], 100)
     # Its ends. The near one is open: it turns against the cold plate. The far one is a cone of six plates with a hub bolted into it.
     p.lathe("mill_frame", w, [(R - 0.12, -4.88), (4.90, -4.94), (4.90, -4.80), (R - 0.12, -4.80)], 72)
-    cone = [(R - 0.10, 5.10), (4.95, 5.72), (4.0, 6.24), (2.8, 6.62), (2.10, 6.76)]
-    back = [(x - 0.06, r - 0.02) for r, x in reversed(cone)]
-    for k in range(6):  # one has been put on since
-        sweep(p, "mill_pale" if k == 4 else "mill_grey", [(x, r) for r, x in cone] + back, k * 60 + 9.05, k * 60 + 68.95, 5.0)
+    cone = [(R - 0.10, 5.10), (5.23, 5.43), (4.95, 5.72), (4.50, 6.01), (4.0, 6.24), (3.42, 6.46), (2.8, 6.62), (2.10, 6.76)]
     lean = [Vector((r0 - r1, x1 - x0)).normalized() for (r0, x0), (r1, x1) in zip(cone, cone[1:])]  # out of each course: along x, and out from the axle
     lean = [lean[0], *((a + b).normalized() for a, b in zip(lean, lean[1:])), lean[-1]]
+    # Twelve plates and six within them. Four are not as old as the rest, and no two were ever painted from one tin.
+    tins = ("st_cone", "st_cone_b", "st_cone", "st_cone", "st_cone_b", "mill_pale", "st_cone", "st_cone", "st_cone_b", "st_cone", "oxide", "st_cone"), ("st_cone_b", "st_cone", "st_cone", "st_cone_b", "st_cone", "st_cone")
+    for part, many, first, tin in ((cone[:5], 12, 9, tins[0]), (cone[4:], 6, 24, tins[1])):
+        wide = 360 / many
+        for k in range(many):
+            sweep(p, tin[k], [(x, r) for r, x in part] + [(x - 0.06, r - 0.02) for r, x in reversed(part)], first + k * wide + 0.05, first + (k + 1) * wide - 0.05, 5.0)
+            a = first + k * wide
+            seam(p, "st_cone", [(spot(a, x, r).translation, spot(a, 0, 0).to_3x3() @ Vector((o.x, o.y, 0))) for (r, x), o in zip(part, lean[:5] if many == 12 else lean[4:])], 0.026, 0.012)
+    seam(p, "st_cone_b", [(spot(t * 3.0, 6.24, 4.0).translation, spot(t * 3.0, 0, 0).to_3x3() @ Vector((lean[4].x, lean[4].y, 0))) for t in range(121)], 0.026, 0.012, 0.3)
     for k in range(12):
-        a = k * 30 + 9
-        if k % 2 == 0:
-            seam(p, "mill_grey", [(spot(a, x, r).translation, spot(a, 0, 0).to_3x3() @ Vector((o.x, o.y, 0))) for (r, x), o in zip(cone, lean)])
-        pierced(p, "mill_frame", at(0, 0, 0, 0, a + 15), [(6.66, 2.02), (6.82, 1.74), (7.46, 1.44), (7.46, 1.30), (6.95, 1.30), (6.60, 2.02)], [], 0.05, 0.006)
+        pierced(p, "mill_frame", at(0, 0, 0, 0, k * 30 + 24), [(6.80, 2.02), (6.98, 2.02), (7.46, 1.47), (7.46, 1.25), (6.80, 1.25)], [], 0.05, 0.006)
     # Its lining hangs in rings, a stud to every end of every piece.
     for r, n in ((5.10, 36), (4.45, 36), (3.65, 24), (2.95, 24)):
         (r0, x0), (r1, x1) = next(c for c in zip(cone, cone[1:]) if c[0][0] >= r >= c[1][0])
