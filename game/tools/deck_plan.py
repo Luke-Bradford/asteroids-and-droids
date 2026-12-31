@@ -4,6 +4,7 @@ python game/tools/deck_plan.py <mill.json> <feet.npy> <folder>          tools/de
 
 Writes <folder>/worn.png    red: wheels, down to the steel    green: what is packed along the foot of everything    blue: dust, where nobody goes
        <folder>/strewn.png  red: broken stone                 green: oil and rubber                                 blue: boots    alpha: burnt
+       <folder>/loose.bin   and the small stones themselves, on the heaps and round them: halls/litter.gd lays them
 Nothing is painted by hand: wheels go where the hauler goes (NODES in mill/mill_hauler.gd) and where what is hauled has to get to, a few hundred
 times, never twice quite the same; dirt lies where feet.npy says something stands or hangs low; stone lies round the heaps, by heaps.py.
 kit/skin_deck.gdshader draws the finer half: these are 2 cm to a dot.
@@ -48,6 +49,11 @@ TABLE, TURN, LEGS = (-3.55, 63.9), 7.0, ((-0.95, -0.42), (0.95, -0.42), (0.95, 0
 BURNT = [(-10.9, 24.7, 0.7), (-13.6, 73.0, 0.6), (-4.8, 62.0, 0.5), (3.9, 40.6, 0.45), (-15.2, 25.0, 0.4), (8.0, 65.4, 0.35)]  # where metal was cut on the deck itself
 
 
+# Oil that never dried: x, z, how far across, how many times longer than wide, and of how many pools.
+OILED = [(-10.3, 31.0, 0.55, 1.6, 8), (-13.9, 27.6, 0.70, 1.2, 8), (-14.0, 76.2, 0.70, 1.2, 8), (-5.0, 54.6, 0.40, 1.3, 6), (-5.0, 78.8, 0.45, 1.3, 6), (4.4, 40.4, 0.50, 1.3, 7), (13.8, 38.0, 0.50, 1.3, 7),
+         (-9.8, 16.0, 0.45, 1.8, 6), (-8.33, 64.3, 0.30, 4.0, 8), (-8.62, 66.5, 0.10, 6.0, 7), (-9.4, 72.6, 0.24, 2.0, 5), (9.8, 66.8, 0.45, 1.2, 6), (1.6, 89.4, 0.60, 1.4, 7), (-11.4, 48.2, 0.40, 1.5, 6)]
+
+
 def smooth(pts, step=0.10):
     """Points along a smooth line through `pts`."""
     q = [np.array(p, float) for p in pts]
@@ -73,6 +79,14 @@ def soft(a, r):
 
 def cloud(r):
     a = soft(rng.standard_normal((DOWN, ACROSS)).astype(np.float32), r)
+    return a / a.std()
+
+
+def soft_long(rng):
+    """Slow change along the ship and hardly any across."""
+    a = np.fft.rfft2(rng.standard_normal((DOWN, ACROSS)).astype(np.float32))
+    ky, kx = np.fft.fftfreq(DOWN)[:, None], np.fft.rfftfreq(ACROSS)[None]
+    a = np.fft.irfft2(a * np.exp(-2 * np.pi ** 2 * ((kx * 14) ** 2 + (ky * 70) ** 2)), (DOWN, ACROSS)).astype(np.float32)
     return a / a.std()
 
 
@@ -105,6 +119,45 @@ def passes(paths, gauge, wide, dashes=1.0, much=(0.25, 1.0)):
     return total
 
 
+STRETCH = 8.0  # halls/litter.gd's
+
+
+def scree(told, low, wheels, folder):
+    """The small stones on every heap and off its edge, one by one: thick on it, thinning to single ones half a metre off and to none past a metre. A list
+    for each of the three stones to a stretch of the hall's side, as MultiMesh takes them, twelve numbers to one."""
+    lots, chance = {}, np.random.default_rng(29)
+    for n, (name, _, f, *_) in enumerate(told["pieces"]):
+        if name not in heaps.HEAPS:
+            continue
+        wx, wz = heaps.HALF[name]
+        spill = name.startswith("Spill")
+        many = int(4 * (wx + 1) * (wz + 1) * (330 if spill else 260))
+        lx, lz = chance.uniform(-wx - 1, wx + 1, many), chance.uniform(-wz - 1, wz + 1, many)
+        h, off = heaps.lies(name, lx, lz)
+        cx, cz = f[3] + f[0] * lx + f[2] * lz, f[11] + f[8] * lx + f[10] * lz
+        i, j = np.clip(((cx + WIDE / 2) * SX).astype(int), 0, ACROSS - 1), np.clip((cz * SZ).astype(int), 0, DOWN - 1)
+        clumps = 0.5 + 0.5 * heaps.noise(cx, cz, 0.35, 5) + 0.35 * heaps.noise(cx, cz, 0.12, 6)
+        thick = np.where(h > 0, 0.85, 0.80 * np.exp(-off / 0.26) * np.clip(clumps * 1.5, 0.15, 1.4)) * (1 - 0.80 * heaps.trodden(name, lx, lz)) * (1 - 0.72 * np.clip(wheels[j, i] * 1.4, 0, 1))
+        keep = (chance.random(many) < thick) & (low[j, i] > 0.12) & (np.abs(cx) < 19.4)
+        cx, cz, h, off = cx[keep], cz[keep], h[keep], off[keep]
+        # Most of what a jaw spills is small. The size is across it, and what rolled off furthest was not the least.
+        size = 0.0075 + 0.0165 * chance.random(len(cx)) ** 2.6 + 0.004 * np.exp(-((off - 0.3) / 0.2) ** 2)
+        kind = chance.integers(0, 3, len(cx))
+        for k in range(len(cx)):
+            key = (int(cz[k] // STRETCH), int(cx[k] > 0), int(kind[k]))
+            r = size[k] / (0.026, 0.020, 0.016)[kind[k]]  # LitterChip0..2, in decks.py
+            a, b, c = chance.uniform(0, math.tau), chance.normal(0, 0.45), chance.normal(0, 0.45)
+            sa, ca, sb, cb, sc, cc = math.sin(a), math.cos(a), math.sin(b), math.cos(b), math.sin(c), math.cos(c)
+            turn = ((ca * cc + sa * sb * sc, -ca * sc + sa * sb * cc, sa * cb), (cb * sc, cb * cc, -sb), (-sa * cc + ca * sb * sc, sa * sc + ca * sb * cc, ca * cb))
+            up = max(h[k], 0) + size[k] * (0.10 if h[k] > 0.02 else 0.30) - 0.006 * r
+            lots.setdefault(key, []).append([v for row, at in zip(turn, (cx[k], up, cz[k])) for v in (row[0] * r, row[1] * r, row[2] * r, at)])
+    with open(folder / "loose.bin", "wb") as out:
+        for (stretch, side, kind), them in sorted(lots.items()):
+            chance.shuffle(them)  # so that the first half of them is half of them everywhere
+            out.write(np.array([stretch, side, kind, len(them)], "<i4").tobytes() + np.array(them, "<f4").tobytes())
+    print("loose stones", sum(len(v) for v in lots.values()), "in", len(lots), "lots")
+
+
 def main(told, feet, out):
     told = json.loads(Path(told).read_text(encoding="utf8"))
     low = np.load(feet)
@@ -112,12 +165,15 @@ def main(told, feet, out):
     z = (np.arange(DOWN) + 0.5) / SZ
     X, Z = np.meshgrid(x, z)
     near, mid, broad = cloud(1.2), cloud(9), cloud(45)
+    soft_ = cloud(16)
 
     stands = (low < 0.16).astype(np.float32)
     low_ = (low < 1.6).astype(np.float32)
     wheels = passes(MAIN + OFF, GAUGE, (4, 11))
     boots = passes([(p, many, stray * 2.1) for p, many, stray in FEET], 0.0, (4, 12), 0.45, (0.3, 1.0))
-    wheels, boots = 1 - np.exp(-wheels / 7.0), 1 - np.exp(-boots / 4.5)
+    # No two metres of a lane as worn as each other, and no lane with an edge: paint goes thin over two hands' breadth.
+    wheels = soft(wheels, 4.5) * np.clip(1 + 0.16 * soft_long(rng), 0.6, 1.4)
+    wheels, boots = 1 - np.exp(-wheels / 24.0), 1 - np.exp(-soft(boots, 1.5) / 4.5)
     bars = wheels * (1 - stands)
     # Scratches: something heavy pushed along, or dragged off the lanes.
     drag = passes([([(x0, z0), (x0 + dx, z0 + dz * 0.5), (x0 + dx * 1.7, z0 + dz)], 2, 0.10) for x0, z0, dx, dz in zip(rng.uniform(-12, 12, 60), rng.uniform(6, 90, 60), rng.normal(0, 0.7, 60), rng.normal(0, 3.0, 60))], 0.0, (1, 3), 0.8, (0.5, 1.0))
@@ -140,7 +196,7 @@ def main(told, feet, out):
         dx, dz = X[j0:j1, i0:i1] - cx, Z[j0:j1, i0:i1] - cz
         lx, lz = f[0] * dx + f[8] * dz, f[2] * dx + f[10] * dz
         h, off = heaps.lies(name, lx, lz)
-        reach = 0.42 if name.startswith("Spill") else 0.30
+        reach = 0.20  # the picture of stone ends soon: past it lie stones, scree()
         lies = np.where(h > 0, 1.0, np.exp(-off / reach) * 0.93 * (1 - 0.55 * heaps.trodden(name, lx, lz)))
         # Every place where rock comes down has dust round it for metres.
         dust[j0:j1, i0:i1] = np.maximum(dust[j0:j1, i0:i1], np.exp(-off / 1.1) * 0.95)
@@ -149,13 +205,22 @@ def main(told, feet, out):
     stone = stone * (1 - 0.55 * np.clip(wheels * 1.2, 0, 1) * (stone < 0.97)) + 0.30 * np.clip(pack - 0.35, 0, 1) + 0.10 * np.clip(broad * 0.5, 0, 1) * dust
     stone = np.clip(stone + 0.05 * mid * (stone < 0.9) * (stone > 0.05), 0, 1)
 
-    # Rubber along the curves, and oil where a hauler stands to be loaded.
-    oil += 0.35 * soft(np.clip(passes(OFF, GAUGE, (4, 10), 0.35) / 8, 0, 1), 1.5)
-    for px, pz, r, much in [(-10.3, 31.0, 0.7, 0.9), (-13.9, 27.6, 0.9, 0.8), (-14.0, 76.2, 0.9, 0.8), (-5.6, 54.6, 0.5, 0.8), (-5.5, 78.8, 0.6, 0.7), (4.4, 40.4, 0.6, 0.9), (13.8, 38.0, 0.7, 0.7), (-9.8, 16.0, 0.6, 0.6), (-9.0, 63.4, 0.45, 0.8), (9.8, 66.8, 0.5, 0.5), (1.6, 89.4, 0.8, 0.7), (-11.4, 48.2, 0.5, 0.7)]:
-        for _ in range(9):
-            a, b, s = px + rng.normal(0, r * 0.8), pz + rng.normal(0, r), r * rng.uniform(0.15, 0.75)
-            d = np.hypot(X - a, (Z - b) * rng.uniform(0.6, 1.0)) / s + 0.28 * mid + 0.10 * near
-            oil = np.maximum(oil, much * rng.uniform(0.5, 1.0) * np.clip((1.05 - d) / 0.35, 0, 1))
+    # Rubber along the curves, and oil where a hauler stands to be loaded. Oil is told as how far off its edge a place is, half: the edge itself, nought:
+    # thirty centimetres outside it, all: thirty inside.
+    rubber = 0.30 * soft(np.clip(passes(OFF, GAUGE, (4, 10), 0.35) / 8, 0, 1), 1.5)
+    away = np.full(X.shape, 9.0, np.float32)
+    for px, pz, r, long, many in OILED:
+        for k in range(many):
+            a, b = px + rng.normal(0, r * 0.55) * (k > 0), pz + rng.normal(0, r * long * 0.60) * (k > 0)
+            s = r * (1.0 if k == 0 else rng.uniform(0.18, 0.72))
+            i0, i1 = (int(np.clip((a + e * 2.4 + WIDE / 2) * SX, 0, ACROSS)) for e in (-1, 1))
+            j0, j1 = (int(np.clip((b + e * 3.4) * SZ, 0, DOWN)) for e in (-1, 1))
+            box = np.s_[j0:j1, i0:i1]
+            d = (np.hypot(X[box] - a, (Z[box] - b) / math.sqrt(long)) - s) + 0.030 * r * mid[box] + 0.060 * soft_[box]
+            near_ = away[box]  # two pools that meet are one, and there is no corner where they do
+            h = np.clip(0.5 + (near_ - d) / 0.24, 0, 1)
+            away[box] = near_ * (1 - h) + d * h - 0.12 * h * (1 - h)
+    oil = np.maximum(np.clip(0.5 - away / 0.6, 0, 1), rubber)
     c, s = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
     # One foot torn off hot, one ground flush, one painted over, one cut in a hurry.
     for (fx, fz), much, wide in zip(LEGS, (1.0, 0.0, 0.42, 0.85), (0.17, 0.12, 0.15, 0.11)):
@@ -174,6 +239,7 @@ def main(told, feet, out):
     out.mkdir(parents=True, exist_ok=True)
     for name, parts in (("worn", (wheels, pack, dust)), ("strewn", (stone, oil, boots, burnt))):
         Image.fromarray((np.clip(np.stack(parts, -1), 0, 1) * 255 + 0.5).astype(np.uint8)).save(out / f"{name}.png")
+    scree(told, low, wheels, out)
     print("wrote", out, lying, "heaps; means", *(f"{v.mean():.3f}" for v in (wheels, pack, dust, stone, oil, boots, burnt)))
 
 

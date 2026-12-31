@@ -15,7 +15,7 @@ FIXED, and counted on elsewhere to the centimetre:
   The gutters run at x = -13.75 (1.5 m wide) and 13.70 (1.6), the cable way at 0.60 (0.8). The yellow lines at -7.6 and 11.4 are the shader's.
   Mound0..3, Spill0..3, Drift0..5: the names, the noughts, and no wider or longer than HALF in heaps.py: CLEAR in halls/mill_hall.gd drops a heap that
   would lie where a machine stands. What is solid of them is what is of dk_bed and dk_lump.
-  LitterChip0..2: loose stones, halls/litter.gd strews them.
+  LitterChip0..2: loose stones, halls/litter.gd strews them, by chance and where tools/deck_plan.py says (loose.bin): 26, 20 and 16 mm there and here.
   The hall's own line x = -6.95 to -5.65 is the sleds' (tools/blender/sled.py), and what the mills stand on is theirs: nothing is put there.
 """
 import math
@@ -116,10 +116,10 @@ def socket(p, x, z, full, q):
     """A pot let into the plate and welded round, a bar across it to hook to. `full`: of what got in, 0 to 1."""
     w = at(x, 0, z, q.choice((0, 90, 90, 45)))
     bead_(p, [(x + (POT + 0.006) * math.cos(k * math.tau / 20), z + (POT + 0.006) * math.sin(k * math.tau / 20)) for k in range(20)], 0.0065, 0.0028, q, True)
-    p.lathe("dk_pot", w, [(POT + 0.001, 0.0015), (POT - 0.003, 0.0005), (POT - 0.006, -0.010), (POT - 0.016, -0.038), (0, -0.054)], 13)
-    p.tube("dk_pot", w @ Vector((-POT + 0.004, -0.014, 0)), w @ Vector((POT - 0.004, -0.014, 0)), 0.0095, 8)
+    p.lathe("dk_pot", w, [(POT + 0.001, 0.0015), (POT - 0.003, 0.0005), (POT - 0.005, -0.010), (POT - 0.013, -0.032), (0, -0.045)], 13)
+    p.tube("dk_bolt", w @ Vector((-POT + 0.004, -0.014, 0)), w @ Vector((POT - 0.004, -0.014, 0)), 0.0095, 8)
     if full > 0.15:  # dust, and what fell in it
-        y = -0.052 + 0.036 * full
+        y = -0.043 + 0.028 * full
         r = POT - 0.010 if full > 0.6 else POT - 0.022
         n, ring = 12, []
         for k in range(n):
@@ -128,7 +128,7 @@ def socket(p, x, z, full, q):
         vs = [p.bm.verts.new(v) for v in ring]
         p._finish([p.bm.faces.new((vs[(k + 1) % n], vs[k], top)) for k in range(n)], "dk_bed", 0, "edge")
     if full < 0.75 and q.random() < 0.8:
-        stone(p, "dk_stone", Vector((x, -0.026, z)) + Vector((q.uniform(-0.02, 0.02), 0, q.uniform(0.018, 0.028))), q.uniform(0.014, 0.022), q)
+        stone(p, "dk_stone", Vector((x, -0.020, z)) + Vector((q.uniform(-0.02, 0.02), 0, q.uniform(0.018, 0.028))), q.uniform(0.014, 0.022), q)
 
 
 def bead_(p, pts, wide, high, q, shut=False, mat="dk_weld", stops=()):
@@ -175,7 +175,7 @@ def bay(k):
         lid(p, CABLES[0], -4 + 1.6 * (j + 0.5), CABLES[1], 1.6, "dk_plain" if (j + k) % 9 == 4 else "dk_lid", 0.0015 + q.uniform(-0.001, 0.001), 1 + (j + k) % 2)
     for i, x in enumerate(SOCKETS):
         for j, z in enumerate(ALONG):
-            socket(p, x, z, (0.0, 0.35, 1.0, 0.75, 0.2, 0.9, 0.5)[(i * 3 + j * 5 + k * 2) % 7], q)
+            socket(p, x, z, (0.35, 0.55, 1.0, 0.75, 0.45, 0.9, 0.6)[(i * 3 + j * 5 + k * 2) % 7], q)
     for s in (-1, 1):  # where deck meets hull: turned up, and welded to her side
         skin(p, "dk_lid", [[Vector((s * (19.62 + a), y, z)) for a, y in ((0.0, 0.0004), (0.012, 0.006), (0.40, 0.008), (0.52, 0.030), (0.60, 0.10), (0.62, 0.62))] for z in (-4, 0, 4)], ends=False)
     p.done()
