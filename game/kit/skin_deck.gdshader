@@ -220,6 +220,7 @@ void fragment() {
 		vec3 raw = mix(vec3(0.060, 0.036, 0.022), steel * 0.75, smoothstep(0.45, 0.65, cloud(vec2(run.y * 1.7, 8.0)) + 0.3 * (fine.b - 0.27)) * step(gone, RUN_SLOT.x + 0.01));
 		col = mix(col, raw * mix(0.7, 1.2, near.b * 2.0), max(edge * 0.85, outer * 0.75)); r = mix(r, 0.55, max(edge, outer)); me = mix(me, 0.4, edge); relief *= 1.0;
 	}
+	if (rail < 0.5) { float under_ = smoothstep(-0.016, -0.034, pos.y); col = mix(col, vec3(0.030, 0.026, 0.021) * mix(0.6, 1.4, cloud(p * 60.0)), under_); r = mix(r, 0.9, under_); me *= 1.0 - under_; } // down a drain it is all silt
 	if (rail > 0.5) {
 		vec3 face = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float flat_ = smoothstep(0.75, 0.97, face.y); float deep = clamp(-pos.y / 0.044, 0.0, 1.0);
 		vec3 rust = mix(vec3(0.050, 0.030, 0.019), vec3(0.095, 0.052, 0.028), cloud(vec2(run.y * 21.0, pos.y * 60.0 + run.x * 40.0))) * mix(0.55, 1.15, near.b * 2.0);

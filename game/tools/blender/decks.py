@@ -83,7 +83,8 @@ def plate():
         tmp.free()
         lo = b
     for c, w in (*GUTTERS, CABLES):  # and black under the lids: the gutter's own bottom, wet or dry, is not to be made out
-        skin(p, "shadow", [[Vector((c + a, y, z)) for a, y in ((-w / 2 - 0.004, -0.004), (-w / 2 - 0.004, -0.17), (w / 2 + 0.004, -0.17), (w / 2 + 0.004, -0.004))] for z in (-4, 4)], ends=False)
+        for up, *line in (((1, 0, 0), (-1, -0.004), (-1, -0.17)), ((0, 1, 0), (-1, -0.17), (1, -0.17)), ((-1, 0, 0), (1, -0.17), (1, -0.004))):
+            track.along(p, "shadow", [[Vector((c + t * (w / 2 + 0.004), y, z)) for t, y in line] for z in (-4, 4)], Vector(up), False)
     p.done()
 
 
@@ -106,6 +107,13 @@ def grate(p, x, z, wide, long):
         p.box("dk_lid", at(x, 0.000 - d / 2, z - l / 2 + l * k / n), (w - 0.01, d, 0.0055), 0)
     for k in range(1, round(w / 0.12)):
         p.box("dk_lid", at(x - w / 2 + w * k / round(w / 0.12), -0.003, z), (0.007, 0.006, l - 0.01), 0)
+    # Its box: a hand deep and long since full to the bars' feet. Bars over a black hole would crawl from across the hall.
+    a, b, low = wide / 2 - 0.003, long / 2 - 0.004, -0.062
+    for sx, sz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        ends = [(sx * a, t * b) if sx else (t * a, sz * b) for t in (-1, 1)]
+        track.along(p, "dk_lid", [[Vector((x + u, y, z + v)) for u, v in ends] for y in (-0.032, low)], Vector((-sx, 0, -sz)), False)
+    rows = [[Vector((x + u, low + 0.010 + 0.009 * float(heaps.noise(x + u, z + v, 0.17, 3)), z + v)) for u in np.linspace(-a, a, 13)] for v in np.linspace(-b, b, 9)]
+    track.along(p, "dk_lid", rows, Vector((0, 1, 0)))
 
 
 def sides_of(p, c, wide):
