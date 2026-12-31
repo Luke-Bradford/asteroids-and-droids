@@ -173,7 +173,7 @@ BAND = (2.50, 3.12)  # and here the lines run that go the length of the hall
 # left, None where one is gone: (its kind, how far its foot has curled, which corner the more).
 O, L, N = ("old", 0.0, 0), ("late", 0.0, 0), ("new", 0.0, 0)
 WALLS = {
-    (-1, 0): {"low": (-0.62, 1.05), "open": 1, "slips": {"top": [O, O, ("old", 0.10, 1), O, O], "mid": [O, O, L, O, ("old", 0.07, -1)]}},
+    (-1, 0): {"low": (-0.62, 1.05), "open": 3, "slips": {"top": [O, O, ("old", 0.10, 1), O, O], "mid": [O, O, L, O, ("old", 0.07, -1)]}},
     (-1, 1): {"low": (-0.75, 0.52), "slips": {"top": [O, O, ("old", 0.13, -1), None, None], "mid": [("old", 0.05, 1), O, L, None, None]}},
     (-1, 2): {"low": (0.40,), "slips": {"top": [O, ("old", 0.06, 1), O, O, L], "mid": [O, ("old", 0.22, 1), O, None, O], "low": [O, O, L, O, O]}},
     (-1, 3): {"low": (-0.30, 1.42), "slips": {"top": [O, O, O, ("old", 0.09, -1), O], "mid": [L, O, ("fallen", 0, 0), O, ("old", 0.12, 1)], "low": [O, N, O, ("old", 0.16, -1), O]}},
@@ -302,8 +302,8 @@ def lower(p, w, s, k, told, x0, x1, r):
                 p.box("steel", q @ at(x, y, z + rad - 0.002), (rad * 2 + 0.07, 0.035, 0.012), 0.003)
         p.box(FRAME, q @ at(-0.05, 0.55, -DEEP + 0.075), (1.3, 0.05, 0.03), 0.003), p.box(FRAME, q @ at(-0.05, 1.5, -DEEP + 0.075), (1.3, 0.05, 0.03), 0.003)
         mark(p, q @ at(-0.19, 1.86, -DEEP + 0.02), "frame", 0.10)
-        # That plate stands on its edge beside the hole.
-        g = w @ at(0.62, 0.0, 0.055, 0, -3.0)
+        # That plate stands past the rib, out of the way of the cabinet doors.
+        g = w @ at(3.83, 0.0, 0.175, 0, -3.0)
         lining(p, g, -0.62, 0.62, 0.012, 2.20, LOWER, 91, 0.013, 0.008, False)
         mark(p, g @ at(-0.1, 1.45, 0.03), "off", 0.20)
     if (s, k) == (1, 2):  # where what was skimmed was knocked off the spoons: thick plate, hung there to be spoilt

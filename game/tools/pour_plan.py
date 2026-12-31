@@ -111,12 +111,12 @@ def burnt():
         a, f = q.uniform(0, math.tau), 5.1 + abs(q.normal(0, 1.3))
         m = max(abs(math.cos(a)), abs(math.sin(a)))
         x, z = spot(2.35 + math.cos(a) * f / m, math.sin(a) * f / m)
-        r = q.uniform(0.02, 0.16) * PER
+        r = q.uniform(0.02, 0.10) * PER
         d.ellipse((x - r * 1.5, z - r, x + r * 1.5, z + r), fill=int(q.uniform(110, 235)))
-    for x, z, a, b, much in ((-4.6, 6.9, 1.5, 0.10, 200), (-6.9, 8.3, 1.45, 0.11, 235), (-6.6, 8.75, 1.5, 0.09, 170)):  # bars laid down too soon
-        u, v = spot(x, z)
-        d.rectangle((u - a * PER, v - b * PER, u + a * PER, v + b * PER), fill=much)
-    img = img.filter(ImageFilter.GaussianBlur(3.4))
+    for x, z, a, much in ((-4.6, 6.9, 1.5, 200), (-6.9, 8.3, 1.45, 235), (-6.6, 8.75, 1.5, 170)):  # bars laid down too soon: what lay on the floor was their two lower edges
+        for s in (-0.07, 0.07):
+            d.line([spot(x - a, z + s), spot(x + a, z + s * 0.8)], fill=much, width=3)
+    img = img.filter(ImageFilter.GaussianBlur(2.0))
     d = ImageDraw.Draw(img)
     # Pots of slag stood on the floor till they could be tipped, and each left the foot of itself: never twice in quite the same place.
     for x, z, r, n in ((-5.7, 5.2, 0.42, 5), (-4.6, 4.4, 0.42, 2), (8.6, 3.2, 0.36, 3), (9.3, -1.9, 0.42, 1), (-8.8, 2.3, 0.42, 2), (6.0, 7.6, 0.36, 2)):
