@@ -70,11 +70,11 @@ void fragment() {
 	float through = smoothstep(0.10, 0.46, rub); float dull = smoothstep(0.04, 0.22, rub);
 	vec3 col = sealed * mix(0.70, 1.30, lot) * mix(vec3(1.02, 1.0, 0.97), vec3(0.98, 1.0, 1.03), lot2) * mix(0.94, 1.06, slow); col *= mix(1.0, 0.70, inside);
 	float r = 0.165 + (a.g - 0.5) * 0.30 + (mid - 0.5) * 0.08;
-	float sun = t.a * (1.0 - 0.55 * inside); col = mix(col, bleached * mix(0.74, 1.26, lot) * mix(0.94, 1.06, slow), sun * 0.80); r = mix(r, 0.74 + (a.g - 0.5) * 0.30, sun * 0.8);
+	float sun = t.a * (1.0 - 0.55 * inside); col = mix(col, bleached * mix(0.74, 1.26, lot) * mix(0.94, 1.06, slow), sun * 0.80); r = mix(r, 0.62 + (a.g - 0.5) * 0.30, sun * 0.8);
 	col = mix(col, worn * mix(0.91, 1.09, lot) * mix(1.0, 0.82, inside) * mix(0.90, 1.08, mid), through * 0.88); r = mix(r, 0.80, through);
-	col *= max(mix(1.0, tone, mix(1.65, 2.5, max(sun, through))), 0.25); // worn and sunlit it shows what it is made of
+	col *= max(mix(1.0, tone, mix(1.25, 1.55, max(sun, through))), 0.25); // worn and sunlit it shows what it is made of
 	// What a rug, a table, the feet of a seat kept from feet and from the sun: dark, shining still, and a line of dirt that no broom got out of its edge.
-	float kept = l.b; col = mix(col, sealed * mix(1.0, tone, 1.5) * 0.98, kept * 0.70); r = mix(r, 0.42 + (a.g - 0.5) * 0.4, kept); col *= 1.0 - 0.55 * smoothstep(0.0, 0.35, kept) * smoothstep(0.72, 0.40, kept) * (0.5 + 0.7 * mid);
+	float kept = l.b; col = mix(col, sealed * mix(1.0, tone, 1.5) * 0.98, kept * 0.70); r = mix(r, 0.42 + (a.g - 0.5) * 0.4, kept); col *= 1.0 - 0.20 * smoothstep(0.0, 0.35, kept) * smoothstep(0.72, 0.40, kept) * (0.5 + 0.7 * mid);
 
 	// Water stood here: the salts it brought up lie where it dried.
 	float tide = smoothstep(0.30, 0.75, l.r + (small - 0.5) * 0.25); float stood = smoothstep(0.02, 0.20, l.r) * (1.0 - tide); col *= 1.0 - 0.26 * stood; r = mix(r, 0.62, stood * 0.6); col = mix(col, vec3(0.235, 0.225, 0.198), tide * 0.38 * (0.45 + 0.55 * mid)); r = mix(r, 0.90, tide);
@@ -163,13 +163,13 @@ void fragment() {
 	// What lies on it stands in it. The seal is a skin of glass on something ground by hand: a lamp shows narrow and bright in it, with a wide faint skirt; each bay was
 	// ground on another day, and leans its own hair, so that a streak steps aside at every strip; and where feet have been through the seal there is nothing at all.
 	vec3 eye = CAMERA_POSITION_WORLD - vec3(stands.x, 0.0, stands.y); vec3 at = vec3(p.x, pos.y, p.y); vec3 look = at - eye; float dist = max(length(look), 0.05); look /= dist; vec3 show = vec3(0.0); r = clamp(r, 0.12, 1.0);
-	float whole = (1.0 - smoothstep(0.10, 0.38, rub)) * (1.0 - 0.72 * sun); whole = max(whole, kept * 0.85); whole *= (1.0 - 0.55 * film) * (1.0 - 0.9 * pack) * (1.0 - tide) * (1.0 - 0.6 * stood) * (1.0 - scraped) * (1.0 - clamp(grime + filled + hair, 0.0, 1.0)) * mix(0.70, 1.0, lot2) * seal;
-	float glaze = whole * mix(1.0, smoothstep(0.30, 0.62, a.g + (mid - 0.5) * 0.5 + (small - 0.5) * 0.25), 0.55); // hollows in the seal, that the pad never reached
+	float whole = (1.0 - smoothstep(0.10, 0.38, rub)) * (1.0 - 0.45 * sun); whole = max(whole, kept * 0.85); whole *= (1.0 - 0.55 * film) * (1.0 - 0.9 * pack) * (1.0 - tide) * (1.0 - 0.6 * stood) * (1.0 - scraped) * (1.0 - clamp(grime + filled + hair, 0.0, 1.0)) * mix(0.70, 1.0, lot2) * seal;
+	float glaze = whole * mix(1.0, smoothstep(0.30, 0.62, a.g + (mid - 0.5) * 0.5 + (small - 0.5) * 0.25), 0.18); // hollows in the seal, that the pad never reached
 	whole = max(whole, tile * 0.55 * (1.0 - 0.6 * pack));
 	if (max(whole, me) > 0.004 && look.y < -0.001) {
 		vec2 its = (vec2(dice(id * 2.3 + 4.1), dice(id * 6.1 + 2.7)) - 0.5) * 0.0105; vec3 n = normalize(vec3(dish.x * 0.32 + its.x, 1.0, dish.y * 0.32 + its.y)); float edge_ = clamp(dot(n, -look), 0.0, 1.0); float shine = 0.04 + 0.96 * pow(1.0 - edge_, 5.0); vec3 way = reflect(look, n); way.y = max(way.y, 0.002); way = normalize(way);
-		vec2 tight = vec2(1.0, max(way.y, 0.03)) * mix(0.055, 0.030, whole); vec2 wide_ = vec2(1.0, max(way.y, 0.12)) * 0.34;
-		show = shows(at, way, dist, px / dist * edge_ + 0.0002, tight, wide_, vec2(0.42 * glaze * glaze, 0.14 * whole), 0.26 * whole) * shine;
+		vec2 tight = vec2(1.0, max(way.y, 0.03)) * mix(0.095, 0.055, whole); vec2 wide_ = vec2(1.0, max(way.y, 0.12)) * 0.34;
+		show = shows(at, way, dist, px / dist * edge_ + 0.0002, tight, wide_, vec2(0.50 * glaze * glaze, 0.14 * whole), 0.26 * whole) * shine;
 		show = mix(show, shows(at, way, dist, px / dist * edge_ + 0.0002, vec2(0.12), vec2(0.0), vec2(1.0, 0.0), 1.0) * met * 0.7 * step(0.05, me), me * step(0.05, me));
 		vec2 to_ = normalize(way.xz + vec2(1e-5, 0.0)); vec2 oc = p - BED; float m = dot(oc, to_); float k = m * m - dot(oc, oc) + 9.6; if (k > 0.0 && m < 0.0) show *= mix(1.0 - 0.9 * smoothstep(0.0, 2.0, k), 1.0, smoothstep(0.45, 0.65, (-m - sqrt(k)) * way.y / max(length(way.xz), 1e-3))); } // the garden's rim stands before it
 	EMISSION = show;

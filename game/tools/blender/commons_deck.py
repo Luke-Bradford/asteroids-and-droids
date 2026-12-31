@@ -591,8 +591,8 @@ def couch(name, other=None, turned=None, lost=None):
             tab(p, at(0.448, 0.372 + 0.012, z + 0.31, 90), 0.034, 0.040)
             continue
         lean = at(-0.418, 0.640 - q.uniform(0.0, 0.016), z + q.uniform(-0.004, 0.004)) @ at(0, 0, 0, 90) @ at(0, 0, 0, 0, 72.8) @ at(0, 0, 0, q.uniform(-1.6, 1.6))
-        back = [(q.uniform(-0.07, 0.07), 0.03, 0.040 + deep * 0.35, 0.27, 0.13), (q.uniform(-0.10, 0.10), -0.19, 0.026, 0.17, 0.07)]  # shoulders, and a head at the top of it
-        pad(p, lean, 1.000, 0.45, 0.126, 30 + k + (30 if other else 0), "co_cloth", back, nu=30, nv=16, tufts=((-0.25, 0.02), (0.25, 0.02)))
+        back = [(q.uniform(-0.20, 0.20), q.uniform(-0.01, 0.07), (0.028 + deep * 0.45) * q.uniform(0.6, 1.3), q.uniform(0.20, 0.33), q.uniform(0.10, 0.15)), (q.uniform(-0.26, 0.26), -0.19, q.uniform(0.010, 0.034), q.uniform(0.12, 0.20), 0.07)]  # shoulders, and a head at the top of it
+        pad(p, lean, 1.000, 0.45, 0.126, 30 + k + (30 if other else 0), "co_cloth", back, nu=30, nv=16, tufts=[(s * 0.25 + q.uniform(-0.022, 0.022), 0.02 + q.uniform(-0.020, 0.020)) for s in (-1, 1)][:1 if (k, other) == (0, 1) else 2])  # and one has lost a button
         tab(p, at(0.448, 0.372 + 0.012, z + 0.31, 90), 0.034, 0.040)
     mark(p, at(0.4388, 0.285, 1.36, 90), "tag3", 0.020)
     return p.done()

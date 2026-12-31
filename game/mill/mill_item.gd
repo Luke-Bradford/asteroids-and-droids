@@ -114,7 +114,7 @@ func _under_feet(box: AABB) -> Texture2D:
 	var over := Vector2(box.size.x, box.size.z) * 1.3 + Vector2(0.06, 0.06); var mid := Vector2(box.get_center().x, box.get_center().z); var dots := Vector2i((over / over[over.max_axis_index()] * 256.0).ceil()); var i := Image.create(dots.x, dots.y, false, Image.FORMAT_RGBA8); var feet: Array = FEET[kind][0]; var reach: Vector2 = FEET[kind][1]
 	for y in dots.y: for x in dots.x:
 		var p := (Vector2(x + 0.5, y + 0.5) / Vector2(dots) - Vector2(0.5, 0.5)) * over + mid; var off := (p.abs() - reach).max(Vector2.ZERO).length(); var light := 1.0 - float(FEET[kind][2]) * smoothstep(0.26, 0.0, off)
-		for f: Vector2 in feet: var d := ((p - f).abs() - Vector2(0.040, 0.028)).max(Vector2.ZERO).length(); light *= 1.0 - 0.72 * exp(-pow(d / 0.032, 1.3)) - 0.26 * exp(-pow(d / 0.110, 2.0))
+		for f: Vector2 in feet: var d := ((p - f).abs() - Vector2(0.040, 0.028)).max(Vector2.ZERO).length(); light *= 1.0 - 0.88 * exp(-pow(d / 0.040, 1.6)) - 0.11 * exp(-pow(d / 0.130, 2.0))
 		var rim := minf(minf(x + 0.5, dots.x - x - 0.5), minf(y + 0.5, dots.y - y - 0.5)); i.set_pixel(x, y, Color(0.004, 0.004, 0.005, (1.0 - light) * smoothstep(0.0, 6.0, rim)))
 	i.generate_mipmaps(); _trodden[name_] = ImageTexture.create_from_image(i); return _trodden[name_]
 

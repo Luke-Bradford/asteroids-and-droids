@@ -51,13 +51,13 @@ void fragment() {
 			vec2 c = at - vec2(0.12, 0.98); float round_ = length(c * vec2(0.72, 1.0)); float wiped = smoothstep(0.62, 0.40, round_ + (cloud(at * 5.0) - 0.5) * 0.16); dust *= 1.0 - 0.86 * wiped;
 			for (int k = 0; k < 3; k++) { vec2 e = c + vec2(0.30 - 0.27 * float(k), 0.22 - 0.31 * float(k * k % 3)); float turn = atan(e.y, e.x); grease += wiped * 0.020 * smoothstep(0.45, 0.75, cloud(vec2(length(e * vec2(0.8, 1.0)) * 210.0, turn * 2.5 + float(k) * 9.0))) * smoothstep(0.3, 0.6, cloud(vec2(turn * 1.7 + float(k) * 5.0, length(e) * 7.0))) * smoothstep(0.0035, 0.0012, px); } // the way of the cloth
 			vec3 brow[4] = vec3[4](vec3(-0.28, 0.92, 1.0), vec3(0.20, 1.02, 0.85), vec3(0.62, 0.78, 0.7), vec3(0.26, 0.99, 0.6)); // foreheads: of forty, a few came again and again
-			for (int k = 0; k < 4; k++) { vec2 e = (at - brow[k].xy) / vec2(0.062, 0.036); float d = length(e) + (near.b - 0.35) * 0.7; grease += 0.050 * brow[k].z * smoothstep(1.25, 0.55, d) * (0.6 + 0.8 * textureGrad(prints, at * 3.0, dx * 3.0, dy * 3.0).r); }
+			for (int k = 0; k < 4; k++) { vec2 e = (at - brow[k].xy) / vec2(0.062, 0.036); float d = length(e) + (near.b - 0.35) * 0.7; grease += 0.026 * brow[k].z * smoothstep(1.25, 0.55, d) * (0.6 + 0.8 * textureGrad(prints, at * 3.0, dx * 3.0, dy * 3.0).r); }
 			vec2 g = vec2(at.x, at.y); float hands = smoothstep(0.50, 0.15, abs(g.x - 0.55)) * smoothstep(0.30, 0.10, abs(g.y - 0.62)) + smoothstep(0.40, 0.1, abs(g.x + 0.62)) * smoothstep(0.24, 0.08, abs(g.y - 0.70));
 			grease += 0.070 * hands * textureGrad(prints, vec2(at.x * 0.94 - at.y * 0.34, at.x * 0.34 + at.y * 0.94) * 7.5, dx * 7.5, dy * 7.5).r;
 		}
 		if (pane == 1 && which == 6.0) { // Water came down inside here once, from over the frame: it took the dust with it and left its edges.
-			for (int k = 0; k < 5; k++) { float seed = float(k) * 7.7; float x0 = -0.95 + 0.33 * float(k) + 0.16 * dice(vec2(seed, 1.0)); float ends_ = k == 1 || k == 3 ? 0.0 : 1.6 * dice(vec2(seed, 5.0)); float x = x0 + (cloud(vec2(at.y * 2.1, seed)) - 0.5) * 0.10 + (cloud(vec2(at.y * 9.0, seed)) - 0.5) * 0.022;
-				float w = 0.0045 + 0.006 * cloud(vec2(at.y * 3.0, seed + 3.0)); float d = abs(at.x - x); float on_ = smoothstep(ends_, ends_ + 0.10, at.y); dust += (0.20 * stripe(d - w, 0.0012, px) - 0.02 * stripe(d, w, px)) * on_; }
+			for (int k = 0; k < 5; k++) { if (k == 1 || k == 2) continue; float seed = float(k) * 7.7; float x0 = -1.10 + 0.42 * float(k) + 0.50 * dice(vec2(seed, 1.0)); float ends_ = k == 1 || k == 3 ? 0.0 : 1.6 * dice(vec2(seed, 5.0)); float x = x0 + (cloud(vec2(at.y * 2.1, seed)) - 0.5) * 0.10 + (cloud(vec2(at.y * 9.0, seed)) - 0.5) * 0.022;
+				float w = 0.0045 + 0.006 * cloud(vec2(at.y * 3.0, seed + 3.0)); float d = abs(at.x - x); float on_ = smoothstep(ends_, ends_ + 0.10, at.y); dust += (0.20 - 0.035 * float(k)) * (stripe(d - w, 0.0012, px) - 0.1 * stripe(d, w, px)) * on_; }
 			dust = max(dust, 0.0);
 		}
 	} else if (kind < 1.5) { dust = 0.003 + 0.08 * exp(-at.y / 0.022) * smoothstep(0.35, 0.75, cloud(vec2(at.x * 2.1, off.y * 40.0))); } else {
@@ -75,6 +75,6 @@ void fragment() {
 
 // The sun stands behind it. Dust lets it through, most of it straight on; a pit throws it every way, and is a spark.
 void light() {
-	if (LIGHT_IS_DIRECTIONAL) { float on = clamp(dot(VIEW, -LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (0.05 + 0.50 * pow(on, 8.0) + pit_ * (1.5 * pow(on, 16.0) + 420.0 * pow(on, 90.0))) / PI; }
+	if (LIGHT_IS_DIRECTIONAL) { float on = clamp(dot(VIEW, -LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (0.05 + 0.50 * pow(on, 8.0) + pit_ * (0.25 * pow(on, 16.0) + 420.0 * pow(on, 90.0))) / PI; }
 	else DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) / PI;
 }

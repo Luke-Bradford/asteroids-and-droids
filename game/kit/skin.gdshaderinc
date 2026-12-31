@@ -315,7 +315,7 @@ void fragment() {
 #endif
 #ifdef SAT
 	{ // Its nap is gone there: thinner, darker, a little greasy, and at the rim of it the colour it was.
-		float gone_ = smoothstep(0.18, 0.95, sat + (near.b - 0.35) * 0.30 + (far.b - 0.35) * 0.25); col = mix(col, col * vec3(0.96, 0.90, 0.82), gone_ * 0.75); r = mix(r, 0.52, gone_); bend = mix(bend, vec3(0.5, 0.5, 1.0), gone_ * 0.55); }
+		float gone_ = smoothstep(0.18, 0.95, sat + (near.b - 0.35) * 0.30 + (far.b - 0.35) * 0.25); col = mix(col, col * vec3(0.96, 0.90, 0.82), gone_ * 0.75); r = mix(r, 0.60, gone_); bend = mix(bend, vec3(0.5, 0.5, 1.0), gone_ * 0.55); }
 #endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);

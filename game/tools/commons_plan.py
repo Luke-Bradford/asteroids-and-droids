@@ -191,7 +191,7 @@ def main(told, out):
     tx, t0, t1, tw = TABLE
     along = np.clip((Z - t0) / 0.3, 0, 1) * np.clip((t1 - Z) / 0.3, 0, 1)
     for s in (-1, 1):  # two rows of heels, the whole length of the table
-        trod = 1 - (1 - trod) * (1 - 0.72 * np.exp(-((X - tx - s * 0.34) / 0.13) ** 2) * along * (0.72 + 0.28 * np.sin((Z - t0) * 2 * np.pi / 0.62) ** 2))
+        trod = 1 - (1 - trod) * (1 - 0.16 * np.exp(-((X - tx - s * 0.34) / 0.13) ** 2) * along * (0.72 + 0.28 * np.sin((Z - t0) * 2 * np.pi / 0.62) ** 2))
     trod *= np.clip(1.0 + 0.10 * mid + 0.05 * near, 0, 1.3)
 
     # What lay there and is gone. It kept the seal, and it kept the sun off.
@@ -232,8 +232,6 @@ def main(told, out):
                         e = t + rng.uniform(0.02, 0.07)
                         u = [(px + (qx - px) * h + b + 0.05 * np.sin(3 * h) + rng.normal(0, 0.006), pz + (qz - pz) * h + a + rng.normal(0, 0.006)) for h in (t, (t + e) / 2, e)]
                         scrape(u, rng.uniform(0.2, 0.55), 2)
-    for k in range(5):  # the long table went out by the way in, on its feet
-        scrape([(tx + rng.normal(0, 0.05) + (k % 2) * 0.62 - 0.31, t0 + 0.3 + k * 1.2), (6.6 + k * 0.05, 19.0 + k * 0.8), (3.4 + k * 0.1, 11.0 + k * 0.3), (1.0 + 0.1 * k, 4.0), (0.3 + 0.16 * k, 0.3)], 0.55, 2)
     marks = np.asarray(sheet.resize((ACROSS, DOWN), Image.BOX), np.float32) / 255
     for k in range(6):  # its feet: dents, four to a foot
         for a in (-0.31, 0.31):
