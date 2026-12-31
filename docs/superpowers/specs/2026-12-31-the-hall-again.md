@@ -142,5 +142,38 @@ LEAVES OUT    White pillows in rows on the porch wall. Bands on tanks that go ro
 - The plant room's walls have dark shapes on them that no object throws. Four stale pages were found and baked again on 31 December: look whether anything is left.
 - FIXED: the hatch, the leaves and their turning, the wheels, ports, rails, every place in `mill_kettle*.gd` and what stands on her outside in the plays. Her rooms inside (15 to 17) stay.
 
+### Job G, written out: the commons' floor, its windows and its seats
+
+Now: `floor()`, `skin()`, `sill()`, `seat()`, `furniture()` in `tools/blender/commons.py`; pictures `tour/crew/c01in.png`, `c04garden.png`, `c05back.png`, `c07floor.png`, `c08window.png` (13 of 20).
+The floor is a third of every picture and is speckled grey with a joint now and then. The glass is dark with black brush strokes on it. The seats are white trays with slots.
+
+```
+NAME          The commons' deck.
+WHAT IT DOES  Forty people walked on it in socks.
+REAL TRADE    Ships cover a steel deck where people live with something poured or laid that is warm, quiet and does not burn: a mineral mix trowelled on, or thick sheet stuck down and welded at its seams.
+HOW           Trowelled on in bays between bronze strips, ground flat, sealed. Under it steel, that works; so it has cracked along the frames and been filled.
+WHY SO        Carpet held the damp. The first garden leaked.
+WHO MINDED IT A rota on the galley door. Whoever lost at cards.
+A HUNDRED YEARS LATER   The seal is worn through where people went: door to galley, galley to the long table, round the tree, to the best window. There it is pale and dull; along the walls it is dark and still has a
+              shine under its dust. The sun has bleached the shape of each window into it, and the shape of a rug that is gone. Water stood by the garden's rim and left rings.
+SEEN FROM 20 M  Paths. You can see where they lived without one of them in the room.
+SEEN FROM 1 M   Filled cracks in a slightly wrong colour. A bronze strip bright on its high side. Four dents from a table's feet. Chair scrapes.
+LEAVES OUT    Speckle like a hospital corridor. Tiles in odd colours. A mirror.
+```
+
+```
+NAME          The windows.
+WHAT IT DOES  Hold air in, and let forty people see out.
+REAL TRADE    A ship's window for vacuum is several panes with gaps: one to hold the air, one to spare, one outside to take the grit, one inside to take the hands. Each has its own faint reflection.
+HOW           From inside you see: the hand pane, scratched and wiped; the room's lamps in it twice, a finger apart; the frame going back a hand's depth in steps with its gaskets; outermost the grit pane, pitted. In sun each pit is a spark.
+A HUNDRED YEARS LATER   Dust lies on the ledges and in the lower corners and thins upward; nothing streaks, for nothing ran, but for one pane where water came down inside. Foreheads and hands at the height of a head, on the best one. One hand pane gone, taken out with care, its clips still there.
+LEAVES OUT    Black smears. Rain. Frost flowers (it was kept warm).
+```
+
+- **Seats and tables** near the windows and the garden: how made, held, touched, mended (part 1). Bent tube or folded sheet with a real edge, cloth that has a seam and a sag, worn where people sat, bolted to the deck by feet that can be let go. Not white trays with a slot.
+- Paths, bleaching and stains belong to the room and not to the tile: they come from one plan of the whole floor (as the hall's deck now has, `tools/deck_plan.py` on branch `hall-decks`: read it, write your own).
+- The sun's patch is the brightest thing here, and the floor throws it back over the whole room (`Commons.SUN_BOUNCE` 12): a floor that is paler or darker as a whole changes the room. Keep its mean colour within a tenth, or weigh the bounce again and show both.
+- FIXED: walking height, the way down to the wheel room (`way`), the weld, the wreck, the garden's rim, creepers, where seats stand (people sit on them at the end: `folk_*`, `mill_forty*`), everything the creature's visit counts on, solids.
+
 ## 7. When is it done
 15 of 20 by a reader who has not seen it before, no zero, measured on every picture; pictures from the reader's own places (`tour/`), plus one from a metre away and one from the far end. Then the hall's light is baked again with everything in it, and the usual checks.
