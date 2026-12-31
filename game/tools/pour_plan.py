@@ -118,12 +118,13 @@ def burnt():
             d.line([spot(x - a, z + s), spot(x + a, z + s * 0.8)], fill=much, width=3)
     img = img.filter(ImageFilter.GaussianBlur(2.0))
     d = ImageDraw.Draw(img)
-    # Pots of slag stood on the floor till they could be tipped, and each left the foot of itself: never twice in quite the same place.
-    for x, z, r, n in ((-5.7, 5.2, 0.42, 5), (-4.6, 4.4, 0.42, 2), (8.6, 3.2, 0.36, 3), (9.3, -1.9, 0.42, 1), (-8.8, 2.3, 0.42, 2), (6.0, 7.6, 0.36, 2)):
-        for _ in range(n):
-            u, v = spot(x + q.normal(0, 0.28), z + q.normal(0, 0.28))
-            at_, k = q.uniform(0, 360), r * PER
-            d.arc((u - k, v - k, u + k, v + k), at_, at_ + q.uniform(150, 340), fill=int(q.uniform(110, 200)), width=int(q.uniform(2, 5)))
+    # Under the rails where bars cooled: a dark place for every bar, the length of it, and paler where the rails were in the way.
+    for z in (2.98, 3.40, 3.83, 4.25, 4.66):
+        u, v = spot(-9.1, z)
+        d.rectangle((u - 1.45 * PER, v - 0.17 * PER, u + 1.45 * PER, v + 0.17 * PER), fill=int(q.uniform(150, 215)))
+    for k in range(6):
+        u, v = spot(-10.5 + k * 0.56, 3.8)
+        d.rectangle((u - 0.05 * PER, v - 1.3 * PER, u + 0.05 * PER, v + 1.3 * PER), fill=40)
     a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255
     return np.clip(a * (0.35 + 1.2 * noise(18, 4)), 0, 1)
 

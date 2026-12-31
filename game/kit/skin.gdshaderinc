@@ -322,7 +322,7 @@ void fragment() {
 			float steel_ = smoothstep(0.34, 0.80, went_.r + ragged_) * flat_; float dull = smoothstep(0.02, 0.40, went_.r) * flat_;
 			col *= mix(1.0, (0.60 + 0.92 * pull.a) * mix(0.82, 1.16, fine.b), flat_ * 0.85); col = mix(col, col * 1.35 + vec3(0.012), dull * 0.6); r = mix(r, r * (0.70 + 0.35 * fine.b), dull);
 			col = mix(col, vec3(0.165, 0.160, 0.150) * mix(0.65, 1.2, pull.a), steel_ * 0.85); r = mix(r, 0.34 + 0.20 * fine.b, steel_); me = mix(me, 0.75, steel_);
-			float score_ = clamp(cut.g * 1.5 + smoothstep(0.35, 0.8, cut.r) * 0.55 + fine.g * 0.6 * dull, 0.0, 1.0) * flat_ * (0.55 + 0.45 * dull) * (1.0 - steel_ * 0.5); col = mix(col, vec3(0.190, 0.185, 0.175), score_ * 0.85); r = mix(r, 0.36, score_ * 0.7); me = mix(me, 0.6, score_ * 0.7);
+			float score_ = clamp(cut.g * 0.7 + smoothstep(0.35, 0.8, cut.r) * 0.55 + fine.g * 0.6 * dull, 0.0, 1.0) * flat_ * (0.55 + 0.45 * dull) * (1.0 - steel_ * 0.5); col = mix(col, vec3(0.190, 0.185, 0.175), score_ * 0.85); r = mix(r, 0.36, score_ * 0.7); me = mix(me, 0.6, score_ * 0.7);
 			float black_ = smoothstep(0.16, 0.42, went_.b + ragged_ * 0.6 * step(0.03, went_.b)) * flat_; col *= 1.0 - 0.72 * black_; col += vec3(0.055, 0.052, 0.048) * smoothstep(0.62, 0.85, went_.b) * flat_; r = mix(r, 0.80, black_);
 			float dust_ = smoothstep(0.20, 0.92, went_.g + ragged_ * 0.9) * flat_ * (1.0 - steel_); col = mix(col, vec3(0.142, 0.126, 0.102) * mix(0.7, 1.2, fine.b), dust_ * 0.66); r = mix(r, 0.96, dust_); me *= 1.0 - dust_ * 0.9;
 		}

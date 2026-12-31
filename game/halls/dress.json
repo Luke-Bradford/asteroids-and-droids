@@ -16,7 +16,7 @@
 "lamps": ["screen", "window", "lamp", "bulb", "beam", "strip", "seam", "ember", "heart", "plasma", "haze", "lens", "glass"],
 "as": {"liner": "mill_pale", "liner_dark": "mill_grey", "frame": "mill_frame", "accent": "mill_orange", "drum": "mill_orange", "drum_dark": "oxide", "grinder": "mill_yellow", "motor": "cast_dark", "pipe": "mill_pipe", "steel": "steel", "edge": "edge", "deck": "mill_deck", "plinth": "concrete", "line": "mill_yellow", "rubber": "rubber", "hull": "mill_plate", "iron": "cast_dark", "oxide": "oxide", "ceramic": "ceramic", "bronze": "bronze", "copper": "copper", "bone": "skin_case", "shell": "skin_pale", "shell_dark": "cast_dark", "red": "tag_red", "cable": "cable", "shadow": "shadow", "cloth": "cloth"},
 "places": {
-"melt": {"as": {"yard_post": "cs_post", "yard_frame": "cs_frame", "yard_pale": "cs_pale", "yard_grey": "cs_grey", "yard_matt": "cs_matt"}},
+"melt": {"as": {"yard_post": "cs_post", "yard_frame": "cs_frame", "yard_pale": "cs_pale", "yard_grey": "cs_grey", "yard_matt": "cs_matt", "yard_ingot": "cs_ingot", "mill_yellow": "cs_yellow", "mill_orange": "cs_orange"}},
 "mill_hall": {"far": ["Crown", "Shoulder", "Crane", "Runway", "WallUpper", "EndWall", "LightBar", "HighBay", "Hook", "Belt", "Swag"], "leave": ["Heap", "Mound", "Drift", "Spill"]},
 "mill_props": {"far": ["EndWallOpen"], "leave": ["Shoot", "Crumb", "Lock", "LockEnd", "CrewDoor"]},
 "commons": {"far": ["Halo", "Hanging"], "leave": ["Creeper", "Trail", "Litter", "Rib", "Shell", "Balcony", "Planter", "Bench", "Counter", "Cups", "Kept", "End", "Portal", "Weld", "Floor", "Sill", "Garden", "Couch", "Table", "Halo", "FallenPanel", "Hanging"]},

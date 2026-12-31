@@ -17,5 +17,5 @@ float settled(vec3 here, vec3 looks) {
 // How high grit stands where a rake went: in one way along each side of the pit, and trodden out wherever there was a reason to go.
 float furrow(vec2 p, float loose) {
 	vec2 off = p - vec2(2.35, 0.0); bool side = abs(off.x) > abs(off.y); float gone_ = side ? off.x : off.y; float went_ = side ? off.y : off.x;
-	gone_ += 0.020 * sin(went_ * 1.7 + gone_ * 0.8) + loose * 0.022; float t = fract(gone_ / 0.062); return 1.0 - abs(t * 2.0 - 1.0);
+	gone_ += 0.030 * sin(went_ * 0.9 + gone_ * 0.8) + loose * 0.010; float t = fract(gone_ / 0.062); return smoothstep(0.0, 0.42, 1.0 - abs(t * 2.0 - 1.0));
 }

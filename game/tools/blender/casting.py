@@ -303,7 +303,7 @@ def lower(p, w, s, k, told, x0, x1, r):
         p.box(FRAME, q @ at(-0.05, 0.55, -DEEP + 0.075), (1.3, 0.05, 0.03), 0.003), p.box(FRAME, q @ at(-0.05, 1.5, -DEEP + 0.075), (1.3, 0.05, 0.03), 0.003)
         mark(p, q @ at(-0.19, 1.86, -DEEP + 0.02), "frame", 0.10)
         # That plate stands past the rib, out of the way of the cabinet doors.
-        g = w @ at(3.83, 0.0, 0.175, 0, -3.0)
+        g = w @ at(4.06, 0.0, 0.175, 0, -3.0)
         lining(p, g, -0.62, 0.62, 0.012, 2.20, LOWER, 91, 0.013, 0.008, False)
         mark(p, g @ at(-0.1, 1.45, 0.03), "off", 0.20)
     if (s, k) == (1, 2):  # where what was skimmed was knocked off the spoons: thick plate, hung there to be spoilt
@@ -389,9 +389,9 @@ def deck():
         spans = [(X0, hx0), (hx1, X1)] if z0 >= hz0 - 0.01 and z1 <= hz1 + 0.01 else [(X0, X1)]
         for a, b in spans:
             x = a
-            first = r.uniform(2.2, 5.6) if b - a > 9 else r.uniform(2.6, 4.6)
+            first = r.uniform(1.6, 4.0) if b - a > 9 else r.uniform(2.0, 3.6)
             while x < b - 0.05:
-                n = min(b, x + (first if x == a else r.uniform(4.6, 6.2)))
+                n = min(b, x + (first if x == a else r.uniform(3.0, 4.2)))
                 if b - n < 1.4:
                     n = b
                 cells.append((x, n, z0, z1))
@@ -411,6 +411,14 @@ def deck():
             for ax, az, bx, bz in ((a, c, b, c), (b, c, b, d)):
                 if abs(ax) < 90 and not (bx > X1 - 0.1 and ax == bx) and not az == bz == -HALF:
                     bead(p, Vector((ax, 0, az)), Vector((bx, 0, bz)), Vector((0, 1, 0)))
+            # And plugged down to the beams, before it was welded: a sunk head every half metre along both long sides, but where one is gone and has left its hole.
+            n = max(3, round((b - a) / 0.55))
+            for i in range(n):
+                for z in (c + 0.055, d - 0.055):
+                    if r.random() < 0.06:
+                        p.lathe("shadow", at(a + (b - a) * (i + 0.5) / n, tip, z), [(0.013, 0.0006), (0, 0.0006)], 7)
+                    else:
+                        p.lathe("cs_weld", at(a + (b - a) * (i + 0.5) / n, tip, z), [(0.017, 0.0), (0.013, 0.0022), (0, 0.0016)], 7)
     # Tread: at the lever, by the skimmer, and before the two boards.
     for x, z, wide, long in ((12.35, 0.75, 1.5, 2.2), (-3.4, 6.45, 2.0, 1.1), (-10.4, -9.15, 3.6, 0.95), (2.0, -7.55, 2.6, 0.9)):
         p.box("mill_deck", at(x, 0.004, z), (wide, 0.010, long), 0.003)
@@ -431,9 +439,46 @@ def deck():
             x, z = OUT + ax + (bx - ax) * f, az + (bz - az) * f
             mark(p, up(x, 0.004, z, 0 if az == bz else 90), f"line{k + 1}", 0.13 * 1.0)
     mark(p, up(OUT + 6.5, 0.004, 1.9, 90), "standoff", 0.34), mark(p, up(-1.7, 0.004, 6.55, 0), "standoff", 0.30)
+    bed(p)
+    beaten(p)
+    leaves(p)
     for k, (x, z, high, turn) in enumerate(((-9.7, 7.9, 0.9, 200), (9.5, -4.6, 0.8, 35), (15.2, 1.7, 0.9, 80), (-6.2, -6.0, 0.8, 300), (6.3, 7.4, 0.9, 10))):
         mark(p, up(x, 0.003, z, turn), f"feet{k % 2 + 1}", high)
     return p.done()
+
+
+def bed(p):
+    """Where bars lay till they had stopped shining, before they went on the stack: old rails on edge, so that iron touched iron along a line and no more.
+    The last three are there still, and one more that nobody had set straight."""
+    for z in (2.62, 4.98):
+        p.box(FRAME, at(-9.1, 0.012, z), (3.3, 0.022, 0.09), 0.003)
+    for k in range(6):
+        x = -10.5 + k * 0.56
+        p.box("steel", at(x, 0.052, 3.8, 0.5 * math.sin(k * 4.1)), (0.030, 0.060, 2.55), 0.004), p.box(CAST, at(x, 0.028, 3.8, 0.5 * math.sin(k * 4.1)), (0.11, 0.012, 2.55), 0.002)
+        for z in (2.62, 4.98):
+            for s in (-1, 1):
+                nut(p, at(x + s * 0.072, 0.023, z), 0.012)
+    for k, (x, z, turn) in enumerate(((-9.06, 2.98, 90.6), (-9.14, 3.40, 89.5), (-9.02, 3.83, 90.2), (-9.22, 4.60, 85.0))):
+        melt.ingot(p, at(x, 0.082, z, turn), 860 + k, "cs_ingot")
+
+
+def beaten(p):
+    """Where a slip was laid down to have its crust knocked off: on two timbers, near the wall it leaned on afterwards. One lies there half done."""
+    w = at(12.3, 0, -7.05, 9)
+    for x in (-0.95, 0.92):
+        p.box("cs_wood", w @ at(x, 0.05, 0.02 * x, 3 * x), (0.12, 0.10, 1.30), 0.006)
+    slip(p, w @ at(-1.36, 0.128, 0.0, 0, 0, 90) @ at(0, 0, 0, -90), 1290, SLIP, 1.0, 2.75, 0.05, 0.6, 0.0, (1, 1), ("n5",), 0.02)
+
+
+def leaves(p):
+    """What came off the walls in leaves, thin as paper, and lies where nobody went: along the foot of them, and round the place where slips were beaten."""
+    r = random.Random(61)
+    spots = [(r.uniform(-13.0, 18.6), s * (HALF - IN - 0.12 - abs(r.gauss(0, 0.42))), 1.0) for s in (-1, 1) for _ in range(58)]
+    spots += [(12.3 + r.gauss(0, 1.15), -7.05 + r.gauss(0, 0.75), 1.25) for _ in range(46)] + [(X1 - IN - 0.1 - abs(r.gauss(0, 0.4)), r.uniform(-9.5, 7.5), 0.9) for _ in range(16)]
+    for x, z, much in spots:
+        a, b, curl, turn = r.uniform(0.015, 0.085) * much, r.uniform(0.012, 0.045) * much, r.uniform(0.15, 0.9), r.uniform(0, 360)
+        rag = [r.uniform(0.7, 1.0) for _ in range(4)]
+        sheet_of(p, SPILL, at(x, 0.003, z, turn), [-1, 0, 1], [0, 1 / 3, 2 / 3, 1], lambda u, v: (u * a * rag[int(v * 3)], b * curl * (2 * v - 1) ** 2 * (0.6 + 0.4 * u), (v - 0.5) * 2 * b), 0.0015)
 
 
 BARE = ((OUT - 5.02, OUT - 2.2, 2.4, 5.02), (OUT + 2.75, OUT + 5.02, -0.75, 1.25), (OUT - 5.02, OUT - 2.7, -1.15, 1.15))  # kept clear of grit: by the skimmer, on the way from the pit to the lever, and under the leads
@@ -461,9 +506,9 @@ def tray():
     k = KERB - 0.02
     n = 13
     step = (hx1 - hx0) / n
-    p.box("shadow", at(OUT, -0.064, (hz0 - k) / 2), (hx1 - hx0, 0.002, -k - hz0), 0), p.box("shadow", at(OUT, -0.064, (hz1 + k) / 2), (hx1 - hx0, 0.002, hz1 - k), 0)
+    p.box("shadow", at(OUT, -0.078, (hz0 - k) / 2), (hx1 - hx0, 0.002, -k - hz0), 0), p.box("shadow", at(OUT, -0.078, (hz1 + k) / 2), (hx1 - hx0, 0.002, hz1 - k), 0)
     for s in (-1, 1):
-        p.box("shadow", at(OUT + s * (5.02 + k) / 2, -0.064, 0), (5.02 - k, 0.002, k * 2), 0)
+        p.box("shadow", at(OUT + s * (5.02 + k) / 2, -0.078, 0), (5.02 - k, 0.002, k * 2), 0)
     for i in range(n):
         for j in range(n):
             x, z = hx0 + (i + 0.5) * step, hz0 + (j + 0.5) * step
@@ -515,20 +560,27 @@ def tray():
         for i in range(8):
             c_ = q0.lerp(q1, (i + 0.3) / 8)
             p.lathe("shadow", at(c_.x, 0.0402, c_.z), [(0.016, 0.0), (0, 0.0)], 9)
+    # Under it plate, for the grit was dragged off with every basket.
+    def along_(u, f):  # f of the way down the lane, u aside of it; at the end cut off along the pit
+        c_ = a + side_ * u
+        return c_.lerp(c_ + way * ((-KERB - 0.03 - c_.z) / way.z), f)
+    for f0, f1 in ((0.0, 0.345), (0.349, 0.668), (0.672, 1.0)):
+        skin(p, DECK, [[along_(u, f) + Vector((0, v, 0)) for u, v in ((-0.66, 0.001), (-0.655, 0.013), (0.655, 0.013), (0.66, 0.001))] for f in (f0, f1)])
     # What fell and set. It went outward from the pit, large by the lip and fine further off.
     for i in range(74):
         a = r.uniform(0, math.tau)
         c_, s = math.cos(a), math.sin(a)
-        f = (KERB + 0.10 + abs(r.gauss(0, 0.95))) / max(abs(c_), abs(s))
+        off = 0.10 + abs(r.gauss(0, 0.95))
+        big = r.uniform(0.02, 0.05) + 0.15 * math.exp(-off / 0.8) * r.random() ** 2
+        off = max(off, 0.24 + big * 2.6)  # the frame round the pit was wiped
+        f = (KERB + off) / max(abs(c_), abs(s))
         x, z = OUT + c_ * f, s * f
-        off = f * max(abs(c_), abs(s)) - KERB
-        big = r.uniform(0.02, 0.05) + 0.17 * math.exp(-off / 0.8) * r.random() ** 2
         y = max(lies(x, z), 0.0) if off < 5.0 - KERB else 0.0
         rough(p, at(x, y - 0.002, z, -math.degrees(a)) @ at(0, 0, 0, 0, -FACE), i + 900, SPILL, big * r.uniform(1.0, 2.4), big, min(0.022, big * 0.30), 11)
     # One run-out: it came over the lip at the corner nearest the skimmer and set as a tongue, and somebody chalked its day beside it.
-    for i, (x, z, big, long, turn) in enumerate(((-1.05, 2.85, 0.32, 0.55, 40), (-1.45, 3.30, 0.26, 0.46, 52), (-1.78, 3.62, 0.17, 0.30, 34), (-1.62, 3.05, 0.13, 0.24, 15))):
+    for i, (x, z, big, long, turn) in enumerate(((-1.42, 3.28, 0.32, 0.50, 40), (-1.80, 3.70, 0.26, 0.42, 52), (-2.08, 4.00, 0.17, 0.28, 34), (-1.98, 3.42, 0.13, 0.22, 15))):
         rough(p, at(x, max(0.0, lies(x, z)), z, 180 + turn) @ at(0, 0, 0, 0, -FACE), 970 + i, SPILL, long, big, 0.034 - i * 0.005, 15)
-    mark(p, up(-2.25, 0.006, 4.05, 20), "runout", 0.26)
+    mark(p, up(-1.55, 0.006, 4.52, 8), "runout", 0.24)
     for x, z, turn, k in ((5.9, -2.0, 60, 1), (4.0, 3.9, 200, 2), (0.6, 4.2, 95, 1), (6.4, 2.6, 330, 2)):
         mark(p, up(x, 0.03, z, turn), f"trod{k}", 0.80)
     mark(p, up(OUT + 4.1, 0.03, 0.2, 90), "openpit", 0.26)
@@ -554,7 +606,7 @@ def flue():
         for k in range(12):
             a = math.radians(k * 30 + (0, 15, 5)[j])
             deg = 90 - math.degrees(a)
-            gone = {0: (9,), 1: (4,), 2: (0, 3, 4, 7, 8, 10)}[j]
+            gone = {0: (9,), 1: (4, 5), 2: (0, 3, 4, 7, 8, 10)}[j]
             if j == 0 and math.sin(a) < -0.86:
                 continue  # the works' rope
             if k in gone:
@@ -686,11 +738,11 @@ def rank():
             mark(p, q @ at(0.0, 0.62 + 0.2 * tilt, 0.053), f"cast{1 + (abs(int(tilt * 10)) % 4)}", 0.13)
         if what == 3:  # a skin of the last bar in it still
             p.box(SPILL, q @ at(0.01, 1.2, 0.056, 0, 0, 0.6), (0.13, 1.5, 0.010), 0.002)
-    # A chain would let them shift: they are strapped, two and two, back to the frames.
-    for x0, x1, y in ((-1.86, -0.56, 2.35), (-0.24, 1.08, 2.42)):
-        z = 0.42 - 0.08 * y + 0.285
-        skin(p, "strap", [[w @ Vector((x, y + v * 0.028, z_ + u * 0.002)) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for x, z_ in ((x0, 0.02), (x0 + 0.02, z), (x1 - 0.02, z), (x1, 0.02))])
-        p.box("steel", w @ at((x0 + x1) / 2 + 0.2, y, z + 0.012), (0.10, 0.075, 0.022), 0.004), p.box("tag_red", w @ at((x0 + x1) / 2 + 0.27, y - 0.015, z + 0.026, 0, 0, 20), (0.15, 0.022, 0.010), 0.003)
+    # A chain would let them shift: a flat bar goes across all six, drawn back to the frames by a rod at either end and one between.
+    y, z = 2.38, 0.516
+    p.box("steel", w @ at(-0.38, y, z + 0.007), (3.24, 0.070, 0.012), 0.003)
+    for x in (-1.93, -0.41, 1.17):
+        p.tube("steel", w @ Vector((x, y, -0.01)), w @ Vector((x, y, z + 0.045)), 0.010, 8), nut(p, w @ at(x, y, z + 0.013, 0, FACE), 0.018), p.box("steel", w @ at(x, y, 0.006), (0.13, 0.13, 0.012), 0.003)
     return p.done()
 
 
@@ -728,7 +780,7 @@ def flood():
     p.box("steel", at(foot.x, foot.y, foot.z), (0.06, 0.06, 0.06), 0.006)
     p.tube("steel", foot, (foot.x, WALK + 1.09, HALF - IN - WIDE + 0.02), 0.018, 8), p.box("steel", at(foot.x, WALK + 1.08, HALF - IN - WIDE + 0.02), (0.10, 0.09, 0.09), 0.006)
     p.pipe("cable", [w @ Vector((0.05, -0.10, -0.28)), w @ Vector((0.08, -0.30, -0.42)), Vector((foot.x + 0.14, WALK + 0.62, HALF - IN - WIDE + 0.06)), Vector((foot.x + 0.16, WALK + 0.03, HALF - IN - WIDE + 0.12)), Vector((foot.x + 0.3, WALK + 0.016, HALF - IN - 0.12))], 0.010, 0.10, 6)
-    p.box("yard_grey", at(foot.x + 0.3, WALK + 0.05, HALF - IN - 0.08), (0.20, 0.12, 0.10), 0.006)
+    p.box("yard_grey", at(foot.x + 0.3, WALK + 0.066, HALF - IN - 0.08), (0.20, 0.12, 0.10), 0.006)
     return p.done()
 
 

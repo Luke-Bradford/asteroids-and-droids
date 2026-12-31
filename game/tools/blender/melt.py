@@ -238,6 +238,11 @@ def neck():
 def can(p, w, seed):
     """One capacitor: a welded steel can with two glazed posts at its front."""
     p.box("yard_grey" if seed % 9 else "yard_pale", w @ at(0, 0, -0.20), (0.40, 0.58, 0.40), 0.012)
+    p.box("yard_frame", w @ at(0, 0.262, -0.20), (0.418, 0.016, 0.418), 0.003)  # its lid is welded on over a lip, and has two ears to lift it by
+    for x in (-0.17, 0.17):
+        p.box("yard_frame", w @ at(x, 0.315, -0.02), (0.05, 0.07, 0.008), 0.002)
+    if seed % 5:
+        mark(p, w @ at(0.0, -0.075 - 0.02 * (seed % 3), 0.0012), "maker", 0.115)
     for s in (-1, 1):
         q = w @ at(s * 0.10, 0.11, 0.0, 0, FACE)
         p.lathe("yard_glaze", q, [(0.052, 0.0), (0.052, 0.02), (0.030, 0.03), (0.050, 0.05), (0.030, 0.07), (0.046, 0.09), (0.024, 0.11), (0.024, 0.125)], 9)
@@ -654,6 +659,8 @@ def odds():
     fit.cabinet(p, q @ at(-1.5, 0.02, 0.0), 1.42, 2.02, 0.44, 77, "skin_case", True, None, 2, 0.0, 3), fit.cabinet(p, q @ at(0.0, 0.02, 0.0), 1.42, 2.02, 0.44, 78, "skin_case", True, None, 2, 0.0, 0)
     fit.loom(p, [q @ Vector(v) for v in ((-1.5, 2.12, 0.20), (-1.5, 2.9, 0.12), (-1.48, 4.2, 0.06), (-1.5, 5.24, 0.05))], 7, 21, 0.045, (0.010, 0.018), sides=6, step=0.3)
     fit.loom(p, [q @ Vector(v) for v in ((0.0, 2.12, 0.20), (0.02, 3.0, 0.12), (0.0, 4.2, 0.06), (0.0, 5.24, 0.05))], 5, 22, 0.035, (0.010, 0.016), sides=6, step=0.3)
+    for x in (-1.5, 0.0):  # both go in through the wall, over a box
+        box(p, q @ at(x, 5.27, 0.013), 0.30, 0.36, 0.17, "yard_grey", 0, 43 + int(x))
     mark(p, q @ at(-1.15, 1.86, 0.47), "maker", 0.17)
     # By the skimmer: the spoons, the rod that told how hot it was, and a rake, all as long as a man could hold steady.
     w = side_of(1, (RIBS[2] + RIBS[3]) / 2)
@@ -1401,6 +1408,7 @@ def stands():
     add("PourDoor", OUT, -4.45, 0, 0), add("PourDoor", OUT, -4.45, 0, 180)
     for n, place in MOVED.items():
         add(n, *place)
+    out["PourRibA"].sort(key=lambda q: abs(q[0] - 2.0))  # what nobody can see of the first is left out of all of them: so not the one in the corner
     return out
 
 
