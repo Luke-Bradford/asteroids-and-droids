@@ -536,5 +536,5 @@
 "kt_copper": {"colour": [0.2, 0.115, 0.075], "scan": "Metal047B", "metres": 0.45, "rough": 0.5, "metal": 0.6, "grain": 0.6, "bump": 0.5, "dirt": 0.5},
 "kt_coil": {"colour": [0.075, 0.05, 0.034], "scan": "Metal009", "metres": 0.8, "rough": 0.46, "metal": 0.6, "grain": 0.7, "dirt": 0.6},
 "kt_bell": {"colour": [0.115, 0.105, 0.098], "scan": "Metal037", "metres": 1.0, "rough": 0.5, "metal": 0.6, "grain": 0.9, "dirt": 0.8},
-"kt_rime": {"sheen": 0.8, "colour": [0.25, 0.285, 0.31], "scan": "Paint004", "metres": 0.25, "rough": 0.42, "grain": 0.3, "bump": 1.6, "dirt": 0.0}
+"kt_rime": {"sheen": 0.25, "colour": [0.25, 0.285, 0.31], "scan": "Paint004", "metres": 0.25, "rough": 0.42, "grain": 0.3, "bump": 1.6, "dirt": 0.0}
 }

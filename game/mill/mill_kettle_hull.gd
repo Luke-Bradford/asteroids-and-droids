@@ -16,7 +16,7 @@ const LANCE := Vector3(30, 14, 44)
 ## Where the light the tent throws back seems to come from, how far it goes, and how much of it there is.
 const TENT := Vector3(124.0, 4.0, MID + 6.0)
 const TENT_REACH := 26.0
-const TENT_THROWS := 0.8
+const TENT_THROWS := 5.0
 const MID := MillLongWay.MID
 
 var game: MillGame
@@ -24,6 +24,7 @@ var _built := false
 var _all := Node3D.new()
 var _ship: Harrow
 var _lamp: SpotLight3D
+var _pale := OmniLight3D.new()
 var _speck: MeshInstance3D
 var _leaves: Array[Array] = []
 var _was: Array[float] = []
@@ -57,7 +58,7 @@ func _build() -> void:
 	hall.filth = was; hall.aired = true
 	var way := (MillKettle.LIES.inverse() * (LANCE - MillKettle.PLACE)).normalized(); _lamp = SpotLight3D.new(); _lamp.position = MillKettle.PORCH + way * HANGS; _lamp.basis = Basis.looking_at(-way); _lamp.spot_range = HANGS * 1.5; _lamp.spot_angle = rad_to_deg(atan(MillKettle.LIT * 1.15 / HANGS)); _lamp.spot_angle_attenuation = 0.35; _lamp.spot_attenuation = 0.2; _lamp.light_color = GLOW; _lamp.light_energy = 5.0; _lamp.light_specular = 0.3; _lamp.shadow_enabled = game.settings.quality > 0; _all.add_child(_lamp)
 	# The torn tent stands in the sun, forty metres of pale cloth, right before the end of her hold that has none: that is what lights it.
-	var pale := OmniLight3D.new(); pale.position = TENT; pale.omni_range = TENT_REACH; pale.omni_attenuation = 0.7; pale.light_color = Color(1.0, 0.95, 0.86); pale.light_energy = TENT_THROWS; pale.light_specular = 0.0; pale.light_volumetric_fog_energy = 0.0; _all.add_child(pale)
+	_pale.position = TENT; _pale.omni_range = TENT_REACH; _pale.omni_attenuation = 0.7; _pale.light_color = Color(1.0, 0.95, 0.86); _pale.light_energy = TENT_THROWS; _pale.light_specular = 0.0; _pale.light_volumetric_fog_energy = 0.0; _all.add_child(_pale)
 	_solids(); _built = true
 
 
@@ -115,6 +116,7 @@ func show_as(_dt: float) -> void:
 	if far > most: position = eye + (position - eye) * (most / far); basis = basis.scaled(Vector3.ONE * (most / far)); _speck.scale = Vector3.ONE * maxf(1.0, far / 1500.0)
 	if not near: return
 	var there := v.here == MillVoyage.OUTER and not v.going(); _ship.visible = here and there; _ship.lit(game.sim.on.commons); _lamp.visible = there and game.sim.intake.pull(game.sim) > 0.0
+	_pale.visible = not (here and MillKettle.inside(eye))  # it casts no shadows: her own rooms are not to see it
 	for k in _leaves.size():
 		# Those one can touch are drawn by the rooms they are wound from.
 		(_leaves[k][2] as Node3D).visible = not here; if _was[k] != game.sim.kettle.aft.leaves[k]: _was[k] = game.sim.kettle.aft.leaves[k]; MillAftRoom.unfold(k, _leaves[k][0], _leaves[k][1], _was[k])

@@ -346,7 +346,7 @@ class Wrapped:
                 near = [s for s in ss if s < lo + wide * 1.5]
                 lay(p, "kt_foil", us, near, lambda u, s: lie(u, s, 0.004), turned=True)
                 for n, share in enumerate((0.86, 0.74, 0.48, 0.40, 0.18)):
-                    page = lambda u, s, back=0.0, n=n, share=share: lie(u, s, back, 0.012 + 0.009 * n, share * (1 + 0.30 * noise.noise(Vector((u * 1.5, n * 3.7, k))) + 0.07 * noise.noise(Vector((u * 6, n * 3.0, k)))), 0.42 * share)
+                    page = lambda u, s, back=0.0, n=n, share=share: lie(u, s, back, 0.012 + 0.009 * n, min(0.94, share * (1 + 0.30 * noise.noise(Vector((u * 1.5, n * 3.7, k))) + 0.07 * noise.noise(Vector((u * 6, n * 3.0, k))))), 0.42 * share)
                     hem_ = lambda u, page=page: (page(u, lo), page(u, lo + 0.03))
                     fray(p, "kt_foil" if n % 2 else "kt_scrim", us[3:-3], hem_, 7, 0.02, 0.10, seed=k * 9 + n)
                     lay(p, "kt_foil" if n % 2 else "kt_scrim", us, near, page)
@@ -816,6 +816,9 @@ def porch():
         for k in range(15):
             for y in (y0 + 0.055, y1 - 0.055):
                 nut(p, at(-2.10 + k * 0.30, y, z + 0.025, 0, FACE), 0.0085, "kt_steel")
+    for x in (-2.16, 2.16):  # and behind the casting's round corners, where neither these nor the cloth reach
+        for y in (3.03, -0.55):
+            shell(p, "kt_plate", at(x, y, z - 0.045), (0.34, 0.52, 0.020), 0.02, 0.004)
     # The recess behind the hole has a back, a roof and a floor: what is seen past the wall with the hatch in it.
     pierced(p, "kt_plate", at(0, 1.20, -0.045), rounded(4.16, 3.66, 0.05, 3), [moved(rounded(2.78, 2.70, 0.50, 7), 0, 0.12)], 0.030, 0)
     for y, face in ((2.955, 1), (-0.52, -1)):
@@ -1149,6 +1152,9 @@ def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36):
                     p.lathe("kt_steel", on.where(u, v, 0.053) @ at(0, 0, 0, 0, FACE), [(0.026, 0), (0.024, 0.006), (0.014, 0.011), (0, 0.012)], 7)
 
 
+NAMED = (1, 1)  # the side and the bay her name is on
+
+
 def hold():
     """The cargo's box: cloth, paler than anything on her, so that the sun should not get at the ice."""
     p = Raw("HullHold")
@@ -1182,12 +1188,13 @@ def hold():
     # Her name, on the side the ship lies on, on whole cloth between two of the frames; and what grit and sun left.
     tree = BVHTree.FromBMesh(p.bm)
     lay_over(p, at(75.5, -5.1, MID + SIDE), "name", 2.05, 0.30, 0.012, 0.8, tree)
+    # (Its number goes over her name there, not into it.)
     # How one got up her: a line of grabs beside a frame, on each side; a small hatch at the foot of it; and which bay it is.
     for s in (1, -1):
         for bay in (0, 1, 2, 3):
             x = min(54.5 + BAY * (bay + (0 if s > 0 else 1)), X1 - 0.7) + s * 1.22
             m = at(x, 0, MID + s * SIDE, 0 if s > 0 else 180)
-            lay_over(p, m @ at(0.95, -4.35, 0), "n%d" % (bay + 1), 0.55, 0.2, 0.010, 0.5, tree)
+            lay_over(p, m @ at(0.95, -3.15 if (s, bay) == NAMED else -4.35, 0), "n%d" % (bay + 1), 0.55, 0.2, 0.010, 0.5, tree)
             if bay % 2 == (0 if s > 0 else 1):
                 for i in range(47):
                     y = FOOT + 0.45 + i * 0.35
@@ -1574,6 +1581,9 @@ def stern():
 
 # --- what got out and froze ---------------------------------------------------------------------------------------------------------
 
+AROUND = 20
+
+
 def grown(p, r, on, u, s, size, many, off=0.0, along=None):
     """Where a joint leaked: a crust of frost, thick at the leak and thin as breath at its edge, and out of it blades no longer than a finger or two, all
     lying one way, off from the sun. `along`: it leaked on a line so long, along u."""
@@ -1592,17 +1602,28 @@ def grown(p, r, on, u, s, size, many, off=0.0, along=None):
         c0 = m.to_translation() + ax * ((i / step - 0.5) * long if long else 0.0)
         big = size * r.uniform(0.55, 1.1)
         c0 += flat * big * 0.45
-        rows = [[c0 + (flat * math.cos(a) * (1.25 if math.cos(a) > 0 else 0.62) + cross * math.sin(a) * 0.62) * big * q * (1 + (0.45 * noise.noise(Vector((math.cos(a) * 2.2, math.sin(a) * 2.2, u + s + i))) + 0.22 * noise.noise(Vector((math.cos(a) * 6, math.sin(a) * 6, u + i)))) * q)
-                 + n * (big * 0.085 * (1 - q) ** 0.8 * (1 + 0.9 * noise.noise(Vector((math.cos(a) * q * 5, math.sin(a) * q * 5, u + s)))) - 0.004 * (q > 0.99)) for a in (t * math.tau / 22 for t in range(22))] for q in (1.0, 0.86, 0.68, 0.48, 0.26, 0.10)]
+        way_ = lambda a: flat * math.cos(a) * (1.25 if math.cos(a) > 0 else 0.62) + cross * math.sin(a) * 0.62
+        edge = lambda a: 1 + 0.50 * noise.noise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, u + s + i))) + 0.10 * noise.noise(Vector((math.cos(a) * 4, math.sin(a) * 4, u + i)))
+        heap = lambda c, q: big * 0.17 * (1 - q * q) ** 0.75 * max(0.25, 1 + 1.0 * noise.noise(c / big * 3.1) + 0.7 * noise.noise(c / big * 7.5)) - 0.004 * (q > 0.99)
+        rows = [[(c := c0 + way_(a) * edge(a) * big * q) + n * heap(c, q) for a in (t * math.tau / AROUND for t in range(AROUND))] for q in (1.0, 0.90, 0.74, 0.56, 0.38, 0.22, 0.08)]
         vs = [[p.bm.verts.new(q) for q in row] for row in rows]
         for a, b in zip(vs, vs[1:]):
-            for t in range(22):
-                f = p.bm.faces.new((a[t], a[(t + 1) % 22], b[(t + 1) % 22], b[t]))
+            for t in range(AROUND):
+                f = p.bm.faces.new((a[t], a[(t + 1) % AROUND], b[(t + 1) % AROUND], b[t]))
                 f.material_index, f.smooth = slot, True
                 p.inward.append((f, f.calc_center_median() + n))
         f = p.bm.faces.new(vs[-1])
         f.material_index, f.smooth = slot, True
         p.inward.append((f, f.calc_center_median() + n))
+        for _ in range(5):  # and round its edge grains of it, on their own
+            a, tall = r.uniform(0, math.tau), big * r.uniform(0.018, 0.050)
+            c = c0 + (flat * math.cos(a) * (1.25 if math.cos(a) > 0 else 0.62) + cross * math.sin(a) * 0.62) * big * r.uniform(0.92, 1.25)
+            foot = [p.bm.verts.new(c + (flat * math.cos(b) + cross * math.sin(b)) * tall * r.uniform(0.7, 1.3) - n * 0.004) for b in (k * math.tau / 5 for k in range(5))]
+            top = p.bm.verts.new(c + n * tall * 0.7)
+            for k in range(5):
+                f = p.bm.faces.new((foot[k], foot[(k + 1) % 5], top))
+                f.material_index, f.smooth = slot, True
+                p.inward.append((f, f.calc_center_median() + n))
     for _ in range(many):  # blades: flat, two edges and a rib
         near = r.random() ** 1.5
         c = m.to_translation() + ax * (r.uniform(-0.5, 0.5) * long + r.gauss(0, size * 0.16)) + flat * size * (0.08 + near * 1.0) + cross * r.gauss(0, size * 0.17)
