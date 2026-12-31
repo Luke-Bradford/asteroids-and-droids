@@ -1345,32 +1345,42 @@ def stands(p, x, s, z, y0, y1):
 
 
 def rag(p, r, a, b, down, out, long, n=12, rows=16, mat="kt_foil"):
-    """Foil that was the lining of a wall, held along one edge from a to b and torn loose below: it was thrown out when the air went, and has kept
-    the shape it had then. `down` is the way it goes from there, `out` the way it curls."""
+    """Foil that was the lining of a wall, held along one edge from a to b and torn loose below: it was thrown out when the air went, and has kept the
+    shape it had then. It tore in two, each as broad at its end as at its root, and each is creased across where it was folded for a hundred years.
+    `down` is the way it goes from there, `out` the way it falls over."""
     a, b, down, out = Vector(a), Vector(b), Vector(down).normalized(), Vector(out).normalized()
-    t = [r.uniform(0, math.tau) for _ in range(5)]
-    curl, wide, side = r.uniform(0.7, 1.5), (b - a).length, (b - a).normalized()
-    cuts = [0.0, r.uniform(0.24, 0.40), r.uniform(0.58, 0.78), 1.0]  # it tore into three, and each lies its own way
+    seed, wide, side = r.uniform(0, 99), (b - a).length, (b - a).normalized()
+    cut = r.uniform(0.36, 0.64)
     us = [k / rows for k in range(rows + 1)]
-    for v0, v1 in zip(cuts, cuts[1:]):
-        m = max(3, round(n * (v1 - v0)))
-        end, own, drift, lean, twist = r.uniform(0.36, 1.0), curl * r.uniform(0.6, 1.5), r.uniform(-0.12, 0.12), r.uniform(-0.18, 0.18), r.uniform(-1.9, 1.9)
+    for k, (v0, v1) in enumerate(((0.0, cut - 0.01), (cut + 0.01, 1.0))):
+        m, w_ = max(4, round(n * (v1 - v0))), (v1 - v0) * wide
+        end = r.uniform(0.75, 1.0) if k == 0 else r.uniform(0.45, 0.8)
+        # Along it: which way it goes, to a crease, and on from there; and the creases run a little aslant.
+        folds = [(r.uniform(0.22, 0.36), r.uniform(0.35, 0.9)), (r.uniform(0.52, 0.64), r.uniform(0.6, 1.5)), (r.uniform(0.80, 0.90), r.uniform(-1.4, -0.5))]
+        slant, start, lean = [r.uniform(-0.12, 0.12) for _ in folds], r.uniform(-0.15, 0.25), r.uniform(-0.12, 0.12)
 
-        def spot(w, u, off=0.0, v0=v0, v1=v1, end=end, own=own, drift=drift, lean=lean, twist=twist):
-            free = max(0.0, u - 0.12)
-            thin = (1 - 0.22 * free) * (1 - 0.55 * max(0.0, (u - 0.70) / 0.30) ** 1.6)  # it tore narrower as it went
-            v = v0 + (v1 - v0) * 0.5
-            u = u * end * (1 + lean * (w - 0.5) + 0.05 * noise.noise(Vector((v * 23, t[1], 0))))
-            turn, far = u * own, u * long
-            half, roll = (w - 0.5) * (v1 - v0) * wide * thin, twist * free * free
-            q = a.lerp(b, v) + side * (drift * far * u + half * math.cos(roll)) + out * half * math.sin(roll) + down * far * math.cos(turn * 0.8) + out * far * math.sin(turn)
-            v += (v1 - v0) * (w - 0.5)
-            lie = 0.24 * noise.noise(Vector((v * wide * 0.9, far * 0.35, t[4]))) + (0.07 + 0.12 * free) * noise.noise(Vector((v * wide * 2.6, far * 1.5, t[2]))) + 0.07 * abs(noise.noise(Vector((v * wide * 4.5, far * 2.6, t[3]))))
-            return q + out * (lie * min(1.0, u * 4) + 0.22 * (w - 0.5) ** 2 * free + off)
-        ss = [k / m for k in range(m + 1)]
-        sheet = lambda w, u: (w * wide * (v1 - v0), u * long)
+        def spot(w, u, off=0.0, v0=v0, w_=w_, end=end, folds=folds, slant=slant, start=start, lean=lean, k=k):
+            tear = (0.14 * noise.noise(Vector((w * w_ * 1.4, seed, k))) + 0.07 * noise.noise(Vector((w * w_ * 5.0, seed, k + 3)))) * min(1.0, u * 1.4)
+            u = u * (end + tear)
+            q, turn, was = a + side * (v0 * wide + w * w_ + lean * u * long), start, 0.0
+            for (f, by), s in zip(folds, slant):
+                f += s * (w - 0.5)
+                if u <= f:
+                    break
+                q += (down * math.cos(turn) + out * math.sin(turn)) * (f - was) * long
+                turn, was = turn + by, f
+            way = down * math.cos(turn) + out * math.sin(turn)
+            up_ = out * math.cos(turn) - down * math.sin(turn)
+            q += way * (u - was) * long
+            # Crumpled all over, in flats with edges between them; and its sides hang in a little.
+            c = Vector((w * w_, u * long, seed + k))
+            flats = abs(noise.noise(c * 1.3)) * 0.20 + abs(noise.noise(c * 2.9)) * 0.085 + 0.12 * noise.noise(c * 0.6)
+            return q + up_ * ((flats - 0.06) * min(1.0, u * 5) + 0.10 * (2 * w - 1) ** 2 * min(1.0, u * 2) + off)
+        ss = [q / m for q in range(m + 1)]
+        sheet = lambda w, u, w_=w_: (w * w_, u * long)
         lay(p, mat, ss, us, spot, flat=sheet)
         lay(p, "kt_foil", ss, us, lambda w, u: spot(w, u, -0.012), None, True, flat=sheet)
+        fray(p, mat, ss, lambda w: (spot(w, 1.0), spot(w, 0.96)), 5, 0.06, 0.34, 0.030, seed=int(seed) + k)
 
 
 def wrung_off(p, mat, c, way, r, seed, n=16):
@@ -1432,7 +1442,7 @@ def frames():
                     p.pipe("kt_strut", [(x + d, top, far), (x + d, top + 1.0, far + s * 0.08), (x + d * 1.3, top + 1.9 + d, far + s * 1.08), (x + d * 1.5 + 0.4, top + 2.1 + d, far + s * 2.28)], 0.090, 0.4, 12)
                     a, b = Vector((x + d * 1.3, top + 1.9 + d, far + s * 1.08)), Vector((x + d * 1.5 + 0.4, top + 2.1 + d, far + s * 2.28))
                     wrung_off(p, "kt_strut", b, (b - a).normalized(), 0.090, 20 + k * 3 + (d > 0))
-                rag(p, r, (x - 0.5, TOP - 0.9, z + s * 0.05), (x + 0.5, TOP - 0.9, z + s * 0.05), (0.1, -1, 0.1 * s), (0.25, 0, s), 4.2)
+                rag(p, r, (x - 0.5, TOP - 0.9, z + s * 0.05), (x + 0.5, TOP - 0.9, z + s * 0.05), (0.1, -1, 0.1 * s), (0.25, 0, s), 2.7)
     for y in (FOOT, TOP):  # the broad ribs over her top and under her foot
         for k in range(5):
             x = min(54.5 + BAY * k, X1 - 0.7)
@@ -1444,7 +1454,7 @@ def frames():
         lo, hi = max(lo - 0.9, 0.1), min(hi + 0.9, SIDE * 2 - 0.1)
         for u in (0.06, 0.5, 0.94):
             p.box("kt_strut", at(a + (b - a) * u, TOP - 0.15, MID + SIDE - (lo + hi) / 2), (0.07, 0.13, hi - lo), 0.008)
-        rag(p, r, (a + 0.2, TOP - 0.05, MID + SIDE - lo - 0.8), (b - 0.2, TOP - 0.05, MID + SIDE - lo - 0.8), (0, 0.05, -1 if k % 2 else 1), (0.1, 1, 0), r.uniform(1.6, 4.0))
+        rag(p, r, (a + 0.2, TOP - 0.05, MID + SIDE - lo - 0.8), (b - 0.2, TOP - 0.05, MID + SIDE - lo - 0.8), (0, 0.05, -1 if k % 2 else 1), (0.1, 1, 0), r.uniform(1.4, 2.6))
     for x, d, w, h, c, y in ((X0, -1, 7.70, 5.10, 0.64, 1.5), (X1, 1, 10.7, 10.7, 5.30, 1.0)):  # and what each end of her goes on by
         pierced(p, "kt_alu", at(x + d * 0.08, y, MID, 90), rounded(w + 0.62, h + 0.62, c + 0.30, 14), [rounded(w - 0.02, h - 0.02, c, 14)], 0.12, 0.012)
         for a, b in rounded(w + 0.30, h + 0.30, c + 0.14, 9):
@@ -1490,9 +1500,8 @@ def frames():
             tree = BVHTree.FromBMesh(p.bm)
             lay_over(p, on_tank(c, 30, 8.0, 0, rad), "n%d" % (5 if n else 6), 1.1, 0.25, 0.005, 0.4, tree)
             lay_over(p, on_tank(c, 48, 5.2, 0, rad) @ at(0, 0, 0, 0, 0, 70), "pits2", 1.8, 0.3, 0.004, 0.7, tree)
-    for n in range(4):
-        x = 69.6 + n * 2.6
-        rag(p, r, (x, TOP - 0.2, MID + 5.6 - n * 0.7), (x + 2.8, TOP - 0.2, MID + 5.0 - n * 0.7), (0.35, 1, -0.25), (0.7, 0.1, 0.5), r.uniform(3.6, 8.0), 15, 20)
+    for x, wide, z, down, out, long in ((69.6, 4.4, 5.6, (0.05, 1, -0.15), (0.1, 0.15, -1), 3.9), (74.6, 2.3, 5.0, (-0.1, 0.5, 1), (0.1, 1, -0.4), 2.4), (77.4, 3.1, 3.9, (0.12, 1, 0.25), (-0.1, 0.1, 1), 3.2)):
+        rag(p, r, (x, TOP - 0.2, MID + z), (x + wide, TOP - 0.2, MID + z - 0.5), down, out, long, 16, 22)
     return p.done()
 
 
@@ -1717,7 +1726,7 @@ def grown(p, r, on, u, s, size, many, off=0.0, along=None):
         c0 += flat * big * 0.45
         way_ = lambda a: flat * math.cos(a) * (1.25 if math.cos(a) > 0 else 0.62) + cross * math.sin(a) * 0.62
         edge = lambda a: 1 + 0.50 * noise.noise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, u + s + i))) + 0.10 * noise.noise(Vector((math.cos(a) * 4, math.sin(a) * 4, u + i)))
-        heap = lambda c, q: big * 0.17 * (1 - q * q) ** 0.75 * max(0.25, 1 + 1.0 * noise.noise(c / big * 3.1) + 0.7 * noise.noise(c / big * 7.5)) - 0.004 * (q > 0.99)
+        heap = lambda c, q: big * 0.075 * (1 - q * q) ** 0.75 * max(0.25, 1 + 1.0 * noise.noise(c / big * 3.1) + 0.7 * noise.noise(c / big * 7.5)) - 0.004 * (q > 0.99)
         rows = [[(c := c0 + way_(a) * edge(a) * big * q) + n * heap(c, q) for a in (t * math.tau / AROUND for t in range(AROUND))] for q in (1.0, 0.90, 0.74, 0.56, 0.38, 0.22, 0.08)]
         vs = [[p.bm.verts.new(q) for q in row] for row in rows]
         for a, b in zip(vs, vs[1:]):
@@ -1743,7 +1752,7 @@ def grown(p, r, on, u, s, size, many, off=0.0, along=None):
         way = (fly + Vector((r.gauss(0, 0.16), r.gauss(0, 0.16), r.gauss(0, 0.16)))).normalized()
         if way.dot(n) < 0.14:
             way = (way + n * (0.16 - way.dot(n))).normalized()
-        tall = size * (0.10 + 0.30 * (1 - near) * r.random() ** 0.8 + 0.05)
+        tall = 0.55 * size * (0.10 + 0.30 * (1 - near) * r.random() ** 0.8 + 0.05)
         side = way.cross(n).normalized()
         side = (side * math.cos(t := r.uniform(-0.9, 0.9)) + way.cross(side) * math.sin(t)).normalized()
         up_, w = way.cross(side), tall * r.uniform(0.09, 0.15)
@@ -1761,10 +1770,10 @@ def rime():
     p, r = Raw("HullRime"), random.Random(33)
     wall = Flat(at(0, 0, 1.13))
     for x, y, size in ((-1.30, -0.63, 0.20), (0.55, -0.64, 0.30), (1.75, -0.62, 0.17)):
-        grown(p, r, wall, x, y, size, 26, 0.0, 0.5)
+        grown(p, r, wall, x, y, size, 0, 0.0, 0.5)
     for k, s, size in ((2, LONG.level(-0.55), 0.34), (6, LONG.level(-0.70), 0.44), (6, LONG.level(0.1, False), 0.50), (10, LONG.level(0.6, False), 0.42), (3, LONG.level(2.6, False), 0.36), (12, LONG.level(-0.3), 0.38)):
         for d in (0.0, 0.42, 0.95):
-            grown(p, r, LONG, min(RINGS[k] - 0.03, 33.9), s + d, size * (1 - 0.35 * d), 20, 0.012)
+            grown(p, r, LONG, min(RINGS[k] - 0.03, 33.9), s + d, size * (1 - 0.35 * d), 0, 0.012)
     low = Flat(at(0, FOOT - 0.10, MID + SIDE, 0, 90))
     for x, long, size in ((58.0, 3.0, 0.85), (71.0, 5.0, 1.05), (88.5, 4.0, 0.90), (101.0, 3.2, 1.0)):
         grown(p, r, low, x, 0.10, size, 70, 0.0, long)
@@ -1788,13 +1797,13 @@ def rime():
 #: Every plate there is on the outer half of a leaf; and of three of those halves the ones that are left, and what broke across: which, and toward which.
 EVERY = {(i, j) for i in range(4) for j in range(4)}
 #: What covers the outer half of a leaf: is its frame whole; which plates it has; which snapped, and from what; and which lost their screws along an edge, and
-#: which way they were bent up from there. (0, 0) is by the hinge. No two that can be seen at once are alike: MillAftRoom.OUTER says which leaf has which.
+#: which way they were bent up from there; and which hang askew, by how many degrees. (0, 0) is by the hinge. No two that can be seen at once are alike: MillAftRoom.OUTER says which leaf has which.
 OUTER = {
-    "GreatLeafOut": (True, EVERY, (), {(2, 3): (0, 1), (0, 2): (-1, 0)}),
-    "GreatLeafLoose": (True, EVERY - {(3, 3)}, (((3, 3), (2, 3)),), {(1, 0): (1, 0), (3, 1): (0, 1), (2, 1): (1, 0)}),
-    "GreatLeafMended": (True, EVERY - {(1, 1), (0, 3)}, (((1, 1), (1, 0)),), {(3, 2): (1, 0)}),
-    "GreatLeafTorn": (False, EVERY - {(3, 3), (2, 3), (3, 2), (2, 2), (1, 2), (3, 1)}, (((1, 2), (0, 2)), ((2, 2), (2, 1)), ((2, 3), (1, 3)), ((3, 1), (3, 0))), {(0, 1): (-1, 0), (1, 3): (0, 1)}),
-    "GreatLeafBare": (True, {(0, 0), (1, 0), (0, 1), (0, 2), (0, 3)}, (((1, 1), (0, 1)), ((2, 0), (1, 0)), ((1, 2), (0, 2)), ((1, 3), (0, 3))), {(0, 3): (0, 1)}),
+    "GreatLeafOut": (True, EVERY, (), {(2, 3): (0, 1), (0, 2): (-1, 0)}, {(3, 0): 9}),
+    "GreatLeafLoose": (True, EVERY - {(3, 3)}, (((3, 3), (2, 3)),), {(1, 0): (1, 0), (3, 1): (0, 1), (2, 1): (1, 0)}, {(0, 2): -6}),
+    "GreatLeafMended": (True, EVERY - {(1, 1), (0, 3)}, (((1, 1), (1, 0)),), {(3, 2): (1, 0)}, {(2, 3): 5}),
+    "GreatLeafTorn": (False, EVERY - {(3, 3), (2, 3), (3, 2), (2, 2), (1, 2), (3, 1)}, (((1, 2), (0, 2)), ((2, 2), (2, 1)), ((2, 3), (1, 3)), ((3, 1), (3, 0))), {(0, 1): (-1, 0), (1, 3): (0, 1)}, {(1, 1): -11}),
+    "GreatLeafBare": (True, {(0, 0), (1, 0), (0, 1), (0, 2), (0, 3)}, (((1, 1), (0, 1)), ((2, 0), (1, 0)), ((1, 2), (0, 2)), ((1, 3), (0, 3))), {(0, 3): (0, 1)}, {}),
 }
 PITCH = 2.38  # from one of the plates to the next
 LEAF_IN = {"fibre": "kt_fin", "ceramic": "kt_plate", "tan": "kt_shield", "copper": "kt_copper", "steel": "kt_steel", "frame": "kt_strut"}
@@ -1804,9 +1813,9 @@ def leaves():
     """What she shed her heat with. Their shape and how they turn are of the hold (kettle_aft.py): here they get what they are painted with, and the plates
     that kept stones off them their screws, their stiffening, what the stones did, and how each of them gave way."""
     done = [kept(lambda: kettle_aft.leaf(), **LEAF_IN).done()]
-    for n, (name, (whole, covers, snapped, loose)) in enumerate(OUTER.items()):
+    for n, (name, (whole, covers, snapped, loose, slid)) in enumerate(OUTER.items()):
         fast = covers - loose.keys()
-        p, r = kept(lambda: kettle_aft.leaf(name, whole, sorted(fast), ()), **LEAF_IN), random.Random(70 + n)
+        p, r = kept(lambda: kettle_aft.leaf(name, whole, sorted(fast), (), slid), **LEAF_IN), random.Random(70 + n)
         tree = BVHTree.FromBMesh(p.bm)
         for i, j in sorted(covers):
             x, z = (i - 1.5) * PITCH, 0.15 + (j + 0.5) * PITCH

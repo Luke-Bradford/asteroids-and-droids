@@ -486,10 +486,10 @@ def bank(name="ColdBank", hurt=False):
     return lean(p)
 
 
-def leaf(name="GreatLeaf", whole=True, covers=(), snapped=()):
+def leaf(name="GreatLeaf", whole=True, covers=(), snapped=(), slid=None):
     """Half of one of the great leaves, ten metres by ten. `whole`: or something came through it, and a corner of its skin went with that. `covers`: the half that lies
     outermost when they are folded has pale plates over it, four by four, against stones. These are the ones that are left, and `snapped` those that
-    broke across: which, and the one beside it that the piece still holds to. Hinged along its edge at z 0, and going along +z. A thin black skin on veins: the warm
+    broke across: which, and the one beside it that the piece still holds to. `slid`: those that hang askew, and by how many degrees. Hinged along its edge at z 0, and going along +z. A thin black skin on veins: the warm
     line comes in fat at the root and parts, and parts again, and is hair-fine by the rim. Nothing in it is square but the hinge."""
     p, r = Piece(name), random.Random(23)
     size = 10.0
@@ -508,8 +508,8 @@ def leaf(name="GreatLeaf", whole=True, covers=(), snapped=()):
     rim = [(-4.90, 0, 0.12), (-4.90, 0, 9.0), (-4.55, 0, 9.65), (-3.9, 0, 9.90), (3.9, 0, 9.90), (4.55, 0, 9.65), (4.90, 0, 9.0), (4.90, 0, 0.12)]
     pitch = 2.38
     for i, j in covers:
-        q, slip = random.Random(i * 7 + j * 31 + len(covers)), (i * 3 + j) % 7 == 2
-        shell(p, "tan", at((i - 1.5) * pitch, 0.135 + (0.10 if slip else 0.0), 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, 7 if slip else 0, 9 if slip else q.uniform(-0.6, 0.6)), (pitch - 0.10, pitch - 0.10, 0.06), 0.14, 0.02)
+        q, slip = random.Random(i * 7 + j * 31 + len(covers)), (slid or {}).get((i, j), 0)
+        shell(p, "tan", at((i - 1.5) * pitch, 0.135 + (0.10 if slip else 0.0), 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, 7 if slip else 0, slip or q.uniform(-0.6, 0.6)), (pitch - 0.10, pitch - 0.10, 0.06), 0.14, 0.02)
     for (i, j), (a, b) in snapped:
         q, h = random.Random(i * 13 + j * 5 + len(covers)), pitch / 2 - 0.05
         m = at((i - 1.5) * pitch, 0.150, 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, q.uniform(-3, 3), q.uniform(-1.5, 1.5))

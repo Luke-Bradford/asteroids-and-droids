@@ -514,7 +514,7 @@
 "hand_can": {"colour": [0.03, 0.02, 0.015], "scan": "Plastic018B", "metres": 0.8, "rough": 0.55, "grain": 0.08, "bump": 0.35, "wear": 0.45, "dirt": 0.6, "under": [0.12, 0.12, 0.116]},
 "kt_cloth": {"sewn": "hung", "colour": [0.089, 0.088, 0.081], "scan": "kt_crease", "metres": 3.0, "rough": 0.66, "sheen": 0.45, "bump": 1.9, "grain": 1.0, "dirt": 0.45},
 "kt_foil": {"sewn": "hung", "colour": [0.3, 0.288, 0.262], "scan": "kt_crease", "metres": 0.8, "rough": 0.28, "metal": 0.85, "bump": 1.5, "grain": 0.6, "dirt": 0.15},
-"kt_scrim": {"colour": [0.088, 0.084, 0.072], "scan": "Fabric063", "metres": 0.5, "rough": 0.85, "bump": 0.5, "grain": 0.5, "dirt": 0.2},
+"kt_scrim": {"sewn": "hung", "colour": [0.066, 0.062, 0.052], "scan": "kt_crease", "metres": 1.5, "rough": 0.8, "bump": 1.7, "grain": 1.0, "dirt": 0.5},
 "kt_tape": {"sewn": "hung", "colour": [0.119, 0.116, 0.107], "scan": "Fabric063", "metres": 0.22, "rough": 0.8, "bump": 0.9, "grain": 0.7, "dirt": 0.5},
 "kt_strap": {"colour": [0.17, 0.125, 0.05], "scan": "Fabric063", "metres": 0.16, "rough": 0.85, "bump": 0.9, "grain": 0.7, "dirt": 0.5},
 "kt_cord": {"colour": [0.21, 0.19, 0.145], "scan": "Fabric063", "metres": 0.06, "rough": 0.9, "grain": 0.6, "dirt": 0.5},
