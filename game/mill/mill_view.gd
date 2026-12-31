@@ -32,6 +32,8 @@ var heart_says := Callable()
 var fills: Array[Node3D] = []
 var spray := GPUParticles3D.new()
 var head: Node3D
+## What carries the ring: it goes up and down with it and never turns.
+var carriage: Node3D
 var printed_ghost: MeshInstance3D
 var shoot: Node3D
 var slots := {}
@@ -96,7 +98,7 @@ func build() -> void:
 		if ring.mesh.surface_get_material(k).resource_name == "seam": ring.set_surface_override_material(k, _seam)
 	hall.groups.mill0.lamps = (hall.groups.mill0.lamps as Array).filter(func(e: Array) -> bool: return e[0] != ring)
 	for p: Array in MillMap.PLATES: hall.put(p[0], MillMap.place(p[1], p[2]), MillMap.MACHINES[p[1]].yaw).rotate_object_local(Vector3.RIGHT, deg_to_rad(p[3]))
-	hall.group = "m_printer"; head = hall.put("GiveRing", MillMap.place("printer", MillMap.DISH + Vector3(0, 1.1, 0)), 0, true); hall.group = ""; _emitters()
+	hall.group = "m_printer"; head = hall.put("GiveRing", MillMap.place("printer", MillMap.DISH + Vector3(0, 1.1, 0)), 0, true); carriage = hall.put("GiveCarriage", head.position, MillMap.MACHINES.printer.yaw, true); hall.group = ""; _emitters()
 	hall.all_dark(); crew.all_dark()
 
 
@@ -233,7 +235,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	if near and _crew_open == 0.0: _sound("door", Vector3(0, 1.5, LOCK + 10), 0.8, 1.2, 12.0)
 	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * 1.1); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
 	(_crew_solid.get_child(0) as CollisionShape3D).disabled = _crew_open > 0.55
-	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0))
+	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0)); carriage.position = head.position
 	_print_ghost(sim)
 	if _slow <= 0.0: _slow = 0.2; _write(sim)
 	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning().merged({"sun": Color.WHITE * (MillHall.SUN_BOUNCE if sim.working("hall") else MillHall.SUN_BOUNCE_DARK)}, true))

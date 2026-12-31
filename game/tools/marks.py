@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [landing|sides|mills|seats|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock|boards|carried]
+python game/tools/marks.py <folder with the fonts> [landing|sides|mills|seats|fronts|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|sock|boards|carried]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -3407,6 +3407,158 @@ def sled():
         yield f"rubbed{k}", gone(40 + k, 520, 150, 0.40, 0.45, 0.1, 40)
 
 
+# --- the printer's front and the grinder's cheeks -------------------------------------------------------
+
+def soot_up(seed, w=1400, h=760, wide=0.36, strong=0.9):
+    """What a hundred years of hot parts sent up over a lintel: thickest at the foot of it, drawn out into tongues, gone before the top."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    up = 1 - y / h
+    side = (x / w - 0.5) + (noise(w, h, 260, 3) - 0.5) * 0.10 * up
+    spread = wide * (1 + 0.16 * up)
+    body = np.exp(-np.abs(side / spread) ** 5) * np.clip(1 - up / 0.92, 0, 1) ** 1.5
+    tongues = np.zeros(w, np.float32)
+    for _ in range(26):
+        tongues += np.exp(-((np.arange(w) - q.uniform(0.12, 0.88) * w) / q.uniform(9, 46)) ** 2) * q.uniform(-0.55, 0.5)
+    much = body * (0.78 + tongues[None, :] * np.clip(up * 2.2, 0, 1)) + (noise(w, h, 70, 4) - 0.5) * 0.34 * body
+    much *= np.clip(np.minimum(x, w - 1 - x) / 60, 0, 1) * np.clip(y / 40, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3], img[..., 3] = (17, 14, 12), np.clip(much * strong * 1.25, 0, 0.95) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def burnt_corner(seed, w=560, h=560):
+    """Paint cooked off a heavy plate round a corner of a hot mouth, which is this picture's lower right one: bare and blued nearest the heat, then
+    scale, then paint that has browned, less and less of it."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    n, fine = noise(w, h, 150, 5), noise(w, h, 7, 3)
+    d = np.hypot((w - x) / w, (h - y) / h) + (n - 0.5) * 0.42 + (fine - 0.5) * 0.10  # none at the corner
+    rgb = np.array((70, 67, 64), np.float32) * np.ones((h, w, 1))
+    for at_, thick, tone in ((0.20, 0.10, (86, 72, 54)), (0.34, 0.08, (60, 46, 50)), (0.45, 0.08, (42, 48, 60))):
+        rgb += (np.array(tone, np.float32) - rgb) * (np.exp(-((d - at_) / thick) ** 2) * 0.55)[..., None]
+    rgb *= (0.78 + 0.44 * fine)[..., None]
+    rgb += (np.array((22, 18, 15)) - rgb) * np.clip((d - 0.46) * 7, 0, 1)[..., None]
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = rgb
+    t = np.clip((1.02 - d) / 0.55, 0, 1)
+    img[..., 3] = t * t * (3 - 2 * t) * 0.92 * (0.80 + 0.35 * fine) * 255 * np.clip(np.minimum(x, y) / 110, 0, 1)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def hauled(seed, w=1000, h=560, many=70, tone=(158, 153, 143), slant=0.05, deep=1.0):
+    """What was swung against a plate and dragged on past it, from the left edge of the picture inwards: bright cuts that all go one way, each
+    starting hard and dying out, the dark of rubbed-off paint and rust beside them."""
+    q, up = np.random.default_rng(seed), 3
+    light, dark = Image.new("L", (w * up, h * up), 0), Image.new("L", (w * up, h * up), 0)
+    a, b = ImageDraw.Draw(light), ImageDraw.Draw(dark)
+    lots = [(q.uniform(0.10, 0.90) * h, q.normal(slant, 0.05)) for _ in range(9)]
+    for _ in range(many):
+        y0, lean = lots[q.integers(len(lots))]
+        y0, lean = y0 + q.normal(0, h * 0.045), lean + q.normal(0, 0.016)
+        x0, long = abs(q.normal(0, 0.24)) * w + 6, q.uniform(0.08, 0.70) * w
+        bow, thick, full = q.normal(0, 0.008) * h, q.choice((1, 2, 3, 4, 5, 7, 10)), q.uniform(60, 235)
+        n = max(6, int(long / 3))
+        pts = [((x0 + long * t / n) * up, (y0 + lean * long * t / n + bow * math.sin(math.pi * t / n)) * up) for t in range(n + 1)]
+        beat, late = q.uniform(5, 16), q.uniform(0, 6)
+        for t in range(n):
+            u = t / n
+            v = full * (1 - u) ** 0.7 * (0.72 + 0.28 * math.sin(t * 3 / beat + late))
+            r = max(1, thick * up * min(1.0, 0.25 + u * 9) * (1 - 0.6 * u))
+            a.line([pts[t], pts[t + 1]], fill=int(v), width=round(r))
+            b.line([(pts[t][0], pts[t][1] + r * 0.6), (pts[t + 1][0], pts[t + 1][1] + r * 0.6)], fill=int(v * 0.8), width=round(r + 4))
+    light, dark = light.resize((w, h), Image.LANCZOS), dark.resize((w, h), Image.LANCZOS)
+    edge = np.clip(np.minimum(np.arange(h), np.arange(h)[::-1]) / 24, 0, 1)[:, None] * np.clip((w - np.arange(w)) / 90, 0, 1)[None, :]
+    l, k = np.asarray(light, np.float32) / 255 * edge, np.asarray(dark.filter(ImageFilter.GaussianBlur(1.1)), np.float32) / 255 * edge * 0.75
+    # The edge that everything met first is all but bare.
+    near = np.clip(1 - np.arange(w)[None, :] / (w * (0.03 + 0.26 * noise(w, h, 120, 3))), 0, 1) ** 1.3 * np.clip((noise(w, h, 38, 5) - 0.36) * 3.2, 0, 1) * (0.45 + 0.8 * noise(w, h, 6, 3)) * edge * 0.42
+    l = np.maximum(l, near)
+    much = np.maximum(l, k)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((20, 18, 16)) + (np.array(tone) - np.array((20, 18, 16))) * np.clip(l / np.maximum(much, 0.01), 0, 1)[..., None]
+    img[..., 3] = np.clip(much * deep, 0, 0.95) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def slid_out(seed, w=1500, h=392):
+    """The top of a shelf where every part made there was pulled out over the edge, which is this picture's foot: fine cuts, most of them straight out,
+    thick in the middle and thin to the sides, and the plate polished under them."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    cuts = Image.new("L", (w * 2, h * 2), 0)
+    d = ImageDraw.Draw(cuts)
+    for _ in range(620):
+        x0, lean = q.normal(0.5, 0.155) * w * 2, q.normal(0, 0.09) + (0.6 * q.normal() if q.random() < 0.06 else 0)
+        y1 = h * 2 * (1 - (abs(q.normal(0, 0.25)) if q.random() < 0.25 else 0))  # most of them go out over the edge
+        long = h * 2 * min(0.9, 0.05 + abs(q.normal(0, 0.34)))
+        d.line([(x0, y1), (x0 + lean * long, y1 - long)], fill=int(30 + 200 * q.random() ** 3), width=int(q.choice((1, 1, 2, 2, 3, 5))))
+    cuts = np.asarray(cuts.resize((w, h), Image.LANCZOS), np.float32) / 255
+    mid = np.exp(-np.abs((x / w - 0.5) / 0.25) ** 2.6)
+    sheen = np.clip(mid * (0.25 + 0.75 * y / h) * 0.62 + (noise(w, h, 160, 4) - 0.5) * 0.5 * mid, 0, 1)
+    much = np.clip(sheen * 0.75 + cuts * 0.50, 0, 0.92) * np.clip(np.minimum(np.minimum(x, w - 1 - x) / 160, y / 120), 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((132, 128, 120)) * (0.82 + 0.35 * cuts + 0.10 * noise(w, h, 14, 2))[..., None]
+    img[..., 3] = much * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def flaked(seed, w=420, h=110):
+    """Paint that gives out along a bar: whole at the left of the picture, gone at the right."""
+    x = np.arange(w)[None, :] / w
+    keep = np.clip((0.55 - x + (noise(w, h, 40, 5) - 0.5) * 0.9) * 14, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((110, 102, 84)) * (0.86 + 0.22 * noise(w, h, 30, 3))[..., None]
+    rim = np.clip(keep * (1 - keep) * 4, 0, 1)[..., None]
+    img[..., :3] = img[..., :3] * (1 - rim) + np.array((48, 38, 29)) * rim
+    img[..., 3] = keep * 250
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def filled_to(w=1500, h=30, metres=3.0):
+    """A strip of steel beside a glass: a cut every five centimetres, a longer one at the half, and a figure at each metre."""
+    img = Image.new("L", (w, h * 3), 0)
+    d, n = ImageDraw.Draw(img), round(metres * 20)
+    for k in range(n + 1):
+        x, long = 6 + (w - 12) * k / n, (1.0 if k % 20 == 0 else 0.72 if k % 10 == 0 else 0.42)
+        d.line([(x, h * 3), (x, h * 3 * (1 - long))], fill=235, width=5 if k % 10 == 0 else 3)
+    out = Image.new("RGBA", img.size, (*CREAM, 255))
+    out.putalpha(img)
+    return out.resize((w, h), Image.LANCZOS)
+
+
+def fronts():
+    """On the printer's front and the grinder's cheeks. What is written: the printer's name, that it is hot, and who signed each hundredth part. On
+    the grinder nothing is, for it stands twice. The rest is wear."""
+    ink, pen = (38, 32, 24), (26, 24, 22)
+    yield "fb3", words(["FB-3"], STENCIL, 300, ink, much=0.40, spread=4)
+    yield "hot", words(["HOT"], STENCIL, 200, CREAM, much=0.42, spread=3)
+    yield "hundreds", words(["100   K.M.", "200   K.M.", "300   Osk", "400   K.M.", "500   J.R.", "600   J.R.", "700   Ines", "800   J.R."], HAND, 74, pen, gap=1.16, much=0.10)
+    yield "level", filled_to()
+    yield "soot1", soot_up(3, 1800, 400, 0.40)
+    yield "soot2", soot_up(8, 1720, 320, 0.43)
+    yield "soot3", soot_up(12, 1200, 380, 0.36, 0.7)
+    left = burnt_corner(5)
+    yield "burnt1", left
+    yield "burnt2", ImageOps.mirror(burnt_corner(9))
+    yield "slid", slid_out(4)
+    yield "flake1", flaked(2)
+    yield "flake2", ImageOps.mirror(flaked(6))
+    for k in range(1, 6):
+        yield f"haul{k}", hauled(k * 7, many=(80, 50, 100, 62, 38)[k - 1])
+    for k in range(1, 4):
+        yield f"spat{k}", spattered(k + 40)
+    for k in range(1, 4):
+        yield f"mud{k}", thrown_up(k + 20, 1240, 150)
+    for k in range(1, 4):
+        yield f"toe{k}", kicked_at(k + 9)
+    for k in range(1, 5):
+        yield f"ran{k}", runs(k + 30)
+    yield "grip1", rubbed_bare(21, 260, 420)
+    yield "grip2", rubbed_bare(22, 300, 200)
+    yield "leant", rubbed_bare(25, 560, 150, much=0.6)
+    yield "hand1", handled(81, 300, 300)
+    yield "hand2", handled(82, 300, 300)
+
+
 # --- what is carried ----------------------------------------------------------------------------------
 
 TIN, INK = (152, 147, 132), (34, 34, 32)  # nothing that is held in a lamp's beam may be paler than this
@@ -3730,6 +3882,7 @@ SHEETS = {
     "forty_room": (forty_room, 4096, 3072),
     "sock": (sock, 2048, 2048),
     "boards": (boards, 4096, 2048),
+    "fronts": (fronts, 4096, 3072),
     "sled": (sled, 2048, 512),
     "carried": (carried, 4096, 2048),
 }
