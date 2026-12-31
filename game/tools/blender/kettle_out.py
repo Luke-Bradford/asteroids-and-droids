@@ -1932,8 +1932,15 @@ def neck():
         a = math.radians(60 * k + 30)
         q = lambda x, r: Vector((x, 1.0 + r * math.sin(a), MID + r * math.cos(a)))
         rod(p, "kt_strut", q(111.25, 5.75), q(123.6, 4.05), 0.075)
-        for x, r, w in ((111.18, 5.75, 0.36), (123.62, 4.05, 0.30)):
-            p.box("kt_alu", at(*q(x, r), 0, 0, 0) @ at(0, 0, 0, 0, math.degrees(-a) + 90), (0.10, w, w), 0.008)
+        p.box("kt_alu", at(*q(111.18, 5.75), 0, 0, 0) @ at(0, 0, 0, 0, math.degrees(-a) + 90), (0.10, 0.36, 0.36), 0.008)
+        # At the ring it stands in a socket, on a plate with four bolts.
+        way = (q(123.6, 4.05) - q(111.25, 5.75)).normalized()
+        p.lathe("kt_steel", aim(q(123.6, 4.05) - way * 0.40, q(123.6, 4.05)), [(0.075, -0.24), (0.105, -0.23), (0.115, -0.21), (0.115, 0.20), (0.155, 0.24)], 18)
+        foot = at(*q(123.40, 4.05 + 0.03), 0, 0, 0) @ at(0, 0, 0, 0, math.degrees(-a) + 90)
+        p.box("kt_steel", foot @ at(-0.015, 0, 0), (0.030, 0.46, 0.46), 0.006)
+        for b in (-0.18, 0.18):
+            for c in (-0.18, 0.18):
+                bolt(p, foot @ at(-0.030, b, c, 0, 0, 90), 0.024, "kt_steel")
         for x, r in ((113.1, 4.80), (116.6, 3.50), (118.2, 3.13)):  # each hoop hangs from the six of them
             t = (x - 111.25) / (123.6 - 111.25)
             p.tube("kt_steel", q(x, r), q(x, 5.75 + (4.05 - 5.75) * t), 0.016, 6)
@@ -1950,7 +1957,9 @@ def rib(k, u, many=12):
 def tent():
     """Twelve ribs that opened round a piece of ice as big as a house, and the rags of what was stretched on them."""
     p, r = Raw("HullTent"), random.Random(21)
-    p.lathe("kt_alu", at(123.4, 1.0, MID, 90, FACE), [(3.3, 0.0), (4.2, 0.0), (4.3, 0.05), (4.3, 0.85), (4.2, 0.9), (3.3, 0.9)], 60)
+    p.lathe("kt_alu", at(123.4, 1.0, MID, 90, FACE), [(3.3, 0.0), (4.32, 0.0), (4.34, 0.02), (4.34, 0.07), (4.32, 0.09), (4.13, 0.09), (4.13, 0.81), (4.32, 0.81), (4.34, 0.83), (4.34, 0.88), (4.32, 0.9), (3.3, 0.9)], 72)
+    for k in range(24):  # hollowed all round between its two lips, with a web across at each rib and halfway to the next
+        shell(p, "kt_alu", at(123.4, 1.0, MID, 90, FACE) @ at(0, 0, 0, k * 15 + 3) @ at(4.21, 0.45, 0), (0.20, 0.73, 0.028), 0.01, 0.002)
     for k in range(40):
         bolt(p, at(123.4, 1.0, MID, 90, FACE) @ at(0, 0, 0, k * 9) @ at(4.05, 0.90, 0), 0.024, "kt_steel")
     many, bent = 12, {4: 0.55, 9: 0.35}  # snapped off there, and gone
