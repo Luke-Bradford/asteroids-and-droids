@@ -150,6 +150,7 @@ var _stiff := false
 var _clean := 0.0
 var _bare := 0.0
 var _sunned := 0.0
+var _glare := 1.0
 var _in_sun := false
 var _asks := 0.0
 ## How far the eye has given up on there being a floor, eased.
@@ -1294,6 +1295,7 @@ func _sun_at(p: Vector3) -> bool:
 
 ## Whether it is on whoever looks, and on what the lamp is pointed at: asked a few times a second.
 func _feels_sun(dt: float) -> void:
+	var glare := 1.0 if _crew < 0.5 else Commons.GLARE * float(Commons.sun_seen(camera.global_position - view.crew.position)); if glare != _glare: _glare = glare; (world.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("glare", glare)
 	_asks -= dt
 	if _asks <= 0.0:
 		_asks = 0.2; _in_sun = _sun_at(camera.global_position); _falls_there = false; var p := lamp.global_position

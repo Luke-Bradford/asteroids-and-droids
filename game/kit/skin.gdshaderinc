@@ -67,6 +67,7 @@ uniform float dirt = 0.6;
 uniform float walked = 0.0;                  // boots: what stands up of it is rubbed bright where people went
 uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here, this far across the room and this far to either side
 uniform vec4 footways[7]; uniform int footways_many = 0; // or along these, each from one place to another as the hall has them (x, z, x, z)
+uniform float from_it = 0.0;                 // how far off it, in metres, the light in the air is asked: what hangs a hand from a window would else be told of the air outside
 uniform float rime = 0.0;                    // how cold it is, 0 to 1: so far has ice grown out of the air, round the places where the cold comes out
 uniform vec3 rime_from[5]; uniform float rime_reach = 0.4; // past two metres it is not frost but a crust
 uniform float frost = 0.0;                   // hoar just laid down on bare metal, 0 to 1: at its edges first, then all over
@@ -81,6 +82,10 @@ uniform float gone = 0.0;                    // taken apart: how much of it has 
 #endif
 instance uniform float which = 0.0;          // of several made alike, which one: no two were knocked in the same place
 const float COPIES = 100.0;                  // from here on it is one of many loose things alike, see mill_item.gd: they were not used alike either
+#ifdef SAT
+varying float sat;                           // cloth that was sat on: how much, tools/blender/commons_deck.py
+varying vec3 on_it; varying vec3 off_it;     // and where on it one is: cut up for its page, it is still one cloth
+#endif
 varying float astray;
 varying vec3 nrm;
 varying float part;
@@ -116,6 +121,9 @@ void vertex() {
 #ifdef PLAN
 	lies_at = VERTEX;
 #endif
+#ifdef SAT
+	sat = 1.0 - COLOR.r; on_it = VERTEX; off_it = NORMAL;
+#endif
 #if defined(RING) && defined(FOLDS)
 	on_it = VERTEX;
 #endif
@@ -146,6 +154,9 @@ void fragment() {
 	vec2 at = sewn + 3.0;                    // cut into pieces for its page, it is still one cloth
 #else
 	vec2 at = UV2 * across;
+#endif
+#ifdef SAT
+	{ vec3 to_ = abs(off_it); at = (to_.y > max(to_.x, to_.z) ? on_it.zx : to_.x > to_.z ? on_it.zy : on_it.xy) + 3.0; }
 #endif
 	vec2 dx = dFdx(at); vec2 dy = dFdy(at);
 	vec2 own = shift(floor(part * 211.0) + 1.0 + which);
@@ -305,6 +316,9 @@ void fragment() {
 #if defined(SHAFT) || defined(RING)
 	ledge = 0.0;
 #endif
+#ifdef SAT
+	ledge *= 0.12; // cloth has it in the weave, and does not go grey with it
+#endif
 	col = mix(col, vec3(0.23, 0.21, 0.185), ledge * 0.55); r = mix(r, 0.95, ledge * 0.8); me *= 1.0 - ledge * 0.7;
 
 	// What was swept off the lane lies along the walls and round the foot of everything that stands on the floor.
@@ -440,6 +454,10 @@ void fragment() {
 			float by_ = smoothstep(2.4, 0.0, max(abs(here.x - 2.35), abs(here.z)) - 2.92) + (near.b - 0.42) * 0.9 + (far.b - 0.42) * 0.6; col = mix(col, vec3(0.030, 0.027, 0.024) * mix(0.6, 1.7, fine.b), smoothstep(0.35, 1.0, by_) * 0.82);
 		} }
 #endif
+#ifdef SAT
+	{ // Its nap is gone there: thinner, darker, a little greasy, and at the rim of it the colour it was.
+		float gone_ = smoothstep(0.18, 0.95, sat + (near.b - 0.35) * 0.30 + (far.b - 0.35) * 0.25); col = mix(col, col * vec3(0.96, 0.90, 0.82), gone_ * 0.75); r = mix(r, 0.60, gone_); bend = mix(bend, vec3(0.5, 0.5, 1.0), gone_ * 0.55); }
+#endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
 	// What reaches a corner off the walls is in the baked light already. The engine darkens that a second time by AO, which is here for what
@@ -461,7 +479,7 @@ void fragment() {
 	IRRADIANCE = vec4(thrown(here, lies * way) * mix(1.0, open, 0.6) / open, 1.0);
 	if ((rough < 0.25 || (metal > 0.9 && rough < 0.45)) && r < 0.55) { vec3 shown = met(here, reflect(-normalize(lies * (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), normalize(lies * way)), r * r * (1.0 + metal) + 0.02, mix(14.0, 5.0, metal)); RADIANCE = vec4(mix(shown, thrown(here, lies * way), 0.45 * metal), 1.0); } // glass, and what is as smooth
 #else
-	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, way); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
+	if (by_air) { vec4 off = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz + way * from_it, way); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.5) / open, off.a); }
 	else IRRADIANCE = vec4((texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on) / open, 1.0);
 #endif
 }

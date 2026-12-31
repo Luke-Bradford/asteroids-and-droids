@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [over|landing|sides|mills|seats|fronts|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|kettle_out|sock|boards|carried]
+python game/tools/marks.py <folder with the fonts> [over|landing|sides|mills|seats|fronts|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|commons_deck|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|kettle_out|sock|boards|carried]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -424,12 +424,43 @@ def quarters():
 
 def vault():
     """What the floor, the windows and the far wall of the same room have written on them, and what feet did to it."""
-    want = {"stay", "kick", "spilt", "splash", "rings1", "rings2", "hand1", "hand2", "tag3", "tag7", "tag8", "c9", "c10", "scale1", *(f"n{k}" for k in range(29, 35))}
+    want = {"stay", "kick", "spilt", "splash", "rings1", "rings2", "hand1", "hand2", "tag3", "tag7", "tag8", *(f"c{k}" for k in range(3, 11)), "scale1", *(f"n{k}" for k in range(29, 35))}
     yield from ((name, img) for name, img in quarters() if name in want)
     for k in (1, 2):
         yield f"worn{k}", rubbed(90 + k)
+    for k in (1, 2):
+        yield f"damp{k}", damp_mark(120 + k)
     yield "tree2", card(340, 440, tree_drawn)
     yield "h_tree", words(["how it was.  N."], PEN, 90, (40, 48, 96), much=0.1)
+
+
+def commons_floor():
+    """What is written on the commons' floor, seats and tables: a lid that says to be left, three small numbers, what is
+    under each seat, how a pane comes out, and what cups left."""
+    want = {"stay", "splash", "rings1", "rings2", "tag3", "tag7", "tag8"}
+    yield from ((name, img) for name, img in quarters() if name in want)
+    for name, text in (("blankets", "BLANKETS"), ("cushions", "CUSHIONS  1 OF 3"), ("games", "GAMES  CARDS")):
+        yield name, words([text], STENCIL, 84, (58, 62, 62), much=0.30, spread=2)
+    yield "chain", plate(["Hang the chain across", "whenever the leaf is open"], CREAM, BLACK, 40, "WHEEL ROOM", much=0.02)
+    yield "pane", plate(["Turn the clips, lift it out", "Wash it flat. Never the one behind"], CREAM, BLACK, 40, "HAND PANE", much=0.02)
+
+
+def damp_mark(seed, w=520, h=520):
+    """Where wet came through behind a panel and dried, more than once: hardly a tint inside, brown and thin at each edge it reached, and nowhere round."""
+    q = np.random.default_rng(seed)
+    x, y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(-1, 1, h))
+    a = np.arctan2(y, x)
+    ragged = sum(q.normal() / k ** 0.9 * np.sin(a * k + q.uniform(0, 6.28)) for k in range(2, 16))
+    ragged = 0.13 * ragged / np.abs(ragged).max()
+    fine = 0.07 * (noise(w, h, 40, 2) - 0.5) + 0.03 * (noise(w, h, 9) - 0.5)
+    alpha, patchy = np.zeros((h, w)), np.clip(noise(w, h, 60, 2) * 1.7 - 0.35, 0.05, 1)
+    for size, dx, dy, much in ((0.78, 0.0, 0.0, 0.62), (0.52, q.uniform(-0.14, 0.14), 0.12, 0.50)):
+        d = np.hypot((x - dx) * q.uniform(0.95, 1.35), y - dy) - size - ragged * size * 1.3 - fine
+        inside = np.clip(-d / 0.02, 0, 1)
+        alpha = np.maximum(alpha, inside * (0.13 + 1.25 * much * np.exp(np.minimum(d, 0) / 0.035) * patchy))
+    alpha *= np.clip((1 - np.maximum(np.abs(x), np.abs(y))) / 0.06, 0, 1)
+    tone = np.array([92, 68, 40]) + (noise(w, h, 24)[..., None] - 0.5) * 26
+    return Image.fromarray(np.dstack([np.broadcast_to(tone, (h, w, 3)), alpha * 255]).astype(np.uint8), "RGBA")
 
 
 def burnt(seed, w=620, h=270):
@@ -2691,7 +2722,7 @@ def struck_along(seed, w=1500, h=230):
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
-def leant_on(seed, w=1100, h=420):
+def sat_against(seed, w=1100, h=420):
     """A wall people sat against for weeks: one low cloud of grease a back wide, three times over, and the paint rubbed to a shine it does not show here."""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     q, a = random.Random(seed), np.zeros((h, w), np.float32)
@@ -2771,7 +2802,7 @@ def weighed_in():
     for k in (1, 2):
         yield f"load{k}", struck_along(300 + k)
         yield f"fives{k}", in_fives(60 + k, (43, 27)[k - 1])
-    yield "backs", leant_on(9).resize((660, 252), Image.LANCZOS)
+    yield "backs", sat_against(9).resize((660, 252), Image.LANCZOS)
     yield "hundred", pencil(520, 560, 12, lambda c: [c.write("100", 20, 86, "Josune"), c.write("100", 20, 170, "Josune"), c.write("100", 20, 254, "COOK"), c.write("98 filed", 20, 338, "Ilse"), c.write("100", 20, 422, "Ilse"), c.write("100", 20, 506, "Josune")])
     yield "shake", plate(["Both back to the stop. Let go", "Count a hundred", "If they still keep step it is good"], OLD_CREAM, BLACK, 40, "PROVE EVERY STONE", much=0.06)
     yield "edge", words(["NOTHING ON THE EDGE"], STENCIL, 60, (150, 118, 40), much=0.40, spread=2)
@@ -4384,6 +4415,7 @@ SHEETS = {
     "quarters": (quarters, 4096, 4096),
     "garden": (garden, 2048, 1024),
     "vault": (vault, 2048, 2048),
+    "commons_deck": (commons_floor, 1024, 1536),
     "airlock": (airlock, 2048, 3072),
     "ward": (ward, 2048, 2048),
     "sitter": (sitter, 1024, 512),
