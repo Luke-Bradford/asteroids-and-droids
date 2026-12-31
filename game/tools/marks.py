@@ -3068,7 +3068,36 @@ def hauler():
 
 def climb():
     """On S-6, and on the dead one of another make."""
-    yield "name", words(["S-6"], BOLD, 150, BLACK, much=0.2, spread=2)
+    ink = (26, 27, 27)
+    yield "name", worn(words(["S-6"], BOLD, 330, ink, much=0.0, spread=3), 0.10)
+    for k in range(6):  # each leg by its number: two were painted again by somebody else, one with a brush
+        face, much = ((BOLD, 0.08), (STENCIL, 0.12), (HAND, 0.05), (STENCIL, 0.10), (BOLD, 0.14), (STENCIL, 0.16))[k]
+        yield f"leg{k + 1}", worn(words([str(k + 1)], face, 250, ink, much=0.0, spread=3), much, 90)
+    yield "jaws", worn(words(["JAWS 3 KN"], BOLD, 100, (124, 119, 104), much=0.0, spread=1), 0.10)
+    yield "coil", worn(words(["COIL"], BOLD, 90, (124, 119, 104), much=0.0, spread=1), 0.10)
+    yield "c2", plate(["C-2"], (112, 109, 96), INK, 210, much=0.16)
+    yield "bare_a", gone(601, 620, 300, bare=0.42, grease=0.6, along=0.1, many=60, tone=(80, 78, 73), ragged=1.15)
+    yield "bare_b", gone(602, 520, 330, bare=0.34, grease=0.6, along=0.9, many=70, tone=(80, 78, 73), ragged=1.25)
+    yield "bare_c", gone(603, 560, 260, bare=0.46, grease=0.5, along=-0.4, many=60, tone=(80, 78, 73), ragged=1.2)
+    yield "scrape_a", door_struck(604, 760, 260, 10)
+    yield "scrape_b", door_struck(605, 700, 200, 5)
+    yield "mud", thrown_up(606, 460, 300)
+    yield "ran", ran_down(607)
+    yield "dust", lain_down(608)
+
+
+def lain_down(seed, w=1024, h=1024):
+    """Dust that fell for a hundred years on a thing that did not move: all but covering, thinner in drifts, with the marks of a few hands that went by."""
+    q = np.random.default_rng(seed)
+    broad, mid, fine = noise(w, h, 210, 4), noise(w, h, 34, 4), noise(w, h, 5, 2)
+    much = np.clip(0.06 + 1.25 * broad + 0.75 * (mid - 0.5) + 0.28 * (fine - 0.5), 0, 1)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    for _ in range(16):  # where something has been dragged through it since
+        cx, cy, a, long, wide = q.uniform(0, w), q.uniform(0, h), q.uniform(0, math.pi), q.uniform(40, 150), q.uniform(6, 20)
+        u, v = (x - cx) * math.cos(a) + (y - cy) * math.sin(a), (y - cy) * math.cos(a) - (x - cx) * math.sin(a)
+        much *= 1 - 0.85 * np.exp(-(v / wide) ** 4) * np.clip((long - np.abs(u)) / 25, 0, 1) * (0.5 + 0.5 * fine)
+    tone = np.array((60, 53, 42)) * (0.80 + 0.30 * mid + 0.16 * fine)[..., None]
+    return Image.fromarray(np.dstack([tone, much * 245]).clip(0, 255).astype(np.uint8))
 
 
 # what is on it, how wide it is and how high. One to a line, or two branches cannot both add one.
@@ -3608,7 +3637,7 @@ SHEETS = {
     "mills": (mills, 2048, 2048),
     "repair": (repair, 2048, 2048),
     "hauler": (hauler, 2048, 2048),
-    "climb": (climb, 1024, 512),
+    "climb": (climb, 2048, 2048),
     "plant": (plant, 4096, 2048),
     "shaft": (shaft, 2048, 2048),
     "melt": (melt, 4096, 2048),

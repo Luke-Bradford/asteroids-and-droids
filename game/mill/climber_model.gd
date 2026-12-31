@@ -1,6 +1,6 @@
 class_name ClimberModel
 extends Node3D
-## S-6's body from tools/blender/climber.py, with its joints. Say where each foot stands and its leg finds the way.
+## S-6's body from tools/blender/climb.py (and climber.py, what was before it), with its joints. Say where each foot stands and its leg finds the way.
 
 const PATH := "res://assets/models/climber/climber.glb"
 ## Drawn again with skins of its own, tools/blender/climb.py: what is in there takes the place of the older piece of its name.
@@ -33,6 +33,8 @@ var body: Node3D
 var _legs: Array[Dictionary] = []
 var _jaws: Array[Node3D] = []
 var _lit: Array[Array] = []
+## How many of each piece it has already: every one after the first is worn in other places.
+var _alike := {}
 
 
 static func _ready_pieces() -> void:
@@ -52,7 +54,14 @@ static func piece(name: String, filth := 0.45) -> MeshInstance3D: _ready_pieces(
 
 
 func _part(name: String, on: Node3D) -> MeshInstance3D:
-	_ready_pieces(); var m := DroidModel.painted(_pieces[name], name, 0.45, _lit, _worn.get(name)); on.add_child(m); return m
+	_ready_pieces(); var m := DroidModel.painted(_pieces[name], name, 0.45, _lit, _worn.get(name)); on.add_child(m); _alike[name] = _alike.get(name, -1) + 1
+	if _worn.has(name) and _alike[name] > 0: m.set_instance_shader_parameter("which", float((absi(hash(name)) + _alike[name] * 37) % 97))
+	return m
+
+
+## What only leg k has on it: its number, a patch, tape, its own scratches.
+func _own(k: int) -> void:
+	for on: Array in [["S6_Upper%d" % k, _legs[k].thigh], ["S6_Lower%d" % k, _legs[k].shin]]: if _pieces.has(on[0]): _part(on[0], on[1])
 
 
 ## Join everything and stand it at rest.
@@ -62,8 +71,9 @@ func build() -> void:
 	torch = Node3D.new(); torch.name = "Torch"; torch.position = Vector3(0, -0.070, -0.225); body.add_child(torch); _part("S6_Torch", torch)
 	for s: float in [1.0, -1.0]:
 		var j := Node3D.new(); body.add_child(j); _part("S6_Jaw", j); _jaws.append(j)
+		if _worn.has("S6_Body"): continue  # its name is painted on
 		var l := Label3D.new(); l.text = "S-6"; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 96; l.pixel_size = 0.030 / 96.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.06, 0.06, 0.065, 0.9); l.double_sided = false; l.position = Vector3(s * 0.1500, 0.052, 0.056); l.rotation_degrees = Vector3(-17, s * 90, 0); body.add_child(l)
-	for k in LEGS: _legs.append({"hip": _part("S6_Hip", body), "thigh": _part("S6_Thigh", body), "shin": _part("S6_Shin", body), "foot": _part("S6_Foot", body), "cyl": _part("S6_Cyl", body), "rod": _part("S6_Rod", body)})
+	for k in LEGS: _legs.append({"hip": _part("S6_Hip", body), "thigh": _part("S6_Thigh", body), "shin": _part("S6_Shin", body), "foot": _part("S6_Foot", body), "cyl": _part("S6_Cyl", body), "rod": _part("S6_Rod", body)}); _own(k)
 	jaws(0.25)
 	for k in LEGS: foot(k, rest(k))
 
