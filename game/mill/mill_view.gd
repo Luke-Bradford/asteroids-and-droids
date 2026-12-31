@@ -238,7 +238,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0)); carriage.position = head.position
 	_print_ghost(sim)
 	if _slow <= 0.0: _slow = 0.2; _write(sim)
-	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning().merged({"sun": Color.WHITE * (MillHall.SUN_BOUNCE if sim.working("hall") else MillHall.SUN_BOUNCE_DARK)}, true))
+	if MillHall.INSIDE.has_point(ear): hall.air.rest = Hall.AIR * (MillHall.REST if sim.working("hall") else MillHall.REST_DARK); hall.air.throw(hall.burning().merged({"sun": Color.WHITE * (MillHall.SUN_BOUNCE if sim.working("hall") else MillHall.SUN_BOUNCE_DARK)}, true))
 	else: hall.air.leave()
 	if crew.air == null: return
 	if crew.visible: crew.air.throw(hall.burning().merged(crew.burning(), true).merged(crew.also, true).merged({"sun": Color.WHITE * Commons.SUN_BOUNCE}, true))

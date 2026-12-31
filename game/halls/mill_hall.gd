@@ -8,6 +8,9 @@ const BAYS := 12
 const LEVEL := 8.0
 const MILLS: Array[float] = [30.0, 54.0, 78.0]
 const MILL_X := 3.0
+## Where the two bridges cross, and how far down the lamp on the rail of each looks.
+const BRIDGES: Array[float] = [43.0, 67.0]
+const BENT := 58.0
 ## How high the middle of a drum is.
 const DRUM_UP := 7.4
 ## Floor kept clear of ore, in x and z: the ship's two mouths, the altar beside the first, the coolant rack, all that belongs to the intake, and the run metal leaves by.
@@ -53,9 +56,11 @@ const SUN_LIT := 3.0
 const SUN_BOUNCE := 5.0
 ## With the lamps off the eye is wide open already, and it is one's own lamp that has to show the way: more than this and the far end of the hall
 ## stands brighter than what is an arm's length off.
-const SUN_BOUNCE_DARK := 1.2
+const SUN_BOUNCE_DARK := 2.4
 ## What is left where not even that comes, of the cold glow an opened eye still finds.
 const REST := 0.014
+## And with the lamps off. An eye that is given time finds the wall it walks beside: there is dark in here, and nowhere nothing.
+const REST_DARK := 0.045
 ## Glass with a lamp behind it, as in Hall.LAMPS: panes of the cabin, seen from the bridge, are not to burn out.
 const CABIN := [Color(1.0, 0.76, 0.48), 1.0]
 
@@ -69,7 +74,7 @@ var _held: Array[Fitted] = []
 
 func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
-	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * REST; _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
+	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * (REST if powered else REST_DARK); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
 	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks"]: dress(Fitted.new(n, n))
 	plain["MillBase"] = pieces["SeatPlain"]
@@ -124,7 +129,7 @@ func _walks() -> void:
 		for k in BAYS - 1: put("WayMark", Vector3(s * 16.80, LEVEL - 0.16, (k + 1.5) * BAY), -90 * s, false, k != 7 or s < 0)
 	put("DoorStep", Vector3(-19.17, LEVEL, 60), 90)
 	# Bridges across, between the mills: under the ore belt with room to stand, a ladder down to each wall walk.
-	for z: float in [43.0, 67.0]:
+	for z in BRIDGES:
 		var y := LEVEL + 3.4
 		for k in 8: put("Bridge", Vector3(-14.0 + k * 4.0, y, z)); put("Railing", Vector3(-14.0 + k * 4.0, y, z + 0.05), 180)
 		put("BridgeEnd", Vector3(16, y, z)); put("BridgeEnd", Vector3(-16, y, z + 1.62), 180)
@@ -155,7 +160,6 @@ func _machines() -> void:
 	for z in MILLS:
 		group = "mill%d" % MILLS.find(z)
 		_seat(MILLS.find(z)); drums.append(put("MillDrum", Vector3(MILL_X, DRUM_UP, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, DRUM_UP, z)))
-		if powered: _small(Vector3(MILL_X + 2.4, 12.6, z - 5.0), Color(0.3, 0.85, 1.0), 2.5, 7.0); _small(Vector3(MILL_X - 1.4, 3.0, z - 6.4), Color(0.3, 0.85, 1.0), 2.5, 7.0)
 	for k in BAYS: put("Belt", Vector3(MILL_X - 10.4, 14.0, (k + 0.5) * BAY))
 	put("Feed", Vector3.ZERO)
 	group = "m_intake"; put("RingHold", Vector3(HOLD.x, 0, HOLD.z), -90); put("RingBreak", Vector3(BREAK.x, 0, BREAK.z), -90); put("Trunk", Vector3(19.9, 0, MillGround.MOUTH), -90); group = ""
@@ -262,7 +266,11 @@ func _lights() -> void:
 				var at := Vector3(s * 16.85, LEVEL + 1.05, z + side * 6.0); var f := put("Flood", at); f.look_at_from_position(at, Vector3(MILL_X + s * 5.0, at.y, z), Vector3.UP, true)
 				if not powered: continue
 				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; l.shadow_normal_bias = 2.5; l.shadow_blur = 2.5; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
-	for z in MILLS: group = "mill%d" % MILLS.find(z); _small(Vector3(MILL_X + 1.0, 2.6, z + 10.5), Color(0.72, 0.88, 1.0), 6.0 if powered else 0.0, 10.0)
+	# And one on the rail of each bridge, turned down on it to light the deck between two mills.
+	for k in BRIDGES.size():
+		group = "mill%d" % k; var at := Vector3(MILL_X + 1.0, LEVEL + 4.45, BRIDGES[k] + 0.05); var f := put("Flood", at, 180); f.rotate_object_local(Vector3.RIGHT, deg_to_rad(BENT - 24.0))
+		if not powered: continue
+		var l := SpotLight3D.new(); l.position = at + Vector3(0, 0.1, -0.35); l.spot_angle = 48; l.spot_range = 20; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 10.0; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = true; l.shadow_normal_bias = 2.5; l.shadow_blur = 2.5; hang(l); l.rotation.x = -deg_to_rad(BENT)
 	# The stair has a lamp of its own.
 	group = "balcony"; put("LampArm", Vector3(-14.0, LEVEL + 3.6, 2.4))
 	if powered:

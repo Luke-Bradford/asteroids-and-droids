@@ -167,11 +167,15 @@ def dark(p, x0, x1, y0, y1, z=FRONT, mat="fr_frame"):
     wall(p, mat, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], (0, 0, 1))
 
 
-def closed(p):
-    """No starlight comes in round the edges of a bay: the hull's dark, out to its frames. What a crack shows of it, and no more."""
+def closed(p, back=1.302):
+    """No starlight comes in round the edges of a bay: the hull's dark, out to its frames. What a crack shows of it, and no more.
+    `back`: how far in the front's own sides reach, the printer's unless told. From there to the dark they are carried on, or one looking along the wall sees in behind."""
     for s in (-1, 1):
         a, b = sorted((s * 3.34, s * 3.80))
         wall(p, "fr_frame", [(a, 0, 1.17), (b, 0, 1.17), (b, 7.12, 1.17), (a, 7.12, 1.17)], (0, 0, 1))
+        x = s * 3.346
+        wall(p, "fr_frame", [(x, 0, 1.17), (x, 0, back + 0.03), (x, HIGH - 0.006, back + 0.03), (x, HIGH - 0.006, 1.17)], (s, 0, 0))
+    wall(p, "fr_frame", [(-3.346, HIGH - 0.006, 1.17), (3.346, HIGH - 0.006, 1.17), (3.346, HIGH - 0.006, back + 0.03), (-3.346, HIGH - 0.006, back + 0.03)], (0, 1, 0))
     wall(p, "fr_frame", [(-3.80, 7.10, 1.17), (3.80, 7.10, 1.17), (3.80, 7.98, 1.17), (-3.80, 7.98, 1.17)], (0, 0, 1))
 
 
@@ -863,7 +867,7 @@ def lintel(p):
 def maw():
     p = Raw("Maw")
     p.coat = {"hull": "fr_heat", "iron": "fr_frame", "shadow": "burnt"}  # the finish keeps whatever is called shadow, and the bore is a great deal of it
-    closed(p)
+    closed(p, 1.45)
     # Three frames, each deeper and tighter: the hull's own, a dark throat-piece, and the collar the magnets are behind.
     whole = [(WIDE, 0.0), (WIDE, HIGH), (-WIDE, HIGH), (-WIDE, 0.0)]
     for mat, inner, outer, z0, z1 in (("fr_heat", gate(2.52, 0.10, 5.45, 1.30), whole, 1.45, 2.00), ("fr_frame", gate(2.16, 0.16, 5.02, 1.12), gate(2.85, 0.02, 5.85, 1.35), 0.86, 1.48),
