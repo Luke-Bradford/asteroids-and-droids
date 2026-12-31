@@ -3078,12 +3078,13 @@ def hauler():
 
 
 def decks():
-    """Stencilled on the deck of Mill Hall 4, through a hundred years of boots: which frame one stands at, and three things it was not to be used for."""
+    """Stencilled on the deck of Mill Hall 4, through a hundred years of boots: which frame one stands at, three things it was not to be used for, and one that nobody saw to."""
     for k in range(1, 12):
         yield f"f{k}", words([f"FR {k * 8}"], STENCIL, 110, (116, 110, 94), much=0.62, spread=3)
-    yield "clear", words(["KEEP CLEAR"], STENCIL, 230, (116, 110, 94), much=0.66, spread=4)
-    yield "load", words(["5 T TO THE METRE", "NOTHING STOOD ON THE LIDS"], STENCIL, 96, (116, 110, 94), much=0.60, spread=3)
+    yield "clear", words(["KEEP CLEAR"], STENCIL, 230, (116, 110, 94), much=0.52, spread=4)
+    yield "load", words(["5 T TO THE METRE", "NOTHING STOOD ON THE LIDS"], STENCIL, 96, (116, 110, 94), much=0.46, spread=3)
     yield "lash", words(["LASH HERE", "BEFORE SHE TURNS"], STENCIL, 96, (116, 110, 94), much=0.66, spread=3)
+    yield "leaks", words(["still leaks", "told them 9 may"], HAND, 84, (150, 144, 124), much=0.34)
 
 
 def climb():

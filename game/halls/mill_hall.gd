@@ -106,12 +106,12 @@ func build(with_power := true) -> void:
 
 func _shell() -> void:
 	_shade()
-	put("DeckOnce", Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var once := put("DeckOnce", Vector3.ZERO); once.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; once.layers = 8
 	for k in BAYS + 1: put("Frame", Vector3(0, 0, k * BAY))
 	for k in BAYS:
 		var z := (k + 0.5) * BAY
 		# tools/blender/decks.py: the plate is every bay's, what is let into it is one of four.
-		for n: String in ["Plate", "Deck%d" % DECKS[k]]: put(n, Vector3(0, 0, z)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for n: String in ["Plate", "Deck%d" % DECKS[k]]: var d := put(n, Vector3(0, 0, z)); d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; d.layers = 2 << (k / 3)
 		put(ROOF[k][0], Vector3(0, 0, z), ROOF[k][1]); put("RoofPipes", Vector3(0, 0, z))
 		if k in GATHERED: put("Festoon", Vector3(15.0, 22.83, z))
 		for s: float in [-1.0, 1.0]:
@@ -311,8 +311,19 @@ func _lights() -> void:
 	group = ""
 
 
+## What the hall is mirrored in: three taken from high up for everything that stands in it, and for its deck eight of its own, taken from a man's height
+## over the lanes. Those three end in the middle of the open floor, and past its box a mirror thinks there is a wall: from eleven metres up it then
+## looked down at the deck and the back of the ore rail, and every wet place was brown. The deck's go from end to end of the hall, a pair to three bays
+## (port of the mills and starboard of them), and each stretch of deck asks only its own: by layer, Hall.UNDERFOOT.
+const MIRRORS: Array[Vector3] = [Vector3(-10.2, 1.5, 12.0), Vector3(-10.2, 1.5, 36.0), Vector3(-10.2, 1.5, 61.0), Vector3(-10.2, 1.5, 84.0), Vector3(11.4, 1.5, 15.0), Vector3(11.4, 1.5, 26.0), Vector3(11.8, 1.5, 62.0), Vector3(11.8, 1.5, 84.0)]
 func probes() -> void:
 	for k in 3:
-		var p := ReflectionProbe.new(); p.position = Vector3(-6, 11, 16 + k * 32); p.size = Vector3(40, 34, 34); p.origin_offset = Vector3(0, 0, 0); p.box_projection = true; p.interior = true; p.max_distance = 80; p.intensity = 1.0; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.enable_shadows = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; add_child(p)
+		_mirror(Vector3(-6, 11, 16 + k * 32), AABB(Vector3(-26, -6, -1 + k * 32), Vector3(40, 34, 34)), 0xFFFFF & ~UNDERFOOT, 80.0)
+	for k in MIRRORS.size():
+		var port := k < 4; _mirror(MIRRORS[k], AABB(Vector3(-20.2 if port else MILL_X, -1.0, -0.2), Vector3(MILL_X + 20.2 if port else 20.2 - MILL_X, 27.0, BAYS * BAY + 0.6)), 2 << (k % 4), 110.0)
+
+
+func _mirror(from: Vector3, room: AABB, whom: int, far: float) -> void:
+	var p := ReflectionProbe.new(); p.position = room.get_center(); p.size = room.size; p.origin_offset = from - p.position; p.box_projection = true; p.interior = true; p.max_distance = far; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.enable_shadows = true; p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; p.reflection_mask = whom; add_child(p)
 
 
