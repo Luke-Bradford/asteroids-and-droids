@@ -159,11 +159,11 @@ def bay(k):
     """One of four lots of eight metres."""
     p, q = Raw(f"Deck{k}"), random.Random(700 + k)
     for g, (c, wide) in enumerate(GUTTERS):
-        drain = (k, g) in ((1, 0), (3, 1), (2, 0))
+        drain = {(0, 0): 2, (2, 0): 3, (3, 1): 3}.get((k, g))  # which pair of metres: nowhere that a spill lies, or half of it hangs over black
         sides_of(p, c, wide)
         for j in range(4):
             z = -3 + 2 * j
-            if drain and j == (k + g) % 4:
+            if j == drain:
                 grate(p, c, z - 0.62, wide, 0.76)
                 lid(p, c, z + 0.38, wide, 1.24)
                 continue
