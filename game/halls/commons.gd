@@ -24,6 +24,9 @@ const WARM: Array = [Color(1.0, 0.90, 0.775), 12.0]
 ## Skins, and light in the air. OLD=1 shows it as it was.
 ## How much of the plain light of a place is left to the skins there, as the rest of what is drawn there has it (MillGame._open_eyes).
 const REST := 0.018
+## How strongly what the sun throws off the garden's floor counts in the shade, as in the hall (MillHall.SUN_BOUNCE): at its true weight the shade is
+## black, for a droid's eye is set for the sunlit floor; from about 20 the shadows go grey and the garden is no longer a dark place.
+const SUN_BOUNCE := 12.0
 ## What its windows let through of the sun: old glass, and dust on it. And how far eyes open in here, where so much of the room is out of that sun.
 const GLASS := 0.49
 const EYES := 1.13

@@ -239,7 +239,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	if MillHall.INSIDE.has_point(ear): hall.air.throw(hall.burning().merged({"sun": Color.WHITE * (MillHall.SUN_BOUNCE if sim.working("hall") else MillHall.SUN_BOUNCE_DARK)}, true))
 	else: hall.air.leave()
 	if crew.air == null: return
-	if crew.visible: crew.air.throw(hall.burning().merged(crew.burning(), true).merged(crew.also, true))
+	if crew.visible: crew.air.throw(hall.burning().merged(crew.burning(), true).merged(crew.also, true).merged({"sun": Color.WHITE * Commons.SUN_BOUNCE}, true))
 	else: crew.air.leave()
 	# Mirrors are taken again once the lights have settled, one a frame.
 	if _relight > 0.0: _relight -= dt; if _relight <= 0.0: _probe = _probes.size()

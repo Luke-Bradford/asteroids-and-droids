@@ -9,6 +9,7 @@ shader_type spatial;
 uniform float wet = 0.30;        // how much of it shines
 uniform float shine = 70.0;      // how hard the eyes throw a lamp back
 uniform float fuzz = 0.20;       // how much light catches along its edges
+uniform float lent = 1.6;        // what the nap takes from light that comes from all round: it creeps in between the hairs, and a side in shade is still a side
 uniform vec3 shine_colour : source_color = vec3(0.80, 1.0, 0.66);
 varying float eye;
 varying vec3 rest;   // where it lay, and moved apart for pieces that must not share a pattern
@@ -83,7 +84,7 @@ void fragment() {
 	float slick = smoothstep(0.52, 0.74, broad) * top * wet * COLOR.r * mid;
 	ROUGHNESS = mix(mix(mix(0.88, mix(0.80, 0.68, mid), top), 0.30, slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(mix(ROUGHNESS, 0.62, horn), 0.12, eye);
 	METALLIC = 0.0; SPECULAR = mix(mix(0.08, 0.24, top * mix(0.4, 1.0, deep)) + 0.35 * slick, 0.2, ore); AO = mix(0.25, 1.0, COLOR.r); AO_LIGHT_AFFECT = 0.5;
-	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	IRRADIANCE = lent * air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }
 
 void light() {
