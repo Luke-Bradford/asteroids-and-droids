@@ -59,6 +59,11 @@ const LAMP := 9.5
 const LAMP_BY_DAY := 2.9
 ## Out in the sun it is a candle at noon: how much of it is left to see, when the sun is on whoever carries it.
 const LAMP_IN_SUN := 0.42
+## And how much of that where the sun falls on the very thing it is pointed at, where all it does is give everything a second shadow; how far off it looks.
+const LAMP_ON_SUN := 0.25
+const LAMP_LOOKS := 24.0
+var _on_sun := 0.0
+var _falls_there := false
 const LAMP_FALLS := 1.25
 ## Climbing, one's nose is on the wall.
 const LAMP_CLIMBS := 0.32
@@ -1281,13 +1286,21 @@ const ECHO_REACH := 10.0
 var _echo := OmniLight3D.new()
 var _echo_far := 2.0
 
-## Whether the sun is on whoever looks: asked of what is solid, a few times a second.
+## Whether the sun is on a place: asked of what is solid.
+func _sun_at(p: Vector3) -> bool:
+	if parasol.here(): return sim.parasol.glare.falls(p - parasol.position) > 0.5
+	return _bare > 0.0 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + sun.global_basis.z * 400.0, 1, [body.get_rid()])).is_empty()
+
+
+## Whether it is on whoever looks, and on what the lamp is pointed at: asked a few times a second.
 func _feels_sun(dt: float) -> void:
 	_asks -= dt
 	if _asks <= 0.0:
-		_asks = 0.2; _in_sun = false
-		if parasol.here(): _in_sun = sim.parasol.glare.falls(camera.global_position - parasol.position) > 0.5
-		elif _bare > 0.0: var p := camera.global_position; _in_sun = get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + sun.global_basis.z * 400.0, 1, [body.get_rid()])).is_empty()
+		_asks = 0.2; _in_sun = _sun_at(camera.global_position); _falls_there = false; var p := lamp.global_position
+		if parasol.here() or _bare > 0.0:
+			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - lamp.global_basis.z.normalized() * LAMP_LOOKS, 1, [body.get_rid()]))
+			if not hit.is_empty(): _falls_there = _sun_at(hit.position + hit.normal * 0.06)
+	_on_sun = move_toward(_on_sun, float(_falls_there) * lee.lets, dt * 1.5)
 	_sunned = move_toward(_sunned, float(_in_sun) * lee.lets, dt * 1.5)
 
 
@@ -1328,7 +1341,7 @@ func _open_eyes(dt: float) -> void:
 	if inside != (sun.directional_shadow_max_distance < 110.0): Hall.reach(sun, inside)
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, dt * 0.8); sun.light_energy = lerpf(Hall.SUNLIGHT, lerpf(MillHall.SUN_DARK, MillHall.SUN_LIT, _lit) * lerpf(1.0, Commons.GLASS, _crew), _indoors) * lee.lets; sun.light_volumetric_fog_energy = Hall.SUN_IN_DUST * Hall.SUNLIGHT / sun.light_energy
 	# Out there it is hard black and hard light: nothing hangs in it.
-	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, lerpf(1.25, LAMP_IN_SUN, _sunned), _bare) * float(not sighting); _echoes(dt)
+	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, lerpf(1.25, LAMP_IN_SUN, _sunned) * lerpf(1.0, LAMP_ON_SUN, _on_sun), _bare) * float(not sighting); _echoes(dt)
 	eye.balances(_lit * (1.0 - _crew) * _indoors, _bare); _feels_sun(dt)
 	# Behind the welded door the air has gone round through a filter for a hundred years, and there is next to nothing in it.
 	_clean = move_toward(_clean, 1.0 if MillFortyRoom.within(camera.position) else 0.0, dt * 0.8); e.volumetric_fog_density *= lerpf(1.0, CLEAN, _clean)
