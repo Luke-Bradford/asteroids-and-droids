@@ -52,8 +52,8 @@ EDGE = 20.3  # past the wall's foot
 
 
 def flat(x, y, z, yaw=0.0):
-    """Lying: what is drawn in x and y lies on the deck, x to the right and y aft."""
-    return at(x, y, z, yaw) @ at(pitch=FACE)
+    """Lying: what is drawn in x and y lies on the deck, x to starboard and y forward, and what stands out of it, z, stands up."""
+    return at(x, y, z, yaw) @ at(pitch=-FACE)
 
 
 # --- the plate itself --------------------------------------------------------------------------------------------------------------------------
@@ -227,10 +227,10 @@ def once():
             i = min(range(72), key=lambda j: abs(run[j] - run[-1] * (k + 0.5) / 20))
             if (k * 7 + round(x * 10)) % 23 == 0:
                 continue  # one was never put back
-            b = w @ at(edge[i][0], edge[i][1], 0.005, 0, 90, 0)
+            b = w @ at(edge[i][0], edge[i][1], 0.005, 0, FACE, 0)
             p.lathe("dk_bolt", b, [(0.0130, -0.001), (0.0130, 0.0022), (0.0095, 0.0030), (0, 0.0030)], 6)
         for s in (-1, 1):  # two eyes to lift it by, folded flat
-            p.lathe("dk_bolt", w @ at(s * 0.13, 0, 0.0052, 0, 90, 0), [(0.030, 0), (0.030, 0.0025), (0.022, 0.0032), (0.018, 0.001), (0, 0.001)], 14)
+            p.lathe("dk_bolt", w @ at(s * 0.13, 0, 0.0052, 0, FACE, 0), [(0.030, 0), (0.030, 0.0025), (0.022, 0.0032), (0.018, 0.001), (0, 0.001)], 14)
     for name, x, z, turn, high in WRITTEN:
         mark(p, flat(x, 0.0022, z, turn), name, high, lift=0.0, laid=True)
     tx, tz, turn = TABLE

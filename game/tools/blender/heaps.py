@@ -57,6 +57,15 @@ def off_line(x, z, a, b):
     return np.hypot(x - ax - dx * t, z - az - dz * t), t
 
 
+def trodden(name, x, z):
+    """How far a place lies in the way somebody trod through the heap, 0 to 1."""
+    if "way" not in HEAPS[name]:
+        return np.zeros(np.shape(x))
+    (a, b, wide), s = HEAPS[name]["way"], HEAPS[name]["seed"]
+    d, _ = off_line(x + 0.12 * noise(z, x, 0.7, s + 8), z + 0.12 * noise(x, z, 0.7, s + 9), a, b)
+    return 1 - np.clip((d - wide * 0.55) / (wide * 0.9), 0, 1)
+
+
 def lies(name, x, z):
     """How high the heap stands at x, z over the deck (under it: not at all), and how many metres off its edge that is (none inside)."""
     h = HEAPS[name]
@@ -79,10 +88,8 @@ def lies(name, x, z):
     y = np.where(high > TOE, high, TOE * np.exp(np.clip((high - TOE) / TOE, -30, 0)))
     y = y + (0.016 * noise(x, z, 0.23, s + 5) + 0.010 * noise(x, z, 0.10, s + 6)) * np.clip(y / 0.08, 0, 1) - SINKS * np.exp(-np.maximum(y, 0) / 0.05)
     if "way" in h:
-        a, b, wide = h["way"]
-        d, _ = off_line(x + 0.12 * noise(z, x, 0.7, s + 8), z + 0.12 * noise(x, z, 0.7, s + 9), a, b)
-        trod = np.clip((d - wide * 0.55) / (wide * 0.9), 0, 1)
-        y = y * (0.10 + 0.90 * trod) + 0.02 * np.exp(-((d - wide * 1.6) / 0.12) ** 2) * np.clip(y / 0.05, 0, 1) - 0.012 * (1 - trod)
+        trod = trodden(name, x, z)
+        y = y * (1 - 0.94 * trod) - 0.014 * trod + 0.02 * np.sin(np.pi * trod) * np.clip(y / 0.05, 0, 1)  # what was in the way lies to either side
     wx, wz = HALF[name]  # and it goes to nothing before it is where it may not be
     edge = np.clip(np.minimum(wx - 0.06 - np.abs(x), wz - 0.06 - np.abs(z)) / 0.16, -1, 1)
     return np.minimum(y, y * np.clip(edge, 0, 1) - 0.03 * (1 - np.clip(edge, 0, 1))), off

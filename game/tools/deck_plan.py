@@ -138,9 +138,10 @@ def main(told, feet, out):
         i0, i1 = (int(np.clip((cx + s * 6 + WIDE / 2) * SX, 0, ACROSS)) for s in (-1, 1))
         j0, j1 = (int(np.clip((cz + s * 6) * SZ, 0, DOWN)) for s in (-1, 1))
         dx, dz = X[j0:j1, i0:i1] - cx, Z[j0:j1, i0:i1] - cz
-        h, off = heaps.lies(name, f[0] * dx + f[8] * dz, f[2] * dx + f[10] * dz)
+        lx, lz = f[0] * dx + f[8] * dz, f[2] * dx + f[10] * dz
+        h, off = heaps.lies(name, lx, lz)
         reach = 0.42 if name.startswith("Spill") else 0.30
-        lies = np.where(h > 0, 1.0, np.exp(-off / reach) * 0.93)
+        lies = np.where(h > 0, 1.0, np.exp(-off / reach) * 0.93 * (1 - 0.55 * heaps.trodden(name, lx, lz)))
         # Every place where rock comes down has dust round it for metres.
         dust[j0:j1, i0:i1] = np.maximum(dust[j0:j1, i0:i1], np.exp(-off / 1.1) * 0.95)
         stone[j0:j1, i0:i1] = np.maximum(stone[j0:j1, i0:i1], lies)
