@@ -214,7 +214,7 @@ void fragment() {
 	float thin = smoothstep(0.10, 0.75, trod_.r + (far.b - 0.35) * 0.25);
 	float bare_ = smoothstep(0.42, 1.02, trod_.r + (near.b - 0.35) * 0.30 + (fine_.b - 0.35) * 0.45 + (fine_.g - 0.1) * 0.20 + (light - 1.0) * 0.45 + (m.r - 0.2) * 0.25);
 	float score = smoothstep(0.22, 0.60, trod_.b * (0.55 + near.b + 0.5 * fine_.b));
-	lost = max(lost, max(bare_ * 0.85, score * 0.70)); col *= mix(1.0, 1.16, thin); r = mix(r, r * 0.80, thin);
+	bare_ *= smoothstep(0.12, 0.60, trod_.r); lost = max(lost * 0.35, max(bare_ * 0.85, score * 0.70)); col *= mix(1.0, 1.16, thin); r = mix(r, r * 0.80, thin);
 #endif
 #ifdef RING
 	const float BARE = 0.62; // the sun is so hard here that anything smoother is a lamp
@@ -224,6 +224,9 @@ void fragment() {
 	col = mix(col, under * mix(0.85, 1.1, near.b), lost); r = mix(r, BARE, lost); me = mix(me, under_metal, lost);
 	// Dirt lies where nobody could get at it, and dust on whatever looks up.
 	float shut = smoothstep(0.16, 0.92, m.g + (far.a - 0.3) * 0.35 + (near.b - 0.35) * 0.15) * dirty;
+#ifdef PLAN
+	shut *= smoothstep(0.10, 0.45, m.g); // the broom had what lay in the open
+#endif
 	col = mix(col, col * vec3(0.34, 0.29, 0.24) + vec3(0.004, 0.003, 0.002), shut * 0.85); r = mix(r, 0.92, shut * 0.8); me *= 1.0 - shut * 0.7;
 	float ledge = smoothstep(0.75, 0.97, way.y) * dirty * (1.0 - walked) * clamp(0.25 + far.b * 0.7 + m.g * 0.4 - m.r * 0.3, 0.0, 1.0);
 #if defined(OUTSIDE) || defined(SEWN)
@@ -231,7 +234,7 @@ void fragment() {
 #endif
 #ifdef PLAN
 	{ // Somebody swept here. What is left is where the broom did not go: black along the foot of things, and a film of grey where nobody went.
-		float pack = smoothstep(0.26, 0.74, trod_.g + (near.b - 0.35) * 0.50 + (fine_.b - 0.35) * 0.25 + m.g * 0.12); ledge *= 0.22 * (1.0 - thin) * (1.0 - pack);
+		float pack = smoothstep(0.26, 0.74, trod_.g + (near.b - 0.35) * 0.50 + (fine_.b - 0.35) * 0.25 + m.g * 0.12); ledge = 0.13 * dirty * smoothstep(0.75, 0.97, way.y) * (1.0 - smoothstep(0.04, 0.35, trod_.r)) * (1.0 - pack) * mix(0.85, 1.15, fine_.a);
 		col = mix(col, vec3(0.019, 0.0165, 0.0135) * mix(0.7, 1.5, fine_.a), pack * 0.85); r = mix(r, 0.92, pack); me *= 1.0 - pack; }
 #endif
 #if defined(SHAFT) || defined(RING)

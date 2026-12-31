@@ -24,18 +24,28 @@ KICK = 0.17
 X, Z, BARS, PEN = 7.0, 8.0, 2.0, 3.0
 
 
+def proud(p, first, o):
+    """What was drawn since there were `first` faces stands on something and has no back: it faces away from o, for from so few faces nobody can guess."""
+    p.bm.faces.ensure_lookup_table()
+    for f in p.bm.faces[first:]:
+        c = f.calc_center_median()
+        p.inward.append((f, c * 2 - o))
+
+
 def dot(p, w, r=0.008, mat="wh_bolt"):
     """One flush screw, of next to nothing, for what needs hundreds."""
-    c = w @ at(0, 0, 0, 0, FACE)
+    c, first = w @ at(0, 0, 0, 0, FACE), len(p.bm.faces)
     p.lathe("shadow", c, [(r * 1.75, 0.0004), (r, 0.0004)], 8)
     p.lathe(mat, c, [(r, 0.0004), (r * 0.86, 0.0026), (0, 0.0034)], 8)
+    proud(p, first, w @ Vector((0, 0, -r)))
 
 
 def head(p, w, r=0.013, mat="wh_bolt"):
     """The six sides of a bolt's head on its washer, facing out: twenty-odd triangles."""
-    c = w @ at(0, 0, 0, 0, FACE)
+    c, first = w @ at(0, 0, 0, 0, FACE), len(p.bm.faces)
     p.lathe(mat, c, [(r * 1.75, 0), (r * 1.75, r * 0.25), (r * 1.0, r * 0.25)], 10)
     p.lathe(mat, c, [(r, r * 0.25), (r, r * 0.95), (0, r * 1.0)], 6)
+    proud(p, first, w @ Vector((0, 0, -r)))
 
 
 def rnd(x, y, seed):
@@ -105,7 +115,11 @@ def backing(p, w, x0, x1, y0, y1, mat="wh_back", z=-DEEP, cell=0.25, seed=1):
     """The plate that holds the air, seen between things: pulled in a little between its welds."""
     nx, ny, slot = max(1, round((x1 - x0) / cell)), max(1, round((y1 - y0) / cell)), p._slot(mat)
     rows = [[(x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny) for i in range(nx + 1)] for j in range(ny + 1)]
-    vs = [[p.bm.verts.new(w @ Vector((x, y, z + 0.007 * rnd(x * 0.9, y * 0.9, seed) - 0.006 * abs(math.sin(math.pi * (x + 1) / 2)) ** 0.7))) for x, y in row] for row in rows]
+    bays = max(1, round((x1 - x0) / 2))
+
+    def rim(x, y):  # true where it is welded, so that it meets the next plate
+        return max(0.0, min(1.0, min(x - x0, x1 - x, y - y0, y1 - y) / 0.3))
+    vs = [[p.bm.verts.new(w @ Vector((x, y, z + 0.007 * rnd(x * 0.9, y * 0.9, seed) * rim(x, y) - 0.006 * abs(math.sin(math.pi * bays * (x - x0) / (x1 - x0))) ** 0.7))) for x, y in row] for row in rows]
     for j in range(ny):
         for i in range(nx):
             q = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))
@@ -130,8 +144,6 @@ def stringer(p, w, x0, x1, y, mat="wh_frame", deep=DEEP):
     """A light angle from frame to frame, let into both."""
     p.box(mat, w @ at((x0 + x1) / 2, y, -0.022), (x1 - x0 - 0.124, 0.050, 0.009), 0.002)
     p.box(mat, w @ at((x0 + x1) / 2, y + 0.021, -deep / 2 - 0.022), (x1 - x0 - 0.016, 0.008, deep - 0.008), 0)
-    for s, x in ((1, x0), (-1, x1)):
-        skin(p, mat, [[w @ Vector((x + s * a, y + 0.0165 - h, -deep + b)) for a, b in ((0.006, 0), (0.14, 0), (0.006, 0.10))] for h in (0.0, 0.008)])
 
 
 # --- to tie things to -------------------------------------------------------------------------------------------
@@ -252,10 +264,7 @@ def batten(p, w, x0, x1, y, seed, chew=0.4, mat="wh_batten", high=0.150, front=0
     skin(p, mat, rings)
     for x in (x0 + 0.075, x1 - 0.075):
         for s in (-1, 1):
-            r = 0.0105
-            v = w @ at(x, y + math.tan(math.radians(turn)) * (x - (x0 + x1) / 2) + s * 0.040, front - 0.0045, 0, FACE)
-            p.lathe("shadow", v, [(r * 2.1, 0.0052), (r * 1.2, 0.0052)], 9)
-            p.lathe("wh_bolt", v, [(r * 1.2, 0.0054), (r * 0.5, 0.0062), (0, 0.0050)], 8)
+            dot(p, w @ at(x, y + math.tan(math.radians(turn)) * (x - (x0 + x1) / 2) + s * 0.040, front + 0.0006), 0.0125)
 
 
 def battens(p, w, x0, x1, seed, chew=0.4, new=(), out=(), loose=None):
@@ -351,7 +360,7 @@ def number(p, w, x, n):
 
 def stow(p, w, x0, x1, seed, rails=(2.78, 3.92), out=()):
     """Above the lining, as high as anybody stacked: plate between the frames, the rails across them, light angles between."""
-    backing(p, w, x0, x1, LINED - 0.02, STOWED + 0.02, "wh_back", -DEEP, 0.30, seed)
+    backing(p, w, x0, x1, LINED - 0.02, STOWED, "wh_back", -DEEP, 0.40, seed)
 
 
 # --- the shaker ----------------------------------------------------------------------------------------------------

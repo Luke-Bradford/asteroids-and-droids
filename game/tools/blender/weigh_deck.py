@@ -13,7 +13,7 @@ import fit  # noqa: E402
 from fit import mark  # noqa: E402
 from parts import rounded, up  # noqa: E402
 from shapes import at  # noqa: E402
-from weigh_walls import band, holed  # noqa: E402
+from weigh_walls import band, holed, proud  # noqa: E402
 
 X, Z, G, BARS = 7.0, 8.0, 5.0, 2.0
 PANS = [(-2.2, -1.6), (-0.4, 5.4)]
@@ -38,8 +38,10 @@ def cut_out(rects, hole):
 
 def flat_head(p, w, r=0.013, mat="wh_bolt"):
     """A sunk screw in a floor, facing +y: its cup and its head."""
+    first = len(p.bm.faces)
     p.lathe("shadow", w, [(r * 1.40, 0.0005), (r * 0.98, 0.0005)], 8)
     p.lathe(mat, w, [(r * 0.98, 0.0008), (0, 0.0006)], 8)
+    proud(p, first, w @ Vector((0, -r, 0)))
 
 
 def plates(p, rects, y, seed, mat="wh_deck"):
