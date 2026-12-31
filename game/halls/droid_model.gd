@@ -50,6 +50,15 @@ static func lend(hall: Hall, name: String, called: String) -> void:
 	if _worn.has(name): (_worn[name] as Fitted).also(called, name); hall.dressed[called] = _worn[name]
 
 
+## No two of the player's kind of fingers are alike: which link each of a hand's three has, and which end those and its thumb. Right, then left.
+const ENDS: Array = [["", "Long", "New", "Cut"], ["Cut", "Long", "", "New"]]
+const LINKS: Array = [["Worn", "Bare", ""], ["", "Worn", "Bare"]]
+## The piece for finger `k`'s first bone or its end, or the common one where no other has been drawn.
+static func bone(k: int, end: bool, right: bool) -> String:
+	var own := "M1_Tip" + str(ENDS[0 if right else 1][k]) if end else "M1_FingerThumb" if k == 3 else "M1_Finger" + str(LINKS[0 if right else 1][k])
+	return own if _pieces.has(own) else "M1_Tip" if end else "M1_Finger"
+
+
 ## One painted piece, not yet put anywhere. Lit surfaces are noted in `lit` as [piece, surface, lamp].
 static func piece(name: String, filth := 0.45, lit: Array[Array] = [], led: Array[String] = []) -> MeshInstance3D: return painted(_pieces[name], name, filth, lit, _worn.get(name), led)
 
@@ -96,26 +105,46 @@ func _part(name: String, on: Node3D, at := Vector3.ZERO, flip := false) -> MeshI
 	if flip: m.scale.x = -1.0
 	# Four legs, six wheels, two arms: each was knocked in places of its own.
 	_alike[name] = _alike.get(name, -1) + 1; if _worn.has(name) and _alike[name] > 0: m.set_instance_shader_parameter("which", float((absi(hash(name)) + _alike[name] * 37) % 97))
-	for l in lives: if _pieces.has(name + "_" + l): m.add_child(piece(name + "_" + l, 0.45, _lit, lives))
+	for l in lives:
+		if not _pieces.has(name + "_" + l): continue
+		var o := piece(name + "_" + l, 0.45, _lit, lives); m.add_child(o)
+		if name == "M1_Shin": o.rotation.y = _alike[name] * 1.9  # no two of its slippers were tied alike
 	on.add_child(m); return m
 
 
 func _repair() -> void:
-	var body := Node3D.new(); body.name = "Body"; body.position.y = 0.615; add_child(body); _part("M1_Body", body); head = _part("M1_Head", body, Vector3(0.0, 0.18, -0.42)); _name("M-1", body, Vector3(-0.2235, 0.075, 0.10), -90, 0.05)
+	var body := Node3D.new(); body.name = "Body"; body.position.y = 0.615; add_child(body); _part("M1_Body", body); head = _part("M1_Head", body, Vector3(0.0, 0.18, -0.42)); _name("M-1", body, Vector3(-0.2235, 0.075, 0.10), -90, 0.05, Color(0.035, 0.036, 0.037, 0.88))
 	for z: float in [-0.40, 0.40]:
 		for s: float in [-1.0, 1.0]:
 			var l := "" if s > 0.0 else "L"; var hip := Node3D.new(); hip.position = Vector3(s * 0.17, -0.03, z); body.add_child(hip); _part("M1_Hip" + l, hip, Vector3(s * 0.05, 0, 0))
-			var thigh := Node3D.new(); thigh.position = Vector3(s * 0.20, 0, 0); hip.add_child(thigh); _part("M1_Thigh" + l, thigh)
+			var thigh := Node3D.new(); thigh.position = Vector3(s * 0.20, 0, 0); hip.add_child(thigh); _part("M1_Thigh" + l, thigh); if _pieces.has("M1_Guard%d" % legs.size()): _part("M1_Guard%d" % legs.size(), thigh)
 			var shin := Node3D.new(); shin.position = Vector3(0, -0.30, 0); thigh.add_child(shin); _part("M1_Shin", shin)
 			legs.append({"hip": hip, "thigh": thigh, "shin": shin, "front": z < 0})
+			var d := Decal.new(); d.texture_albedo = _under(); d.size = Vector3(0.155, 0.10, 0.155); d.normal_fade = 0.7; d.upper_fade = 0.02; d.lower_fade = 0.6; d.cull_mask = 1; d.distance_fade_enabled = true; d.distance_fade_begin = 16.0; d.distance_fade_length = 5.0; add_child(d); _shades.append(d)
 	# The same arms the player sees, a little smaller.
 	for s: float in [-1.0, 1.0]:
 		var l := "" if s > 0.0 else "L"; var upper := Node3D.new(); upper.position = Vector3(s * 0.155, 0.03, -0.52); upper.scale = Vector3.ONE * 0.86; body.add_child(upper); _part("M1_Arm" + l, upper); var fore := Node3D.new(); fore.position = Vector3(0, 0, -MillArms.UPPER); upper.add_child(fore)
-		_part("M1_Fore" + l, fore); _part("M1_Ram1", fore, Vector3(0, 0, -0.02)); _part("M1_Collar" + l, fore, Vector3(0, 0, -0.318)); _part("M1_Wrist", fore, Vector3(0, 0, -0.328)); var palm := Node3D.new(); palm.position = Vector3(0, 0, -MillArms.FORE); palm.rotation = Vector3(-0.5, 0, s * -1.1); fore.add_child(palm); _part("M1_Palm" + l, palm); arms.append({"upper": upper, "fore": fore, "palm": palm})
+		_part("M1_Fore" + l, fore); _part("M1_Ram1", fore, Vector3(0, 0, -0.02)); _part("M1_Collar" + l, fore, Vector3(0, 0, -0.318)); _part("M1_Wrist", fore, Vector3(0, 0, -0.328)); if _pieces.has("M1_Hose" + l): _part("M1_Hose" + l, fore)
+		var palm := Node3D.new(); palm.position = Vector3(0, 0, -MillArms.FORE); palm.rotation = Vector3(-0.5, 0, s * -1.1); fore.add_child(palm); _part("M1_Palm" + l, palm); arms.append({"upper": upper, "fore": fore, "palm": palm})
 		for k in MillArms.FINGERS:
 			var bones := MillArms.finger(k, 0.45); var flip := Basis.from_scale(Vector3(s, 1, 1))
-			for b in 2: _part(["M1_Finger", "M1_Tip"][b], palm).transform = Transform3D(flip * bones[b].basis * flip, flip * bones[b].origin)
+			for b in 2: _part(bone(k, b == 1, s > 0.0), palm).transform = Transform3D(flip * bones[b].basis * flip, flip * bones[b].origin)
 	pose(0.0, 0.0)
+
+
+## The dark where a foot presses on the floor, as MillItem has it under what lies there: no lamp is near enough to draw it.
+static var _dim: Texture2D
+var _shades: Array[Decal] = []
+static func _under() -> Texture2D:
+	if _dim == null:
+		var g := GradientTexture2D.new(); g.width = 64; g.height = 64; g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(0.5, 0.5); g.fill_to = Vector2(1.0, 0.5); g.gradient = Gradient.new()
+		g.gradient.offsets = PackedFloat32Array([0.0, 0.42, 1.0]); g.gradient.colors = PackedColorArray([Color(0.004, 0.004, 0.005, 0.9), Color(0.004, 0.004, 0.005, 0.85), Color(0.004, 0.004, 0.005, 0.0)]); _dim = g
+	return _dim
+
+
+func _process(_dt: float) -> void:
+	for k in _shades.size():
+		var foot := global_transform.affine_inverse() * ((legs[k].shin as Node3D).global_transform * Vector3(0, -0.38, 0)); _shades[k].position = Vector3(foot.x, 0.0, foot.z); _shades[k].modulate.a = 1.0 - smoothstep(0.04, 0.12, foot.y)
 
 
 # --- the hauler --------------------------------------------------------------------------------
@@ -199,8 +228,8 @@ func body_lamps(on: bool) -> void: light(on, _body, "beam")
 func tail_lamps(on: bool) -> void: light(on, gate, "lamp")
 
 
-func _name(text: String, on: Node3D, at: Vector3, yaw: float, high: float) -> void:
-	var l := Label3D.new(); l.text = text; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 96; l.pixel_size = high / 96.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.80, 0.78, 0.70, 0.9); l.double_sided = false; l.position = at; l.rotation_degrees.y = yaw; on.add_child(l)
+func _name(text: String, on: Node3D, at: Vector3, yaw: float, high: float, hue := Color(0.80, 0.78, 0.70, 0.9)) -> void:
+	var l := Label3D.new(); l.text = text; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 96; l.pixel_size = high / 96.0; l.shaded = true; l.outline_size = 0; l.modulate = hue; l.double_sided = false; l.position = at; l.rotation_degrees.y = yaw; on.add_child(l)
 
 
 ## Eyes and lamps open, or shut.

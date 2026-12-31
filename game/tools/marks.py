@@ -2887,9 +2887,97 @@ def sock():
         yield f"tread{k}", trodden(60 + k)
 
 
+def knocked(seed, w=704, h=132, dots=11):
+    """Along the top of it a sheet's edge that is knocked on everything: paint off in shell-shaped chips, a rim of primer round the steel, most at
+    the corners. `dots` to the millimetre."""
+    q = random.Random(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    rag = (noise(w, h, 26, 3) - 0.5) * 1.1 + (noise(w, h, 7, 2) - 0.5) * 0.7
+    deep = np.full((h, w), 99.0, np.float32)
+    for _ in range(46):
+        a = q.random()
+        cx = w * (0.10 * q.random() ** 1.5 if a < 0.32 else 1 - 0.16 * q.random() ** 1.3 if a < 0.72 else q.random())
+        r = q.uniform(0.7, 2.6) * dots * (1.3 if a < 0.72 else 0.9)
+        deep = np.minimum(deep, np.hypot((x - cx) / (r * q.uniform(1.0, 1.9)), (y - q.uniform(-0.3, 0.5) * r) / r))
+    for _ in range(12):  # and here and there one that something flying did
+        r = q.uniform(0.3, 0.8) * dots
+        deep = np.minimum(deep, np.hypot((x - q.uniform(0.05, 0.95) * w) / (r * q.uniform(1, 2)), (y - q.uniform(0.2, 0.85) * h) / r))
+    deep = deep + rag * 0.55
+    steel, primer = np.clip((0.86 - deep) * 9, 0, 1), np.clip((1.06 - deep) * 9, 0, 1)
+    tone = 0.75 + 0.5 * noise(w, h, 14, 3)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = (np.array((104, 103, 100)) * tone[..., None]) * steel[..., None] + np.array((52, 38, 30)) * (1 - steel)[..., None]
+    img[..., 3] = np.maximum(primer * 0.95, np.clip(1 - y / h * 1.4, 0, 1) * 0.22 * noise(w, h, 60, 3)) * 255
+    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+    pen = ImageDraw.Draw(out)
+    for _ in range(16):  # what scraped along over it
+        a, b, long, turn = q.uniform(0.05, 0.9) * w, q.uniform(0.1, 0.8) * h, q.uniform(3, 12) * dots, q.gauss(1.4, 0.35)
+        pen.line([(a, b), (a + long * math.cos(turn), b + long * math.sin(turn))], fill=(112, 108, 98, q.randint(60, 150)), width=q.choice((1, 1, 2)))
+    return out
+
+
+def reached(img, seed):
+    """A letter on the back of a hand that is pushed into gaps: scraped along the way the hand goes in, most at the end that goes first."""
+    q, (w, h) = random.Random(seed), img.size
+    gone_ = Image.new("L", (w, h), 0)
+    pen = ImageDraw.Draw(gone_)
+    for _ in range(34):
+        a, b, long, lean = q.gauss(0.62, 0.22) * w, h * q.random() ** 1.7 * 0.8, h * q.uniform(0.05, 0.42), q.gauss(0.0, 0.05)
+        pen.line([(a, b), (a + long * lean, b + long)], fill=q.randint(120, 255), width=q.choice((1, 1, 2, 2, 3, 5)))
+    rag = noise(w, h, 9, 3)
+    keep = 1 - np.clip(np.asarray(gone_.filter(ImageFilter.GaussianBlur(0.7)), np.float32) / 255 * (0.5 + rag), 0, 1)
+    y = np.mgrid[0:h, 0:w][0] / h
+    keep *= np.clip((noise(w, h, 24, 3) - (0.50 - y * 1.6)) * 12, 0, 1)
+    out = img.copy()
+    out.putalpha(Image.fromarray((np.asarray(img.getchannel("A"), np.float32) * keep).astype(np.uint8)))
+    return out
+
+
+def half_a_word(lines, size, turn, aside, w=480, h=432):
+    """What was on a plate before it was cut out: the middle of some words, as the saw happened to lie."""
+    big = words(lines, STENCIL, size, CREAM, gap=1.05, much=0.0, spread=3).rotate(turn, expand=True, resample=Image.BICUBIC)
+    x, y = big.width // 2 - w // 2 - aside, big.height // 2 - h // 2
+    return worn(big.crop((x, y, x + w, y + h)), 0.35)
+
+
+def laid_up(w=840, h=64, strands=6, turn=100):
+    """The strands of a cord, unrolled: dark between them, a thin line of shine on each. `turn`: how many dots along one goes once round."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = (y / h * strands + x / turn * strands) % 1.0
+    far = np.abs(t - 0.5) * 2
+    dark, shine = np.clip((far - 0.55) / 0.35, 0, 1) * 0.85, np.clip(1 - np.abs(t - 0.42) / 0.10, 0, 1) * (0.35 + 0.5 * noise(w, h, 40))
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.where((shine > dark)[..., None], (214, 206, 184), (18, 15, 11))
+    img[..., 3] = np.maximum(dark, shine) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
 def repair():
     """On M-1, and on the others of its make."""
     yield "load", plate(["60 KG"], CREAM, BLACK, 60, rim=False, much=0.2)
+    yield "hand_r", reached(words(["R"], STENCIL, tall(27, 11), (26, 27, 27), much=0.0, spread=3), 82)
+    yield "hand_l", reached(words(["L"], STENCIL, tall(27, 11), (26, 27, 27), much=0.0, spread=3), 76)
+    yield "lid_front", knocked(17)
+    yield "tally", fives(14, 560, 150)
+    yield "wire", laid_up()
+    yield "fore_front", knocked(29, 960, 160, 10)
+    yield "arm_no", worn(words(["R-60"], STENCIL, tall(15, 9), (26, 27, 27), much=0.0, spread=3), 0.12)
+    yield "half_word", half_a_word(["KEEP CLEAR", "OF THE DOOR"], 190, 11, 120)
+    yield "half_other", half_a_word(["BAY 41"], 330, -90, 0, 480, 360)
+    yield "fore_rub", gone(31, 620, 240, along=1.0)
+    yield "load_big", worn(words(["60 KG", "MAX"], STENCIL, 150, (26, 27, 27), middle=True, gap=0.95, much=0.0, spread=3), 0.15)
+    yield "lift", worn(words(["LIFT", "HERE"], STENCIL, 110, (26, 27, 27), middle=True, gap=0.95, much=0.0, spread=3), 0.08)
+    yield "half_long", half_a_word(["DECK 12 PUMPS"], 300, 0, 60, 560, 270)
+    yield "feed", worn(words(["28 V"], STENCIL, 90, CREAM, much=0.0, spread=2), 0.1)
+    yield "lip", knocked(53, 900, 90, 6)
+    yield "maker", plate(["SIGHT 3", "NO. 0417"], CREAM, BLACK, 46, much=0.25)
+    yield "guard", gone(77, 420, 640, bare=0.5, along=0.2)
+    yield "small_hands", small_hands(6)
+    yield "runs", ran_down(12)
+    yield "splash", thrown_up(9)
+    yield "lift_b", worn(words(["LIFT", "HERE"], STENCIL, 110, (26, 27, 27), middle=True, gap=0.95, much=0.0, spread=3), 0.16, 60)
+    yield "row_a", screw_row(3, (2,))
+    yield "row_b", screw_row(4, ())
 
 
 def pin_grease(seed, w=520, h=460, run=0.5):
@@ -3007,6 +3095,84 @@ def gone(seed, w, h, bare=0.55, grease=0.42, along=0.0, many=26, tone=(116, 115,
     img[..., :3] = ground + (np.array(tone) * (0.84 + 0.18 * noise(w, h, 40, 3) + 0.10 * cut)[..., None] - ground) * np.clip(metal, 0, 1)[..., None]
     img[..., 3] = much * np.clip(np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / 12, 0, 1) * 255
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def ran_down(seed, w=260, h=420):
+    """What came out from under a thing: water with dust and old oil in it, thickest where it left it and dry before it got to the bottom."""
+    q = np.random.default_rng(seed)
+    much, y, x = np.zeros((h, w), np.float32), *np.mgrid[0:h, 0:w].astype(np.float32)
+    for _ in range(13):
+        at, wide, long, top = q.uniform(0.12, 0.88) * w, q.uniform(2.0, 11.0), q.uniform(0.25, 0.98) * h, q.uniform(0, 0.05) * h
+        way = at + 5 * np.sin(y / q.uniform(40, 90) + q.uniform(0, 6))
+        down = np.clip((y - top) / long, 0, 1)
+        much = np.maximum(much, np.exp(-((x - way) / (wide * (1.1 - 0.5 * down))) ** 2) * (1 - down) ** 0.7 * (y > top) * q.uniform(0.35, 0.95))
+    seam = np.exp(-y / (0.10 * h)) * (0.4 + noise(w, h, 60, 3) * 0.7)
+    much = np.maximum(much, seam) * (0.55 + 0.6 * noise(w, h, 12, 3)) * np.clip(np.minimum(x, w - 1 - x) / 40, 0, 1) * np.clip(y / 5, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((36, 30, 23))
+    img[..., 3] = np.clip(much, 0, 1) * 240
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def thrown_up(seed, w=560, h=190):
+    """What feet throw up against the bottom of a thing: grey mud that dried, thick along the edge, in lobes above it, and single drops above those."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    up = 1 - y / h  # none at the bottom, one at the top
+    reach = 0.22 + 0.75 * noise(w, 1, 90, 4) ** 1.3 * np.ones((h, 1))
+    much = np.clip((reach - up + (noise(w, h, 22, 3) - 0.5) * 0.5) * 2.4, 0, 1) * (0.35 + 0.75 * noise(w, h, 9, 3))
+    for _ in range(150):
+        cx, high, r = q.uniform(0.03, 0.97) * w, q.beta(1.4, 2.4), q.uniform(0.8, 3.4)
+        d = np.hypot(x - cx, (y - (1 - high) * h) / q.uniform(1.0, 1.7))
+        much = np.maximum(much, np.clip((r - d) * 0.9, 0, 1) * q.uniform(0.5, 0.95))
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((62, 55, 45)) * (0.8 + 0.4 * noise(w, h, 30, 3))[..., None]
+    img[..., 3] = np.clip(much, 0, 1) * np.clip(np.minimum(x, w - 1 - x) / 50, 0, 1) * np.clip(y / 6, 0, 1) * 225
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def screw_row(seed, lost, n=6, w=900, h=36):
+    """Small screws along the edge of a cover, `n` of them to 220 mm, too small to be worth drawing any other way: a dark ring, a head, the slot that
+    a key goes in. `lost`: holes."""
+    q = random.Random(seed)
+    k4 = 4
+    img = Image.new("RGBA", (w * k4, h * k4), (30, 28, 25, 0))
+    d = ImageDraw.Draw(img)
+    for k in range(n):
+        x, y, r = ((k + 0.5) * w / n + q.uniform(-3, 3)) * k4, (h / 2 + q.uniform(-1, 1)) * k4, 12.5 * k4
+        for e in range(5, 0, -1):
+            d.ellipse([x - r - e * k4, y - r - e * k4, x + r + e * k4, y + r + e * k4], fill=(34, 30, 25, 30 + 28 * (6 - e)))
+        if k in lost:
+            d.ellipse([x - r * 0.8, y - r * 0.8, x + r * 0.8, y + r * 0.8], fill=(8, 8, 8, 255))
+            continue
+        t = q.choice((118, 126, 96, 84))
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(t, t - 2, t - 7, 255))
+        d.ellipse([x - r * 0.8, y - r * 0.8, x + r * 0.8, y + r * 0.8], fill=(t + 16, t + 14, t + 8, 255))
+        a = q.uniform(0, 1)
+        d.polygon([(x + r * 0.45 * math.cos(a + i * math.tau / 6), y + r * 0.45 * math.sin(a + i * math.tau / 6)) for i in range(6)], fill=(10, 10, 10, 255))
+    return img.resize((w, h), Image.LANCZOS)
+
+
+def small_hands(seed, w=480, h=480):
+    """Where somebody not yet a metre tall held on, twice, with jam on."""
+    q = random.Random(seed)
+    img = Image.new("L", (w, h), 0)
+    for cx, cy, lean, much in ((180, 290, -14, 205), (330, 260, 16, 150)):
+        one = Image.new("L", (w, h), 0)
+        d = ImageDraw.Draw(one)
+        d.ellipse([cx - 58, cy - 20, cx + 56, cy + 84], fill=much)
+        d.ellipse([cx - 30, cy + 8, cx + 30, cy + 58], fill=int(much * 0.6))  # the hollow of the palm touches least
+        for k, (x, long) in enumerate(((-46, 72), (-16, 96), (15, 92), (44, 70))):
+            tip = (cx + x * 1.35, cy - 10 - long)
+            d.line([(cx + x * 0.9, cy + 24), tip], fill=int(much * q.uniform(0.6, 0.95)), width=23)
+            d.ellipse([tip[0] - 13, tip[1] - 14, tip[0] + 13, tip[1] + 12], fill=much)
+        d.line([(cx + 50, cy + 46), (cx + 98, cy + 6)], fill=int(much * 0.8), width=24)
+        d.ellipse([cx + 86, cy - 8, cx + 112, cy + 18], fill=much)
+        img = ImageChops.lighter(img, one.rotate(lean, center=(cx, cy), resample=Image.Resampling.BICUBIC))
+    soft = np.asarray(img.filter(ImageFilter.GaussianBlur(3.2)), np.float32) / 255 * np.clip(noise(w, h, 40, 4) * 1.9 - 0.25, 0.15, 1)
+    out = Image.new("RGBA", (w, h), (70, 52, 38, 255))
+    out.putalpha(Image.fromarray(np.clip(soft * 215, 0, 255).astype(np.uint8)))
+    return out
 
 
 def fives(n, w=700, h=150):
@@ -3440,7 +3606,7 @@ SHEETS = {
     "landing": (landing, 2048, 2048),
     "sides": (sides, 2048, 2048),
     "mills": (mills, 2048, 2048),
-    "repair": (repair, 1024, 1024),
+    "repair": (repair, 2048, 2048),
     "hauler": (hauler, 2048, 2048),
     "climb": (climb, 1024, 512),
     "plant": (plant, 4096, 2048),
