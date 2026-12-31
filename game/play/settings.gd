@@ -24,7 +24,13 @@ var controls := Controls.new()
 static func load_or_new() -> Settings:
 	var s := Settings.new(); var f := ConfigFile.new()
 	if f.load(PATH) == OK: s.read(f)
+	else: s.quality = first(RenderingServer.get_video_adapter_type())
 	return s
+
+
+## What to begin with where nobody has chosen. High wants four and a half gigabytes of a graphics card, and graphics that are part of the processor have
+## no memory of their own. AutoTune steps down from there.
+static func first(kind: RenderingDevice.DeviceType) -> int: return 0 if kind in [RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_VIRTUAL_GPU, RenderingDevice.DEVICE_TYPE_CPU] else 2
 
 
 ## What was kept, as far as it makes sense.
