@@ -30,6 +30,9 @@ instance uniform vec2 swung = vec2(0.0);     // how far its hem has been pushed:
 varying float bent;
 const float HANGS = 2.36;
 #endif
+#ifdef CAST
+#include "res://kit/cast.gdshaderinc"
+#endif
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -299,6 +302,33 @@ void fragment() {
 		float to_boat = way.x; float on = lantern(pos, vec3(-abs(way.x), way.yz * sign(-way.x))); EMISSION = to_boat < 0.0 ? TEA * TEA * on * lets * LETS : TEA * col * on * 0.9;
 #endif
 	}
+#endif
+#ifdef CAST
+	{ vec3 here = pos - HALL; vec4 fine = textureGrad(age, at * 2.3 + own, dx * 2.3, dy * 2.3);
+		float iron = settled(here, nrm); if (told) { iron = texture(bloom, UV2).r; iron *= iron * 1.5; }
+		iron *= caught * (0.80 + 0.40 * far.b + 0.16 * (near.b - 0.35)) * (1.0 - 0.8 * shut * step(0.75, iron));
+		// It goes on brown, as thin metal does, then dull grey; where it lay thickest it has begun to come away in leaves, and the paint is there under it.
+		float thin = smoothstep(0.02, 0.26, iron); float more = smoothstep(0.18, 0.50, iron); float thick = smoothstep(0.46, 0.92, iron); float bare_ = lost * (1.0 - 0.7 * more);
+		vec3 was = col; float grain_ = mix(0.86, 1.14, light * 0.5);
+		col = mix(col, col * vec3(0.80, 0.64, 0.43), thin * 0.85); col = mix(col, vec3(0.074, 0.050, 0.033) * grain_, more * 0.88 * (1.0 - bare_)); col = mix(col, vec3(0.096, 0.093, 0.088) * grain_ * mix(0.75, 1.2, near.b), thick * 0.88 * (1.0 - bare_));
+		r = mix(r, 0.62 + 0.14 * near.b, more * (1.0 - bare_)); me = mix(me, 0.55, thick * (1.0 - bare_));
+		float edge = near.r * 0.60 + far.b * 0.55 + fine.b * 0.12 + (iron - 0.8) * 0.25; float off_leaf = smoothstep(0.655, 0.672, edge) * thick * (1.0 - floored); float curl_ = smoothstep(0.615, 0.655, edge) * thick * (1.0 - off_leaf) * (1.0 - floored);
+		col = mix(col, was * 0.80, off_leaf * 0.85); r = mix(r, 0.60, off_leaf); me *= 1.0 - off_leaf; col *= 1.0 + 0.55 * curl_;
+		if (floored > 0.0) {
+			vec3 went_ = texture(plan, (here.xz + vec2(14.0, 11.0)) / vec2(33.6, 22.0)).rgb; float flat_ = smoothstep(0.55, 0.9, nrm.y) * floored;
+			float ragged_ = (near.b - 0.35) * 0.55 + (fine.b - 0.35) * 0.45 + (far.b - 0.35) * 0.3;
+			float steel_ = smoothstep(0.36, 0.86, went_.r + ragged_) * flat_; float dull = smoothstep(0.02, 0.40, went_.r) * flat_;
+			col = mix(col, col * 1.35 + vec3(0.012), dull * 0.6); r = mix(r, r * 0.80, dull);
+			col = mix(col, vec3(0.165, 0.160, 0.150) * mix(0.8, 1.15, near.b), steel_ * 0.85); r = mix(r, 0.40 + 0.12 * fine.b, steel_); me = mix(me, 0.75, steel_);
+			float black_ = smoothstep(0.10, 0.60, went_.b + ragged_ * 0.5 * step(0.03, went_.b)) * flat_; col *= 1.0 - 0.72 * black_; col += vec3(0.055, 0.052, 0.048) * smoothstep(0.62, 0.85, went_.b) * flat_; r = mix(r, 0.80, black_);
+			float dust_ = smoothstep(0.16, 0.88, went_.g + ragged_ * 0.7) * flat_ * (1.0 - steel_); col = mix(col, vec3(0.142, 0.126, 0.102) * mix(0.8, 1.15, fine.b), dust_ * 0.72); r = mix(r, 0.96, dust_); me *= 1.0 - dust_ * 0.9;
+		}
+		if (raked > 0.0) {
+			float px_ = max(length(dFdx(here.xz)), length(dFdy(here.xz))); float keep = smoothstep(0.030, 0.008, px_); vec3 went_ = texture(plan, (here.xz + vec2(14.0, 11.0)) / vec2(33.6, 22.0)).rgb;
+			float still = smoothstep(0.30, 0.06, went_.r) * smoothstep(0.28, 0.44, far.b + (near.b - 0.35) * 0.35); float h = furrow(here.xz, near.b - 0.35); const float E = 0.006;
+			vec2 lean = vec2(furrow(here.xz + vec2(E, 0.0), near.b - 0.35) - h, furrow(here.xz + vec2(0.0, E), near.b - 0.35) - h) * 0.42 * still * keep;
+			NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz); col *= mix(1.0, 0.72 + 0.42 * h, still * keep); col = mix(col, vec3(0.030, 0.028, 0.026), smoothstep(0.55, 0.75, fine.r + near.g * 0.4) * 0.5); r = 0.97; me = 0.0;
+		} }
 #endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);

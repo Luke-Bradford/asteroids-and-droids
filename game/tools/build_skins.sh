@@ -11,7 +11,7 @@ work="$(cd "$work" && (pwd -W 2>/dev/null || pwd))"
 if [ -n "$3" ]; then blend tools/blender/bake.py -- "$work/$1.blend" "$2" "$3" "$here/assets/models/$1"; exit; fi
 [ -f assets/textures/crew_fleck/diff.jpg ] || python tools/fleck.py
 [ -f assets/textures/deck_tread/diff.jpg ] || python tools/rubble.py
-for room in ${1:-wheel_room landing loose sides mills decks seats fronts over lids boards carried repair hauler climb plant shaft melt dray mess aft berths quarters vault airlock ward sitter parasol_deck ward_shell parasol_left weigh_house forty_room sock}; do
+for room in ${1:-wheel_room landing loose sides mills decks seats fronts over lids boards carried repair hauler climb plant shaft melt casting dray mess aft berths quarters vault airlock ward sitter parasol_deck ward_shell parasol_left weigh_house forty_room sock}; do
 	blend "tools/blender/$room.py" -- "$work/$room.blend"
 	blend tools/blender/bake.py -- "$work/$room.blend" - glb "$here/assets/models/$room"
 	air="$(sed -n 's/^AIR = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"
@@ -25,5 +25,7 @@ for room in ${1:-wheel_room landing loose sides mills decks seats fronts over li
 		for what in $kinds; do blend tools/blender/bake.py -- "$work/$room.blend" "$page" "$what" "$here/assets/models/$room"; done
 		case " $cloth " in *" $page "*) blend tools/blender/bake.py -- "$work/$room.blend" "$page" folds "$here/assets/models/$room";; esac
 	done
+	# A line BLOOM says that iron has settled on it, all of it out of one pot.
+	if grep -q '^BLOOM' "tools/blender/$room.py"; then for page in $(sed -n '/^PAGES/,/^}/s/^ *"\([a-z0-9]*\)":.*/\1/p' "tools/blender/$room.py"); do blend tools/blender/bloom.py -- "$work/$room.blend" "$page" "$here/assets/models/$room"; done; fi
 	if [ -n "$air" ]; then for what in $light; do blend tools/blender/air.py -- "$work/$room.blend" "$what" "$here/assets/models/$room" $air; done; fi
 done

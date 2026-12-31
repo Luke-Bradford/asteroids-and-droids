@@ -27,13 +27,18 @@ GAME = Path(__file__).resolve().parents[2]
 LEAST = 0.0004  # what is dimmer than this everywhere is not kept
 
 
+def thrown(skin):
+    """What light finds there: `thrown`, where something has settled on the paint since."""
+    return skin.get("thrown", skin["colour"])
+
+
 def colour_of(stem, what, paints):
     if stem in SETS and table(stem).get(what):
-        return bake.SKINS[table(stem)[what]]["colour"]
+        return thrown(bake.SKINS[table(stem)[what]])
     if stem in DRESS["own"] and what not in DRESS["lamps"]:  # modelled for these skins, and names them itself
         now = bake.SKINS.get(DRESS["as"].get(what, what))
         if now:
-            return now["colour"]
+            return thrown(now)
     return paints.get(what, [0.1, 0.1, 0.1])
 
 

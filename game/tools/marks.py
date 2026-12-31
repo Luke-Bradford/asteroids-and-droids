@@ -3952,7 +3952,86 @@ def overhead():
     yield "halfout", words(["half out", "for mill 2", "clamp stays"], HAND, 86, chalk, much=0.12)
 
 
+def struck_out(seed, w=300, h=130):
+    """A number crossed through by whoever gave that sheet another."""
+    q, img = random.Random(seed), Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    a = words([str(q.randrange(11, 99))], STENCIL, 96, (58, 54, 47), much=0.55, spread=3)
+    img.alpha_composite(a, ((w - a.width) // 2, (h - a.height) // 2))
+    d = ImageDraw.Draw(img)
+    for k in range(2):
+        d.line([(18 + q.randrange(12), h * 0.62 - k * 22 + q.randrange(-6, 6)), (w - 20 - q.randrange(14), h * 0.42 - k * 18 + q.randrange(-6, 6))], fill=(34, 32, 29, 220), width=7)
+    return img
+
+
+def soles(seed, w=620, h=440):
+    """Boots in dry grit: each sole pressed down, darker for its shadow, with a rim pushed up round it."""
+    q, dark, pale = np.random.default_rng(seed), Image.new("L", (w, h), 0), Image.new("L", (w, h), 0)
+    for k in range(5):
+        cx, cy, turn = 80 + k * 112 + q.normal(0, 8), h / 2 + (62 if k % 2 else -62) + q.normal(0, 12), q.normal(0, 7)
+        one, rim = Image.new("L", (200, 200), 0), Image.new("L", (200, 200), 0)
+        for img, grow, v in ((rim, 7, 190), (one, 0, 235)):
+            d = ImageDraw.Draw(img)
+            d.rounded_rectangle((38 - grow, 66 - grow, 122 + grow, 124 + grow), 27 + grow, fill=v), d.rounded_rectangle((116 - grow, 72 - grow, 166 + grow, 120 + grow), 18 + grow, fill=v)
+        d = ImageDraw.Draw(one)
+        for i in range(8):  # cleats
+            d.rectangle((44 + i * 10, 68, 47 + i * 10, 122), fill=120)
+        dark.paste(255, (int(cx - 100), int(cy - 100)), one.rotate(turn, Image.BICUBIC)), pale.paste(255, (int(cx - 100), int(cy - 100)), rim.rotate(turn, Image.BICUBIC))
+    a, b = (np.asarray(i.filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255 for i in (dark, pale))
+    ragged = np.clip((noise(w, h, 26, 4) - 0.30) * 4, 0, 1)
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.where(a[..., None] > 0.35, np.array([62, 57, 49]), np.array([150, 142, 126]))
+    img[..., 3] = np.maximum(a * 0.62, np.clip(b - a, 0, 1) * 0.45) * ragged * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def keep_back(seed, w=1240, h=40):
+    """Four metres of a painted line on a floor that is walked over."""
+    img = Image.new("RGBA", (w, h), (*YELLOW, 255))
+    a = np.asarray(img).astype(np.float32)
+    n = noise(w, h, 70, 5) * 0.6 + noise(w, h, 9, 2) * 0.4 + np.linspace(0, 1, h)[:, None] * 0.0
+    gone = np.clip((np.roll(noise(w, h, 260, 2), seed * 97, 1) - 0.45) * 2.4, 0, 0.5)
+    a[..., 3] *= np.clip((n - 0.36 - gone) * 7, 0, 1) * 0.86
+    a[..., :3] *= (0.55 + 0.35 * noise(w, h, 60))[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def casting():
+    """What is written on the walls, the slips and the floor of the Pour: numbers, days, what to keep back from, and who hung what."""
+    ink, chalk = (48, 45, 40), (188, 186, 176)
+    for k in range(1, 97):
+        yield f"n{k}", words([str(k)], STENCIL, 96, ink, much=0.28 + 0.03 * (k % 9), spread=3)
+    for k in (1, 2):
+        yield f"struck{k}", struck_out(k + 5)
+    for k, n in ((1, 9), (2, 5), (3, 7)):
+        a = np.asarray(tally(n)).copy()
+        a[..., :3] = chalk
+        yield f"tally{k}", Image.fromarray(a).crop((0, 0, 60 + n * 66, 220))
+    yield "cooling", words(["2268 HOT till 14:00", "2269 leave it"], HAND, 74, chalk, much=0.35)
+    yield "off", words(["pipe behind here", "back Thurs. or ask Ro"], HAND, 74, chalk, much=0.3)
+    yield "frame", words(["LT 14-3 P"], STENCIL, 90, CREAM, much=0.45, spread=3)
+    yield "winchman", plate(["Look down the shaft before you wind", "Two rings: stop. One: up. Three: down"], CREAM, BLACK, 40, "HOIST", much=0.2)
+    yield "spares", words(["beaten + clean", "4 new ones, then no more"], HAND, 74, chalk, much=0.25)
+    yield "wayout", arrow("LADDER TO THE WALK", GREEN, WHITE, 52)
+    yield "dross", plate(["Knock spoons off HERE", "Not on the floor"], CREAM, BLACK, 42, None, much=0.25)
+    yield "rank", plate(["100 heats, then in the pot", "Chalk it when you put it back"], CREAM, BLACK, 42, "TROUGHS", much=0.18)
+    yield "trench", words(["TRENCH  LEADS UNDER"], STENCIL, 84, BLACK, much=0.4, spread=3)
+    yield "openpit", words(["OPEN PIT"], STENCIL, 150, BLACK, much=0.45, spread=4)
+    yield "standoff", words(["KEEP BACK", "WHILE IT RUNS"], STENCIL, 120, YELLOW, gap=1.05, much=0.55, spread=4)
+    yield "walkload", plate(["3 persons and 2 slips. No more"], CREAM, BLACK, 44, None, much=0.2)
+    yield "cross", words(["X"], HAND, 260, chalk, much=0.2)
+    yield "runout", words(["run-out 3 may", "Ade's boot"], HAND, 84, chalk, much=0.35)
+    for k, t in enumerate(("IIII IIII II  62", "88 last", "new apr", "41")):
+        yield f"cast{k + 1}", words([t], HAND, 80, chalk, much=0.25)
+    for k in (1, 2, 3):
+        yield f"line{k}", keep_back(k)
+    for k in (1, 2):
+        yield f"feet{k}", rubbed(k + 470).resize((400, 296), Image.LANCZOS)
+    for k in (1, 2):
+        yield f"trod{k}", soles(k + 60)
+
+
 SHEETS = {
+    "casting": (casting, 4096, 2048),
     "over": (overhead, 4096, 2048),
     "decks": (decks, 2048, 1024),
     "landing": (landing, 2048, 2048),
