@@ -164,6 +164,9 @@ def latches(p, x0, x1, y0, y1, seed, gone=(), open_=()):
         shell(p, "steel", c @ at(0, 0, 0.015), (0.088, 0.019, 0.011), 0.006, 0.002)
 
 
+SIDEWAYS = 0.10  # the pipe leaves such a box at the corner that is nearer the hall, or it would cross the holes in the web
+
+
 def switched(p, x, y, z, s, up_to, seed):
     """A box on a frame's web, the pipe its wires go up in, and the clips of that. `s`: which way it looks, along the wall."""
     w, q = at(x, y, z, s * 90), random.Random(seed)
@@ -175,12 +178,12 @@ def switched(p, x, y, z, s, up_to, seed):
     p.lathe("cast_dark", w @ at(0.0, 0.055, 0.148, 0, FACE), [(0.042, 0), (0.042, 0.010), (0.030, 0.014), (0.026, 0.034), (0, 0.036)], 18)
     p.box("mill_yellow", w @ at(0.0, 0.055, 0.187, 0, 0, 38), (0.016, 0.078, 0.014), 0.003)
     mark(p, w @ at(0.0, -0.085, 0.1485), "sheet_b", 0.07)
-    line = [w @ Vector((0.0, 0.18, 0.050)), w @ Vector((0.0, up_to - y, 0.050))]
+    line = [w @ Vector((-s * SIDEWAYS, 0.18, 0.050)), w @ Vector((-s * SIDEWAYS, up_to - y, 0.050))]
     p.tube("mill_pipe", line[0], line[1], 0.0165, 12)
-    p.lathe("cast_dark", w @ at(0.0, 0.178, 0.050), [(0.026, 0), (0.026, 0.030), (0.019, 0.036), (0.017, 0.050)], 12)
+    p.lathe("cast_dark", w @ at(-s * SIDEWAYS, 0.178, 0.050), [(0.026, 0), (0.026, 0.030), (0.019, 0.036), (0.017, 0.050)], 12)
     k = 0.42
     while k < up_to - y - 0.1:
-        c = w @ at(0.0, k + q.uniform(-0.03, 0.03), 0.0)
+        c = w @ at(-s * SIDEWAYS, k + q.uniform(-0.03, 0.03), 0.0)
         shell(p, "steel", c @ at(0, 0, 0.018), (0.090, 0.030, 0.036), 0.004, 0.002)
         shell(p, "steel", c @ at(0, 0, 0.069), (0.046, 0.030, 0.005), 0.004, 0.001)
         k += 0.78
@@ -691,7 +694,7 @@ def odd():
     lane(p, 7.36, 0.42, 9)
     quilt(p, at(), 1.0, 6.45, 1.70, 1.50, 141, tie=0.42, fallen=("tl", 0.62), mat="quilt_grey", fat=FAT, fine=1.35)
     mark(p, at(-0.98, 2.95, SHEET + 0.012), "cleared", 0.17)
-    switched(p, 3.984, 0.92, 1.38, -1, 7.30, 5)  # what stood here was switched from the frame beside it
+    switched(p, 3.984, 0.90, 1.03, -1, 7.30, 5)  # what stood here was switched from the frame beside it
     p.done()
 
     # 7. Being mended. The header is out from the middle on, two risers with it. A tower to reach it from, and the new length on its trestles.
