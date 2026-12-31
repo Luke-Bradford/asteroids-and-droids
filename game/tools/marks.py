@@ -1054,6 +1054,11 @@ def aft():
     yield "relined", beside(words(["RELINED"], STENCIL, 84, (62, 64, 62), much=0.3, spread=2), words(["half of it. No more board."], PEN, 104, (44, 48, 92), much=0.10))
     yield "net", plate(["Haul it tight", "before she turns"], YELLOW, BLACK, 40, "NET 2", much=0.24)
     yield "beam", words(["500 KG   ONE BLOCK"], STENCIL, 90, (58, 60, 60), much=0.4, spread=2)
+    # What whoever cut the boards wrote on them, and what is on every one of the cold plates, by which it was put back in its place.
+    for k, t in enumerate(("2.1 x 1.4", "this edge up", "last good one", "port 3, low")):
+        yield f"cut{k + 1}", words([t], PEN if k % 2 else HAND, 84, (62, 60, 58), much=0.18)
+    yield "plate1", beside(words(["A 6"], STENCIL, 90, (52, 54, 54), much=0.35, spread=2), words(["dry side out"], HAND, 60, (70, 72, 74), much=0.2))
+    yield "plate2", beside(words(["C 2"], STENCIL, 90, (52, 54, 54), much=0.45, spread=2), words(["bent, still good"], PEN, 74, (44, 48, 92), much=0.12))
 
 
 def tallied(w=900, h=640):
@@ -1077,19 +1082,52 @@ def tallied(w=900, h=640):
 
 
 def stood(seed, w=820, h=820):
-    """Where a block of ice stood on the floor for years: the square of it, darker, that nobody's boots came to; and round it, where it gave off and that
-    froze again, a white rim that feathers outward. Broken where the straps went under."""
+    """Where a block of ice stood for a passage, and what it stood on: a square of matting, glued and held by eight bolts, so that it should not slide. Somebody
+    had the matting up. What is left is its footprint: the floor under it is cleaner than about it, dirt lies in a line where its edge was, glue that was
+    combed on has come away with it in places and in others kept a skin of the rubber; and the holes, each with a bright ring where the washer turned."""
+    q = random.Random(seed)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    n, fine, slow = noise(w, h, 70), noise(w, h, 9, 3), noise(w, h, 260)
-    half = w * (0.33 + 0.05 * (slow - 0.5))
-    d = np.maximum(np.abs(x - w / 2 + (n - 0.5) * 60), np.abs(y - h / 2 + (n[::-1] - 0.5) * 60) * 1.08) - half  # out from its edge
-    rim = np.where(d > 0, np.exp(-d / (26 + 70 * slow)), np.exp(d / 9.0)) * np.clip((n - 0.30) * 4.0, 0, 1) * (0.45 + 0.9 * fine)
-    grime = np.clip(-d / 24, 0, 1) * (0.20 + 0.26 * np.clip(n * 1.6 - 0.3, 0, 1))
-    for at_, wide in ((0.36, 17), (0.67, 14)):  # the straps under it
-        rim *= 1 - 0.85 * (np.abs(x - w * at_ - seed % 7 * 4) < wide)
-    rim, edge = np.clip(rim, 0, 0.92), np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 60, 0, 1)
-    a = np.maximum(rim, grime) * edge
-    colour = np.where((rim > grime)[..., None], np.array((206, 212, 214), np.float32), np.array((66, 62, 54), np.float32))
+    n, fine, slow = noise(w, h, 90), noise(w, h, 7, 3), noise(w, h, 260)
+    half, up = w * 0.36, h * (0.33 + 0.03 * q.random())
+    wander = (n - 0.5) * 7 + (fine - 0.5) * 5
+    ex, ey = np.abs(x - w / 2) - half + wander, np.abs(y - h / 2) - up + wander.T[:h, :w]
+    out = np.maximum(ex, ey)  # how far out from its edge
+    inside = np.clip(-out / 2.5, 0, 1)
+    colour, a = np.zeros((h, w, 3), np.float32), np.zeros((h, w), np.float32)
+
+    def over(tone, much):
+        much = np.clip(much, 0, 1)
+        total = much + a * (1 - much)
+        colour[:] = np.where(total[..., None] > 1e-4, (np.array(tone, np.float32) * much[..., None] + colour * (a * (1 - much))[..., None]) / np.maximum(total, 1e-4)[..., None], tone)
+        a[:] = total
+    over((112, 108, 96), inside * (0.16 + 0.10 * slow))
+    # The glue, combed on in one sweep after another, no two quite the one way.
+    for k in range(3):
+        lean, y0 = q.uniform(-0.10, 0.10), h / 2 - up + (k + 0.5) * up * 2 / 3
+        band = np.clip((up / 3 * 0.92 - np.abs(y - y0 - (x - w / 2) * lean * 0.2)) / 3, 0, 1)
+        ridges = 0.5 + 0.5 * np.cos((y - (x - w / 2) * lean + 5 * np.sin(x / 90 + k)) * 6.283 / 9.5)
+        held = np.clip((noise(w, h, 330, 5) - 0.42) * 12, 0, 1) * np.clip((fine - 0.22) * 4, 0, 1)
+        over((98, 84, 58), inside * band * held * (0.12 + 0.50 * ridges))
+        rubber = np.clip((noise(w, h, 60, 3) - 0.68) * 14, 0, 1) * held
+        over((26, 26, 27), inside * band * rubber * 0.92)
+    # Along its edge what a broom could not reach; gone where the straps went under.
+    line = np.exp(-(out / 3.2) ** 2) * np.clip((n - 0.25) * 3.5, 0.10, 1) + 0.30 * np.exp(-np.maximum(out, 0) / 16) * (out > 0) * np.clip((slow - 0.3) * 2, 0, 1)
+    for at_ in (0.34, 0.68):
+        line *= 1 - 0.9 * (np.abs(x - w * at_) < 15)
+    over((34, 32, 28), line * 0.80)
+    # And the bolts, two to a side.
+    for sx in (-1, 1):
+        for t in (-0.78, 0.0, 0.78):
+            for cx, cy in ((w / 2 + sx * (half - 26), h / 2 + t * up), *(((w / 2 + sx * half * 0.42, h / 2 + t / 0.78 * (up - 26)),) if t else ())):
+                r = np.hypot(x - cx - q.uniform(-2, 2), y - cy - q.uniform(-2, 2))
+                over((150, 150, 146), np.clip(1 - np.abs(r - 9.0) / 3.2, 0, 1) * (0.35 + 0.6 * fine))
+                over((12, 12, 12), np.clip((6.0 - r) / 1.2, 0, 1) * 0.96)
+    # Where a bar was got under it: a few short bright scores at one corner, all one way.
+    for k in range(9):
+        cx, cy, long = w / 2 - half * q.uniform(0.35, 0.95), h / 2 + up * q.uniform(0.80, 1.04), q.uniform(20, 70)
+        u, v = (x - cx) * 0.94 + (y - cy) * 0.34, -(x - cx) * 0.34 + (y - cy) * 0.94
+        over((158, 154, 142), np.clip(1.4 - np.abs(v), 0, 1) * np.clip((long - np.abs(u)) / 14, 0, 1) * 0.8)
+    a *= np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 30, 0, 1)
     return Image.fromarray(np.dstack([colour, a * 255]).clip(0, 255).astype(np.uint8))
 
 

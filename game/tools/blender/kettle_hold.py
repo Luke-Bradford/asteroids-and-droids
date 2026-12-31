@@ -17,6 +17,7 @@ import random
 from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
+import fit
 import kettle_aft as old
 from dray import buckle, fine, long_, normals, ribbon, spots, sweep
 from fit import Raw, collar, lay_over, loom, mark, nut, quilt, run, tray
@@ -98,13 +99,29 @@ def boards(p, side, rect, across, up, seed, gone=(), loose=(), new=(), mat="hold
             if (i, j) in loose:  # one corner of it off its studs, and it has warped
                 q = c @ at(0.03, -0.05, 0.10, 3.2, -2.6, 2.2)
             shell(p, "hold_board_new" if (i, j) in new else mat, q, (a - 0.016, b - 0.016, 0.034), 0.018, 0.004)
-            nx, ny = max(2, round(a / 1.3)), max(2, round(b / 1.3))
+            nx, ny = max(2, round(a / 0.62)), max(2, round(b / 0.62))
             for k in range(nx):
                 for t in range(ny):
-                    if (k in (0, nx - 1) or t in (0, ny - 1)) and r.random() > 0.05:
+                    if (k in (0, nx - 1) or t in (0, ny - 1)) and (k * 7 + t * 5 + i * 3 + j + seed) % 23:
                         pin(p, q @ at((k / (nx - 1) - 0.5) * (a - 0.16), (t / (ny - 1) - 0.5) * (b - 0.16), 0.016, 0, FACE), 0.013)
+            used(p, q @ at(0, 0, 0.017), a, b, random.Random(seed * 991 + i * 37 + j))
     for x in xs[1:-1]:  # what they are nailed to shows in the joints
         p.box("hold_frame", m @ at(x - w / 2, 0, -0.065), (0.09, h, 0.03), 0.002)
+
+
+def used(p, m, w, h, r):
+    """What a board has had done to it, in what is left of its face: scraped by a corner of ice, scuffed by whoever pushed, written on by who cut it, and here
+    and there a strap of steel screwed over where it split."""
+    room = lambda name, high: ((w - high * fit.MARKS[name][4]) / 2 - 0.05, (h - high) / 2 - 0.05)
+    for name, high, odds in ((r.choice(("scrape1", "scrape2", "scrape3", "scrape4", "scrape5")), r.uniform(0.35, 0.75), 0.75), (r.choice(("scuff1", "scuff2")), r.uniform(0.30, 0.55), 0.45), (r.choice(("cut1", "cut2", "cut3", "cut4")), 0.17, 0.45)):
+        x, y = room(name, high)
+        if r.random() < odds and x > 0 and y > 0:
+            mark(p, m @ at(r.uniform(-x, x), r.uniform(-y, y), 0.0005), name, high, r.uniform(-9, 9) if name[:3] == "cut" else r.choice((0, 180)) + r.uniform(-14, 14), laid=True)
+    if r.random() < 0.40 and w > 1.0 and h > 1.0:
+        q = m @ at(r.uniform(-0.3, 0.3) * w, r.uniform(-0.3, 0.3) * h, 0.002, 0, 0, r.uniform(0, 180))
+        shell(p, "hold_track", q, (0.52, 0.055, 0.004), 0.010, 0.001)
+        for t in (-0.22, -0.07, 0.07, 0.22):
+            pin(p, q @ at(t, 0, 0.002, 0, FACE), 0.008)
 
 
 def studs(p, m, w, h, r, pitch=0.62):
