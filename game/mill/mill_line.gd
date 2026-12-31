@@ -28,7 +28,7 @@ var _hums := 0.0
 
 
 func setup(g: MillGame) -> void:
-	game = g; MillSolid.like(_put("Reel", MillReel.AT)); _put("Jib", MillReel.AT) # which is held as a line is, and not bumped into: who pushes off from it goes clear
+	game = g; MillSolid.like(_put("Reel", MillReel.AT)); _put("Jib", MillReel.AT); _put("LinePlate", MillReel.AT + Vector3(0.036, 1.36, 0)).rotation_degrees.y = -90.0 # which is held as a line is, and not bumped into: who pushes off from it goes clear
 	_drum = _put("Drum", MillReel.AT + DRUM, true); _foot = _put("Foot", MillReel.GRIP, true); _skin.shader = preload("res://mill/carried.gdshader"); _run.mesh = _tube(); _run.material_override = _skin; _run.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _run.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_run.custom_aabb = AABB(MillReel.EYE - Vector3.ONE * (MillReel.LONG + 6.0), Vector3.ONE * (MillReel.LONG + 6.0) * 2.0); add_child(_run)
 	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.62, 0.32); l.light_energy = 0.45; l.omni_range = 5.0; l.position = MillReel.EYE + Vector3(-0.5, 0.45, 0); l.light_specular = 0.2; add_child(l)

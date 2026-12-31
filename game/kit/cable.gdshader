@@ -18,6 +18,8 @@ uniform vec3 hue : source_color = vec3(0.25, 0.85, 1.0);
 varying float up;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float grain(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+// The same, but it meets itself after `round` steps across: nothing on a tube may have a seam.
+float grain_round(vec2 p, float round_) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = mod(i.x, round_); float b = mod(i.x + 1.0, round_); return mix(mix(hash(vec2(a, i.y)), hash(vec2(b, i.y)), f.x), mix(hash(vec2(a, i.y + 1.0)), hash(vec2(b, i.y + 1.0)), f.x), f.y); }
 void vertex() {
 	int i = clamp(int(UV.y), 0, count - 2); float t = UV.y - float(i);
 	vec3 b = points[i]; vec3 c = points[i + 1]; vec3 a = i > 0 ? points[i - 1] : b * 2.0 - c; vec3 d = i + 2 < count ? points[i + 2] : c * 2.0 - b;
@@ -28,15 +30,16 @@ void vertex() {
 }
 void fragment() {
 	float line_ = smoothstep(0.90, 0.95, abs(fract(UV.x + UV.y * 0.35) - 0.5) * 2.0);
-	float worn = grain(vec2(UV.x * 5.0, UV.y * 9.0)) * 0.6 + grain(vec2(UV.x * 16.0, UV.y * 55.0)) * 0.4;
+	// It has been dragged along, never across: long faint streaks, and places where it has lain in something.
+	float streak = grain_round(vec2(UV.x * 22.0, UV.y * 2.6), 22.0) * 0.6 + grain_round(vec2(UV.x * 48.0, UV.y * 7.0 + 31.0), 48.0) * 0.4; float lain = grain(vec2(UV.y * 0.8, 7.0)); float worn = mix(streak, lain, 0.35);
 	// Dust settles on the top of it and scuffs where it has been dragged.
-	float dust = smoothstep(0.35, 1.0, up) * smoothstep(0.35, 0.75, worn) * 0.55;
-	vec3 rubber = mix(vec3(0.018, 0.018, 0.020), vec3(0.036, 0.035, 0.034), worn);
+	float dust = smoothstep(0.35, 1.0, up) * smoothstep(0.30, 0.80, worn) * 0.45;
+	vec3 rubber = mix(vec3(0.021, 0.021, 0.023), vec3(0.032, 0.031, 0.030), worn);
 	ALBEDO = mix(mix(rubber, vec3(0.13, 0.115, 0.10), dust), vec3(0.09, 0.10, 0.11), line_ * (1.0 - dust * 0.6));
 	ROUGHNESS = mix(mix(0.50, 0.72, worn), 0.22, line_); SPECULAR = 0.42;
 	float pulse = pow(0.5 + 0.5 * cos((UV.y - run) * 6.2831853 / 0.9), 3.0);
 	// Too much through it: the jacket itself begins to glow, unevenly.
-	float glow = heat * heat * (0.35 + 0.65 * grain(vec2(UV.x * 2.0, UV.y * 6.0)));
+	float glow = heat * heat * (0.35 + 0.65 * grain_round(vec2(UV.x * 3.0, UV.y * 6.0), 3.0));
 	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	EMISSION = vec3(1.0, 0.10, 0.02) * glow * 1.6 + hue * line_ * live * (0.22 + amount * (0.5 + pulse * 3.2)) * (1.0 - dust * 0.5);
 }

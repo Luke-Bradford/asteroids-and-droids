@@ -24,6 +24,9 @@ const ROUND := {2: "PortWall", 5: "MouthWall"}
 const WORKING: Array[int] = [3, 4, 9]
 ## The sets of pieces with skins of their own: tools/build_dressed.sh.
 const SKINNED: Array[String] = ["mill_hall", "mill_props", "maw", "stations", "throat", "intake", "sled", "reel"]
+## What hands are laid on: tools/blender/boards.py draws what is fixed to the ship, carried.py what is loose. They take the place of older pieces of
+## the same name.
+const HANDS: Array[String] = ["boards", "carried"]
 ## Which piece goes in each bay. Written out by hand, so that no piece has its own kind beside it and no run comes round again.
 ## Walls 3 to 5 are 0 to 2 the other way about: 0 vessels, 1 pipes, 2 air plant. One bay was cleared (6), one was being mended (7, and 6 over it),
 ## and one is a store (8). Above, the same mains run through every bay, and what is on them differs: 0 and 3 a receiver, 1 a bellows, 2 a valve.
@@ -57,11 +60,20 @@ const REST := 0.014
 const CABIN := [Color(1.0, 0.76, 0.48), 1.0]
 
 
+## Whatever is loaded after the hall may bring old pieces under those names (the crew's lock has its own wheels): call this again after it.
+func hand_over() -> void: for f in _held: dress(f)
+
+
+var _held: Array[Fitted] = []
+
+
 func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * REST; _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
 	for n: String in ["landing", "loose", "sides", "mills"]: dress(Fitted.new(n, n))
+	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
+	hand_over()
 	pieces.Drift = pieces.Drift0; pieces.Spill = pieces.Spill0; _shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
 
 

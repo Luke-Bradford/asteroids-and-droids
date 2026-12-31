@@ -60,22 +60,55 @@ def shut_out(p, holes=()):
 
 
 def screen(p, x, y, z, w, h):
-    """A dark glass in a thick rolled frame, lying back. Its middle is at x, y, z."""
+    """A dark glass in a folded box with a lip of 20 mm, lying back. Its middle is at x, y, z."""
     q = at(x, y, z, 0, -LEAN)
-    pierced(p, "iron", q, rounded(w + 0.12, h + 0.12, 0.05), [rounded(w - 0.02, h - 0.02, 0.025)], 0.07, 0.02)
+    pierced(p, "iron", q @ at(0, 0, -0.040), rounded(w + 0.040, h + 0.040, 0.010, 3), [rounded(w - 0.004, h - 0.004, 0.006, 3)], 0.120, 0.002)
+    p.box("shadow", q @ at(0, 0, -0.030), (w + 0.010, h + 0.010, 0.020), 0)
     p.box("screen", q @ at(0, 0, -0.008), (w, h, 0.004), 0)
+    for s in (-1, 1):  # what holds the box to the desk
+        for y in (-h * 0.30, h * 0.30):
+            p.lathe("steel", q @ at(s * (w / 2 + 0.020), y, 0.004, 0, 0, -90 * s), [(0.0060, 0), (0.0060, 0.005), (0.0050, 0.006), (0, 0.006)], 6)
 
 
 def push(p, x, y, z):
-    """The switch: a worn red plunger in a deep guard."""
-    w = at(x, y, z, 0, FACE)
-    p.lathe("steel", w, [(0, -0.03), (0.115, -0.03), (0.115, 0.030), (0.100, 0.050), (0.082, 0.050), (0.076, 0.012), (0, 0.012)], 28)
-    p.lathe("red", w, [(0, 0), (0.062, 0), (0.062, 0.028), (0.052, 0.038), (0, 0.040)], 28)
+    """Where the palm plate goes. It is drawn in tools/blender/boards.py, which has letters, and mill/mill_map.gd puts it here."""
+    p.box("shadow", at(x, y, z), (0.180, 0.180, 0.002), 0)
 
 
-def socket_well(p, x, y, z, w):
-    shell(p, "iron", at(x, y, z), (w, 0.32, 0.07), 0.06, 0.022)
-    sunk(p, at(x, y, z + 0.035), [(sx * (w / 2 - 0.045), sy * 0.115) for sx in (-1, 1) for sy in (-1, 1)], 0.012)
+def front(p, x, y0, y1, z, half):
+    """The cover down the front of a desk, which comes off when its screws are out: a sheet with the dark of its gap round it. It stands 5 mm out."""
+    y, h = (y0 + y1) / 2, y1 - y0
+    for s in (-1, 1):  # four strips and not one sheet: dress.py throws away a face whose middle nobody can see
+        p.box("shadow", at(x + s * (half + 0.0015), y, z), (0.007, h - 0.004, 0.003), 0)
+        p.box("shadow", at(x, y + s * (h / 2 + 0.0015), z), (half * 2 + 0.010, 0.007, 0.003), 0)
+    p.box("hull", at(x, y, z + 0.0025), (half * 2, h, 0.005), 0.0014)  # its corners are square: rounded tighter than its rim is rolled, they fold over themselves
+    n = max(2, round(h / 0.21))
+    a, b = half - 0.017, h / 2 - 0.017
+    for u, v in [(s * a, -b + 2 * b * k / n) for s in (-1, 1) for k in range(n + 1)] + [(0, -b), (0, b)]:
+        w = at(x + u, y + v, z + 0.005, 0, FACE)
+        p.lathe("iron", w, [(0.0105, 0), (0.0105, 0.0008), (0, 0.0008)], 14)
+        p.lathe("steel", w, [(0.0075, 0.0008), (0.0075, 0.0070), (0.0064, 0.0081), (0, 0.0081)], 6)
+
+
+def socket_well(p, x, y, z, w, foot=0.0):
+    """A box of folded sheet, open below, and a conduit for each half of it down through a gland into what the desk stands on, whose top is at `foot`."""
+    p.box("iron", at(x, y, z), (w, 0.260, 0.070), 0.002)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.lathe("steel", at(x + sx * (w / 2 - 0.018), y + sy * 0.112, z + 0.035, 0, FACE), [(0.0075, 0), (0.0075, 0.007), (0.0064, 0.0081), (0, 0.0081)], 6)
+        c = x + sx * w * 0.24
+        top = y - 0.130
+        p.pipe("steel", [(c, top + 0.010, z + 0.014), (c, top * 0.62, z + 0.014), (c, top * 0.30, z + 0.014), (c, 0.0, z + 0.014)], 0.013, 0, 14)
+        g = at(c, foot, z + 0.014)
+        p.lathe("steel", g, [(0.0300, 0), (0.0300, 0.0035), (0.0225, 0.0045)], 18)
+        p.lathe("steel", g, [(0.0225, 0.0040), (0.0225, 0.0190), (0.0210, 0.0205), (0.0165, 0.0205)], 6)
+        p.lathe("steel", g, [(0.0165, 0.0200), (0.0165, 0.0290), (0.0130, 0.0310)], 14)
+        p.lathe("steel", at(c, top - 0.022, z + 0.014), [(0.013, 0), (0.0195, 0.002), (0.0195, 0.022), (0.013, 0.022)], 6)
+        for t in (0.28, 0.72):  # a saddle over it, a screw each side
+            p.lathe("steel", at(c, top * t, z + 0.014), [(0.0132, -0.009), (0.0155, -0.009), (0.0155, 0.009), (0.0132, 0.009)], 14)
+            for s in (-1, 1):
+                p.box("steel", at(c + s * 0.023, top * t, z + 0.0055), (0.020, 0.018, 0.003), 0)
+                p.lathe("steel", at(c + s * 0.025, top * t, z + 0.007, 0, FACE), [(0.0055, 0), (0.0055, 0.004), (0, 0.004)], 6)
 
 
 def shoulder(p, s):
@@ -179,9 +212,11 @@ def maw():
         p.lathe(vein, q, [(0.25, 0.02), (0, 0.02)], 22)
     # The right shoulder is where a hand comes. The left has the other socket, and a tally the crew scratched.
     screen(p, 2.94, 1.60, 2.70, 0.54, 0.42)
-    push(p, 2.94, 0.98, 2.90)
+    for s in (-1, 1):
+        front(p, s * 2.94, 0.285, 1.105, 2.90, 0.345)
+    push(p, 2.94, 0.98, 2.905)
     for s in (-1, 1):  # one to each side of the plates, so that no lead need cross it
-        socket_well(p, s * 2.94, 0.62, 2.90, 0.40)
+        socket_well(p, s * 2.94, 0.62, 2.90, 0.40, 0.26)
     q0, r_ = at(-2.94, 1.605, 2.678, 0, -LEAN), random.Random(3)
     shell(p, "bone", q0, (0.58, 0.62, 0.03), 0.04, 0.010)
     for row in range(5):
@@ -325,24 +360,6 @@ def veil():
 
 # --- the give --------------------------------------------------------------------------------
 
-def store_mark(p, q, kind):
-    """What a slot holds, by shape as well as colour, on a plate facing +z."""
-    shell(p, "iron", q, (0.30, 0.30, 0.03), 0.05, 0.010)
-    f = q @ at(0, 0, 0.020)
-    if kind == 0:
-        p.slab("bone", f, [(-0.08, -0.038), (0.08, -0.038), (0.053, 0.038), (-0.053, 0.038)], 0.010, 0.003)
-    elif kind == 1:
-        for r in (0.030, 0.064):
-            p.lathe("bone", f @ at(0, 0, 0, 0, FACE), [(r, -0.005), (r + 0.016, -0.005), (r + 0.016, 0.005), (r, 0.005)], 24)
-    elif kind == 2:
-        p.box("bone", f, (0.082, 0.082, 0.010), 0.003)
-        for k in (-1, 0, 1):
-            p.box("bone", f @ at(k * 0.028, 0, -0.001), (0.012, 0.132, 0.008), 0.002)
-            p.box("bone", f @ at(0, k * 0.028, -0.001), (0.132, 0.012, 0.008), 0.002)
-    else:
-        p.slab("bone", f, [(0.05 * math.cos(a), -0.018 + 0.05 * math.sin(a)) for a in [math.radians(-215 + k * 250 / 18) for k in range(19)]] + [(0.0, 0.08)], 0.010, 0.003)
-
-
 SLOTS = (-2.86, -2.14, 2.14, 2.86)
 
 
@@ -376,7 +393,8 @@ def give():
     # To the right, where you ask. To the left, a service hatch.
     p.slab("hull", at(1.52, 0, 0, 90), soften([(-2.02, 0.0), (-2.02, 0.22), (-2.12, 0.30), (-2.12, 1.20), (-1.92, 1.80), (-1.70, 1.90), (-1.70, 0.0)], 0.03), 0.64, 0.03)
     screen(p, 1.52, 1.47, 2.075, 0.46, 0.36)
-    push(p, 1.52, 1.00, 2.12)
+    front(p, 1.52, 0.335, 1.160, 2.12, 0.284)
+    push(p, 1.52, 1.00, 2.125)
     socket_well(p, 1.52, 0.60, 2.12, 0.54)
     armour(p, "hull", at(-1.52, 1.20, 1.95), 0.56, 1.90, 0.07, 0.10)
     louvres(p, at(-1.52, 0.75, 2.02), 0.36, 0.56, 5)
@@ -390,7 +408,6 @@ def give():
         for j in range(9):
             p.box("bone", at(x - 0.145 + (0 if j % 2 else 0.012), 1.40 + j * 0.365, 1.915), (0.030 if j % 2 else 0.054, 0.010, 0.003), 0)
         p.box(col, at(x, 1.03, 1.965), (0.44, 0.035, 0.04), 0.010)
-        store_mark(p, at(x, 0.80, 1.965), k)
         armour(p, "hull", at(x, 0.36, 1.95), 0.60, 0.44, 0.05, 0.08, False)
     # Overhead: the hull closes over it. A trunk of feed lines crosses behind a cut-away and is gone.
     armour(p, "hull", at(0, 6.30, 1.95), 3.70, 1.36, 0.14, 0.26)

@@ -54,8 +54,9 @@ def cards(spots, size):
     return ob, wide, n
 
 
-def walled_in(spots):
-    """Which spots are inside something: there, most ways one looks one sees the back of a face."""
+def walled_in(spots, outdoors=False):
+    """Which spots are inside something: there, most ways one looks one sees the back of a face. `outdoors`: and which are outside a hall that
+    stands in the open, where one sees the back of its wall and otherwise mostly nothing."""
     verts, faces = [], []
     for ob in bpy.data.objects:
         if ob.type == "MESH" and ob.name != "cards":
@@ -66,11 +67,12 @@ def walled_in(spots):
     ways = [Vector(w).normalized() for w in ((1, 0.1, 0.05), (-1, 0.05, 0.1), (0.1, 1, 0.05), (0.05, -1, 0.1), (0.1, 0.05, 1), (0.05, 0.1, -1))]
     out = np.zeros(len(spots), bool)
     for k, p in enumerate(to_blender(spots).tolist()):
-        back = 0
+        back = none = 0
         for w in ways:
             hit = tree.ray_cast(p, w)
+            none += hit[0] is None
             back += hit[0] is not None and hit[1].dot(w) > 0
-        out[k] = back >= 3
+        out[k] = back >= 3 or (outdoors and back >= 1 and back + none >= 4)
     return out
 
 
