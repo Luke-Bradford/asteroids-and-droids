@@ -126,11 +126,12 @@ func _machine(id: String) -> void:
 		if body.mesh.surface_get_material(k).resource_name == "screen":
 			var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.008, 0.02, 0.026); glass.roughness = 0.12; body.set_surface_override_material(k, glass); (hall._of("m_" + id).lamps as Array).assign((hall._of("m_" + id).lamps as Array).filter(func(e: Array) -> bool: return e[2] != "screen"))
 	if m.has("part"):
-		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p; var ring := hall.put("SocketRing", MillMap.place(id, m.slot), m.yaw, true); ring.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; ring.set_surface_override_material(0, _ring(Color(1.0, 0.55, 0.08), 5.0)); slots[id] = ring
+		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p; var ring := hall.put("SlotRing" if hall.pieces.has("SlotRing") else "SocketRing", MillMap.place(id, m.slot), m.yaw, true); ring.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; ring.set_surface_override_material(0, _ring(Color(1.0, 0.55, 0.08), 5.0)); slots[id] = ring
 
 
 func _port(id: String, k: int) -> void:
-	var t := MillMap.port(id, k); var s := hall.put("Socket", t.origin, 0); s.basis = t.basis; var r := hall.put("SocketRing", t.origin, 0, true); r.basis = t.basis; r.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; rings["%s:%d" % [id, k]] = r
+	var t := MillMap.port(id, k); var s := hall.put("Socket", t.origin, 0); s.basis = t.basis; s.set_instance_shader_parameter("which", MillItem.COPIES + absi(hash([id, k])) % 997); var r := hall.put("SocketRing", t.origin, 0, true); r.basis = t.basis; r.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; rings["%s:%d" % [id, k]] = r
+	if [id, k] in MillMap.CAPPED and hall.pieces.has("SocketCap"): hall.put("SocketCap", t.origin, 0, true).basis = t.basis
 	r.set_surface_override_material(0, _ring(Color(0.25, 0.85, 1.0), 0.0))
 
 

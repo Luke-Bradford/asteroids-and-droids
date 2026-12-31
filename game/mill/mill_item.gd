@@ -11,6 +11,9 @@ const OPEN := {"SledKeel": [
 	[Vector3(1.19, 0.265, 0), Vector3(0.10, 0.26, 1.22)], [Vector3(-1.19, 0.265, 0), Vector3(0.10, 0.26, 1.22)],
 	[Vector3(-0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)]]}
 
+## From this number on, `which` in kit/skin.gdshaderinc says that it is one of many alike: some are cleaner, some are worn further.
+const COPIES := 100.0
+
 static var _hulls := {}
 var id := 0
 var kind := ""
@@ -27,6 +30,7 @@ var _damps := Vector2(0.15, 0.6)
 func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND and not MillGate.STONES.has(kind) else _plain(); if model.get_parent() != self: model.reparent(self, false)
 	model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if hall.fitted.has(look) or hall.dressed.has(look): model.set_instance_shader_parameter("which", COPIES + n % 997)
 	if kind in MillGarden.SORTS: for k in model.mesh.get_surface_count(): model.set_surface_override_material(k, MillPlot._leaf(kind, model.mesh.surface_get_material(k)))
 	if kind == MillSleeve.KIND: MillSleeves.solid(self)
 	elif OPEN.has(look):
