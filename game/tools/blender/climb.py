@@ -15,7 +15,6 @@ LEAVES OUT    Rolled ends. Cream plastic. A face.
 """
 import json
 import math
-import os
 import random
 import sys
 from pathlib import Path
@@ -24,7 +23,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
-from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import fit  # noqa: E402
 import repair  # noqa: E402
@@ -79,7 +77,7 @@ class Own(repair.Own):
         if self.far:
             if wide < 0.0062:
                 return
-            sides, kept = 9 if wide > 0.028 else 6 if wide > 0.012 else 5, profile[:1]
+            sides, kept = 10 if wide > 0.028 else 6 if wide > 0.012 else 5, profile[:1]
             for q in profile[1:-1]:  # and no edge of it taken off
                 if math.dist(q, kept[-1]) > 0.0044:
                     kept.append(q)
@@ -936,27 +934,10 @@ def husk():
         lie = Matrix.Translation(move) @ lie
         for q, name, high_ in ((lie @ at(-0.1700, 0.0100, 0.0930, -90), "c2", 0.0480), (lie @ at(0.1700, 0.0100, 0.0930, 90), "c2", 0.0480)):
             over_it(p, q, name, high_, (1, 1), 0.0006, 0.05)
-        settle_dust(p)
-        # And under its tail, now on top, one that somebody has wiped with a thumb.
-        over_it(p, lie @ at(0, -0.1100, 0.1880, 0, 90) @ at(0, 0, 0, 0, 0, -90), "c2", 0.0480, (2, 2), 0.0010, 0.05)
+        # And under its tail, now on top, one that somebody has wiped with a thumb. (The dust is the paint's own doing: kit/skin.gdshaderinc lays it
+        # by how steep a place is and how near a corner. Laid on as marks it went by the model's faces, and showed them.)
+        over_it(p, lie @ at(0, -0.1100, 0.1780, 0, 90) @ at(0, 0, 0, 0, 0, -90), "c2", 0.0420, (2, 2), 0.0010, 0.05)
     return p
-
-
-def settle_dust(p):
-    """A hundred years of it. A film on all that looks up is the paint's own doing, by how steep it is and how near a corner; where most of it lay, on
-    the broadest things that had nothing over them, there are drifts besides."""
-    p.bm.normal_update()
-    tree, broad = BVHTree.FromBMesh(p.bm), []
-    for f in p.bm.faces:
-        n, c = f.normal if f.normal.y > 0 else -f.normal, f.calc_center_median()
-        if n.y > 0.86 and p.mats[f.material_index] in ("c2_green", "c2_cast", "c2_steel") and tree.ray_cast(c + n * 0.002, Vector((0, 1, 0)), 0.3)[0] is None:
-            broad.append((f.calc_area(), c))
-    broad.sort(key=lambda q: -q[0])
-    laid = []
-    for size, c in broad:
-        if len(laid) < 6 and all((c - o).length > 0.085 for o in laid):
-            laid.append(c)
-            over_it(p, at(c.x, c.y + 0.0200, c.z, 0, -90) @ at(0, 0, 0, 0, 0, 47 * len(laid)), "dust", min(0.17, max(0.10, math.sqrt(size) * 1.8)), (6, 6), 0.0006, 0.06, back=len(laid) % 2 == 0)
 
 
 def made(name, draw):

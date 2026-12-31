@@ -3083,22 +3083,6 @@ def climb():
     yield "scrape_b", door_struck(605, 700, 200, 5)
     yield "mud", thrown_up(606, 460, 300)
     yield "ran", ran_down(607)
-    yield "dust", lain_down(608)
-
-
-def lain_down(seed, w=1024, h=1024):
-    """Dust that fell for a hundred years on a thing that did not move: all but covering, thinner in drifts, with the marks of a few hands that went by."""
-    q = np.random.default_rng(seed)
-    broad, mid, fine = noise(w, h, 210, 4), noise(w, h, 34, 4), noise(w, h, 5, 2)
-    much = np.clip(0.06 + 1.25 * broad + 0.75 * (mid - 0.5) + 0.28 * (fine - 0.5), 0, 1)
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    for _ in range(16):  # where something has been dragged through it since
-        cx, cy, a, long, wide = q.uniform(0, w), q.uniform(0, h), q.uniform(0, math.pi), q.uniform(40, 150), q.uniform(6, 20)
-        u, v = (x - cx) * math.cos(a) + (y - cy) * math.sin(a), (y - cy) * math.cos(a) - (x - cx) * math.sin(a)
-        much *= 1 - 0.85 * np.exp(-(v / wide) ** 4) * np.clip((long - np.abs(u)) / 25, 0, 1) * (0.5 + 0.5 * fine)
-    tone = np.array((70, 64, 54)) * (0.80 + 0.30 * mid + 0.16 * fine)[..., None]
-    much *= np.clip((1.0 - np.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)) + (mid - 0.5) * 0.5) * 2.2, 0, 1)  # a drift has no edge
-    return Image.fromarray(np.dstack([tone, much * 245]).clip(0, 255).astype(np.uint8))
 
 
 # what is on it, how wide it is and how high. One to a line, or two branches cannot both add one.
