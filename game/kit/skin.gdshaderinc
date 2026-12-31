@@ -227,6 +227,9 @@ void fragment() {
 #if defined(SHAFT) || defined(RING)
 	ledge = 0.0;
 #endif
+#ifdef SAT
+	ledge *= 0.12; // cloth has it in the weave, and does not go grey with it
+#endif
 	col = mix(col, vec3(0.23, 0.21, 0.185), ledge * 0.55); r = mix(r, 0.95, ledge * 0.8); me *= 1.0 - ledge * 0.7;
 
 	// What was swept off the lane lies along the walls and round the foot of everything that stands on the floor.
@@ -311,8 +314,8 @@ void fragment() {
 	}
 #endif
 #ifdef SAT
-	{ // Its nap is gone there: thinner, greyer, a little greasy, and at the rim of it the colour it was.
-		float gone_ = smoothstep(0.18, 0.95, sat + (near.b - 0.35) * 0.30 + (far.b - 0.35) * 0.25); float grey_ = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey_), col, 0.90) * 1.06, gone_ * 0.75); r = mix(r, 0.66, gone_); bend = mix(bend, vec3(0.5, 0.5, 1.0), gone_ * 0.55); }
+	{ // Its nap is gone there: thinner, darker, a little greasy, and at the rim of it the colour it was.
+		float gone_ = smoothstep(0.18, 0.95, sat + (near.b - 0.35) * 0.30 + (far.b - 0.35) * 0.25); col = mix(col, col * vec3(0.96, 0.90, 0.82), gone_ * 0.75); r = mix(r, 0.52, gone_); bend = mix(bend, vec3(0.5, 0.5, 1.0), gone_ * 0.55); }
 #endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);

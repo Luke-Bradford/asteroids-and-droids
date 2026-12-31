@@ -9,7 +9,8 @@ it shrinks where it was told to. (Strips are how such floors are laid ashore. No
 "Carpet held the damp. The first garden leaked." WHAT TOUCHES IT: feet, on six ways, tools/commons_plan.py; the sun, which has bleached every window's
 shape into it; a rug that is gone and a table that is gone. WHAT WAS MENDED: steel works, so it cracked along the frames under it, and was filled out of
 another tin; beside the garden the water got under it, and there it lifted. What of this a page would have to say is in kit/skin_commons.gdshader.
-Lids are trays filled with the same mix, so of most one sees two thin lines and two holes for a key. One was lost, and is steel.
+WHAT IS LET INTO IT: a way of studded tile, where everybody went, from the lock round the garden to the galley and to the homes' door; a drain beside the garden;
+and five steel lids, for the great plant lies right under this deck and its feeders, its cold water and the drain's trap have to be got at.
 
 THE WINDOWS. HOW THEY ARE MADE: three panes, each with air between it and the next. Outside the grit pane, which is there to be hit and is; in the
 middle the one that holds the air in, as thick as a hand; inside the hand pane, which is there to be leant on, wiped and scratched. WHAT HOLDS THEM: a frame that goes
@@ -21,9 +22,9 @@ THE SEATS. Bent tube, and sheet with its edge turned over, so that it does not c
 go of the floor at a quarter turn. One pad of one couch was made anew, out of what there was.
 
 FIXED, and counted on elsewhere to the centimetre:
-  y = 0 is what is walked on, a plain box in mill/mill_solid.gd with a hole for the stair. Nothing here that a foot could meet stands over 4 mm of it.
+  y = 0 is what is walked on, a plain box in mill/mill_solid.gd with a hole for the stair. Nothing here that a foot could meet stands over 2 mm of it.
   Floor, FloorB, FloorOpen are 5 m of the room each, their nought in the middle of the bay; Commons._kind says which stands where. The way down is
-  FloorOpen's, x 6.6 to 8.8, the whole bay. DeckOnce is in the room's own place, z aft from the way in, and there is one of it.
+  FloorOpen's, x 6.6 to 8.8, the whole bay. DeckOnce, the mix and its lids, is in the room's own place, z aft from the way in, and there is one of it.
   The lines of light at x = -9 and 9 and which of their lengths burn: tools/blender/place.py has them in the room's light.
   Window: what is glass of it lies between HEAD and FOOT up the vault and HALF to either side; the sun comes in by what the outermost step leaves
   open, and tools/commons_plan.py bleaches that shape. vault.py's ShellWindow leaves the hole.
@@ -63,7 +64,14 @@ AIR = ""  # no light of its own: tools/build_dressed.sh works out the whole hall
 
 LINE = 9.0            # the lines of light
 WAY = (6.6, 8.8)      # the way down
+DOWN = 8              # and the bay it is in
 SINK = 0.060          # what lies under the grilles
+WARM = [(-12.49, -1.05, 0.22, 1.60), (-12.49, 1.05, 0.22, 1.60)]  # those: x, z in the bay, how wide, how long
+# Lids over what has to be got at under this deck: x, z, how wide and long, and how the last one down there put it back: turned, tilted, shifted, what it says.
+# The wheel room's feeders where they come in from the lock; the valve between the garden's drain and the tank; the trap of that drain, which ran over;
+# the bearings' cold water, where it goes down beside the stair; and the galley's waste.
+LIDS = [(-2.532, 6.10, 0.90, 0.70, 0, 0, (0, 0), ""), (-2.532, 14.55, 0.80, 0.62, 0.32, 0.07, (0.0025, -0.0020), ""), (-6.98, 29.10, 0.70, 0.70, 90, 0, (0.001, 0), ""),
+        (5.063, 34.60, 0.90, 0.70, 0, 0, (0, 0.001), ""), (10.35, 13.15, 0.70, 0.50, 0, 0, (0, 0), "stay")]
 OLD = [(-9.1, 16.8), (7.3, 17.4), (-9.0, 33.2), (7.2, 35.3)]  # where couches stood once, as tools/commons_plan.py has it
 SHOES = [(x, z) for x in (-0.30, 0.30) for z in (-1.528, 0.0, 1.528)]  # of a couch
 
@@ -137,14 +145,7 @@ def light_line(p, x, seed, s):
 def floor(name, seed, way=None):
     """Five metres of it. `way`: from where to where it is left out, for a way down."""
     p, L = Raw(name), BAY
-    side = LINE + 0.1365
-    spans = [(-13.98, -side), (-LINE * 2 + side, LINE * 2 - side), (side, 13.98)]
-    if way:
-        spans[1:2] = [(spans[1][0], way[0] - 0.026), (way[1] + 0.026, spans[1][1])]
-    warm = [(-12.49, -1.05, 0.22, 1.60), (-12.49, 1.05, 0.22, 1.60)]
-    for a, b in spans:
-        flat(p, "co_floor", oblong(a, b, -L / 2, L / 2), [oblong(x - w / 2, x + w / 2, z - h / 2, z + h / 2) for x, z, w, h in warm if a < x < b])
-    for g in warm:
+    for g in WARM:
         grille(p, *g)
     for a, b in [(-14.0, 14.0)] if way is None else [(-14.0, way[0]), (way[1], 14.0)]:  # the dark under it
         flat(p, "shadow", oblong(a, b, -L / 2, L / 2), [], -SINK)
@@ -158,6 +159,41 @@ def floor(name, seed, way=None):
     return p.done()
 
 
+def mix(p):
+    """The mix itself, all of it, in the room's own place: it is cut round what is let into it, and no two bays have the same let into them."""
+    side, L = LINE + 0.1365, BAY
+    for k in range(round(LONG / L)):
+        spans = [(-13.98, -side), (-LINE * 2 + side, LINE * 2 - side), (side, 13.98)]
+        if k == DOWN:
+            spans[1:2] = [(spans[1][0], WAY[0] - 0.026), (WAY[1] + 0.026, spans[1][1])]
+        cuts = [oblong(x - w / 2, x + w / 2, (k + 0.5) * L + z - h / 2, (k + 0.5) * L + z + h / 2) for x, z, w, h in WARM]
+        cuts += [moved(rounded(w - 0.004, h - 0.004, 0.058, 5), x, z) for x, z, w, h, *_ in LIDS if k * L < z < (k + 1) * L]
+        for a, b in spans:
+            flat(p, "co_floor", oblong(a, b, k * L, (k + 1) * L), [c for c in cuts if a < c[0][0] < b], small=0.008)
+
+
+def lid(p, x, z, a, b, turn, tilt, off, says):
+    """Down to the plant, for a man with a key: an angle let in flush, and in it a plate with its corners round, eight countersunk screws, and two rings that lie in
+    cups until somebody hooks a finger under one. `turn`, `tilt`, `off`: how it was put back by whoever was last down there."""
+    bezel(p, "alu", up(x, -0.0090, z), (a, b, 0.060), (a - 0.030, b - 0.030, 0.045), 0.0095, 0.0012, n=5)
+    p.box("shadow", at(x, -0.030, z), (a - 0.02, 0.002, b - 0.02), 0)
+    w = at(x + off[0], 0.0004 + abs(math.sin(math.radians(tilt))) * a / 2, z + off[1], turn, 0, tilt)
+    m, n, cup = a - 0.038, b - 0.038, 0.040
+    rings = [s * (m / 2 - 0.115) for s in (-1, 1)]
+    pierced(p, "co_tread", w @ up(0, -0.0040), rounded(m, n, 0.042, 5), [moved(rounded(cup * 2, cup * 2, cup, 5), c, 0) for c in rings], 0.008, 0.0010, "co_tread")
+    for c in rings:
+        p.lathe("co_cast", w @ at(c, 0, 0), [(cup + 0.0055, 0.0001), (cup + 0.0045, 0.0009), (cup - 0.0010, 0.0009), (cup - 0.0045, -0.0090), (cup - 0.0120, -0.0130), (0, -0.0135)], 24)
+        s = 1 if c > 0 else -1
+        p.box("co_cast", w @ at(c + s * 0.0290, -0.0070, 0), (0.0110, 0.0090, 0.0170), 0.0020, "co_cast")  # the eye it turns in
+        p.pipe("steel", [w @ Vector((c + 0.0030 * s + 0.0265 * math.cos(math.tau * k / 24), -0.0052, 0.0265 * math.sin(math.tau * k / 24))) for k in range(25)], 0.0034, 0, 8)
+    for i, j in ((-1, -1), (-1, 1), (1, -1), (1, 1), (0, -1), (0, 1), (-1, 0), (1, 0)):
+        c = w @ at(i * (m / 2 - 0.026), 0, j * (n / 2 - 0.026), 40 * i + 25 * j)
+        p.lathe("shadow", c, [(0.0106, 0.0000), (0.0100, 0.0002), (0, 0.0002)], 12)
+        p.lathe("steel", c, [(0.0092, 0.0002), (0.0086, 0.0005), (0.0040, 0.0005), (0.0038, 0.0003), (0, 0.0003)], 12)
+    if says:
+        mark(p, w @ up(0, 0.0010), says, 0.055)
+
+
 def socket(p, x, z, turn=0.0):
     """What a shoe locks into: a bronze cup let in flush, with a bar across the bottom of it."""
     p.lathe("crew_bronze", at(x, 0, z), [(0.0270, 0.0002), (0.0262, 0.0012), (0.0200, 0.0012), (0.0190, 0.0004)], 16)
@@ -166,19 +202,14 @@ def socket(p, x, z, turn=0.0):
 
 
 def once():
-    """What there is one of: a socket for every foot that ever stood somewhere else, and the lid that was lost and made good in steel."""
+    """What there is one of: the mix, the lids in it, and a socket for every foot that ever stood somewhere else."""
     p = Raw("DeckOnce")
+    mix(p)
+    for one in LIDS:
+        lid(p, *one)
     for k, (x, z) in enumerate(OLD):
         for j, (a, b) in enumerate(SHOES):
             socket(p, x + (a if x < 0 else -a), z + b, (12, -8, 90, 0)[(k + j) % 4])
-    x, z, a, b = 10.35, 13.15, 0.70, 0.50
-    bezel(p, "alu", up(x, -0.004, z), (a, b, 0.006), (a - 0.030, b - 0.030, 0.004), 0.0062, 0.0015, n=2)
-    p.box("co_tread", at(x, -0.0035, z), (a - 0.036, 0.010, b - 0.036), 0.0008, "co_tread")
-    for s in (-1, 1):
-        c = at(x + s * (a / 2 - 0.12), 0.0016, z)
-        p.lathe("shadow", c, [(0.030, 0.0003), (0, 0.0005)], 16)
-        p.pipe("steel", [c @ Vector((0.023 * math.cos(math.tau * k / 14), 0.0013, 0.023 * math.sin(math.tau * k / 14))) for k in range(15)], 0.0030, 0, 6)
-    mark(p, up(x, 0.0021, z), "stay", 0.055)
     return p.done()
 
 
@@ -382,7 +413,7 @@ def pad(p, w, a, d, fat, seed, mat, sat, welt="co_welt", nu=20, nv=15, r=0.060, 
             q, t = math.hypot(x - x0, z - z0), math.atan2(z - z0, x - x0)
             fold -= 0.040 * math.exp(-(q / 0.080) ** 2) + 0.0085 * math.exp(-((q - 0.12) / 0.08) ** 2) * math.sin(t * 5 + seed + x0 * 9)
         # Slack: it has been leant on for years, and lies in long shallow creases along its low side.
-        slack = 0.0135 * math.exp(-((z + d * 0.22) / (d * 0.20)) ** 2) * math.sin(z * 62 + 5 * noise.noise(Vector((x * 2.2, z * 2, 7)) + push)) * (1.0 if tufts else 0.0)
+        slack = 0.0100 * math.exp(-((z + d * 0.22) / (d * 0.20)) ** 2) * math.sin(z * 62 + 5 * noise.noise(Vector((x * 2.2, z * 2, 7)) + push)) * (1.0 if tufts else 0.0)
         c = slack + noise.noise(Vector((x * 8, z * 8, 1)) + push) * 0.004 + noise.noise(Vector((x * 24, z * 21, 2)) + push) * 0.0014
         return seam_at(x, z) + full * (fat * 0.32 - 0.40 * low(x, z) + c) + pull + fold
     spots = [[lies(i, j) for i in range(nu + 1)] for j in range(nv + 1)]

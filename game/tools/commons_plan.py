@@ -5,7 +5,7 @@ python game/tools/commons_plan.py <commons.json> <folder>          tools/commons
 Writes <folder>/trod.png    red: where the seal is walked through    green: dirt packed at the foot of things    blue: dust    alpha: bleached by the sun
        <folder>/left.png    red: where water stood                   green: scraped, dented                      blue: what lay there kept it dark
                             alpha: how far the deck under it worked, and so how far it cracked
-Nothing is painted by hand: feet go from door to galley to table to tree to window, some hundreds of times and never twice the same; the sun comes
+Nothing is painted by hand: feet go along the way from door to garden to galley, some hundreds of times and never twice the same; the sun comes
 through the panes tools/blender/commons_deck.py draws, along Hall.SUN; dirt lies at the foot of whatever the game itself says stands there.
 kit/skin_commons.gdshader draws what is finer: these are a centimetre to a dot. Measured in the room's own space: x to starboard, z aft from the way in.
 """
@@ -22,9 +22,9 @@ SX, SZ = ACROSS / WIDE, DOWN / LONG
 AT = 108.0  # MillView.CREW: where the room stands in the world
 rng = np.random.default_rng(40)
 
-DOOR, LOCK, GALLEY, LAST, STAIR = (0.0, -0.3), (13.4, 7.5), (11.75, 22.5), (0.0, 49.6), (7.7, 39.6)
+DOOR, LOCK, LAST = (0.0, -0.3), (13.9, 7.5), (0.0, 49.6)
 TABLE = (7.45, 24.0, 31.2, 0.94)  # the long table that is gone: x of its middle, from, to, how wide
-TREE, ROUND = (0.0, 27.0), 4.75
+TREE, ROUND = (0.0, 27.0), 5.00
 BEST = (-11.95, 17.5)             # before the window people liked best
 RUG = (-6.75, 16.5, 4.3, 3.0, -2.0)  # x, z, wide, long, turned: gone too
 SUNS = [((0.74, -0.60, 0.22), 1.0, 9.0), ((0.70, -0.60, 0.26), 0.45, 16.0), ((0.50, -0.72, -0.48), 0.62, 12.0)]
@@ -37,21 +37,16 @@ def around(k):
     return [(TREE[0] + ROUND * np.cos(t), TREE[1] + ROUND * np.sin(t)) for t in a]
 
 
+# Where everybody went a way of tile is let in, kit/skin_commons.gdshader, and that is where their feet are: nobody wore a lane into the open floor.
 PATHS = [  # through where, how many times, how far they strayed
-    ([DOOR, (0.2, 3.0), (2.2, 7.2), (7.2, 14.6), (10.9, 19.0), (11.8, 21.6)], 300, 0.42),
-    ([(13.4, 7.5), (11.6, 8.4), (10.7, 12.0), (11.0, 17.0), (11.75, 21.0)], 230, 0.30),
-    ([DOOR, (-0.4, 6.0), (-1.0, 14.0), (-1.6, 19.6), (-3.2, 23.4)], 170, 0.45),
-    ([(11.95, 19.9), (11.85, 21.5), (11.95, 23.4), (11.9, 25.2)], 420, 0.26),
-    ([(11.8, 22.8), (10.6, 23.9), (9.2, 25.4), (8.7, 28.0), (8.7, 31.0)], 260, 0.30),
-    ([(11.8, 22.4), (9.6, 23.0), (7.4, 23.2), (6.1, 24.8), (6.1, 28.0), (6.3, 31.4)], 210, 0.28),
-    ([(6.0, 24.6), (4.6, 23.4), (3.4, 23.5)], 90, 0.30), ([(6.2, 31.6), (4.6, 31.0), (3.2, 30.6)], 80, 0.32),
-    ([(-3.6, 23.8), (-6.4, 21.2), (-9.4, 19.0), (-11.6, 17.9)], 240, 0.32), ([(-1.4, 13.0), (-5.0, 13.6), (-9.6, 14.8), (-11.6, 16.6)], 110, 0.36),
-    ([(-11.75, 11.0), (-11.6, 17.5), (-11.75, 26.0), (-11.7, 34.0), (-11.75, 39.6)], 120, 0.22),
-    ([(-4.2, 30.0), (-7.4, 31.6), (-11.4, 32.4)], 60, 0.40),
-    ([(0.0, 31.8), (0.3, 38.0), (0.0, 45.0), LAST], 190, 0.42), ([(3.4, 30.6), (4.6, 35.0), (3.0, 42.0), (0.4, 48.8)], 70, 0.42),
-    ([(11.7, 24.8), (11.0, 30.0), (10.2, 36.0), (8.3, 39.2)], 150, 0.34), ([(10.7, 12.0), (10.7, 24.0), (10.7, 36.0), (10.6, 47.6)], 80, 0.34),
-    ([(4.4, 5.4), (2.6, 5.6), (0.6, 4.0)], 60, 0.25), ([(12.0, 41.0), (9.4, 46.2), (1.0, 48.6)], 40, 0.4),
+    ([DOOR, (0.0, 7.0), (0.0, 14.0), (0.0, 21.8)], 330, 0.17), ([LOCK, (9.0, 7.5), (4.5, 7.5), (0.5, 7.5)], 170, 0.17),
+    ([(3.0, 22.5), (6.0, 22.5), (9.0, 22.5), (11.6, 22.5)], 300, 0.17), ([(11.8, 20.2), (11.75, 22.5), (11.8, 24.8)], 420, 0.17),
+    ([(0.0, 32.0), (0.0, 38.0), (0.0, 44.0), LAST], 210, 0.17),
 ]
+SLOW = [  # beside the windows, along the seats: a narrow one
+    ([(-11.85, 11.0), (-11.80, 17.5), (-11.85, 26.0), (-11.80, 34.0), (-11.85, 39.6)], 70, 0.12)]
+LIDS = [(-2.532, 6.10, 0.90, 0.70), (-2.532, 14.55, 0.80, 0.62), (-6.98, 29.10, 0.70, 0.70), (5.063, 34.60, 0.90, 0.70), (10.35, 13.15, 0.70, 0.50)]  # tools/blender/commons_deck.py
+OVER = 2                          # the one whose trap ran over
 
 
 def on_vault():
@@ -102,7 +97,7 @@ def passes(paths, wide, dashes, much):
             for _ in range(min(8, many - lot)):
                 k_ = max(2, int(n * 0.08 / 3.0) + 2)
                 off = rng.normal(0, stray) * 0.95 + np.interp(np.linspace(0, k_ - 1, n), np.arange(k_), rng.normal(0, 1, k_)) * stray * 0.55
-                p, k, foot = line + side * off[:, None], int(rng.integers(0, 9)), 1
+                p, k, foot = line + side * off[:, None], int(rng.integers(0, 9)), int(rng.choice((-1, 1)))
                 while k < n - 4:  # a step is 0.65 m, a hand to either side of the way
                     q = p[k:k + 4] + side[k:k + 4] * 0.10 * foot
                     if rng.random() < dashes:
@@ -118,7 +113,7 @@ def feet(told):
     pen, over = ImageDraw.Draw(sheet), ImageDraw.Draw(near)
     kinds, made = {5126: "<f4", 5123: "<u2", 5125: "<u4"}, {}
     for name, path, flat, *_ in told["pieces"]:
-        if name.startswith(("Floor", "CommonsDeck", "Litter", "Creeper", "Shell", "Halo", "Trail", "Marks")) or not 95 < flat[11] < 162 or abs(flat[3]) > 16:
+        if name.startswith(("Floor", "DeckOnce", "Litter", "Creeper", "Shell", "Halo", "Trail", "Marks")) or not 95 < flat[11] < 162 or abs(flat[3]) > 16:
             continue
         if path not in made:
             f = Path(path).read_bytes()
@@ -186,12 +181,12 @@ def main(told, out):
     near, mid, broad = cloud(2.0), cloud(12), cloud(70)
     stands, low = feet(told)
 
-    round_ = [(around(k), 34, 0.24) for k in (0.3, 1.9, 3.4, 5.0)]
-    steps = passes(PATHS + round_, (4, 9), 0.85, (0.35, 1.0))
+    round_ = [(around(k), 44, 0.17) for k in (0.3, 1.9, 3.4, 5.0)]
+    steps = passes(PATHS + SLOW + round_, (4, 9), 0.85, (0.35, 1.0))
     trod = 1 - np.exp(-(0.45 * soft(steps, 3) + 0.55 * soft(steps, 14)) / 2.2)
     # Where people stood: before the counter, before the best window, at the table's sides, round the group of seats, at the doors.
-    for px, pz, a, b, much in ((11.85, 21.6, 0.40, 1.5, 0.95), (-12.05, 17.5, 0.45, 0.95, 0.95), (0.0, 0.9, 1.1, 0.7, 0.8), (0.0, 48.7, 1.2, 0.8, 0.75), (12.7, 7.5, 0.8, 0.9, 0.8), (-12.1, 27.4, 0.35, 0.8, 0.5), (-12.1, 37.0, 0.35, 0.7, 0.4),
-                               (-7.75, 16.5, 0.35, 1.2, 0.55), (4.4, 4.9, 0.6, 0.45, 0.6), (11.4, 17.5, 0.35, 0.9, 0.5), (11.4, 32.5, 0.35, 0.9, 0.45)):
+    for px, pz, a, b, much in ((-12.05, 17.5, 0.38, 0.90, 0.90), (0.0, 0.6, 0.9, 0.5, 0.7), (0.0, 48.9, 1.0, 0.6, 0.65), (-12.15, 27.4, 0.26, 0.7, 0.40), (-12.15, 37.0, 0.26, 0.6, 0.35),
+                               (4.4, 4.95, 0.40, 0.30, 0.45), (11.55, 17.5, 0.24, 0.8, 0.40), (11.55, 32.5, 0.24, 0.8, 0.35)):
         trod = 1 - (1 - trod) * (1 - much * np.exp(-(((X - px) / a) ** 2 + ((Z - pz) / b) ** 2) ** 1.2 / 1.4))
     tx, t0, t1, tw = TABLE
     along = np.clip((Z - t0) / 0.3, 0, 1) * np.clip((t1 - Z) / 0.3, 0, 1)
@@ -260,8 +255,16 @@ def main(told, out):
         e = np.hypot(X - px, (Z - pz) * 0.9) - r * (1 + 0.10 * mid)
         water = np.maximum(water, 0.75 * np.exp(-(e / 0.016) ** 2) + 0.18 * (e < 0))
 
+    lids = np.zeros_like(X)
+    for k, (px, pz, w, h) in enumerate(LIDS):  # a broom goes over the frame of a lid, and leaves something against it every time
+        q = np.maximum(np.abs(X - px) - w / 2, np.abs(Z - pz) - h / 2)
+        lids = np.maximum(lids, np.exp(-np.maximum(q, 0) / 0.035) * (q > -0.02) * (0.42 + 0.16 * mid))
+        if k == OVER:  # it ran over, stood, and dried back twice
+            for far_, much in ((0.34, 0.80), (0.21, 0.50)):
+                e = np.hypot(np.maximum(np.abs(X - px) - w / 2 + 0.1, 0), np.maximum(np.abs(Z - pz) - h / 2 + 0.1, 0)) - 0.1 - far_ * (1 + 0.22 * mid) - 0.10 * np.clip((X - px) * -1.2, -1, 1)
+                water = np.maximum(water, (much * np.exp(-(e / 0.018) ** 2) * np.clip(0.55 + 0.55 * broad + 0.10 * near, 0.08, 1) + 0.30 * much * (e < 0)) * (q > 0))
     dirt = np.clip(1.9 * soft(stands, 4), 0, 1) + 0.55 * soft(stands, 11) + 0.45 * soft(low, 22)
-    dirt = np.clip(dirt * (1 + 0.22 * mid + 0.10 * near) - 0.55 * soft(trod, 8) * (1 - np.clip(2 * soft(stands, 3), 0, 1)), 0, 1)
+    dirt = np.clip(dirt * (1 + 0.22 * mid + 0.10 * near) - 0.55 * soft(trod, 8) * (1 - np.clip(2 * soft(stands, 3), 0, 1)) + np.clip(lids, 0, 1), 0, 1)
     dust = np.clip(0.60 - 0.62 * soft(trod, 25) + 0.10 * broad + 0.04 * mid + 0.4 * soft(low, 30), 0.0, 1)
     bleach = np.clip(sun() * (1 - 0.95 * kept) * (1 - 0.75 * table) * (1 - 0.6 * soft(low, 6)) * (1 + 0.04 * broad), 0, 1)
     # Steel works most where most of it hangs free: half way between the ribs, out in the middle, and by the hole that was cut for the stair.

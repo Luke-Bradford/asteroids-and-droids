@@ -28,14 +28,14 @@ void fragment() {
 	vec2 dx = dFdx(UV); vec2 dy = dFdy(UV); float px = max(length(dx), length(dy)); vec2 off = fract(sin(vec2(lot * 127.1 + 3.7, lot * 311.7 + 9.2)) * 43758.5453);
 	vec4 near = textureGrad(age, UV * 1.3 + off.yx, dx * 1.3, dy * 1.3); float patchy = cloud(at * 1.7 + off * 31.0) * 0.55 + cloud(at * 4.3 + off * 57.0) * 0.30 + near.b * 0.35;
 	vec3 q_ = LEANS[pane]; float v_ = at.y / tall; float turn_ = radians(q_.x + (4.0 * q_.y - 3.0 * q_.x - q_.z) * v_ + (2.0 * q_.x + 2.0 * q_.z - 4.0 * q_.y) * v_ * v_); vec3 way = vec3(cos(turn_), sin(turn_), 0.0); vec3 eye = CAMERA_POSITION_WORLD - vec3(stands.x, 0.0, stands.y); vec3 look = pos - eye; float dist = length(look); look /= dist;
-	float edge = clamp(dot(way, -look), 0.0, 1.0); float turned = 0.026 + 0.974 * pow(1.0 - edge, 5.0); turned = 2.0 * turned / (1.0 + turned);
+	float edge = clamp(dot(way, -look), 0.0, 1.0); float turned = 0.022 + 0.978 * pow(1.0 - edge, 4.6); turned = 2.0 * turned / (1.0 + turned);
 	float side = HALF - abs(at.x);
 	float dust = 0.0; vec3 shown = vec3(0.0); float grease = 0.0; pit_ = 0.0;
 	if (kind < 1.5) {
 		// Rolled glass is never quite flat: what it shows leans a little, and every pane its own way.
 		vec2 w = vec2(cloud(at * 1.3 + off * 40.0) - cloud(at * 1.3 + off * 40.0 + vec2(0.6, 0.0)), cloud(at * 0.9 + off * 70.0) - cloud(at * 0.9 + off * 70.0 + vec2(0.0, 0.6))) * 0.0009 + (fract(off * (kind < 0.5 ? 1.0 : 7.3)) - 0.5) * vec2(0.013, 0.017);
 		vec3 up_ = normalize(vec3(way.y, -way.x, 0.0)); vec3 n = normalize(way + up_ * w.y + vec3(0.0, 0.0, 1.0) * w.x);
-		vec3 r = reflect(look, n); float one = px / max(dist, 0.05) * edge + 0.00003; shown = shows(pos, r, dist, one, vec2(0.0), vec2(0.0), vec2(1.0, 0.0), 2.6);
+		vec3 r = reflect(look, n); float one = px / max(dist, 0.05) * edge + 0.00003; float low_ = 1.0 - edge; shown = shows(pos, r, dist, one, vec2(0.0), vec2(0.0), vec2(0.05 + 0.36 * low_ * low_, 0.0), 2.6); // a lamp is only just seen in it, unless one looks along the glass; what it lights is
 		// The sun on the floor.
 		if (r.y < -0.01) { float t = -pos.y / r.y; vec3 q = pos + r * t; vec2 on = vec2(q.x / 28.0 + 0.5, q.z / 50.0); if (abs(on.x - 0.5) < 0.5 && abs(on.y - 0.5) < 0.5) shown += vec3(0.33, 0.343, 0.356) * smoothstep(0.80, 0.95, textureLod(trod, on, clamp(log2(one * (dist + t) * 73.0), 0.0, 6.0)).a); }
 		shown *= turned * (kind < 0.5 ? 0.26 * mix(0.65, 1.30, fract(off.x * 5.7)) : 0.10 * mix(0.35, 1.45, fract(off.y * 9.1))); // the one behind has the thicker coat against it, and no two coats took alike
