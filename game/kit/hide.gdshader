@@ -70,10 +70,10 @@ void fragment() {
 	vec3 skin = mix(vec3(0.0036, 0.0034, 0.0038), vec3(0.0145, 0.0124, 0.0112), top * mix(0.25, 1.0, smoothstep(0.30, 0.70, blotch * 0.6 + broad * 0.4)) * (0.88 + 0.24 * big.y) * mix(0.30, 1.0, deep) * (0.70 + 0.60 * wide.y));
 	skin = mix(skin, vec3(0.052, 0.047, 0.042) * (0.80 + 0.40 * grain), max(worn, lines * 0.55));
 	// Dust and dried mud, dull grey brown, on whatever faces up as it rests; dirt from the floors on its feet.
-	float dust = smoothstep(-0.06, 0.20, lay.y + (blotch - 0.5) * 0.24) * mix(0.35, 1.0, smoothstep(0.30, 0.65, broad)) * COLOR.r; float floors = (1.0 - smoothstep(-0.35, -0.27, lay.y + (broad - 0.5) * 0.07)) * 0.7;
+	float dust = smoothstep(-0.06, 0.20, lay.y + (blotch - 0.5) * 0.24) * mix(0.35, 1.0, smoothstep(0.30, 0.65, broad)) * COLOR.r; float floors = (1.0 - smoothstep(-0.42, -0.32, lay.y + (broad - 0.5) * 0.07)) * 0.7;
 	skin = mix(skin, vec3(0.041, 0.035, 0.029) * mix(0.55, 1.0, top) * mix(0.45, 1.0, deep) * (0.80 + 0.40 * grain), max(dust, floors) * 0.80);
 	// Ship's yellow, scraped off some edge it squeezed past, dragged along its left side and worn thin.
-	vec3 off = (lay - vec3(-0.42, 0.20, 0.57)) / vec3(0.17, 0.085, 0.21); float drag = lump(lay * vec3(95.0, 150.0, 4.0) + 3.0) * 0.6 + lump(lay * vec3(240.0, 330.0, 9.0)) * 0.4;
+	vec3 off = (lay - vec3(-0.30, 0.10, 0.50)) / vec3(0.17, 0.085, 0.21); float drag = lump(lay * vec3(95.0, 150.0, 4.0) + 3.0) * 0.6 + lump(lay * vec3(240.0, 330.0, 9.0)) * 0.4;
 	float smear = (1.0 - smoothstep(0.55, 1.0, length(off) + (lump(lay * vec3(9.0, 60.0, 5.0)) - 0.5) * 0.7)) * smoothstep(0.50, 0.66, drag) * mix(0.35, 1.0, top) * mix(0.5, 1.0, deep);
 	skin = mix(skin, vec3(0.120, 0.074, 0.020), smear * 0.55 * (1.0 - eye));
 	skin = mix(skin, vec3(0.054, 0.044, 0.032) * mix(0.22, 1.25, lump(rest * vec3(90.0, 14.0, 90.0)) * 0.6 + broad * 0.4), horn);

@@ -6,7 +6,7 @@ back along +z. No bone has a parent: the game places each one itself (mill/stalk
 every length and root from where the bones lie here.
 Bones: S0.. along the back; L<limb>_0..2 and its toes L<limb>_d0..2; A<hand>_0..2; F<feeler>_0..2.
 
-It is drawn crouched, as it stands, and not with its limbs stuck out straight: so the skin has only the
+It is drawn as it stands, elbows back and knees ahead, and not with its limbs stuck out straight: so the skin has only the
 difference to make up when a limb bends, and does not tear. The hide is one skin, worked out as a solid:
 a barrel, limbs and muscles run together (`Beast.solid`), folds pressed into it (`PLEATS`), then cut into triangles.
 Every bone but a feeler's lies with z back along itself. A limb's x is the hinge of its elbow; a toe's and a small hand's is
@@ -34,13 +34,13 @@ LONG, FRAMES = 1.66, 9
 GIRTH = np.array([(0.0, .075, .070), (.07, .115, .100), (.18, .165, .140), (.32, .225, .185), (.45, .275, .225), (.60, .265, .215), (.76, .245, .195), (.90, .250, .200),
                   (1.02, .230, .185), (1.17, .180, .150), (1.32, .125, .105), (1.50, .075, .065), (1.66, .035, .030)])
 # Limbs: root x, y, s; which way each of the three bones lies as it stands; how long each is; how stout.
-LIMBS = [((0.190, 0.040, 0.43), ((0.53, 0.38, 0.76), (0.50, -0.61, -0.61), (-0.34, -0.19, -0.92)), (0.42, 0.62, 0.66), 1.0),
-         ((0.170, 0.026, 0.96), ((0.36, 0.18, 0.92), (0.78, -0.37, -0.50), (0.17, -0.22, -0.96)), (0.46, 0.64, 0.60), 0.94)]
+LIMBS = [((0.200, 0.090, 0.400), ((0.050, -0.240, 0.155), (0.000, -0.265, -0.190), (0.005, -0.045, -0.140)), (0.290, 0.326, 0.147), 1.0),
+         ((0.175, 0.050, 1.030), ((0.070, -0.215, -0.160), (0.000, -0.160, 0.205), (0.010, -0.100, -0.120)), (0.277, 0.260, 0.157), 0.94)]
 # The same turns and dips the game gives the toes of a foot that stands (StalkerModel._draw_limb), and how high its wrist is then.
 TOES, WRIST = ((-0.15, 0.19), (0.75, 0.24), (-0.95, 0.28)), 0.040
 FEELERS, FEELERS_OUT = 7, 0.036
 HANDS = ((0.062, -0.050, 0.20), ((0.64, -0.60, 0.47), (-0.02, -0.26, -0.96), (-0.55, 0.20, -0.75)), (0.17, 0.21, 0.15))
-CELL, SKIN = 0.0070, 56000
+CELL, SKIN = 0.0060, 56000
 
 
 # --- sums over many points at once -----------------------------------------------------------------
@@ -152,9 +152,9 @@ PLEATS = [
 ]
 # The same for a limb: which bone, how far down it, how far the sheet leans toward the inside of the bend, and how far round from there it runs (1 all round, 0 inside only).
 RINGS = [
-    (0, 0.30, -0.75, 0.014, 0.085, 0.35), (0, 0.55, 0.45, 0.011, 0.060, 0.5), (0, 0.82, 0.30, 0.019, 0.042, 0.1),
-    (1, 0.14, -0.30, 0.019, 0.046, 0.1), (1, 0.33, -0.25, 0.009, 0.060, 0.4), (1, 0.76, 0.42, 0.008, 0.055, 0.1), (1, 0.93, 0.34, 0.013, 0.036, 0.0),
-    (2, 0.12, -0.42, 0.012, 0.044, 0.0), (2, 0.42, 0.55, 0.007, 0.080, 0.3), (2, 0.67, -0.45, 0.008, 0.060, 0.4), (2, 0.775, 0.38, 0.012, 0.060, 0.8), (2, 0.880, -0.16, 0.010, 0.040, 0.7),
+    (0, 0.45, 0.45, 0.009, 0.055, 0.3), (0, 0.86, 0.30, 0.015, 0.036, 0.1),
+    (1, 0.16, -0.30, 0.014, 0.038, 0.1), (1, 0.80, 0.35, 0.007, 0.040, 0.1), (1, 0.95, 0.30, 0.011, 0.030, 0.0),
+    (2, 0.30, -0.40, 0.009, 0.034, 0.0), (2, 0.75, 0.30, 0.008, 0.035, 0.5),
 ]
 
 
@@ -207,15 +207,15 @@ class Beast:
         q = p.copy()
         q[..., 0] = np.abs(q[..., 0])
         # The hump of its shoulders and the haunches; then the cape of hide and fat that runs from its back out over the roots of its limbs.
-        for at, size, k in (((0.125, 0.125, 0.395), (0.120, 0.130, 0.165), 0.07), ((0.120, 0.080, 1.030), (0.125, 0.125, 0.200), 0.08), ((0.0, 0.175, 0.44), (0.100, 0.085, 0.25), 0.09),
-                            ((0.190, 0.115, 0.545), (0.110, 0.095, 0.165), 0.09), ((0.170, 0.060, 1.130), (0.120, 0.090, 0.180), 0.08), ((0.0, -0.120, 0.330), (0.110, 0.085, 0.150), 0.08), ((0.125, 0.185, 0.925), (0.040, 0.034, 0.075), 0.05)):
+        for at, size, k in (((0.090, 0.120, 0.395), (0.115, 0.135, 0.165), 0.07), ((0.115, 0.075, 1.050), (0.125, 0.120, 0.200), 0.08), ((0.0, 0.190, 0.44), (0.085, 0.095, 0.23), 0.10),
+                            ((0.172, 0.085, 0.420), (0.080, 0.150, 0.125), 0.08), ((0.165, 0.055, 1.045), (0.105, 0.135, 0.170), 0.08), ((0.0, -0.120, 0.330), (0.110, 0.085, 0.150), 0.08), ((0.125, 0.185, 0.925), (0.040, 0.034, 0.075), 0.05)):
             d = join(d, ball(q, at, size), k)
         # Loose hide hanging along the flank, between the limbs, in a heavy hem.
         z = q[..., 2]
-        swag = np.sqrt(np.clip(1 - ((z - 0.69) / 0.26) ** 2, 0, 1))
-        hem = -0.110 - swag * (0.115 + 0.020 * noise(p, 7.0, 3)) + 0.006 * np.sin(z * 41.0 + p[..., 0] * 9)
+        swag = np.sqrt(np.clip(1 - ((z - 0.74) / 0.17) ** 2, 0, 1))
+        hem = -0.140 - swag * (0.095 + 0.020 * noise(p, 7.0, 3)) + 0.006 * np.sin(z * 41.0 + p[..., 0] * 9)
         sheet = np.sqrt(np.maximum(np.abs(q[..., 0] - 0.200 + (q[..., 1] + 0.10) * 0.22 - 0.007 * np.sin(z * 43.0 + 3 * noise(p, 7.0, 5))) - 0.006, 0) ** 2 + np.maximum(np.maximum(hem - q[..., 1], q[..., 1] + 0.05), 0) ** 2
-                        + np.maximum(np.abs(z - 0.69) - 0.26, 0) ** 2) - 0.013
+                        + np.maximum(np.abs(z - 0.74) - 0.17, 0) ** 2) - 0.013
         return join(d, sheet, 0.070)
 
     def limb(self, p, l):
@@ -223,24 +223,25 @@ class Beast:
         a, b, c, e = l.at
         s, m = l.stout, l.axes
         out = lambda j: m[j][:, 1]  # across the bone, in the plane of the bend
-        d0 = join(rod(p, a, b, [(0, (.148 if l.rear == 0 else .128) * s), (.25, .160 * s), (.55, .140 * s), (.85, .110 * s), (1, .100 * s)]), ball(p, a + (b - a) * .42 - out(0) * .045, (.115 * s, .085 * s, .165 * s), m[0]), .05)
-        d1 = join(rod(p, b, c, [(0, .100 * s), (.22, .112 * s), (.45, .100 * s), (.75, .078 * s), (1, .078 * s)]), ball(p, b + (c - b) * .27 + out(1) * .030, (.090 * s, .085 * s, .150 * s), m[1]), .04)
-        d2 = join(rod(p, c, e, [(0, .080 * s), (.20, .088 * s), (.45, .076 * s), (.72, .060 * s), (1, .057 * s)]), ball(p, c + (e - c) * .24 + out(2) * .020, (.070 * s, .070 * s, .130 * s), m[2]), .04)
-        # Loose hide: slung in the crook of the elbow, bagged under the point of it, and hanging along the forearm.
-        d0 = join(d0, ball(p, b - np.array([0, .055, 0]) * s - (b - a) * .06, (.075 * s, .080 * s, .095 * s), m[0]), .06)
-        low = c - b
-        fall = -unit(np.array([0, 1.0, 0]) - low * low[1] / (low @ low))
-        hang = b + low * .42 + fall * .095 * s
-        d1 = join(d1, ball(p, hang, (.034 * s, .080 * s, .215), frame(b - c, np.cross(-fall, b - c))), .05)
-        low = e - c
-        fall = -unit(np.array([0, 1.0, 0]) - low * low[1] / (low @ low))
-        d2 = join(d2, ball(p, c + low * .40 + fall * .050 * s, (.034 * s, .055 * s, .190), frame(c - e, np.cross(-fall, c - e))), .05)
-        d = join(join(d0, d1, .15), d2, .08)
-        # The point of the elbow and of the joint below it: bone under hide, so that they are corners and not bends in a pipe.
-        for j, off, r, k in ((1, .092, .046, .050), (2, .066, .034, .036)):
-            d = join(d, ball(p, l.at[j] + unit(l.at[j] - (l.at[j - 1] + l.at[j + 1]) / 2) * off * s, (r * s, r * s, r * s)), k)
-        # The foot: one broad pad, flat under, and three short blunt toes.
         up = np.array([0, 1.0, 0])
+        side = np.array([l.side, 0, 0.0])
+        if l.rear == 0:
+            # Shoulder and upper arm in one wedge, thickest behind; the forearm full below the elbow and drawn in to the wrist.
+            d0 = join(rod(p, a, b, [(0, .128), (.35, .120), (.75, .092), (1, .078)]), ball(p, a + (b - a) * .45 + out(0) * .040, (.078, .088, .135), m[0]), .06)
+            d1 = join(rod(p, b, c, [(0, .076), (.20, .083), (.45, .074), (.72, .056), (.90, .051), (1, .053)]), ball(p, b + (c - b) * .27 - out(1) * .020 + side * .012, (.064, .062, .105), m[1]), .04)
+            d2 = rod(p, c, e, [(0, .053), (.45, .055), (1, .058)])
+            points = ((b, unit(b - (a + c) / 2) * .062 + up * .022, .034, .045), (c, unit(c - (b + e) / 2) * .030, .028, .035))
+        else:
+            # A round thigh, a knee before the belly, a shank that narrows to the ankle, and a heel that stands out behind.
+            d0 = join(rod(p, a, b, [(0, .140), (.35, .135), (.75, .102), (1, .082)]), ball(p, a + (b - a) * .42 - out(0) * .035, (.080, .090, .135), m[0]), .06)
+            d1 = join(rod(p, b, c, [(0, .084), (.22, .086), (.50, .073), (.80, .057), (1, .055)]), ball(p, b + (c - b) * .32 - out(1) * .018, (.054, .054, .090), m[1]), .04)
+            d2 = rod(p, c, e, [(0, .055), (.35, .053), (.75, .056), (1, .060)])
+            points = ((b, unit(b - (a + c) / 2) * .046, .040, .045), (c, unit(c - (b + e) / 2) * .036 + up * .018, .023, .030))
+        d = join(join(d0, d1, .06), d2, .035)
+        # Bone under hide at each joint, so that they are corners and not bends in a pipe.
+        for at, off, r, k in points:
+            d = join(d, ball(p, at + off, (r, r, r)), k)
+        # The foot: one broad pad, flat under, and three short blunt toes.
         turn = np.stack([l.right, up, -l.ahead], axis=1)
         foot = ball(p, e + l.ahead * .036 - up * .010, (.092, .056, .096), turn)
         for way, long, wide in zip(l.toes, (.128, .116, .116), (.0315, .0300, .0295)):
@@ -336,7 +337,7 @@ class Beast:
             which = np.where(a < best, l.k, which)
             best = np.minimum(a, best)
             # Where a limb roots the hide runs from body to limb without a break; anywhere else it only lies against it.
-            root = np.exp(-(np.linalg.norm(p - l.at[0].astype(np.float32), axis=-1) / 0.27) ** 4)
+            root = np.exp(-(np.linalg.norm(p - l.at[0].astype(np.float32), axis=-1) / 0.21) ** 4)
             d = join(d, a, 0.012 + 0.105 * root)
         # What is pressed into it is only worked out close to the skin: it takes the longest.
         i = np.nonzero(np.abs(d) < 0.050)
@@ -365,6 +366,13 @@ class Beast:
     def caked(self, p):
         much = self.grown(p)
         return np.where(much > 0.05, much * (0.003 + 0.020 * np.maximum(0.0, noise(p, 26.0, 42) + 0.25)), 0.0)
+
+    def on_hide(self, at):
+        """The place on the hide nearest to one that is not far off it."""
+        at = np.asarray(at, np.float32)[None]
+        for _ in range(14):
+            at = at - self.faces(at, .008) * self.solid(at)[:, None] * 0.8
+        return at[0].astype(float)
 
     def surface(self, s, deg):
         """The outermost point of the hide straight out from the middle of the body, and which way it faces."""
@@ -478,7 +486,7 @@ def along_back(s):
     return {f"S{k}": 1 - t, f"S{k + 1}": t}
 
 
-def held(beast, p, tris, soften=18):
+def held(beast, p, tris, soften=40):
     """Which bones hold each point of the hide, and how much: a list of dicts. Where an arm lies against the flank the change
     from one to the other is spread over the hide between them, so it draws out like a web and does not tear."""
     _, trunk, near = beast.solid(p, parts=True)
@@ -487,7 +495,7 @@ def held(beast, p, tris, soften=18):
     k = dist.argmin(1)
     for j, l in enumerate(beast.limbs):
         d, (d0, d1, d2, foot) = near[j]
-        wide = 0.018 + 0.067 * np.exp(-(np.linalg.norm(p - l.at[0], axis=1) / 0.27) ** 4)
+        wide = 0.018 + 0.092 * np.exp(-(np.linalg.norm(p - l.at[0], axis=1) / 0.22) ** 4)
         a = step(-wide, wide, trunk - d)
         t1, t2 = step(-0.055, 0.055, d0 - np.minimum(d1, d2)), step(-0.050, 0.050, d1 - np.minimum(d2, foot))
         q = p - l.at[3]
@@ -536,10 +544,8 @@ def rubbed(beast, p, n):
         a, b, c, e = l.at
         for j in (1, 2):  # the point of the elbow, and of the joint below it, which it leans on
             tip = unit(l.at[j] - (l.at[j - 1] + l.at[j + 1]) / 2)
-            spot(l.at[j] + tip * .09, .15 if j == 1 else .125, 1.25 if j == 1 else 1.1, tip)
+            spot(l.at[j] + tip * (.085 if j == 1 else .050), .085 if j == 1 else .060, 1.25 if j == 1 else 1.0, tip)
         spot(a + (b - a) * .5 + np.array([l.side * .12, .03, 0]), .12, .40, (l.side, .2, 0))
-        for f in (.45, .75):
-            spot(c + (e - c) * f - np.array([0, .06, 0]), .10, .60, (0, -1, 0))
         for way, long in zip(l.toes, (.128, .116, .116)):
             spot(e + way * long * .95 + np.array([0, .012, 0]), .036, .9, way + np.array([0, .7, 0]))
         spot(e + np.array([0, .035, 0]) + l.ahead * .05, .06, .4, (0, 1, 0))
@@ -560,11 +566,11 @@ def body(h, beast):
             h.bone(f"L{l.k}_{j}", l.at[j], l.axes[j])
         for j, way in enumerate(l.toes):
             h.bone(f"L{l.k}_d{j}", l.at[3], frame(-way, l.right))
-    v, f = cut(beast.solid, (-1.08, -0.42, -0.42), (1.08, 0.42, 1.78), CELL, SKIN, "Hide")
+    v, f = cut(beast.solid, (-0.48, -0.56, -0.16), (0.48, 0.42, 1.78), CELL, SKIN, "Hide")
     n = beast.faces(v)
     open_, rub, much, pull = openness(beast.solid, v, n), rubbed(beast, v, n), beast.grown(v), held(beast, v, f)
     # The hem along its flank is loose, and stirs.
-    loose = step(-0.165, -0.235, v[:, 1]) * step(0.16, 0.20, np.abs(v[:, 0])) * np.maximum(0, 1 - (np.abs(v[:, 2] - 0.69) / 0.24) ** 2) * (np.abs(v[:, 0]) < 0.30)
+    loose = step(-0.165, -0.235, v[:, 1]) * step(0.16, 0.20, np.abs(v[:, 0])) * np.maximum(0, 1 - (np.abs(v[:, 2] - 0.74) / 0.16) ** 2) * (np.abs(v[:, 0]) < 0.30)
     mine = np.array([max((int(n[1]) for n, w in q.items() if n[0] == "L" and w > 0.3), default=-1) for q in pull])[f]
     print("note triangles that join two limbs, which must be none:", int(((mine.max(1) != np.where(mine < 0, 9, mine).min(1)) & (mine.max(1) >= 0)).sum()))
     first = len(h.verts)
@@ -771,9 +777,7 @@ def stitches(h, beast):
         q = f * (len(TEAR) - 1)
         i = min(int(q), len(TEAR) - 2)
         at = TEAR[i] + (TEAR[i + 1] - TEAR[i]) * (q - i)
-        for _ in range(12):  # down or up on to the hide
-            d = beast.solid(at[None].astype(np.float32))[0]
-            at = at - beast.faces(at[None].astype(np.float32))[0] * d
+        at = beast.on_hide(at)
         up = beast.faces(at[None].astype(np.float32), .012)[0]
         cross = unit(np.cross(up, unit(TEAR[i + 1] - TEAR[i])) + rng.uniform(-0.25, 0.25) * unit(TEAR[i + 1] - TEAR[i]))
         near = int(np.argmin([(v - Vector(at)).length_squared for v in h.verts[:beast.skin]]))
@@ -833,7 +837,9 @@ if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--") + 1]
     start()
     hide, beast, count = Hide(), Beast(), []
-    beast.eyes = []
+    beast.eyes, lie = [], TEAR[:]
+    TEAR[:] = [np.array([9.0, 0, 0]), np.array([9.0, 1, 0])]
+    TEAR[:] = [beast.on_hide(q) for q in lie]
     beast.eyes = [beast.surface(s, deg) for s, deg, _ in EYES]
     body(hide, beast)
     beast.skin = len(hide.verts)

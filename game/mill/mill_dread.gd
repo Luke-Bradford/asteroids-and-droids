@@ -39,7 +39,7 @@ var over := false
 
 
 func setup(g: MillGame) -> void:
-	game = g; sim = g.sim; body.collision_layer = 0; body.collision_mask = 1 | MillClimb.CLING; add_child(body); legs.plain = true; legs.setup(body); add_child(legs); add_child(model); model.build(); model.visible = false
+	game = g; sim = g.sim; body.collision_layer = 0; body.collision_mask = 1 | MillClimb.CLING; add_child(body); legs.plain = true; legs.setup(body); add_child(legs); add_child(model); model.build(); model.low = true; model.visible = false
 
 
 ## Somebody has knocked on the ship. In the dark, once in a while, something gives it back: as many as there were, from somewhere else.
