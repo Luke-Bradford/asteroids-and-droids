@@ -7,6 +7,13 @@ uniform float floored = 0.0;                 // it is floor, and the plan counts
 uniform float raked = 0.0;                   // it is grit, and somebody drew a rake over it
 uniform float seared = 0.0;                  // it stood by the pot, and has the crust of it
 uniform float drawn = 0.0;                   // a bar that was pulled down out of the mould a hand at a time
+uniform float carried = 0.0;                 // it is lifted and thrown: what is on it goes with it, and is reckoned from where it stood
+uniform float taped = 0.0;                   // the coil: tape wound on it by hand, each turn half over the last, and varnished
+uniform float leaved = 0.0;                  // a stack of thin sheets, seen from their edges
+varying vec3 mine;                           // where on itself
+const vec3 SEAT = vec3(2.35, 0.10, 0.0);
+const float TURN_ = 0.098;                   // from one turn of the coil to the next (COIL in tools/blender/melt.py), and where the lowest begins
+const float LOWEST = -0.600;
 const vec3 HALL = vec3(3000.0, -122.0, 0.0);
 const vec3 MELT = vec3(2.35, 0.82, 0.0);
 

@@ -26,7 +26,7 @@ from shaft import DEEP, nut  # noqa: E402
 from shapes import at, start  # noqa: E402
 
 PAGES = {
-    "port": (4096, ["CastPort0", "CastPort1", "CastPort2", "CastPort3", "CastPort4", "CastPort5", "CastBack"]),
+    "port": (4096, ["CastPort0", "CastPort1", "CastPort2", "CastPort3", "CastPort4", "CastPort5", "CastBack", "CastAhead", "CastHood"]),
     "star": (4096, ["CastStar0", "CastStar1", "CastStar2", "CastStar3", "CastStar4", "CastStar5"]),
     "ground": (4096, ["CastDeck", "CastTray"]),
     "aloft": (2048, ["CastFlue", "CastWalk", "CastRank", "CastSpare", "CastFlood"]),
@@ -110,7 +110,7 @@ def slip(p, w, seed, mat=SLIP, wide=1.0, tall=2.75, curl=0.0, corner=0, round_=0
             mark(p, w @ at(0.02 - k * 0.10, -tall * 0.62 - k * 0.24, 0.03), name, 0.15 if name.startswith("n") else 0.20, turn=r.uniform(-1.5, 1.5))
 
 
-def lining(p, w, x0, x1, y0, y1, mat, seed, z=0.013, bow=0.006, bolts=True, dents=()):
+def lining(p, w, x0, x1, y0, y1, mat, seed, z=0.013, bow=0.006, bolts=True, dents=(), frames=None):
     """A plate as big as two could lift, bolted flat on the frames: it has been pulled in at every bolt and stands a little proud between."""
     n, m = max(2, round((x1 - x0) / 0.42)), max(2, round((y1 - y0) / 0.42))
     us, vs = [x0 + (x1 - x0) * k / n for k in range(n + 1)], [y1 - (y1 - y0) * k / m for k in range(m + 1)]
@@ -126,7 +126,7 @@ def lining(p, w, x0, x1, y0, y1, mat, seed, z=0.013, bow=0.006, bolts=True, dent
         out = Vector(((ax + bx) / 2 - (x0 + x1) / 2, (ay + by) / 2 - (y0 + y1) / 2, 0))
         p.inward.append((f, w @ (Vector(((ax + bx) / 2, (ay + by) / 2, z)) + out)))
     if bolts:
-        for x in FRAMES:
+        for x in frames or FRAMES:
             if x0 + 0.03 < x < x1 - 0.03:
                 for k in range(m + 1):
                     y = y0 + 0.07 + (y1 - y0 - 0.14) * k / m
@@ -247,6 +247,94 @@ def back():
     return p.done()
 
 
+def before():
+    """The wall with the window. What was thrown that way went out by it or lay thin, so it was covered only where somebody had a reason: plate as high as a
+    hand reaches, some to keep a draught of grit off the works of the sill, slips over what was struck worst. One place was holed and has a plate welded on."""
+    p, w, r = Raw("CastAhead"), at(X1 - IN, 0, 0, -90), random.Random(171)
+    near = (-9.75, -9.0, -8.25, -7.5, -6.75, -6.0, 6.0, 6.75, 7.5, *[k * 0.75 for k in range(-4, 5)])
+    plate_ = lambda x0, x1, y0, y1, mat, seed, **more: lining(p, w, x0 + 0.004, x1 - 0.004, y0, y1, mat, seed, frames=near, **more)  # noqa: E731
+    plate_(-9.92, -8.25, 0.13, LOWS, LOWER, 301), plate_(-8.25, -6.0, 0.13, LOWS, LOWER, 302, dents=((-7.0, 0.7, 0.2, 0.02),)), strip(p, w, -8.25, 0.13, LOWS)
+    p.box(FRAME, w @ at(-7.96, LOWS + 0.012, -0.030), (3.92, 0.012, 0.10), 0.002), p.box(FRAME, w @ at(-7.96, 0.075, 0.016), (3.92, 0.15, 0.030), 0.004)
+    plate_(5.10, 7.5, 0.13, LOWS, LOWER, 303), p.box(FRAME, w @ at(6.30, LOWS + 0.012, -0.030), (2.40, 0.012, 0.10), 0.002)
+    # Over the sill, on the side the wind of it came from: two plates, and a third that was taken down.
+    plate_(-3.72, -2.25, 2.72, 5.10, UPPER, 304), plate_(-2.25, -0.75, 2.72, 5.10, "cs_slip_late", 305, dents=((-1.4, 3.3, 0.25, 0.022),)), strip(p, w, -2.25, 2.72, 5.10)
+    # Higher up on the one side plate again, three and a gap.
+    for k, (a, b) in enumerate(((-9.92, -8.25), (-8.25, -6.75))):
+        plate_(a, b, 6.10, 8.55, UPPER, 306 + k)
+    strip(p, w, -8.25, 6.10, 8.55), plate_(-9.92, -7.5, 8.56, 10.95, UPPER, 309)
+    # And before the window, as high as the mouth of the pot could see past its own rim: slips.
+    for j, (top, tall, many) in enumerate(((11.10, 2.75, (("old", 0.04, 1), ("old", 0.0, 0), ("late", 0.0, 0), None, ("old", 0.13, -1))), (8.52, 2.40, (("old", 0.0, 0), ("old", 0.18, 1), None, None, None)))):
+        p.box("steel", w @ at(-1.05, top + 0.035, 0.115 - 0.05 * j), (4.90, 0.060, 0.010), 0.002)
+        for x in (-3.0, -1.5, 0.0, 1.0 if j else 0.75):
+            p.box(FRAME, w @ at(x, top + 0.035, 0.050 - 0.025 * j), (0.05, 0.09, 0.115 - 0.05 * j), 0.003)
+        for i, one in enumerate(many):
+            if one:
+                kind, curl, corner = one
+                slip(p, w @ at(-3.0 + i * 0.975, top + r.uniform(-0.012, 0.012), 0.170 - 0.05 * j + 0.026 * (i % 2), 0, -1.4, r.gauss(0, 0.4)), 1700 + j * 20 + i * 3, KIND[kind], 1.02, tall, curl or abs(r.gauss(0, 0.02)), corner, hang=0.08)
+    # The plate that was welded on: thicker than what is under it, its corners cut off so that no crack starts there. It has never had a second coat.
+    x0, x1, y0, y1, c = 0.42, 2.58, 6.55, 7.85, 0.16
+    line = [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+    pierced(p, "cs_primer", w @ at(0, 0, 0.0075), line, [], 0.015, 0.002)
+    n = w.to_3x3() @ Vector((0, 0, 1))
+    for (ax, ay), (bx, by) in zip(line, line[1:] + line[:1]):
+        bead(p, w @ Vector((ax, ay, 0.006)), w @ Vector((bx, by, 0.006)), n, 0.030)
+    for x in (0.75, 1.5, 2.25):  # and plugged through to the frames
+        for y in (6.85, 7.2, 7.55):
+            p.lathe("cs_weld", w @ at(x, y, 0.015, 0, FACE), [(0.026, 0.0), (0.018, 0.004), (0, 0.003)], 9)
+    return p.done()
+
+
+def hood():
+    """The board by the winch stands where the pot could see it: a slip was laid over its roof and down the one side, and tied on with wire. And what holds the pipes over it."""
+    p = Raw("CastHood")
+    w = at(-2.2, 0, -8.6)
+    way = [Vector((-0.545, 2.204, 0)), Vector((0.0, 2.207, 0)), Vector((0.49, 2.204, 0)), Vector((0.548, 2.175, 0)), Vector((0.570, 2.09, 0)), Vector((0.582, 1.60, 0)), Vector((0.625, 1.06, 0))]
+    from parts import curve
+    line = curve(way, 0.09)
+    far = [0.0]
+    for a, b in zip(line, line[1:]):
+        far.append(far[-1] + (b - a).length)
+
+    def spot(u, t):
+        at_ = t * far[-1]
+        k = min(len(line) - 2, max(0, sum(f <= at_ for f in far) - 1))
+        c = line[k].lerp(line[k + 1], (at_ - far[k]) / max(1e-6, far[k + 1] - far[k]))
+        out = Vector((line[k + 1] - line[k]).normalized().yxz)
+        out = Vector((-out.x, out.y, 0))
+        return c + out * (0.012 * lump((u, t * 2, 0), 0.4, 77) + 0.010 * math.sin(u * 5) * t) + Vector((0, -0.1144 * (u * 0.70 + 0.04) * max(0.0, 1 - t / 0.52), u * 0.70 + 0.04 + 0.02 * lump((t * 2, 1, 0), 0.5, 5)))
+    sheet_of(p, SLIP, w, [-0.5, -0.48, -0.25, 0.0, 0.25, 0.48, 0.5], [k / 22 for k in range(23)], spot, 0.004)
+    for y in (1.74, 1.26):  # round the post behind it
+        p.pipe("steel", [w @ Vector(v) for v in ((0.605, y, 0.02), (0.600, y + 0.008, -0.335), (0.52, y, -0.335), (0.44, y - 0.01, -0.150), (0.36, y, -0.150))], 0.0024, 0.03, 5)
+    mark(p, w @ at(0.625, 1.62, 0.05, 90), "n5", 0.15, 90)
+    # And over it the three pipes: what they go through the roof by, and what they hang in on the way to the wall.
+    flat, mid = HALF - IN - 0.24, sum(x for x, _, _ in melt.PIPES) / 3
+    p.box("cs_pale", at(mid, 12.482, -3.84), (1.66, 0.026, 0.64), 0.004)
+    for xs, z in (([x for x, _, _ in melt.PIPES], -5.55), (melt.PIPE_AT, -8.85)):  # a bar under all three, on two hangers; the lowest lies on it and the others on a foot
+        low, a, b = 10.98 - melt.PIPES[1][1] - 0.004, xs[0] - 0.32, xs[2] + 0.32
+        p.box("cs_pale", at((a + b) / 2, low - 0.005, z), (b - a, 0.010, 0.10), 0.002)
+        for e in (-0.046, 0.046):
+            p.box("cs_pale", at((a + b) / 2, low - 0.040, z + e), (b - a, 0.060, 0.008), 0.001)
+        for x in (a + 0.05, b - 0.05):
+            p.box("cs_pale", at(x, (low - 0.06 + 12.51) / 2, z), (0.012, 12.57 - low, 0.070), 0.001), nut(p, at(x + 0.03, low, z), 0.016)
+            p.box("cs_pale", at(x, 12.506, z), (0.20, 0.014, 0.14), 0.002), nut(p, at(x + 0.065, 12.499, z, 0, 180), 0.018), nut(p, at(x - 0.065, 12.499, z, 0, 180), 0.018)
+        for k, high in ((0, 11.42), (2, 11.46)):
+            top = high - melt.PIPES[k][1] - 0.006
+            p.box("cs_pale", at(xs[k], (low + top) / 2, z), (0.10, top - low, 0.070), 0.002), p.box("cs_pale", at(xs[k], top, z), (0.20, 0.010, 0.10), 0.002)
+    for k in range(18):
+        x, z = (mid + (k % 7 - 3) * 0.26, -3.84 + (0.275 if k < 7 else -0.275)) if k < 14 else (mid + (0.785 if k < 16 else -0.785), -3.84 + (0.10 if k % 2 else -0.10))
+        nut(p, at(x, 12.469, z, 0, 180), 0.017)
+    for (x, rad, _), to, high in zip(melt.PIPES, melt.PIPE_AT, (11.42, 10.98, 11.46)):
+        p.lathe("cs_pale", at(x, 12.470, -3.84, 0, 0, 180), [(rad + 0.050, 0.0), (rad + 0.036, 0.010), (rad + 0.032, 0.130), (rad + 0.006, 0.134)], 20)
+        for c, way in ((Vector(((x + to) / 2, high, -7.2)), Vector((x - to, 0, 1.6)).normalized()),):
+            melt.strap(p, c, tuple(way), rad + 0.007, 0.07, "cs_pale", 16)
+            turn = math.degrees(math.atan2(way.x, way.z))
+            for e in (-1, 1):
+                q = at(c.x, 0, c.z, turn) @ at(e * (rad + 0.016), 0, 0)
+                p.box("cs_pale", q @ at(0, (high + 12.51) / 2, 0), (0.010, 12.51 - high, 0.06), 0.001)
+                p.box("cs_pale", q @ at(e * 0.055, 12.508, 0), (0.12, 0.012, 0.08), 0.002), nut(p, q @ at(e * 0.075, 12.502, 0, 0, 180), 0.016)
+    return p.done()
+
+
 def behind(p, w, told, x0, x1):
     """The wall itself, frames and plate, where anything lets one see it: along the lines, where a plate is off, and where slips are gone. The rest is only shut off."""
     holes = [(x0, x1, 2.30, 3.30)] + ([(1.05, x1, 0.0, 2.30)] if told.get("open") else [])
@@ -301,11 +389,10 @@ def lower(p, w, s, k, told, x0, x1, r):
             for y in (0.55, 1.5, 2.45):
                 p.box("steel", q @ at(x, y, z + rad - 0.002), (rad * 2 + 0.07, 0.035, 0.012), 0.003)
         p.box(FRAME, q @ at(-0.05, 0.55, -DEEP + 0.075), (1.3, 0.05, 0.03), 0.003), p.box(FRAME, q @ at(-0.05, 1.5, -DEEP + 0.075), (1.3, 0.05, 0.03), 0.003)
-        mark(p, q @ at(-0.19, 1.86, -DEEP + 0.02), "frame", 0.10)
         # That plate stands past the rib, out of the way of the cabinet doors.
         g = w @ at(4.06, 0.0, 0.175, 0, -3.0)
         lining(p, g, -0.62, 0.62, 0.012, 2.20, LOWER, 91, 0.013, 0.008, False)
-        mark(p, g @ at(0.06, 1.45, 0.03), "off", 0.20)
+        mark(p, g @ at(0.06, 1.45, 0.03), "off", 0.20), mark(p, g @ at(-0.30, 0.42, 0.03), "frame", 0.10)
     if (s, k) == (1, 2):  # where what was skimmed was knocked off the spoons: thick plate, hung there to be spoilt
         for i, (x, wide) in enumerate(((-1.30, 1.02), (-0.22, 0.98), (0.84, 1.04))):
             p.box("cs_splash", w @ at(x, 1.02, 0.045, 0, 0, (0.4, -0.3, 0.2)[i]), (wide, 1.55, 0.028), 0.006)
@@ -317,7 +404,7 @@ def lower(p, w, s, k, told, x0, x1, r):
                 a = r.uniform(0.02, 0.085)
                 rough(p, w @ at(x, y, 0.059, 0, 0, r.uniform(-25, 25)), i + 60, SPILL, a, a * r.uniform(0.9, 2.3), r.uniform(0.006, 0.018), 9)
     if (s, k) == (1, 4):  # by the hooks an apron, silver outside, that somebody did up again
-        apron(p, w @ at(-1.18, 1.70, 0.075))
+        apron(p, w @ at(-1.18, 1.571, 0.075))
     if (s, k) == (-1, 5):  # brought in through the wall once, whatever it was: a plate cut out, and put back
         q = w @ at(-1.15, 1.25, 0.013)
         for a, b in (((-0.55, -0.62), (0.55, -0.62)), ((0.55, -0.62), (0.55, 0.62)), ((0.55, 0.62), (-0.55, 0.62)), ((-0.55, 0.62), (-0.55, -0.62))):
@@ -365,16 +452,25 @@ def lines(p, w, s, k):
 
 
 def apron(p, w):
-    """Silvered cloth on a hook: a bib, a strap, folds that hung a hundred years in the same weight."""
-    us, vs = [k / 12 - 0.5 for k in range(13)], [k / 9 for k in range(10)]
+    """Silvered cloth on a hook, by the loop that went round a neck: a bib, a waist, and below that a skirt split for the legs. A hundred years in the same
+    weight have set its folds, and most of the silver has cracked off along them."""
+    us, vs = [k / 26 - 0.5 for k in range(27)], [k / 20 for k in range(21)]
 
     def spot(u, t):
-        wide = 0.30 + 0.36 * min(1, max(0, t - 0.10) * 3.2)
-        fold = math.sin(u * 17 + 0.6) * 0.022 * min(1, t * 2) + math.sin(u * 31 + 2) * 0.008 * t
-        return (u * wide * (1 - 0.16 * t), -t * 1.12 + 0.03 * abs(u) * 2 * t, 0.03 + fold)
-    sheet_of(p, "cs_silver", w, us, vs, spot, 0.004)
-    p.pipe("strap", [w @ Vector(q) for q in ((-0.14, -0.01, 0.03), (-0.05, 0.16, 0.0), (0.05, 0.16, 0.0), (0.14, -0.01, 0.03))], 0.008, 0.06, 6)
-    p.pipe("steel", [w @ Vector(q) for q in ((0, 0.13, -0.066), (0, 0.13, 0.01), (0, 0.165, 0.02))], 0.007, 0.012, 6)
+        bib = 0.27 + 0.05 * math.sin(min(1, t / 0.30) * math.pi / 2)
+        wide = bib + 0.34 * min(1, max(0, t - 0.27) / 0.13) ** 1.6
+        # It hangs from the middle of its top, so its corners droop and the rest gathers in under the hook.
+        droop = 0.05 * (abs(u) * 2) ** 1.6 * (1 - 0.6 * t)
+        fold = (0.030 * math.sin(u * 15 + 0.7 + 0.8 * t) + 0.013 * math.sin(u * 33 + 2 - 1.3 * t)) * min(1, t * 1.6) * (0.55 + 0.45 * math.cos(u * 2))
+        crush = 0.010 * lump((u * 0.6, t * 1.1, 0), 0.10, 31) + 0.006 * lump((u * 0.6, t * 1.1, 2), 0.045, 9)
+        belt = -0.016 * math.exp(-((t - 0.40) / 0.022) ** 2)
+        split = 0.012 * math.exp(-(u / 0.03) ** 2) * max(0, t - 0.55)
+        return (u * wide * (1 - 0.24 * t) + 0.016 * math.sin(t * 5), -t * 1.10 - droop + 0.02 * math.sin(u * 9 + 1) * max(0, t - 0.9) * 10 * 0.4, 0.045 + fold + crush + belt - split)
+    sheet_of(p, "cs_silver", w, us, vs, spot, 0.003)
+    top = [w @ Vector(q) for q in ((-0.125, -0.055, 0.035), (-0.10, 0.030, 0.020), (-0.030, 0.112, 0.012), (0.0, 0.126, 0.010), (0.030, 0.112, 0.012), (0.10, 0.030, 0.020), (0.125, -0.055, 0.035))]
+    p.pipe("strap", top, 0.007, 0.05, 6)
+    for s, long in ((-1, 0.42), (1, 0.57)):  # the ties
+        p.pipe("strap", [w @ Vector(q) for q in ((s * 0.24, -0.50, 0.050), (s * 0.275, -0.54, 0.060), (s * 0.268, -0.54 - long * 0.6, 0.050), (s * 0.255, -0.54 - long, 0.058))], 0.005, 0.03, 5)
 
 
 # --- the floor --------------------------------------------------------------------------------------------------------------------
@@ -466,8 +562,8 @@ def beaten(p):
     """Where a slip was laid down to have its crust knocked off: on two timbers, near the wall it leaned on afterwards. One lies there half done."""
     w = at(12.3, 0, -7.05, 9)
     for x in (-0.95, 0.92):
-        p.box("cs_wood", w @ at(x, 0.05, 0.02 * x, 3 * x), (0.12, 0.10, 1.30), 0.006)
-    slip(p, w @ at(-1.36, 0.128, 0.0, 0, 0, 90) @ at(0, 0, 0, -90), 1290, "cs_slip_off", 1.0, 2.75, 0.05, 0.6, 0.0, (1, 1), ("n5",), 0.02)
+        p.box("cs_wood", w @ at(x, 0.08, 0.02 * x, 3 * x), (0.14, 0.16, 1.30), 0.006)
+    slip(p, w @ at(-1.36, 0.188, 0.0, 0, 0, 90) @ at(0, 0, 0, -90), 1290, "cs_slip_off", 1.0, 2.75, 0.05, 0.6, 0.0, (1, 1), ("n5",), 0.02)
 
 
 def leaves(p):
@@ -556,7 +652,7 @@ def tray():
     for s in (-1, 1):
         q0, q1 = a + side_ * 0.42 * s, b + side_ * 0.42 * s
         q1 += way * ((-KERB - 0.03 - q1.z) / way.z)
-        skin(p, "steel", [[c_ + side_ * u + Vector((0, v, 0)) for u, v in ((-0.05, 0.0), (-0.044, 0.040), (0.044, 0.040), (0.05, 0.0))] for c_ in (q0, q1)])
+        skin(p, "cs_drag", [[c_ + side_ * u + Vector((0, v, 0)) for u, v in ((-0.05, 0.0), (-0.044, 0.040), (0.044, 0.040), (0.05, 0.0))] for c_ in (q0, q1)])
         for i in range(8):
             c_ = q0.lerp(q1, (i + 0.3) / 8)
             p.lathe("shadow", at(c_.x, 0.0402, c_.z), [(0.016, 0.0), (0, 0.0)], 9)
@@ -735,7 +831,8 @@ def rank():
                 p.box("shadow", q @ m, (0.012, math.dist((ax, ay), (bx, by)) + 0.01, 0.002), 0)
             mark(p, q @ at(0.0, 1.75, 0.054), "cross", 0.16)
         if what in (2, 0):
-            mark(p, q @ at(0.0, 0.62 + 0.2 * tilt, 0.053), f"cast{1 + (abs(int(tilt * 10)) % 4)}", 0.13)
+            k = abs(int(tilt * 10)) % 4  # up along it, that is as wide as a hand
+            mark(p, q @ at(0.0, 0.72 + 0.2 * tilt, 0.053), f"cast{1 + k}" if k else "tally2", 0.105, 90)
         if what == 3:  # a skin of the last bar in it still
             p.box(SPILL, q @ at(0.01, 1.2, 0.056, 0, 0, 0.6), (0.13, 1.5, 0.010), 0.002)
     # A chain would let them shift: a flat bar goes across all six, drawn back to the frames by a rod at either end and one between.
@@ -743,7 +840,7 @@ def rank():
     p.box("steel", w @ at(-0.38, y, z + 0.007), (3.24, 0.070, 0.012), 0.003)
     for x in (-1.994, 1.234):  # bent back to the wall at both ends, and a foot on each
         p.box("steel", w @ at(x, y, z / 2 + 0.004), (0.012, 0.070, z - 0.004), 0.002)
-        p.box("steel", w @ at(x + math.copysign(0.062, x), y, 0.007), (0.13, 0.070, 0.012), 0.002), nut(p, w @ at(x + math.copysign(0.080, x), y, 0.013, 0, FACE), 0.016)
+        p.box("steel", w @ at(x + math.copysign(0.062, x), y, 0.020), (0.13, 0.070, 0.012), 0.002), p.box(FRAME, w @ at(x + math.copysign(0.062, x), y, 0.0075), (0.16, 0.100, 0.015), 0.002), nut(p, w @ at(x + math.copysign(0.080, x), y, 0.026, 0, FACE), 0.016)
     for x in (-1.93, -0.41, 1.17):
         p.tube("steel", w @ Vector((x, y, -0.01)), w @ Vector((x, y, z + 0.045)), 0.010, 8), nut(p, w @ at(x, y, z + 0.013, 0, FACE), 0.018), p.box("steel", w @ at(x, y, 0.006), (0.13, 0.13, 0.012), 0.003)
     return p.done()
@@ -794,7 +891,7 @@ def stands():
     for s, side in ((-1, "Port"), (1, "Star")):
         for k in range(6):
             out[f"Cast{side}{k}"] = [((RIBS[k] + RIBS[k + 1]) / 2, 0.0, s * (HALF - IN), 0 if s < 0 else 180)]
-    for n in ["CastBack"] + PAGES["ground"][1] + PAGES["aloft"][1]:
+    for n in ["CastBack", "CastAhead", "CastHood"] + PAGES["ground"][1] + PAGES["aloft"][1]:
         out[n] = [(0.0, 0.0, 0.0, 0)]
     return out
 
@@ -808,7 +905,7 @@ def eyes_of(ob):
 def build():
     for s, k in WALLS:
         bay(s, k)
-    back(), deck(), tray(), flue(), walk(), rank(), spare(), flood()
+    back(), deck(), tray(), flue(), walk(), rank(), spare(), flood(), before(), hood()
 
 
 def copies(made, places):
