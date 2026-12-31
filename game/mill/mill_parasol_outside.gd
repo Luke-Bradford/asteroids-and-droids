@@ -6,6 +6,8 @@ extends Node3D
 
 const PATH := "res://assets/models/parasol_hull/parasol_hull.glb"
 const SKIN := "res://assets/textures/parasol_hull/"
+## Her deck as tools/parasol_plan.py has it from afar: where the road goes, and what the light and the boots did.
+const FAR := "res://assets/models/parasol_ground/far.png"
 ## Her own shaders work out what the shaft does, so the lamp that is the shaft for all that is on the deck passes her by. And what the engine lights on
 ## the deck, as long as it is seen from here: her own shaft lights it, and not the ship's sun.
 const LAYER := 1 << 15
@@ -45,8 +47,8 @@ const PAINTS := {
 	"rope": [Color(0.46, 0.43, 0.36), 0.15, 0.0, {}],
 	"rail": [Color(0.46, 0.45, 0.42), 0.5, 0.4, {"handled": 0.5}],
 	"glass": [Color(0.010, 0.012, 0.013), 0.88, 0.0, {}],
-	"deck": [Color(0.085, 0.088, 0.086), 0.35, 0.1, {"plate": Vector2(5.0, 3.1), "bow": 0.02}],
-	"pale": [Color(0.30, 0.297, 0.28), 0.36, 0.0, {"plate": Vector2(3.67, 3.5), "bow": 0.02}],
+	"deck": [Color(0.60, 0.585, 0.545), 0.12, 0.0, {"quilted": 1.0, "ground": 1.0, "cell": Vector2(0.6, 0.6), "plate": Vector2(2.4, 2.4), "seam": 0.03, "tilt": 0.02, "rubs": 0.0, "burns": Color(0.42, 0.235, 0.115)}],
+	"pale": [Color(0.60, 0.585, 0.545), 0.12, 0.0, {"quilted": 1.0, "ground": 1.0, "cell": Vector2(0.6, 0.6), "plate": Vector2(2.4, 2.4), "seam": 0.03, "tilt": 0.02, "rubs": 0.0, "burns": Color(0.42, 0.235, 0.115)}],
 	"cape": [Color(0.58, 0.56, 0.52), 0.38, 0.35, {"quilted": 0.0, "plate": Vector2(14.0, 3.0), "seam": 0.02, "bow": 0.10, "cell": Vector2(1.7, 1.1), "frames": 0.0, "crumple": 3.0, "rubs": 0.0, "slack": 0.32, "burns": Color(0.50, 0.29, 0.14)}],
 }
 ## Her one lamp: where it is and which way it shines, in the model, and how bright its glass is and the point of it from far off.
@@ -137,6 +139,7 @@ func _skin(what: String, kind: String) -> Material:
 	if s[3].has("burns"): var b: Color = s[3].burns; set.call("burns", Vector3(b.r, b.g, b.b))
 	if kind == FINE: return m
 	set.call("scan", load(Harrow.SKIN + "scan.jpg")); set.call("nor", load("res://assets/textures/blue_metal_plate/nor.jpg")); set.call("grime", Hall._dirt())
+	if s[3].has("ground"): set.call("from_afar", load(FAR))
 	if kind == "": set.call("page", Pages.read(SKIN + "page.webp")); set.call("lamplight", Pages.read(SKIN + "light.webp"))
 	for p: String in s[3]: if p != "burns": set.call(p, s[3][p])
 	return m

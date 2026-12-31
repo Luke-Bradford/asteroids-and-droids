@@ -37,9 +37,11 @@ void fragment() {
 	vec3 rubber = mix(vec3(0.021, 0.021, 0.023), vec3(0.032, 0.031, 0.030), worn);
 	ALBEDO = mix(mix(rubber, vec3(0.13, 0.115, 0.10), dust), vec3(0.09, 0.10, 0.11), line_ * (1.0 - dust * 0.6));
 	ROUGHNESS = mix(mix(0.50, 0.72, worn), 0.22, line_); SPECULAR = 0.42;
+	// The line is a hundred years old: scuffed through in places, filmed over in others, never one brightness for a metre.
+	float rubbed = grain(vec2(UV.y * 5.3, 13.0)) * 0.55 + grain(vec2(UV.y * 19.0, 27.0)) * 0.30 + grain_round(vec2(UV.x * 40.0, UV.y * 47.0), 40.0) * 0.15; float clear_ = smoothstep(0.26, 0.62, rubbed) * mix(0.55, 1.0, lain); vec3 shown = mix(vec3(dot(hue, vec3(0.3, 0.6, 0.1))), hue, 0.62);
 	float pulse = pow(0.5 + 0.5 * cos((UV.y - run) * 6.2831853 / 0.9), 3.0);
 	// Too much through it: the jacket itself begins to glow, unevenly.
 	float glow = heat * heat * (0.35 + 0.65 * grain_round(vec2(UV.x * 3.0, UV.y * 6.0), 3.0));
 	IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
-	EMISSION = vec3(1.0, 0.10, 0.02) * glow * 1.6 + hue * line_ * live * (0.22 + amount * (0.5 + pulse * 3.2)) * (1.0 - dust * 0.5);
+	EMISSION = vec3(1.0, 0.10, 0.02) * glow * 1.6 + shown * line_ * live * (0.10 + clear_ * (0.10 + amount * (0.35 + pulse * 2.6))) * (1.0 - dust);
 }

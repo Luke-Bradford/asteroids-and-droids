@@ -21,6 +21,7 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import fit  # noqa: E402
 import parasol_deck as deck  # noqa: E402
+import parasol_ground as ground  # noqa: E402
 from fit import Raw, grab_rail, mark  # noqa: E402
 from pages import lay_out  # noqa: E402
 from parasol_deck import around, cable, flat, tag  # noqa: E402
@@ -29,6 +30,7 @@ from shapes import aim, at, start  # noqa: E402
 
 HOOK = 1.0  # how high the line goes
 WARD, FOLDS = 36.0, 12.66  # the outside of the ward's wall, and of the linen room's west side
+HEM = 0.066  # how high the cloth is along the foot of the rail
 DARK_FROM = 20.0  # the light never comes nearer the mast than this
 SHEETS = Path(__file__).resolve().parents[2] / "assets/marks"
 
@@ -301,8 +303,11 @@ def board_stood():
 def track():
     """A length of track to tie down to, along z: a flat bar with a slot down it and a hole every hand's breadth where a foot goes in and slides."""
     p, long = Raw("Track"), 2.5
-    skin(p, "steel", [[Vector((x, y, z)) for x, y in ((-0.050, 0.0), (-0.040, 0.021), (-0.011, 0.024), (0.011, 0.024), (0.040, 0.021), (0.050, 0.0))] for z in (-long / 2, long / 2)])
-    p.box("shadow", at(0, 0.0245, 0), (0.013, 0.0008, long - 0.06), 0)
+    skin(p, "para_rail", [[Vector((x, y, z)) for x, y in ((-0.050, 0.0), (-0.040, 0.021), (-0.011, 0.024), (0.011, 0.024), (0.040, 0.021), (0.050, 0.0))] for z in (-long / 2, long / 2)])
+    p.box("shadow", at(0, 0.0245, 0), (0.013, 0.0008, long - 0.10), 0)
+    for s in (-1, 1):  # a stop at each end, and the strip of webbing under it that spreads its weight on the cloth
+        p.box("para_frame", at(0, 0.019, s * (long / 2 - 0.012)), (0.112, 0.040, 0.030), 0.004)
+    p.box("webbing", at(0, 0.0015, 0), (0.170, 0.003, long + 0.04), 0.001)
     for k in range(24):
         p.lathe("shadow", at(0, 0.0250, -long / 2 + 0.10 + k * 0.10), [(0.0165, 0), (0, 0)], 8)
     for k in range(6):
@@ -422,9 +427,9 @@ def lamp_post():
     for k in range(3):
         n = at(yaw=k * 120 + 30)
         p.tube("para_frame", n @ Vector((0.115, 0.03, 0)), n @ Vector((0.024, 0.52, 0)), 0.010, 8)
-    p.tube("alu", (0, 0.02, 0), (0, 1.32, 0), 0.026, 10)
-    p.lathe("para_frame", at(0, 1.30, 0), [(0.026, -0.05), (0.034, -0.046), (0.034, 0.020), (0.021, 0.028)], 14)
-    p.tube("alu", (0, 1.30, 0), (0, 2.24, 0), 0.020, 12)
+    p.tube("para_pale", (0, 0.02, 0), (0, 1.32, 0), 0.030, 12)
+    p.lathe("para_frame", at(0, 1.30, 0), [(0.030, -0.05), (0.038, -0.046), (0.038, 0.020), (0.025, 0.028)], 14)
+    p.tube("para_pale", (0, 1.30, 0), (0, 2.24, 0), 0.025, 12)
     p.box("para_frame", at(0, 2.24, 0), (0.66, 0.036, 0.036), 0.006)
     for s, tilt, turn in ((-1, 24, -10), (1, 34, 16)):
         w = at(s * 0.23, 2.24, 0.0, turn, tilt)
@@ -453,7 +458,7 @@ LEAD = [(6.81, -9.11), (6.35, -10.1), (5.35, -11.2), (4.85, -12.6), (5.25, -14.1
 TAPED = [1.3, 3.0, 4.6, 5.3, 7.7, 9.6, 11.7, 13.2]  # how far along it
 
 
-def lead():
+def lead(tree):
     """The lead from one lamp to the next, put down in a hurry: taped where somebody thought of it, and standing off the plate in bows where not."""
     p, q = Raw("Lead"), random.Random(21)
     line, far = curve([Vector((x, 0, z)) for x, z in LEAD], 0.11), [0.0]
@@ -464,13 +469,13 @@ def lead():
     for c, d in zip(line, far):
         k = max(i for i in range(len(bows)) if stops[i] <= d + 1e-6)
         t = (d - stops[k]) / (stops[k + 1] - stops[k])
-        rows.append(c + Vector((0, 0.011 + bows[k] * math.sin(math.pi * min(1, t)) ** 2, 0)))
+        rows.append(c + Vector((0, max(height(tree, c.x + a, c.z + b) for a, b in ((0, 0), (0.03, 0), (-0.03, 0), (0, 0.03), (0, -0.03))) + 0.011 + bows[k] * math.sin(math.pi * min(1, t)) ** 2, 0)))
     skin(p, "cable_pale", around(rows, 0.0085, 6))
     for d in TAPED:
         k = min(range(1, len(far) - 1), key=lambda i: abs(far[i] - d))
         way = (line[k + 1] - line[k - 1]).normalized()
         out = way.cross(Vector((0, 1, 0)))
-        w, lean = Matrix.Translation(line[k]) @ Matrix((out, (0, 1, 0), -way)).transposed().to_4x4(), q.uniform(-0.03, 0.03)
+        w, lean = Matrix.Translation(line[k] + Vector((0, height(tree, line[k].x, line[k].z), 0))) @ Matrix((out, (0, 1, 0), -way)).transposed().to_4x4(), q.uniform(-0.03, 0.03)
         for s in ((0,) if q.random() < 0.6 else (-0.04, 0.035)):
             ribbon(p, [w @ Vector((x + s, y, s + lean * x * 9)) for x, y in ((-0.15, 0.002), (-0.03, 0.003), (-0.010, 0.0185), (0.010, 0.0185), (0.03, 0.003), (0.15, 0.002))], way, 0.050, "para_sleeve", 0.0012)
     return p.done()
@@ -514,14 +519,15 @@ def hose():
     q = lambda *v: REEL @ Vector(v)  # noqa: E731
     top = [q(0.10, 0.60, -0.405), q(0.10, 0.80, -0.36), q(0.11, 0.985, -0.17), q(0.13, 1.07, 0.10), q(0.16, 1.02, 0.42), q(0.16, 0.74, 0.74)]
     line = [*top, Vector((21.33, 0.40, -4.86)), Vector((21.70, 0.10, -5.15)), Vector((21.80, 0.045, -5.55)), *(Vector((21.81, 0.045, z)) for z in CLIPS), Vector((21.80, 0.07, -10.0)), Vector((21.90, 0.36, -10.30)), Vector((21.95, 0.72, -10.38)), Vector((21.90, 0.93, -10.24)), Vector((21.80, 1.08, -10.08))]
+    line = [c + Vector((0, HEM if c.y < 0.2 else 0.0, 0)) for c in line]  # along the sill of the rail it lies on the hem of the cloth
     flex(p, line, 0.0225, "rubber", False, "steel", 6)
     e, w = Vector((21.80, 1.08, -10.08)), Vector((-0.55, 0.62, 0.56)).normalized()
     p.lathe("steel", aim(e, e + w * 0.01), [(0.024, 0.0), (0.033, 0.004), (0.033, 0.060), (0.028, 0.066), (0.028, 0.095), (0.034, 0.098), (0.034, 0.112), (0.018, 0.114), (0.018, 0.06)], 16)
     p.lathe("tag_red", aim(e, e + w * 0.01), [(0.0335, 0.020), (0.037, 0.024), (0.037, 0.046), (0.0335, 0.050)], 16)
     for z in CLIPS:
-        skin(p, "steel", [[Vector((21.81 + x, y, z + d)) for x, y in ((-0.062, 0.006), (-0.032, 0.010), (-0.027, 0.055), (0.0, 0.073), (0.027, 0.055), (0.032, 0.010), (0.062, 0.006), (0.062, 0.009), (0.034, 0.013), (0.029, 0.057), (0.0, 0.0755), (-0.029, 0.057), (-0.034, 0.013), (-0.062, 0.009))] for d in (-0.014, 0.014)])
+        skin(p, "steel", [[Vector((21.81 + x, HEM + y, z + d)) for x, y in ((-0.062, 0.006), (-0.032, 0.010), (-0.027, 0.055), (0.0, 0.073), (0.027, 0.055), (0.032, 0.010), (0.062, 0.006), (0.062, 0.009), (0.034, 0.013), (0.029, 0.057), (0.0, 0.0755), (-0.029, 0.057), (-0.034, 0.013), (-0.062, 0.009))] for d in (-0.014, 0.014)])
         for s in (-1, 1):
-            p.lathe("steel", at(21.81 + s * 0.047, 0.008, z), [(0.008, 0), (0.008, 0.007), (0, 0.007)], 6)
+            p.lathe("steel", at(21.81 + s * 0.047, HEM + 0.008, z), [(0.008, 0), (0.008, 0.007), (0, 0.007)], 6)
     for k in range(4):  # tied to the rail with whatever was in a pocket
         hoop(p, "cord", at(21.985, 0.80 + k * 0.012, -10.44, 90, 8), 0.062, 0.0055, 14, 5)
     return p.done()
@@ -559,9 +565,9 @@ def vent():
     """Where the ward let go of what it could not use: a stub through the wall with a cap on it like a mushroom, that shuts itself. Out along +z."""
     p = Raw("Vent")
     z = at(0, 0, 0.049, 0, FACE)
-    p.lathe("para_frame", z, [(0.215, 0), (0.215, 0.010), (0.205, 0.016), (0.140, 0.018), (0.128, 0.040), (0.128, 0.115), (0.105, 0.115), (0.100, 0.02), (0, 0.02)], 32)
+    p.lathe("para_frame", z, [(0.222, 0), (0.228, 0.004), (0.228, 0.046), (0.218, 0.054), (0.145, 0.056), (0.128, 0.070), (0.128, 0.115), (0.105, 0.115), (0.100, 0.02), (0, 0.02)], 32)
     for k in range(8):
-        stud(p, z @ at(yaw=k * 45 + 22) @ at(0.180, 0.014, 0), 0.0095)
+        stud(p, z @ at(yaw=k * 45 + 22) @ at(0.186, 0.053, 0), 0.0095)
     p.lathe("para_frame", z, [(0.0, 0.215), (0.06, 0.212), (0.130, 0.192), (0.172, 0.158), (0.182, 0.138), (0.176, 0.128), (0.160, 0.140), (0.10, 0.165), (0.0, 0.172)], 32)
     p.tube("steel", (0, 0, 0.06), (0, 0, 0.225), 0.016, 8)
     p.lathe("steel", z, [(0.022, 0.205), (0.022, 0.222), (0.012, 0.230), (0, 0.230)], 12)
@@ -633,12 +639,11 @@ def hooks():
 # --- chalk ------------------------------------------------------------------------------------------------
 
 def under():
-    """All that chalk can have been put on, as it lies: both decks, the ward's wall and the linen room's side, as one thing to feel for."""
+    """All that chalk can have been put on or a cable have been laid over, as it lies: road and quilts, the cloth on the ward's wall and the plates over
+    it, and the linen room's side, as one thing to feel for."""
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((SHEETS / "parasol_deck.json").read_text()).items()})
-    dark = {"DeckDarkA": (1, None), "DeckDarkB": (2, deck.seamed), "DeckDarkC": (3, deck.manhole), "DeckDarkD": (4, deck.patched), "DeckDarkE": (5, deck.lashed), "DeckDarkF": (6, None)}
-    pale = {"DeckPaleA": (1, None), "DeckPaleB": (2, None), "DeckPaleC": (3, None), "DeckPaleD": (4, None), "DeckPaleE": (5, None), "DeckPaleLine": (6, None), "DeckPaleLineB": (7, None)}
-    bays = {"WardPlain": (2, deck.bay_plain, None, None), "WardPipes": (1, deck.bay_pipes, None, None), "WardGone": (3, None, (1, 1), None), "WardNew": (4, None, None, (0, 0))}
+    bays = {"WardPlain": (2, deck.bay_plain, None, None), "WardPipes": (1, deck.bay_pipes, None, None), "WardGone": (3, None, True, None), "WardNew": (4, None, None, 0)}
     verts, faces = [], []
 
     def lay(ob, w):
@@ -646,18 +651,12 @@ def under():
         verts.extend(w @ Vector((v.co.x, v.co.z, -v.co.y)) for v in ob.data.vertices)
         faces.extend([base + i for i in f.vertices] for f in ob.data.polygons if names[f.material_index] != "mark")
 
-    # As mill/mill_parasol_deck.gd lays them.
-    made = {n: deck.dark_plate(n, *a) for n, a in dark.items()}
-    for i in range(10):
-        for j in range(8):
-            n = deck.DECKS[[0, 1, 5, 3, 0, 4, 5, 0, 2, 1, 5][(i * 5 + j * 3 + (i * j) % 4) % 11]]
-            lay(made[n], at(-9.0 + (i + 0.5) * deck.DARK[0], 0, -26.0 + (j + 0.5) * deck.DARK[1]))
-    made |= {n: deck.pale_plate(n, *a) for n, a in pale.items()}
-    for i in range(4):
-        for j in range(12):
-            n = deck.PALES[[0, 2, 1, 0, 4, 3, 0][(i * 3 + j * 5 + (i * j) % 3) % 7]] if i != 2 else "DeckPaleLine" if j % 3 else "DeckPaleLineB"
-            lay(made[n], at(22.0 + (i + 0.5) * deck.PALE[0], 0, -22.0 + (j + 0.5) * deck.PALE[1], 180 if (i + j) % 2 and i != 2 else 0))
+    made = {ob.name: ob for ob in ground.draw()}
+    for n, ob in made.items():
+        if n not in ("Vents", "Grabs", "Cuffs", "Shutters", "ScreenCloth"):
+            lay(ob, Matrix())
     made |= {n: deck.ward_bay(n, *a) for n, a in bays.items()}
+    # As mill/mill_parasol_deck.gd has them.
     for k, n in enumerate(("WardPlain", "WardPipes", "WardPlain", "WardNew", "WardPlain", "WardPlain", "WardPlain", "WardPlain", "WardGone", "WardPipes")):
         lay(made[n], at(WARD, 0, -20.4 + (k + 0.5) * deck.BAY, -90))
     side = Raw("Side")
@@ -670,6 +669,11 @@ def under():
     return BVHTree.FromPolygons(verts, faces)
 
 
+def height(tree, x, z):
+    hit = tree.ray_cast(Vector((x, 0.5, z)), Vector((0, -1, 0)), 0.7)[0]
+    return hit.y if hit else 0.0
+
+
 def chalk(p, tree, where, name, high, fine=0.20):
     """Something chalked, laid over whatever is there, `where` it would lie if that were flat, facing +z."""
     u0, v0, u1, v1, shape = fit.MARKS[name]
@@ -680,7 +684,7 @@ def chalk(p, tree, where, name, high, fine=0.20):
         row = []
         for i in range(nu + 1):
             c = where @ Vector(((i / nu - 0.5) * wide, (j / nv - 0.5) * high, 0))
-            hit = max((h[0].dot(n) for h in (tree.ray_cast(c + o + n * 0.10, -n, 0.22) for o in (Vector(), where.to_3x3() @ Vector((0.02, 0, 0)), where.to_3x3() @ Vector((-0.02, 0, 0)))) if h[0] is not None), default=None)
+            hit = max((h[0].dot(n) for h in (tree.ray_cast(c + o + n * 0.14, -n, 0.26) for o in (Vector(), where.to_3x3() @ Vector((0.02, 0, 0)), where.to_3x3() @ Vector((-0.02, 0, 0)))) if h[0] is not None), default=None)
             if hit is None:
                 print(f"{p.name}: {name} has nothing under it at {tuple(round(v, 2) for v in c)}", flush=True)
                 hit = c.dot(n)
@@ -706,13 +710,6 @@ def down(x, z, yaw):
 def chalked(tree):
     """All that was written, drawn where it is."""
     p = Raw("Chalk")
-    k = 0
-    for deg in [-41.0 + 3.6 * n for n in range(21)]:  # where the dark begins
-        k += 1
-        a = math.radians(deg)
-        if abs(deg) < 2.4 or k in (6, 15):  # over the duct it was not worth the trouble; and twice somebody has walked through it
-            continue
-        chalk(p, tree, down(DARK_FROM * math.cos(a), DARK_FROM * math.sin(a), math.degrees(math.atan2(-math.cos(a), -math.sin(a)))), f"edge{k % 2 + 1}", 0.060)
     for name, x, z, yaw, high in (("dark", 17.75, -9.95, 90, 0.17), ("dark", 18.95, 1.45, 90, 0.16), ("each", 20.6, -12.0, 90, 0.26), ("boats", 9.35, -13.95, 138, 0.50), ("lock", 26.3, -11.75, 180, 0.62), ("ward", 34.0, -8.75, -84, 0.60), ("lock", 33.35, 11.3, 90, 0.42), ("along", 31.0, 3.6, -8, 0.36)):
         chalk(p, tree, down(x, z, yaw), name, high)
     chalk(p, tree, at(FOLDS, 1.42, -15.35, -90), "over", 1.0, 0.03)
@@ -747,7 +744,7 @@ def draw():
     tree = under()
     fit.MARKS.clear()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((SHEETS / "parasol_left.json").read_text()).items()})
-    obs = [line_post(), hand_line(), boards_lashed(), board_loose(), board_stood(), track(), cleat(), strap_up(), trolley_lash(), hatch_shut(), hatch_open(), lamp_post(), lead(), reel(), hose(),
+    obs = [line_post(), hand_line(), boards_lashed(), board_loose(), board_stood(), track(), cleat(), strap_up(), trolley_lash(), hatch_shut(), hatch_open(), lamp_post(), lead(tree), reel(), hose(),
            duct_wall("DuctWall", False), duct_wall("DuctWallB", True), vent(), ladder(), winder(), hooks(), chalked(tree)]
     for k, ob in enumerate(obs):  # each by itself, or one would shade another that it does not stand beside
         ob.location = (100.0 + (k % 5) * 90.0, 100.0 + (k // 5) * 90.0, 0)

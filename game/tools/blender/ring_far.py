@@ -18,7 +18,8 @@ import bpy  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
-from ring import BAND, BAY, FORMS, HOOD, OFF, OUTER, PANEL, RAIL, STRIPS, TANK, TANKS, TUBE, WIDE, depth, drawn, formed, spot  # noqa: E402
+from ring import BAND, BAY, FORMS, OFF, OUTER, PANEL, RAIL, STRIPS, TANK, TANKS, TUBE, WIDE, depth, drawn, formed, spot  # noqa: E402
+from ring_guard import AERIAL, BEAM_Z, COLD, DEEP, FOOT, HEAD, HOOD, IN, LAMP, LOCK_GAS, OXYGEN, ROOF, SHOES, hangs  # noqa: E402
 from shapes import TO_BLENDER, aim, at  # noqa: E402
 
 SKINS = json.loads((Path(__file__).resolve().parents[2] / "halls/skins.json").read_text(encoding="utf8"))
@@ -65,13 +66,13 @@ class Far:
             v = [c[i] for i in q]
             self.face(v, mat, to=sum(v, Vector()) / 4 * 9 - mid * 8, tint=tint)
 
-    def pillow(self, mat, where, wide, high, deep, tint):
+    def pillow(self, mat, where, wide, high, deep, tint, n=4, dark=0.42):
         """A square of blanket held down along its edges: it stands out in its middle, and is dark where it goes in under the ribs."""
-        n, spot, c = 4, {}, SKINS[mat]["colour"]
+        spot, c = {}, SKINS[mat]["colour"]
         for i in range(n + 1):
             for j in range(n + 1):
                 u, v = i / n * 2 - 1, j / n * 2 - 1
-                spot[i, j] = (where @ Vector((u * wide / 2, v * high / 2, deep * (1 - u * u) * (1 - v ** 4))), tint * (0.42 + 0.66 * ((1 - u ** 4) * (1 - v ** 6)) ** 0.7) * (1 + 0.10 * v))
+                spot[i, j] = (where @ Vector((u * wide / 2, v * high / 2, deep * (1 - u * u) * (1 - v ** 4))), tint * (dark + (1.08 - dark) * ((1 - u ** 4) * (1 - v ** 6)) ** 0.7) * (1 + 0.10 * v))
         for i in range(n):
             for j in range(n):
                 q = [spot[i, j], spot[i + 1, j], spot[i + 1, j + 1], spot[i, j + 1]]
@@ -313,83 +314,185 @@ def girder():
 
 
 def house():
-    """The weigh house, at its own nought: bays that are not all of one cloth between ribs that stand proud, a window, a door, a porch, a keel, and what
-    it hangs by. No shadow is drawn so far off, so what keeps the sun off what is worked out here, once: see `shaded`."""
+    """The weigh house, at its own nought: its frame outside it, posts and beams, and between those bays that are not all of one cloth; a window, a door,
+    a porch, a keel, what stands on its roof, and what it hangs by. No shadow is drawn so far off, so what keeps the sun off what is worked out here,
+    once: see `shaded`. Where everything is, and how big, is ring_guard.py's."""
     p, q = Far("FarHouse"), random.Random(8)
-    proud = 0.42
-
-    def wall(w, long, tones, skip=()):
-        n, m = 5, 3
-        for i in range(n):
-            for j in range(m):
-                if (i, j) in skip:
-                    continue
-                x, y = (-n / 2 + i + 0.5) * long / n, -0.4 + 5.03 * (j + 0.5)
-                mat, tone = tones[j][i]
-                if mat == "ring_plate" or j == 2:  # and the word stands on the uppermost row
-                    p.box(mat, w @ at(x, y, 0.05), (long / n - 0.14, 4.86, 0.10), tone * q.uniform(0.98, 1.02))
-                else:
-                    p.pillow(mat, w @ at(x, y, 0.02), long / n - 0.14, 4.86, 0.34, tone * q.uniform(0.94, 1.06))
-        for i in range(n + 1):
-            p.box("ring_plate", w @ at((-n / 2 + i) * long / n, 7.15, proud / 2), (0.34, 15.1, proud), 1.15)
-        for j in range(m + 1):
-            p.box("ring_plate", w @ at(0, -0.4 + 5.03 * j, proud / 2), (long + 0.3, 0.34, proud), 1.15)
-    quilt, quilt2, plate = "ring_quilt", "ring_quilt2", "ring_plate"
-    top = [(quilt, 0.92)] * 5
-    middle_ = [(plate, 0.58), (quilt, 0.84), (plate, 0.55), (quilt, 0.80), (quilt2, 0.80)]
-    foot = [(quilt, 0.72), (plate, 0.46), (plate, 0.46), (plate, 0.40), (quilt2, 0.66)]
+    quilt, quilt2, quilt3, plate, steel, steel2 = "hu_quilt", "ring_quilt", "hu_quilt3", "hu_plate", "hu_frame", "hu_frame2"
+    # Row by row from the foot, as MillRingLook.WALLS has them; a number after it is how many bays it goes over.
+    walls = {
+        "front": ((quilt2, 1, .72), None, None, (plate, 1, .52), (quilt2, 1, .74)), "front2": ((plate, 1, .80), (quilt2, 1, .92), (plate, 1, .78), None, None), "front3": ((quilt2, 1, .94), (quilt2, 1, .98), (quilt, 2, .96), None, (quilt2, 1, .95)),
+        "left": ((plate, 1, .62), (plate, 1, .62), (quilt2, 2, .92), None, (plate, 1, .70)), "left2": ((quilt, 2, .92), None, (plate, 1, .74), (quilt2, 1, .90), (quilt2, 1, .84)), "left3": ((quilt2, 1, .92), (quilt, 2, .96), None, (quilt2, 1, .90), (plate, 1, .78)),
+        "back": ((quilt2, 2, .90), None, (plate, 1, .62), (quilt2, 1, .84), (quilt2, 1, .88)), "back2": (None,) * 5, "back3": ((quilt2, 1, .9), (quilt2, 1, .86), (quilt, 2, .94), None, (quilt2, 1, .88)),
+        "right": ((quilt2, 1, .9), (plate, 1, .70), (plate, 1, .62), (plate, 1, .62), (quilt2, 1, .88)), "right2": ((quilt, 2, .92), None, (quilt2, 1, .92), (plate, 1, .74), (quilt2, 1, .84)), "right3": ((plate, 1, .78), (quilt2, 2, .94), None, (quilt2, 1, .92), (quilt2, 1, .9))}
     p.box("ring_core", at(0, 7.15, 0), (14.6, 15.0, 16.6))
-    wall(at(7.3, 0, 0, 90), 16.6, (foot, middle_, top))
-    wall(at(-7.3, 0, 0, -90), 16.6, (foot, middle_, top))
-    # Its front looks at the ship. It is drawn from behind, so its left is towards +x.
-    front = Matrix(((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, -1, -8.3), (0, 0, 0, 1)))
-    wall(front, 14.6, (foot[::-1], middle_[::-1], [(quilt, 0.95)] * 5), ((2, 0), (3, 0)))
-    wall(at(0, 0, 8.3), 14.6, (foot, middle_, top), tuple((i, 1) for i in range(5)))
-    # The door: a dark hole in a plate, its frame standing out and bright, and a ledge over it.
-    p.box(plate, at(1.46, 2.1, -8.33), (5.7, 4.9, 0.06), 0.46)
+    for side, w, long in (("front", at(0, 0, -8.3, 180), 14.6), ("back", at(0, 0, 8.3), 14.6), ("left", at(-7.3, 0, 0, -90), 16.6), ("right", at(7.3, 0, 0, 90), 16.6)):
+        for j, row in enumerate((side, side + "2", side + "3")):
+            for i, bay_ in enumerate(walls[row]):
+                if not bay_:
+                    continue
+                mat, over, tone = bay_
+                x, y = (-2.5 + i + over / 2) * long / 5, -0.4 + 5.03 * (j + 0.5)
+                if mat == plate:
+                    p.box(mat, w @ at(x, y, 0.03), (long / 5 - 0.14, 4.9, 0.06), tone)
+                    for k in (-0.82, 0.02, 0.86):
+                        p.box(mat, w @ at(x + k, y, 0.07), (0.16, 4.4, 0.05), tone * 1.12)
+                else:  # tied down in squares
+                    nx, ny = 3 * over, 6
+                    for a in range(nx):
+                        for b in range(ny):
+                            tw, th = (over * long / 5 - 0.14) / nx, 4.9 / ny
+                            p.pillow(mat, w @ at(x + (a - (nx - 1) / 2) * tw, y + (b - (ny - 1) / 2) * th, 0.02), tw, th, 0.11, tone * q.uniform(0.96, 1.05), n=2, dark=0.86)
+    # What let go: the wall behind it, and the quilt off that, rolled out at both its upper corners. Its left is towards +x, for one looks at it from outside.
+    w, cx, cy = at(0, 0, -8.3, 180), 4.38, 7.145
+    p.box("hu_wall", w @ at(cx, cy, 0.01), (5.7, 4.9, 0.03), 0.9)
+    nx, ny = 10, 9
+
+    def lies(i, j):
+        u, v = i / nx, j / ny
+        x, y = (u - 0.5) * 5.68, (v - 0.5) * 4.89
+        z = 0.10 + 0.40 * math.sin(math.pi * u) ** 0.7 * math.sin(math.pi * v ** 0.75) * (0.75 + 0.35 * math.sin(i * 2.1))
+        for sx, far in ((1, 2.35), (-1, 1.45)):
+            d = (sx * x + y - (2.84 + 2.445 - far)) * 0.7071
+            if d > 0:
+                a = min(d / 0.40, 2.0)
+                r = 0.40 * math.sin(a) + (d - a * 0.40) * math.cos(a) - d
+                x, y, z = x + sx * 0.7071 * r, y + 0.7071 * r, z + 0.40 * (1 - math.cos(a)) + (d - a * 0.40) * math.sin(a)
+        return w @ Vector((cx + x, cy + y, z))
+    grid = [[lies(i, j) for i in range(nx + 1)] for j in range(ny + 1)]
+    for back in (False, True):
+        for j in range(ny):
+            for i in range(nx):
+                c = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
+                p.face(c[::-1] if back else c, "hu_foil" if back else quilt, tint=0.8 if back else 0.98)
+    # Its frame.
+    m = (DEEP - IN) / 2
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x, z = sx * 7.3, sz * 8.3
+            p.box(steel, at(x + sx * (m - 0.05), (FOOT + HEAD) / 2, z + sz * (m - 0.05)), (DEEP + IN - 0.12, HEAD - FOOT, DEEP + IN - 0.12), 0.72)
+            for a, b in ((DEEP - 0.045, DEEP - 0.045), (DEEP - 0.045, -IN + 0.02), (-IN + 0.02, DEEP - 0.045)):
+                p.box(steel, at(x + sx * a, (FOOT + HEAD) / 2, z + sz * b), (0.09, HEAD - FOOT, 0.09), 1.15)
+            for y in (4.85, 10.0):
+                p.box(steel2, at(x + sx * m, y, z + sz * m), (DEEP + IN + 0.03, 0.62, DEEP + IN + 0.03), 1.2)
+            for y in (FOOT - 0.02, HEAD + 0.02):
+                p.box(steel2, at(x + sx * m, y, z + sz * m), (0.74, 0.05, 0.74), 1.2)
+    for w, long in ((at(0, 0, -8.3, 180), 14.36), (at(0, 0, 8.3), 14.36), (at(-7.3, 0, 0, -90), 16.36), (at(7.3, 0, 0, 90), 16.36)):
+        for y in (HEAD - 0.5, -1.86):
+            p.box(steel, w @ at(0, y + 0.25, 0.03), (long, 0.46, 0.05), 0.72)
+            for e in (0.02, 0.48):
+                p.box(steel, w @ at(0, y + e, 0.14), (long, 0.05, 0.28), 1.15)
+        for y in (4.63, 9.66)[(1 if long < 15 else 0):]:
+            p.box(steel, w @ at(0, y, 0.10), (long, 0.11, 0.14), 1.1)
+    # The door: a dark hole in a plate, and the leaf that has stood open.
+    p.box(plate, at(1.46, 2.1, -8.33), (5.7, 4.9, 0.06), 0.8)
     p.box("ring_core", at(0, 1.25, -8.40), (2.0, 2.5, 0.06), 0.3)
-    for x in (-1.2, 1.2):
-        p.box("ring_frame", at(x, 1.3, -8.52), (0.36, 2.7, 0.36), 1.9)
-    p.box("ring_frame", at(0, 2.85, -8.72), (3.0, 0.34, 0.80), 1.9)
-    x0, x1, high, out, falls = HOOD
-    p.box(plate, at((x0 + x1) / 2, high - falls / 2, -8.33 - out / 2, 0, -math.degrees(math.atan2(falls, out))), (x1 - x0, 0.16, math.hypot(out, falls)), 1.25)
-    for k in range(4):
-        x = x0 + (x1 - x0) * k / 3
-        p.stick("ring_frame2", (x, high + (2.3 if x < 1.6 else 0.9), -8.35), (x, high - falls * 0.86, -8.33 - out * 0.86), 0.05)
+    for x in (-1.05, 1.05):
+        p.box("ring_frame", at(x, 1.2, -8.36), (0.16, 2.6, 0.12), 1.2)
+    p.box(plate, at(1.95, 1.25, -8.42), (1.8, 2.3, 0.10), 0.95)
+    # The shutter, wrung.
+    x0, x1, high, out, _, _ = HOOD
+    n = 6
+    for k in range(n):
+        a, b = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
+        for m_ in range(4):
+            if (k, m_) == (0, 2):
+                continue  # the slats that were torn out
+            t, u = m_ / 4, (m_ + 0.94) / 4
+            c = [Vector((x, high + lift - hangs(x) * v, -8.33 - out * v)) for x, v, lift in ((a, t, 0), (b, t, 0), (b, u, 0), (a, u, 0))]
+            p.face([v + Vector((0, 0.03, 0)) for v in c], "hu_slat", to=c[0] + Vector((0, 50, 0)), tint=1.0 - 0.06 * (m_ % 2))
+            p.face([v - Vector((0, 0.05, 0)) for v in c], "hu_slat", to=c[0] - Vector((0, 50, 0)), tint=0.4)
+        p.stick(steel, (a, high - hangs(a) - 0.05, -8.33 - out), (b, high - hangs(b) - 0.05, -8.33 - out), 0.06, 6)
+    for x in (x0 + 0.06, -4.1, -1.62, 1.55, x1 - 0.06):
+        p.stick(steel, (x, high - 0.10, -8.35), (x, high - hangs(x) - 0.10, -8.33 - out), 0.06)
+    for x, foot in ((x1 - 0.06, 3.30), (-1.62, 3.42), (x0 + 0.06, 3.05)):
+        p.stick(steel2, (x, foot, -8.43), (x, high - hangs(x) * 0.6 - 0.18, -8.33 - out * 0.6), 0.05)
+    p.box(steel, at((x0 + x1) / 2, high + 0.1, -8.45), (x1 - x0, 0.30, 0.25))
+    p.stick("hu_web", (-7.45, 8.6, -8.82), (x0 + 0.1, high - hangs(x0), -8.33 - out), 0.035)
     for x in TANKS:
         r, y0, y1, off = TANK
         for a, b, wide in ((y0 - 0.15, y0 + 0.25, 0.80), (y0 + 0.20, y1 - 0.20, 1.0), (y1 - 0.25, y1 + 0.15, 0.80)):
-            p.stick(quilt, (x, a, -8.3 - off), (x, b, -8.3 - off), r * wide, 14)
-    p.box(plate, at(2.45, 1.25, -8.42), (1.9, 2.4, 0.10), 0.95)
+            p.stick("ring_quilt", (x, a, -8.3 - off), (x, b, -8.3 - off), r * wide, 14)
     for y in (5.06, 9.45):
-        p.box(plate, at(0, y, 8.32), (14.5, 0.8, 0.10))
+        p.box(plate, at(0, y, 8.32), (14.3, 0.8, 0.10))
     for k in range(5):
-        p.box("ring_frame", at(-7.1 + 3.55 * k, 7.35, 8.36), (0.22, 3.7, 0.10))
-    p.box(plate, at(0, 9.42, 8.66), (14.4, 0.03, 0.68))
+        p.box("ring_frame", at(-7.0 + 3.5 * k, 7.35, 8.36), (0.22, 3.7, 0.10))
+    p.box(plate, at(0, 9.42, 8.66), (14.3, 0.03, 0.68))
+    # The roof, and what is on it.
     for i in range(5):
         for j in range(3):
-            p.box((quilt, quilt2, plate)[(i * 2 + j) % 3], at((i - 2) * 2.92, 14.76, (j - 1) * 5.5), (2.8, 0.10, 5.36), 0.85)
-    p.box("ring_deck", at(-4.0, -0.12, -9.85), (11.2, 0.25, 3.1))
-    p.box("ring_deck", at(-8.45, -0.12, -3.15), (2.3, 0.25, 10.3))
+            p.box((quilt2, "ring_quilt2", plate)[(i * 2 + j) % 3], at((i - 2) * 2.92, 14.76, (j - 1) * 5.5), (2.8, 0.10, 5.36), 0.92)
+    r, a, b, y, zs = OXYGEN
+    for z in zs:
+        for u, v, wide in ((a - 0.02, a + 0.30, 0.78), (a + 0.25, b - 0.25, 1.0), (b - 0.30, b + 0.02, 0.78)):
+            p.stick("hu_tank", (u, y, z), (v, y, z), r * wide, 14)
+        for x in (a + 0.75, b - 0.75):
+            p.box(steel, at(x, ROOF + 0.25, z), (0.08, 0.5, 1.1))
+    cx, za, zb, ya, yb = COLD
+    for k in range(4):
+        long = (zb - za) / 4
+        p.box("hu_cold", at(cx, (ya + yb) / 2, za + long * (k + 0.5), 0, 0, 4 if k == 2 else 0), (0.06, yb - ya, long - 0.05), 0.95)
+    for k in range(4):
+        z = za + (zb - za) * k / 3
+        p.stick(steel, (cx, ROOF, z), (cx, yb, z), 0.035)
+        for s_ in (-1, 1):
+            p.stick(steel2, (cx + s_ * 0.43, ROOF, z), (cx, ya + 1.05, z), 0.03)
+    x, z, many, apart, r, high = LOCK_GAS
+    for k in range(many + 1):
+        if k != 3:
+            p.stick("hu_gas2" if k == 1 else "hu_gas", (x + k * apart, ROOF + 0.1, z), (x + k * apart, ROOF + high, z), r, 8)
+    for y in (0.55, 1.30):
+        p.box(steel, at(x + many * apart / 2, ROOF + y, z + r + 0.04), (many * apart + 0.6, 0.09, 0.05))
+    x, z, high, r = AERIAL
+    p.stick(steel, (x, ROOF, z), (x, ROOF + high, z), r, 8)
+    for b in ((-7.0, ROOF + 0.26, -1.9), (-7.0, ROOF + 0.26, 3.6)):
+        p.stick("hu_line", (x, ROOF + high - 0.35, z), b, 0.02)
+    # The porch: an open floor, dark with what is under it, in a frame that catches the sun all round.
+    p.box("hu_grate", at(-4.0, -0.03, -9.85), (11.1, 0.03, 3.0), 0.42)
+    p.box("hu_grate", at(-8.47, -0.03, -3.15), (2.2, 0.03, 10.2), 0.42)
+    for x, z, long, d in ((0.12, -8.98, 2.66, 1.24), (-8.42, -10.62, 2.10, 1.16)):
+        p.box("hu_tread", at(x, 0.0, z), (long, 0.02, d))
+    for a, b in (((1.6, -8.33), (1.6, -11.4)), ((1.6, -11.4), (-4.45, -11.4)), ((-4.45, -11.4), (-6.35, -11.4)), ((-6.35, -11.4), (-9.6, -11.4)), ((-9.6, -11.4), (-9.6, 2.0)), ((-9.6, 2.0), (-7.33, 2.0))):
+        wide = math.hypot(b[0] - a[0], b[1] - a[1])
+        p.box("hu_new" if a[0] == -4.45 else steel, at((a[0] + b[0]) / 2, -0.052, (a[1] + b[1]) / 2), (wide if a[1] == b[1] else 0.06, 0.255, 0.06 if a[1] == b[1] else wide), 1.1)
+    for x in (-7.49, -3.1, 1.15):
+        p.box(steel, at(x, -0.21, -9.85), (0.10, 0.14, 3.0))
+        p.stick(steel, (x, -0.31, -11.02), (x, -1.50, -8.63), 0.062, 6)
+    for z in (-3.4, 1.55):
+        p.box(steel, at(-8.45, -0.21, z), (2.2, 0.14, 0.10))
+        p.stick(steel, (-9.22, -0.31, z), (-7.63, -1.50, z), 0.062, 6)
+    p.stick(steel, (-9.0, 0, -10.2), (-9.0, 1.5, -10.2), 0.06, 6)
     p.box("ring_keel", at(0, -0.46, 0), (14.9, 0.12, 16.9))
     for x in (-5.2, 5.2):
         p.box("ring_frame2", at(x, -1.2, 0), (0.5, 1.36, 17.2))
     for i in range(3):
         for j in range(5):
             p.stick("ring_keel", (-3.3 + 3.3 * i, -0.52, -6.5 + 3.25 * j), (-3.3 + 3.3 * i, -1.1, -6.5 + 3.25 * j), 1.4, 10)
-    for x in (-9.0, -3.6, 1.3):
-        p.stick("ring_frame", (x, -0.24, -11.0), (x, -1.35, -8.45), 0.055)
-    # What it hangs by: a shoe on the roof at each third, the beam between its cheeks, and at either end of that a plate and a drum for the stay.
-    for x in (-4.4, 4.4):
-        for z in (4.52, 6.48):
-            p.box("ring_frame", at(x, 15.66, z), (1.15, 1.72, 0.10), 1.6)
-        p.box("ring_frame2", at(x, 16.52, 5.5), (0.80, 0.10, 2.14), 1.4)
-        p.box("ring_frame2", at(x, 14.84, 5.5), (1.7, 0.12, 2.5), 1.4)
-    for x, s in ((-16.5, -1), (28.5, 1)):
-        p.box("ring_frame2", at(x + s * 0.05, 15.6, 5.5), (0.10, 2.1, 2.0), 1.5)
-        p.stick("ring_frame", (x + s * 0.1, 15.6, 5.5), (x + s * 0.95, 15.6, 5.5), 0.46, 10)
-        p.box("ring_frame2", at(x + s * 0.88, 15.6, 5.5), (0.10, 1.24, 1.24), 1.5)
+    # What it hangs by: a shoe on the roof's beam at either side with the ring's beam in it, bars from that to the heads of the posts, and at either end of
+    # the ring's beam a plate and a drum for the stay.
+    for s_ in (-1, 1):
+        for z in (BEAM_Z - 0.92, BEAM_Z + 0.92):
+            p.box(steel, at(s_ * SHOES, 15.80, z), (0.56, 1.52, 0.08), 1.2)
+        p.box(steel2, at(s_ * SHOES, 16.60, BEAM_Z), (0.44, 0.09, 2.04), 1.3)
+        p.box(steel2, at(s_ * SHOES, HEAD + 0.02, BEAM_Z), (0.62, 0.06, 2.70), 1.3)
+        for a, b in ((BEAM_Z - 0.98, -8.49), (BEAM_Z + 0.98, 8.49)):
+            p.stick(steel, (s_ * SHOES, 16.33, a), (s_ * SHOES, HEAD + 0.20, b), 0.075)
+    for x, s_ in ((-16.5, -1), (28.5, 1)):
+        p.box("ring_frame2", at(x + s_ * 0.05, 15.6, 5.5), (0.10, 2.1, 2.0), 1.5)
+        p.stick("ring_frame", (x + s_ * 0.1, 15.6, 5.5), (x + s_ * 0.95, 15.6, 5.5), 0.46, 10)
+        p.box("ring_frame2", at(x + s_ * 0.88, 15.6, 5.5), (0.10, 1.24, 1.24), 1.5)
     shaded(p)
+    # The lamp by the wire, and what it lies on: that wall, the post, and the floor under it.
+    here, to = Vector(LAMP[0]), (Vector(LAMP[1]) - Vector(LAMP[0])).normalized()
+    p.bm.normal_update()
+    for f in p.bm.faces:
+        for l in f.loops:
+            d = l.vert.co - here
+            far = d.length
+            falls = max(0.0, -f.normal.dot(d) / max(far, 0.1)) * max(0.0, min(1.0, (d.dot(to) / max(far, 0.1) - 0.37) / 0.25)) / (1.0 + far * far * 0.10)
+            if falls > 0.01 and far < 13.0 and l.vert.co.x < -7.2:
+                l[p.paint] = (*(min(1.0, v * (1.0 + g * falls)) for v, g in zip(l[p.paint][:3], (9.0, 7.5, 5.5))), 1.0)
+    p.box((1.0, 0.9, 0.7), at(*(here + to * 0.02)), (0.2, 0.12, 0.2))
     return p.done()
 
 

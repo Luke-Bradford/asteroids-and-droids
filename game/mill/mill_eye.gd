@@ -16,7 +16,7 @@ const A_HUNDRED := 0.125
 ## sounds: half a second over a floodlight, a second or two over a lit hall.
 const QUICK := 0.4
 ## What the iris is given back where a place is known to be bright, so that once it has settled things look as they were lit to.
-const GIVES := Vector2(1.10, 1.45)
+const GIVES := Vector2(1.17, 1.45)
 ## The noise is new this often, however fast the pictures come.
 const RATE := 60.0
 ## Different bodies, different eyes, and the lance's own: bulge, colours parting, corners, noise.
@@ -31,7 +31,18 @@ const EYES := {
 const HALO := {"glow_intensity": [0.38, 1.00], "glow_hdr_threshold": [1.4, 0.95]}
 const WIDTHS: Array[float] = [0.9, 1.4, 1.0, 0.5, 0.30, 0.22, 0.09]
 
+## A camera takes white for white: under the hall's lamps, all of one yellow, it gives red a little less and blue a little more, and what was painted
+## grey, green and cream can be told apart. How much, as the curve each is bent by, and in how many steps it finds its way there.
+const WHITE := Vector3(0.92, 1.0, 1.15)
+const STEPS := 12
+## In open sunlight nothing hangs in the way and nothing is grey: what lies full in it all but burns out. How far what is bright is pushed up, and
+## between which tones that sets in.
+const GLARE := 0.55
+const SETS_IN := Vector2(0.55, 0.90)
+
 var much := 1.0
+var _balance: Dictionary[Vector2i, GradientTexture1D] = {}
+var _step := Vector2i(-1, -1)
 var _plain: Array[float] = []
 var _glass := ColorRect.new()
 var _lens := ShaderMaterial.new()
@@ -58,6 +69,21 @@ func tune(share: float, quality: int) -> void:
 
 ## How far the light a place is set for is to be raised, for the iris to take back down.
 func gives(lit: float, crew: float) -> float: return lerpf(1.0, lerpf(lerpf(1.0, GIVES.x, lit), GIVES.y, crew), much)
+
+
+## How far it has made up its mind that the light here is yellow, 0 to 1.
+func balances(white: float, glare: float) -> void:
+	var k := Vector2i(roundi(white * STEPS), roundi(glare * STEPS)); if k == _step: return
+	if not _balance.has(k): _balance[k] = _curve(Vector3.ONE.lerp(WHITE, k.x / float(STEPS)), GLARE * k.y / STEPS)
+	_step = k; _world.environment.adjustment_color_correction = _balance[k] if k != Vector2i.ZERO else null
+
+
+static func _curve(by: Vector3, glare: float) -> GradientTexture1D:
+	var g := Gradient.new(); var at := PackedFloat32Array(); var to := PackedColorArray()
+	for k in 33:
+		var x := k / 32.0; var up := x + glare * (1.0 - x) * smoothstep(SETS_IN.x, SETS_IN.y, x)
+		at.append(x); to.append(Color(pow(up, 1.0 / by.x), pow(up, 1.0 / by.y), pow(up, 1.0 / by.z)))
+	g.offsets = at; g.colors = to; var t := GradientTexture1D.new(); t.width = 256; t.gradient = g; return t
 
 
 func show_as(which: String, dt: float) -> void:

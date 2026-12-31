@@ -38,6 +38,12 @@ func _rest(what: String, a: Vector3, b: Vector3) -> void:
 	var tight := 9.0; for j in range(1, r.at.size() - 1): tight = minf(tight, r.at[j - 1].distance_to(r.at[j + 1]))
 	ok(tight > MillRope.LINK * 1.1, "%s: folded sharp, %.2f" % [what, tight]); r.free()
 
+func _inside(r: MillRope, what: Array[AABB]) -> int:
+	var n := 0
+	for j in range(3, r.at.size() - 3):
+		if what.any(func(b: AABB) -> bool: return b.has_point(r.at[j])): n += 1
+	return n
+
 func _initialize() -> void:
 	root.add_child(place); await process_frame
 	_solid(Vector3(60, 1, 60), Vector3(0, -0.5, 0))
@@ -53,4 +59,16 @@ func _initialize() -> void:
 	await physics_frame; await physics_frame
 	for w: Array in [["open floor", Vector3(16, 0.6, 0), Vector3(20, 0.6, 7)], ["short run, much slack", Vector3(16, 0.6, 12), Vector3(17.5, 0.6, 12)], ["over a step", Vector3(-4.2, 0.7, -2), Vector3(-4.2, 0.7, 6)], ["among rocks", Vector3(-10.8, 0.7, 0), Vector3(-10.8, 0.7, 7)], ["high to low", Vector3(24, 3.0, 0), Vector3(27, 0.5, 6)]]:
 		_rest(w[0], w[1], w[2])
+	# Laid new from the front of a machine, whichever way it goes from there, none of its spare lies in the machine, nor in the kerb before it.
+	var wall := AABB(Vector3(-26, 0, -2.0), Vector3(4, 2.4, 2.0)); var kerb := AABB(Vector3(-24.6, 0, 0), Vector3(1.2, 0.2, 0.25))
+	for b: AABB in [wall, kerb]: _solid(b.size, b.get_center())
+	await physics_frame; await physics_frame
+	for to: Array in [["along the wall", Vector3(-17, 0.6, 0), Vector3.BACK], ["the other way along", Vector3(-31, 0.6, 0), Vector3.BACK], ["straight out", Vector3(-24, 0.6, 9), Vector3.FORWARD], ["past its corner", Vector3(-10, 0.6, -3), Vector3.RIGHT], ["next door", Vector3(-23.7, 0.6, 0), Vector3.BACK]]:
+		for long: float in [9.0, 15.0, 24.0]:
+			var one := Vector3(-24, 0.6, 0)
+			if long < one.distance_to(to[1]): continue
+			r = MillRope.new(); root.add_child(r); r.setup(long, one, to[1], Color(0, 0, 0), Vector3.BACK, to[2]); r.hold(0, Transform3D(Basis.IDENTITY, one)); r.hold(1, Transform3D(Basis.looking_at(-(to[2] as Vector3)), to[1]))
+			ok(_inside(r, [wall, kerb]) == 0, "%s, %d m: %d points laid inside" % [to[0], long, _inside(r, [wall, kerb])])
+			for k in 240: r.step(1.0 / 60.0, root.world_3d.direct_space_state)
+			ok(_inside(r, [wall, kerb]) == 0, "%s, %d m: %d points come to rest inside" % [to[0], long, _inside(r, [wall, kerb])]); r.free()
 	print("ROPE %d good, %d wrong" % [good, wrong]); quit(1 if wrong else 0)

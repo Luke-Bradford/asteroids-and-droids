@@ -79,10 +79,32 @@ class Raw(shapes.Piece):
 LONGS = 0.62  # how far apart the long stiffeners lie, all the way up her side
 
 
-def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(2.72, 5.82), fine=1.0):
+def laid(p, mat, line, n1, n2, w, q):
+    """One run of weld in the corner between two plates that face n1 and n2, through the points of `line`: it swells where the hand slowed, and
+    stands off now to one plate and now to the other."""
+    n1, n2, rows = Vector(n1), Vector(n2), []
+    for c in line:
+        f, g = w * q.uniform(0.72, 1.25), w * q.uniform(0.72, 1.25)
+        rows.append([c - (n1 + n2) * 0.002, c + n2 * f - n1 * 0.001, c + (n1 * g + n2 * f) * 0.60, c + n1 * g - n2 * 0.001])
+    skin(p, mat, rows)
+
+
+def fillet(p, a, b, n1, n2, w=0.011, mat="frame", step=0.0, seed=1):
+    """A weld along the corner from a to b between two plates that face n1 and n2. With `step` it is as uneven as a hand is."""
+    a, b, n1, n2 = Vector(a), Vector(b), Vector(n1), Vector(n2)
+    n, q = max(1, round((b - a).length / step)) if step else 1, random.Random(seed)
+    rows = []
+    for k in range(n + 1):
+        c, f = a.lerp(b, k / n), w * (q.uniform(0.78, 1.24) if step else 1)
+        rows.append([c - (n1 + n2) * 0.002, c + n2 * f, c + (n1 + n2) * f * 0.62, c + n1 * f])
+    skin(p, mat, rows)
+
+
+def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(2.72, 5.82), fine=1.0, near=None):
     """The inside of her hull: plate, welded, and pulled in a little between its stiffeners as all welded plate is; and the stiffeners that
     run fore and aft, each a flat with a bulb along its edge. Heights are the wall's own, so that they go on from one bay to the next.
-    `fine`: 3 cuts it a third as fine, for what is only seen from far off."""
+    `fine`: 3 cuts it a third as fine, for what is only seen from far off. `near`: from which height to which somebody may stand before it: there
+    the welds are drawn that hold the stiffeners to it, and it to the frames at either end."""
     if x1 - x0 < 0.1 or y1 - y0 < 0.1:
         return
     slot = p._slot(mat)
@@ -106,6 +128,16 @@ def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(
     if longs:
         for k in range(math.ceil((y0 + 0.08) / LONGS), math.floor((y1 - 0.08) / LONGS) + 1):
             skin(p, mat, [[where @ Vector((x, k * LONGS + b, z + a)) for a, b in flat] for x in (x0, x1)])
+    if near:
+        lo, hi, q, turn = max(near[0], y0), min(near[1], y1), random.Random(round(where.translation.x * 7 + where.translation.z * 13 + x0 * 11 + y0 * 3)), where.to_3x3()
+        out, right, over = turn @ Vector((0, 0, 1)), turn @ Vector((1, 0, 0)), turn @ Vector((0, 1, 0))
+        n = max(2, round((x1 - x0) / 0.055))
+        for k in range(math.ceil((lo + 0.02) / LONGS), math.floor((hi - 0.02) / LONGS) + 1) if longs else ():
+            for s in (-1, 1):
+                laid(p, mat, [where @ Vector((x, k * LONGS + s * 0.006, z + bow(x, k * LONGS + s * 0.006))) for x in (x0 + (x1 - x0) * i / n for i in range(n + 1))], out, over * s, 0.0085, q)
+        n = max(2, round((hi - lo) / 0.055))
+        for x, s in ((x0, 1), (x1, -1)) if hi - lo > 0.1 else ():
+            laid(p, mat, [where @ Vector((x, y, z + bow(x, y))) for y in (lo + (hi - lo) * i / n for i in range(n + 1))], out, right * s, 0.0105, q)
     for y in seams:  # where one strake was welded to the next
         if y0 + 0.05 < y < y1 - 0.05:
             n = max(2, round((x1 - x0) / 0.05 / fine))
@@ -343,7 +375,7 @@ def turner(p, where, turned=0.0):
     loft(p, "tag_red", where @ at(0, 0, 0.020, 0, 0, turned), [(0.026, 0.092, 0.010, 0.0), (0.024, 0.090, 0.010, 0.020), (0.016, 0.080, 0.007, 0.026)], n=3)
 
 
-def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf=1, ajar=0.0, meters=0):
+def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf=1, ajar=0.0, meters=0, name=""):
     """A closed cupboard of switchgear standing in between two frames: `where` is the middle of its foot, at the back. A plinth, a body, a door let
     into it on real hinges, two catches worn bright, a plate with its name, slots to breathe by, and its cables coming in at the top."""
     q = random.Random(seed)
@@ -367,6 +399,8 @@ def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf
                 for y in (0, 1):
                     loft(p, "shadow", turn @ at((x - 5) * each * 0.040, -h * 0.30 + y * 0.085, 0.0208), [(each * 0.013, 0.068, each * 0.006, 0.0), (each * 0.013, 0.068, each * 0.006, 0.0007)], n=2)
         p.box("shadow", turn @ at(0, 0, 0.001), (each - 0.004, h - 0.030, 0.006), 0)  # the rubber it shuts on
+        if k == 0 and name:
+            mark(p, turn @ at(0, h * 0.425, 0.0218), name, 0.095)
         if k == leaf - 1 and meters:
             for j in range(meters):
                 gauge(p, turn @ at((j - (meters - 1) / 2) * 0.105, h * 0.31, 0.0212), q.choice((0.0, 0.0, 0.52, 0.31)))

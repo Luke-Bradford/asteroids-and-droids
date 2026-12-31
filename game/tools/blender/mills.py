@@ -73,6 +73,40 @@ def bolt(p, w, r, mat="steel"):
     p.lathe(mat, w, [(r, r * 0.2), (r, r * 1.05), (r * 0.80, r * 1.2), (0, r * 1.2)], 6)
 
 
+def stud(p, w, r=0.034):
+    """What a piece of the lining hangs by: one thread for the whole mill. A dished cup sits over the hole to keep the dust in, then a nut, then
+    what is left of the thread."""
+    mat = ("steel", "st_stud", "st_stud", "st_stud")[int(abs(w.translation.x * 7919 + w.translation.z * 104729)) % 4]  # they are changed as they go
+    p.lathe(mat, w, [(r * 2.0, 0.0), (r * 1.20, r * 0.66)], 11)
+    p.lathe(mat, w @ at(yaw=(w.translation.x * 7000) % 60), [(r * 1.45, r * 0.55), (r * 1.45, r * 1.75), (r * 1.22, r * 1.98), (0, r * 1.98)], 6)
+    p.lathe(mat, w, [(r * 0.86, r * 1.9), (r * 0.80, r * 2.7), (0, r * 2.7)], 6)
+
+
+def plug(p, w, r=0.034):
+    """Where one sheared: a disc of plate laid over the hole and welded round, by hand. It was never painted."""
+    p.lathe("oxide", w, [(r * 2.3, -0.003), (r * 2.1, r * 0.26), (r * 1.75, r * 0.32), (r * 1.62, r * 0.20), (0, r * 0.20)], 11)
+
+
+def seam(p, mat, line, wide=0.019, high=0.009, step=0.12):
+    """A weld laid by a man along `line`: as uneven as he was. Each point is (where, which way is out)."""
+    rows, q = [], random.Random(7)
+    for (a, m), (b, n) in zip(line, line[1:]):
+        k, side = max(1, round((b - a).length / step)), (b - a).cross(m).normalized()
+        for t in range(k + (b is line[-1][0])):
+            f, c, o = q.uniform(0.8, 1.25), a.lerp(b, t / k), m.lerp(n, t / k).normalized()
+            rows.append([c - side * wide * f - o * 0.003, c - side * wide * f * 0.5 + o * high * f, c + side * wide * f * 0.5 + o * high * f, c + side * wide * f - o * 0.003])
+    skin(p, mat, rows)
+
+
+def flanged(p, w, r, nut=True):
+    """A nut of a flange that has ninety to a side; or, on the side the bolts were put in from, only a head."""
+    if not nut:
+        p.lathe("steel", w, [(r * 1.62, 0.0), (r * 1.56, r * 1.15), (0, r * 1.15)], 6)
+        return
+    p.lathe("steel", w, [(r * 1.62, 0.0), (r * 1.62, r * 1.3), (r * 1.36, r * 1.55), (0, r * 1.55)], 6)
+    p.lathe("steel", w, [(r * 0.80, r * 1.5), (r * 0.80, r * 2.3), (0, r * 2.3)], 6)
+
+
 def written(p, name, x, r, a, high, way=1):
     """A mark laid round the curve of the drum: cut in strips, each of them flat."""
     u0, v0, u1, v1, shape = fit.MARKS[name]
@@ -111,43 +145,60 @@ def drum():
     for x in (TYRES[0][0] - 0.06, TYRES[1][0] - 0.06, TYRES[1][1] + 0.06):  # the welds round it
         sweep(p, "mill_grey", [(x - 0.028, R - 0.004), (x + 0.028, R - 0.004), (x + 0.012, R + 0.010), (x - 0.012, R + 0.010)])
     for x0, x1 in TYRES:  # the wear bands: turned true, and run bright by a century of nearly touching
-        sweep(p, "steel", [(x0, R - 0.02), (x1, R - 0.02), (x1, R + 0.026), (x1 - 0.014, R + 0.036), (x0 + 0.014, R + 0.036), (x0, R + 0.026)], step=2.5)
+        # Lanes, as the grit ran: bright where the pads are, brown where the oil never moves, and wet at both edges.
+        lanes = [(x0, "st_film"), (x0 + 0.045, "st_tyre"), (x0 + 0.212, "st_tyre_dull"), (x0 + 0.217, "st_tyre"), (x0 + 0.231, "st_tyre_dull"), (x0 + 0.234, "st_tyre"), (x0 + 0.47, "st_tyre_dull"), (x0 + 0.476, "st_tyre"),
+                 (x0 + 0.742, "st_tyre_dull"), (x0 + 0.746, "st_tyre"), (x0 + 0.940, "st_film"), (x1, "")]
+        for (a, mat), (b, _) in zip(lanes, lanes[1:]):
+            p.lathe(mat, w, [(R - 0.02, a), (R + 0.026, a), (R + 0.036, a + 0.014), (R + 0.036, b)] if a == x0 else [(R + 0.036, a), (R + 0.036, b - 0.014), (R + 0.026, b), (R - 0.02, b)] if b == x1 else [(R + 0.036, a), (R + 0.036, b)], 75)
     # Liner bolts: thirty-six rows, one from end to end every half metre round.
     rows = [x for x0, x1, n in ((-4.58, -2.80, 5), (1.98, 2.86, 3), (4.24, 4.84, 2)) for x in [x0 + (x1 - x0) * k / (n - 1) for k in range(n)]]
     for k in range(36):
         for x in rows:
-            if q.random() > 0.012:  # a few have sheared, and left the hole they stood in
-                bolt(p, spot(k * 10 + 3, x, R), 0.034)
+            if q.random() > 0.012:  # a few have sheared
+                stud(p, spot(k * 10 + 3, x, R))
             else:
-                p.lathe("shadow", spot(k * 10 + 3, x, R + 0.002), [(0.034, 0), (0, 0)], 8)
+                plug(p, spot(k * 10 + 3, x, R))
     # Where one course is bolted to the next thing: two flanges face to face, and a bolt every four degrees.
     for x, s in ((-4.80, -1), (5.06, 1)):
         for d in (-0.043, 0.043):
-            sweep(p, "mill_frame", block(x + d - 0.038, x + d + 0.038, R - 0.12, R + 0.085, 0.006), step=2.5)
+            sweep(p, "mill_frame", block(x + d - 0.038, x + d + 0.038, R - 0.12, R + 0.085, 0.006), step=4.0)
         for k in range(90):
             c = spot(k * 4 + 1, x, R + 0.036)
             for t in (-1, 1):
-                nut(p, c @ at(t * 0.082, 0, 0, 0, 0, -t * 90), 0.021)
+                flanged(p, c @ at(t * 0.081, 0, 0, 0, 0, -t * 90), 0.021, t == s)
     # The rotor: plates of soft iron stacked and turned true, in the ring's own reach. The ring does the turning; nothing touches it.
     p.lathe("steel", w, [(R - 0.10, -1.42), (R + 0.17, -1.42), (R + 0.24, -1.36), (R + 0.24, 1.66), (R + 0.17, 1.72), (R - 0.10, 1.72)], 100)
     for x in (-0.95, -0.30, 0.35, 1.00, 1.50):
         p.lathe("shadow", w, [(R + 0.2412, x - 0.012), (R + 0.2412, x + 0.012)], 100)
     # Its ends. The near one is open: it turns against the cold plate. The far one is a cone of six plates with a hub bolted into it.
     p.lathe("mill_frame", w, [(R - 0.12, -4.88), (4.90, -4.94), (4.90, -4.80), (R - 0.12, -4.80)], 72)
-    cone = [(R - 0.10, 5.10), (4.95, 5.72), (4.0, 6.24), (2.8, 6.62), (2.10, 6.76)]
-    p.lathe("mill_grey", w, cone, 72)
+    cone = [(R - 0.10, 5.10), (5.23, 5.43), (4.95, 5.72), (4.50, 6.01), (4.0, 6.24), (3.42, 6.46), (2.8, 6.62), (2.10, 6.76)]
+    lean = [Vector((r0 - r1, x1 - x0)).normalized() for (r0, x0), (r1, x1) in zip(cone, cone[1:])]  # out of each course: along x, and out from the axle
+    lean = [lean[0], *((a + b).normalized() for a, b in zip(lean, lean[1:])), lean[-1]]
+    # Twelve plates and six within them. Four are not as old as the rest, and no two were ever painted from one tin.
+    tins = ("st_cone", "st_cone_b", "st_cone", "st_cone", "st_cone_b", "st_cone_new", "st_cone", "st_cone", "st_cone_b", "st_cone", "st_cone_red", "st_cone"), ("st_cone_b", "st_cone", "st_cone", "st_cone_b", "st_cone", "st_cone")
+    for part, many, first, tin in ((cone[:5], 12, 9, tins[0]), (cone[4:], 6, 24, tins[1])):
+        wide = 360 / many
+        for k in range(many):
+            sweep(p, tin[k], [(x, r) for r, x in part] + [(x - 0.06, r - 0.02) for r, x in reversed(part)], first + k * wide + 0.05, first + (k + 1) * wide - 0.05, 5.0)
+            a = first + k * wide
+            seam(p, "st_cone", [(spot(a, x, r).translation, spot(a, 0, 0).to_3x3() @ Vector((o.x, o.y, 0))) for (r, x), o in zip(part, lean[:5] if many == 12 else lean[4:])], 0.011, 0.006)
+    seam(p, "st_cone_b", [(spot(t * 5.0, 6.24, 4.0).translation, spot(t * 5.0, 0, 0).to_3x3() @ Vector((lean[4].x, lean[4].y, 0))) for t in range(73)], 0.011, 0.006, 0.4)
     for k in range(12):
-        a = k * 30 + 9
-        for (r0, x0), (r1, x1) in zip(cone, cone[1:]):  # a weld down each plate's edge, and a rib standing on it
-            b0, b1 = spot(a, x0, r0).translation, spot(a, x1, r1).translation
-            p.box("mill_grey", aim(b0, b1), (0.035, (b1 - b0).length, 0.022), 0)
-        pierced(p, "mill_frame", at(0, 0, 0, 0, a + 15), [(6.66, 2.02), (6.82, 1.74), (7.46, 1.44), (7.46, 1.30), (6.95, 1.30), (6.60, 2.02)], [], 0.05, 0.006)
-        for r, x in ((5.10, 5.58), (4.45, 5.99), (3.65, 6.35), (2.95, 6.57)):
-            for d in (-7.5, 7.5) if r > 3 else (0.0,):
-                bolt(p, at(0, 0, 0, 0, a + 15 + d) @ at(x, r, 0, 0, 0, -58 if r > 4 else -72), 0.034)
+        pierced(p, "mill_frame", at(0, 0, 0, 0, k * 30 + 24), [(6.80, 2.02), (6.98, 2.02), (7.46, 1.47), (7.46, 1.25), (6.80, 1.25)], [], 0.05, 0.006)
+    # Its lining hangs in rings, a stud to every end of every piece.
+    for r, n in ((5.10, 36), (4.45, 36), (3.65, 24), (2.95, 24)):
+        (r0, x0), (r1, x1) = next(c for c in zip(cone, cone[1:]) if c[0][0] >= r >= c[1][0])
+        x, tilt = x0 + (x1 - x0) * (r0 - r) / (r0 - r1), -math.degrees(math.atan2(r0 - r1, x1 - x0))
+        for k in range(n):
+            c = spot((k + 0.5) * 360 / n + 9, x, r) @ at(0, 0, 0, 0, 0, tilt)
+            if q.random() > 0.03:
+                stud(p, c)
+            else:
+                plug(p, c)
     p.lathe("mill_frame", w, [(2.16, 6.60), (2.16, 6.86), (2.12, 6.90), (1.62, 6.90), (1.34, 7.02), (1.27, 7.10), (1.24, 7.50)], 64)
     for k in range(36):
-        nut(p, spot(k * 10 + 5, 6.90, 1.96) @ at(0, 0, 0, 0, 0, -90), 0.032)
+        flanged(p, spot(k * 10 + 5, 6.90, 1.96) @ at(0, 0, 0, 0, 0, -90), 0.032)
     written(p, "drum", 2.64, R, 205, 0.27)
     written(p, "drum", 2.64, R, 25, 0.27)
     p.done()
@@ -155,7 +206,7 @@ def drum():
 
 # --- the ring -------------------------------------------------------------------------------------------------------
 
-def slit(p, w, long, lamp="seam"):
+def slit(p, w, long, lamp="strip"):
     """A long sight glass in a bolted surround, with the lit thing behind it."""
     bezel(p, "cast_dark", w, (long + 0.085, 0.100, 0.032), (long + 0.008, 0.030, 0.012), 0.016, 0.004, n=3)
     p.box("shadow", w @ at(0, 0, 0.002), (long + 0.02, 0.045, 0.003), 0)
@@ -332,7 +383,7 @@ def cabinet(p):
     bezel(p, "cast_dark", f @ at(0, y, 0), (2.06, 0.125, 0.030), (2.00, 0.066, 0.012), 0.010, 0.003, n=3)
     p.box("shadow", f @ at(0, y, 0.0015), (2.01, 0.076, 0.002), 0)
     for k in range(5):
-        p.box("seam", f @ at(-0.90 + k * 0.45, y, 0.004), (0.18, 0.026, 0.003), 0.001)
+        p.box("strip", f @ at(-0.90 + k * 0.45, y, 0.004), (0.18, 0.026, 0.003), 0.001)
         if k:
             p.box("cast_dark", f @ at(-1.125 + k * 0.45, y, 0.004), (0.010, 0.068, 0.006), 0)
     for u in (-0.505, 0.505):
@@ -530,7 +581,7 @@ def end_store():
     capped as it came. A bench, with the outline of each tool painted where it hangs, and most of them not there. x across the hall, z out
     from the bulkhead's posts."""
     p, q = Raw("EndStore"), random.Random(21)
-    for k, (x0, have) in enumerate(((-10.7, (0, 1, 2, 3, 5, 6, 7, 8)), (-7.65, (0, 1, 6)), (-4.6, ()))):
+    for k, (x0, have) in enumerate(((-10.7, (0, 1, 2, 3, 5, 6, 7, 8)), (-7.65, (0, 1, 2, 3, 6)), (-4.6, (0, 1, 4)))):
         wide, slots = 2.70, 9
         for z in (0.24, 1.10):
             channel(p, (x0, 0.12, z), (x0 + wide, 0.12, z), 0.16, 0.07, 1 if z > 1 else -1, 0.008, "mill_orange")

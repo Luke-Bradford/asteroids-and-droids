@@ -9,19 +9,20 @@ docs/superpowers/specs/2026-12-28-the-landing.md has the story, and the real siz
 """
 import json
 import math
+import random
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 import bpy  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 import fit  # noqa: E402
 import shapes  # noqa: E402
 from fit import DEEP, LONGS, Raw, box, collar, frame, loom, mark, nut, plating, quilt, run, tray  # noqa: E402
 from pages import lay_out  # noqa: E402
-from parts import FACE, bezel, broken, curve, flex, loft, pierced, rounded, shell, skin, up  # noqa: E402
+from parts import FACE, bezel, curve, flex, loft, pierced, rounded, shell, skin, up  # noqa: E402
 from seen import only_seen  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
@@ -128,6 +129,66 @@ def hand_bar(p, pts, mat="mill_yellow"):
     skin(p, mat, rings)
 
 
+def welded(p, w, x, y0, y1, mat="mill_frame", seed=1):
+    """Up the back of a post's flange, on both sides of its web, as high as a face comes near it."""
+    q, n = random.Random(seed + round(x * 10)), max(2, round((y1 - y0) / 0.055))
+    turn = w.to_3x3()
+    for s in (-1, 1):
+        fit.laid(p, mat, [w @ Vector((x + s * 0.013, y0 + (y1 - y0) * k / n, -0.024)) for k in range(n + 1)], turn @ Vector((0, 0, -1)), turn @ Vector((s, 0, 0)), 0.0095, q)
+
+
+def wired(p, w, x, y0, y1, s, ends=None, r=(0.0085, 0.0060)):
+    """Two leads in steel tube down one side (s) of a post's web, just behind its flange, a saddle over the pair at every half metre: from the girder
+    down through the deck, or to a socket at `ends` where the watch plugged its hand lamps in."""
+    foot, z = y0 if ends is None else ends + 0.075, (-0.050, -0.073)
+    for a, v in zip(r, z):
+        p.tube("steel", w @ Vector((x + s * (0.013 + r[0] + 0.002), foot, v)), w @ Vector((x + s * (0.013 + r[0] + 0.002), y1, v)), a, 8)
+    n = max(1, round((y1 - foot) / 0.52))
+    for k in range(n):
+        y = foot + 0.10 + (y1 - foot - 0.16) * k / max(1, n - 1)
+        p.box("steel", w @ at(x + s * (0.013 + r[0] * 2 + 0.0030), y, -0.0605), (0.0022, 0.020, 0.052), 0.0008)
+        p.box("steel", w @ at(x + s * 0.0145, y, -0.095), (0.0024, 0.020, 0.030), 0.0008)
+        p.lathe("steel", w @ at(x + s * 0.0157, y, -0.098, 0, 0, -90 * s), [(0.0070, 0), (0.0070, 0.0042), (0, 0.0050)], 6)
+    collars = [y1] if ends is not None else [y0, y1]
+    for y in collars:
+        t = 1 if y == y0 else -1
+        p.box("rubber", w @ at(x + s * 0.0245, y + t * 0.006, -0.061), (0.030, 0.012, 0.058), 0.004)
+    if ends is not None:
+        c = w @ at(x + s * 0.013, ends, -0.063, 90 * s)
+        shell(p, "cast_dark", c @ at(0, 0, 0), (0.078, 0.150, 0.046), 0.010, 0.004)
+        p.lathe("steel", c @ at(0, -0.022, 0.046, 0, FACE), [(0.026, 0), (0.026, 0.010), (0.021, 0.012), (0.021, 0.004), (0, 0.004)], 14)
+        p.box("rubber", c @ at(0, 0.044, 0.047), (0.030, 0.012, 0.004), 0.001)
+        for u, v in ((-0.030, 0.064), (0.030, 0.064), (-0.030, -0.064), (0.030, -0.064)):
+            p.lathe("steel", c @ at(u, v, 0.046, 0, FACE), [(0.0045, 0), (0.0040, 0.002), (0, 0.002)], 6)
+
+
+def ripped(p, foot, way, flat, long, seed, mat="mill_yellow"):
+    """The end of the hand bar where it was torn across: a hollow bar of thin sheet, wrung flat before it gave. It opens like a beak: one lip runs on
+    and curls, the other stops short, each with teeth, and the paint has flaked back to bare steel behind the tear."""
+    foot, way = Vector(foot), Vector(way).normalized()
+    flat = (Vector(flat) - way * Vector(flat).dot(way)).normalized()
+    over, q = flat.cross(way), random.Random(seed)
+    m, thin = 9, 0.0024
+    teeth = [[q.uniform(-0.5, 0.5) for _ in range(m)] for _ in range(2)]
+
+    def lip(t, s):
+        """One side of the bar, a thin sheet bent over from edge to edge, at `t` of the way out."""
+        e, sides = t * t * (3 - 2 * t), ([], [])
+        wide, high, run_ = 0.028 + 0.007 * e, 0.019 * (1 - 0.74 * e), long * (1.0 if s > 0 else 0.62)
+        for k in range(m):
+            u = 1 - 2 * k / (m - 1)
+            along = run_ * t + (0.024 * teeth[s > 0][k] + 0.012 * math.sin(k * 1.9 + seed) * u) * t ** 4
+            curl = (0.044 if s > 0 else -0.016) * max(0.0, t - 0.45) ** 1.6 + s * 0.004 * e
+            for side_, off in zip(sides, (0.0, thin)):
+                side_.append(foot + way * along + flat * (wide - off) * u + over * (s * (high * (1 - abs(u) ** 3.2) ** 0.5 - off) + curl))
+        return sides[0] + sides[1][::-1]
+    for s in (-1, 1):
+        cut = 0.55 if s > 0 else 0.62
+        skin(p, mat, [lip(t, s) for t in (0.0, 0.2, 0.4, cut)], ends=False)
+        skin(p, "edge", [lip(t, s) for t in (cut, 0.72, 0.86, 0.95, 1.0)])
+    p.box("shadow", Matrix.Translation(foot + way * 0.004) @ Matrix((flat, over, way)).transposed().to_4x4(), (0.050, 0.032, 0.002), 0)
+
+
 def courses(p, a, b, z):
     for y in (0.36, 0.71):
         p.tube("steel", (a, y, z), (b, y, z), 0.0105, 9)
@@ -169,9 +230,10 @@ def torn():
     for x, over in ((-1.30, 16), (1.90, 0)):
         post(p, x, z, RAIL, over)
     hand_bar(p, [(-2.0, RAIL, z), (-1.72, RAIL, z), *curve([(-1.5, RAIL, z), (-1.30, 1.045, z + 0.28), (-1.12, 0.98, z + 0.44), (-0.92, 0.80, z + 0.62), (-0.82, 0.52, z + 0.68)], 0.06)])
-    broken(p, "mill_yellow", (-0.82, 0.52, z + 0.68), (-0.795, 0.40, z + 0.685), 0.022, 5, 0.5, 0.004)
-    hand_bar(p, [*curve([(1.02, 1.21, z + 0.20), (1.14, 1.12, z + 0.09), (1.28, RAIL, z + 0.01), (1.46, RAIL, z)], 0.06), (2.0, RAIL, z)])
-    broken(p, "mill_yellow", (1.02, 1.21, z + 0.20), (0.95, 1.27, z + 0.26), 0.022, 2, 0.5, 0.004)
+    ripped(p, (-0.82, 0.52, z + 0.68), (0.03, -1, 0.02), (0.6, 0, -0.8), 0.13, 5)
+    # Thin sheet does not sweep up like a horn: it kinks, just past the post that held.
+    hand_bar(p, [(1.08, 1.165, z + 0.185), (1.20, 1.125, z + 0.110), *curve([(1.29, 1.095, z + 0.050), (1.345, RAIL + 0.004, z + 0.012), (1.42, RAIL, z)], 0.03), (2.0, RAIL, z)])
+    ripped(p, (1.08, 1.165, z + 0.185), (-0.12, 0.030, 0.085), (0.55, 0.0, 0.80), 0.15, 2)
     for y, pull in ((0.36, 0.0), (0.71, 0.07)):  # the courses parted, and sprang
         p.pipe("steel", [(-2.0, y, z), (-1.72, y, z), *curve([(-1.45, y, z + 0.06), (-1.28, y - 0.01, z + 0.15 + pull * 3), (-1.05, y - 0.05, z + 0.32), (-0.86, y - 0.20 - pull, z + 0.40), (-0.80, y - 0.42, z + 0.36)], 0.07)], 0.0105, 0.05, 8)
         p.pipe("steel", [*curve([(1.05 - pull * 2, y + 0.20, z + 0.22), (1.16, y + 0.05, z + 0.12), (1.30, y, z + 0.02), (1.46, y, z)], 0.07), (2.0, y, z)], 0.0105, 0.05, 8)
@@ -289,7 +351,7 @@ def door():
     # The frame the plate shuts on, welded through; the black seal; and the plate, pressed so that it does not drum.
     bezel(p, "steel", at(0, 1.13, -0.30), (1.186, 2.266, 0.173), (1.146, 2.226, 0.153), 0.085, 0.004, n=5)
     p.box("shadow", at(0, 1.13, -0.27), (1.12, 2.20, 0.02), 0)
-    loft(p, "rubber", at(0, 1.13, -0.222), [(1.225, 2.305, 0.19, 0.0), (1.235, 2.315, 0.195, 0.008), (1.225, 2.305, 0.19, 0.016)], n=5)
+    loft(p, "rubber", at(0, 1.13, -0.222), [(1.225, 2.305, 0.19, 0.0), (1.235, 2.315, 0.195, 0.008), (1.225, 2.305, 0.19, 0.016)], ends=False, n=5)  # a ring: a slab of it would stand behind the window
     pane = [(x - 0.0, y + 0.60) for x, y in rounded(0.25, 0.36, 0.07, 5)]
     pierced(p, "mill_pale", at(0, 1.13, -0.200), rounded(1.27, 2.35, 0.20, 5), [pane], 0.016, 0.004)
     for y, h in ((-0.78, 0.46), (-0.08, 0.62)):
@@ -298,7 +360,16 @@ def door():
     for k in range(10):
         a = (k + 0.5) * math.tau / 10
         p.lathe("steel", at(0.148 * max(-1, min(1, math.cos(a) * 1.3)), 1.73 + 0.203 * max(-1, min(1, math.sin(a) * 1.15)), -0.169, 0, FACE), [(0.008, 0), (0.007, 0.004), (0, 0.004)], 6)
-    p.box("window", at(0, 1.73, -0.206), (0.27, 0.38, 0.010), 0)
+    # The pane, and what stands behind it: a lamp far down the passage, the edge of the next door, a rail, and somebody's coat.
+    p.box("crew_glass", at(0, 1.73, -0.198), (0.262, 0.372, 0.004), 0)
+    p.box("window", at(0, 1.73, -0.258), (0.30, 0.41, 0.004), 0)
+    p.box("shadow", at(0.092, 1.73, -0.246), (0.066, 0.40, 0.004), 0)
+    p.box("shadow", at(-0.040, 1.612, -0.250), (0.200, 0.010, 0.004), 0)
+    p.box("shadow", at(-0.03, 1.560, -0.254), (0.24, 0.075, 0.003), 0)
+    pierced(p, "shadow", at(-0.082, 1.735, -0.240), [(-0.030, -0.110), (0.026, -0.104), (0.034, -0.02), (0.030, 0.052), (0.010, 0.082), (-0.012, 0.080), (-0.034, 0.045), (-0.038, -0.03)], [], 0.004, 0)
+    for s in (-1, 1):  # the thick rim of the plate, seen through it
+        p.box("cast_dark", at(s * 0.133, 1.73, -0.228), (0.006, 0.38, 0.050), 0)
+        p.box("cast_dark", at(0, 1.73 + s * 0.187, -0.228), (0.27, 0.006, 0.050), 0)
     # Clamps: a boss on the frame and a wedge that comes over the plate's rim; and the rods that turn them, down the lever's side.
     spots = [(s * 0.70, y) for s in (-1, 1) for y in (0.28, 0.90, 1.52, 2.10)]
     for x, y in spots:
@@ -474,9 +545,12 @@ def bulkhead():
     p = Raw("LandingWall")
     for x in POSTS:
         frame(p, at(), x, HIGH, "mill_frame", 0.18)
+        welded(p, at(), x, 0.36, 3.1, seed=3)
+        if x in (-13.34, -5.34, 2.67, 10.67):
+            wired(p, at(), x, 0.0, HIGH, 1 if x < 0 else -1, 1.30)
     for a, b in bays(POSTS, -19.9, 19.9):
         shut = [d for d in DOORS if a < d < b]
-        plating(p, at(), a + 0.02, b - 0.02, 0.0, HIGH, "mill_pale", seams=(2.72,), longs=not shut, fine=1.35)
+        plating(p, at(), a + 0.02, b - 0.02, 0.0, HIGH, "mill_pale", seams=(2.72,), longs=not shut, fine=1.35, near=(0.0, 3.1))
         if shut:  # what is stiffened round a door is not stiffened through it
             for x0, x1, y0 in ((a, shut[0] - 0.84, 0.0), (shut[0] + 0.84, b, 0.0), (a, b, 2.75)):
                 for k in range(1, 6):
@@ -532,8 +606,17 @@ def fittings():
     mark(p, w @ at(-0.75, 1.58, -DEEP + 0.047), "watch", 0.34, -0.8)
     mark(p, w @ at(4.0, 0.86, -0.02), "quiet", 0.095, 2)
     mark(p, w @ at(-14.67, 0.47, -DEEP + 0.047), "tally", 0.13)
-    for x, z, k, high, turn in ((-10.85, 2.35, 1, 0.95, 20), (-6.0, 2.75, 2, 1.1, -35), (-15.6, 3.1, 2, 0.8, 100), (-12.9, 3.3, 1, 0.6, 200), (1.5, 3.6, 2, 1.0, 60)):
+    for x, z, k, high, turn in ((-10.85, 2.35, 1, 0.95, 20), (-6.0, 2.75, 2, 1.1, -35), (-15.6, 3.1, 2, 0.8, 100)):
         mark(p, up(x, 0.0, z, turn), f"spilt{k}", high)
+    # Where a load came down on it once, a new plate was laid over the hole and welded all round.
+    p.slab("mill_deck_new", up(-3.10, 0.004, 4.05, 2.5), [(-0.62, -0.40), (0.58, -0.40), (0.62, -0.36), (0.62, 0.40), (-0.55, 0.40), (-0.62, 0.33)], 0.008, 0.002)
+    turned = up(-3.10, 0.0, 4.05, 2.5)
+    edge_ = [(-0.62, -0.40), (0.62, -0.40), (0.62, 0.40), (-0.62, 0.40)]
+    for k, (a, b) in enumerate(zip(edge_, edge_[1:] + edge_[:1])):
+        a, b = turned @ Vector((a[0], a[1], 0)), turned @ Vector((b[0], b[1], 0))
+        side_ = (b - a).normalized().cross(Vector((0, 1, 0)))
+        side_ = side_ if side_.dot((a + b) / 2 - Vector((-3.10, 0.0, 4.05))) > 0 else -side_
+        fit.fillet(p, a, b, (0, 1, 0), side_, 0.010, "fr_weld", 0.05, 70 + k)
     # Underfoot: a strip at the head of the stair, and a plate that says what the deck will bear.
     mark(p, up(-14.0, 0.0, 5.55), "edge", 0.11)
     mark(p, up(-12.30, 0.0, 5.30), "load", 0.13)
@@ -608,6 +691,8 @@ def end_wall():
     # From the deck above: two drains, and the hall's leads going down into the floor.
     for x, r in ((-12.05, 0.055), (3.9, 0.055)):
         run(p, [(x, 7.6, 0.02), (x, 0.0, 0.02)], r, "mill_pipe", 3.9, [((x, y, 0.02), (0, 1, 0), (0, 0, -0.17)) for y in (1.2, 3.6, 6.0)], sides=12)
+        for y, t in ((7.285, -1), (0.0, 1)):  # a plate round it where it goes in
+            p.lathe("mill_frame", at(x, y, 0.02), [(r + 0.055, 0), (r + 0.055, t * 0.012), (r + 0.004, t * 0.014), (r, t * 0.045)], 18)
     tray(p, (6.7, 7.2, 0.24), (6.7, 0.3, 0.24), 0.36, 4, 5, [], out=(1, 0, 0))
     return p.done()
 
@@ -640,9 +725,10 @@ def side(name, s):
     stops = [-2.0, 0.0, 2.0]
     for x in stops:
         frame(p, w, x, HIGH, "mill_frame", 0.18)
+        welded(p, w, x, 0.36, 3.1, seed=5)
         rib(p, at(), x, 12.25, 19.15)
     for a, b in bays(stops, -4.0, 4.0):
-        plating(p, w, a + 0.02, b - 0.02, 0.0, HIGH, "mill_pale", seams=(2.72,), fine=1.35)
+        plating(p, w, a + 0.02, b - 0.02, 0.0, HIGH, "mill_pale", seams=(2.72,), fine=1.35, near=(0.0, 3.1))
         plating(p, at(), a + 0.02, b - 0.02, 12.2, 19.2, "mill_grey", seams=(13.4, 16.3), fine=4)
     p.box("mill_deck", w @ at(0, -0.006, -0.02), (8.0, 0.012, 0.66), 0.002)
     for y in (11.95,):
@@ -734,13 +820,14 @@ def round_about(ob):
     return [ob.matrix_world @ v for v in out]
 
 
-def finish(out, stands, fixed, pages, eyes_, cells=None, eyes_of=None, keep=(), taken=()):
+def finish(out, stands, fixed, pages, eyes_, cells=None, eyes_of=None, keep=(), taken=(), backs=True, small=()):
     """Stand every piece where it will stand, throw away what nobody can see, lay the rest out on its pages, and save it for bake.py.
     `stands`: by name, places as (x, y, z, yaw) or whole matrices, the first of them baked. `fixed`: what only ever stands there, and so is only
     ever seen from `eyes_`. `cells`: for pages.lay_out, by page.
     `eyes_of`: where what is not fixed can be looked at from, if that is not from all round.
     `keep`: skins none of which is ever thrown away, such as cloth in folds.
-    `taken`: what somebody will carry or draw away, and so hides nothing of what is behind it."""
+    `taken`: what somebody will carry or draw away, and so hides nothing of what is behind it.
+    `backs`: as in seen.only_seen. `small`: as in pages.lay_out."""
     put, obs = shapes.TO_BLENDER, {n: bpy.data.objects[n] for n in stands}
     for ob in obs.values():  # weigh the normals before anything is thrown away
         bpy.context.view_layer.objects.active = ob
@@ -758,13 +845,13 @@ def finish(out, stands, fixed, pages, eyes_, cells=None, eyes_of=None, keep=(), 
     fit.settle_marks([*obs.values(), *(o for o in bpy.data.objects if "Copy" in o.name)])
     for name, ob in obs.items():
         if name not in fixed:
-            only_seen([ob], (eyes_of or round_about)(ob), keep=("strip", "lamp", "window", "screen", "mark", *keep))
+            only_seen([ob], (eyes_of or round_about)(ob), keep=("strip", "lamp", "window", "screen", "mark", *keep), backs=backs)
     rest = [o for o in bpy.data.objects if o.type == "MESH" and o.name not in fixed and o.name not in taken]
     if fixed:
-        only_seen([obs[n] for n in fixed], eyes_, keep=("mill_deck", "mark", "shadow", *keep), also=rest)  # what is black closes the cracks
+        only_seen([obs[n] for n in fixed], eyes_, keep=("mill_deck", "mark", "shadow", *keep), also=rest, backs=backs)  # what is black closes the cracks
     for name, (size, names) in pages.items():
         some = [obs[n] for n in names]
-        wide = lay_out(some, size, cell=(cells or {}).get(name, 6.0))
+        wide = lay_out(some, size, cell=(cells or {}).get(name, 6.0), small=small)
         for ob in some:
             ob["page"], ob["dots"], ob["across"] = name, size, wide
     for n, ob in obs.items():

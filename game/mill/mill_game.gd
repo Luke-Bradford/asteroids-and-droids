@@ -53,10 +53,17 @@ var settings := Settings.load_or_new()
 var sandbox := OS.has_environment("AAD_SANDBOX")
 var body := CharacterBody3D.new()
 var camera := Camera3D.new()
-## The droid's own lamp: how bright a metre off where there is no other light, and where there is. Its beam is nearly even across and fades out over
-## its outer third. It falls off with distance as a real one does but for the last of it: by the whole square, what is held in front would burn white.
-const LAMP := 6.2
-const LAMP_BY_DAY := 2.7
+## The droid's own lamp: how bright a metre off where there is no other light, and where there is. Its beam is brightest in the middle and
+## fades all the way out to beyond the edge of what one sees: a rim one can point at is a stage's. It falls off with distance as a real one does but for the last of it: by the whole square, what is held in front would burn white.
+const LAMP := 9.5
+const LAMP_BY_DAY := 2.9
+## Out in the sun it is a candle at noon: how much of it is left to see, when the sun is on whoever carries it.
+const LAMP_IN_SUN := 0.42
+## And how much of that where the sun falls on the very thing it is pointed at, where all it does is give everything a second shadow; how far off it looks.
+const LAMP_ON_SUN := 0.25
+const LAMP_LOOKS := 24.0
+var _on_sun := 0.0
+var _falls_there := false
 const LAMP_FALLS := 1.25
 ## Climbing, one's nose is on the wall.
 const LAMP_CLIMBS := 0.32
@@ -71,7 +78,8 @@ const LAMP_ASIDE := 0.42
 var _turned_down := 1.0
 ## What it is turned down for besides what is close: the room is not to go dark because the droid has gone up to a wall.
 var _held_down := 1.0
-const LAMP_WIDE := 45.0
+const LAMP_WIDE := 53.0
+const LAMP_EDGE := 1.3
 ## How much of the ship's dust there is in the air behind the welded door.
 const CLEAN := 0.15
 ## A thing that floats and is held is caught on something once it lags so far behind the hands, and is lifted so high to clear it.
@@ -140,6 +148,9 @@ var _firm := Vector3.ZERO
 var _stiff := false
 var _clean := 0.0
 var _bare := 0.0
+var _sunned := 0.0
+var _in_sun := false
+var _asks := 0.0
 ## How far the eye has given up on there being a floor, eased.
 var _hung := 0.0
 ## Looking through the lance, and not out of your own eyes.
@@ -169,7 +180,7 @@ func _ready() -> void:
 		elif OS.has_environment("AAD_SAVE"): _load(OS.get_environment("AAD_SAVE"))
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); eye.setup(world); add_child(eye); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
-	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = 0.8; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.setup()
+	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = LAMP_EDGE; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.setup()
 	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(ahead); ahead.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.widened.connect(open_widely); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
@@ -400,7 +411,7 @@ func _capture() -> void: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _drag_lo
 
 
 func _apply() -> void:
-	settings.apply(get_viewport(), world.environment, sun); eye.tune(settings.eye, settings.quality); world.environment.ssr_enabled = false; sun.shadow_enabled = true; rock.shade_finely(settings.quality > 0); get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][settings.quality], settings.quality < 2)
+	settings.apply(get_viewport(), world.environment, sun); eye.tune(settings.eye, settings.quality); world.environment.ssr_enabled = false; sun.shadow_enabled = true; rock.shade_finely(settings.quality > 0); Litter.scree(view.hall, [0.4, 0.75, 1.0][settings.quality]); get_viewport().use_taa = settings.quality == 2; get_viewport().positional_shadow_atlas_size = [2048, 4096, 8192][settings.quality]; RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][settings.quality], settings.quality < 2)
 	RenderingServer.environment_set_volumetric_fog_volume_size([48, 96, 160][settings.quality], [48, 64, 128][settings.quality]); RenderingServer.voxel_gi_set_quality(RenderingServer.VOXEL_GI_QUALITY_HIGH if settings.quality == 2 else RenderingServer.VOXEL_GI_QUALITY_LOW); RenderingServer.gi_set_use_half_resolution(settings.quality < 2)
 
 
@@ -1274,6 +1285,24 @@ const ECHO_REACH := 10.0
 var _echo := OmniLight3D.new()
 var _echo_far := 2.0
 
+## Whether the sun is on a place: asked of what is solid.
+func _sun_at(p: Vector3) -> bool:
+	if parasol.here(): return sim.parasol.glare.falls(p - parasol.position) > 0.5
+	return _bare > 0.0 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Hall.SUN.normalized() * 400.0, 1, [body.get_rid()])).is_empty()
+
+
+## Whether it is on whoever looks, and on what the lamp is pointed at: asked a few times a second.
+func _feels_sun(dt: float) -> void:
+	_asks -= dt
+	if _asks <= 0.0:
+		_asks = 0.2; _in_sun = _sun_at(camera.global_position); _falls_there = false; var p := lamp.global_position
+		if parasol.here() or _bare > 0.0:
+			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - lamp.global_basis.z.normalized() * LAMP_LOOKS, 1, [body.get_rid()]))
+			if not hit.is_empty(): _falls_there = _sun_at(hit.position + hit.normal * 0.06)
+	_on_sun = move_toward(_on_sun, float(_falls_there) * lee.lets, dt * 1.5)
+	_sunned = move_toward(_sunned, float(_in_sun) * lee.lets, dt * 1.5)
+
+
 func _echoes(dt: float) -> void:
 	if not _echo.is_inside_tree(): _echo.omni_range = ECHO_REACH; _echo.omni_attenuation = 0.7; _echo.light_specular = 0.0; _echo.light_volumetric_fog_energy = 0.0; _echo.light_cull_mask = lamp.light_cull_mask; _echo.top_level = true; add_child(_echo)
 	var shut := lamp.visible and (kettle.here() or MillTender.aboard(camera.position) and not sim.tender.alive(sim)); _echo.visible = shut
@@ -1311,7 +1340,8 @@ func _open_eyes(dt: float) -> void:
 	if inside != (sun.directional_shadow_max_distance < 110.0): Hall.reach(sun, inside)
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, dt * 0.8); sun.light_energy = lerpf(Hall.SUNLIGHT, lerpf(MillHall.SUN_DARK, MillHall.SUN_LIT, _lit) * lerpf(1.0, Commons.GLASS, _crew), _indoors) * lee.lets; sun.light_volumetric_fog_energy = Hall.SUN_IN_DUST * Hall.SUNLIGHT / sun.light_energy
 	# Out there it is hard black and hard light: nothing hangs in it.
-	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, 1.25, _bare) * float(not sighting); _echoes(dt)
+	_bare = move_toward(_bare, 1.0 if rock.outside(camera.position) else 0.0, dt * 1.2); e.volumetric_fog_density *= lerpf(1.0, 0.12 * (1.0 - smoothstep(28.0, 40.0, camera.position.x)), _bare); e.volumetric_fog_enabled = e.volumetric_fog_density > 1.0e-6; e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.20, _bare); lamp.light_energy *= lerpf(1.0, lerpf(1.25, LAMP_IN_SUN, _sunned) * lerpf(1.0, LAMP_ON_SUN, _on_sun), _bare) * float(not sighting); _echoes(dt)
+	eye.balances(_lit * (1.0 - _crew) * _indoors, _bare); _feels_sun(dt)
 	# Behind the welded door the air has gone round through a filter for a hundred years, and there is next to nothing in it.
 	_clean = move_toward(_clean, 1.0 if MillFortyRoom.within(camera.position) else 0.0, dt * 0.8); e.volumetric_fog_density *= lerpf(1.0, CLEAN, _clean)
 	if sim.flags.has("commons") and not sim.flags.has("shoot") and camera.position.distance_to(view.shoot.global_position) < 4.5 and (view.shoot.global_position - camera.position).normalized().dot(-camera.basis.z) > 0.9: sim.flags.shoot = true; _title("Somebody has been watering it.", 6.0); air.at("ping", view.shoot.global_position, 0.5, 0.6)

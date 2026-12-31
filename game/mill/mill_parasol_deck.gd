@@ -8,13 +8,12 @@ const SET := "parasol_deck"
 const LAYER := 1 << 17
 ## The door's leaf has one face in the ward, and what the ward is lit by falls on that.
 const INSIDE := 1 << 16
-## One plate of either deck, and how many there are: from the corner of each.
-const DARK := Vector2(3.1, 5.0)
-const PALE := Vector2(3.5, 44.0 / 12.0)
-const DARKS: Array[String] = ["DeckDarkA", "DeckDarkB", "DeckDarkC", "DeckDarkD", "DeckDarkE", "DeckDarkF"]
-const PALES: Array[String] = ["DeckPaleA", "DeckPaleB", "DeckPaleC", "DeckPaleD", "DeckPaleE"]
+## The ground: a steel road in quilted cloth, drawn where it lies by tools/blender/parasol_ground.py. A foot goes at 0 all over; the cloth stands up to a
+## hand's depth higher than the road, and what lies on it, or goes across it, is lifted by so much.
+const GROUND := "parasol_ground"
+const ON_CLOTH := 0.058
 ## The round house from its first standing side to its last, and the ward's wall from its far end to the door.
-const HOUSE: Array[String] = ["HouseBare", "HouseQuilt", "HouseSlate", "HouseBoard", "HouseBare", "HouseQuilt", "HouseBare", "HouseBoard"]
+const HOUSE: Array[String] = ["HouseBare", "HouseQuilt", "HouseSlate", "HouseBoard", "HouseCoil", "HouseShelf", "HouseBare", "HouseQuilt"]
 const BAYS: Array[String] = ["WardPlain", "WardPipes", "WardPlain", "WardNew", "WardPlain", "WardPlain", "WardPlain", "WardPlain", "WardGone", "WardPipes"]
 const BAY := 3.44
 const RAILS: Array[float] = [-18.6, -14.9, -8.3, -4.0, 0.2, 6.9, 10.5]
@@ -23,8 +22,8 @@ const EDGES: Array = [[Vector3(-9, 0, -26), Vector3(-9, 0, 14), Vector3.LEFT], [
 const RIM := 2.5
 ## Where people went: from x and z to x and z.
 const WAYS: Array[Vector4] = [Vector4(6.6, -15.2, 2.9, -5.4), Vector4(2.9, -5.4, 1.9, -3.4), Vector4(6.6, -15.2, 16.2, -12.6), Vector4(16.2, -12.6, 16.2, -23.4), Vector4(16.2, -12.6, 22.5, -11.8), Vector4(22.5, -11.8, 34.8, -11.6), Vector4(2.9, -5.4, 22.2, -2.5), Vector4(22.2, -2.5, 34.8, 3.4), Vector4(34.8, 3.4, 33.6, 14.2), Vector4(33.6, 14.2, 35.8, 14.6), Vector4(22.2, 10.2, 33.6, 14.2), Vector4(32.2, 2.2, 29.2, -10.9)]
-## What stands on the deck and keeps light off its foot: x, z, how wide, how high.
-const STANDS: Array[Vector4] = [Vector4(0, 0, 0.95, 1.6), Vector4(1.9, -2.4, 0.16, 0.7), Vector4(8, -18, 1.1, 1.8), Vector4(27, -8, 0.7, 0.5), Vector4(11.6, -17.2, 0.7, 0.3), Vector4(20.2, -4.6, 0.42, 0.5), Vector4(0.7, -8.6, 0.62, 0.2), Vector4(5, -19.3, 0.5, 1.0)]
+## What stands on the deck and is too big for tools/parasol_feet.py to tell: x, z, how wide, how high.
+const STANDS: Array[Vector4] = [Vector4(0, 0, 0.95, 1.6), Vector4(8, -18, 1.1, 1.8)]
 const LENGTHS := 12
 const MAST_FROM := 3.45
 const MAST_LONG := 53.4 / LENGTHS
@@ -34,10 +33,11 @@ const DRUM := 1.4 # how tall the drum of the head is: its top is flat
 const LIFTS := 0.40
 ## What a sunlit plate gives back of what falls on it, and what of that comes down again off the shade with all of the shaft on her.
 const GIVES := 0.18
-const FROM_SHADE := 0.30
+const FROM_SHADE := 0.38
 const LEAST := 0.45
 
 var skins := Fitted.new(SET)
+var ground := Fitted.new(GROUND)
 ## What was left on it: the light is the same on that.
 var left: MillParasolLeft
 var _room: Node3D
@@ -47,10 +47,10 @@ var _film := ShaderMaterial.new()
 var _told := []
 
 
-func _init(room: Node3D, hub: Node3D) -> void: _room = room; _hub = hub; left = MillParasolLeft.new(room); _film.shader = load("res://kit/film_shaft.gdshader")
+func _init(room: Node3D, hub: Node3D) -> void: _room = room; _hub = hub; left = MillParasolLeft.new(room); _film.shader = load("res://kit/film_shaft.gdshader"); _film.set_shader_parameter("creases", Pages.read("res://assets/models/parasol_deck/film.png"))
 
 
-func _tell(what: String, value: Variant) -> void: skins.tell(what, value); left.skins.tell(what, value); _film.set_shader_parameter(what, value)
+func _tell(what: String, value: Variant) -> void: skins.tell(what, value); ground.tell(what, value); left.skins.tell(what, value); _film.set_shader_parameter(what, value)
 
 
 ## Where in the world the foot of her stem is, and how she lies: her skins work out their light in her own metres.
@@ -62,7 +62,7 @@ func shows(t: MillItem, dull: float) -> void:
 	var here := MillParasol.within(t.position); var now := [here, dull]; if t.get_meta("shown", []) == now: return
 	t.set_meta("shown", now)
 	for m: MeshInstance3D in ([t.model] if t.model is MeshInstance3D else []) + t.model.find_children("*", "MeshInstance3D", true, false):
-		for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "mirror": m.set_surface_override_material(k, _film if here else Hall.mirror()); m.set_instance_shader_parameter("dull", dull)
+		for k in m.mesh.get_surface_count(): if m.mesh.surface_get_material(k).resource_name == "mirror": m.set_surface_override_material(k, _film if here else Hall.mirror()); m.set_instance_shader_parameter("dull", dull); m.set_instance_shader_parameter("drawn", float(t.id % 6))
 
 
 func _put(piece: String, at: Vector3, yaw := 0.0, on: Node3D = _room, casts := true) -> MeshInstance3D:
@@ -88,11 +88,7 @@ func _stem(lever: Node3D) -> void:
 
 
 func _plates() -> void:
-	for i in 10: for j in 8: var n := (i * 5 + j * 3 + (i * j) % 4) % 11; _put(DARKS[[0, 1, 5, 3, 0, 4, 5, 0, 2, 1, 5][n]], Vector3(-9.0 + (i + 0.5) * DARK.x, 0, -26.0 + (j + 0.5) * DARK.y), 0.0, _room, false)
-	for i in 4: for j in 12:
-		var piece: String = PALES[[0, 2, 1, 0, 4, 3, 0][(i * 3 + j * 5 + (i * j) % 3) % 7]] if i != 2 else "DeckPaleLine" if j % 3 else "DeckPaleLineB"
-		_put(piece, Vector3(22.0 + (i + 0.5) * PALE.x, 0, -22.0 + (j + 0.5) * PALE.y), 180.0 if (i + j) % 2 and i != 2 else 0.0, _room, false)
-	for k in 22: _put("Duct", Vector3(1.9 + k * 1.55, 0, 0), 0.0, _room, false)
+	for n: String in ground.pieces: var m := ground.put(n); m.layers = LAYER; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n in ["Vents", "Grabs"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _room.add_child(m)
 	for e: Array in EDGES:
 		var long: float = (e[0] as Vector3).distance_to(e[1]); var n := maxi(1, roundi(long / RIM)); var off: Vector3 = e[2]
 		for k in n: var m := _put("DeckRim", (e[0] as Vector3).lerp(e[1], (k + 0.5) / n), rad_to_deg(atan2(off.x, off.z)), _room, false); m.scale = Vector3(long / n / RIM, 1, 1)
@@ -101,7 +97,7 @@ func _plates() -> void:
 func _side(leaf: Node3D) -> void:
 	var wall := MillParasol.WALLS[0].position.x
 	for k in BAYS.size(): var z := -20.4 + (k + 0.5) * BAY; _put(BAYS[k], Vector3(wall, 0, z), -90.0); _put("WardNo%d" % (k + 1), Vector3(wall - 0.054, 2.62, z - 1.22), -90.0, _room, false)
-	_put("WardName", Vector3(wall - 0.055, 1.80, -4.0), -90.0, _room, false); for z in RAILS: _put("WardRail", Vector3(wall, 0, z), -90.0)
+	for z in RAILS: _put("WardRail", Vector3(wall, 0, z), -90.0)
 	_put("AlcoveA", Vector3(wall, 0, -11.5), -90.0); _put("AlcoveB", Vector3(wall, 0, 3.5), -90.0); _put("Eave", Vector3(wall, 0, 15.2), -90.0); _put("Trolley", Vector3(27, 0, -8)); _put("DoorWall", Vector3(wall, 0, 14.6), -90.0)
 	var f := MillParasol.LEAF.get_center(); _put("DoorLeaf", Vector3(f.x, 0, f.z), -90.0, leaf).layers |= INSIDE
 
