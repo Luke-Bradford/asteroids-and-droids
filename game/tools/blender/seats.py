@@ -574,7 +574,7 @@ def cold_stand(p):
     for (z0, y0), (z1, y1) in zip(top, top[1:]):
         a, b = Vector(((fr + back) / 2, y0, z0)), Vector(((fr + back) / 2, y1, z1))
         p.box(DARK, aim(a, b), (back - fr + 0.12, (b - a).length + 0.01, 0.024), 0)
-    for z in (-2.30, -1.08, -0.60, 0.60, 1.08, 2.30):  # what the rim is held down to it by
+    for z in (-2.30, -1.15, -0.76, 0.76, 1.15, 2.30):  # what the rim is held down to it by
         y = AX - math.sqrt(6.05 ** 2 - z * z)
         b = at(fr - 0.080, y - 0.075, z, -90) @ at(roll=math.degrees(math.asin(z / 6.05)))
         p.box(DARK, b, (0.26, 0.13, 0.150), 0.006)
@@ -585,6 +585,8 @@ def cold_stand(p):
     p.box("shadow", at(fr - 0.0135, door_at[1], door_at[0]), (0.002, 0.560, 0.618), 0)
     pierced(p, "st_sheet", q, rounded(0.60, 0.54, 0.02, 2), [], 0.012, 0.002)
     p.box(DARK, q @ at(0, 0, 0.012), (0.44, 0.045, 0.022), 0.003)
+    for y in (-0.075, 0.075):
+        p.box("steel", q @ at(0.17, y, 0.0085), (0.040, 0.034, 0.007), 0.001)
     p.pipe("st_held", [q @ Vector(v) for v in ((0.17, -0.075, 0.0), (0.17, -0.075, 0.060), (0.17, 0.075, 0.060), (0.17, 0.075, 0.0))], 0.010, 0.025, 8)
     for y in (-0.17, 0.17):
         p.box(DARK, q @ at(-0.20, y, 0.014), (0.26, 0.044, 0.018), 0.003)
