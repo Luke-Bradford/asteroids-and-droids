@@ -67,6 +67,7 @@ instance uniform float which = 0.0;          // of several made alike, which one
 const float COPIES = 100.0;                  // from here on it is one of many loose things alike, see mill_item.gd: they were not used alike either
 #ifdef SAT
 varying float sat;                           // cloth that was sat on: how much, tools/blender/commons_deck.py
+varying vec3 on_it; varying vec3 off_it;     // and where on it one is: cut up for its page, it is still one cloth
 #endif
 varying float astray;
 varying vec3 nrm;
@@ -98,7 +99,7 @@ void vertex() {
 	nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	part = COLOR.b; pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 #ifdef SAT
-	sat = 1.0 - COLOR.r;
+	sat = 1.0 - COLOR.r; on_it = VERTEX; off_it = NORMAL;
 #endif
 #if defined(RING) && defined(FOLDS)
 	on_it = VERTEX;
@@ -113,6 +114,9 @@ void fragment() {
 	vec2 at = sewn + 3.0;                    // cut into pieces for its page, it is still one cloth
 #else
 	vec2 at = UV2 * across;
+#endif
+#ifdef SAT
+	{ vec3 to_ = abs(off_it); at = (to_.y > max(to_.x, to_.z) ? on_it.zx : to_.x > to_.z ? on_it.zy : on_it.xy) + 3.0; }
 #endif
 	vec2 dx = dFdx(at); vec2 dy = dFdy(at);
 	vec2 own = shift(floor(part * 211.0) + 1.0 + which);
@@ -308,7 +312,7 @@ void fragment() {
 #endif
 #ifdef SAT
 	{ // Its nap is gone there: thinner, greyer, a little greasy, and at the rim of it the colour it was.
-		float gone_ = smoothstep(0.18, 0.95, sat + (near.b - 0.35) * 0.30 + (far.b - 0.35) * 0.25); float grey_ = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey_), col, 0.62) * 1.42, gone_ * 0.75); r = mix(r, 0.66, gone_); bend = mix(bend, vec3(0.5, 0.5, 1.0), gone_ * 0.55); }
+		float gone_ = smoothstep(0.18, 0.95, sat + (near.b - 0.35) * 0.30 + (far.b - 0.35) * 0.25); float grey_ = dot(col, vec3(0.30, 0.55, 0.15)); col = mix(col, mix(vec3(grey_), col, 0.90) * 1.06, gone_ * 0.75); r = mix(r, 0.66, gone_); bend = mix(bend, vec3(0.5, 0.5, 1.0), gone_ * 0.55); }
 #endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);

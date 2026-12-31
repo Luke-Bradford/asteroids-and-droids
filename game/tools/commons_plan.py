@@ -229,7 +229,7 @@ def main(told, out):
         d = np.array([np.cos(a), np.sin(a)]) * rng.uniform(0.2, 1.4)
         for off in (0.0, 0.46)[:int(rng.integers(1, 3))]:
             scrape([(p[0] - d[1] * off, p[1] + d[0] * off), (p[0] + d[0] * 0.5 - d[1] * off, p[1] + d[1] * 0.5 + d[0] * off + rng.normal(0, 0.03)), (p[0] + d[0] - d[1] * off, p[1] + d[1] + d[0] * off)], rng.uniform(0.2, 0.5), 1)
-    for (px, pz, _), (qx, qz) in zip(old, ((-8.6, 16.0), (6.6, 18.0), (-8.6, 34.0), (6.4, 36.0))):  # from where it stood to where it stands
+    for (px, pz, _), (qx, qz) in zip(old, ((-8.3, 16.0), (6.6, 18.0), (-8.3, 34.0), (6.4, 36.0))):  # from where it stood to where it stands
         for a in (-1.53, 1.53):
             for b in (-0.30, 0.30):
                 scrape([(px + b, pz + a), ((px + qx) / 2 + b + 0.04, (pz + qz) / 2 + a), (qx + b, qz + a)], 0.8, 3)

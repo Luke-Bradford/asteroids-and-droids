@@ -57,7 +57,7 @@ from vault import FOOT, HALF, HEAD, eyes, frame, stand_ins  # noqa: E402
 PAGES = {
     "deck": (2048, ["Floor", "FloorB", "FloorOpen", "DeckOnce"]),
     "window": (2048, ["Window", "HandPane", "HandPaneB", "Blind", "BlindB"]),
-    "seats": (4096, ["Sill", "SillB", "SillC", "Couch", "CouchB", "Table"]),
+    "seats": (4096, ["Sill", "SillB", "SillC", "Couch", "CouchB", "CouchC", "Table", "TableB"]),
 }
 AIR = ""  # no light of its own: tools/build_dressed.sh works out the whole hall's
 
@@ -223,6 +223,33 @@ def pane(p, mat, k, more, d):
         p.inward.append((f, Vector((0, 4, 0))))
 
 
+def bolts(p, k):
+    """Round a clamp ring. Nobody had forty the same for long: some are out of another box, one was lost, and one is a stud with a nut."""
+    line = hole(k, MIDST - 0.020)
+    line = [Vector(v) for v in line] + [Vector(line[0])]
+    long = sum((b - a).length for a, b in zip(line, line[1:]))
+    n, q = round(long / 0.152), random.Random(k * 13 + 5)
+    gone, run, i = 0.0, 0.0, 0
+    for j in range(n):
+        want = long * (j + 0.5) / n
+        while run + (line[i + 1] - line[i]).length < want:
+            run += (line[i + 1] - line[i]).length
+            i += 1
+        v = line[i].lerp(line[i + 1], (want - run) / (line[i + 1] - line[i]).length)
+        c = frame(MIDDLE + v.x, v.y, -0.0035) @ at(0, 0, 0, 0, FACE) @ at(0, 0, 0, q.uniform(0, 60))
+        lot = q.random()
+        if k < 2:  # four metres up and more: its head is all one sees of it
+            p.lathe("steel" if lot > 0.12 else "crew_bronze", c, [(0.0105, 0.0), (0.0100, 0.0065), (0, 0.0065)], 5)
+        elif lot < 0.02 or j == 71:
+            p.lathe("shadow", c, [(0.0065, 0.0003), (0, 0.0005)], 8)
+        elif lot < 0.10:
+            p.lathe("crew_bronze", c, [(0.0120, 0.0), (0.0120, 0.0050), (0.0085, 0.0072), (0, 0.0072)], 8)
+        elif lot < 0.14:
+            p.lathe("steel", c, [(0.0115, 0.0), (0.0115, 0.0080), (0.0050, 0.0080), (0.0050, 0.0150), (0, 0.0150)], 6)
+        else:
+            p.lathe("steel", c, [(0.0110, 0.0), (0.0110, 0.0066), (0.0098, 0.0076), (0, 0.0076)], 6)
+
+
 def window():
     """The frame of three panes one above another, going back in steps, a gasket on every step; and the two panes that were put in from outside."""
     p = Raw("Window")
@@ -230,11 +257,15 @@ def window():
     for deep, back, more in ((0.120, 0.060, FRONT), (0.060, -0.032, MIDST), (-0.032, -0.150, OUTER)):
         lay(p, lambda deep=deep, back=back, more=more: pierced(p, "crew_grey", at(0, 0, (deep + back) / 2), whole, [hole(k, more) for k in range(3)], deep - back, 0.003, "crew_grey"))
     for k, (a, h) in enumerate(PANES):
-        # What each pane lies on: black, square, a finger wide, and pressed out a hair past the edge of its glass.
-        lay(p, lambda k=k: pierced(p, "rubber", at(0, 0, 0.0645), hole(k, MIDST + 0.026), [hole(k, MIDST - 0.003)], 0.009, 0.002, "rubber"))
+        # What each pane lies on: black, square, a finger wide, and standing out past the edge of its glass, so that one sees it.
+        lay(p, lambda k=k: pierced(p, "rubber", at(0, 0, 0.0645), hole(k, MIDST + 0.034), [hole(k, MIDST - 0.003)], 0.009, 0.002, "rubber"))
         lay(p, lambda k=k: pierced(p, "rubber", at(0, 0, -0.0265), hole(k, OUTER + 0.030), [hole(k, OUTER - 0.004)], 0.011, 0.002, "rubber"))
         lay(p, lambda k=k: pierced(p, "rubber", at(0, 0, -0.1000), hole(k, OUTER + 0.002), [hole(k, OUTER - 0.012)], 0.008, 0.002, "rubber"))
         pane(p, "co_mid_glass", k, MIDST - 0.002, HOLDS)
+        # What holds the air in is held in by a ring of bare steel, on a black seal that it has pressed out all round; and the ring by a bolt every hand's breadth.
+        lay(p, lambda k=k: pierced(p, "rubber", at(0, 0, -0.0155), hole(k, MIDST - 0.004), [hole(k, MIDST - 0.049)], 0.006, 0.0015, "rubber"))
+        lay(p, lambda k=k: pierced(p, "co_clamp", at(0, 0, -0.0080), hole(k, MIDST - 0.003), [hole(k, MIDST - 0.037)], 0.009, 0.0015, "co_clamp"))
+        bolts(p, k)
         pane(p, "co_grit_glass", k, OUTER - 0.004, GRIT)
     # What holds the frame: a screw an arm's length from the next, down either side and across between the panes.
     for z in (-1, 1):
@@ -256,7 +287,7 @@ def clip(p, s, z, way, turned):
     """What holds a hand pane: a bronze tab on a stud, that a thumb turns off the edge of the glass. `way`: degrees, to where the glass is."""
     w = frame(s, z, 0.0605) @ at(0, 0, 0, 0, 0, way + turned)
     p.lathe("crew_bronze", w @ at(0, 0, 0, 0, FACE), [(0.0110, 0.0), (0.0110, 0.0165), (0.0085, 0.0185), (0, 0.0185)], 10)
-    p.box("crew_bronze", w @ at(0.018, 0, 0.0132), (0.046, 0.016, 0.0030), 0.001, "crew_bronze")
+    p.box("crew_bronze", w @ at(0.021, 0, 0.0132), (0.052, 0.016, 0.0030), 0.001, "crew_bronze")
     p.box("shadow", w @ at(0, 0, 0.0186, 0, 0, 25), (0.013, 0.0024, 0.0006), 0)
 
 
@@ -267,7 +298,7 @@ def hand_panes(name, gone=()):
         out = k in gone
         if not out:
             pane(p, "co_hand_glass", k, MIDST + 0.020, HAND)
-        s0, s1, w = MIDDLE + a - 0.012, MIDDLE + a + h + 0.012, WIDTH / 2 + 0.012
+        s0, s1, w = MIDDLE + a - 0.018, MIDDLE + a + h + 0.018, WIDTH / 2 + 0.018
         n = 5
         for j in range(n):
             s = s0 + 0.40 + (s1 - s0 - 0.80) * j / (n - 1)
@@ -384,7 +415,11 @@ def pad(p, w, a, d, fat, seed, mat, sat, welt="co_welt", nu=20, nv=15, r=0.060, 
         f.material_index, f.smooth = slot, True
         p.inward.append((f, f.calc_center_median() + way))
     line = [w @ Vector((spots[j][i][0] * 1.004, seam_at(*spots[j][i]) + 0.001, spots[j][i][1] * 1.006)) for j, i in rim]
-    p.pipe(welt, [*line, line[0]], 0.0042, 0, 5)
+    piping = [line[0]]
+    for v in line[1:]:  # round the corners the squares lie closer than a cord needs
+        if (v - piping[-1]).length > 0.020 and (v - line[0]).length > 0.012:
+            piping.append(v)
+    p.pipe(welt, [*piping, line[0]], 0.0042, 0, 4)
     for x, z in tufts:
         p.lathe(welt, w @ at(x, top(x, z) + 0.004, z), [(0.0135, 0.0), (0.0125, 0.0045), (0.0070, 0.0070), (0, 0.0075)], 12)
 
@@ -478,9 +513,10 @@ def shoe(p, x, z, turn=0.0, up_to=0.075, r=0.0175):
     p.lathe("co_cast", w @ at(0.074, 0.0135, 0.0), [(0.0125, 0.0), (0.0125, 0.0085), (0.0110, 0.0100), (0.0055, 0.0100), (0.0055, 0.0030), (0, 0.0030)], 14)
 
 
-def couch(name, other=None):
+def couch(name, other=None, turned=None, lost=None):
     """For three. Two loops of bent tube and a hoop between them carry four rails; webbing is stretched over those, and six cushions lie on it. The arms are
-    lapped with hide, for hands; the tube under a thigh and at the shoulder has gone bright. `other`: a cushion that was made anew, of what there was."""
+    lapped with hide, for hands; the tube under a thigh and at the shoulder has gone bright. `other`: a cushion that was made anew, of what there was; `turned`: one that
+    lies on its face, the side up that nobody had sat through yet; `lost`: a back cushion somebody took to bed."""
     p, long, R = Used(name), 3.10, 0.0175
     end = long / 2 - 0.022
     for s in (-1, 1):
@@ -516,7 +552,13 @@ def couch(name, other=None):
         z, q = (k - 1) * 1.012, random.Random(40 + k + (9 if other else 0))
         mat = "co_patch" if other == k else "co_cloth"
         deep = (0.056, 0.038, 0.068)[k] if other != k else 0.016
-        pad(p, at(0.052 + q.uniform(-0.006, 0.006), 0.296, z, 90 + q.uniform(-0.6, 0.6), 2.4), 1.000, 0.80, 0.142, 20 + k + (30 if other else 0), mat, [(q.uniform(-0.08, 0.08), 0.02, deep, 0.24, 0.23), (q.uniform(-0.05, 0.05), 0.40, deep * 0.35, 0.28, 0.12)], nu=24, nv=18)
+        if k == turned:  # its flat back is up: no piping to it but one seam, and hardly a hollow
+            pad(p, at(0.060, 0.296, z + 0.004, 91.6, 2.4), 0.985, 0.79, 0.118, 71, "co_back", [(0.16, 0.10, 0.010, 0.20, 0.20)], nu=18, nv=14, r=0.050)
+        else:
+            pad(p, at(0.052 + q.uniform(-0.006, 0.006), 0.296, z, 90 + q.uniform(-0.6, 0.6), 2.4), 1.000, 0.80, 0.142, 20 + k + (30 if other else 0), mat, [(q.uniform(-0.08, 0.08), 0.02, deep, 0.24, 0.23), (q.uniform(-0.05, 0.05), 0.40, deep * 0.35, 0.28, 0.12)], nu=24, nv=18)
+        if k == lost:
+            tab(p, at(0.448, 0.372 + 0.012, z + 0.31, 90), 0.034, 0.040)
+            continue
         lean = at(-0.418, 0.640 - q.uniform(0.0, 0.016), z + q.uniform(-0.004, 0.004)) @ at(0, 0, 0, 90) @ at(0, 0, 0, 0, 72.8) @ at(0, 0, 0, q.uniform(-1.6, 1.6))
         back = [(q.uniform(-0.07, 0.07), 0.03, 0.040 + deep * 0.35, 0.27, 0.13), (q.uniform(-0.10, 0.10), -0.19, 0.026, 0.17, 0.07)]  # shoulders, and a head at the top of it
         pad(p, lean, 1.000, 0.45, 0.126, 30 + k + (30 if other else 0), "co_cloth", back, nu=30, nv=16, tufts=((-0.25, 0.02), (0.25, 0.02)))
@@ -525,10 +567,10 @@ def couch(name, other=None):
     return p.done()
 
 
-def table():
+def table(name="Table", left=False):
     """To eat at: a round top in a rim of sheet that is rolled under, so that nobody cuts a wrist on it, a column that goes up and down, and a cast foot of four
-    arms, each with its own shoe."""
-    p = Raw("Table")
+    arms, each with its own shoe. `left`: at one somebody had been sewing buttons on, and meant to go on with it."""
+    p = Raw(name)
     for k in range(4):
         t = math.radians(45 + 90 * k)
         c, s = math.cos(t), math.sin(t)
@@ -557,6 +599,23 @@ def table():
             p.lay(f, rim)
             p.inward.append((f, f.calc_center_median() + Vector((0, 9, 0))))
     mark(p, up(0.16, 0.7417, -0.18), "rings1", 0.17), mark(p, up(-0.26, 0.7417, 0.10), "rings2", 0.15, 70), mark(p, up(-0.05, 0.7417, 0.32), "splash", 0.20, 120)
+    if left:
+        t = at(-0.20, 0.7420, -0.16, 25)
+        p.lathe("alu", t, [(0.052, 0.0), (0.054, 0.002), (0.054, 0.026), (0.0525, 0.026), (0.0525, 0.003), (0, 0.003)], 24)
+        p.lathe("alu", at(-0.105, 0.7420, -0.235, 0, 0, 0), [(0.0565, 0.0), (0.0565, 0.011), (0.0545, 0.013), (0, 0.0135)], 24)  # its lid, face up beside it
+        q = random.Random(3)
+        for k in range(11):
+            a, d = q.uniform(0, math.tau), 0.040 * math.sqrt(q.random())
+            r_ = q.uniform(0.0058, 0.0095)
+            p.lathe(("ceramic", "co_hide", "crew_bronze", "co_board")[k % 4], t @ at(d * math.cos(a), 0.0034 + 0.0022 * (k % 3), d * math.sin(a), q.uniform(0, 90), q.uniform(-9, 9), q.uniform(-9, 9)), [(r_, 0.0), (r_, 0.0020), (r_ * 0.75, 0.0014), (0, 0.0014)], 10)
+        for k, (x, z) in enumerate(((-0.262, -0.262), (-0.292, -0.236))):
+            p.lathe("ceramic", at(x, 0.7415, z), [(0.0080, 0.0), (0.0084, 0.0022), (0, 0.0022)], 10)
+        w = at(-0.045, 0.7415, -0.120, 70)  # a reel on its side would have rolled: it stands, and its thread has come off it over the top
+        p.lathe("co_board", w, [(0.0155, 0.0), (0.0155, 0.004), (0.0090, 0.006), (0.0090, 0.030), (0.0155, 0.032), (0.0155, 0.036), (0.0035, 0.036), (0.0035, 0.030), (0, 0.030)], 14)
+        p.lathe("co_wool", w, [(0.0092, 0.0065), (0.0135, 0.0075), (0.0132, 0.0285), (0.0092, 0.0295)], 14)
+        p.pipe("co_wool", [Vector(v) for v in ((-0.045, 0.7760, -0.1065), (-0.030, 0.7520, -0.085), (0.010, 0.7424, -0.060), (0.075, 0.7424, -0.085), (0.120, 0.7424, -0.150), (0.090, 0.7424, -0.215), (0.030, 0.7460, -0.235))], 0.0007, 0.020, 5)
+        blanket(p, at(0.045, 0.7418, -0.265, 12), 0.20, 0.17, "co_wool_b", 21, turns=2, t=0.0065)  # what it was to go on
+        p.lathe("steel", at(0.030, 0.7600, -0.235, 40, 96), [(0.0008, -0.026), (0.0010, 0.0), (0.0002, 0.030)], 5)
     return p.done()
 
 
@@ -564,9 +623,9 @@ STANDS = {
     "Floor": bays(0, 2, 4, 6, 9), "FloorB": bays(1, 3, 5, 7), "FloorOpen": bays(8), "DeckOnce": [at()],
     "Window": bays(2, 3, 4, 5, 6, 7), "HandPane": bays(2, 3, 4, 6, 7), "HandPaneB": bays(5), "Blind": bays(4), "BlindB": bays(6),
     "Sill": bays(2, 5), "SillB": bays(3), "SillC": bays(4, 6, 7),
-    "Couch": [at(-8.6, 0.02, 16)], "CouchB": [at(6.6, 0.02, 18, 172)], "Table": [at(-6.8, 0.02, 16.4)],
+    "Couch": [at(-8.3, 0.02, 34)], "CouchC": [at(-5.0, 0.02, 17.2, 176)], "CouchB": [at(6.6, 0.02, 18, 172)], "Table": [at(-6.9, 0.02, 34.2)], "TableB": [at(-6.8, 0.02, 16.4, 20)],
 }
-ROUND = ("Couch", "CouchB", "Table")  # seen from every side, and carried about
+ROUND = ("Couch", "CouchB", "CouchC", "Table", "TableB")  # seen from every side, and carried about
 KEEP = ("strip", "mark", "shadow", "sun_stop", "co_floor", "co_hand_glass", "co_mid_glass", "co_grit_glass", "blind")
 
 
@@ -575,7 +634,7 @@ def draw():
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/commons_deck.json").read_text()).items()})
     floor("Floor", 3), floor("FloorB", 4), floor("FloorOpen", 6, WAY), once()
     window(), hand_panes("HandPane"), hand_panes("HandPaneB", (2,)), blind("Blind", 2.35), blind("BlindB", 1.30)
-    sill("Sill", 1, ""), sill("SillB", 2, "read"), sill("SillC", 3, ""), couch("Couch"), couch("CouchB", 1), table()
+    sill("Sill", 1, ""), sill("SillB", 2, "read"), sill("SillC", 3, ""), couch("Couch"), couch("CouchB", 1), couch("CouchC", None, 0, 2), table(), table("TableB", True)
     anodised()
 
 
@@ -607,7 +666,7 @@ def main(out):
     for ob in obs.values():
         fit.settle_marks([ob])
     for name in ROUND:
-        only_seen([obs[name]], round_about(obs[name]), keep=KEEP, backs=False)
+        only_seen([obs[name]], round_about(obs[name]), keep=KEEP, backs=False, big=0.004)
     stand_ins()
     bpy.context.view_layer.update()
     only_seen([obs[n] for n in obs if n not in ROUND], eyes(), keep=KEEP, also=[o for o in bpy.data.objects if o.type == "MESH" and "Copy" in o.name], backs=False)
