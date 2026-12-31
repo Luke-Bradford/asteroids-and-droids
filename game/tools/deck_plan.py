@@ -51,7 +51,9 @@ BURNT = [(-10.9, 24.7, 0.7), (-13.6, 73.0, 0.6), (-4.8, 62.0, 0.5), (3.9, 40.6, 
 
 # Oil that never dried: x, z, how far across, how many times longer than wide, and of how many pools.
 OILED = [(-10.3, 31.0, 0.55, 1.6, 8), (-13.9, 27.6, 0.70, 1.2, 8), (-14.0, 76.2, 0.70, 1.2, 8), (-5.0, 54.6, 0.40, 1.3, 6), (-5.0, 78.8, 0.45, 1.3, 6), (4.4, 40.4, 0.50, 1.3, 7), (13.8, 38.0, 0.50, 1.3, 7),
-         (-9.8, 16.0, 0.45, 1.8, 6), (-8.33, 64.3, 0.30, 4.0, 8), (-8.62, 66.5, 0.10, 6.0, 7), (-9.4, 72.6, 0.24, 2.0, 5), (9.8, 66.8, 0.45, 1.2, 6), (1.6, 89.4, 0.60, 1.4, 7), (-11.4, 48.2, 0.40, 1.5, 6)]
+         (-9.8, 16.0, 0.45, 1.8, 6), (-8.16, 64.2, 0.29, 4.6, 8), (-8.75, 62.2, 0.07, 6.0, 5), (-9.4, 72.6, 0.24, 2.0, 5), (9.8, 66.8, 0.45, 1.2, 6), (1.6, 89.4, 0.60, 1.4, 7), (-11.4, 48.2, 0.40, 1.5, 6)]
+
+TROD = [(-8.25, 65.5, -8.45, 74.0, 11), (-10.6, 32.2, -13.6, 35.0, 7), (4.7, 41.4, 7.6, 41.6, 5)]  # from, towards, how many steps
 
 
 def smooth(pts, step=0.10):
@@ -122,6 +124,15 @@ def passes(paths, gauge, wide, dashes=1.0, much=(0.25, 1.0)):
 STRETCH = 8.0  # halls/litter.gd's
 
 
+def beside(name, lx, lz):
+    """As heaps.lies, but how far off is counted from where the heap is seen to end. One that runs out at one in twenty-five goes under the deck a third
+    of a metre past its nought, and one that is cut off where it may lie no further ends there."""
+    h, off = heaps.lies(name, lx, lz)
+    wx, wz = heaps.HALF[name]
+    past = np.hypot(np.maximum(np.abs(lx) - wx + 0.1, 0), np.maximum(np.abs(lz) - wz + 0.1, 0))
+    return h, np.maximum(np.maximum(off - (0.34 if name.startswith("Spill") else 0.02), 0), past)
+
+
 def scree(told, low, wheels, folder):
     """The small stones on every heap and off its edge, one by one: thick on it, thinning to single ones half a metre off and to none past a metre. A list
     for each of the three stones to a stretch of the hall's side, as MultiMesh takes them, twelve numbers to one."""
@@ -131,13 +142,13 @@ def scree(told, low, wheels, folder):
             continue
         wx, wz = heaps.HALF[name]
         spill = name.startswith("Spill")
-        many = int(4 * (wx + 1) * (wz + 1) * (330 if spill else 260))
+        many = int(4 * (wx + 1) * (wz + 1) * (560 if spill else 440))
         lx, lz = chance.uniform(-wx - 1, wx + 1, many), chance.uniform(-wz - 1, wz + 1, many)
-        h, off = heaps.lies(name, lx, lz)
+        h, off = beside(name, lx, lz)
         cx, cz = f[3] + f[0] * lx + f[2] * lz, f[11] + f[8] * lx + f[10] * lz
         i, j = np.clip(((cx + WIDE / 2) * SX).astype(int), 0, ACROSS - 1), np.clip((cz * SZ).astype(int), 0, DOWN - 1)
         clumps = 0.5 + 0.5 * heaps.noise(cx, cz, 0.35, 5) + 0.35 * heaps.noise(cx, cz, 0.12, 6)
-        thick = np.where(h > 0, 0.85, 0.80 * np.exp(-off / 0.26) * np.clip(clumps * 1.5, 0.15, 1.4)) * (1 - 0.80 * heaps.trodden(name, lx, lz)) * (1 - 0.72 * np.clip(wheels[j, i] * 1.4, 0, 1))
+        thick = np.where(h > 0, 0.50, (1.05 * np.exp(-off / 0.13) + 0.32 * np.exp(-off / 0.36)) * np.clip(clumps * 1.5, 0.25, 1.4)) * (1 - 0.80 * heaps.trodden(name, lx, lz)) * (1 - 0.72 * np.clip(wheels[j, i] * 1.4, 0, 1) * np.clip((off - 0.10) / 0.5, 0, 1))
         keep = (chance.random(many) < thick) & (low[j, i] > 0.12) & (np.abs(cx) < 19.4)
         cx, cz, h, off = cx[keep], cz[keep], h[keep], off[keep]
         # Most of what a jaw spills is small. The size is across it, and what rolled off furthest was not the least.
@@ -195,14 +206,14 @@ def main(told, feet, out):
         j0, j1 = (int(np.clip((cz + s * 6) * SZ, 0, DOWN)) for s in (-1, 1))
         dx, dz = X[j0:j1, i0:i1] - cx, Z[j0:j1, i0:i1] - cz
         lx, lz = f[0] * dx + f[8] * dz, f[2] * dx + f[10] * dz
-        h, off = heaps.lies(name, lx, lz)
+        h, off = beside(name, lx, lz)
         reach = 0.20  # the picture of stone ends soon: past it lie stones, scree()
         lies = np.where(h > 0, 1.0, np.exp(-off / reach) * 0.93 * (1 - 0.55 * heaps.trodden(name, lx, lz)))
         # Every place where rock comes down has dust round it for metres.
         dust[j0:j1, i0:i1] = np.maximum(dust[j0:j1, i0:i1], np.exp(-off / 1.1) * 0.95)
         stone[j0:j1, i0:i1] = np.maximum(stone[j0:j1, i0:i1], lies)
     # Wheels throw it aside, and it comes to rest along the foot of things.
-    stone = stone * (1 - 0.55 * np.clip(wheels * 1.2, 0, 1) * (stone < 0.97)) + 0.30 * np.clip(pack - 0.35, 0, 1) + 0.10 * np.clip(broad * 0.5, 0, 1) * dust
+    stone = stone * (1 - 0.55 * np.clip(wheels * 1.2, 0, 1) * np.clip((0.95 - stone) / 0.75, 0, 1)) + 0.30 * np.clip(pack - 0.35, 0, 1) + 0.10 * np.clip(broad * 0.5, 0, 1) * dust
     stone = np.clip(stone + 0.05 * mid * (stone < 0.9) * (stone > 0.05), 0, 1)
 
     # Rubber along the curves, and oil where a hauler stands to be loaded. Oil is told as how far off its edge a place is, half: the edge itself, nought:
@@ -221,6 +232,14 @@ def main(told, feet, out):
             h = np.clip(0.5 + (near_ - d) / 0.24, 0, 1)
             away[box] = near_ * (1 - h) + d * h - 0.12 * h * (1 - h)
     oil = np.maximum(np.clip(0.5 - away / 0.6, 0, 1), rubber)
+    for x0, z0, x1, z1, steps in TROD:  # and somebody who did not look where they went, a sole and a heel at a time, each fainter than the last
+        way = np.array([x1 - x0, z1 - z0]) / math.hypot(x1 - x0, z1 - z0)
+        for k in range(steps):
+            a = np.array([x0, z0]) + way * 0.66 * k + np.array([-way[1], way[0]]) * (0.10 if k % 2 else -0.10) + rng.normal(0, 0.025, 2)
+            u, v = (X - a[0]) * way[0] + (Z - a[1]) * way[1], -(X - a[0]) * way[1] + (Z - a[1]) * way[0]
+            sole, heel = np.hypot((u - 0.055) / 0.098, v / 0.052), np.hypot((u + 0.115) / 0.042, v / 0.040)
+            print_ = np.clip((1.12 - np.minimum(sole, heel)) / 0.24, 0, 1)
+            oil = np.maximum(oil, (print_ * 0.496 * 0.965 ** (k + rng.uniform(0, 1.5))).astype(np.float32))
     c, s = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
     # One foot torn off hot, one ground flush, one painted over, one cut in a hurry.
     for (fx, fz), much, wide in zip(LEGS, (1.0, 0.0, 0.42, 0.85), (0.17, 0.12, 0.15, 0.11)):

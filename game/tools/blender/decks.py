@@ -116,7 +116,9 @@ def socket(p, x, z, full, q):
     """A pot let into the plate and welded round, a bar across it to hook to. `full`: of what got in, 0 to 1."""
     w = at(x, 0, z, q.choice((0, 90, 90, 45)))
     bead_(p, [(x + (POT + 0.006) * math.cos(k * math.tau / 20), z + (POT + 0.006) * math.sin(k * math.tau / 20)) for k in range(20)], 0.0065, 0.0028, q, True)
+    had = set(p.bm.faces)
     p.lathe("dk_pot", w, [(POT + 0.001, 0.0015), (POT - 0.003, 0.0005), (POT - 0.005, -0.010), (POT - 0.013, -0.032), (0, -0.045)], 13)
+    p.inward += [(f, w @ Vector((0, 0.3, 0))) for f in p.bm.faces if f not in had]  # it is looked into: turned outwards it was a black hole
     p.tube("dk_bolt", w @ Vector((-POT + 0.004, -0.014, 0)), w @ Vector((POT - 0.004, -0.014, 0)), 0.0095, 8)
     if full > 0.15:  # dust, and what fell in it
         y = -0.043 + 0.028 * full
@@ -184,11 +186,11 @@ def bay(k):
 # --- what there is one of ------------------------------------------------------------------------------------------------------------------------
 
 DOUBLERS = [  # x, z, wide, long, turned: a plate over a hole nobody needed any more
-    (-12.05, 58.35, 0.62, 0.46, 0), (-4.15, 66.7, 0.98, 0.72, 0), (8.75, 64.9, 0.80, 0.80, 0), (-3.4, 22.4, 0.90, 0.60, 0), (9.6, 12.2, 1.10, 0.74, 0),
+    (-12.05, 58.35, 0.62, 0.46, 0), (-4.20, 70.4, 0.98, 0.72, 0), (8.75, 64.9, 0.80, 0.80, 0), (-3.4, 22.4, 0.90, 0.60, 0), (9.6, 12.2, 1.10, 0.74, 0),
     (-4.75, 87.6, 0.78, 0.56, 0), (12.25, 71.0, 0.56, 0.84, 0), (-12.0, 9.2, 0.70, 0.50, 0), (15.6, 34.2, 0.70, 0.90, 0), (-11.9, 41.2, 0.84, 0.52, 0), (-2.6, 91.6, 0.66, 0.66, 0)]
-HATCHES = [(-4.30, 70.6, 0), (8.70, 18.2, 0), (-2.60, 10.6, 90), (-15.9, 56.2, 0), (9.3, 88.4, 90)]  # a way down into the double bottom
+HATCHES = [(-4.45, 66.7, 0), (8.70, 18.2, 0), (-2.60, 10.6, 90), (-15.9, 56.2, 0), (9.3, 88.4, 90)]  # a way down into the double bottom
 WRITTEN = [*((f"f{k}", -12.52, 8 * k + 0.16, 180, 0.15) for k in range(1, 12)), ("clear", -12.80, 32.0, 90, 0.30), ("clear", -12.80, 80.0, 90, 0.30),
-           ("load", -3.0, 68.6, 180, 0.30), ("load", 8.9, 14.2, 0, 0.30), ("lash", 11.2, 72.1, 90, 0.24)]  # tools/marks.py decks
+           ("load", -4.4, 65.25, 180, 0.30), ("leaks", -7.24, 64.05, 180, 0.17), ("load", 8.9, 14.2, 0, 0.30), ("lash", 11.2, 72.1, 90, 0.24)]  # tools/marks.py decks
 TABLE = (-3.55, 63.9, 7.0)  # where a bench stood: x, z, turned
 FEET = ((-0.95, -0.42), (0.95, -0.42), (0.95, 0.42), (-0.95, 0.42))
 

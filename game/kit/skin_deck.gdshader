@@ -131,7 +131,7 @@ void fragment() {
 	float band = drawn(bent + 2.0, vec2(21.0, 0.45), dot_) + drawn(bent + 8.0, vec2(7.0, 0.21), dot_);
 	float rolled = smoothstep(0.45, 0.95, wheels); vec3 plain = steel * (mix(0.72, 1.0, rolled) + 0.55 * band + 0.80 * hair + 0.50 * thread);
 	float cut = max(textureGrad(age, p.yx * vec2(0.23, 1.9) + 0.2, dx.yx * vec2(0.23, 1.9), dy.yx * vec2(0.23, 1.9)).g, textureGrad(age, p.yx * vec2(0.9, 2.3) + 0.6, dx.yx * vec2(0.9, 2.3), dy.yx * vec2(0.9, 2.3)).g * 0.8); plain *= 1.0 - 0.16 * smoothstep(0.10, 0.45, cut); // and what was dragged
-	plain *= 1.0 - 0.45 * struck; col = mix(col, plain, bright); r = mix(r, clamp(0.31 - 0.10 * rolled - 0.14 * band - 0.20 * hair + 0.10 * (near.b - 0.27) + 0.35 * struck, 0.13, 0.7), bright); me = mix(me, 0.78 - 0.4 * struck, bright); relief *= 1.0 - 0.97 * bright;
+	plain *= 1.0 - 0.45 * struck; col = mix(col, plain, bright); r = mix(r, clamp(0.31 - 0.10 * rolled - 0.14 * band - 0.20 * hair + 0.10 * (near.b - 0.27) + 0.35 * struck, 0.13, 0.7), bright); me = mix(me, 0.90 - 0.5 * struck, bright); relief *= 1.0 - 0.97 * bright;
 	lean_ += bright * vec2(hair * 0.050 + thread * 0.030, (cloud(vec2(p.x * 2.6, p.y * 9.0)) - 0.5) * 0.030);
 	col = mix(col, col * vec3(0.30, 0.27, 0.24), beside * (1.0 - bead * 0.5) * clamp(0.25 + 2.2 * (near.b - 0.14) + 1.2 * (fine.b - 0.27), 0.30, 1.0) * (0.60 + 0.40 * smoothstep(0.2, 0.55, near.b)) * (1.0 - 0.6 * flush)); // and dirt lies along them
 	vec2 foot = (vec2(d_long, d_butt) - 0.0078) / max(0.0045, px * 0.7); col *= 1.0 - 0.62 * max(exp(-foot.x * foot.x), exp(-foot.y * foot.y)) * clamp(0.0085 / max(px, 0.0085), 0.0, 1.0); // the line along its foot, that no broom gets into
@@ -150,7 +150,10 @@ void fragment() {
 		float wet = smoothstep(-0.0012 - px * 0.6, 0.0012 + px * 0.6, off_edge); const vec2 DOT = 1.0 / vec2(2048.0, 4096.0);
 		vec2 in_way = vec2(texture(strewn, on + vec2(DOT.x * 1.5, 0.0)).g - texture(strewn, on - vec2(DOT.x * 1.5, 0.0)).g, texture(strewn, on + vec2(0.0, DOT.y * 1.5)).g - texture(strewn, on - vec2(0.0, DOT.y * 1.5)).g); in_way /= max(length(in_way), 1e-3);
 		float rim = exp(-max(off_edge, 0.0) / 0.007) * clamp(0.010 / max(px, 0.010), 0.0, 1.0);
-		col = mix(col, vec3(0.0055, 0.0050, 0.0045), wet); r = mix(r, 0.045, wet); me *= 1.0 - wet; relief *= 1.0 - wet; bared *= 1.0 - wet; lean_ = mix(lean_, -in_way * 0.34 * rim, wet); gloss = mix(gloss, 0.62, wet); open = mix(open, 1.0, wet); pool = wet;
+		// Thin along its edge, where the deck is seen brown through it; and dust has come down on it, in rafts that drift together.
+		float deep = smoothstep(0.0, 0.11, off_edge + 0.05 * (near.b - 0.27)); float raft = smoothstep(0.52, 0.74, cloud(p * 1.7 + 9.0) + 0.30 * (near.b - 0.27)) * deep;
+		vec3 oil = mix(col * vec3(0.30, 0.22, 0.13), vec3(0.0060, 0.0050, 0.0042), deep); oil += DUST * raft * (0.05 + 0.30 * smoothstep(0.45, 0.62, fine.b) * clamp(0.004 / max(px, 0.004), 0.25, 1.0));
+		col = mix(col, oil, wet); r = mix(r, 0.045 + 0.07 * raft, wet); me *= 1.0 - wet; relief *= 1.0 - wet; bared *= 1.0 - wet; lean_ = mix(lean_, -in_way * 0.34 * rim, wet); gloss = mix(gloss, 1.0, wet); open = mix(open, 1.0, wet); pool = wet;
 	}
 	// Burnt: straw, then blue, then black scale where the flame stood.
 	float hot = t.a + (fine.b - 0.35) * 0.18 * step(0.01, t.a); vec3 fired = mix(vec3(0.074, 0.052, 0.034), vec3(0.030, 0.034, 0.042), smoothstep(0.30, 0.55, hot)); fired = mix(fired, vec3(0.012, 0.011, 0.011), smoothstep(0.60, 0.85, hot));
