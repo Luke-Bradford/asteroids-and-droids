@@ -305,7 +305,7 @@ def lower(p, w, s, k, told, x0, x1, r):
         # That plate stands past the rib, out of the way of the cabinet doors.
         g = w @ at(4.06, 0.0, 0.175, 0, -3.0)
         lining(p, g, -0.62, 0.62, 0.012, 2.20, LOWER, 91, 0.013, 0.008, False)
-        mark(p, g @ at(-0.1, 1.45, 0.03), "off", 0.20)
+        mark(p, g @ at(0.06, 1.45, 0.03), "off", 0.20)
     if (s, k) == (1, 2):  # where what was skimmed was knocked off the spoons: thick plate, hung there to be spoilt
         for i, (x, wide) in enumerate(((-1.30, 1.02), (-0.22, 0.98), (0.84, 1.04))):
             p.box("cs_splash", w @ at(x, 1.02, 0.045, 0, 0, (0.4, -0.3, 0.2)[i]), (wide, 1.55, 0.028), 0.006)
@@ -741,6 +741,9 @@ def rank():
     # A chain would let them shift: a flat bar goes across all six, drawn back to the frames by a rod at either end and one between.
     y, z = 2.38, 0.516
     p.box("steel", w @ at(-0.38, y, z + 0.007), (3.24, 0.070, 0.012), 0.003)
+    for x in (-1.994, 1.234):  # bent back to the wall at both ends, and a foot on each
+        p.box("steel", w @ at(x, y, z / 2 + 0.004), (0.012, 0.070, z - 0.004), 0.002)
+        p.box("steel", w @ at(x + math.copysign(0.062, x), y, 0.007), (0.13, 0.070, 0.012), 0.002), nut(p, w @ at(x + math.copysign(0.080, x), y, 0.013, 0, FACE), 0.016)
     for x in (-1.93, -0.41, 1.17):
         p.tube("steel", w @ Vector((x, y, -0.01)), w @ Vector((x, y, z + 0.045)), 0.010, 8), nut(p, w @ at(x, y, z + 0.013, 0, FACE), 0.018), p.box("steel", w @ at(x, y, 0.006), (0.13, 0.13, 0.012), 0.003)
     return p.done()

@@ -1154,7 +1154,7 @@ def shaft():
 def melt():
     """What is written in the Pour of Long Tom: whose bank is which, what goes past in the pipes, the last nine heats, and where soot and boots went."""
     for k in range(1, 8):
-        yield f"rib{k}", words([str(k)], STENCIL, 190, CREAM, much=0.30 + 0.03 * k, spread=4)
+        yield f"rib{k}", words([str(k)], STENCIL, 190, CREAM, much=-0.10 + 0.02 * k, spread=4)
     rows = ["HEAT   IN    OUT   BARS  FOR", "2261  06:10  07:31   4   HARROW", "2262  07:50  09:04   4   HARROW", "2263  09:20  10:37   4   PLAIN JANE", "2264  13:05  14:22   4   PLAIN JANE", "2265  14:40  15:55   4   HARROW",
             "2266  16:15  17:31   4   HARROW", "2267  05:55  07:20   4   ODD FELLOW", "2268  07:45  09:02   4   ODD FELLOW", "2269  09:20  10:40   2+  HOLD", "2270  11:10"]
     yield "heats", words(rows, HAND, 60, (40, 42, 48), gap=1.32, much=-0.6)
@@ -1186,6 +1186,8 @@ def melt():
         yield f"trail{k}", trailed(k + 40)
     for k in (1, 2, 3):
         yield f"drift{k}", dusted(k + 50)
+    for k, (n, uf, heat) in enumerate((("B1-04", 212, 1187), ("B2-31", 208, 1192), ("B1-17", 215, 1187), ("B3-09", 211, 1204), ("B2-22", 209, 1190), ("B1-38", 214, 1201), ("B3-26", 210, 1188))):
+        yield f"can{k}", plate([f"{uf} uF   1.2 kV", f"proved  no. {heat}{(k * 37) % 90 + 10}"], (150, 152, 150) if k % 3 else (168, 160, 138), BLACK, 34, n, much=0.06 + 0.05 * (k % 3))
 
 
 def trailed(seed, w=800, h=300):
@@ -3963,6 +3965,18 @@ def struck_out(seed, w=300, h=130):
     return img
 
 
+def arrow_back(text, ground=GREEN, ink=WHITE, size=54, much=0.08):
+    """As arrow(), for a thing that is to the left."""
+    f = font(BOLD, size)
+    w, h = f.getbbox(text)[2] + size * 3, int(size * 1.5)
+    img = Image.new("RGBA", (w, h), (*ground, 255))
+    d = ImageDraw.Draw(img)
+    d.text((size * 2.5, size * 0.02), text, font=f, fill=(*ink, 255))
+    x = size * 2
+    d.polygon([(x, h * 0.36), (x - size * 0.9, h * 0.36), (x - size * 0.9, h * 0.12), (x - size * 1.7, h * 0.5), (x - size * 0.9, h * 0.88), (x - size * 0.9, h * 0.64), (x, h * 0.64)], fill=(*ink, 255))
+    return worn(img, much)
+
+
 def soles(seed, w=620, h=440):
     """Boots in dry grit: each sole pressed down, darker for its shadow, with a rim pushed up round it."""
     q, dark, pale = np.random.default_rng(seed), Image.new("L", (w, h), 0), Image.new("L", (w, h), 0)
@@ -4011,7 +4025,7 @@ def casting():
     yield "frame", words(["LT 14-3 P"], STENCIL, 90, CREAM, much=0.45, spread=3)
     yield "winchman", plate(["Look down the shaft before you wind", "Two rings: stop. One: up. Three: down"], CREAM, BLACK, 40, "HOIST", much=0.07)
     yield "spares", words(["beaten + clean", "4 new ones, then no more"], HAND, 74, chalk, much=-0.4)
-    yield "wayout", arrow("LADDER TO THE WALK", GREEN, WHITE, 52)
+    yield "wayout", arrow_back("LADDER TO THE WALK", GREEN, WHITE, 52)
     yield "dross", plate(["Knock spoons off HERE", "Not on the floor"], CREAM, BLACK, 42, None, much=0.08)
     yield "rank", plate(["100 heats, then in the pot", "Chalk it when you put it back"], CREAM, BLACK, 42, "TROUGHS", much=0.06)
     yield "trench", words(["TRENCH  LEADS UNDER"], STENCIL, 84, BLACK, much=0.4, spread=3)

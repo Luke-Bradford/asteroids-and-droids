@@ -154,7 +154,7 @@ func _wound() -> void:
 
 ## Each is a dish: what it throws falls where it is turned, and the roof has only what comes back up.
 func _light(at: Vector3, way: Vector3, col: Color, energy: float, reach: float, wide: float, shades: bool) -> void:
-	var l := SpotLight3D.new(); l.transform = Transform3D(Basis.looking_at(way, Vector3.RIGHT), at); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_attenuation = 1.0; l.spot_angle = wide; l.spot_angle_attenuation = 0.5; l.light_specular = 0.4
+	var l := SpotLight3D.new(); l.transform = Transform3D(Basis.looking_at(way, Vector3.RIGHT), at); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_attenuation = 1.0; l.spot_angle = wide; l.spot_angle_attenuation = 0.5; l.light_specular = 0.6
 	l.shadow_enabled = shades; l.shadow_bias = 0.05; l.shadow_normal_bias = 2.5; l.shadow_blur = 1.6; game.view.hall.hang(l); l.reparent(self, false)
 
 

@@ -5,6 +5,8 @@ uniform float caught = 1.0;                  // how much of it, for a sheet that
 uniform sampler2D plan : repeat_disable, filter_linear_mipmap_anisotropic, hint_default_black; // tools/pour_plan.py: worn, dust, burnt
 uniform float floored = 0.0;                 // it is floor, and the plan counts for it
 uniform float raked = 0.0;                   // it is grit, and somebody drew a rake over it
+uniform float seared = 0.0;                  // it stood by the pot, and has the soot of it
+uniform float drawn = 0.0;                   // a bar that was pulled down out of the mould a hand at a time
 const vec3 HALL = vec3(3000.0, -122.0, 0.0);
 const vec3 MELT = vec3(2.35, 0.82, 0.0);
 

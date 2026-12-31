@@ -242,7 +242,7 @@ def can(p, w, seed):
     for x in (-0.17, 0.17):
         p.box("yard_frame", w @ at(x, 0.315, -0.02), (0.05, 0.07, 0.008), 0.002)
     if seed % 5:
-        mark(p, w @ at(0.0, -0.075 - 0.02 * (seed % 3), 0.0012), "maker", 0.115)
+        mark(p, w @ at(0.0, -0.075 - 0.02 * (seed % 3), 0.0012), f"can{seed * 5 % 7}", 0.115)
     for s in (-1, 1):
         q = w @ at(s * 0.10, 0.11, 0.0, 0, FACE)
         p.lathe("yard_glaze", q, [(0.052, 0.0), (0.052, 0.02), (0.030, 0.03), (0.050, 0.05), (0.030, 0.07), (0.046, 0.09), (0.024, 0.11), (0.024, 0.125)], 9)
@@ -313,7 +313,8 @@ def banks():
                 p.box("steel", g @ at(-1.22 + 2.44 * i / 17, 2.68, 0), (0.006, 5.32, 0.006), 0)
             for i in range(1, 22):
                 p.box("steel", g @ at(0, 5.36 * i / 22, 0.006), (2.42, 0.006, 0.006), 0)
-        mark(p, q @ at(0.0 if k != 2 else -0.4, 0.42, 0.66), ("bank1", "bank2", "bank3")[k], 0.30)
+        if k != 1:  # before the middle one goes the bridge, and the label went on to that
+            mark(p, q @ at(0.0 if k != 2 else -0.4, 0.42, 0.66), ("bank1", "bank2", "bank3")[k], 0.30)
     # The two columns between them, and a beam over the lot.
     for s in (-1, 1):
         q = w @ at(s * 3.1, 0, 0)
@@ -331,6 +332,10 @@ def banks():
     # The bridge the four leads are bolted to.
     q = w @ at(0, 0.62, 0.98)
     p.box("ceramic", q, (4.0, 0.34, 0.10), 0.012)
+    mark(p, q @ at(0.0, 0.01, 0.051), "bank2", 0.23)
+    for z in (-0.63, -0.21, 0.21, 0.63):  # each lead goes in through a flange with six bolts in it
+        f = q @ at(-z * 2.4, 0.0, 0.05, 0, FACE)
+        p.lathe("yard_iron", f, [(0.108, 0.0), (0.175, 0.0), (0.175, 0.014), (0.140, 0.018), (0.132, 0.050), (0.108, 0.052)], 28), ring_of(p, f @ at(0, 0.014, 0), 6, 0.157, 0.009)
     for x in (-1.9, 1.9):
         p.box(FRAME, q @ at(x, -0.28, -0.08), (0.09, 0.72, 0.10), 0.006)
     for x, seed in ((-1.4, 3), (0.9, 9)):
@@ -637,6 +642,7 @@ def lamp():
         p.box("cast_dark", at(0.105 * math.cos(a), 0.40, 0.105 * math.sin(a), -math.degrees(a)), (0.085, 0.20, 0.007), 0.001)
     p.lathe("alu", HERE, [(0.080, 0.31), (0.13, 0.30), (0.25, 0.20), (0.300, 0.05), (0.315, 0.045), (0.315, 0.030), (0.292, 0.030), (0.24, 0.185), (0.12, 0.275), (0, 0.275)], 32)
     p.lathe("strip", HERE, [(0, 0.034), (0.20, 0.040), (0.284, 0.052), (0.284, 0.058), (0.20, 0.052), (0, 0.046)], 28)  # shut all round, so that its face looks down
+    p.lathe("cast_dark", HERE, [(0.317, 0.052), (0.330, 0.052), (0.385, -0.075), (0.390, -0.085), (0.380, -0.085), (0.317, 0.040)], 36)  # its shade
     p.lathe("steel", HERE, [(0.318, 0.045), (0.322, 0.028), (0.300, 0.022), (0.278, 0.030), (0.284, 0.055)], 32)
     for k in range(3):
         a = k * math.tau / 3
@@ -1006,11 +1012,11 @@ def bars(name, second):
     p, r = Raw(name), random.Random(6)
     for s in (-1, 1):
         for z in (-0.54, 0.54):
-            p.box(FRAME, up(s * 1.35, 0, z) @ at(0, 0.012, 0), (0.26, 0.024, 0.24), 0.004)
+            p.box(FRAME, at(s * 1.35, 0.012, z), (0.30, 0.024, 0.28), 0.004)
             for u in (-0.09, 0.09):
-                nut(p, at(s * 1.35 + u, 0.024, z + math.copysign(0.07, z)), 0.013)
+                nut(p, at(s * 1.35 + u * 1.1, 0.024, z + math.copysign(0.095, z)), 0.013)
             loft(p, FRAME, up(s * 1.35, 0, z), [(0.10, 0.10, 0.010, 0.02), (0.10, 0.10, 0.010, 1.48)], n=2)
-            p.box(FRAME, up(s * 1.35, 1.487, z), (0.115, 0.012, 0.115), 0.002)
+            p.box(FRAME, at(s * 1.35, 1.487, z), (0.115, 0.012, 0.115), 0.002)
             pierced(p, FRAME, at(s * 1.35, 0.024, z, 0), [(0.05, 0), (0.12, 0), (0.05, 0.26)], [], 0.012, 0.002), pierced(p, FRAME, at(s * 1.35, 0.024, z, 0), [(-0.05, 0), (-0.05, 0.26), (-0.12, 0)], [], 0.012, 0.002)
         p.box(FRAME, at(s * 1.35, 0.12, 0), (0.11, 0.13, 1.0), 0.005)
         p.box(FRAME, at(s * 1.35, 0.72, 0.60 * (1 if second else 1)), (0.05, 0.05, 0.01), 0.002)
@@ -1167,6 +1173,27 @@ def pot():
         rings.append(ring)
     skin(p, SLAG, rings, True, False, True)
     slab_seen(p, slot)
+    # What boiled up on the lip at every heat and stayed there, till somebody took a bar to it: a broken ring of crust, thickest by where it was tipped.
+    lip = []
+    for r_, y, much in ((0.872, 0.78, 0.0), (0.858, 0.90, 0.4), (0.880, 0.945, 1.0), (0.915, 0.950, 1.0), (0.950, 0.946, 0.8), (0.980, 0.936, 0.0)):
+        row = []
+        for i in range(120):
+            t = math.tau * i / 120
+            c, s_ = math.cos(t), math.sin(t)
+            h = max(0.0, 0.40 + 0.75 * lump((c * 1.3, s_ * 1.3, 0.4), 0.55, 21) + 0.25 * s_ * -1.0) * much
+            n_ = lump((c * r_ * 6, y * 5, s_ * r_ * 6), 0.7, 5)
+            rr = r_ + (0.018 * n_ + (r_ - 0.90) * 0.35 * lump((c, s_, 2.0), 0.4, 9)) * (much > 0)
+            row.append(Vector((rr * c, y + 0.042 * h * (0.8 + 0.6 * n_) - (0.012 if much == 0 else 0), rr * s_)))
+        lip.append(row)
+    lofted(p, SLAG, lip, True, (0, 5, 0))
+    for a, rad, down in ((22, 0.021, 0.62), (30, 0.014, 0.24), (74, 0.026, 0.98), (120, 0.015, 0.35), (127, 0.023, 0.80), (166, 0.017, 0.44), (207, 0.024, 0.58), (238, 0.014, 0.28), (300, 0.019, 0.90), (338, 0.016, 0.38)):  # and ran over it, and down across the wraps
+        q = at(0, 0, 0, a)
+        low = 0.92 - down
+        way = [Vector((0.0, 0.946, 0.93)), Vector((0.01, 0.943, 1.10)), Vector((0.0, 0.940, 1.245)), Vector((-0.01, 0.90, 1.256)), Vector((0.0, 0.79, 1.254))]
+        if low < 0.72:
+            way += [Vector((0.006, 0.735, 1.18)), Vector((0.0, 0.66, 1.146)), Vector((-0.008, (0.66 + low) / 2 if low < 0.6 else 0.63, 1.146)), Vector((0.004, min(low, 0.60), 1.148))]
+        p.pipe(SLAG, [q @ v for v in way], rad, rad * 2.0, 7)
+        p.lathe(SLAG, q @ at(way[-1].x, way[-1].y, way[-1].z), [(0, rad * 1.2), (rad * 1.1, rad * 0.6), (rad * 1.5, -rad * 0.4), (rad * 1.1, -rad * 1.5), (0, -rad * 1.9)], 8)
     for k, a in enumerate((-0.50, -0.43, 0.47)):  # three runs beside it, that went over the edge of the rim and froze as they hung
         a, rad, long = a - math.pi / 2, (0.012, 0.016, 0.013)[k], (0.05, 0.21, 0.13)[k]
         # Each comes out from under the slab and over the top of the rim before it goes down.
