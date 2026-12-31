@@ -3,8 +3,9 @@ extends Node3D
 ## The Kettle from outside: seen across the dark from the ship, and close to by whoever is there. It is the same hull either way, told from
 ## the ship's side of things or from her own. Built when the ship first makes for her, or somebody comes to her.
 
-const PATH := "res://assets/models/kettle_hull/kettle_hull.glb"
-const PIECES: Array[String] = ["HullHead", "HullTrunk", "HullTanks", "HullWaist", "HullHold", "HullNeck", "HullTent", "HullStern", "HullRime"]
+## What she is made of, out here: tools/blender/kettle_out.py.
+const SKINS := "kettle_out"
+const PIECES: Array[String] = ["HullPorch", "HullHead", "HullTrunk", "HullTanks", "HullWaist", "HullHold", "HullFrame", "HullNeck", "HullTent", "HullStern", "HullRime"]
 ## From this far off all of her is drawn; beyond, she is a speck with the sun on it.
 const FULL := 6000.0
 ## The light the ship keeps on her porch: how far off it is hung, along the line to the ship, and what colour it is there.
@@ -12,9 +13,6 @@ const HANGS := 70.0
 const GLOW := Color(1.0, 0.70, 0.44)
 ## Where the ship's own lance is, that it comes from.
 const LANCE := Vector3(30, 14, 44)
-## Her name, on the side the ship lies on, under the leaves.
-const NAME_AT := Vector3(82.5, -5.35, MillLongWay.MID + 8.625)
-const NAME_HIGH := 2.3
 const MID := MillLongWay.MID
 
 var game: MillGame
@@ -37,9 +35,15 @@ func setup(g: MillGame) -> void:
 func _put(name: String, at: Vector3, on: Node3D, moves := false) -> MeshInstance3D: var m := game.view.hall.put(name, at, 0.0, moves, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.reparent(on, false); return m
 
 
+## The skins of all this. The great leaves wear them too, that are seen from her hold as well: so her rooms ask for them again, once they have loaded
+## the leaves as they are without.
+static func worn(hall: Hall) -> void:
+	var was: Fitted = hall.fitted.get(PIECES[0]); hall.wear(was if was != null else Fitted.new(SKINS))
+
+
 func _build() -> void:
 	var hall := game.view.hall
-	for e: Array in [["HullHead", PATH], ["GreatLeaf", MillAftRoom.PATH]]: if not hall.pieces.has(e[0]): hall._load(e[1])
+	worn(hall)
 	await game.ahead.breath(); var was := hall.filth; hall.filth = 0.15; hall.aired = false
 	for name in PIECES: _put(name, Vector3.ZERO, _all); await game.ahead.breath()
 	_ship = Harrow.new(game.sim.on.commons); _ship.transform = Transform3D(MillKettle.LIES.inverse(), MillKettle.LIES.inverse() * (MillYards.SHIP - MillKettle.PLACE)); _all.add_child(_ship); await game.ahead.breath()
@@ -47,7 +51,6 @@ func _build() -> void:
 	for k in MillAft.LEAVES:
 		var n := MillAftRoom.hinge(k); _all.add_child(n); var near := Node3D.new(); n.add_child(near); _put("GreatLeaf", Vector3.ZERO, near, true); var far := Node3D.new(); far.position = Vector3(0, 0, MillAftRoom.HALF); near.add_child(far); _put(MillAftRoom.OUTER[k], Vector3.ZERO, far, true); _leaves.append([near, far, n]); _was.append(-1.0)
 	hall.filth = was; hall.aired = true
-	var l := Label3D.new(); l.text = "KETTLE"; l.font = load("res://assets/fonts/B612Mono-Bold.ttf"); l.font_size = 160; l.pixel_size = NAME_HIGH / 160.0; l.shaded = true; l.outline_size = 0; l.modulate = Color(0.07, 0.075, 0.085, 0.82); l.double_sided = false; l.position = NAME_AT; _all.add_child(l)
 	var way := (MillKettle.LIES.inverse() * (LANCE - MillKettle.PLACE)).normalized(); _lamp = SpotLight3D.new(); _lamp.position = MillKettle.PORCH + way * HANGS; _lamp.basis = Basis.looking_at(-way); _lamp.spot_range = HANGS * 1.5; _lamp.spot_angle = rad_to_deg(atan(MillKettle.LIT * 1.15 / HANGS)); _lamp.spot_angle_attenuation = 0.35; _lamp.spot_attenuation = 0.2; _lamp.light_color = GLOW; _lamp.light_energy = 5.0; _lamp.light_specular = 0.3; _lamp.shadow_enabled = game.settings.quality > 0; _all.add_child(_lamp)
 	_solids(); _built = true
 
@@ -79,7 +82,7 @@ func _solids() -> void:
 
 
 const RIBS := 12
-## Which of the frames down her sides is broken, and how high it still stands (BROKEN in tools/blender/kettle_hull.py).
+## Which of the frames down her sides is broken, and how high it still stands (BROKEN in tools/blender/kettle_out.py).
 const STANDS := {Vector2i(1, 1): 1.2, Vector2i(-1, 3): 3.4, Vector2i(1, 0): 13.8, Vector2i(-1, 0): 13.8, Vector2i(1, 2): 16.0, Vector2i(-1, 2): 16.0, Vector2i(1, 4): 12.6, Vector2i(-1, 4): 12.6}
 const RIBS_WHOLE: Array[float] = [1.0, 1.0, 1.0, 1.0, 0.55, 1.0, 1.0, 1.0, 1.0, 0.35, 1.0, 1.0]
 ## A place on rib k of the tent, as the model has it.

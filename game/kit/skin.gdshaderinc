@@ -30,6 +30,12 @@ instance uniform vec2 swung = vec2(0.0);     // how far its hem has been pushed:
 varying float bent;
 const float HANGS = 2.36;
 #endif
+#ifdef HUNG
+// What the Kettle is wrapped in: woven cloth that has hung in the sun for a hundred years.
+varying vec3 on_her; varying vec3 turned;    // where on her, and which way it faces there: she does not turn, but whoever looks may be lying otherwise
+const vec3 SUNWARD = vec3(-0.225, 0.614, 0.757);
+float dice3(vec3 c) { return fract(sin(dot(c, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+#endif
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nor : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -90,6 +96,9 @@ void vertex() {
 #endif
 #ifdef STRIPS
 	{ float t = clamp(sewn.y / HANGS, 0.0, 1.0); float f = pow(t, 1.6); VERTEX.x += swung.x * f; VERTEX.z += swung.y * t; VERTEX.y += (swung.x * swung.x + swung.y * swung.y) * 0.30 * t; bent = atan(swung.x * 1.6 * pow(t, 0.6) / HANGS); }
+#endif
+#ifdef HUNG
+	on_her = VERTEX; turned = NORMAL;
 #endif
 	astray = (VERTEX.x - lane.x) / lane.y;
 	nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -159,6 +168,11 @@ void fragment() {
 #else
 	vec3 way = nrm;
 #endif
+#ifdef HUNG
+	{ // Its creases run as they lie on the page, and are seen by which way they lean: so that has to be told, and is told from the page itself.
+		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX); vec2 vx = dFdx(UV2), vy = dFdy(UV2); float hand = sign(vx.x * vy.y - vy.x * vx.y);
+		vec3 ax = (px * vy.y - py * vx.y) * hand; vec3 ay = (px * vy.x - py * vx.x) * hand; TANGENT = normalize(ax - NORMAL * dot(NORMAL, ax) + vec3(1e-7)); BINORMAL = normalize(ay - NORMAL * dot(NORMAL, ay) + vec3(1e-7)); }
+#endif
 
 #ifdef STRIP
 	float hold_on = clamp(part * 0.55 + near.b * 0.45 + far.b * 0.40 - 0.15, 0.02, 1.0);
@@ -225,6 +239,17 @@ void fragment() {
 	foot *= 0.35;
 #endif
 	col = mix(col, vec3(0.020, 0.018, 0.015), foot * 0.62); r = mix(r, 0.93, foot * 0.8);
+
+#ifdef HUNG
+	{ // The side of her the sun has been on is yellow, most where it lies square to it; and it is full of holes there no wider than a pea, each with a pale lip.
+		float sun = smoothstep(-0.10, 0.85, dot(normalize(turned), SUNWARD) + (far.b - 0.38) * 0.5 + (near.b - 0.35) * 0.2);
+		col *= mix(vec3(1.0), vec3(0.98, 0.80, 0.50), sun * 0.85); r = mix(r, 0.70, sun * 0.4);
+		vec3 q = on_her / 0.26; vec3 c = floor(q); float swarm = dice3(floor(on_her / 1.9)); float px_ = length(fwidth(on_her)) * 0.6;
+		if (dice3(c + 3.1) < mix(0.05, 0.42, sun) * mix(0.3, 1.4, swarm)) {
+			float w = mix(0.0015, 0.0085, pow(dice3(c + 1.3), 3.0)); vec3 spot = (c + 0.2 + 0.6 * vec3(dice3(c + 4.4), dice3(c + 7.7), dice3(c + 9.2))) * 0.26; vec3 off3 = on_her - spot; vec3 up3 = normalize(turned); off3 -= up3 * dot(off3, up3); // it goes through the cloth, wherever in its cell that is
+			float d = length(off3); float s_ = max(px_, 0.0006); col *= 1.0 + 0.35 * smoothstep(w * 2.4 + s_, w * 1.3, d) * min(1.0, w * 2.0 / s_); col = mix(col, vec3(0.006), (1.0 - smoothstep(w - s_, w + s_, d)) * min(1.0, w * w / (s_ * s_))); }
+	}
+#endif
 
 	// Ice, grown out of the air. A crust stands up off what it grows on. Frost is no thicker than breath on a window: one sees the paint through its
 	// edge, and past its edge it is wet, and the wet runs down.

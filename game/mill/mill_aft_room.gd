@@ -40,6 +40,17 @@ const COLD_LIGHT := Color(0.80, 0.91, 1.0)
 ## How strong that is which comes back off the hold's floor, how high it seems to come from, and how far it goes.
 const BOUNCE := Vector3(0.35, -3.0, 18.0)
 const GLOW := Color(1.0, 0.66, 0.36)
+## A lamp on one's head, in here: fifty metres off it has a white wall to fall on, further than a lamp goes in any other room, and what comes back off that is
+## all there is. How strong it is at that length, how far it goes, how it falls off; and how strong what it throws back, and how far that goes.
+const BEAM := Vector3(0.10, 72.0, 0.25)
+const THROWN := Vector2(0.13, 34.0)
+const FROM := Vector2(0.3, 16.0)  # as a share of the way to where the lamp falls, and never further: its walls are lit all along, and throw back as well
+const NEARLY := Vector2(5.0, 13.0)  # nearer than this what comes back is told already (MillGame._echoes)
+## What the sun does to the whole of it, that comes in past an open leaf and through one port: to each bay from its own two. The far side has it only off the
+## other wall. How strong with both open, how high it seems to come from (off the floor, where it falls), how far it goes.
+const SUNNED := Vector3(2.4, -3.6, 24.0)
+const SHADED := 0.25
+const SUNLIGHT := Color(1.0, 0.955, 0.88)
 
 var room: MillKettleRoom
 var _rims: Array[Node3D] = []
@@ -58,6 +69,10 @@ var _cased := -1.0
 ## The lamps in the roof: [what is seen, its light, which bay], and how long they have been on.
 var _roof: Array[Array] = []
 var _on := 0.0
+var _beam := SpotLight3D.new()
+var _thrown := OmniLight3D.new()
+var _thrown_far := 20.0
+var _sunned: Array[OmniLight3D] = []
 
 
 ## Where a hand goes on a tap.
@@ -126,13 +141,14 @@ static func edge(k: int) -> float: var sun := hinge_turn(k).inverse() * (MillKet
 static func unfold(k: int, near: Node3D, far: Node3D, v: float) -> void: var u := smoothstep(0.0, 1.0, v); near.rotation.x = lerpf(-PI * 0.5, edge(k), u); far.rotation.x = PI * (1.0 - u); far.position.y = -APART * (1.0 - u)
 
 
-## What keeps the sun out of the hold but for the ports: only shadows of walls, for the walls themselves are plates with seams between them.
+## What keeps the sun out of the hold but for the ports: only shadows of walls, for the walls themselves are plates with seams between them. They stand
+## behind her ribs and before the cloth outside, or that would lie in a shadow nothing throws.
 func _dark() -> void:
 	var h := MillAft.HOLD; var shade := func(from: Vector3, to: Vector3) -> void: var b := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = (to - from).abs(); b.mesh = x; b.position = (from + to) * 0.5; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(b)
-	var a := h.position - Vector3(0.6, 0.45, 0.45); var b := h.end + Vector3(0.6, 0.45, 0.45); shade.call(Vector3(a.x, b.y, a.z), Vector3(b.x, b.y + 0.1, b.z)); shade.call(Vector3(a.x, a.y - 0.1, a.z), Vector3(b.x, a.y, b.z)); shade.call(Vector3(b.x, a.y, a.z), Vector3(b.x + 0.1, b.y, b.z)); shade.call(Vector3(a.x - 0.1, 3.2, a.z), Vector3(a.x, b.y, b.z)); shade.call(Vector3(a.x - 0.1, a.y, a.z), Vector3(a.x, -0.2, b.z))
-	for z: float in [a.z, b.z]:
-		shade.call(Vector3(a.x, 2.35, z), Vector3(b.x, b.y, z + 0.08)); shade.call(Vector3(a.x, a.y, z), Vector3(b.x, 0.88, z + 0.08)); shade.call(Vector3(a.x - 0.1, -0.2, z), Vector3(a.x, 3.2, MID + signf(z - MID) * 3.2))
-		for k in 5: shade.call(Vector3(a.x if k == 0 else MillAft.ALONG + MillAft.BAY * (k - 1) + 1.15, 0.88, z), Vector3(b.x if k == 4 else MillAft.ALONG + MillAft.BAY * k - 1.15, 2.35, z + 0.08))
+	var a := h.position - Vector3(0.35, 0.18, 0.43); var b := h.end + Vector3(0.6, 0.18, 0.43); shade.call(Vector3(a.x, b.y, a.z), Vector3(b.x, b.y + 0.02, b.z)); shade.call(Vector3(a.x, a.y - 0.02, a.z), Vector3(b.x, a.y, b.z)); shade.call(Vector3(b.x, a.y, a.z), Vector3(b.x + 0.1, b.y, b.z)); shade.call(Vector3(a.x - 0.02, 3.2, a.z), Vector3(a.x, b.y, b.z)); shade.call(Vector3(a.x - 0.02, a.y, a.z), Vector3(a.x, -0.2, b.z))
+	for z: float in [a.z, b.z - 0.02]:
+		shade.call(Vector3(a.x, 2.35, z), Vector3(b.x, b.y, z + 0.02)); shade.call(Vector3(a.x, a.y, z), Vector3(b.x, 0.88, z + 0.02)); shade.call(Vector3(a.x - 0.02, -0.2, z), Vector3(a.x, 3.2, MID + signf(z - MID) * 3.2))
+		for k in 5: shade.call(Vector3(a.x if k == 0 else MillAft.ALONG + MillAft.BAY * (k - 1) + 1.15, 0.88, z), Vector3(b.x if k == 4 else MillAft.ALONG + MillAft.BAY * k - 1.15, 2.35, z + 0.02))
 
 
 ## The plates over each port, and the ice that comes to stand on both sides of every one.
@@ -204,6 +220,31 @@ func _lit() -> void:
 		var back := OmniLight3D.new(); back.position = Vector3(at.x, BOUNCE.y, MID); back.light_color = COLD_LIGHT; back.light_energy = BOUNCE.x; back.omni_range = BOUNCE.z; back.omni_attenuation = 0.8; back.light_specular = 0.0; add_child(back); _roof.append([s, d, n / 2, back])
 
 
+	for c: Light3D in [_beam, _thrown]: c.top_level = true; c.light_specular = 0.0; c.light_volumetric_fog_energy = 0.0; c.visible = false; c.light_cull_mask = room.game.lamp.light_cull_mask; add_child(c)
+	_beam.spot_range = BEAM.y; _beam.spot_attenuation = BEAM.z; _thrown.omni_range = THROWN.y; _thrown.omni_attenuation = 0.6
+	for n in MillAft.LEAVES / 2:
+		var o := OmniLight3D.new(); o.position = Vector3(MillAft.ALONG + MillAft.BAY * n, SUNNED.y, MID); o.light_color = SUNLIGHT; o.omni_range = SUNNED.z; o.omni_attenuation = 0.9; o.light_specular = 0.0; o.light_volumetric_fog_energy = 0.0; o.visible = false; add_child(o); _sunned.append(o)
+
+
+## How much sun one bay of the hold has, 0 to 1, by how far its two leaves are open.
+static func sun_in(leaves: Array, bay: int) -> float:
+	var got := 0.0
+	for k in [bay, bay + MillAft.LEAVES / 2]: got += float(leaves[k]) * (1.0 if MillAft.side(k) > 0.0 else SHADED) / (1.0 + SHADED)
+	return got
+
+
+## What the hold is seen by besides its own lamps: the droid's, a long way, and the sun, off its walls.
+func _seen_by(dt: float) -> void:
+	var game := room.game; var lamp := game.lamp; var within := MillAft.HOLD.grow(0.5).has_point(game.camera.global_position - MillKettle.AT)
+	for n in _sunned.size(): var s := sun_in(game.sim.kettle.aft.leaves, n); _sunned[n].light_energy = SUNNED.x * s; _sunned[n].visible = within and s > 0.01
+	_beam.visible = within and lamp.is_visible_in_tree(); _thrown.visible = _beam.visible
+	if not _beam.visible: return
+	var strong := lamp.light_energy * game._held_down / maxf(game._turned_down, 0.01); _beam.global_transform = lamp.global_transform; _beam.spot_angle = lamp.spot_angle; _beam.spot_angle_attenuation = lamp.spot_angle_attenuation; _beam.light_color = lamp.light_color; _beam.light_energy = strong * BEAM.x
+	var p := lamp.global_position; var way := -lamp.global_basis.z; var ask := PhysicsRayQueryParameters3D.create(p, p + way * BEAM.y, 1); ask.exclude = [game.body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+	var far := p.distance_to(hit.position) if not hit.is_empty() else BEAM.y; _thrown_far = lerpf(_thrown_far, far, 1.0 - exp(-dt * 6.0)) if dt > 0.0 else far
+	_thrown.global_position = p + way * minf(_thrown_far * FROM.x, FROM.y); _thrown.light_color = lamp.light_color; _thrown.light_energy = strong * THROWN.x * smoothstep(NEARLY.x, NEARLY.y, _thrown_far)
+
+
 ## They come on one after another down the hold, each with a stutter.
 func _switched(dt: float, on: bool) -> void:
 	_on = _on + dt if on else 0.0
@@ -214,7 +255,7 @@ func _switched(dt: float, on: bool) -> void:
 
 
 func show_as(dt: float) -> void:
-	var k := room.game.sim.kettle; var a := k.aft; _switched(dt, a.gate > 0.15)
+	var k := room.game.sim.kettle; var a := k.aft; _switched(dt, a.gate > 0.15); _seen_by(dt)
 	for n in 2: var to := PI if a.ways[n] else 0.0; _handles[n].rotation.z = move_toward(_handles[n].rotation.z, to, dt * 5.0) if dt > 0.0 else to
 	for n in _rims.size():
 		var v := a.gate if n == 0 else a.leaves[n - 1]; if v == _was[n]: continue

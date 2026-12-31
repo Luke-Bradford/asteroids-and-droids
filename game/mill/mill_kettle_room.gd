@@ -74,7 +74,7 @@ func round_of(k: int) -> float: return (aft.round_of(k) if _built else 0.0) if k
 func _build() -> void:
 	var hall := game.view.hall; fitted = Fitted.new(MESS); await game.ahead.breath()
 	if not hall.pieces.has("KettlePass"): hall._load(PATH)
-	if not hall.pieces.has("AftBeds"): hall._load(MillAftRoom.PATH)
+	if not hall.pieces.has("AftBeds"): hall._load(MillAftRoom.PATH); MillKettleHull.worn(hall)
 	hall.wear(fitted, {}, true); hall.wear(Fitted.new(AFT), {}, true); await game.ahead.breath()
 	var was := hall.filth; hall.filth = 0.25; hall.aired = false
 	var passage := _put("KettlePass", Vector3.ZERO); var mess := _put("KettleMess", Vector3.ZERO); for more: String in ["KettlePorch", "KettleWare"]: await game.ahead.breath(); _put(more, Vector3.ZERO)
@@ -114,7 +114,7 @@ func _shell() -> void:
 		solid.call(Vector3(s * 0.70, 0, -12.0), Vector3(s * 3.6, 3.0, -12.32))
 	for z: float in [0.0, p.position.z]: solid.call(Vector3(-0.7, 2.06, z + 0.17), Vector3(0.7, 2.8, z - 0.17))
 	solid.call(Vector3(-3.6, 0, m.position.z + 0.06), Vector3(3.6, 3.0, m.position.z - 0.3)); solid.call(Vector3(-3.6, 0, -13.1), Vector3(-2.75, 1.08, -15.5)); solid.call(Vector3(-3.6, 1.78, -13.1), Vector3(-2.80, 2.4, -15.5))
-	for e: Array in [[Vector3(0, -0.6, -9.35), Vector3(9, 0.1, 20.3)], [Vector3(0, 3.4, -9.35), Vector3(9, 0.1, 20.3)], [Vector3(-4.4, 1.4, -9.35), Vector3(0.1, 4, 20.3)], [Vector3(4.4, 1.4, -6.85), Vector3(0.1, 4, 15.3)], [Vector3(19.2, -0.6, -16.6), Vector3(30, 0.1, 5)], [Vector3(19.2, 3.4, -16.6), Vector3(30, 0.1, 5)], [Vector3(19.2, 1.4, -14.4), Vector3(30, 4, 0.1)], [Vector3(19.2, 1.4, -18.8), Vector3(30, 4, 0.1)], [Vector3(44.0, -0.6, -16.6), Vector3(21, 0.1, 7)], [Vector3(44.0, 3.6, -16.6), Vector3(21, 0.1, 7)], [Vector3(44.0, 1.4, -13.1), Vector3(21, 4.3, 0.1)], [Vector3(44.0, 1.4, -20.1), Vector3(21, 4.3, 0.1)], [Vector3(3.0, 1.4, 0.75), Vector3(3, 4, 0.1)], [Vector3(-3.0, 1.4, 0.75), Vector3(3, 4, 0.1)]]:
+	for e: Array in [[Vector3(0, -0.6, -9.35), Vector3(9, 0.1, 20.3)], [Vector3(0, 3.4, -9.35), Vector3(9, 0.1, 20.3)], [Vector3(-4.4, 1.4, -9.35), Vector3(0.1, 4, 20.3)], [Vector3(4.4, 1.4, -6.85), Vector3(0.1, 4, 15.3)], [Vector3(19.2, -0.6, -16.6), Vector3(30, 0.1, 3)], [Vector3(19.2, 3.4, -16.6), Vector3(30, 0.1, 3)], [Vector3(19.2, 1.4, -14.5), Vector3(30, 2.2, 0.1)], [Vector3(19.2, 1.4, -18.7), Vector3(30, 2.2, 0.1)], [Vector3(44.0, -0.6, -16.6), Vector3(21, 0.1, 7)], [Vector3(44.0, 3.6, -16.6), Vector3(21, 0.1, 7)], [Vector3(44.0, 1.4, -13.1), Vector3(21, 4.3, 0.1)], [Vector3(44.0, 1.4, -20.1), Vector3(21, 4.3, 0.1)], [Vector3(3.0, 1.4, 0.75), Vector3(3, 4, 0.1)], [Vector3(-3.0, 1.4, 0.75), Vector3(3, 4, 0.1)]]:
 		var b := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = e[1]; b.mesh = x; b.position = e[0]; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; b.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(b)
 
 
