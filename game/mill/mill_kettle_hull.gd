@@ -24,7 +24,7 @@ var _built := false
 var _all := Node3D.new()
 var _ship: Harrow
 var _lamp: SpotLight3D
-var _pale := OmniLight3D.new()
+var _pale: OmniLight3D
 var _speck: MeshInstance3D
 var _leaves: Array[Array] = []
 var _was: Array[float] = []
@@ -58,7 +58,7 @@ func _build() -> void:
 	hall.filth = was; hall.aired = true
 	var way := (MillKettle.LIES.inverse() * (LANCE - MillKettle.PLACE)).normalized(); _lamp = SpotLight3D.new(); _lamp.position = MillKettle.PORCH + way * HANGS; _lamp.basis = Basis.looking_at(-way); _lamp.spot_range = HANGS * 1.5; _lamp.spot_angle = rad_to_deg(atan(MillKettle.LIT * 1.15 / HANGS)); _lamp.spot_angle_attenuation = 0.35; _lamp.spot_attenuation = 0.2; _lamp.light_color = GLOW; _lamp.light_energy = 5.0; _lamp.light_specular = 0.3; _lamp.shadow_enabled = game.settings.quality > 0; _all.add_child(_lamp)
 	# The torn tent stands in the sun, forty metres of pale cloth, right before the end of her hold that has none: that is what lights it.
-	_pale.position = TENT; _pale.omni_range = TENT_REACH; _pale.omni_attenuation = 0.7; _pale.light_color = Color(1.0, 0.95, 0.86); _pale.light_energy = TENT_THROWS; _pale.light_specular = 0.0; _pale.light_volumetric_fog_energy = 0.0; _all.add_child(_pale)
+	_pale = OmniLight3D.new(); _pale.position = TENT; _pale.omni_range = TENT_REACH; _pale.omni_attenuation = 0.7; _pale.light_color = Color(1.0, 0.95, 0.86); _pale.light_energy = TENT_THROWS; _pale.light_specular = 0.0; _pale.light_volumetric_fog_energy = 0.0; _all.add_child(_pale)
 	_solids(); _built = true
 
 
