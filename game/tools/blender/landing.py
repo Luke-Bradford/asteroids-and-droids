@@ -191,6 +191,19 @@ def ripped(p, foot, way, flat, long, seed, mat="mill_yellow"):
     p.box("shadow", Matrix.Translation(foot + way * 0.004) @ Matrix((flat, over, way)).transposed().to_4x4(), (0.050, 0.032, 0.002), 0)
 
 
+def wrung(p, line, r=0.0105, seed=1):
+    """How a solid-drawn tube ends that was pulled apart: it narrows, goes flat, and has a ragged lip, bright where it parted."""
+    a, b, q = Vector(line[-2]), Vector(line[-1]), random.Random(seed)
+    way = (b - a).normalized()
+    side = way.cross(Vector((0.3, 1, 0.2))).normalized()
+    over, turn = side.cross(way), [q.uniform(-0.008, 0.010) for _ in range(10)]
+    rings = []
+    for t, wide, high in ((0.0, 1.0, 1.0), (0.018, 1.06, 0.92), (0.038, 1.28, 0.55), (0.055, 1.42, 0.24), (0.066, 1.36, 0.14)):
+        rings.append([b + way * (t + turn[k] * (t > 0.06)) + (side * math.cos(k * math.tau / 10) * wide + over * math.sin(k * math.tau / 10) * high) * r + over * t * t * 2.2 for k in range(10)])
+    skin(p, "steel", rings[:4], ends=False)
+    skin(p, "edge", rings[3:])
+
+
 def courses(p, a, b, z):
     for y in (0.36, 0.71):
         p.tube("steel", (a, y, z), (b, y, z), 0.0105, 9)
@@ -237,8 +250,11 @@ def torn():
     hand_bar(p, [(1.08, 1.165, z + 0.185), (1.20, 1.125, z + 0.110), *curve([(1.29, 1.095, z + 0.050), (1.345, RAIL + 0.004, z + 0.012), (1.42, RAIL, z)], 0.03), (2.0, RAIL, z)])
     ripped(p, (1.08, 1.165, z + 0.185), (-0.12, 0.030, 0.085), (0.55, 0.0, 0.80), 0.15, 2)
     for y, pull in ((0.36, 0.0), (0.71, 0.07)):  # the courses parted, and sprang
-        p.pipe("steel", [(-2.0, y, z), (-1.72, y, z), *curve([(-1.45, y, z + 0.06), (-1.28, y - 0.01, z + 0.15 + pull * 3), (-1.05, y - 0.05, z + 0.32), (-0.86, y - 0.20 - pull, z + 0.40), (-0.80, y - 0.42, z + 0.36)], 0.07)], 0.0105, 0.05, 8)
-        p.pipe("steel", [*curve([(1.05 - pull * 2, y + 0.20, z + 0.22), (1.16, y + 0.05, z + 0.12), (1.30, y, z + 0.02), (1.46, y, z)], 0.07), (2.0, y, z)], 0.0105, 0.05, 8)
+        gone = [(-2.0, y, z), (-1.72, y, z), *curve([(-1.45, y, z + 0.06), (-1.28, y - 0.01, z + 0.15 + pull * 3), (-1.05, y - 0.05, z + 0.32), (-0.86, y - 0.20 - pull, z + 0.40), (-0.80, y - 0.42, z + 0.36)], 0.07)]
+        left = [*curve([(1.05 - pull * 2, y + 0.20, z + 0.22), (1.16, y + 0.05, z + 0.12), (1.30, y, z + 0.02), (1.46, y, z)], 0.07), (2.0, y, z)]
+        for line, seed in ((gone, 3), (left[::-1], 8)):
+            p.pipe("steel", line, 0.0105, 0.05, 8)
+            wrung(p, line, seed=seed + round(y * 10))
     toe(p, -2.0, -1.38, z)
     toe(p, 1.36, 1.998, z)
     line = [(0.0, 0.0), (0.006, 0.0), (0.006, 0.112), (0.018, 0.115), (0.018, 0.121), (0.0, 0.119)]

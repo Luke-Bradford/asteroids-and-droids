@@ -177,6 +177,19 @@ def behind(p, stops, y0, y1):
         p.box("shadow", at(x, (y0 + y1) / 2, -DEEP - 0.04), (0.14 if abs(x) > 3.9 else 0.26, y1 - y0, 0.02), 0)
 
 
+def butted(p, y0, y1, mat, near):
+    """Where the plate of one bay meets the next bay's: a strap over the joint, half of it drawn by either, cut at every stiffener and welded down.
+    `near`: from which height to which somebody may stand before it."""
+    for k in range(math.floor(y0 / LONGS), math.ceil(y1 / LONGS)):
+        a, b = max(y0, k * LONGS + 0.012), min(y1, (k + 1) * LONGS - 0.012)
+        if b - a < 0.05:
+            continue
+        for s in (-1, 1):
+            p.box(mat, at(s * 3.9785, (a + b) / 2, -DEEP + 0.004), (0.043, b - a, 0.012), 0.001)
+            if near[0] - 0.1 < a and b < near[1] + 0.1:
+                fit.fillet(p, (s * 3.957, a, -DEEP + 0.001), (s * 3.957, b, -DEEP + 0.001), (-s, 0, 0), (0, 0, 1), 0.008, mat, 0.05, k + 90 * (s > 0))
+
+
 def side(p, stops=STOPS, longs=True, dark="mill_grey", pale="mill_pale"):
     """Hull from the deck to the walk: frames, plate, the girder the walk's arms hang from, and the cables under it."""
     behind(p, stops, 0.0, 8.0)
@@ -190,6 +203,8 @@ def side(p, stops=STOPS, longs=True, dark="mill_grey", pale="mill_pale"):
         plating(p, at(), a + 0.014, b - 0.014, 0.0, DARK, dark, seams=(), longs=longs, fine=2.2, near=(0.0, 3.2))
         plating(p, at(), a + 0.014, b - 0.014, DARK, 7.82, pale, longs=longs, fine=1.8, near=(0.0, 3.2))
         skin(p, "mill_frame", [[Vector((x, u, v)) for u, v in ((0.0, -0.37), (0.0, -0.20), (0.010, -0.20), (0.010, -0.345), (0.14, -0.350), (0.14, -0.37))] for x in (a, b)])
+    butted(p, 0.02, DARK, dark, (0.0, 3.2))
+    butted(p, DARK, 7.82, pale, (0.0, 3.2))
     girder(p, 7.95)
 
 
@@ -415,7 +430,8 @@ def air(p, m, coat, sound=True):
     """What the mills throw up is drawn off here: a fan three metres across the tips, turning behind three thin stays, and its trunk away
     to the hull's other side."""
     c = at(-1.3 * m, 3.0, 0.40, 0, FACE)
-    p.lathe("mill_frame", c, [(1.57, -0.40), (1.57, 0.18), (1.60, 0.36), (1.70, 0.52), (1.84, 0.58), (1.96, 0.53), (2.00, 0.42), (2.00, 0.30)], 48)  # the bell its air comes in by
+    p.lathe("cast_dark", c, [(1.57, -0.40), (1.57, 0.18), (1.60, 0.36), (1.70, 0.52)], 48)  # the bell its air comes in by, black inside with what came in
+    p.lathe("mill_frame", c, [(1.70, 0.52), (1.84, 0.58), (1.96, 0.53), (2.00, 0.42), (2.00, 0.30)], 48)
     p.lathe("mill_grey", c, [(2.00, -0.44), (1.93, -0.44), (1.93, 0.10), (2.05, 0.10), (2.05, 0.14), (1.95, 0.14), (1.95, 0.30), (2.00, 0.30)], 48)
     ring_of(p, c, 24, 2.00, 0.018, 0.14)
     # What it blows into: a shallow box on the hull's posts, and across its mouth a damper of slats that falls shut when the fan stands. Three have stuck.
@@ -486,7 +502,10 @@ def air(p, m, coat, sound=True):
         p.box("mill_frame", at(x, y, 0.12), (0.70, 0.14, 0.24), 0.005)
     fit.cabinet(p, at(0.98 * m, 0.0, -0.12), 0.80, 1.72, 0.52, 40 + m, "skin_pale" if m > 0 else "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 2, "pumps" if m > 0 else "stirs")
     loose = [(0.98 * m, 1.85, 0.10), (0.98 * m, 2.6, 0.02), (1.05 * m, 5.6, 0.02), (1.05 * m, 7.1, 0.30)]
-    fit.loom(p, loose, 4, 7, 0.030, (0.010, 0.018), tie=0.9, sides=6, step=0.30)
+    fit.loom(p, loose, 4, 7, 0.030, (0.010, 0.018), tie=0.9, sides=6, step=0.30, wall=-DEEP)
+    front = at(0.98 * m, 0.0, 0.419)  # where hands went, and boots
+    mark(p, front @ at(0.17, 1.10, 0), "hands1" if m > 0 else "hands2", 0.42)
+    mark(p, front @ at(-0.04, 0.33, 0), "boots", 0.40)
 
 
 # --- the six walls under the walk -----------------------------------------------------------------------------------
@@ -801,9 +820,11 @@ def door_bay():
             sheet(p, at(), a + 0.11, b - 0.11 + (0.04 if b > 3 else 0), 0.06, LONGS * 4, "mill_grey")
     p.box("mill_grey", at(0, 1.45, -DEEP + 0.004), (2.2, 2.95, 0.02), 0)
     p.box("mill_frame", at(0, 2.90, -0.14), (2.24, 0.03, 0.44), 0.004)  # over it, for what falls
+    butted(p, 0.02, DARK, "mill_grey", (0.0, 3.2))
+    butted(p, DARK, 7.82, "mill_pale", (0.0, 3.2))
     girder(p, 7.95)
     fit.cabinet(p, at(-2.02, 0.0, -0.10), 1.30, 2.05, 0.46, 61, "mill_grey", True, ("lamp_dead", "lamp_green"), 2, 0.0, 2, "doors")
-    fit.loom(p, [(-2.3, 2.15, 0.10), (-2.3, 2.9, 0.04), (-2.35, 6.2, 0.04), (-2.35, 7.3, 0.34)], 5, 12, 0.036, (0.012, 0.02), tie=0.8, sides=6, step=0.3)
+    fit.loom(p, [(-2.3, 2.15, 0.10), (-2.3, 2.9, 0.04), (-2.35, 6.2, 0.04), (-2.35, 7.3, 0.34)], 5, 12, 0.036, (0.012, 0.02), tie=0.8, sides=6, step=0.3, wall=-DEEP)
     # Nitrogen, to lay the dust if it ever caught: five bottles in a rack, one gone, a pipe up from their heads.
     for k in range(5):
         x = 1.50 + k * 0.30
@@ -845,6 +866,8 @@ def above(p, stops=STOPS, clear=False, low="mill_pale", high="mill_grey"):
     wired(p, at(), stops[0], LEVEL, WALK - 0.20, 1, None if clear else LEVEL + 1.30)
     if len(stops) > 1:
         wired(p, at(), stops[-1], LEVEL, WALK - 0.20, -1)
+    butted(p, LEVEL, WALK - 0.2, low, (LEVEL, WALK - 0.2))
+    butted(p, WALK - 0.2, 19.2, high, (0, 0))
     girder(p, WALK, 0.44, 0.44)
     p.box("mill_deck", at(0, LEVEL - 0.006, -0.02), (BAY, 0.012, 0.66), 0)  # nothing falls down behind
     for k, y in enumerate((0.42, 0.60)):  # two small pipes, the length of the ship; under the sill where there is a door
@@ -1062,7 +1085,7 @@ def upper():
         elif k == 2:
             grille(p, 1.0, 16.5, 1.55, 1.75)
             fit.cabinet(p, at(1.0, LEVEL + 0.0, -0.10), 0.82, 1.62, 0.34, 81, "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 1, "warm")
-            fit.loom(p, [(0.86, 9.72, 0.08), (0.86, 10.4, 0.02), (0.95, 10.95, 0.03)], 4, 82, 0.030, (0.010, 0.018), tie=0.6, sides=6, step=0.24)
+            fit.loom(p, [(0.86, 9.72, 0.08), (0.86, 10.4, 0.02), (0.95, 10.95, 0.03)], 4, 82, 0.030, (0.010, 0.018), tie=0.6, sides=6, step=0.24, wall=-DEEP)
         elif k == 5:
             grille(p, 3.0, 16.5, 1.55, 1.75)
             reel(p, 1.0, 9.65)

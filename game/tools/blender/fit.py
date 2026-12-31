@@ -286,8 +286,32 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
 
 # --- what was hung on it ---------------------------------------------------------------------
 
-def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "cable", "cable", "cable_pale", "cable_red"), tie=0.34, sag=0.0, sides=8, step=0.12):
-    """Many cables that go the same way: no two as thick, none quite beside the next, tied together where somebody could reach."""
+def tight(rounds, off, n=28):
+    """The line a strap takes that is drawn tight round `rounds`, each (x, y, radius): straight from one to the next."""
+    dots = sorted((x + (r + off) * math.cos(k * math.tau / 12), y + (r + off) * math.sin(k * math.tau / 12)) for x, y, r in rounds for k in range(12))
+
+    def half(some):
+        out = []
+        for d in some:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (d[1] - out[-2][1]) <= (out[-1][1] - out[-2][1]) * (d[0] - out[-2][0]):
+                out.pop()
+            out.append(d)
+        return out[:-1]
+    hull = half(dots) + half(dots[::-1])
+    longs = [math.dist(hull[k], hull[(k + 1) % len(hull)]) for k in range(len(hull))]
+    out, k, gone = [], 0, 0.0
+    for j in range(n):  # as many places on it, evenly, whatever its shape
+        want = sum(longs) * j / n
+        while gone + longs[k] < want:
+            gone, k = gone + longs[k], k + 1
+        t, a, b = (want - gone) / max(longs[k], 1e-9), hull[k], hull[(k + 1) % len(hull)]
+        out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+
+
+def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "cable", "cable", "cable_pale", "cable_red"), tie=0.34, sag=0.0, sides=8, step=0.12, wall=None):
+    """Many cables that go the same way: no two as thick, none quite beside the next, tied together where somebody could reach.
+    `wall`: how far back (z) that is which they run up; every tie then has a foot on it."""
     q = random.Random(seed)
     line = curve(points, step)
     run = []
@@ -296,7 +320,7 @@ def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "
         a, d = k * 2.399963 + q.uniform(-0.3, 0.3), spread * math.sqrt((k + 0.5) / n)
         run.append((r, a, d, q.uniform(0, 9), q.choice(mats)))
     side = None
-    frames = []
+    frames, held = [], [[] for _ in line]
     for k, c in enumerate(line):
         way = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
         side = way.cross(Vector((0, 1, 0)) if abs(way.y) < 0.9 else Vector((1, 0, 0))) if side is None else side
@@ -311,12 +335,18 @@ def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "
             b = a + 0.5 * math.sin(t * 0.7 + w)
             m = c + (s * math.cos(b) + o * math.sin(b)) * d * loose + Vector((0, -sag * math.sin(t / 0.9 * math.pi) ** 2 * (0.6 + 0.4 * math.sin(w)), 0))
             rings.append([m + (s * math.cos(h * math.tau / sides) + o * math.sin(h * math.tau / sides)) * r for h in range(sides)])
+            held[k].append(((m - c).dot(s), (m - c).dot(o), r))
         skin(p, mat, rings)
     for k, (c, s, o, way) in enumerate(frames):
         gone += step
         if gone >= tie and k < len(frames) - 1:
             gone = 0.0
-            p.lathe("strap", aim(c, c + way * 0.01), [(spread + sizes[1] * 1.05, -0.006), (spread + sizes[1] * 1.25, -0.005), (spread + sizes[1] * 1.25, 0.005), (spread + sizes[1] * 1.05, 0.006)], 14)
+            line_ = tight(held[k], 0.0015)
+            skin(p, "strap", [[c + (s * u + o * v) * f + way * w for u, v in line_] for f, w in ((1.0, -0.006), (1.08, -0.005), (1.08, 0.005), (1.0, 0.006))])
+            if wall is not None and c.z - wall < 0.5:
+                near = c.z + min((s * u + o * v).z for u, v in line_)
+                p.box("steel", at(c.x, c.y, (near + wall) / 2), (0.034, 0.022, max(0.004, near - wall)), 0.002)
+                p.box("steel", at(c.x, c.y, wall + 0.003), (0.034, 0.070, 0.005), 0.001)
 
 
 def tray(p, a, b, wide, seed, n=9, arms=None, out=(0, 0, 1), mat="alu", droop=0.03, rest=0.014):

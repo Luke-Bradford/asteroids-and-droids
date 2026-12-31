@@ -688,6 +688,9 @@ def sides():
     for k, holds in enumerate((14, 13, 13, 10, 15, 13), 1):
         yield f"tank{k}", plate(["Mill coolant", f"{holds} cubic metres"], CREAM, BLACK, 40, f"SETTLING {k}", much=0.05)
     yield "main", words(["MILL COOLANT, COLD"], STENCIL, 96, CREAM, much=0.35, spread=3)
+    yield "hands1", handled(71)
+    yield "hands2", handled(72)
+    yield "boots", kicked(0.10, 0.5).resize((456, 276), Image.LANCZOS)
     yield "fan", plate(["Hall extract", "48 cubic metres a second"], CREAM, BLACK, 38, "HX")
     yield "purge", plate(["Nitrogen, 5 bottles", "Lays dust that has caught"], CREAM, BLACK, 38, "N2")
     yield "pumps", plate(["Hall extract fan", "Starter and brake"], CREAM, BLACK, 38, "HX-S")

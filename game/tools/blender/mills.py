@@ -471,7 +471,11 @@ def under_landing(p, q):
     fit.quilt(p, w, -6.67, 6.05, 2.36, 1.45, 171, tie=0.44, mat="quilt_old", fat=0.042, fine=2.0)
     fit.quilt(p, w, 14.67, 4.05, 2.36, 2.10, 172, tie=0.44, fallen=("tl", 0.7), mat="quilt_grey", fat=0.042, fine=2.0)
     for k, (x, y, h) in enumerate(((-12.1, 7.15, 2.6), (-9.1, 4.25, 1.7), (-3.4, 7.1, 3.1), (1.9, 6.9, 2.1), (4.75, 3.05, 1.5), (9.0, 7.1, 2.4), (13.9, 2.9, 1.5), (-1.95, 7.0, 1.7))):
-        mark(p, w @ at(x, y - h / 2, -fit.DEEP + 0.016), f"wept{1 + k % 5}", h)
+        # It comes off a stiffener, gathers on the next one down, and goes on from there, less of it each time.
+        first = math.floor(y / fit.LONGS)
+        for j in range(max(1, round(h / fit.LONGS))):
+            high = 0.585 * (1 - 0.17 * j)
+            mark(p, w @ at(x + 0.03 * math.sin(k * 5 + j * 2.3), (first - j) * fit.LONGS - 0.010 - high / 2, -fit.DEEP + 0.016), f"wept{1 + (k + 2 * j) % 5}", high)
     for x, y, tall in ((1.2, 0.36, 0.60), (6.4, 0.34, 0.55), (-12.2, 0.36, 0.6), (14.5, 0.36, 0.6)):
         mark(p, w @ at(x, y, SHEET + 0.013), "boots", tall)
     # The way through: a sheet steel door in a folded frame, its lever, its closer, a plate where boots open it.
