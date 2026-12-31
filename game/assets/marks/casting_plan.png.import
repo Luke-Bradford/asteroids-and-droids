@@ -3,20 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1uipgxkxeb4"
-path.bptc="res://.godot/imported/casting_plan.png-0af3c185f3ae290edaa0e90af60de2e2.bptc.ctex"
+path="res://.godot/imported/casting_plan.png-0af3c185f3ae290edaa0e90af60de2e2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/marks/casting_plan.png"
-dest_files=["res://.godot/imported/casting_plan.png-0af3c185f3ae290edaa0e90af60de2e2.bptc.ctex"]
+dest_files=["res://.godot/imported/casting_plan.png-0af3c185f3ae290edaa0e90af60de2e2.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

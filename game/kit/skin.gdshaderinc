@@ -94,6 +94,9 @@ void vertex() {
 #ifdef STRIPS
 	{ float t = clamp(sewn.y / HANGS, 0.0, 1.0); float f = pow(t, 1.6); VERTEX.x += swung.x * f; VERTEX.z += swung.y * t; VERTEX.y += (swung.x * swung.x + swung.y * swung.y) * 0.30 * t; bent = atan(swung.x * 1.6 * pow(t, 0.6) / HANGS); }
 #endif
+#ifdef CAST
+	mine = VERTEX;
+#endif
 	astray = (VERTEX.x - lane.x) / lane.y;
 	nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	part = COLOR.b; pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -304,37 +307,63 @@ void fragment() {
 	}
 #endif
 #ifdef CAST
-	{ vec3 here = pos - HALL; vec4 fine = textureGrad(age, at * 2.3 + own, dx * 2.3, dy * 2.3);
+	{ vec3 here = carried > 0.0 ? mine + SEAT : pos - HALL; vec4 fine = textureGrad(age, at * 2.3 + own, dx * 2.3, dy * 2.3);
 		float iron = settled(here, nrm); if (told) { iron = texture(bloom, UV2).r; iron *= iron * 1.5; }
-		iron *= caught * (0.80 + 0.40 * far.b + 0.16 * (near.b - 0.35)) * (1.0 - 0.8 * shut * step(0.75, iron));
+		iron *= caught * (0.90 + 0.18 * far.b + 0.10 * (near.b - 0.35)) * (1.0 - 0.8 * shut * step(0.75, iron));
 		// It goes on brown, as thin metal does, then dull grey; where it lay thickest it has begun to come away in leaves, and the paint is there under it.
 		float thin = smoothstep(0.02, 0.26, iron); float more = smoothstep(0.18, 0.50, iron); float thick = smoothstep(0.46, 0.92, iron); float bare_ = lost * (1.0 - 0.7 * more);
 		vec3 was = col; float grain_ = mix(0.86, 1.14, light * 0.5);
-		col = mix(col, col * vec3(0.80, 0.64, 0.43), thin * 0.85); col = mix(col, vec3(0.074, 0.050, 0.033) * grain_, more * 0.88 * (1.0 - bare_)); col = mix(col, vec3(0.096, 0.093, 0.088) * grain_ * mix(0.75, 1.2, near.b), thick * 0.88 * (1.0 - bare_));
-		r = mix(r, 0.62 + 0.14 * near.b, more * (1.0 - bare_)); me = mix(me, 0.55, thick * (1.0 - bare_));
+		col = mix(col, col * vec3(0.80, 0.71, 0.57), thin * 0.80); col = mix(col, vec3(0.070, 0.057, 0.045) * grain_, more * 0.86 * (1.0 - bare_)); col = mix(col, vec3(0.094, 0.091, 0.086) * grain_ * mix(0.75, 1.2, near.b), thick * 0.88 * (1.0 - bare_));
+		r = mix(r, 0.50 + 0.16 * near.b, more * (1.0 - bare_)); me = mix(me, 0.30, more * (1.0 - bare_)); me = mix(me, 0.60, thick * (1.0 - bare_));
 		float edge = near.b * 0.55 + far.b * 0.60 + near.r * 0.10 + (iron - 0.8) * 0.25; float off_leaf = smoothstep(0.655, 0.672, edge) * thick * (1.0 - floored) * (1.0 - 0.6 * smoothstep(9.6, 10.6, here.y)); float curl_ = smoothstep(0.615, 0.655, edge) * thick * (1.0 - off_leaf) * (1.0 - floored);
 		col = mix(col, was * 0.62, off_leaf * 0.85); r = mix(r, 0.60, off_leaf); me *= 1.0 - off_leaf; col *= 1.0 + 0.55 * curl_;
-		if (seared > 0.0) {
+		if (taped > 0.0) {
+			// The tape went on by hand at a slant. Where it lies double it is higher and paler; the varnish drew into the step, and over a pot it cooks from amber to black.
+			float round_ = atan(mine.z, mine.x); float k_ = floor((mine.y - LOWEST) / TURN_ - round_ / TAU + 0.5); float up_ = mine.y - LOWEST - (k_ + round_ / TAU) * TURN_;
+			float lay_ = (round_ * 1.03 + up_ * 0.42 + k_ * 0.0137) / 0.034; float f_ = fract(lay_); float px_ = length(fwidth(mine)) / 0.034; float keep = smoothstep(0.55, 0.18, px_);
+			float one_ = fract(sin(floor(lay_) * 12.9898 + k_ * 4.1) * 43758.5453); float all_ = fract(sin(k_ * 78.233) * 43758.5453);
+			col *= mix(1.0, (0.80 + 0.40 * one_) * mix(0.42, 1.0, smoothstep(0.0, 0.16, f_)) * mix(1.0, 1.18, smoothstep(0.62, 0.95, f_)), keep); col *= 0.72 + 0.56 * all_;
+			NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(-sin(round_), 0.0, cos(round_), 0.0)).xyz * (smoothstep(0.80, 0.97, f_) - 0.10) * 0.55 * keep);
+			// Dark where it is hottest, and where the varnish ran and stood along the under side of the turn.
+			float cooked = smoothstep(-0.20, 0.50, mine.y + (far.b - 0.42) * 0.9 + (all_ - 0.5) * 0.36); col = mix(col, vec3(0.026, 0.021, 0.018) * mix(0.7, 1.5, fine.b), cooked * 0.90); r = mix(r, 0.34 + 0.40 * near.b, 0.6);
+			float ran_ = smoothstep(0.004, -0.030, up_) * smoothstep(0.30, 0.60, near.b); col *= mix(1.0, 0.45, ran_); r = mix(r, 0.22, ran_ * 0.7);
+		}
+		if (leaved > 0.0) {
+			// Sheets a third of a millimetre thick would only shimmer: they are told by the packs they were stacked in, and by where one stands proud.
+			float round_ = atan(mine.z, mine.x); float mid_ = (floor(round_ / 0.7853982) + 0.5) * 0.7853982; float on_ = length(mine.xz) * sin(round_ - mid_); float px_ = length(fwidth(mine));
+			float f_ = fract(on_ / 0.0085); float one_ = fract(sin(floor(on_ / 0.0085) * 91.17 + mid_ * 3.0) * 43758.5453); float keep = smoothstep(0.0075, 0.0028, px_);
+			col *= mix(1.0, mix(0.35, 1.0, smoothstep(0.0, 0.22, f_) * smoothstep(1.0, 0.85, f_)) * (0.72 + 0.56 * one_), keep); r = mix(r, r * (0.8 + 0.4 * one_), keep);
+			col = mix(col, vec3(0.085, 0.052, 0.034) * mix(0.6, 1.4, fine.b), smoothstep(0.38, 0.62, near.b + (one_ - 0.5) * 0.22) * 0.55); // where air got in between them
+		}
+		if (seared > 0.0 && carried > 0.0) {
+			// The pot's own: black at the lip and for a hand below, and brown down its sides.
+			float soot_ = smoothstep(-0.10, 1.02, mine.y) + (near.b - 0.42) * 0.55 + (far.b - 0.42) * 0.60; float burn_ = smoothstep(0.70, 1.05, soot_) * seared;
+			col *= mix(vec3(1.0), vec3(0.66, 0.56, 0.47), smoothstep(0.25, 0.85, soot_) * seared); col = mix(col, vec3(0.036, 0.032, 0.029) * mix(0.6, 1.5, fine.b), burn_ * 0.80); r = mix(r, 0.84, burn_ * 0.8); me *= 1.0 - burn_ * 0.9;
+		}
+		else if (seared > 0.0) {
 			// What boiled off the melt and settled on whatever stood round it, and has gone brown in the air since: thin a long way off, a dark dry crust close by. No smoke: nothing burnt there.
 			float far_ = distance(here, vec3(2.35, 1.72, 0.0)); float soot_ = smoothstep(4.4, 0.8, far_) + (near.b - 0.42) * 0.75 + (far.b - 0.42) * 0.65; float burn_ = smoothstep(0.72, 1.12, soot_) * seared;
 			col *= mix(vec3(1.0), vec3(0.58, 0.45, 0.33), smoothstep(0.12, 0.80, soot_) * seared); col = mix(col, vec3(0.034, 0.029, 0.025) * mix(0.6, 1.5, fine.b), burn_ * 0.86); r = mix(r, 0.86, burn_); me *= 1.0 - burn_;
 		}
 		if (drawn > 0.0) {
 			// Each pull left a ring round it, no two as wide; and where it was cut off, it has rusted since.
-			float lay_ = here.x * 0.83 + floor(here.z * 4.0) * 0.37 + floor(here.y * 4.9) * 0.61; float ring_ = texture(age, vec2(lay_, 0.37)).b * 0.65 + texture(age, vec2(lay_ * 2.7, 0.71)).b * 0.35; float end_ = smoothstep(0.80, 0.95, abs(nrm.x));
+			float bar_ = floor(here.z * 4.0) * 7.0 + floor(here.y * 4.9) * 3.0 + step(0.0, here.x + 9.9); float lay_ = here.x * mix(0.52, 1.08, fract(bar_ * 0.618)) + fract(bar_ * 0.7549) * 3.0; float ring_ = texture(age, vec2(lay_, fract(bar_ * 0.5698))).b * 0.65 + texture(age, vec2(lay_ * 2.7, 0.71)).b * 0.35; float end_ = smoothstep(0.80, 0.95, abs(nrm.x));
 			col *= mix(1.0, mix(0.70, 1.32, smoothstep(0.20, 0.60, ring_)), drawn * (1.0 - end_)); r = mix(r, mix(0.66, 0.42, ring_), drawn * (1.0 - end_)); col = mix(col, vec3(0.110, 0.072, 0.048) * mix(0.45, 1.4, near.b), end_ * 0.6 * drawn);
 		}
 		if (floored > 0.0) {
 			vec3 went_ = texture(plan, (here.xz + vec2(14.0, 11.0)) / vec2(33.6, 22.0)).rgb; float flat_ = smoothstep(0.55, 0.9, nrm.y) * floored;
+			// That scan is less than half a metre across, and one is a man's height above it: a few looks at it, turned and of other sizes, leave no spot to be counted.
+			vec2 a1_ = mat2(vec2(0.79, 0.61), vec2(-0.61, 0.79)) * here.xz * 1.13 + 0.17; vec2 a2_ = mat2(vec2(0.31, 0.95), vec2(-0.95, 0.31)) * here.xz * 0.71 + 0.53;
+			vec4 f1_ = textureGrad(age, a1_, dFdx(a1_), dFdy(a1_)); vec4 f2_ = textureGrad(age, a2_, dFdx(a2_), dFdy(a2_)); fine.b = clamp((min(fine.b, 0.55) * 0.34 + f1_.b * 0.36 + f2_.b * 0.36 - 0.40) * 1.45 + 0.40, 0.0, 1.0);
 			// It is scraped the way the hall runs: whatever crossed it was pulled.
 			vec2 pull_ = here.zx * vec2(0.41, 0.23); vec4 pull = textureGrad(age, pull_, dFdx(pull_), dFdy(pull_)); pull_ = (here.xz + vec2(0.3 * here.z, 0.0)) * vec2(0.29, 0.37) + 0.6; pull.a = mix(pull.a, textureGrad(age, pull_, dFdx(pull_), dFdy(pull_)).a, 0.10 + 0.6 * far.b); pull.a = mix(pull.a, near.b * 0.9 + 0.1, 0.22); vec2 cut_ = here.xz * 0.47 + 0.31; vec4 cut = textureGrad(age, cut_, dFdx(cut_), dFdy(cut_));
 			float ragged_ = (pull.a - 0.42) * 0.70 + (near.b - 0.35) * 0.25 + (fine.b - 0.35) * 0.50;
 			float steel_ = smoothstep(0.34, 0.80, went_.r + ragged_) * flat_; float dull = smoothstep(0.02, 0.40, went_.r) * flat_;
 			col *= mix(1.0, (0.60 + 0.92 * pull.a) * mix(0.70, 1.28, fine.b), flat_ * 0.85); col = mix(col, col * 1.35 + vec3(0.012), dull * 0.6); r = mix(r, r * (0.70 + 0.35 * fine.b), dull);
-			col = mix(col, vec3(0.165, 0.160, 0.150) * mix(0.65, 1.2, pull.a), steel_ * 0.85); r = mix(r, 0.34 + 0.20 * fine.b, steel_); me = mix(me, 0.75, steel_);
-			float score_ = clamp(cut.g * 0.7 + smoothstep(0.35, 0.8, cut.r) * 0.55 + fine.g * 0.6 * dull, 0.0, 1.0) * flat_ * (0.55 + 0.45 * dull) * (1.0 - steel_ * 0.5); col = mix(col, vec3(0.190, 0.185, 0.175), score_ * 0.85); r = mix(r, 0.36, score_ * 0.7); me = mix(me, 0.6, score_ * 0.7);
+			col = mix(col, vec3(0.146, 0.148, 0.144) * mix(0.65, 1.2, pull.a), steel_ * 0.85); r = mix(r, 0.34 + 0.20 * fine.b, steel_); me = mix(me, 0.75, steel_);
+			float score_ = clamp(cut.g * 0.7 + smoothstep(0.35, 0.8, cut.r) * 0.10 + fine.g * 0.35 * dull, 0.0, 1.0) * flat_ * (0.55 + 0.45 * dull) * (1.0 - steel_ * 0.5); col = mix(col, vec3(0.168, 0.170, 0.166), score_ * 0.85); r = mix(r, 0.36, score_ * 0.7); me = mix(me, 0.6, score_ * 0.7);
 			float black_ = smoothstep(0.16, 0.42, went_.b + ragged_ * 0.6 * step(0.03, went_.b)) * flat_; col *= 1.0 - 0.72 * black_; col += vec3(0.055, 0.052, 0.048) * smoothstep(0.62, 0.85, went_.b) * flat_; r = mix(r, 0.80, black_);
-			float dust_ = smoothstep(0.20, 0.92, went_.g + ragged_ * 0.9) * flat_ * (1.0 - steel_); col = mix(col, vec3(0.142, 0.126, 0.102) * mix(0.7, 1.2, fine.b), dust_ * 0.66); r = mix(r, 0.96, dust_); me *= 1.0 - dust_ * 0.9;
+			float dust_ = smoothstep(0.14, 0.80, went_.g + (near.b - 0.35) * 0.18 + (fine.b - 0.40) * 0.34) * flat_ * (1.0 - steel_); col = mix(col, vec3(0.088, 0.090, 0.086) * mix(0.58, 1.34, fine.b), dust_ * 0.78); r = mix(r, 0.96, dust_); me *= 1.0 - dust_ * 0.9;
 		}
 		if (raked > 0.0) {
 			float px_ = max(length(dFdx(here.xz)), length(dFdy(here.xz))); float keep = smoothstep(0.030, 0.008, px_); vec3 went_ = texture(plan, (here.xz + vec2(14.0, 11.0)) / vec2(33.6, 22.0)).rgb;

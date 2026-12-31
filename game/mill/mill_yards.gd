@@ -24,6 +24,8 @@ const SUNS := 24
 const FINE := 1.0 / 32.0
 ## What lies in no light at all has the lit rings to shine on it here, and those are not blue as the air at home is.
 const RINGS := Color(0.82, 0.77, 0.69)
+## In the Pour the sun comes in by one window on to dark iron, and an eye that has opened to that sees no more of it than it does in the hall at home.
+const SUN_LOW := 0.27
 ## A shadow's edge goes over the plate all the time as she turns: as hard as it is on the ship, it would go in steps.
 const SOFT := 4.0
 const ROPES := 2.7
@@ -224,6 +226,10 @@ func _shine(dt: float) -> void:
 	if not _built: return
 	var level := absf(game.sun.basis.z.x)
 	pour.show_as(dt); _kept = maxf(_kept * exp(-dt / KEEPS), smoothstep(0.3, 0.7, level)); _lamps = snappedf(maxf(_kept, 0.12), 0.02); game.view.hall.dim(LAMPS, _lamps)
+
+
+## How much of the sun is seen, where one is.
+func sunny() -> float: return lerpf(1.0, SUN_LOW, smoothstep(MillPour.FOOT + 4.0, MillPour.FOOT, game.camera.position.y - position.y)) if _here and not _tops else 1.0
 
 
 ## How far each thing that lights the shaft and the Pour is on: their lamps, and the sun from the two places on its way that it is between, as those were

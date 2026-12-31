@@ -1157,7 +1157,7 @@ def melt():
         yield f"rib{k}", words([str(k)], STENCIL, 190, CREAM, much=-0.10 + 0.02 * k, spread=4)
     rows = ["HEAT   IN    OUT   BARS  FOR", "2261  06:10  07:31   4   HARROW", "2262  07:50  09:04   4   HARROW", "2263  09:20  10:37   4   PLAIN JANE", "2264  13:05  14:22   4   PLAIN JANE", "2265  14:40  15:55   4   HARROW",
             "2266  16:15  17:31   4   HARROW", "2267  05:55  07:20   4   ODD FELLOW", "2268  07:45  09:02   4   ODD FELLOW", "2269  09:20  10:40   2+  HOLD", "2270  11:10"]
-    yield "heats", words(rows, HAND, 60, (40, 42, 48), gap=1.32, much=-0.6)
+    yield "heats", logged(words(rows, HAND, 60, (40, 42, 48), gap=1.32, much=-0.6).size, HEATS)
     yield "heathead", plate(["The Pour, heats this month"], CREAM, BLACK, 44, "HEAT BOOK", much=0.10)
     yield "dry", plate(["In the sun since 06:00. Goes in after 11.", "Wet scrap killed two at Kessock."], YELLOW, BLACK, 40, "NOT DRY", much=0.15)
     yield "bank1", plate(["Capacitor bank 1  1000 kVAr", "Let it stand 10 min before you open it"], YELLOW, BLACK, 40, "BANK 1", much=0.12)
@@ -1188,6 +1188,47 @@ def melt():
         yield f"drift{k}", dusted(k + 50)
     for k, (n, uf, heat) in enumerate((("B1-04", 212, 1187), ("B2-31", 208, 1192), ("B1-17", 215, 1187), ("B3-09", 211, 1204), ("B2-22", 209, 1190), ("B1-38", 214, 1201), ("B3-26", 210, 1188))):
         yield f"can{k}", plate([f"{uf} uF   1.2 kV", f"proved  no. {heat}{(k * 37) % 90 + 10}"], (150, 152, 150) if k % 3 else (168, 160, 138), BLACK, 34, n, much=0.06 + 0.05 * (k % 3))
+
+
+HEATS = [(("HEAT", "IN", "OUT", "BAR", "FOR"), 0), (("2261", "06:10", "07:31", "4", "HARROW"), 1), (("2262", "07:50", "09:04", "4", "\""), 1), (("2263", "09:20", "10:37", "4", "PLAIN JANE"), 2), (("2264", "13:05", "14:22", "4", "\""), 2),
+         (("2265", "14:40", "15:55", "4", "HARROW"), 3), (("2266", "16:15", "17:31", "4", "\""), 3), (("2267", "05:55", "07:20", "4", "ODD FELLOW"), 1), (("2268", "07:45", "09:02", "4", "\""), 1), (("2269", "09:20", "10:40", "2+", "HOLD"), 2), (("2270", "11:10"), 2)]
+
+
+def logged(size, rows, seed=2261):
+    """A list kept by hand over a week, by three people taking turns: no letter twice alike, each hand its own slant, weight and haste, a ditto where the
+    line above says it already. Its own dice, so that nothing else on the sheet moves when a word here is changed."""
+    q, big = np.random.default_rng(seed), 3
+    w, h = size[0] * big, size[1] * big
+    img = Image.new("L", (w, h), 0)
+    step, places = h / (len(rows) + 0.35), (0.012, 0.178, 0.345, 0.530, 0.640)
+    hands = {0: (1.0, 0.02, 0.8, 1.0), 1: (0.98, 0.13, 1.0, 1.0), 2: (0.86, -0.05, 1.5, 1.4), 3: (1.08, 0.24, 1.8, 0.7)}  # how large, how far it leans, how unsteady, how thick
+    for k, (row, who) in enumerate(rows):
+        large, lean, shaky, thick = hands[who]
+        base, climbs = (k + 0.22) * step + q.normal(0, 4), q.normal(0, 0.006)
+        for text, x in zip(row, places):
+            pen = x * w + q.normal(0, 9)
+            for c in text:
+                f = font(HAND, int(step * 0.72 * large * (1 + q.normal(0, 0.035) * shaky)))
+                wide = f.getlength(c)
+                if c != " ":
+                    one = Image.new("L", (int(wide) + 120, int(step * 1.6)), 0)
+                    ImageDraw.Draw(one).text((60, step * 0.2), c, font=f, fill=255, stroke_width=int(thick))
+                    s = lean + q.normal(0, 0.035) * shaky
+                    a = math.radians(q.normal(0, 2.2) * shaky)
+                    mx, my = one.width / 2, one.height / 2
+                    one = one.transform(one.size, Image.AFFINE, (math.cos(a), math.sin(a) + s, mx - mx * math.cos(a) - my * (math.sin(a) + s), -math.sin(a), math.cos(a) * (1 + q.normal(0, 0.03) * shaky), my + mx * math.sin(a) - my * math.cos(a)), Image.BICUBIC)
+                    img.paste(255, (int(pen) - 60, int(base + climbs * pen + q.normal(0, 2.2) * shaky - step * 0.2)), one)
+                pen += wide * (1.0 + q.normal(0, 0.03) * shaky) + 3
+    d = ImageDraw.Draw(img)  # one figure struck out and mended
+    x, y = places[2] * w, 5.62 * step
+    d.line([(x - 12, y + 6), (x + w * 0.05, y - 2), (x + w * 0.115, y + 5)], fill=235, width=9)
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(1.2)).resize(size, Image.LANCZOS), np.float32) / 255
+    small = Image.fromarray((q.random((size[1] // 40 + 2, size[0] // 40 + 2), np.float32) * 255).astype(np.uint8)).resize(size, Image.BICUBIC)
+    fade = 0.62 + 0.38 * np.clip(np.asarray(small, np.float32) / 255 * 1.5, 0, 1)  # where the pen ran dry
+    out = np.zeros((size[1], size[0], 4), np.float32)
+    out[..., :3] = (38, 40, 47)
+    out[..., 3] = a * fade * 255
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
 def trailed(seed, w=800, h=300):
