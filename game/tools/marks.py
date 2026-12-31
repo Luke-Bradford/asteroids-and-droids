@@ -3070,15 +3070,15 @@ def climb():
     """On S-6, and on the dead one of another make."""
     ink = (26, 27, 27)
     yield "name", worn(words(["S-6"], BOLD, 330, ink, much=0.0, spread=3), 0.10)
-    for k in range(6):  # each leg by its number: two were painted again by somebody else, one with a brush
-        face, much = ((BOLD, 0.08), (STENCIL, 0.12), (HAND, 0.05), (STENCIL, 0.10), (BOLD, 0.14), (STENCIL, 0.16))[k]
-        yield f"leg{k + 1}", worn(words([str(k + 1)], face, 250, ink, much=0.0, spread=3), much, 90)
+    for k in range(6):  # each leg by its number: two have been changed since, and theirs were cut out of tin
+        face, much = ((BOLD, 0.03), (STENCIL, 0.03), (BOLD, 0.0), (BOLD, 0.02), (BOLD, 0.02), (STENCIL, 0.0))[k]
+        yield f"leg{k + 1}", worn(words([str(k + 1)], face, 250, ink, pad=30, much=0.0, spread=2), much, 90)
     yield "jaws", worn(words(["JAWS 3 KN"], BOLD, 100, (124, 119, 104), much=0.0, spread=1), 0.10)
     yield "coil", worn(words(["COIL"], BOLD, 90, (124, 119, 104), much=0.0, spread=1), 0.10)
     yield "c2", plate(["C-2"], (112, 109, 96), INK, 210, much=0.16)
-    yield "bare_a", gone(601, 620, 300, bare=0.42, grease=0.6, along=0.1, many=60, tone=(80, 78, 73), ragged=1.15)
-    yield "bare_b", gone(602, 520, 330, bare=0.34, grease=0.6, along=0.9, many=70, tone=(80, 78, 73), ragged=1.25)
-    yield "bare_c", gone(603, 560, 260, bare=0.46, grease=0.5, along=-0.4, many=60, tone=(80, 78, 73), ragged=1.2)
+    yield "bare_a", gone(601, 620, 300, bare=0.40, grease=0.16, along=0.02, many=130, tone=(98, 95, 88), ragged=1.35)
+    yield "bare_b", gone(602, 520, 330, bare=0.34, grease=0.14, along=-0.05, many=150, tone=(98, 95, 88), ragged=1.35)
+    yield "bare_c", gone(603, 560, 260, bare=0.44, grease=0.16, along=0.06, many=120, tone=(98, 95, 88), ragged=1.35)
     yield "scrape_a", door_struck(604, 760, 260, 10)
     yield "scrape_b", door_struck(605, 700, 200, 5)
     yield "mud", thrown_up(606, 460, 300)
@@ -3096,7 +3096,8 @@ def lain_down(seed, w=1024, h=1024):
         cx, cy, a, long, wide = q.uniform(0, w), q.uniform(0, h), q.uniform(0, math.pi), q.uniform(40, 150), q.uniform(6, 20)
         u, v = (x - cx) * math.cos(a) + (y - cy) * math.sin(a), (y - cy) * math.cos(a) - (x - cx) * math.sin(a)
         much *= 1 - 0.85 * np.exp(-(v / wide) ** 4) * np.clip((long - np.abs(u)) / 25, 0, 1) * (0.5 + 0.5 * fine)
-    tone = np.array((60, 53, 42)) * (0.80 + 0.30 * mid + 0.16 * fine)[..., None]
+    tone = np.array((70, 64, 54)) * (0.80 + 0.30 * mid + 0.16 * fine)[..., None]
+    much *= np.clip((1.0 - np.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)) + (mid - 0.5) * 0.5) * 2.2, 0, 1)  # a drift has no edge
     return Image.fromarray(np.dstack([tone, much * 245]).clip(0, 255).astype(np.uint8))
 
 

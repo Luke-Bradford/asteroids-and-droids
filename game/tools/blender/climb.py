@@ -49,7 +49,7 @@ AHEAD = (0, 0, 0, 0, -90)  # what stands along y laid along -z
 # What M-1's small things are made of, here.
 OURS = {"m1_bright": "s6_bright", "m1_steel": "s6_steel", "m1_rubber": "s6_rubber", "m1_dark": "s6_cast", "m1_cast": "s6_cast", "m1_bush": "s6_bronze", "m1_rod": "s6_rod"}
 # And what the dead one is made of. Nothing on it shines any more.
-DEAD = {"s6_yellow": "c2_green", "s6_grey": "c2_green", "s6_oxide": "c2_green", "s6_jaw": "c2_green", "s6_box": "c2_cast", "s6_beak": "c2_steel", "s6_pin": "c2_steel", "s6_cast": "c2_cast", "s6_steel": "c2_steel", "s6_bright": "c2_steel", "s6_rod": "c2_steel", "s6_shoe": "c2_steel", "s6_bronze": "c2_steel",
+DEAD = {"s6_yellow": "c2_green", "s6_grey": "c2_green", "s6_oxide": "c2_green", "s6_jaw": "c2_green", "s6_box": "c2_cast", "s6_beak": "c2_steel", "s6_tooth": "c2_steel", "s6_pin": "c2_steel", "s6_cast": "c2_cast", "s6_steel": "c2_steel", "s6_bright": "c2_steel", "s6_rod": "c2_steel", "s6_shoe": "c2_steel", "s6_bronze": "c2_steel",
         "s6_rubber": "c2_rubber", "s6_hose": "c2_rubber", "s6_wire": "c2_steel", "s6_copper": "c2_copper", "s6_eye": "c2_eye", "lens": "c2_eye", "beam": "c2_eye", "lamp": "c2_eye"}
 
 
@@ -59,6 +59,16 @@ class Own(repair.Own):
     def __init__(self, name, far=False):
         super().__init__(name)
         self.far = far
+        self.soft = self.bm.edges.layers.int.new("soft")
+
+    def done(self, *rest):
+        ob = super().done(*rest)
+        soft = ob.data.attributes.get("soft")
+        if soft:
+            for k in [k for k, v in enumerate(soft.data) if v.value]:
+                ob.data.edges[k].use_edge_sharp = False
+            ob.data.attributes.remove(ob.data.attributes["soft"])
+        return ob
 
     def _slot(self, mat):
         mat = OURS.get(mat, mat)
@@ -69,19 +79,25 @@ class Own(repair.Own):
         if self.far:
             if wide < 0.0062:
                 return
-            sides, kept = 8 if wide > 0.028 else 6 if wide > 0.012 else 5, profile[:1]
+            sides, kept = 9 if wide > 0.028 else 6 if wide > 0.012 else 5, profile[:1]
             for q in profile[1:-1]:  # and no edge of it taken off
                 if math.dist(q, kept[-1]) > 0.0044:
                     kept.append(q)
             profile = kept + [profile[-1]]
+        had, back = set(self.bm.verts) if self.far else (), where.inverted()
         super().lathe(mat, where, profile, sides, *rest, **more)
+        if self.far:
+            at_ = {v: back @ v.co for v in self.bm.verts if v not in had}
+            for e in {e for v in at_ for e in v.link_edges}:  # those along it and not those round it
+                a, b = (at_[v] for v in e.verts)
+                e[self.soft] = int(abs(a.y - b.y) > 1e-6 or abs(math.hypot(a.x, a.z) - math.hypot(b.x, b.z)) > 1e-6)
 
     def pipe(self, mat, points, r, bend=None, sides=6):
         """As in shapes.py, but a bend of thirty degrees is made in one: a hose no thicker than a finger, and there are sixty of them."""
         if self.far:
-            if r < 0.0040:
+            if r < 0.0046:
                 return
-            sides, bend = 4, 0.0
+            sides, bend = 5, 0.0
         q, bend = [Vector(v) for v in points], r * 2.5 if bend is None else bend
         line = [q[0]]
         for a, b, c in zip(q, q[1:], q[2:]):
@@ -105,6 +121,8 @@ class Own(repair.Own):
         vs = [[self.bm.verts.new(v) for v in ring] for ring in rings]
         for a, b, u, v in zip(vs, vs[1:], line, line[1:]):
             made_ = [self.bm.faces.new((a[t], a[(t + 1) % sides], b[(t + 1) % sides], b[t])) for t in range(sides)]
+            for x, y in zip(a, b):
+                self.bm.edges.get((x, y))[self.soft] = 1
             self._finish(made_, mat, 0, "edge")
             self.inward += [(f, f.calc_center_median() * 2 - (u + v) / 2) for f in made_]
             for f in made_:
@@ -224,11 +242,11 @@ def pin(p, half, z, r, y=0.0, mat="s6_rod"):
 
 def hip(p):
     """Turns about y in the hull's lugs, and holds the motor that lifts the thigh."""
-    p.lathe("s6_cast", at(), [(0.0200, -0.0370), (0.0300, -0.0370), (0.0335, -0.0345), (0.0335, -0.0050), (0.0312, -0.0045), (0.0312, 0.0045), (0.0335, 0.0050), (0.0335, 0.0345), (0.0300, 0.0370), (0.0200, 0.0370)] if not p.far else [(0, -0.0370), (0.0335, -0.0350), (0.0335, 0.0350), (0, 0.0370)], 15)
+    p.lathe("s6_cast", at(), [(0.0200, -0.0370), (0.0300, -0.0370), (0.0335, -0.0345), (0.0335, -0.0050), (0.0312, -0.0045), (0.0312, 0.0045), (0.0335, 0.0050), (0.0335, 0.0345), (0.0300, 0.0370), (0.0200, 0.0370)] if not p.far else [(0, -0.0370), (0.0300, -0.0370), (0.0335, -0.0325), (0.0335, 0.0325), (0.0300, 0.0370), (0, 0.0370)], 15)
     for s in (-1, 1):
         p.lathe("s6_rubber", at(0, 0, 0, 0, 0 if s > 0 else 180), [(0.0300, 0.0368), (0.0285, 0.0386)], 14)
-    for a in range(0 if p.far else 7):  # ribs: it gets hot when it hangs
-        t = math.radians(-75 + a * 25)
+    for a in range(0 if p.far else 5):  # ribs: it gets hot when it hangs
+        t = math.radians(-64 + a * 32)
         o, u = Vector((math.sin(t), 0, math.cos(t))), Vector((math.cos(t), 0, -math.sin(t)))
         skin(p, "s6_cast", [[o * r + u * h + Vector((0, y, 0)) for r, y in ((0.0330, 0.0090), (0.0362, 0.0105), (0.0362, 0.0310), (0.0330, 0.0325))] for h in (-0.0011, 0.0011)])
     lump(p, "s6_cast", at(0, 0, 0), [(0.0520, 0.0600, 0.006, -0.0180), (0.0600, 0.0620, 0.007, -0.0360), (0.0600, 0.0540, 0.007, -0.0440)])
@@ -243,7 +261,7 @@ def hip(p):
         head(p, at(s * 0.0362, -0.0170, -0.0420, 0, 0, -90 * s), 0.0035)
     p.lathe("s6_cast", at(0, 0, -HIP, 0, 0, 90), [(0.0220, -0.0265), (0.0303, -0.0262), (0.0315, -0.0240), (0.0315, 0.0240), (0.0303, 0.0262), (0.0220, 0.0265)], 16)
     # Its cable, over the top with enough to spare, into the cap of that motor.
-    cable(p, [(0.0140, 0.0300, -0.0330), (0.0140, 0.0480, -0.0350), (0.0350, 0.0500, -0.0500), (0.0460, 0.0350, -0.0680), (0.0460, 0.0130, -0.0750)], 0.0044, bend=0.014, sides=5)
+    cable(p, [(0.0140, 0.0300, -0.0330), (0.0140, 0.0480, -0.0350), (0.0350, 0.0500, -0.0500), (0.0460, 0.0350, -0.0680), (0.0460, 0.0130, -0.0750)], 0.0044, bend=0.014, sides=6)
     p.box("s6_cast", at(0.0445, 0.0060, -HIP), (0.0110, 0.0160, 0.0150), 0.0014)
 
 
@@ -292,7 +310,7 @@ def thigh(p):
             head(p, at(s * half, 0.0080, z, 0, 0, -90 * s), 0.0045, "s6_bright", True)
     # And its hose, outside where it can be got at: from the block at the root, under three saddles, to the hollow pin of the knee.
     x, y = 0.0385, -0.0160
-    cable(p, [(0.0250, -0.0230, -0.0600), (x, -0.0230, -0.0640), (x, y, -0.0900), (x, y, -0.2360)][2 * p.far:] + [ (x + 0.0030, -0.0230, -0.2620), (x + 0.0130, -0.0120, -0.2860), (x + 0.0130, 0, -THIGH), (0.0350, 0, -THIGH)], 0.0050, bend=0.013, sides=5)
+    cable(p, [(0.0250, -0.0230, -0.0600), (x, -0.0230, -0.0640), (x, y, -0.0900), (x, y, -0.2360)][2 * p.far:] + [ (x + 0.0030, -0.0230, -0.2620), (x + 0.0130, -0.0120, -0.2860), (x + 0.0130, 0, -THIGH), (0.0350, 0, -THIGH)], 0.0050, bend=0.013, sides=6)
     for z in (-0.1020, -0.1560, -0.2140):
         saddle(p, at(0.0327, y, z, 0, 0, -90), 0.0050)
 
@@ -328,8 +346,8 @@ def shin(p, cover=True):
     # The switch box: its lid on four screws, and set down in it three small lamps in a row, one to each phase of the coil.
     q = at(0, -0.0240, -0.1620, 0, 90)  # its +z is out, toward -y; its +y is up the leg
     lump(p, "s6_cast", q, [(0.0390, 0.0560, 0.004, -0.0060), (0.0390, 0.0560, 0.004, 0.0060)])
-    pierced(p, "s6_box", q @ at(0, 0, 0.0076), rounded(0.0420, 0.0590, 0.0040, 1), [] if p.far else [[(a - 0.0060, b) for a, b in rounded(0.0110, 0.0380, 0.0020, 1)]], 0.0032, 0.0, "s6_box")
     if not p.far:
+        pierced(p, "s6_box", q @ at(0, 0, 0.0076), rounded(0.0420, 0.0590, 0.0040, 1), [[(a - 0.0060, b) for a, b in rounded(0.0110, 0.0380, 0.0020, 1)]], 0.0032, 0.0, "s6_box")
         p.box("shadow", q @ at(-0.0060, 0, 0.0062), (0.0110, 0.0380, 0.0006))
         for k in range(3):
             p.box("lamp", q @ at(-0.0060, (k - 1) * 0.0118, 0.0070), (0.0066, 0.0078, 0.0010))
@@ -339,11 +357,13 @@ def shin(p, cover=True):
     # In from the knee's hollow pin, and out to the strut: one thick, two thin.
     cable(p, [(0.0090, -0.0120, -0.0250), (0.0090, -0.0180, -0.0700), (0.0090, -0.0190, -0.0900), (0.0090, -0.0240, -0.1160), (0.0090, -0.0240, -0.1360)], 0.0050, ends=(False, True))
     for x, mat in ((-0.0120, "s6_bronze"), (0.0100, "s6_hose")) if not p.far else ():
-        p.pipe(mat, [(x, -0.0240, -0.1880), (x, -0.0240, -0.2020), (x * 1.05, -0.0205, -0.2100), (x * 1.05, -0.0205, -0.2240)], 0.0032, 0.008, 6)
+        p.pipe(mat, [(x, -0.0240, -0.1880), (x, -0.0262, -0.2020), (x, -0.0262, -0.2170)], 0.0032, 0.008, 6)
+        p.box("s6_cast", at(x, -0.0235, -0.2245), (0.0110, 0.0130, 0.0150), 0.0016)
+        p.lathe("s6_steel", at(x, -0.0262, -0.2130, *AHEAD[3:]), [(0.0046, 0), (0.0046, 0.0050)], 6)
     p.box("s6_steel", at(0, -0.0240, -0.1980), (0.0380, 0.0110, 0.0070), 0.0010)
     # A sprung strut: a split collar with its two screws, a wiper, a bright rod, a rubber boot in two clips, and the ball that sits in the foot.
     w = at(*AHEAD)
-    p.lathe("s6_cast", w, [(0.0180, 0.2060), (0.0250, 0.2068), (0.0262, 0.2085), (0.0262, 0.2380), (0.0250, 0.2395), (0.0180, 0.2400)], 18)
+    p.lathe("s6_cast", w, [(0.0180, 0.2060), (0.0250, 0.2068), (0.0262, 0.2085), (0.0262, 0.2380), (0.0250, 0.2395), (0.0180, 0.2400)], 22)
     p.box("s6_cast", at(0, 0.0270, -0.2240), (0.0200, 0.0110, 0.0260), 0.0016)
     p.box("shadow", at(0, 0.0290, -0.2240), (0.0022, 0.0082, 0.0264))
     for z in (-0.2170, -0.2310):
@@ -359,7 +379,7 @@ def shin(p, cover=True):
     for a, r in ((0.2680, 0.0192), (0.3420, 0.0188)):
         p.lathe("s6_bright", w, [(r - 0.0010, a - 0.0030), (r + 0.0012, a - 0.0026), (r + 0.0012, a + 0.0026), (r - 0.0010, a + 0.0030)], 14)
         p.box("s6_bright", at(0, -r - 0.0022, -a), (0.0085, 0.0050, 0.0050), 0.0008)
-    p.lathe("s6_rod", w, [(0.0150, 0.3440), (0.0178, 0.3480), (0.0205, 0.3540), (0.0213, 0.3600)], 14)
+    p.lathe("s6_rod", w, [(0.0150, 0.3440), (0.0178, 0.3480), (0.0205, 0.3540), (0.0213, 0.3600), (0.0194, 0.3688), (0.0130, 0.3769), (0, 0.3813)], 16)
 
 
 def _shut(p, mat, line):
@@ -379,7 +399,7 @@ def foot(p):
     deck = -SOLE
     # The socket: a cup round the ball, in two halves; a rubber lip; the box its wires end in.
     p.lathe("s6_rubber", at(), [(0.0250, 0.0040), (0.0238, 0.0072), (0.0200, 0.0062)], 16)
-    p.lathe("s6_cast", at(), [(0.0262, -0.0260), (0.0292, -0.0170), (0.0292, -0.0080), (0.0288, 0.0022), (0.0270, 0.0042), (0.0218, 0.0040)], 18)
+    p.lathe("s6_cast", at(), [(0.0262, -0.0260), (0.0292, -0.0170), (0.0292, -0.0080), (0.0288, 0.0022), (0.0270, 0.0042), (0.0218, 0.0040), (0.0218, -0.0100)], 20)
     for a in (35, 155, 275):
         w = at(0, 0, 0, a)
         p.box("s6_cast", w @ at(0.0322, -0.0078, 0), (0.0110, 0.0120, 0.0130), 0.0014)
@@ -390,7 +410,7 @@ def foot(p):
     for k in range(4):
         y = -0.0292 - k * 0.0040
         coil += [(0.0312, y), (0.0336, y - 0.0020)] if not p.far else ([(0.0330, y)] if k in (0, 3) else [])
-    p.lathe("s6_copper", at(), [(0.0312, -0.0452)] + coil[::-1], 18)
+    p.lathe("s6_copper", at(), [(0.0312, -0.0452)] + coil[::-1], 11)
     p.box("s6_cast", at(0, -0.0330, 0.0372), (0.0200, 0.0140, 0.0110), 0.0012)
     for x in (-0.0055, 0.0055):
         p.pipe("s6_hose", [(x, -0.0300, 0.0370), (x, -0.0220, 0.0400), (x * 0.8, -0.0130, 0.0350), (x * 0.8, -0.0130, 0.0270)], 0.0020, 0.006, 5)
@@ -409,8 +429,8 @@ def foot(p):
         # The iron, its upper edge taken off all round, and most in front, where it lands. It is a thick casting: the magnet needs it, and the ship's
         # loose deck plates are drawn as much as 18 mm above what the game stands on.
         skin(p, "s6_shoe", [sector(0.0440, long, 0.0004)] + [sector(0.0440, long + 0.0004, 0.0190)] * (not p.far) + [sector(0.0452, long - 0.0055, 0.0252, 0.0014)])
-        # A plate on it that takes the knocks, painted, on two screws. One is a spare that never was.
-        mat = "s6_yellow" if k != 2 else "s6_oxide"
+        # A plate on it that takes the knocks, painted, on two screws.
+        mat = "s6_yellow"
         plate_ = [sector(0.0480, long - 0.0085, 0.0250, 0.0040), sector(0.0484, long - 0.0092, 0.0278, 0.0044)]
         skin(p, mat, plate_, ends=False)
         _shut(p, mat, plate_[-1])
@@ -418,14 +438,17 @@ def foot(p):
         for s in (-1, 1):
             head(p, t @ at(s * wide, 0.0279, -long + 0.0180), 0.0028)
         # A web up to the hinge, two ears on the pot, a pin, and the leaf that lifts the toe when the coil lets go.
-        flank_ = [(0.0400, 0.0190), (0.0390, 0.0310), (0.0440, 0.0342), (0.0500, 0.0332), (long - 0.0220, 0.0275), (long - 0.0220, 0.0240)] if not p.far else [(0.0400, 0.0190), (0.0420, 0.0340), (long - 0.0220, 0.0260)]
+        flank_ = [(0.0400, 0.0190), (0.0390, 0.0310), (0.0440, 0.0342), (0.0490, 0.0328), (0.0540, 0.0272), (0.0540, 0.0240)] if not p.far else [(0.0400, 0.0190), (0.0420, 0.0340), (0.0560, 0.0260)]
         pierced(p, "s6_steel", t @ at(0, 0, 0, 90), flank_, [], 0.0060, 0.0, "s6_steel")
         for s in (-1, 1) if not p.far else ():
             pierced(p, "s6_steel", t @ at(s * 0.0072, 0, 0, 90), [(0.0390, 0.0250), (0.0400, 0.0338), (0.0470, 0.0338), (0.0488, 0.0295), (0.0430, 0.0190)], [], 0.0046, 0.0, "s6_steel")
         p.lathe("s6_bright", t @ at(0, 0.0295, -0.0438, 0, 0, 90), [(0, -0.0125), (0.0036, -0.0122), (0.0036, 0.0122), (0, 0.0125)], 6)
-        if k % 2 == 0 and not p.far:
-            line = [(0.0362, 0.0330), (0.0410, 0.0362), (0.0520, 0.0352), (0.0590, 0.0302), (0.0625, 0.0280)]
-            skin(p, "s6_bright", [[t @ Vector((x + (0.0118 if k else -0.0118), y + d, -z)) for x, d in ((-0.0030, 0), (0.0030, 0), (0.0030, 0.0010), (-0.0030, 0.0010))] for z, y in line])
+        if k % 2 == 0 and not p.far:  # a strap of braid takes the current home: flat under a bolt at both its ends, slack between them
+            x = 0.0118 if k else -0.0118
+            line = [(0.0325, 0.0242), (0.0385, 0.0244), (0.0425, 0.0318), (0.0500, 0.0336), (0.0560, 0.0292), (0.0655, 0.0280)]
+            skin(p, "s6_copper", [[t @ Vector((x + a, y + d, -z)) for a, d in ((-0.0034, 0), (0.0034, 0), (0.0034, 0.0012), (-0.0034, 0.0012))] for z, y in line])
+            for z, y in ((0.0355, 0.0254), (0.0618, 0.0296)):
+                head(p, t @ at(x, y, -z), 0.0024)
 
 
 def cylinder(p):
@@ -464,9 +487,18 @@ def jaw(p):
     for k in range(6):  # its teeth, ground square once
         a = k / 6
         x, f = -0.0140 + 0.0172 * a, 0.1020 - 0.0070 * k
+        if k == 2:  # chipped
+            inner += [(x - 0.0006, f + 0.0008), (x + 0.0006, f - 0.0014), (x + 0.0010, f - 0.0054)]
+            continue
         inner += [(x - 0.0026, f + 0.0012), (x - 0.0022, f - 0.0024), (x, f - 0.0032), (x + 0.0006, f - 0.0054)]
     outer = [(0.0040, 0.0400), (0.0200, 0.0400), (0.0200, 0.0620), (0.0165, 0.0740), (0.0090, 0.0880), (-0.0020, 0.1010), (-0.0170, 0.1140)]
+    had = set(p.bm.faces)
     cut(p, "s6_beak", plan(0), (inner if not p.far else inner[::4]) + outer, [], 0.0135, 0.0014)
+    p.bm.normal_update()
+    for f in p.bm.faces:  # what bites is bare
+        c = f.calc_center_median()
+        if f not in had and -c.z > 0.0590 and abs(f.normal.y) < 0.9 and c.x < -0.0085 + 0.0172 * (0.1020 + c.z) / 0.042:
+            f.material_index = p._slot("s6_tooth")
     for x, z in ((0.0128, -0.0470), (0.0112, -0.0585)):
         for s in (-1, 1):
             head(p, at(x, s * 0.0126, z, 0, 0 if s > 0 else 180), 0.0036, "s6_pin", s > 0)
@@ -564,9 +596,9 @@ def body(p, over=True):
             p.box("shadow", q @ at((k - 2.5) * 0.0120, 0, 0.0032), (0.0050, 0.0420, 0.0006))
     # Somebody's plate over a burn.
     q = slope(FRONT, -0.0900, 1, 0.45)
-    pierced(p, "s6_oxide", Matrix.Translation(q.to_3x3() @ Vector((0, 0.0016, 0))) @ q @ at(0, 0, 0, 4, 90), [(-0.0200, -0.0260), (0.0190, -0.0260), (0.0210, 0.0120), (0.0120, 0.0260), (-0.0200, 0.0260)], [], 0.0026, 0.0 if p.far else 0.0006, "s6_oxide")
+    pierced(p, "s6_oxide", Matrix.Translation(q.to_3x3() @ Vector((0, 0.0002, 0))) @ q @ at(0, 0, 0, 4, 90), [(-0.0200, -0.0260), (0.0190, -0.0260), (0.0210, 0.0120), (0.0120, 0.0260), (-0.0200, 0.0260)], [], 0.0026, 0.0 if p.far else 0.0006, "s6_oxide")
     for a, b in ((-0.0150, -0.0200), (0.0140, -0.0200), (-0.0150, 0.0200), (0.0110, 0.0170)):
-        head(p, q @ at(0, 0.0028, 0, 4) @ at(a, 0, -b), 0.0032, "s6_steel")
+        head(p, q @ at(0, 0.0014, 0, 4) @ at(a, 0, -b), 0.0032, "s6_steel")
     # The gutter: a floor, a block at either end that everything goes into, three lines and a bright pipe, straps over them.
     p.box("s6_cast", at(0, 0.0700, 0.0450), (0.1060, 0.0060, 0.2100))
     for z in (-0.0660, 0.1430):
@@ -584,9 +616,9 @@ def body(p, over=True):
     # Where the head sits, right under the player's eye: a deck, a turning ring, its bolts, a race with a wiper, and what comes up through it.
     cut(p, "s6_cast", at(0, 0.0270, -0.1620, 0, -90), [(-0.0790, 0.0800), (0.0790, 0.0800), (0.0900, 0.0400), (0.0900, -0.0900), (-0.0900, -0.0900), (-0.0900, 0.0400)], [], 0.0060, 0.0010)
     w = at(0, NECK[1] - 0.0240, NECK[2])
-    p.lathe("s6_cast", w, [(0.0675, -0.0080), (0.0675, 0.0070), (0.0655, 0.0095), (0.0535, 0.0095), (0.0520, 0.0070)], 26)
-    p.lathe("s6_rod", w, [(0.0500, 0.0070), (0.0495, 0.0130), (0.0480, 0.0148), (0.0405, 0.0148), (0.0390, 0.0130)], 26)
-    p.lathe("s6_rubber", w, [(0.0392, 0.0100), (0.0365, 0.0115), (0.0350, 0.0040), (0, 0.0040)], 18)
+    p.lathe("s6_cast", w, [(0.0675, -0.0080), (0.0675, 0.0070), (0.0655, 0.0095), (0.0535, 0.0095), (0.0520, 0.0070)], 28)
+    p.lathe("s6_rod", w, [(0.0500, 0.0070), (0.0495, 0.0130), (0.0480, 0.0148), (0.0405, 0.0148), (0.0390, 0.0130)], 28)
+    p.lathe("s6_rubber", w, [(0.0392, 0.0100), (0.0365, 0.0115), (0.0350, 0.0040), (0, 0.0040)], 20)
     heads(p, w @ at(0, 0.0095, 0), 0.0596, 9, 0.0042, 0.31, (6,))
     p.lathe("s6_bronze", w, [(0.0150, 0.0040), (0.0150, 0.0100), (0.0120, 0.0120), (0.0080, 0.0120), (0.0070, 0.0050), (0, 0.0050)], 12)
     # The belly: a plate, and two flasks of cutting gas strapped along it, each with its valve and its line to the torch.
@@ -639,7 +671,7 @@ def winch(p):
     """Behind: thirty metres of line on a drum between two cheeks, a bar over it, and its end through the rollers to a hook made fast under the tail."""
     y0, z0 = 0.0340, 0.2060
     w = at(0, y0, z0, 0, 0, 90)
-    p.lathe("s6_steel", w, [(0.0430, -0.0530), (0.0430, 0.0530)], 16)
+    p.lathe("s6_steel", w, [(0.0430, -0.0545), (0.0430, 0.0545)], 16)
     turns, n, r, x0 = 17, 20, 0.0455, 0.0478
     if p.far:
         p.lathe("s6_wire", w, [(0.0430, -0.0500), (0.0480, -0.0480), (0.0480, 0.0480), (0.0430, 0.0500)], 16)
@@ -651,7 +683,7 @@ def winch(p):
             a, ring = k * math.tau / n - 0.9, []
             for j in range(turns * 2 + 1):
                 x = -x0 + step * (j / 2 + k / n) + 0.0006 * noise.noise(Vector((j * 0.7, 1.0, math.sin(a))))
-                q = (r + 0.0028 + 0.0012 * noise.noise(Vector((x * 60, math.cos(a), math.sin(a))))) if j % 2 else r - 0.0018
+                q = (r + 0.0030 + 0.0009 * noise.noise(Vector((x * 60, math.cos(a), math.sin(a))))) if j % 2 else r + 0.0008
                 ring.append(Vector((min(x, x0 + 0.004), y0 + q * math.sin(a), z0 + q * math.cos(a))))
             rings.append(ring)
         vs = [[p.bm.verts.new(q) for q in ring] for ring in rings]
@@ -688,7 +720,8 @@ def winch(p):
     w = at(-0.0660, y0, z0, 0, 0, 90)
     p.lathe("s6_steel", w, [(0.0380, 0), (0.0380, 0.0090), (0.0360, 0.0105), (0.0140, 0.0105), (0.0140, 0.0180), (0, 0.0180)], 20)
     p.box("s6_oxide", at(-0.0860, y0 + 0.0220, z0 + 0.0060, 0, 14), (0.0050, 0.0560, 0.0120), 0.0014)
-    p.lathe("s6_rubber", at(-0.0860, y0 + 0.0480, z0 + 0.0125, 0, 14), [(0.0080, -0.0080), (0.0090, 0), (0.0080, 0.0080), (0, 0.0090)], 8)
+    if not p.far:
+        p.lathe("s6_rubber", at(-0.0860, y0 + 0.0480, z0 + 0.0125, 0, 14), [(0.0080, -0.0080), (0.0090, 0), (0.0080, 0.0080), (0, 0.0090)], 8)
     # The rollers it comes out through, and what its hook is made fast to.
     for s in (-1, 1):
         p.lathe("s6_rod", at(s * 0.0125, -0.0100, 0.2660), [(0, -0.0200), (0.0060, -0.0200), (0.0060, 0.0200), (0, 0.0200)], 9)
@@ -739,15 +772,12 @@ def head_(p):
         p.box("s6_cast", at(c.x, c.y + d, c.z - 0.0040), (0.0290, 0.0018, 0.0090))
     for x, y in ((0.0590, 0.0210), (-0.0250, 0.0220), (0.0590, -0.0210), (-0.0240, -0.0220), (0.0080, -0.0225)):
         head(p, at(x, H + y, -0.0806, 0, -90), 0.0022)
-    # The cover, and its peak over the glass; a plate where something came down on it once.
+    # The cover, and its peak over the glass.
     folded(p, "s6_yellow", [(z, arched(h, t, low, 0.0230, 0.0170)) for z, h, t, low in ((-0.1010, 0.0730, 0.0840, 0.0600), (-0.0830, 0.0755, 0.0850, 0.0480), (0.0000, 0.0770, 0.0860, 0.0470), (0.0420, 0.0670, 0.0820, 0.0500), (0.0700, 0.0500, 0.0720, 0.0560))], 0.0024)
     for s in (-1, 1):
         for z, half in ((-0.0700, 0.0757), (0.0240, 0.0713)):
             p.box("s6_steel", at(s * (half - 0.0080), 0.0560, z), (0.0100, 0.0100, 0.0100))
             head(p, at(s * half, 0.0560, z, 0, 0, -90 * s), 0.0035, "s6_bright", True)
-    pierced(p, "s6_oxide", at(0.0100, 0.0874, -0.0240, 6, -90), [(-0.0300, -0.0230), (0.0260, -0.0230), (0.0300, 0.0130), (0.0080, 0.0230), (-0.0300, 0.0200)], [], 0.0026, 0.0 if p.far else 0.0006, "s6_oxide")
-    for x, z in ((-0.0140, -0.0060), (0.0310, -0.0100), (-0.0150, -0.0390), (0.0140, -0.0430)):
-        head(p, at(x, 0.0887, z), 0.0030, "s6_steel")
     # Behind: fins, and the cable that goes down through the neck with a turn to spare.
     for k in range(0 if p.far else 6):
         p.box("s6_cast", at(-0.0300 + k * 0.0090, H, 0.0700), (0.0026, 0.0340, 0.0140))
@@ -772,9 +802,9 @@ def upper(k):
     top = lambda x, z, turn=0.0: at(x, 0.0600, z, 0, -90) @ at(0, 0, 0, 0, 0, turn)  # its +y is ahead, down the leg
     if "leg1" in fit.MARKS:
         on = {"on": under, "lift": 0.0004, "deep": 0.05}
-        reads(p, top(0, -0.1130 - 0.0040 * (k % 3), 180 + (2, -3, 1, 5, -2, 3)[k]), f"leg{k + 1}", 0.0380, (3, 3), odd, **on)
-        # The knee's end, that is pushed through holes: all of them there, none in the same way.
-        name, x, z, turn, high = (("bare_a", 0.0080, -0.2120, 80, 0.0560), ("bare_b", -0.0160, -0.2220, 95, 0.0440), ("scrape_a", 0.0000, -0.2300, 0, 0.0220), ("bare_b", 0.0140, -0.2060, 60, 0.0620), ("bare_a", -0.0100, -0.2240, 110, 0.0420), ("bare_c", 0.0000, -0.2140, 90, 0.0520))[k]
+        reads(p, top(0, -0.1130 - 0.0040 * (k % 3), 180 + (2, -3, 1, 5, -2, 3)[k]), f"leg{k + 1}", 0.0460, (3, 3), odd, **on)
+        # The knee's end, that is pushed through holes: rubbed bare there and nowhere else, all the scratches down the leg, none in the same way.
+        name, x, z, turn, high = (("bare_a", 0.0120, -0.2330, 84, 0.0420), ("bare_b", -0.0100, -0.2370, 97, 0.0560), ("bare_c", 0.0000, -0.2300, 92, 0.0360), ("bare_b", 0.0160, -0.2300, 86, 0.0480), ("bare_a", -0.0140, -0.2380, 95, 0.0600), ("bare_c", 0.0080, -0.2360, 88, 0.0500))[k]
         over_it(p, top(x, z, turn), name, high, (7, 6), back=k in (2, 4), **on)
         side, z, y, high, name = ((1, -0.1600, 0.0100, 0.0220, "scrape_a"), (-1, -0.1200, 0.0120, 0.0300, "bare_c"), (1, -0.1000, 0.0100, 0.0260, "bare_a"), (1, -0.1800, 0.0140, 0.0200, "scrape_b"), (-1, -0.1500, 0.0080, 0.0260, "scrape_a"), (1, -0.1250, 0.0120, 0.0240, "bare_b"))[k]
         over_it(p, at(side * 0.0600, y, z, 90 * side), name, high, (7, 3), back=k > 2, **on)
@@ -802,10 +832,15 @@ def lower(k):
             over_it(p, at(side * 0.0600, 0.0130, -0.1900 + 0.0040 * k, 90 * side, 0, 90 * side), "mud", 0.0420, (3, 5), back=(side > 0) == (k % 3 == 0), **on)
         if k in (0, 1):  # beside the lamps, where the player looks: what each switches
             reads(p, at(0.0090, -0.0600, -0.1620, 0, 90) @ at(0, 0, 0, 0, 0, 90), "coil", 0.0090, (2, 1), odd, **on)
+    if k in (1, 4):  # one of its lamps has been out for years
+        p.box("s6_eye", at(0, -0.0240, -0.1620, 0, 90) @ at(-0.0060, 0.0118 if k == 1 else 0, 0.0074), (0.0072, 0.0084, 0.0012))
     if k in (2, 5):  # bound, where the cover split
         for j, z in enumerate((-0.1200, -0.1310, -0.1425) if k == 2 else (-0.0900, -0.1010)):
-            rows = [arched(0.0350 + 0.0006 * j, 0.0390 + 0.0005 * j, -0.0250, 0.0150, 0.0140) for _ in range(3)]
-            skin(p, "s6_tape", [[Vector((x, y, z + d + 0.05 * x * (1 if j % 2 else -1))) for x, y in r] for d, r in zip((0.0070, 0.0, -0.0070), rows)], ends=False)
+            rows = [arched(0.0355 + 0.0006 * j + h, 0.0395 + 0.0005 * j + h, -0.0250, 0.0150, 0.0140) for h in (-0.0014, 0, 0, -0.0014)]
+            skin(p, "s6_tape", [[Vector((x, y, z + d + 0.05 * x * (1 if j % 2 else -1))) for x, y in r] for d, r in zip((0.0072, 0.0068, -0.0068, -0.0072), rows)], ends=False)
+        z, j = (-0.1200, 1) if k == 2 else (-0.0900, 1)  # drawn tight through a buckle, its end left over
+        p.box("s6_bright", at(0.0368, 0.0060, z + 0.0018), (0.0040, 0.0150, 0.0170), 0.0010)
+        p.box("s6_tape", at(0.0382, -0.0070, z + 0.0016, 0, 0, -7), (0.0016, 0.0240, 0.0120))
     return p
 
 
@@ -835,10 +870,14 @@ def graft(p, draw, where):
 
 
 def stump(p):
-    """Where a leg was: the pin sheared, and what ran down it torn off and hanging."""
-    p.lathe("s6_steel", at(0, -0.0370, 0), [(0.0130, 0), (0.0130, 0.0140), (0.0090, 0.0190), (0, 0.0170)], 10)
-    p.lathe("s6_steel", at(0, 0.0370, 0, 0, 180), [(0.0130, 0), (0.0130, 0.0060), (0, 0.0080)], 10)
-    for (a, b, c, d), r in (((( -0.012, 0.012, 0.040), (0.002, 0.016, 0.006), (0.010, 0.004, -0.034), (0.022, -0.016, -0.060)), 0.0048), (((0.010, 0.004, 0.040), (0.012, 0.000, 0.004), (-0.004, -0.008, -0.030), (-0.016, 0.002, -0.050)), 0.0040), (((0.000, -0.014, 0.040), (0.004, -0.018, 0.000), (0.010, -0.026, -0.024), (0.004, -0.040, -0.036)), 0.0036)):
+    """Where a leg was: two empty rings with the ends of a sheared pin in them, and what ran down it torn out of its gland and hanging."""
+    for s in (-1, 1):
+        w = at(0, 0.0398 * s, 0, 0, 0 if s < 0 else 180)
+        p.lathe("s6_steel", w, [(0.0300, -0.0010), (0.0300, 0.0070), (0.0215, 0.0070), (0.0205, -0.0005)], 14)
+        p.lathe("s6_cast", w, [(0.0130, -0.0010), (0.0130, 0.0150 if s < 0 else 0.0060), (0.0080, 0.0200 if s < 0 else 0.0080), (0, 0.0170 if s < 0 else 0.0050)], 10)
+    p.box("s6_cast", at(0.0020, 0, 0.0330), (0.0400, 0.0440, 0.0160))
+    p.lathe("s6_steel", at(0.0020, 0.0020, 0.0260, 0, -90), [(0.0170, 0), (0.0170, 0.0080), (0.0130, 0.0090)], 10)
+    for (a, b, c, d), r in (((( -0.005, 0.008, 0.026), (-0.006, 0.010, 0.000), (0.014, 0.010, -0.048), (0.040, -0.006, -0.100)), 0.0050), (((0.009, 0.004, 0.026), (0.012, 0.002, 0.000), (-0.008, -0.002, -0.042), (-0.034, 0.018, -0.084)), 0.0042), (((0.002, -0.006, 0.026), (0.002, -0.012, 0.000), (0.004, -0.024, -0.032), (-0.006, -0.040, -0.054)), 0.0040)):
         line = curve([a, b, c, d], 0.022)
         rings, side = [], None
         for k, q in enumerate(line):
@@ -846,13 +885,13 @@ def stump(p):
             side = way.orthogonal() if side is None else side
             side = (side - way * side.dot(way)).normalized()
             rings.append([q + (side * math.cos(t * math.tau / 5) + way.cross(side) * math.sin(t * math.tau / 5)) * r for t in range(5)])
-        skin(p, "s6_hose", rings)
+        skin(p, "s6_copper" if r == 0.0042 else "s6_hose", rings)
         way = (line[-1] - line[-2]).normalized()
         side = way.orthogonal().normalized()
         for t in range(5):  # the copper in it, pulled out and spread
             o = side * math.cos(t * 1.256) + way.cross(side) * math.sin(t * 1.256)
             u = way.cross(o)
-            tip = line[-1] + way * (0.0120 + 0.0030 * (t % 3)) + o * (0.0060 + 0.0020 * (t % 2))
+            tip = line[-1] + way * (0.0170 + 0.0040 * (t % 3)) + o * (0.0070 + 0.0030 * (t % 2))
             foot_ = line[-1] - way * 0.001 + o * r * 0.45
             skin(p, "s6_copper", [[foot_ + u * 0.0011, foot_ - u * 0.0011, foot_ + o * 0.0014], [tip + u * 0.0005, tip - u * 0.0005, tip + o * 0.0006]])
 
@@ -867,7 +906,8 @@ def husk():
     for s, open_ in ((1, 34), (-1, 6)):
         graft(p, jaw, lie @ at(s * JAWS[0], *JAWS[1:]) @ Matrix.Diagonal((s, 1, 1, 1)) @ at(yaw=-open_))
     # Swing of the hip from straight out, thigh, knee, ankle: degrees. Dead legs draw in like a spider's.
-    pose = {(0, 1): (34, -58, -137, 40), (0, -1): (22, -70, -130, 15), (1, 1): (-4, -62, -141, 30), (1, -1): None, (2, 1): (-34, -68, -124, 35), (2, -1): (-26, -44, -148, 10)}
+    # Drawn in, but no iron through another's: found by trying (they went through each other as first drawn).
+    pose = {(0, 1): (45, -64, -134, -10), (0, -1): (29, -76, -108, 5), (1, 1): (12, -69, -129, 80), (1, -1): None, (2, 1): (-18, -82, -102, 18), (2, -1): (-18, -44, -143, 60)}
     for (row, s), bent in pose.items():
         root = lie @ Matrix.Diagonal((s, 1, 1, 1)) @ at(*HIPS[row])
         if bent is None:
@@ -903,51 +943,20 @@ def husk():
 
 
 def settle_dust(p):
-    """A hundred years of it, on whatever looked up while it lay there and had nothing over it; it is still there when it is picked up."""
+    """A hundred years of it. A film on all that looks up is the paint's own doing, by how steep it is and how near a corner; where most of it lay, on
+    the broadest things that had nothing over them, there are drifts besides."""
     p.bm.normal_update()
-    tree, slot, laid = BVHTree.FromBMesh(p.bm), p._slot("mark"), p.bm.faces.layers.int["laid"]
-    u0, v0, u1, v1, _ = fit.MARKS["dust"]
-    closed, seen_ = {f: to for f, to in p.inward}, set()
-    sky = [Vector(d).normalized() for d in ((0, 1, 0), (0.45, 1, 0.1), (-0.40, 1, 0.25), (0.05, 1, -0.45))]
-
-    def out_of(f):
-        n = f.normal.copy()
-        if f in closed and n.dot(closed[f] - f.calc_center_median()) < 0:
-            n = -n
-        return n if n.y > 0 else -n
-    for first in list(p.bm.faces):
-        if first in seen_ or first.material_index == slot:
-            continue
-        part, todo, n = [], [first], out_of(first)  # all that lies in one plane is dusty together or not at all
-        seen_.add(first)
-        while todo:
-            f = todo.pop()
-            part.append(f)
-            for e in f.edges:
-                for o in e.link_faces:
-                    if o not in seen_ and o.material_index != slot and out_of(o).dot(n) > 0.985:
-                        seen_.add(o)
-                        todo.append(o)
-        size = sum(f.calc_area() for f in part)
-        if n.y < 0.60 or size < 4e-5:
-            continue
-        clear = 0.0
-        for f in part:
-            for l in f.loops:
-                c = l.vert.co.lerp(f.calc_center_median(), 0.45) + n * 0.0012
-                clear += f.calc_area() / len(f.loops) * sum(tree.ray_cast(c, d, 0.14)[0] is None for d in sky) / 4
-        if clear < size * 0.45:
-            continue
-        kept = {}
-        for f in part:
-            for v in f.verts:
-                kept.setdefault(v, p.bm.verts.new(v.co + n * 0.0007) if v not in kept else None)
-            g = p.bm.faces.new([kept[v] for v in f.verts])
-            g.material_index, g.smooth, g[laid] = slot, True, 1
-            p.inward.append((g, g.calc_center_median() + n))
-            for l in g.loops:
-                u, v = (l.vert.co.x + 0.40) / 0.80, (l.vert.co.z + 0.40) / 0.80
-                l[p.marked].uv = (u0 + (u1 - u0) * min(max(u, 0), 1), v0 + (v1 - v0) * min(max(v, 0), 1))
+    tree, broad = BVHTree.FromBMesh(p.bm), []
+    for f in p.bm.faces:
+        n, c = f.normal if f.normal.y > 0 else -f.normal, f.calc_center_median()
+        if n.y > 0.86 and p.mats[f.material_index] in ("c2_green", "c2_cast", "c2_steel") and tree.ray_cast(c + n * 0.002, Vector((0, 1, 0)), 0.3)[0] is None:
+            broad.append((f.calc_area(), c))
+    broad.sort(key=lambda q: -q[0])
+    laid = []
+    for size, c in broad:
+        if len(laid) < 6 and all((c - o).length > 0.085 for o in laid):
+            laid.append(c)
+            over_it(p, at(c.x, c.y + 0.0200, c.z, 0, -90) @ at(0, 0, 0, 0, 0, 47 * len(laid)), "dust", min(0.17, max(0.10, math.sqrt(size) * 1.8)), (6, 6), 0.0006, 0.06, back=len(laid) % 2 == 0)
 
 
 def made(name, draw):
@@ -973,7 +982,7 @@ def hull():
         over_it(p, at(-0.1800, 0.0540, 0.0960, -90), "scrape_b", 0.0150, (6, 2), 0.0004, 0.05)
         # Where it squeezes under things: the crowns of the covers; where a line and a hook have lain across them; what ran from the straps.
         up = lambda x, z, turn=0.0: at(x, 0.1400, z, 0, -90) @ at(0, 0, 0, 0, 0, turn)
-        for x, z, turn, name, high, back in ((0.0960, -0.0640, 90, "bare_a", 0.0360, False), (-0.0980, 0.0100, 80, "bare_b", 0.0420, False), (0.1000, 0.0700, 96, "scrape_a", 0.0260, True), (-0.0960, -0.0900, 75, "bare_c", 0.0400, True), (0.0880, 0.0200, 20, "bare_c", 0.0300, False), (-0.1000, 0.1280, 88, "bare_a", 0.0320, True)):
+        for x, z, turn, name, high, back in ((0.1020, -0.0600, 84, "bare_a", 0.0360, False), (-0.1060, -0.0330, 95, "bare_b", 0.0400, False), (0.1000, 0.0700, 96, "scrape_a", 0.0260, True), (-0.1000, 0.1420, 88, "bare_c", 0.0420, True)):
             over_it(p, up(x, z, turn), name, high, (7, 5), 0.0005, 0.16, back=back)
         for s, x, z in ((1, 0.1280, 0.0900), (-1, 0.1280, -0.0080)):
             over_it(p, at(s * 0.1500, 0.1000, z, 90 * s, -45), "ran", 0.0520, (4, 4), 0.0005, 0.10, back=s < 0)
@@ -1044,11 +1053,12 @@ def leg(k, to=None):
     out, root, knee = best
     hinge = (a - knee).cross(knee - root).normalized()
     own, up = Matrix.Diagonal((s, 1, 1, 1)), Vector((0, 1, 0))
+    foot_ = own @ at(yaw=(0, 120, -60, 180, 60, -120)[k])  # as mill/climber_model.gd turns them
     U, L = along(root, knee, hinge), along(knee, a, hinge)
     A, B = U @ Vector(RAM_TOP), L @ Vector(RAM_FOOT)
     turned = Matrix((up.cross(-out), up, -out)).transposed().to_4x4()
     w = Matrix.Translation(lift)
-    return [("S6_Hip", w @ Matrix.Translation(h) @ turned @ own), ("S6_Thigh", w @ U @ own), (f"S6_Upper{k}", w @ U @ own), ("S6_Shin", w @ L @ own), (f"S6_Lower{k}", w @ L @ own), ("S6_Foot", w @ Matrix.Translation(a) @ turned @ own),
+    return [("S6_Hip", w @ Matrix.Translation(h) @ turned @ own), ("S6_Thigh", w @ U @ own), (f"S6_Upper{k}", w @ U @ own), ("S6_Shin", w @ L @ own), (f"S6_Lower{k}", w @ L @ own), ("S6_Foot", w @ Matrix.Translation(a) @ turned @ foot_),
             ("S6_Cyl", w @ along(A, B, hinge) @ own), ("S6_Rod", w @ along(B, A, hinge) @ own)]
 
 
