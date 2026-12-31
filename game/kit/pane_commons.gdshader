@@ -68,7 +68,7 @@ void fragment() {
 		float haze = 0.0025 + 0.004 * patchy + 0.026 * exp(-at.y / 0.07) * patchy * smoothstep(0.3, 0.8, cloud(vec2(at.x * 0.9, off.x * 30.0)));
 		for (int k = 0; k < 2; k++) { float cell = k == 0 ? 0.055 : 0.017; vec2 g = at / cell + off * 91.0; vec2 c = floor(g); float much = dice(c + float(k) * 9.0); float r = cell * (0.012 + 0.085 * pow(much, 7.0)); vec2 m = c + 0.2 + 0.6 * vec2(dice(c + 1.7), dice(c + 9.1)); float d = length(g - m) * cell; float soft = max(px, 0.0002);
 			pit_ += clamp(0.5 - (d - r) / soft, 0.0, 1.0) * min(1.0, r * r * 3.0 / (soft * soft)) * step(0.35, much) * (0.5 + 1.0 * dice(c + 5.5)); }
-		dust = haze + clamp(pit_, 0.0, 1.0) * 0.035;
+		dust = haze + clamp(pit_, 0.0, 1.0) * 0.004;
 	}
 	float cover = clamp(dust + grease + 0.012 + (kind < 1.5 ? turned * 0.5 : 0.0), 0.02, 0.95); float lies = clamp(dust + grease * 0.8, 0.0, 0.95); dust_ = lies / cover;
 	ALBEDO = DUST * lies / cover; ALPHA = cover; EMISSION = shown / cover;
@@ -78,6 +78,6 @@ void fragment() {
 
 // The sun stands behind it. Dust lets it through, most of it straight on; a pit throws it every way. (It was a bright spark once, and against black every one of them read as a star, before the planet too.)
 void light() {
-	if (LIGHT_IS_DIRECTIONAL) { float on = clamp(dot(VIEW, -LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (0.05 + 0.50 * pow(on, 8.0) + film_ * (0.25 * pow(on, 24.0) + 1.6 * pow(on, 160.0)) + pit_ * (0.25 * pow(on, 16.0) + 2.0 * pow(on, 90.0))) / PI; }
+	if (LIGHT_IS_DIRECTIONAL) { float on = clamp(dot(VIEW, -LIGHT), 0.0, 1.0); DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (0.05 + 0.50 * pow(on, 8.0) + film_ * (4.0 * pow(on, 12.0) + 40.0 * pow(on, 60.0)) + pit_ * 0.6 * pow(on, 500.0)) / PI; }
 	else DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) / PI;
 }

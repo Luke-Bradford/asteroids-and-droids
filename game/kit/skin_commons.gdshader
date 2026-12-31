@@ -75,13 +75,13 @@ void fragment() {
 
 	// How far the seal is walked through. It goes slowly, and last out of what the trowel left hollow.
 	float rub = t.r + ((mid - 0.5) * 0.02 + (small - 0.5) * 0.12 + (fine.b - 0.5) * 0.08 + (a.b - 0.5) * 0.14) * smoothstep(0.02, 0.4, t.r) + 0.14 * smoothstep(0.03, 0.0, min(abs(d_x), abs(d_z)));
-	float through = smoothstep(0.10, 0.46, rub); float dull = through;
+	float through = smoothstep(0.04, 0.46, rub); float dull = through;
 	float own_p = mix(1.0, mix(0.84, 1.16, pl), has) * mix(0.93, 1.07, lot); vec3 hue = mix(vec3(1.0), mix(vec3(1.035, 1.0, 0.95), vec3(0.97, 1.0, 1.045), pl2), has); // no two pans out of one tub
 	vec3 col = sealed * own_p * hue; col *= mix(1.0, 0.80, inside);
-	float r = 0.34 + (a.g - 0.5) * 0.30 + (pl2 - 0.5) * 0.12 * has;
+	float r = 0.54 + (a.g - 0.5) * 0.30 + (pl2 - 0.5) * 0.12 * has;
 	float sun = t.a * (1.0 - 0.55 * inside); col = mix(col, bleached * own_p * hue, sun * 0.85); r = mix(r, 0.62 + (a.g - 0.5) * 0.30, sun * 0.8);
 	col = mix(col, worn * mix(1.0, own_p, 0.6) * mix(1.0, 0.82, inside), through * 0.80); r = mix(r, 0.80, through);
-	col = mix(col, bleached * vec3(0.94, 0.98, 1.0) * mix(0.96, 1.08, pl), fresh * 0.55); r = mix(r, 0.30, fresh * 0.6);
+	col = mix(col, bleached * vec3(0.94, 0.98, 1.0) * mix(0.96, 1.08, pl), fresh * 0.55); r = mix(r, 0.46, fresh * 0.6);
 	col *= max(mix(1.0, tone, mix(1.0, 1.18, max(sun, through))), 0.25);
 	float verge = smoothstep(0.01, 0.12, t.r) * smoothstep(0.50, 0.12, t.r); col *= 1.0 - 0.06 * verge * grit; // what feet carried out of a lane they left along either side of it
 	// What a rug, a table, the feet of a seat kept from feet and from the sun: dark, shining still, and a line of dirt that no broom got out of its edge.

@@ -300,12 +300,12 @@ def left_wall(p, kind, seed):
 # What a hundred years did to each of the six bays with windows. How far up the vault: 5.2 to 8 is over the gallery's wall, 11.5 to 15.2 cloth, 15.2 to 22.6 the pale panels,
 # 24.4 the crown, and from there down the other side to the glass at 35.4. Panels are counted from forward.
 BAYS_OWN = {
-    "ShellOpen": [("paint", 9, 1, "crew_grey"), ("none", 18, 0), ("damp", 27.6, -0.9, 1.5, 8, "damp1"), ("says", 33.6, 1.30, 0.30, 90, "c3")],
-    "ShellWindow": [("lid", 24.4), ("paint", 28.2, 1, "crew_cream"), ("vent", 18, -1.1, 0.52, 0.74), ("damp", 16.4, 0.7, 1.2, 90, "damp2"), ("hard", 12.4, "crew_grey", 3), ("hard", 6.0, "crew_grey", 2), ("says", 33.6, 1.30, 0.30, 90, "c4")],
-    "ShellWindowB": [("hung", 19.8, 1, 50), ("hard", 14.2, "crew_cream", 3), ("paint", 14.2, 0, "crew_grey"), ("paint", 8.8, 0, "crew_grey"), ("none", 18, 0), ("vent", 26.6, 0.4, 0.74, 0.30), ("damp", 31.0, -1.2, 1.0, 200, "damp2"), ("says", 33.6, 1.30, 0.30, 90, "c5")],
-    "ShellWindowC": [("hard", 12.4, "crew_cream", 2), ("hard", 14.2, "crew_grey", 3), ("gone", 14.2, 2), ("hard", 7.2, "crew_slate", 2), ("hard", 23.1, "crew_grey", 2), ("paint", 16.1, 0, "primer"), ("vent", 21.6, 1.2, 0.52, 0.52), ("none", 18, 0), ("damp", 26.6, 0.6, 1.9, 60, "damp1"), ("says", 33.6, 1.30, 0.30, 90, "c6")],
-    "ShellWindowD": [("gone", 26.9, 0), ("paint", 30.6, 2, "crew_cream"), ("paint", 30.6, 1, "crew_cream"), ("hard", 14.2, "crew_slate", 2), ("paint", 14.2, 1, "crew_cream"), ("paint", 10.6, 2, "primer"), ("damp", 19.6, 1.3, 1.4, 150, "damp2"), ("says", 33.6, 1.30, 0.30, 90, "c7")],
-    "ShellWindowE": [("lid", 24.4), ("hard", 12.4, "crew_grey", 2), ("paint", 12.4, 0, "crew_cream"), ("hard", 14.2, "crew_grey", 3), ("vent", 14.2, 0.3, 0.52, 0.52), ("paint", 8.8, 1, "crew_slate"), ("hard", 25.6, "crew_cream", 2), ("none", 18, 0), ("vent", 16.2, -0.7, 0.74, 0.52), ("paint", 21.6, 1, "crew_slate"), ("damp", 29.3, -0.2, 1.7, 0, "damp1"), ("says", 33.6, 1.30, 0.30, 90, "c8")],
+    "ShellOpen": [("paint", 9, 1, "crew_grey"), ("none", 18, 0), ("damp", 27.6, -0.9, 1.5, 8, "damp1"), ("says", 33.75, 1.25, 0.46, 90, "bay3")],
+    "ShellWindow": [("lid", 24.4), ("paint", 28.2, 1, "crew_cream"), ("vent", 18, -1.1, 0.52, 0.74), ("damp", 16.4, 0.7, 1.2, 90, "damp2"), ("hard", 12.4, "crew_grey", 3), ("hard", 6.0, "crew_grey", 2), ("says", 33.75, 1.25, 0.46, 90, "bay4")],
+    "ShellWindowB": [("hung", 19.8, 1, 50), ("hard", 14.2, "crew_cream", 3), ("paint", 14.2, 0, "crew_grey"), ("paint", 8.8, 0, "crew_grey"), ("none", 18, 0), ("vent", 26.6, 0.4, 0.74, 0.30), ("damp", 31.0, -1.2, 1.0, 200, "damp2"), ("says", 33.75, 1.25, 0.46, 90, "bay5")],
+    "ShellWindowC": [("hard", 12.4, "crew_cream", 2), ("hard", 14.2, "crew_grey", 3), ("gone", 14.2, 2), ("hard", 7.2, "crew_slate", 2), ("hard", 23.1, "crew_grey", 2), ("paint", 16.1, 0, "primer"), ("vent", 21.6, 1.2, 0.52, 0.52), ("none", 18, 0), ("damp", 26.6, 0.6, 1.9, 60, "damp1"), ("says", 33.75, 1.25, 0.46, 90, "bay6")],
+    "ShellWindowD": [("gone", 26.9, 0), ("paint", 30.6, 2, "crew_cream"), ("paint", 30.6, 1, "crew_cream"), ("hard", 14.2, "crew_slate", 2), ("paint", 14.2, 1, "crew_cream"), ("paint", 10.6, 2, "primer"), ("damp", 19.6, 1.3, 1.4, 150, "damp2"), ("says", 33.75, 1.25, 0.46, 90, "bay7")],
+    "ShellWindowE": [("lid", 24.4), ("hard", 12.4, "crew_grey", 2), ("paint", 12.4, 0, "crew_cream"), ("hard", 14.2, "crew_grey", 3), ("vent", 14.2, 0.3, 0.52, 0.52), ("paint", 8.8, 1, "crew_slate"), ("hard", 25.6, "crew_cream", 2), ("none", 18, 0), ("vent", 16.2, -0.7, 0.74, 0.52), ("paint", 21.6, 1, "crew_slate"), ("damp", 29.3, -0.2, 1.7, 0, "damp1"), ("says", 33.75, 1.25, 0.46, 90, "bay8")],
 }
 
 
@@ -682,11 +682,13 @@ def creeper():
         soft = line
         for _ in range(3):  # no stem turns a corner: cut its corners, and cut them again
             soft = [soft[0], *(v for m, n in zip(soft, soft[1:]) for v in (m.lerp(n, 0.25), m.lerp(n, 0.75))), soft[-1]]
+        wide = q.uniform(0.004, 0.011)
+        for m in soft[4 * 8:]:  # it lies on the floor and not in it: two faces in one plane flicker
+            m.y = max(m.y, wide + 0.005)
         thin = [soft[0]]
         for m, n in zip(soft[1:], soft[2:]):  # and where it runs straight a few points will do
             if (m - thin[-1]).angle(n - m, 0.0) > 0.13 or (m - thin[-1]).length > 0.30:
                 thin.append(m)
-        wide = q.uniform(0.004, 0.011)
         p.pipe("bark", [*thin, soft[-1]], wide, 0, 5)
         # Every leaf sits on a stalk of its own that comes out of the stem, left and right by turns. On the floor most have sunk down flat.
         run, want, side, gone = 0.0, 0.05, 1, q.uniform(0.25, 0.60)
@@ -708,8 +710,8 @@ def creeper():
             up_ = q.uniform(0.0, 0.010) if low and q.random() < 0.62 else q.uniform(0.010, 0.034)
             base = n + out * wide * 0.7
             tip = n + out * long + Vector((0, up_, 0))
-            tip.y = max(tip.y, 0.004) if low else tip.y
-            ivy_leaf(p, base, tip, out, q.uniform(0.040, 0.085), q, "leaf" if q.random() < 0.70 else "bark" if q.random() < 0.7 else "straw", 0.0035 if low else None)
+            tip.y = max(tip.y, 0.007) if low else tip.y
+            ivy_leaf(p, base, tip, out, q.uniform(0.040, 0.085), q, "leaf" if q.random() < 0.70 else "bark" if q.random() < 0.7 else "straw", 0.006 if low else None)
     return p.done()
 
 

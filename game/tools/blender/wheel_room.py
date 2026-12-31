@@ -288,12 +288,12 @@ def bays(p, f):
 
 def lining(p, w, wide, high, seed):
     """Sheets on battens round the hole in the deck, from `w`, the middle of its foot: dark, so that whoever comes up is not dazzled. Each is held by
-    screws near its edges, with a gap to the next for the ship to work in. One of them came from somewhere else."""
-    p.box("primer", w @ at(0, high / 2, -0.008), (wide, high, 0.104), 0.004, "primer")
+    screws near its edges, with a gap to the next for the ship to work in."""
+    p.box("crew_slate", w @ at(0, high / 2, -0.008), (wide, high, 0.104), 0.004, "crew_slate")
     n, y1 = max(2, round(wide / 1.27)), 0.50
     for k in range(n):
         a, b = -wide / 2 + wide * k / n + 0.004, -wide / 2 + wide * (k + 1) / n - 0.004
-        for c, d, mat in ((0.004, y1 - 0.004, "crew_slate"), (y1 + 0.004, high - 0.004, "crew_grey" if (seed + k * 3) % 7 == 0 else "crew_slate")):
+        for c, d, mat in ((0.004, y1 - 0.004, "crew_slate"), (y1 + 0.004, high - 0.004, "crew_slate")):
             shell(p, mat, w @ at((a + b) / 2, (c + d) / 2, 0.052), (b - a, d - c, 0.016), 0.010, 0.002)
             for i in range(4):
                 for y in (c + 0.030, d - 0.030):
