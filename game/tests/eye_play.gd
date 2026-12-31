@@ -36,6 +36,7 @@ func written(a: Image) -> Dictionary:
 
 
 func _lens() -> void:
+	check(Settings.first(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU) == 0 and Settings.first(RenderingDevice.DEVICE_TYPE_CPU) == 0 and Settings.first(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU) == 2 and Settings.first(RenderingDevice.DEVICE_TYPE_OTHER) == 2, "a machine with no graphics card of its own begins on Low")
 	var f := ConfigFile.new(); var s := Settings.new(); s.controls.store(f); f.set_value("video", "eye", 7.0); s.read(f); check(s.eye == 1.0, "too much is all there is"); f.set_value("video", "eye", -3); s.read(f); check(s.eye == 0.0, "and too little none"); f.set_value("video", "eye", 0.25); s.read(f); check(s.eye == 0.25, "what lies between is kept")
 	await put(Vector3(-5.4, 8.05, 2.6)); await face(Vector3(-7.6, 8.4, 3.4)); g.hud.title = "THE WORDS\nare not what it sees"; g._title_left = 999.0; await idle(1.0)
 	check(g.eye.visible and g.eye.much == FULL, "it is there from the start"); check(g.eye.layer < g.hud.layer and (g.hud._ice.get_parent() as CanvasLayer).layer < g.eye.layer, "over the ice on the glass and under the words")

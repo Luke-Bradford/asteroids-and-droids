@@ -92,14 +92,14 @@ func setup() -> void:
 	DroidModel.ready_pieces(); _chance.seed = 41; _all.scale = Vector3.ONE * SIZE; add_child(_all)
 	for s: float in [-1.0, 1.0]:
 		var a := Arm.new(); a.side = s; a.shoulder = Vector3(s * 0.30, -0.31, 0.02); _arms.append(a); var l := "" if s > 0 else "L"; var names := {"upper": "M1_Arm" + l, "cyl": "M1_Cyl", "rod": "M1_Rod", "fore": "M1_Fore" + l, "ram1": "M1_Ram1", "ram2": "M1_Ram2", "ram3": "M1_Ram3", "collar": "M1_Collar" + l, "wrist": "M1_Wrist", "palm": "M1_Palm" + l}
-		for k in FINGERS: names["bone%d" % k] = "M1_Finger"; names["tip%d" % k] = "M1_Tip"
+		for k in FINGERS: names["bone%d" % k] = DroidModel.bone(k, false, s > 0); names["tip%d" % k] = DroidModel.bone(k, true, s > 0)
 		if s > 0: names["cutter"] = "M1_Cutter"
 		else: _worn_at = _all
-		for n: String in names: var m := DroidModel.piece(names[n], 0.25); m.layers = OWN; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _all.add_child(m); a.parts[n] = m
+		for n: String in names: var m := DroidModel.piece(names[n], 0.25); m.layers = OWN; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.set_instance_shader_parameter("which", float(absi(hash(n)) % 89) + s); _all.add_child(m); a.parts[n] = m
 		a.hose = MultiMesh.new(); a.hose.transform_format = MultiMesh.TRANSFORM_3D; a.hose.mesh = DroidModel._pieces["M1_Link"]; a.hose.instance_count = HOSE; a.hose.visible_instance_count = 0
-		var h := MultiMeshInstance3D.new(); h.multimesh = a.hose; h.material_override = Hall.paint("rubber", true, 0.25); h.layers = OWN; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; h.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8)); _all.add_child(h)
+		var h := MultiMeshInstance3D.new(); h.multimesh = a.hose; var rib := DroidModel.piece("M1_Link", 0.25); h.material_override = rib.get_surface_override_material(0); rib.free(); h.layers = OWN; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; h.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8)); _all.add_child(h)
 		_rest(a, 0); a.at = a.to; a.turn = a.to_turn; a.elbow = _outward(a)
-	var own := OmniLight3D.new(); own.position = Vector3(0.0, 0.15, -0.1); own.omni_range = 1.3; own.light_energy = 0.35; own.light_cull_mask = OWN; own.light_specular = 0.2; add_child(own)
+	var own := OmniLight3D.new(); own.position = Vector3(0.0, 0.15, -0.1); own.omni_range = 1.3; own.light_energy = 0.6; own.light_cull_mask = OWN; own.light_specular = 0.25; add_child(own)
 	var c := CylinderMesh.new(); c.top_radius = 0.0022; c.bottom_radius = 0.0022; c.height = 1.0; c.radial_segments = 6; beam.mesh = c; var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = Color(1.0, 0.78, 0.55) * 3.2; beam.material_override = mat; beam.visible = false; beam.top_level = true; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(beam)
 	add_child(sparks); sparks.setup()
 	_was = global_transform

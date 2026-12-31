@@ -96,6 +96,14 @@ func clad(piece: String, what: String) -> Material:
 	return of(now, _on[piece][0], _on[piece][1]) if now != "" else null
 
 
+## Is there such a skin?
+func knows(what: String) -> bool: return _paints.has(what)
+
+
+## One of its pieces, by another name as well.
+func also(name: String, piece: String) -> void: pieces[name] = pieces[piece]; _on[name] = _on[piece]
+
+
 func of(what: String, page: String, across: float) -> Material:
 	var key := what + "/" + page
 	if _made.has(key): return _made[key]

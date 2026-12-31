@@ -20,11 +20,12 @@ def round_about(ob, many=64):
 LEAN = 1.0  # how far a head may be from the nearest of the places it is said to be
 
 
-def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near=0.0, backs=True):
+def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near=0.0, backs=True, big=0.02):
     """Drop from `obs` every face that none of `eyes` (places a head can be, in Blender's axes) has a clear line to. `also`: other objects that stand
     in the way; those that are a piece of `obs` set down a second time count as places it is seen in, too. `spare`: how many faces round a seen one stay, so that no rim is nibbled; of
     plate and cloth, which are cut fine, three times as many. `backs`: whether a rim may be made of faces that turn away
-    from every eye; without them a long lined hall is a third smaller. `near`: in a very long place, how far off an eye still counts. What is left has no hole anybody can find; but it is one face thick, so its shadow has to be
+    from every eye; without them a long lined hall is a third smaller. `big`: a face of so many square metres is looked
+    for near its corners too, and not only at its middle. `near`: in a very long place, how far off an eye still counts. What is left has no hole anybody can find; but it is one face thick, so its shadow has to be
     cast from both sides."""
     verts, tris = [], []
     for ob in [*obs, *also]:
@@ -43,7 +44,7 @@ def only_seen(obs, eyes, keep=("strip", "sole", "tread"), also=(), spare=1, near
                 seen.add(f.index)
                 continue
             # From its middle, and for a big one from near its corners too.
-            spots = [f.center] if f.area < 0.02 else [f.center, *(f.center.lerp(me.vertices[i].co, 0.85) for i in f.vertices)]
+            spots = [f.center] if f.area < big else [f.center, *(f.center.lerp(me.vertices[i].co, 0.85) for i in f.vertices)]
             for c, m, turned in [(c, *place) for place in places for c in spots]:
                 c, n = m @ c, (turned @ f.normal).normalized()
                 first = lucky

@@ -19,7 +19,7 @@ var game: MillGame
 ## From where its places are measured, and whether this is the one at home.
 var _from := Vector3.ZERO
 var _home := false
-var _model := DroidModel.make("repair")
+var _model := DroidModel.make("repair", [DroidModel.MAST, DroidModel.ICE])
 var _block: MeshInstance3D
 var _was := MillFellow.HELD
 var _at := Vector3.ZERO

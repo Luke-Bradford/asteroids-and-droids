@@ -159,7 +159,7 @@ func _beds() -> void:
 
 ## The droid of the house. One of the same make as oneself.
 func _house() -> void:
-	tuck = DroidModel.make("repair"); tuck.scale = Vector3.ONE * MillArms.SIZE; add_child(tuck); for l: Label3D in tuck.find_children("*", "Label3D", true, false): l.text = "TUCK"
+	tuck = DroidModel.make("repair", [DroidModel.HOUSE]); tuck.scale = Vector3.ONE * MillArms.SIZE; add_child(tuck); for l: Label3D in tuck.find_children("*", "Label3D", true, false): l.text = "TUCK"
 	tuck.wake(false); _fold = _put("HomeFold", Vector3.ZERO, 0.0, true); _body.sync_to_physics = false; _body.collision_layer = 4; _body.collision_mask = 0; var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; c.shape = s; c.position.y = 0.67; _body.add_child(c)
 	for id: String in ["keep", "lamp", "stall"]: (game.view.bodies[id] as StaticBody3D).get_parent().add_to_group("homes")
 
