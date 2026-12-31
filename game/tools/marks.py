@@ -423,12 +423,14 @@ def quarters():
 
 def vault():
     """What the floor, the windows and the far wall of the same room have written on them, and what feet did to it."""
-    want = {"stay", "kick", "spilt", "splash", "rings1", "rings2", "hand1", "hand2", "tag3", "tag7", "tag8", *(f"c{k}" for k in range(3, 11)), "scale1", *(f"n{k}" for k in range(29, 35))}
+    want = {"stay", "kick", "spilt", "splash", "rings1", "rings2", "hand1", "hand2", "tag3", "tag7", "tag8", "c9", "c10", "scale1", *(f"n{k}" for k in range(29, 35))}
     yield from ((name, img) for name, img in quarters() if name in want)
     for k in (1, 2):
         yield f"worn{k}", rubbed(90 + k)
     for k in (1, 2):
         yield f"damp{k}", damp_mark(120 + k)
+    for k in range(3, 9):  # which bay it is, to be read from the floor
+        yield f"bay{k}", words([f"C {k}"], STENCIL, 190, (36, 42, 46), much=0.12, spread=2)
     yield "tree2", card(340, 440, tree_drawn)
     yield "h_tree", words(["how it was.  N."], PEN, 90, (40, 48, 96), much=0.1)
 

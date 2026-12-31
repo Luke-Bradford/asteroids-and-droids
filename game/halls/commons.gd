@@ -28,8 +28,9 @@ const REST := 0.018
 ## black, for a droid's eye is set for the sunlit floor; from about 20 the shadows go grey and the garden is no longer a dark place.
 ## It was 12 until the floor had dark tile let into it, which throws a seventh less.
 const SUN_BOUNCE := 14.0
-## What its windows let through of the sun: old glass, and dust on it. And how far eyes open in here, where so much of the room is out of that sun.
-const GLASS := 0.80
+## How much stronger the sun is for whoever stands in here than on the hull outside, where an eye is set for it: what it falls on has to be the brightest
+## thing in the room after the lamps. And how far eyes open in here, where so much of the room is out of that sun.
+const GLASS := 1.35
 ## And how much of the glare round it is left behind three panes with a coat on each (space/sky.gdshader).
 const GLARE := 0.22
 const EYES := 1.13

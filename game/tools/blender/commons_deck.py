@@ -299,7 +299,7 @@ def way_rail():
         p.pipe("crew_slate", [Vector((x + lean, 0.004, z)), Vector((x + lean * 0.4, 0.5, z)), Vector((x, top - 0.012, z))], 0.0170, 0.3, 12)
         p.lathe("alu", at(x, top - 0.040, z), [(0.0170, 0), (0.0235, 0.004), (0.0235, 0.020), (0.0180, 0.030)], 12)
         s = at(x + dx * 0.022, 0, z + dz * 0.022, math.degrees(math.atan2(dx, dz)))
-        loft(p, "crew_slate", s @ at(0, 0, 0, 0, FACE), [(0.105, 0.125, 0.018, 0.0), (0.105, 0.125, 0.018, 0.009), (0.050, 0.060, 0.02, 0.020), (0.044, 0.044, 0.021, 0.055)], n=3)
+        loft(p, "crew_slate", s @ at(0, 0, 0, 0, FACE), [(0.105, 0.125, 0.018, -0.012), (0.105, 0.125, 0.018, 0.009), (0.050, 0.060, 0.02, 0.020), (0.044, 0.044, 0.021, 0.055)], n=3)
         for bx, bz in ((-0.036, 0.040), (0.036, 0.040), (0.0, -0.045)):
             p.lathe("alu", s @ at(bx, 0.009, bz, q.uniform(0, 60)), [(0.0125, 0), (0.0125, 0.0018), (0.0088, 0.0020), (0.0088, 0.0085), (0, 0.0090)], 6)
     # The plate at the foot, in lengths from post to post, with a finger's gap under it for the mop, and a clip over each end.
