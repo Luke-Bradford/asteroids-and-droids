@@ -37,7 +37,7 @@ import shapes  # noqa: E402
 from fit import Raw, mark  # noqa: E402
 from landing import finish, marks_of, stub  # noqa: E402
 from sides import along, flange, strap  # noqa: E402
-from parts import FACE, flex, loft, pierced, rounded, shell, skin  # noqa: E402
+from parts import FACE, curve, flex, loft, pierced, rounded, shell, skin  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
 PAGES = {
@@ -225,6 +225,14 @@ def leg(p, x0, s, seed):
     f = pad_frame(x0, s)
     p.box(DARK, f @ at(0, -0.025, -0.02), (1.14, 0.050, 1.06), 0.005)
     p.box("steel", f @ at(0, 0.0012, 0), (1.06, 0.0024, 0.98), 0)
+    rim = []
+    for k in range(17):
+        u = -0.54 + 1.08 * k / 16
+        r = 0.008 + 0.016 * max(0, noise.noise(Vector((u * 5, seed * 1.7, 0))) + 0.15)
+        c = f @ Vector((u, -0.006, -0.551))
+        rim.append([c + (f.to_3x3() @ Vector((0, math.cos(t) * h, -math.sin(t)))) * r for t, h in ((0.0, 0.8), (0.9, 1), (1.8, 1), (2.7, 2.0), (3.4, 3.0))])
+    skin(p, "st_oil", rim)
+    lying(p, "st_oil", at(x0 + 0.04, G + 0.0022, s * 2.0), pool(0.36, 0.20, seed, 26))
 
 
 def riser(p, x0, s, seed):
@@ -237,7 +245,9 @@ def riser(p, x0, s, seed):
     for y in (-0.62, 0.36):
         p.box("steel", at(x - s * 0.10, y, z), (0.20, 0.030, 0.006), 0.001)
         p.lathe("steel", at(x, y, z), [(0.017, -0.016), (0.023, -0.014), (0.023, 0.014), (0.017, 0.016)], 10)
-        p.box(DARK, at(x0 + s * (0.452 if y < G else 0.430), y, z), (0.05, 0.08, 0.05), 0.004)
+        p.box(DARK, at(x0 + s * (0.474 if y < G else 0.420), y, z), (0.012, 0.120, 0.06), 0.002)
+        for t in (-0.042, 0.042):
+            stub(p, along((x0 + s * (0.480 if y < G else 0.426), y + t, z), (s, 0, 0)), 0.009)
     # A valve that only shuts, a tee with a cold eye in it to see the oil go by, and the joint the hose is on.
     p.lathe("st_brass", at(x, top - 0.42, z), [(0.017, -0.055), (0.030, -0.055), (0.030, -0.030), (0.038, -0.022), (0.038, 0.022), (0.030, 0.030), (0.030, 0.055), (0.017, 0.055)], 11)
     p.lathe("steel", along((x, top - 0.42, z), (0, 0, s)), [(0.018, 0.0), (0.018, 0.052), (0.011, 0.056), (0.011, 0.070), (0, 0.070)], 9)
@@ -251,6 +261,8 @@ def riser(p, x0, s, seed):
     p.pipe("cable", [b @ Vector((0, -0.10, 0.04)), b @ Vector((0, -0.22, 0.04)), (x0 + s * 0.60, G + 0.05, s * 3.60), (x0 + s * 0.665, G - 0.12, s * 3.55), (x0 + s * 0.655, G - 0.45, s * 3.54), (x0 + s * 0.665, D, s * 3.55)], 0.009, 0.06, 7)
     p.lathe("steel", at(x0 + s * 0.665, D, s * 3.55), [(0.032, 0), (0.032, 0.010), (0.021, 0.014), (0.021, 0.038), (0.010, 0.046)], 9)
     p.box("steel", at(x0 + s * 0.565, G - 0.30, s * 3.548), (0.205, 0.022, 0.005), 0.001)
+    p.box("steel", at(x0 + s * 0.4725, G - 0.30, s * 3.520), (0.005, 0.022, 0.060), 0.001)
+    stub(p, along((x0 + s * 0.475, G - 0.30, s * 3.505), (s, 0, 0)), 0.008)
     p.lathe("steel", at(x0 + s * 0.66, G - 0.30, s * 3.55), [(0.010, -0.012), (0.015, -0.010), (0.015, 0.010), (0.010, 0.012)], 8)
 
 
@@ -290,6 +302,13 @@ def cradles(p):
             p.box(DARK, at(x0 + u * 0.88, y, (z + z1) / 2), (0.012, 0.075, z1 - z), 0.002)
             p.box(DARK, at(x0 + u * 0.88 + math.copysign(0.03, u), y, z + 0.010), (0.07, 0.075, 0.012), 0.002)
             hexed(p, at(x0 + u * 0.88 + math.copysign(0.036, u), y, z - 0.004, 0, -FACE), 0.013, tail=0)
+            foot, top = Vector((0, G, -LEG_OUT + 0.03)), Vector((0, leg_spot(0.50, 0.05)[1], -leg_spot(0.50, 0.05)[0] + 0.03))
+            c = foot.lerp(top, (y - G) / (top.y - G))
+            c.x, out = x0 + u * 0.72, (top - foot).normalized().cross(Vector((1, 0, 0)))
+            out = out if out.z < 0 else -out
+            p.box(DARK, aim(c + out * 0.016 - (top - foot).normalized() * 0.07, c + out * 0.016 + (top - foot).normalized() * 0.07), (0.150, 0.140, 0.012), 0.002)
+            for k in (-1, 1):
+                hexed(p, along(c + out * 0.022 + Vector((-math.copysign(0.030, u), 0, 0)) + (top - foot).normalized() * k * 0.042, out), 0.011, tail=0.6)
 
 
 # --- a pad ------------------------------------------------------------------------------------------------------------------
@@ -490,7 +509,8 @@ def cold_end(p):
             for t in (-1, 1):
                 hexed(p, w @ at(5.915, t * 0.042, -1.06 + k * 0.255, 0, 0, 0 if t > 0 else 180), 0.020)
     for k in range(72):
-        head(p, c @ at(0, 0, 0, 0, 0, k * 5 + 2.5) @ at(5.885, 0, 0.425, 0, FACE) @ at(yaw=k * 23), 0.0225)
+        if k != 50:
+            head(p, c @ at(0, 0, 0, 0, 0, k * 5 + 2.5) @ at(5.885, 0, 0.425, 0, FACE) @ at(yaw=k * 23), 0.0225, "st_stud" if k * 7 % 11 < 4 else DARK)
     for k in range(8):  # it came in eighths: where two of them meet, a strap is let in behind and bolted through both
         q = c @ at(0, 0, 0, 0, 0, k * 45)
         p.box("shadow", q @ at(5.725, 0, 0.4270), (0.59, 0.006, 0.0024), 0)
@@ -554,6 +574,10 @@ def cold_stand(p):
         for z in (-3.02, -1.86, -1.42, 1.42, 1.86, 3.02):
             high = min(1.0, AX - math.sqrt(seat ** 2 - z * z)) - 0.03
             pierced(p, DARK, at(x + o * 0.013, 0, z, 0 if o > 0 else 180), [(0, D + 0.075), (0.035, D + 0.04), (0.095, D + 0.04), (0.095, high - 0.10), (0.035, high), (0, high)], [], 0.018, 0.002)
+            for t in (-1, 1):
+                fillet(p, (x + o * 0.013, D + 0.08, z + t * 0.009), (x + o * 0.013, high - 0.02, z + t * 0.009), (o, 0, 0), (0, 0, t), 0.010)
+        q = random.Random(31 + o)
+        skin(p, DARK, [[Vector((x + o * (0.012 + h * f), 0.10 + v * f, -3.17 + 6.34 * k / 60)) for h, v in ((0.0, -0.013), (0.006, -0.006), (0.006, 0.006), (0.0, 0.013))] for k in range(61) for f in (q.uniform(0.8, 1.2),)])
         for z in (-2.42, 2.42):
             rim = [Vector((x, b, a)) for a, b in round_(z, -0.36, 0.247)]
             mid = Vector((x, -0.36, z))
@@ -585,6 +609,8 @@ def cold_stand(p):
     p.box("shadow", at(fr - 0.0135, door_at[1], door_at[0]), (0.002, 0.560, 0.618), 0)
     pierced(p, "st_sheet", q, rounded(0.60, 0.54, 0.02, 2), [], 0.012, 0.002)
     p.box(DARK, q @ at(0, 0, 0.012), (0.44, 0.045, 0.022), 0.003)
+    for a, b, w_, h_ in ((0, 0.292, 0.68, 0.024), (0, -0.292, 0.68, 0.024), (0.330, 0, 0.024, 0.56), (-0.342, 0, 0.024, 0.56)):
+        p.box(DARK, at(fr - 0.019, door_at[1], door_at[0], -90) @ at(a, b, 0), (w_, h_, 0.016), 0.002)
     for y in (-0.075, 0.075):
         p.box("steel", q @ at(0.17, y, 0.0085), (0.040, 0.034, 0.007), 0.001)
     p.pipe("st_held", [q @ Vector(v) for v in ((0.17, -0.075, 0.0), (0.17, -0.075, 0.060), (0.17, 0.075, 0.060), (0.17, 0.075, 0.0))], 0.010, 0.025, 8)
@@ -664,9 +690,9 @@ def dies():
             # Its water: out of the ring that goes round between the two rows.
             s = -1 if rad > 3.86 else 1
             e = abs(rad - 3.86)
-            p.pipe("st_pipe", [m @ Vector(v) for v in ((s * wide * 0.52, 0.03, 0.045), (s * wide * 0.52, 0.03, 0.095), (s * (wide + 0.05), 0.02, 0.095), (s * (wide + 0.10 + (e - wide) * 0.45), 0.055 * (1 if k % 3 else -0.7), 0.060), (s * (e - 0.045), 0.0, 0.075))], 0.012, 0.0, 5)
-    line = [(FX - 0.115, AX + 3.86 * math.sin(k * math.tau / 80), 3.86 * math.cos(k * math.tau / 80)) for k in range(81)]
-    p.pipe("st_pipe", line, 0.040, 0, 11)
+            p.pipe("st_pipe", curve([m @ Vector(v) for v in ((s * wide * 0.52, 0.03, 0.045), (s * wide * 0.52, 0.03, 0.095), (s * (wide + 0.05), 0.02, 0.095), (s * (wide + 0.10 + (e - wide) * 0.45), 0.055 * (1 if k % 3 else -0.7), 0.060), (s * (e - 0.045), 0.0, 0.075))], 0.2), 0.012, 0.0, 4)
+    line = [(FX - 0.115, AX + 3.86 * math.sin(k * math.tau / 72), 3.86 * math.cos(k * math.tau / 72)) for k in range(73)]
+    p.pipe("st_pipe", line, 0.040, 0, 8)
     for k in range(12):  # held to the plate between every two wedges
         q = c @ at(0, 0, 0.0, 0, 0, k * 30 + 3.75) @ at(3.86, 0, 0)
         p.box("steel", q @ at(0, 0, 0.098), (0.090, 0.034, 0.118), 0.002)
@@ -705,6 +731,16 @@ def feed_end(p):
     p.lathe(DARK, n, [(0.50, 7.40), (0.50, 7.98), (0.60, 7.98), (0.60, 8.02), (0.44, 8.02), (0.415, 8.06), (0.40, 8.06)], 28)
     for k in range(12):
         head(p, n @ at(0, 8.02, 0, k * 30) @ at(0.545, 0, 0), 0.015)
+    q, rows = random.Random(44), []
+    for k in range(45):
+        a = k * math.tau / 44
+        low = 0.5 - 0.5 * math.cos(a)  # 1 at the bottom
+        r, h = 0.030 * q.uniform(0.6, 1.3) * (0.6 + low), 0.10 * (0.25 + low) * q.uniform(0.75, 1.2)
+        put = lambda rad, y: Vector((x + y, AX + rad * math.cos(a), rad * math.sin(a)))  # noqa: E731,B023
+        rows.append([put(1.25, -0.862), put(1.25, -0.862 - r), put(1.30 + r, -0.862 - r), put(1.34 + h, -0.862 - r * 0.4), put(1.36 + h, -0.858)])
+    skin(p, "st_scum", rows)
+    cake(p, [(x + 1.09 * math.cos(k * math.tau / 24), 3.812, 1.09 * math.sin(k * math.tau / 24)) for k in range(24)], None, 0.16, 0.075, 61, 0.28)
+    cake(p, [(x + 1.10 * math.cos(k * math.tau / 24), D + 0.058, 1.10 * math.sin(k * math.tau / 24)) for k in range(24)], None, 0.26, 0.085, 62, 0.28)
     # What it stands on.
     p.lathe("cast_dark", at(x, 0, 0), [(1.50, D), (1.50, D + 0.050), (1.485, D + 0.058), (1.12, D + 0.058), (1.10, D + 0.075), (1.10, 3.72), (1.30, 3.72), (1.30, 3.765), (1.10, 3.77), (1.06, 3.95), (0.60, 4.40), (0.56, 4.42), (0.56, 4.92)], 36)
     p.lathe(DARK, at(x - 0.105, 0, 0), [(0.56, 4.455), (0.735, 4.455), (0.735, 4.500), (0.735, 4.503), (0.735, 4.548), (0.60, 4.548), (0.575, 4.60)], 30)
@@ -779,7 +815,7 @@ def says(k):
             for u in (-1, 1):
                 web, box_ = outside(x0 + u * 0.414, u), outside(x0 + u * 0.470, u)
                 # Oil, from under the top plate down the leg, and from the tray's edge down the girder.
-                if q.random() < 0.8:
+                for _ in range(2):
                     high = q.uniform(0.40, 1.0)
                     z, y = leg_spot(q.uniform(-0.36, -0.12), 0.055)
                     mark(p, web(s * (z + 0.02), y - high / 2 - 0.05), q.choice(names), high)

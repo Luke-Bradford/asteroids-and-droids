@@ -98,8 +98,11 @@ def seam(p, mat, line, wide=0.019, high=0.009, step=0.12):
     skin(p, mat, rows)
 
 
-def flanged(p, w, r):
-    """A nut of a flange that has ninety to a side."""
+def flanged(p, w, r, nut=True):
+    """A nut of a flange that has ninety to a side; or, on the side the bolts were put in from, only a head."""
+    if not nut:
+        p.lathe("steel", w, [(r * 1.62, 0.0), (r * 1.56, r * 1.15), (0, r * 1.15)], 6)
+        return
     p.lathe("steel", w, [(r * 1.62, 0.0), (r * 1.62, r * 1.3), (r * 1.36, r * 1.55), (0, r * 1.55)], 6)
     p.lathe("steel", w, [(r * 0.80, r * 1.5), (r * 0.80, r * 2.3), (0, r * 2.3)], 6)
 
@@ -143,8 +146,8 @@ def drum():
         sweep(p, "mill_grey", [(x - 0.028, R - 0.004), (x + 0.028, R - 0.004), (x + 0.012, R + 0.010), (x - 0.012, R + 0.010)])
     for x0, x1 in TYRES:  # the wear bands: turned true, and run bright by a century of nearly touching
         # Lanes, as the grit ran: bright where the pads are, brown where the oil never moves, and wet at both edges.
-        lanes = [(x0, "st_film"), (x0 + 0.05, "st_tyre_dull"), (x0 + 0.085, "st_tyre"), (x0 + 0.235, "st_tyre_dull"), (x0 + 0.243, "st_tyre"), (x0 + 0.47, "st_film"), (x0 + 0.474, "st_tyre"),
-                 (x0 + 0.66, "st_tyre_dull"), (x0 + 0.70, "st_tyre"), (x0 + 0.895, "st_tyre_dull"), (x0 + 0.935, "st_film"), (x1, "")]
+        lanes = [(x0, "st_film"), (x0 + 0.045, "st_tyre"), (x0 + 0.212, "st_tyre_dull"), (x0 + 0.217, "st_tyre"), (x0 + 0.231, "st_tyre_dull"), (x0 + 0.234, "st_tyre"), (x0 + 0.47, "st_tyre_dull"), (x0 + 0.476, "st_tyre"),
+                 (x0 + 0.742, "st_tyre_dull"), (x0 + 0.746, "st_tyre"), (x0 + 0.940, "st_film"), (x1, "")]
         for (a, mat), (b, _) in zip(lanes, lanes[1:]):
             p.lathe(mat, w, [(R - 0.02, a), (R + 0.026, a), (R + 0.036, a + 0.014), (R + 0.036, b)] if a == x0 else [(R + 0.036, a), (R + 0.036, b - 0.014), (R + 0.026, b), (R - 0.02, b)] if b == x1 else [(R + 0.036, a), (R + 0.036, b)], 75)
     # Liner bolts: thirty-six rows, one from end to end every half metre round.
@@ -162,7 +165,7 @@ def drum():
         for k in range(90):
             c = spot(k * 4 + 1, x, R + 0.036)
             for t in (-1, 1):
-                flanged(p, c @ at(t * 0.081, 0, 0, 0, 0, -t * 90), 0.021)
+                flanged(p, c @ at(t * 0.081, 0, 0, 0, 0, -t * 90), 0.021, t == s)
     # The rotor: plates of soft iron stacked and turned true, in the ring's own reach. The ring does the turning; nothing touches it.
     p.lathe("steel", w, [(R - 0.10, -1.42), (R + 0.17, -1.42), (R + 0.24, -1.36), (R + 0.24, 1.66), (R + 0.17, 1.72), (R - 0.10, 1.72)], 100)
     for x in (-0.95, -0.30, 0.35, 1.00, 1.50):
@@ -173,14 +176,14 @@ def drum():
     lean = [Vector((r0 - r1, x1 - x0)).normalized() for (r0, x0), (r1, x1) in zip(cone, cone[1:])]  # out of each course: along x, and out from the axle
     lean = [lean[0], *((a + b).normalized() for a, b in zip(lean, lean[1:])), lean[-1]]
     # Twelve plates and six within them. Four are not as old as the rest, and no two were ever painted from one tin.
-    tins = ("st_cone", "st_cone_b", "st_cone", "st_cone", "st_cone_b", "mill_pale", "st_cone", "st_cone", "st_cone_b", "st_cone", "oxide", "st_cone"), ("st_cone_b", "st_cone", "st_cone", "st_cone_b", "st_cone", "st_cone")
+    tins = ("st_cone", "st_cone_b", "st_cone", "st_cone", "st_cone_b", "st_cone_new", "st_cone", "st_cone", "st_cone_b", "st_cone", "st_cone_red", "st_cone"), ("st_cone_b", "st_cone", "st_cone", "st_cone_b", "st_cone", "st_cone")
     for part, many, first, tin in ((cone[:5], 12, 9, tins[0]), (cone[4:], 6, 24, tins[1])):
         wide = 360 / many
         for k in range(many):
             sweep(p, tin[k], [(x, r) for r, x in part] + [(x - 0.06, r - 0.02) for r, x in reversed(part)], first + k * wide + 0.05, first + (k + 1) * wide - 0.05, 5.0)
             a = first + k * wide
-            seam(p, "st_cone", [(spot(a, x, r).translation, spot(a, 0, 0).to_3x3() @ Vector((o.x, o.y, 0))) for (r, x), o in zip(part, lean[:5] if many == 12 else lean[4:])], 0.026, 0.012)
-    seam(p, "st_cone_b", [(spot(t * 3.0, 6.24, 4.0).translation, spot(t * 3.0, 0, 0).to_3x3() @ Vector((lean[4].x, lean[4].y, 0))) for t in range(121)], 0.026, 0.012, 0.3)
+            seam(p, "st_cone", [(spot(a, x, r).translation, spot(a, 0, 0).to_3x3() @ Vector((o.x, o.y, 0))) for (r, x), o in zip(part, lean[:5] if many == 12 else lean[4:])], 0.011, 0.006)
+    seam(p, "st_cone_b", [(spot(t * 5.0, 6.24, 4.0).translation, spot(t * 5.0, 0, 0).to_3x3() @ Vector((lean[4].x, lean[4].y, 0))) for t in range(73)], 0.011, 0.006, 0.4)
     for k in range(12):
         pierced(p, "mill_frame", at(0, 0, 0, 0, k * 30 + 24), [(6.80, 2.02), (6.98, 2.02), (7.46, 1.47), (7.46, 1.25), (6.80, 1.25)], [], 0.05, 0.006)
     # Its lining hangs in rings, a stud to every end of every piece.
