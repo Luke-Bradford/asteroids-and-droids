@@ -3382,6 +3382,8 @@ def boards():
     yield "sinkO", words(["O"], BOLD, 130, BLACK, much=0.10)
     yield "sinkI", words(["I"], BOLD, 130, BLACK, much=0.10)
     yield "goodwater", words(["good water  J.R."], HAND, 92, (188, 186, 172), much=0.24)
+    yield "airin", words(["AIR IN"], STENCIL, 170, CREAM, much=0.30, spread=3)
+    yield "changed", words(["mat changed", "12 Feb  K.M.", "3 June  J.R.", "9 Nov  J.R.", "2 May  J.R."], HAND, 92, (188, 186, 172), much=0.10)
     yield "wait7", plate(["Wait 7 minutes after OFF"], YELLOW, BLACK, 60, rim=False, much=0.14)
     yield "v900", words(["900 V"], STENCIL, 170, BLACK, much=0.12, spread=2)
     yield "fuse", words(["FUSE", "900 V  63 A"], BOLD, 88, CREAM, much=-0.25)
