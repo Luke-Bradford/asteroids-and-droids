@@ -1423,7 +1423,7 @@ def side_of(p, on, spans, high, torn, seed, ports=(), fine=0.36, tied=True):
         fold = math.cos(turn * 5 + 2.0 * noise.noise(Vector((n * 0.9, k + (0.5 if left else 0.0), 8)))) * math.exp(-far / (0.55 + 0.35 * much)) * min(1.0, far / 0.25)
         if high == (FOOT, TOP):  # deeper below the leaves, where there is room for it
             much *= 1.0 + 0.9 * min(1.0, max(0.0, (0.4 - v) / 1.5))
-        return much * (0.062 * math.sin(math.pi * near / pitch) ** 2 * math.exp(-d / 0.55) * min(1.0, 0.25 + d / 0.12) + 0.018 * fold)
+        return much * (0.080 * math.sin(math.pi * near / pitch) ** 2 * math.exp(-d / 0.55) * min(1.0, 0.25 + d / 0.12) + 0.018 * fold)
 
     def off(u, v, k):
         a, b = spans[k], spans[k + 1]
@@ -1704,8 +1704,8 @@ def hold():
             side_of(p, on, spans, (FOOT, TOP), TORN[1], 3, ports, 0.33)
         else:  # seen from there it runs the other way
             side_of(p, on, spans, (FOOT, TOP), {COLUMNS - 1 - k: v for k, v in TORN[-1].items()}, 5, [X0 + X1 - q for q in ports], 0.33)
-    side_of(p, Flat(at(0, TOP, MID + SIDE, 0, -90)), spans, (0.0, SIDE * 2), {k: v for k, v in BARE.items()}, 7, fine=0.55)
-    side_of(p, Flat(at(0, FOOT, MID - SIDE, 0, 90)), spans, (0.0, SIDE * 2), {}, 9, fine=0.8, tied=False)
+    side_of(p, Flat(at(0, TOP, MID + SIDE, 0, -90)), spans, (0.0, SIDE * 2), {k: v for k, v in BARE.items()}, 7, fine=0.70)
+    side_of(p, Flat(at(0, FOOT, MID - SIDE, 0, 90)), spans, (0.0, SIDE * 2), {}, 9, fine=1.2, tied=False)
     side_things(p)
     for x, yaw, seed in ((X0, -90, 11), (X1, 90, 13)):
         end_wall(p, x, yaw, seed)
