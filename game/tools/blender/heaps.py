@@ -49,6 +49,39 @@ def noise(x, z, cell, seed):
     return (dice(i, j) * (1 - u) + dice(i + 1, j) * u) * (1 - v) + (dice(i, j + 1) * (1 - u) + dice(i + 1, j + 1) * u) * v
 
 
+def slumps(name):
+    """Where its side gave way, one night or another: from where, which way it went, how far, half how wide, and how deep a bite it left. Never at the top
+    itself, for that is how high the heap stands, nor past the foot."""
+    h, chance = HEAPS[name], np.random.default_rng(HEAPS[name]["seed"] + 500)
+    out = []
+    if "along" in h:
+        for (x0, z0, y0), (x1, z1, y1) in zip(h["along"], h["along"][1:]):
+            t, side = chance.uniform(0.3, 0.7), 1 if len(out) % 2 else -1
+            top = y0 + (y1 - y0) * t
+            if top > 0.15:
+                a = side * math.pi / 2 + chance.uniform(-0.35, 0.35)
+                out.append((x0 + (x1 - x0) * t + 0.05 * math.cos(a), z0 + (z1 - z0) * t + 0.05 * math.sin(a), a, top / STANDS * 1.02, top * chance.uniform(0.8, 1.4), top * 0.19))
+        return out[:3]
+    for tx, tz, top, slope in h["tops"]:
+        for k in range(2 if top > 0.45 else 1 if top > 0.15 else 0):
+            a = chance.uniform(0, math.tau) if not k else out[-1][2] + chance.uniform(1.9, 3.2)
+            out.append((tx + 0.12 * top / slope * math.cos(a), tz + 0.12 * top / slope * math.sin(a), a, top / slope * 0.90, top / slope * chance.uniform(0.40, 0.60), top * chance.uniform(0.12, 0.17)))
+    return out[:4]
+
+
+def slid(name, x, z):
+    """What the slumps took from it and laid down again further on, in metres: a bite with a sharp brow, and below it a tongue with a blunt end."""
+    out = np.zeros(np.shape(x))
+    for sx, sz, a, far, wide, deep in slumps(name):
+        u = ((x - sx) * math.cos(a) + (z - sz) * math.sin(a)) / far
+        v = (-(x - sx) * math.sin(a) + (z - sz) * math.cos(a)) / wide + 0.35 * noise(x, z, 0.33, HEAPS[name]["seed"] + 40)
+        u = u + 0.10 * v * v + 0.10 * noise(x, z, 0.21, HEAPS[name]["seed"] + 41)
+        bite, tongue = np.clip(1.0 - ((u - 0.34) / 0.34) ** 2 - v * v, 0, 1), np.clip(1.0 - ((u - 0.72) / 0.34) ** 2 - (v / 1.3) ** 2, 0, 1)
+        bite, tongue = np.where(u < 0.34, bite ** 0.8, bite * bite * (3 - 2 * bite)), np.where(u > 0.72, tongue ** 0.8, tongue * tongue * (3 - 2 * tongue))
+        out = out + deep * (0.95 * tongue - 1.05 * bite)
+    return out
+
+
 def off_line(x, z, a, b):
     """How far from the line a-b, and how far along it, 0 to 1."""
     ax, az = a
@@ -85,6 +118,7 @@ def lies(name, x, z):
         y = a[2] + (b[2] - a[2]) * t - STANDS * (np.sqrt(d * d + 0.008) - 0.09)
         high = np.maximum(high, y)
     off = np.maximum(-high / falls, 0.0)
+    high = high + slid(name, x, z) * np.clip(high / 0.12, 0, 1)
     y = np.where(high > TOE, high, TOE * np.exp(np.clip((high - TOE) / TOE, -30, 0)))
     y = y + (0.016 * noise(x, z, 0.23, s + 5) + 0.010 * noise(x, z, 0.10, s + 6)) * np.clip(y / 0.08, 0, 1) - SINKS * np.exp(-np.maximum(y, 0) / 0.05)
     if "way" in h:

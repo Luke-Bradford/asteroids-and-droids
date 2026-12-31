@@ -16,7 +16,7 @@ const A_HUNDRED := 0.125
 ## sounds: half a second over a floodlight, a second or two over a lit hall.
 const QUICK := 0.4
 ## What the iris is given back where a place is known to be bright, so that once it has settled things look as they were lit to.
-const GIVES := Vector2(1.10, 1.45)
+const GIVES := Vector2(1.17, 1.45)
 ## The noise is new this often, however fast the pictures come.
 const RATE := 60.0
 ## Different bodies, different eyes, and the lance's own: bulge, colours parting, corners, noise.

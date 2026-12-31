@@ -5,6 +5,7 @@ render_mode specular_occlusion_disabled;
 // where in the hall it is. tools/deck_plan.py's two pictures say what happened to each hand's breadth in a hundred years; everything smaller is here.
 #include "res://kit/air.gdshaderinc"
 #include "res://kit/rubble.gdshaderinc"
+#include "res://kit/run.gdshaderinc"
 uniform sampler2D diff : source_color, repeat_enable, filter_linear_mipmap_anisotropic; // the coat, tools/rubble.py: sand under paint
 uniform sampler2D nor : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D arm : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -20,6 +21,7 @@ uniform float rough = 0.7;
 uniform float bump = 1.0;
 uniform float let_in = 0.0;                          // a lid or a patch: it has no seams of its own, and a page that says where its edges are
 uniform float sharp = 0.0;                           // tread plate: what stands up of it was pressed so, and is rubbed first
+uniform float rail = 0.0;                            // of the sleds' run (tools/blender/track.py): 1 its steel, 2 what fills its slots. Else a deck, and cut away there
 uniform sampler2D marks : repeat_disable, filter_linear_mipmap_anisotropic;
 instance uniform float which = 0.0;
 varying float part;
@@ -69,6 +71,8 @@ vec3 weld(float d, float s, float px, float seed) {
 
 void fragment() {
 	vec2 p = pos.xz; vec2 dx = dFdx(p); vec2 dy = dFdy(p); float px = max(length(dx), length(dy)); vec2 dot_ = abs(dx) + abs(dy);
+	vec4 run = on_run(p); float gone = abs(run.x); bool in_run = run.y > 0.0 && run.y < RUN_LENGTH;
+	if (rail < 0.5 && in_run && gone > RUN_SLOT.x && gone < RUN_HEAD.y - 0.0005 && pos.y < 0.03) discard;
 	vec2 on = vec2(p.x / HALL.x + 0.5, p.y / HALL.y);
 	vec4 far = textureGrad(age, p * 0.13 + 0.31, dx * 0.13, dy * 0.13);
 	vec4 near = textureGrad(age, p * 0.71 + 0.07, dx * 0.71, dy * 0.71);
@@ -76,6 +80,8 @@ void fragment() {
 	vec4 peck = textureGrad(age, p * 7.3 + 0.6, dx * 7.3, dy * 7.3); vec4 wide = textureGrad(age, p * 0.031 + 0.77, dx * 0.031, dy * 0.031);
 	far.b = blot(p, 0.75, px); near.b = blot(p + 3.1, 3.6, px); fine.b = blot(p + 9.7, 14.0, px); wide.b = blot(p, 0.17, px); far.a = blot(p + 21.0, 0.9, px) + 0.07; near.a = blot(p + 33.0, 4.3, px) + 0.07; fine.a = blot(p + 47.0, 17.0, px) + 0.07;
 	vec2 bent = vec2(p.x + 0.05 * sin(p.y * 0.7) + 0.02 * sin(p.y * 1.9 + p.x), p.y);
+	bool between = in_run && gone < RUN_HEAD.y + 0.002; // everything there went along the run, and not down the hall
+	if (between) { bent = run.xy + vec2(0.012 * sin(run.y * 1.3), 0.0); mat2 to = mat2(vec2(run.w, run.z), vec2(-run.z, run.w)); dot_ = abs(to * dx) + abs(to * dy); }
 	float long_ = blot(vec2(bent.x * 9.0, bent.y * 0.9), 1.0, px * 6.0); // drawn out the way everything went
 	// The two pictures are two centimetres to a dot: a hand's breadth of doubt, so that no edge of theirs is one.
 	vec2 stray = (vec2(near.b, near.a) - 0.35) * 0.0022 + (vec2(fine.b, fine.a) - 0.35) * 0.0006;
@@ -122,12 +128,19 @@ void fragment() {
 	// Worn by wheels. Where few of them went the coat is only thin and dull; nearer the middle steel shows through it in specks and scratches, more and
 	// more of them, and in the middle there is no coat. The primer is what is seen round a speck, and nowhere else. Specks too small to see are a shade.
 	float unseen = smoothstep(0.004, 0.022, dot_.x);
-	float grain = clamp(0.5 + 2.2 * (0.36 * drawn(bent, vec2(47.0, 2.1), dot_) + 0.26 * drawn(bent + 3.0, vec2(128.0, 6.7), dot_) + 0.22 * drawn(p, vec2(41.0), dot_) + 0.16 * (sand.b - 0.35)), 0.0, 1.0);
+	// What drew them bounced: a third of them break off, some for a hand's breadth and some for a metre, and go on.
+	float hops = smoothstep(0.54, 0.60, cloud(vec2(bent.x * 26.0, 5.0 + floor(bent.y * 0.21)))) * smoothstep(0.44, 0.50, cloud(vec2(bent.x * 26.0 + 9.0, bent.y * 1.6)) + 0.35 * (cloud(vec2(bent.x * 61.0, bent.y * 5.3)) - 0.5)); hops *= clamp(1.5 - dot_.x * 40.0, 0.0, 1.0);
+	float goes = 1.0 - 0.9 * hops;
+	float grain = clamp(0.5 + 2.2 * (0.36 * goes * drawn(bent, vec2(47.0, 2.1), dot_) + 0.26 * goes * drawn(bent + 3.0, vec2(128.0, 6.7), dot_) + 0.22 * drawn(p, vec2(41.0), dot_) + 0.16 * (sand.b - 0.35)), 0.0, 1.0);
 	float cover = clamp(smoothstep(0.12, 0.88, wheels) * (1.0 + 0.10 * proud) + (0.34 * (near.a - 0.34) + 0.22 * (long_ - 0.27)) * smoothstep(0.05, 0.35, wheels) * smoothstep(1.0, 0.6, wheels) + 0.55 * (cloud(vec2(p.x * 11.0, p.y * 6.0)) - 0.5) * smoothstep(0.10, 0.35, wheels) * smoothstep(0.85, 0.5, wheels), 0.0, 1.0);
 	cover = max(cover, 0.07 * smoothstep(0.35, 0.9, boots) * smoothstep(0.25, 0.55, near.b + 0.3 * proud)); // and by boots, a little, over the frames
 	cover = max(cover, sharp * smoothstep(0.35, 0.9, sand.b) * smoothstep(0.02, 0.4, wheels + boots * 0.6 + 0.12));
 	float bright = mix(smoothstep(grain - 0.06, grain + 0.06, cover * 1.12 - 0.06), cover, unseen);
 	float ring = clamp(mix(smoothstep(grain - 0.06, grain + 0.06, (cover + 0.06) * 1.12 - 0.06), cover, unseen) - bright, 0.0, 1.0) * smoothstep(0.03, 0.15, cover);
+	// Down between the grains, and in the dish of a plate between two frames, no wheel ever reached the paint: it is there yet, in crumbs and in islands.
+	float isle = cloud(p * vec2(9.0, 5.5) + 4.0) * 0.55 + mix(cloud(p * 23.0), 0.5, smoothstep(0.006, 0.020, px)) * 0.30 + 0.25 * cloud(p * 1.4 + 2.0) - 0.10 * proud - 0.24 * smoothstep(0.55, 1.0, wheels);
+	float hollow = max(0.85 * smoothstep(0.36, 0.20, sand.b) * smoothstep(0.40, 0.56, isle), smoothstep(0.585 - px, 0.675 + px, isle + 0.10 * (0.35 - sand.b))) * step(sharp, 0.5);
+	bright *= 1.0 - 0.92 * hollow * clamp(1.4 - px * 30.0, 0.0, 1.0) - 0.10 * smoothstep(0.02, 0.09, px);
 	col *= 1.0 - 0.22 * smoothstep(0.0, 0.5, cover); // thin
 	// And where something was dropped: down to the steel at one blow, as big as a thumb.
 	float knock = 0.7 * smoothstep(0.60, 0.66, near.r) * smoothstep(0.74, 0.84, far.a + 0.30 * boots + 0.5 * wheels);
@@ -146,8 +159,8 @@ void fragment() {
 
 	col = mix(col, under * mix(0.7, 1.25, near.b) * mix(0.9, 1.1, fine.a), bared); r = mix(r, 0.72, bared); relief *= 1.0 - 0.65 * bared;
 	// Steel, rolled over by a thousand small stones all going one way: long scratches, bright where the wheels went most.
-	float hair = drawn(bent, vec2(88.0, 1.3), dot_); float thread = drawn(bent + 5.0, vec2(233.0, 3.7), dot_);
-	float band = drawn(bent + 2.0, vec2(21.0, 0.45), dot_) + drawn(bent + 8.0, vec2(7.0, 0.21), dot_);
+	float hair = goes * drawn(bent, vec2(88.0, 1.3), dot_); float thread = goes * drawn(bent + 5.0, vec2(233.0, 3.7), dot_);
+	float band = (1.0 - 0.7 * hops) * drawn(bent + 2.0, vec2(21.0, 0.45), dot_) + drawn(bent + 8.0, vec2(7.0, 0.21), dot_);
 	float rolled = smoothstep(0.45, 0.95, wheels); vec3 plain = steel * vec3(1.16, 1.24, 1.34) * (mix(0.76, 1.0, rolled) + 0.48 * band + 0.80 * hair + 0.50 * thread);
 	float cut = max(textureGrad(age, p.yx * vec2(0.23, 1.9) + 0.2, dx.yx * vec2(0.23, 1.9), dy.yx * vec2(0.23, 1.9)).g, textureGrad(age, p.yx * vec2(0.9, 2.3) + 0.6, dx.yx * vec2(0.9, 2.3), dy.yx * vec2(0.9, 2.3)).g * 0.8); plain *= 1.0 - 0.16 * smoothstep(0.10, 0.45, cut); // and what was dragged
 	plain *= 1.0 - 0.45 * struck; col = mix(col, plain, bright); r = mix(r, clamp(0.25 - 0.06 * rolled - 0.14 * band - 0.20 * hair + 0.10 * (near.b - 0.27) + 0.35 * struck, 0.13, 0.7), bright); me = mix(me, 0.90 - 0.5 * struck, bright); relief *= 1.0 - 0.97 * bright;
@@ -196,6 +209,42 @@ void fragment() {
 		float round_ = smoothstep(want - 0.30, want, s.high) * (1.0 - lies); // its shade, and the flour it shed
 		col = mix(col, vec3(0.085, 0.076, 0.066), smoothstep(0.30, 0.9, t.r) * 0.75); col *= 1.0 - 0.35 * round_; r = mix(r, 0.95, smoothstep(0.3, 0.9, t.r)); me *= 1.0 - smoothstep(0.3, 0.8, t.r);
 		col = mix(col, s.col * mix(1.0, 0.72, smoothstep(0.45, 0.95, t.r)), lies); r = mix(r, s.rough, lies); me *= 1.0 - lies; open = mix(open, s.open, lies); lean_ = mix(lean_, s.lean, lies);
+	}
+	if (in_run && rail < 0.5) {
+		// Beside the slot the plate was burnt through and never painted again: bitten along its edge, here a finger wide and there not at all.
+		float bite = (0.004 + 0.034 * pow(cloud(vec2(run.y * 3.1, run.x * 2.0)), 2.0) + 0.012 * cloud(vec2(run.y * 23.0, 3.0))) * step(0.0, RUN_SLOT.x + 0.1 - gone);
+		// It thins out into the paint in specks, and has no edge of its own.
+		float in_ = (RUN_SLOT.x - gone) / bite; float edge = smoothstep(1.5, 0.35, in_ + 1.5 * (cloud(p * 130.0) - 0.5) + 0.9 * (cloud(vec2(run.y * 17.0, run.x * 60.0)) - 0.5)) * step(gone, RUN_SLOT.x + 0.001);
+		// And outside, beside the stitches: rust that crept, and black where water stood.
+		float outer = smoothstep(0.050, 0.0, gone - RUN_HEAD.y) * step(RUN_HEAD.y - 0.001, gone) * smoothstep(0.42, 0.72, cloud(vec2(run.y * 2.3, run.x * 9.0)) + 0.25 * cloud(p * 31.0));
+		vec3 raw = mix(vec3(0.060, 0.036, 0.022), steel * 0.75, smoothstep(0.45, 0.65, cloud(vec2(run.y * 1.7, 8.0)) + 0.3 * (fine.b - 0.27)) * step(gone, RUN_SLOT.x + 0.01));
+		col = mix(col, raw * mix(0.7, 1.2, near.b * 2.0), max(edge * 0.85, outer * 0.75)); r = mix(r, 0.55, max(edge, outer)); me = mix(me, 0.4, edge); relief *= 1.0;
+	}
+	if (rail < 0.5) { float under_ = smoothstep(-0.016, -0.034, pos.y); col = mix(col, vec3(0.030, 0.026, 0.021) * mix(0.6, 1.4, cloud(p * 60.0)), under_); r = mix(r, 0.9, under_); me *= 1.0 - under_; } // down a drain it is all silt
+	if (rail > 0.5) {
+		vec3 face = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float flat_ = smoothstep(0.75, 0.97, face.y); float deep = clamp(-pos.y / 0.044, 0.0, 1.0);
+		vec3 rust = mix(vec3(0.050, 0.030, 0.019), vec3(0.095, 0.052, 0.028), cloud(vec2(run.y * 21.0, pos.y * 60.0 + run.x * 40.0))) * mix(0.55, 1.15, near.b * 2.0);
+		col = rust; r = 0.80; me = 0.1; lean_ = sand_lean * 0.6; open = mix(1.0, 0.42, deep);
+		if (rail < 1.5 && gone > RUN_HEAD.x - 0.001 && pos.y > -0.003) {
+			// A shoe is forty millimetres broad and rides where it likes. What it goes over every day is bright; the rest of the head is brown and grey.
+			float mid = gone - 0.600 + (cloud(vec2(run.y * 0.7, sign(run.x) * 5.0)) - 0.5) * 0.010; float ragged = (cloud(vec2(run.y * 16.0, run.x * 300.0)) - 0.5) * 0.006;
+			float shone = smoothstep(0.0268, 0.0222, abs(mid) + ragged) * mix(0.82, 1.0, smoothstep(0.25, 0.55, cloud(vec2(run.y * 0.45, sign(run.x) * 3.0 + 1.0))));
+			shone *= 1.0 - 0.85 * smoothstep(0.76, 0.84, cloud(vec2(run.y * 7.0, run.x * 45.0))) - 0.10 * m.g; shone = clamp(shone, 0.0, 1.0);
+			float long_hair = drawn(bent, vec2(420.0, 2.1), dot_) + 0.8 * drawn(bent + 4.0, vec2(160.0, 0.6), dot_); float tarnish = cloud(vec2(run.y * 1.1, run.x * 30.0));
+			vec3 plain_ = vec3(0.60, 0.63, 0.66) * (0.98 + 0.70 * long_hair - 0.32 * smoothstep(0.009, 0.024, abs(mid + 0.004))) * mix(vec3(0.80, 0.77, 0.73), vec3(1.0), smoothstep(0.22, 0.45, tarnish));
+			vec3 dull = mix(rust * 1.3, vec3(0.16, 0.15, 0.14), 0.5);
+			col = mix(dull, plain_, shone); r = mix(0.60, clamp(0.25 + 0.14 * (0.5 - tarnish) - 0.22 * long_hair, 0.14, 0.5), shone); me = mix(0.45, 0.88, shone); lean_ = vec2(run.w, -run.z) * sign(run.x) * (gone - 0.600) * -4.5; // and rounded a little by them open = 1.0; gloss = 0.5;
+		} else if (rail < 1.5) {
+			float lip = smoothstep(-0.004, -0.0005, pos.y) * step(gone, RUN_SLOT.x + 0.004) * smoothstep(0.35, 0.6, cloud(vec2(run.y * 5.0, 2.0))); col = mix(col, steel * 0.9, lip); me = mix(me, 0.8, lip); r = mix(r, 0.4, lip);
+			col *= mix(1.0, 0.55, m.g);
+		} else {
+			// What a hundred years left: grey flour and rust and filings, oil in it here and there, coarse grit on the top, and steel where it was scraped.
+			float oily = smoothstep(0.50, 0.66, cloud(vec2(run.y * 1.3, run.x * 4.0 + 6.0)) + 0.12 * (near.b - 0.27)); float coarse = smoothstep(0.56, 0.70, cloud(p * 130.0) * 0.7 + cloud(p * 47.0) * 0.3) * smoothstep(0.40, 0.62, cloud(vec2(run.y * 2.7, run.x * 9.0))) * clamp(0.0035 / max(px, 0.0035), 0.0, 1.0);
+			vec3 dirt = mix(vec3(0.074, 0.064, 0.053), vec3(0.052, 0.036, 0.024), smoothstep(0.35, 0.7, cloud(vec2(run.y * 4.0, run.x * 20.0)))) * mix(0.70, 1.25, cloud(p * 70.0)) * mix(0.45, 1.25, cloud(vec2(run.y * 1.9, 4.0 + run.x * 3.0)));
+			col = mix(dirt, vec3(0.012, 0.010, 0.009), oily * 0.85); col = mix(col, vec3(0.13, 0.12, 0.105), coarse * (1.0 - 0.7 * oily)); r = mix(0.95, 0.30, oily); me = 0.0; lean_ = sand_lean * 1.2 * (1.0 - 0.6 * oily);
+			open *= mix(1.0, 0.7, exp(-min(gone - RUN_SLOT.x, RUN_HEAD.x - gone) / 0.004));
+		}
+		col *= mix(1.0, 0.62, deep);
 	}
 	vec3 up = normalize(vec3(-lean_.x, 1.0, -lean_.y)); if (let_in > 0.5) up = normalize(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) + vec3(-lean_.x, 0.0, -lean_.y));
 	// What leans more than one way within a dot of the screen shines as something rougher would, and does not glitter as one walks.

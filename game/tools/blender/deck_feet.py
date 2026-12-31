@@ -18,7 +18,7 @@ import numpy as np  # noqa: E402
 import place  # noqa: E402
 
 WIDE, LONG, ACROSS, DOWN = 40.96, 96.0, 2048, 4096
-OWN = ("Deck", "Plate", "Spill", "Mound", "Drift", "Heap", "Litter", "Crown", "Shoulder", "Runway")
+OWN = ("Deck", "Plate", "Spill", "Mound", "Drift", "Heap", "Litter", "Crown", "Shoulder", "Runway", "Track", "Run")
 FAR = 99.0
 
 told, out = sys.argv[sys.argv.index("--") + 1:][:2]
