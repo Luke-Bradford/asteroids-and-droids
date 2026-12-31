@@ -65,7 +65,7 @@ def lanes():
     # Troughs were walked across on their ends from the rank, and once a plate was: long scores, two and two.
     img = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img)
-    for (ax, az), (bx, bz), much in (((4.6, 9.4), (3.0, 5.2), 210), ((5.3, 9.3), (3.4, 5.1), 170), ((5.9, 9.4), (4.4, 5.2), 120), ((10.6, -8.6), (7.4, -4.9), 130), ((-11.8, 8.9), (-7.6, 8.8), 150), ((14.8, 8.8), (9.0, 6.0), 100), ((-9.0, -7.4), (-1.6, 6.6), 80)):
+    for (ax, az), (bx, bz), much in (((4.6, 9.4), (3.0, 5.2), 255), ((5.3, 9.3), (3.4, 5.1), 240), ((5.9, 9.4), (4.4, 5.2), 200), ((10.6, -8.6), (7.4, -4.9), 230), ((-11.8, 8.9), (-7.6, 8.8), 240), ((14.8, 8.8), (9.0, 6.0), 200), ((-9.0, -7.4), (-1.6, 6.6), 190)):
         for s in (-0.14, 0.14):
             n = math.hypot(bx - ax, bz - az)
             u, v = -(bz - az) / n * s, (bx - ax) / n * s
@@ -76,7 +76,18 @@ def lanes():
                 if last and q.random() < 0.82:
                     d.line([last, c], fill=int(much * q.uniform(0.5, 1.0)), width=1 if q.random() < 0.7 else 2)
                 last = c
-    return np.clip(np.maximum(out, np.asarray(img.filter(ImageFilter.GaussianBlur(0.6)), np.float32) / 255), 0, 1)
+    # And whatever else was too heavy to carry: mostly the way the hall runs, or from a wall to the pit. Short, in bundles, as a corner skips.
+    for _ in range(150):
+        x, z = q.uniform(-13, 19), q.uniform(-10, 10)
+        to = math.atan2(-z, 2.35 - x) if q.random() < 0.45 else q.choice((0.0, math.pi / 2), p=(0.75, 0.25))
+        turn, long = to + q.normal(0, 0.16), abs(q.normal(0, 1.5)) + 0.25
+        for _ in range(int(q.integers(1, 5))):
+            u, v, bend = x + q.normal(0, 0.05), z + q.normal(0, 0.05), q.normal(0, 0.10)
+            line = [spot(u + math.cos(turn + bend * f) * long * f, v + math.sin(turn + bend * f) * long * f) for f in np.linspace(0, 1, 14)]
+            for a, b in zip(line, line[1:]):
+                if q.random() < 0.80:
+                    d.line([a, b], fill=int(q.uniform(120, 255)), width=1 if q.random() < 0.8 else 2)
+    return np.clip(np.maximum(out, np.asarray(img.filter(ImageFilter.GaussianBlur(0.45)), np.float32) / 255), 0, 1)
 
 
 def dust(worn):
@@ -105,7 +116,15 @@ def burnt():
     for x, z, a, b, much in ((-4.6, 6.9, 1.5, 0.10, 200), (-6.9, 8.3, 1.45, 0.11, 235), (-6.6, 8.75, 1.5, 0.09, 170)):  # bars laid down too soon
         u, v = spot(x, z)
         d.rectangle((u - a * PER, v - b * PER, u + a * PER, v + b * PER), fill=much)
-    a = np.asarray(img.filter(ImageFilter.GaussianBlur(3.4)), np.float32) / 255
+    img = img.filter(ImageFilter.GaussianBlur(3.4))
+    d = ImageDraw.Draw(img)
+    # Pots of slag stood on the floor till they could be tipped, and each left the foot of itself: never twice in quite the same place.
+    for x, z, r, n in ((-5.7, 5.2, 0.42, 5), (-4.6, 4.4, 0.42, 2), (8.6, 3.2, 0.36, 3), (9.3, -1.9, 0.42, 1), (-8.8, 2.3, 0.42, 2), (6.0, 7.6, 0.36, 2)):
+        for _ in range(n):
+            u, v = spot(x + q.normal(0, 0.28), z + q.normal(0, 0.28))
+            at_, k = q.uniform(0, 360), r * PER
+            d.arc((u - k, v - k, u + k, v + k), at_, at_ + q.uniform(150, 340), fill=int(q.uniform(110, 200)), width=int(q.uniform(2, 5)))
+    a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255
     return np.clip(a * (0.35 + 1.2 * noise(18, 4)), 0, 1)
 
 

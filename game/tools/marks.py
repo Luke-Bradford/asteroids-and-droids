@@ -3980,7 +3980,7 @@ def soles(seed, w=620, h=440):
     ragged = np.clip((noise(w, h, 26, 4) - 0.30) * 4, 0, 1)
     img = np.zeros((h, w, 4), np.float32)
     img[..., :3] = np.where(a[..., None] > 0.35, np.array([62, 57, 49]), np.array([150, 142, 126]))
-    img[..., 3] = np.maximum(a * 0.62, np.clip(b - a, 0, 1) * 0.45) * ragged * 255
+    img[..., 3] = np.maximum(a * 0.85, np.clip(b - a, 0, 1) * 0.22) * ragged * 255
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
@@ -4025,7 +4025,7 @@ def casting():
     for k in (1, 2, 3):
         yield f"line{k}", keep_back(k)
     for k in (1, 2):
-        yield f"feet{k}", rubbed(k + 470).resize((400, 296), Image.LANCZOS)
+        yield f"feet{k}", scuffed().resize((400, 296), Image.LANCZOS)
     for k in (1, 2):
         yield f"trod{k}", soles(k + 60)
 

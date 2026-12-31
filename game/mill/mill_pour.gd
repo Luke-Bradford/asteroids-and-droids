@@ -52,7 +52,7 @@ const GLASS := 10.80
 const GLOWS := 16.0
 const TUBE := preload("res://kit/tube.gdshader")
 ## What is left with every lamp out: what comes off the planet's rings by the window and the shaft, and a droid's eye opening to it.
-const REST := 0.07
+const REST := 0.10
 ## What stands there of the room's own that a droid has to go round: its middle and its size. The rank of troughs, the slips that lean, the walk.
 const STOOD: Array = [[Vector3(5.95, 1.5, 10.42), Vector3(3.2, 3.0, 0.62)], [Vector3(9.83, 1.4, -10.50), Vector3(1.1, 2.8, 0.50)], [Vector3(8.5, 4.95, 10.13), Vector3(21.6, 0.10, 1.20)]]
 ## The drum of the winch as tools/blender/melt.py draws it: the middle of its first groove, from one to the next, how far out the rope lies in them, how

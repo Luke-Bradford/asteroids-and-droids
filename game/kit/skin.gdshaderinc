@@ -312,22 +312,25 @@ void fragment() {
 		vec3 was = col; float grain_ = mix(0.86, 1.14, light * 0.5);
 		col = mix(col, col * vec3(0.80, 0.64, 0.43), thin * 0.85); col = mix(col, vec3(0.074, 0.050, 0.033) * grain_, more * 0.88 * (1.0 - bare_)); col = mix(col, vec3(0.096, 0.093, 0.088) * grain_ * mix(0.75, 1.2, near.b), thick * 0.88 * (1.0 - bare_));
 		r = mix(r, 0.62 + 0.14 * near.b, more * (1.0 - bare_)); me = mix(me, 0.55, thick * (1.0 - bare_));
-		float edge = near.r * 0.60 + far.b * 0.55 + fine.b * 0.12 + (iron - 0.8) * 0.25; float off_leaf = smoothstep(0.655, 0.672, edge) * thick * (1.0 - floored); float curl_ = smoothstep(0.615, 0.655, edge) * thick * (1.0 - off_leaf) * (1.0 - floored);
-		col = mix(col, was * 0.80, off_leaf * 0.85); r = mix(r, 0.60, off_leaf); me *= 1.0 - off_leaf; col *= 1.0 + 0.55 * curl_;
+		float edge = near.b * 0.55 + far.b * 0.60 + near.r * 0.10 + (iron - 0.8) * 0.25; float off_leaf = smoothstep(0.655, 0.672, edge) * thick * (1.0 - floored); float curl_ = smoothstep(0.615, 0.655, edge) * thick * (1.0 - off_leaf) * (1.0 - floored);
+		col = mix(col, was * 0.62, off_leaf * 0.85); r = mix(r, 0.60, off_leaf); me *= 1.0 - off_leaf; col *= 1.0 + 0.55 * curl_;
 		if (floored > 0.0) {
 			vec3 went_ = texture(plan, (here.xz + vec2(14.0, 11.0)) / vec2(33.6, 22.0)).rgb; float flat_ = smoothstep(0.55, 0.9, nrm.y) * floored;
-			float ragged_ = (near.b - 0.35) * 0.55 + (fine.b - 0.35) * 0.45 + (far.b - 0.35) * 0.3;
-			float steel_ = smoothstep(0.36, 0.86, went_.r + ragged_) * flat_; float dull = smoothstep(0.02, 0.40, went_.r) * flat_;
-			col = mix(col, col * 1.35 + vec3(0.012), dull * 0.6); r = mix(r, r * 0.80, dull);
-			col = mix(col, vec3(0.165, 0.160, 0.150) * mix(0.8, 1.15, near.b), steel_ * 0.85); r = mix(r, 0.40 + 0.12 * fine.b, steel_); me = mix(me, 0.75, steel_);
-			float black_ = smoothstep(0.10, 0.60, went_.b + ragged_ * 0.5 * step(0.03, went_.b)) * flat_; col *= 1.0 - 0.72 * black_; col += vec3(0.055, 0.052, 0.048) * smoothstep(0.62, 0.85, went_.b) * flat_; r = mix(r, 0.80, black_);
-			float dust_ = smoothstep(0.16, 0.88, went_.g + ragged_ * 0.7) * flat_ * (1.0 - steel_); col = mix(col, vec3(0.142, 0.126, 0.102) * mix(0.8, 1.15, fine.b), dust_ * 0.72); r = mix(r, 0.96, dust_); me *= 1.0 - dust_ * 0.9;
+			// It is scraped the way the hall runs: whatever crossed it was pulled.
+			vec2 pull_ = here.zx * vec2(0.41, 0.23); vec4 pull = textureGrad(age, pull_, dFdx(pull_), dFdy(pull_)); pull_ = (here.xz + vec2(0.3 * here.z, 0.0)) * vec2(0.29, 0.37) + 0.6; pull.a = mix(pull.a, textureGrad(age, pull_, dFdx(pull_), dFdy(pull_)).a, 0.25 + 0.6 * far.b); pull.a = mix(pull.a, near.b * 0.9 + 0.1, 0.35); vec2 cut_ = here.xz * 0.47 + 0.31; vec4 cut = textureGrad(age, cut_, dFdx(cut_), dFdy(cut_));
+			float ragged_ = (pull.a - 0.42) * 0.70 + (near.b - 0.35) * 0.25 + (fine.b - 0.35) * 0.50;
+			float steel_ = smoothstep(0.34, 0.80, went_.r + ragged_) * flat_; float dull = smoothstep(0.02, 0.40, went_.r) * flat_;
+			col *= mix(1.0, 0.70 + 0.70 * pull.a, flat_ * 0.75); col = mix(col, col * 1.35 + vec3(0.012), dull * 0.6); r = mix(r, r * (0.70 + 0.35 * fine.b), dull);
+			col = mix(col, vec3(0.165, 0.160, 0.150) * mix(0.65, 1.2, pull.a), steel_ * 0.85); r = mix(r, 0.34 + 0.20 * fine.b, steel_); me = mix(me, 0.75, steel_);
+			float score_ = clamp(cut.g * 1.5 + smoothstep(0.35, 0.8, cut.r) * 0.55 + fine.g * 0.6 * dull, 0.0, 1.0) * flat_ * (0.30 + 0.70 * dull) * (1.0 - steel_ * 0.5); col = mix(col, vec3(0.150, 0.146, 0.138), score_ * 0.75); r = mix(r, 0.36, score_ * 0.7); me = mix(me, 0.6, score_ * 0.7);
+			float black_ = smoothstep(0.16, 0.42, went_.b + ragged_ * 0.6 * step(0.03, went_.b)) * flat_; col *= 1.0 - 0.72 * black_; col += vec3(0.055, 0.052, 0.048) * smoothstep(0.62, 0.85, went_.b) * flat_; r = mix(r, 0.80, black_);
+			float dust_ = smoothstep(0.20, 0.92, went_.g + ragged_ * 0.9) * flat_ * (1.0 - steel_); col = mix(col, vec3(0.142, 0.126, 0.102) * mix(0.7, 1.2, fine.b), dust_ * 0.66); r = mix(r, 0.96, dust_); me *= 1.0 - dust_ * 0.9;
 		}
 		if (raked > 0.0) {
 			float px_ = max(length(dFdx(here.xz)), length(dFdy(here.xz))); float keep = smoothstep(0.030, 0.008, px_); vec3 went_ = texture(plan, (here.xz + vec2(14.0, 11.0)) / vec2(33.6, 22.0)).rgb;
-			float still = smoothstep(0.30, 0.06, went_.r) * smoothstep(0.28, 0.44, far.b + (near.b - 0.35) * 0.35); float h = furrow(here.xz, near.b - 0.35); const float E = 0.006;
-			vec2 lean = vec2(furrow(here.xz + vec2(E, 0.0), near.b - 0.35) - h, furrow(here.xz + vec2(0.0, E), near.b - 0.35) - h) * 0.42 * still * keep;
-			NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz); col *= mix(1.0, 0.72 + 0.42 * h, still * keep); col = mix(col, vec3(0.030, 0.028, 0.026), smoothstep(0.55, 0.75, fine.r + near.g * 0.4) * 0.5); r = 0.97; me = 0.0;
+			float still = smoothstep(0.42, 0.16, went_.r) * smoothstep(0.14, 0.30, far.b + (near.b - 0.35) * 0.35); float h = furrow(here.xz, near.b - 0.35); const float STEP_ = 0.006;
+			vec2 lean = vec2(furrow(here.xz + vec2(STEP_, 0.0), near.b - 0.35) - h, furrow(here.xz + vec2(0.0, STEP_), near.b - 0.35) - h) * 0.42 * still * keep;
+			NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(lean.x, 0.0, lean.y, 0.0)).xyz); col *= mix(1.0, 0.72 + 0.42 * h, still * keep); col *= mix(0.80, 1.16, fine.b) * mix(1.0, 0.72, smoothstep(0.35, 0.75, near.b)); r = 0.97; me = 0.0;
 		} }
 #endif
 	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = sheen;
