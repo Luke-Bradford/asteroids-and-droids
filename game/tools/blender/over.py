@@ -543,7 +543,7 @@ def ribs(p, stops=STOPS):
     for y in UP_TO:
         p.box("mill_frame", at(0, y, 0.012), (8.0, 0.32, 0.020), 0)
         for s in (-1, 1):
-            p.box("mill_frame", at(0, y + s * 0.16, -0.10), (8.0, 0.020, 0.30), 0)
+            p.box("mill_frame", at(0, y + s * 0.15, -0.150), (8.0, 0.020, 0.30), 0)  # behind the flange: a lip before it catches light as a white wire
 
 
 def clad_slope(p, gone=(), falls=None, seed=0, new=()):

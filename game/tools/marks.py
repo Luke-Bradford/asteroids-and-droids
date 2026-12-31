@@ -244,6 +244,26 @@ def spilt(seed, w=400, h=325):
     return Image.fromarray(img)
 
 
+def dripped(seed, w=400, h=325):
+    """Oil that dripped in one place for years: a stain that ends where the oil ended, darkest along that edge, thin in the middle where boots took it,
+    a second smaller one that ran out of it, and drops all round."""
+    q = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    n, fine = noise(w, h, 110), noise(w, h, 22, 3)
+    a = np.zeros((h, w), np.float32)
+    for cx, cy, r in ((w * 0.44, h * 0.50, h * 0.27), (w * 0.62, h * 0.62, h * 0.15), (w * 0.70, h * 0.36, h * 0.07)):
+        d = np.hypot((x - cx) / 1.25, y - cy) / r + (n - 0.5) * 1.1 + (fine - 0.5) * 0.25
+        inside, rim = np.clip((1 - d) * 14, 0, 1), np.exp(-np.abs(1 - d) / 0.09)
+        a = np.maximum(a, inside * (0.34 + 0.30 * rim + 0.30 * (fine - 0.4)))
+    for _ in range(46):
+        cx, cy, r = q.normal(w * 0.5, w * 0.16), q.normal(h * 0.5, h * 0.16), q.uniform(1.5, 5.5)
+        a = np.maximum(a, np.clip((r - np.hypot(x - cx, y - cy)) / 1.2, 0, 1) * q.uniform(0.35, 0.65))
+    edge = np.clip(np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 20, 0, 1)
+    img = np.zeros((h, w, 4), np.uint8)
+    img[..., :3], img[..., 3] = (24, 21, 17), np.clip(a * edge, 0, 0.78) * 255
+    return Image.fromarray(img)
+
+
 def landing():
     """What is written where the watch came in to Mill Hall 4."""
     yield "deck", words(["DECK 2", "MILL HALL 4"], STENCIL, 190, CREAM, much=0.42, spread=4)
@@ -267,7 +287,7 @@ def landing():
     for k in range(1, 4):
         yield f"wept{k}", wept(k)
     for k in range(1, 3):
-        yield f"spilt{k}", spilt(k)
+        yield f"spilt{k}", dripped(k)
     yield "on", words(["ON"], BOLD, 130, BLACK, much=-0.25)
     yield "off", words(["OFF"], BOLD, 130, BLACK, much=-0.25)
 
@@ -720,8 +740,8 @@ def sides():
     for k, holds in enumerate((14, 13, 13, 10, 15, 13), 1):
         yield f"tank{k}", plate(["Mill coolant", f"{holds} cubic metres"], CREAM, BLACK, 40, f"SETTLING {k}", much=0.05)
     yield "main", words(["MILL COOLANT, COLD"], STENCIL, 96, CREAM, much=0.35, spread=3)
-    yield "hands1", handled(71)
-    yield "hands2", handled(72)
+    yield "hands1", palmed(71, wide=0.42)
+    yield "hands2", palmed(72, wide=0.42)
     yield "boots", kicked(0.10, 0.5).resize((456, 276), Image.LANCZOS)
     yield "fan", plate(["Hall extract", "48 cubic metres a second"], CREAM, BLACK, 38, "HX")
     yield "purge", plate(["Nitrogen, 5 bottles", "Lays dust that has caught"], CREAM, BLACK, 38, "N2")

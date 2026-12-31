@@ -380,11 +380,15 @@ def door():
         p.lathe("steel", at(0.148 * max(-1, min(1, math.cos(a) * 1.3)), 1.73 + 0.203 * max(-1, min(1, math.sin(a) * 1.15)), -0.169, 0, FACE), [(0.008, 0), (0.007, 0.004), (0, 0.004)], 6)
     # The pane, and what stands behind it: a lamp far down the passage, the edge of the next door, a rail, and somebody's coat.
     p.box("crew_glass", at(0, 1.73, -0.198), (0.262, 0.372, 0.004), 0)
-    p.box("window", at(0, 1.73, -0.258), (0.30, 0.41, 0.004), 0)
-    p.box("shadow", at(0.092, 1.73, -0.246), (0.066, 0.40, 0.004), 0)
-    p.box("shadow", at(-0.040, 1.612, -0.250), (0.200, 0.010, 0.004), 0)
-    p.box("shadow", at(-0.03, 1.560, -0.254), (0.24, 0.075, 0.003), 0)
-    pierced(p, "shadow", at(-0.082, 1.735, -0.240), [(-0.030, -0.110), (0.026, -0.104), (0.034, -0.02), (0.030, 0.052), (0.010, 0.082), (-0.012, 0.080), (-0.034, 0.045), (-0.038, -0.03)], [], 0.004, 0)
+    # All of it as far behind the pane as the wall allows, so that it moves as one goes by.
+    p.box("window", at(0.03, 1.74, -0.680), (0.30, 0.41, 0.004), 0)
+    p.box("cast_dark", at(0, 1.73, -0.690), (1.50, 1.60, 0.006), 0)
+    for s in (-1, 1):
+        p.box("cast_dark", at(0.03 + s * 0.165, 1.74, -0.655), (0.030, 0.47, 0.050), 0.004)
+        p.box("cast_dark", at(0.03, 1.74 + s * 0.220, -0.655), (0.36, 0.030, 0.050), 0.004)
+    p.box("cast_dark", at(0.10, 1.74, -0.640), (0.050, 0.41, 0.030), 0.003)
+    p.tube("cast_dark", (-0.60, 1.640, -0.520), (0.60, 1.640, -0.520), 0.013, 8)
+    pierced(p, "shadow", at(-0.050, 1.735, -0.470), [(-0.030, -0.110), (0.026, -0.104), (0.034, -0.02), (0.030, 0.052), (0.010, 0.082), (-0.012, 0.080), (-0.034, 0.045), (-0.038, -0.03)], [], 0.004, 0)
     for s in (-1, 1):  # the thick rim of the plate, seen through it
         p.box("cast_dark", at(s * 0.133, 1.73, -0.228), (0.006, 0.38, 0.050), 0)
         p.box("cast_dark", at(0, 1.73 + s * 0.187, -0.228), (0.27, 0.006, 0.050), 0)
@@ -799,8 +803,9 @@ def side(name, s):
 
 # Where each stands in the hall (halls/mill_hall.gd): the first is baked, and the rest are there to stand in its light.
 STANDS = {
-    # Not one with a door on it: every platform would have the shadow of a sill.
-    "Platform": [(0, LEVEL, 3.4, 0), (-16, LEVEL, 3.4, 0), (-8, LEVEL, 3.4, 0), (8, LEVEL, 3.4, 0), (16, LEVEL, 3.4, 0)],
+    # Not one with a door on it: every platform would have the shadow of a sill. Nor the middle one: a new plate lies on that, and all five had the dark
+    # square from under it.
+    "Platform": [(16, LEVEL, 3.4, 0), (-16, LEVEL, 3.4, 0), (-8, LEVEL, 3.4, 0), (0, LEVEL, 3.4, 0), (8, LEVEL, 3.4, 0)],
     "Railing": [(-2, LEVEL, 5.8, 0), (-6, LEVEL, 5.8, 0), *((x, LEVEL, 5.8, 0) for x in (2, 6, 10, 14))],
     "RailingTorn": [(-10, LEVEL, 5.8, 0)],
     "RailingStub": [(-12.42, LEVEL, 5.8, 0), (-15.60, LEVEL, 5.8, 0), (-16.42, LEVEL, 5.8, 0), (16.42, LEVEL, 5.8, 0)],

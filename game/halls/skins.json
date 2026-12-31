@@ -62,6 +62,7 @@
 "quilt_old": {"colour": [0.30, 0.245, 0.165], "scan": "Fabric063", "metres": 0.55, "rough": 0.94, "bump": 1.2, "dirt": 1.0},
 "binding": {"colour": [0.12, 0.112, 0.095], "scan": "Fabric063", "metres": 0.25, "rough": 0.85, "dirt": 0.7},
 "foil": {"colour": [0.19, 0.185, 0.165], "scan": "Metal037", "metres": 0.35, "rough": 0.58, "metal": 1.0, "grain": 0.9, "bump": 2.5, "dirt": 0.9},
+"quilt_back": {"colour": [0.33, 0.32, 0.29], "scan": "Fabric063", "metres": 0.40, "rough": 0.50, "metal": 0.45, "bump": 1.6, "dirt": 0.8},
 "steel": {"colour": [0.50, 0.50, 0.49], "scan": "Metal038", "metres": 0.8, "rough": 0.40, "metal": 1.0, "grain": 0.8, "dirt": 0.6},
 "dull": {"colour": [0.47, 0.47, 0.455], "scan": "Metal038", "metres": 0.8, "rough": 0.54, "metal": 1.0, "grain": 0.8, "dirt": 0.75},
 "alu": {"colour": [0.50, 0.52, 0.52], "scan": "Metal037", "metres": 0.7, "rough": 0.50, "metal": 1.0, "grain": 0.45, "dirt": 0.7},

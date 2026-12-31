@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector  # noqa: E402
 
 import fit  # noqa: E402
-from fit import Raw, mark, nut  # noqa: E402
+from fit import DEEP, Raw, mark, nut  # noqa: E402
 from landing import beam, channel, finish, marks_of, stub  # noqa: E402
 from sides import SHEET, sheet, strap  # noqa: E402
 from parts import FACE, bezel, loft, moved, pierced, rounded, shell, skin  # noqa: E402
@@ -499,7 +499,14 @@ def under_landing(p, q):
     p.box("strip_dead", d @ at(0, 2.376, 0.06), (0.44, 0.012, 0.075), 0.003)
     # The covered way: folded trough on a bracket at every post, a strap at every joint; two conduits go under it.
     y, z = 5.02, 0.085
-    for a, b in ((-12.95, 6.46), (6.94, 13.0)):
+    # It comes out of the wall round the first post, by an elbow, and through a plate.
+    p.box("mill_grey", at(-13.70, y, (0.135 - DEEP) / 2), (0.24, 0.24, DEEP + 0.135), 0.004)
+    p.box("mill_grey", at(-13.70, y, 0.137), (0.262, 0.262, 0.012), 0.002)
+    p.box("mill_frame", at(-13.70, y, -DEEP + 0.012), (0.40, 0.40, 0.016), 0.003)
+    for s in (-1, 1):
+        for t in (-1, 1):
+            stub(p, at(-13.70 + s * 0.165, y + t * 0.165, -DEEP + 0.020, 0, FACE), 0.012)
+    for a, b in ((-13.58, 6.46), (6.94, 13.0)):
         p.box("mill_grey", at((a + b) / 2, y, z), (b - a, 0.24, 0.10), 0.004)
         p.box("mill_grey", at((a + b) / 2, y, z + 0.052), (b - a, 0.262, 0.012), 0.002)
         for e in (a, b):

@@ -255,9 +255,9 @@ def tank(p, x, top, r, coat, seed, name):
             p.lathe("quilt_grey" if seed % 2 else "quilt_old", c, [(r - 0.004, a - 0.022), (fat + 0.007, a - 0.022), (fat + 0.012, a - 0.014), (fat + 0.012, a + 0.004), (fat, a + high * 0.5), (fat - 0.006, a + high - 0.02), (r - 0.004, a + high - 0.02)], 40)
             for t in (0.24, 0.76):
                 strap(p, (x, a + high * t, z), (0, 1, 0), fat - 0.002, 0.030, "strap", 40)
-                p.box("steel", c @ at(0, a + high * t, 0, 40 + 3 * math.sin(k + t * 9)) @ at(0, 0, fat + 0.008), (0.055, 0.038, 0.010), 0.002)
+                p.box("steel", c @ at(0, a + high * t, 0, 38 + 26 * math.sin(k * 2.3 + t * 9 + seed)) @ at(0, 0, fat + 0.008), (0.055, 0.038, 0.010), 0.002)
             seam = c @ at(0, 0, 0, -36)
-            p.box("strap", seam @ at(0, a + high / 2, fat + 0.002), (0.085, high - 0.03, 0.010), 0.003)
+            p.box("quilt_grey" if seed % 2 else "quilt_old", seam @ at(0.012 * math.sin(k * 1.9), a + high / 2, fat + 0.002, 0, 0, 1.2 * math.sin(k * 3.1)), (0.105, high - 0.03, 0.012), 0.004)
             for j in range(4):  # the lacing, from hook to hook
                 for s in (-1, 1):
                     p.tube("strap", seam @ Vector((s * 0.034, a + high * (j + 0.35) / 4.4, fat + 0.012)), seam @ Vector((-s * 0.034, a + high * (j + 1.15) / 4.4, fat + 0.012)), 0.0035, 5)
@@ -434,16 +434,29 @@ def air(p, m, coat, sound=True):
     p.lathe("mill_frame", c, [(1.70, 0.52), (1.84, 0.58), (1.96, 0.53), (2.00, 0.42), (2.00, 0.30)], 48)
     p.lathe("mill_grey", c, [(2.00, -0.44), (1.93, -0.44), (1.93, 0.10), (2.05, 0.10), (2.05, 0.14), (1.95, 0.14), (1.95, 0.30), (2.00, 0.30)], 48)
     ring_of(p, c, 24, 2.00, 0.018, 0.14)
-    # What it blows into: a shallow box on the hull's posts, and across its mouth a damper of slats that falls shut when the fan stands. Three have stuck.
+    # What it blows into: a shallow box on the hull's posts, and across its mouth a damper of slats that falls shut when the fan stands. They hang in a
+    # ring, their lower hems folded, and one bar down the side moves them all; it broke in two places, and the three it let go of have stuck open.
     p.box("mill_grey", at(-1.3 * m, 3.0, -0.15), (4.06, 4.06, 0.36), 0.006)
     p.lathe("shadow", at(-1.3 * m, 3.0, 0.034, 0, FACE), [(1.62, 0), (0, 0)], 32)
     for k in range(12):
         v = -1.43 + k * 0.26
-        half = math.sqrt(1.56 ** 2 - v * v)
-        p.box("mill_grey", at(-1.3 * m, 3.0 + v, 0.115, 0, {4: 38, 5: 61, 9: 30}.get(k, 14 + 1.5 * math.sin(k * 2.3))), (half * 2 - 0.05, 0.268, 0.007), 0.001)
+        stuck = {4: 38, 5: 61, 9: 30}.get(k)
+        half = math.sqrt((1.40 if stuck else 1.47) ** 2 - v * v)
+        slat = at(-1.3 * m, 3.0 + v, 0.115, 0, stuck or 14 + 1.5 * math.sin(k * 2.3))
+        p.box("mill_grey", slat, (half * 2 - 0.03, 0.268, 0.007), 0.001)
+        p.box("mill_grey", slat @ at(0, -0.128, 0.012), (half * 2 - 0.03, 0.011, 0.024), 0.002)
+        for u in (-0.055, 0.060):  # pressed, so that it does not flutter
+            p.box("mill_grey", slat @ at(0, u, 0.0055), (half * 2 - 0.22, 0.022, 0.007), 0.003)
+        if abs(v) < 1.30:
+            p.box("steel", slat @ at(0.60 * m, -0.075, 0.018), (0.050, 0.060, 0.030), 0.003)
+            stub(p, slat @ at(0.60 * m, -0.075, 0.033, 0, FACE), 0.013)
         if abs(v + 0.13) < 1.5:  # the rod it hangs from
             half = math.sqrt(1.58 ** 2 - (v + 0.13) ** 2)
             p.tube("steel", (-1.3 * m - half, 3.0 + v + 0.13, 0.10), (-1.3 * m + half, 3.0 + v + 0.13, 0.10), 0.010, 6)
+    p.lathe("mill_frame", at(-1.3 * m, 3.0, 0.172, 0, FACE), [(1.60, 0.0), (1.60, 0.012), (1.425, 0.012), (1.425, -0.030)], 48)
+    ring_of(p, at(-1.3 * m, 3.0, 0.184, 0, FACE), 20, 1.515, 0.013)
+    for a, b, lean in ((-1.30, -0.66, 0.0), (0.02, 0.62, 0.0), (0.62, 0.86, 14.0), (1.06, 1.24, 0.0)):  # the bar, and where it broke
+        p.box("steel", at(-0.70 * m, 3.0 + a, 0.178, 0, 0, lean) @ at(0, (b - a) / 2, 0), (0.030, b - a, 0.006), 0.001)
     for k in range(9):  # blades, twisted as a propeller's are, their edges sandblasted bright by a century of grit
         rows = []
         for i in range(6):
@@ -740,8 +753,9 @@ def odd():
     for v in shelves:
         for w in (z0, z1):
             p.box("mill_yellow", at(-0.05, v - 0.05, w), (7.0, 0.10, 0.045), 0.003)
-        for k in range(14):
-            p.box("alu", at(-3.42 + k * 0.52, v + 0.008, (z0 + z1) / 2), (0.36, 0.014, z1 - z0 + 0.05), 0)
+        for k in range(27):  # laid by hand, so no two gaps alike; two are gone
+            if (k, v) not in ((8, 3.22), (19, 1.72)):
+                p.box("mill_pale", at(-3.42 + k * 0.26 + 0.02 * math.sin(k * 2.7 + v), v + 0.008, (z0 + z1) / 2, 0.8 * math.sin(k * 1.3 + v * 5)), (0.165, 0.014, z1 - z0 + 0.05), 0.002)
     def lying(x0, x1, v, z, r, mat, open_=True):
         p.tube(mat, (x0, v + r, z), (x1, v + r, z), r, 16)
         for x, s in ((x0, -1), (x1, 1)):
