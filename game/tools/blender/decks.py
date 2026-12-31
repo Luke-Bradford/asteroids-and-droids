@@ -187,7 +187,7 @@ DOUBLERS = [  # x, z, wide, long, turned: a plate over a hole nobody needed any 
     (-12.05, 58.35, 0.62, 0.46, 0), (-4.15, 66.7, 0.98, 0.72, 0), (8.75, 64.9, 0.80, 0.80, 0), (-3.4, 22.4, 0.90, 0.60, 0), (9.6, 12.2, 1.10, 0.74, 0),
     (-4.75, 87.6, 0.78, 0.56, 0), (12.25, 71.0, 0.56, 0.84, 0), (-12.0, 9.2, 0.70, 0.50, 0), (15.6, 34.2, 0.70, 0.90, 0), (-11.9, 41.2, 0.84, 0.52, 0), (-2.6, 91.6, 0.66, 0.66, 0)]
 HATCHES = [(-4.30, 70.6, 0), (8.70, 18.2, 0), (-2.60, 10.6, 90), (-15.9, 56.2, 0), (9.3, 88.4, 90)]  # a way down into the double bottom
-WRITTEN = [*((f"f{k}", -12.52, 8 * k + 0.16, 180, 0.15) for k in range(1, 12)), ("clear", -12.3, 32.55, 90, 0.36), ("clear", -12.2, 81.0, 90, 0.36),
+WRITTEN = [*((f"f{k}", -12.52, 8 * k + 0.16, 180, 0.15) for k in range(1, 12)), ("clear", -12.80, 32.0, 90, 0.30), ("clear", -12.80, 80.0, 90, 0.30),
            ("load", -3.0, 68.6, 180, 0.30), ("load", 8.9, 14.2, 0, 0.30), ("lash", 11.2, 72.1, 90, 0.24)]  # tools/marks.py decks
 TABLE = (-3.55, 63.9, 7.0)  # where a bench stood: x, z, turned
 FEET = ((-0.95, -0.42), (0.95, -0.42), (0.95, 0.42), (-0.95, 0.42))
@@ -234,16 +234,18 @@ def once():
     for name, x, z, turn, high in WRITTEN:
         mark(p, flat(x, 0.0022, z, turn), name, high, lift=0.0, laid=True)
     tx, tz, turn = TABLE
-    for fx, fz in FEET:  # square tube, burnt off a finger's breadth above the deck by somebody in a hurry
+    for leg, (fx, fz) in enumerate(FEET):  # square tube, burnt off a finger's breadth above the deck by somebody in a hurry
+        if leg == 1:
+            continue  # this one was ground flush, and then it was the end of the shift
         w = at(tx, 0, tz, turn) @ at(fx, 0, fz)
         n, r = 24, random.Random(round(fx * 10) * 7 + round(fz * 10))
-        lips = [0.0030 + r.uniform(0, 0.0042) for _ in range(n)]
+        lips = [0.0030 + (0.0008 if leg == 2 else r.uniform(0, 0.0042)) for _ in range(n)]
         outer = [w @ Vector((x, 0.0, z)) for x, z in square(0.0415, n)]
         top_o = [w @ Vector((x, lips[k], z)) for k, (x, z) in enumerate(square(0.0400, n))]
         top_i = [w @ Vector((x, lips[k] - 0.0006, z)) for k, (x, z) in enumerate(square(0.0350, n))]
         low_i = [w @ Vector((x, -0.0005, z)) for x, z in square(0.0345, n)]
-        skin(p, "dk_burnt", [outer, top_o, top_i, low_i], ends=False)
-        for _ in range(9):  # and what dripped
+        skin(p, "dk_lid" if leg == 2 else "dk_burnt", [outer, top_o, top_i, low_i], ends=False)
+        for _ in range((12, 0, 0, 5)[leg]):  # and what dripped
             a, d = r.uniform(0, math.tau), r.uniform(0.050, 0.13)
             s = r.uniform(0.0020, 0.0046)
             p.lathe("dk_burnt", w @ at(d * math.cos(a), 0, d * math.sin(a)), [(s * 1.3, -0.0005), (s, s * 0.6), (0, s * 0.9)], 6)
@@ -270,6 +272,21 @@ def broken(kind, n, cuts, rough):
         return _KINDS[(kind, n)]
     q = random.Random(f"{kind}{n}")
     b = bmesh.new()
+    if kind in ("small", "crumb"):  # flakes, wedges and slivers: what a jaw leaves has no two sides alike
+        long, thick = q.uniform(0.42, 0.95), q.uniform(0.22, 0.62)
+        for _ in range({"small": 12, "crumb": 7}[kind]):
+            way = Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1))).normalized() * q.uniform(0.78, 1.0)
+            b.verts.new((way.x, way.y * thick + way.x * 0.12, way.z * long))
+        got = bmesh.ops.convex_hull(b, input=b.verts)
+        bmesh.ops.delete(b, geom=list({v for v in (*got["geom_interior"], *got["geom_unused"]) if isinstance(v, bmesh.types.BMVert)}), context="VERTS")
+        bmesh.ops.dissolve_limit(b, angle_limit=0.16, verts=b.verts, edges=b.edges)
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        far = max(v.co.length for v in b.verts)
+        b.verts.index_update()
+        out = [v.co / far for v in b.verts], [[v.index for v in f.verts] for f in b.faces]
+        b.free()
+        _KINDS[(kind, n)] = out
+        return out
     bmesh.ops.create_cube(b, size=2.0)
     long, thick = q.uniform(0.48, 0.95), q.uniform(0.40, 0.75)
     bmesh.ops.transform(b, matrix=Matrix.Rotation(q.uniform(-0.3, 0.3), 4, "X") @ Matrix.Rotation(q.uniform(-0.3, 0.3), 4, "Z") @ Matrix.Diagonal((1, thick, long, 1)), verts=b.verts)
@@ -298,7 +315,7 @@ def broken(kind, n, cuts, rough):
 def stone(p, mat, where, r, q, tilt=0.5):
     """One, `r` from its middle to its furthest corner, lying on its broad side as stones do."""
     kind = "great" if r > 0.085 else "small" if r > 0.030 else "crumb"
-    verts, faces = broken(kind, q.randrange(9), {"great": 7, "small": 5, "crumb": 2}[kind], kind == "great")
+    verts, faces = broken(kind, q.randrange(17), {"great": 7, "small": 5, "crumb": 2}[kind], kind == "great")
     w = Matrix.Translation(where) @ Matrix.Rotation(q.uniform(0, math.tau), 4, "Y") @ Matrix.Rotation(q.gauss(0, tilt), 4, "X") @ Matrix.Rotation(q.gauss(0, tilt), 4, "Z") @ Matrix.Scale(r, 4)
     vs, slot = [p.bm.verts.new(w @ v) for v in verts], p._slot(mat)
     for f in faces:
@@ -339,7 +356,7 @@ def heap(name):
     top = max(float(y.max()), 0.12)
     # How many of each, from the greatest to the least: a dozen lumps, some hundreds of the rest.
     big = 1.0 if not spill else 0.72
-    lots = [(13 if not spill else 8, 0.085, 0.150, 0.60), (80, 0.048, 0.082, 0.55), (250, 0.028, 0.048, 0.45), (260, 0.014, 0.027, 0.25)]
+    lots = [(13 if not spill else 8, 0.085, 0.150, 0.60), (80, 0.048, 0.082, 0.55), (260, 0.028, 0.048, 0.45), (900 if spill else 760, 0.011, 0.027, 0.42)]
     if name.startswith("Drift"):
         lots = [(a * 1.25, *b) for a, *b in lots]
     laid = []

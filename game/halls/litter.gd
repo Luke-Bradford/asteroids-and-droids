@@ -9,7 +9,7 @@ const SEEN := 26.0
 ## Kind: [how many near one source of ore, near one machine, along the walls per stretch, lies flat]
 const KINDS := {
 	"LitterChip0": [26, 2, 14, false], "LitterChip1": [20, 2, 10, false], "LitterChip2": [22, 2, 12, false],
-	"LitterSwarf": [0, 16, 1, false], "LitterNut": [0, 7, 2, true], "LitterOffcut": [0, 5, 1, true],
+	"LitterSwarf": [0, 5, 0, false], "LitterNut": [0, 7, 2, true], "LitterOffcut": [0, 5, 1, true],
 }
 
 

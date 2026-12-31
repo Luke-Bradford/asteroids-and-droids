@@ -5,9 +5,13 @@ uniform sampler2D stone_nor : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D stone_arm : repeat_enable, filter_linear_mipmap_anisotropic;
 
 float dice(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453); }
+// In whole numbers: four squares must have the same corner to the last bit, and dice() may round it otherwise for each, which shows as squares.
+float corner(ivec2 c) {
+	uvec2 q = uvec2(c) * uvec2(1597334673u, 3812015801u); uint n = (q.x ^ q.y) * 1597334673u; n = (n ^ (n >> 15u)) * 2246822519u; return float((n ^ (n >> 13u)) >> 8u) / 16777215.0;
+}
 float cloud(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(dice(i), dice(i + vec2(1.0, 0.0)), f.x), mix(dice(i + vec2(0.0, 1.0)), dice(i + vec2(1.0, 1.0)), f.x), f.y);
+	ivec2 i = ivec2(floor(p)); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(corner(i), corner(i + ivec2(1, 0)), f.x), mix(corner(i + ivec2(0, 1)), corner(i + ivec2(1, 1)), f.x), f.y);
 }
 
 // How a picture of a surface leans: along its u and along its v.
@@ -17,7 +21,8 @@ struct Stone { vec3 col; vec2 lean; float open; float rough; float high; };
 
 Stone _stone(vec2 u, vec2 ux, vec2 uy) {
 	vec3 a = textureGrad(stone_arm, u, ux, uy).rgb;
-	return Stone(textureGrad(stone_diff, u, ux, uy).rgb, lean(textureGrad(stone_nor, u, ux, uy).xyz), a.r, a.g, a.b);
+	vec3 c = textureGrad(stone_diff, u, ux, uy).rgb; c = mix(c, vec3(0.092, 0.087, 0.080), 0.25) * (0.55 + 0.45 * a.r); // the palest of it would glitter like a cut floor
+	return Stone(min(c, vec3(0.17)), lean(textureGrad(stone_nor, u, ux, uy).xyz) * 1.35, a.r, a.g, a.b);
 }
 
 // At `p`, metres. `coarse`: the picture is a metre across, or two and a half. It is only ever one or the other: a size that changed from place to place would

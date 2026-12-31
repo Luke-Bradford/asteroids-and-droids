@@ -218,7 +218,10 @@ func _lights() -> void:
 	group = "walks"
 	for z: float in [43.8, 67.8]:
 		put("WalkLamp", Vector3(MILL_X - 9.1, 13.82, z), 90)
-		if powered: _small(Vector3(MILL_X - 9.1, 13.56, z), Color(1.0, 0.86, 0.68), 5.0, 7.0)
+		if powered:
+			_small(Vector3(MILL_X - 9.1, 13.56, z), Color(1.0, 0.86, 0.68), 5.0, 7.0)
+			# And its glass throws down past the bridge, on the aisle that the rail would keep black.
+			var l := SpotLight3D.new(); l.position = Vector3(MILL_X - 9.1, 13.5, z); l.rotation_degrees.x = -90; l.spot_angle = 56; l.spot_range = 24; l.spot_attenuation = 0.6; l.spot_angle_attenuation = 1.0; l.light_color = Color(1.0, 0.88, 0.72); l.light_energy = 7.0; l.light_specular = 0.4; l.light_volumetric_fog_energy = 0.2; hang(l)
 	for x: float in [-5.0, 4.0, 11.0]:
 		put("WalkLamp", Vector3(x, LEVEL - 0.162, 2.6))
 		if powered: _small(Vector3(x, LEVEL - 0.42, 2.7), Color(1.0, 0.86, 0.68), 6.0, 10.0)

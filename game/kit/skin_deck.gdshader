@@ -11,7 +11,7 @@ uniform sampler2D worn : repeat_disable, filter_linear_mipmap_anisotropic;   // 
 uniform sampler2D strewn : repeat_disable, filter_linear_mipmap_anisotropic; // stone, oil and rubber, boots, burnt
 uniform vec3 colour = vec3(0.07, 0.08, 0.07);
 uniform vec3 under = vec3(0.13, 0.075, 0.052);       // the primer
-uniform vec3 steel = vec3(0.205, 0.203, 0.198);
+uniform vec3 steel = vec3(0.185, 0.188, 0.190);
 uniform vec3 line = vec3(0.40, 0.245, 0.035);
 uniform float metres = 0.6;
 uniform float rough = 0.7;
@@ -29,15 +29,20 @@ varying vec3 pos;
 
 void vertex() { part = COLOR.b; pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
+// Blotches with no shape of their own: age.png's have, and over a whole deck they are scales. About 0.26, as its are.
+float blot(vec2 p, float often, float px) {
+	return clamp(0.27 + ((cloud(p * often) - 0.5) * 0.62 + (cloud(p.yx * often * 2.7 + 7.0) - 0.5) * 0.42) * clamp(1.3 - px * often * 1.6, 0.0, 1.0), 0.0, 1.0);
+}
+
 // A weld `d` metres to one side and `s` along: x its lean across, y how much of a dot is weld, z how much of one is the scorched and dirty strip beside it.
 vec3 weld(float d, float s, float px, float seed) {
 	d += (cloud(vec2(s * 9.0, seed)) - 0.5) * 0.004;
 	float rod = 0.36 + 0.10 * dice(vec2(seed, 4.0)); float k = floor(s / rod); float t = (s / rod - k) * rod; // one rod's length, and where it was struck again
-	float stop = smoothstep(0.016, 0.0, t); float w = 0.0095 * (1.0 + 0.45 * stop - 0.35 * smoothstep(0.02, 0.0, rod - t)) * (0.85 + 0.3 * dice(vec2(k, seed)));
+	float stop = smoothstep(0.016, 0.0, t); float w = 0.0062 * (1.0 + 0.45 * stop - 0.35 * smoothstep(0.02, 0.0, rod - t)) * (0.85 + 0.3 * dice(vec2(k, seed)));
 	float in_ = clamp(1.0 - abs(d) / w, 0.0, 1.0); float seen = clamp(w * 1.6 / max(px, 1e-5), 0.0, 1.0);
 	float scale = sin((s + d * d * 60.0) * 1500.0) * smoothstep(0.0022, 0.0007, px);
-	float slope = -d / w * 0.75 * step(abs(d), w) * seen + scale * 0.16 * step(0.05, in_);
-	return vec3(slope, smoothstep(w + px * 0.7, w - px * 0.5, abs(d)) * seen, exp(-pow(d / 0.026, 2.0)) * clamp(0.040 / max(px, 0.040), 0.0, 1.0));
+	float slope = -d / w * 0.55 * step(abs(d), w) * seen + scale * 0.16 * step(0.05, in_);
+	return vec3(slope, smoothstep(w + px * 0.7, w - px * 0.5, abs(d)) * seen, exp(-pow((d - 0.008) / 0.024, 2.0)) * clamp(0.040 / max(px, 0.040), 0.0, 1.0));
 }
 
 void fragment() {
@@ -47,8 +52,10 @@ void fragment() {
 	vec4 near = textureGrad(age, p * 0.71 + 0.07, dx * 0.71, dy * 0.71);
 	vec4 fine = textureGrad(age, p * 2.7 + 0.17, dx * 2.7, dy * 2.7);
 	vec4 peck = textureGrad(age, p * 7.3 + 0.6, dx * 7.3, dy * 7.3); vec4 wide = textureGrad(age, p * 0.031 + 0.77, dx * 0.031, dy * 0.031);
+	far.b = blot(p, 0.75, px); near.b = blot(p + 3.1, 3.6, px); fine.b = blot(p + 9.7, 14.0, px); wide.b = blot(p, 0.17, px); far.a = blot(p + 21.0, 0.9, px) + 0.07; near.a = blot(p + 33.0, 4.3, px) + 0.07; fine.a = blot(p + 47.0, 17.0, px) + 0.07;
 	const vec2 DRAWN = vec2(3.1, 0.31); const vec2 AGAIN = vec2(7.9, 0.63); vec2 bent = vec2(p.x + 0.05 * sin(p.y * 0.7) + 0.02 * sin(p.y * 1.9 + p.x), p.y);
 	vec4 long_ = mix(textureGrad(age, bent * DRAWN, dx * DRAWN, dy * DRAWN), textureGrad(age, bent * AGAIN + 0.4, dx * AGAIN, dy * AGAIN), 0.45); // drawn out the way everything went
+	long_.b = blot(vec2(bent.x * 9.0, bent.y * 0.9), 1.0, px * 6.0); long_.a = 0.07 + 0.5 * blot(vec2(bent.x * 23.0, bent.y * 0.7) + 5.0, 1.0, px * 14.0) + 0.5 * blot(vec2(bent.x * 71.0, bent.y * 1.6), 1.0, px * 40.0);
 	// The two pictures are two centimetres to a dot: a hand's breadth of doubt, so that no edge of theirs is one.
 	vec2 stray = (vec2(near.b, near.a) - 0.35) * 0.0022 + (vec2(fine.b, fine.a) - 0.35) * 0.0006;
 	vec3 w = texture(worn, on + stray * vec2(1.0, 0.43)).rgb; vec4 t = texture(strewn, on + stray * vec2(1.0, 0.43));
@@ -69,17 +76,17 @@ void fragment() {
 	vec2 u = p / metres; vec3 sand = textureGrad(arm, u, dx / metres, dy / metres).rgb; vec2 sand_lean = lean(textureGrad(nor, u, dx / metres, dy / metres).xyz);
 	float tone = textureGrad(diff, u, dx / metres, dy / metres).r / 0.30;
 
-	vec3 col = colour * mix(1.0, tone, 1.8) * mix(0.84, 1.14, lot) * mix(0.86, 1.12, far.b) * mix(0.94, 1.06, near.a);
+	vec3 col = colour * mix(1.0, tone, 1.8) * mix(0.86, 1.12, lot) * mix(0.96, 1.04, far.b) * mix(0.97, 1.03, near.a);
 	col = mix(col, colour * vec3(0.92, 1.06, 0.98) * 1.18, step(0.95, lot) * 0.45); // done again later, and not with the same tin
-	// A hundred years of being walked over with wet boots: no hand's breadth of it is one grey.
-	float grime = clamp(0.55 * (near.b - 0.20) + 0.70 * (far.a - 0.20) + 0.60 * (fine.b - 0.30) + 0.5 * (wide.b - 0.25), 0.0, 1.0); col = mix(col, col * vec3(0.44, 0.41, 0.37), grime * 0.85);
+	// Wet boots and brooms leave it along the joints, at the foot of things and beside the lanes; the middle of a plate is one colour.
+	float held = clamp(exp(-min(d_long, d_butt) / 0.10) * clamp(2.6 * (near.b - 0.17) + 1.2 * (fine.b - 0.27), 0.0, 0.9) + 1.4 * w.g + 0.5 * smoothstep(0.03, 0.25, wheels) + 0.35 * boots, 0.10, 1.0);
+	float grime = clamp(0.55 * (near.b - 0.20) + 0.70 * (far.a - 0.20) + 0.60 * (fine.b - 0.30) + 0.5 * (wide.b - 0.25), 0.0, 1.0); col = mix(col, col * vec3(0.44, 0.41, 0.37), clamp(grime * 1.3 + 0.12, 0.0, 1.0) * held);
 	col = mix(col, col * 1.55 + vec3(0.010), smoothstep(0.42, 0.70, peck.b * 0.7 + sand.b * 0.5) * (0.30 + 0.5 * t.b)); // the sand's own tops, rubbed pale
 	// Grit trodden into the paint, and its small chips: there is always some of it as small as the eye still tells apart, however far off it is.
-	float eye = clamp(log2(sqrt(length(dx) * length(dy)) * 2600.0), 0.0, 6.0); float oct = floor(eye); float s0 = 5.1 * exp2(-oct); float s1 = s0 * 0.5;
-	vec4 g0 = textureGrad(age, p * s0 + oct * 0.37, dx * s0, dy * s0); vec4 g1 = textureGrad(age, p * s1 + oct * 0.37 + 0.37, dx * s1, dy * s1);
-	vec4 grit = mix(g0, g1, fract(eye)); float speck = (grit.b - 0.30) * 0.95 + (grit.a - 0.34) * 0.75; col *= clamp(1.0 + speck, 0.45, 1.8);
-	col = mix(col, vec3(0.022, 0.020, 0.017), smoothstep(0.55, 0.80, grit.b * 0.6 + grit.a * 0.5) * 0.45);
-	col *= 1.0 + 0.55 * smoothstep(0.12, 0.45, near.g + fine.g * 0.5) * smoothstep(0.25, 0.5, far.b); // scuffs
+	float eye = clamp(log2(sqrt(length(dx) * length(dy)) * 2600.0), 0.0, 6.0); float oct = floor(eye); float s0 = 6.4 * exp2(-oct); float s1 = s0 * 0.5;
+	float grit = mix(textureGrad(arm, p * s0 + oct * 0.37, dx * s0, dy * s0).b, textureGrad(arm, p * s1 + oct * 0.37 + 0.37, dx * s1, dy * s1).b, fract(eye)) - 0.256;
+	if (sharp < 0.5) { col *= clamp(1.0 + grit * 0.85, 0.6, 1.8); }
+	col *= 1.0 + 0.30 * smoothstep(0.12, 0.45, near.g + fine.g * 0.5) * smoothstep(0.25, 0.5, far.b); // scuffs
 	float r = rough * mix(0.88, 1.10, near.b) * mix(0.90, 1.12, peck.a); float me = 0.0; float relief = 1.0; float open = sand.r;
 
 	// The line down the hall: rolled on over the sand, two lengths to a bay.
@@ -94,7 +101,7 @@ void fragment() {
 	// Down to the primer, and through it. What stands up goes first: grains of the sand, the lines over the frames.
 	float ragged = (long_.b - 0.35) * 1.05 + (near.b - 0.35) * 0.40 + (fine.b - 0.35) * 0.42 + (peck.b - 0.35) * 0.22 + (far.b - 0.35) * 0.30;
 	float use = wheels * 1.22 + boots * 0.40 + proud * 0.16 * smoothstep(0.02, 0.35, wheels + boots);
-	float gone = use + ragged * (0.35 + 0.5 * smoothstep(0.03, 0.3, use)) + (sand.b - 0.5) * mix(0.32, 0.95, sharp) * smoothstep(0.05, 0.3, use + sharp * 0.2);
+	float gone = use + ragged * (0.35 + 0.40 * smoothstep(0.03, 0.3, use) - 0.45 * smoothstep(0.55, 0.95, use)) + (sand.b - 0.5) * mix(0.32, 0.95, sharp) * smoothstep(0.05, 0.3, use + sharp * 0.2);
 	float knock = smoothstep(0.50, 0.66, near.r) * smoothstep(0.60, 0.72, far.a + 0.35 * boots + 0.6 * wheels + (far.b - 0.35) * 0.3); // and where something was dropped
 	knock = max(knock, smoothstep(0.52, 0.66, fine.r) * smoothstep(0.42, 0.60, near.a * 0.6 + far.b * 0.5 + 0.35 * boots));
 	float bared = max(smoothstep(0.40, 0.50, gone), knock); float bright = max(smoothstep(0.52, 0.78, gone), knock * smoothstep(0.55, 0.8, fine.b + 0.2));
@@ -105,31 +112,33 @@ void fragment() {
 	float bead = max(a.y, b.y); float beside = max(a.z, b.z);
 	lean_ += vec2(a.x * sign(side) * -1.0, 0.0) * (1.0 - flush) + vec2(0.0, b.x * (fract(butt) > 0.5 ? -1.0 : 1.0)) * (1.0 - flush);
 	relief *= 1.0 - bead;
-	bared = max(bared, beside * smoothstep(0.42, 0.62, near.b + near.r * 0.5 + 0.25 * flush)); // paint never held beside a weld
+	bared = max(bared, beside * smoothstep(0.62, 0.80, near.b + near.r * 0.5 + 0.25 * flush)); // paint never held long beside a weld
 
 	col = mix(col, under * mix(0.7, 1.25, near.b) * mix(0.9, 1.1, fine.a), bared); r = mix(r, 0.72, bared); relief *= 1.0 - 0.65 * bared;
 	float edge = bared * (1.0 - bright) * smoothstep(0.35, 0.60, fine.b * 0.6 + near.a * 0.6); col = mix(col, vec3(0.105, 0.046, 0.022), edge * 0.45); // rust, at the edge of what is bare
 	// Steel, dull: rolled over by a thousand small stones, all of them going one way.
 	float run = textureGrad(age, p * vec2(5.3, 0.31) + 0.4, dx * vec2(5.3, 0.31), dy * vec2(5.3, 0.31)).g;
-	bright *= mix(1.0, 0.62, smoothstep(0.26, 0.56, fine.b * 0.6 + near.a * 0.5)); vec3 plain = steel * mix(0.45, 1.10, clamp(long_.a * 0.7 + near.a * 0.5, 0.0, 1.0)) * (1.0 + 0.35 * run);
-	col = mix(col, plain, bright); r = mix(r, clamp(0.56 - 0.12 * smoothstep(0.55, 1.0, wheels) + (near.b - 0.35) * 0.30 + (fine.a - 0.3) * 0.2 + 0.12 * run, 0.36, 0.85), bright); me = mix(me, 0.88, bright); relief *= 1.0 - 0.85 * bright;
-	col = mix(col, col * vec3(0.52, 0.47, 0.42), beside * (1.0 - bead * 0.35) * (0.35 + 0.65 * smoothstep(0.2, 0.55, near.b)) * (1.0 - 0.6 * flush)); // and dirt lies along them
-	float crown = bead * (1.0 - flush); col = mix(col, colour * mix(1.1, 1.9, near.b), crown * 0.75); col = mix(col, steel * 0.7, crown * smoothstep(0.03, 0.30, boots + wheels) * 0.8 * smoothstep(0.2, 0.5, fine.b)); // it stands up, and is rubbed
+	float rolled = smoothstep(0.45, 0.90, wheels); bright *= mix(1.0, mix(0.70, 0.97, rolled), smoothstep(0.26, 0.56, fine.b * 0.6 + near.a * 0.5)); vec3 plain = steel * mix(0.62, 1.0, rolled) * mix(0.84, 1.08, clamp(long_.a * 0.7 + near.a * 0.5, 0.0, 1.0)) * (1.0 + 0.45 * run);
+	float cut = max(textureGrad(age, p.yx * vec2(0.23, 1.9) + 0.2, dx.yx * vec2(0.23, 1.9), dy.yx * vec2(0.23, 1.9)).g, textureGrad(age, p.yx * vec2(0.9, 2.3) + 0.6, dx.yx * vec2(0.9, 2.3), dy.yx * vec2(0.9, 2.3)).g * 0.8); plain *= 1.0 - 0.16 * smoothstep(0.10, 0.45, cut); // and what was dragged
+	col = mix(col, plain, bright); r = mix(r, clamp(0.62 - 0.16 * rolled + (near.b - 0.35) * 0.16 + (long_.a - 0.3) * 0.22 + 0.12 * run, 0.30, 0.85), bright); me = mix(me, 0.92, bright); relief *= 1.0 - 0.85 * bright;
+	col = mix(col, col * vec3(0.30, 0.27, 0.24), beside * (1.0 - bead * 0.5) * clamp(0.25 + 2.2 * (near.b - 0.14) + 1.2 * (fine.b - 0.27), 0.30, 1.0) * (0.60 + 0.40 * smoothstep(0.2, 0.55, near.b)) * (1.0 - 0.6 * flush)); // and dirt lies along them
+	vec2 foot = (vec2(d_long, d_butt) - 0.0078) / max(0.0045, px * 0.7); col *= 1.0 - 0.62 * max(exp(-foot.x * foot.x), exp(-foot.y * foot.y)) * clamp(0.0085 / max(px, 0.0085), 0.0, 1.0); // the line along its foot, that no broom gets into
+	float crown = bead * (1.0 - flush); col = mix(col, colour * mix(0.80, 1.15, near.b), crown * 0.75); col = mix(col, steel * 0.55, crown * smoothstep(0.05, 0.35, wheels + boots * 0.4) * 0.6 * smoothstep(0.3, 0.6, fine.b)); // it stands up, and is rubbed
 
 	// Boots: no dust, the sand's own tops rubbed, and a grey shine over all of it.
 	float trod = boots * (0.6 + 0.8 * (near.b - 0.2)); r = mix(r, r * 0.80, clamp(trod, 0.0, 1.0)); col *= 1.0 - 0.18 * clamp(trod, 0.0, 1.0) * (1.0 - bright);
 	// Rubber: a grey smear to either side of where the wheels go.
-	float smear = smoothstep(0.02, 0.20, w.r) * (1.0 - bright) * (0.35 + 0.65 * smoothstep(0.25, 0.55, long_.b * 0.7 + near.b * 0.4)); col = mix(col, vec3(0.026, 0.025, 0.023), smear * 0.55);
-	col = mix(col, vec3(0.030, 0.028, 0.026), bright * smoothstep(0.34, 0.66, long_.b * 0.8 + far.b * 0.45) * 0.68); // and trodden into the lanes themselves
+	float smear = smoothstep(0.02, 0.20, w.r) * (1.0 - bright) * (0.35 + 0.65 * smoothstep(0.25, 0.55, long_.b * 0.7 + near.b * 0.4)); col = mix(col, vec3(0.026, 0.025, 0.023), smear * 0.40);
+	col = mix(col, vec3(0.030, 0.028, 0.026), bright * smoothstep(0.40, 0.70, long_.b * 0.8 + far.b * 0.45) * mix(0.55, 0.12, rolled)); // and trodden into the lanes themselves
 	// Oil.
 	float wet = t.g * smoothstep(0.15, 0.55, t.g + (near.b - 0.35) * 0.4); col = mix(col, vec3(0.012, 0.010, 0.008), wet * 0.80); r = mix(r, mix(0.62, 0.24, smoothstep(0.45, 0.9, t.g)), wet * 0.85); me *= 1.0 - wet * 0.8; relief *= 1.0 - 0.7 * wet;
 	// Burnt: straw, then blue, then black scale where the flame stood.
-	float hot = t.a + (fine.b - 0.35) * 0.18 * step(0.01, t.a); vec3 fired = mix(vec3(0.115, 0.080, 0.045), vec3(0.030, 0.034, 0.042), smoothstep(0.30, 0.55, hot)); fired = mix(fired, vec3(0.012, 0.011, 0.011), smoothstep(0.60, 0.85, hot));
-	float took = smoothstep(0.10, 0.30, hot); col = mix(col, fired * mix(0.7, 1.3, fine.a), took); r = mix(r, 0.66, took); me = mix(me, 0.25, took); relief *= 1.0 - 0.4 * took;
+	float hot = t.a + (fine.b - 0.35) * 0.18 * step(0.01, t.a); vec3 fired = mix(vec3(0.074, 0.052, 0.034), vec3(0.030, 0.034, 0.042), smoothstep(0.30, 0.55, hot)); fired = mix(fired, vec3(0.012, 0.011, 0.011), smoothstep(0.60, 0.85, hot));
+	float took = smoothstep(0.20, 0.42, hot); col = mix(col, fired * mix(0.7, 1.3, fine.a), took); r = mix(r, 0.66, took); me = mix(me, 0.25, took); relief *= 1.0 - 0.4 * took;
 
 	// Dust, where nobody has been for years: in the hollows between the grains first.
-	float film = w.b * clamp(0.18 + 0.75 * (far.b - 0.12) + 0.45 * (near.b - 0.3) + 0.5 * beside * 0.4, 0.0, 1.0) * (1.0 - 0.45 * sand.b); film *= 1.0 - 0.85 * smoothstep(0.1, 0.5, wheels + boots);
-	col = mix(col, DUST, film * 0.62); r = mix(r, 0.95, film); me *= 1.0 - film; relief *= 1.0 - 0.45 * film;
+	float film = w.b * clamp(0.30 + 0.16 * (far.b - 0.26) + 0.14 * (near.b - 0.26) + 0.2 * beside, 0.0, 1.0) * (1.0 - 0.45 * sand.b); film *= 1.0 - 0.85 * smoothstep(0.1, 0.5, wheels + boots);
+	col = mix(col, DUST, film * 0.34); r = mix(r, 0.95, film); me *= 1.0 - film; relief *= 1.0 - 0.45 * film;
 	// Black, packed along the foot of everything by a hundred years of brooms and water.
 	w.g = max(w.g, let_in * smoothstep(0.25, 0.9, m.g) * 0.8);
 	float pack = smoothstep(0.24, 0.70, w.g - sharp * (sand.b - 0.35) * 0.5 + (near.b - 0.35) * 0.45 + (fine.b - 0.35) * 0.25); col = mix(col, vec3(0.021, 0.018, 0.0145) * mix(0.7, 1.6, fine.a), pack * 0.88); r = mix(r, 0.90, pack); me *= 1.0 - pack; relief *= 1.0 - 0.4 * pack; open *= 1.0 - 0.35 * pack;

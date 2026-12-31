@@ -11,7 +11,7 @@ uniform float bump = 1.0;
 uniform float loose = 0.0;                   // one stone, or the bed; past 1 one of hundreds of loose things, that have no page
 uniform float made = 0.0;                    // no stone but scrap, of this colour
 uniform vec3 colour = vec3(0.05);
-const vec3 DUST = vec3(0.110, 0.103, 0.094);
+const vec3 DUST = vec3(0.098, 0.093, 0.086);
 varying vec3 pos;
 varying vec3 nrm;
 varying float part;
@@ -37,12 +37,14 @@ void fragment() {
 		vec3 kind = k < 0.54 ? vec3(0.062, 0.061, 0.063) : k < 0.80 ? vec3(0.118, 0.104, 0.090) : k < 0.88 ? vec3(0.225, 0.215, 0.195) : vec3(0.088, 0.064, 0.050);
 		vec3 scan = texture(diff, at).rgb / max(textureLod(diff, vec2(0.5), 16.0).rgb, vec3(0.004)); vec2 l = lean(texture(nor, at).xyz) * bump;
 		col = kind * mix(vec3(1.0), scan, 0.85) * mix(0.72, 1.32, fract(part * 13.7)) * (1.0 + 0.28 * m.r);
-		if (made > 0.5) col = colour * mix(vec3(1.0), scan, 0.85) * mix(0.45, 1.5, fract(part * 13.7));
-		r = mix(0.72, 0.92, fract(part * 5.1));
+		// Where it broke it is another colour than where it lay in the rock for ever.
+		vec3 face = floor(n * 2.6 + part * 11.0); col *= mix(vec3(0.78, 0.76, 0.74), vec3(1.18, 1.17, 1.15), dice(face.xy + face.z * 3.7));
+		if (made > 0.5) col = colour * mix(vec3(1.0), scan, 0.85) * mix(0.7, 1.5, fract(part * 13.7));
+		r = mix(0.72, 0.92, fract(part * 5.1)); if (made > 0.5) r = 0.55;
 		float lies = smoothstep(0.35, 0.95, n.y) * (0.22 + 0.45 * fract(part * 3.3)) * (1.0 - 0.5 * m.r) + 0.35 * m.g; col = mix(col, DUST, clamp(lies, 0.0, 0.8)); r = mix(r, 0.95, lies);
 		vec3 a = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))); up = normalize(n - (a * l.x + cross(n, a) * l.y) * (1.0 - 0.6 * lies));
 	}
-	ALBEDO = col; ROUGHNESS = r; METALLIC = 0.0; SPECULAR = 0.35; AO = open; AO_LIGHT_AFFECT = 0.45;
+	ALBEDO = col; ROUGHNESS = r; METALLIC = made * 0.45; SPECULAR = 0.35; AO = open; AO_LIGHT_AFFECT = 0.45;
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 	vec4 off = air_at(pos, up); IRRADIANCE = vec4(off.rgb * mix(1.0, open, 0.75), off.a);
 }

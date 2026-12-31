@@ -123,10 +123,10 @@ def main(told, feet, out):
     drag = passes([([(x0, z0), (x0 + dx, z0 + dz * 0.5), (x0 + dx * 1.7, z0 + dz)], 2, 0.10) for x0, z0, dx, dz in zip(rng.uniform(-12, 12, 60), rng.uniform(6, 90, 60), rng.normal(0, 0.7, 60), rng.normal(0, 3.0, 60))], 0.0, (1, 3), 0.8, (0.5, 1.0))
     wheels = np.clip(bars + 0.55 * np.clip(drag, 0, 1) * (soft(boots + wheels, 20) > 0.05), 0, 1)
 
-    pack = np.clip(1.9 * soft(stands, 4), 0, 1) * 0.9 + 1.2 * soft(stands, 16) + 0.55 * soft(low_, 34)
+    pack = np.clip(2.6 * soft(stands, 5), 0, 1) * 1.05 + 0.9 * soft(stands, 14) + 0.55 * soft(low_, 34)
     went = np.clip(soft(wheels, 10) * 1.6 + soft(boots, 12) * 1.2, 0, 1)
     pack = np.clip(pack * (1 + 0.25 * mid + 0.12 * near) - 0.75 * went, 0, 1)
-    dust = np.clip(0.62 - 1.9 * soft(wheels, 30) - 1.5 * soft(boots, 30) + 0.20 * broad + 0.12 * mid + 0.5 * soft(low_, 30), 0, 1)
+    dust = np.clip(0.62 - 1.9 * soft(wheels, 30) - 1.5 * soft(boots, 30) + 0.10 * broad + 0.03 * mid + 0.5 * soft(low_, 30), 0, 1)
 
     stone, oil, burnt = np.zeros_like(X, np.float32), np.zeros_like(X, np.float32), np.zeros_like(X, np.float32)
     lying = 0
@@ -157,9 +157,12 @@ def main(told, feet, out):
             d = np.hypot(X - a, (Z - b) * rng.uniform(0.6, 1.0)) / s + 0.28 * mid + 0.10 * near
             oil = np.maximum(oil, much * rng.uniform(0.5, 1.0) * np.clip((1.05 - d) / 0.35, 0, 1))
     c, s = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
-    for fx, fz in LEGS:
+    # One foot torn off hot, one ground flush, one painted over, one cut in a hurry.
+    for (fx, fz), much, wide in zip(LEGS, (1.0, 0.0, 0.42, 0.85), (0.17, 0.12, 0.15, 0.11)):
         d = np.hypot(X - TABLE[0] - fx * c - fz * s, Z - TABLE[1] + fx * s - fz * c) * (1 + 0.10 * mid)
-        burnt = np.maximum(burnt, np.clip(1.15 - d / 0.17, 0, 1) ** 0.8)
+        burnt = np.maximum(burnt, much * np.clip(1.15 - d / wide, 0, 1) ** 0.8)
+        if not much:
+            wheels = np.maximum(wheels, np.clip((1.15 - d / wide) * 2.5, 0, 0.9)).astype(np.float32)
     for px, pz, r in BURNT:  # a long cut or two, and a splash of sparks
         a = rng.uniform(0, math.pi)
         u, v = (X - px) * math.cos(a) + (Z - pz) * math.sin(a), -(X - px) * math.sin(a) + (Z - pz) * math.cos(a)
