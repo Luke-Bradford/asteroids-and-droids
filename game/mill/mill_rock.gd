@@ -103,7 +103,7 @@ func setup(g: MillGame) -> void:
 	game = g; add_child(_outside); skin.shader = load("res://mill/ground.gdshader"); var dir := "res://assets/textures/%s/"
 	for m: String in ["diff", "nor", "arm"]: skin.set_shader_parameter(m, Pages.read(dir % "dark_rock" + m + ".jpg")); skin.set_shader_parameter("low_" + m, Pages.read(dir % "rock_ground" + m + ".jpg"))
 	skin.set_shader_parameter("cracks", load(dir % "rock_boulder_cracked" + "nor.jpg")); _hot.resize(12)
-	for s in 4: _stone.append(_whole(MillGround.stone(s + 3)))
+	for s in 4: _stone.append(_whole(MillGround.stone(s + 3))); _felt.append((_stone[s].create_convex_shape(true, true) as ConvexPolygonShape3D).points)
 	_loose = skin.duplicate(); _loose.set_shader_parameter("loose", true)
 	var b := g.sim.belt; body = MillGround.make(b.here); var lie_ := MillGround.new(MillBelt.ROCKS[b.here]).stones(body); if not body.restore(g.sim.rocks.get(b.here, "")): g.sim.rocks.erase(b.here)
 	var made := _all_of(body, false); ground = _hold(b.here, body); for k in made.size(): _show(ground, _spot(body, k), made[k])
@@ -117,6 +117,8 @@ static func _spot(r: VoxelRock, k: int) -> Vector3i: var n := r.blocks(); return
 
 ## The loose stones on a rock: four shapes of them, each as many times over as it is wanted. The bigger ones are solid.
 var _stone: Array[ArrayMesh] = []
+## What each is to the touch. The engine takes a tenth of a second over one, so it is worked out here and never on the way to a rock.
+var _felt: Array[PackedVector3Array] = []
 var _loose: ShaderMaterial
 const SOLID := 0.34
 func _strew(on: Node3D, k_: int, r: VoxelRock, every: Array[Transform3D]) -> void:
@@ -178,7 +180,7 @@ func _harden() -> void:
 func _stones_in(b: StaticBody3D, box: AABB) -> void:
 	for e: Array in ground.get_meta("lying"):
 		var t: Transform3D = e[2]; if t.basis.x.length() < SOLID or not box.has_point(t.origin): continue
-		var c := CollisionShape3D.new(); var s := ConvexPolygonShape3D.new(); s.points = t * (_stone[e[3]].create_convex_shape(true, true) as ConvexPolygonShape3D).points; c.shape = s; b.add_child(c)
+		var c := CollisionShape3D.new(); var s := ConvexPolygonShape3D.new(); s.points = t * _felt[e[3]]; c.shape = s; b.add_child(c)
 
 
 ## Which way is out of the rock at a place on it.

@@ -92,8 +92,31 @@ func _line() -> void:
 	var guest := MillLink.new(); root.add_child(guest); var got: Array = []; guest.said.connect(func(m: Dictionary) -> void: got.append(m)); guest.call_up("127.0.0.1", " %s " % host.word.to_lower(), port); ok(await _until(func() -> bool: return host.up, 5.0), "the right one is let in, however it is typed"); host.send({"k": "whole", "save": MillSim.new_game().save()}); ok(await _until(func() -> bool: return got.size() == 1, 5.0) and got[0].save.has("items"), "and is handed the ship"); guest.send({"k": "ask", "n": 1}); guest.send({"k": "pose"}, false); ok(await _until(func() -> bool: return heard.size() == 2, 5.0), "and can ask"); ok(guest.up, "and knows that it is in")
 	var third := MillLink.new(); root.add_child(third); third.call_up("127.0.0.1", host.word, port); await _until(func() -> bool: return false, 1.0); ok(let_in[0] == 1, "there is no room for a third"); third._peer.close(); third.queue_free()
 	guest.send({"k": "x", "x": var_to_bytes(range(20000))}); await _until(func() -> bool: return false, 0.5); ok(heard.size() == 2, "a guest cannot send too much at once")
+	await _frozen(host, guest, got)
 	var gone := [""]; host.lost.connect(func(w: String) -> void: gone[0] = w); guest._peer.close(); ok(await _until(func() -> bool: return gone[0] != "", 8.0), "and when it goes, that is noticed: %s" % gone[0]); ok(not host.up, "and the ship is on its own"); guest.queue_free()
 	var again := MillLink.new(); root.add_child(again); again.call_up("127.0.0.1", host.word, port); ok(await _until(func() -> bool: return let_in[0] == 2, 5.0), "it can come back"); again._peer.close(); again.queue_free(); host._peer.close(); host.queue_free()
+
+
+## A machine that stands still for some seconds (it builds something, or its owner drags the window) must not lose what it is told meanwhile, nor
+## hear of it as long again after it goes on.
+const STANDS := 6.0
+const WORDS := 10
+func _frozen(host: MillLink, guest: MillLink, got: Array) -> void:
+	var was := MillLink.now; MillLink.now = guest; var chat := {"k": "moves", "x": PackedByteArray()}; chat.x.resize(300); host.set_process(false)
+	var talk := func(seconds: float, both: bool) -> void:
+		var t := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t < seconds * 1000.0:
+			for k in 3: host.send(chat, false)
+			if both: guest.send({"k": "pose"}, false)
+			await process_frame; MillLink.now = host; host._process(0.016); MillLink.now = guest
+	await talk.call(1.0, true); got.clear(); guest.set_process(false); await talk.call(STANDS * 0.5, false)
+	for k in WORDS: host.send({"k": "word"}); await talk.call(STANDS * 0.5 / WORDS, false)
+	guest.set_process(true); var from := Time.get_ticks_msec(); var there := func() -> bool: return got.filter(func(m: Dictionary) -> bool: return m.k == "word").size() == WORDS
+	while not there.call() and Time.get_ticks_msec() - from < 20000: await talk.call(0.05, true)
+	var took := Time.get_ticks_msec() - from; ok(there.call() and took < 1000, "what was said while it stood still is heard as soon as it goes on: %d ms" % took)
+	got.clear(); await talk.call(1.0, true); ok(got.size() > 60, "and they talk as before: %d" % got.size())
+	await talk.call(4.0, true); var patient := host._wait(); ok(patient < 500.0, "and what gets lost next is soon said again: after %d ms" % patient)
+	host.set_process(true); MillLink.now = was
 
 
 # --- a way in from another house -------------------------------------------------------------------------------------

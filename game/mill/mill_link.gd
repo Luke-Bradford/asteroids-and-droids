@@ -32,6 +32,18 @@ var whole := {}
 ## Is there somebody at the other end, let in?
 var up := false
 var sent := 0
+## Seconds since the other end was heard, and since it was last told anything that may be lost. One that stands still for a while (it builds something)
+## reads nothing, and what goes on being said to it fills its letter box: then what must not be lost is lost too, and said again later and later.
+## So whoever has not answered for QUIET is told such things only every ECHO, until it answers.
+const QUIET := 0.5
+const ECHO := 1.0
+var _unheard := 0.0
+var _untold := 0.0
+## After such a silence the line believes that every answer takes as long as that one did, and would wait as long again before it says a lost thing
+## twice. It learns better from each sure thing that is answered: it is given small ones, one every ASKS, until it would wait no more than PATIENT.
+const PATIENT := 400.0 ## milliseconds
+const ASKS := 0.05
+var _asked := 0.0
 var heard := 0
 var _peer := ENetMultiplayerPeer.new()
 var _other := 0
@@ -85,14 +97,20 @@ func _gone(id: int) -> void:
 
 func _process(dt: float) -> void:
 	if _peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED: return
-	_peer.poll()
+	_peer.poll(); _unheard += dt; _untold += dt
 	while _peer.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED and _peer.get_available_packet_count() > 0:
 		var from := _peer.get_packet_peer(); var bytes := _peer.get_packet(); heard += bytes.size(); var m := unpack(bytes, FROM_GUEST if host else FROM_HOST)
 		if host and from != _other: _knocked(from, m)
-		elif not m.is_empty(): up = true; said.emit(m)
+		elif not m.is_empty(): up = true; _unheard = 0.0; said.emit(m)
 		if now != self: return
+	_asked += dt; if up and _other != 0 and _asked > ASKS and _unheard < QUIET and _wait() > PATIENT: _asked = 0.0; send({"k": "well"})
 	for id: int in _door.keys(): _door[id] -= dt; if _door[id] <= 0.0: _door.erase(id); _peer.disconnect_peer(id)
 	if not host and not up and _begun >= 0.0: _begun += dt; if _begun > 12.0: _begun = -1.0; lost.emit("Nobody answers there.")
+
+
+## How long the line would wait for an answer before it said a thing again, in milliseconds.
+func _wait() -> float:
+	var p := _peer.get_peer(_other); return 0.0 if p == null else p.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME) + 4.0 * p.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME_VARIANCE)
 
 
 func _knocked(from: int, m: Dictionary) -> void:
@@ -104,6 +122,9 @@ func _knocked(from: int, m: Dictionary) -> void:
 
 func send(m: Dictionary, sure := true) -> void:
 	if _other == 0 or _peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED: return
+	if not sure:
+		if _unheard > QUIET and _untold < ECHO: return
+		_untold = 0.0
 	var bytes := pack(m); sent += bytes.size(); _peer.set_target_peer(_other); _peer.transfer_channel = 1 if sure else 2; _peer.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE if sure else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED; _peer.put_packet(bytes)
 
 

@@ -64,7 +64,7 @@ def build(told):
                 me = o.data
                 for k, m in enumerate(me.materials):
                     what = m.name.split(".")[0]
-                    me.materials[k] = dull(f"{stem}/{what}", None if what in ("glass", "mark") else colour_of(stem, what, told["paints"]))
+                    me.materials[k] = dull(f"{stem}/{what}", None if what == "mark" or what.endswith("glass") else colour_of(stem, what, told["paints"]))
                 made[(o.name.split(".")[0], path)] = me
             bpy.data.objects.remove(o)
     glows = {}  # switch -> what of it shines by itself, and how brightly
@@ -173,7 +173,8 @@ def page(ob, wide, n, samples, straight=False):
 
 
 def spread(v, good):
-    """Inside things there is no light, and it must not creep out through their faces: what is next to them goes on into them."""
+    """Inside things there is no light, and outside the glass there is the sun's; neither must creep in through a thin wall: what is next to them in
+    the room goes on into them."""
     good = good.astype("f4")[..., None]
     v = v * good[..., None]
     for _ in range(max(v.shape[:3])):
@@ -209,7 +210,7 @@ def main(place, folder, box, cell, samples, only):
     def points(a, b):
         return np.stack(np.meshgrid(*[lo[k] + (np.arange(a[k], b[k]) + 0.5) * cell for k in (2, 1, 0)], indexing="ij"), -1)[..., ::-1].astype("f4")
 
-    shut = walled_in(points([0, 0, 0], many).reshape(-1, 3)).reshape(many[2], many[1], many[0])
+    shut = walled_in(points([0, 0, 0], many).reshape(-1, 3), True).reshape(many[2], many[1], many[0])
     print(f"{many.tolist()} points, {shut.mean() * 100:.0f} % inside things", flush=True)
     bake.gpu()
     folder.mkdir(parents=True, exist_ok=True)
