@@ -287,7 +287,11 @@ def courses(p, seed, s_from, s_to, window, open_=False, side=0, odd=()):
         z_ = q.choice((-1.35, 1.35))
         if told("vent", a, b) or not told("none", a, b) and (a < 9 and side == 0 or 17 < a < 19 or a > LONG - 9):
             how = [*told("vent", a, b), (0, 0, z_, 0.74, 0.52)][0]
-            louvre(p, frame((a + b) / 2, how[2]), 0, 0, how[3], how[4], round(how[4] * 21))
+            w, e = frame((a + b) / 2, how[2]), how[4] / 2 - 0.028
+            louvre(p, w, 0, 0, how[3], how[4], round(how[4] * 21))
+            rise = max((w.inverted() @ on((a + b) / 2 + y, 0, how[2])).z for y in (-e, e))
+            if rise > 0.0005:  # a tall one is flat and the vault is not: the panel would come up through the dark at both its ends
+                p.box("shadow", w @ at(0, 0, rise + 0.0014), (how[3] - 0.050, how[4] - 0.050, 0.001), 0)
     for s in done[:-1]:
         seam(p, s)
         if s > (8 if window else LONG / 2):
