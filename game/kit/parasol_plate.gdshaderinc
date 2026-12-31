@@ -58,10 +58,10 @@ void fragment() {
 	if (handled > 0.0) { float bare = smoothstep(0.46, 0.60, texture(grime, vec2(UV.x * 0.21 + part, part * 3.0)).r) * smoothstep(0.30, 0.62, scuff) * handled; col = mix(col, vec3(0.46, 0.45, 0.43), bare); m = mix(m, 0.8, bare); r = mix(r, 0.34, bare); }
 	if (ground > 0.0 && n.y > 0.5) {
 		vec4 g4 = texture(from_afar, (spot.xz - lies_on.xy) / lies_on.zw); had = soft(length(spot.xz) - in_, 0.10) * (1.0 - g4.b);
-		col = paint * mix(0.90, 1.05, id) * mix(0.92, 1.06, cloud) * mix(vec3(1.0), burns * mix(1.15, 0.8, g4.a), had); col *= 1.0 - 0.45 * g4.g * (1.0 - g4.r);
+		col = paint * mix(0.90, 1.05, id) * mix(0.92, 1.06, cloud) * mix(vec3(1.0), burns * mix(1.08, 0.76, g4.a) * mix(0.66, 1.06, id), had); col *= 1.0 - 0.45 * g4.g * (1.0 - g4.r);
 		vec3 road = mix(vec3(0.115, 0.118, 0.120), vec3(0.30, 0.295, 0.28), g4.g * 0.7) * mix(vec3(1.0), vec3(1.05, 0.92, 0.76), had * 0.7);
 		col = mix(col, road, g4.r); r = mix(r, mix(0.62, 0.44, g4.g), g4.r); m = mix(0.0, 0.55, g4.r); lean *= 1.0 - g4.r; weld *= 1.0 - g4.r; sewn *= 1.0 - g4.r;
-		col *= mix(0.42, 0.17, clamp(falls(spot), 0.0, 1.0)); // as an eye has it that stands on her deck, and has stopped down for the light there
+		col *= mix(0.42, mix(0.17, 0.255, had), clamp(falls(spot), 0.0, 1.0)); // as an eye has it that stands on her deck, and has stopped down for the light there
 	}
 	col *= (1.0 - weld * 0.42 * step(0.001, seam)) * (1.0 - sewn * 0.55);
 
