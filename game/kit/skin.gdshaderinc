@@ -315,7 +315,7 @@ void fragment() {
 		float edge = near.b * 0.55 + far.b * 0.60 + near.r * 0.10 + (iron - 0.8) * 0.25; float off_leaf = smoothstep(0.655, 0.672, edge) * thick * (1.0 - floored) * (1.0 - 0.6 * smoothstep(9.6, 10.6, here.y)); float curl_ = smoothstep(0.615, 0.655, edge) * thick * (1.0 - off_leaf) * (1.0 - floored);
 		col = mix(col, was * 0.62, off_leaf * 0.85); r = mix(r, 0.60, off_leaf); me *= 1.0 - off_leaf; col *= 1.0 + 0.55 * curl_;
 		if (seared > 0.0) {
-			// Smoke and spatter from the lip of the pot: brown a long way off, black and dry close by, in no even line.
+			// What boiled off the melt and settled on whatever stood round it, and has gone brown in the air since: thin a long way off, a dark dry crust close by. No smoke: nothing burnt there.
 			float far_ = distance(here, vec3(2.35, 1.72, 0.0)); float soot_ = smoothstep(4.4, 0.8, far_) + (near.b - 0.42) * 0.75 + (far.b - 0.42) * 0.65; float burn_ = smoothstep(0.72, 1.12, soot_) * seared;
 			col *= mix(vec3(1.0), vec3(0.58, 0.45, 0.33), smoothstep(0.12, 0.80, soot_) * seared); col = mix(col, vec3(0.034, 0.029, 0.025) * mix(0.6, 1.5, fine.b), burn_ * 0.86); r = mix(r, 0.86, burn_); me *= 1.0 - burn_;
 		}
