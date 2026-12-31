@@ -287,6 +287,8 @@
 "glass": {"colour": [0.02, 0.03, 0.03], "lamp": ""},
 "weld": {"colour": [0.23, 0.225, 0.22], "scan": "Metal046B", "metres": 0.25, "rough": 0.42, "metal": 1.0, "grain": 0.8, "bump": 1.2, "dirt": 0.5},
 "mirror": {"colour": [0.70, 0.71, 0.70], "scan": "Metal038", "metres": 2.5, "rough": 0.20, "metal": 1.0, "grain": 0.12, "bump": 0.1, "dirt": 0.3},
+"co_floor": {"colour": [0.084, 0.081, 0.075], "scan": "commons_screed", "sewn": "commons", "with": {"trod": "models/commons_deck/trod.png", "left": "models/commons_deck/left.png"}},
+"co_tread": {"colour": [0.13, 0.13, 0.125], "scan": "DiamondPlate009", "metres": 0.45, "rough": 0.5, "metal": 1.0, "grain": 0.6, "bump": 0.9, "dirt": 1.0},
 "crew_glass": {"colour": [0.02, 0.03, 0.03], "lamp": "", "dusty": 1.0},
 "screen": {"colour": [0.01, 0.02, 0.02], "lamp": "screen"},
 "lamp": {"colour": [0.6, 0.4, 0.2], "lamp": "lamp"},

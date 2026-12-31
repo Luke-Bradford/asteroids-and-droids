@@ -46,6 +46,8 @@ var again := false
 ## And is what tools/blender/vault.py draws: the floor, the skin between the ribs, the windows with their seats, and the garden's bed? Then not every
 ## bay is the same: which piece stands in each.
 var whole := false
+## And is what tools/blender/commons_deck.py draws: the floor, the windows, and what there is to sit on?
+var laid := false
 const SKIN: Array[String] = ["ShellSolid", "ShellDoor", "ShellOpen", "ShellWindow", "ShellWindowB", "ShellWindow", "ShellWindowB", "ShellWindow", "ShellSolidB", "ShellSolid"]
 const SEATS: Array[int] = [3, 6]
 
@@ -63,6 +65,7 @@ func build(with_power := true) -> void:
 		if Fitted.made("commons"): dress(Fitted.new("commons", "commons_skins"))
 		if ResourceLoader.exists("res://assets/models/quarters/quarters.glb"): dress(Fitted.new("quarters", "quarters")); again = true
 		if ResourceLoader.exists("res://assets/models/vault/vault.glb"): dress(Fitted.new("vault", "vault")); whole = true
+		if ResourceLoader.exists("res://assets/models/commons_deck/commons_deck.glb"): dress(Fitted.new("commons_deck", "commons_deck")); laid = true
 		if Air.kept(SKINS): air = Air.new(SKINS, Vector3.ZERO); air.rest = AIR * REST
 	# Where the light that comes off things has been worked out, what the strips give is in it, and needs no lamps to stand for it.
 	var fakes := powered and not baked()
@@ -81,6 +84,7 @@ func build(with_power := true) -> void:
 		elif powered and baked() and k != WAY: _small(Vector3(13.82, 2.10, z), WARM[0], 0.20, 1.9); (_of("commons").lights.back() as Light3D).light_specular = 0.0
 		for s: float in ([-1.0, 1.0] if fakes and k in LIT else []): _small(Vector3(s * 10.5, 8.5, k * BAY + 0.6), Color(0.92, 0.96, 1.0), 0.9, 7.0)
 		if k in WINDOWS: MillSolid.like(put(_kind("Sill", k), Vector3(0, 0, z)))
+	if laid: put("DeckOnce", Vector3.ZERO)
 	_furniture()
 	put("EndOpen", Vector3(0, 0, 0.1)); put("End", Vector3(0, 0, BAYS * BAY - 0.1), 180)
 	if again: put("EndOpenLow", Vector3(0, 0, 0.1)); put("EndLow", Vector3(0, 0, BAYS * BAY - 0.1), 180)
