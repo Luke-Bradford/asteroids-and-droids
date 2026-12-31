@@ -79,6 +79,10 @@ def cell():
         for y in (0.46, 0.86):
             screw(p, at(s * 0.40, y, -0.938), 0.014)
         pierced(p, "mill_frame", at(s * 0.372, 0.62, 0, 90), [(0.938, -0.11), (0.938, 0.11), (0.70, 0.045), (0.0, 0.035), (0.0, -0.035), (0.70, -0.045)], [], 0.008, 0.002)
+        # And at this end a shoe bolted through to the hoop that holds the drum.
+        p.box("mill_frame", at(s * 0.3645, 0.62, 0.012), (0.017, 0.078, 0.130), 0.003)
+        for z in (-0.030, 0.050):
+            bolt(p, at(s * 0.376, 0.62, z, 0, 0, -90 * s), 0.010)
     flex(p, [(0, 0.22, -0.31), (0, 0.23, -0.46), (0, 0.32, -0.66), (0, 0.54, -0.80), (0, 0.60, -0.935)], 0.032, "rubber", True, "steel", 12)
     # The foot it stands in, bolted through.
     p.lathe("cast_dark", at(), [(0.40, 0.016), (0.40, 0.030), (0.345, 0.036), (0.33, 0.060), (0.33, 0.150), (0.355, 0.158), (0.355, 0.200), (0.20, 0.205)], 36)
@@ -94,6 +98,7 @@ def cell():
         if 255 < a < 285:  # the box stands here
             continue
         pierced(p, "alu", at(0, 0, 0, a), fin, [], 0.0055, 0.001)
+    p.lathe("steel", at(0, 0.62, 0), [(0.3445, -0.026), (0.3560, -0.026), (0.3560, 0.026), (0.3445, 0.026), (0.3445, -0.026)], 48)
     for y in (0.355, 0.800):  # two hoops that keep the fins from ringing
         p.lathe("steel", at(0, y, 0), [(0.3445, -0.012), (0.3505, -0.012), (0.3505, 0.012), (0.3445, 0.012), (0.3445, -0.012)], 48)
     # Its head: a dished lid on twelve bolts, and the bail it was let down by.

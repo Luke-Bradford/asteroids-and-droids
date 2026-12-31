@@ -8,6 +8,10 @@ func _initialize() -> void:
 				var s := load("res://%s/%s" % [dir, f]) as GDScript
 				if s == null or not s.can_instantiate(): bad += 1; print("BAD ", dir, "/", f)
 				bad += _stolen(dir + "/" + f, FileAccess.get_file_as_string("res://%s/%s" % [dir, f]))
+			elif f.ends_with(".gdshader"):
+				# One that does not compile is loaded all the same, and only has nothing in it that could be set.
+				var s := load("res://%s/%s" % [dir, f]) as Shader
+				if s == null or s.get_shader_uniform_list().is_empty() and s.code.contains("uniform"): bad += 1; print("BAD ", dir, "/", f)
 	quit(1 if bad else 0)
 
 
