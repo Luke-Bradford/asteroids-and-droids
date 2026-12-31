@@ -413,7 +413,7 @@ def can():
     ring = lambda rad, y: [c @ Vector((rad * math.cos(k * math.tau / n), y[k] if isinstance(y, list) else y, rad * math.sin(k * math.tau / n))) for k in range(n)]  # noqa: E731
     skin(p, "st_can", [ring(r - 0.008, 0.0), ring(r + 0.006, 0.004), ring(r + 0.006, 0.018), ring(r, 0.026), ring(r, 0.145), ring(r + 0.010, 0.155), ring(r, 0.166), ring(r, lip), ring(r - 0.003, lip), ring(r - 0.003, 0.02)])
     lying(p, "st_oil", c @ at(0, 0.232, 0), [(r * 0.99 * math.cos(k * math.tau / n), r * 0.99 * math.sin(k * math.tau / n)) for k in range(n)])
-    lying(p, "st_oil", at(0.14, G + 0.0022, 2.02 - 0.28), pool(0.46, 0.36, 4))
+    lying(p, "st_oil", at(0.14, G + 0.0052, 2.02 - 0.28), pool(0.46, 0.36, 4))
     p.done()
 
 
@@ -633,7 +633,7 @@ def cold_stand(p):
             p.box("st_chute", aim(a, b), (xb - xf, (b - a).length, 0.010), 0)
         p.box("st_held", at((xf + xb) / 2, 0.704, s * 0.59), (xb - xf + 0.02, 0.016, 0.022), 0.003)
         p.box(DARK, at(xb + 0.005, 0.30, s * 0.47), (0.10, 0.09, 0.012), 0.002)
-        p.box(DARK, at(xf - 0.020, -0.355, s * 0.215), (0.050, 0.012, 0.03), 0.001)
+        p.box(DARK, at(xf - 0.026, -0.357, s * 0.219), (0.050, 0.022, 0.036), 0.001)
     p.box("st_held", at(xf, 0.704, 0), (0.024, 0.016, 1.20), 0.003)
     p.box("shadow", at((xf + xb) / 2 + 0.03, 0.56, 0), (xb - xf - 0.06, 0.004, 1.02), 0)
     for y in (-0.350, -0.364):
