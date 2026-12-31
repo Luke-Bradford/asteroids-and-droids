@@ -425,7 +425,7 @@ def hold_end():
     mid = (ROOF + FLOOR) / 2
     wide = 9.4
     ring = [(wide / 2 * math.cos(a * math.tau / 72), wide / 2 * math.sin(a * math.tau / 72)) for a in range(72)]
-    p.box("shadow", at(0, mid, -0.9), (HW + 0.6, ROOF - FLOOR + 0.6, 0.03), 0)
+    p.lathe("shadow", at(0, mid, -0.80, 0, FACE), [(0, -0.015), (4.68, -0.015), (4.68, 0.015), (0, 0.015)], 48)  # no wider than the neck: out past the wall it would be seen from outside
     pierced(p, "ceramic", at(0, mid, 0.0), rounded(HW + 0.4, ROOF - FLOOR + 0.4, 0.1, 2), [ring], 0.24, 0.04)
     p.lathe("frame", at(0, mid, 0.0, 0, FACE), [(4.66, -0.85), (4.66, 0.02), (4.72, 0.24), (5.10, 0.24), (5.22, 0.16), (5.22, 0.10)], 96)
     for k in range(36):
@@ -477,6 +477,17 @@ def bank(name="ColdBank", hurt=False):
         # The last run ends by the wall like the first: five runs are odd, so the last goes back.
         run[-2:] = [(DEEP / 2 - 0.16, -TALL / 2 + 0.16), (DEEP / 2 + 0.05, -TALL / 2 + 0.16)]
         p.pipe("copper", [m @ Vector((a, b, 0.018)) for a, b in run], 0.011, 0.07, 5)
+        # Pressed, on the face without the tube, so that it stays flat; and the tube held to its own by clips, four to a run.
+        for i in range(4):
+            y = TALL / 2 - 0.16 - (i + 0.5) * (TALL - 0.32) / 4
+            pierced(p, "fibre", m @ at(0.02, y, -0.012, 180), rounded(DEEP - 0.42, 0.16, 0.07, 3), [], 0.010, 0.004)
+        for i in range(5):
+            y = TALL / 2 - 0.16 - i * (TALL - 0.32) / 4
+            for t in (-0.42, -0.14, 0.14, 0.42):
+                p.box("steel", m @ at(t, y, 0.030), (0.024, 0.075, 0.004), 0.001)
+                for e in (-0.028, 0.028):
+                    p.box("steel", m @ at(t, y + e, 0.013), (0.024, 0.012, 0.030), 0)
+        p.box("steel", m @ at(DEEP / 2 - 0.004, 0, 0), (0.012, TALL - 0.26, 0.028), 0.002)  # and its free edge has a strip folded over it, where the scraper came down
     for y in (-TALL / 2 + 0.16, TALL / 2 - 0.16):  # the pipes they hang on
         p.pipe("copper", [(-MANY * GAP / 2 - 0.12, y, 0.06), (MANY * GAP / 2 + 0.12, y, 0.06)], 0.045, None, 18)
         for s in (-1, 1):

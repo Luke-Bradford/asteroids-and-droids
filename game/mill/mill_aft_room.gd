@@ -45,8 +45,12 @@ const GLOW := Color(1.0, 0.66, 0.36)
 ## A lamp on one's head, in here: fifty metres off it has a white wall to fall on, further than a lamp goes in any other room, and what comes back off that is
 ## all there is. How strong it is at that length, how far it goes, how it falls off; and how strong what it throws back, and how far that goes.
 const BEAM := Vector3(0.055, 72.0, 0.25)
-const THROWN := Vector2(0.13, 34.0)
+const THROWN := Vector2(0.085, 34.0)
 const FROM := Vector2(0.3, 16.0)  # as a share of the way to where the lamp falls, and never further: its walls are lit all along, and throw back as well
+## What its glass sends to every side past the beam, as any lamp's does: how strong, how far, how it falls off, and how much of it a rail or a bolt head
+## throws straight back. In any other room the walls are near enough to drown it. Here it is all that the plates beside one's own shoulder have.
+const ROUND := Vector4(0.90, 18.0, 1.4, 0.4)
+const BEHIND := 1.6  # and it is from this far behind the lamp, or a rail held at arm's length would burn white from end to end
 const NEARLY := Vector2(5.0, 13.0)  # nearer than this what comes back is told already (MillGame._echoes)
 ## What the sun does to the whole of it, that comes in past an open leaf and through one port: to each bay from its own two. The far side has it only off the
 ## other wall. How strong with both open, how high it seems to come from (off the floor, where it falls), how far it goes.
@@ -74,6 +78,7 @@ var _on := 0.0
 var _beam := SpotLight3D.new()
 var _thrown := OmniLight3D.new()
 var _thrown_far := 20.0
+var _round := OmniLight3D.new()
 var _sunned: Array[OmniLight3D] = []
 
 
@@ -222,8 +227,8 @@ func _lit() -> void:
 		var back := OmniLight3D.new(); back.position = Vector3(at.x, BOUNCE.y, MID); back.light_color = COLD_LIGHT; back.light_energy = BOUNCE.x; back.omni_range = BOUNCE.z; back.omni_attenuation = 0.8; back.light_specular = 0.0; add_child(back); _roof.append([s, d, n / 2, back])
 
 
-	for c: Light3D in [_beam, _thrown]: c.top_level = true; c.light_specular = 0.0; c.light_volumetric_fog_energy = 0.0; c.visible = false; c.light_cull_mask = room.game.lamp.light_cull_mask; add_child(c)
-	_beam.spot_range = BEAM.y; _beam.spot_attenuation = BEAM.z; _thrown.omni_range = THROWN.y; _thrown.omni_attenuation = 0.6
+	for c: Light3D in [_beam, _thrown, _round]: c.top_level = true; c.light_specular = 0.0; c.light_volumetric_fog_energy = 0.0; c.visible = false; c.light_cull_mask = room.game.lamp.light_cull_mask; add_child(c)
+	_beam.spot_range = BEAM.y; _beam.spot_attenuation = BEAM.z; _thrown.omni_range = THROWN.y; _thrown.omni_attenuation = 0.6; _round.omni_range = ROUND.y; _round.omni_attenuation = ROUND.z; _round.light_specular = ROUND.w
 	for n in MillAft.LEAVES / 2:
 		var o := OmniLight3D.new(); o.position = Vector3(MillAft.ALONG + MillAft.BAY * n, SUNNED.y, MID); o.light_color = SUNLIGHT; o.omni_range = SUNNED.z; o.omni_attenuation = 0.9; o.light_specular = 0.0; o.light_volumetric_fog_energy = 0.0; o.visible = false; add_child(o); _sunned.append(o)
 
@@ -239,10 +244,10 @@ static func sun_in(leaves: Array, bay: int) -> float:
 func _seen_by(dt: float) -> void:
 	var game := room.game; var lamp := game.lamp; var within := MillAft.HOLD.grow(0.5).has_point(game.camera.global_position - MillKettle.AT)
 	for n in _sunned.size(): var s := sun_in(game.sim.kettle.aft.leaves, n); _sunned[n].light_energy = SUNNED.x * s; _sunned[n].visible = within and s > 0.01
-	_beam.visible = within and lamp.is_visible_in_tree(); _thrown.visible = _beam.visible
+	_beam.visible = within and lamp.is_visible_in_tree(); _thrown.visible = _beam.visible; _round.visible = _beam.visible
 	if not _beam.visible: return
 	var strong := lamp.light_energy * game._held_down / maxf(game._turned_down, 0.01); _beam.global_transform = lamp.global_transform; _beam.spot_angle = lamp.spot_angle; _beam.spot_angle_attenuation = lamp.spot_angle_attenuation; _beam.light_color = lamp.light_color; _beam.light_energy = strong * BEAM.x
-	var p := lamp.global_position; var way := -lamp.global_basis.z; var ask := PhysicsRayQueryParameters3D.create(p, p + way * BEAM.y, 1); ask.exclude = [game.body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+	var p := lamp.global_position; var way := -lamp.global_basis.z; _round.global_position = p - way * BEHIND; _round.light_color = lamp.light_color; _round.light_energy = strong * ROUND.x; var ask := PhysicsRayQueryParameters3D.create(p, p + way * BEAM.y, 1); ask.exclude = [game.body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 	var far := p.distance_to(hit.position) if not hit.is_empty() else BEAM.y; _thrown_far = lerpf(_thrown_far, far, 1.0 - exp(-dt * 6.0)) if dt > 0.0 else far
 	_thrown.global_position = p + way * minf(_thrown_far * FROM.x, FROM.y); _thrown.light_color = lamp.light_color; _thrown.light_energy = strong * THROWN.x * smoothstep(NEARLY.x, NEARLY.y, _thrown_far)
 

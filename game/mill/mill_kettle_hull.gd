@@ -16,8 +16,12 @@ const LANCE := Vector3(30, 14, 44)
 ## Where the light the tent throws back seems to come from, how far it goes, and how much of it there is.
 const TENT := Vector3(124.0, 4.0, MID + 6.0)
 const TENT_REACH := 26.0
-const TENT_THROWS := 5.0
+const TENT_THROWS := 20.0
 const MID := MillLongWay.MID
+## How soft the edge of a shadow is while somebody is out here: there is no air, and what throws it stands a hand's breadth off.
+const SHARP := 1.2
+## And how finely it is worked out, nearest first, as shares of how far off that goes at all: a rail a metre from one's eye has to throw a straight line.
+const CLOSE := Vector3(0.03, 0.075, 0.24)
 
 var game: MillGame
 var _built := false
@@ -110,6 +114,7 @@ func show_as(_dt: float) -> void:
 	var v := game.sim.voyage; var here := game.kettle.here(); var off := v.kettle(); visible = here or not game.yards.here() and off.length() < MillVoyage.SEEN
 	if here != _here: _turned(here)
 	if not visible: return
+	if here and not MillKettle.inside(game.camera.global_position): game.sun.shadow_blur = SHARP; game.sun.directional_shadow_split_1 = CLOSE.x; game.sun.directional_shadow_split_2 = CLOSE.y; game.sun.directional_shadow_split_3 = CLOSE.z
 	var near := here or off.length() < FULL; if near and not _built: game.ahead.now(self)
 	transform = Transform3D(Basis.IDENTITY, MillKettle.AT) if here else Transform3D(MillKettle.LIES, MillKettle.PLACE + off); _all.visible = near; _speck.visible = not near
 	var eye := game.camera.global_position; var far := position.distance_to(eye); var most := game.camera.far * 0.8
@@ -124,5 +129,6 @@ func show_as(_dt: float) -> void:
 
 ## The sky and the sun are the ship's, and she lies a quarter turn round from her.
 func _turned(here: bool) -> void:
+	if not here: Hall.reach(game.sun, false)
 	_here = here; var sky := game.world.environment.sky.sky_material as ShaderMaterial; sky.set_shader_parameter("turn", MillKettle.LIES if here else Basis.IDENTITY)
 	game.sun.basis = MillKettle.LIES.inverse() * _sun if here else _sun; game.rock.visible = not here; game.boats.visible = not here

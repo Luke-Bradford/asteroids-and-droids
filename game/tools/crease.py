@@ -2,9 +2,12 @@
 across it, sharp at the bottom, a square of old folds every three quarters of a metre, and its coat cracked pale along the worst of them. It is
 what the Kettle is wrapped in (tools/blender/kettle_out.py). Drawn here, from nothing.
 
-And what is painted on her, that grit has been coming at for as long: chalky, and pitted all over, each pit with a pale lip.
+And what is painted on her, that grit has been coming at for as long: pitted all over, each pit with a pale lip. That is of what stood in its way. On
+the tanks, that were sprayed once and are thick, it is an even coat with the grain of an orange, and hardly a mark. And what was never painted: plate as
+it came from the rolls, drawn all one way.
 
-python game/tools/crease.py      writes assets/textures/kt_crease/{diff,nor,arm}.jpg, a square of 3 m that repeats, and kt_pitted, one of 1.6 m
+python game/tools/crease.py      writes assets/textures/kt_crease/{diff,nor,arm}.jpg, a square of 3 m that repeats, and kt_pitted, kt_even and
+                                 kt_rolled, of 1.6 m
 """
 from pathlib import Path
 
@@ -127,25 +130,52 @@ def soft(a, r):
 low = np.clip((soft(soft(high, 9), 9) - high) / 0.0022, -1, 1)  # how far down in a crease it is
 dirt = np.clip(low, 0, 1) ** 1.2
 crack = sharp * np.clip(0.4 + cloud(16) * 2.4, 0, 1)
-tone = 172 * (1 + cloud(256) * 0.15 + cloud(64) * 0.10 + cloud(16) * 0.08 + cloud(8) * 0.09 + runs * 0.020) * (1 - 0.09 * dirt) * (1 + 0.04 * np.clip(-low, 0, 1)) * (1 + 0.055 * threads) + crack * 22
+tone = 172 * (1 + cloud(256) * 0.15 + cloud(64) * 0.10 + cloud(16) * 0.08 + cloud(8) * 0.09 + runs * 0.020) * (1 - 0.09 * dirt) * (1 + 0.04 * np.clip(-low, 0, 1)) * (1 + 0.095 * threads) + crack * 22
 rough = 158 + cloud(64) * 50 + cloud(8) * 18 + dirt * 26 + crack * 40 - np.clip(-low, 0, 1) * 22
 save("kt_crease", high + weave, DOT, np.dstack([tone, tone * (0.992 - 0.02 * dirt), tone * (0.975 - 0.05 * dirt)]), rough, 254 - dirt * 90)
 
 # Paint, and what has hit it.
 DOT = 1.6 / SIZE
-high, bare, lip = cloud(8) * 0.00010 + cloud(64) * 0.0011, np.zeros((SIZE, SIZE), np.float32), np.zeros((SIZE, SIZE), np.float32)
-thick = np.clip(cloud(256) * 2.6 + cloud(128) * 1.6 + 0.25, 0.03, 1)  # they come in showers
-for x, y, r in zip(rng.uniform(0, SIZE, 26000), rng.uniform(0, SIZE, 26000), np.minimum(0.00055 * rng.power(2.3, 26000) ** -1.0, 0.0080)):
-    if rng.random() > thick[int(y), int(x)]:
-        continue
-    reach = int(r * 2.4 / DOT) + 2
-    k = np.arange(-reach, reach + 1)
-    d = np.hypot(*np.meshgrid(k - x % 1, k - y % 1)) * DOT / r
-    at = np.ix_((k + int(y)) % SIZE, (k + int(x)) % SIZE)
-    high[at] -= (np.clip(1 - d * d, 0, 1) * 0.30 * r - np.exp(-((d - 1.15) / 0.28) ** 2) * 0.07 * r).astype(np.float32)
-    bare[at] = np.maximum(bare[at], np.clip(1.4 - d * 1.4, 0, 1))
-    lip[at] = np.maximum(lip[at], np.exp(-((d - 1.35) / 0.45) ** 2))
-lip *= 1 - bare
-chalk = cloud(256) * 0.11 + cloud(64) * 0.07 + cloud(16) * 0.07 + cloud(4) * 0.10 + rng.normal(0, 0.026, high.shape)
+
+
+def struck(many, thick, power, most):
+    """What grit leaves in a coat: so `many` tries, each likelier where `thick` is near 1. How deep, where the coat has gone, and the pale lip round it."""
+    deep, bare, lip = (np.zeros((SIZE, SIZE), np.float32) for _ in range(3))
+    for x, y, r in zip(rng.uniform(0, SIZE, many), rng.uniform(0, SIZE, many), np.minimum(0.00055 * rng.power(power, many) ** -1.0, most)):
+        if rng.random() > thick[int(y), int(x)]:
+            continue
+        reach = int(r * 2.4 / DOT) + 2
+        k = np.arange(-reach, reach + 1)
+        d = np.hypot(*np.meshgrid(k - x % 1, k - y % 1)) * DOT / r
+        at = np.ix_((k + int(y)) % SIZE, (k + int(x)) % SIZE)
+        deep[at] += (np.clip(1 - d * d, 0, 1) * 0.30 * r - np.exp(-((d - 1.15) / 0.28) ** 2) * 0.07 * r).astype(np.float32)
+        bare[at] = np.maximum(bare[at], np.clip(1.4 - d * 1.4, 0, 1))
+        lip[at] = np.maximum(lip[at], np.exp(-((d - 1.35) / 0.45) ** 2))
+    return deep, bare, lip * (1 - bare)
+
+
+deep, bare, lip = struck(26000, np.clip(cloud(256) * 2.6 + cloud(128) * 1.6 + 0.25, 0.03, 1), 2.3, 0.0080)  # they come in showers
+# The coat itself is one colour all over: what is uneven in it is how it lies, and that only shows where the light slides along it.
+chalk = cloud(512) * 0.03 + cloud(4) * 0.05 + rng.normal(0, 0.016, bare.shape)
 tone = 172 * (1 + chalk) * (1 - 0.42 * bare) * (1 + 0.13 * lip)
-save("kt_pitted", high, DOT, np.dstack([tone, tone, tone * (1 - 0.03 * lip)]), 140 + chalk * 160 + bare * 40, 254 - bare * 70)
+save("kt_pitted", cloud(8) * 0.00010 + cloud(128) * 0.0014 - deep, DOT, np.dstack([tone, tone, tone * (1 - 0.03 * lip)]), 140 + chalk * 160 + bare * 40, 254 - bare * 70)
+
+deep, bare, lip = struck(900, np.ones((SIZE, SIZE)), 1.6, 0.0050)
+chalk = cloud(512) * 0.02 + rng.normal(0, 0.010, bare.shape)
+tone = 172 * (1 + chalk) * (1 - 0.5 * bare) * (1 + 0.10 * lip)
+save("kt_even", cloud(4) * 0.000035 + cloud(8) * 0.00005 + cloud(512) * 0.0024 - deep, DOT, np.dstack([tone] * 3), 128 + cloud(512) * 22 + bare * 60, 254 - bare * 70)
+
+
+def drawn(wide, long):
+    """What the rolls leave: lines all along it, `wide` dots across, that come and go over `long`."""
+    n = SIZE // long
+    rows = np.repeat(rng.normal(0, 1, (SIZE // wide, n)), wide, 0)
+    at = np.arange(SIZE) / long
+    a, t = np.floor(at).astype(int) % n, (at % 1) ** 2 * (3 - 2 * (at % 1))
+    return (rows[:, a] * (1 - t) + rows[:, (a + 1) % n] * t).astype(np.float32)
+
+
+line = drawn(1, 512) * 0.5 + drawn(2, 256) * 0.35 + drawn(8, 1024) * 0.45 + drawn(64, 1024) * 0.45
+deep, bare, lip = struck(1600, np.ones((SIZE, SIZE)), 1.8, 0.0060)
+tone = 172 * (1 + 0.055 * line + cloud(512) * 0.05) * (1 - 0.35 * bare) * (1 + 0.16 * lip)
+save("kt_rolled", line * 0.000012 + cloud(512) * 0.0030 - deep, DOT, np.dstack([tone, tone * 0.997, tone * 0.985]), 128 + line * 16 + cloud(256) * 26 + bare * 50, 254 - bare * 60)
