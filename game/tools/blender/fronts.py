@@ -147,7 +147,7 @@ def grab_bar(p, w, long, out=0.050, r=0.0085, mat="fr_steel"):
         p.lathe(mat, w @ at(0, s * long / 2, 0, 0, FACE), [(r * 2.0, 0), (r * 2.0, 0.003), (r * 1.1, 0.0036)], 12)
 
 
-def head(p, w, flats=M8, mat="steel", gone=0.03):
+def head(p, w, flats=M8, mat="fr_bolt", gone=0.03):
     """As boards.py has it, but the rim of a small one, or of one over a man's reach, is not cut: nobody has ever seen that."""
     if w.translation.y < 2.7 and flats > M10:
         return boards.head(p, w, flats, mat, gone)
@@ -157,7 +157,7 @@ def head(p, w, flats=M8, mat="steel", gone=0.03):
     return p.lathe(mat, w @ at(yaw=Q.uniform(0, 60)), [(r, 0), (r * 0.97, flats * 0.58), (0, flats * 0.58)], 6)
 
 
-def heads(p, w, spots, flats=M8, gone=0.03, mat="steel"):
+def heads(p, w, spots, flats=M8, gone=0.03, mat="fr_bolt"):
     for x, y in spots:
         head(p, w @ at(x, y, 0, 0, FACE), flats, mat, gone)
 
@@ -205,10 +205,10 @@ def shelf_mark(p, x, z, name, high, y=SHELF, turn=0.0, lift=0.0012):
     mark(p, at(x, y, z, 0, -90), name, high, turn, lift)
 
 
-def draped(p, name, x, z0, z1, on, n=26, m=5):
+def draped(p, name, x, z0, z1, on, n=26, m=5, wide=None):
     """The same on something that is not flat: `on(x, z)` is how high it is there. `x`: its middle, `z0` to `z1` from its head to its foot."""
     u0, v0, u1, v1, shape = fit.MARKS[name]
-    wide, laid = (z1 - z0) * shape, p.bm.faces.layers.int.get("laid") or p.bm.faces.layers.int.new("laid")
+    wide, laid = wide or (z1 - z0) * shape, p.bm.faces.layers.int.get("laid") or p.bm.faces.layers.int.new("laid")
     rows = [[p.bm.verts.new((x + wide * (i / n - 0.5), on(x + wide * (i / n - 0.5), z1 + (z0 - z1) * j / m) + 0.0015, z1 + (z0 - z1) * j / m)) for i in range(n + 1)] for j in range(m + 1)]
     for j in range(m):
         for i in range(n):
@@ -285,6 +285,9 @@ def chamber(p):
         # A lamp in each far corner: glass in a channel, a cap at each end of it, its lead up the corner and out.
         p.box("fr_frame", at(s * 0.928, 1.95, 0.800), (0.030, 1.18, 0.036), 0.002)
         p.box("strip", at(s * 0.909, 1.95, 0.803), (0.010, 1.10, 0.024), 0.002)
+        p.box("fr_steel", at(s * 0.9155, 1.95, 0.803), (0.004, 1.12, 0.052), 0)  # and the channel it is clipped in
+        for z in (-0.0235, 0.0235):
+            p.box("fr_steel", at(s * 0.9065, 1.95, 0.803 + z), (0.020, 1.12, 0.004), 0)
         for y in (1.375, 2.525):
             p.box("fr_steel", at(s * 0.916, y, 0.802), (0.040, 0.050, 0.046), 0.003)
         p.pipe("fr_chain", [(s * 0.925, 2.54, 0.802), (s * 0.925, 2.705, 0.802)], 0.006, 0, 8)
@@ -339,11 +342,11 @@ def shelf(p):
     p.box("shadow", at(0.805, SHELF - 0.09, 1.385), (0.10, 0.004, 0.12), 0)
     # The bar on its front edge: struck, every day, by whatever was being put down.
     q, dents = random.Random(8), []
-    for _ in range(46):
-        dents.append((max(-1.08, min(1.08, q.gauss(0, 0.42))), q.choice((0, 0, 0, 1)), q.uniform(0.010, 0.050), q.uniform(0.0015, 0.0075)))
-    dents += [(0.31, 0, 0.085, 0.0125), (-0.22, 0, 0.060, 0.0100), (0.58, 1, 0.050, 0.007)]
+    for _ in range(30):
+        dents.append((max(-1.08, min(1.08, q.gauss(0, 0.42))), q.choice((0, 0, 0, 1)), q.uniform(0.008, 0.024), q.uniform(0.0010, 0.0050)))
+    dents += [(0.31, 0, 0.045, 0.0110), (-0.22, 0, 0.032, 0.0085), (0.58, 1, 0.035, 0.007)]
     p.box("fr_sand_low", at(0, 0.8935, z + 0.004), (x * 2, 0.113, 0.012), 0.002)  # the edge turned down, and behind the bar
-    xs = [-1.12 + k * 2.24 / 160 for k in range(161)]
+    xs = [-1.12 + k * 2.24 / 210 for k in range(211)]
     lo, hi, zb, zf = 0.880, 0.9515, z + 0.010, z + 0.028
 
     def bar_at(u):
@@ -351,7 +354,7 @@ def shelf(p):
         for c, low, r, d in dents:
             t = abs(u - c) / r
             if t < 1:
-                b = d * (1 - t * t) ** 2 * (0.8 + 0.2 * math.sin(u * 900 + c * 70))
+                b = d * (1 - t ** 1.25)
                 top, bot = (top, bot + b) if low else (top + b, bot)
         top += 0.0016 * math.exp(-(u / 0.45) ** 2) + 0.0004 * math.sin(u * 61)  # and worn down in the middle
         top, bot = min(top, 0.015), min(bot, 0.010)
@@ -424,21 +427,20 @@ def stores(p):
     for n, x in enumerate(STORES):
         s = 1 if x > 0 else -1
         near = abs(x) < 2.5
-        a, b = (1.888, 2.497) if near else (2.503, 3.352)
+        a, b = (1.888, 2.4660) if near else (2.5340, 3.352)  # both hang on the post between them
         u0, u1 = sorted((s * a, s * b))
-        kicked = [(x + 0.13, 0.27, 0.10, 0.010), (x - 0.18, 0.22, 0.07, 0.006)] if n in (0, 2) else [(x - 0.10, 0.30, 0.13, 0.012)] if n == 1 else [(x + 0.09, 0.24, 0.08, 0.007)]
+        kicked = [(x + 0.13, 0.27, 0.10, 0.009)] if n == 0 else [(x + 0.09, 0.24, 0.08, 0.006)] if n == 3 else []
         sheet(p, "fr_sand_new" if n == 1 else "fr_sand", u0, u1, y0, y1, F + 0.0145, 0.036, 0.0035, kicked, seed=n)
-        out = u0 if n % 2 else u1  # hinges on one side, and what holds it on the other
-        in_ = u1 if n % 2 else u0
-        for y in (0.29, 0.86):
-            hinge(p, at(out + (GAP if out > in_ else -GAP) if abs(out) < 3.3 else out, y, F + 0.0145) if abs(out) < 3.3 else at(out - (0.030 if out > 0 else -0.030), y, F + 0.0145))
+        out, in_ = (s * b, s * a) if near else (s * a, s * b)  # hinges on the post, and what holds it on the other side
+        for y in ((0.25, 0.80) if near else (0.36, 0.91)):
+            hinge(p, at(out + (0.003 if out > in_ else -0.003), y, F + 0.0145))
         t = 0.040 if out > in_ else -0.040
         for k, y in enumerate((y0 + 0.05, y1 - 0.05)):
             quarter(p, at(in_ + t, y, F + 0.0145), 0 if (n, k) != (3, 0) else 52)
-            quarter(p, at(out - t * 1.9, y, F + 0.0145), Q.uniform(-7, 7))
         mark(p, at((u0 + u1) / 2, y0 + 0.052, F + 0.0145), ("mud1", "mud2", "mud3", "mud2")[n], 0.0735 if near else 0.100)
         mark(p, at(in_ + t * 1.7, y1 - 0.07, F + 0.0145), "hand1", 0.15)
     for s in (-1, 1):
+        p.box("fr_sand_low", at(s * 2.500, (y0 + y1) / 2, F - 0.0055), (0.060, y1 - y0, 0.040), 0.002)
         u0, u1 = sorted((s * 1.888, s * 3.352))
         holes = [moved(rounded(0.464, 3.384, 0.004, 1), x, 2.86) for x in STORES if x * s > 0]
         pierced(p, "fr_sand", at(0, 0, F - 0.011), [(u0, 1.028), (u1, 1.028), (u1, 4.697), (u0, 4.697)], holes, 0.022, 0.0022)
@@ -510,12 +512,22 @@ def middle(p):
     mark(p, at(-0.03, 3.194, F), "soot1", 0.405)
 
 
+def catch(p, x, y):
+    """An over-centre catch across the seam at `y`: its plate and its hook on the sheets, and the lever that was thrown down."""
+    p.box("fr_steel", at(x, y - 0.034, F + 0.002), (0.046, 0.052, 0.004), 0)
+    p.box("fr_steel", at(x, y + 0.026, F + 0.004), (0.034, 0.022, 0.008), 0)
+    p.box("fr_bolt", at(x, y - 0.012, F + 0.013, 0, 3), (0.024, 0.098, 0.010), 0)
+
+
 def feed(p):
     """Over that, the lines from the four stores come in from each side and go down into the mouth: this is where the metal goes. It is left open."""
     x, y0, y1 = 1.50, 3.80, 4.90
     pierced(p, "fr_sand", at(0, 0, F - 0.011), [(-1.842, 3.403), (1.842, 3.403), (1.842, 5.597), (-1.842, 5.597)], [[(-x, y0), (x, y0), (x, y1), (-x, y1)]], 0.022, 0.0022)
     heads(p, at(0, 0, F), [(-1.824 + 3.648 * k / 8, y) for k in range(9) for y in (3.422, 5.578)] + [(s * 1.824, y) for s in (-1, 1) for y in (3.95, 4.50, 5.04)], M8, 0.05)
-    mark(p, at(0.03, 3.596, F), "soot3", 0.366)
+    for x_ in (-1.62, -1.08, -0.46, 0.14, 0.83, 1.62):
+        catch(p, x_, 5.600)
+    for x_ in (-1.60, 1.60):
+        catch(p, x_, 3.400)
     # Angle round the opening, and the box behind it.
     for a, b, c, d in ((-x, x, y0 - 0.02, y0 + 0.02), (-x, x, y1 - 0.02, y1 + 0.02), (-x - 0.02, -x + 0.02, y0 + 0.021, y1 - 0.021), (x - 0.02, x + 0.02, y0 + 0.021, y1 - 0.021)):
         p.box("fr_frame", at((a + b) / 2, (c + d) / 2, F + 0.004), (b - a, d - c, 0.008), 0.001)
@@ -682,9 +694,10 @@ def dinted(seed, x0, x1, y0, y1, n, near=None, wide=(0.03, 0.10), deep=(0.002, 0
     return out
 
 
-def wear(p, s, y0, y1, a, b, x, seed, mat="fr_plate", front_=None, haul=1, hit=6):
+def wear(p, s, y0, y1, a, b, x, seed, mat="fr_plate", front_=None, haul=None, hit=6):
     """A wear plate on what faces the mouth, `x` out from its middle: 20 mm, from z `a` to z `b`, on bolts let in below its face so that nothing takes
     their heads off. `front_`: how far out it goes at a height, if its near edge is not upright."""
+    # `haul`: what was dragged past it, if anything was: which mark, how high its middle is, how high it is, and how far in from the near edge it begins.
     w = at(s * x, 0, 0, -s * 90)  # its x is z on the right side of the mouth, and less z on the left
     edge = lambda y: front_(y) if front_ else b  # noqa: E731
     to = lambda u, y: (s * (a + (edge(y) - a) * (s * u - a) / (b - a)), y)  # noqa: E731
@@ -695,9 +708,9 @@ def wear(p, s, y0, y1, a, b, x, seed, mat="fr_plate", front_=None, haul=1, hit=6
             u, v = to(s * (a + (b - a) * t), y)
             p.lathe("shadow", w @ at(u, v, 0.0206, 0, FACE), [(0.0175, 0), (0, 0)], 11)
             p.lathe("fr_steel", w @ at(u, v, 0.0206, Q.uniform(0, 60), FACE), [(0.0125, 0), (0.0110, 0.0030), (0.0060, 0.0030), (0.0060, 0.0006), (0, 0.0006)], 6)
-    high = min((y1 - y0) * 0.86, (edge((y0 + y1) / 2) - a) * 0.90 / 1.786)
-    wide = high * 1.786
-    mark(p, w @ at(s * (edge((y0 + y1) / 2 + (high / 2 if front_ else 0)) - 0.004 - wide / 2), (y0 + y1) / 2, 0.020), f"haul{haul}", high, 180 if s > 0 else 0)
+    if haul:
+        k, y, high, late = haul
+        mark(p, w @ at(s * (edge(y + (high / 2 if front_ else 0)) - 0.004 - late - high * 0.893), y, 0.020), f"haul{k}", high, 180 if s > 0 else 0)
 
 
 def cheek(p, s):
@@ -726,24 +739,32 @@ def cheek(p, s):
     lean = lambda y: 2.900 if y < 1.18 else 2.900 - (y - 1.18) * 0.45 / 0.85 if y < 2.03 else 2.45 - (y - 2.03) * 0.15 / 2.27  # noqa: E731
     x = WEBS[0] - 0.0125
     n = 3 if s > 0 else 0
-    wear(p, s, 0.275, 1.150, 2.035, 2.895, x, 90 + n, haul=1 if s > 0 else 3, hit=11)
-    wear(p, s, 1.160, 2.000, 2.035, 2.895, x, 91 + n, mat="fr_plate_new" if s < 0 else "fr_plate", front_=lean, haul=2 if s > 0 else 4, hit=8)
-    wear(p, s, 2.010, 2.900, 2.035, 2.440, x, 92 + n, front_=lean, haul=5, hit=4)
+    wear(p, s, 0.275, 1.150, 2.035, 2.895, x, 90 + n, haul=(3, 0.72, 0.485, -0.004) if s > 0 else (1, 0.62, 0.485, -0.004), hit=11)
+    wear(p, s, 1.160, 2.000, 2.035, 2.895, x, 91 + n, mat="fr_plate_new" if s < 0 else "fr_plate", front_=lean, hit=8)
+    wear(p, s, 2.010, 2.900, 2.035, 2.440, x, 92 + n, front_=lean, hit=4)
+    dragged = ((4, 0.74, 0.27, -0.004), None, None, None) if s > 0 else (None, (5, 1.44, 0.27, -0.004), None, None)  # low down, most of it
     for k, (a, b) in enumerate(((0.36, 1.20), (1.21, 2.05), (2.06, 2.90), (2.91, 3.75))):
-        wear(p, s, a, b, 1.490, 1.985, 2.520, 100 + k + n, mat="fr_plate_new" if (s, k) == (1, 1) else "fr_plate", haul=(k + (3 if s > 0 else 0)) % 5 + 1, hit=(9, 6, 3, 2)[k])
+        wear(p, s, a, b, 1.490, 1.985, 2.520, 100 + k + n, mat="fr_plate_new" if (s, k) == (1, 1) else "fr_plate", haul=dragged[k], hit=(9, 6, 3, 2)[k])
     # Higher up, one on its face, for what swings; and over that the cover its air goes in by, which the maker's plate is on.
     w = at(c, 3.165, 2.375, 0, -3.8)
     f = w @ at(0, -0.525, 0.0)
     sheet(p, "fr_plate_new" if s > 0 else "fr_plate", -0.330, 0.330, -0.530, 0.530, 0.020, 0.024, 0.002, dinted(110 + s, -0.33, 0.33, -0.53, 0.53, 6), 0.2, 9 + s, f)
     heads(p, f @ at(0, 0, 0.020), [(a, b) for a in (-0.275, 0.275) for b in (-0.46, 0.0, 0.46)], M16, 0)
-    mark(p, f @ at(-0.02, 0.19, 0.020), "haul2" if s > 0 else "haul5", 0.360, -90)
     v = at(c, 3.812, 2.398, 0, -3.8)
     sheet(p, "fr_heat", -0.335, 0.335, -0.560, 0.430, 0.0, 0.070, 0.002, seed=9 + s, where=v, step=0.25)
-    slots(p, v @ at(0, -0.255, 0.0010), 0.50, 0.46, 9, "fr_heat")
+    slots(p, v @ at(0, -0.330, 0.0010), 0.50, 0.34, 7, "fr_heat")
     for a in (-0.302, 0.302):
         for b in (-0.527, 0.397):
             quarter(p, v @ at(a, b, 0), Q.uniform(-8, 8))
     mark(p, v @ at(0.06, -0.545 + 0.03, 0), "ran2", 0.10)
+    # What it was lowered in by, and will be lifted out by: a lug welded to each plate. The left cover is lifted off by two handles.
+    for x in WEBS:
+        flat(p, "fr_heat", [(2.44, 2.20), (2.500, 2.20), (2.575, 2.275), (2.575, 2.375), (2.490, 2.47), (2.44, 2.47)], s * x, 0.028, 0.002, [disc(2.528, 2.325, 0.021, 14)])
+        for t in (-1, 1):
+            bead(p, (s * x + t * 0.0165, 2.20, 2.484), (s * x + t * 0.0165, 2.47, 2.468), 0.006, seed=86 + t)
+    if s < 0:
+        for t in (-1, 1):
+            grab_bar(p, at(c + t * 0.235, 1.605, 2.675, 0, -math.degrees(math.atan2(0.45, 0.85))), 0.170)
     # A kerb before it, of channel, that has been run into.
     kerb(p, s)
 
@@ -759,14 +780,14 @@ def kerb(p, s):
         n = round(long / 0.018)
         for k in range(n + 1):
             u = long * k / n
-            d = sum(b * max(0.0, 1 - ((u - a) / r) ** 2) ** 2 for a, r, b in dents) + q.uniform(0, 0.0006)
+            d = sum(b * max(0.0, 1 - (abs(u - a) / r) ** 1.2) for a, r, b in dents) + q.uniform(0, 0.0006)
             c = line[0] + way * u
             rows.append([c + out * a + Vector((0, b, 0)) for a, b in ((-0.050, 0.0), (-0.050, 0.196), (-0.046, 0.200), (0.010, 0.200 - d * 0.05), (0.045 - d, 0.200 - d * 0.22), (0.050 - d, 0.195 - d * 0.22), (0.050 - d * 1.25, 0.130), (0.050 - d * 0.35, 0.050), (0.050, 0.0))])
         skin(p, "fr_ochre", rows)
     x0, x1 = s * 2.440, s * 3.430
     a, b = (x0, x1) if s > 0 else (x1, x0)
-    run([(x1, 0, 3.110), (x0 - s * 0.050, 0, 3.110)] if s > 0 else [(x1, 0, 3.110), (x0 - s * 0.050, 0, 3.110)], 5 + s, [(0.30, 0.11, 0.026), (0.74, 0.05, 0.022), (0.955, 0.04, 0.014), (0.52, 0.025, 0.008), (0.79, 0.03, 0.012)])
-    run([(x0, 0, 3.059), (x0, 0, 2.160)], 7 + s, [(0.06, 0.05, 0.018), (0.44, 0.10, 0.024), (0.70, 0.04, 0.010)])
+    run([(x1, 0, 3.110), (x0 - s * 0.050, 0, 3.110)] if s > 0 else [(x1, 0, 3.110), (x0 - s * 0.050, 0, 3.110)], 5 + s, [(0.30, 0.075, 0.024), (0.74, 0.040, 0.012)])
+    run([(x0, 0, 3.059), (x0, 0, 2.160)], 7 + s, [(0.44, 0.070, 0.018)])
     bead(p, (min(a, b), 0.003, 3.164), (max(a, b), 0.003, 3.164), 0.006, seed=84 + s)
     for u in (0.16, 0.50, 0.84):
         foot(p, at(x0 + (x1 - x0) * u, 0.1995, 3.085), M16)
@@ -786,7 +807,7 @@ def sill(p):
             d = sum(b * max(0.0, 1 - ((x - a) / r) ** 2 - ((z - 1.98 + t * 0.4) / (r * 1.3)) ** 2) for a, t, r, b in hits)
             ring.append(Vector((x, y - dip(x) * much - (d if much else 0), z)))
         rows.append([Vector((x, 0.0, 1.440)), *ring])
-    skin(p, "fr_plate", rows)
+    skin(p, "fr_sill", rows)
     top = lambda x: 0.121 - dip(x) * 1.18  # noqa: E731
     for lane, (a, b, z) in enumerate(((-1.24, 1.10, 1.972), (-1.02, 1.22, 1.953), (-0.66, 0.74, 1.935))):
         x = a
@@ -800,7 +821,7 @@ def sill(p):
                 k = max(0.0, (z - z0) / (z1 - z0))
                 return y0 + (y1 - y0) * k - dip(x) * (a + (b - a) * k)
         return 0.0
-    draped(p, "slid", 0.02, 1.475, 1.925, on)
+    draped(p, "slid", 0.10, 1.450, 2.004, on, 30, 6, 3.10)
     for s in (-1, 1):
         for x in (1.42, 2.22):
             foot(p, at(s * x, 0.1225, 1.60), M20)
@@ -834,7 +855,7 @@ def lintel(p):
         pierced(p, "fr_heat", at(0, 0, 2.0125), soften([(s * a, b) for a, b in (g if s > 0 else g[::-1])], 0.010, 2), [], 0.025, 0.0022)
         for t in (0.10, 0.37, 0.64, 0.90):
             a = Vector((2.55, 4.14)).lerp(Vector((1.22, 5.47)), t)
-            head(p, at(s * (a.x + 0.02), a.y + 0.02, 2.025, 0, FACE), M20, "steel", 0)
+            head(p, at(s * (a.x + 0.02), a.y + 0.02, 2.025, 0, FACE), M20, "fr_bolt", 0)
         p.box("fr_frame", at(s * 2.675, 5.28, 2.004), (1.35, 0.74, 0.008), 0.001)
         heads(p, at(0, 0, 2.008), [(s * u, v) for u in (2.03, 2.45, 2.87, 3.32) for v in (4.94, 5.62)], M8, 0.05)
 
@@ -854,7 +875,7 @@ def maw():
         if abs(x) + max(0.0, y - 3.66) < 1.99 and y > 0.42:
             x, y = (math.copysign(1.95, x), min(y, 3.70)) if abs(x) > 1.2 else (x, 4.74)
         if y > 0.42:
-            head(p, at(x, y, 0.900, 0, FACE), M20, "steel", 0)
+            head(p, at(x, y, 0.900, 0, FACE), M20, "fr_bolt", 0)
     lintel(p)
     sill(p)
     for s in (-1, 1):
@@ -864,6 +885,15 @@ def maw():
         pierced(p, "fr_plate", at(0, 0, 1.17), [(s * a, b) for a, b in (step if s > 0 else step[::-1])], [], 0.20, 0.004)
         line = [(2.108, 1.80), (2.158, 1.80), (2.158, 3.05), (2.108, 3.05)]
         pierced(p, "fr_ochre", at(0, 0, 1.2735), [(s * a, b) for a, b in (line if s > 0 else line[::-1])], [], 0.007, 0.0008)
+    # Webs in the corner of the hull's own frame, over the height of anything that is dragged in; and the welds where each frame was put together.
+    for s in (-1, 1):
+        rib = [(2.519, -1.485), (2.230, -1.485), (2.230, -1.525), (2.470, -1.925), (2.519, -1.925)]
+        for w, off, up in ((at(0, 0, 0, 0, 0, s * 45), 2.1965, (1.70, 2.44)),):
+            for y in up:
+                line = [(s * (a + off), b) for a, b in rib]
+                pierced(p, "fr_heat", w @ at(0, y, 0, 0, -90), line if s < 0 else line[::-1], [], 0.032, 0.003)
+        for z, a, b in ((0.902, (1.800, 3.660), (2.160, 3.810)), (0.902, (0.840, 4.620), (0.990, 4.980)), (1.482, (2.160, 3.900), (2.518, 4.050)), (1.482, (1.040, 5.020), (1.200, 5.400))):
+            bead(p, (s * a[0], a[1], z), (s * b[0], b[1], z), 0.0085, seed=round(a[0] * 100) + s)
     # A work lamp in the lintel, looking down.
     p.box("fr_frame", at(0, 5.335, 1.60), (1.66, 0.130, 0.170), 0.002)
     p.box("window", at(0, 5.265, 1.60), (1.50, 0.012, 0.070), 0)

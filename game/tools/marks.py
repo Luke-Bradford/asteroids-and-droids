@@ -3470,7 +3470,7 @@ def hauled(seed, w=1000, h=560, many=70, tone=(158, 153, 143), slant=0.05, deep=
     edge = np.clip(np.minimum(np.arange(h), np.arange(h)[::-1]) / 24, 0, 1)[:, None] * np.clip((w - np.arange(w)) / 90, 0, 1)[None, :]
     l, k = np.asarray(light, np.float32) / 255 * edge, np.asarray(dark.filter(ImageFilter.GaussianBlur(1.1)), np.float32) / 255 * edge * 0.75
     # The edge that everything met first is all but bare.
-    near = np.clip(1 - np.arange(w)[None, :] / (w * (0.03 + 0.26 * noise(w, h, 120, 3))), 0, 1) ** 1.3 * np.clip((noise(w, h, 38, 5) - 0.36) * 3.2, 0, 1) * (0.45 + 0.8 * noise(w, h, 6, 3)) * edge * 0.80
+    near = np.clip(1 - np.arange(w)[None, :] / (w * (0.03 + 0.26 * noise(w, h, 120, 3))), 0, 1) ** 1.3 * np.clip((noise(w, h, 38, 5) - 0.36) * 3.2, 0, 1) * (0.45 + 0.8 * noise(w, h, 6, 3)) * edge * 0.42
     l = np.maximum(l, near)
     much = np.maximum(l, k)
     img = np.zeros((h, w, 4), np.float32)
@@ -3488,13 +3488,13 @@ def slid_out(seed, w=1500, h=392):
     d = ImageDraw.Draw(cuts)
     for _ in range(620):
         x0, lean = q.normal(0.5, 0.155) * w * 2, q.normal(0, 0.09) + (0.6 * q.normal() if q.random() < 0.06 else 0)
-        y1 = h * 2 * (1 - abs(q.normal(0, 0.20)))
-        long = h * 2 * q.uniform(0.08, 0.75)
-        d.line([(x0, y1), (x0 + lean * long, y1 - long)], fill=int(q.uniform(30, 190)), width=int(q.choice((1, 1, 2, 2, 3))))
+        y1 = h * 2 * (1 - (abs(q.normal(0, 0.25)) if q.random() < 0.25 else 0))  # most of them go out over the edge
+        long = h * 2 * min(0.9, 0.05 + abs(q.normal(0, 0.34)))
+        d.line([(x0, y1), (x0 + lean * long, y1 - long)], fill=int(30 + 200 * q.random() ** 3), width=int(q.choice((1, 1, 2, 2, 3, 5))))
     cuts = np.asarray(cuts.resize((w, h), Image.LANCZOS), np.float32) / 255
     mid = np.exp(-np.abs((x / w - 0.5) / 0.25) ** 2.6)
     sheen = np.clip(mid * (0.25 + 0.75 * y / h) * 0.62 + (noise(w, h, 160, 4) - 0.5) * 0.5 * mid, 0, 1)
-    much = np.clip(sheen * 0.55 + cuts * 0.75, 0, 0.92) * np.clip(np.minimum(np.minimum(x, w - 1 - x) / 160, y / 120), 0, 1)
+    much = np.clip(sheen * 0.75 + cuts * 0.50, 0, 0.92) * np.clip(np.minimum(np.minimum(x, w - 1 - x) / 160, y / 120), 0, 1)
     img = np.zeros((h, w, 4), np.float32)
     img[..., :3] = np.array((132, 128, 120)) * (0.82 + 0.35 * cuts + 0.10 * noise(w, h, 14, 2))[..., None]
     img[..., 3] = much * 255

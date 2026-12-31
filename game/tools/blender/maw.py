@@ -255,7 +255,7 @@ def lean():
         p.lathe("dust", at(x, 0.010, NEAR + r.uniform(0.02, 0.10), r.uniform(0, 90)), [(0, 0.030 + 0.03 * r.random()), (0.05, 0.022), (0.10, 0.008), (r.uniform(0.13, 0.20), 0)], 11)
     boot(p, at(0.80, 0.030, NEAR + 0.27, 72, 0, 3))
     # The lamp on its cord has hung a little towards the wall for as long as anybody remembers.
-    p.pipe("iron", [(-1.95, 6.55, 1.9), (-1.95, 6.55, 4.35), (-1.95, 6.40, 4.45)], 0.045, 0.14, 12)
+    p.pipe("iron", [(-1.95, 6.55, 2.02), (-1.95, 6.55, 4.35), (-1.95, 6.40, 4.45)], 0.045, 0.14, 12)
     p.box("iron", at(-1.95, 6.55, 2.10), (0.30, 0.30, 0.12), 0.03)
     a, b = (-1.95, 6.40, 4.45), (-1.80, 4.75, 3.50)
     p.pipe("rubber", [a, b], 0.018, 0.2, 8)
