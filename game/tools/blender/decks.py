@@ -16,7 +16,8 @@ FIXED, and counted on elsewhere to the centimetre:
   Mound0..3, Spill0..3, Drift0..5: the names, the noughts, and no wider or longer than HALF in heaps.py: CLEAR in halls/mill_hall.gd drops a heap that
   would lie where a machine stands. What is solid of them is what is of dk_bed and dk_lump.
   LitterChip0..2: loose stones, halls/litter.gd strews them, by chance and where tools/deck_plan.py says (loose.bin): 26, 20 and 16 mm there and here.
-  The hall's own line x = -6.95 to -5.65 is the sleds' (tools/blender/sled.py), and what the mills stand on is theirs: nothing is put there.
+  The line x = -6.95 to -5.65, and on over to the door, is the sleds' (tools/blender/track.py, let into this deck), and what the mills stand on is theirs:
+  nothing else is put there.
 """
 import math
 import random
@@ -31,6 +32,7 @@ import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import heaps  # noqa: E402
+import track  # noqa: E402
 from fit import Raw, mark  # noqa: E402
 from landing import finish, marks_of  # noqa: E402
 from parts import FACE, pierced, rounded, skin  # noqa: E402
@@ -39,6 +41,7 @@ from shapes import at, start  # noqa: E402
 PAGES = {
     "deck": (4096, ["Deck0", "Deck1", "Deck2", "Deck3", "DeckOnce"]),
     "plate": (512, ["Plate"]),
+    "rails": (2048, ["Track0", "Track1", "Track2", "Track3"]),
     "heaps": (2048, ["Mound0", "Mound1", "Mound2", "Mound3", "Spill0", "Spill1", "Spill2", "Spill3", "Drift0", "Drift1", "Drift2", "Drift3", "Drift4", "Drift5", "LitterChip0", "LitterChip1", "LitterChip2"]),
 }
 AIR = ""  # no light of its own: tools/build_dressed.sh works out the whole hall's
@@ -358,7 +361,8 @@ def heap(name):
     top = max(float(y.max()), 0.12)
     # How many of each, from the greatest to the least: a dozen lumps, some hundreds of the rest.
     big = 1.0 if not spill else 0.72
-    lots = [(13 if not spill else 8, 0.085, 0.150, 0.60), (80, 0.048, 0.082, 0.55), (260, 0.028, 0.048, 0.45), (900 if spill else 760, 0.011, 0.027, 0.42)]
+    # What has rolled is sorted by it: hardly a stone on the brow and all of it flour, and the great ones in a skirt along the foot.
+    lots = [(5 if not spill else 4, 0.125, 0.165, 0.40), (15 if not spill else 9, 0.080, 0.120, 0.26), (120, 0.045, 0.080, 0.24), (330, 0.026, 0.045, 0.30), (900 if spill else 760, 0.011, 0.026, 0.60)]
     if name.startswith("Drift"):
         lots = [(a * 1.25, *b) for a, *b in lots]
     laid = []
@@ -373,12 +377,16 @@ def heap(name):
             h, off = (float(v) for v in heaps.lies(name, px, pz))
             up = max(h, 0) / top
             # The coarse lie at the foot and past it, the fine anywhere, and least of all far out.
+            if small > 0.12 and h < 0.05:
+                continue
             chance = math.exp(-((up - 0.12) / foot) ** 2) if h > 0 else math.exp(-off / (0.16 + 0.10 * (r < 0.04))) * 0.85
             if off > 0.02 and "way" in heaps.HEAPS[name] and h <= 0 and off < 0.02:
                 chance *= 0.2
             if q.random() > chance or any((px - a) ** 2 + (pz - b) ** 2 < (0.80 * (r + c)) ** 2 for a, b, c in laid if c > 0.03 or r > 0.05):
                 continue
-            stone(p, "dk_lump" if r > 0.085 else "dk_stone", Vector((px, max(h, 0) + r * (q.uniform(0.02, 0.30) if h > 0.02 else 0.42), pz)), r, q)
+            # As big as a head: it came first, and the rest came down round it.
+            sunk = q.uniform(-0.25, 0.10) if small > 0.12 else q.uniform(0.02, 0.30)
+            stone(p, "dk_lump" if r > 0.085 else "dk_stone", Vector((px, max(h, 0) + r * (sunk if h > 0.02 else 0.42), pz)), r, q)
             laid.append((px, pz, r))
             n += 1
     p.done()
@@ -397,7 +405,7 @@ def chips():
 
 # --- all of it, as it is baked -------------------------------------------------------------------------------------------------------------------
 
-STANDS = {"Plate": [(0, 0, 0, 0)], **{f"Deck{k}": [(0, 0, (k - 1.5) * 8, 0)] for k in range(4)}, "DeckOnce": [(0, 0, 60, 0)]}
+STANDS = {"Plate": [(0, 0, 0, 0)], **{f"Deck{k}": [(0, 0, (k - 1.5) * 8, 0)] for k in range(4)}, "DeckOnce": [(0, 0, 60, 0)], **{n: [(-60, 0, 0, 0)] for n in track.NAMES}}
 STANDS["Plate"] = [(0, -0.0005, (k - 1.5) * 8, 0) for k in range(4)]
 for n, name in enumerate(PAGES["heaps"][1]):
     STANDS[name] = [(60 + 9 * (n % 5), 0, 9 * (n // 5), 0)]
@@ -435,8 +443,9 @@ def main(out):
     for name in heaps.HEAPS:
         heap(name)
     chips()
+    track.track()
     ground()
-    finish(out, STANDS, FIXED, PAGES, [], {"heaps": 0.0, "plate": 0.0, "deck": 2.0}, eyes_of=over, keep=("dk_deck",), taken=("GroundCopy",))
+    finish(out, STANDS, FIXED, PAGES, [], {"heaps": 0.0, "plate": 0.0, "deck": 2.0, "rails": 2.0}, eyes_of=over, keep=("dk_deck", "dk_rail", "dk_silt"), taken=("GroundCopy",))
 
 
 if __name__ == "__main__":

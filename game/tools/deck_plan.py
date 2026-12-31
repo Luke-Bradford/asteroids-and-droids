@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).parent / "blender"))
 import heaps  # noqa: E402
+import run  # noqa: E402
 
 WIDE, LONG, ACROSS, DOWN = 40.96, 96.0, 2048, 4096
 SX, SZ = ACROSS / WIDE, DOWN / LONG
@@ -191,6 +192,15 @@ def main(told, feet, out):
     drag = passes([([(x0, z0), (x0 + dx, z0 + dz * 0.5), (x0 + dx * 1.7, z0 + dz)], 2, 0.10) for x0, z0, dx, dz in zip(rng.uniform(-12, 12, 60), rng.uniform(6, 90, 60), rng.normal(0, 0.7, 60), rng.normal(0, 3.0, 60))], 0.0, (1, 3), 0.8, (0.5, 1.0))
     wheels = np.clip(bars + 0.55 * np.clip(drag, 0, 1) * (soft(boots + wheels, 20) > 0.05), 0, 1)
 
+    # The sleds' run: what is drawn home on its shoes, and whoever leans into it, keep the plate between the rails bare of paint, and more of it beside the
+    # rails than down the middle, where nobody treads. No stretch of it like the next.
+    aside, along = run.near(X, Z)
+    out_, on = np.abs(aside), (along > 0) & (along < run.LENGTH)
+    much = np.interp(along, np.arange(0, 80, 1.3), np.clip(0.62 + 0.20 * rng.standard_normal(62), 0.25, 0.95)).astype(np.float32)
+    bare = on * np.clip(much * (0.55 + 0.45 * np.clip((out_ - 0.16) / 0.26, 0, 1)) + 0.10 * mid + 0.06 * near, 0, 0.92) * (out_ < run.SLOT[0] + 0.02)
+    bare = np.maximum(bare, on * (out_ > run.HEAD[1] - 0.03) * 0.36 * much * np.exp(-np.maximum(out_ - run.HEAD[1], 0) / 0.09))
+    wheels = np.maximum(wheels, bare * (1 - stands)).astype(np.float32)
+
     pack = np.clip(2.6 * soft(stands, 5), 0, 1) * 1.05 + 0.9 * soft(stands, 14) + 0.55 * soft(low_, 34)
     went = np.clip(soft(wheels, 10) * 1.6 + soft(boots, 12) * 1.2, 0, 1)
     pack = np.clip(pack * (1 + 0.25 * mid + 0.12 * near) - 0.75 * went, 0, 1)
@@ -232,6 +242,14 @@ def main(told, feet, out):
             near_ = away[box]  # two pools that meet are one, and there is no corner where they do
             h = np.clip(0.5 + (near_ - d) / 0.24, 0, 1)
             away[box] = near_ * (1 - h) + d * h - 0.12 * h * (1 - h)
+    # What a sled drips is no pool: it is a chain of drops down the middle of the run, thick where one stood, and drawn out where the next went over it.
+    for s in np.concatenate([rng.uniform(1, run.LENGTH - 1, 120), *(c + rng.normal(0, 0.45, 9) for c in (4.0, 17.5, 33.0, 46.0, 57.5, 70.0))]):
+        px, pz, _ = run.on_run(float(s))
+        a, r, long = rng.normal(0, 0.075), 0.012 + 0.055 * rng.random() ** 2.2, 1 + 5 * rng.random() ** 2
+        i0, i1 = (int(np.clip((px + e * 0.9 + WIDE / 2) * SX, 0, ACROSS)) for e in (-1, 1))
+        j0, j1 = (int(np.clip((pz + e * 0.9) * SZ, 0, DOWN)) for e in (-1, 1))
+        box = np.s_[j0:j1, i0:i1]
+        away[box] = np.minimum(away[box], np.hypot(aside[box] - a, (along[box] - s) / long) - r + 0.010 * soft_[box])
     oil = np.maximum(np.clip(0.5 - away / 0.6, 0, 1), rubber)
     for x0, z0, x1, z1, steps in TROD:  # and somebody who did not look where they went, a sole and a heel at a time, each fainter than the last
         way = np.array([x1 - x0, z1 - z0]) / math.hypot(x1 - x0, z1 - z0)

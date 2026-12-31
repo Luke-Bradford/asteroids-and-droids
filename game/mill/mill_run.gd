@@ -20,9 +20,9 @@ var _hit := 0.0
 
 
 func setup(from: MillGame) -> void:
-	game = from; var hall := game.view.hall; var rail := hall.put("Run", Vector3.ZERO)
-	# Its stones are magnets, plated once: a hundred years of iron dust hang on them, and they shine no more than the deck round them.
-	for k in rail.mesh.get_surface_count(): if rail.mesh.surface_get_material(k).resource_name in ["steel", "ceramic"] and hall.dressed.has("Run"): rail.set_surface_override_material(k, hall.dressed["Run"].clad("Run", "dk_magnet"))
+	game = from; var hall := game.view.hall
+	# Its magnets lie shut in under the plate, and what is seen of it is let into the deck: a quarter of the hall to a piece, mirrored as the deck there is.
+	for k in 4: var t := hall.put("Track%d" % k, Vector3.ZERO); t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; t.layers = 2 << k
 	var stand := hall.put("FlaskStand", MillMap.place("coolant", MillMap.FLASK_AT), 180.0); MillSolid.like(stand).set_meta("machine", "coolant")
 	root = game.view.sleds[MillSleds.RUNS]; root.transform = MillSleds.on_run(game.sim.sleds.along); root.reset_physics_interpolation()
 	for w: String in game.view.sleds:
