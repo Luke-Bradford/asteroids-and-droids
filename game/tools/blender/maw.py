@@ -109,7 +109,7 @@ def tiles(p, w, many, long, seed, cracked=None, new=None):
             fresh = new == (k, j)
             q = w @ at((a + b) / 2, y, 0.013 + r.uniform(-0.0025, 0.0025) + (0.004 if fresh else 0), 0, r.uniform(-0.25, 0.25), 1.1 if fresh else r.uniform(-0.25, 0.25))
             x0, y0 = (b - a) / 2, deep / 2 - 0.004
-            mat = "tile_new" if fresh else ("tile_burnt" if j == 0 and r.random() < 0.72 or r.random() < 0.18 else "tile")
+            mat = "tile_new" if fresh else ("tile_burnt" if j == 0 else "tile")  # what lies nearer the fire is the darker, all of it
             if cracked == (k, j):  # one piece has slid down on its screw, and a corner is gone
                 line = [(-0.03, -y0), (0.005, -y0 * 0.62), (-0.022, -y0 * 0.25), (0.018, 0.02), (0.006, y0 * 0.45), (0.045, y0)]
                 p.slab(mat, q, [(-x0, -y0), *line, (-x0 + 0.075, y0), (-x0 + 0.05, y0 - 0.035), (-x0 + 0.012, y0 - 0.055), (-x0, y0 - 0.09)], 0.022, 0.0015)

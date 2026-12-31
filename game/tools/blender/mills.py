@@ -206,7 +206,7 @@ def drum():
 
 # --- the ring -------------------------------------------------------------------------------------------------------
 
-def slit(p, w, long, lamp="seam"):
+def slit(p, w, long, lamp="strip"):
     """A long sight glass in a bolted surround, with the lit thing behind it."""
     bezel(p, "cast_dark", w, (long + 0.085, 0.100, 0.032), (long + 0.008, 0.030, 0.012), 0.016, 0.004, n=3)
     p.box("shadow", w @ at(0, 0, 0.002), (long + 0.02, 0.045, 0.003), 0)
@@ -383,7 +383,7 @@ def cabinet(p):
     bezel(p, "cast_dark", f @ at(0, y, 0), (2.06, 0.125, 0.030), (2.00, 0.066, 0.012), 0.010, 0.003, n=3)
     p.box("shadow", f @ at(0, y, 0.0015), (2.01, 0.076, 0.002), 0)
     for k in range(5):
-        p.box("seam", f @ at(-0.90 + k * 0.45, y, 0.004), (0.18, 0.026, 0.003), 0.001)
+        p.box("strip", f @ at(-0.90 + k * 0.45, y, 0.004), (0.18, 0.026, 0.003), 0.001)
         if k:
             p.box("cast_dark", f @ at(-1.125 + k * 0.45, y, 0.004), (0.010, 0.068, 0.006), 0)
     for u in (-0.505, 0.505):
@@ -581,7 +581,7 @@ def end_store():
     capped as it came. A bench, with the outline of each tool painted where it hangs, and most of them not there. x across the hall, z out
     from the bulkhead's posts."""
     p, q = Raw("EndStore"), random.Random(21)
-    for k, (x0, have) in enumerate(((-10.7, (0, 1, 2, 3, 5, 6, 7, 8)), (-7.65, (0, 1, 6)), (-4.6, ()))):
+    for k, (x0, have) in enumerate(((-10.7, (0, 1, 2, 3, 5, 6, 7, 8)), (-7.65, (0, 1, 2, 3, 6)), (-4.6, (0, 1, 4)))):
         wide, slots = 2.70, 9
         for z in (0.24, 1.10):
             channel(p, (x0, 0.12, z), (x0 + wide, 0.12, z), 0.16, 0.07, 1 if z > 1 else -1, 0.008, "mill_orange")

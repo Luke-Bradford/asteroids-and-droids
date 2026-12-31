@@ -122,8 +122,10 @@ void fragment() {
 		float off = abs(p.x - (k == 0 ? -7.6 : 11.4) + (fine.b - 0.35) * 0.006) - 0.10; float z = abs(fract(p.y / 4.0 + 0.004) - 0.5) * 4.0 - 1.775;
 		yellow = max(yellow, smoothstep(px * 0.6 + 0.002, -px * 0.6 - 0.002, max(off, z)));
 	}
-	yellow *= clamp(1.15 - 0.55 * smoothstep(0.30, 0.62, near.b * 0.6 + far.b * 0.5) - 0.35 * sand.b * boots, 0.0, 1.0);
-	col = mix(col, line * mix(0.8, 1.05, near.a) * mix(0.9, 1.08, tone - 0.5), yellow * 0.92);
+	// Walked thin, ground off the tops of the sand, gone altogether where wheels go over it; and what is left has greyed.
+	float kept = 1.22 - 0.80 * smoothstep(0.26, 0.60, near.b * 0.55 + far.b * 0.50) - 0.55 * smoothstep(0.12, 0.60, wheels) - 0.30 * boots - 0.45 * (sand.b - 0.35) - 0.35 * smoothstep(0.30, 0.55, fine.b);
+	yellow *= smoothstep(0.10, 0.75, kept);
+	col = mix(col, line * vec3(0.74, 0.76, 1.05) * mix(0.62, 1.02, near.a) * mix(0.88, 1.06, tone - 0.5), yellow * 0.90);
 
 	// Worn by wheels. Where few of them went the coat is only thin and dull; nearer the middle steel shows through it in specks and scratches, more and
 	// more of them, and in the middle there is no coat. The primer is what is seen round a speck, and nowhere else. Specks too small to see are a shade.

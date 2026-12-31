@@ -55,7 +55,7 @@ var body := CharacterBody3D.new()
 var camera := Camera3D.new()
 ## The droid's own lamp: how bright a metre off where there is no other light, and where there is. Its beam is brightest in the middle and
 ## fades all the way out to beyond the edge of what one sees: a rim one can point at is a stage's. It falls off with distance as a real one does but for the last of it: by the whole square, what is held in front would burn white.
-const LAMP := 6.8
+const LAMP := 9.5
 const LAMP_BY_DAY := 2.9
 ## Out in the sun it is a candle at noon: how much of it is left to see, when the sun is on whoever carries it.
 const LAMP_IN_SUN := 0.42

@@ -57,6 +57,7 @@ uniform float chips = 0.0;                   // and how much of it has been knoc
 uniform float dirt = 0.6;
 uniform float walked = 0.0;                  // boots: what stands up of it is rubbed bright where people went
 uniform vec2 lane = vec2(0.0, 100.0);        // and that is down the middle here, this far across the room and this far to either side
+uniform vec4 ways[7]; uniform int ways_many = 0; // or along these, each from one place to another as the hall has them (x, z, x, z)
 uniform float rime = 0.0;                    // how cold it is, 0 to 1: so far has ice grown out of the air, round the places where the cold comes out
 uniform vec3 rime_from[5]; uniform float rime_reach = 0.4; // past two metres it is not frost but a crust
 uniform float frost = 0.0;                   // hoar just laid down on bare metal, 0 to 1: at its edges first, then all over
@@ -196,11 +197,13 @@ void fragment() {
 	float off_ = (trail + (far.b - 0.4) * 1.4 + (near.b - 0.35) * 0.5) / 0.95;
 #else
 	float off_ = astray;
+	if (ways_many > 0) { float d = 1e3; for (int k = 0; k < ways_many; k++) { vec2 a = ways[k].xy; vec2 b = ways[k].zw - a; d = min(d, length(pos.xz - a - b * clamp(dot(pos.xz - a, b) / dot(b, b), 0.0, 1.0))); } off_ = d / 0.62; }
 #endif
 	// Boots take the paint off whatever stands proud.
 	float went = walked * (0.20 + 0.80 * smoothstep(1.35, 0.35, abs(off_) + (far.a - 0.3) * 0.7)) * smoothstep(0.15, 0.7, m.b);
 	float trod = went * smoothstep(1.02, 1.35, light + (far.b - 0.35) * 0.35 + (near.r - 0.25) * 0.3 + (went - 0.7) * 0.3);
 	lost = max(lost, trod * 0.75); r = mix(r, r * 0.72, went); col *= mix(1.0, 1.18, went);
+	if (ways_many > 0) { float aside = smoothstep(0.7, 2.4, off_ + (far.b - 0.4) * 1.8) * step(0.9, abs(nrm.y)); col = mix(col, vec3(0.128, 0.117, 0.100), aside * (0.18 + 0.55 * near.b)); r = mix(r, 0.88, aside * 0.7); col *= 1.0 + 0.30 * (1.0 - smoothstep(0.35, 1.25, off_ + (far.b - 0.4) * 0.9)) * smoothstep(0.2, 0.5, near.b + 0.2); }
 #ifdef RING
 	const float BARE = 0.62; // the sun is so hard here that anything smoother is a lamp
 #else

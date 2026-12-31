@@ -53,7 +53,7 @@ const SLOPES := {-1.0: ["Cloth", "Window", "Shut", "Bare", "Window", "Window", "
 ## Lamps up there that went out for good, whole or in part. None of them is one of those that light the hall.
 const SPENT := {-1.0: {2: "LightBarOut"}, 1.0: {7: "LightBarOut", 9: "LightBarOne"}}
 ## How much a roof lamp shines back out of bare metal. It is a strip of nearly five metres and the light stands in one point of it: any more, and the drums burn out.
-const GLEAM := 0.07
+const GLEAM := 0.045
 ## The bays in which the crane's cable hangs gathered up on its wire.
 const GATHERED: Array[int] = [3, 4]
 ## The throat: the line through the middle of its rings, and where the two that stand clear of the wall are.
@@ -279,14 +279,14 @@ func _lights() -> void:
 	for z: float in [43.8, 67.8]:
 		put("WalkLamp", Vector3(MILL_X - 9.1, 13.82, z), 90)
 		if powered:
-			_small(Vector3(MILL_X - 9.1, 13.56, z), Color(1.0, 0.86, 0.68), 5.0, 7.0)
-			# And its glass throws down past the bridge, on the aisle that the rail would keep black.
-			var l := SpotLight3D.new(); l.position = Vector3(MILL_X - 9.1, 13.5, z); l.rotation_degrees.x = -90; l.spot_angle = 56; l.spot_range = 24; l.spot_attenuation = 0.6; l.spot_angle_attenuation = 1.0; l.light_color = Color(1.0, 0.88, 0.72); l.light_energy = 7.0; l.light_specular = 0.4; l.light_volumetric_fog_energy = 0.2; hang(l)
+			_small(Vector3(MILL_X - 9.1, 13.56, z), Color(1.0, 0.86, 0.68), 2.2, 7.0); (get_child(-1) as OmniLight3D).omni_attenuation = 0.7
+			# And its glass throws down past the bridge, on the aisle that the rail would keep black. That beam starts under the bridge: a metre above its hand rail it would burn it white.
+			var l := SpotLight3D.new(); l.position = Vector3(MILL_X - 9.1, LEVEL + 3.0, z); l.rotation_degrees.x = -90; l.spot_angle = 56; l.spot_range = 24; l.spot_attenuation = 0.6; l.spot_angle_attenuation = 1.0; l.light_color = Color(1.0, 0.88, 0.72); l.light_energy = 7.0; l.light_specular = 0.4; l.light_volumetric_fog_energy = 0.2; hang(l)
 	for x: float in [-5.0, 4.0, 11.0]:
 		put("WalkLamp", Vector3(x, LEVEL - 0.162, 2.6))
 		if powered: _small(Vector3(x, LEVEL - 0.42, 2.7), Color(1.0, 0.86, 0.68), 6.0, 10.0)
 	group = ""
-	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 1.6), Vector3(9, LEVEL + 2.6, 1.6), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 2.0, 7.0)
+	for d: Vector3 in [Vector3(-9, LEVEL + 2.6, 2.0), Vector3(9, LEVEL + 2.6, 2.0), Vector3(19.0, 2.6, 20), Vector3(-19.0, 2.6, 40.4), Vector3(-19, LEVEL + 2.6, 60)]: _small(d, Color(1.0, 0.68, 0.40), 1.5, 7.0)
 	# Over the far door, on its own cell: the first thing seen down the hall, and where it all leads.
 	for x: float in [-10.6, 0.0]: put("WayMark", Vector3(x, 9.4, BAYS * BAY - 0.9), 180).scale = Vector3(4, 3, 2); _small(Vector3(x, 8.6, BAYS * BAY - 2.6), Color(1.0, 0.52, 0.22), 9.0, 17.0)
 	group = "cabin"
@@ -298,12 +298,12 @@ func _lights() -> void:
 			for side: float in [-1.0, 1.0]:
 				var at := Vector3(s * 16.85, LEVEL + 1.05, z + side * 6.0); var f := put("Flood", at); f.look_at_from_position(at, Vector3(MILL_X + s * 5.0, at.y, z), Vector3.UP, true)
 				if not powered: continue
-				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; l.shadow_normal_bias = 2.5; l.shadow_blur = 2.5; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
+				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_specular = 0.2; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; l.shadow_normal_bias = 2.5; l.shadow_blur = 2.5; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
 	# And one on the rail of each bridge, turned down on it to light the deck between two mills.
 	for k in BRIDGES.size():
 		group = "mill%d" % k; var at := Vector3(MILL_X + 1.0, LEVEL + 4.45, BRIDGES[k] + 0.05); var f := put("Flood", at, 180); f.rotate_object_local(Vector3.RIGHT, deg_to_rad(BENT - 24.0))
 		if not powered: continue
-		var l := SpotLight3D.new(); l.position = at + Vector3(0, 0.1, -0.35); l.spot_angle = 48; l.spot_range = 20; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 10.0; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = true; l.shadow_normal_bias = 2.5; l.shadow_blur = 2.5; hang(l); l.rotation.x = -deg_to_rad(BENT)
+		var l := SpotLight3D.new(); l.position = at + Vector3(0, 0.1, -0.35); l.spot_angle = 48; l.spot_range = 20; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 10.0; l.light_specular = 0.2; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = true; l.shadow_normal_bias = 2.5; l.shadow_blur = 2.5; hang(l); l.rotation.x = -deg_to_rad(BENT)
 	# The stair has a lamp of its own.
 	group = "balcony"; put("LampArm", Vector3(-14.0, LEVEL + 3.6, 2.4))
 	if powered:

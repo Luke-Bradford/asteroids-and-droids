@@ -22,6 +22,8 @@ var _as := {}
 var pieces := {}
 var lit: Array = []
 var lane := Vector2(0, 100)
+## Where people went on the landing and the walks, door to stair and along: each from one place to another in the hall, (x, z, x, z).
+const WAYS: Array[Vector4] = [Vector4(-9.0, 0.9, -12.2, 3.1), Vector4(-12.2, 3.1, -14.0, 5.9), Vector4(-14.0, 5.9, -14.0, 14.2), Vector4(-17.7, 3.1, 17.7, 3.1), Vector4(9.0, 0.9, 9.8, 3.1), Vector4(-17.7, 3.1, -17.7, 97.0), Vector4(17.7, 3.1, 17.7, 97.0)]
 ## How far a lamp throws, and past what distance one is not worth its shadow.
 var reach := 16.0
 var _on := {}
@@ -128,6 +130,7 @@ func of(what: String, page: String, across: float) -> Material:
 		m.set_shader_parameter("age", Pages.read("res://assets/marks/age.png")); m.set_shader_parameter("marks", Pages.read(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)
 		for part: String in ["colour", "under"]: if p.has(part): m.set_shader_parameter(part, Vector3(p[part][0], p[part][1], p[part][2]))
 		for part: String in ["metres", "rough", "metal", "sheen", "bump", "grain", "wear", "chips", "dirt", "walked"] + (["bleaches"] if _shaft else []): if p.has(part): m.set_shader_parameter(part, p[part])
+		if p.has("walked") and _from.ends_with("/landing/"): m.set_shader_parameter("ways", PackedVector4Array(WAYS)); m.set_shader_parameter("ways_many", WAYS.size())
 		# What a skin with a shader of its own asks for besides: numbers, and pictures by where they are in assets.
 		for part: String in p.get("with", {}): m.set_shader_parameter(part, Pages.read("res://assets/" + p.with[part]) if p.with[part] is String else p.with[part])
 	_made[key] = m; return m
