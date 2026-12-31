@@ -742,8 +742,8 @@ def sides():
     for k, holds in enumerate((14, 13, 13, 10, 15, 13), 1):
         yield f"tank{k}", plate(["Mill coolant", f"{holds} cubic metres"], CREAM, BLACK, 40, f"SETTLING {k}", much=0.05)
     yield "main", words(["MILL COOLANT, COLD"], STENCIL, 96, CREAM, much=0.35, spread=3)
-    yield "hands1", palmed(71, wide=0.42)
-    yield "hands2", palmed(72, wide=0.42)
+    yield "hands1", palmed(71, wide=0.42, clear=2)
+    yield "hands2", palmed(72, wide=0.42, clear=1)
     yield "boots", kicked(0.10, 0.5).resize((456, 276), Image.LANCZOS)
     yield "fan", plate(["Hall extract", "48 cubic metres a second"], CREAM, BLACK, 38, "HX")
     yield "purge", plate(["Nitrogen, 5 bottles", "Lays dust that has caught"], CREAM, BLACK, 38, "N2")
@@ -801,16 +801,22 @@ def handled(seed, w=300, h=300):
     return Image.fromarray(img)
 
 
-def palmed(seed, w=300, h=300, wide=0.40):
+def palmed(seed, w=300, h=300, wide=0.40, clear=None):
     """A door that was pushed open by the flat of a hand some thousands of times: one brown bloom of all of them in the middle, and round its edge, where
-    fewer came down, hands one can make out. `w` dots are `wide` metres."""
+    fewer came down, hands one can make out. `w` dots are `wide` metres. `clear`: how many of those there are, and they lean one way as an arm does; more
+    of them, turned every way, look like one hand with a dozen fingers."""
     q, m = random.Random(seed), w / wide * 2
     all_ = np.zeros((h * 2, w * 2), np.float32)
     for k in range(46):
         one = Image.new("L", (w * 2, h * 2), 0)
-        pen, out = ImageDraw.Draw(one), k % 7 == 0
+        pen, out = ImageDraw.Draw(one), k % 7 == 0 if clear is None else k < clear
         a, s = math.radians(q.gauss(-18, 26)), q.uniform(0.86, 1.08) * m
         cx, cy = w + q.gauss(0, 0.075 if out else 0.036) * m, h + q.gauss(0, 0.075 if out else 0.040) * m
+        if clear is not None:
+            if out:
+                a, cx, cy = math.radians(-14 - 9 * k + q.uniform(-3, 3)), w + (-0.050 + 0.105 * k) * m, h + (-0.030 + 0.070 * k) * m
+            else:
+                cx, cy = w + q.gauss(0.004, 0.026) * m, h + q.gauss(0.010, 0.030) * m
         spot = lambda x, y: (cx + (x * math.cos(a) - y * math.sin(a)) * s, cy + (x * math.sin(a) + y * math.cos(a)) * s)
         blob = lambda x, y, r: pen.ellipse((spot(x, y)[0] - r * s, spot(x, y)[1] - r * s, spot(x, y)[0] + r * s, spot(x, y)[1] + r * s), fill=255)
         for x, y, r in ((-0.020, 0.026, 0.019), (0.022, 0.020, 0.017), (0.016, 0.034, 0.013), (-0.026, 0.004, 0.013), (-0.028, -0.010, 0.010), (-0.010, -0.014, 0.010), (0.010, -0.013, 0.010), (0.027, -0.007, 0.010)):
@@ -822,7 +828,7 @@ def palmed(seed, w=300, h=300, wide=0.40):
                     d = foot + long_ * (j + 0.35) / 3 + t
                     blob(x + math.sin(lean) * d, -math.cos(lean) * d, r - abs(t) * 0.25)
         soft = np.asarray(one.filter(ImageFilter.GaussianBlur(0.0036 * m)), np.float32) / 255
-        soft = np.clip((soft - 0.28) / 0.50, 0, 1) if out else np.asarray(one.filter(ImageFilter.GaussianBlur(q.uniform(5, 9))), np.float32) / 255
+        soft = np.clip((soft - 0.28) / 0.50, 0, 1) if out else np.asarray(one.filter(ImageFilter.GaussianBlur(q.uniform(5, 9) if clear is None else q.uniform(17, 26))), np.float32) / 255
         soft = soft * (0.35 + 0.65 * noise(w * 2, h * 2, 70, 3)) if out else soft  # a hand is never flat on a door all over
         all_ = 1 - (1 - all_) * (1 - soft * (q.uniform(0.18, 0.32) if out else q.uniform(0.015, 0.045)))
     drags = Image.new("L", (w * 2, h * 2), 0)

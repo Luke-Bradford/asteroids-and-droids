@@ -266,7 +266,7 @@ func _lights() -> void:
 		for s: float in [-1.0, 1.0]:
 			put(SPENT[s].get(k, "LightBar"), Vector3(s * 9.0, 26.0, z))
 			if (k + int(s > 0)) % 2 == 0: continue
-			var l := SpotLight3D.new(); l.position = Vector3(s * 9.0, 25.8, z); l.rotation_degrees.x = -90; l.spot_angle = 47; l.spot_range = 34; l.spot_attenuation = 0.7; l.spot_angle_attenuation = 1.4; l.light_color = Color(1.0, 0.90, 0.76); l.light_energy = 34.0; l.light_volumetric_fog_energy = 0.7; l.light_specular = GLEAM; l.shadow_enabled = true; l.shadow_normal_bias = 3.0; l.shadow_blur = 2.0; l.light_size = 0.3; l.visible = powered; hang(l); bank.append(l)
+			var l := SpotLight3D.new(); l.position = Vector3(s * 9.0, 25.8, z); l.rotation_degrees.x = -90; l.spot_angle = 47; l.spot_range = 34; l.spot_attenuation = 0.7; l.spot_angle_attenuation = 1.4; l.light_color = Color(1.0, 0.90, 0.76); l.light_energy = 34.0; l.light_volumetric_fog_energy = 0.7; l.light_specular = GLEAM; l.shadow_enabled = true; l.shadow_normal_bias = 3.0; l.shadow_blur = 3.0; l.visible = powered; hang(l); bank.append(l)
 		banks.append(bank)
 		# Lamps under the side walks and the landing, straight off the hall's board: they come on as soon as it has a cable in it, whatever its fuse is like.
 		if k % 2 == 0: continue

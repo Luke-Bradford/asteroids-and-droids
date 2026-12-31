@@ -223,7 +223,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
                 c.z += lift * (math.cos(turn) - 1)
                 if sy > 0:  # what hangs, hangs straight down, in folds
                     c.x += sx * rest * 0.10
-                    c.z += (0.030 * math.sin(c.x * 13 + seed) + 0.018 * math.sin(c.x * 29 + seed * 2)) * min(1, rest * 2.5) + 0.02
+                    c.z += (0.044 * math.sin(c.x * 11 + seed) + 0.026 * math.sin(c.x * 27 + seed * 2) + 0.010 * math.sin(c.x * 61 + rest * 9)) * min(1, rest * 2.5) + 0.02
                 else:
                     c.z += noise.noise(Vector((u * 5, v * 5, 5)) + push) * 0.05 * min(1, far * 3)
         return where @ (Vector((x, y, z)) + c)
@@ -261,6 +261,15 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
                 stays(f)
     if fallen:
         sheet(us, vs_, -0.012, lining, False, True)
+        slot = p._slot("binding")
+        for knots, long, line in ((ku, w, vs_), (kv, h, us)):
+            for c in knots[1:-1]:
+                d = 0.011 / long
+                ends = [[p.bm.verts.new(spot(c + s * d, q_, -0.0150) if line is vs_ else spot(q_, c - s * d, -0.0150)) for s in (-1, 1)] for q_ in line]
+                for (a0, a1), (b0, b1) in zip(ends, ends[1:]):
+                    f = p.bm.faces.new((b0, b1, a1, a0))
+                    f.material_index, f.smooth = slot, True
+                    stays(f)
     # The hem, turned back to the plate, so that it has a thickness.
     line = vs[0] + [r[-1] for r in vs[1:]] + vs[-1][-2::-1] + [r[0] for r in vs[-2:0:-1]]
     into = getattr(where, "into", None) or (lambda co: co - (where.to_3x3() @ Vector((0, 0, 0.022))))
@@ -278,7 +287,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
                 sx, sy = (1 if "r" in fallen[0] else -1), (1 if "t" in fallen[0] else -1)
                 if (cx * sx - w / 2) * 0.16 + (cy * sy - h / 2) * 0.987 + fallen[1] > -0.04:
                     stud = deep + 0.002 + max(z - 0.03, 0.02 - deep)
-                    p.lathe("steel", where @ at(x + cx, y + cy, -deep - 0.002, 0, FACE), [(0.006, 0), (0.006, stud), (0, stud)], 6)  # the stud it came off
+                    p.lathe("steel", where @ at(x + cx, y + cy, -deep - 0.002, 0, FACE), [(0.008, 0), (0.008, stud - 0.022), (0.021, stud - 0.022), (0.021, stud - 0.018), (0.008, stud - 0.018), (0.008, stud), (0, stud)], 8)  # the stud it came off, its washer still on
                     continue
             if i in (0, tx) or j in (0, ty) or q.random() < 0.9:
                 p.lathe("steel", where @ at(x + cx, y + cy, z + 0.012, 0, FACE), [(0.019, 0), (0.019, 0.003), (0.007, 0.004), (0.007, 0.010), (0, 0.011)], 12)

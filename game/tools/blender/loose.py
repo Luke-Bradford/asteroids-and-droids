@@ -177,9 +177,12 @@ def cradle():
                 p.inward.append((f, Vector((0, y, 5))))
     # The hood: one sheet bent over from the back to a lip, its ends closed, and two lamps under it.
     top = [(-0.19, 1.875), (-0.19, 1.956), (0.02, 1.960), (0.30, 1.925), (0.545, 1.845), (0.560, 1.820), (0.556, 1.818), (0.541, 1.838), (0.299, 1.919), (0.02, 1.954), (-0.184, 1.950), (-0.184, 1.875)]
-    skin(p, "mill_pale", [[Vector((x, y, z)) for z, y in top] for x in (-0.605, 0.605)])
+    skin(p, "mill_pale", [[Vector((x, y, z)) for z, y in top] for x in (-0.606, 0.606)])
     for s in (-1, 1):
-        folded(p, "mill_pale", [(z * -s, y) for z, y in ([(-0.135, 1.72), (0.02, 1.79), (0.54, 1.815), (0.54, 1.836), (0.30, 1.918), (0.02, 1.953), (-0.18, 1.949), (-0.18, 1.72)][:: -s])], at(s * 0.603, 0, 0, s * 90), 0.003, 0.012, 0.22)
+        lap = [(z * -s, y) for z, y in [(-0.10, 1.735), (0.05, 1.775), (0.535, 1.812), (0.545, 1.840), (0.30, 1.920), (0.02, 1.955), (-0.186, 1.951), (-0.186, 1.735)]]
+        pierced(p, "mill_pale", at(s * 0.6075, 0, 0, s * 90), lap if s < 0 else lap[::-1], [], 0.005, 0.0015)
+        for z, y in ((-0.13, 1.79), (0.06, 1.83)):  # laid over the cheek from outside, and screwed to it
+            bolt(p, at(s * 0.610, y, z, 0, 0, -s * 90), 0.008)
     under = at(0, 1.812, 0.26, 0, 90)
     p.box("cast_dark", under @ at(0, 0, 0.0), (1.12, 0.50, 0.012), 0.002)
     for x in (-0.26, 0.26):

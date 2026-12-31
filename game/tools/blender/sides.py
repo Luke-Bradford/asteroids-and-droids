@@ -148,6 +148,44 @@ def sheet(p, w, x0, x1, y0, y1, mat="mill_pale", z=SHEET, lean=0.0):
                 stub(p, q @ at((i / n - 0.5) * (a - 0.09), (j / m - 0.5) * (b - 0.09), 0.009, 0, FACE), 0.011)
 
 
+def latches(p, x0, x1, y0, y1, seed, gone=(), open_=()):
+    """The quarter turns a sheet is held on by, a forearm apart all round it: a cup let into the sheet, a bar across it that lies along the edge
+    when it is shut. Of `gone` there is the hole, and `open_` were never turned back."""
+    q, spots = random.Random(seed), []
+    n, m = max(2, round((x1 - x0) / 0.42)), max(2, round((y1 - y0) / 0.42))
+    spots += [(x0 + 0.075 + (x1 - x0 - 0.15) * (i + 0.5) / n, y, 0) for y in (y0 + 0.055, y1 - 0.055) for i in range(n)]
+    spots += [(x, y0 + 0.10 + (y1 - y0 - 0.20) * (j + 0.5) / m, 90) for x in (x0 + 0.055, x1 - 0.055) for j in range(m)]
+    for k, (x, y, a) in enumerate(spots):
+        c = at(x, y, SHEET + 0.009, 0, 0, a + (q.uniform(35, 100) if k in open_ else q.uniform(-7, 7)))
+        if k in gone:
+            p.lathe("shadow", c @ at(0, 0, 0.0006, 0, FACE), [(0.013, 0), (0, 0)], 12)
+            continue
+        p.lathe("steel", c @ at(0, 0, 0, 0, FACE), [(0.030, 0), (0.030, 0.003), (0.024, 0.006), (0.014, 0.006), (0.014, 0.012), (0, 0.013)], 16)
+        shell(p, "steel", c @ at(0, 0, 0.015), (0.088, 0.019, 0.011), 0.006, 0.002)
+
+
+def switched(p, x, y, z, s, up_to, seed):
+    """A box on a frame's web, the pipe its wires go up in, and the clips of that. `s`: which way it looks, along the wall."""
+    w, q = at(x, y, z, s * 90), random.Random(seed)
+    shell(p, "mill_grey", w @ at(0, 0, 0.070), (0.27, 0.36, 0.130), 0.012, 0.004)
+    shell(p, "mill_grey", w @ at(0, 0, 0.140), (0.285, 0.375, 0.016), 0.014, 0.003)
+    for i in (-1, 1):
+        for j in (-1, 1):
+            stub(p, w @ at(i * 0.122, j * 0.167, 0.148, 0, FACE), 0.007)
+    p.lathe("cast_dark", w @ at(0.0, 0.055, 0.148, 0, FACE), [(0.042, 0), (0.042, 0.010), (0.030, 0.014), (0.026, 0.034), (0, 0.036)], 18)
+    p.box("mill_yellow", w @ at(0.0, 0.055, 0.187, 0, 0, 38), (0.016, 0.078, 0.014), 0.003)
+    mark(p, w @ at(0.0, -0.085, 0.1485), "sheet_b", 0.07)
+    line = [w @ Vector((0.0, 0.18, 0.050)), w @ Vector((0.0, up_to - y, 0.050))]
+    p.tube("mill_pipe", line[0], line[1], 0.0165, 12)
+    p.lathe("cast_dark", w @ at(0.0, 0.178, 0.050), [(0.026, 0), (0.026, 0.030), (0.019, 0.036), (0.017, 0.050)], 12)
+    k = 0.42
+    while k < up_to - y - 0.1:
+        c = w @ at(0.0, k + q.uniform(-0.03, 0.03), 0.0)
+        shell(p, "steel", c @ at(0, 0, 0.018), (0.090, 0.030, 0.036), 0.004, 0.002)
+        shell(p, "steel", c @ at(0, 0, 0.069), (0.046, 0.030, 0.005), 0.004, 0.001)
+        k += 0.78
+
+
 def foot(p, x):
     p.box("mill_frame", at(x, 0.012, -0.15), (0.32, 0.024, 0.42), 0.004)
     for u in (-0.125, 0.125):
@@ -465,7 +503,7 @@ def air(p, m, coat, sound=True):
             sweep = 0.30 * t * t
             line = [(-0.5, 0.0), (-0.2, 0.030), (0.2, 0.026), (0.5, 0.004), (0.2, -0.004), (-0.2, 0.002)]
             rows.append([c @ at(0, 0.06, 0, k * 40) @ Vector((r, u * chord * math.sin(turn) + v * math.cos(turn), sweep + u * chord * math.cos(turn) - v * math.sin(turn))) for u, v in line])
-        skin(p, "steel", rows)
+        skin(p, "fan_blade", rows)
     p.lathe("mill_grey", c, [(0.45, -0.30), (0.45, 0.14), (0.43, 0.20), (0.34, 0.30), (0.18, 0.36), (0, 0.38)], 28)
     for k in range(3):
         a = c @ at(0, 0, 0, k * 120 + 30)
@@ -634,6 +672,7 @@ def odd():
     blank(p, (TAP[0], 5.88, TAP[1]), (0, -1, 0), TAP[2], n=6)
     for x0, y0, h in ((-1.89, 2.2, 1.24), (0.11, 0.06, 2.4)):  # two of its sheets are still on, and the rest stand against the frame
         sheet(p, at(), x0, x0 + 1.78, y0, y0 + h, "mill_grey")
+        latches(p, x0, x0 + 1.78, y0, y0 + h, 60 + int(x0), *(((3,), (6, 12)) if y0 > 1 else ((13,), (5, 9, 16))))
         for x, y in ((x0 + 0.17, y0 + h / 2), (x0 + 1.61, y0 + h / 2)):  # by which two of them lift it
             for s in (-1, 1):
                 shell(p, "steel", at(x, y + s * 0.085, SHEET + 0.012), (0.034, 0.048, 0.006), 0.006, 0.001)
@@ -652,6 +691,7 @@ def odd():
     lane(p, 7.36, 0.42, 9)
     quilt(p, at(), 1.0, 6.45, 1.70, 1.50, 141, tie=0.42, fallen=("tl", 0.62), mat="quilt_grey", fat=FAT, fine=1.35)
     mark(p, at(-0.98, 2.95, SHEET + 0.012), "cleared", 0.17)
+    switched(p, 3.984, 0.92, 1.38, -1, 7.30, 5)  # what stood here was switched from the frame beside it
     p.done()
 
     # 7. Being mended. The header is out from the middle on, two risers with it. A tower to reach it from, and the new length on its trestles.
@@ -767,7 +807,8 @@ def odd():
     for k in range(3):
         lying(-3.3, -1.5 + 0.1 * k, 0.235 + 0.30, 0.95 + k * 0.07 - 0.02, 0.045, ("copper", "steel", "copper")[k])
     for k, x in enumerate((1.55, 2.13, 2.78)):
-        p.lathe(("mill_grey", "mill_orange", "mill_grey")[k], at(x, 0.235, 0.72 + 0.05 * k), [(0, 0), (0.27, 0), (0.285, 0.02), (0.275, 0.04), (0.275, 0.29), (0.288, 0.31), (0.275, 0.33), (0.275, 0.60), (0.288, 0.62), (0.275, 0.64), (0.275, 0.86), (0.285, 0.88), (0.265, 0.89), (0.265, 0.87), (0, 0.87)], 28)
+        mark(p, at(x, 0.235 + 0.46, 0.72 + 0.05 * k, (-9, 14, 4)[k]) @ at(0, 0, 0.2765), ("sheet_a", "sheet_b", "sheet_a")[k], 0.105, (2, -3, 1)[k])
+        p.lathe(("store_grey", "store_orange", "store_grey")[k], at(x, 0.235, 0.72 + 0.05 * k), [(0, 0), (0.27, 0), (0.285, 0.02), (0.275, 0.04), (0.275, 0.29), (0.288, 0.31), (0.275, 0.33), (0.275, 0.60), (0.288, 0.62), (0.275, 0.64), (0.275, 0.86), (0.285, 0.88), (0.265, 0.89), (0.265, 0.87), (0, 0.87)], 28)
     for k in range(6):  # flanges in stacks, by size
         x, r = -3.12 + k * 0.52, (0.24, 0.20, 0.24, 0.16, 0.22, 0.13)[k]
         for j in range((5, 3, 2, 6, 4, 7)[k]):
@@ -775,13 +816,15 @@ def odd():
             p.lathe(("mill_grey", "steel", "oxide", "steel", "mill_grey", "steel")[k], c, [(r * 0.45, 0.0), (r, 0.0), (r, 0.040), (r * 0.62, 0.044), (r * 0.45, 0.044)][::-1], 24)
     for k, x in enumerate((0.42, 0.95)):
         valve(p, (x + 0.02, 1.735 + 0.20, 0.80), (0, 0, 1), 0.11, "mill_pipe", (0, 1, 0), 80 + k, True)
-    for k, (x, w, h, d, mat) in enumerate(((1.62, 0.62, 0.44, 0.70, "mill_grey"), (2.36, 0.58, 0.30, 0.66, "mill_pale"), (2.34, 0.50, 0.26, 0.55, "mill_grey"), (3.02, 0.52, 0.52, 0.70, "skin_pale"))):
+    for k, (x, w, h, d, mat) in enumerate(((1.62, 0.62, 0.44, 0.70, "store_grey"), (2.36, 0.58, 0.30, 0.66, "store_pale"), (2.34, 0.50, 0.26, 0.55, "store_grey"), (3.02, 0.52, 0.52, 0.70, "store_pale"))):
         v = 1.735 + (0.30 if k == 2 else 0)
         c = at(x, v + h / 2, 0.72, q.uniform(-4, 4))
         shell(p, mat, c, (w, h, d), 0.012, 0.005)
         shell(p, mat, c @ at(0, h / 2 - 0.02, 0), (w + 0.016, 0.040, d + 0.016), 0.010, 0.003)
         for t in (-0.3, 0.3):
             p.box("steel", c @ at(t * w, h / 2 - 0.05, d / 2 + 0.010), (0.045, 0.075, 0.010), 0.002)
+        if k != 1:
+            mark(p, c @ at((-0.02, 0, 0.03, 0.05)[k], -0.05, d / 2 + 0.001), ("sheet_b", "", "sheet_a", "sheet_b")[k], 0.085, (1, 0, -2, 3)[k])
     for k in range(9):  # boxes with a card in the front of each
         x = -3.18 + k * 0.44 + (0.25 if k > 4 else 0)
         h = (0.30, 0.30, 0.22, 0.30, 0.38, 0.30, 0.22, 0.30, 0.30)[k]
