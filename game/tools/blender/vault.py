@@ -22,13 +22,13 @@ from commons import BAY, LONG, on  # noqa: E402
 from fit import Raw, mark  # noqa: E402
 from pages import lay_out  # noqa: E402
 from parts import FACE, bend, curve, loft, pierced, rounded, skin, up  # noqa: E402
-from quarters import MID, anodised, catch, dry_leaf, folded, known, leaf_door, lined, louvre, low_panels, panel, rail, round_about, stile, upper_pads  # noqa: E402
+from quarters import HIGH, MID, anodised, catch, dry_leaf, folded, known, leaf_door, lined, louvre, low_panels, panel, rail, round_about, saddle, stile, upper_pads  # noqa: E402
 from seen import only_seen  # noqa: E402
 from shapes import aim, at, start  # noqa: E402
 
 PAGES = {
     "skin": (4096, ["ShellSolid", "ShellSolidB", "ShellDoor", "ShellWindow", "ShellWindowB", "ShellWindowC", "ShellWindowD", "ShellWindowE", "ShellOpen"]),
-    "seats": (4096, ["Garden", "Halo", "FallenPanel", "Hanging"]),
+    "seats": (4096, ["Garden", "Halo", "FallenPanel", "Hanging", *(f"ShellFoot{k}" for k in range(2, 9))]),
     "grown": (1024, ["Litter", "Creeper"]),
 }
 AIR = ""
@@ -94,6 +94,45 @@ def seam(p, s, wide=0.030, mat="alu", d=0.010, screws=True):
     if screws:
         for k in range(9):
             p.lathe("steel", w @ at((k - 4) * HALF * 2 / 9.3, 0.009 * (-1) ** k, d + 0.002, 0, FACE), [(0.0065, 0.0), (0.0050, 0.0018), (0, 0.0010)], 7)
+
+
+def cleats(p, s, seed, d=0.010):
+    """What the seams hang by: plates across one, two bolts in each, wherever a batten runs behind. They go by the frames and not by the panels, and nobody put them back alike."""
+    q = random.Random(seed * 31 + round(s * 10))
+    for z in q.sample((-1.86, -1.05, -0.52, 0.31, 0.98, 1.72), q.choice((1, 2, 2))):
+        w = frame(s, z + q.uniform(-0.06, 0.06), 0, q.choice((0, 0, 0, 3, -4)))
+        p.box("alu" if q.random() < 0.7 else "crew_slate", w @ at(0, 0, d + 0.0085), (0.052, 0.150, 0.0075), 0, "alu")
+        for y in (-0.052, 0.052):
+            if q.random() < 0.93:
+                p.lathe("steel", w @ at(0, y, d + 0.0120, 0, FACE), [(0.0125, 0.0), (0.0115, 0.0085), (0, 0.0085)], 5)
+
+
+def small_box(p, w, a, b, d, seed):
+    """A small box with a lid on four screws, `w` the middle of its back."""
+    p.box("crew_grey", w @ at(0, 0, d / 2 - 0.004), (a - 0.008, b - 0.008, d - 0.008), 0, "crew_grey")
+    p.box("crew_grey", w @ at(0, 0, d - 0.006), (a, b, 0.012), 0.002, "crew_grey")
+    for k in range(4):
+        p.lathe("steel", w @ at((a / 2 - 0.016) * (1 if k % 2 else -1), (b / 2 - 0.016) * (1 if k > 1 else -1), d, 0, FACE) @ at(0, 0, 0, seed * 17 + k * 31), [(0.0075, 0.0), (0.0065, 0.0028), (0, 0.0028)], 6)
+
+
+def supply(p, z, seed):
+    """Every window is kept from freezing over by a wire in its glass: what feeds it comes out of the crown, along the vault, and into a box over the window's head."""
+    a, b, r = LONG / 2 - 0.35 + 0.42, HEAD - 1.80, 0.0125  # short of the cloth
+    d = 0.010 + r + 0.012
+    n = round((b - a) / 0.45)
+    p.pipe("alu", [on(a, -0.05, z), on(a + 0.05, d, z), *(on(a + 0.05 + (b - a - 0.05) * k / n, d, z) for k in range(1, n + 1))], r, 0.03, 7)
+    for k in range(5):
+        s = a + 0.62 + (b - a - 0.9) * k / 4
+        w = frame(s, z, 0.0, 90)
+        p.box("alu", w @ at(0, 0, 0.0100), (0.024, 0.070, 0.0200), 0, "alu")  # a block under it, for it to clear the seams
+        saddle(p, w, 0, 0, r, d)
+    w = frame(HEAD - 1.70, z, 0.0, 180)
+    small_box(p, w, 0.170, 0.230, 0.075, seed)
+    p.lathe("steel", w @ at(0, 0.115, d), [(0.021, 0.0), (0.021, 0.012), (0.016, 0.014), (0.016, 0.026)], 8)
+    c = w @ at(0.045, -0.115, 0.036, 0, 180)  # and on, into the head of the frame
+    p.lathe("steel", c, [(0.017, 0.0), (0.017, 0.010), (0.012, 0.012), (0.012, 0.024)], 8)
+    p.pipe("cable", [on(HEAD - 1.60, 0.036, z - 0.045), on(HEAD - 1.38, 0.040, z - 0.048), on(HEAD - 1.20, 0.044, z - 0.044), on(HEAD - 0.90, 0.066, z - 0.035), on(HEAD - 0.50, 0.066, z - 0.045), on(HEAD - 0.18, 0.056, z - 0.035), on(HEAD - 0.05, 0.030, z - 0.03), on(HEAD - 0.03, 0.0, z - 0.03)], 0.0085, 0.05, 7)
+    p.box("alu", frame(HEAD - 1.20, z - 0.044) @ at(0, 0, 0.032), (0.050, 0.030, 0.050), 0, "alu")
 
 
 def upright(p, s0, s1, z, wide=0.022):
@@ -251,11 +290,13 @@ def courses(p, seed, s_from, s_to, window, open_=False, side=0, odd=()):
             louvre(p, frame((a + b) / 2, how[2]), 0, 0, how[3], how[4], round(how[4] * 21))
     for s in done[:-1]:
         seam(p, s)
+        if s > (8 if window else LONG / 2):
+            cleats(p, s, seed)
     seam(p, max(s_from, 5.24), 0.05)
     for _, s, z, high, turn, name in [o for o in odd if o[0] == "damp"]:
         soaked(p, s, z, high, turn, name)
-    for _, s, z, high, turn, name in [o for o in odd if o[0] == "says"]:
-        mark(p, frame(s, z, 0.0012), name, high, turn, laid=True)
+    for _, z in [o for o in odd if o[0] == "feed"]:
+        supply(p, z, seed)
     return done
 
 
@@ -283,6 +324,13 @@ def left_wall(p, kind, seed):
         for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
             leaf_door(p, w, a, b, *MID, "crew_grey" if k in (1, 2) else "crew_cream", 16 if k == 4 else 0, 0.006, f"n{k + 29}")
         folded(p, w, 1.04, MID[0] + 0.02, -0.15, 0.50, 0.30, 0.24, "crew_wool", 4, 5)
+    elif kind == 2:
+        low_panels(p, w, [-2.06, 0.0, 2.06], seed, None, (0,))
+        panel(p, w, -2.06, -0.90, *MID, "crew_grey", seed=seed)
+        panel(p, w, -0.90, 0.60, *MID, "crew_cream", seed=seed + 1)
+        stile(p, w, 0.61, *MID)
+        for k, (a, b) in enumerate(((0.62, 1.34), (1.34, 2.06))):
+            leaf_door(p, w, a, b, *MID, "crew_cream", 0, 0.006)
     else:
         low_panels(p, w, [-2.06, -1.03, 1.03, 2.06], seed, None, ())
         panel(p, w, -2.06, -0.35, *MID, "crew_cream", seed=seed)
@@ -293,19 +341,33 @@ def left_wall(p, kind, seed):
         rail(p, w, -1.90, -0.50, 0.985)
         mark(p, w @ at(0.38, 1.90, 0), "tree2", 0.42, 1.5)
         mark(p, w @ at(-0.02, 1.52, 0), "h_tree", 0.055, 2)
-    mark(p, w @ at(-1.90, 2.24, 0.006), "c9" if kind == 0 else "c10", 0.090)
-    upper_pads(p, w, [-2.06, -1.03, 0.0, 1.03, 2.06], seed, ("crew_wool",))
+    if kind:  # which bay it is; the first and the last are one piece, and say it on their ends
+        mark(p, w @ at(-1.90, 2.24, 0.006), "c9" if kind == 1 else "c2", 0.090)
+    # Over that it was cloth once, all of it, against the noise. In one bay it got wet, and they closed most of that with what they had.
+    if kind == 0:
+        upper_pads(p, w, [-2.06, -1.03, 0.0, 1.03, 2.06], seed, ("crew_wool",))
+    elif kind == 1:
+        panel(p, w, -2.06, -0.62, *HIGH, "crew_cream", seed=seed + 5)
+        panel(p, w, -0.62, 1.03, *HIGH, "crew_grey", seed=seed + 6)
+        upper_pads(p, w, [1.03, 2.06], seed, ("crew_felt",))
+        stile(p, w, 1.03, HIGH[0], HIGH[1], 0.014, 0.006)
+    else:
+        upper_pads(p, w, [-2.06, -1.03, 0.0], seed, ("crew_felt", "crew_wool"))
+        panel(p, w, 0.0, 2.06, *HIGH, "crew_cream", seed=seed + 5)
 
 
-# What a hundred years did to each of the six bays with windows. How far up the vault: 5.2 to 8 is over the gallery's wall, 11.5 to 15.2 cloth, 15.2 to 22.6 the pale panels,
+# What a hundred years did to each bay. How far up the vault: 5.2 to 8 is over the gallery's wall, 11.5 to 15.2 cloth, 15.2 to 22.6 the pale panels,
 # 24.4 the crown, and from there down the other side to the glass at 35.4. Panels are counted from forward.
 BAYS_OWN = {
-    "ShellOpen": [("paint", 9, 1, "crew_grey"), ("none", 18, 0), ("damp", 27.6, -0.9, 1.5, 8, "damp1"), ("says", 33.75, 1.25, 0.46, 90, "bay3")],
-    "ShellWindow": [("lid", 24.4), ("paint", 28.2, 1, "crew_cream"), ("vent", 18, -1.1, 0.52, 0.74), ("damp", 16.4, 0.7, 1.2, 90, "damp2"), ("hard", 12.4, "crew_grey", 3), ("hard", 6.0, "crew_grey", 2), ("says", 33.75, 1.25, 0.46, 90, "bay4")],
-    "ShellWindowB": [("hung", 19.8, 1, 50), ("hard", 14.2, "crew_cream", 3), ("paint", 14.2, 0, "crew_grey"), ("paint", 8.8, 0, "crew_grey"), ("none", 18, 0), ("vent", 26.6, 0.4, 0.74, 0.30), ("damp", 31.0, -1.2, 1.0, 200, "damp2"), ("says", 33.75, 1.25, 0.46, 90, "bay5")],
-    "ShellWindowC": [("hard", 12.4, "crew_cream", 2), ("hard", 14.2, "crew_grey", 3), ("gone", 14.2, 2), ("hard", 7.2, "crew_slate", 2), ("hard", 23.1, "crew_grey", 2), ("paint", 16.1, 0, "primer"), ("vent", 21.6, 1.2, 0.52, 0.52), ("none", 18, 0), ("damp", 26.6, 0.6, 1.9, 60, "damp1"), ("says", 33.75, 1.25, 0.46, 90, "bay6")],
-    "ShellWindowD": [("gone", 26.9, 0), ("paint", 30.6, 2, "crew_cream"), ("paint", 30.6, 1, "crew_cream"), ("hard", 14.2, "crew_slate", 2), ("paint", 14.2, 1, "crew_cream"), ("paint", 10.6, 2, "primer"), ("damp", 19.6, 1.3, 1.4, 150, "damp2"), ("says", 33.75, 1.25, 0.46, 90, "bay7")],
-    "ShellWindowE": [("lid", 24.4), ("hard", 12.4, "crew_grey", 2), ("paint", 12.4, 0, "crew_cream"), ("hard", 14.2, "crew_grey", 3), ("vent", 14.2, 0.3, 0.52, 0.52), ("paint", 8.8, 1, "crew_slate"), ("hard", 25.6, "crew_cream", 2), ("none", 18, 0), ("vent", 16.2, -0.7, 0.74, 0.52), ("paint", 21.6, 1, "crew_slate"), ("damp", 29.3, -0.2, 1.7, 0, "damp1"), ("says", 33.75, 1.25, 0.46, 90, "bay8")],
+    "ShellSolid": [("paint", 43.5, 1, "crew_slate"), ("vent", 43.5, 1.32, 0.74, 0.30), ("none", 42.1, 0), ("paint", 38.8, 0, "crew_grey"), ("damp", 40.3, 0.9, 1.3, 30, "damp2"), ("paint", 16.1, 2, "crew_cream")],
+    "ShellSolidB": [("hard", 42.1, "crew_cream", 3), ("paint", 42.1, 2, "primer"), ("none", 42.1, 0), ("paint", 43.5, 0, "crew_grey"), ("paint", 43.5, 1, "crew_grey"), ("none", 43.5, 0), ("vent", 40.5, 1.05, 0.52, 0.74), ("hard", 38.8, "crew_grey", 2), ("paint", 38.8, 1, "crew_slate"), ("none", 38.8, 0), ("hard", 37.0, "crew_grey", 3), ("none", 37.0, 0), ("paint", 29.6, 1, "crew_cream"), ("none", 18, 0), ("damp", 36.4, -0.8, 1.5, 70, "damp1")],
+    "ShellDoor": [("hard", 42.1, "crew_grey", 2), ("none", 42.1, 0), ("none", 43.5, 0), ("paint", 40.5, 1, "crew_slate"), ("none", 40.5, 0), ("vent", 38.8, 0.62, 0.52, 0.52), ("hard", 35.1, "crew_grey", 2), ("paint", 27.8, 0, "crew_cream"), ("damp", 40.1, -1.1, 1.2, 200, "damp2")],
+    "ShellOpen": [("paint", 9, 1, "crew_grey"), ("none", 18, 0), ("damp", 27.6, -0.9, 1.5, 8, "damp1"), ("feed", -1.4)],
+    "ShellWindow": [("lid", 24.4), ("paint", 28.2, 1, "crew_cream"), ("vent", 18, -1.1, 0.52, 0.74), ("damp", 16.4, 0.7, 1.2, 90, "damp2"), ("hard", 12.4, "crew_grey", 3), ("hard", 6.0, "crew_grey", 2), ("feed", -1.62)],
+    "ShellWindowB": [("hung", 19.8, 1, 50), ("hard", 14.2, "crew_cream", 3), ("paint", 14.2, 0, "crew_grey"), ("paint", 8.8, 0, "crew_grey"), ("none", 18, 0), ("vent", 26.6, 0.4, 0.74, 0.30), ("damp", 31.0, -1.2, 1.0, 200, "damp2"), ("feed", -1.45)],
+    "ShellWindowC": [("hard", 12.4, "crew_cream", 2), ("hard", 14.2, "crew_grey", 3), ("gone", 14.2, 2), ("hard", 7.2, "crew_slate", 2), ("hard", 23.1, "crew_grey", 2), ("paint", 16.1, 0, "primer"), ("vent", 21.6, 1.2, 0.52, 0.52), ("none", 18, 0), ("damp", 26.6, 0.6, 1.9, 60, "damp1"), ("feed", -0.28)],
+    "ShellWindowD": [("gone", 26.9, 0), ("paint", 30.6, 2, "crew_cream"), ("paint", 30.6, 1, "crew_cream"), ("hard", 14.2, "crew_slate", 2), ("paint", 14.2, 1, "crew_cream"), ("paint", 10.6, 2, "primer"), ("damp", 19.6, 1.3, 1.4, 150, "damp2"), ("feed", 1.52)],
+    "ShellWindowE": [("lid", 24.4), ("hard", 12.4, "crew_grey", 2), ("paint", 12.4, 0, "crew_cream"), ("hard", 14.2, "crew_grey", 3), ("vent", 14.2, 0.3, 0.52, 0.52), ("paint", 8.8, 1, "crew_slate"), ("hard", 25.6, "crew_cream", 2), ("none", 18, 0), ("vent", 16.2, -0.7, 0.74, 0.52), ("paint", 21.6, 1, "crew_slate"), ("damp", 29.3, -0.2, 1.7, 0, "damp1"), ("feed", 0.66)],
 }
 
 
@@ -325,6 +387,75 @@ def shell_of(name, seed, windowed=False, way=False, left=0, open_=False, odd=())
     else:
         courses(p, seed, 5.24, LONG - 3.80, False, open_, odd=odd)
         left_wall(p, left, seed)
+    return p.done()
+
+
+# --- the feet of the ribs between the windows ------------------------------------------------------------------
+
+# On which flank of each rib what warms the windows comes up, fore or aft; and on which the number of a bay stands: which bay, how high, how far out, turned.
+FEEDS = {2: 1, 3: 1, 4: -1, 5: 1, 6: -1, 7: 1, 8: -1}
+SAYS = {2: [(1, 3, 1.93, 0.64, 0)], 4: [(-1, 4, 1.99, 0.62, 0), (1, 5, 1.86, 0.52, -1.0)], 5: [(-1, 0, 1.9, 0.52, 0)], 6: [(-1, 6, 2.0, 0.64, 1.2)], 7: [(-1, 7, 1.88, 0.52, -1.5)], 8: [(-1, 8, 2.0, 0.64, 0)]}
+
+
+def flank(side, u, d, lift=0.0, turn=0.0):
+    """A place on the flank of a rib where it comes down between two windows: u up from the floor, d in from the skin; x runs level, y up, z off the plate."""
+    tall, out = (on(LONG - u - 0.05) - on(LONG - u + 0.05)).normalized(), Vector((0, 0, side))
+    m = Matrix((tall.cross(out), tall, out)).transposed().to_4x4()
+    m.translation = on(LONG - u, d, side * (0.146 + lift))
+    return m @ at(0, 0, 0, 0, 0, turn)
+
+
+def foot(k):
+    """What is screwed to the foot of rib k, where one stands beside it at a window. The covers' bolts. A conduit out of the floor, into a box as high as a chest, and on
+    up to the first hole in the web: it feeds the wire that keeps the glass clear, by a tail that goes in through the cover. The number of the bay. And up both edges
+    the dogs that hold the window's frame to the rib's foot: the frame was put in from outside, and these are what it was pulled home by."""
+    p, q = Raw(f"ShellFoot{k}"), random.Random(k * 7 + 2)
+    for side in (-1, 1):
+        for a, b in ((0.16, 1.18), (1.20, 2.24)):  # as quarters.rib has its covers
+            for u in (a + 0.05, b - 0.05):
+                for d in (0.245, 0.516, 0.787):
+                    p.lathe("steel" if q.random() < 0.85 else "crew_bronze", flank(side, u, d) @ at(0, 0, 0, 0, FACE) @ at(0, 0, 0, q.uniform(0, 60)), [(0.0190, 0.0020), (0.0124, 0.0060), (0.0114, 0.0145), (0, 0.0145)], 6)
+        if (k, side) in ((2, -1), (8, 1)):
+            continue  # there is a wall beside that one
+        for j in range(7):
+            u = 0.95 + j * 1.42 + q.uniform(-0.05, 0.05)
+            if q.random() < 0.06:
+                continue
+            w = frame(LONG - u, side * 0.372, 0.165, q.choice((0, 0, 0, 0, 5, -7)))
+            p.box("alu", w @ at(0, 0, 0.0042), (0.112, 0.046, 0.0080), 0, "alu")
+            p.box("alu", w @ at(side * 0.044, 0, -0.0205), (0.022, 0.046, 0.0415), 0, "alu")
+            p.lathe("steel", w @ at(-side * 0.020, 0, 0.0080, 0, FACE), [(0.0135, 0.0), (0.0125, 0.0100), (0, 0.0100)], 6)
+    side = FEEDS[k]
+    high, d = (1.62, 1.50, 1.56, 1.70, 1.44, 1.60, 1.52)[k - 2], 0.405
+    r = 0.0115
+    p.pipe("alu", [on(LONG - u, d, side * (0.146 + r + 0.002)) for u in (0.10, high - 0.11)], r, 0.05, 7)
+    up_ = [(high + 0.11, d, 0.0135), (2.20, d, 0.0135), (2.34, d, 0.0075), (4.20, d, 0.0075), (4.45, 0.50, 0.0075), (4.66, 0.52, 0.0075), (4.80, 0.52, -0.075)]
+    p.pipe("alu", [on(LONG - u, e, side * (0.146 + lift)) for u, e, lift in up_], r, 0.06, 7)
+    for u in (0.34, 0.92, high + 0.30, 2.95, 4.05):
+        saddle(p, flank(side, u, d, 0, 90), 0, 0, r, 0.0135 if u < 2.24 else 0.0075)
+    w = flank(side, high, d)
+    small_box(p, w, 0.156, 0.216, 0.068, k)
+    for y, turn in ((0.108, 0), (-0.108, 180)):
+        p.lathe("steel", w @ at(0, y, 0.0140, 0, 0, turn), [(0.0195, 0.0), (0.0195, 0.011), (0.0150, 0.013), (0.0150, 0.024)], 8)
+    e = 0.050 * side
+    p.lathe("steel", w @ at(e, -0.108, 0.036, 0, 0, 180), [(0.0155, 0.0), (0.0155, 0.010), (0.0110, 0.012), (0.0110, 0.022)], 8)
+    far = 0.62
+    tail = [w @ Vector((e, -0.12, 0.036)), w @ Vector((e, -0.19, 0.036)), w @ Vector(((far - d) * side * 0.75, -0.235, 0.042)), w @ Vector(((far - d) * side, -0.170, 0.030)), w @ Vector(((far - d) * side, -0.165, 0.0))]
+    p.pipe("cable", tail, 0.0080, 0.035, 7)
+    p.lathe("rubber", w @ at((far - d) * side, -0.165, 0.0005, 0, FACE), [(0.0200, 0.0), (0.0185, 0.0060), (0.0100, 0.0110), (0.0080, 0.0110)], 10)
+    p.box("shadow", w @ at(0, 0.030, 0.0683), (0.092, 0.040, 0.0006), 0)
+    p.box("alu", w @ at(0, 0.030, 0.0689), (0.088, 0.036, 0.0010), 0, "alu")  # a plate, worn blank
+    for side, bay, u, e, turn in SAYS.get(k, ()):
+        w = flank(side, u, e, 0.0, turn)
+        if bay:
+            p.box("alu", w @ at(0, 0, 0.0022), (0.300, 0.176, 0.0036), 0.001, "alu")
+            mark(p, w @ at(0, 0, 0.0041), f"bay{bay}", 0.112)
+        for i, (x, y) in enumerate(((-0.135, -0.073), (0.135, -0.073), (-0.135, 0.073), (0.135, 0.073))):
+            if bay and (k, i) != (7, 3):
+                p.lathe("steel", w @ at(x, y, 0.0040, 0, FACE), [(0.0070, 0.0), (0.0050, 0.0026), (0, 0.0030)], 7)
+            else:  # the plate has gone, or a rivet of it: where one was there is a hole
+                c = flank(side, u, e, 0.0, turn) @ at(x, y, 0.0042 if bay else 0.0004, 0, FACE)
+                p.lathe("shadow", c, [(0.0048, 0.0003), (0, 0.0003)], 7)
     return p.done()
 
 
@@ -675,6 +806,10 @@ def creeper():
         a = q.uniform(0, math.tau)
         turn = a
         line = [Vector((d * math.cos(a), y, d * math.sin(a))) for d, y in ((2.30, 0.40), (2.50, 0.455), (2.67, 0.560), (2.73, 0.668), (2.86, 0.654), (2.985, 0.664), (3.03, 0.585), (3.10, 0.545), (3.36, 0.535), (3.62, 0.542), (3.725, 0.46), (3.745, 0.20), (3.81, 0.060), (3.95, 0.018))]  # up out of the soil, over the rim, across the seat and down
+        slack, slip = 0.13 * abs(math.sin(k * 2.7 + 0.5)), 0.30 * math.sin(k * 1.9)  # no two hang over the edge alike: one is taut, one has sagged off it and leans
+        for i, much in ((10, 0.35), (11, 1.0), (12, 0.8), (13, 0.7)):
+            c, t = math.hypot(line[i].x, line[i].z) + slack * much, a + slip * much * 0.4
+            line[i] = Vector((c * math.cos(t), line[i].y, c * math.sin(t)))
         for _ in range(q.randint(8, 34)):
             turn += max(-0.30, min(0.30, q.gauss(0, 0.32)))
             line.append(line[-1] + Vector((math.cos(turn), 0, math.sin(turn))) * 0.22)
@@ -763,6 +898,7 @@ def bays(*ks):
 
 STANDS = {
     "ShellSolid": bays(0, 9), "ShellSolidB": bays(8), "ShellDoor": bays(1), "ShellOpen": bays(2), "ShellWindow": bays(3), "ShellWindowB": bays(4), "ShellWindowC": bays(5), "ShellWindowD": bays(6), "ShellWindowE": bays(7),
+    **{f"ShellFoot{k}": [at(0, 0, k * BAY)] for k in range(2, 9)},
     "Garden": [at(0, 0, 27)], "Litter": [at(0, 0, 27)], "Creeper": [at(0, 0, 27)], "Halo": [at(0, 10.4, 27)],
     "FallenPanel": [at(3.6, 0, 11.4, 30)], "Hanging": [at(3.2, 14.80, 11.6)],
 }
@@ -783,6 +919,8 @@ def stand_ins():
     for k in range(11):
         bend(p, lambda: p.box("shadow", at(0, 0, -0.15), (LONG - 0.02, 0.76, 0.42), 0), lambda v, k=k: on(LONG / 2 + v.x, v.z, k * BAY + v.y), 0.5, True)
     p.box("shadow", at(13.85, 2.4, 25), (0.60, 4.8, 50), 0)
+    for k in range(2, 9):  # and the foot itself, for what is screwed to that
+        bend(p, lambda: p.box("shadow", at(LONG - 2.6, 0, 0.51), (5.0, 0.270, 0.70), 0), lambda v, k=k: on(v.x, v.z, k * BAY + v.y), 0.5, True)
     ob = p.done()
     ob.modifiers.clear()
     ob.name = "StopCopy"  # which is not written out, and shades the rest while that is worked out
@@ -799,7 +937,9 @@ def draw():
     """Every piece, and each of them set down wherever it stands."""
     start()
     fit.MARKS.update({k: tuple(v) for k, v in json.loads((Path(__file__).resolve().parents[2] / "assets/marks/vault.json").read_text()).items()})
-    shell_of("ShellSolid", 31, left=0), shell_of("ShellSolidB", 38, left=1), shell_of("ShellDoor", 33, way=True, left=1)
+    shell_of("ShellSolid", 31, left=0, odd=BAYS_OWN["ShellSolid"]), shell_of("ShellSolidB", 38, left=1, odd=BAYS_OWN["ShellSolidB"]), shell_of("ShellDoor", 33, way=True, left=2, odd=BAYS_OWN["ShellDoor"])
+    for k in range(2, 9):
+        foot(k)
     for name, seed, open_ in (("ShellOpen", 36, True), ("ShellWindow", 34, False), ("ShellWindowB", 35, False), ("ShellWindowC", 37, False), ("ShellWindowD", 39, False), ("ShellWindowE", 40, False)):
         shell_of(name, seed, True, open_=open_, odd=BAYS_OWN[name])
     halo(), bed(), litter(), creeper(), fallen(), hanging()

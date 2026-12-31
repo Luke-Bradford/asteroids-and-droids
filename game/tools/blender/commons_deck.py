@@ -288,12 +288,13 @@ def way_rail():
     p, q = Raw("WayRail"), random.Random(14)
     x0, x1, z0, z1, top, mid = WAY[0] - 0.075, WAY[1] + 0.060, -BAY / 2 - 0.050, BAY / 2 - 0.05, 1.02, 0.55
     # The posts: where, and which way its shoe reaches, away from the hole.
-    posts = [(x0, z1 - 0.02, -1, 0), (x0, 1.20, -1, 0), (x0, -0.06, -1, 0), (x0, -1.30, -1, 0), (x0, z0, -0.7, -0.7), ((x0 + x1) / 2 + 0.02, z0, 0, -1), (x1, z0, 0.7, -0.7), (x1, -1.26, 1, 0), (x1, 0.02, 1, 0), (x1, 1.22, 1, 0), (x1, z1 - 0.02, 1, 0)]
+    last = z1 - 0.11  # the rail runs on past its last post by a hand, and is stopped there
+    posts = [(x0, last, -1, 0), (x0, 1.20, -1, 0), (x0, -0.06, -1, 0), (x0, -1.30, -1, 0), (x0, z0, -0.7, -0.7), ((x0 + x1) / 2 + 0.02, z0, 0, -1), (x1, z0, 0.7, -0.7), (x1, -1.26, 1, 0), (x1, 0.02, 1, 0), (x1, 1.22, 1, 0), (x1, last, 1, 0)]
     line = [(x0, z1 - 0.02), (x0, z0), (x1, z0), (x1, z1 - 0.02)]
     p.pipe("co_rail", [Vector((x, top, z)) for x, z in line], 0.0210, 0.09, 14)
     for x in (x0, x1):  # stopped with a rubber plug at either end
         p.lathe("rubber", at(x, top, z1 - 0.022, 0, FACE), [(0.0205, 0), (0.0225, 0.003), (0.0215, 0.012), (0.012, 0.017), (0, 0.018)], 14)
-    p.pipe("crew_slate", [Vector((x, mid, z)) for x, z in line], 0.0135, 0.05, 10)
+    p.pipe("crew_slate", [Vector((x, mid, min(z, last))) for x, z in line], 0.0135, 0.05, 10)
     for k, (x, z, dx, dz) in enumerate(posts):
         lean = 0.012 if k == 2 else 0.0  # somebody walked into this one with something heavy
         p.pipe("crew_slate", [Vector((x + lean, 0.004, z)), Vector((x + lean * 0.4, 0.5, z)), Vector((x, top - 0.012, z))], 0.0170, 0.3, 12)
@@ -312,16 +313,16 @@ def way_rail():
             p.box("crew_grey", at(m.x, 0.066, m.z, way), ((d - c).length, 0.100, 0.0035), 0.0012, "crew_grey")
             for e in (-1, 1):
                 p.box("alu", at(m.x, 0.066, m.z, way) @ at(e * ((d - c).length / 2 - 0.035), 0, 0), (0.030, 0.108, 0.0085), 0.002, "alu")
-    plate_((x0, z1 - 0.02), (x0, z0), 4), plate_((x0, z0), (x1, z0), 2), plate_((x1, z0), (x1, z1 - 0.02), 4)
+    plate_((x0, last), (x0, z0), 4), plate_((x0, z0), (x1, z0), 2), plate_((x1, z0), (x1, last), 4)
     # The chain: an eye on the last post either side, and the chain left hanging from the right one, its hook on the floor side of it.
     for x, s in ((x0, 1), (x1, -1)):
-        p.pipe("alu", [Vector((x + s * (0.017 + 0.016 * (1 - math.cos(t))), top - 0.10 + 0.016 * math.sin(t), z1 - 0.02)) for t in (i * math.tau / 8 for i in range(9))], 0.0034, 0, 6)
+        p.pipe("alu", [Vector((x + s * (0.017 + 0.016 * (1 - math.cos(t))), top - 0.10 + 0.016 * math.sin(t), last)) for t in (i * math.tau / 8 for i in range(9))], 0.0034, 0, 6)
     y, n = top - 0.118, 27
     for k in range(n):
-        c, turn = Vector((x1 - 0.036 + 0.004 * math.sin(k * 0.8), y - 0.0265 * k, z1 - 0.02 + 0.005 * math.sin(k * 0.5))), 90 * (k % 2) + q.uniform(-14, 14)
+        c, turn = Vector((x1 - 0.036 + 0.004 * math.sin(k * 0.8), y - 0.0265 * k, last + 0.005 * math.sin(k * 0.5))), 90 * (k % 2) + q.uniform(-14, 14)
         w = at(*c, turn)
         p.pipe("alu", [w @ Vector((0.0085 * math.cos(t), 0.0175 * math.sin(t), 0)) for t in (i * math.tau / 8 for i in range(9))], 0.0029, 0, 5)
-    w = at(x1 - 0.036, y - 0.0265 * n - 0.012, z1 - 0.02, 40)
+    w = at(x1 - 0.036, y - 0.0265 * n - 0.012, last, 40)
     p.pipe("crew_bronze", [w @ Vector(v) for v in ((0, 0.016, 0), (0, -0.012, 0), (0.012, -0.034, 0), (0.026, -0.030, 0), (0.028, -0.012, 0))], 0.0040, 0.010, 7)
     # And what it says, on a tag the size of a hand, wired to the middle rail where one comes up to it.
     w = at(x0 - 0.024, 0.795, 0.62, -90)
@@ -678,8 +679,11 @@ def table(name="Table", left=False):
     for k in range(4):
         t = math.radians(45 + 90 * k)
         c, s = math.cos(t), math.sin(t)
-        loft(p, "co_cast", at(0.030 * c, 0.052, 0.030 * s, 90 - math.degrees(t), 4.5), [(0.062, 0.058, 0.018, 0.0), (0.046, 0.034, 0.014, 0.200), (0.044, 0.026, 0.012, 0.275)], n=3)
-        shoe(p, 0.300 * c, 0.300 * s, -math.degrees(t), 0.045)
+        loft(p, "co_cast", at(0.030 * c, 0.052, 0.030 * s, 90 - math.degrees(t), 4.5), [(0.062, 0.058, 0.018, 0.0), (0.046, 0.034, 0.014, 0.200), (0.044, 0.026, 0.012, 0.268)], n=3)
+        shoe(p, 0.300 * c, 0.300 * s, -math.degrees(t), 0.034)
+        # The arm ends in a boss that stands on the shoe, turned flat on top for the bolt that goes down through both.
+        p.lathe("co_cast", at(0.300 * c, 0, 0.300 * s), [(0.0300, 0.0180), (0.0320, 0.0220), (0.0320, 0.0520), (0.0295, 0.0560), (0, 0.0560)], 16)
+        p.lathe("steel", at(0.300 * c, 0.0560, 0.300 * s, 20 * k), [(0.0150, 0.0), (0.0150, 0.0020), (0.0095, 0.0020), (0.0090, 0.0090), (0, 0.0090)], 6)
     p.lathe("co_cast", at(), [(0.0, 0.020), (0.058, 0.020), (0.072, 0.034), (0.072, 0.070), (0.056, 0.092), (0.048, 0.100), (0.0465, 0.100)], 20)
     p.lathe("co_tube", at(), [(0.0445, 0.095), (0.0445, 0.400), (0.0500, 0.403), (0.0500, 0.452), (0.0460, 0.456), (0.0345, 0.456), (0.0345, 0.700)], 20)
     p.lathe("tag_red", at(0.050, 0.428, 0, 0, 0, -90), [(0.007, 0), (0.007, 0.026), (0.014, 0.030), (0.015, 0.056), (0.010, 0.061), (0, 0.062)], 12)

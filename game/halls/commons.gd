@@ -77,6 +77,7 @@ func build(with_power := true) -> void:
 	var fakes := powered and not baked()
 	# Every other rib is the mirror image of the last, front to back, so that the same lamps have not gone in each.
 	for k in BAYS + 1: put("Rib", Vector3(0, 0, k * BAY), 0, false, k in LIT).scale.z = -1.0 if again and k % 2 else 1.0
+	if whole: for k in range(2, 9): put("ShellFoot%d" % k, Vector3(0, 0, k * BAY))  # what is screwed to those that stand at a window
 	for k in BAYS:
 		var z := (k + 0.5) * BAY; put(_kind("Shell", k), Vector3(0, 0, z)); put(_kind("Floor", k), Vector3(0, 0, z)); put("Balcony" if not again else "BalconyVent" if k in VENTS else "BalconyOpen" if k in OPEN else "Balcony", Vector3(13.4, 5.2, z), 180, false, _burns(k))
 		if again: put("Wall%d" % k, Vector3(0, 0, z))
