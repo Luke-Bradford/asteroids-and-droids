@@ -53,6 +53,8 @@ var _near := false
 const SILL := -3.0
 const REACHES := 8.24
 const HANGS := 21.42
+## The rails along her sides: which side, and from where to where. tools/blender/dray.py draws them.
+const RAILS: Array[Vector3] = [Vector3(1, -5.6, 3.9), Vector3(-1, -5.6, -1.75)]
 
 
 static func fitted() -> Fitted: return Fitted.new(ROOM)
@@ -62,6 +64,7 @@ func setup(g: MillGame) -> void:
 	game = g; add_child(_her); add_child(_slack); _was = g.sim.tender.hatch; _held = g.sim.tender.holds(g.sim); var at := MillTender.AT; var hall := g.view.hall
 	_room = hall.fitted.DrayInside; for n: String in ["DrayHull", "DrayInside"]: MillSolid.like(_on_her(_put(n, at)))
 	for n in WITHIN + ["DrayEnds"] as Array[String]: _on_her(_put(n, at))
+	for r: Vector3 in RAILS: MillSolid.box(_her, Vector3(0.75, 2.2, r.z - r.y + 0.1), at + Vector3(r.x * 2.91, 1.1, (r.y + r.z) / 2)).collision_layer = MillSolid.LEGS
 	_lit.position = at; _her.add_child(_lit); _room.light_up(_lit, MillTender.INSIDE, at, 6.0)
 	_door.sync_to_physics = false; _door.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.18, 2.48, 1.92); c.shape = s; c.position.y = 1.15; _door.add_child(c); _her.add_child(_door); for n: String in ["DrayHatch", "DrayLeaf"]: _put(n, Vector3.ZERO).reparent(_door, false)
 	var stand: Vector3 = MillLock.WHEELS[MillTender.WHEEL][0]; var yaw: float = MillLock.WHEELS[MillTender.WHEEL][1]; MillSolid.like(_on_her(_put("HatchBoss", stand, yaw)))

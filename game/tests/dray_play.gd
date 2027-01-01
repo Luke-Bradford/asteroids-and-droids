@@ -1,6 +1,6 @@
 extends "res://tests/porch_play.gd"
 ## Plays the way over to the tender and back with real keys, on two legs and on six.
-## AAD_SANDBOX=1 PART=over|load|home|six|switch|lost godot --path game -s tests/dray_play.gd
+## AAD_SANDBOX=1 PART=over|load|home|six|switch|lost|rail godot --path game -s tests/dray_play.gd
 
 
 func put(p: Vector3) -> void: g.floats.leave(); await super.put(p)
@@ -80,6 +80,17 @@ func _switch() -> void:
 	var n := plant(); g.sim.flags.dray = true; await small(at(Vector3(0.45, 0.1, -6.9))); await face(g.things[n].to_global(Vector3(0, 0.45, 0.2))); check(g.look.get("item", -1) == n, "the plant: %s" % [g.look]); await click(); check(g.carrying < 0 and g.sim.tender.alive(g.sim), "too heavy for six legs"); await face(MillMap.place("dray", Vector3(0.72, 0.95, 0.12))); check(g.look.get("machine", "") == "dray" and word("Off"), "its switch: %s %s" % [g.look, g.hud.keys]); _still("switch")
 	await tap(KEY_E); await idle(0.4); check(not g.sim.on.dray and g.floats.loose(), "off, and nothing falls"); check(g.sim.tender.alive(g.sim), "but the lamps burn"); await face(g.things[n].to_global(Vector3(0, 0.45, 0.2))); check(word("Take"), "and now: %s" % [g.hud.keys]); await click(); await idle(0.3); check(g.carrying == n and not g.sim.tender.alive(g.sim), "out it comes"); _still("out")
 	await click(); await put(at(Vector3(0.2, 0.9, 1.0))); await idle(MillFloat.STRANDED + 1.0); check(MillTender.aboard(g.body.position), "nobody is lost in the middle of her: " + rel()); check(await go(at(Vector3(0.2, 1.6, 6.0)), KEY_W, func() -> bool: return g.body.position.z > MillTender.AT.z + 2.5, 5.0), "nor stuck there: " + rel())
+
+
+## Between her rails and her side there is a hand's room and no more: nobody on two legs gets in behind them, and one who was left there gets out.
+func _rail() -> void:
+	g.sim.flags.dray = true; g.sim.tender.hatch = 1.0
+	for p: Vector3 in [Vector3(-2.68, 0.05, -2.5), Vector3(-2.68, 0.05, -5.0), Vector3(2.68, 0.05, -2.5), Vector3(2.68, 0.05, 1.0), Vector3(2.68, 0.05, 3.3)]:
+		var in_ := Vector3(-signf(p.x) * 1.2, 0, 0); await put(at(p)); await idle(0.5); check(await go(at(p + in_ + Vector3(0, MillGame.EYE, 0)), KEY_W, func() -> bool: return absf(g.body.position.x - MillTender.AT.x) < 2.3, 4.0), "out from behind the rail at %s: %s" % [p, rel()])
+	for p: Vector3 in [Vector3(-2.0, 0.05, -5.0), Vector3(2.0, 0.05, -2.5), Vector3(2.0, 0.05, 3.3)]:
+		await put(at(p)); await idle(0.3); g.yaw = -PI / 2 * signf(p.x); g.pitch = 0.0; key(KEY_W, true); var far := 0.0
+		for n in 4: await tap(KEY_SPACE); await idle(0.9); g.yaw += [0.5, -1.0, 0.5, 0.0][n]; far = maxf(far, absf(g.body.position.x - MillTender.AT.x))
+		key(KEY_W, false); check(far < 2.5, "and not in behind it from %s: %.2f" % [p, far])
 
 
 ## Letting go, pushing off, throwing, and being lost.

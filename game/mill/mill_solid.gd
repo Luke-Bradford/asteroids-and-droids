@@ -5,6 +5,8 @@ extends RefCounted
 
 ## What nobody can bump into and a lamp still falls on: somebody who is only seen. A lamp asks for this, and turns itself down for them.
 const SEEN := 1 << 15
+## And one that stops nothing but a body on two legs: the hand's room behind a rail, where it could get in and never out. Six legs go there as they like.
+const LEGS := 1 << 6
 
 static var _shapes := {}
 
