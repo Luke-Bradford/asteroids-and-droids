@@ -105,11 +105,12 @@ func _calls(dt: float) -> void:
 const BROODS := Vector2(13, 30)
 const WORRIES := 3.4
 const BOLTS := 4.6
+## Set by a theft, and kept with the game, until it has been found there.
+const UNMET := "unmet"
 var _catch: MillItem
-var _met := true
 var _worried := 0.0
 func _brood() -> void:
-	if _met: return
+	if not sim.flags.has(UNMET): return
 	for f in game.folk():
 		if sim.bodies[f.k].armed: continue
 		for id: int in game.things:
@@ -120,7 +121,7 @@ func _brood() -> void:
 				var beside := t.position + Vector3(0, 1.0, 0) + Vector3(0.75, 0, 0).rotated(Vector3.UP, k * TAU / 8.0); var h := _line(beside, beside - Vector3(0, 2.0, 0))
 				if h.is_empty() or (h.normal as Vector3).y < 0.9 or absf((h.position as Vector3).y - t.position.y) > 0.5 or not _line(t.position + Vector3(0, 0.5, 0), (h.position as Vector3) + Vector3(0, 0.5, 0)).is_empty(): continue
 				if not appear(h.position, h.normal): continue
-				_met = true; _catch = t; act = "glimpse"; _since = 0.0; _seen = 0.0; _runs = false; _worried = 0.0; return
+				sim.flags.erase(UNMET); _catch = t; act = "glimpse"; _since = 0.0; _seen = 0.0; _runs = false; _worried = 0.0; return
 func _over_catch(dt: float) -> void:
 	var eye: Transform3D = _prey().eye; var gone := not is_instance_valid(_catch) or _catch.carried; var to := model.global_position - eye.origin; var far := to.length(); var lit: bool = _prey().lamp and to.normalized().dot(-eye.basis.z) > 0.93 and far < 14.0 and sees(model.global_position)
 	if lit: _seen += dt
@@ -343,7 +344,7 @@ func _felt(takes: bool) -> void:
 
 func _with_it() -> void:
 	if not sim.bodies[_on].armed: _rest(); return
-	var me := sim.acting; sim.acting = _on; var n := sim.disarm(NEST + Vector3(0, 0.4, 0)); sim.acting = me; sim.flags.robbed = true; _met = false; game._embody(n); _held = game.things[n]
+	var me := sim.acting; sim.acting = _on; var n := sim.disarm(NEST + Vector3(0, 0.4, 0)); sim.acting = me; sim.flags.robbed = true; sim.flags[UNMET] = true; game._embody(n); _held = game.things[n]
 	# It is still near, and going, if you are quick with your lamp.
 	var prey := _prey(); var ahead: Vector3 = -(prey.eye as Transform3D).basis.z; ahead.y = 0.0; var spot: Vector3 = prey.at + ahead.normalized() * 4.5 + Vector3(0, 1.5, 0); var h := _line(spot, spot - Vector3(0, 6, 0))
 	if h.is_empty() or not appear(h.position, h.normal): _rest(); leave_at_nest(game.things[n]); return

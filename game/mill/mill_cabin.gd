@@ -178,7 +178,7 @@ func show_as(dt: float) -> void:
 		_open[k] = move_toward(_open[k], to, dt / SWINGS); _stands(k); _solid[k].disabled = _open[k] not in [0.0, 1.0]
 		if _open[k] == 0.0: game.air.at("clank1", grip(k), 0.6, 0.9, 18.0)
 	if game.follows(): return
-	if Rect2(15.1, 34.9, 3.2, 6.2).has_point(Vector2(game.body.position.x, game.body.position.z)) and game.body.position.y > 7.5 and game.body.position.y < 10.5: game.sim.flags.cab_in = true
+	for f in game.folk(): if Rect2(15.1, 34.9, 3.2, 6.2).has_point(Vector2(f.at.x, f.at.z)) and f.at.y > 7.5 and f.at.y < 10.5: game.sim.flags.cab_in = true
 	_hang()
 
 
@@ -197,7 +197,7 @@ func _read(dt: float) -> void:
 
 ## Let go of before the hook it came from, by somebody who looks at that hook, it hangs there again.
 func _hang() -> void:
-	var to := HOOK + Vector3(0, 0.3, 0) - game.camera.position; var looks := to.length() < 2.6 and to.normalized().dot(-game.camera.global_basis.z) > 0.9
+	var looks := game.folk().any(func(f: Dictionary) -> bool: var to: Vector3 = HOOK + Vector3(0, 0.3, 0) - f.eye.origin; return to.length() < 2.6 and to.normalized().dot(-f.eye.basis.z) > 0.9)
 	for id: int in game.things:
 		var t: MillItem = game.things[id]; if t.kind != BREATHER or t.carried or t.freeze or not t.visible or game.sim.items[id].where != "world": continue
 		if (t.position - HOOK).length() < (HANGS if looks and t.linear_velocity.length() < 2.0 else 0.4): t.stand(Transform3D(Basis(Vector3.UP, PI / 2), HOOK)); game.sim.flags.sets = true; game.air.at("clank3", HOOK, 0.4, 1.5, 10.0)

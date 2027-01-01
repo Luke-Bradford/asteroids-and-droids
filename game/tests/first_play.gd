@@ -276,7 +276,7 @@ func _calls_from(seconds: float) -> Array[Vector3]:
 ## Who goes after a stolen arm finds the thief at it.
 func _brood() -> void:
 	print("-- over its catch"); var s := g.sim; var d := g.dread; _lit(); s.flags.ground = true; s.flags.hall = true; await idle(0.5); await put(Vector3(6.0, 0.05, 44.0)); d.wait = 9999.0
-	d._on = s.acting; d._with_it(); check(await until(func() -> bool: return d.act == "", 12.0), "it is off with the arm"); await idle(0.5); var arm: MillItem = g.things[near_item("PartArm")]; var at := arm.position; print("  the arm lies at ", at)
+	d._on = s.acting; d._with_it(); check(await until(func() -> bool: return d.act == "", 12.0), "it is off with the arm"); await idle(0.5); check("unmet" in s.save().flags, "a game saved now knows that it has not been found yet"); var arm: MillItem = g.things[near_item("PartArm")]; var at := arm.position; print("  the arm lies at ", at)
 	check(d.act == "" and not d.model.visible, "nobody is near, and nothing is there"); await put(at + Vector3(-1.5, 0.05 - at.y, -17.0)); g.yaw = 0.0; await idle(1.0)
 	check(d.act == "glimpse" and d.model.visible and d.body.position.distance_to(arm.position) < 1.6, "somebody comes, and it sits over it: %s, %.1f m from it" % [d.act, d.body.position.distance_to(arm.position)]); await idle(20.0); check(d.act == "glimpse", "and stays at it in the dark")
 	var spot := d.body.position; var found := false

@@ -42,7 +42,12 @@ func read(f: ConfigFile) -> void:
 	hints = clampi(int(f.get_value("play", "hints", 1)), 0, 1); asked = bool(f.get_value("play", "asked", false)); knocked = bool(f.get_value("play", "knocked", false)); controls.restore(f)
 
 
+## Is this a game under test? Then nothing the player has is written to or thrown away.
+static func testing() -> bool: return OS.has_environment("AAD_SANDBOX") or Engine.get_main_loop().get_script() != null
+
+
 func store() -> void:
+	if testing(): return
 	var f := ConfigFile.new()
 	f.set_value("video", "quality", quality); f.set_value("video", "chosen", quality_chosen); f.set_value("video", "fullscreen", fullscreen); f.set_value("video", "damage", damage); f.set_value("video", "eye", eye)
 	f.set_value("input", "sensitivity", sensitivity); f.set_value("audio", "volume", volume); f.set_value("play", "hints", hints); f.set_value("play", "asked", asked); f.set_value("play", "knocked", knocked); controls.store(f)

@@ -54,7 +54,7 @@ var cabin := MillCabin.new()
 var first_sight := MillFirstSight.new()
 var settings := Settings.load_or_new()
 ## Nobody is playing: what is done here is never kept, and no save is looked for. So it is for whatever a script runs, asked or not: a test must never write over somebody's game.
-var sandbox := OS.has_environment("AAD_SANDBOX") or Engine.get_main_loop().get_script() != null
+var sandbox := Settings.testing()
 var body := CharacterBody3D.new()
 var camera := Camera3D.new()
 ## The droid's own lamp: how bright a metre off where there is no other light, and where there is. Its beam is brightest in the middle and
@@ -431,7 +431,10 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: save(); MillLink.shut(); get_tree().quit()
 
 
-func _restart() -> void: ready_to_play = false; MillLink.shut(); DirAccess.remove_absolute(SAVE); get_tree().reload_current_scene()
+func _restart() -> void:
+	ready_to_play = false; MillLink.shut()
+	if not sandbox: DirAccess.remove_absolute(SAVE)
+	get_tree().reload_current_scene()
 func _resume() -> void: menu.close(); playing = true; _started = true; hud.quiet = false; _capture()
 func open_menu() -> void: playing = false; hud.quiet = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; save(); menu.open(_started)
 func _capture() -> void: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _drag_look else Input.MOUSE_MODE_CAPTURED
