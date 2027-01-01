@@ -1,6 +1,6 @@
 extends "res://tests/mill_play.gd"
 ## What two people who had never seen the game stumbled over in their first hour, played with real keys.
-## AAD_SANDBOX=1 PART=plug|ledge|torch|pieces|boot|cabin|words godot --path game -s tests/first_play.gd
+## AAD_SANDBOX=1 PART=plug|ledge|torch|pieces|boot|cabin|words|body godot --path game -s tests/first_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -13,6 +13,7 @@ func _initialize() -> void:
 	if part in ["", "boot"]: await _boot()
 	if part in ["", "cabin"]: await _cabin()
 	if part in ["", "words"]: await _words_for_it()
+	if part in ["", "body"]: await _body()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -87,6 +88,17 @@ func _words_for_it() -> void:
 	g.dread.wait = 10.0; g.dread.dark_for = 999.0; await idle(3.0); check(g.sim.armed and g.dread.act != "steal", "and it stays on")
 	# Nothing there to be used is still something to be touched; a thing too far off says that it is.
 	await put(Vector3(-9.0, 8.05, 2.2)); await face(Vector3(-9.0, 9.3, 0.9)); await idle(0.2); await tap(KEY_E); await frames(2); check(g.arms._act == "refuse", "a hand goes out to a door that is stuck")
+
+
+## Given another body one is shown it, and is then in it. And what is live shows that it is.
+func _body() -> void:
+	# What is live shows that it is, until it is not.
+	var shows := func() -> bool: return g.yard.lengths().any(func(t: MillLength) -> bool: return t.shows_live())
+	check(not shows.call(), "a dead lead shows nothing"); _lit(); await idle(0.5); check(shows.call(), "with the lights on it shows what runs in it"); g.sim.on_bang(Vector3.ZERO); await idle(0.5); check(not shows.call(), "and not once they are out")
+	_lit(); g.sim.flags.climber = true; await put(MillMap.place("printer", Vector3(0, 0.05, 3.0))); var eye := MillMap.place("printer", MillFirstSight.EYE)
+	g.sim.shape = "climber"; g._become("climber"); await idle(1.6); check(g.first_sight.on() and g.camera.position.distance_to(eye) < 0.1, "seen by what made it"); check(g.climb.model.head.visible and not g.arms.visible, "all of it, and no hands in the way")
+	check(await until(func() -> bool: return not g.first_sight.on(), 6.0), "and that ends by itself"); await idle(0.4); check(g.camera.position.distance_to(g.body.position) < 1.0 and not g.climb.model.head.visible and g.camera.fov == 72.0, "one is in it")
+	g.sim.shape = "walker"; g._become("walker"); await idle(1.4); check(g.first_sight.on(), "and back"); key(KEY_W, true); await idle(0.5); key(KEY_W, false); check(not g.first_sight.on() and g.arms.visible and g.camera.position.distance_to(g.body.position) < 1.8, "whoever wants to be off is off")
 
 
 ## What is cut up falls into its own pieces, and none of it is lost on the way.

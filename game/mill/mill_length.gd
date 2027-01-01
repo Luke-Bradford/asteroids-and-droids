@@ -34,12 +34,30 @@ func setup(_hall: MillHall, n: int, what: Dictionary) -> void:
 		if p.p in ["girder", "beam", "stave", "plank", "gore"]: var b := BoxShape3D.new(); b.size = h; c.shape = b
 		else: var r := CylinderShape3D.new(); r.radius = h.y * 0.5; r.height = p.l; c.shape = r; c.transform.basis *= Basis(Vector3.BACK, PI / 2)
 		add_child(c)
+		if p.p == "lead" and p.full: _runs(p)
 		if p.p == "chain": var m := MultiMeshInstance3D.new(); m.multimesh = SteelMesh.chain(p); m.material_override = Hall.paint("iron", true, 0.4); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m); _chains.append([m, p])
 	size = 0.0
 	for p: Dictionary in steel.parts: size = maxf(size, (p.at as Vector3).length() + p.l * 0.5)
 	mass = maxf(0.5, MillSteel.weigh(steel)); collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 4; continuous_cd = size < 0.25; _damps = Vector2(0.12, 0.7); linear_damp = _damps.x; angular_damp = _damps.y
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3.ZERO; var g := PhysicsMaterial.new(); g.friction = 0.8; g.bounce = 0.04; physics_material_override = g
 	MillBoats.lamps(self, steel); freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
+
+
+## What runs through a lead shows on it, as on any cable, for as long as what it feeds is on.
+const TURNS := 2.2
+var _live: Array = []
+func _runs(p: Dictionary) -> void:
+	var m := MeshInstance3D.new(); var at := PackedVector3Array(); var uv := PackedVector2Array(); var many := maxi(2, ceili(p.l / 0.05)); var r: float = MillSteel.half(p).y + 0.0015; var of := Transform3D(Basis(p.turn as Quaternion), p.at)
+	# Three of them, so that one is to be seen from wherever one stands.
+	for strand in 3:
+		for k in many:
+			for q: Array in [[0, -1.0], [0, 1.0], [1, -1.0], [1, -1.0], [0, 1.0], [1, 1.0]]:
+				var x: float = p.l * (float(k + int(q[0])) / many - 0.5); var a: float = (p.run + x) * TURNS + float(q[1]) * 0.22 + strand * TAU / 3.0
+				at.append(of * (SteelMesh._bend("lead", p.run + x) + Vector3(x, 0, 0) + Vector3(0, cos(a), sin(a)) * r)); uv.append(Vector2(q[1], p.run + x))
+	var all: Array = []; all.resize(Mesh.ARRAY_MAX); all[Mesh.ARRAY_VERTEX] = at; all[Mesh.ARRAY_TEX_UV] = uv; var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all); m.mesh = mesh
+	var skin := ShaderMaterial.new(); skin.shader = load("res://kit/live_line.gdshader"); m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visible = false; add_child(m); _live.append([m, p])
+func carries(on: bool) -> void: for l: Array in _live: (l[0] as MeshInstance3D).visible = on and l[1].full
+func shows_live() -> bool: return _live.any(func(l: Array) -> bool: return (l[0] as MeshInstance3D).visible)
 
 
 func _exit_tree() -> void: _unpin()

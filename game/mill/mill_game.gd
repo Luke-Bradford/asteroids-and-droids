@@ -51,6 +51,7 @@ var vigil := MillVigil.new()
 var dream := MillDream.new()
 var panes := MillPanes.new()
 var cabin := MillCabin.new()
+var first_sight := MillFirstSight.new()
 var settings := Settings.load_or_new()
 var sandbox := OS.has_environment("AAD_SANDBOX")
 var body := CharacterBody3D.new()
@@ -190,7 +191,7 @@ func _ready() -> void:
 	add_child(air); add_child(shards); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = LAMP_EDGE; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.rotation_degrees.x = LAMP_DIPS; lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.setup()
 	view.windows.held.connect(func() -> void: hud.tell("Both frosts hold. The magnets under the drum are cold.", "good"); air.at("breaker", MillMap.MACHINES.coolant.at + Vector3(0, 1.4, 0), 0.7, 0.7); air.at("good", camera.position, 0.5))
-	add_child(cabin); cabin.setup(self); hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(ahead); ahead.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
+	add_child(cabin); cabin.setup(self); add_child(first_sight); first_sight.setup(self); hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(ahead); ahead.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.widened.connect(open_widely); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
 	if sandbox or aboard: menu.close(); _resume()
@@ -435,6 +436,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not playing:
 		if event.is_action_pressed("ui_cancel") and _started: _resume()
 		return
+	if first_sight.on() and event.is_pressed() and not event.is_echo(): first_sight.end()
 	if event is InputEventMouseMotion:
 		if not hud.list.is_empty(): var n := hud.row_at(event.position); hud.picked = n if n >= 0 else hud.picked
 		elif not _drag_look or (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
@@ -990,10 +992,11 @@ func free_hauler() -> void: hauler.awake = true; hud.tell("H-4 is up.", "good");
 
 ## The ship takes you in and gives you back another way: dark, and the ring going round, and light.
 func _become(what: String) -> void:
-	_shaping = 3.2; hud.dark = 1.0; air.at("servo", view.head.global_position, 0.9, 0.5, 14.0); air.at("print", view.head.global_position, 0.8, 0.7, 10.0); var t := create_tween(); t.tween_interval(0.5); t.tween_callback(_step_out.bind(what))
+	first_sight.end(); _shaping = 2.3; hud.dark = 1.0; air.at("servo", view.head.global_position, 0.9, 0.5, 14.0); air.at("print", view.head.global_position, 0.8, 0.7, 10.0); var t := create_tween(); t.tween_interval(0.5); t.tween_callback(_step_out.bind(what))
 ## Blind for so many seconds, and a second more of seeing badly.
 func shut_eyes(seconds: float) -> void: _shaping = maxf(_shaping, seconds + 1.0)
-func _step_out(what: String) -> void: _be(what); body.position = MillMap.place("printer", Vector3(0.0, 0.05, 3.3)); _was_at = body.position; yaw = MillMap.MACHINES.printer.yaw * PI / 180.0 + PI; pitch = 0.0
+## It stands before what made it, and looks up at that.
+func _step_out(what: String) -> void: _be(what); body.position = MillMap.place("printer", MillFirstSight.STANDS); _was_at = body.position; yaw = MillMap.MACHINES.printer.yaw * PI / 180.0; pitch = 0.0; first_sight.begin(what); _title((MillMap.SHAPES[what].name as String).to_upper(), 3.6)
 
 
 func _forget(id: int) -> void:
@@ -1050,7 +1053,7 @@ func _physics_process(dt: float) -> void:
 	if not ready_to_play: return
 	_was_at = body.position; _stride_was = _stride
 	hud.frost = lerpf(hud.frost, pow(sim.chill.cold(), 1.1), minf(1.0, dt * 1.5)); if (sim.chill.pace() < 1.0) != _stiff: _stiff = not _stiff; if _stiff: hud.tell("Your joints are stiffening.", "warn")
-	_shaping = maxf(0.0, _shaping - dt); hud.dark = maxf(dream.shut, clampf(_shaping - 1.0, 0.0, 1.0) if _shaping < 2.7 else 1.0)
+	_shaping = maxf(0.0, _shaping - dt); hud.dark = maxf(dream.shut, clampf(_shaping - 1.0, 0.0, 1.0))
 	var led := follows(); if net != null: net.step(dt)
 	if runs():
 		sim.me.at = _place(body.position, sim.me.at)
@@ -1345,7 +1348,7 @@ func _process(dt: float) -> void:
 		var k: Dictionary = sim.cables[c]; var r: MillRope = ropes[c]
 		if k.kind == "phase": var on: Variant = sim.on.drive and sim.live("drive") and k.ends[1].machine != ""; r.show_flow(sim.live("drive"), 5.0 if on else 0.0, 0.0, dt)
 		else: var id: String = k.ends[0].machine if k.ends[0].machine != "" else k.ends[1].machine; r.show_flow(id != "" and sim.live(id), sim.flow.get(c, 0.0), sim.load_of(id) if id != "" else 0.0, dt, sim.heat(c))
-	if playing: look = _see_what() if hud.list.is_empty() and not sighting and not dream.lying() and not sleeves.inside() else {}
+	if playing: look = _see_what() if hud.list.is_empty() and not sighting and not first_sight.on() and not dream.lying() and not sleeves.inside() else {}
 	_reach(dt); _write(dt)
 	if playing:
 		_saved += dt
@@ -1355,6 +1358,7 @@ func _process(dt: float) -> void:
 
 func _see(dt: float) -> void:
 	var smooth := _was_at.lerp(body.position, Engine.get_physics_interpolation_fraction()); var pace := Vector2(body.velocity.x, body.velocity.z).length(); var shake := air.tremor * air.tremor * 0.03 + absf(sim.spin) * 0.0006 * float(body.position.z < 60.0)
+	if first_sight.on(): first_sight.show_as(dt); if first_sight.on(): _eye = INF; _stance = Basis(Vector3.UP, yaw); _open_eyes(dt); return
 	if sleeves.inside(): camera.transform = sleeves.eye(); _eye = INF; _open_eyes(dt); return
 	if sighting: camera.transform = feed.sees(); camera.position += Vector3(sin(sim.time * 41.0), sin(sim.time * 37.1), sin(sim.time * 29.3)) * (0.004 if sim.intake.cutting(sim) else 0.0); _open_eyes(dt); return
 	arms.visible = not dream.lying()

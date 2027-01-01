@@ -37,6 +37,7 @@ func keep(id: int) -> void: var t: MillItem = game.things[id]; sim.items[id].at 
 
 
 func step(dt: float) -> void:
+	var lit := sim.working("hall"); for t in lengths(): if is_instance_valid(t): t.carries(lit)
 	# The droid's own weight counts, wherever on the steel it stands.
 	if game.follows(): _feel(dt); return
 	var on := game.stands_on(); var other: MillLength = game.net.mate.stands_on() if game.net != null else null; var here := game.body.position; var weighs: float = MillMap.SHAPES[sim.shape].weighs + (game.things[game.carrying].mass if game.carrying >= 0 and game._tow == null else 0.0); var chained := false
