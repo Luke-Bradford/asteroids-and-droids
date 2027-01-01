@@ -90,8 +90,13 @@ var _to := Transform3D.IDENTITY
 const STATES: Array[String] = ["idle", "fetch", "load", "haul", "tip", "bring", "back", "leave"]
 
 
+## Where its six wheels bear on the floor, how much of each, and how far it reaches over them.
+const BEARS: Array[Vector2] = [Vector2(-0.80, -0.72), Vector2(0.80, -0.72), Vector2(-0.80, 0.37), Vector2(0.80, 0.37), Vector2(-0.80, 1.18), Vector2(0.80, 1.18)]
+const TYRE := Vector2(0.15, 0.14)
+const OVER := Rect2(-0.95, -1.35, 1.90, 2.95)
 func setup(at: Vector3, yaw: float) -> void:
 	model = DroidModel.make("hauler"); add_child(model); position = at; rotation.y = yaw; for b: Array in [[Vector3(1.8, 1.3, 1.0), Vector3(0, 0.85, -0.85)], [Vector3(1.8, 0.75, 1.95), Vector3(0, 0.575, 0.62)]]: var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = b[0]; c.shape = s; c.position = b[1]; solid.add_child(c)
+	add_child(MillBears.under(BEARS, TYRE, OVER, 0.68))
 	solid.sync_to_physics = false; solid.collision_layer = 1; solid.collision_mask = 0; solid.set_meta("machine", "hauler"); add_child(solid); model.wake(false)
 	_beam.position = Vector3(0, 0.30, -0.36); _beam.spot_range = 9.0; _beam.spot_angle = 38.0; _beam.light_color = Color(1.0, 0.93, 0.80); _beam.light_energy = 0.0; _beam.light_volumetric_fog_energy = 0.4; model.head.add_child(_beam); _was = at; _turned = yaw
 	for s_: float in [-1.0, 1.0]: _hands.append({"at": Vector3(s_ * 0.74, 0.20, -1.62), "speed": Vector3.ZERO, "way": Vector3(0, -1, -0.35), "shut": 0.35})
