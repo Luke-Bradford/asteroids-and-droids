@@ -34,6 +34,7 @@ func _initialize() -> void:
 	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
+	if part in ["", "footing"]: await _footing()
 	if part in ["", "watch"]: await _nine_days()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
@@ -125,6 +126,25 @@ func _body() -> void:
 	g.sim.shape = "climber"; g._become("climber"); await idle(1.6); check(g.first_sight.on() and g.camera.position.distance_to(eye) < 0.1, "seen by what made it"); check(g.climb.model.head.visible and not g.arms.visible, "all of it, and no hands in the way")
 	check(await until(func() -> bool: return not g.first_sight.on(), 6.0), "and that ends by itself"); await idle(0.4); check(g.camera.position.distance_to(g.body.position) < 1.0 and not g.climb.model.head.visible and g.camera.fov == 72.0, "one is in it")
 	g.sim.shape = "walker"; g._become("walker"); await idle(1.4); check(g.first_sight.on(), "and back"); key(KEY_W, true); await idle(0.5); key(KEY_W, false); check(not g.first_sight.on() and g.arms.visible and g.camera.position.distance_to(g.body.position) < 1.8, "whoever wants to be off is off")
+
+
+## What can be climbed is made solid while nobody waits for it: nothing stops when the lights come on, nor when one first has six legs. And whoever is too
+## early for that finds all of it there as well.
+func _footing() -> void:
+	var clings := func() -> int: return g.view.hall.find_children("*", "StaticBody3D", true, false).filter(func(b: StaticBody3D) -> bool: return b.collision_layer == MillClimb.CLING).size()
+	var want := MillClimb.holds(g.view.hall).size(); var worst := 0; var since := Time.get_ticks_msec(); var was := since
+	while not g.footing.done and Time.get_ticks_msec() - since < 60000: await process_frame; worst = maxi(worst, Time.get_ticks_msec() - was); was = Time.get_ticks_msec()
+	print("  %d ms, the longest picture %d ms" % [Time.get_ticks_msec() - since, worst]); check(g.footing.done and clings.call() == want, "%d of %d are there by themselves" % [clings.call(), want])
+	was = Time.get_ticks_msec(); _lit(); await frames(3); g._be("climber"); var took := Time.get_ticks_msec() - was; check(took < 400, "and nothing stops for them: %d ms" % took)
+	var hit := root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(10.0, 3.0, 60.0), Vector3(22.0, 3.0, 60.0), MillClimb.CLING)); check(hit.get("collider") is StaticBody3D, "a wall is there to be held to: %s" % hit.get("position"))
+	# Once more from nothing, and somebody cannot wait: whatever the other thread is at just then, and if it all goes in the middle.
+	for after in [1, 2, 3, 5, 12, 0]:
+		for b: StaticBody3D in g.view.hall.find_children("*", "StaticBody3D", true, false): if b.collision_layer == MillClimb.CLING: b.free()
+		for m in MillClimb.holds(g.view.hall): MillSolid._shapes.erase(MillSolid.felt(m))
+		var f := MillFooting.new(); f.setup(g); g.add_child(f); await frames(after)
+		if after == 2: f.free(); continue
+		check(not f.done, "on its way"); f.now(); check(f.done and clings.call() == want, "%d of %d at once, after %d pictures" % [clings.call(), want, after]); await frames(3); f.free()
+	var again := root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(10.0, 3.0, 60.0), Vector3(22.0, 3.0, 60.0), MillClimb.CLING)); check(hit.size() > 0 and again.size() > 0 and (again.position as Vector3).distance_to(hit.position) < 0.001, "and the same wall")
 
 
 ## A shelf as high as a hand is stepped up on to. The world does not turn over on the way, and a wall is still a wall to climb.

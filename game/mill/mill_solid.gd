@@ -23,9 +23,15 @@ static func box(on: Node3D, size: Vector3, at: Vector3, turn := Vector3.ZERO) ->
 const PLAIN := "plain"
 
 
+## The mesh that something is felt by, whether there is a solid of that already, and one that was made elsewhere.
+static func felt(m: MeshInstance3D) -> Mesh: return m.get_meta(PLAIN, m.mesh)
+static func knows(m: MeshInstance3D) -> bool: return _shapes.has(felt(m))
+static func learn(by: Mesh, made: ConcavePolygonShape3D) -> void: if not _shapes.has(by): _shapes[by] = made
+
+
 ## Solid to its own mesh, or to the plain one that was kept for it.
 static func like(m: MeshInstance3D) -> StaticBody3D:
-	var by: Mesh = m.get_meta(PLAIN, m.mesh); if not _shapes.has(by): _shapes[by] = by.create_trimesh_shape(); (_shapes[by] as ConcavePolygonShape3D).backface_collision = true
+	var by := felt(m); if not _shapes.has(by): _shapes[by] = by.create_trimesh_shape(); (_shapes[by] as ConcavePolygonShape3D).backface_collision = true
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = _shapes[by]; b.add_child(c); b.collision_mask = 0; m.add_child(b); return b
 
 
@@ -33,7 +39,7 @@ static func like(m: MeshInstance3D) -> StaticBody3D:
 ## given it by handfuls.
 const HANDFUL := 2500 ## faces
 static func slowly(m: MeshInstance3D, ahead: MillAhead) -> StaticBody3D:
-	var by: Mesh = m.get_meta(PLAIN, m.mesh); if _shapes.has(by) or _faces(by) <= HANDFUL * 4: return like(m)
+	var by := felt(m); if _shapes.has(by) or _faces(by) <= HANDFUL * 4: return like(m)
 	var b := StaticBody3D.new(); b.collision_mask = 0; m.add_child(b)
 	if _handfuls.has(by):
 		for s: Shape3D in _handfuls[by]: await ahead.breath(); _hangs(b, s)

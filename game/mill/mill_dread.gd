@@ -38,7 +38,6 @@ var _steps: Array = []
 var _held: MillItem
 var _done := {}
 var _pads := 0.0
-var _solid := false
 var _still_at := Transform3D.IDENTITY
 ## Whom it is after just now: which of the bodies aboard.
 var _on := 0
@@ -79,7 +78,8 @@ func _gives_back(dt: float) -> void:
 func step(dt: float) -> void:
 	# Nothing at all until the hall has once been lit: first the ship is empty, and only then is it not.
 	if not sim.flags.has("hall"): return
-	if not _solid: _solid = true; MillClimb.make_solid(game.view.hall); return
+	# Nor until there is something to go along (mill/mill_footing.gd).
+	if not game.footing.done: return
 	dark_for = 0.0 if sim.working("hall") else dark_for + dt; _gives_back(dt); _calls(dt)
 	var near := game.folk().filter(func(f: Dictionary) -> bool: return GOES.has_point(f.at)); if act == "" and (near.is_empty() or sim.sleep.asleep): return
 	if act == "": _brood()
@@ -147,7 +147,7 @@ func tell() -> Dictionary: return {"act": act if act in ["glimpse", "gone"] and 
 ## Show it where it is said to be.
 func shadow(d: Variant) -> void:
 	if not d is Dictionary or not d.get("act") in ["", "glimpse", "gone"] or not d.get("look") is Vector3 or not MillWire.stands(d.get("at")): return
-	if not _solid: _solid = true; MillClimb.make_solid(game.view.hall)
+	if not game.footing.done: return
 	if act in ["glimpse", "gone"] and d.act == "" or model.visible and d.act == "": model.visible = false
 	elif d.act != "" and not model.visible: _still_at = d.at; model.visible = true; model.move(_still_at, 0.016, _ground)
 	act = d.act; _shown = d.at; model.still(act == "glimpse"); model.look_at_point(d.look)

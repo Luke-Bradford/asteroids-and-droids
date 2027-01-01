@@ -41,7 +41,6 @@ var _turn_next := 0
 var _built := false
 ## Only the way of moving, with no body of S-6 to show for it.
 var plain := false
-static var _clung := false
 ## Steps up on to what is no higher than it can reach, in place of going round the edge of it.
 var strides := false
 ## Where the top of that is, and how long it has been at it. Nothing while it is not.
@@ -74,13 +73,13 @@ func coat(worn: bool) -> void:
 func lit_torch(there: bool) -> void: if model.torch != null: model.torch.visible = there
 
 
-## The hall's own pieces made solid for feet. Done once, the first time anything climbs.
-static func make_solid(hall: MillHall) -> void:
-	if hall.has_meta("clung"): return
-	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "BeltClamp", "BeltEnd", "RailHang", "RailSway", "RailPlank", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "LandingWall", "LandingPort", "LandingStar", "ShoulderSolid", "ShoulderCloth", "ShoulderBare", "ShoulderPatch", "ShoulderWindow", "ShoulderShut", "BridgeUnder", "WallDoor", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Feed", "LampArm"]
+## The hall's own pieces that feet can hold to (mill/mill_footing.gd makes them solid).
+static func holds(hall: MillHall) -> Array[MeshInstance3D]:
+	var names: Array[String] = ["Frame", "Belt", "BeltClamp", "BeltEnd", "RailHang", "RailSway", "RailPlank", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "LandingWall", "LandingPort", "LandingStar", "ShoulderSolid", "ShoulderCloth", "ShoulderBare", "ShoulderPatch", "ShoulderWindow", "ShoulderShut", "BridgeUnder", "WallDoor", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Feed", "LampArm"]
 	for n: String in hall.pieces: if n.begins_with("WallLower") or n.begins_with("WallUpper"): names.append(n)
 	var want := {}; for n in names: if hall.pieces.has(n): want[hall.pieces[n]] = true
-	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if want.has(m.mesh): var b := MillSolid.like(m); b.collision_layer = CLING
+	var out: Array[MeshInstance3D] = []; for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if want.has(m.mesh): out.append(m)
+	return out
 
 
 static func turn_between(a: Vector3, b: Vector3) -> Basis:
