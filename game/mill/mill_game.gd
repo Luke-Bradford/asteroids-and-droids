@@ -540,6 +540,8 @@ func _press() -> void:
 
 ## What goes into a socket.
 const PLUGS: Array[String] = ["CableCoil", "Gyre"]
+## Is what is in hand what is missing where one looks? Then letting go of it there puts it in.
+func _fits() -> bool: var id: String = look.get("machine", ""); return carrying >= 0 and id not in ["", "ring", "phases"] and _spare(id) == carrying
 ## A quick click takes hold and keeps hold; click again to let go. Or hold the button and drag.
 func _release() -> void:
 	run.take(false)
@@ -548,6 +550,7 @@ func _release() -> void:
 	if not took: return
 	if quick and not has_meta("had"): _latched = true; set_meta("had", true); return
 	if look.get("what", "") == "port" and look.plug.is_empty() and (not holding.is_empty() or carrying >= 0 and sim.items[carrying].kind in PLUGS): use(); return
+	if _fits(): use(); return
 	let_go()
 
 
@@ -1333,17 +1336,27 @@ static func tow(t: MillItem, by: Vector3, to: Vector3) -> void:
 	t.sleeping = false; t.apply_force(Vector3(pull.x, 0, pull.z).limit_length(t.mass * 11.0) + Vector3(0, clampf(pull.y, -t.mass * 2.0, t.mass * 5.6), 0), held - t.global_position)
 
 
+## A flame that ends in the air before what one means to cut. Said once for each time the key goes down.
+var _short := 0.0
+func _falls_short(dt: float) -> void:
+	if _short < 0.0: return
+	_short += dt; if _short < 0.7: return
+	var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * SEES, 3); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+	if not hit.is_empty(): _short = -1.0; hud.tell("Too far to reach.")
+
+
 ## One tool for all of it. Whatever the beam touches sparks and scorches; what is loose or
 ## broken comes apart, and what still works is left alone.
 func _cut(dt: float) -> void:
 	var asked := (settings.controls.down("cut") and not (_drag_look and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))); var click: Variant = settings.controls.down("hands") and _pressed >= 0.0 and look.get("what", "") == "piece" and not (look.wreck == MillSleds.RUNS and run.rides())
-	_cutting = false; hud.progress = -1.0; asked = asked and not sighting and not dream.lying()
+	_cutting = false; hud.progress = -1.0; if not asked: _short = 0.0
+	asked = asked and not sighting and not dream.lying()
 	if asked and not sim.armed and sim.bite().is_empty() and carrying < 0 and _refused != -2: _refused = -2; hud.tell("Your cutter is gone. The ship could make another.", "warn"); arms.gesture("refuse")
 	var boring := false
 	if (asked or click) and (sim.armed or not sim.bite().is_empty()) and carrying < 0 and holding.is_empty() and hud.list.is_empty():
 		var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * (REACH + 0.5), 3); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 		if not hit.is_empty() and sim.armed: _cutting = true; _bite(hit, dt)
-		if hit.is_empty() and asked and sim.armed: arms.burn(p - camera.basis.z)
+		if hit.is_empty() and asked and sim.armed: arms.burn(p - camera.basis.z); _falls_short(dt)
 		else: arms.cut(_cutting, hit.get("position", Vector3.ZERO), hit.get("normal", Vector3.ZERO))
 		arms.bore(boring, hit.get("position", Vector3.ZERO))
 	else: arms.cut(false, Vector3.ZERO); arms.bore(false, Vector3.ZERO); _refused = -1 if not asked else _refused; sim.rest_saw()
@@ -1745,16 +1758,14 @@ func _offer() -> void:
 	elif not holding.is_empty():
 		can.append(["hands", "Plug" if what == "port" and look.plug.is_empty() else "Drop"]); can.append(["stow", "Wind"])
 	elif _tow != null:
-		if id not in ["", "ring", "phases"] and _spare(id) >= 0: can.append(["use", "Fit"])
-		can.append(["hands", "Drop"])
+		can.append(["hands", "Fit" if _fits() else "Drop"])
 	elif carrying >= 0:
 		var kind: String = sim.items[carrying].kind
 		if kind == "PartArm" and not sim.armed: can.append(["use", "Fit"])
-		elif id not in ["", "ring", "phases"] and _spare(id) >= 0: can.append(["use", "Fit"])
-		elif not yard.touching.is_empty(): can.append(["use", "Fix"])
+		elif not _fits() and not yard.touching.is_empty(): can.append(["use", "Fix"])
 		if kind == "Flask" and what == "piece": can.append(["use", "Fill"])
 		if what == "line": can.append(["use", "Hold"])
-		can.append(["hands", "Plug" if what == "port" and look.plug.is_empty() and kind in PLUGS else "Drop"])
+		can.append(["hands", "Plug" if what == "port" and look.plug.is_empty() and kind in PLUGS else "Fit" if _fits() else "Drop"])
 		if floats.on < 0.0 and not (floats.loose() and floats.pushes()): can.append(["hop", "Throw"])
 		if MillMap.ITEMS[kind][2]: can.append(["stow", "Stow"])
 		if _may_sow(): can.append(["use", "Sow"])

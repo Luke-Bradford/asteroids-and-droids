@@ -24,6 +24,7 @@ func _initialize() -> void:
 	if part in ["", "lids"]: await _lids()
 	if part in ["", "asks"]: await _asks()
 	if part in ["", "leg"]: await _leg()
+	if part in ["", "fits"]: await _fits()
 	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
@@ -266,6 +267,15 @@ func _calls_from(seconds: float) -> Array[Vector3]:
 		if not on.is_empty() and not was: out.append(on[0].position)
 		was = not on.is_empty()
 	return out
+
+
+## What is missing goes in by letting go of it there, and a flame that falls short is told so.
+func _fits() -> void:
+	print("-- where it goes"); var s := g.sim; var word := func(what: String) -> bool: return g.hud.keys.any(func(q: Array) -> bool: return q[1] == what)
+	await put(MillMap.place("hall", Vector3(0, 0.05, 1.5))); await idle(0.3); var n := s.add(s.lacks("hall"), g.camera.position - g.camera.basis.z * 0.7); g._embody(n); g.grab(n); await idle(0.3); g._latched = true; g.set_meta("had", true); await face(MillMap.place("hall", Vector3(0, 1.3, 0.2))); await idle(0.4)
+	check(g.carrying == n and word.call("Fit") and not word.call("Drop"), "the fuse at its panel: %s, sees %s" % [g.hud.keys, g.look]); await click(); await idle(0.3); check(s.lacks("hall") == "" and g.carrying < 0, "a click puts it in")
+	var far := s.add("Crate", Vector3(-3.0, 0.5, 62.0)); g._embody(far); await idle(0.8); var c: MillItem = g.things[far]; await put(Vector3(-3.0, 0.05, 66.3)); await face(c.to_global(c.center_of_mass)); await idle(0.3); key(KEY_Q, true); await idle(1.5); key(KEY_Q, false)
+	check(g.hud.lines.any(func(l: Dictionary) -> bool: return "Too far" in l.text), "a flame that ends in the air says so")
 
 
 ## The climber's eye goes ahead of its feet, and never into what it walks up against.
