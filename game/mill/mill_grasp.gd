@@ -81,7 +81,7 @@ func bear(t: MillItem, w: Transform3D, said: Vector3, hull: Array[AABB], high: V
 
 ## Nothing in its hands.
 func drop() -> void:
-	if thing != null and is_instance_valid(thing): _left[thing] = thing.get_meta("shown", Vector3.ZERO)
+	if thing != null and is_instance_valid(thing): _left[thing] = thing.get_meta("borne", Vector3.ZERO)
 	thing = null; holds = [[], []]
 func settle(dt: float) -> void:
 	for t: Variant in _left.keys():
@@ -97,7 +97,7 @@ func forget() -> void:
 static func _frees(t: MillItem) -> void: t.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON; t.reset_physics_interpolation()
 ## Its picture, and all that is fixed to that, so far from where it is.
 static func _put(t: MillItem, by: Vector3) -> void:
-	var own := t.global_basis.inverse() * by; var step := own - (t.get_meta("moved", Vector3.ZERO) as Vector3); t.set_meta("shown", by); if step.length_squared() < 1e-10: return
+	var own := t.global_basis.inverse() * by; var step := own - (t.get_meta("moved", Vector3.ZERO) as Vector3); t.set_meta("borne", by); if step.length_squared() < 1e-10: return
 	t.set_meta("moved", own); for n in t.get_children(): if n is VisualInstance3D and not (n as Node3D).top_level: (n as Node3D).position += step
 
 
