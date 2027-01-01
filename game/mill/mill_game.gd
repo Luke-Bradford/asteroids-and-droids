@@ -278,6 +278,7 @@ func _seat(c: int) -> void:
 		if end.machine == "":
 			if not follows(): (ropes[c] as MillRope).hold(e, null)
 		else: var t := MillMap.port(end.machine, end.port); (ropes[c] as MillRope).hold(e, Transform3D(t.basis, t.origin + t.basis.z * 0.085))
+	(ropes[c] as MillRope).eases = sim.cables[c].ends.all(func(end: Dictionary) -> bool: return end.machine != "")
 
 
 # --- starting, saving --------------------------------------------------------------------------
@@ -482,6 +483,7 @@ func _act(event: InputEvent) -> void:
 	var c := settings.controls
 	if not hud.list.is_empty(): return
 	if dream.lying(): dream.key(event); return
+	if c.is_for(event, "listen") and not sim.wears("PartSounder"): hud.tell("Nothing in this body to listen with."); return
 	if c.is_for(event, "listen") and sim.wears("PartSounder") and rock.ready_to_listen(): rock.listen(rock.assay(sim.intake.way()).get("at", camera.position) if sighting else camera.position); return
 	if sighting:
 		if c.is_for(event, "use"): _sight(false)
