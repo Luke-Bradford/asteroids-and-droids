@@ -202,6 +202,10 @@ func _deeds() -> void:
 	await put(Vector3(-9.0, 0.05, 12.0)); await face(Vector3(-9.0, 0.0, 10.6)); await tap(KEY_F); await frames(3); check(said.call("Nothing there to take") or said.call("Too far"), "what was missed is told: %s" % [g.look])
 	# The ship's mouth is shut to whoever walks.
 	await put(MillMap.place("grinder", Vector3(0, 0.3, 3.0))); await face(MillMap.place("grinder", Vector3(0, 1.4, -2.0))); key(KEY_W, true); check(await until(func() -> bool: return said.call("It takes what has stopped"), 4.0), "it does not eat who walks: %s" % g.body.position); key(KEY_W, false)
+	# A bin taken hold of by the far side of its lid is drawn by the near one, and does not come over on top of whoever draws it.
+	var b := g.sim.add("Bin", Vector3(-5.0, 0.0, 14.0)); g._embody(b); await put(Vector3(-5.0, 0.05, 15.3)); await idle(1.2); var bin: MillItem = g.things[b]; await face(bin.position + Vector3(0, 0.95, -0.25)); g.grab(b); check(g.carrying == b and g._tow != null, "the bin is drawn"); var tips := 1.0
+	key(KEY_S, true); for k in 20: await idle(0.1); tips = minf(tips, bin.global_basis.y.y)
+	key(KEY_S, false); var nearest: float = bin.to_global(g._tow).distance_to(g.camera.position); check(tips > 0.85, "upright all the way: %.2f" % tips); check(bin.position.distance_to(Vector3(-5.0, 0, 14.0)) > 0.8 and nearest > 0.6, "and comes along: %s, %.2f m from the eye" % [bin.position, nearest]); g.let_go()
 	# What is short is named, and what it comes of.
 	g.sim.store.resin = 0; g.sim.store.copper = 9; check(g.sim.make("PartFuse").contains("plastic"), "resin comes of plastic"); g.sim.store.resin = 9
 	# What was cut up lies there while one is by.

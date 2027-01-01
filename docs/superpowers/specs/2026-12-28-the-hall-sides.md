@@ -83,3 +83,24 @@ within 3 cm. It has to say 0.
 
 What counts is the card's time down the length of the hall: no more than before. By itself no wall was to cost more than the one it replaced (lower
 40 to 46 thousand triangles, upper 21 to 23). Some do: lower 4 with its lagging at 74, upper 6 with its chains at 39, the other uppers at 27 to 30.
+
+## The crew side passage (1 January 2027)
+
+Two strangers were drawn to the pane in the crew's door by the hall panel, saw a person there, went up, and found a flat cut-out in an empty box.
+
+```
+NAME          the crew side.
+WHAT IT DOES  It is how people came to the hall from where they lived, without walking through the hall.
+REAL TRADE    Every plant has a clean side and a dirty side, and hooks at the line between them. Nothing of it is invented.
+HOW           A passage two thirds of a metre wide along the inside of the hull. Shut at both ends, and at the hall. Air goes in at a louvre.
+WHY SO        Doors straight from a cabin to a mill let the dust and the noise in.
+WHO MINDED IT Whoever came off shift hung up their hat and coat here, and went on in their shirt.
+A HUNDRED YEARS LATER   One lamp is on yet, on the cell that keeps the door's own. Nobody has been through, so there is no dust worn off anything.
+THE PLAYER    sees somebody stand there, from across the hall. At the pane it is a hard hat on a hook, over a coat.
+SEEN FROM 20 M   a small warm pane in a pale door, and a dark round thing in it
+SEEN FROM 1 M    the lamp on the hat is dead, its lead over the crown; the coat hangs open; the hooks beside it are empty
+SOUND         none.
+LEAVES OUT    a body. A way in.
+```
+
+`tools/blender/through.py`; the coat is cut, hung and let fall as those by the crew's hall are. Only the door by the hall panel has the coat and the hat.

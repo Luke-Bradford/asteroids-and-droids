@@ -600,7 +600,14 @@ func _haul(id: int) -> void:
 	if follows(): net.took(id)
 	if _unweighed(things[id]): in_hand(id); return
 	var t: MillItem = things[id]; var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * (REACH + 0.6), 2); var hit := get_world_3d().direct_space_state.intersect_ray(ask); var where: Vector3 = hit.position if hit.get("collider") == t else t.to_global(t.center_of_mass)
-	remove_meta("had"); carrying = id; _latched = false; _strain = 0.0; t.loose(); t.carried = true; t.add_collision_exception_with(body); t.prise(self); t.physics_material_override.friction = 0.45; _tow = t.to_local(where); air.at("grab", where, 0.7, 0.7)
+	remove_meta("had"); carrying = id; _latched = false; _strain = 0.0; t.loose(); t.carried = true; t.add_collision_exception_with(body); t.prise(self); t.physics_material_override.friction = 0.45; _tow = t.to_local(where) if t is MillLength else _near_side(t, where); air.at("grab", where, 0.7, 0.7)
+
+
+## Where hands at their own height meet a thing on the way to the place looked at: its near side. Drawn by its far one it would come over on top of whoever draws it.
+func _near_side(t: MillItem, where: Vector3) -> Vector3:
+	var to := t.to_local(where); var from := t.to_local(Vector3(body.position.x, tows_to().y, body.position.z)); var box := t.model.mesh.get_aabb() if t.model != null and t.model.mesh != null else AABB(); var into := t.model.transform if t.model != null else Transform3D()
+	var at: Variant = box.intersects_segment(into.affine_inverse() * from, into.affine_inverse() * Vector3(to.x, lerpf(from.y, to.y, 0.5), to.z)) if box.has_volume() else null
+	return into * (at as Vector3) if at != null else to
 
 
 ## What was just let go of may be touched again once it is clear of the droid. It may also have

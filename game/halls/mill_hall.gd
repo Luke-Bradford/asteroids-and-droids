@@ -92,12 +92,26 @@ func hand_over() -> void: for f in _held: dress(f)
 var _held: Array[Fitted] = []
 
 
+## The two doors on the floor have a passage behind them, and a pane to look through. Both were drawn with a shallow box there; out it goes, and the
+## plate of the wall with it, where the passage is.
+const PANE := AABB(Vector3(-0.78, 0.90, -0.72), Vector3(1.56, 1.66, 0.26))
+const PLATE := AABB(Vector3(-1.12, -0.10, -0.60), Vector3(2.24, 3.10, 0.26))
+const WAY_LAMP := Vector3(-0.86, 2.20, -1.04)
+func _see_through() -> void:
+	pieces["DoorThrough"] = Lifted.cleared(pieces["Door"], PANE, []); dressed["DoorThrough"] = dressed["Door"]; (dressed["Door"] as Fitted).also("DoorThrough", "Door"); pieces["WallDoor"] = Lifted.cleared(pieces["WallDoor"], PLATE, [])
+## One of them. Somebody hung up their coat in the one, and did not come back for it.
+func _way(at: Vector3, yaw: float, left: bool) -> void:
+	put("DoorThrough", at, yaw); put("Through", at, yaw).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for n: String in (["ThroughCoat", "ThroughHat"] if left else []): put(n, at, yaw).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_small(at + Basis(Vector3.UP, deg_to_rad(yaw)) * WAY_LAMP, Color(1.0, 0.80, 0.55), 0.55, 1.9)
+
+
 func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * (REST if powered else REST_DARK); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
-	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks", "over", "watch"]: dress(Fitted.new(n, n))
-	plain["MillBase"] = pieces["SeatPlain"]
+	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks", "over", "watch", "through"]: dress(Fitted.new(n, n))
+	plain["MillBase"] = pieces["SeatPlain"]; _see_through()
 	for n: String in pieces: if n.begins_with("Mound") or n.begins_with("Spill") or n.begins_with("Drift"): plain[n] = _felt(pieces[n])
 	_caught()
 	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
@@ -265,7 +279,8 @@ func _machines() -> void:
 			if not eats: for g in MillMap.GLASSES: _small(MillMap.place(id, g + Vector3(0.0, 1.9, 0.24)), Color(1.0, 0.80, 0.55), 0.55, 2.3); (get_child(-1) as OmniLight3D).light_specular = 0.0
 		_painted(("RECLAIM %d" % (MillMap.BAYS.find(id) + 1)) if eats else "FABRICATION", MillMap.place(id, Vector3(0, 6.36, 2.194) if eats else Vector3(0, 6.30, 2.094)), 90, 0.30).modulate = Color(0.50, 0.48, 0.42, 0.8)
 	group = ""
-	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(-19.6, 0, 44), 90], [Vector3(19.6, 0, 68), -90], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
+	for d: Array in [[Vector3(-9, LEVEL, 0.95), 0], [Vector3(9, LEVEL, 0.95), 0], [Vector3(-19.6, LEVEL, 60), 90]]: put("Door", d[0], d[1])
+	for k in 2: _way(Vector3(-19.6, 0, 44) if k == 0 else Vector3(19.6, 0, 68), 90 - 180 * k, k == 0)
 	# A century of spillage: under every chute, along the walls, wherever nobody swept.
 	for k in MILLS.size():
 		var z := MILLS[k]; _ore("Mound%d" % ([2, 0, 3][k]), Vector3(MILL_X - 6.7, 0, z + 4.6), 90 + z * 180)

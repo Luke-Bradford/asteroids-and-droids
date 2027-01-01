@@ -80,7 +80,7 @@ func lit_torch(there: bool) -> void: if model.torch != null: model.torch.visible
 
 ## The hall's own pieces that feet can hold to (mill/mill_footing.gd makes them solid).
 static func holds(hall: MillHall) -> Array[MeshInstance3D]:
-	var names: Array[String] = ["Frame", "Belt", "BeltClamp", "BeltEnd", "RailHang", "RailSway", "RailPlank", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "LandingWall", "LandingPort", "LandingStar", "ShoulderSolid", "ShoulderCloth", "ShoulderBare", "ShoulderPatch", "ShoulderWindow", "ShoulderShut", "BridgeUnder", "WallDoor", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Feed", "LampArm"]
+	var names: Array[String] = ["Frame", "Belt", "BeltClamp", "BeltEnd", "RailHang", "RailSway", "RailPlank", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorThrough", "DoorStep", "EndWall", "LandingWall", "LandingPort", "LandingStar", "ShoulderSolid", "ShoulderCloth", "ShoulderBare", "ShoulderPatch", "ShoulderWindow", "ShoulderShut", "BridgeUnder", "WallDoor", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Feed", "LampArm"]
 	for n: String in hall.pieces: if n.begins_with("WallLower") or n.begins_with("WallUpper"): names.append(n)
 	var want := {}; for n in names: if hall.pieces.has(n): want[hall.pieces[n]] = true
 	var out: Array[MeshInstance3D] = []; for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if want.has(m.mesh): out.append(m)
