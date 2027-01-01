@@ -74,8 +74,10 @@ const LAMP_CARRIES := 0.45
 const LAMP_BIG := 0.45
 ## Nearer than this, in metres, what it falls on would burn white, and it turns itself down as a camera's lamp does: by all it sees, not by the
 ## nearest edge, and never to nothing. It looks straight ahead and four ways this far aside.
-const LAMP_NEAR := 2.3
-const LAMP_LEAST := 0.1
+const LAMP_NEAR := 3.6
+const LAMP_LEAST := 0.06
+## Faster than it falls off: what is held close is there to be read.
+const LAMP_SHUTS := 1.65
 const LAMP_ASIDE := 0.42
 var _turned_down := 1.0
 ## What it is turned down for besides what is close: the room is not to go dark because the droid has gone up to a wall.
@@ -185,6 +187,7 @@ func _ready() -> void:
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); eye.setup(world); add_child(eye); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
 	add_child(air); add_child(shards); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = LAMP_EDGE; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.rotation_degrees.x = LAMP_DIPS; lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.setup()
+	view.windows.held.connect(func() -> void: hud.tell("Both frosts hold. The magnets under the drum are cold.", "good"); air.at("breaker", MillMap.MACHINES.coolant.at + Vector3(0, 1.4, 0), 0.7, 0.7); air.at("good", camera.position, 0.5))
 	add_child(cabin); cabin.setup(self); hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(ahead); ahead.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.widened.connect(open_widely); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
@@ -606,11 +609,25 @@ func _plug_in() -> void:
 const HOPS := 3.6
 const CHEST := 1.4
 const AHEAD := Vector2(0.62, 0.95)  # a ledge is one that goes on: a rail is there to stop whoever comes to it
+## Over a rail, for whoever means it: no higher than this, in the hall, and with a floor this far down at the most on the other side.
+const RAIL := 1.26
+const DROP := 9.5
+func _over_rail(way: Vector3) -> bool:
+	var foot := body.position; if not MillHall.INSIDE.has_point(foot) or foot.z > 94.0: return false
+	var space := get_world_3d().direct_space_state; var seen := func(a: Vector3, b: Vector3, mask: int) -> Dictionary: var q := PhysicsRayQueryParameters3D.create(a, b, mask); q.exclude = [body.get_rid()]; return space.intersect_ray(q)
+	if [0.5, 0.95].all(func(y: float) -> bool: return (seen.call(foot + Vector3(0, y, 0), foot + Vector3(0, y, 0) + way * 0.95, 1) as Dictionary).is_empty()): return false
+	var past := foot + Vector3(0, RAIL + 0.1, 0) + way * 1.7; if not (seen.call(foot + Vector3(0, RAIL + 0.1, 0), past, 1 | 2 | MillReclaim.KEEP_OUT) as Dictionary).is_empty(): return false
+	var down: Dictionary = seen.call(past, past - Vector3(0, RAIL + DROP, 0), 1 | MillReclaim.KEEP_OUT); var lift := Vector3(0, RAIL + 0.06, 0)
+	return not down.is_empty() and (down.normal as Vector3).y > 0.7 and not body.test_move(body.global_transform, lift) and not body.test_move(body.global_transform.translated(lift), way * 1.5)
+
+
 var _clambers := 0.0
 ## How hard the feet push: a hop, or as much as it takes to get up on what stands right ahead, if it is no higher than the chest and there is room on it.
 func _push_off() -> float:
 	var g9 := 9.8 * rock.pull(body.position); if carrying >= 0 or g9 < 4.0 or floats.footed: return HOPS
-	var way := Basis(Vector3.UP, yaw) * Vector3.FORWARD; var space := get_world_3d().direct_space_state; var rise := INF; var foot := body.position
+	var way := Basis(Vector3.UP, yaw) * Vector3.FORWARD
+	if _over_rail(way): _clambers = 0.9; arms.gesture("fit", body.position + way * 0.6 + Vector3(0, 1.1, 0)); air.at("motion", camera.position, 0.35, 0.8); return sqrt(2.0 * g9 * (RAIL + 0.16))
+	var space := get_world_3d().direct_space_state; var rise := INF; var foot := body.position
 	for far: float in [AHEAD.x, AHEAD.y]:
 		var at := foot + way * far; var ask := PhysicsRayQueryParameters3D.create(at + Vector3(0, CHEST + 0.3, 0), at + Vector3(0, 0.45, 0), 1); var hit := space.intersect_ray(ask)
 		if hit.is_empty() or (hit.normal as Vector3).y < 0.7: return HOPS
@@ -625,13 +642,25 @@ func _throw_or_hop() -> void:
 	if _tow != null: let_go()
 	elif floats.jets.brought != MillJets.NOT: _hop = true
 	elif floats.on >= 0.0 or (floats.loose() and (climbing() or floats.pushes())): _hop = true
-	elif carrying >= 0: var t: MillItem = things[carrying]; var going := -camera.basis.z * clampf(110.0 / (t.mass + 8.0), 0.8 if floats.loose() else 1.6, 7.0); let_go(going + body.velocity * (1.0 if floats.loose() else 0.6)); floats.recoil(going, t.mass); air.at("motion", camera.position, 0.3, 1.8)
+	elif carrying >= 0: var t: MillItem = things[carrying]; var going := -camera.basis.z * clampf(110.0 / (t.mass + 8.0), 0.8, 7.0) if floats.loose() else -camera.basis.z * clampf(190.0 / (t.mass + 9.0), 2.2, 9.0) + Vector3(0, 1.3, 0); let_go(going + body.velocity * (1.0 if floats.loose() else 0.6)); floats.recoil(going, t.mass); air.at("motion", camera.position, 0.3, 1.8)
 	elif floats.loose(): _hop = true
 	elif climbing() or floats.footed: _hop = true
 	elif body.is_on_floor(): body.velocity.y = _push_off()
 
 
 const SEES := 6.0
+## Nothing there to be used. A hand goes out to it all the same, and it gives back the sound of what it is.
+func _try_it() -> void:
+	if carrying >= 0 or not holding.is_empty() or floats.loose(): return
+	if _out_of_reach(): hud.tell("Too far to reach."); return
+	var p := camera.position; var ask_ := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * SEES, 3); ask_.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask_)
+	if hit.is_empty(): return
+	if p.distance_to(hit.position) > REACH:
+		if (hit.collider as Node).has_meta("machine"): hud.tell("Too far to reach.")
+		return
+	arms.gesture("refuse", hit.position); air.at("clank%d" % randi_range(1, 3), hit.position, 0.16, 0.6, 6.0)
+
+
 ## Is it at something that could be picked up that one looks, only from too far off?
 func _out_of_reach() -> bool:
 	if carrying >= 0 or not holding.is_empty() or look.get("what", "") != "": return false
@@ -844,6 +873,7 @@ func use() -> void:
 		var no := floats.cross(); if no != "": hud.tell(no, "warn")
 		return
 	var id: String = look.get("machine", "")
+	if id == "" and look.is_empty(): _try_it(); return
 	if id in ["", "ring", "phases"]: return
 	var part := _spare(id)
 	if part >= 0:
@@ -1078,7 +1108,7 @@ func _walk(dt: float) -> void:
 			var back := r.pull(holding[1]); back.y = 0.0; back = back.normalized(); var out := -flat.dot(back)
 			if out > 0.0: flat += back * out
 			flat += back * minf(over * 14.0, 2.5)
-			if straight and _tells <= 0.0: _tells = 6.0; hud.tell("That is all the cable there is. Join another through a post or a machine.")
+			if straight and _tells <= 0.0: _tells = 6.0; hud.tell("That is all of this cable. Another can go on from a free socket on whatever it reaches.")
 	flat += _tipping() * 2.6 * dt; _tells -= dt; body.velocity = Vector3(flat.x, body.velocity.y - (MillFloat.GRIPS_AT if floats.footed else 9.8 * rock.pull(body.position) * sleeves.bears_up()) * dt if not body.is_on_floor() or sleeves.bears_up() < 0.0 else maxf(body.velocity.y, 0.0), flat.z); if sleeves.bears_up() < 0.0: body.velocity.y = minf(body.velocity.y, MillSleeves.LIFTS)
 	var before := body.position; body.move_and_slide()
 	# What is loose is shoved along, slower the more it weighs, and you go at its pace: no stop and start.
@@ -1388,7 +1418,7 @@ func _echoes(dt: float) -> void:
 ## How far the lamp turns itself down, by how far off each thing is that it looks at.
 static func eased(fars: Array[float]) -> float:
 	var lit := 0.0
-	for d in fars: lit += maxf(pow(LAMP_NEAR / maxf(d, 0.05), LAMP_FALLS), 1.0) / fars.size()
+	for d in fars: lit += maxf(pow(LAMP_NEAR / maxf(d, 0.05), LAMP_SHUTS), 1.0) / fars.size()
 	return maxf(1.0 / lit, LAMP_LEAST)
 
 
@@ -1616,7 +1646,8 @@ func _offer() -> void:
 		can.append(["hands", "Drop"])
 	elif carrying >= 0:
 		var kind: String = sim.items[carrying].kind
-		if what == "port" and look.plug.is_empty() and kind in ["CableCoil", "Gyre"]: can.append(["use", "Plug"])
+		if kind == "PartArm" and not sim.armed: can.append(["use", "Fit"])
+		elif what == "port" and look.plug.is_empty() and kind in ["CableCoil", "Gyre"]: can.append(["use", "Plug"])
 		elif id not in ["", "ring", "phases"] and _spare(id) >= 0: can.append(["use", "Fit"])
 		elif not yard.touching.is_empty(): can.append(["use", "Fix"])
 		if kind == "Flask" and what == "piece": can.append(["use", "Fill"])
@@ -1654,6 +1685,7 @@ func _offer() -> void:
 		if not sim.items[look.item].has("steel") or not yard.fixed(look.item): can.append(["hands", "Drag" if sim.heavy(look.item) and not _unweighed(things[look.item]) else "Take"])
 		if MillMap.ITEMS[sim.items[look.item].kind][2]: can.append(["stow", "Stow"])
 		if sim.items[look.item].kind in MillMap.WORN: can.append(["use", "Wear"])
+		elif sim.items[look.item].kind == "PartArm" and not sim.armed: can.append(["use", "Fit"])
 		if sim.uncuttable(look.item) == "" and sim.armed: can.append(["cut", "Cut"])
 	elif grasp >= 0: can.append(["back", "Pull"]); can.append(["forward", "Push"])
 	elif what == "valve": can.append(["hands", "Grip"])

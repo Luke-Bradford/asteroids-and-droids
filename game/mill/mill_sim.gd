@@ -349,7 +349,7 @@ func stow(n: int) -> String:
 ## Take a thing out of the tray, a cradle or the printer, into the hand.
 func take(n: int) -> String:
 	if items[n].where == "gone": return "Gone."
-	if items[n].has("steel") and not (items[n].steel.pins as Array).is_empty(): return "It is fixed."
+	if items[n].has("steel") and not (items[n].steel.pins as Array).is_empty(): return _held_by(n)
 	if weight(n) > lifts() and not adrift(n): return "Too heavy for this body." if weight(n) <= MillMap.LIFTS else "Too heavy whole. Cut it up."
 	var was: String = items[n].where; items[n].where = "world"
 	if was.begins_with("dock:"): _say("undock", {"machine": was.get_slice(":", 1), "item": n}); _solve()
@@ -439,10 +439,19 @@ func apart(n: int, dt: float) -> bool:
 	_say("apart", {"item": n, "got": got, "made": made}); return true
 
 
+## Where a length is still held, for whoever has hold of some other part of it: it may be welded ten metres off.
+func _held_by(n: int) -> String:
+	var mid: Vector3 = items[n].at; var far := 0.0; var at := Vector3.ZERO; var turn: Quaternion = items[n].turn
+	for p: Dictionary in items[n].steel.pins:
+		if p.to == "winch": return "It hangs on the crane."
+		var w := mid + turn * (p.at as Vector3); if w.distance_to(mid) >= far: far = w.distance_to(mid); at = w
+	return "It is fixed." if far < 1.0 else "It is still held, up at its top." if at.y > mid.y + 1.0 else "It is still held, down at its foot." if at.y < mid.y - 1.0 else "It is still held, at one end."
+
+
 ## Too heavy to lift, light enough to drag. Why not, or "".
 func haul(n: int) -> String:
 	var from: String = items[n].where; if from != "world" and not from.begins_with("seat:"): return "It is not lying loose."
-	if items[n].has("steel") and not (items[n].steel.pins as Array).is_empty(): return "It is fixed."
+	if items[n].has("steel") and not (items[n].steel.pins as Array).is_empty(): return _held_by(n)
 	if not MillMap.SHAPES[shape].drags and not adrift(n): return "Too heavy for this body."
 	if not heavy(n): return "That can be carried."
 	if from != "world": items[n].where = "world"; _say("drawn", {"item": n, "machine": from.trim_prefix("seat:")}); _solve()
@@ -881,9 +890,12 @@ func aim() -> Array[String]:
 		if tripped: return ["Start the generator", "It was asked for more than it had."]
 		return ["Start the generator", "It is a pillar on the floor below, and has nothing to live on."]
 	if not flags.has("ground"): return ["Feed the ship", "Its mouths are in the wall. They want power, and then anything at all."]
-	if not flags.has("hall"): return ["Light the hall", "Something is missing from its panel. The ship can make what it has the stuff for."]
+	if not flags.has("hall"):
+		if lacks("hall") == "": return ["Light the hall", "Its panel is whole again. " + ("It is switched off." if live("hall") else "No power comes to it.")]
+		var made := items.values().any(func(i: Dictionary) -> bool: return i.kind == lacks("hall") and i.where != "gone" and not (i.where == "world" and (i.at as Vector3).z > 94.0))
+		return ["Light the hall", "You have what its panel lacks. HALL LIGHTS, it says on it, a few steps past the printer." if made else "Something is missing from its panel, past the printer. The ship can make what it has the stuff for."]
 	if not armed and not flags.has("commons"): return ["Find your cutter", "Something has it, over on the dark side. The ship could make you another."]
-	if not flags.has("hauler") and not flags.has("mill"): return ["Something is alive under the wreck", "Nothing may lie on it. How is your own affair." if shape == "climber" or not flags.has("climber") and items.values().all(func(i: Dictionary) -> bool: return i.kind != "Husk" or i.where == "gone") else "It was not the only one here. The other was built to climb, and the ship can learn a shape."]
+	if not flags.has("hauler") and not flags.has("mill"): return ["Something is alive under the wreck", "Nothing may lie on it. How is your own affair." if shape == "climber" or flags.has("climber") or items.values().all(func(i: Dictionary) -> bool: return i.kind != "Husk" or i.where == "gone") else "It was not the only one here. The other was built to climb, and the ship can learn a shape."]
 	if not flags.has("mill"):
 		if tripped: return ["Start Mill 1", "The generator was asked for more than it had."]
 		if on.drive: return ["Start Mill 1", "It is coming round." if phase() > 0 else "That is the wrong way."]

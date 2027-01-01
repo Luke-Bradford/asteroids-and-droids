@@ -10,6 +10,9 @@ const REST := Vector2(260, 560)
 ## How long the hall must have been dark before it dares.
 const DARES := 80.0
 const FLEES := 1.7
+## Once it has a cutter it has what it came for, and somebody who has made another is to have the use of that: seconds before it thinks of one again.
+const SATED := 1500.0
+var _sated := -1.0
 ## How far off it lets itself be seen.
 const NEAR := Vector2(10, 24)
 
@@ -106,8 +109,9 @@ var _shown := Transform3D.IDENTITY
 
 func _choose(dt: float) -> void:
 	# Its patience runs out sooner in the dark.
-	wait -= dt * (1.0 if dark_for == 0.0 else 2.5)
-	if dark_for > DARES and sim.bodies[_on].armed and wait < REST.y * 0.6 and _idle(): steal(); return
+	if _sated < 0.0: _sated = SATED * 0.4 if sim.flags.has("robbed") else 0.0
+	wait -= dt * (1.0 if dark_for == 0.0 else 2.5); _sated = maxf(0.0, _sated - dt)
+	if _sated == 0.0 and dark_for > DARES and sim.bodies[_on].armed and wait < REST.y * 0.6 and _idle(): steal(); return
 	if wait > 0.0: return
 	var can: Array[String] = ["steps", "steps", "glimpse", "take", "lamp"]
 	if not _done.has("steps"): can = ["steps"]
@@ -250,7 +254,7 @@ func show_as(dt: float) -> void:
 
 ## In the dark, after long enough: your lamp fails, something has hold of you, and your cutter is gone with it.
 func steal() -> void:
-	wait = randf_range(REST.x, REST.y); act = "steal"
+	wait = randf_range(REST.x, REST.y); _sated = SATED; act = "steal"
 	# Whoever plays elsewhere feels it there, and it is only taken from them here.
 	if _on != sim.acting: game.net.link.send({"k": "grab"}); create_tween().tween_callback(_with_it).set_delay(3.2)
 	else: _felt(true)
@@ -264,7 +268,7 @@ func _felt(takes: bool) -> void:
 	var lamp := game.lamp.visible; var air := game.air; var t := create_tween()
 	air.at("grit%d" % randi_range(1, 3), game.camera.position + game.camera.basis.z * 2.2, 0.5, 0.8, 8.0); t.tween_interval(1.5)
 	for k in 5: t.tween_callback(func() -> void: game.lamp.visible = lamp and k % 2 == 1); t.tween_interval(0.07 + 0.05 * k)
-	t.tween_callback(func() -> void: game.lamp.visible = false; game.hud.dark = 1.0; game.shut_eyes(1.5); air.at("strike", game.camera.position, 1.0, 0.7, 10.0); air.at("clank1", game.camera.position, 0.9, 1.3, 10.0); air.tremor = 1.0)
+	t.tween_callback(func() -> void: game.lamp.visible = false; game.hud.dark = 1.0; game.shut_eyes(0.5); air.at("strike", game.camera.position, 1.0, 0.7, 10.0); air.at("clank1", game.camera.position, 0.9, 1.3, 10.0); air.tremor = 1.0)
 	t.tween_interval(0.5); if takes: t.tween_callback(_with_it)
 	t.tween_interval(0.9); t.tween_callback(func() -> void: game.lamp.visible = lamp; game.hud.tell("Your cutter is gone.", "warn"))
 

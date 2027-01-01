@@ -130,7 +130,7 @@ func glow(at: Vector3) -> void:
 
 static func heat_skin() -> StandardMaterial3D:
 	var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.albedo_color = Color(0, 0, 0); return s
-static func heat_colour(t: float) -> Color: return Color(3.2 * t, 1.15 * t * t, 0.35 * t * t * t * t) * (0.4 + t)
+static func heat_colour(t: float) -> Color: return Color(4.4 * pow(t, 2.6), 1.6 * pow(t, 4.0), 0.5 * pow(t, 6.0))
 
 
 ## Each drawn frame: hot ends cool, cold steel is white with frost, and a chain wound in is no longer there.

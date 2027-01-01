@@ -1,6 +1,6 @@
 extends "res://tests/mill_play.gd"
 ## What two people who had never seen the game stumbled over in their first hour, played with real keys.
-## AAD_SANDBOX=1 PART=plug|ledge|torch|pieces|boot|cabin godot --path game -s tests/first_play.gd
+## AAD_SANDBOX=1 PART=plug|ledge|torch|pieces|boot|cabin|words godot --path game -s tests/first_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -12,6 +12,7 @@ func _initialize() -> void:
 	if part in ["", "pieces"]: await _pieces()
 	if part in ["", "boot"]: await _boot()
 	if part in ["", "cabin"]: await _cabin()
+	if part in ["", "words"]: await _words_for_it()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -34,7 +35,9 @@ func _ledge() -> void:
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(3, 1.25, 3); c.shape = s; b.add_child(c); g.add_child(b); b.position = Vector3(0, 0.625, 60.0); await put(Vector3(0, 0.05, 57.9)); g.yaw = PI; g.pitch = 0.0; await idle(0.4)
 	await tap(KEY_SPACE); await idle(1.4); check(g.body.position.y > 1.2 and g.body.is_on_floor(), "up on a ledge of 1.25 m: %s" % g.body.position)
 	s.size = Vector3(3, 1.7, 3); b.position.y = 0.85; await put(Vector3(0, 0.05, 57.9)); await idle(0.4); await tap(KEY_SPACE); await idle(1.2); check(g.body.position.y < 0.3, "not on one of 1.7 m: %s" % g.body.position)
-	s.size = Vector3(3, 1.1, 0.06); b.position = Vector3(0, 0.55, 58.5); await put(Vector3(0, 0.05, 57.9)); await idle(0.4); await tap(KEY_SPACE); await idle(1.2); check(g.body.position.z < 58.5, "and a rail stops whoever comes to it: %s" % g.body.position); b.free()
+	s.size = Vector3(3, 1.5, 0.06); b.position = Vector3(0, 0.75, 58.5); await put(Vector3(0, 0.05, 57.9)); await idle(0.4); await tap(KEY_SPACE); await idle(1.2); check(g.body.position.z < 58.5, "and a high rail stops whoever comes to it: %s" % g.body.position); b.free()
+	await put(Vector3(3.0, 8.05, 5.3)); g.yaw = PI; await idle(0.3); key(KEY_W, true); await idle(0.8); key(KEY_W, false); check(g.body.position.y > 7.5, "the landing's own rail holds whoever only walks: %s" % g.body.position)
+	await tap(KEY_SPACE); check(await until(func() -> bool: return g.body.position.y < 3.0, 4.0), "whoever means it goes over: %s" % g.body.position); await idle(0.6); check(g.body.is_on_floor(), "and stands below")
 
 
 ## It burns in the air too, and F does not empty the back for somebody who is a step too far off.
@@ -64,7 +67,22 @@ func _cabin() -> void:
 	await put(Vector3(17.2, 8.25, 38.6)); var shoe := near_item(MillCabin.BOOT); var n := near_item(MillCabin.BREATHER); check(shoe >= 0 and n >= 0 and absf((g.things[n] as Node3D).position.y - 8.2) < 0.2 and absf((g.things[shoe] as Node3D).position.y - 8.2) < 0.1, "a set and a boot on the floor: %s %s" % [g.things[n].position, g.things[shoe].position])
 	await face(g.things[n].to_global(g.things[n].center_of_mass)); await idle(0.3); _still("cabin-set"); check(said("Take"), "it can be taken: %s" % [_words()]); await click(); await idle(0.4); check(g.carrying == n, "the set is in the hand")
 	await put(Vector3(-18.6, 8.05, 3.0)); g.things[n].global_position = MillCabin.HOOK + Vector3(0.7, 0.0, 0.1); await face(MillCabin.HOOK + Vector3(0, 0.2, 0)); await idle(1.2); check(g.carrying == n, "still in the hand: %s" % g.things[n].position); _still("cabin-hook"); await click(); check(await until(func() -> bool: return g.sim.flags.has("sets"), 2.0), "let go by its hook it hangs: %s" % g.things[n].position); await idle(0.4); _still("cabin-hung")
-	await face(g.things[n].to_global(g.things[n].center_of_mass)); await idle(0.2); await click(); await idle(0.4); check(g.carrying == n, "and it comes off again")
+	await face(g.things[n].to_global(g.things[n].center_of_mass)); await idle(0.2); var w := str(_words()); await click(); await idle(0.4); check(g.carrying == n, "and it comes off again: %s, %s %s, in hand %d" % [w, g.things[n].position, g.camera.position, g.carrying])
+
+
+func heard(what: String) -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return what in l.text)
+
+
+## What it says is true, and it says it when it is so.
+func _words_for_it() -> void:
+	give("pilot", "Canister"); g.sim.lever("pilot"); g.sim.flags.balcony = true; g.sim.flags.ground = true; check("The ship can make" in g.sim.aim()[1], "no fuse yet: %s" % [g.sim.aim()]); var fuse := g.sim.add("PartFuse", Vector3(-12, 1, 42)); g._embody(fuse); check("You have what" in g.sim.aim()[1], "a fuse, and where it goes"); g.sim.stow(fuse); g.sim.fit("hall", fuse); check("No power" in g.sim.aim()[1], "a fuse in it, and no lead: %s" % [g.sim.aim()])
+	# Both frosts right, and it is told.
+	var grip := g.sim.add("Grip", Vector3(7, 1, 22)); g.sim.stow(grip); join("pilot", "coolant"); g.sim.fit("coolant", grip); g.sim.lever("coolant"); await idle(1.0); g.sim.valves = [4.0, 4.0, 2.0] as Array[float]; await idle(4.0); check(not heard("frosts hold"), "not yet right"); g.sim.valves = [4.0, 2.0, 0.0] as Array[float]; check(await until(func() -> bool: return heard("frosts hold"), 12.0), "right, and it says so"); check(g.view.windows._good >= 0.0, "and shows it")
+	# A cutter in the hand has a word; once robbed, one is left alone for a good while.
+	await put(Vector3(-9.6, 0.05, 40.0)); g.dread.steal(); check(await until(func() -> bool: return not g.sim.armed, 8.0), "robbed"); await until(func() -> bool: return g.dread.act == "", 12.0); var arm := g.sim.add("PartArm", g.body.position + Vector3(0, 1.0, 1.0)); g._embody(arm); await idle(0.6); g.yaw = PI; await face(g.things[arm].to_global(g.things[arm].center_of_mass)); await idle(0.2); check(said("Fit"), "a word for it: %s" % [_words()]); await tap(KEY_E); await idle(0.4); check(g.sim.armed, "fitted")
+	g.dread.wait = 10.0; g.dread.dark_for = 999.0; await idle(3.0); check(g.sim.armed and g.dread.act != "steal", "and it stays on")
+	# Nothing there to be used is still something to be touched; a thing too far off says that it is.
+	await put(Vector3(-9.0, 8.05, 2.2)); await face(Vector3(-9.0, 9.3, 0.9)); await idle(0.2); await tap(KEY_E); await frames(2); check(g.arms._act == "refuse", "a hand goes out to a door that is stuck")
 
 
 ## What is cut up falls into its own pieces, and none of it is lost on the way.

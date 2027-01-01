@@ -25,7 +25,7 @@ var _ground := -1000.0
 func setup(strong := 1.0, air := true) -> void:
 	_strong = strong; top_level = true; shower = throw(int(620 * strong), 1.5, 7.0, 64.0, 0.0026); add_child(shower)
 	if air: fume = smoke(18, 1.7); add_child(fume)
-	spot = glint(Color(1.0, 0.80, 0.55) * 7.0); add_child(spot)
+	spot = glint(Color(1.0, 0.72, 0.42) * 4.0); add_child(spot)
 	lamp.light_color = LIGHT; lamp.omni_range = 7.0; lamp.omni_attenuation = 1.3; lamp.visible = false; add_child(lamp); _emit(false)
 
 
@@ -44,7 +44,7 @@ func work(at: Vector3, away: Vector3, dt: float) -> void:
 	# It spits: quiet for a moment, then a gush, and never twice the same way.
 	gust = clampf(0.5 + 0.34 * sin(_clock * 7.3 + 1.7 * sin(_clock * 2.9)) + 0.34 * sin(_clock * 17.9 + 2.0 * sin(_clock * 5.3)), 0.12, 1.0); var sway := Vector3(sin(_clock * 3.1), 0.35 + 0.5 * sin(_clock * 4.7), cos(_clock * 2.6)) * 0.55
 	var m := shower.process_material as ShaderMaterial; m.set_shader_parameter("aim", away + sway); m.set_shader_parameter("ground", _ground); shower.amount_ratio = lerpf(0.25, 1.0, gust)
-	spot.scale = Vector3.ONE * (0.05 + 0.06 * gust) * sqrt(_strong) * randf_range(0.9, 1.1); spot.position = away * 0.035; lamp.position = away * 0.16; lamp.light_energy = (1.2 + 4.2 * gust) * _strong * randf_range(0.92, 1.08)
+	spot.scale = Vector3.ONE * (0.026 + 0.030 * gust) * sqrt(_strong) * randf_range(0.9, 1.1); spot.position = away * 0.035; lamp.position = away * 0.16; lamp.light_energy = (0.35 + 0.95 * gust) * _strong * randf_range(0.92, 1.08)
 
 
 # --- the makings, for whatever else throws sparks ------------------------------------------------------
