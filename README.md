@@ -107,6 +107,7 @@ godot --path game                       # run it
   no time given to build. `dev/memory.gd` says what the game holds in memory.
   What is climbed is made solid on another thread from when the hall stands (`game/mill/mill_footing.gd`). `AAD_SANDBOX=1 godot --path game -s
   dev/hitches.gd` goes through the first hours and tells the longest picture of each thing done for the first time: it needs a window.
+  `dev/unseen_walls.gd` walks through each room and tells where one is stopped by nothing that is drawn (`PLACE=hall|landing|lock|commons|wheel|plant`).
 - `godot --headless --path game -s tests/voyage.gd` tests the journey, `tests/turn.gd` the refinery that turns, `tests/pot.gd` its furnace,
   `tests/over.gd` flying across, `tests/home.gd` the homes at its other end, and `tests/heart.gd` the furnace at work aboard. `AAD_SANDBOX=1
   PART=sail godot --path game -s tests/voyage_play.gd` plays going there (`sail`, `cross`, `fall`), and `tests/yards_play.gd` the place

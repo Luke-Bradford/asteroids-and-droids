@@ -1,5 +1,5 @@
 """The wet prints of the thing that lives aboard, a stride of four to a picture (docs/superpowers/specs/2027-01-01-the-trail.md).
-python tools/prints.py  ->  game/mill/print_0.png, print_1.png (how dark, how much) and print_film.png (how smooth)"""
+python tools/prints.py  ->  game/mill/print_0.png to print_3.png (how dark, how much) and print_film.png (how smooth)"""
 import numpy as np
 from pathlib import Path
 from PIL import Image
@@ -32,27 +32,32 @@ def stride(seed):
     for side, fore, size in ((-1, -0.36, 0.068), (-1, -0.16, 0.061), (1, 0.13, 0.068), (1, 0.33, 0.061)):
         cx = side * 0.135 * (0.94 if size < 0.065 else 1.0) + rng.normal(0, 0.012); cy = fore + rng.normal(0, 0.015); turn = side * 0.16 + rng.normal(0, 0.10)
         u = (x - cx) * np.cos(turn) + (y - cy) * np.sin(turn); v = -(x - cx) * np.sin(turn) + (y - cy) * np.cos(turn)
-        full = rng.uniform(0.72, 1.0); r = np.hypot(u / 0.96, v / 1.06) + warp
-        pad = 1 - step(size - 0.006, size + 0.001, r)
-        # It bears on the rim of its sole and on the front: the middle is thin, with dry cracks across it.
-        pad *= 0.55 + 0.45 * step(size * 0.35, size * 0.9, r + v * -0.25); cracks = np.abs(np.sin(u * 190 + warp * 260) + 0.7 * np.sin(v * 150 + fine * 5)); pad *= 0.35 + 0.65 * step(0.05, 0.30, cracks)
-        for k, a in enumerate((np.array([-0.98, -0.36, 0.30, 0.92]) + rng.normal(0, 0.05, 4))):
-            tx, ty = np.sin(a) * size * 0.98, -np.cos(a) * size * 1.02; tr = size * (0.315 - 0.05 * abs(a)); off = np.hypot((u - tx) * 0.86, (v - ty) * 1.05) + warp * 0.7
-            # A toe is a blunt lump of the same foot: a thin dry line parts it from the pad.
-            pad *= 1 - 0.75 * np.exp(-((off - tr - 0.0022) / 0.0016) ** 2) * (v < ty + tr * 0.9); pad = np.maximum(pad, (1 - step(tr - 0.004, tr + 0.001, off)) * rng.uniform(0.70, 1.0))
+        full = rng.uniform(0.82, 1.0); lean = rng.normal(0, 0.35)
+        # The sole of something heavy: wider before than behind, flat at the front where the nails are, and never twice the same.
+        ang = np.arctan2(u, -v); r = np.hypot(u / 0.98, v / 1.10) * (1 + 0.035 * np.cos(ang * 2 + lean) + 0.05 * np.clip(-np.cos(ang), 0, 1)) + warp * 1.2
+        pad = 1 - step(size * 1.10 - 0.007, size * 1.10 + 0.0015, r)
+        # It bears on its rim, and more on one side than the other. The middle is thin, and whole patches of it never touched.
+        bears = step(-0.9, 0.5, np.cos(ang - lean * 2.2) + rng.uniform(0.0, 0.8)); pad *= (0.66 + 0.34 * step(size * 0.45, size * 1.0, r)) * (0.62 + 0.38 * bears); pad *= 0.40 + 0.60 * step(0.30, 0.44, blot * 0.55 + fine * 0.45 + 0.10 * bears)
+        # Dry cracks in the sole, as of old leather: the borders between cells of no two sizes.
+        seeds = rng.uniform(-1.25, 1.25, (26, 2)) * size; off = np.sort(np.stack([np.hypot(u + warp * 1.6 + (fine - 0.5) * 0.010 - a, v - warp * 1.4 + (fine - 0.5) * 0.008 - b) for a, b in seeds]), axis=0); cracks = off[1] - off[0]; pad *= 0.30 + 0.70 * step(0.0008, 0.0042, cracks + (fine - 0.5) * 0.002)
+        for a in np.array([-0.86, -0.30, 0.27, 0.80]) + rng.normal(0, 0.05, 4):
+            # A nail is no toe: a low blunt edge at the front of the sole, that leaves a short crescent just before it, or nothing.
+            if rng.random() < 0.18: continue
+            tx, ty = np.sin(a) * size * 1.04, -np.cos(a) * size * 1.13; cu = (u - tx) * np.cos(a) + (v - ty) * np.sin(a); cv = -(u - tx) * np.sin(a) + (v - ty) * np.cos(a) + cu * cu * 16
+            pad = np.maximum(pad, (1 - step(0.0125, 0.0165, np.abs(cu) + warp * 0.3)) * (1 - step(0.0030, 0.0058, np.abs(cv))) * rng.uniform(0.45, 0.95))
         # Where it pushed off, a little is dragged after.
         comb = noise(rng, (1, w * 2), 7, 3)[0]; grain = comb[np.clip(((u + 0.5) * DOTS).astype(int), 0, w * 2 - 1)] * 0.7 + noise(rng, (h, w), 20, 3) * 0.3
-        drag = (1 - step(size * 0.55, size * 0.95, np.abs(u + warp))) * step(0.0, 0.02, v - size * 0.6) * (1 - step(size * 1.1, size * 2.6, v)) * step(0.46, 0.66, grain)
-        film = np.maximum(film, np.maximum(pad * full, drag * 0.55 * full))
+        slip = rng.choice([1.3, 1.6, 2.1, 3.0]); drag = (1 - step(size * 0.55, size * 1.0, np.abs(u + warp * 1.5 + 0.10 * (v - size) * lean))) * step(0.0, 0.02, v - size * 0.6) * (1 - step(size * 1.0, size * slip, v + warp * 3)) * step(0.44, 0.68, grain)
+        film = np.maximum(film, np.maximum(pad * full, drag * 0.75 * full))
     for _ in range(26):
         dx, dy, dr = rng.normal(0, 0.15), rng.uniform(-0.46, 0.46), abs(rng.normal(0, 0.0035)) + 0.0022; film = np.maximum(film, (1 - step(dr * 0.8, dr * 1.15, np.hypot(x - dx, (y - dy) * 0.8))) * 0.9)
-    film *= 0.45 + 0.55 * step(0.30, 0.52, blot * 0.6 + fine * 0.4)
+    film *= 0.66 + 0.34 * step(0.30, 0.52, blot * 0.6 + fine * 0.4)
     edge = np.minimum(np.minimum(x + WIDE / 2, WIDE / 2 - x), np.minimum(y + LONG / 2, LONG / 2 - y)); film *= step(0.0, 0.015, edge)
-    soil = noise(rng, (h, w), 14); out = np.zeros((h, w, 4)); out[..., 0] = 0.155 + 0.05 * soil; out[..., 1] = 0.140 + 0.04 * soil; out[..., 2] = 0.118 + 0.03 * soil; out[..., 3] = film * 0.80
+    soil = noise(rng, (h, w), 14); out = np.zeros((h, w, 4)); out[..., 0] = 0.090 + 0.05 * soil; out[..., 1] = 0.082 + 0.04 * soil; out[..., 2] = 0.070 + 0.03 * soil; out[..., 3] = film * 0.94
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
 
 
 if __name__ == "__main__":
-    for k in range(2): stride(11 + k).save(OUT / f"print_{k}.png", optimize=True)
+    for k in range(4): stride(11 + k).save(OUT / f"print_{k}.png", optimize=True)
     # Shade, roughness, metal: a film of water is all one.
     Image.new("RGB", (16, 16), (255, 18, 0)).save(OUT / "print_film.png")

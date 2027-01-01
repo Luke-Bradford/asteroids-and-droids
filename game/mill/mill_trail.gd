@@ -8,6 +8,8 @@ extends Node3D
 const LASTS := 720.0
 const DRIES := 90.0
 ## One picture of prints is a stride long.
+## How many strides are drawn, tools/prints.py.
+const PRINTS := 4
 const STRIDE := 1.0
 const WIDE := 0.64
 ## How far it has to have gone for another place on its way, and how many there may be.
@@ -153,8 +155,8 @@ func _lay(age: float) -> void:
 
 
 func _print(w: Dictionary) -> Decal:
-	if _wet.is_empty(): _wet.assign([load("res://mill/print_0.png"), load("res://mill/print_1.png")]); _film = load("res://mill/print_film.png")
-	var d := Decal.new(); d.texture_albedo = _wet[w.n % 2]; d.texture_orm = _film; d.size = Vector3(WIDE, 0.4, STRIDE); d.normal_fade = 0.6; d.upper_fade = 0.3; d.lower_fade = 0.3; d.cull_mask = 1 | Hall.UNDERFOOT; d.modulate.a = 0.0
+	if _wet.is_empty(): _wet.assign(range(PRINTS).map(func(k: int) -> Texture2D: return load("res://mill/print_%d.png" % k))); _film = load("res://mill/print_film.png")
+	var d := Decal.new(); d.texture_albedo = _wet[w.n * 7 % PRINTS if w.n % 8 < 4 else (w.n * 3 + 1) % PRINTS]; d.texture_orm = _film; d.size = Vector3(WIDE, 0.4, STRIDE); d.normal_fade = 0.6; d.upper_fade = 0.3; d.lower_fade = 0.3; d.cull_mask = 1 | Hall.UNDERFOOT; d.modulate.a = 0.0
 	d.distance_fade_enabled = true; d.distance_fade_begin = 20.0; d.distance_fade_length = 6.0; d.basis = Basis.looking_at(w.way); d.position = w.at; add_child(d); return d
 
 
