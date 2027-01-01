@@ -14,6 +14,8 @@ func _initialize() -> void:
 	if part in ["", "cabin"]: await _cabin()
 	if part in ["", "words"]: await _words_for_it()
 	if part in ["", "body"]: await _body()
+	if part in ["", "shrug"]: await _shrug()
+	if part in ["", "shelf"]: await _shelf()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -103,6 +105,24 @@ func _body() -> void:
 	g.sim.shape = "climber"; g._become("climber"); await idle(1.6); check(g.first_sight.on() and g.camera.position.distance_to(eye) < 0.1, "seen by what made it"); check(g.climb.model.head.visible and not g.arms.visible, "all of it, and no hands in the way")
 	check(await until(func() -> bool: return not g.first_sight.on(), 6.0), "and that ends by itself"); await idle(0.4); check(g.camera.position.distance_to(g.body.position) < 1.0 and not g.climb.model.head.visible and g.camera.fov == 72.0, "one is in it")
 	g.sim.shape = "walker"; g._become("walker"); await idle(1.4); check(g.first_sight.on(), "and back"); key(KEY_W, true); await idle(0.5); key(KEY_W, false); check(not g.first_sight.on() and g.arms.visible and g.camera.position.distance_to(g.body.position) < 1.8, "whoever wants to be off is off")
+
+
+## A shelf as high as a hand is stepped up on to. The world does not turn over on the way, and a wall is still a wall to climb.
+func _shelf() -> void:
+	_lit(); g.sim.shape = "climber"; g._be("climber"); g.dread.wait = 9999.0
+	for where: Array in [["printer", Vector3(0.1, 0.05, 3.4)], ["printer", Vector3(0.9, 0.05, 3.2)], ["printer", Vector3(-0.8, 0.05, 3.4)]]:
+		await put(MillMap.place(where[0], where[1])); g.yaw = MillMap.MACHINES[where[0]].yaw * PI / 180.0; g.pitch = -0.1; await idle(0.5); var least := 1.0; var most := 0.0; var took := 0.0; key(KEY_W, true)
+		while took < 2.4 and (took < 1.4): await frames(1); took += 1.0 / 60.0; least = minf(least, g.climb._seen.y.y); most = maxf(most, g.body.position.y)
+		key(KEY_W, false); await idle(0.4); check(g.body.position.y > 0.6 and g.climb.frame.y.y > 0.9, "on the shelf at %s" % g.body.position.snapped(Vector3.ONE * 0.01)); check(least > 0.6, "and the right way up all the way: %.2f" % least)
+	await put(Vector3(16.6, 0.05, 60.0)); g.yaw = -PI / 2.0; g.pitch = 0.0; await idle(0.5); key(KEY_W, true); await idle(2.2); key(KEY_W, false); check(g.climb.frame.y.y < 0.3 and g.body.position.y > 1.0, "a wall is climbed: %s" % g.body.position.snapped(Vector3.ONE * 0.01))
+
+
+## What holds H-4 down is what it could not lift. Scrap left lying on it is thrown off.
+func _shrug() -> void:
+	for t: MillItem in g.yard.lengths(): t.loose(); t.position = Vector3(-4.0, 0.6, 62.0 + t.id % 5)
+	var at := g.hauler.position; var heavy := g.sim.add("JunkMotor", at + Vector3(0, 1.9, -0.6)); g._embody(heavy); var t: MillItem = g.things[heavy]; t.mass = 90.0; await idle(2.0)
+	await idle(1.5); check(not g.sim.flags.has("hauler") and g.yard.weighs_on_hauler().size() == 1, "90 kg holds it")
+	t.mass = 33.0; check(await until(func() -> bool: return g.sim.flags.has("hauler"), 3.0), "33 kg does not"); await idle(4.0); check(g.hauler.awake, "it is up"); var far := t.position.distance_to(at); check(t.position.y < 2.6 and t.position.y > -0.3 and far < 7.0, "and that fell off it: %.1f m, %s" % [far, t.position.snapped(Vector3.ONE * 0.1)])
 
 
 ## What is cut up falls into its own pieces, and none of it is lost on the way.

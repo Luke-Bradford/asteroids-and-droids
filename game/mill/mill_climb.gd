@@ -16,6 +16,9 @@ const STEP_AT := 0.24
 const STEPS := 0.13
 ## How far it edges back from a drop beside it, for each metre along.
 const KEEPS := 0.35
+## The highest it steps up on to, and how near whatever is in the way below has to be.
+const REACH := 1.05
+const BLOCKED := 0.95
 
 var body: CharacterBody3D
 var ball := CollisionShape3D.new()
@@ -39,6 +42,11 @@ var _built := false
 ## Only the way of moving, with no body of S-6 to show for it.
 var plain := false
 static var _clung := false
+## Steps up on to what is no higher than it can reach, in place of going round the edge of it.
+var strides := false
+## Where the top of that is, and how long it has been at it. Nothing while it is not.
+var _top := Vector3.INF
+var _striding := 0.0
 ## How hard things fall where it is, beside inside the ship.
 var pull := 1.0
 ## Where whoever it is looks.
@@ -52,7 +60,7 @@ func setup(b: CharacterBody3D) -> void:
 ## Be it, or stop. The feet start where they find themselves.
 func be(on: bool) -> void:
 	if on and not _built and not plain: _built = true; model.build(); model.own_view(true); model.wake(true); for k in ClimberModel.LEGS: _feet.append({"at": Vector3.ZERO, "up": Vector3.UP, "from": Vector3.ZERO, "from_up": Vector3.UP, "to": Vector3.ZERO, "to_up": Vector3.UP, "t": 1.0})
-	visible = on and not plain; ball.set_deferred("disabled", not on); frame = Basis.IDENTITY; _seen = frame; _was = frame; grips = false; _lost = 9.0; _free = 0.0
+	visible = on and not plain; ball.set_deferred("disabled", not on); frame = Basis.IDENTITY; _seen = frame; _was = frame; grips = false; _lost = 9.0; _free = 0.0; _top = Vector3.INF; _striding = 0.0
 	if _built: coat(_coated)
 	if on: for k in _feet.size(): _plant(k, body.position + model.rest(k), Vector3.UP, true)
 
@@ -91,7 +99,9 @@ func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: floa
 	var up := frame.y; var look := frame * Basis(Vector3.UP, yaw); var want := (look * Vector3(go.x, 0, go.y)) * (HURRY if hurry else PACE) * slow; _free -= dt; landed = 0.0
 	if want.length() > 0.05: _way = want.normalized()
 	if not grips: return _fall(want, yaw, dt)
-	if hop: grips = false; _free = 0.22 if pull > 0.05 else 0.6; _lost = 0.0; body.velocity = up * 3.4 + want * 0.9 if pull > 0.05 else (aim + up * maxf(0.0, 0.12 - aim.dot(up))).normalized() * MillFloat.PUSH + want * 0.5; return yaw
+	if hop: _top = Vector3.INF; _striding = 0.0; grips = false; _free = 0.22 if pull > 0.05 else 0.6; _lost = 0.0; body.velocity = up * 3.4 + want * 0.9 if pull > 0.05 else (aim + up * maxf(0.0, 0.12 - aim.dot(up))).normalized() * MillFloat.PUSH + want * 0.5; return yaw
+	if strides and not _top.is_finite() and up.y > 0.85 and want.length() > 0.05: _top = _shelf_ahead(up)
+	if _top.is_finite(): return _stride(up, maxf(want.length(), PACE), yaw, dt)
 	var c := body.position + up * HIGH; var aim := Vector3.ZERO; var gap := 0.0; var found := 0; var side := up.cross(_way).normalized()
 	# What is underneath, felt in five places so that a rivet is not a hill. Air on one side only: keep to the other.
 	var keep := 0.0
@@ -122,6 +132,30 @@ func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: floa
 	else: _stall = maxf(0.0, _stall - dt * 2.0)
 	if _stall > 0.16: _stall = 0.0; _lifts = 0.34
 	yaw = _lean(aim, 1.0 - exp(-dt * 9.0), yaw); body.position = c - frame.y * HIGH; body.velocity = moved / dt; _set_ball(); return yaw
+
+
+## A flat top close ahead with room to stand on it, where there is no going on below it. INF if there is none.
+func _shelf_ahead(up: Vector3) -> Vector3:
+	var c := body.position + up * HIGH; var way := (_way - up * _way.dot(up)).normalized()
+	if way.length_squared() < 0.5 or _ray(c, c + way * BLOCKED).is_empty(): return Vector3.INF
+	for off: float in [0.28, 0.42]:
+		var over := c + way * off + up * (REACH - HIGH + 0.3); var h := _ray(over, over - up * (REACH + 0.1)); if h.is_empty(): continue
+		var high := ((h.position as Vector3) - body.position).dot(up)
+		if high < 0.20 or high > REACH or (h.normal as Vector3).dot(up) < 0.85: continue
+		# Straight up from here, across, and a little further on: all of it clear, and something there to stand on.
+		var lift := c + up * (high + 0.10); var on := lift + way * (off + 0.22)
+		if _ray(c, lift + up * ROUND).is_empty() and _ray(lift, on + way * ROUND).is_empty() and not _ray(on, on - up * (HIGH + 0.25)).is_empty(): return body.position + up * high + way * (off + 0.22)
+	return Vector3.INF
+
+
+## Up, and on to it, with the feet under it all the way.
+func _stride(up: Vector3, pace: float, yaw: float, dt: float) -> float:
+	var was := body.position; var to := _top - was; var high := to.dot(up); var along := to - up * high; _striding += dt; var by := Vector3.ZERO
+	if high > -0.06: by = up * minf(pace * dt, high + 0.08)
+	if high < 0.10: by += along.limit_length(pace * 0.8 * dt)
+	_shift(by); body.velocity = (body.position - was) / dt; _set_ball(); _lost = 0.0; _stall = 0.0
+	if (high < 0.10 and along.length() < 0.05) or _striding > 1.2: _top = Vector3.INF; _striding = 0.0
+	return yaw
 
 
 func _fall(want: Vector3, yaw: float, dt: float) -> float:

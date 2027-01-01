@@ -6,6 +6,8 @@ const JET := 7.0
 ## Nothing may be in this space over H-4 for it to get up: size, and its middle from where it stands.
 const KEEP := Vector3(1.75, 2.5, 3.1)
 const KEEP_AT := Vector3(0, 1.62, 0.1)
+## All that may lie on H-4 (kg) and not hold it down.
+const SHRUGS := 60.0
 
 var game: MillGame
 var sim: MillSim
@@ -154,4 +156,7 @@ func _over_hauler(dt: float) -> void:
 func weighs_on_hauler() -> Array[MillItem]:
 	var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = KEEP; q.shape = b; q.transform = game.hauler.global_transform * Transform3D(Basis.IDENTITY, KEEP_AT); q.collision_mask = 2; var out: Array[MillItem] = []
 	for h in get_world_3d().direct_space_state.intersect_shape(q, 16): if h.collider is MillItem and h.collider not in out: out.append(h.collider)
+	# Scrap and ends it can lift off itself. What it cannot is what has to be cut.
+	var all := 0.0; for t in out: all += t.mass
+	if all < SHRUGS: out.clear()
 	return out
