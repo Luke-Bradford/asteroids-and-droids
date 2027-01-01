@@ -425,8 +425,10 @@ func _holds() -> void:
 
 ## Solid out to the face of the plates, and dark behind them, where no sun comes between. What is seen of it ends short of the hull line:
 ## the plates begin there.
+## They go far up past her gunwale, where nothing is to be seen: nobody gets over her, but the sun does.
+var unseen: Array[RID] = []
 func _backing(box: AABB) -> void:
-	MillSolid.box(_outside, box.size, box.get_center()); var seen := box.intersection(SIDE); if not seen.has_volume(): return
+	unseen.append(MillSolid.box(_outside, box.size, box.get_center()).get_rid()); var seen := box.intersection(SIDE); if not seen.has_volume(): return
 	var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(0.24, seen.size.y, seen.size.z); m.mesh = x; m.position = Vector3(OUT_X - 0.13, seen.get_center().y, seen.get_center().z); m.material_override = Hall.paint("iron", false, 0.6); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; _near.add_child(m)
 
 

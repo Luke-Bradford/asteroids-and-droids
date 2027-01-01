@@ -1505,7 +1505,7 @@ var _echo_far := 2.0
 ## Whether the sun is on a place: asked of what is solid.
 func _sun_at(p: Vector3) -> bool:
 	if parasol.here(): return sim.parasol.glare.falls(p - parasol.position) > 0.5
-	return _bare > 0.0 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + sun.global_basis.z * 400.0, 1, [body.get_rid()])).is_empty()
+	return _bare > 0.0 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + sun.global_basis.z * 400.0, 1, rock.unseen + [body.get_rid()])).is_empty()
 
 
 ## Whether it is on what a lamp is pointed at.
@@ -1608,6 +1608,7 @@ func _reach(dt: float) -> void:
 	if floats.on >= 0.0 and winding < 0: var on := floats.hands(); left = into * on[0]; right = into * on[1]
 	var held: Node3D = things[carrying] if carrying >= 0 and floats.on < 0.0 else ((ropes[holding[0]] as MillRope).plugs[holding[1]] if not holding.is_empty() else null)
 	sim.story.lamp = vigil.lit(); arms.hushed = sim.story.may_come(sim) and body.position.z > MillView.CREW
+	arms.by = _tow if _tow != null else Vector3.INF; arms.sunned(maxf(_sunned * _bare, _crew * 0.5 * float(_glare > 0.0 and _crew >= 0.5)))
 	arms.follow(left, right, clampf(Vector2(body.velocity.x, body.velocity.z).length() / 5.0, 0, 1), dt, held)
 
 
