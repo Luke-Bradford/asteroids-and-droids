@@ -87,6 +87,8 @@ static func _lasts(said: String) -> float:
 ## Grey where there is no window: then only what is heard tells how it goes.
 func _picture() -> Image: return Image.create_empty(SMALL.x, SMALL.y, false, Image.FORMAT_RGB8) if DisplayServer.get_name() == "headless" else root.get_texture().get_image()
 func _answer() -> void:
+	# Should it break down, they can go on from here: AAD_SAVE=<folder>/last.save
+	if _role != "guest": g.keep(); var f := FileAccess.open(_at.path_join("last.save"), FileAccess.WRITE); f.store_string(JSON.stringify(g.sim.save())); f.close()
 	paused = true; Engine.max_fps = 8; _picture().save_png(_at.path_join("%03d.png" % _n))
 	if _way.size() > 1:
 		var wide := 3; var sheet := Image.create_empty(SMALL.x * wide, SMALL.y * ceili(_way.size() / float(wide)), false, Image.FORMAT_RGB8)

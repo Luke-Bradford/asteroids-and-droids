@@ -907,7 +907,7 @@ func aim() -> Array[String]:
 		if lacks("hall") == "": return ["Light the hall", "Its panel is whole again. " + ("It is switched off." if live("hall") else "No power comes to it.")]
 		var made := items.values().any(func(i: Dictionary) -> bool: return i.kind == lacks("hall") and i.where != "gone" and not (i.where == "world" and (i.at as Vector3).z > 94.0))
 		return ["Light the hall", "You have what its panel lacks. HALL LIGHTS, it says on it, a few steps past the printer." if made else "Something is missing from its panel, past the printer. The ship can make what it has the stuff for."]
-	if not armed and not flags.has("commons"): return ["Find your cutter", "Something has it, over on the dark side. The ship could make you another."]
+	if not armed and not flags.has("commons"): return ["Find your cutter", "Something has it, over on the dark side, and it is still calling. The ship could make you another."]
 	if not flags.has("hauler") and not flags.has("mill"): return ["Something is alive under the wreck", "Nothing may lie on it. How is your own affair." if shape == "climber" or flags.has("climber") or items.values().all(func(i: Dictionary) -> bool: return i.kind != "Husk" or i.where == "gone") else "It was not the only one here. The other was built to climb, and the ship can learn a shape."]
 	if not flags.has("mill"):
 		if tripped: return ["Start Mill 1", "The generator was asked for more than it had."]

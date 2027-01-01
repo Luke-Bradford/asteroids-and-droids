@@ -53,7 +53,8 @@ var panes := MillPanes.new()
 var cabin := MillCabin.new()
 var first_sight := MillFirstSight.new()
 var settings := Settings.load_or_new()
-var sandbox := OS.has_environment("AAD_SANDBOX")
+## Nobody is playing: what is done here is never kept, and no save is looked for. So it is for whatever a script runs, asked or not: a test must never write over somebody's game.
+var sandbox := OS.has_environment("AAD_SANDBOX") or Engine.get_main_loop().get_script() != null
 var body := CharacterBody3D.new()
 var camera := Camera3D.new()
 ## The droid's own lamp: how bright a metre off where there is no other light, and where there is. Its beam is brightest in the middle and

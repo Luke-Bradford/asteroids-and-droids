@@ -9,6 +9,9 @@ const NEST := Vector3(14.7, 0.0, 69.6)
 const REST := Vector2(260, 560)
 ## It breathes, so it only ever comes for those who are in the works: not out on the hull, and not where else the ship has gone.
 const GOES := AABB(Vector3(-22, -3, -6), Vector3(43, 30, 104))
+## What it took was part of a droid, and that calls for its body from wherever it lies: by what sound, and how often in seconds. Who has lost it can go by ear.
+const CALLS := "ping"
+const EVERY := 5.0
 ## How long the hall must have been dark before it dares.
 const DARES := 80.0
 const FLEES := 1.7
@@ -77,7 +80,7 @@ func step(dt: float) -> void:
 	# Nothing at all until the hall has once been lit: first the ship is empty, and only then is it not.
 	if not sim.flags.has("hall"): return
 	if not _solid: _solid = true; MillClimb.make_solid(game.view.hall); return
-	dark_for = 0.0 if sim.working("hall") else dark_for + dt; _gives_back(dt)
+	dark_for = 0.0 if sim.working("hall") else dark_for + dt; _gives_back(dt); _calls(dt)
 	var near := game.folk().filter(func(f: Dictionary) -> bool: return GOES.has_point(f.at)); if act == "" and (near.is_empty() or sim.sleep.asleep): return
 	if act == "": _on = near[0].k if near.size() < 2 or fmod(wait, 40.0) < 20.0 else near[1].k; _choose(dt); return
 	_since += dt; if over: model.look_at_point(_prey().eye.origin); model.still(true); model.move(_still_at, dt, _ground); return
@@ -85,6 +88,14 @@ func step(dt: float) -> void:
 		"steps": _overhead()
 		"glimpse": _watch(dt)
 		"gone": _flee(dt)
+
+
+var _silent := 0.0
+func _calls(dt: float) -> void:
+	if game.folk().all(func(f: Dictionary) -> bool: return sim.bodies[f.k].armed): _silent = 0.0; return
+	_silent += dt; if _silent < EVERY: return
+	_silent = 0.0
+	for id: int in game.things: if sim.items[id].kind == "PartArm" and sim.items[id].where == "world": game.air.at(CALLS, (game.things[id] as Node3D).position, 0.5, 1.5, 18.0); return
 
 
 ## Whoever it is after: where they are and what they see. Whoever plays here, if the other has gone.

@@ -248,7 +248,21 @@ func _breath() -> void:
 	print("-- where it does not go"); var s := g.sim; s.flags.hall = true; await idle(0.5); check(s.armed, "a cutter to lose")
 	for at: Vector3 in [Vector3(22.6, 0.05, 44.2), Vector3(24.5, 0.05, 90.0), MillKettle.AT + Vector3(-9.0, 1.0, 0)]:
 		await put(at); g.dread.act = ""; g.dread.wait = 10.0; g.dread.dark_for = 999.0; await idle(4.5); check(s.armed and g.dread.act != "steal", "not at %s" % at); s.bodies[s.acting].armed = true
-	await put(Vector3(-9.6, 0.05, 40.0)); g.dread.act = ""; g.dread._sated = 0.0; g.dread.wait = 10.0; g.dread.dark_for = 999.0; check(await until(func() -> bool: return not s.armed, 8.0), "but in the hall it does")
+	g.dread.dark_for = 0.0; await put(Vector3(-9.6, 0.05, 40.0)); g.dread._sated = 0.0; g.dread.wait = 10.0; g.dread.dark_for = 999.0; check(await until(func() -> bool: return not s.armed, 8.0), "but in the hall it does")
+	# What it took is a part of somebody, and goes on calling for them from wherever it lies, until it is on again.
+	await until(func() -> bool: return g.dread.act == "", 15.0)
+	var from := await _calls_from(MillDread.EVERY * 2.2)
+	check(from.size() >= 2 and from.all(func(p: Vector3) -> bool: return p.distance_to(MillDread.NEST) < 3.0), "it calls from where it lies: %s" % [from])
+	s.bodies[s.acting].armed = true; from = await _calls_from(MillDread.EVERY * 1.5); check(from.is_empty(), "and is quiet once nobody is without")
+
+
+func _calls_from(seconds: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []; var was := false; var t := 0.0
+	while t < seconds:
+		await physics_frame; t += 1.0 / 60.0; var on := g.air._pool.filter(func(p: AudioStreamPlayer3D) -> bool: return p.playing and p.stream.resource_path.ends_with(MillDread.CALLS + ".wav"))
+		if not on.is_empty() and not was: out.append(on[0].position)
+		was = not on.is_empty()
+	return out
 
 
 ## What lay on a lid that the torch burns through comes down, and does not hang asleep where the lid was.
