@@ -1592,6 +1592,7 @@ func _reach(dt: float) -> void:
 	if floats.on >= 0.0 and winding < 0: var on := floats.hands(); left = into * on[0]; right = into * on[1]
 	var held: Node3D = things[carrying] if carrying >= 0 and floats.on < 0.0 else ((ropes[holding[0]] as MillRope).plugs[holding[1]] if not holding.is_empty() else null)
 	sim.story.lamp = vigil.lit(); arms.hushed = sim.story.may_come(sim) and body.position.z > MillView.CREW
+	arms.by = _tow if _tow != null else Vector3.INF
 	arms.follow(left, right, clampf(Vector2(body.velocity.x, body.velocity.z).length() / 5.0, 0, 1), dt, held)
 
 
