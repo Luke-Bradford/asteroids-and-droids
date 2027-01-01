@@ -652,7 +652,7 @@ func _host_23() -> void:
 func _guest_23() -> void:
 	await _aboard(true, false); await hear("in"); var s := g.sim; await idle(1.0); check(g.body.position.y < 1.0 and g.body.is_on_floor(), "on its feet below: %s" % g.body.position); check(s.aim()[0] == "Start the generator", s.aim()[0]); check(g.lamp.visible, "with its lamp lit"); _still("wakes")
 	var c := near_item("Canister"); check(c >= 0 and (g.things[c] as MillItem).position.distance_to(g.body.position) < 6.0, "a canister close by"); await steer((g.things[c] as MillItem).position + Vector3(-1.2, 0, -0.3), 0.4); check(await take(c), "in hand")
-	await put(MillMap.place("pilot", Vector3(0.7, 0.05, 1.3))); check(await machine("pilot", Vector3(0.70, 1.15, -0.45), Vector3(0.7, 0, 1.0)), "the pilot"); await tap(KEY_E); await idle(0.6); await tap(KEY_E); await idle(0.8); check(s.gives("pilot") > 0.0, "and it lives"); _still("lives"); check(s.aim()[0] == "Get some light", s.aim()[0]); tell("fed")
+	await put(MillMap.place("pilot", Vector3(0.7, 0.05, 1.3))); check(await machine("pilot", Vector3(0.70, 1.15, -0.45), Vector3(0.7, 0, 1.0)), "the pilot"); await tap(KEY_E); await idle(0.6); await tap(KEY_E); await idle(0.8); check(s.gives("pilot") > 0.0, "and it lives"); _still("lives"); check(s.aim()[0] == "Light the balcony", s.aim()[0]); tell("fed")
 	await hear("light"); await idle(0.6); check(s.flags.has("balcony"), "the lamps above come on"); await face(Vector3(-6.0, 9.2, 5.0)); _still("above"); for k in 3: await tap(KEY_T); await idle(0.4)
 	check(g.settings.knocked, "the key is found"); tell("knocked"); await _same("first"); await hear("done"); tell("away")
 
