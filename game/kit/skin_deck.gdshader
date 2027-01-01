@@ -192,7 +192,10 @@ void fragment() {
 		// Thin along its edge, where the deck is seen brown through it; and dust has come down on it, in rafts that drift together.
 		float deep = smoothstep(-0.01, 0.075, off_edge + 0.02 * (near.b - 0.27)); float raft = smoothstep(0.52, 0.74, cloud(p * 1.7 + 9.0) + 0.30 * (near.b - 0.27)) * deep;
 		vec3 oil = mix(col * vec3(0.62, 0.52, 0.40), vec3(0.0075, 0.0066, 0.0058), deep); oil += DUST * raft * (0.02 + 0.05 * smoothstep(0.20, 0.75, near.b * 0.7 + fine.b * 0.3));
-		col = mix(col, oil, wet); r = mix(r, 0.05 + 0.09 * raft, wet); me *= 1.0 - wet; relief *= 1.0 - wet; bared *= 1.0 - wet; lean_ = mix(lean_, -in_way * 0.20 * rim, wet); gloss = mix(gloss, 1.0, wet); open = mix(open, 1.0, wet); pool = wet;
+		// A hundred years in the open: it has dried to a brown skin from its edge inward, and dust has stuck in that while it was soft. Only where it is deepest
+		// is it still wet.
+		float dried = 1.0 - smoothstep(0.020, 0.150, off_edge + 0.09 * (cloud(p * 2.6 + 4.0) - 0.5) + 0.02 * (near.b - 0.27)); oil = mix(oil, vec3(0.0135, 0.0108, 0.0085) + DUST * (0.010 + 0.045 * smoothstep(0.25, 0.60, near.b * 0.4 + fine.b * 0.6)), dried * 0.9);
+		col = mix(col, oil, wet); r = mix(r, mix(0.06 + 0.09 * raft, 0.42 + 0.20 * fine.b, dried), wet); me *= 1.0 - wet; relief *= 1.0 - wet; bared *= 1.0 - wet; lean_ = mix(lean_, -in_way * 0.20 * rim, wet); gloss = mix(gloss, 1.0 - 0.75 * dried, wet); open = mix(open, 1.0, wet); pool = wet;
 	}
 	// Burnt: straw, then blue, then black scale where the flame stood.
 	float hot = t.a + (fine.b - 0.35) * 0.18 * step(0.01, t.a); vec3 fired = mix(vec3(0.074, 0.052, 0.034), vec3(0.030, 0.034, 0.042), smoothstep(0.30, 0.55, hot)); fired = mix(fired, vec3(0.012, 0.011, 0.011), smoothstep(0.60, 0.85, hot));
