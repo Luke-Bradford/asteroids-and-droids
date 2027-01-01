@@ -180,6 +180,14 @@ def switched(p, x, y, z, s, up_to, seed):
     mark(p, w @ at(0.0, -0.085, 0.1485), "switch", 0.07)
     line = [w @ Vector((-s * SIDEWAYS, 0.18, 0.050)), w @ Vector((-s * SIDEWAYS, up_to - y, 0.050))]
     p.tube("mill_pipe", line[0], line[1], 0.0165, 12)
+    # At its head a small cast box on the web, and out of that the lead goes across into the rubber that the other cables go through her by.
+    head = w @ at(-s * SIDEWAYS, up_to - y + 0.040, 0.0)
+    shell(p, "cast_dark", head @ at(0, 0, 0.040), (0.095, 0.110, 0.080), 0.010, 0.004)
+    for v in (-0.042, 0.042):
+        stub(p, head @ at(0.034, v, 0.080, 0, FACE), 0.005)
+    near = head.translation
+    into = Vector((4.0 - 0.026 * (1 if x > 0 else -1), 7.43, 0.56))
+    p.pipe("cable", [near + Vector((s * 0.045, 0.0, -0.040)), near + Vector((s * 0.050, 0.010, -0.16)), Vector((near.x + s * 0.060, 7.40, 0.66)), into], 0.0085, 0.06, 8)
     p.lathe("cast_dark", w @ at(-s * SIDEWAYS, 0.178, 0.050), [(0.026, 0), (0.026, 0.030), (0.019, 0.036), (0.017, 0.050)], 12)
     for i in range(8):  # where it goes through a flat across the web, a collar
         v = 1.4 + 2.4 * i
