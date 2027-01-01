@@ -497,10 +497,11 @@ def bank(name="ColdBank", hurt=False):
     return lean(p)
 
 
-def leaf(name="GreatLeaf", whole=True, covers=(), snapped=(), slid=None):
+def leaf(name="GreatLeaf", whole=True, covers=(), snapped=(), slid=None, meets=False):
     """Half of one of the great leaves, ten metres by ten. `whole`: or something came through it, and a corner of its skin went with that. `covers`: the half that lies
     outermost when they are folded has pale plates over it, four by four, against stones. These are the ones that are left, and `snapped` those that
-    broke across: which, and the one beside it that the piece still holds to. `slid`: those that hang askew, and by how many degrees. Hinged along its edge at z 0, and going along +z. A thin black skin on veins: the warm
+    broke across: which, and the one beside it that the piece still holds to. `slid`: those that hang askew, and by how many degrees. `meets`: the warm lines are
+    led on into a union on the rim, as they are on her outside (kettle_out.py). Hinged along its edge at z 0, and going along +z. A thin black skin on veins: the warm
     line comes in fat at the root and parts, and parts again, and is hair-fine by the rim. Nothing in it is square but the hinge."""
     p, r = Piece(name), random.Random(23)
     size = 10.0
@@ -545,9 +546,20 @@ def leaf(name="GreatLeaf", whole=True, covers=(), snapped=(), slid=None):
             off.append((x, z, a))
         if len(pts) < 3:
             return
+        fat = wide > 0.03
+        if fat and meets:
+            (x1, _, z1), (x2, _, z2) = pts[-3], pts[-2]
+            run = min(0.08, max(-0.08, (x2 - x1) / (z2 - z1)))  # straight on, as it was going
+            x = x2 + run * (9.5 - z2)
+            over = max(0.0, abs(x) - 3.9)  # past there the rim comes down to the corner
+            top, turn = 9.90 - over * 0.385, math.copysign(21.0, x) if over else 0.0
+            pts[-1] = (x2 + run * (top - 0.9 - z2), 0, top - 0.9)
+            pts.append((x2 + run * (top - 0.16 - z2), 0, top - 0.16))
+            p.lathe("steel", at(x2 + run * (top - 0.30 - z2), 0, top - 0.30, math.degrees(run), 90), [(0, -0.14), (0.052, -0.14), (0.052, -0.05), (0.080, -0.04), (0.080, 0.05), (0.060, 0.06), (0.060, 0.22), (0, 0.22)], 12)
+            p.lathe("steel", at(x, 0, top, turn, 0, 90), [(0.097, -0.11), (0.110, -0.10), (0.110, 0.10), (0.097, 0.11)], 14)
         for k in range(len(pts) - 1):  # thinner as it goes
             u = k / (len(pts) - 1)
-            p.pipe("copper" if wide > 0.03 else "steel", pts[k:k + 2], max(0.009, wide * (1 - 0.6 * u)), None, 8)
+            p.pipe("copper" if fat else "steel", pts[k:k + 2], max(0.009, wide * (1 - 0.6 * u)), None, 8 if fat or not meets else 5)
         if left:
             for k, (x, z, a) in enumerate(off[:-1]):
                 s = 1 if k % 2 else -1

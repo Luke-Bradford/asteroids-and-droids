@@ -41,17 +41,6 @@ const vec3 SUNWARD = vec3(-0.225, 0.614, 0.757);
 const vec4 RAILS = vec4(2.80, -13.905, -19.245, 0.018); // the two along her way: how high, the z of each, and how much of the sun each kept off, metres; from x 5.4 to 33.6
 float dice3(vec3 c) { return fract(sin(dot(c, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float dice2(vec2 c) { return dice3(vec3(c, 1.7)); }
-// And how foil does, that somebody crushed on to a wall: in flats, with an edge between each and the next.
-vec2 crushed(vec2 q, float px) {
-	vec2 lean = vec2(0.0);
-	for (int k = 0; k < 2; k++) {
-		float wide = k == 0 ? 0.31 : 0.105; float keep = smoothstep(wide * 0.6, wide * 0.15, px); if (keep <= 0.0) continue;
-		vec2 u = q / wide + float(k) * 7.7; vec2 c = floor(u); float one = 9.0; float two = 9.0; vec2 first = vec2(0.0); vec2 next = vec2(0.0);
-		for (int i = 0; i < 9; i++) { vec2 e = c + vec2(float(i % 3), float(i / 3)) - 1.0; vec2 to = u - e - vec2(dice2(e), dice2(e + 31.7)); float d = dot(to, to) * mix(0.6, 1.6, dice2(e + 5.1)); if (d < one) { two = one; next = first; one = d; first = e; } else if (d < two) { two = d; next = e; } }
-		vec2 mine = vec2(dice2(first + 3.3), dice2(first + 8.8)) - 0.5; vec2 its = vec2(dice2(next + 3.3), dice2(next + 8.8)) - 0.5; lean += mix(mine, its, 0.5 * smoothstep(0.16, 0.0, two - one)) * (k == 0 ? 0.24 : 0.10) * keep;
-	}
-	return lean;
-}
 // How cloth lies that is stitched to what is under it. Which way it leans, along its sheet and across, at `q`; and in `told`: how far off a seam, how far off
 // the seam that crosses there, how much of a seam that bit is, and how far off the tie at the nearest corner. `px`: how many metres a dot of the picture is there.
 vec2 quilted(vec2 q, float lot, float px, out vec4 told) {
@@ -61,7 +50,13 @@ vec2 quilted(vec2 q, float lot, float px, out vec4 told) {
 	// Every third seam is where two lengths of cloth meet, and goes through to what is under it; those between only hold the sheets together, and have let go in places.
 	vec2 joint = step(vec2(0.5), 1.0 - mod(abs(c), 3.0)); vec2 bit = vec2(dice2(vec2(c.x, cell.y) + lot), dice2(vec2(cell.x, c.y) + lot + 0.5)); vec2 grade = mix(mix(vec2(0.06), vec2(0.62), bit * bit), mix(vec2(0.75), vec2(1.0), bit), joint);
 	vec2 lean = 0.045 * full * vec2(cos(f.x * PI) * sin(f.y * PI), sin(f.x * PI) * cos(f.y * PI));
-	const float LIP = 0.020; vec2 fall = exp(-off / LIP); lean += 0.0050 * full * grade / LIP * to * fall * (1.0 - fall.yx) * smoothstep(LIP * 1.6, LIP * 0.4, px);
+	// From far off a seam is only how the cloth rolls down into it, as wide as a dot or two of the picture or it would crawl.
+	float lip = clamp(px * 1.3, 0.020, 0.090); vec2 fall = exp(-off / lip); lean += 0.250 * sqrt(0.020 / lip) * full * grade * to * fall * (1.0 - fall.yx) * smoothstep(0.12, 0.05, px);
+	// And on a few of the ties something pulls: from those long straight folds fan out, as far as the next joint and past it.
+	{ vec2 e = floor(q / square / 3.0 + 0.5); vec2 o = q - e * square * 3.0; float pull = dice2(e + lot * 17.0);
+		if (pull > 0.55) { float far_ = length(o) + 1e-4; float way_ = atan(o.y, o.x); float n = 4.0 + floor(dice2(e.yx + lot) * 4.0); float at_ = way_ * n + pull * 50.0 + 1.2 * sin(way_ * 2.0 + pull * 23.0);
+			float deep = smoothstep(-0.5, 1.0, sin(way_ + pull * 91.0)); // and not to every side alike
+			lean += vec2(-o.y, o.x) / far_ * 0.020 * deep * cos(at_) * (n + 2.4 * cos(way_ * 2.0 + pull * 23.0)) / (far_ + 0.10) * exp(-far_ / (square * 1.4)) * smoothstep(0.0, 0.10, far_) * smoothstep(square * 1.5, square * 1.1, max(abs(o.x), abs(o.y))) * smoothstep(0.10, 0.04, px); } }
 	float broad = smoothstep(0.060, 0.020, px);
 	if (broad > 0.0) { // From those that go through, where it was drawn tight, longer folds go out into it, a hand's breadth or two apart; and each is straight.
 		vec2 e = floor(q / square / 3.0 + 0.5); vec2 o = q - e * square * 3.0; vec2 t = q.yx; vec2 k = vec2(dice2(vec2(e.x, 5.0) + lot), dice2(vec2(e.y, 6.0) + lot)) * 50.0;
@@ -308,7 +303,7 @@ void fragment() {
 	{ // Its creases are seen by which way they lean: so it has to be told which way its sheet runs there.
 		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX); float hand = sign(dx.x * dy.y - dy.x * dx.y);
 		vec3 ax = (px * dy.y - py * dx.y) * hand; vec3 ay = (px * dy.x - py * dx.x) * hand; TANGENT = normalize(ax - NORMAL * dot(NORMAL, ax) + vec3(1e-7)); BINORMAL = normalize(ay - NORMAL * dot(NORMAL, ay) + vec3(1e-7));
-		bool foil = metal > 0.5; if (stitched > 0.0 || foil) { vec2 lean = foil ? crushed(at + own, px_) : quilted(on_seams, part, px_, seam); NORMAL = normalize(NORMAL - TANGENT * lean.x + BINORMAL * lean.y); way = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); } }
+		if (stitched > 0.0) { vec2 lean = quilted(on_seams, part, px_, seam); NORMAL = normalize(NORMAL - TANGENT * lean.x + BINORMAL * lean.y); way = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); } }
 #endif
 
 #ifdef STRIP
@@ -429,6 +424,7 @@ void fragment() {
 			// Each length was cut from somewhere else on the bolt. Along the seams, where it is folded in and the thread is, it went brown first.
 			col *= mix(0.94, 1.05, dice2(floor(on_seams / square / 3.0) + part * 31.0));
 			float w = max(0.012, px_ * 0.8); float brown = (0.62 * exp(-pow(seam.x / w, 2.0)) * min(1.0, 0.016 / w) + 0.30 * exp(-seam.x / 0.045)) * seam.z + 0.22 * exp(-pow(seam.w / 0.030, 2.0));
+			brown *= mix(1.0, 0.35, smoothstep(0.006, 0.022, px_)); // a stain that thin is not seen from across the hold; which way the cloth goes there is
 			col = mix(col, col * mix(vec3(0.62, 0.60, 0.57), vec3(0.56, 0.44, 0.30), sun), min(brown, 0.9));
 			// The fold itself, a row of stitches to either side of it, and a button at each corner with the thread through it.
 			float fine_ = smoothstep(0.0045, 0.0015, px_); float soft = max(px_, 0.0004); float run = abs(on_seams.x - floor(on_seams.x / square + 0.5) * square) < abs(on_seams.y - floor(on_seams.y / square + 0.5) * square) ? on_seams.y : on_seams.x;
@@ -610,6 +606,11 @@ void fragment() {
 	AO = a.r * open; AO_LIGHT_AFFECT = 0.25;
 #ifdef OUTSIDE
 	IRRADIANCE = vec4((fill * pow(clamp(dot(way, normalize(fill_from)) * 0.5 + 0.5, 0.0, 1.0), 1.5) + around) * mix(1.0, open, 0.5) / open, 1.0);
+#ifdef HUNG
+	if (metal > 0.5) { // What shines shows the planet, where it leans that way, and black sky where it does not.
+		vec3 bent = normalize(TANGENT * (bend.x * 2.0 - 1.0) + BINORMAL * (bend.y * 2.0 - 1.0) + NORMAL * max(bend.z * 2.0 - 1.0, 0.1)); vec3 sees = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, bent), 0.0)).xyz);
+		RADIANCE = vec4(fill * 1.3 * smoothstep(0.10, 0.60, dot(sees, normalize(fill_from))) + around, 1.0); }
+#endif
 #elif defined(RING)
 	// What is thrown on it is also what it shows, where it is metal or is seen from the side; and what is black by its paint is seen as well as that lets one.
 	vec3 falls = thrown(pos - ground, way) * mix(1.0, open, 0.6) / open; float black = smoothstep(0.022, 0.006, max(max(col.r, col.g), col.b)); RADIANCE = vec4(falls * mix(0.35, 1.0, max(me, black)), 1.0);
