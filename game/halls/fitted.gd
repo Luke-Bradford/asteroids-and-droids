@@ -6,6 +6,8 @@ extends RefCounted
 
 const PAINTS := "res://halls/skins.json"
 const GLOW := 16.0 ## of a lamp's own glass
+## How much of a metal what lies under a paint is, where its skin does not say. All of one, and in a dim hall every chip is a black hole.
+const CHIPPED := 0.4
 ## What the old paints of the halls made before there were skins are made of now. See Hall.dress.
 const DRESS := "res://halls/dress.json"
 ## The baker counts light in watts and the game in what looks right. This is how much of the one makes the other, and how it is split
@@ -129,7 +131,7 @@ func of(what: String, page: String, across: float) -> Material:
 		m = _shader("res://kit/skin_%s.gdshader" % p.sewn if p.has("sewn") else "res://kit/skin_folds.gdshader" if creased else "res://kit/skin_curls.gdshader" if p.has("curls") else "res://kit/skin.gdshader", page); var dir := "res://assets/textures/%s/" % p.scan
 		if creased: m.set_shader_parameter("folds", Pages.read(_from + page + "_folds.png")); m.set_shader_parameter("moves", int(p.cloth) == 2)
 		for part: String in ["diff", "nor", "arm"]: m.set_shader_parameter(part, Pages.read(dir + part + ".jpg"))
-		m.set_shader_parameter("age", Pages.read("res://assets/marks/age.png")); m.set_shader_parameter("marks", Pages.read(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 0.0 if p.has("under") and not p.has("metal") else 1.0)
+		m.set_shader_parameter("age", Pages.read("res://assets/marks/age.png")); m.set_shader_parameter("marks", Pages.read(_from + page + "_marks.png")); m.set_shader_parameter("across", across); m.set_shader_parameter("lane", lane); m.set_shader_parameter("under_metal", 1.0 if p.has("metal") else 0.0 if p.has("under") else CHIPPED); m.set_shader_parameter("leathery", float(p.scan == "Plastic018B" and not creased))
 		for part: String in ["colour", "under"]: if p.has(part): m.set_shader_parameter(part, Vector3(p[part][0], p[part][1], p[part][2]))
 		for part: String in ["metres", "rough", "metal", "sheen", "bump", "grain", "wear", "chips", "dirt", "walked"] + (["bleaches"] if _shaft else []): if p.has(part): m.set_shader_parameter(part, p[part])
 		if p.has("walked") and _from.ends_with("/landing/"): m.set_shader_parameter("footways", PackedVector4Array(WAYS)); m.set_shader_parameter("footways_many", WAYS.size())

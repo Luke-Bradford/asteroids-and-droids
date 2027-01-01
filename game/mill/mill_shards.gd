@@ -1,12 +1,16 @@
 class_name MillShards
 extends Node3D
 ## What is left of a thing when the cutter is through with it: its own pieces. Its mesh is parted along a few slanting planes, every edge has the
-## sheet's thickness and glows for a while, and behind each skin there is the dark of its inside. They lie about, and then they are gone.
+## sheet's thickness and glows for a while, and behind each skin there is its inside, which nobody painted. They lie about for as long as anybody is
+## by to see them: swept up later, when one is somewhere else.
 ## Parting takes a fifth of a second, so it is done aside, from the first touch of the cutter on.
 
 const PARTS := 7
-const LIES := 20.0
-const MOST := 42
+const LIES := 45.0
+const MOST := 84
+## Nearer than this nothing goes, looked at or not.
+const BY := 14.0
+const LOST := 300.0
 const THICK := 0.007
 const GLOWS := 3.2
 const HOT := 7.0
@@ -44,11 +48,11 @@ func heat(t: MillItem, where: Vector3, dt: float, takes: float) -> void:
 func burst(t: MillItem) -> void:
 	begin(t); if not _jobs.has(t.id): return
 	var job: Dictionary = _jobs[t.id]; WorkerThreadPool.wait_for_task_completion(job.task); _jobs.erase(t.id)
-	var hot := StandardMaterial3D.new(); hot.albedo_color = Color(0.03, 0.028, 0.026); hot.roughness = 0.6; hot.cull_mode = BaseMaterial3D.CULL_DISABLED; hot.emission_enabled = true; hot.emission = Color(1.0, 0.34, 0.08); hot.emission_energy_multiplier = HOT
+	var hot := StandardMaterial3D.new(); hot.albedo_color = Color(0.46, 0.44, 0.42); hot.roughness = 0.5; hot.metallic = 0.5; hot.cull_mode = BaseMaterial3D.CULL_DISABLED; hot.emission_enabled = true; hot.emission = Color(1.0, 0.34, 0.08); hot.emission_energy_multiplier = HOT
 	var heart := t.to_global(t.center_of_mass); var which: Variant = t.model.get_instance_shader_parameter("which")
 	for p: Dictionary in job.parts:
 		var m := ArrayMesh.new()
-		for s: Array in p.skins: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s[1]); m.surface_set_material(m.get_surface_count() - 1, job.paints[s[0]] if s[0] >= 0 else hot if s[0] == -2 else _inside())
+		for s: Array in p.skins: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s[1]); m.surface_set_material(m.get_surface_count() - 1, _outer(job.paints[s[0]]) if s[0] >= 0 else hot if s[0] == -2 else _inside())
 		var r := RigidBody3D.new(); var see := MeshInstance3D.new(); see.mesh = m; see.position = -p.middle; see.layers = t.model.layers; see.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; r.add_child(see)
 		if which != null: see.set_instance_shader_parameter("which", which)
 		var c := CollisionShape3D.new(); var hull := ConvexPolygonShape3D.new(); hull.points = p.hull; c.shape = hull; r.add_child(c)
@@ -67,8 +71,12 @@ func _process(dt: float) -> void:
 	for id: int in _jobs:
 		var job: Dictionary = _jobs[id]; if job.get("hot", 0.0) <= 0.0 or job.get("seams") == null: continue
 		(job.seams as ShaderMaterial).set_shader_parameter("heat", HOT * 0.4 * pow(job.hot, 2.0)); job.hot = maxf(0.0, job.hot - dt / GLOWS)
+	if _lying.is_empty(): return
+	var eye := get_viewport().get_camera_3d(); if eye == null: return
 	for l in _lying:
-		l.left -= dt; if l.left < 0.6: (l.see as Node3D).scale = Vector3.ONE * maxf(0.02, l.left / 0.6)
+		var at: Vector3 = (l.node as Node3D).global_position
+		var far := at.distance_to(eye.global_position)
+		if far > LOST or (far > BY and not eye.is_position_in_frustum(at)): l.left -= dt
 		if l.left <= 0.0: (l.node as Node).queue_free()
 	_lying = _lying.filter(func(l: Dictionary) -> bool: return l.left > 0.0)
 
@@ -78,9 +86,19 @@ func forget(id: int) -> void: if _jobs.has(id): WorkerThreadPool.wait_for_task_c
 func _exit_tree() -> void: for id: int in _jobs.keys(): forget(id)
 
 
+## What is painted black in the model stands for where nobody could see in. Now they can.
+static func _outer(m: Material) -> Material:
+	if m is ShaderMaterial and (m as ShaderMaterial).get_shader_parameter("colour") is Vector3 and ((m as ShaderMaterial).get_shader_parameter("colour") as Vector3).length() < 0.04: return _inside()
+	return m
+
+
+## The back of a sheet: wash primer, as it left the mill, and a hundred years of damp.
+const BACK := "res://assets/textures/Paint004/%s.jpg"
 static var _dark: StandardMaterial3D
 static func _inside() -> StandardMaterial3D:
-	if _dark == null: _dark = StandardMaterial3D.new(); _dark.albedo_color = Color(0.045, 0.042, 0.04); _dark.roughness = 0.85; _dark.metallic = 0.3
+	if _dark == null:
+		_dark = StandardMaterial3D.new(); _dark.albedo_color = Color(0.55, 0.44, 0.40); _dark.roughness = 0.9; _dark.metallic = 0.25; _dark.uv1_triplanar = true; _dark.uv1_scale = Vector3.ONE * 1.6
+		_dark.albedo_texture = Pages.read(BACK % "diff"); _dark.normal_enabled = true; _dark.normal_texture = Pages.read(BACK % "nor"); _dark.normal_scale = 0.5
 	return _dark
 
 

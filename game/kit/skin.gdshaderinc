@@ -105,6 +105,7 @@ uniform float rough = 0.5;
 uniform float metal = 0.0;
 uniform float sheen = 0.5;                   // how much of a lamp the top coat throws back: less for paint that was matt from the tin
 uniform float bump = 1.0;
+uniform float leathery = 0.0;                // its scan has the grain of moulded plastic, which paint on steel has not: gone by the time one's nose is on it
 uniform float wear = 0.0;                    // how far its corners have gone
 uniform float chips = 0.0;                   // and how much of it has been knocked off elsewhere
 uniform float dirt = 0.6;
@@ -286,6 +287,7 @@ void fragment() {
 #endif
 #endif
 	vec3 m = texture(marks, UV2).rgb;
+	{ float nose = leathery * smoothstep(1.7, 0.45, length(VERTEX)); scan = mix(scan, mean, nose); a.g = mix(a.g, even, nose); bend = mix(bend, vec3(0.5, 0.5, 1.0), nose * 0.94); }
 #ifdef FOLDS
 	vec3 told = texture(folds, UV2).xyz * 2.0 - 1.0;
 	vec3 way, aside, up;

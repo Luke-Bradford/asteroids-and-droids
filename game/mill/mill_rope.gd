@@ -27,8 +27,8 @@ const SLIP := 1.3
 const TAUT := 1.05
 ## What one drawn tight gives once both its ends are in, as a share of its length, and how fast: it lies down in place of
 ## standing across a hall like a rod.
-const GIVES := 0.08
-const GIVING := 0.05
+const GIVES := 0.26
+const GIVING := 0.06
 const HUES: Array[Color] = [Color(0.25, 0.85, 1.0), Color(1.0, 0.62, 0.12), Color(1.0, 0.16, 0.08)]
 
 var length := 15.0

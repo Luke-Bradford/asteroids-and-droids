@@ -32,6 +32,7 @@ PAGES = {
 AIR = ""  # no light of its own: tools/build_dressed.sh works out the whole hall's
 BAY, LEVEL = 8.0, 8.0
 STOPS = (-2.0, 0.0, 2.0)
+ROUND = 48  # how many sides a hole in a ring frame has; its lip has as many, or the two do not meet
 SHEET = -DEEP + 0.125  # what is screwed to the wall stands on the edges of its stiffeners
 DARK = LONGS * 2  # up to here the plate is grey
 # What runs the length of the hall, through a hole in every ring frame, on a bracket every four metres.
@@ -258,7 +259,25 @@ def side(p, stops=STOPS, longs=True, dark="mill_grey", pale="mill_pale"):
         skin(p, "mill_frame", [[Vector((x, u, v)) for u, v in ((0.0, -0.37), (0.0, -0.20), (0.010, -0.20), (0.010, -0.345), (0.14, -0.350), (0.14, -0.37))] for x in (a, b)])
     butted(p, 0.02, DARK, dark, (0.0, 3.2))
     butted(p, DARK, 7.82, pale, (0.0, 3.2))
+    if longs:
+        landed(p)
     girder(p, 7.95)
+
+
+def landed(p, low=0.0, high=7.82):
+    """How the long stiffeners end at a ring frame: each on an angle bolted through the web, with the weld run round it."""
+    for s in (-1, 1):
+        for k in range(1, math.ceil(high / LONGS)):
+            y = k * LONGS
+            if not low + 0.1 < y < high - 0.1:
+                continue
+            x = s * (4.0 - 0.0155)
+            p.box("mill_frame", at(x - s * 0.005, y - 0.052, -DEEP + 0.062), (0.010, 0.090, 0.104), 0.002)
+            p.box("mill_frame", at(x - s * 0.050, y - 0.011, -DEEP + 0.062), (0.100, 0.010, 0.104), 0.002)
+            fit.fillet(p, (x - s * 0.100, y - 0.006, -DEEP + 0.012), (x - s * 0.100, y - 0.006, -DEEP + 0.112), (-s, 0, 0), (0, -1, 0), 0.007, "mill_frame", 0.03, k)
+            if y < 3.3:
+                for z in (0.036, 0.086):
+                    stub(p, at(x - s * 0.010, y - 0.062, -DEEP + z, 0, 0, 90 * s), 0.011)
 
 
 def girder(p, y, high=0.30, deep=0.62, x0=-4.0, x1=4.0):
@@ -670,18 +689,35 @@ def sparks(p, x0, x1, top, z, post):
     p.pipe("strap", [q, (post + 0.03, q.y + 0.03, z - 0.06), (post - 0.03, q.y + 0.04, z - 0.15), (post + 0.03, q.y + 0.04, z - 0.16), q], 0.0045, 0.02, 5)
 
 
+def held(p, w, how, high, r=0.012):
+    """One of the holes of a ring on the deck, 24 mm: with its stud, a stud and the nut run back on it, one burned off short, or none."""
+    if how == "hole":
+        p.lathe("shadow", w, [(r + 0.0015, 0.0006), (0, 0.0006)], 14)
+        return
+    if how == "cut":
+        p.lathe("oxide", w, [(r, 0), (r + 0.001, 0.007), (r - 0.003, 0.010), (0, 0.008)], 12)
+        return
+    line, y = [(r, 0)], 0.004
+    while y < high - 0.006:  # its thread
+        line += [(r, y), (r - 0.0016, y + 0.0016)]
+        y += 0.0032
+    p.lathe("steel", w, line + [(r, y), (r, high - 0.0025), (r - 0.0025, high), (0, high)], 12)
+    if how == "nut":
+        p.lathe("steel", w, [(0.022, 0), (0.022, 0.0035), (0, 0.0035)], 20)
+        p.lathe("steel", w, [(0.0190, 0.0035), (0.0208, 0.0050), (0.0208, 0.0210), (0.0190, 0.0225), (0.011, 0.0225)], 6)
+
+
 def odd():
     """Three bays that are not in service. One was cleared for a plant that never came. One was being mended. And one is where things were kept."""
-    q = random.Random(12)
+    q, b = random.Random(12), random.Random(61)
     # 6. Cleared. What is left is where it all stood: rings on the deck, blanks over the holes, hooks, and the cables coiled and tied back.
     p = Raw("WallLower6")
     side(p, dark="mill_grey", pale="mill_pale")
     for k, (x, r) in enumerate(((-2.45, 0.96), (0.05, 0.96), (2.5, 0.90))):
         p.lathe("mill_frame", at(x, 0, 0.92), [(r - 0.02, 0.0), (r - 0.02, 0.012), (r + 0.10, 0.012), (r + 0.10, 0.0)], 40)
         for j in range(16):
-            if q.random() < 0.62:
-                a = (j + 0.5) * math.tau / 16
-                p.lathe("steel", at(x + (r + 0.055) * math.cos(a), 0.0, 0.92 + (r + 0.055) * math.sin(a)), [(0.016, 0), (0.016, q.choice((0.05, 0.09, 0.09, 0.03))), (0, 0.095)], 6)
+            a = (j + 0.5) * math.tau / 16
+            held(p, at(x + (r + 0.055) * math.cos(a), 0.012, 0.92 + (r + 0.055) * math.sin(a), b.uniform(0, 60)), b.choice(("hole", "hole", "stud", "stud", "cut", "nut", "nut")), b.choice((0.046, 0.062, 0.070)))
         blank(p, (x, 0.34 + 0.1 * (k == 1), 0.92), (0, 1, 0), 0.15, n=6)
         p.tube("mill_pipe", (x, 0, 0.92), (x, 0.32 + 0.1 * (k == 1), 0.92), 0.15, 18)
         y = (6.2, 5.6, 6.4)[k]  # and where it went out through the hull, a plate welded on
@@ -1216,12 +1252,12 @@ def frame():
                     continue
                 wide = 0.58 if k == 0 and abs(m.y - MAIN[0]) < 0.1 else 0.44  # the main goes through this one
                 spots.append((m, wide))
-                cuts.append([(m.x + wide * math.cos(j * math.tau / 26), m.y + wide * math.sin(j * math.tau / 26)) for j in range(26)])
+                cuts.append([(m.x + wide * math.cos(j * math.tau / ROUND), m.y + wide * math.sin(j * math.tau / ROUND)) for j in range(ROUND)])
             line = [(q.x, q.y) for q in (a, b, c, d)]
             pierced(p, "mill_frame", at(), line if s > 0 else line[::-1], cuts, 0.030, 0.003)
             for m, wide in spots:  # the rolled lip that keeps a hole from tearing
                 for z in (-1, 1):
-                    p.lathe("mill_frame", at(m.x, m.y, z * 0.013, 0, FACE * z), [(wide + 0.035, 0), (wide + 0.012, 0.030), (wide - 0.002, 0.034), (wide - 0.002, 0.0)], 18)
+                    p.lathe("mill_frame", at(m.x, m.y, z * 0.013, 0, FACE * z), [(wide + 0.035, 0), (wide + 0.012, 0.030), (wide - 0.002, 0.034), (wide - 0.002, 0.0)], ROUND)
             side_ = Vector((0, 0, 1))
             # The flange, two lengths and a joint; and flats across the web, between its holes.
             skin(p, "mill_frame", [[q + deep * u + side_ * v for u, v in ((-0.004, -0.33), (0.036, -0.33), (0.036, 0.33), (-0.004, 0.33))] for q in (d - way * (0.0 if k == 0 else 0.02), c + way * 0.02)])
@@ -1275,10 +1311,10 @@ def round_hole(p, cx, cy, r, out, top, stops, cables):
     def x_at(y):
         d = abs(y - cy)
         return math.sqrt(r * r - d * d) if d < r else 0.0
-    circle = [(cx + r * math.cos(k * math.tau / 40), cy + r * math.sin(k * math.tau / 40)) for k in range(40)]
+    circle = [(cx + r * math.cos(k * math.tau / 96), cy + r * math.sin(k * math.tau / 96)) for k in range(96)]
     pierced(p, "mill_pale", at(0, 0, -DEEP + 0.004), [(-4.0, out), (4.0, out), (4.0, top), (-4.0, top)], [circle] if cy - r > out else [], 0.012, 0) if cy - r > out else pierced(
-        p, "mill_pale", at(0, 0, -DEEP + 0.004), [(-4.0, out), *[(cx - x_at(out), out)], *[(x, y) for x, y in sorted(((cx - x_at(cy + r * math.sin(math.radians(a))), cy + r * math.sin(math.radians(a))) for a in range(-85, 90, 9) if cy + r * math.sin(math.radians(a)) > out + 0.05), key=lambda q: q[1])], *[(x, y) for x, y in sorted(((cx + x_at(cy + r * math.sin(math.radians(a))), cy + r * math.sin(math.radians(a))) for a in range(-85, 86, 9) if cy + r * math.sin(math.radians(a)) > out + 0.05), key=lambda q: -q[1])], (cx + x_at(out), out), (4.0, out), (4.0, top), (-4.0, top)], [], 0.012, 0)
-    p.lathe("mill_frame", at(cx, cy, 0, 0, FACE), [(r + 0.004, -DEEP), (r + 0.004, 0.0), (r + 0.024, 0.0), (r + 0.024, -DEEP)], 48)
+        p, "mill_pale", at(0, 0, -DEEP + 0.004), [(-4.0, out), *[(cx - x_at(out), out)], *[(x, y) for x, y in sorted(((cx - x_at(cy + r * math.sin(math.radians(a))), cy + r * math.sin(math.radians(a))) for a in range(-85, 86, 5) if cy + r * math.sin(math.radians(a)) > out + 0.05), key=lambda q: q[1])], *[(x, y) for x, y in sorted(((cx + x_at(cy + r * math.sin(math.radians(a))), cy + r * math.sin(math.radians(a))) for a in range(-85, 86, 5) if cy + r * math.sin(math.radians(a)) > out + 0.05), key=lambda q: -q[1])], (cx + x_at(out), out), (4.0, out), (4.0, top), (-4.0, top)], [], 0.012, 0)
+    p.lathe("mill_frame", at(cx, cy, 0, 0, FACE), [(r + 0.004, -DEEP), (r + 0.004, 0.0), (r + 0.024, 0.0), (r + 0.024, -DEEP)], 96)
     for k in range(1, int(top / LONGS)):
         y = k * LONGS
         gap = x_at(y)

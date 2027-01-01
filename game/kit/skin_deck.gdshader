@@ -163,9 +163,9 @@ void fragment() {
 	// Steel, rolled over by a thousand small stones all going one way: long scratches, bright where the wheels went most.
 	float hair = goes * drawn(bent, vec2(88.0, 1.3), dot_); float thread = goes * drawn(bent + 5.0, vec2(233.0, 3.7), dot_);
 	float band = (1.0 - 0.7 * hops) * drawn(bent + 2.0, vec2(21.0, 0.45), dot_) + drawn(bent + 8.0, vec2(7.0, 0.21), dot_);
-	float rolled = smoothstep(0.45, 0.95, wheels); vec3 plain = steel * vec3(1.16, 1.24, 1.34) * (mix(0.76, 1.0, rolled) + 0.48 * band + 0.80 * hair + 0.50 * thread);
+	float rolled = smoothstep(0.45, 0.95, wheels); vec3 plain = steel * vec3(1.08, 1.07, 1.05) * (mix(0.72, 0.92, rolled) + 0.13 * band + 0.62 * hair + 0.55 * thread);
 	float cut = max(textureGrad(age, p.yx * vec2(0.23, 1.9) + 0.2, dx.yx * vec2(0.23, 1.9), dy.yx * vec2(0.23, 1.9)).g, textureGrad(age, p.yx * vec2(0.9, 2.3) + 0.6, dx.yx * vec2(0.9, 2.3), dy.yx * vec2(0.9, 2.3)).g * 0.8); plain *= 1.0 - 0.16 * smoothstep(0.10, 0.45, cut); // and what was dragged
-	plain *= 1.0 - 0.45 * struck; col = mix(col, plain, bright); r = mix(r, clamp(0.25 - 0.06 * rolled - 0.14 * band - 0.20 * hair + 0.10 * (near.b - 0.27) + 0.35 * struck, 0.13, 0.7), bright); me = mix(me, 0.90 - 0.5 * struck, bright); relief *= 1.0 - 0.97 * bright;
+	plain *= 1.0 - 0.45 * struck; col = mix(col, plain, bright); r = mix(r, clamp(0.25 - 0.06 * rolled - 0.04 * band - 0.18 * hair + 0.10 * (near.b - 0.27) + 0.35 * struck, 0.13, 0.7), bright); me = mix(me, 0.90 - 0.5 * struck, bright); relief *= 1.0 - 0.97 * bright;
 	lean_ += bright * vec2(hair * 0.050 + thread * 0.030, (cloud(vec2(p.x * 2.6, p.y * 9.0)) - 0.5) * 0.030);
 	col = mix(col, col * vec3(0.30, 0.27, 0.24), beside * (1.0 - bead * 0.5) * clamp(0.25 + 2.2 * (near.b - 0.14) + 1.2 * (fine.b - 0.27), 0.30, 1.0) * (0.60 + 0.40 * smoothstep(0.2, 0.55, near.b)) * (1.0 - 0.6 * flush)); // and dirt lies along them
 	vec2 foot = (vec2(d_long, d_butt) - 0.0078) / max(0.0045, px * 0.7); col *= 1.0 - 0.62 * max(exp(-foot.x * foot.x), exp(-foot.y * foot.y)) * clamp(0.0085 / max(px, 0.0085), 0.0, 1.0); // the line along its foot, that no broom gets into

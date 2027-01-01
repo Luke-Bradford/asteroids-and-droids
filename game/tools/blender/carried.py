@@ -748,12 +748,10 @@ def crate():
         p.box("hand_cast", at(0, 0.132, s * 0.4640), (1.366, 0.032, 0.004), 0.0008)
         p.box("hand_cast", at(s * 0.6840, 0.132, 0), (0.004, 0.032, 0.930), 0.0008)
         for t in (-1, 1):
-            p.box("hand_cast", at(s * 0.46 + t * 0.032, 0.061, 0), (0.004, 0.114, 0.90), 0.001)
             p.box("hand_cast", at(s * 0.46 + t * 0.062, 0.004, 0), (0.060, 0.008, 0.90), 0.002)
-            p.box("hand_bright", at(s * 0.46 + t * 0.062, 0.0045, 0.0), (0.040, 0.0090, 0.905), 0.001, "hand_bright") if False else None
             for c in (-0.36, -0.12, 0.12, 0.36):
                 hexed(p, at(s * 0.46 + t * 0.066, 0.008, c), 0.0065, 0.0060)
-        p.box("hand_cast", at(s * 0.46, 0.115, 0), (0.068, 0.006, 0.90), 0.001)
+        p.slab("hand_cast", at(s * 0.46, 0.061, 0, 90), [(-0.440, -0.055), (0.440, -0.055), (0.462, -0.020), (0.462, 0.056), (-0.462, 0.056), (-0.462, -0.020)], 0.096, 0.003)
     # The seal, and the lid: a tray turned over it, its top stiffened by one broad pressing.
     u = up()
     loft(p, "rubber", u, [(1.350, 0.910, 0.014, 0.6705), (1.350, 0.910, 0.014, 0.6775)], n=2)
@@ -812,7 +810,7 @@ def crate():
 # --- the offcut bin ------------------------------------------------------------------------------------
 
 def bin_():
-    """A tub of 5 mm plate welded to a rim of square tube, on two skids of channel. Metal was thrown at it for years: its rim is scraped bare and is knocked
+    """A tub of 5 mm plate welded to a rim of square tube, on two boxed runners. Metal was thrown at it for years: its rim is scraped bare and is knocked
     in where the barrow hit it, so the lid no longer meets it there."""
     p = Raw("Bin")
     random.seed(91)
@@ -840,10 +838,12 @@ def bin_():
     loft(p, "shadow", up(), [(1.130, 1.090, 0.165, 0.698), (1.130, 1.090, 0.165, 0.700)], n=5)
     loft(p, "hand_tub", up(), [(0.990, 0.950, 0.140, 0.105), (0.990, 0.950, 0.140, 0.108)], n=5)
     for s in (-1, 1):
-        # Skids of channel, open side down, for a fork or a chain.
-        for x in (-0.098, 0.098):
-            p.box("hand_cast", at(s * 0.32 + x, 0.0530, 0), (0.006, 0.106, 1.00), 0.001)
-        p.box("hand_cast", at(s * 0.32, 0.1010, 0), (0.200, 0.007, 1.00), 0.001)
+        # Runners, boxed in and their toes cut back, to ride up over whatever lies on a floor; a flat let in under each, and worn bright.
+        p.slab("hand_cast", at(s * 0.33, 0.0550, 0, 90), [(-0.440, -0.046), (0.440, -0.046), (0.492, 0.012), (0.492, 0.050), (-0.492, 0.050), (-0.492, 0.012)], 0.150, 0.004)
+        p.box("hand_steel", at(s * 0.33, 0.0050, 0), (0.110, 0.010, 0.850), 0.002)
+        for z in (-1, 1):
+            p.lathe("hand_cast", at(s * 0.33, 0.0860, z * 0.4915, 0, z * FACE), [(0.034, 0), (0.034, 0.005), (0.021, 0.006), (0.021, -0.001)], 20)
+            p.lathe("shadow", at(s * 0.33, 0.0860, z * 0.4920, 0, z * FACE), [(0.021, 0.0005), (0, 0.0005)], 20)
         for x in (-0.365, 0.365):  # two ribs of folded plate welded up each long wall
             f = at(x, 0.490, s * 0.5310, 0 if s > 0 else 180, 6.2)
             loft(p, "hand_tub", f, [(0.066, 0.700, 0.004, -0.010), (0.066, 0.700, 0.004, 0.0060), (0.046, 0.676, 0.004, 0.0220), (0.042, 0.672, 0.003, 0.0230)], n=1)
