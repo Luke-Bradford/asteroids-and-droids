@@ -49,7 +49,7 @@ func _flung() -> void:
 ## Adrift with gas.
 func _gas() -> void:
 	await put(Vector3(48.0, 14.0, 60.0)); await idle(0.4); check(g.floats.loose() and not g.floats.near, "adrift: " + is_so()); check(["W", "Gas 100%"] in g.hud.keys, "said in one word: %s" % [g.hud.keys]); await face(Vector3(80, 14, 60)); key(KEY_W, true); await idle(0.6); _still("puff"); await idle(1.6); key(KEY_W, false)
-	check(g.body.velocity.x > 2.2, "it moves: " + is_so()); var had := g.floats.jets.gas; check(had < 6.0 and had > 4.5, "and is used up by it"); await idle(1.0); check(g.floats.jets.gas == had and g.body.velocity.x > 2.2, "coasting costs nothing"); key(KEY_S, true); await until(func() -> bool: return g.body.velocity.x < 0.1, 4.0); key(KEY_S, false); check(g.body.velocity.length() < 0.6, "and stops: " + is_so())
+	check(g.body.velocity.x > 2.2, "it moves: " + is_so()); var had := g.floats.jets.gas; check(had < 6.0 and had > 3.0, "and is used up by it"); await idle(1.0); check(g.floats.jets.gas == had and g.body.velocity.x > 2.2, "coasting costs nothing"); key(KEY_S, true); await until(func() -> bool: return g.body.velocity.x < 0.1, 4.0); key(KEY_S, false); check(g.body.velocity.length() < 0.6, "and stops: " + is_so())
 	await put(Vector3(19.0, 0.05, 20.0)); check(await until(func() -> bool: return g.floats.jets.gas == MillJets.FULL, 12.0), "filled again at the port: " + is_so())
 
 

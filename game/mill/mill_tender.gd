@@ -83,7 +83,7 @@ func pull(s: MillSim, p: Vector3, near: float) -> float:
 ## Nothing falls here at all.
 func adrift(s: MillSim, p: Vector3) -> bool: return p.x + (MOUTH_IN if in_mouth(p) else 0.0) > FADES.x and pull(s, p, 1.0) < 0.05
 ## Straight in front of the ship's throat weight takes hold only past its rim: who drifts at it drifts in, and is not dropped at its foot.
-const MOUTH_IN := 3.0
+const MOUTH_IN := 5.2
 const MOUTH := Vector2(4.5, MillGround.MOUTH)
 const MOUTH_WIDE := 3.0
 static func in_mouth(p: Vector3) -> bool: return p.x < FADES.y and Vector2(p.y, p.z).distance_to(MOUTH) < MOUTH_WIDE

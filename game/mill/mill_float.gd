@@ -173,7 +173,7 @@ func lets_go() -> bool: return jets.brought != MillJets.NOT and jets.gas > 0.0 a
 ## The ride home. Who still has gas may let go of it.
 func ride(hop: bool, dt: float) -> void:
 	if jets.brought == MillJets.OVER: _carried(hop, dt); return
-	var b := game.body; feel(dt); _idle = 0.0; _dry = 0.0; if hop and jets.gas > 0.0 and not game.rock.lost(b.position): jets.leave(); _off = 0.8; return
+	var b := game.body; feel(dt); _idle = 0.0; _dry = 0.0; if hop and jets.gas > 0.0 and not game.rock.lost(b.position): jets.leave(); b.velocity = b.velocity.limit_length(MillJets.LETS); _off = 0.8; return
 	var body := game.rock.body; var at := game.rock.ground.position; var lumps: Array[Vector4] = [Vector4(at.x, at.y, at.z, body.radius * 1.1), Vector4(MillTender.AT.x, MillTender.AT.y, MillTender.AT.z, 9.0)]
 	b.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; b.velocity = jets.drawn(b.position, b.velocity, stood, lumps, dt); var was := b.position; var asked := b.velocity.length() * dt; b.move_and_slide()
 	# Caught on something, with no way round it: that is when the lights go out for a moment.
