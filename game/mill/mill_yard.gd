@@ -39,7 +39,7 @@ func keep(id: int) -> void: var t: MillItem = game.things[id]; sim.items[id].at 
 
 
 func step(dt: float) -> void:
-	_strains(dt); var lit := sim.working("hall"); for t in lengths(): if is_instance_valid(t): t.carries(lit)
+	_strains(dt); _sift(dt); var lit := sim.working("hall"); for t in lengths(): if is_instance_valid(t): t.carries(lit)
 	# The droid's own weight counts, wherever on the steel it stands.
 	if game.follows(): _feel(dt); return
 	var on := game.stands_on(); var other: MillLength = game.net.mate.stands_on() if game.net != null else null; var here := game.body.position; var weighs: float = MillMap.SHAPES[sim.shape].weighs + (game.things[game.carrying].mass if game.carrying >= 0 and game._tow == null else 0.0); var chained := false
@@ -71,12 +71,32 @@ func heaves() -> void:
 	shed.clear(); var middle := game.hauler.global_transform * KEEP_AT
 	for t in weighs_on_hauler(): _rust((t as MillLength).nearest(_over(t), middle) if t is MillLength else t.global_position)
 func _rust(at: Vector3) -> void:
-	shed.append(at); var p := MillView.burst(Color(0.42, 0.21, 0.10), 0.55, 26, 1.3, 0.9, 9.0, 0.006); p.one_shot = true; p.explosiveness = 0.55; p.position = at; add_child(p); p.emitting = true; p.finished.connect(p.queue_free)
+	shed.append(at); var p := MillView.burst(Color(0.62, 0.32, 0.14), 0.6, 26, 1.3, 0.9, 9.0, 0.006); p.one_shot = true; p.explosiveness = 0.55; p.position = at; add_child(p); p.emitting = true; p.finished.connect(p.queue_free)
 	game.view.smoulder(at); game.air.at("groan%d" % randi_range(1, 4), at, 0.5, randf_range(1.2, 1.7), 14.0)
 ## Where what hangs on the hoist's chain is fast to the ship.
 func chained() -> Array[Vector3]:
 	for t in lengths(): if t.on_winch(): return t.feet()
 	return []
+## After the hoist has slipped, rust goes on sifting down from each place that held, and now and then one of them ticks: whoever turns round sees and hears where they are.
+const SIFTS := 50.0
+const TICKS := 1.7
+var _sifting: Array = []
+var _sifted := 0.0
+func sifts() -> void:
+	_still(); _sifted = 0.0
+	for at in chained(): var p := MillView.burst(Color(0.62, 0.32, 0.14), 0.6, 14, 1.5, 0.25, 4.0, 0.005); p.position = at; add_child(p); p.emitting = true; _sifting.append([at, p])
+func _sift(dt: float) -> void:
+	if _sifting.is_empty(): return
+	var feet := chained(); var turn := int(_sifted / TICKS); _sifted += dt
+	for s: Array in _sifting.duplicate():
+		if not feet.any(func(f: Vector3) -> bool: return f.distance_to(s[0]) < 0.3): (s[1] as Node).queue_free(); _sifting.erase(s)
+	if _sifted > SIFTS: _still()
+	elif int(_sifted / TICKS) > turn and not _sifting.is_empty(): game.air.at("clank%d" % randi_range(1, 3), _sifting.pick_random()[0], 0.35, randf_range(1.9, 2.5), 16.0)
+func _still() -> void:
+	for s: Array in _sifting: (s[1] as Node).queue_free()
+	_sifting.clear()
+
+
 const MANY: Array[String] = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 func slipped() -> String:
 	var n := chained().size(); if n == 0: return "The hoist slips."

@@ -52,12 +52,12 @@ static func climber(m: ClimberModel, much: float, feet: Array) -> void:
 
 
 ## Dress it in skins that can come away. It is a `shape`, and stands at a height of `foot`.
-func strip(m: Node3D, shape: String, foot: float) -> void:
+func strip(m: Node3D, shape: String, foot: float, high := 0.0) -> void:
 	put_back(); var had := {}
 	for n: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		for k in n.mesh.get_surface_count():
 			var was := n.get_surface_override_material(k); _bare.append([n, k, was]); var to := _strips(was); if to == "": _others.append(_bare.back()); continue
-			if not had.has(was): var skin := (was as ShaderMaterial).duplicate() as ShaderMaterial; skin.shader = load(to); skin.set_shader_parameter("heat", HEAT); skin.set_shader_parameter("layers", Vector2(foot, HIGH[shape])); had[was] = skin; _skins.append(skin)
+			if not had.has(was): var skin := (was as ShaderMaterial).duplicate() as ShaderMaterial; skin.shader = load(to); skin.set_shader_parameter("heat", HEAT); skin.set_shader_parameter("layers", Vector2(foot, high if high > 0.0 else HIGH[shape])); had[was] = skin; _skins.append(skin)
 			n.set_surface_override_material(k, had[was])
 	_signs = m.find_children("*", "Label3D", true, false).filter(func(l: Label3D) -> bool: return l.visible)
 
@@ -75,6 +75,13 @@ func take(since: float) -> float:
 		for b in _others: if is_instance_valid(b[0]): (b[0] as MeshInstance3D).set_surface_override_material(b[1], MillReclaim._nothing())
 		for l in _signs: if is_instance_valid(l): (l as Node3D).visible = false
 	return gone
+
+
+## The other way: so much of it has been made, from its feet up. Its glass and its lamps go in last.
+func make(much: float) -> void:
+	for s in _skins: s.set_shader_parameter("gone", 1.0 - much)
+	for b in _others: if is_instance_valid(b[0]): (b[0] as MeshInstance3D).set_surface_override_material(b[1], b[2] if much >= 1.0 else MillReclaim._nothing())
+	for l in _signs: if is_instance_valid(l): (l as Node3D).visible = much >= 1.0
 
 
 ## As it was before, for the next time.

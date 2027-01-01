@@ -65,6 +65,8 @@ var watched := false
 ## The sets of pieces of the side people lived on that have skins of their own, beside the commons itself: tools/build_dressed.sh.
 const LIVED: Array[String] = ["crew_lock", "garden", "fire"]
 var _clock := 0.0
+## How high over its dish the printer's ring goes while it makes somebody, or less than nothing: mill/mill_first_sight.gd.
+var draws := -1.0
 var _turned: Array[float] = [0.0, 0.0, 0.0]
 
 
@@ -263,7 +265,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	if near and _crew_open == 0.0: _sound("door" if fed else "groan2", Vector3(0, 1.5, LOCK + 10), 0.8 if fed else 0.35, 1.2 if fed else 1.9, 12.0)
 	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * (PARTS if fed else PUSHED)); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
 	(_crew_solid.get_child(0) as CollisionShape3D).disabled = _crew_open > 0.55
-	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0)); carriage.position = head.position
+	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6 if draws < 0.0 else _clock * 1.9; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, (tall if draws < 0.0 else draws) + 0.02, 0)), minf(1.0, dt * (4.0 if draws < 0.0 else 14.0))); carriage.position = head.position
 	_print_ghost(sim)
 	if _slow <= 0.0: _slow = 0.2; _write(sim)
 	if MillHall.INSIDE.has_point(ear): hall.air.rest = Hall.AIR * (MillHall.REST if sim.working("hall") else MillHall.REST_DARK); hall.air.throw(hall.burning().merged({"sun": Color.WHITE * (MillHall.SUN_BOUNCE if sim.working("hall") else MillHall.SUN_BOUNCE_DARK)}, true))

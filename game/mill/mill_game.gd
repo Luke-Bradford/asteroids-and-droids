@@ -5,7 +5,7 @@ extends Node3D
 const SAVE := "user://mill.save"
 ## How much of one's own pace a great weight can be pushed at where nothing falls.
 const ADRIFT := 0.22
-const REACH := 2.7
+const REACH := 3.2
 const EYE := 1.34
 
 var sim := MillSim.new()
@@ -147,6 +147,9 @@ var _stride_was := 0.0
 var _eye := INF
 var _nod := 0.0
 var _pad := 0.0
+## How far its knees still give from the last time it came down, of all they can.
+var _jolt := 0.0
+var _gives := 0.0
 var _title_left := 0.0
 var _jumps: Array[float] = []
 var _hop := false
@@ -725,7 +728,7 @@ func _try_it() -> void:
 func _out_of_reach() -> bool:
 	if carrying >= 0 or not holding.is_empty() or look.get("what", "") != "": return false
 	var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * SEES, 3); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
-	return not hit.is_empty() and hit.collider is MillItem and (MillMap.ITEMS[(hit.collider as MillItem).kind] as Array)[2]
+	return not hit.is_empty() and hit.collider is MillItem
 
 
 func _stow() -> void:
@@ -743,6 +746,8 @@ func _stow() -> void:
 	if id < 0:
 		if _out_of_reach(): hud.tell("Too far to reach."); return
 		# It only ever puts away. What took the last thing off one's back as well did so whenever the aim at something was a hand's breadth out.
+		# But it says so: who missed by that much walked off without it.
+		hud.tell("Nothing there to take along."); arms.gesture("shake")
 		return
 	if sim.items[id].where not in ["world", "tray_out"]: return
 	var why := ask("stow", [id])
@@ -758,10 +763,11 @@ func _bring(n: int) -> void: var t: MillItem = things[n]; t.stand(Transform3D(st
 
 # --- what is under the eye --------------------------------------------------------------------
 
+const SWEEP := REACH + 0.7
 func _see_what() -> Dictionary:
-	var p := camera.position; var d := -camera.basis.z; var ask := PhysicsRayQueryParameters3D.create(p, p + d * 3.4, 3); var skip: Array[RID] = [body.get_rid()]
+	var p := camera.position; var d := -camera.basis.z; var ask := PhysicsRayQueryParameters3D.create(p, p + d * SWEEP, 3); var skip: Array[RID] = [body.get_rid()]
 	if carrying >= 0: skip.append((things[carrying] as MillItem).get_rid())
-	ask.exclude = skip; var hit := get_world_3d().direct_space_state.intersect_ray(ask); var wall: float = p.distance_to(hit.position) if not hit.is_empty() else 3.4; var best := {}; var score := 1.0
+	ask.exclude = skip; var hit := get_world_3d().direct_space_state.intersect_ray(ask); var wall: float = p.distance_to(hit.position) if not hit.is_empty() else SWEEP; var best := {}; var score := 1.0
 	var off := func(q: Vector3, wide: float) -> float: var t := (q - p).dot(d); return INF if t < 0.15 or t > REACH or t > wall + 0.22 else (p + d * t).distance_to(q) / wide
 	var hands := carrying < 0 and holding.is_empty(); var lead: bool = not holding.is_empty() or carrying >= 0 and sim.items[carrying].kind == "CableCoil"
 	if hands or lead or sim.items[carrying].kind == "Gyre":
@@ -782,7 +788,7 @@ func _see_what() -> Dictionary:
 				if s < score: score = s; best = {"what": "plug", "cable": c, "end": e, "where": (ropes[c] as MillRope).plugs[e].position}
 		for id: int in things:
 			var t: MillItem = things[id]
-			if (t.position.distance_squared_to(p) > 12.0 and hit.get("collider") != t) or not t.visible or view.bays.any(func(b: MillReclaim) -> bool: return b.eating == id) or hauler.load_id == id or (net != null and net.taken(id) and not sim.heavy(id)) or (hauler.has(id) and hauler.state == "tip"): continue
+			if (t.position.distance_squared_to(p) > SWEEP * SWEEP and hit.get("collider") != t) or not t.visible or view.bays.any(func(b: MillReclaim) -> bool: return b.eating == id) or hauler.load_id == id or (net != null and net.taken(id) and not sim.heavy(id)) or (hauler.has(id) and hauler.state == "tip"): continue
 			var s: float = 0.45 if hit.get("collider") == t and wall < REACH else (INF if t is MillLength else off.call(t.position, minf(t.size, 0.3) * 0.7 + 0.06) + 0.1)
 			if s < score: score = s; best = {"what": "item", "item": id, "where": t.position}
 		for k in 3:
@@ -1119,7 +1125,7 @@ func _fill_list() -> void:
 	for w in sim.worn: hud.list.append({"kind": "", "off": w, "name": "Take off " + (MillMap.ITEMS[w][0] as String).to_lower(), "why": MillMap.ITEMS[w][4], "wanted": false, "cost": [], "can": true})
 	for r in sim.wanted():
 		var cost: Array = []; for m: String in MillMap.RECIPES[r][0]: cost.append([m, MillMap.RECIPES[r][0][m], sim.store[m]])
-		var by := sim.needed(r); hud.list.append({"kind": r, "name": MillMap.ITEMS[r][0], "why": ("Wanted by " + ("you" if by == "you" else (MillMap.MACHINES[by].name as String).to_lower())) if by != "" else MillMap.ITEMS[r][4], "wanted": by != "", "cost": cost, "can": sim.affords(r)})
+		var by := sim.needed(r); hud.list.append({"kind": r, "name": MillMap.ITEMS[r][0], "why": ("Wanted by " + ("you" if by == "you" else (MillMap.MACHINES[by].name as String).to_lower()) + (". " + sim.lacking(r) if sim.lacking(r) != "" else "")) if by != "" else MillMap.ITEMS[r][4], "wanted": by != "", "cost": cost, "can": sim.affords(r)})
 	# It makes bodies too: that is the best thing about it, and for a whole hour nobody guessed.
 	if sim.shapes().size() == 1: hud.list.append({"kind": "", "only": true, "name": "Become something else", "why": "It knows one shape, and you are in it. It learns from whatever it is fed whole.", "wanted": false, "cost": [], "can": false})
 
@@ -1223,12 +1229,14 @@ func _walk(dt: float) -> void:
 			if not straight and _pulls > 0.6 and _tells <= 0.0: _tells = 6.0; hud.tell("The cable is caught on something, or too short to go round it.")
 			if straight and _tells <= 0.0: _tells = 6.0; hud.tell("That is all of this cable. Another can go on from a free socket on whatever it reaches.")
 	flat += _tipping() * 2.6 * dt; _tells -= dt; body.velocity = Vector3(flat.x, body.velocity.y - (MillFloat.GRIPS_AT if floats.footed else 9.8 * rock.pull(body.position) * sleeves.bears_up()) * dt if not body.is_on_floor() or sleeves.bears_up() < 0.0 else maxf(body.velocity.y, 0.0), flat.z); if sleeves.bears_up() < 0.0: body.velocity.y = minf(body.velocity.y, MillSleeves.LIFTS)
-	var before := body.position; body.move_and_slide()
+	var before := body.position; var drop := -body.velocity.y; body.move_and_slide(); if drop > FALLS and body.is_on_floor(): _comes_down(drop)
 	# What is loose is shoved along, slower the more it weighs, and you go at its pace: no stop and start.
 	var shoving := false
 	for i in body.get_slide_collision_count():
 		var h := body.get_slide_collision(i); var r := h.get_collider() as RigidBody3D
 		if run.rides() and run.ours(h.get_collider()): shoving = true
+		# Its mouth is shut to whoever still goes about, and says so.
+		if _tells <= 0.0 and h.get_collider() is StaticBody3D and (h.get_collider() as StaticBody3D).collision_layer == MillReclaim.KEEP_OUT and (h.get_collider() as Node).get_parent() is MillReclaim and want.dot(-h.get_normal()) > 1.0: _tells = 8.0; hud.tell("It takes what has stopped. You have not."); air.at("click", camera.position, 0.5, 0.5)
 		if r == null or h.get_normal().y > 0.7 or (r.freeze and not (follows() and r is MillItem)): continue
 		var way := -h.get_normal(); way.y = 0.0; way = way.normalized()
 		if follows() and r.freeze: if want.dot(way) > 0.0 and sim.items[r.id].where == "world": net.push = [r.id, way, want.dot(way)]
@@ -1304,13 +1312,22 @@ func _reweigh() -> void:
 		_tow = t.center_of_mass; t.gravity_scale = 1.0; t.physics_material_override.friction = 0.45; _strain = 0.0
 
 
+## Down off something high. A droid takes no harm by it, and everybody hears: how fast it came is how hard the hall rings.
+const FALLS := 5.0
+const FAR_DOWN := 11.0
+func _comes_down(fast: float) -> void:
+	var hard := clampf((fast - FALLS) / 9.0, 0.0, 1.0); air.at("thump", body.position, 0.5 + 0.5 * hard, 1.0 - 0.35 * hard, 18.0 + 30.0 * hard); air.at("clank%d" % randi_range(1, 3), body.position, 0.25 + 0.6 * hard, 0.9 - 0.3 * hard, 16.0 + 20.0 * hard); air.tremor = maxf(air.tremor, 0.14 + 0.34 * hard)
+	_jolt = maxf(_jolt, 0.35 + 0.65 * hard); if fast > FAR_DOWN and not has_meta("fell"): set_meta("fell", true); hud.tell("A long way down. Nothing in this body minds.")
+
+
 ## The same, on six feet and any side of anything.
 func _crawl(go: Vector2, dt: float) -> void:
 	var slow := 1.0; if carrying >= 0: slow = clampf(1.1 - (things[carrying] as MillItem).mass / 40.0, 0.5, 1.0)
 	if not holding.is_empty():
 		var r: MillRope = ropes[holding[0]]; var over := r.strain() - MillRope.TAUT; if over > 0.0 and (stance() * Vector3(go.x, 0, go.y)).dot(r.pull(holding[1])) < 0.0: slow = 0.0
 	_tells -= dt; var before := body.position; yaw = climb.step(go, settings.controls.down("hurry"), _hop, yaw, slow, dt, (things[carrying] as MillItem).get_rid() if carrying >= 0 else RID()); _hop = false
-	if climb.landed > 0.6: air.at("pad%d" % randi_range(1, 3), body.position, clampf(climb.landed * 0.12, 0.1, 0.6), 1.3, 8.0)
+	if climb.landed > FALLS: _comes_down(climb.landed)
+	elif climb.landed > 0.6: air.at("pad%d" % randi_range(1, 3), body.position, clampf(climb.landed * 0.12, 0.1, 0.6), 1.3, 8.0)
 	_strayed()
 	var moved := body.position.distance_to(before); _stride += moved; air.own("motion", clampf(moved / dt / 4.4, 0.0, 1.0) * 0.10, 1.35 + moved / dt * 0.10, dt)
 
@@ -1474,6 +1491,7 @@ func _see(dt: float) -> void:
 	if _hung > 0.004: camera.basis *= Basis(Vector3.BACK, sin(_clock * 0.43) * 0.022 * _hung) * Basis(Vector3.RIGHT, sin(_clock * 0.31) * 0.012 * _hung)
 	# On plates that tip which way is down, the eye takes the floor to be a slope.
 	_tip = _tip.lerp(_tipping(), 1.0 - exp(-dt * 3.0)); if _tip.length() > 0.004: camera.basis = Basis(Vector3.UP.cross(-_tip).normalized(), _tip.length() * 0.10) * camera.basis
+	_jolt *= exp(-dt * 5.0); _gives = lerpf(_gives, _jolt * 0.24, 1.0 - exp(-dt * 24.0)); camera.position.y -= _gives
 	_stance = Basis(Vector3.UP, yaw); _rolled(smooth); _open_eyes(dt)
 	if loll != 0.0: loll = move_toward(loll * exp(-dt * 1.5), 0.0, dt * 0.05); camera.basis *= Basis(Vector3.BACK, loll)
 
@@ -1666,7 +1684,7 @@ func _news() -> void:
 			"disarmed": arms.lose(true); climb.lit_torch(false); air.at("strike", camera.position, 1.0, 0.8, 8.0)
 			"rearmed": _forget(e.item); arms.lose(false); climb.lit_torch(true); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.8); hud.tell("Whole again.", "good")
 			"stirs": air.at("servo", hauler.position, 1.0, 0.32, 60.0); air.at("groan2", hauler.position, 0.7, 1.3, 40.0); hud.tell("H-4 stirs.", "good")
-			"slipped": air.at("breaker", at, 0.9, 0.7, 24.0); hud.tell(yard.slipped(), "warn")
+			"slipped": air.at("breaker", at, 0.9, 0.7, 24.0); hud.tell(yard.slipped(), "warn"); yard.sifts()
 			"trip": hud.tell("The cell cannot carry that. It asks for %.0f kW and there are 2." % e.asked if e.has("cell") else "Breaker open. %.0f kW asked, %.0f kW given. Turn something off or add a canister, then reset the pilot." % [e.asked, e.had], "warn"); air.at("breaker", at, 1.0, 0.7, 40.0)
 			"groan": air.at("groan%d" % randi_range(1, 4), at, 1.0, 0.8, 30.0); air.tremor = maxf(air.tremor, 0.25); if not sim.flags.has("told_groan"): sim.flags.told_groan = true; hud.tell("Too much is asked of it. Something will let go.", "warn")
 			"shed": air.at("breaker", at, 1.0, 0.65, 40.0); air.at("thump", at, 0.6, 0.8, 30.0); hud.tell("%s let go. %.0f kW asked, %.0f given." % [MillMap.MACHINES[m].name, e.asked, e.had], "warn")
@@ -1758,7 +1776,7 @@ func _write(dt: float) -> void:
 	if hud.tray.all(func(t: String) -> bool: return t == ""): hud.tray = []
 	if _title_left > 0.0: _title_left -= dt; if _title_left <= 0.0: hud.title = ""
 	if not hud.list.is_empty(): _fill_list()
-	hud.hot = not look.is_empty(); hud.progress = -1.0; hud.keys = []
+	hud.hot = not look.is_empty(); hud.plumb = camera.global_basis.inverse() * Vector3.DOWN if climbing() and climb.pull > 0.05 and not first_sight.on() and climb.frame.y.y < 0.8 else Vector3.ZERO; hud.progress = -1.0; hud.keys = []
 	if not playing or not hud.list.is_empty() or hud.title != "": return
 	if (MillMap.BAYS + ["printer"]).any(func(m: String) -> bool: return body.position.distance_to(MillMap.MACHINES[m].at) < 9.0): hud.store_shown = maxf(hud.store_shown, 1.0)
 	if hud.recall and not dream.lying() and not settings.asked: settings.asked = true; if not sandbox: settings.store()

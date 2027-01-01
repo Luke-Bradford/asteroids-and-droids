@@ -38,6 +38,8 @@ var picked := 0
 ## The machine whose list is open: a key of MillMap.MACHINES.
 var lister := "printer"
 var hot := false
+## Which way is down, as the eye has it: x to its right, y up, z behind. Nothing while the eye stands level.
+var plumb := Vector3.ZERO
 ## Looking through the lance: {far, ore}, or empty.
 var sight := {}
 var _aim_age := 0.0
@@ -127,12 +129,20 @@ func _paint() -> void:
 	if not list.is_empty(): _menu(s, u); return
 	if not sight.is_empty(): _scope(s, u)
 	canvas.draw_circle(s / 2, (3.2 if hot else 2.0) * u, Color(COOL if hot else PALE, 0.9 if hot else 0.55))
+	if plumb != Vector3.ZERO: _plumb(s / 2, u)
 	if progress >= 0.0: canvas.draw_arc(s / 2, 17 * u, -PI / 2, -PI / 2 + TAU * clampf(progress, 0, 1), 40, WARM, 3.5 * u, true); canvas.draw_arc(s / 2, 17 * u, 0, TAU, 40, Color(PALE, 0.18), 1.5 * u, true)
 	for n in keys.size(): _key(Vector2(s.x - 30 * u, s.y * 0.5 + (n - (keys.size() - 1) * 0.5) * 36 * u), keys[n][0], keys[n][1], u)
 	if not memories.is_empty() and title == "": _memory(s, u)
 	if title != "":
 		var h := int(38 * u); var at := s.y * 0.72
 		for line in title.split("\n"): _say(Vector2(s.x / 2 - _wide(line, h, true) / 2, at), line, h, PALE, true); at += 46 * u; h = int(18 * u)
+
+
+## A plumb line on the glass, for an eye whose floor is a wall: it hangs from the middle toward where things fall, and is shorter the more one looks straight along it.
+func _plumb(c: Vector2, u: float) -> void:
+	var way := Vector2(plumb.x, -plumb.y); var long := way.length(); var col := Color(COOL, 0.75)
+	if long < 0.12: canvas.draw_arc(c, 11 * u, 0, TAU, 32, col, 1.5 * u, true); return
+	way /= long; var foot := c + way * (22 + 30 * long) * u; canvas.draw_line(c + way * 22 * u, foot, col, 1.5 * u, true); canvas.draw_line(foot + way.orthogonal() * 7 * u, foot - way.orthogonal() * 7 * u, col, 2.2 * u, true)
 
 
 ## The ship remembering. It comes a letter at a time, as such a thing would, and goes all at once.

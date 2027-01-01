@@ -16,6 +16,10 @@ const STEP_AT := 0.24
 const STEPS := 0.13
 ## How far it edges back from a drop beside it, for each metre along.
 const KEEPS := 0.35
+## From a floor it goes up what it is pressed against for so long, or at once if it looks up there; and never up what would only roll away under it.
+const LEANS_ON := 0.35
+const LOOKS_UP := 0.2
+const ROLLS := 45.0
 ## The highest it steps up on to, and how near whatever is in the way below has to be.
 const REACH := 1.05
 const BLOCKED := 0.95
@@ -34,6 +38,7 @@ var _lost := 0.0
 ## How long it has got nowhere, and how long it goes on lifting itself over what is in the way.
 var _stall := 0.0
 var _lifts := 0.0
+var _leant := 0.0
 var _feet: Array[Dictionary] = []
 var _seen := Basis.IDENTITY
 var _was := Basis.IDENTITY
@@ -94,6 +99,7 @@ var _skip: Array[RID] = []
 
 ## One step. `go` is across and along, as asked, 0 to 1. What the yaw has become.
 func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: float, held: RID) -> float:
+	_leant = maxf(0.0, _leant - dt * 3.0)
 	_was = frame; _skip = [body.get_rid()]; if held.is_valid(): _skip.append(held)
 	var up := frame.y; var look := frame * Basis(Vector3.UP, yaw); var want := (look * Vector3(go.x, 0, go.y)) * (HURRY if hurry else PACE) * slow; _free -= dt; landed = 0.0
 	if want.length() > 0.05: _way = want.normalized()
@@ -114,6 +120,7 @@ func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: floa
 		# Something ahead to go up, or nothing underneath and an edge to go over.
 		var wall := _ray(c, c + _way * 0.40); var over: Dictionary = {}
 		if _lifts > 0.0: pass
+		elif not wall.is_empty() and (wall.normal as Vector3).dot(up) < 0.80 and _stands_off(wall, up, dt): found += 1
 		elif not wall.is_empty() and (wall.normal as Vector3).dot(up) < 0.80: aim = aim.lerp(wall.normal, clampf(1.6 - c.distance_to(wall.position) / 0.25, 0.25, 0.92)).normalized(); found += 1
 		elif found < 3:
 			var out := c + _way * 0.16; var low := out - up * (HIGH + 0.13); over = _ray(low, low - _way * 0.50)
@@ -131,6 +138,14 @@ func step(go: Vector2, hurry: bool, hop: bool, yaw: float, slow: float, dt: floa
 	else: _stall = maxf(0.0, _stall - dt * 2.0)
 	if _stall > 0.16: _stall = 0.0; _lifts = 0.34
 	yaw = _lean(aim, 1.0 - exp(-dt * 9.0), yaw); body.position = c - frame.y * HIGH; body.velocity = moved / dt; _set_ball(); return yaw
+
+
+## Whether it stays on the floor before what it has come up against.
+func _stands_off(wall: Dictionary, up: Vector3, dt: float) -> bool:
+	if plain or pull < 0.05 or up.y < 0.85: return false
+	var t := wall.collider as MillItem; if t != null and t.mass < ROLLS: return true
+	if aim.dot(up) > LOOKS_UP or _leant >= LEANS_ON: return false
+	_leant += dt * 4.0; _stall = 0.0; return true
 
 
 ## A flat top close ahead with room to stand on it, where there is no going on below it. INF if there is none.

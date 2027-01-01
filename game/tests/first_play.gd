@@ -38,6 +38,8 @@ func _initialize() -> void:
 	if part in ["", "trail"]: await _trail()
 	if part in ["", "walls"]: await _walls()
 	if part in ["", "bays"]: await _bays()
+	if part in ["", "deeds"]: await _deeds()
+	if part in ["", "means"]: await _means_it()
 	if part in ["", "watch"]: await _nine_days()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
@@ -126,8 +128,8 @@ func _body() -> void:
 	var shows := func() -> bool: return g.yard.lengths().any(func(t: MillLength) -> bool: return t.shows_live())
 	check(not shows.call(), "a dead lead shows nothing"); _lit(); await idle(0.5); check(shows.call(), "with the lights on it shows what runs in it"); g.sim.on_bang(Vector3.ZERO); await idle(0.5); check(not shows.call(), "and not once they are out")
 	_lit(); g.sim.flags.climber = true; await put(MillMap.place("printer", Vector3(0, 0.05, 3.0))); var eye := MillMap.place("printer", MillFirstSight.EYE)
-	g.sim.shape = "climber"; g._become("climber"); await idle(1.6); check(g.first_sight.on() and g.camera.position.distance_to(eye) < 0.1, "seen by what made it"); check(g.climb.model.head.visible and not g.arms.visible, "all of it, and no hands in the way")
-	check(await until(func() -> bool: return not g.first_sight.on(), 6.0), "and that ends by itself"); await idle(0.4); check(g.camera.position.distance_to(g.body.position) < 1.0 and not g.climb.model.head.visible and g.camera.fov == 72.0, "one is in it")
+	g.sim.shape = "climber"; g._become("climber"); await idle(1.6); check(g.first_sight.on() and g.camera.position.distance_to(eye) < 0.5, "seen as it is made"); check(g.climb.model.head.visible and not g.arms.visible, "all of it, and no hands in the way")
+	check(await until(func() -> bool: return not g.first_sight.on(), 12.0), "and that ends by itself"); await idle(0.4); check(g.camera.position.distance_to(g.body.position) < 1.0 and not g.climb.model.head.visible and g.camera.fov == 72.0, "one is in it")
 	g.sim.shape = "walker"; g._become("walker"); await idle(1.4); check(g.first_sight.on(), "and back"); key(KEY_W, true); await idle(0.5); key(KEY_W, false); check(not g.first_sight.on() and g.arms.visible and g.camera.position.distance_to(g.body.position) < 1.8, "whoever wants to be off is off")
 
 
@@ -179,7 +181,35 @@ func _walls() -> void:
 	await put(Vector3(0, 0.05, 66.0)); g.yaw = 0.0; g.pitch = 0.0; await idle(1.2); check((g.arms._arms[1].at as Vector3).distance_to(rest) < 0.03, "and out again where there is room")
 
 
+## On six feet one goes up what one means to, and not whatever one came up to look at. And while the floor is a wall, something says which way is down.
+func _means_it() -> void:
+	_lit(); g.sim.shape = "climber"; g._be("climber"); g.dread.wait = 9999.0
+	await put(Vector3(17.9, 0.05, 60.0)); g.yaw = -PI / 2.0; g.pitch = 0.0; await idle(0.5); check(g.hud.plumb == Vector3.ZERO, "level, and no mark")
+	key(KEY_W, true); await until(func() -> bool: return g.climb._leant > 0.05, 3.0); key(KEY_W, false); await idle(0.4); check(g.climb.frame.y.y > 0.97, "come up to a wall, it stands before it: %.2f" % g.climb.frame.y.y)
+	key(KEY_W, true); check(await until(func() -> bool: return g.climb.frame.y.y < 0.3, 4.0), "pressed on, it goes up"); key(KEY_W, false); await idle(0.3); check(g.hud.plumb.length() > 0.9, "and has a mark for down: %s" % g.hud.plumb)
+	var n := g.sim.add("Canister", Vector3(-5.0, 0.9, 14.0)); g._embody(n); await put(Vector3(-5.0, 0.05, 17.0)); await idle(1.0); var t: MillItem = g.things[n]; check(t.mass < MillClimb.ROLLS, "a bottle is light: %.0f kg" % t.mass); await face(Vector3(t.position.x, 0.5, t.position.z)); var least := 1.0; var began := g.sim.time; key(KEY_W, true)
+	while g.sim.time - began < 2.5: await frames(1); least = minf(least, g.climb.frame.y.y)
+	key(KEY_W, false); check(least > 0.6, "a bottle in the way is not gone up: %.2f" % least)
+
+
 ## Whoever walks at the hall's sides is stopped by what they see there, and not by the air before it; nor do they walk into it. So with whoever climbs.
+func _deeds() -> void:
+	var said := func(words: String) -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return (l.text as String).contains(words))
+	# Down off something high: it is heard, the knees give, and the first time there is a word for it. Off a step there is not.
+	await put(Vector3(-5.0, 0.6, 13.0)); check(await until(func() -> bool: return g.body.is_on_floor(), 5.0) and g._jolt == 0.0, "a step down is nothing")
+	await put(Vector3(-5.0, 9.0, 13.0)); check(await until(func() -> bool: return g._gives > 0.03, 6.0), "down from a height the knees give"); check(said.call("A long way down"), "and there is a word for it"); await idle(1.5); check(g._gives < 0.01, "and it stands up again")
+	# A hand that closes on nothing says so.
+	await put(Vector3(-9.0, 0.05, 12.0)); await face(Vector3(-9.0, 0.0, 10.6)); await tap(KEY_F); await frames(3); check(said.call("Nothing there to take") or said.call("Too far"), "what was missed is told: %s" % [g.look])
+	# The ship's mouth is shut to whoever walks.
+	await put(MillMap.place("grinder", Vector3(0, 0.3, 3.0))); await face(MillMap.place("grinder", Vector3(0, 1.4, -2.0))); key(KEY_W, true); check(await until(func() -> bool: return said.call("It takes what has stopped"), 4.0), "it does not eat who walks: %s" % g.body.position); key(KEY_W, false)
+	# What is short is named, and what it comes of.
+	g.sim.store.resin = 0; g.sim.store.copper = 9; check(g.sim.make("PartFuse").contains("plastic"), "resin comes of plastic"); g.sim.store.resin = 9
+	# What was cut up lies there while one is by.
+	var n := g.sim.add("JunkCase", Vector3(-5.0, 0.6, 14.0)); g._embody(n); await put(Vector3(-5.0, 0.05, 17.0)); await face(Vector3(-5.0, 0.2, 14.0)); await idle(1.0); var t: MillItem = g.things[n]; g.shards.burst(t); g.sim.items[n].where = "gone"; g._forget(n); await idle(2.5)
+	var lie := g.shards._lying; check(lie.size() > 3 and lie.all(func(l: Dictionary) -> bool: return l.left >= MillShards.LIES), "%d pieces lie there" % lie.size()); var had := {}; for l in lie: had[l.node] = l.left
+	await put(Vector3(-5.0, 0.05, 60.0)); await face(Vector3(-5.0, 1.0, 90.0)); await idle(1.0); check(g.shards._lying.all(func(l: Dictionary) -> bool: return l.left < had[l.node]), "and are swept up once nobody is")
+
+
 func _bays() -> void:
 	g.footing.now(); g.dread.wait = 9999.0; _lit(); var space := root.get_world_3d().direct_space_state
 	for s: float in [1.0, -1.0]:
@@ -245,7 +275,7 @@ func _hangs() -> void:
 func _answers() -> void:
 	var s := g.sim; var told := func(w: String) -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return (l.text as String).contains(w))
 	# A door nobody will open says so.
-	for d: Array in [[Vector3(-9.0, 8.05, 2.3), Vector3(-9.0, 9.2, 0.9), "crew's side"], [Vector3(-1.0, 0.05, 2.2), Vector3(-1.0, 1.3, 0.5), "Bolted"], [Vector3(-16.6, 0.05, 44.0), Vector3(-19.0, 1.3, 44.0), "other side"]]:
+	for d: Array in [[Vector3(-9.0, 8.05, 2.3), Vector3(-9.0, 9.2, 0.9), "crew's side"], [Vector3(-1.0, 0.05, 2.2), Vector3(-1.0, 1.3, 0.5), "Bolted"], [Vector3(-17.6, 0.05, 44.0), Vector3(-19.5, 1.3, 44.0), "other side"]]:
 		await put(d[0]); await face(d[1]); await idle(0.3); await tap(KEY_E); await idle(0.3); check(told.call(d[2]), "the door says it: %s" % [g.hud.lines])
 	# The ladder under the landing is there, and a coil lies on the bench beside it, where a hand gets to it.
 	await put(Vector3(7.38, 0.05, 2.4)); g.yaw = 0.0; await idle(0.2); key(KEY_W, true); await idle(1.5); key(KEY_W, false); check(g.body.position.z > 1.2, "nobody walks through the ladder: %s" % g.body.position)
@@ -490,7 +520,7 @@ func _nine_days() -> void:
 	await face(at * Vector3(0.24, 1.50, 3.0)); await idle(0.2); check(said("Light"), "the lamp: %s %s" % [g.look, _words()]); await tap(KEY_E); await idle(0.3); check(heard("No current"), "it says why not: %s" % [words.call()])
 	await put(Vector3(16.3, 8.2, 36.8)); await face(at * Vector3(-1.56, 1.01, 3.06)); await idle(0.2); await tap(KEY_E); await idle(0.3); check(heard("Dark glass"), "the screens: %s" % [words.call()])
 	_lit(); await idle(2.5); var see: Array = g.cabin.find_children("*", "Label3D", true, false).filter(func(l: Label3D) -> bool: return l.is_visible_in_tree()); check(see.size() == 2 and see.any(func(l: Label3D) -> bool: return "TURNS" in l.text) and see.any(func(l: Label3D) -> bool: return "MJ" in l.text), "both tell of the works: %s" % [see.map(func(l: Label3D) -> String: return l.text)]); await face(at * Vector3(-1.56, 1.01, 3.06)); await idle(0.3); _still("watch-screens")
-	check(g.view.hall._of("cab_lamp").on, "the lamp burns, for it was switched on"); await put(Vector3(16.15, 8.2, 38.2)); await face(at * Vector3(0.24, 1.50, 3.0)); await until(func() -> bool: return g.hud.title == "", 8.0); await idle(0.3); check(said("Out"), "and can be put out: %s %s" % [g.look, _words()]); await tap(KEY_E); await idle(0.3); check(not g.view.hall._of("cab_lamp").on, "out")
+	check(g.view.hall._of("cab_lamp").on, "the lamp burns, for it was switched on"); await until(func() -> bool: return g.hud.title == "", 8.0); await put(Vector3(16.15, 8.2, 38.2)); await idle(0.9); await face(at * Vector3(0.24, 1.50, 3.0)); await idle(0.3); check(said("Out"), "and can be put out: %s %s" % [g.look, _words()]); await tap(KEY_E); await idle(0.3); check(not g.view.hall._of("cab_lamp").on, "out")
 	# What is on the board, and the rest.
 	for e: Array in [[Vector3(16.9, 8.2, 36.4), Vector3(-1.535, 1.75, 0.1), "Forty-one names"], [Vector3(16.9, 8.2, 35.6), Vector3(-2.50, 1.87, 0.1), "nine times"], [Vector3(16.9, 8.2, 36.0), Vector3(-2.12, 1.56, 0.1), "underlined"], [Vector3(16.9, 8.2, 36.0), Vector3(-2.085, 1.95, 0.1), "nothing ever comes"], [Vector3(16.9, 8.2, 36.9), Vector3(-1.035, 1.89, 0.1), "waving"], [Vector3(16.9, 8.2, 36.9), Vector3(-1.06, 1.10, 0.33), "Nine tins"], [Vector3(16.3, 8.2, 39.9), Vector3(1.70, 1.02, 3.06), "only ever asked"], [Vector3(16.1, 8.2, 37.5), Vector3(-0.483, 1.98, 3.29), "held up to the glass"], [Vector3(17.6, 8.2, 39.3), Vector3(1.47, 1.0, 1.59), "slept"]]:
 		await put(e[0]); await face(at * (e[1] as Vector3)); await idle(0.2); await tap(KEY_E); await idle(0.2); check(heard(e[2]), "%s: %s, looking at %s" % [e[2], words.call(), g.look])

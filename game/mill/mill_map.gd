@@ -150,6 +150,8 @@ const SHAPES := {"walker": {"name": "Walker", "lifts": LIFTS, "drags": true, "we
 const COAT := "PartCoat"
 const WORN: Array[String] = ["PartDrill", "PartSounder", COAT]
 const MATERIALS: Array[String] = ["metal", "copper", "chips", "resin"]
+## What of all that lies about comes back as each, for whoever has not enough of it. It is said of nothing else, and of no one thing.
+const COMES_OF := {"metal": "anything of steel", "copper": "windings and cable", "chips": "whatever had a board in it", "resin": "plastic, rubber and padding"}
 ## What the printer makes: cost, and seconds.
 const RECIPES := {
 	"PartFuse": [{"copper": 2, "resin": 1}, 5.0],

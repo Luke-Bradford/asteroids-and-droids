@@ -516,11 +516,17 @@ func affords(kind: String) -> bool:
 func cast(shape: String) -> String: return heart.cast(self, shape) if MillHeart.CASTS.has(shape) else "It has no mould for that."
 
 
+## What there is too little of for one of these, and what it comes of; or "".
+func lacking(kind: String) -> String:
+	for m: String in MillMap.RECIPES[kind][0]: if store[m] < MillMap.RECIPES[kind][0][m]: return "Too little %s. It comes of %s." % [m, MillMap.COMES_OF[m]]
+	return ""
+
+
 func make(kind: String) -> String:
 	if not knows(kind): return "It has no pattern for that."
 	if printing != "": return "It is still making the last one."
 	if in_place("tray_out") >= 0: return "Take the last one out first."
-	if not affords(kind): return "Not enough material. Feed the grinder."
+	if not affords(kind): return lacking(kind)
 	if not live("printer"): return "The printer has no power."
 	for m: String in MillMap.RECIPES[kind][0]: store[m] -= MillMap.RECIPES[kind][0][m]
 	printing = kind; print_left = MillMap.RECIPES[kind][1]; _say("print"); return ""

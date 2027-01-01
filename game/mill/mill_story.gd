@@ -14,7 +14,7 @@ const LINES := {
 	"cab_in": "Somebody kept watch at that window for nine days. The log has it down as diligence.",
 	"sets": "Breathing sets, four. The count is right again.",
 	"grip": "The grip was unscrewed. The screws were put back.",
-	"relay": "The relay was taken, and the cover closed again after it.",
+	"relay": "The relay was taken, and its seat wiped clean after it.",
 	"sled": "That sled did not slide. Its cold was poured away, and it was pushed.",
 	"leads": "Two leads were crossed. It takes somebody who knows mills to stop one that way.",
 	"slept": "You hung here for 36,891 days. Nobody asked me to wake you.",
