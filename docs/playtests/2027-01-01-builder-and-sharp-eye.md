@@ -1,0 +1,53 @@
+# The builder and the sharp eye, 1 January 2027
+
+Testers ten and eleven, played from pictures in the same way as [the ones before](2027-01-01-the-next-strangers.md): AI helpers who know nothing,
+good at finding what is unclear or broken, and no proof of what is fun. Both started a new game, alone. Ten was told to be somebody who likes to
+build and to do things their own way, and took 168 turns. Eleven was told to look hard at every picture, and took 128.
+
+## What they worked out for themselves
+
+- Warm drum, cable, dark panel: both had light within ten turns, and nobody told them how.
+- "So: junk in, parts out?" Ten had the whole idea of the ship's fire at turn 28, and guessed that a boot would give resin.
+- Hoist, girder, truck. Ten planned it from a dead panel and two spare cables, and ran the hoist from the **lights' spare socket** in place of the mill.
+  "It let me go round the mill altogether. This is the game I want."
+- That a dead climber has to be fed to the fire for the ship to learn its shape. Both found that grim, in a good way.
+
+## What they liked
+
+- **The fire:** the first motor thrown in, and the lightning.
+- **The lights**, coming on bank by bank down the hall.
+- **"The hall fuse had not blown. It was taken out."** Both stopped at that line.
+- **Walking up a wall**, and the hall on its side from under the roof.
+- **Cutting anything.** A girder in two with red ends; a bin with off-cuts inside it.
+- **The things left behind:** the mug, one left boot, the board of masks with one gone.
+
+## Where they would have stopped
+
+| What it was | What was done |
+|---|---|
+| As the climber, walking up to a thing put ten on top of it, and the room turned over three times in one go | It climbs what it is pressed against, or looks up at, and leaves small loose things alone. A plumb mark by the sight shows which way is down |
+| "Fast in seven places", and no telling where | After a pull, rust falls and ticks from each place that still holds |
+| Six or seven clicks that did nothing and said nothing | They say "Too far to reach", and the arm reaches half a metre further |
+
+## Other things mended
+
+- Painted steel turned to pink skin under the nose. It is paint, with chips down to grey steel.
+- The inside of a cut bin was black card, and the cut pieces were gone a moment later. They are steel, have a thickness, and stay.
+- Louvres looked like torn paper. Worn floor looked like spilt water.
+- "No making seen at all, for the biggest thing I have done." The new body now stands up at the printer before one's eyes.
+- A fall from the roof made no sound.
+- The figure in the door's window was a cut-out in a grey box. There is a passage behind it now, with a hat and coat on a hook.
+- The copper coil looked like a toy. It is wound, strip by strip.
+- A cable hung dead straight, and ran through a canister. Cables go round loose things.
+- The printer did not say what resin comes from.
+- A bin picked up by its middle swung over the eye. Heavy things are taken by the near side.
+- Bare metal was black at the start, with the lamp on. The eye now opens when the reflections are ready.
+
+## Not done
+
+- A hand on the coil holds nothing, and a fuse hangs from one fingertip. Two arms round the dead climber look like a knot.
+- A slab thrown at the fire falls short at one's feet.
+- Press the generator anywhere and it stops.
+- The rock in the broken ring looks like a photocopy.
+- A cabinet falls at a touch, like cardboard.
+- Nothing to make for oneself in the first hour.
