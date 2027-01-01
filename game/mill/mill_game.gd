@@ -951,7 +951,7 @@ func use() -> void:
 			hud.tell("H-4 goes back to work." if hauler.resting else "H-4 stands down."); if follows(): net.ask("rest", [])
 			else: hauler.resting = not hauler.resting
 			air.at("servo", hauler.position, 0.7, 0.7)
-		else: hud.tell(yard.keeps_down(), "warn"); air.at("servo", hauler.position, 0.4, 0.5)
+		else: hud.tell(yard.keeps_down(), "warn"); air.at("servo", hauler.position, 0.4, 0.5); yard.heaves()
 	elif id == "printer": _open_list()
 	elif id == MillHeart.ID: _open_casts()
 	elif id == "sight": _sight(true)
@@ -1278,7 +1278,7 @@ func _reweigh() -> void:
 	var t: MillItem = things[carrying]; var none := floats.on >= 0.0 or _unweighed(t)
 	if none and _tow != null: _tow = null; t.gravity_scale = 0.0; _grip = stance().inverse() * t.basis; _strain = 0.0
 	elif not none and _tow == null:
-		if not MillMap.SHAPES[sim.shape].drags: hud.tell("Too heavy for this body.", "warn"); let_go(); return
+		if not MillMap.SHAPES[sim.shape].drags: hud.tell(MillSim.BEYOND, "warn"); let_go(); return
 		_tow = t.center_of_mass; t.gravity_scale = 1.0; t.physics_material_override.friction = 0.45; _strain = 0.0
 
 
@@ -1304,7 +1304,7 @@ func _carry(dt: float) -> void:
 			if t.freeze: t.loose()
 			tow(t, _tow, to)
 		_strain = _strain + dt if _slack > 1.7 else 0.0
-		if _strain > 0.7: let_go()
+		if _strain > 0.7: hud.tell("It caught on something. Your hands came off it.", "warn"); let_go()
 	air.own("scrape", rub * 0.5, 0.75 + rub * 0.35, dt)
 	if carrying < 0 or _tow != null: return
 	var t: MillItem = things[carrying]; var far := clampf(0.62 + t.size * 0.95, 0.75, 1.9) + _far; var to := eye_at() + camera.basis * Vector3(0, -0.10 - t.size * 0.12 - arms.sag, -far); var middle := t.to_global(t.center_of_mass); var gap := to - middle; var quick := clampf(26.0 / (t.mass + 6.0), 0.5, 1.6)
@@ -1632,7 +1632,7 @@ func _news() -> void:
 			"learned": _title("%s\nThe ship knows its shape now." % ("CLIMBER" if e.kind == "Husk" else (MillMap.ITEMS[e.kind][0] as String).to_upper()), 6.0); air.at("good", MillMap.MACHINES.printer.at, 0.8, 0.7, 40.0)
 			"disarmed": arms.lose(true); climb.lit_torch(false); air.at("strike", camera.position, 1.0, 0.8, 8.0)
 			"rearmed": _forget(e.item); arms.lose(false); climb.lit_torch(true); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.8); hud.tell("Whole again.", "good")
-			"slipped": air.at("breaker", at, 0.9, 0.7, 24.0); hud.tell("The hoist slips. Something still holds the other end.", "warn")
+			"slipped": air.at("breaker", at, 0.9, 0.7, 24.0); hud.tell(yard.slipped(), "warn")
 			"trip": hud.tell("The cell cannot carry that. It asks for %.0f kW and there are 2." % e.asked if e.has("cell") else "Breaker open. %.0f kW asked, %.0f kW given. Turn something off or add a canister, then reset the pilot." % [e.asked, e.had], "warn"); air.at("breaker", at, 1.0, 0.7, 40.0)
 			"groan": air.at("groan%d" % randi_range(1, 4), at, 1.0, 0.8, 30.0); air.tremor = maxf(air.tremor, 0.25); if not sim.flags.has("told_groan"): sim.flags.told_groan = true; hud.tell("Too much is asked of it. Something will let go.", "warn")
 			"shed": air.at("breaker", at, 1.0, 0.65, 40.0); air.at("thump", at, 0.6, 0.8, 30.0); hud.tell("%s let go. %.0f kW asked, %.0f given." % [MillMap.MACHINES[m].name, e.asked, e.had], "warn")
@@ -1718,6 +1718,8 @@ func _where(e: Dictionary) -> Vector3:
 
 func _write(dt: float) -> void:
 	hud.aim = dream.aim() if dream.lying() else (yards.aim() if yards.here() else sim.aim()); hud.store = sim.store; hud.recall = settings.controls.down("aim") or dream.lying(); hud.tray = []
+	# Who asks is told what still lies there, and that is less each time something has come off.
+	if hud.recall and not hud.aim.is_empty() and hud.aim[0] == MillSim.ALIVE and (hud.aim[1] as String).begins_with(MillSim.LIES): var lies := yard.lies_on(); if lies != "": hud.aim = [MillSim.ALIVE, MillSim.LIES + " " + lies]
 	for k in MillSim.TRAY: var n := sim.in_place(sim.pocket(k)); hud.tray.append(sim.called(n) if n >= 0 else "")
 	if hud.tray.all(func(t: String) -> bool: return t == ""): hud.tray = []
 	if _title_left > 0.0: _title_left -= dt; if _title_left <= 0.0: hud.title = ""
@@ -1785,7 +1787,7 @@ func _offer() -> void:
 		if look.wreck == MillSleds.RUNS and run.rides(): can.append(["hands", "Drag"])
 		can.append(["cut", "Cut"])
 	elif what == "item":
-		if not sim.items[look.item].has("steel") or not yard.fixed(look.item): can.append(["hands", "Drag" if sim.heavy(look.item) and not _unweighed(things[look.item]) else "Take"])
+		if (not sim.items[look.item].has("steel") or not yard.fixed(look.item)) and (sim.beyond(look.item) == "" or _unweighed(things[look.item])): can.append(["hands", "Drag" if sim.heavy(look.item) and not _unweighed(things[look.item]) else "Take"])
 		if MillMap.ITEMS[sim.items[look.item].kind][2]: can.append(["stow", "Stow"])
 		if sim.items[look.item].kind in MillMap.WORN: can.append(["use", "Wear"])
 		elif sim.items[look.item].kind == "PartArm" and not sim.armed: can.append(["use", "Fit"])
@@ -1797,7 +1799,7 @@ func _offer() -> void:
 	elif id == "printer": can.append(["use", "Make"])
 	elif id == MillHeart.ID: can.append_array([["use", "Cast"]] if sim.heart.here(sim) else [])
 	elif id == "sight": can.append(["use", "Look"])
-	elif id == "hauler": can.append_array([["use", "Rest" if not hauler.resting else "Work"]] if hauler.awake else [])
+	elif id == "hauler": can.append_array([["use", "Ask" if not hauler.awake else "Rest" if not hauler.resting else "Work"]])
 	elif id == "strike": can.append(["use", "Course" if sim.fire.lit else "Strike"])
 	elif _switched(id): can.append(["use", "Off" if sim.on[id] else "On"])
 	if what == "rock" and carrying < 0: can.append(["use", "Fasten"])

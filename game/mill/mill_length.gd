@@ -84,6 +84,13 @@ func hang(raised: float) -> void:
 
 ## Only what is fixed to the ship. A chain that hangs from the hoist holds nothing still.
 func _fixed() -> Dictionary: return MillSteel.whole(steel.parts, steel.joins, (steel.pins as Array).filter(func(p: Dictionary) -> bool: return p.to == "hull"))
+## Every place where it is fast to the ship. Three pins side by side are one foot.
+const FOOT := 0.4
+func feet() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for p: Dictionary in _fixed().pins: var at: Vector3 = p.at; if not out.any(func(q: Vector3) -> bool: return q.distance_to(at) < FOOT): out.append(at)
+	for k in out.size(): out[k] = to_global(out[k])
+	return out
 func on_winch() -> bool: return (steel.pins as Array).any(func(p: Dictionary) -> bool: return p.to == "winch")
 
 

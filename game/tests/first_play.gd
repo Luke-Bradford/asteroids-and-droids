@@ -22,6 +22,7 @@ func _initialize() -> void:
 	if part in ["", "outside"]: await _outside()
 	if part in ["", "load"]: await _load()
 	if part in ["", "lids"]: await _lids()
+	if part in ["", "asks"]: await _asks()
 	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
@@ -264,6 +265,20 @@ func _calls_from(seconds: float) -> Array[Vector3]:
 		if not on.is_empty() and not was: out.append(on[0].position)
 		was = not on.is_empty()
 	return out
+
+
+## Somebody under a wreck, asked, shows what lies on it. What a body cannot lift is not offered to it, and hands that come off a thing say so.
+func _asks() -> void:
+	print("-- what keeps it down"); var s := g.sim; _lit(); s.flags.ground = true; s.flags.hall = true; s.flags.climber = true; g.dread.wait = 9999.0
+	var word := func(what: String) -> bool: return g.hud.keys.any(func(q: Array) -> bool: return q[1] == what)
+	await put(g.hauler.position + Vector3(2.6, 0.05, 0.4)); await face(g.hauler.position + Vector3(0, 0.9, 0)); await idle(0.4); check(g.look.get("machine", "") == "hauler" and word.call("Ask"), "one can ask it: %s" % [g.hud.keys])
+	await tap(KEY_E); var over := g.yard.weighs_on_hauler(); check(not over.is_empty() and g.yard.shed.size() == over.size(), "it heaves, and rust comes off what lies there: %d of %d" % [g.yard.shed.size(), over.size()])
+	key(KEY_TAB, true); await frames(4); check(g.yard.lies_on() != "" and g.yard.lies_on() in g.hud.aim[1], "who looks at what is wanted is told too: " + g.hud.aim[1]); key(KEY_TAB, false)
+	var n := s.add("Crate", Vector3(-3.0, 0.5, 62.0)); g._embody(n); await idle(1.0); var t: MillItem = g.things[n]; await put(t.position + Vector3(0, 0.05 - t.position.y, 1.7)); await face(t.to_global(t.center_of_mass)); await idle(0.3)
+	check(g.look.get("item", -1) == n and (word.call("Take") or word.call("Drag")), "two arms can have it: %s" % [g.hud.keys])
+	await click(); await idle(0.3); check(g.carrying == n, "and do"); t.axis_lock_linear_x = true; t.axis_lock_linear_z = true; key(KEY_S, true); await until(func() -> bool: return g.carrying < 0, 4.0); key(KEY_S, false); check(g.carrying < 0, "until it is caught on something"); check(g.hud.lines.any(func(l: Dictionary) -> bool: return "came off it" in l.text), "which they say")
+	s.shape = "climber"; g._be("climber"); await idle(0.5); await put(t.position + Vector3(0, 0.05 - t.position.y, 1.1)); await face(t.to_global(t.center_of_mass)); await idle(0.4)
+	check(g.look.get("item", -1) == n and not word.call("Take") and not word.call("Drag"), "six feet are not told they can: sees %s, %s" % [g.look, g.hud.keys])
 
 
 ## A lid hooks over the keel by its two skirts. Whoever has cut it free can pull it off, and get at what is under it.

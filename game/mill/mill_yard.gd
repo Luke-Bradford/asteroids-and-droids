@@ -39,7 +39,7 @@ func keep(id: int) -> void: var t: MillItem = game.things[id]; sim.items[id].at 
 
 
 func step(dt: float) -> void:
-	var lit := sim.working("hall"); for t in lengths(): if is_instance_valid(t): t.carries(lit)
+	_strains(dt); var lit := sim.working("hall"); for t in lengths(): if is_instance_valid(t): t.carries(lit)
 	# The droid's own weight counts, wherever on the steel it stands.
 	if game.follows(): _feel(dt); return
 	var on := game.stands_on(); var other: MillLength = game.net.mate.stands_on() if game.net != null else null; var here := game.body.position; var weighs: float = MillMap.SHAPES[sim.shape].weighs + (game.things[game.carrying].mass if game.carrying >= 0 and game._tow == null else 0.0); var chained := false
@@ -51,6 +51,36 @@ func step(dt: float) -> void:
 	sim.jammed = chained
 	for h: Array in _heard: game.air.at(h[0], h[1], h[2], h[3], h[4])
 	_heard.clear(); _jet(dt); _over_hauler(dt); _feel(dt)
+
+
+# --- the hoist ---------------------------------------------------------------------------------------------
+
+## While the hoist pulls at what will not come, each place that holds it sheds its rust and creaks: whoever stands off sees what has to be cut.
+const SHEDS := 0.45
+var _pulls := 0.0
+var shed: Array[Vector3] = []
+func _strains(dt: float) -> void:
+	if not (sim.jammed and sim.working("hoist")): _pulls = 0.0; return
+	var feet := chained(); if feet.is_empty(): return
+	var turn := int(_pulls / SHEDS); _pulls += dt
+	if _pulls == dt:
+		shed.clear(); for at in feet: _rust(at)
+	elif int(_pulls / SHEDS) > turn: _rust(feet[turn % feet.size()])
+## H-4, asked, pushes up against what lies on it, and that is where the rust comes off.
+func heaves() -> void:
+	shed.clear(); var middle := game.hauler.global_transform * KEEP_AT
+	for t in weighs_on_hauler(): _rust((t as MillLength).nearest(_over(t), middle) if t is MillLength else t.global_position)
+func _rust(at: Vector3) -> void:
+	shed.append(at); var p := MillView.burst(Color(0.42, 0.21, 0.10), 0.55, 26, 1.3, 0.9, 9.0, 0.006); p.one_shot = true; p.explosiveness = 0.55; p.position = at; add_child(p); p.emitting = true; p.finished.connect(p.queue_free)
+	game.view.smoulder(at); game.air.at("groan%d" % randi_range(1, 4), at, 0.5, randf_range(1.2, 1.7), 14.0)
+## Where what hangs on the hoist's chain is fast to the ship.
+func chained() -> Array[Vector3]:
+	for t in lengths(): if t.on_winch(): return t.feet()
+	return []
+const MANY: Array[String] = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+func slipped() -> String:
+	var n := chained().size(); if n == 0: return "The hoist slips."
+	return "The hoist slips. What is on its chain is still fast in %s." % ("one place" if n == 1 else "%s places" % (MANY[n] if n < MANY.size() else "many"))
 
 
 # --- the torch -------------------------------------------------------------------------------------------
@@ -166,11 +196,13 @@ func across() -> String: return "A %s is fixed across its way." % named(game.hau
 
 
 ## Why H-4 stays down: the worst of what is over it, and whether that hangs, is held or only lies there.
-func keeps_down() -> String:
-	var all := weighs_on_hauler(); if all.is_empty(): return "It is getting up."
-	all.sort_custom(func(a: MillItem, b: MillItem) -> bool: return a.mass > b.mass); var t := all[0] as MillLength; var more := "" if all.size() == 1 else " And %d more." % (all.size() - 1)
-	if t == null: return "It cannot get up. There is something on it still." + more
-	return ("It cannot get up. The %s on the crane's chain hangs too low over it." if t.on_winch() else "It cannot get up. A %s is fixed across it." if t.pinned() else "It cannot get up. A %s lies over it.") % named(t.id, _over(t)) + more
+func keeps_down() -> String: var lies := lies_on(); return "It is getting up." if lies == "" else "It cannot get up. " + lies
+func lies_on() -> String:
+	var all := weighs_on_hauler(); if all.is_empty(): return ""
+	all.sort_custom(func(a: MillItem, b: MillItem) -> bool: return a.mass > b.mass); var t := all[0] as MillLength; var next := all[1] as MillLength if all.size() == 2 else null
+	var more := "" if all.size() == 1 else " So is a %s." % named(next.id, _over(next)) if next != null and t != null and next.pinned() and t.pinned() and not t.on_winch() else " And %d more." % (all.size() - 1)
+	if t == null: return "There is something on it still." + more
+	return ("The %s on the crane's chain hangs too low over it." if t.on_winch() else "A %s is fixed across it." if t.pinned() else "A %s lies over it.") % named(t.id, _over(t)) + more
 
 
 ## Which part of a steel is the one over it: the heaviest of those that are.
