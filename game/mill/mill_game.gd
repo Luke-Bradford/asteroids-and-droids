@@ -527,6 +527,7 @@ func _press() -> void:
 		"reel": _press_reel()
 		"foot": _take_line()
 		"piece": if look.wreck == MillSleds.RUNS: run.take(true)
+		"": if look.is_empty(): _try_it()
 
 
 ## What goes into a socket.
@@ -683,6 +684,8 @@ func _throw_or_hop() -> void:
 	elif body.is_on_floor(): body.velocity.y = _push_off()
 
 
+## How far off the middle of a wheel one may look and still have hold of it: it, and what it stands on.
+const WHEEL_WIDE := 0.48
 const SEES := 6.0
 ## Nothing there to be used. A hand goes out to it all the same, and it gives back the sound of what it is.
 func _try_it() -> void:
@@ -693,7 +696,10 @@ func _try_it() -> void:
 	if p.distance_to(hit.position) > REACH:
 		if (hit.collider as Node).has_meta("machine"): hud.tell("Too far to reach.")
 		return
-	arms.gesture("refuse", hit.position); air.at("clank%d" % randi_range(1, 3), hit.position, 0.16, 0.6, 6.0); var why := MillMap.shut(hit.position); if why != "": hud.tell(why)
+	var says := MillMap.shut(hit.position); arms.gesture("refuse", hit.position)
+	if says.is_empty() or says[1] == "": air.at("clank%d" % randi_range(1, 3), hit.position, 0.16, 0.6, 6.0)
+	else: air.at(says[1], hit.position, 0.5, 1.0, 8.0)
+	if not says.is_empty(): hud.tell(says[0])
 
 
 ## Is it at something that could be picked up that one looks, only from too far off?
@@ -765,7 +771,7 @@ func _see_what() -> Dictionary:
 			if s < score: score = s; best = {"what": "valve", "valve": k, "machine": "coolant", "where": view.windows.bar_at(k)}
 		for k in MillLock.WHEELS.size():
 			if k == MillTender.WHEEL and not sim.forty.moored(): continue
-			var s: float = off.call(MillLock.grip(k), 0.34)
+			var s: float = off.call(MillLock.grip(k), WHEEL_WIDE)
 			if s < score: score = s; best = {"what": "wheel", "wheel": k, "where": MillLock.grip(k)}
 		if MillKettle.within(p):
 			for k in 2:
@@ -1380,7 +1386,7 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.1); _clock += dt; if net != null: net.listen(dt)
 	if not ready_to_play: return
 	_see(dt); _news(); if net != null: net.settle(dt)
-	view.propped = things.values().any(func(t: MillItem) -> bool: return t.visible and MillView.between(t.position, t.size * 0.4))
+	view.propped = view._crew_open > 0.0 and (ropes.values().any(func(r: MillRope) -> bool: return Array(r.at).any(func(q: Vector3) -> bool: return MillView.between(q, 0.1))) or things.values().any(func(t: MillItem) -> bool: return t.visible and MillView.between(t.position, t.size * 0.4)))
 	view.follow(sim, camera.position, dt, folk().slice(1).map(func(f: Dictionary) -> Vector3: return f.at))
 	for h: Array in view.heard: air.at(h[0], h[1], h[2], h[3], h[4])
 	view.heard.clear(); yard.show_as(dt); cabin.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); plot.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); kettle.show_as(dt); parasol.show_as(dt); sleeves.show_as(dt); gate.show_as(dt); forty.show_as(dt); caster.show_as(dt); tom.show_as(dt); hull.show_as(dt); lee.show_as(dt); arch.show_as(dt); nurse.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); panes.show_as(dt); Air.settle(camera.position); for b in view.bays: b.show_as(sim, things, dt)

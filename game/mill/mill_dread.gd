@@ -294,7 +294,7 @@ func _felt(takes: bool) -> void:
 	for k in 5: t.tween_callback(func() -> void: game.lamp.visible = lamp and k % 2 == 1); t.tween_interval(0.07 + 0.05 * k)
 	t.tween_callback(func() -> void: game.lamp.visible = false; game.hud.dark = 1.0; game.shut_eyes(0.5); air.at("strike", game.camera.position, 1.0, 0.7, 10.0); air.at("clank1", game.camera.position, 0.9, 1.3, 10.0); air.tremor = 1.0)
 	t.tween_interval(0.5); if takes: t.tween_callback(_with_it)
-	t.tween_interval(0.9); t.tween_callback(func() -> void: game.lamp.visible = lamp; game.hud.tell("Your cutter is gone.", "warn"))
+	t.tween_interval(0.9); t.tween_callback(func() -> void: game.lamp.visible = lamp; game.hud.tell("Your cutter is gone. The ship could make you another.", "warn"))
 
 
 func _with_it() -> void:

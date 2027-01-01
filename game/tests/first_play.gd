@@ -211,6 +211,14 @@ func _living() -> void:
 	key(KEY_W, true); await idle(1.6); key(KEY_W, false); check(g.body.position.z > 107.6, "and one walks in: %s" % g.body.position)
 	var box := s.add("CableCoil", Vector3(0.1, 0.4, 107.4)); g._embody(box); await put(Vector3(0, 0.05, 114.0)); await idle(4.0); check(g.view._crew_open > 0.5, "with a coil between them they stay open: %.2f %s %s" % [g.view._crew_open, g.things[box].position, g.things[box].visible])
 	s.items[box].where = "gone"; g._forget(box); await idle(4.0); check(g.view._crew_open == 0.0, "and shut once it is gone")
+	var long := s.new_cable("power", 15.0); s.cables[long].ends[0].at = Vector3(0.2, 0.3, 105.0); s.cables[long].ends[1].at = Vector3(0.2, 0.3, 110.0); g._string(long); await put(Vector3(0, 0.05, 109.5)); await idle(4.0); await put(Vector3(0, 0.05, 116.0)); await idle(4.0); check(g.view._crew_open > 0.5, "nor on a cable that runs between them: %.2f" % g.view._crew_open)
+	# What the crew left answers a hand, by either key, each thing for itself.
+	for e: Array in [[Vector3(12.3, 0.05, 125.0), Vector3(13.5, 1.8, 125.0), "grown together"], [Vector3(12.3, 0.05, 139.1), Vector3(13.5, 1.7, 139.1), "in tune"], [Vector3(12.3, 0.05, 145.5), Vector3(13.5, 1.6, 145.5), "nobody's business"], [Vector3(0.3, 0.05, 156.2), Vector3(0.24, 0.05, 156.95), "to the brim"]]:
+		for by: int in 2:
+			await put(e[0]); await face(e[1]); await idle(0.3); g.hud.lines.clear()
+			if by == 0: await tap(KEY_E)
+			else: await click()
+			await idle(0.2); check(heard(e[2]), "%s: %s %s" % [e[2], g.look, g.hud.lines.map(func(l: Dictionary) -> String: return l.text)])
 	# A click over a socket puts in the end of a coil, as it does the end of a cable.
 	var hole := MillMap.port("hall", 0); var coil := s.add("CableCoil", Vector3(0, 0, 0)); await put((hole.origin + hole.basis.z * 1.3) * Vector3(1, 0, 1) + Vector3(0, 0.05, 0)); s.items[coil].at = g.body.position + Vector3(0, 1, 0); g._embody(coil); await face(hole.origin); g._bring(coil); await idle(0.4)
 	check(_words().has(["LMB", "Plug"]) and not said("Drop"), "with a coil in hand: %s" % [_words()]); await click(); await idle(0.3); check(not s.in_port("hall", 0).is_empty() and not g.holding.is_empty(), "one end is in, and the other in hand"); g.let_go()

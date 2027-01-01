@@ -242,7 +242,7 @@ static func wreck() -> Dictionary:
 static func tells(kind: String) -> bool: return ITEMS[kind][4] not in ["Scrap", "Heavy scrap", "Shut"]
 
 
-## Doors nobody is going to open, and what there is to say for it: the middle of each, how far it reaches, and the words.
+## Doors nobody is going to open, and other things there is no use for but to have them in hand, and what there is to say for it: the middle of each, how far it reaches, and the words.
 const SHUT: Array = [
 	[Vector3(-9.0, 9.1, 0.8), Vector3(0.8, 1.3, 0.8), "Shut from the crew's side. The way round is down the hall."],
 	[Vector3(9.0, 9.1, 0.8), Vector3(0.8, 1.3, 0.8), "Stuck fast. The frame has moved."],
@@ -250,13 +250,26 @@ const SHUT: Array = [
 	[Vector3(-19.3, 1.1, 44.0), Vector3(1.3, 1.3, 0.9), "Locked. It opens from the other side."],
 	[Vector3(19.3, 1.1, 68.0), Vector3(1.3, 1.3, 0.9), "Locked. It opens from the other side."],
 	[Vector3(-19.3, 9.1, 60.0), Vector3(1.3, 1.3, 0.9), "Locked. It opens from the other side."],
+	# What the crew left along the wall of their hall, alcove by alcove, as tools/blender/quarters.py has it.
+	[Vector3(13.4, 1.3, 110.5), Vector3(0.9, 1.2, 2.1), "Taken off and left. Whoever these belonged to went somewhere warm."],
+	[Vector3(13.4, 1.8, 119.2), Vector3(0.9, 0.6, 0.85), "Seed, in paper. Every packet has a year on it, and the last of them are all in one hand."],
+	[Vector3(13.4, 1.8, 127.0), Vector3(0.9, 0.6, 0.6), "There is a gap on the shelf beside it, one book wide. Somebody did as they were told."],
+	[Vector3(13.4, 1.8, 124.9), Vector3(0.9, 0.6, 1.5), "The pages have grown together. Nothing here opens any more."],
+	[Vector3(13.4, 1.7, 130.5), Vector3(0.9, 0.5, 2.1), "Every cup hangs over its own number."],
+	[Vector3(13.4, 1.8, 136.9), Vector3(0.9, 0.6, 0.7), "Emptied, and then wiped clean."],
+	[Vector3(13.4, 1.8, 139.1), Vector3(0.9, 0.7, 0.75), "A hatch lid, a cable tray and four winding wires. It is nearly in tune.", "note"],
+	[Vector3(13.4, 1.8, 140.9), Vector3(0.9, 0.6, 1.0), "T. made a move and left word of it. Nobody has answered."],
+	[Vector3(13.4, 1.4, 145.5), Vector3(0.9, 1.1, 2.1), "Locked. What is in there is nobody's business but theirs."],
+	[Vector3(13.4, 1.8, 150.5), Vector3(0.9, 0.6, 2.1), "A place for everybody's blanket. One of them was not wanted."],
+	[Vector3(13.4, 1.8, 155.4), Vector3(0.9, 0.6, 2.1), "Each tool is drawn round, so that one that is gone can be seen to be."],
+	[Vector3(0.24, 0.05, 156.95), Vector3(0.28, 0.2, 0.28), "Water, to the brim, and clean. Nobody poured that a hundred years ago.", "drip"],
 ]
 
 
-## What a door says to whoever tries it at `p`, or nothing.
-static func shut(p: Vector3) -> String:
-	for d: Array in SHUT: var off := (p - (d[0] as Vector3)).abs(); if off.x < d[1].x and off.y < d[1].y and off.z < d[1].z: return d[2]
-	return ""
+## What a thing says to whoever tries it at `p`, and how it sounds if not like a knock on a plate: [words, sound], or nothing.
+static func shut(p: Vector3) -> Array:
+	for d: Array in SHUT: var off := (p - (d[0] as Vector3)).abs(); if off.x < d[1].x and off.y < d[1].y and off.z < d[1].z: return [d[2], d[3] if d.size() > 3 else ""]
+	return []
 
 
 ## Lengths lying about that nobody has a use for yet: shape, metres, place, yaw.
