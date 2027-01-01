@@ -83,7 +83,11 @@ const LAMP_ASIDE := 0.42
 const LAMP_HANDS := 2.1
 ## What is beside one, however close, is not what one looks at: it counts as no nearer than this.
 const LAMP_BESIDE := 0.9
+## Between those looks a rail can lie and burn. So it feels ahead with something this wide as well, and minds what that meets by this much.
+const LAMP_FEELS := 0.24
+const LAMP_MINDS := 0.34
 var _turned_down := 1.0
+var _feeler: PhysicsShapeQueryParameters3D
 ## What it is turned down for besides what is close: the room is not to go dark because the droid has gone up to a wall.
 var _held_down := 1.0
 const LAMP_WIDE := 53.0
@@ -1502,10 +1506,10 @@ func _echoes(dt: float) -> void:
 
 
 ## How far the lamp turns itself down, by how far off each thing is that it looks at.
-static func eased(fars: Array[float]) -> float:
+static func eased(fars: Array[float], thin := LAMP_NEAR) -> float:
 	var lit := 0.0
 	for k in fars.size(): lit += maxf(pow(LAMP_NEAR / maxf(fars[k], 0.05 if k == 0 else LAMP_BESIDE), LAMP_SHUTS), 1.0) / fars.size()
-	return maxf(1.0 / lit, LAMP_LEAST)
+	return maxf(1.0 / maxf(lit, LAMP_MINDS * pow(LAMP_NEAR / maxf(thin, LAMP_FEELS), LAMP_SHUTS)), LAMP_LEAST)
 
 
 func _ahead() -> Array[float]:
@@ -1516,13 +1520,19 @@ func _ahead() -> Array[float]:
 	return fars
 
 
+## How far off the nearest thing is that lies in the middle of the beam, however thin it is.
+func _feels_ahead() -> float:
+	if _feeler == null: _feeler = PhysicsShapeQueryParameters3D.new(); var s := SphereShape3D.new(); s.radius = LAMP_FEELS; _feeler.shape = s; _feeler.collision_mask = 1; _feeler.exclude = [body.get_rid()]
+	_feeler.transform.origin = lamp.global_position; _feeler.motion = -lamp.global_basis.z.normalized() * LAMP_NEAR; return get_world_3d().direct_space_state.cast_motion(_feeler)[0] * LAMP_NEAR + LAMP_FEELS
+
+
 func _open_eyes(dt: float) -> void:
 	# Eyes open to the dark, and close again when the lamps come up.
 	var share := 1.0
 	if climbing(): share = LAMP_CLIMBS
 	elif carrying >= 0 and (things[carrying] as MillItem).size > LAMP_BIG: share = LAMP_CARRIES
 	_held_down = move_toward(_held_down, share, dt * 5.0)
-	if lamp.visible: share = minf(share, eased(_ahead()))
+	if lamp.visible: share = minf(share, eased(_ahead(), _feels_ahead()))
 	_turned_down = lerpf(_turned_down, share, 1.0 - exp(-dt * 7.0))
 	var e := world.environment; _lit = move_toward(_lit, 1.0 if sim.working("hall") else 0.0, dt * 0.25); _crew = move_toward(_crew, 1.0 if camera.position.z > 104.0 and MillPorch.aboard(camera.position) else 0.0, dt * 0.7); e.ambient_light_energy = lerpf(lerpf(0.13, 0.10, _lit), 0.05, _crew); e.tonemap_exposure = lerpf(lerpf(1.52, 1.10, _lit), lerpf(0.95, Commons.EYES, smoothstep(-4.0, -1.0, camera.position.y)), _crew) * eye.gives(_lit, _crew * smoothstep(-4.0, -1.0, camera.position.y) * float(sim.working("commons"))); eye.show_as("lance" if sighting else sim.shape, dt); e.volumetric_fog_density = lerpf(lerpf(0.0042, 0.0026, _lit), 0.0018, _crew); lamp.light_energy = lerpf(LAMP, LAMP_BY_DAY, maxf(_lit, _crew * float(sim.working("commons")))) * _turned_down
 	var inside := MillHall.INSIDE.has_point(camera.position)

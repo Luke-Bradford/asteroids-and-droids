@@ -43,6 +43,7 @@ func _eases() -> void:
 	ok(MillGame.eased(nose) < 0.2, "with its nose on the wall it is well down: %.2f" % MillGame.eased(nose))
 	ok(MillGame.eased(edge) > MillGame.eased(nose) * 2.0 and MillGame.eased(edge) < 1.0, "one thing at the side takes less off it: %.2f" % MillGame.eased(edge))
 	ok(MillGame.eased(in_it) == MillGame.LAMP_LEAST, "and it never goes out")
+	ok(MillGame.eased(open, 0.35) < 0.35, "a rail before its nose, that every look goes past, takes it down as well: %.2f" % MillGame.eased(open, 0.35)); ok(MillGame.eased(open, 1.6) > 0.6, "but one a step off hardly: %.2f" % MillGame.eased(open, 1.6)); ok(MillGame.eased(nose, 0.35) <= MillGame.eased(nose), "and never up")
 
 
 func _pilot() -> void:

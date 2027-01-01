@@ -20,6 +20,8 @@ const ROOM := "dray"
 const WITHIN: Array[String] = ["DrayFit", "DrayCabin", "DrayPlant"]
 ## From how far off her lamps and her air are worth having.
 const SEEN := 60.0
+## Her lamps hang low over bare steel: how much of each is seen in it again. Any more and there is a white hole in the floor by whoever stands there.
+const SHINES := 0.18
 ## What her window alone lets in of the sun, beside what the open hatch does.
 const BY_PANE := 0.2
 ## Every so many metres a band of glass beads is worked into the line, that throws what light there is back at whoever looks.
@@ -66,6 +68,7 @@ func setup(g: MillGame) -> void:
 	for n in WITHIN + ["DrayEnds"] as Array[String]: _on_her(_put(n, at))
 	for r: Vector3 in RAILS: MillSolid.box(_her, Vector3(0.75, 2.2, r.z - r.y + 0.1), at + Vector3(r.x * 2.91, 1.1, (r.y + r.z) / 2)).collision_layer = MillSolid.LEGS
 	_lit.position = at; _her.add_child(_lit); _room.light_up(_lit, MillTender.INSIDE, at, 6.0)
+	for l: Node in _lit.get_children(): if l is AreaLight3D: (l as Light3D).light_specular = SHINES
 	_door.sync_to_physics = false; _door.collision_mask = 0; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.18, 2.48, 1.92); c.shape = s; c.position.y = 1.15; _door.add_child(c); _her.add_child(_door); for n: String in ["DrayHatch", "DrayLeaf"]: _put(n, Vector3.ZERO).reparent(_door, false)
 	var stand: Vector3 = MillLock.WHEELS[MillTender.WHEEL][0]; var yaw: float = MillLock.WHEELS[MillTender.WHEEL][1]; MillSolid.like(_on_her(_put("HatchBoss", stand, yaw)))
 	_wheel = Node3D.new(); _wheel.position = MillLock.grip(MillTender.WHEEL); _her.add_child(_wheel); var rim := MillRock.dress(_put("Wheel", Vector3.ZERO, 0.0, true)); rim.reparent(_wheel, false); rim.position.z = -0.03
