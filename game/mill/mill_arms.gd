@@ -289,10 +289,12 @@ static func over(turns: float, side: float) -> Vector2:
 	var v := (u - HOLDS) / (1.0 - HOLDS); return Vector2(from - 2.0 * PULLS * (1.0 - smoothstep(0.0, 1.0, v)), maxf(sin(v * PI), 0.0001))
 
 
-## Round the rim, palm on the outside of it and fingers behind; or clear of it, open, on the way back for another pull.
+## Round the rim, the heel of the hand over the front of it and fingers behind; or clear of it, open, on the way back for another pull. OVER: how far
+## over the front. With none of the hand before the rim it looks to lie beside the wheel.
+const OVER := 1.0
 func _wind(a: Arm) -> void:
-	var h := over(turned, a.side); var t := global_transform.affine_inverse() * rim; var out := t.basis * Vector3(cos(h.x), sin(h.x), 0.0); var front := t.basis.z; var off := smoothstep(0.0, 0.7, h.y)
-	a.to = t.origin + out * (RIM.x + RIM.y + 0.055 * off) + front * 0.055 * off; a.to_turn = _palm_on(out + front * 0.35, -front + out * 0.30 * off).get_rotation_quaternion(); _set_curl(a, lerpf(0.86, 0.12, off)); a.quick = 24.0; a.loose = 0.8
+	var h := over(turned, a.side); var t := global_transform.affine_inverse() * rim; var out := t.basis * Vector3(cos(h.x), sin(h.x), 0.0); var front := t.basis.z; var off := smoothstep(0.0, 0.7, h.y); var to := (out + front * OVER).normalized()
+	a.to = t.origin + out * (RIM.x + 0.055 * off) + to * RIM.y + front * 0.055 * off; a.to_turn = _palm_on(to, -front + out * 0.30 * off).get_rotation_quaternion(); _set_curl(a, lerpf(0.86, 0.12, off)); a.quick = 24.0; a.loose = 0.8
 	# Hold is hold: once it is there it moves with the rim and with nothing else.
 	a.stuck = 1.0 if off == 0.0 and (a.stuck > 0.0 or a.at.distance_to(a.to) < 0.06) else 0.0; a.close.fill(0.86)
 
