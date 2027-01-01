@@ -26,6 +26,9 @@ func _initialize() -> void:
 	if part in ["", "leg"]: await _leg()
 	if part in ["", "fits"]: await _fits()
 	if part in ["", "brood"]: await _brood()
+	if part in ["", "near"]: await _near()
+	if part in ["", "room"]: await _room()
+	if part in ["", "tips"]: await _tips()
 	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
@@ -410,3 +413,56 @@ func _nine_days() -> void:
 	# What is on the board, and the rest.
 	for e: Array in [[Vector3(16.9, 8.2, 36.4), Vector3(-1.535, 1.75, 0.1), "Forty-one names"], [Vector3(16.9, 8.2, 35.6), Vector3(-2.50, 1.87, 0.1), "nine times"], [Vector3(16.9, 8.2, 36.0), Vector3(-2.12, 1.56, 0.1), "underlined"], [Vector3(16.9, 8.2, 36.0), Vector3(-2.085, 1.95, 0.1), "nothing ever comes"], [Vector3(16.9, 8.2, 36.9), Vector3(-1.035, 1.89, 0.1), "waving"], [Vector3(16.9, 8.2, 36.9), Vector3(-1.06, 1.10, 0.33), "Nine tins"], [Vector3(16.3, 8.2, 39.9), Vector3(1.70, 1.02, 3.06), "only ever asked"], [Vector3(16.1, 8.2, 37.5), Vector3(-0.483, 1.98, 3.29), "held up to the glass"], [Vector3(17.6, 8.2, 39.3), Vector3(1.47, 1.0, 1.59), "slept"]]:
 		await put(e[0]); await face(at * (e[1] as Vector3)); await idle(0.2); await tap(KEY_E); await idle(0.2); check(heard(e[2]), "%s: %s, looking at %s" % [e[2], words.call(), g.look])
+
+
+## A loose end on the floor is taken by whoever aims about a hand's length beside it. And no lead goes in from where no hand could be.
+func _near() -> void:
+	print("-- a hand's length beside"); var s := g.sim; _lit(); g.dread.wait = 9999.0; var c: int = s.cables.keys().filter(func(n: int) -> bool: return s.cables[n].ends.any(func(e: Dictionary) -> bool: return e.machine == ""))[0]; var e: int = 0 if s.cables[c].ends[0].machine == "" else 1
+	var plug: Node3D = (g.ropes[c] as MillRope).plugs[e]; var at := plug.position; var from := Vector3(0, 0, 1.3); for k in 8: var way := Vector3(0, 0, 1.3).rotated(Vector3.UP, k * TAU / 8.0); var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.5, 0), at + way + Vector3(0, 0.5, 0), 1); if g.get_world_3d().direct_space_state.intersect_ray(q).is_empty(): from = way; break
+	await put(Vector3(at.x, 0.05, at.z) + from); await idle(0.3); var side := from.normalized().cross(Vector3.UP); var got := {}
+	for off: float in [0.0, 0.12, 0.24, 0.30, 0.55]: await face(plug.position + side * off); await frames(3); got[off] = g.look.get("what", "") == "plug" and g.look.cable == c
+	check(got[0.0] and got[0.12] and got[0.24] and got[0.30], "seen from beside it: %s" % got); check(not got[0.55], "and not from anywhere")
+	await face(plug.position + side * 0.27); await click(); await idle(0.3); check(g.holding == [c, e], "a click there takes it: %s" % [g.holding]); g.let_go(); await idle(0.4)
+	var coil := near_item("CableCoil"); var hole := MillMap.port("hoist", 1); var lever := MillMap.place("hoist", Vector3(0.165, 1.02, 0.25)); var last := {}
+	for far: float in [1.8, 2.4, 2.8, 3.1, 3.3]:
+		await put((hole.origin + hole.basis.z * far) * Vector3(1, 0, 1) + Vector3(0, 0.05, 0)); g.things[coil].position = g.camera.position - g.camera.basis.z * 0.7; s.items[coil].where = "world"; g.grab(coil); g._latched = true; await face(lever); await idle(0.2); var plugs: bool = g.look.get("what", "") == "port"; g.let_go(); await idle(0.5); await face(lever); await idle(0.2); last[far] = [plugs, g.look.get("machine", "") == "hoist"]
+	check(last.values().all(func(v: Array) -> bool: return v[0] == v[1]) and last[1.8][0], "a lead goes in from where its lever can be reached, and from no further: %s" % last)
+
+
+## H-4 swings round with somebody standing beside it: it waits, or draws its arms in, and never puts them through anyone.
+func _room() -> void:
+	print("-- beside H-4"); _lit(); g.dread.wait = 9999.0; var h := g.hauler; var s := g.sim; for id: int in g.things.keys(): if g.things[id] is MillLength: s.saw(id, Vector3.ZERO, 99.0)
+	await idle(0.5); h.awake = true; h._woke = MillHauler.WAKING
+	for where: Vector3 in [Vector3(1.55, 0.05, -1.0), Vector3(-1.55, 0.05, -1.0), Vector3(0.9, 0.05, -2.5), Vector3(2.2, 0.05, 0.4)]:
+		h.position = Vector3(-4.0, 0, 62.0); h.rotation.y = 0.0; h.bed.clear(); h.load_id = -1; h._swing = 0.0; h.state = "back"; h._wait = 99.0; await put(h.position + where); var least := INF; var into := INF; var start := h.rotation.y; await idle(1.0)
+		h._path.assign([h.position + Vector3(0.5, 0, 9.0)]); h._bay = 0; h.state = "haul"
+		for n in 150:
+			await process_frame; if h.state != "haul": break
+			var me := h.to_local(g.body.position); var gap := Vector2(maxf(absf(me.x) - 0.95, 0.0), maxf(absf(me.z - 0.1) - 1.5, 0.0)).length(); into = minf(into, gap)
+			for k in 2: var hand: Vector3 = h._hands[k].at; least = minf(least, _flat(me, Vector3(hand.x * 1.1, 0, -0.9), hand))
+		check(least > 0.40 and into > 0.10, "stood at %s: arms %.2f m from the middle of me, its flank %.2f m, and it turned %.2f" % [where, least, into, absf(wrapf(h.rotation.y - start, -PI, PI))])
+	# Nobody near, and it turns.
+	h.position = Vector3(-4.0, 0, 62.0); h.rotation.y = 0.0; await put(h.position + Vector3(6, 0.05, 0)); h._path.assign([h.position + Vector3(0.5, 0, 9.0)]); h.state = "haul"; await idle(5.0); check(h.position.z > 63.5, "and with room it goes: %s" % h.position)
+
+
+func _flat(p: Vector3, a: Vector3, b: Vector3) -> float: var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(a.x, a.z), Vector2(b.x, b.z)); return q.distance_to(Vector2(p.x, p.z))
+
+
+## What the climber walks over does not throw its view about; a wall it walks up is still soon its floor.
+func _tips() -> void:
+	print("-- small things underfoot"); _lit(); g.sim.shape = "climber"; g.sim.flags.climber = true; g._be("climber"); g.dread.wait = 9999.0; var at := Vector3(0, 0, 62.0); var worst := {}
+	for high: float in [0.05, 0.10, 0.16]:
+		var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1.6, high, 0.30); c.shape = s; b.add_child(c); g.add_child(b); b.position = at + Vector3(0, high * 0.5, 0); await put(at + Vector3(0, 0.05, 1.2)); g.yaw = 0.0; g.pitch = -0.2; await idle(0.5); key(KEY_W, true); var tip := 0.0; var fast := 0.0; var was := g._stance.y
+		var from := g.sim.time
+		while g.sim.time - from < 1.3: await process_frame; var now := g._stance.y; tip = maxf(tip, rad_to_deg(now.angle_to(Vector3.UP))); fast = maxf(fast, rad_to_deg(now.angle_to(was))); was = now
+		key(KEY_W, false); worst[high] = [snappedf(tip, 0.1), snappedf(fast, 0.1), snappedf(g.body.position.z - at.z, 0.01)]; b.queue_free(); await frames(5)
+	# On a lid that lies askew one stands crooked, and still looks out level.
+	for lean: float in [12.0, 20.0]:
+		var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(1.6, 0.10, 1.4); c.shape = s; b.add_child(c); g.add_child(b); b.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(lean)), at + Vector3(0, 0.30, 0)); await put(at + Vector3(0, 0.55, 0)); g.yaw = 0.0; g.pitch = 0.0; await idle(1.0)
+		var feet := rad_to_deg(g.climb.frame.y.angle_to(Vector3.UP)); var eyes := rad_to_deg(g._stance.y.angle_to(Vector3.UP)); worst[lean] = [snappedf(eyes, 0.1), snappedf(feet, 0.1), -1.0]; check(feet > lean * 0.7, "it stands on the slope: %.0f" % feet); b.queue_free(); await frames(5)
+	print("   ", worst); check(worst.values().all(func(v: Array) -> bool: return v[0] < 5.0 and v[2] < -0.4), "the view stays within 5 degrees of level, and it gets over")
+	await put(Vector3(-18.0, 0.05, 50.0)); g.yaw = PI * 0.5; g.pitch = 0.0; await idle(0.4); key(KEY_W, true); var t := 0.0; var began := -1.0
+	for n in 300:
+		await process_frame; t += g.get_process_delta_time(); var on := rad_to_deg(g.climb.frame.y.angle_to(Vector3.UP)); if began < 0.0 and on > 60.0: began = t
+		if began >= 0.0 and rad_to_deg(g._stance.y.angle_to(g.climb.frame.y)) < 15.0: break
+	key(KEY_W, false); check(began >= 0.0 and t - began < 0.55, "up a wall, and the wall is its floor %.2f s later: %s" % [t - began, g.climb.frame.y])

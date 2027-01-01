@@ -767,7 +767,7 @@ func _see_what() -> Dictionary:
 				if lead and not sim.in_port(id, k).is_empty(): continue
 				var t := MillMap.port(id, k); var s: float = off.call(t.origin + t.basis.z * 0.05, 0.5 if lead else 0.14)
 				if s < score and t.basis.z.dot(p - t.origin) > 0.0: score = s; best = {"what": "port", "machine": id, "port": k, "plug": sim.in_port(id, k), "where": t.origin}
-	if lead and best.is_empty() and not hit.is_empty() and (hit.collider as Node).has_meta("machine"): best = _free_port((hit.collider as Node).get_meta("machine"), hit.position)
+	if lead and best.is_empty() and not hit.is_empty() and wall < REACH + 0.2 and (hit.collider as Node).has_meta("machine"): best = _free_port((hit.collider as Node).get_meta("machine"), hit.position)
 	if not holding.is_empty(): return best
 	if hands:
 		for c: int in ropes:
@@ -826,12 +826,25 @@ func _see_what() -> Dictionary:
 		for e: Array in ([["reel", MillReel.GRIP, 0.40]] if sim.reel.is_home() or sim.reel.fast or floats.minds() else []) + ([["foot", sim.reel.end, 0.24]] if sim.reel.fast else []):
 			var s: float = off.call(e[1], e[2])
 			if s < score: score = s; best = {"what": e[0], "where": e[1]}
+	if hands and best.is_empty() and not (not hit.is_empty() and ((hit.collider as Node).has_meta("machine") or (hit.collider as Node).has_meta("wreck"))): best = _plug_beside(off)
 	if best.is_empty(): var l := floats.seen(p, d, minf(REACH, wall + 0.3)); if not l.is_empty(): return {"what": "line", "t": l.t, "rope": l.rope, "where": (l.rope as MillSpan).at(l.t)}
 	if best.is_empty() and not hit.is_empty() and wall < REACH + 0.2:
 		var on: Node = hit.collider
 		if on.has_meta("wreck"): return {"what": "piece", "wreck": on.get_meta("wreck"), "piece": on.get_meta("piece"), "where": hit.position}
 		if on.has_meta("rock") and floats.tied(): return {"what": "rock", "where": hit.position}
 		if on.has_meta("machine"): return {"what": "machine", "machine": on.get_meta("machine"), "where": hit.position}
+	return best
+
+
+## A loose end lies thin on a dark floor: with nothing else to take, one that lies beside where one looks will do.
+const BESIDE := 0.34
+func _plug_beside(off: Callable) -> Dictionary:
+	var best := {}; var score := 1.0
+	for c: int in ropes:
+		for e in 2:
+			if sim.cables[c].ends[e].machine != "" or (net != null and net.taken_end(c, e)) or sim.home.has_end(c, e): continue
+			var at: Vector3 = (ropes[c] as MillRope).plugs[e].position; var s: float = off.call(at, BESIDE)
+			if s < score: score = s; best = {"what": "plug", "cable": c, "end": e, "where": at}
 	return best
 
 
@@ -1468,9 +1481,9 @@ func _rolled(about: Vector3) -> void:
 
 ## Through S-6's own eyes, low and close to whatever it is on.
 func _peer(smooth: Vector3, shake: float, dt: float) -> void:
-	_stance = climb.seen(dt) * Basis(Vector3.UP, yaw); var pace := body.velocity.length(); _eye = INF
+	var stands := climb.seen(dt) * Basis(Vector3.UP, yaw); _stance = climb.levelled() * Basis(Vector3.UP, yaw); var pace := body.velocity.length(); _eye = INF
 	camera.position = smooth + _stance * (MillClimb.EYE + Vector3(0, sin(_stride * 9.0) * 0.004 * minf(pace, 2.0), 0)) + Vector3(sin(sim.time * 41.0), sin(sim.time * 37.1), 0) * shake; camera.position = climb.clear_eye(smooth, camera.position, dt); camera.basis = _stance * Basis(Vector3.RIGHT, pitch); _rolled(smooth)
-	for n in climb.show_as(smooth, _stance, pace, dt): air.at("pad%d" % randi_range(1, 3), body.position, 0.05, 1.9, 3.0)
+	for n in climb.show_as(smooth, stands, pace, dt): air.at("pad%d" % randi_range(1, 3), body.position, 0.05, 1.9, 3.0)
 
 
 ## What gets past the edge of the lamp's own beam: hardly anything, and from no edge at all.

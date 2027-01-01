@@ -218,6 +218,14 @@ func seen(dt: float) -> Basis:
 	_seen = Basis(_seen.get_rotation_quaternion().slerp(frame.get_rotation_quaternion(), 1.0 - exp(-dt * 13.0))); return _seen
 
 
+## Its head is carried level over whatever leans only a little: a lid lying askew is no reason to see the world askew. A wall is, and all of it.
+const LEVEL := 24.0
+const LEANS := 50.0
+func levelled() -> Basis:
+	var off := rad_to_deg(_seen.y.angle_to(Vector3.UP)); if off > LEANS: return _seen
+	return Basis(Quaternion.IDENTITY.slerp(_seen.get_rotation_quaternion(), smoothstep(LEVEL, LEANS, off)))
+
+
 ## The body under the eye, and each foot on what it found. Tripods take turns.
 func show_as(at: Vector3, stance: Basis, pace: float, dt: float) -> int:
 	model.transform = Transform3D(stance, at); var steps := 0; var into := model.transform.affine_inverse(); var up := stance.y; var ahead := body.velocity * 0.09 if grips else Vector3.ZERO; var worst := -1; var far := STEP_AT * (1.0 if pace > 0.2 else 0.35); var busy := [false, false]
