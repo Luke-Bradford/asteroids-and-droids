@@ -683,7 +683,9 @@ func _guest_24() -> void:
 ## The other changes: how long it is on its way from one whole body to the other, as it is seen here, and how low the old one had come before it went.
 func _changes(to: String) -> void:
 	var m := g.net.mate; check(await real(func() -> bool: return m._shape == to, 30.0), "the other becomes a %s" % to); var began := g.sim.time; var least := 9.0; var saw := 0
-	while (m._old != "" or m.rising() > 0.0) and g.sim.time - began < 3.0: await process_frame; saw += 1; if m._old == "walker": least = minf(least, m.walker.position.y - m._stood.origin.y)
+	while (m._old != "" or m.rising() > 0.0) and g.sim.time - began < 3.0:
+		await process_frame; saw += 1; if m._old == "walker": least = minf(least, m.walker.position.y - m._stood.origin.y)
+		if saw % 12 == 0 and OS.has_environment("SHOTS"): _still("turns_%s_%02d" % [to, saw])
 	var took := g.sim.time - began; check(took > 0.7 and took < 3.0 and saw > 3, "%s: it is to be seen changing for %.2f s, %d pictures" % [to, took, saw]); if to == "climber": check(least < -0.3, "its hull goes down by %.2f m first" % -least)
 	await idle(0.5); check(m.at.distance_to(MillMap.place("printer", MillFirstSight.STANDS)) < 0.6 and (m.legs.visible if to == "climber" else m.walker.visible) and not (m.walker.visible if to == "climber" else m.legs.visible), "%s: one body, %.2f m from before the printer" % [to, m.at.distance_to(MillMap.place("printer", MillFirstSight.STANDS))]); _still("seen_" + to)
 ## And this one does.
@@ -696,10 +698,10 @@ func _bearing(t: MillItem) -> void:
 func _host_25() -> void:
 	var s := g.sim; s.flags.climber = true; for id: String in ["pilot"]: give(id, "Canister")
 	s.lever("pilot"); join("pilot", "printer"); var c: int = g.ropes.keys().back(); await _open(); await idle(1.0); await _turns("climber"); tell("one"); await hear("seen one"); await _turns("walker"); await hear("seen two")
-	tell("yours"); await _changes("climber"); tell("seen three"); await _changes("walker")
+	await put(MillMap.place("printer", Vector3(-2.2, 0.05, 6.6))); await face(MillMap.place("printer", MillFirstSight.STANDS) + Vector3(0, 0.6, 0)); tell("yours"); await _changes("climber"); tell("seen three"); await _changes("walker")
 	# A case in the other's hands, and the end of a cable.
-	var n: int = s.add("JunkCase", MillMap.place("printer", Vector3(1.0, 0.5, 6.5))); g._embody(n); await idle(1.0); tell("there", str(n)); await hear("case"); await idle(1.0); _bearing(g.things[n]); _still("case"); tell("case seen"); s.unplug(c, 1); await idle(0.5); tell("end", str(c)); await hear("has end"); await idle(1.0); var m := g.net.mate; var plug: Node3D = (g.ropes[c] as MillRope).plugs[1]; var at := m._stands.affine_inverse() * plug.global_position
-	check(at.z < -0.85 and at.y > 0.5 and at.y < 1.2, "the end is before its chest: %s" % at); _still("end"); tell("end seen"); await hear("bye")
+	var n: int = s.add("JunkCase", MillMap.place("printer", Vector3(1.0, 0.5, 6.5))); g._embody(n); await idle(1.0); tell("there", str(n)); await hear("case"); await idle(1.0); await face((g.things[n] as MillItem).global_position); await idle(0.3); _bearing(g.things[n]); _still("case"); tell("case seen"); s.unplug(c, 1); await idle(0.5); tell("end", str(c)); await hear("has end"); await idle(1.0); var m := g.net.mate; var plug: Node3D = (g.ropes[c] as MillRope).plugs[1]; var at := m._stands.affine_inverse() * plug.global_position
+	check(at.z < -0.85 and at.y > 0.5 and at.y < 1.2, "the end is before its chest: %s" % at); await put(m.at - m._stands.basis.z * 2.6 + m._stands.basis.x * 0.5); await face(plug.global_position); await idle(0.3); _still("end"); tell("end seen"); await hear("bye")
 
 func _guest_25() -> void:
 	await _aboard(true, false); await put(MillMap.place("printer", Vector3(-2.5, 0.05, 6.0))); await face(MillMap.place("printer", MillFirstSight.STANDS)); await _changes("climber"); await hear("one"); tell("seen one"); await _changes("walker"); tell("seen two")
