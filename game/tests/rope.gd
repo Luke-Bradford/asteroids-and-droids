@@ -24,6 +24,14 @@ func _rope(long: float, a: Vector3, b: Vector3) -> MillRope:
 	for k in 90: r.step(1.0 / 60.0, root.world_3d.direct_space_state)
 	return r
 
+## Loose things it lies among: it goes round one, and shoves it if there is none of it to spare.
+func _among() -> void:
+	var space := root.world_3d.direct_space_state; var r := _rope(7.0, Vector3(0, 0.3, 0), Vector3(5, 0.3, 0)); var mid := r.at[r.at.size() / 2]; var post := [7, Vector3(mid.x, 0.3, mid.z + 0.02), 0.14, 0.0, 0.6]
+	r.among = [post]; ok(r.pierced(post), "it stands on the cable"); r.wake(); for k in 420: r.step(1.0 / 60.0, space)
+	ok(not r.pierced(post), "and the cable has gone round it"); ok(r.shoves.is_empty(), "with cable to spare it shoves nothing"); ok(r.asleep(), "and lies still there"); r.free()
+	r = _rope(5.0, Vector3(0, 0.3, 20), Vector3(5.3, 0.3, 20)); mid = r.at[r.at.size() / 2]; post[1] = Vector3(mid.x, 0.3, mid.z + 0.05); r.among = [post]; r.wake(); var shoved := Vector3.ZERO; for k in 30: r.step(1.0 / 60.0, space); shoved = r.shoves.get(7, shoved)
+	ok(shoved.z > 0.9, "drawn too tight for that it shoves it out of the way: %s" % shoved); r.free()
+
 ## Lay one between two sockets, leave it, and see that it comes to rest and keeps still.
 func _rest(what: String, a: Vector3, b: Vector3) -> void:
 	var r := MillRope.new(); root.add_child(r); r.setup(15.0, a, b); r.hold(0, Transform3D(Basis.IDENTITY, a)); r.hold(1, Transform3D(Basis.IDENTITY, b)); var space := root.world_3d.direct_space_state; var slept := -1.0; var quick := 0.0; var creep := PackedVector3Array()
@@ -62,6 +70,7 @@ func _initialize() -> void:
 		ok(stood > r.at.size() * 0.6, "drawn tight it stands off the floor: %d of %d" % [stood, r.at.size()]); ok(up.call() < r.at.size() * 0.55, "plugged in it lies down: %d of %d still up" % [up.call(), r.at.size()]); ok(slept > 0.0 and slept < 6.0, "and is still after %.1f s" % slept)
 		r.eases = false; r.wake(); for k in 120: r.step(1.0 / 60.0, root.world_3d.direct_space_state)
 		print("  up ", stood, " then ", up.call()); ok(r.long() < 15.02, "taken up again it is its own length: %.2f" % r.long()); r.free()
+	_among()
 	# Left alone it drops, lies flat and stays there: on open floor, over a step, and among rocks.
 	for x: float in [-4.0, -4.6]: _solid(Vector3(0.5, 0.3, 0.6), Vector3(x, 0.15, 6.0 + x))
 	for k in 24: MillSolid.box(place, Vector3(0.35, 0.2, 0.3), Vector3(-12.0 + (k % 6) * 0.5, 0.04 + 0.03 * (k % 4), 2.0 + (k / 6) * 0.7), Vector3(k * 0.4, k, k * 0.7))

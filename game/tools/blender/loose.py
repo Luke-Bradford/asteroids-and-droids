@@ -374,33 +374,67 @@ def joist():
 
 
 def coil():
-    """A winding out of a transformer, lying flat: flat bar wound on its edge, one turn on the next with a gap for the oil, held by four pairs of clamps."""
+    """A winding out of a transformer, lying flat. Flat bar wrapped in varnished paper, wound on itself like a clock spring into flat rings, seven of
+    them one on the next. Sticks of pressboard keep them apart for the oil to pass, four pairs of hard wood bars with rods through them pinch the pile,
+    and tape is lashed round it where it was lifted. One tail was unbolted, and one was cut."""
     p = Raw("JunkCoil")
-    r0, r1, h, turns = 0.168, 0.262, 0.100, 8
-    each, gap = 2 * h / turns, 0.0035
-    line = []
-    for r, out, order in ((r1, 1, range(turns)), (r0, -1, reversed(range(turns)))):  # up the outside and down the inside, in and out of every gap
-        for k in order:
-            low, high = -h + k * each + gap, -h + (k + 1) * each - gap
-            a, b = (low, high) if out > 0 else (high, low)
-            c = gap * out  # which way is on
-            line += [(r - 0.014 * out, a), (r - 0.002 * out, a), (r, a + c * 0.6), (r, b - c * 0.6), (r - 0.002 * out, b), (r - 0.014 * out, b)]
-    line.append(line[0])
-    p.lathe("copper", at(), line, 36)
+    r = random.Random(12)
+    r0, r1, h, rings, gap = 0.168, 0.262, 0.100, 7, 0.0075
+    each = (2 * h + gap) / rings
+    thick = each - gap
+    bars = 9  # turns in a ring
+    wide = (r1 - r0) / bars
+
+    def rim(y, low_seen, high_seen, off):
+        """A ring cut through: its turns show on the face that can be seen, and a soft edge inside and out."""
+        line = [(r1 + off, y + 0.003), (r1 + off, y + thick - 0.003), (r1 + off - 0.0022, y + thick)]
+        if high_seen:
+            for k in range(bars - 1, 0, -1):
+                line += [(r0 + k * wide + 0.0022 + off, y + thick + 0.0002), (r0 + k * wide + off, y + thick - 0.0022), (r0 + k * wide - 0.0022 + off, y + thick + 0.0002)]
+        line += [(r0 + off + 0.0022, y + thick), (r0 + off, y + thick - 0.003), (r0 + off, y + 0.003), (r0 + off + 0.0022, y)]
+        if low_seen:
+            for k in range(1, bars):
+                line += [(r0 + k * wide - 0.0022 + off, y - 0.0002), (r0 + k * wide + off, y + 0.0022), (r0 + k * wide + 0.0022 + off, y - 0.0002)]
+        line.append((r1 + off - 0.0022, y))
+        line.append(line[0])
+        return line
+    for k in range(rings):
+        p.lathe("wound_wrap", at(r.uniform(-0.0012, 0.0012), 0, r.uniform(-0.0012, 0.0012), k * 47), rim(-h + k * each, k == 0, k == rings - 1, r.uniform(-0.0008, 0.0008)), 40)
+    # The sticks between, a dozen round it, their ends out past the bar; three have slid, and one is gone.
+    for k in range(1, rings):
+        y = -h + k * each - gap / 2
+        for n in range(12):
+            if (k, n) == (6, 7):
+                continue
+            slid = 0.016 if (k, n) in ((5, 2), (6, 2), (3, 9)) else r.uniform(-0.002, 0.003)
+            p.box("wound_board", at(0, y, 0, n * 30 + 20 + r.uniform(-0.6, 0.6)) @ at((r0 + r1) / 2 + slid, 0, 0), (r1 - r0 + 0.016, gap + 0.0006, 0.020), 0)
     for k in range(4):
         a = k * 90 + 20
         for s in (-1, 1):
-            p.box("skin_pale", at(0, 0, 0, a) @ at(0.217, s * 0.114, 0), (0.130, 0.026, 0.056), 0.004)
-        p.lathe("steel", at(0, 0, 0, a) @ at(0.272, 0, 0), [(0.006, -0.131), (0.006, 0.141)], 7)
+            w = at(0, 0, 0, a + r.uniform(-1.5, 1.5)) @ at(0.217, s * (h + 0.0135), 0, 90)
+            loft(p, "wound_board", w, [(0.050, 0.026, 0.004, -0.068), (0.054, 0.027, 0.004, -0.060), (0.054, 0.027, 0.004, 0.060), (0.050, 0.026, 0.004, 0.068)], n=2)
+        p.lathe("steel", at(0, 0, 0, a) @ at(0.272, 0, 0), [(0.0055, -0.136), (0.0055, 0.146), (0.0040, 0.1485), (0, 0.1485)], 9)
         for s, w in ((1, at(0, 0, 0, a) @ at(0.272, 0.127, 0)), (-1, at(0, 0, 0, a) @ at(0.272, -0.127, 0, 0, 180))):
-            p.lathe("steel", w, [(0.0125, 0), (0.0125, 0.008), (0, 0.010)], 6)
-        for r in (0.1665, 0.2635):  # tape drawn round all of it
-            p.box("strap", at(0, 0, 0, a + 45) @ at(r, 0, 0), (0.003, 2 * h, 0.034), 0)
-    for s, y in ((1, 0.062), (-1, -0.040)):  # its two tails, one cut
-        pts = [(0.262, y, 0.02 * s), (0.330, y - 0.01, 0.055), (0.395, y - 0.035, 0.065)] if s > 0 else [(0.262, y, -0.03), (0.325, y - 0.02, -0.055)]
-        c = curve(pts, 0.03)
-        skin(p, "copper", [[q_ + Vector((0, a, b)) for a, b in ((-0.022, -0.004), (0.022, -0.004), (0.022, 0.004), (-0.022, 0.004))] for q_ in c])
-    p.lathe("bronze", at(0.385, 0.030, 0.073, 0, FACE), [(0.013, 0), (0.013, 0.010), (0, 0.012)], 6)
+            p.lathe("steel", w, [(0.0165, 0), (0.0165, 0.0022), (0, 0.0022)], 14)
+            p.lathe("steel", w @ at(0, 0, 0, r.uniform(0, 60)), [(0.0115, 0.0022), (0.0115, 0.0100), (0.0095, 0.0115), (0, 0.0115)], 6)
+    # Tape, over and under and through the middle, each turn beside the last and a little over it; its end tucked under.
+    for k in range(4):
+        a = k * 90 + 65
+        for n in range(4 if k != 2 else 3):
+            lean, off = r.uniform(-1.6, 1.6), (n - 1.5) * 0.0135
+            t = 0.0012 + 0.0009 * (n % 2)
+            line = [(r1 + t, -h + 0.010), (r1 + t, h - 0.010), (r1 - 0.008, h + t + 0.0006), (r0 + 0.008, h + t + 0.0006), (r0 - t, h - 0.010), (r0 - t, -h + 0.010), (r0 + 0.008, -h - t), (r1 - 0.008, -h - t)]
+            rows = []
+            for v in (-0.0088, 0.0088):
+                rows.append([at(0, 0, 0, a + lean) @ Vector((x, y, off + v + 0.0012 * math.sin(i * 2.1 + n))) for i, (x, y) in enumerate(line)])
+            skin(p, "wound_tape", rows, ends=False, smooth=True)
+    for s, y in ((1, 0.062), (-1, -0.040)):  # its two tails: wrapped as far as anybody wrapped them, then bare
+        pts = [(0.250, y, 0.005 * s), (0.300, y - 0.002, 0.030), (0.345, y - 0.015, 0.055), (0.400, y - 0.036, 0.066)] if s > 0 else [(0.252, y, -0.012), (0.292, y - 0.006, -0.034), (0.338, y - 0.022, -0.058)]
+        c = curve(pts, 0.012)
+        cut = int(len(c) * (0.55 if s > 0 else 0.62))
+        for mat, some, u, v in (("wound_wrap", c[:cut + 1], 0.0128, 0.0052), ("copper", c[cut:], 0.0110, 0.0036)):
+            skin(p, mat, [[q_ + Vector((0, a_, b_)) for a_, b_ in ((-u, -v), (u, -v), (u, v), (-u, v))] for q_ in some])
+    p.lathe("steel", at(0.390, 0.030, 0.069, 0, FACE), [(0.011, 0), (0.011, 0.008), (0, 0.009)], 6)
     p.done()
 
 

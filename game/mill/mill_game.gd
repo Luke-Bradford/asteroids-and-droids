@@ -440,6 +440,11 @@ func _restart() -> void:
 	ready_to_play = false; MillLink.shut()
 	if not sandbox: DirAccess.remove_absolute(SAVE)
 	get_tree().reload_current_scene()
+## The mirrors in the hall are taken one after another as it is first drawn, and till the last is there all bare metal is black. So the eye opens when they are.
+const MIRRORS_TAKE := 92
+const OPENS := 24.0
+var _awake := 0
+func _unwoken() -> float: return 0.0 if sandbox else clampf((MIRRORS_TAKE + OPENS - _awake) / OPENS, 0.0, 1.0)
 func _resume() -> void: menu.close(); playing = true; _started = true; hud.quiet = false; _capture()
 func open_menu() -> void: playing = false; hud.quiet = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; save(); menu.open(_started)
 func _capture() -> void: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _drag_look else Input.MOUSE_MODE_CAPTURED
@@ -1149,13 +1154,33 @@ func _make(n: int) -> void:
 func _close_list() -> void: hud.list = []; _capture()
 
 
+## What each cable lies among is looked up now and then: whatever stands near it, about as broad as it is long, and is not in anybody's hands. One that a
+## thing was put down on wakes, and gets out from under.
+const AMONG := 0.2
+const BROAD := 0.7
+var _amongst := 0.0
+func _among(dt: float) -> void:
+	_amongst -= dt; var look_ := _amongst <= 0.0; if look_: _amongst = AMONG
+	var posts: Array = []; if look_: for id: int in things: var post := post_of(things[id]); if not post.is_empty(): posts.append(post)
+	for c: int in ropes:
+		var r: MillRope = ropes[c]
+		for id: int in r.shoves: var t: MillItem = things.get(id); if t != null and not t.freeze and not t.carried and t.mass < MillMap.LIFTS and not follows(): t.sleeping = false; t.apply_central_impulse((r.shoves[id] as Vector3) * t.mass * 0.25)
+		r.shoves.clear(); if not look_: continue
+		var box := AABB(r.at[0], Vector3.ZERO); for p in r.at: box = box.expand(p)
+		box = box.grow(MillRope.LINK); r.among = posts.filter(func(q: Array) -> bool: return box.grow(q[2]).has_point(q[1]) and not r.ends_on(q[1], q[2])); if r.asleep() and r.among.any(r.pierced): r.wake()
+static func post_of(t: MillItem) -> Array:
+	if t == null or not t.visible or t.carried or t.freeze or t is MillLength or t.model == null or t.model.mesh == null: return []
+	var box := t.model.global_transform * t.model.mesh.get_aabb(); var small := minf(box.size.x, box.size.z) * 0.5; var large := maxf(box.size.x, box.size.z) * 0.5
+	return [t.id, box.get_center(), small, box.position.y, box.end.y] if small > 0.05 and large < BROAD and large < small * 1.6 and box.size.y > 0.12 else []
+
+
 # --- each frame --------------------------------------------------------------------------------
 
 func _physics_process(dt: float) -> void:
 	if not ready_to_play: return
 	_was_at = body.position; _stride_was = _stride
 	hud.frost = lerpf(hud.frost, pow(sim.chill.cold(), 1.1), minf(1.0, dt * 1.5)); if (sim.chill.pace() < 1.0) != _stiff: _stiff = not _stiff; if _stiff: hud.tell("Your joints are stiffening.", "warn")
-	_shaping = maxf(0.0, _shaping - dt); hud.dark = maxf(dream.shut, clampf(_shaping - 1.0, 0.0, 1.0))
+	_shaping = maxf(0.0, _shaping - dt); hud.dark = maxf(maxf(dream.shut, clampf(_shaping - 1.0, 0.0, 1.0)), _unwoken()); _awake += 1
 	var led := follows(); if net != null: net.step(dt)
 	if runs():
 		sim.me.at = _place(body.position, sim.me.at)
@@ -1170,6 +1195,7 @@ func _physics_process(dt: float) -> void:
 		dream.step(dt)
 	var space := get_world_3d().direct_space_state
 	if not holding.is_empty(): (ropes[holding[0]] as MillRope).hold(holding[1], hand())
+	_among(dt)
 	for c: int in ropes: if not yards.waits(ropes[c]): (ropes[c] as MillRope).step(dt, space)
 	if not runs(): return
 	air.passing = _passes(); if not led: for b in view.bays: b.step(things, sim, dt)

@@ -55,6 +55,9 @@ var _floor := PackedVector3Array()
 var _rise := PackedVector3Array()
 var _side := PackedVector3Array()
 var _face := PackedVector3Array()
+## Loose things it lies among, each [id, middle, radius, foot, top]: it goes round them. And which of them it leans on too hard to do so, and which way.
+var among: Array = []
+var shoves := {}
 var _run := 0.0
 var _live := 0.0
 var _amount := 0.0
@@ -167,6 +170,7 @@ func step(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 		for k in range(first, last + 1):
 			if _rise[k] != Vector3.ZERO: at[k] = _rest_on(at[k], from[k], _floor[k], _rise[k])
 			if _face[k] != Vector3.ZERO and not (pass_no > 3 and (_pulled(at, k - 1) or _pulled(at, k))): at[k] = _rest_on(at[k], from[k], _side[k], _face[k])
+		if pass_no % 3 == 2: for post: Array in among: _round(post, rest, pass_no >= PASSES - 3)
 	for e in 2: if held[e] != null: at[(n - 1) * e] = (held[e] as Transform3D).origin
 	# Left alone for a while, it takes a set where it lies.
 	var ease_off := 1.0 - smoothstep(2.2, 4.2, _age)
@@ -184,6 +188,23 @@ func step(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 		if on != Vector3.ZERO: go = (go - on * go.dot(on)) * 0.6
 		was[k] = at[k] - go; moved = maxf(moved, at[k].distance_squared_to(from[k]))
 	_still = _still + dt if moved < STILL * STILL * dt * dt else 0.0
+
+
+## Is one of its ends held in there, or so near that it could not go round? A plug in a loose thing's own socket is not in its way.
+func ends_on(mid: Vector3, r: float) -> bool: return range(2).any(func(e: int) -> bool: return held[e] != null and Vector2(at[(at.size() - 1) * e].x - mid.x, at[(at.size() - 1) * e].z - mid.z).length() < r + TAIL)
+func pierced(post: Array) -> bool:
+	var mid := Vector2(post[1].x, post[1].z)
+	for k in at.size() - 1: if maxf(at[k].y, at[k + 1].y) > post[3] and minf(at[k].y, at[k + 1].y) < post[4] and Geometry2D.get_closest_point_to_segment(mid, Vector2(at[k].x, at[k].z), Vector2(at[k + 1].x, at[k + 1].z)).distance_to(mid) < float(post[2]) * 0.9: return true
+	return false
+## Every link kept outside something that stands there. Where that would take more cable than there is, the thing has to go.
+func _round(post: Array, rest: float, told: bool) -> void:
+	var mid := Vector2(post[1].x, post[1].z); var clear: float = post[2] + THICK; var near := clear + rest
+	for k in at.size() - 1:
+		var a := Vector2(at[k].x, at[k].z); if absf(a.x - mid.x) > near or absf(a.y - mid.y) > near: continue
+		var b := Vector2(at[k + 1].x, at[k + 1].z); var s := Geometry2D.get_closest_point_to_segment(mid, a, b); var t := a.distance_to(s) / maxf(0.0001, a.distance_to(b)); var high := lerpf(at[k].y, at[k + 1].y, t); var off := s - mid; var far := off.length()
+		if far >= clear or high < post[3] or high > post[4] + THICK: continue
+		var out := off / far if far > 0.001 else (b - a).orthogonal().normalized(); var by := Vector3(out.x, 0, out.y) * (clear - far); at[k] += by * (1.0 - t); at[k + 1] += by * t
+		if told and at[k].distance_to(at[k + 1]) > rest * TAUT: shoves[post[0]] = -Vector3(out.x, 0, out.y)
 
 
 ## A point kept outside a surface, and gripped by it.
