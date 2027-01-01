@@ -9,7 +9,13 @@ signal knocked(item: MillItem, speed: float)
 const OPEN := {"SledKeel": [
 	[Vector3(0, 0.262, 0.52), Vector3(2.40, 0.085, 0.12)], [Vector3(0, 0.262, -0.52), Vector3(2.40, 0.085, 0.12)],
 	[Vector3(1.19, 0.265, 0), Vector3(0.10, 0.26, 1.22)], [Vector3(-1.19, 0.265, 0), Vector3(0.10, 0.26, 1.22)],
-	[Vector3(-0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)]]}
+	[Vector3(-0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)]],
+	# A lid is a plate with a skirt down each side, and the keel stands in the hollow under it.
+	"SledLeft": [
+	[Vector3(-0.57, 0.368, 0), Vector3(1.10, 0.110, 1.24)], [Vector3(-0.52, 0.20, 0.632), Vector3(0.66, 0.23, 0.07)], [Vector3(-0.52, 0.20, -0.632), Vector3(0.66, 0.23, 0.07)],
+	[Vector3(-1.02, 0.47, 0.575), Vector3(0.12, 0.09, 0.05)], [Vector3(-1.02, 0.47, -0.575), Vector3(0.12, 0.09, 0.05)]], "SledRight": [
+	[Vector3(0.57, 0.368, 0), Vector3(1.10, 0.110, 1.24)], [Vector3(0.52, 0.20, 0.632), Vector3(0.66, 0.23, 0.07)], [Vector3(0.52, 0.20, -0.632), Vector3(0.66, 0.23, 0.07)],
+	[Vector3(1.02, 0.47, 0.575), Vector3(0.12, 0.09, 0.05)], [Vector3(1.02, 0.47, -0.575), Vector3(0.12, 0.09, 0.05)]]}
 
 ## From this number on, `which` in kit/skin.gdshaderinc says that it is one of many alike: some are cleaner, some are worn further.
 const COPIES := 100.0

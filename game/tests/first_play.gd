@@ -247,8 +247,9 @@ func _load() -> void:
 	print("-- what the sled carried"); var s := g.sim; await put(Vector3(-2.0, 0.05, 92.6)); await face(Vector3(-0.3, 0.36, 93.5)); await idle(0.8)
 	var bars: int = s.items.keys().filter(func(n: int) -> bool: return s.items[n].kind == "Bars" and (s.items[n].at as Vector3).distance_to(Vector3(0, 0.44, 93.32)) < 0.3)[0]
 	var on := func() -> bool: return s.items.values().any(func(i: Dictionary) -> bool: return i.kind == "SledLeft" and i.where == "world")
-	_right(true); check(await until(on, 6.0), "the torch has the lid off"); check(await until(func() -> bool: return not on.call(), 8.0), "and then in pieces"); _right(false)
-	check(g.things[bars].position.y > 0.5, "its load was still up there: %.2f" % g.things[bars].position.y); await idle(2.5); check(g.things[bars].position.y < 0.45, "and comes down: %.2f" % g.things[bars].position.y)
+	_right(true); check(await until(on, 6.0), "the torch has the lid off"); _right(false); await idle(1.0)
+	check(g.things[bars].position.y < 0.50, "cut free, the lid lies where it lay and does not jump up on the keel: its load is at %.2f" % g.things[bars].position.y); _right(true); check(await until(func() -> bool: return not on.call(), 8.0), "and then in pieces"); _right(false)
+	check(g.things[bars].position.y > 0.41, "its load was still up there: %.2f" % g.things[bars].position.y); await idle(2.5); check(g.things[bars].position.y < 0.40, "and comes down: %.2f" % g.things[bars].position.y)
 
 
 func _right(down: bool) -> void:
