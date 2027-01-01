@@ -36,6 +36,7 @@ func _initialize() -> void:
 	if part in ["", "told"]: await _told()
 	if part in ["", "footing"]: await _footing()
 	if part in ["", "trail"]: await _trail()
+	if part in ["", "walls"]: await _walls()
 	if part in ["", "watch"]: await _nine_days()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
@@ -165,6 +166,26 @@ func _footing() -> void:
 		if after == 2: f.free(); continue
 		check(not f.done, "on its way"); f.now(); check(f.done and clings.call() == want, "%d of %d at once, after %d pictures" % [clings.call(), want, after]); await frames(3); f.free()
 	var again := root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(10.0, 3.0, 60.0), Vector3(22.0, 3.0, 60.0), MillClimb.CLING)); check(hit.size() > 0 and again.size() > 0 and (again.position as Vector3).distance_to(hit.position) < 0.001, "and the same wall")
+
+
+## Empty hands are drawn in from whatever one stands close to: no finger is ever inside a wall or a machine. Where there is room they are held as ever.
+func _walls() -> void:
+	g.footing.now(); g.dread.wait = 9999.0; _lit(); g.arms._bored = 9999.0; await put(Vector3(0, 0.05, 66.0)); g.yaw = 0.0; g.pitch = 0.0; await idle(1.0); var free := _tips_in(); check(free[0] == 0, "in the open there is nothing in the way"); var rest: Vector3 = g.arms._arms[1].at; check(rest.z < -0.40, "and there they are held out: %s" % rest)
+	for at: Array in [["the wall", Vector3(15.5, 0.05, 60.0), -PI / 2], ["the wall, aslant", Vector3(15.5, 0.05, 60.0), -PI / 2 + 0.7], ["a mouth", Vector3(-17.5, 0.05, 28.0), PI / 2], ["the printer", Vector3(-17.5, 0.05, 36.0), PI / 2], ["a mill", Vector3(0.5, 0.05, 54.0), -PI / 2], ["the generator", Vector3(-5.0, 0.05, 20.5), 0.0], ["the hoist's panel", Vector3(-9.4, 0.05, 48.4), -PI / 2], ["the fuse panel", Vector3(-13.4, 0.05, 42.4), PI / 2], ["H-4", Vector3(-8.6, 0.05, 54.0), PI / 2]]:
+		for down: float in [0.0, -0.45]:
+			await put(at[1]); g.yaw = at[2]; g.pitch = down; await idle(0.2); key(KEY_W, true); await idle(1.3); key(KEY_W, false); await idle(0.7); var t := _tips_in(); var ahead := g.camera.global_position - g.camera.global_basis.z * 0.62
+			var q := PhysicsRayQueryParameters3D.create(g.camera.global_position, ahead, 1 | 2 | MillClimb.CLING, [g.body.get_rid()]); var near := not root.get_world_3d().direct_space_state.intersect_ray(q).is_empty(); check(t[0] == 0, "close to %s, looking %.2f down: %d of %d fingers in it%s, hand at %s, body at %s" % [at[0], -down, t[0], t[1], " (near)" if near else "", (g.arms._arms[1].at as Vector3).snapped(Vector3.ONE * 0.01), g.body.position.snapped(Vector3.ONE * 0.01)])
+	await put(Vector3(0, 0.05, 66.0)); g.yaw = 0.0; g.pitch = 0.0; await idle(1.2); check((g.arms._arms[1].at as Vector3).distance_to(rest) < 0.03, "and out again where there is room")
+
+
+## How many fingertips have something between them and the eye, and how many there are.
+func _tips_in() -> Array[int]:
+	var hid := 0; var all := 0
+	for a: MillArms.Arm in g.arms._arms:
+		for k in MillArms.FINGERS:
+			var tip := (a.parts["tip%d" % k] as Node3D).global_transform * Vector3(0, 0, -0.045); all += 1
+			if not root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(g.camera.global_position, tip, 1 | 2 | MillClimb.CLING, [g.body.get_rid()])).is_empty(): hid += 1
+	return [hid, all]
 
 
 ## A shelf as high as a hand is stepped up on to. The world does not turn over on the way, and a wall is still a wall to climb.

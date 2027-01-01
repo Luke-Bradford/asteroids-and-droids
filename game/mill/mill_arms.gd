@@ -47,6 +47,8 @@ class Arm:
 	## The way its fingers lie there, as the droid sees it.
 	var way := Vector3.FORWARD
 	var close := PackedFloat32Array([0.4, 0.4, 0.4, 0.4])
+	## How far it is drawn in from what one stands close to, 0 to 1.
+	var near := 0.0
 	# What it wants this frame.
 	var to := Vector3.ZERO
 	var to_turn := Quaternion.IDENTITY
@@ -145,7 +147,7 @@ func follow(left: Vector3, right: Vector3, pace: float, dt: float, held: Node3D 
 	if dt <= 0.0: return
 	_clock += dt; _since += dt; _pace = lerpf(_pace, pace, minf(1.0, dt * 6.0)); _feel(dt)
 	if held != _held: _swap(held)
-	_strain(dt); _wander(dt, left == Vector3.INF and right == Vector3.INF and held == null)
+	_strain(dt); _wander(dt, left == Vector3.INF and right == Vector3.INF and held == null and maxf(_arms[0].near, _arms[1].near) < 0.1)
 	if _act != "" and _since >= ACTS[_act]: _act = ""
 	for k in 2:
 		var a := _arms[k]; var want: Vector3 = [left, right][k]
@@ -153,7 +155,7 @@ func follow(left: Vector3, right: Vector3, pace: float, dt: float, held: Node3D 
 		elif held == null and round: _wind(a)
 		elif held == null and k == 0 and given != Vector3.INF: _give(a)
 		elif held == null and want != Vector3.INF and not _cutting: _touch(a, want)
-		else: a.stuck = 0.0; _rest(a, k)
+		else: a.stuck = 0.0; a.near = move_toward(a.near, _nearness(a, held), dt * 7.0); _rest(a, k)
 		if k == 1 and _cutting: _aim_cutter(a)
 		if k == 0 and _boring: _aim_drill(a)
 		if _act != "" and (held == null or _act == "bring"): _perform(a, k)
@@ -310,10 +312,29 @@ func _set_curl(a: Arm, c: float, ripple := 0.0) -> void:
 	for k in FINGERS: a.to_curl[k] = c + ripple * k
 
 
+## What is solid to an empty hand, and whose own body is not.
+const SOLID := 1 | 2 | MillClimb.CLING
+var skip: Array[RID] = []
+## From the eye, how far off the fingertips of a hand held out are, and how far one folded in over the belly.
+const TIPS := 0.68
+const FOLDED := 0.27
+## How much of its room there is taken up by what stands before it, a wall or a machine.
+func _nearness(a: Arm, held: Node3D) -> float:
+	if not _all.visible: return 0.0
+	var space := get_world_3d().direct_space_state; var but := skip.duplicate(); var room := TIPS; if held is CollisionObject3D: but.append((held as CollisionObject3D).get_rid())
+	for to: Vector3 in [Vector3(a.side * 0.34, -0.37, -TIPS), Vector3(a.side * 0.20, -0.34, -TIPS), Vector3(a.side * 0.27, -0.45, -TIPS + 0.06)]:
+		for from: Vector3 in [Vector3.ZERO, Vector3(to.x * 0.7, to.y, -0.04)]:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(global_transform * from, global_transform * to, SOLID, but)); if not hit.is_empty(): room = minf(room, -(global_transform.affine_inverse() * (hit.position as Vector3)).z)
+	return clampf((TIPS - room) / (TIPS - FOLDED), 0.0, 1.0)
+
+
 func _rest(a: Arm, k: int) -> void:
 	var step := sin(_stride * 3.25 + k * PI); var breath := sin(_clock * 1.1 + k * 1.9); var hurry := smoothstep(0.7, 1.0, _pace)
 	a.to = Vector3(a.side * (0.30 - hurry * 0.03), -0.385 + breath * 0.004 + absf(step) * 0.016 * _pace - hurry * 0.02, -0.43 - step * 0.055 * _pace + hurry * 0.05) + _sway * Vector3(1.0, 1.0, 1.0)
 	a.to_turn = _palm_on(Vector3(a.side * 0.80, 0.62, 0.05), Vector3(-a.side * (0.16 + _sway.x * 0.8 * a.side), 0.10 + _sway.y * 1.5 + breath * 0.02, -1)).get_rotation_quaternion(); _set_curl(a, 0.40 + breath * 0.03 + hurry * 0.35, 0.03); a.quick = 13.0; a.loose = 0.60
+	if a.near <= 0.0: return
+	# Close to a wall they come in, and lie across the belly when there is no room at all.
+	a.to = a.to.lerp(Vector3(a.side * 0.25, -0.43, -0.13) + _sway * 0.3, a.near); a.to_turn = a.to_turn.slerp(_palm_on(Vector3(a.side * 0.25, 0.55, -0.8), Vector3(-a.side, 0.12, -0.12)).get_rotation_quaternion(), a.near); a.quick = lerpf(13.0, 20.0, a.near); a.loose = lerpf(0.60, 0.85, a.near)
 
 
 ## Straight to a place, for a thing we were told nothing about.
