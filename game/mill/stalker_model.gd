@@ -49,6 +49,8 @@ var _front := Transform3D.IDENTITY
 var _placed := false
 var _still := false
 var _pace := Vector3.ZERO
+## How fast it is turning about what it stands on, radians a second, to the left.
+var _spin := 0.0
 var _gone := 0.0
 var _clock := 0.0
 var _taste := 0.0
@@ -111,8 +113,8 @@ func move(to: Transform3D, dt: float, ground: Callable) -> void:
 	var went := to.origin - _front.origin; var afresh := not _placed or went.length() > JUMP
 	if _still and not afresh: _feel(dt); return
 	_clock += dt; global_transform = to; _to_bones = skeleton.global_transform.affine_inverse()
-	if afresh: _pace = Vector3.ZERO; _start(to)
-	elif dt > 0.0: _pace = _pace.lerp((went / dt).limit_length(9.0), 1.0 - exp(-dt * 9.0)); _gone += went.length()
+	if afresh: _pace = Vector3.ZERO; _spin = 0.0; _start(to)
+	elif dt > 0.0: var ahead := -_front.basis.z; ahead = _unit(ahead - to.basis.y * ahead.dot(to.basis.y), -to.basis.z); _spin = lerpf(_spin, clampf(ahead.signed_angle_to(-to.basis.z, to.basis.y) / dt, -7.0, 7.0), 1.0 - exp(-dt * 14.0)); _pace = _pace.lerp((went / dt).limit_length(9.0), 1.0 - exp(-dt * 9.0)); _gone += went.length()
 	_front = to; _placed = true; if afresh: _drop = Vector2.ZERO
 	_follow(to, dt, went, afresh); _settle(dt, ground)
 	if afresh: for l in _limbs: _plant(l, ground)
@@ -258,7 +260,8 @@ func _plant(l: Dictionary, ground: Callable) -> void: _seek(l, _home(l), ground)
 ## A tip stays where it stands until it is too far from home; then, if neither neighbour is in the air, it lifts and reaches.
 ## One that can reach no further lifts whatever the others do.
 func _walk(dt: float, ground: Callable) -> void:
-	var speed := _pace.length(); var fast := clampf(speed / 4.0, 0.0, 1.0); var slack := lerpf(0.15, 0.32, sqrt(fast)); var worst := -1; var most := 1.0
+	# Turning on the spot its feet have as far to go as if it walked.
+	var speed := maxf(_pace.length(), absf(_spin) * 0.42); var fast := clampf(speed / 4.0, 0.0, 1.0); var slack := lerpf(0.15, 0.32, sqrt(fast)); var worst := -1; var most := 1.0
 	for k in _limbs.size():
 		var l := _limbs[k]
 		if l.t < 1.0:
@@ -275,9 +278,10 @@ func _walk(dt: float, ground: Callable) -> void:
 		if pull > 1.0: off = maxf(off, 3.0 * pull)
 		if off > most and (pull > 1.0 or _limbs[k ^ 1].t >= 1.0 and _limbs[k ^ 2].t >= 1.0): worst = k; most = off
 	if worst < 0: return
-	var l := _limbs[worst]; var ahead := _pace.limit_length(4.5); l.time = clampf(1.05 * slack / maxf(speed, 0.05), 0.11, 0.85); l.t = 0.0; l.from = l.tip
+	var l := _limbs[worst]; var ahead := _pace.limit_length(4.5); l.time = clampf(1.05 * slack / maxf(speed, 0.05), 0.11, 0.85 if absf(_spin) < 0.3 else 0.30); l.t = 0.0; l.from = l.tip
 	var lead: Vector3 = ahead * l.time + _unit(_pace, Vector3.ZERO) * slack * 0.62 * smoothstep(0.02, 0.4, speed); lead -= _front.basis.y * lead.dot(_front.basis.y) * 0.5
-	_seek(l, _within(l, _home(l) + lead), ground); l.lift = clampf(0.07 + 0.16 * (l.from as Vector3).distance_to(l.goal), 0.08, 0.26)
+	var home := _home(l); if l.rear == 0: home = _front.origin + (home - _front.origin).rotated(_front.basis.y, clampf(_spin * l.time * 1.2, -0.9, 0.9))
+	_seek(l, _within(l, home + lead), ground); l.lift = clampf(0.07 + 0.16 * (l.from as Vector3).distance_to(l.goal), 0.08, 0.26)
 
 
 ## Three bones to a tip. Standing, the elbow points back and the knee ahead, under the back and close to the flank; lying low, both go out to the side.

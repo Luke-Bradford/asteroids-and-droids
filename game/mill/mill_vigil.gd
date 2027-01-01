@@ -32,6 +32,9 @@ const ROUNDS := 5.3
 const FLOOR := Rect2(-9.5, 9.0, 19.0, 37.0)
 const WALKS := 1.6
 const RUNS := 5.0
+## How fast it can turn about, radians a second, going its rounds and in flight: no faster than it can get its feet under it.
+const TURNS := 1.9
+const WHIRLS := 5.5
 
 var game: MillGame
 var sim: MillSim
@@ -120,7 +123,7 @@ func step(dt: float) -> void:
 		# From the other side. It has done this every day for sixty years, and nothing ever answered.
 		"hears":
 			if _beat < 3 and _tick(0.95): _knock(PATCH + Vector3(0, 0.6, 1.2), 1.0, 0.62); game.air.tremor = maxf(game.air.tremor, 0.10)
-			if _beat == 3 and _since > 4.6: _go([model.position] + LEAVES); _do("leaves"); _sound("tread2", PATCH, 0.7, 1.4, 16.0); sim.story.end(sim)
+			if _beat == 3 and _since > 4.6: _go([model.position] + _down(model.position) + LEAVES); _do("leaves"); _sound("tread2", PATCH, 0.7, 1.4, 16.0); sim.story.end(sim)
 		"leaves": if _walk(RUNS, dt): act = ""; model.visible = false; model.still(false)
 
 
@@ -183,13 +186,21 @@ static func _about(from: Vector3, to: Vector3) -> Array:
 	return out
 
 
+## How it gets its feet on the floor before it goes anywhere: back from the door it leans on, or over the edge of the garden. It does not fly.
+static func _down(from: Vector3) -> Array:
+	if from.y < R + 0.05: return []
+	if from.z > BED.z + ROUNDS: return [Vector3(from.x + 0.25, lerpf(from.y, R, 0.55), from.z - 0.50), Vector3(from.x + 0.7, R, from.z - 1.25)]
+	var out := Vector2(from.x - BED.x, from.z - BED.z); out = out.normalized() if out.length() > 0.2 else Vector2(-1, 0); var lip := out * 3.25; var foot := out * 5.0; return [Vector3(BED.x + lip.x, SEAT + R, BED.z + lip.y), Vector3(BED.x + foot.x, R, BED.z + foot.y)]
+
+
 ## Off, by the way it came, round whichever side of the garden is nearer.
 func _off() -> void:
 	if act in ["", "leaves"]: return
 	why = "stopped" if not sim.story.may_come(sim) else ("lamp" if _there().any(func(f: Dictionary) -> bool: return f.lamp) else ("moved" if _whom().at.distance_to(model.global_position) >= NEAR else "near"))
 	sim.story.seen = false; _lean = 0.0; model.look_at_point(null)
-	var from := model.position; var way: Array = [from]; if from.y > R + 0.3: way.append_array(LEAVES.slice(2) if from.y < 4.0 else LEAVES.slice(4))
+	var from := model.position; var way: Array = [from]; if from.y > R + 0.3 and from.x > 6.0 and from.z > BED.z + ROUNDS: way.append_array(LEAVES.slice(2) if from.y < 4.0 else LEAVES.slice(4))
 	else:
+		way.append_array(_down(from))
 		if from.z < 32.0: way.append(Vector3(-5.6 if from.x < 0.0 else 5.6, R, 27.0)); way.append(Vector3(-2.0 if from.x < 0.0 else 4.0, R, 37.5))
 		way.append_array(LEAVES)
 	_go(way); _do("leaves"); wait = SHY; _sound("tread1", from, 0.7, 1.5, 16.0)
@@ -197,8 +208,18 @@ func _off() -> void:
 
 # --- walking ------------------------------------------------------------------------------------------------------
 
+## To go back the way it is not facing it walks a small loop, as anything long and heavy does, on whichever side has the room.
+func _loops(points: Array) -> Array:
+	if points.size() < 2 or (points[0] as Vector3).y > R + 0.05 or (points[1] as Vector3).y > R + 0.05: return points
+	var from: Vector3 = points[0]; var on := ((points[1] as Vector3) - from).normalized(); var faces := -_at.basis.z; faces = Vector3(faces.x, 0, faces.z).normalized(); if faces.dot(on) > -0.15: return points
+	var side := faces.cross(Vector3.UP); if side.dot(on) < 0.0: side = -side
+	for s: float in [1.0, -1.0]:
+		var far := from + side * s * 1.5; if FLOOR.has_point(Vector2(far.x, far.z)) and Vector2(far.x - BED.x, far.z - BED.z).length() > 4.4: side *= s; break
+	return [from, from + faces * 0.34 + side * 0.42, from - faces * 0.10 + side * 0.98] + points.slice(1)
+
+
 func _go(points: Array) -> void:
-	_path = Curve3D.new(); _path.bake_interval = 0.1; _gone = 0.0
+	points = _loops(points); _path = Curve3D.new(); _path.bake_interval = 0.1; _gone = 0.0
 	for k in points.size():
 		var before: Vector3 = points[maxi(0, k - 1)]; var after: Vector3 = points[mini(points.size() - 1, k + 1)]; var here: Vector3 = points[k]; var lean := (after - before).normalized() * minf(here.distance_to(before) if k > 0 else 1.0, here.distance_to(after) if k < points.size() - 1 else 1.0) * 0.33
 		_path.add_point(here, -lean, lean)
@@ -213,9 +234,17 @@ func _pose(d: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(on, up), p)
 
 
+## Where it ought to be, but facing no further round from the way it faced than `most`.
+func _turned(to: Transform3D, most: float) -> Transform3D:
+	var was := Quaternion(_at.basis.orthonormalized()); var want := Quaternion(to.basis); var off := was.angle_to(want); return to if off <= most else Transform3D(Basis(was.slerp(want, most / off)), to.origin)
+
+
 ## On along the path. True at the end of it.
 func _walk(pace: float, dt: float) -> bool:
-	var long := _path.get_baked_length(); var slow := clampf(minf(_gone + 0.25, long - _gone + 0.12) / 0.8, 0.15, 1.0); _gone = minf(long, _gone + pace * slow * dt); _pads += pace * slow * dt; _at = _pose(_gone)
+	var long := _path.get_baked_length(); var slow := clampf(minf(_gone + 0.25, long - _gone + 0.12) / 0.8, 0.15, 1.0)
+	# It turns first and then goes: hardly at all while it still has its back to the way.
+	var off := Quaternion(_at.basis.orthonormalized()).angle_to(Quaternion(_pose(_gone).basis)); slow *= lerpf(1.0, 0.10, smoothstep(0.5, 1.6, off))
+	_gone = minf(long, _gone + pace * slow * dt); _pads += maxf(pace * slow, 0.35 if off > 0.3 else 0.0) * dt; _at = _turned(_pose(_gone), (WHIRLS if pace > WALKS else TURNS) * dt)
 	if _pads > 0.62: _pads = 0.0; _sound("tread%d" % randi_range(1, 4), _at.origin, 0.16 if pace < 3.0 else 0.4, 1.7, 9.0)
 	return _gone >= long - 0.01
 
