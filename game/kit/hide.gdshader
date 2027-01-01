@@ -99,8 +99,8 @@ void fragment() {
 	ALBEDO = mix(skin, mineral, ore) * mix(0.18, 1.0, smoothstep(0.20, 0.88, COLOR.r)) * (1.0 - eye * 0.7);
 	// A film of wet, broken by every wrinkle and quite gone from the tops that have dried.
 	float slick = soaks * wet * mix(0.35, 1.0, COLOR.r) * mix(0.30, 1.0, top) * mix(0.40, 1.0, max(works, shield)) * mix(1.0, 0.45 + 0.90 * small.y, near) * mix(1.0, smoothstep(0.25, 0.60, streak) * 0.75 + 0.35, mid); float dull = mix(0.84, 0.66, top * mid);
-	ROUGHNESS = mix(mix(dull, mix(0.54, 0.37, mid) + 0.16 * (grain - 0.5) * near + 0.14 * (broad - 0.5), slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(mix(ROUGHNESS, 0.62, horn), 0.12, eye);
-	METALLIC = 0.0; SPECULAR = mix(mix(mix(0.04, 0.10, top), 0.36, slick), 0.2, ore); AO = mix(0.25, 1.0, COLOR.r) * mix(1.0, 0.55 + 0.45 * deep, far); AO_LIGHT_AFFECT = 0.5;
+	ROUGHNESS = mix(mix(dull, mix(0.58, 0.43, mid) + 0.16 * (grain - 0.5) * near + 0.14 * (broad - 0.5), slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(mix(ROUGHNESS, 0.62, horn), 0.12, eye);
+	METALLIC = 0.0; SPECULAR = mix(mix(mix(0.04, 0.10, top), 0.23, slick), 0.2, ore); AO = mix(0.25, 1.0, COLOR.r) * mix(1.0, 0.55 + 0.45 * deep, far); AO_LIGHT_AFFECT = 0.5;
 	IRRADIANCE = lent * air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }
 
