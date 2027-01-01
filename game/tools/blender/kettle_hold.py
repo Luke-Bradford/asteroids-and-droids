@@ -110,6 +110,7 @@ def boards(p, side, rect, across, up, seed, gone=(), loose=(), new=(), mat="hold
 
 
 #: What whoever cut the boards pencilled on them, in the order they were cut; and on the rest nothing.
+SCUFFS = ("scuff2", "scuff3", "scuff4", "scuff5")  # rubber, of which no two boards in sight of each other show the same
 NOTES = ["cut1", "cut4", "cut2", "cut1", "cut3", "cut2", "cut1"]
 
 
@@ -117,7 +118,7 @@ def used(p, m, w, h, r):
     """What a board has had done to it, in what is left of its face: scraped by a corner of ice, scuffed by whoever pushed, written on by who cut it, and here
     and there a strap of steel screwed over where it split."""
     room = lambda name, high: ((w - high * fit.MARKS[name][4]) / 2 - 0.05, (h - high) / 2 - 0.05)
-    for name, high, odds in ((r.choice(("scrape1", "scrape2", "scrape3", "scrape4", "scrape5")), r.uniform(0.35, 0.75), 0.75), (r.choice(("scuff1", "scuff2")), r.uniform(0.30, 0.55), 0.45), *((q, 0.17, 0.30) for q in NOTES[:1])):
+    for name, high, odds in ((r.choice(("scrape1", "scrape2", "scrape3", "scrape4", "scrape5")), r.uniform(0.35, 0.75), 0.75), (r.choice(SCUFFS), r.uniform(0.18, 0.42), 0.34), *((q, 0.17, 0.30) for q in NOTES[:1])):
         x, y = room(name, high)
         if r.random() < odds and x > 0 and y > 0:
             if name in NOTES:
@@ -629,6 +630,21 @@ def lining(p, bay):
             q(OVER, u0, u1, -8.0, -4.8, 341 + n, mat="hold_cloth_old", tie=1.3), q(OVER, u0, u1, 1.0, 8.0, 343 + n, mat=("hold_cloth_old", "hold_cloth")[n], tie=1.6)
 
 
+#: Rings let into the boards round where a block was to stand, a pull of a strap away from it: which bay, u, v, turned how far.
+RINGS = [(0, 1.95, -2.45, 20), (0, 4.95, -2.45, -35), (0, 4.95, -4.95, 200), (3, 8.90, -2.40, 15), (3, 12.35, -4.90, 160)]
+
+
+def ring_down(p, u, v, turn):
+    """One of them: a plate with four nuts, a staple welded on it, and the ring, lying as it fell."""
+    m = on(UNDER, u, v, 0.05) @ at(0, 0, 0, 0, 0, turn)
+    shell(p, "steel", m @ at(0, 0, 0.006), (0.21, 0.13, 0.012), 0.018, 0.003)
+    for a in (-0.080, 0.080):
+        for b in (-0.042, 0.042):
+            nut(p, m @ at(a, b, 0.012, 0, FACE), 0.010)
+    p.pipe("steel", [m @ Vector(q) for q in ((-0.036, 0, 0.008), (-0.036, 0, 0.040), (0.036, 0, 0.040), (0.036, 0, 0.008))], 0.008, 0.016, 8)
+    p.pipe("steel", [m @ Vector((0.056 * math.cos(k * math.tau / 20), 0.050 + 0.056 * math.sin(k * math.tau / 20), 0.024 - 0.10 * 0.056 * math.sin(k * math.tau / 20))) for k in range(21)], 0.008, None, 8)
+
+
 RAILS = [[(UNDER, -5.50), (UNDER, -1.90), (UNDER, 2.30), (UNDER, 5.60), (LEFT, -4.26), (RIGHT, -3.10)], [(UNDER, -5.50), (UNDER, -1.90), (UNDER, 2.30), (UNDER, 5.60), (LEFT, -4.26)],
          [(UNDER, -5.50), (UNDER, -1.90), (UNDER, 2.30), (UNDER, 5.60), (LEFT, -4.26), (RIGHT, -3.10)], [(UNDER, -5.50), (UNDER, 2.30)]]
 
@@ -636,7 +652,11 @@ RAILS = [[(UNDER, -5.50), (UNDER, -1.90), (UNDER, 2.30), (UNDER, 5.60), (LEFT, -
 def left_behind(p, bay):
     """The work, where it stopped: straps still hooked on, half a net, bars for wedging, chocks; and where blocks stood."""
     G = FLOOR + 0.03  # the floor's boards
+    for k, *q in RINGS:
+        if k == bay:
+            ring_down(p, *q)
     if bay == 0:
+        lashing(p, [(-2.50, G + 0.03, -4.90), (-2.85, G + 0.12, -4.75), (-3.3, G + 0.03, -4.45), (-3.7, G + 0.05, -4.35), (-4.1, G + 0.18, -4.60), (-4.2, G + 0.26, -4.95)], (True, False), at_=0.45)  # still on its ring
         lashing(p, [(-5.50, G, -3.2), (-5.1, G + 0.05, -3.25), (-4.2, G + 0.02, -3.5), (-3.2, G + 0.14, -3.35), (-2.4, G + 0.05, -3.05), (-1.90, G, -3.0)])
         lashing(p, [(2.30, G, -9.9), (2.75, G + 0.10, -9.8), (3.4, G + 0.03, -10.3), (3.7, G + 0.16, -11.0), (3.1, G + 0.32, -11.4), (2.8, G + 0.12, -11.1)], (True, False))
         lashing(p, [(-HW / 2 + 0.06, -4.26, -10.2), (-HW / 2 + 0.24, -4.55, -10.25), (-HW / 2 + 0.36, -5.4, -10.4), (-HW / 2 + 0.70, -6.2, -10.2), (-6.7, G + 0.10, -10.0), (-5.50, G, -9.9)], (True, True), out=(1, 0.3, 0))
@@ -699,10 +719,10 @@ def left_behind(p, bay):
 
 
 #: What is written and what was left on it, laid over whatever is there: which side, u, v, which, how high, turned how far.
-SAID = [[(UNDER, 3.4, -3.7, "stood1", 2.9, 4), (UNDER, 9.0, 0.6, "stood2", 3.3, -14), (UNDER, 6.2, 0.3, "drag2", 1.7, 84), (UNDER, 10.6, -3.6, "drag1", 1.5, 95), (UNDER, 5.6, 3.9, "scrape4", 1.0, 80), (RIGHT, 3.1, 7.0, "hold", 1.35, 0), (LEFT, 11.0, -5.6, "lash", 0.62, 0), (LEFT, 6.9, -2.6, "scuff1", 1.0, 0)],
-        [(UNDER, 4.5, -3.6, "stood2", 2.3, 109), (UNDER, 10.4, -3.8, "drag2", 1.8, 98), (UNDER, 10.2, 0.4, "scrape3", 1.2, 60), (UNDER, 11.0, 3.8, "scrape2", 0.9, 70), (RIGHT, 3.4, -5.6, "high", 0.34, 0), (RIGHT, 8.6, -5.6, "scuff2", 0.9, 0), (LEFT, 10.6, -5.7, "scuff1", 1.1, 0)],
-        [(UNDER, 4.2, -3.7, "stood1", 2.2, 71), (UNDER, 10.4, 0.6, "stood2", 3.4, 12), (UNDER, 4.1, 4.0, "drag1", 1.9, 86), (UNDER, 5.4, 0.2, "scuff2", 1.6, 30), (UNDER, 9.8, 4.0, "scrape5", 1.1, 100), (UNDER, 8.6, -3.6, "drag1", 1.5, 90), (LEFT, 3.6, -5.6, "relined", 0.34, 0), (RIGHT, 10.4, -5.0, "scuff1", 1.1, 0)],
-        [(UNDER, 10.6, -3.4, "stood1", 2.8, 3), (UNDER, 7.6, 0.7, "drag2", 1.8, 92), (UNDER, 6.0, 3.6, "stood2", 2.7, 77), (UNDER, 4.9, -3.6, "scuff1", 1.5, 200), (RIGHT, 3.6, -5.4, "scuff2", 1.0, 0), (RIGHT, 10.0, -1.9, "lash", 0.60, 0)]]
+SAID = [[(UNDER, 3.4, -3.7, "stood1", 2.9, 4), (UNDER, 9.0, 0.6, "stood2", 3.3, -14), (UNDER, 6.2, 0.3, "drag2", 1.7, 84), (UNDER, 10.6, -3.6, "drag1", 1.5, 95), (UNDER, 5.6, 3.9, "scrape4", 1.0, 80), (UNDER, 2.0, 0.2, "slid1", 0.75, 91), (RIGHT, 3.1, 7.0, "hold", 1.35, 0), (LEFT, 11.0, -5.6, "lash", 0.62, 0), (LEFT, 6.9, -2.6, "scuff5", 0.55, 0)],
+        [(UNDER, 4.5, -3.6, "stood2", 2.3, 109), (UNDER, 10.4, -3.8, "drag2", 1.8, 98), (UNDER, 10.2, 0.4, "scrape3", 1.2, 60), (UNDER, 7.0, 0.7, "slid2", 0.80, 88), (UNDER, 11.0, 3.8, "scrape2", 0.9, 70), (RIGHT, 3.4, -5.6, "high", 0.34, 0), (RIGHT, 8.6, -5.6, "scuff2", 0.45, 0), (LEFT, 10.6, -5.7, "scuff3", 0.60, 0)],
+        [(UNDER, 4.2, -3.7, "stood1", 2.2, 71), (UNDER, 10.4, 0.6, "stood2", 3.4, 12), (UNDER, 4.1, 4.0, "drag1", 1.9, 86), (UNDER, 5.4, 0.2, "scuff3", 0.60, 30), (UNDER, 9.8, 4.0, "scrape5", 1.1, 100), (UNDER, 8.6, -3.6, "drag1", 1.5, 90), (LEFT, 3.6, -5.6, "relined", 0.34, 0), (RIGHT, 10.4, -5.0, "scuff4", 0.60, 0)],
+        [(UNDER, 10.6, -3.4, "stood1", 2.8, 3), (UNDER, 7.6, 0.7, "drag2", 1.8, 92), (UNDER, 12.1, 0.4, "slid2", 0.85, 272), (UNDER, 12.0, 4.1, "slid1", 0.70, 266), (UNDER, 6.0, 3.6, "stood2", 2.7, 77), (UNDER, 4.9, -3.6, "scuff5", 0.70, 200), (RIGHT, 3.6, -5.4, "scuff2", 0.50, 0), (RIGHT, 10.0, -1.9, "lash", 0.60, 0)]]
 #: Blankets over holes: which side, u, v, how wide and high, turned how far, which.
 SEWN = [[(LEFT, 7.0, 4.3, 1.7, 1.2, 4, TAN), (LEFT, 2.6, -1.9, 1.1, 1.5, -6, GREY), (OVER, 9.9, -3.6, 1.3, 1.9, 3, TAN)],
         [(LEFT, 3.0, 6.9, 1.9, 1.5, -3, GREY), (LEFT, 4.6, 4.2, 1.2, 1.0, 7, TAN), (LEFT, 10.6, 5.9, 1.4, 2.1, 2, TAN), (OVER, 5.2, 4.3, 1.8, 1.3, -5, GREY), (UNDER, 4.0, 0.3, 1.5, 1.3, 8, TAN)],
@@ -858,6 +878,8 @@ def hold_end():
     quilted(p, FAR, (-8.0, -3.2, -7.0, -4.46), 803, "hold_cloth_old", 1.2), quilted(p, FAR, (-3.2, 2.4, -7.0, -4.46), 804, "hold_cloth", 1.2), boards(p, FAR, (2.4, 8.0, -7.0, -4.46), 3, 1, 805)
     quilted(p, FAR, (-8.0, -5.45, 1.2, 6.44), 806, "hold_cloth", 1.1), quilted(p, FAR, (-8.0, -5.45, -4.44, 1.2), 807, TAN, 0.8, 0.12)
     boards(p, FAR, (5.45, 8.0, -4.44, 2.6), 1, 3, 808, new=((0, 1),)), quilted(p, FAR, (5.45, 8.0, 2.6, 6.44), 809, "hold_cloth_old", 1.1)
+    for a in (-14, 1, 15):  # what came in off the tent slid in over its lower lip
+        mark(p, on(FAR, 0, 1.0, -0.0255) @ at(0, 0, 0, 0, 0, a) @ at(0, -4.90, 0), "lip", 0.30, 0 if a > 0 else 180, laid=True)
     tree = BVHTree.FromBMesh(p.bm)
     patch(p, FAR, -6.6, 3.9, 1.3, 1.6, 5, GREY, tree, 81)
     return p

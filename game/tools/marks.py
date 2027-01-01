@@ -1096,9 +1096,15 @@ def aft():
     for k in range(1, 5):
         yield f"rime{k}", fern(k * 7 + 3)
     yield "drag1", trodden(31)
-    yield "drag2", leaned(33, (150, 146, 134))
+    yield "drag2", slid_over(43, 860, 296)
     yield "scuff1", kicked(0.10, 0.5).resize((560, 340), Image.LANCZOS)
-    yield "scuff2", leaned(35, (60, 56, 50))
+    for k in range(2, 6):
+        yield f"scuff{k}", kicked_at(33 + k, 420 + 50 * k, 150 + 14 * k)
+    for k in (1, 2):
+        yield f"slid{k}", slid_over(40 + k)
+    lip = slid_over(44, 900, 170)  # the same on steel, that was dragged bright
+    lip.putalpha(lip.getchannel("A").point(lambda v: min(235, int(v * 2.4))))
+    yield "lip", lip
     yield "elbow1", handled(15)
     yield "elbow2", handled(17)
     for k in range(4, 6):

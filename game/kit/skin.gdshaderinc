@@ -33,8 +33,57 @@ const float HANGS = 2.36;
 #ifdef HUNG
 // What the Kettle is wrapped in: woven cloth that has hung in the sun for a hundred years.
 varying vec3 on_her; varying vec3 turned;    // where on her, and which way it faces there: she does not turn, but whoever looks may be lying otherwise
+varying vec3 sheet;                          // where on its own sheet, metres, for her page has it cut up; and 1 where that was laid flat, 0 where it is only gathered
+varying float had;                           // how much sun it had in all that time, 1 square to it: tools/blender/kettle_out.py, weathered()
+uniform float square = 0.0;                  // it is stitched down in squares of so many metres, on to the sheets under it; nought: not at all
+uniform float square_from = 0.0;             // where along her the first seam lies
 const vec3 SUNWARD = vec3(-0.225, 0.614, 0.757);
+const vec4 RAILS = vec4(2.80, -13.905, -19.245, 0.018); // the two along her way: how high, the z of each, and how much of the sun each kept off, metres; from x 5.4 to 33.6
 float dice3(vec3 c) { return fract(sin(dot(c, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float dice2(vec2 c) { return dice3(vec3(c, 1.7)); }
+// And how foil does, that somebody crushed on to a wall: in flats, with an edge between each and the next.
+vec2 crushed(vec2 q, float px) {
+	vec2 lean = vec2(0.0);
+	for (int k = 0; k < 2; k++) {
+		float wide = k == 0 ? 0.31 : 0.105; float keep = smoothstep(wide * 0.6, wide * 0.15, px); if (keep <= 0.0) continue;
+		vec2 u = q / wide + float(k) * 7.7; vec2 c = floor(u); float one = 9.0; float two = 9.0; vec2 first = vec2(0.0); vec2 next = vec2(0.0);
+		for (int i = 0; i < 9; i++) { vec2 e = c + vec2(float(i % 3), float(i / 3)) - 1.0; vec2 to = u - e - vec2(dice2(e), dice2(e + 31.7)); float d = dot(to, to) * mix(0.6, 1.6, dice2(e + 5.1)); if (d < one) { two = one; next = first; one = d; first = e; } else if (d < two) { two = d; next = e; } }
+		vec2 mine = vec2(dice2(first + 3.3), dice2(first + 8.8)) - 0.5; vec2 its = vec2(dice2(next + 3.3), dice2(next + 8.8)) - 0.5; lean += mix(mine, its, 0.5 * smoothstep(0.16, 0.0, two - one)) * (k == 0 ? 0.24 : 0.10) * keep;
+	}
+	return lean;
+}
+// How cloth lies that is stitched to what is under it. Which way it leans, along its sheet and across, at `q`; and in `told`: how far off a seam, how far off
+// the seam that crosses there, how much of a seam that bit is, and how far off the tie at the nearest corner. `px`: how many metres a dot of the picture is there.
+vec2 quilted(vec2 q, float lot, float px, out vec4 told) {
+	q += vec2(0.0045 * sin(q.y * 2.3 + lot * 40.0) + 0.0020 * sin(q.y * 9.1 + lot * 90.0), 0.0045 * sin(q.x * 2.1 + lot * 70.0) + 0.0020 * sin(q.x * 8.3 + lot * 20.0)); // nobody sews a straight line
+	vec2 c = floor(q / square + 0.5); vec2 d = q - c * square; vec2 cell = floor(q / square); vec2 f = q / square - cell; vec2 off = abs(d); vec2 to = vec2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
+	float full = mix(0.30, 1.30, dice2(cell + lot * 50.0)); // no two of them as full
+	// Every third seam is where two lengths of cloth meet, and goes through to what is under it; those between only hold the sheets together, and have let go in places.
+	vec2 joint = step(vec2(0.5), 1.0 - mod(abs(c), 3.0)); vec2 bit = vec2(dice2(vec2(c.x, cell.y) + lot), dice2(vec2(cell.x, c.y) + lot + 0.5)); vec2 grade = mix(mix(vec2(0.06), vec2(0.62), bit * bit), mix(vec2(0.75), vec2(1.0), bit), joint);
+	vec2 lean = 0.045 * full * vec2(cos(f.x * PI) * sin(f.y * PI), sin(f.x * PI) * cos(f.y * PI));
+	const float LIP = 0.020; vec2 fall = exp(-off / LIP); lean += 0.0050 * full * grade / LIP * to * fall * (1.0 - fall.yx) * smoothstep(LIP * 1.6, LIP * 0.4, px);
+	float broad = smoothstep(0.060, 0.020, px);
+	if (broad > 0.0) { // From those that go through, where it was drawn tight, longer folds go out into it, a hand's breadth or two apart; and each is straight.
+		vec2 e = floor(q / square / 3.0 + 0.5); vec2 o = q - e * square * 3.0; vec2 t = q.yx; vec2 k = vec2(dice2(vec2(e.x, 5.0) + lot), dice2(vec2(e.y, 6.0) + lot)) * 50.0;
+		vec2 turn = t * 38.0 + 2.1 * sin(t * 7.7 + k) + 1.6 * sin(t * 3.1 + k * 1.9); vec2 by = 38.0 + 16.2 * cos(t * 7.7 + k) + 5.0 * cos(t * 3.1 + k * 1.9);
+		vec2 long_ = 0.13 + 0.09 * sin(t * 5.3 + k * 2.3); vec2 much = 0.0046 * smoothstep(-0.5, 0.9, sin(t * 2.3 + k * 1.3) + 0.6 * sin(t * 6.7 + k)) * exp(-abs(o) / long_) * smoothstep(vec2(0.0), vec2(0.03), abs(o)) * broad;
+		vec2 along = -much * by * sin(turn); vec2 out_ = -much / long_ * sign(o) * cos(turn); lean += out_ + along.yx;
+	}
+	// Between one stitch and the next few it puckers, square to the seam, here and there along it.
+	float near_ = smoothstep(0.016, 0.005, px);
+	if (near_ > 0.0) {
+		vec2 t = q.yx; vec2 k = vec2(dice2(vec2(c.x, 3.0) + lot), dice2(vec2(c.y, 8.0) + lot)) * 40.0;
+		vec2 turn = t * 118.0 + 1.7 * sin(t * 29.0 + k) + 2.4 * sin(t * 11.3 + k * 1.7); vec2 by = 118.0 + 49.3 * cos(t * 29.0 + k) + 27.1 * cos(t * 11.3 + k * 1.7);
+		vec2 long_ = 0.026 + 0.018 * sin(t * 17.0 + k * 2.1); vec2 much = 0.0010 * smoothstep(-0.9, 0.7, sin(t * 6.1 + k * 0.7) + 0.5 * sin(t * 14.3 + k)) * exp(-off / long_) * near_ * (0.35 + 0.65 * grade);
+		vec2 along = -much * by * sin(turn); vec2 out_ = -much / long_ * to * cos(turn); lean += out_ + along.yx;
+		// And where two seams cross it is tied through, and pulled: straight creases go out from there, on some of them far and on most hardly.
+		float far_ = length(d); float pull = dice2(c + lot * 9.0); float reach = mix(0.030, 0.105, pull * pull); float way_ = atan(d.y, d.x); float n = 5.0 + floor(dice2(c.yx + lot) * 4.0);
+		float bend_ = (cos(way_ * n + pull * 30.0 + 0.9 * sin(way_ * 2.0 + pull * 9.0)) * (n + 1.8 * cos(way_ * 2.0 + pull * 9.0))); vec2 round_ = vec2(-d.y, d.x) / (far_ + 1e-4);
+		lean += round_ * 0.0017 * bend_ / (far_ + 0.012) * exp(-far_ / reach) * near_ * smoothstep(0.5, 0.3, max(off.x, off.y) / square);
+	}
+	told = vec4(min(off.x, off.y), max(off.x, off.y), off.x < off.y ? grade.x : grade.y, length(d));
+	return lean;
+}
 #endif
 #ifdef CAST
 #include "res://kit/cast.gdshaderinc"
@@ -122,7 +171,7 @@ void vertex() {
 	{ float t = clamp(sewn.y / HANGS, 0.0, 1.0); float f = pow(t, 1.6); VERTEX.x += swung.x * f; VERTEX.z += swung.y * t; VERTEX.y += (swung.x * swung.x + swung.y * swung.y) * 0.30 * t; bent = atan(swung.x * 1.6 * pow(t, 0.6) / HANGS); }
 #endif
 #ifdef HUNG
-	on_her = VERTEX; turned = NORMAL;
+	on_her = VERTEX; turned = NORMAL; sheet = vec3(UV.x, 1.0 - UV.y, COLOR.r); had = COLOR.g;
 #endif
 #ifdef CAST
 	mine = VERTEX;
@@ -167,6 +216,8 @@ void fragment() {
 #endif
 #ifdef SEWN
 	vec2 at = sewn + 3.0;                    // cut into pieces for its page, it is still one cloth
+#elif defined(HUNG)
+	vec2 at = sheet.xy;
 #else
 	vec2 at = UV2 * across;
 #endif
@@ -206,6 +257,9 @@ void fragment() {
 	}
 	vec3 mean = textureLod(diff, vec2(0.5), 16.0).rgb; float even = textureLod(arm, vec2(0.5), 16.0).g;
 	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83 + soft_x, dy * 0.83 + soft_y);
+#ifdef HUNG
+	far = vec4(0.10, 0.0, 0.38, 0.30); near = vec4(0.24, 0.0, 0.35, 0.30); // no clouds in it: it is of one cloth, and nothing out here ever ran down it or settled
+#endif
 #if defined(PLAN) || defined(STILL)
 	far.a = mix(0.30, far.a, STILL); near.r = mix(0.24, near.r, STILL); near.b = mix(0.35, near.b, 0.4 + 0.6 * STILL); // a coat rolled on in one go and kept swept: no clouds in it
 	float wide = textureLod(arm, mostly, max(5.0, 11.0 + 0.5 * log2(max(dot(ux, ux), dot(uy, uy))))).g;
@@ -250,9 +304,11 @@ void fragment() {
 	vec3 way = nrm;
 #endif
 #ifdef HUNG
-	{ // Its creases run as they lie on the page, and are seen by which way they lean: so that has to be told, and is told from the page itself.
-		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX); vec2 vx = dFdx(UV2), vy = dFdy(UV2); float hand = sign(vx.x * vy.y - vy.x * vx.y);
-		vec3 ax = (px * vy.y - py * vx.y) * hand; vec3 ay = (px * vy.x - py * vx.x) * hand; TANGENT = normalize(ax - NORMAL * dot(NORMAL, ax) + vec3(1e-7)); BINORMAL = normalize(ay - NORMAL * dot(NORMAL, ay) + vec3(1e-7)); }
+	vec4 seam = vec4(9.0); float stitched = step(0.001, square) * step(0.5, sheet.z); float px_ = max(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))) * 0.7; vec2 on_seams = at - vec2(square_from, dice3(vec3(floor(part * 211.0), 5.0, 2.0)) * 3.0 * square);
+	{ // Its creases are seen by which way they lean: so it has to be told which way its sheet runs there.
+		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX); float hand = sign(dx.x * dy.y - dy.x * dx.y);
+		vec3 ax = (px * dy.y - py * dx.y) * hand; vec3 ay = (px * dy.x - py * dx.x) * hand; TANGENT = normalize(ax - NORMAL * dot(NORMAL, ax) + vec3(1e-7)); BINORMAL = normalize(ay - NORMAL * dot(NORMAL, ay) + vec3(1e-7));
+		bool foil = metal > 0.5; if (stitched > 0.0 || foil) { vec2 lean = foil ? crushed(at + own, px_) : quilted(on_seams, part, px_, seam); NORMAL = normalize(NORMAL - TANGENT * lean.x + BINORMAL * lean.y); way = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); } }
 #endif
 
 #ifdef STRIP
@@ -362,9 +418,26 @@ void fragment() {
 
 #ifdef HUNG
 	{ // The side of her the sun has been on is yellow, most where it lies square to it; and it is full of holes there no wider than a pea, each with a pale lip.
-		float sun = smoothstep(-0.10, 0.85, dot(normalize(turned), SUNWARD) + (far.b - 0.38) * 0.5 + (near.b - 0.35) * 0.2);
-		col *= mix(vec3(1.0), vec3(0.98, 0.80, 0.50), sun * 0.85); r = mix(r, 0.70, sun * 0.4);
-		vec3 q = on_her / 0.26; vec3 c = floor(q); float swarm = dice3(floor(on_her / 1.9)); float px_ = length(fwidth(on_her)) * 0.6;
+		// What stood before it kept it pale: a tank, a frame, and what lies on it or close by; and along her way the rails, each by a line a finger or two wide.
+		float sun = smoothstep(0.02, 0.92, had) * (1.0 - 0.75 * smoothstep(0.30, 0.75, m.g));
+		if (on_her.x > 5.4 && on_her.x < 33.6) for (int k = 0; k < 2; k++) {
+			vec2 to_ = vec2(RAILS.x, RAILS[k + 1]) - on_her.yz; vec2 its = normalize(SUNWARD.yz + vec2(0.17, 0.0)); float before = dot(to_, its); // (the sun of all that time stood a hand higher than today's)
+			if (before > 0.0 && before < 2.0) sun *= 1.0 - 0.70 * smoothstep(RAILS.w + 0.012 * before + px_, RAILS.w * 0.4, abs(to_.x * its.y - to_.y * its.x)); }
+		sun *= 1.0 - metal; // (what shines lay under it, and had none)
+		col *= mix(vec3(1.07, 1.07, 1.06), vec3(1.08, 0.915, 0.660), sun); r = mix(r, 0.70, sun * 0.4);
+		if (stitched > 0.0) {
+			// Each length was cut from somewhere else on the bolt. Along the seams, where it is folded in and the thread is, it went brown first.
+			col *= mix(0.94, 1.05, dice2(floor(on_seams / square / 3.0) + part * 31.0));
+			float w = max(0.012, px_ * 0.8); float brown = (0.62 * exp(-pow(seam.x / w, 2.0)) * min(1.0, 0.016 / w) + 0.30 * exp(-seam.x / 0.045)) * seam.z + 0.22 * exp(-pow(seam.w / 0.030, 2.0));
+			col = mix(col, col * mix(vec3(0.62, 0.60, 0.57), vec3(0.56, 0.44, 0.30), sun), min(brown, 0.9));
+			// The fold itself, a row of stitches to either side of it, and a button at each corner with the thread through it.
+			float fine_ = smoothstep(0.0045, 0.0015, px_); float soft = max(px_, 0.0004); float run = abs(on_seams.x - floor(on_seams.x / square + 0.5) * square) < abs(on_seams.y - floor(on_seams.y / square + 0.5) * square) ? on_seams.y : on_seams.x;
+			col *= 1.0 - 0.62 * min(1.0, 0.4 + seam.z) * smoothstep(0.0011 + soft, 0.0004, seam.x) * min(1.0, 0.0022 / soft);
+			float thread = smoothstep(0.0009 + soft, 0.0005, abs(seam.x - 0.0058)) * smoothstep(0.24, 0.34, abs(fract(run / 0.0092) - 0.5) + 0.12) * fine_ * step(0.0, dice2(vec2(floor(run / 0.13), seam.z)) - 0.06);
+			col = mix(col, col * 0.42, smoothstep(0.0022 + soft, 0.0010, abs(seam.x - 0.0058)) * fine_ * 0.5); col = mix(col, vec3(0.105, 0.091, 0.066), thread * 0.75);
+			float knob = smoothstep(0.0115 + soft, 0.0105, seam.w) * min(1.0, 0.0115 / soft); col = mix(col, vec3(0.075, 0.068, 0.054), knob * 0.9); col *= 1.0 - 0.55 * smoothstep(0.0016 + soft, 0.0006, abs(seam.w - 0.0122)) * fine_ - 0.6 * smoothstep(0.0024 + soft, 0.0014, seam.w) * fine_; r = mix(r, 0.45, knob);
+		}
+		vec3 q = on_her / 0.26; vec3 c = floor(q); float swarm = dice3(floor(on_her / 1.9)); px_ = length(fwidth(on_her)) * 0.6;
 		if (dice3(c + 3.1) < mix(0.05, 0.42, sun) * mix(0.3, 1.4, swarm)) {
 			float w = mix(0.0015, 0.0085, pow(dice3(c + 1.3), 3.0)); vec3 spot = (c + 0.2 + 0.6 * vec3(dice3(c + 4.4), dice3(c + 7.7), dice3(c + 9.2))) * 0.26; vec3 off3 = on_her - spot; vec3 up3 = normalize(turned); off3 -= up3 * dot(off3, up3); // it goes through the cloth, wherever in its cell that is
 			float d = length(off3); float s_ = max(px_, 0.0006); col *= 1.0 + 0.35 * smoothstep(w * 2.4 + s_, w * 1.3, d) * min(1.0, w * 2.0 / s_); col = mix(col, vec3(0.006), (1.0 - smoothstep(w - s_, w + s_, d)) * min(1.0, w * w / (s_ * s_))); }

@@ -1,6 +1,7 @@
-"""Woven cloth, coated, that was folded away in a locker, laid out, stretched, and left in the sun for a hundred years: creases of every length
-across it, sharp at the bottom, a square of old folds every three quarters of a metre, and its coat cracked pale along the worst of them. It is
-what the Kettle is wrapped in (tools/blender/kettle_out.py). Drawn here, from nothing.
+"""Woven glass cloth, coated, that was folded away in a locker, laid out, drawn tight, and left in the sun for a hundred years: a square of old folds
+every three quarters of a metre, and fine short creases, every one of them straight, for a cloth that is stitched down every hand or two has no room
+to curl in. It is of one colour all over; what is uneven is told by where it hangs, in kit/skin.gdshaderinc. Its yarns show, both ways. It is what the
+Kettle is wrapped in (tools/blender/kettle_out.py). Drawn here, from nothing.
 
 And what is painted on her, that grit has been coming at for as long: pitted all over, each pit with a pale lip. That is of what stood in its way. On
 the tanks, that were sprayed once and are thick, it is an even coat with the grain of an orange, and hardly a mark. And what was never painted: plate as
@@ -17,7 +18,7 @@ from PIL import Image
 TEXTURES, SIZE, WIDE = Path(__file__).resolve().parent.parent / "assets" / "textures", 2048, 3.0
 DOT = WIDE / SIZE
 rng = np.random.default_rng(31)
-high, sharp, taken = (np.zeros((SIZE, SIZE), np.float32) for _ in range(3))
+high, sharp = (np.zeros((SIZE, SIZE), np.float32) for _ in range(2))
 
 
 def cloud(cell):
@@ -34,7 +35,7 @@ def crease(x, y, turn, long, wide, deep, bend, cracks):
     k = np.arange(-reach, reach + 1) * DOT
     dx, dy = np.meshgrid(k, k)
     u, v = dx * np.cos(turn) + dy * np.sin(turn), -dx * np.sin(turn) + dy * np.cos(turn)
-    v = v - bend * u * u - 0.35 * wide * np.sin(u / long * 9 + x * 40)
+    v = v - bend * u * u
     ends = np.clip(1 - (2 * u / long) ** 2, 0, 1) ** 0.7
     side = np.where(v > 0, 1.0, 0.55)  # one side of a crease lies flatter than the other
     fall = np.exp(-np.abs(v) / (wide * side)) * ends
@@ -54,52 +55,18 @@ for k in range(4):
                 crease(*((b, a) if turn == 0 else (a, b)), turn + rng.normal(0, 0.015), rng.uniform(0.5, 1.0), rng.uniform(0.010, 0.020), rng.choice((-1, 1)) * rng.uniform(0.0009, 0.0024), rng.normal(0, 0.05), rng.uniform(0, 0.5))
 
 
-def fold(x, y, turn, long, wide, deep, twigs, whole=False):
-    """What a hand makes that drags at stiff cloth: it wanders, gets deeper and shallower, throws off one or two of its kind to a side, and dies out.
-    `whole`: it begins as deep as it is, for it comes off another. Where one lies already the next one stops: cloth that is folded one way does not fold the other."""
-    n = max(6, int(long / 0.02))
-    ways = turn + np.cumsum(rng.normal(0, 0.055, n)) + 0.35 * np.sin(np.linspace(0, rng.uniform(2, 6), n) + rng.uniform(0, 6))
-    path = np.cumsum(np.column_stack([np.cos(ways), np.sin(ways)]) * long / n, 0)
-    path -= path[0] if whole else path[n // 2]
-    t = np.linspace(0, 1, n)
-    much = np.clip(np.minimum(np.ones(n) if whole else t / 0.35, (1 - t) / 0.55), 0, 1) ** 1.2 * (0.72 + 0.28 * np.sin(t * rng.uniform(5, 12) + rng.uniform(0, 6)))
-    edge = wide * 4
-    lo, hi = np.floor((path.min(0) - edge) / DOT).astype(int), np.ceil((path.max(0) + edge) / DOT).astype(int)
-    dx, dy = np.meshgrid(np.arange(lo[0], hi[0]) * DOT, np.arange(lo[1], hi[1]) * DOT)
-    best, q, side = np.full(dx.shape, 1e9, np.float32), np.zeros(dx.shape, np.float32), np.zeros(dx.shape, np.float32)
-    for (ax, ay), (bx, by), a, b in zip(path, path[1:], much, much[1:]):
-        ex, ey = bx - ax, by - ay
-        w = np.clip(((dx - ax) * ex + (dy - ay) * ey) / (ex * ex + ey * ey), 0, 1)
-        px, py = dx - ax - w * ex, dy - ay - w * ey
-        d = np.hypot(px, py)
-        near = d < best
-        best[near], q[near], side[near] = d[near], (a + (b - a) * w)[near], (ex * py - ey * px)[near]
-    fall = np.exp(-best / (wide * np.where(side > 0, 1.0, 0.5) * (0.45 + 0.55 * q) + 1e-6)) * q
-    i, j = (np.arange(lo[1], hi[1]) + int(y / DOT)) % SIZE, (np.arange(lo[0], hi[0]) + int(x / DOT)) % SIZE
-    there = np.ix_(i, j)
-    high[there] -= (fall * deep * (1 if whole else 1 - 0.9 * np.clip(taken[there] * 1.6, 0, 1))).astype(np.float32)
-    taken[there] = np.maximum(taken[there], (np.exp(-(best / (wide * 2.6)) ** 2) * q).astype(np.float32))
-    for _ in range(twigs):
-        k = int(n * rng.uniform(0.35, 0.75))
-        fold(x + path[k, 0], y + path[k, 1], ways[k] + rng.choice((-1, 1)) * rng.uniform(0.35, 0.85), long * rng.uniform(0.25, 0.5), wide * 0.75, deep * much[k] * 0.8, int(rng.random() < 0.35), True)
-
-
-# And how it was drawn tight, trodden on, and let go: they come in sheaves, each lot roughly one way, and hardly one of them runs straight.
-for _ in range(13):
-    x, y, turn = rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi)
-    for _ in range(rng.integers(3, 8)):
-        fold(x + rng.normal(0, 0.20), y + rng.normal(0, 0.20), turn + rng.normal(0, 0.30), rng.uniform(0.25, 1.05), rng.uniform(0.012, 0.034), rng.choice((-1, 1, 1)) * rng.uniform(0.0025, 0.0080), rng.integers(0, 3))
-for _ in range(85):  # what is too stiff to crease only rolls
-    fold(rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi), rng.uniform(0.5, 1.5), rng.uniform(0.030, 0.070), rng.choice((-1, 1)) * rng.uniform(0.005, 0.013), 0)
-for _ in range(240):
-    crease(rng.uniform(0, WIDE), rng.uniform(0, WIDE), rng.uniform(0, np.pi), rng.uniform(0.05, 0.26), rng.uniform(0.0050, 0.0120), rng.choice((-1, 1)) * rng.uniform(0.0002, 0.0011), rng.normal(0, 1.2), 0)
-high += cloud(128) * 0.010 + cloud(32) * 0.0016
+# And how it was drawn tight and let go: fine ones, most of them the way of one yarn or the other or half way between, the longer the shallower.
+for long, wide, deep, many in ((0.70, 0.0060, 0.00055, 46), (0.28, 0.0045, 0.00060, 170), (0.10, 0.0035, 0.00050, 420)):
+    for _ in range(many):
+        way = rng.choice((0.0, 0.25, 0.5, 0.75), p=(0.32, 0.18, 0.32, 0.18)) * np.pi + rng.normal(0, 0.10)
+        crease(rng.uniform(0, WIDE), rng.uniform(0, WIDE), way, long * rng.uniform(0.6, 1.4), wide * rng.uniform(0.7, 1.4), rng.choice((-1, 1)) * deep * rng.uniform(0.5, 1.5), rng.normal(0, 0.03), 0.3 * (rng.random() < 0.15))
+high += cloud(64) * 0.0011
 weave = rng.normal(0, 1, high.shape).astype(np.float32)
-weave = (weave + np.roll(weave, 1, 0) + np.roll(weave, 1, 1)) * 0.00006
+weave = (weave + np.roll(weave, 1, 0) + np.roll(weave, 1, 1)) * 0.000035
 # So that a hole in it goes no further, a thicker thread every 6 mm both ways.
 k = np.arange(SIZE)
 threads = np.maximum(*np.meshgrid(*(np.where(k % 4 == 0, 1.0, 0.0) * (0.55 + 0.45 * rng.random(SIZE)) for _ in "xy"))).astype(np.float32)
-weave += threads * 0.00007
+weave += threads * 0.00010
 # No yarn is as thick all along as it was spun: short darker and paler runs, along it and across.
 length = np.repeat(rng.normal(0, 1, (2, SIZE, SIZE // 16)), 16, 2)
 length = np.take_along_axis(length, (k + rng.integers(0, 16, (2, SIZE, 1))) % SIZE, 2)  # and none begins where the next one does
@@ -127,11 +94,11 @@ def soft(a, r):
     return a
 
 
-low = np.clip((soft(soft(high, 9), 9) - high) / 0.0022, -1, 1)  # how far down in a crease it is
+low = np.clip((soft(soft(high, 9), 9) - high) / 0.0007, -1, 1)  # how far down in a crease it is
 dirt = np.clip(low, 0, 1) ** 1.2
 crack = sharp * np.clip(0.4 + cloud(16) * 2.4, 0, 1)
-tone = 172 * (1 + cloud(256) * 0.15 + cloud(64) * 0.10 + cloud(16) * 0.08 + cloud(8) * 0.09 + runs * 0.020) * (1 - 0.09 * dirt) * (1 + 0.04 * np.clip(-low, 0, 1)) * (1 + 0.095 * threads) + crack * 22
-rough = 158 + cloud(64) * 50 + cloud(8) * 18 + dirt * 26 + crack * 40 - np.clip(-low, 0, 1) * 22
+tone = 172 * (1 + cloud(4) * 0.05 + runs * 0.022) * (1 - 0.10 * dirt) * (1 + 0.04 * np.clip(-low, 0, 1)) * (1 + 0.095 * threads) + crack * 16
+rough = 158 + cloud(8) * 14 + dirt * 26 + crack * 40 - np.clip(-low, 0, 1) * 22
 save("kt_crease", high + weave, DOT, np.dstack([tone, tone * (0.992 - 0.02 * dirt), tone * (0.975 - 0.05 * dirt)]), rough, 254 - dirt * 90)
 
 # Paint, and what has hit it.
