@@ -226,14 +226,34 @@ func _watch(dt: float) -> void:
 
 
 func _go(noisy: bool) -> void:
-	act = "gone"; _since = 0.0; model.still(false); _runs = true
+	act = "gone"; _since = 0.0; model.still(false); _runs = true; _asks = 0.0; _out = Vector3.ZERO
+	if legs.frame.y.y > 0.8: _out = _way_out(); var local := legs.frame.inverse() * _out; var want := atan2(-local.x, -local.z); _yaw += clampf(wrapf(want - _yaw, -PI, PI), -1.2, 1.2)
 	if noisy: game.air.at("tread%d" % randi_range(1, 4), body.position, 0.7, 1.4, 20.0); sim.flags.glimpsed = true
 
 
-## Away from you over whatever there is, and once out of sight it is not there.
+## It knows the ship better than anybody: along the floor by the way that is clear furthest, away from you if it can and out of your sight soonest.
+const LOOKS_AHEAD := 11.0
+const BROAD := 0.45
+var _out := Vector3.ZERO
+var _asks := 0.0
+func _way_out() -> Vector3:
+	var at := body.position; var eye: Vector3 = (_prey().eye as Transform3D).origin; var off := ((at - eye) * Vector3(1, 0, 1)).normalized(); var best := off; var most := -INF
+	for k in 24:
+		var d := Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 24.0); var side := d.cross(Vector3.UP) * BROAD; var far := LOOKS_AHEAD
+		for s: float in [-1.0, 0.0, 1.0]:
+			for high: float in [0.30, 0.75]: var p := at + side * s + Vector3(0, high, 0); var h := _line(p, p + d * far); if not h.is_empty(): far = p.distance_to(h.position)
+		var end := at + d * maxf(0.0, far - 0.8) + Vector3(0, 0.4, 0); var good := minf(far, 9.0) + d.dot(off) * 3.0 + (d.dot(_out) * 2.5 if _out != Vector3.ZERO else 0.0) + (0.0 if _line(eye, end).is_empty() else 4.0)
+		if good > most: most = good; best = d
+	return best
+
+
+## Once out of sight it is not there. On a wall it goes on as it went.
 func _flee(dt: float) -> void:
-	var off: Vector3 = body.position - (_prey().eye as Transform3D).origin; var local := legs.frame.inverse() * off; var want := atan2(-local.x, -local.z) + sin(_since * 1.7) * 0.5; _yaw += clampf(wrapf(want - _yaw, -PI, PI), -dt * 6.0, dt * 6.0); var was := body.position
-	_yaw = legs.step(Vector2(0, -1), true, false, _yaw, FLEES, dt, RID()); model.look_at_point(null); _pads += body.position.distance_to(was)
+	var was := body.position
+	if legs.frame.y.y > 0.8:
+		_asks -= dt; if _asks <= 0.0 or _out == Vector3.ZERO: _asks = 0.15; _out = _way_out()
+		var local := legs.frame.inverse() * _out; var want := atan2(-local.x, -local.z); _yaw += clampf(wrapf(want - _yaw, -PI, PI), -dt * 4.0, dt * 4.0)
+	_yaw = legs.step(Vector2(0, -1), true, false, _yaw, FLEES, dt, _held.get_rid() if _held != null and is_instance_valid(_held) else RID()); model.look_at_point(null); _pads += body.position.distance_to(was)
 	if _pads > 0.9: _pads = 0.0; game.air.at("tread%d" % randi_range(1, 4), body.position, 0.35, 1.6, 12.0)
 	if (_since > 1.2 and not sees(body.position + legs.frame.y * 0.3)) or _since > 7.0 or body.position.y < -2.0: _gone_to_ground()
 

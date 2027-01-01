@@ -84,7 +84,11 @@ func _words_for_it() -> void:
 	# Both frosts right, and it is told.
 	var grip := g.sim.add("Grip", Vector3(7, 1, 22)); g.sim.stow(grip); join("pilot", "coolant"); g.sim.fit("coolant", grip); g.sim.lever("coolant"); await idle(1.0); g.sim.valves = [4.0, 4.0, 2.0] as Array[float]; await idle(4.0); check(not heard("frosts hold"), "not yet right"); g.sim.valves = [4.0, 2.0, 0.0] as Array[float]; check(await until(func() -> bool: return heard("frosts hold"), 12.0), "right, and it says so"); check(g.view.windows._good >= 0.0, "and shows it")
 	# A cutter in the hand has a word; once robbed, one is left alone for a good while.
-	await put(Vector3(-9.6, 0.05, 40.0)); g.dread.steal(); check(await until(func() -> bool: return not g.sim.armed, 8.0), "robbed"); await until(func() -> bool: return g.dread.act == "", 12.0); var arm := g.sim.add("PartArm", g.body.position + Vector3(0, 1.0, 1.0)); g._embody(arm); await idle(0.6); g.yaw = PI; await face(g.things[arm].to_global(g.things[arm].center_of_mass)); await idle(0.2); check(said("Fit"), "a word for it: %s" % [_words()]); await tap(KEY_E); await idle(0.4); check(g.sim.armed, "fitted")
+	await put(Vector3(-2.0, 0.05, 46.0)); g.yaw = 0.0; g.sim.flags.hall = true; await idle(0.3); g.dread.steal(); check(await until(func() -> bool: return not g.sim.armed, 8.0), "robbed"); var from := g.dread.body.position; var level := true; var went := 0.0
+	for k in 20:
+		await idle(0.07);
+		if g.dread.act == "gone": level = level and g.dread.legs.frame.y.y > 0.5; went = maxf(went, g.dread.body.position.distance_to(from))
+	check(level and went > 5.0, "what has it is off along the floor with it, and does not climb its own catch: %.1f m" % went); await until(func() -> bool: return g.dread.act == "", 12.0); var arm := g.sim.add("PartArm", g.body.position + Vector3(0, 1.0, 1.0)); g._embody(arm); await idle(0.6); g.yaw = PI; await face(g.things[arm].to_global(g.things[arm].center_of_mass)); await idle(0.2); check(said("Fit"), "a word for it: %s" % [_words()]); await tap(KEY_E); await idle(0.4); check(g.sim.armed, "fitted")
 	g.dread.wait = 10.0; g.dread.dark_for = 999.0; await idle(3.0); check(g.sim.armed and g.dread.act != "steal", "and it stays on")
 	# Nothing there to be used is still something to be touched; a thing too far off says that it is.
 	await put(Vector3(-9.0, 8.05, 2.2)); await face(Vector3(-9.0, 9.3, 0.9)); await idle(0.2); await tap(KEY_E); await frames(2); check(g.arms._act == "refuse", "a hand goes out to a door that is stuck")
