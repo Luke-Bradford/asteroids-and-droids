@@ -111,10 +111,32 @@ func setup() -> void:
 		a.hose = MultiMesh.new(); a.hose.transform_format = MultiMesh.TRANSFORM_3D; a.hose.mesh = DroidModel._pieces["M1_Link"]; a.hose.instance_count = HOSE; a.hose.visible_instance_count = 0
 		var h := MultiMeshInstance3D.new(); h.multimesh = a.hose; var rib := DroidModel.piece("M1_Link", 0.25); h.material_override = rib.get_surface_override_material(0); rib.free(); h.layers = OWN; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; h.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8)); _all.add_child(h)
 		_rest(a, 0); a.at = a.to; a.turn = a.to_turn; a.elbow = _outward(a)
-	var own := OmniLight3D.new(); own.position = Vector3(0.0, 0.15, -0.1); own.omni_range = 1.3; own.light_energy = 0.6; own.light_cull_mask = OWN; own.light_specular = 0.25; add_child(own)
+	_own.position = Vector3(0.0, 0.15, -0.1); _own.omni_range = 1.3; _own.light_energy = BY_THEM; _own.light_cull_mask = OWN; _own.light_specular = 0.25; add_child(_own)
 	var c := CylinderMesh.new(); c.top_radius = 0.0022; c.bottom_radius = 0.0022; c.height = 1.0; c.radial_segments = 6; beam.mesh = c; var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = Color(1.0, 0.78, 0.55) * 3.2; beam.material_override = mat; beam.visible = false; beam.top_level = true; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(beam)
 	add_child(sparks); sparks.setup()
+	# What is written on them is theirs alone, to be told of the sun as they are.
+	var alike := {}
+	for m: MeshInstance3D in _all.find_children("*", "MeshInstance3D", true, false):
+		var own: Array = m.get_meta("own", [])
+		for k in own.size():
+			var ink := own[k] as ShaderMaterial; if ink == null or ink.shader.resource_path != "res://kit/mark.gdshader": continue
+			if not alike.has(ink): alike[ink] = ink.duplicate(); _inks.append(alike[ink])
+			own[k] = alike[ink]; m.set_surface_override_material(k, alike[ink])
 	_was = global_transform
+
+
+## White, and a hand's breadth from the lens, they would burn out in open sunlight: an eye closes a little for what fills so much of it, and only they show
+## that it has, for the rest is as it was. `much` is how much of the sun is on them, 0 to 1.
+var stops := 0.68
+var _stopped := 0.0
+## The little light there always is on them, or in the dark they would not be seen at all. In the sun there is no need of it.
+const BY_THEM := 0.6
+var _own := OmniLight3D.new()
+var _inks: Array[ShaderMaterial] = []
+func sunned(much: float) -> void:
+	var to := snappedf(much * stops, 0.02); if to == _stopped: return
+	_stopped = to; _own.light_energy = BY_THEM * (1.0 - much); for m: GeometryInstance3D in _all.find_children("*", "GeometryInstance3D", true, false): m.set_instance_shader_parameter("stopped", to)
+	for i in _inks: i.set_shader_parameter("stopped", to)
 
 
 ## `left` and `right` are where the hands should be in the camera's own space, or INF to rest.

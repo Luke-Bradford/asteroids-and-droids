@@ -135,6 +135,7 @@ uniform float gone = 0.0;                    // taken apart: how much of it has 
 uniform float heat = 1.0;                    // and how hot: what is done in the reclaim's own light is 1
 #endif
 instance uniform float which = 0.0;          // of several made alike, which one: no two were knocked in the same place
+instance uniform float stopped = 0.0;        // one's own hands, a hand's breadth from the lens in full sun: how much less of it they give back
 const float COPIES = 100.0;                  // from here on it is one of many loose things alike, see mill_item.gd: they were not used alike either
 #ifdef SAT
 varying float sat;                           // cloth that was sat on: how much, tools/blender/commons_deck.py
@@ -612,7 +613,7 @@ void fragment() {
 		lies_on = clamp(lies_on * (0.90 + 0.55 * (near.b - 0.35)) + (clumps - 0.5) * 0.80 * lies_on * (1.0 - lies_on) * 2.0, 0.0, 1.0);
 		col = mix(col, DUST * mix(0.72, 1.24, clumps), lies_on * 0.90); r = mix(r, 0.97, smoothstep(0.0, 0.45, lies_on)); me *= 1.0 - smoothstep(0.0, 0.5, lies_on); shines = mix(sheen, 0.12, smoothstep(0.0, 0.5, lies_on)); }
 #endif
-	ALBEDO = col; ROUGHNESS = r; METALLIC = me; SPECULAR = shines;
+	ALBEDO = col * (1.0 - stopped); ROUGHNESS = max(r, stopped * 0.62); METALLIC = me; SPECULAR = shines * (1.0 - stopped);
 	NORMAL_MAP = bend; NORMAL_MAP_DEPTH = bump * (1.0 - ledge * 0.6);
 	// What reaches a corner off the walls is in the baked light already. The engine darkens that a second time by AO, which is here for what
 	// shines, so it is given back.

@@ -1,7 +1,7 @@
 extends "res://tests/mill_play.gd"
 ## What one droid sees of another, measured. The player here really takes hold of each thing, and a MillMate is stood in the same place and told what the net
 ## would have told it, so that what is measured is what somebody aboard with them would have seen.
-## AAD_SANDBOX=1 PART=holds|end|arms|shape godot --path game -s tests/mate_play.gd
+## AAD_SANDBOX=1 PART=holds|end|arms|shape|sun godot --path game -s tests/mate_play.gd
 
 var net_: MillNet
 var m: MillMate
@@ -17,7 +17,7 @@ func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
 	while not g.ready_to_play: await process_frame
 	await frames(20); g.dread.wait = 9999.0; g.sim.flags.ground = true; var part := OS.get_environment("PART"); _comes()
-	for p: String in ["holds", "end", "arms", "shape"]: if part in ["", p]: await call("_" + p)
+	for p: String in ["holds", "end", "arms", "shape", "sun"]: if part in ["", p]: await call("_" + p)
 	_goes(); check(_errors.count == 0, "no script or shader errors"); print("MATE PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -211,3 +211,14 @@ func _shape() -> void:
 		var old := high[59]; var new := high[219]; var turns := 0; var least := INF; for k in range(60, 220): least = minf(least, high[k]); turns += int(absf(high[k] - old) > 0.02 and absf(high[k] - new) > 0.02)
 		check(turns >= 24 and turns <= 90, "%s to %s: %d pictures of it on the way, %.2f s" % [way[0], way[1], turns, turns * dt]); check(least < minf(old, 0.75), "%s to %s: it folds down, from %.2f m to %.2f m" % [way[0], way[1], old, least]); check(there[219] < 0.1, "%s to %s: it stands where it was set down" % way)
 		check(m.walker.visible == (way[1] == "walker") and m.legs.visible == (way[1] == "climber"), "%s to %s: one body and no more" % way)
+
+
+# --- one's own arms in the sun --------------------------------------------------------------------
+
+## Out on the rope to H-4, with the sun in plain sight, they give back less of it, and what is written on them too; under the hall's lamps they are as they were painted.
+func _sun() -> void:
+	g.sim.port = 1.0; var l := MillTender.ROPE; var given := func() -> Array: return [g.arms._stopped, (g.arms._all.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).get_instance_shader_parameter("stopped"), g.arms._inks[0].get_shader_parameter("stopped"), g.arms._own.light_energy]
+	await put(FLOOR); await idle(1.0); var was: Array = given.call(); check(was[0] == 0.0 and absf(was[3] - MillArms.BY_THEM) < 0.01, "in the hall they are as they were painted: %s" % [was])
+	await put(l.at(20.0) + l.side(20.0) * MillFloat.OFF - Vector3(0, MillGame.EYE, 0)); g.floats.take(20.0, l); await idle(2.5); check(g._sunned == 1.0, "the sun is on the rope, and nothing unseen is in its way: %.1f" % g._sunned)
+	var now: Array = given.call(); check(now[0] > 0.6 and now[0] < 0.75 and is_equal_approx(now[1], now[0]) and is_equal_approx(now[2], now[0]) and now[3] < 0.01, "and they give back a third of it: %s" % [now])
+	g.floats.leave(); await put(Vector3(24.4, 0.05, 125.0)); await idle(2.5); check(g._sunned == 0.0, "but close under her side they are in her shadow: %.1f at %s" % [g._sunned, g.camera.global_position]); g.floats.leave(); await put(FLOOR)
