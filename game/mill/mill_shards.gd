@@ -25,6 +25,21 @@ func begin(t: MillItem) -> void:
 	job.task = WorkerThreadPool.add_task(_part.bind(job)); _jobs[t.id] = job
 
 
+## The cutter goes on through it: the lines it will part along open from where it bites, and glow. Left alone they go cold, and stay.
+## `takes` is how many seconds of it there are. Each player counts for themselves: it is only for the eye.
+func heat(t: MillItem, where: Vector3, dt: float, takes: float) -> void:
+	begin(t); if not _jobs.has(t.id): return
+	var job: Dictionary = _jobs[t.id]; job.held = job.get("held", 0.0) + dt; job.hot = 1.0
+	if not job.has("seams"):
+		if not WorkerThreadPool.is_task_completed(job.task): return
+		job.seams = null; if (job.seam[0] as PackedVector3Array).is_empty(): return
+		var all := []; all.resize(Mesh.ARRAY_MAX); all[Mesh.ARRAY_VERTEX] = job.seam[0]; all[Mesh.ARRAY_NORMAL] = job.seam[1]; all[Mesh.ARRAY_TEX_UV] = job.seam[2]
+		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all); var see := MeshInstance3D.new(); see.mesh = m; see.layers = t.model.layers; see.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; see.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var paint := ShaderMaterial.new(); paint.shader = load("res://kit/seam.gdshader"); m.surface_set_material(0, paint); t.model.add_child(see); job.seams = paint; job.far = m.get_aabb().size.length(); job.bite = see.to_local(where)
+	if job.seams == null: return
+	job.bite = (job.bite as Vector3).lerp(t.model.to_local(where), 1.0 - exp(-dt * 3.0)); (job.seams as ShaderMaterial).set_shader_parameter("bite", job.bite); (job.seams as ShaderMaterial).set_shader_parameter("reach", job.far * minf(job.held / takes, 1.0))
+
+
 ## It gives way. What it was is still there, for the last time.
 func burst(t: MillItem) -> void:
 	begin(t); if not _jobs.has(t.id): return
@@ -46,6 +61,9 @@ func burst(t: MillItem) -> void:
 
 
 func _process(dt: float) -> void:
+	for id: int in _jobs:
+		var job: Dictionary = _jobs[id]; if job.get("hot", 0.0) <= 0.0 or job.get("seams") == null: continue
+		(job.seams as ShaderMaterial).set_shader_parameter("heat", HOT * 0.4 * pow(job.hot, 2.0)); job.hot = maxf(0.0, job.hot - dt / GLOWS)
 	for l in _lying:
 		l.left -= dt; if l.left < 0.6: (l.see as Node3D).scale = Vector3.ONE * maxf(0.02, l.left / 0.6)
 		if l.left <= 0.0: (l.node as Node).queue_free()
@@ -80,6 +98,21 @@ static func _part(job: Dictionary) -> void:
 		big.room = AABB(room.position, room.size * 0.01); parts.append(big)
 		if parts.all(func(p: Dictionary) -> bool: return (p.room as AABB).size.length() < 0.02): break
 	for p in parts: _measure(job.from, p); job.parts.append(_made(job.from, p))
+	job.seam = _seams(parts)
+
+
+## A ribbon along every cut, lying on the skin. Two parts share a cut: it is drawn once.
+const WIDE := 0.0035
+static func _seams(parts: Array[Dictionary]) -> Array:
+	var at := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var had := {}
+	for p in parts:
+		var c: PackedVector3Array = p.cuts
+		for i in range(0, c.size(), 3):
+			var a := c[i]; var b := c[i + 1]; var out := c[i + 2]; var key := [Vector3i(((a + b) * 2000.0).round()), Vector3i((out * 8.0).round())]; if had.has(key): continue
+			had[key] = true; var side := (b - a).cross(out).normalized() * WIDE; if side == Vector3.ZERO: continue
+			var up := out * 0.0012
+			for q: Array in [[a, -1], [b, -1], [b, 1], [a, -1], [b, 1], [a, 1]]: at.append((q[0] as Vector3) + side * q[1] + up); n.append(out); uv.append(Vector2(0, 0.5 + 0.5 * q[1]))
+	return [at, n, uv]
 
 
 static func _measure(from: Array, p: Dictionary) -> void:

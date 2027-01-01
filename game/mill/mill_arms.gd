@@ -473,6 +473,7 @@ func lose(gone: bool) -> void: (_arms[1].parts.cutter as Node3D).visible = not g
 
 
 func _cutter(dt: float) -> void:
+	_cool(dt)
 	for n in _parts_of(dt): var h := dt / _parts_of(dt); _outing += (((1.0 if _cutting else 0.0) - _out) * 480.0 - _outing * 27.0) * h; _out = clampf(_out + _outing * h, -0.04, 1.08)
 	var on := _cutting and _out > 0.8; beam.visible = on
 	if not on: sparks.stop(); return
@@ -499,11 +500,23 @@ func burn(where: Vector3) -> void: cut(true, where); _idles = true
 
 ## A burn left on something the cutter will not go through. The oldest is used again.
 func scorch(where: Vector3, up: Vector3) -> void:
-	if _burns.size() > 0 and _burns[_last].global_position.distance_to(where) < 0.03: return
+	if _burns.size() > 0 and _burns[_last].global_position.distance_to(where) < 0.03: _glow(_last); return
 	if _burn == null:
 		var i := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		for y in 32: for x in 32: i.set_pixel(x, y, Color(0.01, 0.008, 0.006, smoothstep(1.0, 0.25, Vector2(x - 15.5, y - 15.5).length() / 15.5) * 0.85))
 		_burn = ImageTexture.create_from_image(i)
-	if _burns.size() < 90: var d := Decal.new(); d.texture_albedo = _burn; d.size = Vector3(0.06, 0.08, 0.06); d.top_level = true; add_child(d); _burns.append(d); _last = _burns.size() - 1
+		for y in 32: for x in 32: i.set_pixel(x, y, Color(1.0, 0.36, 0.09) * pow(maxf(0.0, 1.0 - Vector2(x - 15.5, y - 15.5).length() / 9.0), 1.5))
+		_ember = ImageTexture.create_from_image(i)
+	if _burns.size() < 90: var d := Decal.new(); d.texture_albedo = _burn; d.texture_emission = _ember; d.size = Vector3(0.09, 0.08, 0.09); d.top_level = true; add_child(d); _burns.append(d); _last = _burns.size() - 1
 	else: _last = (_last + 1) % _burns.size()
-	_burns[_last].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), where)
+	_burns[_last].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), where); _glow(_last)
+
+
+## It glows where the flame has just been, and goes dark by itself.
+const COOLS := 3.5
+var _ember: ImageTexture
+var _cooling := {}
+func _glow(k: int) -> void: _cooling[k] = 1.0
+func _cool(dt: float) -> void:
+	for k: int in _cooling.keys():
+		_cooling[k] -= dt / COOLS; _burns[k].emission_energy = 6.0 * pow(maxf(_cooling[k], 0.0), 2.0); if _cooling[k] <= 0.0: _cooling.erase(k)

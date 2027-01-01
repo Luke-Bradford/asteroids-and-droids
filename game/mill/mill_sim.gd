@@ -291,6 +291,13 @@ func dig(got: Array, at: Vector3) -> Array[int]:
 	return made
 
 
+## Somebody has hold of one of the cabin's doors: shut if it is open, open if it is shut.
+func cab(k: int) -> String:
+	var f := MillCabin.DOORS[k]; if flags.has(f): flags.erase(f)
+	else: flags[f] = true
+	return ""
+
+
 # --- bodies -------------------------------------------------------------------------------------
 
 func shapes() -> Array[String]:
@@ -415,10 +422,12 @@ func uncuttable(n: int) -> String:
 
 ## The cutter on something lying about. True once it has come apart: into other things, or into
 ## half of what the grinder would have had from it.
+## How long the cutter is at a thing before it gives way, in seconds.
+func takes(n: int) -> float: return 0.6 + minf(MillMap.ITEMS[items[n].kind][1], 120.0) / 40.0
 func apart(n: int, dt: float) -> bool:
 	if not (items[n].where == "world" or (items[n].where as String).begins_with("grate:")) or uncuttable(n) != "" or items[n].has("steel"): return false
 	torn[n] = torn.get(n, 0.0) + dt; var kind: String = items[n].kind; var what: Array = MillMap.ITEMS[kind]
-	if torn[n] < 0.6 + minf(what[1], 120.0) / 40.0: return false
+	if torn[n] < takes(n): return false
 	torn.erase(n); items[n].where = "gone"; var got := {}; var made: Array[int] = []
 	if MillMap.INTO.has(kind):
 		for k: int in MillMap.INTO[kind].size():
@@ -454,6 +463,8 @@ func grind(n: int, bay := "grinder") -> bool:
 	if items[n].kind == "Husk" and not flags.has("climber"): flags.climber = true; _say("learned", {"kind": "Husk"})
 	var was: String = MillMap.LEARNS.get(items[n].kind, ""); if was != "" and not flags.has(was): flags[was] = true; _say("learned", {"kind": items[n].kind})
 	for m: String in got: store[m] += got[m]
+	if items[n].kind == MillMap.BOOT: flags.boot = true
+	if items[n].kind == MillCabin.BOOT: flags.boot2 = true
 	flags.ground = true; _say("ground", {"item": n, "got": got}); return true
 
 

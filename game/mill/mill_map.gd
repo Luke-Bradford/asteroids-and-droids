@@ -83,6 +83,9 @@ const ITEMS := {
 	"JunkRack": ["Control rack", 34.0, false, {"metal": 2, "chips": 3}, "Scrap"],
 	"JunkCase": ["Supply case", 7.0, false, {"resin": 3}, "Scrap"],
 	"JunkBeam": ["Walkway beam", 18.0, false, {"metal": 3}, "Scrap"],
+	"JunkBoot": ["Left boot", 1.4, true, {"resin": 1}, "Somebody stepped out of it"],
+	"JunkBootRight": ["Right boot", 1.4, true, {"resin": 1}, "Somebody took it off"],
+	"Breather": ["Breathing set", 5.5, false, {"resin": 1, "metal": 1}, "An hour of air, once"],
 	"SledLeft": ["Half a sled", 60.0, false, {"metal": 5}, "Heavy scrap"],
 	"SledRight": ["Half a sled", 60.0, false, {"metal": 5}, "Heavy scrap"],
 	"SledKeel": ["Sled keel", 48.0, false, {"metal": 4}, "Heavy scrap"],
@@ -172,6 +175,7 @@ const GYRE_AT := Vector3(-12.6, 0.4, 63.0)
 const GYRE_LEFT := 0.35
 
 ## Everything lying about when M-1 wakes: kind, place, yaw.
+const BOOT := "JunkBoot"
 const LYING: Array = [
 	# Piled in the gap at the head of the stair.
 	["JunkRack", Vector3(-14.2, 8.75, 5.3), 12.0], ["JunkPanel", Vector3(-13.6, 8.5, 4.6), 70.0], ["JunkBeam", Vector3(-13.9, 8.3, 4.2), 8.0], ["JunkChair", Vector3(-14.8, 8.6, 4.5), 150.0], ["JunkCase", Vector3(-13.3, 8.3, 5.1), 30.0],
@@ -190,6 +194,10 @@ const LYING: Array = [
 	["CableCoil", Vector3(2.6, 0.15, 103.6), 0.0], ["JunkCase", Vector3(-3.8, 0.4, 101.0), 0.0],
 	# Under the garden: what was stowed on the last of the wheels once nobody meant to turn it again.
 	["Crate", Vector3(-2.65, -8.1, 148.9), 14.0], ["Crate", Vector3(0.35, -8.1, 148.7), 62.0], ["JunkMotor", Vector3(-0.7, -8.2, 150.95), 30.0], ["CableCoil", Vector3(6.0, -8.85, 135.4), 0.0], ["Canister", Vector3(-4.6, -8.6, 134.6), 0.0],
+	# One left boot, a step before the plates of the first mouth, its toe towards it. On them the mouth would have it as soon as it woke.
+	[BOOT, Vector3(-11.0, 0.03, 27.2), 90.0],
+	# And what whoever sat in the cabin left there.
+	["JunkBootRight", Vector3(16.3, 8.18, 37.2), 130.0], ["Breather", Vector3(16.9, 8.20, 39.5), 200.0],
 ]
 ## What stopped the works, laid out on a cloth on the crew's counter: kind, place on the counter, yaw on it.
 const KEPT: Array = [["PartFuse", Vector3(-0.31, 0.965, 0.06), 4.0], ["PartRelay", Vector3(-0.07, 0.965, 0.07), -3.0], ["Grip", Vector3(0.26, 0.960, 0.02), 8.0]]

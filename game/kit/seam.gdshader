@@ -1,14 +1,13 @@
 shader_type spatial;
-render_mode unshaded;
-// The lit seams of a ring drive. `glow` is how bright, `turn` how far round the light has run,
-// `ragged` how badly the phases disagree.
-uniform float glow = 0.0;
-uniform float turn = 0.0;
-uniform float ragged = 0.0;
-varying float round_it;
-void vertex() { round_it = atan(VERTEX.z, VERTEX.y) / 6.2831853; }
+render_mode cull_disabled, shadows_disabled;
+// Where the cutter has been through a skin: a dark line, that runs on from where it bites and glows behind it.
+uniform vec3 bite; uniform float reach = 0.0; uniform float heat = 0.0;
+varying vec3 here;
+void vertex() { here = VERTEX; }
 void fragment() {
-	float slot = floor(round_it * 24.0 + 0.5); float wave = pow(0.5 + 0.5 * cos(6.2831853 * (slot / 24.0 * 3.0 - turn)), 3.0);
-	float jump = fract(sin(slot * 12.9 + floor(turn * 9.0) * 78.2) * 43758.5);
-	ALBEDO = vec3(0.02, 0.025, 0.03) + mix(vec3(0.25, 0.85, 1.0), vec3(1.0, 0.45, 0.12), ragged) * glow * mix(0.25 + 1.6 * wave, jump * 1.8, ragged);
+	float behind = reach - distance(here, bite) - 0.02 * sin(here.x * 61.0 + here.y * 47.0 + here.z * 53.0);
+	if (behind < 0.0) discard;
+	float fresh = exp(-behind * 5.0); float mid = 1.0 - abs(UV.y * 2.0 - 1.0);
+	ALBEDO = vec3(0.018, 0.015, 0.013); ROUGHNESS = 0.9; SPECULAR = 0.2;
+	EMISSION = mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.20), fresh * mid) * heat * (1.2 + 9.0 * fresh) * (0.35 + 0.65 * mid);
 }

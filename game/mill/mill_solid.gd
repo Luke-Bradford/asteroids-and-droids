@@ -83,15 +83,18 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	box(on, Vector3(0.75, 1.15, 0.08), Vector3(-11.625, 8.55, 5.84)); box(on, Vector3(22.70, 1.15, 0.08), Vector3(2.65, 8.55, 5.84))
 	for r: Array in [[-15.60, 0.86], [-12.42, 0.86], [-16.42, 0.86], [15.4, 2.9]]: box(on, Vector3(r[1], 1.15, 0.08), Vector3(r[0], 8.55, 5.84))
 	for s: float in [-1.0, 1.0]:
-		box(on, Vector3(1.75, 0.25, 90), Vector3(s * 17.65, 7.875, 50.8)); box(on, Vector3(0.08, 1.15, 88.2), Vector3(s * 16.86, 8.55, 49.9))
+		box(on, Vector3(1.75, 0.25, 90), Vector3(s * 17.65, 7.875, 50.8))
+		# Its rail stops at the cabin and goes on behind it.
+		for r: Array in ([[5.8, 94.0]] if s < 0.0 else [[5.8, 34.75], [41.25, 94.0]]): box(on, Vector3(0.08, 1.15, r[1] - r[0]), Vector3(s * 16.86, 8.55, (r[0] + r[1]) * 0.5))
 	for z: float in [43.0, 67.0]: box(on, Vector3(34, 0.2, 1.7), Vector3(0, MillHall.LEVEL + 3.3, z + 0.8))
-	box(on, Vector3(4.0, 6.2, 6.6), Vector3(16.75, 8.9, 38))
+	# The cabin: a floor a step up, with a slope to either door, and under it the beams it hangs on. Its walls are solid to their own shape.
+	box(on, Vector3(3.5, 0.17, 6.4), Vector3(16.7, 8.085, 38)); box(on, Vector3(3.0, 1.9, 6.0), Vector3(15.9, 6.95, 38)); for s: float in [-1.0, 1.0]: box(on, Vector3(1.6, 0.06, 0.62), Vector3(17.43, 8.055, 38 + s * 3.42), Vector3(s * 0.28, 0, 0))
 	# The mills.
 	for z in MillHall.MILLS:
 		# The drum, and the rim of its cold end. Solid right through, for things are swung against them.
 		for r: Array in [[0.0, 5.7, 11.4], [-5.65, 6.04, 2.0]]: var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X + r[0], MillHall.DRUM_UP, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = r[1]; s.height = r[2]; (c.get_child(0) as CollisionShape3D).shape = s
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["MillBase", "Stator", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk"]:
+		for name: String in ["MillBase", "Stator", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Cabin"]:
 			if m.mesh == hall.pieces[name]: like(m)
 	# The crew's side.
 	var z := crew.position.z

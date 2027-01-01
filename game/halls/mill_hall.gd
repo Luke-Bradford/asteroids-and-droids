@@ -100,8 +100,35 @@ func build(with_power := true) -> void:
 	plain["MillBase"] = pieces["SeatPlain"]
 	for n: String in pieces: if n.begins_with("Mound") or n.begins_with("Spill") or n.begins_with("Drift"): plain[n] = _felt(pieces[n])
 	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
-	hand_over()
+	hand_over(); _lift(MillMap.BOOT, "Lean", AABB(BOOT - Vector3(0.24, 0.02, 0.24), Vector3(0.48, 0.44, 0.48)), ["cloth", "rubber", "steel", "shadow"])
+	pieces[MillCabin.BOOT] = pieces[MillMap.BOOT]; dressed[MillCabin.BOOT] = dressed[MillMap.BOOT]; (dressed["Lean"] as Fitted).also(MillCabin.BOOT, "Lean"); _lift(MillCabin.BREATHER, "LandingPort", AABB(SET - Vector3(0.19, 0.28, -0.014), Vector3(0.38, 0.66, 0.34)), ["skin_white", "strap", "steel", "rubber", "screen_dead", "alu"], 0.4, false)
+	_rail_stops()
+	for k in 2:
+		var s := -1.0 if k == 0 else 1.0; var foot := Vector3(s * 3.0, CAB_LOW, CAB_FROM); var two := Lifted.door(pieces["Cabin"], AABB(Vector3(minf(s * 2.72, s * 3.30), CAB_LOW, CAB_FROM), Vector3(0.58, MillCabin.TALL, MillCabin.WIDE)), foot)
+		pieces["Cabin"] = two[0]; pieces[CAB_DOORS[k]] = two[1]; (dressed["Cabin"] as Fitted).also(CAB_DOORS[k], "Cabin"); dressed[CAB_DOORS[k]] = dressed["Cabin"]
 	_shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+
+
+## Where tools/blender/maw.py stood it, on the mouth's sill.
+const BOOT := Vector3(0.80, 0.030, 2.39)
+## The first of the breathing sets on the landing's board, as tools/blender/landing.py hung it.
+const SET := Vector3(0.40, 9.42, -0.211)
+## The doors cut in the cabin's two ends: how high their sill is and how far from the ship's side, in its own space.
+const CAB_DOORS: Array[String] = ["CabinDoorNear", "CabinDoorFar"]
+const CAB_LOW := 0.19
+const CAB_FROM := 0.27
+## Something drawn as part of a piece that is to be a thing of its own.
+## The walk's rail stops at either end of the cabin: the two lengths of walk it hangs over, without the rail that would run through it.
+func _rail_stops() -> void:
+	for e: Array in [["CatwalkTo", -1.15, 2.2], ["CatwalkFrom", -2.2, 1.35]]:
+		pieces[e[0]] = Lifted.door(pieces["Catwalk"], AABB(Vector3(e[1], 0.04, 1.30), Vector3(e[2] - e[1], 1.4, 0.7)), Vector3.ZERO, Vector3.AXIS_Z)[0]
+		for from: Dictionary in [dressed, fitted]: if from.has("Catwalk"): (from["Catwalk"] as Fitted).also(e[0], "Catwalk"); from[e[0]] = from["Catwalk"]
+
+
+func _lift(name: String, from: String, where: AABB, paints: Array[String], near := Lifted.NEAR, gone := true) -> void:
+	var two := Lifted.out_of(pieces[from], where, paints, near); pieces[name] = two[1]; if gone: pieces[from] = two[0]
+	if dressed.has(from): (dressed[from] as Fitted).also(name, from); dressed[name] = dressed[from]
+	elif fitted.has(from): (fitted[from] as Fitted).also(name, from); fitted[name] = fitted[from]
 
 
 func _shell() -> void:
@@ -145,7 +172,7 @@ func _walks() -> void:
 	for r: Array in [[-15.60, "RailingStub"], [-12.42, "RailingStub"], [-16.42, "RailingStub"], [16.42, "RailingStub"]]: put(r[1], Vector3(r[0], LEVEL, 5.8))
 	put("Stairs", Vector3(-14.0, LEVEL, 5.9))
 	for s: float in [-1.0, 1.0]:
-		for k in 22: put("Catwalk", Vector3(s * 18.45, LEVEL, 7.9 + k * 4), -90 * s)
+		for k in 22: put("CatwalkTo" if s > 0 and k == 7 else "CatwalkFrom" if s > 0 and k == 8 else "Catwalk", Vector3(s * 18.45, LEVEL, 7.9 + k * 4), -90 * s)
 	# Way lamps on cells of their own, one to a bay: with everything else dark they still say how long the hall is.
 	for s: float in [-1.0, 1.0]:
 		# But for one: where the starboard door is, its cell has died, and the door stands in the dark.
@@ -299,7 +326,7 @@ func _lights() -> void:
 		group = "mill%d" % MILLS.find(z)
 		for s: float in [-1.0, 1.0]:
 			for side: float in [-1.0, 1.0]:
-				var at := Vector3(s * 16.85, LEVEL + 1.05, z + side * 6.0); var f := put("Flood", at); f.look_at_from_position(at, Vector3(MILL_X + s * 5.0, at.y, z), Vector3.UP, true)
+				var at := Vector3(s * 16.85, LEVEL + 1.05, z + side * (6.0 if s < 0 or side < 0 or z != MILLS[0] else 4.4)); var f := put("Flood", at); f.look_at_from_position(at, Vector3(MILL_X + s * 5.0, at.y, z), Vector3.UP, true)
 				if not powered: continue
 				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_specular = 0.2; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; l.shadow_normal_bias = 2.5; l.shadow_blur = 2.5; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
 	# And one on the rail of each bridge, turned down on it to light the deck between two mills.

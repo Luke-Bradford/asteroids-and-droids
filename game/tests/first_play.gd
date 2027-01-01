@@ -1,6 +1,6 @@
 extends "res://tests/mill_play.gd"
 ## What two people who had never seen the game stumbled over in their first hour, played with real keys.
-## AAD_SANDBOX=1 PART=plug|ledge|torch|pieces godot --path game -s tests/first_play.gd
+## AAD_SANDBOX=1 PART=plug|ledge|torch|pieces|boot|cabin godot --path game -s tests/first_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -10,6 +10,8 @@ func _initialize() -> void:
 	if part in ["", "ledge"]: await _ledge()
 	if part in ["", "torch"]: await _torch()
 	if part in ["", "pieces"]: await _pieces()
+	if part in ["", "boot"]: await _boot()
+	if part in ["", "cabin"]: await _cabin()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -42,12 +44,36 @@ func _torch() -> void:
 	await face(g.things[coil].to_global(g.things[coil].center_of_mass)); await idle(0.2); check(g.look.get("what", "") == "", "a coil out of reach: %s" % [g.look]); await tap(KEY_F); await idle(0.3); check(g.sim.tray() == [fuse] and g.carrying < 0, "F leaves the back as it is")
 
 
+## Somebody's boot stands before the mouth. It can be picked up and fed to the ship, and the ship knows whose loss it was.
+func _boot() -> void:
+	await put(Vector3(-8.0, 0.05, 27.2)); var n := near_item(MillMap.BOOT); check(g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.kind == MillMap.BOOT).size() == 1, "one boot, and no second"); var t: MillItem = g.things[n]; await idle(1.0)
+	check(t.position.distance_to(Vector3(-11.0, 0.0, 27.2)) < 0.15 and t.global_basis.y.y > 0.95, "it stands where it was left: %s" % t.position); check(not g.view.bays.any(func(b: MillReclaim) -> bool: return b.holds(t.position)), "and not where the mouth would have it")
+	give("pilot", "Canister"); g.sim.lever("pilot"); g.sim.flags.balcony = true; join("pilot", "grinder"); g.sim.lever("grinder"); await idle(4.0); check(g.sim.items[n].where != "gone" and not g.sim.flags.has("boot"), "an open mouth leaves it alone")
+	await put(t.position * Vector3(1, 0, 1) + Vector3(1.3, 0.05, 0)); await face(t.to_global(t.center_of_mass)); await idle(0.2); check(said("Take"), "it can be taken: %s" % [_words()]); _still("boot"); await click(); await idle(0.4); check(g.carrying == n, "and is in the hand")
+	await put(Vector3(-15.2, 0.3, 28.0)); await face(Vector3(-18.0, 0.9, 28.0)); await idle(0.4); await click(); check(await until(func() -> bool: return g.sim.items[n].where == "gone", 14.0), "the ship eats it"); await idle(0.5)
+	check(g.sim.flags.get("boot", false), "and knows what it was"); check(await until(func() -> bool: return g.sim.flags.has("m_boot"), 4.0), "and says so")
+
+
+## The walk on the right goes through the cabin: a door at either end, and what somebody left inside.
+func _cabin() -> void:
+	await put(Vector3(17.5, 8.05, 31.0)); g.yaw = PI; g.pitch = 0.0; await idle(0.3); key(KEY_W, true); await idle(1.6); key(KEY_W, false); await idle(0.3); _still("cabin-shut"); check(g.body.position.z < 34.8, "a shut door is a door: %s" % g.body.position)
+	await put(Vector3(17.5, 8.05, 33.2)); await face(MillCabin.grip(0)); await idle(0.2); check(said("Open"), "it says so: %s" % [_words()]); await tap(KEY_E); await idle(1.6); check(g.sim.flags.has("cab_near"), "open"); _still("cabin-open")
+	await put(Vector3(17.5, 8.05, 33.2)); g.yaw = PI; g.pitch = 0.0; key(KEY_W, true); check(await until(func() -> bool: return g.body.position.z > 39.9, 4.0), "one walks in: %s" % g.body.position); key(KEY_W, false); await idle(0.5); _still("cabin-in"); check(g.body.position.y > 8.1, "on its floor: %s" % g.body.position)
+	check(await until(func() -> bool: return g.sim.flags.has("m_cab_in"), 3.0), "the ship knows who sat there"); g.yaw = PI * 0.25; await idle(0.2); _still("cabin-desk")
+	await face(MillCabin.grip(1)); await idle(0.2); check(said("Open"), "the other door: %s" % [_words()]); await tap(KEY_E); await idle(1.6); await put(Vector3(17.5, 8.25, 39.6)); g.yaw = PI; g.pitch = 0.0; key(KEY_W, true); check(await until(func() -> bool: return g.body.position.z > 43.5, 4.0), "and out again: %s" % g.body.position); key(KEY_W, false)
+	await put(Vector3(17.2, 8.25, 38.6)); var shoe := near_item(MillCabin.BOOT); var n := near_item(MillCabin.BREATHER); check(shoe >= 0 and n >= 0 and absf((g.things[n] as Node3D).position.y - 8.2) < 0.2 and absf((g.things[shoe] as Node3D).position.y - 8.2) < 0.1, "a set and a boot on the floor: %s %s" % [g.things[n].position, g.things[shoe].position])
+	await face(g.things[n].to_global(g.things[n].center_of_mass)); await idle(0.3); _still("cabin-set"); check(said("Take"), "it can be taken: %s" % [_words()]); await click(); await idle(0.4); check(g.carrying == n, "the set is in the hand")
+	await put(Vector3(-18.6, 8.05, 3.0)); g.things[n].global_position = MillCabin.HOOK + Vector3(0.7, 0.0, 0.1); await face(MillCabin.HOOK + Vector3(0, 0.2, 0)); await idle(1.2); check(g.carrying == n, "still in the hand: %s" % g.things[n].position); _still("cabin-hook"); await click(); check(await until(func() -> bool: return g.sim.flags.has("sets"), 2.0), "let go by its hook it hangs: %s" % g.things[n].position); await idle(0.4); _still("cabin-hung")
+	await face(g.things[n].to_global(g.things[n].center_of_mass)); await idle(0.2); await click(); await idle(0.4); check(g.carrying == n, "and it comes off again")
+
+
 ## What is cut up falls into its own pieces, and none of it is lost on the way.
 func _pieces() -> void:
+	var at := 58.0
 	for kind: String in ["Crate", "JunkCase", "JunkRack", "JunkMotor", "JunkBeam"]:
-		var n := g.sim.add(kind, Vector3(0, 1.0, 64.0)); g._embody(n); await idle(0.9); var t: MillItem = g.things[n]; var was := 0.0
+		at += 3.2; var n := g.sim.add(kind, Vector3(0, 1.0, at)); g._embody(n); await idle(0.9); var t: MillItem = g.things[n]; var was := 0.0
 		was = _skin(t.model.mesh)
-		await put(t.position * Vector3(1, 0, 1) + Vector3(0, 0.05, 1.7)); await face(t.to_global(t.center_of_mass)); var from := Time.get_ticks_usec(); g.shards.begin(t); var took := (Time.get_ticks_usec() - from) / 1000.0; key(KEY_Q, true); check(await until(func() -> bool: return g.sim.items[n].where == "gone", 6.0), kind + " is cut up"); key(KEY_Q, false); await frames(3)
+		await put(t.position * Vector3(1, 0, 1) + Vector3(0, 0.05, 1.7)); await face(t.to_global(t.center_of_mass)); var from := Time.get_ticks_usec(); g.shards.begin(t); var took := (Time.get_ticks_usec() - from) / 1000.0; key(KEY_Q, true); await idle(g.sim.takes(n) * 0.7); _still(kind + "-cut"); check(g.sim.items[n].where != "gone" and g.shards._jobs[n].get("seams") != null, "it is opening, and that can be seen"); check(await until(func() -> bool: return g.sim.items[n].where == "gone", 6.0), kind + " is cut up"); key(KEY_Q, false); await frames(3)
 		var now := 0.0; var parts := g.shards._lying.size(); for l: Dictionary in g.shards._lying: now += _skin(l.see.mesh)
 		check(parts >= 5, "%d pieces" % parts); check(absf(now / was - 1.0) < 0.01, "with all of its skin: %.3f of %.3f m2, %.1f ms to begin" % [now, was, took]); _still(kind); await idle(0.6); _still(kind + "-lies")
 		check(g.shards._lying.all(func(l: Dictionary) -> bool: return (l.node as Node3D).position.y > -0.2), "and they lie on the deck"); for l: Dictionary in g.shards._lying: l.left = 0.1

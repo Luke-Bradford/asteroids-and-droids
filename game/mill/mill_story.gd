@@ -9,6 +9,10 @@ const LINES := {
 	"wake": "Last entry: 36,891 days ago.",
 	"crew": "Forty-one on the crew list. None of them answers.",
 	"fuse": "The hall fuse had not blown. It was taken out.",
+	"boot": "One left boot. Reported lost, 36,891 days ago.",
+	"boot2": "And the right one. That closes the file.",
+	"cab_in": "Somebody kept watch at that window for nine days. The log has it down as diligence.",
+	"sets": "Breathing sets, four. The count is right again.",
 	"grip": "The grip was unscrewed. The screws were put back.",
 	"relay": "The relay was taken, and the cover closed again after it.",
 	"sled": "That sled did not slide. Its cold was poured away, and it was pushed.",
@@ -70,7 +74,7 @@ const LINES := {
 	"whole": "One note. I had forgotten that it was one note.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
-const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board", "cold": "cold", "kettle": "kettle", "bright": "bright", "parasol": MillParasol.SEEN, "sitter": "sitter", "nurse": "nurse", "called": "nurse", "gate": "gate", "turnstile": MillGate.SEEN}
+const FLAGS := {"wake": "balcony", "boot": "boot", "boot2": "boot2", "cab_in": "cab_in", "sets": "sets", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board", "cold": "cold", "kettle": "kettle", "bright": "bright", "parasol": MillParasol.SEEN, "sitter": "sitter", "nurse": "nurse", "called": "nurse", "gate": "gate", "turnstile": MillGate.SEEN}
 ## What is only to be seen from one of the Kettle's rooms, by whichever droid is in it.
 const HERS := {"lamp": 1, "beds": 3, "rooms": 4}
 ## What makes a noise that is heard in the garden. The mill itself only hums.
