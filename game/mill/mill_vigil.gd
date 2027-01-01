@@ -149,6 +149,9 @@ func _sees(p: Vector3, near: float) -> bool: var to := to_global(p) - game.camer
 
 # --- coming and going --------------------------------------------------------------------------------------------
 
+func lit() -> bool: return _there().any(func(f: Dictionary) -> bool: return f.lamp)
+
+
 ## Nobody showing a light, and nobody moving.
 func _hidden() -> bool: var all := _there(); return not all.is_empty() and all.all(func(f: Dictionary) -> bool: return not f.lamp and f.pace < 0.15)
 

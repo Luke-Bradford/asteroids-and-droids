@@ -36,12 +36,13 @@ func _dark() -> void:
 	for f: String in ["commons", "shoot", "row", "door"]: g.sim.flags[f] = true
 	for id: String in ["lance", "intake"]: if g.sim.on[id]: g.sim.lever(id)
 	if g.sim.on.commons: g.sim.lever("commons")
-	await put(Vector3(-0.4, 0.05, 124.6)); if g.lamp.visible: await tap(KEY_L)
+	await put(Vector3(-0.4, 0.05, 124.6)); if not g.lamp.visible: await tap(KEY_L)
+	await idle(0.2); check(g.sim.aim()[1].contains("carry"), "one's own lamp is a light too: %s" % g.sim.aim()[1]); await tap(KEY_L)
 	check(not g.lamp.visible, "lamp out"); await face(Vector3(0.8, 1.6, 150.0)); g.hud.memories.clear()
 
 
 func _vigil() -> void:
-	await _dark(); var v := g.vigil; check(g.sim.aim()[0] == "Keep still", g.sim.aim()[0]); check(await until(func() -> bool: return v.act == "comes", 14.0), "somebody comes"); await idle(4.0); _still("comes")
+	await _dark(); var v := g.vigil; check(g.sim.aim()[0] == "Keep still", g.sim.aim()[0]); check(await until(func() -> bool: return v.act == "comes", 14.0), "somebody comes"); g.arms._bored = 0.0; g.arms._act = ""; await idle(0.6); check(g.arms._act == "", "and one's own hands keep still: %s" % g.arms._act); await idle(3.4); _still("comes")
 	for a: Array in [["waters", 30.0], ["looks", 16.0], ["round", 7.0], ["fills", 34.0], ["knocks", 8.0], ["waits", 5.0], ["hears", 9.0]]:
 		var ok: bool = await until(func() -> bool: return v.act == a[0], a[1]); if a[0] == "looks": check(v.model.global_position.distance_to(g.body.position) < 3.6, "it comes over, to %.1f m" % v.model.global_position.distance_to(g.body.position))
 		check(ok, "it %s, at %s" % [a[0], v.model.position.snapped(Vector3.ONE * 0.1)]); if not ok: return

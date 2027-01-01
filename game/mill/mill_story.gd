@@ -83,6 +83,8 @@ const LOUD: Array[String] = ["lance", "intake", "grinder", "grinder2"]
 
 ## It has looked, and not run: from here it can be followed. Not saved, for neither is the visit.
 var seen := false
+## Does a droid in the crew's hall show a light?
+var lamp := false
 
 
 func step(s: MillSim) -> void:
@@ -246,5 +248,6 @@ func aim(s: MillSim) -> Array[String]:
 	if s.flags.has("ended"): return []
 	if not hushed(s): return ["Stop the works", "Whoever waters it does not come while the ship is eating."]
 	if s.working("commons"): return ["Put out the lights", "It has never come into the light."]
+	if lamp: return ["Put out the lights", "It has never come into the light, and you carry one."]
 	if seen: return ["See where it goes", "It has looked at you, and gone on with its rounds."]
 	return ["Keep still", "It comes to the garden when it is dark, and nothing moves."]

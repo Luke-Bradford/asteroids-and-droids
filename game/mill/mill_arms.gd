@@ -151,9 +151,10 @@ func _strain(dt: float) -> void:
 	for n in _parts_of(dt): var h := dt / _parts_of(dt); _sagging += ((down - sag) * 70.0 - _sagging * 8.0) * h; sag += _sagging * h
 
 
-## Left alone for long enough, it fidgets.
+## Left alone for long enough, it fidgets; not where it is to keep still.
+var hushed := false
 func _wander(dt: float, free: bool) -> void:
-	if not free or _pace > 0.05 or _cutting:
+	if hushed or not free or _pace > 0.05 or _cutting:
 		_bored = maxf(_bored, 6.0)
 		if _act in ["idle", "dust", "shake"]: _act = ""
 	else:
