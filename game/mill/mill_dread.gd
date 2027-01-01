@@ -82,11 +82,14 @@ func step(dt: float) -> void:
 	if not _solid: _solid = true; MillClimb.make_solid(game.view.hall); return
 	dark_for = 0.0 if sim.working("hall") else dark_for + dt; _gives_back(dt); _calls(dt)
 	var near := game.folk().filter(func(f: Dictionary) -> bool: return GOES.has_point(f.at)); if act == "" and (near.is_empty() or sim.sleep.asleep): return
+	if act == "": _brood()
 	if act == "": _on = near[0].k if near.size() < 2 or fmod(wait, 40.0) < 20.0 else near[1].k; _choose(dt); return
 	_since += dt; if over: model.look_at_point(_prey().eye.origin); model.still(true); model.move(_still_at, dt, _ground); return
 	match act:
 		"steps": _overhead()
-		"glimpse": _watch(dt)
+		"glimpse":
+			if _catch != null: _over_catch(dt)
+			else: _watch(dt)
 		"gone": _flee(dt)
 
 
@@ -96,6 +99,35 @@ func _calls(dt: float) -> void:
 	_silent += dt; if _silent < EVERY: return
 	_silent = 0.0
 	for id: int in game.things: if sim.items[id].kind == "PartArm" and sim.items[id].where == "world": game.air.at(CALLS, (game.things[id] as Node3D).position, 0.5, 1.5, 18.0); return
+
+
+## Whoever comes for what it took finds it at it: down by the thing, with its back to everything, until there is a light on it. Once for each theft.
+const BROODS := Vector2(13, 30)
+const WORRIES := 3.4
+const BOLTS := 4.6
+var _catch: MillItem
+var _met := true
+var _worried := 0.0
+func _brood() -> void:
+	if _met: return
+	for f in game.folk():
+		if sim.bodies[f.k].armed: continue
+		for id: int in game.things:
+			var t: MillItem = game.things[id]; if t.kind != "PartArm" or sim.items[id].where != "world" or t.carried or not GOES.has_point(t.position): continue
+			var far := t.position.distance_to(f.at); if far < BROODS.x or far > BROODS.y or sees(t.position + Vector3(0, 0.5, 0)) or game.nearest(t.position).distance_to(t.position) < BROODS.x: continue
+			_on = f.k
+			for k in 8:
+				var beside := t.position + Vector3(0, 1.0, 0) + Vector3(0.75, 0, 0).rotated(Vector3.UP, k * TAU / 8.0); var h := _line(beside, beside - Vector3(0, 2.0, 0))
+				if h.is_empty() or (h.normal as Vector3).y < 0.9 or absf((h.position as Vector3).y - t.position.y) > 0.5 or not _line(t.position + Vector3(0, 0.5, 0), (h.position as Vector3) + Vector3(0, 0.5, 0)).is_empty(): continue
+				if not appear(h.position, h.normal): continue
+				_met = true; _catch = t; act = "glimpse"; _since = 0.0; _seen = 0.0; _runs = false; _worried = 0.0; return
+func _over_catch(dt: float) -> void:
+	var eye: Transform3D = _prey().eye; var gone := not is_instance_valid(_catch) or _catch.carried; var to := model.global_position - eye.origin; var far := to.length(); var lit: bool = _prey().lamp and to.normalized().dot(-eye.basis.z) > 0.93 and far < 14.0 and sees(model.global_position)
+	if lit: _seen += dt
+	# It hears whoever is near, and looks round before it goes.
+	model.look_at_point(eye.origin if _seen > 0.25 or far < 8.0 else _catch.position if not gone else eye.origin); model.still(_seen > 0.0); model.move(_still_at, dt, _ground); _worried -= dt
+	if _worried <= 0.0 and _seen == 0.0: _worried = WORRIES * randf_range(0.6, 1.3); game.air.at("grit%d" % randi_range(1, 3), body.position, 0.5, 0.7, 16.0)
+	if gone or _seen > 1.1 or far < BOLTS or far > BROODS.y * 1.6 or sim.bodies[_on].armed: _catch = null; _go(_seen > 0.0 or far < BOLTS)
 
 
 ## Whoever it is after: where they are and what they see. Whoever plays here, if the other has gone.
@@ -154,7 +186,7 @@ func watch_over(at: Vector3) -> bool:
 	act = "glimpse"; _since = 0.0; _seen = 0.0; _runs = false; over = true; return true
 
 
-func _rest() -> void: act = ""; _since = 0.0; model.visible = false; model.hold(null); _held = null
+func _rest() -> void: act = ""; _catch = null; _since = 0.0; model.visible = false; model.hold(null); _held = null
 
 
 # --- heard -------------------------------------------------------------------------------------------------
@@ -311,7 +343,7 @@ func _felt(takes: bool) -> void:
 
 func _with_it() -> void:
 	if not sim.bodies[_on].armed: _rest(); return
-	var me := sim.acting; sim.acting = _on; var n := sim.disarm(NEST + Vector3(0, 0.4, 0)); sim.acting = me; sim.flags.robbed = true; game._embody(n); _held = game.things[n]
+	var me := sim.acting; sim.acting = _on; var n := sim.disarm(NEST + Vector3(0, 0.4, 0)); sim.acting = me; sim.flags.robbed = true; _met = false; game._embody(n); _held = game.things[n]
 	# It is still near, and going, if you are quick with your lamp.
 	var prey := _prey(); var ahead: Vector3 = -(prey.eye as Transform3D).basis.z; ahead.y = 0.0; var spot: Vector3 = prey.at + ahead.normalized() * 4.5 + Vector3(0, 1.5, 0); var h := _line(spot, spot - Vector3(0, 6, 0))
 	if h.is_empty() or not appear(h.position, h.normal): _rest(); leave_at_nest(game.things[n]); return

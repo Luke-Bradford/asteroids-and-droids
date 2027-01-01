@@ -113,10 +113,23 @@ func _strong() -> Array[float]:
 ## Asked of every steel at every tick, and the answer is the last one unless something has moved, warmed or been set down.
 var _asked: Array = []
 func _judge(extra: Array) -> void:
-	var strong := _strong(); var ask := [global_basis, falls, extra.duplicate(true), strong]
+	var strong := _strong(); var ask := [global_basis, falls, extra.duplicate(true), strong, hauled]
 	if ask == _asked: return
-	_asked = ask; var l := MillSteel.loads(steel, global_basis, extra, MillSteel.G * falls, strong); worst = 0.0; _hardest = -1
+	_asked = ask; worst = 0.0; _hardest = -1
+	if hauled > 0.0: _judge_hauled(extra, strong); return
+	var l := MillSteel.loads(steel, global_basis, extra, MillSteel.G * falls, strong)
 	for k: int in strong.size(): var f: float = l.each[k] / strong[k]; if f > worst: worst = f; _hardest = k
+
+
+## With the hoist pulling at its chain, in kilograms, what holds it to the ship has that to bear as well, and the chain holds nothing.
+var hauled := 0.0
+func _judge_hauled(extra: Array, strong: Array[float]) -> void:
+	var of := PackedInt32Array(); var some: Array[float] = []; var pins: Array = []; var all := extra.duplicate()
+	for k: int in strong.size():
+		if steel.pins[k].to == "winch": all.append([steel.pins[k].at, -hauled])
+		else: of.append(k); some.append(strong[k]); pins.append(steel.pins[k])
+	var l := MillSteel.loads(MillSteel.whole(steel.parts, steel.joins, pins), global_basis, all, MillSteel.G * falls, some)
+	for k in of.size(): var f: float = l.each[k] / some[k]; if f > worst: worst = f; _hardest = of[k]
 
 
 ## What stands on it is [place in its own space, kilograms]. A pin that has had more than it can bear for

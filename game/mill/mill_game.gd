@@ -606,7 +606,8 @@ func _part_from(id: int) -> void:
 func let_go(going: Variant = null) -> void:
 	var id := carrying; var end := holding; open_hand(); if id >= 0 and going != null: (things[id] as MillItem).linear_velocity = going
 	if not follows(): return
-	if id >= 0: var t: MillItem = things[id]; if sim.items[id].where == "world": net.ask("drop", [id, t.transform.orthonormalized(), t.linear_velocity])
+	# What was cut through in these hands is gone from the ship already, and there is nothing to put down.
+	if id >= 0 and sim.items.has(id) and things.has(id): var t: MillItem = things[id]; if sim.items[id].where == "world": net.ask("drop", [id, t.transform.orthonormalized(), t.linear_velocity])
 	if id >= 0: net.let(id)
 	if not end.is_empty(): net.ask("free", []); net.let(MillWire.end_code(end[0], end[1]))
 
@@ -1645,6 +1646,7 @@ func _news() -> void:
 			"learned": _title("%s\nThe ship knows its shape now." % ("CLIMBER" if e.kind == "Husk" else (MillMap.ITEMS[e.kind][0] as String).to_upper()), 6.0); air.at("good", MillMap.MACHINES.printer.at, 0.8, 0.7, 40.0)
 			"disarmed": arms.lose(true); climb.lit_torch(false); air.at("strike", camera.position, 1.0, 0.8, 8.0)
 			"rearmed": _forget(e.item); arms.lose(false); climb.lit_torch(true); arms.gesture("shake"); air.at("plugin", camera.position, 0.9, 0.8); hud.tell("Whole again.", "good")
+			"stirs": air.at("servo", hauler.position, 1.0, 0.32, 60.0); air.at("groan2", hauler.position, 0.7, 1.3, 40.0); hud.tell("H-4 stirs.", "good")
 			"slipped": air.at("breaker", at, 0.9, 0.7, 24.0); hud.tell(yard.slipped(), "warn")
 			"trip": hud.tell("The cell cannot carry that. It asks for %.0f kW and there are 2." % e.asked if e.has("cell") else "Breaker open. %.0f kW asked, %.0f kW given. Turn something off or add a canister, then reset the pilot." % [e.asked, e.had], "warn"); air.at("breaker", at, 1.0, 0.7, 40.0)
 			"groan": air.at("groan%d" % randi_range(1, 4), at, 1.0, 0.8, 30.0); air.tremor = maxf(air.tremor, 0.25); if not sim.flags.has("told_groan"): sim.flags.told_groan = true; hud.tell("Too much is asked of it. Something will let go.", "warn")

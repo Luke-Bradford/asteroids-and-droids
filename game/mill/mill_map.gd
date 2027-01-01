@@ -301,4 +301,5 @@ static func port(id: String, n: int) -> Transform3D:
 	var b := turn * Basis(Vector3.UP, deg_to_rad(list[n][1])); return Transform3D(b, at + turn * (list[n][0] as Vector3))
 
 
-static func ports(id: String) -> int: return 3 if id in ["ring", "phases"] else (MACHINES[id].ports as Array).size()
+## How many sockets it has. What is looked at need not be a machine of the hall at all: the loader has none.
+static func ports(id: String) -> int: return 3 if id in ["ring", "phases"] else (MACHINES[id].ports as Array).size() if MACHINES.has(id) else 0

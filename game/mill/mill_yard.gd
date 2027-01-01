@@ -46,8 +46,8 @@ func step(dt: float) -> void:
 	for t in lengths():
 		if not is_instance_valid(t) or not game.things.has(t.id): continue
 		var bears: Array = [[t.to_local(here), weighs]] if on == t else []; if other == t: bears.append([t.to_local(game.net.mate.at), MillMap.SHAPES[sim.bodies[1].shape].weighs])
-		t.falls = game.rock.pull(t.position); var k := t.bear(bears, sim.raised, dt, _heard); if t.on_winch() and t.held: chained = true
-		if k >= 0: keep(t.id); sim.give(t.id, k); t.hang(sim.raised)
+		t.falls = game.rock.pull(t.position); t.hauled = sim.hauls() if t.on_winch() else 0.0; var k := t.bear(bears, sim.raised, dt, _heard); if t.on_winch() and t.held: chained = true
+		if k >= 0: keep(t.id); sim.gains(); sim.give(t.id, k); t.hang(sim.raised)
 	sim.jammed = chained
 	for h: Array in _heard: game.air.at(h[0], h[1], h[2], h[3], h[4])
 	_heard.clear(); _jet(dt); _over_hauler(dt); _feel(dt)
@@ -176,10 +176,16 @@ func _jet(dt: float) -> void:
 
 # --- H-4 ------------------------------------------------------------------------------------------------------
 
+const STIRS := 2.2
+const WAITS := 11.0
+var _stirred := false
 func _over_hauler(dt: float) -> void:
 	if sim.flags.has("hauler"): return
 	_clear = _clear + dt if weighs_on_hauler().is_empty() else 0.0
-	if _clear > 1.0: sim.flags.hauler = true; game.free_hauler()
+	if _clear <= 1.0: _stirred = false; return
+	if not _stirred: _stirred = true; sim._say("stirs", {})
+	# It takes its time over it, so that whoever freed it is there to see.
+	if _clear > STIRS and game.dread.sees(game.hauler.position + Vector3(0, 1.0, 0)) or _clear > WAITS: sim.flags.hauler = true; game.free_hauler()
 
 
 ## What a steel is called in the middle of a sentence: by the part that is meant, or by the heaviest of it.

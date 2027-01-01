@@ -165,6 +165,19 @@ func _guest_3() -> void:
 	await hear("out"); await tap(KEY_L); check(not g.lamp.visible, "lamp out"); await hear("comes"); check(await until(func() -> bool: return v.act == "comes" and v.model.visible, 3.0), "it is seen here too"); await face(v.model.global_position); await idle(3.0); _still("comes"); await hear("looks"); check(await real(func() -> bool: return v.act == "looks", 2.0), "looking: %s" % v.act); await face(v.model.global_position + Vector3(0, 0.3, 0)); await idle(0.8); _still("looks"); await hear("knocks", 90.0); check(await real(func() -> bool: return v.act == "knocks", 2.0), "at the door: %s" % v.act); await face(v.model.global_position + Vector3(0, 0.3, 0)); _still("knocks"); check(v.cup.visible, "the cup stands there"); await hear("ended"); check(await until(func() -> bool: return g.hud.title.begins_with("HARROW"), 8.0), "and the end is the same end: %s" % g.hud.title); _still("end"); tell("end")
 
 
+# --- split: a length cut through while the other has it in its hands -------------------------------------------------------
+
+func _beam() -> int:
+	for n: int in g.sim.items: if g.sim.items[n].has("steel") and g.sim.items[n].steel.parts.size() == 1 and g.sim.items[n].steel.parts[0].p == "beam" and (g.sim.items[n].at as Vector3).z < 90.0: return n
+	return -1
+func _host_split() -> void:
+	await put(Vector3(-3.0, 0.05, 66.0)); await _open(); var n := _beam(); var t: MillItem = g.things[n]; t.loose(); t.global_position = Vector3(-3.0, 0.3, 62.0); await idle(1.0); tell("there", str(n)); await hear("held")
+	check(g.net.hands.item == n, "the other has it"); g.yard.cut(g.things[n] as MillLength, (g.things[n] as MillItem).global_position, 99.0); await frames(4); check(not g.things.has(n), "it is cut through"); tell("cut"); await hear("done")
+func _guest_split() -> void:
+	await _aboard(); var n := int(await hear("there")); var t: MillItem = g.things[n]; await idle(1.5); await put(t.position + Vector3(0, 0.05 - t.position.y, 1.5)); await face(t.to_global(t.center_of_mass)); await idle(0.4); await click(); await idle(0.6)
+	check(g.carrying == n, "it is in hand: %s" % g.look); tell("held"); await hear("cut"); check(await real(func() -> bool: return not g.things.has(n), 6.0), "and is gone"); await idle(0.5); check(g.carrying < 0, "the hands are empty"); tell("done")
+
+
 # --- 4: the sled together, the coolant, a crate, the lance ---------------------------------------------------------------
 
 func _running() -> void:

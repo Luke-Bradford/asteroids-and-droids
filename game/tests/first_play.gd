@@ -25,6 +25,7 @@ func _initialize() -> void:
 	if part in ["", "asks"]: await _asks()
 	if part in ["", "leg"]: await _leg()
 	if part in ["", "fits"]: await _fits()
+	if part in ["", "brood"]: await _brood()
 	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
@@ -136,7 +137,7 @@ func _shrug() -> void:
 	for t: MillItem in g.yard.lengths(): t.loose(); t.position = Vector3(-4.0, 0.6, 62.0 + t.id % 5)
 	var at := g.hauler.position; var heavy := g.sim.add("JunkMotor", at + Vector3(0, 1.9, -0.6)); g._embody(heavy); var t: MillItem = g.things[heavy]; t.mass = 90.0; await idle(2.0)
 	await idle(1.5); check(not g.sim.flags.has("hauler") and g.yard.weighs_on_hauler().size() == 1, "90 kg holds it")
-	t.mass = 33.0; check(await until(func() -> bool: return g.sim.flags.has("hauler"), 3.0), "33 kg does not"); await idle(4.0); check(g.hauler.awake, "it is up"); var far := t.position.distance_to(at); check(t.position.y < 2.6 and t.position.y > -0.3 and far < 7.0, "and that fell off it: %.1f m, %s" % [far, t.position.snapped(Vector3.ONE * 0.1)])
+	t.mass = 33.0; check(await until(func() -> bool: return g.sim.flags.has("hauler"), 13.0), "33 kg does not"); await idle(4.0); check(g.hauler.awake, "it is up"); var far := t.position.distance_to(at); check(t.position.y < 2.6 and t.position.y > -0.3 and far < 7.0, "and that fell off it: %.1f m, %s" % [far, t.position.snapped(Vector3.ONE * 0.1)])
 
 
 ## Nothing that is cut stays hanging in the air: not the pieces of a locker and what was in it, and not the last stub of a girder.
@@ -269,6 +270,21 @@ func _calls_from(seconds: float) -> Array[Vector3]:
 	return out
 
 
+## Who goes after a stolen arm finds the thief at it.
+func _brood() -> void:
+	print("-- over its catch"); var s := g.sim; var d := g.dread; _lit(); s.flags.ground = true; s.flags.hall = true; await idle(0.5); await put(Vector3(6.0, 0.05, 44.0)); d.wait = 9999.0
+	d._on = s.acting; d._with_it(); check(await until(func() -> bool: return d.act == "", 12.0), "it is off with the arm"); await idle(0.5); var arm: MillItem = g.things[near_item("PartArm")]; var at := arm.position; print("  the arm lies at ", at)
+	check(d.act == "" and not d.model.visible, "nobody is near, and nothing is there"); await put(at + Vector3(-1.5, 0.05 - at.y, -17.0)); g.yaw = 0.0; await idle(1.0)
+	check(d.act == "glimpse" and d.model.visible and d.body.position.distance_to(arm.position) < 1.6, "somebody comes, and it sits over it: %s, %.1f m from it" % [d.act, d.body.position.distance_to(arm.position)]); await idle(20.0); check(d.act == "glimpse", "and stays at it in the dark")
+	var spot := d.body.position; var found := false
+	for k in 16:
+		var p := spot + Vector3(0, 0, 9.0).rotated(Vector3.UP, k * TAU / 16.0); p.y = 0.05
+		if d._line(p + Vector3(0, 1.3, 0), spot + Vector3(0, 0.6, 0)).is_empty(): await put(p); found = true; break
+	check(found, "there is a place to see it from"); g.lamp.visible = true; await face(spot + Vector3(0, 0.5, 0)); await idle(0.5); check(d.act == "glimpse" and d._seen > 0.0, "the lamp finds it, and it looks round: %.2f" % d._seen); _still("brood")
+	check(await until(func() -> bool: return d.act == "gone", 3.0), "and it bolts"); check(await until(func() -> bool: return d.act == "", 9.0), "and is gone"); check(is_instance_valid(arm) and arm.position.distance_to(at) < 1.5, "without what it took")
+	await put(at + Vector3(-1.5, 0.05 - at.y, -17.0)); g.yaw = 0.0; await idle(3.0); check(d.act == "", "and does not come back to it")
+
+
 ## What is missing goes in by letting go of it there, and a flame that falls short is told so.
 func _fits() -> void:
 	print("-- where it goes"); var s := g.sim; var word := func(what: String) -> bool: return g.hud.keys.any(func(q: Array) -> bool: return q[1] == what)
@@ -276,6 +292,9 @@ func _fits() -> void:
 	check(g.carrying == n and word.call("Fit") and not word.call("Drop"), "the fuse at its panel: %s, sees %s" % [g.hud.keys, g.look]); await click(); await idle(0.3); check(s.lacks("hall") == "" and g.carrying < 0, "a click puts it in")
 	var far := s.add("Crate", Vector3(-3.0, 0.5, 62.0)); g._embody(far); await idle(0.8); var c: MillItem = g.things[far]; await put(Vector3(-3.0, 0.05, 66.3)); await face(c.to_global(c.center_of_mass)); await idle(0.3); key(KEY_Q, true); await idle(1.5); key(KEY_Q, false)
 	check(g.hud.lines.any(func(l: Dictionary) -> bool: return "Too far" in l.text), "a flame that ends in the air says so")
+	# A lead in the hand, and the loader in view: it has no socket, and that is all.
+	var coil := near_item("CableCoil"); await put(g.hauler.position + Vector3(2.6, 0.05, 0.4)); g.things[coil].position = g.camera.position - g.camera.basis.z * 0.7; s.items[coil].where = "world"; g.grab(coil); g._latched = true; await face(g.hauler.position + Vector3(0, 0.9, 0)); await idle(0.5)
+	check(g.carrying == coil and g.look.get("machine", "") == "hauler" and _errors.count == 0, "the loader is seen by whoever holds a cable: %s, %d errors" % [g.look, _errors.count])
 
 
 ## The climber's eye goes ahead of its feet, and never into what it walks up against.

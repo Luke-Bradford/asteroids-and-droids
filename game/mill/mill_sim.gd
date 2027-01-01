@@ -863,12 +863,19 @@ func _trip(net: Dictionary) -> void:
 
 ## The hoist winds in until its chain is home. Against something that will not come it groans, then lets go.
 const WINDS := 5.2
+## What it pulls with, in kilograms, once its chain is tight. The wreck as it fell bears that, and bears it with any one of its feet cut; not with two.
+const HAULS := 4500.0
+const TIGHTENS := 2.0
+const GIVES_UP := 5.0
+func hauls() -> float: return HAULS * clampf(_pulling / TIGHTENS, 0.0, 1.0) if jammed and working("hoist") else 0.0
+## Something gave: it goes on pulling.
+func gains() -> void: _pulling = minf(_pulling, TIGHTENS)
 func _wind(dt: float) -> void:
 	if not working("hoist"): _pulling = 0.0; return
 	if jammed:
 		if _pulling == 0.0: _say("groan", {"machine": "hoist"})
 		_pulling += dt
-		if _pulling > 4.0: on.hoist = false; _pulling = 0.0; _say("slipped", {"machine": "hoist"}); _solve()
+		if _pulling > GIVES_UP: on.hoist = false; _pulling = 0.0; _say("slipped", {"machine": "hoist"}); _solve()
 		return
 	_pulling = 0.0; raised = minf(WINDS, raised + dt * 0.36 * pace("hoist"))
 	if raised >= WINDS: on.hoist = false; _solve()
