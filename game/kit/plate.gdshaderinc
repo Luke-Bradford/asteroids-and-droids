@@ -25,6 +25,7 @@ instance uniform float which = 0.0; // for what moves: which of its kind it is
 #ifdef STRIP
 // Taken apart: how much of it has gone. Whole parts loosen one after another, eaten from their edges, hot where they part.
 uniform float gone = 0.0;
+uniform float heat = 1.0;                    // and how hot: what is done in the reclaim's own light is 1
 #endif
 #ifdef OUTSIDE
 // Out along the ship, what is not lit by a lamp is lit by the planet's face, as the rest of her is.
@@ -70,7 +71,7 @@ void fragment() {
 #ifdef STRIP
 	float hold_on = clamp(made.b * 0.55 + texture(grime, pos.xy * 1.7 + pos.zz * 0.9).r * 0.75 - 0.15, 0.02, 1.0);
 	if (hold_on < gone) discard;
-	EMISSION = vec3(1.0, 0.42, 0.12) * smoothstep(0.10, 0.0, hold_on - gone) * step(0.001, gone) * 9.0 + vec3(0.25, 0.75, 1.0) * gone * 0.10;
+	EMISSION = (vec3(1.0, 0.42, 0.12) * smoothstep(0.10, 0.0, hold_on - gone) * step(0.001, gone) * 9.0 + vec3(0.25, 0.75, 1.0) * gone * 0.10) * heat;
 #endif
 	float open = made.r; float shut = 1.0 - open; float rim = made.g;
 	// Most of a ship is flat and faces one way: only a turn from one face to the next is looked at twice.

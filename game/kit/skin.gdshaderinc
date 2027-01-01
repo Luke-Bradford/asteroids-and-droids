@@ -132,6 +132,7 @@ varying vec3 lies_at;                        // where in the house
 #endif
 #ifdef STRIP
 uniform float gone = 0.0;                    // taken apart: how much of it has gone. Whole parts loosen one after another, hot where they part
+uniform float heat = 1.0;                    // and how hot: what is done in the reclaim's own light is 1
 #endif
 instance uniform float which = 0.0;          // of several made alike, which one: no two were knocked in the same place
 const float COPIES = 100.0;                  // from here on it is one of many loose things alike, see mill_item.gd: they were not used alike either
@@ -322,7 +323,7 @@ void fragment() {
 #ifdef STRIP
 	float hold_on = clamp(part * 0.55 + near.b * 0.45 + far.b * 0.40 - 0.15, 0.02, 1.0);
 	if (hold_on < gone) discard;
-	EMISSION = vec3(1.0, 0.42, 0.12) * smoothstep(0.10, 0.0, hold_on - gone) * step(0.001, gone) * 9.0 + vec3(0.25, 0.75, 1.0) * gone * 0.10;
+	EMISSION = (vec3(1.0, 0.42, 0.12) * smoothstep(0.10, 0.0, hold_on - gone) * step(0.001, gone) * 9.0 + vec3(0.25, 0.75, 1.0) * gone * 0.10) * heat;
 #endif
 
 	float light = dot(scan, vec3(0.33)) / max(dot(mean, vec3(0.33)), 0.001);
