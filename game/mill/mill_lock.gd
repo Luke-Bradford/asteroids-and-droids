@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Seconds of winding from one door wide open to the other.
 const TAKES := 13.0
+## The grease of a hundred years is worked through by the time somebody has been out: from then on it turns so much lighter.
+const EASED := 2.0
 ## How far either way of the middle the shaft turns with both doors home: all that moves there is air.
 const SHUT := 0.36
 ## Seconds to wind the great door the whole way, and how much of that it takes before the ship's own bolts are drawn.
@@ -75,6 +77,6 @@ func turn(s: MillSim, k: int, dt: float) -> String:
 	if to == MillVoyage.PLUG: return s.voyage.wind(s, dt)
 	if to >= MillFire.COVER: return s.fire.wind(s, to, dt)
 	if to >= MillWheels.STOP: return s.wheels.wind(s, to - MillWheels.STOP, dt)
-	if to != 0: wound = move_toward(wound, to, dt * 2.0 / TAKES); return ""
+	if to != 0: wound = move_toward(wound, to, dt * 2.0 / TAKES * (EASED if s.flags.has("rock") else 1.0)); return ""
 	s.open = minf(1.0, s.open + dt / HEAVES); if s.open >= 1.0: s.wide()
 	return ""

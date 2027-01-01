@@ -47,7 +47,7 @@ func _hands() -> void:
 func _through() -> void:
 	var s := MillSim.new_game(); var l := s.lock; ok(l.outer() == 0.0 and l.inner() == 0.0 and l.air() == 1.0, "left shut, with the air in")
 	ok(s.gives("pilot") == 0.0, "with no power in the ship"); var t := wind(s, 0); ok(l.outer() == 1.0 and l.inner() == 0.0 and l.air() == 0.0, "from outside it opens: %.1f s" % t); ok(t > 5.0 and t < 12.0, "slowly, by hand: %.1f" % t)
-	ok(l.turn(s, 0, DT) != "", "and goes no further"); t = wind(s, 2); ok(l.inner() == 1.0 and l.outer() == 0.0 and l.air() == 1.0, "and through to the garden"); ok(absf(t - MillLock.TAKES) < 0.2, "in %.1f s" % t)
+	ok(l.turn(s, 0, DT) != "", "and goes no further"); t = wind(s, 2); ok(l.inner() == 1.0 and l.outer() == 0.0 and l.air() == 1.0, "and through to the garden"); ok(absf(t - MillLock.TAKES) < 0.2, "in %.1f s" % t); s.flags.rock = true; l.wound = -1.0; t = wind(s, 2); ok(absf(t - MillLock.TAKES / MillLock.EASED) < 0.2, "and the grease once worked through, in %.1f s" % t); s.flags.erase("rock")
 	wind(s, 1); ok(l.outer() == 1.0, "back out by the other wheel"); wind(s, 3); ok(l.inner() == 1.0, "and somebody in the garden can bring it in")
 
 

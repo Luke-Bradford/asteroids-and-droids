@@ -22,6 +22,7 @@ const LINES := {
 	"mill": "Standing order 1: the works come first.",
 	"eats": "The great plant failed, and the works ran on for nine days. They asked me to stop on the first.",
 	"feeds": "Forty kilowatts will feed four. There were forty-one.",
+	"rings": "The rings in the throat have hold again. What comes in between them will not touch them.",
 	"row": "The fuse. The relay. The grip. They kept them where I had no hands.",
 	"door": "It is welded, from the other side. The lamp is not mine. Behind it: nineteen degrees.",
 	"gap": "The deck out there did not tear. It was cut, from the far side.",
@@ -107,6 +108,7 @@ func _so(s: MillSim, id: String) -> bool:
 		"relay": return s.fitted.has("drive")
 		"sled": return s.clear("car1")
 		"leads": return s.phase() == 1
+		"rings": return s.working("intake")
 		"burnt": return s.fitted.has("lead") or s.fire.out[MillFire.BURNT]
 		"cut": return s.fitted.has("coldline") or s.fire.out[MillFire.SPLIT]
 		"cover": return s.fire.cover >= 1.0
