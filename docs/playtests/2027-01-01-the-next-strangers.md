@@ -1,8 +1,10 @@
-# Three more strangers, 1 January 2027
+# Five more strangers, 1 January 2027
 
 Testers five, six and seven, played from pictures in the same way as [the first four](2027-01-01-four-strangers.md): AI helpers who know nothing,
 good at finding what is unclear or broken, and no proof of what is fun. This time each took over from a friend, further in: five with the mill
 running, six with the far door open, seven with the lights on in the crew's hall. 150 to 192 turns each.
+
+The last two, eight and nine, played **together** from the very start, about 170 turns each, and are written up at the end.
 
 ## What they worked out for themselves
 
@@ -49,3 +51,41 @@ and number 17 who stayed out. Seven read "Lamp works" and "Somebody knows" left 
 - Hands vanish close to walls, and arms stretch thin when reaching far.
 - Nothing to follow when the thief runs: no trail and no sound.
 - "Nothing in this body to listen with" is liked as a line, and disappoints as an answer.
+
+## Two together
+
+Eight took the balcony and nine the hall. They could speak to each other. They got the lights on, freed H-4, met the thief, and stopped at the first
+mill's desk. Both said they would come back the next day.
+
+### What they liked
+
+- **One act reaching the other.** Nine cut the live lead just as eight was praising the lamps: "WHAT DID YOU DO". Both called it the best joke of the day.
+- **Two cuts at once**, and the whole wreck coming down.
+- **The cutter stolen**, and the hunt for it in the dark: "You be the nose, I be the back."
+- **Working out the story between them:** the fuse taken out, the crane let down, the leads pulled. "This is the first time I care why."
+- **H-4** getting up and feeding the reclaimer with nobody asking it to.
+
+### Where they would have stopped
+
+| What it was | What was done |
+|---|---|
+| About 20 turns on a hoist that only ever slipped | It says in how many places the wreck is still fast, rust falls from each, and after a cut or two it tears the wreck loose |
+| 15 turns of "A girder lies over it", with nothing to be seen over it | Only what really holds it down counts. Ask it, and it heaves, and rust falls from what lies there |
+| A flame that ended in the air and said nothing | "Too far to reach." |
+| Standing inside a steel leg, which then could not be seen | The climber's eye stays out of it |
+| Nobody saw the thief, or H-4 getting up | The thief sits over what it took and looks round at a light. H-4 stirs, and waits to be seen |
+
+### Other things mended
+
+- H-4 put its arms through whoever stood beside it. It now waits, and draws them in.
+- A click a little beside a loose plug did nothing. It now takes it.
+- A lead went in from further off than the lever beside it could be reached.
+- A missing part goes in with a click, as a plug does.
+- The climber saw the world askew from any lid that lay askew.
+- Hands that come off a thing say so.
+
+### Not done
+
+- What each sees of the other: a cable end in the hand, things carried through a head or a back, arms that stretch, a change of shape with nothing to see.
+- The empty seat in the lights' panel looks like a fuse burnt through, and the ship then says that it was taken out.
+- "If tomorrow were another heap of lumps, I would not stay long."

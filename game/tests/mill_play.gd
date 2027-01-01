@@ -246,7 +246,7 @@ func _four(fresh: bool) -> void:
 func _freed() -> void:
 	await put(Vector3(-6.0, 0.05, 50.0)); check(g.look.get("machine", "") != "hauler" and not g.hauler.awake, "H-4 lies still")
 	for t in g.yard.lengths(): g.sim.items[t.id].where = "gone"; g._forget(t.id)
-	check(await until(func() -> bool: return g.hauler.awake, 3.0), "nothing on it, and it is up"); if not g.sim.live("grinder"): join("pilot", "grinder")
+	check(await until(func() -> bool: return g.hauler.awake, 13.0), "nothing on it, and it is up"); if not g.sim.live("grinder"): join("pilot", "grinder")
 	if not g.sim.on.grinder: g.sim.lever("grinder")
 	Engine.time_scale = 3.0; var most := [0]; var gone := g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size()
 	check(await until(func() -> bool: return g.hauler.state == "load" and g.hauler._toss > 0.55, 60.0), "over its shoulder"); await _watch("toss", Vector3(-3.4, 2.0, -2.4)); await _watch("toss2", Vector3(3.0, 2.6, 1.8))
