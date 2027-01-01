@@ -34,7 +34,7 @@ PAGES = {
     "wall": (4096, ["LandingWall"]),
     "far": (4096, ["EndWall"]),
     "sides": (4096, ["LandingPort", "LandingStar"]),
-    "small": (4096, ["LandingFit", "Door", "Panel"]),
+    "small": (4096, ["LandingFit", "Door", "Panel", "SeatLamp"]),
 }
 AIR = ""  # no light of its own: tools/build_dressed.sh works out the whole hall's
 LEVEL = 8.0
@@ -45,6 +45,8 @@ DOORS = (-9.0, 9.0)
 WALL = 0.60  # where the inner faces of the posts are, along the hall
 POST = 4.0 / 3  # from one post of the rail to the next
 RAIL = 1.07
+WELL = (-0.17, 1.02)  # the middle of the switch panel's fuse well, and how far out of the wall a fuse sits in it
+FUSE_Z = 0.235
 FAT = 0.064  # how thick a quilt is between its ties
 quilt = partial(fit.quilt, tape=None, slack=1.5)
 
@@ -485,16 +487,30 @@ def panel():
     p.box("screen", at(0, 1.42, 0.217), (0.494, 0.229, 0.004), 0)
     lid = [(0.0, 0.0), (0.004, 0.010), (0.072, -0.004), (0.074, -0.016), (0.071, -0.017), (0.069, -0.008), (0.006, 0.005), (0.003, -0.004)]
     skin(p, "cast_dark", [[Vector((x, 1.562 + b, 0.195 + a)) for a, b in lid] for x in (-0.285, 0.285)])
-    # The well: two jaws of old bronze, and the round seat a fuse is pushed on to.
-    p.box("shadow", at(-0.17, 1.02, 0.146), (0.23, 0.43, 0.006), 0)
-    bezel(p, "steel", at(-0.17, 1.02, 0.194), (0.246, 0.446, 0.018), (0.206, 0.406, 0.010), 0.012, 0.003, n=3)
-    for a in (0, 180):
-        ring = [(r * math.cos(t), r * math.sin(t)) for r, ts in ((0.071, range(-44, 45, 11)), (0.0515, range(44, -45, -11))) for t in (math.radians(v) for v in ts)]
-        p.slab("steel", at(-0.17, 1.02, (0.15 + 0.3185) / 2, 0, 0, a), ring, 0.1685, 0.003)
+    # The well. Its back is pale and has the outline of a fuse painted on it, as a tool board has of its tools: an empty one says that something is gone from
+    # it, and not that something burnt. Two clips of spring bronze take the fuse by its caps, at FUSE_Z out of the wall (MillMap's "slot").
+    p.box("shadow", at(WELL[0], WELL[1], 0.146), (0.23, 0.43, 0.006), 0)
+    p.slab("skin_pale", at(WELL[0], WELL[1], 0.1508), rounded(0.212, 0.412, 0.008, 2), 0.0036, 0.0008)
+    half = [(0.0330, 0.182), (0.0330, 0.163), (0.0470, 0.160), (0.0525, 0.154), (0.0525, 0.076), (0.0490, 0.070)]
+    edge = half + [(x, -y) for x, y in half[::-1]]
+    p.slab("cast_dark", at(WELL[0], WELL[1], 0.1529), edge[::-1] + [(-x, y) for x, y in edge], 0.0006, 0)
+    bezel(p, "steel", at(WELL[0], WELL[1], 0.194), (0.246, 0.446, 0.018), (0.206, 0.406, 0.010), 0.012, 0.003, n=3)
+    up_, r, t = FUSE_Z - 0.215, 0.0492, 0.0030
+    bow = [math.radians(a) for a in range(-52, 47, 7)]
     for y in (-0.118, 0.118):
         for s in (-1, 1):
-            p.slab("bronze", at(-0.17, 1.02 + y, 0.215, 0, FACE), [(s * 0.060, -0.065), (s * 0.074, -0.065), (s * 0.074, 0.055), (s * 0.052, 0.075), (s * 0.048, 0.060), (s * 0.060, 0.040)][::s], 0.030, 0.002)
-        p.box("bronze", at(-0.17, 1.02 + y, 0.156), (0.13, 0.034, 0.014), 0.003)
+            inner = [(0.0200, -0.0600), (r * math.cos(bow[0]) - 0.0015, -0.0300)] + [(r * math.cos(a), up_ + r * math.sin(a)) for a in bow]
+            a = inner[-1]
+            inner += [(a[0] + 0.0045, a[1] + 0.0080), (a[0] + 0.0130, a[1] + 0.0160)]
+            outer = []
+            for k, q in enumerate(inner):
+                d = Vector(inner[min(k + 1, len(inner) - 1)]) - Vector(inner[max(k - 1, 0)])
+                d.normalize()
+                outer.append((q[0] + d.y * t, q[1] - d.x * t))
+            leaf = [(s * x, z) for x, z in outer + inner[::-1]]
+            p.slab("bronze", at(WELL[0], WELL[1] + y, 0.215, 0, FACE), leaf[::s], 0.030, 0.0008)
+        p.box("bronze", at(WELL[0], WELL[1] + y, 0.1575), (0.056, 0.034, 0.010), 0.002)
+        nut(p, at(WELL[0], WELL[1] + y, 0.1625, 0, FACE), 0.007)
     # The lever's plate, yellow because a hand goes there, on a dark block. The slot goes through both, with a plate of steel round it for what rubs, and
     # in it one can see the jaws the lever's blade closes on. A bar in rubber at each end is what it comes to rest against.
     slot = [(x + 0.015, y) for x, y in rounded(0.064, 0.330, 0.030, 5)]
@@ -533,6 +549,13 @@ def panel():
     for x in (-0.20, 0.20):
         p.box("steel", at(x, 0.15, 0.056), (0.034, 0.024, 0.050), 0.002)
     p.box("steel", at(0, 0.27, 0.014), (0.040, 0.28, 0.028), 0.003)
+    return p.done()
+
+
+def seat_lamp():
+    """The lamp that says a fuse is wanted: a strip let into the steel round the well, and not a ring in the air before it. Its nought is the fuse's."""
+    p = Raw("SeatLamp")
+    bezel(p, "seam", at(0, 0, 0.2035 - FUSE_Z), (0.224, 0.424, 0.014), (0.212, 0.412, 0.011), 0.0045, 0.0015, n=3)
     return p.done()
 
 
@@ -814,6 +837,7 @@ STANDS = {
     "Bridge": [(2.0, LEVEL + 3.4, 43.0, 0), (6.0, LEVEL + 3.4, 43.0, 0)],
     "Door": [(-9, LEVEL, 0.95, 0), (9, LEVEL, 0.95, 0)],
     "Panel": [(-11.7, LEVEL, 0.66, 0)],
+    "SeatLamp": [(-11.7 + WELL[0], LEVEL + WELL[1], 0.66 + FUSE_Z, 0)],
     "LampArm": [(-14.0, LEVEL + 3.6, 2.4, 0)],
     "WalkLamp": [(-17.7, LEVEL - 0.162, 13.0, 90), (17.7, LEVEL - 0.162, 13.0, -90)],
     "LandingWall": [(0, LEVEL, WALL, 0)],
@@ -890,7 +914,7 @@ def marks_of(sheet):
 def main(out):
     start()
     marks_of("landing")
-    for make in (platform, railings, torn, stairs, catwalk, bridge, door, panel, lamp_arm, walk_lamp, bulkhead, fittings, end_wall):
+    for make in (platform, railings, torn, stairs, catwalk, bridge, door, panel, seat_lamp, lamp_arm, walk_lamp, bulkhead, fittings, end_wall):
         make()
     side("LandingPort", -1)
     side("LandingStar", 1)

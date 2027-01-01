@@ -87,10 +87,11 @@ mill's desk. Both said they would come back the next day.
 - Changing shape, it folds down and comes apart, and the new body stands up at the printer. It takes about a second.
 - One's own arm no longer stretches. It reaches 1.8 m and takes a nearer hold, or stops short.
 - One's own arm is no longer burnt white in the sun.
+- The empty seat in the lights' panel looked burnt through, and the ship then said that the fuse was taken out. It now has clean clips, the outline of a fuse
+  painted behind them, and its lamp in the frame.
 - Whoever changes shape does it with empty hands. The climber came out holding a motor it cannot lift.
 - The operator's cabin knows the second droid as well as the first.
 
 ### Not done
 
-- The empty seat in the lights' panel looks like a fuse burnt through, and the ship then says that it was taken out.
 - "If tomorrow were another heap of lumps, I would not stay long."

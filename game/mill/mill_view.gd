@@ -137,7 +137,7 @@ func _machine(id: String) -> void:
 		if body.mesh.surface_get_material(k).resource_name == "screen":
 			var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.008, 0.02, 0.026); glass.roughness = 0.12; glass.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; body.set_surface_override_material(k, glass); (hall._of("m_" + id).lamps as Array).assign((hall._of("m_" + id).lamps as Array).filter(func(e: Array) -> bool: return e[2] != "screen"))
 	if m.has("part"):
-		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p; var ring := hall.put("SlotRing" if hall.pieces.has("SlotRing") else "SocketRing", MillMap.place(id, m.slot), m.yaw, true); ring.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; ring.set_surface_override_material(0, _ring(Color(1.0, 0.55, 0.08), 5.0)); slots[id] = ring
+		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p; var ring := hall.put(m.get("lamp", "SlotRing"), MillMap.place(id, m.slot), m.yaw, true); ring.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; ring.set_surface_override_material(0, _ring(Color(1.0, 0.55, 0.08), 3.0 if m.has("lamp") else 5.0)); slots[id] = ring
 
 
 ## The bar Mill 1 is switched by, across its plate when it is off: where it turns about, as in tools/blender/boards.py.
