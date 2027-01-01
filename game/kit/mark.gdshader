@@ -6,11 +6,12 @@ render_mode depth_draw_never;
 uniform sampler2D sheet : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D lamps : repeat_disable, filter_linear_mipmap, hint_default_black;
 uniform sampler2D stair : repeat_disable, filter_linear_mipmap, hint_default_black;
+uniform vec4 inked = vec4(0.0); // one ink for all of it, by how much: pale letters on what is dark
 uniform bool by_air = false; // see skin.gdshader
 
 void fragment() {
 	vec4 c = texture(sheet, UV);
-	ALBEDO = c.rgb; ALPHA = c.a; ROUGHNESS = 0.6; SPECULAR = 0.35;
+	ALBEDO = mix(c.rgb, inked.rgb, inked.a); ALPHA = c.a; ROUGHNESS = 0.6; SPECULAR = 0.35;
 	if (by_air) IRRADIANCE = air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	else IRRADIANCE = vec4(texture(lamps, UV2).rgb * lamps_on + texture(stair, UV2).rgb * stair_on, 1.0);
 }

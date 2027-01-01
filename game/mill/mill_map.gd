@@ -137,9 +137,9 @@ const ITEMS := {
 ## Too heavy to lift: these are dragged to a mouth, or cut open where they stand for what is inside. A list
 ## within the list is a choice, different from one to the next.
 const INTO := {
-	"Crate": ["JunkPanel", ["JunkMotor", "JunkCase", "CableCoil", "JunkBox", "JunkCoil"]],
+	"Crate": [["JunkPanel", "JunkCase", "JunkFan", "JunkPipe"], ["JunkMotor", "JunkCase", "CableCoil", "JunkBox", "JunkCoil"]],
 	"Bin": ["JunkPanel", "JunkPipe", ["JunkCoil", "JunkBeam"]],
-	"Lockers": ["JunkPanel", "JunkPanel", ["JunkBox", "JunkCase"]],
+	"Lockers": ["JunkPanel", ["JunkPanel", "JunkChair"], ["JunkBox", "JunkCase"]],
 	"Couch": ["JunkChair", "JunkChair"],
 	"Table": ["JunkPanel", "JunkPipe"],
 }

@@ -129,7 +129,8 @@ func sails(place: String) -> void:
 # --- the works --------------------------------------------------------------------------------------
 
 func _get_some_light() -> void: so(s.plug(0, 1, "balcony", 0), "the loose plug")
-func _wake_the_pilot() -> void:
+func _light_the_balcony() -> void: _get_some_light()
+func _start_the_generator() -> void:
 	for k in 2: if s.fuel_in(k) < 0 and lying("Canister") >= 0: so(s.fit("pilot", lying("Canister")), "a canister")
 	turn_on("pilot")
 func _feed_the_ship() -> void: cable("pilot", "grinder"); turn_on("grinder"); ok(_grinds(), "something goes in")

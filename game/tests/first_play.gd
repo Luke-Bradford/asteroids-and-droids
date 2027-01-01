@@ -37,6 +37,10 @@ func _ledge() -> void:
 	s.size = Vector3(3, 1.7, 3); b.position.y = 0.85; await put(Vector3(0, 0.05, 57.9)); await idle(0.4); await tap(KEY_SPACE); await idle(1.2); check(g.body.position.y < 0.3, "not on one of 1.7 m: %s" % g.body.position)
 	s.size = Vector3(3, 1.5, 0.06); b.position = Vector3(0, 0.75, 58.5); await put(Vector3(0, 0.05, 57.9)); await idle(0.4); await tap(KEY_SPACE); await idle(1.2); check(g.body.position.z < 58.5, "and a high rail stops whoever comes to it: %s" % g.body.position); b.free()
 	await put(Vector3(3.0, 8.05, 5.3)); g.yaw = PI; await idle(0.3); key(KEY_W, true); await idle(0.8); key(KEY_W, false); check(g.body.position.y > 7.5, "the landing's own rail holds whoever only walks: %s" % g.body.position)
+	# Down between the rings of the ship's mouth, whoever jumps at the nearer of them is over it.
+	for side: Array in [[PI / 2, -1.0], [-PI / 2, 1.0]]:
+		await put(Vector3(13.4, 0.05, 44.4)); g.yaw = side[0]; await idle(0.2); key(KEY_W, true); await idle(0.7); await tap(KEY_SPACE); await idle(1.0); key(KEY_W, false); check(g.body.position.y > 1.1 and (g.body.position.x - 13.4) * float(side[1]) > 0.6, "up out of the gap between two rings: %s" % g.body.position)
+	await put(Vector3(3.0, 8.05, 5.3)); g.yaw = PI; await idle(0.3); key(KEY_W, true); await idle(0.8); key(KEY_W, false)
 	await tap(KEY_SPACE); check(await until(func() -> bool: return g.body.position.y < 3.0, 4.0), "whoever means it goes over: %s" % g.body.position); await idle(0.6); check(g.body.is_on_floor(), "and stands below")
 
 

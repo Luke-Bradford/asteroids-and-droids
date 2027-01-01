@@ -4514,7 +4514,14 @@ def casting():
         yield f"trod{k}", soles(k + 60)
 
 
+def cases():
+    """What is in a supply case, sprayed on through a stencil: one of these for each, see halls/case_names.gd. Three dots to the millimetre."""
+    for name, high in (("MED 2", 58), ("GALLEY 4", 50), ("FILTERS", 50), ("LAMPS 24 V", 44), ("BUNKS 3-6", 46), ("PUMP SEALS", 42), ("LINERS", 54), ("CUTTER TIPS", 40), ("RATIONS 11", 42), ("WIRE", 58), ("GASKETS", 48), ("LAUNDRY", 50)):
+        yield name.lower().replace(" ", "_"), words([name], STENCIL, tall(high, 3), INK, much=0.25, spread=2)
+
+
 SHEETS = {
+    "cases": (cases, 2048, 2048),
     "casting": (casting, 4096, 1408),
     "over": (overhead, 4096, 2048),
     "decks": (decks, 2048, 1024),

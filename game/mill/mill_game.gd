@@ -79,6 +79,8 @@ const LAMP_LEAST := 0.06
 ## Faster than it falls off: what is held close is there to be read.
 const LAMP_SHUTS := 1.65
 const LAMP_ASIDE := 0.42
+## What is beside one, however close, is not what one looks at: it counts as no nearer than this.
+const LAMP_BESIDE := 0.9
 var _turned_down := 1.0
 ## What it is turned down for besides what is close: the room is not to go dark because the droid has gone up to a wall.
 var _held_down := 1.0
@@ -608,6 +610,19 @@ func _plug_in() -> void:
 
 const HOPS := 3.6
 const CHEST := 1.4
+## Among the rings in the ship's mouth there are holds all the way up: arms pull one over more than legs push one on to.
+const HOLDS := AABB(Vector3(9.0, -0.5, 40.0), Vector3(8.6, 3.0, 8.2))
+const HAULED := 2.1
+var _clears := -INF  # what stands over one's head is gone up past, before going on
+## The lowest way over from here, a little back from the rim if that is what it takes: how far back, and how high. Nothing is (0, 0).
+func _hauls(way: Vector3) -> Vector2:
+	var here := body.global_transform
+	for high: float in [0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, HAULED]:
+		for back: float in [0.0, 0.2, 0.4]:
+			var off := here.translated(-way * back); var up := Vector3(0, high, 0)
+			if (back > 0.0 and body.test_move(here, -way * back)) or body.test_move(off, up) or body.test_move(off.translated(up), way * (back + 0.5)): continue
+			if body.test_move(off.translated(up + way * (back + 0.5)), Vector3(0, -0.5, 0)): return Vector2(back, high)
+	return Vector2.ZERO
 const AHEAD := Vector2(0.62, 0.95)  # a ledge is one that goes on: a rail is there to stop whoever comes to it
 ## Over a rail, for whoever means it: no higher than this, in the hall, and with a floor this far down at the most on the other side.
 const RAIL := 1.26
@@ -626,8 +641,11 @@ var _clambers := 0.0
 func _push_off() -> float:
 	var g9 := 9.8 * rock.pull(body.position); if carrying >= 0 or g9 < 4.0 or floats.footed: return HOPS
 	var way := Basis(Vector3.UP, yaw) * Vector3.FORWARD
-	if _over_rail(way): _clambers = 0.9; arms.gesture("fit", body.position + way * 0.6 + Vector3(0, 1.1, 0)); air.at("motion", camera.position, 0.35, 0.8); return sqrt(2.0 * g9 * (RAIL + 0.16))
-	var space := get_world_3d().direct_space_state; var rise := INF; var foot := body.position
+	if _over_rail(way): _clears = -INF; _clambers = 0.9; arms.gesture("fit", body.position + way * 0.6 + Vector3(0, 1.1, 0)); air.at("motion", camera.position, 0.35, 0.8); return sqrt(2.0 * g9 * (RAIL + 0.16))
+	var space := get_world_3d().direct_space_state; var rise := INF; var foot := body.position; _clears = -INF
+	if HOLDS.has_point(foot):
+		var over := _hauls(way); if over == Vector2.ZERO: return HOPS
+		body.position -= way * over.x; _clears = foot.y + over.y - 0.1; _clambers = 1.2; arms.gesture("fit", foot + way * 0.5 + Vector3(0, over.y, 0)); air.at("motion", camera.position, 0.35, 0.8); return maxf(HOPS, sqrt(2.0 * g9 * (over.y + 0.14)))
 	for far: float in [AHEAD.x, AHEAD.y]:
 		var at := foot + way * far; var ask := PhysicsRayQueryParameters3D.create(at + Vector3(0, CHEST + 0.3, 0), at + Vector3(0, 0.45, 0), 1); var hit := space.intersect_ray(ask)
 		if hit.is_empty() or (hit.normal as Vector3).y < 0.7: return HOPS
@@ -1098,7 +1116,7 @@ func _walk(dt: float) -> void:
 	if floats.loose(): _hop = false; floats.drift(go, settings.controls.down("hurry"), hop, dt); _strayed(); _heard_moving(dt); return
 	floats.near = false; _hop = false; body.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
 	_clambers = maxf(0.0, _clambers - dt); if _clambers > 0.0 and _clambers < 0.7 and body.is_on_floor(): _clambers = 0.0
-	if _clambers > 0.0: go = Vector2(0, -1); fast = 2.4
+	if _clambers > 0.0: go = Vector2(0, -1); fast = 2.4 if body.position.y > _clears else 0.0
 	var want := Basis(Vector3.UP, yaw) * Vector3(go.x, 0, go.y) * fast; var flat := Vector3(body.velocity.x, 0, body.velocity.z).lerp(want, 1.0 - exp(-dt * ((9.0 if want.length_squared() > 0.01 else 13.0) if body.is_on_floor() or _clambers > 0.0 else (2.0 if not yards.here() else MillYards.STEERS))))
 	if yards.here() and not body.is_on_floor(): flat += sim.turn.sideways(body.velocity) * Vector3(1, 0, 0) * dt
 	# A cable run out to its end holds you back.
@@ -1418,7 +1436,7 @@ func _echoes(dt: float) -> void:
 ## How far the lamp turns itself down, by how far off each thing is that it looks at.
 static func eased(fars: Array[float]) -> float:
 	var lit := 0.0
-	for d in fars: lit += maxf(pow(LAMP_NEAR / maxf(d, 0.05), LAMP_SHUTS), 1.0) / fars.size()
+	for k in fars.size(): lit += maxf(pow(LAMP_NEAR / maxf(fars[k], 0.05 if k == 0 else LAMP_BESIDE), LAMP_SHUTS), 1.0) / fars.size()
 	return maxf(1.0 / lit, LAMP_LEAST)
 
 
