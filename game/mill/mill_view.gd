@@ -329,7 +329,7 @@ func _write(sim: MillSim) -> void:
 					var stuck := sim.intake.jams(sim); bad = stuck > 0; text = "INTAKE %s\n" % ("OFF" if not sim.on.intake else "%3.0f%%" % (sim.intake.pull(sim) * 100.0))
 					for k in range(1, 4): text += "%-6s %3.0f%%\n" % [["", "IRON", "COPPER", "ICE"][k], sim.intake.hopper[k] / MillIntake.HOLDS * 100.0]
 					if stuck > 0: text += "CAUGHT %d" % stuck
-				"bearings": bad = sim.on.bearings and not sim.wheels.up; text = "WHEEL\nBEARINGS\n" + ("OFF" if not sim.on.bearings else ("AFLOAT" if sim.wheels.up else "FEED MAY\nSTOP"))
+				"bearings": bad = sim.on.bearings and not sim.wheels.up; text = "WHEEL\nBEARINGS\n" + ("OFF" if not sim.on.bearings else ("AFLOAT" if sim.wheels.up else "NOT LIFTED\nMILL CAN STOP"))
 				"wheels": text = _store(sim)
 				"strike": text = _desk(sim); bad = not sim.fire.lit and not sim.fire.faults(sim).is_empty()
 				"tanks": text = "FULL\nD 100%\nHE-3 99.6%  T 0.4%"

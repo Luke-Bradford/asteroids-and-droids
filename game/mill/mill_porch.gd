@@ -105,6 +105,8 @@ func show_as(dt: float) -> void:
 			var way := -1.0 if k == 0 else 1.0; var here := Vector3(DOORS[k], 1.2, AT.z)
 			if (_was * way > MillLock.SHUT) != (now * way > MillLock.SHUT): game.air.at("thump", here, 0.7, 0.9 if now * way > MillLock.SHUT else 0.7, 14.0); game.air.tremor = maxf(game.air.tremor, 0.08)
 			if now == way: game.air.at("clank2", here - Vector3(0, 0, 1.2), 0.6, 0.6, 12.0)
+		# One wheel works both: it has the one door shut before it opens the other, and whoever winds it hears only a thump behind them.
+		if _was > MillLock.SHUT and now <= MillLock.SHUT and game.winding >= 0 and not game.sim.flags.has("told_lock"): game.sim.flags.told_lock = true; game.hud.tell("The inner door is shut. Wind on, and the air goes, and then the outer one opens.")
 		_was = now; _show()
 	if game.sim.open != _was_open:
 		if not game.sim.on.blast: _tick(1, floori(game.sim.open * GREAT * 6.0), MillLock.grip(4))

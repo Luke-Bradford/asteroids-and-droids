@@ -22,6 +22,7 @@ func _initialize() -> void:
 	if part in ["", "outside"]: await _outside()
 	if part in ["", "load"]: await _load()
 	if part in ["", "names"]: await _names()
+	if part in ["", "told"]: await _told()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -271,3 +272,16 @@ func _names() -> void:
 	s.flags.erase("hauler"); g.hauler.awake = false; var low := at + Vector3(0, 2.2, 0); s.items[n].where = "gone"; g._forget(n)
 	n = s.add_steel(MillSteel.whole([MillSteel.between("girder", low + side * 3.0 + Vector3(0, 3, -4), low + side * 3.0 + Vector3(0, 3, 4)), MillSteel.between("beam", low - side * 2.0, low + side * 3.0 + Vector3(0, 3, 0))], [[0, 1, low + side * 3.0 + Vector3(0, 3, 0)]], MillSteel.weld(low + side * 3.0 + Vector3(0, 3, -4), side) + MillSteel.weld(low + side * 3.0 + Vector3(0, 3, 4), side)), Vector3.ZERO); g._embody(n); await idle(0.5)
 	check("beam" in g.yard.keeps_down() and not "girder" in g.yard.keeps_down(), "the beam is what holds it down: %s" % g.yard.keeps_down())
+
+
+## What is said tells where a thing is, or what to do about it.
+func _told() -> void:
+	print("-- what is said"); var s := g.sim; var has := func(part: String) -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return part in l.text)
+	for w: String in MillMap.WRECKS:
+		for k in MillMap.CAR.size(): s.cuts[w][k] = MillMap.CAR[k][2]
+		s._say("clear", {"wreck": w}); await idle(0.3)
+	check(has.call("under the mill") and has.call("doors"), "what is out of the way, and of what: %s" % [g.hud.lines.map(func(l: Dictionary) -> String: return l.text)])
+	s.open = 1.0; s.lock.wound = 1.0; await put(Vector3(20.0, 0.05, MillPorch.AT.z + 0.2)); await face(MillLock.grip(1)); await idle(0.4); key(KEY_E, true); await until(func() -> bool: return s.lock.wound < 0.0, 12.0); key(KEY_E, false)
+	check(s.lock.wound < 0.0 and has.call("inner door"), "the wheel that shuts one door before it opens the other says so: wound to %.2f" % s.lock.wound)
+	s.flags.open = true; s.flags.commons = true; _lit(); await idle(0.4); join("pilot", "bearings"); await idle(0.6); await put(Vector3(8.4, 0.05, 110.9)); await face(MillMap.place("bearings", Vector3(0.18, 1.02, 0.25))); await idle(0.3); await tap(KEY_E); await idle(0.9)
+	check(s.on.bearings and s.working("bearings") and not s.wheels.floats(s) and has.call("never stop"), "a feed that may stop, and why that will not do: %s" % [g.hud.lines.map(func(l: Dictionary) -> String: return l.text)])

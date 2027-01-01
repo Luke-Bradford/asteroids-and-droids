@@ -127,7 +127,7 @@ func came(kind: int, much: float) -> void:
 
 func jammed(id: int) -> void:
 	game._embody(id); var at: Vector3 = game.sim.items[id].at; game.air.at("clank%d" % randi_range(1, 3), at, 1.0, 0.55, 26.0); game.air.at("groan%d" % randi_range(1, 4), at, 0.7, 1.1, 20.0)
-	if not game.sim.flags.has("told_jam"): game.sim.flags.told_jam = true; game.hud.tell("Something has welded itself to the ship's throat.", "warn")
+	if not game.sim.flags.has("told_jam"): game.sim.flags.told_jam = true; game.hud.tell("Something has welded itself to the ship's throat. The rings by the intake pull less for it.", "warn")
 
 
 ## Ore let go of near the rings is drawn in between them, and once there it is the ship's. Out there it comes along with the rest.

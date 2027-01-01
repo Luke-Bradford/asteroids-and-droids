@@ -947,6 +947,12 @@ func use() -> void:
 	elif _switched(id):
 		var no := ask("lever", [id])
 		if no != "": hud.tell(no, "warn"); air.at("click", look.where, 0.6, 0.6)
+		elif id == "bearings": get_tree().create_timer(0.5).timeout.connect(says_bearings) # as long as the word takes to come from the ship, for who is aboard as a guest
+
+
+## Thrown on, and the wheels lie where they lay: why.
+func says_bearings() -> void:
+	if sim.on.bearings and sim.power.knows("bearings") and sim.working("bearings") and not sim.wheels.floats(sim): hud.tell("The wheels do not lift. What holds them up must never stop, and the mill can.", "warn")
 
 
 ## Is there a switch on it to throw?
@@ -1662,7 +1668,7 @@ func _news() -> void:
 			"undock": air.at("click", at, 0.9, 0.5)
 			"still": hud.tell("A flywheel has run down. It fills again in any socket with power to spare.", "warn")
 			"spent": hud.tell("A canister is spent. It still gives half.", "warn")
-			"clear": hud.tell("That is out of the way.", "good")
+			"clear": hud.tell(MillMap.CLEARED[e.wreck], "good")
 			"backwards": hud.tell("The mill turned the wrong way and shut itself off. Swap any two of the phase leads.", "warn"); air.at("breaker", Vector3(8, 1, 43), 1.0, 0.6, 40.0); air.tremor = 0.6
 			"halted": hud.tell("Mill 1 has stopped. " + e.why, "warn")
 			"mill": _title("MILL 1 IS TURNING\nIt feeds the hall now, and has nothing to grind.", 6.0); air.at("bank", Vector3(3, 6, 30), 1.0, 0.7, 60.0)

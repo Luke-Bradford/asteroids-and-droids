@@ -207,6 +207,8 @@ const WRECKS := {
 	"car1": {"at": Vector3(-1.2, 0.0, 25.0), "yaw": 24.0, "roll": 0.0, "blocks": "drive"},
 	"car2": {"at": Vector3(0.0, 0.0, 93.88), "yaw": -90.0, "roll": 0.0, "blocks": "blast"},
 }
+## What is said when one is gone from where it was.
+const CLEARED := {"car1": "Nothing is jammed under the mill now.", "car2": "The doors' track is clear."}
 ## Each sled's pieces: model, place, weight on the cutter in seconds.
 const CAR: Array = [["SledLeft", Vector3.ZERO, 1.6], ["SledRight", Vector3.ZERO, 1.6], ["SledCell", Vector3(-0.60, 0, 0), 1.2], ["SledCell", Vector3(0.60, 0, 0), 1.2], ["SledKeel", Vector3.ZERO, 1.6]]
 ## Each lid clamps the cell under it: cut the lid and both are loose.
