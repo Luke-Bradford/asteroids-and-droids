@@ -42,6 +42,8 @@ and number 17 who stayed out. Seven read "Lamp works" and "Somebody knows" left 
 - Mugs, step edges and floor lamps burned white in the droid's own light.
 - H-4 spun on the spot like a top, and seemed to hover.
 - Hands sank into the thick cable to the other ship.
+- Nothing to follow when the thief ran. It leaves [wet prints](../superpowers/specs/2027-01-01-the-trail.md) to its den, and is heard going.
+- The game stood still for 2.6 seconds as the hall's lights first came on.
 
 ## Not done
 
@@ -49,7 +51,6 @@ and number 17 who stayed out. Seven read "Lamp works" and "Somebody knows" left 
 - The cutter's sparks land behind a thin rail, as if it were not there.
 - Ingots in the boat move like cardboard.
 - Hands vanish close to walls.
-- Nothing to follow when the thief runs: no trail and no sound.
 - "Nothing in this body to listen with" is liked as a line, and disappoints as an answer.
 
 ## Two together

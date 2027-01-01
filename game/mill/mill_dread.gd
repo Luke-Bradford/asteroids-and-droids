@@ -303,12 +303,13 @@ func _flee(dt: float) -> void:
 		_asks -= dt; if _asks <= 0.0 or _out == Vector3.ZERO: _asks = 0.15; _out = _way_out()
 		var local := legs.frame.inverse() * _out; var want := atan2(-local.x, -local.z); _yaw += clampf(wrapf(want - _yaw, -PI, PI), -dt * 4.0, dt * 4.0)
 	_yaw = legs.step(Vector2(0, -1), true, false, _yaw, FLEES, dt, _held.get_rid() if _held != null and is_instance_valid(_held) else RID()); model.look_at_point(null); _pads += body.position.distance_to(was)
+	if _held != null and legs.frame.y.y > 0.8: game.trail.runs(body.position)
 	if _pads > 0.9: _pads = 0.0; game.air.at("tread%d" % randi_range(1, 4), body.position, 0.35, 1.6, 12.0)
 	if (_since > 1.2 and not sees(body.position + legs.frame.y * 0.3)) or _since > 7.0 or body.position.y < -2.0: _gone_to_ground()
 
 
 func _gone_to_ground() -> void:
-	if _held != null and is_instance_valid(_held): model.hold(null); leave_at_nest(_held)
+	if _held != null and is_instance_valid(_held): model.hold(null); leave_at_nest(_held); game.trail.home(body.position, NEST)
 	_rest()
 
 
@@ -347,5 +348,6 @@ func _with_it() -> void:
 	var me := sim.acting; sim.acting = _on; var n := sim.disarm(NEST + Vector3(0, 0.4, 0)); sim.acting = me; sim.flags.robbed = true; sim.flags[UNMET] = true; game._embody(n); _held = game.things[n]
 	# It is still near, and going, if you are quick with your lamp.
 	var prey := _prey(); var ahead: Vector3 = -(prey.eye as Transform3D).basis.z; ahead.y = 0.0; var spot: Vector3 = prey.at + ahead.normalized() * 4.5 + Vector3(0, 1.5, 0); var h := _line(spot, spot - Vector3(0, 6, 0))
-	if h.is_empty() or not appear(h.position, h.normal): _rest(); leave_at_nest(game.things[n]); return
+	game.trail.begins()
+	if h.is_empty() or not appear(h.position, h.normal): _rest(); leave_at_nest(game.things[n]); game.trail.home(prey.at, NEST); return
 	_held.stand(model.global_transform); model.hold(_held); _go(true)

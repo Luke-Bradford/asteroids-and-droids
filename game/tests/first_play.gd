@@ -35,6 +35,7 @@ func _initialize() -> void:
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
 	if part in ["", "footing"]: await _footing()
+	if part in ["", "trail"]: await _trail()
 	if part in ["", "watch"]: await _nine_days()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
@@ -126,6 +127,25 @@ func _body() -> void:
 	g.sim.shape = "climber"; g._become("climber"); await idle(1.6); check(g.first_sight.on() and g.camera.position.distance_to(eye) < 0.1, "seen by what made it"); check(g.climb.model.head.visible and not g.arms.visible, "all of it, and no hands in the way")
 	check(await until(func() -> bool: return not g.first_sight.on(), 6.0), "and that ends by itself"); await idle(0.4); check(g.camera.position.distance_to(g.body.position) < 1.0 and not g.climb.model.head.visible and g.camera.fov == 72.0, "one is in it")
 	g.sim.shape = "walker"; g._become("walker"); await idle(1.4); check(g.first_sight.on(), "and back"); key(KEY_W, true); await idle(0.5); key(KEY_W, false); check(not g.first_sight.on() and g.arms.visible and g.camera.position.distance_to(g.body.position) < 1.8, "whoever wants to be off is off")
+
+
+## Who is robbed can go after it: wet prints from where it ran to where it keeps things, over the open floor, and dry again after a while.
+func _trail() -> void:
+	await until(func() -> bool: return g.footing.done, 30.0); g.sim.flags.hall = true; g.sim.flags.ground = true
+	for from: Array in [["in the hall", Vector3(-4.0, 0.05, 36.0), 0.0], ["facing home", Vector3(-8.0, 0.05, 66.0), -PI / 2.0], ["up on the balcony", Vector3(-9.0, 8.05, 3.0), PI]]:
+		g.sim.bodies[0].armed = true; await put(from[1]); g.yaw = from[2]; g.pitch = -0.15; if not g.lamp.visible: await tap(KEY_L)
+		g.dread.wait = 9999.0; await idle(0.5); g.dread._on = 0; g.dread.steal(); check(await until(func() -> bool: return not g.sim.armed, 8.0), "%s: robbed" % from[0]); check(await until(func() -> bool: return not (g.sim.wet.rest as PackedVector3Array).is_empty(), 12.0), "it has gone to ground")
+		g.yaw += PI; await idle(1.0); g.yaw += PI; await idle(0.6)
+		var lie: Array = g.trail.lying().map(func(p: Dictionary) -> Vector3: return p.at); var at_last: Vector3 = lie[-1] if not lie.is_empty() else Vector3.INF; var by_way := g.trail.lying().duplicate(); by_way.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.along < b.along)
+		var gap := 0.0; var into := 0; for k in by_way.size() - 1: gap = maxf(gap, (by_way[k].at as Vector3).distance_to(by_way[k + 1].at))
+		var ball := SphereShape3D.new(); ball.radius = 0.12; var q := PhysicsShapeQueryParameters3D.new(); q.shape = ball; q.collision_mask = 1 | MillClimb.CLING; for p: Vector3 in lie: q.transform.origin = p + Vector3(0, 0.40, 0); into += int(not g.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty())
+		print("   %d prints, %s to %s, widest gap %.1f" % [lie.size(), lie[0] if not lie.is_empty() else null, at_last, gap]); check(lie.size() > 8, "%s: prints on the floor" % from[0]); check(not by_way.is_empty() and (by_way[-1].at as Vector3).distance_to(MillDread.NEST) < 1.6, "as far as its den"); check(into == 0, "and through nothing: %d" % into)
+		if from[1].y < 1.0: check(gap < 3.5 and (by_way[0].at as Vector3).distance_to(g.body.position) < 9.0, "with no gap to lose it in: %.1f, from %.1f m off" % [gap, (by_way[0].at as Vector3).distance_to(g.body.position)]); _still("trail")
+	# Kept with the ship, and dry in the end: first where it began.
+	var kept := MillSim.new(); check(kept.restore(JSON.parse_string(JSON.stringify(g.sim.save()))) and (kept.wet.rest as PackedVector3Array).size() == (g.sim.wet.rest as PackedVector3Array).size(), "a ship that is put by keeps it")
+	var wet := func(first: bool) -> float: var all := g.trail.lying().duplicate(); all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.along < b.along); return ((all[0 if first else -1].seen as Decal).modulate.a) if not all.is_empty() else -1.0
+	check(wet.call(true) > 0.95, "wet"); g.sim.wet.when -= MillTrail.LASTS * 0.7; g.trail._when = g.sim.wet.when; await idle(0.3); check(wet.call(true) < 0.05 and wet.call(false) > 0.95, "dry where it began, wet where it ends: %.2f %.2f" % [wet.call(true), wet.call(false)])
+	g.sim.wet.when -= MillTrail.LASTS; g.trail._when = g.sim.wet.when; await idle(0.3); check(g.trail.lying().is_empty() and (g.sim.wet.rest as PackedVector3Array).is_empty(), "and then there is none")
 
 
 ## What can be climbed is made solid while nobody waits for it: nothing stops when the lights come on, nor when one first has six legs. And whoever is too
