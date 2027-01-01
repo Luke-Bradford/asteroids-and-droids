@@ -47,6 +47,8 @@ class Arm:
 	## The way its fingers lie there, as the droid sees it.
 	var way := Vector3.FORWARD
 	var close := PackedFloat32Array([0.4, 0.4, 0.4, 0.4])
+	## How much further the end of each finger goes once its root has met the thing, as an angle.
+	var wrap := PackedFloat32Array([0, 0, 0, 0])
 	## How far it is drawn in from what one stands close to, 0 to 1.
 	var near := 0.0
 	# What it wants this frame.
@@ -248,13 +250,13 @@ func _find_holds(held: Node3D) -> void:
 			for slice in (1 if plug else 17):
 				var deep := 0.0 if plug else (slice - 8) / 8.2 * thick; var from := middle + side * 2.0 + up * high + back * deep if not plug else side * 2.0 + back * 0.012; var hit := solid.intersect_ray(from, -side)
 				if hit.is_empty(): continue
-				var n: Vector3 = hit.normal; n = n if n.dot(side) > 0.0 else -n; var score := n.dot(side) * 1.2 - absf(high - low) * 1.4 - absf(deep - near) * 0.6 - maxf(0.0, wide - (hit.position - middle).dot(side)) * 3.6
+				var n: Vector3 = hit.normal; n = n if n.dot(side) > 0.0 else -n; var score := n.dot(side) * 1.2 - absf(high - low) * 1.4 - absf(deep - near) * 0.6 - maxf(0.0, wide - (hit.position - middle).dot(side)) * 3.6 - maxf(0.0, APART - (hit.position - middle).dot(side)) * 4.0 * float(not small and not plug)
 				if not plug and not solid.intersect_segment(shoulder, hit.position + n * 0.05).is_empty(): score -= 0.7
 				if score > best: best = score; a.spot = hit.position; a.out = (n + side * 0.8).normalized()
 		var way := _held_way(_mass <= 1.0)
 		# A long thing is not taken by its two ends, nor one that is dragged by its middle: each hand goes to what is nearest to it.
-		if tows or not plug and a.spot.distance_to(shoulder) > EASY: var near_ := hold_near(solid, middle, into, shoulder, a.side, LONGEST, SIZE); if not near_.is_empty(): a.spot = near_[0]; a.out = near_[1]; way = near_[2]
-		a.close = shut_on(solid, into * _palm_on(into.inverse() * a.out, way) * _mirror(a), a.spot, SIZE); a.way = _held_way(plug) if way == _held_way(_mass <= 1.0) else way
+		if tows or not plug and (small or a.spot.distance_to(shoulder) > EASY or (a.spot - middle).dot(side) < APART): var near_ := hold_near(solid, middle, into, shoulder, a.side, LONGEST, SIZE, small); if not near_.is_empty(): a.spot = near_[0]; a.out = near_[1]; way = near_[2]
+		var shut := shut_on(solid, into * _palm_on(into.inverse() * a.out, way) * _mirror(a), a.spot, SIZE); a.close = shut.slice(0, FINGERS); a.wrap = shut.slice(FINGERS); a.way = _held_way(plug) if way == _held_way(_mass <= 1.0) else way
 		# Kept in the thing's own space, not its picture's.
 		var t := held.global_transform.affine_inverse() * m.global_transform; a.spot = t * a.spot; a.out = (t.basis * a.out).normalized()
 
@@ -267,8 +269,11 @@ static func solid_of(mesh: Mesh) -> TriangleMesh:
 
 ## The best hold for one hand on a thing, near one place on it: from the side, from under it or over the top of it, where its arm gets to. `into` turns
 ## what is as whoever holds it stands into the thing's own space, and all else is in that. What comes back is the spot, the way out of the thing
-## there, and the way the fingers lie as the holder sees it. Nothing if no part of it is in reach.
-static func hold_near(solid: TriangleMesh, about: Vector3, into: Basis, shoulder: Vector3, side: float, reach: float, big: float) -> Array:
+## there, and the way the fingers lie as the holder sees it. Nothing if no part of it is in reach. Two hands keep APART, each to its own side of
+## that place; `alone`, a hand goes where it can shut round the thing: SPANS is as thick as that may be.
+const APART := 0.09
+const SPANS := 0.15
+static func hold_near(solid: TriangleMesh, about: Vector3, into: Basis, shoulder: Vector3, side: float, reach: float, big: float, alone := false) -> Array:
 	var best := -9.0; var found: Array = []; var back := into * Vector3.BACK; var up := into * Vector3.UP; var right := into * Vector3.RIGHT; var wide: float = absf((into.inverse() * (shoulder - about)).x)
 	for from: Vector3 in [right * side, -up, up]:
 		var flat := from == up or from == -up; var lie := Vector3(-side * 0.30, 0.0, -1) if flat else Vector3(0, 0.10, -1)
@@ -278,22 +283,38 @@ static func hold_near(solid: TriangleMesh, about: Vector3, into: Basis, shoulder
 				var n: Vector3 = hit.normal; n = n if n.dot(from) > 0.0 else -n; if n.dot(from) < 0.5: continue
 				var p: Vector3 = hit.position; var hand := into * _palm_on(into.inverse() * n, lie); var far := (p - hand * GRIP * big).distance_to(shoulder); if far > reach: continue
 				var score := n.dot(from) * 0.8 + (1.0 if not flat else 0.55 if from == -up else 0.35) - absf(deep - 0.07) * 0.7 - (absf(along - wide) * 0.6 if flat else absf(along) * 0.8) - maxf(0.0, far - reach * 0.75) * 1.5 - maxf(0.0, reach * 0.35 - far) * 3.0
+				if alone:
+					var behind := solid.intersect_ray(at - from * 4.0, from); var thick: float = (p - behind.position).dot(from) if not behind.is_empty() else 9.0; score -= clampf((thick - SPANS) / SPANS, 0.0, 1.0) * 1.2 + p.distance_to(about) * 1.5
+				else: score -= maxf(0.0, APART - (p - about).dot(right) * side) * 6.0
 				if not solid.intersect_segment(shoulder, p + n * 0.06).is_empty(): score -= 0.7
 				if score > best: best = score; found = [p, n, lie]
 	return found
 
 
-## How far each finger shuts before it meets the thing, for a hand turned so whose palm lies on `spot`.
+## How far each finger shuts before it meets the thing, for a hand turned so whose palm lies on `spot`; and then, for each, how much further its end
+## goes before that meets it too.
 static func shut_on(solid: TriangleMesh, turned_: Basis, spot: Vector3, big: float) -> PackedFloat32Array:
-	var close := PackedFloat32Array([1.0, 1.0, 1.0, 1.0]); var hand := Transform3D(turned_, Vector3.ZERO).scaled(Vector3.ONE * big); hand.origin = spot - hand.basis * GRIP
+	var close := PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0]); var hand := Transform3D(turned_, Vector3.ZERO).scaled(Vector3.ONE * big); hand.origin = spot - hand.basis * GRIP
 	for k in FINGERS:
 		var c := -0.1
 		while c < 1.0:
-			var f := finger(k, c); var one := hand * f[0]; var two := hand * f[1]; var pad := Vector3(0, -0.0125, 0)
-			if not solid.intersect_segment(one * (pad + Vector3(0, 0, -0.018)), one * (pad + Vector3(0, 0, -0.052))).is_empty() or not solid.intersect_segment(two * pad, two * (pad * 0.9 + Vector3(0, 0, -0.050))).is_empty(): close[k] = c - 0.03; break
+			if _ends_in(solid, hand, k, c, 0.0): close[k] = c - 0.03; break
+			var one := hand * finger(k, c)[0]; var pad := Vector3(0, PAD, 0)
+			if not solid.intersect_segment(one * (pad + Vector3(0, 0, -0.018)), one * (pad + Vector3(0, 0, -0.052))).is_empty():
+				c -= 0.03; close[k] = c; var d := 0.0
+				while d < CROOKS and not _ends_in(solid, hand, k, c, d + 0.08): d += 0.08
+				close[FINGERS + k] = d; break
 			c += 0.05
 		if close[k] > 0.98: close[k] = 0.62 + 0.05 * k
 	return close
+
+
+## How deep the pad of a finger lies under its bones, and the most its end goes on by itself.
+const PAD := -0.0125
+const CROOKS := 1.25
+## Is the end of a finger shut so far in what it holds?
+static func _ends_in(solid: TriangleMesh, hand: Transform3D, k: int, c: float, more: float) -> bool:
+	var two := hand * finger(k, c, more)[1]; var pad := Vector3(0, PAD, 0); return not solid.intersect_segment(two * pad, two * (pad * 0.9 + Vector3(0, 0, -0.050))).is_empty()
 
 
 # --- where each hand wants to be ------------------------------------------------------------------
@@ -490,13 +511,13 @@ func _move(a: Arm, dt: float) -> void:
 	var pole := _outward(a) + Vector3(_sway.x * 2.2, _sway.y * 1.5, 0) + Vector3(sin(_clock * 43.0 + a.side), sin(_clock * 37.0), 0) * 0.022 * _load * float(a.stuck > 0.5) + Vector3(-a.side * 0.25 * _load, 0, 0); a.elbow = a.elbow.lerp(pole, 1.0 - exp(-dt * 9.0))
 
 
-## A finger's two bones on a right palm. 0 is straight, 1 is shut, below 0 is spread back. The last is the thumb.
-static func finger(k: int, c: float) -> Array[Transform3D]:
+## A finger's two bones on a right palm. 0 is straight, 1 is shut, below 0 is spread back, and its end may be bent `more`. The last is the thumb.
+static func finger(k: int, c: float, more := 0.0) -> Array[Transform3D]:
 	var root: Transform3D; var bend := lerpf(0.06, 1.30, c)
 	if k < 3: root = Transform3D(Basis(Vector3.UP, (1 - k) * 0.10 * (1.0 - clampf(c, 0.0, 1.0))) * Basis(Vector3.RIGHT, -lerpf(0.02, 1.22, c)), Vector3((k - 1) * 0.031, 0.0, -0.098))
 	else:
 		var open := Basis.looking_at(Vector3(-0.62, -0.18, -0.76), Vector3(-0.55, 0.75, 0.2)); var shut := Basis.looking_at(Vector3(0.40, -0.62, -0.68), Vector3(-0.55, -0.70, 0.30)); root = Transform3D(Basis(open.get_rotation_quaternion().slerp(shut.get_rotation_quaternion(), clampf(c, -0.2, 1.0))), Vector3(-0.043, -0.012, -0.040)); bend = lerpf(0.10, 0.85, c)
-	return [root, root * Transform3D(Basis(Vector3.RIGHT, -bend), Vector3(0, 0, -0.052))]
+	return [root, root * Transform3D(Basis(Vector3.RIGHT, -bend - more), Vector3(0, 0, -0.052))]
 
 
 func _pose(a: Arm) -> void:
@@ -514,7 +535,7 @@ func _pose(a: Arm) -> void:
 	var each := (reach - 0.300) / 3.0
 	for k in 3: p["ram%d" % (k + 1)].transform = ff * Transform3D(Basis.IDENTITY, Vector3(0, 0, -each * (k + 1))) * flipped
 	var collar := ff * Transform3D(Basis.IDENTITY, Vector3(0, 0, -reach)); p.collar.transform = collar * flipped; p.wrist.transform = Transform3D(fore.basis * Basis(twist), collar.origin - fore.basis.z * 0.010); p.palm.transform = hf * flipped
-	for k in FINGERS: var b := finger(k, a.curl[k]); p["bone%d" % k].transform = hf * b[0] * flipped; p["tip%d" % k].transform = hf * b[1] * flipped
+	for k in FINGERS: var b := finger(k, a.curl[k], a.wrap[k] * smoothstep(0.2, 1.0, a.stuck) if a.holds else 0.0); p["bone%d" % k].transform = hf * b[0] * flipped; p["tip%d" % k].transform = hf * b[1] * flipped
 	_hang(a, ff, collar)
 	if a.side > 0.0: _fold(p.cutter, collar)
 	# Clamped over the end of the ram, clear of the wrist.

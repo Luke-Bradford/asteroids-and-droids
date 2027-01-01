@@ -41,13 +41,13 @@ build and to do things their own way, and took 168 turns. Eleven was told to loo
 - A cable hung dead straight, and ran through a canister. Cables go round loose things.
 - The printer did not say what resin comes from.
 - A bin picked up by its middle swung over the eye. Heavy things are taken by the near side.
+- Two arms round the dead climber looked like a knot, and a fuse hung from one fingertip. Each hand keeps to its own side, and fingers close joint by
+  joint until they meet the thing.
+- A slab that fell half beside the plates before the fire was left lying. What is partly on them is taken.
 - Bare metal was black at the start, with the lamp on. The eye now opens when the reflections are ready.
 
 ## Not done
 
-- A hand on the coil holds nothing, and a fuse hangs from one fingertip. Two arms round the dead climber look like a knot.
-- A slab thrown at the fire falls short at one's feet.
-- Press the generator anywhere and it stops.
 - The rock in the broken ring looks like a photocopy.
 - A cabinet falls at a touch, like cardboard.
 - Nothing to make for oneself in the first hour.

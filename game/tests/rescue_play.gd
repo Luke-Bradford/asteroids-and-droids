@@ -192,13 +192,17 @@ func _dread() -> void:
 	await put(MillDread.NEST + Vector3(-1.8, 0.05, 1.4)); check(await take(arm), "there it is"); await tap(KEY_E); await idle(0.4); check(g.sim.armed and g.carrying < 0, "and on again"); _still("nest")
 
 
+## Another body takes as long as it takes to be made and shown.
+func _changed() -> void: await idle(2.5); await until(func() -> bool: return not g.first_sight.on() and g.camera.position.distance_to(g.eye_at()) < 0.2, 12.0); await idle(0.4)
+
+
 ## Learn a shape from the dead, and be made again in it.
 func _shape() -> void:
 	_power(); join("printer", "grinder"); g.sim.lever("grinder"); await idle(0.4); await put(MillMap.HUSK_AT + Vector3(1.7, 0.05, -0.4)); var husk := near_item("Husk"); check(await take(husk), "a dead climber, light enough"); _still("husk"); g.things[husk].position = Vector3(-13.7, 1.2, 26.6); await put(Vector3(-13.6, 0.05, 25.6)); await face(Vector3(-13.8, 0.9, 28.0)); await idle(0.8); check(g.carrying == husk, "still in hand"); await tap(KEY_SPACE)
 	check(await until(func() -> bool: return g.sim.flags.has("climber"), 25.0), "the ship learns it"); await idle(6.5); await put(Vector3(-13.0, 0.05, 40.0))
-	check(await machine("printer", Vector3(1.52, 1.0, 2.12), Vector3(1.0, 0, 3.4)), "at the printer"); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "climber", "it offers the shape: %s" % [g.hud.list[0].name if g.hud.list.size() else "nothing"]); await frames(6); _still("offer"); await tap(KEY_1); check(g.sim.shape == "climber", "asked for"); await idle(4.8); check(g.climbing() and g.climb.grips, "six feet"); _still("shape")
+	check(await machine("printer", Vector3(1.52, 1.0, 2.12), Vector3(1.0, 0, 3.4)), "at the printer"); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "climber", "it offers the shape: %s" % [g.hud.list[0].name if g.hud.list.size() else "nothing"]); await frames(6); _still("offer"); await tap(KEY_1); check(g.sim.shape == "climber", "asked for"); await _changed(); check(g.climbing() and g.climb.grips, "six feet"); _still("shape")
 	g.save(); var t := MillSim.new_game(); check(t.restore(JSON.parse_string(JSON.stringify(g.sim.save()))) and t.shape == "climber", "saved so")
-	var heavy := near_item("JunkMotor"); if heavy >= 0: g.grab(heavy); check(g.carrying < 0, "a motor is too much for it"); await aim_at(MillMap.place("printer", Vector3(1.52, 1.0, 2.12))); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "walker", "and back again"); await tap(KEY_1); await idle(4.8); check(not g.climbing() and g.body.is_on_floor(), "on two feet")
+	var heavy := near_item("JunkMotor"); if heavy >= 0: g.grab(heavy); check(g.carrying < 0, "a motor is too much for it"); await aim_at(MillMap.place("printer", Vector3(1.52, 1.0, 2.12))); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "walker", "and back again"); await tap(KEY_1); await _changed(); check(not g.climbing() and g.body.is_on_floor(), "on two feet")
 
 
 ## H-4 at work, watched from beside the plates.

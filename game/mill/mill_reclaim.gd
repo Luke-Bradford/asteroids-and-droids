@@ -21,6 +21,8 @@ const PACE := 0.7
 const GRIP := 0.5
 ## Room left between one thing and the next.
 const GAP := 0.2
+## How far to the side of the middle a thing may lie and still be taken, and a big one further: some of it is on the plates.
+const WIDE := 1.6
 const CRUMBS := 90
 ## Where a thing is held while it is taken apart.
 const HELD := Vector3(0, 2.45, 1.75)
@@ -103,7 +105,7 @@ func _scatter() -> void:
 
 ## Where on it something is: across, up, along.
 func _along(t: MillItem) -> Vector3: var p := to_local(t.to_global(t.center_of_mass)); return Vector3(p.x, p.y, -p.z)
-func holds(at: Vector3) -> bool: var p := to_local(at); return absf(p.x) < 1.6 and -p.z > START - 0.2 and -p.z < 5.0 and p.y > 0.0 and p.y < 5.0
+func holds(at: Vector3, size := 0.0) -> bool: var p := to_local(at); return absf(p.x) < WIDE + minf(size * 0.35, 0.6) and -p.z > START - 0.2 and -p.z < 5.0 and p.y > 0.0 and p.y < 5.0
 ## Room to put something down on the far end.
 func room(things: Dictionary) -> bool: return waiting.all(func(n: int) -> bool: return not things.has(n) or _along(things[n]).z > -4.4)
 static func _plate(z: float) -> int: return clampi(int((z - START) / EACH), 0, PLATES - 1)
@@ -115,7 +117,7 @@ func inward() -> Vector3: return -basis.z
 func step(things: Dictionary, sim: MillSim, dt: float) -> void:
 	waiting.clear()
 	for n: int in things:
-		var t: MillItem = things[n]; if n == eating or t.freeze or t.kind in MillMap.WHOLE or not holds(t.to_global(t.center_of_mass)): continue
+		var t: MillItem = things[n]; if n == eating or t.freeze or t.kind in MillMap.WHOLE or not holds(t.to_global(t.center_of_mass), t.size): continue
 		var p := _along(t); if p.y - t.size > TOP + 0.4 or p.z < START + 0.1: continue
 		waiting.append(n)
 	waiting.sort_custom(func(a: int, b: int) -> bool: return _along(things[a]).z > _along(things[b]).z)

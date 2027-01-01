@@ -314,9 +314,10 @@ static func lay_hand(a: Dictionary, to: Vector3, hand: Basis, shut: Variant, muc
 const LOOSE := 0.45
 static func _shuts(a: Dictionary, shut: Variant, much: float) -> void:
 	var now := PackedFloat32Array(); for k in MillArms.FINGERS: now.append(snappedf(lerpf(LOOSE, shut[k], much), 0.01))
+	for k in MillArms.FINGERS: now.append(snappedf(float(shut[MillArms.FINGERS + k]) * much, 0.02) if shut.size() > MillArms.FINGERS else 0.0)
 	if now == a.shut: return
 	a.shut = now; var flip := Basis.from_scale(Vector3(signf((a.upper as Node3D).position.x), 1, 1))
-	for k in MillArms.FINGERS: var bones := MillArms.finger(k, now[k]); for b in 2: (a.fingers[k * 2 + b] as Node3D).transform = Transform3D(flip * bones[b].basis * flip, flip * bones[b].origin)
+	for k in MillArms.FINGERS: var bones := MillArms.finger(k, now[k], now[MillArms.FINGERS + k]); for b in 2: (a.fingers[k * 2 + b] as Node3D).transform = Transform3D(flip * bones[b].basis * flip, flip * bones[b].origin)
 
 
 ## Put a hand to a place, as far as the arm goes: the elbow out and down.

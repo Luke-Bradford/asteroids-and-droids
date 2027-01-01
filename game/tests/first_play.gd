@@ -40,6 +40,7 @@ func _initialize() -> void:
 	if part in ["", "bays"]: await _bays()
 	if part in ["", "deeds"]: await _deeds()
 	if part in ["", "means"]: await _means_it()
+	if part in ["", "grips"]: await _grips()
 	if part in ["", "watch"]: await _nine_days()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
@@ -190,6 +191,23 @@ func _means_it() -> void:
 	var n := g.sim.add("Canister", Vector3(-5.0, 0.9, 14.0)); g._embody(n); await put(Vector3(-5.0, 0.05, 17.0)); await idle(1.0); var t: MillItem = g.things[n]; check(t.mass < MillClimb.ROLLS, "a bottle is light: %.0f kg" % t.mass); await face(Vector3(t.position.x, 0.5, t.position.z)); var least := 1.0; var began := g.sim.time; key(KEY_W, true)
 	while g.sim.time - began < 2.5: await frames(1); least = minf(least, g.climb.frame.y.y)
 	key(KEY_W, false); check(least > 0.6, "a bottle in the way is not gone up: %.2f" % least)
+
+
+## Whatever is carried is held by both its sides, whichever way up it was taken: a hand to each, and the arms never crossed. What one hand carries it
+## shuts round. And a big thing that lies half beside the plates before the ship's mouth is taken as well.
+func _grips() -> void:
+	var clear := Vector3(-8.0, 0.05, 58.0)
+	for kind: String in ["Husk", "JunkPanel", "JunkPipe", "JunkBeam", "JunkChair", "CableCoil", "SledLeft", "JunkBoot", "PartFuse"]:
+		var id := g.sim.add(kind, Vector3(-8, 0.5, 64)); g._embody(id); var t: MillItem = g.things[id]
+		for k in 3:
+			g.yaw = PI; g.pitch = -0.1; await put(clear); t.stand(Transform3D(g.stance() * Basis(Vector3.UP, 0.9 * k) * Basis(Vector3.RIGHT, PI / 2 * k), g.camera.position - g.camera.basis.z * (0.9 + t.size * 0.5) - Vector3(0, 0.2, 0))); await frames(2); g.grab(id); await idle(1.0); var a := g.arms._arms; var what := "%s, way %d" % [kind, k]
+			if not check(g.carrying == id, what + " is in hand"): continue
+			if a[0].holds and a[1].holds: check(a[1].at.x - a[0].at.x > 0.12, "%s: a hand on each side: %.2f" % [what, a[1].at.x - a[0].at.x])
+			else: check(a[1].holds and Array(a[1].wrap).any(func(w: float) -> bool: return w > 0.15) or a[1].holds and Array(a[1].close).all(func(c: float) -> bool: return c > 0.5), "%s: its fingers go round it: %s, %s" % [what, a[1].close, a[1].wrap])
+			g.let_go(); await frames(3)
+		t.position = Vector3(-8, 0.5, 66); await idle(0.2)
+	give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "grinder"); g.sim.lever("grinder"); await idle(0.5); var bay: MillReclaim = g.view.bays[0]; var n := g.sim.add("SledLeft", bay.to_global(Vector3(-1.95, 0.25, 4.0))); g._embody(n); check(not bay.holds(bay.to_global(Vector3(-1.95, 0.25, 4.0))), "the middle of it lies beside the plates")
+	check(await until(func() -> bool: return bay.eating == n or g.sim.items[n].where == "gone", 20.0), "half a sled is taken all the same: %s" % [bay.to_local(g.things[n].position) if g.things.has(n) else Vector3.ZERO])
 
 
 ## Whoever walks at the hall's sides is stopped by what they see there, and not by the air before it; nor do they walk into it. So with whoever climbs.
