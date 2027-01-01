@@ -357,6 +357,18 @@ func dream_time() -> bool: return game.dream.shut > 0.5
 func cut() -> void: if _hard <= 0.0: _hard = HARD; game.air.at("knock", AT + Vector3(0.4, 1.3, 0.4), 1.3, 0.55, 40.0); game.air.tremor = maxf(game.air.tremor, 0.35)
 
 
+## Somebody has knocked who is not the one they will open to. As often as the door asks for, and they do not knock back: a chair goes over the floor
+## in there, close by, and a cup is set down.
+const ASKED := 3
+const LISTENS := 3.0
+var heard := 0
+var _raps := 0
+var _rap_at := 0.0
+func rapped() -> void:
+	_raps = _raps + 1 if game._clock - _rap_at < LISTENS else 1; _rap_at = game._clock
+	if _raps == ASKED and not game.sim.forty.opened() and _says.is_empty(): heard += 1; _says = [[2.4, "scrape", 0.7, 0.6, 0.3], [4.0, "cup", 0.6, 0.8, 0.8]]
+
+
 func hears(e: Dictionary) -> void:
 	match e.what:
 		"heard":

@@ -18,6 +18,8 @@ func _initialize() -> void:
 	if part in ["", "shrug"]: await _shrug()
 	if part in ["", "shelf"]: await _shelf()
 	if part in ["", "answers"]: await _answers()
+	if part in ["", "living"]: await _living()
+	if part in ["", "outside"]: await _outside()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -200,3 +202,29 @@ func _area(a: Array) -> float:
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var i: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var all := 0.0
 	for k in range(0, i.size(), 3): all += (v[i[k + 1]] - v[i[k]]).cross(v[i[k + 2]] - v[i[k]]).length() * 0.5
 	return all
+
+
+## With the works stopped there is no current, and the doors to the living side have still to let one in. Nor do they shut on what lies between them.
+func _living() -> void:
+	print("-- the doors to the living side"); var s := g.sim; s.open = 1.0; s.on.drive = false; s.flags.hall = true; s.armed = true; await idle(0.3); check(not s.bus() and not s.flags.has("crewlock"), "no current")
+	await put(Vector3(0, 0.05, 103.5)); g.yaw = PI; g.pitch = 0.0; await idle(4.0); check(g.view._crew_open > 0.9, "they give to whoever stands at them: %.2f" % g.view._crew_open)
+	key(KEY_W, true); await idle(1.6); key(KEY_W, false); check(g.body.position.z > 107.6, "and one walks in: %s" % g.body.position)
+	var box := s.add("CableCoil", Vector3(0.1, 0.4, 107.4)); g._embody(box); await put(Vector3(0, 0.05, 114.0)); await idle(4.0); check(g.view._crew_open > 0.5, "with a coil between them they stay open: %.2f %s %s" % [g.view._crew_open, g.things[box].position, g.things[box].visible])
+	s.items[box].where = "gone"; g._forget(box); await idle(4.0); check(g.view._crew_open == 0.0, "and shut once it is gone")
+	# A click over a socket puts in the end of a coil, as it does the end of a cable.
+	var hole := MillMap.port("hall", 0); var coil := s.add("CableCoil", Vector3(0, 0, 0)); await put((hole.origin + hole.basis.z * 1.3) * Vector3(1, 0, 1) + Vector3(0, 0.05, 0)); s.items[coil].at = g.body.position + Vector3(0, 1, 0); g._embody(coil); await face(hole.origin); g._bring(coil); await idle(0.4)
+	check(_words().has(["LMB", "Plug"]) and not said("Drop"), "with a coil in hand: %s" % [_words()]); await click(); await idle(0.3); check(not s.in_port("hall", 0).is_empty() and not g.holding.is_empty(), "one end is in, and the other in hand"); g.let_go()
+	# Knock at the welded door as often as it asks for: it is from in there that something is heard, and not from the hall.
+	await put(Vector3(0, 0.05, 156.4)); g.yaw = PI; g.pitch = 0.0; await idle(0.3); g.dread.dark_for = 60.0
+	for k in 3: g._knock(); await idle(0.5)
+	await idle(6.0); check(g.dread._back == 0 and g.dread._raps == 0, "nothing in the hall takes it up"); check(g.forty.heard == 1, "somebody in there has: %s" % [g.forty.heard])
+
+
+## Out of its hearing the ship does not let go, and does not say that one could; and who drifts at its throat drifts in.
+func _outside() -> void:
+	print("-- outside"); var s := g.sim; await put(Vector3(27.0, 0.05, 46.0)); g.floats.stood = g.body.position; await idle(0.5); g.floats.jets.gas = 1.0
+	g.body.position = Vector3(40.0, 6.0, 44.0); g._was_at = g.body.position; while not g.rock.lost(g.body.position): g.body.position.x += 2.0
+	g.body.position.x += 2.0; await idle(0.3); check(g.floats.jets.brought != MillJets.NOT and heard("with no line"), "fetched, and it says why: %s" % [g.hud.lines]); check(not said("Let go"), "no letting go out here: %s" % [_words()])
+	check(await until(func() -> bool: return said("Let go"), 20.0), "nearer in one may"); await tap(KEY_SPACE); await idle(0.2); check(g.floats.jets.brought == MillJets.NOT, "and then it does")
+	g.body.position = Vector3(25.0, 4.2, MillGround.MOUTH); g.body.velocity = Vector3(-2.0, 0, 0); g._was_at = g.body.position; g.floats.footed = false; g.floats._off = 2.0; g.yaw = PI * 0.5; g.pitch = 0.0; await frames(3)
+	await until(func() -> bool: return g.body.position.x < 20.5, 5.0); check(g.body.position.x < 20.6 and g.body.position.y > 1.0, "in at the throat, and not down at its foot: %s" % g.body.position)

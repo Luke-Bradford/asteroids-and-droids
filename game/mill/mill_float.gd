@@ -113,7 +113,7 @@ func fetched() -> void:
 	if MillParasol.within(game.body.position): game.wake_at(MillParasolRoom.WAKES, "Your line wound you back."); return
 	if MillGate.within(game.body.position): game.wake_at(MillGate.WAKES, "Your line wound you back."); return
 	if MillKettle.within(game.body.position) or game.body.position.distance_to(MillTurn.STILL) < MillWire.FAR: _set_off(); jets.brought = MillJets.OVER; footed = false; game.climb.grips = false; game.hud.tell("You fell off it. The ship has you."); return
-	var beam := game.sim.intake.pull(game.sim) > 0.0; leave(game.body.velocity); footed = false; _snag = 0.0; jets.bring(beam); game.climb.grips = false; game.air.at("motion" if beam else "servo", middle(), 0.6, 0.5, 10.0); game.hud.tell("The ship has you." if beam or not game.sim.reel.is_home() else "A line from the ship has you.")
+	var beam := game.sim.intake.pull(game.sim) > 0.0; leave(game.body.velocity); footed = false; _snag = 0.0; jets.bring(beam); game.climb.grips = false; game.air.at("motion" if beam else "servo", middle(), 0.6, 0.5, 10.0); game.hud.tell("Too far out for it to hear a droid with no line. The ship has you." if game.rock.lost(middle()) and not game.sim.reel.fast else "The ship has you." if beam or not game.sim.reel.is_home() else "A line from the ship has you.")
 
 
 ## Whether the ship could take one across from here: to Long Tom or the Kettle, looking that way from her deck, or home from the one's still
@@ -164,6 +164,10 @@ func _carried(hop: bool, dt: float) -> void:
 	var hers := over.berth; over.leave(); jets.leave(); _off = 0.0; if hers != null: _told_from(hers, hers.at + hers.porch, hers.lies.inverse()); b.velocity = Vector3.ZERO; if hers == MillBerth.of(MillVoyage.OUTER): game.sim.flags.kettle = true
 	if hers != null: return
 	game.moved_to(MillTurn.STILL + MillOver.HOLD, Basis(Vector3.BACK, -t.angle)); b.velocity = Vector3.ZERO; game.sim.flags.aboard = true
+
+
+## May one let go on the way home? With gas to go on with, and only where the ship can hear one.
+func lets_go() -> bool: return jets.brought != MillJets.NOT and jets.gas > 0.0 and not game.rock.lost(game.body.position if jets.brought != MillJets.OVER else over.at(game.sim.turn))
 
 
 ## The ride home. Who still has gas may let go of it.

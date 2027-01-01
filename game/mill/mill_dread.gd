@@ -47,13 +47,17 @@ func setup(g: MillGame) -> void:
 
 ## Somebody has knocked on the ship. In the dark, once in a while, something gives it back: as many as there were, from somewhere else.
 const GIVES_BACK := 240.0
+## Who knocks this near the welded door is not heard by what lives in the hall.
+const AT_DOOR := 4.0
 const GAP := 0.42
 var _raps := 0
 var _rapped := 0.0
 var _back := 0
 var _quiet := 0.0
 var _where := Vector3.ZERO
-func knocked(at: Vector3) -> void: if _back == 0: _raps = mini(_raps + 1, 9); _rapped = 0.0; _where = at
+func knocked(at: Vector3) -> void:
+	if at.distance_to(MillForty.DOOR) < AT_DOOR: game.forty.rapped(); return
+	if _back == 0: _raps = mini(_raps + 1, 9); _rapped = 0.0; _where = at
 
 
 func _gives_back(dt: float) -> void:

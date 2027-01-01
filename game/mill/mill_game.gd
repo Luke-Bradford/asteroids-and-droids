@@ -513,7 +513,9 @@ func _press() -> void:
 	_pressed = _clock
 	if carrying >= 0 or not holding.is_empty(): _latched = false; return
 	match look.get("what", ""):
-		"port": if not look.plug.is_empty(): _hold_cable(look.plug[0], look.plug[1])
+		"port":
+			if not look.plug.is_empty(): _hold_cable(look.plug[0], look.plug[1])
+			elif _has_cable(): use()
 		"plug": _hold_cable(look.cable, look.end)
 		"item": grab(look.item)
 		"valve": _take_grip(look.valve)
@@ -527,6 +529,8 @@ func _press() -> void:
 		"piece": if look.wreck == MillSleds.RUNS: run.take(true)
 
 
+## What goes into a socket.
+const PLUGS: Array[String] = ["CableCoil", "Gyre"]
 ## A quick click takes hold and keeps hold; click again to let go. Or hold the button and drag.
 func _release() -> void:
 	run.take(false)
@@ -534,7 +538,7 @@ func _release() -> void:
 	var quick := _clock - _pressed < 0.25; var took := _latched == false and (carrying >= 0 or not holding.is_empty()); _pressed = -1.0
 	if not took: return
 	if quick and not has_meta("had"): _latched = true; set_meta("had", true); return
-	if not holding.is_empty() and look.get("what", "") == "port" and look.plug.is_empty(): _plug_in(); return
+	if look.get("what", "") == "port" and look.plug.is_empty() and (not holding.is_empty() or carrying >= 0 and sim.items[carrying].kind in PLUGS): use(); return
 	let_go()
 
 
@@ -1376,6 +1380,7 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.1); _clock += dt; if net != null: net.listen(dt)
 	if not ready_to_play: return
 	_see(dt); _news(); if net != null: net.settle(dt)
+	view.propped = things.values().any(func(t: MillItem) -> bool: return t.visible and MillView.between(t.position, t.size * 0.4))
 	view.follow(sim, camera.position, dt, folk().slice(1).map(func(f: Dictionary) -> Vector3: return f.at))
 	for h: Array in view.heard: air.at(h[0], h[1], h[2], h[3], h[4])
 	view.heard.clear(); yard.show_as(dt); cabin.show_as(dt); dread.show_as(dt); rock.show_as(dt); boats.show_as(dt); porch.show_as(dt); plot.show_as(dt); dray.show_as(dt); deep.show_as(dt); gallery.show_as(dt); yards.show_as(dt); kettle.show_as(dt); parasol.show_as(dt); sleeves.show_as(dt); gate.show_as(dt); forty.show_as(dt); caster.show_as(dt); tom.show_as(dt); hull.show_as(dt); lee.show_as(dt); arch.show_as(dt); nurse.show_as(dt); line.show_as(dt); feed.show_as(dt); run.show_as(dt); vigil.show_as(dt); dream.show_as(dt); panes.show_as(dt); Air.settle(camera.position); for b in view.bays: b.show_as(sim, things, dt)
@@ -1706,12 +1711,11 @@ func _offer() -> void:
 	elif carrying >= 0:
 		var kind: String = sim.items[carrying].kind
 		if kind == "PartArm" and not sim.armed: can.append(["use", "Fit"])
-		elif what == "port" and look.plug.is_empty() and kind in ["CableCoil", "Gyre"]: can.append(["use", "Plug"])
 		elif id not in ["", "ring", "phases"] and _spare(id) >= 0: can.append(["use", "Fit"])
 		elif not yard.touching.is_empty(): can.append(["use", "Fix"])
 		if kind == "Flask" and what == "piece": can.append(["use", "Fill"])
 		if what == "line": can.append(["use", "Hold"])
-		can.append(["hands", "Drop"])
+		can.append(["hands", "Plug" if what == "port" and look.plug.is_empty() and kind in PLUGS else "Drop"])
 		if floats.on < 0.0 and not (floats.loose() and floats.pushes()): can.append(["hop", "Throw"])
 		if MillMap.ITEMS[kind][2]: can.append(["stow", "Stow"])
 		if _may_sow(): can.append(["use", "Sow"])
@@ -1738,7 +1742,7 @@ func _offer() -> void:
 	elif what == "plug": can.append(["hands", "Take"])
 	elif what == "port" and not look.plug.is_empty(): can.append(["hands", "Unplug"])
 	elif what == "port":
-		if _has_cable(): can.append(["use", "Plug"])
+		if _has_cable(): can.append(["hands", "Plug"])
 	elif what == "piece":
 		if look.wreck == MillSleds.RUNS and run.rides(): can.append(["hands", "Drag"])
 		can.append(["cut", "Cut"])
@@ -1762,7 +1766,7 @@ func _offer() -> void:
 	if what == "" and holding.is_empty() and floats.crosses() != MillOver.NOT: can.append(["use", "Cross"])
 	if floats.unties() and holding.is_empty() and what != "item": can.append(["stow", "Untie"])
 	if floats.on >= 0.0: can.append(["hop", "Let go"])
-	elif floats.jets.brought != MillJets.NOT and floats.jets.gas > 0.0: can.append(["hop", "Let go"])
+	elif floats.lets_go(): can.append(["hop", "Let go"])
 	elif floats.jets.brought == MillJets.NOT and floats.loose() and not floats.near: can.append(["forward", "Gas %d%%" % ceili(floats.jets.gas / MillJets.FULL * 100.0)])
 	elif floats.near and floats.loose() and not sighting and (carrying < 0 or floats.pushes()): can.append(["hop", "Push"])
 	for c: Array in can: hud.keys.append([settings.controls.named(c[0]), c[1]])

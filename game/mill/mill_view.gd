@@ -49,6 +49,11 @@ var _leaf_solids: Array[AnimatableBody3D] = []
 var _crew_doors: Array[Node3D] = []
 var _crew_solid: StaticBody3D
 var _crew_open := 0.0
+## Is something lying in the way of those doors? They do not shut on it.
+var propped := false
+## How fast they part, and how fast with nothing but hands and a spring to do it.
+const PARTS := 1.1
+const PUSHED := 0.35
 var _probes: Array = []
 var _relight := -1.0
 var _probe := 0
@@ -200,6 +205,8 @@ func _switch(h: Hall, name: String, on: bool) -> bool:
 
 
 ## Bring everything to where the rules have it. `ear` is where the player is.
+## Is a thing this big, standing here, where the doors to the living side would shut?
+static func between(p: Vector3, wide: float) -> bool: return absf(p.z - LOCK - 10.05) < 0.12 + wide and absf(p.x) < 1.4 and p.y > -0.5 and p.y < 3.0
 func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	_clock += dt; _slow -= dt
 	for id: String in MillMap.MACHINES: _switch(hall, "m_" + id, sim.live("lance" if id == "sight" else id) or id == "cell")
@@ -234,9 +241,11 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	_seam.set_shader_parameter("glow", (1.0 if trying else (0.12 if sim.live("drive") else 0.0)) * 3.0); _seam.set_shader_parameter("turn", _seam_turn); _seam.set_shader_parameter("ragged", _ragged)
 	for k in 2: hall.leaves[k].position.x = (-1.0 if k == 1 else 1.0) * sim.open * MillPorch.OPENS; hall.names[k].position.x = (1.0 if k == 0 else -1.0) * (4.1 + sim.open * MillPorch.OPENS); _leaf_solids[k].position.x = (4.0 + sim.open * MillPorch.OPENS) * (1.0 if k == 0 else -1.0)
 	crew.visible = watched or sim.open > 0.0 or (ear.z > 98.0 and (MillPorch.aboard(ear) or ear.distance_to(MillPorch.AT) < 14.0))
-	var near := ([ear] + others).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z - LOCK - 10.0).length() < 4.0) and ((sim.open >= 1.0 and sim.bus()) or sim.flags.has("crewlock"))
-	if near and _crew_open == 0.0: _sound("door", Vector3(0, 1.5, LOCK + 10), 0.8, 1.2, 12.0)
-	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * 1.1); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
+	var near := ([ear] + others).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z - LOCK - 10.0).length() < 4.0) and (sim.open >= 1.0 or sim.flags.has("crewlock")) or propped and _crew_open > 0.0
+	# With no current they still give to whoever leans on them: a door between people and their beds was never let lock itself.
+	var fed := sim.bus()
+	if near and _crew_open == 0.0: _sound("door" if fed else "groan2", Vector3(0, 1.5, LOCK + 10), 0.8 if fed else 0.35, 1.2 if fed else 1.9, 12.0)
+	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * (PARTS if fed else PUSHED)); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
 	(_crew_solid.get_child(0) as CollisionShape3D).disabled = _crew_open > 0.55
 	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0)); carriage.position = head.position
 	_print_ghost(sim)
