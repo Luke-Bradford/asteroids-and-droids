@@ -1,6 +1,6 @@
 extends "res://tests/porch_play.gd"
 ## Plays the way over to the tender and back with real keys, on two legs and on six.
-## AAD_SANDBOX=1 PART=over|load|home|six|switch|lost|rail godot --path game -s tests/dray_play.gd
+## AAD_SANDBOX=1 PART=over|load|home|six|switch|lost|rail|end godot --path game -s tests/dray_play.gd
 
 
 func put(p: Vector3) -> void: g.floats.leave(); await super.put(p)
@@ -91,6 +91,16 @@ func _rail() -> void:
 		await put(at(p)); await idle(0.3); g.yaw = -PI / 2 * signf(p.x); g.pitch = 0.0; key(KEY_W, true); var far := 0.0
 		for n in 4: await tap(KEY_SPACE); await idle(0.9); g.yaw += [0.5, -1.0, 0.5, 0.0][n]; far = maxf(far, absf(g.body.position.x - MillTender.AT.x))
 		key(KEY_W, false); check(far < 2.5, "and not in behind it from %s: %.2f" % [p, far])
+
+
+## Whoever holds on going past the line's end comes up against her side, and the eye keeps off it whichever way she curves.
+func _end() -> void:
+	for hurry: bool in [false, true]:
+		await on_line(156.0); key(KEY_SHIFT, hurry); await face(MillTender.line(161.9)); key(KEY_W, true); var least := 9.0; var t := 0.0
+		while t < 6.0:
+			await idle(0.1); t += 0.1
+			for k in 24: var way := Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * sqrt(1.0 - pow(1.0 - (k + 0.5) / 12.0, 2.0)) + Vector3.UP * (1.0 - (k + 0.5) / 12.0); var q := PhysicsRayQueryParameters3D.create(g.camera.position, g.camera.position + way * 0.5, 1); var h := g.get_world_3d().direct_space_state.intersect_ray(q); if not h.is_empty(): least = minf(least, g.camera.position.distance_to(h.position))
+		key(KEY_W, false); key(KEY_SHIFT, false); check(least > 0.15, "the eye keeps off her side: never nearer than %.2f m, %s" % [least, rel()])
 
 
 ## Letting go, pushing off, throwing, and being lost.
