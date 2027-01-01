@@ -61,6 +61,8 @@ func apply(view: Viewport, env: Environment, sun: Light3D) -> void:
 	sun.shadow_enabled = quality >= 1
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][quality], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][quality])
+	# And of lamps.
+	RenderingServer.positional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][quality])
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, volume)))
 	if DisplayServer.get_name() != "headless":
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED

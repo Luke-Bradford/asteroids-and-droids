@@ -333,7 +333,7 @@ func _shine_back() -> void:
 
 
 func _porch_lamp() -> void:
-	var way := (PORCH_LAMP[1] - PORCH_LAMP[0]).normalized(); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.84, 0.62); l.light_energy = 5.0; l.light_size = 0.1; l.spot_range = 13.0; l.spot_angle = 68.0; l.spot_attenuation = 1.1; l.shadow_enabled = true; l.transform = Transform3D(Basis.looking_at(way, Vector3.RIGHT), PORCH_LAMP[0]); _under.add_child(l)
+	var way := (PORCH_LAMP[1] - PORCH_LAMP[0]).normalized(); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.84, 0.62); l.light_energy = 5.0; l.shadow_blur = Hall.SOFT; l.spot_range = 13.0; l.spot_angle = 68.0; l.spot_attenuation = 1.1; l.shadow_enabled = true; l.transform = Transform3D(Basis.looking_at(way, Vector3.RIGHT), PORCH_LAMP[0]); _under.add_child(l)
 	var glass := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.19, 0.155); glass.mesh = q; var p := StandardMaterial3D.new(); p.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; p.albedo_color = Color(1.0, 0.88, 0.70); p.emission_enabled = true; p.emission = Color(1.0, 0.86, 0.66); p.emission_energy_multiplier = 3.0; glass.material_override = p; glass.transform = Transform3D(Basis.looking_at(-way, Vector3.RIGHT), PORCH_LAMP[0] - way * 0.008); glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _under.add_child(glass)
 
 

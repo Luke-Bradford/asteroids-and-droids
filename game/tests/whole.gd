@@ -160,6 +160,7 @@ func _stop_the_works() -> void: hush()
 func _put_out_the_lights() -> void: turn_off("commons")
 func _keep_still() -> void: ok(s.story.may_come(s), "it may come"); s.story.end(s)
 func _go_outside() -> void: been("rock")
+func _see_how_far_they_got() -> void: s.flags.gap = true
 func _find_a_better_rock() -> void: so(s.cast_off(1), "another rock"); go(900.0, func() -> bool: return s.flags.has("moved"), 0.5)
 func _something_out_there_still_runs() -> void: been("dray")
 ## With her floor off, nothing in her weighs anything.

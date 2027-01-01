@@ -247,7 +247,7 @@ func _machines() -> void:
 	for id: String in MillMap.BAYS + ["printer"]:
 		group = "m_" + id; var eats := id != "printer"
 		if powered:
-			var l := SpotLight3D.new(); l.position = MillMap.place(id, Vector3(0, 5.2, 1.65) if eats else Vector3(0, 3.02, 2.30)); l.light_color = Color(1.0, 0.84, 0.64); l.light_energy = 9.0 if eats else 7.0; l.spot_range = 10.0 if eats else 4.5; l.spot_angle = 52.0 if eats else 64.0; l.spot_attenuation = 0.9; l.spot_angle_attenuation = 1.3; l.light_size = 0.12; l.shadow_enabled = true; l.light_volumetric_fog_energy = 1.0; hang(l); l.look_at(MillMap.place(id, Vector3(0, 0, 5.0) if eats else Vector3(0.2, 0, 3.0)))
+			var l := SpotLight3D.new(); l.position = MillMap.place(id, Vector3(0, 5.2, 1.65) if eats else Vector3(0, 3.02, 2.30)); l.light_color = Color(1.0, 0.84, 0.64); l.light_energy = 9.0 if eats else 7.0; l.spot_range = 10.0 if eats else 4.5; l.spot_angle = 52.0 if eats else 64.0; l.spot_attenuation = 0.9; l.spot_angle_attenuation = 1.3; l.shadow_blur = Hall.SOFT; l.shadow_enabled = true; l.light_volumetric_fog_energy = 1.0; hang(l); l.look_at(MillMap.place(id, Vector3(0, 0, 5.0) if eats else Vector3(0.2, 0, 3.0)))
 			_small(MillMap.place(id, Vector3(2.94, 2.3, 3.5) if eats else Vector3(1.52, 2.1, 2.7)), Color(1.0, 0.84, 0.64), 0.35, 2.2); (get_child(-1) as OmniLight3D).light_specular = 0.0
 			# What a lamp as long as an arm throws on the frame round itself, which one point cannot.
 			for x: float in ([-0.55, 0.55] if eats else [-0.45, 0.45]): _small(MillMap.place(id, Vector3(x, 5.0, 2.25) if eats else Vector3(x, 2.95, 2.50)), Color(1.0, 0.84, 0.64), 0.7 if eats else 0.3, 2.6 if eats else 1.6); (get_child(-1) as OmniLight3D).light_specular = 0.0
@@ -364,7 +364,7 @@ func _lights() -> void:
 	# The stair has a lamp of its own.
 	group = "balcony"; put("LampArm", Vector3(-14.0, LEVEL + 3.6, 2.4))
 	if powered:
-		var l := SpotLight3D.new(); l.position = Vector3(-13.4, LEVEL + 3.4, 2.4); l.spot_angle = 62; l.spot_range = 17; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.88, 0.70); l.light_energy = 11.0; l.shadow_enabled = true; l.light_size = 0.2; hang(l); l.look_at(Vector3(-13.6, 3.0, 9.6)); _small(Vector3(-9.6, LEVEL + 2.9, 3.7), Color(1.0, 0.88, 0.70), 3.2, 9.0)
+		var l := SpotLight3D.new(); l.position = Vector3(-13.4, LEVEL + 3.4, 2.4); l.spot_angle = 62; l.spot_range = 17; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.88, 0.70); l.light_energy = 11.0; l.shadow_enabled = true; l.shadow_blur = Hall.SOFT; hang(l); l.look_at(Vector3(-13.6, 3.0, 9.6)); _small(Vector3(-9.6, LEVEL + 2.9, 3.7), Color(1.0, 0.88, 0.70), 3.2, 9.0)
 	group = ""
 
 

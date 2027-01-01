@@ -241,7 +241,7 @@ func _dress() -> void:
 	var down := SpotLight3D.new(); down.position = LAMP; down.rotation_degrees.x = -90; down.spot_angle = 44; down.spot_angle_attenuation = 0.6; down.spot_range = 5.0; down.light_energy = 2.8
 	var round := OmniLight3D.new(); round.position = LAMP + Vector3(0, 0.02, 0); round.light_energy = 2.2; round.omni_range = 15.0; round.omni_attenuation = 1.0; round.light_specular = 0.35
 	var over := SpotLight3D.new(); _lamps.add_child(over); over.position = CLIP; over.look_at_from_position(CLIP, WRITES, Vector3.UP); over.spot_angle = 62; over.spot_angle_attenuation = 0.8; over.spot_range = 5.0; over.light_energy = 1.6
-	for l: Light3D in [down, round, over]: l.light_color = WARM; l.shadow_enabled = true; l.light_size = 0.10; l.shadow_bias = 0.03; if l.get_parent() == null: _lamps.add_child(l)
+	for l: Light3D in [down, round, over]: l.light_color = WARM; l.shadow_enabled = true; l.shadow_blur = Hall.SOFT; l.shadow_bias = 0.03; if l.get_parent() == null: _lamps.add_child(l)
 	for l: Node in _lamps.get_children(): if l is Light3D: (l as Light3D).shadow_caster_mask &= ~SHUTS
 	game.sun.light_cull_mask &= ~MillGateRoom.UNSUNNED
 

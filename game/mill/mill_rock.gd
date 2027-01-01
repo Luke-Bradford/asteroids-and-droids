@@ -442,7 +442,7 @@ func _show_ship(eye: Vector3) -> void:
 ## Lamps somebody left burning along the deck on cells of their own, and the floods up the hull, those that still burn.
 func _lights() -> void:
 	for r: Array in [[Vector3(26.4, 0, 15.6), Vector3(23.0, 0.6, 20.6), 10.0, 46.0], [Vector3(26.6, 0, 37.4), Vector3(22.2, 4.6, 44.0), 12.0, 40.0], [Vector3(26.2, 0, 53.4), Vector3(22.4, 1.6, 48.4), 7.0, 46.0]]:
-		var at: Vector3 = r[0]; var to: Vector3 = r[1]; var yaw := rad_to_deg(atan2(to.x - at.x, to.z - at.z)); _set_out("Rig", at, yaw, true); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.86, 0.66); l.light_energy = r[2]; l.spot_range = 22.0; l.spot_angle = r[3]; l.spot_attenuation = 1.0; l.spot_angle_attenuation = 1.2; l.light_size = 0.1; l.shadow_enabled = true; l.shadow_normal_bias = 3.0; l.light_volumetric_fog_energy = 0.8
+		var at: Vector3 = r[0]; var to: Vector3 = r[1]; var yaw := rad_to_deg(atan2(to.x - at.x, to.z - at.z)); _set_out("Rig", at, yaw, true); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.86, 0.66); l.light_energy = r[2]; l.spot_range = 22.0; l.spot_angle = r[3]; l.spot_attenuation = 1.0; l.spot_angle_attenuation = 1.2; l.shadow_blur = Hall.SOFT; l.shadow_enabled = true; l.shadow_normal_bias = 3.0; l.light_volumetric_fog_energy = 0.8
 		add_child(l); l.look_at_from_position(at + Vector3(0, 1.7, 0) + (to - at).normalized() * 0.5, to); _flicker.append(l)
 	_wash(Vector3(26.6, 0.4, 11.0), Vector3(22.5, 13.0, 19.0), Color(1.0, 0.80, 0.58), 16.0, 34.0, 50.0, 0.6); _wash(Vector3(26.8, 0.4, 55.0), Vector3(22.4, 15.0, 50.0), Color(0.72, 0.86, 1.0), 14.0, 38.0, 50.0, 0.6); _wash(Vector3(27.4, 17.0, 33.0), Vector3(23.6, 2.0, 30.0), Color(0.80, 0.90, 1.0), 16.0, 30.0, 50.0, 0.6)
 	# Over the crew's lock two burn yet, on a cell of their own: from the port they are one speck, a long way along.
@@ -451,7 +451,7 @@ func _lights() -> void:
 
 
 func _wash(at: Vector3, to: Vector3, col: Color, energy: float, reach: float, wide: float, fog: float) -> void:
-	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_angle = wide; l.spot_attenuation = 0.8; l.light_size = 0.15; l.shadow_enabled = true; l.light_volumetric_fog_energy = fog; _outside.add_child(l)
+	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_angle = wide; l.spot_attenuation = 0.8; l.shadow_blur = Hall.SOFT; l.shadow_enabled = true; l.light_volumetric_fog_energy = fog; _outside.add_child(l)
 	# In the shadow of a cold lamp only the warm ones are left, and it would look like a brown stain.
 	# But so thin a shadow lets light through her side as well: it may fall on nothing but what is out of doors.
 	if col.b > col.r: l.shadow_opacity = 0.45; l.light_cull_mask = SHADE

@@ -227,6 +227,8 @@ func _of(name: String) -> Dictionary:
 	return groups[name]
 
 
+## How soft the edge of a lamp's shadow is. Never by light_size: with that the engine draws what stands close before a wall with teeth like a saw.
+const SOFT := 2.0
 func hang(l: Light3D) -> void:
 	add_child(l)
 	if group != "": _of(group).lights.append(l)

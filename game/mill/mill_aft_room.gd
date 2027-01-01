@@ -214,7 +214,7 @@ func _solids() -> void:
 ## The plant makes a little current of its own, and one lamp over it has burned on that ever since.
 func _lit() -> void:
 	var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(1.08, 0.008, 0.066); m.mesh = x; m.material_override = Hall.lamp("bulb"); m.position = STANDS + Vector3(2.2, 2.612, 0.20); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
-	var l := OmniLight3D.new(); l.light_color = GLOW; l.light_energy = 1.7; l.omni_range = 9.0; l.omni_attenuation = 1.2; l.position = m.position + Vector3(0, -0.12, 0.25); l.light_size = 0.30; l.light_specular = 0.0; l.shadow_enabled = room.game.settings.quality > 0; add_child(l)
+	var l := OmniLight3D.new(); l.light_color = GLOW; l.light_energy = 1.7; l.omni_range = 9.0; l.omni_attenuation = 1.2; l.position = m.position + Vector3(0, -0.12, 0.25); l.shadow_blur = Hall.SOFT; l.light_specular = 0.0; l.shadow_enabled = room.game.settings.quality > 0; add_child(l)
 	# It is a long tube, so its shadows are soft. But a light with a size is seen in a pane as a ball of fire: what shines in metal and glass comes from a second, of none.
 	var sheen := OmniLight3D.new(); sheen.light_color = GLOW; sheen.light_energy = l.light_energy * 0.05; sheen.light_specular = 10.0; sheen.omni_range = 5.0; sheen.omni_attenuation = l.omni_attenuation; sheen.position = l.position; add_child(sheen)
 

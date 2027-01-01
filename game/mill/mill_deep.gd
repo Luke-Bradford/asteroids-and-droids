@@ -56,7 +56,7 @@ func setup(g: MillGame) -> void:
 	_lit.position = MillWheels.AT; add_child(_lit); _room.light_up(_lit, AABB(Vector3(-7.4, -0.8, -10.1), Vector3(14.8, 9.7, 20.2)), MillWheels.AT); _lights()
 	for k in 3:
 		var at := MillWheels.PITS[k]; hall.group = GROUP; var lid := _put("PitLid", at); MillSolid.like(lid); hall.group = ""; hall.filth = 0.0; _wheels.append(_put("GreatWheel", at, 0.0, true)); hall.filth = 0.45
-		var l := SpotLight3D.new(); l.position = at + Vector3(0, -1.35, 0); l.rotation_degrees.x = 90; l.spot_angle = 68; l.spot_range = 2.4; l.spot_attenuation = 1.2; l.light_color = Color(0.72, 0.88, 1.0); l.light_energy = 0.0; l.shadow_enabled = true; l.shadow_bias = 0.03; l.light_size = 0.02; l.shadow_blur = 2.5; l.visible = false; add_child(l); _glows.append(l)
+		var l := SpotLight3D.new(); l.position = at + Vector3(0, -1.35, 0); l.rotation_degrees.x = 90; l.spot_angle = 68; l.spot_range = 2.4; l.spot_attenuation = 1.2; l.light_color = Color(0.72, 0.88, 1.0); l.light_energy = 0.0; l.shadow_enabled = true; l.shadow_bias = 0.03; l.shadow_blur = 2.5; l.visible = false; add_child(l); _glows.append(l)
 		# And one over it, under the lid, by which it is seen to turn.
 		var o := OmniLight3D.new(); o.position = Vector3(0, 0, -1.5); o.light_color = l.light_color; o.omni_range = 3.2; o.light_specular = 0.6; o.light_energy = 2.2; l.add_child(o)
 		var p := AudioStreamPlayer3D.new(); p.bus = "Hall"; p.stream = g.air._loop("wheel"); p.position = at + Vector3(0, 0.8, 0); p.unit_size = 5.0; p.max_distance = 60.0; p.volume_db = -80; add_child(p); p.play(k * 1.7); _songs.append(p)

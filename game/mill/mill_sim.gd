@@ -908,7 +908,8 @@ func aim() -> Array[String]:
 	if not flags.has("commons"): return ["See who lived here", "It is dark in there too."]
 	var told := story.aim(self); if not told.is_empty(): return told
 	if not flags.has("hauler"): return ["Something is alive under the wreck", "Nothing may lie on it."]
-	if not flags.has("rock"): return ["Go outside", "The crew went out along the hull by a round door in the wall."]
+	if not flags.has("rock"): return ["Go outside", "One tag by the last door was never turned. Whoever it was went out by the crew's own lock."]
+	if not flags.has("gap") and not flags.has("moved"): return ["See how far they got", "The deck goes a long way along the hull."]
 	if not flags.has("moved"): return ["Find a better rock", "The lance has eyes, and there are others out there."]
 	if voyage.going() and fire.lit: return ["Sleep", "It is %s to %s, and nothing here needs a hand." % [MillSleep.days_of(voyage.left()), MillVoyage.NAMES[voyage.bound]]]
 	if flags.has("lit") and not fire.lit: return ["Light the long fire again", "It went out, as they do."]
