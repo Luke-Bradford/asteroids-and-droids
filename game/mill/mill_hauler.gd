@@ -5,7 +5,7 @@ extends Node3D
 ## What is too big for the bed it carries there in its arms. It keeps to the aisles and waits for anyone standing in them.
 
 ## Steel fixed across its way.
-signal barred
+signal barred(by: int)
 
 const NODES: Array[Vector3] = [Vector3(-9.6, 0, 13.6), Vector3(-9.6, 0, 21.0), Vector3(-10.4, 0, 28.0), Vector3(-10.4, 0, 76.0), Vector3(-9.6, 0, 30.0), Vector3(-10.4, 0, 38.0), Vector3(-10.2, 0, 50.0), Vector3(-9.8, 0, 60.0), Vector3(-9.8, 0, 72.0), Vector3(-9.6, 0, 84.0), Vector3(-3.0, 0, 90.6), Vector3(7.0, 0, 90.6), Vector3(0.0, 0, 14.6), Vector3(8.0, 0, 15.0), Vector3(14.0, 0, 20.0), Vector3(14.6, 0, 29.0), Vector3(13.8, 0, 39.0), Vector3(-1.0, 0, 41.6)]
 const LINKS: Array = [[0, 1], [4, 2], [3, 8], [3, 9], [1, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [0, 12], [12, 13], [13, 14], [14, 15], [15, 16], [5, 17], [1, 2]]
@@ -77,6 +77,9 @@ var _slid := 0.0
 var _fast := 0.0
 var _look := 0.0
 var _shut := false
+## The steel across its way, or -1, and the last it has spoken of: it says so once.
+var shut_by := -1
+var _spoke := -1
 var _shut_for := 0.0
 var _leave := {}
 ## It is another machine that says what it does, and where it is to be next.
@@ -154,7 +157,8 @@ func follow(things: Dictionary, bays: Array[MillReclaim], sim: MillSim, carrying
 		"fetch":
 			var i: MillItem = things.get(_goal)
 			if i == null or i.freeze or i.carried: state = "idle"; return
-			if _shut_for > 6.0: _leave[_goal] = _clock + 60.0; state = "idle"; barred.emit(); return
+			if _shut_for > 6.0: _leave[_goal] = _clock + 60.0; state = "idle"; if shut_by != _spoke: _spoke = shut_by; barred.emit(shut_by)
+			if _shut_for > 6.0: return
 			if _path.size() == 1: _path[0] = Vector3(i.position.x, 0, i.position.z)
 			if _drive(player, dt, 1.9 if _path.size() == 1 else 0.6): load_id = _goal; i.stand(i.transform); _grasp(i); _slot = _room_for(i); _toss = 0.0; state = "load"
 		"load":
@@ -272,7 +276,8 @@ func _feel_ahead(dt: float) -> void:
 	_look -= dt; _shut_for = _shut_for + dt if _shut else 0.0
 	if _look > 0.0 or not awake: return
 	_look = 0.3; var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = Vector3(1.7, 0.95, 1.1); q.shape = b; q.transform = global_transform * Transform3D(Basis(), Vector3(0, 1.1, -2.1)); q.collision_mask = 2
-	_shut = get_world_3d().direct_space_state.intersect_shape(q, 12).any(func(h: Dictionary) -> bool: return h.collider is MillLength and h.collider.held)
+	var found := get_world_3d().direct_space_state.intersect_shape(q, 12).filter(func(h: Dictionary) -> bool: return h.collider is MillLength and h.collider.held)
+	_shut = not found.is_empty(); shut_by = (found[0].collider as MillLength).id if _shut else -1
 
 
 func _blocked(player: Vector3, way: Vector3) -> bool: var d := player - position; return absf(d.y) < 1.8 and d.length() < 3.2 and Vector2(d.x, d.z).normalized().dot(Vector2(way.x, way.z)) > 0.45

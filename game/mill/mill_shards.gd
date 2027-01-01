@@ -10,8 +10,8 @@ const MOST := 42
 const THICK := 0.007
 const GLOWS := 3.2
 const HOT := 7.0
-## A piece of a thing is a solid of its own, but it gets in nobody's way.
-const LAYER := 8
+## How fast the top of each goes outward, so that none is left standing on its edge.
+const TOPPLES := 1.6
 
 var _jobs := {}
 var _lying: Array[Dictionary] = []
@@ -51,10 +51,13 @@ func burst(t: MillItem) -> void:
 		for s: Array in p.skins: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s[1]); m.surface_set_material(m.get_surface_count() - 1, job.paints[s[0]] if s[0] >= 0 else hot if s[0] == -2 else _inside())
 		var r := RigidBody3D.new(); var see := MeshInstance3D.new(); see.mesh = m; see.position = -p.middle; see.layers = t.model.layers; see.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; r.add_child(see)
 		if which != null: see.set_instance_shader_parameter("which", which)
-		var c := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = (p.size as Vector3 * 0.86).max(Vector3.ONE * 0.02); c.shape = box; r.add_child(c)
-		r.collision_layer = LAYER; r.collision_mask = 1 | LAYER; r.mass = clampf(t.mass / PARTS, 0.5, 12.0); r.gravity_scale = t.gravity_scale; r.linear_damp = 0.2; r.angular_damp = 0.8; add_child(r)
-		r.global_transform = t.model.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, p.middle); var out := (r.global_position - heart).normalized()
-		r.linear_velocity = t.linear_velocity + out * randf_range(0.5, 1.1) + Vector3(0, 0.5, 0) * t.gravity_scale; r.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 2.2
+		var c := CollisionShape3D.new(); var hull := ConvexPolygonShape3D.new(); hull.points = p.hull; c.shape = hull; r.add_child(c)
+		# Each falls for itself. Pieces that could lean on one another stood as they were cut, like a house of cards, with what had been inside
+		# hanging among them.
+		r.collision_layer = 0; r.collision_mask = 1; r.mass = clampf(t.mass / PARTS, 0.5, 12.0); r.gravity_scale = t.gravity_scale; r.linear_damp = 0.2; r.angular_damp = 0.8; r.continuous_cd = true; add_child(r)
+		r.global_transform = t.model.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, p.middle); if t.gravity_scale > 0.0: r.global_position.y += 0.04
+		var out := (r.global_position - heart).normalized(); if t.gravity_scale > 0.0: out.y = maxf(out.y, 0.0)  # not down, into what it stood on
+		r.linear_velocity = t.linear_velocity + out * randf_range(0.5, 1.1) + Vector3(0, 0.5, 0) * t.gravity_scale; r.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 2.2 + Vector3.UP.cross(out) * TOPPLES
 		_lying.append({"node": r, "left": LIES + randf() * 4.0, "see": see})
 	create_tween().tween_property(hot, "emission_energy_multiplier", 0.0, GLOWS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	while _lying.size() > MOST: (_lying.pop_front().node as Node).queue_free()
@@ -124,7 +127,12 @@ static func _measure(from: Array, p: Dictionary) -> void:
 ## Everything of a part on one side of a plane, and everything on the other. What crosses it is cut in two, and the cut is remembered.
 static func _split(from: Array, p: Dictionary, by: Plane) -> Array[Dictionary]:
 	var over := {"at": [], "cuts": PackedVector3Array()}; var under := {"at": [], "cuts": PackedVector3Array()}; var some := [0, 0]
-	for i in range(0, (p.cuts as PackedVector3Array).size(), 3): var c: PackedVector3Array = p.cuts; (over if by.is_point_over((c[i] + c[i + 1]) * 0.5) else under).cuts.append_array([c[i], c[i + 1], c[i + 2]])
+	# An edge left by an earlier cut is parted by this one too, or a strip of it stands out of the piece that kept it.
+	var edges: PackedVector3Array = p.cuts
+	for i in range(0, edges.size(), 3):
+		var here := by.distance_to(edges[i]); var there := by.distance_to(edges[i + 1]); var near := over if here >= 0.0 else under
+		if (here >= 0.0) == (there >= 0.0): near.cuts.append_array([edges[i], edges[i + 1], edges[i + 2]]); continue
+		var on := edges[i].lerp(edges[i + 1], here / (here - there)); near.cuts.append_array([edges[i], on, edges[i + 2]]); (under if here >= 0.0 else over).cuts.append_array([on, edges[i + 1], edges[i + 2]])
 	for k in from.size():
 		var a: Array = from[k]; var at: PackedInt32Array = p.at[k]; var up := PackedInt32Array(); var down := PackedInt32Array()
 		for i in range(0, at.size(), 3):
@@ -172,4 +180,18 @@ static func _made(from: Array, p: Dictionary) -> Dictionary:
 		var a := c[i]; var b := c[i + 1]; var inward := -c[i + 2] * THICK; var n := (b - a).cross(inward).normalized(); if n == Vector3.ZERO: continue
 		for v: Vector3 in [a, b, b + inward, a, b + inward, a + inward]: rim.append(v); rim_n.append(n)
 	if not rim.is_empty(): var hot := []; hot.resize(Mesh.ARRAY_MAX); hot[Mesh.ARRAY_VERTEX] = rim; hot[Mesh.ARRAY_NORMAL] = rim_n; skins.append([-2, hot])
-	return {"skins": skins, "middle": (p.room as AABB).get_center(), "size": (p.room as AABB).size}
+	return {"skins": skins, "middle": (p.room as AABB).get_center(), "size": (p.room as AABB).size, "hull": _hull(from, p)}
+
+
+## The outermost of its corners each way, about its middle: its solid, as near as it need be.
+static func _hull(from: Array, p: Dictionary) -> PackedVector3Array:
+	var ways: Array[Vector3] = []
+	for x in range(-2, 3): for y in range(-2, 3): for z in range(-2, 3): if maxi(maxi(absi(x), absi(y)), absi(z)) == 2: ways.append(Vector3(x, y, z).normalized())
+	var far: Array[float] = []; far.resize(ways.size()); far.fill(-INF); var out := PackedVector3Array(); out.resize(ways.size()); var middle := (p.room as AABB).get_center()
+	for k in from.size():
+		var v: PackedVector3Array = from[k][Mesh.ARRAY_VERTEX]; var seen := {}
+		for i: int in p.at[k]:
+			if seen.has(i): continue
+			seen[i] = true; var q := v[i] - middle
+			for w in ways.size(): var d := q.dot(ways[w]); if d > far[w]: far[w] = d; out[w] = q
+	return out

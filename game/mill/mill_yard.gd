@@ -152,6 +152,22 @@ func _over_hauler(dt: float) -> void:
 	if _clear > 1.0: sim.flags.hauler = true; game.free_hauler()
 
 
+## What a steel is called in the middle of a sentence: by the heaviest part of it.
+func named(id: int) -> String:
+	if not sim.items.has(id) or not sim.items[id].has("steel"): return "thing"
+	var best := ""; var most := -1.0
+	for p: Dictionary in sim.items[id].steel.parts: var kg: float = MillSteel.SHAPES[p.p][0] * p.l; if kg > most: most = kg; best = MillSteel.NAMES.get(p.p, "thing")
+	return best.to_lower()
+
+
+## Why H-4 stays down: the worst of what is over it, and whether that hangs, is held or only lies there.
+func keeps_down() -> String:
+	var all := weighs_on_hauler(); if all.is_empty(): return "It is getting up."
+	all.sort_custom(func(a: MillItem, b: MillItem) -> bool: return a.mass > b.mass); var t := all[0] as MillLength; var more := "" if all.size() == 1 else " And %d more." % (all.size() - 1)
+	if t == null: return "It cannot get up. There is something on it still." + more
+	return ("It cannot get up. The %s on the crane's chain hangs too low over it." if t.on_winch() else "It cannot get up. A %s is fixed across it." if t.pinned() else "It cannot get up. A %s lies over it.") % named(t.id) + more
+
+
 ## Everything lying in the space H-4 needs to get up.
 func weighs_on_hauler() -> Array[MillItem]:
 	var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = KEEP; q.shape = b; q.transform = game.hauler.global_transform * Transform3D(Basis.IDENTITY, KEEP_AT); q.collision_mask = 2; var out: Array[MillItem] = []

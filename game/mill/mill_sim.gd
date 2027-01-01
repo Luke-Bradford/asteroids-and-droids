@@ -185,6 +185,8 @@ func saw(n: int, at: Vector3, dt: float) -> Array[int]:
 	if went: for q: Dictionary in s.parts: if q.p == p.p: q.full = false
 	items[n].where = "gone"; var tore := false
 	for m in MillSteel.cut(s, k, x):
+		# The last stub of a thing does not stay standing on its weld, in the air or on one corner: it comes away with the cut.
+		if MillSteel.weigh(m.steel) < MillSteel.STUB and m.steel.pins.all(func(q: Dictionary) -> bool: return q.to == "hull"): m.steel.pins.clear()
 		var i := add("Steel", items[n].at + turn * m.shift); items[i].turn = turn; items[i].steel = m.steel; made.append(i)
 		for q: Dictionary in m.steel.parts: if m.tore and q.p == "lead": tore = tore or q.full; q.full = false
 	_say("sawn", {"item": n, "made": made, "at": here}); _spring(n, made)
@@ -883,12 +885,12 @@ func first_night() -> bool: return gives("pilot") == 0.0 and not flags.has("grou
 
 func aim() -> Array[String]:
 	if not flags.has("balcony") and (me.at as Vector3).y < UP_THERE:
-		if gives("pilot") == 0.0: return ["Start the generator", "It is the pillar by you, and has nothing to live on."]
+		if gives("pilot") == 0.0: return ["Start the generator", "It is the pillar by you. It has burned all it had, and what it burns comes in orange bottles."]
 		return ["Light the balcony", "Up the stair. What feeds its lamps has come out of its socket."]
 	if not flags.has("balcony"): return ["Get some light", "One thing up here is still warm. Something used to be joined to it."]
 	if gives("pilot") == 0.0 and not flags.has("ground"):
 		if tripped: return ["Start the generator", "It was asked for more than it had."]
-		return ["Start the generator", "It is a pillar on the floor below, and has nothing to live on."]
+		return ["Start the generator", "It is a pillar on the floor below. It has burned all it had, and what it burns comes in orange bottles."]
 	if not flags.has("ground"): return ["Feed the ship", "Its mouths are in the wall. They want power, and then anything at all."]
 	if not flags.has("hall"):
 		if lacks("hall") == "": return ["Light the hall", "Its panel is whole again. " + ("It is switched off." if live("hall") else "No power comes to it.")]
@@ -900,7 +902,7 @@ func aim() -> Array[String]:
 		if tripped: return ["Start Mill 1", "The generator was asked for more than it had."]
 		if on.drive: return ["Start Mill 1", "It is coming round." if phase() > 0 else "That is the wrong way."]
 		var n := net_of("drive"); if faults().is_empty() and n.asked + MillMap.MACHINES.drive.draws > n.supply * MillPower.STRETCH: return ["Start Mill 1", "There is less than it asks for. Something else must sleep."]
-		return ["Start Mill 1", "Nothing ails it now." if faults().is_empty() else "Its drive has a screen, and the screen knows what ails it."]
+		return ["Start Mill 1", "Nothing ails it now." if faults().is_empty() else "Its drive has a screen, and the screen knows what ails it." if live("drive") else "Its drive has a screen that knows what ails it. No power comes to it."]
 	if not flags.has("fed"): return ["Let the ship eat", _hungry()]
 	if not flags.has("open"): return ["Open the far door", ("There is a wheel to it on the crew's side." if flags.has("crewlock") else "It wants power, and nothing on its track. The crew had another way round.") if open <= 0.0 else "It has not moved in a hundred years."]
 	if not flags.has("commons"): return ["See who lived here", "It is dark in there too."]

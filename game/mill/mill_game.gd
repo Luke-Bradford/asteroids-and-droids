@@ -123,6 +123,8 @@ var winding := -1
 ## How fast a grip slides, of the four it can come out.
 const SLIDES := 1.5
 var _slack := 0.0
+## How long one has been pulling at a cable that gives no more.
+var _pulls := 0.0
 var _billets: Array[Dictionary] = []
 var _clock := 0.0
 var _saved := 0.0
@@ -191,7 +193,7 @@ func _ready() -> void:
 	add_child(air); add_child(shards); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.strides = true; climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = LAMP_EDGE; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.rotation_degrees.x = LAMP_DIPS; lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.setup()
 	view.windows.held.connect(func() -> void: hud.tell("Both frosts hold. The magnets under the drum are cold.", "good"); air.at("breaker", MillMap.MACHINES.coolant.at + Vector3(0, 1.4, 0), 0.7, 0.7); air.at("good", camera.position, 0.5))
-	add_child(cabin); cabin.setup(self); add_child(first_sight); first_sight.setup(self); hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(ahead); ahead.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
+	add_child(cabin); cabin.setup(self); add_child(first_sight); first_sight.setup(self); hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func(by: int) -> void: hud.tell("H-4 cannot get by. A %s is fixed across its way." % yard.named(by), "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(ahead); ahead.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.widened.connect(open_widely); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
 	if sandbox or aboard: menu.close(); _resume()
@@ -704,7 +706,7 @@ func _stow() -> void:
 	var id: int = carrying if carrying >= 0 else (look.item if look.get("what", "") == "item" else -1)
 	if id < 0:
 		if _out_of_reach(): hud.tell("Too far to reach."); return
-		var t := sim.tray(); if not t.is_empty(): _bring(t.back())
+		# It only ever puts away. What took the last thing off one's back as well did so whenever the aim at something was a hand's breadth out.
 		return
 	if sim.items[id].where not in ["world", "tray_out"]: return
 	var why := ask("stow", [id])
@@ -870,7 +872,11 @@ func use() -> void:
 		if not holding.is_empty(): _plug_in(); return
 		if carrying >= 0 and yard.fix(): return
 		if carrying >= 0 and sim.items[carrying].kind == "CableCoil" and (look.plug as Array).is_empty(): _uncoil(); return
-		if carrying >= 0 and sim.items[carrying].kind == "Gyre": var n := carrying; var no := ask("dock", [n, look.machine, look.port]); (hud.tell(no, "warn") if no != "" else let_go()); if no == "": _stand(n)
+		if carrying >= 0 and sim.items[carrying].kind == "Gyre":
+			var n := carrying; var no := ask("dock", [n, look.machine, look.port])
+			if no != "": hud.tell(no, "warn")
+			else: let_go(); _stand(n)
+			return
 		if carrying < 0 and look.plug.is_empty():
 			for n in sim.tray(): if sim.items[n].kind == "CableCoil": _bring(n); _uncoil(); return
 			hud.tell("You have no cable. Coils are lying about, and the printer makes more."); return
@@ -910,11 +916,12 @@ func use() -> void:
 	if look.what == "valve": _take_grip(look.valve); return
 	arms.gesture("use", look.where)
 	if id == "hauler":
-		if hauler.awake:
+		if hauler.awake and not hauler.resting and hauler.shut_by >= 0: hud.tell("It cannot get by. A %s is fixed across its way." % yard.named(hauler.shut_by), "warn"); air.at("servo", hauler.position, 0.4, 0.5)
+		elif hauler.awake:
 			hud.tell("H-4 goes back to work." if hauler.resting else "H-4 stands down."); if follows(): net.ask("rest", [])
 			else: hauler.resting = not hauler.resting
 			air.at("servo", hauler.position, 0.7, 0.7)
-		else: hud.tell("It cannot get up under that.", "warn"); air.at("servo", hauler.position, 0.4, 0.5)
+		else: hud.tell(yard.keeps_down(), "warn"); air.at("servo", hauler.position, 0.4, 0.5)
 	elif id == "printer": _open_list()
 	elif id == MillHeart.ID: _open_casts()
 	elif id == "sight": _sight(true)
@@ -1131,6 +1138,8 @@ func _walk(dt: float) -> void:
 			var back := r.pull(holding[1]); back.y = 0.0; back = back.normalized(); var out := -flat.dot(back)
 			if out > 0.0: flat += back * out
 			flat += back * minf(over * 14.0, 2.5)
+			_pulls = _pulls + dt if out > 0.0 else 0.0
+			if not straight and _pulls > 0.6 and _tells <= 0.0: _tells = 6.0; hud.tell("The cable is caught on something, or too short to go round it.")
 			if straight and _tells <= 0.0: _tells = 6.0; hud.tell("That is all of this cable. Another can go on from a free socket on whatever it reaches.")
 	flat += _tipping() * 2.6 * dt; _tells -= dt; body.velocity = Vector3(flat.x, body.velocity.y - (MillFloat.GRIPS_AT if floats.footed else 9.8 * rock.pull(body.position) * sleeves.bears_up()) * dt if not body.is_on_floor() or sleeves.bears_up() < 0.0 else maxf(body.velocity.y, 0.0), flat.z); if sleeves.bears_up() < 0.0: body.velocity.y = minf(body.velocity.y, MillSleeves.LIFTS)
 	var before := body.position; body.move_and_slide()
@@ -1609,6 +1618,7 @@ func _news() -> void:
 			"missed": hud.tell("It went by me. I have it marked. It is a day away.", "warn")
 			"pot_home": hud.tell("I have it. Four tonnes, and still cold.", "good")
 			"undock": air.at("click", at, 0.9, 0.5)
+			"still": hud.tell("A flywheel has run down. It fills again in any socket with power to spare.", "warn")
 			"spent": hud.tell("A canister is spent. It still gives half.", "warn")
 			"clear": hud.tell("That is out of the way.", "good")
 			"backwards": hud.tell("The mill turned the wrong way and shut itself off. Swap any two of the phase leads.", "warn"); air.at("breaker", Vector3(8, 1, 43), 1.0, 0.6, 40.0); air.tremor = 0.6

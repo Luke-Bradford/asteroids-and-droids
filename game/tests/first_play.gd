@@ -14,6 +14,7 @@ func _initialize() -> void:
 	if part in ["", "cabin"]: await _cabin()
 	if part in ["", "words"]: await _words_for_it()
 	if part in ["", "body"]: await _body()
+	if part in ["", "hangs"]: await _hangs()
 	if part in ["", "shrug"]: await _shrug()
 	if part in ["", "shelf"]: await _shelf()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
@@ -124,6 +125,30 @@ func _shrug() -> void:
 	var at := g.hauler.position; var heavy := g.sim.add("JunkMotor", at + Vector3(0, 1.9, -0.6)); g._embody(heavy); var t: MillItem = g.things[heavy]; t.mass = 90.0; await idle(2.0)
 	await idle(1.5); check(not g.sim.flags.has("hauler") and g.yard.weighs_on_hauler().size() == 1, "90 kg holds it")
 	t.mass = 33.0; check(await until(func() -> bool: return g.sim.flags.has("hauler"), 3.0), "33 kg does not"); await idle(4.0); check(g.hauler.awake, "it is up"); var far := t.position.distance_to(at); check(t.position.y < 2.6 and t.position.y > -0.3 and far < 7.0, "and that fell off it: %.1f m, %s" % [far, t.position.snapped(Vector3.ONE * 0.1)])
+
+
+## Nothing that is cut stays hanging in the air: not the pieces of a locker and what was in it, and not the last stub of a girder.
+func _hangs() -> void:
+	var s := g.sim; _lit(); await idle(0.5)
+	for kind: String in ["Lockers", "JunkRack", "JunkCase"]:
+		var n := s.add(kind, Vector3(6.5, 1.1, 66.0)); g._embody(n); await idle(1.0); var t: MillItem = g.things[n]; var had := g.things.size(); g.shards.burst(t); var tall := 0.0; for l: Dictionary in g.shards._lying: tall = maxf(tall, _top(l))
+		s.take_apart(n) if s.has_method("take_apart") else null; (t as Node3D).position.x += 9.0; await idle(2.2); var up: Array = g.shards._lying.map(func(l: Dictionary) -> float: return _top(l)); var low: Array = g.shards._lying.map(func(l: Dictionary) -> float: return _low(l))
+		print("   ", g.shards._lying.map(func(l: Dictionary) -> Array: return [snappedf(_low(l), 0.01), snappedf(_top(l), 0.01), (l.node as RigidBody3D).position.snapped(Vector3.ONE * 0.1)]))
+		check(up.max() < maxf(tall * 0.75, 0.62), "%s comes down: %.2f m high, was %.2f" % [kind, up.max(), tall]); check(low.max() < 0.12 and low.min() > -0.10, "every piece lies on the deck, none over it or in it: %.2f to %.2f" % [low.min(), low.max()])
+		for l: Dictionary in g.shards._lying: l.left = 0.1
+		await idle(0.4)
+	# A girder let into the deck, cut low: what is left of it there is an end, and lies down.
+	var b := s.add("Steel", Vector3(6.0, 1.6, 66.0)); s.items[b].turn = Quaternion(Vector3.BACK, 1.1); s.items[b].steel = MillSteel.whole([MillSteel.part("girder", 3.4)], [], MillSteel.weld(Vector3(-1.65, 0, 0), Vector3.RIGHT)); g._embody(b); await idle(0.5); check((g.things[b] as MillLength).pinned(), "it stands")
+	var made: Array[int] = []; for k in 400: if made.is_empty(): made = s.saw(b, Vector3(-1.1, 0, 0), 0.1)
+	check(made.size() == 2, "cut"); await idle(2.5)
+	for i in made: if s.items[i].where == "world": check(not (g.things[i] as MillLength).pinned() and g.things[i].position.y < 0.7, "%.0f kg lies down: %s" % [g.things[i].mass, g.things[i].position.snapped(Vector3.ONE * 0.1)])
+
+
+func _top(l: Dictionary) -> float: var see: MeshInstance3D = l.see; return (see.global_transform * see.mesh.get_aabb()).end.y
+func _low(l: Dictionary) -> float:
+	var see: MeshInstance3D = l.see; var least := INF
+	for k in see.mesh.get_surface_count(): for v: Vector3 in see.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]: least = minf(least, (see.global_transform * v).y)
+	return least
 
 
 ## What is cut up falls into its own pieces, and none of it is lost on the way.
