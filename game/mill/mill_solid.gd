@@ -70,18 +70,46 @@ static func some(m: MeshInstance3D, what: Array[String]) -> StaticBody3D:
 	var s := ConcavePolygonShape3D.new(); s.backface_collision = true; s.set_faces(tris); var b := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = s; b.add_child(c); b.collision_mask = 0; m.add_child(b); return b
 
 
+## How far from the middle of the hall its sides are, up to where the walkway hangs: at the ribs, and between them by what the wall of that bay is
+## (MillHall.LOWER), or the way out in it.
+const RIBS := 18.45
+const DEEP := {0: 17.58, 3: 17.58, 1: 18.70, 4: 18.70, 2: 18.40, 5: 18.40, 6: 19.88, 7: 18.45, 8: 18.62}
+const DOOR_DEEP := 19.50
+const WAYS_DEEP := {2: 19.50, 5: 19.40}
+const HIGH := 7.6
+## Half as wide as a rib, and the holes in the right wall: from, to, and how high.
+const RIB := 0.5
+const HOLES := {2: Vector3(18.45, 21.55, 3.2), 5: Vector3(40.6, 47.4, HIGH)}
+static func _wall(on: Node3D, s: float, front: float, from: float, to: float, low: float, top: float) -> void:
+	if to - from > 0.01 and top - low > 0.01: box(on, Vector3(21.45 - front, top - low, to - from), Vector3(s * (21.45 + front) * 0.5, (low + top) * 0.5, (from + to) * 0.5))
+
+
+static func _sides(on: Node3D) -> void:
+	var bay := MillHall.BAY
+	for s: float in [-1.0, 1.0]:
+		for k in MillHall.BAYS + 1:
+			# The left wall stands open where the ship's own works are; those are solid to their own shape.
+			var works := func(n: int) -> bool: return s < 0.0 and n in MillHall.WORKING
+			if not (works.call(k) and works.call(k - 1)): _wall(on, s, RIBS, -2.0 if k == 0 else k * bay - (0.6 if works.call(k) else RIB), 98.0 if k == MillHall.BAYS else k * bay + (0.6 if works.call(k) or works.call(k - 1) else RIB), 0.0, HIGH)
+			if k == MillHall.BAYS or works.call(k): continue
+			var from := k * bay + RIB; var to := (k + 1) * bay - RIB; var ways: bool = s > 0.0 and WAYS_DEEP.has(k); var front: float = WAYS_DEEP[k] if ways else DOOR_DEEP if k in MillHall.DOORS[s] else DEEP[MillHall.LOWER[s][k]]
+			if not ways: _wall(on, s, front, from, to, 0.0, HIGH); continue
+			var hole: Vector3 = HOLES[k]; _wall(on, s, front, from, hole.x, 0.0, HIGH); _wall(on, s, front, hole.y, to, 0.0, HIGH); _wall(on, s, front, hole.x, hole.y, hole.z, HIGH)
+	# In the bay that was cleared: the plates that lean there, and the three feet of what stood in it.
+	box(on, Vector3(0.6, 3.6, 1.65), Vector3(19.68, 1.8, 57.28)); for z: float in [57.55, 60.0, 62.45]: box(on, Vector3(0.34, 0.5, 0.34), Vector3(18.94, 0.25, z))
+
+
 static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	# The hall: floor, walls, ends.
 	box(on, Vector3(46, 1, 104), Vector3(0, -0.5, 46))
 	for s: float in [-1.0, 1.0]:
 		box(on, Vector3(12.4, 32, 0.6), Vector3(s * 14.2, 16, 95.7)); box(on, Vector3(1, 15, 14), Vector3(s * 8.95, 7.5, 103.4))
-	# The left wall stands open to eight metres where the ship's mouths and altar are; those are solid to their own shape.
 	# The right wall has two ways through it: the port, and the mouth. Each is solid to its own shape round the hole.
-	for r: Array in [[-2.0, 18.45, 0.0, 33.0], [21.55, 40.6, 0.0, 33.0], [47.4, 98.0, 0.0, 33.0], [18.45, 21.55, 3.2, 33.0], [40.6, 47.4, 7.9, 33.0]]: box(on, Vector3(3, r[3] - r[2], r[1] - r[0]), Vector3(19.95, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
+	for r: Array in [[-2.0, 18.45, HIGH, 33.0], [21.55, 40.6, HIGH, 33.0], [47.4, 98.0, HIGH, 33.0], [18.45, 21.55, HIGH, 33.0], [40.6, 47.4, 7.9, 33.0]]: _wall(on, 1.0, RIBS, r[0], r[1], r[2], r[3])
+	_sides(on)
 	# Where the breathing sets hang the wall is as deep as it looks, for hands: a body still stops at its pipes.
-	for r: Array in [[-2.0, 1.5, 7.5, 33.5], [4.3, 98.0, 7.5, 33.5], [1.5, 4.3, 7.5, 8.6], [1.5, 4.3, 10.5, 33.5]]: box(on, Vector3(3, r[3] - r[2], r[1] - r[0]), Vector3(-19.95, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
+	for r: Array in [[-2.0, 1.5, 7.5, 33.5], [4.3, 98.0, 7.5, 33.5], [1.5, 4.3, 7.5, 8.6], [1.5, 4.3, 10.5, 33.5]]: _wall(on, -1.0, RIBS, r[0], r[1], r[2], r[3])
 	box(on, Vector3(1.3, 1.9, 2.8), Vector3(-20.8, 9.55, 2.9)); box(on, Vector3(0.2, 1.9, 2.8), Vector3(-18.55, 9.55, 2.9)).collision_layer = MillReclaim.KEEP_OUT
-	for r: Array in [[-2.0, 24.6], [39.4, 72.6], [79.4, 98.0]]: box(on, Vector3(3, 8.6, r[1] - r[0]), Vector3(-19.95, 3.4, (r[0] + r[1]) * 0.5))
 	box(on, Vector3(40, 34, 1), Vector3(0, 16, 0.05)); box(on, Vector3(18, 18, 0.6), Vector3(0, 23.9, 95.7)); box(on, Vector3(20, 1, 14), Vector3(0, -0.5, 104)); box(on, Vector3(18, 0.4, 14), Vector3(0, 15.0, 103))
 	# Under the landing: three racks, the spare length of ring, a bench one can lay things on, lockers, and the ladder to the hoist.
 	box(on, Vector3(0.50, 7.0, 0.46), Vector3(7.38, 3.5, 0.78))

@@ -37,6 +37,7 @@ func _initialize() -> void:
 	if part in ["", "footing"]: await _footing()
 	if part in ["", "trail"]: await _trail()
 	if part in ["", "walls"]: await _walls()
+	if part in ["", "bays"]: await _bays()
 	if part in ["", "watch"]: await _nine_days()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
@@ -178,6 +179,23 @@ func _walls() -> void:
 	await put(Vector3(0, 0.05, 66.0)); g.yaw = 0.0; g.pitch = 0.0; await idle(1.2); check((g.arms._arms[1].at as Vector3).distance_to(rest) < 0.03, "and out again where there is room")
 
 
+## Whoever walks at the hall's sides is stopped by what they see there, and not by the air before it; nor do they walk into it. So with whoever climbs.
+func _bays() -> void:
+	g.footing.now(); g.dread.wait = 9999.0; _lit(); var space := root.get_world_3d().direct_space_state
+	for s: float in [1.0, -1.0]:
+		for k in MillHall.BAYS:
+			if s < 0.0 and k in MillHall.WORKING: continue
+			for along: float in [1.5, 5.9]:
+				await put(Vector3(s * 17.0, 0.05, k * MillHall.BAY + along)); g.yaw = -s * PI / 2.0; g.pitch = 0.0; await idle(0.15); key(KEY_W, true); await idle(1.3); key(KEY_W, false); await idle(0.1); var p := g.body.position; var gap := 9.0
+				for high: float in [0.25, 0.5, 0.8, 1.1, 1.4]:
+					for off: float in [-0.2, -0.1, 0.0, 0.1, 0.2]: var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, high, off), p + Vector3(s * 6.0, high, off), 1 << 5)); gap = minf(gap, absf(hit.position.x - p.x) - 0.27) if not hit.is_empty() else gap
+				check(gap < 0.72 and gap > -0.06, "bay %d on the %s, %.1f along: %.2f m short of it, at %s" % [k, "right" if s > 0.0 else "left", along, gap, p.snapped(Vector3.ONE * 0.01)])
+	g.sim.shape = "climber"; g._be("climber")
+	for at: Vector3 in [Vector3(17.0, 0.05, 70.6), Vector3(18.4, 0.05, 58.9), Vector3(-17.0, 0.05, 41.5)]:
+		await put(at); g.yaw = -signf(at.x) * PI / 2.0; g.pitch = 0.0; await idle(0.5); key(KEY_W, true); await until(func() -> bool: return g.body.position.y > 2.0, 4.0); key(KEY_W, false); await idle(0.3); var p := g.body.position; var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + g.climb.frame.y * 0.1, p - g.climb.frame.y * 3.0, 1 << 5))
+		check(p.y > 1.0 and not hit.is_empty() and p.distance_to(hit.position) < 0.66, "on six legs, up the wall itself: at %s, %.2f m off it" % [p.snapped(Vector3.ONE * 0.01), p.distance_to(hit.position) if not hit.is_empty() else 9.0])
+
+
 ## How many fingertips have something between them and the eye, and how many there are.
 func _tips_in() -> Array[int]:
 	var hid := 0; var all := 0
@@ -195,7 +213,7 @@ func _shelf() -> void:
 		await put(MillMap.place(where[0], where[1])); g.yaw = MillMap.MACHINES[where[0]].yaw * PI / 180.0; g.pitch = -0.1; await idle(0.5); var least := 1.0; var began := g.sim.time; var up := 0.0; key(KEY_W, true)
 		while g.sim.time - began < 2.4 and (up == 0.0 or g.sim.time - up < 0.25): await frames(1); up = g.sim.time if up == 0.0 and g.body.position.y > 0.9 else up; least = minf(least, g.climb._seen.y.y)
 		key(KEY_W, false); await idle(0.4); check(g.body.position.y > 0.6 and g.climb.frame.y.y > 0.9, "on the shelf at %s" % g.body.position.snapped(Vector3.ONE * 0.01)); check(least > 0.6, "and the right way up all the way: %.2f" % least)
-	await put(Vector3(16.6, 0.05, 60.0)); g.yaw = -PI / 2.0; g.pitch = 0.0; await idle(0.5); key(KEY_W, true); await idle(2.2); key(KEY_W, false); check(g.climb.frame.y.y < 0.3 and g.body.position.y > 1.0, "a wall is climbed: %s" % g.body.position.snapped(Vector3.ONE * 0.01))
+	await put(Vector3(16.6, 0.05, 60.0)); g.yaw = -PI / 2.0; g.pitch = 0.0; await idle(0.5); key(KEY_W, true); await idle(3.0); key(KEY_W, false); check(g.climb.frame.y.y < 0.3 and g.body.position.y > 1.0, "a wall is climbed: %s" % g.body.position.snapped(Vector3.ONE * 0.01))
 
 
 ## What holds H-4 down is what it could not lift. Scrap left lying on it is thrown off.
