@@ -1,0 +1,142 @@
+class_name MillShards
+extends Node3D
+## What is left of a thing when the cutter is through with it: its own pieces. Its mesh is parted along a few slanting planes, every edge has the
+## sheet's thickness and glows for a while, and behind each skin there is the dark of its inside. They lie about, and then they are gone.
+## Parting takes a fifth of a second, so it is done aside, from the first touch of the cutter on.
+
+const PARTS := 7
+const LIES := 20.0
+const MOST := 42
+const THICK := 0.007
+const GLOWS := 3.2
+const HOT := 7.0
+## A piece of a thing is a solid of its own, but it gets in nobody's way.
+const LAYER := 8
+
+var _jobs := {}
+var _lying: Array[Dictionary] = []
+
+
+## The cutter is on it.
+func begin(t: MillItem) -> void:
+	if _jobs.has(t.id) or t.model == null or t.model.mesh == null or not t.model.mesh is ArrayMesh: return
+	var job := {"from": [], "paints": [], "parts": [], "chance": hash([t.id, t.kind])}
+	for k in t.model.mesh.get_surface_count(): job.from.append(t.model.mesh.surface_get_arrays(k)); job.paints.append(t.model.get_active_material(k))
+	job.task = WorkerThreadPool.add_task(_part.bind(job)); _jobs[t.id] = job
+
+
+## It gives way. What it was is still there, for the last time.
+func burst(t: MillItem) -> void:
+	begin(t); if not _jobs.has(t.id): return
+	var job: Dictionary = _jobs[t.id]; WorkerThreadPool.wait_for_task_completion(job.task); _jobs.erase(t.id)
+	var hot := StandardMaterial3D.new(); hot.albedo_color = Color(0.03, 0.028, 0.026); hot.roughness = 0.6; hot.cull_mode = BaseMaterial3D.CULL_DISABLED; hot.emission_enabled = true; hot.emission = Color(1.0, 0.34, 0.08); hot.emission_energy_multiplier = HOT
+	var heart := t.to_global(t.center_of_mass); var which: Variant = t.model.get_instance_shader_parameter("which")
+	for p: Dictionary in job.parts:
+		var m := ArrayMesh.new()
+		for s: Array in p.skins: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s[1]); m.surface_set_material(m.get_surface_count() - 1, job.paints[s[0]] if s[0] >= 0 else hot if s[0] == -2 else _inside())
+		var r := RigidBody3D.new(); var see := MeshInstance3D.new(); see.mesh = m; see.position = -p.middle; see.layers = t.model.layers; see.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; r.add_child(see)
+		if which != null: see.set_instance_shader_parameter("which", which)
+		var c := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = (p.size as Vector3 * 0.86).max(Vector3.ONE * 0.02); c.shape = box; r.add_child(c)
+		r.collision_layer = LAYER; r.collision_mask = 1 | LAYER; r.mass = clampf(t.mass / PARTS, 0.5, 12.0); r.gravity_scale = t.gravity_scale; r.linear_damp = 0.2; r.angular_damp = 0.8; add_child(r)
+		r.global_transform = t.model.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, p.middle); var out := (r.global_position - heart).normalized()
+		r.linear_velocity = t.linear_velocity + out * randf_range(0.5, 1.1) + Vector3(0, 0.5, 0) * t.gravity_scale; r.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 2.2
+		_lying.append({"node": r, "left": LIES + randf() * 4.0, "see": see})
+	create_tween().tween_property(hot, "emission_energy_multiplier", 0.0, GLOWS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	while _lying.size() > MOST: (_lying.pop_front().node as Node).queue_free()
+
+
+func _process(dt: float) -> void:
+	for l in _lying:
+		l.left -= dt; if l.left < 0.6: (l.see as Node3D).scale = Vector3.ONE * maxf(0.02, l.left / 0.6)
+		if l.left <= 0.0: (l.node as Node).queue_free()
+	_lying = _lying.filter(func(l: Dictionary) -> bool: return l.left > 0.0)
+
+
+## It went another way: it was fed whole, or the game is over.
+func forget(id: int) -> void: if _jobs.has(id): WorkerThreadPool.wait_for_task_completion(_jobs[id].task); _jobs.erase(id)
+func _exit_tree() -> void: for id: int in _jobs.keys(): forget(id)
+
+
+static var _dark: StandardMaterial3D
+static func _inside() -> StandardMaterial3D:
+	if _dark == null: _dark = StandardMaterial3D.new(); _dark.albedo_color = Color(0.045, 0.042, 0.04); _dark.roughness = 0.85; _dark.metallic = 0.3
+	return _dark
+
+
+# --- aside -------------------------------------------------------------------------------------------
+
+const KEPT: Array[int] = [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]
+
+static func _part(job: Dictionary) -> void:
+	var chance := RandomNumberGenerator.new(); chance.seed = job.chance; var first := {"at": [], "cuts": PackedVector3Array()}
+	for a: Array in job.from: first.at.append(a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())))
+	var parts: Array[Dictionary] = [first]; _measure(job.from, first)
+	while parts.size() < PARTS:
+		parts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.room as AABB).size.length() > (b.room as AABB).size.length())
+		var big: Dictionary = parts.pop_front(); var room: AABB = big.room; var along := Vector3.ZERO; along[room.size.max_axis_index()] = 1.0
+		var n := (along + Vector3(chance.randf_range(-1, 1), chance.randf_range(-1, 1), chance.randf_range(-1, 1)) * 0.34).normalized()
+		var two := _split(job.from, big, Plane(n, n.dot(room.get_center() + along * room.size[room.size.max_axis_index()] * chance.randf_range(-0.14, 0.14))))
+		if two.size() == 2: parts.append_array(two); continue
+		big.room = AABB(room.position, room.size * 0.01); parts.append(big)
+		if parts.all(func(p: Dictionary) -> bool: return (p.room as AABB).size.length() < 0.02): break
+	for p in parts: _measure(job.from, p); job.parts.append(_made(job.from, p))
+
+
+static func _measure(from: Array, p: Dictionary) -> void:
+	var least := Vector3.INF; var most := -Vector3.INF
+	for k in from.size(): var v: PackedVector3Array = from[k][Mesh.ARRAY_VERTEX]; for i: int in p.at[k]: least = least.min(v[i]); most = most.max(v[i])
+	p.room = AABB(least, most - least) if least < Vector3.INF else AABB()
+
+
+## Everything of a part on one side of a plane, and everything on the other. What crosses it is cut in two, and the cut is remembered.
+static func _split(from: Array, p: Dictionary, by: Plane) -> Array[Dictionary]:
+	var over := {"at": [], "cuts": PackedVector3Array()}; var under := {"at": [], "cuts": PackedVector3Array()}; var some := [0, 0]
+	for i in range(0, (p.cuts as PackedVector3Array).size(), 3): var c: PackedVector3Array = p.cuts; (over if by.is_point_over((c[i] + c[i + 1]) * 0.5) else under).cuts.append_array([c[i], c[i + 1], c[i + 2]])
+	for k in from.size():
+		var a: Array = from[k]; var at: PackedInt32Array = p.at[k]; var up := PackedInt32Array(); var down := PackedInt32Array()
+		for i in range(0, at.size(), 3):
+			var t := [at[i], at[i + 1], at[i + 2]]; var d: Array[float] = []; for q: int in t: d.append(by.distance_to(a[Mesh.ARRAY_VERTEX][q]))
+			if d[0] >= 0.0 and d[1] >= 0.0 and d[2] >= 0.0: up.append_array(t); continue
+			if d[0] < 0.0 and d[1] < 0.0 and d[2] < 0.0: down.append_array(t); continue
+			var one := 0 if (d[1] >= 0.0) == (d[2] >= 0.0) else 1 if (d[0] >= 0.0) == (d[2] >= 0.0) else 2; var b := (one + 1) % 3; var c := (one + 2) % 3
+			var e := _between(a, t[one], t[b], d[one] / (d[one] - d[b])); var f := _between(a, t[one], t[c], d[one] / (d[one] - d[c]))
+			var lone := up if d[one] >= 0.0 else down; var pair := down if d[one] >= 0.0 else up
+			lone.append_array([t[one], e, f]); pair.append_array([e, t[b], t[c], e, t[c], f])
+			var line: Array[Vector3] = [a[Mesh.ARRAY_VERTEX][e], a[Mesh.ARRAY_VERTEX][f], a[Mesh.ARRAY_NORMAL][e]]; over.cuts.append_array(line); under.cuts.append_array(line)
+		over.at.append(up); under.at.append(down); some[0] += up.size(); some[1] += down.size()
+	if some[0] == 0 or some[1] == 0: return []
+	_measure(from, over); _measure(from, under); return [over, under]
+
+
+static func _between(a: Array, i: int, j: int, f: float) -> int:
+	for k in KEPT: if a[k] != null: a[k].append(a[k][i].lerp(a[k][j], f))
+	if a[Mesh.ARRAY_TANGENT] != null: for q in 4: a[Mesh.ARRAY_TANGENT].append(a[Mesh.ARRAY_TANGENT][i * 4 + q])
+	return (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() - 1
+
+
+static func _made(from: Array, p: Dictionary) -> Dictionary:
+	var skins := []; var back := PackedVector3Array(); var back_n := PackedVector3Array()
+	for k in from.size():
+		var at: PackedInt32Array = p.at[k]; if at.is_empty(): continue
+		var a: Array = from[k]; var out := []; out.resize(Mesh.ARRAY_MAX); var new := {}; var index := PackedInt32Array(); var olds := PackedInt32Array()
+		for i in at:
+			if not new.has(i): new[i] = olds.size(); olds.append(i)
+			index.append(new[i])
+		for q in KEPT:
+			if a[q] == null: continue
+			var all: Variant = a[q].slice(0, olds.size())
+			for i in olds.size(): all[i] = a[q][olds[i]]
+			out[q] = all
+		if a[Mesh.ARRAY_TANGENT] != null:
+			var t := PackedFloat32Array()
+			for i in olds: t.append_array((a[Mesh.ARRAY_TANGENT] as PackedFloat32Array).slice(i * 4, i * 4 + 4))
+			out[Mesh.ARRAY_TANGENT] = t
+		out[Mesh.ARRAY_INDEX] = index; skins.append([k, out])
+		for i in range(0, at.size(), 3): for j: int in [at[i], at[i + 2], at[i + 1]]: var n: Vector3 = a[Mesh.ARRAY_NORMAL][j]; back.append(a[Mesh.ARRAY_VERTEX][j] - n * 0.0015); back_n.append(-n)
+	if not back.is_empty(): var dark := []; dark.resize(Mesh.ARRAY_MAX); dark[Mesh.ARRAY_VERTEX] = back; dark[Mesh.ARRAY_NORMAL] = back_n; skins.append([-1, dark])
+	var c: PackedVector3Array = p.cuts; var rim := PackedVector3Array(); var rim_n := PackedVector3Array()
+	for i in range(0, c.size(), 3):
+		var a := c[i]; var b := c[i + 1]; var inward := -c[i + 2] * THICK; var n := (b - a).cross(inward).normalized(); if n == Vector3.ZERO: continue
+		for v: Vector3 in [a, b, b + inward, a, b + inward, a + inward]: rim.append(v); rim_n.append(n)
+	if not rim.is_empty(): var hot := []; hot.resize(Mesh.ARRAY_MAX); hot[Mesh.ARRAY_VERTEX] = rim; hot[Mesh.ARRAY_NORMAL] = rim_n; skins.append([-2, hot])
+	return {"skins": skins, "middle": (p.room as AABB).get_center(), "size": (p.room as AABB).size}

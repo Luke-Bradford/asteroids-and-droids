@@ -11,6 +11,7 @@ const EYE := 1.34
 var sim := MillSim.new()
 var view := MillView.new()
 var air := MillAir.new()
+var shards := MillShards.new()
 var arms := MillArms.new()
 var hud := MillHud.new()
 var eye := MillEye.new()
@@ -181,7 +182,7 @@ func _ready() -> void:
 		MillLink.shut(); if not sandbox: _load()
 		elif OS.has_environment("AAD_SAVE"): _load(OS.get_environment("AAD_SAVE"))
 	add_child(view); view.build(); world.environment = Hall.environment(true); add_child(world); eye.setup(world); add_child(eye); sun = Hall.starlight(); add_child(sun); _sky(); view.light_up()
-	add_child(air); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
+	add_child(air); add_child(shards); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); add_child(body); climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = LAMP_EDGE; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.rotation_degrees.x = LAMP_DIPS; lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.setup()
 	hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by.", "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(ahead); ahead.setup(self); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.widened.connect(open_widely); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
@@ -601,6 +602,24 @@ func _plug_in() -> void:
 	arms.gesture("plug", look.where); holding = []; remove_meta("had"); _latched = false; _seat(c)
 
 
+const HOPS := 3.6
+const CHEST := 1.4
+const AHEAD := Vector2(0.62, 0.95)  # a ledge is one that goes on: a rail is there to stop whoever comes to it
+var _clambers := 0.0
+## How hard the feet push: a hop, or as much as it takes to get up on what stands right ahead, if it is no higher than the chest and there is room on it.
+func _push_off() -> float:
+	var g9 := 9.8 * rock.pull(body.position); if carrying >= 0 or g9 < 4.0 or floats.footed: return HOPS
+	var way := Basis(Vector3.UP, yaw) * Vector3.FORWARD; var space := get_world_3d().direct_space_state; var rise := INF; var foot := body.position
+	for far: float in [AHEAD.x, AHEAD.y]:
+		var at := foot + way * far; var ask := PhysicsRayQueryParameters3D.create(at + Vector3(0, CHEST + 0.3, 0), at + Vector3(0, 0.45, 0), 1); var hit := space.intersect_ray(ask)
+		if hit.is_empty() or (hit.normal as Vector3).y < 0.7: return HOPS
+		var up: float = (hit.position as Vector3).y - foot.y; if rise < INF and absf(up - rise) > 0.3: return HOPS
+		rise = up if rise == INF else maxf(rise, up)
+	var lift := Vector3(0, rise + 0.12, 0); var there := body.global_transform.translated(lift)
+	if rise > CHEST or body.test_move(body.global_transform, lift) or body.test_move(there, way * 0.5): return HOPS
+	_clambers = 0.9; arms.gesture("fit", foot + way * 0.5 + Vector3(0, rise, 0)); air.at("motion", camera.position, 0.35, 0.8); return maxf(HOPS, sqrt(2.0 * g9 * (rise + 0.14)))
+
+
 func _throw_or_hop() -> void:
 	if _tow != null: let_go()
 	elif floats.jets.brought != MillJets.NOT: _hop = true
@@ -608,7 +627,15 @@ func _throw_or_hop() -> void:
 	elif carrying >= 0: var t: MillItem = things[carrying]; var going := -camera.basis.z * clampf(110.0 / (t.mass + 8.0), 0.8 if floats.loose() else 1.6, 7.0); let_go(going + body.velocity * (1.0 if floats.loose() else 0.6)); floats.recoil(going, t.mass); air.at("motion", camera.position, 0.3, 1.8)
 	elif floats.loose(): _hop = true
 	elif climbing() or floats.footed: _hop = true
-	elif body.is_on_floor(): body.velocity.y = 3.6
+	elif body.is_on_floor(): body.velocity.y = _push_off()
+
+
+const SEES := 6.0
+## Is it at something that could be picked up that one looks, only from too far off?
+func _out_of_reach() -> bool:
+	if carrying >= 0 or not holding.is_empty() or look.get("what", "") != "": return false
+	var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * SEES, 3); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
+	return not hit.is_empty() and hit.collider is MillItem and (MillMap.ITEMS[(hit.collider as MillItem).kind] as Array)[2]
 
 
 func _stow() -> void:
@@ -624,6 +651,7 @@ func _stow() -> void:
 		return
 	var id: int = carrying if carrying >= 0 else (look.item if look.get("what", "") == "item" else -1)
 	if id < 0:
+		if _out_of_reach(): hud.tell("Too far to reach."); return
 		var t := sim.tray(); if not t.is_empty(): _bring(t.back())
 		return
 	if sim.items[id].where not in ["world", "tray_out"]: return
@@ -645,14 +673,16 @@ func _see_what() -> Dictionary:
 	if carrying >= 0: skip.append((things[carrying] as MillItem).get_rid())
 	ask.exclude = skip; var hit := get_world_3d().direct_space_state.intersect_ray(ask); var wall: float = p.distance_to(hit.position) if not hit.is_empty() else 3.4; var best := {}; var score := 1.0
 	var off := func(q: Vector3, wide: float) -> float: var t := (q - p).dot(d); return INF if t < 0.15 or t > REACH or t > wall + 0.22 else (p + d * t).distance_to(q) / wide
-	var hands := carrying < 0 and holding.is_empty()
-	if hands or not holding.is_empty() or sim.items[carrying].kind in ["CableCoil", "Gyre"]:
+	var hands := carrying < 0 and holding.is_empty(); var lead: bool = not holding.is_empty() or carrying >= 0 and sim.items[carrying].kind == "CableCoil"
+	if hands or lead or sim.items[carrying].kind == "Gyre":
 		for id: String in MillMap.MACHINES.keys() + ["ring", "phases"]:
 			var at: Vector3 = MillMap.RING_AT if id == "ring" else MillMap.MACHINES["drive" if id == "phases" else id].at
 			if at.distance_squared_to(p) > 40.0: continue
 			for k in MillMap.ports(id):
-				var t := MillMap.port(id, k); var s: float = off.call(t.origin + t.basis.z * 0.05, 0.14)
+				if lead and not sim.in_port(id, k).is_empty(): continue
+				var t := MillMap.port(id, k); var s: float = off.call(t.origin + t.basis.z * 0.05, 0.5 if lead else 0.14)
 				if s < score and t.basis.z.dot(p - t.origin) > 0.0: score = s; best = {"what": "port", "machine": id, "port": k, "plug": sim.in_port(id, k), "where": t.origin}
+	if lead and best.is_empty() and not hit.is_empty() and (hit.collider as Node).has_meta("machine"): best = _free_port((hit.collider as Node).get_meta("machine"), hit.position)
 	if not holding.is_empty(): return best
 	if hands:
 		for c: int in ropes:
@@ -713,6 +743,16 @@ func _see_what() -> Dictionary:
 		if on.has_meta("wreck"): return {"what": "piece", "wreck": on.get_meta("wreck"), "piece": on.get_meta("piece"), "where": hit.position}
 		if on.has_meta("rock") and floats.tied(): return {"what": "rock", "where": hit.position}
 		if on.has_meta("machine"): return {"what": "machine", "machine": on.get_meta("machine"), "where": hit.position}
+	return best
+
+
+## The nearest socket of a machine with nothing in it, for whoever stands before it with a lead in the hand and looks at any part of it.
+const ANY_PART := 1.5
+func _free_port(id: String, from: Vector3) -> Dictionary:
+	var best := {}; var far := ANY_PART
+	for k in MillMap.ports(id):
+		var at := MillMap.port(id, k).origin; var d := at.distance_to(from)
+		if d < far and sim.in_port(id, k).is_empty(): far = d; best = {"what": "port", "machine": id, "port": k, "plug": [], "where": at}
 	return best
 
 
@@ -902,7 +942,9 @@ func shut_eyes(seconds: float) -> void: _shaping = maxf(_shaping, seconds + 1.0)
 func _step_out(what: String) -> void: _be(what); body.position = MillMap.place("printer", Vector3(0.0, 0.05, 3.3)); _was_at = body.position; yaw = MillMap.MACHINES.printer.yaw * PI / 180.0 + PI; pitch = 0.0
 
 
-func _forget(id: int) -> void: if things.has(id): (things[id] as Node).queue_free(); things.erase(id)
+func _forget(id: int) -> void:
+	shards.forget(id)
+	if things.has(id): (things[id] as Node).queue_free(); things.erase(id)
 
 
 func _open_list() -> void:
@@ -1015,16 +1057,18 @@ func _walk(dt: float) -> void:
 	if floats.footed and hop: floats.leap(); hop = false
 	if floats.loose(): _hop = false; floats.drift(go, settings.controls.down("hurry"), hop, dt); _strayed(); _heard_moving(dt); return
 	floats.near = false; _hop = false; body.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
-	var want := Basis(Vector3.UP, yaw) * Vector3(go.x, 0, go.y) * fast; var flat := Vector3(body.velocity.x, 0, body.velocity.z).lerp(want, 1.0 - exp(-dt * ((9.0 if want.length_squared() > 0.01 else 13.0) if body.is_on_floor() else (2.0 if not yards.here() else MillYards.STEERS))))
+	_clambers = maxf(0.0, _clambers - dt); if _clambers > 0.0 and _clambers < 0.7 and body.is_on_floor(): _clambers = 0.0
+	if _clambers > 0.0: go = Vector2(0, -1); fast = 2.4
+	var want := Basis(Vector3.UP, yaw) * Vector3(go.x, 0, go.y) * fast; var flat := Vector3(body.velocity.x, 0, body.velocity.z).lerp(want, 1.0 - exp(-dt * ((9.0 if want.length_squared() > 0.01 else 13.0) if body.is_on_floor() or _clambers > 0.0 else (2.0 if not yards.here() else MillYards.STEERS))))
 	if yards.here() and not body.is_on_floor(): flat += sim.turn.sideways(body.velocity) * Vector3(1, 0, 0) * dt
 	# A cable run out to its end holds you back.
 	if not holding.is_empty():
-		var r: MillRope = ropes[holding[0]]; var over := r.strain() - MillRope.TAUT
+		var r: MillRope = ropes[holding[0]]; var over := r.strain() - MillRope.TAUT; var straight := r.at[0].distance_to(r.at[r.at.size() - 1]) > r.length * 0.8
 		if over > 0.0:
 			var back := r.pull(holding[1]); back.y = 0.0; back = back.normalized(); var out := -flat.dot(back)
 			if out > 0.0: flat += back * out
 			flat += back * minf(over * 14.0, 2.5)
-			if over > 0.0 and _tells <= 0.0: _tells = 6.0; hud.tell("That is all the cable there is. Join another through a post or a machine.")
+			if straight and _tells <= 0.0: _tells = 6.0; hud.tell("That is all the cable there is. Join another through a post or a machine.")
 	flat += _tipping() * 2.6 * dt; _tells -= dt; body.velocity = Vector3(flat.x, body.velocity.y - (MillFloat.GRIPS_AT if floats.footed else 9.8 * rock.pull(body.position) * sleeves.bears_up()) * dt if not body.is_on_floor() or sleeves.bears_up() < 0.0 else maxf(body.velocity.y, 0.0), flat.z); if sleeves.bears_up() < 0.0: body.velocity.y = minf(body.velocity.y, MillSleeves.LIFTS)
 	var before := body.position; body.move_and_slide()
 	# What is loose is shoved along, slower the more it weighs, and you go at its pace: no stop and start.
@@ -1168,7 +1212,9 @@ func _cut(dt: float) -> void:
 	if (asked or click) and (sim.armed or not sim.bite().is_empty()) and carrying < 0 and holding.is_empty() and hud.list.is_empty():
 		var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * (REACH + 0.5), 3); ask.exclude = [body.get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(ask)
 		if not hit.is_empty() and sim.armed: _cutting = true; _bite(hit, dt)
-		arms.cut(_cutting, hit.get("position", Vector3.ZERO), hit.get("normal", Vector3.ZERO)); arms.bore(boring, hit.get("position", Vector3.ZERO))
+		if hit.is_empty() and asked and sim.armed: arms.burn(p - camera.basis.z)
+		else: arms.cut(_cutting, hit.get("position", Vector3.ZERO), hit.get("normal", Vector3.ZERO))
+		arms.bore(boring, hit.get("position", Vector3.ZERO))
 	else: arms.cut(false, Vector3.ZERO); arms.bore(false, Vector3.ZERO); _refused = -1 if not asked else _refused; sim.rest_saw()
 
 
@@ -1183,7 +1229,7 @@ func _bite(hit: Dictionary, dt: float) -> void:
 		if why != "":
 			if _refused != on.id: _refused = on.id; hud.tell(why, "warn")
 			return
-		cuts = ["thing", on.id, hit.position, 0]; if follows(): return
+		shards.begin(on as MillItem); cuts = ["thing", on.id, hit.position, 0]; if follows(): return
 		if (on as MillItem).freeze and not (sim.items[on.id].where as String).begins_with("grate:"): (on as MillItem).loose()
 		(on as MillItem).sleeping = false
 		if sim.apart(on.id, dt): pass
@@ -1210,14 +1256,19 @@ func _part(w: String, k: int) -> void:
 	var at := view.cut_away(w, k); var id := sim.add(MillMap.CAR[k][0], at.origin); sim.items[id].turn = at.basis.get_rotation_quaternion(); _embody(id); var t: MillItem = things[id]; t.linear_velocity = Vector3(randf_range(-0.6, 0.6), 0.6, randf_range(-0.6, 0.6)); air.at("strike", at.origin, 0.9, 0.8, 16.0); air.at("clank%d" % randi_range(1, 3), at.origin, 0.6, 0.7, 20.0); air.tremor = maxf(air.tremor, 0.2)
 
 
-## What falls out of a thing cut up, to be seen before it is counted away.
+## What falls out of a thing cut up. It lies for a moment, and then the magnets in the droid's back have it.
+const DRAWN := 7.7
 func _bits(dt: float) -> void:
 	for b in _billets:
 		b.wait -= dt
 		if b.node == null and b.wait <= 0.0:
 			var r := RigidBody3D.new(); var m := view.hall.put({"metal": "Billet", "copper": "BilletCopper", "chips": "BilletChip", "resin": "BilletResin"}[b.what], Vector3.ZERO, 0, true); m.reparent(r, false); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = m.mesh.get_aabb().size; c.shape = s; r.add_child(c); r.collision_layer = 8; r.collision_mask = 1 | 8; r.mass = 1.5; add_child(r); r.position = b.at + Vector3(randf_range(-0.3, 0.3), 0, 0); r.rotation = Vector3(randf(), randf(), randf()) * TAU; r.linear_velocity = Vector3(randf_range(-0.8, 0.8), 1.2, randf_range(-0.8, 0.8)); b.node = r; b.left = 9.0; air.at("bump%d" % randi_range(1, 3), r.position, 0.4, 1.6, 9.0)
 		elif b.node != null:
-			b.left -= dt; if b.left < 0.6: for m in (b.node as Node).get_children(): if m is MeshInstance3D: m.scale = Vector3.ONE * maxf(0.02, b.left / 0.6)
+			b.left -= dt; var bit := b.node as RigidBody3D; var to := camera.position + Vector3(0, -0.55, 0) - bit.position
+			if b.left < DRAWN and to.length() < 7.0:
+				bit.collision_mask = 0; bit.gravity_scale = 0.0; bit.linear_velocity = to.normalized() * minf((DRAWN - b.left) * 9.0, 8.0)
+				if to.length() < 0.45: b.done = true; bit.queue_free(); air.at("clank3", camera.position, 0.22, 2.1, 5.0); continue
+			if b.left < 0.6: for m in (b.node as Node).get_children(): if m is MeshInstance3D: m.scale = Vector3.ONE * maxf(0.02, b.left / 0.6)
 			if b.left <= 0.0: (b.node as Node).queue_free(); b.done = true
 	_billets = _billets.filter(func(b: Dictionary) -> bool: return not b.has("done"))
 
@@ -1415,7 +1466,9 @@ func _news() -> void:
 					said.append("%d %s" % [e.got[x], x])
 				hud.tell("The ship takes back " + ", ".join(said) + ".")
 			"apart":
-				var was: MillItem = things.get(e.item); var here: Vector3 = was.to_global(was.center_of_mass) if was != null else camera.position; _forget(e.item); air.at("clank%d" % randi_range(1, 3), here, 0.8, 0.8, 18.0); air.at("strike", here, 0.6, 1.2, 14.0)
+				var was: MillItem = things.get(e.item); var here: Vector3 = was.to_global(was.center_of_mass) if was != null else camera.position
+				if was != null: shards.burst(was)
+				_forget(e.item); air.at("clank%d" % randi_range(1, 3), here, 0.8, 0.8, 18.0); air.at("strike", here, 0.6, 1.2, 14.0)
 				for n: int in e.made: 
 					if not follows(): sim.items[n].at = here + ((sim.items[n].at as Vector3) - (sim.items[e.item].at as Vector3)) + Vector3(0, -0.3, 0)
 					_embody(n)
@@ -1546,8 +1599,8 @@ func _offer() -> void:
 		if hud.sight.has("rock"): can.append(["hop", "Go"])
 		can.append(["use", "Leave"])
 	elif not holding.is_empty():
-		if what == "port" and look.plug.is_empty(): can.append(["hands", "Plug"])
-		can.append(["stow", "Wind"])
+		if what == "port" and look.plug.is_empty(): can.append(["use", "Plug"])
+		can.append(["hands", "Drop"]); can.append(["stow", "Wind"])
 	elif _tow != null:
 		if id not in ["", "ring", "phases"] and _spare(id) >= 0: can.append(["use", "Fit"])
 		can.append(["hands", "Drop"])

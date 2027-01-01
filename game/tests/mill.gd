@@ -207,7 +207,7 @@ func _opening() -> void:
 	see.call(); join(s, "grinder", "printer"); see.call(); ok(s.make("PartFuse") == "", "a fuse"); run(s, 5.1); var f := s.in_place("tray_out"); ok(f >= 0, "in five seconds, as ever"); s.take(f); see.call(); s.fit("hall", f); see.call(); join(s, "printer", "hall")
 	# However long it is left like this, the ship leaves a newcomer alone.
 	for k in 2400: s.step(1.0)
-	ok(aims == (["Get some light", "Wake the pilot", "Feed the ship", "Light the hall"] as Array[String]), "the same aims in the same order: %s" % [aims])
+	ok(aims == (["Get some light", "Start the generator", "Feed the ship", "Light the hall"] as Array[String]), "the same aims in the same order: %s" % [aims])
 	var odd := s.events.filter(func(e: Dictionary) -> bool: return e.what not in ["plug", "fit", "lever", "ground", "print", "printed", "first", "spent", "remember"]); ok(odd.is_empty(), "and nothing new has happened: %s" % [odd]); ok(s.power.ailing(s).is_empty() and s.sag("grinder") == 0.0, "nothing ails")
 	ok(s.lever("hall") == "", "the switch"); run(s, 1); ok(s.flags.has("hall") and s.working("hall") and s.sag("hall") == 0.0, "and the hall is lit, at full brightness")
 

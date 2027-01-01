@@ -9,6 +9,8 @@ const CREW := 108.0
 ## Which way a screen that lies back faces.
 const LEAN := Vector3(0, 0.469, 0.883)
 const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "bearings": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "wheels": [Vector3(0, 2.40, 0.334), 0.0, 0.062], "strike": [Vector3(0, 1.72, 0.318), 0.0, 0.046], "tanks": [Vector3(0, 1.30, 0.578), 0.0, 0.052], "pilot": [Vector3(1.18, 1.52, -0.443), 0.0, 0.024], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "heart": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
+## Where a panel's name is painted: on the white over its hood. Nine of them stand about, and from outside they are all one.
+const SAYS := Vector3(0, 1.625, 0.1965)
 const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons", "port", "lance", "intake", "bearings"]
 
 var hall := MillHall.new()
@@ -116,6 +118,7 @@ func _machine(id: String) -> void:
 	hall.group = ""
 	bodies[id] = MillSolid.like(body); bodies[id].set_meta("machine", id)
 	if id in PANELS and not m.has("part"): hall.put("PanelLid", m.at, m.yaw)
+	if m.piece == "Panel": hall._painted((m.name as String).to_upper(), MillMap.place(id, SAYS), m.yaw, 0.040).modulate = Color(0.035, 0.036, 0.04)
 	if id in PANELS: var l := hall.put("Lever", MillMap.place(id, Vector3(0.18, 1.02, 0.25)), m.yaw, true); levers[id] = l
 	if id == "dray": levers[id] = hall.put("SeatSwitch", MillMap.place(id, Vector3(0.72, 0.99, 0.165)), m.yaw, true)
 	for k in MillMap.ports(id): _port(id, k)

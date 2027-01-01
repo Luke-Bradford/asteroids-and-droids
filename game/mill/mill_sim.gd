@@ -863,18 +863,18 @@ func first_night() -> bool: return gives("pilot") == 0.0 and not flags.has("grou
 
 func aim() -> Array[String]:
 	if not flags.has("balcony") and (me.at as Vector3).y < UP_THERE:
-		if gives("pilot") == 0.0: return ["Wake the pilot", "It is the pillar by you, and has nothing to live on."]
-		return ["Get some light", "What feeds the lamps above has come out of its socket."]
+		if gives("pilot") == 0.0: return ["Start the generator", "It is the pillar by you, and has nothing to live on."]
+		return ["Light the balcony", "Up the stair. What feeds its lamps has come out of its socket."]
 	if not flags.has("balcony"): return ["Get some light", "One thing up here is still warm. Something used to be joined to it."]
 	if gives("pilot") == 0.0 and not flags.has("ground"):
-		if tripped: return ["Wake the pilot", "It was asked for more than it had."]
-		return ["Wake the pilot", "It is a pillar on the floor below, and has nothing to live on."]
+		if tripped: return ["Start the generator", "It was asked for more than it had."]
+		return ["Start the generator", "It is a pillar on the floor below, and has nothing to live on."]
 	if not flags.has("ground"): return ["Feed the ship", "Its mouths are in the wall. They want power, and then anything at all."]
 	if not flags.has("hall"): return ["Light the hall", "Something is missing from its panel. The ship can make what it has the stuff for."]
 	if not armed and not flags.has("commons"): return ["Find your cutter", "Something has it, over on the dark side. The ship could make you another."]
 	if not flags.has("hauler") and not flags.has("mill"): return ["Something is alive under the wreck", "Nothing may lie on it. How is your own affair." if shape == "climber" or not flags.has("climber") and items.values().all(func(i: Dictionary) -> bool: return i.kind != "Husk" or i.where == "gone") else "It was not the only one here. The other was built to climb, and the ship can learn a shape."]
 	if not flags.has("mill"):
-		if tripped: return ["Start Mill 1", "The pilot was asked for more than it had."]
+		if tripped: return ["Start Mill 1", "The generator was asked for more than it had."]
 		if on.drive: return ["Start Mill 1", "It is coming round." if phase() > 0 else "That is the wrong way."]
 		var n := net_of("drive"); if faults().is_empty() and n.asked + MillMap.MACHINES.drive.draws > n.supply * MillPower.STRETCH: return ["Start Mill 1", "There is less than it asks for. Something else must sleep."]
 		return ["Start Mill 1", "Nothing ails it now." if faults().is_empty() else "Its drive has a screen, and the screen knows what ails it."]

@@ -478,14 +478,23 @@ func _cutter(dt: float) -> void:
 	if not on: sparks.stop(); return
 	var from := _all.global_transform * ((_arms[1].parts.cutter as MeshInstance3D).transform * Vector3(0, -0.006, -0.130)) if _torch == null else _torch.global_transform * Vector3(0, -0.01, -0.08); var way := _bite - from
 	if way.length() < 0.01: return
-	beam.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), from + way * 0.5); sparks.work(_bite, _off - way.normalized() * 0.7, dt)
+	if _idles: way = way.normalized() * FLAME
+	beam.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), from + way * 0.5)
+	if _idles: sparks.stop(); return
+	sparks.work(_bite, _off - way.normalized() * 0.7, dt)
 
 
 ## The cutter, from the right wrist to where it bites. It swings out first.
 ## `off` is the way the surface there faces.
 func cut(on: bool, where: Vector3, off := Vector3.ZERO) -> void:
-	_cutting = on; _off = off
+	_cutting = on; _off = off; _idles = false
 	if on: _bite = where
+
+
+## Lit, with nothing in front of it: a hand's breadth of flame, and no sparks.
+const FLAME := 0.16
+var _idles := false
+func burn(where: Vector3) -> void: cut(true, where); _idles = true
 
 
 ## A burn left on something the cutter will not go through. The oldest is used again.
