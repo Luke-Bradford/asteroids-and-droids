@@ -157,11 +157,40 @@ func _rests() -> void:
 		if _dim == null: _dim = _soft()
 		_shade = Decal.new(); _shade.top_level = true; _shade.texture_albedo = _dim; _shade.normal_fade = 0.7; _shade.upper_fade = 0.02; _shade.lower_fade = 0.6; _shade.cull_mask = 1 | Hall.UNDERFOOT; _shade.distance_fade_enabled = true; _shade.distance_fade_begin = 16.0; _shade.distance_fade_length = 5.0; add_child(_shade)
 	_shaded = global_transform; _shade.visible = not carried
+	if _about != null: _about.visible = not carried
 	if carried or model == null: return
 	var box := model.mesh.get_aabb(); var at := global_transform * model.transform; var long := at.basis * Vector3(box.size.x, 0, 0); var turn := atan2(-long.z, long.x) if Vector2(long.x, long.z).length() > 0.05 else 0.0
 	var flat := Basis(Vector3.UP, turn); var seen := _spans(Transform3D(flat, Vector3.ZERO).affine_inverse() * at, box); var middle := seen.get_center()
 	if FEET.has(kind): _shade.texture_albedo = _under_feet(box)
 	_shade.size = Vector3(seen.size.x * 1.3 + 0.06, UNDER * 2.0, seen.size.z * 1.3 + 0.06); _shade.albedo_mix = 1.0 if seen.size.x * seen.size.z < WIDEST else 0.0; _shade.global_transform = Transform3D(flat, flat * Vector3(middle.x, seen.position.y, middle.z))
+	_dims(seen, flat)
+
+
+## And what stands in a hall lit from all over its roof keeps some of that roof from the floor round it: half of it right beside it, a seventh as far off as
+## it is high. Without that a crate under forty lamps looked laid over the picture.
+const LOWEST := 0.14
+const ROUND := 1.25
+const KEPT := 0.52
+static var _rounds := {}
+var _about: Decal
+func _dims(seen: AABB, flat: Basis) -> void:
+	var high := minf(seen.size.y, 1.6); var counts := high > LOWEST and seen.size.x * seen.size.z < WIDEST
+	if _about == null:
+		if not counts: return
+		_about = Decal.new(); _about.top_level = true; _about.normal_fade = 0.7; _about.upper_fade = 0.02; _about.lower_fade = 0.6; _about.cull_mask = 1 | Hall.UNDERFOOT; _about.distance_fade_enabled = true; _about.distance_fade_begin = 22.0; _about.distance_fade_length = 8.0; add_child(_about)
+	_about.visible = counts and not carried; if not counts: return
+	var steps := Vector3i((Vector3(seen.size.x, high, seen.size.z) * 8.0).round()).max(Vector3i.ONE); var off := high * ROUND
+	if not _rounds.has(steps): _rounds[steps] = _around(Vector3(steps) / 8.0)
+	_about.texture_albedo = _rounds[steps]; _about.size = Vector3(seen.size.x + off * 2.0, UNDER * 2.0, seen.size.z + off * 2.0); var middle := seen.get_center(); _about.global_transform = Transform3D(flat, flat * Vector3(middle.x, seen.position.y, middle.z))
+
+
+static func _around(box: Vector3) -> Texture2D:
+	const DOTS := 40
+	var i := Image.create(DOTS, DOTS, false, Image.FORMAT_RGBA8); var half := Vector2(box.x, box.z) * 0.5; var all := half + Vector2.ONE * box.y * ROUND
+	for y in DOTS: for x in DOTS:
+		var p := (Vector2(x + 0.5, y + 0.5) / DOTS * 2.0 - Vector2.ONE) * all; var far := (p.abs() - half).max(Vector2.ZERO).length() / box.y
+		i.set_pixel(x, y, Color(0.004, 0.004, 0.005, KEPT * (1.0 - far / sqrt(far * far + 1.0)) * smoothstep(ROUND, ROUND * 0.55, far)))
+	i.generate_mipmaps(); return ImageTexture.create_from_image(i)
 
 
 ## How far it reaches, turned like that. Out of its solid shape: a box round it, leaning, has corners far under the floor, where its shade would not be seen.
