@@ -3,9 +3,9 @@ extends Node3D
 ## The steel in the hall: what holds, what gives, what the torch and the cold do to it, and what lies on H-4.
 
 const JET := 7.0
-## Nothing may be in this space over H-4 for it to get up: size, and its middle from where it stands.
-const KEEP := Vector3(1.75, 2.5, 3.1)
-const KEEP_AT := Vector3(0, 1.62, 0.1)
+## Nothing may be in this space over H-4 for it to get up. It ends inside its own outline, or what leans on its tail would count: size, and its middle from where it stands.
+const KEEP := Vector3(1.75, 2.5, 3.0)
+const KEEP_AT := Vector3(0, 1.62, 0.05)
 ## All that may lie on H-4 (kg) and not hold it down.
 const SHRUGS := 60.0
 
