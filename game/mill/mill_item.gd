@@ -29,6 +29,7 @@ var kind := ""
 ## No two couches of the commons that stand together are alike, nor two tables: by what is left of its number after five.
 const OTHERS := {"Couch": {0: "CouchB", 2: "CouchC"}, "Table": {3: "TableB"}}
 var model: MeshInstance3D
+var _look := ""
 var size := 0.3
 var carried := false
 var wheel: MeshInstance3D
@@ -39,7 +40,7 @@ var _damps := Vector2(0.15, 0.6)
 
 
 func setup(hall: MillHall, n: int, what: Dictionary) -> void:
-	id = n; kind = what.kind; var other: String = OTHERS.get(kind, {}).get(n % 5, ""); var look := other if hall.pieces.has(other) else kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND and not MillGate.STONES.has(kind) else _plain(); if model.get_parent() != self: model.reparent(self, false)
+	id = n; kind = what.kind; var other: String = OTHERS.get(kind, {}).get(n % 5, ""); var look := other if hall.pieces.has(other) else kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND and not MillGate.STONES.has(kind) else _plain(); _look = look; if model.get_parent() != self: model.reparent(self, false)
 	model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if hall.fitted.has(look) or hall.dressed.has(look): model.set_instance_shader_parameter("which", COPIES + n % 997)
 	if kind == CaseNames.KIND: CaseNames.give(model, n)
@@ -49,7 +50,7 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 		for bar: Array in OPEN[look]: var s := BoxShape3D.new(); s.size = bar[1]; var part := CollisionShape3D.new(); part.shape = s; part.position = bar[0]; add_child(part)
 	else:
 		# A cut stone is a box: there is nothing about it to make simpler, and trying takes four pictures' time.
-		if not _hulls.has(look): _hulls[look] = MillGate.cut(kind).create_convex_shape(true, false) if MillGate.STONES.has(kind) else _stiff(model.mesh, LIMP.get(look, [])).create_convex_shape(true, true)
+		if not _hulls.has(look): _hulls[look] = MillGate.cut(kind).create_convex_shape(true, false) if MillGate.STONES.has(kind) else _hulled(_stiff(model.mesh, LIMP.get(look, [])))
 		var c := CollisionShape3D.new(); c.shape = _hulls[look]; add_child(c)
 	var room := MillSleeves.ROOM if kind == MillSleeve.KIND else MillGate.cut(kind).get_aabb() if MillGate.STONES.has(kind) else model.mesh.get_aabb(); size = room.size.length() * 0.5
 	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6
@@ -57,6 +58,27 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	if kind == "Gyre": wheel = hall.put("GyreWheel", Vector3.ZERO, 0, true); wheel.reparent(model, false); wheel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if kind == MillHome.BOARD: MillHomes.written(self)
 	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
+
+
+## The shape a thing knocks against and stands on: of all the corners there are to what is drawn, those which are furthest any way one can look. The engine's own
+## simpler shapes have 32 points that are near them: racks sank six centimetres into the deck on those, and couches stood two over it.
+const MOST := 160
+static var _ways := PackedVector3Array()
+static func _hulled(mesh: Mesh) -> ConvexPolygonShape3D:
+	if _ways.is_empty():
+		for axis in 3: for s: float in [-1.0, 1.0]: for a in 8: # Almost straight at each side: the corners it can lie on.
+			var v := Vector3.ZERO; v[axis] = s; v[(axis + 1) % 3] = 0.04 * cos(a * TAU / 8 + 0.3); v[(axis + 2) % 3] = 0.04 * sin(a * TAU / 8 + 0.3); _ways.append(v)
+		for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2): if Vector3(x, y, z) != Vector3.ZERO: _ways.append(Vector3(x, y, z).normalized())
+		for k in 90: var h := 1.0 - (k + 0.5) / 45.0; var flat := sqrt(1.0 - h * h); _ways.append(Vector3(cos(k * 2.399963) * flat, h, sin(k * 2.399963) * flat))
+	var all := mesh.create_convex_shape(true, false).points; var some := {}; var long := mesh.get_aabb().size.max(Vector3.ONE * 0.002) # A pipe is looked at as if it were as wide as it is long.
+	for way in _ways:
+		var best := -INF; var who := 0; way /= long
+		for k in all.size(): var d := way.dot(all[k]); if d > best: best = d; who = k
+		some[all[who]] = true
+	# And any that none of those is near: the tip of a chair's toe, which sticks out between two ways of looking.
+	var near := maxf(0.02, long.length() * 0.03); near *= near
+	for p in all: if some.size() < MOST and not some.keys().any(func(q: Vector3) -> bool: return q.distance_squared_to(p) < near): some[p] = true
+	var out := ConvexPolygonShape3D.new(); out.points = PackedVector3Array(some.keys()); return out
 
 
 ## A shape without those of its paints.
@@ -137,9 +159,17 @@ func _rests() -> void:
 	_shaded = global_transform; _shade.visible = not carried
 	if carried or model == null: return
 	var box := model.mesh.get_aabb(); var at := global_transform * model.transform; var long := at.basis * Vector3(box.size.x, 0, 0); var turn := atan2(-long.z, long.x) if Vector2(long.x, long.z).length() > 0.05 else 0.0
-	var flat := Basis(Vector3.UP, turn); var seen := (Transform3D(flat, Vector3.ZERO).affine_inverse() * at) * box; var middle := seen.get_center()
+	var flat := Basis(Vector3.UP, turn); var seen := _spans(Transform3D(flat, Vector3.ZERO).affine_inverse() * at, box); var middle := seen.get_center()
 	if FEET.has(kind): _shade.texture_albedo = _under_feet(box)
 	_shade.size = Vector3(seen.size.x * 1.3 + 0.06, UNDER * 2.0, seen.size.z * 1.3 + 0.06); _shade.albedo_mix = 1.0 if seen.size.x * seen.size.z < WIDEST else 0.0; _shade.global_transform = Transform3D(flat, flat * Vector3(middle.x, seen.position.y, middle.z))
+
+
+## How far it reaches, turned like that. Out of its solid shape: a box round it, leaning, has corners far under the floor, where its shade would not be seen.
+func _spans(turned: Transform3D, box: AABB) -> AABB:
+	if not _hulls.has(_look): return turned * box
+	var points: PackedVector3Array = (_hulls[_look] as ConvexPolygonShape3D).points; var out := AABB(turned * points[0], Vector3.ZERO)
+	for p in points: out = out.expand(turned * p)
+	return out
 
 
 func _under_feet(box: AABB) -> Texture2D:

@@ -479,7 +479,7 @@ func _empty() -> void:
 	var c: int = g.ropes.keys().filter(func(k: int) -> bool: return s.cables[k].ends.all(func(e: Dictionary) -> bool: return e.machine not in ["pilot", "printer"]))[0]; s.unplug(c, 1); await idle(0.3); g.end_in_hand(c, 1); await idle(0.5); check(g.holding == [c, 1], "a cable's end in hand"); check(g.ask("become", ["walker"]) == "", "and back"); check(await until(func() -> bool: return not g.climbing() and g.shaping() <= 0.0, 8.0), "the tall one"); check(g.holding.is_empty(), "with no cable in hand")
 
 
-## What has a loose wire on it lies on its iron, and not on the wire with a gap of air under it.
+## What has a loose wire on it lies on its iron, and not on the wire with a gap of air under it. Face down, a fan stands on its axle and leans.
 func _lies() -> void:
 	for kind: String in MillItem.LIMP:
 		for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT]:
@@ -489,4 +489,11 @@ func _lies() -> void:
 					var y := (t.model.global_transform * v).y
 					if mesh.surface_get_material(k).resource_name in MillItem.LIMP[kind]: wire = minf(wire, y)
 					else: low = minf(low, y)
-			check(low < 0.015 and low > -0.03 and (kind != "JunkFan" or absf(t.basis.z.y) > 0.995), "%s, %s: lies %.3f m over the floor, its wire %.3f, up %s, asleep %s" % [kind, side, low, wire, t.basis.z, t.sleeping]); g.sim.items[n].where = "gone"; g._forget(n); await frames(5)
+			check(low < 0.015 and low > -0.03 and (kind != "JunkFan" or side == Vector3.RIGHT or absf(t.basis.z.y) > 0.995), "%s, %s: lies %.3f m over the floor, its wire %.3f, up %s, asleep %s" % [kind, side, low, wire, t.basis.z, t.sleeping]); g.sim.items[n].where = "gone"; g._forget(n); await frames(5)
+	# And the dark under everything that lies about is where it touches, however it leans: laid lower than that it is not seen, and the thing hangs in the air.
+	var off := []
+	for id: int in g.things:
+		var t: MillItem = g.things[id]; if t.freeze or not t.visible or t._shade == null or not t._shade.visible or t.model.mesh == null: continue
+		var low := 9999.0; for k in t.model.mesh.get_surface_count(): if t.model.mesh.surface_get_material(k) == null or t.model.mesh.surface_get_material(k).resource_name not in MillItem.LIMP.get(t.kind, []): for v: Vector3 in t.model.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]: low = minf(low, (t.model.global_transform * v).y)
+		if absf(t._shade.global_position.y - low) > 0.02: off.append([t.kind, snappedf(low - t._shade.global_position.y, 0.001)])
+	check(off.is_empty(), "%d things lie over their shade: %s" % [off.size(), off])
