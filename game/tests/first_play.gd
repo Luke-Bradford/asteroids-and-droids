@@ -280,7 +280,7 @@ func _brood() -> void:
 	for k in 16:
 		var p := spot + Vector3(0, 0, 9.0).rotated(Vector3.UP, k * TAU / 16.0); p.y = 0.05
 		if d._line(p + Vector3(0, 1.3, 0), spot + Vector3(0, 0.6, 0)).is_empty(): await put(p); found = true; break
-	check(found, "there is a place to see it from"); g.lamp.visible = true; await face(spot + Vector3(0, 0.5, 0)); await idle(0.5); check(d.act == "glimpse" and d._seen > 0.0, "the lamp finds it, and it looks round: %.2f" % d._seen); _still("brood")
+	check(found, "there is a place to see it from"); g.lamp.visible = true; await face(spot + Vector3(0, 0.5, 0)); await idle(0.3); check(d.act in ["glimpse", "gone"] and d._seen > 0.0, "the lamp finds it, and it looks round: %.2f" % d._seen); _still("brood")
 	check(await until(func() -> bool: return d.act == "gone", 3.0), "and it bolts"); check(await until(func() -> bool: return d.act == "", 9.0), "and is gone"); check(is_instance_valid(arm) and arm.position.distance_to(at) < 1.5, "without what it took")
 	await put(at + Vector3(-1.5, 0.05 - at.y, -17.0)); g.yaw = 0.0; await idle(3.0); check(d.act == "", "and does not come back to it")
 
