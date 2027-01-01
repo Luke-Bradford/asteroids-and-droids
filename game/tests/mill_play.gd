@@ -104,7 +104,7 @@ func _initialize() -> void:
 ## Light, the stair, the pilot.
 func _one() -> void:
 	var r: MillRope = g.ropes[0]; await steer(r.plugs[1].position, 1.0); await face(r.plugs[1].position); check(g.look.get("what", "") == "plug", "the loose end is in view"); check(_words() == [["LMB", "Take"]], "one word and its key: %s" % [g.hud.keys]); _still("prompt"); await click(); check(g.holding == [0, 1], "and in hand")
-	check(await port("balcony", 0), "the panel's socket is in view"); check(_words() == [["E", "Plug"], ["LMB", "Drop"], ["F", "Wind"]], "three words now: %s" % [g.hud.keys]); await click(); check(g.holding.is_empty() and g.sim.working("balcony"), "light on the balcony"); await idle(0.5); check(r.strain() < 1.05, "the cable is not stretched: %.2f" % r.strain()); check(g.view.hall.groups.bank0.on, "lamps lit")
+	check(await port("balcony", 0), "the panel's socket is in view"); check(_words() == [["LMB", "Plug"], ["F", "Wind"]], "over the socket a click plugs it: %s" % [g.hud.keys]); await click(); check(g.holding.is_empty() and g.sim.working("balcony"), "light on the balcony"); await idle(0.5); check(r.strain() < 1.05, "the cable is not stretched: %.2f" % r.strain()); check(g.view.hall.groups.bank0.on, "lamps lit")
 	# The rubbish in the stairhead has weight: shift it.
 	for kind: String in ["JunkCase", "JunkPanel", "JunkBeam", "JunkRack", "JunkChair"]:
 		var id := near_item(kind)
