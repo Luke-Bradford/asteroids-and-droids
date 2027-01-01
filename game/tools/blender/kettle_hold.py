@@ -81,8 +81,9 @@ def quilted(p, side, rect, seed, mat="hold_cloth", tie=1.25, fat=0.17, fallen=No
     quilt(p, m, 0, 0, w - 0.03, h - 0.03, seed, mat=mat, tie=tie, fat=fat, z=-0.02, deep=0.12, lining="kettle_lining", fine=2.7, sag=0.07, slack=slack, fallen=fallen)
 
 
-def boards(p, side, rect, across, up, seed, gone=(), loose=(), new=(), mat="hold_board"):
-    """Pressed board, hard and flat, on battens. `across`, `up`: how many. `gone`, `loose`, `new`: which of them, (i, j)."""
+def boards(p, side, rect, across, up, seed, gone=(), loose=(), new=(), mat="hold_board", stood=None, held=None):
+    """Pressed board, hard and flat, on battens. `across`, `up`: how many. `gone`, `loose`, `new`: which of them, (i, j). `stood`: on which of them the matting was
+    glued that ice stood on, and how wide. `held`: of which one the edge had lifted, so that somebody screwed it down to the next, over the joint."""
     m, w, h = field(side, rect)
     r = random.Random(seed)
     cut = lambda n, long: [0.0, *sorted((k + r.uniform(-0.16, 0.16)) / n * long for k in range(1, n)), long]
@@ -104,7 +105,16 @@ def boards(p, side, rect, across, up, seed, gone=(), loose=(), new=(), mat="hold
                 for t in range(ny):
                     if (k in (0, nx - 1) or t in (0, ny - 1)) and (k * 7 + t * 5 + i * 3 + j + seed) % 23:
                         pin(p, q @ at((k / (nx - 1) - 0.5) * (a - 0.16), (t / (ny - 1) - 0.5) * (b - 0.16), 0.016, 0, FACE), 0.013)
+            if stood and stood[0] == (i, j):  # the mat's eight bolts went into this one board
+                print(f"wrote mat on {side} {rect}: {tuple(round(t, 2) for t in (q @ Vector()))}, a board of {a:.2f} by {b:.2f}", flush=True)
+                mark(p, q @ at(0.0, 0.0, 0.0175), "stood1", min(stood[1], (b - 0.10) / 0.76, (a - 0.10) / 0.76), 0, laid=True)
+                continue
             used(p, q @ at(0, 0, 0.017), a, b, random.Random(seed * 991 + i * 37 + j))
+            if held == (i, j):
+                c = q @ at(a * 0.18, b / 2, 0.020, 0, 0, 90)
+                shell(p, "hold_track", c, (0.52, 0.055, 0.004), 0.010, 0.001)
+                for t in (-0.22, -0.07, 0.07, 0.22):
+                    pin(p, c @ at(t, 0, 0.002, 0, FACE), 0.008)
     for x in xs[1:-1]:  # what they are nailed to shows in the joints
         p.box("hold_frame", m @ at(x - w / 2, 0, -0.065), (0.09, h, 0.03), 0.002)
 
@@ -115,8 +125,7 @@ NOTES = ["cut1", "cut4", "cut2", "cut1", "cut3", "cut2", "cut1"]
 
 
 def used(p, m, w, h, r):
-    """What a board has had done to it, in what is left of its face: scraped by a corner of ice, scuffed by whoever pushed, written on by who cut it, and here
-    and there a strap of steel screwed over where it split."""
+    """What a board has had done to it, in what is left of its face: scraped by a corner of ice, scuffed by whoever pushed, written on by who cut it."""
     room = lambda name, high: ((w - high * fit.MARKS[name][4]) / 2 - 0.05, (h - high) / 2 - 0.05)
     for name, high, odds in ((r.choice(("scrape1", "scrape2", "scrape3", "scrape4", "scrape5")), r.uniform(0.35, 0.75), 0.75), (r.choice(SCUFFS), r.uniform(0.18, 0.42), 0.34), *((q, 0.17, 0.30) for q in NOTES[:1])):
         x, y = room(name, high)
@@ -124,11 +133,6 @@ def used(p, m, w, h, r):
             if name in NOTES:
                 NOTES.remove(name)
             mark(p, m @ at(r.uniform(-x, x), r.uniform(-y, y), 0.0005), name, high, r.uniform(-9, 9) if name[:3] == "cut" else r.choice((0, 180)) + r.uniform(-14, 14), laid=True)
-    if r.random() < 0.40 and w > 1.0 and h > 1.0:
-        q = m @ at(r.uniform(-0.3, 0.3) * w, r.uniform(-0.3, 0.3) * h, 0.002, 0, 0, r.uniform(0, 180))
-        shell(p, "hold_track", q, (0.52, 0.055, 0.004), 0.010, 0.001)
-        for t in (-0.22, -0.07, 0.07, 0.22):
-            pin(p, q @ at(t, 0, 0.002, 0, FACE), 0.008)
 
 
 def studs(p, m, w, h, r, pitch=0.62):
@@ -567,7 +571,7 @@ def lining(p, bay):
         q(RIGHT, a, 7.4, -3.02, -0.42, 37, mat=GREY, tie=0.80, fat=0.12), q(RIGHT, 7.4, b, -3.02, -0.42, 38, mat="hold_cloth_old", tie=0.80, fat=0.12)
         e(RIGHT, a, b, -7.0, -3.18, 39, frost=4, hem="foot")
         for k, (v0, v1) in enumerate(STRIPS):
-            d(UNDER, a, b, v0, v1, (1, 2, 2, 1, 1)[k], (5, 6, 5, 7, 6)[k], 40 + k, new=((0, 3),) if k == 2 else ((0, 1),) if k == 3 else ())
+            d(UNDER, a, b, v0, v1, (1, 1, 2, 1, 1)[k], (5, 6, 5, 7, 6)[k], 40 + k, new=((0, 3),) if k == 2 else ((0, 1),) if k == 3 else (), stood=((0, 1), 2.6) if k == 1 else None, held=(0, 2) if k == 3 else None)
         for k in range(5):
             for n, (u0, u1) in enumerate(HALF):
                 q(OVER, u0, u1, -8.0 + 3.2 * k, -4.8 + 3.2 * k, 50 + k * 2 + n, mat="hold_cloth_old" if (k, n) in ((1, 0), (4, 1), (2, 1)) else "hold_cloth", tie=1.55)
@@ -581,7 +585,7 @@ def lining(p, bay):
             q(RIGHT, (a, 5.1, 9.5)[k], (5.1, 9.5, b)[k], 5.62, 8.5, 120 + k, mat=("hold_cloth", "hold_cloth", "hold_cloth_old")[k], tie=0.70, fat=0.11)
         d(RIGHT, a, b, 2.45, 5.60, 4, 1, 124)
         d(RIGHT, a, P0, -0.38, 2.42, 3, 1, 125, new=((1, 0),)), e(RIGHT, P1, b, -0.38, 2.42, 126, frost=2)
-        d(RIGHT, a, b, -7.0, -0.42, 4, 3, 127, gone=((2, 1),), loose=((1, 2),), new=((0, 0), (3, 1)))
+        d(RIGHT, a, b, -7.0, -0.42, 4, 3, 127, gone=((2, 1),), loose=((1, 2),), new=((0, 0), (3, 1)), held=(3, 0))
         for k, (v0, v1) in enumerate(STRIPS):
             if k == 2:
                 for n, (u0, u1) in enumerate(HALF):
@@ -719,10 +723,10 @@ def left_behind(p, bay):
 
 
 #: What is written and what was left on it, laid over whatever is there: which side, u, v, which, how high, turned how far.
-SAID = [[(UNDER, 3.4, -3.7, "stood1", 2.9, 4), (UNDER, 9.0, 0.6, "stood2", 3.3, -14), (UNDER, 6.2, 0.3, "drag2", 1.7, 84), (UNDER, 10.6, -3.6, "drag1", 1.5, 95), (UNDER, 5.6, 3.9, "scrape4", 1.0, 80), (UNDER, 2.0, 0.2, "slid1", 0.75, 91), (RIGHT, 3.1, 7.0, "hold", 1.35, 0), (LEFT, 11.0, -5.6, "lash", 0.62, 0), (LEFT, 6.9, -2.6, "scuff5", 0.55, 0)],
-        [(UNDER, 4.5, -3.6, "stood2", 2.3, 109), (UNDER, 10.4, -3.8, "drag2", 1.8, 98), (UNDER, 10.2, 0.4, "scrape3", 1.2, 60), (UNDER, 7.0, 0.7, "slid2", 0.80, 88), (UNDER, 11.0, 3.8, "scrape2", 0.9, 70), (RIGHT, 3.4, -5.6, "high", 0.34, 0), (RIGHT, 8.6, -5.6, "scuff2", 0.45, 0), (LEFT, 10.6, -5.7, "scuff3", 0.60, 0)],
-        [(UNDER, 4.2, -3.7, "stood1", 2.2, 71), (UNDER, 10.4, 0.6, "stood2", 3.4, 12), (UNDER, 4.1, 4.0, "drag1", 1.9, 86), (UNDER, 5.4, 0.2, "scuff3", 0.60, 30), (UNDER, 9.8, 4.0, "scrape5", 1.1, 100), (UNDER, 8.6, -3.6, "drag1", 1.5, 90), (LEFT, 3.6, -5.6, "relined", 0.34, 0), (RIGHT, 10.4, -5.0, "scuff4", 0.60, 0)],
-        [(UNDER, 10.6, -3.4, "stood1", 2.8, 3), (UNDER, 7.6, 0.7, "drag2", 1.8, 92), (UNDER, 12.1, 0.4, "slid2", 0.85, 272), (UNDER, 12.0, 4.1, "slid1", 0.70, 266), (UNDER, 6.0, 3.6, "stood2", 2.7, 77), (UNDER, 4.9, -3.6, "scuff5", 0.70, 200), (RIGHT, 3.6, -5.4, "scuff2", 0.50, 0), (RIGHT, 10.0, -1.9, "lash", 0.60, 0)]]
+SAID = [[(UNDER, 6.2, 0.3, "drag2", 1.7, 84), (UNDER, 10.6, -3.6, "drag1", 1.5, 95), (UNDER, 5.6, 3.9, "scrape4", 1.0, 80), (UNDER, 2.0, 0.2, "slid1", 0.75, 91), (RIGHT, 3.1, 7.0, "hold", 1.35, 0), (LEFT, 11.0, -5.6, "lash", 0.62, 0), (LEFT, 6.9, -2.6, "scuff5", 0.55, 0)],
+        [(UNDER, 10.4, -3.8, "drag2", 1.8, 98), (UNDER, 10.2, 0.4, "scrape3", 1.2, 60), (UNDER, 7.0, 0.7, "slid2", 0.80, 88), (UNDER, 11.0, 3.8, "scrape2", 0.9, 70), (RIGHT, 3.4, -5.6, "high", 0.34, 0), (RIGHT, 8.6, -5.6, "scuff2", 0.45, 0), (LEFT, 10.6, -5.7, "scuff3", 0.60, 0)],
+        [(UNDER, 4.1, 4.0, "drag1", 1.9, 86), (UNDER, 5.4, 0.2, "scuff3", 0.60, 30), (UNDER, 9.8, 4.0, "scrape5", 1.1, 100), (UNDER, 8.6, -3.6, "drag1", 1.5, 90), (LEFT, 3.6, -5.6, "relined", 0.34, 0), (RIGHT, 10.4, -5.0, "scuff4", 0.60, 0)],
+        [(UNDER, 7.6, 0.7, "drag2", 1.8, 92), (UNDER, 12.1, 0.4, "slid2", 0.85, 272), (UNDER, 12.0, 4.1, "slid1", 0.70, 266), (UNDER, 4.9, -3.6, "scuff5", 0.70, 200), (RIGHT, 3.6, -5.4, "scuff2", 0.50, 0), (RIGHT, 10.0, -1.9, "lash", 0.60, 0)]]
 #: Blankets over holes: which side, u, v, how wide and high, turned how far, which.
 SEWN = [[(LEFT, 7.0, 4.3, 1.7, 1.2, 4, TAN), (LEFT, 2.6, -1.9, 1.1, 1.5, -6, GREY), (OVER, 9.9, -3.6, 1.3, 1.9, 3, TAN)],
         [(LEFT, 3.0, 6.9, 1.9, 1.5, -3, GREY), (LEFT, 4.6, 4.2, 1.2, 1.0, 7, TAN), (LEFT, 10.6, 5.9, 1.4, 2.1, 2, TAN), (OVER, 5.2, 4.3, 1.8, 1.3, -5, GREY), (UNDER, 4.0, 0.3, 1.5, 1.3, 8, TAN)],
@@ -770,10 +774,13 @@ def hold_bay(bay):
     return p
 
 
+HELD = "hold_rail"  # dipped in something dark that is not cold to take hold of
+
+
 def rail(p, x, a, b):
     """The hold's rail along the edge of a walk at x, from a to b: what a hand holds, a wire under it, and a strip that stops a boot."""
     p.box("alu", at(x, 0.055, (a + b) / 2), (0.005, 0.11, abs(a - b)), 0.001)
-    p.pipe("steel", [(x, 1.06, a), (x, 1.06, b)], 0.024, None, 16)
+    p.pipe(HELD, [(x, 1.06, a), (x, 1.06, b)], 0.024, None, 16)
     p.pipe("steel", [(x, 0.56, a), (x, 0.56, b)], 0.006, None, 8)
 
 
@@ -788,7 +795,7 @@ def corners(p, z):
         x = s * RAIL
         p.pipe("alu", [(x, 0.0, z), (x, 1.045, z)], 0.022, None, 14)
         p.lathe("alu", at(x, -0.004, z), [(0.060, 0), (0.060, 0.008), (0.028, 0.014), (0.023, 0.030)], 18)
-        p.lathe("steel", at(x, 1.06, z), [(0.033 * math.cos(a), 0.033 * math.sin(a)) for a in [(k / 8 - 0.5) * math.pi for k in range(9)]], 20)
+        p.lathe(HELD, at(x, 1.06, z), [(0.033 * math.cos(a), 0.033 * math.sin(a)) for a in [(k / 8 - 0.5) * math.pi for k in range(9)]], 20)
         p.lathe("steel", at(x, 0.56, z), [(0.022, -0.016), (0.031, -0.012), (0.031, 0.012), (0.022, 0.016)], 16)
 
 
@@ -819,7 +826,7 @@ def walk_across(p, s, holes=8):
     p.box("hold_frame", at(0, -0.14, s * 1.872), (2 * RAIL, 0.20, 0.012), 0.002)
     p.box("hold_frame", at(0, -0.234, s * 1.842), (2 * RAIL, 0.012, 0.054), 0.002)
     p.box("alu", at(0, 0.055, s * TURN), (2 * RAIL, 0.11, 0.005), 0.001)
-    p.pipe("steel", [(-RAIL, 1.06, s * TURN), (RAIL, 1.06, s * TURN)], 0.024, None, 16)
+    p.pipe(HELD, [(-RAIL, 1.06, s * TURN), (RAIL, 1.06, s * TURN)], 0.024, None, 16)
     p.pipe("steel", [(-RAIL, 0.56, s * TURN), (RAIL, 0.56, s * TURN)], 0.006, None, 8)
     corners(p, s * TURN)
 
@@ -874,6 +881,11 @@ def hold_end():
     corners(p, TURN)
     for s in (-1, 1):  # the last bay stops a little short of this wall
         rail(p, s * RAIL, TURN + 0.20, TURN)
+    for s in (-1, 1):  # and where it meets the last bay's sides the corner is shut from floor to roof by an angle
+        p.box("hold_frame", at(s * (HW / 2 - 0.045), (ROOF + FLOOR) / 2, 0.300), (0.15, ROOF - FLOOR, 0.10), 0.004)
+        p.box("hold_frame", at(s * (HW / 2 - 0.012), (ROOF + FLOOR) / 2, 0.390), (0.075, ROOF - FLOOR, 0.14), 0.004)
+        for k in range(24):
+            pin(p, at(s * (HW / 2 - 0.085), FLOOR + 0.5 + k * 0.69, 0.351, 0, FACE), 0.012)
     boards(p, FAR, (-8.0, 1.6, 6.46, 9.0), 4, 1, 801, gone=((2, 0),)), quilted(p, FAR, (1.6, 8.0, 6.46, 9.0), 802, "hold_cloth", 1.2)
     quilted(p, FAR, (-8.0, -3.2, -7.0, -4.46), 803, "hold_cloth_old", 1.2), quilted(p, FAR, (-3.2, 2.4, -7.0, -4.46), 804, "hold_cloth", 1.2), boards(p, FAR, (2.4, 8.0, -7.0, -4.46), 3, 1, 805)
     quilted(p, FAR, (-8.0, -5.45, 1.2, 6.44), 806, "hold_cloth", 1.1), quilted(p, FAR, (-8.0, -5.45, -4.44, 1.2), 807, TAN, 0.8, 0.12)

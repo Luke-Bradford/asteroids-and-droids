@@ -8,7 +8,7 @@ the tanks, that were sprayed once and are thick, it is an even coat with the gra
 it came from the rolls, drawn all one way.
 
 python game/tools/crease.py      writes assets/textures/kt_crease/{diff,nor,arm}.jpg, a square of 3 m that repeats, and kt_pitted, kt_even and
-                                 kt_rolled, of 1.6 m
+                                 kt_rolled, of 1.6 m; and kt_crush, foil that somebody crushed, of 1.2 m
 """
 from pathlib import Path
 
@@ -73,10 +73,10 @@ length = np.take_along_axis(length, (k + rng.integers(0, 16, (2, SIZE, 1))) % SI
 runs = length[0] + length[1].T
 
 
-def save(name, high, dot, tone, rough, shade):
+def save(name, high, dot, tone, rough, shade, steep=0.40):
     """`high` in metres, one every `dot`; `tone` three deep, `rough` and `shade`, 0 to 255."""
     gx, gy = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) / (2 * dot), (np.roll(high, -1, 0) - np.roll(high, 1, 0)) / (2 * dot)
-    gx, gy = (0.40 * np.tanh(g / 0.40) for g in (gx, gy))  # no fold so steep that the lamp beside one's eye could miss a side of it
+    gx, gy = (steep * np.tanh(g / steep) for g in (gx, gy))  # no fold so steep that the lamp beside one's eye could miss a side of it
     n = np.dstack([-gx, gy, np.ones_like(gx)])
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     out = TEXTURES / name
@@ -146,3 +146,36 @@ line = drawn(1, 512) * 0.5 + drawn(2, 256) * 0.35 + drawn(8, 1024) * 0.45 + draw
 deep, bare, lip = struck(1600, np.ones((SIZE, SIZE)), 1.8, 0.0060)
 tone = 172 * (1 + 0.055 * line + cloud(512) * 0.05) * (1 - 0.35 * bare) * (1 + 0.16 * lip)
 save("kt_rolled", line * 0.000012 + cloud(512) * 0.0030 - deep, DOT, np.dstack([tone, tone * 0.997, tone * 0.985]), 128 + line * 16 + cloud(256) * 26 + bare * 50, 254 - bare * 60)
+
+
+def crushed(wide, rng):
+    """Thin metal that was crushed in the hand and pressed on to a wall: flats, each leaning its own way, that meet in edges; broad ones, smaller ones in those, and
+    where it was crushed hardest smaller yet. As high as it stands, metres."""
+    total = np.zeros((SIZE, SIZE), np.float32)
+    hard = np.clip(0.55 + cloud(512) * 1.6 + cloud(256) * 0.9, 0.1, 1)
+    for step, tall, where in ((0.200, 0.0160, 1.0), (0.070, 0.0085, 1.0), (0.030, 0.0031, hard), (0.014, 0.0010, hard ** 2)):
+        n = round(wide / step)
+        cell, flat = SIZE / n, np.zeros((SIZE, SIZE), np.float32)
+        x, y, h = rng.uniform(-0.46, 0.46, (n, n)), rng.uniform(-0.46, 0.46, (n, n)), rng.normal(0, tall, (n, n))
+        corner = lambda i, j: ((i + x[j % n, i % n]) * cell, (j + y[j % n, i % n]) * cell, h[j % n, i % n])
+        for j in range(n):
+            for i in range(n):
+                a, b, c, d = corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)
+                for three in (((a, b, c), (a, c, d)) if rng.random() < 0.5 else ((a, b, d), (b, c, d))):
+                    (x0, y0, h0), (x1, y1, h1), (x2, y2, h2) = three
+                    twice = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+                    if abs(twice) < 1:
+                        continue
+                    us, vs = (np.arange(int(np.floor(min(q))), int(np.ceil(max(q))) + 1) for q in ((x0, x1, x2), (y0, y1, y2)))
+                    u, v = np.meshgrid(us, vs)
+                    one = ((u - x0) * (y2 - y0) - (x2 - x0) * (v - y0)) / twice
+                    two = ((x1 - x0) * (v - y0) - (u - x0) * (y1 - y0)) / twice
+                    in_ = (one >= -0.001) & (two >= -0.001) & (one + two <= 1.001)
+                    flat[v[in_] % SIZE, u[in_] % SIZE] = (h0 + (h1 - h0) * one + (h2 - h0) * two)[in_]  # it goes on over its own edge
+        total += (flat * where).astype(np.float32)
+    return total
+
+
+high = crushed(1.2, np.random.default_rng(7))
+edge = np.clip((soft(high, 3) - high) / 0.00035, -1, 1)
+save("kt_crush", high, 1.2 / SIZE, np.dstack([176 + edge * 10] * 3), 128 + cloud(256) * 20 + np.abs(edge) * 14, np.full(high.shape, 250.0), 0.80)
