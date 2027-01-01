@@ -14,5 +14,7 @@ void fragment() {
 	vec3 axis = normalize(axis_v); vec3 across = normalize(VIEW - axis * dot(VIEW, axis)); vec3 rim = normalize(NORMAL - axis * dot(NORMAL, axis));
 	float middle = pow(clamp(dot(rim, across), 0.0, 1.0), 1.8); float d = along * metres - run * 130.0; float turn = round_it + along * 0.7;
 	float streak = soft(vec2(turn * 14.0, d * 0.11), 14.0) * 0.6 + soft(vec2(turn * 31.0, d * 0.29 + 7.0), 31.0) * 0.4; 
-	ALBEDO = mix(vec3(0.95, 0.34, 0.10), tint, smoothstep(0.0, 0.55, along)) * strong * middle * (0.45 + 0.55 * streak) * smoothstep(0.0, 0.04, along) * mix(0.45, 1.0, along);
+	ALBEDO = mix(vec3(0.95, 0.34, 0.10), tint, smoothstep(0.0, 0.55, along)) * strong * middle * (0.45 + 0.55 * streak) * smoothstep(0.0, 0.04, along) * mix(0.45, 1.0, along)
+		// It thins away before the throat, where the grains are caught, and down its length there is no wall of it to be seen.
+		* smoothstep(1.0, 0.72, along) * smoothstep(0.10, 0.55, length(VIEW - axis * dot(VIEW, axis)));
 }

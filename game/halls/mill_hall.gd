@@ -99,6 +99,7 @@ func build(with_power := true) -> void:
 	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks", "over"]: dress(Fitted.new(n, n))
 	plain["MillBase"] = pieces["SeatPlain"]
 	for n: String in pieces: if n.begins_with("Mound") or n.begins_with("Spill") or n.begins_with("Drift"): plain[n] = _felt(pieces[n])
+	_caught()
 	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
 	hand_over(); _lift(MillMap.BOOT, "Lean", AABB(BOOT - Vector3(0.24, 0.02, 0.24), Vector3(0.48, 0.44, 0.48)), ["cloth", "rubber", "steel", "shadow"])
 	pieces[MillCabin.BOOT] = pieces[MillMap.BOOT]; dressed[MillCabin.BOOT] = dressed[MillMap.BOOT]; (dressed["Lean"] as Fitted).also(MillCabin.BOOT, "Lean"); _lift(MillCabin.BREATHER, "LandingPort", AABB(SET - Vector3(0.19, 0.28, -0.014), Vector3(0.38, 0.66, 0.34)), ["skin_white", "strap", "steel", "rubber", "screen_dead", "alu"], 0.4, false)
@@ -107,6 +108,31 @@ func build(with_power := true) -> void:
 		var s := -1.0 if k == 0 else 1.0; var foot := Vector3(s * 3.0, CAB_LOW, CAB_FROM); var two := Lifted.door(pieces["Cabin"], AABB(Vector3(minf(s * 2.72, s * 3.30), CAB_LOW, CAB_FROM), Vector3(0.58, MillCabin.TALL, MillCabin.WIDE)), foot)
 		pieces["Cabin"] = two[0]; pieces[CAB_DOORS[k]] = two[1]; (dressed["Cabin"] as Fitted).also(CAB_DOORS[k], "Cabin"); dressed[CAB_DOORS[k]] = dressed["Cabin"]
 	_shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+
+
+## What was never blown out of the throat lies along the bottom of each of its rings: where the ring is, out of which heap of the deck's it is
+## made, how wide the ring's bore is, and how much of the heap's height and depth there is room for.
+const CAUGHT := {"Mouth": {"x": 19.9, "heap": "Drift3", "bore": 3.1, "high": 0.62, "deep": 0.66}, "RingHold": {"x": HOLD.x, "heap": "Drift5", "bore": 3.1, "high": 0.74, "deep": 1.0}, "RingBreak": {"x": BREAK.x, "heap": "Drift3", "bore": 2.95, "high": 0.9, "deep": 0.86}}
+func _caught() -> void:
+	for n: String in CAUGHT:
+		var c: Dictionary = CAUGHT[n]; var whole: ArrayMesh = pieces[n]; var bare := ArrayMesh.new()
+		for k in whole.get_surface_count():
+			if whole.surface_get_material(k).resource_name == "ore": continue
+			bare.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, whole.surface_get_arrays(k)); bare.surface_set_material(bare.get_surface_count() - 1, whole.surface_get_material(k))
+		pieces[n] = bare; var name := "In" + n; var heap: String = c.heap; (dressed[heap] as Fitted).also(name, heap); dressed[name] = dressed[heap]; pieces[name] = _bent(pieces[heap], c); plain[name] = _felt(pieces[name])
+
+
+## A heap as it lies in a round: along the deck becomes round the bore, and up becomes in towards its middle.
+func _bent(heap: ArrayMesh, c: Dictionary) -> ArrayMesh:
+	var out := ArrayMesh.new(); var bore: float = c.bore; var high: float = c.high; var deep: float = c.deep
+	for k in heap.get_surface_count():
+		var all := heap.surface_get_arrays(k); var at: PackedVector3Array = all[Mesh.ARRAY_VERTEX]; var up: PackedVector3Array = all[Mesh.ARRAY_NORMAL]; var along: PackedFloat32Array = all[Mesh.ARRAY_TANGENT] if all[Mesh.ARRAY_TANGENT] != null else PackedFloat32Array()
+		for i in at.size():
+			var v := at[i]; var a := v.x / bore; var s := sin(a); var o := cos(a); var r := bore - v.y * high; at[i] = Vector3(r * s, HOLD.y - r * o, v.z * deep); var n := up[i]; up[i] = Vector3(n.x * o - n.y * s, n.x * s + n.y * o, n.z)
+			if i * 4 < along.size(): var x := along[i * 4]; var y := along[i * 4 + 1]; along[i * 4] = x * o - y * s; along[i * 4 + 1] = x * s + y * o
+		all[Mesh.ARRAY_VERTEX] = at; all[Mesh.ARRAY_NORMAL] = up; if not along.is_empty(): all[Mesh.ARRAY_TANGENT] = along
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all); out.surface_set_material(k, heap.surface_get_material(k))
+	return out
 
 
 ## Where tools/blender/maw.py stood it, on the mouth's sill.
@@ -213,7 +239,8 @@ func _machines() -> void:
 		_seat(MILLS.find(z)); drums.append(put("MillDrum", Vector3(MILL_X, DRUM_UP, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, DRUM_UP, z)))
 	_rail()
 	put("Feed", Vector3.ZERO)
-	group = "m_intake"; put("RingHold", Vector3(HOLD.x, 0, HOLD.z), -90); put("RingBreak", Vector3(BREAK.x, 0, BREAK.z), -90); put("Trunk", Vector3(19.9, 0, MillGround.MOUTH), -90); group = ""
+	group = "m_intake"; put("RingHold", Vector3(HOLD.x, 0, HOLD.z), -90); put("RingBreak", Vector3(BREAK.x, 0, BREAK.z), -90); for n: String in CAUGHT: MillSolid.like(put("In" + n, Vector3(CAUGHT[n].x, 0, MillGround.MOUTH), -90))
+	put("Trunk", Vector3(19.9, 0, MillGround.MOUTH), -90); group = ""
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
 	group = "cabin"; put("Cabin", Vector3(18.4, LEVEL, 38), -90)
 	# One lamp in the lintel of each bay does the work and throws the shadows; the rest is a glimmer to read by.
