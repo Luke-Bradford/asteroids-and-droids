@@ -5,6 +5,8 @@ extends "res://tests/mill_play.gd"
 ##   hold <keys> <seconds>     keys joined by +, as w+shift or e or lmb       press <key>        down <key>   up <key>   click   wait <seconds>
 ##   turn <degrees>  to the right, less than nothing to the left              tilt <degrees>  up             point <x> <y>   a click at a place in the picture
 ## For each: <n>.png as it stands at the end, <n>-way.png what was seen on the way there, <n>.txt what was heard. <folder>/log.txt is for whoever set it going, not for the player.
+## Two can play one ship: start it twice, with ROLE=host and ROLE=guest, a folder each, and WITH=<a third, empty one> and CALLS=<a port> the same for both. A go
+## begins when both have said theirs, and lasts as long as the longer of the two. Then there is also   say <words>   which the other reads next.
 const SMALL := Vector2i(640, 360)
 const MOST := 9
 const QUIET := 0.02
@@ -17,22 +19,75 @@ var _each := 1.0
 var _clock := 0.0
 var _heard := {}
 var _was := {}
+## Two of them: which this is, which the other, where they leave each other word, and is the other still there?
+var _role := OS.get_environment("ROLE")
+var _with := OS.get_environment("WITH")
+var _paired := false
 
 
 func _initialize() -> void:
 	_at = OS.get_environment("AT"); OS.add_logger(_errors); root.size = Vector2i(1280, 720); root.title = "CURRENT GAME, played by eye"; root.unfocusable = true; root.mouse_passthrough = true
 	await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
 	while not g.ready_to_play: await process_frame
-	await frames(20); _answer(); var last := Time.get_ticks_msec()
+	await frames(20)
+	if _role != "": await _meet()
+	_answer(); var last := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - last < 1800000:  # nobody has said anything for half an hour: gone
 		await process_frame; var ask := _at.path_join("ask.txt"); if not FileAccess.file_exists(ask): continue
 		var said := FileAccess.get_file_as_string(ask).strip_edges(); DirAccess.remove_absolute(ask); if said == "stop": break
-		_n += 1; _said = said; paused = false; Engine.max_fps = 0; await _go(said); _answer(); last = Time.get_ticks_msec()
+		_n += 1; _said = said; var long := 0.0
+		if _paired: _leave("go%d" % _n, "%f\n%s" % [_lasts(said), _spoken(said)]); long = await _theirs()
+		paused = false; Engine.max_fps = 0; await _go(said)
+		if _paired: await _pass(maxf(0.0, long - _clock)); _leave("done%d" % _n); await _until("done%d" % _n, 20.0)
+		if not is_instance_valid(g) or current_scene != g: g = current_scene  # sent home, or aboard another
+		_answer(); last = Time.get_ticks_msec()
+	if _role != "": _leave("gone"); paused = false; MillLink.shut()
 	print("PLAYED BY EYE, %d goes, %d errors" % [_n, _errors.count]); quit()
 
 
+# --- two of them -------------------------------------------------------------------------------------------------
+
+func _other() -> String: return "guest" if _role == "host" else "host"
+func _leave(name: String, what := "x") -> void: var to := _with.path_join("%s-%s" % [name, _role]); var f := FileAccess.open(to + ".new", FileAccess.WRITE); f.store_string(what); f.close(); DirAccess.rename_absolute(to + ".new", to)
+func _left(name: String) -> bool: return FileAccess.file_exists(_with.path_join("%s-%s" % [name, _other()]))
+func _until(name: String, seconds: float) -> bool:
+	var t := Time.get_ticks_msec()
+	while not _left(name) and not _left("gone") and Time.get_ticks_msec() - t < seconds * 1000.0: await process_frame
+	return _left(name)
+func _read(name: String) -> String: return FileAccess.get_file_as_string(_with.path_join("%s-%s" % [name, _other()]))
+
+
+## Aboard the same ship, one beside the other, or wherever the second of them wakes. The line between them is kept while both stand still.
+func _meet() -> void:
+	MillLink.answers_on = "127.0.0.1"; MillLink.answers_at = OS.get_environment("CALLS").to_int()
+	if _role == "host":
+		var no := g.open_ship(); assert(no == "", no); _leave("word", g.net.link.word)
+		while g.net.alone(): await process_frame
+	else:
+		await _until("word", 300.0); var was := g.get_instance_id(); var no := g.board("127.0.0.1:" + OS.get_environment("CALLS"), _read("word")); assert(no == "", no)
+		while not (current_scene is MillGame and current_scene.get_instance_id() != was and (current_scene as MillGame).ready_to_play): await process_frame
+		g = current_scene; await frames(40)
+	MillLink.now.process_mode = Node.PROCESS_MODE_ALWAYS; _leave("here"); _paired = await _until("here", 300.0)
+
+
+## How long the other's go is, once it has been said; and what was said along with it.
+func _theirs() -> float:
+	if not await _until("go%d" % _n, 1700.0): _paired = false; _heard["(your friend has stopped playing)"] = true; return 0.0
+	var w := _read("go%d" % _n).split("\n"); if w.size() > 1 and w[1] != "": _heard["your friend says: " + w[1]] = true
+	return float(w[0])
+
+
+static func _spoken(said: String) -> String: return " ".join(Array(said.split(";", false)).map(func(w: String) -> String: return w.strip_edges()).filter(func(w: String) -> bool: return w.to_lower().begins_with("say ")).map(func(w: String) -> String: return w.substr(4)))
+static func _lasts(said: String) -> float:
+	var long := 0.35
+	for one in said.split(";", false): var w := one.strip_edges().to_lower().split(" ", false); if not w.is_empty() and w[0] != "say": long += float(w[-1]) if w[0] in ["hold", "wait"] else 0.3
+	return minf(long, 90.0)
+
+
+## Grey where there is no window: then only what is heard tells how it goes.
+func _picture() -> Image: return Image.create_empty(SMALL.x, SMALL.y, false, Image.FORMAT_RGB8) if DisplayServer.get_name() == "headless" else root.get_texture().get_image()
 func _answer() -> void:
-	paused = true; Engine.max_fps = 8; root.get_texture().get_image().save_png(_at.path_join("%03d.png" % _n))
+	paused = true; Engine.max_fps = 8; _picture().save_png(_at.path_join("%03d.png" % _n))
 	if _way.size() > 1:
 		var wide := 3; var sheet := Image.create_empty(SMALL.x * wide, SMALL.y * ceili(_way.size() / float(wide)), false, Image.FORMAT_RGB8)
 		for k in _way.size(): sheet.blit_rect(_way[k], Rect2i(Vector2i.ZERO, SMALL), Vector2i(k % wide * SMALL.x, k / wide * SMALL.y))
@@ -57,6 +112,7 @@ func _go(said: String) -> void:
 			"up": _put(w[1], false); await _pass(0.1)
 			"turn": await _turn(Vector2(float(w[1]), 0.0))
 			"tilt": await _turn(Vector2(0.0, -float(w[1])))
+			"say": pass
 			"point": await _point(Vector2(float(w[1]), float(w[2])))
 			_: _heard["(no such thing to do: %s)" % " ".join(w)] = true
 	await _pass(0.35)
@@ -91,7 +147,7 @@ func _pass(seconds: float) -> void: var till := _clock + seconds; while _clock <
 func _frame() -> void:
 	await process_frame; _clock += root.get_process_delta_time(); _listen()
 	if _clock < _next or _way.size() >= MOST: return
-	_next = _clock + _each; var i := root.get_texture().get_image(); i.convert(Image.FORMAT_RGB8); i.resize(SMALL.x, SMALL.y, Image.INTERPOLATE_BILINEAR); _way.append(i)
+	_next = _clock + _each; var i := _picture(); i.convert(Image.FORMAT_RGB8); i.resize(SMALL.x, SMALL.y, Image.INTERPOLATE_BILINEAR); _way.append(i)
 
 
 ## What begins to sound, which side of the head it is on, and how far off.
