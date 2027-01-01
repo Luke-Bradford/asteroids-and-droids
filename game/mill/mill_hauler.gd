@@ -300,7 +300,14 @@ func _feel_ahead(dt: float) -> void:
 
 
 func _blocked(player: Vector3, way: Vector3) -> bool: var d := player - position; return absf(d.y) < 1.8 and d.length() < 3.2 and Vector2(d.x, d.z).normalized().dot(Vector2(way.x, way.z)) > 0.45
-func _face(p: Vector3, dt: float) -> bool: var want := atan2(-(p.x - position.x), -(p.z - position.z)); var off := wrapf(want - rotation.y, -PI, PI); rotation.y += clampf(off, -dt * 1.3, dt * 1.3); return absf(off) < 0.12
+## Two tons of it: a turn gathers, and slows again in time to end where it should. Radians a second, and a second each second.
+const SWINGS := 0.85
+const GATHERS := 1.7
+var _swing := 0.0
+var _swung := -1.0
+func _face(p: Vector3, dt: float) -> bool:
+	var want := atan2(-(p.x - position.x), -(p.z - position.z)); var off := wrapf(want - rotation.y, -PI, PI); if _clock - _swung > dt * 2.5: _swing = 0.0
+	_swung = _clock; _swing = move_toward(_swing, signf(off) * minf(SWINGS, sqrt(2.0 * GATHERS * absf(off))), GATHERS * 1.5 * dt); rotation.y += clampf(_swing * dt, -absf(off), absf(off)); return absf(off) < 0.12
 
 
 func _drive(player: Vector3, dt: float, close: float) -> bool:
