@@ -274,6 +274,9 @@ func _lights() -> void:
 		for s: float in [-1.0, 1.0]:
 			put("WalkLamp", Vector3(s * 17.7, LEVEL - 0.162, z + 1.0), -90 * s)
 			if powered: _small(Vector3(s * 17.6, LEVEL - 0.42, z + 1.0), Color(1.0, 0.86, 0.68), 7.0, 12.0)
+	# One more where the supply fan is started, or its switches would stand in the dark between two of those.
+	group = "walks"; put("WalkLamp", Vector3(-17.7, LEVEL - 0.162, 69.6), 90)
+	if powered: _small(Vector3(-17.6, LEVEL - 0.42, 69.6), Color(1.0, 0.86, 0.68), 7.0, 12.0)
 	# The rail over the aisle keeps the roof's lamps off the bridges where it crosses them: one hangs under it at each, from the same board.
 	group = "walks"
 	for z: float in [43.8, 67.8]:

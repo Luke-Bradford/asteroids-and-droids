@@ -177,10 +177,14 @@ def switched(p, x, y, z, s, up_to, seed):
             stub(p, w @ at(i * 0.122, j * 0.167, 0.148, 0, FACE), 0.007)
     p.lathe("cast_dark", w @ at(0.0, 0.055, 0.148, 0, FACE), [(0.042, 0), (0.042, 0.010), (0.030, 0.014), (0.026, 0.034), (0, 0.036)], 18)
     p.box("mill_yellow", w @ at(0.0, 0.055, 0.187, 0, 0, 38), (0.016, 0.078, 0.014), 0.003)
-    mark(p, w @ at(0.0, -0.085, 0.1485), "sheet_b", 0.07)
+    mark(p, w @ at(0.0, -0.085, 0.1485), "switch", 0.07)
     line = [w @ Vector((-s * SIDEWAYS, 0.18, 0.050)), w @ Vector((-s * SIDEWAYS, up_to - y, 0.050))]
     p.tube("mill_pipe", line[0], line[1], 0.0165, 12)
     p.lathe("cast_dark", w @ at(-s * SIDEWAYS, 0.178, 0.050), [(0.026, 0), (0.026, 0.030), (0.019, 0.036), (0.017, 0.050)], 12)
+    for i in range(8):  # where it goes through a flat across the web, a collar
+        v = 1.4 + 2.4 * i
+        if y + 0.3 < v < up_to:
+            p.lathe("cast_dark", w @ at(-s * SIDEWAYS, v - y - 0.022, 0.050), [(0.018, 0), (0.030, 0), (0.030, 0.044), (0.018, 0.044)], 14)
     k = 0.42
     while k < up_to - y - 0.1:
         c = w @ at(-s * SIDEWAYS, k + q.uniform(-0.03, 0.03), 0.0)
@@ -462,9 +466,13 @@ def seamed(p, x, z, r, coat, m):
     shell(p, "mill_grey", c, (0.20, 0.16, 0.016), 0.012, 0.003)
     for u in (-0.082, 0.082):
         stub(p, c @ at(u, 0, 0.008, 0, FACE), 0.007)
-    c = at(x, 1.60, z, -2 * m) @ at(0, 0, r + 0.006)
-    p.box("steel", c, (0.30, 0.104, 0.003), 0.001)
-    mark(p, c @ at(0, 0, 0.0025), "trunk" if m > 0 else "trunk2", 0.10)
+    c, half, name = at(x, 1.60, z, 4 * m), 0.150, "trunk" if m > 0 else "trunk2"  # its plate, bent to the trunk and screwed down at the corners
+    bent = [math.asin(half / r) * (i / 5 - 1) for i in range(11)]
+    skin(p, "steel", [[c @ Vector((u * math.sin(a), v, u * math.cos(a))) for u, v in ((r + 0.001, -0.056), (r + 0.004, -0.056), (r + 0.004, 0.056), (r + 0.001, 0.056))] for a in bent])
+    fit.lay_over(p, c @ at(0, 0, r + 0.004), name, 0.092, 0.035, 0.0012, 0.06)
+    for a in (bent[0] * 0.95, bent[-1] * 0.95):
+        for v in (-0.045, 0.045):
+            p.lathe("steel", c @ at(0, v, 0, math.degrees(a)) @ at(0, 0, r + 0.004, 0, FACE), [(0.0055, 0), (0.0045, 0.0025), (0, 0.003)], 7)
 
 
 def air(p, m, coat, sound=True):
@@ -810,8 +818,8 @@ def odd():
     for k in range(3):
         lying(-3.3, -1.5 + 0.1 * k, 0.235 + 0.30, 0.95 + k * 0.07 - 0.02, 0.045, ("copper", "steel", "copper")[k])
     for k, x in enumerate((1.55, 2.13, 2.78)):
-        mark(p, at(x, 0.235 + 0.46, 0.72 + 0.05 * k, (-9, 14, 4)[k]) @ at(0, 0, 0.2765), ("sheet_a", "sheet_b", "sheet_a")[k], 0.105, (2, -3, 1)[k])
         p.lathe(("store_grey", "store_orange", "store_grey")[k], at(x, 0.235, 0.72 + 0.05 * k), [(0, 0), (0.27, 0), (0.285, 0.02), (0.275, 0.04), (0.275, 0.29), (0.288, 0.31), (0.275, 0.33), (0.275, 0.60), (0.288, 0.62), (0.275, 0.64), (0.275, 0.86), (0.285, 0.88), (0.265, 0.89), (0.265, 0.87), (0, 0.87)], 28)
+        fit.lay_over(p, at(x, 0.235 + 0.46, 0.72 + 0.05 * k, (-9, 14, 4)[k]) @ at(0, 0, 0.275, 0, 0, (2, -3, 1)[k]), ("drum_a", "drum_b", "drum_c")[k], 0.105, 0.03, 0.0012, 0.06)
     for k in range(6):  # flanges in stacks, by size
         x, r = -3.12 + k * 0.52, (0.24, 0.20, 0.24, 0.16, 0.22, 0.13)[k]
         for j in range((5, 3, 2, 6, 4, 7)[k]):
@@ -827,7 +835,7 @@ def odd():
         for t in (-0.3, 0.3):
             p.box("steel", c @ at(t * w, h / 2 - 0.05, d / 2 + 0.010), (0.045, 0.075, 0.010), 0.002)
         if k != 1:
-            mark(p, c @ at((-0.02, 0, 0.03, 0.05)[k], -0.05, d / 2 + 0.001), ("sheet_b", "", "sheet_a", "sheet_b")[k], 0.085, (1, 0, -2, 3)[k])
+            mark(p, c @ at((-0.02, 0, 0.03, 0.05)[k], -0.05, d / 2 + 0.001), ("case_a", "", "case_b", "case_c")[k], 0.085, (1, 0, -2, 3)[k])
     for k in range(9):  # boxes with a card in the front of each
         x = -3.18 + k * 0.44 + (0.25 if k > 4 else 0)
         h = (0.30, 0.30, 0.22, 0.30, 0.38, 0.30, 0.22, 0.30, 0.30)[k]
@@ -1211,6 +1219,8 @@ def frame():
             skin(p, "mill_frame", [[q + deep * u + side_ * v for u, v in ((-0.004, -0.33), (0.036, -0.33), (0.036, 0.33), (-0.004, 0.33))] for q in (d - way * (0.0 if k == 0 else 0.02), c + way * 0.02)])
             for i in range(n + 1):
                 m = d + way * ((0.2 if k else 1.4) + i * 2.4)
+                if k == 0 and abs(m.y - LEVEL - 0.6) < 0.15:
+                    m.y = LEVEL + 0.82  # clear of the two small pipes along the walk, and of their bushes
                 if (m - c).length < 0.6 and k < 2 or (c - m).dot(way) < 0.2:
                     continue
                 for z in (-1, 1):

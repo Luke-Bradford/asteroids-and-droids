@@ -757,6 +757,13 @@ def sides():
     yield "trunk2", plate(["Supply trunk, 1.2 m", "Dust door: look every 10 days"], CREAM, BLACK, 38, "HS-T")
     yield "sheet_a", plate(["Side sheet, 21 kg", "Two to lift it"], CREAM, BLACK, 38, "P-6A", much=0.1)
     yield "sheet_b", plate(["Side sheet, 40 kg", "Two to lift it"], CREAM, BLACK, 38, "P-6B", much=0.1)
+    yield "switch", plate(["Frame lights, bay 7", "Hand lamp sockets, 24 V"], CREAM, BLACK, 38, "L-7", much=0.08)
+    yield "drum_a", plate(["Bearing grease", "180 kg"], CREAM, BLACK, 38, "G-2", much=0.1)
+    yield "drum_b", plate(["Damper oil", "200 litres"], CREAM, BLACK, 38, "O-5", much=0.12)
+    yield "drum_c", plate(["Bearing grease", "180 kg"], CREAM, BLACK, 38, "G-2", much=0.14)
+    yield "case_a", plate(["Filter cloths, hall fan", "24 to a case"], CREAM, BLACK, 38, "F-11", much=0.1)
+    yield "case_b", plate(["Flange rings, 200", "50 to a case"], CREAM, BLACK, 38, "R-4", much=0.1)
+    yield "case_c", plate(["Lamp tubes, roof", "Glass: this way up"], CREAM, BLACK, 38, "L-1", much=0.1)
     yield "outof", plate(["Header 2 open", "Blanked at both ends"], YELLOW, BLACK, 48, "OUT OF USE", much=0.2)
     yield "spares", words(["PIPE 100 TO 400   FLANGES   VALVES   LAGGING"], STENCIL, 90, CREAM, much=0.3, spread=2)
 

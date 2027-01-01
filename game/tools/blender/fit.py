@@ -447,7 +447,8 @@ def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf
             turner(p, turn @ at(0, h * 0.10, 0.0222), q.choice((0, 0, 90)))
         if k == 0 and lamp:
             for j, m in enumerate(lamp):
-                c = turn @ at(-0.05 + j * 0.05, h * 0.36, 0.021)
+                over = k == leaf - 1 and meters  # on the leaf with the slots they stand one under each
+                c = turn @ (at((j - (len(lamp) - 1) / 2) * 0.105, h * 0.31 - 0.135, 0.021) if over else at(-0.05 + j * 0.05, h * 0.36, 0.021))
                 p.lathe("steel", c @ at(pitch=FACE), [(0.013, 0), (0.013, 0.005), (0.009, 0.007)], 14)
                 p.lathe(m, c @ at(pitch=FACE), [(0.009, 0.004), (0.007, 0.012), (0, 0.014)], 12)
 
