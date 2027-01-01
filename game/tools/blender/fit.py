@@ -79,10 +79,32 @@ class Raw(shapes.Piece):
 LONGS = 0.62  # how far apart the long stiffeners lie, all the way up her side
 
 
-def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(2.72, 5.82), fine=1.0):
+def laid(p, mat, line, n1, n2, w, q):
+    """One run of weld in the corner between two plates that face n1 and n2, through the points of `line`: it swells where the hand slowed, and
+    stands off now to one plate and now to the other."""
+    n1, n2, rows = Vector(n1), Vector(n2), []
+    for c in line:
+        f, g = w * q.uniform(0.72, 1.25), w * q.uniform(0.72, 1.25)
+        rows.append([c - (n1 + n2) * 0.002, c + n2 * f - n1 * 0.001, c + (n1 * g + n2 * f) * 0.60, c + n1 * g - n2 * 0.001])
+    skin(p, mat, rows)
+
+
+def fillet(p, a, b, n1, n2, w=0.011, mat="frame", step=0.0, seed=1):
+    """A weld along the corner from a to b between two plates that face n1 and n2. With `step` it is as uneven as a hand is."""
+    a, b, n1, n2 = Vector(a), Vector(b), Vector(n1), Vector(n2)
+    n, q = max(1, round((b - a).length / step)) if step else 1, random.Random(seed)
+    rows = []
+    for k in range(n + 1):
+        c, f = a.lerp(b, k / n), w * (q.uniform(0.78, 1.24) if step else 1)
+        rows.append([c - (n1 + n2) * 0.002, c + n2 * f, c + (n1 + n2) * f * 0.62, c + n1 * f])
+    skin(p, mat, rows)
+
+
+def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(2.72, 5.82), fine=1.0, near=None):
     """The inside of her hull: plate, welded, and pulled in a little between its stiffeners as all welded plate is; and the stiffeners that
     run fore and aft, each a flat with a bulb along its edge. Heights are the wall's own, so that they go on from one bay to the next.
-    `fine`: 3 cuts it a third as fine, for what is only seen from far off."""
+    `fine`: 3 cuts it a third as fine, for what is only seen from far off. `near`: from which height to which somebody may stand before it: there
+    the welds are drawn that hold the stiffeners to it, and it to the frames at either end."""
     if x1 - x0 < 0.1 or y1 - y0 < 0.1:
         return
     slot = p._slot(mat)
@@ -106,6 +128,16 @@ def plating(p, where, x0, x1, y0, y1, mat="primer", z=-DEEP, longs=True, seams=(
     if longs:
         for k in range(math.ceil((y0 + 0.08) / LONGS), math.floor((y1 - 0.08) / LONGS) + 1):
             skin(p, mat, [[where @ Vector((x, k * LONGS + b, z + a)) for a, b in flat] for x in (x0, x1)])
+    if near:
+        lo, hi, q, turn = max(near[0], y0), min(near[1], y1), random.Random(round(where.translation.x * 7 + where.translation.z * 13 + x0 * 11 + y0 * 3)), where.to_3x3()
+        out, right, over = turn @ Vector((0, 0, 1)), turn @ Vector((1, 0, 0)), turn @ Vector((0, 1, 0))
+        n = max(2, round((x1 - x0) / 0.055))
+        for k in range(math.ceil((lo + 0.02) / LONGS), math.floor((hi - 0.02) / LONGS) + 1) if longs else ():
+            for s in (-1, 1):
+                laid(p, mat, [where @ Vector((x, k * LONGS + s * 0.006, z + bow(x, k * LONGS + s * 0.006))) for x in (x0 + (x1 - x0) * i / n for i in range(n + 1))], out, over * s, 0.0085, q)
+        n = max(2, round((hi - lo) / 0.055))
+        for x, s in ((x0, 1), (x1, -1)) if hi - lo > 0.1 else ():
+            laid(p, mat, [where @ Vector((x, y, z + bow(x, y))) for y in (lo + (hi - lo) * i / n for i in range(n + 1))], out, right * s, 0.0105, q)
     for y in seams:  # where one strake was welded to the next
         if y0 + 0.05 < y < y1 - 0.05:
             n = max(2, round((x1 - x0) / 0.05 / fine))
@@ -142,11 +174,12 @@ def nut(p, where, r=0.012, mat="steel"):
     p.lathe(mat, where, [(r * 1.12, r * 0.28), (r * 1.12, r * 1.15), (r * 0.95, r * 1.3), (r * 0.58, r * 1.3), (r * 0.58, r * 2.0), (0, r * 2.05)], 6)
 
 
-def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.035, mat=None, z=-0.11, fine=1.0, deep=DEEP, lining="foil", slack=1.0):
+def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.035, mat=None, z=-0.11, fine=1.0, deep=DEEP, lining="quilt_back", slack=1.0, tape="binding"):
     """A blanket tied over the plate: cloth in front, foil behind, wadding between, bound round its edge, sewn through where it is tied down, slack
     between the ties. They were not all made in one year: which cloth it is goes by `seed`. `fallen`: which corner has come off its ties ("tl", "tr", "bl", "br") and how
     much of the blanket went with it, in metres. `fine`: as for `plating`. `deep`: how far behind the wall's 0 its plate is. `lining`:
-    its other side, seen where it has fallen. `slack`: how much more cloth there is than plate, for one so big that its creases are seen from far off."""
+    its other side, seen where it has fallen. `slack`: how much more cloth there is than plate, for one so big that its creases are seen from far off.
+    `tape`: what its seams are sewn over with; None, and they are only sewn: dark lines over a pale blanket read as the joints of tiles."""
     q = random.Random(seed)
     mat = mat or random.Random(seed * 7 + 1).choice(("quilt", "quilt", "quilt", "quilt_grey", "quilt_grey", "quilt_old"))
     tx, ty = max(1, round(w / tie)), max(1, round(h / tie))
@@ -190,7 +223,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
                 c.z += lift * (math.cos(turn) - 1)
                 if sy > 0:  # what hangs, hangs straight down, in folds
                     c.x += sx * rest * 0.10
-                    c.z += (0.030 * math.sin(c.x * 13 + seed) + 0.018 * math.sin(c.x * 29 + seed * 2)) * min(1, rest * 2.5) + 0.02
+                    c.z += (0.044 * math.sin(c.x * 11 + seed) + 0.026 * math.sin(c.x * 27 + seed * 2) + 0.010 * math.sin(c.x * 61 + rest * 9)) * min(1, rest * 2.5) + 0.02
                 else:
                     c.z += noise.noise(Vector((u * 5, v * 5, 5)) + push) * 0.05 * min(1, far * 3)
         return where @ (Vector((x, y, z)) + c)
@@ -217,7 +250,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
     us, vs_ = cuts(ku, fu, w), cuts(kv, fv, h)
     vs = sheet(us, vs_, 0.0, mat, True)
     # The seams it is sewn along, from tie to tie, a thumb's width of tape over each.
-    slot, half = p._slot("binding"), 0.0045
+    slot, half = p._slot(tape or mat), 0.0045
     for knots, long, line in ((ku, w, vs_), (kv, h, us)):
         for c in knots[1:-1]:
             d = half / long
@@ -228,6 +261,15 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
                 stays(f)
     if fallen:
         sheet(us, vs_, -0.012, lining, False, True)
+        slot = p._slot("binding")
+        for knots, long, line in ((ku, w, vs_), (kv, h, us)):
+            for c in knots[1:-1]:
+                d = 0.011 / long
+                ends = [[p.bm.verts.new(spot(c + s * d, q_, -0.0150) if line is vs_ else spot(q_, c - s * d, -0.0150)) for s in (-1, 1)] for q_ in line]
+                for (a0, a1), (b0, b1) in zip(ends, ends[1:]):
+                    f = p.bm.faces.new((b0, b1, a1, a0))
+                    f.material_index, f.smooth = slot, True
+                    stays(f)
     # The hem, turned back to the plate, so that it has a thickness.
     line = vs[0] + [r[-1] for r in vs[1:]] + vs[-1][-2::-1] + [r[0] for r in vs[-2:0:-1]]
     into = getattr(where, "into", None) or (lambda co: co - (where.to_3x3() @ Vector((0, 0, 0.022))))
@@ -245,7 +287,7 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
                 sx, sy = (1 if "r" in fallen[0] else -1), (1 if "t" in fallen[0] else -1)
                 if (cx * sx - w / 2) * 0.16 + (cy * sy - h / 2) * 0.987 + fallen[1] > -0.04:
                     stud = deep + 0.002 + max(z - 0.03, 0.02 - deep)
-                    p.lathe("steel", where @ at(x + cx, y + cy, -deep - 0.002, 0, FACE), [(0.006, 0), (0.006, stud), (0, stud)], 6)  # the stud it came off
+                    p.lathe("steel", where @ at(x + cx, y + cy, -deep - 0.002, 0, FACE), [(0.008, 0), (0.008, stud - 0.022), (0.021, stud - 0.022), (0.021, stud - 0.018), (0.008, stud - 0.018), (0.008, stud), (0, stud)], 8)  # the stud it came off, its washer still on
                     continue
             if i in (0, tx) or j in (0, ty) or q.random() < 0.9:
                 p.lathe("steel", where @ at(x + cx, y + cy, z + 0.012, 0, FACE), [(0.019, 0), (0.019, 0.003), (0.007, 0.004), (0.007, 0.010), (0, 0.011)], 12)
@@ -253,8 +295,32 @@ def quilt(p, where, x, y, w, h, seed, tie=0.36, fat=0.046, fallen=None, sag=0.03
 
 # --- what was hung on it ---------------------------------------------------------------------
 
-def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "cable", "cable", "cable_pale", "cable_red"), tie=0.34, sag=0.0, sides=8, step=0.12):
-    """Many cables that go the same way: no two as thick, none quite beside the next, tied together where somebody could reach."""
+def tight(rounds, off, n=28):
+    """The line a strap takes that is drawn tight round `rounds`, each (x, y, radius): straight from one to the next."""
+    dots = sorted((x + (r + off) * math.cos(k * math.tau / 12), y + (r + off) * math.sin(k * math.tau / 12)) for x, y, r in rounds for k in range(12))
+
+    def half(some):
+        out = []
+        for d in some:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (d[1] - out[-2][1]) <= (out[-1][1] - out[-2][1]) * (d[0] - out[-2][0]):
+                out.pop()
+            out.append(d)
+        return out[:-1]
+    hull = half(dots) + half(dots[::-1])
+    longs = [math.dist(hull[k], hull[(k + 1) % len(hull)]) for k in range(len(hull))]
+    out, k, gone = [], 0, 0.0
+    for j in range(n):  # as many places on it, evenly, whatever its shape
+        want = sum(longs) * j / n
+        while gone + longs[k] < want:
+            gone, k = gone + longs[k], k + 1
+        t, a, b = (want - gone) / max(longs[k], 1e-9), hull[k], hull[(k + 1) % len(hull)]
+        out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+
+
+def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "cable", "cable", "cable_pale", "cable_red"), tie=0.34, sag=0.0, sides=8, step=0.12, wall=None):
+    """Many cables that go the same way: no two as thick, none quite beside the next, tied together where somebody could reach.
+    `wall`: how far back (z) that is which they run up; every tie then has a foot on it."""
     q = random.Random(seed)
     line = curve(points, step)
     run = []
@@ -263,7 +329,7 @@ def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "
         a, d = k * 2.399963 + q.uniform(-0.3, 0.3), spread * math.sqrt((k + 0.5) / n)
         run.append((r, a, d, q.uniform(0, 9), q.choice(mats)))
     side = None
-    frames = []
+    frames, held = [], [[] for _ in line]
     for k, c in enumerate(line):
         way = (line[min(k + 1, len(line) - 1)] - line[max(k - 1, 0)]).normalized()
         side = way.cross(Vector((0, 1, 0)) if abs(way.y) < 0.9 else Vector((1, 0, 0))) if side is None else side
@@ -278,12 +344,18 @@ def loom(p, points, n, seed, spread=0.05, sizes=(0.007, 0.018), mats=("cable", "
             b = a + 0.5 * math.sin(t * 0.7 + w)
             m = c + (s * math.cos(b) + o * math.sin(b)) * d * loose + Vector((0, -sag * math.sin(t / 0.9 * math.pi) ** 2 * (0.6 + 0.4 * math.sin(w)), 0))
             rings.append([m + (s * math.cos(h * math.tau / sides) + o * math.sin(h * math.tau / sides)) * r for h in range(sides)])
+            held[k].append(((m - c).dot(s), (m - c).dot(o), r))
         skin(p, mat, rings)
     for k, (c, s, o, way) in enumerate(frames):
         gone += step
         if gone >= tie and k < len(frames) - 1:
             gone = 0.0
-            p.lathe("strap", aim(c, c + way * 0.01), [(spread + sizes[1] * 1.05, -0.006), (spread + sizes[1] * 1.25, -0.005), (spread + sizes[1] * 1.25, 0.005), (spread + sizes[1] * 1.05, 0.006)], 14)
+            line_ = tight(held[k], 0.0015)
+            skin(p, "strap", [[c + (s * u + o * v) * f + way * w for u, v in line_] for f, w in ((1.0, -0.006), (1.08, -0.005), (1.08, 0.005), (1.0, 0.006))])
+            if wall is not None and c.z - wall < 0.5:
+                near = c.z + min((s * u + o * v).z for u, v in line_)
+                p.box("steel", at(c.x, c.y, (near + wall) / 2), (0.034, 0.022, max(0.004, near - wall)), 0.002)
+                p.box("steel", at(c.x, c.y, wall + 0.003), (0.034, 0.070, 0.005), 0.001)
 
 
 def tray(p, a, b, wide, seed, n=9, arms=None, out=(0, 0, 1), mat="alu", droop=0.03, rest=0.014):
@@ -343,7 +415,7 @@ def turner(p, where, turned=0.0):
     loft(p, "tag_red", where @ at(0, 0, 0.020, 0, 0, turned), [(0.026, 0.092, 0.010, 0.0), (0.024, 0.090, 0.010, 0.020), (0.016, 0.080, 0.007, 0.026)], n=3)
 
 
-def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf=1, ajar=0.0, meters=0):
+def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf=1, ajar=0.0, meters=0, name=""):
     """A closed cupboard of switchgear standing in between two frames: `where` is the middle of its foot, at the back. A plinth, a body, a door let
     into it on real hinges, two catches worn bright, a plate with its name, slots to breathe by, and its cables coming in at the top."""
     q = random.Random(seed)
@@ -367,13 +439,16 @@ def cabinet(p, where, w, h, d, seed, mat="skin_pale", vent=True, lamp=None, leaf
                 for y in (0, 1):
                     loft(p, "shadow", turn @ at((x - 5) * each * 0.040, -h * 0.30 + y * 0.085, 0.0208), [(each * 0.013, 0.068, each * 0.006, 0.0), (each * 0.013, 0.068, each * 0.006, 0.0007)], n=2)
         p.box("shadow", turn @ at(0, 0, 0.001), (each - 0.004, h - 0.030, 0.006), 0)  # the rubber it shuts on
+        if k == 0 and name:
+            mark(p, turn @ at(0, h * 0.425, 0.0218), name, 0.095)
         if k == leaf - 1 and meters:
             for j in range(meters):
                 gauge(p, turn @ at((j - (meters - 1) / 2) * 0.105, h * 0.31, 0.0212), q.choice((0.0, 0.0, 0.52, 0.31)))
             turner(p, turn @ at(0, h * 0.10, 0.0222), q.choice((0, 0, 90)))
         if k == 0 and lamp:
             for j, m in enumerate(lamp):
-                c = turn @ at(-0.05 + j * 0.05, h * 0.36, 0.021)
+                over = k == leaf - 1 and meters  # on the leaf with the slots they stand one under each
+                c = turn @ (at((j - (len(lamp) - 1) / 2) * 0.105, h * 0.31 - 0.135, 0.021) if over else at(-0.05 + j * 0.05, h * 0.36, 0.021))
                 p.lathe("steel", c @ at(pitch=FACE), [(0.013, 0), (0.013, 0.005), (0.009, 0.007)], 14)
                 p.lathe(m, c @ at(pitch=FACE), [(0.009, 0.004), (0.007, 0.012), (0, 0.014)], 12)
 
@@ -522,3 +597,29 @@ def mark(p, where, name, high, turn=0.0, lift=0.0015, laid=False):
     p.inward.append((f, w @ Vector((0, 0, 1))))  # one face alone has no outside to be guessed at
     for l, c in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
         l[p.marked].uv = c
+
+
+def lay_over(p, where, name, high, fine=0.25, lift=0.004, reach=0.4, tree=None):
+    """A mark laid over whatever is there already, `where` it would lie if that were flat, facing +z."""
+    tree = tree or BVHTree.FromBMesh(p.bm)
+    u0, v0, u1, v1, shape = MARKS[name]
+    wide, n = high * shape, (where.to_3x3() @ Vector((0, 0, 1))).normalized()
+    nu, nv, slot, vs = max(1, round(wide / fine)), max(1, round(high / fine)), p._slot("mark"), []
+    for j in range(nv + 1):
+        row = []
+        for i in range(nu + 1):
+            c = where @ Vector(((i / nu - 0.5) * wide, (j / nv - 0.5) * high, 0))
+            hit, face, *_ = tree.ray_cast(c + n * reach, -n, reach * 2)
+            if hit is None:
+                print(f"{p.name}: {name} has nothing under it at {tuple(round(v, 2) for v in c)}", flush=True)
+            row.append(p.bm.verts.new((hit if hit is not None else c) + n * lift))
+        vs.append(row)
+    for j in range(nv):
+        for i in range(nu):
+            q = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
+            f = p.bm.faces.new([vs[b][a] for a, b in q])
+            f.material_index, f.smooth = slot, True
+            p.lay(f, [(a * 0.004, b * 0.004) for a, b in q])  # never looked up on the page
+            p.inward.append((f, f.calc_center_median() + n))
+            for l, (a, b) in zip(f.loops, q):
+                l[p.marked].uv = (u0 + (u1 - u0) * a / nu, v0 + (v1 - v0) * b / nv)

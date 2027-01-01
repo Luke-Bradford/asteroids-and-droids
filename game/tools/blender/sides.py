@@ -1,4 +1,4 @@
-"""The sides and roof of Mill Hall 4, from the landing to the blast door: hull plate, its frames, and the plant that stands against it.
+"""The sides of Mill Hall 4 and the frames of its roof, from the landing to the blast door: hull plate, its frames, and the plant that stands against it.
 
 blender --background --factory-startup --python tools/blender/sides.py -- <work.blend>
 Made as tools/blender/landing.py is, and with its tools. Each piece is drawn round its own nought: a wall with x along the hall, y the hall's
@@ -15,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Matrix, Vector  # noqa: E402
 
 import fit  # noqa: E402
-from fit import DEEP, LONGS, Raw, gauge, mark, plating, quilt  # noqa: E402
-from landing import FAT, bays, channel, finish, rib, roof, stub  # noqa: E402
+from fit import DEEP, LONGS, Raw, gauge, mark, plating  # noqa: E402
+from landing import FAT, bays, channel, finish, quilt, rib, stub, welded, wired  # noqa: E402
 from parts import FACE, bezel, flex, loft, pierced, rounded, shell, skin, up  # noqa: E402
 from shapes import aim, at  # noqa: E402
 
@@ -26,8 +26,7 @@ PAGES = {
     "ways": (4096, ["WallDoor", "PortWall", "MouthWall"]),
     "upa": (4096, ["WallUpper0", "WallUpper1", "WallUpper2"]),
     "upb": (4096, ["WallUpper3", "WallUpper4", "WallUpper5"]),
-    "over": (4096, ["Frame", "ShoulderWindow", "ShoulderSolid", "Crown"]),
-    "aft": (2048, ["EndWallOpen"]),
+    "over": (2048, ["Frame"]),
     "odd": (4096, ["WallLower6", "WallLower7", "WallLower8", "WallUpper6"]),
 }
 AIR = ""  # no light of its own: tools/build_dressed.sh works out the whole hall's
@@ -35,7 +34,6 @@ BAY, LEVEL = 8.0, 8.0
 STOPS = (-2.0, 0.0, 2.0)
 SHEET = -DEEP + 0.125  # what is screwed to the wall stands on the edges of its stiffeners
 DARK = LONGS * 2  # up to here the plate is grey
-GATE = (8.0, 14.8)  # the opening at the far end: half as wide as it is, and how high
 # What runs the length of the hall, through a hole in every ring frame, on a bracket every four metres.
 MAIN = (12.2, 0.62, 0.48)  # coolant, cold, lagged and clad: how high its middle is, how far in, and how fat
 RACK = ((14.71, 0.76, 0.17, "mill_pipe"), (14.64, 0.36, 0.10, "copper"), (14.575, 0.53, 0.035, "steel"))  # air, its return, and oil
@@ -150,6 +148,51 @@ def sheet(p, w, x0, x1, y0, y1, mat="mill_pale", z=SHEET, lean=0.0):
                 stub(p, q @ at((i / n - 0.5) * (a - 0.09), (j / m - 0.5) * (b - 0.09), 0.009, 0, FACE), 0.011)
 
 
+def latches(p, x0, x1, y0, y1, seed, gone=(), open_=()):
+    """The quarter turns a sheet is held on by, a forearm apart all round it: a cup let into the sheet, a bar across it that lies along the edge
+    when it is shut. Of `gone` there is the hole, and `open_` were never turned back."""
+    q, spots = random.Random(seed), []
+    n, m = max(2, round((x1 - x0) / 0.42)), max(2, round((y1 - y0) / 0.42))
+    spots += [(x0 + 0.075 + (x1 - x0 - 0.15) * (i + 0.5) / n, y, 0) for y in (y0 + 0.055, y1 - 0.055) for i in range(n)]
+    spots += [(x, y0 + 0.10 + (y1 - y0 - 0.20) * (j + 0.5) / m, 90) for x in (x0 + 0.055, x1 - 0.055) for j in range(m)]
+    for k, (x, y, a) in enumerate(spots):
+        c = at(x, y, SHEET + 0.009, 0, 0, a + (q.uniform(35, 100) if k in open_ else q.uniform(-7, 7)))
+        if k in gone:
+            p.lathe("shadow", c @ at(0, 0, 0.0006, 0, FACE), [(0.013, 0), (0, 0)], 12)
+            continue
+        p.lathe("steel", c @ at(0, 0, 0, 0, FACE), [(0.030, 0), (0.030, 0.003), (0.024, 0.006), (0.014, 0.006), (0.014, 0.012), (0, 0.013)], 16)
+        shell(p, "steel", c @ at(0, 0, 0.015), (0.088, 0.019, 0.011), 0.006, 0.002)
+
+
+SIDEWAYS = 0.10  # the pipe leaves such a box at the corner that is nearer the hall, or it would cross the holes in the web
+
+
+def switched(p, x, y, z, s, up_to, seed):
+    """A box on a frame's web, the pipe its wires go up in, and the clips of that. `s`: which way it looks, along the wall."""
+    w, q = at(x, y, z, s * 90), random.Random(seed)
+    shell(p, "mill_grey", w @ at(0, 0, 0.070), (0.27, 0.36, 0.130), 0.012, 0.004)
+    shell(p, "mill_grey", w @ at(0, 0, 0.140), (0.285, 0.375, 0.016), 0.014, 0.003)
+    for i in (-1, 1):
+        for j in (-1, 1):
+            stub(p, w @ at(i * 0.122, j * 0.167, 0.148, 0, FACE), 0.007)
+    p.lathe("cast_dark", w @ at(0.0, 0.055, 0.148, 0, FACE), [(0.042, 0), (0.042, 0.010), (0.030, 0.014), (0.026, 0.034), (0, 0.036)], 18)
+    p.box("mill_yellow", w @ at(0.0, 0.055, 0.187, 0, 0, 38), (0.016, 0.078, 0.014), 0.003)
+    mark(p, w @ at(0.0, -0.085, 0.1485), "switch", 0.07)
+    line = [w @ Vector((-s * SIDEWAYS, 0.18, 0.050)), w @ Vector((-s * SIDEWAYS, up_to - y, 0.050))]
+    p.tube("mill_pipe", line[0], line[1], 0.0165, 12)
+    p.lathe("cast_dark", w @ at(-s * SIDEWAYS, 0.178, 0.050), [(0.026, 0), (0.026, 0.030), (0.019, 0.036), (0.017, 0.050)], 12)
+    for i in range(8):  # where it goes through a flat across the web, a collar
+        v = 1.4 + 2.4 * i
+        if y + 0.3 < v < up_to:
+            p.lathe("cast_dark", w @ at(-s * SIDEWAYS, v - y - 0.022, 0.050), [(0.018, 0), (0.030, 0), (0.030, 0.044), (0.018, 0.044)], 14)
+    k = 0.42
+    while k < up_to - y - 0.1:
+        c = w @ at(-s * SIDEWAYS, k + q.uniform(-0.03, 0.03), 0.0)
+        shell(p, "steel", c @ at(0, 0, 0.018), (0.090, 0.030, 0.036), 0.004, 0.002)
+        shell(p, "steel", c @ at(0, 0, 0.069), (0.046, 0.030, 0.005), 0.004, 0.001)
+        k += 0.78
+
+
 def foot(p, x):
     p.box("mill_frame", at(x, 0.012, -0.15), (0.32, 0.024, 0.42), 0.004)
     for u in (-0.125, 0.125):
@@ -179,16 +222,34 @@ def behind(p, stops, y0, y1):
         p.box("shadow", at(x, (y0 + y1) / 2, -DEEP - 0.04), (0.14 if abs(x) > 3.9 else 0.26, y1 - y0, 0.02), 0)
 
 
+def butted(p, y0, y1, mat, near):
+    """Where the plate of one bay meets the next bay's: a strap over the joint, half of it drawn by either, cut at every stiffener and welded down.
+    `near`: from which height to which somebody may stand before it."""
+    for k in range(math.floor(y0 / LONGS), math.ceil(y1 / LONGS)):
+        a, b = max(y0, k * LONGS + 0.012), min(y1, (k + 1) * LONGS - 0.012)
+        if b - a < 0.05:
+            continue
+        for s in (-1, 1):
+            p.box(mat, at(s * 3.9785, (a + b) / 2, -DEEP + 0.004), (0.043, b - a, 0.012), 0.001)
+            if near[0] - 0.1 < a and b < near[1] + 0.1:
+                fit.fillet(p, (s * 3.957, a, -DEEP + 0.001), (s * 3.957, b, -DEEP + 0.001), (-s, 0, 0), (0, 0, 1), 0.008, mat, 0.05, k + 90 * (s > 0))
+
+
 def side(p, stops=STOPS, longs=True, dark="mill_grey", pale="mill_pale"):
     """Hull from the deck to the walk: frames, plate, the girder the walk's arms hang from, and the cables under it."""
     behind(p, stops, 0.0, 8.0)
     for x in stops:
         rib(p, at(), x, 0.0, 7.82)
         foot(p, x)
+        welded(p, at(), x, 0.10, 3.2, seed=7)
+    wired(p, at(), stops[0], 0.0, 7.82, 1)
+    wired(p, at(), stops[-1], 0.0, 7.82, -1, 1.30)
     for a, b in bays(stops, -4.0, 4.0):
-        plating(p, at(), a + 0.014, b - 0.014, 0.0, DARK, dark, seams=(), longs=longs, fine=2.2)
-        plating(p, at(), a + 0.014, b - 0.014, DARK, 7.82, pale, longs=longs, fine=1.8)
+        plating(p, at(), a + 0.014, b - 0.014, 0.0, DARK, dark, seams=(), longs=longs, fine=2.2, near=(0.0, 3.2))
+        plating(p, at(), a + 0.014, b - 0.014, DARK, 7.82, pale, longs=longs, fine=1.8, near=(0.0, 3.2))
         skin(p, "mill_frame", [[Vector((x, u, v)) for u, v in ((0.0, -0.37), (0.0, -0.20), (0.010, -0.20), (0.010, -0.345), (0.14, -0.350), (0.14, -0.37))] for x in (a, b)])
+    butted(p, 0.02, DARK, dark, (0.0, 3.2))
+    butted(p, DARK, 7.82, pale, (0.0, 3.2))
     girder(p, 7.95)
 
 
@@ -239,9 +300,9 @@ def tank(p, x, top, r, coat, seed, name):
             p.lathe("quilt_grey" if seed % 2 else "quilt_old", c, [(r - 0.004, a - 0.022), (fat + 0.007, a - 0.022), (fat + 0.012, a - 0.014), (fat + 0.012, a + 0.004), (fat, a + high * 0.5), (fat - 0.006, a + high - 0.02), (r - 0.004, a + high - 0.02)], 40)
             for t in (0.24, 0.76):
                 strap(p, (x, a + high * t, z), (0, 1, 0), fat - 0.002, 0.030, "strap", 40)
-                p.box("steel", c @ at(0, a + high * t, 0, 40 + 3 * math.sin(k + t * 9)) @ at(0, 0, fat + 0.008), (0.055, 0.038, 0.010), 0.002)
+                p.box("steel", c @ at(0, a + high * t, 0, 38 + 26 * math.sin(k * 2.3 + t * 9 + seed)) @ at(0, 0, fat + 0.008), (0.055, 0.038, 0.010), 0.002)
             seam = c @ at(0, 0, 0, -36)
-            p.box("strap", seam @ at(0, a + high / 2, fat + 0.002), (0.085, high - 0.03, 0.010), 0.003)
+            p.box("quilt_grey" if seed % 2 else "quilt_old", seam @ at(0.012 * math.sin(k * 1.9), a + high / 2, fat + 0.002, 0, 0, 1.2 * math.sin(k * 3.1)), (0.105, high - 0.03, 0.012), 0.004)
             for j in range(4):  # the lacing, from hook to hook
                 for s in (-1, 1):
                     p.tube("strap", seam @ Vector((s * 0.034, a + high * (j + 0.35) / 4.4, fat + 0.012)), seam @ Vector((-s * 0.034, a + high * (j + 1.15) / 4.4, fat + 0.012)), 0.0035, 5)
@@ -384,23 +445,67 @@ def manifold(p, m, mats, main):
 
 # --- air ---------------------------------------------------------------------------------------------------------
 
+def seamed(p, x, z, r, coat, m):
+    """How the trunk was made, as far up as a face comes near it: sheet rolled and lapped, riveted down the lap, a hoop round each length with the catch that
+    draws it tight, and a collar bolted to its box. In the lap a door the size of a hand, to see how thick the dust lies."""
+    a, w = math.radians(38 * m), at(x, 0, z)
+    for y0, y1 in ((0.75, 1.32), (1.38, 1.88), (2.94, 3.27)):
+        p.box(coat if coat != "lagging" else "mill_pale", at(x + (r + 0.002) * math.sin(a), (y0 + y1) / 2, z + (r + 0.002) * math.cos(a), math.degrees(a)), (0.052, y1 - y0, 0.007), 0.001)
+        n = max(2, round((y1 - y0) / 0.085))
+        for k in range(n):
+            y = y0 + 0.03 + (y1 - y0 - 0.06) * k / (n - 1)
+            p.lathe("steel", at(x + (r + 0.0055) * math.sin(a), y, z + (r + 0.0055) * math.cos(a), math.degrees(a), FACE), [(0.0065, 0), (0.0050, 0.0030), (0, 0.0038)], 7)
+    for y, turn in ((1.06, 8), (1.70, -20), (3.10, 14)):
+        strap(p, (x, y, z), (0, 1, 0), r + 0.004, 0.032, sides=34)
+        c = at(x, y, z, turn * m) @ at(0, 0, r + 0.012)
+        p.box("cast_dark", c, (0.088, 0.036, 0.018), 0.003)
+        p.box("steel", c @ at(0.012, 0, 0.012, 0, 0, 3), (0.100, 0.014, 0.007), 0.002)
+    p.lathe("mill_frame", w @ at(0, 0.715, 0), [(r - 0.002, 0.0), (r + 0.075, 0.0), (r + 0.075, 0.014), (r + 0.016, 0.016), (r + 0.004, 0.030), (r - 0.002, 0.030)], 34)
+    ring_of(p, w, 16, r + 0.048, 0.010, 0.729)
+    c = at(x, 1.53, z, -26 * m) @ at(0, 0, r + 0.010)
+    shell(p, "mill_grey", c, (0.20, 0.16, 0.016), 0.012, 0.003)
+    for u in (-0.082, 0.082):
+        stub(p, c @ at(u, 0, 0.008, 0, FACE), 0.007)
+    c, half, name = at(x, 1.60, z, 4 * m), 0.150, "trunk" if m > 0 else "trunk2"  # its plate, bent to the trunk and screwed down at the corners
+    bent = [math.asin(half / r) * (i / 5 - 1) for i in range(11)]
+    skin(p, "steel", [[c @ Vector((u * math.sin(a), v, u * math.cos(a))) for u, v in ((r + 0.001, -0.056), (r + 0.004, -0.056), (r + 0.004, 0.056), (r + 0.001, 0.056))] for a in bent])
+    fit.lay_over(p, c @ at(0, 0, r + 0.004), name, 0.092, 0.035, 0.0012, 0.06)
+    for a in (bent[0] * 0.95, bent[-1] * 0.95):
+        for v in (-0.045, 0.045):
+            p.lathe("steel", c @ at(0, v, 0, math.degrees(a)) @ at(0, 0, r + 0.004, 0, FACE), [(0.0055, 0), (0.0045, 0.0025), (0, 0.003)], 7)
+
+
 def air(p, m, coat, sound=True):
     """What the mills throw up is drawn off here: a fan three metres across the tips, turning behind three thin stays, and its trunk away
     to the hull's other side."""
     c = at(-1.3 * m, 3.0, 0.40, 0, FACE)
-    p.lathe("mill_frame", c, [(1.57, -0.40), (1.57, 0.18), (1.60, 0.36), (1.70, 0.52), (1.84, 0.58), (1.96, 0.53), (2.00, 0.42), (2.00, 0.30)], 48)  # the bell its air comes in by
+    p.lathe("cast_dark", c, [(1.57, -0.40), (1.57, 0.18), (1.60, 0.36), (1.70, 0.52)], 48)  # the bell its air comes in by, black inside with what came in
+    p.lathe("mill_frame", c, [(1.70, 0.52), (1.84, 0.58), (1.96, 0.53), (2.00, 0.42), (2.00, 0.30)], 48)
     p.lathe("mill_grey", c, [(2.00, -0.44), (1.93, -0.44), (1.93, 0.10), (2.05, 0.10), (2.05, 0.14), (1.95, 0.14), (1.95, 0.30), (2.00, 0.30)], 48)
     ring_of(p, c, 24, 2.00, 0.018, 0.14)
-    # What it blows into: a shallow box on the hull's posts, and across its mouth a damper of slats that falls shut when the fan stands. Three have stuck.
+    # What it blows into: a shallow box on the hull's posts, and across its mouth a damper of slats that falls shut when the fan stands. They hang in a
+    # ring, their lower hems folded, and one bar down the side moves them all; it broke in two places, and the three it let go of have stuck open.
     p.box("mill_grey", at(-1.3 * m, 3.0, -0.15), (4.06, 4.06, 0.36), 0.006)
     p.lathe("shadow", at(-1.3 * m, 3.0, 0.034, 0, FACE), [(1.62, 0), (0, 0)], 32)
     for k in range(12):
         v = -1.43 + k * 0.26
-        half = math.sqrt(1.56 ** 2 - v * v)
-        p.box("mill_grey", at(-1.3 * m, 3.0 + v, 0.115, 0, {4: 38, 5: 61, 9: 30}.get(k, 14 + 1.5 * math.sin(k * 2.3))), (half * 2 - 0.05, 0.268, 0.007), 0.001)
+        stuck = {4: 38, 5: 61, 9: 30}.get(k)
+        half = math.sqrt((1.40 if stuck else 1.47) ** 2 - v * v)
+        slat = at(-1.3 * m, 3.0 + v, 0.115, 0, stuck or 14 + 1.5 * math.sin(k * 2.3))
+        p.box("mill_grey", slat, (half * 2 - 0.03, 0.268, 0.007), 0.001)
+        p.box("mill_grey", slat @ at(0, -0.128, 0.012), (half * 2 - 0.03, 0.011, 0.024), 0.002)
+        for u in (-0.055, 0.060):  # pressed, so that it does not flutter
+            p.box("mill_grey", slat @ at(0, u, 0.0055), (half * 2 - 0.22, 0.022, 0.007), 0.003)
+        if abs(v) < 1.30:
+            p.box("steel", slat @ at(0.60 * m, -0.075, 0.018), (0.050, 0.060, 0.030), 0.003)
+            stub(p, slat @ at(0.60 * m, -0.075, 0.033, 0, FACE), 0.013)
         if abs(v + 0.13) < 1.5:  # the rod it hangs from
             half = math.sqrt(1.58 ** 2 - (v + 0.13) ** 2)
             p.tube("steel", (-1.3 * m - half, 3.0 + v + 0.13, 0.10), (-1.3 * m + half, 3.0 + v + 0.13, 0.10), 0.010, 6)
+    p.lathe("mill_frame", at(-1.3 * m, 3.0, 0.172, 0, FACE), [(1.60, 0.0), (1.60, 0.012), (1.425, 0.012), (1.425, -0.030)], 48)
+    ring_of(p, at(-1.3 * m, 3.0, 0.184, 0, FACE), 20, 1.515, 0.013)
+    for a, b, lean in ((-1.30, -0.66, 0.0), (0.02, 0.62, 0.0), (0.62, 0.86, 14.0), (1.06, 1.24, 0.0)):  # the bar, and where it broke
+        p.box("steel", at(-0.70 * m, 3.0 + a, 0.178, 0, 0, lean) @ at(0, (b - a) / 2, 0), (0.030, b - a, 0.006), 0.001)
     for k in range(9):  # blades, twisted as a propeller's are, their edges sandblasted bright by a century of grit
         rows = []
         for i in range(6):
@@ -409,7 +514,7 @@ def air(p, m, coat, sound=True):
             sweep = 0.30 * t * t
             line = [(-0.5, 0.0), (-0.2, 0.030), (0.2, 0.026), (0.5, 0.004), (0.2, -0.004), (-0.2, 0.002)]
             rows.append([c @ at(0, 0.06, 0, k * 40) @ Vector((r, u * chord * math.sin(turn) + v * math.cos(turn), sweep + u * chord * math.cos(turn) - v * math.sin(turn))) for u, v in line])
-        skin(p, "steel", rows)
+        skin(p, "fan_blade", rows)
     p.lathe("mill_grey", c, [(0.45, -0.30), (0.45, 0.14), (0.43, 0.20), (0.34, 0.30), (0.18, 0.36), (0, 0.38)], 28)
     for k in range(3):
         a = c @ at(0, 0, 0, k * 120 + 30)
@@ -436,7 +541,20 @@ def air(p, m, coat, sound=True):
         tap(p, 5.55, [(TAP[0], 5.55, -DEEP - 0.02)])
         valve(p, (TAP[0], 6.45, TAP[1]), (0, 1, 0), TAP[2], "mill_pipe", (0, 0, 1), 32)
         through(p, TAP[0], 5.55, TAP[2])
-    loft(p, "mill_grey", up(x, 0, 0.75), [(1.60, 1.50, 0.03, 0.0), (1.60, 1.50, 0.03, 0.55), (1.44, 1.38, 0.05, 0.64), (1.30, 1.30, 0.55, 0.72)], n=4)
+    seamed(p, x, 0.75, 0.60, coat, m)
+    # The box it comes up out of: folded sheet on a frame bolted to the deck, and on its top edge the hood that makes it round.
+    p.box("mill_frame", at(x, 0.014, 0.75), (1.76, 0.028, 1.66), 0.003)
+    for u in (-0.82, -0.28, 0.28, 0.82):
+        for v in (-0.78, 0.78):
+            stub(p, at(x + u, 0.028, 0.75 + v), 0.018)
+    for u in (-0.835, 0.835):
+        for v in (-0.30, 0.30):
+            stub(p, at(x + u, 0.028, 0.75 + v), 0.018)
+    loft(p, "mill_grey", up(x, 0.028, 0.75), [(1.60, 1.50, 0.010, 0.0), (1.60, 1.50, 0.010, 0.512)], n=2)
+    loft(p, "mill_frame", up(x, 0.525, 0.75), [(1.64, 1.54, 0.012, 0.0), (1.64, 1.54, 0.012, 0.022)], n=2)
+    loft(p, "mill_grey", up(x, 0.547, 0.75), [(1.52, 1.42, 0.03, 0.0), (1.46, 1.38, 0.05, 0.06), (1.30, 1.30, 0.55, 0.17)], n=4)
+    for u in (-0.6, -0.2, 0.2, 0.6):
+        stub(p, at(x + u, 0.547, 0.75 + 0.74), 0.010)
     shell(p, "mill_grey", at(x - 0.1 * m, 0.30, 1.512), (0.92, 0.36, 0.022), 0.03, 0.004)
     for s in (-1, 1):
         for v in (-0.12, 0.12):
@@ -444,9 +562,12 @@ def air(p, m, coat, sound=True):
     for y in (4.62,):
         strap(p, (x, y, 0.75), (0, 1, 0), 0.62 if coat == "lagging" else 0.60, 0.10, sides=34)
         p.box("mill_frame", at(x, y, 0.12), (0.70, 0.14, 0.24), 0.005)
-    fit.cabinet(p, at(0.98 * m, 0.0, -0.12), 0.80, 1.72, 0.52, 40 + m, "skin_pale" if m > 0 else "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 2)
+    fit.cabinet(p, at(0.98 * m, 0.0, -0.12), 0.80, 1.72, 0.52, 40 + m, "skin_pale" if m > 0 else "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 2, "pumps" if m > 0 else "stirs")
     loose = [(0.98 * m, 1.85, 0.10), (0.98 * m, 2.6, 0.02), (1.05 * m, 5.6, 0.02), (1.05 * m, 7.1, 0.30)]
-    fit.loom(p, loose, 4, 7, 0.030, (0.010, 0.018), tie=0.9, sides=6, step=0.30)
+    fit.loom(p, loose, 4, 7, 0.030, (0.010, 0.018), tie=0.9, sides=6, step=0.30, wall=-DEEP)
+    front = at(0.98 * m, 0.0, 0.419)  # where hands went, and boots
+    mark(p, front @ at(0.17, 1.10, 0), "hands1" if m > 0 else "hands2", 0.42)
+    mark(p, front @ at(-0.04, 0.33, 0), "boots", 0.40)
 
 
 # --- the six walls under the walk -----------------------------------------------------------------------------------
@@ -458,7 +579,7 @@ def lower():
     for a, b in bays(STOPS, -4.0, 4.0):
         sheet(p, at(), a + 0.02 + 0.09, b - 0.11, 0.06, DARK, "mill_grey")
     sheet(p, at(), 2.11, 3.93, DARK, LONGS * 4)
-    quilt(p, at(), -1.0, 6.45, 1.70, 1.50, 41, tie=0.42, fallen=("tr", 0.5), mat="quilt_old", fat=FAT, fine=2.0)
+    quilt(p, at(), -1.0, 6.45, 1.70, 1.50, 41, tie=0.42, fallen=("tr", 0.5), mat="quilt_old", fat=FAT, fine=1.35)
     tanks(p, 1, ((-2.45, 0.96, 5.7, "clad", "tank1"), (0.05, 0.96, 5.1, "bare", "tank2"), (2.5, 0.90, 5.9, "jacket", "tank3")))
     lane(p, 7.36, 0.42, 1)
     p.done()
@@ -487,7 +608,7 @@ def lower():
         if k != 2:
             sheet(p, at(), a + 0.11, b - 0.11, 0.06, LONGS * 4 if k == 0 else DARK, "mill_grey")
     sheet(p, at(), -3.89, -2.11, LONGS * 8, LONGS * 11, "mill_pale")
-    quilt(p, at(), 3.0, 6.75, 1.70, 1.10, 47, tie=0.40, mat="quilt_grey", fat=FAT, fine=2.0)
+    quilt(p, at(), 3.0, 6.75, 1.70, 1.10, 47, tie=0.40, mat="quilt_grey", fat=FAT, fine=1.35)
     tanks(p, -1, ((-2.45, 0.90, 4.6, "bare", "tank4"), (0.05, 0.96, 6.0, "jacket", "tank5"), (2.5, 0.96, 5.2, "clad", "tank6")))
     lane(p, 7.36, 0.42, 4)
     p.done()
@@ -504,7 +625,7 @@ def lower():
     for a, b in bays(STOPS, -4.0, 4.0):
         sheet(p, at(), a + 0.11, b - 0.11, 0.06, DARK, "mill_plate")
     for k, (x, y, h) in enumerate(((-1.0, 2.55, 2.4), (3.0, 6.15, 1.9), (-3.0, 5.05, 1.7))):
-        quilt(p, at(), x, y, 1.70, h, 52 + k, tie=0.44, mat=("quilt_grey", "quilt_old", "quilt")[k], fat=FAT, fine=2.0)
+        quilt(p, at(), x, y, 1.70, h, 52 + k, tie=0.44, mat=("quilt_grey", "quilt_old", "quilt")[k], fat=FAT, fine=1.35)
     air(p, -1, "lagging")
     lane(p, 7.36, 0.42, 6)
     p.done()
@@ -562,6 +683,12 @@ def odd():
     blank(p, (TAP[0], 5.88, TAP[1]), (0, -1, 0), TAP[2], n=6)
     for x0, y0, h in ((-1.89, 2.2, 1.24), (0.11, 0.06, 2.4)):  # two of its sheets are still on, and the rest stand against the frame
         sheet(p, at(), x0, x0 + 1.78, y0, y0 + h, "mill_grey")
+        latches(p, x0, x0 + 1.78, y0, y0 + h, 60 + int(x0), *(((3,), (6, 12)) if y0 > 1 else ((13,), (5, 9, 16))))
+        for x, y in ((x0 + 0.17, y0 + h / 2), (x0 + 1.61, y0 + h / 2)):  # by which two of them lift it
+            for s in (-1, 1):
+                shell(p, "steel", at(x, y + s * 0.085, SHEET + 0.012), (0.034, 0.048, 0.006), 0.006, 0.001)
+            p.pipe("steel", [(x, y - 0.075, SHEET + 0.012), (x, y - 0.075, SHEET + 0.056), (x, y + 0.075, SHEET + 0.056), (x, y + 0.075, SHEET + 0.012)], 0.0068, 0.018, 8)
+        mark(p, at(x0 + 1.42, y0 + h - 0.16, SHEET + 0.012), "sheet_a" if y0 > 1 else "sheet_b", 0.095, 0.6)
     for k in range(5):
         shell(p, ("mill_grey", "mill_pale")[k % 2], at(-3.02 + 0.03 * k, 1.12, 0.40 - k * 0.032, 0, -9 - k * 0.3, q.uniform(-1.2, 1.2)), (1.70, 2.20, 0.006), 0.015, 0.001)
     for x, y, r, n in ((-2.0, 3.45, 0.24, 7), (2.0, 4.3, 0.30, 6), (0.0, 5.0, 0.20, 5)):  # cable, coiled, on hooks in the frames
@@ -573,8 +700,9 @@ def odd():
         p.box("strap", at(x + r * 0.93, y, 0.08), (0.075, 0.03, 0.15), 0.004)
         p.pipe("cable", [(x + 0.03, y + r + 0.03, 0.06), (x + 0.05, 6.4, 0.05), (x + 0.10, 7.25, 0.42), (x + 0.10, 7.37, 0.42)], 0.012, 0.2, 6)
     lane(p, 7.36, 0.42, 9)
-    quilt(p, at(), 1.0, 6.45, 1.70, 1.50, 141, tie=0.42, fallen=("tl", 0.62), mat="quilt_grey", fat=FAT, fine=2.0)
+    quilt(p, at(), 1.0, 6.45, 1.70, 1.50, 141, tie=0.42, fallen=("tl", 0.62), mat="quilt_grey", fat=FAT, fine=1.35)
     mark(p, at(-0.98, 2.95, SHEET + 0.012), "cleared", 0.17)
+    switched(p, 3.984, 0.90, 1.03, -1, 7.30, 5)  # what stood here was switched from the frame beside it
     p.done()
 
     # 7. Being mended. The header is out from the middle on, two risers with it. A tower to reach it from, and the new length on its trestles.
@@ -643,7 +771,7 @@ def odd():
     flange(p, (-0.95, 0.895, 1.02), (1, 0, 0), 0.24, "oxide", 10, 26)
     flange(p, (-3.42, 0.895, 1.02), (1, 0, 0), 0.24, "oxide", 10, 26)
     # The set they welded with, its lead over the tower's rail, and on the planks what they put down.
-    fit.cabinet(p, at(-0.42, 0.0, 0.62), 0.52, 0.66, 0.60, 71, "mill_yellow", True, None, 1, 0.0, 1)
+    fit.cabinet(p, at(-0.42, 0.0, 0.62), 0.52, 0.66, 0.60, 71, "mill_yellow", True, None, 1, 0.0, 1, "lifts")
     p.pipe("cable", [(-0.30, 0.42, 1.24), (-0.30, 0.05, 1.32), (0.10, 0.02, 1.36), (0.26, 0.05, 1.33), (0.36, 2.0, 1.36), (0.40, 4.12, 1.30), (0.75, 4.20, 0.95), (1.05, 4.19, 0.80)], 0.013, 0.25, 7)
     for k in range(4):
         c = at(1.35 + k * 0.33 + q.uniform(-0.05, 0.05), 4.19, 0.62 + q.uniform(0, 0.5), q.uniform(0, 90))
@@ -676,8 +804,9 @@ def odd():
     for v in shelves:
         for w in (z0, z1):
             p.box("mill_yellow", at(-0.05, v - 0.05, w), (7.0, 0.10, 0.045), 0.003)
-        for k in range(14):
-            p.box("alu", at(-3.42 + k * 0.52, v + 0.008, (z0 + z1) / 2), (0.36, 0.014, z1 - z0 + 0.05), 0)
+        for k in range(27):  # laid by hand, so no two gaps alike; two are gone
+            if (k, v) not in ((8, 3.22), (19, 1.72)):
+                p.box("mill_pale", at(-3.42 + k * 0.26 + 0.02 * math.sin(k * 2.7 + v), v + 0.008, (z0 + z1) / 2, 0.8 * math.sin(k * 1.3 + v * 5)), (0.165, 0.014, z1 - z0 + 0.05), 0.002)
     def lying(x0, x1, v, z, r, mat, open_=True):
         p.tube(mat, (x0, v + r, z), (x1, v + r, z), r, 16)
         for x, s in ((x0, -1), (x1, 1)):
@@ -689,7 +818,8 @@ def odd():
     for k in range(3):
         lying(-3.3, -1.5 + 0.1 * k, 0.235 + 0.30, 0.95 + k * 0.07 - 0.02, 0.045, ("copper", "steel", "copper")[k])
     for k, x in enumerate((1.55, 2.13, 2.78)):
-        p.lathe(("mill_grey", "mill_orange", "mill_grey")[k], at(x, 0.235, 0.72 + 0.05 * k), [(0, 0), (0.27, 0), (0.285, 0.02), (0.275, 0.04), (0.275, 0.29), (0.288, 0.31), (0.275, 0.33), (0.275, 0.60), (0.288, 0.62), (0.275, 0.64), (0.275, 0.86), (0.285, 0.88), (0.265, 0.89), (0.265, 0.87), (0, 0.87)], 28)
+        p.lathe(("store_grey", "store_orange", "store_grey")[k], at(x, 0.235, 0.72 + 0.05 * k), [(0, 0), (0.27, 0), (0.285, 0.02), (0.275, 0.04), (0.275, 0.29), (0.288, 0.31), (0.275, 0.33), (0.275, 0.60), (0.288, 0.62), (0.275, 0.64), (0.275, 0.86), (0.285, 0.88), (0.265, 0.89), (0.265, 0.87), (0, 0.87)], 28)
+        fit.lay_over(p, at(x, 0.235 + 0.46, 0.72 + 0.05 * k, (-9, 14, 4)[k]) @ at(0, 0, 0.275, 0, 0, (2, -3, 1)[k]), ("drum_a", "drum_b", "drum_c")[k], 0.105, 0.03, 0.0012, 0.06)
     for k in range(6):  # flanges in stacks, by size
         x, r = -3.12 + k * 0.52, (0.24, 0.20, 0.24, 0.16, 0.22, 0.13)[k]
         for j in range((5, 3, 2, 6, 4, 7)[k]):
@@ -697,13 +827,15 @@ def odd():
             p.lathe(("mill_grey", "steel", "oxide", "steel", "mill_grey", "steel")[k], c, [(r * 0.45, 0.0), (r, 0.0), (r, 0.040), (r * 0.62, 0.044), (r * 0.45, 0.044)][::-1], 24)
     for k, x in enumerate((0.42, 0.95)):
         valve(p, (x + 0.02, 1.735 + 0.20, 0.80), (0, 0, 1), 0.11, "mill_pipe", (0, 1, 0), 80 + k, True)
-    for k, (x, w, h, d, mat) in enumerate(((1.62, 0.62, 0.44, 0.70, "mill_grey"), (2.36, 0.58, 0.30, 0.66, "mill_pale"), (2.34, 0.50, 0.26, 0.55, "mill_grey"), (3.02, 0.52, 0.52, 0.70, "skin_pale"))):
+    for k, (x, w, h, d, mat) in enumerate(((1.62, 0.62, 0.44, 0.70, "store_grey"), (2.36, 0.58, 0.30, 0.66, "store_pale"), (2.34, 0.50, 0.26, 0.55, "store_grey"), (3.02, 0.52, 0.52, 0.70, "store_pale"))):
         v = 1.735 + (0.30 if k == 2 else 0)
         c = at(x, v + h / 2, 0.72, q.uniform(-4, 4))
         shell(p, mat, c, (w, h, d), 0.012, 0.005)
         shell(p, mat, c @ at(0, h / 2 - 0.02, 0), (w + 0.016, 0.040, d + 0.016), 0.010, 0.003)
         for t in (-0.3, 0.3):
             p.box("steel", c @ at(t * w, h / 2 - 0.05, d / 2 + 0.010), (0.045, 0.075, 0.010), 0.002)
+        if k != 1:
+            mark(p, c @ at((-0.02, 0, 0.03, 0.05)[k], -0.05, d / 2 + 0.001), ("case_a", "", "case_b", "case_c")[k], 0.085, (1, 0, -2, 3)[k])
     for k in range(9):  # boxes with a card in the front of each
         x = -3.18 + k * 0.44 + (0.25 if k > 4 else 0)
         h = (0.30, 0.30, 0.22, 0.30, 0.38, 0.30, 0.22, 0.30, 0.30)[k]
@@ -747,6 +879,7 @@ def door_bay():
     for x in stops:
         rib(p, at(), x, 0.0, 7.82)
         foot(p, x)
+        welded(p, at(), x, 0.10, 3.2, seed=8)
     for a, b in bays(stops, -4.0, 4.0):
         shut = a < 0 < b
         for y0, y1, mat in ((0.0, DARK, "mill_grey"), (DARK, 7.82, "mill_pale")):
@@ -755,9 +888,11 @@ def door_bay():
             sheet(p, at(), a + 0.11, b - 0.11 + (0.04 if b > 3 else 0), 0.06, LONGS * 4, "mill_grey")
     p.box("mill_grey", at(0, 1.45, -DEEP + 0.004), (2.2, 2.95, 0.02), 0)
     p.box("mill_frame", at(0, 2.90, -0.14), (2.24, 0.03, 0.44), 0.004)  # over it, for what falls
+    butted(p, 0.02, DARK, "mill_grey", (0.0, 3.2))
+    butted(p, DARK, 7.82, "mill_pale", (0.0, 3.2))
     girder(p, 7.95)
-    fit.cabinet(p, at(-2.02, 0.0, -0.10), 1.30, 2.05, 0.46, 61, "mill_grey", True, ("lamp_dead", "lamp_green"), 2, 0.0, 2)
-    fit.loom(p, [(-2.3, 2.15, 0.10), (-2.3, 2.9, 0.04), (-2.35, 6.2, 0.04), (-2.35, 7.3, 0.34)], 5, 12, 0.036, (0.012, 0.02), tie=0.8, sides=6, step=0.3)
+    fit.cabinet(p, at(-2.02, 0.0, -0.10), 1.30, 2.05, 0.46, 61, "mill_grey", True, ("lamp_dead", "lamp_green"), 2, 0.0, 2, "doors")
+    fit.loom(p, [(-2.3, 2.15, 0.10), (-2.3, 2.9, 0.04), (-2.35, 6.2, 0.04), (-2.35, 7.3, 0.34)], 5, 12, 0.036, (0.012, 0.02), tie=0.8, sides=6, step=0.3, wall=-DEEP)
     # Nitrogen, to lay the dust if it ever caught: five bottles in a rack, one gone, a pipe up from their heads.
     for k in range(5):
         x = 1.50 + k * 0.30
@@ -776,7 +911,7 @@ def door_bay():
     pipe(p, [(1.42, 1.90, -0.06), (2.86, 1.90, -0.06), (2.86, 7.2, -0.06), (2.86, 7.2, -DEEP - 0.02)], 0.024, "copper", sides=8)
     lane(p, 7.36, 0.42, 7, arms=stops)
     mark(p, at(2.10, 2.20, SHEET + 0.01), "purge", 0.16)
-    quilt(p, at(), 0.0, 5.35, 1.96, 2.3, 63, tie=0.40, mat="quilt_old", fat=FAT, fine=1.9)
+    quilt(p, at(), 0.0, 5.35, 1.96, 2.3, 63, tie=0.40, mat="quilt_old", fat=FAT, fine=1.35)
     p.done()
 
 
@@ -791,10 +926,16 @@ def above(p, stops=STOPS, clear=False, low="mill_pale", high="mill_grey"):
     behind(p, stops, 8.0, 19.2)
     for x in stops:
         rib(p, at(), x, LEVEL, WALK - 0.20)
+        welded(p, at(), x, LEVEL + 0.05, WALK - 0.24, seed=9)
         rib(p, at(), x, WALK + 0.20, SHOULDER)
     for a, b in bays(stops, -4.0, 4.0):
-        plating(p, at(), a + 0.014, b - 0.014, LEVEL, WALK - 0.2, low, seams=(LEVEL + 2.72,), fine=2.2)
+        plating(p, at(), a + 0.014, b - 0.014, LEVEL, WALK - 0.2, low, seams=(LEVEL + 2.72,), fine=2.2, near=(LEVEL, WALK - 0.2))
         plating(p, at(), a + 0.014, b - 0.014, WALK - 0.2, 19.2, high, seams=(13.4, 16.3), fine=4)
+    wired(p, at(), stops[0], LEVEL, WALK - 0.20, 1, None if clear else LEVEL + 1.30)
+    if len(stops) > 1:
+        wired(p, at(), stops[-1], LEVEL, WALK - 0.20, -1)
+    butted(p, LEVEL, WALK - 0.2, low, (LEVEL, WALK - 0.2))
+    butted(p, WALK - 0.2, 19.2, high, (0, 0))
     girder(p, WALK, 0.44, 0.44)
     p.box("mill_deck", at(0, LEVEL - 0.006, -0.02), (BAY, 0.012, 0.66), 0)  # nothing falls down behind
     for k, y in enumerate((0.42, 0.60)):  # two small pipes, the length of the ship; under the sill where there is a door
@@ -1005,14 +1146,14 @@ def upper():
         for x0, x1, y0, y1 in sheets.get(k, ()):
             sheet(p, at(), x0, x1, y0, y1, "mill_pale" if y0 < 9 else "mill_grey")
         for x, y, w, h, seed, fallen in quilts.get(k, ()):
-            quilt(p, at(), x, y, w, h, seed, tie=0.42, fallen=fallen, fat=FAT, fine=2.2)
+            quilt(p, at(), x, y, w, h, seed, tie=0.42, fallen=fallen, fat=FAT, fine=1.5)
         mains(p, stops, on[k])
         if k in (0, 3):
             receiver(p, ("mill_pale", "", "", "alu")[k], (-2.1, -0.7, 0.7, 2.1) if k == 0 else (-1.4, 0.0, 1.4), k)
         elif k == 2:
             grille(p, 1.0, 16.5, 1.55, 1.75)
-            fit.cabinet(p, at(1.0, LEVEL + 0.0, -0.10), 0.82, 1.62, 0.34, 81, "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 1)
-            fit.loom(p, [(0.86, 9.72, 0.08), (0.86, 10.4, 0.02), (0.95, 10.95, 0.03)], 4, 82, 0.030, (0.010, 0.018), tie=0.6, sides=6, step=0.24)
+            fit.cabinet(p, at(1.0, LEVEL + 0.0, -0.10), 0.82, 1.62, 0.34, 81, "mill_grey", True, ("lamp_dead", "lamp_dead"), 1, 0.0, 1, "warm")
+            fit.loom(p, [(0.86, 9.72, 0.08), (0.86, 10.4, 0.02), (0.95, 10.95, 0.03)], 4, 82, 0.030, (0.010, 0.018), tie=0.6, sides=6, step=0.24, wall=-DEEP)
         elif k == 5:
             grille(p, 3.0, 16.5, 1.55, 1.75)
             reel(p, 1.0, 9.65)
@@ -1078,6 +1219,8 @@ def frame():
             skin(p, "mill_frame", [[q + deep * u + side_ * v for u, v in ((-0.004, -0.33), (0.036, -0.33), (0.036, 0.33), (-0.004, 0.33))] for q in (d - way * (0.0 if k == 0 else 0.02), c + way * 0.02)])
             for i in range(n + 1):
                 m = d + way * ((0.2 if k else 1.4) + i * 2.4)
+                if k == 0 and abs(m.y - LEVEL - 0.6) < 0.15:
+                    m.y = LEVEL + 0.82  # clear of the two small pipes along the walk, and of their bushes
                 if (m - c).length < 0.6 and k < 2 or (c - m).dot(way) < 0.2:
                     continue
                 for z in (-1, 1):
@@ -1108,81 +1251,13 @@ def frame():
     return p.done()
 
 
-SLOPE = math.hypot(8.0, 11.0)
-
-
-def shoulder_window():
-    """The slope over the wall where the sun comes in: four slots through the hull, each in a coaming a hand deep."""
-    p = Raw("ShoulderWindow")
-    y0, y1, high = SLOPE * 0.28, SLOPE * 0.72, SLOPE * 0.40
-    slots = [(x, y) for x in (-1.68, 1.68) for y in (y0, y1)]
-    hole = [[(x + a, y + b) for a, b in rounded(1.90, high, 0.42, 5)] for x, y in slots]
-    pierced(p, "mill_grey", at(0, 0, -DEEP), [(-4.02, -0.32), (4.02, -0.32), (4.02, SLOPE + 0.32), (-4.02, SLOPE + 0.32)], hole, 0.05, 0.004)
-    for x, y in slots:
-        bezel(p, "mill_frame", at(x, y, -DEEP), (2.04, high + 0.14, 0.49), (1.90, high, 0.42), 0.30, 0.010, n=5)
-        p.box("glass", at(x, y, -0.32), (1.94, high + 0.04, 0.03), 0)
-        ends = [(sx * 0.985, sy * (high / 2 - 0.55 - k * 0.98)) for sx in (-1, 1) for sy in (-1, 1) for k in range(2)]
-        for a, b in ends:
-            p.box("mill_frame", at(x + a * 1.09, y + b, -DEEP + 0.12), (0.16, 0.016, 0.24), 0)
-    for x in (-3.36, 0.0, 3.36):  # frames up between them, ties across
-        rib(p, at(), x, -0.2, SLOPE + 0.2)
-    for y in (0.28, SLOPE / 2, SLOPE - 0.28):
-        p.box("mill_frame", at(0, y, -0.05), (8.0, 0.30, 0.020), 0)
-        for s in (-1, 1):
-            p.box("mill_frame", at(0, y + s * 0.15, -0.15), (8.0, 0.020, 0.30), 0)
-    return p.done()
-
-
-def shoulder_solid():
-    p = Raw("ShoulderSolid")
-    p.box("shadow", at(0, SLOPE / 2, -0.42), (BAY + 0.1, SLOPE + 0.5, 0.04), 0)
-    for x in STOPS:
-        rib(p, at(), x, -0.2, SLOPE + 0.2)
-    for k, (a, b) in enumerate(bays(STOPS, -4.0, 4.0)):
-        plating(p, at(), a + 0.014, b - 0.014, -0.25, SLOPE + 0.25, "mill_grey", seams=(3.1, 6.2, 10.4), fine=4.5)
-    for y in (0.28, SLOPE / 2, SLOPE - 0.28):
-        p.box("mill_frame", at(0, y, 0.012), (8.0, 0.32, 0.020), 0)
-        for s in (-1, 1):
-            p.box("mill_frame", at(0, y + s * 0.16, -0.10), (8.0, 0.020, 0.30), 0)
-    quilt(p, at(), 3.0, 4.6, 1.72, 2.9, 91, tie=0.55, fat=FAT, fine=2.6, mat="quilt_grey")
-    for x, r, mat, y0, y1 in ((-1.0, 0.20, "lagging", 0.8, SLOPE - 1.0), (-0.45, 0.12, "mill_pipe", 1.5, SLOPE - 1.7)):  # out of the plate and back into it
-        pipe(p, [(x, y0, -DEEP - 0.02), (x, y0, 0.40), (x, y1, 0.40), (x, y1, -DEEP - 0.02)], r, mat, [((x, y, 0.40), (0, 1, 0)) for y in (4.4, 9.2)], [((x, y, 0.40), (0, 1, 0)) for y in (3.3, 7.8)] if mat == "lagging" else (), 2.4, 18)
-        for y in (y0, y1):
-            through(p, x, y, r)
-    for y in (2.2, 6.4, 11.4):
-        channel(p, (-1.95, y, 0.17), (-0.02, y, 0.17), 0.12, 0.05, -1, 0.008)
-        strap(p, (-1.0, y, 0.40), (0, 1, 0), 0.20, 0.06, sides=18)
-        strap(p, (-0.45, y, 0.40), (0, 1, 0), 0.12, 0.05, sides=16)
-    return p.done()
-
-
-def crown():
-    """The roof between two rings: plate on deep joists that run fore and aft, a keel down the middle, and the two mains the lamps are fed beside."""
-    p = Raw("Crown")
+def lid():
+    """Where the roof and the slopes of tools/blender/over.py lie, black and plain: they hide the frames' backs, and are not saved with these."""
+    p = Raw("LidCopy")
     for s in (-1, 1):
-        w = at(s * 6.0, 31.25, 0, 0, 0, -s * math.degrees(math.atan2(2.5, 12.0)))
-        p.box("shadow", w @ at(0, 0.24, 0), (12.7, 0.06, BAY + 0.1), 0)
-        down = w @ at(0, 0.12, 0, 0, FACE)  # facing down: its x across the ship, its y along it
-        for k in range(4):
-            x0, x1 = -6.15 + k * 3.08, -6.15 + (k + 1) * 3.08
-            plating(p, down, x0, x1, -4.0, 4.0, "mill_grey", z=0.0, longs=False, seams=(0.0,), fine=5)
-        for k in range(8):  # joists every metre and a half, the third of them deep
-            x = -5.4 + k * 1.54
-            deep = 0.62 if k % 3 == 1 else 0.26
-            p.box("mill_frame", w @ at(x, 0.12 - deep / 2, 0), (0.018, deep, BAY), 0)
-            p.box("mill_frame", w @ at(x, 0.12 - deep, 0), (0.20 if deep > 0.3 else 0.12, 0.020, BAY), 0)
-        for z in (-2.0, 2.0):
-            p.box("mill_frame", w @ at(0, 0.0, z), (12.2, 0.24, 0.016), 0)
-        pipe(p, [(s * 9.0, 29.9, -4), (s * 9.0, 29.9, 4)], 0.30, "lagging" if s > 0 else "mill_pipe", [((s * 9.0, 29.9, 0.6), (0, 0, 1))], [((s * 9.0, 29.9, z), (0, 0, 1)) for z in (-2.6, -1.0, 2.4)] if s > 0 else (), sides=20)
-        for z in (-3.0, 1.9):
-            strap(p, (s * 9.0, 29.9, z), (0, 0, 1), 0.302, 0.07, sides=20)
-            p.box("steel", at(s * 9.0, 30.45, z), (0.05, 0.56, 0.05), 0)
-    p.box("mill_frame", at(0, 31.75, 0), (0.030, 0.95, BAY), 0)
-    for y, wide in ((31.36, 0.90), (32.22, 0.60)):
-        p.box("mill_frame", at(0, y, 0), (wide, 0.034, BAY), 0.004)
-    for z in (-2.0, 0.0, 2.0):
-        p.box("mill_frame", at(0, 31.75, z), (0.80, 0.80, 0.016), 0)
-    return p.done()
+        for (a, b), (c, d) in zip(OUTER[1:], OUTER[2:]):
+            p.slab("shadow", at(0, 0, 38.0), [(s * a, b), (s * c, d), (s * c, d + 0.2), (s * a, b + 0.2)], 76.0, 0)
+    p.done()
 
 
 # --- round the two ways out through the right-hand wall ---------------------------------------------------------------
@@ -1219,75 +1294,11 @@ def ways_out():
     """The port the crew used, and the mouth the ship takes her ore in by: what is round them. The doors themselves are drawn elsewhere."""
     p = Raw("PortWall")
     round_hole(p, 0.0, 1.62, 2.36, 0.0, 7.82, (-3.0, -1.2, 1.2, 3.0), 8)
-    quilt(p, at(), -2.1, 5.55, 1.55, 1.9, 95, tie=0.42, fat=FAT, fine=2.1, mat="quilt_old")
+    quilt(p, at(), -2.1, 5.55, 1.55, 1.9, 95, tie=0.42, fat=FAT, fine=1.35, mat="quilt_old")
     sheet(p, at(), 1.31, 2.89, 4.96, 6.2)
     p.done()
     p = Raw("MouthWall")
     round_hole(p, 0.0, 4.5, 3.84, 0.0, 7.82, (-3.0, 3.0), 0)  # the collar stands where cables would: they go round behind the hull
-    p.done()
-
-
-def far_end():
-    """The bulkhead at the other end, round the opening its two great leaves shut: the landing's own posts and plate, two built columns that take
-    the leaves' weight, and the box girder over them that they hang from."""
-    p = Raw("EndWallOpen")
-    p.slab("shadow", at(0, 0, -0.6), [(-20.3, -0.3), (-GATE[0], -0.3), (-GATE[0], GATE[1]), (GATE[0], GATE[1]), (GATE[0], -0.3), (20.3, -0.3), (20.3, 19.1), (12.1, 30.2), (0, 32.8), (-12.1, 30.2), (-20.3, 19.1)], 0.3, 0)
-    aside = (17.6, 15.4, 13.2, 11.0)
-    for s in (-1, 1):
-        stops = sorted(s * x for x in aside)
-        ends = (-19.9, -8.78) if s < 0 else (8.78, 19.9)
-        for x in stops:
-            rib(p, at(), x, 0.0, roof(x) - 0.3)
-            foot(p, x)
-        for a, b in bays(stops, *ends):
-            top = roof(max(abs(a), abs(b))) - 0.1
-            for y0, y1, mat in ((0.0, DARK, "mill_grey"), (DARK, 11.2, "mill_pale"), (11.2, top, "mill_grey")):
-                plating(p, at(), a + 0.014, b - 0.014, y0, y1, mat, seams=(2.72, 5.82, 13.4, 16.3), fine=4)
-        for y in (7.95, 11.2, 16.3, 21.0):
-            out = min(19.9, 20.0 - (y - 19.0) * 8.0 / 11.0) if y > 19 else 19.9
-            p.box("mill_frame", at(s * (out + 8.8) / 2, y, 0.012), (out - 8.8, 0.40, 0.018), 0)
-            for t in (-1, 1):
-                p.box("mill_frame", at(s * (out + 8.8) / 2, y + t * 0.20, -0.14), (out - 8.8, 0.022, 0.40), 0)
-        # A column: two channels back to back with plate over, a splice every four metres.
-        x = s * 8.4
-        for u in (-0.29, 0.29):
-            p.box("mill_frame", at(x + u, 14.0, 0.0), (0.022, 28.0, 0.80), 0)
-        for z in (-0.41, 0.41):
-            p.box("mill_frame", at(x, 14.0, z), (0.64, 28.0, 0.022), 0.004)
-        for y in (4.0, 8.0, 12.0, 19.0, 24.0):
-            p.box("mill_frame", at(x, y, 0.427), (0.60, 0.70, 0.014), 0.004)
-            for u in (-0.21, 0.0, 0.21):
-                for v in (-0.26, -0.09, 0.09, 0.26):
-                    stub(p, at(x + u, y + v, 0.434, 0, FACE), 0.022)
-        p.box("mill_frame", at(x, 0.03, 0.05), (1.00, 0.06, 1.20), 0.006)
-        # The leaf runs behind it. A jamb reaches back to within a hand of that, and a rubber lip off it lies on the plate, or the air would go out by the side.
-        for u, z_, wide, deep in ((0.02, -0.60, 0.62, 0.40), (-0.33, -0.615, 0.07, 0.43)):
-            p.box("mill_frame", at(x + s * u, 7.42, z_), (wide, 14.84, deep), 0.004)
-        for y0, y1 in ((0.05, 2.78), (3.32, 5.98), (6.52, 11.38), (11.92, 14.40)):
-            p.box("rubber", at(x - s * 0.48, (y0 + y1) / 2, -0.90, s * 24), (0.022, y1 - y0, 0.30), 0.004)
-            p.box("steel", at(x - s * 0.40, (y0 + y1) / 2, -0.812), (0.12, y1 - y0 - 0.04, 0.012), 0.002)
-        for u in (-0.40, 0.40):
-            stub(p, at(x + u, 0.06, 0.52), 0.045)
-        for v, z_, r in ((MAIN[0], MAIN[1], MAIN[2]), *((a, b, c) for a, b, c, _ in RACK)):  # what runs the length of the hall goes on through here
-            p.lathe("mill_frame", at(s * (19.9 - z_), v, 0.02, 0, FACE), [(r * 1.3 + 0.05, -0.36), (r * 1.3 + 0.05, 0.012), (r + 0.02, 0.016), (r + 0.012, 0.05), (r - 0.002, 0.052)], 28)
-    # Over the opening: plate to the roof, and the girder.
-    posts_ = [-5.6, -2.8, 0.0, 2.8, 5.6]
-    for x in posts_:
-        rib(p, at(), x, 16.4, roof(x) - 0.3)
-    for a, b in bays(posts_, -8.0, 8.0):
-        plating(p, at(), a + 0.014, b - 0.014, 16.3, roof(max(abs(a), abs(b))) - 0.1, "mill_grey", seams=(21.0,), fine=6)
-    for y in (15.02, 16.18):
-        p.box("mill_frame", at(0, y, 0.1), (17.6, 0.045, 1.44), 0.006)
-    for z in (-0.52, 0.72):
-        p.box("mill_frame", at(0, 15.6, z), (17.6, 1.14, 0.026), 0)
-    for k in range(9):
-        p.box("mill_frame", at(-8.0 + k * 2.0, 15.6, 0.775), (0.022, 1.10, 0.085), 0)
-    # The channel the leaves hang and run in. It laps over their tops, or the hall would not hold its air.
-    p.box("steel", at(0, 0.01, -0.55), (17.0, 0.06, 0.9), 0.01)
-    p.box("mill_frame", at(0, 14.86, -0.70), (17.0, 1.02, 0.32), 0.02)
-    p.box("shadow", at(0, 15.10, -1.20), (17.0, 0.50, 0.90), 0)
-    for k in range(9):
-        p.box("steel", at(-7.6 + k * 1.9, 14.62, -0.52), (0.42, 0.34, 0.07), 0.02)
     p.done()
 
 
@@ -1301,19 +1312,11 @@ def right(z, y=0.0):
     return (19.9, y, z, -90)
 
 
-def on_slope(z):
-    """As halls/mill_hall.gd stands a shoulder: x along the hall, y up the slope, z in."""
-    up_, along = Vector((8.0, 11.0, 0)).normalized(), Vector((0, 0, -1))
-    return Matrix.Translation((-20.0, 19.0, z)) @ Matrix((along, up_, along.cross(up_))).transposed().to_4x4()
-
-
 STANDS = {
-    **{f"WallLower{k}": [left(4 + 8 * k)] for k in range(6)}, "WallDoor": [left(52)], "PortWall": [left(60)], "MouthWall": [left(68)], "EndWallOpen": [(0, 0, 77, 180)],
+    **{f"WallLower{k}": [left(4 + 8 * k)] for k in range(6)}, "WallDoor": [left(52)], "PortWall": [left(60)], "MouthWall": [left(68)], 
     **{f"WallUpper{k}": [left(4 + 8 * k)] for k in range(6)},
     **{f"WallLower{k}": [right(12 + 8 * (k - 6))] for k in (6, 7, 8)}, "WallUpper6": [right(20)],
     "Frame": [(0, 0, 24, 0), *((0, 0, 8 * k, 0) for k in range(10) if k != 3)],
-    "ShoulderSolid": [on_slope(28), *(on_slope(z) for z in (4, 12, 36, 44))], "ShoulderWindow": [on_slope(20)],
-    "Crown": [(0, 0, 20, 0), (0, 0, 28, 0), (0, 0, 12, 0)],
 }
 FIXED = tuple(STANDS)
 
@@ -1339,12 +1342,9 @@ def main(out):
     door_bay()
     upper()
     frame()
-    shoulder_window()
-    shoulder_solid()
-    crown()
     ways_out()
-    far_end()
-    finish(out, STANDS, FIXED, PAGES, eyes(), {"aft": 0.0})
+    lid()
+    finish(out, STANDS, FIXED, PAGES, eyes())
 
 
 if __name__ == "__main__":

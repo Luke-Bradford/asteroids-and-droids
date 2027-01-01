@@ -99,7 +99,7 @@ func _initialize() -> void:
 	var plain := Environment.new(); plain.background_mode = Environment.BG_COLOR; plain.background_color = Color.BLACK; plain.tonemap_mode = Environment.TONE_MAPPER_LINEAR; var c := Camera3D.new(); c.environment = plain; c.near = g.camera.near; c.far = g.camera.far; c.fov = g.camera.fov; physics_interpolation = false; c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; root.add_child(c); c.make_current()
 	var boat := places.duplicate()
 	for z in range(6, 98, 8):
-		for x: float in [-15.0, -8.0, 0.6, 8.0, 15.0]: places.append(Vector3(x if z != 46 or x < 10.0 else 11.0, 1.0, z))
+		for x: float in [-15.0, -8.0, 0.6, 8.0, 15.0]: places.append(Vector3(-4.9 if x == 0.6 and float(z) in MillHall.MILLS else x if z != 46 or x < 10.0 else 8.9, 1.0, z))  # nobody gets in under a drum: one looks at its foot from the aisle
 	for x: float in [-15.0, -6.0, 4.0, 14.0]: places.append(Vector3(x, 9.0, 3.4))
 	for z in range(10, 96, 14): places.append(Vector3(-17.6, 9.0, z)); places.append(Vector3(17.6, 9.0, z))
 	for z in range(101, 156, 6): places.append(Vector3(-4.0, 1.0, z if z != 107 else 106.0)); if z > 112: places.append(Vector3(6.0, 1.0, minf(z + 3, 157.0)))  # not in the walls at 107 and 158

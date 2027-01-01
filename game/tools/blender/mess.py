@@ -243,15 +243,23 @@ def porch():
     """What one sees of her on the way in: the two cheeks of the recess her hatch is in, its sill, and the wall with the way through."""
     p = Raw("KettlePorch")
     for s in (-1, 1):
-        pod(p, "hull_tank", at(s * 1.90, 1.0, 1.0, -90 * s), (2.0, 3.4, 0.30), 0.20, 0.06, 0.02, 6, 5)
+        # Sheet, no thicker than a finger's nail is wide, its edge folded back all round so that it stands; behind it two ribs, and stays to the wall.
+        m, line = at(s * 1.60, 1.0, 1.0, -90 * s), rounded(2.0, 3.4, 0.16, 6)
+        pierced(p, "hull_tank", m @ at(0, 0, -0.004), line, [], 0.008, 0.002)
+        skin(p, "hull_tank", [[m @ Vector((x * a, y * b, z)) for a, b, z in ((1, 1, -0.004), (1, 1, -0.052), (0.994, 0.9965, -0.052), (0.994, 0.9965, -0.004))] for x, y in line], loop=True)
+        for y in (0.05, 1.95):
+            p.box("hull_tank", at(s * 1.628, y, 1.0), (0.040, 0.034, 1.94), 0.003)
+            p.tube("steel", (s * 1.645, y, 1.62), (s * 1.985, y, 1.17), 0.014, 10)
+            p.box("steel", at(s * 1.650, y, 1.62), (0.012, 0.060, 0.080), 0.002)
         screws(p, at(s * 1.60, 1.0, 1.0, -90 * s), [(a * 0.82, b * 1.35) for a in (-1, 1) for b in (-1, -0.33, 0.33, 1)], 0.010)
         p.pipe("steel", [(s * 1.60, 0.55, 1.55), (s * 1.52, 0.55, 1.55), (s * 1.52, 1.65, 1.55), (s * 1.60, 1.65, 1.55)], 0.017, 0.04, 12)
-    p.box("kettle_bare", at(0, -0.02, 1.1), (3.16, 0.04, 1.88), 0.004)
+    p.box("kettle_bare", at(0, -0.006, 1.1), (3.16, 0.012, 1.88), 0.002)
+    p.box("kettle_bare", at(0, -0.034, 2.035), (3.16, 0.060, 0.008), 0.001)  # its front edge, folded down
     for x in (-1.45, -0.5, 0.5, 1.45):
         for z in (0.26, 1.1, 1.94):
             nut(p, at(x, 0.0, z), 0.010)
     m = across(p, 0.0, 1, *P)
-    mark(p, m @ at(-0.86, 1.60, 0), "name", 0.10)
+    mark(p, m @ at(-1.06, 1.60, 0), "name", 0.095)
     mark(p, m @ at(0.0, 2.36, 0), "hatch", 0.12)
     for name, now in (("hull_tank", "porch_cheek"), ("kettle_shell", "porch_wall"), ("kettle_bare", "porch_bare")):  # the sun is on these, as it is on nothing else in her
         p.mats[p.mats.index(name)] = now
@@ -685,7 +693,7 @@ def eyes():
 
 def looks():
     """And from outside, on her porch."""
-    return [(x, -z, y) for x in (-1.0, 0.0, 1.0) for y in (0.4, 1.5, 2.2) for z in (0.8, 2.4, 5.0, 9.0)]
+    return [(x, -z, y) for x in (-1.0, 0.0, 1.0) for y in (0.4, 1.5, 2.2) for z in (0.8, 2.4, 5.0, 9.0)] + [(x, -z, y) for x in (-4.6, -3.0, -2.3, 2.3, 3.0, 4.6) for y in (-1.6, 0.4, 2.0, 3.6) for z in (1.7, 3.0, 5.0)]
 
 
 STANDS = {"KettleTable": [at(0.6, 0, -15.9)], "KettleLeaf": [at(0, 0, -LONG)], "KettleHub": [at(-0.90, 1.12, -LONG + 0.30)]}

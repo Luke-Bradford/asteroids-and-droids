@@ -79,6 +79,10 @@ def cell():
         for y in (0.46, 0.86):
             screw(p, at(s * 0.40, y, -0.938), 0.014)
         pierced(p, "mill_frame", at(s * 0.372, 0.62, 0, 90), [(0.938, -0.11), (0.938, 0.11), (0.70, 0.045), (0.0, 0.035), (0.0, -0.035), (0.70, -0.045)], [], 0.008, 0.002)
+        # And at this end a shoe bolted through to the hoop that holds the drum.
+        p.box("mill_frame", at(s * 0.3645, 0.62, 0.012), (0.017, 0.078, 0.130), 0.003)
+        for z in (-0.030, 0.050):
+            bolt(p, at(s * 0.376, 0.62, z, 0, 0, -90 * s), 0.010)
     flex(p, [(0, 0.22, -0.31), (0, 0.23, -0.46), (0, 0.32, -0.66), (0, 0.54, -0.80), (0, 0.60, -0.935)], 0.032, "rubber", True, "steel", 12)
     # The foot it stands in, bolted through.
     p.lathe("cast_dark", at(), [(0.40, 0.016), (0.40, 0.030), (0.345, 0.036), (0.33, 0.060), (0.33, 0.150), (0.355, 0.158), (0.355, 0.200), (0.20, 0.205)], 36)
@@ -94,6 +98,7 @@ def cell():
         if 255 < a < 285:  # the box stands here
             continue
         pierced(p, "alu", at(0, 0, 0, a), fin, [], 0.0055, 0.001)
+    p.lathe("steel", at(0, 0.62, 0), [(0.3445, -0.026), (0.3560, -0.026), (0.3560, 0.026), (0.3445, 0.026), (0.3445, -0.026)], 48)
     for y in (0.355, 0.800):  # two hoops that keep the fins from ringing
         p.lathe("steel", at(0, y, 0), [(0.3445, -0.012), (0.3505, -0.012), (0.3505, 0.012), (0.3445, 0.012), (0.3445, -0.012)], 48)
     # Its head: a dished lid on twelve bolts, and the bail it was let down by.
@@ -172,9 +177,12 @@ def cradle():
                 p.inward.append((f, Vector((0, y, 5))))
     # The hood: one sheet bent over from the back to a lip, its ends closed, and two lamps under it.
     top = [(-0.19, 1.875), (-0.19, 1.956), (0.02, 1.960), (0.30, 1.925), (0.545, 1.845), (0.560, 1.820), (0.556, 1.818), (0.541, 1.838), (0.299, 1.919), (0.02, 1.954), (-0.184, 1.950), (-0.184, 1.875)]
-    skin(p, "mill_pale", [[Vector((x, y, z)) for z, y in top] for x in (-0.605, 0.605)])
+    skin(p, "mill_pale", [[Vector((x, y, z)) for z, y in top] for x in (-0.606, 0.606)])
     for s in (-1, 1):
-        folded(p, "mill_pale", [(z * -s, y) for z, y in ([(-0.135, 1.72), (0.02, 1.79), (0.54, 1.815), (0.54, 1.836), (0.30, 1.918), (0.02, 1.953), (-0.18, 1.949), (-0.18, 1.72)][:: -s])], at(s * 0.603, 0, 0, s * 90), 0.003, 0.012, 0.22)
+        lap = [(z * -s, y) for z, y in [(-0.10, 1.735), (0.05, 1.775), (0.535, 1.812), (0.545, 1.840), (0.30, 1.920), (0.02, 1.955), (-0.186, 1.951), (-0.186, 1.735)]]
+        pierced(p, "mill_pale", at(s * 0.6075, 0, 0, s * 90), lap if s < 0 else lap[::-1], [], 0.005, 0.0015)
+        for z, y in ((-0.13, 1.79), (0.06, 1.83)):  # laid over the cheek from outside, and screwed to it
+            bolt(p, at(s * 0.610, y, z, 0, 0, -s * 90), 0.008)
     under = at(0, 1.812, 0.26, 0, 90)
     p.box("cast_dark", under @ at(0, 0, 0.0), (1.12, 0.50, 0.012), 0.002)
     for x in (-0.26, 0.26):

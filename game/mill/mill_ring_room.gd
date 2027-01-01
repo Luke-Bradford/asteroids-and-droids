@@ -67,12 +67,17 @@ func _put_away() -> void:
 	var house := MillGate.HOUSE.grow(0.29); for m in get_parent().get_children(): if m is MeshInstance3D and m.mesh is BoxMesh and not house.has_point(m.position): m.visible = false
 
 
-## What one can fly or stumble into besides: the hood over the house's door and the two bottles by it (HOOD, TANK in tools/blender/ring.py), the beam over it, its shoes and its ends, and the posts that the handrail leaves off at.
+## What one can fly or stumble into besides: the shutter over the house's door (HOOD in tools/blender/ring_guard.py), the two bottles by it (TANK in ring.py), the beam over it, its shoes and its ends, the posts up its corners, what stands on its roof, and the posts that the handrail leaves off at.
 func _stands() -> void:
 	var b := MillRingLook.BEAM; var long: float = MillRingLook.GIRDER * b.many; var mid := Vector3(b.from + long * 0.5, b.at.x, b.at.y); var thick: float = 0.7 * b.thick; MillSolid.box(self, Vector3(long, thick, thick), mid)
 	for s: float in [-1.0, 1.0]: MillSolid.box(self, Vector3(1.0, 1.9, 1.9), mid + Vector3(s * (long * 0.5 + 0.5), 0, 0))
-	MillSolid.box(self, Vector3(11.8, 0.4, 3.5), Vector3(-1.3, 4.80, -10.1)); MillSolid.box(self, Vector3(4.3, 4.1, 2.2), Vector3(4.2, 7.45, -9.5))
-	for x: float in MillRingLook.SADDLES: MillSolid.box(self, Vector3(1.5, 1.8, 2.2), Vector3(x, MillRingLook.ROOF + 0.9, b.at.y))
+	for q: Array in [[-5.5, 2.9, 1.05], [-2.6, 2.9, 0.66], [1.7, 5.7, 0.36]]: # wrung as it is, in three pieces: where, how wide, how far let down
+		var falls := atan2(q[2], 3.5); MillSolid.box(self, Vector3(q[1], 0.24, 3.55), Vector3(q[0], 4.92 - q[2] * 0.5, -10.08), Vector3(-falls, 0, 0))
+	MillSolid.box(self, Vector3(4.3, 4.1, 2.2), Vector3(4.2, 7.45, -9.5))
+	for x: float in MillRingLook.SHOES: MillSolid.box(self, Vector3(0.62, 1.7, 2.4), Vector3(x, MillRingLook.POST.head + 0.8, b.at.y))
+	var p := MillRingLook.POST; var w := MillRingLook.HOUSE_WALLS; var out: float = p.out; for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]: MillSolid.box(self, Vector3(out, p.head - p.foot, out), Vector3(x * (w.x + out * 0.5), (p.head + p.foot) * 0.5, z * (w.z + out * 0.5)))
+	# On the roof (OXYGEN, COLD, LOCK_GAS and AERIAL in ring_guard.py): the two tanks, the cold plate, the rack of bottles, and what is left of the aerial.
+	for q: Array in [[Vector3(3.6, 1.4, 2.8), Vector3(-4.1, 15.5, -5.58)], [Vector3(0.12, 2.5, 6.4), Vector3(1.05, 16.4, -4.05)], [Vector3(2.7, 2.1, 0.5), Vector3(4.35, 15.85, -6.86)], [Vector3(0.24, 2.4, 0.24), Vector3(-5.7, 16.0, 1.2)]]: MillSolid.box(self, q[0], q[1])
 	for x: float in [MillRingLook.HAND_GAP.x, MillRingLook.HAND_GAP.y]: MillSolid.box(self, Vector3(0.07, MillRingLook.HIGH + 0.03, 0.07), Vector3(x, MillRing.WALK_Y + (MillRingLook.HIGH + 0.03) * 0.5, MillRing.WALK_Z + MillRingLook.HAND))
 
 

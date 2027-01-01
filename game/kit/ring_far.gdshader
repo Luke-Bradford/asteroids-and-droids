@@ -65,6 +65,6 @@ void fragment() {
 	vec3 n_ = transpose(turn) * way; float d2 = max(dot(from_mid, from_mid), 400.0); vec3 way_in = way_light * max(dot(n_, -from_mid) / sqrt(d2), 0.0) / sqrt(d2);
 	vec3 falls = way_in + vec3(0.050, 0.051, 0.055) + vec3(0.110, 0.110, 0.100) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 2.0);
 	vec3 near_by = abs(which_.y) < 0.5 ? bounced(lit.x, -n_.z, mix(-37.4, 36.5, out_share)) : vec3(0.0);
-	if (which_.y < -0.5) falls = way_in + vec3(0.012, 0.012, 0.013) + vec3(0.190, 0.188, 0.172) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 3.0); // what hangs in the open has the white of the ring to one side of it and nothing to the other
+	if (which_.y < -0.5) falls = way_in + vec3(0.012, 0.012, 0.013) + vec3(0.190, 0.188, 0.172) * pow(clamp(dot(way, to_mid) * 0.5 + 0.5, 0.0, 1.0), 3.0) + vec3(0.286, 0.271, 0.251) * max(dot(way, turn * normalize(vec3(-0.72, -0.35, -0.60))), 0.0); // what hangs in the open has the white of the ring to one side of it and nothing to the other
 	RADIANCE = vec4((falls * mix(1.0, 2.0, dark_) + near_by * 0.35) / keep, 1.0); IRRADIANCE = vec4((falls * mix(1.0, 12.0, dark_) + near_by * mix(1.0, 4.0, dark_)) / keep, 1.0); // black panels: see kit/skin.gdshaderinc
 }

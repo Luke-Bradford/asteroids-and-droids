@@ -428,11 +428,11 @@ def scale(p, r, x0, x1, y0, y1, mat, deep=0.26, kind="plain", lap=0.10, opening=
         p.slab(mat, at(0, 0, deep / 2), line, deep, 0.055)
         if kind == "field":
             p.slab(mat, at(0, 0, deep + 0.02), octagon(w - 0.62, h - 0.62, cut * 0.8, 0.10), 0.10, 0.045)
-        if kind == "step":  # thicker over part of it, along a slant
-            a, b, t = w / 2 - 0.22, h / 2 - 0.22, r.uniform(-0.25, 0.35) * h
-            flip = r.choice((-1, 1))
-            shape = [(-a, -b), (a, -b), (a, t + 0.18 * w), (a * 0.25, t + 0.18 * w), (-a * 0.35, t - 0.16 * w), (-a, t - 0.16 * w)]
-            p.slab(mat, at(0, 0, deep + 0.03), soften([(u * flip, v) for u, v in shape][::flip], 0.10, 3), 0.13, 0.05)
+        if kind == "step":  # thicker over the lower part of it: a plate laid on, square to it and welded all round. One with a slanting top looked torn off.
+            a, t = w / 2 - 0.22, r.uniform(-0.25, 0.35) * h
+            r.choice((-1, 1))  # which way it slanted; drawn still, so that what comes after it stays as it was
+            foot, head = -(h / 2 - 0.22), max(-h * 0.10, min(t, h / 2 - 0.30))
+            p.slab(mat, at(0, (foot + head) / 2, deep + 0.012), rounded(2 * a, head - foot, 0.05, 3), 0.085, 0.014)
         if kind == "ribs":
             n = max(2, int(h / 0.62))
             for k in range(n):

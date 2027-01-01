@@ -970,60 +970,7 @@ def ingot(p, mat, w, d, h):
 # --- the way out -----------------------------------------------------------------------------
 
 def way_out():
-    """A great door that opens, and behind it the lock between the works and the crew."""
-    wide, high = 8.0, 14.8
-    p = Piece("EndWallOpen")
-    p.slab("shadow", at(0, 0, -0.6), [(-20.3, -0.3), (-wide, -0.3), (-wide, high), (wide, high), (wide, -0.3), (20.3, -0.3), (20.3, 19.1), (12.1, 30.2), (0, 32.8), (-12.1, 30.2), (-20.3, 19.1)], 0.3, 0)
-    for ix in range(-5, 5):
-        for iy in range(8):
-            x, y = ix * 4 + 2, iy * 4 + 2
-            if (abs(x) < 8 and y < 15) or (y > 19 and abs(x) > 20 - (y + 2 - 19) * 0.75) or (y > 28 and abs(x) > 7):
-                continue
-            pod(p, "liner_dark", at(x, y, -0.46), (3.88, 3.88, 0.20), 0.62, 0.07, 0.02, 1, 3)
-            pod(p, "liner_dark", at(x, y, -0.28), (3.0, 3.0, 0.07), 0.44, 0.03, 0.01, 1, 3)
-    for x in (-18, -8.4, 8.4, 18):
-        tall = 28 if abs(x) < 10 else 21
-        loft(p, "frame", up(x, 14 - tall / 2, 0), [(0.62, 0.84, 0.16, 0), (0.62, 0.84, 0.16, tall)], n=3)
-    loft(p, "frame", at(-8.8, 15.6, 0.1, 90), [(1.24, 1.44, 0.30, 0), (1.24, 1.44, 0.30, 17.6)], n=3)
-    p.box("steel", at(0, 0.01, -0.55), (17.0, 0.06, 0.9), 0.01)
-    # The channel the leaves hang and run in. It laps over their tops, or the hall would not hold its air.
-    p.box("frame", at(0, 14.86, -0.70), (17.0, 1.02, 0.32), 0.05)
-    p.box("shadow", at(0, 15.10, -1.20), (17.0, 0.50, 0.90), 0)
-    for k in range(9):
-        p.box("steel", at(-7.6 + k * 1.9, 14.62, -0.52), (0.42, 0.34, 0.07), 0.02)
-    p.done()
-
-    p = Piece("BlastLeaf")  # one of two, 8 wide, meeting at x = 0; this one lies to +x
-    p.box("shell_dark", at(4.0, 7.4, -0.10), (7.90, 14.66, 0.30), 0.04)
-    # Four courses of thick pressed plate over the dark core, a hand's gap between, stiffened by round-backed beams.
-    rows = ((0.10, 2.95), (3.15, 3.00), (6.35, 5.20), (11.75, 2.90))
-    for low, tall in rows:
-        for x, w in ((2.42, 3.84), (6.17, 3.50)):
-            pod(p, "accent", at(x, low + tall / 2, 0.02), (w, tall, 0.17), 0.09, 0.035, 0.02, 4, 4)
-            if tall < 4:
-                pod(p, "accent", at(x, low + tall / 2, 0.17), (w - 0.95, tall - 0.95, 0.060), 0.07, 0.018, 0.01, 4, 3)
-                screws(p, at(x, low + tall / 2, 0.19), [(sx * (w / 2 - 0.24), (t / 4 - 0.5) * (tall - 0.48)) for sx in (-1, 1) for t in range(5)] + [((t / 5 - 0.5) * (w - 0.48), sy * (tall / 2 - 0.24)) for sy in (-1, 1) for t in range(1, 5)], 0.036)
-    for y in (3.05, 6.25, 11.65):
-        p.lathe("frame", at(4.05, y, 0.17, 0, 0, 90), [(0, -3.86), (0.12, -3.86), (0.16, -3.80), (0.16, 3.80), (0.12, 3.86), (0, 3.86)], 18)
-        for x in (0.75, 4.30, 7.55):
-            pod(p, "frame", at(x, y, 0.10), (0.46, 0.56, 0.27), 0.12, 0.05, 0.01, 3, 4)
-            screws(p, at(x, y, 0.37), [(0, -0.17), (0, 0.17)], 0.045)
-    # The plate the ship's lettering is painted on, 0.36 proud.
-    pod(p, "accent", at(4.15, 8.95, 0.15), (6.4, 4.55, 0.215), 0.10, 0.030, 0.01, 4, 4)
-    # The meeting edge: a rubber seal, a steel nose with yellow blocks, and three bolts that shoot into the other leaf.
-    p.lathe("rubber", at(0.10, 7.4, 0.0), [(0, -7.30), (0.10, -7.30), (0.10, 7.30), (0, 7.30)], 14)
-    loft(p, "steel", up(0.26, 0.08, 0.14), [(0.30, 0.34, 0.09, 0), (0.30, 0.34, 0.09, 14.60)], n=4)
-    for k in range(9):
-        pod(p, "line", at(0.26, 0.95 + k * 1.62, 0.29), (0.24, 0.78, 0.035), 0.06, 0.014, 0.004, 4, 3)
-    for y in (4.62, 1.55, 13.2):
-        p.lathe("steel", at(2.42, y, 0.24, 0, FACE), [(0, 0), (0.46, 0), (0.48, 0.02), (0.48, 0.07), (0.44, 0.10), (0.30, 0.11), (0.26, 0.14), (0.26, 0.20), (0.22, 0.23), (0, 0.24)], 36)
-        for k in range(8):
-            p.lathe("steel", at(2.42 + 0.375 * math.cos(k * math.pi / 4 + 0.39), y + 0.375 * math.sin(k * math.pi / 4 + 0.39), 0.335, 0, FACE), [(0, 0), (0.040, 0), (0.040, 0.03), (0, 0.035)], 6)
-        p.lathe("steel", at(1.35, y, 0.335, 0, 0, 90), [(0, -1.0), (0.085, -1.0), (0.095, -0.97), (0.095, 0.97), (0.085, 1.0), (0, 1.0)], 22)
-        for x in (0.62, 1.60):
-            pod(p, "frame", at(x, y, 0.16), (0.26, 0.44, 0.31), 0.08, 0.05, 0.01, 4, 4)
-    p.done()
-
+    """The lock between the works and the crew, behind the great door of over.py."""
     p = Piece("Lock")  # the lock between, 17 wide, 15 high, 10 long from z 0
     for s in (-1, 1):
         p.box("shadow", at(s * 8.8, 7.4, 5.0), (0.1, 15.2, 10.2), 0)

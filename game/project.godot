@@ -34,6 +34,8 @@ rendering_device/driver.windows="vulkan"
 textures/vram_compression/import_s3tc_bptc=true
 anti_aliasing/quality/screen_space_aa=1
 lights_and_shadows/positional_shadow/atlas_size=4096
+reflections/reflection_atlas/reflection_size=512
+reflections/reflection_atlas/reflection_count=32
 
 [shader_globals]
 

@@ -259,3 +259,16 @@ What went wrong:
   half way to where the beam lands. Put it on the wall itself and it burns a white ball there. It is on only in the Kettle and in the tender when she is dead.
 - **`frost`** in `kit/skin.gdshader` is hoar on whatever a script says takes it (`MillAftRoom.TAKES`). Old frost, that never changes, is a mark (`rime1` to `rime4`).
 - **A thing whose shape was right and only its skin was not** can be drawn by its old script with new paints: `kept()` in `aft.py`.
+
+### Four ways a model goes wrong without an error
+
+- **`parts.skin` always closes its rings.** An open outline handed to it (a deck edge, a turned-up sheet) gets one more face, straight from its last point
+  back to its first. On the hall's deck that was a sheet at 45 degrees over the foot of every frame. Draw an open sheet with `track.along(p, mat, rows, up, smooth)`.
+- **`loft` puts a lid on both ends** unless told `ends=False`. A window's rubber seal with lids is a black window, and `seen.only_seen` then throws away
+  what stood behind it, because nobody could see it.
+- **`dev/tell.gd` goes by name.** A piece in one hall whose name also stands in the great hall's set is left out of the air bake without a word. Give it a
+  name of its own.
+- **Dark binding on a pale quilt reads as tile grout.** `fit.quilt(..., tape=None)` sews the seams in the quilt's own cloth.
+
+- **Trap: a set that was built again has every page laid out anew**, also the pages none of whose pieces changed. Baking only the page with the change
+  puts the dirt of all the others in the wrong places (seen on `sides`, 31 December 2026). Bake every page of the set, then run `python tools/stale.py assets/models/<set>`.

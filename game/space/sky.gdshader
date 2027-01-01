@@ -4,6 +4,8 @@ uniform vec3 sun_dir = vec3(0.5, 0.35, -0.6);
 uniform vec3 planet_dir = vec3(-0.62, 0.02, -0.78);
 uniform float planet_size = 0.42;
 uniform mat3 turn = mat3(1.0);
+// The glare round the sun is the eye's own, and is gone when something stands before the disc: MillGame says when, in the commons. 1 anywhere else.
+uniform float glare = 1.0;
 // Is the ringed planet anywhere near? Smaller than this it is one star among the rest.
 const float LEAST = 0.004;
 uniform bool near_planet = true;
@@ -35,7 +37,7 @@ void sky() {
 	// The sun: a hard small disc with a little glare.
 	vec3 s = normalize(sun_dir);
 	float a = dot(d, s);
-	col += vec3(1.0, 0.93, 0.82) * (smoothstep(0.99985, 0.9999, a) * 60.0 + pow(max(a, 0.0), 900.0) * 2.0 + pow(max(a, 0.0), 60.0) * 0.03);
+	col += vec3(1.0, 0.93, 0.82) * (smoothstep(0.99985, 0.9999, a) * 60.0 + (pow(max(a, 0.0), 900.0) * 2.0 + pow(max(a, 0.0), 60.0) * 0.03) * glare);
 	if (near_planet && planet_size > LEAST) {
 	// The planet, as a sphere far away.
 	vec3 c = normalize(planet_dir); float r = sin(planet_size);

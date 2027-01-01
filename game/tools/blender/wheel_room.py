@@ -286,6 +286,22 @@ def bays(p, f):
             mark(f, o @ at(s * z, 2.42, 0.0125), f"fr{n}", 0.05, 90)
 
 
+def lining(p, w, wide, high, seed):
+    """Sheets on battens round the hole in the deck, from `w`, the middle of its foot: dark, so that whoever comes up is not dazzled. Each is held by
+    screws near its edges, with a gap to the next for the ship to work in."""
+    p.box("crew_slate", w @ at(0, high / 2, -0.008), (wide, high, 0.104), 0.004, "crew_slate")
+    n, y1 = max(2, round(wide / 1.27)), 0.50
+    for k in range(n):
+        a, b = -wide / 2 + wide * k / n + 0.004, -wide / 2 + wide * (k + 1) / n - 0.004
+        for c, d, mat in ((0.004, y1 - 0.004, "crew_slate"), (y1 + 0.004, high - 0.004, "crew_slate")):
+            shell(p, mat, w @ at((a + b) / 2, (c + d) / 2, 0.052), (b - a, d - c, 0.016), 0.010, 0.002)
+            for i in range(4):
+                for y in (c + 0.030, d - 0.030):
+                    if (seed * 5 + k * 11 + i * 3 + round(y * 10)) % 17:  # one is lost here and there
+                        s = w @ at(a + 0.035 + (b - a - 0.07) * i / 3, y, 0.060, 0, FACE)
+                        p.lathe("steel", s, [(0.0100, 0), (0.0090, 0.0030), (0, 0.0034)], 9)
+
+
 def overhead(p, f):
     x0, x1, z0, z1 = HOLE
     pierced(p, "primer", up(0, H + 0.06, 0), [(-W, -L), (W, -L), (W, L), (-W, L)], [[(x0 - 0.05, -z1 - 0.05), (x1 + 0.05, -z1 - 0.05), (x1 + 0.05, -z0 + 0.05), (x0 - 0.05, -z0 + 0.05)]], 0.12, 0.004)
@@ -308,8 +324,36 @@ def overhead(p, f):
         f.tube("frame", (W - 0.62, 2.57, z), (W - 0.02, 2.57, z), 0.014, 10)
     # The hole's own lining, up to the garden's floor. On the one side it stops short, for the floor runs back over it.
     for x, z, turn, w, h in ((x1 + 0.06, (z0 + z1) / 2, -90, z1 - z0 + 0.24, 1.22), ((x0 + x1) / 2, z0 - 0.06, 0, x1 - x0, 1.22), ((x0 + x1) / 2, z1 + 0.06, 180, x1 - x0, 1.22), (x0 - 0.06, (z0 + z1) / 2, 90, z1 - z0 + 0.24, 0.90)):
-        shell(p, "skin_pale", at(x, H + h / 2 - 0.02, z, turn), (w, h, 0.12), 0.03, 0.01)
-        p.box("strip", at(x, H + 0.13, z, turn) @ at(0, 0, 0.066), (w - 0.6, 0.035, 0.012), 0.003)
+        lining(p, at(x, H - 0.02, z, turn), w, h, round(x * 10 + z))
+        lamp = at(x, H + 0.13, z, turn) @ at(0, 0, 0.060)  # a tube in a trough of folded sheet, open in front, a cap on either end, and the wire of it into the wall
+        long = w - 0.6
+        p.box("strip", lamp @ at(0, 0, 0.022), (long - 0.012, 0.024, 0.016), 0.003)
+        p.box("crew_slate", lamp @ at(0, 0, 0.004), (long + 0.05, 0.078, 0.008), 0.001, "crew_slate")
+        for e in (-1, 1):
+            p.box("crew_slate", lamp @ at(0, e * 0.036, 0.021), (long + 0.05, 0.004, 0.034), 0.001, "crew_slate")
+            shell(p, "crew_slate", lamp @ at(e * (long / 2 + 0.045), 0, 0.024), (0.100, 0.088, 0.048), 0.008, 0.003)
+            for u in (-0.028, 0.028):
+                p.lathe("steel", lamp @ at(e * (long / 2 + 0.045), u, 0.048, 0, FACE), [(0.0065, 0.0), (0.0055, 0.0028), (0, 0.0028)], 7)
+        for k in range(1, n := max(2, round(long / 0.62))):  # and clips over it
+            p.box("alu", lamp @ at(-long / 2 + long * k / n, 0, 0.0365), (0.020, 0.084, 0.0040), 0, "alu")
+    # What is said on it: which frame of the ship this is, on the side one has by one's hand going down; and to whoever comes up under the leaf, to look.
+    side = at(x1 + 0.06, H, 0, -90)
+    for z, name in ((z0 + 1.05, "fr149"), (z0 + 2.05, "fr150"), (z0 + 4.05, "fr152")):
+        mark(p, side @ at(z, 0.86, 0.061), name, 0.085)
+    mark(p, side @ at(z1 - 0.62, 0.80, 0.061), "stand", 0.26)
+    for z, y, high, turn in ((z0 + 0.6, 0.30, 0.20, 4), (z0 + 1.9, 0.33, 0.24, -8), (z0 + 3.3, 0.27, 0.22, 170), (z1 - 0.5, 0.32, 0.24, 12)):
+        mark(p, side @ at(z, y, 0.0615), "kick", high, turn)
+    for z, y, high, turn in ((-(z0 + 1.2), 0.32, 0.22, 175), (-(z0 + 3.0), 0.28, 0.25, 6)):
+        mark(p, at(x0 - 0.06, H, 0, 90) @ at(z, y, 0.0615), "kick", high, turn)
+    for x, y, high, turn in ((x0 + 0.5, 0.33, 0.24, -6), (x0 + 1.5, 0.30, 0.20, 8)):
+        mark(p, at(0, H, z0 - 0.06) @ at(x, y, 0.0615), "kick", high, turn)
+    # The edge that the leaf comes home to, striped; and a bar to take hold of by the topmost step.
+    for k in range(2):
+        mark(p, side @ at(z0 + 1.25 + 2.5 * k, 1.13, 0.0612), "bars", 0.075)
+    w = side @ at(z1 - 0.16, 0.62, 0.06)
+    p.pipe("steel", [w @ Vector(v) for v in ((0, -0.30, 0), (0, -0.30, 0.075), (0, 0.30, 0.075), (0, 0.30, 0))], 0.0135, 0.04, 10)
+    for y in (-0.30, 0.30):
+        p.lathe("steel", w @ at(0, y, 0, 0, FACE), [(0.032, 0), (0.032, 0.006), (0.0145, 0.010)], 14)
     # Air: one round trunk, its joints clamped, a mouth over the watch.
     y = H - 0.98
     p.lathe("alu", at(2.35, y, 0, 0, FACE), [(0.27, -L - 0.05), (0.27, L + 0.05)], 40)

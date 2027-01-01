@@ -22,8 +22,8 @@ from hullkit import BIG, FINE, to_b
 
 PAGE = 4096
 SUN = Vector((0.74, -0.60, 0.22)).normalized()  # the way its light goes, as in halls/hall.gd
-#: How big a piece is on the page beside its size on her: what is black, or never seen near, or all one thing, needs less.
-LESS = {"leaf": 0.5, "leaf_dead": 0.5, "leaf_other": 0.5, "guts": 0.55, "inner": 0.55, "cloth": 0.6, "dark": 0.4, "glass": 0.4, "window": 0.05, "bell": 0.8, "pipe": 0.7, "lagging": 0.7, "stores": 0.9, "blanket": 0.85}
+#: How big a piece is on the page beside its size on her: what is black, or never seen near, or all one thing, needs less, and what boats go close by, more.
+LESS = {"leaf": 0.5, "leaf_dead": 0.5, "leaf_other": 0.5, "guts": 0.55, "inner": 0.55, "cloth": 0.6, "dark": 0.4, "glass": 0.4, "window": 0.05, "bell": 0.8, "pipe": 0.7, "lagging": 0.7, "stores": 0.9, "blanket": 0.85, "crewplate": 3.6, "newplate": 3.6}
 GROUPS = ("flood", "window", "red")
 
 
@@ -217,7 +217,7 @@ def dress(mats, image):
         t = m.node_tree
         t.nodes.clear()
         out, plain, tell = t.nodes.new("ShaderNodeOutputMaterial"), t.nodes.new("ShaderNodeBsdfDiffuse"), t.nodes.new("ShaderNodeEmission")
-        pale = {"crew": 0.5, "post": 0.5, "works": 0.3, "blanket": 0.5, "cloth": 0.5, "leaf": 0.03, "dark": 0.02}.get(m.name, 0.18)
+        pale = {"crew": 0.5, "crewplate": 0.5, "bead": 0.5, "baked": 0.4, "newplate": 0.3, "post": 0.5, "works": 0.3, "blanket": 0.5, "cloth": 0.5, "leaf": 0.03, "dark": 0.02}.get(m.name, 0.18)
         plain.inputs[0].default_value = (pale, pale, pale, 1)
         geo, bevel, dot, less = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeBevel"), t.nodes.new("ShaderNodeVectorMath"), t.nodes.new("ShaderNodeMath")
         bevel.samples, dot.operation, less.operation = 8, "DOT_PRODUCT", "SUBTRACT"
@@ -265,14 +265,15 @@ def signs(ship, name="harrow"):
     """What is painted, as thin sheets lying on the plate, cut fine enough to take the light as the plate does."""
     where = json.loads((Path(__file__).parent / f"{name}_marks.json").read_text())
     v, f, uv = [], [], []
-    for mark, at, right, up, high in ship.signs:
+    for k, (mark, at, right, up, high) in enumerate(ship.signs):
         a, b, c, d, shape = where[mark]
-        wide = high * shape
-        nx, ny = max(2, min(24, round(wide / 1.5))), max(2, min(8, round(high / 1.5)))
+        wide, lies = high * shape, ship.laid.get(k, lambda p: p)
+        fine = 0.4 if k in ship.laid else 1.5
+        nx, ny = max(2, min(24, round(wide / fine))), max(2, min(8, round(high / fine)))
         n0 = len(v)
         for j in range(ny + 1):
             for i in range(nx + 1):
-                v.append(to_b(at + right * wide * (i / nx - 0.5) + up * high * (0.5 - j / ny)))
+                v.append(to_b(lies(at + right * wide * (i / nx - 0.5) + up * high * (0.5 - j / ny))))
         for j in range(ny):
             for i in range(nx):
                 q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]

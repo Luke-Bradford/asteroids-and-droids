@@ -425,7 +425,7 @@ def hold_end():
     mid = (ROOF + FLOOR) / 2
     wide = 9.4
     ring = [(wide / 2 * math.cos(a * math.tau / 72), wide / 2 * math.sin(a * math.tau / 72)) for a in range(72)]
-    p.box("shadow", at(0, mid, -0.9), (HW + 0.6, ROOF - FLOOR + 0.6, 0.03), 0)
+    p.lathe("shadow", at(0, mid, -0.80, 0, FACE), [(0, -0.015), (4.68, -0.015), (4.68, 0.015), (0, 0.015)], 48)  # no wider than the neck: out past the wall it would be seen from outside
     pierced(p, "ceramic", at(0, mid, 0.0), rounded(HW + 0.4, ROOF - FLOOR + 0.4, 0.1, 2), [ring], 0.24, 0.04)
     p.lathe("frame", at(0, mid, 0.0, 0, FACE), [(4.66, -0.85), (4.66, 0.02), (4.72, 0.24), (5.10, 0.24), (5.22, 0.16), (5.22, 0.10)], 96)
     for k in range(36):
@@ -456,12 +456,38 @@ def hold_end():
 MANY, GAP, TALL, DEEP = 10, 0.40, 2.4, 1.5
 
 
-def bank():
-    """Ten thin black plates hung out from the wall over a port. The wall at z 0, looking along +z; the middle of them at 0."""
-    p = Piece("ColdBank")
+def bank(name="ColdBank", hurt=False):
+    """Ten thin plates hung out from the wall over a port, each with a tube soldered to one face of it, to and fro. The wall at z 0, looking along +z; the middle
+    of them at 0. `hurt`: a block came against it: one plate is gone, two are pushed over, and somebody tied up the tube that was left."""
+    p = Piece(name)
     for k in range(MANY):
-        x = (k - (MANY - 1) / 2) * GAP
-        pierced(p, "fibre", at(x, 0, 0.12 + DEEP / 2, 90), rounded(DEEP, TALL, 0.10, 4), [], 0.018, 0.004)
+        x, lean_ = (k - (MANY - 1) / 2) * GAP, 0.0
+        if hurt and k == 6:
+            p.pipe("copper", [(x, TALL / 2 - 0.16, 0.06), (x, TALL / 2 - 0.16, 0.30), (x + 0.03, TALL / 2 - 0.30, 0.42), (x + 0.02, TALL / 2 - 0.46, 0.40)], 0.012, 0.06, 6)
+            continue
+        if hurt and k in (7, 8):
+            lean_ = (13.0, 6.0)[k - 7]
+        m = at(x, 0, 0.12, 90 + lean_) @ at(-DEEP / 2 if lean_ >= 0 else 0, 0, 0)
+        pierced(p, "fibre", m, rounded(DEEP, TALL, 0.10, 4), [], 0.018, 0.004)
+        run = [(DEEP / 2 + 0.05, TALL / 2 - 0.16)]
+        for i in range(5):
+            y = TALL / 2 - 0.16 - i * (TALL - 0.32) / 4
+            run += [(DEEP / 2 - 0.16 if i else DEEP / 2 + 0.02, y), (-DEEP / 2 + 0.14, y)] if i % 2 == 0 else [(-DEEP / 2 + 0.14, y), (DEEP / 2 - 0.16, y)]
+        run[-1] = (DEEP / 2 + 0.05, -TALL / 2 + 0.16)
+        # The last run ends by the wall like the first: five runs are odd, so the last goes back.
+        run[-2:] = [(DEEP / 2 - 0.16, -TALL / 2 + 0.16), (DEEP / 2 + 0.05, -TALL / 2 + 0.16)]
+        p.pipe("copper", [m @ Vector((a, b, 0.018)) for a, b in run], 0.011, 0.07, 5)
+        # Pressed, on the face without the tube, so that it stays flat; and the tube held to its own by clips, four to a run.
+        for i in range(4):
+            y = TALL / 2 - 0.16 - (i + 0.5) * (TALL - 0.32) / 4
+            pierced(p, "fibre", m @ at(0.02, y, -0.012, 180), rounded(DEEP - 0.42, 0.16, 0.07, 3), [], 0.010, 0.004)
+        for i in range(5):
+            y = TALL / 2 - 0.16 - i * (TALL - 0.32) / 4
+            for t in (-0.42, -0.14, 0.14, 0.42):
+                p.box("steel", m @ at(t, y, 0.030), (0.024, 0.075, 0.004), 0.001)
+                for e in (-0.028, 0.028):
+                    p.box("steel", m @ at(t, y + e, 0.013), (0.024, 0.012, 0.030), 0)
+        p.box("steel", m @ at(DEEP / 2 - 0.004, 0, 0), (0.012, TALL - 0.26, 0.028), 0.002)  # and its free edge has a strip folded over it, where the scraper came down
     for y in (-TALL / 2 + 0.16, TALL / 2 - 0.16):  # the pipes they hang on
         p.pipe("copper", [(-MANY * GAP / 2 - 0.12, y, 0.06), (MANY * GAP / 2 + 0.12, y, 0.06)], 0.045, None, 18)
         for s in (-1, 1):
@@ -471,10 +497,11 @@ def bank():
     return lean(p)
 
 
-def leaf(name="GreatLeaf", whole=True, covers=(), snapped=()):
+def leaf(name="GreatLeaf", whole=True, covers=(), snapped=(), slid=None, meets=False):
     """Half of one of the great leaves, ten metres by ten. `whole`: or something came through it, and a corner of its skin went with that. `covers`: the half that lies
     outermost when they are folded has pale plates over it, four by four, against stones. These are the ones that are left, and `snapped` those that
-    broke across: which, and the one beside it that the piece still holds to. Hinged along its edge at z 0, and going along +z. A thin black skin on veins: the warm
+    broke across: which, and the one beside it that the piece still holds to. `slid`: those that hang askew, and by how many degrees. `meets`: the warm lines are
+    led on into a union on the rim, as they are on her outside (kettle_out.py). Hinged along its edge at z 0, and going along +z. A thin black skin on veins: the warm
     line comes in fat at the root and parts, and parts again, and is hair-fine by the rim. Nothing in it is square but the hinge."""
     p, r = Piece(name), random.Random(23)
     size = 10.0
@@ -493,8 +520,8 @@ def leaf(name="GreatLeaf", whole=True, covers=(), snapped=()):
     rim = [(-4.90, 0, 0.12), (-4.90, 0, 9.0), (-4.55, 0, 9.65), (-3.9, 0, 9.90), (3.9, 0, 9.90), (4.55, 0, 9.65), (4.90, 0, 9.0), (4.90, 0, 0.12)]
     pitch = 2.38
     for i, j in covers:
-        q, slip = random.Random(i * 7 + j * 31 + len(covers)), (i * 3 + j) % 7 == 2
-        shell(p, "tan", at((i - 1.5) * pitch, 0.135 + (0.10 if slip else 0.0), 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, 7 if slip else 0, 9 if slip else q.uniform(-0.6, 0.6)), (pitch - 0.10, pitch - 0.10, 0.06), 0.14, 0.02)
+        q, slip = random.Random(i * 7 + j * 31 + len(covers)), (slid or {}).get((i, j), 0)
+        shell(p, "tan", at((i - 1.5) * pitch, 0.135 + (0.10 if slip else 0.0), 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, 7 if slip else 0, slip or q.uniform(-0.6, 0.6)), (pitch - 0.10, pitch - 0.10, 0.06), 0.14, 0.02)
     for (i, j), (a, b) in snapped:
         q, h = random.Random(i * 13 + j * 5 + len(covers)), pitch / 2 - 0.05
         m = at((i - 1.5) * pitch, 0.150, 0.15 + (j + 0.5) * pitch, 0, 90) @ at(0, 0, 0, 0, q.uniform(-3, 3), q.uniform(-1.5, 1.5))
@@ -519,9 +546,20 @@ def leaf(name="GreatLeaf", whole=True, covers=(), snapped=()):
             off.append((x, z, a))
         if len(pts) < 3:
             return
+        fat = wide > 0.03
+        if fat and meets:
+            (x1, _, z1), (x2, _, z2) = pts[-3], pts[-2]
+            run = min(0.08, max(-0.08, (x2 - x1) / (z2 - z1)))  # straight on, as it was going
+            x = x2 + run * (9.5 - z2)
+            over = max(0.0, abs(x) - 3.9)  # past there the rim comes down to the corner
+            top, turn = 9.90 - over * 0.385, math.copysign(21.0, x) if over else 0.0
+            pts[-1] = (x2 + run * (top - 0.9 - z2), 0, top - 0.9)
+            pts.append((x2 + run * (top - 0.16 - z2), 0, top - 0.16))
+            p.lathe("steel", at(x2 + run * (top - 0.30 - z2), 0, top - 0.30, math.degrees(run), 90), [(0, -0.14), (0.052, -0.14), (0.052, -0.05), (0.080, -0.04), (0.080, 0.05), (0.060, 0.06), (0.060, 0.22), (0, 0.22)], 12)
+            p.lathe("steel", at(x, 0, top, turn, 0, 90), [(0.097, -0.11), (0.110, -0.10), (0.110, 0.10), (0.097, 0.11)], 14)
         for k in range(len(pts) - 1):  # thinner as it goes
             u = k / (len(pts) - 1)
-            p.pipe("copper" if wide > 0.03 else "steel", pts[k:k + 2], max(0.009, wide * (1 - 0.6 * u)), None, 8)
+            p.pipe("copper" if fat else "steel", pts[k:k + 2], max(0.009, wide * (1 - 0.6 * u)), None, 8 if fat or not meets else 5)
         if left:
             for k, (x, z, a) in enumerate(off[:-1]):
                 s = 1 if k % 2 else -1

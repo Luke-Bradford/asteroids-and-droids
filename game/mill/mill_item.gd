@@ -17,6 +17,8 @@ const COPIES := 100.0
 static var _hulls := {}
 var id := 0
 var kind := ""
+## No two couches of the commons that stand together are alike, nor two tables: by what is left of its number after five.
+const OTHERS := {"Couch": {0: "CouchB", 2: "CouchC"}, "Table": {3: "TableB"}}
 var model: MeshInstance3D
 var size := 0.3
 var carried := false
@@ -28,7 +30,7 @@ var _damps := Vector2(0.15, 0.6)
 
 
 func setup(hall: MillHall, n: int, what: Dictionary) -> void:
-	id = n; kind = what.kind; var look := kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND and not MillGate.STONES.has(kind) else _plain(); if model.get_parent() != self: model.reparent(self, false)
+	id = n; kind = what.kind; var other: String = OTHERS.get(kind, {}).get(n % 5, ""); var look := other if hall.pieces.has(other) else kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND and not MillGate.STONES.has(kind) else _plain(); if model.get_parent() != self: model.reparent(self, false)
 	model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if hall.fitted.has(look) or hall.dressed.has(look): model.set_instance_shader_parameter("which", COPIES + n % 997)
 	if kind in MillGarden.SORTS: for k in model.mesh.get_surface_count(): model.set_surface_override_material(k, MillPlot._leaf(kind, model.mesh.surface_get_material(k)))
@@ -83,18 +85,38 @@ func _physics_process(dt: float) -> void:
 ## The dark under what lies on something. No lamp here is near enough to draw it, and without it a box looks as if it hung a finger off the floor.
 ## It is thrown a hand's breadth down from the lowest corner, so whatever is held up higher than that has none.
 const UNDER := 0.09
+## What is wider lies on its corners with room under it: the shade of a fallen crane was a black field of eight metres by sixteen.
+const WIDEST := 14.0
 static var _dim: Texture2D
+## What stands on feet is dark under those, and hardly at all between them: where each stands, how long and wide it is; how far the thing over them reaches, and
+## how much shade that gives by itself. As tools/blender/commons_deck.py draws them: SHOES, and a table's four arms.
+const FEET := {
+	"Couch": [[Vector2(0.30, -1.528), Vector2(0.30, 0), Vector2(0.30, 1.528), Vector2(-0.30, -1.528), Vector2(-0.30, 0), Vector2(-0.30, 1.528)], Vector2(0.40, 1.50), 0.34],
+	"Table": [[Vector2(0.212, 0.212), Vector2(-0.212, 0.212), Vector2(0.212, -0.212), Vector2(-0.212, -0.212)], Vector2(0.10, 0.10), 0.30]}
+static var _trodden := {}
 var _shade: Decal
 var _shaded := Transform3D()
 func _rests() -> void:
 	if _shade == null:
 		if _dim == null: _dim = _soft()
-		_shade = Decal.new(); _shade.top_level = true; _shade.texture_albedo = _dim; _shade.normal_fade = 0.7; _shade.upper_fade = 0.02; _shade.lower_fade = 0.6; _shade.cull_mask = 1; _shade.distance_fade_enabled = true; _shade.distance_fade_begin = 16.0; _shade.distance_fade_length = 5.0; add_child(_shade)
+		_shade = Decal.new(); _shade.top_level = true; _shade.texture_albedo = _dim; _shade.normal_fade = 0.7; _shade.upper_fade = 0.02; _shade.lower_fade = 0.6; _shade.cull_mask = 1 | Hall.UNDERFOOT; _shade.distance_fade_enabled = true; _shade.distance_fade_begin = 16.0; _shade.distance_fade_length = 5.0; add_child(_shade)
 	_shaded = global_transform; _shade.visible = not carried
 	if carried or model == null: return
 	var box := model.mesh.get_aabb(); var at := global_transform * model.transform; var long := at.basis * Vector3(box.size.x, 0, 0); var turn := atan2(-long.z, long.x) if Vector2(long.x, long.z).length() > 0.05 else 0.0
 	var flat := Basis(Vector3.UP, turn); var seen := (Transform3D(flat, Vector3.ZERO).affine_inverse() * at) * box; var middle := seen.get_center()
-	_shade.size = Vector3(seen.size.x * 1.3 + 0.06, UNDER * 2.0, seen.size.z * 1.3 + 0.06); _shade.global_transform = Transform3D(flat, flat * Vector3(middle.x, seen.position.y, middle.z))
+	if FEET.has(kind): _shade.texture_albedo = _under_feet(box)
+	_shade.size = Vector3(seen.size.x * 1.3 + 0.06, UNDER * 2.0, seen.size.z * 1.3 + 0.06); _shade.albedo_mix = 1.0 if seen.size.x * seen.size.z < WIDEST else 0.0; _shade.global_transform = Transform3D(flat, flat * Vector3(middle.x, seen.position.y, middle.z))
+
+
+func _under_feet(box: AABB) -> Texture2D:
+	var name_ := model.mesh.resource_name + kind
+	if _trodden.has(name_): return _trodden[name_]
+	var over := Vector2(box.size.x, box.size.z) * 1.3 + Vector2(0.06, 0.06); var mid := Vector2(box.get_center().x, box.get_center().z); var dots := Vector2i((over / over[over.max_axis_index()] * 256.0).ceil()); var i := Image.create(dots.x, dots.y, false, Image.FORMAT_RGBA8); var feet: Array = FEET[kind][0]; var reach: Vector2 = FEET[kind][1]
+	for y in dots.y: for x in dots.x:
+		var p := (Vector2(x + 0.5, y + 0.5) / Vector2(dots) - Vector2(0.5, 0.5)) * over + mid; var off := (p.abs() - reach).max(Vector2.ZERO).length(); var light := 1.0 - float(FEET[kind][2]) * smoothstep(0.26, 0.0, off)
+		for f: Vector2 in feet: var d := ((p - f).abs() - Vector2(0.040, 0.028)).max(Vector2.ZERO).length(); light *= 1.0 - 0.88 * exp(-pow(d / 0.040, 1.6)) - 0.11 * exp(-pow(d / 0.130, 2.0))
+		var rim := minf(minf(x + 0.5, dots.x - x - 0.5), minf(y + 0.5, dots.y - y - 0.5)); i.set_pixel(x, y, Color(0.004, 0.004, 0.005, (1.0 - light) * smoothstep(0.0, 6.0, rim)))
+	i.generate_mipmaps(); _trodden[name_] = ImageTexture.create_from_image(i); return _trodden[name_]
 
 
 static func _soft() -> Texture2D:

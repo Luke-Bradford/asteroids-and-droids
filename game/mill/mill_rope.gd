@@ -7,6 +7,8 @@ const THICK := 0.017
 const LINK := 0.25
 ## How far behind the middle of a plug its sleeve lets the cable out.
 const TAIL := 0.150
+## How far in front of a socket the spare of a cable lies, at its nearest: machines have feet, and kerbs before them.
+const CLEAR := 0.45
 const SIDES := 12
 ## How many rings of the tube to a link, and the most points there can be: `MOST` in the shader.
 const RINGS := 5
@@ -60,9 +62,12 @@ func setup(long: float, a: Vector3, b: Vector3, colour := Color(0, 0, 0), out :=
 	var line: Array[Vector3] = [a]; var way := b - a; way.y = 0.0; var ahead := out if out != Vector3.ZERO else (way.normalized() if way.length() > 0.1 else Vector3.RIGHT); var low := minf(a.y, b.y); var c := a + ahead * 0.75; c.y = low; var d := b + far * 0.75; var spare := long - a.distance_to(c) - c.distance_to(d) - d.distance_to(b)
 	if spare > 1.2:
 		var turns := maxf(1.0, roundf(spare / (TAU * 0.42))); var wide := spare / (TAU * turns); var toward := d - c; toward.y = 0.0; toward = toward.normalized() if toward.length() > 0.1 else ahead; var side := toward.cross(Vector3.UP); var count := int(turns * 16.0)
+		# Out from the machine, on the side it is not, and far enough that the near edge of the widest turn lies clear of its foot.
+		if out != Vector3.ZERO: side *= -1.0 if side.dot(ahead) < 0.0 else 1.0; c += ahead * maxf(0.0, CLEAR - 0.75 + wide * 1.12 * (1.0 - side.dot(ahead)))
 		for k in count + 1: var t := k / 16.0; var w := wide * (1.0 + 0.12 * sin(t * 2.3)); line.append(c + side * w + (-side * cos(t * TAU) + toward * sin(t * TAU)) * w + Vector3(0, t * 0.035, 0))
 	else:
 		var side := way.cross(Vector3.UP).normalized() if way.length() > 0.1 else Vector3.RIGHT; var bow := sqrt(maxf(0.0, long * long - a.distance_squared_to(b))) * 0.6
+		if side.dot(out + far) < 0.0: side = -side
 		for k in range(1, 12): var t := k / 12.0; line.append(a.lerp(b, t) + side * sin(t * PI) * bow * 0.9)
 	if spare > 1.2 and far != Vector3.ZERO: line.append(d)
 	line.append(b); _strung(line, n)

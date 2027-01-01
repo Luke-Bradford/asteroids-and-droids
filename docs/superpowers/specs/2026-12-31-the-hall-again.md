@@ -238,5 +238,138 @@ LEAVES OUT    One flat plate. Speckle. Paint in stripes. Anything dropped and ju
   a foot that steps on it must not catch. The plays `q:*` and rules `glare`, `ward_*` say whether it holds.
 - Not more than 120,000 triangles more on the whole deck; cloth panels come in four drawings and are told apart by where they lie.
 
+### Job I, written out: the Pour
+
+Now: `melt.py`, `mill_pour.gd`; pictures `other1/y04pour.png` to `y07wall.png`. What is in it, the wagon, the four troughs, the door, the long window and the winch are settled in `2026-12-26-the-yards.md` ("The Pour from within") and hold. This is what the pictures do not yet say.
+It is a box with one good machine in the middle. Six bays of wall are one bay six times, the floor is one plate many times, and nothing in the room knows that iron has been open in it for a hundred years.
+
+**The sums, before the cards.** The open melt is 1.7 m² at about 1,600 °C. Iron at that heat gives off 5 to 8 Pa of its own vapour, and in a vacuum nothing holds it back: 14 to 22 kg an hour for every square metre, so **some 25 to 35 kg of every heat boils off and lands in this room**. It goes in straight lines, as light
+does. On a side wall that is 3 to 4 thousandths of a millimetre a heat, most of it between 4 and 9 m up, where the wall can look down into the pot; hardly any below 1.5 m; three times as much on whatever hangs straight above. In a thousand heats it is over 3 mm thick and begins to come away in leaves, and leaves that fall in the pot spoil the metal.
+*Real:* furnaces that melt in a vacuum have the same crust and must be scraped of it, and machines that lay metal on glass in a vacuum are lined with loose shields, taken out when the crust begins to flake. An old lamp bulb goes brown and then grey for the same reason. *Stretched:* only the size of the room.
+*Checked and thrown out:* a wall burnt by the melt's heat. At 10.7 m it gets 360 W a square metre, a quarter of what sunlight gives. Paint does not burn at that. The brown on the walls is iron, not scorch. **Scorch is real only on the hearth, on the pit's lip and on the flue over the pot.**
+
+```
+NAME          The Pour. The shields in it are "slips": you slip one off, you slip one on.
+WHAT IT DOES  Melts, pours downward into four troughs, lets four bars set, lifts them out, stacks them.
+REAL TRADE    Two trades in one room. The casting bay of a steelworks: a pit, a dry floor nobody is allowed to wet, moulds standing in a rank to cool and to be looked at, sand to catch what is spilt, a walk along the wall above the heat. And the vacuum coater's
+              chamber: loose sheets over everything the metal can see. Invented: no air, so no smoke, no rust, no roar.
+HOW           The walls are frames with the services behind and plain steel plate in front up to a person's reach. From there to the roof the lining is slips, one metre by 2.75, each on two hooks along its top edge, in tiers that overlap like slates. A heat is
+              74 minutes. When a slip sheds leaves it is unhooked from the walk, handed down, beaten flat and clean outside, and hung again wherever there is a gap. So their numbers are out of order.
+WHY SO        Scraping a wall takes a crew a week with the pot cold. Changing a slip takes two people one heat.
+WHO WORKED IT Four: at the coil's board, at the skimmer, at the wagon, at the long window. And the shield hand, who went round after them, one bay a week.
+A HUNDRED YEARS LATER   The bloom. Pale green-grey at a person's height, straw at three metres, brown at four, dull grey iron above that, and it lies only where the pot can be seen. Every pipe, frame and bracket has kept its own shadow, clean and sharp-edged, on the wall
+              behind it, and all the shadows point away from the pot. Where a thing was taken away its shadow stays. New slips are pale among brown ones. Some have curled off their lower hook. Three are gone.
+THE PLAYER    Sees which way every shadow points and finds the pot by it. The slip that is clean says somebody was here late.
+SEEN FROM 20 M   A room dark brown-grey above and pale green below, as if filled from the top; one torn flue of black sheets over the pot; a walk along one side.
+SEEN FROM 1 M    Chalk marks of heats. A slip's number, struck out and painted again. A leaf of grey iron, thin as paper, curling off an edge.
+LEAVES OUT    Soot, rust, drips, glow. Ladles: metal here falls straight from the pot, nobody carries it. Chains hung about for effect. A crane. Scorched wall paint.
+```
+
+- **The flue.** Over the pot the roof is a round hole into the turning arm. What went straight up was to go up there, and not on the lamps and the rail: so three rings of slips, rolled, hang under the hole, 4 m across, down to 7 m over the floor. They got three times what the walls got and the heat besides, and nobody could reach them with the pot full.
+  Black, curled, two hanging by one corner, half the lowest ring gone, a gap where the works' rope goes through. The rail for the bars passes 0.25 m outside it. **This is the room's outline.**
+- **The walk.** On the side of the troughs a gallery runs 5 m up from the third bay to the window wall and down its ladder. From here slips and lamps are changed and the shield hand looked into the pot. The wall under it is clean: it stands in the walk's shadow.
+- **The rank.** Under the walk six spare troughs stand on end against the wall, 3 m tall, strapped back. A trough lasts about a hundred heats before its face crazes; then it goes back in the pot as metal. One place empty. One cracked from top to bottom, with a chalk cross.
+- **Six bays on each side, six different days' work.** Toward the bars' stack: rubbed bright by bars at knee height. Skimmer: plate taking splashes, tools under it. Rank. Window: the watch's hooks. By the winch: the board. By the bins: dented where the basket swung. One bay open: frames, and two pipes lagged and strapped, and the ship's own number on the frame.
+- **The floor.** Long plates laid along the hall, not chequer: tread only at the pit's lip, the lever and the wagon's crew. Around the pit a shallow tray of dry grit, held by a curb, to catch spills: metal on bare plate sticks to it and takes the plate with it. It has the last rake marks in it. No wind. Spatter lies in it as flat grey tears, largest nearest the
+  pot. Three lanes are worn down to steel: pit to stack, bins to pot, window to lever.
+- **What two readings added.** A cooling bed by the stack: old rails on edge, four bars on them, one crooked, so that iron touches iron along a line and no more (a real cooling bank is just that). A slip on two timbers where slips were beaten, its crust half off, and the leaves that came off it lying about and along the feet of the walls.
+  The pot is as dirty as the walls are: iron that boiled off the melt sits on its wraps, posts, jaws and rim, brown thinning to nothing at the pit's edge, a broken crust on the lip and ten runs that froze on their way down. It is condensed metal, not soot: nothing burnt there. Each bar shows where it was pulled, and is rusty where it was cut.
+  Each lead goes into the bank through a flange with six bolts, and there are seven different labels on the cans instead of one.
+- **The pot itself, drawn again after the third look.** It read as a barrel: four fat bands and eight pale boards. *Real (coreless induction furnaces; HAER's drawing of one at Southern Ductile, patents US 5197081, 5247539, 5987054):* the coil is one length of heavy copper tube wound as a screw, with water in it, taped and varnished, its turns held a finger apart by boards with a stud through to each;
+  outside stand upright yokes, packs of thin steel sheet clamped between two plates with bolts through, pressed on the coil by screws, or it hums itself loose; the ring on top is in two halves with a board between, or it would be one more turn and melt. So here: thirteen turns of 86 x 74 mm at 98 mm, amber to black toward the lip, bare copper in seven places where the tape burnt off; eight yokes, each
+  with a bar behind it and three screws; six stubs with a clip and what was left of a hose. *Ours:* the copper fingers inside instead of a rammed lining, as a cold hearth for titanium has them. No hoops: hoops make a barrel. What is on it is reckoned from the pot's own middle and not the hall's, for it is lifted and thrown.
+- **The star it sits in** was brought in through the window in halves: a bolted joint in every arm, welds as thick as a finger, iron dust on all of it but a foot's breadth down each arm.
+- **The wall with the window** is not lined all over: dado at both ends, plate where somebody wanted it, seven slips before what the pot could see, one place holed and a plate welded on. The window's throat is matt black, for whoever aimed by it had the sun in it.
+- **The floor's dust** lies thin over all of it, and in it the last tracks: whose foot, from the bins round to the stack, and what was dragged.
+- **The three pipes overhead** go through the roof in one bolted plate with a sleeve to each, and hang on two bars: a stranger took their ends for ends.
+- **Heat goes out** through the roof and the flue to the sky and into the arm's iron; the floor under the grit keeps a slab of iron blocks. Bars on the stack stand on edge with a hand between them, because they shine their heat at each other.
+- **The light.** Lamps hang under the walk and at the ribs, pointing where hands were: pit, stack, rank, lever. One is dead. What is between them is dark and can still be read. The bloom takes light: the top half of the room is darker than the lower, and that is right.
+
+FIXED: `MillPour`, `MillTurn` constants, `pour.py`'s solids; the pot, spout, dogs, cans, baskets, winch, windlass, wagon, door, window, trench, leads and everything the plays touch; walking height; the works' rope and the rail with its hoist; the good things already there: the banks over the pot, the winch, the frozen bent bar, the heat book.
+MEASURES: frames every 5.533 m from x -13.80; wall face 10.73 m from the middle; roof beams 11.70; slips 1.00 × 2.75; walk 5.0 up, 1.20 deep (0.65 clear of the ribs), rail 1.08; troughs 3.04 long, 0.34 wide; flue 2.0 from the middle, 12.0 down to about 7.3; tray's curb 0.034, so that a foot slides over. Not more than 200,000 triangles more, two pages of 4096 more, no shared planes.
+
+### Job J, written out: the weigh house inside
+
+Now: `weigh_house.py`; pictures `tour/gate/g01door.png` to `g05porch.png`. The house's story stands in `2026-12-29-the-weigh-house.md` and holds. This is what the pictures do not yet say.
+It is one drawing of a wall set down thirty-one times: a frame and a flat every metre from floor to roof, a blank panel under them that burns white in one's own lamp, a floor with clouds on it, and across the middle fourteen metres of blank girder. Nothing in it says that crates came through here
+for ninety years, that people slept behind those bars, or who was cheated.
+
+**What came in.** The Harrow cannot cut a bearing, spin cloth or grow a lemon. The ring's other side could. Whatever came through the ring was put down here first: crates with their straps on, drums, bales, a bed, once a piano. It was let in as far as the pen and no further, because a kilo that
+comes in has to be matched by a kilo that goes out, or the ring will not hold. So everything in the pen was "not yet paid for" until as much slag, or ore, or scrap, had gone the other way. The goods waited in there, and whoever had sent for them waited with them: two days as a rule, for a big
+lot three weeks. They kept count on the wall.
+
+```
+NAME          The weigh house. The keepers said "the floor", the boats said "the turnstile".
+WHAT IT DOES  Finds out whether what came in has been paid for with as much going out.
+REAL TRADE    A balance compares two weights and needs no number of its own; it only needs something that pulls, and here the floor pulls (invented, as before). A cargo hold for the rest: a floor of plates with rows of holes to hook a strap
+              into, rails along the walls at the height of a crate's middle, battens so that a load that swings strikes something that gives.
+              Where nothing pulls, one cannot weigh, one can only shake. On Skylab they sat in a chair on springs and it was timed how fast it swung: 0.2 % out. On the station two springs pull a man by a known force and his start is measured,
+              good to 0.2 kg in 100. A stone cannot be proved on the balance it is meant to judge, so each was proved that second way.
+HOW           The stones were proved on the shaker, in the wall between the rack and the bars. Two cradles hang side by side on leaf springs as long as an arm, one for the keepers' own stone and one for the new one. Both are pulled back to
+              the stop and let go together. If they still swing as one after a hundred swings, the stone is good and gets its lead. 60 kg on springs of 9.5 kN/m swings twice in a second, so that takes fifty seconds, and to be a quarter of a
+              swing apart by the end one of them has to be half a per cent heavier: 300 g, which is as much as a hand can file off one and hope.
+WHY SO        Nobody at either side of the ring trusted a number that came out of the other side's machine. Two things swinging side by side, anybody can see.
+WHO MINDED IT Six keepers, two at a time: one at the rack, who put up the stones, one in the chair on the gallery with the slate, who saw the ring through the glass and the reed in a mirror on the rail. The one who had sent for the goods stood at the bars. The bolt is inside
+              the pen, on the far wall, because the goods' own minder had to agree to have it drawn.
+HELD          In the hall by straps, from holes in the floor to rails in the wall. A load came through the ring moving, and what came through crooked went into the wall at the height of a man's hip: that is why there are battens, and why
+              only on the walls it could reach.
+A HUNDRED YEARS LATER   Ninety years of trade, then the last month. The floor is bright from the door to the first pan and from the pan to the gate, and dark beside the walls. The battens by the door are chewed, three have been
+              renewed in a different stuff, one is gone. The board on the gallery has boats in rows, OUT and BACK, and they agree all the way down, until the last three, with nothing at all under BACK. They were let through on nobody's word.
+              In the pen lie the straps of the last lot, and its claim labels are still wired to the bars.
+THE PLAYER    Reads the room by going round it: here they came in, here it was put down, here it was proved, here it waited. Sees the board before the gate.
+SEEN FROM 20 M   A tall dim box of grey frames with worn low walls, a deep girder across it that carries a white-ruled black board, a cage under it, light standing on one pan of the floor and on the rack.
+SEEN FROM 1 M    A batten with its edge rounded by crates and one bolt newer than the rest. Holes in a rail, bright on the side that was pulled. A claim label, folded. Five scratches and a stroke through them, eleven times.
+SOUND         As it is.
+LEAVES OUT    Dial, screen, ladder, crane, chains, hooks on strings. A second desk. Anything lying on the floor of the hall: people crossed here with sixty kilos in their arms.
+```
+
+**Bay by bay**, coming in, so that no two walls are one drawing. A bay is 2 m. Two thirds of each stays plain sheet.
+
+| where | what was done there | so it has |
+|---|---|---|
+| left hand as one comes in (x 7), z -7 (by the door) | loads swung in at the door and struck here | battens, chewed; strap rail above, a strap hung up on it |
+| left, -5 and -3 | the rack: stones put up and taken | worn plate at the height of stones; the sum; "hang" |
+| left, -1 | stones proved | the shaker, let into the wall; its hundred-swing tally |
+| left, 1 | the sender stood and waited | plain, greasy at the shoulder; rail |
+| right (x -7), -7, -5, -3 | the big lots, stacked and strapped | battens; -5 plain for the writing PAID; rails |
+| right, -1 | the wall was opened for the lamps' wires | wadding in its bags, as now |
+| right, 1 | nobody came here | plain |
+| door wall | in and out | plate, a rail to hold on by, PULL |
+| pen, sides | goods to the roof | battens in the far corners |
+| pen, far wall | people sat against it | plain, polished at a back's height, days in fives |
+
+Above the low walls (2.6 m) every frame stays, because it holds the air in, but the flats between are no longer every 1.15 m: there are strap rails at 2.7 and 3.9 m where a stack could reach, thin stringers above that, and nothing but plate, pinned quilts and one mended bay above seven. Cables come down in one
+run, in one bay. Every bay has its number, as high as a hand, 1 to 8 on the one side and 9 to 16 on the other, because the slips said where a thing stood.
+
+- **The girder.** The long balcony is a plate girder two metres deep, 14 m from wall to wall, and the window wall hangs from it. So: a web set back between two flanges, a stiffener every metre with its corners cut so that weld and water can pass, an end plate with bolts and a knee at either wall, a splice where two lengths
+  were joined. On it: the reed's white (fixed), NOT YET PAID FOR over the gate (fixed), and the boats' board, black, 3.4 m by 1.2 m, over the bars on the right. Along the bottom flange runs the lamps' cable in a tray. Its top edge is worn where they leaned over it to call down.
+- **The floor.** Plates as now, two rows of flush rail with holes along the hall (x = -4 and 4) and one in the pen, dark in the holes. Its wear is drawn as one picture of the whole floor from where people and loads went, not as marks set on a plate. The pan has a lip worn through its paint, four lifting holes, a border not to be stood on.
+- **The pen.** Bars in panels two metres wide, bolted together at a post, each bar through a pierced flat and welded there. The middle flat lies at 1.02 m, below the eye. The gate is a frame of flat bar with one brace, wheels under a hood, a hasp plate where the bolt goes in, a wear stripe where it slides against its keeper; ochre gone
+  dull, and bare where hands took it. Left inside: labels wired on, two straps still hooked in the floor, a net on the wall, the days in fives, and a bunk folded up on the far wall, for some lots took three weeks.
+- **The desk.** A sill under the glass as wide as a forearm, from the slate to the chair: a cup, a tin of lead seals, a grease pencil on its string, the cloth they wiped the slate with.
+- **The roof.** Two portal frames as deep as an arm is long carry it (z = -4 and 0), growing out of the wall from 6 m up; between them light ribs, plate, a few blankets left of many, and one of those come down at a corner; the lamps on rods; a cloth air sock along it, long since limp, on rings.
+- **Light.** Everything has its lamp: one over the first pan, because the reed was no good if the pan could not be seen; one on the wall over the rack; one at the door; two in the pen of three; one at the window for the slate. Of the roof's three only one burns. Nothing glows that is not a lamp.
+- **After the first reading** (31 December: 11 of 20 three times, "a school gym with a police cell in it"). Full-height battens read as wall bars: now five, no higher than a load strikes (0.3 to 1.5 m), at gaps made by eye, one split, one hanging by one end, one gone. Closed white circles read as a court: now
+  broken arcs worn to the metal. Floor rails lie 5 mm below the plates. One torn blanket had been set down five times: now there is one.
+  Not followed, and why: the gallery keeps its single rail, because its solid is one bar and droids go under it, so a second would be walked through; the bars stay round and as far apart as they are, for goods and not people were kept behind them; the names under PAID stay crossed out, being fixed writing.
+- **After the second reading** (31 December: 12, 12 and 9 of 20, wide, near and gallery; both readings are used up, so what follows was not scored). Pale squiggles lay on every surface: they are in the scan Plastic018B itself, in its shine and its relief. Floors and
+  sheets now take next to nothing of either from it (`STILL` in `kit/skin.gdshaderinc`) and have the skin of rolled paint and thin straight scratches of their own. The cloth pipe ended in the air: it now goes out through the wall over the window. Behind the battens one saw
+  black: the frame there had been taken for hidden and thrown away. The plate bows a third as much, so that it no longer hangs like cloth under the stringers. Rims were let down on the pans and nowhere else. The deck's joints and its screws, every 0.3 m, are drawn by its shader and are no shapes: as shapes they shimmered. The rail's paint is darker.
+  Still open: the shelf is out of reach of the chair (both fixed); saw-teeth in the shadow under the strap rails; no worn lane one would name from the door; the roof and upper walls plain; no dust on what looks up; the net's two points; straps flat; panes that mirror lamps and nothing else.
+- **The second round** (31 December). A hundred years of dust, and what it has edges against. `tools/weigh_plan.py` writes a fourth channel, how thick it lies on the floors: most along the walls and under the bench, little where people went on walking after the sweeping stopped, none where lots, drums and
+  stones stood until the very end (`STOOD`). On everything else it lies by which way a face looks (`FALLEN` in `kit/skin.gdshaderinc`, `"with": {"fallen": ..}` per paint); on the bench there is a clean print under every stone and one with no stone on it. Dust also ended the two bright blobs on the floor by the gate: they were the pen's lamp at
+  (4.0, 2.85, 5.0), `gate_low`, mirrored in trodden deck paint of roughness 0.40. The lane is bare steel, dark between its glints, on pale dust.
+  The shelf is gone. The chair's own post carries an arm with a board, folded back beside the seat; the switch of the slate's lamp is on the frame before the chair, its pipe comes up through the sill; two hooks and one coat on the next frame but one; the sill is rubbed bare where they leaned.
+  The panes have a shader of their own (`kit/pane_weigh.gdshader`): dirt lit from the side, wiped by a sleeve before the chair only, and the room mirrored by following the ray back into the box. The lamp turned to the roof was left by whoever took the blankets down; the drawn lamps all shine down, so `mill_gate_room.gd` turns that one.
+  The strap rails are a piece of their own that throws no shadow (`HouseRails`). The fallen blankets are cloth on both sides, not foil.
+- **After the third reading** (31 December: 15 wide, 15 near, 13 gallery, of 20, no zero; what follows was not scored). Dust and lanes no longer lie in clouds, which looked damp; bare steel is metal now and shines; the plates' joints have a lit edge; the lamps over the pan, the rack and the slate give more. The wall under the glass is
+  jointed, but not where DO NOT LEAN A HOOP ON THE GLASS stands. On the post before the chair hangs a box to speak into, on the lamp's own pipe. Welds on the bench and the arm; the pans' eyes are sunk; the lead of the lamp turned to the roof ends in a box. Not done, and why: the slate stays in front of the ring, for it was set where whoever
+  sat there saw it against the ring; the row of stones stays in order, for their places are what hands use; no tray along the wall over the glass.
+- FIXED: every `MillGate` constant, all solids and walking height, reed and its white, rings, sleeves and stones, gate, bolt and lever, chair, slate; all that is written (NOT YET PAID FOR, PAID, the sum, pull, hang, bolt, reed, glass, pan 1 and 2); the opened wall; nothing deeper than a hand out of the solid wall below 6 m, or a
+  hoop clamped there would hang in the air.
+- Not more than 200,000 triangles and two 4096 pages more than now.
+- What is real and what is stretched: the two ways of finding a mass are real, with their figures ([Skylab's chair](https://www.researchgate.net/publication/338029982_Evaluation_of_the_Dr_William_Thornton's_Skylab_BMMD), [the station's](https://www.nasa.gov/wp-content/uploads/2018/09/roi_iss_facilities_april2021.pdf)); rails with holes and
+  fittings are what aircraft holds have ([one holds 1.8 t upward](https://www.cargosystems.com/product/40340-21/)). The sums for the shaker are ours: k = 4 pi^2 f^2 m, and a quarter swing in a hundred is 0.25 % of time, so 0.5 % of mass. The pull of the floor is invented.
+
 ## 7. When is it done
 15 of 20 by a reader who has not seen it before, no zero, measured on every picture; pictures from the reader's own places (`tour/`), plus one from a metre away and one from the far end. Then the hall's light is baked again with everything in it, and the usual checks.

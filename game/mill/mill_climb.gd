@@ -69,7 +69,7 @@ func lit_torch(there: bool) -> void: if model.torch != null: model.torch.visible
 ## The hall's own pieces made solid for feet. Done once, the first time anything climbs.
 static func make_solid(hall: MillHall) -> void:
 	if hall.has_meta("clung"): return
-	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "LandingWall", "LandingPort", "LandingStar", "ShoulderSolid", "ShoulderWindow", "WallDoor", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Feed", "LampArm", "HighBay"]
+	hall.set_meta("clung", true); var names: Array[String] = ["Frame", "Belt", "BeltClamp", "BeltEnd", "RailHang", "RailSway", "RailPlank", "Crane", "Hook", "Runway", "Stator", "FlueDuct", "BridgeHanger", "Catwalk", "Railing", "RailingTorn", "RailingStub", "Platform", "Stairs", "Bridge", "BridgeEnd", "Cabin", "Door", "DoorStep", "EndWall", "LandingWall", "LandingPort", "LandingStar", "ShoulderSolid", "ShoulderCloth", "ShoulderBare", "ShoulderPatch", "ShoulderWindow", "ShoulderShut", "BridgeUnder", "WallDoor", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Feed", "LampArm"]
 	for n: String in hall.pieces: if n.begins_with("WallLower") or n.begins_with("WallUpper"): names.append(n)
 	var want := {}; for n in names: if hall.pieces.has(n): want[hall.pieces[n]] = true
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false): if want.has(m.mesh): var b := MillSolid.like(m); b.collision_layer = CLING
