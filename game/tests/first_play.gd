@@ -28,6 +28,7 @@ func _initialize() -> void:
 	if part in ["", "brood"]: await _brood()
 	if part in ["", "near"]: await _near()
 	if part in ["", "room"]: await _room()
+	if part in ["", "empty"]: await _empty()
 	if part in ["", "tips"]: await _tips()
 	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
@@ -466,3 +467,12 @@ func _tips() -> void:
 		await process_frame; t += g.get_process_delta_time(); var on := rad_to_deg(g.climb.frame.y.angle_to(Vector3.UP)); if began < 0.0 and on > 60.0: began = t
 		if began >= 0.0 and rad_to_deg(g._stance.y.angle_to(g.climb.frame.y)) < 15.0: break
 	key(KEY_W, false); check(began >= 0.0 and t - began < 0.55, "up a wall, and the wall is its floor %.2f s later: %s" % [t - began, g.climb.frame.y])
+
+
+## Whoever is made another way is made with empty hands: what lay in the old ones lies on the floor, and a small body has not got hold of what it could never lift.
+func _empty() -> void:
+	var s := g.sim; s.flags.climber = true; give("pilot", "Canister"); s.lever("pilot"); join("pilot", "printer"); var at := MillMap.place("printer", Vector3(1.2, 0.05, 3.4))
+	await put(at); var n: int = s.add("JunkMotor", at + Vector3(0, 0.5, 1.2)); g._embody(n); await idle(1.0); await face((g.things[n] as MillItem).to_global((g.things[n] as MillItem).center_of_mass)); await idle(0.3); await click(); await idle(0.5); check(g.carrying == n, "in hand: %s" % g.things[n].position)
+	check(g.ask("become", ["climber"]) == "", "another body"); check(await until(func() -> bool: return g.climbing() and g.shaping() <= 0.0, 8.0), "the small one"); await idle(0.5)
+	check(s.beyond(n) != "", "which cannot lift it: %s" % s.beyond(n)); check(g.carrying < 0 and not (g.things[n] as MillItem).carried, "and has not got it in hand"); check(g.things[n].position.y < 0.6, "it lies on the floor: %s" % g.things[n].position)
+	var c: int = g.ropes.keys().filter(func(k: int) -> bool: return s.cables[k].ends.all(func(e: Dictionary) -> bool: return e.machine not in ["pilot", "printer"]))[0]; s.unplug(c, 1); await idle(0.3); g.end_in_hand(c, 1); await idle(0.5); check(g.holding == [c, 1], "a cable's end in hand"); check(g.ask("become", ["walker"]) == "", "and back"); check(await until(func() -> bool: return not g.climbing() and g.shaping() <= 0.0, 8.0), "the tall one"); check(g.holding.is_empty(), "with no cable in hand")

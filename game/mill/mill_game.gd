@@ -1069,9 +1069,9 @@ func stands_on() -> MillLength:
 func free_hauler() -> void: hauler.awake = true; hud.tell("H-4 is up.", "good"); air.at("servo", hauler.position, 0.9, 0.6)
 
 
-## The ship takes you in and gives you back another way: dark, and the ring going round, and light.
+## The ship takes you in and gives you back another way: dark, and the ring going round, and light. Not what those hands held.
 func _become(what: String) -> void:
-	first_sight.end(); _shaping = 2.3; hud.dark = 1.0; air.at("servo", view.head.global_position, 0.9, 0.5, 14.0); air.at("print", view.head.global_position, 0.8, 0.7, 10.0); var t := create_tween(); t.tween_interval(0.5); t.tween_callback(_step_out.bind(what))
+	let_go(); first_sight.end(); _shaping = 2.3; hud.dark = 1.0; air.at("servo", view.head.global_position, 0.9, 0.5, 14.0); air.at("print", view.head.global_position, 0.8, 0.7, 10.0); var t := create_tween(); t.tween_interval(0.5); t.tween_callback(_step_out.bind(what))
 ## Blind for so many seconds, and a second more of seeing badly.
 func shut_eyes(seconds: float) -> void: _shaping = maxf(_shaping, seconds + 1.0)
 ## It stands before what made it, and looks up at that.

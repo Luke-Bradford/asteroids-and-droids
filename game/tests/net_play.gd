@@ -708,3 +708,17 @@ func _guest_25() -> void:
 	await hear("yours"); await _turns("climber"); await hear("seen three"); await _turns("walker")
 	var n := int(await hear("there")); await real(func() -> bool: return g.things.has(n), 8.0); await idle(0.5); await put((g.things[n] as MillItem).position + Vector3(0, 0.05 - (g.things[n] as MillItem).position.y, 1.4)); await face((g.things[n] as MillItem).to_global((g.things[n] as MillItem).center_of_mass)); await idle(0.4); await click(); await idle(0.8); check(g.carrying == n, "a case in hand: %s" % g.look); tell("case", str(n)); await hear("case seen"); g.let_go()
 	var c := int(await hear("end")); await idle(1.5); var plug: Node3D = (g.ropes[c] as MillRope).plugs[1]; await put(plug.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 1.3)); await face(plug.global_position); await idle(0.4); await click(); await idle(0.8); check(g.holding == [c, 1], "an end in hand: %s" % g.look); tell("has end"); await hear("end seen"); tell("bye")
+
+
+# --- 26: the operator's cabin, with only the second droid in it: that it was there counts, and the set it hangs back up hangs ------------------------------------------------
+
+func _host_26() -> void:
+	await _open(); check(not g.sim.flags.has("cab_in"), "nobody has been in the cabin"); tell("go"); check(await real(func() -> bool: return g.sim.flags.has("cab_in"), 30.0), "the other is in the cabin, and the ship knows"); check(g.body.position.distance_to(MillCabin.AT) > 5.0, "this one is not")
+	var n: int = g.things.keys().filter(func(id: int) -> bool: return (g.things[id] as MillItem).kind == MillCabin.BREATHER)[0]; var t: MillItem = g.things[n]; t.global_position = MillCabin.HOOK * Vector3(1, 0, 1) + Vector3(1.4, 8.35, 2.0); t.linear_velocity = Vector3.ZERO; await idle(2.0); tell("set", str(n)); # Carried along the walks, as it would be.
+	await hear("has it"); check(not g.sim.flags.has("sets"), "it does not hang yet")
+	tell("hang it"); check(await real(func() -> bool: return g.sim.flags.has("sets"), 30.0), "the other let go of it by its hook, and there it hangs: %s" % t.position); check(t.position.distance_to(MillCabin.HOOK) < 0.05, "on the hook"); await hear("bye")
+
+func _guest_26() -> void:
+	await _aboard(true, false); await hear("go"); await put(Vector3(17.2, 8.25, 38.6)); check(await real(func() -> bool: return g.sim.flags.has("cab_in"), 20.0), "told so")
+	var n := int(await hear("set")); var t: MillItem = g.things[n]; await put(Vector3(-18.6, 8.05, 3.0)); await idle(2.0); await face(t.to_global(t.center_of_mass)); await idle(0.5); await click(); await idle(0.8); check(g.carrying == n, "the set in hand: %s, at %s" % [g.look, t.position]); tell("has it"); await hear("hang it")
+	await face(MillCabin.HOOK + Vector3(0, 0.2, 0)); await idle(2.0); check(g.carrying == n, "still in hand: %s" % t.position); await click(); check(await real(func() -> bool: return g.sim.flags.has("sets"), 20.0), "it hangs"); check(await real(func() -> bool: return t.position.distance_to(MillCabin.HOOK) < 0.05, 10.0), "and is seen to: %s" % t.position); tell("bye")

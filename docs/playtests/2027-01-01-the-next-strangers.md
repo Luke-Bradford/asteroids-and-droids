@@ -48,7 +48,7 @@ and number 17 who stayed out. Seven read "Lamp works" and "Somebody knows" left 
 - Far asteroids look pasted on. Close up, some of their faces are flat.
 - The cutter's sparks land behind a thin rail, as if it were not there.
 - Ingots in the boat move like cardboard.
-- Hands vanish close to walls, and arms stretch thin when reaching far.
+- Hands vanish close to walls.
 - Nothing to follow when the thief runs: no trail and no sound.
 - "Nothing in this body to listen with" is liked as a line, and disappoints as an answer.
 
@@ -83,9 +83,14 @@ mill's desk. Both said they would come back the next day.
 - A missing part goes in with a click, as a plug does.
 - The climber saw the world askew from any lid that lay askew.
 - Hands that come off a thing say so.
+- Of the other droid one now sees the cable end in its hand, and what it carries before its chest and not through it.
+- Changing shape, it folds down and comes apart, and the new body stands up at the printer. It takes about a second.
+- One's own arm no longer stretches. It reaches 1.8 m and takes a nearer hold, or stops short.
+- One's own arm is no longer burnt white in the sun.
+- Whoever changes shape does it with empty hands. The climber came out holding a motor it cannot lift.
+- The operator's cabin knows the second droid as well as the first.
 
 ### Not done
 
-- What each sees of the other: a cable end in the hand, things carried through a head or a back, arms that stretch, a change of shape with nothing to see.
 - The empty seat in the lights' panel looks like a fuse burnt through, and the ship then says that it was taken out.
 - "If tomorrow were another heap of lumps, I would not stay long."
