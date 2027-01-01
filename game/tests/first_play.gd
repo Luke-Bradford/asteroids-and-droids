@@ -98,6 +98,7 @@ func _words_for_it() -> void:
 
 ## Given another body one is shown it, and is then in it. And what is live shows that it is.
 func _body() -> void:
+	check(root.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 and root.fsr_sharpness >= 1.9, "nothing draws a line round every edge")
 	# What is live shows that it is, until it is not.
 	var shows := func() -> bool: return g.yard.lengths().any(func(t: MillLength) -> bool: return t.shows_live())
 	check(not shows.call(), "a dead lead shows nothing"); _lit(); await idle(0.5); check(shows.call(), "with the lights on it shows what runs in it"); g.sim.on_bang(Vector3.ZERO); await idle(0.5); check(not shows.call(), "and not once they are out")

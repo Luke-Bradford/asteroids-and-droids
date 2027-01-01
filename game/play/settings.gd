@@ -50,8 +50,10 @@ func store() -> void:
 
 
 func apply(view: Viewport, env: Environment, sun: Light3D) -> void:
-	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-	# Very large windows are drawn smaller and scaled up; the damaged cameras hide it.
+	# Built up over several frames, at full size too: it is its own smoothing. The older way, one frame at a time, drew a hard line round
+	# every edge, and everything looked like a cartoon of itself. No sharpening either: the eye does that.
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; view.fsr_sharpness = 2.0; view.use_taa = false
+	# Very large windows are drawn smaller and scaled up.
 	var fit := minf(1.0, 1500.0 / maxf(1.0, view.get_visible_rect().size.y))
 	view.scaling_3d_scale = [0.6, 0.8, 1.0][quality] * fit
 	env.ssil_enabled = quality == 2; env.ssr_enabled = quality == 2; env.ssao_enabled = quality >= 1; env.volumetric_fog_enabled = quality >= 1
