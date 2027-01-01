@@ -1455,7 +1455,7 @@ func _rolled(about: Vector3) -> void:
 ## Through S-6's own eyes, low and close to whatever it is on.
 func _peer(smooth: Vector3, shake: float, dt: float) -> void:
 	_stance = climb.seen(dt) * Basis(Vector3.UP, yaw); var pace := body.velocity.length(); _eye = INF
-	camera.position = smooth + _stance * (MillClimb.EYE + Vector3(0, sin(_stride * 9.0) * 0.004 * minf(pace, 2.0), 0)) + Vector3(sin(sim.time * 41.0), sin(sim.time * 37.1), 0) * shake; camera.basis = _stance * Basis(Vector3.RIGHT, pitch); _rolled(smooth)
+	camera.position = smooth + _stance * (MillClimb.EYE + Vector3(0, sin(_stride * 9.0) * 0.004 * minf(pace, 2.0), 0)) + Vector3(sin(sim.time * 41.0), sin(sim.time * 37.1), 0) * shake; camera.position = climb.clear_eye(smooth, camera.position, dt); camera.basis = _stance * Basis(Vector3.RIGHT, pitch); _rolled(smooth)
 	for n in climb.show_as(smooth, _stance, pace, dt): air.at("pad%d" % randi_range(1, 3), body.position, 0.05, 1.9, 3.0)
 
 

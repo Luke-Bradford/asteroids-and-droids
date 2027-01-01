@@ -203,6 +203,16 @@ func _set_ball() -> void: ball.position = frame.y * HIGH
 
 # --- to be seen ------------------------------------------------------------------------------------------
 
+## The eye goes ahead of the feet, but never into what they walk up against: seen from within, steel is not there at all.
+const LENS := 0.07
+var _lens := SphereShape3D.new()
+## How much of its way forward it has: taken at once, given back gently.
+var _room := 1.0
+func clear_eye(smooth: Vector3, eye: Vector3, dt: float) -> Vector3:
+	var from := smooth + _seen.y * HIGH; var q := PhysicsShapeQueryParameters3D.new(); _lens.radius = LENS; q.shape = _lens; q.transform = Transform3D(Basis.IDENTITY, from); q.motion = eye - from; q.collision_mask = 1 | 2 | CLING; q.exclude = _skip
+	var free: float = body.get_world_3d().direct_space_state.cast_motion(q)[0]; _room = minf(free, move_toward(_room, free, dt * 3.0)); return from + (eye - from) * _room
+
+
 ## The frame between two steps, and eased: a corner is a lean, not a jerk.
 func seen(dt: float) -> Basis:
 	_seen = Basis(_seen.get_rotation_quaternion().slerp(frame.get_rotation_quaternion(), 1.0 - exp(-dt * 13.0))); return _seen

@@ -23,6 +23,7 @@ func _initialize() -> void:
 	if part in ["", "load"]: await _load()
 	if part in ["", "lids"]: await _lids()
 	if part in ["", "asks"]: await _asks()
+	if part in ["", "leg"]: await _leg()
 	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
@@ -265,6 +266,16 @@ func _calls_from(seconds: float) -> Array[Vector3]:
 		if not on.is_empty() and not was: out.append(on[0].position)
 		was = not on.is_empty()
 	return out
+
+
+## The climber's eye goes ahead of its feet, and never into what it walks up against.
+func _leg() -> void:
+	print("-- an eye against a leg"); _lit(); g.sim.shape = "climber"; g.sim.flags.climber = true; g._be("climber"); g.dread.wait = 9999.0; var foot := Vector3(-10.5, 0.03, 58.3); var top := Vector3(-11.0, 1.92, 57.4); var least := INF; var near := INF
+	for k in 12:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 12.0); var from := foot - way * 1.0; from.y = 0.05; await put(from); await face(foot + Vector3(0, 0.5, 0)); key(KEY_W, true)
+		for n in 50: await process_frame; var eye := g.camera.global_position; var d := eye.distance_to(Geometry3D.get_closest_point_to_segment(eye, foot, top)); least = minf(least, d)
+		key(KEY_W, false); near = minf(near, g.body.position.distance_to(foot))
+	var thick: float = MillSteel.half({"p": "tube", "l": 1.0}).y; check(near < 0.6, "it comes right up to the leg: %.2f m" % near); check(least > thick + 0.03, "and its eye stays out of it: %.3f m from the middle, which is %.3f m thick" % [least, thick])
 
 
 ## Somebody under a wreck, asked, shows what lies on it. What a body cannot lift is not offered to it, and hands that come off a thing say so.
