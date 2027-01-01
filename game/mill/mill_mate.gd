@@ -146,7 +146,7 @@ func _minds(t: MillItem) -> void:
 ## It is to have another body. What it does and whom it stops is the new one's from now on; what is seen is the old one folding, and then the new.
 func _changes(want: String) -> void:
 	_done(); if _shape == "" or not visible: _be(want); return
-	_old = _shape; _since = 0.0; _risen = -1.0; _be(want); var was: Node3D = legs if _old == "climber" else walker; was.visible = true; _stood = walker.transform; _fold.strip(was)
+	_old = _shape; _since = 0.0; _risen = -1.0; _be(want); var was: Node3D = legs if _old == "climber" else walker; was.visible = true; _stood = walker.transform; _fold.strip(was, _old, body.position.y)
 	game.air.at("servo", body.position + Vector3(0, 0.5, 0), 0.7, 0.62, 12.0); var by := game.view.head.global_position; game.air.at("servo", by, 0.9, 0.5, 14.0); game.air.at("print", by, 0.8, 0.7, 10.0)
 ## Nothing of the old one is left.
 func _done() -> void:

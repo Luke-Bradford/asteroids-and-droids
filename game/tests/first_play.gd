@@ -29,6 +29,7 @@ func _initialize() -> void:
 	if part in ["", "near"]: await _near()
 	if part in ["", "room"]: await _room()
 	if part in ["", "empty"]: await _empty()
+	if part in ["", "lies"]: await _lies()
 	if part in ["", "tips"]: await _tips()
 	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
@@ -476,3 +477,16 @@ func _empty() -> void:
 	check(g.ask("become", ["climber"]) == "", "another body"); check(await until(func() -> bool: return g.climbing() and g.shaping() <= 0.0, 8.0), "the small one"); await idle(0.5)
 	check(s.beyond(n) != "", "which cannot lift it: %s" % s.beyond(n)); check(g.carrying < 0 and not (g.things[n] as MillItem).carried, "and has not got it in hand"); check(g.things[n].position.y < 0.6, "it lies on the floor: %s" % g.things[n].position)
 	var c: int = g.ropes.keys().filter(func(k: int) -> bool: return s.cables[k].ends.all(func(e: Dictionary) -> bool: return e.machine not in ["pilot", "printer"]))[0]; s.unplug(c, 1); await idle(0.3); g.end_in_hand(c, 1); await idle(0.5); check(g.holding == [c, 1], "a cable's end in hand"); check(g.ask("become", ["walker"]) == "", "and back"); check(await until(func() -> bool: return not g.climbing() and g.shaping() <= 0.0, 8.0), "the tall one"); check(g.holding.is_empty(), "with no cable in hand")
+
+
+## What has a loose wire on it lies on its iron, and not on the wire with a gap of air under it.
+func _lies() -> void:
+	for kind: String in MillItem.LIMP:
+		for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT]:
+			var n: int = g.sim.add(kind, Vector3(6.0, 0.45, 12.0)); g.sim.items[n].turn = Quaternion(side, PI / 2); g._embody(n); var t: MillItem = g.things[n]; await idle(5.0); var mesh: Mesh = t.model.mesh; var low := 9.0; var wire := 9.0
+			for k in mesh.get_surface_count():
+				for v: Vector3 in mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+					var y := (t.model.global_transform * v).y
+					if mesh.surface_get_material(k).resource_name in MillItem.LIMP[kind]: wire = minf(wire, y)
+					else: low = minf(low, y)
+			check(low < 0.015 and low > -0.03 and (kind != "JunkFan" or absf(t.basis.z.y) > 0.995), "%s, %s: lies %.3f m over the floor, its wire %.3f, up %s, asleep %s" % [kind, side, low, wire, t.basis.z, t.sleeping]); g.sim.items[n].where = "gone"; g._forget(n); await frames(5)

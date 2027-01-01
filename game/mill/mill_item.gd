@@ -17,6 +17,9 @@ const OPEN := {"SledKeel": [
 	[Vector3(0.57, 0.368, 0), Vector3(1.10, 0.110, 1.24)], [Vector3(0.52, 0.20, 0.632), Vector3(0.66, 0.23, 0.07)], [Vector3(0.52, 0.20, -0.632), Vector3(0.66, 0.23, 0.07)],
 	[Vector3(1.02, 0.47, 0.575), Vector3(0.12, 0.09, 0.05)], [Vector3(1.02, 0.47, -0.575), Vector3(0.12, 0.09, 0.05)]]}
 
+## Paints that are loose wire on a thing: it does not come to rest on those.
+const LIMP := {"JunkFan": ["hand_lead"], "JunkMotor": ["hand_lead"]}
+
 ## From this number on, `which` in kit/skin.gdshaderinc says that it is one of many alike: some are cleaner, some are worn further.
 const COPIES := 100.0
 
@@ -46,7 +49,7 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 		for bar: Array in OPEN[look]: var s := BoxShape3D.new(); s.size = bar[1]; var part := CollisionShape3D.new(); part.shape = s; part.position = bar[0]; add_child(part)
 	else:
 		# A cut stone is a box: there is nothing about it to make simpler, and trying takes four pictures' time.
-		if not _hulls.has(look): _hulls[look] = MillGate.cut(kind).create_convex_shape(true, false) if MillGate.STONES.has(kind) else model.mesh.create_convex_shape(true, true)
+		if not _hulls.has(look): _hulls[look] = MillGate.cut(kind).create_convex_shape(true, false) if MillGate.STONES.has(kind) else _stiff(model.mesh, LIMP.get(look, [])).create_convex_shape(true, true)
 		var c := CollisionShape3D.new(); c.shape = _hulls[look]; add_child(c)
 	var room := MillSleeves.ROOM if kind == MillSleeve.KIND else MillGate.cut(kind).get_aabb() if MillGate.STONES.has(kind) else model.mesh.get_aabb(); size = room.size.length() * 0.5
 	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6
@@ -54,6 +57,14 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	if kind == "Gyre": wheel = hall.put("GyreWheel", Vector3.ZERO, 0, true); wheel.reparent(model, false); wheel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if kind == MillHome.BOARD: MillHomes.written(self)
 	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
+
+
+## A shape without those of its paints.
+static func _stiff(mesh: Mesh, limp: Array) -> Mesh:
+	if limp.is_empty(): return mesh
+	var out := ArrayMesh.new()
+	for k in mesh.get_surface_count(): if mesh.surface_get_material(k).resource_name not in limp: out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(k))
+	return out
 
 
 ## A hoop or a cut stone, out of what tools/blender/weigh_house.py draws. Which of a pair a hoop is goes by its number: they are made one after the other.
