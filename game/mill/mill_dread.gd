@@ -160,7 +160,7 @@ func _choose(dt: float) -> void:
 	# Its patience runs out sooner in the dark.
 	if _sated < 0.0: _sated = SATED * 0.4 if sim.flags.has("robbed") else 0.0
 	wait -= dt * (1.0 if dark_for == 0.0 else 2.5); _sated = maxf(0.0, _sated - dt)
-	if _sated == 0.0 and dark_for > DARES and sim.bodies[_on].armed and wait < REST.y * 0.6 and _idle(): steal(); return
+	if _sated == 0.0 and dark_for > DARES and sim.bodies[_on].armed and wait < REST.y * 0.6 and _idle() and not game.lamps.reach(_prey().eye.origin): steal(); return
 	if wait > 0.0: return
 	var can: Array[String] = ["steps", "steps", "glimpse", "take", "lamp"]
 	if not _done.has("steps"): can = ["steps"]
@@ -216,7 +216,7 @@ func _take_something() -> bool:
 	var best := -1; var score := 0.0
 	for id: int in game.things:
 		var t: MillItem = game.things[id]; if t.freeze or t.carried or t is MillLength or t.mass > 30.0 or sim.items[id].where != "world" or game.hauler.has(id) or t.position.z > 94.0: continue
-		var d := t.position.distance_to(game.nearest(t.position)); if d < 16.0 or t.position.distance_to(NEST) < 6.0 or sees(t.position): continue
+		var d := t.position.distance_to(game.nearest(t.position)); if d < 16.0 or t.position.distance_to(NEST) < 6.0 or sees(t.position) or game.lamps.reach(t.to_global(t.center_of_mass)): continue
 		var s := randf() + (2.0 if sim.items[id].kind in ["Canister", "CableCoil", "PartFuse", "PartRelay"] else 0.0); if s > score: score = s; best = id
 	if best < 0 or sees(NEST) or game.nearest(NEST).distance_to(NEST) < 14.0: return false
 	leave_at_nest(game.things[best]); return true
@@ -241,7 +241,7 @@ func _show_itself() -> bool:
 	var from: Transform3D = _prey().eye; var eye := from.origin; var best := {}; var most := 0.0
 	for go in 90:
 		var way := (from.basis * Basis(Vector3.UP, randf_range(0.25, 0.62) * [-1.0, 1.0].pick_random()) * Basis(Vector3.RIGHT, randf_range(-0.08, 0.42))) * Vector3.FORWARD; var h := _line(eye, eye + way * NEAR.y)
-		if h.is_empty() or eye.distance_to(h.position) < NEAR.x or (h.position as Vector3).z > 94.0 or not open_to_view(h.position, h.normal): continue
+		if h.is_empty() or eye.distance_to(h.position) < NEAR.x or (h.position as Vector3).z > 94.0 or not open_to_view(h.position, h.normal) or game.lamps.reach(h.position + h.normal * 0.3): continue
 		# Near rather than far, and off the floor rather than on it.
 		var worth := 1.0 / eye.distance_to(h.position) * (1.6 if (h.normal as Vector3).y < 0.5 else 1.0); if worth > most: most = worth; best = h
 	if best.is_empty() or not appear(best.position, best.normal): return false

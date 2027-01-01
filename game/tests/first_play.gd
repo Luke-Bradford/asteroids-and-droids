@@ -41,6 +41,7 @@ func _initialize() -> void:
 	if part in ["", "deeds"]: await _deeds()
 	if part in ["", "means"]: await _means_it()
 	if part in ["", "grips"]: await _grips()
+	if part in ["", "lamp"]: await _lamp()
 	if part in ["", "watch"]: await _nine_days()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
@@ -210,6 +211,25 @@ func _grips() -> void:
 	check(await until(func() -> bool: return bay.eating == n or g.sim.items[n].where == "gone", 20.0), "half a sled is taken all the same: %s" % [bay.to_local(g.things[n].position) if g.things.has(n) else Vector3.ZERO])
 
 
+## A lamp somebody made for themselves: it is on or off as they say, lights what is round it, and what lives aboard keeps out of that.
+func _lamp() -> void:
+	var s := g.sim; s.flags.hall = true; var n := s.add(MillLamps.KIND, Vector3(-9.0, 0.05, 46.0)); g._embody(n); var t: MillItem = g.things[n]; await put(Vector3(-9.0, 0.05, 47.6)); await idle(1.0); check(t.global_basis.y.y > 0.99 and absf(t.position.y) < 0.02, "it stands: %s" % t.position)
+	var glass := func() -> Vector3: return t.to_global(MillLamps.GLASS)
+	await face(glass.call()); await idle(0.2); check(said("Off") and said("Take") and said("Stow"), "what can be done with it: %s" % [_words()]); var l: OmniLight3D = g.lamps._lights[n]; check(l.is_visible_in_tree(), "it burns"); _still("lamp")
+	await tap(KEY_E); await frames(3); check(not l.visible and said("On"), "off"); await tap(KEY_E); await frames(3); check(l.visible, "and on")
+	await click(); await idle(0.4); check(g.carrying == n and l.is_visible_in_tree(), "it burns in the hand: %s" % [_words()]); g.pitch = -0.1; g.yaw = PI; await idle(0.4); _still("lamp-hand"); await tap(KEY_E); await frames(3); check(not l.visible, "and goes out there"); await tap(KEY_E); await frames(3); check(l.visible, "and on again"); g.let_go()
+	# Set down hard, or knocked, it stands up again or lies there; either way it burns.
+	t.position = Vector3(-9.0, 0.02, 46.0); t.quaternion = Quaternion(Vector3.RIGHT, 0.35); t.linear_velocity = Vector3.ZERO; t.angular_velocity = Vector3.ZERO; t.reset_physics_interpolation(); await idle(1.5); check(t.global_basis.y.y > 0.99, "leaned over by twenty degrees it rocks back: %.2f" % t.global_basis.y.y)
+	# What lies beside it is left alone, and what lies in the dark is not.
+	for k: int in g.things.keys(): if k != n and not (g.things[k] as MillItem).freeze: g.things[k].freeze = true
+	var by := s.add("PartRelay", t.position + Vector3(3.0, 0.1, 0)); g._embody(by); await put(Vector3(-9.0, 0.05, 20.0)); g.yaw = 0.0; await idle(0.6); g.dread._sated = 9999.0
+	check(g.lamps.reach(g.things[by].position + Vector3(0, 0.05, 0)) and not g.lamps.reach(t.position + Vector3(8.0, 0.5, 0)), "how far it reaches"); for k in 6: g.dread.begin("take")
+	check(g.things[by].position.distance_to(t.position) < 4.0 and t.position.distance_to(MillDread.NEST) > 10.0, "neither is taken, nor the lamp"); s.light(n); await frames(2); check(g.dread.begin("take") and (g.things[by].position.distance_to(MillDread.NEST) < 4.0 or t.position.distance_to(MillDread.NEST) < 4.0), "once it is out, one is")
+	# Nor is anybody robbed who stands by it.
+	s.items[n].fuel = MillLamps.LIT; t.position = Vector3(-9.0, 0.02, 46.0); t.linear_velocity = Vector3.ZERO; await put(Vector3(-9.0, 0.05, 48.5)); g.yaw = 0.0; g.dread.act = ""; g.dread._sated = 0.0; g.dread.wait = 10.0; g.dread.dark_for = 999.0; await idle(3.0); check(s.armed and g.dread.act != "steal", "nobody is robbed beside it")
+	s.light(n); g.dread.wait = 10.0; g.dread.dark_for = 999.0; check(await until(func() -> bool: return not s.armed, 8.0), "and without it they are")
+
+
 ## Whoever walks at the hall's sides is stopped by what they see there, and not by the air before it; nor do they walk into it. So with whoever climbs.
 func _deeds() -> void:
 	var said := func(words: String) -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return (l.text as String).contains(words))
@@ -285,7 +305,7 @@ func _hangs() -> void:
 		print("   ", g.shards._lying.map(func(l: Dictionary) -> Array: return [snappedf(_low(l), 0.01), snappedf(_top(l), 0.01), (l.node as RigidBody3D).position.snapped(Vector3.ONE * 0.1)]))
 		check(up.max() < maxf(tall * 0.75, 0.62), "%s comes down: %.2f m high, was %.2f" % [kind, up.max(), tall]); check(low.max() < 0.12 and low.min() > -0.10, "every piece lies on the deck, none over it or in it: %.2f to %.2f" % [low.min(), low.max()])
 		for l: Dictionary in g.shards._lying: l.left = 0.1
-		await idle(0.4)
+		await _leaves(); await until(func() -> bool: return g.shards._lying.is_empty(), 3.0)
 	# A girder let into the deck, cut low: what is left of it there is an end, and lies down.
 	var b := s.add("Steel", Vector3(6.0, 1.6, 66.0)); s.items[b].turn = Quaternion(Vector3.BACK, 1.1); s.items[b].steel = MillSteel.whole([MillSteel.part("girder", 3.4)], [], MillSteel.weld(Vector3(-1.65, 0, 0), Vector3.RIGHT)); g._embody(b); await idle(0.5); check((g.things[b] as MillLength).pinned(), "it stands")
 	var made: Array[int] = []; for k in 400: if made.is_empty(): made = s.saw(b, Vector3(-1.1, 0, 0), 0.1)
@@ -334,8 +354,13 @@ func _pieces() -> void:
 		await put(t.position * Vector3(1, 0, 1) + Vector3(0, 0.05, 1.7)); await face(t.to_global(t.center_of_mass)); var from := Time.get_ticks_usec(); g.shards.begin(t); var took := (Time.get_ticks_usec() - from) / 1000.0; key(KEY_Q, true); await idle(g.sim.takes(n) * 0.7); _still(kind + "-cut"); check(g.sim.items[n].where != "gone" and g.shards._jobs[n].get("seams") != null, "it is opening, and that can be seen"); check(await until(func() -> bool: return g.sim.items[n].where == "gone", 6.0), kind + " is cut up"); key(KEY_Q, false); await frames(3)
 		var now := 0.0; var parts := g.shards._lying.size(); for l: Dictionary in g.shards._lying: now += _skin(l.see.mesh)
 		check(parts >= 5, "%d pieces" % parts); check(absf(now / was - 1.0) < 0.01, "with all of its skin: %.3f of %.3f m2, %.1f ms to begin" % [now, was, took]); _still(kind); await idle(0.6); _still(kind + "-lies")
-		check(g.shards._lying.all(func(l: Dictionary) -> bool: return (l.node as Node3D).position.y > -0.2), "and they lie on the deck"); for l: Dictionary in g.shards._lying: l.left = 0.1
+		check(g.shards._lying.all(func(l: Dictionary) -> bool: return (l.node as Node3D).position.y > -0.2), "and they lie on the deck"); var many := g.shards._lying.size(); for l: Dictionary in g.shards._lying: l.left = 0.1
+		await idle(0.6); check(g.shards._lying.size() == many, "they stay for as long as somebody is by"); await _leaves()
 		check(await until(func() -> bool: return g.shards._lying.is_empty(), 3.0) and g.shards._jobs.is_empty(), "and then they are gone")
+
+
+## Go where what was cut is neither near nor in sight, for that is when it is swept up.
+func _leaves() -> void: await put(Vector3(-9.0, 0.05, 30.0)); g.yaw = 0.0; g.pitch = 0.0; await frames(3)
 
 
 ## All that came with it from the workshop has its corners listed. The dark inside and the glowing edge have not.

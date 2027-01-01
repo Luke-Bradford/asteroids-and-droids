@@ -647,6 +647,7 @@
 "hand_copper": {"colour": [0.26, 0.14, 0.08], "scan": "Metal047B", "metres": 0.4, "rough": 0.5, "metal": 0.6, "grain": 0.3, "dirt": 0.5},
 "hand_rod": {"colour": [0.06, 0.059, 0.056], "scan": "Metal038", "metres": 0.3, "rough": 0.58, "metal": 0.6, "grain": 0.4, "dirt": 0.7},
 "hand_frost": {"colour": [0.27, 0.285, 0.3], "scan": "Plastic018B", "metres": 0.2, "rough": 0.92, "grain": 0.6, "bump": 1.0, "dirt": 0.2},
+"lamp_tube": {"colour": [0.33, 0.32, 0.29], "scan": "Plastic018B", "metres": 0.2, "rough": 0.48, "grain": 0.3, "bump": 0.5, "dirt": 0.35},
 "hand_belt": {"colour": [0.085, 0.045, 0.024], "scan": "Fabric063", "metres": 0.12, "rough": 0.75, "grain": 0.4, "bump": 0.4, "dirt": 0.7},
 "hand_lead": {"colour": [0.028, 0.028, 0.029], "scan": "Rubber004", "metres": 0.25, "rough": 0.62, "grain": 0.5, "dirt": 0.45},
 "hand_web": {"colour": [0.026, 0.027, 0.028], "scan": "Fabric063", "metres": 0.1, "rough": 0.92, "dirt": 0.5},

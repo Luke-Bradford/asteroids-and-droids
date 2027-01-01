@@ -29,7 +29,7 @@ const WORKING: Array[int] = [3, 4, 9]
 const SKINNED: Array[String] = ["mill_hall", "mill_props", "maw", "stations", "throat", "intake", "sled", "reel"]
 ## What hands are laid on: tools/blender/boards.py draws what is fixed to the ship, carried.py what is loose. They take the place of older pieces of
 ## the same name.
-const HANDS: Array[String] = ["boards", "carried"]
+const HANDS: Array[String] = ["boards", "carried", "lamps"]
 ## Which piece goes in each bay. Written out by hand, so that no piece has its own kind beside it and no run comes round again.
 ## Walls 3 to 5 are 0 to 2 the other way about: 0 vessels, 1 pipes, 2 air plant. One bay was cleared (6), one was being mended (7, and 6 over it),
 ## and one is a store (8). Above, the same mains run through every bay, and what is on them differs: 0 and 3 a receiver, 1 a bellows, 2 a valve.

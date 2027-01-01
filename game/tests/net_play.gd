@@ -722,3 +722,18 @@ func _guest_26() -> void:
 	await _aboard(true, false); await hear("go"); await put(Vector3(17.2, 8.25, 38.6)); check(await real(func() -> bool: return g.sim.flags.has("cab_in"), 20.0), "told so")
 	var n := int(await hear("set")); var t: MillItem = g.things[n]; await put(Vector3(-18.6, 8.05, 3.0)); await idle(2.0); await face(t.to_global(t.center_of_mass)); await idle(0.5); await click(); await idle(0.8); check(g.carrying == n, "the set in hand: %s, at %s" % [g.look, t.position]); tell("has it"); await hear("hang it")
 	await face(MillCabin.HOOK + Vector3(0, 0.2, 0)); await idle(2.0); check(g.carrying == n, "still in hand: %s" % t.position); await click(); check(await real(func() -> bool: return g.sim.flags.has("sets"), 20.0), "it hangs"); check(await real(func() -> bool: return t.position.distance_to(MillCabin.HOOK) < 0.05, 10.0), "and is seen to: %s" % t.position); tell("bye")
+
+# --- a lamp of one's own ------------------------------------------------------------------------------------------
+
+func _burns(n: int) -> bool: return g.lamps._lights.has(n) and (g.lamps._lights[n] as OmniLight3D).is_visible_in_tree()
+func _host_lamp() -> void:
+	await _lit(); await put(Vector3(-9.0, 0.05, 44.0)); g.yaw = PI; await _open(); var n := g.sim.add(MillLamps.KIND, Vector3(-9.0, 0.02, 47.0)); g._embody(n); var t: MillItem = g.things[n]; tell("lamp", str(n))
+	check(await real(func() -> bool: return not _burns(n), 20.0), "the other one has put it out"); tell("dark"); check(await real(func() -> bool: return _burns(n), 20.0), "and lit it")
+	check(await real(func() -> bool: return g.net.hands.item == n, 20.0) and _burns(n), "it is in the other's hand, alight"); tell("seen in hand"); await hear("put down"); check(await real(func() -> bool: return g.net.hands.item < 0, 10.0) and _burns(n), "and down again")
+	# Each can put out what the other has lit, and nobody from across the hall.
+	g.net.hands.item = -1; var was: float = g.sim.items[n].fuel; await put(t.position + Vector3(0, 0.05, 1.5)); await face(t.to_global(MillLamps.GLASS)); await idle(0.3); await tap(KEY_E); check(await until(func() -> bool: return not _burns(n), 3.0), "this one puts it out: %s, %s" % [was, g.look]); tell("out"); await hear("asked from afar"); await idle(2.0); check(not _burns(n), "and it is not lit from across the hall"); tell("still out"); await _same("lamp there"); await hear("end")
+func _guest_lamp() -> void:
+	await _aboard(); var n := int(await hear("lamp")); check(await real(func() -> bool: return g.things.has(n) and _burns(n), 15.0), "it is there, alight"); var t: MillItem = g.things[n]; await put(t.position + Vector3(0, 0.05, 1.5)); await face(t.to_global(MillLamps.GLASS)); await idle(0.4)
+	await tap(KEY_E); check(await until(func() -> bool: return not _burns(n), 0.5), "out at once: %s" % [g.look]); await hear("dark"); await idle(0.5); await tap(KEY_E); check(await until(func() -> bool: return _burns(n), 0.5), "and on"); await idle(1.0)
+	await click(); await idle(0.5); check(g.carrying == n and _burns(n), "in hand"); await hear("seen in hand"); g.let_go(); await idle(1.5); tell("put down")
+	await hear("out"); check(await real(func() -> bool: return not _burns(n), 10.0), "the first has put it out"); await put(Vector3(-9.0, 0.05, 80.0)); await idle(1.5); g.net.ask("light", [n]); tell("asked from afar"); await hear("still out"); check(await real(func() -> bool: return not _burns(n), 5.0), "nor does it seem so here"); await _same("lamp there"); tell("end")

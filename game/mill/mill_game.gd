@@ -43,6 +43,7 @@ var nurse := MillNurseBody.new()
 var line := MillLine.new()
 var gas := MillGas.new()
 var dread := MillDread.new()
+var lamps := MillLamps.new()
 var rock := MillRock.new()
 var boats := MillBoats.new()
 var porch := MillPorch.new()
@@ -212,7 +213,7 @@ func _ready() -> void:
 	add_child(air); add_child(shards); air.setup(); body.collision_layer = 4; body.collision_mask = 1 | 2 | MillReclaim.KEEP_OUT | MillSolid.LEGS; body.floor_max_angle = deg_to_rad(50); body.floor_snap_length = 0.3; body.floor_constant_speed = true; var s := CapsuleShape3D.new(); s.radius = 0.27; s.height = 1.3; _capsule.shape = s; _capsule.position.y = 0.67; body.add_child(_capsule); var round_ := SphereShape3D.new(); round_.radius = HEAD; _head.shape = round_; _head.position.y = EYE; _head.disabled = true; body.add_child(_head); add_child(body); climb.strides = true; climb.setup(body); add_child(climb); floats = MillFloat.new(self)
 	camera.fov = 72; camera.near = 0.03; camera.far = 4000; add_child(camera); camera.make_current(); lamp.spot_angle = LAMP_WIDE; lamp.spot_angle_attenuation = LAMP_EDGE; lamp.spot_range = 24; lamp.spot_attenuation = LAMP_FALLS; lamp.light_color = Color(0.92, 0.96, 1.0); lamp.light_energy = LAMP; lamp.shadow_enabled = true; lamp.position = Vector3(0.12, 0.10, 0.0); lamp.rotation_degrees.x = LAMP_DIPS; lamp.light_volumetric_fog_energy = 0.6; lamp.light_specular = 0.25; lamp.light_cull_mask = ~MillArms.OWN; camera.add_child(lamp); _spill(); camera.add_child(arms); arms.skip = [body.get_rid()]; arms.setup()
 	view.windows.held.connect(func() -> void: hud.tell("Both frosts hold. The magnets under the drum are cold.", "good"); air.at("breaker", MillMap.MACHINES.coolant.at + Vector3(0, 1.4, 0), 0.7, 0.7); air.at("good", camera.position, 0.5))
-	add_child(cabin); cabin.setup(self); add_child(first_sight); first_sight.setup(self); hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by. " + yard.across(), "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(ahead); ahead.setup(self); footing.setup(self); add_child(footing); trail.setup(self); add_child(trail); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
+	add_child(lamps); lamps.setup(self); add_child(cabin); cabin.setup(self); add_child(first_sight); first_sight.setup(self); hauler.setup(sim.hauler.at, sim.hauler.yaw); add_child(hauler); hauler.barred.connect(func() -> void: hud.tell("H-4 cannot get by. " + yard.across(), "warn")); hauler.awake = sim.flags.has("hauler"); add_child(yard); yard.setup(self); add_child(dread); dread.setup(self); add_child(plot); plot.setup(self); add_child(rock); rock.setup(self); add_child(boats); boats.setup(self); add_child(porch); porch.setup(self); add_child(dray); dray.setup(self); add_child(deep); deep.setup(self); add_child(gallery); gallery.setup(self); add_child(ahead); ahead.setup(self); footing.setup(self); add_child(footing); trail.setup(self); add_child(trail); add_child(yards); yards.setup(self); add_child(kettle); kettle.setup(self); add_child(parasol); parasol.setup(self); add_child(sleeves); sleeves.setup(self); add_child(gate); gate.setup(self); add_child(forty); forty.setup(self); add_child(lead); lead.setup(self); add_child(caster); caster.setup(self); view.heart_says = caster.says; add_child(tom); tom.setup(self); add_child(hull); hull.setup(self); add_child(lee); lee.setup(self); add_child(arch); arch.setup(self); add_child(nurse); nurse.setup(self); add_child(line); line.setup(self); add_child(gas); gas.setup(self); add_child(feed); feed.setup(self); add_child(run); run.setup(self); add_child(vigil); vigil.setup(self); add_child(dream); dream.setup(self); add_child(panes); panes.setup(self); _people(); _firm = body.position; body.position = sim.me.at; _was_at = body.position; yaw = sim.me.yaw; pitch = sim.me.pitch; _be(sim.shape); arms.lose(not sim.armed); _dress()
 	menu.settings = settings; menu.controls = ""; menu.subtitle = "The mill hall"; menu.clear_sight = true; add_child(menu); menu.resumed.connect(_resume); menu.changed.connect(_apply); menu.restarted.connect(_restart); menu.opened.connect(func() -> void: menu.say(open_ship())); menu.shut.connect(close_ship); menu.widened.connect(open_widely); menu.boarded.connect(func(address: String, word: String) -> void: var no := board(address, word); if no != "": menu.say(no)); menu.left.connect(func() -> void: go_home("")); menu.together = _together; _apply(); hud.title = ""; floats.woke(); ready_to_play = true; _started = sim.time > 1.0
 	if aboard: net = MillNet.new(); add_child(net); net.setup(self, link); hud.tell("You are awake on somebody else's ship.", "good")
 	if sandbox or aboard: menu.close(); _resume()
@@ -721,6 +722,10 @@ func _throw_or_hop() -> void:
 const WHEEL_WIDE := 0.48
 const SEES := 6.0
 ## Nothing there to be used. A hand goes out to it all the same, and it gives back the sound of what it is.
+## A lamp in hand has its button under the thumb, unless there is something before one that wants the same key.
+func _at_lamp() -> bool: return carrying < 0 or look.is_empty() or look.get("what", "") == "item"
+
+
 func _try_it() -> void:
 	if carrying >= 0 or not holding.is_empty() or floats.loose(): return
 	if _out_of_reach(): hud.tell("Too far to reach."); return
@@ -955,6 +960,7 @@ func use() -> void:
 	var arm: int = carrying if carrying >= 0 else (look.item if look.get("what", "") == "item" else -1)
 	if arm >= 0 and sim.items[arm].kind == "PartArm" and not sim.armed: if carrying == arm: let_go()
 	if arm >= 0 and ask("rearm", [arm]) == "": return
+	if arm >= 0 and sim.items[arm].kind == MillLamps.KIND and _at_lamp(): ask("light", [arm]); arms.gesture("use", things[arm].to_global(MillLamps.GLASS)); return
 	if _may_sow():
 		sim.items[carrying].at = things[carrying].position; var no := ask("sow", [carrying]); arms.gesture("refuse" if no != "" else "use", MillGarden.MIDDLE + Vector3(0, 0.6, 0)); if no != "": hud.tell(no, "warn")
 		return
@@ -1199,7 +1205,7 @@ func _physics_process(dt: float) -> void:
 	for c: int in ropes: if not yards.waits(ropes[c]): (ropes[c] as MillRope).step(dt, space)
 	if not runs(): return
 	air.passing = _passes(); if not led: for b in view.bays: b.step(things, sim, dt)
-	view.pilot.draw(things, sim, dt); yard.step(dt); rock.step(dt); porch.step(dt); dray.step(dt); deep.step(dt); gallery.step(dt); yards.step(dt); hull.step(); arch.step(); kettle.step(dt); parasol.step(dt); gate.step(dt); forty.step(dt); lead.step(dt); sleeves.step(dt); plot.step(); caster.step(); line.step(dt); gas.step(dt); run.step(dt); _bits(dt)
+	lamps.step(); view.pilot.draw(things, sim, dt); yard.step(dt); rock.step(dt); porch.step(dt); dray.step(dt); deep.step(dt); gallery.step(dt); yards.step(dt); hull.step(); arch.step(); kettle.step(dt); parasol.step(dt); gate.step(dt); forty.step(dt); lead.step(dt); sleeves.step(dt); plot.step(); caster.step(); line.step(dt); gas.step(dt); run.step(dt); _bits(dt)
 	if led: vigil._notice(); return
 	dread.step(dt); trail.goes(dt); feed.step(dt); vigil.step(dt); hauler.follow(things, view.bays, sim, carrying, nearest(hauler.position), dt); air.passing = false
 	for id: int in things:
@@ -1389,6 +1395,7 @@ func _carry(dt: float) -> void:
 		_lift = move_toward(_lift, OVER_IT, dt * 2.4) if t.get_contact_count() > 0 and gap.slide(body.up_direction).length() > SNAGS else move_toward(_lift, 0.0, dt); to += body.up_direction * _lift; gap = to - middle
 	else: _lift = 0.0
 	var wants := stance() * _grip; var as_held: Variant = parasol.held(t); if as_held == null: as_held = sleeves.held(t, to)
+	if as_held == null: as_held = lamps.held(t)
 	if as_held != null: wants = (as_held as Transform3D).basis; to = (as_held as Transform3D).origin; gap = to - middle
 	t.linear_velocity = (gap * 11.0 * quick).limit_length(9.0 * quick) + body.velocity * (1.0 if climb.pull < 0.05 or floats.on >= 0.0 else 0.6); var turn := (wants * t.basis.inverse()).orthonormalized().get_rotation_quaternion(); var a := turn.get_angle(); a = a - TAU if a > PI else a
 	t.angular_velocity = turn.get_axis() * clampf(a * 7.0, -5.0, 5.0) if absf(a) > 0.01 else Vector3.ZERO; _strain = _strain + dt if gap.length() > 1.5 else 0.0
@@ -1771,6 +1778,7 @@ func _news() -> void:
 			"missed": hud.tell("It went by me. I have it marked. It is a day away.", "warn")
 			"pot_home": hud.tell("I have it. Four tonnes, and still cold.", "good")
 			"undock": air.at("click", at, 0.9, 0.5)
+			"lit": if things.has(e.item): air.at("click", things[e.item].position, 0.6, 1.3, 10.0)
 			"still": hud.tell("A flywheel has run down. It fills again in any socket with power to spare.", "warn")
 			"spent": hud.tell("A canister is spent. It still gives half.", "warn")
 			"clear": hud.tell(MillMap.CLEARED[e.wreck], "good")
@@ -1839,6 +1847,7 @@ func _offer() -> void:
 		if what == "line": can.append(["use", "Hold"])
 		can.append(["hands", "Plug" if what == "port" and look.plug.is_empty() and kind in PLUGS else "Fit" if _fits() else "Drop"])
 		if floats.on < 0.0 and not (floats.loose() and floats.pushes()): can.append(["hop", "Throw"])
+		if kind == MillLamps.KIND and _at_lamp(): can.append(["use", "Off" if MillLamps.burns(sim, carrying) else "On"])
 		if MillMap.ITEMS[kind][2]: can.append(["stow", "Stow"])
 		if _may_sow(): can.append(["use", "Sow"])
 	elif what == "line": can.append(["hands", "Hold"])
@@ -1873,6 +1882,7 @@ func _offer() -> void:
 		if (not sim.items[look.item].has("steel") or not yard.fixed(look.item)) and (sim.beyond(look.item) == "" or _unweighed(things[look.item])): can.append(["hands", "Drag" if sim.heavy(look.item) and not _unweighed(things[look.item]) else "Take"])
 		if MillMap.ITEMS[sim.items[look.item].kind][2]: can.append(["stow", "Stow"])
 		if sim.items[look.item].kind in MillMap.WORN: can.append(["use", "Wear"])
+		elif sim.items[look.item].kind == MillLamps.KIND: can.append(["use", "Off" if MillLamps.burns(sim, look.item) else "On"])
 		elif sim.items[look.item].kind == "PartArm" and not sim.armed: can.append(["use", "Fit"])
 		if sim.uncuttable(look.item) == "" and sim.armed: can.append(["cut", "Cut"])
 	elif grasp >= 0: can.append(["back", "Pull"]); can.append(["forward", "Push"])

@@ -239,6 +239,7 @@ func _find_holds(held: Node3D) -> void:
 		return
 	var solid := solid_of(m.mesh); var box := m.mesh.get_aabb(); var middle := box.get_center(); var plug := not held is RigidBody3D; var tows := by != Vector3.INF and not plug; if tows: middle = m.global_transform.affine_inverse() * held.to_global(by)
 	var level := Basis(Vector3.UP, global_basis.get_euler().y) if not plug else held.global_basis.orthonormalized(); var into := m.global_basis.orthonormalized().inverse() * level; var small := box.size.length() < 0.42 and _mass < 6.0
+	var bail := held is MillItem and (held as MillItem).kind == MillLamps.KIND; if bail: middle = MillLamps.BAIL; small = true
 	for a in _arms:
 		a.holds = a.side > 0.0 or not (small or plug)
 		if not a.holds: continue
@@ -246,6 +247,7 @@ func _find_holds(held: Node3D) -> void:
 		var half := box.size * 0.5; var wide := absf(side.x) * half.x + absf(side.y) * half.y + absf(side.z) * half.z; var thick := absf(back.x) * half.x + absf(back.y) * half.y + absf(back.z) * half.z; var near := clampf(thick * 0.45, 0.02, 0.26)
 		# Where the shoulder will be from the thing's middle once it is carried, to see that the arm has a clear way in.
 		var size := box.size.length() * 0.5; var shoulder := middle + into * (a.shoulder - Vector3(0, -0.10 - size * 0.12, -clampf(0.62 + size * 0.95, 0.75, 1.9))) if not tows else m.global_transform.affine_inverse() * (global_transform * a.shoulder)
+		if bail: shoulder = box.get_center() + into * (a.shoulder - MillLamps.HELD)
 		for high: float in ([0.0] if plug else [] if tows else [0.0, -0.05, 0.05, -0.11, 0.11, -0.18, -0.26]):
 			for slice in (1 if plug else 17):
 				var deep := 0.0 if plug else (slice - 8) / 8.2 * thick; var from := middle + side * 2.0 + up * high + back * deep if not plug else side * 2.0 + back * 0.012; var hit := solid.intersect_ray(from, -side)
@@ -256,6 +258,7 @@ func _find_holds(held: Node3D) -> void:
 		var way := _held_way(_mass <= 1.0)
 		# A long thing is not taken by its two ends, nor one that is dragged by its middle: each hand goes to what is nearest to it.
 		if tows or not plug and (small or a.spot.distance_to(shoulder) > EASY or (a.spot - middle).dot(side) < APART): var near_ := hold_near(solid, middle, into, shoulder, a.side, LONGEST, SIZE, small); if not near_.is_empty(): a.spot = near_[0]; a.out = near_[1]; way = near_[2]
+		if bail: a.spot = MillLamps.BAIL; a.out = up; way = Vector3.FORWARD # From above, as anything is carried that has a bail.
 		var shut := shut_on(solid, into * _palm_on(into.inverse() * a.out, way) * _mirror(a), a.spot, SIZE); a.close = shut.slice(0, FINGERS); a.wrap = shut.slice(FINGERS); a.way = _held_way(plug) if way == _held_way(_mass <= 1.0) else way
 		# Kept in the thing's own space, not its picture's.
 		var t := held.global_transform.affine_inverse() * m.global_transform; a.spot = t * a.spot; a.out = (t.basis * a.out).normalized()

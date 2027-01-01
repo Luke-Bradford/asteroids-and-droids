@@ -347,6 +347,12 @@ func tray() -> Array[int]:
 	return out
 
 
+## Turn a lamp off, or on.
+func light(n: int) -> String:
+	if items[n].kind != MillLamps.KIND or items[n].where not in ["world", "tray_out"]: return "There is no switch on it."
+	items[n].fuel = MillLamps.OUT if MillLamps.burns(self, n) else MillLamps.LIT; _say("lit", {"item": n}); return ""
+
+
 func stow(n: int) -> String:
 	if not MillMap.ITEMS[items[n].kind][2]: return "Too big for the tray."
 	for k in TRAY:

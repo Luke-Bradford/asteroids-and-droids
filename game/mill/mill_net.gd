@@ -211,6 +211,7 @@ func _perform(verb: String, args: Array) -> void:
 		"dock": if hands.item == args[0] and args[2] < MillMap.ports(args[1]) and mate.reaches(MillMap.port(args[1], args[2]).origin, SOCKET) and sim.dock(args[0], args[1], args[2]) == "": _gives(args[0])
 		"pour": if hands.item == args[1] and mate.reaches((game.view.sleds[args[0]] as Node3D).position, ARM + 1.0): sim.pour(args[0], args[1])
 		"wear": if (_has(args[0]) or _free(args[0])) and sim.wear(args[0]) == "": _gives(args[0])
+		"light": if _has(args[0]) or _free(args[0]): sim.light(args[0])
 		"rearm": if (_has(args[0]) or _free(args[0])) and sim.rearm(args[0]): _gives(args[0])
 		"become": if _near("printer"): sim.become(args[0])
 		"make": if _near("printer"): sim.make(args[0])
