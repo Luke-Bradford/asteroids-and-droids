@@ -55,8 +55,20 @@ func _vigil() -> void:
 func _follow(v: MillVigil) -> void: check(await walk([Vector3(-7.6, 0, 126.0), Vector3(-8.4, 0, 136.0), Vector3(-5.0, 0, 145.0), Vector3(-3.4, 0, 151.6)]), "it can be followed"); check(v.act in ["round", "fills"], "and does not mind: %s, %s" % [v.act, v.why])
 
 
+## It is sent straight across every bench and table on that floor, and must go round.
+func _past() -> void:
+	var v := g.vigil; var was := v._at; var ball := SphereShape3D.new(); ball.radius = 0.28; var ask := PhysicsShapeQueryParameters3D.new(); ask.shape = ball; ask.collision_mask = 3; var met := 0; var through: Array = []
+	for b in g.get_children().filter(func(n: Node) -> bool: return n is RigidBody3D and n.mass > 50.0):
+		var mid := v.to_local(b.global_position); mid.y = MillVigil.R; if not MillVigil.FLOOR.grow(-3.0).has_point(Vector2(mid.x, mid.z)): continue
+		var from := mid - Vector3(0, 0, 3.0); var to := mid + Vector3(0, 0, 3.0); met += 1; v._at = Transform3D(Basis.looking_at(to - from, Vector3.UP), from); v._go([from, to]); var d := 0.0
+		while d < v._path.get_baked_length():
+			ask.transform = Transform3D(Basis.IDENTITY, v.to_global(v._path.sample_baked(d))); d += 0.1
+			if g.get_world_3d().direct_space_state.intersect_shape(ask, 32).any(func(h: Dictionary) -> bool: return h.collider == b): through.append(b.name); break
+	v._at = was; check(met > 1 and through.is_empty(), "it goes round the benches and tables, and not through them: %d of %d gone through" % [through.size(), met])
+
+
 func _shy() -> void:
-	await _dark(); var v := g.vigil; key(KEY_A, true); await idle(2.0); key(KEY_A, false); check(v.act == "" and v._still < 2.5, "it does not come while somebody moves"); check(await until(func() -> bool: return v.act == "waters", 50.0), "it comes when nobody does"); await idle(1.0); await tap(KEY_L); await idle(0.3); check(v.act == "leaves", "a lamp, and it is off"); await face(v.model.global_position); _still("off")
+	await _dark(); _past(); var v := g.vigil; key(KEY_A, true); await idle(2.0); key(KEY_A, false); check(v.act == "" and v._still < 2.5, "it does not come while somebody moves"); check(await until(func() -> bool: return v.act == "waters", 50.0), "it comes when nobody does"); await idle(1.0); await tap(KEY_L); await idle(0.3); check(v.act == "leaves", "a lamp, and it is off"); await face(v.model.global_position); _still("off")
 	# Out over the lip of the garden and across the floor on its feet: it does not fly, nor is it ever facing another way from one moment to the next.
 	var high := 0.0; var flips := 0.0; var faced := v.model.global_basis; var then := g.sim.time; var up := 0.0; var clock := g.sim.time
 	while v.act == "leaves" and g.sim.time - then < 20.0:

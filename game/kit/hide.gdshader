@@ -78,16 +78,16 @@ void fragment() {
 	float lines = max(smoothstep(0.90, 0.985, 1.0 - abs(lump(slant * vec3(3.0, 46.0, 9.0)) * 2.0 - 1.0)), smoothstep(0.92, 0.985, 1.0 - abs(lump(slant.yzx * vec3(5.0, 52.0, 8.0) + 9.0) * 2.0 - 1.0)));
 	lines *= smoothstep(0.52, 0.72, lump(rest * 7.0 + 21.0)) * mid;
 	// It is damp, and dries in patches. Wet it is black and shines; the wet stands in beads on its back and runs down its flanks in streaks.
-	float streak = lump(vec3(rest.x * 26.0, rest.y * 3.5, rest.z * 30.0) + 71.0); float damp = smoothstep(0.34, 0.60, blotch * 0.55 + lump(rest * 2.6 + 47.0) * 0.45 + (streak - 0.5) * 0.42 * smoothstep(0.16, -0.02, lay.y)) * (1.0 - horn) * (1.0 - ore);
+	float streak = lump(vec3(rest.x * 26.0, rest.y * 3.5, rest.z * 30.0) + 71.0); float damp = smoothstep(0.40, 0.58, blotch * 0.55 + lump(rest * 2.6 + 47.0) * 0.45 + (streak - 0.5) * 0.42 * smoothstep(0.16, -0.02, lay.y)) * (1.0 - horn) * (1.0 - ore);
 	float worn = smoothstep(0.35, 1.25, rub + (broad - 0.5) * 0.8 + (blotch - 0.5) * 0.5) * top;
 	// Black in the grooves, slate on the plain hide, brown where it thins, and flesh where two folds part.
-	vec3 skin = mix(vec3(0.0030, 0.0027, 0.0030), mix(vec3(0.0150, 0.0150, 0.0165), vec3(0.0270, 0.0185, 0.0145), smoothstep(0.40, 0.66, lump(rest * 3.4 + 90.0))), top * (0.72 + 0.56 * big.y));
-	float flesh = smoothstep(0.30, 0.48, COLOR.r) * (1.0 - smoothstep(0.56, 0.80, COLOR.r)) * smoothstep(0.38, 0.62, lump(rest * 6.1 + 15.0)); skin = mix(skin, vec3(0.056, 0.024, 0.019) * mix(0.5, 1.0, top), flesh * 0.70 * (1.0 - horn));
-	skin = mix(skin, mix(vec3(0.030, 0.024, 0.022), vec3(0.090, 0.062, 0.052), smoothstep(0.30, 0.95, wart.y)) * mix(0.30, 1.0, knob), shield * smoothstep(0.35, 0.85, wart.y + (broad - 0.5) * 0.8));
-	skin = mix(skin, vec3(0.070, 0.062, 0.056) * (0.80 + 0.40 * grain), max(worn * 0.85, lines * 0.60));
+	vec3 skin = mix(vec3(0.0030, 0.0027, 0.0030), mix(vec3(0.0165, 0.0135, 0.0125), vec3(0.0360, 0.0215, 0.0145), smoothstep(0.40, 0.66, lump(rest * 3.4 + 90.0))), top * (0.72 + 0.56 * big.y));
+	float flesh = smoothstep(0.30, 0.48, COLOR.r) * (1.0 - smoothstep(0.56, 0.80, COLOR.r)) * smoothstep(0.38, 0.62, lump(rest * 6.1 + 15.0)); skin = mix(skin, vec3(0.072, 0.026, 0.019) * mix(0.5, 1.0, top), flesh * 0.70 * (1.0 - horn));
+	skin = mix(skin, mix(vec3(0.034, 0.024, 0.020), vec3(0.105, 0.064, 0.048), smoothstep(0.30, 0.95, wart.y)) * mix(0.30, 1.0, knob), shield * smoothstep(0.35, 0.85, wart.y + (broad - 0.5) * 0.8));
+	skin = mix(skin, vec3(0.072, 0.056, 0.045) * (0.80 + 0.40 * grain), max(worn * 0.85, lines * 0.60));
 	// Soil of the garden, wet on its feet and dried and flaking higher up its limbs and on its belly; dust in handfuls on its back, never all over.
-	float mud = (1.0 - smoothstep(-0.44, -0.17, lay.y + (broad - 0.5) * 0.24 + (blotch - 0.5) * 0.16)) * smoothstep(0.10, 0.34, mix(0.5, wart.x, 0.0) * big.x * 2.2 + (broad - 0.35)); float dust = smoothstep(0.06, 0.24, lay.y + (blotch - 0.5) * 0.24) * smoothstep(0.50, 0.68, broad) * COLOR.r;
-	skin = mix(skin, mix(vec3(0.105, 0.079, 0.055), vec3(0.034, 0.024, 0.017), smoothstep(-0.30, -0.40, lay.y)) * mix(0.45, 1.0, top) * (0.75 + 0.50 * grain), mud * 0.85 * (1.0 - horn)); skin = mix(skin, vec3(0.062, 0.053, 0.045) * mix(0.55, 1.0, top) * (0.80 + 0.40 * grain), dust * 0.6);
+	float mud = (1.0 - smoothstep(-0.33, -0.13, lay.y + (broad - 0.5) * 0.24 + (blotch - 0.5) * 0.16)) * smoothstep(0.10, 0.34, big.x * 1.1 + (broad - 0.35)); float dust = smoothstep(0.06, 0.24, lay.y + (blotch - 0.5) * 0.24) * smoothstep(0.50, 0.68, broad) * COLOR.r;
+	skin = mix(skin, mix(vec3(0.125, 0.088, 0.055), vec3(0.038, 0.025, 0.016), smoothstep(-0.36, -0.44, lay.y)) * mix(0.45, 1.0, top) * (0.75 + 0.50 * grain), mud * 0.85 * (1.0 - horn)); skin = mix(skin, vec3(0.072, 0.056, 0.042) * mix(0.55, 1.0, top) * (0.80 + 0.40 * grain), dust * 0.6);
 	float soaks = damp * (1.0 - 0.75 * mud) * (1.0 - 0.5 * worn); skin *= mix(1.0, 0.42, soaks);
 	// Ship's yellow, scraped off some edge it squeezed past, dragged along its left side and worn thin.
 	vec3 off = (lay - vec3(-0.31, 0.02, 0.56)) / vec3(0.17, 0.065, 0.17); float drag = lump(lay * vec3(95.0, 150.0, 4.0) + 3.0) * 0.6 + lump(lay * vec3(240.0, 330.0, 9.0)) * 0.4;
@@ -98,9 +98,9 @@ void fragment() {
 	vec3 mineral = mix(vec3(0.041, 0.039, 0.038), vec3(0.080, 0.043, 0.028), bloom) * mix(0.35, 1.35, COLOR.r * grain);
 	ALBEDO = mix(skin, mineral, ore) * mix(0.18, 1.0, smoothstep(0.20, 0.88, COLOR.r)) * (1.0 - eye * 0.7);
 	// A film of wet, broken by every wrinkle and quite gone from the tops that have dried.
-	float slick = soaks * wet * mix(0.35, 1.0, COLOR.r) * mix(0.55, 1.0, top); float dull = mix(0.84, 0.66, top * mid);
-	ROUGHNESS = mix(mix(dull, mix(0.56, 0.44, mid) + 0.16 * (grain - 0.5) * near + 0.14 * (broad - 0.5), slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(mix(ROUGHNESS, 0.62, horn), 0.12, eye);
-	METALLIC = 0.0; SPECULAR = mix(mix(mix(0.08, 0.22, top), 0.42, slick), 0.2, ore); AO = mix(0.25, 1.0, COLOR.r) * mix(1.0, 0.55 + 0.45 * deep, far); AO_LIGHT_AFFECT = 0.5;
+	float slick = soaks * wet * mix(0.35, 1.0, COLOR.r) * mix(0.30, 1.0, top) * mix(0.40, 1.0, max(works, shield)) * mix(1.0, 0.45 + 0.90 * small.y, near) * mix(1.0, smoothstep(0.25, 0.60, streak) * 0.75 + 0.35, mid); float dull = mix(0.84, 0.66, top * mid);
+	ROUGHNESS = mix(mix(dull, mix(0.54, 0.37, mid) + 0.16 * (grain - 0.5) * near + 0.14 * (broad - 0.5), slick), mix(0.62, 0.92, grain), ore); ROUGHNESS = mix(mix(ROUGHNESS, 0.62, horn), 0.12, eye);
+	METALLIC = 0.0; SPECULAR = mix(mix(mix(0.04, 0.10, top), 0.36, slick), 0.2, ore); AO = mix(0.25, 1.0, COLOR.r) * mix(1.0, 0.55 + 0.45 * deep, far); AO_LIGHT_AFFECT = 0.5;
 	IRRADIANCE = lent * air_at((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }
 
