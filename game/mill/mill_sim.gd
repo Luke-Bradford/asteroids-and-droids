@@ -521,7 +521,7 @@ func cut(wreck: String, piece: int, dt: float) -> bool:
 	if cuts[wreck][piece] >= need: return false
 	cuts[wreck][piece] += dt
 	if cuts[wreck][piece] < need: return false
-	_say("cut", {"wreck": wreck, "piece": piece})
+	_say("cut", {"wreck": wreck, "piece": piece}); if MillMap.CLAMPS.has(piece): cuts[wreck][MillMap.CLAMPS[piece]] = MillMap.CAR[MillMap.CLAMPS[piece]][2]
 	if clear(wreck): _say("clear", {"wreck": wreck})
 	return true
 
@@ -891,7 +891,7 @@ func aim() -> Array[String]:
 	if gives("pilot") == 0.0 and not flags.has("ground"):
 		if tripped: return ["Start the generator", "It was asked for more than it had."]
 		return ["Start the generator", "It is a pillar on the floor below. It has burned all it had, and what it burns comes in orange bottles."]
-	if not flags.has("ground"): return ["Feed the ship", "Its mouths are in the wall. They want power, and then anything at all."]
+	if not flags.has("ground"): return ["Feed the ship", "Its mouths are in the wall, with RECLAIM over them. They want power, and then anything at all."]
 	if not flags.has("hall"):
 		if lacks("hall") == "": return ["Light the hall", "Its panel is whole again. " + ("It is switched off." if live("hall") else "No power comes to it.")]
 		var made := items.values().any(func(i: Dictionary) -> bool: return i.kind == lacks("hall") and i.where != "gone" and not (i.where == "world" and (i.at as Vector3).z > 94.0))

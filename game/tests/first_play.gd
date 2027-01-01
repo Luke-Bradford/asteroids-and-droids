@@ -17,6 +17,7 @@ func _initialize() -> void:
 	if part in ["", "hangs"]: await _hangs()
 	if part in ["", "shrug"]: await _shrug()
 	if part in ["", "shelf"]: await _shelf()
+	if part in ["", "answers"]: await _answers()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -142,6 +143,27 @@ func _hangs() -> void:
 	var made: Array[int] = []; for k in 400: if made.is_empty(): made = s.saw(b, Vector3(-1.1, 0, 0), 0.1)
 	check(made.size() == 2, "cut"); await idle(2.5)
 	for i in made: if s.items[i].where == "world": check(not (g.things[i] as MillLength).pinned() and g.things[i].position.y < 0.7, "%.0f kg lies down: %s" % [g.things[i].mass, g.things[i].position.snapped(Vector3.ONE * 0.1)])
+
+
+## Whatever one tries gives an answer.
+func _answers() -> void:
+	var s := g.sim; var told := func(w: String) -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return (l.text as String).contains(w))
+	# A door nobody will open says so.
+	for d: Array in [[Vector3(-9.0, 8.05, 2.3), Vector3(-9.0, 9.2, 0.9), "crew's side"], [Vector3(-1.0, 0.05, 2.2), Vector3(-1.0, 1.3, 0.5), "Bolted"], [Vector3(-16.6, 0.05, 44.0), Vector3(-19.0, 1.3, 44.0), "other side"]]:
+		await put(d[0]); await face(d[1]); await idle(0.3); await tap(KEY_E); await idle(0.3); check(told.call(d[2]), "the door says it: %s" % [g.hud.lines])
+	# The ladder under the landing is there, and a coil lies on the bench beside it, where a hand gets to it.
+	await put(Vector3(7.38, 0.05, 2.4)); g.yaw = 0.0; await idle(0.2); key(KEY_W, true); await idle(1.5); key(KEY_W, false); check(g.body.position.z > 1.2, "nobody walks through the ladder: %s" % g.body.position)
+	var coil := -1; for n: int in s.items: if s.items[n].kind == "CableCoil" and g.things.has(n) and g.things[n].position.distance_to(Vector3(8.75, 1.0, 1.28)) < 0.6: coil = n
+	check(coil >= 0 and g.things[coil].position.y > 0.9, "a coil on the bench"); await put(Vector3(8.75, 0.05, 2.5)); await face(g.things[coil].to_global(g.things[coil].center_of_mass)); await idle(0.3); check(g.look.get("item", -1) == coil, "and in reach: %s" % [g.look]); await tap(KEY_F); await idle(0.5); check(coil in s.tray(), "it goes on the back")
+	# No lead, no offer; one at the feet is as good as one on the back.
+	s.items[coil].where = "gone"; g._forget(coil); var hole := MillMap.port("hall", 0); await put((hole.origin + hole.basis.z * 1.3) * Vector3(1, 0, 1) + Vector3(0, 0.05, 0)); await face(hole.origin); await idle(0.4)
+	check(g.look.get("what", "") == "port" and not said("Plug"), "nothing to plug in with, and it does not say so: %s %s" % [g.look, g.hud.keys]); var by := s.add("CableCoil", g.body.position + hole.basis.x * 0.9 + Vector3(0, 0.3, 0)); g._embody(by); await idle(0.6); check(said("Plug"), "a coil at the feet will do")
+	await tap(KEY_E); await idle(0.6); check(not g.holding.is_empty() and not s.in_port("hall", 0).is_empty(), "in it goes: %s" % [g.holding]); g.let_go()
+	# A grip that is only tapped says that it wants holding.
+	var bar := g.view.windows.bar_at(1); await put(Vector3(bar.x, 0.05, bar.z) + MillMap.basis_of("coolant").z * 1.2); await face(bar); await idle(0.4); check(g.look.get("what", "") == "valve", "at a grip: %s" % [g.look]); await tap(KEY_E); await idle(0.3); check(told.call("has to be held"), "a tap is told to hold: %s" % [g.hud.lines])
+	# Two cuts at the sled, and its frame: what was clamped comes with what clamped it.
+	for k in [0, 1, 4]: s.cut("car1", k, 9.0); g._part("car1", k)
+	await idle(0.5); check(s.clear("car1") and g.view.cars.car1.all(func(b: Variant) -> bool: return b == null), "three cuts clear the track"); check(s.items.values().filter(func(i: Dictionary) -> bool: return i.kind == "SledCell" and i.where == "world").size() == 2, "and both its cells lie there")
 
 
 func _top(l: Dictionary) -> float: var see: MeshInstance3D = l.see; return (see.global_transform * see.mesh.get_aabb()).end.y

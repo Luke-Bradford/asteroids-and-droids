@@ -58,8 +58,8 @@ var body := CharacterBody3D.new()
 var camera := Camera3D.new()
 ## The droid's own lamp: how bright a metre off where there is no other light, and where there is. Its beam is brightest in the middle and
 ## fades all the way out to beyond the edge of what one sees: a rim one can point at is a stage's. It falls off with distance as a real one does but for the last of it: by the whole square, what is held in front would burn white.
-const LAMP := 9.5
-const LAMP_BY_DAY := 2.9
+const LAMP := 4.6
+const LAMP_BY_DAY := 1.4
 ## Out in the sun it is a candle at noon: how much of it is left to see, when the sun is on whoever carries it.
 const LAMP_IN_SUN := 0.42
 ## And how much of that where the sun falls on the very thing it is pointed at, where all it does is give everything a second shadow; how far off it looks.
@@ -67,19 +67,20 @@ const LAMP_ON_SUN := 0.25
 const LAMP_LOOKS := 24.0
 var _on_sun := 0.0
 var _falls_there := false
-const LAMP_FALLS := 1.25
+const LAMP_FALLS := 0.8
 ## Climbing, one's nose is on the wall.
 const LAMP_CLIMBS := 0.32
 ## A thing this big, held out in front, fills the beam and throws it all back: the lamp is turned down for as long as it is carried.
 const LAMP_CARRIES := 0.45
 const LAMP_BIG := 0.45
 ## Nearer than this, in metres, what it falls on would burn white, and it turns itself down as a camera's lamp does: by all it sees, not by the
-## nearest edge, and never to nothing. It looks straight ahead and four ways this far aside.
+## nearest edge, and never to nothing. It looks straight ahead, four ways this far aside, and to both hands as far out as its beam goes.
 const LAMP_NEAR := 3.6
 const LAMP_LEAST := 0.06
 ## Faster than it falls off: what is held close is there to be read.
-const LAMP_SHUTS := 1.65
+const LAMP_SHUTS := 1.2
 const LAMP_ASIDE := 0.42
+const LAMP_HANDS := 2.1
 ## What is beside one, however close, is not what one looks at: it counts as no nearer than this.
 const LAMP_BESIDE := 0.9
 var _turned_down := 1.0
@@ -117,6 +118,9 @@ var _strain := 0.0
 var _tow: Variant = null
 ## The cold line whose grip is in your hands, or -1, and how far it had come when it last clicked.
 var grasp := -1
+## Since when, and whether it has gone anywhere: let go of at once it says that it wants holding.
+var _gripped := 0.0
+var _moved := false
 var _notch := 0
 ## The wheel being wound, or -1.
 var winding := -1
@@ -682,7 +686,7 @@ func _try_it() -> void:
 	if p.distance_to(hit.position) > REACH:
 		if (hit.collider as Node).has_meta("machine"): hud.tell("Too far to reach.")
 		return
-	arms.gesture("refuse", hit.position); air.at("clank%d" % randi_range(1, 3), hit.position, 0.16, 0.6, 6.0)
+	arms.gesture("refuse", hit.position); air.at("clank%d" % randi_range(1, 3), hit.position, 0.16, 0.6, 6.0); var why := MillMap.shut(hit.position); if why != "": hud.tell(why)
 
 
 ## Is it at something that could be picked up that one looks, only from too far off?
@@ -879,6 +883,8 @@ func use() -> void:
 			return
 		if carrying < 0 and look.plug.is_empty():
 			for n in sim.tray(): if sim.items[n].kind == "CableCoil": _bring(n); _uncoil(); return
+			var near := _coil_by(); if near >= 0: grab(near); if carrying == near: _latched = true; set_meta("had", true); _uncoil()
+			if near >= 0: return
 			hud.tell("You have no cable. Coils are lying about, and the printer makes more."); return
 	if carrying >= 0 and yard.fix(): return
 	if carrying >= 0 and sim.items[carrying].kind == MillParasol.FOIL: parasol.shades = not parasol.shades; air.at("servo", camera.position, 0.25, 1.7); return
@@ -937,13 +943,15 @@ func _switched(id: String) -> bool: return id in ["pilot", "dray", "wheels", "st
 ## Take hold of a cold line's grip. While it is held, the keys that walk push it and pull it.
 func _take_grip(k: int) -> void:
 	var no := sim.slide(k, 0.0); if no != "": hud.tell(no, "warn"); arms.gesture("refuse"); return
-	grasp = k; _notch = roundi(sim.valves[k] * 4.0); air.at("grab", view.windows.bar_at(k), 0.4, 0.8)
+	grasp = k; _gripped = _clock; _moved = false; _notch = roundi(sim.valves[k] * 4.0); air.at("grab", view.windows.bar_at(k), 0.4, 0.8)
 
 
 func _slide(dt: float) -> void:
 	var c := settings.controls; var go := float(c.down("back")) - float(c.down("forward"))
-	if not (c.down("hands") or c.down("use")) or not hud.list.is_empty() or view.windows.bar_at(grasp).distance_to(camera.position) > REACH + 0.5: grasp = -1; return
-	if go != 0.0: sim.slide(grasp, go * SLIDES * dt)
+	if not (c.down("hands") or c.down("use")) or not hud.list.is_empty() or view.windows.bar_at(grasp).distance_to(camera.position) > REACH + 0.5:
+		if not _moved and _clock - _gripped < 0.5: hud.tell("It has to be held, and then pulled or pushed.")
+		grasp = -1; return
+	if go != 0.0: _moved = true; sim.slide(grasp, go * SLIDES * dt)
 	var n := roundi(sim.valves[grasp] * 4.0); if n != _notch: _notch = n; air.at("click", view.windows.bar_at(grasp), 0.14, 0.45, 5.0)
 
 
@@ -980,6 +988,17 @@ func set_out(k: int) -> void:
 
 
 ## A coil brought to a socket: one end goes in, the other is in your hand.
+## A coil lying within a step, for whoever would plug in and has none on the back.
+const BY_ONE := 1.9
+func _coil_by() -> int:
+	var best := -1; var far := BY_ONE
+	for id: int in things:
+		if sim.items[id].kind != "CableCoil" or sim.items[id].where != "world" or not (things[id] as MillItem).visible or (net != null and net.taken(id)) or hauler.has(id): continue
+		var d := (things[id] as MillItem).position.distance_to(body.position); if d < far: far = d; best = id
+	return best
+func _has_cable() -> bool: return _coil_by() >= 0 or sim.tray().any(func(n: int) -> bool: return sim.items[n].kind == "CableCoil")
+
+
 func _uncoil() -> void:
 	if follows(): net.ask("uncoil", [carrying, look.machine, look.port]); return
 	var id := carrying; var where := look; let_go(); var c := sim.uncoil(id)
@@ -1326,6 +1345,7 @@ func _bite(hit: Dictionary, dt: float) -> void:
 
 func _part(w: String, k: int) -> void:
 	var at := view.cut_away(w, k); var id := sim.add(MillMap.CAR[k][0], at.origin); sim.items[id].turn = at.basis.get_rotation_quaternion(); _embody(id); var t: MillItem = things[id]; t.linear_velocity = Vector3(randf_range(-0.6, 0.6), 0.6, randf_range(-0.6, 0.6)); air.at("strike", at.origin, 0.9, 0.8, 16.0); air.at("clank%d" % randi_range(1, 3), at.origin, 0.6, 0.7, 20.0); air.tremor = maxf(air.tremor, 0.2)
+	if MillMap.CLAMPS.has(k) and view.cars[w][MillMap.CLAMPS[k]] != null: _part(w, MillMap.CLAMPS[k])
 
 
 ## What falls out of a thing cut up. It lies for a moment, and then the magnets in the droid's back have it.
@@ -1457,7 +1477,7 @@ static func eased(fars: Array[float]) -> float:
 
 func _ahead() -> Array[float]:
 	var fars: Array[float] = []; var p := lamp.global_position; var b := lamp.global_basis.orthonormalized(); var space := get_world_3d().direct_space_state
-	for aside: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+	for aside: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2.LEFT * LAMP_HANDS, Vector2.RIGHT * LAMP_HANDS]:
 		var ask := PhysicsRayQueryParameters3D.create(p, p + b * Vector3(aside.x * LAMP_ASIDE, aside.y * LAMP_ASIDE, -1.0).normalized() * LAMP_NEAR, 1 | 4 | MillSolid.SEEN); ask.exclude = [body.get_rid()]
 		var hit := space.intersect_ray(ask); fars.append(LAMP_NEAR if hit.is_empty() else p.distance_to(hit.position))
 	return fars
@@ -1673,8 +1693,7 @@ func _offer() -> void:
 		if hud.sight.has("rock"): can.append(["hop", "Go"])
 		can.append(["use", "Leave"])
 	elif not holding.is_empty():
-		if what == "port" and look.plug.is_empty(): can.append(["use", "Plug"])
-		can.append(["hands", "Drop"]); can.append(["stow", "Wind"])
+		can.append(["hands", "Plug" if what == "port" and look.plug.is_empty() else "Drop"]); can.append(["stow", "Wind"])
 	elif _tow != null:
 		if id not in ["", "ring", "phases"] and _spare(id) >= 0: can.append(["use", "Fit"])
 		can.append(["hands", "Drop"])
@@ -1711,7 +1730,9 @@ func _offer() -> void:
 	elif what == "wrist": can.append(["use", "Let go" if sim.parasol.nurse.what == MillNurse.HOLDS else "Wrist"])
 	elif what == "link": can.append(["use", "Join" if sim.fire.out[look.link] else "Bypass"])
 	elif what == "plug": can.append(["hands", "Take"])
-	elif what == "port": can.append(["use", "Plug"] if look.plug.is_empty() else ["hands", "Unplug"])
+	elif what == "port" and not look.plug.is_empty(): can.append(["hands", "Unplug"])
+	elif what == "port":
+		if _has_cable(): can.append(["use", "Plug"])
 	elif what == "piece":
 		if look.wreck == MillSleds.RUNS and run.rides(): can.append(["hands", "Drag"])
 		can.append(["cut", "Cut"])

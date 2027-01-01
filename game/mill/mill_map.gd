@@ -181,7 +181,7 @@ const LYING: Array = [
 	["JunkRack", Vector3(-14.2, 8.75, 5.3), 12.0], ["JunkPanel", Vector3(-13.6, 8.5, 4.6), 70.0], ["JunkBeam", Vector3(-13.9, 8.3, 4.2), 8.0], ["JunkChair", Vector3(-14.8, 8.6, 4.5), 150.0], ["JunkCase", Vector3(-13.3, 8.3, 5.1), 30.0],
 	["Canister", Vector3(-16.6, 8.4, 2.4), 0.0], ["JunkBox", Vector3(-3.2, 8.3, 2.0), 20.0], ["JunkFan", Vector3(3.0, 8.5, 2.2), 40.0], ["CableCoil", Vector3(-10.3, 8.1, 1.7), 0.0],
 	# The floor by the pilot and the grinder.
-	["Canister", Vector3(-7.6, 0.4, 20.2), 0.0], ["CableCoil", Vector3(-7.4, 0.15, 15.6), 0.0], ["CableCoil", Vector3(-11.0, 0.15, 30.6), 0.0], ["JunkCoil", Vector3(-9.2, 0.4, 22.6), 60.0], ["JunkMotor", Vector3(-10.0, 0.4, 24.2), 25.0], ["JunkDrum", Vector3(-17.0, 0.6, 12.4), 0.0], ["JunkDrum", Vector3(-16.7, 0.6, 13.4), 40.0], ["Crate", Vector3(-12.6, 0.02, 21.4), 12.0],
+	["Canister", Vector3(-7.6, 0.4, 20.2), 0.0], ["CableCoil", Vector3(-7.4, 0.15, 15.6), 0.0], ["CableCoil", Vector3(-15.9, 0.15, 33.0), 40.0], ["CableCoil", Vector3(8.75, 1.10, 1.28), 15.0], ["JunkCoil", Vector3(-9.2, 0.4, 22.6), 60.0], ["JunkMotor", Vector3(-10.0, 0.4, 24.2), 25.0], ["JunkDrum", Vector3(-17.0, 0.6, 12.4), 0.0], ["JunkDrum", Vector3(-16.7, 0.6, 13.4), 40.0], ["Crate", Vector3(-12.6, 0.02, 21.4), 12.0],
 	["JunkPipe", Vector3(-10.6, 0.4, 14.2), 100.0], ["JunkCase", Vector3(-8.8, 0.4, 12.6), 15.0], ["JunkBox", Vector3(-2.2, 0.4, 13.4), 200.0], ["JunkPanel", Vector3(1.2, 0.5, 15.4), 20.0], ["JunkFan", Vector3(6.2, 0.5, 13.8), 70.0], ["JunkChair", Vector3(9.4, 0.5, 17.2), 220.0],
 	["JunkBeam", Vector3(-9.6, 0.3, 34.0), 80.0], ["JunkRack", Vector3(-13.6, 0.8, 38.4), 190.0], ["JunkCoil", Vector3(-12.4, 0.4, 45.0), 10.0], ["Canister", Vector3(-9.0, 0.4, 47.6), 0.0], ["CableCoil", Vector3(-3.6, 0.15, 41.4), 0.0], ["CableCoil", Vector3(2.4, 0.15, 42.0), 0.0],
 	["JunkBox", Vector3(11.6, 0.4, 40.6), 130.0], ["JunkMotor", Vector3(12.4, 0.4, 38.2), 60.0], ["JunkPipe", Vector3(13.6, 0.4, 30.0), 10.0], ["JunkCase", Vector3(14.2, 0.4, 25.8), 50.0],
@@ -209,6 +209,8 @@ const WRECKS := {
 }
 ## Each sled's pieces: model, place, weight on the cutter in seconds.
 const CAR: Array = [["SledLeft", Vector3.ZERO, 1.6], ["SledRight", Vector3.ZERO, 1.6], ["SledCell", Vector3(-0.60, 0, 0), 1.2], ["SledCell", Vector3(0.60, 0, 0), 1.2], ["SledKeel", Vector3.ZERO, 1.6]]
+## Each lid clamps the cell under it: cut the lid and both are loose.
+const CLAMPS := {0: 2, 1: 3}
 ## Where a flask stands to be filled, beside the cold windows, and where the last load lay on the sled at the door.
 const FLASK_AT := Vector3(2.35, 0.0, 0.40)
 const LOADED: Array[Vector3] = [Vector3(0.0, 0.440, 93.32), Vector3(0.0, 0.440, 94.44)]
@@ -234,6 +236,23 @@ static func wreck() -> Dictionary:
 	var joins := [[0, 1, lies], [0, 2, on.call(-14.9)], [1, 3, back], [0, 4, tore], [0, 5, tore], [4, 6, Vector3(-16.6, 6.7, 48.7)], [5, 7, Vector3(-16.6, 6.7, 61.1)], [1, 8, front], [9, 10, drape], [0, 10, over], [10, 11, over], [1, 11, front.lerp(back, 0.42)]]
 	var pins: Array = MillSteel.weld(top, Vector3.UP) + MillSteel.weld(foot - Vector3(0, 0.3, 0), Vector3.UP) + MillSteel.weld(prop, Vector3.UP) + MillSteel.weld(stay, Vector3.UP) + MillSteel.weld(Vector3(-16.95, 7.72, 48.7), Vector3.UP) + MillSteel.weld(Vector3(-16.95, 7.72, 61.1), Vector3.UP)
 	pins.append({"at": WINCH, "holds": 16000.0, "to": "winch"}); pins.append({"at": Vector3(-16.9, 7.7, 51.2), "holds": 900.0, "to": "hull"}); return MillSteel.whole(parts, joins, pins)
+
+
+## Doors nobody is going to open, and what there is to say for it: the middle of each, how far it reaches, and the words.
+const SHUT: Array = [
+	[Vector3(-9.0, 9.1, 0.8), Vector3(0.8, 1.3, 0.8), "Shut from the crew's side. The way round is down the hall."],
+	[Vector3(9.0, 9.1, 0.8), Vector3(0.8, 1.3, 0.8), "Stuck fast. The frame has moved."],
+	[Vector3(-1.02, 1.1, 0.5), Vector3(0.7, 1.3, 0.6), "Bolted on the far side. The pipes behind it have no room for anyone now."],
+	[Vector3(-19.3, 1.1, 44.0), Vector3(1.3, 1.3, 0.9), "Locked. It opens from the other side."],
+	[Vector3(19.3, 1.1, 68.0), Vector3(1.3, 1.3, 0.9), "Locked. It opens from the other side."],
+	[Vector3(-19.3, 9.1, 60.0), Vector3(1.3, 1.3, 0.9), "Locked. It opens from the other side."],
+]
+
+
+## What a door says to whoever tries it at `p`, or nothing.
+static func shut(p: Vector3) -> String:
+	for d: Array in SHUT: var off := (p - (d[0] as Vector3)).abs(); if off.x < d[1].x and off.y < d[1].y and off.z < d[1].z: return d[2]
+	return ""
 
 
 ## Lengths lying about that nobody has a use for yet: shape, metres, place, yaw.
