@@ -75,8 +75,8 @@ func _ledge() -> void:
 
 ## It burns in the air too, and F does not empty the back for somebody who is a step too far off.
 func _torch() -> void:
-	await put(Vector3(0, 0.05, 60.0)); g.yaw = 0.0; g.pitch = 0.3; await idle(0.3); key(KEY_Q, true); await idle(0.8); check(g.arms.beam.visible and g.arms._idles, "the torch is lit with nothing in front of it"); check(g.arms.beam.global_basis.y.length() < 0.2, "a short flame"); key(KEY_Q, false); await idle(0.4); check(not g.arms.beam.visible, "and out")
-	var coil := near_item("CableCoil"); g.things[coil].position = Vector3(0, 0.3, 56.0); g.things[coil].linear_velocity = Vector3.ZERO; var fuse := g.sim.add("PartFuse", Vector3(0, 1, 60)); g._embody(fuse); check(g.ask("stow", [fuse]) == "", "a fuse on the back"); await idle(0.8)
+	await put(Vector3(0, 0.05, 61.5)); g.yaw = 0.0; g.pitch = 0.3; await idle(0.3); key(KEY_Q, true); await idle(0.8); check(g.arms.beam.visible and g.arms._idles, "the torch is lit with nothing in front of it"); check(g.arms.beam.global_basis.y.length() < 0.2, "a short flame"); key(KEY_Q, false); await idle(0.4); check(not g.arms.beam.visible, "and out")
+	var coil := near_item("CableCoil"); g.things[coil].position = Vector3(0, 0.3, 57.0); g.things[coil].linear_velocity = Vector3.ZERO; var fuse := g.sim.add("PartFuse", Vector3(0, 1, 60)); g._embody(fuse); check(g.ask("stow", [fuse]) == "", "a fuse on the back"); await idle(0.8)
 	await face(g.things[coil].to_global(g.things[coil].center_of_mass)); await idle(0.2); check(g.look.get("what", "") == "", "a coil out of reach: %s" % [g.look]); await tap(KEY_F); await idle(0.3); check(g.sim.tray() == [fuse] and g.carrying < 0, "F leaves the back as it is")
 
 
