@@ -218,11 +218,11 @@ func seen(dt: float) -> Basis:
 	_seen = Basis(_seen.get_rotation_quaternion().slerp(frame.get_rotation_quaternion(), 1.0 - exp(-dt * 13.0))); return _seen
 
 
-## Its head is carried level over whatever leans only a little: a lid lying askew is no reason to see the world askew. A wall is, and all of it.
-const LEVEL := 24.0
-const LEANS := 50.0
+## Its head is carried level over whatever leans only a little: a lid lying askew is no reason to see the world askew. A wall is, and all of it; and where nothing falls there is no level.
+const LEVEL := 16.0
+const LEANS := 36.0
 func levelled() -> Basis:
-	var off := rad_to_deg(_seen.y.angle_to(Vector3.UP)); if off > LEANS: return _seen
+	var off := rad_to_deg(_seen.y.angle_to(Vector3.UP)); if off > LEANS or pull < 0.05: return _seen
 	return Basis(Quaternion.IDENTITY.slerp(_seen.get_rotation_quaternion(), smoothstep(LEVEL, LEANS, off)))
 
 

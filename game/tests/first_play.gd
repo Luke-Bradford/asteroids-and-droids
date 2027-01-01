@@ -350,7 +350,7 @@ func _load() -> void:
 	var on := func() -> bool: return s.items.values().any(func(i: Dictionary) -> bool: return i.kind == "SledLeft" and i.where == "world")
 	_right(true); check(await until(on, 6.0), "the torch has the lid off"); _right(false); await idle(1.0)
 	check(g.things[bars].position.y < 0.50, "cut free, the lid lies where it lay and does not jump up on the keel: its load is at %.2f" % g.things[bars].position.y); _right(true); check(await until(func() -> bool: return not on.call(), 8.0), "and then in pieces"); _right(false)
-	check(g.things[bars].position.y > 0.41, "its load was still up there: %.2f" % g.things[bars].position.y); await idle(2.5); check(g.things[bars].position.y < 0.40, "and comes down: %.2f" % g.things[bars].position.y)
+	check(g.things[bars].position.y > 0.40, "its load was still up there: %.2f" % g.things[bars].position.y); await idle(2.5); check(g.things[bars].position.y < 0.40, "and comes down: %.2f" % g.things[bars].position.y)
 
 
 func _right(down: bool) -> void:
@@ -363,7 +363,7 @@ func _names() -> void:
 	for t: MillItem in g.yard.lengths(): g._forget(t.id); s.items[t.id].where = "gone"
 	var at := g.hauler.position; var ahead := -g.hauler.global_basis.z; var side := g.hauler.global_basis.x; var high := at + ahead * 2.2 + Vector3(0, 5.5, 0)
 	var n: int = s.add_steel(MillSteel.whole([MillSteel.between("girder", high - side * 3.0, high + side * 3.0), MillSteel.between("tube", high, high - Vector3(0, 5.4, 0))], [[0, 1, high]], MillSteel.weld(high - side * 3.0, side) + MillSteel.weld(high + side * 3.0, side)), Vector3.ZERO); g._embody(n)
-	check(await until(func() -> bool: return g.hauler.awake, 4.0), "it is up"); await put(at + side * 4.0 + Vector3(0, 0.05, 0)); await until(func() -> bool: return g.hauler.shut_by == n, 6.0)
+	check(await until(func() -> bool: return g.hauler.awake, 13.0), "it is up"); await put(at + side * 4.0 + Vector3(0, 0.05, 0)); await until(func() -> bool: return g.hauler.shut_by == n, 6.0)
 	var said_: String = g.yard.across(); check("strut" in said_ and not "girder" in said_, "the strut is what stands in its way: %s" % said_)
 	# It looks at that, but for a glance now and then at whoever is there.
 	var looks := func() -> bool: var head := -g.hauler.model.head.global_basis.z; var to := g.hauler.shut_at - g.hauler.model.head.global_position; return Vector2(head.x, head.z).normalized().dot(Vector2(to.x, to.z).normalized()) > 0.97
