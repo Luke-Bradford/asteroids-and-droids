@@ -703,7 +703,8 @@ func _try_it() -> void:
 	if p.distance_to(hit.position) > REACH:
 		if (hit.collider as Node).has_meta("machine"): hud.tell("Too far to reach.")
 		return
-	var says := MillMap.shut(hit.position); arms.gesture("refuse", hit.position)
+	var says := cabin.says(hit.position); if says.is_empty(): says = MillMap.shut(hit.position)
+	arms.gesture("refuse", hit.position)
 	if says.is_empty() or says[1] == "": air.at("clank%d" % randi_range(1, 3), hit.position, 0.16, 0.6, 6.0)
 	else: air.at(says[1], hit.position, 0.5, 1.0, 8.0)
 	if not says.is_empty(): hud.tell(says[0])
@@ -801,9 +802,9 @@ func _see_what() -> Dictionary:
 				var s: float = off.call(e[1], e[2])
 				if s < score: score = s; best = {"what": e[0], "where": e[1]}
 		if p.y > 7.0 and p.x > 13.0 and p.z < 46.0:
-			for e: Array in cabin.offers():
+			for e: Array in cabin.offers(p, d):
 				var s: float = off.call(e[1], e[2])
-				if s < score: score = s; best = {"what": "cab", "door": e[3], "where": e[1]}
+				if s < score: score = s; best = {"what": e[0], "door": e[3], "where": e[1]}
 		if panes.more():
 			var s: float = off.call(MillPanes.at(), 0.55)
 			if s < score: score = s; best = {"what": "pane", "where": MillPanes.at()}
@@ -885,7 +886,8 @@ func use() -> void:
 		"stall": dream.lie(look.stall); return
 		"bed": _pick(); return
 		"pane": panes.next(); return
-		"cab": arms.gesture("use", look.where); ask("cab", [look.door]); return
+		"cab": arms.gesture("use", look.where); ask("cab", [look.door]); cabin.tried(look.door); return
+		"log": arms.gesture("use", look.where); cabin.turn(); return
 		"link": var no := ask("link", [look.link]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
 		"rock": _line_does("reel_fast", [look.where]); return
 		"tap": var no := ask("tap", [look.tap]); arms.gesture("refuse" if no != "" else "use", look.where); if no != "": hud.tell(no, "warn")
@@ -1758,7 +1760,8 @@ func _offer() -> void:
 		else: can.append(["hands", "Take"] if sim.reel.is_home() else ["use", "Call in"])
 	elif what == "foot": can.append(["hands", "Take"])
 	elif what == "bed": can.append(["use", "Pick"])
-	elif what == "cab": can.append(["use", "Shut" if sim.flags.has(MillCabin.DOORS[look.door]) else "Open"])
+	elif what == "cab": can.append(["use", cabin.word(look.door)])
+	elif what == "log": can.append(["use", "Turn"])
 	elif what == "stall": can.append(["use", "Sit" if look.stall >= MillSleep.SITS else "Rest"])
 	elif what == "pane": can.append(["use", "Next"])
 	elif what == "hook": can.append(["use", "Unhook" if sim.pot.hooked else "Hook"])

@@ -293,10 +293,11 @@ func dig(got: Array, at: Vector3) -> Array[int]:
 	return made
 
 
-## Somebody has hold of one of the cabin's doors: shut if it is open, open if it is shut.
+## Somebody has hold of one of the cabin's doors: shut if it is open, open if it is shut. Or of the lamp over its log, which with no current can
+## be switched on, but not be seen to be.
 func cab(k: int) -> String:
-	if k < 0 or k >= MillCabin.DOORS.size(): return "There is no such door."
-	var f := MillCabin.DOORS[k]; if flags.has(f): flags.erase(f)
+	if k < 0 or k >= MillCabin.HELD.size(): return "There is no such door."
+	var f := MillCabin.HELD[k]; if flags.has(f) and (f != MillCabin.LAMP or live("hall")): flags.erase(f)
 	else: flags[f] = true
 	return ""
 

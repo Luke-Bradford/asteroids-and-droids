@@ -96,14 +96,14 @@ func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * (REST if powered else REST_DARK); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
-	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks", "over"]: dress(Fitted.new(n, n))
+	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks", "over", "watch"]: dress(Fitted.new(n, n))
 	plain["MillBase"] = pieces["SeatPlain"]
 	for n: String in pieces: if n.begins_with("Mound") or n.begins_with("Spill") or n.begins_with("Drift"): plain[n] = _felt(pieces[n])
 	_caught()
 	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
 	hand_over(); _lift(MillMap.BOOT, "Lean", AABB(BOOT - Vector3(0.24, 0.02, 0.24), Vector3(0.48, 0.44, 0.48)), ["cloth", "rubber", "steel", "shadow"])
 	pieces[MillCabin.BOOT] = pieces[MillMap.BOOT]; dressed[MillCabin.BOOT] = dressed[MillMap.BOOT]; (dressed["Lean"] as Fitted).also(MillCabin.BOOT, "Lean"); _lift(MillCabin.BREATHER, "LandingPort", AABB(SET - Vector3(0.19, 0.28, -0.014), Vector3(0.38, 0.66, 0.34)), ["skin_white", "strap", "steel", "rubber", "screen_dead", "alu"], 0.4, false)
-	_rail_stops()
+	_rail_stops(); pieces["Cabin"] = Lifted.cleared(pieces["Cabin"], CAB_ROOM, ["glass"])
 	for k in 2:
 		var s := -1.0 if k == 0 else 1.0; var foot := Vector3(s * 3.0, CAB_LOW, CAB_FROM); var two := Lifted.door(pieces["Cabin"], AABB(Vector3(minf(s * 2.72, s * 3.30), CAB_LOW, CAB_FROM), Vector3(0.58, MillCabin.TALL, MillCabin.WIDE)), foot)
 		pieces["Cabin"] = two[0]; pieces[CAB_DOORS[k]] = two[1]; (dressed["Cabin"] as Fitted).also(CAB_DOORS[k], "Cabin"); dressed[CAB_DOORS[k]] = dressed["Cabin"]
@@ -143,6 +143,10 @@ const SET := Vector3(0.40, 9.42, -0.211)
 const CAB_DOORS: Array[String] = ["CabinDoorNear", "CabinDoorFar"]
 const CAB_LOW := 0.19
 const CAB_FROM := 0.27
+## What stands on its floor, and is not to be lit through that by the lamps under the walk.
+const OVER := 1 << 6
+## All there is between its walls. What mill_hall.py drew there, and its glass, is made anew by tools/blender/watch.py.
+const CAB_ROOM := AABB(Vector3(-2.86, 0.12, 0.03), Vector3(5.72, 2.50, 3.24))
 ## Something drawn as part of a piece that is to be a thing of its own.
 ## The walk's rail stops at either end of the cabin: the two lengths of walk it hangs over, without the rail that would run through it.
 func _rail_stops() -> void:
@@ -242,7 +246,13 @@ func _machines() -> void:
 	group = "m_intake"; put("RingHold", Vector3(HOLD.x, 0, HOLD.z), -90); put("RingBreak", Vector3(BREAK.x, 0, BREAK.z), -90); for n: String in CAUGHT: MillSolid.like(put("In" + n, Vector3(CAUGHT[n].x, 0, MillGround.MOUTH), -90))
 	put("Trunk", Vector3(19.9, 0, MillGround.MOUTH), -90); group = ""
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
-	group = "cabin"; put("Cabin", Vector3(18.4, LEVEL, 38), -90)
+	group = "cabin"; put("Cabin", MillCabin.AT, -90); group = ""; for n: String in ["WatchDesk", "WatchWall", "WatchSeat", "WatchPanes"]: put(n, MillCabin.AT, -90).layers = OVER
+	# Over the log a lamp of its own, and what its light does once the page has thrown it back.
+	group = MillCabin.LAMP; put("WatchLamp", MillCabin.AT, -90).layers = OVER
+	if powered:
+		var l := SpotLight3D.new(); l.position = MillCabin.room() * (MillCabin.LAMP_AT - Vector3(0, 0.02, 0)); l.light_color = Color(1.0, 0.86, 0.66); l.light_energy = 0.24; l.spot_range = 1.9; l.spot_angle = 58.0; l.spot_attenuation = 0.8; l.spot_angle_attenuation = 0.9; l.light_specular = 0.0; l.shadow_blur = Hall.SOFT; l.shadow_enabled = true; l.light_volumetric_fog_energy = 0.0; hang(l); l.look_at(MillCabin.room() * MillCabin.BOOK.origin, Vector3.RIGHT)
+		_small(MillCabin.room() * (MillCabin.BOOK.origin + Vector3(0, 0.80, -0.45)), Color(1.0, 0.82, 0.60), 0.55, 3.6); (get_child(-1) as OmniLight3D).light_specular = 0.0
+	group = ""
 	# One lamp in the lintel of each bay does the work and throws the shadows; the rest is a glimmer to read by.
 	for id: String in MillMap.BAYS + ["printer"]:
 		group = "m_" + id; var eats := id != "printer"
@@ -327,7 +337,7 @@ func _lights() -> void:
 		group = "walks"
 		for s: float in [-1.0, 1.0]:
 			put("WalkLamp", Vector3(s * 17.7, LEVEL - 0.162, z + 1.0), -90 * s)
-			if powered: _small(Vector3(s * 17.6, LEVEL - 0.42, z + 1.0), Color(1.0, 0.86, 0.68), 7.0, 12.0)
+			if powered: _small(Vector3(s * 17.6, LEVEL - 0.42, z + 1.0), Color(1.0, 0.86, 0.68), 7.0, 12.0); (get_child(-1) as Light3D).light_cull_mask = ~OVER
 	# One more where the supply fan is started, or its switches would stand in the dark between two of those.
 	group = "walks"; put("WalkLamp", Vector3(-17.7, LEVEL - 0.162, 69.6), 90)
 	if powered: _small(Vector3(-17.6, LEVEL - 0.42, 69.6), Color(1.0, 0.86, 0.68), 7.0, 12.0)

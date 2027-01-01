@@ -1,6 +1,6 @@
 extends "res://tests/mill_play.gd"
 ## What two people who had never seen the game stumbled over in their first hour, played with real keys.
-## AAD_SANDBOX=1 PART=plug|ledge|torch|pieces|boot|cabin|words|body godot --path game -s tests/first_play.gd
+## AAD_SANDBOX=1 PART=plug|ledge|torch|pieces|boot|cabin|words|body|watch godot --path game -s tests/first_play.gd
 
 func _initialize() -> void:
 	OS.add_logger(_errors); root.size = Vector2i(960, 540); root.title = "CURRENT GAME, being tested on low graphics"; await process_frame; g = (load("res://mill/mill.tscn") as PackedScene).instantiate(); root.add_child(g); current_scene = g
@@ -23,6 +23,7 @@ func _initialize() -> void:
 	if part in ["", "load"]: await _load()
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
+	if part in ["", "watch"]: await _nine_days()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -285,3 +286,28 @@ func _told() -> void:
 	check(s.lock.wound < 0.0 and has.call("inner door"), "the wheel that shuts one door before it opens the other says so: wound to %.2f" % s.lock.wound)
 	s.flags.open = true; s.flags.commons = true; _lit(); await idle(0.4); join("pilot", "bearings"); await idle(0.6); await put(Vector3(8.4, 0.05, 110.9)); await face(MillMap.place("bearings", Vector3(0.18, 1.02, 0.25))); await idle(0.3); await tap(KEY_E); await idle(0.9)
 	check(s.on.bearings and s.working("bearings") and not s.wheels.floats(s) and has.call("never stop"), "a feed that may stop, and why that will not do: %s" % [g.hud.lines.map(func(l: Dictionary) -> String: return l.text)])
+
+
+## Where somebody sat in the cabin for nine days: the log, the lamp over it, the board, the screens and the doors all answer a hand.
+func _nine_days() -> void:
+	print("-- the watch"); var s := g.sim; var at := Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(18.4, 8.0, 38.0)); var words := func() -> Array: return g.hud.lines.map(func(l: Dictionary) -> String: return l.text)
+	# A door is taken hold of wherever on it one looks, shut or standing open, from either side.
+	for k in 2:
+		for spot: Vector3 in [Vector3(0, 0.55, 0.35), Vector3(0, 1.60, 0.70), Vector3(0, 1.20, 1.10)]:
+			for from: float in ([33.9, 36.0] if k == 0 else [42.1, 40.0]): await put(Vector3(17.4, 8.25, from)); await face(MillCabin.hinge(k) * spot); await idle(0.1); check(said("Open") and g.look.get("door", -1) == k, "door %d, at %s from %.1f: %s %s" % [k, spot, from, g.look, _words()])
+		await put(Vector3(17.4, 8.25, 33.9 if k == 0 else 42.1)); await face(MillCabin.hinge(k) * Vector3(0, 1.60, 0.70)); await idle(0.1); await tap(KEY_E); await idle(1.5); check(s.flags.has(MillCabin.DOORS[k]), "door %d opens, looked at in its middle" % k)
+		await put(Vector3(16.9, 8.05, 33.5 if k == 0 else 42.5)); await face((g.cabin._leaves[k] as Node3D).global_transform * Vector3(0, 1.3, 0.6)); await idle(0.2); check(said("Shut"), "and standing open it is held by any of it: %s" % [_words()])
+	# The way through stays open, and the desk is there to be walked into.
+	await put(Vector3(17.5, 8.25, 35.3)); g.yaw = PI; g.pitch = 0.0; key(KEY_W, true); check(await until(func() -> bool: return g.body.position.z > 41.0, 4.0), "nothing stands in the way from door to door: %s" % g.body.position); key(KEY_W, false)
+	await put(Vector3(16.6, 8.2, 37.2)); g.yaw = PI / 2; await idle(0.2); key(KEY_W, true); await idle(1.0); key(KEY_W, false); check(g.body.position.x > 16.0 and g.body.position.x < 16.5, "one stands up against the desk: %s" % g.body.position)
+	# The log turns its leaf, and turns it back.
+	await put(Vector3(16.15, 8.2, 38.2)); await face(at * Vector3(0.24, 0.998, 2.742)); await idle(0.3); _still("watch-log"); check(g.look.get("what", "") == "log" and said("Turn"), "the log: %s %s" % [g.look, _words()])
+	await tap(KEY_E); await idle(1.0); _still("watch-turned"); check(g.cabin.get("turned") == 1.0, "a leaf is turned: %s" % g.cabin.get("turned")); check(heard("Nine days, one hand"), "and something is said of it: %s" % [words.call()]); await tap(KEY_E); await idle(1.0); check(g.cabin.get("turned") == 0.0, "and turned back")
+	# With no current the lamp over it and the screens are dead, and say so. With it they are not.
+	await face(at * Vector3(0.24, 1.50, 3.0)); await idle(0.2); check(said("Light"), "the lamp: %s %s" % [g.look, _words()]); await tap(KEY_E); await idle(0.3); check(heard("No current"), "it says why not: %s" % [words.call()])
+	await put(Vector3(16.3, 8.2, 36.8)); await face(at * Vector3(-1.56, 1.01, 3.06)); await idle(0.2); await tap(KEY_E); await idle(0.3); check(heard("Dark glass"), "the screens: %s" % [words.call()])
+	_lit(); await idle(2.5); var see: Array = g.cabin.find_children("*", "Label3D", true, false).filter(func(l: Label3D) -> bool: return l.is_visible_in_tree()); check(see.size() == 2 and see.any(func(l: Label3D) -> bool: return "TURNS" in l.text) and see.any(func(l: Label3D) -> bool: return "MJ" in l.text), "both tell of the works: %s" % [see.map(func(l: Label3D) -> String: return l.text)]); await face(at * Vector3(-1.56, 1.01, 3.06)); await idle(0.3); _still("watch-screens")
+	check(g.view.hall._of("cab_lamp").on, "the lamp burns, for it was switched on"); await put(Vector3(16.15, 8.2, 38.2)); await face(at * Vector3(0.24, 1.50, 3.0)); await until(func() -> bool: return g.hud.title == "", 8.0); await idle(0.3); check(said("Out"), "and can be put out: %s %s" % [g.look, _words()]); await tap(KEY_E); await idle(0.3); check(not g.view.hall._of("cab_lamp").on, "out")
+	# What is on the board, and the rest.
+	for e: Array in [[Vector3(16.9, 8.2, 36.4), Vector3(-1.535, 1.75, 0.1), "Forty-one names"], [Vector3(16.9, 8.2, 35.6), Vector3(-2.50, 1.87, 0.1), "nine times"], [Vector3(16.9, 8.2, 36.0), Vector3(-2.12, 1.56, 0.1), "underlined"], [Vector3(16.9, 8.2, 36.0), Vector3(-2.085, 1.95, 0.1), "nothing ever comes"], [Vector3(16.9, 8.2, 36.9), Vector3(-1.035, 1.89, 0.1), "waving"], [Vector3(16.9, 8.2, 36.9), Vector3(-1.06, 1.10, 0.33), "Nine tins"], [Vector3(16.3, 8.2, 39.9), Vector3(1.70, 1.02, 3.06), "only ever asked"], [Vector3(16.1, 8.2, 37.5), Vector3(-0.483, 1.98, 3.29), "held up to the glass"], [Vector3(17.6, 8.2, 39.3), Vector3(1.47, 1.0, 1.59), "slept"]]:
+		await put(e[0]); await face(at * (e[1] as Vector3)); await idle(0.2); await tap(KEY_E); await idle(0.2); check(heard(e[2]), "%s: %s, looking at %s" % [e[2], words.call(), g.look])

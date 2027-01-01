@@ -94,12 +94,14 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	for z: float in [43.0, 67.0]: box(on, Vector3(34, 0.2, 1.7), Vector3(0, MillHall.LEVEL + 3.3, z + 0.8))
 	# The cabin: a floor a step up, with a slope to either door, and under it the beams it hangs on. Its walls are solid to their own shape.
 	box(on, Vector3(3.5, 0.17, 6.4), Vector3(16.7, 8.085, 38)); box(on, Vector3(3.0, 1.9, 6.0), Vector3(15.9, 6.95, 38)); for s: float in [-1.0, 1.0]: box(on, Vector3(1.6, 0.06, 0.62), Vector3(17.43, 8.055, 38 + s * 3.42), Vector3(s * 0.28, 0, 0))
+	# In it the desk, flat and then up to the glass; the lockers; and the chair, turned half away, with its back let down.
+	for e: Array in MillCabin.STANDS: var t: Transform3D = MillCabin.room() * (e[1] as Transform3D); box(on, e[0], t.origin, t.basis.get_euler())
 	# The mills.
 	for z in MillHall.MILLS:
 		# The drum, and the rim of its cold end. Solid right through, for things are swung against them.
 		for r: Array in [[0.0, 5.7, 11.4], [-5.65, 6.04, 2.0]]: var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X + r[0], MillHall.DRUM_UP, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = r[1]; s.height = r[2]; (c.get_child(0) as CollisionShape3D).shape = s
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["MillBase", "Stator", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Cabin"]:
+		for name: String in ["MillBase", "Stator", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Cabin", "WatchPanes"]:
 			if m.mesh == hall.pieces[name]: like(m)
 	# The crew's side.
 	var z := crew.position.z
