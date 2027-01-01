@@ -21,6 +21,7 @@ func _initialize() -> void:
 	if part in ["", "living"]: await _living()
 	if part in ["", "outside"]: await _outside()
 	if part in ["", "load"]: await _load()
+	if part in ["", "lids"]: await _lids()
 	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
@@ -263,6 +264,21 @@ func _calls_from(seconds: float) -> Array[Vector3]:
 		if not on.is_empty() and not was: out.append(on[0].position)
 		was = not on.is_empty()
 	return out
+
+
+## A lid hooks over the keel by its two skirts. Whoever has cut it free can pull it off, and get at what is under it.
+func _lids() -> void:
+	print("-- the lids of the sled by the mill"); await put(Vector3(-0.8, 0.05, 23.2)); await idle(0.5)
+	for k: int in [0, 1, 2, 3]: await _cut_piece("car1", k)
+	check(g.view.cars.car1[4] != null, "the keel is whole"); await idle(1.5)
+	for what: String in ["SledLeft", "SledRight"]:
+		var id := near_item(what); var x: float = g.things[id].position.x + (-0.9 if what == "SledLeft" else 0.5)
+		await put(Vector3(x, 0.05, 23.2)); await face(Vector3(x, 0.38, 24.7)); await idle(0.3); await click(); await idle(0.4); var was: Vector3 = g.things[id].position
+		check(g.carrying == id, "the lid is in hand"); key(KEY_S, true); await idle(1.6); key(KEY_S, false); check(g.carrying == id and was.distance_to(g.things[id].position) > 1.0, "and comes off: %.2f m" % was.distance_to(g.things[id].position))
+		if g.carrying >= 0: await click()
+		await steer(g.body.position + Vector3(2.4 if what == "SledRight" else -2.4, 0, 0), 0.4, 3.0)
+	await put(Vector3(-0.8, 0.05, 23.2)); await _cut_piece("car1", 4); check(g.sim.clear("car1"), "so the keel can be cut too"); await idle(1.0)
+	check(not g.things.values().any(func(t: MillItem) -> bool: return not t._hooked.is_empty()), "what is let go of lies on the rest again")
 
 
 ## What lay on a lid that the torch burns through comes down, and does not hang asleep where the lid was.

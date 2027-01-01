@@ -69,6 +69,22 @@ func stand(at: Transform3D, seen := true) -> void: freeze = true; transform = at
 func loose() -> void: freeze = false; visible = true; collision_layer = 2; sleeping = false
 
 
+## The parts of a sled hook over one another: a lid hangs over the keel by its skirts, and a tray stands between its bars. Whoever pulls
+## at one prises it off, so while it is in hand it takes no notice of the others.
+const HOOKS := "Sled"
+var _hooked: Array[PhysicsBody3D] = []
+func prise(game: MillGame) -> void:
+	if not kind.begins_with(HOOKS): return
+	settle()
+	for w: String in game.view.cars: for b: StaticBody3D in game.view.cars[w]: if b != null and b.global_position.distance_to(global_position) < size * 2.0: _hooked.append(b)
+	for t: MillItem in game.things.values(): if t != self and t.kind.begins_with(HOOKS) and t.global_position.distance_to(global_position) < size * 2.0: _hooked.append(t)
+	for b in _hooked: add_collision_exception_with(b)
+func settle() -> void:
+	# What it came off may have been cut away or ground up meanwhile.
+	for b: Variant in _hooked: if is_instance_valid(b): remove_collision_exception_with(b)
+	_hooked.clear()
+
+
 ## What is new knows of no space it is in for a tick or two, and would be pulled down by the whole world's weight. Out there that is a push.
 var _new := 0
 func afloat() -> void: _new = 3; gravity_scale = 0.0

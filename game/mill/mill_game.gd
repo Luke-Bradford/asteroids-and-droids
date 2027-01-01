@@ -568,7 +568,7 @@ func in_hand(id: int) -> void:
 	if sim.heavy(id) and not _unweighed(t): _tow = t.center_of_mass
 	if t.kind == "Cores": hud.tell(MillPick.reads(sim.items[id].of))
 	elif not _known.has(t.kind) and MillMap.tells(t.kind): _known[t.kind] = true; hud.tell("%s. %s." % [MillMap.ITEMS[t.kind][0], MillMap.ITEMS[t.kind][4]])
-	remove_meta("had"); carrying = id; _latched = false; _far = 0.0; _strain = 0.0; t.loose(); t.carried = true; t.gravity_scale = 0.0; t.add_collision_exception_with(body); _grip = stance().inverse() * t.basis; air.at("grab", t.global_position, 0.5, 1.1)
+	remove_meta("had"); carrying = id; _latched = false; _far = 0.0; _strain = 0.0; t.loose(); t.carried = true; t.gravity_scale = 0.0; t.add_collision_exception_with(body); t.prise(self); _grip = stance().inverse() * t.basis; air.at("grab", t.global_position, 0.5, 1.1)
 
 
 func climbing() -> bool: return climb.visible
@@ -589,13 +589,14 @@ func _haul(id: int) -> void:
 	if follows(): net.took(id)
 	if _unweighed(things[id]): in_hand(id); return
 	var t: MillItem = things[id]; var p := camera.position; var ask := PhysicsRayQueryParameters3D.create(p, p - camera.basis.z * (REACH + 0.6), 2); var hit := get_world_3d().direct_space_state.intersect_ray(ask); var where: Vector3 = hit.position if hit.get("collider") == t else t.to_global(t.center_of_mass)
-	remove_meta("had"); carrying = id; _latched = false; _strain = 0.0; t.loose(); t.carried = true; t.add_collision_exception_with(body); t.physics_material_override.friction = 0.45; _tow = t.to_local(where); air.at("grab", where, 0.7, 0.7)
+	remove_meta("had"); carrying = id; _latched = false; _strain = 0.0; t.loose(); t.carried = true; t.add_collision_exception_with(body); t.prise(self); t.physics_material_override.friction = 0.45; _tow = t.to_local(where); air.at("grab", where, 0.7, 0.7)
 
 
 ## What was just let go of may be touched again once it is clear of the droid. It may also have
 ## gone into the grinder by then.
 func _part_from(id: int) -> void:
-	var t: MillItem = things.get(id); if t != null and carrying != id: t.remove_collision_exception_with(body)
+	var t: MillItem = things.get(id); if t == null or carrying == id: return
+	t.remove_collision_exception_with(body); if not t.carried: t.settle()
 
 
 ## Let go, with so much of a throw, if any.

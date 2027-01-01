@@ -268,7 +268,7 @@ func _before() -> Vector3: var e := mate.eye(); return e.origin - e.basis.z * 0.
 
 
 func _takes(id: int) -> void:
-	var t: MillItem = game.things[id]; hands.item = id; t.add_collision_exception_with(mate.body)
+	var t: MillItem = game.things[id]; hands.item = id; t.add_collision_exception_with(mate.body); t.prise(game)
 	if game.carrying == id: return
 	t.loose(); t.carried = true; t.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC; t.freeze = true
 func _gives(id: int) -> void:
@@ -276,7 +276,9 @@ func _gives(id: int) -> void:
 	if game.things.has(id) and game.carrying != id: var t: MillItem = game.things[id]; t.carried = false; t.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 
 
-func _part_from(id: int) -> void: if hands.item != id and game.things.has(id): (game.things[id] as MillItem).remove_collision_exception_with(mate.body)
+func _part_from(id: int) -> void:
+	if hands.item == id or not game.things.has(id): return
+	var t: MillItem = game.things[id]; t.remove_collision_exception_with(mate.body); if not t.carried: t.settle()
 
 
 func _put_down(at: Transform3D, going: Vector3) -> void:
