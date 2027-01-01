@@ -5,7 +5,7 @@ extends Node3D
 ## What is too big for the bed it carries there in its arms. It keeps to the aisles and waits for anyone standing in them.
 
 ## Steel fixed across its way.
-signal barred(by: int)
+signal barred
 
 const NODES: Array[Vector3] = [Vector3(-9.6, 0, 13.6), Vector3(-9.6, 0, 21.0), Vector3(-10.4, 0, 28.0), Vector3(-10.4, 0, 76.0), Vector3(-9.6, 0, 30.0), Vector3(-10.4, 0, 38.0), Vector3(-10.2, 0, 50.0), Vector3(-9.8, 0, 60.0), Vector3(-9.8, 0, 72.0), Vector3(-9.6, 0, 84.0), Vector3(-3.0, 0, 90.6), Vector3(7.0, 0, 90.6), Vector3(0.0, 0, 14.6), Vector3(8.0, 0, 15.0), Vector3(14.0, 0, 20.0), Vector3(14.6, 0, 29.0), Vector3(13.8, 0, 39.0), Vector3(-1.0, 0, 41.6)]
 const LINKS: Array = [[0, 1], [4, 2], [3, 8], [3, 9], [1, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [0, 12], [12, 13], [13, 14], [14, 15], [15, 16], [5, 17], [1, 2]]
@@ -77,9 +77,11 @@ var _slid := 0.0
 var _fast := 0.0
 var _look := 0.0
 var _shut := false
-## The steel across its way, or -1, and the last it has spoken of: it says so once.
+## The steel across its way, or -1, which part of it that is, and where; and the last it has spoken of: it says so once.
 var shut_by := -1
-var _spoke := -1
+var shut_part := -1
+var shut_at := Vector3.ZERO
+var _spoke := Vector2i(-1, -1)
 var _shut_for := 0.0
 var _leave := {}
 ## It is another machine that says what it does, and where it is to be next.
@@ -102,6 +104,21 @@ static func nearest(p: Vector3) -> int:
 	var best := 0
 	for k in NODES.size():
 		if NODES[k].distance_squared_to(p) < NODES[best].distance_squared_to(p): best = k
+	return best
+
+
+## What stops it, once for every part that does.
+func _says() -> void:
+	if not _shut or _spoke == Vector2i(shut_by, shut_part): return
+	_spoke = Vector2i(shut_by, shut_part); barred.emit()
+
+
+## Where it sets out from: the nearest place, unless it is stopped and that is the other side of what stops it.
+func _starts() -> int:
+	var best := nearest(position)
+	if not _shut: return best
+	var least := INF
+	for k in NODES.size(): var d := NODES[k] - position; d.y = 0.0; if d.normalized().dot(-global_basis.z) < 0.3 and d.length() < least: least = d.length(); best = k
 	return best
 
 
@@ -150,19 +167,19 @@ func follow(things: Dictionary, bays: Array[MillReclaim], sim: MillSim, carrying
 		"idle":
 			_lift = move_toward(_lift, 0.0, dt); _wait -= dt
 			if _wait <= 0.0:
-				_wait = 2.0; _goal = _look_for(things, bays, carrying)
+				_wait = 2.0; _goal = _look_for(things, bays, carrying); if _goal >= 0: _says()
 				# With something on its bed it takes more only if there is room and it is not far.
-				if not bed.is_empty() and (_goal < 0 or bed.size() >= LOAD or position.distance_to((things[_goal] as Node3D).position) > 16.0 or _room_for(things[_goal]).is_empty()): _goal = -1; _bay = _choose(bays, sim); _path = route(nearest(position), DOCKS[_bay]); state = "haul"
-				elif _goal >= 0: var to: Vector3 = (things[_goal] as Node3D).position; _path = route(nearest(position), nearest(to)); to.y = 0.0; _path.append(to); state = "fetch"
+				if not bed.is_empty() and (_goal < 0 or bed.size() >= LOAD or position.distance_to((things[_goal] as Node3D).position) > 16.0 or _room_for(things[_goal]).is_empty()): _goal = -1; _bay = _choose(bays, sim); _path = route(_starts(), DOCKS[_bay]); state = "haul"
+				elif _goal >= 0: var to: Vector3 = (things[_goal] as Node3D).position; _path = route(_starts(), nearest(to)); to.y = 0.0; _path.append(to); _shut_for = 0.0; state = "fetch"
 		"fetch":
 			var i: MillItem = things.get(_goal)
 			if i == null or i.freeze or i.carried: state = "idle"; return
-			if _shut_for > 6.0: _leave[_goal] = _clock + 60.0; state = "idle"; if shut_by != _spoke: _spoke = shut_by; barred.emit(shut_by)
+			if _shut_for > 6.0: _leave[_goal] = _clock + 60.0; state = "idle"; _says()
 			if _shut_for > 6.0: return
 			if _path.size() == 1: _path[0] = Vector3(i.position.x, 0, i.position.z)
 			if _drive(player, dt, 1.9 if _path.size() == 1 else 0.6): load_id = _goal; i.stand(i.transform); _grasp(i); _slot = _room_for(i); _toss = 0.0; state = "load"
 		"load":
-			if _slot.is_empty(): state = "bring"; _bay = _choose(bays, sim); _path = route(nearest(position), DOCKS[_bay]); return
+			if _slot.is_empty(): state = "bring"; _bay = _choose(bays, sim); _path = route(_starts(), DOCKS[_bay]); return
 			if _tilt > 0.0: return
 			_toss += dt / TOSS
 			if _toss >= 1.0: var i: MillItem = things[load_id]; load_id = -1; bed.append(_slot); _sinking.x -= 0.14 + i.mass * 0.004; i.knocked.emit(i, 1.4 + i.mass * 0.05); state = "idle"; _wait = 0.4
@@ -277,7 +294,9 @@ func _feel_ahead(dt: float) -> void:
 	if _look > 0.0 or not awake: return
 	_look = 0.3; var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = Vector3(1.7, 0.95, 1.1); q.shape = b; q.transform = global_transform * Transform3D(Basis(), Vector3(0, 1.1, -2.1)); q.collision_mask = 2
 	var found := get_world_3d().direct_space_state.intersect_shape(q, 12).filter(func(h: Dictionary) -> bool: return h.collider is MillLength and h.collider.held)
-	_shut = not found.is_empty(); shut_by = (found[0].collider as MillLength).id if _shut else -1
+	_shut = not found.is_empty(); shut_by = -1; shut_part = -1; var least := INF; var eye := q.transform.origin
+	for h: Dictionary in found:
+		var l: MillLength = h.collider; var at := l.nearest(h.shape, eye); if at.distance_to(eye) < least: least = at.distance_to(eye); shut_by = l.id; shut_part = h.shape; shut_at = at
 
 
 func _blocked(player: Vector3, way: Vector3) -> bool: var d := player - position; return absf(d.y) < 1.8 and d.length() < 3.2 and Vector2(d.x, d.z).normalized().dot(Vector2(way.x, way.z)) > 0.45
@@ -351,6 +370,8 @@ func _look_at(things: Dictionary, player: Vector3, up: bool, dt: float) -> void:
 		var i: MillItem = things.get(load_id if load_id >= 0 else _goal)
 		if i != null and (load_id >= 0 and _pick < 1.0 or state == "fetch" and _path.size() <= 1): want = _toward(i.global_position); perk = 0.0
 		elif i != null and load_id >= 0: want = _toward(i.global_position) * Vector2(1, 0.4) + Vector2(sin(_clock * 0.8) * 0.4, 0)
+		# What it cannot get by it looks at, and now and then at whoever might do something about it.
+		if _shut: want = _toward(shut_at); perk = 0.0
 		if near and (_blocked(player, ahead_of()) or (_glance < 1.7 and _pick >= 1.0)): want = _toward(player + Vector3(0, 1.1, 0)); seen = true; perk = 0.35
 	want = Vector2(clampf(want.x, -1.15, 1.15), clampf(want.y, -0.55, 0.45))
 	for axis in 2: var r: Variant = _spring(_head[axis], _heading[axis], want[axis], 5.5 if up or _woke > 1.8 else 3.0, 0.62, dt); _head[axis] = r.x; _heading[axis] = r.y

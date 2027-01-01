@@ -152,12 +152,17 @@ func _over_hauler(dt: float) -> void:
 	if _clear > 1.0: sim.flags.hauler = true; game.free_hauler()
 
 
-## What a steel is called in the middle of a sentence: by the heaviest part of it.
-func named(id: int) -> String:
+## What a steel is called in the middle of a sentence: by the part that is meant, or by the heaviest of it.
+func named(id: int, part := -1) -> String:
 	if not sim.items.has(id) or not sim.items[id].has("steel"): return "thing"
+	if part >= 0 and part < sim.items[id].steel.parts.size(): return String(MillSteel.NAMES.get(sim.items[id].steel.parts[part].p, "thing")).to_lower()
 	var best := ""; var most := -1.0
 	for p: Dictionary in sim.items[id].steel.parts: var kg: float = MillSteel.SHAPES[p.p][0] * p.l; if kg > most: most = kg; best = MillSteel.NAMES.get(p.p, "thing")
 	return best.to_lower()
+
+
+## What is in its way.
+func across() -> String: return "A %s is fixed across its way." % named(game.hauler.shut_by, game.hauler.shut_part)
 
 
 ## Why H-4 stays down: the worst of what is over it, and whether that hangs, is held or only lies there.
@@ -165,13 +170,26 @@ func keeps_down() -> String:
 	var all := weighs_on_hauler(); if all.is_empty(): return "It is getting up."
 	all.sort_custom(func(a: MillItem, b: MillItem) -> bool: return a.mass > b.mass); var t := all[0] as MillLength; var more := "" if all.size() == 1 else " And %d more." % (all.size() - 1)
 	if t == null: return "It cannot get up. There is something on it still." + more
-	return ("It cannot get up. The %s on the crane's chain hangs too low over it." if t.on_winch() else "It cannot get up. A %s is fixed across it." if t.pinned() else "It cannot get up. A %s lies over it.") % named(t.id) + more
+	return ("It cannot get up. The %s on the crane's chain hangs too low over it." if t.on_winch() else "It cannot get up. A %s is fixed across it." if t.pinned() else "It cannot get up. A %s lies over it.") % named(t.id, _over(t)) + more
+
+
+## Which part of a steel is the one over it: the heaviest of those that are.
+func _over(t: MillLength) -> int:
+	var best := -1; var most := -1.0
+	for h in _in_keep():
+		if h.collider != t: continue
+		var p: Dictionary = t.steel.parts[h.shape]; var kg: float = MillSteel.SHAPES[p.p][0] * p.l; if kg > most: most = kg; best = h.shape
+	return best
+
+
+func _in_keep() -> Array[Dictionary]:
+	var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = KEEP; q.shape = b; q.transform = game.hauler.global_transform * Transform3D(Basis.IDENTITY, KEEP_AT); q.collision_mask = 2; return get_world_3d().direct_space_state.intersect_shape(q, 16)
 
 
 ## Everything lying in the space H-4 needs to get up.
 func weighs_on_hauler() -> Array[MillItem]:
-	var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = KEEP; q.shape = b; q.transform = game.hauler.global_transform * Transform3D(Basis.IDENTITY, KEEP_AT); q.collision_mask = 2; var out: Array[MillItem] = []
-	for h in get_world_3d().direct_space_state.intersect_shape(q, 16): if h.collider is MillItem and h.collider not in out: out.append(h.collider)
+	var out: Array[MillItem] = []
+	for h in _in_keep(): if h.collider is MillItem and h.collider not in out: out.append(h.collider)
 	# Scrap and ends it can lift off itself. What it cannot is what has to be cut.
 	var all := 0.0; for t in out: all += t.mass
 	if all < SHRUGS: out.clear()

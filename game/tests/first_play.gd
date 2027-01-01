@@ -21,6 +21,7 @@ func _initialize() -> void:
 	if part in ["", "living"]: await _living()
 	if part in ["", "outside"]: await _outside()
 	if part in ["", "load"]: await _load()
+	if part in ["", "names"]: await _names()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -250,3 +251,23 @@ func _load() -> void:
 
 func _right(down: bool) -> void:
 	var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_RIGHT; e.pressed = down; e.button_mask = MOUSE_BUTTON_MASK_RIGHT if down else 0; Input.parse_input_event(e)
+
+
+## What is said to be in H-4's way is the very part that is, and not the heaviest one of all that hangs together; and it looks at that.
+func _names() -> void:
+	print("-- what is in its way"); var s := g.sim
+	for t: MillItem in g.yard.lengths(): g._forget(t.id); s.items[t.id].where = "gone"
+	var at := g.hauler.position; var ahead := -g.hauler.global_basis.z; var side := g.hauler.global_basis.x; var high := at + ahead * 2.2 + Vector3(0, 5.5, 0)
+	var n: int = s.add_steel(MillSteel.whole([MillSteel.between("girder", high - side * 3.0, high + side * 3.0), MillSteel.between("tube", high, high - Vector3(0, 5.4, 0))], [[0, 1, high]], MillSteel.weld(high - side * 3.0, side) + MillSteel.weld(high + side * 3.0, side)), Vector3.ZERO); g._embody(n)
+	check(await until(func() -> bool: return g.hauler.awake, 4.0), "it is up"); await put(at + side * 4.0 + Vector3(0, 0.05, 0)); await until(func() -> bool: return g.hauler.shut_by == n, 6.0)
+	var said_: String = g.yard.across(); check("strut" in said_ and not "girder" in said_, "the strut is what stands in its way: %s" % said_)
+	# It looks at that, but for a glance now and then at whoever is there.
+	var looks := func() -> bool: var head := -g.hauler.model.head.global_basis.z; var to := g.hauler.shut_at - g.hauler.model.head.global_position; return Vector2(head.x, head.z).normalized().dot(Vector2(to.x, to.z).normalized()) > 0.97
+	check(await until(looks, 4.0), "looking at it")
+	var junk := s.add("JunkMotor", at + ahead * 6.0 + Vector3(0, 0.6, 0)); g._embody(junk); check(await until(func() -> bool: return g.hud.lines.any(func(l: Dictionary) -> bool: return l.text == "H-4 cannot get by. A strut is fixed across its way."), 40.0), "and it says so")
+	# There is work behind it as well, and it is not to stand there for good because of what is in front.
+	var behind := s.add("JunkMotor", at - ahead * 7.0 + Vector3(0, 0.6, 0)); g._embody(behind); check(await until(func() -> bool: return g.hauler.load_id == behind or g.hauler.position.distance_to(at) > 2.0, 90.0), "and then turns to what it can get at: %s" % g.hauler.position); g.hauler.position = at; g.hauler.rotation.y = MillMap.H4_YAW
+	# And so for what lies over it while it is down.
+	s.flags.erase("hauler"); g.hauler.awake = false; var low := at + Vector3(0, 2.2, 0); s.items[n].where = "gone"; g._forget(n)
+	n = s.add_steel(MillSteel.whole([MillSteel.between("girder", low + side * 3.0 + Vector3(0, 3, -4), low + side * 3.0 + Vector3(0, 3, 4)), MillSteel.between("beam", low - side * 2.0, low + side * 3.0 + Vector3(0, 3, 0))], [[0, 1, low + side * 3.0 + Vector3(0, 3, 0)]], MillSteel.weld(low + side * 3.0 + Vector3(0, 3, -4), side) + MillSteel.weld(low + side * 3.0 + Vector3(0, 3, 4), side)), Vector3.ZERO); g._embody(n); await idle(0.5)
+	check("beam" in g.yard.keeps_down() and not "girder" in g.yard.keeps_down(), "the beam is what holds it down: %s" % g.yard.keeps_down())

@@ -61,6 +61,8 @@ func shows_live() -> bool: return _live.any(func(l: Array) -> bool: return (l[0]
 
 
 func _exit_tree() -> void: _unpin()
+## Of part `k`, the place nearest to `p`. Its shapes are its parts, in the same order.
+func nearest(k: int, p: Vector3) -> Vector3: var q: Dictionary = steel.parts[k]; var along := Basis(q.turn as Quaternion).x * (q.l as float) * 0.5; return to_global(Geometry3D.get_closest_point_to_segment(to_local(p), (q.at as Vector3) - along, (q.at as Vector3) + along))
 func pinned() -> bool: return not (steel.pins as Array).is_empty()
 
 
