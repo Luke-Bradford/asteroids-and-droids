@@ -59,6 +59,9 @@ func _trips() -> void:
 	# Nothing left to let go of: the breaker is the last thing there is.
 	s = MillSim.new_game(); s.fit("pilot", item(s, "Canister")); s.items[s.fuel_in(0)].fuel = 0.0; s.lever("pilot"); join(s, "pilot", "printer"); s.unplug(0, 0); s.plug(0, 1, "balcony", 0); var c := s.new_cable("power", 15.0); s.plug(c, 0, "cell", 0); s.plug(c, 1, "printer", 1); run(s, 2)
 	ok(s.live("printer") and not s.tripped, "cell and pilot together"); s._trip(s.net_of("pilot")); ok(s.tripped and s.gives("pilot") == 0.0, "the breaker opens"); ok(s.lever("pilot") == "" and not s.tripped and s.gives("pilot") == 6.0, "and is put back with its own switch")
+	# A thing with its switch on and no power says what it would have lived on.
+	s = MillSim.new_game(); ok("plugged" in s.dark("lance"), "nothing plugged in: " + s.dark("lance")); join(s, "lance", "post2"); ok("Mill 1" in s.dark("lance"), "what lives off the mill says so: " + s.dark("lance")); ok(s.lever("lance") == s.dark("lance"), "at its switch as well")
+	join(s, "pilot", "hall"); ok("generator" in s.dark("hall"), "and what lives off the generator: " + s.dark("hall")); s.fit("pilot", item(s, "Canister")); s.lever("pilot"); ok(s.dark("hall") == "", "with power there is nothing to say")
 
 func _flow() -> void:
 	var s := MillSim.new_game(); s.fit("pilot", item(s, "Canister")); s.lever("pilot"); var a := join(s, "pilot", "grinder"); var b := join(s, "printer", "grinder"); s.lever("grinder"); run(s, 1)

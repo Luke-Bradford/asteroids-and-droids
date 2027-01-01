@@ -295,6 +295,7 @@ func dig(got: Array, at: Vector3) -> Array[int]:
 
 ## Somebody has hold of one of the cabin's doors: shut if it is open, open if it is shut.
 func cab(k: int) -> String:
+	if k < 0 or k >= MillCabin.DOORS.size(): return "There is no such door."
 	var f := MillCabin.DOORS[k]; if flags.has(f): flags.erase(f)
 	else: flags[f] = true
 	return ""
@@ -659,6 +660,15 @@ func working(id: String) -> bool:
 	return on[id] and lacks(id) == "" and live(id)
 
 
+## Why no power comes to a thing, or "" when it does.
+func dark(id: String) -> String:
+	if live(id): return ""
+	var line: Array = net_of(id).members
+	if "pilot" in line: return "Its line goes to the generator, and the generator %s." % ("let go of everything" if tripped else "is out")
+	if id != "drive" and MillMap.BUS.any(func(b: String) -> bool: return b in line): return "Mill 1 feeds it, and Mill 1 stands still."
+	return "No power here. Nothing is plugged into it." if line.size() == 1 else "No power here, nor anywhere along its line."
+
+
 ## Throw a machine's switch. Says why not, or "".
 func lever(id: String) -> String:
 	if not on.has(id) or id in MillMap.UNSWITCHED: return ""  # Nor have the ring and the phases, which take cables.
@@ -669,7 +679,7 @@ func lever(id: String) -> String:
 	if id == "pilot" and fuel_in(0) < 0 and fuel_in(1) < 0: return "There is nothing in either mouth."
 	if lacks(id) != "": return "It needs a %s." % (MillMap.ITEMS[lacks(id)][0] as String).to_lower()
 	if id == "drive" and not faults().is_empty(): return faults()[0]
-	if id != "pilot" and not live(id): return "No power here."
+	if id != "pilot" and not live(id): return dark(id)
 	if id == "strike": return course(voyage.next(self)) if fire.lit else fire.strike(self)
 	if id == "wheels" and wheels.refuses(self) != "": return wheels.refuses(self)
 	if id == "blast" and not clear("car2"): return "There is a sled standing at the door."
@@ -910,7 +920,7 @@ func aim() -> Array[String]:
 	if not flags.has("hauler"): return ["Something is alive under the wreck", "Nothing may lie on it."]
 	if not flags.has("rock"): return ["Go outside", "One tag by the last door was never turned. Whoever it was went out by the crew's own lock."]
 	if not flags.has("gap") and not flags.has("moved"): return ["See how far they got", "The deck goes a long way along the hull."]
-	if not flags.has("moved"): return ["Find a better rock", "The lance has eyes, and there are others out there."]
+	if not flags.has("moved"): return ["Find a better rock", "The lance has eyes, and there are others out there." if live("lance") else "The lance has eyes, and they are dark. " + dark("lance")]
 	if voyage.going() and fire.lit: return ["Sleep", "It is %s to %s, and nothing here needs a hand." % [MillSleep.days_of(voyage.left()), MillVoyage.NAMES[voyage.bound]]]
 	if flags.has("lit") and not fire.lit: return ["Light the long fire again", "It went out, as they do."]
 	if flags.has("lit"): return story.onward(self)

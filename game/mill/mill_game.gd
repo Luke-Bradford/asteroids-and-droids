@@ -947,6 +947,7 @@ func use() -> void:
 	elif _switched(id):
 		var no := ask("lever", [id])
 		if no != "": hud.tell(no, "warn"); air.at("click", look.where, 0.6, 0.6)
+		elif id not in ["pilot", "dray"] and not sim.live(id): hud.tell(sim.dark(id), "warn") # Its switch goes off with nothing else to show for it.
 		elif id == "bearings": get_tree().create_timer(0.5).timeout.connect(says_bearings) # as long as the word takes to come from the ship, for who is aboard as a guest
 
 
@@ -989,7 +990,7 @@ func _wind(dt: float) -> void:
 
 ## Put your eyes to the lance's, or take them away.
 func _sight(on: bool) -> void:
-	if on and not sim.live("lance"): hud.tell("Dark. The lance has no power.", "warn"); air.at("click", camera.position, 0.5, 0.6); return
+	if on and not sim.live("lance"): hud.tell("Dark. " + sim.dark("lance"), "warn"); air.at("click", camera.position, 0.5, 0.6); return
 	if on == sighting: return
 	if on and net != null and net.sight_taken(): hud.tell("Somebody is at it.", "warn"); return
 	sighting = on; arms.visible = not on; camera.fov = 48.0 if on else 72.0; hud.sight = {"on": true} if on else {}; _assayed = 0.0; body.velocity = Vector3.ZERO; _was_at = body.position; air.at("servo", camera.position, 0.4, 1.4)
@@ -1061,7 +1062,7 @@ func _stir(at: Vector3, wide: float, last := false) -> void:
 
 
 func _open_list() -> void:
-	if not sim.live("printer"): hud.tell("The printer has no power.", "warn"); return
+	if not sim.live("printer"): hud.tell("The printer is dark. " + sim.dark("printer"), "warn"); return
 	if sim.printing != "" or sim.in_place("tray_out") >= 0: hud.tell("It is busy." if sim.printing != "" else "Take what it made first."); return
 	hud.lister = "printer"; _fill_list(); hud.picked = 0; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; air.at("click", camera.position, 0.5)
 

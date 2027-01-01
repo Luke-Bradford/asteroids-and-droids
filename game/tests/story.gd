@@ -54,6 +54,9 @@ func _any_order() -> void:
 ## The works are quiet when nothing that eats is at work. Lamps and the mill itself are not loud.
 func _hush() -> void:
 	var s := _late(); ok(not s.story.hushed(s), "loud while the ship eats"); for id: String in ["lance", "intake", "grinder"]: ok(not s.story.hushed(s), "and still, with %s on" % id); s.lever(id)
+	# Out of doors again with the mill still stopped, the word is that the lance is dark, and why.
+	var away := _late(); for f: String in ["ended", "rock", "gap"]: away.flags[f] = true
+	away.lever("lance"); ok(away.aim()[0] == "Find a better rock" and not "still" in away.aim()[1], "with power it is only to be looked through: %s" % [away.aim()]); away.on.drive = false; away.spin = 0.0; run(away, 1); ok(away.aim()[0] == "Find a better rock" and "Mill 1 stands still" in away.aim()[1], "and with none that is said: %s" % [away.aim()])
 	run(s, 0.5); ok(s.story.hushed(s) and s.working("commons") and s.bus(), "quiet, with the mill turning and the garden lit")
 	ok(said(s).count(line("quiet")) == 1, "it says so once: %s" % [said(s)]); ok(not s.story.may_come(s), "but not with the garden lit"); s.lever("commons"); ok(s.story.may_come(s), "in the dark it may come")
 	s.lever("lance"); ok(not s.story.may_come(s), "not while anything eats")
