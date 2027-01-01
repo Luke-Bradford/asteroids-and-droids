@@ -75,6 +75,7 @@ func build(with_power := true) -> void:
 		if ResourceLoader.exists("res://assets/models/quarters/quarters.glb"): dress(Fitted.new("quarters", "quarters")); again = true
 		if ResourceLoader.exists("res://assets/models/vault/vault.glb"): dress(Fitted.new("vault", "vault")); whole = true
 		if ResourceLoader.exists("res://assets/models/commons_deck/commons_deck.glb"): dress(Fitted.new("commons_deck", "commons_deck")); laid = true
+		if again and ResourceLoader.exists("res://assets/models/coats/coats.glb"): dress(Fitted.new("coats", "coats")); _take_down()
 		if Air.kept(SKINS): air = Air.new(SKINS, Vector3.ZERO); air.rest = AIR * REST
 	# Where the light that comes off things has been worked out, what the strips give is in it, and needs no lamps to stand for it.
 	var fakes := powered and not baked()
@@ -84,6 +85,7 @@ func build(with_power := true) -> void:
 	for k in BAYS:
 		var z := (k + 0.5) * BAY; put(_kind("Shell", k), Vector3(0, 0, z)); put(_kind("Floor", k), Vector3(0, 0, z)); put("Balcony" if not again else "BalconyVent" if k in VENTS else "BalconyOpen" if k in OPEN else "Balcony", Vector3(13.4, 5.2, z), 180, false, _burns(k))
 		if again: put("Wall%d" % k, Vector3(0, 0, z))
+		if k == 0: for n: String in COATS: if pieces.has(n): put(n, Vector3(0, 0, z))
 		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # so small and so near the wall that they only smear it
 		if fakes and _burns(k): _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
 		# The strips that hang close over something are lamps too: the light in the air is told a metre apart, which is too far for a shelf.
@@ -115,6 +117,13 @@ func build(with_power := true) -> void:
 		if again: for s: float in [-1.0, 1.0]: _small(Vector3(s * 6.38, 5.6, BAYS * BAY - 1.7), WARM[0], 4.0, 8.5)
 		var l := SpotLight3D.new(); l.position = Vector3(0, 13.6, 27); l.rotation_degrees.x = -90; l.spot_angle = 50; l.spot_range = 18; l.light_color = Color(0.97, 0.98, 1.0); l.light_energy = 16.0; l.shadow_enabled = true; l.light_size = 0.6; hang(l)
 	var w := SpotLight3D.new(); w.position = Vector3(3.2, 13.0, 11.6); w.rotation_degrees.x = -90; w.spot_angle = 24; w.spot_range = 16; w.light_color = Color(1.0, 0.6, 0.3); w.light_energy = 4.0 if powered else 0.0; hang(w); group = ""
+
+
+## The coats left by the way in, as tools/blender/coats.py hangs them: on which hook of twelve, and what the one drawn with the wall there is made
+## of, which comes down for it.
+const COATS := {"Coat0": [2, "crew_rust"], "Coat1": [3, "crew_wool"], "Coat2": [8, "crew_slate"]}
+func _take_down() -> void:
+	for n: String in COATS: pieces["Wall0"] = Lifted.out_of(pieces["Wall0"], AABB(Vector3(13.25, 0.75, -1.72 + COATS[n][0] * 0.276 - 0.32), Vector3(0.31, 1.25, 0.64)), [COATS[n][1], "strap"] as Array[String], 0.05)[0]
 
 
 ## The strip along the lip of the gallery, turned a little to the wall it lights.
@@ -158,10 +167,12 @@ func dim(name: String, to: float) -> void: super(name, to); _told()
 func _burns(k: int) -> bool: return k not in OUT if again else k % 3 != 1
 
 
-## The strips under a lid of the wall's: from where, how far along the bay, how wide, how strong.
+## The strips under a lid of the wall's: from where, how far along the bay, how wide, how strong. A strip a metre long falls off far slower near by
+## than a point does: as a point (1.0) it burnt whatever stood a hand's breadth from it white.
+const STRIP_FALLS := 0.15
 const SHELVES := {2: [[1.37, 2.24, 0.75, 1.0]], 3: [[-0.60, 2.24, 1.2, 2.2]], 4: [[-1.0, 1.96, 1.1, 2.0], [0.8, 1.96, 1.1, 2.0]], 5: [[0.46, 2.24, 0.6, 1.0]], 6: [[0.43, 2.24, 1.0, 1.2]], 9: [[-0.67, 2.28, 1.1, 1.4]]}
 func _shelf(b: Array, z: float) -> void:
-	var l := SpotLight3D.new(); l.position = Vector3(13.40 if b[1] < 2.0 else 13.60, b[1], z + b[0]); l.basis = Basis.looking_at(Vector3(0.16 if b[1] < 2.0 else 0.28, -1, 0), Vector3.BACK); l.spot_angle = 74; l.spot_angle_attenuation = 0.8; l.spot_range = 1.2 + b[2]; l.spot_attenuation = 1.0; l.light_color = WARM[0]; l.light_energy = 0.55 * b[3]; l.light_specular = 0.15; l.light_size = 0.15; hang(l)
+	var l := SpotLight3D.new(); l.position = Vector3(13.29 if b[1] < 2.0 else 13.60, b[1], z + b[0]); l.basis = Basis.looking_at(Vector3(0.34 if b[1] < 2.0 else 0.28, -1, 0), Vector3.BACK); l.spot_angle = 74; l.spot_angle_attenuation = 0.8; l.spot_range = 1.2 + b[2]; l.spot_attenuation = STRIP_FALLS; l.light_color = WARM[0]; l.light_energy = 0.80 * b[3]; l.light_specular = 0.15; l.light_size = 0.15; hang(l)
 
 
 ## Along the walls and out of the way: a galley under the gallery, planters, benches. All of it is fixed down, so it is solid to its own shape.
