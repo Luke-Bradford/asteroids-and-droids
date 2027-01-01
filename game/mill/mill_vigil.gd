@@ -49,7 +49,7 @@ var _pads := 0.0
 var _beat := 0
 var _at := Transform3D.IDENTITY
 var _drops := GPUParticles3D.new()
-var cup: Node3D
+var cup: MeshInstance3D
 ## How far it is leaning into a knock.
 var _lean := 0.0
 ## Shown by somebody else's word: where it is to be next.
@@ -61,7 +61,14 @@ func setup(g: MillGame) -> void:
 	game = g; sim = g.sim; position = Vector3(0, 0, MillView.CREW); add_child(model); model.build(); model.visible = false
 	var p := ParticleProcessMaterial.new(); p.direction = Vector3(0, -1, 0); p.spread = 10; p.initial_velocity_min = 0.2; p.initial_velocity_max = 0.5; p.gravity = Vector3(0, -9.8, 0); _drops.process_material = p; _drops.amount = 14; _drops.lifetime = 0.3; _drops.emitting = false; _drops.position = SHOOT + Vector3(0, 0.55, 0); _drops.visibility_aabb = AABB(Vector3.ONE * -2, Vector3.ONE * 4)
 	var ball := SphereMesh.new(); ball.radius = 0.006; ball.height = 0.018; ball.radial_segments = 6; ball.rings = 3; var wet := StandardMaterial3D.new(); wet.albedo_color = Color(0.55, 0.62, 0.66); wet.roughness = 0.05; wet.metallic_specular = 0.9; ball.material = wet; _drops.draw_pass_1 = ball; add_child(_drops)
-	cup = game.view.crew.put("Cup", Vector3.ZERO); cup.reparent(self, false); cup.transform = Transform3D(Basis(Vector3.UP, 2.4), CUP)
+	cup = game.view.crew.put("Cup", Vector3.ZERO); cup.reparent(self, false); _settle(cup); cup.transform = Transform3D(Basis(Vector3.UP, 2.4), CUP)
+
+
+## Water that stands quite still gives a lamp back as a point too bright to look at. It shows the room, and no more than that.
+func _settle(c: MeshInstance3D) -> void:
+	for k in c.mesh.get_surface_count():
+		if c.mesh.surface_get_material(k).resource_name != "wet": continue
+		var m := StandardMaterial3D.new(); m.albedo_color = Hall.PAINTS.wet[0]; m.roughness = 0.1; m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; c.set_surface_override_material(k, m)
 
 
 ## Whoever is in the commons, and which of them it has come to look at: the nearest.

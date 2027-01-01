@@ -125,6 +125,7 @@ func _machine(id: String) -> void:
 	if id in PANELS and not m.has("part"): hall.put("PanelLid", m.at, m.yaw)
 	if m.piece == "Panel": hall._painted((m.name as String).to_upper(), MillMap.place(id, SAYS), m.yaw, 0.040).modulate = Color(0.035, 0.036, 0.04)
 	if id in PANELS: var l := hall.put("Lever", MillMap.place(id, Vector3(0.18, 1.02, 0.25)), m.yaw, true); levers[id] = l
+	if id == "drive": _bar = _loosen(body, "tag_red", BAR)
 	if id == "dray": levers[id] = hall.put("SeatSwitch", MillMap.place(id, Vector3(0.72, 0.99, 0.165)), m.yaw, true)
 	for k in MillMap.ports(id): _port(id, k)
 	if SCREENS.has(id):
@@ -134,9 +135,23 @@ func _machine(id: String) -> void:
 	# Screens are dark glass with writing on them, not lamps.
 	for k in body.mesh.get_surface_count():
 		if body.mesh.surface_get_material(k).resource_name == "screen":
-			var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.008, 0.02, 0.026); glass.roughness = 0.12; body.set_surface_override_material(k, glass); (hall._of("m_" + id).lamps as Array).assign((hall._of("m_" + id).lamps as Array).filter(func(e: Array) -> bool: return e[2] != "screen"))
+			var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.008, 0.02, 0.026); glass.roughness = 0.12; glass.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; body.set_surface_override_material(k, glass); (hall._of("m_" + id).lamps as Array).assign((hall._of("m_" + id).lamps as Array).filter(func(e: Array) -> bool: return e[2] != "screen"))
 	if m.has("part"):
 		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p; var ring := hall.put("SlotRing" if hall.pieces.has("SlotRing") else "SocketRing", MillMap.place(id, m.slot), m.yaw, true); ring.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; ring.set_surface_override_material(0, _ring(Color(1.0, 0.55, 0.08), 5.0)); slots[id] = ring
+
+
+## The bar Mill 1 is switched by, across its plate when it is off: where it turns about, as in tools/blender/boards.py.
+const BAR := Vector3(-0.545, 1.165, 0.0)
+var _bar: MeshInstance3D
+## One paint of a piece taken off it, as a thing that turns about a place of its own.
+func _loosen(from: MeshInstance3D, paint: String, about: Vector3) -> MeshInstance3D:
+	for k in from.mesh.get_surface_count():
+		if from.mesh.surface_get_material(k).resource_name != paint: continue
+		var a := from.mesh.surface_get_arrays(k); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; for n in v.size(): v[n] -= about
+		a[Mesh.ARRAY_VERTEX] = v; var all := ArrayMesh.new(); all.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var m := MeshInstance3D.new(); m.mesh = all; m.position = about; m.layers = from.layers
+		m.set_surface_override_material(0, from.get_surface_override_material(k)); m.set_instance_shader_parameter("which", from.get_instance_shader_parameter("which")); from.add_child(m)
+		var gone := StandardMaterial3D.new(); gone.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; gone.alpha_scissor_threshold = 1.0; gone.albedo_color = Color(0, 0, 0, 0); from.set_surface_override_material(k, gone); return m
+	return null
 
 
 func _port(id: String, k: int) -> void:
@@ -230,6 +245,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 			for k in MillHall.BAYS: hall.dim("bank%d" % k, to)
 		else: (hall if id == "balcony" else crew).dim(id, to)
 	for id: String in levers: (levers[id] as Node3D).rotation.x = lerpf((levers[id] as Node3D).rotation.x, -0.75 if sim.on[id] else 0.75, minf(1.0, dt * 14.0))
+	if _bar: _bar.rotation.z = lerpf(_bar.rotation.z, 0.0 if sim.on.drive else -PI * 0.5, minf(1.0, dt * 12.0))
 	for id: String in parts: (parts[id] as Node3D).visible = sim.lacks(id) == "" and id != "coolant"
 	windows.follow(sim, ear, _clock, dt); pilot.follow(sim, ear, dt); heard.append_array(pilot.heard); pilot.heard.clear()
 	spray.emitting = sim.leaking() > 0.0; spray.amount_ratio = maxf(0.05, sim.leaking())

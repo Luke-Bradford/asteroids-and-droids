@@ -19,6 +19,8 @@ const TURNS: Array[float] = [7.0, 4.0, 4.0, 4.0]
 ## How fast the wheels go when they are full, radians a second, and how fast they are shown going. Past that an eye only sees them go.
 const FASTEST := 275.0
 const SHOWN := 13.0
+## How much of the garden's light is let down the stair: the edges of its steps are painted, and all of it set them alight.
+const FROM_ABOVE := 0.35
 ## How the great switch's arm lies when it is out: over towards whoever threw it.
 const OUT := 1.15
 const PIVOT := Vector3(0, 1.00, 0.66)
@@ -119,7 +121,7 @@ func show_as(dt: float) -> void:
 		_went[k] = now; moved = true
 	if moved: _show()
 	game.view.hall.light(GROUP, w.up); _lit.visible = near
-	if near: _room.shine(float(w.up), w.hatch * float(game.sim.working("commons")))
+	if near: _room.shine(float(w.up), w.hatch * FROM_ABOVE * float(game.sim.working("commons")))
 	else: _room.leave()
 	var tilt := 0.0 if game.sim.on.wheels else OUT; _arm.basis = Basis(Vector3.UP, deg_to_rad(MillMap.MACHINES.wheels.yaw)) * Basis(Vector3.RIGHT, move_toward(_arm.get_meta("tilt", tilt), tilt, dt * 5.0)); _arm.set_meta("tilt", move_toward(_arm.get_meta("tilt", tilt), tilt, dt * 5.0))
 	for k in 3:

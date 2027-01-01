@@ -14,11 +14,14 @@ const WAY := 1
 const DOWN := 8
 ## Where the galley counter stands, and the last door, which the crew welded from the far side.
 const COUNTER := Vector3(12.98, 0, 22.5)
+const GLINT := 0.02  # of the lamp over that door: the cup at its foot stands full of water, and gives all of it back
 const LAST := Vector3(0, 1.5, BAYS * BAY - 0.3)
 
 
 ## What light its strips give: people chose it, to live by.
 const WARM: Array = [Color(1.0, 0.90, 0.775), 12.0]
+## Those let into the floor are walked over, and were never to dazzle.
+const LOW: Array = [Color(1.0, 0.90, 0.775), 2.2]
 
 
 ## Skins, and light in the air. OLD=1 shows it as it was.
@@ -66,7 +69,7 @@ func _kind(piece: String, k: int) -> String:
 
 
 func build(with_power := true) -> void:
-	powered = with_power; tones = {"strip": WARM}; group = "commons"; _load("res://assets/models/commons/commons.glb")
+	powered = with_power; tones = {"strip": WARM, "Floor:strip": LOW, "FloorB:strip": LOW, "FloorOpen:strip": LOW}; group = "commons"; _load("res://assets/models/commons/commons.glb")
 	if baked():
 		if Fitted.made("commons"): dress(Fitted.new("commons", "commons_skins"))
 		if ResourceLoader.exists("res://assets/models/quarters/quarters.glb"): dress(Fitted.new("quarters", "quarters")); again = true
@@ -100,9 +103,9 @@ func build(with_power := true) -> void:
 	# What they left on purpose, over the counter and on it, and what they did to the last door.
 	put("Cups", Vector3(0, 0, COUNTER.z)); put("Kept", COUNTER, -90)
 	# The lamp over that door burns whether this room has power or not: it is not this room that feeds it.
-	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 2.4, 7.5)
+	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 2.4, 7.5); (get_child(-1) as Light3D).light_specular = GLINT
 	# And down on the step, where the cup stands.
-	var step := SpotLight3D.new(); step.position = LAST + Vector3(0.1, 1.9, -1.75); step.rotation_degrees = Vector3(-72, 180, 0); step.spot_angle = 22; step.spot_range = 5; step.spot_angle_attenuation = 1.6; step.light_color = Color(1.0, 0.72, 0.44); step.light_energy = 5.0; step.shadow_enabled = true; hang(step); group = "commons"
+	var step := SpotLight3D.new(); step.position = LAST + Vector3(0.1, 1.9, -1.75); step.rotation_degrees = Vector3(-72, 180, 0); step.spot_angle = 22; step.spot_range = 5; step.spot_angle_attenuation = 1.6; step.light_color = Color(1.0, 0.72, 0.44); step.light_energy = 3.0; step.light_specular = GLINT; step.shadow_enabled = true; hang(step); group = "commons"
 	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.80, 11.6), 0.0 if whole else 20.0)
 	if powered:
 		if fakes: for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)
