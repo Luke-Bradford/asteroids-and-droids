@@ -37,6 +37,24 @@ static func _halve(a: Array, i: int, j: int, k: int, by: Plane, under: PackedInt
 	(over if d[one] > 0.0 else under).append_array([t[one], e, f]); (under if d[one] > 0.0 else over).append_array([e, t[b], t[c], e, t[c], f])
 
 
+## A room with what stood about in it carried out: every lump of one paint that lies wholly within `room`, and all there is of the paints in `all`.
+static func cleared(from: ArrayMesh, room: AABB, all: Array[String]) -> ArrayMesh:
+	var rest := ArrayMesh.new()
+	for k in from.get_surface_count():
+		if from.surface_get_material(k).resource_name in all: continue
+		var a := from.surface_get_arrays(k); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var at: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var head := {}; var key: Array[Vector3i] = []
+		for p in v: var c := Vector3i((p * WELDS).round()); key.append(c); head[c] = c
+		var find := func(c: Vector3i) -> Vector3i:
+			while head[c] != c: head[c] = head[head[c]]; c = head[c]
+			return c
+		for i in range(0, at.size(), 3): for q in [1, 2]: head[find.call(key[at[i + q]])] = find.call(key[at[i]])
+		var out := {}
+		for c: Vector3i in head: if not room.has_point(Vector3(c) / WELDS): out[find.call(c)] = true
+		var stays := PackedInt32Array(); for i in range(0, at.size(), 3): if out.has(find.call(key[at[i]])): stays.append_array([at[i], at[i + 1], at[i + 2]])
+		if not stays.is_empty(): _add(rest, a, stays, Vector3.ZERO, from.surface_get_material(k))
+	return rest
+
+
 ## The piece without it, and it by itself, with its origin under its middle. `near`: how far outside the lump the rest of it may sit.
 static func out_of(from: ArrayMesh, where: AABB, paints: Array[String], near := NEAR) -> Array[ArrayMesh]:
 	var head := {}; var all := []; var some := []

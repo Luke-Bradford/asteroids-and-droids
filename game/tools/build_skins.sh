@@ -13,7 +13,7 @@ if [ -n "$3" ]; then blend tools/blender/bake.py -- "$work/$1.blend" "$2" "$3" "
 [ -f assets/textures/commons_screed/diff.jpg ] || python tools/screed.py
 [ -f assets/textures/kt_rolled/diff.jpg ] || python tools/crease.py
 [ -f assets/textures/deck_tread/diff.jpg ] || python tools/rubble.py
-for room in ${1:-wheel_room landing loose sides mills decks seats fronts over lids boards carried repair hauler climb plant shaft melt casting dray mess aft kettle_out berths quarters vault commons_deck airlock ward sitter parasol_deck ward_shell parasol_left weigh_house forty_room sock coats}; do
+for room in ${1:-wheel_room landing loose sides mills decks seats fronts over lids boards carried repair hauler climb plant shaft melt casting dray mess aft kettle_out berths quarters vault commons_deck airlock ward sitter parasol_deck ward_shell parasol_left weigh_house forty_room sock coats watch}; do
 	blend "tools/blender/$room.py" -- "$work/$room.blend"
 	blend tools/blender/bake.py -- "$work/$room.blend" - glb "$here/assets/models/$room"
 	air="$(sed -n 's/^AIR = "\([^"]*\)".*/\1/p' "tools/blender/$room.py")"

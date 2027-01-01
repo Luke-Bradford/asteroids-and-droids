@@ -202,7 +202,7 @@ func _perform(verb: String, args: Array) -> void:
 			var c: int = args[0]; var e: int = args[1]; if hands.item >= 0 or not hands.end.is_empty() or game.holding == [c, e] or not game.ropes.has(c) or not mate.reaches((game.ropes[c] as MillRope).plugs[e].global_position, ARM + 2.0): return
 			sim.unplug(c, e); hands.end = [c, e]; (game.ropes[c] as MillRope).wake()
 		"free": hands.end = []
-		"cab": if args[0] < 2 and mate.reaches(MillCabin.grip(args[0]), ARM + MillCabin.WIDE): sim.cab(args[0])
+		"cab": if args[0] < MillCabin.HELD.size() and mate.reaches(MillCabin.grip(args[0]) if args[0] < 2 else MillCabin.room() * MillCabin.LAMP_AT, ARM + MillCabin.WIDE): sim.cab(args[0])
 		"fit": if _has(args[1]) and _near(args[0]) and sim.fit(args[0], args[1]) == "": _gives(args[1])
 		"stow": if (_has(args[0]) or _free(args[0])) and sim.items[args[0]].where in ["world", "tray_out"] and sim.stow(args[0]) == "": _gives(args[0])
 		"take", "haul":
