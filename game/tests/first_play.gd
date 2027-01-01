@@ -161,6 +161,10 @@ func _answers() -> void:
 	await tap(KEY_E); await idle(0.6); check(not g.holding.is_empty() and not s.in_port("hall", 0).is_empty(), "in it goes: %s" % [g.holding]); g.let_go()
 	# A grip that is only tapped says that it wants holding.
 	var bar := g.view.windows.bar_at(1); await put(Vector3(bar.x, 0.05, bar.z) + MillMap.basis_of("coolant").z * 1.2); await face(bar); await idle(0.4); check(g.look.get("what", "") == "valve", "at a grip: %s" % [g.look]); await tap(KEY_E); await idle(0.3); check(told.call("has to be held"), "a tap is told to hold: %s" % [g.hud.lines])
+	# What is picked up says once what it is; scrap does not.
+	g._known.clear(); g.hud.lines.clear(); var can := s.add("Canister", g.body.position + Vector3(0.0, 0.6, 1.0)); g._embody(can); g.grab(can); check(told.call("generator burns"), "a bottle in hand says what it is for: %s" % [g.hud.lines]); g.let_go(); g.hud.lines.clear(); g.grab(can); check(g.hud.lines.is_empty(), "and says it once"); g.let_go()
+	# The printer lets on that there are other bodies to be had.
+	g.hud.lister = "printer"; g._fill_list(); var last: Dictionary = g.hud.list.back(); check(last.has("only"), "the last row is another shape: %s" % last.name); g._make(g.hud.list.size() - 1); check(told.call("no other shape"), "and it has none yet"); s.flags.climber = true; g._fill_list(); check(not g.hud.list.any(func(e: Dictionary) -> bool: return e.has("only")), "once it has, that row is gone"); g._close_list()
 	# Two cuts at the sled, and its frame: what was clamped comes with what clamped it.
 	for k in [0, 1, 4]: s.cut("car1", k, 9.0); g._part("car1", k)
 	await idle(0.5); check(s.clear("car1") and g.view.cars.car1.all(func(b: Variant) -> bool: return b == null), "three cuts clear the track"); check(s.items.values().filter(func(i: Dictionary) -> bool: return i.kind == "SledCell" and i.where == "world").size() == 2, "and both its cells lie there")

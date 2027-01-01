@@ -97,13 +97,13 @@ const ITEMS := {
 	"Table": ["Table", 85.0, false, {"metal": 3}, "Shut"],
 	"Bars": ["Bundle of bars", 211.0, false, {"metal": 12}, "What the ship was built to make"],
 	"Flask": ["Cold flask", 14.0, false, {"metal": 2}, "Carries cold from the windows"],
-	"Canister": ["Hydride canister", 12.0, false, {"metal": 3}, "Grey powder that holds gas the way a sponge holds water"],
+	"Canister": ["Hydride canister", 12.0, false, {"metal": 3}, "Grey powder, soaked with gas. It is what the generator burns"],
 	"CableCoil": ["Cable, 15 m", 5.0, true, {"copper": 2, "resin": 1}, "Joins one socket to another"],
 	"Gyre": ["Flywheel", 22.0, false, {"metal": 2, "copper": 2}, "Carries power by hand. Fits any socket"],
 	"PartFuse": ["Hall fuse", 1.0, true, {"copper": 1}, "For the hall lights"],
 	"Grip": ["Padded grip", 2.0, true, {"metal": 1}, "For a cold line"],
 	"PartRelay": ["Phase relay", 1.5, true, {"chips": 1}, "For a mill drive"],
-	"Husk": ["Dead climber", 21.0, false, {"metal": 2, "copper": 1, "chips": 2}, "Another make of droid"],
+	"Husk": ["Dead climber", 21.0, false, {"metal": 2, "copper": 1, "chips": 2}, "Another make of droid, and whole. The ship could learn from it"],
 	"OreIron": ["Iron ore", 19.0, false, {"metal": 4}, "What the ship was built to eat"],
 	"OreCopper": ["Copper ore", 18.0, false, {"copper": 4}, "What the ship was built to eat"],
 	"OreIce": ["Dirty ice", 9.0, false, {"resin": 1}, "Alcohol and ammonia are frozen in it. The pilot can live on those"],
@@ -236,6 +236,10 @@ static func wreck() -> Dictionary:
 	var joins := [[0, 1, lies], [0, 2, on.call(-14.9)], [1, 3, back], [0, 4, tore], [0, 5, tore], [4, 6, Vector3(-16.6, 6.7, 48.7)], [5, 7, Vector3(-16.6, 6.7, 61.1)], [1, 8, front], [9, 10, drape], [0, 10, over], [10, 11, over], [1, 11, front.lerp(back, 0.42)]]
 	var pins: Array = MillSteel.weld(top, Vector3.UP) + MillSteel.weld(foot - Vector3(0, 0.3, 0), Vector3.UP) + MillSteel.weld(prop, Vector3.UP) + MillSteel.weld(stay, Vector3.UP) + MillSteel.weld(Vector3(-16.95, 7.72, 48.7), Vector3.UP) + MillSteel.weld(Vector3(-16.95, 7.72, 61.1), Vector3.UP)
 	pins.append({"at": WINCH, "holds": 16000.0, "to": "winch"}); pins.append({"at": Vector3(-16.9, 7.7, 51.2), "holds": 900.0, "to": "hull"}); return MillSteel.whole(parts, joins, pins)
+
+
+## Whether there is anything to say of a thing when it is first picked up: of scrap there is not.
+static func tells(kind: String) -> bool: return ITEMS[kind][4] not in ["Scrap", "Heavy scrap", "Shut"]
 
 
 ## Doors nobody is going to open, and what there is to say for it: the middle of each, how far it reaches, and the words.

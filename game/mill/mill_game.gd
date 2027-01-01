@@ -118,6 +118,8 @@ var _strain := 0.0
 var _tow: Variant = null
 ## The cold line whose grip is in your hands, or -1, and how far it had come when it last clicked.
 var grasp := -1
+## What one has had in hand since waking: each says once what it is.
+var _known := {}
 ## Since when, and whether it has gone anywhere: let go of at once it says that it wants holding.
 var _gripped := 0.0
 var _moved := false
@@ -552,6 +554,7 @@ func in_hand(id: int) -> void:
 	var t: MillItem = things[id]; if follows(): net.took(id)
 	if sim.heavy(id) and not _unweighed(t): _tow = t.center_of_mass
 	if t.kind == "Cores": hud.tell(MillPick.reads(sim.items[id].of))
+	elif not _known.has(t.kind) and MillMap.tells(t.kind): _known[t.kind] = true; hud.tell("%s. %s." % [MillMap.ITEMS[t.kind][0], MillMap.ITEMS[t.kind][4]])
 	remove_meta("had"); carrying = id; _latched = false; _far = 0.0; _strain = 0.0; t.loose(); t.carried = true; t.gravity_scale = 0.0; t.add_collision_exception_with(body); _grip = stance().inverse() * t.basis; air.at("grab", t.global_position, 0.5, 1.1)
 
 
@@ -1062,10 +1065,13 @@ func _fill_list() -> void:
 	for r in sim.wanted():
 		var cost: Array = []; for m: String in MillMap.RECIPES[r][0]: cost.append([m, MillMap.RECIPES[r][0][m], sim.store[m]])
 		var by := sim.needed(r); hud.list.append({"kind": r, "name": MillMap.ITEMS[r][0], "why": ("Wanted by " + ("you" if by == "you" else (MillMap.MACHINES[by].name as String).to_lower())) if by != "" else MillMap.ITEMS[r][4], "wanted": by != "", "cost": cost, "can": sim.affords(r)})
+	# It makes bodies too: that is the best thing about it, and for a whole hour nobody guessed.
+	if sim.shapes().size() == 1: hud.list.append({"kind": "", "only": true, "name": "Become something else", "why": "It knows one shape, and you are in it. It learns from whatever it is fed whole.", "wanted": false, "cost": [], "can": false})
 
 
 func _make(n: int) -> void:
 	if n >= hud.list.size(): return
+	if hud.list[n].has("only"): hud.tell("It has no other shape to give."); air.at("click", camera.position, 0.5, 0.6); return
 	if hud.list[n].has("off") and follows(): net.ask("shed", [hud.list[n].off]); _close_list(); return
 	if hud.list[n].has("off"): var what: String = hud.list[n].off; _close_list(); _embody(sim.shed(what, MillMap.place("printer", Vector3(0.9, 1.2, 2.9)))); _dress(); return
 	var why := ask("cast", [hud.list[n].cast]) if hud.list[n].has("cast") else ask("become", [hud.list[n].shape]) if hud.list[n].has("shape") else ask("make", [hud.list[n].kind]); if why != "": hud.tell(why, "warn"); air.at("click", camera.position, 0.5, 0.6); return
