@@ -20,6 +20,7 @@ func _initialize() -> void:
 	if part in ["", "answers"]: await _answers()
 	if part in ["", "living"]: await _living()
 	if part in ["", "outside"]: await _outside()
+	if part in ["", "load"]: await _load()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
 
@@ -236,3 +237,16 @@ func _outside() -> void:
 	check(await until(func() -> bool: return said("Let go"), 20.0), "nearer in one may"); await tap(KEY_SPACE); await idle(0.2); check(g.floats.jets.brought == MillJets.NOT, "and then it does")
 	g.body.position = Vector3(25.0, 4.2, MillGround.MOUTH); g.body.velocity = Vector3(-2.0, 0, 0); g._was_at = g.body.position; g.floats.footed = false; g.floats._off = 2.0; g.yaw = PI * 0.5; g.pitch = 0.0; await frames(3)
 	await until(func() -> bool: return g.body.position.x < 20.5, 5.0); check(g.body.position.x < 20.6 and g.body.position.y > 1.0, "in at the throat, and not down at its foot: %s" % g.body.position)
+
+
+## What lay on a lid that the torch burns through comes down, and does not hang asleep where the lid was.
+func _load() -> void:
+	print("-- what the sled carried"); var s := g.sim; await put(Vector3(-2.0, 0.05, 92.6)); await face(Vector3(-0.3, 0.36, 93.5)); await idle(0.8)
+	var bars: int = s.items.keys().filter(func(n: int) -> bool: return s.items[n].kind == "Bars" and (s.items[n].at as Vector3).distance_to(Vector3(0, 0.44, 93.32)) < 0.3)[0]
+	var on := func() -> bool: return s.items.values().any(func(i: Dictionary) -> bool: return i.kind == "SledLeft" and i.where == "world")
+	_right(true); check(await until(on, 6.0), "the torch has the lid off"); check(await until(func() -> bool: return not on.call(), 8.0), "and then in pieces"); _right(false)
+	check(g.things[bars].position.y > 0.5, "its load was still up there: %.2f" % g.things[bars].position.y); await idle(2.5); check(g.things[bars].position.y < 0.45, "and comes down: %.2f" % g.things[bars].position.y)
+
+
+func _right(down: bool) -> void:
+	var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_RIGHT; e.pressed = down; e.button_mask = MOUSE_BUTTON_MASK_RIGHT if down else 0; Input.parse_input_event(e)

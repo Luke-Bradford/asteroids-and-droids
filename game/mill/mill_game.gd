@@ -1043,10 +1043,15 @@ func _step_out(what: String) -> void: _be(what); body.position = MillMap.place("
 func _forget(id: int) -> void:
 	shards.forget(id)
 	if not things.has(id): return
-	# What leaned on it or lay on it is to notice: a body asleep hangs in the air where the other was.
-	var was: MillItem = things[id]; things.erase(id)
-	for n: int in things: var t: MillItem = things[n]; if t.sleeping and not t.freeze and t.position.distance_to(was.position) < was.size + t.size + 0.3: t.sleeping = false
-	was.queue_free()
+	var was: MillItem = things[id]; things.erase(id); var at := was.position; var wide := was.size; was.collision_layer = 0; was.queue_free(); _stir(at, wide)
+
+
+## What leaned on a thing that is gone, or lay on it, is to notice: a body asleep hangs in the air where the other was. And once more when the
+## other is out of the world for certain, for one that was only just dropping off went to sleep on what was no longer there.
+const AGAIN := 0.12
+func _stir(at: Vector3, wide: float, last := false) -> void:
+	for n: int in things: var t: MillItem = things[n]; if not t.freeze and not t.carried and t.position.distance_to(at) < wide + t.size + 0.3: t.sleeping = false
+	if not last: get_tree().create_timer(AGAIN).timeout.connect(_stir.bind(at, wide, true))
 
 
 func _open_list() -> void:
@@ -1360,7 +1365,7 @@ func _bite(hit: Dictionary, dt: float) -> void:
 
 
 func _part(w: String, k: int) -> void:
-	var at := view.cut_away(w, k); var id := sim.add(MillMap.CAR[k][0], at.origin); sim.items[id].turn = at.basis.get_rotation_quaternion(); _embody(id); var t: MillItem = things[id]; t.linear_velocity = Vector3(randf_range(-0.6, 0.6), 0.6, randf_range(-0.6, 0.6)); air.at("strike", at.origin, 0.9, 0.8, 16.0); air.at("clank%d" % randi_range(1, 3), at.origin, 0.6, 0.7, 20.0); air.tremor = maxf(air.tremor, 0.2)
+	var at := view.cut_away(w, k); _stir(at.origin, 1.4); var id := sim.add(MillMap.CAR[k][0], at.origin); sim.items[id].turn = at.basis.get_rotation_quaternion(); _embody(id); var t: MillItem = things[id]; t.linear_velocity = Vector3(randf_range(-0.6, 0.6), 0.6, randf_range(-0.6, 0.6)); air.at("strike", at.origin, 0.9, 0.8, 16.0); air.at("clank%d" % randi_range(1, 3), at.origin, 0.6, 0.7, 20.0); air.tremor = maxf(air.tremor, 0.2)
 	if MillMap.CLAMPS.has(k) and view.cars[w][MillMap.CLAMPS[k]] != null: _part(w, MillMap.CLAMPS[k])
 
 
