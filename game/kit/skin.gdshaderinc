@@ -244,12 +244,25 @@ void fragment() {
 #else
 	float mixed = smoothstep(0.35, 0.65, f);
 #endif
+#ifdef HUNG
+	// Foil is crushed a hand's reach at a time, and no two handfuls lie alike: each has its own piece of the scan, turned its own way, and where they meet is one more crease.
+	mat2 crushed_to = mat2(1.0);
+	if (metal > 0.5) {
+		vec2 v = at / 0.55 + own; vec2 c = floor(v); float best = 9.0; vec2 mine = c;
+		for (int i = 0; i < 9; i++) { vec2 e = c + vec2(float(i % 3), float(i / 3)) - 1.0; vec2 to = v - e - 0.15 - 0.7 * vec2(dice2(e), dice2(e + 31.7)); float d = dot(to, to); if (d < best) { best = d; mine = e; } }
+		float its_turn = TAU * dice2(mine + 5.1); crushed_to = mat2(vec2(cos(its_turn), sin(its_turn)), vec2(-sin(its_turn), cos(its_turn)));
+		one = crushed_to * (at / metres) + vec2(dice2(mine + 3.3), dice2(mine + 8.8)); two = one; mixed = 0.0; ux = crushed_to * ux; uy = crushed_to * uy;
+	}
+#endif
 	// Over most of it only one of the two is seen, and looking up the other would cost as much as all the rest.
 	vec2 mostly = mixed < 0.5 ? one : two; vec3 scan = textureGrad(diff, mostly, ux, uy).rgb; vec3 a = textureGrad(arm, mostly, ux, uy).rgb; vec3 bend = textureGrad(nor, mostly, ux, uy).xyz;
 	if (mixed > 0.0 && mixed < 1.0) {
 		vec2 less = mixed < 0.5 ? two : one; float much = min(mixed, 1.0 - mixed);
 		scan = mix(scan, textureGrad(diff, less, ux, uy).rgb, much); a = mix(a, textureGrad(arm, less, ux, uy).rgb, much); bend = mix(bend, textureGrad(nor, less, ux, uy).xyz, much);
 	}
+#ifdef HUNG
+	if (metal > 0.5) { vec2 l = (bend.xy * 2.0 - 1.0) * vec2(1.0, -1.0) * crushed_to; bend.xy = l * vec2(0.5, -0.5) + 0.5; } // times the turn from the left is the turn back
+#endif
 	vec3 mean = textureLod(diff, vec2(0.5), 16.0).rgb; float even = textureLod(arm, vec2(0.5), 16.0).g;
 	vec4 near = textureGrad(age, at * 0.83 + own.yx, dx * 0.83 + soft_x, dy * 0.83 + soft_y);
 #ifdef HUNG
