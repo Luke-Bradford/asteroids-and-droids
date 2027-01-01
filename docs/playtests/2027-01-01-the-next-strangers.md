@@ -44,13 +44,14 @@ and number 17 who stayed out. Seven read "Lamp works" and "Somebody knows" left 
 - Hands sank into the thick cable to the other ship.
 - Nothing to follow when the thief ran. It leaves [wet prints](../superpowers/specs/2027-01-01-the-trail.md) to its den, and is heard going.
 - The game stood still for 2.6 seconds as the hall's lights first came on.
+- Hands vanished close to walls. They now fold in when there is no room.
+- Looking into that showed the hall's side walls stopping one as much as 1.8 m short of the plating. Every bay is now open to where it is seen to end.
 
 ## Not done
 
 - Far asteroids look pasted on. Close up, some of their faces are flat.
 - The cutter's sparks land behind a thin rail, as if it were not there.
 - Ingots in the boat move like cardboard.
-- Hands vanish close to walls.
 - "Nothing in this body to listen with" is liked as a line, and disappoints as an answer.
 
 ## Two together
