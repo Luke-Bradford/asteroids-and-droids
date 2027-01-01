@@ -174,7 +174,7 @@ func _host_split() -> void:
 	await put(Vector3(-3.0, 0.05, 66.0)); await _open(); var n := _beam(); var t: MillItem = g.things[n]; t.loose(); t.global_position = Vector3(-3.0, 0.3, 62.0); await idle(1.0); tell("there", str(n)); await hear("held")
 	check(g.net.hands.item == n, "the other has it"); g.yard.cut(g.things[n] as MillLength, (g.things[n] as MillItem).global_position, 99.0); await frames(4); check(not g.things.has(n), "it is cut through"); tell("cut"); await hear("done")
 func _guest_split() -> void:
-	await _aboard(); var n := int(await hear("there")); var t: MillItem = g.things[n]; await idle(1.5); await put(t.position + Vector3(0, 0.05 - t.position.y, 1.5)); await face(t.to_global(t.center_of_mass)); await idle(0.4); await click(); await idle(0.6)
+	await _aboard(); var n := int(await hear("there")); var t: MillItem = g.things[n]; check(await real(func() -> bool: return Vector2(t.position.x + 3.0, t.position.z - 62.0).length() < 0.1, 6.0), "it lies here where it was laid there: %s" % t.position); await idle(0.5); await put(t.position + Vector3(0, 0.05 - t.position.y, 1.5)); await face(t.to_global(t.center_of_mass)); await idle(0.4); await click(); await idle(0.6);
 	check(g.carrying == n, "it is in hand: %s" % g.look); tell("held"); await hear("cut"); check(await real(func() -> bool: return not g.things.has(n), 6.0), "and is gone"); await idle(0.5); check(g.carrying < 0, "the hands are empty"); tell("done")
 
 
@@ -682,11 +682,11 @@ func _guest_24() -> void:
 
 ## The other changes: how long it is on its way from one whole body to the other, as it is seen here, and how low the old one had come before it went.
 func _changes(to: String) -> void:
-	var m := g.net.mate; check(await real(func() -> bool: return m._shape == to, 30.0), "the other becomes a %s" % to); var began := g.sim.time; var least := 9.0; var saw := 0
-	while (m._old != "" or m.rising() > 0.0) and g.sim.time - began < 3.0:
-		await process_frame; saw += 1; if m._old == "walker": least = minf(least, m.walker.position.y - m._stood.origin.y)
+	var m := g.net.mate; check(await real(func() -> bool: return m._shape == to, 30.0), "the other becomes a %s" % to); var took := 0.0; var least := 9.0; var saw := 0 # By its own pictures: the ship's clock is the other's, and is set as word of it comes.
+	while (m._old != "" or m.rising() > 0.0) and took < 3.5:
+		await process_frame; took += g.get_process_delta_time(); saw += 1; if m._old == "walker": least = minf(least, m.walker.position.y - m._stood.origin.y)
 		if saw % 12 == 0 and OS.has_environment("SHOTS"): _still("turns_%s_%02d" % [to, saw])
-	var took := g.sim.time - began; check(took > 0.7 and took < 3.0 and saw > 3, "%s: it is to be seen changing for %.2f s, %d pictures" % [to, took, saw]); if to == "climber": check(least < -0.3, "its hull goes down by %.2f m first" % -least)
+	check(took > 0.7 and took < 3.0 and saw > 3, "%s: it is to be seen changing for %.2f s, %d pictures" % [to, took, saw]); if to == "climber": check(least < -0.3, "its hull goes down by %.2f m first" % -least)
 	await idle(0.5); check(m.at.distance_to(MillMap.place("printer", MillFirstSight.STANDS)) < 0.6 and (m.legs.visible if to == "climber" else m.walker.visible) and not (m.walker.visible if to == "climber" else m.legs.visible), "%s: one body, %.2f m from before the printer" % [to, m.at.distance_to(MillMap.place("printer", MillFirstSight.STANDS))]); _still("seen_" + to)
 ## And this one does.
 func _turns(to: String) -> void: await put(MillMap.place("printer", Vector3(1.4, 0.05, 3.0))); await idle(0.5); g.ask("become", [to]); check(await real(func() -> bool: return g.sim.shape == to and g.shaping() <= 0.0 and g.climbing() == (to == "climber") and not g.first_sight.on(), 12.0), "a %s now" % to); await idle(0.5)

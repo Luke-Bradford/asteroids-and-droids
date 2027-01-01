@@ -131,8 +131,8 @@ func _body() -> void:
 func _shelf() -> void:
 	_lit(); g.sim.shape = "climber"; g._be("climber"); g.dread.wait = 9999.0
 	for where: Array in [["printer", Vector3(0.1, 0.05, 3.4)], ["printer", Vector3(0.9, 0.05, 3.2)], ["printer", Vector3(-0.8, 0.05, 3.4)]]:
-		await put(MillMap.place(where[0], where[1])); g.yaw = MillMap.MACHINES[where[0]].yaw * PI / 180.0; g.pitch = -0.1; await idle(0.5); var least := 1.0; var most := 0.0; var took := 0.0; key(KEY_W, true)
-		while took < 2.4 and (took < 1.4): await frames(1); took += 1.0 / 60.0; least = minf(least, g.climb._seen.y.y); most = maxf(most, g.body.position.y)
+		await put(MillMap.place(where[0], where[1])); g.yaw = MillMap.MACHINES[where[0]].yaw * PI / 180.0; g.pitch = -0.1; await idle(0.5); var least := 1.0; var began := g.sim.time; var up := 0.0; key(KEY_W, true)
+		while g.sim.time - began < 2.4 and (up == 0.0 or g.sim.time - up < 0.25): await frames(1); up = g.sim.time if up == 0.0 and g.body.position.y > 0.9 else up; least = minf(least, g.climb._seen.y.y)
 		key(KEY_W, false); await idle(0.4); check(g.body.position.y > 0.6 and g.climb.frame.y.y > 0.9, "on the shelf at %s" % g.body.position.snapped(Vector3.ONE * 0.01)); check(least > 0.6, "and the right way up all the way: %.2f" % least)
 	await put(Vector3(16.6, 0.05, 60.0)); g.yaw = -PI / 2.0; g.pitch = 0.0; await idle(0.5); key(KEY_W, true); await idle(2.2); key(KEY_W, false); check(g.climb.frame.y.y < 0.3 and g.body.position.y > 1.0, "a wall is climbed: %s" % g.body.position.snapped(Vector3.ONE * 0.01))
 

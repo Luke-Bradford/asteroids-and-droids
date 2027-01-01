@@ -4,8 +4,8 @@ extends RefCounted
 ## arms are well before that, so what is right for them is, from here, in its head. Where the thing really is stays as it was told: only its picture is put
 ## where those arms would have it, clear of the hull, and each hand on a real place on it. Once let go of it is shown where it is again.
 
-## What nothing held may go through, as it stands: the hull with the head on it, and the front legs. For S-6, the hull and the jaws.
-const HULL: Array[AABB] = [AABB(Vector3(-0.31, 0.57, -0.80), Vector3(0.62, 0.79, 1.46)), AABB(Vector3(-0.58, 0.0, -0.62), Vector3(1.16, 0.86, 0.40))]
+## What nothing held may go through, as it stands: the hull with the head on it, the front legs, and the face as far out as it comes when it looks down. For S-6, the hull and the jaws.
+const HULL: Array[AABB] = [AABB(Vector3(-0.31, 0.57, -0.80), Vector3(0.62, 0.79, 1.46)), AABB(Vector3(-0.58, 0.0, -0.62), Vector3(1.16, 0.86, 0.40)), AABB(Vector3(-0.20, 1.04, -0.88), Vector3(0.40, 0.34, 0.30))]
 const SMALL: Array[AABB] = [AABB(Vector3(-0.18, 0.16, -0.38), Vector3(0.36, 0.28, 0.70))]
 ## How near to that a thing is held, how much further off it may be left, and between what heights its middle is.
 const GAP := 0.05
