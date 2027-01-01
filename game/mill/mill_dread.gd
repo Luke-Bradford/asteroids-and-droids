@@ -7,6 +7,8 @@ extends Node3D
 const NEST := Vector3(14.7, 0.0, 69.6)
 ## Seconds between one act and the next, at the least and the most.
 const REST := Vector2(260, 560)
+## It breathes, so it only ever comes for those who are in the works: not out on the hull, and not where else the ship has gone.
+const GOES := AABB(Vector3(-22, -3, -6), Vector3(43, 30, 104))
 ## How long the hall must have been dark before it dares.
 const DARES := 80.0
 const FLEES := 1.7
@@ -76,8 +78,7 @@ func step(dt: float) -> void:
 	if not sim.flags.has("hall"): return
 	if not _solid: _solid = true; MillClimb.make_solid(game.view.hall); return
 	dark_for = 0.0 if sim.working("hall") else dark_for + dt; _gives_back(dt)
-	var near := game.folk().filter(func(f: Dictionary) -> bool: return f.at.z <= 98.0); if near.is_empty(): return
-	if act == "" and sim.sleep.asleep: return
+	var near := game.folk().filter(func(f: Dictionary) -> bool: return GOES.has_point(f.at)); if act == "" and (near.is_empty() or sim.sleep.asleep): return
 	if act == "": _on = near[0].k if near.size() < 2 or fmod(wait, 40.0) < 20.0 else near[1].k; _choose(dt); return
 	_since += dt; if over: model.look_at_point(_prey().eye.origin); model.still(true); model.move(_still_at, dt, _ground); return
 	match act:

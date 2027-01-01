@@ -21,6 +21,7 @@ func _initialize() -> void:
 	if part in ["", "living"]: await _living()
 	if part in ["", "outside"]: await _outside()
 	if part in ["", "load"]: await _load()
+	if part in ["", "breath"]: await _breath()
 	if part in ["", "names"]: await _names()
 	if part in ["", "told"]: await _told()
 	if part in ["", "watch"]: await _nine_days()
@@ -240,6 +241,14 @@ func _outside() -> void:
 	check(await until(func() -> bool: return said("Let go"), 20.0), "nearer in one may"); await tap(KEY_SPACE); await idle(0.2); check(g.floats.jets.brought == MillJets.NOT, "and then it does")
 	g.body.position = Vector3(25.0, 4.2, MillGround.MOUTH); g.body.velocity = Vector3(-2.0, 0, 0); g._was_at = g.body.position; g.floats.footed = false; g.floats._off = 2.0; g.yaw = PI * 0.5; g.pitch = 0.0; await frames(3)
 	await until(func() -> bool: return g.body.position.x < 20.5, 5.0); check(g.body.position.x < 20.6 and g.body.position.y > 1.0, "in at the throat, and not down at its foot: %s" % g.body.position)
+
+
+## What lives aboard breathes. It robs nobody who stands on the hull, nor anybody the ship has carried off to somewhere else.
+func _breath() -> void:
+	print("-- where it does not go"); var s := g.sim; s.flags.hall = true; await idle(0.5); check(s.armed, "a cutter to lose")
+	for at: Vector3 in [Vector3(22.6, 0.05, 44.2), Vector3(24.5, 0.05, 90.0), MillKettle.AT + Vector3(-9.0, 1.0, 0)]:
+		await put(at); g.dread.act = ""; g.dread.wait = 10.0; g.dread.dark_for = 999.0; await idle(4.5); check(s.armed and g.dread.act != "steal", "not at %s" % at); s.bodies[s.acting].armed = true
+	await put(Vector3(-9.6, 0.05, 40.0)); g.dread.act = ""; g.dread._sated = 0.0; g.dread.wait = 10.0; g.dread.dark_for = 999.0; check(await until(func() -> bool: return not s.armed, 8.0), "but in the hall it does")
 
 
 ## What lay on a lid that the torch burns through comes down, and does not hang asleep where the lid was.
