@@ -44,10 +44,11 @@ build and to do things their own way, and took 168 turns. Eleven was told to loo
 - Two arms round the dead climber looked like a knot, and a fuse hung from one fingertip. Each hand keeps to its own side, and fingers close joint by
   joint until they meet the thing.
 - A slab that fell half beside the plates before the fire was left lying. What is partly on them is taken.
+- The rock seen through the ring looked like a photocopy. Sunlit stone now lights the hollows beside it.
+- The end of a steel cover on the floor was drawn out into stripes.
 - Bare metal was black at the start, with the lamp on. The eye now opens when the reflections are ready.
 
 ## Not done
 
-- The rock in the broken ring looks like a photocopy.
 - A cabinet falls at a touch, like cardboard.
 - Nothing to make for oneself in the first hour.

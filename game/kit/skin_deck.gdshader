@@ -70,7 +70,9 @@ vec3 weld(float d, float s, float px, float seed) {
 }
 
 void fragment() {
-	vec2 p = pos.xz; vec2 dx = dFdx(p); vec2 dy = dFdy(p); float px = max(length(dx), length(dy)); vec2 dot_ = abs(dx) + abs(dy);
+	// What stands up off the deck has sides, and seen from above a side is a line: it is folded out flat, or all on it is drawn out into stripes.
+	vec3 faces = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); bool steep = faces.y < 0.6;
+	vec2 p = pos.xz; if (steep) p -= faces.xz / max(length(faces.xz), 1e-3) * pos.y; vec2 dx = dFdx(p); vec2 dy = dFdy(p); float px = max(length(dx), length(dy)); vec2 dot_ = abs(dx) + abs(dy);
 	vec4 run = on_run(p); float gone = abs(run.x); bool in_run = run.y > 0.0 && run.y < RUN_LENGTH;
 	if (rail < 0.5 && in_run && gone > RUN_SLOT.x && gone < RUN_HEAD.y - 0.0005 && pos.y < 0.03) discard;
 	vec2 on = vec2(p.x / HALL.x + 0.5, p.y / HALL.y);
@@ -224,7 +226,7 @@ void fragment() {
 	}
 	if (rail < 0.5) { float under_ = smoothstep(-0.016, -0.034, pos.y); col = mix(col, vec3(0.030, 0.026, 0.021) * mix(0.6, 1.4, cloud(p * 60.0)), under_); r = mix(r, 0.9, under_); me *= 1.0 - under_; } // down a drain it is all silt
 	if (rail > 0.5) {
-		vec3 face = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float flat_ = smoothstep(0.75, 0.97, face.y); float deep = clamp(-pos.y / 0.044, 0.0, 1.0);
+		vec3 face = faces; float flat_ = smoothstep(0.75, 0.97, face.y); float deep = clamp(-pos.y / 0.044, 0.0, 1.0);
 		vec3 rust = mix(vec3(0.050, 0.030, 0.019), vec3(0.095, 0.052, 0.028), cloud(vec2(run.y * 21.0, pos.y * 60.0 + run.x * 40.0))) * mix(0.55, 1.15, near.b * 2.0);
 		col = rust; r = 0.80; me = 0.1; lean_ = sand_lean * 0.6; open = mix(1.0, 0.42, deep);
 		if (rail < 1.5 && gone > RUN_HEAD.x - 0.001 && pos.y > -0.003) {
@@ -248,7 +250,7 @@ void fragment() {
 		}
 		col *= mix(1.0, 0.62, deep);
 	}
-	vec3 up = normalize(vec3(-lean_.x, 1.0, -lean_.y)); if (let_in > 0.5) up = normalize(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) + vec3(-lean_.x, 0.0, -lean_.y));
+	vec3 up = normalize(vec3(-lean_.x, 1.0, -lean_.y)); if (let_in > 0.5 || steep) up = normalize(faces + vec3(-lean_.x, 0.0, -lean_.y));
 	// What leans more than one way within a dot of the screen shines as something rougher would, and does not glitter as one walks.
 	vec3 bends = fwidth(up); r = sqrt(r * r + min(dot(bends, bends) * 0.5, 0.20));
 	ALBEDO = col; ROUGHNESS = clamp(r, 0.05, 1.0); METALLIC = me; SPECULAR = gloss;

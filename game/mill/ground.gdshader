@@ -11,7 +11,7 @@ uniform sampler2D low_nor : hint_normal, repeat_enable, filter_linear_mipmap_ani
 uniform sampler2D low_arm : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cracks : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float metres = 3.4;
-uniform float lift = 0.50;
+uniform float lift = 1.15;
 uniform float edge = 0.65;
 uniform vec4 hot[12];
 // Where the foot of a line has taken hold, and whether one has.
